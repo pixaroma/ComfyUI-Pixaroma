@@ -6190,6 +6190,34 @@ function tulipsMesh(P) {
     add(tagMesh(leafStrip(c, 0.016), 'foot')); }
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= ORCHID (11-27, metres; plants) ======================= */
+// a moth orchid: a 130 x 120 mm pot, four broad leaves (~200 x 70) arching out, a flower spike to ~550 mm on a support
+// stick, arching forward with ~75 mm flat flowers (two round petals, three sepals, a small lip)
+const ORCHID_ZONES = 'Zones colours: green = leaves and the stem, red = the pot, purple = the bark, yellow = the flowers, blue = the support stick.';
+const ORC_DEF = { flowers: 7, spikes: 1 };
+const ORC_PRESETS = [['Orchid in a pot', {}], ['Orchid, two spikes', { spikes: 2, flowers: 6 }], ['Young orchid, few flowers', { flowers: 3 }]];
+const ORC_TABS = [{ id: 'shape', name: 'Orchid', rows: [srow('flowers', 'Flowers per spike', 1, 10, 1, { int: true }), srow('spikes', 'Flower spikes', 1, 2, 1, { int: true })] }];
+const orchidWords = P => `A moth orchid in a ceramic pot: broad leaves, ${P.spikes > 1 ? 'two arching flower spikes' : 'an arching flower spike'} on a thin support stick with ${P.flowers * P.spikes} flat open flowers.`;
+function orchidMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = y => new THREE.Vector2(0, y), PH = 0.12;
+  add(tagMesh(new THREE.LatheGeometry([O(0), V(0.055, 0), V(0.058, 0.004), V(0.065, PH), V(0.06, PH), V(0.054, 0.012), O(0.012)], 56), 'cap'));
+  const bark = new THREE.CylinderGeometry(0.059, 0.059, 0.004, 40); bark.translate(0, PH - 0.012, 0); add(tagMesh(bark, 'liquid'));
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4, dx = Math.cos(a), dz = Math.sin(a), y = PH - 0.008 + i * 0.006;
+    const c = new THREE.CatmullRomCurve3([new THREE.Vector3(0.005 * dx, y, 0.005 * dz), new THREE.Vector3(0.07 * dx, y + 0.03, 0.07 * dz), new THREE.Vector3(0.15 * dx, y + 0.02, 0.15 * dz), new THREE.Vector3(0.2 * dx, y - 0.02, 0.2 * dz)]);
+    add(tagMesh(leafStrip(c, 0.034, 28), 'foot')); }
+  const flower = () => { const f = new THREE.Group(), part = (x, y, rx, ry, rot, zone = 'label') => { const s = new THREE.SphereGeometry(1, 16, 10); s.scale(rx, ry, 0.0018); s.rotateZ(rot); s.translate(x, y, 0); f.add(tagMesh(s, zone)); };
+    part(0, 0.018, 0.01, 0.017, 0); part(-0.012, -0.015, 0.009, 0.016, -0.5); part(0.012, -0.015, 0.009, 0.016, 0.5); part(-0.019, 0.003, 0.019, 0.017, 0.2); part(0.019, 0.003, 0.019, 0.017, -0.2);
+    const lip = new THREE.SphereGeometry(0.006, 12, 8); lip.scale(1, 1.2, 0.8); lip.translate(0, -0.006, 0.003); f.add(tagMesh(lip, 'label')); return f; };
+  const stems = [];
+  for (let s = 0; s < Math.round(P.spikes); s++) { const side = s ? -1 : 1, top = 0.44 + s * 0.05, fx = s ? -0.13 : 0.16;
+    const c = new THREE.CatmullRomCurve3([new THREE.Vector3(0.008 * side, PH - 0.01, 0), new THREE.Vector3(0.012 * side, 0.3, 0.005), new THREE.Vector3(0.03 * side, top, 0.02), new THREE.Vector3(fx * 0.6, top + 0.06, 0.05), new THREE.Vector3(fx, top + 0.02, 0.07)]);
+    stems.push(new THREE.TubeGeometry(c, 60, 0.0025, 6, false));
+    const st = new THREE.CylinderGeometry(0.002, 0.002, top - PH + 0.05, 8); st.translate(0.014 * side, PH - 0.04 + (top - PH + 0.05) / 2, -0.004); add(tagMesh(st, 'glass'));
+    const n = Math.max(1, Math.round(P.flowers)); for (let i = 0; i < n; i++) { const t = n === 1 ? 0.95 : 0.55 + 0.42 * i / (n - 1), p = c.getPoint(t), f = flower();
+      f.position.set(p.x, p.y - 0.022, p.z + 0.012); f.rotation.set(-0.15, side * 0.25 * (i % 2 ? 1 : -0.6), 0.1 * (i % 3 - 1)); add(f); } }
+  add(tagMesh(tcMerge(stems), 'foot'));
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= BATHROOM SHELF (11-27, metres; beauty) ======================= */
 // TOOTHBRUSH: ~190 mm, a 12 mm handle, a 26 x 11 mm bristle tuft; lying on its back, or two standing in a cup.
 const TBR_DEF = { show: 'lying' };
@@ -14148,6 +14176,7 @@ const PROPS = {
   burger: mkShape('burger', BURG_DEF, BURG_PRESETS, BURG_TABS, burgerMesh, meshExtent(burgerMesh), burgerWords, () => false, FOOD_ZONES),
   pizza: Object.assign(mkShape('pizza', PIZ_DEF, PIZ_PRESETS, PIZ_TABS, pizzaMesh, meshExtent(pizzaMesh), pizzaWords, () => false, FOOD_ZONES), { view: [30, 40] }),
   sushi: Object.assign(mkShape('sushi', SUSHI_DEF, SUSHI_PRESETS, SUSHI_TABS, sushiMesh, meshExtent(sushiMesh), sushiWords, () => false, FOOD_ZONES), { view: [30, 30] }),
+  orchid: mkShape('orchid in a pot', ORC_DEF, ORC_PRESETS, ORC_TABS, orchidMesh, meshExtent(orchidMesh), orchidWords, () => false, ORCHID_ZONES),
   tulips: mkShape('tulips in a vase', TUL_DEF, TUL_PRESETS, TUL_TABS, tulipsMesh, meshExtent(tulipsMesh), tulipWords, () => false, TULIP_ZONES),
   toothbrush: Object.assign(mkShape('toothbrush', TBR_DEF, TBR_PRESETS, TBR_TABS, toothbrushMesh, meshExtent(toothbrushMesh), toothbrushWords, () => false, BEAUTY_ZONES), { view: [30, 30] }),
   hairbrush: Object.assign(mkShape('hairbrush', HBR_DEF, HBR_PRESETS, HBR_TABS, hairbrushMesh, meshExtent(hairbrushMesh), hairbrushWords, () => false, BEAUTY_ZONES), { view: [30, 35] }),
@@ -14526,7 +14555,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   cd: 'disc music', sushi: 'nigiri maki japanese', pizza: 'italian', burger: 'hamburger cheeseburger', croissant: 'pastry bakery breakfast',
   avocado: 'fruit', tomato: 'vegetable', knifeblock: 'knives', hairbrush: 'comb brush', toothbrush: 'dental', soap: 'bathroom', belt: 'leather',
   bag: 'handbag purse tote clutch satchel', jewellery: 'jewelry necklace pendant earring earrings hoops studs chain', razor: 'shaving shaver',
-  lunchbox: 'bento lunch box food container', boot: 'boots shoe shoes chelsea ankle footwear' };
+  lunchbox: 'bento lunch box food container', boot: 'boots shoe shoes chelsea ankle footwear', orchid: 'flower flowers phalaenopsis houseplant plant' };
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -14604,7 +14633,7 @@ const CATS = [
     ['mushroom', 'Mushroom', 'live'], ['rock', 'Rock', 'live'], ['crystals', 'Crystals', 'test'], ['tree', 'Tree', 'live'],
     ['shell', 'Seashell', 'live']] },
   { id: 'plants', grp: 'nature', name: 'Plants in pots', note: 'A plant grown from rules (ribs, spines, leaves in a spiral) in a pot built like the vessels.', props: [
-    ['cactus', 'Cactus', 'live'], ['aloe', 'Aloe vera', 'live'], ['succulent', 'Succulent', 'live'], ['snake', 'Snake plant', 'live'], ['pot', 'Plant pot', 'live'], ['tulips', 'Tulips in a vase', 'live']] },
+    ['cactus', 'Cactus', 'live'], ['aloe', 'Aloe vera', 'live'], ['succulent', 'Succulent', 'live'], ['snake', 'Snake plant', 'live'], ['pot', 'Plant pot', 'live'], ['tulips', 'Tulips in a vase', 'live'], ['orchid', 'Orchid', 'live']] },
   { id: 'leaves', grp: 'nature', name: 'Leaves & grass', note: 'Single leaves (autumn leaves too), tropical leaves and grass, built from a bent midrib.', props: [
     ['leaf', 'Leaf', 'live'], ['monstera', 'Monstera leaf', 'live'], ['tropical', 'Tropical leaf', 'live'], ['grass', 'Grass', 'live']] },
   { id: 'gems', grp: 'nature', name: 'Gems & crystals', note: 'Loose stones, not in the ground: real facets for cut gems, natural points for crystals.', props: [
