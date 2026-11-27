@@ -1768,7 +1768,7 @@ function candleRandom(P, rows) {
   for (const r of rows) if (r.nice) t[r.k] = r.nice[0] + R() * (r.nice[1] - r.nice[0]);
   t.kind = ['pillar', 'pillar', 'taper', 'tealight', 'jar'][Math.floor(R() * 5)];
   if (t.kind === 'taper') { t.width = 0.07 + R() * 0.04; t.height = 1.4 + R() * 0.8; t.holder = 'stick'; }
-  if (t.kind === 'tealight') { t.width = 0.3; t.height = 0.16; }
+  if (t.kind === 'tealight') { t.width = 0.12; t.height = 0.12; t.flame_h = 0.14; }
   t.melt = R(); t.drips = R() < 0.5 ? 0 : 2 + Math.floor(R() * 8); t.flame = R() < 0.6 ? 'on' : 'off'; t.burnt = R() < 0.8 ? 'burnt' : 'new';
   if (t.kind === 'pillar') t.holder = ['none', 'none', 'plate'][Math.floor(R() * 3)];
   return t;
@@ -5745,7 +5745,7 @@ const LS_TABS = [{ id: 'shape', name: 'Lipstick', rows: [{ k: 'kind', l: 'Case',
   srow('dia', 'Lipstick width', 0.008, 0.014, 0.0001), srow('out', 'Wound up', 0.004, 0.03, 0.0005), srow('angle', 'Tip slant', 0, 45, 1, { int: true }),
   { k: 'cap', l: 'Cap', type: 'choice', opts: [['beside', 'Standing beside'], ['on', 'On'], ['off', 'Off (not shown)']] }] }];
 const lipstickOff = (k, P) => P.cap === 'on' && (k === 'out' || k === 'angle');
-const lipstickWords = P => P.cap === 'on' ? `A capped lipstick in a ${P.kind} case.` : `A lipstick in a ${P.kind} case, the bullet wound up with a slanted tip${P.cap === 'beside' ? ', its cap standing beside it' : ''}.`;
+const lipstickWords = P => P.cap === 'on' ? `A capped lipstick in a ${P.kind} case.` : `A lipstick in a ${P.kind} case, the bullet wound up with ${P.angle > 3 ? 'a slanted' : 'a flat'} tip${P.cap === 'beside' ? ', its cap standing beside it' : ''}.`;
 const BEAUTY_ZONES = 'Zones colours: blue = the case or the bottle, red = caps and pump heads, purple = the product (lipstick, soap, lotion), green = metal collars and sleeves, yellow = labels and buttons.';
 function lipstickMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, sq = P.kind === 'square';
@@ -5887,7 +5887,8 @@ function ladleMesh(P) {
   const out = [O(0)], inn = []; for (let i = 1; i <= 14; i++) { const a = Math.PI / 2 * i / 14; out.push(V(R * Math.sin(a), D * (1 - Math.cos(a)))); }
   for (let i = 14; i >= 0; i--) { const a = Math.PI / 2 * i / 14; inn.push(i === 0 ? O(t) : V((R - t) * Math.sin(a), t + (D - t) * (1 - Math.cos(a)))); }
   add(tagMesh(new THREE.LatheGeometry(out.concat(inn), 56), 'glass'));
-  const hr = 0.0042, L = P.len - 2 * R, c = new THREE.CatmullRomCurve3([   // overall = bowl (2R) + handle beyond the rimnew THREE.Vector3(R - 0.002, D - 0.002, 0), new THREE.Vector3(R + L * 0.12, D + 0.022, 0),
+  // overall length = bowl (2R) + the handle beyond the rim
+  const hr = 0.0042, L = P.len - 2 * R, c = new THREE.CatmullRomCurve3([new THREE.Vector3(R - 0.002, D - 0.002, 0), new THREE.Vector3(R + L * 0.12, D + 0.022, 0),
     new THREE.Vector3(R + L * 0.45, D * 0.75 + 0.012, 0), new THREE.Vector3(R + L * 0.82, hr + 0.012, 0), new THREE.Vector3(R + L - hr, hr, 0)]);
   add(tagMesh(new THREE.TubeGeometry(c, 64, hr, 12, false), 'cap'));
   const e = new THREE.SphereGeometry(hr, 12, 8), ep = c.getPoint(1); e.translate(ep.x, ep.y, ep.z); add(tagMesh(e, 'cap'));
@@ -6286,7 +6287,9 @@ function squeezeMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = y => new THREE.Vector2(0, y);
   if (P.kind === 'flip') { const R = 0.033, H = 0.16;
     const cap = new THREE.LatheGeometry([O(0), V(0.026, 0), V(0.028, 0.004), V(0.028, 0.03), O(0.03)], 48); add(tagMesh(cap, 'cap'));
-    const prof = [O(0.03), V(0.0285, 0.03), V(0.032, 0.042)];   // the body meets the wide cap without a pinch (a neck there read wrong) for (let i = 1; i <= 8; i++) prof.push(V(R + 0.002 * Math.sin(i / 8 * Math.PI), 0.045 + (H - 0.06) * i / 8));
+    // the body meets the wide cap without a pinch (a neck there read wrong)
+    const prof = [O(0.03), V(0.0285, 0.03), V(0.032, 0.042)];
+    for (let i = 1; i <= 8; i++) prof.push(V(R + 0.002 * Math.sin(i / 8 * Math.PI), 0.045 + (H - 0.06) * i / 8));
     for (let i = 1; i <= 8; i++) { const a = Math.PI / 2 * i / 8; prof.push(i === 8 ? O(0.03 + H - 0.03 + 0.02) : V(R * Math.cos(a), 0.03 + H - 0.045 + 0.02 * Math.sin(a) + 0.015)); }
     add(tagMesh(new THREE.LatheGeometry(prof, 56), 'glass'));
     add(tagMesh(new THREE.LatheGeometry([V(R + 0.0025, 0.07), V(R + 0.0025, 0.13)], 56), 'label'));
