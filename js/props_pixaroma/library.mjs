@@ -6648,7 +6648,8 @@ function eggsMesh(P) {
   if (P.show === 'cup') {
     // a ceramic egg cup: foot 46, a waist 23, the cup 47 outside / 41 inside at the rim 56 mm up; the egg rests on the
     // rim's inner edge, the inside follows the egg 1.2 mm away (never through it)
-    const rimY = 0.056, ri = 0.0205; let yC = 0; while (yC < L && rAt(yC) < ri) yC += 0.0002;
+    // a small egg (B/2 under 20.5 mm) would never reach the rim and fell through the cup: the rim follows the egg
+    const rimY = 0.056, ri = Math.min(0.0205, B / 2 - 0.0008); let yC = 0; while (yC < L && rAt(yC) < ri) yC += 0.0002;
     const eb = rimY - yC, outer = new THREE.SplineCurve([[0.023, 0], [0.0232, 0.003], [0.019, 0.0075], [0.0118, 0.016], [0.0122, 0.024], [0.0165, 0.032], [0.0212, 0.042], [0.0234, 0.051], [0.0235, rimY - 0.0015]].map(([x, y]) => new THREE.Vector2(x, y)));
     const prof = [new THREE.Vector2(0, 0), ...outer.getPoints(40), new THREE.Vector2(0.0229, rimY), new THREE.Vector2(ri + 0.0004, rimY)];
     for (let k = 1; k <= 24; k++) { const y = rimY - (rimY - (eb - 0.0012)) * k / 24, r = k === 24 ? 0 : Math.min(ri, rAt(Math.max(0, y - eb)) + 0.0012); prof.push(new THREE.Vector2(r, y)); }
@@ -6677,7 +6678,9 @@ function eggsMesh(P) {
     for (const [cx, cz] of cups) { let e = -1; for (const v of down) e = Math.max(e, cupY(cx + v.x, cz) - v.y); const egg = new THREE.LatheGeometry(down, 40); egg.translate(cx, e, cz); add(tagMesh(egg, 'glass')); }
     const gap = 0.012, lz = -(D + gap);
     const lid = ring(LH); lid.translate(0, 0, lz); add(tagMesh(lid, 'cap')); add(chBox(W, t, D, 0.003, 0, 0, lz, 'cap', 2));
-    const hl = Math.hypot(gap, h - LH), hs = new THREE.BoxGeometry(W - 0.02, t, hl, 6, 1, 4); hs.rotateX(Math.atan2(h - LH, gap)); hs.translate(0, (h + LH) / 2 - t / 2, -D / 2 - gap / 2); add(tagMesh(hs, 'cap'));
+    // y' = y cos - z sin: a MINUS angle raises the +z (box) end
+    const hl = Math.hypot(gap, h - LH), hs = new THREE.BoxGeometry(W - 0.02, t, hl, 6, 1, 4); hs.rotateX(-Math.atan2(h - LH, gap));
+    hs.translate(0, (h + LH) / 2 - t / 2, -D / 2 - gap / 2); add(tagMesh(hs, 'cap'));
     return centreGroup(new THREE.Group().add(g));
   }
   add(tagMesh(eggLying(L, B, 0.35), 'glass'));
@@ -6884,8 +6887,11 @@ function chocolateMesh(P) {
     // the sleeve covers all but the last ~2 columns; a crinkled foil band sticks out of its open end
     const sw = 0.165 - 0.05, x0 = -0.165 / 2 - 0.002 + sw / 2;
     add(chBox(sw + 0.004, 0.0125, 0.082, 0.0025, x0, -0.0005, 0, 'cap', 3));
-    const foil = new THREE.BoxGeometry(0.01, 0.0112, 0.0795, 4, 3, 24), fp = foil.attributes.position, rnd = rng(5);
-    for (let i = 0; i < fp.count; i++) fp.setXYZ(i, fp.getX(i) + (rnd() - 0.5) * 0.0012, fp.getY(i) + (rnd() - 0.5) * 0.0006, fp.getZ(i));
+    // the crinkle is keyed by POSITION: a box's faces have their own copies of each edge point, and a jitter per copy
+    // opened slits up to 1.2 mm along the edges
+    const foil = new THREE.BoxGeometry(0.01, 0.0112, 0.0795, 4, 3, 24), fp = foil.attributes.position;
+    const jit = (x, y, z, s) => { const v = Math.sin(Math.round(x * 1e5) * 12.9898 + Math.round(y * 1e5) * 78.233 + Math.round(z * 1e5) * 37.719 + s) * 43758.5453; return v - Math.floor(v) - 0.5; };
+    for (let i = 0; i < fp.count; i++) { const x = fp.getX(i), y = fp.getY(i), z = fp.getZ(i); fp.setXYZ(i, x + jit(x, y, z, 1) * 0.0012, y + jit(x, y, z, 2) * 0.0006, z); }
     foil.computeVertexNormals(); foil.translate(x0 + (sw + 0.004) / 2 + 0.003, 0.0056 - 0.0005, 0); add(tagMesh(foil, 'label'));
   }
   return centreGroup(new THREE.Group().add(g));
@@ -6954,9 +6960,10 @@ function strawBody(half) {   // tip at y 0, the top at L; returns [geo, zone] pa
   body.computeVertexNormals();
   return { body, prof, L, Rm };
 }
-function strawCalyx(L, Rm) {   // the sepals over the shoulder + the stem, in the upright frame
+function strawCalyx(L, Rm, half) {   // the sepals over the shoulder + the stem, in the upright frame
   const parts = [];
   for (let k = 0; k < 9; k++) { const a = k * 2 * Math.PI / 9 + 0.2, dx = Math.sin(a), dz = Math.cos(a), out = Rm * (0.8 + 0.25 * ((k * 5) % 3) / 2);
+    if (half && dx < -0.1) continue;   // cut in half: the sepals of the cut-away half (x < 0) are gone too
     const c = new THREE.CatmullRomCurve3([new THREE.Vector3(0, L - 0.0015, 0), new THREE.Vector3(dx * out * 0.5, L - 0.0002, dz * out * 0.5), new THREE.Vector3(dx * out, L - 0.006, dz * out)]);
     parts.push([leafStrip(c, 0.0022, 10), 'foot']); }
   const st = new THREE.CylinderGeometry(0.0011, 0.0014, 0.011, 10); st.rotateZ(0.25); st.translate(-0.0012, L + 0.003, 0); parts.push([st, 'foot']);
@@ -6970,16 +6977,22 @@ function strawberryMesh(P) {
     const sh = new THREE.Shape(); prof.forEach((v, i) => (i ? sh.lineTo(v.y, v.x) : sh.moveTo(v.y, v.x))); for (let i = prof.length - 2; i > 0; i--) sh.lineTo(prof[i].y, -prof[i].x); sh.closePath();
     const face = new THREE.ShapeGeometry(sh, 16); face.rotateX(-Math.PI / 2); face.translate(0, 0.0002, 0); g.add(tagMesh(face, 'liquid'));
     const core = new THREE.SphereGeometry(1, 32, 8, 0, Math.PI * 2, 0, Math.PI / 2); core.scale(L * 0.33, 0.0007, Rm * 0.22); core.translate(L * 0.62, 0.0002, 0); g.add(tagMesh(core, 'cap'));
-    const cal = strawCalyx(L, Rm); for (const [geo, z] of cal) { geo.rotateZ(-Math.PI / 2); geo.translate(0, 0.0002, 0); g.add(tagMesh(geo, z)); }
+    const cal = strawCalyx(L, Rm, true); for (const [geo, z] of cal) { geo.rotateZ(-Math.PI / 2); geo.translate(0, 0.0002, 0); g.add(tagMesh(geo, z)); }
     return centreGroup(new THREE.Group().add(g));
   }
   const n = P.show === 'three' ? 3 : 1;
   for (let i = 0; i < n; i++) {
-    const { body, L, Rm } = strawBody(false), parts = [[body, 'glass'], ...strawCalyx(L, Rm)];
-    // lying: the floor line runs from the tip to the round shoulder (centre at 0.75 L, radius Rm), like a cone on its side
-    const Q = [0.0006, 0.001], C = [0, 0.75 * L], dx = C[0] - Q[0], dy = C[1] - Q[1], d = Math.hypot(dx, dy), beta = Math.atan2(dy, dx) - Math.asin(Rm / d);
+    const { body, prof, L, Rm } = strawBody(false), parts = [[body, 'glass'], ...strawCalyx(L, Rm)];
+    // lying the way it really rests (like eggLying): the outline point NEAREST the centre of mass goes straight down.
+    // (a tip-to-shoulder tangent touched the blunt outline at ONE point; the tip hung 2-4 mm up)
+    let m = 0, my = 0; for (let j = 1; j < prof.length - 1; j++) { const dy = (prof[j + 1].y - prof[j - 1].y) / 2, a = prof[j].x * prof[j].x * dy; m += a; my += a * prof[j].y; }
+    // only the SIDES (10-80 % of the length): the calyx dip on top is nearer the centre of mass, but the leaves and the
+    // stem keep a berry from resting on it (it stood on its stem, 8.6 mm up)
+    const yc = my / m; let best = -1; for (let j = 2; j < prof.length - 2; j++) { if (prof[j].y < 0.1 * L || prof[j].y > 0.8 * L) continue;
+      if (best < 0 || Math.hypot(prof[j].x, prof[j].y - yc) < Math.hypot(prof[best].x, prof[best].y - yc)) best = j; }
+    const turn = -Math.PI / 2 - Math.atan2(prof[best].y - yc, prof[best].x);
     const [ox, oz, yaw] = n === 1 ? [0, 0, 0.4] : [[-0.024, 0.014, 0.3], [0.024, 0.014, -0.9], [0, -0.028, 2.1]][i];
-    for (const [geo, z] of parts) { geo.rotateZ(-beta); geo.rotateY(yaw); geo.translate(ox, 0, oz); g.add(tagMesh(geo, z)); }
+    for (const [geo, z] of parts) { geo.translate(0, -yc, 0); geo.rotateZ(turn); geo.rotateY(yaw); geo.translate(ox, 0, oz); g.add(tagMesh(geo, z)); }
   }
   return centreGroup(new THREE.Group().add(g));
 }
@@ -7061,6 +7074,55 @@ function drillMesh(P) {
     for (const [o] of parts) bake(o).rotateX(-Math.PI / 2 + (lo + hi) / 2);
   }
   for (const [o, z] of parts) g.add(z ? tagMesh(o, z) : o);
+  return centreGroup(new THREE.Group().add(g));
+}
+/* ======================= SCISSORS + PLIERS (11-27, metres; sizes in refs_group2.md #6) ======================= */
+// Both lie flat; every part is a plan outline (mm, x along the tool, pivot at 0) extruded up from its own height.
+// Shape y becomes world -z (the extrude is turned up with rotateX(-PI / 2)).
+const HT_ZONES = 'Zones colours: blue = the steel, green = the plastic handles or grips, red = the pivot screw.';
+function htExt(pts, holes, y0, h, b) {   // pts / holes in mm, y0 / h / b (bevel) in mm
+  const mm = 0.001, sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x * mm, y * mm)));
+  for (const hp of holes || []) sh.holes.push(new THREE.Path(hp.map(([x, y]) => new THREE.Vector2(x * mm, y * mm))));
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: (h - 2 * b) * mm, bevelEnabled: b > 0, bevelThickness: b * mm, bevelSize: b * mm, bevelSegments: 2, curveSegments: 24 });
+  geo.rotateX(-Math.PI / 2); geo.translate(0, (y0 + b) * mm, 0); return geo;
+}
+const htEllipse = (cx, cy, rx, ry, n = 48) => Array.from({ length: n }, (_, i) => [cx + rx * Math.cos(i / n * Math.PI * 2), cy + ry * Math.sin(i / n * Math.PI * 2)]);
+// SCISSORS: 8 in office scissors, 203 long, the blades ~96 from the pivot; a big finger loop and a smaller thumb loop
+// (plastic, 9 thick), the lower blade on the table, the upper one on it; closed or opened up to 40 degrees.
+const SCIS_DEF = { open: 0 };
+const SCIS_PRESETS = [['Scissors', {}], ['Scissors, open', { open: 30 }]];
+const SCIS_TABS = [{ id: 'shape', name: 'Scissors', rows: [srow('open', 'Open', 0, 40, 1, { int: true })] }];
+const scissorsWords = P => `A pair of office scissors with stainless steel blades and plastic handle loops, lying flat, ${P.open > 4 ? 'the blades open' : 'closed'}.`;
+function scissorsMesh(P) {
+  const g = new THREE.Group(), half = Math.max(0, Math.min(40, P.open)) * Math.PI / 360;
+  const blade = [[-14, 1], [96, 0.3], [92, -2.2], [70, -5.5], [35, -8], [8, -8.5], [-6, -7.5], [-14, -4]];
+  for (const s of [1, -1]) {   // s 1: the lower blade + the big finger loop; s -1: the upper blade + the thumb loop
+    const part = new THREE.Group(), m = pts => pts.map(([x, y]) => [x, y * s]);
+    part.add(tagMesh(htExt(m(blade), null, s > 0 ? 0 : 2.2, 2.2, 0.3), 'glass'));
+    const [cx, cy, rx, ry, hx, hy] = s > 0 ? [-66, 16, 32, 16, 24, 9.5] : [-54, -15, 21, 14, 14, 8.5];
+    part.add(tagMesh(htExt(htEllipse(cx, cy, rx, ry), [htEllipse(cx, cy, hx, hy)], 0, 9, 1.5), 'foot'));
+    part.add(tagMesh(htExt(s > 0 ? [[-8, -5], [-6, 7], [-38, 16 - 4], [-40, 4]] : [[-8, 5], [-6, -7], [-34, -16 + 4], [-36, -4]], null, 0, 9, 1.5), 'foot'));
+    part.rotation.y = s * half; g.add(part); }
+  const sc = new THREE.CylinderGeometry(0.0042, 0.0042, 0.0058, 20); sc.translate(0, 0.0029, 0); g.add(tagMesh(sc, 'cap'));
+  return centreGroup(new THREE.Group().add(g));
+}
+// PLIERS: combination pliers 180 x 52 x 21: steel jaws meeting on the centre line (a flat nose, 14 thick), a pivot boss
+// and rivet, steel handles diverging to 52 across, rubber grips over their last 90 mm; 200 mm as a bigger size
+const PLIER_DEF = { size: '180' };
+const PLIER_PRESETS = [['Pliers', {}], ['Big pliers', { size: '200' }]];
+const PLIER_TABS = [{ id: 'shape', name: 'Pliers', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['180', '180 mm'], ['200', '200 mm']] }] }];
+const pliersWords = P => 'A pair of combination pliers with steel jaws and rubber handle grips, lying flat, closed.';
+function pliersMesh(P) {
+  const g = new THREE.Group(), k = P.size === '200' ? 200 / 180 : 1, mm = 0.001;
+  for (const s of [1, -1]) { const m = pts => pts.map(([x, y]) => [x, y * s]);
+    g.add(tagMesh(htExt(m([[-10, 0], [55, 0], [57, 2.5], [50, 6.5], [25, 10], [8, 13], [-10, 13]]), null, 0, 14, 0.8), 'glass'));      // the jaw
+    g.add(tagMesh(htExt(m([[-6, 3], [-6, 12], [-122, 27], [-124, 19]]), null, 1, 12, 0.8), 'glass'));                                // the handle
+    const c = new THREE.CatmullRomCurve3([[-38, 13.5], [-80, 20], [-121, 23.5]].map(([x, y]) => new THREE.Vector3(x * mm, 0.0085, -y * s * mm)));
+    g.add(tagMesh(new THREE.TubeGeometry(c, 30, 0.0085, 16, false), 'foot'));
+    for (const e of [0, 1]) { const q = c.getPoint(e), b = new THREE.SphereGeometry(0.0085, 16, 12); b.translate(q.x, q.y, q.z); g.add(tagMesh(b, 'foot')); } }
+  const boss = new THREE.CylinderGeometry(0.013, 0.013, 0.014, 32); boss.translate(0, 0.007, 0); g.add(tagMesh(boss, 'glass'));
+  const rv = new THREE.CylinderGeometry(0.0055, 0.0055, 0.0155, 20); rv.translate(0, 0.00775, 0); g.add(tagMesh(rv, 'cap'));
+  g.scale.setScalar(k);
   return centreGroup(new THREE.Group().add(g));
 }
 /* ======================= STUDIO (11-26) ======================= */
@@ -14749,6 +14811,8 @@ const PROPS = {
   toolbox: mkShape('toolbox', TBOX_DEF, TBOX_PRESETS, TBOX_TABS, toolboxMesh, meshExtent(toolboxMesh), toolboxWords, () => false, TOOL_ZONES),
   ladder: mkShape('step ladder', LD_DEF, LD_PRESETS, LD_TABS, ladderMesh, meshExtent(ladderMesh), ladderWords, () => false, TOOL_ZONES),
   paint: mkShape('paint can', PAINT_DEF, PAINT_PRESETS, PAINT_TABS, paintMesh, meshExtent(paintMesh), paintWords, paintOff, TOOL_ZONES),
+  scissors: Object.assign(mkShape('scissors', SCIS_DEF, SCIS_PRESETS, SCIS_TABS, scissorsMesh, meshExtent(scissorsMesh), scissorsWords, () => false, HT_ZONES), { view: [30, 45] }),
+  pliers: Object.assign(mkShape('pliers', PLIER_DEF, PLIER_PRESETS, PLIER_TABS, pliersMesh, meshExtent(pliersMesh), pliersWords, () => false, HT_ZONES), { view: [30, 40] }),
   drill: mkShape('cordless drill', DRILL_DEF, DRILL_PRESETS, DRILL_TABS, drillMesh, meshExtent(drillMesh), drillWords, () => false, DRILL_ZONES),
   guitar: Object.assign(mkShape('guitar', GT_DEF, GT_PRESETS, GT_TABS, guitarMesh, meshExtent(guitarMesh), guitarWords, () => false, MUS_ZONES), { view: [25, 50] }),
   mic: mkShape('microphone', MC_DEF, MC_PRESETS, MC_TABS, micMesh, meshExtent(micMesh), micWords, () => false, MUS_ZONES),
@@ -15077,7 +15141,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   shakers: 'salt pepper mill grinder', squeezebottle: 'ketchup mustard sauce', keys: 'key keychain', wallet: 'purse card holder leather',
   smartwatch: 'watch wearable', earbuds: 'headphones wireless', handheld: 'game console gaming', drone: 'quadcopter', vinyl: 'record lp music',
   cd: 'disc music', sushi: 'nigiri maki japanese', pizza: 'italian', burger: 'hamburger cheeseburger', croissant: 'pastry bakery breakfast',
-  avocado: 'fruit', tomato: 'vegetable', eggs: 'egg carton egg cup boiled breakfast', lightbulb: 'lamp edison filament globe idea', mokapot: 'coffee bialetti stovetop espresso', cheese: 'emmental swiss brie camembert gouda wedge wheel dairy', chocolate: 'candy sweets cocoa', strawberry: 'fruit berry berries', drill: 'power tool driver screwdriver dewalt makita', cherries: 'cherry fruit', grapes: 'grape fruit vine wine', cookie: 'biscuit chocolate chip baked', frenchpress: 'coffee cafetiere plunger bodum', knifeblock: 'knives', hairbrush: 'comb brush', toothbrush: 'dental', soap: 'bathroom', belt: 'leather',
+  avocado: 'fruit', tomato: 'vegetable', eggs: 'egg carton egg cup boiled breakfast', lightbulb: 'lamp edison filament globe idea', mokapot: 'coffee bialetti stovetop espresso', cheese: 'emmental swiss brie camembert gouda wedge wheel dairy', chocolate: 'candy sweets cocoa', strawberry: 'fruit berry berries', drill: 'power tool driver screwdriver dewalt makita', scissors: 'shears cut office craft', pliers: 'tool pincers knipex', cherries: 'cherry fruit', grapes: 'grape fruit vine wine', cookie: 'biscuit chocolate chip baked', frenchpress: 'coffee cafetiere plunger bodum', knifeblock: 'knives', hairbrush: 'comb brush', toothbrush: 'dental', soap: 'bathroom', belt: 'leather',
   bag: 'handbag purse tote clutch satchel', jewellery: 'jewelry necklace pendant earring earrings hoops studs chain', razor: 'shaving shaver',
   lunchbox: 'bento lunch box food container', boot: 'boots shoe shoes chelsea ankle footwear', orchid: 'flower flowers phalaenopsis houseplant plant' };
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
@@ -15174,7 +15238,7 @@ const CATS = [
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
     ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
-    ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live']] },
+    ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
     ['canyon', 'Canyon', 'test'], ['corridor', 'Corridor', 'test'], ['ftower', 'Tower', 'test'], ['plateau', 'Plateau', 'test']] },
   { id: 'wheels', grp: 'story', name: 'Wheels & travel', note: 'Bicycle, suitcase, kick scooter and shopping cart at real sizes.', props: [
