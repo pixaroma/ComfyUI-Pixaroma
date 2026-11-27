@@ -6277,6 +6277,52 @@ function knifeBlockMesh(P) {
     h.translate(0, (0.085 - row * 0.012) / 2 + 0.0105, 0); h.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)); h.translate(base.x, base.y, z); add(tagMesh(h, 'cap')); }
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= SNEAKER (11-27, metres; accessories) ======================= */
+// a 285 mm low-top (EU 42 / US 9), 105 wide, ~110 tall: the upper is a lofted surface along the foot (u = 0 the toe,
+// 1 the heel) with an oval foot opening cut out of its top, on a 28 mm sole (midsole + outsole); laces over the vamp.
+const SHOE_ZONES = 'Zones colours: blue = the upper, yellow = the midsole, green = the outsole, red = the laces and the heel tab, purple = the insole.';
+const SNKR_DEF = { len: 0.285, style: 'low', pair: 'one' };
+const SNKR_PRESETS = [['Sneaker', {}], ['High-top sneaker', { style: 'high' }], ['Pair of sneakers', { pair: 'two' }], ['Kids sneaker', { len: 0.2 }]];
+const SNKR_TABS = [{ id: 'shape', name: 'Sneaker', rows: [{ k: 'style', l: 'Style', type: 'choice', opts: [['low', 'Low-top'], ['high', 'High-top']] },
+  srow('len', 'Length', 0.16, 0.32, 0.001), { k: 'pair', l: 'Show', type: 'choice', opts: [['one', 'One shoe'], ['two', 'A pair']] }] }];
+const sneakerWords = P => `${P.pair === 'two' ? 'A pair of' : 'A'} ${P.style === 'high' ? 'high-top' : 'low-top'} lace-up sneaker${P.pair === 'two' ? 's' : ''} with a thick rubber sole, side view${P.len < 0.23 ? ', a small kids size' : ''}.`;
+function sneakerShoe(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = P.len, k = L / 0.285, high = P.style === 'high', S = 0.028 * k, NU = 90, NV = 56;
+  const env = u => Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * u - 1), 6)), 0.5);
+  const W = u => k * (0.036 + 0.017 * Math.exp(-(((u - 0.3) / 0.16) ** 2)) - 0.007 * Math.exp(-(((u - 0.64) / 0.1) ** 2))) * env(u);
+  const Hc = (high ? 0.125 : 0.07) * k, H = u => (u < 0.12 ? 0.036 * k * Math.sin(u / 0.12 * Math.PI / 2) : u < 0.55 ? k * (0.036 + 0.026 * (u - 0.12) / 0.43) : 0.062 * k + (Hc - 0.062 * k) * Math.min(1, (u - 0.55) / 0.3)) * Math.pow(env(u), 0.35);
+  const X = u => L * (0.5 - u), y0 = S - 0.004 * k, u0 = 0.6, u1 = 0.93;
+  // the upper: rows along u, a superelliptic arch across (v = 0 one side's bottom, PI the other's). It is TWO strips,
+  // v 0 .. PI/2 - vo(u) and PI/2 + vo(u) .. PI, so the foot opening's edge follows the oval exactly (skipping whole
+  // grid cells left stair steps); where there is no opening the strips meet at the top and their normals are joined.
+  const vo = u => (u > u0 && u < u1) ? 1.05 * Math.sqrt(Math.max(0, 1 - (2 * (u - u0) / (u1 - u0) - 1) ** 2)) : 0, HV = NV / 2;
+  const pt = (u, v) => { const c = Math.cos(v), s = Math.sin(v); return [X(u), y0 + H(u) * Math.pow(s, 0.85), W(u) * Math.sign(c) * Math.pow(Math.abs(c), 0.55)]; };
+  const pos = [], idx = [];
+  for (const side of [0, 1]) for (let i = 0; i <= NU; i++) { const u = i / NU, o = vo(u); for (let j = 0; j <= HV; j++) { const t = j / HV, v = side ? Math.PI / 2 + o + (Math.PI / 2 - o) * t : (Math.PI / 2 - o) * t; pos.push(...pt(u, v)); } }
+  const base = side => side * (NU + 1) * (HV + 1);
+  for (const side of [0, 1]) for (let i = 0; i < NU; i++) for (let j = 0; j < HV; j++) { const a = base(side) + i * (HV + 1) + j, b = a + HV + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const up = new THREE.BufferGeometry(); up.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); up.setIndex(idx); up.computeVertexNormals();
+  const nr = up.attributes.normal; for (let i = 0; i <= NU; i++) { if (vo(i / NU) > 0) continue; const a = base(0) + i * (HV + 1) + HV, b = base(1) + i * (HV + 1);
+    const nx = nr.getX(a) + nr.getX(b), ny = nr.getY(a) + nr.getY(b), nz = nr.getZ(a) + nr.getZ(b), l = Math.hypot(nx, ny, nz) || 1; nr.setXYZ(a, nx / l, ny / l, nz / l); nr.setXYZ(b, nx / l, ny / l, nz / l); }
+  add(tagMesh(up, 'glass'));
+  // the tongue: a padded strip rising out of the front of the opening
+  const tg = chBox(0.05 * k, 0.005 * k, W(0.58) * 1.0, 0.0022 * k, 0, 0, 0, 'cap', 3); tg.rotation.z = -0.32; tg.position.set(X(0.585), y0 + H(0.585) - 0.006 * k, 0); add(tg);
+  // the insole seen through the opening
+  const ins = new THREE.Shape(); ins.absellipse(X((u0 + u1) / 2), 0, L * (u1 - u0) / 2, W((u0 + u1) / 2) * 0.85, 0, Math.PI * 2, false); const ig = new THREE.ShapeGeometry(ins, 32); ig.rotateX(-Math.PI / 2); ig.translate(0, S + 0.004 * k, 0); add(tagMesh(ig, 'liquid'));
+  // the sole: the foot outline + 4 mm, an outsole and a midsole
+  const outline = []; for (let i = 0; i <= 60; i++) { const u = i / 60; outline.push(new THREE.Vector2(X(u), W(u) + 0.004 * k)); } for (let i = 60; i >= 0; i--) { const u = i / 60; outline.push(new THREE.Vector2(X(u), -(W(u) + 0.004 * k))); }
+  const sole = (y, d, zone) => { const e = new THREE.ExtrudeGeometry(new THREE.Shape(outline), { depth: d, bevelEnabled: true, bevelThickness: 0.0015 * k, bevelSize: 0.0015 * k, bevelSegments: 2, curveSegments: 4 }); e.rotateX(-Math.PI / 2); e.translate(0, y + 0.0015 * k, 0); add(tagMesh(e, zone)); };
+  sole(0, 0.006 * k, 'foot'); sole(0.0075 * k, S - 0.0105 * k, 'label');
+  // laces across the vamp, a heel tab
+  for (let n = 0; n < 6; n++) { const u = 0.3 + n * 0.05, w = W(u) * 0.62, lc = new THREE.BoxGeometry(0.004 * k, 0.003 * k, 2 * w); lc.translate(X(u), y0 + H(u) + 0.001 * k, 0); add(tagMesh(lc, 'cap')); }
+  const tab = new THREE.BoxGeometry(0.006 * k, 0.03 * k, 0.022 * k); tab.translate(X(0.995), y0 + Hc * 0.75, 0); add(tagMesh(tab, 'cap'));
+  return g;
+}
+function sneakerMesh(P) {
+  const g = new THREE.Group(); g.add(sneakerShoe(P));
+  if (P.pair === 'two') { const b = sneakerShoe(P); b.scale.z = -1; b.rotation.y = 0.18; b.position.set(-P.len * 0.12, 0, -P.len * 0.42); g.add(b); }
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= DRONE + HANDHELD CONSOLE (11-27, metres; gadgets) ======================= */
 // DRONE: a camera quadcopter ~330 mm across the props (diagonal motor span ~280), the body 140 long, a gimbal camera at
 // the front (+z), four legs it stands on.
@@ -14013,6 +14059,7 @@ const PROPS = {
   speaker: mkShape('speaker', SPK_DEF, SPK_PRESETS, SPK_TABS, speakerMesh, meshExtent(speakerMesh), speakerWords, speakerOff, GAD_ZONES),
   camera: mkShape('camera', CAM_DEF, CAM_PRESETS, CAM_TABS, cameraMesh, meshExtent(cameraMesh), camPropWords, cameraOff, GAD_ZONES),
   gamepad: Object.assign(mkShape('game controller', GP_DEF, GP_PRESETS, GP_TABS, gamepadMesh, meshExtent(gamepadMesh), gamepadWords, () => false, GAD_ZONES), { view: [15, 45] }),
+  sneaker: mkShape('sneaker', SNKR_DEF, SNKR_PRESETS, SNKR_TABS, sneakerMesh, meshExtent(sneakerMesh), sneakerWords, () => false, SHOE_ZONES),
   drone: mkShape('camera drone', DRONE_DEF, DRONE_PRESETS, DRONE_TABS, droneMesh, meshExtent(droneMesh), droneWords, () => false, GAD_ZONES),
   handheld: Object.assign(mkShape('handheld game console', HHC_DEF, HHC_PRESETS, HHC_TABS, handheldMesh, meshExtent(handheldMesh), handheldWords, () => false, GAD_ZONES), { view: [30, 35] }),
   earbuds: mkShape('earbuds', EARB_DEF, EARB_PRESETS, EARB_TABS, earbudsMesh, meshExtent(earbudsMesh), earbudsWords, () => false, GAD_ZONES),
@@ -14437,7 +14484,7 @@ const CATS = [
     ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live']] },
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
     ['sunglasses', 'Sunglasses', 'live'], ['watch', 'Wristwatch', 'live'], ['rainumbrella', 'Umbrella', 'live'], ['cap', 'Cap', 'live'], ['bag', 'Bag', 'live'],
-    ['wallet', 'Wallet', 'live'], ['keys', 'Keys', 'live'], ['belt', 'Belt', 'live']] },
+    ['wallet', 'Wallet', 'live'], ['keys', 'Keys', 'live'], ['belt', 'Belt', 'live'], ['sneaker', 'Sneaker', 'live']] },
   { id: 'beauty', grp: 'product', name: 'Beauty & bath', note: 'Lipstick, soap, pump bottles and the small things on a bathroom shelf at real sizes.', props: [
     ['lipstick', 'Lipstick', 'live'], ['soap', 'Soap', 'live'], ['pumpbottle', 'Pump bottle', 'live'], ['deodorant', 'Deodorant stick', 'live'], ['reeddiffuser', 'Reed diffuser', 'live'],
     ['toothbrush', 'Toothbrush', 'live'], ['hairbrush', 'Hairbrush', 'live']] },
