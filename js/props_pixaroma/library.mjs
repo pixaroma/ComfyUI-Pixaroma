@@ -6088,6 +6088,93 @@ function earbudsMesh(P) {
   if (P.show === 'buds') for (const [x, z, ry] of [[-0.03, 0.035, 0.25], [0.004, 0.052, -0.2]]) { const b = bud(); b.rotation.set(0, ry, Math.PI / 2); b.position.set(x, 0.0081, D / 2 + z); add(b); }
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= BATHROOM SHELF (11-27, metres; beauty) ======================= */
+// TOOTHBRUSH: ~190 mm, a 12 mm handle, a 26 x 11 mm bristle tuft; lying on its back, or two standing in a cup.
+const TBR_DEF = { show: 'lying' };
+const TBR_PRESETS = [['Toothbrush', {}], ['Toothbrushes in a cup', { show: 'cup' }]];
+const TBR_TABS = [{ id: 'shape', name: 'Toothbrush', rows: [{ k: 'show', l: 'Show', type: 'choice', opts: [['lying', 'Lying on its back'], ['cup', 'Two in a cup']] }] }];
+const toothbrushWords = P => P.show === 'cup' ? 'Two toothbrushes standing in a cup, bristles up.' : 'A toothbrush lying on its back, the bristles up, a rubber grip on the handle.';
+function brushGeo() {   // one toothbrush along +x, lying on its back (y up), its far end at x = 0
+  const parts = [], f = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
+  const bar = (L, H, D, x, y, e = 0.45) => { const s = new THREE.SphereGeometry(1, 40, 20), p = s.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setXYZ(i, f(p.getX(i), e) * L / 2 + x, f(p.getY(i), 0.6) * H / 2 + y, f(p.getZ(i), 0.6) * D / 2); s.computeVertexNormals(); return s; };
+  parts.push([bar(0.13, 0.01, 0.013, 0.065, 0.005), 'glass'], [bar(0.03, 0.006, 0.007, 0.142, 0.0045), 'glass'], [bar(0.032, 0.006, 0.012, 0.172, 0.004, 0.35), 'glass'],
+    [bar(0.05, 0.0024, 0.009, 0.06, 0.0096), 'cap']);
+  const tuft = new THREE.BoxGeometry(0.026, 0.011, 0.0105); tuft.translate(0.172, 0.0125, 0); parts.push([tuft, 'foot']);
+  return parts;
+}
+function toothbrushMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = y => new THREE.Vector2(0, y);
+  if (P.show !== 'cup') { brushGeo().forEach(([geo, z]) => add(tagMesh(geo, z))); return centreGroup(new THREE.Group().add(g)); }
+  // the cup: 70 wide, 100 tall, open; each brush stands in it, tipped 14 degrees outward, the bristles facing out
+  add(tagMesh(new THREE.LatheGeometry([O(0), V(0.031, 0), V(0.034, 0.004), V(0.035, 0.1), V(0.032, 0.1), V(0.031, 0.006), O(0.006)], 56), 'label'));
+  // a brush stands up by turning +x (its length) to +y, tipped 0.25 rad; the holder h turns each to its own side
+  for (const s of [-1, 1]) { const b = new THREE.Group(); brushGeo().forEach(([geo, z]) => b.add(tagMesh(geo, z)));
+    b.rotation.z = Math.PI / 2 - 0.25; b.position.set(0.006, 0.006, 0); const h = new THREE.Group(); h.add(b);
+    h.rotation.y = s > 0 ? 0.3 : Math.PI + 0.3; h.position.set(s * 0.008, 0, 0); add(h); }
+  return centreGroup(new THREE.Group().add(g));
+}
+// HAIRBRUSH: a paddle brush ~240 mm: a 75 x 100 oval head with ball-tipped pins, a long handle; lying pins up.
+const HBR_DEF = { kind: 'paddle' };
+const HBR_PRESETS = [['Paddle hairbrush', {}], ['Round hairbrush', { kind: 'round' }]];
+const HBR_TABS = [{ id: 'shape', name: 'Hairbrush', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['paddle', 'Paddle (flat)'], ['round', 'Round (for blow-drying)']] }] }];
+const hairbrushWords = P => P.kind === 'round' ? 'A round hairbrush lying on its side, a barrel of bristles all around and a long handle.' : 'A paddle hairbrush lying on its back, an oval cushion of ball-tipped pins and a long handle.';
+function hairbrushMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV;
+  if (P.kind === 'round') { const R = 0.017, BL = 0.075;
+    const core = new THREE.CylinderGeometry(R, R, BL, 32); core.rotateZ(Math.PI / 2); core.translate(0, 0.03, 0); add(tagMesh(core, 'glass'));
+    const pins = []; for (let i = 0; i < 14; i++) for (let j = 0; j < 18; j++) { const a = j / 18 * Math.PI * 2 + (i % 2) * 0.17, x = -BL / 2 + 0.004 + i * (BL - 0.008) / 13, p = new THREE.CylinderGeometry(0.0005, 0.0005, 0.012, 4);
+      p.translate(0, R + 0.006, 0); p.rotateX(a); p.translate(x, 0.03, 0); pins.push(p); } add(tagMesh(tcMerge(pins), 'foot'));
+    const h = new THREE.CylinderGeometry(0.011, 0.013, 0.12, 24); h.rotateZ(Math.PI / 2); h.translate(BL / 2 + 0.06, 0.03, 0); add(tagMesh(h, 'cap'));
+    return centreGroup(new THREE.Group().add(g)); }
+  const head = new THREE.CylinderGeometry(1, 1, 0.014, 48); head.scale(0.05, 1, 0.0375); head.translate(0, 0.007, 0); add(tagMesh(head, 'glass'));
+  const cush = new THREE.SphereGeometry(1, 40, 14, 0, Math.PI * 2, 0, Math.PI / 2); cush.scale(0.045, 0.004, 0.033); cush.translate(0, 0.014, 0); add(tagMesh(cush, 'liquid'));
+  const pins = [], tips = [];
+  for (let i = -6; i <= 6; i++) for (let j = -4; j <= 4; j++) { const x = i * 0.0068, z = j * 0.0068 + (i % 2 ? 0.0034 : 0); if ((x / 0.042) ** 2 + (z / 0.03) ** 2 > 1) continue;
+    const p = new THREE.CylinderGeometry(0.0006, 0.0006, 0.013, 5); p.translate(x, 0.0215, z); pins.push(p); const t = new THREE.SphereGeometry(0.0013, 6, 4); t.translate(x, 0.028, z); tips.push(t); }
+  add(tagMesh(tcMerge(pins), 'foot')); add(tagMesh(tcMerge(tips), 'label'));
+  const hd = new THREE.CylinderGeometry(1, 1, 0.012, 24); hd.scale(0.07, 1, 0.012); hd.translate(0.1, 0.006, 0); add(tagMesh(hd, 'cap'));
+  return centreGroup(new THREE.Group().add(g));
+}
+/* ======================= KITCHEN 2 (11-27, metres) ======================= */
+// SQUEEZE BOTTLE: a diner bottle ~200 x 60 mm with a cone nozzle, or a ketchup bottle standing on its wide flip cap.
+const SQZ_DEF = { kind: 'diner' };
+const SQZ_PRESETS = [['Squeeze bottle', {}], ['Ketchup bottle, upside down', { kind: 'flip' }]];
+const SQZ_TABS = [{ id: 'shape', name: 'Squeeze bottle', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['diner', 'Diner bottle, cone nozzle'], ['flip', 'Upside down on its flip cap']] }] }];
+const squeezeWords = P => P.kind === 'flip' ? 'A plastic ketchup bottle standing upside down on its wide flip-top cap, a label around it.' : 'A soft plastic diner squeeze bottle with a pointed cone nozzle.';
+function squeezeMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = y => new THREE.Vector2(0, y);
+  if (P.kind === 'flip') { const R = 0.033, H = 0.16;
+    const cap = new THREE.LatheGeometry([O(0), V(0.026, 0), V(0.028, 0.004), V(0.028, 0.03), O(0.03)], 48); add(tagMesh(cap, 'cap'));
+    const prof = [O(0.03), V(0.0285, 0.03), V(0.032, 0.042)];   // the body meets the wide cap without a pinch (a neck there read wrong) for (let i = 1; i <= 8; i++) prof.push(V(R + 0.002 * Math.sin(i / 8 * Math.PI), 0.045 + (H - 0.06) * i / 8));
+    for (let i = 1; i <= 8; i++) { const a = Math.PI / 2 * i / 8; prof.push(i === 8 ? O(0.03 + H - 0.03 + 0.02) : V(R * Math.cos(a), 0.03 + H - 0.045 + 0.02 * Math.sin(a) + 0.015)); }
+    add(tagMesh(new THREE.LatheGeometry(prof, 56), 'glass'));
+    add(tagMesh(new THREE.LatheGeometry([V(R + 0.0025, 0.07), V(R + 0.0025, 0.13)], 56), 'label'));
+    return centreGroup(new THREE.Group().add(g)); }
+  const R = 0.03, H = 0.17;
+  add(tagMesh(new THREE.LatheGeometry([O(0), V(R - 0.003, 0), V(R, 0.004), V(R, H - 0.01), V(R - 0.006, H), O(H)], 56), 'glass'));
+  add(tagMesh(new THREE.LatheGeometry([V(0.02, H - 0.002), V(0.02, H + 0.012), V(0.012, H + 0.016), V(0.003, H + 0.05), V(0.0015, H + 0.052), O(H + 0.052)], 40), 'cap'));
+  return centreGroup(new THREE.Group().add(g));
+}
+// KNIFE BLOCK: a wooden block ~150 deep, ~220 at the back, the top slanted, five knife handles in two rows.
+const KBLK_DEF = { knives: 5 };
+const KBLK_PRESETS = [['Knife block', {}], ['Knife block, three knives', { knives: 3 }], ['Empty knife block', { knives: 0 }]];
+const KBLK_TABS = [{ id: 'shape', name: 'Knife block', rows: [srow('knives', 'Knives', 0, 6, 1, { int: true })] }];
+const knifeBlockWords = P => `A wooden knife block with a slanted top${P.knives > 0 ? ', ' + P.knives + ' knife handles sticking out of its slots' : ', empty slots'}.`;
+function knifeBlockMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.1, sl = 0.45;
+  // side profile (x = depth front to back, y = up): a low front, a tall back, the top slanted toward the front
+  const pr = new THREE.Shape([new THREE.Vector2(-0.075, 0), new THREE.Vector2(0.075, 0), new THREE.Vector2(0.075, 0.13), new THREE.Vector2(-0.03, 0.23), new THREE.Vector2(-0.075, 0.23)]);
+  const blk = new THREE.ExtrudeGeometry(pr, { depth: W, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2 }); blk.translate(0, 0.002, -W / 2); add(tagMesh(blk, 'glass'));
+  // the slanted top runs from (0.075, 0.13) to (-0.03, 0.23); the handles leave it along the slope's direction
+  const ax = new THREE.Vector3(0.075 - -0.03, 0.13 - 0.23, 0).normalize(), up = new THREE.Vector3(-ax.y, ax.x, 0), n = Math.round(P.knives);   // up = out of the slanted top
+  for (let i = 0; i < Math.max(n, 6); i++) { const row = i < 3 ? 0 : 1, col = row ? i - 3 : i, z = (col - 1) * 0.026 + (row ? 0.013 : 0), t = row ? 0.65 : 0.35;
+    const base = new THREE.Vector3(-0.03 + (0.105) * t, 0.23 - 0.1 * t + 0.002, z);
+    if (i >= n) { add(arBox(0.004, 0.0008, 0.02, 0, base.x, base.y - 0.0004, z, 'label')); continue; }
+    const h = new THREE.CapsuleGeometry(0.0105, 0.085 - row * 0.012, 6, 16), dir = new THREE.Vector3(-ax.x * 0.25 + up.x, -ax.y * 0.25 + up.y, 0).normalize();
+    h.translate(0, (0.085 - row * 0.012) / 2 + 0.0105, 0); h.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)); h.translate(base.x, base.y, z); add(tagMesh(h, 'cap')); }
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= LEATHER GOODS & KEYS (11-27, metres; accessories) ======================= */
 const ACC2_ZONES = 'Zones colours: blue = the leather or the key metal, red = the buckle and the key ring, yellow = stitching and card slots, green = the cards and the belt holes, purple = the key heads.';
 // WALLET: a bifold 115 x 90 x 15 mm closed, or lying open (two leaves, card slots); a slim card holder 100 x 70 x 5.
@@ -13783,6 +13870,10 @@ const PROPS = {
   camera: mkShape('camera', CAM_DEF, CAM_PRESETS, CAM_TABS, cameraMesh, meshExtent(cameraMesh), camPropWords, cameraOff, GAD_ZONES),
   gamepad: Object.assign(mkShape('game controller', GP_DEF, GP_PRESETS, GP_TABS, gamepadMesh, meshExtent(gamepadMesh), gamepadWords, () => false, GAD_ZONES), { view: [15, 45] }),
   earbuds: mkShape('earbuds', EARB_DEF, EARB_PRESETS, EARB_TABS, earbudsMesh, meshExtent(earbudsMesh), earbudsWords, () => false, GAD_ZONES),
+  toothbrush: Object.assign(mkShape('toothbrush', TBR_DEF, TBR_PRESETS, TBR_TABS, toothbrushMesh, meshExtent(toothbrushMesh), toothbrushWords, () => false, BEAUTY_ZONES), { view: [30, 30] }),
+  hairbrush: Object.assign(mkShape('hairbrush', HBR_DEF, HBR_PRESETS, HBR_TABS, hairbrushMesh, meshExtent(hairbrushMesh), hairbrushWords, () => false, BEAUTY_ZONES), { view: [30, 35] }),
+  squeezebottle: mkShape('squeeze bottle', SQZ_DEF, SQZ_PRESETS, SQZ_TABS, squeezeMesh, meshExtent(squeezeMesh), squeezeWords, () => false, KST_ZONES),
+  knifeblock: mkShape('knife block', KBLK_DEF, KBLK_PRESETS, KBLK_TABS, knifeBlockMesh, meshExtent(knifeBlockMesh), knifeBlockWords, () => false, KST_ZONES),
   wallet: Object.assign(mkShape('wallet', WAL_DEF, WAL_PRESETS, WAL_TABS, walletMesh, meshExtent(walletMesh), walletWords, () => false, ACC2_ZONES), { view: [30, 35] }),
   keys: Object.assign(mkShape('keys', KEYS_DEF, KEYS_PRESETS, KEYS_TABS, keysMesh, meshExtent(keysMesh), keysWords, () => false, ACC2_ZONES), { view: [30, 45] }),
   belt: Object.assign(mkShape('belt', BELT_DEF, BELT_PRESETS, BELT_TABS, beltMesh, meshExtent(beltMesh), beltWords, () => false, ACC2_ZONES), { view: [30, 30] }),
@@ -14171,7 +14262,7 @@ const CATS = [
   { id: 'kitchen', grp: 'home', name: 'Kitchen & tableware', note: 'Plates, pans, kettles, knives, boards, glasses and cutlery at real kitchen sizes.', props: [
     ['plate', 'Plate', 'live'], ['pan', 'Pan & pot', 'live'], ['kettle', 'Kettle', 'live'], ['knife', 'Kitchen knife', 'live'], ['board', 'Cutting board', 'live'],
     ['glass', 'Drinking glass', 'live'], ['cutlery', 'Fork & spoon', 'live'], ['shakers', 'Salt, pepper & mill', 'live'], ['rollingpin', 'Rolling pin', 'live'],
-    ['ladle', 'Ladle', 'live'], ['turner', 'Turner (spatula)', 'live']] },
+    ['ladle', 'Ladle', 'live'], ['turner', 'Turner (spatula)', 'live'], ['squeezebottle', 'Squeeze bottle', 'live'], ['knifeblock', 'Knife block', 'live']] },
   { id: 'appliances', grp: 'home', name: 'Kitchen appliances', note: 'Toaster, coffee maker, microwave, fridge and blender at real sizes.', props: [
     ['toaster', 'Toaster', 'live'], ['coffee', 'Coffee maker', 'live'], ['microwave', 'Microwave', 'live'], ['fridge', 'Fridge', 'live'], ['blender', 'Blender', 'live']] },
   { id: 'bathroom', grp: 'home', name: 'Bathroom', note: 'Sink, bathtub, toilet, towel stand and floor mirror at real sizes.', props: [
@@ -14197,7 +14288,8 @@ const CATS = [
     ['sunglasses', 'Sunglasses', 'live'], ['watch', 'Wristwatch', 'live'], ['rainumbrella', 'Umbrella', 'live'], ['cap', 'Cap', 'live'], ['bag', 'Bag', 'live'],
     ['wallet', 'Wallet', 'live'], ['keys', 'Keys', 'live'], ['belt', 'Belt', 'live']] },
   { id: 'beauty', grp: 'product', name: 'Beauty & bath', note: 'Lipstick, soap, pump bottles and the small things on a bathroom shelf at real sizes.', props: [
-    ['lipstick', 'Lipstick', 'live'], ['soap', 'Soap', 'live'], ['pumpbottle', 'Pump bottle', 'live'], ['deodorant', 'Deodorant stick', 'live'], ['reeddiffuser', 'Reed diffuser', 'live']] },
+    ['lipstick', 'Lipstick', 'live'], ['soap', 'Soap', 'live'], ['pumpbottle', 'Pump bottle', 'live'], ['deodorant', 'Deodorant stick', 'live'], ['reeddiffuser', 'Reed diffuser', 'live'],
+    ['toothbrush', 'Toothbrush', 'live'], ['hairbrush', 'Hairbrush', 'live']] },
   { id: 'tech', grp: 'tech', name: 'Electronics', note: 'Screens, computers and the boxes around them, built to real sizes.', props: [
     ['monitor', 'Monitor', 'live'], ['laptop', 'Laptop', 'live'], ['keyboard', 'Keyboard & mouse', 'live'], ['printer', 'Printer', 'live'],
     ['router', 'Wi-Fi router', 'live'], ['server', 'Server rack', 'live']] },
