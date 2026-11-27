@@ -1776,7 +1776,17 @@ function candleRandom(P, rows) {
 
 /* ======================= BASIC SHAPES & GEARS (clean shapes with rounded edges; a gear with real teeth) ======================= */
 const srow = (k, l, min, max, st, extra = {}) => ({ k, l, min, max, st, ...extra });
-const plainRandom = (P, rows) => { const t = { ...P }; for (const r of rows) if (r.nice) { const v = r.nice[0] + Math.random() * (r.nice[1] - r.nice[0]); t[r.k] = r.int ? Math.round(v) : v; } return t; };
+// Random: the rows with a `nice` range draw inside it. A prop with NO nice row used to get nothing at all (376 of 426
+// props, measured 11-27 with `_props_node\random_fuzz.mjs`): it now draws every slider in the middle 60 % of its range
+// (snapped to its step) and any choice.
+const plainRandom = (P, rows) => { const t = { ...P }, nice = rows.filter((r) => r.nice);
+  if (nice.length) { for (const r of nice) { const v = r.nice[0] + Math.random() * (r.nice[1] - r.nice[0]); t[r.k] = r.int ? Math.round(v) : v; } return t; }
+  for (const r of rows) {
+    if (r.type === 'choice') { if (r.opts && r.opts.length) t[r.k] = r.opts[Math.floor(Math.random() * r.opts.length)][0]; continue; }
+    if (typeof r.min !== 'number' || typeof r.max !== 'number' || !(r.max > r.min)) continue;
+    let v = r.min + (0.2 + 0.6 * Math.random()) * (r.max - r.min); if (r.st) v = Math.round(v / r.st) * r.st;
+    t[r.k] = r.int ? Math.round(v) : +v.toFixed(6); }
+  return t; };
 const SH_ZONES = 'Zones colours: blue = the shape (one part). Your prompt names the material ("the blue part is polished marble").';
 // --- a rounded polyline (r, y) for a lathe: each inside corner becomes an arc of radius e, tangent to both sides
 function filletPath(pts, e, n = 10) {
