@@ -6009,6 +6009,62 @@ function croissantMesh(P) {
   const g = new THREE.Group(); g.add(tagMesh(geo, 'glass'));
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= REED DIFFUSER (11-27, metres; beauty) ======================= */
+// a squat glass bottle ~65 x 85 mm with a short neck and 8 rattan reeds (~3 mm, 250 mm) fanning out of it
+const REED_DEF = { kind: 'round', reeds: 8, spread: 16 };
+const REED_PRESETS = [['Reed diffuser', {}], ['Square reed diffuser', { kind: 'square' }], ['Reed diffuser, wide fan', { reeds: 10, spread: 26 }]];
+const REED_TABS = [{ id: 'shape', name: 'Diffuser', rows: [{ k: 'kind', l: 'Bottle', type: 'choice', opts: [['round', 'Round'], ['square', 'Square']] },
+  srow('reeds', 'Reeds', 3, 12, 1, { int: true }), srow('spread', 'Fan out', 4, 35, 1, { int: true })] }];
+const reedWords = P => `A ${P.kind} glass reed diffuser bottle with ${P.reeds} thin rattan reeds fanning out of its neck.`;
+function reedMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = y => new THREE.Vector2(0, y), H = 0.085, rn = 0.009;
+  if (P.kind === 'square') { add(chBox(0.06, H - 0.012, 0.06, 0.004, 0, 0, 0, 'glass', 4));
+    add(tagMesh(new THREE.LatheGeometry([O(H - 0.0125), V(0.026, H - 0.0125), V(0.016, H - 0.006), V(rn, H - 0.004), V(rn, H), O(H)], 40), 'glass')); }
+  else add(tagMesh(new THREE.LatheGeometry([O(0), V(0.03, 0), V(0.0325, 0.004), V(0.0325, H - 0.03), V(0.029, H - 0.016), V(0.016, H - 0.008), V(rn, H - 0.005), V(rn, H), O(H)], 56), 'glass'));
+  const col = new THREE.CylinderGeometry(rn + 0.0015, rn + 0.0015, 0.008, 32); col.translate(0, H - 0.002, 0); add(tagMesh(col, 'cap'));
+  const n = Math.max(1, Math.round(P.reeds)), sp = P.spread * Math.PI / 180, rs = [];
+  for (let i = 0; i < n; i++) { const a = i * 2.399963 + 0.4, ring = Math.sqrt((i + 0.5) / n), tilt = sp * (0.35 + 0.65 * ring), L = 0.25 - 0.012 * (i % 3);
+    const r = new THREE.CylinderGeometry(0.0015, 0.0015, L, 8); r.translate(0, L / 2, 0); r.rotateZ(tilt); r.rotateY(a);
+    r.translate(Math.cos(a) * rn * 0.5 * ring, H - 0.03, -Math.sin(a) * rn * 0.5 * ring); rs.push(r); }
+  add(tagMesh(tcMerge(rs), 'foot'));
+  return centreGroup(new THREE.Group().add(g));
+}
+/* ======================= RECORDS & DISCS (11-27, metres; retro) ======================= */
+const MEDIA_ZONES = 'Zones colours: blue = the record or disc, red = the sleeve and the case, yellow = the centre label, green = the case hinge and the tray.';
+// VINYL: a 12 inch LP is 302 mm across, 1.5 mm thick, a 100 mm label; a 7 inch single 175 mm with a 38 mm hole;
+// the sleeve is 315 mm square.
+const VINYL_DEF = { kind: 'lp', sleeve: 'out' };
+const VINYL_PRESETS = [['Record half out of its sleeve', {}], ['Vinyl record', { sleeve: 'none' }], ['7 inch single', { kind: 'single', sleeve: 'none' }], ['Record on its sleeve', { sleeve: 'under' }]];
+const VINYL_TABS = [{ id: 'shape', name: 'Record', rows: [{ k: 'kind', l: 'Record', type: 'choice', opts: [['lp', '12 inch LP'], ['single', '7 inch single']] },
+  { k: 'sleeve', l: 'Sleeve', type: 'choice', opts: [['out', 'Sliding out of it'], ['under', 'Lying on it'], ['none', 'No sleeve']] }] }];
+const vinylWords = P => `A black ${P.kind === 'single' ? '7 inch vinyl single' : '12 inch vinyl LP'} with a round centre label${P.sleeve === 'out' ? ', sliding half out of its square cardboard sleeve' : P.sleeve === 'under' ? ', lying on its square cardboard sleeve' : ''}, flat on the table.`;
+function vinylMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, single = P.kind === 'single', R = single ? 0.0875 : 0.151, RL = single ? 0.045 : 0.05, RH = single ? 0.019 : 0.0036, T = 0.0015;
+  // 'out' = the record INSIDE the 3 mm sleeve (its hidden half is inside the sleeve box), half slid out; 'under' = on top
+  const sq = single ? 0.18 : 0.315, st = P.sleeve !== 'none', y0 = P.sleeve === 'under' ? 0.003 : P.sleeve === 'out' ? 0.0008 : 0, x0 = P.sleeve === 'out' ? sq * 0.42 : 0;
+  if (st) add(chBox(sq, 0.003, sq, 0.0008, 0, 0, 0, 'cap', 2));
+  // the disc: a lathe with a raised rim and a raised label area, the hole open. The outline runs INWARD along the top
+  // (reversed): a lathe's face points to the right of its outline, so an outward top faced DOWN and drew dark.
+  add(tagMesh(new THREE.LatheGeometry([V(RH, y0 + T), V(RL, y0 + T + 0.0002), V(RL + 0.002, y0 + T), V(R - 0.003, y0 + T), V(R - 0.001, y0 + T + 0.0003), V(R, y0 + T * 0.5),
+    V(R - 0.001, y0), V(RH, y0), V(RH, y0 + T)].reverse(), 96), 'glass'));
+  const lab = new THREE.RingGeometry(RH, RL, 64); lab.rotateX(-Math.PI / 2); lab.translate(0, y0 + T + 0.00025, 0); add(tagMesh(lab, 'label'));
+  if (x0) g.children.slice(-2).forEach(m => { m.position.x += x0; });
+  return centreGroup(new THREE.Group().add(g));
+}
+// CD: a 120 mm disc, 1.2 mm thick, a 15 mm hole; the jewel case 142 x 125 x 10 mm lying flat.
+const CD_DEF = { show: 'on' };
+const CD_PRESETS = [['CD on its case', {}], ['CD case', { show: 'case' }], ['CD alone', { show: 'disc' }]];
+const CD_TABS = [{ id: 'shape', name: 'CD', rows: [{ k: 'show', l: 'Show', type: 'choice', opts: [['on', 'Disc on the case'], ['case', 'Closed case'], ['disc', 'Disc alone']] }] }];
+const cdWords = P => P.show === 'disc' ? 'A shiny compact disc lying flat, a small centre hole.' : P.show === 'case' ? 'A closed clear plastic CD jewel case lying flat.' : 'A compact disc lying on top of its closed clear plastic jewel case, half off the edge.';
+function cdMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, y0 = P.show === 'on' ? 0.0102 : 0, x0 = P.show === 'on' ? 0.045 : 0;
+  if (P.show !== 'disc') { add(chBox(0.142, 0.0101, 0.125, 0.0012, 0, 0, 0, 'cap', 2));
+    add(arBox(0.008, 0.0101, 0.125, 0, -0.071 + 0.004, 0, 0, 'foot')); }   // the hinge spine on the left
+  // the outline runs inward along the top (reversed) so the top faces up
+  if (P.show !== 'case') { const d = new THREE.LatheGeometry([V(0.0075, y0 + 0.0012), V(0.06, y0 + 0.0012), V(0.06, y0), V(0.0075, y0), V(0.0075, y0 + 0.0012)].reverse(), 96); d.translate(x0, 0, 0); add(tagMesh(d, 'glass'));
+    const hub = new THREE.RingGeometry(0.0075, 0.0165, 48); hub.rotateX(-Math.PI / 2); hub.translate(x0, y0 + 0.00125, 0); add(tagMesh(hub, 'label')); }
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= STUDIO (11-26) ======================= */
 // Photo studio gear at real sizes: a light stand (3 legs from a collar ~55 cm up to feet ~50 cm out, braces, a column of
 // 3 telescoping tubes 30/25/20 mm with locking collars, 1.6-2.5 m); softboxes 60 x 90 / 80 x 80 / 30 x 120 / octa 120,
@@ -13629,13 +13685,17 @@ const PROPS = {
   deodorant: mkShape('deodorant stick', DO_DEF, DO_PRESETS, DO_TABS, deodorantMesh, meshExtent(deodorantMesh), deoWords, () => false, BEAUTY_ZONES),
   shakers: mkShape('salt and pepper shakers', SHAKE_DEF, SHAKE_PRESETS, SHAKE_TABS, shakersMesh, meshExtent(shakersMesh), shakersWords, () => false, KST_ZONES),
   rollingpin: mkShape('rolling pin', RPIN_DEF, RPIN_PRESETS, RPIN_TABS, rollingPinMesh, meshExtent(rollingPinMesh), rollingPinWords, () => false, KST_ZONES),
-  ladle: mkShape('ladle', LADLE_DEF, LADLE_PRESETS, LADLE_TABS, ladleMesh, meshExtent(ladleMesh), ladleWords, () => false, KST_ZONES),
-  turner: mkShape('kitchen turner', TURN_DEF, TURN_PRESETS, TURN_TABS, turnerMesh, meshExtent(turnerMesh), turnerWords, () => false, KST_ZONES),
+  // flat things (lying utensils, records) open seen from higher up: [azimuth, elevation]
+  ladle: Object.assign(mkShape('ladle', LADLE_DEF, LADLE_PRESETS, LADLE_TABS, ladleMesh, meshExtent(ladleMesh), ladleWords, () => false, KST_ZONES), { view: [30, 35] }),
+  turner: Object.assign(mkShape('kitchen turner', TURN_DEF, TURN_PRESETS, TURN_TABS, turnerMesh, meshExtent(turnerMesh), turnerWords, () => false, KST_ZONES), { view: [30, 35] }),
   juicecarton: mkShape('juice carton', JCART_DEF, JCART_PRESETS, JCART_TABS, juiceCartonMesh, meshExtent(juiceCartonMesh), juiceCartonWords, juiceCartonOff, KST_ZONES),
   tumbler: mkShape('insulated tumbler', TUMB_DEF, TUMB_PRESETS, TUMB_TABS, tumblerMesh, meshExtent(tumblerMesh), tumblerWords, () => false, KST_ZONES),
   tomato: mkShape('tomato', TOM_DEF, TOM_PRESETS, TOM_TABS, tomatoMesh, meshExtent(tomatoMesh), tomatoWords, () => false, FOOD_ZONES),
   avocado: mkShape('avocado', AVO_DEF, AVO_PRESETS, AVO_TABS, avocadoMesh, meshExtent(avocadoMesh), avocadoWords, () => false, FOOD_ZONES),
   croissant: mkShape('croissant', CRO_DEF, CRO_PRESETS, CRO_TABS, croissantMesh, meshExtent(croissantMesh), croissantWords, () => false, FOOD_ZONES),
+  reeddiffuser: mkShape('reed diffuser', REED_DEF, REED_PRESETS, REED_TABS, reedMesh, meshExtent(reedMesh), reedWords, () => false, BEAUTY_ZONES),
+  vinyl: Object.assign(mkShape('vinyl record', VINYL_DEF, VINYL_PRESETS, VINYL_TABS, vinylMesh, meshExtent(vinylMesh), vinylWords, () => false, MEDIA_ZONES), { view: [34, 40] }),
+  cd: Object.assign(mkShape('CD', CD_DEF, CD_PRESETS, CD_TABS, cdMesh, meshExtent(cdMesh), cdWords, () => false, MEDIA_ZONES), { view: [34, 40] }),
   softbox: mkShape('softbox', SB_DEF, SB_PRESETS, SB_TABS, softboxMesh, meshExtent(softboxMesh), softboxWords, softboxOff, STU_ZONES),
   tripod: mkShape('tripod', TP_DEF, TP_PRESETS, TP_TABS, tripodMesh, meshExtent(tripodMesh), tripodWords, () => false, STU_ZONES),
   backdrop: mkShape('paper backdrop', BD_DEF, BD_PRESETS, BD_TABS, backdropMesh, meshExtent(backdropMesh), backdropWords, () => false, STU_ZONES),
@@ -14028,7 +14088,7 @@ const CATS = [
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
     ['sunglasses', 'Sunglasses', 'live'], ['watch', 'Wristwatch', 'live'], ['rainumbrella', 'Umbrella', 'live'], ['cap', 'Cap', 'live'], ['bag', 'Bag', 'live']] },
   { id: 'beauty', grp: 'product', name: 'Beauty & bath', note: 'Lipstick, soap, pump bottles and the small things on a bathroom shelf at real sizes.', props: [
-    ['lipstick', 'Lipstick', 'live'], ['soap', 'Soap', 'live'], ['pumpbottle', 'Pump bottle', 'live'], ['deodorant', 'Deodorant stick', 'live']] },
+    ['lipstick', 'Lipstick', 'live'], ['soap', 'Soap', 'live'], ['pumpbottle', 'Pump bottle', 'live'], ['deodorant', 'Deodorant stick', 'live'], ['reeddiffuser', 'Reed diffuser', 'live']] },
   { id: 'tech', grp: 'tech', name: 'Electronics', note: 'Screens, computers and the boxes around them, built to real sizes.', props: [
     ['monitor', 'Monitor', 'live'], ['laptop', 'Laptop', 'live'], ['keyboard', 'Keyboard & mouse', 'live'], ['printer', 'Printer', 'live'],
     ['router', 'Wi-Fi router', 'live'], ['server', 'Server rack', 'live']] },
@@ -14091,7 +14151,8 @@ const CATS = [
   { id: 'art', grp: 'story', name: 'Art studio', note: 'An A-frame easel with a stretched canvas, a palette with paint, a jar of brushes, oil paint tubes and a wooden drawing manikin.', props: [
     ['easel', 'Easel', 'live'], ['palette', 'Palette', 'live'], ['brushjar', 'Brush jar', 'live'], ['painttubes', 'Paint tubes', 'live'], ['manikin', 'Drawing manikin', 'live']] },
   { id: 'retro', grp: 'story', name: 'Retro tech', note: 'A typewriter, a rotary dial phone with a coiled cord, a CRT TV, a valve radio and a boombox with tapes.', props: [
-    ['typewriter', 'Typewriter', 'live'], ['rotaryphone', 'Rotary phone', 'live'], ['crttv', 'CRT TV', 'live'], ['radio', 'Valve radio', 'live'], ['boombox', 'Boombox', 'live']] },
+    ['typewriter', 'Typewriter', 'live'], ['rotaryphone', 'Rotary phone', 'live'], ['crttv', 'CRT TV', 'live'], ['radio', 'Valve radio', 'live'], ['boombox', 'Boombox', 'live'],
+    ['vinyl', 'Vinyl record', 'live'], ['cd', 'CD', 'live']] },
   { id: 'clocks', grp: 'story', name: 'Clocks & time', note: 'A grandfather clock, a station clock, an hourglass, a pocket watch with its chain and a garden sundial.', props: [
     ['grandfather', 'Grandfather clock', 'live'], ['stationclock', 'Station clock', 'live'], ['hourglass', 'Hourglass', 'live'], ['pocketwatch', 'Pocket watch', 'live'], ['sundial', 'Sundial', 'live']] },
   { id: 'medical', grp: 'story', name: 'Medical', note: 'A hospital bed with a raised backrest and side rails, a folding wheelchair, an IV drip stand, a first-aid case and a pair of crutches.', props: [
