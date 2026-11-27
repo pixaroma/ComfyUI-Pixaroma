@@ -319,13 +319,28 @@ function depthCamera(sc, c) {
   let near = d - rad * 1.3, far = d + rad * 3.2;
   const s = viewSpan(sc, pos, c.camera.getWorldDirection(new THREE.Vector3()));
   if (s) { const m = 0.04 * Math.max(0.05, s[1] - s[0]); near = Math.min(near, s[0] - m); far = Math.max(far, s[1] + m); }
-  // the floor's nearest visible point is the bottom edge of the frame: keep it inside the range, or under a flat prop
-  // seen from above the near floor was cut off and drew BLACK (= far) along the bottom (review 2026-11-27)
-  const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(0, -1), c.camera);
-  const hit = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
-  if (hit) near = Math.min(near, hit.sub(pos).dot(c.camera.getWorldDirection(new THREE.Vector3())) * 0.98);
-  dc.near = Math.max(c.camera.near, near); dc.far = far; dc.updateProjectionMatrix();
+  // The depth look's grey = (1/z - 1/far) / (1/near - 1/far), CLAMPED (depthClamp below): exactly what the plain depth
+  // material drew between these planes, but the camera itself clips only at its own tiny near, so the floor in front
+  // of the props is WHITE (near) instead of cut off and drawn black (= far). A floor pulled into the range instead
+  // squashed the props near-black in low views (review rounds 1-2, 2026-11-27).
+  DEPTH_RANGE.near.value = Math.max(c.camera.near, near); DEPTH_RANGE.far.value = far;
+  dc.near = c.camera.near; dc.far = far * 1.02; dc.updateProjectionMatrix();
   return dc;
+}
+const DEPTH_RANGE = { near: { value: 0.1 }, far: { value: 10 } };
+/** Once: the shared depth material writes the clamped inverse depth from DEPTH_RANGE (same picture, no clipping). */
+function depthClamp() {
+  const m = LIB.MAT.depth;
+  if (m.userData.pixClamp) return;
+  m.userData.pixClamp = true;
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uDNear = DEPTH_RANGE.near; sh.uniforms.uDFar = DEPTH_RANGE.far;
+    sh.fragmentShader = "uniform float uDNear;\nuniform float uDFar;\n" + sh.fragmentShader.replace(
+      "gl_FragColor = vec4( vec3( 1.0 - fragCoordZ ), opacity );",
+      "float wz = max( vHighPrecisionZW[1], 1e-6 );\n\tgl_FragColor = vec4( vec3( clamp( ( 1.0 / wz - 1.0 / uDFar ) / ( 1.0 / uDNear - 1.0 / uDFar ), 0.0, 1.0 ) ), opacity );");
+  };
+  m.customProgramCacheKey = () => "pixPropsDepthClamp1";
+  m.needsUpdate = true;
 }
 
 // ── drawing ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -343,6 +358,7 @@ function renderRaw(sc, look, c, pw, ph, shadow, clay) {
   fitShadow(sc.root, sc.unit || 1);
   const r = S.renderer;
   if (r.domElement.width !== pw || r.domElement.height !== ph) r.setSize(pw, ph, false);
+  if (look === "depth") depthClamp();
   const cam = look === "depth" ? depthCamera(sc, c) : c.camera;
   underFill(c.camera);
   r.render(S.scene, cam);

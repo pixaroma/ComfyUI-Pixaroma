@@ -181,6 +181,7 @@ function live(st) {
 }
 /** A finished change: one undo step, everything shown again. opts.refit: frame the scene again (zoom 1). */
 function commit(st, opts = {}) {
+  E.sliderBase = null;   // a slider drag that ended on its start value fires no change: its base must not outlive it
   const prev = JSON.stringify(E.st);
   let next = normalize(st);
   if (opts.refit) next.cam = { ...next.cam, zoom: 1, px: 0, py: 0 };
@@ -198,6 +199,7 @@ function settle(st) {
 }
 function undoRedo(dir) {
   stopGlide(true);   // a glide still running ends first, so undo steps back over it as one step
+  E.sliderBase = null;
   const from = dir < 0 ? E.undo : E.redo, to = dir < 0 ? E.redo : E.undo;
   if (!from.length) { toast(dir < 0 ? "Nothing to undo." : "Nothing to redo."); return; }
   to.push(JSON.stringify(E.st));
