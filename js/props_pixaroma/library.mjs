@@ -5899,6 +5899,49 @@ function turnerMesh(P) {
   hg.rotation.z = a; hg.position.set(0.06 + HL / 2 * Math.cos(a), 0.03 + HL / 2 * Math.sin(a), 0); add(hg);
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= DRINKS (11-27, metres) ======================= */
+// JUICE CARTON: a 1 L gable top ~70 x 70 mm, ~196 to the fin (roof ~36); a 200 ml juice box 52 x 40 x 105.
+const JCART_DEF = { kind: 'gable', cap: 'yes', straw: 'yes' };
+const JCART_PRESETS = [['Juice carton, 1 litre', {}], ['Milk carton, no cap', { cap: 'no' }], ['Small juice box with a straw', { kind: 'brick' }], ['Juice box, no straw', { kind: 'brick', straw: 'no' }]];
+const JCART_TABS = [{ id: 'shape', name: 'Carton', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['gable', 'Gable top (1 litre)'], ['brick', 'Small juice box']] },
+  { k: 'cap', l: 'Screw cap', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'straw', l: 'Straw', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const juiceCartonOff = (k, P) => (k === 'cap' && P.kind !== 'gable') || (k === 'straw' && P.kind !== 'brick');
+const juiceCartonWords = P => P.kind === 'brick' ? `A small rectangular juice box with a printed label${P.straw === 'yes' ? ' and a straw in its top' : ''}.` : `A one-litre gable-top carton with a printed label${P.cap === 'yes' ? ' and a screw cap on the sloped roof' : ''}.`;
+function juiceCartonMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  if (P.kind === 'brick') { const W = 0.052, D = 0.04, H = 0.105;
+    add(chBox(W, H, D, 0.0012, 0, 0, 0, 'glass', 2)); add(arBox(W * 0.86, H * 0.62, 0.0006, 0, 0, H * 0.14, D / 2, 'label'));
+    if (P.straw === 'yes') { const s = new THREE.CylinderGeometry(0.0025, 0.0025, 0.065, 12); s.translate(0, 0.0325, 0); s.rotateZ(-0.26); s.translate(W * 0.28, H - 0.012, D * 0.15); add(tagMesh(s, 'liquid'));
+      const hole = new THREE.CylinderGeometry(0.004, 0.004, 0.0008, 16); hole.translate(W * 0.28, H + 0.0004, D * 0.15); add(tagMesh(hole, 'label')); }
+    return centreGroup(new THREE.Group().add(g)); }
+  const W = 0.07, H = 0.152, RH = 0.036, FIN = 0.008;
+  add(chBox(W, H, W, 0.0012, 0, 0, 0, 'glass', 2)); add(arBox(W * 0.88, H * 0.66, 0.0006, 0, 0, H * 0.12, W / 2, 'label'));
+  // the roof: a triangle (across z, up y) pushed along x, the fin on the ridge
+  const tri = new THREE.Shape([new THREE.Vector2(-W / 2, 0), new THREE.Vector2(W / 2, 0), new THREE.Vector2(0, RH)]);
+  const roof = new THREE.ExtrudeGeometry(tri, { depth: W, bevelEnabled: false }); roof.rotateY(Math.PI / 2); roof.translate(-W / 2, H, 0); add(tagMesh(roof, 'glass'));
+  add(arBox(W, FIN, 0.003, 0, 0, H + RH - 0.0008, 0, 'foot'));
+  if (P.cap === 'yes') { const th = Math.atan2(RH, W / 2), n = new THREE.Vector3(0, Math.sin(Math.PI / 2 - th), Math.cos(Math.PI / 2 - th)), c0 = new THREE.Vector3(0, H + RH / 2, W / 4);
+    const cap = new THREE.CylinderGeometry(0.0135, 0.0135, 0.012, 32); cap.translate(0, 0.006, 0); const m = add(tagMesh(cap, 'cap')); m.rotation.x = th; m.position.copy(c0.addScaledVector(n, -0.0008)); }
+  return centreGroup(new THREE.Group().add(g));
+}
+// INSULATED TUMBLER: the 30 oz handle tumbler ~275 tall (base 80 for a cup holder, top 94) or a plain 20 oz ~190 x 75.
+const TUMB_DEF = { kind: 'handle' };
+const TUMB_PRESETS = [['Insulated tumbler with a handle', {}], ['Insulated tumbler, plain', { kind: 'plain' }]];
+const TUMB_TABS = [{ id: 'shape', name: 'Tumbler', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['handle', 'Big, with a handle (30 oz)'], ['plain', 'Plain (20 oz)']] }] }];
+const tumblerWords = P => P.kind === 'handle' ? 'A big insulated steel tumbler with a side handle, a lid and a straw, narrow at the base for a cup holder.' : 'An insulated steel tumbler with a press-on lid, tapering toward the base.';
+function tumblerMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = y => new THREE.Vector2(0, y), big = P.kind === 'handle';
+  const H = big ? 0.25 : 0.172, R0 = big ? 0.04 : 0.032, R1 = big ? 0.047 : 0.0375, step = big ? 0.06 : 0;
+  const prof = [O(0), V(R0 - 0.003, 0), V(R0, 0.003)];
+  if (big) prof.push(V(R0, step - 0.006), V(R0 + 0.004, step));
+  for (let i = 1; i <= 10; i++) { const s = i / 10; prof.push(V(R0 + (big ? 0.004 : 0) + (R1 - R0 - (big ? 0.004 : 0)) * s, step + (H - step) * s)); }
+  prof.push(O(H)); add(tagMesh(new THREE.LatheGeometry(prof, 64), 'glass'));
+  const lid = new THREE.LatheGeometry([O(H - 0.001), V(R1 + 0.0015, H - 0.001), V(R1 + 0.0015, H + 0.012), V(R1 - 0.003, H + 0.016), V(R1 * 0.55, H + 0.017), V(R1 * 0.5, H + 0.022), O(H + 0.022)], 64); add(tagMesh(lid, 'cap'));
+  if (big) { const st = new THREE.CylinderGeometry(0.0035, 0.0035, 0.07, 14); st.translate(R1 * 0.25, H + 0.022 + 0.025, 0); add(tagMesh(st, 'liquid'));
+    const pts = [[R1 - 0.004, H - 0.03], [R1 + 0.03, H - 0.035], [R1 + 0.034, H - 0.075], [R1 + 0.03, step + 0.03], [R0 + 0.003, step + 0.012]].map(([x, y]) => new THREE.Vector3(x, y, 0));
+    const hc = new THREE.CatmullRomCurve3(pts); add(tagMesh(new THREE.TubeGeometry(hc, 48, 0.0075, 12, false), 'foot')); }
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= STUDIO (11-26) ======================= */
 // Photo studio gear at real sizes: a light stand (3 legs from a collar ~55 cm up to feet ~50 cm out, braces, a column of
 // 3 telescoping tubes 30/25/20 mm with locking collars, 1.6-2.5 m); softboxes 60 x 90 / 80 x 80 / 30 x 120 / octa 120,
@@ -13521,6 +13564,8 @@ const PROPS = {
   rollingpin: mkShape('rolling pin', RPIN_DEF, RPIN_PRESETS, RPIN_TABS, rollingPinMesh, meshExtent(rollingPinMesh), rollingPinWords, () => false, KST_ZONES),
   ladle: mkShape('ladle', LADLE_DEF, LADLE_PRESETS, LADLE_TABS, ladleMesh, meshExtent(ladleMesh), ladleWords, () => false, KST_ZONES),
   turner: mkShape('kitchen turner', TURN_DEF, TURN_PRESETS, TURN_TABS, turnerMesh, meshExtent(turnerMesh), turnerWords, () => false, KST_ZONES),
+  juicecarton: mkShape('juice carton', JCART_DEF, JCART_PRESETS, JCART_TABS, juiceCartonMesh, meshExtent(juiceCartonMesh), juiceCartonWords, juiceCartonOff, KST_ZONES),
+  tumbler: mkShape('insulated tumbler', TUMB_DEF, TUMB_PRESETS, TUMB_TABS, tumblerMesh, meshExtent(tumblerMesh), tumblerWords, () => false, KST_ZONES),
   softbox: mkShape('softbox', SB_DEF, SB_PRESETS, SB_TABS, softboxMesh, meshExtent(softboxMesh), softboxWords, softboxOff, STU_ZONES),
   tripod: mkShape('tripod', TP_DEF, TP_PRESETS, TP_TABS, tripodMesh, meshExtent(tripodMesh), tripodWords, () => false, STU_ZONES),
   backdrop: mkShape('paper backdrop', BD_DEF, BD_PRESETS, BD_TABS, backdropMesh, meshExtent(backdropMesh), backdropWords, () => false, STU_ZONES),
@@ -13922,10 +13967,10 @@ const CATS = [
     ['cable', 'Cable', 'live'], ['pipe', 'Pipes', 'live']] },
   { id: 'vessels', grp: 'product', name: 'Bottles & vessels', note: 'Lathe shapes: one outline, turned round. Fast and very smooth.', props: [
     ['bottle', 'Bottle', 'live'], ['vase', 'Vase', 'live'], ['jar', 'Jar', 'live'], ['mug', 'Mug & cup', 'live'],
-    ['bowl', 'Bowl', 'live'], ['can', 'Can', 'live'], ['candle', 'Candle', 'live'], ['teapot', 'Teapot', 'live']] },
+    ['bowl', 'Bowl', 'live'], ['can', 'Can', 'live'], ['candle', 'Candle', 'live'], ['teapot', 'Teapot', 'live'], ['tumbler', 'Insulated tumbler', 'live']] },
   { id: 'pack', grp: 'product', name: 'Boxes & packaging', note: 'Mockup shapes for designers: boxes, tubes, pouches.', props: [
     ['box', 'Box', 'live'], ['tube', 'Tube', 'live'], ['pouch', 'Pouch', 'live'], ['tin', 'Tin', 'live'],
-    ['giftbox', 'Gift box', 'live'], ['jar', 'Jar', 'live']] },
+    ['giftbox', 'Gift box', 'live'], ['jar', 'Jar', 'live'], ['juicecarton', 'Juice carton', 'live']] },
   { id: 'stages', grp: 'product', name: 'Stages & podiums', note: 'Stands for product shots: the thing designers place a product on.', props: [
     ['podium', 'Round podium', 'live'], ['steps', 'Step podium', 'live'], ['archwall', 'Arch backdrop', 'live'],
     ['plinth', 'Plinth', 'live'], ['pedestal', 'Pedestal', 'live'], ['dshelf', 'Display riser', 'live']] },
