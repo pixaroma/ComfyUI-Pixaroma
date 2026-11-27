@@ -6088,6 +6088,67 @@ function earbudsMesh(P) {
   if (P.show === 'buds') for (const [x, z, ry] of [[-0.03, 0.035, 0.25], [0.004, 0.052, -0.2]]) { const b = bud(); b.rotation.set(0, ry, Math.PI / 2); b.position.set(x, 0.0081, D / 2 + z); add(b); }
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= LEATHER GOODS & KEYS (11-27, metres; accessories) ======================= */
+const ACC2_ZONES = 'Zones colours: blue = the leather or the key metal, red = the buckle and the key ring, yellow = stitching and card slots, green = the cards and the belt holes, purple = the key heads.';
+// WALLET: a bifold 115 x 90 x 15 mm closed, or lying open (two leaves, card slots); a slim card holder 100 x 70 x 5.
+const WAL_DEF = { kind: 'bifold' };
+const WAL_PRESETS = [['Wallet', {}], ['Open wallet', { kind: 'open' }], ['Card holder with a card', { kind: 'cards' }]];
+const WAL_TABS = [{ id: 'shape', name: 'Wallet', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['bifold', 'Bifold, closed'], ['open', 'Bifold, lying open'], ['cards', 'Slim card holder']] }] }];
+const walletWords = P => P.kind === 'open' ? 'A leather bifold wallet lying open flat, rows of card slots on one side.' : P.kind === 'cards' ? 'A slim leather card holder with a card half out of it.' : 'A closed leather bifold wallet lying flat, stitched along its edges.';
+function walletMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  const stitch = (w, d, y, inset, x0 = 0) => { for (const s of [-1, 1]) { add(arBox(w - 2 * inset, 0.0004, 0.0007, 0, x0, y, s * (d / 2 - inset), 'label')); add(arBox(0.0007, 0.0004, d - 2 * inset, 0, x0 + s * (w / 2 - inset), y, 0, 'label')); } };
+  if (P.kind === 'cards') { add(chBox(0.1, 0.005, 0.07, 0.002, 0, 0, 0, 'glass', 3)); stitch(0.1, 0.07, 0.005, 0.003);
+    add(chBox(0.0856, 0.0008, 0.054, 0.003, 0.03, 0.0022, 0, 'foot', 2)); return centreGroup(new THREE.Group().add(g)); }
+  if (P.kind === 'open') { const W = 0.115, D = 0.09, T = 0.006;
+    for (const s of [-1, 1]) { add(chBox(W, T, D, 0.002, s * (W / 2 + 0.002), 0, 0, 'glass', 3)); stitch(W, D, T, 0.003, s * (W / 2 + 0.002)); }
+    // the left leaf: three stepped card slots (each a leather strip), a card's top edge showing above each
+    const xl = -W / 2 - 0.002;
+    for (let i = 0; i < 3; i++) { const z = D * 0.2 - i * 0.017; add(chBox(W - 0.014, 0.0012, D * 0.42, 0.001, xl, T + i * 0.0012, z, 'label', 2));
+      add(chBox(0.0856 * 0.98, 0.0008, 0.01, 0.002, xl, T + i * 0.0012 + 0.0004, z - D * 0.21 - 0.003, 'foot', 2)); }
+    return centreGroup(new THREE.Group().add(g)); }
+  add(chBox(0.115, 0.015, 0.09, 0.005, 0, 0, 0, 'glass', 5)); stitch(0.115, 0.09, 0.015, 0.004);
+  return centreGroup(new THREE.Group().add(g));
+}
+// KEYS: three ~55 mm keys (a round head with a hole, a toothed blade) on a 25 mm split ring, lying flat.
+const KEYS_DEF = { keys: 3 };
+const KEYS_PRESETS = [['Keys on a ring', {}], ['Single key on a ring', { keys: 1 }], ['Bunch of keys', { keys: 5 }]];
+const KEYS_TABS = [{ id: 'shape', name: 'Keys', rows: [srow('keys', 'Keys', 1, 6, 1, { int: true })] }];
+const keysWords = P => `${P.keys > 1 ? P.keys + ' metal keys' : 'A metal key'} on a round split ring, lying flat.`;
+function keysMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.012, hw = 0.004, a0 = Math.asin(hw / R), n = Math.max(1, Math.round(P.keys));
+  const key = (len) => { const s = new THREE.Shape(); s.moveTo(R * Math.cos(a0), hw); s.lineTo(len - 0.002, hw); s.lineTo(len, 0.0012); s.lineTo(len - 0.002, -hw);
+    for (let x = len - 0.004, k = 0; x > 0.016; x -= 0.0045, k++) { s.lineTo(x, -hw); s.lineTo(x - 0.0015, -hw - (k % 2 ? 0.0022 : 0.0014)); s.lineTo(x - 0.003, -hw); }
+    s.lineTo(R * Math.cos(a0), -hw); s.absarc(0, 0, R, -a0, a0, true); s.closePath();
+    const h = new THREE.Path(); h.absarc(-R * 0.5, 0, 0.003, 0, Math.PI * 2, false); s.holes.push(h);
+    const geo = new THREE.ExtrudeGeometry(s, { depth: 0.0022, bevelEnabled: true, bevelThickness: 0.0003, bevelSize: 0.0003, bevelSegments: 1, curveSegments: 20 }); geo.rotateX(-Math.PI / 2); geo.translate(R * 0.5, 0.0003, 0); return geo; };   // the hole at the origin
+  // each key hangs off the ring through its hole (pivot = the hole, on the ring), pointing out from the ring centre;
+  // the keys lie on one another at the ring, so each is tipped down until its far end rests on the table
+  const RR = 0.0125;
+  for (let i = 0; i < n; i++) { const ang = (i - (n - 1) / 2) * 0.55, len = 0.05 + 0.006 * ((i * 7) % 3), y = i * 0.0026, kg = new THREE.Group(), m = tagMesh(key(len), i % 2 ? 'glass' : 'liquid');
+    m.rotation.z = -Math.asin(Math.min(0.5, y / (len + R * 0.5))); kg.add(m); kg.position.set(Math.cos(ang) * RR, y, Math.sin(ang) * RR); kg.rotation.y = -ang; add(kg); }
+  const ring = new THREE.TorusGeometry(RR, 0.0011, 8, 48); ring.rotateX(Math.PI / 2); ring.translate(0, 0.0011 + n * 0.0013, 0); add(tagMesh(ring, 'cap'));
+  return centreGroup(new THREE.Group().add(g));
+}
+// BELT: a 35 mm leather belt rolled up on its edge (about 4 turns, 30 to 60 mm radius) with the buckle outside.
+const BELT_DEF = { turns: 3.5, width: 0.035 };
+const BELT_PRESETS = [['Rolled belt', {}], ['Narrow rolled belt', { width: 0.025 }], ['Small rolled belt', { turns: 2.5 }]];
+const BELT_TABS = [{ id: 'shape', name: 'Belt', rows: [srow('turns', 'Turns', 1.5, 5, 0.1), srow('width', 'Strap width', 0.02, 0.045, 0.001)] }];
+const beltWords = P => 'A leather belt rolled up tightly and standing on its edge, the metal buckle on the outside.';
+function beltMesh(P) {
+  // each turn lies against the last (a 9 mm pitch left 5 mm gaps: a rolled belt is tight)
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, T = 0.0038, r0 = 0.032, r1 = r0 + (T + 0.0009) * P.turns, W = P.width, N = Math.round(P.turns * 64);
+  const outer = [], inner = [];
+  for (let i = 0; i <= N; i++) { const t = i / N, th = t * P.turns * Math.PI * 2, r = r0 + (r1 - r0) * t; outer.push(new THREE.Vector2((r + T / 2) * Math.cos(th), (r + T / 2) * Math.sin(th))); inner.push(new THREE.Vector2((r - T / 2) * Math.cos(th), (r - T / 2) * Math.sin(th))); }
+  const sh = new THREE.Shape(outer.concat(inner.reverse())); const geo = new THREE.ExtrudeGeometry(sh, { depth: W, bevelEnabled: false, curveSegments: 1 }); geo.rotateX(-Math.PI / 2); add(tagMesh(geo, 'glass'));
+  // the buckle: a rectangular frame standing at the outer end, square to the strap, with its prong
+  const thE = P.turns * Math.PI * 2, ex = r1 * Math.cos(thE), ez = -r1 * Math.sin(thE), bw = 0.045, bh = W + 0.01, fr = new THREE.Group();
+  for (const s of [-1, 1]) { fr.add(tagMesh(new THREE.BoxGeometry(bw, 0.0035, 0.004).translate(0, (bh / 2) * s + bh / 2, 0), 'cap')); fr.add(tagMesh(new THREE.BoxGeometry(0.0035, bh, 0.004).translate(s * bw / 2, bh / 2, 0), 'cap')); }
+  fr.add(tagMesh(new THREE.BoxGeometry(0.03, 0.0025, 0.0025).translate(-0.004, bh / 2, 0.002), 'cap'));
+  // the frame lies along the strap's end direction (the tangent), past the strap's end, its bottom bar on the floor
+  fr.position.set(ex, 0.00175, ez); fr.rotation.y = thE + Math.PI / 2; fr.translateX(bw / 2 - 0.004); add(fr);
+  return centreGroup(new THREE.Group().add(g));
+}
 // SMARTWATCH: a square case 38 x 44 x 10.7 mm (or a round one 44 across) lying face up, the straps flat on the table.
 const SWATCH_DEF = { kind: 'square' };
 const SWATCH_PRESETS = [['Smartwatch', {}], ['Round smartwatch', { kind: 'round' }]];
@@ -13722,6 +13783,9 @@ const PROPS = {
   camera: mkShape('camera', CAM_DEF, CAM_PRESETS, CAM_TABS, cameraMesh, meshExtent(cameraMesh), camPropWords, cameraOff, GAD_ZONES),
   gamepad: Object.assign(mkShape('game controller', GP_DEF, GP_PRESETS, GP_TABS, gamepadMesh, meshExtent(gamepadMesh), gamepadWords, () => false, GAD_ZONES), { view: [15, 45] }),
   earbuds: mkShape('earbuds', EARB_DEF, EARB_PRESETS, EARB_TABS, earbudsMesh, meshExtent(earbudsMesh), earbudsWords, () => false, GAD_ZONES),
+  wallet: Object.assign(mkShape('wallet', WAL_DEF, WAL_PRESETS, WAL_TABS, walletMesh, meshExtent(walletMesh), walletWords, () => false, ACC2_ZONES), { view: [30, 35] }),
+  keys: Object.assign(mkShape('keys', KEYS_DEF, KEYS_PRESETS, KEYS_TABS, keysMesh, meshExtent(keysMesh), keysWords, () => false, ACC2_ZONES), { view: [30, 45] }),
+  belt: Object.assign(mkShape('belt', BELT_DEF, BELT_PRESETS, BELT_TABS, beltMesh, meshExtent(beltMesh), beltWords, () => false, ACC2_ZONES), { view: [30, 30] }),
   smartwatch: Object.assign(mkShape('smartwatch', SWATCH_DEF, SWATCH_PRESETS, SWATCH_TABS, smartwatchMesh, meshExtent(smartwatchMesh), smartwatchWords, () => false, GAD_ZONES), { view: [30, 40] }),
   lipstick: mkShape('lipstick', LS_DEF, LS_PRESETS, LS_TABS, lipstickMesh, meshExtent(lipstickMesh), lipstickWords, lipstickOff, BEAUTY_ZONES),
   soap: mkShape('soap', SOAP_DEF, SOAP_PRESETS, SOAP_TABS, soapMesh, meshExtent(soapMesh), soapWords, () => false, BEAUTY_ZONES),
@@ -14130,7 +14194,8 @@ const CATS = [
   { id: 'sweets', grp: 'home', name: 'Sweets & cakes', note: 'Layer cake, cupcake, donut, ice cream cone and macarons at real sizes.', props: [
     ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live']] },
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
-    ['sunglasses', 'Sunglasses', 'live'], ['watch', 'Wristwatch', 'live'], ['rainumbrella', 'Umbrella', 'live'], ['cap', 'Cap', 'live'], ['bag', 'Bag', 'live']] },
+    ['sunglasses', 'Sunglasses', 'live'], ['watch', 'Wristwatch', 'live'], ['rainumbrella', 'Umbrella', 'live'], ['cap', 'Cap', 'live'], ['bag', 'Bag', 'live'],
+    ['wallet', 'Wallet', 'live'], ['keys', 'Keys', 'live'], ['belt', 'Belt', 'live']] },
   { id: 'beauty', grp: 'product', name: 'Beauty & bath', note: 'Lipstick, soap, pump bottles and the small things on a bathroom shelf at real sizes.', props: [
     ['lipstick', 'Lipstick', 'live'], ['soap', 'Soap', 'live'], ['pumpbottle', 'Pump bottle', 'live'], ['deodorant', 'Deodorant stick', 'live'], ['reeddiffuser', 'Reed diffuser', 'live']] },
   { id: 'tech', grp: 'tech', name: 'Electronics', note: 'Screens, computers and the boxes around them, built to real sizes.', props: [
