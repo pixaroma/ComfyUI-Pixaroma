@@ -6855,6 +6855,81 @@ function cheeseMesh(P) {
   piece.position.set(Math.sin(mid) * out, 0, Math.cos(mid) * out); g.add(piece);
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= CHOCOLATE + COOKIE (11-27, metres; sizes in refs_group2.md #8) ======================= */
+// A 100 g bar 165 x 76 x ~9.5: a 3 mm slab and 6 x 3 bevelled squares (the bevels make the break grooves); whole, with
+// a column snapped off and lying beside it, or half out of its paper sleeve with a crinkled foil edge.
+const CHOC_ZONES = 'Zones colours: blue = the chocolate, red = the paper wrapper, yellow = the foil.';
+const CHOC_DEF = { show: 'bar' };
+const CHOC_PRESETS = [['Chocolate bar', {}], ['Chocolate bar, a piece broken off', { show: 'broken' }], ['Chocolate bar in its wrapper', { show: 'wrapped' }]];
+const CHOC_TABS = [{ id: 'shape', name: 'Chocolate', rows: [{ k: 'show', l: 'Show', type: 'choice', opts: [['bar', 'Whole bar'], ['broken', 'A piece broken off'], ['wrapped', 'Half out of its wrapper']] }] }];
+const chocWords = P => P.show === 'broken' ? 'A bar of chocolate lying flat, a row of squares snapped off and lying beside it.'
+  : P.show === 'wrapped' ? 'A bar of chocolate half out of its paper wrapper, crinkled foil at the opening, the squares showing.' : 'A whole bar of chocolate lying flat, its squares and break lines showing.';
+function chocBar(cols, rows) {   // centred on x / z, bottom at y 0
+  const px = 0.0275, pz = 0.076 / 3, W = cols * px, D = rows * pz, out = [chBox(W, 0.003, D, 0.0012, 0, 0, 0, 'glass', 2)], bs = 0.0016, bt = 0.0014;
+  for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
+    const w = px - 0.0008 - 2 * bs, d = pz - 0.0008 - 2 * bs, sh = new THREE.Shape(); sh.moveTo(-w / 2, -d / 2); sh.lineTo(w / 2, -d / 2); sh.lineTo(w / 2, d / 2); sh.lineTo(-w / 2, d / 2); sh.closePath();
+    const sq = new THREE.ExtrudeGeometry(sh, { depth: 0.0045 - bt, bevelEnabled: true, bevelThickness: bt, bevelSize: bs, bevelSegments: 2, curveSegments: 1 });
+    sq.rotateX(-Math.PI / 2); sq.translate(-W / 2 + px * (c + 0.5), 0.0025 + bt, -D / 2 + pz * (r + 0.5)); out.push(tagMesh(sq, 'glass')); }
+  return out;
+}
+function chocolateMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  if (P.show === 'broken') {
+    chocBar(5, 3).forEach(add);
+    const piece = new THREE.Group(); chocBar(1, 3).forEach(m => piece.add(m)); piece.position.set(0.1, 0, 0.022); piece.rotation.y = 0.45; g.add(piece);
+    return centreGroup(new THREE.Group().add(g));
+  }
+  chocBar(6, 3).forEach(add);
+  if (P.show === 'wrapped') {
+    // the sleeve covers all but the last ~2 columns; a crinkled foil band sticks out of its open end
+    const sw = 0.165 - 0.05, x0 = -0.165 / 2 - 0.002 + sw / 2;
+    add(chBox(sw + 0.004, 0.0125, 0.082, 0.0025, x0, -0.0005, 0, 'cap', 3));
+    const foil = new THREE.BoxGeometry(0.01, 0.0112, 0.0795, 4, 3, 24), fp = foil.attributes.position, rnd = rng(5);
+    for (let i = 0; i < fp.count; i++) fp.setXYZ(i, fp.getX(i) + (rnd() - 0.5) * 0.0012, fp.getY(i) + (rnd() - 0.5) * 0.0006, fp.getZ(i));
+    foil.computeVertexNormals(); foil.translate(x0 + (sw + 0.004) / 2 + 0.003, 0.0056 - 0.0005, 0); add(tagMesh(foil, 'label'));
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
+// COOKIE: a chocolate chip cookie ~80 x 14: a lumpy dome (2D value noise at 12 + 5 mm, never sine waves) on a flat
+// bottom, built on a square grid bent into a disc (no pole), chips sunk into the top; one, a stack of three, a big one.
+const COOK_ZONES = 'Zones colours: blue = the cookie, yellow = the chocolate chips.';
+const COOK_DEF = { show: 'one', size: 1 };
+const COOK_PRESETS = [['Chocolate chip cookie', {}], ['Stack of three cookies', { show: 'stack' }], ['Big bakery cookie', { size: 1.3 }]];
+const COOK_TABS = [{ id: 'shape', name: 'Cookie', rows: [{ k: 'show', l: 'Show', type: 'choice', opts: [['one', 'One cookie'], ['stack', 'Stack of three']] }, srow('size', 'Size', 0.7, 1.5, 0.01)] }];
+const cookieWords = P => `${P.show === 'stack' ? 'A stack of three' : P.size > 1.2 ? 'A big bakery-style' : 'A'} golden chocolate chip cookie${P.show === 'stack' ? 's' : ''} with a lumpy cracked top and dark chocolate chunks.`;
+function cookieParts(seed, R, H) {
+  const rnd = rng(seed), h2 = (ix, iz) => { const s = Math.sin(ix * 127.1 + iz * 311.7 + seed * 74.7) * 43758.5453; return s - Math.floor(s); };
+  const vn = (x, z, cell) => { const fx = x / cell, fz = z / cell, ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz, sx = tx * tx * (3 - 2 * tx), sz = tz * tz * (3 - 2 * tz);
+    const a = h2(ix, iz), b = h2(ix + 1, iz), c = h2(ix, iz + 1), d = h2(ix + 1, iz + 1); return (a + (b - a) * sx) * (1 - sz) + (c + (d - c) * sx) * sz; };
+  // the top: a pillow that ends ON the rim at he (5 mm up) going straight down there; a turned quarter-round (radius
+  // he) rolls from it to the flat bottom, which is he smaller (a dome down to 0 left a knife edge seen from the side)
+  const he = Math.min(0.005, H * 0.4), top = (x, z) => { const r2 = Math.min(1, (x * x + z * z) / (R * R)), gr = Math.pow(1 - r2 * r2 * r2, 0.5) * (1 - 0.15 * r2), damp = 1 - r2 ** 4;
+    return he + (H - he) * gr + damp * ((vn(x, z, 0.012) - 0.5) * 0.0028 + (vn(x + 1, z, 0.005) - 0.5) * 0.0011); };
+  const n = 64, pos = [], posB = [], idx = [], idxB = [], kb = (R - he) / R;
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const u = -1 + 2 * i / n, v = -1 + 2 * j / n, x = R * u * Math.sqrt(1 - v * v / 2), z = R * v * Math.sqrt(1 - u * u / 2);
+    pos.push(x, top(x, z), z); posB.push(x * kb, 0, z * kb); }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); idxB.push(a, a + 1, b, a + 1, b + 1, b); }
+  const mk = (p, ix) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setIndex(ix); geo.computeVertexNormals(); return geo; };
+  const side = []; for (let i = 0; i <= 8; i++) { const t = -Math.PI / 2 + i / 8 * Math.PI / 2; side.push(new THREE.Vector2(R - he + he * Math.cos(t), he + he * Math.sin(t))); }
+  const parts = [[mk(pos, idx), 'glass'], [mk(posB, idxB), 'glass'], [new THREE.LatheGeometry(side, 128), 'glass']];
+  let peak = 0; for (let i = 1; i < pos.length; i += 3) peak = Math.max(peak, pos[i]);
+  for (let k = 0; k < 11; k++) { const a = rnd() * Math.PI * 2, rr = R * 0.82 * Math.sqrt(rnd()), x = Math.cos(a) * rr, z = Math.sin(a) * rr, s = R * (0.06 + 0.05 * rnd());
+    // a chunk: a low sphere with every point pushed in or out (keyed by position, so the seam copies move alike) and
+    // smooth normals; a dodecahedron's flat facets read as little gems
+    const ch = new THREE.SphereGeometry(1, 9, 6), cp = ch.attributes.position, jit = 0.2 + 0.2 * rnd();
+    for (let q = 0; q < cp.count; q++) { const vx = cp.getX(q), vy = cp.getY(q), vz = cp.getZ(q), hsh = Math.sin(Math.round(vx * 97) * 12.9 + Math.round(vy * 97) * 78.2 + Math.round(vz * 97) * 37.7 + k * 3.1) * 43758.5;
+      const m = 1 + jit * ((hsh - Math.floor(hsh)) - 0.5); cp.setXYZ(q, vx * m, vy * m, vz * m); }
+    ch.computeVertexNormals(); ch.scale(s, s * 0.75, s); ch.rotateY(rnd() * 6); ch.rotateX((rnd() - 0.5) * 0.8); ch.translate(x, top(x, z) - 0.35 * s, z); parts.push([ch, 'label']); }
+  return { parts, peak };
+}
+function cookieMesh(P) {
+  const g = new THREE.Group(), R = 0.04 * P.size, H = 0.013 * Math.sqrt(P.size);
+  const n = P.show === 'stack' ? 3 : 1; let y = 0;
+  for (let i = 0; i < n; i++) { const { parts, peak } = cookieParts(7 + i * 13, R * (1 - 0.03 * i), H), dx = i ? (i % 2 ? 0.004 : -0.003) : 0, dz = i ? (i % 2 ? -0.003 : 0.004) : 0;
+    // each cookie rests on the highest point of the dome below it (its chips poke into it, out of sight)
+    for (const [geo, z] of parts) { geo.rotateY(i * 1.7); geo.translate(dx, y, dz); g.add(tagMesh(geo, z)); } y += peak; }
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= STUDIO (11-26) ======================= */
 // Photo studio gear at real sizes: a light stand (3 legs from a collar ~55 cm up to feet ~50 cm out, braces, a column of
 // 3 telescoping tubes 30/25/20 mm with locking collars, 1.6-2.5 m); softboxes 60 x 90 / 80 x 80 / 30 x 120 / octa 120,
@@ -14557,6 +14632,8 @@ const PROPS = {
   donut: mkShape('donut', DN_DEF, DN_PRESETS, DN_TABS, donutMesh, meshExtent(donutMesh), donutWords, () => false, SWEET_ZONES),
   icecream: mkShape('ice cream cone', IC_DEF, IC_PRESETS, IC_TABS, iceMesh, meshExtent(iceMesh), iceWords, () => false, SWEET_ZONES),
   macaron: mkShape('macaron', MAC_DEF, MAC_PRESETS, MAC_TABS, macaronMesh, meshExtent(macaronMesh), macaronWords, () => false, SWEET_ZONES),
+  chocolate: Object.assign(mkShape('chocolate bar', CHOC_DEF, CHOC_PRESETS, CHOC_TABS, chocolateMesh, meshExtent(chocolateMesh), chocWords, () => false, CHOC_ZONES), { view: [30, 35] }),
+  cookie: Object.assign(mkShape('cookie', COOK_DEF, COOK_PRESETS, COOK_TABS, cookieMesh, meshExtent(cookieMesh), cookieWords, () => false, COOK_ZONES), { view: [30, 30] }),
   bed: mkShape('bed', BED_DEF, BED_PRESETS, BED_TABS, bedMesh, meshExtent(bedMesh), bedWords, () => false, BED_ZONES),
   cushion: mkShape('cushion', CUSH_DEF, CUSH_PRESETS, CUSH_TABS, cushionMesh, meshExtent(cushionMesh), cushionWords, () => false, BED_ZONES),
   rug: mkShape('rug', RUG_DEF, RUG_PRESETS, RUG_TABS, rugMesh, meshExtent(rugMesh), rugWords, () => false, BED_ZONES),
@@ -14863,7 +14940,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   shakers: 'salt pepper mill grinder', squeezebottle: 'ketchup mustard sauce', keys: 'key keychain', wallet: 'purse card holder leather',
   smartwatch: 'watch wearable', earbuds: 'headphones wireless', handheld: 'game console gaming', drone: 'quadcopter', vinyl: 'record lp music',
   cd: 'disc music', sushi: 'nigiri maki japanese', pizza: 'italian', burger: 'hamburger cheeseburger', croissant: 'pastry bakery breakfast',
-  avocado: 'fruit', tomato: 'vegetable', eggs: 'egg carton egg cup boiled breakfast', lightbulb: 'lamp edison filament globe idea', mokapot: 'coffee bialetti stovetop espresso', cheese: 'emmental swiss brie camembert gouda wedge wheel dairy', frenchpress: 'coffee cafetiere plunger bodum', knifeblock: 'knives', hairbrush: 'comb brush', toothbrush: 'dental', soap: 'bathroom', belt: 'leather',
+  avocado: 'fruit', tomato: 'vegetable', eggs: 'egg carton egg cup boiled breakfast', lightbulb: 'lamp edison filament globe idea', mokapot: 'coffee bialetti stovetop espresso', cheese: 'emmental swiss brie camembert gouda wedge wheel dairy', chocolate: 'candy sweets cocoa', cookie: 'biscuit chocolate chip baked', frenchpress: 'coffee cafetiere plunger bodum', knifeblock: 'knives', hairbrush: 'comb brush', toothbrush: 'dental', soap: 'bathroom', belt: 'leather',
   bag: 'handbag purse tote clutch satchel', jewellery: 'jewelry necklace pendant earring earrings hoops studs chain', razor: 'shaving shaver',
   lunchbox: 'bento lunch box food container', boot: 'boots shoe shoes chelsea ankle footwear', orchid: 'flower flowers phalaenopsis houseplant plant' };
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
@@ -14913,7 +14990,7 @@ const CATS = [
     ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'],
     ['burger', 'Burger', 'live'], ['pizza', 'Pizza', 'live'], ['sushi', 'Sushi', 'live'], ['eggs', 'Eggs', 'live'], ['cheese', 'Cheese', 'live']] },
   { id: 'sweets', grp: 'home', name: 'Sweets & cakes', note: 'Layer cake, cupcake, donut, ice cream cone and macarons at real sizes.', props: [
-    ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live']] },
+    ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live'], ['chocolate', 'Chocolate bar', 'live'], ['cookie', 'Cookie', 'live']] },
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
     ['sunglasses', 'Sunglasses', 'live'], ['watch', 'Wristwatch', 'live'], ['rainumbrella', 'Umbrella', 'live'], ['cap', 'Cap', 'live'], ['bag', 'Bag', 'live'],
     ['wallet', 'Wallet', 'live'], ['keys', 'Keys', 'live'], ['belt', 'Belt', 'live'], ['sneaker', 'Sneaker', 'live'], ['boot', 'Boot', 'live'], ['jewellery', 'Jewellery', 'live']] },
