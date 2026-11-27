@@ -13666,6 +13666,19 @@ const PROPS = {
     'Zones colours: green = the grass. Your prompt names it ("the green part is dry golden grass").'),
 };
 for (const id of ['leaf', 'monstera', 'tropical']) PROPS[id].view = [30, 50];   // [azimuth, elevation]: leaves lie flat, look from higher up
+// REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
+// built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
+// prop is framed to fill the picture, so units never showed; on ONE FLOOR with others they must be true to life (a
+// bottle beside a chair). real = metres per unit, chosen so the FIRST preset has a real size (wine bottle 0.30 m, vase
+// 0.35, mason jar 0.14, mug 0.095, bowl 0.16 wide, drink can 0.122, pillar candle 0.15, teapot 0.15, fly agaric 0.2,
+// shell 0.12, potted cactus 0.45, aloe 0.45, succulent 0.15, snake plant 0.8, pot 0.2, leaf 0.12, monstera 0.6, cut
+// gem 0.02, quartz point 0.12, cluster 0.2, raw stone 0.06; a basic shape 0.3 m, a product-display size). engine.mjs
+// buildScene scales by it; the sliders keep their numbers.
+const REAL = { bottle: 0.17, vase: 0.23, jar: 0.126, mug: 0.103, bowl: 0.11, can: 0.1, candle: 0.16, teapot: 0.167,
+  mushroom: 0.33, shell: 0.24, cactus: 0.36, aloe: 0.56, succulent: 0.47, snake: 0.6, pot: 0.47, leaf: 0.19, monstera: 0.44,
+  gem: 0.025, crystal: 0.1, dcrystal: 0.075, ccluster: 0.17, rawgem: 0.06,
+  cube: 0.3, sphere: 0.3, cylinder: 0.3, cone: 0.3, torus: 0.3, pyramid: 0.3, capsule: 0.3, gear: 0.3 };
+for (const [id, k] of Object.entries(REAL)) if (PROPS[id]) PROPS[id].real = k;
 for (const pr of Object.values(PROPS)) pr.ROWDEF = Object.fromEntries(pr.TABS.flatMap(t => t.rows.map(r => [r.k, { ...r, tab: t.id }])));
 
 const GROUPS = [['home', 'Home & furniture'], ['tech', 'Tech & cables'], ['product', 'Products & display'], ['nature', 'Nature & plants'],

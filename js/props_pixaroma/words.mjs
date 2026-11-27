@@ -3,7 +3,8 @@
 // prop's own words(P) from the library; the camera sentence is the mock-up's cameraWords.
 import { LIB, THREE } from "./engine.mjs";
 
-const lower1 = (s) => (s && /^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s || "");
+// "A tall vase" -> "a tall vase" inside a sentence; an acronym or a name in capitals ("LED", "TV") stays
+const lower1 = (s) => (s && /^[A-Z](?![A-Z])/.test(s) ? s[0].toLowerCase() + s.slice(1) : s || "");
 const noDot = (s) => String(s || "").trim().replace(/\.$/, "");
 const NUM = ["", "one", "two", "three", "four", "five", "six", "seven", "eight"];
 

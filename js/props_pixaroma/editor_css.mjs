@@ -28,7 +28,7 @@ export function injectEditorCSS() {
 .pix-ppe-view.dragging{cursor:grabbing;}
 .pix-ppe-view.moving{cursor:move;}
 .pix-ppe-view canvas{position:absolute;display:block;box-shadow:0 0 0 1px rgba(255,255,255,.08);}
-.pix-ppe-hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:rgba(0,0,0,.62);color:#ddd;border-radius:4px;padding:4px 10px;font:11px ${F};pointer-events:none;white-space:nowrap;transition:opacity .4s;}
+.pix-ppe-hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);max-width:calc(100% - 24px);box-sizing:border-box;background:rgba(0,0,0,.62);color:#ddd;border-radius:4px;padding:4px 10px;font:11px/1.35 ${F};pointer-events:none;text-align:center;text-wrap:balance;width:max-content;transition:opacity .4s;}
 .pix-ppe-hint.gone{opacity:0;}
 .pix-ppe-bar{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 14px;padding:8px 10px;border-top:1px solid #2a2c2e;background:#161718;}
 .pix-ppe-grp{display:flex;gap:3px;align-items:center;}

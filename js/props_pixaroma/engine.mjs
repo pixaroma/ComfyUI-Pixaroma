@@ -91,6 +91,7 @@ function stage() {
   sun.shadow.radius = 6; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.012;
   Object.assign(sun.shadow.camera, { left: -2.5, right: 2.5, top: 3.5, bottom: -1.5, near: 0.5, far: 14 });
   scene.add(sun);
+  scene.add(sun.target);   // fitShadow moves it to the scene's centre (the sun keeps its direction)
   // a soft fill from BELOW that fades in only as the camera goes under the horizon
   const under = new T.DirectionalLight(0xffffff, 0);
   under.position.set(0.6, -4, 0.9);
@@ -107,21 +108,31 @@ function stage() {
   return S;
 }
 
-function fitShadow(obj) {
+// The sun's DIRECTION is the mock-up's (from (-2.6, 4.2, 3)); the shadow box HUGS the scene (the user 11-26: "is the
+// shadow pixelated?"). Props are in real metres in the node (a 2 cm gem, a 17 m bridge), so the sun stands back from
+// the scene's centre by its own size, the box's depth range is tight, and the two biases are the mock-up's WORLD
+// distances times the scene's unit (library REAL): fixed 1.2 cm / 5 mm hid a gem's whole shadow. unit = 1 for props
+// built in metres = exactly the mock-up's biases.
+const SUN_DIR = [-2.6, 4.2, 3.0];
+function fitShadow(obj, unit = 1) {
   const T = THREE, { sun } = S;
   const box = new T.Box3().setFromObject(obj); if (box.isEmpty()) return;
-  const cam = sun.shadow.camera, d = sun.position.clone().normalize(), pts = [];
+  const d = new T.Vector3(...SUN_DIR).normalize(), C = box.getCenter(new T.Vector3()), R = Math.max(1e-3, box.getBoundingSphere(new T.Sphere()).radius);
+  sun.target.position.copy(C);
+  sun.position.copy(C).addScaledVector(d, 2 * R + 1);
+  sun.target.updateMatrixWorld(true); sun.updateMatrixWorld(true);
+  const cam = sun.shadow.camera, pts = [];
   for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
     const q = new T.Vector3(x, y, z); pts.push(q, q.clone().addScaledVector(d, -q.y / d.y));
   }
-  cam.position.copy(sun.position); cam.lookAt(sun.target.position); cam.updateMatrixWorld(true);
-  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-  for (const q of pts) { const v = q.clone().applyMatrix4(cam.matrixWorldInverse); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
-  const m = 0.08 + 0.04 * Math.max(x1 - x0, y1 - y0);
+  cam.position.copy(sun.position); cam.lookAt(C); cam.updateMatrixWorld(true);
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (const q of pts) { const v = q.clone().applyMatrix4(cam.matrixWorldInverse); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); }
+  const m = (0.08 + 0.04 * Math.max(x1 - x0, y1 - y0) / unit) * unit;   // the mock-up's margin, in the scene's units
   Object.assign(cam, { left: x0 - m, right: x1 + m, bottom: y0 - m, top: y1 + m });
-  // the sun sits ~6 m away: a scene bigger than that (a 17 m bridge) needs the shadow camera's range to reach it
-  const R = box.getBoundingSphere(new T.Sphere()).radius;
-  cam.near = 0.5; cam.far = Math.max(14, 6 + 2.5 * R);
+  cam.near = Math.max(1e-4, -z1 - 2 * m); cam.far = -z0 + 2 * m;   // the camera looks down -z
+  sun.shadow.bias = -0.0054 * unit / (cam.far - cam.near);
+  sun.shadow.normalBias = 0.012 * unit;
   if (SHADOW_SOFT.tan > 0) {   // a SQUARE area: the blur is one radius in UV, so x and y must match in metres
     const cx = (cam.left + cam.right) / 2, cy = (cam.bottom + cam.top) / 2, h = Math.max(cam.right - cam.left, cam.top - cam.bottom) / 2;
     Object.assign(cam, { left: cx - h, right: cx + h, bottom: cy - h, top: cy + h });
@@ -216,7 +227,7 @@ export function buildScene(st, mine = null) {
     holder.add(g);
     holder.position.set(o.x, o.y || 0, o.z);
     holder.rotation.y = (o.turn || 0) * Math.PI / 180;
-    holder.scale.setScalar(o.scale || 1);
+    holder.scale.setScalar((o.scale || 1) * (pr.real || 1));   // pr.real: metres per unit (library.mjs REAL)
     holder.userData.pixObj = objs.length;
     root.add(holder);
     holder.updateMatrixWorld(true);
@@ -232,7 +243,8 @@ export function buildScene(st, mine = null) {
   }
   root.updateMatrixWorld(true);
   const box = new T.Box3().setFromObject(root, true);
-  return { root, pts, box, objs };
+  const unit = Math.max(1e-3, ...st.objects.map((o) => (o.scale || 1) * (LIB.PROPS[o.id]?.real || 1)));
+  return { root, pts, box, objs, unit };
 }
 
 // ── the camera ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -263,11 +275,14 @@ export function fitView(sc, az, el, aspect) {
     for (let i = 0; i < pts.length; i += 3) { const [px, py, pz] = proj(i), k = Math.max(1e-3, dist - pz); a0 = Math.min(a0, px / k); a1 = Math.max(a1, px / k); b0 = Math.min(b0, py / k); b1 = Math.max(b1, py / k); }
     t.addScaledVector(rt, (a0 + a1) / 2 * dist).addScaledVector(up, (b0 + b1) / 2 * dist);
   }
-  return { dist: Math.max(0.9, dist), target: t };
+  // (the mock-up clamped dist at 0.9: a 17 cm pen or a mug at real size then filled a third of the frame)
+  return { dist: Math.max(1e-3, dist), target: t };
 }
-/** The lowest elevation (deg) a camera may take with the floor on: like a camera on a table, just above it. */
+/** The lowest elevation (deg) a camera may take with the floor on: like a camera on a table, just above it (1 cm, or
+ *  less for a tiny prop seen from close). */
 export function minEl(targetY, dist) {
-  return -Math.asin(Math.min(1, Math.max(-1, (targetY - FLOOR_EYE) / Math.max(1e-6, dist)))) / D2R;
+  const eye = Math.min(FLOOR_EYE, dist * 0.03);
+  return -Math.asin(Math.min(1, Math.max(-1, (targetY - eye) / Math.max(1e-6, dist)))) / D2R;
 }
 /** The three.js camera for a stored relative camera. Returns { camera, fit, el } (el = after the floor stop). */
 export function cameraFor(sc, cam, aspect, shadow) {
@@ -278,7 +293,8 @@ export function cameraFor(sc, cam, aspect, shadow) {
   let el = cam.el;
   if (shadow) el = Math.max(el, minEl(target.y, dist));
   const b = viewBasis(cam.az, el);
-  const camera = new T.PerspectiveCamera(FOV, aspect, 0.05, Math.max(60, dist * 4 + 20));
+  // near / far follow the distance: a die 2 cm tall is framed from ~6 cm, a bridge from ~60 m
+  const camera = new T.PerspectiveCamera(FOV, aspect, Math.min(0.05, Math.max(0.0005, dist * 0.02)), Math.max(dist * 8, 20));
   camera.position.copy(target).addScaledVector(b.d, dist);
   camera.lookAt(target);
   camera.updateMatrixWorld(true);
@@ -292,11 +308,13 @@ function viewSpan(sc, pos, fwd) {
 /** The depth look's near / far: the mock-up's planes, pushed out only when the scene's own points would pass them. */
 function depthCamera(sc, c) {
   const dc = c.camera.clone(), pos = c.camera.position, d = pos.distanceTo(c.target);
-  const Ht = Math.max(0.05, sc.box.isEmpty() ? 1 : sc.box.max.y), rad = Math.max(Ht, 0.6) * 0.62;
+  // the mock-up's 0.6 floor was in the prop's own units: scaled by the scene's unit (library REAL), the depth range of
+  // a real-size mug keeps the contrast it had in the mock-up
+  const u = sc.unit || 1, Ht = Math.max(0.05 * u, sc.box.isEmpty() ? u : sc.box.max.y), rad = Math.max(Ht, 0.6 * u) * 0.62;
   let near = d - rad * 1.3, far = d + rad * 3.2;
   const s = viewSpan(sc, pos, c.camera.getWorldDirection(new THREE.Vector3()));
   if (s) { const m = 0.04 * Math.max(0.05, s[1] - s[0]); near = Math.min(near, s[0] - m); far = Math.max(far, s[1] + m); }
-  dc.near = Math.max(0.05, near); dc.far = far; dc.updateProjectionMatrix();
+  dc.near = Math.max(c.camera.near, near); dc.far = far; dc.updateProjectionMatrix();
   return dc;
 }
 
@@ -312,7 +330,7 @@ function renderRaw(sc, look, c, pw, ph, shadow, clay) {
   S.holder.clear();
   S.holder.add(sc.root);
   setLook(sc.root, look, shadow);
-  fitShadow(sc.root);
+  fitShadow(sc.root, sc.unit || 1);
   const r = S.renderer;
   if (r.domElement.width !== pw || r.domElement.height !== ph) r.setSize(pw, ph, false);
   const cam = look === "depth" ? depthCamera(sc, c) : c.camera;

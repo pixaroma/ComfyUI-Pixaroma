@@ -42,8 +42,15 @@ export function footprint(o, mine) {
   return localHull(o, mine).map(([x, z]) => [o.x + k * (x * c + z * s), o.z + k * (-x * s + z * c)]);
 }
 
-/** The smallest push [dx, dz] that moves polygon A out of polygon B (plus the gap), or null when they are apart. */
-function push(A, B) {
+/** How wide a footprint is (its longest side across). */
+function span(F) {
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const [x, z] of F) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  return Math.max(x1 - x0, z1 - z0);
+}
+/** The smallest push [dx, dz] that moves polygon A out of polygon B (plus the gap), or null when they are apart. The
+ *  gap is 4 cm, or less between small things (two gems 2 cm wide sit 5 mm apart). */
+function push(A, B, gap = Math.min(GAP, 0.25 * Math.min(span(A), span(B)))) {
   let best = Infinity, axis = null;
   for (const poly of [A, B]) {
     for (let i = 0; i < poly.length; i++) {
@@ -54,7 +61,7 @@ function push(A, B) {
       let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
       for (const v of A) { const d = v[0] * nx + v[1] * nz; a0 = Math.min(a0, d); a1 = Math.max(a1, d); }
       for (const v of B) { const d = v[0] * nx + v[1] * nz; b0 = Math.min(b0, d); b1 = Math.max(b1, d); }
-      const o = Math.min(a1, b1) - Math.max(a0, b0) + GAP;
+      const o = Math.min(a1, b1) - Math.max(a0, b0) + gap;
       if (o <= 0) return null;   // a separating axis (with the gap): apart
       if (o < best) { best = o; axis = [nx, nz, (a0 + a1) / 2 < (b0 + b1) / 2 ? -1 : 1]; }
     }
