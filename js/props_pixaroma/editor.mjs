@@ -13,7 +13,7 @@ import { propText, cameraText, zonesNote } from "./words.mjs";
 import { createLibraryBrowser, lazyThumb, propInfo, pushRecent } from "./browser.mjs";
 import { selObj, presetIndex, withProp, withView, viewOf } from "./actions.mjs";
 import { getMine, deleteMine } from "./mypresets.mjs";
-import { renderPanel, glideTo } from "./editor_panel.mjs";
+import { renderPanel, glideTo, stopGlide } from "./editor_panel.mjs";
 import { addObject, settleObject, footprint, pickObject, floorPoint } from "./scene.mjs";
 import { injectEditorCSS } from "./editor_css.mjs";
 import { showPopup, closePopup, popupFor, popupOpen } from "./popups.mjs";
@@ -78,7 +78,7 @@ export function openEditor(node) {
     current: () => selObj(E.st).id,
     clay: () => E.st.clay,
     onPick: (id) => { pushRecent(id); commit(settle(withProp(E.st, id)), { refit: E.st.objects.length === 1 }); },
-    onPickPreset: (id, i) => { pushRecent(id); const s = withProp(E.st, id); E.st = s; pickPreset(i); },
+    onPickPreset: (id, i) => { pushRecent(id); stopGlide(true); E.glideBase = E.st; E.st = withProp(E.st, id); pickPreset(i); },
   });
   libWrap.appendChild(E.browser.el);
   left.append(sceneBox, libWrap);
@@ -111,12 +111,13 @@ export function openEditor(node) {
     inp.type = "text"; inp.inputMode = "numeric"; inp.setAttribute("aria-label", key === "w" ? "Picture width" : "Picture height");
     box.title = `${key === "w" ? "Width" : "Height"} of the pictures, ${SIZE_MIN} to ${SIZE_MAX}, a step of 8`;
     box.append(el("b", null, label), inp);
-    inp.addEventListener("keydown", (e) => {
+    inp.addEventListener("keydown", inp._pixKey = (e) => {
       e.stopPropagation();
       if (e.key === "Enter") inp.blur();
       if (e.key === "ArrowUp" || e.key === "ArrowDown") {
         e.preventDefault();
         commit({ ...E.st, [key]: (parseInt(inp.value, 10) || E.st[key]) + (e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 64 : 8) });
+        inp.value = String(E.st[key]);   // the bar skips a focused field: without this the next arrow counted from the old number
       }
     });
     inp.addEventListener("change", () => { const v = parseInt(inp.value, 10); if (Number.isFinite(v)) commit({ ...E.st, [key]: v }); else syncBar(); });
@@ -196,6 +197,7 @@ function settle(st) {
   return s;
 }
 function undoRedo(dir) {
+  stopGlide(true);   // a glide still running ends first, so undo steps back over it as one step
   const from = dir < 0 ? E.undo : E.redo, to = dir < 0 ? E.redo : E.undo;
   if (!from.length) { toast(dir < 0 ? "Nothing to undo." : "Nothing to redo."); return; }
   to.push(JSON.stringify(E.st));
@@ -453,12 +455,23 @@ function installView() {
 // ── keys, save, close ────────────────────────────────────────────────────────
 function onKey(e) {
   if (!E) return;
+  // a confirm dialog is open: its own key handler (added after this one) answers Esc / Enter. Acting here first
+  // opened a SECOND "Close without saving?" on every Esc, and Esc on "Delete this preset?" closed the editor.
+  if (document.querySelector(".pix-cfm-back")) return;
+  // the framework stops every key at the window while the editor is open, so a field's own handler (Enter in the
+  // preset name, arrows in W / H, Enter in the library search) never ran: the field hands it over as _pixKey
+  const own = e.target?._pixKey;
+  if (typeof own === "function" && E.layout?.overlay?.contains(e.target)) { own(e); return; }
+  if (e.key === "Escape" && popupOpen()) { e.preventDefault(); closePopup(); return; }
   const t = e.target, typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
+  // a slider / checkbox keeps focus after a drag: only TEXT fields hold back undo / redo / Esc (review 2026-11-27:
+  // Ctrl+Z did nothing after dragging a slider); Delete keeps the stricter test, never removing a prop from a control
+  const writing = typing && !(t.tagName === "INPUT" && /^(range|checkbox|radio|button|color)$/.test(t.type));
   const mod = e.ctrlKey || e.metaKey;
-  if (mod && (e.key === "z" || e.key === "Z") && !typing) { e.preventDefault(); undoRedo(e.shiftKey ? 1 : -1); return; }
-  if (mod && (e.key === "y" || e.key === "Y") && !typing) { e.preventDefault(); undoRedo(1); return; }
+  if (mod && (e.key === "z" || e.key === "Z") && !writing) { e.preventDefault(); undoRedo(e.shiftKey ? 1 : -1); return; }
+  if (mod && (e.key === "y" || e.key === "Y") && !writing) { e.preventDefault(); undoRedo(1); return; }
   if ((e.key === "Delete" || e.key === "Backspace") && !typing && E.st.objects.length > 1) { e.preventDefault(); removeObject(E.st.sel); return; }
-  if (e.key === "Escape" && !typing && !popupOpen()) { e.preventDefault(); askClose(); }
+  if (e.key === "Escape" && !writing && !popupOpen()) { e.preventDefault(); askClose(); }
 }
 async function askClose() {
   if (!E) return;
@@ -470,6 +483,7 @@ async function askClose() {
 }
 function finish(save, silent = false) {
   if (!E) return;
+  stopGlide(save);   // Save during a glide keeps where it was going; Close drops it (its next frame threw on a null E)
   const cur = E;
   if (save) {
     const node = cur.node;

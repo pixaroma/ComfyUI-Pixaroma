@@ -27,8 +27,24 @@ function withP(E, P, preset) {
 }
 
 // ── the glide (a preset, Random, Reset): numbers move over 480 ms, the rest jump; the changed rows light up ──
-let _tween = 0;
+// A slider drag updates the view LIVE on every input and commits on release: live() overwrites E.st, so the release's
+// commit compared the new value with itself and recorded NO undo step (review 2026-11-27, "Nothing to undo"). The
+// state from before the drag's first live update is kept on the editor and put back just before the commit.
+function liveFrom(E) { if (!E.sliderBase) E.sliderBase = E.st; }
+function liveDone(E) { if (E.sliderBase) { E.st = E.sliderBase; E.sliderBase = null; } }
+
+let _tween = 0, _glideEnd = null;
+/** Stop a running glide: apply = jump to its end first (Save, undo), else drop it (Close). */
+export function stopGlide(apply) {
+  cancelAnimationFrame(_tween); _tween = 0;
+  const end = _glideEnd; _glideEnd = null;
+  if (apply && end) end();
+}
 export function glideTo(E, target, presetName = null) {
+  // the undo step is taken from the state BEFORE the glide (each frame overwrites E.st): without it Ctrl+Z after Random
+  // landed on a half-way frame and the shape before was lost (review 2026-11-27). A glide started mid-glide keeps the
+  // first one's base; a preset picked in the library sets the base before it changes the prop.
+  if (!E.glideBase) E.glideBase = E.st;
   const o = selObj(E.st), pr = LIB.PROPS[o.id], from = propValues(o, E.mine), DEF = pr.DEF;
   const ints = new Set(Object.values(pr.ROWDEF).filter((r) => r.int || r.type === "choice").map((r) => r.k));
   const changed = Object.keys(DEF).filter((k) => !near(from[k], target[k]));
@@ -37,6 +53,15 @@ export function glideTo(E, target, presetName = null) {
   cancelAnimationFrame(_tween);
   const ms = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : 480, s = performance.now();
   lightTabs(E, changed);
+  const end = () => {
+    _tween = 0; _glideEnd = null;
+    const next = withP(E, { ...target }, presetName);   // from the glide's own state (a library preset pick changed the prop)
+    if (E.glideBase) { E.st = E.glideBase; E.glideBase = null; }
+    E.commit(next, { refit: true });
+    renderPanel(E);
+    litRows(E, changed);
+  };
+  _glideEnd = end;
   const step = (now) => {
     let k = ms ? clamp((now - s) / ms, 0, 1) : 1;
     k = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
@@ -45,12 +70,7 @@ export function glideTo(E, target, presetName = null) {
       E.live(withP(E, P, presetName));
       syncValues(E);
       _tween = requestAnimationFrame(step);
-    } else {
-      _tween = 0;
-      E.commit(withP(E, { ...target }, presetName), { refit: true });
-      renderPanel(E);
-      litRows(E, changed);
-    }
+    } else end();
   };
   _tween = requestAnimationFrame(step);
 }
@@ -141,7 +161,7 @@ export function renderPanel(E) {
   const tab = pr.TABS.find((t) => t.id === tabId);
   const setK = (k, v, commit) => {
     const P2 = { ...propValues(selObj(E.st), E.mine), [k]: v };
-    if (commit) { E.commit(withP(E, P2)); renderPanel(E); } else E.live(withP(E, P2));
+    if (commit) { liveDone(E); E.commit(withP(E, P2)); renderPanel(E); } else { liveFrom(E); E.live(withP(E, P2)); }
   };
   for (const r of tab.rows) {
     const changed = !near(P[r.k], pv[r.k]);
@@ -181,7 +201,7 @@ export function renderPanel(E) {
       nm.setAttribute("aria-label", `${r.l} value`);
       rg.addEventListener("input", () => { const v = r.int ? Math.round(+rg.value) : +rg.value; nm.value = fmt(r, v); setK(r.k, v, false); });
       rg.addEventListener("change", () => { const v = r.int ? Math.round(+rg.value) : +rg.value; setK(r.k, v, true); });
-      nm.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") nm.blur(); });
+      nm.addEventListener("keydown", nm._pixKey = (e) => { e.stopPropagation(); if (e.key === "Enter") nm.blur(); });
       nm.addEventListener("change", () => { const v = clamp(parseFloat(nm.value) || 0, r.min, r.max); setK(r.k, r.int ? Math.round(v) : v, true); });
       row.append(lab, rg, nm);
     }
@@ -219,7 +239,7 @@ export function renderPanel(E) {
     };
     ok.addEventListener("click", go);
     no.addEventListener("click", () => renderPanel(E));
-    inp.addEventListener("keydown", (e) => {
+    inp.addEventListener("keydown", inp._pixKey = (e) => {
       if (passComfyShortcut(e, inp)) return;
       e.stopPropagation();
       if (e.key === "Enter") go();
@@ -239,11 +259,11 @@ export function renderPanel(E) {
     const nm = el("input", "num"); nm.type = "text"; nm.value = String(Math.round(val * 100) / 100); nm.setAttribute("aria-label", `${label} value`);
     const put = (v, commit) => {
       const s2 = JSON.parse(JSON.stringify(E.st)); s2.objects[s2.sel][k] = f(v);
-      if (commit) E.commit(E.settle(s2)); else E.live(s2);
+      if (commit) { liveDone(E); E.commit(E.settle(s2)); } else { liveFrom(E); E.live(s2); }
     };
     rg.addEventListener("input", () => { nm.value = String(Math.round(+rg.value * 100) / 100); put(+rg.value, false); });
     rg.addEventListener("change", () => put(+rg.value, true));
-    nm.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") nm.blur(); });
+    nm.addEventListener("keydown", nm._pixKey = (e) => { e.stopPropagation(); if (e.key === "Enter") nm.blur(); });
     nm.addEventListener("change", () => put(clamp(parseFloat(nm.value) || 0, min, max), true));
     lab.addEventListener("dblclick", () => put(k === "turn" ? 0 : 1, true));
     row.append(lab, rg, nm);

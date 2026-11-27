@@ -3,6 +3,7 @@
 // Cards are drawn from the code (engine.thumb), lazily: only cards on screen, one per tick, so opening the library
 // never holds the page (a card costs 5-80 ms to build and draw).
 import { ACC } from "../shared/node_settings.mjs";
+import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
 import { LIB, thumb } from "./engine.mjs";
 
 let _cssDone = false;
@@ -222,7 +223,9 @@ export function createLibraryBrowser(opts) {
     }
   }
   input.addEventListener("input", draw);
-  input.addEventListener("keydown", (e) => {
+  // _pixKey: inside the editor the framework stops keys at the window, so the editor calls this itself
+  input.addEventListener("keydown", input._pixKey = (e) => {
+    if (passComfyShortcut(e, input)) return;   // Ctrl+S / Ctrl+Enter still reach ComfyUI (UI#44)
     e.stopPropagation();
     if (e.key === "Enter") cardEl.querySelector(".card")?.click();
   });
