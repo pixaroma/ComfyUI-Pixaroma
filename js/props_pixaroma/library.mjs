@@ -859,7 +859,7 @@ function mugMesh(P) {
   }
   if (P.saucer === 'on') {                               // the saucer: a foot ring, the underside, the rim, the top with a shallow well
     const Rs = Math.max(P.width * 1.15, P.width * P.base * P.saucer_w), th = 0.012, top = r => M_LIFT + 0.075 * Rs * sstep(0.48 * Rs, Rs, r) ** 1.3;
-    const S = mkRows(), Ms = 160, path = [[0, 0.008], [0.42 * Rs, 0.008], [0.42 * Rs, 0.001], [0.5 * Rs, 0.001], [0.55 * Rs, top(0.55 * Rs) - th]];
+    const S = mkRows(), Ms = 160, path = [[0, 0.008], [0.42 * Rs, 0.008], [0.42 * Rs, 0], [0.5 * Rs, 0], [0.55 * Rs, top(0.55 * Rs) - th]];
     for (let i = 1; i <= 24; i++) { const r = 0.55 * Rs + 0.45 * Rs * i / 24; path.push([r, top(r) - th]); }
     for (let i = 1; i < 6; i++) { const a = Math.PI * i / 6 - Math.PI / 2; path.push([Rs + th / 2 * Math.cos(a), top(Rs) - th / 2 + th / 2 * Math.sin(a)]); }
     for (let i = 0; i <= 30; i++) { const r = Rs * (1 - i / 30); path.push([r, top(r)]); }
