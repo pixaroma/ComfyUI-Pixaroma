@@ -1,0 +1,131 @@
+// Props Pixaroma - the node's state: what is saved on node.properties.pixPropsState, and the key that names a Run's
+// picture files (same state = same files = ComfyUI's cache holds).
+//
+// The state is a SCENE: a list of objects (one at first, "+ Add object" adds more), each a prop of the library with
+// its slider values P, a preset name, and where it stands on the floor. The camera is stored RELATIVE to the fit of the
+// whole scene (az / el in degrees, zoom = distance / fitted distance, px / py = pan in fitted distances), so a shape
+// edit keeps the same framing and a Run draws exactly what the face shows.
+// This file never imports the library: the shape-aware checks (P against the prop's own sliders) happen where the
+// library is loaded (engine.mjs propValues).
+// `import * as` (Version Check's rule): a stale cached shared module gives undefined here, not a link error that
+// would stop the whole node from loading
+import * as SHARED from "../shared/index.mjs";
+
+export const PROP_KEY = "pixPropsState";
+// Bump when the picture for the SAME state changes outside the library (lights, shadow, camera fit, passes). The pack
+// version is in the key too, so every release draws its pictures fresh once (the library changes with releases).
+export const ENGINE_VERSION = 1;
+
+export const SIZE_MIN = 256, SIZE_MAX = 2048, SIZE_STEP = 8;
+export const MAX_OBJECTS = 8;
+export const LOOKS = ["clay", "zones", "depth", "normal", "mask"];
+export const LOOK_LABEL = { clay: "Clay", zones: "Zones", depth: "Depth", normal: "Normal", mask: "Mask" };
+
+// The views the buttons jump to (az = degrees round the scene, 0 = the camera in front; el = camera height in degrees).
+export const VIEWS = [
+  { id: "front", label: "Front", az: 0, el: 4 },
+  { id: "q", label: "3/4", az: 34, el: 13 },
+  { id: "side", label: "Side", az: 90, el: 4 },
+  { id: "top", label: "Top", az: 0, el: 80 },
+  { id: "high", label: "High", az: 28, el: 36 },
+  { id: "low", label: "Low", az: 28, el: -3 },
+];
+
+export const DEFAULT_PROP = "bottle";
+export const DEFAULT_CAM = Object.freeze({ az: 34, el: 13, zoom: 1, px: 0, py: 0 });
+export const DEFAULT_STATE = Object.freeze({
+  objects: [{ id: DEFAULT_PROP, preset: "", P: {}, x: 0, z: 0, y: 0, turn: 0, scale: 1 }],
+  sel: 0, cam: DEFAULT_CAM, w: 1024, h: 1024, shadow: true, clay: "grey", look: "clay",
+});
+
+const num = (v, d) => (Number.isFinite(+v) && v !== null && v !== "" && typeof v !== "boolean" ? +v : d);
+const clampN = (v, a, b) => Math.min(b, Math.max(a, v));
+const snap = (v) => clampN(Math.round(v / SIZE_STEP) * SIZE_STEP, SIZE_MIN, SIZE_MAX);
+const round = (v, k = 1e4) => Math.round(v * k) / k;
+const ID_RE = /^[a-z0-9_]{1,40}$/;
+
+/** A prop's slider values as stored: plain numbers / short strings / booleans only, at most 200 keys. */
+function cleanP(p) {
+  const out = {};
+  if (!p || typeof p !== "object" || Array.isArray(p)) return out;
+  let n = 0;
+  for (const k of Object.keys(p)) {
+    if (n >= 200 || !/^[A-Za-z0-9_]{1,40}$/.test(k)) continue;
+    const v = p[k];
+    if (typeof v === "number" && Number.isFinite(v)) out[k] = v;
+    else if (typeof v === "string" && v.length <= 60) out[k] = v;
+    else if (typeof v === "boolean") out[k] = v;
+    else continue;
+    n++;
+  }
+  return out;
+}
+
+function cleanObject(o) {
+  const s = o && typeof o === "object" ? o : {};
+  const turn = ((num(s.turn, 0) % 360) + 360) % 360;
+  return {
+    id: typeof s.id === "string" && ID_RE.test(s.id) ? s.id : DEFAULT_PROP,
+    preset: typeof s.preset === "string" ? s.preset.slice(0, 80) : "",
+    P: cleanP(s.P),
+    x: round(clampN(num(s.x, 0), -100, 100)),
+    z: round(clampN(num(s.z, 0), -100, 100)),
+    y: round(clampN(num(s.y, 0), 0, 100)),
+    turn: round(turn, 100),
+    scale: round(clampN(num(s.scale, 1), 0.05, 20)),
+  };
+}
+
+/** Any stored value -> a whole, safe state (unknown values fall back, numbers clamp). Never throws. */
+export function normalize(raw) {
+  const s = raw && typeof raw === "object" ? raw : {};
+  const D = DEFAULT_STATE;
+  let objects = Array.isArray(s.objects) ? s.objects.slice(0, MAX_OBJECTS).map(cleanObject) : [];
+  if (!objects.length) objects = D.objects.map(cleanObject);
+  const c = s.cam && typeof s.cam === "object" ? s.cam : {};
+  const az = ((num(c.az, D.cam.az) % 360) + 360) % 360;
+  return {
+    objects,
+    sel: clampN(Math.round(num(s.sel, 0)), 0, objects.length - 1),
+    cam: {
+      az: round(az > 180 ? az - 360 : az, 100),
+      el: round(clampN(num(c.el, D.cam.el), -89, 89), 100),
+      zoom: round(clampN(num(c.zoom, 1), 0.05, 20)),
+      px: round(clampN(num(c.px, 0), -5, 5)),
+      py: round(clampN(num(c.py, 0), -5, 5)),
+    },
+    w: snap(num(s.w, D.w)),
+    h: snap(num(s.h, D.h)),
+    shadow: typeof s.shadow === "boolean" ? s.shadow : D.shadow,
+    clay: typeof s.clay === "string" && /^[a-z0-9_]{1,24}$/.test(s.clay) ? s.clay : D.clay,
+    look: LOOKS.includes(s.look) ? s.look : D.look,
+  };
+}
+
+/** The saved state of a node, normalized (a copy: node.properties is a reactive proxy, VC#31). */
+export function stateOf(node) {
+  let raw = node?.properties?.[PROP_KEY];
+  try { raw = raw ? JSON.parse(JSON.stringify(raw)) : null; } catch (_e) { raw = null; }
+  return normalize(raw);
+}
+
+/** Write a state onto the node (normalized). The caller decides about the undo step (notifyGraphChanged). */
+export function writeState(node, st) {
+  if (!node) return;
+  if (!node.properties) node.properties = {};
+  node.properties[PROP_KEY] = normalize(st);
+}
+
+export const clone = (st) => JSON.parse(JSON.stringify(st));
+
+// FNV-1a 32-bit, twice with different seeds -> 16 hex characters (a file name, not security)
+function fnv(str, seed) {
+  let h = seed >>> 0;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, "0");
+}
+/** Everything that changes a Run's pictures or texts (NOT `look` or `sel`: they only change the face). */
+export function renderKey(st) {
+  const s = JSON.stringify([ENGINE_VERSION, SHARED.PIXAROMA_JS_VERSION || "", st.objects, st.cam, st.w, st.h, st.shadow, st.clay]);
+  return fnv(s, 0x811c9dc5) + fnv(s, 0x01000193);
+}

@@ -1,0 +1,405 @@
+// Props Pixaroma - THE ENGINE: one shared three.js renderer + stage for every Props node (Load 3D / Pose pattern,
+// load-3d.md #4), the scene of a state (its objects built from the library and placed on the floor), the camera
+// (fitted to the scene, stored relative to that fit), and every picture: the face, the pictures in the library and
+// presets, and the five Run passes (clay image, mask, depth, normal, zones).
+//
+// The lights, the soft PCSS shadow, the floor, the looks and the fit are the mock-up's (props_script.js v151, where
+// the user approved them); only the globals became arguments.
+import { pixApiUrl } from "../shared/api_url.mjs";
+
+const VENDOR = "/pixaroma/vendor/three"; // a BARE base, wrapped at each use (hosted-urls.md #4)
+
+export let THREE = null;
+export let LIB = null;
+let _ready = null;
+
+/** Load three.js (the pack's vendored copy, shared with Load 3D) and the props library, once. */
+export function loadEngine() {
+  if (!_ready) {
+    _ready = (async () => {
+      const T = await import(pixApiUrl(VENDOR + "/three.mjs"));
+      patchShadowChunk(T);
+      const { makeLibrary } = await import("./library.mjs");
+      THREE = T;
+      LIB = makeLibrary(T);
+      return LIB;
+    })();
+    _ready.catch((e) => { console.error("[Pixaroma.Props] the 3D engine could not load", e); _ready = null; });
+  }
+  return _ready;
+}
+export const engineReady = () => !!LIB;
+
+// ── soft shadows that stay sharp where things touch (PCSS) ─────────────────────────────────────────────────────
+// Switched on by a NEGATIVE sun shadow radius (fitShadow sets it), so the stock PCF code runs for anything else (Load
+// 3D and 3D Builder share this three.js module and keep their own shadows). The user picked 4 degrees from an A/B.
+const SHADOW_SOFT = { tan: 0.07 };
+let _patched = false;
+function patchShadowChunk(T) {
+  if (_patched) return;
+  _patched = true;
+  const PIX_PCSS = `
+#define PIX_NB 24
+#define PIX_NF 56
+float pixPCSS( sampler2D shadowMap, vec2 mapSize, float k, vec4 c ) {
+	vec2 uv = c.xy; float zR = c.z, tx = 1.0 / mapSize.x, a0 = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) * PI2;
+	float searchR = clamp( k * 0.12, 2.0 * tx, 0.05 ), sum = 0.0, n = 0.0;
+	for ( int i = 0; i < PIX_NB; i ++ ) { float r = sqrt( ( float( i ) + 0.5 ) / float( PIX_NB ) ), th = a0 + float( i ) * 2.39996323;
+		float d = unpackRGBAToDepth( texture2D( shadowMap, uv + searchR * r * vec2( cos( th ), sin( th ) ) ) ); if ( d < zR ) { sum += d; n += 1.0; } }
+	if ( n < 0.5 ) return 1.0;
+	float pr = clamp( k * ( zR - sum / n ), tx, 0.05 ), lit = 0.0;
+	for ( int i = 0; i < PIX_NF; i ++ ) { float r = sqrt( ( float( i ) + 0.5 ) / float( PIX_NF ) ), th = a0 + float( i ) * 2.39996323;
+		lit += step( zR, unpackRGBAToDepth( texture2D( shadowMap, uv + pr * r * vec2( cos( th ), sin( th ) ) ) ) ); }
+	return lit / float( PIX_NF );
+}
+`;
+  try {
+    const ch0 = T.ShaderChunk.shadowmap_pars_fragment, g0 = ch0.indexOf("float getShadow("),
+      p0 = ch0.indexOf("#if defined( SHADOWMAP_TYPE_PCF )", g0), u0 = ch0.indexOf("#ifdef USE_SHADOWMAP");
+    if (g0 > 0 && p0 > g0 && u0 >= 0 && u0 < g0 && ch0.indexOf("pixPCSS") < 0) {
+      const ch = ch0.slice(0, p0) + "if ( shadowRadius < 0.0 ) return pixPCSS( shadowMap, shadowMapSize, - shadowRadius, shadowCoord );\n\t\t" + ch0.slice(p0);
+      T.ShaderChunk.shadowmap_pars_fragment = ch.slice(0, u0 + 20) + "\n" + PIX_PCSS + ch.slice(u0 + 20);
+    } else if (ch0.indexOf("pixPCSS") < 0) {
+      SHADOW_SOFT.tan = 0;
+      console.warn("[Pixaroma.Props] the three.js shadow code changed: hard shadow edges");
+    }
+  } catch (e) { SHADOW_SOFT.tan = 0; }
+}
+
+// ── the stage ───────────────────────────────────────────────────────────────────────────────────────────────────
+const CLAY_BG = 0xb4b4b8;
+const ZONES_BG = 0xc6c6c8;
+let S = null;
+const _restoreSubs = new Set();
+export function onContextRestored(fn) { _restoreSubs.add(fn); return () => _restoreSubs.delete(fn); }
+
+function stage() {
+  if (S) return S;
+  const T = THREE, M = LIB.MAT;
+  const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: false, alpha: false });
+  renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.domElement.addEventListener("webglcontextlost", (e) => e.preventDefault());
+  renderer.domElement.addEventListener("webglcontextrestored", () => { for (const f of [..._restoreSubs]) { try { f(); } catch (_e) { /* one bad subscriber */ } } });
+  const scene = new T.Scene();
+  scene.add(new T.HemisphereLight(0xffffff, 0x7c7c80, 1.25));
+  const sun = new T.DirectionalLight(0xffffff, 2.3);
+  sun.position.set(-2.6, 4.2, 3.0);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(4096, 4096);
+  sun.shadow.radius = 6; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.012;
+  Object.assign(sun.shadow.camera, { left: -2.5, right: 2.5, top: 3.5, bottom: -1.5, near: 0.5, far: 14 });
+  scene.add(sun);
+  // a soft fill from BELOW that fades in only as the camera goes under the horizon
+  const under = new T.DirectionalLight(0xffffff, 0);
+  under.position.set(0.6, -4, 0.9);
+  scene.add(under);
+  const floorGeo = new T.PlaneGeometry(400, 400); floorGeo.rotateX(-Math.PI / 2);
+  const shadowFloor = new T.ShadowMaterial({ opacity: 0.22 });
+  const floor = new T.Mesh(floorGeo, shadowFloor);
+  floor.receiveShadow = true;
+  scene.add(floor);
+  const holder = new T.Group();
+  scene.add(holder);
+  S = { renderer, scene, sun, under, floor, shadowFloor, holder, floorOn: true,
+    FLOOR_MAT: { clay: shadowFloor, zones: new T.MeshLambertMaterial({ color: 0xa9a9ab }), depth: M.depth, normal: M.normal } };
+  return S;
+}
+
+function fitShadow(obj) {
+  const T = THREE, { sun } = S;
+  const box = new T.Box3().setFromObject(obj); if (box.isEmpty()) return;
+  const cam = sun.shadow.camera, d = sun.position.clone().normalize(), pts = [];
+  for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
+    const q = new T.Vector3(x, y, z); pts.push(q, q.clone().addScaledVector(d, -q.y / d.y));
+  }
+  cam.position.copy(sun.position); cam.lookAt(sun.target.position); cam.updateMatrixWorld(true);
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const q of pts) { const v = q.clone().applyMatrix4(cam.matrixWorldInverse); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+  const m = 0.08 + 0.04 * Math.max(x1 - x0, y1 - y0);
+  Object.assign(cam, { left: x0 - m, right: x1 + m, bottom: y0 - m, top: y1 + m });
+  // the sun sits ~6 m away: a scene bigger than that (a 17 m bridge) needs the shadow camera's range to reach it
+  const R = box.getBoundingSphere(new T.Sphere()).radius;
+  cam.near = 0.5; cam.far = Math.max(14, 6 + 2.5 * R);
+  if (SHADOW_SOFT.tan > 0) {   // a SQUARE area: the blur is one radius in UV, so x and y must match in metres
+    const cx = (cam.left + cam.right) / 2, cy = (cam.bottom + cam.top) / 2, h = Math.max(cam.right - cam.left, cam.top - cam.bottom) / 2;
+    Object.assign(cam, { left: cx - h, right: cx + h, bottom: cy - h, top: cy + h });
+    sun.shadow.radius = -SHADOW_SOFT.tan * (cam.far - cam.near) / (2 * h);
+  } else sun.shadow.radius = 6;
+  cam.updateProjectionMatrix();
+}
+
+/** The materials and the floor for a look. clay: the clay colour; shadow: the ground shadow (clay only). */
+function setLook(g, mode, shadow) {
+  const M = LIB.MAT;
+  g.traverse((o) => {
+    if (!o.isMesh) return;
+    const z = o.userData.zone;
+    o.material = mode === "clay" ? M.clay : mode === "zones" ? (z === "body" ? M.zBody : z === "glass" ? M.zGlass : z === "label" ? M.zLabel : z === "liquid" ? M.zLiquid : z === "foot" ? M.zFoot : M.zCap)
+      : mode === "depth" ? M.depth : mode === "normal" ? M.normal : M.mask;
+    o.castShadow = true; o.receiveShadow = true;
+  });
+  const sh = mode === "clay" && shadow;
+  S.floor.visible = S.floorOn = mode !== "mask" && !(mode === "clay" && !sh);
+  S.floor.material = S.FLOOR_MAT[mode] || S.shadowFloor;
+  S.floor.receiveShadow = sh;
+  S.sun.castShadow = sh;
+  S.scene.background = new THREE.Color(mode === "clay" ? CLAY_BG : mode === "zones" ? ZONES_BG : 0x000000);
+}
+function underFill(cam) {
+  const v = cam.getWorldDirection(new THREE.Vector3());
+  S.under.intensity = 1.1 * Math.min(1, Math.max(0, v.y / 0.5));
+  S.floor.visible = S.floorOn && cam.position.y > 0.001;
+}
+
+// ── the scene of a state ────────────────────────────────────────────────────────────────────────────────────────
+// A slider that MOVES a part (a lid, a door, a lamp head) must not move the camera: these props are framed over the
+// slider's whole swing (the mock-up's POSE_KEYS, 11-27), always, so the framing never depends on edit history.
+const POSE_KEYS = { can: ["h_down"], chest: ["open"], door: ["open"], softbox: ["tilt"] };
+
+/** A prop's values for a stored object: its preset (by name, else the first) under the stored P, every key checked
+ *  against the prop's own sliders (a choice must be one of its options, a number stays in its range). */
+export function propValues(o, mine = null) {
+  const pr = LIB.PROPS[o.id] || LIB.PROPS.bottle;
+  const list = presetList(o.id, mine);
+  const base = (list.find((p) => p.name === o.preset) || pr.PRESETS[0] || { v: pr.DEF }).v;
+  const P = { ...pr.DEF, ...base };
+  for (const k of Object.keys(pr.DEF)) {
+    if (!(k in (o.P || {}))) continue;
+    const v = o.P[k], r = pr.ROWDEF[k], d = pr.DEF[k];
+    if (r && r.type === "choice") { if (r.opts.some(([val]) => val === v)) P[k] = v; }
+    else if (typeof d === "number") { if (typeof v === "number" && Number.isFinite(v)) P[k] = r ? Math.min(r.max, Math.max(r.min, v)) : v; }
+    else if (typeof v === typeof d) P[k] = v;
+  }
+  return P;
+}
+/** The presets of a prop: the library's, then "My presets" (from the user's settings, merged over the defaults). */
+export function presetList(id, mine = null) {
+  const pr = LIB.PROPS[id]; if (!pr) return [];
+  const my = (mine && Array.isArray(mine[id]) ? mine[id] : []).map((u) => ({ name: u.name, v: { ...pr.DEF, ...u.v }, mine: true }));
+  return [...pr.PRESETS, ...my];
+}
+
+const _posePts = new Map();
+function posePts(id, P, k) {
+  const key = id + JSON.stringify(Object.keys(P).sort().filter((x) => x !== k).map((x) => [x, P[x]]));
+  if (_posePts.has(key)) return _posePts.get(key);
+  const pr = LIB.PROPS[id], r = pr.ROWDEF[k], all = [], v = new THREE.Vector3();
+  for (let i = 0; i <= 6; i++) {
+    const g = pr.mesh({ ...P, [k]: r.min + (r.max - r.min) * i / 6 }); g.updateMatrixWorld(true);
+    g.traverse((o) => { if (!o.isMesh || !o.geometry || !o.visible) return; const p = o.geometry.attributes.position, step = Math.max(1, Math.floor(p.count / 1200));
+      for (let j = 0; j < p.count; j += step) { v.fromBufferAttribute(p, j).applyMatrix4(o.matrixWorld); all.push(v.x, v.y, v.z); } });
+    disposeTree(g);
+  }
+  const keep = new Set(), D = SUPPORT_DIRS;
+  for (let q = 0; q < D.length; q += 3) { let best = -Infinity, bi = 0;
+    for (let j = 0; j < all.length; j += 3) { const s = all[j] * D[q] + all[j + 1] * D[q + 1] + all[j + 2] * D[q + 2]; if (s > best) { best = s; bi = j; } } keep.add(bi); }
+  const pts = []; for (const j of keep) pts.push(all[j], all[j + 1], all[j + 2]);
+  _posePts.set(key, pts);
+  if (_posePts.size > 40) _posePts.delete(_posePts.keys().next().value);
+  return pts;
+}
+const SUPPORT_DIRS = (() => { const d = [], n = 240, ga = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + 0.5) / n, r = Math.sqrt(1 - y * y); d.push(r * Math.cos(ga * i), y, r * Math.sin(ga * i)); } return d; })();
+
+export function disposeTree(g) { g?.traverse?.((o) => { if (o.geometry) o.geometry.dispose(); }); }
+
+/** Build a state's objects into one group: { root, pts (the fit's sample points), box, key, objs }. */
+export function buildScene(st, mine = null) {
+  const T = THREE, root = new T.Group(), pts = [], v = new T.Vector3(), objs = [];
+  for (const o of st.objects) {
+    const pr = LIB.PROPS[o.id] || LIB.PROPS.bottle, P = propValues(o, mine);
+    let g;
+    try { g = pr.mesh(P); } catch (e) { console.warn("[Pixaroma.Props] could not build", o.id, e); g = new T.Group(); }
+    const holder = new T.Group();
+    holder.add(g);
+    holder.position.set(o.x, o.y || 0, o.z);
+    holder.rotation.y = (o.turn || 0) * Math.PI / 180;
+    holder.scale.setScalar(o.scale || 1);
+    holder.userData.pixObj = objs.length;
+    root.add(holder);
+    holder.updateMatrixWorld(true);
+    const pk = POSE_KEYS[o.id];
+    if (pk && pr.ROWDEF[pk[0]]) {
+      const lp = posePts(o.id, P, pk[0]);
+      for (let i = 0; i < lp.length; i += 3) { v.set(lp[i], lp[i + 1], lp[i + 2]).applyMatrix4(holder.matrixWorld); pts.push(v.x, v.y, v.z); }
+    } else {
+      g.traverse((m) => { if (!m.isMesh || !m.geometry || !m.visible) return; const p = m.geometry.attributes.position, step = Math.max(1, Math.floor(p.count / 2500));
+        for (let i = 0; i < p.count; i += step) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); pts.push(v.x, v.y, v.z); } });
+    }
+    objs.push({ id: o.id, P, noun: pr.noun });
+  }
+  root.updateMatrixWorld(true);
+  const box = new T.Box3().setFromObject(root, true);
+  return { root, pts, box, objs };
+}
+
+// ── the camera ──────────────────────────────────────────────────────────────────────────────────────────────────
+const FOV = 34, FILL = 0.86, FLOOR_EYE = 0.01;
+const D2R = Math.PI / 180;
+function viewBasis(az, el) {
+  const T = THREE, A = az * D2R, E = el * D2R;
+  const d = new T.Vector3(Math.sin(A) * Math.cos(E), Math.sin(E), Math.cos(A) * Math.cos(E));
+  const rt = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), d); if (rt.lengthSq() < 1e-6) rt.set(1, 0, 0); rt.normalize();
+  const up = new T.Vector3().crossVectors(d, rt).normalize();
+  return { d, rt, up };
+}
+/** The mock-up's fit: project the scene's own points for this view, centre them, fill 86 % of the frame. */
+export function fitView(sc, az, el, aspect) {
+  const T = THREE, pts = sc.pts;
+  if (!pts.length) return { dist: 4, target: new T.Vector3(0, 0.5, 0) };
+  const { d, rt, up } = viewBasis(az, el), tv = Math.tan(17 * D2R) * FILL, th = tv * aspect;
+  let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+  for (let i = 0; i < pts.length; i += 3) { x0 = Math.min(x0, pts[i]); x1 = Math.max(x1, pts[i]); y0 = Math.min(y0, pts[i + 1]); y1 = Math.max(y1, pts[i + 1]); z0 = Math.min(z0, pts[i + 2]); z1 = Math.max(z1, pts[i + 2]); }
+  const t = new T.Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  const proj = (i) => { const x = pts[i] - t.x, y = pts[i + 1] - t.y, z = pts[i + 2] - t.z; return [x * rt.x + y * rt.y + z * rt.z, x * up.x + y * up.y + z * up.z, x * d.x + y * d.y + z * d.z]; };
+  let dist = 0;
+  for (let it = 0; ; it++) {
+    dist = 0;
+    for (let i = 0; i < pts.length; i += 3) { const [px, py, pz] = proj(i); dist = Math.max(dist, pz + Math.abs(px) / th, pz + Math.abs(py) / tv); }
+    if (it === 3) break;
+    let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+    for (let i = 0; i < pts.length; i += 3) { const [px, py, pz] = proj(i), k = Math.max(1e-3, dist - pz); a0 = Math.min(a0, px / k); a1 = Math.max(a1, px / k); b0 = Math.min(b0, py / k); b1 = Math.max(b1, py / k); }
+    t.addScaledVector(rt, (a0 + a1) / 2 * dist).addScaledVector(up, (b0 + b1) / 2 * dist);
+  }
+  return { dist: Math.max(0.9, dist), target: t };
+}
+/** The lowest elevation (deg) a camera may take with the floor on: like a camera on a table, just above it. */
+export function minEl(targetY, dist) {
+  return -Math.asin(Math.min(1, Math.max(-1, (targetY - FLOOR_EYE) / Math.max(1e-6, dist)))) / D2R;
+}
+/** The three.js camera for a stored relative camera. Returns { camera, fit, el } (el = after the floor stop). */
+export function cameraFor(sc, cam, aspect, shadow) {
+  const T = THREE, f = fitView(sc, cam.az, cam.el, aspect);
+  const { rt, up } = viewBasis(cam.az, cam.el);
+  const dist = f.dist * cam.zoom;
+  const target = f.target.clone().addScaledVector(rt, cam.px * f.dist).addScaledVector(up, cam.py * f.dist);
+  let el = cam.el;
+  if (shadow) el = Math.max(el, minEl(target.y, dist));
+  const b = viewBasis(cam.az, el);
+  const camera = new T.PerspectiveCamera(FOV, aspect, 0.05, Math.max(60, dist * 4 + 20));
+  camera.position.copy(target).addScaledVector(b.d, dist);
+  camera.lookAt(target);
+  camera.updateMatrixWorld(true);
+  return { camera, fit: f, el, target, dist };
+}
+function viewSpan(sc, pos, fwd) {
+  const a = sc.pts; let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < a.length; i += 3) { const z = (a[i] - pos.x) * fwd.x + (a[i + 1] - pos.y) * fwd.y + (a[i + 2] - pos.z) * fwd.z; if (z < lo) lo = z; if (z > hi) hi = z; }
+  return lo <= hi ? [lo, hi] : null;
+}
+/** The depth look's near / far: the mock-up's planes, pushed out only when the scene's own points would pass them. */
+function depthCamera(sc, c) {
+  const dc = c.camera.clone(), pos = c.camera.position, d = pos.distanceTo(c.target);
+  const Ht = Math.max(0.05, sc.box.isEmpty() ? 1 : sc.box.max.y), rad = Math.max(Ht, 0.6) * 0.62;
+  let near = d - rad * 1.3, far = d + rad * 3.2;
+  const s = viewSpan(sc, pos, c.camera.getWorldDirection(new THREE.Vector3()));
+  if (s) { const m = 0.04 * Math.max(0.05, s[1] - s[0]); near = Math.min(near, s[0] - m); far = Math.max(far, s[1] + m); }
+  dc.near = Math.max(0.05, near); dc.far = far; dc.updateProjectionMatrix();
+  return dc;
+}
+
+// ── drawing ─────────────────────────────────────────────────────────────────────────────────────────────────────
+let _clayNow = null;
+function useClay(id) { if (_clayNow !== id) { LIB.applyClay(id); _clayNow = id; } }
+
+/** Render a built scene into the shared renderer at pw x ph device pixels; returns the renderer's canvas (copy it in
+ *  the same task: the next render overwrites it). */
+function renderRaw(sc, look, c, pw, ph, shadow, clay) {
+  stage();
+  useClay(clay);
+  S.holder.clear();
+  S.holder.add(sc.root);
+  setLook(sc.root, look, shadow);
+  fitShadow(sc.root);
+  const r = S.renderer;
+  if (r.domElement.width !== pw || r.domElement.height !== ph) r.setSize(pw, ph, false);
+  const cam = look === "depth" ? depthCamera(sc, c) : c.camera;
+  underFill(c.camera);
+  r.render(S.scene, cam);
+  S.holder.remove(sc.root);
+  return r.domElement;
+}
+
+/** Draw a state into a 2D canvas (the face, the editor's view): the canvas keeps its own size. A held camera `cHold`
+ *  (the editor freezes it while a prop is dragged on the floor) is used as it is. */
+export function drawInto(canvas, sc, st, look = st.look, cHold = null) {
+  const w = canvas.width, h = canvas.height; if (w < 2 || h < 2) return null;
+  let c = cHold;
+  if (c) { c.camera.aspect = w / h; c.camera.updateProjectionMatrix(); }
+  else c = cameraFor(sc, st.cam, w / h, st.shadow);
+  const src = renderRaw(sc, look, c, w, h, st.shadow, st.clay);
+  const x = canvas.getContext("2d");
+  x.drawImage(src, 0, 0);
+  return c;
+}
+
+/** The stored (relative) camera that puts a camera at the same place for a scene: after a prop moved, the view stays
+ *  where it was instead of jumping to the new fit. c = { camera, target }. */
+export function relCam(sc, c, aspect) {
+  const off = c.camera.position.clone().sub(c.target), d = off.length();
+  const az = Math.atan2(off.x, off.z) / D2R, el = Math.asin(Math.max(-1, Math.min(1, off.y / Math.max(1e-9, d)))) / D2R;
+  const f = fitView(sc, az, el, aspect), { rt, up } = viewBasis(az, el), dt = c.target.clone().sub(f.target);
+  return { az, el, zoom: d / f.dist, px: dt.dot(rt) / f.dist, py: dt.dot(up) / f.dist };
+}
+
+/** The Run's pictures, all drawn in ONE task (load-3d.md #10), then encoded. wants: {image, mask, depth, normal, zones}. */
+export async function capture(sc, st, wants) {
+  const W = st.w, H = st.h, ss = Math.min(2, 3072 / Math.max(W, H));
+  const pw = Math.round(W * ss), ph = Math.round(H * ss);
+  const c = cameraFor(sc, st.cam, W / H, st.shadow);
+  const out = {}, canv = {};
+  const PASS = { image: "clay", mask: "mask", depth: "depth", normal: "normal", zones: "zones" };
+  for (const name of Object.keys(PASS)) {
+    if (!wants[name]) continue;
+    const src = renderRaw(sc, PASS[name], c, pw, ph, st.shadow, st.clay);
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const x = cv.getContext("2d"); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+    x.drawImage(src, 0, 0, W, H);
+    canv[name] = cv;
+  }
+  for (const name of Object.keys(canv)) {
+    out[name] = await new Promise((res, rej) => canv[name].toBlob((b) => (b ? res(b) : rej(new Error("the picture could not be encoded"))), "image/png"));
+  }
+  return { ...out, el: c.el };
+}
+
+// ── small pictures (library cards, presets, tiles, clay balls) ──────────────────────────────────────────────────
+const _thumbs = new Map();
+/** A prop at P, from its own default view, as a JPEG data URL (cached). */
+export function thumb(id, P, w = 160, h = 200, clay = "grey") {
+  const key = `${id}|${w}x${h}|${clay}|${JSON.stringify(P)}`;
+  if (_thumbs.has(key)) return _thumbs.get(key);
+  let url = "";
+  try {
+    const pr = LIB.PROPS[id], view = pr.view || [34, 13];
+    const sc = buildScene({ objects: [{ id, preset: "", P, x: 0, z: 0, turn: 0, scale: 1 }] });
+    const st = { cam: { az: view[0], el: view[1], zoom: 1, px: 0, py: 0 }, shadow: true, clay };
+    const c = cameraFor(sc, st.cam, w / h, true);
+    const src = renderRaw(sc, "clay", c, w * 2, h * 2, true, clay);
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    const x = cv.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(src, 0, 0, w, h);
+    url = cv.toDataURL("image/jpeg", 0.86);
+    disposeTree(sc.root);
+  } catch (e) { console.warn("[Pixaroma.Props] thumbnail", id, e); }
+  _thumbs.set(key, url);
+  if (_thumbs.size > 900) _thumbs.delete(_thumbs.keys().next().value);
+  return url;
+}
+const _balls = new Map();
+/** A clay look as a lit ball (the clay colour palette). */
+export function clayBall(id, size = 76) {
+  if (_balls.has(id)) return _balls.get(id);
+  const T = THREE, g = new T.Group(), m = new T.Mesh(new T.SphereGeometry(0.5, 64, 48), LIB.MAT.clay);
+  m.position.y = 0.5; m.userData.zone = "body"; g.add(m);
+  const cam = new T.PerspectiveCamera(30, 1, 0.05, 50); cam.position.set(0.85, 1.35, 2.35); cam.lookAt(0, 0.46, 0); cam.updateMatrixWorld(true);
+  const sc = { root: g, pts: [], box: new T.Box3().setFromObject(g) };
+  const src = renderRaw(sc, "clay", { camera: cam, target: new T.Vector3(0, 0.46, 0) }, size * 2, size * 2, true, id);
+  const cv = document.createElement("canvas"); cv.width = size; cv.height = size;
+  cv.getContext("2d").drawImage(src, 0, 0, size, size);
+  const url = cv.toDataURL("image/jpeg", 0.9);
+  g.traverse((o) => o.geometry?.dispose());
+  _balls.set(id, url);
+  return url;
+}

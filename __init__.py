@@ -182,6 +182,8 @@ from .nodes.node_load_3d import NODE_CLASS_MAPPINGS as _MAPS_LOAD_3D
 from .nodes.node_load_3d import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_LOAD_3D
 from .nodes.node_save_3d import NODE_CLASS_MAPPINGS as _MAPS_SAVE_3D
 from .nodes.node_save_3d import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_SAVE_3D
+from .nodes.node_props import NODE_CLASS_MAPPINGS as _MAPS_PROPS
+from .nodes.node_props import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_PROPS
 from .nodes.node_text_match import NODE_CLASS_MAPPINGS as _MAPS_TEXT_MATCH
 from .nodes.node_text_match import NODE_DISPLAY_NAME_MAPPINGS as _NAMES_TEXT_MATCH
 from .nodes.node_image_grid import NODE_CLASS_MAPPINGS as _MAPS_IMAGE_GRID
@@ -287,6 +289,7 @@ NODE_CLASS_MAPPINGS = {
     **_MAPS_LOAD_AUDIO,
     **_MAPS_LOAD_3D,
     **_MAPS_SAVE_3D,
+    **_MAPS_PROPS,
     **_MAPS_H3_SYNC,
     **_MAPS_H3_LONG_VIDEO,
     **_MAPS_H3_LATENT_UPSCALE,
@@ -387,6 +390,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     **_NAMES_LOAD_AUDIO,
     **_NAMES_LOAD_3D,
     **_NAMES_SAVE_3D,
+    **_NAMES_PROPS,
     **_NAMES_H3_SYNC,
     **_NAMES_H3_LONG_VIDEO,
     **_NAMES_H3_LATENT_UPSCALE,

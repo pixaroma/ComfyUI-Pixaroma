@@ -1,0 +1,272 @@
+// Props Pixaroma - THE LIBRARY BROWSER: a search box, the categories (grouped) and the props as picture cards.
+// One builder for both places it shows: a window over ComfyUI (the face's Prop picker) and the editor's left column.
+// Cards are drawn from the code (engine.thumb), lazily: only cards on screen, one per tick, so opening the library
+// never holds the page (a card costs 5-80 ms to build and draw).
+import { ACC } from "../shared/node_settings.mjs";
+import { LIB, thumb } from "./engine.mjs";
+
+let _cssDone = false;
+function injectCSS() {
+  if (_cssDone) return;
+  _cssDone = true;
+  const F = "ui-sans-serif,system-ui,sans-serif";
+  const s = document.createElement("style");
+  s.textContent = `
+.pix-pps-lib{display:flex;flex-direction:column;min-height:0;min-width:0;height:100%;font:12px ${F};color:#ddd;}
+.pix-pps-lib .q{flex:0 0 auto;display:flex;gap:8px;align-items:center;margin-bottom:8px;}
+.pix-pps-lib .q input{flex:1;min-width:0;box-sizing:border-box;height:30px;background:#1d1d1d;border:1px solid #444;border-radius:4px;color:#e0e0e0;font:12px ${F};padding:0 10px;outline:none;}
+.pix-pps-lib .q input:focus{border-color:${ACC};}
+.pix-pps-lib .q .found{flex:0 0 auto;color:#888;font-size:11px;white-space:nowrap;}
+.pix-pps-lib .body{flex:1 1 0;min-height:0;display:flex;gap:10px;}
+.pix-pps-lib .cats{flex:0 0 190px;overflow:auto;padding-right:4px;}
+.pix-pps-lib.narrow .body{flex-direction:column;}
+.pix-pps-lib.narrow .cats{flex:0 0 auto;max-height:34%;}
+.pix-pps-lib .grp{color:#8a8a8a;font-size:10.5px;letter-spacing:.4px;text-transform:uppercase;margin:10px 4px 4px;}
+.pix-pps-lib .grp:first-child{margin-top:2px;}
+.pix-pps-lib .cat{display:flex;width:100%;box-sizing:border-box;align-items:center;gap:6px;margin:0 0 2px;padding:5px 8px;background:none;border:1px solid transparent;border-radius:4px;color:#ccc;font:12px ${F};text-align:left;cursor:pointer;}
+.pix-pps-lib .cat:hover{background:rgba(255,255,255,.06);color:#fff;}
+.pix-pps-lib .cat.on{background:${ACC};color:#fff;}
+.pix-pps-lib .cat .c{margin-left:auto;color:#888;font-size:11px;}
+.pix-pps-lib .cat.on .c{color:#fff;}
+.pix-pps-lib .cards{flex:1 1 0;min-width:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--pps-card,104px),1fr));gap:8px;align-content:start;padding-right:4px;}
+.pix-pps-lib .gh{grid-column:1/-1;color:#9a9a9a;font-size:11px;margin:6px 2px 0;}
+.pix-pps-lib .card{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:4px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:6px;color:#ddd;font:11.5px ${F};cursor:pointer;text-align:center;min-width:0;}
+.pix-pps-lib .card:hover{border-color:${ACC};}
+.pix-pps-lib .card.on{border-color:${ACC};box-shadow:0 0 0 1px ${ACC} inset;}
+.pix-pps-lib .card .th{aspect-ratio:4/5;width:100%;border-radius:4px;background:#b4b4b8;overflow:hidden;}
+.pix-pps-lib .card .th img{width:100%;height:100%;object-fit:cover;display:block;}
+.pix-pps-lib .card .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pix-pps-lib .card .sub{color:#8a8a8a;font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:-3px;}
+.pix-pps-lib .more{grid-column:1/-1;justify-self:start;background:none;border:1px solid #444;border-radius:4px;color:#ccc;font:11px ${F};padding:4px 10px;cursor:pointer;}
+.pix-pps-lib .more:hover{border-color:${ACC};color:#fff;}
+.pix-pps-lib .none{grid-column:1/-1;color:#999;padding:12px 4px;}
+.pix-pps-libwin{position:fixed;inset:0;z-index:10940;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;}
+.pix-pps-libwin .box{box-sizing:border-box;width:min(1120px,94vw);height:min(780px,88vh);background:#202022;border:1px solid #444;border-radius:8px;box-shadow:0 18px 50px rgba(0,0,0,.6);padding:12px 14px 14px;display:flex;flex-direction:column;}
+.pix-pps-libwin .hd{flex:0 0 auto;display:flex;align-items:center;gap:10px;margin-bottom:10px;font:600 14px ${F};color:#eee;}
+.pix-pps-libwin .hd .acc{color:${ACC};}
+.pix-pps-libwin .hd .n{color:#888;font:400 12px ${F};}
+.pix-pps-libwin .hd .x{margin-left:auto;width:28px;height:28px;background:#1d1d1d;border:1px solid #444;border-radius:4px;color:#ccc;font:14px ${F};cursor:pointer;}
+.pix-pps-libwin .hd .x:hover{border-color:${ACC};color:#fff;}
+.pix-pps-libwin .pix-pps-lib{flex:1 1 0;min-height:0;}
+`;
+  document.head.appendChild(s);
+}
+
+// ── recently used (a per-viewer convenience: browser storage, never the workflow) ──
+const RECENT = "pix_props_recent";
+export function recentProps() {
+  try { return (JSON.parse(localStorage.getItem(RECENT) || "[]") || []).filter((id) => LIB?.PROPS[id]); } catch (_e) { return []; }
+}
+export function pushRecent(id) {
+  try { const r = recentProps().filter((x) => x !== id); r.unshift(id); localStorage.setItem(RECENT, JSON.stringify(r.slice(0, 12))); } catch (_e) { /* private window */ }
+}
+
+/** Where a prop lives: { id, name, cat }. Props marked 'test' in CATS (old test renders) are not offered. */
+export function propInfo(id) {
+  for (const c of LIB.CATS) for (const p of c.props) if (p[0] === id && LIB.PROPS[id]) return { id, name: p[1], cat: c };
+  const pr = LIB.PROPS[id];
+  return pr ? { id, name: pr.noun ? pr.noun[0].toUpperCase() + pr.noun.slice(1) : id, cat: LIB.CATS[0] } : null;
+}
+/** The categories with only the props that are live, as [{ ...cat, props }]. */
+export function liveCats() {
+  return LIB.CATS.map((c) => ({ ...c, props: c.props.filter((p) => p[2] === "live" && LIB.PROPS[p[0]]) })).filter((c) => c.props.length);
+}
+
+// ── the lazy picture queue ──
+const _queue = [];
+let _running = false, _io = null;
+function io() {
+  if (_io) return _io;
+  _io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      _io.unobserve(e.target);
+      _queue.push(e.target);
+    }
+    pump();
+  }, { rootMargin: "120px" });
+  return _io;
+}
+function pump() {
+  if (_running) return;
+  _running = true;
+  const step = () => {
+    let im = _queue.shift();
+    while (im && !im.isConnected) im = _queue.shift();
+    if (!im) { _running = false; return; }
+    try {
+      const id = im.dataset.id, P = JSON.parse(im.dataset.p || "null");
+      const url = thumb(id, P || defaultValues(id), 160, 200, im.dataset.clay || "grey");
+      if (url) im.src = url;
+    } catch (_e) { /* a card left blank */ }
+    setTimeout(step, 0);
+  };
+  setTimeout(step, 0);
+}
+/** A card picture: an <img> filled when it scrolls into view. P = null: the prop's first preset. */
+export function lazyThumb(id, P = null, clay = "grey") {
+  const im = document.createElement("img");
+  im.alt = "";
+  im.dataset.id = id;
+  if (P) im.dataset.p = JSON.stringify(P);
+  im.dataset.clay = clay;
+  io().observe(im);
+  return im;
+}
+function defaultValues(id) {
+  const pr = LIB.PROPS[id];
+  return { ...pr.DEF, ...((pr.PRESETS[0] || {}).v || {}) };
+}
+
+// a word matches the START or END of a word (pot -> Teapot, Honey pot; not Apothecary); every typed word must match
+function matcher(term) {
+  const words = term.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return (s) => { const hw = String(s).toLowerCase().split(/[^a-z0-9]+/); return words.every((w) => hw.some((x) => x.startsWith(w) || x.endsWith(w))); };
+}
+
+/**
+ * The browser. opts: { current(): propId, onPick(id), onPickPreset(id, presetIndex), clay(): clayId, startCat, narrow }
+ * Returns { el, input, redraw(), setCat(id) }.
+ */
+export function createLibraryBrowser(opts) {
+  injectCSS();
+  const cats = liveCats();
+  const el = document.createElement("div");
+  el.className = "pix-pps-lib" + (opts.narrow ? " narrow" : "");
+  const q = document.createElement("div"); q.className = "q";
+  const input = document.createElement("input");
+  input.type = "search"; input.placeholder = "Search props and presets (chair, pot, mushroom)";
+  input.setAttribute("aria-label", "Search props and presets");
+  input.autocomplete = "off"; input.spellcheck = false;
+  const found = document.createElement("span"); found.className = "found";
+  q.append(input, found);
+  const body = document.createElement("div"); body.className = "body";
+  const catEl = document.createElement("div"); catEl.className = "cats";
+  const cardEl = document.createElement("div"); cardEl.className = "cards";
+  body.append(catEl, cardEl);
+  el.append(q, body);
+  const total = cats.reduce((n, c) => n + c.props.length, 0);
+  let cat = opts.startCat || (propInfo(opts.current())?.cat.id) || cats[0].id;
+
+  const mkCat = (id, name, n) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "cat" + (cat === id && !input.value.trim() ? " on" : "");
+    const a = document.createElement("span"); a.textContent = name;
+    const c = document.createElement("span"); c.className = "c"; c.textContent = String(n);
+    b.append(a, c);
+    b.addEventListener("click", () => { cat = id; input.value = ""; draw(); });
+    catEl.appendChild(b);
+  };
+  const card = (id, name, sub, P, onClick) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "card" + (id === opts.current() && !P ? " on" : "");
+    b.title = name;
+    const th = document.createElement("div"); th.className = "th";
+    th.appendChild(lazyThumb(id, P, opts.clay?.() || "grey"));
+    const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = name;
+    b.append(th, nm);
+    if (sub) { const s = document.createElement("span"); s.className = "sub"; s.textContent = sub; b.appendChild(s); }
+    b.addEventListener("click", onClick);
+    return b;
+  };
+
+  function draw() {
+    catEl.textContent = "";
+    const rec = recentProps();
+    if (rec.length) mkCat("recent", "Recently used", rec.length);
+    mkCat("all", "All props", total);
+    for (const [gid, gname] of LIB.GROUPS) {
+      const cs = cats.filter((c) => c.grp === gid);
+      if (!cs.length) continue;
+      const gh = document.createElement("div"); gh.className = "grp"; gh.textContent = gname; catEl.appendChild(gh);
+      for (const c of cs) mkCat(c.id, c.name, c.props.length);
+    }
+    cardEl.textContent = "";
+    const term = input.value.trim(), hit = matcher(term);
+    let shown = 0;
+    const secs = cat === "recent" && !term
+      ? [{ id: "recent", name: "Recently used", props: rec.map((id) => { const f = propInfo(id); return [id, f.name, "live"]; }) }]
+      : cats.filter((c) => term || cat === "all" || c.id === cat);
+    const seen = new Set();
+    for (const c of secs) {
+      const items = c.props.filter((p) => !term || hit(`${p[1]} ${LIB.PROPS[p[0]]?.noun || ""}`));
+      const catHit = term && hit(c.name) && items.length < c.props.length;
+      const pres = term ? c.props.filter((p) => !items.includes(p)).flatMap(([id, name]) =>
+        (LIB.PROPS[id]?.PRESETS || []).map((pr, i) => ({ id, name, pr, i })).filter((x) => hit(x.pr.name))) : [];
+      if (!items.length && !pres.length && !catHit) continue;
+      if (term || cat === "all") { const h = document.createElement("div"); h.className = "gh"; h.textContent = c.name; cardEl.appendChild(h); }
+      for (const [id, name] of items) {
+        if (term && seen.has(id)) continue;
+        seen.add(id);
+        const np = LIB.PROPS[id].PRESETS.length;
+        cardEl.appendChild(card(id, name, np > 1 ? `${np} presets` : "", null, () => opts.onPick(id)));
+        shown++;
+      }
+      for (const x of pres.slice(0, 24)) {
+        cardEl.appendChild(card(x.id, x.pr.name, `${x.name} preset`, x.pr.v, () => opts.onPickPreset(x.id, x.i)));
+        shown++;
+      }
+      if (catHit) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "more";
+        b.textContent = `Show all ${c.props.length} in ${c.name}`;
+        b.addEventListener("click", () => { cat = c.id; input.value = ""; draw(); });
+        cardEl.appendChild(b);
+      }
+    }
+    found.textContent = term ? `${shown} found` : "";
+    if (!cardEl.children.length) { const n = document.createElement("div"); n.className = "none"; n.textContent = "Nothing found. Try another word (bottle, chair, rock, lamp)."; cardEl.appendChild(n); }
+    const on = catEl.querySelector(".cat.on");
+    if (on && !term) {
+      const top = on.offsetTop - catEl.offsetTop;
+      if (top < catEl.scrollTop || top > catEl.scrollTop + catEl.clientHeight - on.offsetHeight) catEl.scrollTop = top - catEl.clientHeight / 2;
+    }
+  }
+  input.addEventListener("input", draw);
+  input.addEventListener("keydown", (e) => {
+    e.stopPropagation();
+    if (e.key === "Enter") cardEl.querySelector(".card")?.click();
+  });
+  draw();
+  return { el, input, redraw: draw, setCat(id) { cat = id; draw(); } };
+}
+
+let _win = null;
+export function closeLibraryWindow() {
+  if (!_win) return;
+  try { _win.remove(); } catch (_e) { /* gone */ }
+  document.removeEventListener("keydown", _win._esc, true);
+  _win = null;
+}
+/** The library as a window over ComfyUI (from the node face). */
+export function openLibraryWindow(opts) {
+  closeLibraryWindow();
+  injectCSS();
+  const win = document.createElement("div");
+  win.className = "pix-pps-libwin";
+  win.setAttribute("role", "dialog"); win.setAttribute("aria-label", "Props library");
+  const box = document.createElement("div"); box.className = "box";
+  const hd = document.createElement("div"); hd.className = "hd";
+  const t = document.createElement("span"); t.innerHTML = 'Props <span class="acc">Pixaroma</span>';
+  const n = document.createElement("span"); n.className = "n";
+  const x = document.createElement("button"); x.type = "button"; x.className = "x"; x.textContent = "✕";
+  x.title = "Close the library"; x.setAttribute("aria-label", x.title);
+  hd.append(t, n, x);
+  const br = createLibraryBrowser({
+    ...opts,
+    onPick: (id) => { closeLibraryWindow(); opts.onPick(id); },
+    onPickPreset: (id, i) => { closeLibraryWindow(); opts.onPickPreset(id, i); },
+  });
+  n.textContent = `${liveCats().reduce((k, c) => k + c.props.length, 0)} props in ${liveCats().length} categories`;
+  box.append(hd, br.el);
+  win.appendChild(box);
+  win.addEventListener("pointerdown", (e) => { if (e.target === win) closeLibraryWindow(); });
+  win.addEventListener("wheel", (e) => e.stopPropagation(), { passive: true });
+  x.addEventListener("click", closeLibraryWindow);
+  win._esc = (e) => { if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); closeLibraryWindow(); } };
+  document.addEventListener("keydown", win._esc, true);
+  document.body.appendChild(win);
+  _win = win;
+  if (opts.query) { br.input.value = opts.query; br.redraw(); }
+  setTimeout(() => br.input.focus({ preventScroll: true }), 30);
+  return br;
+}

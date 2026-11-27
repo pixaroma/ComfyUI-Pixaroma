@@ -1,0 +1,268 @@
+// Props Pixaroma - the editor's right column: the selected prop's sliders in tabs (full names; a choice of 5+ options
+// as picture tiles), the preset glide that lights up what it changed, Random / Save as preset / Reset, where the prop
+// stands (turn, size), and the prompt text it writes. The mock-up's renderPanel / goTo / layoutChips / fsTiles.
+import { LIB, presetList, propValues, thumb } from "./engine.mjs";
+import { selObj } from "./actions.mjs";
+import { propInfo } from "./browser.mjs";
+import { addMine } from "./mypresets.mjs";
+import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
+
+const near = (a, b) => (typeof a === "number" && typeof b === "number" ? Math.abs(a - b) < 1e-6 : a === b);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+function fmt(r, v) { return r.int ? String(Math.round(v)) : (Math.abs(v) < 1 ? v.toFixed(3).replace(/0+$/, "").replace(/\.$/, "") : v.toFixed(2)); }
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+/** The selected object's preset entry ({ name, v, mine? }), or the first. */
+export function currentPreset(E) {
+  const o = selObj(E.st), list = presetList(o.id, E.mine);
+  return list.find((p) => p.name === o.preset) || list[0] || { name: "", v: LIB.PROPS[o.id].DEF };
+}
+
+/** A new state with the selected object's P replaced (and optionally its preset name). */
+function withP(E, P, preset) {
+  const st = JSON.parse(JSON.stringify(E.st)), o = st.objects[st.sel];
+  o.P = { ...P };
+  if (preset != null) o.preset = preset;
+  return st;
+}
+
+// ── the glide (a preset, Random, Reset): numbers move over 480 ms, the rest jump; the changed rows light up ──
+let _tween = 0;
+export function glideTo(E, target, presetName = null) {
+  const o = selObj(E.st), pr = LIB.PROPS[o.id], from = propValues(o, E.mine), DEF = pr.DEF;
+  const ints = new Set(Object.values(pr.ROWDEF).filter((r) => r.int || r.type === "choice").map((r) => r.k));
+  const changed = Object.keys(DEF).filter((k) => !near(from[k], target[k]));
+  const P = { ...from };
+  for (const k of Object.keys(DEF)) if (typeof DEF[k] !== "number" || ints.has(k)) P[k] = target[k];
+  cancelAnimationFrame(_tween);
+  const ms = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : 480, s = performance.now();
+  lightTabs(E, changed);
+  const step = (now) => {
+    let k = ms ? clamp((now - s) / ms, 0, 1) : 1;
+    k = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+    for (const key of Object.keys(DEF)) if (typeof DEF[key] === "number" && !ints.has(key)) P[key] = from[key] + (target[key] - from[key]) * k;
+    if (k < 1) {
+      E.live(withP(E, P, presetName));
+      syncValues(E);
+      _tween = requestAnimationFrame(step);
+    } else {
+      _tween = 0;
+      E.commit(withP(E, { ...target }, presetName), { refit: true });
+      renderPanel(E);
+      litRows(E, changed);
+    }
+  };
+  _tween = requestAnimationFrame(step);
+}
+function litRows(E, keys) {
+  for (const row of E.rightEl.querySelectorAll(".pix-ppe-row[data-k]")) {
+    if (!keys.includes(row.dataset.k)) continue;
+    row.classList.add("lit");
+    setTimeout(() => row.classList.remove("lit"), 900);
+  }
+}
+function lightTabs(E, keys) {
+  const pr = LIB.PROPS[selObj(E.st).id];
+  const hit = new Set(keys.map((k) => pr.ROWDEF[k]?.tab).filter(Boolean));
+  for (const t of E.rightEl.querySelectorAll(".pix-ppe-tab")) t.classList.toggle("lit", hit.has(t.dataset.t));
+  clearTimeout(lightTabs._t);
+  lightTabs._t = setTimeout(() => { for (const t of E.rightEl.querySelectorAll(".pix-ppe-tab")) t.classList.remove("lit"); }, 2600);
+}
+function syncValues(E) {
+  const P = propValues(selObj(E.st), E.mine), pr = LIB.PROPS[selObj(E.st).id];
+  for (const row of E.rightEl.querySelectorAll(".pix-ppe-row[data-k]")) {
+    const r = pr.ROWDEF[row.dataset.k]; if (!r || r.type === "choice") continue;
+    const rg = row.querySelector("input[type=range]"), nm = row.querySelector(".num");
+    if (rg) rg.value = P[r.k];
+    if (nm && document.activeElement !== nm) nm.value = fmt(r, P[r.k]);
+  }
+}
+
+// ── choice buttons: one row when every label fits, else the widest EVEN grid, never one alone on the last row ──
+function layoutChips(chips) {
+  const n = chips.children.length, row = chips.closest(".pix-ppe-row");
+  if (!n || row?.classList.contains("tiles")) return;
+  row?.classList.remove("stack");
+  chips.style.gridTemplateColumns = `repeat(${n}, max-content)`;
+  const need = Math.max(...[...chips.children].map((c) => c.getBoundingClientRect().width));
+  const cand = [n, ...[6, 5, 4, 3, 2].filter((c) => c < n && n % c === 0), ...[6, 5, 4, 3, 2].filter((c) => c < n && n % c >= 2)];
+  const pick = () => { const avail = chips.getBoundingClientRect().width; return cand.find((c) => (avail - 3 * (c - 1)) / c >= need); };
+  let cols = pick();
+  if (!cols && row) { row.classList.add("stack"); cols = pick(); }
+  chips.style.gridTemplateColumns = `repeat(${cols || Math.min(...cand)}, minmax(0, 1fr))`;
+}
+
+// ── picture tiles for a choice of 5+ options: the prop with that option, drawn lazily ──
+const _tileQ = [];
+let _tileRun = false;
+function queueTile(im) {
+  _tileQ.push(im);
+  if (_tileRun) return;
+  _tileRun = true;
+  const step = () => {
+    let im2 = _tileQ.shift();
+    while (im2 && !im2.isConnected) im2 = _tileQ.shift();
+    if (!im2) { _tileRun = false; return; }
+    try { const url = thumb(im2.dataset.id, JSON.parse(im2.dataset.p), 112, 112, im2.dataset.clay); if (url) im2.src = url; } catch (_e) { /* blank tile */ }
+    setTimeout(step, 0);
+  };
+  setTimeout(step, 30);
+}
+
+/** The whole right column. */
+export function renderPanel(E) {
+  const host = E.rightEl;
+  const keepScroll = host.scrollTop;
+  host.textContent = "";
+  const st = E.st, o = selObj(st), pr = LIB.PROPS[o.id], info = propInfo(o.id);
+  const P = propValues(o, E.mine), pv = currentPreset(E).v;
+
+  const cap = el("div", "pix-ppe-cap");
+  cap.append(el("b", null, `Adjust the ${(info?.name || pr.noun).toLowerCase()}`), el("span", null, "double-click a name = the preset's value"));
+  host.appendChild(cap);
+
+  // tabs (none when the prop has one: a lone tab read as a button, the user 11-26)
+  const tabId = E.tab[o.id] && pr.TABS.some((t) => t.id === E.tab[o.id]) ? E.tab[o.id] : pr.TABS[0].id;
+  if (pr.TABS.length > 1) {
+    const tabs = el("div", "pix-ppe-tabs");
+    tabs.setAttribute("role", "tablist");
+    for (const t of pr.TABS) {
+      const b = el("button", "pix-ppe-tab" + (t.id === tabId ? " on" : ""), t.name);
+      b.type = "button"; b.dataset.t = t.id; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(t.id === tabId));
+      if (t.rows.some((r) => !near(P[r.k], pv[r.k]))) b.classList.add("dirty");
+      b.appendChild(el("span", "n"));
+      b.addEventListener("click", () => { E.tab[o.id] = t.id; renderPanel(E); });
+      tabs.appendChild(b);
+    }
+    host.appendChild(tabs);
+  }
+
+  const rows = el("div", "pix-ppe-rows");
+  const tab = pr.TABS.find((t) => t.id === tabId);
+  const setK = (k, v, commit) => {
+    const P2 = { ...propValues(selObj(E.st), E.mine), [k]: v };
+    if (commit) { E.commit(withP(E, P2)); renderPanel(E); } else E.live(withP(E, P2));
+  };
+  for (const r of tab.rows) {
+    const changed = !near(P[r.k], pv[r.k]);
+    const off = !!pr.off?.(r.k, P);
+    const row = el("div", "pix-ppe-row" + (changed ? " changed" : "") + (off ? " off" : ""));
+    row.dataset.k = r.k;
+    const lab = el("span", "l", r.l);
+    lab.title = `${r.l}${changed ? " (differs from the preset: double-click to put it back)" : ""}`;
+    lab.addEventListener("dblclick", () => setK(r.k, pv[r.k], true));
+    if (r.type === "choice") {
+      row.classList.add("choice");
+      const chips = el("div", "pix-ppe-chips");
+      chips.setAttribute("role", "group"); chips.setAttribute("aria-label", r.l);
+      const tiles = r.opts.length >= 5;
+      if (tiles) {
+        row.classList.add("tiles");
+        const n = r.opts.length, cols = [4, 3, 5, 2].find((c) => n % c === 0 || n % c >= 2) || 4;
+        chips.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      }
+      for (const [val, labTxt] of r.opts) {
+        const c = el("button", "pix-ppe-chip" + (P[r.k] === val ? " on" : ""));
+        c.type = "button"; c.title = labTxt; c.disabled = off;
+        if (tiles) {
+          const im = el("img"); im.alt = "";
+          im.dataset.id = o.id; im.dataset.p = JSON.stringify({ ...P, [r.k]: val }); im.dataset.clay = st.clay;
+          c.append(im, el("span", null, labTxt));
+          queueTile(im);
+        } else c.textContent = labTxt;
+        c.addEventListener("click", () => setK(r.k, val, true));
+        chips.appendChild(c);
+      }
+      row.append(lab, chips);
+    } else {
+      const rg = el("input"); rg.type = "range"; rg.min = r.min; rg.max = r.max; rg.step = r.st; rg.value = P[r.k];
+      rg.setAttribute("aria-label", r.l);
+      const nm = el("input", "num"); nm.type = "text"; nm.inputMode = "decimal"; nm.value = fmt(r, P[r.k]);
+      nm.setAttribute("aria-label", `${r.l} value`);
+      rg.addEventListener("input", () => { const v = r.int ? Math.round(+rg.value) : +rg.value; nm.value = fmt(r, v); setK(r.k, v, false); });
+      rg.addEventListener("change", () => { const v = r.int ? Math.round(+rg.value) : +rg.value; setK(r.k, v, true); });
+      nm.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") nm.blur(); });
+      nm.addEventListener("change", () => { const v = clamp(parseFloat(nm.value) || 0, r.min, r.max); setK(r.k, r.int ? Math.round(v) : v, true); });
+      row.append(lab, rg, nm);
+    }
+    rows.appendChild(row);
+    const nt = pr.note?.(r.k, P);
+    if (nt) rows.appendChild(el("div", "pix-ppe-note", nt));
+  }
+  host.appendChild(rows);
+  requestAnimationFrame(() => rows.querySelectorAll(".pix-ppe-chips").forEach(layoutChips));
+
+  // Random / Save as preset / Reset
+  const acts = el("div", "pix-ppe-acts");
+  const bRand = el("button", "pix-ppe-btn", "Random"); bRand.type = "button";
+  bRand.title = `Try a new ${pr.noun}: every slider of this prop gets a random value in a sensible range.`;
+  bRand.addEventListener("click", () => glideTo(E, pr.random(propValues(selObj(E.st), E.mine), Object.values(pr.ROWDEF))));
+  const bSave = el("button", "pix-ppe-btn", "Save as preset"); bSave.type = "button";
+  bSave.title = "Keep this shape under My presets (in your ComfyUI settings, for every workflow).";
+  const bReset = el("button", "pix-ppe-btn", "↺ Reset"); bReset.type = "button";
+  bReset.title = "Back to the preset's values.";
+  bReset.disabled = !Object.keys(pr.DEF).some((k) => !near(P[k], pv[k]));
+  bReset.addEventListener("click", () => glideTo(E, { ...currentPreset(E).v }));
+  acts.append(bRand, bSave, bReset);
+  host.appendChild(acts);
+  bSave.addEventListener("click", () => {
+    const bar = el("div", "pix-ppe-save");
+    const inp = el("input"); inp.type = "text"; inp.maxLength = 40; inp.placeholder = "Name your preset"; inp.setAttribute("aria-label", "Preset name");
+    const ok = el("button", "pix-ppe-btn pri", "Save"); ok.type = "button";
+    const no = el("button", "pix-ppe-btn", "Cancel"); no.type = "button";
+    const go = () => {
+      const name = addMine(o.id, inp.value, propValues(selObj(E.st), E.mine));
+      E.mine = E.reloadMine();
+      E.commit(withP(E, propValues(selObj(E.st), E.mine), name));
+      E.toast(`Saved "${name}" under My presets.`);
+      E.redrawPresets(); renderPanel(E);
+    };
+    ok.addEventListener("click", go);
+    no.addEventListener("click", () => renderPanel(E));
+    inp.addEventListener("keydown", (e) => {
+      if (passComfyShortcut(e, inp)) return;
+      e.stopPropagation();
+      if (e.key === "Enter") go();
+      if (e.key === "Escape") renderPanel(E);
+    });
+    bar.append(inp, ok, no);
+    acts.replaceWith(bar);
+    setTimeout(() => inp.focus(), 0);
+  });
+
+  // where it stands (turn, size); the position is set by dragging it on the floor
+  const xf = el("div", "pix-ppe-xf");
+  xf.appendChild(el("div", "pix-ppe-h", st.objects.length > 1 ? `Place this ${pr.noun} (${st.sel + 1} of ${st.objects.length})` : `Place the ${pr.noun}`));
+  const place = (k, label, min, max, step, val, f = (v) => v) => {
+    const row = el("div", "pix-ppe-row"), lab = el("span", "l", label);
+    const rg = el("input"); rg.type = "range"; rg.min = min; rg.max = max; rg.step = step; rg.value = val; rg.setAttribute("aria-label", label);
+    const nm = el("input", "num"); nm.type = "text"; nm.value = String(Math.round(val * 100) / 100); nm.setAttribute("aria-label", `${label} value`);
+    const put = (v, commit) => {
+      const s2 = JSON.parse(JSON.stringify(E.st)); s2.objects[s2.sel][k] = f(v);
+      if (commit) E.commit(E.settle(s2)); else E.live(s2);
+    };
+    rg.addEventListener("input", () => { nm.value = String(Math.round(+rg.value * 100) / 100); put(+rg.value, false); });
+    rg.addEventListener("change", () => put(+rg.value, true));
+    nm.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") nm.blur(); });
+    nm.addEventListener("change", () => put(clamp(parseFloat(nm.value) || 0, min, max), true));
+    lab.addEventListener("dblclick", () => put(k === "turn" ? 0 : 1, true));
+    row.append(lab, rg, nm);
+    xf.appendChild(row);
+  };
+  place("turn", "Turn (degrees)", 0, 360, 1, o.turn);
+  place("scale", "Size", 0.25, 4, 0.01, o.scale);
+  host.appendChild(xf);
+
+  // the prompt text it writes
+  const tx = el("div", "pix-ppe-texts");
+  tx.appendChild(el("div", "pix-ppe-h", "Prompt text it writes"));
+  const t1 = el("div", "pix-ppe-ro"), t2 = el("div", "pix-ppe-ro"), t3 = el("div", "pix-ppe-ro");
+  t1.append(el("span", "k", "prop_text"), el("span", "v", ""));
+  t2.append(el("span", "k", "camera_text"), el("span", "v", ""));
+  t3.append(el("span", "k", "zones"), el("span", "v", ""));
+  tx.append(t1, t2, t3);
+  host.appendChild(tx);
+  E.textEls = { prop: t1.querySelector(".v"), cam: t2.querySelector(".v"), zones: t3.querySelector(".v") };
+  E.updateTexts();
+  host.scrollTop = keepScroll;
+}
