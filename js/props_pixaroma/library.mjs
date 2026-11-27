@@ -5758,6 +5758,69 @@ function lipstickMesh(P) {
   if (P.cap === 'beside') caseAt(2 * RO + 0.005, 0, HCAP, 'cap');
   return centreGroup(new THREE.Group().add(g));
 }
+// SOAP: a bar ~95 x 62 x 28 mm with rounded edges, a pebble, or a hand-cut block. One superellipsoid: a unit sphere
+// whose coordinates are raised to a power (< 1 = boxier), the bottom cut flat so it lies still.
+const SOAP_DEF = { kind: 'bar', w: 0.095, d: 0.062, h: 0.028, dish: 'none' };
+const SOAP_PRESETS = [['Bar of soap', {}], ['Soap on a dish', { dish: 'dish' }], ['Pebble soap', { kind: 'pebble', w: 0.09, d: 0.06, h: 0.03 }],
+  ['Guest soap', { w: 0.06, d: 0.04, h: 0.02 }], ['Hand-cut soap block', { kind: 'block', w: 0.09, d: 0.065, h: 0.035 }]];
+const SOAP_TABS = [{ id: 'shape', name: 'Soap', rows: [{ k: 'kind', l: 'Shape', type: 'choice', opts: [['bar', 'Rounded bar'], ['pebble', 'Pebble'], ['block', 'Hand-cut block']] },
+  srow('w', 'Length', 0.04, 0.13, 0.001), srow('d', 'Width', 0.03, 0.09, 0.001), srow('h', 'Thickness', 0.012, 0.05, 0.001),
+  { k: 'dish', l: 'Dish', type: 'choice', opts: [['none', 'None'], ['dish', 'Ribbed soap dish']] }] }];
+const soapWords = P => `${P.kind === 'pebble' ? 'A smooth pebble-shaped soap' : P.kind === 'block' ? 'A hand-cut block of soap' : 'A rounded bar of soap'}${P.dish === 'dish' ? ' resting on a ribbed soap dish' : ''}.`;
+function soapGeo(w, h, d, pe, ve, flat = 0.8) {
+  const geo = new THREE.SphereGeometry(1, 72, 40), p = geo.attributes.position, f = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e), hh = h / ((1 + flat) / 2);
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, f(p.getX(i), pe) * w / 2, Math.max(f(p.getY(i), ve), -flat) * hh / 2, f(p.getZ(i), pe) * d / 2);
+  geo.computeVertexNormals(); geo.translate(0, flat * hh / 2, 0); return geo;
+}
+function soapMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, ex = { bar: [0.35, 0.55], pebble: [0.85, 0.8], block: [0.12, 0.12] }[P.kind] || [0.35, 0.55];
+  const dish = P.dish === 'dish', y0 = dish ? 0.011 : 0;
+  // the block is a rounded box: the superellipsoid at a power of 0.12 showed a seam line across the top
+  if (P.kind === 'block') add(chBox(P.w, P.h, P.d, 0.003, 0, y0, 0, 'liquid', 4));
+  else { const s = soapGeo(P.w, P.h, P.d, ex[0], ex[1]); s.translate(0, y0, 0); add(tagMesh(s, 'liquid')); }
+  if (dish) { add(chBox(P.w + 0.03, 0.006, P.d + 0.026, 0.003, 0, 0, 0, 'glass', 4));
+    const n = 7; for (let i = 0; i < n; i++) add(chBox(0.004, 0.0052, P.d + 0.012, 0.0018, -P.w * 0.42 + i * P.w * 0.84 / (n - 1), 0.0058, 0, 'foot', 3)); }
+  return centreGroup(new THREE.Group().add(g));
+}
+// PUMP BOTTLE: a Boston round (250 ml = 129 x 58 mm, 500 ml = 172.5 x 68, tall 250 ml = 168 x 49) with a lotion pump;
+// the nozzle points right (+x) so the default 3/4 view shows it from the side.
+const PB_DEF = { h: 0.129, w: 0.058, pump: 'up', label: 'on' };
+const PB_PRESETS = [['Lotion pump bottle', {}], ['Big pump bottle', { h: 0.1725, w: 0.068 }], ['Tall pump bottle', { h: 0.168, w: 0.049 }],
+  ['Pump locked down', { pump: 'down' }], ['Plain pump bottle', { label: 'off' }]];
+const PB_TABS = [{ id: 'shape', name: 'Pump bottle', rows: [srow('h', 'Bottle height', 0.08, 0.25, 0.001), srow('w', 'Bottle width', 0.035, 0.09, 0.001),
+  { k: 'pump', l: 'Pump', type: 'choice', opts: [['up', 'Up'], ['down', 'Locked down']] }, { k: 'label', l: 'Label', type: 'choice', opts: [['on', 'Label band'], ['off', 'Plain']] }] }];
+const pumpWords = P => `A ${P.label === 'on' ? 'labelled ' : ''}lotion pump bottle with a round shoulder, the pump ${P.pump === 'up' ? 'up' : 'locked down'} and its nozzle pointing right.`;
+function pumpBottleMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, R = P.w / 2, H = P.h, rn = 0.0115, sh = Math.min(R * 0.9, H * 0.22), yS = H - 0.012 - sh;
+  const prof = [new THREE.Vector2(0, 0)];
+  for (let i = 0; i <= 6; i++) { const a = -Math.PI / 2 + Math.PI / 2 * i / 6; prof.push(V(R - 0.004 + 0.004 * Math.cos(a), 0.004 + 0.004 * Math.sin(a))); }
+  for (let i = 0; i <= 10; i++) { const a = Math.PI / 2 * i / 10; prof.push(V(rn + (R - rn) * Math.cos(a), yS + sh * Math.sin(a))); }
+  prof.push(V(rn, H), new THREE.Vector2(0, H)); add(tagMesh(new THREE.LatheGeometry(prof, 64), 'glass'));
+  if (P.label === 'on') add(tagMesh(new THREE.LatheGeometry([V(R + 0.0003, H * 0.16), V(R + 0.0003, yS - 0.006)], 64), 'label'));
+  const col = new THREE.CylinderGeometry(rn + 0.003, rn + 0.003, 0.014, 40); col.translate(0, H - 0.002, 0); add(tagMesh(col, 'cap'));
+  const stem = P.pump === 'up' ? 0.02 : 0.002, ys = H + 0.005;
+  const st = new THREE.CylinderGeometry(0.0035, 0.0035, stem + 0.002, 20); st.translate(0, ys + stem / 2, 0); add(tagMesh(st, 'foot'));
+  const yh = ys + stem, hd = new THREE.CylinderGeometry(0.0105, 0.0105, 0.016, 32); hd.translate(0, yh + 0.008, 0); add(tagMesh(hd, 'cap'));
+  const nz = new THREE.CylinderGeometry(0.0032, 0.004, 0.03, 20); nz.rotateZ(Math.PI / 2); nz.translate(0.0105 + 0.013, yh + 0.011, 0); add(tagMesh(nz, 'cap'));
+  return centreGroup(new THREE.Group().add(g));
+}
+// DEODORANT STICK: an oval tube (~65 x 32 mm, 146 tall) with a domed cap; the lathes are drawn round and squashed.
+const DO_DEF = { w: 0.065, d: 0.032, h: 0.146, cap: 'on' };
+const DO_PRESETS = [['Deodorant stick', {}], ['Deodorant stick, open', { cap: 'beside' }], ['Small deodorant stick', { w: 0.055, d: 0.028, h: 0.12 }]];
+const DO_TABS = [{ id: 'shape', name: 'Deodorant', rows: [srow('w', 'Width', 0.04, 0.08, 0.001), srow('d', 'Depth', 0.02, 0.045, 0.001), srow('h', 'Height', 0.08, 0.18, 0.001),
+  { k: 'cap', l: 'Cap', type: 'choice', opts: [['on', 'On'], ['beside', 'Off, beside it']] }] }];
+const deoWords = P => `An oval deodorant stick${P.cap === 'on' ? ' with its domed cap on' : ', the cap off beside it and the stick top showing'}.`;
+function deodorantMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = (y) => new THREE.Vector2(0, y);
+  const HC = P.h * 0.3, HB = P.h - HC + 0.008, dome = Math.min(0.012, HC * 0.4);
+  const oval = (prof, zone, x = 0, y = 0) => { const l = new THREE.LatheGeometry(prof, 64); l.scale(P.w / 2, 1, P.d / 2); l.translate(x, y, 0); return add(tagMesh(l, zone)); };
+  oval([O(0), V(0.93, 0), V(1, 0.003), V(1, HB - 0.001), V(0.97, HB), O(HB)], 'glass');
+  const capProf = [V(1.035, 0)]; for (let i = 0; i <= 8; i++) { const a = Math.PI / 2 * i / 8; capProf.push(i === 8 ? O(HC) : V(1.035 * Math.cos(a), HC - dome + dome * Math.sin(a))); }
+  if (P.cap === 'on') oval(capProf, 'cap', 0, HB - 0.008);
+  else { const top = [V(0.9, 0)]; for (let i = 1; i <= 8; i++) { const a = Math.PI / 2 * i / 8; top.push(i === 8 ? O(0.006) : V(0.9 * Math.cos(a), 0.006 * Math.sin(a))); }
+    oval(top, 'liquid', 0, HB); oval(capProf, 'cap', P.w + 0.006, 0); }
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= STUDIO (11-26) ======================= */
 // Photo studio gear at real sizes: a light stand (3 legs from a collar ~55 cm up to feet ~50 cm out, braces, a column of
 // 3 telescoping tubes 30/25/20 mm with locking collars, 1.6-2.5 m); softboxes 60 x 90 / 80 x 80 / 30 x 120 / octa 120,
@@ -13373,6 +13436,9 @@ const PROPS = {
   camera: mkShape('camera', CAM_DEF, CAM_PRESETS, CAM_TABS, cameraMesh, meshExtent(cameraMesh), camPropWords, cameraOff, GAD_ZONES),
   gamepad: Object.assign(mkShape('game controller', GP_DEF, GP_PRESETS, GP_TABS, gamepadMesh, meshExtent(gamepadMesh), gamepadWords, () => false, GAD_ZONES), { view: [15, 45] }),
   lipstick: mkShape('lipstick', LS_DEF, LS_PRESETS, LS_TABS, lipstickMesh, meshExtent(lipstickMesh), lipstickWords, lipstickOff, BEAUTY_ZONES),
+  soap: mkShape('soap', SOAP_DEF, SOAP_PRESETS, SOAP_TABS, soapMesh, meshExtent(soapMesh), soapWords, () => false, BEAUTY_ZONES),
+  pumpbottle: mkShape('pump bottle', PB_DEF, PB_PRESETS, PB_TABS, pumpBottleMesh, meshExtent(pumpBottleMesh), pumpWords, () => false, BEAUTY_ZONES),
+  deodorant: mkShape('deodorant stick', DO_DEF, DO_PRESETS, DO_TABS, deodorantMesh, meshExtent(deodorantMesh), deoWords, () => false, BEAUTY_ZONES),
   softbox: mkShape('softbox', SB_DEF, SB_PRESETS, SB_TABS, softboxMesh, meshExtent(softboxMesh), softboxWords, softboxOff, STU_ZONES),
   tripod: mkShape('tripod', TP_DEF, TP_PRESETS, TP_TABS, tripodMesh, meshExtent(tripodMesh), tripodWords, () => false, STU_ZONES),
   backdrop: mkShape('paper backdrop', BD_DEF, BD_PRESETS, BD_TABS, backdropMesh, meshExtent(backdropMesh), backdropWords, () => false, STU_ZONES),
@@ -13763,7 +13829,7 @@ const CATS = [
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
     ['sunglasses', 'Sunglasses', 'live'], ['watch', 'Wristwatch', 'live'], ['rainumbrella', 'Umbrella', 'live'], ['cap', 'Cap', 'live'], ['bag', 'Bag', 'live']] },
   { id: 'beauty', grp: 'product', name: 'Beauty & bath', note: 'Lipstick, soap, pump bottles and the small things on a bathroom shelf at real sizes.', props: [
-    ['lipstick', 'Lipstick', 'live']] },
+    ['lipstick', 'Lipstick', 'live'], ['soap', 'Soap', 'live'], ['pumpbottle', 'Pump bottle', 'live'], ['deodorant', 'Deodorant stick', 'live']] },
   { id: 'tech', grp: 'tech', name: 'Electronics', note: 'Screens, computers and the boxes around them, built to real sizes.', props: [
     ['monitor', 'Monitor', 'live'], ['laptop', 'Laptop', 'live'], ['keyboard', 'Keyboard & mouse', 'live'], ['printer', 'Printer', 'live'],
     ['router', 'Wi-Fi router', 'live'], ['server', 'Server rack', 'live']] },
