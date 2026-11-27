@@ -5995,9 +5995,11 @@ function avocadoMesh(P) {
   // the half: the x >= 0 half of the lathe, turned so the cut face (x = 0) faces up
   const half = pebble(new THREE.LatheGeometry(prof, 40, 0, Math.PI)); half.translate(0, -yW, 0); half.rotateZ(-Math.PI / 2); add(tagMesh(half, 'glass'));
   const sh = new THREE.Shape(); prof.forEach((v, i) => i ? sh.lineTo(v.y - yW, v.x) : sh.moveTo(v.y - yW, v.x)); for (let i = prof.length - 2; i > 0; i--) sh.lineTo(prof[i].y - yW, -prof[i].x); sh.closePath();
+  // pit removed: the face gets a HOLE where the hollow is (a solid face covered the hollow, only a ring showed)
+  if (P.cut === 'empty') { const ho = new THREE.Path(); ho.absellipse(-yW * 0.02, 0, 0.0205 * 1.08, 0.0205, 0, Math.PI * 2, false); sh.holes.push(ho); }
   const face = new THREE.ShapeGeometry(sh, 24); face.rotateX(-Math.PI / 2); face.translate(0, 0.0003, 0); add(tagMesh(face, 'liquid'));
   if (P.cut === 'half') { const pit = new THREE.SphereGeometry(0.021, 32, 20); pit.scale(1.08, 1, 1); pit.translate(-yW * 0.02, 0.002, 0); add(tagMesh(pit, 'label')); }
-  else { const hole = new THREE.SphereGeometry(0.0205, 32, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); hole.scale(1.08, 0.75, 1); hole.translate(-yW * 0.02, 0.0006, 0); add(tagMesh(hole, 'liquid')); }
+  else { const hole = new THREE.SphereGeometry(0.0205, 32, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); hole.scale(1.08, 0.75, 1); hole.translate(-yW * 0.02, 0.0003, 0); add(tagMesh(hole, 'liquid')); }
   return centreGroup(new THREE.Group().add(g));
 }
 // CROISSANT: ~140 mm tip to tip, ~70 deep, ~45 tall: a crescent tube whose section swells in the middle, rolled bands.
@@ -6097,7 +6099,7 @@ function earbudsMesh(P) {
   // in the case the heads poke ~10 mm out of the base (a bud is ~40 mm, the base ~31 deep: lower and the stems went
   // through the floor); lying in front, both stems point the same way (facing each other they read as a dumbbell)
   if (P.show === 'open') for (const s of [-1, 1]) { const b = bud(); b.position.set(s * 0.012, seam + 0.004, 0); b.rotation.z = -s * 0.12; add(b); }
-  if (P.show === 'buds') for (const [x, z, ry] of [[-0.03, 0.035, 0.25], [0.004, 0.052, -0.2]]) { const b = bud(); b.rotation.set(0, ry, Math.PI / 2); b.position.set(x, 0.0081, D / 2 + z); add(b); }
+  if (P.show === 'buds') for (const [x, z, ry] of [[-0.03, 0.035, 0.25], [0.004, 0.052, -0.2]]) { const b = bud(); b.rotation.set(0, ry, Math.PI / 2 - 0.19); b.position.set(x, 0.0095, D / 2 + z); add(b); }   // rests on the head AND the stem tip (tipped 0.19); the head's x radius is its height (0.0081 lifted the case)
   return centreGroup(new THREE.Group().add(g));
 }
 /* ======================= MEALS (11-27, metres; FOOD_ZONES) ======================= */
@@ -6197,7 +6199,13 @@ function tulipsMesh(P) {
     stems.push(new THREE.TubeGeometry(c, 20, 0.0025, 6, false));
     const h = head(), tip = c.getPoint(1), tan = c.getTangent(1); h.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), tan)); h.translate(tip.x, tip.y - 0.004, tip.z); heads.push(h); }
   add(tagMesh(tcMerge(stems), 'foot')); add(tagMesh(tcMerge(heads), 'cap'));
-  for (let k = 0; k < 3; k++) { const b = k * 2.1 + 1.1, c = new THREE.CatmullRomCurve3([new THREE.Vector3(0.015 * Math.cos(b), 0.12, 0.015 * Math.sin(b)), new THREE.Vector3(0.035 * Math.cos(b), 0.24, 0.035 * Math.sin(b)),
+  // a leaf grows FROM a stem: its base is the nearest stem's point at 120 mm (with 3 tulips a leaf started where no
+  // stem was and floated)
+  const stemAt = (c, y) => { let best = c.getPoint(0); for (let i = 0; i <= 60; i++) { const q = c.getPoint(i / 120); if (Math.abs(q.y - y) < Math.abs(best.y - y)) best = q; } return best; };
+  const stemCurves = stems.map(s => s.parameters.path);
+  for (let k = 0; k < 3; k++) { const b = k * 2.1 + 1.1, want = new THREE.Vector3(0.015 * Math.cos(b), 0.12, 0.015 * Math.sin(b));
+    const base = stemCurves.map(sc => stemAt(sc, 0.12)).reduce((m, q) => (q.distanceTo(want) < m.distanceTo(want) ? q : m));
+    const c = new THREE.CatmullRomCurve3([base, new THREE.Vector3(0.035 * Math.cos(b), 0.24, 0.035 * Math.sin(b)),
       new THREE.Vector3(0.075 * Math.cos(b), 0.27, 0.075 * Math.sin(b)), new THREE.Vector3(0.11 * Math.cos(b), 0.22, 0.11 * Math.sin(b))]);
     add(tagMesh(leafStrip(c, 0.016), 'foot')); }
   return centreGroup(new THREE.Group().add(g));
@@ -6214,6 +6222,8 @@ function orchidMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = y => new THREE.Vector2(0, y), PH = 0.12;
   add(tagMesh(new THREE.LatheGeometry([O(0), V(0.055, 0), V(0.058, 0.004), V(0.065, PH), V(0.06, PH), V(0.054, 0.012), O(0.012)], 56), 'cap'));
   const bark = new THREE.CylinderGeometry(0.059, 0.059, 0.004, 40); bark.translate(0, PH - 0.012, 0); add(tagMesh(bark, 'liquid'));
+  // the crown: the short central stem every leaf and the spike grow from (the leaves' bases were 6 mm apart, one floated)
+  const crown = new THREE.CylinderGeometry(0.007, 0.011, 0.032, 16, 4); crown.translate(0, PH - 0.012 + 0.016, 0); add(tagMesh(crown, 'foot'));
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4, dx = Math.cos(a), dz = Math.sin(a), y = PH - 0.008 + i * 0.006;
     const c = new THREE.CatmullRomCurve3([new THREE.Vector3(0.005 * dx, y, 0.005 * dz), new THREE.Vector3(0.07 * dx, y + 0.03, 0.07 * dz), new THREE.Vector3(0.15 * dx, y + 0.02, 0.15 * dz), new THREE.Vector3(0.2 * dx, y - 0.02, 0.2 * dz)]);
     add(tagMesh(leafStrip(c, 0.034, 28), 'foot')); }
@@ -6226,7 +6236,10 @@ function orchidMesh(P) {
     stems.push(new THREE.TubeGeometry(c, 60, 0.0025, 6, false));
     const st = new THREE.CylinderGeometry(0.002, 0.002, top - PH + 0.05, 8); st.translate(0.014 * side, PH - 0.04 + (top - PH + 0.05) / 2, -0.004); add(tagMesh(st, 'glass'));
     const n = Math.max(1, Math.round(P.flowers)); for (let i = 0; i < n; i++) { const t = n === 1 ? 0.95 : 0.55 + 0.42 * i / (n - 1), p = c.getPoint(t), f = flower();
-      f.position.set(p.x, p.y - 0.022, p.z + 0.012); f.rotation.set(-0.15, side * 0.25 * (i % 2 ? 1 : -0.6), 0.1 * (i % 3 - 1)); add(f); } }
+      f.position.set(p.x, p.y - 0.022, p.z + 0.012); f.rotation.set(-0.15, side * 0.25 * (i % 2 ? 1 : -0.6), 0.1 * (i % 3 - 1)); add(f);
+      // the flower stalk from the spike into the back of the flower (with few flowers they floated in front of it)
+      f.updateMatrix(); const fe = new THREE.Vector3(0, 0.006, -0.0006).applyMatrix4(f.matrix);
+      stems.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([p.clone(), p.clone().add(new THREE.Vector3(0, -0.004, 0.007)), fe]), 10, 0.0012, 6, false)); } }
   add(tagMesh(tcMerge(stems), 'foot'));
   return centreGroup(new THREE.Group().add(g));
 }
@@ -6248,11 +6261,12 @@ function brushGeo() {   // one toothbrush along +x, lying on its back (y up), it
 function toothbrushMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = y => new THREE.Vector2(0, y);
   if (P.show !== 'cup') { brushGeo().forEach(([geo, z]) => add(tagMesh(geo, z))); return centreGroup(new THREE.Group().add(g)); }
-  // the cup: 70 wide, 100 tall, open; each brush stands in it, tipped 14 degrees outward, the bristles facing out
+  // the cup: 70 wide, 100 tall, open; each brush stands in it, tipped 9 degrees (at 14 the handles came out through
+  // the wall below the rim)
   add(tagMesh(new THREE.LatheGeometry([O(0), V(0.031, 0), V(0.034, 0.004), V(0.035, 0.1), V(0.032, 0.1), V(0.031, 0.006), O(0.006)], 56), 'label'));
-  // a brush stands up by turning +x (its length) to +y, tipped 0.25 rad; the holder h turns each to its own side
+  // a brush stands up by turning +x (its length) to +y, tipped 0.16 rad; the holder h turns each to its own side
   for (const s of [-1, 1]) { const b = new THREE.Group(); brushGeo().forEach(([geo, z]) => b.add(tagMesh(geo, z)));
-    b.rotation.z = Math.PI / 2 - 0.25; b.position.set(0.006, 0.006, 0); const h = new THREE.Group(); h.add(b);
+    b.rotation.z = Math.PI / 2 - 0.16; b.position.set(0.006, 0.006, 0); const h = new THREE.Group(); h.add(b);
     h.rotation.y = s > 0 ? 0.3 : Math.PI + 0.3; h.position.set(s * 0.008, 0, 0); add(h); }
   return centreGroup(new THREE.Group().add(g));
 }
@@ -6330,20 +6344,25 @@ const JEW_TABS = [{ id: 'shape', name: 'Jewellery', rows: [{ k: 'kind', l: 'Piec
 const jewelleryWords = P => `${P.kind === 'hoops' ? 'A pair of gold hoop earrings' : P.kind === 'studs' ? 'A pair of stud earrings with round stones' : 'A fine chain necklace with a teardrop pendant'} lying flat${P.dish === 'yes' ? ' on a small round dish' : ''}.`;
 function jewelleryMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = y => new THREE.Vector2(0, y), dish = P.dish === 'yes';
-  const y0 = dish ? 0.006 : 0, s = dish ? 0.62 : 1;
+  const y0 = dish ? 0.006 : 0, s = dish ? 0.4 : 1;
+  // the dish's inner surface height at radius r (flat floor to 40 mm, then the slope and the rim): the chain and the
+  // pendant follow it (at 0.62 the chain ran through the dish wall and the pendant's tip into the rising side)
+  const dishY = r => !dish ? 0 : r <= 0.04 ? 0.006 : r <= 0.055 ? 0.006 + (r - 0.04) / 0.015 * 0.0015 : 0.0075 + (Math.min(r, 0.062) - 0.055) / 0.007 * 0.0055;
   if (dish) add(tagMesh(new THREE.LatheGeometry([O(0), V(0.05, 0), V(0.058, 0.002), V(0.064, 0.012), V(0.062, 0.013), V(0.055, 0.0075), V(0.04, 0.006), O(0.006)], 64), 'glass'));
   if (P.kind === 'hoops') { for (const x of [-0.02, 0.02]) { const h = new THREE.TorusGeometry(0.015, 0.0016, 12, 64); h.rotateX(Math.PI / 2); h.translate(x, y0 + 0.0016, 0); add(tagMesh(h, 'cap'));
       const post = new THREE.CylinderGeometry(0.0005, 0.0005, 0.008, 8); post.rotateZ(Math.PI / 2); post.translate(x + 0.013, y0 + 0.0016, -0.008); add(tagMesh(post, 'foot')); } }
-  else if (P.kind === 'studs') { for (const x of [-0.012, 0.012]) { const st = new THREE.OctahedronGeometry(0.0042, 1); st.scale(1, 0.7, 1); st.translate(x, y0 + 0.006, 0); add(tagMesh(st, 'label'));
-      const cup = new THREE.CylinderGeometry(0.0045, 0.0035, 0.003, 16); cup.translate(x, y0 + 0.0035, 0); add(tagMesh(cup, 'cap'));
-      const post = new THREE.CylinderGeometry(0.0006, 0.0006, 0.009, 8); post.rotateZ(Math.PI / 2); post.translate(x, y0 + 0.002, 0); add(tagMesh(post, 'foot')); } }
+  else if (P.kind === 'studs') { for (const x of [-0.012, 0.012]) { const st = new THREE.OctahedronGeometry(0.0042, 1); st.scale(1, 0.7, 1); st.translate(x, y0 + 0.0046, 0); add(tagMesh(st, 'label'));
+      const cup = new THREE.CylinderGeometry(0.0045, 0.0035, 0.003, 16); cup.translate(x, y0 + 0.0021, 0); add(tagMesh(cup, 'cap'));
+      // the post lies ON the floor / the dish (it was 1.4 mm above the dish)
+      const post = new THREE.CylinderGeometry(0.0006, 0.0006, 0.009, 8); post.rotateZ(Math.PI / 2); post.translate(x, y0 + 0.0006, 0); add(tagMesh(post, 'foot')); } }
   else { const pts = []; for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, r = 1 + 0.12 * Math.cos(a) - 0.18 * Math.max(0, Math.sin(a)) ** 6;
-      pts.push(new THREE.Vector3(0.09 * s * Math.cos(a) * r, y0 + 0.0011, 0.06 * s * Math.sin(a) * r * (Math.sin(a) > 0 ? 1.25 : 1))); }
+      const px = 0.09 * s * Math.cos(a) * r, pz = 0.06 * s * Math.sin(a) * r * (Math.sin(a) > 0 ? 1.25 : 1);
+      pts.push(new THREE.Vector3(px, dishY(Math.hypot(px, pz)) + 0.0011, pz)); }
     const c = new THREE.CatmullRomCurve3(pts, true); add(tagMesh(new THREE.TubeGeometry(c, 240, 0.0009, 6, true), 'cap'));
     const bottom = pts.reduce((m, p) => (p.z > m.z ? p : m), pts[0]);
-    const pd = new THREE.SphereGeometry(1, 20, 14); pd.scale(0.006, 0.003, 0.009); pd.translate(bottom.x, y0 + 0.003, bottom.z + 0.011); add(tagMesh(pd, 'label'));
-    const bail = new THREE.TorusGeometry(0.0022, 0.0006, 6, 16); bail.translate(bottom.x, y0 + 0.0022, bottom.z + 0.002); add(tagMesh(bail, 'foot'));
-    const cl = new THREE.TorusGeometry(0.0025, 0.0008, 6, 16); cl.rotateX(Math.PI / 2); const top = pts.reduce((m, p) => (p.z < m.z ? p : m), pts[0]); cl.translate(top.x, y0 + 0.0008, top.z); add(tagMesh(cl, 'foot')); }
+    const pd = new THREE.SphereGeometry(1, 20, 14); pd.scale(0.006, 0.003, 0.009); pd.translate(bottom.x, dishY(Math.hypot(bottom.x, bottom.z + 0.02)) + 0.003, bottom.z + 0.011); add(tagMesh(pd, 'label'));
+    const bail = new THREE.TorusGeometry(0.0022, 0.0006, 6, 16); bail.translate(bottom.x, dishY(Math.hypot(bottom.x, bottom.z + 0.002)) + 0.0022, bottom.z + 0.002); add(tagMesh(bail, 'foot'));
+    const cl = new THREE.TorusGeometry(0.0025, 0.0008, 6, 16); cl.rotateX(Math.PI / 2); const top = pts.reduce((m, p) => (p.z < m.z ? p : m), pts[0]); cl.translate(top.x, dishY(Math.hypot(top.x, top.z)) + 0.0008, top.z); add(tagMesh(cl, 'foot')); }
   return centreGroup(new THREE.Group().add(g));
 }
 // RAZOR: a classic double-edge safety razor ~95 mm, a knurled 10 mm handle, a 42 mm head; lying on its side or standing.
@@ -6354,13 +6373,16 @@ const razorWords = P => `A classic metal double-edge safety razor with a knurled
 function razorMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = y => new THREE.Vector2(0, y);
   const hp = [O(0), V(0.0055, 0), V(0.0058, 0.004), V(0.0048, 0.008), V(0.005, 0.07), V(0.0042, 0.074), V(0.0036, 0.082), O(0.082)];
-  const h = new THREE.LatheGeometry(hp, 32); knurl(h, 0.00025, 36); add(tagMesh(h, 'foot'));
+  const h = new THREE.LatheGeometry(hp, 32); knurl(h, 0.00025, 36); const hMesh = add(tagMesh(h, 'foot'));
   const plate = chBox(0.042, 0.004, 0.022, 0.0018, 0, 0.082, 0, 'glass', 3); add(plate);
   const cap = new THREE.CylinderGeometry(0.011, 0.011, 0.042, 32, 1, false, 0, Math.PI); cap.rotateZ(Math.PI / 2); cap.scale(1, 0.55, 1); cap.translate(0, 0.0862, 0); add(tagMesh(cap, 'glass'));
   add(arBox(0.04, 0.0006, 0.024, 0, 0, 0.0858, 0, 'label'));
   const grp = new THREE.Group(); grp.add(...g.children); add(grp);
   // lying: the handle flat along x and the head's LONG edge on the table (x first turns the handle to z, then y to x)
-  if (P.pose !== 'stand') { grp.rotation.order = 'YXZ'; grp.rotation.set(Math.PI / 2, Math.PI / 2, 0); }
+  if (P.pose !== 'stand') { grp.rotation.order = 'YXZ'; grp.rotation.set(Math.PI / 2, Math.PI / 2, 0);
+    // it rests on the head's edge AND the handle's end: tip it down to the handle (level, the handle hung 6 mm up)
+    g.updateMatrixWorld(true); const hb = new THREE.Box3().setFromObject(hMesh, true), ab = new THREE.Box3().setFromObject(g, true);
+    g.rotation.z = Math.atan2(hb.min.y - ab.min.y, 0.078); }
   return centreGroup(new THREE.Group().add(g));
 }
 // LUNCH BOX: a bento box 190 x 125 x 65 mm, a lid with clips on the long sides; closed, or open with two compartments.
