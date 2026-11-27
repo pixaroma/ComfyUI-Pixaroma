@@ -3310,7 +3310,8 @@ function treeMesh(P) {
         garl.push({ p: gp, r: grr, depth: 5 }); } }
     if (K.xmas) { const Ro = H * 0.065, st = new THREE.Shape();
       for (let k = 0; k <= 10; k++) { const a = Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? Ro * 0.42 : Ro; if (k) st.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else st.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
-      const sg = slabGeo(st, H * 0.022, H * 0.005); sg.translate(0, apexY + Ro * 0.3, 0);   // the tip goes INTO the star's lower notch (it hovered above it) g.add(tagMesh(sg, 'label'));
+      // the tip goes INTO the star's lower notch (it hovered above it)
+      const sg = slabGeo(st, H * 0.022, H * 0.005); sg.translate(0, apexY + Ro * 0.3, 0); g.add(tagMesh(sg, 'label'));
       if (garl.length) g.add(tagMesh(trTubes(garl, low), 'label'));
       const hb = H * 0.09, Rb = P.trunk_w * 1.6 + H * 0.03, L = COL.label;
       const stand = lathe([{ r: 0.001, y: 0, c: L }, { r: Rb, y: 0, c: L }, { r: Rb * 1.2, y: hb, c: L }, { r: Rb * 1.24, y: hb, c: L }, { r: 0.001, y: hb + 0.002, c: L }], 48); stand.userData.zone = 'label'; g.add(stand); }
