@@ -6277,6 +6277,65 @@ function knifeBlockMesh(P) {
     h.translate(0, (0.085 - row * 0.012) / 2 + 0.0105, 0); h.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)); h.translate(base.x, base.y, z); add(tagMesh(h, 'cap')); }
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= JEWELLERY, RAZOR, LUNCH BOX (11-27, metres) ======================= */
+const JEW_ZONES = 'Zones colours: red = the chain and the hoops, yellow = the pendant and the stones, blue = the dish or the box, green = clasps and posts.';
+// JEWELLERY: a pendant necklace (a 2 mm chain lying in a loose loop ~180 x 120 mm, a 14 mm pendant), hoop earrings
+// (30 mm), stud earrings (8 mm stones), each lying flat; optionally on a small round dish.
+const JEW_DEF = { kind: 'necklace', dish: 'no' };
+const JEW_PRESETS = [['Pendant necklace', {}], ['Hoop earrings', { kind: 'hoops' }], ['Stud earrings', { kind: 'studs' }], ['Necklace on a dish', { dish: 'yes' }]];
+const JEW_TABS = [{ id: 'shape', name: 'Jewellery', rows: [{ k: 'kind', l: 'Piece', type: 'choice', opts: [['necklace', 'Pendant necklace'], ['hoops', 'Hoop earrings'], ['studs', 'Stud earrings']] },
+  { k: 'dish', l: 'Dish', type: 'choice', opts: [['no', 'No'], ['yes', 'On a round dish']] }] }];
+const jewelleryWords = P => `${P.kind === 'hoops' ? 'A pair of gold hoop earrings' : P.kind === 'studs' ? 'A pair of stud earrings with round stones' : 'A fine chain necklace with a teardrop pendant'} lying flat${P.dish === 'yes' ? ' on a small round dish' : ''}.`;
+function jewelleryMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = y => new THREE.Vector2(0, y), dish = P.dish === 'yes';
+  const y0 = dish ? 0.006 : 0, s = dish ? 0.62 : 1;
+  if (dish) add(tagMesh(new THREE.LatheGeometry([O(0), V(0.05, 0), V(0.058, 0.002), V(0.064, 0.012), V(0.062, 0.013), V(0.055, 0.0075), V(0.04, 0.006), O(0.006)], 64), 'glass'));
+  if (P.kind === 'hoops') { for (const x of [-0.02, 0.02]) { const h = new THREE.TorusGeometry(0.015, 0.0016, 12, 64); h.rotateX(Math.PI / 2); h.translate(x, y0 + 0.0016, 0); add(tagMesh(h, 'cap'));
+      const post = new THREE.CylinderGeometry(0.0005, 0.0005, 0.008, 8); post.rotateZ(Math.PI / 2); post.translate(x + 0.013, y0 + 0.0016, -0.008); add(tagMesh(post, 'foot')); } }
+  else if (P.kind === 'studs') { for (const x of [-0.012, 0.012]) { const st = new THREE.OctahedronGeometry(0.0042, 1); st.scale(1, 0.7, 1); st.translate(x, y0 + 0.006, 0); add(tagMesh(st, 'label'));
+      const cup = new THREE.CylinderGeometry(0.0045, 0.0035, 0.003, 16); cup.translate(x, y0 + 0.0035, 0); add(tagMesh(cup, 'cap'));
+      const post = new THREE.CylinderGeometry(0.0006, 0.0006, 0.009, 8); post.rotateZ(Math.PI / 2); post.translate(x, y0 + 0.002, 0); add(tagMesh(post, 'foot')); } }
+  else { const pts = []; for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, r = 1 + 0.12 * Math.cos(a) - 0.18 * Math.max(0, Math.sin(a)) ** 6;
+      pts.push(new THREE.Vector3(0.09 * s * Math.cos(a) * r, y0 + 0.0011, 0.06 * s * Math.sin(a) * r * (Math.sin(a) > 0 ? 1.25 : 1))); }
+    const c = new THREE.CatmullRomCurve3(pts, true); add(tagMesh(new THREE.TubeGeometry(c, 240, 0.0009, 6, true), 'cap'));
+    const bottom = pts.reduce((m, p) => (p.z > m.z ? p : m), pts[0]);
+    const pd = new THREE.SphereGeometry(1, 20, 14); pd.scale(0.006, 0.003, 0.009); pd.translate(bottom.x, y0 + 0.003, bottom.z + 0.011); add(tagMesh(pd, 'label'));
+    const bail = new THREE.TorusGeometry(0.0022, 0.0006, 6, 16); bail.translate(bottom.x, y0 + 0.0022, bottom.z + 0.002); add(tagMesh(bail, 'foot'));
+    const cl = new THREE.TorusGeometry(0.0025, 0.0008, 6, 16); cl.rotateX(Math.PI / 2); const top = pts.reduce((m, p) => (p.z < m.z ? p : m), pts[0]); cl.translate(top.x, y0 + 0.0008, top.z); add(tagMesh(cl, 'foot')); }
+  return centreGroup(new THREE.Group().add(g));
+}
+// RAZOR: a classic double-edge safety razor ~95 mm, a knurled 10 mm handle, a 42 mm head; lying on its side or standing.
+const RAZOR_DEF = { pose: 'lying' };
+const RAZOR_PRESETS = [['Safety razor', {}], ['Safety razor, standing', { pose: 'stand' }]];
+const RAZOR_TABS = [{ id: 'shape', name: 'Razor', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['lying', 'Lying on its side'], ['stand', 'Standing on its handle']] }] }];
+const razorWords = P => `A classic metal double-edge safety razor with a knurled handle${P.pose === 'stand' ? ', standing upright on its handle' : ', lying on its side'}.`;
+function razorMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = y => new THREE.Vector2(0, y);
+  const hp = [O(0), V(0.0055, 0), V(0.0058, 0.004), V(0.0048, 0.008), V(0.005, 0.07), V(0.0042, 0.074), V(0.0036, 0.082), O(0.082)];
+  const h = new THREE.LatheGeometry(hp, 32); knurl(h, 0.00025, 36); add(tagMesh(h, 'foot'));
+  const plate = chBox(0.042, 0.004, 0.022, 0.0018, 0, 0.082, 0, 'glass', 3); add(plate);
+  const cap = new THREE.CylinderGeometry(0.011, 0.011, 0.042, 32, 1, false, 0, Math.PI); cap.rotateZ(Math.PI / 2); cap.scale(1, 0.55, 1); cap.translate(0, 0.0862, 0); add(tagMesh(cap, 'glass'));
+  add(arBox(0.04, 0.0006, 0.024, 0, 0, 0.0858, 0, 'label'));
+  const grp = new THREE.Group(); grp.add(...g.children); add(grp);
+  // lying: the handle flat along x and the head's LONG edge on the table (x first turns the handle to z, then y to x)
+  if (P.pose !== 'stand') { grp.rotation.order = 'YXZ'; grp.rotation.set(Math.PI / 2, Math.PI / 2, 0); }
+  return centreGroup(new THREE.Group().add(g));
+}
+// LUNCH BOX: a bento box 190 x 125 x 65 mm, a lid with clips on the long sides; closed, or open with two compartments.
+const LUNCH_DEF = { open: 'no' };
+const LUNCH_PRESETS = [['Lunch box', {}], ['Open lunch box', { open: 'yes' }]];
+const LUNCH_TABS = [{ id: 'shape', name: 'Lunch box', rows: [{ k: 'open', l: 'Lid', type: 'choice', opts: [['no', 'Closed'], ['yes', 'Open, the lid beside it']] }] }];
+const lunchboxWords = P => `A rectangular plastic bento lunch box${P.open === 'yes' ? ' standing open, two compartments inside, its clip lid beside it' : ' with its lid clipped shut'}.`;
+function lunchboxMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.19, D = 0.125, H = 0.05, LH = 0.015, open = P.open === 'yes';
+  if (!open) add(chBox(W, H, D, 0.012, 0, 0, 0, 'glass', 4));
+  else { const t = 0.0025; add(chBox(W, t, D, 0.006, 0, 0, 0, 'glass', 3)); for (const s of [-1, 1]) { add(chBox(W, H, t, 0.0012, 0, 0, s * (D / 2 - t / 2), 'glass', 2)); add(chBox(t, H, D, 0.0012, s * (W / 2 - t / 2), 0, 0, 'glass', 2)); }
+    add(chBox(t, H * 0.85, D - 2 * t, 0.001, W * 0.12, 0, 0, 'liquid', 2)); }
+  const lidX = open ? 0 : 0, lidZ = open ? D + 0.02 : 0, lidY = open ? 0 : H;
+  add(chBox(W + 0.004, LH, D + 0.004, 0.012, lidX, lidY, lidZ, 'cap', 4));
+  for (const s of [-1, 1]) add(chBox(0.04, 0.022, 0.004, 0.0015, lidX, lidY + (open ? 0 : -0.012), lidZ + s * (D / 2 + 0.003), 'foot', 2));
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= SNEAKER (11-27, metres; accessories) ======================= */
 // a 285 mm low-top (EU 42 / US 9), 105 wide, ~110 tall: the upper is a lofted surface along the foot (u = 0 the toe,
 // 1 the heel) with an oval foot opening cut out of its top, on a 28 mm sole (midsole + outsole); laces over the vamp.
@@ -14059,6 +14118,9 @@ const PROPS = {
   speaker: mkShape('speaker', SPK_DEF, SPK_PRESETS, SPK_TABS, speakerMesh, meshExtent(speakerMesh), speakerWords, speakerOff, GAD_ZONES),
   camera: mkShape('camera', CAM_DEF, CAM_PRESETS, CAM_TABS, cameraMesh, meshExtent(cameraMesh), camPropWords, cameraOff, GAD_ZONES),
   gamepad: Object.assign(mkShape('game controller', GP_DEF, GP_PRESETS, GP_TABS, gamepadMesh, meshExtent(gamepadMesh), gamepadWords, () => false, GAD_ZONES), { view: [15, 45] }),
+  jewellery: Object.assign(mkShape('jewellery', JEW_DEF, JEW_PRESETS, JEW_TABS, jewelleryMesh, meshExtent(jewelleryMesh), jewelleryWords, () => false, JEW_ZONES), { view: [30, 50] }),
+  razor: Object.assign(mkShape('safety razor', RAZOR_DEF, RAZOR_PRESETS, RAZOR_TABS, razorMesh, meshExtent(razorMesh), razorWords, () => false, BEAUTY_ZONES), { view: [30, 30] }),
+  lunchbox: mkShape('lunch box', LUNCH_DEF, LUNCH_PRESETS, LUNCH_TABS, lunchboxMesh, meshExtent(lunchboxMesh), lunchboxWords, () => false, KST_ZONES),
   sneaker: mkShape('sneaker', SNKR_DEF, SNKR_PRESETS, SNKR_TABS, sneakerMesh, meshExtent(sneakerMesh), sneakerWords, () => false, SHOE_ZONES),
   drone: mkShape('camera drone', DRONE_DEF, DRONE_PRESETS, DRONE_TABS, droneMesh, meshExtent(droneMesh), droneWords, () => false, GAD_ZONES),
   handheld: Object.assign(mkShape('handheld game console', HHC_DEF, HHC_PRESETS, HHC_TABS, handheldMesh, meshExtent(handheldMesh), handheldWords, () => false, GAD_ZONES), { view: [30, 35] }),
@@ -14442,7 +14504,9 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   shakers: 'salt pepper mill grinder', squeezebottle: 'ketchup mustard sauce', keys: 'key keychain', wallet: 'purse card holder leather',
   smartwatch: 'watch wearable', earbuds: 'headphones wireless', handheld: 'game console gaming', drone: 'quadcopter', vinyl: 'record lp music',
   cd: 'disc music', sushi: 'nigiri maki japanese', pizza: 'italian', burger: 'hamburger cheeseburger', croissant: 'pastry bakery breakfast',
-  avocado: 'fruit', tomato: 'vegetable', knifeblock: 'knives', hairbrush: 'comb brush', toothbrush: 'dental', soap: 'bathroom', belt: 'leather' };
+  avocado: 'fruit', tomato: 'vegetable', knifeblock: 'knives', hairbrush: 'comb brush', toothbrush: 'dental', soap: 'bathroom', belt: 'leather',
+  bag: 'handbag purse tote clutch satchel', jewellery: 'jewelry necklace pendant earring earrings hoops studs chain', razor: 'shaving shaver',
+  lunchbox: 'bento lunch box food container' };
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -14468,7 +14532,7 @@ const CATS = [
   { id: 'kitchen', grp: 'home', name: 'Kitchen & tableware', note: 'Plates, pans, kettles, knives, boards, glasses and cutlery at real kitchen sizes.', props: [
     ['plate', 'Plate', 'live'], ['pan', 'Pan & pot', 'live'], ['kettle', 'Kettle', 'live'], ['knife', 'Kitchen knife', 'live'], ['board', 'Cutting board', 'live'],
     ['glass', 'Drinking glass', 'live'], ['cutlery', 'Fork & spoon', 'live'], ['shakers', 'Salt, pepper & mill', 'live'], ['rollingpin', 'Rolling pin', 'live'],
-    ['ladle', 'Ladle', 'live'], ['turner', 'Turner (spatula)', 'live'], ['squeezebottle', 'Squeeze bottle', 'live'], ['knifeblock', 'Knife block', 'live']] },
+    ['ladle', 'Ladle', 'live'], ['turner', 'Turner (spatula)', 'live'], ['squeezebottle', 'Squeeze bottle', 'live'], ['knifeblock', 'Knife block', 'live'], ['lunchbox', 'Lunch box', 'live']] },
   { id: 'appliances', grp: 'home', name: 'Kitchen appliances', note: 'Toaster, coffee maker, microwave, fridge and blender at real sizes.', props: [
     ['toaster', 'Toaster', 'live'], ['coffee', 'Coffee maker', 'live'], ['microwave', 'Microwave', 'live'], ['fridge', 'Fridge', 'live'], ['blender', 'Blender', 'live']] },
   { id: 'bathroom', grp: 'home', name: 'Bathroom', note: 'Sink, bathtub, toilet, towel stand and floor mirror at real sizes.', props: [
@@ -14493,10 +14557,10 @@ const CATS = [
     ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live']] },
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
     ['sunglasses', 'Sunglasses', 'live'], ['watch', 'Wristwatch', 'live'], ['rainumbrella', 'Umbrella', 'live'], ['cap', 'Cap', 'live'], ['bag', 'Bag', 'live'],
-    ['wallet', 'Wallet', 'live'], ['keys', 'Keys', 'live'], ['belt', 'Belt', 'live'], ['sneaker', 'Sneaker', 'live']] },
+    ['wallet', 'Wallet', 'live'], ['keys', 'Keys', 'live'], ['belt', 'Belt', 'live'], ['sneaker', 'Sneaker', 'live'], ['jewellery', 'Jewellery', 'live']] },
   { id: 'beauty', grp: 'product', name: 'Beauty & bath', note: 'Lipstick, soap, pump bottles and the small things on a bathroom shelf at real sizes.', props: [
     ['lipstick', 'Lipstick', 'live'], ['soap', 'Soap', 'live'], ['pumpbottle', 'Pump bottle', 'live'], ['deodorant', 'Deodorant stick', 'live'], ['reeddiffuser', 'Reed diffuser', 'live'],
-    ['toothbrush', 'Toothbrush', 'live'], ['hairbrush', 'Hairbrush', 'live']] },
+    ['toothbrush', 'Toothbrush', 'live'], ['hairbrush', 'Hairbrush', 'live'], ['razor', 'Safety razor', 'live']] },
   { id: 'tech', grp: 'tech', name: 'Electronics', note: 'Screens, computers and the boxes around them, built to real sizes.', props: [
     ['monitor', 'Monitor', 'live'], ['laptop', 'Laptop', 'live'], ['keyboard', 'Keyboard & mouse', 'live'], ['printer', 'Printer', 'live'],
     ['router', 'Wi-Fi router', 'live'], ['server', 'Server rack', 'live']] },
