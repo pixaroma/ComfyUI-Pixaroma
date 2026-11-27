@@ -5718,6 +5718,46 @@ const GP_TABS = [{ id: 'shape', name: 'Controller', rows: [srow('size', 'Width',
 const gamepadWords = P => 'A game controller with two grips, two thumbsticks, a d-pad, four face buttons, bumpers and triggers.';
 const GAD_ZONES = 'Zones colours: blue = the body, red = buttons, sticks, cushions, cones and the camera bump, yellow = the cup covers, flash and face buttons, green = lens rings, yokes, feet and the stand, purple = screens, glass and lights.';
 /* ===== END GADGETS ===== */
+/* ======================= BEAUTY (11-27, built in metres) ======================= */
+// Real sizes: `D:\Claude Tests\_props_node\refs_group1.md` (lipstick bullet 12.1 mm classic, 12.7 wide, 9.2 mini;
+// case 16-20 mm wide, 65-75 mm tall with the cap on).
+const LS_DEF = { kind: 'round', dia: 0.0121, out: 0.02, angle: 28, cap: 'beside' };
+const LS_PRESETS = [['Lipstick, open', {}], ['Lipstick, capped', { cap: 'on' }], ['Square lipstick', { kind: 'square', dia: 0.0127 }],
+  ['Mini lipstick', { dia: 0.0092, out: 0.015 }], ['Lipstick, no cap', { cap: 'off', out: 0.024 }]];
+const LS_TABS = [{ id: 'shape', name: 'Lipstick', rows: [{ k: 'kind', l: 'Case', type: 'choice', opts: [['round', 'Round'], ['square', 'Square']] },
+  srow('dia', 'Lipstick width', 0.008, 0.014, 0.0001), srow('out', 'Wound up', 0.004, 0.03, 0.0005), srow('angle', 'Tip slant', 0, 45, 1, { int: true }),
+  { k: 'cap', l: 'Cap', type: 'choice', opts: [['beside', 'Standing beside'], ['on', 'On'], ['off', 'Off (not shown)']] }] }];
+const lipstickOff = (k, P) => P.cap === 'on' && (k === 'out' || k === 'angle');
+const lipstickWords = P => P.cap === 'on' ? `A capped lipstick in a ${P.kind} case.` : `A lipstick in a ${P.kind} case, the bullet wound up with a slanted tip${P.cap === 'beside' ? ', its cap standing beside it' : ''}.`;
+const BEAUTY_ZONES = 'Zones colours: blue = the case or the bottle, red = caps and pump heads, purple = the product (lipstick, soap, lotion), green = metal collars and sleeves, yellow = labels and buttons.';
+function lipstickMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, sq = P.kind === 'square';
+  const r = P.dia / 2, RO = r + 0.0028, HB = 0.036, RC = r + 0.0015, HC = 0.011, HCAP = 0.038;
+  // the case: a rounded tube (or a rounded square), a thin metal trim where the cap meets it
+  const caseAt = (x, y, h, zone) => sq ? add(chBox(2 * RO, h, 2 * RO, 0.0022, x, y, 0, zone, 4))
+    // the centre points are plain Vector2: ktV keeps x >= 0.4 mm, which left a pin hole (a dot) in the top
+    : (() => { const m = add(tagMesh(new THREE.LatheGeometry([new THREE.Vector2(0, 0), V(RO - 0.0007, 0), V(RO, 0.0007), V(RO, h - 0.0007), V(RO - 0.0007, h), new THREE.Vector2(0, h)], 48), zone)); m.position.set(x, y, 0); return m; })();
+  caseAt(0, 0, HB, 'glass');
+  const trim = new THREE.TorusGeometry(sq ? RO * 0.98 : RO, 0.00035, 6, 48); trim.rotateX(Math.PI / 2); trim.translate(0, HB - 0.0004, 0); add(tagMesh(trim, 'foot'));
+  // the collar the cap slides over
+  const col = new THREE.CylinderGeometry(RC, RC, HC, 40); col.translate(0, HB + HC / 2, 0); add(tagMesh(col, 'foot'));
+  if (P.cap === 'on') { caseAt(0, HB, HCAP, 'cap'); return centreGroup(new THREE.Group().add(g)); }
+  // a thin inner sleeve rises with the bullet; the tip's slant falls to the right (+x, a little toward you), so the
+  // default 3/4 view shows it in profile (facing the camera it read as a flat top)
+  const y0 = HB + HC, cupH = Math.min(P.out * 0.12, 0.0022);
+  const cup = new THREE.CylinderGeometry(r + 0.0005, r + 0.0005, cupH + 0.002, 40); cup.translate(0, y0 + (cupH - 0.002) / 2, 0); add(tagMesh(cup, 'foot'));
+  const yB = y0 + cupH - 0.002, yT = y0 + cupH + P.out, drop = Math.min(2 * r * Math.tan(P.angle * Math.PI / 180), P.out * 0.8);
+  const b = new THREE.CylinderGeometry(r, r, yT - yB, 48, 6); b.translate(0, (yT + yB) / 2, 0);
+  const p = b.attributes.position, dx = 0.94, dz = 0.342, slope = drop / (2 * r);
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < yT - 1e-7) continue;
+    p.setY(i, yT - (p.getX(i) * dx + p.getZ(i) * dz + r) * slope); }
+  // the side rows near the top follow the cut so no side wall pokes above the slant
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i), lim = yT - (p.getX(i) * dx + p.getZ(i) * dz + r) * slope;
+    if (y > lim) p.setY(i, lim); }
+  b.computeVertexNormals(); add(tagMesh(b, 'liquid'));
+  if (P.cap === 'beside') caseAt(2 * RO + 0.005, 0, HCAP, 'cap');
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= STUDIO (11-26) ======================= */
 // Photo studio gear at real sizes: a light stand (3 legs from a collar ~55 cm up to feet ~50 cm out, braces, a column of
 // 3 telescoping tubes 30/25/20 mm with locking collars, 1.6-2.5 m); softboxes 60 x 90 / 80 x 80 / 30 x 120 / octa 120,
@@ -13332,6 +13372,7 @@ const PROPS = {
   speaker: mkShape('speaker', SPK_DEF, SPK_PRESETS, SPK_TABS, speakerMesh, meshExtent(speakerMesh), speakerWords, speakerOff, GAD_ZONES),
   camera: mkShape('camera', CAM_DEF, CAM_PRESETS, CAM_TABS, cameraMesh, meshExtent(cameraMesh), camPropWords, cameraOff, GAD_ZONES),
   gamepad: Object.assign(mkShape('game controller', GP_DEF, GP_PRESETS, GP_TABS, gamepadMesh, meshExtent(gamepadMesh), gamepadWords, () => false, GAD_ZONES), { view: [15, 45] }),
+  lipstick: mkShape('lipstick', LS_DEF, LS_PRESETS, LS_TABS, lipstickMesh, meshExtent(lipstickMesh), lipstickWords, lipstickOff, BEAUTY_ZONES),
   softbox: mkShape('softbox', SB_DEF, SB_PRESETS, SB_TABS, softboxMesh, meshExtent(softboxMesh), softboxWords, softboxOff, STU_ZONES),
   tripod: mkShape('tripod', TP_DEF, TP_PRESETS, TP_TABS, tripodMesh, meshExtent(tripodMesh), tripodWords, () => false, STU_ZONES),
   backdrop: mkShape('paper backdrop', BD_DEF, BD_PRESETS, BD_TABS, backdropMesh, meshExtent(backdropMesh), backdropWords, () => false, STU_ZONES),
@@ -13721,6 +13762,8 @@ const CATS = [
     ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live']] },
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
     ['sunglasses', 'Sunglasses', 'live'], ['watch', 'Wristwatch', 'live'], ['rainumbrella', 'Umbrella', 'live'], ['cap', 'Cap', 'live'], ['bag', 'Bag', 'live']] },
+  { id: 'beauty', grp: 'product', name: 'Beauty & bath', note: 'Lipstick, soap, pump bottles and the small things on a bathroom shelf at real sizes.', props: [
+    ['lipstick', 'Lipstick', 'live']] },
   { id: 'tech', grp: 'tech', name: 'Electronics', note: 'Screens, computers and the boxes around them, built to real sizes.', props: [
     ['monitor', 'Monitor', 'live'], ['laptop', 'Laptop', 'live'], ['keyboard', 'Keyboard & mouse', 'live'], ['printer', 'Printer', 'live'],
     ['router', 'Wi-Fi router', 'live'], ['server', 'Server rack', 'live']] },
