@@ -7019,6 +7019,50 @@ function grapesMesh(P) {
   lie.rotation.z = Math.PI / 2 - 0.08; lie.rotation.y = 0.5; g.add(lie);
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= CORDLESS DRILL (11-27, metres; sizes in refs_group2.md #5) ======================= */
+// A compact 18 V drill driver (DeWalt DCD771 / Makita DDF483 class): ~197 long, ~222 tall on a 110 x 75 x 62 battery;
+// a foot, a rubber grip (a lofted superellipse leaning back), a trigger, the forward / reverse button, the motor + gear
+// housing turned along x, a ridged clutch ring and a ridged 1/2 in chuck. Standing on its battery, or lying on its side
+// the way it really rests: on the battery's top corner AND the motor housing (it tips ~3.5 degrees toward the head).
+const DRILL_ZONES = 'Zones colours: blue = the plastic body, red = the battery and the buttons, green = the rubber grip, yellow = the chuck and the clutch ring.';
+const DRILL_DEF = { pose: 'stand' };
+const DRILL_PRESETS = [['Cordless drill', {}], ['Cordless drill lying down', { pose: 'lying' }]];
+const DRILL_TABS = [{ id: 'shape', name: 'Drill', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['stand', 'Standing on its battery'], ['lying', 'Lying on its side']] }] }];
+const drillWords = P => `A compact cordless drill driver ${P.pose === 'lying' ? 'lying on its side' : 'standing on its battery pack'}: a rubber grip with a trigger, a ridged chuck at the front.`;
+function drillMesh(P) {
+  const g = new THREE.Group(), mm = 0.001, parts = [], V2 = (r, t) => new THREE.Vector2(r * mm, t * mm), HY = 192, HR = 29.5;
+  parts.push([chBox(0.11, 0.062, 0.075, 0.008, -0.008, 0, 0, 'cap', 4), null]);                    // the battery
+  parts.push([chBox(0.014, 0.006, 0.03, 0.002, 0.04, 0.058, 0, 'cap', 2), null]);                  // its release button
+  parts.push([chBox(0.1, 0.016, 0.064, 0.007, -0.005, 0.06, 0, 'glass', 3), null]);                // the foot
+  // the grip: superellipse rings (22 front-back, 18.5 wide, exponent 2.6), its centre leaning back toward the top
+  { const NR = 26, NA = 40, pos = [], idx = [];
+    for (let j = 0; j <= NR; j++) { const y = 72 + 110 * j / NR, cx = -6 - 8 * j / NR, sw = 1 - 0.06 * Math.sin(Math.PI * j / NR);
+      for (let i = 0; i <= NA; i++) { const a = i / NA * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+        pos.push((cx + 22 * sw * Math.sign(c) * Math.abs(c) ** (2 / 2.6)) * mm, y * mm, 18.5 * sw * Math.sign(s) * Math.abs(s) ** (2 / 2.6) * mm); } }
+    for (let j = 0; j < NR; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, b = a + NA + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    const grip = new THREE.BufferGeometry(); grip.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); grip.setIndex(idx); grip.computeVertexNormals(); parts.push([grip, 'foot']); }
+  parts.push([chBox(0.014, 0.026, 0.014, 0.004, 0.02, 0.137, 0, 'cap', 2), null]);               // the trigger
+  const fr = new THREE.CylinderGeometry(0.005, 0.005, 0.046, 16); fr.rotateX(Math.PI / 2); fr.translate(0.004, 0.169, 0); parts.push([fr, 'cap']);   // forward / reverse
+  // the motor + gear housing: turned about its own axis (built along y, laid along +x)
+  const head = new THREE.LatheGeometry([V2(0, -50), V2(18, -49), V2(26, -45), V2(29, -38), V2(HR, -20), V2(29, 10), V2(27.5, 40), V2(25.5, 62), V2(24.5, 76), V2(22, 78.5), V2(0, 78.5)], 48);
+  head.rotateZ(-Math.PI / 2); head.translate(0, HY * mm, 0); parts.push([head, 'glass']);
+  const ring = (r0, r1, t0, t1, n, amp) => { const c = new THREE.CylinderGeometry(r1 * mm, r0 * mm, (t1 - t0) * mm, 72, 3); if (n) knurl(c, amp * mm, n); c.rotateZ(-Math.PI / 2); c.translate((t0 + t1) / 2 * mm, HY * mm, 0); return c; };
+  // shallow, fine ridges (24 x 0.9 mm read as gear teeth from the front)
+  parts.push([ring(25, 25, 77, 92, 32, 0.5), 'label']);                                             // the clutch ring
+  parts.push([ring(22, 20.5, 91, 119, 24, 0.45), 'label']);                                         // the chuck sleeve
+  parts.push([ring(19, 12, 118, 129, 0, 0), 'label']); parts.push([ring(6, 4, 128, 135, 0, 0), 'label']);   // its nose and the jaws
+  if (P.pose === 'lying') {
+    // turned onto its -z side, then tipped by d so the battery's top corner (y 62, z -37.5) and the housing's lowest
+    // point (centre y HY, radius HR) are both on the floor: y' = y sin d + z cos d
+    const f = d => (62 * Math.sin(d) - 37.5 * Math.cos(d)) - (HY * Math.sin(d) - HR); let lo = -0.5, hi = 0.5;
+    for (let k = 0; k < 50; k++) { const m = (lo + hi) / 2; if (f(lo) * f(m) <= 0) hi = m; else lo = m; }
+    // chBox gives a MESH placed by its position: bake that into its (fresh) geometry first, or it turns about itself
+    const bake = o => { if (!o.isMesh) return o; o.updateMatrix(); o.geometry.applyMatrix4(o.matrix); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); return o.geometry; };
+    for (const [o] of parts) bake(o).rotateX(-Math.PI / 2 + (lo + hi) / 2);
+  }
+  for (const [o, z] of parts) g.add(z ? tagMesh(o, z) : o);
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= STUDIO (11-26) ======================= */
 // Photo studio gear at real sizes: a light stand (3 legs from a collar ~55 cm up to feet ~50 cm out, braces, a column of
 // 3 telescoping tubes 30/25/20 mm with locking collars, 1.6-2.5 m); softboxes 60 x 90 / 80 x 80 / 30 x 120 / octa 120,
@@ -14705,6 +14749,7 @@ const PROPS = {
   toolbox: mkShape('toolbox', TBOX_DEF, TBOX_PRESETS, TBOX_TABS, toolboxMesh, meshExtent(toolboxMesh), toolboxWords, () => false, TOOL_ZONES),
   ladder: mkShape('step ladder', LD_DEF, LD_PRESETS, LD_TABS, ladderMesh, meshExtent(ladderMesh), ladderWords, () => false, TOOL_ZONES),
   paint: mkShape('paint can', PAINT_DEF, PAINT_PRESETS, PAINT_TABS, paintMesh, meshExtent(paintMesh), paintWords, paintOff, TOOL_ZONES),
+  drill: mkShape('cordless drill', DRILL_DEF, DRILL_PRESETS, DRILL_TABS, drillMesh, meshExtent(drillMesh), drillWords, () => false, DRILL_ZONES),
   guitar: Object.assign(mkShape('guitar', GT_DEF, GT_PRESETS, GT_TABS, guitarMesh, meshExtent(guitarMesh), guitarWords, () => false, MUS_ZONES), { view: [25, 50] }),
   mic: mkShape('microphone', MC_DEF, MC_PRESETS, MC_TABS, micMesh, meshExtent(micMesh), micWords, () => false, MUS_ZONES),
   drum: mkShape('drum', DR_DEF, DR_PRESETS, DR_TABS, drumMesh, meshExtent(drumMesh), drumWords, () => false, MUS_ZONES),
@@ -15032,7 +15077,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   shakers: 'salt pepper mill grinder', squeezebottle: 'ketchup mustard sauce', keys: 'key keychain', wallet: 'purse card holder leather',
   smartwatch: 'watch wearable', earbuds: 'headphones wireless', handheld: 'game console gaming', drone: 'quadcopter', vinyl: 'record lp music',
   cd: 'disc music', sushi: 'nigiri maki japanese', pizza: 'italian', burger: 'hamburger cheeseburger', croissant: 'pastry bakery breakfast',
-  avocado: 'fruit', tomato: 'vegetable', eggs: 'egg carton egg cup boiled breakfast', lightbulb: 'lamp edison filament globe idea', mokapot: 'coffee bialetti stovetop espresso', cheese: 'emmental swiss brie camembert gouda wedge wheel dairy', chocolate: 'candy sweets cocoa', strawberry: 'fruit berry berries', cherries: 'cherry fruit', grapes: 'grape fruit vine wine', cookie: 'biscuit chocolate chip baked', frenchpress: 'coffee cafetiere plunger bodum', knifeblock: 'knives', hairbrush: 'comb brush', toothbrush: 'dental', soap: 'bathroom', belt: 'leather',
+  avocado: 'fruit', tomato: 'vegetable', eggs: 'egg carton egg cup boiled breakfast', lightbulb: 'lamp edison filament globe idea', mokapot: 'coffee bialetti stovetop espresso', cheese: 'emmental swiss brie camembert gouda wedge wheel dairy', chocolate: 'candy sweets cocoa', strawberry: 'fruit berry berries', drill: 'power tool driver screwdriver dewalt makita', cherries: 'cherry fruit', grapes: 'grape fruit vine wine', cookie: 'biscuit chocolate chip baked', frenchpress: 'coffee cafetiere plunger bodum', knifeblock: 'knives', hairbrush: 'comb brush', toothbrush: 'dental', soap: 'bathroom', belt: 'leather',
   bag: 'handbag purse tote clutch satchel', jewellery: 'jewelry necklace pendant earring earrings hoops studs chain', razor: 'shaving shaver',
   lunchbox: 'bento lunch box food container', boot: 'boots shoe shoes chelsea ankle footwear', orchid: 'flower flowers phalaenopsis houseplant plant' };
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
@@ -15129,7 +15174,7 @@ const CATS = [
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
     ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
-    ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live']] },
+    ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
     ['canyon', 'Canyon', 'test'], ['corridor', 'Corridor', 'test'], ['ftower', 'Tower', 'test'], ['plateau', 'Plateau', 'test']] },
   { id: 'wheels', grp: 'story', name: 'Wheels & travel', note: 'Bicycle, suitcase, kick scooter and shopping cart at real sizes.', props: [
