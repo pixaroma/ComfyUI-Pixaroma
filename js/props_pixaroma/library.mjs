@@ -6088,6 +6088,74 @@ function earbudsMesh(P) {
   if (P.show === 'buds') for (const [x, z, ry] of [[-0.03, 0.035, 0.25], [0.004, 0.052, -0.2]]) { const b = bud(); b.rotation.set(0, ry, Math.PI / 2); b.position.set(x, 0.0081, D / 2 + z); add(b); }
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= MEALS (11-27, metres; FOOD_ZONES) ======================= */
+// BURGER: a 100 mm bun, a 104 mm patty, cheese, a tomato slice, wavy lettuce, sesame seeds; ~100 mm tall.
+const BURG_DEF = { cheese: 'yes', layers: 1 };
+const BURG_PRESETS = [['Burger', {}], ['Double burger', { layers: 2 }], ['Burger, no cheese', { cheese: 'no' }]];
+const BURG_TABS = [{ id: 'shape', name: 'Burger', rows: [srow('layers', 'Patties', 1, 3, 1, { int: true }), { k: 'cheese', l: 'Cheese', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const burgerWords = P => `A ${P.layers > 1 ? (P.layers === 2 ? 'double ' : 'triple ') : ''}burger: a sesame bun, ${P.layers > 1 ? 'beef patties' : 'a beef patty'}${P.cheese === 'yes' ? ' with melted cheese' : ''}, a tomato slice and wavy lettuce.`;
+function burgerMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = y => new THREE.Vector2(0, y), R = 0.05; let y = 0;
+  const lathe = (pts, zone) => add(tagMesh(new THREE.LatheGeometry(pts, 56), zone));
+  lathe([O(0), V(R - 0.006, 0), V(R, 0.006), V(R - 0.002, 0.018), V(R - 0.006, 0.021), O(0.021)].map(v => v), 'glass'); y = 0.021;
+  const wavy = (r, yy, amp, zone, t = 0.003) => { const d = new THREE.CylinderGeometry(r, r, t, 72, 1); const p = d.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = Math.atan2(z, x), rr = Math.hypot(x, z); if (rr > r * 0.7) p.setY(i, p.getY(i) + amp * Math.sin(a * 9) * (rr / r)); }
+    d.computeVertexNormals(); d.translate(0, yy + t / 2, 0); add(tagMesh(d, zone)); };
+  wavy(R + 0.006, y, 0.003, 'foot'); y += 0.004;
+  for (let k = 0; k < Math.max(1, Math.round(P.layers)); k++) {
+    const pt = new THREE.CylinderGeometry(R + 0.002, R + 0.003, 0.014, 56, 2), p = pt.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), rr = Math.hypot(x, z); if (rr < 0.01) continue; const a = Math.atan2(z, x), k2 = 1 + 0.025 * Math.sin(a * 7 + k) * Math.sin(a * 3); p.setX(i, x * k2); p.setZ(i, z * k2); }
+    pt.computeVertexNormals(); pt.translate(0, y + 0.007, 0); add(tagMesh(pt, 'liquid')); y += 0.014;
+    if (P.cheese === 'yes') { const c = new THREE.PlaneGeometry(0.088, 0.088, 16, 16); c.rotateX(-Math.PI / 2); c.rotateY(0.3 + k * 0.5); const q = c.attributes.position;
+      for (let i = 0; i < q.count; i++) { const x = q.getX(i), z = q.getZ(i), rr = Math.hypot(x, z), over = Math.max(0, rr - R * 0.92); q.setY(i, -over * 0.9); } c.computeVertexNormals(); c.translate(0, y + 0.001, 0); add(tagMesh(c, 'label')); y += 0.002; } }
+  const tm = new THREE.CylinderGeometry(0.043, 0.043, 0.006, 48); tm.translate(0.004, y + 0.003, 0); add(tagMesh(tm, 'cap')); y += 0.006;
+  // the top bun: a dome, slightly wider than the base, sesame seeds on it
+  const top = [O(y)]; for (let i = 0; i <= 12; i++) { const a = Math.PI / 2 * i / 12; top.push(i === 12 ? O(y + 0.036) : V((R + 0.002) * Math.cos(a) * (i === 0 ? 0.92 : 1), y + 0.036 * Math.sin(a) * (i === 0 ? 0 : 1))); }
+  lathe(top, 'glass');
+  const seeds = []; for (let i = 0; i < 28; i++) { const a = i * 2.39996, r = 0.04 * Math.sqrt((i + 0.5) / 28), hgt = 0.036 * Math.sqrt(Math.max(0, 1 - (r / (R + 0.002)) ** 2)), s = new THREE.SphereGeometry(1, 8, 6);
+    s.scale(0.0028, 0.0011, 0.0016); s.rotateY(a * 1.7); s.translate(r * Math.cos(a), y + hgt + 0.0003, r * Math.sin(a)); seeds.push(s); }
+  add(tagMesh(tcMerge(seeds), 'label'));
+  return centreGroup(new THREE.Group().add(g));
+}
+// PIZZA: 300 mm across, a puffy crust, cheese, pepperoni; whole, or one slice pulled out.
+const PIZ_DEF = { slice: 'out' };
+const PIZ_PRESETS = [['Pizza, a slice pulled out', {}], ['Whole pizza', { slice: 'none' }]];
+const PIZ_TABS = [{ id: 'shape', name: 'Pizza', rows: [{ k: 'slice', l: 'Slice', type: 'choice', opts: [['none', 'Whole'], ['out', 'One slice pulled out']] }] }];
+const pizzaWords = P => `A round pepperoni pizza with a puffy golden crust${P.slice === 'out' ? ', one slice pulled out from it' : ''}.`;
+function pizzaMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.15, cut = P.slice === 'out', wedge = Math.PI / 4;
+  const part = (a0, len, dx, dz) => { const grp = new THREE.Group();
+    const base = new THREE.CylinderGeometry(R - 0.008, R - 0.008, 0.006, 64, 1, false, a0, len); base.translate(0, 0.003, 0); grp.add(tagMesh(base, 'glass'));
+    const ch = new THREE.CylinderGeometry(R - 0.014, R - 0.014, 0.003, 64, 1, false, a0, len); ch.translate(0, 0.0075, 0); grp.add(tagMesh(ch, 'label'));
+    const cr = new THREE.TorusGeometry(R - 0.011, 0.011, 10, 72, len); cr.rotateX(-Math.PI / 2); cr.rotateY(a0 - Math.PI / 2); cr.translate(0, 0.009, 0); grp.add(tagMesh(cr, 'glass'));
+    // a pepperoni at (r sin a, r cos a) sits at the cylinder's own angle a (three's cylinder: x = sin, z = cos)
+    const pp = []; for (let i = 0; i < 40; i++) { const a = i * 2.39996, r = 0.115 * Math.sqrt((i + 0.5) / 40), th = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      let rel = th - a0; rel = ((rel % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); if (rel < 0.08 || rel > len - 0.08 || r < 0.02) continue;
+      const d = new THREE.CylinderGeometry(0.016, 0.016, 0.002, 20); d.translate(r * Math.sin(a), 0.0098, r * Math.cos(a)); pp.push(d); }
+    if (pp.length) grp.add(tagMesh(tcMerge(pp), 'cap'));
+    grp.position.set(dx, 0, dz); add(grp); };
+  if (!cut) part(0, Math.PI * 2, 0, 0);
+  else { part(wedge, Math.PI * 2 - wedge, 0, 0); const mid = wedge / 2; part(0, wedge, Math.sin(mid) * 0.07, Math.cos(mid) * 0.07); }
+  return centreGroup(new THREE.Group().add(g));
+}
+// SUSHI: nigiri (a 45 x 20 mm rice block under a draped fish slice) and maki (26 mm rolls) on a wooden geta board.
+const SUSHI_DEF = { show: 'board' };
+const SUSHI_PRESETS = [['Sushi on a board', {}], ['Nigiri', { show: 'nigiri' }], ['Maki rolls', { show: 'maki' }]];
+const SUSHI_TABS = [{ id: 'shape', name: 'Sushi', rows: [{ k: 'show', l: 'Show', type: 'choice', opts: [['board', 'Board with nigiri + maki'], ['nigiri', 'Two nigiri'], ['maki', 'Four maki rolls']] }] }];
+const sushiWords = P => P.show === 'nigiri' ? 'Two nigiri sushi: oval blocks of rice, each with a slice of fish draped over the top.' : P.show === 'maki' ? 'Four maki sushi rolls standing on end: rice wrapped in dark seaweed with a coloured filling.' : 'A wooden sushi board with two nigiri and four maki rolls.';
+function sushiMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, board = P.show === 'board', y0 = board ? 0.024 : 0;
+  const nigiri = (x, z, ry) => { const r = soapGeo(0.045, 0.019, 0.022, 0.6, 0.7, 0.7), f = new THREE.BoxGeometry(0.052, 0.005, 0.026, 20, 1, 4), p = f.attributes.position;
+      for (let i = 0; i < p.count; i++) { const xx = p.getX(i), zz = p.getZ(i); p.setY(i, p.getY(i) + 0.019 - 0.35 * xx * xx / 0.026 * 0.5 - 0.003 * (zz / 0.013) ** 2); } f.computeVertexNormals();   // a gentle drape over the rice
+      const grp = new THREE.Group(); grp.add(tagMesh(r, 'glass')); grp.add(tagMesh(f, 'cap')); grp.position.set(x, y0, z); grp.rotation.y = ry; add(grp); };
+  const maki = (x, z) => { const nori = new THREE.CylinderGeometry(0.013, 0.013, 0.02, 32, 1, true); nori.translate(x, y0 + 0.01, z); add(tagMesh(nori, 'foot'));
+      const rice = new THREE.CylinderGeometry(0.0125, 0.0125, 0.0202, 32); rice.translate(x, y0 + 0.0101, z); add(tagMesh(rice, 'glass'));
+      const fil = new THREE.CylinderGeometry(0.005, 0.005, 0.0206, 16); fil.translate(x, y0 + 0.0102, z); add(tagMesh(fil, 'cap')); };
+  if (board) { add(chBox(0.25, 0.016, 0.11, 0.002, 0, 0.008, 0, 'liquid', 2)); for (const s of [-1, 1]) add(arBox(0.016, 0.008, 0.1, 0, s * 0.085, 0, 0, 'liquid')); }
+  if (P.show !== 'maki') { nigiri(board ? -0.07 : -0.016, board ? -0.01 : 0, 0.1); nigiri(board ? -0.03 : 0.016, board ? 0.02 : 0.004, -0.15); }
+  if (P.show !== 'nigiri') { const pts = board ? [[0.025, -0.022], [0.053, -0.022], [0.039, 0.004], [0.067, 0.004]] : [[-0.014, -0.014], [0.014, -0.014], [-0.014, 0.014], [0.014, 0.014]]; pts.forEach(([x, z]) => maki(x, z)); }
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= TULIPS IN A VASE (11-27, metres; plants) ======================= */
 // a glass vase 90 x 200 mm, tulip stems ~350 mm, egg-shaped heads ~50 x 40 mm with three petal tips, long leaves
 const TULIP_ZONES = 'Zones colours: red = the flower heads, green = stems and leaves, blue = the vase.';
@@ -13904,6 +13972,9 @@ const PROPS = {
   camera: mkShape('camera', CAM_DEF, CAM_PRESETS, CAM_TABS, cameraMesh, meshExtent(cameraMesh), camPropWords, cameraOff, GAD_ZONES),
   gamepad: Object.assign(mkShape('game controller', GP_DEF, GP_PRESETS, GP_TABS, gamepadMesh, meshExtent(gamepadMesh), gamepadWords, () => false, GAD_ZONES), { view: [15, 45] }),
   earbuds: mkShape('earbuds', EARB_DEF, EARB_PRESETS, EARB_TABS, earbudsMesh, meshExtent(earbudsMesh), earbudsWords, () => false, GAD_ZONES),
+  burger: mkShape('burger', BURG_DEF, BURG_PRESETS, BURG_TABS, burgerMesh, meshExtent(burgerMesh), burgerWords, () => false, FOOD_ZONES),
+  pizza: Object.assign(mkShape('pizza', PIZ_DEF, PIZ_PRESETS, PIZ_TABS, pizzaMesh, meshExtent(pizzaMesh), pizzaWords, () => false, FOOD_ZONES), { view: [30, 40] }),
+  sushi: Object.assign(mkShape('sushi', SUSHI_DEF, SUSHI_PRESETS, SUSHI_TABS, sushiMesh, meshExtent(sushiMesh), sushiWords, () => false, FOOD_ZONES), { view: [30, 30] }),
   tulips: mkShape('tulips in a vase', TUL_DEF, TUL_PRESETS, TUL_TABS, tulipsMesh, meshExtent(tulipsMesh), tulipWords, () => false, TULIP_ZONES),
   toothbrush: Object.assign(mkShape('toothbrush', TBR_DEF, TBR_PRESETS, TBR_TABS, toothbrushMesh, meshExtent(toothbrushMesh), toothbrushWords, () => false, BEAUTY_ZONES), { view: [30, 30] }),
   hairbrush: Object.assign(mkShape('hairbrush', HBR_DEF, HBR_PRESETS, HBR_TABS, hairbrushMesh, meshExtent(hairbrushMesh), hairbrushWords, () => false, BEAUTY_ZONES), { view: [30, 35] }),
@@ -14316,7 +14387,8 @@ const CATS = [
     ['book', 'Book', 'live'], ['notebook', 'Notebook', 'live'], ['pen', 'Pen & pencil', 'live'], ['pencup', 'Pencil cup', 'live']] },
   { id: 'food', grp: 'home', name: 'Fruit & bread', note: 'Still-life food at real sizes: apples, pears, citrus (whole or cut), bananas and bread.', props: [
     ['fruit', 'Apple & pear', 'live'], ['citrus', 'Citrus', 'live'], ['banana', 'Banana', 'live'], ['bread', 'Bread', 'live'],
-    ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live']] },
+    ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'],
+    ['burger', 'Burger', 'live'], ['pizza', 'Pizza', 'live'], ['sushi', 'Sushi', 'live']] },
   { id: 'sweets', grp: 'home', name: 'Sweets & cakes', note: 'Layer cake, cupcake, donut, ice cream cone and macarons at real sizes.', props: [
     ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live']] },
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
