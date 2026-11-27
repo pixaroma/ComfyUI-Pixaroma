@@ -6683,6 +6683,58 @@ function eggsMesh(P) {
   add(tagMesh(eggLying(L, B, 0.35), 'glass'));
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= LIGHT BULB (11-27, metres; sizes in refs_group2.md #3) ======================= */
+// A60 60 x 110, Edison ST64 64 x 140, globe G95 95 x 140, big globe G125 125 x ~175; an E27 screw base (26.5 thread,
+// pitch 3.63, a real helix), a black insulator and the contact. Standing on its base, or lying the way a bulb rests:
+// on the glass AND the base's rim (the common tangent of the round glass and the base corner is the floor).
+const LBULB_ZONES = 'Zones colours: blue = the glass, red = the metal screw base, green = the black insulator and the contact.';
+const LBULB_DEF = { kind: 'a60', glass: 'frosted', pose: 'stand' };
+const LBULB_PRESETS = [['Light bulb', {}], ['Edison filament bulb', { kind: 'st64', glass: 'clear' }], ['Globe bulb', { kind: 'g95', glass: 'clear' }], ['Big globe bulb', { kind: 'g125', glass: 'clear' }],
+  ['Bulb lying down', { pose: 'lying' }], ['Edison bulb lying down', { kind: 'st64', glass: 'clear', pose: 'lying' }]];
+const LBULB_TABS = [{ id: 'shape', name: 'Bulb', rows: [{ k: 'kind', l: 'Shape', type: 'choice', opts: [['a60', 'Standard (A60)'], ['st64', 'Edison (ST64)'], ['g95', 'Globe (G95)'], ['g125', 'Big globe (G125)']] },
+  { k: 'glass', l: 'Glass', type: 'choice', opts: [['frosted', 'Frosted'], ['clear', 'Clear, filament']] }, { k: 'pose', l: 'Pose', type: 'choice', opts: [['stand', 'Standing on its base'], ['lying', 'Lying on its side']] }] }];
+const lightbulbWords = P => { const k = { a60: 'standard light bulb', st64: 'vintage Edison light bulb', g95: 'round globe light bulb', g125: 'big round globe light bulb' }[P.kind] || 'light bulb';
+  return `A ${k} with ${P.glass === 'clear' ? 'clear glass and a thin glowing filament inside' : 'frosted white glass'} and a metal screw base, ${P.pose === 'lying' ? 'lying on its side' : 'standing upright on its base'}.`; };
+// the glass outline (mm): the round part is an arc of radius R about yc from the angle th0 up to the top; the neck is ONE
+// smooth curve (Hermite) from the base (13, 27.5), leaving at slope t0, that meets the arc at the arc's own slope (a
+// spline through hand points left a crease: a ball sitting on a cone). th0 'tan' = the straight tangent line from the
+// base to the round top (the Edison's straight taper); k = how far the curve keeps its end slopes.
+const LBULB_SHAPES = {
+  a60: { L: 110, R: 30, yc: 80, th0: -35, t0: [0.1, 1], k: 1.1 },
+  st64: { L: 140, R: 32, yc: 108, th0: 'tan', t0: [0.05, 1], k: 0.6 },
+  g95: { L: 140, R: 47.5, yc: 92.5, th0: -62, t0: [0.1, 1], k: 0.9 },
+  g125: { L: 175, R: 62.5, yc: 112.5, th0: -68, t0: [0.1, 1], k: 0.9 } };
+function lbulbOutline(S) {
+  const P0 = [13, 27.5]; let th0 = S.th0;
+  if (th0 === 'tan') { const dx = -P0[0], dy = S.yc - P0[1], d = Math.hypot(dx, dy), dir = Math.atan2(dy, dx) - Math.asin(S.R / d), l = Math.sqrt(d * d - S.R * S.R);
+    th0 = Math.atan2(P0[1] + l * Math.sin(dir) - S.yc, P0[0] + l * Math.cos(dir)) * 180 / Math.PI; }
+  const a0 = th0 * Math.PI / 180, A = [S.R * Math.cos(a0), S.yc + S.R * Math.sin(a0)], chord = Math.hypot(A[0] - P0[0], A[1] - P0[1]) * S.k;
+  const n0 = Math.hypot(...S.t0), T0 = [S.t0[0] / n0 * chord, S.t0[1] / n0 * chord], T1 = [-Math.sin(a0) * chord, Math.cos(a0) * chord], pts = [[12, 24]];
+  for (let i = 0; i <= 28; i++) { const t = i / 28, h00 = 2 * t ** 3 - 3 * t * t + 1, h10 = t ** 3 - 2 * t * t + t, h01 = -2 * t ** 3 + 3 * t * t, h11 = t ** 3 - t * t;
+    pts.push([h00 * P0[0] + h10 * T0[0] + h01 * A[0] + h11 * T1[0], h00 * P0[1] + h10 * T0[1] + h01 * A[1] + h11 * T1[1]]); }
+  for (let i = 1; i <= 36; i++) { const a = a0 + (Math.PI / 2 - a0) * i / 36; pts.push([i === 36 ? 0 : S.R * Math.cos(a), S.yc + S.R * Math.sin(a)]); }
+  return pts;
+}
+function lightbulbMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, mm = 0.001, S = LBULB_SHAPES[P.kind] || LBULB_SHAPES.a60, V2 = (x, y) => new THREE.Vector2(x * mm, y * mm);
+  const glassPts = lbulbOutline(S).map(([x, y]) => V2(x, y));
+  const parts = [[new THREE.LatheGeometry(glassPts, 64), 'glass']];
+  // the contact + the black insulator (closed to the axis at the top, inside the shell)
+  parts.push([new THREE.LatheGeometry([V2(0, 0), V2(3.6, 0), V2(4.3, 0.7), V2(4.6, 1.8), V2(8.5, 2.3), V2(11.8, 3.3), V2(12.4, 4.5), V2(0, 4.5)], 40), 'foot']);
+  // the screw shell: a real helix, 26.5 at the crest, 0.9 deep, pitch 3.63, from 3.5 to 25.5 mm
+  const sh = new THREE.CylinderGeometry(13.25 * mm, 13.25 * mm, 22 * mm, 48, 66, true), sp = sh.attributes.position;
+  for (let i = 0; i < sp.count; i++) { const x = sp.getX(i), y = sp.getY(i) + 14.5 * mm, z = sp.getZ(i), th = Math.atan2(z, x), ph = (y / mm - 3.5) / 3.63 - th / (2 * Math.PI);
+    const r = (13.25 - 0.9 * (0.5 - 0.5 * Math.cos(2 * Math.PI * ph))) * mm, k = r / Math.max(1e-9, Math.hypot(x, z)); sp.setXYZ(i, x * k, y, z * k); }
+  sh.computeVertexNormals(); parts.push([sh, 'cap']);
+  parts.push([new THREE.LatheGeometry([V2(12.4, 24.6), V2(13.6, 24.9), V2(14.0, 25.9), V2(13.6, 27), V2(12.4, 27.4)], 48), 'cap']);   // the crimped rim
+  if (P.pose === 'lying') {
+    // the floor line touches the base's bottom corner Q and the round glass (centre C, radius R) on the same side
+    const Q = [13.25, 3.5], dx = -Q[0], dy = S.yc - Q[1], d = Math.hypot(dx, dy), beta = Math.atan2(dy, dx) - Math.asin(S.R / d);
+    for (const [geo] of parts) geo.rotateZ(-beta);
+  }
+  for (const [geo, z] of parts) add(tagMesh(geo, z));
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= STUDIO (11-26) ======================= */
 // Photo studio gear at real sizes: a light stand (3 legs from a collar ~55 cm up to feet ~50 cm out, braces, a column of
 // 3 telescoping tubes 30/25/20 mm with locking collars, 1.6-2.5 m); softboxes 60 x 90 / 80 x 80 / 30 x 120 / octa 120,
@@ -14262,6 +14314,8 @@ const PROPS = {
   keyboard: Object.assign(mkShape('keyboard', KB_DEF, KB_PRESETS, KB_TABS, keyboardMesh, meshExtent(keyboardMesh), keyboardWords, keyboardOff, TECH_ZONES), { view: [-18, 42] }),
   printer: mkShape('printer', PR_DEF, PR_PRESETS, PR_TABS, printerMesh, meshExtent(printerMesh), printerWords, printerOff, TECH2_ZONES),
   router: Object.assign(mkShape('router', RT_DEF, RT_PRESETS, RT_TABS, routerMesh, meshExtent(routerMesh), routerWords, routerOff, TECH2_ZONES), { view: [-155, 22] }),
+  lightbulb: Object.assign(mkShape('light bulb', LBULB_DEF, LBULB_PRESETS, LBULB_TABS, lightbulbMesh, meshExtent(lightbulbMesh), lightbulbWords, () => false, LBULB_ZONES),
+    { note: (k, P) => k === 'glass' ? 'The grey view draws all glass alike, so clear and frosted look the same there. The choice goes into the prompt text.' : '' }),
   server: mkShape('server rack', SV_DEF, SV_PRESETS, SV_TABS, serverMesh, meshExtent(serverMesh), serverWords, serverOff, TECH2_ZONES),
   cable: Object.assign(mkShape('cable', CB_DEF, CB_PRESETS, CB_TABS, cableMesh, meshExtent(cableMesh), cableWords, cableOff, CB_ZONES), { view: [20, 45] }),
   pipe: Object.assign(mkShape('pipes', PP_DEF, PP_PRESETS, PP_TABS, pipeMesh, meshExtent(pipeMesh), pipeWords, pipeOff, PP_ZONES), { view: [25, 45] }),
@@ -14686,7 +14740,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   shakers: 'salt pepper mill grinder', squeezebottle: 'ketchup mustard sauce', keys: 'key keychain', wallet: 'purse card holder leather',
   smartwatch: 'watch wearable', earbuds: 'headphones wireless', handheld: 'game console gaming', drone: 'quadcopter', vinyl: 'record lp music',
   cd: 'disc music', sushi: 'nigiri maki japanese', pizza: 'italian', burger: 'hamburger cheeseburger', croissant: 'pastry bakery breakfast',
-  avocado: 'fruit', tomato: 'vegetable', eggs: 'egg carton egg cup boiled breakfast', knifeblock: 'knives', hairbrush: 'comb brush', toothbrush: 'dental', soap: 'bathroom', belt: 'leather',
+  avocado: 'fruit', tomato: 'vegetable', eggs: 'egg carton egg cup boiled breakfast', lightbulb: 'lamp edison filament globe idea', knifeblock: 'knives', hairbrush: 'comb brush', toothbrush: 'dental', soap: 'bathroom', belt: 'leather',
   bag: 'handbag purse tote clutch satchel', jewellery: 'jewelry necklace pendant earring earrings hoops studs chain', razor: 'shaving shaver',
   lunchbox: 'bento lunch box food container', boot: 'boots shoe shoes chelsea ankle footwear', orchid: 'flower flowers phalaenopsis houseplant plant' };
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
@@ -14745,7 +14799,7 @@ const CATS = [
     ['toothbrush', 'Toothbrush', 'live'], ['hairbrush', 'Hairbrush', 'live'], ['razor', 'Safety razor', 'live']] },
   { id: 'tech', grp: 'tech', name: 'Electronics', note: 'Screens, computers and the boxes around them, built to real sizes.', props: [
     ['monitor', 'Monitor', 'live'], ['laptop', 'Laptop', 'live'], ['keyboard', 'Keyboard & mouse', 'live'], ['printer', 'Printer', 'live'],
-    ['router', 'Wi-Fi router', 'live'], ['server', 'Server rack', 'live']] },
+    ['router', 'Wi-Fi router', 'live'], ['server', 'Server rack', 'live'], ['lightbulb', 'Light bulb', 'live']] },
   { id: 'gadgets', grp: 'tech', name: 'Phones & gadgets', note: 'Phones, tablets, headphones, speakers, cameras and game controllers.', props: [
     ['phone', 'Phone', 'live'], ['tablet', 'Tablet', 'live'], ['headphones', 'Headphones', 'live'], ['speaker', 'Speaker', 'live'], ['camera', 'Camera', 'live'], ['gamepad', 'Game controller', 'live'],
     ['earbuds', 'Earbuds', 'live'], ['smartwatch', 'Smartwatch', 'live'], ['drone', 'Camera drone', 'live'], ['handheld', 'Handheld console', 'live']] },
