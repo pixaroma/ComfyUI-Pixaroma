@@ -1647,7 +1647,7 @@ const K_PRESETS = [
   ['Church candle', { height: 1.8, width: 0.27, melt: 0.3, flame: 'on', flame_h: 0.22 }],
   ['Taper candle', { kind: 'taper', height: 1.9, width: 0.085, holder: 'stick', stick_h: 0.8, flame: 'on', flame_h: 0.2, wick_h: 0.05 }],
   ['Unlit taper', { kind: 'taper', height: 1.9, width: 0.085, holder: 'stick', stick_h: 0.8, burnt: 'new', wick_h: 0.05, wick_bend: 0 }],
-  ['Tea light', { kind: 'tealight', height: 0.16, width: 0.3, flame: 'on', flame_h: 0.2, wick_h: 0.04 }],
+  ['Tea light', { kind: 'tealight', height: 0.12, width: 0.12, flame: 'on', flame_h: 0.14, wick_h: 0.04 }],
   ['Jar candle', { kind: 'jar', height: 0.8, width: 0.34, fill: 0.72, flame: 'on' }],
   ['Votive', { kind: 'jar', height: 0.5, width: 0.22, fill: 0.85, flame: 'on', flame_h: 0.16, wick_h: 0.04 }],
 ];
