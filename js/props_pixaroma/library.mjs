@@ -6735,6 +6735,67 @@ function lightbulbMesh(P) {
   for (const [geo, z] of parts) add(tagMesh(geo, z));
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= MOKA POT + FRENCH PRESS (11-27, metres; sizes in refs_group2.md #4) ======================= */
+// MOKA POT (Bialetti Moka Express type): 3 cups 160 x 90, 6 cups 215 x ~105; one 8-sided turned body with FLAT facets
+// (the boiler narrowing to the waist, the screw joint, the upper chamber flaring to the rim, a faceted lid), a round
+// knob, a black handle on one corner, a pouring lip on the opposite one, the safety valve on the boiler.
+const MOKA_ZONES = 'Zones colours: blue = the aluminium body, red = the lid and its knob, green = the black handle, yellow = the safety valve.';
+const MOKA_DEF = { cups: '3' };
+const MOKA_PRESETS = [['Moka pot', {}], ['Big moka pot, 6 cups', { cups: '6' }]];
+const MOKA_TABS = [{ id: 'shape', name: 'Moka pot', rows: [{ k: 'cups', l: 'Size', type: 'choice', opts: [['3', '3 cups (160 mm)'], ['6', '6 cups (215 mm)']] }] }];
+const mokaWords = P => `A classic eight-sided aluminium stovetop moka pot${P.cups === '6' ? ', the big six-cup size' : ''}, a black handle on one side, a pouring spout and a faceted lid with a round knob.`;
+function mokaMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, mm = 0.001, big = P.cups === '6', sx = big ? 1.17 : 1, sy = big ? 1.34 : 1;
+  const V2 = (r, y) => new THREE.Vector2(r * sx * mm, y * sy * mm), at = (x, y, z) => new THREE.Vector3(x * sx * mm, y * sy * mm, z * sx * mm);
+  const prof = [[0, 0], [45, 0], [45.5, 1.5], [44.5, 3], [30.5, 56], [32.8, 57.5], [32.8, 61], [31.6, 61.5], [32.8, 62], [32.8, 67], [30.8, 68.5], [38, 125], [38.8, 126], [38.8, 128.5],
+    [37.5, 129], [24, 138], [12, 143.5], [8.5, 144.5], [0, 144.5]].map(([r, y]) => V2(r, y));
+  // 8 segments = the corners on the meridians; non-indexed + recomputed normals = each facet shades FLAT like cast aluminium
+  const body = new THREE.LatheGeometry(prof, 8).toNonIndexed(); body.computeVertexNormals(); add(tagMesh(body, 'glass'));
+  const neck = new THREE.CylinderGeometry(4 * sx * mm, 5 * sx * mm, 4 * sy * mm, 16); neck.translate(0, 146 * sy * mm, 0); add(tagMesh(neck, 'cap'));
+  const knob = new THREE.SphereGeometry(8 * sx * mm, 24, 16); knob.scale(1, 0.8, 1); knob.translate(0, 151 * sy * mm, 0); add(tagMesh(knob, 'cap'));
+  // the handle on the -x corner: from inside the wall under the rim, out and down, a rounded end
+  const hc = new THREE.CatmullRomCurve3([at(-32, 117, 0), at(-48, 121, 0), at(-68, 114, 0), at(-79, 95, 0), at(-77, 77, 0)]);
+  add(tagMesh(new THREE.TubeGeometry(hc, 40, 7.5 * sx * mm, 14, false), 'foot'));
+  const he = new THREE.SphereGeometry(7.5 * sx * mm, 14, 10), hp = hc.getPoint(1); he.translate(hp.x, hp.y, hp.z); add(tagMesh(he, 'foot'));
+  // the pouring lip on the +x corner: a squashed 4-sided point whose base sits inside the wall
+  const sp = new THREE.ConeGeometry(8 * sx * mm, 18 * sx * mm, 4); sp.rotateZ(-Math.PI / 2 - 0.25); sp.scale(1, 0.55, 1); sp.translate(41 * sx * mm, 121 * sy * mm, 0); add(tagMesh(sp, 'glass'));
+  // the safety valve on the boiler's +z corner: a hex nut and a little stub, both sunk into the wall
+  const yv = 30, rv = 45 - (45 - 30.5) * yv / 56;
+  const nut = new THREE.CylinderGeometry(6 * sx * mm, 6 * sx * mm, 6 * sx * mm, 6); nut.rotateX(Math.PI / 2); nut.translate(0, yv * sy * mm, (rv + 0.5) * sx * mm); add(tagMesh(nut, 'label'));
+  const stub = new THREE.CylinderGeometry(3 * sx * mm, 3 * sx * mm, 6 * sx * mm, 12); stub.rotateX(Math.PI / 2); stub.translate(0, yv * sy * mm, (rv + 5) * sx * mm); add(tagMesh(stub, 'label'));
+  return centreGroup(new THREE.Group().add(g));
+}
+// FRENCH PRESS (Bodum Chambord type): 1 litre 250 tall, 0.35 litre ~170; a glass beaker in a metal frame (a bottom band
+// on four little feet, four struts, a top band), a black D handle, a domed lid, the plunger rod and its round knob
+// (pushed down, or pulled up before brewing).
+const FPRESS_ZONES = 'Zones colours: blue = the glass beaker, red = the metal frame and the lid, green = the handle and the plunger knob.';
+const FPRESS_DEF = { size: '8', plunger: 'down' };
+const FPRESS_PRESETS = [['French press', {}], ['French press, plunger up', { plunger: 'up' }], ['Small French press', { size: '3' }]];
+const FPRESS_TABS = [{ id: 'shape', name: 'French press', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['8', '1 litre (250 mm)'], ['3', '0.35 litre (170 mm)']] },
+  { k: 'plunger', l: 'Plunger', type: 'choice', opts: [['down', 'Pushed down'], ['up', 'Pulled up']] }] }];
+const fpressWords = P => `A ${P.size === '3' ? 'small ' : ''}glass French press coffee maker in a polished metal frame with a black handle, ${P.plunger === 'up' ? 'the plunger pulled up' : 'the plunger pushed down'}.`;
+function fpressMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, mm = 0.001, sm = P.size === '3', sx = sm ? 0.76 : 1, sy = sm ? 0.68 : 1, sr = sm ? 0.8 : 1;
+  const V2 = (r, y) => new THREE.Vector2(r * sx * mm, y * sy * mm), at = (x, y, z) => new THREE.Vector3(x * sx * mm, y * sy * mm, z * sx * mm);
+  // the beaker: a thick-walled glass, outside up, over the rim, inside down to its floor
+  add(tagMesh(new THREE.LatheGeometry([V2(0, 9), V2(48.5, 9), V2(50, 10.5), V2(50, 199), V2(49.3, 200), V2(48.5, 199), V2(48.5, 12), V2(0, 12)], 64), 'glass'));
+  // the frame: bottom band, top band (rings just outside the glass), four struts, four feet
+  const band = (y0, y1) => new THREE.LatheGeometry([V2(50, y0), V2(52.6, y0 + 0.5), V2(52.6, y1 - 0.5), V2(50, y1)], 64);
+  add(tagMesh(band(4, 22), 'cap')); add(tagMesh(band(160, 174), 'cap'));
+  for (const a of [Math.PI / 4, 3 * Math.PI / 4, 5 * Math.PI / 4, 7 * Math.PI / 4]) {
+    const st = new THREE.CylinderGeometry(2 * sr * mm, 2 * sr * mm, 156 * sy * mm, 10, 20); st.translate(51.5 * sx * mm * Math.cos(a), 89 * sy * mm, 51.5 * sx * mm * Math.sin(a)); add(tagMesh(st, 'cap'));
+    const fc = new THREE.CatmullRomCurve3([at(51 * Math.cos(a), 12, 51 * Math.sin(a)), at(56 * Math.cos(a), 6, 56 * Math.sin(a)), at(58 * Math.cos(a), 2.5, 58 * Math.sin(a))]);
+    add(tagMesh(new THREE.TubeGeometry(fc, 10, 2.5 * sr * mm, 10, false), 'cap'));
+    const ft = new THREE.SphereGeometry(2.5 * sr * mm, 12, 8), fp = fc.getPoint(1); ft.translate(fp.x, fp.y, fp.z); add(tagMesh(ft, 'cap')); }
+  // the D handle on -x, from the top band down to the bottom band
+  const hc = new THREE.CatmullRomCurve3([at(-51, 167, 0), at(-80, 163, 0), at(-94, 132, 0), at(-92, 72, 0), at(-80, 36, 0), at(-51, 14, 0)]);
+  add(tagMesh(new THREE.TubeGeometry(hc, 60, 8 * sr * mm, 14, false), 'foot'));
+  // the lid sits on the rim, a low dome; the rod through it, the round knob on top
+  add(tagMesh(new THREE.LatheGeometry([V2(0, 198.6), V2(47.5, 198.6), V2(53.5, 200), V2(54.5, 203), V2(53, 206), V2(40, 210), V2(20, 213.5), V2(9, 214.5), V2(0, 214.8)], 64), 'cap'));
+  const rodH = P.plunger === 'up' ? 150 : 18, rod = new THREE.CylinderGeometry(3 * sr * mm, 3 * sr * mm, (rodH + 4) * sy * mm, 12, 4); rod.translate(0, (212 + (rodH + 4) / 2) * sy * mm, 0); add(tagMesh(rod, 'cap'));
+  const kn = new THREE.SphereGeometry(11 * sr * mm, 24, 16); kn.translate(0, (214 + rodH + 9) * sy * mm, 0); add(tagMesh(kn, 'foot'));
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= STUDIO (11-26) ======================= */
 // Photo studio gear at real sizes: a light stand (3 legs from a collar ~55 cm up to feet ~50 cm out, braces, a column of
 // 3 telescoping tubes 30/25/20 mm with locking collars, 1.6-2.5 m); softboxes 60 x 90 / 80 x 80 / 30 x 120 / octa 120,
@@ -14552,6 +14613,8 @@ const PROPS = {
   rower: mkShape('rowing machine', ROW_DEF, ROW_PRESETS, ROW_TABS, rowerMesh, meshExtent(rowerMesh), rowerWords, () => false, GYM_ZONES),
   spinbike: mkShape('spin bike', SPB_DEF, SPB_PRESETS, SPB_TABS, spinBikeMesh, meshExtent(spinBikeMesh), spinBikeWords, () => false, GYM_ZONES),
   espresso: mkShape('espresso machine', ESP_DEF, ESP_PRESETS, ESP_TABS, espressoMesh, meshExtent(espressoMesh), espressoWords, () => false, CAFE_ZONES),
+  mokapot: mkShape('moka pot', MOKA_DEF, MOKA_PRESETS, MOKA_TABS, mokaMesh, meshExtent(mokaMesh), mokaWords, () => false, MOKA_ZONES),
+  frenchpress: mkShape('French press', FPRESS_DEF, FPRESS_PRESETS, FPRESS_TABS, fpressMesh, meshExtent(fpressMesh), fpressWords, () => false, FPRESS_ZONES),
   grinder: mkShape('coffee grinder', GRN_DEF, GRN_PRESETS, GRN_TABS, grinderMesh, meshExtent(grinderMesh), grinderWords, () => false, CAFE_ZONES),
   bistro: mkShape('bistro table', BIS_DEF, BIS_PRESETS, BIS_TABS, bistroMesh, meshExtent(bistroMesh), bistroWords, () => false, CAFE_ZONES),
   cakestand: mkShape('cake stand', CKS_DEF, CKS_PRESETS, CKS_TABS, cakeStandMesh, meshExtent(cakeStandMesh), cakeStandWords, () => false, CAFE_ZONES),
@@ -14740,7 +14803,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   shakers: 'salt pepper mill grinder', squeezebottle: 'ketchup mustard sauce', keys: 'key keychain', wallet: 'purse card holder leather',
   smartwatch: 'watch wearable', earbuds: 'headphones wireless', handheld: 'game console gaming', drone: 'quadcopter', vinyl: 'record lp music',
   cd: 'disc music', sushi: 'nigiri maki japanese', pizza: 'italian', burger: 'hamburger cheeseburger', croissant: 'pastry bakery breakfast',
-  avocado: 'fruit', tomato: 'vegetable', eggs: 'egg carton egg cup boiled breakfast', lightbulb: 'lamp edison filament globe idea', knifeblock: 'knives', hairbrush: 'comb brush', toothbrush: 'dental', soap: 'bathroom', belt: 'leather',
+  avocado: 'fruit', tomato: 'vegetable', eggs: 'egg carton egg cup boiled breakfast', lightbulb: 'lamp edison filament globe idea', mokapot: 'coffee bialetti stovetop espresso', frenchpress: 'coffee cafetiere plunger bodum', knifeblock: 'knives', hairbrush: 'comb brush', toothbrush: 'dental', soap: 'bathroom', belt: 'leather',
   bag: 'handbag purse tote clutch satchel', jewellery: 'jewelry necklace pendant earring earrings hoops studs chain', razor: 'shaving shaver',
   lunchbox: 'bento lunch box food container', boot: 'boots shoe shoes chelsea ankle footwear', orchid: 'flower flowers phalaenopsis houseplant plant' };
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
@@ -14873,7 +14936,7 @@ const CATS = [
   { id: 'gym', grp: 'story', name: 'Gym', note: 'A half rack with a loaded barbell, an adjustable weight bench, a treadmill, an air rowing machine and a spin bike.', props: [
     ['squatrack', 'Squat rack + barbell', 'live'], ['weightbench', 'Weight bench', 'live'], ['treadmill', 'Treadmill', 'live'], ['rower', 'Rowing machine', 'live'], ['spinbike', 'Spin bike', 'live']] },
   { id: 'cafe', grp: 'story', name: 'Cafe', note: 'An espresso machine, a coffee grinder, a bistro table with bentwood chairs, a cake stand under a glass dome and an A-frame chalkboard.', props: [
-    ['espresso', 'Espresso machine', 'live'], ['grinder', 'Coffee grinder', 'live'], ['bistro', 'Bistro table set', 'live'], ['cakestand', 'Cake stand', 'live'], ['chalkboard', 'Chalkboard sign', 'live']] },
+    ['espresso', 'Espresso machine', 'live'], ['grinder', 'Coffee grinder', 'live'], ['mokapot', 'Moka pot', 'live'], ['frenchpress', 'French press', 'live'], ['bistro', 'Bistro table set', 'live'], ['cakestand', 'Cake stand', 'live'], ['chalkboard', 'Chalkboard sign', 'live']] },
   { id: 'playground', grp: 'story', name: 'Playground', note: 'A swing set on chains, a slide with a ladder, a seesaw, a sandbox with a castle, bucket and spade, and a spring rider horse.', props: [
     ['swingset', 'Swing set', 'live'], ['slide', 'Slide', 'live'], ['seesaw', 'Seesaw', 'live'], ['sandbox', 'Sandbox', 'live'], ['springrider', 'Spring rider', 'live']] },
   { id: 'beach', grp: 'story', name: 'Beach', note: 'A beach parasol in the sand, a striped deck chair, a surfboard, a sandcastle with a bucket and spade, and a lifeguard chair.', props: [
