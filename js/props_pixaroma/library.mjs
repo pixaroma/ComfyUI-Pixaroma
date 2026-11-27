@@ -6796,6 +6796,65 @@ function fpressMesh(P) {
   const kn = new THREE.SphereGeometry(11 * sr * mm, 24, 16); kn.translate(0, (214 + rodH + 9) * sy * mm, 0); add(tagMesh(kn, 'foot'));
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= CHEESE (11-27, metres; sizes in refs_group2.md #2) ======================= */
+// An Emmental wedge (120 long, 70 high, 35 degrees) with round eyes 9-22 mm on its two cut faces, spaced like real ones
+// (a bowl pressed into the face: a height field can show the far side of the eye, never an undercut); a brie wheel
+// 200 x 35 with a slice pulled out; a gouda wheel 240 x 75 with its rounded waxed edge and a wedge cut out beside it.
+const CHZ_ZONES = 'Zones colours: blue = the rind or the wax, purple = the cut cheese.';
+const CHZ_DEF = { kind: 'wedge', seed: 3 };
+const CHZ_PRESETS = [['Cheese wedge with holes', {}], ['Brie, a slice cut', { kind: 'brie' }], ['Gouda wheel, a wedge cut', { kind: 'gouda' }], ['Cheese wedge, other holes', { seed: 11 }]];
+const CHZ_TABS = [{ id: 'shape', name: 'Cheese', rows: [{ k: 'kind', l: 'Cheese', type: 'choice', opts: [['wedge', 'Wedge with holes'], ['brie', 'Brie wheel'], ['gouda', 'Gouda wheel']] },
+  srow('seed', 'Hole pattern', 1, 30, 1, { int: true })] }];
+const cheeseWords = P => P.kind === 'brie' ? 'A round wheel of soft brie cheese with a white bloomy rind, one slice cut and pulled out to show the creamy inside.'
+  : P.kind === 'gouda' ? 'A round gouda cheese wheel in a smooth wax coating with rounded edges, a wedge cut out and set beside it.'
+  : 'A wedge of Swiss Emmental cheese with round holes on its cut faces and a thin natural rind.';
+// one sector of a wheel: the rind (a turned profile r, y) from phi0 over len, closed by its two cut faces; the faces are
+// a grid over the profile (u along r, v along y) pushed INTO the cheese by dent(r, y) (0 = flat)
+function chzSector(prof, phi0, len, dents) {
+  const parts = [], rind = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), Math.max(4, Math.round(len / (Math.PI * 2) * 96)), phi0, len);
+  parts.push([rind, 'glass']);
+  const H = prof[prof.length - 1][1], rAt = y => { let best = 0; for (let i = 1; i < prof.length; i++) { const [r0, y0] = prof[i - 1], [r1, y1] = prof[i];
+    if ((y - y0) * (y - y1) <= 0 && y1 !== y0) best = Math.max(best, r0 + (r1 - r0) * (y - y0) / (y1 - y0)); } return best; };
+  for (const [face, phi] of [[0, phi0], [1, phi0 + len]]) {
+    const nu = dents ? 160 : 40, nv = Math.max(24, Math.round(nu * H / prof.reduce((m, p) => Math.max(m, p[0]), 0) * 1.2)), pos = [], idx = [];
+    const dir = [Math.sin(phi), Math.cos(phi)], inward = face ? [-Math.cos(phi), Math.sin(phi)] : [Math.cos(phi), -Math.sin(phi)], dent = dents ? dents[face] : null;
+    for (let j = 0; j <= nv; j++) { const y = H * j / nv, rm = rAt(y);
+      for (let i = 0; i <= nu; i++) { const r = rm * i / nu, d = dent && i > 0 && i < nu && j > 0 && j < nv ? dent(r, y) : 0;
+        pos.push(r * dir[0] + d * inward[0], y, r * dir[1] + d * inward[1]); } }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1;
+      // face 0 looks toward smaller phi, face 1 toward larger: (a, b, a+1) has the normal up x dir = toward larger phi
+      if (face) idx.push(a, b, a + 1, a + 1, b, b + 1); else idx.push(a, a + 1, b, a + 1, b + 1, b); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); parts.push([geo, 'liquid']); }
+  return parts;
+}
+// Emmental eyes on one face: a sphere of radius rh whose centre sits a little OUTSIDE the face (c < 0) presses a smooth
+// bowl; eyes keep 12 mm of cheese between them and stay off the rind
+function chzEyes(rand, R, H) {
+  const eyes = [];
+  for (let t = 0; t < 400 && eyes.length < 9; t++) { const rh = 0.0045 + 0.0065 * rand() ** 1.5, r = 0.012 + rh + (R - 0.024 - 2 * rh) * rand(), y = 0.008 + rh + (H - 0.016 - 2 * rh) * rand();
+    if (r > R - rh - 0.008 || y > H - rh - 0.006) continue;
+    // c -0.45 rh: the bowl meets the face at ~60 deg (at -0.3 the steeper rim stepped along the grid in close-ups)
+    if (eyes.every(e => Math.hypot(e.r - r, e.y - y) > e.rh + rh + 0.012)) eyes.push({ r, y, rh, c: -0.45 * rh }); }
+  return (r, y) => { let d = 0; for (const e of eyes) { const q = Math.hypot(r - e.r, y - e.y); if (q < e.rh) d = Math.max(d, e.c + Math.sqrt(e.rh * e.rh - q * q)); } return Math.max(0, d); };
+}
+function cheeseMesh(P) {
+  const g = new THREE.Group(), add = ([geo, z]) => g.add(tagMesh(geo, z));
+  if (P.kind === 'wedge') {
+    const R = 0.12, H = 0.07, a = 35 * Math.PI / 180, rand = rng(P.seed * 7 + 1), prof = [[0, 0], [R - 0.003, 0], [R, 0.003], [R, H - 0.003], [R - 0.003, H], [0, H]];
+    // turned so one cut face (its normal at phi -60 deg) looks at the default camera; the rind faces left
+    chzSector(prof, -Math.PI / 3 - a, a, [chzEyes(rand, R, H), chzEyes(rand, R, H)]).forEach(add);
+    return centreGroup(new THREE.Group().add(g));
+  }
+  const brie = P.kind === 'brie', R = brie ? 0.1 : 0.12, H = brie ? 0.035 : 0.075, rr = brie ? 0.006 : 0.024, cut = (brie ? 30 : 45) * Math.PI / 180, out = brie ? 0.03 : 0.045;
+  // the rind profile with a rounded edge of radius rr (brie: nearly straight sides; gouda: the pillow side)
+  const prof = [[0, 0]]; for (let i = 0; i <= 8; i++) { const t = -Math.PI / 2 + i / 8 * Math.PI / 2; prof.push([R - rr + rr * Math.cos(t), rr + rr * Math.sin(t)]); }
+  for (let i = 0; i <= 8; i++) { const t = i / 8 * Math.PI / 2; prof.push([R - rr + rr * Math.cos(t), H - rr + rr * Math.sin(t)]); } prof.push([0, H]);
+  // the cut faces the camera's side (+x, +z); the slice / wedge is pulled straight out along its middle
+  const mid = 0.55; chzSector(prof, mid + cut / 2, Math.PI * 2 - cut, null).forEach(add);
+  const piece = new THREE.Group(); chzSector(prof, mid - cut / 2, cut, null).forEach(([geo, z]) => piece.add(tagMesh(geo, z)));
+  piece.position.set(Math.sin(mid) * out, 0, Math.cos(mid) * out); g.add(piece);
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= STUDIO (11-26) ======================= */
 // Photo studio gear at real sizes: a light stand (3 legs from a collar ~55 cm up to feet ~50 cm out, braces, a column of
 // 3 telescoping tubes 30/25/20 mm with locking collars, 1.6-2.5 m); softboxes 60 x 90 / 80 x 80 / 30 x 120 / octa 120,
@@ -14613,6 +14672,7 @@ const PROPS = {
   rower: mkShape('rowing machine', ROW_DEF, ROW_PRESETS, ROW_TABS, rowerMesh, meshExtent(rowerMesh), rowerWords, () => false, GYM_ZONES),
   spinbike: mkShape('spin bike', SPB_DEF, SPB_PRESETS, SPB_TABS, spinBikeMesh, meshExtent(spinBikeMesh), spinBikeWords, () => false, GYM_ZONES),
   espresso: mkShape('espresso machine', ESP_DEF, ESP_PRESETS, ESP_TABS, espressoMesh, meshExtent(espressoMesh), espressoWords, () => false, CAFE_ZONES),
+  cheese: Object.assign(mkShape('cheese', CHZ_DEF, CHZ_PRESETS, CHZ_TABS, cheeseMesh, meshExtent(cheeseMesh), cheeseWords, (k, P) => k === 'seed' && P.kind !== 'wedge', CHZ_ZONES), { view: [30, 25] }),
   mokapot: mkShape('moka pot', MOKA_DEF, MOKA_PRESETS, MOKA_TABS, mokaMesh, meshExtent(mokaMesh), mokaWords, () => false, MOKA_ZONES),
   frenchpress: mkShape('French press', FPRESS_DEF, FPRESS_PRESETS, FPRESS_TABS, fpressMesh, meshExtent(fpressMesh), fpressWords, () => false, FPRESS_ZONES),
   grinder: mkShape('coffee grinder', GRN_DEF, GRN_PRESETS, GRN_TABS, grinderMesh, meshExtent(grinderMesh), grinderWords, () => false, CAFE_ZONES),
@@ -14803,7 +14863,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   shakers: 'salt pepper mill grinder', squeezebottle: 'ketchup mustard sauce', keys: 'key keychain', wallet: 'purse card holder leather',
   smartwatch: 'watch wearable', earbuds: 'headphones wireless', handheld: 'game console gaming', drone: 'quadcopter', vinyl: 'record lp music',
   cd: 'disc music', sushi: 'nigiri maki japanese', pizza: 'italian', burger: 'hamburger cheeseburger', croissant: 'pastry bakery breakfast',
-  avocado: 'fruit', tomato: 'vegetable', eggs: 'egg carton egg cup boiled breakfast', lightbulb: 'lamp edison filament globe idea', mokapot: 'coffee bialetti stovetop espresso', frenchpress: 'coffee cafetiere plunger bodum', knifeblock: 'knives', hairbrush: 'comb brush', toothbrush: 'dental', soap: 'bathroom', belt: 'leather',
+  avocado: 'fruit', tomato: 'vegetable', eggs: 'egg carton egg cup boiled breakfast', lightbulb: 'lamp edison filament globe idea', mokapot: 'coffee bialetti stovetop espresso', cheese: 'emmental swiss brie camembert gouda wedge wheel dairy', frenchpress: 'coffee cafetiere plunger bodum', knifeblock: 'knives', hairbrush: 'comb brush', toothbrush: 'dental', soap: 'bathroom', belt: 'leather',
   bag: 'handbag purse tote clutch satchel', jewellery: 'jewelry necklace pendant earring earrings hoops studs chain', razor: 'shaving shaver',
   lunchbox: 'bento lunch box food container', boot: 'boots shoe shoes chelsea ankle footwear', orchid: 'flower flowers phalaenopsis houseplant plant' };
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
@@ -14851,7 +14911,7 @@ const CATS = [
   { id: 'food', grp: 'home', name: 'Fruit & bread', note: 'Still-life food at real sizes: apples, pears, citrus (whole or cut), bananas and bread.', props: [
     ['fruit', 'Apple & pear', 'live'], ['citrus', 'Citrus', 'live'], ['banana', 'Banana', 'live'], ['bread', 'Bread', 'live'],
     ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'],
-    ['burger', 'Burger', 'live'], ['pizza', 'Pizza', 'live'], ['sushi', 'Sushi', 'live'], ['eggs', 'Eggs', 'live']] },
+    ['burger', 'Burger', 'live'], ['pizza', 'Pizza', 'live'], ['sushi', 'Sushi', 'live'], ['eggs', 'Eggs', 'live'], ['cheese', 'Cheese', 'live']] },
   { id: 'sweets', grp: 'home', name: 'Sweets & cakes', note: 'Layer cake, cupcake, donut, ice cream cone and macarons at real sizes.', props: [
     ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live']] },
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
