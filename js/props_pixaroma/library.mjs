@@ -6065,6 +6065,48 @@ function cdMesh(P) {
     const hub = new THREE.RingGeometry(0.0075, 0.0165, 48); hub.rotateX(-Math.PI / 2); hub.translate(x0, y0 + 0.00125, 0); add(tagMesh(hub, 'label')); }
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= WEARABLE TECH (11-27, metres; gadgets) ======================= */
+// EARBUDS: a pebble case ~54 wide, 45 tall, 21 deep, the lid split at 70 %; buds = a round head + a 30 mm stem.
+const EARB_DEF = { show: 'buds' };
+const EARB_PRESETS = [['Earbuds and their case', {}], ['Earbuds case', { show: 'case' }], ['Earbuds case, open', { show: 'open' }]];
+const EARB_TABS = [{ id: 'shape', name: 'Earbuds', rows: [{ k: 'show', l: 'Show', type: 'choice', opts: [['buds', 'Case + two earbuds'], ['case', 'Closed case'], ['open', 'Open case, buds inside']] }] }];
+const earbudsWords = P => P.show === 'case' ? 'A small rounded white earbuds charging case, closed.' : P.show === 'open' ? 'An open rounded earbuds charging case, the lid tipped back and two earbuds sitting inside.' : 'A small rounded earbuds charging case with two stem earbuds lying in front of it.';
+function earbudsMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.054, H = 0.045, D = 0.021, seam = H * 0.7, f = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
+  const pebble = (keep) => { const s = new THREE.SphereGeometry(1, 64, 40), p = s.attributes.position;
+    for (let i = 0; i < p.count; i++) { let y = (Math.max(f(p.getY(i), 0.5), -0.92) + 0.92) / 1.92 * H; y = keep === 'base' ? Math.min(y, seam) : Math.max(y, seam);
+      p.setXYZ(i, f(p.getX(i), 0.5) * W / 2, y, f(p.getZ(i), 0.8) * D / 2); } s.computeVertexNormals(); return s; };
+  add(tagMesh(pebble('base'), 'glass'));
+  const lid = pebble('lid');
+  if (P.show === 'open') { lid.translate(0, -seam, D / 2); const m = add(tagMesh(lid, 'glass')); m.rotation.x = -1.85; m.position.set(0, seam + 0.0004, -D / 2); }
+  else { lid.translate(0, 0.0004, 0); add(tagMesh(lid, 'glass')); }
+  const bud = () => { const b = new THREE.Group(), h = new THREE.SphereGeometry(0.0095, 28, 18); h.scale(1, 0.85, 1.1); b.add(tagMesh(h, 'cap'));
+    const st = new THREE.CapsuleGeometry(0.0034, 0.026, 6, 14); st.translate(0, -0.019, 0.003); b.add(tagMesh(st, 'cap')); return b; };
+  // in the case the heads poke ~10 mm out of the base (a bud is ~40 mm, the base ~31 deep: lower and the stems went
+  // through the floor); lying in front, both stems point the same way (facing each other they read as a dumbbell)
+  if (P.show === 'open') for (const s of [-1, 1]) { const b = bud(); b.position.set(s * 0.012, seam + 0.004, 0); b.rotation.z = -s * 0.12; add(b); }
+  if (P.show === 'buds') for (const [x, z, ry] of [[-0.03, 0.035, 0.25], [0.004, 0.052, -0.2]]) { const b = bud(); b.rotation.set(0, ry, Math.PI / 2); b.position.set(x, 0.0081, D / 2 + z); add(b); }
+  return centreGroup(new THREE.Group().add(g));
+}
+// SMARTWATCH: a square case 38 x 44 x 10.7 mm (or a round one 44 across) lying face up, the straps flat on the table.
+const SWATCH_DEF = { kind: 'square' };
+const SWATCH_PRESETS = [['Smartwatch', {}], ['Round smartwatch', { kind: 'round' }]];
+const SWATCH_TABS = [{ id: 'shape', name: 'Watch', rows: [{ k: 'kind', l: 'Case', type: 'choice', opts: [['square', 'Square'], ['round', 'Round']] }] }];
+const smartwatchWords = P => `A ${P.kind} smartwatch lying face up, a dark glass screen, a crown on the side and a sport strap laid out flat.`;
+function smartwatchMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, T = 0.0107, round = P.kind === 'round', L = round ? 0.022 : 0.022;
+  if (round) { const c = new THREE.CylinderGeometry(0.022, 0.021, T - 0.0015, 64); c.translate(0, (T - 0.0015) / 2, 0); add(tagMesh(c, 'glass'));
+    const bz = new THREE.TorusGeometry(0.0205, 0.0016, 10, 64); bz.rotateX(Math.PI / 2); bz.translate(0, T - 0.0015, 0); add(tagMesh(bz, 'glass'));
+    const sc = new THREE.CylinderGeometry(0.0188, 0.0188, 0.0012, 64); sc.translate(0, T - 0.0012, 0); add(tagMesh(sc, 'liquid')); }
+  else { add(chBox(0.038, T, 0.044, 0.0045, 0, 0, 0, 'glass', 5)); add(chBox(0.0335, 0.0012, 0.0395, 0.0035, 0, T - 0.0009, 0, 'liquid', 4)); }
+  const cr = new THREE.CylinderGeometry(0.0034, 0.0034, 0.0032, 24); cr.rotateZ(Math.PI / 2); cr.translate((round ? 0.022 : 0.019) + 0.0014, T * 0.55, -0.005); add(tagMesh(cr, 'cap'));
+  add(arBox(0.0016, 0.0032, 0.009, 0, (round ? 0.0215 : 0.019) + 0.0005, T * 0.4, 0.008, 'cap'));
+  // the straps: 22 mm wide, 3 mm thick, flat on the table out of both ends; the long one has holes, the short one a buckle
+  for (const s of [-1, 1]) { const len = s > 0 ? 0.11 : 0.085; add(chBox(0.022, 0.003, len, 0.0012, 0, 0, s * (L - 0.004 + len / 2), 'foot', 2)); }
+  for (let i = 0; i < 7; i++) { const h = new THREE.CylinderGeometry(0.0011, 0.0011, 0.0006, 10); h.translate(0, 0.003, L + 0.03 + i * 0.008); add(tagMesh(h, 'label')); }
+  const bk = new THREE.TorusGeometry(0.0115, 0.0012, 6, 24, Math.PI); bk.rotateX(-Math.PI / 2); bk.scale(1, 1, 0.8); bk.translate(0, 0.0032, -(L + 0.075)); add(tagMesh(bk, 'label'));
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= STUDIO (11-26) ======================= */
 // Photo studio gear at real sizes: a light stand (3 legs from a collar ~55 cm up to feet ~50 cm out, braces, a column of
 // 3 telescoping tubes 30/25/20 mm with locking collars, 1.6-2.5 m); softboxes 60 x 90 / 80 x 80 / 30 x 120 / octa 120,
@@ -13679,6 +13721,8 @@ const PROPS = {
   speaker: mkShape('speaker', SPK_DEF, SPK_PRESETS, SPK_TABS, speakerMesh, meshExtent(speakerMesh), speakerWords, speakerOff, GAD_ZONES),
   camera: mkShape('camera', CAM_DEF, CAM_PRESETS, CAM_TABS, cameraMesh, meshExtent(cameraMesh), camPropWords, cameraOff, GAD_ZONES),
   gamepad: Object.assign(mkShape('game controller', GP_DEF, GP_PRESETS, GP_TABS, gamepadMesh, meshExtent(gamepadMesh), gamepadWords, () => false, GAD_ZONES), { view: [15, 45] }),
+  earbuds: mkShape('earbuds', EARB_DEF, EARB_PRESETS, EARB_TABS, earbudsMesh, meshExtent(earbudsMesh), earbudsWords, () => false, GAD_ZONES),
+  smartwatch: Object.assign(mkShape('smartwatch', SWATCH_DEF, SWATCH_PRESETS, SWATCH_TABS, smartwatchMesh, meshExtent(smartwatchMesh), smartwatchWords, () => false, GAD_ZONES), { view: [30, 40] }),
   lipstick: mkShape('lipstick', LS_DEF, LS_PRESETS, LS_TABS, lipstickMesh, meshExtent(lipstickMesh), lipstickWords, lipstickOff, BEAUTY_ZONES),
   soap: mkShape('soap', SOAP_DEF, SOAP_PRESETS, SOAP_TABS, soapMesh, meshExtent(soapMesh), soapWords, () => false, BEAUTY_ZONES),
   pumpbottle: mkShape('pump bottle', PB_DEF, PB_PRESETS, PB_TABS, pumpBottleMesh, meshExtent(pumpBottleMesh), pumpWords, () => false, BEAUTY_ZONES),
@@ -14093,7 +14137,8 @@ const CATS = [
     ['monitor', 'Monitor', 'live'], ['laptop', 'Laptop', 'live'], ['keyboard', 'Keyboard & mouse', 'live'], ['printer', 'Printer', 'live'],
     ['router', 'Wi-Fi router', 'live'], ['server', 'Server rack', 'live']] },
   { id: 'gadgets', grp: 'tech', name: 'Phones & gadgets', note: 'Phones, tablets, headphones, speakers, cameras and game controllers.', props: [
-    ['phone', 'Phone', 'live'], ['tablet', 'Tablet', 'live'], ['headphones', 'Headphones', 'live'], ['speaker', 'Speaker', 'live'], ['camera', 'Camera', 'live'], ['gamepad', 'Game controller', 'live']] },
+    ['phone', 'Phone', 'live'], ['tablet', 'Tablet', 'live'], ['headphones', 'Headphones', 'live'], ['speaker', 'Speaker', 'live'], ['camera', 'Camera', 'live'], ['gamepad', 'Game controller', 'live'],
+    ['earbuds', 'Earbuds', 'live'], ['smartwatch', 'Smartwatch', 'live']] },
   { id: 'cables', grp: 'tech', name: 'Cables & pipes', note: 'A path you shape with sliders: a cable with real plugs, or pipes with elbows, tees and valves.', props: [
     ['cable', 'Cable', 'live'], ['pipe', 'Pipes', 'live']] },
   { id: 'vessels', grp: 'product', name: 'Bottles & vessels', note: 'Lathe shapes: one outline, turned round. Fast and very smooth.', props: [
