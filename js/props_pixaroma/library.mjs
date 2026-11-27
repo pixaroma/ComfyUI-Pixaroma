@@ -7127,6 +7127,80 @@ function pliersMesh(P) {
   g.scale.setScalar(k);
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= WHISK + TAPE MEASURE (11-27, metres; sizes in refs_group2.md #6) ======================= */
+// WHISK: a 12 in balloon whisk, 305 long: a steel handle 100 x 20, wire loops through the tip (each loop in a plane
+// through the axis, 1.4 mm wire), the head 75 across; a French whisk 50 across and longer in the waist; 10 in = x 0.83.
+// It lies with the handle end AND the lowest wire both on the table (the axis tipped up, found by bisection).
+const WHISK_ZONES = 'Zones colours: blue = the steel wires, green = the handle, red = the collar where the wires go in.';
+const WHISK_DEF = { kind: 'balloon', size: '12', wires: 6 };
+const WHISK_PRESETS = [['Balloon whisk', {}], ['French whisk', { kind: 'french' }], ['Small whisk', { size: '10', wires: 4 }]];
+const WHISK_TABS = [{ id: 'shape', name: 'Whisk', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['balloon', 'Balloon'], ['french', 'French (narrow)']] },
+  { k: 'size', l: 'Size', type: 'choice', opts: [['12', '12 in (30 cm)'], ['10', '10 in (25 cm)']] }, srow('wires', 'Wire loops', 4, 8, 1, { int: true })] }];
+const whiskWords = P => `A stainless steel ${P.kind === 'french' ? 'French whisk with a narrow head' : 'balloon whisk'} with ${2 * Math.max(4, Math.min(8, Math.round(P.wires)))} wires and a steel handle, lying on its side.`;
+function whiskMesh(P) {
+  const g = new THREE.Group(), mm = 0.001, N = Math.max(4, Math.min(8, Math.round(P.wires))), WR = 0.7, V2 = (r, t) => new THREE.Vector2(r * mm, t * mm);
+  // the head outline: x along the axis from the collar, r out from it (mm); the tip crosses the axis at a right angle
+  const half = P.kind === 'french' ? [[0, 5.5], [20, 8], [60, 15], [110, 21], [150, 24.5], [178, 22], [196, 14], [204, 6]]
+    : [[0, 5.5], [15, 8.5], [50, 19], [100, 32], [140, 37], [168, 33], [189, 23], [200, 11]];
+  const L = P.kind === 'french' ? 207 : 204, loop = half.concat([[L, 0]], half.slice().reverse().map(([x, r]) => [x, -r]));
+  const flat = new THREE.CatmullRomCurve3(loop.map(([x, r]) => new THREE.Vector3(x, r, 0)), false, 'centripetal').getPoints(240);
+  const HP = [[0, -100], [6.5, -99.6], [9.2, -97.5], [10, -94], [9.7, -60], [8.7, -22], [8.2, -8], [0, -8]];
+  // tip the axis up by a: the lowest point of a ring of radius r at x is x sin a - r cos a; handle end and wire level
+  const lowH = a => Math.min(...HP.map(([r, x]) => x * Math.sin(a) - r * Math.cos(a)));
+  const lowW = a => Math.min(...flat.map(p => p.x * Math.sin(a) - (Math.abs(p.y) + WR) * Math.cos(a)));
+  let lo = 0, hi = 0.4;
+  for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (lowH(m) > lowW(m)) lo = m; else hi = m; }
+  const handle = new THREE.LatheGeometry(HP.map(([r, x]) => V2(r, x)), 40); handle.rotateZ(-Math.PI / 2); g.add(tagMesh(handle, 'foot'));
+  const collar = new THREE.LatheGeometry([V2(0, -9), V2(8.2, -9), V2(9, -7.5), V2(9, -1), V2(6.8, 1.5), V2(0, 1.5)], 40); collar.rotateZ(-Math.PI / 2); g.add(tagMesh(collar, 'cap'));
+  // loop k lies in the plane at angle k PI / N around the axis; k = 0 is upright, so one wire is the lowest
+  for (let k = 0; k < N; k++) { const f = k * Math.PI / N, c = Math.cos(f), s = Math.sin(f);
+    const cu = new THREE.CatmullRomCurve3(loop.map(([x, r]) => new THREE.Vector3(x * mm, r * c * mm, r * s * mm)), false, 'centripetal');
+    g.add(tagMesh(new THREE.TubeGeometry(cu, 200, WR * mm, 8, false), 'glass')); }
+  g.rotation.z = (lo + hi) / 2; g.scale.setScalar(P.size === '10' ? 254 / 305 : 1);
+  return centreGroup(new THREE.Group().add(g));
+}
+// TAPE MEASURE: a 5 m tape (25 mm blade): a case 80 x 80 x 46 standing on its flat bottom, the blade mouth at the front
+// 9 mm up, a rubber grip disc on each side, a lock button on top, a belt clip on the -z side, the steel hook at the
+// blade's end resting on the table; the blade pulls out 0-300 mm. 3 m = the case x 0.75 with a 16 mm blade.
+// an extrude is flat-shaded (every face its own normal: the rounded case showed bands); weld its corners by position,
+// then crease at 40 deg so the rounded walls go smooth and the side faces keep their edge
+function tpSmooth(geo) {
+  const p = geo.attributes.position, keys = new Map(), pos = [], idx = [];
+  for (let i = 0; i < p.count; i++) { const key = `${Math.round(p.getX(i) * 1e6)},${Math.round(p.getY(i) * 1e6)},${Math.round(p.getZ(i) * 1e6)}`;
+    let v = keys.get(key); if (v === undefined) { v = pos.length / 3; keys.set(key, v); pos.push(p.getX(i), p.getY(i), p.getZ(i)); } idx.push(v); }
+  const w = new THREE.BufferGeometry(); w.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  return rkCrease(w, idx, Math.cos(40 * Math.PI / 180));
+}
+const TAPE_ZONES = 'Zones colours: blue = the case, green = the rubber grip on its sides, yellow = the steel blade and its hook, red = the lock button and the belt clip.';
+const TAPE_DEF = { size: '5', out: 0 };
+const TAPE_PRESETS = [['Tape measure', {}], ['Tape measure, pulled out', { out: 150 }], ['Small tape measure', { size: '3' }]];
+const TAPE_TABS = [{ id: 'shape', name: 'Tape measure', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['5', '5 m (25 mm blade)'], ['3', '3 m (16 mm blade)']] }, srow('out', 'Pulled out (mm)', 0, 300, 5, { int: true })] }];
+const tapeWords = P => `A ${P.size === '3' ? '3' : '5'} m tape measure: a rounded case with rubber grips on its sides, a lock button and a belt clip, ${P.out > 10 ? `the steel blade pulled out about ${Math.round(P.out / 10)} cm, its hook at the end` : 'the steel blade in, its hook at the mouth'}.`;
+function tapeMesh(P) {
+  const g = new THREE.Group(), mm = 0.001, k = P.size === '3' ? 0.75 : 1, bw = P.size === '3' ? 16 : 25, out = Math.max(0, Math.min(300, P.out));
+  const X1 = 40 * k, Hc = 80 * k, T = 46 * k, b = 3 * k, by = 9 * k, cv = 2.5 * k, bt = 0.5;
+  // the side outline, inset by the bevel b (the extrude grows it back out by b); corners front-bottom, back-bottom, back-top, front-top
+  const [r0, r1, r2, r3] = [4, 14, 30, 22].map(v => v * k - b), x0 = -X1 + b, x1 = X1 - b, y0 = b, y1 = Hc - b, op = [];
+  // corners as sampled points only: lineTo + absarc left a doubled point at a joint, and the bevel pushed it into a
+  // 0.9 mm spike on the 3 m case's top
+  const arc = (cx, cy, r, a0) => { for (let i = 0; i <= 12; i++) { const a = a0 + Math.PI / 2 * i / 12; op.push(new THREE.Vector2((cx + r * Math.cos(a)) * mm, (cy + r * Math.sin(a)) * mm)); } };
+  arc(x1 - r0, y0 + r0, r0, -Math.PI / 2); arc(x1 - r3, y1 - r3, r3, 0); arc(x0 + r2, y1 - r2, r2, Math.PI / 2); arc(x0 + r1, y0 + r1, r1, Math.PI);
+  const cs = new THREE.ExtrudeGeometry(new THREE.Shape(op), { depth: (T - 2 * b) * mm, bevelEnabled: true, bevelThickness: b * mm, bevelSize: b * mm, bevelSegments: 3 });
+  cs.translate(0, 0, (-T / 2 + b) * mm); g.add(tagMesh(tpSmooth(cs), 'glass'));
+  for (const s of [1, -1]) { const d = new THREE.CylinderGeometry(27 * k * mm, 27 * k * mm, 2 * mm, 48); d.rotateX(Math.PI / 2); d.translate(-4 * k * mm, 42 * k * mm, s * (T / 2 + 0.6) * mm); g.add(tagMesh(d, 'foot')); }
+  g.add(chBox(22 * k * mm, 9 * k * mm, 14 * k * mm, 3 * k * mm, 4 * k * mm, (Hc - 3 * k) * mm, 0, 'cap', 3));
+  // the clip flares out toward its bottom (parallel to the grip disc it took the disc's shade and vanished in clay)
+  const clip = chBox(16 * k * mm, 50 * k * mm, 1.6 * mm, 0.6 * mm, -4 * k * mm, 16 * k * mm, -(T / 2 + 3.6 * k) * mm, 'cap', 2); clip.rotation.x = 0.06; g.add(clip);
+  g.add(chBox(16 * k * mm, 10 * k * mm, 4.5 * k * mm, 1 * mm, -4 * k * mm, 58 * k * mm, -(T / 2 + 1.5 * k) * mm, 'cap', 2));
+  // the blade: a band curved across (edges cv higher than the middle), shape x -> world -z, extruded along world +x
+  const bs = new THREE.Shape(), n = 16, row = (i, up) => { const u = -bw / 2 + bw * i / n; return new THREE.Vector2(u * mm, (by + cv * (2 * u / bw) ** 2 + up) * mm); };
+  bs.moveTo(row(0, 0).x, row(0, 0).y); for (let i = 1; i <= n; i++) bs.lineTo(row(i, 0).x, row(i, 0).y); for (let i = n; i >= 0; i--) bs.lineTo(row(i, bt).x, row(i, bt).y);
+  const bl = new THREE.ExtrudeGeometry(bs, { depth: (out + 6 * k) * mm, bevelEnabled: false }); bl.rotateY(Math.PI / 2); bl.translate((X1 - 6 * k) * mm, 0, 0); g.add(tagMesh(bl, 'label'));
+  // the hook: a plate down to the table at the blade's end, and a lip riveted on the blade's top
+  g.add(chBox(1.2 * mm, (by + cv + 2) * mm, (bw + 2) * mm, 0.4 * mm, (X1 + out + 0.6) * mm, 0, 0, 'label', 2));
+  g.add(chBox(10 * mm, 1.2 * mm, bw * 0.6 * mm, 0.4 * mm, (X1 + out - 4) * mm, (by + bt - 0.2) * mm, 0, 'label', 2));
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= STUDIO (11-26) ======================= */
 // Photo studio gear at real sizes: a light stand (3 legs from a collar ~55 cm up to feet ~50 cm out, braces, a column of
 // 3 telescoping tubes 30/25/20 mm with locking collars, 1.6-2.5 m); softboxes 60 x 90 / 80 x 80 / 30 x 120 / octa 120,
@@ -14816,6 +14890,8 @@ const PROPS = {
   scissors: Object.assign(mkShape('scissors', SCIS_DEF, SCIS_PRESETS, SCIS_TABS, scissorsMesh, meshExtent(scissorsMesh), scissorsWords, () => false, HT_ZONES), { view: [30, 45] }),
   pliers: Object.assign(mkShape('pliers', PLIER_DEF, PLIER_PRESETS, PLIER_TABS, pliersMesh, meshExtent(pliersMesh), pliersWords, () => false, HT_ZONES), { view: [30, 40] }),
   drill: mkShape('cordless drill', DRILL_DEF, DRILL_PRESETS, DRILL_TABS, drillMesh, meshExtent(drillMesh), drillWords, () => false, DRILL_ZONES),
+  whisk: Object.assign(mkShape('whisk', WHISK_DEF, WHISK_PRESETS, WHISK_TABS, whiskMesh, meshExtent(whiskMesh), whiskWords, () => false, WHISK_ZONES), { view: [30, 40] }),
+  tapemeasure: Object.assign(mkShape('tape measure', TAPE_DEF, TAPE_PRESETS, TAPE_TABS, tapeMesh, meshExtent(tapeMesh), tapeWords, () => false, TAPE_ZONES), { view: [35, 25] }),
   guitar: Object.assign(mkShape('guitar', GT_DEF, GT_PRESETS, GT_TABS, guitarMesh, meshExtent(guitarMesh), guitarWords, () => false, MUS_ZONES), { view: [25, 50] }),
   mic: mkShape('microphone', MC_DEF, MC_PRESETS, MC_TABS, micMesh, meshExtent(micMesh), micWords, () => false, MUS_ZONES),
   drum: mkShape('drum', DR_DEF, DR_PRESETS, DR_TABS, drumMesh, meshExtent(drumMesh), drumWords, () => false, MUS_ZONES),
@@ -15145,7 +15221,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   cd: 'disc music', sushi: 'nigiri maki japanese', pizza: 'italian', burger: 'hamburger cheeseburger', croissant: 'pastry bakery breakfast',
   avocado: 'fruit', tomato: 'vegetable', eggs: 'egg carton egg cup boiled breakfast', lightbulb: 'lamp edison filament globe idea', mokapot: 'coffee bialetti stovetop espresso', cheese: 'emmental swiss brie camembert gouda wedge wheel dairy', chocolate: 'candy sweets cocoa', strawberry: 'fruit berry berries', drill: 'power tool driver screwdriver dewalt makita', scissors: 'shears cut office craft', pliers: 'tool pincers knipex', cherries: 'cherry fruit', grapes: 'grape fruit vine wine', cookie: 'biscuit chocolate chip baked', frenchpress: 'coffee cafetiere plunger bodum', knifeblock: 'knives', hairbrush: 'comb brush', toothbrush: 'dental', soap: 'bathroom', belt: 'leather',
   bag: 'handbag purse tote clutch satchel', jewellery: 'jewelry necklace pendant earring earrings hoops studs chain', razor: 'shaving shaver',
-  lunchbox: 'bento lunch box food container', boot: 'boots shoe shoes chelsea ankle footwear', orchid: 'flower flowers phalaenopsis houseplant plant' };
+  lunchbox: 'bento lunch box food container', boot: 'boots shoe shoes chelsea ankle footwear', orchid: 'flower flowers phalaenopsis houseplant plant',
+  whisk: 'whip beater balloon baking kitchen', tapemeasure: 'measuring tape tape rule ruler stanley tool' };
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -15171,7 +15248,7 @@ const CATS = [
   { id: 'kitchen', grp: 'home', name: 'Kitchen & tableware', note: 'Plates, pans, kettles, knives, boards, glasses and cutlery at real kitchen sizes.', props: [
     ['plate', 'Plate', 'live'], ['pan', 'Pan & pot', 'live'], ['kettle', 'Kettle', 'live'], ['knife', 'Kitchen knife', 'live'], ['board', 'Cutting board', 'live'],
     ['glass', 'Drinking glass', 'live'], ['cutlery', 'Fork & spoon', 'live'], ['shakers', 'Salt, pepper & mill', 'live'], ['rollingpin', 'Rolling pin', 'live'],
-    ['ladle', 'Ladle', 'live'], ['turner', 'Turner (spatula)', 'live'], ['squeezebottle', 'Squeeze bottle', 'live'], ['knifeblock', 'Knife block', 'live'], ['lunchbox', 'Lunch box', 'live']] },
+    ['ladle', 'Ladle', 'live'], ['turner', 'Turner (spatula)', 'live'], ['squeezebottle', 'Squeeze bottle', 'live'], ['knifeblock', 'Knife block', 'live'], ['lunchbox', 'Lunch box', 'live'], ['whisk', 'Whisk', 'live']] },
   { id: 'appliances', grp: 'home', name: 'Kitchen appliances', note: 'Toaster, coffee maker, microwave, fridge and blender at real sizes.', props: [
     ['toaster', 'Toaster', 'live'], ['coffee', 'Coffee maker', 'live'], ['microwave', 'Microwave', 'live'], ['fridge', 'Fridge', 'live'], ['blender', 'Blender', 'live']] },
   { id: 'bathroom', grp: 'home', name: 'Bathroom', note: 'Sink, bathtub, toilet, towel stand and floor mirror at real sizes.', props: [
@@ -15240,7 +15317,7 @@ const CATS = [
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
     ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
-    ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live']] },
+    ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
     ['canyon', 'Canyon', 'test'], ['corridor', 'Corridor', 'test'], ['ftower', 'Tower', 'test'], ['plateau', 'Plateau', 'test']] },
   { id: 'wheels', grp: 'story', name: 'Wheels & travel', note: 'Bicycle, suitcase, kick scooter and shopping cart at real sizes.', props: [
