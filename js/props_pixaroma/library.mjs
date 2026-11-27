@@ -7102,7 +7102,9 @@ function scissorsMesh(P) {
     const [cx, cy, rx, ry, hx, hy] = s > 0 ? [-66, 16, 32, 16, 24, 9.5] : [-54, -15, 21, 14, 14, 8.5];
     part.add(tagMesh(htExt(htEllipse(cx, cy, rx, ry), [htEllipse(cx, cy, hx, hy)], 0, 9, 1.5), 'foot'));
     part.add(tagMesh(htExt(s > 0 ? [[-8, -5], [-6, 7], [-38, 16 - 4], [-40, 4]] : [[-8, 5], [-6, -7], [-34, -16 + 4], [-36, -4]], null, 0, 9, 1.5), 'foot'));
-    part.rotation.y = s * half; g.add(part); }
+    // z' = -x sin + z cos: the s = 1 blade lies on +z, so it opens with a NEGATIVE angle (with +s * half the blades
+    // crossed over and the two loops landed on each other)
+    part.rotation.y = -s * half; g.add(part); }
   const sc = new THREE.CylinderGeometry(0.0042, 0.0042, 0.0058, 20); sc.translate(0, 0.0029, 0); g.add(tagMesh(sc, 'cap'));
   return centreGroup(new THREE.Group().add(g));
 }
