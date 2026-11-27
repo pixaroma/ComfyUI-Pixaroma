@@ -5821,6 +5821,77 @@ function deodorantMesh(P) {
     oval(top, 'liquid', 0, HB); oval(capProf, 'cap', P.w + 0.006, 0); }
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= KITCHEN STAPLES (11-27, metres; sizes in refs_group1.md #9-11) ======================= */
+const KST_ZONES = 'Zones colours: blue = the main body (glass, wood, the bowl or the blade), red = caps, heads and handles, green = metal knobs, collars and necks, yellow = holes and slots.';
+const SHAKE_DEF = { kind: 'pair' };
+const SHAKE_PRESETS = [['Salt and pepper shakers', {}], ['Pepper mill', { kind: 'mill' }], ['Pepper mill and shakers', { kind: 'set' }]];
+const SHAKE_TABS = [{ id: 'shape', name: 'Shakers', rows: [{ k: 'kind', l: 'Show', type: 'choice', opts: [['pair', 'Two glass shakers'], ['mill', 'Wooden pepper mill'], ['set', 'Mill + shakers']] }] }];
+const shakersWords = P => P.kind === 'mill' ? 'A tall turned wooden pepper mill with a knob on top.' : P.kind === 'set' ? 'A tall wooden pepper mill beside a pair of glass salt and pepper shakers with domed metal caps.' : 'A pair of glass salt and pepper shakers with domed metal caps.';
+function shakersMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = y => new THREE.Vector2(0, y);
+  const shaker = (x, holes) => { const R = 0.019, H = 0.082, hd = 0.02;
+    const b = new THREE.LatheGeometry([O(0), V(R - 0.002, 0), V(R, 0.002), V(R * 0.92, H - 0.004), V(R * 0.9, H), O(H)], 48); b.translate(x, 0, 0); add(tagMesh(b, 'glass'));
+    const dp = [V(R * 0.97, 0)]; for (let i = 1; i <= 10; i++) { const a = Math.PI / 2 * i / 10; dp.push(i === 10 ? O(hd) : V(R * 0.97 * Math.cos(a), hd * Math.sin(a))); }
+    const d = new THREE.LatheGeometry(dp, 48); d.translate(x, H - 0.004, 0); add(tagMesh(d, 'cap'));
+    holes.forEach(([r, a]) => { const y = H - 0.004 + hd * Math.sqrt(Math.max(0, 1 - (r / (R * 0.97)) ** 2)), h = new THREE.CylinderGeometry(0.0009, 0.0009, 0.0012, 10);
+      h.translate(x + r * Math.cos(a), y - 0.0003, r * Math.sin(a)); add(tagMesh(h, 'label')); }); };
+  const ring = (n, r) => Array.from({ length: n }, (_, i) => [r, i * 2 * Math.PI / n]);
+  const mill = (x) => { const k = 0.22 / 0.224, pts = [[0, 0], [0.035, 0], [0.035, 0.028], [0.032, 0.033], [0.033, 0.04], [0.029, 0.08], [0.027, 0.11], [0.029, 0.15], [0.032, 0.175],
+      [0.031, 0.188], [0.029, 0.19]].map(([a, b]) => a === 0 ? O(b * k) : V(a * k, b * k));
+    pts.push(O(0.19 * k)); const b = new THREE.LatheGeometry(pts, 56); b.translate(x, 0, 0); add(tagMesh(b, 'glass'));
+    const hp = [O(0.191 * k), V(0.03 * k, 0.191 * k), V(0.03 * k, 0.203 * k), V(0.024 * k, 0.211 * k), O(0.212 * k)]; const h = new THREE.LatheGeometry(hp, 56); h.translate(x, 0, 0); add(tagMesh(h, 'cap'));
+    const kn = new THREE.LatheGeometry([O(0.211 * k), V(0.007 * k, 0.211 * k), V(0.009 * k, 0.219 * k), V(0.005 * k, 0.224 * k), O(0.2245 * k)], 32); kn.translate(x, 0, 0); add(tagMesh(kn, 'foot')); };
+  if (P.kind !== 'mill') { shaker(-0.024, [[0, 0], ...ring(6, 0.0065)]); shaker(0.024, [[0.004, 0], [0.004, 2.09], [0.004, 4.19]]); }
+  if (P.kind !== 'pair') mill(P.kind === 'set' ? -0.084 : 0);
+  return centreGroup(new THREE.Group().add(g));
+}
+const RPIN_DEF = { kind: 'french', len: 0.5 };
+const RPIN_PRESETS = [['French rolling pin', {}], ['Rolling pin with handles', { kind: 'handled', len: 0.45 }], ['Short French pin', { len: 0.4 }]];
+const RPIN_TABS = [{ id: 'shape', name: 'Rolling pin', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['french', 'French (tapered)'], ['handled', 'With handles']] }, srow('len', 'Length', 0.3, 0.55, 0.005)] }];
+const rollingPinWords = P => P.kind === 'handled' ? 'A wooden rolling pin with two turned handles, lying on its side.' : 'A long tapered French rolling pin lying on its side.';
+function rollingPinMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = y => new THREE.Vector2(0, y), L = P.len;
+  const lie = (pts, zone, R) => { const l = new THREE.LatheGeometry(pts, 48); l.rotateZ(Math.PI / 2); l.translate(0, R, 0); return add(tagMesh(l, zone)); };
+  if (P.kind === 'handled') { const R = 0.0255, B = L * 0.56, hl = (L - B) / 2 - 0.003;
+    lie([O(-B / 2), V(R - 0.003, -B / 2), V(R, -B / 2 + 0.003), V(R, B / 2 - 0.003), V(R - 0.003, B / 2), O(B / 2)], 'glass', R);
+    for (const s of [-1, 1]) { const y0 = s * (B / 2 + 0.003), q = (t) => y0 + s * t, pts = [O(q(-0.003)), V(0.006, q(-0.003)), V(0.01, q(0.004)), V(0.009, q(0.01)), V(0.013, q(hl * 0.45)), V(0.0135, q(hl * 0.8)), V(0.011, q(hl - 0.004)), V(0.006, q(hl)), O(q(hl + 0.0005))];
+      lie(s > 0 ? pts : pts.reverse(), 'cap', R); }
+  } else { const Rc = 0.022, Re = 0.0125, pts = [O(-L / 2), V(Re * 0.75, -L / 2), V(Re, -L / 2 + 0.003)];
+    for (let i = 1; i < 24; i++) { const t = -1 + 2 * i / 24; pts.push(V(Rc - (Rc - Re) * t * t, t * (L / 2 - 0.003))); }
+    pts.push(V(Re, L / 2 - 0.003), V(Re * 0.75, L / 2), O(L / 2)); lie(pts, 'glass', Rc); }
+  return centreGroup(new THREE.Group().add(g));
+}
+const LADLE_DEF = { bowl: 0.092, len: 0.31 };
+const LADLE_PRESETS = [['Soup ladle', {}], ['Small sauce ladle', { bowl: 0.065, len: 0.24 }], ['Big stock ladle', { bowl: 0.11, len: 0.36 }]];
+const LADLE_TABS = [{ id: 'shape', name: 'Ladle', rows: [srow('bowl', 'Bowl width', 0.05, 0.13, 0.001), srow('len', 'Overall length', 0.2, 0.42, 0.005)] }];
+const ladleWords = P => 'A metal ladle lying on its back, a deep round bowl and a long curved handle resting on the table.';
+function ladleMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = y => new THREE.Vector2(0, y), R = P.bowl / 2, D = R * 0.85, t = 0.0012;
+  const out = [O(0)], inn = []; for (let i = 1; i <= 14; i++) { const a = Math.PI / 2 * i / 14; out.push(V(R * Math.sin(a), D * (1 - Math.cos(a)))); }
+  for (let i = 14; i >= 0; i--) { const a = Math.PI / 2 * i / 14; inn.push(i === 0 ? O(t) : V((R - t) * Math.sin(a), t + (D - t) * (1 - Math.cos(a)))); }
+  add(tagMesh(new THREE.LatheGeometry(out.concat(inn), 56), 'glass'));
+  const hr = 0.0042, L = P.len - 2 * R, c = new THREE.CatmullRomCurve3([   // overall = bowl (2R) + handle beyond the rimnew THREE.Vector3(R - 0.002, D - 0.002, 0), new THREE.Vector3(R + L * 0.12, D + 0.022, 0),
+    new THREE.Vector3(R + L * 0.45, D * 0.75 + 0.012, 0), new THREE.Vector3(R + L * 0.82, hr + 0.012, 0), new THREE.Vector3(R + L - hr, hr, 0)]);
+  add(tagMesh(new THREE.TubeGeometry(c, 64, hr, 12, false), 'cap'));
+  const e = new THREE.SphereGeometry(hr, 12, 8), ep = c.getPoint(1); e.translate(ep.x, ep.y, ep.z); add(tagMesh(e, 'cap'));
+  return centreGroup(new THREE.Group().add(g));
+}
+const TURN_DEF = { slots: 'yes', blade: 0.085 };
+const TURN_PRESETS = [['Slotted turner', {}], ['Solid turner', { slots: 'no' }], ['Wide fish turner', { blade: 0.1 }]];
+const TURN_TABS = [{ id: 'shape', name: 'Turner', rows: [{ k: 'slots', l: 'Slots', type: 'choice', opts: [['yes', 'Slotted'], ['no', 'Solid']] }, srow('blade', 'Blade width', 0.06, 0.11, 0.001)] }];
+const turnerWords = P => `A ${P.slots === 'yes' ? 'slotted ' : ''}kitchen turner (spatula) lying flat: a wide thin blade, a bent metal neck and a handle resting on the table.`;
+function turnerMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, hw = P.blade / 2, s = new THREE.Shape();
+  s.moveTo(0, -0.015); s.lineTo(-0.095, -hw); s.quadraticCurveTo(-0.11, -hw, -0.11, -hw + 0.012); s.lineTo(-0.11, hw - 0.012); s.quadraticCurveTo(-0.11, hw, -0.095, hw); s.lineTo(0, 0.015); s.closePath();
+  if (P.slots === 'yes') for (const vc of [-0.0215, -0.0075, 0.0075, 0.0215].map(v => v * hw / 0.0425)) { const h = new THREE.Path();
+    h.moveTo(-0.09, vc - 0.0025); h.lineTo(-0.045, vc - 0.0025); h.absarc(-0.045, vc, 0.0025, -Math.PI / 2, Math.PI / 2, false); h.lineTo(-0.09, vc + 0.0025); h.absarc(-0.09, vc, 0.0025, Math.PI / 2, Math.PI * 1.5, false); s.holes.push(h); }
+  const bl = new THREE.ExtrudeGeometry(s, { depth: 0.002, bevelEnabled: false, curveSegments: 8 }); bl.rotateX(-Math.PI / 2); add(tagMesh(bl, 'glass'));
+  const nk = new THREE.CatmullRomCurve3([new THREE.Vector3(-0.004, 0.001, 0), new THREE.Vector3(0.02, 0.006, 0), new THREE.Vector3(0.045, 0.024, 0), new THREE.Vector3(0.066, 0.03, 0)]);
+  add(tagMesh(new THREE.TubeGeometry(nk, 24, 0.0035, 10, false), 'foot'));
+  const HL = 0.165, a = Math.atan2(0.007 - 0.03, HL), hd = chBox(HL, 0.014, 0.022, 0.006, 0, -0.007, 0, 'cap', 4), hg = new THREE.Group(); hg.add(hd);   // overall ~340 mm
+  hg.rotation.z = a; hg.position.set(0.06 + HL / 2 * Math.cos(a), 0.03 + HL / 2 * Math.sin(a), 0); add(hg);
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= STUDIO (11-26) ======================= */
 // Photo studio gear at real sizes: a light stand (3 legs from a collar ~55 cm up to feet ~50 cm out, braces, a column of
 // 3 telescoping tubes 30/25/20 mm with locking collars, 1.6-2.5 m); softboxes 60 x 90 / 80 x 80 / 30 x 120 / octa 120,
@@ -13439,6 +13510,10 @@ const PROPS = {
   soap: mkShape('soap', SOAP_DEF, SOAP_PRESETS, SOAP_TABS, soapMesh, meshExtent(soapMesh), soapWords, () => false, BEAUTY_ZONES),
   pumpbottle: mkShape('pump bottle', PB_DEF, PB_PRESETS, PB_TABS, pumpBottleMesh, meshExtent(pumpBottleMesh), pumpWords, () => false, BEAUTY_ZONES),
   deodorant: mkShape('deodorant stick', DO_DEF, DO_PRESETS, DO_TABS, deodorantMesh, meshExtent(deodorantMesh), deoWords, () => false, BEAUTY_ZONES),
+  shakers: mkShape('salt and pepper shakers', SHAKE_DEF, SHAKE_PRESETS, SHAKE_TABS, shakersMesh, meshExtent(shakersMesh), shakersWords, () => false, KST_ZONES),
+  rollingpin: mkShape('rolling pin', RPIN_DEF, RPIN_PRESETS, RPIN_TABS, rollingPinMesh, meshExtent(rollingPinMesh), rollingPinWords, () => false, KST_ZONES),
+  ladle: mkShape('ladle', LADLE_DEF, LADLE_PRESETS, LADLE_TABS, ladleMesh, meshExtent(ladleMesh), ladleWords, () => false, KST_ZONES),
+  turner: mkShape('kitchen turner', TURN_DEF, TURN_PRESETS, TURN_TABS, turnerMesh, meshExtent(turnerMesh), turnerWords, () => false, KST_ZONES),
   softbox: mkShape('softbox', SB_DEF, SB_PRESETS, SB_TABS, softboxMesh, meshExtent(softboxMesh), softboxWords, softboxOff, STU_ZONES),
   tripod: mkShape('tripod', TP_DEF, TP_PRESETS, TP_TABS, tripodMesh, meshExtent(tripodMesh), tripodWords, () => false, STU_ZONES),
   backdrop: mkShape('paper backdrop', BD_DEF, BD_PRESETS, BD_TABS, backdropMesh, meshExtent(backdropMesh), backdropWords, () => false, STU_ZONES),
@@ -13805,7 +13880,8 @@ const CATS = [
     ['wardrobe', 'Wardrobe', 'live'], ['nightstand', 'Nightstand', 'live'], ['dresser', 'Chest of drawers', 'live'], ['bookshelf', 'Bookshelf', 'live'], ['lamp', 'Lamp', 'live']] },
   { id: 'kitchen', grp: 'home', name: 'Kitchen & tableware', note: 'Plates, pans, kettles, knives, boards, glasses and cutlery at real kitchen sizes.', props: [
     ['plate', 'Plate', 'live'], ['pan', 'Pan & pot', 'live'], ['kettle', 'Kettle', 'live'], ['knife', 'Kitchen knife', 'live'], ['board', 'Cutting board', 'live'],
-    ['glass', 'Drinking glass', 'live'], ['cutlery', 'Fork & spoon', 'live']] },
+    ['glass', 'Drinking glass', 'live'], ['cutlery', 'Fork & spoon', 'live'], ['shakers', 'Salt, pepper & mill', 'live'], ['rollingpin', 'Rolling pin', 'live'],
+    ['ladle', 'Ladle', 'live'], ['turner', 'Turner (spatula)', 'live']] },
   { id: 'appliances', grp: 'home', name: 'Kitchen appliances', note: 'Toaster, coffee maker, microwave, fridge and blender at real sizes.', props: [
     ['toaster', 'Toaster', 'live'], ['coffee', 'Coffee maker', 'live'], ['microwave', 'Microwave', 'live'], ['fridge', 'Fridge', 'live'], ['blender', 'Blender', 'live']] },
   { id: 'bathroom', grp: 'home', name: 'Bathroom', note: 'Sink, bathtub, toilet, towel stand and floor mirror at real sizes.', props: [
