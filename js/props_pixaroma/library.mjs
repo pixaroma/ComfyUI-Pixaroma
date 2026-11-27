@@ -6930,6 +6930,95 @@ function cookieMesh(P) {
     for (const [geo, z] of parts) { geo.rotateY(i * 1.7); geo.translate(dx, y, dz); g.add(tagMesh(geo, z)); } y += peak; }
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= STRAWBERRY, CHERRIES, GRAPES (11-27, metres; sizes in refs_group2.md #7) ======================= */
+const BERRY_ZONES = 'Zones colours: blue = the skin, purple = the cut flesh, red = the pale core, green = leaves and stems.';
+// STRAWBERRY: 40 long, 34 wide at the shoulder (75 % of the way from the tip), ~140 seeds in little dimples on a spiral,
+// nine sepals lying on the shoulder and a short stem; lying the way a cone lies (on its side and its tip)
+const STRAW_DEF = { show: 'one' };
+const STRAW_PRESETS = [['Strawberry', {}], ['Three strawberries', { show: 'three' }], ['Strawberry cut in half', { show: 'half' }]];
+const STRAW_TABS = [{ id: 'shape', name: 'Strawberry', rows: [{ k: 'show', l: 'Show', type: 'choice', opts: [['one', 'One strawberry'], ['three', 'Three strawberries'], ['half', 'Cut in half']] }] }];
+const strawWords = P => P.show === 'three' ? 'Three ripe red strawberries with green leafy tops lying together.'
+  : P.show === 'half' ? 'A ripe strawberry cut in half lengthwise, lying cut side up, a pale core in the red flesh.' : 'A ripe red strawberry lying on its side, tiny seeds in its skin and a green leafy top.';
+function strawBody(half) {   // tip at y 0, the top at L; returns [geo, zone] parts in that upright frame + the outline
+  const L = 0.04, Rm = 0.017, prof = [];
+  for (let i = 0; i <= 80; i++) { const t = (1 - Math.cos(Math.PI * i / 80)) / 2; let r = t <= 0.75 ? Rm * Math.pow(Math.sin(Math.PI / 2 * t / 0.75), 0.85) : Rm * Math.sqrt(Math.max(0, 1 - ((t - 0.75) / 0.25) ** 2));
+    let y = t * L; if (t > 0.85) y -= 0.002 * Math.exp(-((r / (0.35 * Rm)) ** 2)); if (i === 0 || i === 80) r = 0; prof.push(new THREE.Vector2(r, y)); }
+  const body = new THREE.LatheGeometry(prof, half ? 60 : 120, 0, half ? Math.PI : Math.PI * 2), p = body.attributes.position, seeds = [];
+  for (let k = 0; k < 140; k++) seeds.push([0.06 + 0.86 * (k + 0.5) / 140, (k * 2.39996) % (Math.PI * 2)]);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z); if (r < 1e-5) continue;
+    const th = Math.atan2(x, z), t = y / L; let d = 0;
+    for (const [ts, seedTh] of seeds) { let dth = Math.abs(th - (seedTh > Math.PI ? seedTh - Math.PI * 2 : seedTh)); if (dth > Math.PI) dth = Math.PI * 2 - dth; const ds2 = (dth * r) ** 2 + ((t - ts) * L) ** 2;
+      // a dimple ~1.6 mm across, 0.35 deep, with the seed as a small bump in it (0.6 mm / 1.1 mm read as craters)
+      if (ds2 < 6e-6) d += 0.00035 * Math.exp(-ds2 / 6.4e-7) - 0.0002 * Math.exp(-ds2 / 1.2e-7); }
+    const k = (r - d) / r; p.setX(i, x * k); p.setZ(i, z * k); }
+  body.computeVertexNormals();
+  return { body, prof, L, Rm };
+}
+function strawCalyx(L, Rm) {   // the sepals over the shoulder + the stem, in the upright frame
+  const parts = [];
+  for (let k = 0; k < 9; k++) { const a = k * 2 * Math.PI / 9 + 0.2, dx = Math.sin(a), dz = Math.cos(a), out = Rm * (0.8 + 0.25 * ((k * 5) % 3) / 2);
+    const c = new THREE.CatmullRomCurve3([new THREE.Vector3(0, L - 0.0015, 0), new THREE.Vector3(dx * out * 0.5, L - 0.0002, dz * out * 0.5), new THREE.Vector3(dx * out, L - 0.006, dz * out)]);
+    parts.push([leafStrip(c, 0.0022, 10), 'foot']); }
+  const st = new THREE.CylinderGeometry(0.0011, 0.0014, 0.011, 10); st.rotateZ(0.25); st.translate(-0.0012, L + 0.003, 0); parts.push([st, 'foot']);
+  return parts;
+}
+function strawberryMesh(P) {
+  const g = new THREE.Group();
+  if (P.show === 'half') {
+    // the x >= 0 half laid cut face up (axis along x), a flat flesh face and a raised pale core
+    const { body, prof, L, Rm } = strawBody(true); body.rotateZ(-Math.PI / 2); g.add(tagMesh(body, 'glass'));
+    const sh = new THREE.Shape(); prof.forEach((v, i) => (i ? sh.lineTo(v.y, v.x) : sh.moveTo(v.y, v.x))); for (let i = prof.length - 2; i > 0; i--) sh.lineTo(prof[i].y, -prof[i].x); sh.closePath();
+    const face = new THREE.ShapeGeometry(sh, 16); face.rotateX(-Math.PI / 2); face.translate(0, 0.0002, 0); g.add(tagMesh(face, 'liquid'));
+    const core = new THREE.SphereGeometry(1, 32, 8, 0, Math.PI * 2, 0, Math.PI / 2); core.scale(L * 0.33, 0.0007, Rm * 0.22); core.translate(L * 0.62, 0.0002, 0); g.add(tagMesh(core, 'cap'));
+    const cal = strawCalyx(L, Rm); for (const [geo, z] of cal) { geo.rotateZ(-Math.PI / 2); geo.translate(0, 0.0002, 0); g.add(tagMesh(geo, z)); }
+    return centreGroup(new THREE.Group().add(g));
+  }
+  const n = P.show === 'three' ? 3 : 1;
+  for (let i = 0; i < n; i++) {
+    const { body, L, Rm } = strawBody(false), parts = [[body, 'glass'], ...strawCalyx(L, Rm)];
+    // lying: the floor line runs from the tip to the round shoulder (centre at 0.75 L, radius Rm), like a cone on its side
+    const Q = [0.0006, 0.001], C = [0, 0.75 * L], dx = C[0] - Q[0], dy = C[1] - Q[1], d = Math.hypot(dx, dy), beta = Math.atan2(dy, dx) - Math.asin(Rm / d);
+    const [ox, oz, yaw] = n === 1 ? [0, 0, 0.4] : [[-0.024, 0.014, 0.3], [0.024, 0.014, -0.9], [0, -0.028, 2.1]][i];
+    for (const [geo, z] of parts) { geo.rotateZ(-beta); geo.rotateY(yaw); geo.translate(ox, 0, oz); g.add(tagMesh(geo, z)); }
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
+// CHERRIES: ~26 mm, a dimple where the stem goes in; a pair's thin stems (45 mm) arch up and meet over them
+const CHERRY_DEF = { show: 'pair' };
+const CHERRY_PRESETS = [['Pair of cherries', {}], ['One cherry', { show: 'one' }]];
+const CHERRY_TABS = [{ id: 'shape', name: 'Cherries', rows: [{ k: 'show', l: 'Show', type: 'choice', opts: [['pair', 'A pair'], ['one', 'One cherry']] }] }];
+const cherryWords = P => P.show === 'one' ? 'A single shiny dark red cherry with a long thin stem.' : 'A pair of shiny dark red cherries joined by their long thin stems arching over them.';
+function cherriesMesh(P) {
+  const g = new THREE.Group(), add = (geo, z) => g.add(tagMesh(geo, z)), r = 0.013, pair = P.show !== 'one';
+  const fruit = () => { const s = new THREE.SphereGeometry(r, 40, 28), q = s.attributes.position;
+    for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), up = y / r, k = 1 - 0.16 * Math.exp(-(((1 - up) / 0.12) ** 2)) - 0.05 * Math.max(0, -up) ** 2; q.setXYZ(i, x * (1 + 0.04 * up), y * k, z * (1 + 0.04 * up)); }
+    s.computeVertexNormals(); s.translate(0, r * 0.95, 0); return s; };
+  const xs = pair ? [-0.0165, 0.0165] : [0], top = new THREE.Vector3(pair ? 0.002 : 0.01, 0.062, pair ? -0.004 : 0);
+  xs.forEach((x, i) => { const f = fruit(); f.translate(x, 0, i ? 0.004 : 0); add(f, 'glass');
+    const c = new THREE.CatmullRomCurve3([new THREE.Vector3(x, 2 * r * 0.95 * 0.86, i ? 0.004 : 0), new THREE.Vector3(x * 0.8, 0.04, i ? 0.003 : 0), new THREE.Vector3(x * 0.35 + top.x * 0.5, 0.056, top.z * 0.5), top]);
+    add(new THREE.TubeGeometry(c, 30, 0.0008, 6, false), 'foot'); });
+  const knot = new THREE.SphereGeometry(0.0016, 10, 8); knot.translate(top.x, top.y, top.z); add(knot, 'foot');
+  return centreGroup(new THREE.Group().add(g));
+}
+// GRAPES: a bunch ~160 long, ~90 across the shoulder, ~45 berries 19 x 21 packed so each one touches another, on a
+// main stalk with a stalklet to every berry; lying on its side
+const GRAPE_DEF = { size: 1 };
+const GRAPE_PRESETS = [['Bunch of grapes', {}], ['Small bunch of grapes', { size: 0.7 }]];
+const GRAPE_TABS = [{ id: 'shape', name: 'Grapes', rows: [srow('size', 'Bunch size', 0.6, 1.3, 0.01)] }];
+const grapeWords = P => `A ${P.size < 0.8 ? 'small ' : ''}bunch of grapes lying on its side, round berries packed on a branching stem.`;
+function grapesMesh(P) {
+  const g = new THREE.Group(), rnd = rng(17), rb = 0.0095, Lb = 0.16 * P.size, W = 0.045 * Math.sqrt(P.size), want = Math.round(45 * P.size);
+  const rmax = d => W * Math.pow(Math.max(0, 1 - d / (Lb * 1.06)), 0.7), cs = [new THREE.Vector3(0, -rb, 0)];
+  for (let t = 0; t < 6000 && cs.length < want; t++) { const d = rb + (Lb - 2 * rb) * rnd(), a = rnd() * Math.PI * 2, rr = Math.max(0, rmax(d) - rb * 0.6) * Math.sqrt(rnd()), p = new THREE.Vector3(Math.cos(a) * rr, -d, Math.sin(a) * rr);
+    let near = 9; for (const c of cs) near = Math.min(near, c.distanceTo(p)); if (near >= 2 * rb * 0.95 && near <= 2 * rb * 1.04) cs.push(p); }
+  const berries = [], stalks = [];
+  for (const c of cs) { const s = new THREE.SphereGeometry(rb, 18, 12); s.scale(1, 1.1, 1); s.translate(c.x, c.y, c.z); berries.push(s);
+    const a = new THREE.Vector3(0, Math.min(-0.004, c.y + rb * 0.8), 0); if (c.distanceTo(a) > 1e-4) stalks.push(new THREE.TubeGeometry(new THREE.LineCurve3(a, c), 2, 0.0008, 5, false)); }
+  stalks.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.004, 0.022, 0), new THREE.Vector3(0, 0.006, 0), new THREE.Vector3(0, -Lb * 0.75, 0)]), 30, 0.0018, 8, false));
+  const bm = tcMerge(berries), sm = tcMerge(stalks), lie = new THREE.Group(); lie.add(tagMesh(bm, 'glass'), tagMesh(sm, 'foot'));
+  lie.rotation.z = Math.PI / 2 - 0.08; lie.rotation.y = 0.5; g.add(lie);
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= STUDIO (11-26) ======================= */
 // Photo studio gear at real sizes: a light stand (3 legs from a collar ~55 cm up to feet ~50 cm out, braces, a column of
 // 3 telescoping tubes 30/25/20 mm with locking collars, 1.6-2.5 m); softboxes 60 x 90 / 80 x 80 / 30 x 120 / octa 120,
@@ -14557,6 +14646,9 @@ const PROPS = {
   burger: mkShape('burger', BURG_DEF, BURG_PRESETS, BURG_TABS, burgerMesh, meshExtent(burgerMesh), burgerWords, () => false, FOOD_ZONES),
   pizza: Object.assign(mkShape('pizza', PIZ_DEF, PIZ_PRESETS, PIZ_TABS, pizzaMesh, meshExtent(pizzaMesh), pizzaWords, () => false, FOOD_ZONES), { view: [30, 40] }),
   sushi: Object.assign(mkShape('sushi', SUSHI_DEF, SUSHI_PRESETS, SUSHI_TABS, sushiMesh, meshExtent(sushiMesh), sushiWords, () => false, FOOD_ZONES), { view: [30, 30] }),
+  strawberry: Object.assign(mkShape('strawberry', STRAW_DEF, STRAW_PRESETS, STRAW_TABS, strawberryMesh, meshExtent(strawberryMesh), strawWords, () => false, BERRY_ZONES), { view: [30, 25] }),
+  cherries: Object.assign(mkShape('cherries', CHERRY_DEF, CHERRY_PRESETS, CHERRY_TABS, cherriesMesh, meshExtent(cherriesMesh), cherryWords, () => false, BERRY_ZONES), { view: [30, 15] }),
+  grapes: Object.assign(mkShape('grapes', GRAPE_DEF, GRAPE_PRESETS, GRAPE_TABS, grapesMesh, meshExtent(grapesMesh), grapeWords, () => false, BERRY_ZONES), { view: [30, 28] }),
   eggs: Object.assign(mkShape('egg', EGG_DEF, EGG_PRESETS, EGG_TABS, eggsMesh, meshExtent(eggsMesh), eggWords, () => false, EGG_ZONES), { view: [30, 22] }),
   orchid: mkShape('orchid in a pot', ORC_DEF, ORC_PRESETS, ORC_TABS, orchidMesh, meshExtent(orchidMesh), orchidWords, () => false, ORCHID_ZONES),
   tulips: mkShape('tulips in a vase', TUL_DEF, TUL_PRESETS, TUL_TABS, tulipsMesh, meshExtent(tulipsMesh), tulipWords, () => false, TULIP_ZONES),
@@ -14940,7 +15032,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   shakers: 'salt pepper mill grinder', squeezebottle: 'ketchup mustard sauce', keys: 'key keychain', wallet: 'purse card holder leather',
   smartwatch: 'watch wearable', earbuds: 'headphones wireless', handheld: 'game console gaming', drone: 'quadcopter', vinyl: 'record lp music',
   cd: 'disc music', sushi: 'nigiri maki japanese', pizza: 'italian', burger: 'hamburger cheeseburger', croissant: 'pastry bakery breakfast',
-  avocado: 'fruit', tomato: 'vegetable', eggs: 'egg carton egg cup boiled breakfast', lightbulb: 'lamp edison filament globe idea', mokapot: 'coffee bialetti stovetop espresso', cheese: 'emmental swiss brie camembert gouda wedge wheel dairy', chocolate: 'candy sweets cocoa', cookie: 'biscuit chocolate chip baked', frenchpress: 'coffee cafetiere plunger bodum', knifeblock: 'knives', hairbrush: 'comb brush', toothbrush: 'dental', soap: 'bathroom', belt: 'leather',
+  avocado: 'fruit', tomato: 'vegetable', eggs: 'egg carton egg cup boiled breakfast', lightbulb: 'lamp edison filament globe idea', mokapot: 'coffee bialetti stovetop espresso', cheese: 'emmental swiss brie camembert gouda wedge wheel dairy', chocolate: 'candy sweets cocoa', strawberry: 'fruit berry berries', cherries: 'cherry fruit', grapes: 'grape fruit vine wine', cookie: 'biscuit chocolate chip baked', frenchpress: 'coffee cafetiere plunger bodum', knifeblock: 'knives', hairbrush: 'comb brush', toothbrush: 'dental', soap: 'bathroom', belt: 'leather',
   bag: 'handbag purse tote clutch satchel', jewellery: 'jewelry necklace pendant earring earrings hoops studs chain', razor: 'shaving shaver',
   lunchbox: 'bento lunch box food container', boot: 'boots shoe shoes chelsea ankle footwear', orchid: 'flower flowers phalaenopsis houseplant plant' };
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
@@ -14988,7 +15080,8 @@ const CATS = [
   { id: 'food', grp: 'home', name: 'Fruit & bread', note: 'Still-life food at real sizes: apples, pears, citrus (whole or cut), bananas and bread.', props: [
     ['fruit', 'Apple & pear', 'live'], ['citrus', 'Citrus', 'live'], ['banana', 'Banana', 'live'], ['bread', 'Bread', 'live'],
     ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'],
-    ['burger', 'Burger', 'live'], ['pizza', 'Pizza', 'live'], ['sushi', 'Sushi', 'live'], ['eggs', 'Eggs', 'live'], ['cheese', 'Cheese', 'live']] },
+    ['burger', 'Burger', 'live'], ['pizza', 'Pizza', 'live'], ['sushi', 'Sushi', 'live'], ['eggs', 'Eggs', 'live'], ['cheese', 'Cheese', 'live'],
+    ['strawberry', 'Strawberry', 'live'], ['cherries', 'Cherries', 'live'], ['grapes', 'Grapes', 'live']] },
   { id: 'sweets', grp: 'home', name: 'Sweets & cakes', note: 'Layer cake, cupcake, donut, ice cream cone and macarons at real sizes.', props: [
     ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live'], ['chocolate', 'Chocolate bar', 'live'], ['cookie', 'Cookie', 'live']] },
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
