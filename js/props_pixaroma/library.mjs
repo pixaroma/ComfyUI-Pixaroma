@@ -5488,9 +5488,12 @@ function glassMesh(P) {
   if (k === 'tumbler' || k === 'shot' || k === 'pint') { const R0 = P.dia / 2 * (k === 'pint' ? 0.78 : 0.88), R1 = P.dia / 2, H = P.h, base = k === 'shot' ? 0.012 : 0.008;
     outer = [ktV(0, 0), ktV(R0 - 0.002, 0), ktV(R0, 0.002)]; for (let i = 1; i <= 12; i++) { const s = i / 12; outer.push(ktV(R0 + (R1 - R0) * Math.pow(s, k === 'pint' ? 1.6 : 1), H * s)); }
     inner = []; for (let i = 12; i >= 0; i--) { const s = i / 12, y = base + (H - base) * s; inner.push(ktV(R0 + (R1 - R0) * Math.pow(y / H, k === 'pint' ? 1.6 : 1) - t, y)); } inner.push(ktV(0, base)); fillTop = base + (H - base) * P.fill;
-  } else { const fh = 0.004, Rf = P.dia * 0.42, stem = P.h * (k === 'flute' ? 0.42 : 0.4), bowlH = P.h - stem - fh, Rb = P.dia / 2 * (k === 'flute' ? 0.62 : 1);
+  } else { const cock = k === 'martini' || k === 'coupe', fh = 0.004, Rf = cock ? Math.min(P.dia * 0.38, 0.038) : P.dia * 0.42,
+      stem = P.h * (k === 'flute' ? 0.42 : k === 'martini' ? 0.5 : k === 'coupe' ? 0.68 : 0.4), bowlH = P.h - stem - fh, Rb = P.dia / 2 * (k === 'flute' ? 0.62 : 1);
     outer = [ktV(0, 0), ktV(Rf, 0), ktV(Rf, 0.0015), ktV(Rf * 0.5, fh), ktV(0.005, fh + 0.006), ktV(0.0042, fh + stem * 0.5), ktV(0.005, fh + stem - 0.004), ktV(0.012, fh + stem)];
-    const bow = s => k === 'flute' ? Rb * (0.35 + 0.65 * Math.sin(Math.min(1, s * 1.6) * Math.PI / 2)) : Rb * Math.sin(Math.PI * (0.12 + 0.88 * s) * 0.62) / Math.sin(Math.PI * 0.62) * (1 - 0.18 * s * s);
+    // martini = a straight cone; coupe = a wide shallow round bowl; wine and flute as before
+    const bow = s => k === 'martini' ? Rb * (0.1 + 0.9 * s) : k === 'coupe' ? Rb * Math.pow(Math.sin(Math.PI / 2 * s), 0.55)
+      : k === 'flute' ? Rb * (0.35 + 0.65 * Math.sin(Math.min(1, s * 1.6) * Math.PI / 2)) : Rb * Math.sin(Math.PI * (0.12 + 0.88 * s) * 0.62) / Math.sin(Math.PI * 0.62) * (1 - 0.18 * s * s);
     for (let i = 1; i <= 20; i++) { const s = i / 20; outer.push(ktV(Math.max(0.012, bow(s)), fh + stem + bowlH * s)); }
     inner = []; for (let i = 20; i >= 2; i--) { const s = i / 20; inner.push(ktV(Math.max(0.004, bow(s) - t), fh + stem + bowlH * s)); } inner.push(ktV(0, fh + stem + bowlH * 0.08));
     fillTop = fh + stem + bowlH * Math.max(0.1, P.fill * 0.75); }
@@ -5544,10 +5547,14 @@ const BRD_TABS = [{ id: 'shape', name: 'Board', rows: [{ k: 'kind', l: 'Kind', t
 const boardWords = P => P.kind === 'butcher' ? 'A thick end-grain wooden butcher block with a checker of grain squares.' : P.kind === 'paddle' ? 'A round wooden cutting board with a handle and a hanging hole.' : 'A wooden cutting board with rounded corners, a juice groove and a handle hole.';
 const GLS_DEF = { kind: 'tumbler', dia: 0.08, h: 0.1, fill: 0 };
 const GLS_PRESETS = [['Tumbler', {}], ['Glass of water', { fill: 0.7 }], ['Wine glass', { kind: 'wine', dia: 0.085, h: 0.2 }], ['Glass of red wine', { kind: 'wine', dia: 0.085, h: 0.2, fill: 0.4 }], ['Champagne flute', { kind: 'flute', dia: 0.07, h: 0.23 }],
-  ['Pint glass', { kind: 'pint', dia: 0.088, h: 0.15 }], ['Shot glass', { kind: 'shot', dia: 0.048, h: 0.06 }]];
-const GLS_TABS = [{ id: 'shape', name: 'Glass', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['tumbler', 'Tumbler'], ['pint', 'Pint (flared)'], ['shot', 'Shot'], ['wine', 'Wine glass'], ['flute', 'Champagne flute']] },
+  ['Pint glass', { kind: 'pint', dia: 0.088, h: 0.15 }], ['Shot glass', { kind: 'shot', dia: 0.048, h: 0.06 }],
+  // cocktail glasses (11-27): a martini ~175 tall with a 115 mm cone, a coupe ~150 tall with a 105 mm shallow bowl
+  ['Martini glass', { kind: 'martini', dia: 0.115, h: 0.175 }], ['Martini with a drink', { kind: 'martini', dia: 0.115, h: 0.175, fill: 0.7 }],
+  ['Cocktail coupe', { kind: 'coupe', dia: 0.105, h: 0.15 }], ['Coupe with a drink', { kind: 'coupe', dia: 0.105, h: 0.15, fill: 0.75 }]];
+const GLS_TABS = [{ id: 'shape', name: 'Glass', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['tumbler', 'Tumbler'], ['pint', 'Pint (flared)'], ['shot', 'Shot'], ['wine', 'Wine glass'], ['flute', 'Champagne flute'],
+  ['martini', 'Martini (cocktail)'], ['coupe', 'Coupe (cocktail)']] },
   srow('dia', 'Rim width', 0.03, 0.12, 0.001), srow('h', 'Height', 0.04, 0.3, 0.005), srow('fill', 'Drink inside', 0, 1, 0.01)] }];
-const glassWords = P => `A clear ${({ tumbler: 'tumbler glass', pint: 'pint glass', shot: 'shot glass', wine: 'wine glass on a thin stem', flute: 'champagne flute' })[P.kind]}${P.fill > 0.02 ? ', a drink inside' : ', empty'}.`;
+const glassWords = P => `A clear ${({ tumbler: 'tumbler glass', pint: 'pint glass', shot: 'shot glass', wine: 'wine glass on a thin stem', flute: 'champagne flute', martini: 'martini cocktail glass, a wide cone on a thin stem', coupe: 'cocktail coupe, a wide shallow bowl on a thin stem' })[P.kind]}${P.fill > 0.02 ? ', a drink inside' : ', empty'}.`;
 const CUT_DEF = { kind: 'set', len: 0.2 };
 const CUT_PRESETS = [['Fork, knife and spoon', {}], ['Fork', { kind: 'fork' }], ['Spoon', { kind: 'spoon' }], ['Table knife', { kind: 'knife', len: 0.22 }], ['Teaspoon', { kind: 'spoon', len: 0.14 }]];
 const CUT_TABS = [{ id: 'shape', name: 'Cutlery', rows: [{ k: 'kind', l: 'Piece', type: 'choice', opts: [['set', 'Fork, knife and spoon'], ['fork', 'Fork'], ['knife', 'Table knife'], ['spoon', 'Spoon']] }, srow('len', 'Length', 0.12, 0.26, 0.005)] }];
