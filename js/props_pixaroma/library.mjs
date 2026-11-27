@@ -5942,6 +5942,73 @@ function tumblerMesh(P) {
     const hc = new THREE.CatmullRomCurve3(pts); add(tagMesh(new THREE.TubeGeometry(hc, 48, 0.0075, 12, false), 'foot')); }
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= MORE FOOD (11-27, metres; FOOD_ZONES) ======================= */
+// TOMATO: round ~70 mm, cherry ~25, beefsteak ~95 with deep lobes; a flattened sphere with lobes and a dip at the top,
+// a 5-point green calyx and a short stem.
+const TOM_DEF = { kind: 'round' };
+const TOM_PRESETS = [['Tomato', {}], ['Cherry tomato', { kind: 'cherry' }], ['Beefsteak tomato', { kind: 'beef' }]];
+const TOM_TABS = [{ id: 'shape', name: 'Tomato', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['round', 'Round (70 mm)'], ['cherry', 'Cherry (25 mm)'], ['beef', 'Beefsteak (95 mm)']] }] }];
+const tomatoWords = P => `A ${P.kind === 'cherry' ? 'small round cherry tomato' : P.kind === 'beef' ? 'big ribbed beefsteak tomato' : 'ripe round tomato'} with a green star-shaped calyx and a short stem.`;
+function tomatoMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = { round: 0.035, cherry: 0.0125, beef: 0.0475 }[P.kind] || 0.035;
+  const lobes = P.kind === 'beef' ? 0.07 : P.kind === 'cherry' ? 0.008 : 0.02, flat = P.kind === 'beef' ? 0.72 : P.kind === 'cherry' ? 0.95 : 0.84;
+  const s = new THREE.SphereGeometry(R, 64, 40), p = s.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), th = Math.atan2(z, x), ny = y / R;
+    const k = 1 + lobes * Math.cos(6 * th) * (1 - ny * ny) - 0.12 * Math.exp(-Math.pow((1 - ny) / 0.12, 2)) - 0.05 * Math.exp(-Math.pow((1 + ny) / 0.15, 2));
+    p.setXYZ(i, x * k, y * flat * (ny > 0.9 ? 1 - 0.6 * (ny - 0.9) : 1), z * k); }
+  s.computeVertexNormals(); s.translate(0, R * flat, 0); const top = 2 * R * flat * 0.96;
+  add(tagMesh(s, 'glass'));
+  // the sepals lie ON the shoulder around the dip (placed at the dip's depth they were buried and showed as dots)
+  for (let i = 0; i < 5; i++) { const a = i * 2 * Math.PI / 5 + 0.3, sp = new THREE.SphereGeometry(1, 12, 6); sp.scale(R * 0.4, R * 0.045, R * 0.11); sp.translate(R * 0.34, 0, 0);
+    sp.rotateZ(-0.3); sp.rotateY(-a); sp.translate(0, top + R * 0.11, 0); add(tagMesh(sp, 'foot')); }
+  const st = new THREE.CylinderGeometry(R * 0.06, R * 0.08, R * 0.32, 10); st.translate(0, top + R * 0.2, 0); add(tagMesh(st, 'foot'));
+  return centreGroup(new THREE.Group().add(g));
+}
+// AVOCADO: a typical dark-skinned one ~100 x 70 mm, pear-shaped with a pebbly skin; whole (lying) or a half, cut face up, with the pit.
+const AVO_DEF = { cut: 'half' };
+const AVO_PRESETS = [['Avocado half with the pit', {}], ['Whole avocado', { cut: 'whole' }], ['Avocado half, no pit', { cut: 'empty' }]];
+const AVO_TABS = [{ id: 'shape', name: 'Avocado', rows: [{ k: 'cut', l: 'Cut', type: 'choice', opts: [['whole', 'Whole'], ['half', 'Half with the pit'], ['empty', 'Half, pit removed']] }] }];
+const avocadoWords = P => P.cut === 'whole' ? 'A whole avocado lying on its side, pear-shaped with a pebbly skin.' : `An avocado cut in half lengthwise, lying cut side up${P.cut === 'half' ? ', the round pit in the middle' : ', a round hollow where the pit was'}.`;
+function avocadoMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = 0.1, n = 28, prof = [];
+  // a pear: a round bottom (an ellipse up to the widest point at 38 %), then a neck that narrows to a ROUND top
+  for (let i = 0; i <= n; i++) { const t = i / n, y = t * L, s = (t - 0.38) / 0.62;
+    const r = t < 0.38 ? 0.035 * Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.38) / 0.38, 2))) : 0.035 * (1 - 0.35 * s) * Math.sqrt(Math.max(0, 1 - Math.pow(s, 6)));   // ~40 mm wide 10 mm under the top
+    prof.push(new THREE.Vector2(Math.max(r, 0), y)); }
+  const yW = L * 0.36, pebble = geo => { const q = geo.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), rr = Math.hypot(x, z);
+      if (rr < 1e-5) continue; const k = 1 + 0.012 * Math.sin(x * 900) * Math.sin(y * 800) * Math.sin(z * 950); q.setX(i, x * k); q.setZ(i, z * k); } geo.computeVertexNormals(); return geo; };
+  if (P.cut === 'whole') { const b = pebble(new THREE.LatheGeometry(prof, 56)); b.translate(0, -yW, 0); b.rotateZ(Math.PI / 2 - 0.12); add(tagMesh(b, 'glass'));
+    const st = new THREE.CylinderGeometry(0.003, 0.004, 0.006, 10); st.translate(0, L - yW + 0.002, 0); st.rotateZ(Math.PI / 2 - 0.12); add(tagMesh(st, 'foot'));
+    return centreGroup(new THREE.Group().add(g)); }
+  // the half: the x >= 0 half of the lathe, turned so the cut face (x = 0) faces up
+  const half = pebble(new THREE.LatheGeometry(prof, 40, 0, Math.PI)); half.translate(0, -yW, 0); half.rotateZ(-Math.PI / 2); add(tagMesh(half, 'glass'));
+  const sh = new THREE.Shape(); prof.forEach((v, i) => i ? sh.lineTo(v.y - yW, v.x) : sh.moveTo(v.y - yW, v.x)); for (let i = prof.length - 2; i > 0; i--) sh.lineTo(prof[i].y - yW, -prof[i].x); sh.closePath();
+  const face = new THREE.ShapeGeometry(sh, 24); face.rotateX(-Math.PI / 2); face.translate(0, 0.0003, 0); add(tagMesh(face, 'liquid'));
+  if (P.cut === 'half') { const pit = new THREE.SphereGeometry(0.021, 32, 20); pit.scale(1.08, 1, 1); pit.translate(-yW * 0.02, 0.002, 0); add(tagMesh(pit, 'label')); }
+  else { const hole = new THREE.SphereGeometry(0.0205, 32, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); hole.scale(1.08, 0.75, 1); hole.translate(-yW * 0.02, 0.0006, 0); add(tagMesh(hole, 'liquid')); }
+  return centreGroup(new THREE.Group().add(g));
+}
+// CROISSANT: ~140 mm tip to tip, ~70 deep, ~45 tall: a crescent tube whose section swells in the middle, rolled bands.
+const CRO_DEF = { curve: 0.6, size: 1 };
+const CRO_PRESETS = [['Croissant', {}], ['Straight croissant', { curve: 0.1 }], ['Mini croissant', { size: 0.6 }]];
+const CRO_TABS = [{ id: 'shape', name: 'Croissant', rows: [srow('curve', 'Curve', 0, 1, 0.01), srow('size', 'Size', 0.5, 1.4, 0.01)] }];
+const croissantWords = P => `A golden ${P.size < 0.8 ? 'mini ' : ''}croissant${P.curve < 0.25 ? ', almost straight' : ' curved into a crescent'}, its rolled layers showing as bands.`;
+function croissantMesh(P) {
+  // the spine is an arc of angle +-bend through the tips (bend > 0 always: a tiny bend IS straight, numerically fine);
+  // the section is an ellipse across the arc, flat underneath, closing to a point at both tips (no open ends)
+  const S = P.size, NU = 72, NV = 32, pos = [], idx = [], half = 0.068 * S, bend = 0.08 + 1.5 * P.curve, Rc = half / Math.sin(bend);
+  for (let i = 0; i <= NU; i++) { const t = i / NU * 2 - 1, a = t * bend;
+    const cx = Math.sin(a) * Rc, cz = Rc - Math.cos(a) * Rc, nx = Math.sin(a), nz = -Math.cos(a), end = Math.sqrt(1 - Math.pow(Math.abs(t), 6));
+    // the body thins steadily toward long slim tips (a fat body hid the crescent: curved and straight looked the same)
+    const sw = Math.pow(Math.cos(t * Math.PI / 2), 1.5), band = 0.9 + 0.1 * Math.pow(Math.abs(Math.cos(Math.PI * 3.5 * t)), 0.5);
+    const aw = (0.005 + 0.027 * sw) * S * band * end, ah = (0.004 + 0.02 * sw) * S * band * end;
+    for (let j = 0; j <= NV; j++) { const v = j / NV * Math.PI * 2, c = Math.cos(v), s = Math.sin(v);
+      pos.push(cx + nx * aw * c, Math.max(ah * s, -ah * 0.55) + ah * 0.55, cz + nz * aw * c); } }
+  for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) { const a = i * (NV + 1) + j, b = a + NV + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const g = new THREE.Group(); g.add(tagMesh(geo, 'glass'));
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= STUDIO (11-26) ======================= */
 // Photo studio gear at real sizes: a light stand (3 legs from a collar ~55 cm up to feet ~50 cm out, braces, a column of
 // 3 telescoping tubes 30/25/20 mm with locking collars, 1.6-2.5 m); softboxes 60 x 90 / 80 x 80 / 30 x 120 / octa 120,
@@ -13566,6 +13633,9 @@ const PROPS = {
   turner: mkShape('kitchen turner', TURN_DEF, TURN_PRESETS, TURN_TABS, turnerMesh, meshExtent(turnerMesh), turnerWords, () => false, KST_ZONES),
   juicecarton: mkShape('juice carton', JCART_DEF, JCART_PRESETS, JCART_TABS, juiceCartonMesh, meshExtent(juiceCartonMesh), juiceCartonWords, juiceCartonOff, KST_ZONES),
   tumbler: mkShape('insulated tumbler', TUMB_DEF, TUMB_PRESETS, TUMB_TABS, tumblerMesh, meshExtent(tumblerMesh), tumblerWords, () => false, KST_ZONES),
+  tomato: mkShape('tomato', TOM_DEF, TOM_PRESETS, TOM_TABS, tomatoMesh, meshExtent(tomatoMesh), tomatoWords, () => false, FOOD_ZONES),
+  avocado: mkShape('avocado', AVO_DEF, AVO_PRESETS, AVO_TABS, avocadoMesh, meshExtent(avocadoMesh), avocadoWords, () => false, FOOD_ZONES),
+  croissant: mkShape('croissant', CRO_DEF, CRO_PRESETS, CRO_TABS, croissantMesh, meshExtent(croissantMesh), croissantWords, () => false, FOOD_ZONES),
   softbox: mkShape('softbox', SB_DEF, SB_PRESETS, SB_TABS, softboxMesh, meshExtent(softboxMesh), softboxWords, softboxOff, STU_ZONES),
   tripod: mkShape('tripod', TP_DEF, TP_PRESETS, TP_TABS, tripodMesh, meshExtent(tripodMesh), tripodWords, () => false, STU_ZONES),
   backdrop: mkShape('paper backdrop', BD_DEF, BD_PRESETS, BD_TABS, backdropMesh, meshExtent(backdropMesh), backdropWords, () => false, STU_ZONES),
@@ -13951,7 +14021,8 @@ const CATS = [
   { id: 'desk', grp: 'home', name: 'Books & desk things', note: 'Books, notebooks, pens and the small things on a desk.', props: [
     ['book', 'Book', 'live'], ['notebook', 'Notebook', 'live'], ['pen', 'Pen & pencil', 'live'], ['pencup', 'Pencil cup', 'live']] },
   { id: 'food', grp: 'home', name: 'Fruit & bread', note: 'Still-life food at real sizes: apples, pears, citrus (whole or cut), bananas and bread.', props: [
-    ['fruit', 'Apple & pear', 'live'], ['citrus', 'Citrus', 'live'], ['banana', 'Banana', 'live'], ['bread', 'Bread', 'live']] },
+    ['fruit', 'Apple & pear', 'live'], ['citrus', 'Citrus', 'live'], ['banana', 'Banana', 'live'], ['bread', 'Bread', 'live'],
+    ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live']] },
   { id: 'sweets', grp: 'home', name: 'Sweets & cakes', note: 'Layer cake, cupcake, donut, ice cream cone and macarons at real sizes.', props: [
     ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live']] },
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
