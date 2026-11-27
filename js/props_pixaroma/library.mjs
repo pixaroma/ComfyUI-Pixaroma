@@ -6349,13 +6349,21 @@ function sneakerShoe(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = P.len, k = L / 0.285, high = P.style === 'high', S = 0.028 * k, NU = 90, NV = 56;
   const env = u => Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * u - 1), 6)), 0.5);
   const W = u => k * (0.036 + 0.017 * Math.exp(-(((u - 0.3) / 0.16) ** 2)) - 0.007 * Math.exp(-(((u - 0.64) / 0.1) ** 2))) * env(u);
-  const Hc = (high ? 0.125 : 0.07) * k, H = u => (u < 0.12 ? 0.036 * k * Math.sin(u / 0.12 * Math.PI / 2) : u < 0.55 ? k * (0.036 + 0.026 * (u - 0.12) / 0.43) : 0.062 * k + (Hc - 0.062 * k) * Math.min(1, (u - 0.55) / 0.3)) * Math.pow(env(u), 0.35);
-  const X = u => L * (0.5 - u), y0 = S - 0.004 * k, u0 = 0.6, u1 = 0.93;
+  const boot = P.style === 'chelsea' || P.style === 'laceboot';
+  // a BOOT's shaft wraps the ankle at full height: behind the vamp it rises steeply and stays (with the sneaker's slow
+  // rise to the heel only the back stood up and it read as a slipper)
+  const sm = t => t * t * (3 - 2 * t), Hboot = u => (u < 0.12 ? 0.036 * k * Math.sin(u / 0.12 * Math.PI / 2) : u < 0.42 ? k * (0.036 + 0.02 * (u - 0.12) / 0.3)
+    : 0.056 * k + (0.165 * k - 0.056 * k) * sm(Math.min(1, (u - 0.42) / 0.2))) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * u - 1), 6)), 0.175);
+  const Hc = (boot ? 0.165 : high ? 0.125 : 0.07) * k, H = boot ? Hboot : u => (u < 0.12 ? 0.036 * k * Math.sin(u / 0.12 * Math.PI / 2) : u < 0.55 ? k * (0.036 + 0.026 * (u - 0.12) / 0.43) : 0.062 * k + (Hc - 0.062 * k) * Math.min(1, (u - 0.55) / 0.3)) * Math.pow(env(u), 0.35);
+  const X = u => L * (0.5 - u), y0 = S - 0.004 * k, u0 = boot ? 0.66 : 0.6, u1 = 0.93;
   // the upper: rows along u, a superelliptic arch across (v = 0 one side's bottom, PI the other's). It is TWO strips,
   // v 0 .. PI/2 - vo(u) and PI/2 + vo(u) .. PI, so the foot opening's edge follows the oval exactly (skipping whole
   // grid cells left stair steps); where there is no opening the strips meet at the top and their normals are joined.
-  const vo = u => (u > u0 && u < u1) ? 1.05 * Math.sqrt(Math.max(0, 1 - (2 * (u - u0) / (u1 - u0) - 1) ** 2)) : 0, HV = NV / 2;
-  const pt = (u, v) => { const c = Math.cos(v), s = Math.sin(v); return [X(u), y0 + H(u) * Math.pow(s, 0.85), W(u) * Math.sign(c) * Math.pow(Math.abs(c), 0.55)]; };
+  // a boot's shaft has upright walls and a flat top (exponent .3, blended in behind the vamp) and a narrower cut, so
+  // the rim runs level; on the sneaker's arch (.85) the same cut dipped down the sides in a deep U
+  const vo = u => (u > u0 && u < u1) ? (boot ? 0.62 : 1.05) * Math.sqrt(Math.max(0, 1 - (2 * (u - u0) / (u1 - u0) - 1) ** 2)) : 0, HV = NV / 2;
+  const ey = u => boot ? 0.85 - 0.55 * sm(Math.min(1, Math.max(0, (u - 0.4) / 0.25))) : 0.85;
+  const pt = (u, v) => { const c = Math.cos(v), s = Math.sin(v); return [X(u), y0 + H(u) * Math.pow(s, ey(u)), W(u) * Math.sign(c) * Math.pow(Math.abs(c), 0.55)]; };
   const pos = [], idx = [];
   for (const side of [0, 1]) for (let i = 0; i <= NU; i++) { const u = i / NU, o = vo(u); for (let j = 0; j <= HV; j++) { const t = j / HV, v = side ? Math.PI / 2 + o + (Math.PI / 2 - o) * t : (Math.PI / 2 - o) * t; pos.push(...pt(u, v)); } }
   const base = side => side * (NU + 1) * (HV + 1);
@@ -6365,7 +6373,7 @@ function sneakerShoe(P) {
     const nx = nr.getX(a) + nr.getX(b), ny = nr.getY(a) + nr.getY(b), nz = nr.getZ(a) + nr.getZ(b), l = Math.hypot(nx, ny, nz) || 1; nr.setXYZ(a, nx / l, ny / l, nz / l); nr.setXYZ(b, nx / l, ny / l, nz / l); }
   add(tagMesh(up, 'glass'));
   // the tongue: a padded strip rising out of the front of the opening
-  const tg = chBox(0.05 * k, 0.005 * k, W(0.58) * 1.0, 0.0022 * k, 0, 0, 0, 'cap', 3); tg.rotation.z = -0.32; tg.position.set(X(0.585), y0 + H(0.585) - 0.006 * k, 0); add(tg);
+  if (P.style !== 'chelsea') { const ut = boot ? u0 - 0.015 : 0.585, tg = chBox(0.05 * k, 0.005 * k, W(ut) * 1.0, 0.0022 * k, 0, 0, 0, 'cap', 3); tg.rotation.z = -0.32; tg.position.set(X(ut), y0 + H(ut) - 0.006 * k, 0); add(tg); }   // a Chelsea boot has no tongue
   // the insole seen through the opening
   const ins = new THREE.Shape(); ins.absellipse(X((u0 + u1) / 2), 0, L * (u1 - u0) / 2, W((u0 + u1) / 2) * 0.85, 0, Math.PI * 2, false); const ig = new THREE.ShapeGeometry(ins, 32); ig.rotateX(-Math.PI / 2); ig.translate(0, S + 0.004 * k, 0); add(tagMesh(ig, 'liquid'));
   // the sole: the foot outline + 4 mm, an outsole and a midsole
@@ -6373,10 +6381,21 @@ function sneakerShoe(P) {
   const sole = (y, d, zone) => { const e = new THREE.ExtrudeGeometry(new THREE.Shape(outline), { depth: d, bevelEnabled: true, bevelThickness: 0.0015 * k, bevelSize: 0.0015 * k, bevelSegments: 2, curveSegments: 4 }); e.rotateX(-Math.PI / 2); e.translate(0, y + 0.0015 * k, 0); add(tagMesh(e, zone)); };
   sole(0, 0.006 * k, 'foot'); sole(0.0075 * k, S - 0.0105 * k, 'label');
   // laces across the vamp, a heel tab
-  for (let n = 0; n < 6; n++) { const u = 0.3 + n * 0.05, w = W(u) * 0.62, lc = new THREE.BoxGeometry(0.004 * k, 0.003 * k, 2 * w); lc.translate(X(u), y0 + H(u) + 0.001 * k, 0); add(tagMesh(lc, 'cap')); }
+  if (P.style !== 'chelsea') for (let n = 0; n < 6; n++) { const u = 0.3 + n * 0.05, w = W(u) * 0.62, lc = new THREE.BoxGeometry(0.004 * k, 0.003 * k, 2 * w); lc.translate(X(u), y0 + H(u) + 0.001 * k, 0); add(tagMesh(lc, 'cap')); }
   const tab = new THREE.BoxGeometry(0.006 * k, 0.03 * k, 0.022 * k); tab.translate(X(0.995), y0 + Hc * 0.75, 0); add(tagMesh(tab, 'cap'));
+  if (boot) { // a 20 mm heel block under the back; the whole boot tips forward until the toe touches the floor
+    const hb = 0.02 * k, hp = []; for (let i = 0; i <= 20; i++) { const u = 0.72 + 0.28 * i / 20; hp.push(new THREE.Vector2(X(u), W(u) + 0.004 * k)); } for (let i = 20; i >= 0; i--) { const u = 0.72 + 0.28 * i / 20; hp.push(new THREE.Vector2(X(u), -(W(u) + 0.004 * k))); }
+    g.children.forEach(c => { c.position.y += hb; });
+    const he = new THREE.ExtrudeGeometry(new THREE.Shape(hp), { depth: hb, bevelEnabled: false }); he.rotateX(-Math.PI / 2); add(tagMesh(he, 'foot'));
+    g.rotation.z = -Math.atan2(hb, L * 0.72); }
   return g;
 }
+// BOOTS: the same shoe builder with a 165 mm shaft and a heel block (Chelsea: no laces, elastic sides; lace-up).
+const BOOT_DEF = { len: 0.29, style: 'chelsea', pair: 'one' };
+const BOOT_PRESETS = [['Chelsea boot', {}], ['Lace-up boot', { style: 'laceboot' }], ['Pair of Chelsea boots', { pair: 'two' }]];
+const BOOT_TABS = [{ id: 'shape', name: 'Boot', rows: [{ k: 'style', l: 'Style', type: 'choice', opts: [['chelsea', 'Chelsea (no laces)'], ['laceboot', 'Lace-up']] },
+  srow('len', 'Length', 0.2, 0.32, 0.001), { k: 'pair', l: 'Show', type: 'choice', opts: [['one', 'One boot'], ['two', 'A pair']] }] }];
+const bootWords = P => `${P.pair === 'two' ? 'A pair of' : 'A'} leather ${P.style === 'chelsea' ? 'Chelsea' : 'lace-up'} ankle boot${P.pair === 'two' ? 's' : ''} with a low block heel, side view.`;
 function sneakerMesh(P) {
   const g = new THREE.Group(); g.add(sneakerShoe(P));
   if (P.pair === 'two') { const b = sneakerShoe(P); b.scale.z = -1; b.rotation.y = 0.18; b.position.set(-P.len * 0.12, 0, -P.len * 0.42); g.add(b); }
@@ -14121,6 +14140,7 @@ const PROPS = {
   jewellery: Object.assign(mkShape('jewellery', JEW_DEF, JEW_PRESETS, JEW_TABS, jewelleryMesh, meshExtent(jewelleryMesh), jewelleryWords, () => false, JEW_ZONES), { view: [30, 50] }),
   razor: Object.assign(mkShape('safety razor', RAZOR_DEF, RAZOR_PRESETS, RAZOR_TABS, razorMesh, meshExtent(razorMesh), razorWords, () => false, BEAUTY_ZONES), { view: [30, 30] }),
   lunchbox: mkShape('lunch box', LUNCH_DEF, LUNCH_PRESETS, LUNCH_TABS, lunchboxMesh, meshExtent(lunchboxMesh), lunchboxWords, () => false, KST_ZONES),
+  boot: mkShape('boot', BOOT_DEF, BOOT_PRESETS, BOOT_TABS, sneakerMesh, meshExtent(sneakerMesh), bootWords, () => false, SHOE_ZONES),
   sneaker: mkShape('sneaker', SNKR_DEF, SNKR_PRESETS, SNKR_TABS, sneakerMesh, meshExtent(sneakerMesh), sneakerWords, () => false, SHOE_ZONES),
   drone: mkShape('camera drone', DRONE_DEF, DRONE_PRESETS, DRONE_TABS, droneMesh, meshExtent(droneMesh), droneWords, () => false, GAD_ZONES),
   handheld: Object.assign(mkShape('handheld game console', HHC_DEF, HHC_PRESETS, HHC_TABS, handheldMesh, meshExtent(handheldMesh), handheldWords, () => false, GAD_ZONES), { view: [30, 35] }),
@@ -14506,7 +14526,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   cd: 'disc music', sushi: 'nigiri maki japanese', pizza: 'italian', burger: 'hamburger cheeseburger', croissant: 'pastry bakery breakfast',
   avocado: 'fruit', tomato: 'vegetable', knifeblock: 'knives', hairbrush: 'comb brush', toothbrush: 'dental', soap: 'bathroom', belt: 'leather',
   bag: 'handbag purse tote clutch satchel', jewellery: 'jewelry necklace pendant earring earrings hoops studs chain', razor: 'shaving shaver',
-  lunchbox: 'bento lunch box food container' };
+  lunchbox: 'bento lunch box food container', boot: 'boots shoe shoes chelsea ankle footwear' };
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -14557,7 +14577,7 @@ const CATS = [
     ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live']] },
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
     ['sunglasses', 'Sunglasses', 'live'], ['watch', 'Wristwatch', 'live'], ['rainumbrella', 'Umbrella', 'live'], ['cap', 'Cap', 'live'], ['bag', 'Bag', 'live'],
-    ['wallet', 'Wallet', 'live'], ['keys', 'Keys', 'live'], ['belt', 'Belt', 'live'], ['sneaker', 'Sneaker', 'live'], ['jewellery', 'Jewellery', 'live']] },
+    ['wallet', 'Wallet', 'live'], ['keys', 'Keys', 'live'], ['belt', 'Belt', 'live'], ['sneaker', 'Sneaker', 'live'], ['boot', 'Boot', 'live'], ['jewellery', 'Jewellery', 'live']] },
   { id: 'beauty', grp: 'product', name: 'Beauty & bath', note: 'Lipstick, soap, pump bottles and the small things on a bathroom shelf at real sizes.', props: [
     ['lipstick', 'Lipstick', 'live'], ['soap', 'Soap', 'live'], ['pumpbottle', 'Pump bottle', 'live'], ['deodorant', 'Deodorant stick', 'live'], ['reeddiffuser', 'Reed diffuser', 'live'],
     ['toothbrush', 'Toothbrush', 'live'], ['hairbrush', 'Hairbrush', 'live'], ['razor', 'Safety razor', 'live']] },
