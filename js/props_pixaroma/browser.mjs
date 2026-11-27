@@ -190,7 +190,8 @@ export function createLibraryBrowser(opts) {
       : cats.filter((c) => term || cat === "all" || c.id === cat);
     const seen = new Set();
     for (const c of secs) {
-      const items = c.props.filter((p) => !term || hit(`${p[1]} ${LIB.PROPS[p[0]]?.noun || ""}`));
+      // tags = other words people type for it ("shoe" finds the sneaker, "thermos" the tumbler); set in library.mjs
+      const items = c.props.filter((p) => !term || hit(`${p[1]} ${LIB.PROPS[p[0]]?.noun || ""} ${LIB.PROPS[p[0]]?.tags || ""}`));
       const catHit = term && hit(c.name) && items.length < c.props.length;
       const pres = term ? c.props.filter((p) => !items.includes(p)).flatMap(([id, name]) =>
         (LIB.PROPS[id]?.PRESETS || []).map((pr, i) => ({ id, name, pr, i })).filter((x) => hit(x.pr.name))) : [];

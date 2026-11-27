@@ -14435,6 +14435,15 @@ const PROPS = {
     'Zones colours: green = the grass. Your prompt names it ("the green part is dry golden grass").'),
 };
 for (const id of ['leaf', 'monstera', 'tropical']) PROPS[id].view = [30, 50];   // [azimuth, elevation]: leaves lie flat, look from higher up
+// SEARCH TAGS (11-27): other words people type for a prop; the library window searches them with the name and noun.
+const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower flowers bouquet vase', tumbler: 'thermos travel mug cup',
+  bottle: 'water bottle thermos flask perfume wine beer', pumpbottle: 'lotion soap dispenser shampoo serum cosmetic', lipstick: 'cosmetic makeup',
+  deodorant: 'cosmetic toiletries', reeddiffuser: 'fragrance incense home scent', turner: 'spatula', juicecarton: 'milk carton drink',
+  shakers: 'salt pepper mill grinder', squeezebottle: 'ketchup mustard sauce', keys: 'key keychain', wallet: 'purse card holder leather',
+  smartwatch: 'watch wearable', earbuds: 'headphones wireless', handheld: 'game console gaming', drone: 'quadcopter', vinyl: 'record lp music',
+  cd: 'disc music', sushi: 'nigiri maki japanese', pizza: 'italian', burger: 'hamburger cheeseburger', croissant: 'pastry bakery breakfast',
+  avocado: 'fruit', tomato: 'vegetable', knifeblock: 'knives', hairbrush: 'comb brush', toothbrush: 'dental', soap: 'bathroom', belt: 'leather' };
+for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
 // prop is framed to fill the picture, so units never showed; on ONE FLOOR with others they must be true to life (a
