@@ -104,27 +104,36 @@ function gridMesh(rows, cols, M) {
 const tagMesh = (geo, zone = 'cap') => { const m = new THREE.Mesh(geo, MAT.clay); m.userData.zone = zone; return m; };
 
 /* ======================= THE BOTTLE ======================= */
-const B_DEF = { height: 1.7, width: 0.4, square: 0, flat: 1, belly: 0, taper: 0, sh_pos: 0.55, sh_len: 0.2, sh_round: 0.5,
-  neck: 0.13, lip: 0.015, foot: 0.035, top: 'screw', cap_h: 1, cap_w: 1, ribs: 0, rib_depth: 0.012, rings: 0,
+const B_DEF = { height: 1.7, width: 0.221, square: 0, flat: 1, belly: 0, taper: 0, sh_pos: 0.55, sh_len: 0.2, sh_round: 0.5,
+  neck: 0.087, lip: 0.015, foot: 0.035, top: 'screw', cap_h: 1, cap_w: 1, ribs: 0, rib_depth: 0.012, rings: 0,
   ring_depth: 0.014, label: 'around', label_lo: 0.2, label_hi: 0.6, label_wrap: 0.3, neck_label: false, fill: 0.7 };
+// REAL sizes (2026-11-27, maker catalogues, `D:\Claude Tests\_props_node\refs_bottles.md`): width and neck are RADII
+// in units of 0.17 m; the mock-up's bottles were 1.6-3x too wide (a Bordeaux 126 mm across). Total height x width, mm:
+// Bordeaux 300 x 75, Burgundy 290 x 80, long neck 229 x 60.5, stubby 156 x 65, milk pint 195 x 84, whisky 295 x 70,
+// perfume 100 ml 140 x 64 x 35, round flask 500 ml 165 x 102, water 500 ml 204 x 65, olive oil 230 x 60, dropper
+// 30 ml 117 x 33, hip flask 8 oz 145 x 100 x 38, nail polish 76 x 32.5 (square) / 68 x 28.5 (round), insulated steel
+// 21 oz 239 x 73.
 const B_PRESETS = [
-  ['Wine, Bordeaux', { height: 1.75, width: 0.37, sh_pos: 0.62, sh_len: 0.1, sh_round: 0.9, neck: 0.115, lip: 0.012, top: 'foil', label_lo: 0.15, label_hi: 0.5, fill: 0.85 }],
-  ['Wine, Burgundy', { height: 1.65, width: 0.41, sh_pos: 0.36, sh_len: 0.34, sh_round: 0.1, neck: 0.12, lip: 0.012, top: 'foil', label_lo: 0.12, label_hi: 0.5, fill: 0.8 }],
-  ['Beer, long neck', { height: 1.6, width: 0.32, sh_pos: 0.45, sh_len: 0.25, sh_round: 0.25, neck: 0.1, lip: 0.018, top: 'crown', label_lo: 0.12, label_hi: 0.55, neck_label: true, fill: 0.88 }],
-  ['Beer, short', { height: 1.05, width: 0.34, sh_pos: 0.55, sh_len: 0.25, sh_round: 0.3, neck: 0.115, lip: 0.018, top: 'crown', label_lo: 0.15, label_hi: 0.65, fill: 0.85 }],
-  ['Milk bottle', { height: 1.3, width: 0.42, sh_pos: 0.55, sh_len: 0.28, sh_round: 0.55, neck: 0.26, lip: 0.03, top: 'none', label: 'off', fill: 0.9 }],
-  ['Whisky, square', { height: 1.45, width: 0.36, square: 0.92, flat: 0.85, sh_pos: 0.72, sh_len: 0.08, sh_round: 0.85, neck: 0.13, lip: 0.01, top: 'cork', cap_h: 1.1, label: 'front', label_lo: 0.2, label_hi: 0.6, label_wrap: 0.3, fill: 0.75 }],
-  ['Perfume', { height: 0.85, width: 0.42, square: 0.8, flat: 0.55, sh_pos: 0.82, sh_len: 0.07, sh_round: 0.9, neck: 0.1, lip: 0, top: 'stopper', cap_w: 1.4, label: 'front', label_lo: 0.3, label_hi: 0.6, label_wrap: 0.22, fill: 0.6 }],
-  ['Potion flask', { height: 1.35, width: 0.44, sh_pos: 0.2, sh_len: 0.27, sh_round: 1, neck: 0.09, lip: 0.02, foot: 0.22, top: 'cork', label: 'off', fill: 0.4 }],
-  ['Water, plastic', { height: 1.75, width: 0.33, belly: -0.08, rings: 5, sh_pos: 0.66, sh_len: 0.18, sh_round: 0.6, neck: 0.12, lip: 0.02, top: 'screw', cap_h: 0.8, label_lo: 0.38, label_hi: 0.62, fill: 0.9 }],
-  ['Olive oil', { height: 2, width: 0.3, square: 0.85, sh_pos: 0.72, sh_len: 0.1, sh_round: 0.8, neck: 0.09, top: 'screw', label: 'front', label_lo: 0.15, label_hi: 0.6, label_wrap: 0.3, fill: 0.8 }],
-  ['Medicine dropper', { height: 0.9, width: 0.3, sh_pos: 0.62, sh_len: 0.12, sh_round: 0.9, neck: 0.12, top: 'dropper', label_lo: 0.15, label_hi: 0.62, fill: 0.5 }],
-  ['Hip flask', { height: 1, width: 0.42, square: 0.55, flat: 0.38, sh_pos: 0.78, sh_len: 0.1, sh_round: 0.9, neck: 0.08, top: 'screw', cap_h: 0.8, label: 'off', fill: 0 }],
+  ['Wine, Bordeaux', { height: 1.758, width: 0.221, sh_pos: 0.62, sh_len: 0.1, sh_round: 0.9, neck: 0.087, lip: 0.012, top: 'foil', label_lo: 0.15, label_hi: 0.5, fill: 0.85 }],
+  ['Wine, Burgundy', { height: 1.699, width: 0.235, sh_pos: 0.36, sh_len: 0.34, sh_round: 0.1, neck: 0.087, lip: 0.012, top: 'foil', label_lo: 0.12, label_hi: 0.5, fill: 0.8 }],
+  ['Beer, long neck', { height: 1.325, width: 0.178, sh_pos: 0.45, sh_len: 0.25, sh_round: 0.25, neck: 0.076, lip: 0.018, top: 'crown', label_lo: 0.12, label_hi: 0.55, neck_label: true, fill: 0.88 }],
+  ['Beer, short', { height: 0.895, width: 0.191, sh_pos: 0.55, sh_len: 0.25, sh_round: 0.3, neck: 0.076, lip: 0.018, top: 'crown', label_lo: 0.15, label_hi: 0.65, fill: 0.85 }],
+  ['Milk bottle', { height: 1.135, width: 0.247, sh_pos: 0.55, sh_len: 0.28, sh_round: 0.55, neck: 0.141, lip: 0.03, top: 'none', label: 'off', fill: 0.9 }],
+  ['Whisky, square', { height: 1.515, width: 0.206, square: 0.92, flat: 0.85, sh_pos: 0.72, sh_len: 0.08, sh_round: 0.85, neck: 0.088, lip: 0.01, top: 'cork', cap_h: 1.1, label: 'front', label_lo: 0.2, label_hi: 0.6, label_wrap: 0.3, fill: 0.75 }],
+  ['Perfume', { height: 0.582, width: 0.188, square: 0.8, flat: 0.55, sh_pos: 0.82, sh_len: 0.07, sh_round: 0.9, neck: 0.044, lip: 0, top: 'stopper', cap_w: 0.6, label: 'front', label_lo: 0.3, label_hi: 0.6, label_wrap: 0.22, fill: 0.6 }],
+  ['Potion flask', { height: 0.773, width: 0.305, sh_pos: 0.2, sh_len: 0.27, sh_round: 1, neck: 0.088, lip: 0.02, foot: 0.22, top: 'cork', label: 'off', fill: 0.4 }],
+  ['Water, plastic', { height: 1.16, width: 0.191, belly: -0.08, rings: 5, ring_depth: 0.007, sh_pos: 0.66, sh_len: 0.18, sh_round: 0.6, neck: 0.082, lip: 0.02, top: 'screw', cap_h: 0.8, label_lo: 0.38, label_hi: 0.62, fill: 0.9 }],
+  ['Olive oil', { height: 1.303, width: 0.176, square: 0.85, sh_pos: 0.72, sh_len: 0.1, sh_round: 0.8, neck: 0.093, top: 'screw', label: 'front', label_lo: 0.15, label_hi: 0.6, label_wrap: 0.3, fill: 0.8 }],
+  ['Medicine dropper', { height: 0.421, width: 0.097, sh_pos: 0.62, sh_len: 0.12, sh_round: 0.9, neck: 0.053, top: 'dropper', label_lo: 0.15, label_hi: 0.62, fill: 0.5 }],
+  ['Hip flask', { height: 0.813, width: 0.294, square: 0.55, flat: 0.38, sh_pos: 0.78, sh_len: 0.1, sh_round: 0.9, neck: 0.074, top: 'screw', cap_h: 0.8, label: 'off', fill: 0 }],
+  ['Nail polish, square', { height: 0.3671, width: 0.0957, square: 0.92, sh_pos: 0.6, sh_len: 0.04, sh_round: 0.3, neck: 0.02, lip: 0, foot: 0.012, top: 'screw', cap_h: 1.6, label: 'off', fill: 0.85 }],
+  ['Nail polish, round', { height: 0.3276, width: 0.0837, sh_pos: 0.62, sh_len: 0.04, sh_round: 0.6, neck: 0.02, lip: 0, foot: 0.012, top: 'screw', cap_h: 1.45, label: 'off', fill: 0.85 }],
+  ['Insulated steel bottle', { height: 1.35, width: 0.215, sh_pos: 0.76, sh_len: 0.09, sh_round: 0.75, neck: 0.143, lip: 0, foot: 0.04, top: 'screw', cap_h: 1.25, label: 'off', fill: 0.8 }],
 ];
 const B_TABS = [
   { id: 'shape', name: 'Shape', rows: [
-    { k: 'height', l: 'Height', min: 0.6, max: 2.4, st: 0.01, nice: [1, 2.1] },
-    { k: 'width', l: 'Body width', min: 0.18, max: 0.6, st: 0.005, nice: [0.28, 0.46] },
+    { k: 'height', l: 'Height', min: 0.25, max: 2.4, st: 0.01, nice: [1, 2.1] },
+    { k: 'width', l: 'Body width', min: 0.06, max: 0.6, st: 0.005, nice: [0.17, 0.26] },
     { k: 'square', l: 'Square corners', min: 0, max: 1, st: 0.01, nice: [0, 1] },
     { k: 'flat', l: 'Round / flat', min: 0.35, max: 1, st: 0.01, nice: [0.55, 1] },
     { k: 'belly', l: 'Waist / barrel', min: -0.3, max: 0.3, st: 0.01, nice: [-0.18, 0.18] },
@@ -132,12 +141,12 @@ const B_TABS = [
     { k: 'sh_pos', l: 'Shoulder height', min: 0.2, max: 0.85, st: 0.01, nice: [0.35, 0.75] },
     { k: 'sh_len', l: 'Shoulder length', min: 0.04, max: 0.5, st: 0.01, nice: [0.06, 0.32] },
     { k: 'sh_round', l: 'Sloped / domed', min: 0, max: 1, st: 0.01, nice: [0, 1] },
-    { k: 'neck', l: 'Neck width', min: 0.06, max: 0.3, st: 0.005, nice: [0.08, 0.18] },
+    { k: 'neck', l: 'Neck width', min: 0.015, max: 0.3, st: 0.005, nice: [0.07, 0.1] },
     { k: 'lip', l: 'Lip ring', min: 0, max: 0.04, st: 0.001, nice: [0, 0.025] },
     { k: 'foot', l: 'Foot rounding', min: 0, max: 0.25, st: 0.005, nice: [0.01, 0.07] } ] },
   { id: 'top', name: 'Top', rows: [
     { k: 'top', l: 'Top', type: 'choice', opts: [['none', 'Open'], ['screw', 'Screw cap'], ['cork', 'Cork'], ['stopper', 'Stopper'], ['foil', 'Wine foil'], ['crown', 'Crown cap'], ['dropper', 'Dropper']] },
-    { k: 'cap_h', l: 'Cap height', min: 0.5, max: 1.8, st: 0.01, nice: [0.7, 1.3] },
+    { k: 'cap_h', l: 'Cap height', min: 0.5, max: 2, st: 0.01, nice: [0.7, 1.3] },
     { k: 'cap_w', l: 'Cap width', min: 0.6, max: 1.8, st: 0.01, nice: [0.8, 1.4] } ] },
   { id: 'surface', name: 'Surface', rows: [
     { k: 'ribs', l: 'Ribs (up/down)', min: 0, max: 40, st: 1, int: true },
