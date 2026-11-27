@@ -243,7 +243,12 @@ export function buildScene(st, mine = null) {
   }
   root.updateMatrixWorld(true);
   const box = new T.Box3().setFromObject(root, true);
-  const unit = Math.max(1e-3, ...st.objects.map((o) => (o.scale || 1) * (LIB.PROPS[o.id]?.real || 1)));
+  // the scene's unit: the biggest metres-per-unit factor, but never more than 1.5x the scene's real size, so a small
+  // prop built in metres (dice, pen: factor 1) gets a small unit too; with unit 1 its depth came out black and its
+  // shadow vanished (review 2026-11-27). Big props and REAL-scaled props keep their unit (the cap is above it).
+  const dims = box.isEmpty() ? null : box.getSize(new T.Vector3());
+  const realMax = Math.max(...st.objects.map((o) => (o.scale || 1) * (LIB.PROPS[o.id]?.real || 1)));
+  const unit = Math.max(1e-3, dims ? Math.min(realMax, 1.5 * Math.max(dims.x, dims.y, dims.z)) : realMax);
   return { root, pts, box, objs, unit };
 }
 
@@ -314,6 +319,11 @@ function depthCamera(sc, c) {
   let near = d - rad * 1.3, far = d + rad * 3.2;
   const s = viewSpan(sc, pos, c.camera.getWorldDirection(new THREE.Vector3()));
   if (s) { const m = 0.04 * Math.max(0.05, s[1] - s[0]); near = Math.min(near, s[0] - m); far = Math.max(far, s[1] + m); }
+  // the floor's nearest visible point is the bottom edge of the frame: keep it inside the range, or under a flat prop
+  // seen from above the near floor was cut off and drew BLACK (= far) along the bottom (review 2026-11-27)
+  const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(0, -1), c.camera);
+  const hit = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+  if (hit) near = Math.min(near, hit.sub(pos).dot(c.camera.getWorldDirection(new THREE.Vector3())) * 0.98);
   dc.near = Math.max(c.camera.near, near); dc.far = far; dc.updateProjectionMatrix();
   return dc;
 }

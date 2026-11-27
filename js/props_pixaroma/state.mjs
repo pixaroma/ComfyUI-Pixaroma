@@ -14,7 +14,7 @@ import * as SHARED from "../shared/index.mjs";
 export const PROP_KEY = "pixPropsState";
 // Bump when the picture for the SAME state changes outside the library (lights, shadow, camera fit, passes). The pack
 // version is in the key too, so every release draws its pictures fresh once (the library changes with releases).
-export const ENGINE_VERSION = 1;
+export const ENGINE_VERSION = 2;   // 2 (11-27): the scene unit is capped by its real size (small props' depth + shadow)
 
 export const SIZE_MIN = 256, SIZE_MAX = 2048, SIZE_STEP = 8;
 export const MAX_OBJECTS = 8;

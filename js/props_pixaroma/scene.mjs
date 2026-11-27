@@ -61,8 +61,12 @@ function push(A, B, gap = Math.min(GAP, 0.25 * Math.min(span(A), span(B)))) {
       let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
       for (const v of A) { const d = v[0] * nx + v[1] * nz; a0 = Math.min(a0, d); a1 = Math.max(a1, d); }
       for (const v of B) { const d = v[0] * nx + v[1] * nz; b0 = Math.min(b0, d); b1 = Math.max(b1, d); }
-      const o = Math.min(a1, b1) - Math.max(a0, b0) + gap;
-      if (o <= 0) return null;   // a separating axis (with the gap): apart
+      // the distance to get CLEAR (not the overlap's width: when one footprint holds the other, that is only the small
+      // one's width, and a boat dragged onto a gem stayed on it after 12 rounds - review 2026-11-27)
+      const o = Math.min(a1 - b0, b1 - a0) + gap;
+      // a separating axis (with the gap): apart. 0.2 mm of slack: a push lands EXACTLY on the gap, and float error or
+      // settleObject's 0.1 mm rounding left an overlap of ~1e-17 that pushed by nothing for 12 rounds
+      if (o <= 2e-4) return null;
       if (o < best) { best = o; axis = [nx, nz, (a0 + a1) / 2 < (b0 + b1) / 2 ? -1 : 1]; }
     }
   }
