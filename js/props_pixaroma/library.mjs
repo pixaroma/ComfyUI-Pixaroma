@@ -6088,6 +6088,40 @@ function earbudsMesh(P) {
   if (P.show === 'buds') for (const [x, z, ry] of [[-0.03, 0.035, 0.25], [0.004, 0.052, -0.2]]) { const b = bud(); b.rotation.set(0, ry, Math.PI / 2); b.position.set(x, 0.0081, D / 2 + z); add(b); }
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= TULIPS IN A VASE (11-27, metres; plants) ======================= */
+// a glass vase 90 x 200 mm, tulip stems ~350 mm, egg-shaped heads ~50 x 40 mm with three petal tips, long leaves
+const TULIP_ZONES = 'Zones colours: red = the flower heads, green = stems and leaves, blue = the vase.';
+const TUL_DEF = { stems: 7, open: 0.2 };
+const TUL_PRESETS = [['Tulips in a vase', {}], ['Three tulips', { stems: 3 }], ['Big bunch of tulips', { stems: 12 }], ['Open tulips', { open: 0.8 }]];
+const TUL_TABS = [{ id: 'shape', name: 'Tulips', rows: [srow('stems', 'Tulips', 1, 15, 1, { int: true }), srow('open', 'Flowers open', 0, 1, 0.01)] }];
+const tulipWords = P => `${P.stems > 1 ? P.stems + ' tulips' : 'A tulip'} in a clear glass vase, ${P.open > 0.55 ? 'the flowers open' : 'closed cup-shaped flowers'} on long green stems with a few long leaves.`;
+function leafStrip(curve, wMax, segs = 24) {   // a long leaf along a curve: pointed tip, narrow base, folded along the midrib
+  const pos = [], idx = [], upRef = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i <= segs; i++) { const t = i / segs, p = curve.getPoint(t), T = curve.getTangent(t), S = new THREE.Vector3().crossVectors(T, upRef);
+    if (S.lengthSq() < 1e-8) S.set(1, 0, 0); S.normalize(); const N = new THREE.Vector3().crossVectors(S, T).normalize(), w = wMax * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.05)), 0.6) + 0.0004;
+    for (const k of [-1, 0, 1]) { const q = p.clone().addScaledVector(S, k * w).addScaledVector(N, k === 0 ? w * 0.25 : 0); pos.push(q.x, q.y, q.z); } }
+  for (let i = 0; i < segs; i++) for (let k = 0; k < 2; k++) { const a = i * 3 + k, b = a + 3; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); return geo;
+}
+function tulipsMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = y => new THREE.Vector2(0, y), VR = 0.045, VH = 0.2, n = Math.max(1, Math.round(P.stems));
+  add(tagMesh(new THREE.LatheGeometry([O(0), V(VR - 0.003, 0), V(VR, 0.003), V(VR, VH), V(VR - 0.003, VH), V(VR - 0.003, 0.008), O(0.008)], 64), 'glass'));
+  const head = () => { const Hh = 0.05, Rh = 0.02, pts = []; for (let i = 0; i <= 16; i++) { const t = i / 16, r = Rh * Math.pow(Math.sin(Math.PI * (0.06 + t * 0.72)), 0.75) * (1 + P.open * 0.5 * t * t); pts.push(i ? V(r, Hh * t) : O(0)); }
+    const h = new THREE.LatheGeometry(pts, 36), p = h.attributes.position;
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i), t = y / Hh; if (t < 0.7) continue; const th = Math.atan2(p.getZ(i), p.getX(i)); p.setY(i, y + Hh * (0.14 - 0.06 * P.open) * Math.pow(Math.max(0, Math.cos(3 * th)), 2) * (t - 0.7) / 0.3); }
+    h.computeVertexNormals(); return h; };
+  const stems = [], heads = [];
+  for (let i = 0; i < n; i++) { const a = i * 2.39996 + 0.3, rh = n === 1 ? 0 : 0.018 + 0.05 * Math.sqrt((i + 0.5) / n), yh = 0.31 + 0.05 * (((i * 37) % 7) / 7);
+    const c = new THREE.CatmullRomCurve3([new THREE.Vector3(0.012 * Math.cos(a), 0.01, 0.012 * Math.sin(a)), new THREE.Vector3(0.022 * Math.cos(a), VH, 0.022 * Math.sin(a)),
+      new THREE.Vector3(rh * Math.cos(a), yh, rh * Math.sin(a))]);
+    stems.push(new THREE.TubeGeometry(c, 20, 0.0025, 6, false));
+    const h = head(), tip = c.getPoint(1), tan = c.getTangent(1); h.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), tan)); h.translate(tip.x, tip.y - 0.004, tip.z); heads.push(h); }
+  add(tagMesh(tcMerge(stems), 'foot')); add(tagMesh(tcMerge(heads), 'cap'));
+  for (let k = 0; k < 3; k++) { const b = k * 2.1 + 1.1, c = new THREE.CatmullRomCurve3([new THREE.Vector3(0.015 * Math.cos(b), 0.12, 0.015 * Math.sin(b)), new THREE.Vector3(0.035 * Math.cos(b), 0.24, 0.035 * Math.sin(b)),
+      new THREE.Vector3(0.075 * Math.cos(b), 0.27, 0.075 * Math.sin(b)), new THREE.Vector3(0.11 * Math.cos(b), 0.22, 0.11 * Math.sin(b))]);
+    add(tagMesh(leafStrip(c, 0.016), 'foot')); }
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= BATHROOM SHELF (11-27, metres; beauty) ======================= */
 // TOOTHBRUSH: ~190 mm, a 12 mm handle, a 26 x 11 mm bristle tuft; lying on its back, or two standing in a cup.
 const TBR_DEF = { show: 'lying' };
@@ -13870,6 +13904,7 @@ const PROPS = {
   camera: mkShape('camera', CAM_DEF, CAM_PRESETS, CAM_TABS, cameraMesh, meshExtent(cameraMesh), camPropWords, cameraOff, GAD_ZONES),
   gamepad: Object.assign(mkShape('game controller', GP_DEF, GP_PRESETS, GP_TABS, gamepadMesh, meshExtent(gamepadMesh), gamepadWords, () => false, GAD_ZONES), { view: [15, 45] }),
   earbuds: mkShape('earbuds', EARB_DEF, EARB_PRESETS, EARB_TABS, earbudsMesh, meshExtent(earbudsMesh), earbudsWords, () => false, GAD_ZONES),
+  tulips: mkShape('tulips in a vase', TUL_DEF, TUL_PRESETS, TUL_TABS, tulipsMesh, meshExtent(tulipsMesh), tulipWords, () => false, TULIP_ZONES),
   toothbrush: Object.assign(mkShape('toothbrush', TBR_DEF, TBR_PRESETS, TBR_TABS, toothbrushMesh, meshExtent(toothbrushMesh), toothbrushWords, () => false, BEAUTY_ZONES), { view: [30, 30] }),
   hairbrush: Object.assign(mkShape('hairbrush', HBR_DEF, HBR_PRESETS, HBR_TABS, hairbrushMesh, meshExtent(hairbrushMesh), hairbrushWords, () => false, BEAUTY_ZONES), { view: [30, 35] }),
   squeezebottle: mkShape('squeeze bottle', SQZ_DEF, SQZ_PRESETS, SQZ_TABS, squeezeMesh, meshExtent(squeezeMesh), squeezeWords, () => false, KST_ZONES),
@@ -14313,7 +14348,7 @@ const CATS = [
     ['mushroom', 'Mushroom', 'live'], ['rock', 'Rock', 'live'], ['crystals', 'Crystals', 'test'], ['tree', 'Tree', 'live'],
     ['shell', 'Seashell', 'live']] },
   { id: 'plants', grp: 'nature', name: 'Plants in pots', note: 'A plant grown from rules (ribs, spines, leaves in a spiral) in a pot built like the vessels.', props: [
-    ['cactus', 'Cactus', 'live'], ['aloe', 'Aloe vera', 'live'], ['succulent', 'Succulent', 'live'], ['snake', 'Snake plant', 'live'], ['pot', 'Plant pot', 'live']] },
+    ['cactus', 'Cactus', 'live'], ['aloe', 'Aloe vera', 'live'], ['succulent', 'Succulent', 'live'], ['snake', 'Snake plant', 'live'], ['pot', 'Plant pot', 'live'], ['tulips', 'Tulips in a vase', 'live']] },
   { id: 'leaves', grp: 'nature', name: 'Leaves & grass', note: 'Single leaves (autumn leaves too), tropical leaves and grass, built from a bent midrib.', props: [
     ['leaf', 'Leaf', 'live'], ['monstera', 'Monstera leaf', 'live'], ['tropical', 'Tropical leaf', 'live'], ['grass', 'Grass', 'live']] },
   { id: 'gems', grp: 'nature', name: 'Gems & crystals', note: 'Loose stones, not in the ground: real facets for cut gems, natural points for crystals.', props: [
