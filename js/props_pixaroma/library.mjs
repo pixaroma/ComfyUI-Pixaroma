@@ -6587,6 +6587,102 @@ function smartwatchMesh(P) {
   const bk = new THREE.TorusGeometry(0.0115, 0.0012, 6, 24, Math.PI); bk.rotateX(-Math.PI / 2); bk.scale(1, 1, 0.8); bk.translate(0, 0.0032, -(L + 0.075)); add(tagMesh(bk, 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= EGGS (11-27, metres; sizes in refs_group2.md #1) ======================= */
+// a large egg 57 x 43 mm, widest 41 % of the length from the blunt end (a Hugelschaffer curve with w = 0.09 L puts the
+// widest point there and keeps the width). One egg lying where a real egg rests, three together, in an egg cup
+// (pointed end down, like the storage rule), an open half-dozen pulp carton (152 x 102 x 69 closed) with its lid lying
+// open behind it, or a boiled egg cut in half lengthwise.
+const EGG_ZONES = 'Zones colours: blue = the shell, purple = the egg white, yellow = the yolk, red = the carton or the egg cup.';
+const EGG_DEF = { show: 'one', size: 1 };
+const EGG_PRESETS = [['Egg', {}], ['Three eggs', { show: 'three' }], ['Egg in an egg cup', { show: 'cup' }], ['Half-dozen in a carton', { show: 'carton' }],
+  ['Boiled egg, cut in half', { show: 'boiled' }], ['Small egg', { size: 0.88 }]];
+const EGG_TABS = [{ id: 'shape', name: 'Eggs', rows: [{ k: 'show', l: 'Show', type: 'choice', opts: [['one', 'One egg'], ['three', 'Three eggs'], ['cup', 'In an egg cup'], ['carton', 'Carton of six'], ['boiled', 'Boiled, cut in half']] },
+  srow('size', 'Egg size', 0.85, 1.12, 0.01)] }];
+const eggWords = P => ({ three: 'Three smooth chicken eggs lying together.', cup: 'A chicken egg standing in a small round egg cup.',
+  carton: 'An open pulp egg carton holding six eggs, its lid lying open behind it.',
+  boiled: 'A hard-boiled egg cut in half lengthwise, both halves lying cut side up, a round yolk in the middle of the white.' }[P.show] || 'A smooth chicken egg lying on its side.');
+// the outline, blunt end at y 0 and the pointed end at y L, denser at the ends; the end points sit ON the axis
+function eggOutline(L, B, n = 40) {
+  const w = 0.09 * L, pts = [];
+  for (let i = 0; i <= n; i++) { const y = L / 2 * (1 - Math.cos(Math.PI * i / n)), x = y - L / 2;
+    const r = i === 0 || i === n ? 0 : B / 2 * Math.sqrt(Math.max(0, (L * L - 4 * x * x) / (L * L + 8 * w * x + 4 * w * w)));
+    pts.push(new THREE.Vector2(r, y)); }
+  return pts;
+}
+// an egg lying on the table the way it really rests: the point of its outline NEAREST the centre of mass goes straight
+// down under it (the blunt end dips a little); its lowest point is then put on the floor
+function eggLying(L, B, yaw) {
+  const pr = eggOutline(L, B); let m = 0, my = 0;
+  for (let i = 1; i < pr.length - 1; i++) { const dy = (pr[i + 1].y - pr[i - 1].y) / 2, a = pr[i].x * pr[i].x * dy; m += a; my += a * pr[i].y; }
+  const yc = my / m; let best = 1;
+  for (let i = 2; i < pr.length - 2; i++) if (Math.hypot(pr[i].x, pr[i].y - yc) < Math.hypot(pr[best].x, pr[best].y - yc)) best = i;
+  const geo = new THREE.LatheGeometry(pr, 48); geo.translate(0, -yc, 0); geo.rotateZ(-Math.PI / 2 - Math.atan2(pr[best].y - yc, pr[best].x)); geo.rotateY(yaw);
+  geo.computeBoundingBox(); geo.translate(0, -geo.boundingBox.min.y, 0); return geo;
+}
+// a rounded rectangle outline (half sizes hx, hz, corner r) for the carton walls
+function eggRR(path, hx, hz, r) {
+  path.moveTo(-hx + r, -hz); path.lineTo(hx - r, -hz); path.absarc(hx - r, -hz + r, r, -Math.PI / 2, 0, false); path.lineTo(hx, hz - r);
+  path.absarc(hx - r, hz - r, r, 0, Math.PI / 2, false); path.lineTo(-hx + r, hz); path.absarc(-hx + r, hz - r, r, Math.PI / 2, Math.PI, false);
+  path.lineTo(-hx, -hz + r); path.absarc(-hx + r, -hz + r, r, Math.PI, Math.PI * 1.5, false); return path;
+}
+function eggsMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = 0.057 * P.size, B = 0.043 * P.size;
+  if (P.show === 'three') {
+    // centres 60 mm apart (longer than an egg), so no turn can make two of them meet
+    for (const [x, z, yaw, k] of [[-0.03, 0.017, 0.35, 1], [0.03, 0.017, -0.5, 0.97], [0, -0.035, 1.45, 1.03]]) { const e = eggLying(L * k, B * k, yaw); e.translate(x, 0, z); add(tagMesh(e, 'glass')); }
+    return centreGroup(new THREE.Group().add(g));
+  }
+  if (P.show === 'boiled') {
+    // each half: the x >= 0 half of the turned egg, laid with the cut face up (the axis along x), a flat white face and a
+    // slightly raised yolk (a yolk level with the white is invisible in clay)
+    for (const side of [0, 1]) { const pr = eggOutline(L, B), parts = [];
+      const half = new THREE.LatheGeometry(pr, 32, 0, Math.PI); half.rotateZ(-Math.PI / 2); parts.push([half, 'glass']);
+      const sh = new THREE.Shape(); pr.forEach((v, i) => (i ? sh.lineTo(v.y, v.x) : sh.moveTo(v.y, v.x))); for (let i = pr.length - 2; i > 0; i--) sh.lineTo(pr[i].y, -pr[i].x); sh.closePath();
+      const face = new THREE.ShapeGeometry(sh, 16); face.rotateX(-Math.PI / 2); face.translate(0, 0.0002, 0); parts.push([face, 'liquid']);
+      const yolk = new THREE.SphereGeometry(1, 40, 10, 0, Math.PI * 2, 0, Math.PI / 2); yolk.scale(B * 0.31, 0.0009, B * 0.3); yolk.translate(L * 0.46, 0.0002, 0); parts.push([yolk, 'label']);
+      for (const [geo, z] of parts) { if (side) { geo.rotateY(Math.PI + 0.18); geo.translate(L * 0.98, 0, B / 2 + 0.004); } else geo.translate(0, 0, -(B / 2 + 0.004)); add(tagMesh(geo, z)); } }
+    return centreGroup(new THREE.Group().add(g));
+  }
+  // pointed end DOWN: the outline flipped, still running bottom to top so its faces point out
+  const down = eggOutline(L, B).map(v => new THREE.Vector2(v.x, L - v.y)).reverse(), rAt = y => { for (let i = 1; i < down.length; i++) if (down[i].y >= y) { const a = down[i - 1], b = down[i], t = (y - a.y) / Math.max(1e-9, b.y - a.y); return a.x + (b.x - a.x) * t; } return 0; };
+  if (P.show === 'cup') {
+    // a ceramic egg cup: foot 46, a waist 23, the cup 47 outside / 41 inside at the rim 56 mm up; the egg rests on the
+    // rim's inner edge, the inside follows the egg 1.2 mm away (never through it)
+    const rimY = 0.056, ri = 0.0205; let yC = 0; while (yC < L && rAt(yC) < ri) yC += 0.0002;
+    const eb = rimY - yC, outer = new THREE.SplineCurve([[0.023, 0], [0.0232, 0.003], [0.019, 0.0075], [0.0118, 0.016], [0.0122, 0.024], [0.0165, 0.032], [0.0212, 0.042], [0.0234, 0.051], [0.0235, rimY - 0.0015]].map(([x, y]) => new THREE.Vector2(x, y)));
+    const prof = [new THREE.Vector2(0, 0), ...outer.getPoints(40), new THREE.Vector2(0.0229, rimY), new THREE.Vector2(ri + 0.0004, rimY)];
+    for (let k = 1; k <= 24; k++) { const y = rimY - (rimY - (eb - 0.0012)) * k / 24, r = k === 24 ? 0 : Math.min(ri, rAt(Math.max(0, y - eb)) + 0.0012); prof.push(new THREE.Vector2(r, y)); }
+    add(tagMesh(new THREE.LatheGeometry(prof, 56), 'cap'));
+    const egg = new THREE.LatheGeometry(down, 48); egg.translate(0, eb, 0); add(tagMesh(egg, 'glass'));
+    return centreGroup(new THREE.Group().add(g));
+  }
+  if (P.show === 'carton') {
+    // the open carton: walls 1.5 mm, a top sheet with six cups (pitch 50, 46 across, 30 deep) and two cones between
+    // them, the lid lying open behind it inside up, joined by the folded hinge strip
+    const W = 0.152, D = 0.102, h = 0.038, rc = 0.023, dep = 0.03, rr = 0.006, t = 0.0015, LH = 0.031;
+    const cups = []; for (const x of [-0.05, 0, 0.05]) for (const z of [-0.025, 0.025]) cups.push([x, z]);
+    // a cup rounds over into the rim (slope 0 at its edge, 26 mm out): a bowl that dropped straight down at its edge
+    // drew saw teeth on the grid
+    const cupY = (x, z) => { let d = 9; for (const [cx, cz] of cups) d = Math.min(d, Math.hypot(x - cx, z - cz)); const s = d / (rc * 1.15); return s < 1 ? h - dep * Math.pow(Math.cos(Math.PI / 2 * s), 1.2) : h; };
+    const ring = (hgt) => { const sh = eggRR(new THREE.Shape(), W / 2, D / 2, rr); sh.holes.push(eggRR(new THREE.Path(), W / 2 - t, D / 2 - t, rr - t));
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: hgt, bevelEnabled: false, curveSegments: 6 }); geo.rotateX(-Math.PI / 2); return geo; };
+    add(tagMesh(ring(h), 'cap')); add(chBox(W, t, D, 0.003, 0, 0, 0, 'cap', 2));
+    const top = new THREE.PlaneGeometry(W - 2 * t, D - 2 * t, 96, 64); top.rotateX(-Math.PI / 2); const tp = top.attributes.position, hx = W / 2 - t, hz = D / 2 - t, cr = rr - t;
+    for (let i = 0; i < tp.count; i++) { let x = tp.getX(i), z = tp.getZ(i);
+      // the sheet's square corners would poke out of the rounded walls: pull them onto the corner arc
+      const ox = Math.abs(x) - (hx - cr), oz = Math.abs(z) - (hz - cr); if (ox > 0 && oz > 0 && Math.hypot(ox, oz) > cr) { const k = cr / Math.hypot(ox, oz); x = Math.sign(x) * (hx - cr + ox * k); z = Math.sign(z) * (hz - cr + oz * k); }
+      tp.setXYZ(i, x, cupY(x, z), z); }
+    top.computeVertexNormals(); add(tagMesh(top, 'cap'));
+    for (const x of [-0.025, 0.025]) { const cn = new THREE.CylinderGeometry(0.0025, 0.008, 0.03, 16, 3); cn.translate(x, h - 0.001 + 0.015, 0); add(tagMesh(cn, 'cap')); }
+    for (const [cx, cz] of cups) { let e = -1; for (const v of down) e = Math.max(e, cupY(cx + v.x, cz) - v.y); const egg = new THREE.LatheGeometry(down, 40); egg.translate(cx, e, cz); add(tagMesh(egg, 'glass')); }
+    const gap = 0.012, lz = -(D + gap);
+    const lid = ring(LH); lid.translate(0, 0, lz); add(tagMesh(lid, 'cap')); add(chBox(W, t, D, 0.003, 0, 0, lz, 'cap', 2));
+    const hl = Math.hypot(gap, h - LH), hs = new THREE.BoxGeometry(W - 0.02, t, hl, 6, 1, 4); hs.rotateX(Math.atan2(h - LH, gap)); hs.translate(0, (h + LH) / 2 - t / 2, -D / 2 - gap / 2); add(tagMesh(hs, 'cap'));
+    return centreGroup(new THREE.Group().add(g));
+  }
+  add(tagMesh(eggLying(L, B, 0.35), 'glass'));
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= STUDIO (11-26) ======================= */
 // Photo studio gear at real sizes: a light stand (3 legs from a collar ~55 cm up to feet ~50 cm out, braces, a column of
 // 3 telescoping tubes 30/25/20 mm with locking collars, 1.6-2.5 m); softboxes 60 x 90 / 80 x 80 / 30 x 120 / octa 120,
@@ -14212,6 +14308,7 @@ const PROPS = {
   burger: mkShape('burger', BURG_DEF, BURG_PRESETS, BURG_TABS, burgerMesh, meshExtent(burgerMesh), burgerWords, () => false, FOOD_ZONES),
   pizza: Object.assign(mkShape('pizza', PIZ_DEF, PIZ_PRESETS, PIZ_TABS, pizzaMesh, meshExtent(pizzaMesh), pizzaWords, () => false, FOOD_ZONES), { view: [30, 40] }),
   sushi: Object.assign(mkShape('sushi', SUSHI_DEF, SUSHI_PRESETS, SUSHI_TABS, sushiMesh, meshExtent(sushiMesh), sushiWords, () => false, FOOD_ZONES), { view: [30, 30] }),
+  eggs: Object.assign(mkShape('egg', EGG_DEF, EGG_PRESETS, EGG_TABS, eggsMesh, meshExtent(eggsMesh), eggWords, () => false, EGG_ZONES), { view: [30, 22] }),
   orchid: mkShape('orchid in a pot', ORC_DEF, ORC_PRESETS, ORC_TABS, orchidMesh, meshExtent(orchidMesh), orchidWords, () => false, ORCHID_ZONES),
   tulips: mkShape('tulips in a vase', TUL_DEF, TUL_PRESETS, TUL_TABS, tulipsMesh, meshExtent(tulipsMesh), tulipWords, () => false, TULIP_ZONES),
   toothbrush: Object.assign(mkShape('toothbrush', TBR_DEF, TBR_PRESETS, TBR_TABS, toothbrushMesh, meshExtent(toothbrushMesh), toothbrushWords, () => false, BEAUTY_ZONES), { view: [30, 30] }),
@@ -14589,7 +14686,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   shakers: 'salt pepper mill grinder', squeezebottle: 'ketchup mustard sauce', keys: 'key keychain', wallet: 'purse card holder leather',
   smartwatch: 'watch wearable', earbuds: 'headphones wireless', handheld: 'game console gaming', drone: 'quadcopter', vinyl: 'record lp music',
   cd: 'disc music', sushi: 'nigiri maki japanese', pizza: 'italian', burger: 'hamburger cheeseburger', croissant: 'pastry bakery breakfast',
-  avocado: 'fruit', tomato: 'vegetable', knifeblock: 'knives', hairbrush: 'comb brush', toothbrush: 'dental', soap: 'bathroom', belt: 'leather',
+  avocado: 'fruit', tomato: 'vegetable', eggs: 'egg carton egg cup boiled breakfast', knifeblock: 'knives', hairbrush: 'comb brush', toothbrush: 'dental', soap: 'bathroom', belt: 'leather',
   bag: 'handbag purse tote clutch satchel', jewellery: 'jewelry necklace pendant earring earrings hoops studs chain', razor: 'shaving shaver',
   lunchbox: 'bento lunch box food container', boot: 'boots shoe shoes chelsea ankle footwear', orchid: 'flower flowers phalaenopsis houseplant plant' };
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
@@ -14637,7 +14734,7 @@ const CATS = [
   { id: 'food', grp: 'home', name: 'Fruit & bread', note: 'Still-life food at real sizes: apples, pears, citrus (whole or cut), bananas and bread.', props: [
     ['fruit', 'Apple & pear', 'live'], ['citrus', 'Citrus', 'live'], ['banana', 'Banana', 'live'], ['bread', 'Bread', 'live'],
     ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'],
-    ['burger', 'Burger', 'live'], ['pizza', 'Pizza', 'live'], ['sushi', 'Sushi', 'live']] },
+    ['burger', 'Burger', 'live'], ['pizza', 'Pizza', 'live'], ['sushi', 'Sushi', 'live'], ['eggs', 'Eggs', 'live']] },
   { id: 'sweets', grp: 'home', name: 'Sweets & cakes', note: 'Layer cake, cupcake, donut, ice cream cone and macarons at real sizes.', props: [
     ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live']] },
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
