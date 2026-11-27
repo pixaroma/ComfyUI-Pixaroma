@@ -6277,6 +6277,48 @@ function knifeBlockMesh(P) {
     h.translate(0, (0.085 - row * 0.012) / 2 + 0.0105, 0); h.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)); h.translate(base.x, base.y, z); add(tagMesh(h, 'cap')); }
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= DRONE + HANDHELD CONSOLE (11-27, metres; gadgets) ======================= */
+// DRONE: a camera quadcopter ~330 mm across the props (diagonal motor span ~280), the body 140 long, a gimbal camera at
+// the front (+z), four legs it stands on.
+const DRONE_DEF = { size: 1 };
+const DRONE_PRESETS = [['Camera drone', {}], ['Mini drone', { size: 0.72 }]];
+const DRONE_TABS = [{ id: 'shape', name: 'Drone', rows: [srow('size', 'Size', 0.6, 1.4, 0.01)] }];
+const droneWords = P => `A ${P.size < 0.85 ? 'small ' : ''}camera drone with four arms, a two-blade propeller on each motor and a gimbal camera under the front, standing on its legs.`;
+function droneMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = P.size, f = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
+  const body = new THREE.SphereGeometry(1, 40, 24), p = body.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, f(p.getX(i), 0.55) * 0.035 * k, f(p.getY(i), 0.6) * 0.022 * k + 0.05 * k, f(p.getZ(i), 0.5) * 0.07 * k);
+  body.computeVertexNormals(); add(tagMesh(body, 'glass'));
+  const props = [], blades = [];
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const mx = sx * 0.1 * k, mz = sz * 0.085 * k, ang = Math.atan2(mz, mx), len = Math.hypot(mx, mz);
+    const arm = new THREE.BoxGeometry(len, 0.008 * k, 0.012 * k); arm.translate(len / 2, 0, 0); arm.rotateY(-ang); arm.translate(0, 0.055 * k, 0); add(tagMesh(arm, 'glass'));
+    const mot = new THREE.CylinderGeometry(0.012 * k, 0.012 * k, 0.018 * k, 24); mot.translate(mx, 0.062 * k, mz); add(tagMesh(mot, 'cap'));
+    const leg = new THREE.CylinderGeometry(0.0035 * k, 0.0045 * k, 0.05 * k, 10); leg.translate(mx * 0.92, 0.025 * k, mz * 0.92); props.push(leg);
+    const hub = new THREE.CylinderGeometry(0.005 * k, 0.005 * k, 0.006 * k, 12); hub.translate(mx, 0.074 * k, mz); blades.push(hub);
+    for (const s of [0, Math.PI]) { const b = new THREE.BoxGeometry(0.06 * k, 0.0012 * k, 0.011 * k); b.translate(0.032 * k, 0, 0); b.rotateX(0.12); b.rotateY(s + sx * sz * 0.6); b.translate(mx, 0.075 * k, mz); blades.push(b); } }
+  add(tagMesh(tcMerge(props), 'foot')); add(tagMesh(tcMerge(blades), 'foot'));
+  const gim = new THREE.SphereGeometry(0.012 * k, 24, 16); gim.translate(0, 0.034 * k, 0.062 * k); add(tagMesh(gim, 'cap'));
+  const lens = new THREE.CylinderGeometry(0.006 * k, 0.006 * k, 0.003 * k, 20); lens.rotateX(Math.PI / 2); lens.translate(0, 0.034 * k, 0.074 * k); add(tagMesh(lens, 'liquid'));
+  return centreGroup(new THREE.Group().add(g));
+}
+// HANDHELD CONSOLE: a 172 x 102 x 14 mm tablet with a screen and two clip-on controllers (36 mm each, sticks and
+// buttons); lying flat, or standing tipped back on its kickstand.
+const HHC_DEF = { pose: 'flat' };
+const HHC_PRESETS = [['Handheld console', {}], ['Handheld console, standing', { pose: 'stand' }]];
+const HHC_TABS = [{ id: 'shape', name: 'Console', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['flat', 'Lying flat'], ['stand', 'Standing on its kickstand']] }] }];
+const handheldWords = P => `A handheld game console with a wide screen and a controller clipped to each side, thumbsticks and buttons${P.pose === 'stand' ? ', standing tipped back on its kickstand' : ', lying flat'}.`;
+function handheldMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, T = 0.014;
+  add(chBox(0.172, T, 0.102, 0.004, 0, 0, 0, 'glass', 4)); add(chBox(0.152, 0.001, 0.088, 0.002, 0, T - 0.0006, 0, 'liquid', 2));
+  for (const s of [-1, 1]) { add(chBox(0.036, T, 0.102, 0.012, s * 0.104, 0, 0, 'cap', 5));
+    const st = new THREE.CylinderGeometry(0.006, 0.0065, 0.006, 20); st.translate(s * 0.104, T + 0.003, s > 0 ? 0.012 : -0.022); add(tagMesh(st, 'label'));
+    for (const [dx, dz] of [[0, -0.009], [0, 0.009], [-0.009, 0], [0.009, 0]]) { const b = new THREE.CylinderGeometry(0.0036, 0.0036, 0.002, 14); b.translate(s * 0.104 + dx, T + 0.001, (s > 0 ? -0.022 : 0.016) + dz); add(tagMesh(b, 'label')); } }
+  if (P.pose === 'stand') { const th = Math.PI / 2 - 0.32, back = new THREE.Group(); back.add(...g.children); add(back); back.rotation.x = th;
+    // the kickstand: hinged on the back 30 mm above the middle, down to the floor line (the front edge, y = -0.051 sin th)
+    const top = new THREE.Vector3(0, 0.03 * Math.sin(th), -0.03 * Math.cos(th)), bot = new THREE.Vector3(0, -0.051 * Math.sin(th), top.z - 0.05), d = top.clone().sub(bot);
+    const ks = tagMesh(new THREE.BoxGeometry(0.06, d.length(), 0.002), 'foot'); ks.rotation.x = Math.atan2(d.z, d.y); ks.position.copy(top.clone().add(bot).multiplyScalar(0.5)); add(ks); }
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= LEATHER GOODS & KEYS (11-27, metres; accessories) ======================= */
 const ACC2_ZONES = 'Zones colours: blue = the leather or the key metal, red = the buckle and the key ring, yellow = stitching and card slots, green = the cards and the belt holes, purple = the key heads.';
 // WALLET: a bifold 115 x 90 x 15 mm closed, or lying open (two leaves, card slots); a slim card holder 100 x 70 x 5.
@@ -13971,6 +14013,8 @@ const PROPS = {
   speaker: mkShape('speaker', SPK_DEF, SPK_PRESETS, SPK_TABS, speakerMesh, meshExtent(speakerMesh), speakerWords, speakerOff, GAD_ZONES),
   camera: mkShape('camera', CAM_DEF, CAM_PRESETS, CAM_TABS, cameraMesh, meshExtent(cameraMesh), camPropWords, cameraOff, GAD_ZONES),
   gamepad: Object.assign(mkShape('game controller', GP_DEF, GP_PRESETS, GP_TABS, gamepadMesh, meshExtent(gamepadMesh), gamepadWords, () => false, GAD_ZONES), { view: [15, 45] }),
+  drone: mkShape('camera drone', DRONE_DEF, DRONE_PRESETS, DRONE_TABS, droneMesh, meshExtent(droneMesh), droneWords, () => false, GAD_ZONES),
+  handheld: Object.assign(mkShape('handheld game console', HHC_DEF, HHC_PRESETS, HHC_TABS, handheldMesh, meshExtent(handheldMesh), handheldWords, () => false, GAD_ZONES), { view: [30, 35] }),
   earbuds: mkShape('earbuds', EARB_DEF, EARB_PRESETS, EARB_TABS, earbudsMesh, meshExtent(earbudsMesh), earbudsWords, () => false, GAD_ZONES),
   burger: mkShape('burger', BURG_DEF, BURG_PRESETS, BURG_TABS, burgerMesh, meshExtent(burgerMesh), burgerWords, () => false, FOOD_ZONES),
   pizza: Object.assign(mkShape('pizza', PIZ_DEF, PIZ_PRESETS, PIZ_TABS, pizzaMesh, meshExtent(pizzaMesh), pizzaWords, () => false, FOOD_ZONES), { view: [30, 40] }),
@@ -14402,7 +14446,7 @@ const CATS = [
     ['router', 'Wi-Fi router', 'live'], ['server', 'Server rack', 'live']] },
   { id: 'gadgets', grp: 'tech', name: 'Phones & gadgets', note: 'Phones, tablets, headphones, speakers, cameras and game controllers.', props: [
     ['phone', 'Phone', 'live'], ['tablet', 'Tablet', 'live'], ['headphones', 'Headphones', 'live'], ['speaker', 'Speaker', 'live'], ['camera', 'Camera', 'live'], ['gamepad', 'Game controller', 'live'],
-    ['earbuds', 'Earbuds', 'live'], ['smartwatch', 'Smartwatch', 'live']] },
+    ['earbuds', 'Earbuds', 'live'], ['smartwatch', 'Smartwatch', 'live'], ['drone', 'Camera drone', 'live'], ['handheld', 'Handheld console', 'live']] },
   { id: 'cables', grp: 'tech', name: 'Cables & pipes', note: 'A path you shape with sliders: a cable with real plugs, or pipes with elbows, tees and valves.', props: [
     ['cable', 'Cable', 'live'], ['pipe', 'Pipes', 'live']] },
   { id: 'vessels', grp: 'product', name: 'Bottles & vessels', note: 'Lathe shapes: one outline, turned round. Fast and very smooth.', props: [
