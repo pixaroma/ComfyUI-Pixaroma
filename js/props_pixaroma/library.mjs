@@ -11121,6 +11121,31 @@ function tltMesh() {
   add(sfBox(0.08, 0.18, 0.1, 0, 1.0, 0.08, 'liquid', 0.01));   // the push-button box (z 0.03 .. 0.13), its back corners inside the round pole
   return centreGroup(new THREE.Group().add(g));
 }
+// PHONE BOOTH (REAL size, a classic public telephone kiosk 1.06 m square and 2.65 m tall, its door toward +z): a plinth,
+// the glass body, a red frame of corner posts, a solid kick panel and glazing bars on all four sides (three panes
+// across, seven up), a sign band near the top, a roof slab and a low dome, a handle on the door
+const PBOOTH_ZONES = 'Zones colours: red = the frame, glazing bars and roof, blue = the glass, yellow = the sign band, green = the plinth, purple = the door handle.';
+const PBOOTH_DEF = {};
+const PBOOTH_PRESETS = [['Phone booth', {}]];
+const PBOOTH_TABS = [{ id: 'shape', name: 'Phone booth', rows: [] }];
+const pboothWords = () => 'A classic red public telephone booth: a tall kiosk with many small window panes on every side, a lit sign band near the top, a domed roof and a door with a handle.';
+function pboothMesh() {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, h = 0.45;   // the body's half width
+  add(sfBox(1.06, 0.12, 1.06, 0, 0, 0, 'foot', 0.01));   // the plinth
+  add(tagMesh(new THREE.BoxGeometry(2 * h, 2.02, 2 * h).translate(0, 0.11 + 1.01, 0), 'glass'));   // the glass body (y 0.11 .. 2.13), 1 cm into the plinth
+  const fr = [];
+  for (const x of [-1, 1]) for (const z of [-1, 1]) fr.push(new THREE.BoxGeometry(0.1, 2.03, 0.1).translate(x * (h + 0.01), 0.11 + 1.015, z * (h + 0.01)));   // the corner posts, 4 cm into the body's corners
+  for (let f = 0; f < 4; f++) { const R = geo => geo.rotateY(f * Math.PI / 2);   // each side, built on the +z face then turned
+    fr.push(R(new THREE.BoxGeometry(2 * h, 0.36, 0.04).translate(0, 0.11 + 0.18, h + 0.005)));   // the kick panel, 2.5 cm proud
+    for (const x of [-0.15, 0.15]) fr.push(R(new THREE.BoxGeometry(0.03, 1.62, 0.03).translate(x, 0.47 + 0.81, h + 0.005)));   // the upright glazing bars
+    for (let k = 1; k < 7; k++) fr.push(R(new THREE.BoxGeometry(2 * h, 0.03, 0.03).translate(0, 0.47 + k * 1.62 / 7, h + 0.005))); }   // the cross bars
+  fr.push(new THREE.BoxGeometry(1.06, 0.08, 1.06).translate(0, 2.4 + 0.04, 0));   // the roof slab (2.4 .. 2.48)
+  add(tagMesh(tcMerge(fr), 'cap'));
+  add(sfBox(1.0, 0.28, 1.0, 0, 2.125, 0, 'label', 0.01));   // the sign band (2.125 .. 2.405), into the body's top and the slab
+  add(tagMesh(new THREE.SphereGeometry(0.53, 40, 12, 0, 2 * Math.PI, 0, Math.PI / 2).scale(1, 0.4, 1).translate(0, 2.47, 0), 'cap'));   // the low dome, 1 cm into the slab
+  add(sfBox(0.03, 0.22, 0.05, 0.33, 1.05, h + 0.02, 'liquid', 0.008));   // the door handle, 5 mm into the front glass
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -24094,6 +24119,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  phonebooth: mkShape('phonebooth', PBOOTH_DEF, PBOOTH_PRESETS, PBOOTH_TABS, pboothMesh, meshExtent(pboothMesh), pboothWords, () => false, PBOOTH_ZONES),
   trafficlight: mkShape('trafficlight', TLT_DEF, TLT_PRESETS, TLT_TABS, tltMesh, meshExtent(tltMesh), tltWords, () => false, TLT_ZONES),
   harp: mkShape('harp', HARP_DEF, HARP_PRESETS, HARP_TABS, harpMesh, meshExtent(harpMesh), harpWords, () => false, HARP_ZONES),
   wagon: mkShape('wagon', WAG_DEF, WAG_PRESETS, WAG_TABS, wagMesh, meshExtent(wagMesh), wagWords, () => false, WAG_ZONES),
@@ -24554,6 +24580,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  phonebooth: 'phone booth telephone box telephone booth phone box kiosk red british payphone call box',
   trafficlight: 'traffic light traffic signal stoplight stop light signal crossing street road intersection red green',
   harp: 'harp concert harp pedal harp strings instrument classical music orchestra angel lyre',
   wagon: 'wagon covered wagon prairie schooner pioneer cart western wild west carriage old canvas',
@@ -24715,7 +24742,7 @@ const CATS = [
     ['arches', 'Arches', 'test'], ['stairs', 'Spiral stairs', 'test'], ['column', 'Column', 'live'], ['door', 'Door', 'live'],
     ['window', 'Window', 'live'], ['room', 'Room', 'live'], ['tower', 'Tower', 'live'], ['bridge', 'Bridge', 'live'], ['obelisk', 'Obelisk', 'live']] },
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
-    ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live'], ['trashcan', 'Trash can', 'live'], ['birdhouse', 'Birdhouse', 'live'], ['gnome', 'Garden gnome', 'live'], ['trampoline', 'Trampoline', 'live'], ['hammock', 'Hammock', 'live'], ['fountain', 'Fountain', 'live'], ['birdbath', 'Birdbath', 'live'], ['gazebo', 'Gazebo', 'live'], ['trafficlight', 'Traffic light', 'live']] },
+    ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live'], ['trashcan', 'Trash can', 'live'], ['birdhouse', 'Birdhouse', 'live'], ['gnome', 'Garden gnome', 'live'], ['trampoline', 'Trampoline', 'live'], ['hammock', 'Hammock', 'live'], ['fountain', 'Fountain', 'live'], ['birdbath', 'Birdbath', 'live'], ['gazebo', 'Gazebo', 'live'], ['trafficlight', 'Traffic light', 'live'], ['phonebooth', 'Phone booth', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
     ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live'], ['kangaroo', 'Kangaroo', 'live'], ['mallard', 'Duck', 'live'], ['lizard', 'Lizard', 'live'], ['eagle', 'Eagle', 'live'], ['dragon', 'Dragon', 'live'], ['fish', 'Fish', 'live'], ['seal', 'Seal', 'live'], ['llama', 'Llama', 'live'], ['raccoon', 'Raccoon', 'live'], ['peacock', 'Peacock', 'live'], ['pelican', 'Pelican', 'live'], ['toucan', 'Toucan', 'live'], ['otter', 'Otter', 'live'], ['beaver', 'Beaver', 'live'], ['moose', 'Moose', 'live'], ['bison', 'Bison', 'live'], ['hamster', 'Hamster', 'live'], ['chameleon', 'Chameleon', 'live'], ['mole', 'Mole', 'live'], ['dragonfly', 'Dragonfly', 'live'], ['gorilla', 'Gorilla', 'live'], ['sloth', 'Sloth', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
