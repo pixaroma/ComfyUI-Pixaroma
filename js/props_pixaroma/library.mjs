@@ -16761,6 +16761,66 @@ function wmMesh(P) {
   }
   return centreGroup(new THREE.Group().add(g));
 }
+// PINEAPPLE (a ripe one: the body 20 cm tall and 12 cm across, a baby one 0.6 of that; the crown about as tall again):
+// the body a lathe pushed out into ~150 eye cushions laid on the golden angle (which gives the 8 and 13 spirals of a real
+// pineapple), a groove where the nearest and second-nearest cell are equally far, a small dimple in each eye; the crown
+// 30 channelled leaves on constant-curvature arcs, the outer ones long and splayed, the inner ones short and upright,
+// all rising from inside the top.
+const PNA_ZONES = 'Zones colours: blue = the fruit, green = the crown leaves.';
+const PNA_DEF = { kind: 'whole', crown: 1, seed: 5 };
+const PNA_PRESETS = [['Pineapple', {}], ['Baby pineapple', { kind: 'mini' }], ['Pineapple and a baby one', { kind: 'pair' }], ['Pineapple, short crown', { crown: 0.6 }]];
+const PNA_TABS = [{ id: 'shape', name: 'Pineapple', rows: [
+  { k: 'kind', l: 'Pineapple', type: 'choice', opts: [['whole', 'One'], ['mini', 'A baby one'], ['pair', 'A big and a baby one']] },
+  srow('crown', 'Crown size', 0.5, 1.4, 0.01), srow('seed', 'Shape (seed)', 1, 20, 1, { int: true })] }];
+const pnaWords = P => { const c = P.crown < 0.75 ? 'a short crown of spiky green leaves' : P.crown > 1.2 ? 'a tall crown of spiky green leaves' : 'a crown of spiky green leaves';
+  return ({ whole: `A whole ripe pineapple standing upright, with ${c}.`, mini: `A small baby pineapple standing upright, with ${c}.`,
+    pair: 'A big ripe pineapple and a small baby pineapple standing side by side, each with a crown of spiky green leaves.' })[P.kind] || 'A pineapple.'; };
+function pnaBody(s, seed) {
+  const prof = trSpl([[0.0002, 0], [0.022, 0], [0.04, 0.006], [0.053, 0.022], [0.059, 0.05], [0.0605, 0.085], [0.0595, 0.115], [0.056, 0.145], [0.049, 0.17], [0.039, 0.188], [0.027, 0.198], [0.012, 0.203], [0.0002, 0.204]].map(([r, y]) => [r * s, y * s]), 210);
+  const ylo = 0.012 * s, yhi = 0.19 * s, N = Math.round(150 * Math.pow(s, 1.3)), dy = (yhi - ylo) / N, GA = Math.PI * (3 - Math.sqrt(5)), off = rng(seed * 3 + 1)() * 6;
+  const cy = new Float32Array(N), ca = new Float32Array(N); for (let i = 0; i < N; i++) { cy[i] = ylo + (i + 0.5) * dy; ca[i] = off + i * GA; }
+  const cs = Math.sqrt(2 * Math.PI * 0.058 * s * dy), win = 1.6 * cs, TP = 2 * Math.PI;   // cs = the cell size (~2.1 cm on the big one)
+  const warp = (r, y, th) => {
+    const fade = sstep(ylo - 0.3 * cs, ylo + 0.5 * cs, y) * (1 - sstep(yhi - 0.5 * cs, yhi + 0.3 * cs, y));
+    if (fade <= 0 || r < 0.003) return [r, y];
+    let d1 = 1e9, d2 = 1e9; const i0 = Math.max(0, Math.floor((y - win - ylo) / dy)), i1 = Math.min(N - 1, Math.ceil((y + win - ylo) / dy));
+    for (let i = i0; i <= i1; i++) { let da = (th - ca[i]) % TP; if (da < -Math.PI) da += TP; else if (da > Math.PI) da -= TP;
+      const q = y - cy[i], d = (da * r) ** 2 + q * q; if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
+    d1 = Math.sqrt(d1); d2 = Math.sqrt(d2);
+    const e = (d2 - d1) / 2, h = 0.15 * cs * sstep(0, 0.2 * cs, e) * (0.75 + 0.25 * Math.max(0, 1 - d1 / (0.6 * cs))) - 0.05 * cs * Math.exp(-((d1 / (0.09 * cs)) ** 2));
+    return [r + h * fade, y];
+  };
+  return tagMesh(lbRev(prof, COL.glass, warp, 320).geometry, 'glass');
+}
+// one crown leaf: L long, W wide at the base, from (rb, yb) at azimuth phi, rising at b0 and arching out by A over its
+// length; a U channel (edges lifted toward the upper side), narrowing to a sharp tip
+function pnaLeaf(L, W, rb, yb, phi, b0, A, zone) {
+  const dx = Math.cos(phi), dz = Math.sin(phi), sx = -Math.sin(phi), sz = Math.cos(phi);
+  return chSheet((u, v) => { const b = b0 - A * u, rad = rb + L / A * (Math.sin(b0) - Math.sin(b)), y = yb + L / A * (Math.cos(b) - Math.cos(b0));
+    const w = W * Math.pow(Math.max(0.025, 1 - Math.pow(u, 1.4)), 0.8) * (0.8 + 0.2 * sstep(0, 0.15, u)), z = (v - 0.5) * w, lift = 0.28 * w * (2 * v - 1) ** 2 * (1 - 0.7 * u);
+    const o = rad - Math.sin(b) * lift;
+    return new THREE.Vector3(dx * o + sx * z, y + Math.cos(b) * lift, dz * o + sz * z); }, 22, 6, 0.0007, zone);
+}
+function pnaCrown(s, cr, Hb, seed) {
+  // 44 leaves (30 thin ones read as grass, sheet new_pna_v1); broad for the first third, then tapering; the LONGEST leaves
+  // in the middle rings, the lowest and the innermost shorter, as on a real crown
+  const g = new THREE.Group(), rnd = rng(seed * 7 + 4), NL = 44, GA = Math.PI * (3 - Math.sqrt(5)), off = rnd() * 6;
+  for (let i = 0; i < NL; i++) { const t = i / (NL - 1);
+    const L = cr * s * (0.07 + 0.11 * Math.sin(Math.PI * Math.pow(t * 0.85 + 0.1, 0.8))) * (0.9 + 0.2 * rnd()), W = s * (0.026 - 0.009 * t) * (0.9 + 0.2 * rnd());
+    const b0 = deg(45 + 40 * t + 8 * (rnd() - 0.5)), A = deg(8 + 28 * (1 - t) + 8 * (rnd() - 0.5));
+    g.add(pnaLeaf(L, W, s * (0.004 + 0.02 * (1 - t)), Hb - s * (0.014 - 0.01 * t), off + i * GA + 0.2 * (rnd() - 0.5), b0, Math.max(0.05, A), 'foot')); }
+  return g;
+}
+function pnaOne(s, cr, seed) {
+  const g = new THREE.Group(), body = pnaBody(s, seed); g.add(body, pnaCrown(s, cr, 0.204 * s, seed));
+  g.position.y = -new THREE.Box3().setFromObject(body, true).min.y; g.rotation.y = rng(seed * 5 + 2)() * Math.PI; return g;
+}
+function pineappleMesh(P) {
+  const g = new THREE.Group(), sd = Math.max(1, Math.round(P.seed));
+  if (P.kind === 'pair') { const b = pnaOne(0.6, P.crown, sd + 4); b.position.x += 0.12; b.position.z += 0.11; g.add(pnaOne(1, P.crown, sd), b); }
+  else g.add(pnaOne(P.kind === 'mini' ? 0.6 : 1, P.crown, sd));
+  return centreGroup(new THREE.Group().add(g));
+}
 const PROPS = {
   bottle: { noun: 'bottle', DEF: B_DEF, PRESETS: mkPresets(B_DEF, B_PRESETS), TABS: B_TABS, mesh: bottleMesh, extent: bottleExtent,
     words: bottleWords, off: bottleOff, random: bottleRandom, note: (k, P) => k === 'fill' && P.top !== 'none' ? 'The bottle is closed, so the grey view cannot show the liquid. The level still goes into the prompt text and the zones picture.' : '',
@@ -16927,6 +16987,7 @@ const PROPS = {
   toyrocket: mkShape('toy rocket', TROC_DEF, TROC_PRESETS, TROC_TABS, toyRocketMesh, meshExtent(toyRocketMesh), toyRocketWords, () => false, TROC_ZONES),
   veggies: Object.assign(mkShape('vegetables', VEG_DEF, VEG_PRESETS, VEG_TABS, vegMesh, meshExtent(vegMesh), vegWords, vegOff, VEG_ZONES), { view: [30, 28] }),
   watermelon: Object.assign(mkShape('watermelon', WM_DEF, WM_PRESETS, WM_TABS, wmMesh, meshExtent(wmMesh), wmWords, () => false, WM_ZONES), { view: [30, 30] }),
+  pineapple: Object.assign(mkShape('pineapple', PNA_DEF, PNA_PRESETS, PNA_TABS, pineappleMesh, meshExtent(pineappleMesh), pnaWords, () => false, PNA_ZONES), { view: [32, 16] }),
   boxing: mkShape('boxing gloves', BXGL_DEF, BXGL_PRESETS, BXGL_TABS, boxingMesh, meshExtent(boxingMesh), boxingWords, () => false, BXGL_ZONES),
   skiprope: Object.assign(mkShape('skipping rope', JROP_DEF, JROP_PRESETS, JROP_TABS, ropeMesh, meshExtent(ropeMesh), ropeWords, () => false, JROP_ZONES), { view: [20, 55] }),
   hoop: mkShape('basketball hoop', HOOP_DEF, HOOP_PRESETS, HOOP_TABS, hoopMesh, meshExtent(hoopMesh), hoopWords, () => false, HOOP_ZONES),
@@ -17361,7 +17422,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   paperplane: 'paper plane airplane aeroplane plane origami glider dart folded paper office',
   toyrobot: 'robot toy retro tin wind-up sci-fi android', toyrocket: 'rocket spaceship space ship toy retro tin sci-fi model rocket',
   veggies: 'vegetable vegetables veg veggies carrot carrots potato potatoes onion onions root kitchen groceries produce',
-  watermelon: 'watermelon watermelons melon melons fruit summer slice slices wedge half rind seeds picnic juicy' };
+  watermelon: 'watermelon watermelons melon melons fruit summer slice slices wedge half rind seeds picnic juicy',
+  pineapple: 'pineapple pineapples ananas fruit tropical exotic summer crown leaves' };
 TAGS.cookie += ' dessert'; TAGS.chocolate += ' dessert'; TAGS.wallet += ' money cash'; TAGS.vinyl += ' retro vintage';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
@@ -17414,7 +17476,7 @@ const CATS = [
     ['fruit', 'Apple & pear', 'live'], ['citrus', 'Citrus', 'live'], ['banana', 'Banana', 'live'], ['bread', 'Bread', 'live'],
     ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'],
     ['burger', 'Burger', 'live'], ['pizza', 'Pizza', 'live'], ['sushi', 'Sushi', 'live'], ['eggs', 'Eggs', 'live'], ['cheese', 'Cheese', 'live'],
-    ['strawberry', 'Strawberry', 'live'], ['cherries', 'Cherries', 'live'], ['grapes', 'Grapes', 'live'], ['veggies', 'Vegetables', 'live'], ['watermelon', 'Watermelon', 'live']] },
+    ['strawberry', 'Strawberry', 'live'], ['cherries', 'Cherries', 'live'], ['grapes', 'Grapes', 'live'], ['veggies', 'Vegetables', 'live'], ['watermelon', 'Watermelon', 'live'], ['pineapple', 'Pineapple', 'live']] },
   { id: 'sweets', grp: 'home', name: 'Sweets & cakes', note: 'Layer cake, cupcake, donut, ice cream cone and macarons at real sizes.', props: [
     ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live'], ['chocolate', 'Chocolate bar', 'live'], ['cookie', 'Cookie', 'live']] },
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
