@@ -9907,17 +9907,21 @@ function trampMesh(P) {
 // ends rounded closed over 5 cm), the glass cabin = a narrower loft, a body-colour roof shell over the cabin top, A / B
 // / C pillars as rods, dark half-disc wheel arches through the body, wheels standing 1 cm proud of its sides (tyre,
 // rim, hub), headlights, grille, tail lights, mirrors
-const CAR_ZONES = 'Zones colours: red = the body, blue = the windows, green = the tyres, wheel arches and grille, yellow = the rims, headlights and the taxi sign, purple = the tail lights.';
+const CAR_ZONES = 'Zones colours: red = the body, blue = the windows, green = the tyres, wheel arches, grille and the pickup bed, yellow = the rims, headlights and the taxi sign, purple = the tail lights and the ambulance\'s stripe and roof lights.';
 const CAR_DEF = { kind: 'sedan' };
-const CAR_PRESETS = [['Car (sedan)', {}], ['Hatchback', { kind: 'hatch' }], ['SUV', { kind: 'suv' }], ['Taxi', { kind: 'taxi' }]];
-const CAR_TABS = [{ id: 'shape', name: 'Car', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['sedan', 'Sedan'], ['hatch', 'Hatchback'], ['suv', 'SUV'], ['taxi', 'Taxi (sedan + sign)']] }] }];
-const carWords = P => ({ hatch: 'A small hatchback car', suv: 'A tall SUV car with a long roof', taxi: 'A taxi car with a sign on its roof' }[P.kind] || 'A four-door sedan car') + ': a smooth body, windows all round, four wheels with rims, headlights and tail lights.';
+const CAR_PRESETS = [['Car (sedan)', {}], ['Hatchback', { kind: 'hatch' }], ['SUV', { kind: 'suv' }], ['Taxi', { kind: 'taxi' }], ['Van', { kind: 'van' }], ['Ambulance', { kind: 'ambulance' }], ['Pickup truck', { kind: 'pickup' }]];
+const CAR_TABS = [{ id: 'shape', name: 'Car', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['sedan', 'Sedan'], ['hatch', 'Hatchback'], ['suv', 'SUV'], ['taxi', 'Taxi (sedan + sign)'], ['van', 'Delivery van'], ['ambulance', 'Ambulance (van + lights)'], ['pickup', 'Pickup truck']] }] }];
+const carWords = P => ({ hatch: 'A small hatchback car', suv: 'A tall SUV car with a long roof and roof rails', taxi: 'A taxi car with a sign on its roof', van: 'A delivery van with a tall cargo box and a short nose', ambulance: 'An ambulance van with a stripe along its sides and a light bar on its roof', pickup: 'A pickup truck with a cab and an open cargo bed' }[P.kind] || 'A four-door sedan car') + ': a smooth body, windows, four wheels with rims, headlights and tail lights.';
 const CAR_SPEC = {
   sedan: { L: 4.7, hw: 0.9, yb: 0.32, r: 0.32, ax: [1.45, -1.35], bx: -0.25, ly: 0.72, body: [[-2.35, 0.72], [-2.2, 0.95], [-1.6, 1.0], [0.95, 0.98], [1.1, 0.95], [2.1, 0.86], [2.35, 0.62]], cab: [[-1.62, 0.98], [-0.85, 1.42], [0.3, 1.44], [1.0, 0.97]] },
   hatch: { L: 4.1, hw: 0.88, yb: 0.3, r: 0.31, ax: [1.27, -1.28], bx: -0.45, ly: 0.7, body: [[-2.05, 0.75], [-1.98, 1.0], [-1.9, 1.02], [0.75, 0.97], [0.9, 0.94], [1.8, 0.86], [2.05, 0.62]], cab: [[-1.95, 1.02], [-1.75, 1.42], [0.1, 1.46], [0.8, 0.96]] },
-  suv: { L: 4.7, hw: 0.95, yb: 0.45, r: 0.38, ax: [1.42, -1.38], bx: -0.6, ly: 0.88, body: [[-2.35, 0.9], [-2.25, 1.15], [-2.15, 1.17], [0.9, 1.14], [1.05, 1.1], [2.1, 1.02], [2.35, 0.78]], cab: [[-2.15, 1.17], [-2.0, 1.72], [0.25, 1.76], [0.95, 1.13]] } };
+  suv: { L: 4.7, hw: 0.95, yb: 0.45, r: 0.38, ax: [1.42, -1.38], bx: -0.6, ly: 0.88, body: [[-2.35, 0.9], [-2.25, 1.15], [-2.15, 1.17], [0.9, 1.14], [1.05, 1.1], [2.1, 1.02], [2.35, 0.78]], cab: [[-2.15, 1.17], [-2.0, 1.72], [0.25, 1.76], [0.95, 1.13]] },
+  // the van's body IS its tall cargo box (top 2.18) dropping to the cab's belt at x 0.9; only the cab is glass
+  van: { L: 5.0, hw: 0.98, yb: 0.38, r: 0.34, ax: [1.65, -1.55], bx: 1.0, ly: 0.9, tl: 0.85, body: [[-2.5, 1.95], [-2.45, 2.15], [0.85, 2.18], [0.95, 1.2], [1.8, 1.17], [2.2, 1.0], [2.5, 0.72]], cab: [[0.85, 2.1], [0.95, 2.12], [1.15, 2.12], [1.8, 1.17]] },
+  // the pickup's body drops to 0.95 behind the cab: an open bed with walls (sfBoxes) on it
+  pickup: { L: 5.3, hw: 0.98, yb: 0.45, r: 0.38, ax: [1.75, -1.65], bx: 0.6, ly: 1.0, tl: 0.98, bed: true, body: [[-2.65, 0.85], [-2.58, 0.95], [-0.2, 0.95], [-0.1, 1.22], [1.25, 1.2], [1.4, 1.17], [2.4, 1.1], [2.65, 0.85]], cab: [[-0.1, 1.2], [0.0, 1.85], [0.65, 1.88], [1.3, 1.18]] } };
 function carMesh(P) {
-  const S = CAR_SPEC[P.kind === 'taxi' ? 'sedan' : P.kind] || CAR_SPEC.sedan, g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const S = CAR_SPEC[P.kind === 'taxi' ? 'sedan' : P.kind === 'ambulance' ? 'van' : P.kind] || CAR_SPEC.sedan, g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const { L, hw, yb, r, cab } = S, hwc = hw - 0.1;
   const PL = (pts, x) => { if (x <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], u = (x - x0) / (x1 - x0); return y0 + (y1 - y0) * u * u * (3 - 2 * u); } return pts[pts.length - 1][1]; };
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -9938,7 +9942,11 @@ function carMesh(P) {
     // corners stuck out as tabs)
     // their height from the body's own top there (the nose slopes down to its tip: at a fixed height they floated over it)
     add(sfBox(0.08, 0.09, 0.26, L / 2 - 0.04, PL(S.body, L / 2 - 0.06) - 0.12, s * (hw - 0.36), 'label', 0.025));   // a headlight
-    add(sfBox(0.08, 0.1, 0.3, -L / 2 + 0.04, PL(S.body, -L / 2 + 0.06) - 0.14, s * (hw - 0.34), 'liquid', 0.025)); }   // a tail light
+    add(sfBox(0.08, S.tl ? 0.22 : 0.1, 0.3, -L / 2 + 0.04, S.tl || PL(S.body, -L / 2 + 0.06) - 0.14, s * (hw - 0.34), 'liquid', 0.025)); }   // a tail light (a van / pickup: a tall cluster at its own height)
+  if (S.bed) { for (const s of [-1, 1]) add(sfBox(2.4, 0.36, 0.06, -1.4, 0.86, s * (hw - 0.03), 'cap', 0.02));   // the bed's side walls (from 0.86: on the body's rounded top corner)
+    add(sfBox(0.06, 0.36, 2 * hw - 0.02, -2.57, 0.86, 0, 'cap', 0.02)); add(sfBox(2.3, 0.02, 2 * hw - 0.16, -1.38, 0.94, 0, 'foot', 0.005)); }   // the tailgate, the bed floor
+  if (P.kind === 'ambulance') { add(sfBox(0.3, 0.12, 1.2, 0.98, 2.12, 0, 'liquid', 0.04));   // the light bar, sunk into the cab's roof shell (top 2.145)
+    add(sfBox(3.2, 0.16, 2 * hw + 0.012, -0.82, 1.3, 0, 'liquid', 0.02)); }   // the stripe along both sides of the cargo box only (past x 0.8 the cab is lower: it hung in the air by the door window)
   add(sfBox(0.1, 0.16, 0.7, L / 2 - 0.04, S.ly - 0.2, 0, 'foot', 0.03));   // the grille
   for (const ax of S.ax) { add(tagMesh(new THREE.CylinderGeometry(r + 0.05, r + 0.05, 2 * hw + 0.01, 32, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2).translate(ax, r, 0), 'foot'));   // the arch (top half)
     for (const s of [-1, 1]) { const z = s * (hw - 0.098);
