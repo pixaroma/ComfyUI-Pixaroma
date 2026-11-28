@@ -11555,6 +11555,32 @@ function protractorMesh(P) {
   add(tagMesh(tcMerge(mk), 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
+// CRAYONS (REAL size: a crayon 92 mm long, 8 mm thick, a 12 mm cone tip, a paper wrapper over most of it; the 8 box is
+// one row, the 16 box two rows with the back row on a 7 mm step so both show; the lid flap hinged at the back, open)
+const CRY_ZONES = 'Zones colours: red = the crayons, yellow = their paper wrappers, blue = the box.';
+const CRY_DEF = { set: 'box', n: '16' };
+const CRY_PRESETS = [['Box of crayons', {}], ['Small box of crayons', { n: '8' }], ['Loose crayons', { set: 'loose' }]];
+const CRY_TABS = [{ id: 'shape', name: 'Crayons', rows: [{ k: 'set', l: 'Crayons', type: 'choice', opts: [['box', 'In a box'], ['loose', 'Loose on the table']] }, { k: 'n', l: 'Box of', type: 'choice', opts: [['8', '8'], ['16', '16']] }] }];
+const crayonsWords = P => P.set === 'loose' ? 'Six wax crayons lying loose on the table, paper wrappers, pointed tips.' : `A cardboard box of ${P.n} wax crayons, the lid open, their pointed tips standing up${P.n === '16' ? ' in two rows' : ''}.`;
+function crayonsMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, wax = [], pap = [], r = 0.004;
+  const crayon = (m4) => { wax.push(new THREE.CylinderGeometry(r, r, 0.0805, 16).translate(0, 0.04025, 0).applyMatrix4(m4), new THREE.CylinderGeometry(0.0012, r, 0.0125, 16).translate(0, 0.0858, 0).applyMatrix4(m4));   // body + cone tip (0.5 mm into it)
+    pap.push(new THREE.CylinderGeometry(r + 0.00018, r + 0.00018, 0.066, 16).translate(0, 0.006 + 0.033, 0).applyMatrix4(m4)); };   // the wrapper, 0.18 mm proud
+  if (P.set === 'loose') { const rnd = rng(11);
+    for (let i = 0; i < 6; i++) { const a = (i % 2 ? Math.PI : 0) + (i % 2 ? 1 : -1) * 0.1 + (rnd() - 0.5) * 0.03, m4 = new THREE.Matrix4().makeTranslation(i * 0.02 - 0.05, r + 0.00018, (i % 3 - 1) * 0.012).multiply(new THREE.Matrix4().makeRotationY(a)).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)).multiply(new THREE.Matrix4().makeTranslation(0, -0.046, 0));
+      crayon(m4); } }   // lying side by side along z on their wrappers, 2 cm apart, every other one turned round, tilted 0.1 rad (2 mm or more between them)
+  else { const two = P.n === '16', pitch = 2 * r + 0.0003, nr = 8, t = 0.001, w = nr * pitch + 0.0008, d = (two ? 2 : 1) * pitch + 0.0008, hf = 0.055, hb = 0.072, x0 = -(nr - 1) / 2 * pitch;
+    const box = [new THREE.BoxGeometry(w + 2 * t, t, d + 2 * t).translate(0, t / 2, 0), new THREE.BoxGeometry(w + 2 * t, hf, t).translate(0, hf / 2, d / 2 + t / 2), new THREE.BoxGeometry(w + 2 * t, hb, t).translate(0, hb / 2, -d / 2 - t / 2)];   // floor, low front, tall back
+    for (const sx of [-1, 1]) { const sh = new THREE.Shape(); sh.moveTo(d / 2 + t, 0); sh.lineTo(-d / 2 - t, 0); sh.lineTo(-d / 2 - t, hf); sh.lineTo(d / 2 + t, hb); sh.lineTo(d / 2 + t, 0);   // the sides slope from the back down to the front
+      box.push(new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false }).rotateY(Math.PI / 2).translate(sx * (w / 2 + t / 2) - t / 2, 0, 0)); }
+    if (two) box.push(new THREE.BoxGeometry(w, 0.0075, pitch).translate(0, t + 0.00375 - 0.0005, -d / 2 + pitch / 2 + 0.0004));   // the step under the back row, 0.5 mm into the floor
+    const flap = new THREE.BoxGeometry(w + 2 * t, t, d + 2 * t + 0.012).translate(0, 0, (d + 2 * t + 0.012) / 2).applyMatrix4(new THREE.Matrix4().makeRotationX(-1.95)).translate(0, hb - 0.0004, -d / 2 - t);   // the lid flap, folded up and back from the back's top edge
+    box.push(flap); add(tagMesh(tcMerge(box), 'glass'));
+    for (let row = 0; row < (two ? 2 : 1); row++) for (let i = 0; i < nr; i++) { const zc = two ? (row ? -1 : 1) * (pitch / 2) : 0, y0 = t - 0.0005 + (two && row ? 0.007 : 0);
+      crayon(new THREE.Matrix4().makeTranslation(x0 + i * pitch + (two && row ? pitch / 4 : 0), y0, zc)); } }   // standing on the floor (the back row on the step), 0.5 mm into it
+  add(tagMesh(tcMerge(wax), 'cap')); add(tagMesh(tcMerge(pap), 'label'));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -24523,6 +24549,7 @@ const PROPS = {
   dumpster: mkShape('dumpster', DMP_DEF, DMP_PRESETS, DMP_TABS, dumpsterMesh, meshExtent(dumpsterMesh), dumpsterWords, () => false, DMP_ZONES),
   sharpener: mkShape('pencil sharpener', SHRP_DEF, SHRP_PRESETS, SHRP_TABS, sharpenerMesh, meshExtent(sharpenerMesh), sharpenerWords, () => false, SHRP_ZONES),
   protractor: mkShape('protractor', PTR_DEF, PTR_PRESETS, PTR_TABS, protractorMesh, meshExtent(protractorMesh), protractorWords, () => false, PTR_ZONES),
+  crayons: mkShape('crayons', CRY_DEF, CRY_PRESETS, CRY_TABS, crayonsMesh, meshExtent(crayonsMesh), crayonsWords, () => false, CRY_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25086,6 +25113,7 @@ TAGS.bbq = 'barbecue bbq grill kettle charcoal coals garden patio cookout summer
 TAGS.dumpster = 'dumpster skip bin waste container trash garbage rubbish alley street industrial';
 TAGS.sharpener = 'pencil sharpener school desk stationery blade shavings office';
 TAGS.protractor = 'protractor angle angles degrees math maths geometry school ruler stationery drawing';
+TAGS.crayons = 'crayon crayons wax colour color colouring coloring drawing kids children school art box';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -25132,7 +25160,7 @@ const CATS = [
     ['crib', 'Crib', 'live'], ['pram', 'Pram', 'live'], ['highchair', 'High chair', 'live'], ['rockinghorse', 'Rocking horse', 'live'], ['teddy', 'Teddy bear', 'live']] },
   { id: 'desk', grp: 'home', name: 'Books & desk things', note: 'Books, notebooks, pens and the small things on a desk.', props: [
     ['book', 'Book', 'live'], ['notebook', 'Notebook', 'live'], ['pen', 'Pen & pencil', 'live'], ['pencup', 'Pencil cup', 'live'],
-    ['bookends', 'Bookends', 'live'], ['magnifier', 'Magnifying glass', 'live'], ['envelope', 'Envelope', 'live'], ['sharpener', 'Pencil sharpener', 'live'], ['protractor', 'Protractor', 'live']] },
+    ['bookends', 'Bookends', 'live'], ['magnifier', 'Magnifying glass', 'live'], ['envelope', 'Envelope', 'live'], ['sharpener', 'Pencil sharpener', 'live'], ['protractor', 'Protractor', 'live'], ['crayons', 'Crayons', 'live']] },
   { id: 'food', grp: 'home', name: 'Food', note: 'Still-life food at real sizes: fruit, bread, burger, pizza, sushi, eggs and cheese.', props: [
     ['fruit', 'Apple & pear', 'live'], ['citrus', 'Citrus', 'live'], ['banana', 'Banana', 'live'], ['bread', 'Bread', 'live'],
     ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'], ['broccoli', 'Broccoli', 'live'], ['pretzel', 'Pretzel', 'live'], ['popsicle', 'Ice lolly', 'live'], ['taco', 'Taco', 'live'], ['bacon', 'Bacon', 'live'],
