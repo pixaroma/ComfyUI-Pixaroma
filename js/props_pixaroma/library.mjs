@@ -11572,7 +11572,9 @@ function crayonsMesh(P) {
   if (P.set === 'loose') { const rnd = rng(11);
     for (let i = 0; i < 6; i++) { const a = (i % 2 ? Math.PI : 0) + (i % 2 ? 1 : -1) * 0.1 + (rnd() - 0.5) * 0.03, m4 = new THREE.Matrix4().makeTranslation(i * 0.02 - 0.05, r + 0.00018, (i % 3 - 1) * 0.012).multiply(new THREE.Matrix4().makeRotationY(a)).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)).multiply(new THREE.Matrix4().makeTranslation(0, -0.046, 0));
       crayon(m4); } }   // lying side by side along z on their wrappers, 2 cm apart, every other one turned round, tilted 0.1 rad (2 mm or more between them)
-  else { const two = P.n === '16', pitch = 2 * r + 0.0003, nr = 8, t = 0.001, w = nr * pitch + 0.0008, d = (two ? 2 : 1) * pitch + 0.0008, hf = 0.055, hb = 0.072, x0 = -(nr - 1) / 2 * pitch;
+  // the 16 box's rows are offset a quarter pitch: the box is that much wider and the rows sit +-1/8 pitch (the back row's
+  // last crayon went 0.7 mm through the side wall, r100)
+  else { const two = P.n === '16', pitch = 2 * r + 0.0003, nr = 8, t = 0.001, w = nr * pitch + 0.0008 + (two ? pitch / 4 : 0), d = (two ? 2 : 1) * pitch + 0.0008, hf = 0.055, hb = 0.072, x0 = -(nr - 1) / 2 * pitch;
     const box = [new THREE.BoxGeometry(w + 2 * t, t, d + 2 * t).translate(0, t / 2, 0), new THREE.BoxGeometry(w + 2 * t, hf, t).translate(0, hf / 2, d / 2 + t / 2), new THREE.BoxGeometry(w + 2 * t, hb, t).translate(0, hb / 2, -d / 2 - t / 2)];   // floor, low front, tall back
     for (const sx of [-1, 1]) { const sh = new THREE.Shape(); sh.moveTo(d / 2 + t, 0); sh.lineTo(-d / 2 - t, 0); sh.lineTo(-d / 2 - t, hf); sh.lineTo(d / 2 + t, hb); sh.lineTo(d / 2 + t, 0);   // the sides slope from the back down to the front
       box.push(new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false }).rotateY(Math.PI / 2).translate(sx * (w / 2 + t / 2) - t / 2, 0, 0)); }
@@ -11580,7 +11582,7 @@ function crayonsMesh(P) {
     const flap = new THREE.BoxGeometry(w + 2 * t, t, d + 2 * t + 0.012).translate(0, 0, (d + 2 * t + 0.012) / 2).applyMatrix4(new THREE.Matrix4().makeRotationX(-1.95)).translate(0, hb - 0.0004, -d / 2 - t);   // the lid flap, folded up and back from the back's top edge
     box.push(flap); add(tagMesh(tcMerge(box), 'glass'));
     for (let row = 0; row < (two ? 2 : 1); row++) for (let i = 0; i < nr; i++) { const zc = two ? (row ? -1 : 1) * (pitch / 2) : 0, y0 = t - 0.0005 + (two && row ? 0.007 : 0);
-      crayon(new THREE.Matrix4().makeTranslation(x0 + i * pitch + (two && row ? pitch / 4 : 0), y0, zc)); } }   // standing on the floor (the back row on the step), 0.5 mm into it
+      crayon(new THREE.Matrix4().makeTranslation(x0 + i * pitch + (two ? (row ? 1 : -1) * pitch / 8 : 0), y0, zc)); } }   // standing on the floor (the back row on the step), 0.5 mm into it
   add(tagMesh(tcMerge(wax), 'cap')); add(tagMesh(tcMerge(pap), 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
