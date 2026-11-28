@@ -9934,7 +9934,12 @@ function carMesh(P) {
   // the end roundings are LENGTHS (5.6 cm closing, 28 cm narrowing in plan; 5 cm for the cabin): as fractions of L a
   // 12 m bus rounded its last 14 cm and narrowed its last 72 cm, and its lights, mirrors and A pillars floated off it
   const ea = 0.056 / L, eb = 0.28 / L;
-  add(ofLoft(L > 8 ? 160 : 80, t => { const x = -L / 2 + L * t, e = end(t, ea, ea), yt = PL(S.body, x), h = (yt - yb) * (1 - e) * 0.5; return [x, hw * (0.86 + 0.14 * end(t, eb, eb)) * e, yb + h, yt - h, 0.14]; }, COL.cap, 48));   // the body
+  // a loft's rows with EK of them inside each rounded end a (closer toward the tip, where the round end turns fastest),
+  // the rest even between: even rows put ONE row inside a 5.6 cm end, so each end was a one-slice pyramid (an X of
+  // shading on the van's and bus's faces) lying inside the dome the lamps are placed on (they stood 27-43 mm proud, not 8)
+  const EK = 8, rmp = (u, a, N) => { const i = Math.round(u * N); return i <= EK ? a * (1 - Math.cos(Math.PI / 2 * i / EK)) : i >= N - EK ? 1 - a * (1 - Math.cos(Math.PI / 2 * (N - i) / EK)) : a + (1 - 2 * a) * (i - EK) / (N - 2 * EK); };
+  const NB = (L > 8 ? 160 : 80) + 2 * EK;
+  add(ofLoft(NB, u => { const t = rmp(u, ea, NB), x = -L / 2 + L * t, e = end(t, ea, ea), yt = PL(S.body, x), h = (yt - yb) * (1 - e) * 0.5; return [x, hw * (0.86 + 0.14 * end(t, eb, eb)) * e, yb + h, yt - h, 0.14]; }, COL.cap, 48));   // the body
   // where the body's surface IS at a height y and side z near an end (r74: fixed insets left lights 0.2-2 cm inside the
   // rounded ends or poking out of them): the loft's own rounded-rectangle section at x, bisected from 30 cm in to the tip
   const secAt = x => { const t = (x + L / 2) / L, e = end(t, ea, ea), yt = PL(S.body, x), h = (yt - yb) * (1 - e) * 0.5; return { w: hw * (0.86 + 0.14 * end(t, eb, eb)) * e, y0: yb + h, y1: yt - h }; };
@@ -9948,7 +9953,8 @@ function carMesh(P) {
     if (xo === undefined) for (const yy of [y0 + 0.2 * hgt, y0 + 0.5 * hgt, y0 + 0.8 * hgt]) { const x = faceX(yy, z, sg); if (sg * x > sg * xf) xf = x; }
     add(sfBox(0.06, hgt, wid, xf + sg * (0.008 - 0.03), y0, z, zone, 0.02)); };
   const c0 = cab[0][0], c1 = cab[cab.length - 1][0], belt = Math.min(cab[0][1], cab[cab.length - 1][1]), ca = 0.05 / (c1 - c0);
-  add(ofLoft(L > 8 ? 120 : 60, t => { const x = c0 + (c1 - c0) * t, e = end(t, ca, ca), yt = PL(cab, x), y0 = belt - 0.08, h = (yt - y0) * (1 - e) * 0.5; return [x, hwc * e, y0 + h, yt - h, 0.18]; }, COL.glass, 48));   // the glass cabin
+  const NG = (L > 8 ? 120 : 60) + 2 * EK;
+  add(ofLoft(NG, u => { const t = rmp(u, ca, NG), x = c0 + (c1 - c0) * t, e = end(t, ca, ca), yt = PL(cab, x), y0 = belt - 0.08, h = (yt - y0) * (1 - e) * 0.5; return [x, hwc * e, y0 + h, yt - h, 0.18]; }, COL.glass, 48));   // the glass cabin
   const r0 = cab[1][0] + 0.03, r1 = cab[2][0] - 0.02;
   // the roof shell, as wide as the pillars' outer half (hwc + 0.05): it covers their tops (r73)
   add(ofLoft(40, t => { const x = r0 + (r1 - r0) * t, e = end(t, 0.08, 0.08), yt = PL(cab, x); return [x, (hwc + 0.05) * (0.9 + 0.1 * e), yt - 0.05 * e - 0.005, yt + 0.025 * e, 0.1]; }, COL.cap, 40));
