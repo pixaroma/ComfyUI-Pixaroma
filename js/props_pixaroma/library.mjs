@@ -12321,6 +12321,48 @@ function baublesMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]).scale(0.001, 0.001, 0.001), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// GINGERBREAD HOUSE (REAL size, built in mm: a 200 x 150 mm house, 120 mm to the eaves, 200 to the ridge (a 39 degree
+// roof), 8 mm baked panels with soft edges, on a 300 x 260 board): two roof panels resting on the gables, overhanging
+// 25 mm, iced along the eaves with blobs and hanging icicles; gumdrops on the ridge; peppermints on the roof; an arched
+// door, a round window and two iced windows a side; piped icing up the corners; a chimney; snow on the board
+const GBH_ZONES = 'Zones colours: yellow = the gingerbread, blue = the icing and snow, red = the gumdrops and candies, purple = the peppermints, green = the board.';
+const GBH_DEF = { snow: 'yes', candy: 'yes' };
+const GBH_PRESETS = [['Gingerbread house', {}], ['Plain gingerbread house', { candy: 'no' }], ['Gingerbread house, no snow', { snow: 'no' }]];
+const GBH_TABS = [{ id: 'shape', name: 'Gingerbread', rows: [{ k: 'candy', l: 'Candy', type: 'choice', opts: [['yes', 'Gumdrops + mints'], ['no', 'Icing only']] }, { k: 'snow', l: 'Snow', type: 'choice', opts: [['yes', 'On the board'], ['no', 'None']] }] }];
+const gingerbreadWords = P => `A gingerbread house on a board, iced along the roof with hanging icicles${P.candy === 'yes' ? ', gumdrops on the ridge and peppermints on the roof' : ''}, an arched door and iced windows${P.snow === 'yes' ? ', icing snow around it' : ''}.`;
+function gingerbreadMesh(P) {
+  const parts = { label: [], glass: [], cap: [], liquid: [], foot: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), y0 = 6, a = Math.atan(80 / 100), ca = Math.cos(a), sa = Math.sin(a), rnd = rng(5);
+  const bar = (A, B, r, zone, seg = 8) => { const d = B.clone().sub(A), l = d.length(); parts[zone].push(new THREE.CylinderGeometry(r, r, l, seg).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2)); };
+  parts.foot.push(sfBox(300, y0, 260, 0, 0, 0, 'foot', 2).geometry);   // the board
+  const gab = new THREE.Shape(); gab.moveTo(-98.5, 1.5); gab.lineTo(98.5, 1.5); gab.lineTo(98.5, 119.8); gab.lineTo(0, 198.6); gab.lineTo(-98.5, 119.8); gab.closePath();
+  for (const s of [-1, 1]) parts.label.push(new THREE.ExtrudeGeometry(gab, { depth: 5, bevelEnabled: true, bevelThickness: 1.5, bevelSize: 1.5, bevelSegments: 2 }).translate(0, y0, s > 0 ? 68.5 : -73.5));   // the gables, 8 mm with soft edges, faces at z +-75
+  for (const s of [-1, 1]) parts.label.push(sfBox(8, 126, 134, s * 96, y0, 0, 'label', 1.5).geometry);   // the side walls, up into the roof's thickness
+  const panel = s => { const geo = [], sz = []; geo.push(sfBox(157, 8, 190, 0, -4, 0, 'label', 1.5).geometry);   // a roof panel in its own frame: x down the slope, its underside at y -4
+    if (P.candy === 'yes') for (const px of [-35, 20]) for (const pz of [-55, 0, 55]) sz.push(new THREE.CylinderGeometry(10, 10, 3, 24).translate(px, 4 + 1, pz));   // peppermints 0.5 mm into it
+    const blobs = []; for (let z = -92; z <= 92; z += 9.2) blobs.push(new THREE.SphereGeometry(4.5, 10, 8).translate(78.5, -1, z));   // icing blobs along the eave's edge
+    // down the right slope; the left one turned half round first (a mirror scale would flip its faces' winding and light it inside out)
+    const M = new THREE.Matrix4().makeTranslation(s * (74.5 * ca + 4 * sa), y0 + 200 - 74.5 * sa + 4 * ca, 0).multiply(new THREE.Matrix4().makeRotationZ(-s * a)).multiply(s < 0 ? new THREE.Matrix4().makeRotationY(Math.PI) : new THREE.Matrix4()), place = g => g.applyMatrix4(M);
+    parts.label.push(...geo.map(place)); parts.liquid.push(...sz.map(place)); parts.glass.push(...blobs.map(place));
+    for (let z = -88; z <= 88; z += 9.2 * 2) { const e = V(78.5, -1, z).applyMatrix4(M), l = 8 + 14 * rnd();
+      parts.glass.push(new THREE.CylinderGeometry(2.6, 0.4, l, 8).translate(e.x, e.y - 2 - l / 2, e.z)); } };   // icicles hanging straight down from every other blob
+  panel(1); panel(-1);
+  const top = y0 + 200 + 8 / ca;   // the ridge's top, where the two panels meet
+  if (P.candy === 'yes') for (let z = -80; z <= 80; z += 20) parts.cap.push(new THREE.CylinderGeometry(5.5, 7, 7, 16).translate(0, top - 1.5 + 3.5, z), new THREE.SphereGeometry(5.5, 16, 8, 0, 2 * Math.PI, 0, Math.PI / 2).translate(0, top - 1.5 + 7, z));   // gumdrops on the ridge
+  else for (let z = -90; z <= 90; z += 9) parts.glass.push(new THREE.SphereGeometry(4, 10, 8).translate(0, top - 1, z));   // a piped bead along the ridge
+  parts.label.push(sfBox(28, 52, 28, 55, y0 + 150, -40, 'label', 1.5).geometry); parts.glass.push(new THREE.SphereGeometry(17, 16, 10).scale(1, 0.35, 1).translate(55, y0 + 202, -40));   // the chimney through the roof, snow on its top
+  const door = new THREE.Shape(); door.moveTo(-23, 0); door.lineTo(23, 0); door.lineTo(23, 47); door.absarc(0, 47, 23, 0, Math.PI); door.closePath();
+  parts.label.push(new THREE.ExtrudeGeometry(door, { depth: 3, bevelEnabled: false, curveSegments: 16 }).translate(0, y0, 74));   // the door, 2 mm proud of the front
+  const dp = []; for (let y = 2; y < 47; y += 9) dp.push(V(23, y0 + y, 77.5)); for (let i = 0; i <= 16; i++) { const t = Math.PI * i / 16; dp.push(V(23 * Math.cos(t), y0 + 47 + 23 * Math.sin(t), 77.5)); } for (let y = 45; y >= 2; y -= 9) dp.push(V(-23, y0 + y, 77.5));
+  parts.glass.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(dp), 64, 1.8, 6, false));   // its piped outline up the sides and over the arch (closed along the bottom, the curve overshot down through the board)
+  parts.cap.push(new THREE.SphereGeometry(3.2, 10, 8).translate(14, y0 + 35, 77.5));   // a candy door knob
+  parts.glass.push(new THREE.TorusGeometry(14, 2, 8, 32).translate(0, y0 + 140, 75.5), new THREE.TorusGeometry(14, 2, 8, 32).translate(0, y0 + 140, -75.5));   // the round gable windows, front and back
+  for (const s of [-1, 1]) for (const zc of [-35, 35]) { const x = s * 101.5, yc = y0 + 70;   // two iced windows a side: a frame and a cross
+    for (const [A, B] of [[[-17, -17], [17, -17]], [[17, -17], [17, 17]], [[17, 17], [-17, 17]], [[-17, 17], [-17, -17]], [[-17, 0], [17, 0]], [[0, -17], [0, 17]]]) bar(V(x, yc + A[1], zc + A[0]), V(x, yc + B[1], zc + B[0]), 2, 'glass'); }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) bar(V(sx * 100, y0, sz * 75), V(sx * 100, y0 + 120, sz * 75), 3, 'glass');   // piped icing up the corners
+  if (P.snow === 'yes') for (let t = 0, n = 0; t < 200 && n < 16; t++) { const x = (rnd() - 0.5) * 280, z = (rnd() - 0.5) * 240, r = 12 + 10 * rnd(); if (Math.abs(x) < 100 + r && Math.abs(z) < 75 + r + 10) continue; if (Math.abs(x) > 150 - r || Math.abs(z) > 130 - r) continue; n++; parts.glass.push(new THREE.SphereGeometry(r, 16, 6, 0, 2 * Math.PI, 0, Math.PI / 2).scale(1, 0.28, 1).translate(x, y0 - 0.5, z)); }   // snow drifts on the board (domes, their flat bottoms 0.5 mm in), clear of the house and inside the board's edge
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]).scale(0.001, 0.001, 0.001), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -25324,6 +25366,7 @@ const PROPS = {
   petcarrier: mkShape('pet carrier', PCR_DEF, PCR_PRESETS, PCR_TABS, petCarrierMesh, meshExtent(petCarrierMesh), petCarrierWords, () => false, PCR_ZONES),
   candycane: mkShape('candy cane', CCN_DEF, CCN_PRESETS, CCN_TABS, candyCaneMesh, meshExtent(candyCaneMesh), candyCaneWords, () => false, CCN_ZONES),
   baubles: mkShape('baubles', BAU_DEF, BAU_PRESETS, BAU_TABS, baublesMesh, meshExtent(baublesMesh), baublesWords, () => false, BAU_ZONES),
+  gingerbread: mkShape('gingerbread house', GBH_DEF, GBH_PRESETS, GBH_TABS, gingerbreadMesh, meshExtent(gingerbreadMesh), gingerbreadWords, () => false, GBH_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25916,6 +25959,7 @@ TAGS.litterbox = 'litter box tray cat kitty toilet scoop hooded covered pet';
 TAGS.petcarrier = 'pet carrier kennel crate cage travel cat dog transport vet box';
 TAGS.candycane = 'candy cane christmas peppermint sweet striped holiday xmas stick';
 TAGS.baubles = 'baubles bauble ornament ornaments christmas ball decoration tree xmas glass holiday';
+TAGS.gingerbread = 'gingerbread house christmas cookie icing candy sweet baking holiday xmas winter';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26039,7 +26083,7 @@ const CATS = [
   { id: 'piano', grp: 'story', name: 'Piano & strings', note: 'Upright and grand piano with 88 true keys, piano bench, violin / viola / cello with a bow, music stand, metronome.', props: [
     ['piano', 'Piano', 'live'], ['pianobench', 'Piano bench', 'live'], ['violin', 'Violin', 'live'], ['harp', 'Harp', 'live'], ['musicstand', 'Music stand', 'live'], ['metronome', 'Metronome', 'live']] },
   { id: 'holiday', grp: 'story', name: 'Holidays', note: 'Christmas tree, snowman, pumpkin, wreath and Easter basket at real sizes.', props: [
-    ['xmastree', 'Christmas tree', 'live'], ['snowman', 'Snowman', 'live'], ['pumpkin', 'Pumpkin', 'live'], ['skull', 'Skull', 'live'], ['wreath', 'Wreath', 'live'], ['easter', 'Easter basket', 'live'], ['candycane', 'Candy cane', 'live'], ['baubles', 'Baubles', 'live']] },
+    ['xmastree', 'Christmas tree', 'live'], ['snowman', 'Snowman', 'live'], ['pumpkin', 'Pumpkin', 'live'], ['skull', 'Skull', 'live'], ['wreath', 'Wreath', 'live'], ['easter', 'Easter basket', 'live'], ['candycane', 'Candy cane', 'live'], ['baubles', 'Baubles', 'live'], ['gingerbread', 'Gingerbread house', 'live']] },
   { id: 'boats', grp: 'story', name: 'Boats & nautical', note: 'Rowing boat, canoe and kayak on trestles, sailing dinghy, submarine, life ring, anchor, ship wheel and a lighthouse at real sizes.', props: [
     ['boat', 'Boat', 'live'], ['sailboat', 'Sailing dinghy', 'live'], ['submarine', 'Submarine', 'live'], ['lifering', 'Life ring', 'live'], ['anchor', 'Anchor', 'live'], ['shipwheel', 'Ship wheel', 'live'], ['lighthouse', 'Lighthouse', 'live']] },
   { id: 'lab', grp: 'story', name: 'Science lab', note: 'A microscope, test tubes in a rack, flasks and a beaker, a Bunsen burner under a tripod and a brass armillary sphere.', props: [
