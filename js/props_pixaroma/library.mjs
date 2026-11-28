@@ -20917,7 +20917,7 @@ function dragonGeo(wings) {
     body = sdMin(body, sdRConeF(x, y, z, [0.014, 0.074, 0], [0.021, 0.098, 0], 0.013, 0.011), 0.008);   // the neck
     body = sdMin(body, sdMin(sdRConeF(x, y, z, [0.016, 0.05, 0.013], [0.022, 0.007, 0.014], 0.0066, 0.0056), sdEllF(x, y, z, 0.026, 0.0045, 0.014, 0.0088, 0.0045, 0.0066), 0.003), 0.005);   // a front leg + paw
     body = sdMin(body, sdEllF(x, y, z, 0.006, 0.005, 0.026, 0.017, 0.005, 0.0075), 0.006);   // a hind foot along the floor
-    body = sdMin(body, Math.min(tail(x, y, z0), sdEllF(x, y, z0, -0.007, 0.0026, 0.046, 0.0095, 0.0026, 0.0068)), 0.004);   // the tail + its spade
+    body = sdMin(body, sdMin(tail(x, y, z0), sdEllF(x, y, z0, -0.01, 0.0026, 0.046, 0.0095, 0.0026, 0.0068), 0.002), 0.004);   // the tail + its spade (r62: at x -0.007 it floated 1.4 mm off the tail's tip)
     const head = sdMin(sdEllF(x, y, z, 0.026, 0.112, 0, 0.019, 0.017, 0.0172), sdEllF(x, y, z, 0.044, 0.105, 0, 0.0125, 0.0092, 0.011), 0.006);   // the big head + snout
     return { body, head, horn: horn(x, y, z) }; };
   const f0 = (x, y, z0) => { const q = base(x, y, Math.abs(z0), z0); return sdMin(sdMin(q.body, q.head, 0.007), q.horn, 0.002); };
