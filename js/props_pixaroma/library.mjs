@@ -13487,14 +13487,17 @@ function wnSkate(add, x, ry, hockey) {
   // the boot (11-28 look pass: an extruded side outline with flat sides read as a box): the lace-up boot builder (a
   // rounded upper, laces, a tongue, its 20 mm heel), 28 cm long, the shaft 15 % taller like a skate's, toe forward (+z)
   const bt = sneakerShoe({ len: 0.28, style: 'laceboot', pair: 'one' }); bt.scale.y = 1.15;
-  // the heel sinks 1.5 mm into its mount (it only touched it: float_audit called the whole boot loose)
+  // a skate's boot sits LEVEL on its mounts: undo the shoe builder's toe-down tip (tipped, the heel stood 4.6 mm above
+  // its mount), then the heel sinks 1.5 mm into it
+  bt.rotation.z = 0;
   const w = new THREE.Group(); w.add(bt); w.rotation.y = -Math.PI / 2; w.position.set(0, ys - 0.0015, hockey ? 0 : 0.012); s.add(w);
-  // the boot is tipped onto its heel, so its forefoot stands about 10 mm above the heel's plane: the front stanchion
-  // (or the hockey holder's front riser) reaches up to the sole as measured, like a real skate's taller front mount
+  // the 20 mm heel lifts the forefoot's sole above the heel's plane: the front stanchion (or the hockey holder's front
+  // riser) reaches up to the OUTSOLE as measured (zone foot; the heel block lies behind z 0). Scanning every part near
+  // the centre line caught the UPPER's top and grew a 10 cm stanchion through the toe box (review r15).
   w.updateMatrixWorld(true);
   const v = new THREE.Vector3(); let low = Infinity;
-  bt.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position;
-    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (v.z > 0 && v.z < 0.1 && Math.abs(v.x) < 0.02) low = Math.min(low, v.y); } });
+  bt.traverse(o => { if (!o.isMesh || o.userData.zone !== 'foot') return; const p = o.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (v.z > 0 && v.z < 0.1) low = Math.min(low, v.y); } });
   const top = (Number.isFinite(low) ? low : ys) + 0.0015;
   if (hockey) a(rwBox(0.03, Math.max(0.002, top - ys + 0.001), 0.1, 0, ys - 0.001, 0.05, 'label'));
   else a(rwBox(0.06, top - 0.046, 0.14, 0, 0.046, 0.05, 'glass'));
