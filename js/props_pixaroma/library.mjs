@@ -22655,8 +22655,11 @@ function pretzGeo() {
   const body = sdNets(f, [-0.062, -0.003, -0.06], [0.062, 0.026, 0.06], 0.0013), p = body.attributes.position, col = new Float32Array(p.count * 3);   // 1.1 mm took ~145 ms
   for (let i = 0; i < p.count; i++) col.set([COL.glass.r, COL.glass.g, COL.glass.b], i * 3);
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const salt = tcMerge(Array.from({ length: 44 }, (_, k) => { const i = (k * 37) % 88 + 1, q = R[i], jx = 0.0025 * Math.sin(k * 12.9898), jz = 0.0025 * Math.cos(k * 78.233);
-    return new THREE.BoxGeometry(0.0018, 0.0014, 0.0018).rotateY(k).translate(q[0] + jx, q[1] + Math.sqrt(Math.max(0, q[3] * q[3] - jx * jx - jz * jz)) - 0.0004, q[2] + jz); }));
+  // r75: each grain moved ACROSS the rope only (an offset along it does not lower the tube's surface, and the sphere
+  // formula sank those grains: 25 of 44 hid), 0.1 mm into the dough; where the rope climbs over the crossing its top is
+  // higher by 1 / cos(slope) (3 grains there still hid)
+  const salt = tcMerge(Array.from({ length: 44 }, (_, k) => { const i = (k * 37) % 88 + 1, q = R[i], tx = R[i + 1][0] - R[i - 1][0], tz = R[i + 1][2] - R[i - 1][2], tl = Math.hypot(tx, tz), sl = Math.hypot(tl, R[i + 1][1] - R[i - 1][1]) / tl, o = 0.0025 * Math.sin(k * 12.9898);
+    return new THREE.BoxGeometry(0.0018, 0.0014, 0.0018).rotateY(k).translate(q[0] - tz / tl * o, q[1] + Math.sqrt(Math.max(0, q[3] * q[3] - o * o)) * sl - 0.0001, q[2] + tx / tl * o); }));
   return (PRETZ_GEO = { body, salt });
 }
 function pretzMesh() { const G = pretzGeo(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true; return centreGroup(new THREE.Group().add(b, tagMesh(G.salt.clone(), 'label'))); }
