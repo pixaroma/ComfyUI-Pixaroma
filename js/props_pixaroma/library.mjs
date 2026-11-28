@@ -11036,7 +11036,7 @@ function cataMesh() {
   add(tagMesh(new THREE.LatheGeometry(bw, 24).applyQuaternion(bq).translate(bc.x, bc.y, bc.z), 'glass'));   // the bucket on the arm's front face: its bottom 2 cm into the arm, the arm's face inside its 3 cm shell (at 0.2 out the arm ran through its hollow)
   add(tagMesh(new THREE.SphereGeometry(0.12, 18, 12).translate(...bc.clone().addScaledVector(nf, -0.1).toArray()), 'glass'));   // the stone in it
   tube([-0.75, 0.73, -1.2], [0.75, 0.73, -1.2], 0.04, 'liquid', 40); add(tagMesh(new THREE.CylinderGeometry(0.1, 0.1, 0.96, 18).rotateZ(Math.PI / 2).translate(0, 0.73, -1.2), 'liquid'));   // the winch's axle and drum
-  const ra = P0.clone().addScaledVector(d, 0.6); tube([0, 0.83, -1.2], [ra.x, ra.y, ra.z], 0.015, 'liquid');   // the rope from the drum's top to the arm
+  const ra = P0.clone().addScaledVector(d, 0.6); tube([0, 0.78, -1.2], [ra.x, ra.y, ra.z], 0.015, 'liquid');   // the rope from inside the drum (started ON its top, half its cut end stood out) to the arm
   return centreGroup(new THREE.Group().add(g));
 }
 // COVERED WAGON (REAL size, a pioneer wagon 1.9 m wide, 2.6 m tall, 4.4 m long with its tongue, the tongue toward +z):
