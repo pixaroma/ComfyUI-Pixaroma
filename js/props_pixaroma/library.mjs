@@ -7473,8 +7473,12 @@ function sfStroke(pts, w, t, x0, zone, bev = 0.003) {
 }
 function sfLine(a, b, n = 12) { return Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); }
 function sfCurve(pts, n = 16) { return new THREE.SplineCurve(pts.map(([z, y]) => new THREE.Vector2(z, y))).getPoints(n).map(v => [v.x, v.y]); }
-// a round-cornered ring (outer w x d, wall t), h tall from y0, with a small bevel
-function sfRing(w, d, r, h, t, y0, zone, b = 0.003) { const s = pkRR(w - 2 * b, d - 2 * b, Math.max(0.0005, r - b)); s.holes.push(pkRR(w - 2 * t + 2 * b, d - 2 * t + 2 * b, 0.0005));
+// a round-cornered ring (outer w x d, wall t), h tall from y0, with a small bevel. The hole's corners are CONCENTRIC
+// with the outer ones (radius r - t + b), so the wall is t thick all round: with a near-square hole (0.5 mm) inside a
+// round outer corner, a thin wall (t - 2b = 1 mm) let the hole's corner poke out through the outer corner, the outline
+// crossed itself and the triangulation filled the whole shape (the toolbox body, lid and tray and the turntable's dust
+// cover were SOLID slabs, 11-28)
+function sfRing(w, d, r, h, t, y0, zone, b = 0.003) { const s = pkRR(w - 2 * b, d - 2 * b, Math.max(0.0005, r - b)); s.holes.push(pkRR(w - 2 * t + 2 * b, d - 2 * t + 2 * b, Math.max(0.0005, r - t + b)));
   const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.0002, h - 2 * b), bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 8 }); g.rotateX(-Math.PI / 2); g.translate(0, y0 + b, 0); return tagMesh(g, zone); }
 // smooth normals for a non-indexed mesh: average the face normals of every corner at the same spot
 function sfSmooth(g) { const P = g.attributes.position, key = i => (Math.round(P.getX(i) * 1e4) + 50000) * 1e10 + (Math.round(P.getY(i) * 1e4) + 50000) * 1e5 + Math.round(P.getZ(i) * 1e4) + 50000, acc = new Map();
@@ -8169,7 +8173,7 @@ function toolboxMesh(P) {
   add(ppTube(tlV(-W / 2 + 0.03, hy, hz - 0.003), tlV(W / 2 - 0.03, hy, hz - 0.003), 0.004, 0, 'label', true, true, 12));
   for (const sx of [-1, 1]) { const lx = sx * W * 0.32; add(sfBox(0.04, 0.05, 0.01, lx, Hb - 0.03, D / 2 + 0.003, 'label', 0.002)); if (!open) add(sfBox(0.03, 0.018, 0.008, lx, Hb + 0.005, D / 2 + 0.006, 'label', 0.002)); }
   if (open) { const ty = Hb - 0.07, tr = new THREE.Group(); tr.add(sfRing(W - 0.012, D - 0.012, r, 0.06, 0.003, ty, 'cap', 0.001)); tr.add(sfBox(W - 0.016, 0.004, D - 0.016, 0, ty, 0, 'cap', 0.001));
-    tr.add(sfBox(0.004, 0.08, D - 0.016, 0, ty, 0, 'cap', 0.001)); tr.add(sfBox(0.1, 0.012, 0.004, 0, ty + 0.07, 0, 'cap', 0.002)); add(tr);
+    tr.add(sfBox(W - 0.016, 0.08, 0.004, 0, ty, 0, 'cap', 0.001)); tr.add(sfBox(0.14, 0.012, 0.008, 0, ty + 0.074, 0, 'cap', 0.002)); add(tr);   // a divider down the tray's length (its ends 1 mm into the tray's walls) with a grip on its top, 6 mm down over it (the divider ran across the tray and the grip crossed it, touching in a 4 mm patch)
     for (const sz of [-1, 1]) add(sfBox(W - 0.008, 0.004, 0.01, 0, ty - 0.004, sz * (D / 2 - 0.009), 'glass', 0.001)); }
   if (P.kind === 'plastic') for (let i = -2; i <= 2; i++) add(sfBox(0.012, Hb * 0.6, 0.006, i * W * 0.17, Hb * 0.15, D / 2 + 0.001, 'glass', 0.003));
   return centreGroup(new THREE.Group().add(g));
