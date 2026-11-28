@@ -12191,7 +12191,7 @@ function petBowlMesh(P) {
       for (let t = 0; t < 4000 && n < 150; t++) { const y = floor + 3 + rnd() * (top - floor + 6), r = Math.sqrt(rnd()) * R0, a = rnd() * 2 * Math.PI, rw = y <= top ? lerpR(inner, y) : R0;
         if (r > rw - 6 || y > top - 6 + 16 * (1 - (r / R0) ** 2)) continue; n++;   // inside the wall, under the heap's dome
         parts.foot.push(new THREE.SphereGeometry(5, 8, 6).scale(1, 0.62, 1).rotateX(rnd() * 3).rotateY(rnd() * 3).translate(cx + r * Math.cos(a), y, cz + r * Math.sin(a))); } } };
-  if (P.kind === 'steel') { parts.label.push(...loop([[0, 7.2], [54.4, 7.2], [81.3, 53.8], [84.3, 53.8], [109.2, 0], [110, 0], [86, 55.5], [82, 55.5], [55, 8], [0, 8]], 96));   // the sheet: basin underside, skirt inside, foot, skirt outside, rim, basin top
+  if (P.kind === 'steel') { parts.label.push(...loop([[0, 7.2], [55.47, 7.2], [81.95, 53.8], [84.3, 53.8], [109.2, 0], [110, 0], [86, 55.5], [82, 55.5], [55, 8], [0, 8]], 96));   // the sheet: basin underside (0.8 mm square to the basin's inside: parallel to it, or the two crossed), skirt inside, foot, skirt outside, rim, basin top
     fill([[82, 55.5], [55, 8]], 8, 55.5, 0, 0, P.fill, 11); }
   else if (P.kind === 'ceramic') { const inner = [[55, 47], [53, 35], [50, 24], [45, 16], [36, 11.5], [24, 10.2], [0, 10]];
     parts.label.push(...loop([[0, 0], [60, 0], [62, 2], [64, 40], [65.6, 43], [65.4, 45.6], [64, 47], ...inner], 96, [[3, 6], [7, 13]]));   // the foot, the wall, the rolled lip (smooth), the rim's top, the basin (smooth)
