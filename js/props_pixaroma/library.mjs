@@ -11591,8 +11591,8 @@ function crayonsMesh(P) {
 }
 // DOMINOES (REAL size: a double-six tile 48 x 24 x 7.5 mm, a line across the middle with a brass spinner, the pips laid
 // out like a die's, 0.3 mm proud). A row standing on end 3 cm apart; or the row toppling: the first tiles lean, each
-// pivoted on its front bottom edge until its top corner rests on the next tile's back (solved by bisection, 0.4 mm
-// in); or tiles lying face up side by side
+// pivoted on its front bottom edge until its top corner rests on the next tile's back (solved by bisection: the sharp
+// corner aims 1 mm in, so the rounded edge rests 0.4 to 0.7 mm in), lowered onto the floor; or tiles lying face up
 const DOM_ZONES = 'Zones colours: red = the tiles, yellow = the pips and the middle line, blue = the spinners.';
 const DOM_DEF = { set: 'row', n: 10 };
 const DOM_PRESETS = [['Domino row', {}], ['Falling dominoes', { set: 'fall' }], ['Domino tiles', { set: 'flat', n: 5 }]];
@@ -11663,7 +11663,7 @@ function matchboxMesh(P) {
   box.push(new THREE.BoxGeometry(L, t, W).translate(0, t / 2, 0), new THREE.BoxGeometry(L, t, W).translate(0, Hs - t / 2, 0));   // the sleeve: floor and top
   for (const s of [-1, 1]) { box.push(new THREE.BoxGeometry(L, Hs, t).translate(0, Hs / 2, s * (W / 2 - t / 2)));   // its long sides
     strip.push(new THREE.BoxGeometry(L - 0.008, Hs - 0.004, 0.0004).translate(0, Hs / 2, s * (W / 2 + 0.0001))); }   // the striker strips, 0.3 mm proud
-  const ox = open ? 0.4 * L : 0, ty = t - 0.0001, th = Hs - 2 * t - 0.0002, tw = W - 2 * t - 0.0002, tl = L - 0.001, tt = 0.0006;   // the tray: 0.1 mm into the sleeve's floor, 0.1 mm clear of its top and sides
+  const ox = open ? 0.4 * L : 0, ty = t - 0.0001, th = Hs - 2 * t - 0.0002, tw = W - 2 * t - 0.0002, tl = L - 0.001, tt = 0.0006;   // the tray: 0.1 mm into the sleeve's floor, 0.3 mm under its top, 0.1 mm clear of its sides
   box.push(new THREE.BoxGeometry(tl, tt, tw).translate(ox, ty + tt / 2, 0));
   for (const s of [-1, 1]) { box.push(new THREE.BoxGeometry(tl, th, tt).translate(ox, ty + th / 2, s * (tw / 2 - tt / 2)), new THREE.BoxGeometry(tt, th, tw).translate(ox + s * (tl / 2 - tt / 2), ty + th / 2, 0)); }
   const match = (m4) => { stick.push(new THREE.BoxGeometry(0.045, 0.002, 0.002).applyMatrix4(m4)); head.push(new THREE.SphereGeometry(0.0016, 12, 8).scale(1.35, 1, 1).translate(0.0225 + 0.0008, 0, 0).applyMatrix4(m4)); };   // centred on its stick, the head at +x (1.4 mm into it)
