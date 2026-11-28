@@ -6413,7 +6413,9 @@ const sneakerWords = P => `${P.pair === 'two' ? 'A pair of' : 'A'} ${P.style ===
 function sneakerShoe(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = P.len, k = L / 0.285, high = P.style === 'high', S = 0.028 * k, NU = 90, NV = 56;
   const env = u => Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * u - 1), 6)), 0.5);
-  const W = u => k * (0.036 + 0.017 * Math.exp(-(((u - 0.3) / 0.16) ** 2)) - 0.007 * Math.exp(-(((u - 0.64) / 0.1) ** 2))) * env(u);
+  // a shoe pinches in at the heel (5.8 cm); a BOOT's shaft wraps the ankle in leather, about 8 cm (11-28 look pass: from
+  // the toe the boot's shaft was half the foot's width)
+  const W = u => k * (0.036 + 0.017 * Math.exp(-(((u - 0.3) / 0.16) ** 2)) - (boot ? -0.004 : 0.007) * Math.exp(-(((u - 0.64) / 0.1) ** 2))) * env(u);
   const boot = P.style === 'chelsea' || P.style === 'laceboot';
   // a BOOT's shaft wraps the ankle at full height: behind the vamp it rises steeply and stays (with the sneaker's slow
   // rise to the heel only the back stood up and it read as a slipper)
@@ -13466,11 +13468,11 @@ function wnSkate(add, x, ry, hockey) {
   a(tagMesh(wnExtrude(blade, 0.004, 'glass').geometry.rotateY(-Math.PI / 2), 'glass'));
   let ys;
   if (hockey) { a(rwBox(0.03, 0.045, 0.29, 0, 0.026, 0, 'label')); ys = 0.071; }
-  else { a(rwBox(0.05, 0.014, 0.09, 0, 0.046, -0.09, 'glass')); a(rwBox(0.06, 0.014, 0.14, 0, 0.046, 0.05, 'glass')); a(rwBox(0.07, 0.03, 0.08, 0, 0.06, -0.09, 'cap')); ys = 0.06; }
-  const hz = hockey ? 0 : 0.03, b = 0.012, pr = [[-0.12, hz + b], [-0.05, hz + b], [0.03, b], [0.13, b], [0.14, 0.02], [0.135, 0.042], [0.11, 0.066], [0.05, 0.088], [0.0, 0.14], [-0.02, 0.2], [-0.012, 0.268], [-0.06, 0.276], [-0.12, 0.266], [-0.133, 0.15], [-0.128, hz + 0.05]];
-  a(tagMesh(new THREE.ExtrudeGeometry(wnShape(pr.map(([z, y]) => [z, y + ys])), { depth: 0.07, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 4 }).translate(0, 0, -0.035).rotateY(-Math.PI / 2), 'cap'));
-  for (let k = 0; k < 4; k++) for (const sx of [-1, 1]) a(tagMesh(new THREE.SphereGeometry(0.005, 8, 6).translate(sx * 0.044, ys + 0.15 + k * 0.03, -0.012 - k * 0.003), 'glass'));
-  if (hockey) { const tg = new THREE.Group(); tg.add(rwBox(0.06, 0.07, 0.015, 0, 0, 0, 'cap')); tg.rotation.x = -0.4; tg.position.set(0, ys + 0.24, -0.125); s.add(tg); }
+  else { a(rwBox(0.05, 0.014, 0.09, 0, 0.046, -0.09, 'glass')); a(rwBox(0.06, 0.014, 0.14, 0, 0.046, 0.05, 'glass')); ys = 0.06; }
+  // the boot (11-28 look pass: an extruded side outline with flat sides read as a box): the lace-up boot builder (a
+  // rounded upper, laces, a tongue, its 20 mm heel), 28 cm long, the shaft 15 % taller like a skate's, toe forward (+z)
+  const bt = sneakerShoe({ len: 0.28, style: 'laceboot', pair: 'one' }); bt.scale.y = 1.15;
+  const w = new THREE.Group(); w.add(bt); w.rotation.y = -Math.PI / 2; w.position.set(0, ys, hockey ? 0 : 0.012); s.add(w);
   s.rotation.y = ry; s.position.x = x; add(s);
 }
 function skatesMesh(P) { const g = new THREE.Group(), add = m => { g.add(m); return m; }, h = P.kind === 'hockey'; wnSkate(add, -0.07, 0, h); wnSkate(add, 0.08, 0.15, h); return centreGroup(new THREE.Group().add(g)); }
