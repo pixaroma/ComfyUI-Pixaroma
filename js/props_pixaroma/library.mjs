@@ -11084,9 +11084,10 @@ const HARP_TABS = [{ id: 'shape', name: 'Harp', rows: [] }];
 const harpWords = () => 'A tall concert harp: a carved column with a crown, a long soundbox leaning back, a curved neck and many strings running from the soundboard up to the neck.';
 function harpMesh() {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  add(sfBox(0.36, 0.12, 0.7, 0, 0, 0, 'foot', 0.015));   // the base
+  add(sfBox(0.46, 0.12, 0.7, 0, 0, 0, 'foot', 0.015));   // the base (0.46 wide: the soundbox's foot is 0.44 across)
+  add(sfBox(0.4, 0.15, 0.22, 0, 0.11, 0.13, 'foot', 0.01));   // a block under the soundbox's tilted foot, its top inside the soundbox, so the foot stands on the base
   add(tagMesh(new THREE.CylinderGeometry(0.04, 0.045, 1.6, 20).translate(0, 0.11 + 0.8, 0.3), 'label'));   // the column (y 0.11 .. 1.71)
-  for (const y of [0.3, 0.9, 1.5]) add(tagMesh(new THREE.TorusGeometry(0.044, 0.01, 8, 24).rotateX(Math.PI / 2).translate(0, y, 0.3), 'label'));   // rings round it
+  for (const y of [0.2, 0.9, 1.5]) add(tagMesh(new THREE.TorusGeometry(0.044, 0.01, 8, 24).rotateX(Math.PI / 2).translate(0, y, 0.3), 'label'));   // rings round it
   add(tagMesh(new THREE.LatheGeometry([[0.001, 0], [0.05, 0], [0.09, 0.1], [0.07, 0.16], [0.001, 0.17]].map(([r, y]) => new THREE.Vector2(r, y)), 24).translate(0, 1.68, 0.3), 'label'));   // its crown
   const B = new THREE.Vector3(0, 0.22, 0.2), T = new THREE.Vector3(0, 1.45, -0.55), d = T.clone().sub(B), L = d.length(); d.normalize();
   const n = new THREE.Vector3(0, -d.z, d.y);   // the soundboard's facing: up and toward the column
