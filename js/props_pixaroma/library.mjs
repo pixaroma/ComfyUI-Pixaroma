@@ -11266,6 +11266,67 @@ function bstopMesh() {
   add(sfBox(0.32, 0.42, 0.05, X + 0.35, 1.25, zf + 0.2 + 0.055, 'liquid', 0.008));   // the timetable box
   return centreGroup(new THREE.Group().add(g));
 }
+// SPINNING WHEEL (REAL size, a wooden Saxony spinning wheel 0.9 m long and 1.0 m tall): a table plank on three splayed
+// legs, two uprights holding the big wheel's axle (a rim, a hub and ten spokes in the x-y plane), a crank on the axle's
+// end with the footman rod down to the treadle between the front legs, and at the other end a post with the
+// mother-of-all bar, two maidens and the bobbin with its whorl between them
+const SPIN_ZONES = 'Zones colours: red = the big wheel, yellow = the table, legs and uprights, green = the treadle and footman, blue = the bobbin and whorl, purple = the mother-of-all, maidens and post.';
+const SPIN_DEF = {};
+const SPIN_PRESETS = [['Spinning wheel', {}]];
+const SPIN_TABS = [{ id: 'shape', name: 'Spinning wheel', rows: [] }];
+const spinWords = () => 'An old wooden spinning wheel: a big spoked wheel on uprights over a sloping table on three legs, a foot treadle, and the bobbin and flyer held between two maidens.';
+function spinMesh() {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, yt = 0.405, wc = new THREE.Vector3(-0.1, 0.73, 0), R = 0.28;   // the table's top, the wheel's centre
+  const rod = (arr, A, B, r0, r1) => { const d = B.clone().sub(A); arr.push(new THREE.CylinderGeometry(r1 === undefined ? r0 : r1, r0, d.length(), 10, Math.max(1, Math.round(d.length() / 0.04))).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())).translate(...A.clone().add(B).multiplyScalar(0.5).toArray())); };
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), wd = [new THREE.BoxGeometry(0.82, 0.05, 0.18).translate(0, yt - 0.025, 0)];   // the table plank
+  rod(wd, V(-0.33, yt - 0.03, 0.06), V(-0.4, 0, 0.12), 0.02, 0.016); rod(wd, V(-0.33, yt - 0.03, -0.06), V(-0.4, 0, -0.12), 0.02, 0.016); rod(wd, V(0.34, yt - 0.03, 0), V(0.42, 0, 0), 0.02, 0.016);   // the three splayed legs, from inside the plank
+  for (const z of [-0.07, 0.07]) rod(wd, V(wc.x, yt - 0.02, z), V(wc.x, wc.y + 0.03, z), 0.018);   // the wheel's uprights
+  rod(wd, V(0.3, yt - 0.02, 0), V(0.3, 0.565, 0), 0.02);   // the post under the mother-of-all
+  add(tagMesh(tcMerge(wd), 'label'));
+  const wh = [new THREE.TorusGeometry(R, 0.018, 8, 64).translate(wc.x, wc.y, 0), new THREE.CylinderGeometry(0.04, 0.04, 0.06, 16).rotateX(Math.PI / 2).translate(wc.x, wc.y, 0)];   // the rim (in the x-y plane), the hub
+  for (let k = 0; k < 10; k++) { const a = 2 * Math.PI * k / 10; rod(wh, V(wc.x + 0.03 * Math.cos(a), wc.y + 0.03 * Math.sin(a), 0), V(wc.x + (R - 0.005) * Math.cos(a), wc.y + (R - 0.005) * Math.sin(a), 0), 0.007); }   // the spokes, from inside the hub into the rim
+  rod(wh, V(wc.x, wc.y, -0.09), V(wc.x, wc.y, 0.11), 0.012);   // the axle through the uprights and the hub
+  add(tagMesh(tcMerge(wh), 'cap'));
+  const tr = [new THREE.BoxGeometry(0.28, 0.02, 0.16).translate(-0.27, 0.05, 0)];   // the treadle board
+  rod(tr, V(-0.4, 0.05, -0.12), V(-0.4, 0.05, 0.12), 0.01);   // its hinge rod between the front legs (its ends in them)
+  rod(tr, V(wc.x, wc.y - 0.05, 0.11), V(wc.x, wc.y - 0.05, 0.13), 0.01); rod(tr, V(wc.x, wc.y, 0.11), V(wc.x, wc.y - 0.06, 0.11), 0.008);   // the crank arm on the axle's end and its pin
+  rod(tr, V(-0.2, 0.055, 0.06), V(wc.x, wc.y - 0.05, 0.12), 0.007);   // the footman, from the treadle up to the crank pin
+  add(tagMesh(tcMerge(tr), 'foot'));
+  const mo = [new THREE.BoxGeometry(0.2, 0.04, 0.05).translate(0.33, 0.585, 0)];   // the mother-of-all bar, on its post
+  for (const x of [0.25, 0.41]) mo.push(new THREE.BoxGeometry(0.025, 0.16, 0.025).translate(x, 0.6 + 0.08, 0));   // the maidens
+  add(tagMesh(tcMerge(mo), 'liquid'));
+  add(tagMesh(tcMerge([new THREE.CylinderGeometry(0.025, 0.025, 0.15, 16).rotateZ(Math.PI / 2).translate(0.33, 0.72, 0), new THREE.CylinderGeometry(0.008, 0.008, 0.2, 8).rotateZ(Math.PI / 2).translate(0.33, 0.72, 0),
+    new THREE.CylinderGeometry(0.035, 0.035, 0.015, 20).rotateZ(Math.PI / 2).translate(0.39, 0.72, 0)]), 'glass'));   // the bobbin, its spindle into both maidens, the whorl
+  return centreGroup(new THREE.Group().add(g));
+}
+// MUSIC BOX (REAL size, a jewellery music box 18 x 12 cm, 8 cm tall, its lid open toward the back): a wooden box, its
+// lid hinged at the back edge and opened 100 degrees with a mirror on its inside, a small ballerina turning on a
+// round platform inside, the winding key on the right side
+const MBOX_ZONES = 'Zones colours: red = the wooden box and lid, blue = the mirror, yellow = the ballerina, purple = her platform, green = the winding key.';
+const MBOX_DEF = {};
+const MBOX_PRESETS = [['Music box', {}]];
+const MBOX_TABS = [{ id: 'shape', name: 'Music box', rows: [] }];
+const mboxWords = () => 'A wooden jewellery music box with its lid open, a mirror inside the lid, a tiny ballerina standing on a round platform, a winding key on the side.';
+function mboxMesh() {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.18, D = 0.12, H = 0.08, t = 0.008;
+  const bx = [new THREE.BoxGeometry(W, t, D).translate(0, t / 2, 0)];   // the bottom
+  for (const s of [-1, 1]) bx.push(new THREE.BoxGeometry(W, H, t).translate(0, H / 2, s * (D / 2 - t / 2)), new THREE.BoxGeometry(t, H, D - 2 * t + 0.002).translate(s * (W / 2 - t / 2), H / 2, 0));   // the walls (open top)
+  bx.push(new THREE.BoxGeometry(W - 2 * t + 0.002, t, D - 2 * t + 0.002).translate(0, H - 0.025, 0));   // the inner floor under the platform, 2.5 cm down
+  const a = 100 * Math.PI / 180, lid = new THREE.BoxGeometry(W, 0.012, D).translate(0, 0.006, D / 2).rotateX(-a).translate(0, H - 0.001, -D / 2);   // the lid, hinged at the back top edge, opened 100 degrees
+  bx.push(lid); add(tagMesh(tcMerge(bx), 'cap'));
+  add(tagMesh(new THREE.BoxGeometry(W - 0.03, 0.003, D - 0.03).translate(0, -0.0005, D / 2).rotateX(-a).translate(0, H - 0.001, -D / 2), 'glass'));   // the mirror on the lid's UNDERSIDE (the inside once open), 1 mm in and 2 mm proud
+  const yp = H - 0.025 + t / 2;   // the inner floor's top
+  add(tagMesh(new THREE.CylinderGeometry(0.025, 0.025, 0.006, 24).translate(0, yp + 0.002, 0), 'liquid'));   // the round platform, 1 mm into the floor
+  const bl = [new THREE.CylinderGeometry(0.0015, 0.0015, 0.03, 6).translate(0, yp + 0.005 + 0.015, 0),   // her standing leg
+    new THREE.ConeGeometry(0.014, 0.012, 16).translate(0, yp + 0.036, 0),   // her tutu
+    new THREE.CylinderGeometry(0.003, 0.0045, 0.018, 8).translate(0, yp + 0.048, 0),   // her body
+    new THREE.SphereGeometry(0.0045, 10, 8).translate(0, yp + 0.061, 0)];   // her head
+  for (const s of [-1, 1]) bl.push(new THREE.CylinderGeometry(0.0012, 0.0012, 0.018, 6).rotateZ(s * 2.4).translate(s * 0.007, yp + 0.06, 0));   // her arms raised over her head
+  bl.push(new THREE.CylinderGeometry(0.0013, 0.0013, 0.022, 6).rotateZ(1.2).translate(0.01, yp + 0.03, 0));   // her other leg lifted behind
+  add(tagMesh(tcMerge(bl), 'label'));
+  add(tagMesh(tcMerge([new THREE.CylinderGeometry(0.003, 0.003, 0.014, 8).rotateZ(Math.PI / 2).translate(W / 2 + 0.005, 0.035, 0), new THREE.BoxGeometry(0.004, 0.018, 0.012).translate(W / 2 + 0.013, 0.035, 0)]), 'foot'));   // the winding key: its stem from inside the wall, its grip
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -24241,6 +24302,8 @@ const PROPS = {
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
   crystalball: mkShape('crystalball', CBALL_DEF, CBALL_PRESETS, CBALL_TABS, cballMesh, meshExtent(cballMesh), cballWords, () => false, CBALL_ZONES),
   hotairballoon: mkShape('hotairballoon', HAB_DEF, HAB_PRESETS, HAB_TABS, habMesh, meshExtent(habMesh), habWords, () => false, HAB_ZONES),
+  spinningwheel: mkShape('spinningwheel', SPIN_DEF, SPIN_PRESETS, SPIN_TABS, spinMesh, meshExtent(spinMesh), spinWords, () => false, SPIN_ZONES),
+  musicbox: mkShape('musicbox', MBOX_DEF, MBOX_PRESETS, MBOX_TABS, mboxMesh, meshExtent(mboxMesh), mboxWords, () => false, MBOX_ZONES),
   parkingmeter: mkShape('parkingmeter', PMET_DEF, PMET_PRESETS, PMET_TABS, pmetMesh, meshExtent(pmetMesh), pmetWords, () => false, PMET_ZONES),
   busstop: mkShape('busstop', BSTOP_DEF, BSTOP_PRESETS, BSTOP_TABS, bstopMesh, meshExtent(bstopMesh), bstopWords, () => false, BSTOP_ZONES),
   vending: mkShape('vending', VEND_DEF, VEND_PRESETS, VEND_TABS, vendMesh, meshExtent(vendMesh), vendWords, () => false, VEND_ZONES),
@@ -24707,6 +24770,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
   crystalball: 'crystal ball fortune teller orb glass sphere magic seer psychic divination witch wizard',
   hotairballoon: 'hot air balloon balloon flight basket burner envelope sky ride aerostat',
+  spinningwheel: 'spinning wheel spinning wool yarn spindle flyer treadle fairy tale sleeping beauty antique',
+  musicbox: 'music box jewellery box jewelry box ballerina dancer mirror wind-up keepsake',
   parkingmeter: 'parking meter meter parking coin street pay car park kerb',
   busstop: 'bus stop bus shelter shelter stop bench street city transit public transport timetable',
   vending: 'vending machine snack machine drinks machine soda machine cans bottles coin kiosk automat',
@@ -24956,7 +25021,7 @@ const CATS = [
   { id: 'fishing', grp: 'story', name: 'Fishing', note: 'A rod on a rod pod, a tackle box, a keepnet, a cool box and a fishing stool.', props: [
     ['fishingrod', 'Fishing rod', 'live'], ['tacklebox', 'Tackle box', 'live'], ['keepnet', 'Keepnet', 'live'], ['cooler', 'Cool box', 'live'], ['fishingstool', 'Fishing stool', 'live']] },
   { id: 'tailor', grp: 'story', name: 'Tailor shop', note: 'A sewing machine, a dress form, a thread rack, a clothes rail and a cutting table.', props: [
-    ['sewingmachine', 'Sewing machine', 'live'], ['dressform', 'Dress form', 'live'], ['threadrack', 'Thread rack', 'live'], ['clothesrail', 'Clothes rail', 'live'], ['cuttingtable', 'Cutting table', 'live']] },
+    ['sewingmachine', 'Sewing machine', 'live'], ['dressform', 'Dress form', 'live'], ['threadrack', 'Thread rack', 'live'], ['clothesrail', 'Clothes rail', 'live'], ['cuttingtable', 'Cutting table', 'live'], ['spinningwheel', 'Spinning wheel', 'live']] },
   { id: 'observatory', grp: 'story', name: 'Observatory', note: 'A telescope, an orrery, a celestial globe, an astrolabe, a meteorite and a landed flying saucer.', props: [
     ['telescope', 'Telescope', 'live'], ['orrery', 'Orrery', 'live'], ['celestialglobe', 'Celestial globe', 'live'], ['astrolabe', 'Astrolabe', 'live'], ['meteorite', 'Meteorite', 'live'], ['binoculars', 'Binoculars', 'live'], ['satellite', 'Satellite', 'live'], ['ufo', 'Flying saucer', 'live']] },
   { id: 'pottery', grp: 'story', name: 'Pottery studio', note: 'A pottery wheel, a kiln, clay pots, a wedging table and a ware rack.', props: [
@@ -24973,7 +25038,7 @@ const CATS = [
     ['ball', 'Ball', 'live'], ['weights', 'Weights', 'live'], ['skateboard', 'Skateboard', 'live'], ['blocks', 'Toy blocks', 'live'],
     ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live'], ['bricks', 'Toy bricks', 'live'], ['dollhouse', 'Dollhouse', 'live'], ['paperplane', 'Paper plane', 'live'], ['toyrobot', 'Toy robot', 'live'], ['toyrocket', 'Toy rocket', 'live'], ['dinosaur', 'Toy dinosaur', 'live'], ['penguin', 'Penguin', 'live']] },
   { id: 'music', grp: 'story', name: 'Music', note: 'A guitar with true fret spacing, a microphone on its stand, drums and a record player.', props: [
-    ['guitar', 'Guitar', 'live'], ['ukulele', 'Ukulele', 'live'], ['accordion', 'Accordion', 'live'], ['saxophone', 'Saxophone', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['turntable', 'Record player', 'live'], ['gramophone', 'Gramophone', 'live'],
+    ['guitar', 'Guitar', 'live'], ['ukulele', 'Ukulele', 'live'], ['accordion', 'Accordion', 'live'], ['saxophone', 'Saxophone', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['turntable', 'Record player', 'live'], ['gramophone', 'Gramophone', 'live'], ['musicbox', 'Music box', 'live'],
     ['trumpet', 'Trumpet', 'live'], ['tambourine', 'Tambourine', 'live'], ['maracas', 'Maracas', 'live'], ['harmonica', 'Harmonica', 'live']] },
   { id: 'fantasy', grp: 'story', name: 'Fantasy & game', note: 'Props for games, book covers and stories.', props: [
     ['chest', 'Treasure chest', 'live'], ['barrel', 'Barrel', 'live'], ['crate', 'Crate', 'live'], ['lantern', 'Lantern', 'live'],
