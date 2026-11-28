@@ -19148,7 +19148,8 @@ function sharkGeo(hammer) {
       d = sdMax(d, -(Math.sqrt((x - (0.056 - 0.0065 * k)) ** 2 + d * d + Math.max(0, Math.abs(y - 0.031) - 0.007) ** 2) - 0.0008), 0.0004);
     if (!hammer && x > 0.07 && x < 0.108 && y < 0.03) d = sdMax(d, -(Math.hypot(y - mouth(x), d) - 0.001), 0.0005);   // the mouth line
     return sdMax(d, -y, 0.002); };
-  const body = sdNets(f, [-0.146, -0.004, hammer ? -0.052 : -0.08], [hammer ? 0.12 : 0.128, 0.1, hammer ? 0.052 : 0.08], 0.0018), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  // z bounds +-80 mm for BOTH kinds: the pectoral fins reach 68 mm and the hammer's ends 58 mm (+-52 cut them open)
+  const body = sdNets(f, [-0.146, -0.004, -0.08], [hammer ? 0.12 : 0.128, 0.1, 0.08], 0.0018), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = Math.abs(p.getZ(i)), q = parts(x, y, z);
     const k = q.body <= q.fins + 0.002 && y < 0.021 + 0.004 * clamp((x + 0.05) / 0.1, 0, 1) && x > -0.09 ? COL.label : COL.glass; col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
