@@ -18909,6 +18909,53 @@ function foxMesh(P) {
   g.add(b, tagMesh(G.dots.clone(), 'liquid')); g.rotation.y = -0.55; if (P.size === 'statue') g.scale.setScalar(3);
   return centreGroup(new THREE.Group().add(g));
 }
+// WHALE (a toy whale 23 cm long, facing +x, resting on its belly): one field: a big round head, the tail stock tapering
+// up to swept-back flukes and two flippers (flat ellipsoids in their own turned frames), a smile groove carved along
+// the head (a channel that only bites near the skin) and a blowhole; coloured per vertex, a white belly and lower jaw.
+// Eyes separate; or with a water spout from the blowhole (a column and five drops)
+const WHALE_ZONES = 'Zones colours: blue = the whale, yellow = the white belly, red = the eyes, purple = the water spout.';
+const WHALE_DEF = { spout: 'no' };
+const WHALE_PRESETS = [['Toy whale', {}], ['Whale with a water spout', { spout: 'yes' }]];
+const WHALE_TABS = [{ id: 'shape', name: 'Whale', rows: [{ k: 'spout', l: 'Water spout', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
+const whaleWords = P => `A toy whale resting on its belly: a big round head with a smiling mouth line and a blowhole, a white belly, two flippers and a tail with wide flukes${P.spout === 'yes' ? ', a spout of water shooting up from its blowhole' : ''}.`;
+const WHALE_GEO = {};
+function whaleGeo() {
+  if (WHALE_GEO.body) return WHALE_GEO;
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const flat = (x, y, z, c, r, ay, ax) => { let dx = x - c[0], dy = y - c[1], dz = z - c[2];
+    const x1 = dx * Math.cos(ay) - dz * Math.sin(ay), z1 = dx * Math.sin(ay) + dz * Math.cos(ay), y1 = dy * Math.cos(ax) - z1 * Math.sin(ax), z2 = dy * Math.sin(ax) + z1 * Math.cos(ax);
+    return sdEllF(x1, y1, z2, 0, 0, 0, r[0], r[1], r[2]); };
+  const smile = x => 0.026 + 0.004 * ((x - 0.05) / 0.04) ** 2;   // the mouth line's height along the head
+  const parts = (x, y, z) => { let body = sdMin(sdEllF(x, y, z, 0.03, 0.035, 0, 0.062, 0.034, 0.036), sdConeF(x, y, z, [-0.015, 0.035, 0], [-0.092, 0.046, 0], 0.03, 0.008), 0.025);
+    // big chunky flukes (12 x 22 mm lobes read as a little fish's tail)
+    const fins = sdMin(flat(x, y, z, [-0.106, 0.048, 0.022], [0.015, 0.0055, 0.03], -0.7, 0), flat(x, y, z, [0.03, 0.016, 0.036], [0.02, 0.004, 0.009], -0.45, 0.45), 0.004);
+    return { body, fins }; };
+  const f = (x, y, z0) => { const z = Math.abs(z0), q = parts(x, y, z); let d = sdMin(q.body, q.fins, 0.006);
+    if (x > 0.005) d = sdMax(d, -(Math.hypot(y - smile(x), d) - 0.0011) - Math.max(0, 0.02 - x) * 0.2, 0.0006);   // the smile groove, fading out at the back
+    d = sdMax(d, -sdEllF(x, y, z, 0.035, 0.069, 0, 0.004, 0.003, 0.0025), 0.0008);   // the blowhole
+    return sdMax(d, -y, 0.002); };
+  const body = sdNets(f, [-0.136, -0.004, -0.066], [0.102, 0.08, 0.066], 0.0016), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = Math.abs(p.getZ(i)), q = parts(x, y, z);
+    const white = q.body <= q.fins && ((y < 0.016 && x > -0.075) || (x > 0.01 && y < smile(x) - 0.0015 && y < 0.03));
+    const k = white ? COL.label : COL.glass; col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const hc = V3(0.045, 0.036, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.35, 0.18, 0.92 * s).normalize(); let a = 0, b = 0.05;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
+    const c = hc.clone().addScaledVector(e, a - 0.001); return new THREE.SphereGeometry(0.0034, 12, 9).translate(c.x, c.y, c.z); }));
+  // the spout: a column out of the blowhole, a round top, a drop at the end of each jet (the jets: whaleMesh)
+  const sp = [new THREE.CylinderGeometry(0.0045, 0.0028, 0.036, 16).translate(0.035, 0.084, 0), new THREE.SphereGeometry(0.0055, 14, 10).translate(0.035, 0.103, 0)];
+  const jets = [];
+  for (let k = 0; k < 5; k++) { const a = k * 2 * Math.PI / 5 + 0.3, c = Math.cos(a), s = Math.sin(a), pts = [[0, 0.103], [0.009, 0.111], [0.018, 0.108], [0.025, 0.096]].map(([r, y]) => V3(0.035 + r * c, y, r * s));
+    jets.push(pts); sp.push(new THREE.SphereGeometry(0.003, 12, 9).scale(1, 1.4, 1).translate(pts[3].x, pts[3].y - 0.002, pts[3].z)); }
+  return Object.assign(WHALE_GEO, { body, eyes, spout: tcMerge(sp), jets });
+}
+function whaleMesh(P) {
+  const G = whaleGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.eyes.clone(), 'cap'));
+  // jets arcing out and down, thinner toward their drops (a bunch of drop balls read as balloons)
+  if (P.spout === 'yes') { g.add(tagMesh(G.spout.clone(), 'liquid')); for (const pts of G.jets) g.add(gaTube(pts, t => 0.0036 - 0.0018 * t, 10, COL.liquid, 24)); }
+  g.rotation.y = -0.45; return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -19228,6 +19275,7 @@ const PROPS = {
   octopus: Object.assign(mkShape('octopus', OCTO_DEF, OCTO_PRESETS, OCTO_TABS, octoMesh, meshExtent(octoMesh), octoWords, () => false, OCTO_ZONES), { view: [25, 40] }),
   hedgehog: Object.assign(mkShape('hedgehog', HEDGE_DEF, HEDGE_PRESETS, HEDGE_TABS, hedgeMesh, meshExtent(hedgeMesh), hedgeWords, () => false, HEDGE_ZONES), { view: [25, 25] }),
   pig: Object.assign(mkShape('pig', PIG_DEF, PIG_PRESETS, PIG_TABS, pigMesh, meshExtent(pigMesh), pigWords, () => false, PIG_ZONES), { view: [25, 20] }),
+  whale: Object.assign(mkShape('whale', WHALE_DEF, WHALE_PRESETS, WHALE_TABS, whaleMesh, meshExtent(whaleMesh), whaleWords, () => false, WHALE_ZONES), { view: [30, 25] }),
   fox: Object.assign(mkShape('fox', FOX_DEF, FOX_PRESETS, FOX_TABS, foxMesh, meshExtent(foxMesh), foxWords, () => false, FOX_ZONES), { view: [30, 15] }),
   hen: Object.assign(mkShape('hen', HEN_DEF, HEN_PRESETS, HEN_TABS, henMesh, meshExtent(henMesh), henWords, () => false, HEN_ZONES), { view: [25, 15] }),
   sheep: Object.assign(mkShape('sheep', SHEEP_DEF, SHEEP_PRESETS, SHEEP_TABS, sheepMesh, meshExtent(sheepMesh), sheepWords, () => false, SHEEP_ZONES), { view: [25, 20] }),
@@ -19655,6 +19703,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   octopus: 'octopus octopuses octopi tentacles tentacle sea creature animal ocean marine seafood suckers',
   hedgehog: 'hedgehog hedgehogs spines spiky prickly animal figurine garden woodland cute',
   sunflower: 'sunflower sunflowers flower flowers yellow plant potted garden summer seeds petals blossom bloom field',
+  whale: 'whale whales sea ocean animal toy figurine bath toy spout blue whale orca dolphin fish marine nursery cute',
   fox: 'fox foxes vixen cub animal figurine garden statue woodland forest bushy tail cute',
   hen: 'chicken chickens hen hens chick chicks rooster bird poultry farm animal figurine easter egg nest cute',
   sheep: 'sheep lamb lambs ewe ram wool woolly fluffy farm animal figurine flock easter cute',
@@ -19821,7 +19870,7 @@ const CATS = [
   { id: 'playground', grp: 'story', name: 'Playground', note: 'A swing set on chains, a slide with a ladder, a seesaw, a sandbox with a castle, bucket and spade, and a spring rider horse.', props: [
     ['swingset', 'Swing set', 'live'], ['slide', 'Slide', 'live'], ['seesaw', 'Seesaw', 'live'], ['sandbox', 'Sandbox', 'live'], ['springrider', 'Spring rider', 'live']] },
   { id: 'beach', grp: 'story', name: 'Beach', note: 'A beach parasol in the sand, a striped deck chair, a surfboard, a sandcastle with a bucket and spade, and a lifeguard chair.', props: [
-    ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live'], ['coral', 'Coral', 'live'], ['crab', 'Crab', 'live'], ['driftwood', 'Driftwood', 'live']] },
+    ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live'], ['coral', 'Coral', 'live'], ['crab', 'Crab', 'live'], ['driftwood', 'Driftwood', 'live'], ['whale', 'Whale', 'live']] },
   { id: 'site', grp: 'story', name: 'Construction', note: 'A cement mixer, a mobile scaffold tower, a pallet of bricks, a concrete road barrier and a striped road barricade.', props: [
     ['mixer', 'Cement mixer', 'live'], ['scaffold', 'Scaffold tower', 'live'], ['brickpallet', 'Pallet of bricks', 'live'], ['barrier', 'Concrete barrier', 'live'], ['barricade', 'Road barricade', 'live']] },
   { id: 'rail', grp: 'story', name: 'Railway', note: 'A section of track, a semaphore signal, a buffer stop, a platform barrow and a level crossing barrier.', props: [
