@@ -9942,7 +9942,10 @@ function carMesh(P) {
     return Math.hypot(Math.max(dy, 0), Math.max(dz, 0)) + Math.min(Math.max(dy, dz), 0) - rr < 0; };
   const faceX = (y, z, sg) => { let a = sg * (L / 2 - 0.3), b = sg * L / 2; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (inSec(m, y, z)) a = m; else b = m; } return a; };
   // a lamp / grille box: its outer face 8 mm past the surface at its face centre, 6 cm deep, its top 1 cm under the section's top there
-  const lamp = (yc, z, hgt, wid, sg, zone, xo) => { const xf = xo !== undefined ? xo : faceX(yc, z, sg), top = secAt(xf).y1 - 0.01, y0 = Math.min(yc - hgt / 2, top - hgt);
+  // r75: once the top cap moves the box DOWN toward the domed end's tip, the face found at the planned centre is no
+  // longer the outermost surface (the van's grille was 80 % under the hood): push it out to the outermost of 3 heights
+  const lamp = (yc, z, hgt, wid, sg, zone, xo) => { let xf = xo !== undefined ? xo : faceX(yc, z, sg); const top = secAt(xf).y1 - 0.01, y0 = Math.min(yc - hgt / 2, top - hgt);
+    if (xo === undefined) for (const yy of [y0 + 0.2 * hgt, y0 + 0.5 * hgt, y0 + 0.8 * hgt]) { const x = faceX(yy, z, sg); if (sg * x > sg * xf) xf = x; }
     add(sfBox(0.06, hgt, wid, xf + sg * (0.008 - 0.03), y0, z, zone, 0.02)); };
   const c0 = cab[0][0], c1 = cab[cab.length - 1][0], belt = Math.min(cab[0][1], cab[cab.length - 1][1]), ca = 0.05 / (c1 - c0);
   add(ofLoft(L > 8 ? 120 : 60, t => { const x = c0 + (c1 - c0) * t, e = end(t, ca, ca), yt = PL(cab, x), y0 = belt - 0.08, h = (yt - y0) * (1 - e) * 0.5; return [x, hwc * e, y0 + h, yt - h, 0.18]; }, COL.glass, 48));   // the glass cabin
