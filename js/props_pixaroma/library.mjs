@@ -9869,6 +9869,35 @@ function birdhMesh(P) {
   add(tagMesh(new THREE.CylinderGeometry(0.004, 0.004, 0.045, 12).rotateX(Math.PI / 2).translate(0, y0 + 0.075, 0.0825), 'label'));   // the perch, 1 cm into the wall
   return centreGroup(new THREE.Group().add(g));
 }
+// TRAMPOLINE (REAL sizes: a GARDEN trampoline 2.44 m across with its frame at 75 cm, six W legs, optionally a safety net
+// on six poles; or a MINI fitness trampoline 1 m across, 23 cm high, six splayed legs): a frame ring, the jumping mat,
+// springs from the mat to the frame, a soft pad ring over them (a closed lathe resting on the frame)
+const TRAMP_ZONES = 'Zones colours: yellow = the frame and legs, purple = the jumping mat, blue = the springs and the net, red = the pad, green = the net poles and feet.';
+const TRAMP_DEF = { kind: 'garden', net: 'yes' };
+const TRAMP_PRESETS = [['Garden trampoline with net', {}], ['Garden trampoline', { net: 'no' }], ['Mini fitness trampoline', { kind: 'mini' }]];
+const TRAMP_TABS = [{ id: 'shape', name: 'Trampoline', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['garden', 'Garden (2.4 m)'], ['mini', 'Mini fitness (1 m)']] }, { k: 'net', l: 'Safety net', type: 'choice', opts: [['yes', 'Yes (garden)'], ['no', 'No']] }] }];
+const trampWords = P => P.kind === 'mini' ? 'A small round fitness trampoline: a black jumping mat, springs under a padded ring, six short legs.' : `A big round garden trampoline on W-shaped legs: a black jumping mat, springs under a padded ring${P.net === 'no' ? '' : ', a tall safety net on poles all round'}.`;
+function trampMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, mini = P.kind === 'mini', R = mini ? 0.5 : 1.22, H = mini ? 0.23 : 0.75, ft = mini ? 0.016 : 0.022;
+  const rod = (a, b, r, zone, seg = 10) => { const d = b.clone().sub(a), c = new THREE.CylinderGeometry(r, r, d.length(), seg); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())); c.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return add(tagMesh(c, zone)); };
+  const ball = (p, r, zone) => add(tagMesh(new THREE.SphereGeometry(r, 12, 8).translate(p.x, p.y, p.z), zone));
+  const at = (a, rr, y) => new THREE.Vector3(Math.cos(a) * rr, y, Math.sin(a) * rr);
+  const ring = (rr, tr, y, zone, seg = 96) => add(tagMesh(new THREE.TorusGeometry(rr, tr, 8, seg).rotateX(Math.PI / 2).translate(0, y, 0), zone));
+  ring(R, ft, H, 'label');   // the frame
+  const Rm = R - (mini ? 0.08 : 0.17); add(tagMesh(new THREE.CylinderGeometry(Rm, Rm, 0.006, 96).translate(0, H - 0.004, 0), 'liquid'));   // the mat
+  const NS = mini ? 32 : 64; for (let k = 0; k < NS; k++) { const a = k / NS * Math.PI * 2; rod(at(a, Rm - 0.003, H - 0.004), at(a, R + 0.004, H - 0.004), mini ? 0.005 : 0.008, 'glass', 6); }   // springs
+  const pin = Rm - 0.03, pout = R + 0.035, p0 = H + ft - 0.004, p1 = p0 + (mini ? 0.025 : 0.03);   // the pad, resting on the frame
+  add(tagMesh(new THREE.LatheGeometry([[pin, p0], [pout - 0.01, p0], [pout, p0 + 0.01], [pout, p1 - 0.008], [pout - 0.01, p1], [pin, p1], [pin - 0.005, p1 - 0.01], [pin - 0.005, p0 + 0.01], [pin, p0]].map(q => new THREE.Vector2(q[0], q[1])), 96), 'cap'));
+  if (mini) for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + 0.26, b = at(a, R + 0.04, 0.02); rod(at(a, R, H - 0.01), b, 0.014, 'label'); ball(b, 0.02, 'foot'); }   // splayed legs, rubber feet
+  else for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2, t1 = at(a - 0.11, R, H), t2 = at(a + 0.11, R, H), b1 = at(a - 0.11, R, 0.02), b2 = at(a + 0.11, R, 0.02);   // a W leg: two uprights + the bottom bar
+    rod(t1, b1, 0.02, 'label'); rod(t2, b2, 0.02, 'label'); rod(b1, b2, 0.02, 'label'); ball(b1, 0.02, 'label'); ball(b2, 0.02, 'label'); }
+  if (!mini && P.net !== 'no') { const top = H + 1.76;
+    for (let k = 0; k < 6; k++) { const a = (k + 0.5) / 6 * Math.PI * 2; rod(at(a, R + 0.03, H - 0.12), at(a, R + 0.03, top + 0.04), 0.019, 'foot'); }   // poles, between the legs
+    ring(R + 0.02, 0.014, top, 'foot');   // the hoop on the poles
+    for (let k = 0; k < 48; k++) { const a = k / 48 * Math.PI * 2; rod(at(a, R + 0.012, p0 + 0.01), at(a, R + 0.012, top), 0.003, 'glass', 5); }   // the net: verticals from the pad up to the hoop
+    for (let j = 1; j <= 4; j++) ring(R + 0.012, 0.0035, H + j * 0.35, 'glass'); }   // and rings
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -22724,6 +22753,7 @@ const PROPS = {
   hanger: mkShape('hanger', HANGER_DEF, HANGER_PRESETS, HANGER_TABS, hangerMesh, meshExtent(hangerMesh), hangerWords, () => false, HANGER_ZONES),
   bricks: mkShape('toy bricks', BRICKS_DEF, BRICKS_PRESETS, BRICKS_TABS, bricksMesh, meshExtent(bricksMesh), bricksWords, () => false, BRICKS_ZONES),
   birdhouse: mkShape('birdhouse', BIRDH_DEF, BIRDH_PRESETS, BIRDH_TABS, birdhMesh, meshExtent(birdhMesh), birdhWords, () => false, BIRDH_ZONES),
+  trampoline: mkShape('trampoline', TRAMP_DEF, TRAMP_PRESETS, TRAMP_TABS, trampMesh, meshExtent(trampMesh), trampWords, () => false, TRAMP_ZONES),
   gnome: Object.assign(mkShape('garden gnome', GNOME_DEF, GNOME_PRESETS, GNOME_TABS, gnomeMesh, meshExtent(gnomeMesh), gnomeWords, () => false, GNOME_ZONES), { view: [35, 12] }),
   paperstack: mkShape('paper stack', PAP_DEF, PAP_PRESETS, PAP_TABS, paperStackMesh, meshExtent(paperStackMesh), paperStackWords, () => false, OFFICE_ZONES),
   racket: Object.assign(mkShape('racket', RKT_DEF, RKT_PRESETS, RKT_TABS, racketMesh, meshExtent(racketMesh), racketWords, () => false, SPORT_ZONES), { view: [20, 55] }),
@@ -23139,6 +23169,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   bricks: 'toy bricks lego building blocks brick studs plastic construction toy kids',
   birdhouse: 'birdhouse bird house nest box nesting garden wooden post bird feeder',
   gnome: 'gnome garden gnome dwarf statue figurine beard pointed hat lawn ornament',
+  trampoline: 'trampoline jumping bounce garden backyard safety net springs mini fitness rebounder kids',
   sloth: 'sloth hanging branch upside down slow lazy rainforest jungle claws cute animal figurine stand',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
@@ -23267,7 +23298,7 @@ const CATS = [
     ['arches', 'Arches', 'test'], ['stairs', 'Spiral stairs', 'test'], ['column', 'Column', 'live'], ['door', 'Door', 'live'],
     ['window', 'Window', 'live'], ['room', 'Room', 'live'], ['tower', 'Tower', 'live'], ['bridge', 'Bridge', 'live']] },
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
-    ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live'], ['birdhouse', 'Birdhouse', 'live'], ['gnome', 'Garden gnome', 'live']] },
+    ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live'], ['birdhouse', 'Birdhouse', 'live'], ['gnome', 'Garden gnome', 'live'], ['trampoline', 'Trampoline', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
     ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live'], ['kangaroo', 'Kangaroo', 'live'], ['mallard', 'Duck', 'live'], ['lizard', 'Lizard', 'live'], ['eagle', 'Eagle', 'live'], ['dragon', 'Dragon', 'live'], ['fish', 'Fish', 'live'], ['seal', 'Seal', 'live'], ['llama', 'Llama', 'live'], ['raccoon', 'Raccoon', 'live'], ['peacock', 'Peacock', 'live'], ['pelican', 'Pelican', 'live'], ['toucan', 'Toucan', 'live'], ['otter', 'Otter', 'live'], ['beaver', 'Beaver', 'live'], ['moose', 'Moose', 'live'], ['bison', 'Bison', 'live'], ['hamster', 'Hamster', 'live'], ['chameleon', 'Chameleon', 'live'], ['mole', 'Mole', 'live'], ['dragonfly', 'Dragonfly', 'live'], ['gorilla', 'Gorilla', 'live'], ['sloth', 'Sloth', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
