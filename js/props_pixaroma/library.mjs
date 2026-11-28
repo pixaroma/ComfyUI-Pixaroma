@@ -11368,7 +11368,7 @@ function radiatorMesh(P) {
     add(sfBox(L, 0.004, D, 0, y0 + H - 0.003, 0, 'glass', 0.001)); add(tagMesh(tcMerge(gr), 'glass'));
     for (const s of [-1, 1]) add(sfBox(0.006, H, D + 0.002, s * (L / 2 - 0.002), y0, 0, 'glass', 0.002));   // the side covers
     for (const fx of [-0.3 * L, 0.3 * L]) { add(sfBox(0.04, y0 + 0.06, 0.03, fx, 0.006, 0, 'foot', 0.004)); add(sfBox(0.06, 0.008, 0.13, fx, 0, 0, 'foot', 0.003)); }   // the floor feet: a post up into the fins on a foot plate
-    const vx = L / 2 - 0.05; add(tagMesh(new THREE.CylinderGeometry(0.008, 0.008, y0 + 0.01, 14).translate(vx, (y0 + 0.01) / 2, 0), 'label'));   // the pipe from the floor into the bottom
+    const vx = L / 2 - 0.035; add(tagMesh(new THREE.CylinderGeometry(0.008, 0.008, y0 + 0.03, 14).translate(vx, (y0 + 0.03) / 2, 0), 'label'));   // the pipe from the floor 1 cm up into the fins (the valve clear of the foot down to the 40 cm panel)
     add(tagMesh(new THREE.CylinderGeometry(0.015, 0.015, 0.045, 18).translate(vx, 0.06, 0), 'label')); add(tagMesh(new THREE.CylinderGeometry(0.022, 0.02, 0.05, 20).rotateX(Math.PI / 2).translate(vx, 0.06, 0.035), 'label'));   // its valve and a thermostat head
     return centreGroup(new THREE.Group().add(g)); }
   const n = Math.round(P.n), nc = +P.cols, pitch = 0.06, cw = 0.05, cd = 0.036, dep = nc === 4 ? 0.2 : 0.11, y0 = 0.07, hub = 0.055, X = i => (i - (n - 1) / 2) * pitch;
