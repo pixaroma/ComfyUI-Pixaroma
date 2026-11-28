@@ -19115,6 +19115,48 @@ function swanMesh(P) {
   else { out.add(one()); out.rotation.y = -0.6; }
   return centreGroup(new THREE.Group().add(out));
 }
+// SHARK (a toy shark 26 cm long, facing +x, resting on its belly; or a HAMMERHEAD): one field: a torpedo body (a head
+// ellipsoid, a pointed snout cone, a tapering tail stock), fins as FLAT capsules (the offset from the fin's axis scaled
+// in its thin direction, the result divided by the scale: slope <= 1): a tall dorsal fin, two pectoral fins swept back,
+// a crescent tail fin; five gill slits each side and a mouth line carved only near the skin. White belly per vertex
+const SHARK_ZONES = 'Zones colours: blue = the shark, yellow = the white belly, red = the eyes.';
+const SHARK_DEF = { kind: 'shark' };
+const SHARK_PRESETS = [['Toy shark', {}], ['Hammerhead shark', { kind: 'hammer' }]];
+const SHARK_TABS = [{ id: 'shape', name: 'Shark', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['shark', 'Shark'], ['hammer', 'Hammerhead']] }] }];
+const sharkWords = P => `A toy ${P.kind === 'hammer' ? 'hammerhead shark: a wide flat hammer-shaped head with an eye at each end' : 'shark: a pointed snout'}, a tall triangular dorsal fin, swept-back side fins, a crescent tail fin, gill slits and a white belly.`;
+const SHARK_GEO = {};
+const flatCap = (x, y, z, a, b, ra, rb, sx, sy, sz) => { const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], t = clamp(((x - a[0]) * bx + (y - a[1]) * by + (z - a[2]) * bz) / (bx * bx + by * by + bz * bz), 0, 1);
+  const ox = (x - a[0] - bx * t) * sx, oy = (y - a[1] - by * t) * sy, oz = (z - a[2] - bz * t) * sz; return (Math.sqrt(ox * ox + oy * oy + oz * oz) - (ra + (rb - ra) * t)) / Math.max(sx, sy, sz); };
+function sharkGeo(hammer) {
+  const key = hammer ? 'hammer' : 'shark'; if (SHARK_GEO[key]) return SHARK_GEO[key];
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const parts = (x, y, z) => { let body = sdMin(sdEllF(x, y, z, 0.045, 0.03, 0, 0.06, 0.025, 0.027), sdConeF(x, y, z, [0.0, 0.031, 0], [-0.1, 0.035, 0], 0.026, 0.0055), 0.02);
+    // the hammer: wide (z 48 mm), longer front to back (x scale 0.75), flat (y x 2.2); at 36 mm it read as a bulb
+    body = sdMin(body, hammer ? flatCap(x, y, z, [0.098, 0.031, 0], [0.098, 0.031, 0.048], 0.013, 0.01, 0.75, 2.2, 1) : sdConeF(x, y, z, [0.06, 0.03, 0], [0.116, 0.025, 0], 0.021, 0.005), 0.012);
+    // only near the fins do they cost anything: a point 30 mm or more above the body's line skips them is not needed (cheap)
+    let fins = flatCap(x, y, z, [0.012, 0.048, 0], [-0.014, 0.09, 0], 0.014, 0.0025, 1, 1, 3.2);   // the dorsal fin, thin in z
+    fins = sdMin(fins, flatCap(x, y, z, [0.036, 0.018, 0.02], [0.006, 0.008, 0.064], 0.017, 0.004, 1, 3, 1), 0.004);   // a pectoral fin, BROAD (r 11 mm read as a spike), thin in y
+    fins = sdMin(fins, sdMin(flatCap(x, y, z, [-0.098, 0.036, 0], [-0.136, 0.078, 0], 0.0085, 0.0022, 1, 1, 3), flatCap(x, y, z, [-0.098, 0.033, 0], [-0.126, 0.008, 0], 0.0075, 0.0022, 1, 1, 3), 0.004), 0.004);   // the tail fin
+    return { body, fins }; };
+  const mouth = x => 0.019 + 0.003 * ((x - 0.085) / 0.025) ** 2;
+  const f = (x, y, z0) => { const z = Math.abs(z0), q = parts(x, y, z); let d = sdMin(q.body, q.fins, 0.006);
+    if (z > 0.01 && x > 0.022 && x < 0.062 && y > 0.018 && y < 0.044) for (let k = 0; k < 5; k++)   // five gill slits, carved only near the skin
+      d = sdMax(d, -(Math.sqrt((x - (0.056 - 0.0065 * k)) ** 2 + d * d + Math.max(0, Math.abs(y - 0.031) - 0.007) ** 2) - 0.0008), 0.0004);
+    if (!hammer && x > 0.07 && x < 0.108 && y < 0.03) d = sdMax(d, -(Math.hypot(y - mouth(x), d) - 0.001), 0.0005);   // the mouth line
+    return sdMax(d, -y, 0.002); };
+  const body = sdNets(f, [-0.146, -0.004, hammer ? -0.052 : -0.08], [hammer ? 0.12 : 0.128, 0.1, hammer ? 0.052 : 0.08], 0.0018), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = Math.abs(p.getZ(i)), q = parts(x, y, z);
+    const k = q.body <= q.fins + 0.002 && y < 0.021 + 0.004 * clamp((x + 0.05) / 0.1, 0, 1) && x > -0.09 ? COL.label : COL.glass; col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const hc = hammer ? V3(0.098, 0.031, 0.045) : V3(0.07, 0.034, 0), eyes = tcMerge([-1, 1].map(s => { const e = (hammer ? V3(0.3, 0.2, 0.93 * s) : V3(0.3, 0.35, 0.89 * s)).normalize(), c0 = V3(hc.x, hc.y, hc.z * s); let a = 0, b = 0.04;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(c0.x + e.x * m, c0.y + e.y * m, c0.z + e.z * m) < 0) a = m; else b = m; }
+    const c = c0.clone().addScaledVector(e, a - 0.001); return new THREE.SphereGeometry(0.0032, 12, 9).translate(c.x, c.y, c.z); }));
+  return (SHARK_GEO[key] = { body, eyes });
+}
+function sharkMesh(P) {
+  const G = sharkGeo(P.kind === 'hammer'), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.eyes.clone(), 'cap')); g.rotation.y = -0.45; return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -19434,6 +19476,7 @@ const PROPS = {
   octopus: Object.assign(mkShape('octopus', OCTO_DEF, OCTO_PRESETS, OCTO_TABS, octoMesh, meshExtent(octoMesh), octoWords, () => false, OCTO_ZONES), { view: [25, 40] }),
   hedgehog: Object.assign(mkShape('hedgehog', HEDGE_DEF, HEDGE_PRESETS, HEDGE_TABS, hedgeMesh, meshExtent(hedgeMesh), hedgeWords, () => false, HEDGE_ZONES), { view: [25, 25] }),
   pig: Object.assign(mkShape('pig', PIG_DEF, PIG_PRESETS, PIG_TABS, pigMesh, meshExtent(pigMesh), pigWords, () => false, PIG_ZONES), { view: [25, 20] }),
+  shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
   swan: Object.assign(mkShape('swan', SWAN_DEF, SWAN_PRESETS, SWAN_TABS, swanMesh, meshExtent(swanMesh), swanWords, () => false, SWAN_ZONES), { view: [20, 15] }),
   lobster: Object.assign(mkShape('lobster', LOB_DEF, LOB_PRESETS, LOB_TABS, lobsterMesh, meshExtent(lobsterMesh), lobWords, () => false, LOB_ZONES), { view: [30, 35] }),
   elephant: Object.assign(mkShape('elephant', ELE_DEF, ELE_PRESETS, ELE_TABS, eleMesh, meshExtent(eleMesh), eleWords, () => false, ELE_ZONES), { view: [30, 15] }),
@@ -19865,6 +19908,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   octopus: 'octopus octopuses octopi tentacles tentacle sea creature animal ocean marine seafood suckers',
   hedgehog: 'hedgehog hedgehogs spines spiky prickly animal figurine garden woodland cute',
   sunflower: 'sunflower sunflowers flower flowers yellow plant potted garden summer seeds petals blossom bloom field',
+  shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
   swan: 'swan swans bird lake pond wedding love heart couple elegant figurine white grace ballet',
   lobster: 'lobster lobsters crayfish crawfish langoustine seafood shellfish crustacean claws sea ocean beach restaurant',
   elephant: 'elephant elephants trunk tusks ivory safari africa india zoo animal figurine statue good luck cute',
@@ -20035,7 +20079,7 @@ const CATS = [
   { id: 'playground', grp: 'story', name: 'Playground', note: 'A swing set on chains, a slide with a ladder, a seesaw, a sandbox with a castle, bucket and spade, and a spring rider horse.', props: [
     ['swingset', 'Swing set', 'live'], ['slide', 'Slide', 'live'], ['seesaw', 'Seesaw', 'live'], ['sandbox', 'Sandbox', 'live'], ['springrider', 'Spring rider', 'live']] },
   { id: 'beach', grp: 'story', name: 'Beach', note: 'A beach parasol in the sand, a striped deck chair, a surfboard, a sandcastle with a bucket and spade, and a lifeguard chair.', props: [
-    ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live'], ['coral', 'Coral', 'live'], ['crab', 'Crab', 'live'], ['lobster', 'Lobster', 'live'], ['driftwood', 'Driftwood', 'live'], ['whale', 'Whale', 'live']] },
+    ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live'], ['coral', 'Coral', 'live'], ['crab', 'Crab', 'live'], ['lobster', 'Lobster', 'live'], ['driftwood', 'Driftwood', 'live'], ['whale', 'Whale', 'live'], ['shark', 'Shark', 'live']] },
   { id: 'site', grp: 'story', name: 'Construction', note: 'A cement mixer, a mobile scaffold tower, a pallet of bricks, a concrete road barrier and a striped road barricade.', props: [
     ['mixer', 'Cement mixer', 'live'], ['scaffold', 'Scaffold tower', 'live'], ['brickpallet', 'Pallet of bricks', 'live'], ['barrier', 'Concrete barrier', 'live'], ['barricade', 'Road barricade', 'live']] },
   { id: 'rail', grp: 'story', name: 'Railway', note: 'A section of track, a semaphore signal, a buffer stop, a platform barrow and a level crossing barrier.', props: [
