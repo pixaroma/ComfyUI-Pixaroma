@@ -11742,7 +11742,7 @@ function cassetteMesh(P) {
   const off = (sh, dx, dy) => new THREE.Path(sh.getPoints(8).map(p => V2(p.x + dx, p.y + dy)));   // a pkRR outline moved, as a hole
   const flat = (sh, y0, d) => new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 8 }).rotateX(-Math.PI / 2).translate(0, y0, 0);   // shape y -> world -z
   const hx = 21.25, wz = 2;   // the hubs at x +-21.25, the window and hubs 2 mm toward the label edge (shape y +2)
-  const plate = () => { const s = pkRR(100.4, 63.8, 3); s.holes.push(off(pkRR(36, 13, 3), 0, wz)); for (const x of [-hx, hx]) s.holes.push(new THREE.Path().absarc(x, wz, 6.6, 0, 2 * Math.PI, true)); return s; };
+  const plate = () => { const s = pkRR(100.4, 63.8, 3); s.holes.push(off(pkRR(20, 13, 3), 0, wz)); for (const x of [-hx, hx]) s.holes.push(new THREE.Path().absarc(x, wz, 6.6, 0, 2 * Math.PI, true)); return s; };   // the window (x +-10) stays 4.65 mm clear of the hub holes (from x +-14.65)
   parts.cap.push(flat(plate(), 0, 1.5), flat(plate(), 10.5, 1.5));   // the two plates
   const wy = 1.4, wh = 9.2; parts.cap.push(new THREE.BoxGeometry(94.4, wh, 2).translate(0, wy + wh / 2, -30.9), new THREE.BoxGeometry(2, wh, 57.8).translate(-49.2, wy + wh / 2, 0), new THREE.BoxGeometry(2, wh, 57.8).translate(49.2, wy + wh / 2, 0));   // the label-edge wall and the ends (0.1 mm into each plate)
   for (const sx of [-1, 1]) parts.cap.push(new THREE.BoxGeometry(12.2, wh, 2).translate(sx * 41.1, wy + wh / 2, 30.9));   // the bottom edge: two short walls either side of the 70 mm tape opening
@@ -11756,7 +11756,7 @@ function cassetteMesh(P) {
   parts.label.push(new THREE.BoxGeometry(90, 0.4, 18).translate(0, 12.1, -20));   // the label, from 2.9 to 20.9 mm in from the label edge, clear of the window's rim (from 21.9)
   // moulded rims round the window and the hub holes, 0.6 mm proud (in grey clay the tape inside had the shell's shade:
   // without them the window and holes barely read)
-  { const fr = pkRR(39, 16, 4.5); fr.holes.push(off(pkRR(36, 13, 3), 0, 0)); parts.cap.push(flat(fr, 11.9, 0.7).translate(0, 0, -wz)); }
+  { const fr = pkRR(23, 16, 4.5); fr.holes.push(off(pkRR(20, 13, 3), 0, 0)); parts.cap.push(flat(fr, 11.9, 0.7).translate(0, 0, -wz)); }
   for (const x of [-hx, hx]) parts.cap.push(ring(6.6, 8.2, 11.9, 12.6).translate(x, 0, -wz));
   if (P.show === 'case') { const L = 109.5, D = 69, H = 8.5, t = 1;   // the open case: a tray each side of the hinge, the cassette in the near one
     const tray = () => [new THREE.BoxGeometry(L, t, D).translate(0, t / 2, 0), ...[-1, 1].map(s => new THREE.BoxGeometry(L, H, t).translate(0, H / 2, s * (D / 2 - t / 2))), ...[-1, 1].map(s => new THREE.BoxGeometry(t, H, D - 2 * t).translate(s * (L / 2 - t / 2), H / 2, 0))];
