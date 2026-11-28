@@ -10553,7 +10553,7 @@ function dollMesh() {
   const gab = new THREE.Shape([new THREE.Vector2(-0.3, 0), new THREE.Vector2(0.3, 0), new THREE.Vector2(0, 0.244)]);
   for (const z of [-0.15, 0.138]) add(tagMesh(new THREE.ExtrudeGeometry(gab, { depth: 0.012, bevelEnabled: false }).translate(0, 0.632, z), 'cap'));   // the gables (their peaks 4 mm into the roof)
   const th = Math.atan(0.8), len = Math.hypot(0.33, 0.264);   // the roof: slope 0.8 from the gables' base corners, eaves 3 cm out
-  for (const s of [-1, 1]) add(tagMesh(new THREE.BoxGeometry(len, 0.012, 0.36).rotateZ(-s * th).translate(s * 0.1687, 0.7447, 0), 'foot'));
+  for (const s of [-1, 1]) add(tagMesh(new THREE.BoxGeometry(len + 0.0096, 0.012, 0.36).rotateZ(-s * th).translate(s * 0.16495, 0.7477, 0), 'foot'));   // 9.6 mm longer at the ridge so the top corners meet at x 0 (square ends left a 1.5 cm V groove along the ridge)
   add(sfBox(0.05, 0.2, 0.05, 0.16, 0.626, -0.06, 'cap', 0.003));   // the chimney, standing on the ceiling, 6-10 cm out of the roof
   for (const x of [-0.15, 0.15]) for (const y of [0.12, 0.42]) add(sfBox(0.08, 0.1, 0.004, x, y, -0.151, 'glass', 0.001));   // back windows, 1 mm into the wall
   for (const s of [-1, 1]) for (const y of [0.12, 0.42]) add(sfBox(0.004, 0.1, 0.08, s * 0.301, y, -0.05, 'glass', 0.001));   // side windows
