@@ -10702,10 +10702,11 @@ function crslMesh(P) {
     const T = geo => geo.rotateY(th).translate(px, 0, pz);
     add(tagMesh(new THREE.CylinderGeometry(0.035, 0.035, 3.12, 12).translate(px, 0.25 + 1.56, pz), 'glass'));   // its pole, from inside the platform into the roof (3.37)
     const hs = [new THREE.SphereGeometry(0.5, 28, 18).scale(1, 0.42, 0.36).translate(0, hb, 0),   // the body
-      dirTube([0.32, hb + 0.05, 0], [0.62, hb + 0.5, 0], 0.15, 0.1),   // the neck, from inside the body
-      dirTube([0.58, hb + 0.5, 0], [0.92, hb + 0.28, 0], 0.11, 0.065),   // the head, from inside the neck's top, the muzzle down
-      dirTube([-0.45, hb + 0.05, 0], [-0.72, hb - 0.35, 0], 0.06, 0.02, 10)];   // the tail, from inside the body
-    for (const z of [-0.05, 0.05]) hs.push(new THREE.ConeGeometry(0.025, 0.12, 10).translate(0.668, hb + 0.544 + 0.06, z));   // the ears, their bases 2 cm inside the head
+      dirTube([0.32, hb + 0.05, 0], [0.62, hb + 0.5, 0], 0.13, 0.1),   // the neck, its start disc inside the body (at r 0.15 its rim stood out of both flanks)
+      dirTube([0.58, hb + 0.5, 0], [0.92, hb + 0.28, 0], 0.11, 0.065),   // the head, the muzzle down
+      new THREE.SphereGeometry(0.115, 18, 12).translate(0.6, hb + 0.5, 0),   // the poll, a round joint over the neck's and the head's flat end caps (they left a notch across the top)
+      dirTube([-0.38, hb + 0.03, 0], [-0.72, hb - 0.35, 0], 0.06, 0.02, 10)];   // the tail, from deeper in the body (its start disc showed on the rump)
+    for (const z of [-0.035, 0.035]) hs.push(new THREE.ConeGeometry(0.025, 0.12, 10).translate(0.668, hb + 0.584, z));   // the ears, their bases inside the poll (level bases on the sloping head stood out)
     for (const z of [-0.09, 0.09]) { hs.push(dirTube([0.28, hb - 0.08, z], [0.58, hb - 0.42, z], 0.04, 0.035, 10)); hs.push(dirTube([-0.3, hb - 0.08, z], [-0.55, hb - 0.62, z], 0.04, 0.035, 10)); }   // the legs: the front ones forward, the hind ones back, from inside the body
     add(tagMesh(T(tcMerge(hs)), 'label'));
     add(tagMesh(T(new THREE.BoxGeometry(0.3, 0.05, 0.38).translate(-0.02, hb + 0.2, 0)), 'liquid'));   // its saddle, sunk into the back
