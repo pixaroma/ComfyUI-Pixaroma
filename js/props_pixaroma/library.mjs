@@ -11640,7 +11640,7 @@ function spoolMesh(P) {
     const pts = [V(rt - 0.0002, 0.7 * H, 0), V(rt + 0.0008, 0.65 * H, 0.004 * k), V(0.021 * k, 0.38 * H, 0.008 * k), V(0.026 * k, 0.1 * H, 0.012 * k), V(0.03 * k, 0.0003, 0.016 * k), V(0.045 * k, 0.0003, 0.02 * k), V(0.06 * k, 0.0003, 0.018 * k)];
     // the curve dips up to 1 mm under the table where it flattens (it lifted the spool): its CENTRELINE is held at the
     // thread's radius, then the tube is refitted (clamping the tube's vertices squashed the thread to a flat strip, r101);
-    // the vertex clamp stays as a net for the refit's 0.02 mm overshoot
+    // the vertex clamp stays as a net for the refit's 0.04-0.08 mm overshoot
     const cp = new THREE.CatmullRomCurve3(pts).getPoints(200); for (const q of cp) q.y = Math.max(0.0003, q.y);
     const tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cp), 200, 0.0003, 6, false), tp = tg.attributes.position;
     for (let i = 0; i < tp.count; i++) tp.setY(i, Math.max(0, tp.getY(i)));
@@ -12255,7 +12255,7 @@ function pianoBenchMesh(P) {
     add(whRods(rods, 'cap')); const rg = new THREE.TorusGeometry(0.15, 0.007, 8, 64); rg.rotateX(Math.PI / 2); rg.translate(0, 0.12, 0); add(tagMesh(rg, 'cap'));
     return centreGroup(new THREE.Group().add(g)); }
   const W = P.w, hx = W / 2, btn = []; for (const bx of [-0.75, -0.25, 0.25, 0.75]) btn.push([bx * (hx - 0.06), -0.075]); for (const bx of [-0.5, 0, 0.5]) btn.push([bx * (hx - 0.06), 0.075]);
-  const top = ofPad(hx, 0.18, 0.06, 0.02, 0.03, COL.liquid, null, P.tufted !== 'yes' ? null : ([x, y, z]) => { let d = 0; if (P.tufted === 'yes') for (const [bx, bz] of btn) d += Math.exp(-((x - bx) ** 2 + (z - bz) ** 2) / 0.0012); return [x, y - 0.012 * Math.min(1, d) * (y / 0.06), z]; }, P.tufted === 'yes' ? 192 : 96, P.tufted === 'yes' ? 14 : 0);   // tufted: rings across the top (14 mm apart) and 14 mm round it, so the dimples show
+  const top = ofPad(hx, 0.18, 0.06, 0.02, 0.03, COL.liquid, null, P.tufted !== 'yes' ? null : ([x, y, z]) => { let d = 0; if (P.tufted === 'yes') for (const [bx, bz] of btn) d += Math.exp(-((x - bx) ** 2 + (z - bz) ** 2) / 0.0012); return [x, y - 0.012 * Math.min(1, d) * (y / 0.06), z]; }, P.tufted === 'yes' ? 192 : 96, P.tufted === 'yes' ? 14 : 0);   // tufted: 14 rings across the top (about 11 mm apart) and 192 points round it, so the dimples show
   top.geometry.translate(0, 0.46, 0); add(top);
   if (P.tufted === 'yes') for (const [bx, bz] of btn) add(tagMesh(new THREE.SphereGeometry(0.008, 12, 8).scale(1, 0.6, 1).translate(bx, 0.506, bz), 'label'));
   add(sfBox(W - 0.03, 0.08, 0.33, 0, 0.385, 0, 'cap', 0.004));
