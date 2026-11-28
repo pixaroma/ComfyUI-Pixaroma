@@ -11367,7 +11367,9 @@ function boatMesh(P) {
     for (let k = 1; k <= 8; k++) { const t = 0.38 + 0.24 * k / 8; rim.push(btV(L * (t - 0.5), dY(t, 1) + 0.01, f(t)[0] - 0.012)); }
     for (let k = 1; k <= 12; k++) { const s = 1 - 2 * k / 12; rim.push(btV(L * (0.62 - 0.5), dY(0.62, s) + 0.01, s * (f(0.62)[0] - 0.012))); }
     for (let k = 1; k <= 8; k++) { const t = 0.62 - 0.24 * k / 8; rim.push(btV(L * (t - 0.5), dY(t, -1) + 0.01, -(f(t)[0] - 0.012))); }
-    add(gaTube(rim, () => 0.016, 8, COL.cap, 120));
+    // the open tube starts and ends at the front edge's middle (r77: begun at a corner, its two capped ends met there at
+    // right angles and left a 1.6 cm notch; rim[0] repeats rim[40], so it is dropped)
+    add(gaTube(rim.slice(6).concat(rim.slice(1, 7)), () => 0.016, 8, COL.cap, 120));
     const kl = t => f(t)[1] + th; add(btPlank(0.47, 0.53, kl(0.5) + 0.02, kl(0.5) + 0.045, L, inW, 'liquid'));   // the seat, low in the hull
     add(sfBox(0.04, 0.2, 0.3, L * (0.465 - 0.5), kl(0.465) + 0.02, 0, 'liquid', 0.01));   // its back rest, against the seat's rear edge
     // the double paddle on the ground beside it, at the trestles' REAL lowest point (their tilted leg ends dip ~8 mm under
