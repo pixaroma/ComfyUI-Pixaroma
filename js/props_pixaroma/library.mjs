@@ -12280,7 +12280,12 @@ function wreathMesh(P) {
   tg.computeVertexNormals(); W.add(tagMesh(tg, 'foot'));
   const bm = [], cones = []; for (let k = 0; k < 14; k++) { const a = 2 * Math.PI * k / 14 + r() * 0.2, rr = R + (r() - 0.5) * 0.05; for (let j = 0; j < 3; j++) { const o = hdV((r() - 0.5) * 0.02, (r() - 0.5) * 0.02, 0); bm.push(new THREE.Matrix4().makeTranslation(rr * Math.cos(a) + o.x, rr * Math.sin(a) + o.y, rt * 0.98 + r() * 0.006)); } }
   W.add(ptScatter(new THREE.SphereGeometry(0.009, 12, 8), bm, 'cap'));
-  for (let k = 0; k < 5; k++) { const a = 2 * Math.PI * (k + 0.5) / 5, pr = []; for (let i = 0; i <= 24; i++) { const t = i / 24, rr = 0.022 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.15)), 0.8) * (1 - 0.3 * t) * (1 + 0.18 * Math.max(0, Math.sin(t * 40))); pr.push([Math.max(0.0005, rr), 0.07 * t]); } const cg = fdLathe(pr, 16); cg.rotateZ(Math.PI / 2 + 0.3); cg.translate(0, 0, 0); cg.rotateZ(a); cg.translate((R + 0.03) * Math.cos(a), (R + 0.03) * Math.sin(a), rt * 0.75); W.add(tagMesh(cg, 'label')); }
+  for (let k = 0; k < 5; k++) { const a = 2 * Math.PI * (k + 0.5) / 5, pr = []; for (let i = 0; i <= 24; i++) { const t = i / 24, rr = 0.022 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.15)), 0.8) * (1 - 0.3 * t) * (1 + 0.18 * Math.max(0, Math.sin(t * 40))); pr.push([Math.max(0.0005, rr), 0.07 * t]); } const cg = fdLathe(pr, 16); cg.rotateZ(Math.PI / 2 + 0.3); cg.rotateZ(a);
+    // seated on the greenery: its axis 6 mm under the highest greenery within 2 cm of its base, middle and tip (at a fixed
+    // rt * 0.75 three of the five sat wholly inside the noise-bumped greenery, found by the hidden-part scan)
+    const bx = (R + 0.03) * Math.cos(a), by = (R + 0.03) * Math.sin(a), th = Math.PI / 2 + 0.3 + a; let zt = -1;
+    for (const s of [0, 0.5, 1]) { const qx = bx - 0.07 * s * Math.sin(th), qy = by + 0.07 * s * Math.cos(th); for (let i = 0; i < p.count; i++) { const dx = p.getX(i) - qx, dy = p.getY(i) - qy; if (dx * dx + dy * dy < 0.0004) zt = Math.max(zt, p.getZ(i)); } }
+    cg.translate(bx, by, Math.max(rt * 0.75, zt - 0.006)); W.add(tagMesh(cg, 'label')); }
   if (advent) { W.children.forEach(m => { m.geometry.rotateX(-Math.PI / 2); });
     { const fp = tg.attributes.position, sec = new Array(24).fill(Infinity);   // the noisy underside touched the table at ONE spot, up to 10.5 mm gaps elsewhere, and tipped (balance check 11-27): squash it flat like greenery resting on a table
       for (let i = 0; i < fp.count; i++) { const k = Math.floor(((Math.atan2(fp.getZ(i), fp.getX(i)) + Math.PI) / (2 * Math.PI)) * 24) % 24; sec[k] = Math.min(sec[k], fp.getY(i)); }
