@@ -10634,11 +10634,11 @@ function bbMesh(P) {
   lathe([[0, 0.54], [0.1, 0.54], [0.25, 0.6], [0.3, 0.64], [0.31, 0.66], [0.31, 0.68], [0.29, 0.685], [0.25, 0.66], [0.1, 0.625], [0, 0.62]], 'cap', 80);   // the bowl
   add(tagMesh(new THREE.CylinderGeometry(0.235, 0.235, 0.02, 64).translate(0, 0.645, 0), 'glass'));   // the water (top 0.655), its top face's edge inside the sloped inner wall (at r 0.235 the wall is at 0.6565)
   if (P.bird === 'yes') {   // a small bird on the rim at x 0.3, facing -z along the rim
-    add(tagMesh(new THREE.SphereGeometry(0.035, 24, 16).scale(1, 1, 1.5).translate(0.3, 0.72, 0), 'label'));   // its body (bottom 0.685)
-    add(tagMesh(new THREE.SphereGeometry(0.022, 20, 14).translate(0.3, 0.755, -0.04), 'label'));   // its head, into the body
-    add(tagMesh(new THREE.ConeGeometry(0.006, 0.02, 10).rotateX(-Math.PI / 2).translate(0.3, 0.755, -0.066), 'liquid'));   // its beak, the base inside the head
-    add(tagMesh(new THREE.BoxGeometry(0.03, 0.006, 0.05).rotateX(-0.35).translate(0.3, 0.73, 0.065), 'label'));   // its tail, tilted up, the front end inside the body
-    for (const x of [0.295, 0.305]) add(tagMesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.019, 8).translate(x, 0.6855, 0), 'liquid'));   // its legs, from inside the rim into the body
+    add(tagMesh(new THREE.SphereGeometry(0.035, 24, 16).scale(1, 1, 1.5).translate(0.3, 0.73, 0), 'label'));   // its body (bottom 0.695, 1 cm over the rim: at 0.685 the legs were 99.5 % hidden)
+    add(tagMesh(new THREE.SphereGeometry(0.022, 20, 14).translate(0.3, 0.765, -0.04), 'label'));   // its head, into the body
+    add(tagMesh(new THREE.ConeGeometry(0.006, 0.02, 10).rotateX(-Math.PI / 2).translate(0.3, 0.765, -0.066), 'liquid'));   // its beak, the base inside the head
+    add(tagMesh(new THREE.BoxGeometry(0.03, 0.006, 0.05).rotateX(-0.35).translate(0.3, 0.74, 0.065), 'label'));   // its tail, tilted up, the front end inside the body
+    for (const x of [0.295, 0.305]) add(tagMesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.029, 8).translate(x, 0.6905, 0), 'liquid'));   // its legs, from inside the rim (0.676) into the body (0.705)
   }
   return centreGroup(new THREE.Group().add(g));
 }
