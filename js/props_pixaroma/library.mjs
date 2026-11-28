@@ -19794,6 +19794,64 @@ function cowMesh(P) {
   g.rotation.y = -0.5; if (calf) g.scale.setScalar(0.7);
   return centreGroup(new THREE.Group().add(g));
 }
+// PANDA (sitting, facing +x, 16 cm; holding a bamboo stalk) or a BROWN BEAR sitting (a longer muzzle, no bamboo): one
+// field: a pear-shaped body, a round head, round ears, a short muzzle, arms reaching forward to the paws, the legs
+// stretched out in front with the soles facing forward, a stub tail. Coloured per vertex: the panda's black legs,
+// arms, shoulder band, ears and eye patches on white; the bear's lighter muzzle and sole pads. Eyes and nose separate;
+// the bamboo = a stalk with node rings and three leaves, passing through the right paw down to the floor
+const PANDA_ZONES = 'Zones colours: blue = the white fur (the bear\'s fur), red = the panda\'s black fur, yellow = the bear\'s muzzle and pads, green = the bamboo, purple = the eyes and nose.';
+const PANDA_DEF = { kind: 'panda' };
+const PANDA_PRESETS = [['Panda with bamboo', {}], ['Brown bear sitting', { kind: 'bear' }]];
+const PANDA_TABS = [{ id: 'shape', name: 'Panda', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['panda', 'Panda with bamboo'], ['bear', 'Brown bear']] }] }];
+const pandaWords = P => P.kind === 'bear' ? 'A brown bear figurine sitting on the ground: a round body, a big round head with small round ears and a short muzzle, its legs stretched out in front, paws resting on its knees.'
+  : 'A giant panda figurine sitting on the ground holding a bamboo stalk: black legs, arms, ears and eye patches on white fur, a round head, its legs stretched out in front.';
+const PANDA_GEO = {};
+function pandaGeo(bear) {
+  const key = bear ? 'bear' : 'panda'; if (PANDA_GEO[key]) return PANDA_GEO[key];
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const parts = (x, y, z) => {
+    let body = sdMin(sdEllF(x, y, z, -0.004, 0.046, 0, 0.04, 0.046, 0.042), sdEllF(x, y, z, 0.012, 0.04, 0, 0.032, 0.034, 0.036), 0.015);   // body + belly
+    body = sdMin(body, sdEllF(x, y, z, -0.044, 0.016, 0, 0.007, 0.007, 0.007), 0.005);   // the stub tail
+    let head = sdEllF(x, y, z, 0.006, 0.112, 0, 0.032, 0.029, 0.033);
+    head = sdMin(head, bear ? sdConeF(x, y, z, [0.026, 0.106, 0], [0.047, 0.1, 0], 0.0118, 0.0088) : sdEllF(x, y, z, 0.033, 0.103, 0, 0.0125, 0.0105, 0.0128), 0.006);   // the muzzle
+    head = sdMin(head, sdEllF(x, y, z, -0.003, 0.136, 0.024, 0.0065, 0.0095, 0.0095), 0.004);   // a round ear
+    // an arm: shoulder -> paw, reaching forward and down; the paw a flattened ball
+    const arm = sdMin(sdConeF(x, y, z, [0.006, 0.082, 0.031], [0.03, 0.052, 0.022], 0.0135, 0.011), sdEllF(x, y, z, 0.034, 0.048, 0.02, 0.0115, 0.0095, 0.0105), 0.005);
+    // a leg stretched out in front, the foot turned up with its sole forward
+    const leg = sdMin(sdConeF(x, y, z, [0.006, 0.022, 0.026], [0.042, 0.013, 0.03], 0.0165, 0.0125), sdEllF(x, y, z, 0.05, 0.017, 0.031, 0.0095, 0.0145, 0.0118), 0.005);
+    return { body, head, arm, leg }; };
+  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0)); return sdMax(sdMin(sdMin(sdMin(q.body, q.head, 0.012), q.arm, 0.006), q.leg, 0.007), -y, 0.0015); };
+  const body = sdNets(f, [-0.06, -0.004, -0.06], [bear ? 0.066 : 0.07, 0.158, 0.06], 0.0017), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = Math.abs(p.getZ(i)), q = parts(x, y, z), m = Math.min(q.body, q.head, q.arm, q.leg);
+    let k = COL.glass;
+    if (bear) { if ((q.head <= m + 1e-9 && x > 0.027 && y < 0.112) || (q.leg <= m + 1e-9 && x > 0.054)) k = COL.label; }   // the muzzle, the sole pads
+    else {
+      const ear = q.head <= m + 1e-9 && ((x + 0.003) / 0.012) ** 2 + ((y - 0.136) / 0.014) ** 2 + ((z - 0.024) / 0.012) ** 2 < 1;
+      const patch = q.head <= m + 1e-9 && x > 0.016 && ((y - 0.116 + (z - 0.012) * 0.35) / 0.0085) ** 2 + ((z - 0.0125) / 0.0068) ** 2 < 1;   // a tilted teardrop round the eye
+      const band = q.body <= m + 1e-9 && y > 0.062 && y < 0.09 && x < 0.022;   // the black band over the shoulders
+      if (q.arm <= m + 1e-9 || q.leg <= m + 1e-9 || ear || patch || band) k = COL.cap; }
+    col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const hc = V3(0.012, 0.116, 0), eyes = [-1, 1].map(s => { const e = V3(0.78, 0.12, 0.62 * s).normalize(); let a = 0, b = 0.05;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
+    const c = hc.clone().addScaledVector(e, a - 0.0012); return new THREE.SphereGeometry(0.0032, 12, 9).translate(c.x, c.y, c.z); });
+  const nc = V3(bear ? 0.044 : 0.034, bear ? 0.104 : 0.108, 0); let a = 0, b = 0.03; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(nc.x + m, nc.y + m * 0.4, 0) < 0) a = m; else b = m; }
+  const nose = new THREE.SphereGeometry(0.0048, 12, 9).scale(0.7, 0.6, 1.1).translate(nc.x + a - 0.0012, nc.y + (a - 0.0012) * 0.4, 0);
+  const dots = tcMerge([...eyes, nose]);
+  if (bear) return (PANDA_GEO[key] = { body, dots });
+  // the bamboo: through the right paw (z -0.02), its foot on the floor, its top beside the mouth
+  const A = V3(0.052, 0.0035, -0.03), B = V3(0.03, 0.135, -0.012), ax = B.clone().sub(A), L = ax.length(); ax.normalize();
+  const q0 = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), ax), bam = [new THREE.CylinderGeometry(0.0034, 0.0036, L, 14).applyQuaternion(q0).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2)];
+  for (let k = 1; k < 6; k++) { const c = A.clone().addScaledVector(ax, L * k / 6); bam.push(new THREE.TorusGeometry(0.0036, 0.0009, 6, 16).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), ax)).translate(c.x, c.y, c.z)); }
+  for (let k = 0; k < 3; k++) { const c = A.clone().addScaledVector(ax, L * (0.8 + 0.07 * k)), az = -0.6 + k * 1.3, lf = new THREE.SphereGeometry(1, 12, 6).scale(0.017, 0.0008, 0.0042).translate(0.016, 0, 0).rotateZ(-0.35).rotateY(az);
+    bam.push(lf.translate(c.x, c.y, c.z)); }
+  return (PANDA_GEO[key] = { body, dots, bamboo: tcMerge(bam) });
+}
+function pandaMesh(P) {
+  const bear = P.kind === 'bear', G = pandaGeo(bear), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.dots.clone(), 'liquid')); if (!bear) g.add(tagMesh(G.bamboo.clone(), 'foot'));
+  g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -20121,6 +20179,7 @@ const PROPS = {
   horse: Object.assign(mkShape('horse', EQUINE_DEF, EQUINE_PRESETS, EQUINE_TABS, horseMesh, meshExtent(horseMesh), equineWords, () => false, EQUINE_ZONES), { view: [30, 10] }),
   owl: Object.assign(mkShape('owl', OWL_DEF, OWL_PRESETS, OWL_TABS, owlMesh, meshExtent(owlMesh), owlWords, () => false, OWL_ZONES), { view: [25, 10] }),
   cow: Object.assign(mkShape('cow', COW_DEF, COW_PRESETS, COW_TABS, cowMesh, meshExtent(cowMesh), cowWords, () => false, COW_ZONES), { view: [30, 10] }),
+  panda: Object.assign(mkShape('panda', PANDA_DEF, PANDA_PRESETS, PANDA_TABS, pandaMesh, meshExtent(pandaMesh), pandaWords, () => false, PANDA_ZONES), { view: [30, 12] }),
   seahorse: Object.assign(mkShape('seahorse', HORSE_DEF, HORSE_PRESETS, HORSE_TABS, seahorseMesh, meshExtent(seahorseMesh), horseWords, () => false, HORSE_ZONES), { view: [25, 10] }),
   jellyfish: Object.assign(mkShape('jellyfish', JELLY_DEF, JELLY_PRESETS, JELLY_TABS, jellyMesh, meshExtent(jellyMesh), jellyWords, () => false, JELLY_ZONES), { view: [20, 15] }),
   shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
@@ -20563,6 +20622,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   horse: 'horse horses pony foal stallion mare unicorn horn mane farm animal fantasy figurine',
   owl: 'owl owls owlet horned eagle bird night wise log perch woodland autumn halloween figurine',
   cow: 'cow cows calf cattle holstein dairy milk farm animal spotted bull horns udder moo figurine',
+  panda: 'panda pandas giant panda bamboo bear bears brown bear grizzly cub sitting china wild animal figurine',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -20692,7 +20752,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
