@@ -21255,7 +21255,8 @@ function peacockGeo() {
     return { body, wing, beak, legs, fan: fan(x, y, z0) }; };
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0);
     return sdMax(sdMin(sdMin(sdMin(sdMin(q.body, q.wing, 0.004), q.beak, 0.002), q.legs, 0.004), q.fan, 0.005), -y, 0.0012); };
-  const body = sdNets(f, [X0 - 0.006, -0.003, -FR * 1.08], [X0 + CUP * FR * FR + 0.006 > 0.062 ? X0 + CUP * FR * FR + 0.006 : 0.062, FC + FR * 1.03 + 0.004, FR * 1.08], 0.0018);
+  // (r64: the low x at X0 - 6 mm = -27 mm cut through the body, which reaches -30 mm behind the fan: a 19 x 17 mm hole)
+  const body = sdNets(f, [Math.min(X0 - 0.006, -0.034), -0.003, -FR * 1.08], [X0 + CUP * FR * FR + 0.006 > 0.062 ? X0 + CUP * FR * FR + 0.006 : 0.062, FC + FR * 1.03 + 0.004, FR * 1.08], 0.0018);
   // the eye spots: rows on three arcs (the angle step shrinks with the radius so they sit about 12 mm apart)
   const SPOTS = []; for (const [r, s] of [[0.05, 0.0042], [0.066, 0.005], [0.08, 0.0055]]) { const n = Math.floor(2 * FMAX * r / 0.0125); for (let i = 0; i <= n; i++) { const th = -FMAX + 0.08 + (2 * FMAX - 0.16) * i / n; SPOTS.push([FC + r * Math.cos(th), r * Math.sin(th), s]); } }
   const p = body.attributes.position, col = new Float32Array(p.count * 3);
