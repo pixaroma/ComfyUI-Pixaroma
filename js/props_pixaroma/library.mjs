@@ -18859,6 +18859,56 @@ function henMesh(P) {
   const kind = ['sitting', 'chick'].includes(P.kind) ? P.kind : 'hen', G = henGeo(kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
   g.add(b, tagMesh(G.beak.clone(), 'label'), tagMesh(G.eyes.clone(), 'liquid')); g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
+// FOX (a fox sitting, facing +x; a 15 cm figurine or a 45 cm garden statue): one field: round haunches, an upright
+// chest, the head with a long pointed snout, big pointed ears (tapered capsules with the flat axis stretched 2.5 x),
+// thin front legs, hind feet on the floor, a big bushy tail (a chain) curled round the side to the front. Coloured per
+// vertex: the fur, and white on the chest, under the snout and at the tail's tip. Nose and eyes separate
+const FOX_ZONES = 'Zones colours: red = the fur, yellow = the white chest, muzzle and tail tip, purple = the nose and eyes.';
+const FOX_DEF = { size: 'figurine' };
+const FOX_PRESETS = [['Fox', {}], ['Fox garden statue', { size: 'statue' }]];
+const FOX_TABS = [{ id: 'shape', name: 'Fox', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['figurine', 'Figurine (15 cm)'], ['statue', 'Garden statue (45 cm)']] }] }];
+const foxWords = P => `A ${P.size === 'statue' ? 'garden statue of a fox' : 'fox figurine'} sitting upright: a pointed snout, big pointed ears, a white chest and its big bushy tail with a white tip curled round its feet.`;
+const FOX_GEO = {};
+function foxGeo() {
+  if (FOX_GEO.body) return FOX_GEO;
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const tail = [[-0.034, 0.024, -0.008, 0.011], [-0.05, 0.014, 0.012, 0.016], [-0.034, 0.012, 0.034, 0.017], [-0.004, 0.011, 0.043, 0.015], [0.022, 0.009, 0.036, 0.01], [0.034, 0.007, 0.028, 0.006]];
+  // an ear's frame: long axis u up / out / a little back, its flat side n facing forward
+  const u = V3(-0.12, 1, 0.38).normalize(), n = V3(1, 0, 0); n.addScaledVector(u, -n.dot(u)).normalize(); const w = u.clone().cross(n), eb = V3(0.017, 0.113, 0.011);
+  const parts = (x, y, z, z0) => { const hips = sdEllF(x, y, z, -0.01, 0.03, 0, 0.035, 0.03, 0.03), chest = sdEllF(x, y, z, 0.014, 0.062, 0, 0.022, 0.036, 0.02);
+    // the head with cheek ruffs; the snout shorter (to 0.058 it read as an anteater)
+    let head = sdMin(sdEllF(x, y, z, 0.022, 0.1, 0, 0.02, 0.018, 0.02), sdEllF(x, y, z, 0.026, 0.092, 0.012, 0.012, 0.01, 0.01), 0.008); const snout = sdConeF(x, y, z, [0.03, 0.096, 0], [0.052, 0.09, 0], 0.012, 0.005);
+    const ex = x - eb.x, ey = y - eb.y, ez = z - eb.z;
+    head = sdMin(head, sdConeF(ex * u.x + ey * u.y + ez * u.z, ex * w.x + ey * w.y + ez * w.z, (ex * n.x + ey * n.y + ez * n.z) * 2.5, [0, 0, 0], [0.022, 0, 0], 0.0085, 0.0015) / 2.5, 0.003);   // an ear
+    let legs = sdConeF(x, y, z, [0.022, 0.05, 0.01], [0.027, 0.003, 0.011], 0.0058, 0.005); legs = sdMin(legs, sdEllF(x, y, z, 0.03, 0.004, 0.011, 0.008, 0.004, 0.0055), 0.003);   // front legs + paws
+    legs = sdMin(legs, sdEllF(x, y, z, -0.002, 0.006, 0.024, 0.022, 0.006, 0.008), 0.006);   // hind feet
+    // the tail: its capsules joined SMOOTHLY (a plain min showed every joint: a caterpillar)
+    let tl = Infinity; for (let k = 1; k < tail.length; k++) tl = sdMin(tl, sdConeF(x, y, z0, tail[k - 1], tail[k], tail[k - 1][3], tail[k][3]), 0.006);
+    return { hips, chest, head, snout, legs, tail: tl }; };
+  const join = q => sdMin(sdMin(sdMin(sdMin(sdMin(q.hips, q.chest, 0.02), q.head, 0.012), q.snout, 0.008), q.legs, 0.006), q.tail, 0.008);
+  const f = (x, y, z0) => sdMax(join(parts(x, y, Math.abs(z0), z0)), -y, 0.002);
+  const body = sdNets(f, [-0.074, -0.004, -0.042], [0.07, 0.15, 0.068], 0.0016), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  const tip = tail[tail.length - 1], tip2 = tail[tail.length - 2];
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), z = Math.abs(z0), q = parts(x, y, z, z0);
+    const ax = 0.096 + (0.09 - 0.096) * clamp((x - 0.03) / 0.022, 0, 1);   // the snout's axis height at this x
+    // the white bib: an OVAL on the chest's front running up into the cheeks (a box test drew a hard rectangle)
+    const white = (x > 0.012 && ((y - 0.07) / 0.026) ** 2 + (z / 0.016) ** 2 < 1 && Math.min(q.chest, q.head) <= Math.min(q.hips, q.legs, q.tail, q.snout))
+      || (q.head <= q.chest && q.head <= q.snout && x > 0.026 && y < 0.093 && z < 0.02)                // the lower cheeks (not the snout's top)
+      || (q.snout <= q.head && y < ax - 0.002 && x > 0.032)                                           // under the snout
+      || (q.tail <= Math.min(q.hips, q.legs) && Math.hypot(x - (tip[0] + tip2[0]) / 2, z0 - (tip[2] + tip2[2]) / 2) < 0.016);   // the tail's tip
+    const k = white ? COL.label : COL.cap; col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const hc = V3(0.024, 0.101, 0), eyes = [-1, 1].map(s => { const e = V3(0.6, 0.35, 0.72 * s).normalize(); let a = 0, b = 0.04;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
+    const c = hc.clone().addScaledVector(e, a - 0.001); return new THREE.SphereGeometry(0.0032, 12, 9).translate(c.x, c.y, c.z); });
+  const nose = new THREE.SphereGeometry(0.0042, 12, 9).translate(0.055, 0.09, 0);   // on the snout's tip (0.052 + r 0.005, 2 mm in)
+  return Object.assign(FOX_GEO, { body, dots: tcMerge([...eyes, nose]) });
+}
+function foxMesh(P) {
+  const G = foxGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.dots.clone(), 'liquid')); g.rotation.y = -0.55; if (P.size === 'statue') g.scale.setScalar(3);
+  return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -19178,6 +19228,7 @@ const PROPS = {
   octopus: Object.assign(mkShape('octopus', OCTO_DEF, OCTO_PRESETS, OCTO_TABS, octoMesh, meshExtent(octoMesh), octoWords, () => false, OCTO_ZONES), { view: [25, 40] }),
   hedgehog: Object.assign(mkShape('hedgehog', HEDGE_DEF, HEDGE_PRESETS, HEDGE_TABS, hedgeMesh, meshExtent(hedgeMesh), hedgeWords, () => false, HEDGE_ZONES), { view: [25, 25] }),
   pig: Object.assign(mkShape('pig', PIG_DEF, PIG_PRESETS, PIG_TABS, pigMesh, meshExtent(pigMesh), pigWords, () => false, PIG_ZONES), { view: [25, 20] }),
+  fox: Object.assign(mkShape('fox', FOX_DEF, FOX_PRESETS, FOX_TABS, foxMesh, meshExtent(foxMesh), foxWords, () => false, FOX_ZONES), { view: [30, 15] }),
   hen: Object.assign(mkShape('hen', HEN_DEF, HEN_PRESETS, HEN_TABS, henMesh, meshExtent(henMesh), henWords, () => false, HEN_ZONES), { view: [25, 15] }),
   sheep: Object.assign(mkShape('sheep', SHEEP_DEF, SHEEP_PRESETS, SHEEP_TABS, sheepMesh, meshExtent(sheepMesh), sheepWords, () => false, SHEEP_ZONES), { view: [25, 20] }),
   ladybug: Object.assign(mkShape('ladybug', LADY_DEF, LADY_PRESETS, LADY_TABS, ladyMesh, meshExtent(ladyMesh), ladyWords, () => false, LADY_ZONES), { view: [25, 35] }),
@@ -19604,6 +19655,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   octopus: 'octopus octopuses octopi tentacles tentacle sea creature animal ocean marine seafood suckers',
   hedgehog: 'hedgehog hedgehogs spines spiky prickly animal figurine garden woodland cute',
   sunflower: 'sunflower sunflowers flower flowers yellow plant potted garden summer seeds petals blossom bloom field',
+  fox: 'fox foxes vixen cub animal figurine garden statue woodland forest bushy tail cute',
   hen: 'chicken chickens hen hens chick chicks rooster bird poultry farm animal figurine easter egg nest cute',
   sheep: 'sheep lamb lambs ewe ram wool woolly fluffy farm animal figurine flock easter cute',
   pig: 'pig pigs piglet hog swine sow farm animal figurine pink snout curly tail piggy bank money box savings coin cute',
@@ -19725,7 +19777,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
