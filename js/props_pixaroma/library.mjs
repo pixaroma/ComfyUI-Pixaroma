@@ -19560,6 +19560,99 @@ function dogMesh(P) {
   g.rotation.y = -0.55; if (puppy) g.scale.setScalar(0.72);
   return centreGroup(new THREE.Group().add(g));
 }
+// HORSE (standing, facing +x; a 21 cm figurine, a PONY or a UNICORN): one field: barrel + chest + rump, an arched
+// neck, a long head (cheek + face + muzzle), small pointed ears (flat stadium triangles), a MANE crest along the neck
+// (a stadium cross-section round a polyline in the neck's plane, hair locks = |noise| stretched down) and a hanging
+// tail (resampled along a curve, the same locks), four legs resampled along curves on wide hooves. The pony: legs 20 %
+// shorter (the body lowered), head 1.15 x, a fuller mane, then 0.8 x overall. The unicorn: the horse + a spiral horn
+// (a lathe with a two-start ridge) set ON the forehead by bisection. Coloured per vertex: coat / mane + tail / hooves
+const EQUINE_ZONES = 'Zones colours: blue = the coat, red = the mane and tail, yellow = the hooves and the unicorn\'s horn, purple = the eyes.';   // (HORSE_* = the seahorse's)
+const EQUINE_DEF = { kind: 'horse' };
+const EQUINE_PRESETS = [['Horse', {}], ['Pony', { kind: 'pony' }], ['Unicorn', { kind: 'unicorn' }]];
+const EQUINE_TABS = [{ id: 'shape', name: 'Horse', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['horse', 'Horse'], ['pony', 'Pony'], ['unicorn', 'Unicorn']] }] }];
+const equineWords = P => ({ pony: 'A pony figurine standing: a small sturdy horse with short legs, a big head, a full shaggy mane and a long tail.',
+  unicorn: 'A unicorn figurine standing: a horse with a long spiral horn on its forehead, a flowing mane and tail, slim legs on hooves.' }[P.kind]
+  || 'A horse figurine standing: an arched neck with a mane, a long head with small pointed ears, a long hanging tail, slim legs on hooves.');
+const EQUINE_GEO = {};
+function horseGeo(pony) {
+  const key = pony ? 'pony' : 'horse'; if (EQUINE_GEO[key]) return EQUINE_GEO[key];
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), DROP = pony ? 0.018 : 0, HS = pony ? 1.15 : 1, HC = [0.066, 0.14], MW = pony ? 1.3 : 1;
+  // a chain resampled along a curve (plain min of short segments, no beads) with a box skip; scaleY shortens a leg
+  const curveD = (P0, N, scaleY = 1) => { const P = P0.map(q => [q[0], q[1] * scaleY, q[2], q[3]]), cv = new THREE.CatmullRomCurve3(P.map(q => V3(q[0], q[1], q[2]))), R = [], lo = [1, 1, 1], hi = [-1, -1, -1];
+    for (let i = 0; i <= N; i++) { const s = i / N * (P.length - 1), i0 = Math.min(P.length - 2, Math.floor(s)), r = P[i0][3] + (P[i0 + 1][3] - P[i0][3]) * (s - i0), c = cv.getPoint(i / N);
+      R.push([c.x, c.y, c.z, r]); [c.x, c.y, c.z].forEach((v, a) => { lo[a] = Math.min(lo[a], v - r); hi[a] = Math.max(hi[a], v + r); }); }
+    // a segment whose bounding sphere is no nearer than the best so far cannot win the min: skipped (same result)
+    const SB = R.map((b, i) => { if (!i) return null; const a = R[i - 1]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2 + Math.max(a[3], b[3])]; });
+    return (x, y, z) => { const dx = Math.max(lo[0] - x, 0, x - hi[0]), dy = Math.max(lo[1] - y, 0, y - hi[1]), dz = Math.max(lo[2] - z, 0, z - hi[2]), out = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (out > 0.012) return out; let d = Infinity;
+      for (let i = 1; i < R.length; i++) { const B = SB[i], ex = x - B[0], ey = y - B[1], ez = z - B[2]; if (Math.sqrt(ex * ex + ey * ey + ez * ez) - B[3] >= d) continue; d = Math.min(d, sdConeF(x, y, z, R[i - 1], R[i], R[i - 1][3], R[i][3])); } return d; }; };
+  const LS = (0.1 - DROP) / 0.1;   // the legs' y scale (the pony's body sits lower)
+  const frontLeg = curveD([[0.04, 0.1, 0.012, 0.011], [0.042, 0.064, 0.0125, 0.0074], [0.044, 0.04, 0.0125, 0.0058], [0.043, 0.017, 0.0125, 0.0048], [0.045, 0.005, 0.0125, 0.0062]], 18, LS);
+  const hindLeg = curveD([[-0.04, 0.1, 0.013, 0.014], [-0.046, 0.07, 0.0135, 0.0088], [-0.054, 0.048, 0.0135, 0.006], [-0.05, 0.02, 0.013, 0.0048], [-0.049, 0.005, 0.013, 0.0062]], 18, LS);
+  const tailD = curveD([[-0.064, 0.117, 0, 0.0068], [-0.077, 0.104, 0, 0.0084], [-0.083, 0.078, 0, 0.0092], [-0.081, 0.05, 0, 0.0074]].map(q => [q[0], q[1] - DROP, q[2], q[3] * MW]), 16);
+  // the mane: a polyline in the neck's plane (z 0), withers -> poll -> forelock
+  const MN = [[0.043, 0.128, 0.0072], [0.055, 0.15, 0.0098], [0.066, 0.166, 0.0094], [0.075, 0.172, 0.0062]];   // (r 5.8-7.6 mm on the neck's top line barely showed)
+  const maneD = (x, y, z) => { let best = Infinity, R = 0;
+    for (let i = 1; i < MN.length; i++) { const a = MN[i - 1], b = MN[i], bx = b[0] - a[0], by = b[1] - a[1], t = clamp(((x - a[0]) * bx + (y - a[1]) * by) / (bx * bx + by * by), 0, 1), px = x - a[0] - bx * t, py = y - a[1] - by * t, d = Math.sqrt(px * px + py * py);
+      if (d < best) { best = d; R = (a[2] + (b[2] - a[2]) * t) * MW; } }
+    const T = 0.0031 * MW, q = Math.max(best - (R - T), 0); return Math.sqrt(q * q + z * z) - T; };   // (sqrt, not Math.hypot: hypot is several x slower in V8 and this runs per sample)
+  // an ear: a flat triangle (along u, across w, thick along n)
+  const u = V3(-0.18, 1, 0.22).normalize(), n = V3(1, 0, 0); n.addScaledVector(u, -n.dot(u)).normalize(); const w = u.clone().cross(n), eb = V3(0.069, 0.166, 0.006);
+  const headF = (x, y, z) => {
+    // a LONG tapering head (a 33 mm face ending in a big round muzzle read as a cartoon bulb nose)
+    // (a face tapering to 6.6 mm then a fuller muzzle still read as a ball on a stick: taper less, no bulge)
+    let d = sdMin(sdEllF(x, y, z, 0.072, 0.15, 0, 0.0155, 0.0145, 0.0098), sdConeF(x, y, z, [0.075, 0.158, 0], [0.106, 0.123, 0], 0.0092, 0.0079), 0.008);   // the jowl + face
+    d = sdMin(d, sdEllF(x, y, z, 0.105, 0.121, 0, 0.0088, 0.0082, 0.0078), 0.005);   // the muzzle, no wider than the face's end
+    const ex = x - eb.x, ey = y - eb.y, ez = z - eb.z, ea = ex * u.x + ey * u.y + ez * u.z, t = clamp(ea / 0.012, 0, 1);
+    const wd = Math.hypot(ea - t * 0.012, ex * w.x + ey * w.y + ez * w.z), R = 0.0046 + (0.0019 - 0.0046) * t;
+    return sdMin(d, Math.hypot(Math.max(wd - (R - 0.0018), 0), ex * n.x + ey * n.y + ez * n.z) - 0.0018, 0.002); };   // an ear (edge radius 1.8 mm = 1 cell)
+  const HB = [0.056, 0.11, 0, 0.12, 0.182, 0.022];
+  const BB = [-0.068, 0.073, 0, 0.082, 0.166, 0.022];   // the body + neck's box: the band round the long legs skips them
+  const parts = (x, y0, z, z0) => { const y = y0 + DROP;   // the body / neck / head / mane evaluated in the horse's frame, lowered for the pony
+    const b0 = Math.max(BB[0] - x, 0, x - BB[3]), b1 = Math.max(BB[1] - y, 0, y - BB[4]), b2 = Math.max(z - BB[5], 0), bb = Math.sqrt(b0 * b0 + b1 * b1 + b2 * b2);
+    let body = bb - 0.005;
+    if (bb <= 0.022) { body = sdMin(sdEllF(x, y, z, 0, 0.1, 0, 0.055, 0.027, 0.022), sdEllF(x, y, z, 0.04, 0.102, 0, 0.025, 0.028, 0.021), 0.014);
+      body = sdMin(body, sdEllF(x, y, z, -0.042, 0.106, 0, 0.026, 0.027, 0.022), 0.012);   // the rump
+      body = sdMin(body, sdMin(sdConeF(x, y, z, [0.045, 0.106, 0], [0.059, 0.134, 0], 0.0205, 0.0148), sdConeF(x, y, z, [0.059, 0.134, 0], [0.071, 0.155, 0], 0.0148, 0.0112), 0.01), 0.012); }   // the arched neck, deep at its base
+    const hx = HC[0] + (x - HC[0]) / HS, hy = HC[1] + (y - HC[1]) / HS, hz = z / HS, h0 = Math.max(HB[0] - hx, 0, hx - HB[3]), h1 = Math.max(HB[1] - hy, 0, hy - HB[4]), h2 = Math.max(hz - HB[5], 0), hb = Math.sqrt(h0 * h0 + h1 * h1 + h2 * h2);
+    const head = (hb > 0.02 ? hb - 0.003 : headF(hx, hy, hz)) * HS;
+    let hair = Math.min(maneD(x, y, z), tailD(x, y0, z0));
+    if (hair < 0.01 && hair > -0.01) hair -= 0.0017 * MW * Math.abs(trNoise3(x * 110 + 3, y * 38, z0 * 110, 51));   // locks hanging down
+    return { body, head, hair, legs: Math.min(frontLeg(x, y0, z), hindLeg(x, y0, z)) }; };
+  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(sdMin(q.body, q.legs, 0.006), q.head, 0.007), q.hair, 0.004), -y, 0.0015); };
+  // grid 1.8 mm: the horse is narrow, so the band fills nearly its whole box (1.6 mm = 490k samples, 190 ms)
+  const body = sdNets(f, [-0.1, -0.004, -0.036], [0.128, 0.192, 0.036], 0.0018), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0), z0), m = Math.min(q.body, q.head, q.hair, q.legs);
+    const k = q.hair <= m + 1e-9 ? COL.cap : q.legs <= m + 1e-9 && y < 0.0085 * (pony ? 0.9 : 1) ? COL.label : COL.glass; col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const at = (x, y) => V3(HC[0] + (x - HC[0]) * HS, HC[1] + (y - HC[1]) * HS - DROP, 0);
+  const hc = at(0.08, 0.152), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.35, 0.3, 0.89 * s).normalize(); let a = 0, b = 0.04;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
+    const c = hc.clone().addScaledVector(e, a - 0.0012); return new THREE.SphereGeometry(0.0029 * HS, 12, 9).translate(c.x, c.y, c.z); }));
+  // the unicorn's horn base: ON the forehead, the horn pointing up and forward
+  const hd = V3(0.5, 0.86, 0).normalize(), h0 = at(0.082, 0.15); let a = 0, b = 0.04;
+  for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(h0.x + hd.x * m, h0.y + hd.y * m, 0) < 0) a = m; else b = m; }
+  return (EQUINE_GEO[key] = { body, eyes, hornAt: h0.clone().addScaledVector(hd, a - 0.0018), hornDir: hd });
+}
+// the unicorn's horn: a lathe 30 mm long, r 3.8 mm at the base to a point, with a two-start spiral ridge
+function unicornHorn(base, dir) {
+  if (EQUINE_GEO.horn) return EQUINE_GEO.horn;
+  const L = 0.03, NH = 40, NA = 28, pos = [], idx = [];
+  for (let i = 0; i <= NH; i++) { const h = i / NH, r0 = 0.0038 * (1 - h) ** 0.9 + 0.0002;
+    for (let j = 0; j < NA; j++) { const a = j / NA * Math.PI * 2, r = r0 * (1 + 0.16 * Math.max(0, Math.sin(2 * a + h * 22))); pos.push(r * Math.cos(a), h * L, r * Math.sin(a)); } }
+  for (let i = 0; i < NH; i++) for (let j = 0; j < NA; j++) { const A = i * NA + j, B = i * NA + (j + 1) % NA, C = A + NA, D = B + NA; idx.push(A, C, B, B, C, D); }
+  const tip = pos.length / 3; pos.push(0, L + 0.0004, 0); for (let j = 0; j < NA; j++) idx.push(NH * NA + j, tip, NH * NA + (j + 1) % NA);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)); g.translate(base.x, base.y, base.z);
+  return (EQUINE_GEO.horn = g);
+}
+function horseMesh(P) {
+  const kind = P.kind === 'pony' || P.kind === 'unicorn' ? P.kind : 'horse', G = horseGeo(kind === 'pony'), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
+  if (kind === 'unicorn') g.add(tagMesh(unicornHorn(G.hornAt, G.hornDir).clone(), 'label'));
+  g.rotation.y = -0.5; if (kind === 'pony') g.scale.setScalar(0.8);
+  return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -19884,6 +19977,7 @@ const PROPS = {
   deer: Object.assign(mkShape('deer', DEER_DEF, DEER_PRESETS, DEER_TABS, deerMesh, meshExtent(deerMesh), deerWords, () => false, DEER_ZONES), { view: [30, 10] }),
   cat: Object.assign(mkShape('cat', CAT_DEF, CAT_PRESETS, CAT_TABS, catMesh, meshExtent(catMesh), catWords, () => false, CAT_ZONES), { view: [30, 12] }),
   dog: Object.assign(mkShape('dog', DOG_DEF, DOG_PRESETS, DOG_TABS, dogMesh, meshExtent(dogMesh), dogWords, () => false, DOG_ZONES), { view: [30, 12] }),
+  horse: Object.assign(mkShape('horse', EQUINE_DEF, EQUINE_PRESETS, EQUINE_TABS, horseMesh, meshExtent(horseMesh), equineWords, () => false, EQUINE_ZONES), { view: [30, 10] }),
   seahorse: Object.assign(mkShape('seahorse', HORSE_DEF, HORSE_PRESETS, HORSE_TABS, seahorseMesh, meshExtent(seahorseMesh), horseWords, () => false, HORSE_ZONES), { view: [25, 10] }),
   jellyfish: Object.assign(mkShape('jellyfish', JELLY_DEF, JELLY_PRESETS, JELLY_TABS, jellyMesh, meshExtent(jellyMesh), jellyWords, () => false, JELLY_ZONES), { view: [20, 15] }),
   shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
@@ -20323,6 +20417,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   deer: 'deer stag doe fawn bambi reindeer antlers buck forest woodland wild animal christmas winter figurine',
   cat: 'cat cats kitty kitten tabby feline pet sitting whiskers animal figurine ornament',
   dog: 'dog dogs puppy pup doggy hound labrador pet sitting collar animal figurine ornament',
+  horse: 'horse horses pony foal stallion mare unicorn horn mane farm animal fantasy figurine',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -20452,7 +20547,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
