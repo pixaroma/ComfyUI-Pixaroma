@@ -10795,6 +10795,25 @@ function iglooMesh(P) {
   add(tagMesh(new THREE.CylinderGeometry(0.22, 0.22, 0.06, 32).rotateZ(wa - Math.PI / 2).translate(wx + 0.005, wy, 0).rotateY(-Math.PI / 4), 'glass'));   // the ice window, 3.5 cm proud of the blocks
   g.scale.setScalar(P.size); return centreGroup(new THREE.Group().add(g));
 }
+// OBELISK (REAL size, an Egyptian-style stone obelisk: a two-step plinth 2 m square, a square shaft tapering from 1 m to
+// 0.66 m over H metres, a pyramidion on top; on each face a column of carved glyphs as low reliefs 3 mm proud, tilted
+// with the face's lean)
+const OBEL_ZONES = 'Zones colours: red = the shaft, yellow = the carved glyphs, green = the plinth, blue = the pyramidion.';
+const OBEL_DEF = { h: 6 };
+const OBEL_PRESETS = [['Obelisk', {}], ['Tall obelisk', { h: 10 }], ['Small obelisk', { h: 3 }]];
+const OBEL_TABS = [{ id: 'shape', name: 'Obelisk', rows: [srow('h', 'Shaft height (m)', 2, 12, 0.5)] }];
+const obelWords = P => `An Egyptian stone obelisk ${Math.round(P.h + 1.5)} m tall on a stepped plinth: a tall tapering square shaft carved with columns of hieroglyphs, a pointed pyramidion on top.`;
+function obelMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = P.h, y0 = 0.89, s0 = 0.5, s1 = 0.33, lean = (s0 - s1) / H;
+  add(sfBox(2.0, 0.4, 2.0, 0, 0, 0, 'foot', 0.02)); add(sfBox(1.5, 0.5, 1.5, 0, 0.39, 0, 'foot', 0.02));   // the plinth's two steps
+  add(tagMesh(new THREE.CylinderGeometry(s1 * Math.SQRT2, s0 * Math.SQRT2, H, 4, 8).rotateY(Math.PI / 4).translate(0, y0 + H / 2, 0), 'cap'));   // the shaft, 1 cm into the plinth
+  add(tagMesh(new THREE.ConeGeometry(s1 * Math.SQRT2, 0.55 * s1 / 0.33, 4).rotateY(Math.PI / 4).translate(0, y0 + H + 0.275 * s1 / 0.33 - 0.002, 0), 'glass'));   // the pyramidion
+  const gl = [], n = Math.max(4, Math.floor((H - 1.0) / 0.33)), hsh = k => Math.abs(Math.sin(k * 78.233) * 43758.5453) % 1;
+  for (let f = 0; f < 4; f++) for (let j = 0; j < n; j++) { const y = y0 + 0.6 + j * (H - 1.0) / n, s = s0 - lean * (y - y0), w = 0.12 + 0.18 * hsh(j * 7 + f), h = 0.1 + 0.12 * hsh(j * 13 + f + 3);
+    gl.push(new THREE.BoxGeometry(w, h, 0.006).rotateX(-Math.atan(lean)).translate(0, y, s).rotateY(f * Math.PI / 2)); }   // a glyph, centred on the face (3 mm proud)
+  add(tagMesh(tcMerge(gl), 'label'));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -23768,6 +23787,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  obelisk: mkShape('obelisk', OBEL_DEF, OBEL_PRESETS, OBEL_TABS, obelMesh, meshExtent(obelMesh), obelWords, () => false, OBEL_ZONES),
   igloo: mkShape('igloo', IGLOO_DEF, IGLOO_PRESETS, IGLOO_TABS, iglooMesh, meshExtent(iglooMesh), iglooWords, () => false, IGLOO_ZONES),
   bust: mkShape('bust', BUST_DEF, BUST_PRESETS, BUST_TABS, bustMesh, meshExtent(bustMesh), bustWords, () => false, BUST_ZONES),
   carousel: mkShape('carousel', CRSL_DEF, CRSL_PRESETS, CRSL_TABS, crslMesh, meshExtent(crslMesh), crslWords, () => false, CRSL_ZONES),
@@ -24216,6 +24236,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  obelisk: 'obelisk egyptian egypt monument monolith needle pillar hieroglyphs stone pharaoh ancient',
   igloo: 'igloo snow house snow blocks ice dome arctic eskimo inuit winter shelter',
   bust: 'bust statue bust marble head sculpture classical roman greek museum portrait plaster',
   carousel: 'carousel merry-go-round merry go round roundabout carrousel horses fairground funfair amusement park ride carnival',
@@ -24363,7 +24384,7 @@ const CATS = [
     ['pyramid', 'Pyramid', 'live'], ['capsule', 'Capsule', 'live'], ['gear', 'Gear', 'live']] },
   { id: 'arch', grp: 'build', name: 'Architecture', note: 'Repeat and stack: arches, stairs, columns, rooms.', props: [
     ['arches', 'Arches', 'test'], ['stairs', 'Spiral stairs', 'test'], ['column', 'Column', 'live'], ['door', 'Door', 'live'],
-    ['window', 'Window', 'live'], ['room', 'Room', 'live'], ['tower', 'Tower', 'live'], ['bridge', 'Bridge', 'live']] },
+    ['window', 'Window', 'live'], ['room', 'Room', 'live'], ['tower', 'Tower', 'live'], ['bridge', 'Bridge', 'live'], ['obelisk', 'Obelisk', 'live']] },
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live'], ['trashcan', 'Trash can', 'live'], ['birdhouse', 'Birdhouse', 'live'], ['gnome', 'Garden gnome', 'live'], ['trampoline', 'Trampoline', 'live'], ['hammock', 'Hammock', 'live'], ['fountain', 'Fountain', 'live'], ['birdbath', 'Birdbath', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
