@@ -18474,6 +18474,42 @@ function mittenMesh(P) {
   if (P.count !== 'one') { const b = mittenOne(-1); b.position.set(-0.125, 0, 0.01); g.add(b); }
   g.rotation.y = 0.15; return centreGroup(new THREE.Group().add(g));
 }
+// SCARF (knitted, 18 cm wide, 8 mm thick, about 1.1 m long): a SWEPT strip (a field would be far too slow for a
+// metre-long thin strip): a rounded-rectangle cross-section whose top and bottom carry ribs along the length, carried
+// along a centre line: lying in a gentle wave on the floor (bend radius >= 17 cm, twice the half width, so the inner
+// edge never folds over itself), or folded in three (the layers stacked, round folds); fringe tassels at both ends
+const SCARF_ZONES = 'Zones colours: blue = the scarf, red = the fringe tassels.';
+const SCARF_DEF = { lay: 'folded' };   // folded first: it reads as a scarf at a glance, the spread one as a ribbon
+const SCARF_PRESETS = [['Scarf, folded', {}], ['Scarf lying in waves', { lay: 'wave' }]];
+const SCARF_TABS = [{ id: 'shape', name: 'Scarf', rows: [{ k: 'lay', l: 'Lies', type: 'choice', opts: [['wave', 'Spread in a wave'], ['folded', 'Folded in three']] }] }];
+const scarfWords = P => P.lay === 'folded' ? 'A knitted wool scarf folded neatly in three, ribbed along its length, fringe tassels hanging at both ends.' : 'A long knitted wool scarf lying spread out in a gentle wave, ribbed along its length, fringe tassels at both ends.';
+function scarfMesh(P) {
+  const g = new THREE.Group(), V3 = (x, y, z) => new THREE.Vector3(x, y, z), W = 0.09, T = 0.005, folded = P.lay === 'folded';
+  // the centre line, and the width direction at each point (the strip's up = tangent x width)
+  let pts, side;
+  if (folded) { const r = T + 0.0004, L = 0.2, path = [];
+    // three layers 0.4 m long, stacked, joined by half-circle folds at alternate ends
+    const seg = (x0, x1, y) => { for (let k = 0; k <= 20; k++) path.push(V3(x0 + (x1 - x0) * k / 20, y, 0)); };
+    const fold = (x, yc, dir) => { for (let k = 1; k < 12; k++) { const a = -Math.PI / 2 + Math.PI * k / 12; path.push(V3(x + dir * r * Math.cos(a), yc + r * Math.sin(a), 0)); } };
+    seg(-L, L, T); fold(L, T + r, 1); seg(L, -L, T + 2 * r); fold(-L, T + 3 * r, -1); seg(-L, L, T + 4 * r);
+    pts = path; side = () => V3(0, 0, 1); }
+  // the wave: a gentle lift every ~45 cm too (perfectly flat read as a paper ribbon)
+  else { pts = []; for (let k = 0; k <= 60; k++) { const x = -0.45 + 0.9 * k / 60; pts.push(V3(x, T + 0.004 * (1 - Math.cos(x * 14)) / 2, 0.12 * Math.sin(x * 7))); }
+    side = t => V3(-t.z, 0, t.x).normalize(); }
+  const c = new THREE.CatmullRomCurve3(pts), N = Math.round(c.getLength() / 0.004), rows = [], ring = gaRR(W, T, T * 0.95, 48);
+  // up = width x tangent: +y on every flat part of BOTH lays (tangent x width put the folded scarf inside out)
+  for (let i = 0; i <= N; i++) { const u = i / N, p = c.getPointAt(u), tg = c.getTangentAt(u), s = side(tg), up = s.clone().cross(tg).normalize();
+    rows.push(ring.map(([a, b]) => { const rib = 1 + 0.3 * Math.cos(Math.PI * a / 0.012) ** 2, h = b * (Math.abs(b) > T * 0.5 ? rib : 1);
+      return [p.x + s.x * a + up.x * h, p.y + s.y * a + up.y * h, p.z + s.z * a + up.z * h]; })); }
+  g.add(swLoops(rows, COL.glass, false));
+  // fringe: 11 soft tassels across each end: out level from the edge, then bending down to lie on the floor (straight
+  // slanted ones read as sticks)
+  for (const u of [0, 1]) { const p = c.getPointAt(u), tg = c.getTangentAt(u).multiplyScalar(u ? 1 : -1), s = side(c.getTangentAt(u)), rnd = rng(u ? 5 : 9);
+    for (let k = 0; k < 11; k++) { const a = -W * 0.9 + 1.8 * W * k / 10, b = p.clone().addScaledVector(s, a).addScaledVector(tg, -0.002), d = tg.clone().addScaledVector(s, (rnd() - 0.5) * 0.25); d.y = 0; d.normalize();
+      const m = b.clone().addScaledVector(d, 0.014), e = b.clone().addScaledVector(d, 0.05 + 0.01 * rnd()); e.y = 0.0021;
+      g.add(chTube([b, m, e], 0.0021, 0.012, 'cap')); } }
+  g.rotation.y = 0.3; return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -18724,6 +18760,7 @@ const PROPS = {
   coral: Object.assign(mkShape('coral', CORAL_DEF, CORAL_PRESETS, CORAL_TABS, coralMesh, meshExtent(coralMesh), coralWords, () => false, CORAL_ZONES), { view: [30, 30] }),
   brain: Object.assign(mkShape('brain', BRAIN_DEF, BRAIN_PRESETS, BRAIN_TABS, brainMesh, meshExtent(brainMesh), brainWords, () => false, BRAIN_ZONES), { view: [40, 25] }),
   octopus: Object.assign(mkShape('octopus', OCTO_DEF, OCTO_PRESETS, OCTO_TABS, octoMesh, meshExtent(octoMesh), octoWords, () => false, OCTO_ZONES), { view: [25, 40] }),
+  scarf: Object.assign(mkShape('scarf', SCARF_DEF, SCARF_PRESETS, SCARF_TABS, scarfMesh, meshExtent(scarfMesh), scarfWords, () => false, SCARF_ZONES), { view: [15, 45] }),
   mittens: Object.assign(mkShape('mittens', MITTEN_DEF, MITTEN_PRESETS, MITTEN_TABS, mittenMesh, meshExtent(mittenMesh), mittenWords, () => false, MITTEN_ZONES), { view: [10, 60] }),
   sock: Object.assign(mkShape('sock', SOCK_DEF, SOCK_PRESETS, SOCK_TABS, sockMesh, meshExtent(sockMesh), sockWords, () => false, SOCK_ZONES), { view: [20, 55] }),
   hotdog: Object.assign(mkShape('hot dog', HOTDOG_DEF, HOTDOG_PRESETS, HOTDOG_TABS, hotdogMesh, meshExtent(hotdogMesh), hotdogWords, () => false, HOTDOG_ZONES), { view: [30, 35] }),
@@ -19140,6 +19177,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   coral: 'coral corals reef brain coral staghorn branching sea ocean marine underwater aquarium',
   brain: 'brain brains human anatomy anatomical model science biology medical medicine mind thinking neuroscience organ cerebrum',
   octopus: 'octopus octopuses octopi tentacles tentacle sea creature animal ocean marine seafood suckers',
+  scarf: 'scarf scarves muffler knitted knit wool winter clothing clothes fringe neck warm',
   mittens: 'mitten mittens glove gloves knitted knit wool winter clothing clothes pair hand warm',
   sock: 'sock socks pair knitted knit clothing clothes laundry wool cotton ankle crew knee high stocking',
   hotdog: 'hot dog hotdog hotdogs sausage frankfurter frank wiener bun mustard ketchup fast food street food snack',
@@ -19208,7 +19246,7 @@ const CATS = [
     ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live'], ['chocolate', 'Chocolate bar', 'live'], ['cookie', 'Cookie', 'live']] },
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
     ['sunglasses', 'Sunglasses', 'live'], ['watch', 'Wristwatch', 'live'], ['rainumbrella', 'Umbrella', 'live'], ['cap', 'Cap', 'live'], ['bag', 'Bag', 'live'],
-    ['wallet', 'Wallet', 'live'], ['keys', 'Keys', 'live'], ['belt', 'Belt', 'live'], ['sneaker', 'Sneaker', 'live'], ['boot', 'Boot', 'live'], ['jewellery', 'Jewellery', 'live'], ['coins', 'Coins', 'live'], ['tshirt', 'Folded T-shirt', 'live'], ['sock', 'Socks', 'live'], ['mittens', 'Mittens', 'live']] },
+    ['wallet', 'Wallet', 'live'], ['keys', 'Keys', 'live'], ['belt', 'Belt', 'live'], ['sneaker', 'Sneaker', 'live'], ['boot', 'Boot', 'live'], ['jewellery', 'Jewellery', 'live'], ['coins', 'Coins', 'live'], ['tshirt', 'Folded T-shirt', 'live'], ['sock', 'Socks', 'live'], ['mittens', 'Mittens', 'live'], ['scarf', 'Scarf', 'live']] },
   { id: 'beauty', grp: 'product', name: 'Beauty & bath', note: 'Lipstick, soap, pump bottles and the small things on a bathroom shelf at real sizes.', props: [
     ['lipstick', 'Lipstick', 'live'], ['soap', 'Soap', 'live'], ['pumpbottle', 'Pump bottle', 'live'], ['deodorant', 'Deodorant stick', 'live'], ['reeddiffuser', 'Reed diffuser', 'live'],
     ['toothbrush', 'Toothbrush', 'live'], ['hairbrush', 'Hairbrush', 'live'], ['razor', 'Safety razor', 'live'], ['creamjar', 'Cream jar', 'live'], ['compact', 'Powder compact', 'live'],
