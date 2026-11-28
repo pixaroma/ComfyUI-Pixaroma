@@ -17175,7 +17175,9 @@ const bonOff = (k, P) => (k === 'L' && P.kind !== 'bone') || (k === 'seed' && P.
 // the bone outline (x along the bone, y across), counter-clockwise: shaft half-width w, knob circles radius R at (+-xc, +-d)
 // The four inner corners (shaft edge into knob) get a fillet of radius rf, tangent to the edge and to the knob (a sharp
 // corner smoothed into a light wedge, sheet new_bone_v3). THREE normalises each arc's sweep, so only the ends matter.
-function bonShape(L, w, R, d, rf = 0.002) {
+// rf must stay ABOVE the extrude's bevelSize (2.2 mm): the bevel grows the outline outward, and a concave fillet tighter
+// than that offset turns inside out (review r23)
+function bonShape(L, w, R, d, rf = 0.003) {
   const xc = L / 2 - R, x2 = xc + Math.sqrt(R * R - d * d), xf = xc - Math.sqrt((R + rf) ** 2 - (d - w - rf) ** 2), al = Math.atan2(d - w - rf, xc - xf), s = new THREE.Shape(), A = Math.atan2, PI = Math.PI;
   // the straight edges in 3 mm steps: as ONE segment, smoothing spread the corner normals over a 4 cm quad (looked hollow)
   const line = (xa, xb, y) => { const k = Math.max(1, Math.round(Math.abs(xb - xa) / 0.003)); for (let i = 1; i <= k; i++) s.lineTo(xa + (xb - xa) * i / k, y); };
@@ -17208,8 +17210,10 @@ function boneMesh(P) {
   const geo = () => { const e = new THREE.ExtrudeGeometry(bonShape(0.09, 0.0085, 0.0115, 0.008), { depth: 0.006, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.0022, bevelSegments: 5, curveSegments: 20 }); e.rotateX(-Math.PI / 2); e.translate(0, 0.003, 0); return tpSmooth(e); };
   const bis = () => { const m = tagMesh(geo(), 'glass'); m.userData.noSoft = true; return add(m); };
   if (P.kind === 'biscuit') { bis().rotation.y = 0.4; return centreGroup(new THREE.Group().add(g)); }
-  const rnd = rng(Math.round(P.seed) * 13 + 7);   // five biscuits 10 cm apart at least (the longest one is 9.4 cm with its bevel)
-  for (const [x, z] of [[0, 0], [0.1, 0.035], [-0.085, 0.06], [0.04, -0.095], [-0.075, -0.07]]) { const m = bis(); m.position.set(x + (rnd() - 0.5) * 0.008, 0, z + (rnd() - 0.5) * 0.008); m.rotation.y = rnd() * Math.PI; }
+  // five biscuits, the closest pair 10.26 cm apart; a biscuit reaches 4.81 cm from its centre, so a +-2 mm jitter keeps
+  // every pair apart at any turn (worst case 9.69 > 9.63 cm; +-4 mm could let two touch, review r23)
+  const rnd = rng(Math.round(P.seed) * 13 + 7);
+  for (const [x, z] of [[0, 0], [0.1, 0.035], [-0.085, 0.06], [0.04, -0.095], [-0.075, -0.07]]) { const m = bis(); m.position.set(x + (rnd() - 0.5) * 0.004, 0, z + (rnd() - 0.5) * 0.004); m.rotation.y = rnd() * Math.PI; }
   return centreGroup(new THREE.Group().add(g));
 }
 // STONE FRUIT (a peach 7.2 cm across, an apricot 5.2 x 5.5, a plum 5.4 x 5.8): a lathe with a shallow stem cavity,
