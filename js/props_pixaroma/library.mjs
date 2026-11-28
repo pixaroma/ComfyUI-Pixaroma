@@ -18658,6 +18658,42 @@ function ladyMesh(P) {
   g.rotation.y = -0.5; if (P.size === 'big') g.scale.setScalar(2.5);
   return centreGroup(new THREE.Group().add(g));
 }
+// HEDGEHOG (a figurine 13 cm long, facing +x): the body one field (an egg body, a pointed snout, small round ears,
+// four little feet); about 350 thin spines on the back and sides (Fibonacci points on the body ellipsoid, the face
+// and belly left bare), each rooted 2.5 mm inside it and swept back; the nose and eyes separate
+const HEDGE_ZONES = 'Zones colours: blue = the face, belly and feet, red = the spines, yellow = the nose and eyes.';
+const HEDGE_DEF = { pose: 'walk' };
+const HEDGE_PRESETS = [['Hedgehog', {}], ['Hedgehog, curled up', { pose: 'ball' }]];
+const HEDGE_TABS = [{ id: 'shape', name: 'Hedgehog', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['walk', 'Standing'], ['ball', 'Curled into a ball']] }] }];
+const hedgeWords = P => P.pose === 'ball' ? 'A hedgehog curled up into a tight round ball of spines.' : 'A small hedgehog standing: a round body covered in spines, a pointed snout with a little black nose, small ears and tiny feet.';
+const HEDGE_GEO = {};
+function hedgeGeo(ball) {
+  const key = ball ? 'ball' : 'walk'; if (HEDGE_GEO[key]) return HEDGE_GEO[key];
+  const C = ball ? [0, 0.042, 0] : [-0.008, 0.035, 0], R = ball ? [0.042, 0.04, 0.042] : [0.052, 0.034, 0.04], V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const f = (x, y, z0) => { const z = Math.abs(z0);
+    let d = sdEllF(x, y, z, C[0], C[1], C[2], R[0], R[1], R[2]);
+    if (!ball) { d = sdMin(d, sdConeF(x, y, z, [0.03, 0.03, 0], [0.064, 0.022, 0], 0.019, 0.005), 0.012);   // the snout (to 0.072 read as a shrew)
+      d = sdMin(d, sdEllF(x, y, z, 0.028, 0.055, 0.02, 0.005, 0.006, 0.004), 0.004);   // an ear
+      d = sdMin(d, sdEllF(x, y, z, 0.022, 0.004, 0.018, 0.008, 0.0045, 0.006), 0.006); d = sdMin(d, sdEllF(x, y, z, -0.03, 0.004, 0.02, 0.008, 0.0045, 0.006), 0.006); }   // feet
+    return sdMax(d, -y, 0.002); };
+  // dense spines (~380 read as sparse); the face edge at ux 0.55
+  const body = sdNets(f, [-0.072, -0.004, -0.055], [0.085, 0.085, 0.055], 0.002), sp = [], rnd = rng(ball ? 71 : 73), M = ball ? 1000 : 950;
+  for (let k = 0; k < M; k++) { const yy = 1 - 2 * (k + 0.5) / M, rr = Math.sqrt(1 - yy * yy), a = k * 2.39996, ux = rr * Math.cos(a), uz = rr * Math.sin(a);
+    if (!ball && (ux > 0.55 || yy < -0.15)) continue;   // the face and the belly stay bare
+    if (ball && yy < -0.55) continue;
+    const p = V3(C[0] + R[0] * ux, C[1] + R[1] * yy, C[2] + R[2] * uz), n = V3(ux / R[0], yy / R[1], uz / R[2]).normalize();
+    // swept back (standing); the ball's spines lie ALONG the surface, swirling round the vertical (radial read as a sea urchin)
+    const sw = ball ? V3(-uz, 0.3, ux).normalize() : V3(-1, 0.15, 0), dir = n.clone().addScaledVector(sw, ball ? 1.1 : 0.45).normalize(), L = 0.012 + 0.005 * rnd(), base = p.addScaledVector(n, -0.0025);
+    sp.push(lbAlong(new THREE.ConeGeometry(0.0013, L, 5).translate(0, L / 2, 0), base, dir)); }
+  // the nose ON the snout's tip (0.064 + r 0.005; at 0.0745 it floated once the snout was shortened)
+  const dots = ball ? [] : [new THREE.SphereGeometry(0.0042, 12, 9).translate(0.0665, 0.0222, 0), ...[-1, 1].map(s => new THREE.SphereGeometry(0.0028, 10, 8).translate(0.05, 0.038, s * 0.0135))];
+  return (HEDGE_GEO[key] = { body, spines: tcMerge(sp), dots: dots.length ? tcMerge(dots) : null });
+}
+function hedgeMesh(P) {
+  const G = hedgeGeo(P.pose === 'ball'), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'glass'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.spines.clone(), 'cap')); if (G.dots) g.add(tagMesh(G.dots.clone(), 'label'));
+  g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -18908,6 +18944,7 @@ const PROPS = {
   coral: Object.assign(mkShape('coral', CORAL_DEF, CORAL_PRESETS, CORAL_TABS, coralMesh, meshExtent(coralMesh), coralWords, () => false, CORAL_ZONES), { view: [30, 30] }),
   brain: Object.assign(mkShape('brain', BRAIN_DEF, BRAIN_PRESETS, BRAIN_TABS, brainMesh, meshExtent(brainMesh), brainWords, () => false, BRAIN_ZONES), { view: [40, 25] }),
   octopus: Object.assign(mkShape('octopus', OCTO_DEF, OCTO_PRESETS, OCTO_TABS, octoMesh, meshExtent(octoMesh), octoWords, () => false, OCTO_ZONES), { view: [25, 40] }),
+  hedgehog: Object.assign(mkShape('hedgehog', HEDGE_DEF, HEDGE_PRESETS, HEDGE_TABS, hedgeMesh, meshExtent(hedgeMesh), hedgeWords, () => false, HEDGE_ZONES), { view: [25, 25] }),
   ladybug: Object.assign(mkShape('ladybug', LADY_DEF, LADY_PRESETS, LADY_TABS, ladyMesh, meshExtent(ladyMesh), ladyWords, () => false, LADY_ZONES), { view: [25, 35] }),
   turtle: Object.assign(mkShape('turtle', TURTLE_DEF, TURTLE_PRESETS, TURTLE_TABS, turtleMesh, meshExtent(turtleMesh), turtleWords, () => false, TURTLE_ZONES), { view: [25, 30] }),
   penguin: Object.assign(mkShape('penguin', PENGUIN_DEF, PENGUIN_PRESETS, PENGUIN_TABS, penguinMesh, meshExtent(penguinMesh), penguinWords, () => false, PENGUIN_ZONES), { view: [20, 15] }),
@@ -19329,6 +19366,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   coral: 'coral corals reef brain coral staghorn branching sea ocean marine underwater aquarium',
   brain: 'brain brains human anatomy anatomical model science biology medical medicine mind thinking neuroscience organ cerebrum',
   octopus: 'octopus octopuses octopi tentacles tentacle sea creature animal ocean marine seafood suckers',
+  hedgehog: 'hedgehog hedgehogs spines spiky prickly animal figurine garden woodland cute',
   ladybug: 'ladybug ladybugs ladybird beetle bug insect spots spotted garden ornament figurine cute',
   turtle: 'turtle turtles tortoise tortoises shell reptile animal figurine garden pet slow',
   penguin: 'penguin penguins bird animal figurine antarctic ice cold winter cute toy',
@@ -19447,7 +19485,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
