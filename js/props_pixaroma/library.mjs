@@ -10484,6 +10484,31 @@ function hamkMesh() {
   add(ofLoft(60, t => { const x = -1.0 + 2.0 * t, y = 0.85 - 0.22 * Math.cos(Math.PI * x / 2); return [x, 0.6, y - 0.006, y + 0.006, 0.004]; }, COL.cap, 24));   // the bed, its ends in the bars
   return centreGroup(new THREE.Group().add(g));
 }
+// FOUNTAIN (REAL size, a two-tier stone garden fountain: a basin 2.5 m across and 48 cm tall, a lower bowl 1.24 m at
+// 1.2 m, an upper bowl 0.62 m at 1.7 m, a finial to 1.9 m; the Size slider scales it all): every stone part a lathed
+// closed profile (the bowls are dishes: underside, rim, inner surface back to the axis), water as discs into the walls
+const FNT_ZONES = 'Zones colours: red = the stone, blue = the water, yellow = the finial.';
+const FNT_DEF = { size: 1 };
+const FNT_PRESETS = [['Garden fountain', {}], ['Small fountain', { size: 0.6 }], ['Big fountain', { size: 1.5 }]];
+const FNT_TABS = [{ id: 'shape', name: 'Fountain', rows: [srow('size', 'Size', 0.5, 1.6, 0.01)] }];
+const fntWords = P => `A ${P.size < 0.8 ? 'small ' : P.size > 1.2 ? 'large ' : ''}two-tier stone garden fountain: a round basin of water on the ground, a carved pedestal holding a wide bowl of water, a smaller bowl above it and a finial on top.`;
+function fntMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  const lathe = (pts, zone, seg) => add(tagMesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(Math.max(r, 0.001), y)), seg || 64), zone));
+  const water = (r, y) => add(tagMesh(new THREE.CylinderGeometry(r, r, 0.02, 64).translate(0, y, 0), 'glass'));
+  lathe([[0, 0], [1.2, 0], [1.22, 0.05], [1.22, 0.4], [1.25, 0.43], [1.25, 0.48], [1.08, 0.48], [1.08, 0.12], [0, 0.12]], 'cap', 96);   // the basin: wall, rim, inner wall, floor
+  water(1.085, 0.36);   // its water, 5 mm into the inner wall
+  lathe([[0, 0.08], [0.24, 0.08], [0.24, 0.2], [0.12, 0.3], [0.09, 0.45], [0.16, 0.65], [0.09, 0.85], [0.15, 1.0], [0, 1.0]], 'cap');   // the pedestal, from inside the basin's floor
+  lathe([[0, 0.98], [0.12, 0.98], [0.3, 1.02], [0.5, 1.1], [0.6, 1.18], [0.62, 1.2], [0.62, 1.24], [0.58, 1.25], [0.5, 1.2], [0.3, 1.13], [0, 1.1]], 'cap');   // the lower bowl (the pedestal's top inside it)
+  water(0.476, 1.19);   // its water
+  lathe([[0, 1.08], [0.1, 1.08], [0.06, 1.2], [0.1, 1.38], [0.055, 1.52], [0.08, 1.6], [0, 1.6]], 'cap', 40);   // the upper pedestal, from inside the lower bowl
+  lathe([[0, 1.58], [0.07, 1.58], [0.18, 1.62], [0.28, 1.67], [0.31, 1.7], [0.31, 1.72], [0.29, 1.73], [0.24, 1.7], [0.13, 1.665], [0, 1.65]], 'cap', 48);   // the upper bowl
+  water(0.252, 1.695);
+  add(tagMesh(new THREE.CylinderGeometry(0.025, 0.035, 0.16, 16).translate(0, 1.72, 0), 'label'));   // the finial's stem, from inside the upper bowl
+  add(tagMesh(new THREE.SphereGeometry(0.06, 20, 14).translate(0, 1.83, 0), 'label'));   // its ball
+  add(tagMesh(new THREE.ConeGeometry(0.025, 0.08, 14).translate(0, 1.92, 0), 'label'));   // its tip
+  g.scale.setScalar(P.size); return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -23457,6 +23482,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  fountain: mkShape('fountain', FNT_DEF, FNT_PRESETS, FNT_TABS, fntMesh, meshExtent(fntMesh), fntWords, () => false, FNT_ZONES),
   hammock: mkShape('hammock', HAMK_DEF, HAMK_PRESETS, HAMK_TABS, hamkMesh, meshExtent(hamkMesh), hamkWords, () => false, HAMK_ZONES),
   cauldron: mkShape('cauldron', CAUL_DEF, CAUL_PRESETS, CAUL_TABS, caulMesh, meshExtent(caulMesh), caulWords, () => false, CAUL_ZONES),
   scroll: mkShape('scroll', SCRL_DEF, SCRL_PRESETS, SCRL_TABS, scrlMesh, meshExtent(scrlMesh), scrlWords, () => false, SCRL_ZONES),
@@ -23895,6 +23921,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  fountain: 'fountain garden fountain water stone basin tiered park courtyard bird bath plaza',
   hammock: 'hammock garden relax swing bed stand outdoor patio backyard summer',
   cauldron: 'cauldron witch potion magic pot brew halloween fantasy spell tripod fire',
   scroll: 'scroll parchment paper ancient letter manuscript map scroll medieval fantasy wax seal ribbon',
@@ -24034,7 +24061,7 @@ const CATS = [
     ['arches', 'Arches', 'test'], ['stairs', 'Spiral stairs', 'test'], ['column', 'Column', 'live'], ['door', 'Door', 'live'],
     ['window', 'Window', 'live'], ['room', 'Room', 'live'], ['tower', 'Tower', 'live'], ['bridge', 'Bridge', 'live']] },
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
-    ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live'], ['trashcan', 'Trash can', 'live'], ['birdhouse', 'Birdhouse', 'live'], ['gnome', 'Garden gnome', 'live'], ['trampoline', 'Trampoline', 'live'], ['hammock', 'Hammock', 'live']] },
+    ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live'], ['trashcan', 'Trash can', 'live'], ['birdhouse', 'Birdhouse', 'live'], ['gnome', 'Garden gnome', 'live'], ['trampoline', 'Trampoline', 'live'], ['hammock', 'Hammock', 'live'], ['fountain', 'Fountain', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
     ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live'], ['kangaroo', 'Kangaroo', 'live'], ['mallard', 'Duck', 'live'], ['lizard', 'Lizard', 'live'], ['eagle', 'Eagle', 'live'], ['dragon', 'Dragon', 'live'], ['fish', 'Fish', 'live'], ['seal', 'Seal', 'live'], ['llama', 'Llama', 'live'], ['raccoon', 'Raccoon', 'live'], ['peacock', 'Peacock', 'live'], ['pelican', 'Pelican', 'live'], ['toucan', 'Toucan', 'live'], ['otter', 'Otter', 'live'], ['beaver', 'Beaver', 'live'], ['moose', 'Moose', 'live'], ['bison', 'Bison', 'live'], ['hamster', 'Hamster', 'live'], ['chameleon', 'Chameleon', 'live'], ['mole', 'Mole', 'live'], ['dragonfly', 'Dragonfly', 'live'], ['gorilla', 'Gorilla', 'live'], ['sloth', 'Sloth', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
