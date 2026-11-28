@@ -18044,11 +18044,8 @@ function octoBody() {
     // a bound for skipping the arm: its chord q0 -> q7, the fattest radius and how far the root bends off the chord
     const c0 = q[0], c1 = q[q.length - 1], dv = Math.max(...q.map(v => sdCap(v[0], v[1], v[2], c0, c1, 0))), rm = Math.max(...q.map(v => v[3]));
     return { q, c0, c1, out: rm + dv }; });
-  // local copies of the ellipsoid / capsule distances with Math.sqrt (Math.hypot is slow in V8: 2.5 x the build time);
-  // the shared sdEll / sdCap stay as they are, so the skull's mesh does not move
-  const ell = (x, y, z, cx, cy, cz, rx, ry, rz) => { const px = (x - cx) / rx, py = (y - cy) / ry, pz = (z - cz) / rz, k0 = Math.sqrt(px * px + py * py + pz * pz), k1 = Math.sqrt((px / rx) ** 2 + (py / ry) ** 2 + (pz / rz) ** 2); return k0 * (k0 - 1) / (k1 || 1e-9); };
-  const cone = (x, y, z, a, b, r = null) => { const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], t = clamp(((x - a[0]) * bx + (y - a[1]) * by + (z - a[2]) * bz) / (bx * bx + by * by + bz * bz), 0, 1);
-    const dx = x - a[0] - bx * t, dy = y - a[1] - by * t, dz = z - a[2] - bz * t; return Math.sqrt(dx * dx + dy * dy + dz * dz) - (r === null ? a[3] + (b[3] - a[3]) * t : r); };
+  // the fast sqrt distances (sdEllF / sdConeF); cone takes its radii from the points [x, y, z, r], or one radius r
+  const ell = sdEllF, cone = (x, y, z, a, b, r = null) => sdConeF(x, y, z, a, b, r === null ? a[3] : r, r === null ? b[3] : r);
   const f = (x, y, z) => {
     const rx = x + 0.008, ry = y - 0.02, al = -0.8 * rx + 0.6 * ry, pe = 0.6 * rx + 0.8 * ry;
     let d = sdMin(ell(al, pe, z, 0.054, 0, 0, 0.044, 0.033, 0.033), ell(al, pe, z, 0.014, 0, 0, 0.022, 0.025, 0.026), 0.02);
@@ -18313,9 +18310,7 @@ const frogWords = P => `${P.size === 'big' ? 'A big frog' : 'A small frog'} sitt
 const FROG_GEO = {};
 function frogGeo() {
   if (FROG_GEO.body) return FROG_GEO;
-  const ell = (x, y, z, cx, cy, cz, rx, ry, rz) => { const px = (x - cx) / rx, py = (y - cy) / ry, pz = (z - cz) / rz, k0 = Math.sqrt(px * px + py * py + pz * pz), k1 = Math.sqrt((px / rx) ** 2 + (py / ry) ** 2 + (pz / rz) ** 2); return k0 * (k0 - 1) / (k1 || 1e-9); };
-  const cap = (x, y, z, a, b, ra, rb) => { const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], t = clamp(((x - a[0]) * bx + (y - a[1]) * by + (z - a[2]) * bz) / (bx * bx + by * by + bz * bz), 0, 1);
-    const dx = x - a[0] - bx * t, dy = y - a[1] - by * t, dz = z - a[2] - bz * t; return Math.sqrt(dx * dx + dy * dy + dz * dz) - (ra + (rb - ra) * t); };
+  const ell = sdEllF, cap = sdConeF;
   const c = Math.cos(0.42), s = Math.sin(0.42);   // the body tilted up 24 degrees at the front
   const f = (x, y, z0) => { const z = Math.abs(z0);   // mirror-symmetric in z: legs and eyes once
     const bx = (x + 0.006) * c + (y - 0.024) * s, by = -(x + 0.006) * s + (y - 0.024) * c;
@@ -18357,9 +18352,7 @@ const rabbitWords = P => `A rabbit sitting on its haunches, ${P.ears === 'flop' 
 const RABBIT_GEO = {};
 function rabbitGeo(flop) {
   const key = flop ? 'flop' : 'up'; if (RABBIT_GEO[key]) return RABBIT_GEO[key];
-  const ell = (x, y, z, cx, cy, cz, rx, ry, rz) => { const px = (x - cx) / rx, py = (y - cy) / ry, pz = (z - cz) / rz, k0 = Math.sqrt(px * px + py * py + pz * pz), k1 = Math.sqrt((px / rx) ** 2 + (py / ry) ** 2 + (pz / rz) ** 2); return k0 * (k0 - 1) / (k1 || 1e-9); };
-  const cap = (x, y, z, a, b, ra, rb) => { const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], t = clamp(((x - a[0]) * bx + (y - a[1]) * by + (z - a[2]) * bz) / (bx * bx + by * by + bz * bz), 0, 1);
-    const dx = x - a[0] - bx * t, dy = y - a[1] - by * t, dz = z - a[2] - bz * t; return Math.sqrt(dx * dx + dy * dy + dz * dz) - (ra + (rb - ra) * t); };
+  const ell = sdEllF, cap = sdConeF;
   // an ear from its base a to its tip b, thin front to back: x stretched 2.4 x round the ear's own line, then / 2.4
   // spoon-shaped with a SMOOTH width: r = 7.2 + 5.8 sin(pi t) mm along the ear (one taper read as a horn; two straight
   // tapers left corners in the outline: crystals); x squeezed 1.7 x, and CUPPED: a smaller copy 4.5 mm forward carved
