@@ -6223,6 +6223,51 @@ function tulipsMesh(P) {
     add(tagMesh(leafStrip(c, 0.016), 'foot')); }
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= ROSES IN A VASE (11-28, metres; plants) ======================= */
+// the tulips' build (a lathe vase, tube stems, strip leaves); one rose = a slim bud vase. A ROSE HEAD = 13 cupped petals
+// on the golden angle, inner ones small, tall and wrapped round the bud, outer ones wider, leaning out and curling back
+// at the top as it opens (each a curved sheet: across u, up v, its sides pulled in = the cup), on a green hip with five
+// sepals. Leaves: two clusters of three small leaflets per stem, above the vase
+const ROSE_ZONES = 'Zones colours: red = the rose heads, green = the stems, leaves and sepals, blue = the vase.';
+const ROSE_DEF = { stems: 7, open: 0.6 };
+const ROSE_PRESETS = [['Roses in a vase', {}], ['A single rose', { stems: 1 }], ['Rose buds', { stems: 5, open: 0.12 }], ['Big bouquet of roses', { stems: 12, open: 0.8 }]];
+const ROSE_TABS = [{ id: 'shape', name: 'Roses', rows: [srow('stems', 'Roses', 1, 15, 1, { int: true }), srow('open', 'Flowers open', 0, 1, 0.01)] }];
+const roseWords = P => `${P.stems > 1 ? Math.round(P.stems) + ' roses' : 'A single rose'} in ${P.stems > 1 ? 'a clear glass vase' : 'a slim bud vase'}, ${P.open < 0.35 ? 'tight buds' : P.open > 0.75 ? 'the flowers in full bloom' : 'half-open flowers'} of layered petals on long green stems with small leaves.`;
+function roseHead(open) {
+  // (first look: 8 x 10 facets read angular, and the outer petal leaning 0.8 rad + a 17 mm flare opened flat like a
+  // plate: now finer, widest near the top like a rose petal, leaning at most 0.68 rad, curling back only at the rim)
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), petals = [], green = [], NU = 10, NV = 12, N = 13;
+  for (let i = 0; i < N; i++) { const k = i / (N - 1), th = i * 2.39996, R = V3(Math.cos(th), 0, Math.sin(th)), T = V3(-Math.sin(th), 0, Math.cos(th));
+    const r0 = 0.0015 + 0.009 * k * (0.5 + 0.5 * open), H = 0.026 - 0.008 * k, W = 0.006 + 0.011 * k, D = (r0 + 0.003) * 0.7 * (1 - 0.3 * k), F = 0.001 + 0.009 * open * k ** 1.5;
+    const lean = (0.1 + 0.9 * open) * k * 0.68, yb = -0.006 * k, pos = [], idx = [];
+    for (let b = 0; b <= NV; b++) { const v = b / NV, w = W * Math.pow(Math.sin(Math.PI * (0.05 + 0.75 * v)), 0.5) + 0.0006, up = v * H;
+      for (let a = 0; a <= NU; a++) { const u = a / NU * 2 - 1, out = r0 + up * Math.sin(lean) - D * u * u * (0.4 + 0.6 * v) + F * v ** 4, p = R.clone().multiplyScalar(out).addScaledVector(T, u * w);
+        pos.push(p.x, yb + up * Math.cos(lean), p.z); } }
+    for (let b = 0; b < NV; b++) for (let a = 0; a < NU; a++) { const q = b * (NU + 1) + a; idx.push(q, q + NU + 1, q + 1, q + 1, q + NU + 1, q + NU + 2); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); petals.push(geo); }
+  green.push(new THREE.SphereGeometry(0.0065, 14, 10).scale(1, 0.9, 1).translate(0, -0.007, 0));   // the hip
+  for (let s = 0; s < 5; s++) { const a = s * 1.2566 + 0.3, c = new THREE.CatmullRomCurve3([V3(0.004 * Math.cos(a), -0.006, 0.004 * Math.sin(a)), V3(0.011 * Math.cos(a), -0.008, 0.011 * Math.sin(a)), V3(0.017 * Math.cos(a), -0.016, 0.017 * Math.sin(a))]);
+    green.push(leafStrip(c, 0.0028, 8)); }   // a sepal curling down
+  return { petals: tcMerge(petals), green: tcMerge(green) };
+}
+function rosesMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = y => new THREE.Vector2(0, y), V3 = (x, y, z) => new THREE.Vector3(x, y, z), n = Math.max(1, Math.round(P.stems)), VH = 0.2;
+  if (n === 1) add(tagMesh(new THREE.LatheGeometry([O(0), V(0.028, 0), V(0.03, 0.004), V(0.028, 0.06), V(0.014, 0.15), V(0.012, 0.17), V(0.016, VH), V(0.013, VH), V(0.01, 0.17), V(0.011, 0.15), V(0.025, 0.06), V(0.025, 0.008), O(0.008)], 56), 'glass'));   // a slim bud vase
+  else add(tagMesh(new THREE.LatheGeometry([O(0), V(0.042, 0), V(0.045, 0.003), V(0.045, VH), V(0.042, VH), V(0.042, 0.008), O(0.008)], 64), 'glass'));
+  const H = roseHead(clamp(P.open, 0, 1)), heads = [], greens = [], stems = [];
+  for (let i = 0; i < n; i++) { const a = i * 2.39996 + 0.3, rh = n === 1 ? 0 : 0.018 + 0.05 * Math.sqrt((i + 0.5) / n), yh = 0.33 + 0.05 * (((i * 37) % 7) / 7), rv = n === 1 ? 0.004 : 0.022;
+    const c = new THREE.CatmullRomCurve3([V3(0.006 * Math.cos(a), 0.01, 0.006 * Math.sin(a)), V3(rv * Math.cos(a), VH, rv * Math.sin(a)), V3(rh * Math.cos(a), yh, rh * Math.sin(a))]);
+    stems.push(new THREE.TubeGeometry(c, 20, 0.0022, 6, false));
+    const tip = c.getPoint(1), q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), c.getTangent(1));
+    heads.push(H.petals.clone().applyQuaternion(q).translate(tip.x, tip.y + 0.007, tip.z)); greens.push(H.green.clone().applyQuaternion(q).translate(tip.x, tip.y + 0.007, tip.z));
+    // two leaf clusters of three leaflets, on alternate sides, above the vase's rim
+    for (const [t, side] of [[0.72, 1], [0.84, -1]]) { const s = c.getPoint(t), out = V3(Math.cos(a + side * 1.3), 0, Math.sin(a + side * 1.3)), tipL = s.clone().addScaledVector(out, 0.016).add(V3(0, 0.006, 0));
+      greens.push(new THREE.TubeGeometry(new THREE.LineCurve3(s, tipL), 2, 0.0011, 5, false));
+      for (const turn of [-0.9, 0, 0.9]) { const d = out.clone().applyAxisAngle(V3(0, 1, 0), turn), b0 = turn ? tipL.clone().addScaledVector(out, -0.006) : tipL;
+        greens.push(leafStrip(new THREE.CatmullRomCurve3([b0, b0.clone().addScaledVector(d, 0.012).add(V3(0, 0.003, 0)), b0.clone().addScaledVector(d, 0.022).add(V3(0, -0.001, 0))]), 0.0062, 10)); } } }
+  add(tagMesh(tcMerge(stems), 'foot')); add(tagMesh(tcMerge(greens), 'foot')); add(tagMesh(tcMerge(heads), 'cap'));
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= ORCHID (11-27, metres; plants) ======================= */
 // a moth orchid: a 130 x 120 mm pot, four broad leaves (~200 x 70) arching out, a flower spike to ~550 mm on a support
 // stick, arching forward with ~75 mm flat flowers (two round petals, three sepals, a small lip)
@@ -21738,6 +21783,7 @@ const PROPS = {
   eggs: Object.assign(mkShape('egg', EGG_DEF, EGG_PRESETS, EGG_TABS, eggsMesh, meshExtent(eggsMesh), eggWords, () => false, EGG_ZONES), { view: [30, 22] }),
   orchid: mkShape('orchid in a pot', ORC_DEF, ORC_PRESETS, ORC_TABS, orchidMesh, meshExtent(orchidMesh), orchidWords, () => false, ORCHID_ZONES),
   tulips: mkShape('tulips in a vase', TUL_DEF, TUL_PRESETS, TUL_TABS, tulipsMesh, meshExtent(tulipsMesh), tulipWords, () => false, TULIP_ZONES),
+  roses: mkShape('roses in a vase', ROSE_DEF, ROSE_PRESETS, ROSE_TABS, rosesMesh, meshExtent(rosesMesh), roseWords, () => false, ROSE_ZONES),
   toothbrush: Object.assign(mkShape('toothbrush', TBR_DEF, TBR_PRESETS, TBR_TABS, toothbrushMesh, meshExtent(toothbrushMesh), toothbrushWords, () => false, BEAUTY_ZONES), { view: [30, 30] }),
   hairbrush: Object.assign(mkShape('hairbrush', HBR_DEF, HBR_PRESETS, HBR_TABS, hairbrushMesh, meshExtent(hairbrushMesh), hairbrushWords, () => false, BEAUTY_ZONES), { view: [30, 35] }),
   squeezebottle: mkShape('squeeze bottle', SQZ_DEF, SQZ_PRESETS, SQZ_TABS, squeezeMesh, meshExtent(squeezeMesh), squeezeWords, () => false, KST_ZONES),
@@ -22395,6 +22441,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   beaver: 'beaver rodent flat tail paddle teeth gnawed stick dam river lake woodland forest animal canada figurine',
   moose: 'moose elk bull palm antlers palmate hump bell dewlap forest north canada alaska wildlife deer figurine',
   bison: 'bison buffalo american bison hump shaggy horns beard prairie plains wild west wildlife cattle figurine',
+  roses: 'rose roses flower flowers bouquet vase bud vase red rose valentine romantic bloom petals long stem gift',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -22510,7 +22557,7 @@ const CATS = [
     ['mushroom', 'Mushroom', 'live'], ['rock', 'Rock', 'live'], ['crystals', 'Crystals', 'test'], ['tree', 'Tree', 'live'],
     ['shell', 'Seashell', 'live']] },
   { id: 'plants', grp: 'nature', name: 'Plants in pots', note: 'A plant grown from rules (ribs, spines, leaves in a spiral) in a pot built like the vessels.', props: [
-    ['cactus', 'Cactus', 'live'], ['aloe', 'Aloe vera', 'live'], ['sunflower', 'Sunflower', 'live'], ['succulent', 'Succulent', 'live'], ['snake', 'Snake plant', 'live'], ['pot', 'Plant pot', 'live'], ['tulips', 'Tulips in a vase', 'live'], ['orchid', 'Orchid', 'live']] },
+    ['cactus', 'Cactus', 'live'], ['aloe', 'Aloe vera', 'live'], ['sunflower', 'Sunflower', 'live'], ['succulent', 'Succulent', 'live'], ['snake', 'Snake plant', 'live'], ['pot', 'Plant pot', 'live'], ['tulips', 'Tulips in a vase', 'live'], ['roses', 'Roses in a vase', 'live'], ['orchid', 'Orchid', 'live']] },
   { id: 'leaves', grp: 'nature', name: 'Leaves & grass', note: 'Single leaves (autumn leaves too), tropical leaves and grass, built from a bent midrib.', props: [
     ['leaf', 'Leaf', 'live'], ['monstera', 'Monstera leaf', 'live'], ['tropical', 'Tropical leaf', 'live'], ['grass', 'Grass', 'live'], ['acorn', 'Acorn', 'live'], ['pinecone', 'Pine cone', 'live'], ['feather', 'Feather', 'live']] },
   { id: 'gems', grp: 'nature', name: 'Gems & crystals', note: 'Loose stones, not in the ground: real facets for cut gems, natural points for crystals.', props: [
