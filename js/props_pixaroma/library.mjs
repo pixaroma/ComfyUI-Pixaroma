@@ -10977,6 +10977,32 @@ function jukeMesh() {
   add(tagMesh(new THREE.BoxGeometry(0.68, 0.36, 0.02).translate(0, y0 + 0.31, zf + 0.005), 'foot'));   // the speaker grille, 1.5 cm proud
   return centreGroup(new THREE.Group().add(g));
 }
+// ARCADE CABINET (REAL size, an upright arcade game cabinet 0.68 m wide, 1.85 m tall, 0.9 m deep, facing +z): the body
+// is its SIDE PROFILE extruded across (the control panel jutting out, the screen leaning back, the marquee hood over
+// it), side panels 2 cm thick on both sides 2 mm into the body, a screen on the leaning face, the lit marquee, a joystick
+// and six buttons on the control panel, a coin door
+const ARC_ZONES = 'Zones colours: red = the cabinet body, yellow = the side panels and the coin door, blue = the screen, purple = the lit marquee, green = the joystick and buttons.';
+const ARC_DEF = {};
+const ARC_PRESETS = [['Arcade cabinet', {}]];
+const ARC_TABS = [{ id: 'shape', name: 'Arcade cabinet', rows: [] }];
+const arcWords = () => 'An upright retro arcade game cabinet: a tall wooden body with a leaning screen, a lit marquee on top, a control panel with a joystick and buttons, a coin door below.';
+function arcMesh() {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  const pr = [[-0.4, 0], [0.35, 0], [0.35, 0.85], [0.5, 0.92], [0.5, 0.98], [0.25, 1.05], [0.12, 1.55], [0.3, 1.62], [0.3, 1.85], [-0.4, 1.85]];   // the side profile: (z, y)
+  const sh = new THREE.Shape(pr.map(([z, y]) => new THREE.Vector2(z, y)));
+  const side = (x0, w) => new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(x0, 0, 0);   // across x from x0 down to x0 - w (shape x -> z)
+  add(tagMesh(side(0.32, 0.64), 'cap'));   // the body
+  for (const s of [-1, 1]) add(tagMesh(side(s > 0 ? 0.34 : -0.318, 0.022), 'label'));   // the side panels, 2 mm into the body
+  const sl = Math.atan2(0.13, 0.5);   // the screen face leans back by this
+  add(tagMesh(new THREE.BoxGeometry(0.52, 0.42, 0.01).rotateX(-sl).translate(0, 1.30 + 0.004 * Math.sin(sl), 0.185 + 0.004 * Math.cos(sl)), 'glass'));   // the screen, 1 mm into the leaning face
+  add(tagMesh(new THREE.BoxGeometry(0.6, 0.19, 0.01).translate(0, 1.735, 0.302), 'liquid'));   // the lit marquee, 3 mm into the hood's front
+  const yp = z => 0.98 + (0.5 - z) / 0.25 * 0.07;   // the control panel's top at depth z
+  const ct = [new THREE.CylinderGeometry(0.008, 0.008, 0.09, 10).translate(-0.15, yp(0.38) + 0.035, 0.38), new THREE.SphereGeometry(0.022, 14, 10).translate(-0.15, yp(0.38) + 0.09, 0.38)];   // the joystick, from inside the panel
+  for (let i = 0; i < 6; i++) { const z = i < 3 ? 0.4 : 0.34; ct.push(new THREE.CylinderGeometry(0.018, 0.018, 0.03, 16).translate(0.03 + (i % 3) * 0.07, yp(z) + 0.003, z)); }   // the buttons, 1.2 cm out of the panel
+  add(tagMesh(tcMerge(ct), 'foot'));
+  add(sfBox(0.22, 0.22, 0.02, 0, 0.35, 0.355, 'label', 0.004));   // the coin door, 1.5 cm proud
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -23950,6 +23976,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  arcade: mkShape('arcade', ARC_DEF, ARC_PRESETS, ARC_TABS, arcMesh, meshExtent(arcMesh), arcWords, () => false, ARC_ZONES),
   jukebox: mkShape('jukebox', JUKE_DEF, JUKE_PRESETS, JUKE_TABS, jukeMesh, meshExtent(jukeMesh), jukeWords, () => false, JUKE_ZONES),
   satellite: mkShape('satellite', SATL_DEF, SATL_PRESETS, SATL_TABS, satlMesh, meshExtent(satlMesh), satlWords, () => false, SATL_ZONES),
   totem: mkShape('totem', TOTEM_DEF, TOTEM_PRESETS, TOTEM_TABS, totemMesh, meshExtent(totemMesh), totemWords, () => false, TOTEM_ZONES),
@@ -24405,6 +24432,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  arcade: 'arcade cabinet arcade machine video game retro game coin-op joystick pinball 80s gaming',
   jukebox: 'jukebox juke box music machine retro diner records vintage 1950s wurlitzer coin',
   satellite: 'satellite space satellite communications solar panels dish antenna orbit spacecraft probe',
   totem: 'totem pole totem carved pole wood carving thunderbird native tribal bear raven monument',
@@ -24586,7 +24614,7 @@ const CATS = [
   { id: 'lab', grp: 'story', name: 'Science lab', note: 'A microscope, test tubes in a rack, flasks and a beaker, a Bunsen burner under a tripod and a brass armillary sphere.', props: [
     ['microscope', 'Microscope', 'live'], ['testtubes', 'Test tubes', 'live'], ['flasks', 'Lab glassware', 'live'], ['bunsen', 'Bunsen burner', 'live'], ['armillary', 'Armillary sphere', 'live'], ['brain', 'Brain', 'live']] },
   { id: 'games', grp: 'story', name: 'Games', note: 'A Staunton chess set, an 8-ft pool table, a regulation dartboard with darts, cards with poker chips, and dice.', props: [
-    ['chess', 'Chess set', 'live'], ['pooltable', 'Pool table', 'live'], ['dartboard', 'Dartboard', 'live'], ['bowling', 'Bowling', 'live'], ['cards', 'Cards & chips', 'live'], ['dice', 'Dice', 'live'], ['puzzle', 'Puzzle pieces', 'live']] },
+    ['chess', 'Chess set', 'live'], ['pooltable', 'Pool table', 'live'], ['dartboard', 'Dartboard', 'live'], ['bowling', 'Bowling', 'live'], ['cards', 'Cards & chips', 'live'], ['dice', 'Dice', 'live'], ['puzzle', 'Puzzle pieces', 'live'], ['arcade', 'Arcade cabinet', 'live']] },
   { id: 'art', grp: 'story', name: 'Art studio', note: 'An A-frame easel with a stretched canvas, a palette with paint, a jar of brushes, oil paint tubes and a wooden drawing manikin.', props: [
     ['easel', 'Easel', 'live'], ['palette', 'Palette', 'live'], ['brushjar', 'Brush jar', 'live'], ['painttubes', 'Paint tubes', 'live'], ['manikin', 'Drawing manikin', 'live']] },
   { id: 'retro', grp: 'story', name: 'Retro tech', note: 'A typewriter, a rotary dial phone with a coiled cord, a CRT TV, a valve radio and a boombox with tapes.', props: [
