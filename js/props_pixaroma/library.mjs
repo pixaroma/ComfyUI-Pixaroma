@@ -6014,7 +6014,8 @@ function croissantMesh(P) {
   for (let i = 0; i <= NU; i++) { const t = i / NU * 2 - 1, a = t * bend;
     const cx = Math.sin(a) * Rc, cz = Rc - Math.cos(a) * Rc, nx = Math.sin(a), nz = -Math.cos(a), end = Math.sqrt(1 - Math.pow(Math.abs(t), 6));
     // the body thins steadily toward long slim tips (a fat body hid the crescent: curved and straight looked the same)
-    const sw = Math.pow(Math.cos(t * Math.PI / 2), 1.5), band = 0.9 + 0.1 * Math.pow(Math.abs(Math.cos(Math.PI * 3.5 * t)), 0.5);
+    // the rolled segments: deep valleys between round swells (11-28 look pass: at 10 % it read as a smooth dumpling)
+    const sw = Math.pow(Math.cos(t * Math.PI / 2), 1.5), band = 0.74 + 0.26 * Math.pow(Math.abs(Math.cos(Math.PI * 3.5 * t)), 0.45);
     const aw = (0.005 + 0.027 * sw) * S * band * end, ah = (0.004 + 0.02 * sw) * S * band * end;
     for (let j = 0; j <= NV; j++) { const v = j / NV * Math.PI * 2, c = Math.cos(v), s = Math.sin(v);
       pos.push(cx + nx * aw * c, Math.max(ah * s, -ah * 0.55) + ah * 0.55, cz + nz * aw * c); } }
