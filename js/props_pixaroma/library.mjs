@@ -9947,13 +9947,14 @@ function carMesh(P) {
     // the lights: small, in from the corners and low on the face (the nose rounds over its last 5 cm: wide boxes at the
     // corners stuck out as tabs)
     // their height from the body's own top there (the nose slopes down to its tip: at a fixed height they floated over it)
-    add(sfBox(0.08, 0.09, 0.26, L / 2 - 0.04, PL(S.body, L / 2 - 0.06) - 0.12, s * (hw - 0.36), 'label', 0.025));   // a headlight
-    add(sfBox(0.08, S.tl ? 0.22 : 0.1, 0.3, -L / 2 + 0.04, S.tl || PL(S.body, -L / 2 + 0.06) - 0.14, s * (hw - 0.34), 'liquid', 0.025)); }   // a tail light (a van / pickup: a tall cluster at its own height)
+    // (r73) kept out of the last 5.6 cm, where the body closes to a point: there they stood 4-8 cm proud of it
+    add(sfBox(0.08, 0.09, 0.26, L / 2 - 0.07, PL(S.body, L / 2 - 0.06) - 0.15, s * (hw - 0.36), 'label', 0.025));   // a headlight
+    add(sfBox(0.08, S.tl ? 0.22 : 0.1, 0.3, -L / 2 + 0.07, S.tl || PL(S.body, -L / 2 + 0.06) - 0.2, s * (hw - 0.34), 'liquid', 0.025)); }   // a tail light (a van / pickup: a tall cluster at its own height)
   if (S.bed) { for (const s of [-1, 1]) add(sfBox(2.4, 0.36, 0.06, -1.4, 0.86, s * (hw - 0.03), 'cap', 0.02));   // the bed's side walls (from 0.86: on the body's rounded top corner)
     add(sfBox(0.06, 0.36, 2 * hw - 0.02, -2.57, 0.86, 0, 'cap', 0.02)); add(sfBox(2.3, 0.02, 2 * hw - 0.16, -1.38, 0.94, 0, 'foot', 0.005)); }   // the tailgate, the bed floor
   if (P.kind === 'ambulance') { add(sfBox(0.3, 0.12, 1.2, 0.98, 2.12, 0, 'liquid', 0.04));   // the light bar, sunk into the cab's roof shell (top 2.145)
     add(sfBox(3.2, 0.16, 2 * hw + 0.012, -0.82, 1.3, 0, 'liquid', 0.02)); }   // the stripe along both sides of the cargo box only (past x 0.8 the cab is lower: it hung in the air by the door window)
-  add(sfBox(0.1, 0.16, 0.7, L / 2 - 0.04, S.ly - 0.2, 0, 'foot', 0.03));   // the grille
+  add(sfBox(0.1, 0.16, 0.7, L / 2 - 0.07, S.ly - 0.23, 0, 'foot', 0.03));   // the grille (out of the closing tip too, r73)
   for (const ax of S.ax) { add(tagMesh(new THREE.CylinderGeometry(r + 0.05, r + 0.05, 2 * hw + 0.01, 32, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2).translate(ax, r, 0), 'foot'));   // the arch (top half)
     for (const s of [-1, 1]) { const z = s * (hw - 0.098);
       add(tagMesh(new THREE.CylinderGeometry(r, r, 0.22, 32).rotateX(Math.PI / 2).translate(ax, r, z), 'foot'));   // tyre
