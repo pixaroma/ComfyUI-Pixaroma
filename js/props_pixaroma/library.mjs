@@ -9806,6 +9806,27 @@ function bowlingMesh(P) {
   else pin(0, 0);
   return centreGroup(new THREE.Group().add(g));
 }
+// COAT HANGER (42 cm wide, drawn flat with its top toward -z, then stood upright on its bottom bar): a WIRE hanger = one tube (the hook curl, the
+// twist at the neck, the shoulders, the bottom bar, back to the neck); a WOODEN one = curved arms (a closed tube: round
+// caps at the tips), a trouser bar between the tips, a metal hook coming out of the arms' top
+const HANGER_ZONES = 'Zones colours: yellow = the wire / the metal hook, red = the wooden arms and bar.';
+const HANGER_DEF = { kind: 'wire' };
+const HANGER_PRESETS = [['Wire hanger', {}], ['Wooden hanger', { kind: 'wood' }]];
+const HANGER_TABS = [{ id: 'shape', name: 'Hanger', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['wire', 'Wire'], ['wood', 'Wooden']] }] }];
+const hangerWords = P => P.kind === 'wood' ? 'A wooden coat hanger standing upright, hook up: curved wooden arms, a trouser bar, a metal hook.' : 'A wire coat hanger standing upright, hook up: one bent wire forming the shoulders, the bottom bar and the curled hook.';
+function hangerMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  const tube = (pts, y, r, zone, n = 120) => add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(q => new THREE.Vector3(q[0], y, q[1])), false, 'catmullrom', 0.3), n, r, 10, false), zone));
+  const HOOK = [[0.03, -0.088], [0.034, -0.096], [0.032, -0.11], [0.02, -0.118], [0.006, -0.112], [0, -0.095]];
+  if (P.kind === 'wood') { const y = 0.009;
+    tube([[-0.21, 0], [-0.15, -0.022], [-0.08, -0.042], [0, -0.052], [0.08, -0.042], [0.15, -0.022], [0.21, 0]], y, 0.009, 'cap', 80);   // the arms
+    for (const s of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.009, 16, 12).translate(s * 0.21, y, 0), 'cap'));   // round tips
+    add(tagMesh(new THREE.CylinderGeometry(0.005, 0.005, 0.42, 16).rotateZ(Math.PI / 2).translate(0, 0.005, 0.004), 'cap'));   // the trouser bar, tip to tip
+    tube([[0, -0.045], [0, -0.07], ...HOOK.slice().reverse().map(q => [q[0], q[1] + 0.012])], y, 0.0022, 'label', 60); }   // the hook out of the arms' top
+  else tube([...HOOK, [0, -0.072], [-0.02, -0.062], [-0.1, -0.032], [-0.185, -0.002], [-0.2, 0.003], [-0.19, 0.007], [0, 0.007], [0.19, 0.007], [0.2, 0.003], [0.185, -0.002], [0.1, -0.032], [0.02, -0.062], [0.002, -0.07]], 0.0016, 0.0016, 'label', 200);
+  g.rotation.x = Math.PI / 2;   // stood upright, hook up, on its bottom bar (lying flat it read as a line from most views)
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -22621,6 +22642,7 @@ const PROPS = {
   stamp: mkShape('stamp', STAMP_DEF, STAMP_PRESETS, STAMP_TABS, stampMesh, meshExtent(stampMesh), stampWords, () => false, STAMP_ZONES),
   whistle: mkShape('whistle', WHISTLE_DEF, WHISTLE_PRESETS, WHISTLE_TABS, whistleMesh, meshExtent(whistleMesh), whistleWords, () => false, WHISTLE_ZONES),
   bowling: mkShape('bowling', BOWLING_DEF, BOWLING_PRESETS, BOWLING_TABS, bowlingMesh, meshExtent(bowlingMesh), bowlingWords, () => false, BOWLING_ZONES),
+  hanger: mkShape('hanger', HANGER_DEF, HANGER_PRESETS, HANGER_TABS, hangerMesh, meshExtent(hangerMesh), hangerWords, () => false, HANGER_ZONES),
   paperstack: mkShape('paper stack', PAP_DEF, PAP_PRESETS, PAP_TABS, paperStackMesh, meshExtent(paperStackMesh), paperStackWords, () => false, OFFICE_ZONES),
   racket: Object.assign(mkShape('racket', RKT_DEF, RKT_PRESETS, RKT_TABS, racketMesh, meshExtent(racketMesh), racketWords, () => false, SPORT_ZONES), { view: [20, 55] }),
   bat: Object.assign(mkShape('baseball bat', BAT_DEF, BAT_PRESETS, BAT_TABS, batMesh, meshExtent(batMesh), batWords, () => false, SPORT_ZONES), { view: [25, 35] }),
@@ -22903,7 +22925,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   cd: 'disc music', sushi: 'nigiri maki japanese', pizza: 'italian', burger: 'hamburger cheeseburger', croissant: 'pastry bakery breakfast',
   avocado: 'fruit', tomato: 'vegetable', eggs: 'egg carton egg cup boiled breakfast', lightbulb: 'lamp edison filament globe idea', mokapot: 'coffee bialetti stovetop espresso', cheese: 'emmental swiss brie camembert gouda wedge wheel dairy', chocolate: 'candy sweets cocoa', strawberry: 'fruit berry berries', drill: 'power tool driver screwdriver dewalt makita', scissors: 'shears cut office craft', pliers: 'tool pincers knipex', cherries: 'cherry fruit', grapes: 'grape fruit vine wine', cookie: 'biscuit chocolate chip baked', frenchpress: 'coffee cafetiere plunger bodum', knifeblock: 'knives', hairbrush: 'comb brush', toothbrush: 'dental', soap: 'bathroom', belt: 'leather',
   bag: 'handbag purse tote clutch satchel', jewellery: 'jewelry necklace pendant earring earrings hoops studs chain', razor: 'shaving shaver',
-  lunchbox: 'bento lunch box food container', boot: 'boots shoe shoes chelsea ankle footwear', orchid: 'flower flowers phalaenopsis houseplant plant',
+  lunchbox: 'bento lunch box lunchbox school food container', boot: 'boots shoe shoes chelsea ankle footwear', orchid: 'flower flowers phalaenopsis houseplant plant',
   whisk: 'whip beater balloon baking kitchen', banana: 'banana fruit tropical yellow', skates: 'skates ice skating figure hockey blade winter', tapemeasure: 'measuring tape tape rule ruler stanley tool',
   grater: 'cheese grater shredder zester kitchen', colander: 'strainer sieve pasta drainer kitchen',
   creamjar: 'cosmetic jar moisturiser moisturizer face cream skincare pot', compact: 'powder compact mirror makeup cosmetics',
@@ -23031,6 +23053,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   stamp: 'stamp rubber stamp ink pad office seal approved post stationery',
   whistle: 'whistle coach referee sport gym pe teacher lanyard',
   bowling: 'bowling bowling pin pins skittle ball strike alley lane sport game',
+  hanger: 'hanger coat hanger clothes hanger wire wooden closet wardrobe laundry',
   sloth: 'sloth hanging branch upside down slow lazy rainforest jungle claws cute animal figurine stand',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
@@ -23099,7 +23122,7 @@ const CATS = [
     ['officechair', 'Office chair', 'live'], ['filingcabinet', 'Filing cabinet', 'live'], ['whiteboard', 'Whiteboard', 'live'], ['stapler', 'Stapler', 'live'], ['paperstack', 'Paper stack', 'live'], ['clipboard', 'Clipboard', 'live'], ['stamp', 'Rubber stamp', 'live'], ['whistle', 'Whistle', 'live'],
     ['calculator', 'Calculator', 'live'], ['tapedisp', 'Tape dispenser', 'live'], ['holepunch', 'Hole punch', 'live'], ['binder', 'Ring binder', 'live'], ['lettertray', 'Letter tray', 'live']] },
   { id: 'clean', grp: 'home', name: 'Cleaning & laundry', note: 'Broom, mop and bucket, laundry basket, ironing board and vacuum at real sizes.', props: [
-    ['broom', 'Broom', 'live'], ['mopbucket', 'Mop & bucket', 'live'], ['laundry', 'Laundry basket', 'live'], ['ironing', 'Ironing board', 'live'], ['vacuum', 'Vacuum cleaner', 'live'], ['sponge', 'Sponge', 'live']] },
+    ['broom', 'Broom', 'live'], ['mopbucket', 'Mop & bucket', 'live'], ['laundry', 'Laundry basket', 'live'], ['hanger', 'Coat hanger', 'live'], ['ironing', 'Ironing board', 'live'], ['vacuum', 'Vacuum cleaner', 'live'], ['sponge', 'Sponge', 'live']] },
   { id: 'pets', grp: 'home', name: 'Pets', note: 'Dog bed, cat tree, aquarium, bird cage and dog house at real sizes.', props: [
     ['dogbed', 'Dog bed', 'live'], ['cattree', 'Cat tree', 'live'], ['aquarium', 'Aquarium', 'live'], ['birdcage', 'Bird cage', 'live'], ['doghouse', 'Dog house', 'live'], ['dogbone', 'Dog bone', 'live']] },
   { id: 'nursery', grp: 'home', name: 'Nursery', note: 'A crib with real slat gaps and a mobile, a coach-built pram, a wooden high chair, a rocking horse on bow rockers and a teddy bear.', props: [
