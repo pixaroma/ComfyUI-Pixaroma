@@ -12076,6 +12076,43 @@ function thimbleMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) { const m = tcMerge(parts[z]).scale(0.001, 0.001, 0.001); if (P.pose === 'side') m.rotateZ(-Math.PI / 2 - al); g.add(tagMesh(m, z)); }
   return centreGroup(new THREE.Group().add(g));
 }
+// WORKBENCH (REAL size: a woodworker's bench 1.6 m long, 0.62 m deep, 0.88 m high, an 80 mm laminated top, 90 mm
+// square legs set 16 cm in from the ends, aprons under the top's long edges, stretchers 12 cm up with a shelf on the end
+// ones): a wooden face vise hangs on the front left (a 40 x 20 cm jaw open 2 cm, its steel screw into the leg, two guide
+// bars, a hub and a sliding handle bar hanging down), with bench dogs in a line along the front; or an engineer's metal
+// vise bolted on the top's front right, its jaws 2.5 cm open, its screw and handle 10 cm past the edge
+const WBH_ZONES = 'Zones colours: yellow = the top and aprons, red = the legs, stretchers and shelf, purple = the wooden vise jaw, blue = the metal parts, green = the bench dogs.';
+const WBH_DEF = { len: 1.6, vise: 'wood' };
+const WBH_PRESETS = [['Workbench with a wooden vise', {}], ['Workbench with a metal vise', { vise: 'metal' }], ['Plain workbench', { vise: 'none', len: 1.4 }]];
+const WBH_TABS = [{ id: 'shape', name: 'Workbench', rows: [srow('len', 'Length', 1.2, 2.4, 0.05), { k: 'vise', l: 'Vise', type: 'choice', opts: [['wood', 'Wooden, front'], ['metal', 'Metal, on top'], ['none', 'None']] }] }];
+const workbenchWords = P => `A sturdy wooden woodworking workbench with a thick top and a low shelf${P.vise === 'wood' ? ', a wooden face vise at the front and bench dogs' : P.vise === 'metal' ? ', a metal bench vise bolted on top' : ''}.`;
+function workbenchMesh(P) {
+  const L = P.len, D = 0.62, H = 0.88, T = 0.08, lx = L / 2 - 0.16, lz = 0.23, parts = { label: [], cap: [], liquid: [], glass: [], foot: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const box = (w, h, d, x, y, z, zone, b = 0.004) => parts[zone].push(sfBox(w, h, d, x, y, z, zone, b).geometry);
+  const rod = (r, a, b, seg = 16) => { const d = b.clone().sub(a), len = d.length(); return new THREE.CylinderGeometry(r, r, len, seg).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); };
+  box(L, T, D, 0, H - T, 0, 'label', 0.006);   // the top
+  for (const s of [-1, 1]) box(L - 0.02, 0.14, 0.03, 0, H - T - 0.14 + 0.002, s * (lz + 0.045 + 0.014), 'label');   // the aprons, 1 mm into the legs' faces, 2 mm into the top
+  for (const x of [-lx, lx]) for (const z of [-lz, lz]) box(0.09, H - T + 0.002, 0.09, x, 0, z, 'cap');   // the legs
+  for (const x of [-lx, lx]) box(0.05, 0.08, 2 * lz, x, 0.12, 0, 'cap');   // the end stretchers, their ends in the legs
+  for (const z of [-lz, lz]) box(2 * lx, 0.08, 0.04, 0, 0.12, z, 'cap');   // the long stretchers
+  box(2 * lx + 0.04, 0.022, 2 * lz - 0.1, 0, 0.198, 0, 'cap');   // the shelf on the end stretchers, between the legs
+  if (P.vise === 'wood') { const xj = -L / 2 + 0.2, zf = D / 2, zb = zf + 0.02, zt = zb + 0.07, yc = H - 0.1;   // zf = the top's front edge (the apron's face is 6 mm behind it)
+    box(0.4, 0.2, 0.07, xj, H - 0.2, (zb + zt) / 2, 'liquid', 0.006);   // the jaw, its top flush with the bench top
+    parts.glass.push(rod(0.016, V(xj, yc, zf - 0.07), V(xj, yc, zt + 0.045)), new THREE.CylinderGeometry(0.04, 0.04, 0.033, 24).rotateX(Math.PI / 2).translate(xj, yc, zt + 0.0135));   // the screw (into the leg) and its hub on the jaw
+    for (const dx of [-0.13, 0.13]) parts.glass.push(rod(0.012, V(xj + dx, yc, zf - 0.025), V(xj + dx, yc, zt + 0.004)));   // the guide bars into the apron
+    parts.glass.push(rod(0.012, V(xj, yc - 0.28, zt + 0.02), V(xj, yc + 0.06, zt + 0.02)), new THREE.SphereGeometry(0.022, 16, 12).translate(xj, yc - 0.28, zt + 0.02), new THREE.SphereGeometry(0.022, 16, 12).translate(xj, yc + 0.06, zt + 0.02));   // the handle bar through the hub, slid down, a knob at each end
+    for (const x of [xj, 0.05, 0.4]) box(0.02, 0.06, 0.02, x * (x === xj ? 1 : L / 1.6), H - 0.04, x === xj ? (zb + zt) / 2 : zf - 0.06, 'foot', 0.002); }   // bench dogs, 2 cm up: one in the jaw, two in the top on its line
+  if (P.vise === 'metal') { const xv = L / 2 - 0.3, zv = D / 2 - 0.1, y0 = H;
+    box(0.16, 0.022, 0.16, xv, y0 - 0.002, zv - 0.03, 'glass', 0.006);   // the base plate
+    for (const dx of [-0.06, 0.06]) for (const dz of [-0.06, 0.06]) parts.glass.push(new THREE.CylinderGeometry(0.009, 0.009, 0.012, 6).translate(xv + dx, y0 + 0.022, zv - 0.03 + dz));   // its bolt heads
+    box(0.09, 0.06, 0.26, xv, y0 + 0.018, zv + 0.02, 'glass', 0.008);   // the body and slide
+    box(0.15, 0.07, 0.05, xv, y0 + 0.07, zv - 0.06, 'glass', 0.006); box(0.15, 0.07, 0.05, xv, y0 + 0.07, zv + 0.015, 'glass', 0.006);   // the fixed and the moving jaw, 2.5 cm apart
+    box(0.07, 0.025, 0.045, xv, y0 + 0.07, zv - 0.1025, 'glass', 0.004);   // the anvil behind the fixed jaw, 5 mm into it
+    parts.glass.push(rod(0.011, V(xv, y0 + 0.048, zv + 0.12), V(xv, y0 + 0.048, zv + 0.2)), new THREE.CylinderGeometry(0.02, 0.02, 0.03, 20).rotateX(Math.PI / 2).translate(xv, y0 + 0.048, zv + 0.195),
+      rod(0.0075, V(xv - 0.12, y0 + 0.048, zv + 0.195), V(xv + 0.12, y0 + 0.048, zv + 0.195)), ...[-0.12, 0.12].map(dx => new THREE.SphereGeometry(0.014, 14, 10).translate(xv + dx, y0 + 0.048, zv + 0.195))); }   // the screw, its hub and the handle bar
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -25071,6 +25108,7 @@ const PROPS = {
   bongos: mkShape('bongos', BNG_DEF, BNG_PRESETS, BNG_TABS, bongosMesh, meshExtent(bongosMesh), bongosWords, () => false, BNG_ZONES),
   yarn: mkShape('yarn ball', YRN_DEF, YRN_PRESETS, YRN_TABS, yarnMesh, meshExtent(yarnMesh), yarnWords, () => false, YRN_ZONES),
   thimble: mkShape('thimble', THB_DEF, THB_PRESETS, THB_TABS, thimbleMesh, meshExtent(thimbleMesh), thimbleWords, () => false, THB_ZONES),
+  workbench: mkShape('workbench', WBH_DEF, WBH_PRESETS, WBH_TABS, workbenchMesh, meshExtent(workbenchMesh), workbenchWords, () => false, WBH_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25655,6 +25693,7 @@ TAGS.xylophone = 'xylophone glockenspiel marimba percussion instrument toy music
 TAGS.bongos = 'bongos bongo drums hand drum percussion latin cuban salsa music instrument pair';
 TAGS.yarn = 'yarn ball wool knitting needles crochet skein thread craft hobby cozy grandma';
 TAGS.thimble = 'thimble sewing needlework finger cap metal porcelain tailor seamstress craft';
+TAGS.workbench = 'workbench work bench woodworking carpenter joiner vise vice workshop garage table shop';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -25763,7 +25802,7 @@ const CATS = [
     ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live'], ['kangaroo', 'Kangaroo', 'live'], ['mallard', 'Duck', 'live'], ['lizard', 'Lizard', 'live'], ['eagle', 'Eagle', 'live'], ['dragon', 'Dragon', 'live'], ['fish', 'Fish', 'live'], ['seal', 'Seal', 'live'], ['llama', 'Llama', 'live'], ['raccoon', 'Raccoon', 'live'], ['peacock', 'Peacock', 'live'], ['pelican', 'Pelican', 'live'], ['toucan', 'Toucan', 'live'], ['otter', 'Otter', 'live'], ['beaver', 'Beaver', 'live'], ['moose', 'Moose', 'live'], ['bison', 'Bison', 'live'], ['hamster', 'Hamster', 'live'], ['chameleon', 'Chameleon', 'live'], ['mole', 'Mole', 'live'], ['dragonfly', 'Dragonfly', 'live'], ['gorilla', 'Gorilla', 'live'], ['sloth', 'Sloth', 'live'],
     ['penguin', 'Penguin', 'live'], ['whale', 'Whale', 'live'], ['shark', 'Shark', 'live'], ['octopus', 'Octopus', 'live'], ['jellyfish', 'Jellyfish', 'live'], ['seahorse', 'Seahorse', 'live'], ['crab', 'Crab', 'live'], ['lobster', 'Lobster', 'live'], ['starfish', 'Starfish', 'live']] },   // the sea animals and the penguin stay in Beach / Toys too (a prop may be in two categories)
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
-    ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
+    ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['workbench', 'Workbench', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
     ['canyon', 'Canyon', 'test'], ['corridor', 'Corridor', 'test'], ['ftower', 'Tower', 'test'], ['plateau', 'Plateau', 'test']] },
   { id: 'wheels', grp: 'story', name: 'Wheels & travel', note: 'Bicycle, suitcase, kick scooter, motorcycle, cars, vans, a bus, a fire truck, building-site machines, a helicopter and a shopping cart at real sizes.', props: [
