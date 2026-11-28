@@ -12314,7 +12314,7 @@ function baublesMesh(P) {
     if (ribbed) { const p = s.attributes.position; for (let i = 0; i < p.count; i++) { const px = p.getX(i), pz = p.getZ(i), k = 1 + 0.05 * Math.cos(12 * Math.atan2(pz, px)) * Math.hypot(px, pz) / R; p.setXYZ(i, px * k, p.getY(i), pz * k); } s.computeVertexNormals(); }   // 12 soft ribs, fading to the poles
     parts.label.push(s.translate(x, y0 + R, z)); parts.glass.push(...cap(y0 + 2 * R).map(g => g.translate(x, 0, z))); };
   const drop = (x, z) => { const pr = []; for (let i = 0; i <= 48; i++) { const u = i / 48; pr.push(V2(i === 0 || i === 48 ? 0 : 28 * Math.sin(Math.PI * u ** 1.6), 80 * u)); }   // a teardrop: a long point below, round above, widest at 52 mm
-    const lie = g => g.rotateZ(-Math.PI / 2).translate(x - 40, 28, z); parts.label.push(lie(new THREE.LatheGeometry(pr, 48))); parts.glass.push(...cap(80).map(lie)); };   // lying along x on its widest part
+    const lie = g => g.rotateZ(-Math.PI / 2).translate(x - 40, 28, z); parts.label.push(lie(new THREE.LatheGeometry(pr, 48))); parts.glass.push(...cap(77).map(lie)); };   // lying along x on its widest part; the cap 3 mm lower than the tip (at 80 its rim hovered 2.5 mm over the glass's shoulder)
   if (P.set === 'one') ball(35, false, 0, 0);
   else if (P.set === 'group') { ball(35, false, 0, 0); ball(30, false, 85, 20); ball(25, false, -75, 30); ball(30, true, -10, -80); drop(10, 85); }
   else { const c = 72, t = 3, H = 45, W = 3 * c + 4 * t, D = 2 * c + 3 * t;   // the box: floor, walls, dividers
