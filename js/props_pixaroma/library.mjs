@@ -21418,7 +21418,9 @@ function pelicanGeo() {
     const wing = sdMin(sdEllF(x, y, z, -0.01, 0.075, 0.014, 0.04, 0.018, 0.0075), sdRConeF(x, y, z, [-0.038, 0.072, 0.014], [-0.064, 0.064, 0.01], 0.0075, 0.0035), 0.006);
     let bill = sdRConeF(x, sq(y), z, [0.056, sq(0.1305), 0], [0.112, sq(0.1185), 0], 0.0058, 0.0032) / SQ;   // the flat upper bill
     bill = sdMin(bill, Math.sqrt((x - 0.1125) ** 2 + (y - 0.1163) ** 2 + z * z) - 0.0028, 0.002);   // its hook
-    bill = sdMin(bill, sdMin(sdEllF(x, y, z, 0.082, 0.1145, 0, 0.03, 0.0068, 0.0052), sdEllF(x, y, z, 0.06, 0.1125, 0, 0.012, 0.008, 0.006), 0.006), 0.004);   // the throat pouch, long and slim
+    // the throat pouch, long and slim; its top up AT the bill, its bottom where it was (r65: only its front touched the
+    // bill, a 2-5.6 mm slot ran under the bill's rear half and the head)
+    bill = sdMin(bill, sdMin(sdEllF(x, y, z, 0.082, 0.1175, 0, 0.03, 0.0098, 0.0052), sdEllF(x, y, z, 0.06, 0.117, 0, 0.012, 0.0125, 0.006), 0.006), 0.004);
     let legs = sdRConeF(x, y0, z, [0, 0.038, 0.01], [0.004, 0.006, 0.012], 0.0038, 0.003);
     if (y0 < 0.01) legs = sdMin(legs, sdEllF(x, y0, z, 0.014, 0.0025, 0.013, 0.012, 0.0025, 0.009), 0.003);   // a webbed foot
     return { body, wing, bill, legs }; };
