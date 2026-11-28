@@ -10920,6 +10920,36 @@ function totemMesh() {
   add(tagMesh(tcMerge(wf), 'glass'));
   return centreGroup(new THREE.Group().add(g));
 }
+// SATELLITE (REAL size, a communications satellite standing on its four thruster nozzles: a foil-wrapped body 1.4 x
+// 1.6 x 1.4 m, two solar wings of three panels each (a cell grid on their faces, a spar behind), a parabolic dish 1.5 m
+// across on the front (+z) with its feed held by three struts, an antenna mast on top). Wingspan about 9.4 m
+const SATL_ZONES = 'Zones colours: purple = the foil-wrapped body, blue = the solar panels, yellow = the cell grid, spars and yokes, red = the dish, green = the nozzles, feed, struts and antenna.';
+const SATL_DEF = {};
+const SATL_PRESETS = [['Satellite', {}]];
+const SATL_TABS = [{ id: 'shape', name: 'Satellite', rows: [] }];
+const satlWords = () => 'A communications satellite: a box-shaped body wrapped in gold foil, two long solar panel wings, a large dish antenna with its feed, an antenna mast and thruster nozzles.';
+function satlMesh() {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, yc = 1.15;
+  const tube = (a, b, r, zone, hs) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), L = d.length();
+    return add(tagMesh(new THREE.CylinderGeometry(r, r, L, 12, hs || 1).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2), zone)); };
+  for (const x of [-0.45, 0.45]) for (const z of [-0.45, 0.45]) add(tagMesh(new THREE.CylinderGeometry(0.04, 0.1, 0.36, 20).translate(x, 0.18, z), 'foot'));   // the nozzles, standing on their bells, 1 cm into the body
+  add(sfBox(1.4, 1.6, 1.4, 0, 0.35, 0, 'liquid', 0.02));   // the body (y 0.35 .. 1.95)
+  const pn = [], gr = [];
+  for (const s of [-1, 1]) { tube([s * 0.6, yc, -0.044], [s * 4.6, yc, -0.044], 0.03, 'label', 40);   // the spar, from inside the body along the panels' backs (1 mm into them), ending inside the last panel; 40 rings along it so its points fall inside the panels
+    for (let k = 0; k < 3; k++) { const xc = s * (1.0 + 0.6 + k * 1.24); pn.push(new THREE.BoxGeometry(1.2, 1.0, 0.03).translate(xc, yc, 0));   // a panel
+      for (const dx of [-0.3, 0, 0.3]) gr.push(new THREE.BoxGeometry(0.012, 0.98, 0.008).translate(xc + dx, yc, 0.016));   // its cell grid, 1 mm into its face
+      for (const dy of [-0.25, 0.25]) gr.push(new THREE.BoxGeometry(1.18, 0.012, 0.008).translate(xc, yc + dy, 0.016)); } }
+  add(tagMesh(tcMerge(pn), 'glass')); add(tagMesh(tcMerge(gr), 'label'));
+  const dp = []; for (let i = 0; i <= 20; i++) { const r = 0.75 * i / 20; dp.push(new THREE.Vector2(Math.max(r, 0.001), r * r / 1.8)); }
+  for (let i = 20; i >= 0; i--) { const r = 0.75 * i / 20; dp.push(new THREE.Vector2(Math.max(r, 0.001), r * r / 1.8 + 0.02)); }   // the dish's 2 cm shell, back down its inside
+  const dish = geo => geo.rotateX(Math.PI / 2).translate(0, 1.25, 0.85);   // opening toward +z, its vertex at z 0.85
+  add(tagMesh(dish(new THREE.LatheGeometry(dp, 64)), 'cap'));
+  tube([0, 1.25, 0.68], [0, 1.25, 0.87], 0.06, 'foot');   // the dish's mount, from inside the body into the dish's back
+  const fz = 0.85 + 0.45; add(tagMesh(new THREE.CylinderGeometry(0.04, 0.05, 0.14, 16).rotateX(Math.PI / 2).translate(0, 1.25, fz), 'foot'));   // the feed at the focus
+  for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3; tube([0.74 * Math.cos(a), 1.25 + 0.74 * Math.sin(a), 0.85 + 0.74 * 0.74 / 1.8 + 0.01], [0, 1.25, fz], 0.012, 'foot'); }   // its struts, from the rim into the feed
+  tube([0.4, 1.94, -0.4], [0.4, 2.6, -0.4], 0.015, 'foot'); add(tagMesh(new THREE.ConeGeometry(0.04, 0.12, 12).translate(0.4, 2.65, -0.4), 'foot'));   // the antenna mast and its tip
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -23893,6 +23923,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  satellite: mkShape('satellite', SATL_DEF, SATL_PRESETS, SATL_TABS, satlMesh, meshExtent(satlMesh), satlWords, () => false, SATL_ZONES),
   totem: mkShape('totem', TOTEM_DEF, TOTEM_PRESETS, TOTEM_TABS, totemMesh, meshExtent(totemMesh), totemWords, () => false, TOTEM_ZONES),
   gazebo: mkShape('gazebo', GAZ_DEF, GAZ_PRESETS, GAZ_TABS, gazMesh, meshExtent(gazMesh), gazWords, () => false, GAZ_ZONES),
   silo: mkShape('silo', SILO_DEF, SILO_PRESETS, SILO_TABS, siloMesh, meshExtent(siloMesh), siloWords, () => false, SILO_ZONES),
@@ -24346,6 +24377,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  satellite: 'satellite space satellite communications solar panels dish antenna orbit spacecraft probe',
   totem: 'totem pole totem carved pole wood carving thunderbird native tribal bear raven monument',
   gazebo: 'gazebo pavilion garden pavilion bandstand summerhouse belvedere hexagonal roof garden park',
   silo: 'silo grain silo farm tower storage concrete dome agriculture feed',
@@ -24586,7 +24618,7 @@ const CATS = [
   { id: 'tailor', grp: 'story', name: 'Tailor shop', note: 'A sewing machine, a dress form, a thread rack, a clothes rail and a cutting table.', props: [
     ['sewingmachine', 'Sewing machine', 'live'], ['dressform', 'Dress form', 'live'], ['threadrack', 'Thread rack', 'live'], ['clothesrail', 'Clothes rail', 'live'], ['cuttingtable', 'Cutting table', 'live']] },
   { id: 'observatory', grp: 'story', name: 'Observatory', note: 'A telescope, an orrery, a celestial globe, an astrolabe, a meteorite and a landed flying saucer.', props: [
-    ['telescope', 'Telescope', 'live'], ['orrery', 'Orrery', 'live'], ['celestialglobe', 'Celestial globe', 'live'], ['astrolabe', 'Astrolabe', 'live'], ['meteorite', 'Meteorite', 'live'], ['binoculars', 'Binoculars', 'live'], ['ufo', 'Flying saucer', 'live']] },
+    ['telescope', 'Telescope', 'live'], ['orrery', 'Orrery', 'live'], ['celestialglobe', 'Celestial globe', 'live'], ['astrolabe', 'Astrolabe', 'live'], ['meteorite', 'Meteorite', 'live'], ['binoculars', 'Binoculars', 'live'], ['satellite', 'Satellite', 'live'], ['ufo', 'Flying saucer', 'live']] },
   { id: 'pottery', grp: 'story', name: 'Pottery studio', note: 'A pottery wheel, a kiln, clay pots, a wedging table and a ware rack.', props: [
     ['potterswheel', 'Pottery wheel', 'live'], ['kiln', 'Kiln', 'live'], ['claypots', 'Clay pots', 'live'], ['wedgingtable', 'Wedging table', 'live'], ['warerack', 'Ware rack', 'live']] },
   { id: 'bakery', grp: 'story', name: 'Bakery', note: 'A bread rack, a stand mixer, a dough table, a bread oven and flour sacks.', props: [
