@@ -18581,6 +18581,50 @@ function penguinMesh(P) {
   if (P.count === 'two') { const b = one(); b.scale.setScalar(0.85); b.rotation.y = -0.1; b.position.set(-0.02, 0, -0.085); g.add(b); }
   return centreGroup(new THREE.Group().add(g));
 }
+// TURTLE (a tortoise figurine, shell 16 cm long, facing +x): the SHELL a dome on the welded icosphere (a flat belly
+// plate under it, the rim flared a little), its scutes = grooves along the edges of a Voronoi pattern of 13 scute
+// centres (5 down the middle, 4 each side), done per vertex (cheap, no slope limit); the BODY one field (head on a
+// neck, four stubby legs, a short tail, a core hidden in the shell) coming out from under the rim; eyes separate
+const TURTLE_ZONES = 'Zones colours: red = the shell, blue = the head, legs and tail, green = the eyes.';
+const TURTLE_DEF = { head: 'out' };
+const TURTLE_PRESETS = [['Turtle', {}], ['Turtle, head tucked in', { head: 'in' }]];
+const TURTLE_TABS = [{ id: 'shape', name: 'Turtle', rows: [{ k: 'head', l: 'Head', type: 'choice', opts: [['out', 'Out'], ['in', 'Tucked in']] }] }];
+const turtleWords = P => `A tortoise with a high domed shell made of plates, ${P.head === 'in' ? 'its head tucked in under the shell' : 'its head stretched out'}, four stubby legs and a short tail.`;
+const TURTLE_GEO = {};
+function turtleShell() {
+  if (TURTLE_GEO.shell) return TURTLE_GEO.shell;
+  const U = brainSphere(), n = U.pos.length / 3, P = new Float32Array(n * 3), top = new Float32Array(n), S = [];
+  for (const x of [-0.05, -0.025, 0, 0.025, 0.05]) S.push([x, 0]);
+  for (const x of [-0.036, -0.012, 0.012, 0.036]) for (const z of [-0.036, 0.036]) S.push([x, z]);
+  for (let i = 0; i < n; i++) { const x = U.pos[i * 3], y = U.pos[i * 3 + 1], z = U.pos[i * 3 + 2], fl = 1 + 0.05 * Math.exp(-((y / 0.15) ** 2));
+    P[i * 3] = 0.08 * x * fl; P[i * 3 + 1] = (y >= 0 ? 0.048 * y : 0.008 * y) + 0.03; P[i * 3 + 2] = 0.062 * z * fl; top[i] = clamp(y * 5, 0, 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(U.idx.slice()); g.computeVertexNormals();
+  const N = g.attributes.normal;
+  for (let i = 0; i < n; i++) { const x = P[i * 3], z = P[i * 3 + 2]; let d1 = Infinity, d2 = Infinity;
+    for (const [sx, sz] of S) { const d = Math.hypot(x - sx, z - sz); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
+    const d = -0.0016 * Math.exp(-(((d2 - d1) / 0.0028) ** 2)) * top[i];   // a groove along every scute edge
+    P[i * 3] += N.getX(i) * d; P[i * 3 + 1] += N.getY(i) * d; P[i * 3 + 2] += N.getZ(i) * d; }
+  g.attributes.position.needsUpdate = true; g.computeVertexNormals();
+  return (TURTLE_GEO.shell = g);
+}
+function turtleBody(out) {
+  const key = out ? 'out' : 'in'; if (TURTLE_GEO[key]) return TURTLE_GEO[key];
+  const hx = out ? 0.098 : 0.072, f = (x, y, z0) => { const z = Math.abs(z0);
+    let d = sdEllF(x, y, z, 0, 0.026, 0, 0.066, 0.013, 0.05);   // the core, hidden in the shell
+    d = sdMin(d, sdConeF(x, y, z, [0.05, 0.026, 0], [hx - 0.013, 0.03, 0], 0.013, 0.012), 0.01);   // the neck
+    d = sdMin(d, sdEllF(x, y, z, hx, 0.031, 0, 0.022, 0.015, 0.016), 0.008);   // the head
+    for (const sx of [1, -1]) d = sdMin(d, sdConeF(x, y, z, [sx * 0.045, 0.022, 0.044], [sx * 0.058, 0.006, 0.06], 0.012, 0.0105), 0.008);   // the legs
+    d = sdMin(d, sdConeF(x, y, z, [-0.065, 0.022, 0], [-0.092, 0.012, 0], 0.008, 0.0025), 0.006);   // the tail
+    return sdMax(d, -y, 0.002); };
+  const body = sdNets(f, [-0.104, -0.004, -0.08], [0.128, 0.055, 0.08], 0.002);
+  const eyes = tcMerge([-1, 1].map(s => new THREE.SphereGeometry(0.0034, 12, 9).translate(hx + 0.011, 0.038, s * 0.0105)));
+  return (TURTLE_GEO[key] = { body, eyes });
+}
+function turtleMesh(P) {
+  const out = P.head !== 'in', B = turtleBody(out), g = new THREE.Group(), s = tagMesh(turtleShell().clone(), 'cap'), b = tagMesh(B.body.clone(), 'glass');
+  s.userData.noSoft = true; b.userData.noSoft = true; g.add(s, b, tagMesh(B.eyes.clone(), 'foot'));
+  g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -18831,6 +18875,7 @@ const PROPS = {
   coral: Object.assign(mkShape('coral', CORAL_DEF, CORAL_PRESETS, CORAL_TABS, coralMesh, meshExtent(coralMesh), coralWords, () => false, CORAL_ZONES), { view: [30, 30] }),
   brain: Object.assign(mkShape('brain', BRAIN_DEF, BRAIN_PRESETS, BRAIN_TABS, brainMesh, meshExtent(brainMesh), brainWords, () => false, BRAIN_ZONES), { view: [40, 25] }),
   octopus: Object.assign(mkShape('octopus', OCTO_DEF, OCTO_PRESETS, OCTO_TABS, octoMesh, meshExtent(octoMesh), octoWords, () => false, OCTO_ZONES), { view: [25, 40] }),
+  turtle: Object.assign(mkShape('turtle', TURTLE_DEF, TURTLE_PRESETS, TURTLE_TABS, turtleMesh, meshExtent(turtleMesh), turtleWords, () => false, TURTLE_ZONES), { view: [25, 30] }),
   penguin: Object.assign(mkShape('penguin', PENGUIN_DEF, PENGUIN_PRESETS, PENGUIN_TABS, penguinMesh, meshExtent(penguinMesh), penguinWords, () => false, PENGUIN_ZONES), { view: [20, 15] }),
   lollipop: Object.assign(mkShape('lollipop', LOLLI_DEF, LOLLI_PRESETS, LOLLI_TABS, lolliMesh, meshExtent(lolliMesh), lolliWords, () => false, LOLLI_ZONES), { view: [20, 55] }),
   scarf: Object.assign(mkShape('scarf', SCARF_DEF, SCARF_PRESETS, SCARF_TABS, scarfMesh, meshExtent(scarfMesh), scarfWords, () => false, SCARF_ZONES), { view: [15, 45] }),
@@ -19250,6 +19295,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   coral: 'coral corals reef brain coral staghorn branching sea ocean marine underwater aquarium',
   brain: 'brain brains human anatomy anatomical model science biology medical medicine mind thinking neuroscience organ cerebrum',
   octopus: 'octopus octopuses octopi tentacles tentacle sea creature animal ocean marine seafood suckers',
+  turtle: 'turtle turtles tortoise tortoises shell reptile animal figurine garden pet slow',
   penguin: 'penguin penguins bird animal figurine antarctic ice cold winter cute toy',
   lollipop: 'lollipop lollipops lolly sucker candy sweets sweet swirl sugar dessert treat',
   scarf: 'scarf scarves muffler knitted knit wool winter clothing clothes fringe neck warm',
@@ -19366,7 +19412,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
