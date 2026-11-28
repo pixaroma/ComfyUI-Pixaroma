@@ -19198,6 +19198,42 @@ function jellyMesh(P) {
   else out.add(jellyOne(rand));
   return centreGroup(new THREE.Group().add(out));
 }
+// SEAHORSE (a figurine 16 cm tall, facing +x, standing on its curled tail): one field, squeezed 1.35 x in z (a seahorse
+// is flat side to side; the result / 1.35 keeps the slope): the body a chain resampled along a curve (head, neck, a
+// bulging belly, the tail curling forward into a spiral on the floor), a tube snout, a crown of small spikes, a dorsal
+// fin, fine body rings (0.4 mm: slope 0.42 on top of 1). Eyes separate. Or two facing, snout to snout
+const HORSE_ZONES = 'Zones colours: blue = the seahorse, red = the eyes.';
+const HORSE_DEF = { count: 'one' };
+const HORSE_PRESETS = [['Seahorse', {}], ['Two seahorses', { count: 'two' }]];
+const HORSE_TABS = [{ id: 'shape', name: 'Seahorse', rows: [{ k: 'count', l: 'Seahorses', type: 'choice', opts: [['one', 'One'], ['two', 'Two, facing']] }] }];
+const horseWords = P => `${P.count === 'two' ? 'Two seahorse figurines facing each other snout to snout' : 'A seahorse figurine'} standing upright on a curled tail: a horse-like head with a long tube snout and a small crown, a curved neck, a round belly, a ringed body and a little back fin.`;
+const HORSE_GEO = {};
+function seahorseGeo() {
+  if (HORSE_GEO.body) return HORSE_GEO;
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), K = 1.35;
+  const C = [[0.012, 0.142, 0.0105], [0.001, 0.124, 0.0088], [0.0, 0.1, 0.0125], [0.006, 0.074, 0.0155], [0.0, 0.048, 0.012], [-0.008, 0.028, 0.0085], [-0.006, 0.012, 0.0062], [0.006, 0.0058, 0.0052], [0.016, 0.012, 0.0045], [0.014, 0.022, 0.0038], [0.006, 0.022, 0.0032]];
+  const cv = new THREE.CatmullRomCurve3(C.map(p => V3(p[0], p[1], 0))), S = [], N = 50;
+  for (let i = 0; i <= N; i++) { const s = i / N * (C.length - 1), i0 = Math.min(C.length - 2, Math.floor(s)), p = cv.getPoint(i / N); S.push([p.x, p.y, 0, C[i0][2] + (C[i0 + 1][2] - C[i0][2]) * sstep(0, 1, s - i0)]); }
+  const g0 = (x, y, z) => { let d = Infinity; for (let i = 1; i < S.length; i++) d = Math.min(d, sdConeF(x, y, z, S[i - 1], S[i], S[i - 1][3], S[i][3]));
+    d = sdMin(d, sdConeF(x, y, z, [0.016, 0.142, 0], [0.043, 0.135, 0], 0.0046, 0.0036), 0.004);   // the snout
+    d = sdMin(d, sdEllF(x, y, z, 0.0445, 0.135, 0, 0.0022, 0.0042, 0.0042), 0.002);   // its flared tip
+    for (const [cx, cy, h] of [[0.006, 0.153, 0.007], [0.012, 0.152, 0.006], [0.0, 0.15, 0.006]]) d = sdMin(d, sdConeF(x, y, z, [cx, cy - 0.004, 0], [cx - 0.002, cy + h, 0], 0.0028, 0.0009), 0.002);   // the crown
+    d = sdMin(d, sdEllF(x, y, z, -0.012, 0.072, 0, 0.0075, 0.012, 0.0025), 0.003);   // the dorsal fin
+    if (y > 0.03 && y < 0.118) d -= 0.0004 * Math.abs(Math.sin(y * Math.PI / 0.0055));   // body rings
+    return d; };
+  const f = (x, y, z) => sdMax(g0(x, y, z * K) / K, -y, 0.0015);
+  const body = sdNets(f, [-0.028, -0.004, -0.022], [0.056, 0.168, 0.022], 0.0013);
+  const hc = V3(0.014, 0.142, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.25, 0.3, 0.92 * s).normalize(); let a = 0, b = 0.03;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
+    const c = hc.clone().addScaledVector(e, a - 0.0008); return new THREE.SphereGeometry(0.0024, 12, 9).translate(c.x, c.y, c.z); }));
+  return Object.assign(HORSE_GEO, { body, eyes });
+}
+function seahorseMesh(P) {
+  const G = seahorseGeo(), out = new THREE.Group(), one = () => { const g = new THREE.Group(), b = tagMesh(G.body.clone(), 'glass'); b.userData.noSoft = true; g.add(b, tagMesh(G.eyes.clone(), 'cap')); return g; };
+  if (P.count === 'two') { const a = one(), b = one(); a.position.x = -0.05; b.rotation.y = Math.PI; b.position.x = 0.05; out.add(a, b); out.rotation.y = -0.25; }
+  else { out.add(one()); out.rotation.y = -0.5; }
+  return centreGroup(new THREE.Group().add(out));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -19517,6 +19553,7 @@ const PROPS = {
   octopus: Object.assign(mkShape('octopus', OCTO_DEF, OCTO_PRESETS, OCTO_TABS, octoMesh, meshExtent(octoMesh), octoWords, () => false, OCTO_ZONES), { view: [25, 40] }),
   hedgehog: Object.assign(mkShape('hedgehog', HEDGE_DEF, HEDGE_PRESETS, HEDGE_TABS, hedgeMesh, meshExtent(hedgeMesh), hedgeWords, () => false, HEDGE_ZONES), { view: [25, 25] }),
   pig: Object.assign(mkShape('pig', PIG_DEF, PIG_PRESETS, PIG_TABS, pigMesh, meshExtent(pigMesh), pigWords, () => false, PIG_ZONES), { view: [25, 20] }),
+  seahorse: Object.assign(mkShape('seahorse', HORSE_DEF, HORSE_PRESETS, HORSE_TABS, seahorseMesh, meshExtent(seahorseMesh), horseWords, () => false, HORSE_ZONES), { view: [25, 10] }),
   jellyfish: Object.assign(mkShape('jellyfish', JELLY_DEF, JELLY_PRESETS, JELLY_TABS, jellyMesh, meshExtent(jellyMesh), jellyWords, () => false, JELLY_ZONES), { view: [20, 15] }),
   shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
   swan: Object.assign(mkShape('swan', SWAN_DEF, SWAN_PRESETS, SWAN_TABS, swanMesh, meshExtent(swanMesh), swanWords, () => false, SWAN_ZONES), { view: [20, 15] }),
@@ -19950,6 +19987,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   octopus: 'octopus octopuses octopi tentacles tentacle sea creature animal ocean marine seafood suckers',
   hedgehog: 'hedgehog hedgehogs spines spiky prickly animal figurine garden woodland cute',
   sunflower: 'sunflower sunflowers flower flowers yellow plant potted garden summer seeds petals blossom bloom field',
+  seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
   swan: 'swan swans bird lake pond wedding love heart couple elegant figurine white grace ballet',
@@ -20122,7 +20160,7 @@ const CATS = [
   { id: 'playground', grp: 'story', name: 'Playground', note: 'A swing set on chains, a slide with a ladder, a seesaw, a sandbox with a castle, bucket and spade, and a spring rider horse.', props: [
     ['swingset', 'Swing set', 'live'], ['slide', 'Slide', 'live'], ['seesaw', 'Seesaw', 'live'], ['sandbox', 'Sandbox', 'live'], ['springrider', 'Spring rider', 'live']] },
   { id: 'beach', grp: 'story', name: 'Beach', note: 'A beach parasol in the sand, a striped deck chair, a surfboard, a sandcastle with a bucket and spade, and a lifeguard chair.', props: [
-    ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live'], ['coral', 'Coral', 'live'], ['crab', 'Crab', 'live'], ['lobster', 'Lobster', 'live'], ['driftwood', 'Driftwood', 'live'], ['whale', 'Whale', 'live'], ['shark', 'Shark', 'live'], ['jellyfish', 'Jellyfish', 'live']] },
+    ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live'], ['coral', 'Coral', 'live'], ['crab', 'Crab', 'live'], ['lobster', 'Lobster', 'live'], ['driftwood', 'Driftwood', 'live'], ['whale', 'Whale', 'live'], ['shark', 'Shark', 'live'], ['jellyfish', 'Jellyfish', 'live'], ['seahorse', 'Seahorse', 'live']] },
   { id: 'site', grp: 'story', name: 'Construction', note: 'A cement mixer, a mobile scaffold tower, a pallet of bricks, a concrete road barrier and a striped road barricade.', props: [
     ['mixer', 'Cement mixer', 'live'], ['scaffold', 'Scaffold tower', 'live'], ['brickpallet', 'Pallet of bricks', 'live'], ['barrier', 'Concrete barrier', 'live'], ['barricade', 'Road barricade', 'live']] },
   { id: 'rail', grp: 'story', name: 'Railway', note: 'A section of track, a semaphore signal, a buffer stop, a platform barrow and a level crossing barrier.', props: [
