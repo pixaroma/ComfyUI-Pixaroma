@@ -11924,6 +11924,30 @@ function glueMesh(P) {
   const g = new THREE.Group(), m = 0.001; for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]).scale(m, m, m), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// CHOPSTICKS (REAL size: Japanese 23 cm, 7 mm thick at the top tapering to a 2.4 mm point; Chinese 27 cm, blunt, 4 mm
+// at the end): octagonal frustums along x, the thick end at x 0. Lying: tilted so the lower line (it rises toward the
+// thin end) lies flat. On a rest: a 45 mm ceramic bar across them 5 cm from the thick ends, the tips on the table; the
+// tilt solved so each stick's underside is 0.3 mm into the rest's top
+const CHP_ZONES = 'Zones colours: yellow = the chopsticks, red = the rest.';
+const CHP_DEF = { kind: 'japanese', rest: 'yes' };
+const CHP_PRESETS = [['Chopsticks on a rest', {}], ['Chopsticks lying', { rest: 'no' }], ['Chinese chopsticks', { kind: 'chinese' }]];
+const CHP_TABS = [{ id: 'shape', name: 'Chopsticks', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['japanese', 'Japanese (pointed)'], ['chinese', 'Chinese (blunt, longer)']] }, { k: 'rest', l: 'Rest', type: 'choice', opts: [['yes', 'On a rest'], ['no', 'Lying on the table']] }] }];
+const chopsticksWords = P => `A pair of ${P.kind === 'chinese' ? 'long blunt Chinese' : 'pointed Japanese'} wooden chopsticks${P.rest === 'yes' ? ' resting on a small ceramic chopstick rest' : ' lying side by side'}.`;
+function chopsticksMesh(P) {
+  const jp = P.kind !== 'chinese', L = jp ? 0.23 : 0.27, cT = 0.0036 / Math.cos(Math.PI / 8), cB = (jp ? 0.0012 : 0.002) / Math.cos(Math.PI / 8);   // octagon circumradii from the inradii
+  const rT = cT * Math.cos(Math.PI / 8), rB = cB * Math.cos(Math.PI / 8), stick = () => new THREE.CylinderGeometry(cT, cB, L, 8).rotateY(Math.PI / 8).rotateZ(-Math.PI / 2).translate(L / 2, 0, 0);   // a flat face down, thick end at x 0
+  const g = new THREE.Group(), sticks = [], rest = P.rest === 'yes', xr = 0.05, hr = 0.009;
+  // the stick's lower line in its own frame: y = low(x); turned by -al about z a point goes to y' = -x sin al + y cos al.
+  // On the rest: the underside must climb C (the rest's top less 0.3 mm) from the tip (x L) to xr: A sin al + B cos al
+  // = C with A = L - xr, B = low(xr) - low(L). Lying: the underside level from end to end, tan al = (rT - rB) / L
+  const low = x => -(rT + (rB - rT) * x / L), A = L - xr, B = low(xr) - low(L), C = hr - 0.0003;
+  const al = rest ? Math.asin(C / Math.hypot(A, B)) - Math.atan2(B, A) : Math.atan((rT - rB) / L);
+  for (const z of [-0.008, 0.008]) sticks.push(stick().rotateZ(-al).translate(-L / 2, 0, z));
+  const all = tcMerge(sticks); let lo = 1e9; const pa = all.attributes.position; for (let i = 0; i < pa.count; i++) lo = Math.min(lo, pa.getY(i)); all.translate(0, -lo, 0);
+  g.add(tagMesh(all, 'label'));
+  if (rest) g.add(tagMesh(sfBox(0.012, hr, 0.045, xr * Math.cos(al) - L / 2, 0, 0, 'cap', 0.003).geometry, 'cap'));   // the rest, under the sticks 5 cm from their thick ends
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -24914,6 +24938,7 @@ const PROPS = {
   stopwatch: mkShape('stopwatch', STW_DEF, STW_PRESETS, STW_TABS, stopwatchMesh, meshExtent(stopwatchMesh), stopwatchWords, () => false, STW_ZONES),
   roulette: mkShape('roulette wheel', RLT_DEF, RLT_PRESETS, RLT_TABS, rouletteMesh, meshExtent(rouletteMesh), rouletteWords, () => false, RLT_ZONES),
   glue: mkShape('glue', GLU_DEF, GLU_PRESETS, GLU_TABS, glueMesh, meshExtent(glueMesh), glueWords, () => false, GLU_ZONES),
+  chopsticks: mkShape('chopsticks', CHP_DEF, CHP_PRESETS, CHP_TABS, chopsticksMesh, meshExtent(chopsticksMesh), chopsticksWords, () => false, CHP_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25493,6 +25518,7 @@ TAGS.calendar = 'calendar desk calendar planner month date year schedule office 
 TAGS.stopwatch = 'stopwatch timer chronograph stop watch sport coach race time seconds';
 TAGS.roulette = 'roulette wheel casino gambling las vegas game bet spin ball';
 TAGS.glue = 'glue glue stick bottle adhesive paste craft school stationery office';
+TAGS.chopsticks = 'chopsticks chopstick rest japanese chinese asian sushi rice noodles dinner';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -25565,7 +25591,7 @@ const CATS = [
     ['cable', 'Cable', 'live'], ['pipe', 'Pipes', 'live']] },
   { id: 'vessels', grp: 'product', name: 'Bottles & vessels', note: 'Lathe shapes: one outline, turned round. Fast and very smooth.', props: [
     ['bottle', 'Bottle', 'live'], ['vase', 'Vase', 'live'], ['jar', 'Jar', 'live'], ['mug', 'Mug & cup', 'live'],
-    ['bowl', 'Bowl', 'live'], ['can', 'Can', 'live'], ['candle', 'Candle', 'live'], ['matchbox', 'Matchbox', 'live'], ['candelabra', 'Candelabra', 'live'], ['teapot', 'Teapot', 'live'], ['tumbler', 'Insulated tumbler', 'live']] },
+    ['bowl', 'Bowl', 'live'], ['chopsticks', 'Chopsticks', 'live'], ['can', 'Can', 'live'], ['candle', 'Candle', 'live'], ['matchbox', 'Matchbox', 'live'], ['candelabra', 'Candelabra', 'live'], ['teapot', 'Teapot', 'live'], ['tumbler', 'Insulated tumbler', 'live']] },
   { id: 'pack', grp: 'product', name: 'Boxes & packaging', note: 'Mockup shapes for designers: boxes, tubes, pouches.', props: [
     ['box', 'Box', 'live'], ['tube', 'Tube', 'live'], ['pouch', 'Pouch', 'live'], ['tin', 'Tin', 'live'],
     ['giftbox', 'Gift box', 'live'], ['jar', 'Jar', 'live'], ['juicecarton', 'Juice carton', 'live']] },
