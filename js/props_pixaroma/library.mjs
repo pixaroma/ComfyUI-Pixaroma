@@ -11975,6 +11975,41 @@ function xylophoneMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// BONGOS (REAL size: a pair joined by a wooden block, the small "macho" head 7.25 in (184 mm) across, the big
+// "hembra" 8.625 in (219 mm), shells 165 mm tall and narrower at the open bottom): tuned bongos have a steel hoop over
+// each head pulled down by four L-rods into lugs on the shell, set at 45 degrees so they clear the block; tacked bongos
+// have the skin pulled over the shell's edge and nailed round it. Every shell / head / hoop is built from one lathe
+// strip per profile edge (crisp edges), each closed loop traced anticlockwise in (r, y)
+const BNG_ZONES = 'Zones colours: yellow = the shells, purple = the heads, blue = the hoops, rods and tacks, red = the block.';
+const BNG_DEF = { heads: 'tuned' };
+const BNG_PRESETS = [['Bongos', {}], ['Tacked bongos', { heads: 'tacked' }]];
+const BNG_TABS = [{ id: 'shape', name: 'Bongos', rows: [{ k: 'heads', l: 'Heads', type: 'choice', opts: [['tuned', 'Hoops + rods'], ['tacked', 'Tacked skin']] }] }];
+const bongosWords = P => `A pair of bongo drums, a small and a big drum joined by a wooden block, ${P.heads === 'tacked' ? 'their skin heads tacked round the shells' : 'their heads held by steel hoops and tuning rods'}.`;
+function bongosMesh(P) {
+  const H = 0.165, th = 0.007, tacked = P.heads === 'tacked', parts = { label: [], liquid: [], glass: [], cap: [] }, V2 = (r, y) => new THREE.Vector2(r, y);
+  const strips = (pts, seg = 64) => { const out = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; if (a[0] < 1e-6 && b[0] < 1e-6) continue; out.push(new THREE.LatheGeometry([V2(...a), V2(...b)], seg)); } return out; };   // a closed loop, one strip per edge
+  const radial = (geo, a, rad, y, cx) => geo.rotateY(-a).translate(cx + rad * Math.cos(a), y, rad * Math.sin(a));   // a part built along +x, turned to the angle a round the drum
+  const drum = (cx, rt) => { const rb = 0.85 * rt, r = y => rb + (rt - rb) * y / H, put = (z, geos) => parts[z].push(...geos.map(g => g.translate(cx, 0, 0)));
+    // the shell: open at the bottom, a raised band near it
+    put('label', strips([[rb, 0], [r(0.022), 0.022], [r(0.022) + 0.0015, 0.022], [r(0.032) + 0.0015, 0.032], [r(0.032), 0.032], [rt, H], [rt - th, H], [rb - th, 0]]));
+    if (!tacked) { put('liquid', strips([[0, H - 0.0003], [rt + 0.0005, H - 0.0003], [rt + 0.0005, H + 0.0012], [0, H + 0.0012]]));   // the head, its rim under the hoop
+      put('glass', strips([[rt - 0.002, H - 0.009], [rt + 0.005, H - 0.009], [rt + 0.005, H + 0.004], [rt - 0.002, H + 0.004]]));   // the counter-hoop, 1.5 mm over the head's edge
+      const yl = 0.45 * H, R = rt + 0.0095;
+      for (const a of [Math.PI / 4, 3 * Math.PI / 4, 5 * Math.PI / 4, 7 * Math.PI / 4]) {
+        parts.glass.push(radial(new THREE.CylinderGeometry(0.0028, 0.0028, H + 0.007 - (yl - 0.012), 12).translate(0, (H + 0.007 + yl - 0.012) / 2, 0), a, R, 0, cx),   // the L-rod, from inside its nut to inside its hook
+          radial(new THREE.BoxGeometry(0.0135, 0.004, 0.007), a, rt + 0.00575, H + 0.006, cx),   // its hook over the hoop
+          radial(new THREE.CylinderGeometry(0.0048, 0.0048, 0.006, 6).translate(0, -0.003, 0), a, R, yl - 0.0067, cx));   // the nut under the lug
+        const l0 = r(yl - 0.007) - 0.0015, l1 = R + 0.005; parts.glass.push(radial(new THREE.BoxGeometry(l1 - l0, 0.014, 0.014), a, (l0 + l1) / 2, yl, cx)); } }   // the lug, 1.5 mm into the shell
+    else { const y0 = H - 0.016; put('liquid', strips([[r(y0) - 0.0003, y0], [r(y0) + 0.0008, y0], [rt + 0.0008, H - 0.002], [rt - 0.001, H + 0.0012], [0, H + 0.0012], [0, H - 0.0003], [rt - 0.0003, H - 0.0003]]));   // the skin, down over the edge
+      const yt = y0 + 0.007, n = Math.round(2 * Math.PI * rt / 0.02);
+      for (let k = 0; k < n; k++) { const a = (k + 0.5) * 2 * Math.PI / n; parts.glass.push(radial(new THREE.SphereGeometry(0.0022, 10, 8).scale(0.5, 1, 1), a, r(yt) + 0.0008, yt, cx)); } } };   // the tacks, half in the skin
+  const rM = 0.092, rH = 0.1095, gap = 0.012, cM = -(rM + 0.005 + gap / 2), cH = rH + 0.005 + gap / 2;
+  drum(cM, rM); drum(cH, rH);
+  const yb = 0.06, rAt = (rt, y) => 0.85 * rt + 0.15 * rt * y / H, x0 = cM + rAt(rM, yb) - 0.003, x1 = cH - rAt(rH, yb) + 0.003;
+  parts.cap.push(sfBox(x1 - x0, 0.055, 0.045, (x0 + x1) / 2, yb, 0, 'cap', 0.004).geometry);   // the block, 3 mm into each shell at its bottom (6.7 at its top, inside the 7 mm wall)
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -24967,6 +25002,7 @@ const PROPS = {
   glue: mkShape('glue', GLU_DEF, GLU_PRESETS, GLU_TABS, glueMesh, meshExtent(glueMesh), glueWords, () => false, GLU_ZONES),
   chopsticks: mkShape('chopsticks', CHP_DEF, CHP_PRESETS, CHP_TABS, chopsticksMesh, meshExtent(chopsticksMesh), chopsticksWords, () => false, CHP_ZONES),
   xylophone: mkShape('xylophone', XYL_DEF, XYL_PRESETS, XYL_TABS, xylophoneMesh, meshExtent(xylophoneMesh), xylophoneWords, () => false, XYL_ZONES),
+  bongos: mkShape('bongos', BNG_DEF, BNG_PRESETS, BNG_TABS, bongosMesh, meshExtent(bongosMesh), bongosWords, () => false, BNG_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25548,6 +25584,7 @@ TAGS.roulette = 'roulette wheel casino gambling las vegas game bet spin ball';
 TAGS.glue = 'glue glue stick bottle adhesive paste craft school stationery office';
 TAGS.chopsticks = 'chopsticks chopstick rest japanese chinese asian sushi rice noodles dinner';
 TAGS.xylophone = 'xylophone glockenspiel marimba percussion instrument toy music mallets kids';
+TAGS.bongos = 'bongos bongo drums hand drum percussion latin cuban salsa music instrument pair';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -25753,7 +25790,7 @@ const CATS = [
     ['ball', 'Ball', 'live'], ['weights', 'Weights', 'live'], ['skateboard', 'Skateboard', 'live'], ['blocks', 'Toy blocks', 'live'],
     ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live'], ['bricks', 'Toy bricks', 'live'], ['dollhouse', 'Dollhouse', 'live'], ['paperplane', 'Paper plane', 'live'], ['toyrobot', 'Toy robot', 'live'], ['toyrocket', 'Toy rocket', 'live'], ['dinosaur', 'Toy dinosaur', 'live'], ['penguin', 'Penguin', 'live'], ['kaleidoscope', 'Kaleidoscope', 'live']] },
   { id: 'music', grp: 'story', name: 'Music', note: 'A guitar with true fret spacing, a microphone on its stand, drums and a record player.', props: [
-    ['guitar', 'Guitar', 'live'], ['ukulele', 'Ukulele', 'live'], ['accordion', 'Accordion', 'live'], ['saxophone', 'Saxophone', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['xylophone', 'Xylophone', 'live'], ['turntable', 'Record player', 'live'], ['gramophone', 'Gramophone', 'live'], ['musicbox', 'Music box', 'live'],
+    ['guitar', 'Guitar', 'live'], ['ukulele', 'Ukulele', 'live'], ['accordion', 'Accordion', 'live'], ['saxophone', 'Saxophone', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['bongos', 'Bongos', 'live'], ['xylophone', 'Xylophone', 'live'], ['turntable', 'Record player', 'live'], ['gramophone', 'Gramophone', 'live'], ['musicbox', 'Music box', 'live'],
     ['trumpet', 'Trumpet', 'live'], ['tambourine', 'Tambourine', 'live'], ['maracas', 'Maracas', 'live'], ['harmonica', 'Harmonica', 'live']] },
   { id: 'fantasy', grp: 'story', name: 'Fantasy & game', note: 'Props for games, book covers and stories.', props: [
     ['chest', 'Treasure chest', 'live'], ['barrel', 'Barrel', 'live'], ['crate', 'Crate', 'live'], ['lantern', 'Lantern', 'live'],
