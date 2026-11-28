@@ -10240,7 +10240,7 @@ function lhMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, T = 1 + P.h, r = y => 2.8 - (y - 1) * (1.0 / (T - 1)), N = 5, hb = (T - 1) / N;
   add(tagMesh(new THREE.CylinderGeometry(3.6, 3.8, 1.0, 48).translate(0, 0.5, 0), 'foot'));   // the plinth
   for (let i = 0; i < N; i++) { const y0 = 1 + i * hb; add(tagMesh(new THREE.CylinderGeometry(r(y0 + hb), r(y0), hb + (i < N - 1 ? 0.02 : 0), 48).translate(0, y0 + hb / 2 + (i < N - 1 ? 0.01 : 0), 0), P.bands === 'yes' && i % 2 ? 'liquid' : 'cap')); }   // the tower bands (2 cm overlaps)
-  add(sfBox(1.0, 2.1, 0.3, 0, 0.98, r(2) + 0.04, 'foot', 0.05));   // the door, its back inside the tower
+  add(sfBox(1.0, 2.1, 0.5, 0, 0.98, r(2) - 0.06, 'foot', 0.05));   // the door, its back 12+ cm inside the tower at any height (r77: 0.3 deep, a short tower's slope left a gap behind its top corners)
   for (const [y, a] of [[0.3, 0], [0.55, 2.2], [0.78, 4.2]]) { const yy = 1 + (T - 1) * y, rr = r(yy + 0.4); add(tagMesh(new THREE.BoxGeometry(0.5, 0.8, 0.2).translate(0, yy + 0.4, rr).rotateY(a), 'foot')); }   // small windows round the tower, half sunk
   add(tagMesh(new THREE.CylinderGeometry(2.6, 2.6, 0.3, 48).translate(0, T + 0.13, 0), 'foot'));   // the gallery deck (2 cm into the tower's top)
   for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; add(tagMesh(new THREE.CylinderGeometry(0.035, 0.035, 1.02, 8).translate(2.5 * Math.cos(a), T + 0.27 + 0.51, 2.5 * Math.sin(a)), 'foot')); }   // railing posts
