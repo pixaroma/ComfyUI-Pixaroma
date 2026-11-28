@@ -9416,7 +9416,7 @@ function heliMesh(P) {
   // the cabin: a teardrop; the canopy = the same shape over the front + top, 1 mm out (no z-fight, within the audit's 2.5 mm)
   const C = V3(0.3, 1.25, 0), drop = (geo, out) => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), s = 1 - 0.35 * Math.max(0, -x); p.setXYZ(i, C.x + x * 1.3 * out, C.y + p.getY(i) * 0.85 * s * out, p.getZ(i) * 0.75 * s * out); } geo.computeVertexNormals(); return geo; };
   add(tagMesh(drop(new THREE.SphereGeometry(1, 48, 32), 1), 'cap'));
-  add(tagMesh(drop(new THREE.SphereGeometry(1, 48, 24, -1.25, 2.5, 0.15, 1.45).rotateZ(-0.35), 1.0008), 'glass'));
+  add(tagMesh(drop(new THREE.SphereGeometry(1, 48, 24, Math.PI - 1.25, 2.5, 0.15, 1.45).rotateZ(-0.35), 1.0008), 'glass'));
   // (sfBox's y is its BOTTOM: placed by its centre, the fin stood 45 cm up off the boom and the cowling 9 cm off the cabin)
   add(sfBox(1.0, 0.4, 0.7, -0.35, 1.78, 0, 'cap', 0.12));   // the engine cowling, sunk into the cabin's top
   rod(V3(0.2, 1.95, 0), V3(0.2, 2.36, 0), 0.07, 0.06, 'label');   // the mast
