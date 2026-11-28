@@ -10281,6 +10281,37 @@ function wmillMesh() {
   add(tagMesh(tcMerge(sail), 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
+// TRAILER (REAL size, a small single-axle box trailer: the bed 2.0 x 1.25 m, its floor 55 cm up, walls 35 cm, 13 inch
+// wheels; the drawbar toward +x): two chassis rails, leaf springs on the axle, wheels (tyre, rim, hub) with flat
+// mudguards on the walls, an A-frame drawbar to the coupler, a jockey wheel at the front (the third foot), tail lights
+// and a plate board; optionally a tarp cover
+const TRL_ZONES = 'Zones colours: red = the bed and walls, green = the chassis, tyres, springs and drawbar, yellow = the rims, coupler and plate, purple = the tail lights and the tarp.';
+const TRL_DEF = { cover: 'no' };
+const TRL_PRESETS = [['Box trailer', {}], ['Covered trailer', { cover: 'yes' }]];
+const TRL_TABS = [{ id: 'shape', name: 'Trailer', rows: [{ k: 'cover', l: 'Tarp cover', type: 'choice', opts: [['no', 'Open'], ['yes', 'Covered']] }] }];
+const trlWords = P => `A small single-axle box trailer for a car: a flat bed with low walls, two wheels with mudguards, a triangular drawbar with a tow coupler and a small jockey wheel at the front${P.cover === 'yes' ? ', a tarp cover over the load' : ''}.`;
+function trlMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const rod = (a, b, r, zone) => { const d = b.clone().sub(a); add(tagMesh(new THREE.CylinderGeometry(r, r, d.length(), 12).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), zone)); };
+  const wheel = (x, y, z, r, w, zone) => add(tagMesh(new THREE.CylinderGeometry(r, r, w, 28).rotateX(Math.PI / 2).translate(x, y, z), zone));
+  add(sfBox(2.0, 0.05, 1.25, 0, 0.55, 0, 'cap', 0.01));   // the bed floor
+  for (const s of [-1, 1]) add(sfBox(2.0, 0.35, 0.04, 0, 0.58, s * 0.605, 'cap', 0.01));   // the side walls (3 cm into the floor)
+  for (const s of [-1, 1]) add(sfBox(0.04, 0.35, 1.25, s * 0.98, 0.58, 0, 'cap', 0.01));   // the front wall, the tailgate
+  for (const s of [-1, 1]) { add(sfBox(2.0, 0.08, 0.06, 0, 0.48, s * 0.45, 'foot', 0.01));   // a chassis rail (1 cm into the floor)
+    add(sfBox(0.6, 0.2, 0.06, -0.1, 0.29, s * 0.45, 'foot', 0.01));   // a leaf spring, from the axle up into the rail
+    wheel(-0.1, 0.29, s * 0.75, 0.29, 0.16, 'foot'); wheel(-0.1, 0.29, s * 0.75, 0.18, 0.166, 'label'); wheel(-0.1, 0.29, s * 0.75, 0.05, 0.176, 'label');   // tyre, rim, hub
+    add(sfBox(0.75, 0.04, 0.24, -0.1, 0.62, s * 0.73, 'cap', 0.01));   // the mudguard, from the wall's outer face over the tyre (its top 0.58)
+    add(sfBox(0.03, 0.06, 0.15, -1.005, 0.62, s * 0.5, 'liquid', 0.01)); }   // a tail light on the tailgate
+  rod(V3(-0.1, 0.29, -0.75), V3(-0.1, 0.29, 0.75), 0.03, 'foot');   // the axle, its ends in the hubs
+  add(sfBox(0.03, 0.12, 0.5, -1.005, 0.6, 0, 'label', 0.005));   // the plate board
+  for (const s of [-1, 1]) rod(V3(0.9, 0.5, s * 0.45), V3(2.0, 0.5, 0), 0.035, 'foot');   // the A-frame drawbar, from inside the rails' front ends
+  add(sfBox(0.22, 0.1, 0.1, 2.05, 0.45, 0, 'label', 0.02));   // the coupler (the bars' tips inside it)
+  add(tagMesh(new THREE.SphereGeometry(0.06, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI).translate(2.12, 0.46, 0), 'label'));   // its cup, opening down
+  rod(V3(1.6, 0.52, 0.18), V3(1.6, 0.14, 0.18), 0.03, 'foot');   // the jockey wheel's post, from inside the bar (at z 0.18 there)
+  wheel(1.6, 0.1, 0.18, 0.1, 0.06, 'foot');   // the jockey wheel, on the floor
+  if (P.cover === 'yes') add(sfBox(1.96, 0.7, 1.21, 0, 0.7, 0, 'liquid', 0.15));   // the tarp, from inside the bed (from 0.9 its 15 cm rounding curled in above the walls and touched nothing): its flat sides 0.85-0.93 lie in the walls
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -23248,6 +23279,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  trailer: mkShape('trailer', TRL_DEF, TRL_PRESETS, TRL_TABS, trlMesh, meshExtent(trlMesh), trlWords, () => false, TRL_ZONES),
   windmill: mkShape('windmill', WMILL_DEF, WMILL_PRESETS, WMILL_TABS, wmillMesh, meshExtent(wmillMesh), wmillWords, () => false, WMILL_ZONES),
   lighthouse: mkShape('lighthouse', LH_DEF, LH_PRESETS, LH_TABS, lhMesh, meshExtent(lhMesh), lhWords, () => false, LH_ZONES),
   crane: mkShape('tower crane', CRANE_DEF, CRANE_PRESETS, CRANE_TABS, craneMesh, meshExtent(craneMesh), craneWords, () => false, CRANE_ZONES),
@@ -23679,6 +23711,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   boat: 'boat rowing boat rowboat dinghy oars canoe paddle kayak lake river wooden boat trestles',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  trailer: 'trailer car trailer utility trailer box trailer tow towing cargo haul tarp',
   windmill: 'windmill wind mill dutch mill sails tower mill farm countryside holland flour',
   lighthouse: 'lighthouse light house beacon coast sea tower lantern harbour harbor nautical lamp',
   crane: 'crane tower crane construction building site lifting hook jib lattice tall',
@@ -23820,7 +23853,7 @@ const CATS = [
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
     ['canyon', 'Canyon', 'test'], ['corridor', 'Corridor', 'test'], ['ftower', 'Tower', 'test'], ['plateau', 'Plateau', 'test']] },
   { id: 'wheels', grp: 'story', name: 'Wheels & travel', note: 'Bicycle, suitcase, kick scooter, motorcycle, cars, vans, a bus, a fire truck, building-site machines, a helicopter and a shopping cart at real sizes.', props: [
-    ['bicycle', 'Bicycle', 'live'], ['suitcase', 'Suitcase', 'live'], ['scooter', 'Kick scooter', 'live'], ['moto', 'Motorcycle', 'live'], ['car', 'Car', 'live'], ['excavator', 'Excavator', 'live'], ['bulldozer', 'Bulldozer', 'live'], ['crane', 'Tower crane', 'live'], ['heli', 'Helicopter', 'live'], ['cart', 'Shopping cart', 'live']] },
+    ['bicycle', 'Bicycle', 'live'], ['suitcase', 'Suitcase', 'live'], ['scooter', 'Kick scooter', 'live'], ['moto', 'Motorcycle', 'live'], ['car', 'Car', 'live'], ['trailer', 'Trailer', 'live'], ['excavator', 'Excavator', 'live'], ['bulldozer', 'Bulldozer', 'live'], ['crane', 'Tower crane', 'live'], ['heli', 'Helicopter', 'live'], ['cart', 'Shopping cart', 'live']] },
   { id: 'camping', grp: 'story', name: 'Camping', note: 'Tent, campfire, sleeping bag, camp chair and hiking backpack at real sizes.', props: [
     ['tent', 'Tent', 'live'], ['campfire', 'Campfire', 'live'], ['sleepingbag', 'Sleeping bag', 'live'], ['campchair', 'Camp chair', 'live'], ['backpack', 'Backpack', 'live'], ['compass', 'Compass', 'live']] },
   { id: 'sport', grp: 'story', name: 'Sports gear', note: 'Rackets, baseball bat, golf club, bike helmet and yoga mat at real sizes, lying as they would.', props: [
