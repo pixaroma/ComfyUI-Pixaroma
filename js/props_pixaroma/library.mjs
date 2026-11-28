@@ -19566,7 +19566,7 @@ function dogGeo(puppy) {
     for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(c0.x + d.x * m, c0.y + d.y * m, c0.z + d.z * m) < 0) a = m; else b = m; }
     ring.push(c0.clone().addScaledVector(d, a + 0.0011)); }
   const collar = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring, true), 72, 0.0024, 8, true), front = ring.reduce((A, B) => (B.x > A.x ? B : A));
-  const tag = new THREE.CylinderGeometry(0.0048, 0.0048, 0.0014, 20).rotateZ(Math.PI / 2).rotateY(0).translate(front.x + 0.0026, front.y - 0.0062, 0);
+  const tag = new THREE.CylinderGeometry(0.0048, 0.0048, 0.0014, 20).rotateZ(Math.PI / 2).rotateY(0).translate(front.x + 0.0026, front.y - 0.0042, 0);   // its top INTO the collar (at -6.2 mm it hung on one corner, 0.3 mm, r53)
   return (DOG_GEO[key] = { body, eyes, nose, collar, tag });
 }
 function dogMesh(P) {
