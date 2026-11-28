@@ -14974,6 +14974,185 @@ function kitchenScaleMesh(P) {
   if (P.bowl === 'yes') { const [b] = lbVessel([[0.0002, 0], [0.04, 0], [0.075, 0.03], [0.1, 0.075], [0.104, 0.085]], 0.003); add(tagMesh(b.geometry.translate(0, H + 0.004, rnd ? 0 : -0.008), 'cap')); }
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= STUDIO 2 + DISPLAY (11-28, metres; sizes in refs_group3.md 21-29) ======================= */
+const STD2_STAND = 'green = the stand legs, red = the column and the feet, yellow = the locking collars and clamps';
+// RING LIGHT (Neewer 18 in: a 457 ring on a 1.55-1.9 m stand; desk = a 10 in ring on a short tripod): a flat ring housing
+// with its lit diffuser to the front (+z), a bracket under it; a phone held in a clamp in the middle.
+const RGLT_ZONES = `Zones colours: purple = the lit diffuser, blue = the ring housing and the phone, ${STD2_STAND}.`;
+const RGLT_DEF = { size: '18', phone: 'no' };
+const RGLT_PRESETS = [['Ring light on a stand', {}], ['Ring light with a phone', { phone: 'yes' }], ['Desk ring light', { size: '10', phone: 'yes' }]];
+const RGLT_TABS = [{ id: 'shape', name: 'Ring light', rows: [{ k: 'size', l: 'Ring', type: 'choice', opts: [['18', '18 in on a floor stand'], ['10', '10 in on a desk tripod']] }, { k: 'phone', l: 'Phone in the middle', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
+const ringLightWords = P => `A ${P.size === '10' ? 'small 10 inch' : '18 inch'} LED ring light on a ${P.size === '10' ? 'short desk tripod' : 'light stand'}, its round diffuser facing forward${P.phone === 'yes' ? ', a phone held upright in a clamp in the middle' : ''}.`;
+function ringLightMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, desk = P.size === '10', Ro = desk ? 0.135 : 0.252, Ri = desk ? 0.11 : 0.207, T = desk ? 0.022 : 0.032;
+  const st = desk ? stStand(0.32, 0.16) : stStand(1.3); g.add(st.g);
+  const yc = st.top.y + 0.05 + Ro;
+  add(tagMesh(lbRev([[Ri, 0], [Ro, 0], [Ro, T], [Ri, T], [Ri, 0]], COL.glass, null, 96).geometry.rotateX(Math.PI / 2).translate(0, yc, -T / 2), 'glass'));
+  add(tagMesh(lbRev([[Ro - 0.004, T + 0.0005], [Ri + 0.004, T + 0.0005]], COL.liquid, null, 96).geometry.rotateX(Math.PI / 2).translate(0, yc, -T / 2), 'liquid'));
+  add(ppTube(stV(0, st.top.y - 0.02, 0), stV(0, yc - Ro + 0.006, 0), 0.008, 0, 'label', false, false, 12));
+  add(arBox(0.07, 0.012, T * 0.8, 0, 0, yc - Ro - 0.006, 0, 'label'));
+  if (P.phone === 'yes') { const zf = T / 2 + 0.006, pw = desk ? 0.06 : 0.072, ph = desk ? 0.125 : 0.15;
+    // the holder rod starts INSIDE the ring band (6 mm in front of it, it floated) and runs up and forward to the clamp
+    add(ppTube(stV(0, yc - (Ri + Ro) / 2, 0), stV(0, yc - Ri + 0.012, zf), 0.004, 0, 'label', false, false, 10));
+    add(ppTube(stV(0, yc - Ri + 0.012, zf), stV(0, yc - ph / 2 + 0.01, zf), 0.004, 0, 'label', false, false, 10));
+    add(arBox(pw + 0.012, 0.012, 0.014, 0, 0, yc - ph / 2 - 0.004, zf + 0.002, 'label'));
+    add(sfBox(pw, ph, 0.008, 0, yc - ph / 2, zf + 0.006, 'glass', 0.003)); }
+  return centreGroup(new THREE.Group().add(g));
+}
+// C-STAND (Matthews / Impact: up to 3.1 m; a 40 in arm with a 2.5 in grip head): a turtle base of three legs at stepped
+// heights, a three-section riser column, a grip head at the top holding a horizontal arm with a second head at its end.
+const CSTD_ZONES = 'Zones colours: green = the legs, red = the riser column and the arm, yellow = the grip heads, knobs and foot pads, blue = the sandbag.';
+const CSTD_DEF = { height: 2.0, bag: 'no' };
+const CSTD_PRESETS = [['C-stand with an arm', {}], ['C-stand with a sandbag', { bag: 'yes' }], ['Low C-stand', { height: 1.35 }]];
+const CSTD_TABS = [{ id: 'shape', name: 'C-stand', rows: [srow('height', 'Height (m)', 1.35, 3.0, 0.01), { k: 'bag', l: 'Sandbag on a leg', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
+const cStandWords = P => `A steel C-stand ${Math.round(P.height * 10) / 10} m tall: three stepped legs, a riser column and a grip head holding a long horizontal arm${P.bag === 'yes' ? ', a sandbag over one leg' : ''}.`;
+function cStandMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = P.height;
+  for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3, c = Math.cos(a), s = Math.sin(a), y0 = 0.3 + k * 0.045, L = 0.44 + k * 0.03;
+    add(ppTube(stV(c * 0.02, y0, s * 0.02), stV(c * L, 0.012, s * L), 0.0095, 0, 'foot', false, false, 12));
+    add(tagMesh(new THREE.CylinderGeometry(0.017, 0.019, 0.012, 14).translate(c * L, 0.006, s * L), 'label')); }
+  add(tagMesh(new THREE.CylinderGeometry(0.024, 0.024, 0.16, 18).translate(0, 0.36, 0), 'label'));
+  const s1 = 0.3 + (H - 0.3) * 0.42, s2 = 0.3 + (H - 0.3) * 0.75;
+  add(ppTube(stV(0, 0.28, 0), stV(0, s1 + 0.04, 0), 0.016, 0, 'cap', false, false, 18)); add(ppTube(stV(0, s1, 0), stV(0, s2 + 0.04, 0), 0.0135, 0, 'cap', false, false, 18)); add(ppTube(stV(0, s2, 0), stV(0, H, 0), 0.011, 0, 'cap', false, false, 18));
+  for (const y of [s1, s2]) { add(tagMesh(new THREE.CylinderGeometry(0.021, 0.021, 0.04, 18).translate(0, y, 0), 'label')); add(ppTube(stV(0.02, y + 0.01, 0), stV(0.055, y + 0.01, 0), 0.005, 0, 'label', false, false, 8)); }
+  const head = (x, y, r) => { for (const dz of [-0.008, 0.008]) add(fsCyl(r, 0.012, 'z', x, y, dz, 'label', 24)); add(fsCyl(0.006, 0.05, 'z', x, y, 0.035, 'label', 10)); add(fsCyl(0.014, 0.012, 'z', x, y, 0.064, 'label', 16)); };
+  head(0, H + 0.02, 0.032);
+  add(ppTube(stV(-0.2, H + 0.02, 0), stV(0.816, H + 0.02, 0), 0.0095, 0, 'cap', true, true, 14));
+  head(0.8, H + 0.02, 0.024);
+  if (P.bag === 'yes') { const z = 0.34, yl = 0.3 - (0.3 - 0.012) * (z - 0.02) / 0.42;
+    for (const sx of [-1, 1]) add(tagMesh(vlSack(0.075, 0.045, 0.035, 41 + sx).translate(sx * 0.05, 0.045, z), 'glass'));
+    // the strap lies ON the leg (yl = the leg's centre there, 9.5 mm tube): 2.6 mm above it, it floated
+    add(arBox(0.13, 0.008, 0.07, 0, 0, yl + 0.0085, z, 'glass')); }
+  return centreGroup(new THREE.Group().add(g));
+}
+// REFLECTOR (5-in-1, 80 cm or 110 cm): a thin round disc in a sprung rim; on a stand in a holder bar, upright and facing
+// the front, or lying flat on the floor.
+const RFLD_ZONES = `Zones colours: purple = the reflective face, red = the sprung rim, ${STD2_STAND}.`;
+const RFLD_DEF = { size: '80', pose: 'stand' };
+const RFLD_PRESETS = [['Reflector on a stand', {}], ['Reflector lying flat', { pose: 'flat' }], ['Big reflector on a stand', { size: '110' }]];
+const RFLD_TABS = [{ id: 'shape', name: 'Reflector', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['80', '80 cm'], ['110', '110 cm']] }, { k: 'pose', l: 'Pose', type: 'choice', opts: [['stand', 'On a stand'], ['flat', 'Lying flat']] }] }];
+const reflectorWords = P => `A round ${P.size === '110' ? '110' : '80'} cm photo reflector disc${P.pose === 'flat' ? ' lying flat on the floor' : ' upright in a holder on a light stand, facing forward'}.`;
+function reflectorMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = P.size === '110' ? 0.55 : 0.4, D = new THREE.Group();
+  D.add(tagMesh(lbRev([[0.0002, -0.001], [R - 0.004, -0.001], [R - 0.004, 0.001], [0.0002, 0.001]], COL.liquid, null, 96).geometry, 'liquid'));
+  D.add(tagMesh(new THREE.TorusGeometry(R - 0.004, 0.0045, 8, 120).rotateX(Math.PI / 2), 'cap'));
+  if (P.pose === 'flat') { D.position.y = 0.0045; g.add(D); return centreGroup(new THREE.Group().add(g)); }
+  const st = stStand(1.0); g.add(st.g);
+  const y0 = st.top.y + 0.04, yc = y0 + R;
+  add(ppTube(stV(0, st.top.y - 0.05, 0), stV(0, yc + R + 0.03, 0), 0.007, 0, 'label', false, true, 12));
+  for (const y of [y0, yc + R]) add(arBox(0.03, 0.025, 0.03, 0, 0, y - 0.0125, 0.008, 'label'));
+  D.rotation.x = Math.PI / 2; D.position.set(0, yc, 0.014); g.add(D);
+  return centreGroup(new THREE.Group().add(g));
+}
+// LED PANEL (Neewer NL660: 232 x 200 x 48 on a 0.66-1.9 m stand): a housing with a lit face of LED dots in a yoke on a
+// light stand, tipped down by Tilt; barn doors = four flaps opened out around the face.
+const LEDP_ZONES = `Zones colours: purple = the lit LED face, blue = the housing and the barn doors, ${STD2_STAND}.`;
+const LEDP_DEF = { doors: 'no', tilt: 10 };
+const LEDP_PRESETS = [['LED panel on a stand', {}], ['LED panel with barn doors', { doors: 'yes' }], ['LED panel tilted down', { tilt: 35 }]];
+const LEDP_TABS = [{ id: 'shape', name: 'LED panel', rows: [{ k: 'doors', l: 'Barn doors', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }, srow('tilt', 'Tilt down (deg)', -20, 60, 1, { int: true })] }];
+const ledPanelWords = P => `A rectangular LED video light panel on a light stand, its face of LED dots facing forward${Math.round(P.tilt) > 20 ? ' and tipped down' : ''}${P.doors === 'yes' ? ', four barn doors opened around it' : ''}.`;
+function ledPanelMesh(P) {
+  const g = new THREE.Group(), st = stStand(1.45); g.add(st.g);
+  const W = 0.232, Hh = 0.2, Dd = 0.048, Pn = new THREE.Group(), pa = m => { Pn.add(m); return m; };
+  pa(sfBox(W, Hh, Dd, 0, -Hh / 2, 0, 'glass', 0.008));
+  pa(tagMesh(new THREE.BoxGeometry(W - 0.024, Hh - 0.024, 0.002).translate(0, 0, Dd / 2), 'liquid'));
+  const dot = new THREE.SphereGeometry(1, 8, 4, 0, 2 * Math.PI, 0, Math.PI / 2), mats = [];
+  for (let i = 0; i < 16; i++) for (let j = 0; j < 14; j++) mats.push(new THREE.Matrix4().makeBasis(stV(1, 0, 0), stV(0, 0, 1), stV(0, -1, 0)).multiply(new THREE.Matrix4().makeScale(0.0035, 0.0015, 0.0035)).setPosition(-0.095 + i * 0.0127, -0.083 + j * 0.0128, Dd / 2 + 0.001));
+  pa(ptScatter(dot, mats, 'liquid'));
+  // the barn doors hinge 10 mm inside the face's edge, just behind the front (the bevel rounds the very edge away)
+  if (P.doors === 'yes') for (const [w, h, x, y, ax, s] of [[W - 0.03, 0.08, 0, Hh / 2 - 0.01, 'x', -1], [W - 0.03, 0.08, 0, -Hh / 2 + 0.01, 'x', 1], [0.08, Hh - 0.03, W / 2 - 0.01, 0, 'y', 1], [0.08, Hh - 0.03, -W / 2 + 0.01, 0, 'y', -1]]) {
+    const F = new THREE.Group(), long = ax === 'x' ? h : w; F.add(tagMesh(new THREE.BoxGeometry(ax === 'x' ? w : 0.002, ax === 'x' ? 0.002 : h, long).translate(0, 0, long / 2), 'glass'));
+    F.position.set(x, y, Dd / 2 - 0.004); if (ax === 'x') F.rotation.x = s * -0.5; else F.rotation.y = s * 0.5; Pn.add(F); }
+  // the yoke stays upright while the panel tips inside it: pivot bosses on the housing's sides, two arms, a bottom bar
+  // that sits on a spigot in the stand's top
+  const Yk = new THREE.Group(), ya = m => { Yk.add(m); return m; };
+  for (const s of [-1, 1]) { ya(fsCyl(0.01, 0.014, 'x', s * (W / 2 + 0.004), 0, 0, 'label', 16)); ya(arBox(0.01, 0.164, 0.02, 0, s * (W / 2 + 0.012), -0.155, 0, 'label')); ya(fsCyl(0.012, 0.012, 'x', s * (W / 2 + 0.022), 0, 0, 'label', 16)); }
+  ya(arBox(W + 0.034, 0.012, 0.02, 0, 0, -0.155, 0, 'label'));
+  ya(ppTube(stV(0, -0.175, 0), stV(0, -0.15, 0), 0.008, 0, 'label', false, false, 12));
+  Pn.rotation.x = P.tilt * Math.PI / 180;
+  const Hold = new THREE.Group(); Hold.add(Pn); Hold.add(Yk); Hold.position.set(0, st.top.y + 0.17, 0); g.add(Hold);
+  return centreGroup(new THREE.Group().add(g));
+}
+// SANDBAG (Impact 15 lb: 406 x 280 x 64): two filled pouches joined by a flat middle strap with a carry handle, lying flat.
+const SNDB_ZONES = 'Zones colours: blue = the pouches, red = the middle strap and the handle.';
+const SNDB_DEF = { weight: '15', count: 'one' };
+const SNDB_PRESETS = [['Sandbag', {}], ['Big sandbag', { weight: '25' }], ['Two sandbags, stacked', { count: 'two' }]];
+const SNDB_TABS = [{ id: 'shape', name: 'Sandbag', rows: [{ k: 'weight', l: 'Size', type: 'choice', opts: [['15', '15 lb'], ['25', '25 lb']] }, { k: 'count', l: 'How many', type: 'choice', opts: [['one', 'One'], ['two', 'Two, stacked']] }] }];
+const sandbagWords = P => `${P.count === 'two' ? 'Two photo sandbags stacked crosswise' : `A ${P.weight === '25' ? 'big ' : ''}photo sandbag`}: two filled pouches joined by a flat strap with a carry handle, lying flat.`;
+function sandbagMesh(P) {
+  const g = new THREE.Group(), k = P.weight === '25' ? 1.2 : 1;
+  const one = (seed) => { const b = new THREE.Group(); for (const sz of [-1, 1]) b.add(tagMesh(vlSack(0.12, 0.032, 0.065, seed + sz).translate(0, 0.032, sz * 0.1), 'glass'));
+    b.add(arBox(0.2, 0.006, 0.08, 0, 0, 0, 0, 'cap'));
+    b.add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([stV(-0.05, 0.006, 0), stV(-0.035, 0.03, 0), stV(0.035, 0.03, 0), stV(0.05, 0.006, 0)]), 30, 0.006, 8, false).scale(1, 1, 2.2), 'cap')); return b; };
+  const a = one(51); a.scale.setScalar(k); g.add(a);
+  if (P.count === 'two') { const b = one(57); b.scale.setScalar(k); b.rotation.y = Math.PI / 2 + 0.2; b.position.y = 0.058 * k; g.add(b); }
+  return centreGroup(new THREE.Group().add(g));
+}
+// WAVE PODIUM (no shop size found: a table-top display 70 x 35 cm, 30 cm high): a solid block whose top waves (high at
+// both ends, a valley in the middle) or rises in one S curve (ramp); edges softly rounded.
+const WAVP_ZONES = 'Zones colours: blue = the podium.';
+const WAVP_DEF = { kind: 'wave', h: 0.3 };
+const WAVP_PRESETS = [['Wave podium', {}], ['Curved ramp podium', { kind: 'ramp' }], ['Low wave podium', { h: 0.16 }]];
+const WAVP_TABS = [{ id: 'shape', name: 'Podium', rows: [{ k: 'kind', l: 'Top', type: 'choice', opts: [['wave', 'Wave (valley in the middle)'], ['ramp', 'Ramp (one S curve)']] }, srow('h', 'Height', 0.12, 0.5, 0.01)] }];
+const wavePodiumWords = P => `A smooth display podium with a ${P.kind === 'ramp' ? 'top that rises in one S-shaped curve' : 'wavy top, high at both ends with a valley in the middle'}, for a product shot.`;
+function wavePodiumMesh(P) {
+  const W = 0.7, D = 0.35, h = P.h, b = 0.006, top = u => P.kind === 'ramp' ? h * (0.28 + 0.72 * (1 - Math.cos(Math.PI * u)) / 2) : h * (0.62 + 0.38 * Math.cos(2 * Math.PI * u));
+  const s = new THREE.Shape(); s.moveTo(-W / 2 + b, b); s.lineTo(W / 2 - b, b);
+  for (let i = 80; i >= 0; i--) { const u = i / 80; s.lineTo(-W / 2 + b + (W - 2 * b) * u, top(u) - b); }
+  const geo = new THREE.ExtrudeGeometry(s, { depth: D - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 4 }).translate(0, 0, -(D - 2 * b) / 2);
+  return centreGroup(new THREE.Group().add(new THREE.Group().add(tagMesh(tpSmooth(geo), 'glass'))));
+}
+// ACRYLIC RISER (shopPOPdisplays block 102 x 102 x 51; Plymor hollow riser 203 cube, 6 mm walls): clear blocks with
+// crisp, slightly eased edges; a set = three blocks stepped 50 / 100 / 150 tall.
+const ACRL_ZONES = 'Zones colours: blue = the clear acrylic.';
+const ACRL_DEF = { kind: 'block' };
+const ACRL_PRESETS = [['Acrylic block', {}], ['Acrylic cube riser', { kind: 'cube' }], ['Set of three acrylic blocks', { kind: 'set' }]];
+const ACRL_TABS = [{ id: 'shape', name: 'Riser', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['block', 'Block 10 x 10 x 5 cm'], ['cube', 'Cube 20 cm'], ['set', 'Three stepped blocks']] }] }];
+const acrylicWords = P => P.kind === 'set' ? 'Three clear acrylic display blocks of stepped heights side by side.' : `A clear acrylic display ${P.kind === 'cube' ? 'cube riser' : 'block'} with crisp edges.`;
+function acrylicMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  if (P.kind === 'set') { [[0.05, -0.105], [0.1, 0], [0.15, 0.105]].forEach(([hh, x]) => add(sfBox(0.1, hh, 0.1, x, 0, 0, 'glass', 0.0015))); }
+  else if (P.kind === 'cube') add(sfBox(0.203, 0.203, 0.203, 0, 0, 0, 'glass', 0.002));
+  else add(sfBox(0.102, 0.051, 0.102, 0, 0, 0, 'glass', 0.0015));
+  return centreGroup(new THREE.Group().add(g));
+}
+// SERVING TRAY (round: 343 across, 44 high, two loop handles, 432 over them; rectangular ottoman tray 432 x 305 with
+// raised ends and cut-out hand holes): a flat floor with a low wall.
+const STRAY_ZONES = 'Zones colours: blue = the tray, red = the handles.';
+const STRAY_DEF = { shape: 'round' };
+const STRAY_PRESETS = [['Round serving tray', {}], ['Rectangular tray', { shape: 'rect' }]];
+const STRAY_TABS = [{ id: 'shape', name: 'Tray', rows: [{ k: 'shape', l: 'Shape', type: 'choice', opts: [['round', 'Round, loop handles'], ['rect', 'Rectangle, hand holes']] }] }];
+const trayWords = P => P.shape === 'rect' ? 'A rectangular serving tray with a low rim and raised ends with cut-out hand holes.' : 'A round serving tray with a low rim and two loop handles.';
+function trayMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  if (P.shape === 'rect') {
+    const W = 0.432, D = 0.305, Hw = 0.035, t = 0.008;
+    add(tagMesh(pkRRSolid(W, D, 0.02, 0.008, 0), 'glass')); add(tagMesh(pkRRSolid(W, D, 0.02, Hw, 0.007, t), 'glass'));
+    for (const s of [-1, 1]) { const sh = new THREE.Shape(); sh.moveTo(-D / 2 + 0.01, 0); sh.lineTo(D / 2 - 0.01, 0); sh.lineTo(D / 2 - 0.01, 0.06); sh.quadraticCurveTo(0, 0.085, -D / 2 + 0.01, 0.06); sh.lineTo(-D / 2 + 0.01, 0);
+      const hole = new THREE.Path(); hole.absellipse(0, 0.052, 0.045, 0.012, 0, 2 * Math.PI, false); sh.holes.push(hole);
+      const e = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false, curveSegments: 12 }); e.rotateY(Math.PI / 2).translate(s * (W / 2 - (s > 0 ? t : 0)), 0.006, 0); add(tagMesh(e, 'cap')); }
+  } else {
+    const R = 0.171; add(tagMesh(lbVessel([[0.0002, 0], [R - 0.012, 0], [R - 0.004, 0.004], [R, 0.04]], 0.004)[0].geometry, 'glass'));
+    add(tagMesh(new THREE.TorusGeometry(R + 0.001, 0.003, 8, 120).rotateX(Math.PI / 2).translate(0, 0.04, 0), 'glass'));
+    for (const s of [-1, 1]) add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([stV(s * 0.162, 0.03, -0.05), stV(s * 0.205, 0.036, -0.035), stV(s * 0.216, 0.038, 0), stV(s * 0.205, 0.036, 0.035), stV(s * 0.162, 0.03, 0.05)]), 40, 0.005, 10, false), 'cap'));
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
+// TURNTABLE DISPLAY (motorised: 20 cm x 48, 30-50 cm x 60-96): a round base and a thin top plate with a gap line, a small
+// switch and a cable from the side.
+const TTBL_ZONES = 'Zones colours: blue = the turning top plate, red = the base, yellow = the switch, green = the cable.';
+const TTBL_DEF = { size: '30' };
+const TTBL_PRESETS = [['Turntable display 30 cm', {}], ['Turntable display 50 cm', { size: '50' }], ['Mini turntable 20 cm', { size: '20' }]];
+const TTBL_TABS = [{ id: 'shape', name: 'Turntable', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['20', '20 cm'], ['30', '30 cm'], ['50', '50 cm']] }] }];
+const turntableDisplayWords = P => `A round motorised turntable display stand ${P.size} cm across, a low base with a thin top plate, its cable running out to the side.`;
+function turntableDisplayMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = +P.size / 200, H = P.size === '20' ? 0.048 : P.size === '50' ? 0.09 : 0.06;
+  add(tagMesh(lbRev([[0.0002, 0], [R * 0.96 - 0.005, 0], [R * 0.96, 0.005], [R * 0.96, H - 0.012], [0.0002, H - 0.012]], COL.cap, null, 96).geometry, 'cap'));
+  add(tagMesh(lbRev([[0.0002, H - 0.0115], [R - 0.003, H - 0.0115], [R, H - 0.008], [R, H - 0.002], [R - 0.003, H], [0.0002, H]], COL.glass, null, 96).geometry, 'glass'));
+  add(arBox(0.014, 0.008, 0.006, 0, 0, H * 0.35, R * 0.96, 'label'));
+  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([stV(-R * 0.96, 0.012, 0), stV(-R * 0.96 - 0.04, 0.0025, 0.01), stV(-R - 0.15, 0.0025, 0.08), stV(-R - 0.3, 0.0025, 0.05)]), 40, 0.0025, 8, false), 'foot'));
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= APPLIANCES 2 (11-28, metres; sizes in refs_group3.md 17-20) ======================= */
 // AIR FRYER (Ninja AF141 5 qt: 264 tall, 287 wide, 377 deep with the handle): a rounded body, a drawer across the front
 // with a big handle, a control panel on the top's front half; drawer out = pulled 13 cm, the basket showing. 3 qt = x 0.85.
@@ -15399,6 +15578,15 @@ const PROPS = {
   tapemeasure: Object.assign(mkShape('tape measure', TAPE_DEF, TAPE_PRESETS, TAPE_TABS, tapeMesh, meshExtent(tapeMesh), tapeWords, () => false, TAPE_ZONES), { view: [35, 25] }),
   grater: mkShape('box grater', GRATER_DEF, GRATER_PRESETS, GRATER_TABS, graterMesh, meshExtent(graterMesh), graterWords, () => false, GRATER_ZONES),
   colander: Object.assign(mkShape('colander', COLANDER_DEF, COLANDER_PRESETS, COLANDER_TABS, colanderMesh, meshExtent(colanderMesh), colanderWords, () => false, COLANDER_ZONES), { view: [25, 30] }),
+  ringlight: mkShape('ring light', RGLT_DEF, RGLT_PRESETS, RGLT_TABS, ringLightMesh, meshExtent(ringLightMesh), ringLightWords, () => false, RGLT_ZONES),
+  cstand: mkShape('C-stand', CSTD_DEF, CSTD_PRESETS, CSTD_TABS, cStandMesh, meshExtent(cStandMesh), cStandWords, () => false, CSTD_ZONES),
+  reflector: mkShape('reflector', RFLD_DEF, RFLD_PRESETS, RFLD_TABS, reflectorMesh, meshExtent(reflectorMesh), reflectorWords, () => false, RFLD_ZONES),
+  ledpanel: mkShape('LED panel light', LEDP_DEF, LEDP_PRESETS, LEDP_TABS, ledPanelMesh, meshExtent(ledPanelMesh), ledPanelWords, () => false, LEDP_ZONES),
+  sandbag: Object.assign(mkShape('sandbag', SNDB_DEF, SNDB_PRESETS, SNDB_TABS, sandbagMesh, meshExtent(sandbagMesh), sandbagWords, () => false, SNDB_ZONES), { view: [25, 35] }),
+  wavepodium: mkShape('wave podium', WAVP_DEF, WAVP_PRESETS, WAVP_TABS, wavePodiumMesh, meshExtent(wavePodiumMesh), wavePodiumWords, () => false, WAVP_ZONES),
+  acrylic: mkShape('acrylic riser', ACRL_DEF, ACRL_PRESETS, ACRL_TABS, acrylicMesh, meshExtent(acrylicMesh), acrylicWords, () => false, ACRL_ZONES),
+  tray: Object.assign(mkShape('serving tray', STRAY_DEF, STRAY_PRESETS, STRAY_TABS, trayMesh, meshExtent(trayMesh), trayWords, () => false, STRAY_ZONES), { view: [25, 40] }),
+  turntabledisp: Object.assign(mkShape('turntable display', TTBL_DEF, TTBL_PRESETS, TTBL_TABS, turntableDisplayMesh, meshExtent(turntableDisplayMesh), turntableDisplayWords, () => false, TTBL_ZONES), { view: [25, 35] }),
   measjug: mkShape('measuring jug', MJUG_DEF, MJUG_PRESETS, MJUG_TABS, measJugMesh, meshExtent(measJugMesh), measJugWords, () => false, MJUG_ZONES),
   woodspoon: Object.assign(mkShape('wooden spoon', WSPN_DEF, WSPN_PRESETS, WSPN_TABS, woodSpoonMesh, meshExtent(woodSpoonMesh), woodSpoonWords, () => false, WSPN_ZONES), { view: [20, 40] }),
   tongs: mkShape('kitchen tongs', KTONG_DEF, KTONG_PRESETS, KTONG_TABS, tongsMesh, meshExtent(tongsMesh), tongsWords, () => false, KTONG_ZONES),
@@ -15756,7 +15944,10 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   triggerspray: 'spray bottle mister sprayer cleaning plant mist', handmirror: 'vanity mirror looking glass', atomizer: 'perfume bottle scent vintage spray bulb',
   measjug: 'measuring cup pyrex jug pitcher baking', woodspoon: 'wooden spoon spatula cooking utensil', tongs: 'kitchen tongs bbq grill serving',
   corkscrew: 'wine opener bottle opener waiters friend', shaker: 'cocktail shaker bar mixology', kscale: 'kitchen scale weighing scales digital',
-  airfryer: 'air fryer airfryer appliance', ricecooker: 'rice cooker steamer appliance', waffle: 'waffle iron maker breakfast', juicer: 'citrus juicer orange squeezer press' };
+  airfryer: 'air fryer airfryer appliance', ricecooker: 'rice cooker steamer appliance', waffle: 'waffle iron maker breakfast', juicer: 'citrus juicer orange squeezer press',
+  ringlight: 'ring light selfie light influencer lighting', cstand: 'c stand century stand grip arm studio', reflector: 'reflector bounce disc 5 in 1 photography',
+  ledpanel: 'led panel video light lighting studio', sandbag: 'sand bag weight studio grip', wavepodium: 'wave podium curved display plinth product',
+  acrylic: 'acrylic riser block clear display perspex plexiglass', tray: 'serving tray platter ottoman tray', turntabledisp: 'turntable rotating display stand spinning product 360' };
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -15831,9 +16022,11 @@ const CATS = [
     ['giftbox', 'Gift box', 'live'], ['jar', 'Jar', 'live'], ['juicecarton', 'Juice carton', 'live']] },
   { id: 'stages', grp: 'product', name: 'Stages & podiums', note: 'Stands for product shots: the thing designers place a product on.', props: [
     ['podium', 'Round podium', 'live'], ['steps', 'Step podium', 'live'], ['archwall', 'Arch backdrop', 'live'],
-    ['plinth', 'Plinth', 'live'], ['pedestal', 'Pedestal', 'live'], ['dshelf', 'Display riser', 'live']] },
+    ['plinth', 'Plinth', 'live'], ['pedestal', 'Pedestal', 'live'], ['dshelf', 'Display riser', 'live'],
+    ['wavepodium', 'Wave podium', 'live'], ['acrylic', 'Acrylic riser', 'live'], ['tray', 'Serving tray', 'live'], ['turntabledisp', 'Turntable display', 'live']] },
   { id: 'studio', grp: 'product', name: 'Studio & photo gear', note: 'The lights and stands around a product shot: softboxes, tripods, a paper backdrop.', props: [
-    ['softbox', 'Softbox light', 'live'], ['tripod', 'Tripod', 'live'], ['backdrop', 'Paper backdrop', 'live'], ['umbrella', 'Umbrella light', 'live']] },
+    ['softbox', 'Softbox light', 'live'], ['tripod', 'Tripod', 'live'], ['backdrop', 'Paper backdrop', 'live'], ['umbrella', 'Umbrella light', 'live'],
+    ['ringlight', 'Ring light', 'live'], ['cstand', 'C-stand', 'live'], ['reflector', 'Reflector', 'live'], ['ledpanel', 'LED panel light', 'live'], ['sandbag', 'Sandbag', 'live']] },
   { id: 'nature', grp: 'nature', name: 'Rocks & nature', note: 'Shapes from noise: every seed gives a new one.', props: [
     ['mushroom', 'Mushroom', 'live'], ['rock', 'Rock', 'live'], ['crystals', 'Crystals', 'test'], ['tree', 'Tree', 'live'],
     ['shell', 'Seashell', 'live']] },
