@@ -10888,6 +10888,38 @@ function gazMesh() {
   add(tagMesh(new THREE.SphereGeometry(0.08, 16, 12).translate(0, ye + 1.3, 0), 'liquid')); add(tagMesh(new THREE.ConeGeometry(0.03, 0.22, 12).translate(0, ye + 1.47, 0), 'liquid'));   // the finial: a ball over the roof's tip and a spike
   return centreGroup(new THREE.Group().add(g));
 }
+// TOTEM POLE (REAL size, a carved cedar pole 5.9 m tall, its faces toward +z): a plain foot, four carved figures
+// stacked (bear, raven, bear, raven), each a barrel-shaped section with a groove between them; eyes, pupils and slanted
+// brows TILTED to the curved face at their own spot (a flat disc square to +z would stand off it), a mouth, a bear's
+// round nose and ears or a raven's beak; on top a thunderbird head with a hooked beak and spread wings of three feathers
+const TOTEM_ZONES = 'Zones colours: red = the carved pole, yellow = the eyes, brows and mouths, green = the beaks, noses and ears, blue = the wings, purple = the pupils.';
+const TOTEM_DEF = {};
+const TOTEM_PRESETS = [['Totem pole', {}]];
+const TOTEM_TABS = [{ id: 'shape', name: 'Totem pole', rows: [] }];
+const totemWords = () => 'A tall carved wooden totem pole: stacked bear and raven faces with big eyes, brows and mouths, and a thunderbird with spread wings on top.';
+function totemMesh() {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, rs = 0.375;   // the faces' surface radius
+  const lathe = (pts, y0) => add(tagMesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(Math.max(r, 0.001), y0 + y)), 48), 'cap'));
+  const onFace = (geo, x, y, out) => { const f = Math.asin(x / rs); return geo.rotateY(f).translate((rs + out) * Math.sin(f), y, (rs + out) * Math.cos(f)); };   // a part laid square to the face at x, out = its centre's distance off the surface
+  const eye = (x, y, k) => { add(tagMesh(onFace(new THREE.CylinderGeometry(0.1 * k, 0.1 * k, 0.09, 32).rotateX(Math.PI / 2).scale(1.35, 1, 1), x, y, 0.005), 'label'));   // a big ovoid eye, 9 cm deep so its back stays in the face where the face curves away under its ends
+    add(tagMesh(onFace(new THREE.CylinderGeometry(0.05 * k, 0.05 * k, 0.03, 24).rotateX(Math.PI / 2).scale(1.35, 1, 1), x, y, 0.06), 'liquid')); };   // its pupil, 5 mm into the eye
+  const face = (yc, kind) => {   // the figure fills its section: ovoid eyes almost meeting, bold slanted brows, wide lips
+    for (const s of [-1, 1]) { eye(s * 0.17, yc + 0.16, 1);
+      add(tagMesh(onFace(new THREE.BoxGeometry(0.3, 0.06, 0.12).rotateZ(-s * 0.2), s * 0.16, yc + 0.33, 0.02), 'label')); }   // the slanted brow (12 cm deep: its back stays in the face at its ends)
+    add(tagMesh(new THREE.SphereGeometry(1, 28, 14).scale(0.24, 0.07, 0.08).translate(0, yc - 0.26, rs - 0.02), 'label'));   // the lips
+    if (kind === 'bear') { add(tagMesh(new THREE.SphereGeometry(1, 20, 14).scale(0.112, 0.08, 0.08).translate(0, yc - 0.04, rs + 0.01), 'foot'));   // the bear's broad nose
+      for (const s of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.09, 16, 12).translate(s * 0.25, yc + 0.5, 0.15), 'foot')); }   // its ears, out of the section's top
+    else add(tagMesh(new THREE.ConeGeometry(0.12, 0.45, 16).rotateX(Math.PI / 2).rotateX(0.25).translate(0, yc - 0.06, rs + 0.185), 'foot')); };   // the raven's long beak, its base inside the face, tilted down
+  add(tagMesh(new THREE.CylinderGeometry(0.36, 0.38, 0.52, 48).translate(0, 0.26, 0), 'cap'));   // the plain foot, 2 cm into the first figure
+  ['bear', 'raven', 'bear', 'raven'].forEach((kind, k) => { const y0 = 0.5 + k * 1.1; lathe([[0, -0.002], [0.33, -0.002], [0.37, 0.08], [0.38, 0.55], [0.37, 1.02], [0.33, 1.102], [0, 1.102]], y0); face(y0 + 0.55, kind); });   // the figures, a groove (r 0.33) between each
+  const yt = 4.9; lathe([[0, -0.002], [0.33, -0.002], [0.36, 0.1], [0.36, 0.6], [0.28, 0.85], [0.12, 0.98], [0, 1.0]], yt);   // the thunderbird's head, its top rounded
+  for (const s of [-1, 1]) eye(s * 0.15, yt + 0.55, 0.8);   // its eyes and pupils
+  add(tagMesh(new THREE.ConeGeometry(0.11, 0.45, 16).rotateX(Math.PI / 2).rotateX(0.35).translate(0, yt + 0.38, 0.36 + 0.15), 'foot'));   // its hooked beak, pointing down-forward
+  const wf = []; for (const s of [-1, 1]) for (let j = 0; j < 3; j++) { const L = 1.3 - 0.25 * j, a = 0.35, y = yt + 0.55 - 0.15 * j;
+    wf.push(new THREE.BoxGeometry(L, 0.16, 0.07).rotateZ(s * a).translate(s * (0.2 + L / 2 * Math.cos(a)), y + L / 2 * Math.sin(a), 0)); }   // the wings: three feathers a side, rising outward, their inner ends inside the head
+  add(tagMesh(tcMerge(wf), 'glass'));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -23861,6 +23893,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  totem: mkShape('totem', TOTEM_DEF, TOTEM_PRESETS, TOTEM_TABS, totemMesh, meshExtent(totemMesh), totemWords, () => false, TOTEM_ZONES),
   gazebo: mkShape('gazebo', GAZ_DEF, GAZ_PRESETS, GAZ_TABS, gazMesh, meshExtent(gazMesh), gazWords, () => false, GAZ_ZONES),
   silo: mkShape('silo', SILO_DEF, SILO_PRESETS, SILO_TABS, siloMesh, meshExtent(siloMesh), siloWords, () => false, SILO_ZONES),
   tipi: mkShape('tipi', TIPI_DEF, TIPI_PRESETS, TIPI_TABS, tipiMesh, meshExtent(tipiMesh), tipiWords, () => false, TIPI_ZONES),
@@ -24313,6 +24346,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  totem: 'totem pole totem carved pole wood carving thunderbird native tribal bear raven monument',
   gazebo: 'gazebo pavilion garden pavilion bandstand summerhouse belvedere hexagonal roof garden park',
   silo: 'silo grain silo farm tower storage concrete dome agriculture feed',
   tipi: 'tipi teepee tepee wigwam tent cone tent native lodge canvas poles camp',
@@ -24527,8 +24561,8 @@ const CATS = [
     ['stall', 'Market stall', 'live'], ['fruitcrate', 'Fruit crate', 'live'], ['springscale', 'Hanging scale', 'live'], ['wicker', 'Wicker basket', 'live'], ['grainsack', 'Sack of grain', 'live']] },
   { id: 'school', grp: 'story', name: 'School', note: 'A globe, an abacus, a school desk, a lectern and a brass hand bell.', props: [
     ['globe', 'Globe', 'live'], ['abacus', 'Abacus', 'live'], ['schooldesk', 'School desk', 'live'], ['lectern', 'Lectern', 'live'], ['handbell', 'Hand bell', 'live']] },
-  { id: 'museum', grp: 'story', name: 'Museum', note: 'Velvet-rope stanchions, a glass display case, an amphora, a gallery bench, a sculpture on a plinth and a marble bust.', props: [
-    ['stanchion', 'Stanchions', 'live'], ['vitrine', 'Display case', 'live'], ['amphora', 'Amphora', 'live'], ['gallerybench', 'Gallery bench', 'live'], ['sculpture', 'Sculpture', 'live'], ['bust', 'Bust', 'live']] },
+  { id: 'museum', grp: 'story', name: 'Museum', note: 'Velvet-rope stanchions, a glass display case, an amphora, a gallery bench, a sculpture on a plinth, a marble bust and a totem pole.', props: [
+    ['stanchion', 'Stanchions', 'live'], ['vitrine', 'Display case', 'live'], ['amphora', 'Amphora', 'live'], ['gallerybench', 'Gallery bench', 'live'], ['sculpture', 'Sculpture', 'live'], ['bust', 'Bust', 'live'], ['totem', 'Totem pole', 'live']] },
   { id: 'apiary', grp: 'story', name: 'Beekeeping', note: 'A beehive or straw skep, a bee smoker, a honey extractor, honey jars and a hive frame of comb.', props: [
     ['beehive', 'Beehive', 'live'], ['smoker', 'Bee smoker', 'live'], ['extractor', 'Honey extractor', 'live'], ['honeyjar', 'Honey jars', 'live'], ['hiveframe', 'Hive frame', 'live']] },
   { id: 'weather', grp: 'story', name: 'Weather station', note: 'An anemometer mast, a rain gauge, a weathervane, a Stevenson screen and a sunshine recorder.', props: [
