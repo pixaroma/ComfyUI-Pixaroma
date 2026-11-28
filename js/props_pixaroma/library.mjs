@@ -11717,7 +11717,8 @@ function kaleidoscopeMesh(P) {
     for (const [geo] of parts) geo.translate(0, ay, 0);
     const st = [sfBox(Math.max(0.12, 0.62 * Lt), 0.012, 0.07, 0, 0, 0, 'foot', 0.003).geometry];
     const xa = -Lt / 2 + 0.033, xb = Lt / 2 - 0.049;   // the plain tube between the first band's end and the second band's start, 4 mm clear of each
-    for (const x of [xa + 0.2 * (xb - xa), xa + 0.8 * (xb - xa)]) { st.push(sfBox(0.01, ay - Rs - 0.012 + 0.002, 0.034, x, 0.0115, 0, 'foot', 0.002).geometry, new THREE.TorusGeometry(Rs, 0.003, 8, 24, Math.PI).rotateZ(Math.PI).rotateY(Math.PI / 2).translate(x, ay, 0)); }   // an upright 0.5 mm into the base, its saddle (inner edge 0.5 mm into the tube)
+    for (const x of [xa + 0.2 * (xb - xa), xa + 0.8 * (xb - xa)]) { st.push(sfBox(0.01, ay - Rs - 0.012 + 0.002, 0.034, x, 0.0115, 0, 'foot', 0.002).geometry, new THREE.TorusGeometry(Rs, 0.003, 8, 24, Math.PI).rotateZ(Math.PI).rotateY(Math.PI / 2).translate(x, ay, 0));   // an upright 0.5 mm into the base, its saddle (inner edge 0.5 mm into the tube)
+      for (const s of [-1, 1]) st.push(new THREE.SphereGeometry(0.003, 8, 6).translate(x, ay, s * Rs)); }   // the saddle's tips capped (a half torus ends open: a hollow ring from above, r102)
     parts.push([tcMerge(st), 'foot']); }
   // lying: tilted so the cap's end and the knurl's near ridge (0.8 mm proud, 28 mm from the end) both touch the table; to
   // the chamber's far edge, the knurl was lowest and the eye end floated 1.2-1.8 mm (r102)
