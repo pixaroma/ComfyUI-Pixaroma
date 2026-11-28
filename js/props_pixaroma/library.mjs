@@ -12157,7 +12157,11 @@ function kazooMesh(P) {
     p.label.push(...strips([[7.5 - w, 0], [7.5, 0], [12.5, 85], [12.5, 120], [12.5 - w, 120], [12.5 - w, 85]], 48).map(g => g.rotateZ(-Math.PI / 2)));   // the tube along +x, the mouth at x 0
     p.cap.push(new THREE.TorusGeometry(12.5 - w / 2, metal ? 0.8 : 1.2, 8, 48).rotateY(Math.PI / 2).translate(119.4, 0, 0));   // the bead round the wide end
     if (!metal) p.cap.push(new THREE.TorusGeometry(7.5 - w / 2 + 0.25, 1, 8, 40).rotateY(Math.PI / 2).translate(0.5, 0, 0));   // the lip round the mouth
-    p.glass.push(...strips([[9.4, 7.5], [10, 7.5], [10, 21], [9.4, 21]], 40).map(g => g.translate(92, 0, 0)), ...strips([[0, 21], [12.5, 21], [12.5, 23], [11, 24.6], [0, 24.6]], 40).map(g => g.translate(92, 0, 0)));   // the turret, a 0.6 mm ring down to where the tube's sides meet it (solid, its flat bottom showed as a shelf inside the tube), and its cap
+    // the turret, a 0.6 mm ring (solid, its flat bottom showed as a shelf inside the tube) whose bottom edge follows the
+    // tube's outside 0.2 mm in (a flat bottom at 7.5 met it only at the sides and hung 4.6 mm into the bore elsewhere;
+    // the ring's front edge is over the taper, hence Rx), and its cap
+    p.glass.push(...strips([[9.4, 7.5], [10, 7.5], [10, 21], [9.4, 21]], 40).map(g => { const q = g.attributes.position; for (let i = 0; i < q.count; i++) if (q.getY(i) < 8) { const x = 92 + q.getX(i), z = q.getZ(i), Rx = x < 85 ? 7.5 + 5 * x / 85 : 12.5; q.setY(i, Math.sqrt(Rx * Rx - z * z) - 0.2); } return g.translate(92, 0, 0); }),
+      ...strips([[0, 21], [12.5, 21], [12.5, 23], [11, 24.6], [0, 24.6]], 40).map(g => g.translate(92, 0, 0)));
     if (metal) for (let k = 0; k < 24; k++) p.glass.push(new THREE.BoxGeometry(0.8, 2.2, 0.7).translate(12.6, 22, 0).rotateY(k * Math.PI / 12).translate(92, 0, 0));   // the cap's crimp
     const xm = metal ? 0 : 0.5, rm = metal ? 7.5 : 7.5 - w / 2 + 0.25 + 1, al = Math.atan((12.5 - rm) / (85 - xm));   // level on the table: the mouth (or the lip's outside) and the taper's wide end
     for (const z in p) p[z] = p[z].map(g => g.rotateZ(al)); return p; };
