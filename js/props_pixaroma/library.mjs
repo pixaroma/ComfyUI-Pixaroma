@@ -17791,6 +17791,37 @@ function starfishMesh(P) {
   if (P.count === 'two') { const b = starOne(19, 0.72); b.rotation.y = 0.7; b.position.set(0.135, 0, 0.04); g.add(b); }
   return centreGroup(new THREE.Group().add(g));
 }
+// COCONUT (a husked brown coconut as sold: 11.5 cm long, 10 cm wide), the axis along y with the three eyes at the
+// flatter end (y 0): a lathe warped by three faint ridges, lengthwise fibre noise (from the real position) and three
+// eye dimples; the cut half = the shell (4 mm, fibrous outside) up to the cut and over its rim, then the white flesh
+// (1 cm) round the rim and down to the hollow's bottom: two lathes sharing one ring, lying cut face up like a bowl
+const COCO_ZONES = 'Zones colours: blue = the brown hairy shell, red = the white coconut flesh.';
+const COCO_DEF = { show: 'whole' };
+const COCO_PRESETS = [['Coconut', {}], ['Coconut half', { show: 'half' }], ['Coconut and a half', { show: 'both' }]];
+const COCO_TABS = [{ id: 'shape', name: 'Coconut', rows: [{ k: 'show', l: 'Shows', type: 'choice', opts: [['whole', 'A whole coconut'], ['half', 'A cut half'], ['both', 'A whole one and a half']] }] }];
+const cocoWords = P => P.show === 'half' ? 'Half a coconut, cut face up: a hairy brown shell lined with thick white coconut flesh round a hollow.'
+  : `A whole brown husked coconut with a hairy fibrous shell, three faint ridges and three dark eyes at one end, lying on its side${P.show === 'both' ? ', and a cut half beside it showing the white flesh' : ''}.`;
+const COCO_PROF = [[0.0002, 0], [0.012, 0.002], [0.028, 0.01], [0.042, 0.026], [0.049, 0.048], [0.0497, 0.06], [0.046, 0.083], [0.036, 0.1], [0.02, 0.111], [0.0002, 0.115]];
+function cocoWarp(yRim) {   // ridges + fibres + eyes; faded to nothing over the last 4 mm below a cut rim
+  return (r, y, th) => { if (r < 0.0006) return [r, y]; const x = r * Math.cos(th), z = r * Math.sin(th), env = Math.sin(Math.PI * clamp(y / 0.115, 0, 1)), fade = yRim ? clamp((yRim - y) / 0.004, 0, 1) : 1;
+    let r2 = r * (1 + 0.03 * Math.cos(3 * th) * env) + 0.0007 * fade * trNoise3(x * 700, y * 90, z * 700, 5), y2 = y;
+    if (y < 0.006) for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + 0.5, d = Math.hypot(x - 0.009 * Math.cos(a), z - 0.009 * Math.sin(a)); if (d < 0.004) y2 += 0.0025 * Math.pow(1 - d / 0.004, 2); }
+    return [r2, y2]; };
+}
+function cocoWhole() { const m = lbRev(acornDense(COCO_PROF, 4), COL.glass, cocoWarp(0), 120); m.geometry.rotateZ(Math.PI / 2); return m; }   // lying, its axis along x
+function cocoHalf() {
+  const yc = 0.06, ro = 0.0497, out = COCO_PROF.filter(p => p[1] < yc - 1e-6);
+  const g = new THREE.Group();
+  g.add(lbRev(acornDense([...out, [ro, yc], [ro - 0.004, yc]], 4), COL.glass, cocoWarp(yc), 120));
+  g.add(lbRev([[ro - 0.004, yc], [ro - 0.014, yc], [0.0352, 0.05], [0.032, 0.035], [0.025, 0.024], [0.014, 0.017], [0.0002, 0.015]], COL.cap, null, 120));
+  return g;
+}
+function coconutMesh(P) {
+  const g = new THREE.Group(), lay = (o, x, z, ry) => { const w = new THREE.Group().add(o); o.position.y = -new THREE.Box3().setFromObject(w, true).min.y; w.position.set(x, 0, z); w.rotation.y = ry; g.add(w); };
+  if (P.show !== 'half') lay(cocoWhole(), 0, 0, 0.5);
+  if (P.show !== 'whole') lay(cocoHalf(), P.show === 'both' ? 0.075 : 0, P.show === 'both' ? 0.085 : 0, 0);
+  return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -18033,6 +18064,7 @@ const PROPS = {
   accordion: Object.assign(mkShape('accordion', ACC_DEF, ACC_PRESETS, ACC_TABS, accordionMesh, meshExtent(accordionMesh), accWords, () => false, ACC_ZONES), { view: [26, 12] }),
   saxophone: Object.assign(mkShape('saxophone', SAX_DEF, SAX_PRESETS, SAX_TABS, saxophoneMesh, meshExtent(saxophoneMesh), saxWords, () => false, SAX_ZONES), { view: [24, 8] }),
   skull: Object.assign(mkShape('skull', SKL_DEF, SKL_PRESETS, SKL_TABS, skullMesh, meshExtent(skullMesh), sklWords, () => false, SKL_ZONES), { view: [32, 10] }),
+  coconut: Object.assign(mkShape('coconut', COCO_DEF, COCO_PRESETS, COCO_TABS, coconutMesh, meshExtent(coconutMesh), cocoWords, () => false, COCO_ZONES), { view: [30, 22] }),
   starfish: Object.assign(mkShape('starfish', STAR_DEF, STAR_PRESETS, STAR_TABS, starfishMesh, meshExtent(starfishMesh), starWords, () => false, STAR_ZONES), { view: [30, 35] }),
   garlic: Object.assign(mkShape('garlic', GARLIC_DEF, GARLIC_PRESETS, GARLIC_TABS, garlicMesh, meshExtent(garlicMesh), garlicWords, () => false, GARLIC_ZONES), { view: [30, 16] }),
   pinecone: Object.assign(mkShape('pine cone', PINE_DEF, PINE_PRESETS, PINE_TABS, pineconeMesh, meshExtent(pineconeMesh), pineWords, () => false, PINE_ZONES), { view: [30, 18] }),
@@ -18434,6 +18466,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   skull: 'skull skulls skeleton bone bones head cranium jaw teeth halloween pirate spooky anatomy still life memento mori',
   tyrestack: 'tyre tyres tire tires wheel wheels rim alloy car garage rubber tread stack',
   acorn: 'acorn acorns oak nut nuts seed autumn fall forest woodland still life squirrel',
+  coconut: 'coconut coconuts coco nut tropical palm beach fruit food half cut shell milk exotic island',
   starfish: 'starfish star fish sea star seastar beach ocean shell seashore coastal marine nautical summer',
   garlic: 'garlic bulb bulbs clove cloves kitchen cooking vegetable spice ingredient food still life',
   pinecone: 'pine cone cones pinecone pinecones conifer fir spruce seed autumn fall forest woodland christmas still life',
@@ -18490,7 +18523,7 @@ const CATS = [
     ['fruit', 'Apple & pear', 'live'], ['citrus', 'Citrus', 'live'], ['banana', 'Banana', 'live'], ['bread', 'Bread', 'live'],
     ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'],
     ['burger', 'Burger', 'live'], ['pizza', 'Pizza', 'live'], ['sushi', 'Sushi', 'live'], ['eggs', 'Eggs', 'live'], ['cheese', 'Cheese', 'live'],
-    ['strawberry', 'Strawberry', 'live'], ['cherries', 'Cherries', 'live'], ['grapes', 'Grapes', 'live'], ['veggies', 'Vegetables', 'live'], ['watermelon', 'Watermelon', 'live'], ['pineapple', 'Pineapple', 'live'], ['stonefruit', 'Peaches, apricots, plums', 'live'], ['sandwich', 'Sandwich', 'live'], ['garlic', 'Garlic', 'live']] },
+    ['strawberry', 'Strawberry', 'live'], ['cherries', 'Cherries', 'live'], ['grapes', 'Grapes', 'live'], ['veggies', 'Vegetables', 'live'], ['watermelon', 'Watermelon', 'live'], ['pineapple', 'Pineapple', 'live'], ['stonefruit', 'Peaches, apricots, plums', 'live'], ['sandwich', 'Sandwich', 'live'], ['garlic', 'Garlic', 'live'], ['coconut', 'Coconut', 'live']] },
   { id: 'sweets', grp: 'home', name: 'Sweets & cakes', note: 'Layer cake, cupcake, donut, ice cream cone and macarons at real sizes.', props: [
     ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live'], ['chocolate', 'Chocolate bar', 'live'], ['cookie', 'Cookie', 'live']] },
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
