@@ -18338,6 +18338,51 @@ function frogMesh(P) {
   g.rotation.y = -0.5; if (P.size === 'big') g.scale.setScalar(2);
   return centreGroup(new THREE.Group().add(g));
 }
+// RABBIT (a sitting rabbit figurine, 15 cm to the ear tips, facing +x): one field like the frog: big round haunches,
+// a chest, the head with a muzzle, two long ears leaning back (thin front to back: the x distance scaled 2.4 x round
+// the ear's line and the result divided by 2.4, which keeps the slope <= 1 for the band), front paws, long hind feet
+// on the floor; a round tail and the eyes are separate meshes (own zones)
+const RABBIT_ZONES = 'Zones colours: blue = the rabbit, red = the tail, yellow = the eyes and the nose.';
+const RABBIT_DEF = { ears: 'up' };
+const RABBIT_PRESETS = [['Rabbit', {}], ['Rabbit, one ear flopped', { ears: 'flop' }]];
+const RABBIT_TABS = [{ id: 'shape', name: 'Rabbit', rows: [{ k: 'ears', l: 'Ears', type: 'choice', opts: [['up', 'Both up'], ['flop', 'One flopped down']] }] }];
+const rabbitWords = P => `A rabbit sitting on its haunches, ${P.ears === 'flop' ? 'one long ear up and the other flopped down' : 'its two long ears standing up'}, a round body, a fluffy round tail and long hind feet.`;
+const RABBIT_GEO = {};
+function rabbitGeo(flop) {
+  const key = flop ? 'flop' : 'up'; if (RABBIT_GEO[key]) return RABBIT_GEO[key];
+  const ell = (x, y, z, cx, cy, cz, rx, ry, rz) => { const px = (x - cx) / rx, py = (y - cy) / ry, pz = (z - cz) / rz, k0 = Math.sqrt(px * px + py * py + pz * pz), k1 = Math.sqrt((px / rx) ** 2 + (py / ry) ** 2 + (pz / rz) ** 2); return k0 * (k0 - 1) / (k1 || 1e-9); };
+  const cap = (x, y, z, a, b, ra, rb) => { const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], t = clamp(((x - a[0]) * bx + (y - a[1]) * by + (z - a[2]) * bz) / (bx * bx + by * by + bz * bz), 0, 1);
+    const dx = x - a[0] - bx * t, dy = y - a[1] - by * t, dz = z - a[2] - bz * t; return Math.sqrt(dx * dx + dy * dy + dz * dz) - (ra + (rb - ra) * t); };
+  // an ear from its base a to its tip b, thin front to back: x stretched 2.4 x round the ear's own line, then / 2.4
+  // spoon-shaped with a SMOOTH width: r = 7.2 + 5.8 sin(pi t) mm along the ear (one taper read as a horn; two straight
+  // tapers left corners in the outline: crystals); x squeezed 1.7 x, and CUPPED: a smaller copy 4.5 mm forward carved
+  // out of the front
+  const earShape = (x, y, z, a, b, k) => { const ty = clamp((y - a[1]) / (b[1] - a[1]), 0, 1), xl = a[0] + (b[0] - a[0]) * ty, xs = xl + (x - xl) * 1.7;
+    const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], t = clamp(((xs - a[0]) * bx + (y - a[1]) * by + (z - a[2]) * bz) / (bx * bx + by * by + bz * bz), 0, 1);
+    const dx = xs - a[0] - bx * t, dy = y - a[1] - by * t, dz = z - a[2] - bz * t; return (Math.sqrt(dx * dx + dy * dy + dz * dz) - k * (0.0072 + 0.0058 * Math.sin(Math.PI * t))) / 1.7; };
+  const ear = (x, y, z, a, b) => sdMax(earShape(x, y, z, a, b, 1), -earShape(x - 0.0045, y, z, [a[0], a[1] + 0.012, a[2]], b, 0.62), 0.002);
+  const earUp = [[0.03, 0.088, 0.009], [0.012, 0.15, 0.019]], earDown = [[0.03, 0.088, 0.012], [0.022, 0.1, 0.05]];
+  const f = (x, y, z0) => { const z = Math.abs(z0);
+    let d = ell(x, y, z, -0.012, 0.034, 0, 0.044, 0.034, 0.032);   // the haunches
+    d = sdMin(d, ell(x, y, z, 0.02, 0.037, 0, 0.026, 0.03, 0.022), 0.015);   // the chest, low (long front legs read as sticks)
+    d = sdMin(d, ell(x, y, z, 0.038, 0.074, 0, 0.024, 0.02, 0.019), 0.014);   // the head
+    d = sdMin(d, ell(x, y, z, 0.057, 0.069, 0.004, 0.012, 0.011, 0.01), 0.006);   // the muzzle (two cheeks)
+    d = sdMin(d, cap(x, y, z, [0.036, 0.018, 0.012], [0.048, 0.004, 0.013], 0.0078, 0.0064), 0.008);   // a front paw, short and thick
+    d = sdMin(d, ell(x, y, z, 0.0, 0.007, 0.023, 0.03, 0.007, 0.011), 0.013);   // a hind foot under the haunch (beside it read as a ski)
+    // the ears: both up, or (flop) the +z one up and the -z one hanging out sideways
+    const e = z0 >= 0 || !flop ? earUp : earDown; d = sdMin(d, ear(x, y, z, e[0], e[1]), 0.006);
+    return sdMax(d, -y, 0.002); };
+  const body = sdNets(f, [-0.064, -0.004, -0.06], [0.076, 0.162, 0.06], 0.0018);
+  const tail = new THREE.SphereGeometry(0.012, 18, 12); tail.translate(-0.056, 0.026, 0);
+  const dots = []; for (const sz of [-1, 1]) { const e = new THREE.SphereGeometry(0.0042, 14, 10); e.translate(0.05, 0.081, sz * 0.0155); dots.push(e); }
+  const nose = new THREE.SphereGeometry(0.0032, 12, 8); nose.scale(1, 0.7, 1.3); nose.translate(0.0685, 0.073, 0); dots.push(nose);
+  return (RABBIT_GEO[key] = { body, tail, dots: tcMerge(dots) });
+}
+function rabbitMesh(P) {
+  const G = rabbitGeo(P.ears === 'flop'), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'glass'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.tail.clone(), 'cap'), tagMesh(G.dots.clone(), 'label')); g.rotation.y = -0.55;
+  return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -18580,6 +18625,7 @@ const PROPS = {
   accordion: Object.assign(mkShape('accordion', ACC_DEF, ACC_PRESETS, ACC_TABS, accordionMesh, meshExtent(accordionMesh), accWords, () => false, ACC_ZONES), { view: [26, 12] }),
   saxophone: Object.assign(mkShape('saxophone', SAX_DEF, SAX_PRESETS, SAX_TABS, saxophoneMesh, meshExtent(saxophoneMesh), saxWords, () => false, SAX_ZONES), { view: [24, 8] }),
   skull: Object.assign(mkShape('skull', SKL_DEF, SKL_PRESETS, SKL_TABS, skullMesh, meshExtent(skullMesh), sklWords, () => false, SKL_ZONES), { view: [32, 10] }),
+  rabbit: Object.assign(mkShape('rabbit', RABBIT_DEF, RABBIT_PRESETS, RABBIT_TABS, rabbitMesh, meshExtent(rabbitMesh), rabbitWords, () => false, RABBIT_ZONES), { view: [20, 20] }),
   frog: Object.assign(mkShape('frog', FROG_DEF, FROG_PRESETS, FROG_TABS, frogMesh, meshExtent(frogMesh), frogWords, () => false, FROG_ZONES), { view: [20, 25] }),
   driftwood: Object.assign(mkShape('driftwood', DRIFT_DEF, DRIFT_PRESETS, DRIFT_TABS, driftMesh, meshExtent(driftMesh), driftWords, () => false, DRIFT_ZONES), { view: [25, 35] }),
   crab: Object.assign(mkShape('crab', CRAB_DEF, CRAB_PRESETS, CRAB_TABS, crabMesh, meshExtent(crabMesh), crabWords, () => false, CRAB_ZONES), { view: [30, 35] }),
@@ -18993,6 +19039,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   skull: 'skull skulls skeleton bone bones head cranium jaw teeth halloween pirate spooky anatomy still life memento mori',
   tyrestack: 'tyre tyres tire tires wheel wheels rim alloy car garage rubber tread stack',
   acorn: 'acorn acorns oak nut nuts seed autumn fall forest woodland still life squirrel',
+  rabbit: 'rabbit rabbits bunny bunnies hare animal figurine easter pet cute ears garden statue',
   frog: 'frog frogs toad animal figurine pond amphibian garden statue ornament cute',
   driftwood: 'driftwood drift wood log branch stick sticks beach weathered wood decor natural',
   crab: 'crab crabs claws pincers shellfish crustacean sea beach animal seafood shore',
@@ -19111,7 +19158,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
