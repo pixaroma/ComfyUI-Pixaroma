@@ -12098,9 +12098,10 @@ function workbenchMesh(P) {
   box(2 * lx + 0.04, 0.022, 2 * lz - 0.1, 0, 0.198, 0, 'cap');   // the shelf on the end stretchers, between the legs
   if (P.vise === 'wood') { const xj = -L / 2 + 0.2, zf = D / 2, zb = zf + 0.02, zt = zb + 0.07, yc = H - 0.1;   // zf = the top's front edge (the apron's face is 6 mm behind it)
     box(0.4, 0.2, 0.07, xj, H - 0.2, (zb + zt) / 2, 'liquid', 0.006);   // the jaw, its top flush with the bench top
-    parts.glass.push(rod(0.016, V(xj, yc, zf - 0.07), V(xj, yc, zt + 0.045)), new THREE.CylinderGeometry(0.04, 0.04, 0.033, 24).rotateX(Math.PI / 2).translate(xj, yc, zt + 0.0135));   // the screw (into the leg) and its hub on the jaw
+    const xs = -lx;   // the screw on the leg's centre line (at the jaw's centre it was only 5 mm inside the leg and stuck 11 mm out of its inner face)
+    parts.glass.push(rod(0.016, V(xs, yc, zf - 0.07), V(xs, yc, zt + 0.045)), new THREE.CylinderGeometry(0.04, 0.04, 0.033, 24).rotateX(Math.PI / 2).translate(xs, yc, zt + 0.0135));   // the screw (into the leg) and its hub on the jaw
     for (const dx of [-0.13, 0.13]) parts.glass.push(rod(0.012, V(xj + dx, yc, zf - 0.025), V(xj + dx, yc, zt + 0.004)));   // the guide bars into the apron
-    parts.glass.push(rod(0.012, V(xj, yc - 0.28, zt + 0.02), V(xj, yc + 0.06, zt + 0.02)), new THREE.SphereGeometry(0.022, 16, 12).translate(xj, yc - 0.28, zt + 0.02), new THREE.SphereGeometry(0.022, 16, 12).translate(xj, yc + 0.06, zt + 0.02));   // the handle bar through the hub, slid down, a knob at each end
+    parts.glass.push(rod(0.012, V(xs, yc - 0.28, zt + 0.02), V(xs, yc + 0.06, zt + 0.02)), new THREE.SphereGeometry(0.022, 16, 12).translate(xs, yc - 0.28, zt + 0.02), new THREE.SphereGeometry(0.022, 16, 12).translate(xs, yc + 0.06, zt + 0.02));   // the handle bar through the hub, slid down, a knob at each end
     for (const x of [xj, 0.05, 0.4]) box(0.02, 0.06, 0.02, x * (x === xj ? 1 : L / 1.6), H - 0.04, x === xj ? (zb + zt) / 2 : zf - 0.06, 'foot', 0.002); }   // bench dogs, 2 cm up: one in the jaw, two in the top on its line
   if (P.vise === 'metal') { const xv = L / 2 - 0.3, zv = D / 2 - 0.1, y0 = H;
     box(0.16, 0.022, 0.16, xv, y0 - 0.002, zv - 0.03, 'glass', 0.006);   // the base plate
