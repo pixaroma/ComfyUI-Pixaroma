@@ -25274,6 +25274,9 @@ TAGS.matchbox = 'matchbox matches match matchstick fire light striker box kitche
 TAGS.puzzlecube = 'puzzle cube rubik rubiks speedcube twisty toy game brain teaser';
 TAGS.kaleidoscope = 'kaleidoscope toy optical tube brass vintage mirrors colours patterns victorian';
 TAGS.chess = 'chess chessboard board game staunton pieces checkers draughts strategy';
+TAGS.cards = (TAGS.cards || '') + ' cards playing deck poker casino gambling chips blackjack';   // words that found nothing (search sweep 11-28)
+TAGS.notebook = (TAGS.notebook || '') + ' diary journal notepad sketchbook';
+TAGS.book = (TAGS.book || '') + ' album'; TAGS.vinyl += ' album';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
