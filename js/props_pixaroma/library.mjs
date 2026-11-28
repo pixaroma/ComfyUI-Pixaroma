@@ -18538,7 +18538,9 @@ function lolliOne() {
       p.setY(i, y + (y > 0.006 ? dy : -dy)); const k = ss < 0.5 ? COL.cap : COL.label; c[i * 3] = k.r; c[i * 3 + 1] = k.g; c[i * 3 + 2] = k.b; }
     g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals(); LOLLI_GEO.disc = g; }
   const grp = new THREE.Group(), d = tagMesh(LOLLI_GEO.disc.clone(), 'body'); grp.add(d);
-  const a = new THREE.Vector3(0, 0.006, 0), b = new THREE.Vector3(0.14, 0.0026, 0), st = new THREE.CylinderGeometry(0.0026, 0.0026, a.distanceTo(b), 14);
+  // the stick's end ON the floor: the disc's ridged bottom dips to -1.2 mm, so the group is lifted by that much (end
+  // at 0.0026 hung 1.27 mm up: review r42)
+  const a = new THREE.Vector3(0, 0.006, 0), b = new THREE.Vector3(0.14, 0.0014, 0), st = new THREE.CylinderGeometry(0.0026, 0.0026, a.distanceTo(b), 14);
   grp.add(tagMesh(lbAlong(st.translate(0, a.distanceTo(b) / 2, 0), a, b.clone().sub(a)), 'glass'));
   return grp;
 }
