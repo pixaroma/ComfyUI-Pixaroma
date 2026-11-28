@@ -14801,7 +14801,8 @@ function graterMesh(P) {
   const hp = []; for (let j = 0; j <= 24; j++) { const a = Math.PI * j / 24; hp.push(V(-0.036 * Math.cos(a), H + 0.006 + 0.052 * Math.sin(a), 0)); }
   add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 48, 0.0075, 12, false), 'foot'));
   for (const s of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.0075, 12, 8).translate(s * 0.036, H + 0.006, 0), 'foot'));
-  g.rotation.y = { coarse: 0, medium: Math.PI / 2, fine: Math.PI, slicer: -Math.PI / 2 }[P.face] || 0;
+  // a turn about y by +PI/2 sends +x to -z (the back): the +x side (medium) comes to the front with -PI/2 (review r13)
+  g.rotation.y = { coarse: 0, medium: -Math.PI / 2, fine: Math.PI, slicer: Math.PI / 2 }[P.face] || 0;
   g.scale.setScalar(P.size === 'small' ? 0.77 : 1);
   return centreGroup(new THREE.Group().add(g));
 }
@@ -15149,7 +15150,7 @@ const RGLT_ZONES = `Zones colours: purple = the lit diffuser, blue = the ring ho
 const RGLT_DEF = { size: '18', phone: 'no' };
 const RGLT_PRESETS = [['Ring light on a stand', {}], ['Ring light with a phone', { phone: 'yes' }], ['Desk ring light', { size: '10', phone: 'yes' }]];
 const RGLT_TABS = [{ id: 'shape', name: 'Ring light', rows: [{ k: 'size', l: 'Ring', type: 'choice', opts: [['18', '18 in on a floor stand'], ['10', '10 in on a desk tripod']] }, { k: 'phone', l: 'Phone in the middle', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
-const ringLightWords = P => `A ${P.size === '10' ? 'small 10 inch' : '18 inch'} LED ring light on a ${P.size === '10' ? 'short desk tripod' : 'light stand'}, its round diffuser facing forward${P.phone === 'yes' ? ', a phone held upright in a clamp in the middle' : ''}.`;
+const ringLightWords = P => `${P.size === '10' ? 'A small 10 inch' : 'An 18 inch'} LED ring light on a ${P.size === '10' ? 'short desk tripod' : 'light stand'}, its round diffuser facing forward${P.phone === 'yes' ? ', a phone held upright in a clamp in the middle' : ''}.`;
 function ringLightMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, desk = P.size === '10', Ro = desk ? 0.135 : 0.252, Ri = desk ? 0.11 : 0.207, T = desk ? 0.022 : 0.032;
   const st = desk ? stStand(0.32, 0.16) : stStand(1.3); g.add(st.g);
@@ -15229,7 +15230,8 @@ function ledPanelMesh(P) {
   // the barn doors hinge 10 mm inside the face's edge, just behind the front (the bevel rounds the very edge away)
   if (P.doors === 'yes') for (const [w, h, x, y, ax, s] of [[W - 0.03, 0.08, 0, Hh / 2 - 0.01, 'x', -1], [W - 0.03, 0.08, 0, -Hh / 2 + 0.01, 'x', 1], [0.08, Hh - 0.03, W / 2 - 0.01, 0, 'y', 1], [0.08, Hh - 0.03, -W / 2 + 0.01, 0, 'y', -1]]) {
     const F = new THREE.Group(), long = ax === 'x' ? h : w; F.add(tagMesh(new THREE.BoxGeometry(ax === 'x' ? w : 0.002, ax === 'x' ? 0.002 : h, long).translate(0, 0, long / 2), 'glass'));
-    F.position.set(x, y, Dd / 2 - 0.004); if (ax === 'x') F.rotation.x = s * -0.5; else F.rotation.y = s * 0.5; Pn.add(F); }
+    // all four doors flare OUT (a turn about x by t sends the far end to y = -L sin t: the top door needs a negative t)
+    F.position.set(x, y, Dd / 2 - 0.004); if (ax === 'x') F.rotation.x = s * 0.5; else F.rotation.y = s * 0.5; Pn.add(F); }
   // the yoke stays upright while the panel tips inside it: pivot bosses on the housing's sides, two arms, a bottom bar
   // that sits on a spigot in the stand's top
   const Yk = new THREE.Group(), ya = m => { Yk.add(m); return m; };
@@ -16160,7 +16162,7 @@ const HOOP_ZONES = 'Zones colours: blue = the pole and arms, purple = the backbo
 const HOOP_DEF = { kind: 'portable', rim: 3.05 };
 const HOOP_PRESETS = [['Basketball hoop', {}], ['Kids basketball hoop', { rim: 2.3 }], ['In-ground basketball hoop', { kind: 'pole' }]];
 const HOOP_TABS = [{ id: 'shape', name: 'Hoop', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['portable', 'Portable (water base)'], ['pole', 'In-ground pole']] }, srow('rim', 'Rim height (m)', 2.3, 3.05, 0.05)] }];
-const hoopWords = P => `A${P.kind === 'pole' ? 'n in-ground' : ' portable'} basketball hoop: a backboard with a target square, an orange-style rim with a net${P.rim < 3 ? `, the rim lowered to ${P.rim.toFixed(2)} m` : ' at regulation height'}, on ${P.kind === 'pole' ? 'a straight pole' : 'a pole rising from a wheeled water base'}.`;
+const hoopWords = P => `A${P.kind === 'pole' ? 'n in-ground' : ' portable'} basketball hoop: a backboard with a target square, an orange-style rim with a net${P.rim < 3.04 ? `, the rim lowered to ${P.rim.toFixed(2)} m` : ' at regulation height'}, on ${P.kind === 'pole' ? 'a straight pole' : 'a pole rising from a wheeled water base'}.`;
 function hoopMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, rim = Math.max(2.3, Math.min(3.05, P.rim)), rr = 0.2286;
   const zb = 0.3, bb = rim - 0.15;                       // backboard plane and its bottom edge
