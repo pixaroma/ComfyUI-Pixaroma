@@ -11095,7 +11095,7 @@ function harpMesh() {
   add(tagMesh(new THREE.TubeGeometry(nc, 60, 0.04, 12, false), 'label'));   // the neck, from inside the column's top to inside the soundbox's top
   add(tagMesh(new THREE.SphereGeometry(0.04, 12, 8).translate(0, 1.46, -0.57), 'label'));   // its end capped (a tube's ends are open)
   const ns = nc.getSpacedPoints(400), yAt = z => { let b = ns[0]; for (const p of ns) if (Math.abs(p.z - z) < Math.abs(b.z - z)) b = p; return b.y; };
-  const st = []; for (let i = 0; i < 30; i++) { const t = 0.15 + 0.77 * i / 29, hd = (0.22 + (0.07 - 0.22) * t) - 0.004, s = B.clone().addScaledVector(d, t * L).addScaledVector(n, hd), top = yAt(s.z);   // on the soundboard's centre line, 4 mm under its face
+  const st = []; for (let i = 0; i < 30; i++) { const t = 0.18 + 0.74 * i / 29, hd = (0.22 + (0.07 - 0.22) * t) - 0.004, s = B.clone().addScaledVector(d, t * L).addScaledVector(n, hd), top = yAt(s.z);   // on the soundboard's centre line, 4 mm under its face; from t 0.18 (at 0.15 the first string ran through the column's rings)
     st.push(new THREE.CylinderGeometry(0.0025, 0.0025, top - s.y, 6).translate(0, (top + s.y) / 2, s.z)); }   // a string, up to the neck's centre line
   add(tagMesh(tcMerge(st), 'glass'));
   return centreGroup(new THREE.Group().add(g));
