@@ -14974,6 +14974,169 @@ function kitchenScaleMesh(P) {
   if (P.bowl === 'yes') { const [b] = lbVessel([[0.0002, 0], [0.04, 0], [0.075, 0.03], [0.1, 0.075], [0.104, 0.085]], 0.003); add(tagMesh(b.geometry.translate(0, H + 0.004, rnd ? 0 : -0.008), 'cap')); }
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= OFFICE + DESK 2 (11-28, metres; sizes in refs_group3.md 30-37) ======================= */
+// CALCULATOR (Casio MS-80B: 103 wide, 147 deep, 29 tall): a wedge-shaped desk calculator, its top sloping up to the back,
+// a display and a solar strip at the back, 5 rows of 4 keys and a top row; pocket = a thin flat one.
+const CALC_ZONES = 'Zones colours: blue = the case, purple = the display, yellow = the keys, red = the solar strip.';
+const CALC_DEF = { kind: 'desk' };
+const CALC_PRESETS = [['Desk calculator', {}], ['Big desk calculator', { kind: 'big' }], ['Pocket calculator', { kind: 'pocket' }]];
+const CALC_TABS = [{ id: 'shape', name: 'Calculator', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['desk', 'Desk (wedge)'], ['big', 'Big desk'], ['pocket', 'Pocket (flat)']] }] }];
+const calculatorWords = P => P.kind === 'pocket' ? 'A thin pocket calculator lying flat, a display above a grid of keys.' : `A ${P.kind === 'big' ? 'big ' : ''}wedge-shaped desk calculator with a display and a solar strip at the back and a grid of keys.`;
+function calculatorMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, pocket = P.kind === 'pocket', W = pocket ? 0.07 : 0.103, D = pocket ? 0.118 : 0.147, hf = pocket ? 0.008 : 0.013, hb = pocket ? 0.008 : 0.024;
+  const s = new THREE.Shape(); s.moveTo(-D / 2, 0); s.lineTo(D / 2, 0); s.lineTo(D / 2, hf); s.lineTo(-D / 2, hb); s.lineTo(-D / 2, 0);
+  add(tagMesh(new THREE.ExtrudeGeometry(s, { depth: W - 0.006, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.0025, bevelSegments: 3, curveSegments: 4 }).translate(0, 0, -(W - 0.006) / 2).rotateY(-Math.PI / 2).translate(0, 0.0025, 0), 'glass'));
+  // the keys and the display sit on the sloping top: a group tipped to its slope
+  const a = Math.atan2(hb - hf, D), Top = new THREE.Group(), ta = m => { Top.add(m); return m; };
+  Top.position.set(0, 0.0025 + (hf + hb) / 2, 0); Top.rotation.x = a;
+  const kw = W * 0.16, kd = D * 0.085, gx = W * 0.215, gz = D * 0.115;
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 4; c++) { const z = D * 0.42 - r * gz - kd * 0.2, small = r === 5; ta(sfBox(kw, 0.0035, small ? kd * 0.7 : kd, (c - 1.5) * gx, 0.0018, z - D * 0.12, 'label', 0.0012)); }
+  ta(tagMesh(new THREE.BoxGeometry(W * 0.72, 0.001, D * 0.17).translate(-W * 0.05, 0.003, -D * 0.36), 'liquid'));
+  ta(tagMesh(new THREE.BoxGeometry(W * 0.16, 0.001, D * 0.07).translate(W * 0.36, 0.003, -D * 0.38), 'cap'));
+  g.add(Top);
+  g.scale.setScalar(P.kind === 'big' ? 1.18 : 1);
+  return centreGroup(new THREE.Group().add(g));
+}
+// TAPE DISPENSER (Scotch C38: 162 long, 67 wide, 68 tall): a heavy low body, the tape roll (1 in core, 19 mm tape) half
+// set into it, the tape running to a serrated blade at the front nose (+x).
+const TAPED_ZONES = 'Zones colours: blue = the body, purple = the tape roll, green = the steel blade, yellow = the tape core.';
+const TAPED_DEF = { tape: 'yes', size: 'std' };
+const TAPED_PRESETS = [['Tape dispenser', {}], ['Tape dispenser, empty', { tape: 'no' }], ['Small tape dispenser', { size: 'small' }]];
+const TAPED_TABS = [{ id: 'shape', name: 'Dispenser', rows: [{ k: 'tape', l: 'Tape roll', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'size', l: 'Size', type: 'choice', opts: [['std', 'Desk (16 cm)'], ['small', 'Small']] }] }];
+const tapeDispenserWords = P => `A ${P.size === 'small' ? 'small ' : ''}heavy desk tape dispenser${P.tape === 'yes' ? ' with a roll of clear tape running to the serrated blade at its front' : ', empty'}.`;
+function tapeDispenserMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, Wd = 0.064, rc = 0.045;
+  const s = new THREE.Shape(); [[-0.079, 0], [0.079, 0], [0.079, 0.006], [0.07, 0.024], [0.058, 0.034], [0.03, 0.038], [-0.05, 0.04], [-0.073, 0.034], [-0.079, 0.018]].forEach(([x, y], i) => i ? s.lineTo(x, y + 0.002) : s.moveTo(x, y + 0.002));
+  add(tagMesh(new THREE.ExtrudeGeometry(s, { depth: Wd - 0.006, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.002, bevelSegments: 3, curveSegments: 4 }).translate(0, 0, -(Wd - 0.006) / 2), 'glass'));
+  add(arBox(0.004, 0.01, 0.03, 0, 0.0775, 0.024, 0, 'foot'));
+  if (P.tape === 'yes') {
+    const roll = lbRev([[0.0127, 0], [0.03, 0], [0.03, 0.019], [0.0127, 0.019], [0.0127, 0]], COL.liquid, null, 64).geometry; roll.translate(0, -0.0095, 0).rotateX(Math.PI / 2).translate(-0.012, rc, 0); add(tagMesh(roll, 'liquid'));
+    const core = lbRev([[0.0105, 0], [0.0128, 0], [0.0128, 0.02], [0.0105, 0.02], [0.0105, 0]], COL.label, null, 48).geometry; core.translate(0, -0.01, 0).rotateX(Math.PI / 2).translate(-0.012, rc, 0); add(tagMesh(core, 'label'));
+    const tp = []; for (let i = 0; i <= 12; i++) { const a = Math.PI / 2 - (Math.PI / 2 - 0.35) * i / 12; tp.push([-0.012 + 0.0301 * Math.cos(a), rc + 0.0301 * Math.sin(a)]); } tp.push([0.06, 0.039], [0.078, 0.033]);
+    const pts = tp.map(([x, y]) => new THREE.Vector3(x, y, 0)), tc = new THREE.CatmullRomCurve3(pts), rows = [];
+    for (let i = 0; i <= 40; i++) { const q = tc.getPoint(i / 40); rows.push([[q.x, q.y, -0.0095], [q.x, q.y, 0.0095]]); }
+    for (let i = 0; i < rows.length - 1; i++) { const b = new THREE.BufferGeometry().setFromPoints([rows[i][0], rows[i][1], rows[i + 1][0], rows[i][1], rows[i + 1][1], rows[i + 1][0]].map(p => new THREE.Vector3(...p))); b.computeVertexNormals(); add(tagMesh(b, 'liquid')); }
+  }
+  g.scale.setScalar(P.size === 'small' ? 0.8 : 1);
+  return centreGroup(new THREE.Group().add(g));
+}
+// HOLE PUNCH (Rapesco 835: 118 wide, 150 deep, two 6 mm punches 80 apart): a flat base with a paper guide, two punch
+// heads at the front, an arched lever on two hinge posts at the back, up (ready) or pressed down.
+const HPUN_ZONES = 'Zones colours: blue = the base, red = the lever, green = the punch heads and hinge, yellow = the paper guide.';
+const HPUN_DEF = { lever: 'up', size: 'std' };
+const HPUN_PRESETS = [['Hole punch', {}], ['Hole punch, pressed', { lever: 'down' }], ['Big hole punch', { size: 'big' }]];
+const HPUN_TABS = [{ id: 'shape', name: 'Punch', rows: [{ k: 'lever', l: 'Lever', type: 'choice', opts: [['up', 'Up'], ['down', 'Pressed down']] }, { k: 'size', l: 'Size', type: 'choice', opts: [['std', 'Desk (2-hole)'], ['big', 'Heavy duty']] }] }];
+const holePunchWords = P => `A ${P.size === 'big' ? 'heavy duty ' : ''}two-hole paper punch with a flat base, a paper guide and an arched lever${P.lever === 'down' ? ' pressed down' : ''}.`;
+function holePunchMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.118, D = 0.15, down = P.lever === 'down';
+  add(sfBox(W, 0.014, D, 0, 0, 0, 'glass', 0.004));
+  for (const x of [-0.04, 0.04]) { add(fsCyl(0.013, 0.03, 'y', x, 0.029, 0.035, 'foot', 24)); add(fsCyl(0.008, 0.008, 'y', x, 0.048, 0.035, 'foot', 16)); }
+  for (const x of [-0.045, 0.045]) add(arBox(0.012, 0.03, 0.018, 0, x, 0.012, -0.055, 'foot'));
+  add(fsCyl(0.005, 0.104, 'x', 0, 0.036, -0.055, 'foot', 14));
+  add(arBox(0.04, 0.004, 0.06, 0, -0.07, 0.014, 0.03, 'label')); add(arBox(0.004, 0.014, 0.06, 0, -0.088, 0.014, 0.03, 'label'));
+  const L = new THREE.Group();
+  L.add(ofLoft(40, t => { const x = 0.13 * t, yb = 0.006 + 0.018 * Math.sin(Math.PI * Math.min(1, t * 1.1)) - 0.008 * t, hw = 0.054 - 0.004 * t; return [x, hw, yb - 0.004, yb + 0.008, 0.004]; }, COL.cap, 32));
+  // built along +x, turned to run from the hinge at the back toward the front (+z); the hinge tips it up or down
+  L.rotation.y = -Math.PI / 2;
+  const hinge = new THREE.Group(); hinge.position.set(0, 0.036, -0.055); hinge.add(L); hinge.rotation.x = down ? 0.05 : -0.22; g.add(hinge);
+  g.scale.setScalar(P.size === 'big' ? 1.22 : 1);
+  return centreGroup(new THREE.Group().add(g));
+}
+// RING BINDER (A4 lever arch: 318 tall, 287 deep, 50 or 75 mm spine): two board covers, a spine with a label pocket and
+// a finger hole, paper inside; standing on its bottom edge with the spine to the front, or lying on its side.
+const RBND_ZONES = 'Zones colours: blue = the covers and spine, yellow = the spine label, red = the finger hole ring, purple = the paper inside.';
+const RBND_DEF = { spine: '50', pose: 'stand' };
+const RBND_PRESETS = [['Ring binder, standing', {}], ['Wide ring binder', { spine: '75' }], ['Ring binder lying flat', { pose: 'flat' }]];
+const RBND_TABS = [{ id: 'shape', name: 'Binder', rows: [{ k: 'spine', l: 'Spine', type: 'choice', opts: [['50', '50 mm'], ['75', '75 mm']] }, { k: 'pose', l: 'Pose', type: 'choice', opts: [['stand', 'Standing, spine to the front'], ['flat', 'Lying flat']] }] }];
+const binderWords = P => `An A4 ${P.spine === '75' ? 'wide ' : ''}ring binder with a label on the spine and a finger hole, ${P.pose === 'flat' ? 'lying flat' : 'standing upright with its spine to the front'}.`;
+function binderMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, sw = P.spine === '75' ? 0.075 : 0.05, H = 0.318, D = 0.287, t = 0.003;
+  for (const s of [-1, 1]) add(sfBox(t, H, D, s * (sw / 2 - t / 2), 0, -D / 2, 'glass', 0.001));
+  add(sfBox(sw, H, 0.004, 0, 0, -0.002, 'glass', 0.0015));
+  add(sfBox(sw - 2 * t + 0.0004, H - 0.006, D - 0.03, 0, 0.0005, -D / 2 - 0.01, 'liquid', 0.001));
+  add(arBox(sw * 0.7, 0.085, 0.0015, 0, 0, 0.19, 0.0007, 'label'));
+  add(tagMesh(new THREE.TorusGeometry(0.0115, 0.0022, 8, 28).translate(0, 0.06, 0.0005), 'cap'));
+  if (P.pose === 'flat') g.rotation.z = Math.PI / 2;
+  return centreGroup(new THREE.Group().add(g));
+}
+// LETTER TRAY (Rexel Choices: 254 wide, 350 deep, 61 tall): an open A4 tray, the sides sloping down to a low front lip
+// with a finger scoop; two stacked; or holding a stack of paper.
+const LTRY_ZONES = 'Zones colours: blue = the tray, purple = the paper.';
+const LTRY_DEF = { stack: 'one', paper: 'no' };
+const LTRY_PRESETS = [['Letter tray', {}], ['Two stacked letter trays', { stack: 'two' }], ['Letter tray with paper', { paper: 'yes' }]];
+const LTRY_TABS = [{ id: 'shape', name: 'Tray', rows: [{ k: 'stack', l: 'Trays', type: 'choice', opts: [['one', 'One'], ['two', 'Two stacked']] }, { k: 'paper', l: 'Paper inside', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
+const letterTrayWords = P => `${P.stack === 'two' ? 'Two stacked' : 'An'} A4 desk letter tray${P.stack === 'two' ? 's' : ''} with sloping sides and a low front lip${P.paper === 'yes' ? ', a stack of paper inside' : ''}.`;
+function letterTrayMesh(P) {
+  const g = new THREE.Group(), W = 0.254, D = 0.35, H = 0.061, t = 0.003;
+  const one = () => { const T = new THREE.Group(), ta = m => { T.add(m); return m; };
+    ta(sfBox(W, t, D, 0, 0, 0, 'glass', 0.001));
+    const side = new THREE.Shape(); side.moveTo(-D / 2, 0); side.lineTo(D / 2, 0); side.lineTo(D / 2, 0.028); side.quadraticCurveTo(D / 2 - 0.06, H, D / 2 - 0.12, H); side.lineTo(-D / 2, H); side.lineTo(-D / 2, 0);
+    for (const s of [-1, 1]) ta(tagMesh(new THREE.ExtrudeGeometry(side, { depth: t, bevelEnabled: false, curveSegments: 12 }).rotateY(-Math.PI / 2).translate(s * (W / 2) + (s > 0 ? 0 : t), 0, 0), 'glass'));
+    ta(arBox(W, H, t, 0, 0, 0, -D / 2 + t / 2, 'glass'));
+    const lip = new THREE.Shape(); lip.moveTo(-W / 2, 0); lip.lineTo(W / 2, 0); lip.lineTo(W / 2, 0.028); lip.lineTo(0.05, 0.028); lip.quadraticCurveTo(0, 0.008, -0.05, 0.028); lip.lineTo(-W / 2, 0.028); lip.lineTo(-W / 2, 0);
+    ta(tagMesh(new THREE.ExtrudeGeometry(lip, { depth: t, bevelEnabled: false, curveSegments: 12 }).translate(0, 0, D / 2 - t), 'glass'));
+    return T; };
+  g.add(one());
+  if (P.paper === 'yes') g.add(sfBox(0.21, 0.02, 0.297, 0, t, -0.02, 'liquid', 0.0008));
+  // the risers stand ON the side walls (beside them, the upper tray floated)
+  if (P.stack === 'two') { const b = one(); b.position.y = H + 0.004; g.add(b); for (const x of [-W / 2 + t / 2, W / 2 - t / 2]) for (const z of [-D / 2 + 0.01, D / 2 - 0.13]) g.add(arBox(0.006, 0.006, 0.008, 0, x, H - 0.001, z, 'glass')); }
+  return centreGroup(new THREE.Group().add(g));
+}
+// BOOKENDS (L-shape steel: 120 wide, 177 tall, 88 foot): a pair facing each other, a 2 mm upright and a foot each, the
+// upright's top corners rounded or arched; with books = six books standing between them.
+const BKND_ZONES = 'Zones colours: blue = the steel bookends, red / yellow / purple / green = the books.';
+const BKND_DEF = { books: 'yes', top: 'round' };
+const BKND_PRESETS = [['Bookends with books', {}], ['Pair of bookends', { books: 'no' }], ['Arched bookends with books', { top: 'arch' }]];
+const BKND_TABS = [{ id: 'shape', name: 'Bookends', rows: [{ k: 'books', l: 'Books between', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'top', l: 'Top', type: 'choice', opts: [['round', 'Rounded corners'], ['arch', 'Arched']] }] }];
+const bookendsWords = P => `A pair of L-shaped steel bookends with ${P.top === 'arch' ? 'arched' : 'rounded'} tops${P.books === 'yes' ? ', six books standing upright between them' : ', facing each other'}.`;
+function bookendsMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, Wz = 0.12, Hh = 0.177, F = 0.088, t = 0.002, gap = P.books === 'yes' ? 0.17 : 0.22;
+  const up = new THREE.Shape(); up.moveTo(-Wz / 2, 0); up.lineTo(Wz / 2, 0);
+  if (P.top === 'arch') { up.lineTo(Wz / 2, Hh - Wz / 2); up.absarc(0, Hh - Wz / 2, Wz / 2, 0, Math.PI, false); } else { up.lineTo(Wz / 2, Hh - 0.015); up.quadraticCurveTo(Wz / 2, Hh, Wz / 2 - 0.015, Hh); up.lineTo(-Wz / 2 + 0.015, Hh); up.quadraticCurveTo(-Wz / 2, Hh, -Wz / 2, Hh - 0.015); }
+  up.lineTo(-Wz / 2, 0);
+  for (const s of [-1, 1]) { const u = new THREE.ExtrudeGeometry(up, { depth: t, bevelEnabled: false, curveSegments: 24 }); u.rotateY(Math.PI / 2).translate(s * gap / 2 - (s > 0 ? 0 : t), 0, 0); add(tagMesh(u, 'glass'));
+    add(arBox(F, t, Wz, 0, s * (gap / 2 - F / 2), 0, 0, 'glass')); }
+  if (P.books === 'yes') { const R = rng(71), zones = ['cap', 'label', 'liquid', 'foot', 'cap', 'liquid']; let x = -gap / 2 + 0.004;
+    for (let i = 0; i < 6; i++) { const w = 0.02 + R() * 0.012, h = 0.15 + R() * 0.07, d = 0.1 + R() * 0.05; add(sfBox(w, h, d, x + w / 2, t, -0.005 + (R() - 0.5) * 0.01, zones[i], 0.002)); x += w + 0.0015; } }
+  return centreGroup(new THREE.Group().add(g));
+}
+// MAGNIFYING GLASS (ThomasSci: a 100 mm lens, 216 long, the handle 114): a rim round a domed lens, a short neck and a
+// round handle, lying flat; tipped so the rim's far edge and the handle end both rest on the table.
+const MAGN_ZONES = 'Zones colours: blue = the rim, purple = the lens, red = the handle.';
+const MAGN_DEF = { size: '100' };
+const MAGN_PRESETS = [['Magnifying glass', {}], ['Big magnifying glass', { size: '120' }], ['Small magnifier', { size: '75' }]];
+const MAGN_TABS = [{ id: 'shape', name: 'Magnifier', rows: [{ k: 'size', l: 'Lens', type: 'choice', opts: [['75', '75 mm'], ['100', '100 mm'], ['120', '120 mm']] }] }];
+const magnifierWords = P => `A ${P.size === '120' ? 'big ' : P.size === '75' ? 'small ' : ''}round magnifying glass with a rim and a handle, lying on the table.`;
+function magnifierMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = +P.size / 2000, rimH = 0.008, rw = 0.006, Lh = 0.114, rh = 0.0095;
+  add(tagMesh(lbRev([[R, -rimH / 2], [R + rw, -rimH / 2], [R + rw, rimH / 2], [R, rimH / 2], [R, -rimH / 2]], COL.glass, null, 96).geometry, 'glass'));
+  add(tagMesh(lbRev([[0.0002, -0.0045], [R * 0.6, -0.003], [R + 0.001, -0.001], [R + 0.001, 0.001], [R * 0.6, 0.003], [0.0002, 0.0045]], COL.liquid, null, 96).geometry, 'liquid'));
+  add(fsCyl(0.0055, 0.02, 'x', -(R + rw + 0.008), 0, 0, 'glass', 16));
+  const hp = [[0.0002, 0], [0.006, 0], [rh, 0.012], [rh * 1.05, Lh * 0.6], [rh * 0.95, Lh - 0.004], [0.006, Lh], [0.0002, Lh]];
+  const hd = lbRev(hp, COL.cap, null, 32).geometry; hd.rotateZ(Math.PI / 2).translate(-(R + rw + 0.016), 0, 0); add(tagMesh(hd, 'cap'));
+  // tip it until the rim's far edge and the handle rest on the table: the steepest line from the rim's far bottom edge
+  // to any point of the handle's underside (the thick base near the rim, not the end, was the one that touched: 2.6 mm)
+  const far = R + rw; let a = 0;
+  for (const [r, s] of hp) a = Math.max(a, Math.atan2(r - rimH / 2, far + R + rw + 0.016 + s));
+  g.rotation.z = -a;
+  return centreGroup(new THREE.Group().add(g));
+}
+// ENVELOPE (DL 110 x 220, C5 162 x 229): a paper envelope lying flat, the triangular flap closed on top; open = the flap
+// folded back flat and a letter pulled half out.
+const ENVL_ZONES = 'Zones colours: blue = the envelope, yellow = the flap, purple = the letter.';
+const ENVL_DEF = { size: 'DL', open: 'no' };
+const ENVL_PRESETS = [['Envelope', {}], ['Envelope, open with a letter', { open: 'yes' }], ['Big envelope (C5)', { size: 'C5' }]];
+const ENVL_TABS = [{ id: 'shape', name: 'Envelope', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['DL', 'DL 110 x 220'], ['C5', 'C5 162 x 229']] }, { k: 'open', l: 'Flap', type: 'choice', opts: [['no', 'Closed'], ['yes', 'Open, a letter half out']] }] }];
+const envelopeWords = P => `A ${P.size === 'C5' ? 'large ' : ''}paper envelope lying flat${P.open === 'yes' ? ', its flap open and a folded letter pulled half out' : ', the flap closed'}.`;
+function envelopeMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = P.size === 'C5' ? 0.229 : 0.22, Wd = P.size === 'C5' ? 0.162 : 0.11, t = 0.0006, fl = Wd * 0.48;
+  add(sfBox(L, t * 2, Wd, 0, 0, 0, 'glass', 0.0003));
+  const tri = new THREE.Shape(); tri.moveTo(-L / 2, 0); tri.lineTo(L / 2, 0); tri.lineTo(0.012, fl - 0.004); tri.quadraticCurveTo(0, fl, -0.012, fl - 0.004); tri.lineTo(-L / 2, 0);
+  const f = new THREE.ExtrudeGeometry(tri, { depth: t, bevelEnabled: false, curveSegments: 8 }); f.rotateX(Math.PI / 2);
+  if (P.open === 'yes') { f.rotateX(Math.PI).translate(0, t, -Wd / 2); add(tagMesh(f, 'label')); add(sfBox(L * 0.94, t * 1.5, Wd * 0.92, 0.01, t, -Wd * 0.38, 'liquid', 0.0002)); }
+  else { f.translate(0, t * 2 + t, -Wd / 2); add(tagMesh(f, 'label')); }
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= STUDIO 2 + DISPLAY (11-28, metres; sizes in refs_group3.md 21-29) ======================= */
 const STD2_STAND = 'green = the stand legs, red = the column and the feet, yellow = the locking collars and clamps';
 // RING LIGHT (Neewer 18 in: a 457 ring on a 1.55-1.9 m stand; desk = a 10 in ring on a short tripod): a flat ring housing
@@ -15578,6 +15741,14 @@ const PROPS = {
   tapemeasure: Object.assign(mkShape('tape measure', TAPE_DEF, TAPE_PRESETS, TAPE_TABS, tapeMesh, meshExtent(tapeMesh), tapeWords, () => false, TAPE_ZONES), { view: [35, 25] }),
   grater: mkShape('box grater', GRATER_DEF, GRATER_PRESETS, GRATER_TABS, graterMesh, meshExtent(graterMesh), graterWords, () => false, GRATER_ZONES),
   colander: Object.assign(mkShape('colander', COLANDER_DEF, COLANDER_PRESETS, COLANDER_TABS, colanderMesh, meshExtent(colanderMesh), colanderWords, () => false, COLANDER_ZONES), { view: [25, 30] }),
+  calculator: Object.assign(mkShape('calculator', CALC_DEF, CALC_PRESETS, CALC_TABS, calculatorMesh, meshExtent(calculatorMesh), calculatorWords, () => false, CALC_ZONES), { view: [20, 45] }),
+  tapedisp: mkShape('tape dispenser', TAPED_DEF, TAPED_PRESETS, TAPED_TABS, tapeDispenserMesh, meshExtent(tapeDispenserMesh), tapeDispenserWords, () => false, TAPED_ZONES),
+  holepunch: Object.assign(mkShape('hole punch', HPUN_DEF, HPUN_PRESETS, HPUN_TABS, holePunchMesh, meshExtent(holePunchMesh), holePunchWords, () => false, HPUN_ZONES), { view: [30, 30] }),
+  binder: mkShape('ring binder', RBND_DEF, RBND_PRESETS, RBND_TABS, binderMesh, meshExtent(binderMesh), binderWords, () => false, RBND_ZONES),
+  lettertray: Object.assign(mkShape('letter tray', LTRY_DEF, LTRY_PRESETS, LTRY_TABS, letterTrayMesh, meshExtent(letterTrayMesh), letterTrayWords, () => false, LTRY_ZONES), { view: [25, 35] }),
+  bookends: mkShape('bookends', BKND_DEF, BKND_PRESETS, BKND_TABS, bookendsMesh, meshExtent(bookendsMesh), bookendsWords, () => false, BKND_ZONES),
+  magnifier: Object.assign(mkShape('magnifying glass', MAGN_DEF, MAGN_PRESETS, MAGN_TABS, magnifierMesh, meshExtent(magnifierMesh), magnifierWords, () => false, MAGN_ZONES), { view: [20, 50] }),
+  envelope: Object.assign(mkShape('envelope', ENVL_DEF, ENVL_PRESETS, ENVL_TABS, envelopeMesh, meshExtent(envelopeMesh), envelopeWords, () => false, ENVL_ZONES), { view: [20, 55] }),
   ringlight: mkShape('ring light', RGLT_DEF, RGLT_PRESETS, RGLT_TABS, ringLightMesh, meshExtent(ringLightMesh), ringLightWords, () => false, RGLT_ZONES),
   cstand: mkShape('C-stand', CSTD_DEF, CSTD_PRESETS, CSTD_TABS, cStandMesh, meshExtent(cStandMesh), cStandWords, () => false, CSTD_ZONES),
   reflector: mkShape('reflector', RFLD_DEF, RFLD_PRESETS, RFLD_TABS, reflectorMesh, meshExtent(reflectorMesh), reflectorWords, () => false, RFLD_ZONES),
@@ -15947,7 +16118,10 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   airfryer: 'air fryer airfryer appliance', ricecooker: 'rice cooker steamer appliance', waffle: 'waffle iron maker breakfast', juicer: 'citrus juicer orange squeezer press',
   ringlight: 'ring light selfie light influencer lighting', cstand: 'c stand century stand grip arm studio', reflector: 'reflector bounce disc 5 in 1 photography',
   ledpanel: 'led panel video light lighting studio', sandbag: 'sand bag weight studio grip', wavepodium: 'wave podium curved display plinth product',
-  acrylic: 'acrylic riser block clear display perspex plexiglass', tray: 'serving tray platter ottoman tray', turntabledisp: 'turntable rotating display stand spinning product 360' };
+  acrylic: 'acrylic riser block clear display perspex plexiglass', tray: 'serving tray platter ottoman tray', turntabledisp: 'turntable rotating display stand spinning product 360',
+  calculator: 'calculator casio office maths', tapedisp: 'tape dispenser scotch sellotape office', holepunch: 'hole punch puncher paper office',
+  binder: 'ring binder folder lever arch file office', lettertray: 'letter tray in tray paper tray desk organiser', bookends: 'bookends book ends shelf books',
+  magnifier: 'magnifying glass magnifier lens loupe detective', envelope: 'envelope letter mail post' };
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -15983,7 +16157,8 @@ const CATS = [
   { id: 'bedroom', grp: 'home', name: 'Bedroom & living', note: 'Bed with a duvet and pillows, cushions, rug, alarm clock and photo frame at real sizes.', props: [
     ['bed', 'Bed', 'live'], ['cushion', 'Cushion', 'live'], ['rug', 'Rug', 'live'], ['alarmclock', 'Alarm clock', 'live'], ['photoframe', 'Photo frame', 'live']] },
   { id: 'office', grp: 'home', name: 'Office', note: 'Office chair, filing cabinet, whiteboard, stapler and paper at real sizes.', props: [
-    ['officechair', 'Office chair', 'live'], ['filingcabinet', 'Filing cabinet', 'live'], ['whiteboard', 'Whiteboard', 'live'], ['stapler', 'Stapler', 'live'], ['paperstack', 'Paper stack', 'live']] },
+    ['officechair', 'Office chair', 'live'], ['filingcabinet', 'Filing cabinet', 'live'], ['whiteboard', 'Whiteboard', 'live'], ['stapler', 'Stapler', 'live'], ['paperstack', 'Paper stack', 'live'],
+    ['calculator', 'Calculator', 'live'], ['tapedisp', 'Tape dispenser', 'live'], ['holepunch', 'Hole punch', 'live'], ['binder', 'Ring binder', 'live'], ['lettertray', 'Letter tray', 'live']] },
   { id: 'clean', grp: 'home', name: 'Cleaning & laundry', note: 'Broom, mop and bucket, laundry basket, ironing board and vacuum at real sizes.', props: [
     ['broom', 'Broom', 'live'], ['mopbucket', 'Mop & bucket', 'live'], ['laundry', 'Laundry basket', 'live'], ['ironing', 'Ironing board', 'live'], ['vacuum', 'Vacuum cleaner', 'live']] },
   { id: 'pets', grp: 'home', name: 'Pets', note: 'Dog bed, cat tree, aquarium, bird cage and dog house at real sizes.', props: [
@@ -15991,7 +16166,8 @@ const CATS = [
   { id: 'nursery', grp: 'home', name: 'Nursery', note: 'A crib with real slat gaps and a mobile, a coach-built pram, a wooden high chair, a rocking horse on bow rockers and a teddy bear.', props: [
     ['crib', 'Crib', 'live'], ['pram', 'Pram', 'live'], ['highchair', 'High chair', 'live'], ['rockinghorse', 'Rocking horse', 'live'], ['teddy', 'Teddy bear', 'live']] },
   { id: 'desk', grp: 'home', name: 'Books & desk things', note: 'Books, notebooks, pens and the small things on a desk.', props: [
-    ['book', 'Book', 'live'], ['notebook', 'Notebook', 'live'], ['pen', 'Pen & pencil', 'live'], ['pencup', 'Pencil cup', 'live']] },
+    ['book', 'Book', 'live'], ['notebook', 'Notebook', 'live'], ['pen', 'Pen & pencil', 'live'], ['pencup', 'Pencil cup', 'live'],
+    ['bookends', 'Bookends', 'live'], ['magnifier', 'Magnifying glass', 'live'], ['envelope', 'Envelope', 'live']] },
   { id: 'food', grp: 'home', name: 'Fruit & bread', note: 'Still-life food at real sizes: apples, pears, citrus (whole or cut), bananas and bread.', props: [
     ['fruit', 'Apple & pear', 'live'], ['citrus', 'Citrus', 'live'], ['banana', 'Banana', 'live'], ['bread', 'Bread', 'live'],
     ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'],
