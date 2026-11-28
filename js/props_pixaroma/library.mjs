@@ -9797,7 +9797,9 @@ function bowlingMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.109, V2 = (r, y) => new THREE.Vector2(r, y);
   const PIN = [[0, 0], [0.0255, 0], [0.03, 0.01], [0.045, 0.04], [0.0565, 0.08], [0.0605, 0.114], [0.057, 0.15], [0.045, 0.19], [0.03, 0.22], [0.0225, 0.24], [0.0235, 0.26], [0.03, 0.29], [0.032, 0.31], [0.03, 0.335], [0.022, 0.36], [0.012, 0.375], [0, 0.38]];
   const pin = (x, z) => { add(tagMesh(new THREE.LatheGeometry(PIN.map(q => V2(q[0], q[1])), 40).translate(x, 0, z), 'label'));
-    for (const [y0, y1, r] of [[0.243, 0.25, 0.0233], [0.256, 0.263, 0.0237]]) add(tagMesh(new THREE.LatheGeometry([V2(r, y0), V2(r + 0.0006, y0 + 0.001), V2(r + 0.0006, y1 - 0.001), V2(r, y1)], 40).translate(x, 0, z), 'cap')); };
+    // the stripes: each edge ON the pin's own radius there (the profile is straight segments: one radius per band left
+    // its edges 0.3-0.65 mm off the surface, r70), the middle 0.6 mm proud
+    for (const B of [[[0.02235, 0.243], [0.0233, 0.244], [0.02355, 0.249], [0.0227, 0.25]], [[0.023, 0.256], [0.02395, 0.257], [0.02453, 0.262], [0.02385, 0.263]]]) add(tagMesh(new THREE.LatheGeometry(B.map(q => V2(q[0], q[1])), 40).translate(x, 0, z), 'cap')); };
   const ball = (x, z) => { add(tagMesh(new THREE.SphereGeometry(R, 48, 32).translate(x, R, z), 'glass'));
     for (const [a, b, r] of [[0.35, -0.5, 0.0125], [-0.25, -0.2, 0.0105], [-0.25, 0.2, 0.0105]]) { const d = new THREE.Vector3(Math.sin(a), Math.cos(a), 0).applyAxisAngle(new THREE.Vector3(1, 0, 0), b).applyAxisAngle(new THREE.Vector3(0, 0, 1), -0.6).applyAxisAngle(new THREE.Vector3(1, 0, 0), 0.45).normalize();   // a thumb hole, two finger holes, the group tilted toward the viewer (on the very top they hid)
       const h = new THREE.CylinderGeometry(r, r, 0.004, 24); h.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)); h.translate(x + d.x * (R - 0.0015), R + d.y * (R - 0.0015), z + d.z * (R - 0.0015)); add(tagMesh(h, 'liquid')); } };
