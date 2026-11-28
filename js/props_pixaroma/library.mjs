@@ -17962,6 +17962,48 @@ function hotdogMesh(P) {
   if (P.count === 'two') { const b = hotdogOne(P); b.rotation.y = 0.2; b.position.set(0.004, 0, 0.074); g.add(b); }
   return centreGroup(new THREE.Group().add(g));
 }
+// SOCK (lying flat, knitted, about 1 cm thick; the foot 25 cm heel to toe, the leg 5 / 15 / 30 cm above the heel for
+// ankle / crew / knee-high): a 2D outline (the leg and the foot as rounded bars joined at a heel bulge) swept into a
+// slab with a flat bottom on the floor, round edges and a puffy middle, ribs and a welt line on the cuff; meshed by
+// sdNets and coloured by part (zone 'body' reads vertex colours); a pair = a mirrored second sock beside the first
+const SOCK_ZONES = 'Zones colours: blue = the sock, red = the ribbed cuff, yellow = the heel and the toe.';
+const SOCK_DEF = { len: 'crew', count: 'one' };
+const SOCK_PRESETS = [['Sock', {}], ['Pair of socks', { count: 'pair' }], ['Ankle sock', { len: 'ankle' }], ['Knee-high sock', { len: 'knee' }]];
+const SOCK_TABS = [{ id: 'shape', name: 'Sock', rows: [{ k: 'len', l: 'Length', type: 'choice', opts: [['ankle', 'Ankle'], ['crew', 'Crew'], ['knee', 'Knee-high']] },
+  { k: 'count', l: 'Socks', type: 'choice', opts: [['one', 'One'], ['pair', 'A pair']] }] }];
+const sockWords = P => { const l = { ankle: 'ankle', crew: 'crew', knee: 'knee-high' }[P.len] || 'crew';
+  return P.count === 'pair' ? `A pair of knitted ${l} socks lying flat side by side, each with a ribbed cuff and a shaped heel and toe.` : `A knitted ${l} sock lying flat, with a ribbed cuff and a shaped heel and toe.`; };
+const SOCK_GEO = {}, SOCK_LEG = { ankle: 0.05, crew: 0.15, knee: 0.3 };
+// the sock's parts in its own frame (the leg up -z from the heel at 0, the foot along +x); m = -1 mirrors it in x
+function sockParts(Lg) { const cz = -Lg - 0.01, cl = Math.min(0.045, Lg * 0.4);
+  return { cz, cuffEnd: cz + cl + 0.01, heel: (x, z) => Math.hypot(x + 0.045, z - 0.05) < 0.055, toe: (x, z) => x * 0.9972 + z * 0.0748 > 0.14 }; }
+function sockField(Lg, m) {
+  const { cz, cuffEnd } = sockParts(Lg);
+  const cap2 = (x, z, ax, az, bx, bz, r) => { const px = x - ax, pz = z - az, dx = bx - ax, dz = bz - az, t = clamp((px * dx + pz * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(px - dx * t, pz - dz * t) - r; };
+  return (x0, y, z) => { const x = m * x0;
+    const leg = sdMax(cap2(x, z, 0, -Lg, 0, 0, 0.043), cz - z, 0.012), foot = cap2(x, z, 0, 0, 0.16, 0.012, 0.04), heel = Math.hypot(x + 0.006, z - 0.008) - 0.045;
+    const d2 = sdMin(sdMin(leg, foot, 0.025), heel, 0.01), cuff = clamp((cuffEnd - z) / 0.006, 0, 1);
+    // the half thickness: 4 mm at the edge, 5.2 in the middle (a smoothstep: a clamp left a line), + ribs 7 mm apart on
+    // the cuff, - a welt groove 12 mm in from its edge, - the toe seam across the toe and the heel pocket's curved seam
+    const pf = clamp(-d2 / 0.035, 0, 1), tt = x * 0.9972 + z * 0.0748 - 0.14, hr = Math.hypot(x + 0.045, z - 0.05) - 0.055;   // the heel seam: a circle centred OUTSIDE the back corner, so only an arc crosses the heel
+    const hh = 0.004 + 0.0012 * pf * pf * (3 - 2 * pf) + cuff * 0.0004 * Math.cos(Math.PI * x / 0.007) ** 2 - 0.0005 * Math.exp(-(((z - cz - 0.012) / 0.0015) ** 2))
+      - 0.0004 * Math.exp(-((tt / 0.0018) ** 2)) - 0.0004 * Math.exp(-((hr / 0.0018) ** 2));
+    const e = d2 + 0.004, q = Math.abs(y - hh);
+    return Math.hypot(Math.max(e, 0), q) + Math.min(Math.max(e, q), 0) - hh; };
+}
+function sockOne(P, m) {
+  const Lg = SOCK_LEG[P.len] || 0.15, key = (P.len || 'crew') + m;
+  if (!SOCK_GEO[key]) { const g = sdNets(sockField(Lg, m), [m > 0 ? -0.056 : -0.205, -0.003, -Lg - 0.016], [m > 0 ? 0.205 : 0.056, 0.015, 0.06], 0.0016);
+    const { cuffEnd, heel, toe } = sockParts(Lg), p = g.attributes.position, c = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) { const x = m * p.getX(i), z = p.getZ(i), k = z < cuffEnd - 0.003 ? COL.cap : heel(x, z) || toe(x, z) ? COL.label : COL.glass; c[i * 3] = k.r; c[i * 3 + 1] = k.g; c[i * 3 + 2] = k.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3)); SOCK_GEO[key] = g; }
+  const s = tagMesh(SOCK_GEO[key].clone(), 'body'); s.userData.noSoft = true; return s;
+}
+function sockMesh(P) {
+  const g = new THREE.Group(); g.add(sockOne(P, 1));
+  if (P.count === 'pair') { const b = sockOne(P, -1); b.position.x = -0.1; g.add(b); }   // legs side by side 1.4 cm apart, the feet pointing away
+  g.rotation.y = 0.2; return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -18204,6 +18246,7 @@ const PROPS = {
   accordion: Object.assign(mkShape('accordion', ACC_DEF, ACC_PRESETS, ACC_TABS, accordionMesh, meshExtent(accordionMesh), accWords, () => false, ACC_ZONES), { view: [26, 12] }),
   saxophone: Object.assign(mkShape('saxophone', SAX_DEF, SAX_PRESETS, SAX_TABS, saxophoneMesh, meshExtent(saxophoneMesh), saxWords, () => false, SAX_ZONES), { view: [24, 8] }),
   skull: Object.assign(mkShape('skull', SKL_DEF, SKL_PRESETS, SKL_TABS, skullMesh, meshExtent(skullMesh), sklWords, () => false, SKL_ZONES), { view: [32, 10] }),
+  sock: Object.assign(mkShape('sock', SOCK_DEF, SOCK_PRESETS, SOCK_TABS, sockMesh, meshExtent(sockMesh), sockWords, () => false, SOCK_ZONES), { view: [20, 55] }),
   hotdog: Object.assign(mkShape('hot dog', HOTDOG_DEF, HOTDOG_PRESETS, HOTDOG_TABS, hotdogMesh, meshExtent(hotdogMesh), hotdogWords, () => false, HOTDOG_ZONES), { view: [30, 35] }),
   puzzle: Object.assign(mkShape('puzzle pieces', PUZZLE_DEF, PUZZLE_PRESETS, PUZZLE_TABS, puzzleMesh, meshExtent(puzzleMesh), puzzleWords, () => false, PUZZLE_ZONES), { view: [25, 45] }),
   sponge: Object.assign(mkShape('sponge', SPONGE_DEF, SPONGE_PRESETS, SPONGE_TABS, spongeMesh, meshExtent(spongeMesh), spongeWords, () => false, SPONGE_ZONES), { view: [30, 25] }),
@@ -18610,6 +18653,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   skull: 'skull skulls skeleton bone bones head cranium jaw teeth halloween pirate spooky anatomy still life memento mori',
   tyrestack: 'tyre tyres tire tires wheel wheels rim alloy car garage rubber tread stack',
   acorn: 'acorn acorns oak nut nuts seed autumn fall forest woodland still life squirrel',
+  sock: 'sock socks pair knitted knit clothing clothes laundry wool cotton ankle crew knee high stocking',
   hotdog: 'hot dog hotdog hotdogs sausage frankfurter frank wiener bun mustard ketchup fast food street food snack',
   puzzle: 'puzzle puzzles jigsaw piece pieces game games toy toys teamwork missing piece solution',
   sponge: 'sponge sponges kitchen scrub scourer cleaning dish dishes washing up foam sink',
@@ -18676,7 +18720,7 @@ const CATS = [
     ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live'], ['chocolate', 'Chocolate bar', 'live'], ['cookie', 'Cookie', 'live']] },
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
     ['sunglasses', 'Sunglasses', 'live'], ['watch', 'Wristwatch', 'live'], ['rainumbrella', 'Umbrella', 'live'], ['cap', 'Cap', 'live'], ['bag', 'Bag', 'live'],
-    ['wallet', 'Wallet', 'live'], ['keys', 'Keys', 'live'], ['belt', 'Belt', 'live'], ['sneaker', 'Sneaker', 'live'], ['boot', 'Boot', 'live'], ['jewellery', 'Jewellery', 'live'], ['coins', 'Coins', 'live'], ['tshirt', 'Folded T-shirt', 'live']] },
+    ['wallet', 'Wallet', 'live'], ['keys', 'Keys', 'live'], ['belt', 'Belt', 'live'], ['sneaker', 'Sneaker', 'live'], ['boot', 'Boot', 'live'], ['jewellery', 'Jewellery', 'live'], ['coins', 'Coins', 'live'], ['tshirt', 'Folded T-shirt', 'live'], ['sock', 'Socks', 'live']] },
   { id: 'beauty', grp: 'product', name: 'Beauty & bath', note: 'Lipstick, soap, pump bottles and the small things on a bathroom shelf at real sizes.', props: [
     ['lipstick', 'Lipstick', 'live'], ['soap', 'Soap', 'live'], ['pumpbottle', 'Pump bottle', 'live'], ['deodorant', 'Deodorant stick', 'live'], ['reeddiffuser', 'Reed diffuser', 'live'],
     ['toothbrush', 'Toothbrush', 'live'], ['hairbrush', 'Hairbrush', 'live'], ['razor', 'Safety razor', 'live'], ['creamjar', 'Cream jar', 'live'], ['compact', 'Powder compact', 'live'],
