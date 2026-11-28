@@ -12565,6 +12565,50 @@ function clipperMesh(P) {
   }
   return centreGroup(new THREE.Group().add(g));
 }
+// ICE BUCKET (a hotel room-service champagne bucket: 200 mm tall, 150 mm across the base widening to 200 at the rolled
+// rim, 1.5 mm metal, two drop ring handles; a 750 ml champagne bottle 300 mm tall and 88 mm across leaning in it; ice
+// cubes floating in the melt water; optionally on a 700 mm three-legged stand whose ring holds it under the rim)
+const ICB_ZONES = 'Zones colours: blue = the bucket, red = the ring handles, purple = the ice and water, yellow = the bottle, green = the stand.';
+const ICB_DEF = { stand: 'no', bottle: 'yes' };
+const ICB_PRESETS = [['Ice bucket with champagne', {}], ['Ice bucket on a stand', { stand: 'yes' }], ['Ice bucket, no bottle', { bottle: 'no' }]];
+const ICB_TABS = [{ id: 'shape', name: 'Ice bucket', rows: [{ k: 'bottle', l: 'Bottle', type: 'choice', opts: [['yes', 'Champagne'], ['no', 'Only ice']] }, { k: 'stand', l: 'Stand', type: 'choice', opts: [['no', 'On the table'], ['yes', 'On a stand']] }] }];
+const iceBucketWords = P => `${P.bottle === 'no' ? 'A metal ice bucket full of ice cubes' : 'A champagne bottle chilling in a metal ice bucket full of ice'}, two ring handles on its sides${P.stand === 'yes' ? ', standing on a tall three-legged stand' : ''}.`;
+function iceBucketMesh(P) {
+  const g = new THREE.Group(), V2 = (r, y) => new THREE.Vector2(r, y), V3 = (x, y, z) => new THREE.Vector3(x, y, z), up = P.stand === 'yes' ? 0.52 : 0, parts = { glass: [], cap: [], liquid: [], label: [], foot: [] };
+  const strips = (pts, seg) => pts.slice(0, -1).map((a, i) => [a, pts[i + 1]]).filter(([a, b]) => a[0] > 1e-6 || b[0] > 1e-6).map(([a, b]) => new THREE.LatheGeometry([V2(...a), V2(...b)], seg));
+  const rw = y => 0.075 + 0.125 * y;   // the outer wall's radius at height y (the inner wall is 1.5 mm in, parallel)
+  // the bucket: base, outer wall, the wall's top, inner wall, inner floor; the rolled rim over the top edge
+  parts.glass.push(...strips([[0, 0], [0.073, 0], [0.075, 0.002], [0.1, 0.2], [0.0985, 0.2], [0.0735, 0.0035], [0.0715, 0.0015], [0, 0.0015]], 72), new THREE.TorusGeometry(0.1, 0.004, 10, 72).rotateX(Math.PI / 2).translate(0, 0.2, 0));
+  for (const s of [-1, 1]) {   // the drop ring handles, hanging from a boss and lying against the sloping wall
+    parts.cap.push(new THREE.CylinderGeometry(0.005, 0.005, 0.01, 14).rotateZ(Math.PI / 2).translate(s * (rw(0.17) + 0.003), 0.17, 0));
+    parts.cap.push(new THREE.TorusGeometry(0.022, 0.003, 8, 32).rotateY(Math.PI / 2).rotateZ(-s * Math.atan(0.125)).translate(s * (rw(0.148) + 0.0062), 0.148, 0)); }
+  // the melt water (its edge 0.4 mm into the inner wall) with two layers of cubes floating in it, kept off the bottle
+  parts.liquid.push(new THREE.CylinderGeometry(0.0925, 0.0925, 0.002, 64).translate(0, 0.15, 0));
+  const bt = 0.25, bx = 0.02, bottleAt = y => 0.0232 - 0.255 * y, rnd = rng(23), cube = sfBox(0.026, 0.026, 0.026, 0, -0.013, 0, 'liquid', 0.004).geometry;
+  // the outer ring keeps a turned cube's corner (22.5 mm from its centre) inside the inner wall (1.5 mm in from rw)
+  for (const [y, off] of [[0.148, 0], [0.168, 0.5]]) for (const rr of [rw(y) - 0.0245, rw(y) - 0.0545, rw(y) - 0.0845]) { if (rr < 0.005) continue; const n = Math.max(1, Math.floor(2 * Math.PI * rr / 0.031));
+    for (let k = 0; k < n; k++) { const a = (k + off) * 2 * Math.PI / n, x = rr * Math.cos(a), z = rr * Math.sin(a);
+      if (P.bottle !== 'no' && Math.hypot(x - bottleAt(y), z) < 0.06) continue;
+      parts.liquid.push(cube.clone().rotateX(rnd() * 1.2).rotateY(rnd() * 3).rotateZ(rnd() * 1.2).translate(x, y, z)); } }
+  if (P.bottle !== 'no') {
+    // the bottle leaning 0.25 rad: the low edge of its base on the bucket floor, its neck over the rim
+    const b = new THREE.LatheGeometry([[0, 0.003], [0.04, 0], [0.044, 0.006], [0.044, 0.18], [0.04, 0.205], [0.028, 0.225], [0.017, 0.245], [0.0145, 0.26], [0.0145, 0.282], [0.0165, 0.285], [0.0165, 0.292], [0.0155, 0.296], [0.0155, 0.305], [0.012, 0.315], [0, 0.317]].map(q => V2(...q)), 48);
+    parts.label.push(b, new THREE.TorusGeometry(0.0158, 0.0012, 6, 32).rotateX(Math.PI / 2).translate(0, 0.296, 0));
+    for (const q of parts.label) q.rotateZ(bt).translate(bx, 0.0015 + 0.04 * Math.sin(bt), 0);   // the base's (0.04, 0) corner is the lowest point once tilted
+  }
+  if (up) {
+    // the stand: a ring under the rolled rim, three legs bowing out to ball feet, a brace ring low down
+    parts.foot.push(new THREE.TorusGeometry(0.104, 0.005, 10, 72).rotateX(Math.PI / 2).translate(0, up + 0.191, 0));
+    let braceR = 0;
+    for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + Math.PI / 6, c = Math.cos(a), s = Math.sin(a), lc = new THREE.CatmullRomCurve3([V3(0.104 * c, up + 0.191, 0.104 * s), V3(0.165 * c, 0.36, 0.165 * s), V3(0.21 * c, 0.009, 0.21 * s)]);
+      parts.foot.push(new THREE.TubeGeometry(lc, 48, 0.0055, 10, false), new THREE.SphereGeometry(0.009, 16, 12).translate(0.21 * c, 0.009, 0.21 * s));
+      if (!k) { const q = lc.getPoints(200).reduce((m, p) => (Math.abs(p.y - 0.2) < Math.abs(m.y - 0.2) ? p : m)); braceR = Math.hypot(q.x, q.z); } }
+    parts.foot.push(new THREE.TorusGeometry(braceR, 0.004, 8, 72).rotateX(Math.PI / 2).translate(0, 0.2, 0));
+    for (const z of ['glass', 'cap', 'liquid', 'label']) for (const q of parts[z]) q.translate(0, up, 0);
+  }
+  for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -25581,6 +25625,7 @@ const PROPS = {
   partypopper: mkShape('party popper', PPP_DEF, PPP_PRESETS, PPP_TABS, partyPopperMesh, meshExtent(partyPopperMesh), partyPopperWords, () => false, PPP_ZONES),
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
+  icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -26179,6 +26224,7 @@ TAGS.discoball = 'disco ball mirror ball glitter dance club party seventies 70s 
 TAGS.partypopper = 'party popper popper streamers confetti celebration new year birthday cone string';
 TAGS.stethoscope = 'stethoscope doctor nurse medical hospital clinic heart listen chest piece ear tubes';
 TAGS.clippers = 'hair clippers clipper trimmer barber haircut buzz cut shaver electric guard comb fade';
+TAGS.icebucket = 'ice bucket champagne bottle wine cooler chiller hotel room service celebration party stand';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26354,8 +26400,8 @@ const CATS = [
     ['highstriker', 'High striker', 'live'], ['circustub', 'Circus tub', 'live'], ['unicycle', 'Unicycle', 'live'], ['juggling', 'Juggling', 'live'], ['strongbell', 'Strongman barbell', 'live'], ['ferriswheel', 'Ferris wheel', 'live'], ['carousel', 'Carousel', 'live']] },
   { id: 'winter', grp: 'story', name: 'Winter sports', note: 'A sled, skis and poles, ice skates, a snowboard, a snow shovel and an igloo.', props: [
     ['sled', 'Sled', 'live'], ['skis', 'Skis', 'live'], ['skates', 'Ice skates', 'live'], ['snowboard', 'Snowboard', 'live'], ['shovel', 'Snow shovel', 'live'], ['igloo', 'Igloo', 'live']] },
-  { id: 'hotel', grp: 'story', name: 'Hotel', note: 'A bellhop luggage cart, a desk bell, a room service trolley, a luggage rack and a safe.', props: [
-    ['luggagecart', 'Luggage cart', 'live'], ['deskbell', 'Desk bell', 'live'], ['roomservice', 'Room service trolley', 'live'], ['luggagerack', 'Luggage rack', 'live'], ['safe', 'Safe', 'live']] },
+  { id: 'hotel', grp: 'story', name: 'Hotel', note: 'A bellhop luggage cart, a desk bell, a room service trolley, a luggage rack, a safe and a champagne ice bucket.', props: [
+    ['luggagecart', 'Luggage cart', 'live'], ['deskbell', 'Desk bell', 'live'], ['roomservice', 'Room service trolley', 'live'], ['luggagerack', 'Luggage rack', 'live'], ['safe', 'Safe', 'live'], ['icebucket', 'Ice bucket', 'live']] },
   { id: 'garage', grp: 'story', name: 'Garage', note: 'A roll cab tool chest, a trolley jack, car tyres, a creeper and a jerrycan.', props: [
     ['rollcab', 'Tool chest', 'live'], ['trolleyjack', 'Trolley jack', 'live'], ['tyrestack', 'Tyres', 'live'], ['creeper', 'Creeper', 'live'], ['jerrycan', 'Jerrycan', 'live']] },
   { id: 'library', grp: 'story', name: 'Library', note: 'A card catalog, a book trolley, library steps, a book return box and a green library lamp.', props: [
