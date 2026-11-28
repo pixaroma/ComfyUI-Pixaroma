@@ -12043,6 +12043,39 @@ function yarnMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// THIMBLE (REAL size, built in mm: 18 mm across the open end, tapering to 16.6 mm, a 7 mm dome on top, 24 mm tall, a
+// 0.5 mm wall and a rolled rim bead): a metal one is covered in staggered pits (1.1 mm apart, 0.28 mm deep) above a
+// plain 4.5 mm band, the pits pushed along the surface's normal on its own grid (a LatheGeometry has no room for them);
+// a porcelain one is smooth with a raised band. Standing open end down, or on its side, tilted so the rim bead and the
+// top of the side both touch
+const THB_ZONES ='Zones colours: yellow = the thimble, blue = its rolled rim, purple = the porcelain band.';
+const THB_DEF ={ kind: 'metal', pose: 'up' };
+const THB_PRESETS =[['Thimble', {}], ['Thimble lying on its side', { pose: 'side' }], ['Porcelain thimble', { kind: 'porcelain' }]];
+const THB_TABS =[{ id: 'shape', name: 'Thimble', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['metal', 'Metal, dimpled'], ['porcelain', 'Porcelain']] }, { k: 'pose', l: 'Pose', type: 'choice', opts: [['up', 'Standing'], ['side', 'On its side']] }] }];
+const thimbleWords = P => `A ${P.kind === 'porcelain' ? 'smooth porcelain' : 'dimpled metal'} sewing thimble${P.pose === 'side' ? ' lying on its side' : ', open end down'}.`;
+function thimbleMesh(P) {
+  const metal = P.kind !== 'porcelain', parts = { label: [], glass: [], liquid: [] }, V2 = (r, y) => new THREE.Vector2(r, y);
+  const Ro = y => 9 - 0.7 * y / 17, yc = 17, hd = 7, Rc = Ro(yc), p = 1.1, s0 = 4.5, M = 240;
+  // the outer profile [r, y, normal r, normal y, arc length]: the side from y 0.3, then the dome to the axis
+  const prof = [], nl = Math.hypot(1, 0.7 / 17);
+  for (let i = 0; i <= 70; i++) { const y = 0.3 + (yc - 0.3) * i / 70; prof.push([Ro(y), y, 1 / nl, 0.7 / 17 / nl]); }
+  for (let i = 1; i <= 64; i++) { const t = (Math.PI / 2) * i / 64, n = Math.hypot(hd * Math.cos(t), Rc * Math.sin(t)); prof.push([i === 64 ? 0 : Rc * Math.cos(t), yc + hd * Math.sin(t), hd * Math.cos(t) / n, Rc * Math.sin(t) / n]); }
+  let s = 0; prof.forEach((q, i) => { if (i) s += Math.hypot(q[0] - prof[i - 1][0], q[1] - prof[i - 1][1]); q.push(s); });
+  const pit = (q, th) => { if (!metal || q[4] < s0 - 0.5 * p || q[0] < 0.6 * p) return 0; const k = Math.round((q[4] - s0) / p), dv = (q[4] - s0) / p - k, nk = Math.max(3, Math.round(2 * Math.PI * q[0] / p)), u = th * nk / (2 * Math.PI) + (k % 2) * 0.5, du = u - Math.round(u), d = Math.hypot(du, dv);
+    return d < 0.4 ? 0.28 * (1 - (d / 0.4) ** 2) ** 2 : 0; };   // a staggered grid of round pits, one row per 1.1 mm of arc
+  const pos = [], idx = [];
+  prof.forEach(q => { for (let j = 0; j < M; j++) { const th = j * 2 * Math.PI / M, e = pit(q, th), r = q[0] - e * q[2]; pos.push(r * Math.cos(th), q[1] - e * q[3], r * Math.sin(th)); } });
+  for (let i = 0; i + 1 < prof.length; i++) for (let j = 0; j < M; j++) { const a = i * M + j, b = i * M + (j + 1) % M, c = a + M, d = b + M; idx.push(a, c, b, b, c, d); }   // wrapped round: no seam
+  const outer = new THREE.BufferGeometry(); outer.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); outer.setIndex(idx); outer.computeVertexNormals();
+  const inner = []; for (let i = 0; i <= 24; i++) { const y = 0.3 + (yc - 0.3) * i / 24; inner.push(V2(Ro(y) - 0.5, y)); }
+  for (let i = 1; i <= 24; i++) { const t = (Math.PI / 2) * i / 24; inner.push(V2(i === 24 ? 0 : (Rc - 0.5) * Math.cos(t), yc + (hd - 0.5) * Math.sin(t))); }
+  parts.label.push(outer, new THREE.LatheGeometry(inner, 96));   // the inside, 0.5 mm in (its open bottom edge is inside the rim bead)
+  const rb = metal ? 0.6 : 0.9; parts.glass.push(new THREE.TorusGeometry(Ro(0) + rb - 0.5, rb, 10, 96).rotateX(Math.PI / 2).translate(0, rb, 0));   // the rolled rim
+  if (!metal) { const a = 9, b = 10.6; parts.liquid.push(...[[Ro(a) - 0.2, a, Ro(a) + 0.35, a], [Ro(a) + 0.35, a, Ro(b) + 0.35, b], [Ro(b) + 0.35, b, Ro(b) - 0.2, b], [Ro(b) - 0.2, b, Ro(a) - 0.2, a]].map(([r0, y0, r1, y1]) => new THREE.LatheGeometry([V2(r0, y0), V2(r1, y1)], 96))); }   // the raised band
+  const al = Math.atan((Ro(0) + 2 * rb - 0.5 - Rc) / (yc - rb));   // on its side: the bead's outer edge and the top of the side on the table
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) { const m = tcMerge(parts[z]).scale(0.001, 0.001, 0.001); if (P.pose === 'side') m.rotateZ(-Math.PI / 2 - al); g.add(tagMesh(m, z)); }
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -25037,6 +25070,7 @@ const PROPS = {
   xylophone: mkShape('xylophone', XYL_DEF, XYL_PRESETS, XYL_TABS, xylophoneMesh, meshExtent(xylophoneMesh), xylophoneWords, () => false, XYL_ZONES),
   bongos: mkShape('bongos', BNG_DEF, BNG_PRESETS, BNG_TABS, bongosMesh, meshExtent(bongosMesh), bongosWords, () => false, BNG_ZONES),
   yarn: mkShape('yarn ball', YRN_DEF, YRN_PRESETS, YRN_TABS, yarnMesh, meshExtent(yarnMesh), yarnWords, () => false, YRN_ZONES),
+  thimble: mkShape('thimble', THB_DEF, THB_PRESETS, THB_TABS, thimbleMesh, meshExtent(thimbleMesh), thimbleWords, () => false, THB_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25620,6 +25654,7 @@ TAGS.chopsticks = 'chopsticks chopstick rest japanese chinese asian sushi rice n
 TAGS.xylophone = 'xylophone glockenspiel marimba percussion instrument toy music mallets kids';
 TAGS.bongos = 'bongos bongo drums hand drum percussion latin cuban salsa music instrument pair';
 TAGS.yarn = 'yarn ball wool knitting needles crochet skein thread craft hobby cozy grandma';
+TAGS.thimble = 'thimble sewing needlework finger cap metal porcelain tailor seamstress craft';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -25808,7 +25843,7 @@ const CATS = [
   { id: 'fishing', grp: 'story', name: 'Fishing', note: 'A rod on a rod pod, a tackle box, a keepnet, a cool box and a fishing stool.', props: [
     ['fishingrod', 'Fishing rod', 'live'], ['tacklebox', 'Tackle box', 'live'], ['keepnet', 'Keepnet', 'live'], ['cooler', 'Cool box', 'live'], ['fishingstool', 'Fishing stool', 'live']] },
   { id: 'tailor', grp: 'story', name: 'Tailor shop', note: 'A sewing machine, a dress form, a thread rack, a clothes rail and a cutting table.', props: [
-    ['sewingmachine', 'Sewing machine', 'live'], ['dressform', 'Dress form', 'live'], ['threadrack', 'Thread rack', 'live'], ['clothesrail', 'Clothes rail', 'live'], ['cuttingtable', 'Cutting table', 'live'], ['spinningwheel', 'Spinning wheel', 'live'], ['spool', 'Thread spool', 'live'], ['yarn', 'Yarn ball', 'live']] },
+    ['sewingmachine', 'Sewing machine', 'live'], ['dressform', 'Dress form', 'live'], ['threadrack', 'Thread rack', 'live'], ['clothesrail', 'Clothes rail', 'live'], ['cuttingtable', 'Cutting table', 'live'], ['spinningwheel', 'Spinning wheel', 'live'], ['spool', 'Thread spool', 'live'], ['yarn', 'Yarn ball', 'live'], ['thimble', 'Thimble', 'live']] },
   { id: 'observatory', grp: 'story', name: 'Observatory', note: 'A telescope, an orrery, a celestial globe, an astrolabe, a meteorite and a landed flying saucer.', props: [
     ['telescope', 'Telescope', 'live'], ['orrery', 'Orrery', 'live'], ['celestialglobe', 'Celestial globe', 'live'], ['astrolabe', 'Astrolabe', 'live'], ['meteorite', 'Meteorite', 'live'], ['binoculars', 'Binoculars', 'live'], ['satellite', 'Satellite', 'live'], ['ufo', 'Flying saucer', 'live']] },
   { id: 'pottery', grp: 'story', name: 'Pottery studio', note: 'A pottery wheel, a kiln, clay pots, a wedging table and a ware rack.', props: [
