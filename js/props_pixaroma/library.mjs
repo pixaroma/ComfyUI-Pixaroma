@@ -19595,11 +19595,12 @@ function horseGeo(pony) {
     const SB = R.map((b, i) => { if (!i) return null; const a = R[i - 1]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2 + Math.max(a[3], b[3])]; });
     return (x, y, z) => { const dx = Math.max(lo[0] - x, 0, x - hi[0]), dy = Math.max(lo[1] - y, 0, y - hi[1]), dz = Math.max(lo[2] - z, 0, z - hi[2]), out = Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (out > 0.012) return out; let d = Infinity;
-      for (let i = 1; i < R.length; i++) { const B = SB[i], ex = x - B[0], ey = y - B[1], ez = z - B[2]; if (Math.sqrt(ex * ex + ey * ey + ez * ez) - B[3] >= d) continue; d = Math.min(d, sdConeF(x, y, z, R[i - 1], R[i], R[i - 1][3], R[i][3])); } return d; }; };
+      for (let i = 1; i < R.length; i++) { const B = SB[i], ex = x - B[0], ey = y - B[1], ez = z - B[2]; if (Math.sqrt(ex * ex + ey * ey + ez * ez) - B[3] >= d) continue; d = Math.min(d, sdRConeF(x, y, z, R[i - 1], R[i], R[i - 1][3], R[i][3])); } return d; }; };   // exact round cones: no joint rings
   const LS = (0.1 - DROP) / 0.1;   // the legs' y scale (the pony's body sits lower)
-  const frontLeg = curveD([[0.04, 0.1, 0.012, 0.011], [0.042, 0.064, 0.0125, 0.0074], [0.044, 0.04, 0.0125, 0.0058], [0.043, 0.017, 0.0125, 0.0048], [0.045, 0.005, 0.0125, 0.0062]], 18, LS);
-  const hindLeg = curveD([[-0.04, 0.1, 0.013, 0.014], [-0.046, 0.07, 0.0135, 0.0088], [-0.054, 0.048, 0.0135, 0.006], [-0.05, 0.02, 0.013, 0.0048], [-0.049, 0.005, 0.013, 0.0062]], 18, LS);
-  const tailD = curveD([[-0.064, 0.117, 0, 0.0068], [-0.077, 0.104, 0, 0.0084], [-0.083, 0.078, 0, 0.0092], [-0.081, 0.05, 0, 0.0074]].map(q => [q[0], q[1] - DROP, q[2], q[3] * MW]), 16);
+  // (12 / 10 round-cone segments: they join seamlessly, so fewer are needed than with sdConeF's 18 / 16)
+  const frontLeg = curveD([[0.04, 0.1, 0.012, 0.011], [0.042, 0.064, 0.0125, 0.0074], [0.044, 0.04, 0.0125, 0.0058], [0.043, 0.017, 0.0125, 0.0048], [0.045, 0.005, 0.0125, 0.0062]], 12, LS);
+  const hindLeg = curveD([[-0.04, 0.1, 0.013, 0.014], [-0.046, 0.07, 0.0135, 0.0088], [-0.054, 0.048, 0.0135, 0.006], [-0.05, 0.02, 0.013, 0.0048], [-0.049, 0.005, 0.013, 0.0062]], 12, LS);
+  const tailD = curveD([[-0.064, 0.117, 0, 0.0068], [-0.077, 0.104, 0, 0.0084], [-0.083, 0.078, 0, 0.0092], [-0.081, 0.05, 0, 0.0074]].map(q => [q[0], q[1] - DROP, q[2], q[3] * MW]), 10);
   // the mane: a polyline in the neck's plane (z 0), withers -> poll -> forelock
   const MN = [[0.043, 0.128, 0.0072], [0.055, 0.15, 0.0098], [0.066, 0.166, 0.0094], [0.075, 0.172, 0.0062]];   // (r 5.8-7.6 mm on the neck's top line barely showed)
   const maneD = (x, y, z) => { let best = Infinity, R = 0;
