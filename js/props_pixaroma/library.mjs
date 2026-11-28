@@ -11100,6 +11100,27 @@ function harpMesh() {
   add(tagMesh(tcMerge(st), 'glass'));
   return centreGroup(new THREE.Group().add(g));
 }
+// TRAFFIC LIGHT (REAL size, a street traffic signal 3.1 m tall facing +z): a flared foot, a pole, a signal head 0.34
+// x 0.95 m mounted on the pole's front with a backplate, three lamps under half-round visors; the lamps are in the
+// red, yellow and green zones so the zone picture shows the real signal colours; a push-button box on the pole
+const TLT_ZONES = 'Zones colours: red = the stop lamp, yellow = the caution lamp, green = the go lamp, blue = the signal head, visors and backplate, purple = the pole, its foot and the push-button box.';
+const TLT_DEF = {};
+const TLT_PRESETS = [['Traffic light', {}]];
+const TLT_TABS = [{ id: 'shape', name: 'Traffic light', rows: [] }];
+const tltWords = () => 'A street traffic light on a pole: a signal head with red, yellow and green lamps under visors, a backplate, a pedestrian push-button box on the pole.';
+function tltMesh() {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, yh = 2.55;   // the head's centre height
+  add(tagMesh(new THREE.CylinderGeometry(0.1, 0.15, 0.3, 24).translate(0, 0.15, 0), 'liquid'));   // the foot
+  add(tagMesh(new THREE.CylinderGeometry(0.06, 0.06, 2.85, 20).translate(0, 0.29 + 1.425, 0), 'liquid'));   // the pole, 1 cm into the foot
+  add(tagMesh(new THREE.SphereGeometry(0.065, 16, 10).translate(0, 3.14, 0), 'liquid'));   // its cap
+  add(sfBox(0.34, 0.95, 0.24, 0, yh - 0.475, 0.175, 'glass', 0.015));   // the head (z 0.055 .. 0.295), 5 mm into the pole
+  add(sfBox(0.56, 1.15, 0.03, 0, yh - 0.575, 0.045, 'glass', 0.01));   // the backplate (z 0.03 .. 0.06), 5 mm into the head's back
+  [['cap', 0.3], ['label', 0], ['foot', -0.3]].forEach(([zone, dy]) => {
+    add(tagMesh(new THREE.CylinderGeometry(0.1, 0.1, 0.03, 28).rotateX(Math.PI / 2).translate(0, yh + dy, 0.295), zone));   // a lamp, 1.5 cm proud
+    add(tagMesh(new THREE.CylinderGeometry(0.125, 0.125, 0.2, 24, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2).translate(0, yh + dy, 0.385), 'glass')); });   // its visor: the upper half of a tube, its back 1 cm into the head
+  add(sfBox(0.08, 0.18, 0.1, 0, 1.0, 0.08, 'liquid', 0.01));   // the push-button box (z 0.03 .. 0.13), its back corners inside the round pole
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -24073,6 +24094,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  trafficlight: mkShape('trafficlight', TLT_DEF, TLT_PRESETS, TLT_TABS, tltMesh, meshExtent(tltMesh), tltWords, () => false, TLT_ZONES),
   harp: mkShape('harp', HARP_DEF, HARP_PRESETS, HARP_TABS, harpMesh, meshExtent(harpMesh), harpWords, () => false, HARP_ZONES),
   wagon: mkShape('wagon', WAG_DEF, WAG_PRESETS, WAG_TABS, wagMesh, meshExtent(wagMesh), wagWords, () => false, WAG_ZONES),
   catapult: mkShape('catapult', CATA_DEF, CATA_PRESETS, CATA_TABS, cataMesh, meshExtent(cataMesh), cataWords, () => false, CATA_ZONES),
@@ -24532,6 +24554,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  trafficlight: 'traffic light traffic signal stoplight stop light signal crossing street road intersection red green',
   harp: 'harp concert harp pedal harp strings instrument classical music orchestra angel lyre',
   wagon: 'wagon covered wagon prairie schooner pioneer cart western wild west carriage old canvas',
   catapult: 'catapult mangonel trebuchet siege engine medieval war machine castle siege wooden onager',
@@ -24692,7 +24715,7 @@ const CATS = [
     ['arches', 'Arches', 'test'], ['stairs', 'Spiral stairs', 'test'], ['column', 'Column', 'live'], ['door', 'Door', 'live'],
     ['window', 'Window', 'live'], ['room', 'Room', 'live'], ['tower', 'Tower', 'live'], ['bridge', 'Bridge', 'live'], ['obelisk', 'Obelisk', 'live']] },
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
-    ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live'], ['trashcan', 'Trash can', 'live'], ['birdhouse', 'Birdhouse', 'live'], ['gnome', 'Garden gnome', 'live'], ['trampoline', 'Trampoline', 'live'], ['hammock', 'Hammock', 'live'], ['fountain', 'Fountain', 'live'], ['birdbath', 'Birdbath', 'live'], ['gazebo', 'Gazebo', 'live']] },
+    ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live'], ['trashcan', 'Trash can', 'live'], ['birdhouse', 'Birdhouse', 'live'], ['gnome', 'Garden gnome', 'live'], ['trampoline', 'Trampoline', 'live'], ['hammock', 'Hammock', 'live'], ['fountain', 'Fountain', 'live'], ['birdbath', 'Birdbath', 'live'], ['gazebo', 'Gazebo', 'live'], ['trafficlight', 'Traffic light', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
     ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live'], ['kangaroo', 'Kangaroo', 'live'], ['mallard', 'Duck', 'live'], ['lizard', 'Lizard', 'live'], ['eagle', 'Eagle', 'live'], ['dragon', 'Dragon', 'live'], ['fish', 'Fish', 'live'], ['seal', 'Seal', 'live'], ['llama', 'Llama', 'live'], ['raccoon', 'Raccoon', 'live'], ['peacock', 'Peacock', 'live'], ['pelican', 'Pelican', 'live'], ['toucan', 'Toucan', 'live'], ['otter', 'Otter', 'live'], ['beaver', 'Beaver', 'live'], ['moose', 'Moose', 'live'], ['bison', 'Bison', 'live'], ['hamster', 'Hamster', 'live'], ['chameleon', 'Chameleon', 'live'], ['mole', 'Mole', 'live'], ['dragonfly', 'Dragonfly', 'live'], ['gorilla', 'Gorilla', 'live'], ['sloth', 'Sloth', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
