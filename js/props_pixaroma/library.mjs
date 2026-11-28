@@ -16931,6 +16931,80 @@ function ukuleleMesh(P) {
     const kk = new THREE.Group(); kk.position.set(x, -0.009, sz * 0.03 * k); kk.add(tagMesh(muRod(muV(0, 0, -sz * 0.011 * k), muV(0, 0, sz * 0.008), 0.002, 8), 'label')); kk.add(sfBox(0.011, 0.014, 0.005, 0, -0.007, sz * 0.011, 'label', 0.0015)); hs.add(kk); }
   return centreGroup(new THREE.Group().add(g));
 }
+// COMPASS: a brass pocket compass (5.6 cm, 1.2 cm thick) lying face up, its domed lid hinged at 9 o'clock and open past
+// upright, a bow at 12; inside a dial with a raised 8-point rose, 36 ticks and a needle on a pivot. Or an orienteering
+// baseplate compass (12 x 5.8 cm plate, a ridged turning bezel, meridian lines, an orienting arrow, a ruler edge). No
+// glass: a clear cover in clay would hide the dial.
+const CMP_ZONES = 'Zones colours: blue = the brass case and lid (or the baseplate), yellow = the dial (or the orienting arrow and lines), purple = the rose and ticks (or the capsule floor), red = the north half of the needle, green = the south half, the hinge and bow (or the turning bezel).';
+const CMP_DEF = { kind: 'pocket', lid: 'open', turn: 20 };
+const CMP_PRESETS = [['Pocket compass', {}], ['Pocket compass, closed', { lid: 'closed' }], ['Hiking compass', { kind: 'baseplate' }]];
+const CMP_TABS = [{ id: 'shape', name: 'Compass', rows: [
+  { k: 'kind', l: 'Compass', type: 'choice', opts: [['pocket', 'Brass pocket compass'], ['baseplate', 'Hiking (baseplate)']] },
+  { k: 'lid', l: 'Lid', type: 'choice', opts: [['open', 'Open'], ['closed', 'Closed']] },
+  srow('turn', 'Needle turn', -180, 180, 1, { int: true })] }];
+const cmpWords = P => P.kind === 'baseplate' ? 'An orienteering compass lying flat: a clear rectangular baseplate with a ruler edge and a direction arrow, a round turning bezel with a red and white needle.'
+  : P.lid === 'closed' ? 'A closed brass pocket compass lying flat, its domed lid shut, a bow at the top.' : 'An open brass pocket compass lying flat, its domed lid standing up beside it: a dial with a compass rose, ticks and a red and white needle.';
+const cmpOff = (k, P) => (k === 'lid' && P.kind !== 'pocket') || (k === 'turn' && P.kind === 'pocket' && P.lid === 'closed');
+// a flat diamond needle L long, W wide, 0.6 mm thick, at height y, the north half toward -z turned by `turn` degrees
+function cmpNeedle(L, W, y, turn) {
+  const g = new THREE.Group(), half = (s, zone) => { const sh = new THREE.Shape([new THREE.Vector2(0, -W / 2), new THREE.Vector2(s * L / 2, 0), new THREE.Vector2(0, W / 2)]);
+    const e = new THREE.ExtrudeGeometry(sh, { depth: 0.0004, bevelEnabled: true, bevelThickness: 0.0001, bevelSize: 0.0001, bevelSegments: 1 }); e.rotateX(-Math.PI / 2); e.rotateY(Math.PI / 2); e.translate(0, y, 0); const m = tagMesh(e, zone); m.userData.noSoft = true; return m; };
+  g.add(half(1, 'cap'), half(-1, 'foot'));
+  const cap = new THREE.SphereGeometry(0.0016, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2); cap.translate(0, y + 0.0004, 0); g.add(tagMesh(cap, 'foot'));
+  g.rotation.y = -deg(turn); return g;
+}
+function compassMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V2 = (x, y) => new THREE.Vector2(x, y);
+  if (P.kind === 'baseplate') {
+    const W = 0.12, D = 0.058, T = 0.0022, s = new THREE.Shape(), r = 0.006;
+    s.moveTo(-W / 2 + r, -D / 2); s.lineTo(W / 2 - r, -D / 2); s.absarc(W / 2 - r, -D / 2 + r, r, -Math.PI / 2, 0); s.lineTo(W / 2, D / 2 - r); s.absarc(W / 2 - r, D / 2 - r, r, 0, Math.PI / 2);
+    s.lineTo(-W / 2 + r, D / 2); s.absarc(-W / 2 + r, D / 2 - r, r, Math.PI / 2, Math.PI); s.lineTo(-W / 2, -D / 2 + r); s.absarc(-W / 2 + r, -D / 2 + r, r, Math.PI, Math.PI * 1.5);
+    const lan = new THREE.Path(); lan.absarc(-W / 2 + 0.007, 0, 0.0025, 0, Math.PI * 2, true); s.holes.push(lan);
+    const pg = new THREE.ExtrudeGeometry(s, { depth: T - 0.0006, bevelEnabled: true, bevelThickness: 0.0003, bevelSize: 0.0003, bevelSegments: 2, curveSegments: 12 }); pg.rotateX(-Math.PI / 2); pg.translate(0, 0.0003, 0); add(tagMesh(pg, 'glass'));
+    const marks = [];   // the ruler edge (+z side, every 5 mm, longer every cm), the centre line and the direction arrow, in relief
+    for (let i = 0; i <= 16; i++) { const x = -0.04 + i * 0.005, l = i % 2 ? 0.0022 : 0.0038; marks.push(new THREE.BoxGeometry(0.0005, 0.0004, l).translate(x, T, D / 2 - 0.0015 - l / 2)); }
+    marks.push(new THREE.BoxGeometry(0.03, 0.0004, 0.0008).translate(0.017, T, 0));
+    const ar = new THREE.Shape([V2(0.032, -0.005), V2(0.052, 0), V2(0.032, 0.005)]), ag = new THREE.ExtrudeGeometry(ar, { depth: 0.0004, bevelEnabled: false }); ag.rotateX(-Math.PI / 2); ag.translate(0, T - 0.0002, 0); marks.push(ag);
+    add(tagMesh(tcMerge(marks.map(q => q.index ? q.toNonIndexed() : q)), 'label'));
+    const hx = -0.022, y0 = T, ridge = (rr, y, th) => [rr > 0.0242 && y > y0 + 0.0012 && y < y0 + 0.0078 ? rr + 0.0004 * Math.cos(64 * th) : rr, y];
+    // the grip ridges land on the four middle rows of the outer wall (the end rows stay round, so the ridges fade out)
+    const bz = lbRev([[0.0002, y0 - 0.0002], [0.024, y0 - 0.0002], [0.0245, y0 + 0.001], [0.0245, y0 + 0.0025], [0.0245, y0 + 0.004], [0.0245, y0 + 0.0055], [0.0245, y0 + 0.007], [0.0245, y0 + 0.008], [0.0238, y0 + 0.0088], [0.0205, y0 + 0.0088], [0.0195, y0 + 0.008], [0.0195, y0 + 0.0022], [0.019, y0 + 0.0016], [0.0002, y0 + 0.0016]], COL.foot, ridge, 256).geometry;
+    bz.translate(hx, 0, 0); add(tagMesh(bz, 'foot'));
+    add(tagMesh(new THREE.CylinderGeometry(0.0193, 0.0193, 0.0008, 64).translate(hx, y0 + 0.0019, 0), 'liquid'));
+    const fl = [];   // on the capsule floor: four meridian lines and the orienting arrow toward +x
+    for (const z of [-0.012, -0.006, 0.006, 0.012]) fl.push(new THREE.BoxGeometry(2 * Math.sqrt(0.0185 ** 2 - z * z), 0.0003, 0.0006).translate(hx, y0 + 0.0024, z));
+    const oa = new THREE.Shape([V2(-0.012, -0.0015), V2(0.008, -0.0015), V2(0.008, -0.004), V2(0.015, 0), V2(0.008, 0.004), V2(0.008, 0.0015), V2(-0.012, 0.0015)]), og = new THREE.ExtrudeGeometry(oa, { depth: 0.0003, bevelEnabled: false }); og.rotateX(-Math.PI / 2); og.translate(hx, y0 + 0.0022, 0); fl.push(og);
+    add(tagMesh(tcMerge(fl.map(q => q.index ? q.toNonIndexed() : q)), 'label'));
+    add(tagMesh(new THREE.CylinderGeometry(0.0005, 0.0005, 0.003, 8).translate(hx, y0 + 0.0035, 0), 'foot'));
+    const nd = cmpNeedle(0.032, 0.0055, y0 + 0.005, P.turn); nd.position.x = hx; add(nd);
+    return centreGroup(new THREE.Group().add(g));
+  }
+  const R = 0.028, yr = 0.0118, yf = 0.004;
+  add(tagMesh(lbRev([[0.0002, 0], [R - 0.003, 0], [R - 0.0012, 0.0004], [R - 0.0003, 0.0015], [R, 0.003], [R, 0.010], [R - 0.0005, 0.0113], [R - 0.0022, yr], [R - 0.0028, 0.0105], [R - 0.0028, 0.0045], [R - 0.0034, yf], [0.0002, yf]], COL.glass, null, 128).geometry, 'glass'));
+  if (P.lid === 'closed') {   // the lid shut on the rim: nothing inside shows
+    // the dome's poles at r = 0 exactly: 0.0002 left a 0.4 mm open ring that showed as a dot on the lid (sheet new_cmp_v1)
+    add(tagMesh(lbRev([[0, yr - 0.0002], [R + 0.0006, yr - 0.0002], [R + 0.0006, yr + 0.0008], ...[0.85, 0.65, 0.4, 0.15].map(f => [R * f, yr + 0.0008 + 0.0027 * (1 - f * f)]), [0, yr + 0.0035]], COL.glass, null, 128).geometry, 'glass'));
+  } else {
+    add(tagMesh(new THREE.CylinderGeometry(R - 0.0029, R - 0.0029, 0.0008, 96).translate(0, yf + 0.0002, 0), 'label'));
+    const rs = new THREE.Shape(); for (let k = 0; k < 16; k++) { const a = Math.PI / 2 + k * Math.PI / 8, r = k % 2 ? 0.0032 : k % 4 ? 0.011 : 0.018; if (k) rs.lineTo(r * Math.cos(a), r * Math.sin(a)); else rs.moveTo(r * Math.cos(a), r * Math.sin(a)); }
+    const rg = new THREE.ExtrudeGeometry(rs, { depth: 0.0003, bevelEnabled: true, bevelThickness: 0.0001, bevelSize: 0.0001, bevelSegments: 1 }); rg.rotateX(-Math.PI / 2); rg.translate(0, yf + 0.0005, 0);
+    const tk = [rg]; for (let i = 0; i < 36; i++) { const a = i * Math.PI / 18, l = i % 3 ? 0.0018 : 0.0032, rr = 0.0243 - l / 2, b = new THREE.BoxGeometry(0.0005, 0.0003, l); b.rotateY(-a); b.translate(rr * Math.sin(a), yf + 0.0007, -rr * Math.cos(a)); tk.push(b.toNonIndexed()); }
+    add(tagMesh(tcMerge(tk), 'liquid'));
+    add(tagMesh(new THREE.CylinderGeometry(0.0005, 0.0005, 0.003, 8).translate(0, yf + 0.0021, 0), 'foot'));
+    add(cmpNeedle(0.038, 0.006, 0.0068, P.turn));
+    // the lid: a shallow dome built shut on the rim, then turned about the hinge (9 o'clock, along z) to 105 degrees open
+    const lid = new THREE.Group(), lg = lbRev([[0, 0.0022], [R - 0.001, 0.0002], [R + 0.0005, 0], [R + 0.0006, 0.0008], ...[0.85, 0.65, 0.4, 0.15].map(f => [R * f, 0.0008 + 0.0027 * (1 - f * f)]), [0, 0.0035]], COL.glass, null, 128).geometry;
+    lg.translate(R + 0.0008, 0, 0); lid.add(tagMesh(lg, 'glass')); lid.position.set(-(R + 0.0008), yr, 0); lid.rotation.z = deg(105); add(lid);
+  }
+  add(tagMesh(new THREE.CylinderGeometry(0.0016, 0.0016, 0.009, 12).rotateX(Math.PI / 2).translate(-(R + 0.0008), yr, 0), 'foot'));
+  // the bow at 12 o'clock: a stem, a knurled crown and a rigid half-ring
+  add(tagMesh(muRod(muV(0, 0.006, -(R - 0.001)), muV(0, 0.006, -(R + 0.004)), 0.0022, 12), 'foot'));
+  add(tagMesh(new THREE.CylinderGeometry(0.0034, 0.0034, 0.003, 18).rotateX(Math.PI / 2).translate(0, 0.006, -(R + 0.0045)), 'foot'));
+  // rotateX(-pi/2) bends the half-ring away from the case (-z); two pins carry its ends into the crown's sides
+  const bow = new THREE.TorusGeometry(0.0052, 0.0011, 8, 24, Math.PI); bow.rotateX(-Math.PI / 2); bow.translate(0, 0.006, -(R + 0.0045)); add(tagMesh(bow, 'foot'));
+  for (const sx of [-1, 1]) add(tkRod([sx * 0.0025, 0.006, -(R + 0.0045)], [sx * 0.0058, 0.006, -(R + 0.0045)], 0.0009, 'foot', 8));
+  return centreGroup(new THREE.Group().add(g));
+}
 const PROPS = {
   bottle: { noun: 'bottle', DEF: B_DEF, PRESETS: mkPresets(B_DEF, B_PRESETS), TABS: B_TABS, mesh: bottleMesh, extent: bottleExtent,
     words: bottleWords, off: bottleOff, random: bottleRandom, note: (k, P) => k === 'fill' && P.top !== 'none' ? 'The bottle is closed, so the grey view cannot show the liquid. The level still goes into the prompt text and the zones picture.' : '',
@@ -17155,6 +17229,7 @@ const PROPS = {
   atomizer: mkShape('perfume atomizer', ATM_DEF, ATM_PRESETS, ATM_TABS, atomizerMesh, meshExtent(atomizerMesh), atomizerWords, () => false, ATM_ZONES),
   guitar: Object.assign(mkShape('guitar', GT_DEF, GT_PRESETS, GT_TABS, guitarMesh, meshExtent(guitarMesh), guitarWords, () => false, MUS_ZONES), { view: [25, 50] }),
   ukulele: Object.assign(mkShape('ukulele', UKE_DEF, UKE_PRESETS, UKE_TABS, ukuleleMesh, meshExtent(ukuleleMesh), ukeWords, () => false, UKE_ZONES), { view: [25, 50] }),
+  compass: Object.assign(mkShape('compass', CMP_DEF, CMP_PRESETS, CMP_TABS, compassMesh, meshExtent(compassMesh), cmpWords, cmpOff, CMP_ZONES), { view: [30, 42] }),
   mic: mkShape('microphone', MC_DEF, MC_PRESETS, MC_TABS, micMesh, meshExtent(micMesh), micWords, () => false, MUS_ZONES),
   drum: mkShape('drum', DR_DEF, DR_PRESETS, DR_TABS, drumMesh, meshExtent(drumMesh), drumWords, () => false, MUS_ZONES),
   turntable: Object.assign(mkShape('record player', TT_DEF, TT_PRESETS, TT_TABS, turntableMesh, meshExtent(turntableMesh), turntableWords, () => false, MUS_ZONES), { view: [25, 40] }),
@@ -17536,7 +17611,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   veggies: 'vegetable vegetables veg veggies carrot carrots potato potatoes onion onions root kitchen groceries produce',
   watermelon: 'watermelon watermelons melon melons fruit summer slice slices wedge half rind seeds picnic juicy',
   pineapple: 'pineapple pineapples ananas fruit tropical exotic summer crown leaves',
-  ukulele: 'ukulele ukuleles uke hawaiian small guitar strings music instrument' };
+  ukulele: 'ukulele ukuleles uke hawaiian small guitar strings music instrument',
+  compass: 'compass compasses navigation north needle orienteering hiking explorer adventure travel brass pocket map' };
 TAGS.cookie += ' dessert'; TAGS.chocolate += ' dessert'; TAGS.wallet += ' money cash'; TAGS.vinyl += ' retro vintage';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
@@ -17647,7 +17723,7 @@ const CATS = [
   { id: 'wheels', grp: 'story', name: 'Wheels & travel', note: 'Bicycle, suitcase, kick scooter and shopping cart at real sizes.', props: [
     ['bicycle', 'Bicycle', 'live'], ['suitcase', 'Suitcase', 'live'], ['scooter', 'Kick scooter', 'live'], ['cart', 'Shopping cart', 'live']] },
   { id: 'camping', grp: 'story', name: 'Camping', note: 'Tent, campfire, sleeping bag, camp chair and hiking backpack at real sizes.', props: [
-    ['tent', 'Tent', 'live'], ['campfire', 'Campfire', 'live'], ['sleepingbag', 'Sleeping bag', 'live'], ['campchair', 'Camp chair', 'live'], ['backpack', 'Backpack', 'live']] },
+    ['tent', 'Tent', 'live'], ['campfire', 'Campfire', 'live'], ['sleepingbag', 'Sleeping bag', 'live'], ['campchair', 'Camp chair', 'live'], ['backpack', 'Backpack', 'live'], ['compass', 'Compass', 'live']] },
   { id: 'sport', grp: 'story', name: 'Sports gear', note: 'Rackets, baseball bat, golf club, bike helmet and yoga mat at real sizes, lying as they would.', props: [
     ['racket', 'Racket', 'live'], ['bat', 'Baseball bat', 'live'], ['golfclub', 'Golf club', 'live'], ['helmet', 'Bike helmet', 'live'], ['yogamat', 'Yoga mat', 'live'],
     ['boxing', 'Boxing gloves', 'live'], ['skiprope', 'Skipping rope', 'live'], ['hoop', 'Basketball hoop', 'live'], ['hockey', 'Hockey stick', 'live'], ['trophy', 'Trophy', 'live'], ['medal', 'Medal', 'live']] },
