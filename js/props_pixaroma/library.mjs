@@ -20087,6 +20087,54 @@ function crocMesh(P) {
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.teeth.clone(), 'cap'));
   g.rotation.y = -0.5; g.scale.setScalar(0.8); return centreGroup(new THREE.Group().add(g));
 }
+// SPIDER (a figurine 14 cm across standing on eight legs, facing +x; or a TARANTULA: 1.15 x, thicker legs with pale
+// bands, a furry body): one field for the body: the head-chest, a big round abdomen behind a narrow waist (a smooth
+// join), two fangs; eight eyes on the head's front, set in by bisection. Each leg = a tube (arc-length) from inside
+// the head-chest up to its knee (the highest point) and down to the floor, a ball closing the foot on the floor
+const SPIDER_ZONES = 'Zones colours: blue = the body, red = the legs, yellow = the cross on its back (the tarantula\'s leg bands), purple = the eyes.';
+const SPIDER_DEF = { kind: 'spider' };
+const SPIDER_PRESETS = [['Spider', {}], ['Tarantula', { kind: 'tarantula' }]];
+const SPIDER_TABS = [{ id: 'shape', name: 'Spider', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['spider', 'Spider'], ['tarantula', 'Tarantula']] }] }];
+const spiderWords = P => P.kind === 'tarantula' ? 'A tarantula figurine standing on eight thick hairy legs with pale bands at the joints, a big furry round body, small fangs and a cluster of eyes.'
+  : 'A spider figurine standing on eight long jointed legs, its knees high above its body: a big round abdomen with a cross marking on its back, a small head with eight eyes and two fangs.';
+const SPIDER_GEO = {};
+function spiderGeo(kind) {
+  const tar = kind === 'tarantula', key = tar ? 'tarantula' : 'spider'; if (SPIDER_GEO[key]) return SPIDER_GEO[key];
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), S = tar ? 1.15 : 1;
+  const parts = (x, y, z) => {   // the spider's own size (the tarantula's evaluated at / S)
+    const head = sdMin(sdEllF(x, y, z, 0.012, 0.022, 0, 0.014, 0.0085, 0.012), sdEllF(x, y, z, 0.0255, 0.0165, 0.0035, 0.0038, 0.0058, 0.003), 0.002);   // head-chest + a fang
+    let rear = sdEllF(x, y, z, -0.021, 0.028, 0, 0.021, 0.017, 0.0175);   // the abdomen
+    if (tar && rear < 0.004) rear -= 0.00025 * trNoise3(x * 450, y * 450, z * 450, 5);   // fur: fine signed bumps (|noise| x 0.5 mm at 260 made creases: a brain)
+    return { head, rear }; };
+  const f = (x, y, z0) => { const q = parts(x / S, y / S, Math.abs(z0) / S); return sdMin(q.head, q.rear, 0.004) * S; };
+  const body = sdNets(f, [-0.046 * S, 0.008, -0.022 * S], [0.032 * S, 0.048 * S + 0.002, 0.022 * S], 0.0009), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i) / S, y = p.getY(i) / S, z = Math.abs(p.getZ(i)) / S;
+    // the cross on the abdomen's back (a long bar and a short one), not on the tarantula
+    const k = !tar && y > 0.036 && ((z < 0.0022 && x > -0.036 && x < -0.008) || (Math.abs(x + 0.016) < 0.0022 && z < 0.009)) ? COL.label : COL.glass; col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  // eight eyes: two big ones in front, smaller ones beside and behind them
+  const hc = V3(0.012 * S, 0.022 * S, 0), eyes = [];
+  for (const [dx, dy, dz, r] of [[1, 0.35, 0.12, 0.0016], [1, 0.45, 0.38, 0.0011], [0.75, 0.75, 0.18, 0.0012], [0.6, 0.75, 0.45, 0.001]]) for (const s of [-1, 1]) {
+    const e = V3(dx, dy, dz * s).normalize(); let a = 0, b = 0.03;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
+    eyes.push(new THREE.SphereGeometry(r * S, 10, 8).translate(hc.x + e.x * (a - 0.4 * r * S), hc.y + e.y * (a - 0.4 * r * S), hc.z + e.z * (a - 0.4 * r * S))); }
+  // the legs: four a side, fanned from forward to back, the front and back pairs the longest
+  const legs = [], feet = [], bands = [], r0 = (tar ? 0.0034 : 0.0019) * S, rf = r0 * 0.45, KH = (tar ? 0.04 : 0.046) * S;
+  [0.55, 1.15, 1.85, 2.45].forEach((a, i) => { const R = [0.066, 0.058, 0.056, 0.064][i] * (tar ? 0.85 : 1) * S, c = Math.cos(a), sn = Math.sin(a);
+    for (const s of [-1, 1]) { const o = [0.012 * S + c * 0.008 * S, s * sn * 0.007 * S], P = (d, y) => V3(o[0] + c * d, y, o[1] + s * sn * d);
+      const pts = [P(0, 0.021 * S), P(0.012 * S, 0.034 * S), P(R * 0.42, KH), P(R * 0.72, 0.026 * S), P(R, rf)];
+      legs.push(pts); feet.push(new THREE.SphereGeometry(rf, 10, 8).translate(pts[4].x, rf, pts[4].z));
+      if (tar) { const cv = new THREE.CatmullRomCurve3(pts); for (const t of [0.42, 0.72]) { const q = cv.getPointAt(t), tg = cv.getTangentAt(t), rt = r0 * (1 - 0.55 * t);
+        bands.push(new THREE.TorusGeometry(rt, 0.0007, 6, 16).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), tg)).translate(q.x, q.y, q.z)); } } } });
+  return (SPIDER_GEO[key] = { body, eyes: tcMerge(eyes), legs, feet: tcMerge(feet), bands: bands.length ? tcMerge(bands) : null, r0 });
+}
+function spiderMesh(P) {
+  const G = spiderGeo(P.kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.feet.clone(), 'cap'));
+  for (const pts of G.legs) g.add(gaTube(pts, t => G.r0 * (1 - 0.55 * t), 8, COL.cap, 40));
+  if (G.bands) g.add(tagMesh(G.bands.clone(), 'label'));
+  g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -20418,6 +20466,7 @@ const PROPS = {
   butterfly: Object.assign(mkShape('butterfly', BFLY_DEF, BFLY_PRESETS, BFLY_TABS, bflyMesh, meshExtent(bflyMesh), bflyWords, () => false, BFLY_ZONES), { view: [30, 30] }),
   mouse: Object.assign(mkShape('mouse', MOUSE_DEF, MOUSE_PRESETS, MOUSE_TABS, mouseMesh, meshExtent(mouseMesh), mouseWords, () => false, MOUSE_ZONES), { view: [30, 15] }),
   crocodile: Object.assign(mkShape('crocodile', CROC_DEF, CROC_PRESETS, CROC_TABS, crocMesh, meshExtent(crocMesh), crocWords, () => false, CROC_ZONES), { view: [35, 25] }),
+  spider: Object.assign(mkShape('spider', SPIDER_DEF, SPIDER_PRESETS, SPIDER_TABS, spiderMesh, meshExtent(spiderMesh), spiderWords, () => false, SPIDER_ZONES), { view: [30, 30] }),
   seahorse: Object.assign(mkShape('seahorse', HORSE_DEF, HORSE_PRESETS, HORSE_TABS, seahorseMesh, meshExtent(seahorseMesh), horseWords, () => false, HORSE_ZONES), { view: [25, 10] }),
   jellyfish: Object.assign(mkShape('jellyfish', JELLY_DEF, JELLY_PRESETS, JELLY_TABS, jellyMesh, meshExtent(jellyMesh), jellyWords, () => false, JELLY_ZONES), { view: [20, 15] }),
   shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
@@ -20864,6 +20913,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   butterfly: 'butterfly butterflies moth wings insect bug garden spring summer nature monarch figurine ornament',
   mouse: 'mouse mice rat little rodent cheese whiskers pet cute animal figurine field mouse',
   crocodile: 'crocodile crocodiles croc alligator gator caiman reptile teeth swamp river jungle wild animal figurine',
+  spider: 'spider spiders tarantula arachnid eight legs creepy halloween spooky bug insect animal figurine',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -20993,7 +21043,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
