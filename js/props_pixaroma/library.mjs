@@ -11346,6 +11346,46 @@ function mboxMesh() {
   add(tagMesh(tcMerge([new THREE.CylinderGeometry(0.003, 0.003, 0.014, 8).rotateZ(Math.PI / 2).translate(W / 2 + 0.005, 0.035, 0), new THREE.BoxGeometry(0.004, 0.018, 0.012).translate(W / 2 + 0.013, 0.035, 0)]), 'foot'));   // the winding key: its stem from inside the wall, its grip
   return centreGroup(new THREE.Group().add(g));
 }
+// RADIATOR (REAL size, 11-28 from listings: a cast-iron 2-column radiator is 760 mm tall with its feet, a section every
+// 59-60 mm, 70-110 mm deep; 4-column ones about 200 mm): sections of rounded columns between a top and a bottom hub,
+// joined by nipples, the end sections on feet, a valve with its floor pipe at the left bottom, a bleed screw at the right
+// top and plugs in the other two tappings. Or a steel PANEL radiator (600 mm panels, 100 mm deep): two ribbed panels,
+// convector fins between, a top grille, side covers, on two floor feet
+const RADR_ZONES = 'Zones colours: red = the sections or panels, green = the feet, yellow = the valve, pipe, bleed screw and plugs, blue = the fins, top grille and side covers.';
+const RADR_DEF = { kind: 'column', h: 0.76, n: 10, cols: '2', len: 1.0 };
+const RADR_PRESETS = [['Column radiator', {}], ['Low column radiator', { h: 0.46, n: 16 }], ['4-column radiator', { cols: '4', n: 8 }], ['Panel radiator', { kind: 'panel', h: 0.6 }]];
+const RADR_TABS = [{ id: 'shape', name: 'Radiator', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['column', 'Cast-iron columns'], ['panel', 'Steel panel']] }, { k: 'cols', l: 'Columns', type: 'choice', opts: [['2', '2'], ['4', '4']] },
+  srow('h', 'Height', 0.3, 1.2, 0.01), srow('n', 'Sections', 4, 30, 1, { int: true }), srow('len', 'Panel length', 0.4, 2, 0.01)] }];
+const radiatorWords = P => P.kind === 'panel' ? `A white steel panel radiator ${Math.round(P.len * 100)} cm long on two floor feet, ribbed front panels and a top grille.` : `A cast-iron ${P.cols}-column radiator of ${Math.round(P.n)} sections, ${Math.round(P.h * 100)} cm tall on short feet, a valve at one end.`;
+function radiatorMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = P.h, pipe = (x0, x1, y, z, r) => tagMesh(new THREE.CylinderGeometry(r, r, Math.abs(x1 - x0), 16).rotateZ(Math.PI / 2).translate((x0 + x1) / 2, y, z), 'label');
+  if (P.kind === 'panel') { const L = P.len, D = 0.1, y0 = 0.12, t = 0.012, rib = [];
+    for (const s of [-1, 1]) { add(sfBox(L, H, t, 0, y0, s * (D / 2 - t / 2), 'cap', 0.002));   // the two panels
+      for (let x = -L / 2 + 0.03; x <= L / 2 - 0.029; x += 0.033) rib.push(new THREE.BoxGeometry(0.018, H - 0.05, 0.004).translate(x, y0 + H / 2, s * D / 2)); }   // their ribs, 2 mm proud
+    add(tagMesh(tcMerge(rib), 'cap'));
+    add(sfBox(L - 0.02, H - 0.04, D - 2 * t + 0.004, 0, y0 + 0.02, 0, 'glass', 0.002));   // the convector fins between them (2 mm into each)
+    const gr = []; for (let x = -L / 2 + 0.012; x <= L / 2 - 0.011; x += 0.012) gr.push(new THREE.BoxGeometry(0.005, 0.004, D - 0.03).translate(x, y0 + H + 0.001, 0));   // the top grille's slats on a plate
+    add(sfBox(L, 0.004, D, 0, y0 + H - 0.003, 0, 'glass', 0.001)); add(tagMesh(tcMerge(gr), 'glass'));
+    for (const s of [-1, 1]) add(sfBox(0.006, H, D + 0.002, s * (L / 2 - 0.002), y0, 0, 'glass', 0.002));   // the side covers
+    for (const fx of [-0.3 * L, 0.3 * L]) { add(sfBox(0.04, y0 + 0.06, 0.03, fx, 0.006, 0, 'foot', 0.004)); add(sfBox(0.06, 0.008, 0.13, fx, 0, 0, 'foot', 0.003)); }   // the floor feet: a post up into the fins on a foot plate
+    const vx = L / 2 - 0.05; add(tagMesh(new THREE.CylinderGeometry(0.008, 0.008, y0 + 0.01, 14).translate(vx, (y0 + 0.01) / 2, 0), 'label'));   // the pipe from the floor into the bottom
+    add(tagMesh(new THREE.CylinderGeometry(0.015, 0.015, 0.045, 18).translate(vx, 0.06, 0), 'label')); add(tagMesh(new THREE.CylinderGeometry(0.022, 0.02, 0.05, 20).rotateX(Math.PI / 2).translate(vx, 0.06, 0.035), 'label'));   // its valve and a thermostat head
+    return centreGroup(new THREE.Group().add(g)); }
+  const n = Math.round(P.n), nc = +P.cols, pitch = 0.06, cw = 0.05, cd = 0.036, dep = nc === 4 ? 0.2 : 0.11, y0 = 0.07, hub = 0.055, X = i => (i - (n - 1) / 2) * pitch;
+  const zc = k => -dep / 2 + cd / 2 + k * (dep - cd) / (nc - 1), sec = [], nip = [];
+  for (let i = 0; i < n; i++) { const x = X(i);
+    sec.push(sfBox(cw, hub, dep, x, y0, 0, 'cap', 0.012).geometry, sfBox(cw, hub, dep, x, H - hub, 0, 'cap', 0.012).geometry);   // the bottom and top hubs, rounded
+    for (let k = 0; k < nc; k++) sec.push(new THREE.CapsuleGeometry(cd / 2, H - y0 - 2 * hub + 0.02 - cd, 6, 16).scale(cw * 0.88 / cd, 1, 1).translate(x, (y0 + H) / 2, zc(k)));   // the columns, 1 cm into each hub, rounded
+    if (i < n - 1) for (const y of [y0 + hub / 2, H - hub / 2]) nip.push(new THREE.CylinderGeometry(0.02, 0.02, 0.03, 18).rotateZ(Math.PI / 2).translate(x + pitch / 2, y, 0)); }   // the nipples between sections, 1 cm into each hub
+  add(tagMesh(tcMerge(sec), 'cap')); add(tagMesh(tcMerge(nip), 'cap'));
+  for (const i of [0, n - 1]) for (let k = 0; k < nc; k++) add(sfBox(0.04, y0 + 0.012, cd, X(i), 0, zc(k), 'foot', 0.008));   // feet under the end sections' columns, 1.2 cm into the hub
+  const xl = X(0) - cw / 2, xr = X(n - 1) + cw / 2;
+  add(pipe(xl + 0.012, xl - 0.07, y0 + hub / 2, 0, 0.011)); add(tagMesh(new THREE.CylinderGeometry(0.017, 0.017, 0.05, 18).translate(xl - 0.08, y0 + hub / 2, 0), 'label'));   // the valve's tail into the left bottom tapping, the valve body
+  add(tagMesh(new THREE.CylinderGeometry(0.026, 0.026, 0.014, 22).translate(xl - 0.08, y0 + hub / 2 + 0.031, 0), 'label')); add(tagMesh(new THREE.CylinderGeometry(0.011, 0.011, y0 + hub / 2, 14).translate(xl - 0.08, (y0 + hub / 2) / 2, 0), 'label'));   // its handwheel, its pipe down to the floor
+  add(pipe(xr - 0.012, xr + 0.016, H - hub / 2, 0, 0.007)); add(sfBox(0.006, 0.008, 0.008, xr + 0.018, H - hub / 2 - 0.004, 0, 'label', 0.001));   // the bleed screw (its square key on the end)
+  add(pipe(xl + 0.006, xl - 0.006, H - hub / 2, 0, 0.02)); add(pipe(xr - 0.006, xr + 0.006, y0 + hub / 2, 0, 0.02));   // the plugs in the other two tappings
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -24309,6 +24349,7 @@ const PROPS = {
   filingcabinet: mkShape('filing cabinet', FCB_DEF, FCB_PRESETS, FCB_TABS, filingCabinetMesh, meshExtent(filingCabinetMesh), filingCabinetWords, () => false, OFFICE_ZONES),
   whiteboard: mkShape('whiteboard', WBD_DEF, WBD_PRESETS, WBD_TABS, whiteboardMesh, meshExtent(whiteboardMesh), whiteboardWords, () => false, OFFICE_ZONES),
   stapler: mkShape('stapler', STP_DEF, STP_PRESETS, STP_TABS, staplerMesh, meshExtent(staplerMesh), staplerWords, () => false, OFFICE_ZONES),
+  radiator: mkShape('radiator', RADR_DEF, RADR_PRESETS, RADR_TABS, radiatorMesh, meshExtent(radiatorMesh), radiatorWords, () => false, RADR_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -24867,6 +24908,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
 TAGS.cookie += ' dessert'; TAGS.chocolate += ' dessert'; TAGS.wallet += ' money cash'; TAGS.vinyl += ' retro vintage';
 TAGS.cooler += ' cooler icebox ice chest'; TAGS.steeldrum += ' factory'; TAGS.palletjack += ' factory warehouse'; TAGS.shelving += ' factory warehouse';   // 11-28 probe: cooler, icebox, factory found nothing
 TAGS.candle = 'candlestick candle holder taper wax flame'; TAGS.dressform = 'mannequin dummy dressmaker tailor torso';   // 11-28 probe: candlestick, mannequin found nothing (NEW keys: neither had a TAGS entry)
+TAGS.radiator = 'radiator heater heating cast iron column panel victorian warm home interior';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -24888,7 +24930,7 @@ const GROUPS = [['home', 'Home & furniture'], ['tech', 'Tech & cables'], ['produ
 const CATS = [
   { id: 'furniture', grp: 'home', name: 'Furniture', note: 'Chairs, tables, desks, cupboards and lamps for rooms and still life.', props: [
     ['chair', 'Chair', 'live'], ['table', 'Table', 'live'], ['desk', 'Desk', 'live'], ['stool', 'Stool', 'live'], ['sofa', 'Sofa', 'live'],
-    ['wardrobe', 'Wardrobe', 'live'], ['nightstand', 'Nightstand', 'live'], ['dresser', 'Chest of drawers', 'live'], ['bookshelf', 'Bookshelf', 'live'], ['lamp', 'Lamp', 'live'], ['fireplace', 'Fireplace', 'live']] },
+    ['wardrobe', 'Wardrobe', 'live'], ['nightstand', 'Nightstand', 'live'], ['dresser', 'Chest of drawers', 'live'], ['bookshelf', 'Bookshelf', 'live'], ['lamp', 'Lamp', 'live'], ['fireplace', 'Fireplace', 'live'], ['radiator', 'Radiator', 'live']] },
   { id: 'kitchen', grp: 'home', name: 'Kitchen & tableware', note: 'Plates, pans, kettles, knives, boards, glasses and cutlery at real kitchen sizes.', props: [
     ['plate', 'Plate', 'live'], ['pan', 'Pan & pot', 'live'], ['kettle', 'Kettle', 'live'], ['knife', 'Kitchen knife', 'live'], ['board', 'Cutting board', 'live'],
     ['glass', 'Drinking glass', 'live'], ['cutlery', 'Fork & spoon', 'live'], ['shakers', 'Salt, pepper & mill', 'live'], ['rollingpin', 'Rolling pin', 'live'],
