@@ -12588,7 +12588,7 @@ function iceBucketMesh(P) {
   // the outer ring keeps a turned cube's corner (22.5 mm from its centre) inside the inner wall (1.5 mm in from rw)
   for (const [y, off] of [[0.148, 0], [0.168, 0.5]]) for (const rr of [rw(y) - 0.0245, rw(y) - 0.0545, rw(y) - 0.0845]) { if (rr < 0.005) continue; const n = Math.max(1, Math.floor(2 * Math.PI * rr / 0.031));
     for (let k = 0; k < n; k++) { const a = (k + off) * 2 * Math.PI / n, x = rr * Math.cos(a), z = rr * Math.sin(a);
-      if (P.bottle !== 'no' && Math.hypot(x - bottleAt(y), z) < 0.06) continue;
+      if (P.bottle !== 'no' && Math.hypot(x - bottleAt(y), z) < 0.069) continue;   // tilted, the bottle reaches 45.4 mm along x, a turned cube 22.5 (r113: at 60, 109 ice points were up to 4 mm into it)
       parts.liquid.push(cube.clone().rotateX(rnd() * 1.2).rotateY(rnd() * 3).rotateZ(rnd() * 1.2).translate(x, y, z)); } }
   if (P.bottle !== 'no') {
     // the bottle leaning 0.25 rad: the low edge of its base on the bucket floor, its neck over the rim
