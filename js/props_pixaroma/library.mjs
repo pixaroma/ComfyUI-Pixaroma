@@ -46,19 +46,26 @@ const MAT = {
 // is a map of parts, so every pixel now snaps to the nearest of the 5 zone colours, the edge where the blend crosses
 // half way, softened over ONE pixel (fwidth) so it is not jagged. Lambert light still shades it. ZSNAP.on = 0 = the
 // old blend (propsDebug.zoneSnap(false), A/B only).
+// 11-28: snap to the nearest SEGMENT between two zone colours (the pair the blend runs between), not the nearest
+// colour: half way from red to blue is nearest PURPLE, so every red / blue border drew a purple line (and blue /
+// yellow too, yellow / purple a red one): 71 presets (sheep, socks, cans, mugs, penguins...). Probe + harness:
+// scratchpad zone_pair_probe.mjs / zone_harness.ps1 (props.md 32 aa).
 const ZSNAP = { on: { value: 1 }, pal: { value: [COL.glass, COL.cap, COL.label, COL.liquid, COL.foot] } };
 MAT.zBody.onBeforeCompile = sh => {
   sh.uniforms.zSnapOn = ZSNAP.on; sh.uniforms.zPal = ZSNAP.pal;
   sh.fragmentShader = 'uniform float zSnapOn;\nuniform vec3 zPal[5];\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
   if (zSnapOn > 0.5) {
-    vec3 c = diffuseColor.rgb, p1 = zPal[0], p2 = zPal[1]; float d1 = 1e9, d2 = 1e9;
-    for (int i = 0; i < 5; i++) { vec3 e = c - zPal[i]; float d = dot(e, e);
-      if (d < d1) { d2 = d1; p2 = p1; d1 = d; p1 = zPal[i]; } else if (d < d2) { d2 = d; p2 = zPal[i]; } }
-    vec3 ab = p2 - p1; float t = clamp(dot(c - p1, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0), w = max(fwidth(t), 1e-4);
+    vec3 c = diffuseColor.rgb, p1 = zPal[0], p2 = zPal[1]; float best = 1e9, t = 0.0;
+    for (int i = 0; i < 4; i++) for (int j = 1; j < 5; j++) { if (j <= i) continue;
+      vec3 ab = zPal[j] - zPal[i]; float u = clamp(dot(c - zPal[i], ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0); vec3 e = c - zPal[i] - ab * u; float d = dot(e, e);
+      if (d < best) { best = d; if (u > 0.5) { p1 = zPal[j]; p2 = zPal[i]; t = 1.0 - u; } else { p1 = zPal[i]; p2 = zPal[j]; t = u; } } }
+    // t from the NEARER end (0..0.5): a pure colour lies on 4 segments and neighbours picked different ones, so t
+    // flipped 0 / 1, fwidth blew up and every flat zone turned grainy (grain 3.6 -> 17 in the harness)
+    float w = max(fwidth(t), 1e-4);
     diffuseColor.rgb = mix(p1, p2, smoothstep(0.5 - w, 0.5 + w, t));
   }`);
 };
-MAT.zBody.customProgramCacheKey = () => 'pix-zone-snap-1';
+MAT.zBody.customProgramCacheKey = () => 'pix-zone-snap-3';
 function knurl(geo, amp, n, onlyBelow = null) {
   const p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) {
