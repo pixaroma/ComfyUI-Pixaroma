@@ -11175,6 +11175,52 @@ function vendMesh() {
   add(tagMesh(tcMerge(kp), 'liquid'));
   return centreGroup(new THREE.Group().add(g));
 }
+// CRYSTAL BALL (REAL size, a fortune teller's crystal ball 15 cm across on a turned stand 8.5 cm tall): the ball rests
+// in the stand's cup (its centre where the ball's surface passes through the cup's rim), three claws reaching up its
+// sides. Size scales it all
+const CBALL_ZONES = 'Zones colours: blue = the crystal ball, yellow = the stand, purple = the claws.';
+const CBALL_DEF = { size: 1 };
+const CBALL_PRESETS = [['Crystal ball', {}], ['Large crystal ball', { size: 1.6 }]];
+const CBALL_TABS = [{ id: 'shape', name: 'Crystal ball', rows: [srow('size', 'Size', 0.5, 2, 0.05, { nice: [0.8, 1.6] })] }];
+const cballWords = P => `A ${P.size > 1.3 ? 'large ' : ''}fortune teller's crystal ball, a clear glass sphere resting in a carved stand with three claws.`;
+function cballMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.075, yc = 0.085 + Math.sqrt(R * R - 0.055 * 0.055);
+  add(tagMesh(new THREE.LatheGeometry([[0.001, 0], [0.07, 0], [0.075, 0.01], [0.06, 0.025], [0.035, 0.035], [0.03, 0.05], [0.045, 0.07], [0.055, 0.085], [0.001, 0.085]].map(([r, y]) => new THREE.Vector2(r, y)), 40), 'label'));   // the stand, its cup's rim r 0.055 at 0.085
+  add(tagMesh(new THREE.SphereGeometry(R, 48, 32).translate(0, yc, 0), 'glass'));   // the ball, its bottom inside the cup
+  const cl = [], seg = (A, B, r0, r1) => { const d = B.clone().sub(A); cl.push(new THREE.CylinderGeometry(r1, r0, d.length(), 8).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())).translate(...A.clone().add(B).multiplyScalar(0.5).toArray())); };
+  for (let k = 0; k < 3; k++) { const a = 2 * Math.PI * k / 3, at = (r, y) => new THREE.Vector3(r * Math.cos(a), y, r * Math.sin(a));   // a claw bent to hug the ball's OUTSIDE (straight, it ran inside the ball and hardly showed)
+    seg(at(0.05, 0.08), at(0.07, 0.1), 0.006, 0.005); cl.push(new THREE.SphereGeometry(0.0055, 8, 6).translate(...at(0.07, 0.1).toArray()));   // from inside the cup out to a knuckle 4 mm off the ball
+    seg(at(0.07, 0.1), at(0.078, yc - 0.001), 0.005, 0.003); }   // then up, its tip 1 mm into the ball's side
+  add(tagMesh(tcMerge(cl), 'liquid'));
+  g.scale.setScalar(P.size); return centreGroup(new THREE.Group().add(g));
+}
+// HOT AIR BALLOON (REAL size, a balloon standing tethered with its basket on the ground: the envelope 14.8 m across and
+// 17.6 m tall above a 1.3 m throat, 21.4 m in all): a wicker basket, four burner rods up to the burner, eight cables up
+// to a ring round the throat, the envelope (a lathe of a smooth teardrop profile, open at the throat) with 16 load tapes
+// down its meridians
+const HAB_ZONES = 'Zones colours: red = the envelope, yellow = the load tapes, green = the basket, blue = the burner, its rods and the cables, purple = the throat ring.';
+const HAB_DEF = {};
+const HAB_PRESETS = [['Hot air balloon', {}]];
+const HAB_TABS = [{ id: 'shape', name: 'Hot air balloon', rows: [] }];
+const habWords = () => 'A hot air balloon standing on the ground: a huge teardrop envelope with tapes down its panels, cables to a burner over a wicker basket.';
+function habMesh() {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, y0 = 3.8;
+  add(sfBox(1.4, 1.1, 1.4, 0, 0, 0, 'foot', 0.05));   // the basket
+  const fr = [];
+  const rod = (A, B, r) => { const d = B.clone().sub(A); fr.push(new THREE.CylinderGeometry(r, r, d.length(), 8).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())).translate(...A.clone().add(B).multiplyScalar(0.5).toArray())); };
+  for (const x of [-1, 1]) for (const z of [-1, 1]) rod(new THREE.Vector3(x * 0.6, 1.05, z * 0.6), new THREE.Vector3(x * 0.3, 2.5, z * 0.3), 0.025);   // the burner rods, from inside the basket into the burner
+  fr.push(new THREE.CylinderGeometry(0.35, 0.3, 0.3, 24).translate(0, 2.55, 0));   // the burner
+  for (let k = 0; k < 8; k++) { const a = 2 * Math.PI * (k + 0.5) / 8; rod(new THREE.Vector3(0.28 * Math.cos(a), 2.65, 0.28 * Math.sin(a)), new THREE.Vector3(1.3 * Math.cos(a), y0, 1.3 * Math.sin(a)), 0.015); }   // the cables, from inside the burner to the throat ring's centre line
+  add(tagMesh(tcMerge(fr), 'glass'));
+  add(tagMesh(new THREE.TorusGeometry(1.3, 0.05, 8, 48).rotateX(Math.PI / 2).translate(0, y0, 0), 'liquid'));   // the throat ring
+  const cv = new THREE.CatmullRomCurve3([[1.3, 0], [2.5, 1.5], [4.5, 4], [6.3, 7], [7.2, 9.5], [7.4, 11], [7.0, 13], [5.8, 15], [3.8, 16.6], [1.5, 17.4], [0.001, 17.6]].map(([r, y]) => new THREE.Vector3(r, y, 0)));
+  const pr = cv.getPoints(48);
+  add(tagMesh(new THREE.LatheGeometry(pr.map(p => new THREE.Vector2(Math.max(p.x, 0.001), y0 + p.y)), 64), 'cap'));   // the envelope, its throat edge inside the ring
+  const tp = []; for (let k = 0; k < 16; k++) { const a = 2 * Math.PI * k / 16, c = Math.cos(a), s = Math.sin(a);
+    tp.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pr.slice(0, -1).map(p => new THREE.Vector3((p.x + 0.02) * s, y0 + p.y, (p.x + 0.02) * c))), 60, 0.035, 6, false)); }   // a load tape, 2 cm proud, half in the envelope
+  add(tagMesh(tcMerge(tp), 'label'));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -24148,6 +24194,8 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  crystalball: mkShape('crystalball', CBALL_DEF, CBALL_PRESETS, CBALL_TABS, cballMesh, meshExtent(cballMesh), cballWords, () => false, CBALL_ZONES),
+  hotairballoon: mkShape('hotairballoon', HAB_DEF, HAB_PRESETS, HAB_TABS, habMesh, meshExtent(habMesh), habWords, () => false, HAB_ZONES),
   vending: mkShape('vending', VEND_DEF, VEND_PRESETS, VEND_TABS, vendMesh, meshExtent(vendMesh), vendWords, () => false, VEND_ZONES),
   phonebooth: mkShape('phonebooth', PBOOTH_DEF, PBOOTH_PRESETS, PBOOTH_TABS, pboothMesh, meshExtent(pboothMesh), pboothWords, () => false, PBOOTH_ZONES),
   trafficlight: mkShape('trafficlight', TLT_DEF, TLT_PRESETS, TLT_TABS, tltMesh, meshExtent(tltMesh), tltWords, () => false, TLT_ZONES),
@@ -24610,6 +24658,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  crystalball: 'crystal ball fortune teller orb glass sphere magic seer psychic divination witch wizard',
+  hotairballoon: 'hot air balloon balloon flight basket burner envelope sky ride aerostat',
   vending: 'vending machine snack machine drinks machine soda machine cans bottles coin kiosk automat',
   phonebooth: 'phone booth telephone box telephone booth phone box kiosk red british payphone call box',
   trafficlight: 'traffic light traffic signal stoplight stop light signal crossing street road intersection red green',
@@ -24781,7 +24831,7 @@ const CATS = [
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
     ['canyon', 'Canyon', 'test'], ['corridor', 'Corridor', 'test'], ['ftower', 'Tower', 'test'], ['plateau', 'Plateau', 'test']] },
   { id: 'wheels', grp: 'story', name: 'Wheels & travel', note: 'Bicycle, suitcase, kick scooter, motorcycle, cars, vans, a bus, a fire truck, building-site machines, a helicopter and a shopping cart at real sizes.', props: [
-    ['bicycle', 'Bicycle', 'live'], ['suitcase', 'Suitcase', 'live'], ['scooter', 'Kick scooter', 'live'], ['moto', 'Motorcycle', 'live'], ['car', 'Car', 'live'], ['trailer', 'Trailer', 'live'], ['excavator', 'Excavator', 'live'], ['bulldozer', 'Bulldozer', 'live'], ['crane', 'Tower crane', 'live'], ['heli', 'Helicopter', 'live'], ['cart', 'Shopping cart', 'live'], ['wagon', 'Covered wagon', 'live']] },
+    ['bicycle', 'Bicycle', 'live'], ['suitcase', 'Suitcase', 'live'], ['scooter', 'Kick scooter', 'live'], ['moto', 'Motorcycle', 'live'], ['car', 'Car', 'live'], ['trailer', 'Trailer', 'live'], ['excavator', 'Excavator', 'live'], ['bulldozer', 'Bulldozer', 'live'], ['crane', 'Tower crane', 'live'], ['heli', 'Helicopter', 'live'], ['cart', 'Shopping cart', 'live'], ['wagon', 'Covered wagon', 'live'], ['hotairballoon', 'Hot air balloon', 'live']] },
   { id: 'camping', grp: 'story', name: 'Camping', note: 'Tent, campfire, sleeping bag, camp chair and hiking backpack at real sizes.', props: [
     ['tent', 'Tent', 'live'], ['campfire', 'Campfire', 'live'], ['sleepingbag', 'Sleeping bag', 'live'], ['campchair', 'Camp chair', 'live'], ['backpack', 'Backpack', 'live'], ['compass', 'Compass', 'live'], ['tipi', 'Tipi', 'live']] },
   { id: 'sport', grp: 'story', name: 'Sports gear', note: 'Rackets, baseball bat, golf club, bike helmet and yoga mat at real sizes, lying as they would.', props: [
@@ -24878,7 +24928,7 @@ const CATS = [
     ['trumpet', 'Trumpet', 'live'], ['tambourine', 'Tambourine', 'live'], ['maracas', 'Maracas', 'live'], ['harmonica', 'Harmonica', 'live']] },
   { id: 'fantasy', grp: 'story', name: 'Fantasy & game', note: 'Props for games, book covers and stories.', props: [
     ['chest', 'Treasure chest', 'live'], ['barrel', 'Barrel', 'live'], ['crate', 'Crate', 'live'], ['lantern', 'Lantern', 'live'],
-    ['sword', 'Sword', 'live'], ['shield', 'Shield', 'live'], ['cauldron', 'Cauldron', 'live'], ['scroll', 'Scroll', 'live'], ['catapult', 'Catapult', 'live']] },
+    ['sword', 'Sword', 'live'], ['shield', 'Shield', 'live'], ['cauldron', 'Cauldron', 'live'], ['scroll', 'Scroll', 'live'], ['catapult', 'Catapult', 'live'], ['crystalball', 'Crystal ball', 'live']] },
 ];
 const THUMBS = new Set(['bottle', 'vase', 'rock', 'crystals', 'arches', 'stairs', 'canyon', 'corridor', 'ftower', 'plateau']);
 const FRACTAL_SL = ['Formula', 'Detail', 'Scale', 'Fold', 'Fog', 'Camera path'];
