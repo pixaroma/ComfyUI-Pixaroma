@@ -19915,7 +19915,7 @@ function bflyGeo() {
   if (BFLY_GEO.body) return BFLY_GEO;
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z), V2 = (x, y) => new THREE.Vector2(x, y);
   const f = (x, y, z) => { let d = sdMin(sdEllF(x, y, z, 0, 0.012, 0, 0.008, 0.0055, 0.0055), sdConeF(x, y, z, [-0.006, 0.0115, 0], [-0.03, 0.0095, 0], 0.0047, 0.0019), 0.003);
-    if (x < -0.007) d -= 0.0004 * Math.abs(Math.sin(x * Math.PI / 0.0032));   // abdomen rings
+    if (x < -0.0064) d -= 0.0004 * Math.abs(Math.sin(x * Math.PI / 0.0032));   // abdomen rings (gated at a ZERO of the sine: at -0.007 it stood at 0.555 = a 0.22 mm ledge, r54)
     return sdMin(d, sdEllF(x, y, z, 0.0105, 0.0128, 0, 0.0042, 0.004, 0.0042), 0.0015); };
   const body = sdNets(f, [-0.036, 0.002, -0.009], [0.019, 0.022, 0.009], 0.0007);
   // the wing outlines in (s = out from the body, t = along it, + forward): a forewing with a pointed apex, a round
