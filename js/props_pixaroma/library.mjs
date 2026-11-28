@@ -11688,6 +11688,35 @@ function puzzleCubeMesh(P) {
       tile.applyQuaternion(q.setFromUnitVectors(up, dv)).translate(cx + dv.x * (e / 2 + 0.0001), cy + dv.y * (e / 2 + 0.0001), cz + dv.z * (e / 2 + 0.0001)); stk.push(tile.rotateY(turn)); } }
   return centreGroup(new THREE.Group().add(tagMesh(tcMerge(cub), 'cap'), tagMesh(tcMerge(stk), 'label')));
 }
+// KALEIDOSCOPE (REAL size: a 20 cm tube 39 mm across, an eyepiece cap 42 mm with a 6 mm eye hole, two raised bands, a
+// 52 mm knurled object chamber 3.2 cm long with a glass end in a 1.5 mm lip). One lathe solid traced anticlockwise in
+// (r, axial), one strip per segment so its edges stay sharp, laid along x. Lying, it rests on the chamber's and the
+// cap's lower edges (tilted to touch both); or on a wooden stand with two saddles on the plain tube between the bands
+const KAL_ZONES = 'Zones colours: red = the tube, yellow = the bands, the cap and the chamber, blue = the glass end, green = the stand.';
+const KAL_DEF = { len: 0.2, stand: 'no' };
+const KAL_PRESETS = [['Kaleidoscope', {}], ['Kaleidoscope on a stand', { stand: 'yes' }], ['Long kaleidoscope', { len: 0.28, stand: 'yes' }]];
+const KAL_TABS = [{ id: 'shape', name: 'Kaleidoscope', rows: [srow('len', 'Length', 0.14, 0.32, 0.01), { k: 'stand', l: 'Stand', type: 'choice', opts: [['no', 'Lying on the table'], ['yes', 'Wooden stand']] }] }];
+const kaleidoscopeWords = P => `A kaleidoscope ${Math.round(P.len * 100)} cm long: a tube with an eyepiece at one end and a knurled object chamber with a glass end at the other${P.stand === 'yes' ? ', resting on a small wooden stand' : ', lying on the table'}.`;
+function kaleidoscopeMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, Lt = P.len, rt = 0.0195, rc = 0.026, rk = 0.021, yc = Lt - 0.032, V2 = (r, y) => new THREE.Vector2(r, y);
+  const band = y => [V2(rt, y), V2(rt + 0.001, y), V2(rt + 0.001, y + 0.004), V2(rt, y + 0.004)];
+  const pr = [V2(0.0005, 0.003), V2(0.003, 0.003), V2(0.003, 0), V2(rk, 0), V2(rk, 0.008), V2(rt, 0.008), ...band(0.025), ...band(Lt - 0.045), V2(rt, yc), V2(rc, yc), V2(rc, Lt), V2(0.023, Lt), V2(0.023, Lt - 0.0015), V2(0.0005, Lt - 0.0015)];
+  const strips = pr.slice(0, -1).map((p, i) => new THREE.LatheGeometry([p, pr[i + 1]], 48));
+  for (let i = 0; i < 36; i++) { const f = i / 36 * 2 * Math.PI; strips.push(new THREE.BoxGeometry(0.0012, 0.024, 0.0014).translate(rc + 0.0002, yc + 0.016, 0).rotateY(-f)); }   // the chamber's knurl, 0.4 mm in, 0.8 mm proud
+  const toX = geo => geo.rotateZ(-Math.PI / 2).translate(-Lt / 2, 0, 0);   // the lathe's axis -> +x, the eye end at -Lt/2
+  const TUBE = [5, 9, 13], tube = toX(tcMerge(strips.filter((_, i) => TUBE.includes(i)))), metal = toX(tcMerge(strips.filter((_, i) => !TUBE.includes(i)))), glass = toX(new THREE.CylinderGeometry(0.0228, 0.0228, 0.0006, 40).translate(0, Lt - 0.0015, 0));   // the glass, 0.3 mm proud of its seat
+  const parts = [[tube, 'cap'], [metal, 'label'], [glass, 'glass']];
+  if (P.stand === 'yes') { const Rs = rt + 0.0025, ay = 0.012 + 0.03 + Rs;   // the axis height: base 12 mm, uprights 3 cm, the saddle under the tube
+    for (const [geo] of parts) geo.translate(0, ay, 0);
+    const st = [sfBox(Math.max(0.12, 0.62 * Lt), 0.012, 0.07, 0, 0, 0, 'foot', 0.003).geometry];
+    const xa = -Lt / 2 + 0.033, xb = Lt / 2 - 0.049;   // the plain tube between the first band's end and the second band's start, 4 mm clear of each
+    for (const x of [xa + 0.2 * (xb - xa), xa + 0.8 * (xb - xa)]) { st.push(sfBox(0.01, ay - Rs - 0.012 + 0.002, 0.034, x, 0.0115, 0, 'foot', 0.002).geometry, new THREE.TorusGeometry(Rs, 0.003, 8, 24, Math.PI).rotateZ(Math.PI).rotateY(Math.PI / 2).translate(x, ay, 0)); }   // an upright 0.5 mm into the base, its saddle (inner edge 0.5 mm into the tube)
+    parts.push([tcMerge(st), 'foot']); }
+  else { const x2 = Lt / 2, xe = -Lt / 2, al = Math.atan((rc - rk) / (x2 - xe));   // lying: tilted so the chamber's far edge and the cap's end both touch the table
+    for (const [geo] of parts) geo.rotateZ(al); }
+  for (const [geo, z] of parts) add(tagMesh(geo, z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -24661,6 +24690,7 @@ const PROPS = {
   spool: mkShape('thread spool', SPL_DEF, SPL_PRESETS, SPL_TABS, spoolMesh, meshExtent(spoolMesh), spoolWords, () => false, SPL_ZONES),
   matchbox: mkShape('matchbox', MTB_DEF, MTB_PRESETS, MTB_TABS, matchboxMesh, meshExtent(matchboxMesh), matchboxWords, () => false, MTB_ZONES),
   puzzlecube: mkShape('puzzle cube', PZC_DEF, PZC_PRESETS, PZC_TABS, puzzleCubeMesh, meshExtent(puzzleCubeMesh), puzzleCubeWords, () => false, PZC_ZONES),
+  kaleidoscope: mkShape('kaleidoscope', KAL_DEF, KAL_PRESETS, KAL_TABS, kaleidoscopeMesh, meshExtent(kaleidoscopeMesh), kaleidoscopeWords, () => false, KAL_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25229,6 +25259,7 @@ TAGS.dominoes = 'domino dominoes tiles game pips toppling chain reaction table g
 TAGS.spool = 'spool thread cotton reel bobbin sewing needle tailor craft haberdashery';
 TAGS.matchbox = 'matchbox matches match matchstick fire light striker box kitchen camping';
 TAGS.puzzlecube = 'puzzle cube rubik rubiks speedcube twisty toy game brain teaser';
+TAGS.kaleidoscope = 'kaleidoscope toy optical tube brass vintage mirrors colours patterns victorian';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -25432,7 +25463,7 @@ const CATS = [
     ['grandfatherclock', 'Grandfather clock', 'live'], ['cuckooclock', 'Cuckoo clock', 'live'], ['mantelclock', 'Mantel clock', 'live'], ['watchbench', 'Watchmaker bench', 'live'], ['clockgears', 'Clock gears', 'live']] },
   { id: 'toys', grp: 'story', name: 'Toys & sport', note: 'Balls with real seams, weights, a skateboard and wooden toy blocks.', props: [
     ['ball', 'Ball', 'live'], ['weights', 'Weights', 'live'], ['skateboard', 'Skateboard', 'live'], ['blocks', 'Toy blocks', 'live'],
-    ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live'], ['bricks', 'Toy bricks', 'live'], ['dollhouse', 'Dollhouse', 'live'], ['paperplane', 'Paper plane', 'live'], ['toyrobot', 'Toy robot', 'live'], ['toyrocket', 'Toy rocket', 'live'], ['dinosaur', 'Toy dinosaur', 'live'], ['penguin', 'Penguin', 'live']] },
+    ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live'], ['bricks', 'Toy bricks', 'live'], ['dollhouse', 'Dollhouse', 'live'], ['paperplane', 'Paper plane', 'live'], ['toyrobot', 'Toy robot', 'live'], ['toyrocket', 'Toy rocket', 'live'], ['dinosaur', 'Toy dinosaur', 'live'], ['penguin', 'Penguin', 'live'], ['kaleidoscope', 'Kaleidoscope', 'live']] },
   { id: 'music', grp: 'story', name: 'Music', note: 'A guitar with true fret spacing, a microphone on its stand, drums and a record player.', props: [
     ['guitar', 'Guitar', 'live'], ['ukulele', 'Ukulele', 'live'], ['accordion', 'Accordion', 'live'], ['saxophone', 'Saxophone', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['turntable', 'Record player', 'live'], ['gramophone', 'Gramophone', 'live'], ['musicbox', 'Music box', 'live'],
     ['trumpet', 'Trumpet', 'live'], ['tambourine', 'Tambourine', 'live'], ['maracas', 'Maracas', 'live'], ['harmonica', 'Harmonica', 'live']] },
