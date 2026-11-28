@@ -11061,7 +11061,7 @@ function wagMesh() {
   add(sfBox(1.4, yt - yb, 3.2, 0, yb, 0, 'glass', 0.02));   // the bed
   const band = (ro, ri) => { const s = new THREE.Shape(); s.absellipse(0, 0, ro[0], ro[1], 0, Math.PI, false); s.absellipse(0, 0, ri[0], ri[1], Math.PI, 0, true); return s; };
   add(tagMesh(new THREE.ExtrudeGeometry(band([0.69, 1.15], [0.67, 1.13]), { depth: 3.0, bevelEnabled: false, curveSegments: 40 }).translate(0, yt - 0.02, -1.5), 'cap'));   // the canvas, 1.15 m high, its edges 2 cm into the bed's top, open at both ends
-  const bw = []; for (const z of [-1.4, -0.7, 0, 0.7, 1.4]) bw.push(new THREE.ExtrudeGeometry(band([0.71, 1.17], [0.675, 1.135]), { depth: 0.05, bevelEnabled: false, curveSegments: 40 }).translate(0, yt - 0.02, z - 0.025));   // the bows, 2 cm proud of the canvas, 5 mm under it inside
+  const bw = []; for (const z of [-1.4, -0.7, 0, 0.7, 1.4]) bw.push(new THREE.ExtrudeGeometry(band([0.695, 1.17], [0.675, 1.135]), { depth: 0.05, bevelEnabled: false, curveSegments: 40 }).translate(0, yt - 0.02, z - 0.025));   // the bows, 2 cm proud of the canvas, 5 mm under it inside
   add(tagMesh(tcMerge(bw), 'label'));
   add(sfBox(1.2, 0.08, 0.35, 0, yt + 0.28, 1.3, 'label', 0.01)); add(sfBox(1.0, 0.3, 0.05, 0, yt + 0.36, 1.13, 'label', 0.01));   // the driver's seat and its back, 1.0 wide so its top corners stay inside the arched cover (1.2 poked through it)
   for (const s of [-1, 1]) add(sfBox(0.06, 0.3, 0.06, s * 0.5, yt - 0.01, 1.3, 'label', 0.005));   // the seat's legs, from the bed's top
