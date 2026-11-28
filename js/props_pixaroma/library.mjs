@@ -9907,11 +9907,11 @@ function trampMesh(P) {
 // ends rounded closed over 5 cm), the glass cabin = a narrower loft, a body-colour roof shell over the cabin top, A / B
 // / C pillars as rods, dark half-disc wheel arches through the body, wheels standing 1 cm proud of its sides (tyre,
 // rim, hub), headlights, grille, tail lights, mirrors
-const CAR_ZONES = 'Zones colours: red = the body, blue = the windows, green = the tyres, wheel arches, grille and the pickup bed, yellow = the rims, headlights and the taxi sign, purple = the tail lights and the ambulance\'s stripe and roof lights.';
+const CAR_ZONES = 'Zones colours: red = the body, blue = the windows, green = the tyres, wheel arches, grille and the pickup bed, yellow = the rims, headlights, the taxi sign and the fire truck\'s ladder and lockers, purple = the tail lights, the ambulance\'s stripe and the roof lights.';
 const CAR_DEF = { kind: 'sedan' };
-const CAR_PRESETS = [['Car (sedan)', {}], ['Hatchback', { kind: 'hatch' }], ['SUV', { kind: 'suv' }], ['Taxi', { kind: 'taxi' }], ['Van', { kind: 'van' }], ['Ambulance', { kind: 'ambulance' }], ['Pickup truck', { kind: 'pickup' }], ['City bus', { kind: 'bus' }]];
-const CAR_TABS = [{ id: 'shape', name: 'Car', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['sedan', 'Sedan'], ['hatch', 'Hatchback'], ['suv', 'SUV'], ['taxi', 'Taxi (sedan + sign)'], ['van', 'Delivery van'], ['ambulance', 'Ambulance (van + lights)'], ['pickup', 'Pickup truck'], ['bus', 'City bus (12 m)']] }] }];
-const carWords = P => ({ hatch: 'A small hatchback car', suv: 'A tall SUV car with a long roof and roof rails', taxi: 'A taxi car with a sign on its roof', van: 'A delivery van with a tall cargo box and a short nose', ambulance: 'An ambulance van with a stripe along its sides and a light bar on its roof', pickup: 'A pickup truck with a cab and an open cargo bed', bus: 'A long city bus with a band of windows along its sides and a big windshield' }[P.kind] || 'A four-door sedan car') + ': a smooth body, windows, four wheels with rims, headlights and tail lights.';
+const CAR_PRESETS = [['Car (sedan)', {}], ['Hatchback', { kind: 'hatch' }], ['SUV', { kind: 'suv' }], ['Taxi', { kind: 'taxi' }], ['Van', { kind: 'van' }], ['Ambulance', { kind: 'ambulance' }], ['Pickup truck', { kind: 'pickup' }], ['City bus', { kind: 'bus' }], ['Fire truck', { kind: 'fire' }]];
+const CAR_TABS = [{ id: 'shape', name: 'Car', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['sedan', 'Sedan'], ['hatch', 'Hatchback'], ['suv', 'SUV'], ['taxi', 'Taxi (sedan + sign)'], ['van', 'Delivery van'], ['ambulance', 'Ambulance (van + lights)'], ['pickup', 'Pickup truck'], ['bus', 'City bus (12 m)'], ['fire', 'Fire truck (ladder)']] }] }];
+const carWords = P => ({ hatch: 'A small hatchback car', suv: 'A tall SUV car with a long roof and roof rails', taxi: 'A taxi car with a sign on its roof', van: 'A delivery van with a tall cargo box and a short nose', ambulance: 'An ambulance van with a stripe along its sides and a light bar on its roof', pickup: 'A pickup truck with a cab and an open cargo bed', bus: 'A long city bus with a band of windows along its sides and a big windshield', fire: 'A fire truck (fire engine) with a crew cab, a ladder on its roof, equipment lockers along its sides and a light bar' }[P.kind] || 'A four-door sedan car') + ': a smooth body, windows, four wheels with rims, headlights and tail lights.';
 const CAR_SPEC = {
   sedan: { L: 4.7, hw: 0.9, yb: 0.32, r: 0.32, ax: [1.45, -1.35], bx: -0.25, ly: 0.72, body: [[-2.35, 0.72], [-2.2, 0.95], [-1.6, 1.0], [0.95, 0.98], [1.1, 0.95], [2.1, 0.86], [2.35, 0.62]], cab: [[-1.62, 0.98], [-0.85, 1.42], [0.3, 1.44], [1.0, 0.97]] },
   hatch: { L: 4.1, hw: 0.88, yb: 0.3, r: 0.31, ax: [1.27, -1.28], bx: -0.45, ly: 0.7, body: [[-2.05, 0.75], [-1.98, 1.0], [-1.9, 1.02], [0.75, 0.97], [0.9, 0.94], [1.8, 0.86], [2.05, 0.62]], cab: [[-1.95, 1.02], [-1.75, 1.42], [0.1, 1.46], [0.8, 0.96]] },
@@ -9921,7 +9921,10 @@ const CAR_SPEC = {
   // the pickup's body drops to 0.95 behind the cab: an open bed with walls (sfBoxes) on it
   pickup: { L: 5.3, hw: 0.98, yb: 0.45, r: 0.38, ax: [1.75, -1.65], bx: 0.6, ly: 1.0, tl: 0.7, bed: true, body: [[-2.65, 0.85], [-2.58, 0.95], [-0.2, 0.95], [-0.1, 1.22], [1.25, 1.2], [1.4, 1.17], [2.4, 1.1], [2.65, 0.85]], cab: [[-0.1, 1.2], [0.0, 1.85], [0.65, 1.88], [1.3, 1.18]] },
   // a city bus 12 m long: the body up to the window line, a glass band the whole length, a window pillar every 1.2 m
-  bus: { L: 12, hw: 1.27, yb: 0.35, r: 0.5, ax: [3.6, -3.1], bx: [-4.6, -3.4, -2.2, -1.0, 0.2, 1.4, 2.6, 3.8, 4.9], ly: 0.75, tl: 0.6, hy: 0.78, body: [[-6, 1.05], [-5.95, 1.25], [5.95, 1.25], [6, 1.05]], cab: [[-5.9, 1.2], [-5.85, 2.85], [5.7, 2.85], [5.95, 1.2]] } };
+  bus: { L: 12, hw: 1.27, yb: 0.35, r: 0.5, ax: [3.6, -3.1], bx: [-4.6, -3.4, -2.2, -1.0, 0.2, 1.4, 2.6, 3.8, 4.9], ly: 0.75, tl: 0.6, hy: 0.78, body: [[-6, 1.05], [-5.95, 1.25], [5.95, 1.25], [6, 1.05]], cab: [[-5.9, 1.2], [-5.85, 2.85], [5.7, 2.85], [5.95, 1.2]] },
+  // a fire truck 8.4 m long: a cab-over crew cab (its glass from the bumper line, a near-upright windshield) in front of
+  // the tall equipment body, a rear tandem axle; the ladder, lockers and light bar are added in carMesh
+  fire: { L: 8.4, hw: 1.25, yb: 0.5, r: 0.5, ax: [2.95, -1.95, -3.1], bx: [3.05], ly: 1.15, tl: 0.9, hy: 0.95, body: [[-4.2, 2.6], [-4.15, 2.85], [2.0, 2.85], [2.1, 1.55], [4.0, 1.52], [4.2, 1.4]], cab: [[2.0, 2.9], [2.1, 2.95], [3.85, 2.95], [4.1, 1.5]] } };
 function carMesh(P) {
   const S = CAR_SPEC[P.kind === 'taxi' ? 'sedan' : P.kind === 'ambulance' ? 'van' : P.kind] || CAR_SPEC.sedan, g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const { L, hw, yb, r, cab } = S, hwc = hw - 0.1;
@@ -9971,6 +9974,15 @@ function carMesh(P) {
       add(tagMesh(new THREE.CylinderGeometry(r, r, 0.22, 32).rotateX(Math.PI / 2).translate(ax, r, z), 'foot'));   // tyre
       add(tagMesh(new THREE.CylinderGeometry(r * 0.6, r * 0.6, 0.226, 24).rotateX(Math.PI / 2).translate(ax, r, z), 'label'));   // rim
       add(tagMesh(new THREE.CylinderGeometry(0.06, 0.06, 0.236, 12).rotateX(Math.PI / 2).translate(ax, r, z), 'label')); } }   // hub
+  if (P.kind === 'fire') {
+    // equipment lockers: shutter panels 2 cm proud of the body's sides, over the wheel arches (top 1.05)
+    for (const s of [-1, 1]) for (const [x0, x1] of [[-3.85, -2.6], [-2.5, -1.2], [-1.1, 0.25], [0.35, 1.8]]) add(sfBox(x1 - x0, 1.4, 0.04, (x0 + x1) / 2, 1.18, s * hw, 'label', 0.02));
+    add(tagMesh(new THREE.CylinderGeometry(0.55, 0.55, 0.22, 32).translate(-3.3, 2.94, 0), 'foot'));   // the turntable, sunk 2 cm into the roof
+    add(sfBox(0.45, 0.17, 0.95, -3.3, 3.03, 0, 'foot', 0.03));   // the ladder's pivot block on it
+    add(sfBox(0.1, 0.27, 0.95, 2.75, 2.93, 0, 'foot', 0.02));   // the ladder's rest on the cab roof
+    for (const s of [-1, 1]) rod(V3(-3.7, 3.2, s * 0.42), V3(3.15, 3.2, s * 0.42), 0.035, 'label');   // the ladder's rails
+    for (let x = -3.55; x < 3.1; x += 0.3) rod(V3(x, 3.2, -0.42), V3(x, 3.2, 0.42), 0.018, 'label');   // its rungs
+    add(sfBox(0.3, 0.12, 1.5, 3.45, 2.95, 0, 'liquid', 0.04)); }   // the light bar, sunk into the cab's roof shell (top ~2.975)
   if (P.kind === 'taxi') { const xm = (cab[1][0] + cab[2][0]) / 2; add(sfBox(0.28, 0.13, 0.55, xm, PL(cab, xm) + 0.01, 0, 'label', 0.04)); }   // the taxi sign
   if (P.kind === 'suv') for (const s of [-1, 1]) { const z = s * (hwc - 0.1), xa = cab[1][0] + 0.12, xb = cab[2][0] - 0.06, ry = Math.max(PL(cab, xa), PL(cab, xb)) + 0.07;   // roof rails (the SUV read like the hatchback)
     rod(V3(xa, ry, z), V3(xb, ry, z), 0.022, 'label'); for (const x of [xa, xb]) rod(V3(x, PL(cab, x) - 0.01, z), V3(x, ry, z), 0.02, 'label'); }
@@ -23399,7 +23411,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   birdhouse: 'birdhouse bird house nest box nesting garden wooden post bird feeder',
   gnome: 'gnome garden gnome dwarf statue figurine beard pointed hat lawn ornament',
   trampoline: 'trampoline jumping bounce garden backyard safety net springs mini fitness rebounder kids',
-  car: 'car cars automobile vehicle sedan hatchback suv taxi cab road street traffic parking van ambulance pickup truck bus',
+  car: 'car cars automobile vehicle sedan hatchback suv taxi cab road street traffic parking van ambulance pickup truck bus fire truck firetruck fire engine firefighter ladder emergency',
   broccoli: 'broccoli vegetable veggie green florets healthy food',
   pretzel: 'pretzel bretzel bread snack salt baked dough bakery food',
   popsicle: 'popsicle ice lolly ice pop ice cream stick frozen summer dessert chocolate',
