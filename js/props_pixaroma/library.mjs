@@ -12141,6 +12141,31 @@ function castanetsMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// KAZOO (REAL size, built in mm: a 12 cm tube, 15 mm across at the mouth end widening to 25 mm at 85 mm, then straight;
+// a 20 mm turret on top at 92 mm under a 25 mm cap that holds the membrane): metal = a 0.4 mm wall, a rolled bead at the
+// wide end, a crimped cap; plastic = a 1.5 mm wall, a lip at the mouth and a thicker bead. It lies on its taper (the
+// mouth end and the taper's wide end both on the table, the tube's centre of mass between them), so it tilts 3 degrees
+const KAZ_ZONES = 'Zones colours: yellow = the tube, blue = the turret and its cap, red = the bead and the lip.';
+const KAZ_DEF = { kind: 'metal', count: 1 };
+const KAZ_PRESETS = [['Kazoo', {}], ['Plastic kazoo', { kind: 'plastic' }], ['Three kazoos', { kind: 'plastic', count: 3 }]];
+const KAZ_TABS = [{ id: 'shape', name: 'Kazoo', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['metal', 'Metal'], ['plastic', 'Plastic']] }, srow('count', 'How many', 1, 3, 1, { int: true })] }];
+const kazooWords = P => `${Math.round(P.count) > 1 ? `${Math.round(P.count)} ${P.kind} kazoos lying on the table` : `A ${P.kind} kazoo lying on the table`}, a tapered tube with a round turret on top.`;
+function kazooMesh(P) {
+  const metal = P.kind !== 'plastic', w = metal ? 0.4 : 1.5, parts = { label: [], glass: [], cap: [] }, V2 = (r, y) => new THREE.Vector2(r, y);
+  const strips = (pts, seg) => pts.map((a, i) => { const b = pts[(i + 1) % pts.length]; return a[0] < 1e-6 && b[0] < 1e-6 ? null : new THREE.LatheGeometry([V2(...a), V2(...b)], seg); }).filter(Boolean);   // a closed loop, anticlockwise in (r, y)
+  const one = () => { const p = { label: [], glass: [], cap: [] };
+    p.label.push(...strips([[7.5 - w, 0], [7.5, 0], [12.5, 85], [12.5, 120], [12.5 - w, 120], [12.5 - w, 85]], 48).map(g => g.rotateZ(-Math.PI / 2)));   // the tube along +x, the mouth at x 0
+    p.cap.push(new THREE.TorusGeometry(12.5 - w / 2, metal ? 0.8 : 1.2, 8, 48).rotateY(Math.PI / 2).translate(119.4, 0, 0));   // the bead round the wide end
+    if (!metal) p.cap.push(new THREE.TorusGeometry(7.5 - w / 2 + 0.25, 1, 8, 40).rotateY(Math.PI / 2).translate(0.5, 0, 0));   // the lip round the mouth
+    p.glass.push(...strips([[9.4, 7.5], [10, 7.5], [10, 21], [9.4, 21]], 40).map(g => g.translate(92, 0, 0)), ...strips([[0, 21], [12.5, 21], [12.5, 23], [11, 24.6], [0, 24.6]], 40).map(g => g.translate(92, 0, 0)));   // the turret, a 0.6 mm ring down to where the tube's sides meet it (solid, its flat bottom showed as a shelf inside the tube), and its cap
+    if (metal) for (let k = 0; k < 24; k++) p.glass.push(new THREE.BoxGeometry(0.8, 2.2, 0.7).translate(12.6, 22, 0).rotateY(k * Math.PI / 12).translate(92, 0, 0));   // the cap's crimp
+    const xm = metal ? 0 : 0.5, rm = metal ? 7.5 : 7.5 - w / 2 + 0.25 + 1, al = Math.atan((12.5 - rm) / (85 - xm));   // level on the table: the mouth (or the lip's outside) and the taper's wide end
+    for (const z in p) p[z] = p[z].map(g => g.rotateZ(al)); return p; };
+  const n = Math.round(P.count), lay = [[0, 0, 0], [15, 32, -0.15], [-10, -32, 0.15]];   // fanned apart toward the wide ends (rotateY(a) moves +x by -x sin a in z), at least 7 mm between tubes
+  for (let i = 0; i < n; i++) { const p = one(), [x, z, a] = lay[i]; for (const k in p) parts[k].push(...p[k].map(g => g.rotateY(a).translate(x, 0, z))); }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]).scale(0.001, 0.001, 0.001), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -25138,6 +25163,7 @@ const PROPS = {
   thimble: mkShape('thimble', THB_DEF, THB_PRESETS, THB_TABS, thimbleMesh, meshExtent(thimbleMesh), thimbleWords, () => false, THB_ZONES),
   workbench: mkShape('workbench', WBH_DEF, WBH_PRESETS, WBH_TABS, workbenchMesh, meshExtent(workbenchMesh), workbenchWords, () => false, WBH_ZONES),
   castanets: mkShape('castanets', CNT_DEF, CNT_PRESETS, CNT_TABS, castanetsMesh, meshExtent(castanetsMesh), castanetsWords, () => false, CNT_ZONES),
+  kazoo: mkShape('kazoo', KAZ_DEF, KAZ_PRESETS, KAZ_TABS, kazooMesh, meshExtent(kazooMesh), kazooWords, () => false, KAZ_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25724,6 +25750,7 @@ TAGS.yarn = 'yarn ball wool knitting needles crochet skein thread craft hobby co
 TAGS.thimble = 'thimble sewing needlework finger cap metal porcelain tailor seamstress craft';
 TAGS.workbench = 'workbench work bench woodworking carpenter joiner vise vice workshop garage table shop';
 TAGS.castanets = 'castanets castanet flamenco spanish percussion clapper music instrument dance wood';
+TAGS.kazoo = 'kazoo hum buzz toy music instrument party kids whistle';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -25929,7 +25956,7 @@ const CATS = [
     ['ball', 'Ball', 'live'], ['weights', 'Weights', 'live'], ['skateboard', 'Skateboard', 'live'], ['blocks', 'Toy blocks', 'live'],
     ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live'], ['bricks', 'Toy bricks', 'live'], ['dollhouse', 'Dollhouse', 'live'], ['paperplane', 'Paper plane', 'live'], ['toyrobot', 'Toy robot', 'live'], ['toyrocket', 'Toy rocket', 'live'], ['dinosaur', 'Toy dinosaur', 'live'], ['penguin', 'Penguin', 'live'], ['kaleidoscope', 'Kaleidoscope', 'live']] },
   { id: 'music', grp: 'story', name: 'Music', note: 'A guitar with true fret spacing, a microphone on its stand, drums and a record player.', props: [
-    ['guitar', 'Guitar', 'live'], ['ukulele', 'Ukulele', 'live'], ['accordion', 'Accordion', 'live'], ['saxophone', 'Saxophone', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['bongos', 'Bongos', 'live'], ['castanets', 'Castanets', 'live'], ['xylophone', 'Xylophone', 'live'], ['turntable', 'Record player', 'live'], ['gramophone', 'Gramophone', 'live'], ['musicbox', 'Music box', 'live'],
+    ['guitar', 'Guitar', 'live'], ['ukulele', 'Ukulele', 'live'], ['accordion', 'Accordion', 'live'], ['saxophone', 'Saxophone', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['bongos', 'Bongos', 'live'], ['castanets', 'Castanets', 'live'], ['kazoo', 'Kazoo', 'live'], ['xylophone', 'Xylophone', 'live'], ['turntable', 'Record player', 'live'], ['gramophone', 'Gramophone', 'live'], ['musicbox', 'Music box', 'live'],
     ['trumpet', 'Trumpet', 'live'], ['tambourine', 'Tambourine', 'live'], ['maracas', 'Maracas', 'live'], ['harmonica', 'Harmonica', 'live']] },
   { id: 'fantasy', grp: 'story', name: 'Fantasy & game', note: 'Props for games, book covers and stories.', props: [
     ['chest', 'Treasure chest', 'live'], ['barrel', 'Barrel', 'live'], ['crate', 'Crate', 'live'], ['lantern', 'Lantern', 'live'],
