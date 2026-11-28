@@ -10500,7 +10500,7 @@ function fntMesh(P) {
   water(1.085, 0.36);   // its water, 5 mm into the inner wall
   lathe([[0, 0.08], [0.24, 0.08], [0.24, 0.2], [0.12, 0.3], [0.09, 0.45], [0.16, 0.65], [0.09, 0.85], [0.15, 1.0], [0, 1.0]], 'cap');   // the pedestal, from inside the basin's floor
   lathe([[0, 0.98], [0.12, 0.98], [0.3, 1.02], [0.5, 1.1], [0.6, 1.18], [0.62, 1.2], [0.62, 1.24], [0.58, 1.25], [0.5, 1.2], [0.3, 1.13], [0, 1.1]], 'cap');   // the lower bowl (the pedestal's top inside it)
-  water(0.476, 1.19);   // its water
+  water(0.505, 1.19);   // its water, the top face's edge 5 mm into the sloped wall (at 0.476 a 2.4 cm ring of dry stone showed round it)
   lathe([[0, 1.08], [0.1, 1.08], [0.06, 1.2], [0.1, 1.38], [0.055, 1.52], [0.08, 1.6], [0, 1.6]], 'cap', 40);   // the upper pedestal, from inside the lower bowl
   lathe([[0, 1.58], [0.07, 1.58], [0.18, 1.62], [0.28, 1.67], [0.31, 1.7], [0.31, 1.72], [0.29, 1.73], [0.24, 1.7], [0.13, 1.665], [0, 1.65]], 'cap', 48);   // the upper bowl
   water(0.252, 1.695);
