@@ -16352,6 +16352,167 @@ function harmonicaMesh(P) {
   if (chrom) add(fsCyl(0.004, 0.012, 'x', L / 2 + 0.005, 0.0095, D / 2 - 0.006, 'label', 16));
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= GAPS (11-28: words the library search found nothing for) ======================= */
+// COINS (1 euro: 23.25 mm across, 2.33 thick, a brass ring round a silver core; US quarter 24.26 x 1.75; a gold coin
+// 38 x 3): each coin is a lathe with a raised rim and a sunk field on both faces (the core's edge a fine groove), so it
+// reads as a coin in clay. A stack (each coin 0.05 mm into the one below, a little off centre), three stacks and some
+// loose coins, or coins scattered flat.
+const COIN_ZONES = 'Zones colours: yellow = the brass ring (or the gold coin), blue = the silver core or the silver coin.';
+const COIN_DEF = { kind: 'euro', set: 'stack', count: 12 };
+const COIN_PRESETS = [['Stack of coins', {}], ['Stacks of coins', { set: 'stacks' }], ['Scattered coins', { set: 'scatter' }], ['Gold coins', { kind: 'gold', set: 'stacks' }], ['Quarters', { kind: 'quarter', count: 8 }]];
+const COIN_TABS = [{ id: 'shape', name: 'Coins', rows: [
+  { k: 'kind', l: 'Coin', type: 'choice', opts: [['euro', '1 euro'], ['quarter', 'US quarter'], ['gold', 'Gold coin']] },
+  { k: 'set', l: 'Set', type: 'choice', opts: [['stack', 'One stack'], ['stacks', 'Three stacks + loose'], ['scatter', 'Scattered']] },
+  srow('count', 'Coins in the stack', 1, 40, 1, { int: true })] }];
+const coinWords = P => { const c = { euro: 'one-euro coins', quarter: 'US quarters', gold: 'gold coins' }[P.kind] || 'coins';
+  return P.set === 'stacks' ? `Three stacks of ${c} and a few loose ones.` : P.set === 'scatter' ? `A few ${c} scattered flat on the table.` : `A neat stack of ${Math.round(P.count)} ${c}.`; };
+const coinOff = (k, P) => k === 'count' && P.set !== 'stack';
+function coinGeos(kind) {
+  const S = { euro: [0.011625, 0.00233], quarter: [0.01213, 0.00175], gold: [0.019, 0.003] }[kind] || [0.011625, 0.00233], R = S[0], T = S[1];
+  // the edge is a CRISP small round (cr 0.25 mm on a quarter arc + a row just past it): one wide chamfer with averaged
+  // normals made every coin a rounded tyre (a stack of poker chips, sheet new_gaps1_v1). The centre point sits at
+  // 0.02 mm: the usual 0.2 mm left a dark dot in the middle of a 23 mm coin.
+  const f = 0.00022, rin = R * 0.89, cr = Math.min(0.00025, T * 0.12);
+  // one face from the centre out (y = the face's height above its own bottom, d = 1 bottom face / -1 top face)
+  const face = (y0, d, core) => { const out = [];
+    if (core) { const rc = R * 0.68; out.push([0.00002, y0 + d * f], [rc - 0.0003, y0 + d * f], [rc - 0.0001, y0 + d * (f + 0.0002)], [rc + 0.0002, y0 + d * (f + 0.0002)], [rc + 0.0004, y0 + d * f]); }
+    else out.push([0.00002, y0 + d * f]);
+    out.push([rin, y0 + d * f], [rin + 0.0002, y0], [R - cr, y0]);
+    for (const a of [30, 60]) { const t = a * Math.PI / 180; out.push([R - cr + cr * Math.sin(t), y0 + d * (cr - cr * Math.cos(t))]); }
+    out.push([R, y0 + d * cr], [R, y0 + d * (cr + 0.00008)]); return out; };
+  const bot = face(0, 1, kind !== 'quarter'), top = face(T, -1, kind !== 'quarter').reverse();
+  const prof = [...bot, ...top];
+  if (kind !== 'euro') return [[lbRev(prof, COL.glass, null, 72).geometry, kind === 'gold' ? 'label' : 'glass']];
+  // the euro: a silver core (inside the groove) and a brass ring, two lathes that overlap 0.1 mm at the groove
+  const rc = R * 0.68, core = prof.filter(([r]) => r <= rc + 0.00005), ring = prof.filter(([r]) => r >= rc - 0.00005);
+  const coreP = [...core.slice(0, core.length / 2), [rc + 0.00005, f + 0.0002], [rc + 0.00005, T - f - 0.0002], ...core.slice(core.length / 2)];
+  const ringP = [[rc - 0.00005, f + 0.0002], ...ring, [rc - 0.00005, T - f - 0.0002]];
+  return [[lbRev(coreP, COL.glass, null, 72).geometry, 'glass'], [lbRev(ringP, COL.glass, null, 72).geometry, 'label']];
+}
+function coinsMesh(P) {
+  const g = new THREE.Group(), geos = coinGeos(P.kind), T = { euro: 0.00233, quarter: 0.00175, gold: 0.003 }[P.kind] || 0.00233;
+  const R = { euro: 0.011625, quarter: 0.01213, gold: 0.019 }[P.kind] || 0.011625, rnd = rng(7);
+  const coin = (x, y, z) => { for (const [geo, zone] of geos) { const m = tagMesh(geo, zone); m.position.set(x, y, z); g.add(m); } };
+  const stack = (n, x, z) => { for (let i = 0; i < n; i++) coin(x + (rnd() - 0.5) * R * 0.06, i * (T - 0.00005), z + (rnd() - 0.5) * R * 0.06); };
+  if (P.set === 'stacks') {
+    stack(11, 0, 0); stack(7, R * 2.3, R * 0.5); stack(4, R * 0.9, R * 2.2);
+    for (const [x, z] of [[-R * 2.1, R * 1.1], [-R * 1.2, R * 3.2], [R * 3.4, R * 2.9]]) coin(x, 0, z);
+  } else if (P.set === 'scatter') {
+    for (const [x, z] of [[0, 0], [R * 2.3, R * 0.6], [R * 0.9, R * 2.4], [-R * 1.6, R * 1.9], [-R * 2.2, -R * 0.4], [R * 3.1, R * 2.9], [-R * 0.2, R * 4.3]]) coin(x, 0, z);
+    stack(3, R * 1.0, -R * 1.9);
+  } else stack(Math.max(1, Math.min(40, Math.round(P.count))), 0, 0);
+  return centreGroup(new THREE.Group().add(g));
+}
+// TROPHY (a loving cup trophy about 30 cm on a two-tier plinth; a tall lidded cup about 42 cm): one lathe for the foot,
+// stem, knop and the open bowl (outside up, over a rolled rim, down the inside to its floor), two oval strap handles
+// whose ends run deep into the bowl wall and stay inside it, a blank plaque on the plinth's front (+z).
+const TROP_ZONES = 'Zones colours: blue = the cup, green = the handles, red = the plinth, yellow = the plaque, purple = the lid.';
+const TROP_DEF = { kind: 'cup' };
+const TROP_PRESETS = [['Trophy cup', {}], ['Tall trophy with a lid', { kind: 'tall' }]];
+const TROP_TABS = [{ id: 'shape', name: 'Trophy', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['cup', 'Loving cup (30 cm)'], ['tall', 'Tall, with a lid (42 cm)']] }] }];
+const trophyWords = P => P.kind === 'tall' ? 'A tall lidded trophy cup with two handles and a finial, on a stepped plinth with a blank plaque.' : 'A classic trophy cup with two handles on a short stem, on a two-tier plinth with a blank plaque on the front.';
+const trSpl = (pts, n) => new THREE.SplineCurve(pts.map(([r, y]) => new THREE.Vector2(r, y))).getPoints(n).map(v => [v.x, v.y]);
+// the radius of a profile (y ascending) at height y, by linear interpolation
+const trAt = (pr, y) => { if (y <= pr[0][1]) return pr[0][0]; for (let i = 1; i < pr.length; i++) if (pr[i][1] >= y) { const [r0, y0] = pr[i - 1], [r1, y1] = pr[i]; return r0 + (r1 - r0) * (y - y0) / Math.max(1e-9, y1 - y0); } return pr[pr.length - 1][0]; };
+// an oval strap handle at angle ph from yT down to yB on a wall with outer(y) / inner(y); sh = [outward fraction of
+// reach, fraction of the span below yT]; aa = half width (sideways), bb = half thickness (in its own plane)
+function trHandle(ph, yT, yB, outer, inner, reach, sh, aa0, bb0, yMax) {
+  const s = yT - yB, Dd = 1.2 * Math.max(aa0, bb0);
+  const endP = y => { const r = outer(y), k = (outer(y + 0.003) - outer(y - 0.003)) / 0.006, l = Math.hypot(1, k); return [r - Dd / l, y + Dd * k / l]; };
+  const pts = [endP(yT), ...sh.map(([u, v]) => [outer(yT - v * s) + u * reach, yT - v * s]), endP(yB)]
+    .map(([r, y]) => new THREE.Vector3(r * Math.cos(ph), y, r * Math.sin(ph)));
+  const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), TS = 140, NS = 24, L = curve.getLength();
+  const Sx = -Math.sin(ph), Sz = Math.cos(ph), Sv = new THREE.Vector3(Sx, 0, Sz), Nv = new THREE.Vector3(), rowsP = [], rowsC = [];
+  for (let k = 0; k <= TS; k++) {
+    const u = k / TS, c = curve.getPointAt(u), T = curve.getTangentAt(u); Nv.crossVectors(T, Sv).normalize();
+    const w = 1 - sstep(Dd, Dd + 2 * bb0, Math.min(u, 1 - u) * L), aa = aa0 * (1 + 0.12 * w), bb = bb0 * (1 + 0.08 * w);
+    const pos = new Float32Array(NS * 3), col = new Float32Array(NS * 3);
+    for (let j = 0; j < NS; j++) {
+      const th = -2 * Math.PI * j / NS, ca = aa * Math.cos(th), sb = bb * Math.sin(th);   // this way round the faces look out
+      let x = c.x + ca * Sx + sb * Nv.x, y = c.y + sb * Nv.y, z = c.z + ca * Sz + sb * Nv.z;
+      const rho = Math.hypot(x, z);
+      if (rho < outer(y)) { if (y > yMax) y = yMax; const rin = inner(y) + 0.0012; if (rho < rin) { x *= rin / rho; z *= rin / rho; } }
+      pos.set([x, y, z], j * 3); col.set([COL.foot.r, COL.foot.g, COL.foot.b], j * 3);
+    }
+    rowsP.push(pos); rowsC.push(col);
+  }
+  const m = gridMesh(rowsP, rowsC, NS); m.userData.zone = 'foot'; return m;
+}
+function trophyMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, tall = P.kind === 'tall';
+  // the plinth: two bevelled tiers, the upper sunk 1 mm into the lower; the plaque stands 1.2 mm off the front
+  const W1 = tall ? 0.11 : 0.1, H1 = tall ? 0.05 : 0.04, W2 = tall ? 0.085 : 0.078, H2 = tall ? 0.04 : 0.03;
+  add(sfBox(W1, H1, W1, 0, 0, 0, 'cap', 0.003));
+  add(sfBox(W2, H2 + 0.001, W2, 0, H1 - 0.001, 0, 'cap', 0.003));
+  add(sfBox(W1 * 0.62, H1 * 0.5, 0.0024, 0, H1 * 0.25, W1 / 2 - 0.0002, 'label', 0.0007));
+  const y0 = H1 + H2, k = tall ? 1.25 : 1;   // the cup's foot stands on the top tier
+  const foot = [[0.0002, 0], [0.03, 0], [0.0312, 0.003], [0.03, 0.006]];
+  const stem = trSpl([[0.03, 0.006], [0.022, 0.011], [0.013, 0.02], [0.0085, 0.032 * k], [0.0075, 0.046 * k]], 24);
+  const knop = [[0.0075, 0.052 * k], [0.0105, 0.055 * k], [0.012, 0.059 * k], [0.0105, 0.063 * k], [0.0078, 0.066 * k], [0.0082, 0.072 * k]];
+  let outerP, innerP;
+  if (!tall) {
+    outerP = trSpl([[0.0082, 0.072], [0.017, 0.08], [0.034, 0.092], [0.05, 0.112], [0.059, 0.14], [0.063, 0.17], [0.065, 0.2]], 48);
+    const rim = [[0.0662, 0.2035], [0.0663, 0.206], [0.0652, 0.2082], [0.0636, 0.2082], [0.0618, 0.2062]];
+    innerP = trSpl([[0.0612, 0.2], [0.0585, 0.17], [0.0548, 0.14], [0.0455, 0.116], [0.03, 0.098], [0.0125, 0.0905], [0.0002, 0.0895]], 40);
+    add(tagMesh(lbRev([...foot, ...stem, ...knop, ...outerP, ...rim, ...innerP].map(([r, y]) => [r, y + y0]), COL.glass, null, 96).geometry, 'glass'));
+  } else {
+    outerP = trSpl([[0.0082, 0.09], [0.018, 0.1], [0.036, 0.118], [0.05, 0.145], [0.056, 0.185], [0.054, 0.225], [0.049, 0.255]], 48);
+    const top = [[0.0505, 0.2585], [0.0512, 0.262], [0.0505, 0.2645], [0.0002, 0.2645]];
+    add(tagMesh(lbRev([...foot, ...stem, ...knop, ...outerP, ...top].map(([r, y]) => [r, y + y0]), COL.glass, null, 96).geometry, 'glass'));
+    // the lid: a dome from the rim, a neck, a round knob and a little spire, sunk 0.5 mm into the bowl's flat top
+    const lid = [[0.0002, 0.264], [0.05, 0.264], [0.0508, 0.267], ...trSpl([[0.0495, 0.2695], [0.042, 0.276], [0.028, 0.287], [0.013, 0.295], [0.0065, 0.299]], 20),
+      [0.006, 0.304], ...trSpl([[0.0075, 0.306], [0.0128, 0.313], [0.0135, 0.32], [0.01, 0.328], [0.005, 0.333]], 16), [0.0035, 0.338], [0.0012, 0.35], [0.0002, 0.351]];
+    add(tagMesh(lbRev(lid.map(([r, y]) => [r, y + y0]), COL.glass, null, 96).geometry, 'liquid'));
+    innerP = outerP.map(([r, y]) => [Math.max(0.0002, r - 0.004), y]);   // the closed bowl: a nominal 4 mm wall for the handles
+  }
+  const oP = outerP.map(([r, y]) => [r, y + y0]), iP = innerP.slice().reverse().map(([r, y]) => [r, y + y0]);
+  const outer = y => trAt(oP, y), inner = y => (tall ? trAt(iP, y) : (y < iP[0][1] ? 0 : trAt(iP, y)));
+  const yT = y0 + (tall ? 0.215 : 0.186), yB = y0 + (tall ? 0.15 : 0.118), yMax = y0 + (tall ? 0.258 : 0.205);
+  const sh = tall ? [[0.4, 0.16], [0.95, 0.12], [1, -0.15], [0.75, -0.6], [0.4, -0.95]] : [[0.35, 0.13], [0.9, 0.1], [1, -0.22], [0.8, -0.72], [0.38, -1.02]];
+  for (const ph of [0, Math.PI]) add(trHandle(ph, yT, yB, outer, inner, tall ? 0.03 : 0.034, sh, 0.0052, 0.0017, yMax));
+  return centreGroup(new THREE.Group().add(g));
+}
+// PAPER PLANE (a classic dart folded from A4: 22 cm long, 13 cm across the wings; a glider with broad wings 20 x 19 cm):
+// two wing panels and the folded keel under them, every panel a 0.4 mm sheet with crisp folds. It rests on the keel's
+// flat bottom and one wing tip, so it leans the way a paper plane does on a desk.
+const PPLN_ZONES = 'Zones colours: blue = the wings, red = the folded keel.';
+const PPLN_DEF = { kind: 'dart' };
+const PPLN_PRESETS = [['Paper plane', {}], ['Paper glider', { kind: 'glider' }]];
+const PPLN_TABS = [{ id: 'shape', name: 'Paper plane', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['dart', 'Dart (22 cm)'], ['glider', 'Glider (broad wings)']] }] }];
+const paperPlaneWords = P => P.kind === 'glider' ? 'A paper glider with broad folded wings, resting tilted on its keel and one wing tip.' : 'A classic folded paper plane (a dart) resting tilted on its keel and one wing tip.';
+// a flat convex sheet through 3D points (in order, counter-clockwise seen from its top), th thick, flat shaded.
+// The normal is NEWELL'S over all the points: from the first three it came out along x on the dart's +z wing (those
+// three all lay on the tail edge, nearly in a line), so its two faces lay in ONE plane and shaded each other in speckles.
+function pplPanel(pts, th, zone) {
+  const P3 = pts.map(p => new THREE.Vector3(...p)), N = P3.length, n = new THREE.Vector3();
+  for (let i = 0; i < N; i++) { const a = P3[i], b = P3[(i + 1) % N]; n.x += (a.y - b.y) * (a.z + b.z); n.y += (a.z - b.z) * (a.x + b.x); n.z += (a.x - b.x) * (a.y + b.y); }
+  n.normalize();
+  const top = P3.map(p => p.clone().addScaledVector(n, th / 2)), bot = P3.map(p => p.clone().addScaledVector(n, -th / 2)), v = [];
+  const tri = (a, b, c) => v.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+  for (let i = 1; i < N - 1; i++) { tri(top[0], top[i], top[i + 1]); tri(bot[0], bot[i + 1], bot[i]); }
+  for (let i = 0; i < N; i++) { const j = (i + 1) % N; tri(bot[i], bot[j], top[j]); tri(bot[i], top[j], top[i]); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.computeVertexNormals();
+  return tagMesh(geo, zone);
+}
+function paperPlaneMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, gl = P.kind === 'glider', th = 0.0004;
+  const L = gl ? 0.2 : 0.22, S = gl ? 0.095 : 0.065, kd = gl ? 0.018 : 0.024, dz = gl ? 0.006 : 0.012, h = kd, nose = L / 2, tail = -L / 2;
+  // wings: from the fold line (y = h, z = 0) out to the tips, a little dihedral; the glider's wings are cut square at the tail
+  for (const s of [-1, 1]) {
+    const w = gl ? [[nose, h, 0], [nose - L * 0.45, h + dz * 0.6, s * S * 0.85], [tail + 0.01, h + dz, s * S], [tail, h + dz * 0.2, s * 0.004], [tail, h, 0]]
+      : [[nose, h, 0], [tail, h + dz, s * S], [tail, h + dz * 0.15, s * 0.003], [tail, h, 0]];
+    // the panel must wind with its normal UP (+y): flip the order on one side
+    add(pplPanel(s > 0 ? w.slice().reverse() : w, th, 'glass'));
+    // the keel half: the fold at the top, a flat bottom from 6 cm behind the nose to the tail, a slight V
+    const kv = s * 0.0016, kp = [[nose - 0.002, h, 0], [tail, h, 0], [tail, 0, kv], [nose - (gl ? 0.05 : 0.065), 0, kv]];
+    add(pplPanel(s > 0 ? kp : kp.slice().reverse(), th, 'cap'));
+  }
+  // rest on the keel's outer bottom edge (y 0, z = the V + half a sheet) and the +z wing tip's underside: roll about x
+  // until both are equally low (turning about the fold line itself left the tip 1.2 mm up, part_min 11-28)
+  const kvz = 0.0016 + th / 2, roll = Math.atan2(h + dz - th / 2, S - kvz);
+  g.rotation.x = roll;
+  return centreGroup(new THREE.Group().add(g));
+}
 const PROPS = {
   bottle: { noun: 'bottle', DEF: B_DEF, PRESETS: mkPresets(B_DEF, B_PRESETS), TABS: B_TABS, mesh: bottleMesh, extent: bottleExtent,
     words: bottleWords, off: bottleOff, random: bottleRandom, note: (k, P) => k === 'fill' && P.top !== 'none' ? 'The bottle is closed, so the grey view cannot show the liquid. The level still goes into the prompt text and the zones picture.' : '',
@@ -16511,6 +16672,9 @@ const PROPS = {
   tambourine: Object.assign(mkShape('tambourine', TAMB_DEF, TAMB_PRESETS, TAMB_TABS, tambourineMesh, meshExtent(tambourineMesh), tambourineWords, () => false, TAMB_ZONES), { view: [20, 45] }),
   maracas: mkShape('maracas', MRCA_DEF, MRCA_PRESETS, MRCA_TABS, maracasMesh, meshExtent(maracasMesh), maracasWords, () => false, MRCA_ZONES),
   harmonica: mkShape('harmonica', HARM_DEF, HARM_PRESETS, HARM_TABS, harmonicaMesh, meshExtent(harmonicaMesh), harmonicaWords, () => false, HARM_ZONES),
+  coins: Object.assign(mkShape('coins', COIN_DEF, COIN_PRESETS, COIN_TABS, coinsMesh, meshExtent(coinsMesh), coinWords, coinOff, COIN_ZONES), { view: [30, 30] }),
+  trophy: mkShape('trophy', TROP_DEF, TROP_PRESETS, TROP_TABS, trophyMesh, meshExtent(trophyMesh), trophyWords, () => false, TROP_ZONES),
+  paperplane: Object.assign(mkShape('paper plane', PPLN_DEF, PPLN_PRESETS, PPLN_TABS, paperPlaneMesh, meshExtent(paperPlaneMesh), paperPlaneWords, () => false, PPLN_ZONES), { view: [35, 25] }),
   boxing: mkShape('boxing gloves', BXGL_DEF, BXGL_PRESETS, BXGL_TABS, boxingMesh, meshExtent(boxingMesh), boxingWords, () => false, BXGL_ZONES),
   skiprope: Object.assign(mkShape('skipping rope', JROP_DEF, JROP_PRESETS, JROP_TABS, ropeMesh, meshExtent(ropeMesh), ropeWords, () => false, JROP_ZONES), { view: [20, 55] }),
   hoop: mkShape('basketball hoop', HOOP_DEF, HOOP_PRESETS, HOOP_TABS, hoopMesh, meshExtent(hoopMesh), hoopWords, () => false, HOOP_ZONES),
@@ -16940,7 +17104,9 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   milkchurn: 'dairy cow milk', trough: 'cattle cow horse water', parasol: 'summer umbrella', deckchair: 'summer beach', surfboard: 'summer surfing',
   sandcastle: 'summer sand', lifeguard: 'summer beach', tacklebox: 'fish fishing', keepnet: 'fish fishing net', cooler: 'fish picnic cool box',
   aquarium: 'fish tank pet', dogbed: 'pet dog', cattree: 'pet cat scratching post', birdcage: 'pet bird', doghouse: 'pet dog kennel',
-  cap: 'hat baseball cap', microwave: 'oven', spade: 'shovel digging fork', radio: 'antique vintage retro', boombox: 'retro ghetto blaster stereo' };
+  cap: 'hat baseball cap', microwave: 'oven', spade: 'shovel digging fork', radio: 'antique vintage retro', boombox: 'retro ghetto blaster stereo',
+  coins: 'coin money cash euro dollar quarter gold change pirate treasure', trophy: 'trophy cup award prize winner champion sport',
+  paperplane: 'paper plane airplane aeroplane plane origami glider dart folded paper office' };
 TAGS.cookie += ' dessert'; TAGS.chocolate += ' dessert'; TAGS.wallet += ' money cash'; TAGS.vinyl += ' retro vintage';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
@@ -16998,7 +17164,7 @@ const CATS = [
     ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live'], ['chocolate', 'Chocolate bar', 'live'], ['cookie', 'Cookie', 'live']] },
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
     ['sunglasses', 'Sunglasses', 'live'], ['watch', 'Wristwatch', 'live'], ['rainumbrella', 'Umbrella', 'live'], ['cap', 'Cap', 'live'], ['bag', 'Bag', 'live'],
-    ['wallet', 'Wallet', 'live'], ['keys', 'Keys', 'live'], ['belt', 'Belt', 'live'], ['sneaker', 'Sneaker', 'live'], ['boot', 'Boot', 'live'], ['jewellery', 'Jewellery', 'live']] },
+    ['wallet', 'Wallet', 'live'], ['keys', 'Keys', 'live'], ['belt', 'Belt', 'live'], ['sneaker', 'Sneaker', 'live'], ['boot', 'Boot', 'live'], ['jewellery', 'Jewellery', 'live'], ['coins', 'Coins', 'live']] },
   { id: 'beauty', grp: 'product', name: 'Beauty & bath', note: 'Lipstick, soap, pump bottles and the small things on a bathroom shelf at real sizes.', props: [
     ['lipstick', 'Lipstick', 'live'], ['soap', 'Soap', 'live'], ['pumpbottle', 'Pump bottle', 'live'], ['deodorant', 'Deodorant stick', 'live'], ['reeddiffuser', 'Reed diffuser', 'live'],
     ['toothbrush', 'Toothbrush', 'live'], ['hairbrush', 'Hairbrush', 'live'], ['razor', 'Safety razor', 'live'], ['creamjar', 'Cream jar', 'live'], ['compact', 'Powder compact', 'live'],
@@ -17054,7 +17220,7 @@ const CATS = [
     ['tent', 'Tent', 'live'], ['campfire', 'Campfire', 'live'], ['sleepingbag', 'Sleeping bag', 'live'], ['campchair', 'Camp chair', 'live'], ['backpack', 'Backpack', 'live']] },
   { id: 'sport', grp: 'story', name: 'Sports gear', note: 'Rackets, baseball bat, golf club, bike helmet and yoga mat at real sizes, lying as they would.', props: [
     ['racket', 'Racket', 'live'], ['bat', 'Baseball bat', 'live'], ['golfclub', 'Golf club', 'live'], ['helmet', 'Bike helmet', 'live'], ['yogamat', 'Yoga mat', 'live'],
-    ['boxing', 'Boxing gloves', 'live'], ['skiprope', 'Skipping rope', 'live'], ['hoop', 'Basketball hoop', 'live'], ['hockey', 'Hockey stick', 'live']] },
+    ['boxing', 'Boxing gloves', 'live'], ['skiprope', 'Skipping rope', 'live'], ['hoop', 'Basketball hoop', 'live'], ['hockey', 'Hockey stick', 'live'], ['trophy', 'Trophy', 'live']] },
   { id: 'party', grp: 'story', name: 'Party', note: 'Balloons, party hat, bunting, a wrapped present and confetti at real sizes.', props: [
     ['balloons', 'Balloons', 'live'], ['partyhat', 'Party hat', 'live'], ['bunting', 'Bunting', 'live'], ['present', 'Present', 'live'], ['confetti', 'Confetti cannon', 'live']] },
   { id: 'piano', grp: 'story', name: 'Piano & strings', note: 'Upright and grand piano with 88 true keys, piano bench, violin / viola / cello with a bow, music stand, metronome.', props: [
@@ -17140,7 +17306,7 @@ const CATS = [
     ['grandfatherclock', 'Grandfather clock', 'live'], ['cuckooclock', 'Cuckoo clock', 'live'], ['mantelclock', 'Mantel clock', 'live'], ['watchbench', 'Watchmaker bench', 'live'], ['clockgears', 'Clock gears', 'live']] },
   { id: 'toys', grp: 'story', name: 'Toys & sport', note: 'Balls with real seams, weights, a skateboard and wooden toy blocks.', props: [
     ['ball', 'Ball', 'live'], ['weights', 'Weights', 'live'], ['skateboard', 'Skateboard', 'live'], ['blocks', 'Toy blocks', 'live'],
-    ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live']] },
+    ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live'], ['paperplane', 'Paper plane', 'live']] },
   { id: 'music', grp: 'story', name: 'Music', note: 'A guitar with true fret spacing, a microphone on its stand, drums and a record player.', props: [
     ['guitar', 'Guitar', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['turntable', 'Record player', 'live'],
     ['trumpet', 'Trumpet', 'live'], ['tambourine', 'Tambourine', 'live'], ['maracas', 'Maracas', 'live'], ['harmonica', 'Harmonica', 'live']] },
