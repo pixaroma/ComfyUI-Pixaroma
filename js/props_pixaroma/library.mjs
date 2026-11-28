@@ -12204,6 +12204,37 @@ function petBowlMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]).scale(0.001, 0.001, 0.001), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// LITTER BOX (REAL size, built in mm: a plastic tray 460 x 340 mm on the floor flaring to 500 x 380 at 140 mm, a lip
+// out to 524 x 404, a 6 mm floor; litter levelled 46 mm deep with loose granules on it; the covered one has a hood to
+// 400 mm on the lip, a framed swing flap on the front and a carry handle; a slotted scoop lies on the floor beside it).
+// Every wall is a strip between two rounded-rectangle rings (crisp edges where the profile turns)
+const LTB_ZONES = 'Zones colours: yellow = the tray, red = the hood, purple = the flap door, green = the litter, blue = the scoop.';
+const LTB_DEF = { hood: 'no', litter: 'yes', scoop: 'yes' };
+const LTB_PRESETS = [['Litter box', {}], ['Covered litter box', { hood: 'yes' }], ['Empty litter tray', { litter: 'no', scoop: 'no' }]];
+const LTB_TABS = [{ id: 'shape', name: 'Litter box', rows: [{ k: 'hood', l: 'Hood', type: 'choice', opts: [['no', 'Open tray'], ['yes', 'Covered']] }, { k: 'litter', l: 'Litter', type: 'choice', opts: [['yes', 'Filled'], ['no', 'Empty']] }, { k: 'scoop', l: 'Scoop', type: 'choice', opts: [['yes', 'Beside it'], ['no', 'None']] }] }];
+const litterBoxWords = P => `A plastic cat litter box${P.hood === 'yes' ? ' with a hood, a flap door and a handle' : ''}${P.litter === 'yes' ? ', filled with litter' : ', empty'}${P.scoop === 'yes' ? ', a slotted scoop beside it' : ''}.`;
+function litterBoxMesh(P) {
+  const parts = { label: [], cap: [], liquid: [], foot: [], glass: [] }, V2 = (x, y) => new THREE.Vector2(x, y);
+  const ring = (w, d, r, y, n = 8) => { const pts = [], cx = w / 2 - r, cz = d / 2 - r;
+    for (const [sx, sz, a0] of [[1, 1, 0], [-1, 1, Math.PI / 2], [-1, -1, Math.PI], [1, -1, 1.5 * Math.PI]]) for (let k = 0; k <= n; k++) { const a = a0 + k / n * Math.PI / 2; pts.push(sx * cx + r * Math.cos(a), y, sz * cz + r * Math.sin(a)); } return pts; };
+  const strip = (A, B) => { const m = A.length / 3, g = new THREE.BufferGeometry(), idx = []; for (let j = 0; j < m; j++) { const a = j, b = (j + 1) % m; idx.push(a, m + a, b, b, m + a, m + b); }
+    g.setAttribute('position', new THREE.Float32BufferAttribute([...A, ...B], 3)); g.setIndex(idx); g.computeVertexNormals(); return g; };
+  const wall = rings => rings.slice(0, -1).map((R, i) => strip(ring(...R), ring(...rings[i + 1])));   // one strip per profile edge
+  const flat = (w, d, r, y) => new THREE.ShapeGeometry(pkRR(w, d, r), 8).rotateX(-Math.PI / 2).translate(0, y, 0);
+  parts.label.push(...wall([[460, 340, 40, 0], [500, 380, 50, 140], [524, 404, 58, 140], [524, 404, 58, 146], [496, 376, 48, 146], [456, 336, 38, 6]]), flat(460, 340, 40, 0), flat(456, 336, 38, 6));   // out and up, the lip, the inside down to the floor
+  if (P.litter === 'yes') { const y = 52, t = (y - 6) / 140, w = 456 + 40 * t, d = 336 + 40 * t; parts.foot.push(flat(w + 1, d + 1, 38 + 10 * t, y));   // the level litter, 0.5 mm into the walls
+    const rnd = rng(21); for (let i = 0; i < 260; i++) { const r = 2.2 + 1.6 * rnd(); parts.foot.push(new THREE.SphereGeometry(r, 6, 4).translate((rnd() - 0.5) * (w - 30), y + r * 0.2, (rnd() - 0.5) * (d - 30))); } }   // loose granules, 80 % sunk
+  if (P.hood === 'yes') { parts.cap.push(...wall([[522, 402, 56, 143], [522, 402, 56, 170], [504, 384, 66, 370], [498, 378, 68, 388], [488, 368, 70, 396], [476, 356, 70, 398]]), flat(476, 356, 70, 398));   // the hood, 3 mm down into the lip, rounded over the top
+    parts.cap.push(new THREE.TorusGeometry(90, 11, 8, 24, Math.PI).translate(0, 392, 0));   // the handle, its ends inside the hood
+    const ang = Math.atan(9 / 200), yd = 265, zd = 201 - 9 * (yd - 170) / 200;   // the front face leans back 9 mm over 200
+    const fr = pkRR(220, 200, 24); fr.holes.push(new THREE.Path(pkRR(186, 166, 16).getPoints(8)));
+    parts.liquid.push(new THREE.ExtrudeGeometry(fr, { depth: 8, bevelEnabled: false, curveSegments: 8 }).translate(0, 0, -3).rotateX(-ang).translate(0, yd, zd), new THREE.BoxGeometry(184, 164, 4).translate(0, 0, -1).rotateX(-ang).translate(0, yd, zd)); }   // the flap's frame (3 mm into the face) and the flap, set back in it
+  if (P.scoop === 'yes') { const s = pkRR(110, 100, 14); for (let k = -2; k <= 2; k++) s.holes.push(new THREE.Path(pkRR(9, 64, 4.5).getPoints(6).map(p => V2(p.x + 20 * k, p.y - 8))));
+    const sc = [new THREE.ExtrudeGeometry(s, { depth: 3, bevelEnabled: false, curveSegments: 6 }).rotateX(-Math.PI / 2), new THREE.BoxGeometry(3, 18, 100).translate(-53.5, 9, 0), new THREE.BoxGeometry(3, 18, 100).translate(53.5, 9, 0), new THREE.BoxGeometry(110, 18, 3).translate(0, 9, -48.5), new THREE.BoxGeometry(22, 8, 120).translate(0, 4, -108)];   // the slotted blade, its three walls, the handle
+    parts.glass.push(...sc.map(g => g.rotateY(0.5).translate(345, 0, 90))); }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]).scale(0.001, 0.001, 0.001), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -25203,6 +25234,7 @@ const PROPS = {
   castanets: mkShape('castanets', CNT_DEF, CNT_PRESETS, CNT_TABS, castanetsMesh, meshExtent(castanetsMesh), castanetsWords, () => false, CNT_ZONES),
   kazoo: mkShape('kazoo', KAZ_DEF, KAZ_PRESETS, KAZ_TABS, kazooMesh, meshExtent(kazooMesh), kazooWords, () => false, KAZ_ZONES),
   petbowl: mkShape('pet bowl', PBW_DEF, PBW_PRESETS, PBW_TABS, petBowlMesh, meshExtent(petBowlMesh), petBowlWords, () => false, PBW_ZONES),
+  litterbox: mkShape('litter box', LTB_DEF, LTB_PRESETS, LTB_TABS, litterBoxMesh, meshExtent(litterBoxMesh), litterBoxWords, () => false, LTB_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25791,6 +25823,7 @@ TAGS.workbench = 'workbench work bench woodworking carpenter joiner vise vice wo
 TAGS.castanets = 'castanets castanet flamenco spanish percussion clapper music instrument dance wood';
 TAGS.kazoo = 'kazoo hum buzz toy music instrument party kids whistle';
 TAGS.petbowl = 'pet bowl dog bowl cat bowl feeder kibble food water dish puppy kitten';
+TAGS.litterbox = 'litter box tray cat kitty toilet scoop hooded covered pet';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -25832,7 +25865,7 @@ const CATS = [
   { id: 'clean', grp: 'home', name: 'Cleaning & laundry', note: 'Broom, mop and bucket, laundry basket, ironing board and vacuum at real sizes.', props: [
     ['broom', 'Broom', 'live'], ['mopbucket', 'Mop & bucket', 'live'], ['laundry', 'Laundry basket', 'live'], ['hanger', 'Coat hanger', 'live'], ['ironing', 'Ironing board', 'live'], ['vacuum', 'Vacuum cleaner', 'live'], ['sponge', 'Sponge', 'live']] },
   { id: 'pets', grp: 'home', name: 'Pets', note: 'Dog bed, cat tree, aquarium, bird cage and dog house at real sizes.', props: [
-    ['dogbed', 'Dog bed', 'live'], ['cattree', 'Cat tree', 'live'], ['aquarium', 'Aquarium', 'live'], ['birdcage', 'Bird cage', 'live'], ['doghouse', 'Dog house', 'live'], ['dogbone', 'Dog bone', 'live'], ['petbowl', 'Pet bowl', 'live']] },
+    ['dogbed', 'Dog bed', 'live'], ['cattree', 'Cat tree', 'live'], ['aquarium', 'Aquarium', 'live'], ['birdcage', 'Bird cage', 'live'], ['doghouse', 'Dog house', 'live'], ['dogbone', 'Dog bone', 'live'], ['petbowl', 'Pet bowl', 'live'], ['litterbox', 'Litter box', 'live']] },
   { id: 'nursery', grp: 'home', name: 'Nursery', note: 'A crib with real slat gaps and a mobile, a coach-built pram, a wooden high chair, a rocking horse on bow rockers and a teddy bear.', props: [
     ['crib', 'Crib', 'live'], ['pram', 'Pram', 'live'], ['highchair', 'High chair', 'live'], ['rockinghorse', 'Rocking horse', 'live'], ['teddy', 'Teddy bear', 'live']] },
   { id: 'desk', grp: 'home', name: 'Books & desk things', note: 'Books, notebooks, pens and the small things on a desk.', props: [
