@@ -17514,6 +17514,13 @@ const sdEll = (x, y, z, cx, cy, cz, rx, ry, rz) => { const px = (x - cx) / rx, p
 const sdCap = (x, y, z, a, b, r) => { const px = x - a[0], py = y - a[1], pz = z - a[2], bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], t = clamp((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz), 0, 1); return Math.hypot(px - bx * t, py - by * t, pz - bz * t) - r; };
 const sdMin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 const sdMax = (a, b, k) => -sdMin(-a, -b, k);
+// FAST versions for new fields (Math.sqrt: Math.hypot is ~2.5 x slower in V8, props.md 32n): an ellipsoid, and a capsule
+// whose radius goes ra -> rb from a to b. The hypot sdEll / sdCap above stay as they are (the skull's mesh depends on them)
+const sdEllF = (x, y, z, cx, cy, cz, rx, ry, rz) => { const px = (x - cx) / rx, py = (y - cy) / ry, pz = (z - cz) / rz, k0 = Math.sqrt(px * px + py * py + pz * pz), k1 = Math.sqrt((px / rx) ** 2 + (py / ry) ** 2 + (pz / rz) ** 2); return k0 * (k0 - 1) / (k1 || 1e-9); };
+const sdConeF = (x, y, z, a, b, ra, rb) => { const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], t = clamp(((x - a[0]) * bx + (y - a[1]) * by + (z - a[2]) * bz) / (bx * bx + by * by + bz * bz), 0, 1);
+  const dx = x - a[0] - bx * t, dy = y - a[1] - by * t, dz = z - a[2] - bz * t; return Math.sqrt(dx * dx + dy * dy + dz * dz) - (ra + (rb - ra) * t); };
+// a chain of tapered capsules through points [x, y, z, r]
+const sdChainF = (x, y, z, P) => { let d = Infinity; for (let i = 1; i < P.length; i++) d = Math.min(d, sdConeF(x, y, z, P[i - 1], P[i], P[i - 1][3], P[i][3])); return d; };
 // SKULL (a human skull at real size: 18.5 cm long, 14 cm wide, 21 cm from the crown to the chin), face to +z: the vault
 // and the face as smooth-joined ellipsoids and capsules, the eye sockets, the pear-shaped nose hole and the temple
 // hollows cut out; the lower jaw a separate field (a plate along the jaw's arch, the two rising branches, the chin);
@@ -18383,6 +18390,60 @@ function rabbitMesh(P) {
   g.add(b, tagMesh(G.tail.clone(), 'cap'), tagMesh(G.dots.clone(), 'label')); g.rotation.y = -0.55;
   return centreGroup(new THREE.Group().add(g));
 }
+// DINOSAUR (a toy figurine, facing +x): a T. REX 27 cm long standing on two legs with its tail tip on the floor (a
+// tripod), a big head with a mouth line, tiny arms, three toes; or a LONG-NECK (sauropod) 34 cm long on four column
+// legs, the neck up and the tail curving to the floor. One field each (sdEllF / sdConeF / sdChainF), mirror-symmetric
+// where the body is (z = |z| for the legs), eyes separate
+const DINO_ZONES = 'Zones colours: blue = the dinosaur, yellow = the eyes.';
+const DINO_DEF = { kind: 'trex' };
+const DINO_PRESETS = [['Dinosaur, T. rex', {}], ['Dinosaur, long neck', { kind: 'longneck' }]];
+const DINO_TABS = [{ id: 'shape', name: 'Dinosaur', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['trex', 'T. rex'], ['longneck', 'Long neck (sauropod)']] }] }];
+const dinoWords = P => P.kind === 'longneck' ? 'A toy long-necked dinosaur (a sauropod) standing on four thick legs, its long neck raised and its long tail curving down to the ground.'
+  : 'A toy T. rex dinosaur standing on two strong legs, a big head with a wide mouth, tiny arms, its heavy tail reaching back to the ground.';
+const DINO_GEO = {};
+function dinoGeo(kind) {
+  if (DINO_GEO[kind]) return DINO_GEO[kind];
+  let f, lo, hi, eyes;
+  if (kind === 'longneck') {
+    const neck = [[0.045, 0.085, 0, 0.026], [0.085, 0.125, 0, 0.018], [0.105, 0.175, 0, 0.013], [0.115, 0.2, 0, 0.011]];
+    const tail = [[-0.05, 0.08, 0, 0.026], [-0.1, 0.065, 0.008, 0.018], [-0.15, 0.035, 0.03, 0.01], [-0.19, 0.008, 0.06, 0.005]];
+    f = (x, y, z) => { const za = Math.abs(z);
+      let d = sdEllF(x, y, z, 0, 0.072, 0, 0.065, 0.038, 0.036);
+      d = sdMin(d, sdChainF(x, y, z, neck), 0.018); d = sdMin(d, sdChainF(x, y, z, tail), 0.02);
+      d = sdMin(d, sdEllF(x, y, z, 0.128, 0.206, 0, 0.02, 0.011, 0.011), 0.008);   // the head
+      for (const lx of [0.038, -0.036]) d = sdMin(d, sdConeF(x, y, za, [lx, 0.065, 0.024], [lx + 0.004, 0.0, 0.026], 0.013, 0.012), 0.012);   // column legs
+      return sdMax(d, -y, 0.002); };
+    lo = [-0.215, -0.004, -0.05]; hi = [0.16, 0.228, 0.08];
+    eyes = [[0.136, 0.21, 0.0085], [0.136, 0.21, -0.0085]];
+  } else {
+    const tail = [[-0.035, 0.092, 0, 0.026], [-0.08, 0.075, 0, 0.019], [-0.125, 0.045, 0, 0.012], [-0.165, 0.012, 0, 0.006], [-0.175, 0.006, 0, 0.005]];
+    f = (x, y, z) => { const za = Math.abs(z);
+      let d = sdEllF(x, y, z, 0.002, 0.092, 0, 0.05, 0.034, 0.03);   // the body, level
+      d = sdMin(d, sdChainF(x, y, z, tail), 0.02);
+      d = sdMin(d, sdConeF(x, y, z, [0.04, 0.1, 0], [0.07, 0.118, 0], 0.021, 0.018), 0.012);   // the neck
+      d = sdMin(d, sdEllF(x, y, z, 0.092, 0.124, 0, 0.034, 0.017, 0.018), 0.012);   // the head
+      d = sdMin(d, sdEllF(x, y, z, 0.09, 0.108, 0, 0.03, 0.008, 0.015), 0.006);   // the lower jaw
+      // the mouth line: a 1.3 mm groove between the head and the jaw, front half
+      if (x > 0.07) d = sdMax(d, 0.0013 - Math.abs(y - 0.113 + 0.08 * (x - 0.07)), 0.0015);
+      // the legs: thick thigh, the shin back to the ankle, the foot forward on the floor with three toes
+      d = sdMin(d, sdConeF(x, y, za, [-0.004, 0.085, 0.022], [0.012, 0.052, 0.027], 0.018, 0.012), 0.012);
+      d = sdMin(d, sdConeF(x, y, za, [0.012, 0.052, 0.027], [-0.01, 0.016, 0.028], 0.01, 0.0075), 0.006);
+      d = sdMin(d, sdConeF(x, y, za, [-0.012, 0.01, 0.028], [0.018, 0.005, 0.03], 0.0085, 0.0062), 0.006);
+      let tg = Infinity; for (const a of [-0.45, 0, 0.45]) tg = Math.min(tg, sdConeF(x, y, za, [0.018, 0.0048, 0.03], [0.018 + 0.016 * Math.cos(a), 0.003, 0.03 + 0.016 * Math.sin(a)], 0.0045, 0.0028));
+      d = sdMin(d, tg, 0.004);
+      d = sdMin(d, sdConeF(x, y, za, [0.042, 0.082, 0.02], [0.058, 0.07, 0.024], 0.0045, 0.0035), 0.004);   // a tiny arm
+      return sdMax(d, -y, 0.002); };
+    lo = [-0.19, -0.004, -0.06]; hi = [0.135, 0.152, 0.06];
+    eyes = [[0.1, 0.133, 0.0155], [0.1, 0.133, -0.0155]];
+  }
+  // the long-neck has only big smooth parts: 2.6 mm (2.2 took 152 ms); the T. rex keeps 2.2 for its toes
+  const body = sdNets(f, lo, hi, kind === 'longneck' ? 0.0026 : 0.0022), eg = eyes.map(([x, y, z]) => new THREE.SphereGeometry(0.0042, 14, 10).translate(x, y, z));
+  return (DINO_GEO[kind] = { body, eyes: tcMerge(eg) });
+}
+function dinoMesh(P) {
+  const G = dinoGeo(P.kind === 'longneck' ? 'longneck' : 'trex'), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'glass'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.eyes.clone(), 'label')); g.rotation.y = -0.45; return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -18625,6 +18686,7 @@ const PROPS = {
   accordion: Object.assign(mkShape('accordion', ACC_DEF, ACC_PRESETS, ACC_TABS, accordionMesh, meshExtent(accordionMesh), accWords, () => false, ACC_ZONES), { view: [26, 12] }),
   saxophone: Object.assign(mkShape('saxophone', SAX_DEF, SAX_PRESETS, SAX_TABS, saxophoneMesh, meshExtent(saxophoneMesh), saxWords, () => false, SAX_ZONES), { view: [24, 8] }),
   skull: Object.assign(mkShape('skull', SKL_DEF, SKL_PRESETS, SKL_TABS, skullMesh, meshExtent(skullMesh), sklWords, () => false, SKL_ZONES), { view: [32, 10] }),
+  dinosaur: Object.assign(mkShape('dinosaur', DINO_DEF, DINO_PRESETS, DINO_TABS, dinoMesh, meshExtent(dinoMesh), dinoWords, () => false, DINO_ZONES), { view: [15, 20] }),
   rabbit: Object.assign(mkShape('rabbit', RABBIT_DEF, RABBIT_PRESETS, RABBIT_TABS, rabbitMesh, meshExtent(rabbitMesh), rabbitWords, () => false, RABBIT_ZONES), { view: [20, 20] }),
   frog: Object.assign(mkShape('frog', FROG_DEF, FROG_PRESETS, FROG_TABS, frogMesh, meshExtent(frogMesh), frogWords, () => false, FROG_ZONES), { view: [20, 25] }),
   driftwood: Object.assign(mkShape('driftwood', DRIFT_DEF, DRIFT_PRESETS, DRIFT_TABS, driftMesh, meshExtent(driftMesh), driftWords, () => false, DRIFT_ZONES), { view: [25, 35] }),
@@ -19039,6 +19101,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   skull: 'skull skulls skeleton bone bones head cranium jaw teeth halloween pirate spooky anatomy still life memento mori',
   tyrestack: 'tyre tyres tire tires wheel wheels rim alloy car garage rubber tread stack',
   acorn: 'acorn acorns oak nut nuts seed autumn fall forest woodland still life squirrel',
+  dinosaur: 'dinosaur dinosaurs dino t rex trex tyrannosaurus sauropod brontosaurus diplodocus long neck toy figurine prehistoric jurassic',
   rabbit: 'rabbit rabbits bunny bunnies hare animal figurine easter pet cute ears garden statue',
   frog: 'frog frogs toad animal figurine pond amphibian garden statue ornament cute',
   driftwood: 'driftwood drift wood log branch stick sticks beach weathered wood decor natural',
@@ -19255,7 +19318,7 @@ const CATS = [
     ['grandfatherclock', 'Grandfather clock', 'live'], ['cuckooclock', 'Cuckoo clock', 'live'], ['mantelclock', 'Mantel clock', 'live'], ['watchbench', 'Watchmaker bench', 'live'], ['clockgears', 'Clock gears', 'live']] },
   { id: 'toys', grp: 'story', name: 'Toys & sport', note: 'Balls with real seams, weights, a skateboard and wooden toy blocks.', props: [
     ['ball', 'Ball', 'live'], ['weights', 'Weights', 'live'], ['skateboard', 'Skateboard', 'live'], ['blocks', 'Toy blocks', 'live'],
-    ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live'], ['paperplane', 'Paper plane', 'live'], ['toyrobot', 'Toy robot', 'live'], ['toyrocket', 'Toy rocket', 'live']] },
+    ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live'], ['paperplane', 'Paper plane', 'live'], ['toyrobot', 'Toy robot', 'live'], ['toyrocket', 'Toy rocket', 'live'], ['dinosaur', 'Toy dinosaur', 'live']] },
   { id: 'music', grp: 'story', name: 'Music', note: 'A guitar with true fret spacing, a microphone on its stand, drums and a record player.', props: [
     ['guitar', 'Guitar', 'live'], ['ukulele', 'Ukulele', 'live'], ['accordion', 'Accordion', 'live'], ['saxophone', 'Saxophone', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['turntable', 'Record player', 'live'],
     ['trumpet', 'Trumpet', 'live'], ['tambourine', 'Tambourine', 'live'], ['maracas', 'Maracas', 'live'], ['harmonica', 'Harmonica', 'live']] },
