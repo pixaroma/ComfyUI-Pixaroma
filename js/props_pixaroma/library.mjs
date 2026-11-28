@@ -17526,8 +17526,18 @@ const sdMax = (a, b, k) => -sdMin(-a, -b, k);
 const sdEllF = (x, y, z, cx, cy, cz, rx, ry, rz) => { const px = (x - cx) / rx, py = (y - cy) / ry, pz = (z - cz) / rz, k0 = Math.sqrt(px * px + py * py + pz * pz), k1 = Math.sqrt((px / rx) ** 2 + (py / ry) ** 2 + (pz / rz) ** 2); return k0 * (k0 - 1) / (k1 || 1e-9); };
 const sdConeF = (x, y, z, a, b, ra, rb) => { const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], t = clamp(((x - a[0]) * bx + (y - a[1]) * by + (z - a[2]) * bz) / (bx * bx + by * by + bz * bz), 0, 1);
   const dx = x - a[0] - bx * t, dy = y - a[1] - by * t, dz = z - a[2] - bz * t; return Math.sqrt(dx * dx + dy * dy + dz * dz) - (ra + (rb - ra) * t); };
+// an EXACT round cone (Inigo Quilez's: the hull of the end spheres, its side tangent to both). Use it for chains of
+// many short TAPERED segments: sdConeF's end sphere bulges ~0.1-0.2 mm past the next, thinner segment, a faint ring
+// at every joint (the cow's / horse's legs, 11-28); round cones through shared spheres meet seamlessly. |ra - rb| <
+// the segment's length
+const sdRConeF = (x, y, z, a, b, ra, rb) => { const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], l2 = bx * bx + by * by + bz * bz, rr = ra - rb, a2 = l2 - rr * rr, il2 = 1 / l2;
+  const px = x - a[0], py = y - a[1], pz = z - a[2], yy = px * bx + py * by + pz * bz, zz = yy - l2, qx = px * l2 - bx * yy, qy = py * l2 - by * yy, qz = pz * l2 - bz * yy, x2 = qx * qx + qy * qy + qz * qz, y2 = yy * yy * l2, z2 = zz * zz * l2;
+  const k = Math.sign(rr) * rr * rr * x2;
+  if (Math.sign(zz) * a2 * z2 > k) return Math.sqrt(x2 + z2) * il2 - rb;
+  if (Math.sign(yy) * a2 * y2 < k) return Math.sqrt(x2 + y2) * il2 - ra;
+  return (Math.sqrt(x2 * a2 * il2) + yy * rr) * il2 - ra; };
 // a chain of tapered capsules through points [x, y, z, r]
-const sdChainF = (x, y, z, P) => { let d = Infinity; for (let i = 1; i < P.length; i++) d = Math.min(d, sdConeF(x, y, z, P[i - 1], P[i], P[i - 1][3], P[i][3])); return d; };
+const sdChainF =(x, y, z, P) => { let d = Infinity; for (let i = 1; i < P.length; i++) d = Math.min(d, sdConeF(x, y, z, P[i - 1], P[i], P[i - 1][3], P[i][3])); return d; };
 // SKULL (a human skull at real size: 18.5 cm long, 14 cm wide, 21 cm from the crown to the chin), face to +z: the vault
 // and the face as smooth-joined ellipsoids and capsules, the eye sockets, the pear-shaped nose hole and the temple
 // hollows cut out; the lower jaw a separate field (a plate along the jaw's arch, the two rising branches, the chin);
@@ -19709,6 +19719,80 @@ function owlMesh(P) {
   for (const pts of G.toes) g.add(gaTube(pts, t => 0.0023 * (1 - 0.45 * t), 8, COL.label, 16));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
+// COW (a Holstein figurine standing, facing +x, 21 cm long; or a CALF: no horns or udder, the head 1.2 x, legs a
+// little longer, then 0.7 x): one field: barrel + chest + rump with hip bones, a short thick neck with a dewlap, the
+// head (skull, face, a broad muzzle), ears out sideways (flat leaves, round 1.6 mm edges), sturdy legs resampled along
+// curves, an udder with four teats, a thin tail ending in a tuft. Coloured per vertex: the coat, blobby PATCHES (two
+// octaves of noise), the pink muzzle and udder, the hooves. Horns (tapered tubes) and eyes separate
+const COW_ZONES = 'Zones colours: blue = the coat, green = the patches, red = the muzzle and udder, yellow = the horns and hooves, purple = the eyes.';
+const COW_DEF = { kind: 'cow' };
+const COW_PRESETS = [['Cow', {}], ['Calf', { kind: 'calf' }]];
+const COW_TABS = [{ id: 'shape', name: 'Cow', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['cow', 'Cow'], ['calf', 'Calf']] }] }];
+const cowWords = P => P.kind === 'calf' ? 'A calf figurine standing: a young spotted cow with a big head, floppy ears out to the sides, a pink muzzle and thin legs.'
+  : 'A cow figurine standing: a black and white spotted dairy cow with small curved horns, ears out to the sides, a broad pink muzzle, an udder, a thin tail with a tuft and sturdy legs on hooves.';
+const COW_GEO = {};
+function cowGeo(calf) {
+  const key = calf ? 'calf' : 'cow'; if (COW_GEO[key]) return COW_GEO[key];
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), LIFT = calf ? 0.007 : 0, HS = calf ? 1.2 : 1, HC = [0.064, 0.106];
+  const curveD = (P0, N, scaleY = 1) => { const P = P0.map(q => [q[0], q[1] * scaleY, q[2], q[3]]), cv = new THREE.CatmullRomCurve3(P.map(q => V3(q[0], q[1], q[2]))), R = [], lo = [1, 1, 1], hi = [-1, -1, -1];
+    for (let i = 0; i <= N; i++) { const s = i / N * (P.length - 1), i0 = Math.min(P.length - 2, Math.floor(s)), r = P[i0][3] + (P[i0 + 1][3] - P[i0][3]) * (s - i0), c = cv.getPoint(i / N);
+      R.push([c.x, c.y, c.z, r]); [c.x, c.y, c.z].forEach((v, a) => { lo[a] = Math.min(lo[a], v - r); hi[a] = Math.max(hi[a], v + r); }); }
+    const SB = R.map((b, i) => { if (!i) return null; const a = R[i - 1]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, Math.sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 + (b[2] - a[2]) ** 2) / 2 + Math.max(a[3], b[3])]; });
+    return (x, y, z) => { const dx = Math.max(lo[0] - x, 0, x - hi[0]), dy = Math.max(lo[1] - y, 0, y - hi[1]), dz = Math.max(lo[2] - z, 0, z - hi[2]), out = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (out > 0.012) return out; let d = Infinity;
+      for (let i = 1; i < R.length; i++) { const B = SB[i], ex = x - B[0], ey = y - B[1], ez = z - B[2]; if (Math.sqrt(ex * ex + ey * ey + ez * ez) - B[3] >= d) continue; d = Math.min(d, sdRConeF(x, y, z, R[i - 1], R[i], R[i - 1][3], R[i][3])); } return d; }; };   // exact round cones: no joint rings
+  const LS = (0.075 + LIFT) / 0.075;
+  const frontLeg = curveD([[0.04, 0.075, 0.016, 0.0118], [0.042, 0.045, 0.0165, 0.0086], [0.043, 0.02, 0.0165, 0.0068], [0.044, 0.005, 0.0165, 0.0075]], 14, LS);
+  const hindLeg = curveD([[-0.042, 0.08, 0.017, 0.0142], [-0.046, 0.05, 0.017, 0.0095], [-0.051, 0.033, 0.017, 0.0072], [-0.048, 0.015, 0.0165, 0.0066], [-0.047, 0.005, 0.0165, 0.0075]], 16, (0.08 + LIFT) / 0.08);
+  const tailD = curveD([[-0.067, 0.104, 0, 0.0034], [-0.072, 0.08, 0, 0.0026], [-0.071, 0.052, 0, 0.0024]], 10);
+  // an ear: a flat leaf out sideways (along u, across w, thick along n = up)
+  const u = V3(-0.15, 0.08, 1).normalize(), n = V3(0, 1, 0); n.addScaledVector(u, -n.dot(u)).normalize(); const w = u.clone().cross(n), eb = V3(0.069, 0.118, 0.011);
+  const HB = [0.052, 0.07, 0, 0.115, 0.135, 0.036];
+  const headF = (x, y, z) => { const h0 = Math.max(HB[0] - x, 0, x - HB[3]), h1 = Math.max(HB[1] - y, 0, y - HB[4]), h2 = Math.max(z - HB[5], 0), hb = Math.sqrt(h0 * h0 + h1 * h1 + h2 * h2);
+    if (hb > 0.02) return hb - 0.003;
+    let d = sdMin(sdEllF(x, y, z, 0.073, 0.114, 0, 0.0145, 0.0142, 0.0128), sdConeF(x, y, z, [0.076, 0.112, 0], [0.095, 0.095, 0], 0.0122, 0.0106), 0.007);   // skull + face
+    d = sdMin(d, sdEllF(x, y, z, 0.098, 0.091, 0, 0.0108, 0.0096, 0.0118), 0.005);   // the broad muzzle
+    const ex = x - eb.x, ey = y - eb.y, ez = z - eb.z, ea = ex * u.x + ey * u.y + ez * u.z, t = clamp(ea / 0.017, 0, 1), eb2 = ex * w.x + ey * w.y + ez * w.z, en = ex * n.x + ey * n.y + ez * n.z;
+    const pa = ea - t * 0.017, wd = Math.sqrt(pa * pa + eb2 * eb2), R = 0.0021 + 0.0048 * Math.sin(Math.PI * (0.2 + 0.8 * t)), q = Math.max(wd - (R - 0.0019), 0);
+    return sdMin(d, Math.sqrt(q * q + en * en) - 0.0019, 0.003); };   // an ear (edge radius 1.9 mm = 1 cell)
+  const BB = [-0.072, 0.048, 0, 0.074, 0.124, 0.032];
+  const parts = (x, y0, z, z0) => { const y = y0 - LIFT, b0 = Math.max(BB[0] - x, 0, x - BB[3]), b1 = Math.max(BB[1] - y, 0, y - BB[4]), b2 = Math.max(z - BB[5], 0), bb = Math.sqrt(b0 * b0 + b1 * b1 + b2 * b2);
+    let body = bb - 0.005, udder = 1;
+    if (bb <= 0.022) { body = sdMin(sdEllF(x, y, z, 0, 0.087, 0, 0.058, 0.03, 0.03), sdEllF(x, y, z, 0.04, 0.086, 0, 0.026, 0.03, 0.027), 0.016);
+      body = sdMin(body, sdEllF(x, y, z, -0.045, 0.091, 0, 0.025, 0.028, 0.028), 0.012);   // the rump
+      body = sdMin(body, sdEllF(x, y, z, -0.046, 0.112, 0.016, 0.009, 0.007, 0.008), 0.006);   // a hip bone
+      body = sdMin(body, sdConeF(x, y, z, [0.048, 0.094, 0], [0.066, 0.108, 0], 0.019, 0.0145), 0.01);   // the neck
+      body = sdMin(body, sdEllF(x, y, z, 0.056, 0.074, 0, 0.014, 0.014, 0.008), 0.008);   // the dewlap
+      if (!calf) { udder = sdMin(sdEllF(x, y, z, -0.022, 0.057, 0, 0.017, 0.011, 0.0135), Math.min(sdConeF(x, y, z, [-0.029, 0.05, 0.0062], [-0.03, 0.041, 0.0065], 0.0024, 0.0017), sdConeF(x, y, z, [-0.015, 0.05, 0.0062], [-0.015, 0.041, 0.0065], 0.0024, 0.0017)), 0.002); } }
+    const head = headF(HC[0] + (x - HC[0]) / HS, HC[1] + (y - HC[1]) / HS, z / HS) * HS;
+    let tail = tailD(x, y, z0);
+    const tb = sdEllF(x, y, z0, -0.071, 0.046, 0, 0.0045, 0.0095, 0.0045); if (tb < 0.01) tail = Math.min(tail, tb - (tb > -0.006 ? 0.0012 * Math.abs(trNoise3(x * 140, y * 50, z0 * 140, 61)) : 0));   // the tuft
+    return { body, udder, head, tail, legs: Math.min(frontLeg(x, y0, z), hindLeg(x, y0, z)) }; };
+  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(sdMin(sdMin(q.body, q.legs, 0.007), q.udder, 0.005), q.head, 0.008), q.tail, 0.004), -y, 0.0015); };
+  // grid 1.9 mm (the thinnest part is a 6.6 mm leg; 1.7 mm took 165-175 ms)
+  const body = sdNets(f, [-0.088, -0.004, -0.044], [0.12, 0.158 + LIFT, 0.044], 0.0019), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), z = Math.abs(z0), q = parts(x, y, z, z0), m = Math.min(q.body, q.udder, q.head, q.tail, q.legs);
+    const hx = HC[0] + (x - HC[0]) / HS;
+    let k = COL.glass;
+    if (q.legs <= m + 1e-9 && y < 0.009) k = COL.label;   // a hoof
+    else if (q.udder <= m + 1e-9 || (q.head <= m + 1e-9 && hx > 0.093)) k = COL.cap;   // the udder, the pink muzzle
+    else if (trNoise3(x * 24 + 7, y * 24, z0 * 24, 62) + 0.45 * trNoise3(x * 60, y * 60 + 5, z0 * 60, 63) > 0.16) k = COL.foot;   // a patch (big, like a Holstein's)
+    col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const at = (x, y) => V3(HC[0] + (x - HC[0]) * HS, HC[1] + (y - HC[1]) * HS + LIFT, 0);
+  const hc = at(0.078, 0.112), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.4, 0.3, 0.87 * s).normalize(); let a = 0, b = 0.04;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
+    const c = hc.clone().addScaledVector(e, a - 0.0012); return new THREE.SphereGeometry(0.003 * HS, 12, 9).translate(c.x, c.y, c.z); }));
+  const horns = calf ? [] : [-1, 1].map(s => [[0.071, 0.124, 0.007], [0.071, 0.128, 0.015], [0.074, 0.134, 0.0205], [0.079, 0.138, 0.022]].map(q => V3(q[0], q[1], s * q[2])));
+  return (COW_GEO[key] = { body, eyes, horns });
+}
+function cowMesh(P) {
+  const calf = P.kind === 'calf', G = cowGeo(calf), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
+  for (const pts of G.horns) g.add(gaTube(pts, t => 0.0028 * (1 - 0.7 * t), 10, COL.label, 18));
+  g.rotation.y = -0.5; if (calf) g.scale.setScalar(0.7);
+  return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -20035,6 +20119,7 @@ const PROPS = {
   dog: Object.assign(mkShape('dog', DOG_DEF, DOG_PRESETS, DOG_TABS, dogMesh, meshExtent(dogMesh), dogWords, () => false, DOG_ZONES), { view: [30, 12] }),
   horse: Object.assign(mkShape('horse', EQUINE_DEF, EQUINE_PRESETS, EQUINE_TABS, horseMesh, meshExtent(horseMesh), equineWords, () => false, EQUINE_ZONES), { view: [30, 10] }),
   owl: Object.assign(mkShape('owl', OWL_DEF, OWL_PRESETS, OWL_TABS, owlMesh, meshExtent(owlMesh), owlWords, () => false, OWL_ZONES), { view: [25, 10] }),
+  cow: Object.assign(mkShape('cow', COW_DEF, COW_PRESETS, COW_TABS, cowMesh, meshExtent(cowMesh), cowWords, () => false, COW_ZONES), { view: [30, 10] }),
   seahorse: Object.assign(mkShape('seahorse', HORSE_DEF, HORSE_PRESETS, HORSE_TABS, seahorseMesh, meshExtent(seahorseMesh), horseWords, () => false, HORSE_ZONES), { view: [25, 10] }),
   jellyfish: Object.assign(mkShape('jellyfish', JELLY_DEF, JELLY_PRESETS, JELLY_TABS, jellyMesh, meshExtent(jellyMesh), jellyWords, () => false, JELLY_ZONES), { view: [20, 15] }),
   shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
@@ -20476,6 +20561,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dog: 'dog dogs puppy pup doggy hound labrador pet sitting collar animal figurine ornament',
   horse: 'horse horses pony foal stallion mare unicorn horn mane farm animal fantasy figurine',
   owl: 'owl owls owlet horned eagle bird night wise log perch woodland autumn halloween figurine',
+  cow: 'cow cows calf cattle holstein dairy milk farm animal spotted bull horns udder moo figurine',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -20605,7 +20691,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
