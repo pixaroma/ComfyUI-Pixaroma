@@ -8063,10 +8063,10 @@ function skateMesh(P) {
     add(sfBox(0.075, 0.007, 0.055, x0, yBase, 0, 'label', 0.0015));
     add(tagMesh(new THREE.CylinderGeometry(0.012, 0.014, yBase - yAx + 0.003, 16).translate(x0, (yBase + yAx) / 2, 0), 'cap'));
     const hg = new THREE.CylinderGeometry(0.0095, 0.0095, 0.135, 20, 1); hg.rotateX(Math.PI / 2); hg.translate(x0, yAx, 0); add(tagMesh(hg, 'label'));
-    const ax = new THREE.CylinderGeometry(0.004, 0.004, 0.21, 10, 24); ax.rotateX(Math.PI / 2); ax.translate(x0, yAx, 0); add(tagMesh(ax, 'label'));
+    const ax = new THREE.CylinderGeometry(0.004, 0.004, 0.214, 10, 24); ax.rotateX(Math.PI / 2); ax.translate(x0, yAx, 0); add(tagMesh(ax, 'label'));   // its ends 2 mm past the hubs' outer faces (not flush: two flat faces in one plane flicker)
     for (const sz of [-1, 1]) { const zc = sz * 0.087, wp = [[0.004, -0.017], [rw - 0.006, -0.017], [rw - 0.0015, -0.014], [rw, -0.008], [rw, 0.008], [rw - 0.0015, 0.014], [rw - 0.006, 0.017], [0.004, 0.017]];
       const wg = new THREE.LatheGeometry(wp.map(([r, y]) => new THREE.Vector2(r, y)), 40); wg.rotateX(Math.PI / 2); wg.translate(x0, yAx, zc); add(tagMesh(wg, 'foot'));
-      const hub = new THREE.CylinderGeometry(0.011, 0.011, 0.03, 20); hub.rotateX(Math.PI / 2); hub.translate(x0, yAx, zc); add(tagMesh(hub, 'cap')); }
+      const hub = new THREE.CylinderGeometry(0.011, 0.011, 0.036, 20); hub.rotateX(Math.PI / 2); hub.translate(x0, yAx, zc); add(tagMesh(hub, 'cap')); }   // the hub (bearing core) 1 mm proud of both wheel faces (0.03 long it lay inside the 0.034 wheel, 1 % seen)
     for (const bx of [-0.026, 0.026]) for (const bz of [-0.02, 0.02]) { const b = new THREE.CylinderGeometry(0.0045, 0.0045, 0.003, 12); b.translate(x0 + bx, yBase + 0.006 + T + 0.001, bz); add(tagMesh(b, 'label')); } }
   return centreGroup(new THREE.Group().add(g));
 }
