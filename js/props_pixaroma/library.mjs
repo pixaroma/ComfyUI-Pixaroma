@@ -10054,6 +10054,54 @@ function excavMesh() {
   for (let k = 0; k < 5; k++) add(sfBox(0.24, 0.1, 0.1, 5.92, 0.03, -0.25 + (k - 2) * 0.2, 'label', 0.03));   // teeth, in from the bucket's rounded corners
   return centreGroup(new THREE.Group().add(g));
 }
+// SUBMARINE (REAL sizes, nose toward +x). A research submersible 5 m long: a round hull 1.6 m across standing on two
+// skids, a clear dome at the front behind a ring, a hatch tower on top, two side thrusters, cross tail fins and a ducted
+// propeller. A military submarine 60 m long: a cigar hull 6.6 m across on three keel blocks, the sail (fin) with its dive
+// planes and a periscope, cross-shaped tail fins and a seven-blade propeller
+const SUB_ZONES = 'Zones colours: red = the hull, sail and fins, blue = the glass dome, yellow = the metal parts (propeller, rings, hatch, periscope, thrusters), green = the skids and keel blocks, purple = the lights.';
+const SUB_DEF = { kind: 'mini' };
+const SUB_PRESETS = [['Research submarine', {}], ['Military submarine', { kind: 'navy' }]];
+const SUB_TABS = [{ id: 'shape', name: 'Submarine', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['mini', 'Research submersible (5 m)'], ['navy', 'Military submarine (60 m)']] }] }];
+const subWords = P => P.kind === 'navy' ? 'A long military submarine resting on keel blocks: a cigar-shaped hull, a tall sail (fin) with dive planes and a periscope, cross-shaped tail fins and a seven-blade propeller.' : 'A small research submarine (submersible) standing on two skids: a round hull, a clear glass dome at the front, a hatch on top, side thrusters, tail fins and a ducted propeller.';
+function subMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  // a hull of revolution along x: prof(x) = radius, sampled from the stern tip x0 to the bow tip x1, closed at both ends
+  const hull = (x0, x1, yA, prof, n) => { const pts = [new THREE.Vector2(0, x0)]; for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n; pts.push(new THREE.Vector2(Math.max(prof(x), 0.001), x)); } pts.push(new THREE.Vector2(0, x1));
+    return add(tagMesh(new THREE.LatheGeometry(pts, 48).rotateZ(-Math.PI / 2).translate(0, yA, 0), 'cap')); };
+  const xcyl = (r0, r1, len, x, y, z, zone, seg) => add(tagMesh(new THREE.CylinderGeometry(r0, r1, len, seg || 20).rotateZ(Math.PI / 2).translate(x, y, z), zone));   // along x: r0 at -x, r1 at +x
+  const ring = (R, t, x, y, z, zone) => add(tagMesh(new THREE.TorusGeometry(R, t, 12, 48).rotateY(Math.PI / 2).translate(x, y, z), zone));
+  const blades = (n, x, y, rIn, rOut, chord, thick, pitch, zone) => { for (let k = 0; k < n; k++) add(tagMesh(new THREE.BoxGeometry(thick, rOut - rIn, chord).rotateY(pitch).translate(0, (rIn + rOut) / 2, 0).rotateX(k * 2 * Math.PI / n).translate(x, y, 0), zone)); };
+  if (P.kind === 'navy') {
+    const R = 3.3, yA = 1.2 + R;   // the axis 4.5 m up: the hull's keel 1.2 m over the floor, on the blocks
+    hull(-30, 30, yA, x => x > 20 ? R * Math.sqrt(Math.max(0, 1 - ((x - 20) / 10) ** 2)) : x < -12 ? R * (1 - 0.85 * Math.pow((-12 - x) / 18, 1.8)) : R, 90);
+    for (const x of [-15, 0, 15]) add(sfBox(1.5, 1.7, 2.2, x, 0, 0, 'foot', 0.05));   // keel blocks (top 1.7, 35-50 cm into the round bottom)
+    add(ofLoft(40, t => [10 + 7 * t, 0.9 * Math.sqrt(Math.max(0, Math.sin(Math.PI * Math.pow(t, 0.62)))), yA + R - 0.3, yA + R + 4.4, 0.3], COL.cap, 32));   // the sail, a teardrop in plan, 30 cm into the hull's top
+    for (const s of [-1, 1]) add(sfBox(1.6, 0.22, 2.8, 14.6, yA + R + 2.9, s * 1.4, 'cap', 0.1));   // the sail's dive planes, each from its centre line (one box through it had no corner inside the sail: float_audit saw it loose)
+    add(tagMesh(new THREE.CylinderGeometry(0.15, 0.15, 1.8, 14).translate(13.2, yA + R + 4.9, 0), 'label'));   // the periscope (from 0.5 m inside the sail's top)
+    add(sfBox(3.0, 7.4, 0.35, -26.2, yA - 3.7, 0, 'cap', 0.15)); add(sfBox(3.0, 0.35, 7.4, -26.2, yA - 0.175, 0, 'cap', 0.15));   // the cross tail fins (rudders + planes)
+    xcyl(0.25, 0.55, 1.4, -30.5, yA, 0, 'label');   // the propeller hub, its wide end 20 cm inside the hull's stern
+    blades(7, -30.6, yA, 0.3, 2.2, 0.75, 0.14, 0.6, 'label');
+  } else {
+    const R = 0.8, yA = 1.15;   // the axis 1.15 m up: the hull's bottom 35 cm over the floor, on the skid struts
+    hull(-2.5, 1.2, yA, x => x < -0.9 ? R * (0.3 + 0.7 * Math.sin(Math.PI / 2 * (x + 2.5) / 1.6)) : R, 60);   // a 1.6 m tail taper (1.2 m to 42 % read as a blunt barrel)
+    add(tagMesh(new THREE.SphereGeometry(0.77, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2).rotateZ(-Math.PI / 2).translate(1.18, yA, 0), 'glass'));   // the clear dome
+    ring(0.79, 0.07, 1.2, yA, 0, 'label');   // the ring holding it
+    for (const s of [-1, 1]) { add(sfBox(4.0, 0.12, 0.14, -0.4, 0, s * 0.55, 'foot', 0.05));   // a skid
+      for (const x of [-1.2, 0.6]) add(sfBox(0.12, 0.55, 0.12, x, 0.08, s * 0.5, 'foot', 0.03));   // its struts, 7 cm up into the hull's round bottom (at x -1.5 the taper left a 2 cm gap)
+      add(tagMesh(new THREE.TorusGeometry(0.15, 0.03, 10, 32).translate(0.2, yA + 0.1, s * 0.775), 'label'));   // a porthole ring
+      add(tagMesh(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 24).rotateX(Math.PI / 2).translate(0.2, yA + 0.1, s * 0.775), 'glass'));   // its glass
+      add(tagMesh(new THREE.CylinderGeometry(0.07, 0.07, 0.1, 16).rotateZ(Math.PI / 2).translate(1.2, yA + 0.45, s * 0.6), 'liquid'));   // a light on the ring
+      xcyl(0.2, 0.2, 0.6, -1.55, yA - 0.1, s * 0.97, 'label');   // a side thruster
+      add(sfBox(0.3, 0.1, 0.36, -1.55, yA - 0.15, s * 0.76, 'label', 0.03)); }   // its arm into the hull
+    add(tagMesh(new THREE.CylinderGeometry(0.34, 0.4, 0.5, 28).translate(-0.3, yA + R + 0.13, 0), 'cap'));   // the hatch tower, 12 cm into the hull's top
+    add(tagMesh(new THREE.CylinderGeometry(0.37, 0.37, 0.06, 28).translate(-0.3, yA + R + 0.41, 0), 'label'));   // its hatch lid
+    for (const s of [-1, 1]) { add(sfBox(0.55, 0.75, 0.06, -2.15, s > 0 ? yA : yA - 0.75, 0, 'cap', 0.03)); add(sfBox(0.55, 0.06, 0.75, -2.15, yA - 0.03, s * 0.375, 'cap', 0.03)); }   // the cross tail fins, each from the axis out (75 cm: 60 cm ones hid behind the hull)
+    xcyl(0.08, 0.12, 0.3, -2.6, yA, 0, 'label', 16);   // the propeller hub, from inside the hull's stern face
+    blades(4, -2.65, yA, 0.06, 0.355, 0.12, 0.03, 0.6, 'label');   // the blades, out into the duct (its tube from 0.33)
+    ring(0.37, 0.04, -2.65, yA, 0, 'label');   // the duct
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -22995,6 +23043,7 @@ const PROPS = {
   taco: mkShape('taco', TACO_DEF, TACO_PRESETS, TACO_TABS, tacoMesh, meshExtent(tacoMesh), tacoWords, () => false, TACO_ZONES),
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
+  submarine: mkShape('submarine', SUB_DEF, SUB_PRESETS, SUB_TABS, subMesh, meshExtent(subMesh), subWords, () => false, SUB_ZONES),
   gnome: Object.assign(mkShape('garden gnome', GNOME_DEF, GNOME_PRESETS, GNOME_TABS, gnomeMesh, meshExtent(gnomeMesh), gnomeWords, () => false, GNOME_ZONES), { view: [35, 12] }),
   paperstack: mkShape('paper stack', PAP_DEF, PAP_PRESETS, PAP_TABS, paperStackMesh, meshExtent(paperStackMesh), paperStackWords, () => false, OFFICE_ZONES),
   racket: Object.assign(mkShape('racket', RKT_DEF, RKT_PRESETS, RKT_TABS, racketMesh, meshExtent(racketMesh), racketWords, () => false, SPORT_ZONES), { view: [20, 55] }),
@@ -23419,6 +23468,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   bacon: 'bacon strips rasher breakfast crispy pork meat food',
   sailboat: 'sailboat sail boat yacht sailing dinghy mast sails regatta sea lake',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
+  submarine: 'submarine sub submersible underwater ocean sea deep sea navy military research vessel u-boat',
   sloth: 'sloth hanging branch upside down slow lazy rainforest jungle claws cute animal figurine stand',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
@@ -23567,8 +23617,8 @@ const CATS = [
     ['piano', 'Piano', 'live'], ['pianobench', 'Piano bench', 'live'], ['violin', 'Violin', 'live'], ['musicstand', 'Music stand', 'live'], ['metronome', 'Metronome', 'live']] },
   { id: 'holiday', grp: 'story', name: 'Holidays', note: 'Christmas tree, snowman, pumpkin, wreath and Easter basket at real sizes.', props: [
     ['xmastree', 'Christmas tree', 'live'], ['snowman', 'Snowman', 'live'], ['pumpkin', 'Pumpkin', 'live'], ['skull', 'Skull', 'live'], ['wreath', 'Wreath', 'live'], ['easter', 'Easter basket', 'live']] },
-  { id: 'boats', grp: 'story', name: 'Boats & nautical', note: 'Rowing boat and canoe on trestles, sailing dinghy, life ring, anchor and ship wheel at real sizes.', props: [
-    ['boat', 'Boat', 'live'], ['sailboat', 'Sailing dinghy', 'live'], ['lifering', 'Life ring', 'live'], ['anchor', 'Anchor', 'live'], ['shipwheel', 'Ship wheel', 'live']] },
+  { id: 'boats', grp: 'story', name: 'Boats & nautical', note: 'Rowing boat and canoe on trestles, sailing dinghy, submarine, life ring, anchor and ship wheel at real sizes.', props: [
+    ['boat', 'Boat', 'live'], ['sailboat', 'Sailing dinghy', 'live'], ['submarine', 'Submarine', 'live'], ['lifering', 'Life ring', 'live'], ['anchor', 'Anchor', 'live'], ['shipwheel', 'Ship wheel', 'live']] },
   { id: 'lab', grp: 'story', name: 'Science lab', note: 'A microscope, test tubes in a rack, flasks and a beaker, a Bunsen burner under a tripod and a brass armillary sphere.', props: [
     ['microscope', 'Microscope', 'live'], ['testtubes', 'Test tubes', 'live'], ['flasks', 'Lab glassware', 'live'], ['bunsen', 'Bunsen burner', 'live'], ['armillary', 'Armillary sphere', 'live'], ['brain', 'Brain', 'live']] },
   { id: 'games', grp: 'story', name: 'Games', note: 'A Staunton chess set, an 8-ft pool table, a regulation dartboard with darts, cards with poker chips, and dice.', props: [
