@@ -10533,6 +10533,37 @@ function fplMesh(P) {
     if (P.fire === 'lit') for (const [x, z, h] of [[0, -0.02, 0.32], [-0.12, 0.01, 0.22], [0.12, -0.05, 0.24], [-0.05, -0.07, 0.2], [0.07, 0.03, 0.18]]) add(tagMesh(new THREE.ConeGeometry(0.06, h, 12).translate(x, 0.21 + h / 2, z), 'glass')); }   // flames, from inside the logs, under the opening's top (0.74)
   return centreGroup(new THREE.Group().add(g));
 }
+// DOLLHOUSE (REAL size, a wooden toy house 62 cm wide, 34 deep, 88 tall to the ridge, open at the front (+z) to show
+// four rooms): a base plate, back and side walls, a middle floor, an inner wall per floor, the ceiling, front and back
+// gables (the attic closed), a gabled roof with eaves, windows on the back and sides, a door, a chimney standing on the
+// ceiling up through the roof, a little table downstairs and a bed upstairs
+const DOLL_ZONES = 'Zones colours: red = the walls and gables, green = the roof and the base, yellow = the floors and inner walls, blue = the windows, purple = the door and the furniture.';
+const DOLL_DEF = {};
+const DOLL_PRESETS = [['Dollhouse', {}]];
+const DOLL_TABS = [{ id: 'shape', name: 'Dollhouse', rows: [] }];
+const dollWords = () => 'A wooden toy dollhouse open at the front: four small rooms on two floors with tiny furniture, windows, a door, a pitched roof with a chimney.';
+function dollMesh() {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  add(sfBox(0.62, 0.02, 0.34, 0, 0, 0, 'foot', 0.004));   // the base plate
+  add(sfBox(0.6, 0.6, 0.012, 0, 0.02, -0.144, 'cap', 0.002));   // the back wall (z -0.15 .. -0.138)
+  for (const s of [-1, 1]) add(sfBox(0.012, 0.6, 0.3, s * 0.294, 0.02, 0, 'cap', 0.002));   // the side walls
+  add(sfBox(0.576, 0.012, 0.288, 0, 0.31, 0.006, 'label', 0.001));   // the middle floor, between the walls
+  add(sfBox(0.01, 0.29, 0.288, 0, 0.02, 0.006, 'label', 0.001)); add(sfBox(0.01, 0.298, 0.288, 0.06, 0.322, 0.006, 'label', 0.001));   // an inner wall on each floor
+  add(sfBox(0.6, 0.012, 0.3, 0, 0.62, 0, 'label', 0.002));   // the ceiling over the walls
+  const gab = new THREE.Shape([new THREE.Vector2(-0.3, 0), new THREE.Vector2(0.3, 0), new THREE.Vector2(0, 0.244)]);
+  for (const z of [-0.15, 0.138]) add(tagMesh(new THREE.ExtrudeGeometry(gab, { depth: 0.012, bevelEnabled: false }).translate(0, 0.632, z), 'cap'));   // the gables (their peaks 4 mm into the roof)
+  const th = Math.atan(0.8), len = Math.hypot(0.33, 0.264);   // the roof: slope 0.8 from the gables' base corners, eaves 3 cm out
+  for (const s of [-1, 1]) add(tagMesh(new THREE.BoxGeometry(len, 0.012, 0.36).rotateZ(-s * th).translate(s * 0.1687, 0.7447, 0), 'foot'));
+  add(sfBox(0.05, 0.2, 0.05, 0.16, 0.626, -0.06, 'cap', 0.003));   // the chimney, standing on the ceiling, 6-10 cm out of the roof
+  for (const x of [-0.15, 0.15]) for (const y of [0.12, 0.42]) add(sfBox(0.08, 0.1, 0.004, x, y, -0.151, 'glass', 0.001));   // back windows, 1 mm into the wall
+  for (const s of [-1, 1]) for (const y of [0.12, 0.42]) add(sfBox(0.004, 0.1, 0.08, s * 0.301, y, -0.05, 'glass', 0.001));   // side windows
+  add(tagMesh(new THREE.CylinderGeometry(0.035, 0.035, 0.004, 24).rotateX(Math.PI / 2).translate(0, 0.72, 0.151), 'glass'));   // the round window in the front gable
+  add(sfBox(0.004, 0.17, 0.07, 0.301, 0.022, 0.07, 'liquid', 0.001));   // the door on the right side
+  add(sfBox(0.09, 0.006, 0.06, -0.15, 0.075, 0.02, 'liquid', 0.001));   // a table downstairs
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(sfBox(0.006, 0.056, 0.006, -0.15 + sx * 0.038, 0.02, 0.02 + sz * 0.024, 'liquid', 0.001));   // its legs, from the base's top into the top
+  add(sfBox(0.15, 0.035, 0.08, 0.17, 0.32, -0.08, 'liquid', 0.004)); add(sfBox(0.03, 0.012, 0.06, 0.228, 0.353, -0.08, 'label', 0.003));   // a bed upstairs, its pillow
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -23506,6 +23537,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  dollhouse: mkShape('dollhouse', DOLL_DEF, DOLL_PRESETS, DOLL_TABS, dollMesh, meshExtent(dollMesh), dollWords, () => false, DOLL_ZONES),
   fireplace: mkShape('fireplace', FPL_DEF, FPL_PRESETS, FPL_TABS, fplMesh, meshExtent(fplMesh), fplWords, () => false, FPL_ZONES),
   fountain: mkShape('fountain', FNT_DEF, FNT_PRESETS, FNT_TABS, fntMesh, meshExtent(fntMesh), fntWords, () => false, FNT_ZONES),
   hammock: mkShape('hammock', HAMK_DEF, HAMK_PRESETS, HAMK_TABS, hamkMesh, meshExtent(hamkMesh), hamkWords, () => false, HAMK_ZONES),
@@ -23946,6 +23978,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  dollhouse: 'dollhouse doll house dolls toy house miniature rooms playhouse kids',
   fireplace: 'fireplace fire place hearth mantel mantelpiece chimney logs fire cozy living room christmas',
   fountain: 'fountain garden fountain water stone basin tiered park courtyard bird bath plaza',
   hammock: 'hammock garden relax swing bed stand outdoor patio backyard summer',
@@ -24186,7 +24219,7 @@ const CATS = [
     ['grandfatherclock', 'Grandfather clock', 'live'], ['cuckooclock', 'Cuckoo clock', 'live'], ['mantelclock', 'Mantel clock', 'live'], ['watchbench', 'Watchmaker bench', 'live'], ['clockgears', 'Clock gears', 'live']] },
   { id: 'toys', grp: 'story', name: 'Toys & sport', note: 'Balls with real seams, weights, a skateboard and wooden toy blocks.', props: [
     ['ball', 'Ball', 'live'], ['weights', 'Weights', 'live'], ['skateboard', 'Skateboard', 'live'], ['blocks', 'Toy blocks', 'live'],
-    ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live'], ['bricks', 'Toy bricks', 'live'], ['paperplane', 'Paper plane', 'live'], ['toyrobot', 'Toy robot', 'live'], ['toyrocket', 'Toy rocket', 'live'], ['dinosaur', 'Toy dinosaur', 'live'], ['penguin', 'Penguin', 'live']] },
+    ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live'], ['bricks', 'Toy bricks', 'live'], ['dollhouse', 'Dollhouse', 'live'], ['paperplane', 'Paper plane', 'live'], ['toyrobot', 'Toy robot', 'live'], ['toyrocket', 'Toy rocket', 'live'], ['dinosaur', 'Toy dinosaur', 'live'], ['penguin', 'Penguin', 'live']] },
   { id: 'music', grp: 'story', name: 'Music', note: 'A guitar with true fret spacing, a microphone on its stand, drums and a record player.', props: [
     ['guitar', 'Guitar', 'live'], ['ukulele', 'Ukulele', 'live'], ['accordion', 'Accordion', 'live'], ['saxophone', 'Saxophone', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['turntable', 'Record player', 'live'],
     ['trumpet', 'Trumpet', 'live'], ['tambourine', 'Tambourine', 'live'], ['maracas', 'Maracas', 'live'], ['harmonica', 'Harmonica', 'live']] },
