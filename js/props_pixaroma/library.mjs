@@ -17342,7 +17342,7 @@ function accordionMesh(P) {
 // at 26.5 in): a 4.2 cm stainless pipe bent over at the top like a cane with a round 25 cm rain head hanging 36 cm out,
 // or a flat 15 x 6.5 cm column with a square head on a short arm. A lever valve at 1.1 m, an optional foot-wash tap at
 // 67 cm; on a foot plate, or on a slatted wooden deck 70 cm square. The arm reaches along +x.
-const OSH_ZONES = 'Zones colours: blue = the post and its arm, red = the shower head, yellow = the valve lever and the foot tap button, purple = the foot-wash tap, green = the foot plate and the deck.';
+const OSH_ZONES = 'Zones colours: blue = the post, its arm and the valve body, red = the shower head, yellow = the valve lever and the foot tap button, purple = the foot-wash tap, green = the foot plate, its collar and bolts, and the deck.';
 const OSH_DEF = { style: 'pipe', foottap: 'yes', base: 'plate' };
 const OSH_PRESETS = [['Outdoor shower', {}], ['Outdoor shower on a deck', { base: 'deck' }], ['Column shower', { style: 'column' }],
   ['Column shower on a deck', { style: 'column', base: 'deck' }], ['Outdoor shower, no foot tap', { foottap: 'no' }]];
@@ -17395,6 +17395,80 @@ function showerMesh(P) {
     add(tkRod([xf + 0.032, yt, 0], [xf + 0.032, yt + 0.022, 0], 0.012, 'liquid', 20));
     add(tkRod([xf + 0.032, yt + 0.021, 0], [xf + 0.032, yt + 0.028, 0], 0.008, 'label', 16));
   }
+  return centreGroup(new THREE.Group().add(g));
+}
+// SAXOPHONE (an alto: body 55 cm, 64 cm with the neck, the bell 12-14 cm across; a tenor = x1.28), upright on a
+// folding stand: ONE brass tube swept along the body cone (12.5 -> 27 mm radius), the U bow and the bell tube (to
+// 47 mm); a lathe bell with a rolled lip and a plugged throat; the curved neck and the mouthpiece with its reed and
+// ligature; key cups on tone-hole chimneys (the front stack with pearl buttons), two key rods on posts, a strap ring.
+// The bell side is +x, the keys face +z; the stand's padded cradle holds the bow, a padded bar rests on the body's back.
+const SAX_ZONES = 'Zones colours: blue = the brass body, neck and bell, red = the key cups, rods, the neck receiver and the ligature, yellow = the pearl buttons and the reed, purple = the mouthpiece, green = the stand.';
+const SAX_DEF = { kind: 'alto' };
+const SAX_PRESETS = [['Alto saxophone', {}], ['Tenor saxophone', { kind: 'tenor' }]];
+const SAX_TABS = [{ id: 'shape', name: 'Saxophone', rows: [{ k: 'kind', l: 'Size', type: 'choice', opts: [['alto', 'Alto'], ['tenor', 'Tenor']] }] }];
+const saxWords = P => `A${P.kind === 'tenor' ? ' tenor' : 'n alto'} saxophone standing upright on a small folding stand: a curved brass body with a U-shaped bow at the bottom, the flared bell turned up, rows of key cups with pearl buttons, a curved neck and a black mouthpiece.`;
+function saxophoneMesh(P) {
+  const g = new THREE.Group(), S = new THREE.Group(), add = m => { g.add(m); return m; }, sx = m => { S.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const R = 0.042, yT = 0.55, yB = 0.13, LB = yT - yB, rb = y => 0.0125 + 0.0145 * (yT - y) / LB, lift = 0.1;
+  // the centre line: the body straight down, the bow (a half circle round (R, yB)), the bell tube (a curve leaning +x)
+  // (the bell lip at half the body's height, the bell turned 36 degrees forward; at 0.33 its lip reached 70 % and the
+  // bell tube was 9.4 cm wide, too big next to the body, sheet new_sax_v1)
+  const pts = [], bz = new THREE.QuadraticBezierCurve3(V(2 * R, yB, 0), V(2 * R, 0.2, 0), V(2 * R + 0.04, 0.255, 0));
+  for (let y = yT; y > yB + 1e-9; y -= 0.005) pts.push(V(0, y, 0));
+  for (let i = 0; i < 40; i++) { const a = Math.PI + Math.PI * i / 40; pts.push(V(R + R * Math.cos(a), yB + R * Math.sin(a), 0)); }
+  for (let i = 0; i <= 40; i++) pts.push(bz.getPoint(i / 40));
+  const Lw = Math.PI * R, Lz = bz.getLength(), Lt = LB + Lw + Lz;
+  const rad = t => { const s = t * Lt; if (s <= LB) return rb(yT - s); if (s <= LB + Lw) return 0.027 + 0.005 * (s - LB) / Lw; return 0.032 + 0.009 * Math.pow((s - LB - Lw) / Lz, 1.5); };
+  sx(gaTube(pts, rad, 40, COL.glass, 300));
+  // the bell: starts inside the tube's end, flares to a rolled lip, back down the inside to a plug 12 mm past the end
+  const E = bz.getPoint(1), d = bz.getTangent(1).normalize();
+  const bell = lbRev([[0.0368, -0.024], [0.0404, -0.008], [0.0418, 0], [0.0433, 0.006], [0.0455, 0.022], [0.0499, 0.038], [0.056, 0.052], [0.06, 0.06], [0.0617, 0.0645], [0.0613, 0.0685], [0.0591, 0.0695],
+    [0.0573, 0.0665], [0.0534, 0.056], [0.0473, 0.044], [0.0433, 0.03], [0.0416, 0.018], [0.0407, 0.012], [0.0002, 0.012]], COL.glass, null, 64);
+  lbAlong(bell.geometry, E, d); sx(bell);
+  // the neck receiver over the body's top, the neck curving back over the player's side (-x), the mouthpiece on its end
+  sx(lbAt(lbRev([[0.0002, -0.004], [0.0145, -0.002], [0.0145, 0.022], [0.013, 0.025], [0.0002, 0.025]], COL.cap, null, 32), 0, yT - 0.02, 0));
+  // a tenor's neck rises higher and bends down to the mouthpiece (its hump), an alto's runs nearly level
+  const nk = P.kind === 'tenor' ? [[0, -0.01], [0, 0.03], [-0.006, 0.07], [-0.03, 0.1], [-0.065, 0.112], [-0.1, 0.104], [-0.128, 0.09]]
+    : [[0, -0.01], [0, 0.02], [-0.004, 0.05], [-0.025, 0.082], [-0.06, 0.1], [-0.105, 0.104], [-0.14, 0.1]];
+  const np = nk.map(([x, y]) => V(x, yT + y, 0)), NE = np[np.length - 1], dn = NE.clone().sub(np[np.length - 2]).normalize();
+  sx(gaTube(np, t => 0.0118 - 0.003 * t, 24, COL.glass, 80));
+  const mp = lbRev([[0.0002, -0.024], [0.0108, -0.024], [0.0114, -0.02], [0.0114, 0], [0.0126, 0.004], [0.013, 0.04], [0.0122, 0.058], [0.0088, 0.07], [0.004, 0.076], [0.0002, 0.077]], COL.liquid, null, 32);
+  lbAlong(mp.geometry, NE, dn); sx(mp);
+  const lig = lbRev([[0.0127, 0.026], [0.0138, 0.027], [0.0138, 0.038], [0.0128, 0.039]], COL.cap, null, 32); lbAlong(lig.geometry, NE, dn); sx(lig);
+  sx(tagMesh(lbAlong(new THREE.BoxGeometry(0.003, 0.05, 0.011).translate(-0.0128, 0.046, 0), NE, dn), 'label'));   // the reed: local -x = down
+  // key cups: a chimney from inside the surface (deep enough at its edge on the round body), the cup, a pearl on top
+  const keys = [], chim = [], pearls = [];
+  const cup = (base, n, r0, rc, pearl) => { const rch = Math.min(0.8 * rc, 0.8 * r0), cb = Math.sqrt(r0 * r0 - rch * rch) - 0.001;
+    chim.push(lbAlong(new THREE.CylinderGeometry(rch, rch, r0 + 0.005 - cb, 20).translate(0, (r0 + 0.005 - cb) / 2, 0), base.clone().addScaledVector(n, cb), n));
+    keys.push(lbAlong(lbRev([[0.0002, 0], [rc, 0], [rc, 0.0035], [rc * 0.75, 0.0048], [0.0002, 0.0052]], COL.cap, null, 24).geometry, base.clone().addScaledVector(n, r0 + 0.004), n));
+    if (pearl) pearls.push(lbAlong(lbRev([[0.0002, 0], [0.0055, 0], [0.0055, 0.0018], [0.004, 0.003], [0.0002, 0.0033]], COL.label, null, 20).geometry, base.clone().addScaledVector(n, r0 + 0.0088), n)); };
+  const onBody = (y, ph, rc, pearl) => cup(V(0, y, 0), V(Math.cos(ph), 0, Math.sin(ph)), rb(y), rc, pearl);
+  [[0.47, 0.011], [0.43, 0.012], [0.39, 0.013], [0.31, 0.015], [0.27, 0.016], [0.23, 0.017]].forEach(([y, rc]) => onBody(y, Math.PI / 2, rc, true));
+  [[0.45, 0.009], [0.36, 0.012], [0.2, 0.018], [0.165, 0.019]].forEach(([y, rc]) => onBody(y, 0.45, rc, false));
+  [[0.5, 0.008], [0.33, 0.013]].forEach(([y, rc]) => onBody(y, 2.7, rc, false));
+  for (const [f, rc] of [[0.25, 0.016], [0.62, 0.016]]) cup(bz.getPoint(f), V(0, 0, 1), rad((LB + Lw + Lz * f) / Lt), rc, false);   // the low keys on the bell tube
+  // two key rods on posts, a strap ring on the back
+  const rodAt = (ph, off, y) => V(Math.cos(ph) * (rb(y) + off), y, Math.sin(ph) * (rb(y) + off));
+  for (const [ph, off, y0, y1, posts] of [[0.95, 0.013, 0.17, 0.49, [0.18, 0.33, 0.48]], [2.2, 0.012, 0.2, 0.46, [0.21, 0.45]]]) {
+    sx(tkRod(rodAt(ph, off, y0).toArray(), rodAt(ph, off, y1).toArray(), 0.0022, 'cap', 8));
+    for (const y of posts) sx(tkRod(rodAt(ph, -0.002, y).toArray(), rodAt(ph, off, y).toArray(), 0.0025, 'cap', 8)); }
+  sx(tagMesh(tcMerge(keys), 'cap')); sx(tagMesh(tcMerge(chim), 'glass')); sx(tagMesh(tcMerge(pearls), 'label'));
+  sx(tagMesh(new THREE.TorusGeometry(0.0055, 0.0016, 8, 20).rotateY(Math.PI / 2).translate(0, 0.47, -(rb(0.47) + 0.0055)), 'cap'));
+  S.position.y = lift; add(S);
+  // the stand: three legs, a post up to a padded cradle round the bow's bottom (its section there is a circle in y-z),
+  // ONE prong behind the body (the player's side, -x): an arm under the bow, up, a padded bar on the body's back
+  // (two rods at z +-4.5 cm crossed the keys in front, close-up sax_cu1)
+  const yc = yB - R + lift, rho = 0.0295 + 0.0075, arc = [];
+  for (let a = 200; a <= 340; a += 10) arc.push(V(R, yc + rho * Math.sin(deg(a)), rho * Math.cos(deg(a))));
+  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arc), 24, 0.008, 12, false), 'foot'));
+  for (const e of [arc[0], arc[arc.length - 1]]) add(tagMesh(new THREE.SphereGeometry(0.008, 12, 8).translate(e.x, e.y, e.z), 'foot'));
+  add(tkRod([R, 0.075, 0], [R, 0.11, 0], 0.012, 'foot', 20)); add(tkRod([R, 0.1, 0], [R, yc - rho + 0.003, 0], 0.006, 'foot', 14));
+  for (let i = 0; i < 3; i++) { const t = Math.PI / 2 + i * 2 * Math.PI / 3, e = [R + 0.2 * Math.cos(t), 0.009, 0.2 * Math.sin(t)];
+    add(tkRod([R, 0.09, 0], e, 0.0045, 'foot', 10)); add(tagMesh(new THREE.SphereGeometry(0.009, 12, 8).translate(...e), 'foot')); }
+  const xb = -(rb(0.36) + 0.0075), yk = 0.36 + lift, xp = -0.045;
+  add(chTube([V(R, 0.1, 0), V(xp, 0.1, 0), V(xp, yk, 0), V(xb, yk, 0)], 0.0042, 0.015, 'foot'));
+  add(tkRod([xb, yk, -0.026], [xb, yk, 0.026], 0.008, 'foot', 16));
+  g.scale.setScalar(P.kind === 'tenor' ? 1.28 : 1);
   return centreGroup(new THREE.Group().add(g));
 }
 function sandwichMesh(P) {
@@ -17637,6 +17711,7 @@ const PROPS = {
   atomizer: mkShape('perfume atomizer', ATM_DEF, ATM_PRESETS, ATM_TABS, atomizerMesh, meshExtent(atomizerMesh), atomizerWords, () => false, ATM_ZONES),
   guitar: Object.assign(mkShape('guitar', GT_DEF, GT_PRESETS, GT_TABS, guitarMesh, meshExtent(guitarMesh), guitarWords, () => false, MUS_ZONES), { view: [25, 50] }),
   accordion: Object.assign(mkShape('accordion', ACC_DEF, ACC_PRESETS, ACC_TABS, accordionMesh, meshExtent(accordionMesh), accWords, () => false, ACC_ZONES), { view: [26, 12] }),
+  saxophone: Object.assign(mkShape('saxophone', SAX_DEF, SAX_PRESETS, SAX_TABS, saxophoneMesh, meshExtent(saxophoneMesh), saxWords, () => false, SAX_ZONES), { view: [24, 8] }),
   ukulele: Object.assign(mkShape('ukulele', UKE_DEF, UKE_PRESETS, UKE_TABS, ukuleleMesh, meshExtent(ukuleleMesh), ukeWords, () => false, UKE_ZONES), { view: [25, 50] }),
   compass: Object.assign(mkShape('compass', CMP_DEF, CMP_PRESETS, CMP_TABS, compassMesh, meshExtent(compassMesh), cmpWords, cmpOff, CMP_ZONES), { view: [30, 42] }),
   mic: mkShape('microphone', MC_DEF, MC_PRESETS, MC_TABS, micMesh, meshExtent(micMesh), micWords, () => false, MUS_ZONES),
@@ -18030,6 +18105,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   stonefruit: 'peach peaches apricot apricots plum plums nectarine stone fruit summer orchard',
   tshirt: 'shirt shirts tshirt tee clothes clothing folded laundry fashion cotton wardrobe shop',
   accordion: 'accordion accordions squeezebox bellows piano keys music instrument folk',
+  saxophone: 'saxophone saxophones sax alto tenor jazz brass woodwind horn music instrument band stand',
   shower: 'shower showers outdoor pool beach rain head shower head stainless steel post column foot wash tap garden deck bathroom' };
 TAGS.cookie += ' dessert'; TAGS.chocolate += ' dessert'; TAGS.wallet += ' money cash'; TAGS.vinyl += ' retro vintage';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
@@ -18232,7 +18308,7 @@ const CATS = [
     ['ball', 'Ball', 'live'], ['weights', 'Weights', 'live'], ['skateboard', 'Skateboard', 'live'], ['blocks', 'Toy blocks', 'live'],
     ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live'], ['paperplane', 'Paper plane', 'live'], ['toyrobot', 'Toy robot', 'live'], ['toyrocket', 'Toy rocket', 'live']] },
   { id: 'music', grp: 'story', name: 'Music', note: 'A guitar with true fret spacing, a microphone on its stand, drums and a record player.', props: [
-    ['guitar', 'Guitar', 'live'], ['ukulele', 'Ukulele', 'live'], ['accordion', 'Accordion', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['turntable', 'Record player', 'live'],
+    ['guitar', 'Guitar', 'live'], ['ukulele', 'Ukulele', 'live'], ['accordion', 'Accordion', 'live'], ['saxophone', 'Saxophone', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['turntable', 'Record player', 'live'],
     ['trumpet', 'Trumpet', 'live'], ['tambourine', 'Tambourine', 'live'], ['maracas', 'Maracas', 'live'], ['harmonica', 'Harmonica', 'live']] },
   { id: 'fantasy', grp: 'story', name: 'Fantasy & game', note: 'Props for games, book covers and stories.', props: [
     ['chest', 'Treasure chest', 'live'], ['barrel', 'Barrel', 'live'], ['crate', 'Crate', 'live'], ['lantern', 'Lantern', 'live'],
