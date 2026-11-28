@@ -6263,7 +6263,8 @@ function rosesMesh(P) {
     // two leaf clusters of three leaflets, on alternate sides, above the vase's rim
     for (const [t, side] of [[0.72, 1], [0.84, -1]]) { const s = c.getPoint(t), out = V3(Math.cos(a + side * 1.3), 0, Math.sin(a + side * 1.3)), tipL = s.clone().addScaledVector(out, 0.016).add(V3(0, 0.006, 0));
       greens.push(new THREE.TubeGeometry(new THREE.LineCurve3(s, tipL), 2, 0.0011, 5, false));
-      for (const turn of [-0.9, 0, 0.9]) { const d = out.clone().applyAxisAngle(V3(0, 1, 0), turn), b0 = turn ? tipL.clone().addScaledVector(out, -0.006) : tipL;
+      // (r66: a side leaflet started 2 mm off the stalk's axis, 1 mm clear of its surface: now ON the stalk's line)
+      for (const turn of [-0.9, 0, 0.9]) { const d = out.clone().applyAxisAngle(V3(0, 1, 0), turn), b0 = turn ? s.clone().lerp(tipL, 0.625) : tipL;
         greens.push(leafStrip(new THREE.CatmullRomCurve3([b0, b0.clone().addScaledVector(d, 0.012).add(V3(0, 0.003, 0)), b0.clone().addScaledVector(d, 0.022).add(V3(0, -0.001, 0))]), 0.0062, 10)); } } }
   add(tagMesh(tcMerge(stems), 'foot')); add(tagMesh(tcMerge(greens), 'foot')); add(tagMesh(tcMerge(heads), 'cap'));
   return centreGroup(new THREE.Group().add(g));
