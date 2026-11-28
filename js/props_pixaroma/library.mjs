@@ -9649,10 +9649,13 @@ function ofV(x, y, z) { return new THREE.Vector3(x, y, z); }
 function ofLoft(N, fn, col, n = 48) { const rows = []; for (let i = 0; i <= N; i++) { const [x, hw, yb, yt, r] = fn(i / N), hh = Math.max(0.0002, (yt - yb) / 2), yc = (yb + yt) / 2, w = Math.max(0.0002, hw);
   rows.push(gaRR(hh, w, Math.max(0.0001, Math.min(r, hh * 0.999, w * 0.999)), n).map(([a, b]) => [x, yc - a, b])); } return swLoops(rows, col, false); }
 // a padded slab standing on y = 0 .. H: plan half sizes hx, hz, plan corner radius rc, rounded top / bottom edges rr; wx(t) narrows it, warp moves points
-function ofPad(hx, hz, H, rr, rc, col, wx = null, warp = null, n = 96) { const lv = [], K = 6, rows = [];
+// top > 0 adds that many concentric rings across the top face (it is otherwise closed by ONE centre point, so a warp
+// that dimples the top, like tufting, moved only the rim and the top stayed flat: the piano bench's buttons were buried)
+function ofPad(hx, hz, H, rr, rc, col, wx = null, warp = null, n = 96, top = 0) { const lv = [], K = 6, rows = [];
   for (let k = 0; k <= K; k++) { const f = Math.PI / 2 * k / K; lv.push([rr * (1 - Math.cos(f)), rr * (1 - Math.sin(f))]); }
   for (let k = 1; k < 4; k++) lv.push([rr + (H - 2 * rr) * k / 4, 0]);
   for (let k = K; k >= 0; k--) { const f = Math.PI / 2 * k / K; lv.push([H - rr * (1 - Math.cos(f)), rr * (1 - Math.sin(f))]); }
+  for (let k = 1; k <= top; k++) lv.push([H, rr + (Math.min(hx, hz) - rr - 0.004) * k / top]);
   for (const [y, ins] of lv) { const s = wx ? wx(y / H) : 1, ax = Math.max(0.002, hx * s - ins), az = Math.max(0.002, hz - ins); rows.push(gaRR(ax, az, Math.max(0.001, Math.min(rc - ins, ax * 0.999, az * 0.999)), n).map(([x, z]) => warp ? warp([x, y, z]) : [x, y, z])); }
   return swLoops(rows, col, false); }
 // a twin-wheel castor standing on the floor at (x, z): hood top at y 0.058, axle turned by ang; stemTo = the height of the part above it
@@ -12103,7 +12106,7 @@ function pianoBenchMesh(P) {
     add(whRods(rods, 'cap')); const rg = new THREE.TorusGeometry(0.15, 0.007, 8, 64); rg.rotateX(Math.PI / 2); rg.translate(0, 0.12, 0); add(tagMesh(rg, 'cap'));
     return centreGroup(new THREE.Group().add(g)); }
   const W = P.w, hx = W / 2, btn = []; for (const bx of [-0.75, -0.25, 0.25, 0.75]) btn.push([bx * (hx - 0.06), -0.075]); for (const bx of [-0.5, 0, 0.5]) btn.push([bx * (hx - 0.06), 0.075]);
-  const top = ofPad(hx, 0.18, 0.06, 0.02, 0.03, COL.liquid, null, ([x, y, z]) => { let d = 0; if (P.tufted === 'yes') for (const [bx, bz] of btn) d += Math.exp(-((x - bx) ** 2 + (z - bz) ** 2) / 0.0012); return [x, y - 0.012 * Math.min(1, d) * (y / 0.06), z]; });
+  const top = ofPad(hx, 0.18, 0.06, 0.02, 0.03, COL.liquid, null, P.tufted !== 'yes' ? null : ([x, y, z]) => { let d = 0; if (P.tufted === 'yes') for (const [bx, bz] of btn) d += Math.exp(-((x - bx) ** 2 + (z - bz) ** 2) / 0.0012); return [x, y - 0.012 * Math.min(1, d) * (y / 0.06), z]; }, P.tufted === 'yes' ? 192 : 96, P.tufted === 'yes' ? 14 : 0);   // tufted: rings across the top (14 mm apart) and 14 mm round it, so the dimples show
   top.geometry.translate(0, 0.46, 0); add(top);
   if (P.tufted === 'yes') for (const [bx, bz] of btn) add(tagMesh(new THREE.SphereGeometry(0.008, 12, 8).scale(1, 0.6, 1).translate(bx, 0.506, bz), 'label'));
   add(sfBox(W - 0.03, 0.08, 0.33, 0, 0.385, 0, 'cap', 0.004));
