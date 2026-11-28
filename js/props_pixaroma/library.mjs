@@ -20184,7 +20184,7 @@ function camelGeo(kind) {
     const hb = bxD(x, y, z, HB); let head = hb;   // (the box holds the whole head)
     if (hb < 0.012) { head = sdMin(sdEllF(x, y, z, 0.104, 0.182, 0, 0.012, 0.0095, 0.0085), sdRConeF(x, y, z, [0.108, 0.181, 0], [0.128, 0.176, 0], 0.0075, 0.0062), 0.006);   // skull + muzzle
       head = sdMin(head, sdEllF(x, y, z, 0.128, 0.1725, 0, 0.0068, 0.005, 0.0062), 0.003);   // droopy lips
-      head = sdMin(head, sdEllF(x, y, z, 0.099, 0.191, 0.0065, 0.0028, 0.0042, 0.0022), 0.002); }   // a small ear (2.2 mm thick: 1 cell)
+      head = sdMin(head, sdEllF(x, y, z, 0.0998, 0.1895, 0.0054, 0.0028, 0.0042, 0.0022), 0.002); }   // a small ear (2.2 mm thick: 1 cell; 2 mm into the skull: it overlapped 0.28 mm, a bead, r57)
     let legs = Math.min(frontLeg(x, y, z), hindLeg(x, y, z));
     if (y < 0.012) legs = sdMin(legs, Math.min(sdEllF(x, y, z, 0.047, 0.004, 0.0135, 0.0085, 0.004, 0.0075), sdEllF(x, y, z, -0.047, 0.004, 0.0145, 0.0085, 0.004, 0.0075)), 0.003);   // the wide flat pads
     return { body, head, legs, tail: tail(x, y, z0) }; };
@@ -20225,7 +20225,8 @@ function monkeyGeo() {
       if (out > 0.008) return out; let d = Infinity; for (let i = 1; i < R.length; i++) d = Math.min(d, sdRConeF(x, y, z, R[i - 1], R[i], R[i - 1][3], R[i][3])); return d; }; };
   const arm = chain([[0.004, 0.054, 0.016, 0.0058], [0.016, 0.034, 0.023, 0.0048], [0.028, 0.022, 0.017, 0.0042]], 8);
   const leg = chain([[-0.002, 0.012, 0.012, 0.0078], [0.02, 0.023, 0.017, 0.006], [0.029, 0.0055, 0.015, 0.0052]], 8);
-  const tail = chain([[-0.02, 0.012, 0, 0.0036], [-0.038, 0.005, 0.008, 0.0031], [-0.052, 0.006, 0.024, 0.0028], [-0.048, 0.024, 0.036, 0.0026], [-0.037, 0.03, 0.03, 0.0025], [-0.037, 0.022, 0.023, 0.0024]], 20);
+  // (the run on the ground 0.5 mm INTO the floor, flattened by the floor cut: at y 0.005 / 0.006 it floated 1.8-3.2 mm, r57)
+  const tail = chain([[-0.02, 0.012, 0, 0.0036], [-0.038, 0.0026, 0.008, 0.0031], [-0.052, 0.0024, 0.024, 0.0028], [-0.048, 0.024, 0.036, 0.0026], [-0.037, 0.03, 0.03, 0.0025], [-0.037, 0.022, 0.023, 0.0024]], 20);
   const parts = (x, y, z, z0) => {
     let body = sdMin(sdEllF(x, y, z, -0.004, 0.03, 0, 0.022, 0.029, 0.021), sdEllF(x, y, z, 0.004, 0.06, 0, 0.012, 0.01, 0.014), 0.008);   // the pear body + shoulders
     body = sdMin(body, sdMin(arm(x, y, z), sdEllF(x, y, z, 0.031, 0.0205, 0.016, 0.006, 0.004, 0.005), 0.002), 0.004);   // an arm + its hand on the knee
