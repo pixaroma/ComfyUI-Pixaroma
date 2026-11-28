@@ -12386,7 +12386,7 @@ function pinataMesh(P) {
   const C = V(0, 0.809 * D, 0);   // the centre: the down-pointing tips reach y 0
   parts.label.push(...strips(ball, 48).map(g => g.translate(C.x, C.y, C.z)));
   dirs.forEach((d, i) => { const q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d); parts.cap.push(...cone().map(g => g.applyQuaternion(q).translate(C.x, C.y, C.z)));
-    if (P.tassels === 'yes' && i < 3 && i !== 0) for (let t = -2; t <= 2; t++) { const tip = C.clone().addScaledVector(d, D - 0.012 * k), l = (0.27 + 0.025 * Math.abs(t) * (t % 2 ? -1 : 1)) * k; parts.liquid.push(new THREE.BoxGeometry(0.026 * k, l, 0.0015).translate(0, -l / 2, 0).rotateZ(0.07 * t).translate(tip.x, tip.y, tip.z + 0.007 * t)); } });   // a bunch of five tissue strips (26 mm wide, 22 to 32 cm) from each side tip
+    if (P.tassels === 'yes' && i < 3 && i !== 0) for (let t = -2; t <= 2; t++) { const tip = C.clone().addScaledVector(d, D - 0.012 * k), l = (0.27 + 0.025 * Math.abs(t) * (t % 2 ? -1 : 1)) * k; parts.liquid.push(new THREE.BoxGeometry(0.026 * k, l, 0.0015).translate(0, -l / 2, 0).rotateZ(0.07 * t).translate(tip.x, tip.y, tip.z + 0.003 * k * t)); } });   // a bunch of five tissue strips (26 mm wide, 22 to 32 cm) from each side tip, all starting inside it (7 mm apart the outer two hung beside it)
   const top = C.clone().addScaledVector(dirs[0], D); parts.glass.push(new THREE.TorusGeometry(0.03 * k, 0.004 * k, 8, 24).translate(top.x, top.y + 0.03 * k - 0.006 * k, top.z));   // the hanging loop through the top tip
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
