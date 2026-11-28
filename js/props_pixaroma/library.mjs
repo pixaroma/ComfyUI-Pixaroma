@@ -10707,7 +10707,12 @@ function crslMesh(P) {
       new THREE.SphereGeometry(0.115, 18, 12).translate(0.6, hb + 0.5, 0),   // the poll, a round joint over the neck's and the head's flat end caps (they left a notch across the top)
       dirTube([-0.38, hb + 0.03, 0], [-0.72, hb - 0.35, 0], 0.06, 0.02, 10)];   // the tail, from deeper in the body (its start disc showed on the rump)
     for (const z of [-0.035, 0.035]) hs.push(new THREE.ConeGeometry(0.025, 0.12, 10).translate(0.668, hb + 0.584, z));   // the ears, their bases inside the poll (level bases on the sloping head stood out)
-    for (const z of [-0.09, 0.09]) { hs.push(dirTube([0.28, hb - 0.08, z], [0.58, hb - 0.42, z], 0.04, 0.035, 10)); hs.push(dirTube([-0.3, hb - 0.08, z], [-0.55, hb - 0.62, z], 0.04, 0.035, 10)); }   // the legs: the front ones forward, the hind ones back, from inside the body
+    hs.push(new THREE.SphereGeometry(0.066, 16, 12).translate(0.92, hb + 0.28, 0));   // the muzzle, rounding the head's end
+    hs.push(new THREE.SphereGeometry(1, 16, 20).scale(0.04, 0.24, 0.03).rotateZ(-Math.atan2(0.3, 0.45)).translate(0.387, hb + 0.33, 0));   // the mane along the neck's top, half inside it
+    for (const z of [-0.09, 0.09]) {   // the legs, from inside the body: the front ones prancing (bent at the knee), the hind ones stretched back (bent at the hock); round joints and hooves
+      for (const [a, k, f] of [[[0.28, -0.08], [0.5, -0.3], [0.42, -0.52]], [[-0.3, -0.08], [-0.45, -0.38], [-0.6, -0.6]]]) {
+        hs.push(dirTube([a[0], hb + a[1], z], [k[0], hb + k[1], z], 0.045, 0.038, 10), new THREE.SphereGeometry(0.041, 12, 9).translate(k[0], hb + k[1], z));
+        hs.push(dirTube([k[0], hb + k[1], z], [f[0], hb + f[1], z], 0.035, 0.03, 10), new THREE.SphereGeometry(0.037, 12, 9).translate(f[0], hb + f[1], z)); } }
     add(tagMesh(T(tcMerge(hs)), 'label'));
     add(tagMesh(T(new THREE.BoxGeometry(0.3, 0.05, 0.38).translate(-0.02, hb + 0.2, 0)), 'liquid'));   // its saddle, sunk into the back
   }
