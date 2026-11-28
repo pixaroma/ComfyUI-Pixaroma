@@ -9418,7 +9418,7 @@ function heliMesh(P) {
   add(tagMesh(drop(new THREE.SphereGeometry(1, 48, 32), 1), 'cap'));
   add(tagMesh(drop(new THREE.SphereGeometry(1, 48, 24, Math.PI - 1.25, 2.5, 0.15, 1.45).rotateZ(-0.35), 1.0008), 'glass'));
   // (sfBox's y is its BOTTOM: placed by its centre, the fin stood 45 cm up off the boom and the cowling 9 cm off the cabin)
-  add(sfBox(1.0, 0.4, 0.7, -0.35, 1.78, 0, 'cap', 0.12));   // the engine cowling, sunk into the cabin's top
+  add(sfBox(0.7, 0.4, 0.6, -0.2, 1.78, 0, 'cap', 0.12));   // the engine cowling, sunk into the cabin's top (ends at x -0.55: no gap under it)
   rod(V3(0.2, 1.95, 0), V3(0.2, 2.36, 0), 0.07, 0.06, 'label');   // the mast
   add(tagMesh(new THREE.CylinderGeometry(0.14, 0.14, 0.16, 20, 8).translate(0.2, 2.38, 0), 'label'));   // the hub (a ring at y 2.38 = the blades' mid-plane)
   for (let k = 0; k < (P.blades === '4' ? 2 : 1); k++) { const b = sfBox(10, 0.035, 0.27, 0, 0, 0, 'label', 0.012); b.geometry.translate(0, -0.0175, 0); b.rotation.y = 0.6 + k * Math.PI / 2; b.position.set(0.2, 2.38, 0); add(b); }
