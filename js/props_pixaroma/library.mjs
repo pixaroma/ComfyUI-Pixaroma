@@ -6268,6 +6268,31 @@ function rosesMesh(P) {
   add(tagMesh(tcMerge(stems), 'foot')); add(tagMesh(tcMerge(greens), 'foot')); add(tagMesh(tcMerge(heads), 'cap'));
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= DAISIES IN A JAR (11-28, metres; plants) ======================= */
+// the tulips' build in a short glass jar: thin stems, daisy heads facing up and out (a yellow domed centre, 22 thin
+// white petals radiating, tilted a little up, each a closed flat ellipsoid whose inner end lies inside the centre),
+// narrow leaves from the stems
+const DAISY_ZONES = 'Zones colours: yellow = the flower centres, red = the white petals, green = the stems and leaves, blue = the jar.';
+const DAISY_DEF = { stems: 9 };
+const DAISY_PRESETS = [['Daisies in a jar', {}], ['A few daisies', { stems: 3 }], ['Big bunch of daisies', { stems: 15 }]];
+const DAISY_TABS = [{ id: 'shape', name: 'Daisies', rows: [srow('stems', 'Daisies', 1, 15, 1, { int: true })] }];
+const daisyWords = P => `${P.stems > 1 ? Math.round(P.stems) + ' daisies' : 'A daisy'} in a short glass jar: white petals round a yellow centre, on thin green stems with narrow leaves.`;
+function daisiesMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = y => new THREE.Vector2(0, y), V3 = (x, y, z) => new THREE.Vector3(x, y, z), n = Math.max(1, Math.round(P.stems)), JR = 0.042, JH = 0.11;
+  add(tagMesh(new THREE.LatheGeometry([O(0), V(JR - 0.003, 0), V(JR, 0.003), V(JR, JH - 0.012), V(JR - 0.006, JH - 0.004), V(JR - 0.006, JH), V(JR - 0.009, JH), V(JR - 0.009, JH - 0.006), V(JR - 0.003, JH - 0.013), V(JR - 0.003, 0.008), O(0.008)], 64), 'glass'));
+  const centres = [], petals = [], greens = [];
+  for (let i = 0; i < n; i++) { const a = i * 2.39996 + 0.3, rh = n === 1 ? 0 : 0.02 + 0.07 * Math.sqrt((i + 0.5) / n), yh = 0.22 + 0.04 * (((i * 37) % 7) / 7);
+    const c = new THREE.CatmullRomCurve3([V3(0.008 * Math.cos(a), 0.01, 0.008 * Math.sin(a)), V3(0.02 * Math.cos(a), JH, 0.02 * Math.sin(a)), V3(rh * Math.cos(a), yh, rh * Math.sin(a))]);
+    greens.push(new THREE.TubeGeometry(c, 16, 0.0016, 6, false));
+    const tip = c.getPoint(1), q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), c.getTangent(1).lerp(V3(Math.cos(a), 1.2, Math.sin(a)).normalize(), 0.4).normalize());
+    const cen = new THREE.SphereGeometry(0.0075, 16, 10).scale(1, 0.55, 1).translate(0, 0.002, 0); cen.applyQuaternion(q); cen.translate(tip.x, tip.y, tip.z); centres.push(cen);
+    for (let k = 0; k < 22; k++) { const b = k * 2 * Math.PI / 22 + i, p = new THREE.SphereGeometry(1, 10, 6).scale(0.0115, 0.0012, 0.0028).translate(0.0115 + 0.005, 0, 0).rotateZ(0.18).rotateY(b).translate(0, 0.0015, 0);
+      p.applyQuaternion(q); p.translate(tip.x, tip.y, tip.z); petals.push(p); }   // a petal: its inner end 5 mm inside the centre's rim
+    if (i % 2 === 0) { const s = c.getPoint(0.55), out = V3(Math.cos(a + 1.2), 0, Math.sin(a + 1.2));   // a narrow leaf from the stem
+      greens.push(leafStrip(new THREE.CatmullRomCurve3([s, s.clone().addScaledVector(out, 0.025).add(V3(0, 0.02, 0)), s.clone().addScaledVector(out, 0.05).add(V3(0, 0.012, 0))]), 0.0045, 12)); } }
+  add(tagMesh(tcMerge(greens), 'foot')); add(tagMesh(tcMerge(centres), 'label')); add(tagMesh(tcMerge(petals), 'cap'));
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= ORCHID (11-27, metres; plants) ======================= */
 // a moth orchid: a 130 x 120 mm pot, four broad leaves (~200 x 70) arching out, a flower spike to ~550 mm on a support
 // stick, arching forward with ~75 mm flat flowers (two round petals, three sepals, a small lip)
@@ -21892,6 +21917,7 @@ const PROPS = {
   orchid: mkShape('orchid in a pot', ORC_DEF, ORC_PRESETS, ORC_TABS, orchidMesh, meshExtent(orchidMesh), orchidWords, () => false, ORCHID_ZONES),
   tulips: mkShape('tulips in a vase', TUL_DEF, TUL_PRESETS, TUL_TABS, tulipsMesh, meshExtent(tulipsMesh), tulipWords, () => false, TULIP_ZONES),
   roses: mkShape('roses in a vase', ROSE_DEF, ROSE_PRESETS, ROSE_TABS, rosesMesh, meshExtent(rosesMesh), roseWords, () => false, ROSE_ZONES),
+  daisies: mkShape('daisies in a jar', DAISY_DEF, DAISY_PRESETS, DAISY_TABS, daisiesMesh, meshExtent(daisiesMesh), daisyWords, () => false, DAISY_ZONES),
   toothbrush: Object.assign(mkShape('toothbrush', TBR_DEF, TBR_PRESETS, TBR_TABS, toothbrushMesh, meshExtent(toothbrushMesh), toothbrushWords, () => false, BEAUTY_ZONES), { view: [30, 30] }),
   hairbrush: Object.assign(mkShape('hairbrush', HBR_DEF, HBR_PRESETS, HBR_TABS, hairbrushMesh, meshExtent(hairbrushMesh), hairbrushWords, () => false, BEAUTY_ZONES), { view: [30, 35] }),
   squeezebottle: mkShape('squeeze bottle', SQZ_DEF, SQZ_PRESETS, SQZ_TABS, squeezeMesh, meshExtent(squeezeMesh), squeezeWords, () => false, KST_ZONES),
@@ -22554,6 +22580,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   roses: 'rose roses flower flowers bouquet vase bud vase red rose valentine romantic bloom petals long stem gift',
   moto: 'motorcycle motorbike bike motor cafe racer cafe roadster vehicle ride biker chrome engine wheels',
   heli: 'helicopter chopper heli rotor blades aircraft flying vehicle skids cockpit rescue pilot sky',
+  daisies: 'daisy daisies flower flowers white petals yellow centre center jar vase meadow spring summer bouquet chamomile',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -22669,7 +22696,7 @@ const CATS = [
     ['mushroom', 'Mushroom', 'live'], ['rock', 'Rock', 'live'], ['crystals', 'Crystals', 'test'], ['tree', 'Tree', 'live'],
     ['shell', 'Seashell', 'live']] },
   { id: 'plants', grp: 'nature', name: 'Plants in pots', note: 'A plant grown from rules (ribs, spines, leaves in a spiral) in a pot built like the vessels.', props: [
-    ['cactus', 'Cactus', 'live'], ['aloe', 'Aloe vera', 'live'], ['sunflower', 'Sunflower', 'live'], ['succulent', 'Succulent', 'live'], ['snake', 'Snake plant', 'live'], ['pot', 'Plant pot', 'live'], ['tulips', 'Tulips in a vase', 'live'], ['roses', 'Roses in a vase', 'live'], ['orchid', 'Orchid', 'live']] },
+    ['cactus', 'Cactus', 'live'], ['aloe', 'Aloe vera', 'live'], ['sunflower', 'Sunflower', 'live'], ['succulent', 'Succulent', 'live'], ['snake', 'Snake plant', 'live'], ['pot', 'Plant pot', 'live'], ['tulips', 'Tulips in a vase', 'live'], ['roses', 'Roses in a vase', 'live'], ['daisies', 'Daisies in a jar', 'live'], ['orchid', 'Orchid', 'live']] },
   { id: 'leaves', grp: 'nature', name: 'Leaves & grass', note: 'Single leaves (autumn leaves too), tropical leaves and grass, built from a bent midrib.', props: [
     ['leaf', 'Leaf', 'live'], ['monstera', 'Monstera leaf', 'live'], ['tropical', 'Tropical leaf', 'live'], ['grass', 'Grass', 'live'], ['acorn', 'Acorn', 'live'], ['pinecone', 'Pine cone', 'live'], ['feather', 'Feather', 'live']] },
   { id: 'gems', grp: 'nature', name: 'Gems & crystals', note: 'Loose stones, not in the ground: real facets for cut gems, natural points for crystals.', props: [
