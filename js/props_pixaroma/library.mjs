@@ -18501,7 +18501,7 @@ function scarfMesh(P) {
   // the wave: a gentle lift every ~45 cm too (perfectly flat read as a paper ribbon)
   else { pts = []; for (let k = 0; k <= 60; k++) { const x = -0.45 + 0.9 * k / 60; pts.push(V3(x, T + 0.004 * (1 - Math.cos(x * 14)) / 2, 0.12 * Math.sin(x * 7))); }
     side = t => V3(-t.z, 0, t.x).normalize(); }
-  const c = new THREE.CatmullRomCurve3(pts), N = Math.round(c.getLength() / 0.004), rows = [], ring = gaRR(W, T, T * 0.95, 48);
+  const c = new THREE.CatmullRomCurve3(pts), N = Math.round(c.getLength() / 0.004), rows = [], ring = gaRR(W, T, T * 0.95, 144);   // 2.6 mm apart: 48 (7.75 mm) aliased the 12 mm ribs into an uneven 23 mm pattern (review r41)
   // up = width x tangent: +y on every flat part of BOTH lays (tangent x width put the folded scarf inside out)
   for (let i = 0; i <= N; i++) { const u = i / N, p = c.getPointAt(u), tg = c.getTangentAt(u), s = side(tg), up = s.clone().cross(tg).normalize();
     rows.push(ring.map(([a, b]) => { const rib = 1 + 0.3 * Math.cos(Math.PI * a / 0.012) ** 2, h = b * (Math.abs(b) > T * 0.5 ? rib : 1);
