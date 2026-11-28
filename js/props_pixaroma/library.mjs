@@ -12469,6 +12469,49 @@ function partyPopperMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]).scale(0.001, 0.001, 0.001), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// STETHOSCOPE (a dual-head one like the classic cardiology models): a 44 mm diaphragm chest piece with the 30 mm bell
+// on its back and a short metal stem, a 9 mm tube about 55 cm long to the Y yoke, two short tubes pushed onto the two
+// metal ear tubes (binaurals, ~15 cm, splayed then turned in) with round ear tips. Lying on a table: the diaphragm
+// down, the tube in a loose loop, or coiled in a flat spiral round the chest piece.
+const STH_ZONES = 'Zones colours: blue = the tube, red = the chest piece, yellow = the metal ear tubes, purple = the ear tips.';
+const STH_DEF = { lay: 'loop' };
+const STH_PRESETS = [['Stethoscope', {}], ['Stethoscope, coiled', { lay: 'coil' }]];
+const STH_TABS = [{ id: 'shape', name: 'Stethoscope', rows: [{ k: 'lay', l: 'Lying', type: 'choice', opts: [['loop', 'In a loose loop'], ['coil', 'Coiled up']] }] }];
+const stethWords = P => P.lay === 'coil' ? 'A stethoscope coiled up neatly on a table, its tube in a flat spiral round the chest piece.' : 'A stethoscope lying on a table, its tube in a loose loop from the round chest piece to the two metal ear tubes.';
+function stethMesh(P) {
+  const g = new THREE.Group(), add = (geo, z) => g.add(tagMesh(geo, z)), V2 = (r, y) => new THREE.Vector2(r, y), V3 = (x, y, z) => new THREE.Vector3(x, y, z), yt = 0.0045;
+  // the chest piece, diaphragm down: rim, head, then the bell cup opening up (its inside runs back down to the axis)
+  add(new THREE.LatheGeometry([V2(0, 0), V2(0.0205, 0), V2(0.022, 0.0012), V2(0.022, 0.0075), V2(0.0205, 0.0095), V2(0.009, 0.011), V2(0.0085, 0.0125), V2(0.0148, 0.0205), V2(0.0152, 0.0222), V2(0.0138, 0.0226), V2(0.007, 0.0168), V2(0, 0.0162)], 64), 'cap');
+  add(new THREE.CylinderGeometry(0.0032, 0.0032, 0.034, 12).rotateZ(Math.PI / 2).translate(0.034, yt, 0), 'cap');
+  // a tube whose radius is scaled per ring about its centre by f(t) (a taper where it grips a stem or an ear tube)
+  const tube = (pts, r, z, f) => { const c = new THREE.CatmullRomCurve3(pts), T = Math.max(24, Math.round(c.getLength() / 0.004)), tb = new THREE.TubeGeometry(c, T, r, 14, false), p = tb.attributes.position, cen = new THREE.Vector3();
+    if (f) for (let i = 0; i <= T; i++) { const k = f(i / T); if (k === 1) continue; c.getPointAt(i / T, cen);
+      for (let j = 0; j <= 14; j++) { const q = i * 15 + j; p.setXYZ(q, cen.x + (p.getX(q) - cen.x) * k, cen.y + (p.getY(q) - cen.y) * k, cen.z + (p.getZ(q) - cen.z) * k); } }
+    add(tb, z); };
+  let main, Y, u;
+  if (P.lay === 'coil') {
+    // a flat spiral 75 -> 120 mm out (28 mm a turn, so the turns never touch), then out to the yoke, the ear tubes outside
+    main = [V3(0.046, yt, 0), V3(0.064, yt, 0.004)]; let th = 0.35;
+    for (; th <= 10.05; th += 0.25) { const r = 0.075 + 0.028 * th / (2 * Math.PI); main.push(V3(r * Math.cos(th), yt, r * Math.sin(th))); }
+    th -= 0.25; const rh = V3(Math.cos(th), 0, Math.sin(th)), tg = V3(-Math.sin(th), 0, Math.cos(th)), e = main[main.length - 1];
+    u = rh.clone().multiplyScalar(0.8).add(tg.clone().multiplyScalar(0.6)).normalize();
+    const e2 = e.clone().addScaledVector(tg, 0.02).addScaledVector(rh, 0.01); Y = e2.clone().addScaledVector(u, 0.02); main.push(e2, Y);
+  } else {
+    u = V3(-0.6, 0, 0.8); Y = V3(-0.06, yt, -0.15);
+    main = [[0.046, 0], [0.09, -0.01], [0.17, -0.06], [0.2, -0.15], [0.15, -0.23], [0.06, -0.25], [-0.02, -0.21], [-0.06, -0.15]].map(([x, z]) => V3(x, yt, z));
+  }
+  tube(main, 0.0045, 'glass', t => (t < 0.03 ? 0.78 + 0.22 * sstep(0, 0.03, t) : 1));
+  const v = V3(u.z, 0, -u.x), at = (a, b, y) => V3(Y.x + a * u.x + b * v.x, y, Y.z + a * u.z + b * v.z);
+  add(new THREE.CapsuleGeometry(0.0052, 0.014, 6, 14).rotateZ(Math.PI / 2).rotateY(Math.atan2(-u.z, u.x)).translate(Y.x, 0.0052, Y.z), 'glass');
+  for (const s of [-1, 1]) {
+    tube([[0, 0], [0.03, 0.006], [0.075, 0.0118]].map(([a, b]) => at(a, s * b, 0.0035)), 0.0035, 'glass', t => (t > 0.8 ? 1 - 0.26 * sstep(0.8, 1, t) : 1));
+    const B = [[0.065, 0.0115, 0.0035], [0.1, 0.03, 0.0026], [0.15, 0.048, 0.0022], [0.19, 0.042, 0.0022], [0.21, 0.026, 0.0022], [0.218, 0.014, 0.0022]].map(([a, b, y]) => at(a, s * b, y));
+    tube(B, 0.0022, 'label');
+    const d = B[5].clone().sub(B[4]).setY(0).normalize(), tip = B[5].clone().addScaledVector(d, 0.003);
+    add(new THREE.SphereGeometry(0.006, 18, 12).translate(tip.x, 0.006, tip.z), 'liquid');
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -25481,6 +25524,7 @@ const PROPS = {
   pinata: mkShape('pinata', PNT_DEF, PNT_PRESETS, PNT_TABS, pinataMesh, meshExtent(pinataMesh), pinataWords, () => false, PNT_ZONES),
   discoball: mkShape('disco ball', DSC_DEF, DSC_PRESETS, DSC_TABS, discoBallMesh, meshExtent(discoBallMesh), discoBallWords, () => false, DSC_ZONES),
   partypopper: mkShape('party popper', PPP_DEF, PPP_PRESETS, PPP_TABS, partyPopperMesh, meshExtent(partyPopperMesh), partyPopperWords, () => false, PPP_ZONES),
+  stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -26077,6 +26121,7 @@ TAGS.gingerbread = 'gingerbread house christmas cookie icing candy sweet baking 
 TAGS.pinata = 'pinata star party birthday mexican fiesta candy tissue paper celebration kids';
 TAGS.discoball = 'disco ball mirror ball glitter dance club party seventies 70s nightclub sparkle';
 TAGS.partypopper = 'party popper popper streamers confetti celebration new year birthday cone string';
+TAGS.stethoscope = 'stethoscope doctor nurse medical hospital clinic heart listen chest piece ear tubes';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26214,8 +26259,8 @@ const CATS = [
     ['vinyl', 'Vinyl record', 'live'], ['cd', 'CD', 'live'], ['cassette', 'Cassette tape', 'live'], ['jukebox', 'Jukebox', 'live']] },
   { id: 'clocks', grp: 'story', name: 'Clocks & time', note: 'A grandfather clock, a station clock, an hourglass, a pocket watch with its chain and a garden sundial.', props: [
     ['grandfather', 'Grandfather clock', 'live'], ['stationclock', 'Station clock', 'live'], ['hourglass', 'Hourglass', 'live'], ['pocketwatch', 'Pocket watch', 'live'], ['stopwatch', 'Stopwatch', 'live'], ['sundial', 'Sundial', 'live']] },
-  { id: 'medical', grp: 'story', name: 'Medical', note: 'A hospital bed with a raised backrest and side rails, a folding wheelchair, an IV drip stand, a first-aid case and a pair of crutches.', props: [
-    ['hospitalbed', 'Hospital bed', 'live'], ['wheelchair', 'Wheelchair', 'live'], ['ivstand', 'IV drip stand', 'live'], ['firstaid', 'First-aid kit', 'live'], ['crutches', 'Crutches', 'live']] },
+  { id: 'medical', grp: 'story', name: 'Medical', note: 'A hospital bed with a raised backrest and side rails, a folding wheelchair, an IV drip stand, a first-aid case, a pair of crutches and a stethoscope.', props: [
+    ['hospitalbed', 'Hospital bed', 'live'], ['wheelchair', 'Wheelchair', 'live'], ['ivstand', 'IV drip stand', 'live'], ['firstaid', 'First-aid kit', 'live'], ['crutches', 'Crutches', 'live'], ['stethoscope', 'Stethoscope', 'live']] },
   { id: 'safety', grp: 'story', name: 'Fire & safety', note: 'A fire extinguisher, a fire hydrant, a fire bucket stand, a wet floor sign and a lifebuoy on its post.', props: [
     ['extinguisher', 'Fire extinguisher', 'live'], ['hydrant', 'Fire hydrant', 'live'], ['firebuckets', 'Fire buckets', 'live'], ['wetfloor', 'Wet floor sign', 'live'], ['lifebuoy', 'Lifebuoy', 'live']] },
   { id: 'farm', grp: 'story', name: 'Farm', note: 'Hay bales, milk churns, a water trough, a scarecrow, a five-bar field gate, a windmill and a silo.', props: [
