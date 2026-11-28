@@ -19224,7 +19224,7 @@ function seahorseGeo() {
     d = sdMin(d, sdEllF(x, y, z, 0.0445, 0.135, 0, 0.0022, 0.0042, 0.0042), 0.002);   // its flared tip
     for (const [cx, cy, h] of [[0.006, 0.153, 0.007], [0.012, 0.152, 0.006], [0.0, 0.15, 0.006]]) d = sdMin(d, sdConeF(x, y, z, [cx, cy - 0.004, 0], [cx - 0.002, cy + h, 0], 0.0028, 0.0009), 0.002);   // the crown
     d = sdMin(d, sdEllF(x, y, z, -0.012, 0.072, 0, 0.0075, 0.012, 0.0025), 0.003);   // the dorsal fin
-    if (y > 0.03 && y < 0.118) d -= 0.0004 * Math.abs(Math.sin(y * Math.PI / 0.0055));   // body rings
+    if (y > 0.033 && y < 0.1155) d -= 0.0004 * Math.abs(Math.sin(y * Math.PI / 0.0055));   // body rings; gates at ring TROUGHS (6 and 21 x 5.5 mm: at 0.03 / 0.118 the rings ended in a 0.4 mm step, r51)
     return d; };
   const f = (x, y, z) => sdMax(g0(x, y, z * K) / K, -y, 0.0015);
   const body = sdNets(f, [-0.028, -0.004, -0.022], [0.056, 0.168, 0.022], 0.0013);
