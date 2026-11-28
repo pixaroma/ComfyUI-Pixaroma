@@ -17708,7 +17708,8 @@ function pineGeos() {   // [scales, ends, core + stalk] geometries, axis along +
     pl.push(plate.applyMatrix4(m));
     ends.push(new THREE.SphereGeometry(1, 10, 6).scale(0.0036, 0.0019, w(L) * 0.98).translate(L - 0.0028, -0.0008, 0).applyMatrix4(m));   // a flat shield, not a bean
   }
-  const core = lbRev([[0.0002, 0.001], [0.0025, 0.001], [0.0025, 0.004], [0.006, 0.007], [0.0072, 0.022], [0.0068, 0.048], [0.0045, 0.072], [0.0025, 0.08], [0.0002, 0.084]], COL.label, null, 20);
+  // the stalk's end at y 0.004, above the lowest scales (2 mm): from y 0.001 the standing cone rested on it (review r32)
+  const core = lbRev([[0.0002, 0.004], [0.0025, 0.004], [0.0025, 0.0055], [0.006, 0.0075], [0.0072, 0.022], [0.0068, 0.048], [0.0045, 0.072], [0.0025, 0.08], [0.0002, 0.084]], COL.label, null, 20);
   return (PINE_GEO.g = [tcMerge(pl), tcMerge(ends), core.geometry]);
 }
 function pineOne(lying) {   // one cone; lying = its axis along +z, tipped to the steady tilt; lowest point on y 0
@@ -17720,7 +17721,8 @@ function pineOne(lying) {   // one cone; lying = its axis along +z, tipped to th
 }
 function pineconeMesh(P) {
   const g = new THREE.Group(), lying = P.pose !== 'standing';
-  if (P.count === 'three') [[0, 0, 0.4], [0.075, 0.03, 2.3], [0.02, 0.08, 4.4]].forEach(([x, z, ry]) => { const c = pineOne(lying); c.position.set(x, 0, z); c.rotation.y = ry; g.add(c); });
+  // (cone 3 at z 0.08 ran into cone 1 lying, review r32)
+  if (P.count === 'three') [[0, 0, 0.4], [0.075, 0.03, 2.3], [0.02, 0.115, 4.4]].forEach(([x, z, ry]) => { const c = pineOne(lying); c.position.set(x, 0, z); c.rotation.y = ry; g.add(c); });
   else { const c = pineOne(lying); c.rotation.y = -1.1; g.add(c); }
   return centreGroup(new THREE.Group().add(g));
 }
@@ -17754,6 +17756,39 @@ function garlicMesh(P) {
   add(tagMesh(tcMerge(rt), 'label'));
   if (P.set === 'cloves') [[0.05, 0.01, 0.4], [0.045, -0.035, -1.1], [-0.01, 0.05, 2.2]].forEach(([x, z, ry]) => {
     const c = tagMesh(garlicClove(), 'cap'), w = new THREE.Group().add(c); c.position.y = -new THREE.Box3().setFromObject(w, true).min.y; w.position.set(x, 0, z); w.rotation.y = ry; add(w); });
+  return centreGroup(new THREE.Group().add(g));
+}
+// STARFISH (a dried common sea star, 16 cm across, 2 cm thick at the middle): ONE closed slab (sdwSlab) from a
+// five-armed outline (each arm a tapering band with a round tip, its length varied, its axis bent a little); the
+// underside flat, lifting toward the tips (it rests on its middle); the top domed along each arm and ROUND across it
+// (from the true sideways distance to the arm's axis, not the ring fraction), with a grid of small bumps
+const STAR_ZONES = 'Zones colours: blue = the top of the starfish, red = its underside.';
+const STAR_DEF = { count: 'one' };
+const STAR_PRESETS = [['Starfish', {}], ['Two starfish', { count: 'two' }]];
+const STAR_TABS = [{ id: 'shape', name: 'Starfish', rows: [{ k: 'count', l: 'Starfish', type: 'choice', opts: [['one', 'One'], ['two', 'Two']] }] }];
+const starWords = P => `${P.count === 'two' ? 'Two dried sea stars' : 'A dried sea star'} lying flat: five tapering arms with rounded tips and a domed top covered in small bumps.`;
+function starOne(seed, sz) {
+  const rnd = rng(seed), R = 0.08 * sz, Rin = 0.025 * sz, w0 = Rin * Math.tan(Math.PI / 5), rt = 0.004 * sz, poly = [];
+  const arms = [0, 1, 2, 3, 4].map(k => ({ a: Math.PI / 2 + k * 2 * Math.PI / 5, L: R * (0.9 + 0.16 * rnd()), b: (rnd() - 0.5) * 0.25 }));
+  const wOf = (L, u) => rt + (w0 - rt) * Math.pow(clamp((L - rt - u) / (L - rt - Rin), 0, 1), 0.9);
+  for (const { a, L, b } of arms) {
+    const ax = u => a + b * Math.pow(u / L, 2), at = (u, sd) => { const th = ax(u) + sd * Math.atan2(wOf(L, u), u), r = Math.hypot(u, wOf(L, u)); return [r * Math.cos(th), r * Math.sin(th)]; };
+    for (let u = Rin; u < L - rt; u += 0.003 * sz) poly.push(at(u, -1));
+    const c = L - rt, ac = ax(c); for (let i = 0; i <= 8; i++) { const f = ac - Math.PI / 2 + Math.PI * i / 8; poly.push([c * Math.cos(ac) + rt * Math.cos(f), c * Math.sin(ac) + rt * Math.sin(f)]); }
+    for (let u = L - rt - 0.003 * sz; u > Rin + 1e-6; u -= 0.003 * sz) poly.push(at(u, 1));
+  }
+  const round = (x, z) => { const d = Math.hypot(x, z); if (d < Rin * 0.85) return 1; let f = 0;
+    for (const { a, L } of arms) { const u = x * Math.cos(a) + z * Math.sin(a), v = Math.abs(-x * Math.sin(a) + z * Math.cos(a)); if (u <= 0) continue; f = Math.max(f, Math.sqrt(Math.max(0, 1 - Math.pow(v / wOf(L, Math.max(u, Rin)), 2)))); }
+    return Math.min(1, f + (d < Rin ? (Rin - d) / (0.15 * Rin) : 0)); };
+  const bot = (s, j, x, z) => 0.0035 * sz * Math.pow(Math.hypot(x, z) / R, 2.5);
+  const top = (s, j, x, z) => { const d = Math.hypot(x, z), T = (0.004 + 0.015 * Math.pow(Math.max(0, 1 - d / R), 1.1)) * sz, f = round(x, z);
+    return bot(s, j, x, z) + T * (0.25 + 0.75 * Math.pow(f, 0.8)) + 0.0011 * sz * f * Math.pow(Math.max(0, Math.sin(x * 430 / sz) * Math.sin(z * 430 / sz)), 2); };
+  const SL = []; for (let i = 0; i < 36; i++) SL.push(1 - Math.pow(1 - i / 36, 1.4));
+  return sdwSlab(poly, bot, top, (s, j, part) => part === 'bot' ? COL.cap : COL.glass, SL);
+}
+function starfishMesh(P) {
+  const g = new THREE.Group(); g.add(starOne(7, 1));
+  if (P.count === 'two') { const b = starOne(19, 0.72); b.rotation.y = 0.7; b.position.set(0.135, 0, 0.04); g.add(b); }
   return centreGroup(new THREE.Group().add(g));
 }
 function sandwichMesh(P) {
@@ -17998,6 +18033,7 @@ const PROPS = {
   accordion: Object.assign(mkShape('accordion', ACC_DEF, ACC_PRESETS, ACC_TABS, accordionMesh, meshExtent(accordionMesh), accWords, () => false, ACC_ZONES), { view: [26, 12] }),
   saxophone: Object.assign(mkShape('saxophone', SAX_DEF, SAX_PRESETS, SAX_TABS, saxophoneMesh, meshExtent(saxophoneMesh), saxWords, () => false, SAX_ZONES), { view: [24, 8] }),
   skull: Object.assign(mkShape('skull', SKL_DEF, SKL_PRESETS, SKL_TABS, skullMesh, meshExtent(skullMesh), sklWords, () => false, SKL_ZONES), { view: [32, 10] }),
+  starfish: Object.assign(mkShape('starfish', STAR_DEF, STAR_PRESETS, STAR_TABS, starfishMesh, meshExtent(starfishMesh), starWords, () => false, STAR_ZONES), { view: [30, 35] }),
   garlic: Object.assign(mkShape('garlic', GARLIC_DEF, GARLIC_PRESETS, GARLIC_TABS, garlicMesh, meshExtent(garlicMesh), garlicWords, () => false, GARLIC_ZONES), { view: [30, 16] }),
   pinecone: Object.assign(mkShape('pine cone', PINE_DEF, PINE_PRESETS, PINE_TABS, pineconeMesh, meshExtent(pineconeMesh), pineWords, () => false, PINE_ZONES), { view: [30, 18] }),
   acorn: Object.assign(mkShape('acorn', ACORN_DEF, ACORN_PRESETS, ACORN_TABS, acornMesh, meshExtent(acornMesh), acornWords, () => false, ACORN_ZONES), { view: [30, 18] }),
@@ -18398,6 +18434,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   skull: 'skull skulls skeleton bone bones head cranium jaw teeth halloween pirate spooky anatomy still life memento mori',
   tyrestack: 'tyre tyres tire tires wheel wheels rim alloy car garage rubber tread stack',
   acorn: 'acorn acorns oak nut nuts seed autumn fall forest woodland still life squirrel',
+  starfish: 'starfish star fish sea star seastar beach ocean shell seashore coastal marine nautical summer',
   garlic: 'garlic bulb bulbs clove cloves kitchen cooking vegetable spice ingredient food still life',
   pinecone: 'pine cone cones pinecone pinecones conifer fir spruce seed autumn fall forest woodland christmas still life',
   shower: 'shower showers outdoor pool beach rain head shower head stainless steel post column foot wash tap garden deck bathroom' };
@@ -18547,7 +18584,7 @@ const CATS = [
   { id: 'playground', grp: 'story', name: 'Playground', note: 'A swing set on chains, a slide with a ladder, a seesaw, a sandbox with a castle, bucket and spade, and a spring rider horse.', props: [
     ['swingset', 'Swing set', 'live'], ['slide', 'Slide', 'live'], ['seesaw', 'Seesaw', 'live'], ['sandbox', 'Sandbox', 'live'], ['springrider', 'Spring rider', 'live']] },
   { id: 'beach', grp: 'story', name: 'Beach', note: 'A beach parasol in the sand, a striped deck chair, a surfboard, a sandcastle with a bucket and spade, and a lifeguard chair.', props: [
-    ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live']] },
+    ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live']] },
   { id: 'site', grp: 'story', name: 'Construction', note: 'A cement mixer, a mobile scaffold tower, a pallet of bricks, a concrete road barrier and a striped road barricade.', props: [
     ['mixer', 'Cement mixer', 'live'], ['scaffold', 'Scaffold tower', 'live'], ['brickpallet', 'Pallet of bricks', 'live'], ['barrier', 'Concrete barrier', 'live'], ['barricade', 'Road barricade', 'live']] },
   { id: 'rail', grp: 'story', name: 'Railway', note: 'A section of track, a semaphore signal, a buffer stop, a platform barrow and a level crossing barrier.', props: [
