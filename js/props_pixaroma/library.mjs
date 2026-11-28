@@ -20111,8 +20111,8 @@ const SPIDER_ZONES = 'Zones colours: blue = the body, red = the legs, yellow = t
 const SPIDER_DEF = { kind: 'spider' };
 const SPIDER_PRESETS = [['Spider', {}], ['Tarantula', { kind: 'tarantula' }]];
 const SPIDER_TABS = [{ id: 'shape', name: 'Spider', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['spider', 'Spider'], ['tarantula', 'Tarantula']] }] }];
-const spiderWords = P => P.kind === 'tarantula' ? 'A tarantula figurine standing on eight thick hairy legs with pale bands at the joints, a big furry round body, small fangs and a cluster of eyes.'
-  : 'A spider figurine standing on eight long jointed legs, its knees high above its body: a big round abdomen with a cross marking on its back, a small head with eight eyes and two fangs.';
+const spiderWords = P => P.kind === 'tarantula' ? 'A tarantula figurine standing on eight thick legs with pale bands at the joints, a big furry round body, small fangs and a cluster of eyes.'
+  : 'A spider figurine standing on eight long jointed legs, its knees raised above its head: a big round abdomen with a cross marking on its back, a small head with eight eyes and two fangs.';
 const SPIDER_GEO = {};
 function spiderGeo(kind) {
   const tar = kind === 'tarantula', key = tar ? 'tarantula' : 'spider'; if (SPIDER_GEO[key]) return SPIDER_GEO[key];
@@ -20130,7 +20130,8 @@ function spiderGeo(kind) {
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
   // eight eyes: two big ones in front, smaller ones beside and behind them
   const hc = V3(0.012 * S, 0.022 * S, 0), eyes = [];
-  for (const [dx, dy, dz, r] of [[1, 0.35, 0.12, 0.0016], [1, 0.45, 0.38, 0.0011], [0.75, 0.75, 0.18, 0.0012], [0.6, 0.75, 0.45, 0.001]]) for (const s of [-1, 1]) {
+  // (the second pair aimed (1, 0.45, 0.38) sat 2.2 mm from the front leg's axis, inside the 1.8 mm leg: r56)
+  for (const [dx, dy, dz, r] of [[1, 0.35, 0.12, 0.0016], [1, 0.6, 0.25, 0.0011], [0.75, 0.75, 0.18, 0.0012], [0.6, 0.75, 0.45, 0.001]]) for (const s of [-1, 1]) {
     const e = V3(dx, dy, dz * s).normalize(); let a = 0, b = 0.03;
     for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
     eyes.push(new THREE.SphereGeometry(r * S, 10, 8).translate(hc.x + e.x * (a - 0.4 * r * S), hc.y + e.y * (a - 0.4 * r * S), hc.z + e.z * (a - 0.4 * r * S))); }
