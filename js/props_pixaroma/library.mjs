@@ -10022,7 +10022,8 @@ function baconMesh(P) {
     geo.computeVertexNormals(); geo.rotateY(a); geo.translate(x0, 0, z0);
     return tyColMesh(geo, (q, i) => { const u = ((q.x - x0) * Math.sin(a) + (q.z - z0) * Math.cos(a)) / 0.03 + 0.5; return FAT.some(([lo, hi]) => u >= lo && u <= hi) ? COL.label : COL.cap; }); };
   if (P.count === 'one') g.add(strip(0, 0, 0, 0));
-  else [[0, -0.035, 0.05, 0], [0.01, 0, -0.03, 1.7], [-0.006, 0.036, 0.02, 3.4]].forEach(([x, z, a, ph]) => g.add(strip(x, z, a, ph)));
+  // r75: strip 1 at z -0.041 (at -0.035 its turned edge ran 4.5 mm into strip 2 at the -x end, through it where their waves met)
+  else [[0, -0.041, 0.05, 0], [0.01, 0, -0.03, 1.7], [-0.006, 0.036, 0.02, 3.4]].forEach(([x, z, a, ph]) => g.add(strip(x, z, a, ph)));
   return centreGroup(new THREE.Group().add(g));
 }
 // EXCAVATOR (REAL size, a 20 t crawler excavator: tracks 4.4 m long, the house 3 m long and 2.6 m wide, the boom up to
