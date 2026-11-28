@@ -20628,7 +20628,8 @@ function koalaGeo() {
   const parts = (x, y, z) => {
     let body = sdMin(sdEllF(x, y, z, -0.004, 0.034, 0, 0.024, 0.032, 0.022), sdEllF(x, y, z, 0.009, 0.014, 0.014, 0.016, 0.012, 0.009), 0.008);   // the pear body + a thigh
     body = sdMin(body, sdEllF(x, y, z, 0.023, 0.0062, 0.016, 0.0072, 0.0062, 0.0066), 0.004);   // a foot
-    body = sdMin(body, sdMin(sdRConeF(x, y, z, [0.004, 0.053, 0.016], [0.016, 0.037, 0.017], 0.0058, 0.005), sdRConeF(x, y, z, [0.016, 0.037, 0.017], [0.024, 0.029, 0.012], 0.005, 0.0046), 0.002), 0.004);   // an arm to the knee
+    // an arm to the knee: the hand sunk 1 mm into it (ending at y 0.029 it hovered 0.9 mm above, r60)
+    body = sdMin(body, sdMin(sdRConeF(x, y, z, [0.004, 0.053, 0.016], [0.016, 0.037, 0.017], 0.0058, 0.005), sdRConeF(x, y, z, [0.016, 0.037, 0.017], [0.024, 0.024, 0.012], 0.005, 0.0046), 0.002), 0.004);
     let head = sdEllF(x, y, z, 0.01, 0.078, 0, 0.02, 0.019, 0.0205);
     let ear = sdEllF(x, y, z, 0.002, 0.091, 0.02, 0.0052, 0.0108, 0.0108);   // a big round ear out at the side
     if (ear < 0.003) ear -= 0.0008 * Math.abs(trNoise3(x * 300, y * 300, z * 300, 41));   // fluffy
