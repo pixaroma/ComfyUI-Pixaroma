@@ -17729,7 +17729,7 @@ function pineconeMesh(P) {
 // GARLIC (a bulb 5.8 cm wide, 6.8 cm to the tip of its dried stalk): one lathe with ten clove lobes and the creases
 // between them (strongest at the middle, gone at the root plate and the neck), standing on a tuft of short dried
 // roots; loose cloves = a sphere bent into a curved wedge (a rounded back, a flatter inner side, a pointed top)
-const GARLIC_ZONES = 'Zones colours: blue = the bulb, red = the loose cloves, yellow = the roots and the stalk.';
+const GARLIC_ZONES = 'Zones colours: blue = the bulb and its stalk, red = the loose cloves, yellow = the roots.';
 const GARLIC_DEF = { set: 'bulb' };
 const GARLIC_PRESETS = [['Garlic bulb', {}], ['Garlic and cloves', { set: 'cloves' }]];
 const GARLIC_TABS = [{ id: 'shape', name: 'Garlic', rows: [{ k: 'set', l: 'Shows', type: 'choice', opts: [['bulb', 'A bulb'], ['cloves', 'A bulb and three cloves']] }] }];
