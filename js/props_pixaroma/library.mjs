@@ -9818,11 +9818,13 @@ const HANGER_TABS = [{ id: 'shape', name: 'Hanger', rows: [{ k: 'kind', l: 'Kind
 const hangerWords = P => P.kind === 'wood' ? 'A wooden coat hanger standing upright, hook up: curved wooden arms, a trouser bar, a metal hook.' : 'A wire coat hanger standing upright, hook up: one bent wire forming the shoulders, the bottom bar and the curled hook.';
 function hangerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  const tube = (pts, y, r, zone, n = 120) => add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(q => new THREE.Vector3(q[0], y, q[1])), false, 'catmullrom', 0.3), n, r, 10, false), zone));
+  // a tube + a round cap on each end (TubeGeometry leaves its ends open: a hollow ring at the hook tips, r70)
+  const tube = (pts, y, r, zone, n = 120) => { const P3 = pts.map(q => new THREE.Vector3(q[0], y, q[1]));
+    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P3, false, 'catmullrom', 0.3), n, r, 10, false), zone));
+    for (const e of [P3[0], P3[P3.length - 1]]) add(tagMesh(new THREE.SphereGeometry(r, 16, 12).translate(e.x, e.y, e.z), zone)); };
   const HOOK = [[0.03, -0.088], [0.034, -0.096], [0.032, -0.11], [0.02, -0.118], [0.006, -0.112], [0, -0.095]];
   if (P.kind === 'wood') { const y = 0.009;
-    tube([[-0.21, 0], [-0.15, -0.022], [-0.08, -0.042], [0, -0.052], [0.08, -0.042], [0.15, -0.022], [0.21, 0]], y, 0.009, 'cap', 80);   // the arms
-    for (const s of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.009, 16, 12).translate(s * 0.21, y, 0), 'cap'));   // round tips
+    tube([[-0.21, 0], [-0.15, -0.022], [-0.08, -0.042], [0, -0.052], [0.08, -0.042], [0.15, -0.022], [0.21, 0]], y, 0.009, 'cap', 80);   // the arms (the tube's end caps = the round tips)
     add(tagMesh(new THREE.CylinderGeometry(0.005, 0.005, 0.42, 16).rotateZ(Math.PI / 2).translate(0, 0.005, 0.004), 'cap'));   // the trouser bar, tip to tip
     tube([[0, -0.045], [0, -0.07], ...HOOK.slice().reverse().map(q => [q[0], q[1] + 0.012])], y, 0.0022, 'label', 60); }   // the hook out of the arms' top
   else tube([...HOOK, [0, -0.072], [-0.02, -0.062], [-0.1, -0.032], [-0.185, -0.002], [-0.2, 0.003], [-0.19, 0.007], [0, 0.007], [0.19, 0.007], [0.2, 0.003], [0.185, -0.002], [0.1, -0.032], [0.02, -0.062], [0.002, -0.07]], 0.0016, 0.0016, 'label', 200);
