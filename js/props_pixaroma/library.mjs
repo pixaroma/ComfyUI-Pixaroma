@@ -16834,7 +16834,7 @@ const MDL_TABS = [{ id: 'shape', name: 'Medal', rows: [
   { k: 'face', l: 'Face', type: 'choice', opts: [['star', 'Star and wreath'], ['laurel', 'Wreath'], ['plain', 'Plain']] },
   srow('d', 'Size', 0.04, 0.09, 0.001), { k: 'ribbon', l: 'Ribbon', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
 const mdlWords = P => { const f = { star: 'a raised star in a laurel wreath', laurel: 'a raised laurel wreath', plain: 'a plain face and a raised rim' }[P.face] || 'a raised rim', r = P.ribbon === 'yes';
-  return P.kind === 'three' ? `Three medals, gold, silver and bronze, lying side by side${r ? ' on their ribbons' : ''}, each with ${f}.` : `A round gold medal with ${f}, lying flat${r ? ' on its ribbon' : ''}.`; };
+  return P.kind === 'three' ? `Three medals, gold, silver and bronze, lying side by side${r ? ', their ribbons laid out beside them' : ''}, each with ${f}.` : `A round gold medal with ${f}, lying flat${r ? ', its ribbon laid out beside it' : ''}.`; };
 function mdlMedal(R, face) {
   const g = new THREE.Group(), T = 0.0035 * (0.75 + 0.25 * R / 0.03), fy = T - 0.0006, arc = (cx, cy, r, a0, a1) => [1, 2, 3].map(k => { const a = a0 + (a1 - a0) * k / 4; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
   const prof = [[0.0002, 0], [R - 0.0009, 0], ...arc(R - 0.0009, 0.0009, 0.0009, -Math.PI / 2, 0), [R, 0.0009], [R, T - 0.0008], ...arc(R - 0.0008, T - 0.0008, 0.0008, 0, Math.PI / 2), [R - 0.0008, T], [R - 0.0024, T], [R - 0.003, fy], [0.0002, fy]];
@@ -16883,6 +16883,52 @@ function medalMesh(P) {
     if (P.ribbon === 'yes') m.add(mdlRibbon(zc, yc, 0.17 + 1.5 * R, deg(6)));
     if (n === 3) { m.rotation.y = (1 - i) * 0.22; m.position.x = (i - 1) * (2 * R + 0.022); }
     g.add(m); }
+  return centreGroup(new THREE.Group().add(g));
+}
+// UKULELE (soprano 53 cm: a 24 cm figure-eight body 6 cm deep, a 33 cm scale with the 12th fret at the body, 4 nylon
+// strings; concert and tenor scale it up), lying on its back. Built like guitarMesh (a back slab, a side ring, a top with
+// the soundhole, a rosette, a half-round neck, a fretboard with frets at the real scale, dots at 5 7 10 12 15), with a tie
+// bar bridge, the strings broken over the saddle, and a 2 + 2 headstock with side keys.
+const UKE_ZONES = 'Zones colours: blue = the top and back, green = the sides, red = the neck, headstock, rosette, nut, saddle and fret dots, yellow = the fretboard, bridge, frets, strings and tuners.';
+const UKE_DEF = { size: 'soprano' };
+const UKE_PRESETS = [['Ukulele', {}], ['Concert ukulele', { size: 'concert' }], ['Tenor ukulele', { size: 'tenor' }]];
+const UKE_TABS = [{ id: 'shape', name: 'Ukulele', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['soprano', 'Soprano (53 cm)'], ['concert', 'Concert (58 cm)'], ['tenor', 'Tenor (66 cm)']] }] }];
+const ukeWords = P => `A ${({ soprano: 'small soprano', concert: 'concert', tenor: 'tenor' })[P.size] || 'small'} ukulele lying on its back: a figure-eight body with a round soundhole and a rosette, four strings, frets and four tuners.`;
+function ukuleleMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = { soprano: 1, concert: 1.1, tenor: 1.24 }[P.size] || 1, Hd = 0.06 * k, V2 = (x, y) => new THREE.Vector2(x, y);
+  const half = sfCurve([[0, 0], [0.004, 0.04], [0.018, 0.066], [0.045, 0.081], [0.075, 0.082], [0.1, 0.073], [0.122, 0.061], [0.138, 0.058], [0.155, 0.062], [0.18, 0.069], [0.205, 0.066], [0.225, 0.052], [0.238, 0.028], [0.243, 0]], 70).map(([x, z]) => [x * k, z * k]);
+  const out = half.concat(half.slice(1, -1).reverse().map(([x, z]) => [x, -z]));
+  const shape = (pts) => new THREE.Shape(pts.map(([x, z]) => V2(x, -z)));
+  // the side ring's inner edge: the outline moved 3 mm in (the normal turned toward a point inside the body)
+  const inset = out.map((p, i) => { const a = out[(i - 1 + out.length) % out.length], b = out[(i + 1) % out.length], tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz) || 1, cx = 0.12 * k; let nx = -tz / l, nz = tx / l;
+    if ((p[0] - cx) * nx + p[1] * nz > 0) { nx = -nx; nz = -nz; } return [p[0] + nx * 0.003, p[1] + nz * 0.003]; });
+  const slab = (sh, y0, h, zone, bev) => { const eg = new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.0002, h - 2 * bev), bevelEnabled: bev > 0, bevelThickness: bev, bevelSize: bev, bevelSegments: 2, curveSegments: 24 }); eg.rotateX(-Math.PI / 2); eg.translate(0, y0 + bev, 0); return add(tagMesh(eg, zone)); };
+  slab(shape(out), 0, 0.003, 'glass', 0.0012);
+  const rim = shape(out); rim.holes.push(new THREE.Path(inset.slice().reverse().map(([x, z]) => V2(x, -z)))); slab(rim, 0.002, Hd - 0.004, 'foot', 0);
+  const xs = 0.165 * k, rsh = 0.025 * k, top = shape(out), hole = new THREE.Path(); hole.absarc(xs, 0, rsh, 0, Math.PI * 2, true); top.holes.push(hole); slab(top, Hd - 0.003, 0.003, 'glass', 0.0012);
+  const ros = new THREE.Shape(); ros.absarc(xs, 0, rsh + 0.006 * k, 0, Math.PI * 2, false); const rh = new THREE.Path(); rh.absarc(xs, 0, rsh + 0.0015, 0, Math.PI * 2, true); ros.holes.push(rh); slab(ros, Hd - 0.0002, 0.0008, 'cap', 0.0003);
+  const sc = 0.33 * k, xj = 0.243 * k, xn = xj + sc / 2, xsd = xn - sc, fbT = 0.005, yfb = Hd + 0.002, xfb0 = xs + rsh + 0.005 * k;
+  const neck = new THREE.Shape(); for (let i = 0; i <= 16; i++) { const a = Math.PI * i / 16; neck.lineTo(0.0185 * k * Math.cos(a), -0.016 * k * Math.sin(a)); }
+  const ng = new THREE.ExtrudeGeometry(neck, { depth: xn + 0.004 - (xj - 0.015 * k), bevelEnabled: false, curveSegments: 16 }); ng.rotateY(Math.PI / 2); ng.translate(xj - 0.015 * k, yfb, 0);
+  fdDisp(ng, p => { const t = clamp((p.x - xj) / (xn - xj), 0, 1); p.z *= 1 - 0.06 * t; }); ng.computeVertexNormals(); add(tagMesh(ng, 'cap'));
+  add(sfBox(0.03 * k, 0.04 * k, 0.034 * k, xj - 0.006 * k, Hd - 0.04 * k, 0, 'cap', 0.005));
+  const fb = new THREE.BoxGeometry(xn - xfb0, fbT, 0.037 * k, 24, 1, 2); fb.translate((xn + xfb0) / 2, yfb + fbT / 2, 0); fdDisp(fb, p => { const t = clamp((p.x - xj) / (xn - xj), 0, 1); p.z *= 1 - 0.06 * Math.max(0, t); }); fb.computeVertexNormals(); add(tagMesh(fb, 'label'));
+  const wAt = x => 0.037 * k * (1 - 0.06 * clamp((x - xj) / (xn - xj), 0, 1)), frets = [], dots = [];
+  for (let n = 1; n <= 20; n++) { const x = xn - sc * (1 - Math.pow(2, -n / 12)); if (x < xfb0 + 0.004) break; frets.push(new THREE.BoxGeometry(0.0018, 0.0012, wAt(x) * 0.98).translate(x, yfb + fbT + 0.0004, 0));
+    if ([5, 7, 10, 12, 15].includes(n)) { const xm = (x + xn - sc * (1 - Math.pow(2, -(n - 1) / 12))) / 2; for (const dz of (n === 12 ? [-0.008, 0.008] : [0])) dots.push(new THREE.CylinderGeometry(0.0022, 0.0022, 0.0006, 14).translate(xm, yfb + fbT, dz * k)); } }
+  add(tagMesh(tcMerge(frets), 'label')); add(tagMesh(tcMerge(dots), 'cap'));
+  add(sfBox(0.004, 0.0045, wAt(xn), xn + 0.001, yfb + fbT - 0.001, 0, 'cap', 0.0008));
+  // the tie bar bridge and its saddle; each string runs from inside the bar, over the saddle top, to the nut
+  const yB = Hd - 0.001, ySd = Hd + 0.0101;
+  add(sfBox(0.016 * k, 0.008, 0.075 * k, xsd - 0.005 * k, yB, 0, 'label', 0.002)); add(sfBox(0.0025, 0.004, 0.05 * k, xsd, Hd + 0.0061, 0, 'cap', 0.0006));
+  const strs = []; for (let i = 0; i < 4; i++) { const zn = (i - 1.5) * 0.0085 * k, zs = (i - 1.5) * 0.0115 * k, r = [0.00042, 0.0005, 0.00045, 0.0004][i];
+    strs.push(muRod(muV(xsd - 0.009 * k, yB + 0.0075, zs), muV(xsd, ySd, zs), r, 6), muRod(muV(xsd, ySd, zs), muV(xn + 0.003, yfb + fbT + 0.0028, zn), r, 6)); }
+  add(tagMesh(tcMerge(strs), 'label'));
+  const hs = new THREE.Group(); hs.position.set(xn + 0.003, yfb + 0.003, 0); hs.rotation.z = -10 * Math.PI / 180; add(hs);
+  const hsh = new THREE.Shape([V2(0, -0.018 * k), V2(0.075 * k, -0.026 * k), V2(0.09 * k, -0.02 * k), V2(0.093 * k, 0), V2(0.09 * k, 0.02 * k), V2(0.075 * k, 0.026 * k), V2(0, 0.018 * k)]);
+  const hg = new THREE.ExtrudeGeometry(hsh, { depth: 0.011, bevelEnabled: true, bevelThickness: 0.0015, bevelSize: 0.0015, bevelSegments: 2 }); hg.rotateX(-Math.PI / 2); hg.translate(-0.006, -0.014, 0); hs.add(tagMesh(hg, 'cap'));
+  for (let i = 0; i < 2; i++) for (const sz of [-1, 1]) { const x = (0.032 + i * 0.033) * k, z = sz * 0.012 * k; hs.add(tagMesh(new THREE.CylinderGeometry(0.0028, 0.0032, 0.012, 12).translate(x, 0.003, z), 'label'));
+    const kk = new THREE.Group(); kk.position.set(x, -0.009, sz * 0.03 * k); kk.add(tagMesh(muRod(muV(0, 0, -sz * 0.011 * k), muV(0, 0, sz * 0.008), 0.002, 8), 'label')); kk.add(sfBox(0.011, 0.014, 0.005, 0, -0.007, sz * 0.011, 'label', 0.0015)); hs.add(kk); }
   return centreGroup(new THREE.Group().add(g));
 }
 const PROPS = {
@@ -17108,6 +17154,7 @@ const PROPS = {
   handmirror: Object.assign(mkShape('hand mirror', HMR_DEF, HMR_PRESETS, HMR_TABS, handMirrorMesh, meshExtent(handMirrorMesh), handMirrorWords, () => false, HMR_ZONES), { view: [20, 50] }),
   atomizer: mkShape('perfume atomizer', ATM_DEF, ATM_PRESETS, ATM_TABS, atomizerMesh, meshExtent(atomizerMesh), atomizerWords, () => false, ATM_ZONES),
   guitar: Object.assign(mkShape('guitar', GT_DEF, GT_PRESETS, GT_TABS, guitarMesh, meshExtent(guitarMesh), guitarWords, () => false, MUS_ZONES), { view: [25, 50] }),
+  ukulele: Object.assign(mkShape('ukulele', UKE_DEF, UKE_PRESETS, UKE_TABS, ukuleleMesh, meshExtent(ukuleleMesh), ukeWords, () => false, UKE_ZONES), { view: [25, 50] }),
   mic: mkShape('microphone', MC_DEF, MC_PRESETS, MC_TABS, micMesh, meshExtent(micMesh), micWords, () => false, MUS_ZONES),
   drum: mkShape('drum', DR_DEF, DR_PRESETS, DR_TABS, drumMesh, meshExtent(drumMesh), drumWords, () => false, MUS_ZONES),
   turntable: Object.assign(mkShape('record player', TT_DEF, TT_PRESETS, TT_TABS, turntableMesh, meshExtent(turntableMesh), turntableWords, () => false, MUS_ZONES), { view: [25, 40] }),
@@ -17488,7 +17535,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   toyrobot: 'robot toy retro tin wind-up sci-fi android', toyrocket: 'rocket spaceship space ship toy retro tin sci-fi model rocket',
   veggies: 'vegetable vegetables veg veggies carrot carrots potato potatoes onion onions root kitchen groceries produce',
   watermelon: 'watermelon watermelons melon melons fruit summer slice slices wedge half rind seeds picnic juicy',
-  pineapple: 'pineapple pineapples ananas fruit tropical exotic summer crown leaves' };
+  pineapple: 'pineapple pineapples ananas fruit tropical exotic summer crown leaves',
+  ukulele: 'ukulele ukuleles uke hawaiian small guitar strings music instrument' };
 TAGS.cookie += ' dessert'; TAGS.chocolate += ' dessert'; TAGS.wallet += ' money cash'; TAGS.vinyl += ' retro vintage';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
@@ -17690,7 +17738,7 @@ const CATS = [
     ['ball', 'Ball', 'live'], ['weights', 'Weights', 'live'], ['skateboard', 'Skateboard', 'live'], ['blocks', 'Toy blocks', 'live'],
     ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live'], ['paperplane', 'Paper plane', 'live'], ['toyrobot', 'Toy robot', 'live'], ['toyrocket', 'Toy rocket', 'live']] },
   { id: 'music', grp: 'story', name: 'Music', note: 'A guitar with true fret spacing, a microphone on its stand, drums and a record player.', props: [
-    ['guitar', 'Guitar', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['turntable', 'Record player', 'live'],
+    ['guitar', 'Guitar', 'live'], ['ukulele', 'Ukulele', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['turntable', 'Record player', 'live'],
     ['trumpet', 'Trumpet', 'live'], ['tambourine', 'Tambourine', 'live'], ['maracas', 'Maracas', 'live'], ['harmonica', 'Harmonica', 'live']] },
   { id: 'fantasy', grp: 'story', name: 'Fantasy & game', note: 'Props for games, book covers and stories.', props: [
     ['chest', 'Treasure chest', 'live'], ['barrel', 'Barrel', 'live'], ['crate', 'Crate', 'live'], ['lantern', 'Lantern', 'live'],
