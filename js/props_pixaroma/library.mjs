@@ -9909,9 +9909,9 @@ function trampMesh(P) {
 // rim, hub), headlights, grille, tail lights, mirrors
 const CAR_ZONES = 'Zones colours: red = the body, blue = the windows, green = the tyres, wheel arches, grille and the pickup bed, yellow = the rims, headlights and the taxi sign, purple = the tail lights and the ambulance\'s stripe and roof lights.';
 const CAR_DEF = { kind: 'sedan' };
-const CAR_PRESETS = [['Car (sedan)', {}], ['Hatchback', { kind: 'hatch' }], ['SUV', { kind: 'suv' }], ['Taxi', { kind: 'taxi' }], ['Van', { kind: 'van' }], ['Ambulance', { kind: 'ambulance' }], ['Pickup truck', { kind: 'pickup' }]];
-const CAR_TABS = [{ id: 'shape', name: 'Car', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['sedan', 'Sedan'], ['hatch', 'Hatchback'], ['suv', 'SUV'], ['taxi', 'Taxi (sedan + sign)'], ['van', 'Delivery van'], ['ambulance', 'Ambulance (van + lights)'], ['pickup', 'Pickup truck']] }] }];
-const carWords = P => ({ hatch: 'A small hatchback car', suv: 'A tall SUV car with a long roof and roof rails', taxi: 'A taxi car with a sign on its roof', van: 'A delivery van with a tall cargo box and a short nose', ambulance: 'An ambulance van with a stripe along its sides and a light bar on its roof', pickup: 'A pickup truck with a cab and an open cargo bed' }[P.kind] || 'A four-door sedan car') + ': a smooth body, windows, four wheels with rims, headlights and tail lights.';
+const CAR_PRESETS = [['Car (sedan)', {}], ['Hatchback', { kind: 'hatch' }], ['SUV', { kind: 'suv' }], ['Taxi', { kind: 'taxi' }], ['Van', { kind: 'van' }], ['Ambulance', { kind: 'ambulance' }], ['Pickup truck', { kind: 'pickup' }], ['City bus', { kind: 'bus' }]];
+const CAR_TABS = [{ id: 'shape', name: 'Car', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['sedan', 'Sedan'], ['hatch', 'Hatchback'], ['suv', 'SUV'], ['taxi', 'Taxi (sedan + sign)'], ['van', 'Delivery van'], ['ambulance', 'Ambulance (van + lights)'], ['pickup', 'Pickup truck'], ['bus', 'City bus (12 m)']] }] }];
+const carWords = P => ({ hatch: 'A small hatchback car', suv: 'A tall SUV car with a long roof and roof rails', taxi: 'A taxi car with a sign on its roof', van: 'A delivery van with a tall cargo box and a short nose', ambulance: 'An ambulance van with a stripe along its sides and a light bar on its roof', pickup: 'A pickup truck with a cab and an open cargo bed', bus: 'A long city bus with a band of windows along its sides and a big windshield' }[P.kind] || 'A four-door sedan car') + ': a smooth body, windows, four wheels with rims, headlights and tail lights.';
 const CAR_SPEC = {
   sedan: { L: 4.7, hw: 0.9, yb: 0.32, r: 0.32, ax: [1.45, -1.35], bx: -0.25, ly: 0.72, body: [[-2.35, 0.72], [-2.2, 0.95], [-1.6, 1.0], [0.95, 0.98], [1.1, 0.95], [2.1, 0.86], [2.35, 0.62]], cab: [[-1.62, 0.98], [-0.85, 1.42], [0.3, 1.44], [1.0, 0.97]] },
   hatch: { L: 4.1, hw: 0.88, yb: 0.3, r: 0.31, ax: [1.27, -1.28], bx: -0.45, ly: 0.7, body: [[-2.05, 0.75], [-1.98, 1.0], [-1.9, 1.02], [0.75, 0.97], [0.9, 0.94], [1.8, 0.86], [2.05, 0.62]], cab: [[-1.95, 1.02], [-1.75, 1.42], [0.1, 1.46], [0.8, 0.96]] },
@@ -9919,16 +9919,21 @@ const CAR_SPEC = {
   // the van's body IS its tall cargo box (top 2.18) dropping to the cab's belt at x 0.9; only the cab is glass
   van: { L: 5.0, hw: 0.98, yb: 0.38, r: 0.34, ax: [1.65, -1.55], bx: 1.0, ly: 0.9, tl: 0.85, body: [[-2.5, 1.95], [-2.45, 2.15], [0.85, 2.18], [0.95, 1.2], [1.8, 1.17], [2.2, 1.0], [2.5, 0.72]], cab: [[0.85, 2.1], [0.95, 2.12], [1.15, 2.12], [1.8, 1.17]] },
   // the pickup's body drops to 0.95 behind the cab: an open bed with walls (sfBoxes) on it
-  pickup: { L: 5.3, hw: 0.98, yb: 0.45, r: 0.38, ax: [1.75, -1.65], bx: 0.6, ly: 1.0, tl: 0.98, bed: true, body: [[-2.65, 0.85], [-2.58, 0.95], [-0.2, 0.95], [-0.1, 1.22], [1.25, 1.2], [1.4, 1.17], [2.4, 1.1], [2.65, 0.85]], cab: [[-0.1, 1.2], [0.0, 1.85], [0.65, 1.88], [1.3, 1.18]] } };
+  pickup: { L: 5.3, hw: 0.98, yb: 0.45, r: 0.38, ax: [1.75, -1.65], bx: 0.6, ly: 1.0, tl: 0.98, bed: true, body: [[-2.65, 0.85], [-2.58, 0.95], [-0.2, 0.95], [-0.1, 1.22], [1.25, 1.2], [1.4, 1.17], [2.4, 1.1], [2.65, 0.85]], cab: [[-0.1, 1.2], [0.0, 1.85], [0.65, 1.88], [1.3, 1.18]] },
+  // a city bus 12 m long: the body up to the window line, a glass band the whole length, a window pillar every 1.2 m
+  bus: { L: 12, hw: 1.27, yb: 0.35, r: 0.5, ax: [3.6, -3.1], bx: [-4.6, -3.4, -2.2, -1.0, 0.2, 1.4, 2.6, 3.8, 4.9], ly: 0.75, tl: 0.6, body: [[-6, 1.05], [-5.95, 1.25], [5.95, 1.25], [6, 1.05]], cab: [[-5.9, 1.2], [-5.85, 2.85], [5.7, 2.85], [5.95, 1.2]] } };
 function carMesh(P) {
   const S = CAR_SPEC[P.kind === 'taxi' ? 'sedan' : P.kind === 'ambulance' ? 'van' : P.kind] || CAR_SPEC.sedan, g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const { L, hw, yb, r, cab } = S, hwc = hw - 0.1;
   const PL = (pts, x) => { if (x <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], u = (x - x0) / (x1 - x0); return y0 + (y1 - y0) * u * u * (3 - 2 * u); } return pts[pts.length - 1][1]; };
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
   const rod = (a, b, rr, zone) => { const d = b.clone().sub(a), c = new THREE.CylinderGeometry(rr, rr, d.length(), 12); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.clone().normalize())); c.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); add(tagMesh(c, zone)); };
-  add(ofLoft(80, t => { const x = -L / 2 + L * t, e = end(t, 0.012, 0.012), yt = PL(S.body, x), h = (yt - yb) * (1 - e) * 0.5; return [x, hw * (0.86 + 0.14 * end(t, 0.06, 0.06)) * e, yb + h, yt - h, 0.14]; }, COL.cap, 48));   // the body
-  const c0 = cab[0][0], c1 = cab[cab.length - 1][0], belt = Math.min(cab[0][1], cab[cab.length - 1][1]);
-  add(ofLoft(60, t => { const x = c0 + (c1 - c0) * t, e = end(t, 0.01, 0.01), yt = PL(cab, x), y0 = belt - 0.08, h = (yt - y0) * (1 - e) * 0.5; return [x, hwc * e, y0 + h, yt - h, 0.18]; }, COL.glass, 48));   // the glass cabin
+  // the end roundings are LENGTHS (5.6 cm closing, 28 cm narrowing in plan; 5 cm for the cabin): as fractions of L a
+  // 12 m bus rounded its last 14 cm and narrowed its last 72 cm, and its lights, mirrors and A pillars floated off it
+  const ea = 0.056 / L, eb = 0.28 / L;
+  add(ofLoft(L > 8 ? 160 : 80, t => { const x = -L / 2 + L * t, e = end(t, ea, ea), yt = PL(S.body, x), h = (yt - yb) * (1 - e) * 0.5; return [x, hw * (0.86 + 0.14 * end(t, eb, eb)) * e, yb + h, yt - h, 0.14]; }, COL.cap, 48));   // the body
+  const c0 = cab[0][0], c1 = cab[cab.length - 1][0], belt = Math.min(cab[0][1], cab[cab.length - 1][1]), ca = 0.05 / (c1 - c0);
+  add(ofLoft(L > 8 ? 120 : 60, t => { const x = c0 + (c1 - c0) * t, e = end(t, ca, ca), yt = PL(cab, x), y0 = belt - 0.08, h = (yt - y0) * (1 - e) * 0.5; return [x, hwc * e, y0 + h, yt - h, 0.18]; }, COL.glass, 48));   // the glass cabin
   const r0 = cab[1][0] + 0.03, r1 = cab[2][0] - 0.02;
   add(ofLoft(40, t => { const x = r0 + (r1 - r0) * t, e = end(t, 0.08, 0.08), yt = PL(cab, x); return [x, (hwc + 0.015) * (0.9 + 0.1 * e), yt - 0.05 * e - 0.005, yt + 0.025 * e, 0.1]; }, COL.cap, 40));   // the roof shell
   for (const s of [-1, 1]) { const z = s * (hwc + 0.005);
@@ -9936,7 +9941,7 @@ function carMesh(P) {
     // stuck out of the cabin's rounded corners like antennas)
     rod(V3(c1 - 0.02, cab[cab.length - 1][1] + 0.01, z), V3(cab[2][0] + 0.02, cab[2][1] - 0.06, z * 0.975), 0.045, 'cap');   // A pillar
     rod(V3(c0 + 0.02, cab[0][1] + 0.01, z), V3(cab[1][0] - 0.02, cab[1][1] - 0.07, z * 0.97), 0.07, 'cap');   // C pillar
-    rod(V3(S.bx, belt, z), V3(S.bx, PL(cab, S.bx) - 0.06, z * 0.975), 0.045, 'cap');   // B pillar
+    for (const bx of [].concat(S.bx)) rod(V3(bx, belt, z), V3(bx, PL(cab, bx) - 0.06, z * 0.975), 0.045, 'cap');   // B pillar (the bus: one per window)
     add(sfBox(0.1, 0.11, 0.16, c1 - 0.12, belt - 0.07, s * (hw + 0.02), 'cap', 0.03));   // a mirror, gripping the body's top corner (at belt + 0.02 it floated over the body)
     // the lights: small, in from the corners and low on the face (the nose rounds over its last 5 cm: wide boxes at the
     // corners stuck out as tabs)
