@@ -17125,6 +17125,42 @@ function curtainMesh(P) {
   add(tagMesh(muRod(muV(-(W / 2 + 0.14), H, 0), muV(W / 2 + 0.14, H, 0), rp, 20, Math.round(W / 0.02)), 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
+// CANDELABRA (a turned brass candelabra 33 cm to the centre cup, 26 cm across the arms; with candles 54 cm): one lathe
+// for the stepped foot, the knopped stem, the junction collar and the centre cup; S-curved tube arms from inside the
+// collar out and up into a knop under each cup; 18 cm taper candles in the sockets, lit or not. Props stand on the floor,
+// so a hanging chandelier is not offered: this is what a "chandelier" search finds.
+const CDB_ZONES = 'Zones colours: red = the candelabra, blue = the candles, yellow = the flames, purple = the wicks.';
+const CDB_DEF = { arms: '5', candles: 'lit' };
+const CDB_PRESETS = [['Candelabra', {}], ['Candelabra, three candles', { arms: '3' }], ['Candelabra, unlit', { candles: 'unlit' }], ['Candelabra, no candles', { candles: 'none' }]];
+const CDB_TABS = [{ id: 'shape', name: 'Candelabra', rows: [
+  { k: 'arms', l: 'Arms', type: 'choice', opts: [['3', 'Three cups'], ['5', 'Five cups']] },
+  { k: 'candles', l: 'Candles', type: 'choice', opts: [['lit', 'Lit'], ['unlit', 'Not lit'], ['none', 'None']] }] }];
+const cdbWords = P => { const n = Number(P.arms) === 3 ? 'three' : 'five';
+  return P.candles === 'none' ? `An ornate brass candelabra with ${Number(P.arms) === 3 ? 'two curved arms' : 'four curved arms'} and ${n} empty candle cups, standing on a round foot.`
+    : `An ornate brass candelabra holding ${n} tall ${P.candles === 'lit' ? 'lit candles with small flames' : 'unlit candles'}, on curved arms and a round foot.`; };
+const cdbOff = () => false;
+function cdbCandle(x, y0, z, lit) {
+  const g = new THREE.Group(), h = 0.18;
+  g.add(tagMesh(lbRev([[0, 0], [0.011, 0], [0.0098, h - 0.003], [0.0092, h - 0.0006], [0.0075, h], [0.0035, h - 0.0015], [0, h - 0.0018]], COL.glass, null, 32).geometry, 'glass'));
+  g.add(tagMesh(muRod(muV(0, h - 0.003, 0), muV(0.0004, h + 0.008, 0), 0.0006, 6), 'liquid'));
+  if (lit) g.add(tagMesh(lbRev(trSpl([[0, h + 0.004], [0.003, h + 0.007], [0.0052, h + 0.012], [0.0048, h + 0.018], [0.003, h + 0.024], [0.0012, h + 0.029], [0, h + 0.032]], 30), COL.label, null, 24).geometry, 'label'));
+  g.position.set(x, y0, z); return g;
+}
+function candelabraMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, yC = 0.33, yA = 0.29, yJ = 0.232, RA = 0.13, n = Number(P.arms) === 3 ? 2 : 4;
+  // the cup: a drip pan and a socket whose floor holds the candle (the candle stands at y + 0.009)
+  const cup = (y) => [[0.018, y - 0.003], [0.028, y], [0.03, y + 0.003], [0.026, y + 0.004], [0.014, y + 0.005], [0.0135, y + 0.027], [0.012, y + 0.029], [0.0115, y + 0.027], [0.0115, y + 0.009], [0, y + 0.009]];
+  const stem = trSpl([[0.062, 0], [0.065, 0.003], [0.064, 0.008], [0.058, 0.011], [0.05, 0.013], [0.046, 0.018], [0.03, 0.03], [0.016, 0.045], [0.012, 0.06], [0.016, 0.065], [0.02, 0.072], [0.016, 0.079], [0.011, 0.085], [0.011, 0.12],
+    [0.018, 0.14], [0.024, 0.165], [0.02, 0.185], [0.012, 0.2], [0.011, 0.215], [0.017, 0.222], [0.02, yJ], [0.017, 0.242], [0.011, 0.25], [0.011, yC - 0.012], [0.014, yC - 0.007]], 160);
+  add(tagMesh(lbRev([[0, 0], ...stem, ...cup(yC)], COL.cap, null, 64).geometry, 'cap'));
+  for (let i = 0; i < n; i++) { const a = n === 2 ? i * Math.PI : i * Math.PI / 2 + Math.PI / 4, c = Math.cos(a), s = Math.sin(a);
+    const path = [[0.006, yJ], [0.035, yJ - 0.004], [0.065, yJ - 0.01], [0.095, yJ - 0.004], [0.118, yJ + 0.013], [0.129, yJ + 0.033], [RA, yA - 0.008]].map(([r, y]) => new THREE.Vector3(r * c, y, r * s));
+    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path), 64, 0.0055, 10, false), 'cap'));
+    const cg = lbRev([[0, yA - 0.012], [0.006, yA - 0.012], [0.009, yA - 0.006], ...cup(yA)], COL.cap, null, 48).geometry; cg.translate(RA * c, 0, RA * s); add(tagMesh(cg, 'cap'));
+    if (P.candles !== 'none') add(cdbCandle(RA * c, yA + 0.009, RA * s, P.candles === 'lit')); }
+  if (P.candles !== 'none') add(cdbCandle(0, yC + 0.009, 0, P.candles === 'lit'));
+  return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -17302,6 +17338,7 @@ const PROPS = {
   toyrocket: mkShape('toy rocket', TROC_DEF, TROC_PRESETS, TROC_TABS, toyRocketMesh, meshExtent(toyRocketMesh), toyRocketWords, () => false, TROC_ZONES),
   veggies: Object.assign(mkShape('vegetables', VEG_DEF, VEG_PRESETS, VEG_TABS, vegMesh, meshExtent(vegMesh), vegWords, vegOff, VEG_ZONES), { view: [30, 28] }),
   watermelon: Object.assign(mkShape('watermelon', WM_DEF, WM_PRESETS, WM_TABS, wmMesh, meshExtent(wmMesh), wmWords, (k, P) => k === 'shape' && (P.kind === 'slice' || P.kind === 'slices'), WM_ZONES), { view: [30, 30] }),
+  candelabra: Object.assign(mkShape('candelabra', CDB_DEF, CDB_PRESETS, CDB_TABS, candelabraMesh, meshExtent(candelabraMesh), cdbWords, cdbOff, CDB_ZONES), { view: [30, 14] }),
   curtains: Object.assign(mkShape('curtains', CUR_DEF, CUR_PRESETS, CUR_TABS, curtainMesh, meshExtent(curtainMesh), curWords, (k, P) => false, CUR_ZONES), { view: [22, 8] }),
   sandwich: Object.assign(mkShape('sandwich', SDW_DEF, SDW_PRESETS, SDW_TABS, sandwichMesh, meshExtent(sandwichMesh), sdwWords, (k, P) => false, SDW_ZONES), { view: [34, 22] }),
   pineapple: Object.assign(mkShape('pineapple', PNA_DEF, PNA_PRESETS, PNA_TABS, pineappleMesh, meshExtent(pineappleMesh), pnaWords, () => false, PNA_ZONES), { view: [32, 16] }),
@@ -17746,7 +17783,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   ukulele: 'ukulele ukuleles uke hawaiian small guitar strings music instrument',
   compass: 'compass compasses navigation north needle orienteering hiking explorer adventure travel brass pocket map',
   sandwich: 'sandwich sandwiches toast bread lunch snack ham cheese lettuce tomato picnic',
-  curtains: 'curtain curtains drapes drape window pole rod rings tieback fabric home interior bedroom living room' };
+  curtains: 'curtain curtains drapes drape window pole rod rings tieback fabric home interior bedroom living room',
+  candelabra: 'candelabra candelabrum chandelier candle holder candles brass gothic dinner table antique church' };
 TAGS.cookie += ' dessert'; TAGS.chocolate += ' dessert'; TAGS.wallet += ' money cash'; TAGS.vinyl += ' retro vintage';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
@@ -17820,7 +17858,7 @@ const CATS = [
     ['cable', 'Cable', 'live'], ['pipe', 'Pipes', 'live']] },
   { id: 'vessels', grp: 'product', name: 'Bottles & vessels', note: 'Lathe shapes: one outline, turned round. Fast and very smooth.', props: [
     ['bottle', 'Bottle', 'live'], ['vase', 'Vase', 'live'], ['jar', 'Jar', 'live'], ['mug', 'Mug & cup', 'live'],
-    ['bowl', 'Bowl', 'live'], ['can', 'Can', 'live'], ['candle', 'Candle', 'live'], ['teapot', 'Teapot', 'live'], ['tumbler', 'Insulated tumbler', 'live']] },
+    ['bowl', 'Bowl', 'live'], ['can', 'Can', 'live'], ['candle', 'Candle', 'live'], ['candelabra', 'Candelabra', 'live'], ['teapot', 'Teapot', 'live'], ['tumbler', 'Insulated tumbler', 'live']] },
   { id: 'pack', grp: 'product', name: 'Boxes & packaging', note: 'Mockup shapes for designers: boxes, tubes, pouches.', props: [
     ['box', 'Box', 'live'], ['tube', 'Tube', 'live'], ['pouch', 'Pouch', 'live'], ['tin', 'Tin', 'live'],
     ['giftbox', 'Gift box', 'live'], ['jar', 'Jar', 'live'], ['juicecarton', 'Juice carton', 'live']] },
