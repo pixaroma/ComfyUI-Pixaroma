@@ -8061,7 +8061,9 @@ function weightMesh(P) {
 function skateMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = P.len, W = P.w, rw = P.wheel / 2, yAx = rw, yBase = yAx + 0.045, T = 0.011, kick = P.kick, wb = P.wb / 2;
   const half = x => { const e = L / 2 - W / 2, ax = Math.abs(x); return ax <= e ? W / 2 : Math.sqrt(Math.max(0, (W / 2) ** 2 - (ax - e) ** 2)); };
-  const lift = x => { const s = Math.abs(x) - (L / 2 - 0.17); return s > 0 ? kick * Math.pow(s / 0.17, 1.6) : 0; };
+  // the kick starts 17 cm from the end, but never before 4 cm past the truck's centre: on the mini cruiser (0.6 long,
+  // wheelbase 0.28) it began under the baseplates and the deck stood 3.5 mm off their outer ends (r96, 11-28)
+  const ks = Math.max(L / 2 - 0.17, wb + 0.04), kl = L / 2 - ks, lift = x => { const s = Math.abs(x) - ks; return s > 0 ? kick * Math.pow(s / kl, 1.6) : 0; };
   add(chSheet((u, v) => { const x = (u - 0.5) * L, hw = Math.max(0.003, half(x) * 0.999), z = (0.5 - v) * 2 * hw; return tyV(x, yBase + 0.006 + T + lift(x) + 0.004 * (z / (W / 2)) ** 2, z); }, 80, 16, T, 'glass'));
   for (const sx of [-1, 1]) { const x0 = sx * wb;
     add(sfBox(0.075, 0.007, 0.055, x0, yBase, 0, 'label', 0.0015));
