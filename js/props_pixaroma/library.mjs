@@ -20384,6 +20384,56 @@ function hippoMesh(P) {
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
   g.rotation.y = -0.5; if (P.kind === 'baby') g.scale.setScalar(0.6); return centreGroup(new THREE.Group().add(g));
 }
+// RHINO (a figurine 22 cm long standing, facing +x; or a statue 3 x): one field: a barrel body with a shoulder hump
+// and a rump, the skin's FOLDS at the shoulder and the hip (shallow Gaussian grooves on the upper body), a long head
+// sloping down to a pointed lip, a big front horn curving back and a smaller one behind it (round cones; tips 2 mm =
+// 1 cell), tall tube ears, pillar legs on three-toed feet, a thin tail with a tuft. Eyes low on the head by bisection
+const RHINO_ZONES = 'Zones colours: blue = the skin, yellow = the horns and toenails, red = the tail tuft, purple = the eyes.';
+const RHINO_DEF = { size: 'figurine' };
+const RHINO_PRESETS = [['Rhino', {}], ['Rhino garden statue', { size: 'statue' }]];
+const RHINO_TABS = [{ id: 'shape', name: 'Rhino', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['figurine', 'Figurine (22 cm)'], ['statue', 'Garden statue (66 cm)']] }] }];
+const rhinoWords = P => `A ${P.size === 'statue' ? 'garden statue of a rhino' : 'rhino figurine'} standing: a heavy body with folds of thick skin at the shoulders and hips, a long head with a big curved horn on its nose and a smaller one behind it, tall ears, a pointed upper lip, pillar legs on three-toed feet and a thin tail.`;
+const RHINO_GEO = {};
+function rhinoGeo() {
+  if (RHINO_GEO.body) return RHINO_GEO;
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const HB = [0.052, 0.022, 0, 0.136, 0.106, 0.024], bxD = (x, y, z, b) => { const dx = Math.max(b[0] - x, 0, x - b[3]), dy = Math.max(b[1] - y, 0, y - b[4]), dz = Math.max(b[2] - z, 0, z - b[5]); return Math.sqrt(dx * dx + dy * dy + dz * dz); };
+  const parts = (x, y, z, z0) => {
+    let body = sdMin(sdEllF(x, y, z, 0, 0.062, 0, 0.062, 0.032, 0.034), sdEllF(x, y, z, 0.04, 0.07, 0, 0.026, 0.03, 0.03), 0.016);   // barrel + the shoulder hump
+    body = sdMin(body, sdEllF(x, y, z, -0.042, 0.064, 0, 0.026, 0.03, 0.03), 0.014);   // the rump
+    if (y > 0.04 && body < 0.004) body += 0.0013 * (Math.exp(-(((x - 0.022) / 0.0026) ** 2)) + Math.exp(-(((x + 0.028) / 0.0026) ** 2))) * Math.min((y - 0.04) / 0.012, 1);   // the skin's folds
+    body = sdMin(body, Math.min(sdRConeF(x, y, z0, [-0.07, 0.07, 0], [-0.077, 0.05, 0], 0.0028, 0.0022), sdEllF(x, y, z0, -0.078, 0.045, 0, 0.0028, 0.0055, 0.0028)), 0.004);   // the tail + its tuft
+    // (a face cone 37 mm long ending in a lip read as an elephant's trunk: a bigger skull, a 27 mm face, a broad lip)
+    const hb = bxD(x, y, z, HB); let head = hb, horn = hb;
+    if (hb < 0.012) { head = sdMin(sdEllF(x, y, z, 0.078, 0.066, 0, 0.024, 0.019, 0.017), sdRConeF(x, y, z, [0.085, 0.06, 0], [0.11, 0.043, 0], 0.0148, 0.0122), 0.008);   // skull + the face
+      head = sdMin(head, sdEllF(x, y, z, 0.116, 0.039, 0, 0.0078, 0.0088, 0.0098), 0.004);   // the broad pointed lip
+      // (tall pointed ears read as two more horns: short round-ended tubes, leaning out)
+      head = sdMin(head, sdRConeF(x, y, z, [0.07, 0.079, 0.011], [0.065, 0.089, 0.019], 0.0046, 0.0042), 0.003);
+      horn = Math.min(sdRConeF(x, y, z, [0.105, 0.05, 0], [0.113, 0.071, 0], 0.0078, 0.0042), sdRConeF(x, y, z, [0.113, 0.071, 0], [0.109, 0.088, 0], 0.0042, 0.002));   // the big horn, curving back
+      horn = Math.min(horn, sdRConeF(x, y, z, [0.092, 0.062, 0], [0.096, 0.084, 0], 0.0066, 0.0022)); }   // the small horn (at 16 mm tall it barely showed)
+    let legs = Math.min(sdRConeF(x, y, z, [0.04, 0.052, 0.022], [0.042, 0.006, 0.023], 0.012, 0.0105), sdRConeF(x, y, z, [-0.043, 0.052, 0.023], [-0.045, 0.006, 0.024], 0.013, 0.011));
+    if (y < 0.012) for (const [fx, fz] of [[0.042, 0.023], [-0.045, 0.024]]) for (let t = 0; t < 3; t++) { const a = -0.55 + t * 0.55;   // three toes round each foot's front
+      legs = sdMin(legs, sdEllF(x, y, z, fx + 0.0102 * Math.cos(a), 0.004, fz + 0.0102 * Math.sin(a), 0.0045, 0.004, 0.004), 0.002); }
+    return { body, head, horn, legs }; };
+  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(sdMin(q.body, q.legs, 0.008), q.head, 0.01), q.horn, 0.003), -y, 0.0015); };
+  const body = sdNets(f, [-0.086, -0.004, -0.044], [0.138, 0.104, 0.044], 0.002), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), z = Math.abs(z0), q = parts(x, y, z, z0), m = Math.min(q.body, q.head, q.horn, q.legs);
+    let k = COL.glass;
+    if (q.legs <= m + 1e-9 && y < 0.008 && Math.abs(x) > 0.049) k = COL.label;   // the toenails (the toes' fronts)
+    else if (q.horn <= m + 1e-9) k = COL.label;   // the horns (their own part: a region gate leaked onto the face)
+    else if (q.body <= m + 1e-9 && x < -0.073 && y < 0.05) k = COL.cap;   // the tail tuft
+    col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const hc = V3(0.09, 0.063, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.3, 0.2, 0.93 * s).normalize(); let a = 0, b = 0.03;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
+    const c = hc.clone().addScaledVector(e, a - 0.0008); return new THREE.SphereGeometry(0.0022, 12, 9).translate(c.x, c.y, c.z); }));
+  return Object.assign(RHINO_GEO, { body, eyes });
+}
+function rhinoMesh(P) {
+  const G = rhinoGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
+  g.rotation.y = -0.5; if (P.size === 'statue') g.scale.setScalar(3); return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -20720,6 +20770,7 @@ const PROPS = {
   monkey: Object.assign(mkShape('monkey', MONKEY_DEF, MONKEY_PRESETS, MONKEY_TABS, monkeyMesh, meshExtent(monkeyMesh), monkeyWords, () => false, MONKEY_ZONES), { view: [30, 12] }),
   giraffe: Object.assign(mkShape('giraffe', GIRAFFE_DEF, GIRAFFE_PRESETS, GIRAFFE_TABS, giraffeMesh, meshExtent(giraffeMesh), giraffeWords, () => false, GIRAFFE_ZONES), { view: [30, 10] }),
   hippo: Object.assign(mkShape('hippo', HIPPO_DEF, HIPPO_PRESETS, HIPPO_TABS, hippoMesh, meshExtent(hippoMesh), hippoWords, () => false, HIPPO_ZONES), { view: [35, 15] }),
+  rhino: Object.assign(mkShape('rhino', RHINO_DEF, RHINO_PRESETS, RHINO_TABS, rhinoMesh, meshExtent(rhinoMesh), rhinoWords, () => false, RHINO_ZONES), { view: [35, 12] }),
   seahorse: Object.assign(mkShape('seahorse', HORSE_DEF, HORSE_PRESETS, HORSE_TABS, seahorseMesh, meshExtent(seahorseMesh), horseWords, () => false, HORSE_ZONES), { view: [25, 10] }),
   jellyfish: Object.assign(mkShape('jellyfish', JELLY_DEF, JELLY_PRESETS, JELLY_TABS, jellyMesh, meshExtent(jellyMesh), jellyWords, () => false, JELLY_ZONES), { view: [20, 15] }),
   shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
@@ -21171,6 +21222,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   monkey: 'monkey monkeys ape chimp chimpanzee primate jungle zoo tail sitting cute animal figurine statue garden',
   giraffe: 'giraffe giraffes long neck tall spots spotted safari africa savanna zoo calf wild animal figurine',
   hippo: 'hippo hippos hippopotamus river horse baby hippo safari africa zoo chunky wild animal figurine',
+  rhino: 'rhino rhinos rhinoceros horn horns safari africa savanna zoo heavy wild animal figurine statue garden',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -21300,7 +21352,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
