@@ -10833,7 +10833,10 @@ function tipiMesh() {
   const pins = []; for (let j = 0; j < 9; j++) { const y = 1.55 + j * 0.33; pins.push(new THREE.CylinderGeometry(0.012, 0.012, 0.28, 8).rotateZ(Math.PI / 2).translate(0, y, rAt(y) + 0.008)); }   // lacing pins across the front seam, half in the cover
   for (let i = 0; i < 16; i++) { const f = 2 * Math.PI * (i + 0.25) / 16; pins.push(new THREE.CylinderGeometry(0.02, 0.012, 0.22, 8).rotateX(-0.3).rotateY(-f + Math.PI / 2).translate(2.3 * Math.cos(f), 0.105, 2.3 * Math.sin(f))); }   // pegs round the bottom, leaning out
   add(tagMesh(tcMerge(pins), 'foot'));
-  add(tagMesh(new THREE.CylinderGeometry(1, 1, 0.02, 32).rotateX(Math.PI / 2).scale(0.42, 0.62, 1).rotateX(-sl).translate(0, 0.78, rAt(0.78) + 0.012), 'liquid'));   // the oval door flap lying on the cover
+  const fl = new THREE.BoxGeometry(2, 2, 1, 16, 24, 1), fp = fl.attributes.position;   // the oval door flap BENT onto the cone (a flat plate stood 5 cm off at its sides): a grid mapped to the oval, every point laid on the cover
+  for (let i = 0; i < fp.count; i++) { const u = fp.getX(i), v = fp.getY(i), x = 0.42 * u * Math.sqrt(1 - v * v / 2), y = 0.78 + 0.62 * v * Math.sqrt(1 - u * u / 2), o = fp.getZ(i) > 0 ? 0.012 : -0.006;
+    fp.setXYZ(i, x, y, Math.sqrt((rAt(y) + o) ** 2 - x * x)); }   // the front 1.2 cm proud, the back 6 mm into the cover
+  fl.computeVertexNormals(); add(tagMesh(fl, 'liquid'));
   return centreGroup(new THREE.Group().add(g));
 }
 // SILO (REAL size, a concrete stave farm silo 4.8 m across, its wall H metres tall, a dome on top): a footing, the round
