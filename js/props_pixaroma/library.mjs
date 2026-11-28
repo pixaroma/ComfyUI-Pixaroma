@@ -10851,8 +10851,8 @@ function gmPoly(add, geo, x, z, rot, zone) { const p = geo.attributes.position, 
 function diceMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   if (P.set === 'pair') { g.add(gmD6(add, -0.012, 0.004, 0.3, [5, 2, 3, 4, 1, 6])); g.add(gmD6(add, 0.014, -0.006, -0.5, [3, 4, 2, 5, 6, 1])); }
-  else if (P.set === 'cup') { const cup = lbRev([[0.0002, 0], [0.038, 0], [0.04, 0.005], [0.041, 0.09], [0.044, 0.095], [0.04, 0.0965], [0.037, 0.09], [0.036, 0.007], [0.0002, 0.007]], COL.cap, null, 48); cup.geometry.rotateZ(Math.PI / 2).translate(0.06, 0.0442, 0); add(cup);
-    g.add(gmD6(add, -0.055, 0.01, 0.4, [6, 1, 2, 5, 3, 4])); g.add(gmD6(add, -0.05, -0.022, -0.2, [1, 6, 5, 2, 4, 3])); g.add(gmD6(add, -0.085, -0.025, 1.0, [4, 3, 6, 1, 5, 2])); }
+  else if (P.set === 'cup') { const cup = lbRev([[0.0002, 0], [0.038, 0], [0.04, 0.005], [0.041, 0.09], [0.044, 0.095], [0.04, 0.0965], [0.037, 0.09], [0.036, 0.007], [0.0002, 0.007]], COL.cap, null, 48); cup.geometry.rotateZ(Math.PI / 2).translate(0.06, 0.0442, 0).rotateY(Math.PI); add(cup);   // mouth toward +x, so the default camera sees into the cup and the rolled-out dice
+    g.add(gmD6(add, 0.055, -0.01, 0.4, [6, 1, 2, 5, 3, 4])); g.add(gmD6(add, 0.05, 0.022, -0.2, [1, 6, 5, 2, 4, 3])); g.add(gmD6(add, 0.085, 0.025, 1.0, [4, 3, 6, 1, 5, 2])); }
   else { gmPoly(add, new THREE.TetrahedronGeometry(0.0125), -0.06, 0, 0.3, 'cap'); g.add(gmD6(add, -0.028, 0.008, 0.5, [2, 5, 1, 6, 3, 4])); gmPoly(add, new THREE.OctahedronGeometry(0.0105), 0.002, -0.006, 0.2, 'foot');
     gmPoly(add, new THREE.DodecahedronGeometry(0.0115), 0.035, 0.006, 0.6, 'glass'); gmPoly(add, new THREE.IcosahedronGeometry(0.0125), 0.072, -0.004, 0.1, 'liquid'); }
   return centreGroup(new THREE.Group().add(g));
@@ -16912,7 +16912,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   maracas: 'maracas shaker percussion music instrument', harmonica: 'harmonica mouth organ blues music instrument',
   boxing: 'boxing gloves glove boxer fight gym', skiprope: 'skipping rope jump rope fitness gym', hoop: 'basketball hoop basket net backboard',
   hockey: 'hockey stick puck ice', duck: 'rubber duck bath toy duckling yellow', toycar: 'toy car die cast wooden model kids', spintop: 'spinning top toy wooden spin',
-  kite: 'kite diamond tail bows wind', yoyo: 'yo-yo yoyo toy string',
+  kite: 'kite diamond tail bows wind', yoyo: 'yo-yo yoyo toy string', dice: 'die dice cup d20 d6 rpg board game gambling',
   beanbag: 'bean bag beanbag chair lounger seat soft', pouf: 'pouf ottoman footstool knit seat', blanket: 'blanket throw folded fleece bedding',
   towels: 'towel towels folded rolled bath spa hotel', toiletroll: 'toilet roll paper tissue bathroom loo',
   webcam: 'webcam web camera video call stream', projector: 'projector beamer cinema movie film', powerbank: 'power bank battery pack charger portable',
