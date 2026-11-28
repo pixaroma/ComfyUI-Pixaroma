@@ -21832,6 +21832,56 @@ function hamsterMesh(P) {
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
+// CHAMELEON (a figurine 15 cm long gripping a branch that lies on the ground, facing +x; a VEILED chameleon with a
+// tall casque, or a PANTHER chameleon with a pale flank stripe): one field: a tall narrow body with a dorsal ridge, a
+// head with a casque, turret eyes (the pupil by bisection), four legs whose mitten feet wrap the branch (the body
+// floats above it, held by the legs), a tail curled in a flat spiral behind (1.25 turns, turns 4 mm apart, never
+// touching the branch). The branch tapers and lies on the floor along its whole length
+const CHAM_ZONES = 'Zones colours: blue = the skin, yellow = the veiled chameleon\'s bands / the panther\'s flank stripe, green = the branch, purple = the eyes.';
+const CHAM_DEF = { kind: 'veiled' };
+const CHAM_PRESETS = [['Veiled chameleon', {}], ['Panther chameleon', { kind: 'panther' }]];
+const CHAM_TABS = [{ id: 'shape', name: 'Chameleon', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['veiled', 'Veiled (tall casque)'], ['panther', 'Panther (flank stripe)']] }] }];
+const chamWords = P => `A ${P.kind === 'panther' ? 'panther chameleon with a pale stripe along its flank' : 'veiled chameleon with a tall casque on its head'} figurine gripping a branch lying on the ground: a tall narrow body with a ridge along the back, bulging turret eyes, mitten feet wrapped round the branch, a tail curled in a spiral.`;
+const CHAM_GEO = {};
+function chamGeo(kind) {
+  const pan = kind === 'panther', K = pan ? 'panther' : 'veiled'; if (CHAM_GEO[K]) return CHAM_GEO[K];
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  // the tail: from the body's rear into a spiral round (-0.05, 0.034), radius 0.016 -> 0.003 over 1.25 turns
+  const TP = [[-0.022, 0.039, 0, 0.0052]];
+  for (let i = 0; i <= 40; i++) { const t = i / 40, a = Math.PI / 2 + t * 2.5 * Math.PI, R = 0.016 - 0.013 * t; TP.push([-0.05 + Math.cos(a) * R, 0.034 + Math.sin(a) * R, 0, 0.0042 - 0.0026 * t]); }
+  const tailD = (x, y, z) => { if (x > -0.012 || x < -0.074 || y < 0.012 || y > 0.06 || z > 0.009) return 1; let d = 1; for (let i = 1; i < TP.length; i++) d = Math.min(d, sdRConeF(x, y, z, TP[i - 1], TP[i], TP[i - 1][3], TP[i][3])); return d; };
+  // a leg: shoulder / hip -> elbow / knee -> wrist, then a mitten foot sunk into the branch's side
+  const LEGS = [[[0.016, 0.03, 0.007], [0.022, 0.024, 0.0125], [0.024, 0.017, 0.0095]], [[-0.018, 0.03, 0.007], [-0.026, 0.025, 0.0125], [-0.024, 0.017, 0.0095]]];
+  const legD = (x, y, z) => { if (y > 0.034) return 1; let d = 1; for (const [S, E, W] of LEGS) { if (Math.abs(x - E[0]) > 0.02) continue;
+    d = Math.min(d, sdRConeF(x, y, z, S, E, 0.0029, 0.0023), sdRConeF(x, y, z, E, W, 0.0023, 0.002), sdEllF(x, y, z, W[0], 0.014, 0.0055, 0.0042, 0.0035, 0.0046)); } return d; };
+  const parts = (x, y, z) => {
+    let skin = sdEllF(x, y, z, 0, 0.038, 0, 0.03, 0.018, 0.0105);
+    skin = sdMin(skin, sdEllF(x, y, z, -0.002, 0.052, 0, 0.026, 0.0065, 0.003), 0.004);   // the dorsal ridge
+    skin = sdMin(skin, sdEllF(x, y, z, 0.033, 0.044, 0, 0.015, 0.011, 0.0085), 0.006);   // the head
+    skin = sdMin(skin, sdEllF(x, y, z, 0.045, 0.041, 0, 0.007, 0.0058, 0.005), 0.003);   // the snout
+    skin = sdMin(skin, pan ? sdEllF(x, y, z, 0.027, 0.052, 0, 0.011, 0.0045, 0.0042) : sdEllF(x, y, z, 0.023, 0.057, 0, 0.012, 0.0085, 0.0038), 0.004);   // the casque
+    skin = sdMin(skin, sdEllF(x, y, z, 0.037, 0.047, 0.0075, 0.0055, 0.0055, 0.0045), 0.0015);   // a turret eye (its centre inside the head)
+    skin = sdMin(skin, tailD(x, y, z), 0.004);
+    skin = sdMin(skin, legD(x, y, z), 0.002);
+    return { skin, branch: sdRConeF(x, y, z, [-0.067, 0.0085, 0], [0.058, 0.0065, 0], 0.0085, 0.0065) }; };   // its round ends inside the box (x -0.0755 / 0.0645)
+  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0)); return sdMax(sdMin(q.skin, q.branch, 0.0015), -y, 0.0008); };
+  // grid 1.05 mm (1.0 took ~145 ms): the thinnest part is the tail tip, r 1.6 mm
+  const body = sdNets(f, [-0.078, -0.003, -0.019], [0.068, 0.068, 0.019], 0.00105), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), q = parts(x, y, Math.abs(p.getZ(i)));
+    let k = q.branch < q.skin ? COL.foot : COL.glass;
+    if (k === COL.glass && x > -0.026 && x < 0.024 && (pan ? Math.abs(y - 0.031 - x * 0.12) < 0.0018 : y > 0.024 && Math.sin(x * 330) > 0.55)) k = COL.label;   // the stripe / the bands
+    col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const hc = V3(0.037, 0.047, 0.0075), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.3, 0.05, 1).normalize(); let a = 0, b = 0.02;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, s * (hc.z + e.z * m)) < 0) a = m; else b = m; }
+    const c = hc.clone().addScaledVector(e, a - 0.0006); return new THREE.SphereGeometry(0.0018, 10, 8).translate(c.x, c.y, s * c.z); }));
+  return (CHAM_GEO[K] = { body, eyes });
+}
+function chamMesh(P) {
+  const G = chamGeo(P.kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
+  g.rotation.y = -0.4; return centreGroup(new THREE.Group().add(g));
+}
 function raccoonMesh() {
   const G = raccoonGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
@@ -22198,6 +22248,7 @@ const PROPS = {
   moose: Object.assign(mkShape('moose', MOOSE_DEF, MOOSE_PRESETS, MOOSE_TABS, mooseMesh, meshExtent(mooseMesh), mooseWords, () => false, MOOSE_ZONES), { view: [35, 15] }),
   bison: Object.assign(mkShape('bison', BISON_DEF, BISON_PRESETS, BISON_TABS, bisonMesh, meshExtent(bisonMesh), bisonWords, () => false, BISON_ZONES), { view: [35, 15] }),
   hamster: Object.assign(mkShape('hamster', HAMSTER_DEF, HAMSTER_PRESETS, HAMSTER_TABS, hamsterMesh, meshExtent(hamsterMesh), hamsterWords, () => false, HAMSTER_ZONES), { view: [35, 15] }),
+  chameleon: Object.assign(mkShape('chameleon', CHAM_DEF, CHAM_PRESETS, CHAM_TABS, chamMesh, meshExtent(chamMesh), chamWords, () => false, CHAM_ZONES), { view: [35, 15] }),
   seahorse: Object.assign(mkShape('seahorse', HORSE_DEF, HORSE_PRESETS, HORSE_TABS, seahorseMesh, meshExtent(seahorseMesh), horseWords, () => false, HORSE_ZONES), { view: [25, 10] }),
   jellyfish: Object.assign(mkShape('jellyfish', JELLY_DEF, JELLY_PRESETS, JELLY_TABS, jellyMesh, meshExtent(jellyMesh), jellyWords, () => false, JELLY_ZONES), { view: [20, 15] }),
   shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
@@ -22678,6 +22729,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   daisies: 'daisy daisies flower flowers white petals yellow centre center jar vase meadow spring summer bouquet chamomile',
   lilies: 'lily lilies flower flowers stargazer easter lily petals stamens vase bouquet elegant white lily',
   hamster: 'hamster guinea pig cavy rodent pet cute fluffy cheeks seed small animal figurine',
+  chameleon: 'chameleon veiled panther reptile lizard branch casque curled tail turret eyes terrarium figurine',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -22807,7 +22859,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live'], ['kangaroo', 'Kangaroo', 'live'], ['mallard', 'Duck', 'live'], ['lizard', 'Lizard', 'live'], ['eagle', 'Eagle', 'live'], ['dragon', 'Dragon', 'live'], ['fish', 'Fish', 'live'], ['seal', 'Seal', 'live'], ['llama', 'Llama', 'live'], ['raccoon', 'Raccoon', 'live'], ['peacock', 'Peacock', 'live'], ['pelican', 'Pelican', 'live'], ['toucan', 'Toucan', 'live'], ['otter', 'Otter', 'live'], ['beaver', 'Beaver', 'live'], ['moose', 'Moose', 'live'], ['bison', 'Bison', 'live'], ['hamster', 'Hamster', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live'], ['kangaroo', 'Kangaroo', 'live'], ['mallard', 'Duck', 'live'], ['lizard', 'Lizard', 'live'], ['eagle', 'Eagle', 'live'], ['dragon', 'Dragon', 'live'], ['fish', 'Fish', 'live'], ['seal', 'Seal', 'live'], ['llama', 'Llama', 'live'], ['raccoon', 'Raccoon', 'live'], ['peacock', 'Peacock', 'live'], ['pelican', 'Pelican', 'live'], ['toucan', 'Toucan', 'live'], ['otter', 'Otter', 'live'], ['beaver', 'Beaver', 'live'], ['moose', 'Moose', 'live'], ['bison', 'Bison', 'live'], ['hamster', 'Hamster', 'live'], ['chameleon', 'Chameleon', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
