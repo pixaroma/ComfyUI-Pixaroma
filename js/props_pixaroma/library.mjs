@@ -17084,7 +17084,7 @@ function sdwLayers(P, keep) {
 // a ring per pleat): each panel a thick sheet whose pleats are a sine across it, deeper where the panel is gathered (the
 // same cloth in less width); open = gathered to the sides, tied = gathered hard at a tieback 95 cm up and flaring below,
 // closed = drawn to meet in the middle. The rings sit where the pleat wave crosses the pole line; the hem kisses the floor.
-const CUR_ZONES = 'Zones colours: blue = the curtains, yellow = the pole, finials and brackets, green = the rings, red = the tiebacks.';
+const CUR_ZONES = 'Zones colours: blue = the curtains, yellow = the pole, finials, brackets and tieback hooks, green = the rings, red = the tiebacks.';
 const CUR_DEF = { kind: 'tied', w: 1.6, h: 2.3, seed: 2 };
 const CUR_PRESETS = [['Curtains, tied back', {}], ['Curtains, open', { kind: 'open' }], ['Curtains, closed', { kind: 'closed' }], ['Wide curtains', { w: 2.6, kind: 'open' }]];
 const CUR_TABS = [{ id: 'shape', name: 'Curtains', rows: [
@@ -17159,6 +17159,57 @@ function candelabraMesh(P) {
     const cg = lbRev([[0, yA - 0.012], [0.006, yA - 0.012], [0.009, yA - 0.006], ...cup(yA)], COL.cap, null, 48).geometry; cg.translate(RA * c, 0, RA * s); add(tagMesh(cg, 'cap'));
     if (P.candles !== 'none') add(cdbCandle(RA * c, yA + 0.009, RA * s, P.candles === 'lit')); }
   if (P.candles !== 'none') add(cdbCandle(0, yC + 0.009, 0, P.candles === 'lit'));
+  return centreGroup(new THREE.Group().add(g));
+}
+// DOG BONE (a cartoon chew bone 16 cm: a shaft flaring at each end into two round knobs, lying on its four knobs) and
+// bone-shaped dog biscuits (9 cm, 12 mm thick: the bone outline as straight shaft edges and four circle arcs, extruded
+// with a 3 mm round edge), one or a few scattered.
+const BON_ZONES = 'Zones colours: blue = the bone shaft or the biscuits, red = the knobs.';
+const BON_DEF = { kind: 'bone', L: 0.16, seed: 3 };
+const BON_PRESETS = [['Dog bone', {}], ['Dog biscuit', { kind: 'biscuit' }], ['Dog biscuits', { kind: 'biscuits' }], ['Big dog bone', { L: 0.3 }]];
+const BON_TABS = [{ id: 'shape', name: 'Bone', rows: [
+  { k: 'kind', l: 'Bone', type: 'choice', opts: [['bone', 'Chew bone'], ['biscuit', 'A dog biscuit'], ['biscuits', 'A few biscuits']] },
+  srow('L', 'Length', 0.08, 0.4, 0.005), srow('seed', 'Scatter (seed)', 1, 20, 1, { int: true })] }];
+const bonWords = P => ({ bone: 'A cartoon dog chew bone with two round knobs at each end, lying flat.', biscuit: 'A bone-shaped dog biscuit lying flat.', biscuits: 'A few bone-shaped dog biscuits scattered on the table.' })[P.kind] || 'A dog bone.';
+const bonOff = (k, P) => (k === 'L' && P.kind !== 'bone') || (k === 'seed' && P.kind !== 'biscuits');
+// the bone outline (x along the bone, y across), counter-clockwise: shaft half-width w, knob circles radius R at (+-xc, +-d)
+// The four inner corners (shaft edge into knob) get a fillet of radius rf, tangent to the edge and to the knob (a sharp
+// corner smoothed into a light wedge, sheet new_bone_v3). THREE normalises each arc's sweep, so only the ends matter.
+function bonShape(L, w, R, d, rf = 0.002) {
+  const xc = L / 2 - R, x2 = xc + Math.sqrt(R * R - d * d), xf = xc - Math.sqrt((R + rf) ** 2 - (d - w - rf) ** 2), al = Math.atan2(d - w - rf, xc - xf), s = new THREE.Shape(), A = Math.atan2, PI = Math.PI;
+  // the straight edges in 3 mm steps: as ONE segment, smoothing spread the corner normals over a 4 cm quad (looked hollow)
+  const line = (xa, xb, y) => { const k = Math.max(1, Math.round(Math.abs(xb - xa) / 0.003)); for (let i = 1; i <= k; i++) s.lineTo(xa + (xb - xa) * i / k, y); };
+  s.moveTo(-xf, -w); line(-xf, xf, -w);
+  s.absarc(xf, -w - rf, rf, PI / 2, -al, true);
+  s.absarc(xc, -d, R, PI - al, A(d, x2 - xc), false);
+  s.absarc(xc, d, R, A(-d, x2 - xc), al - PI, false);
+  s.absarc(xf, w + rf, rf, al, -PI / 2, true);
+  line(xf, -xf, w);
+  s.absarc(-xf, w + rf, rf, -PI / 2, PI - al, true);
+  s.absarc(-xc, d, R, -al, A(-d, xc - x2), false);
+  s.absarc(-xc, -d, R, A(d, xc - x2), al, false);
+  s.absarc(-xf, -w - rf, rf, al - PI, PI / 2, true);
+  return s;
+}
+function boneMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  if (P.kind === 'bone') {
+    const L = P.L, R = 0.105 * L, d = 0.075 * L, rs = 0.065 * L, xc = L / 2 - R, prof = [];
+    // the shaft flares 45 % into a neck, then closes in a round cap at 1.1 xc, inside the knobs: a flare that ran on to
+    // full width at the knob centres stood out of the saddle between the two knobs as a sharp line (sheet new_bone_v1)
+    for (let i = 0; i <= 90; i++) { const y = -1.1 * xc + 2.2 * xc * i / 90, f = Math.abs(y) / xc, cap = f > 0.85 ? Math.sqrt(Math.max(0, 1 - ((f - 0.85) / 0.25) ** 2)) : 1;
+      prof.push([rs * (1 + 0.45 * sstep(0.45, 0.85, f)) * cap, y]); }
+    const sh = lbRev(prof, COL.glass, null, 48).geometry; sh.rotateZ(-Math.PI / 2); add(tagMesh(sh, 'glass'));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const k = new THREE.SphereGeometry(R, 40, 28); k.translate(sx * xc, 0, sz * d); add(tagMesh(k, 'cap')); }
+    g.position.y = R; g.rotation.y = 0.35;
+    return centreGroup(new THREE.Group().add(g));
+  }
+  // the round edge as smooth normals (tpSmooth: an extrude's bevel rings shaded as bands), kept out of the soft-edges pass
+  const geo = () => { const e = new THREE.ExtrudeGeometry(bonShape(0.09, 0.0085, 0.0115, 0.008), { depth: 0.006, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.0022, bevelSegments: 5, curveSegments: 20 }); e.rotateX(-Math.PI / 2); e.translate(0, 0.003, 0); return tpSmooth(e); };
+  const bis = () => { const m = tagMesh(geo(), 'glass'); m.userData.noSoft = true; return add(m); };
+  if (P.kind === 'biscuit') { bis().rotation.y = 0.4; return centreGroup(new THREE.Group().add(g)); }
+  const rnd = rng(Math.round(P.seed) * 13 + 7);   // five biscuits 10 cm apart at least (the longest one is 9.4 cm with its bevel)
+  for (const [x, z] of [[0, 0], [0.1, 0.035], [-0.085, 0.06], [0.04, -0.095], [-0.075, -0.07]]) { const m = bis(); m.position.set(x + (rnd() - 0.5) * 0.008, 0, z + (rnd() - 0.5) * 0.008); m.rotation.y = rnd() * Math.PI; }
   return centreGroup(new THREE.Group().add(g));
 }
 function sandwichMesh(P) {
@@ -17338,6 +17389,7 @@ const PROPS = {
   toyrocket: mkShape('toy rocket', TROC_DEF, TROC_PRESETS, TROC_TABS, toyRocketMesh, meshExtent(toyRocketMesh), toyRocketWords, () => false, TROC_ZONES),
   veggies: Object.assign(mkShape('vegetables', VEG_DEF, VEG_PRESETS, VEG_TABS, vegMesh, meshExtent(vegMesh), vegWords, vegOff, VEG_ZONES), { view: [30, 28] }),
   watermelon: Object.assign(mkShape('watermelon', WM_DEF, WM_PRESETS, WM_TABS, wmMesh, meshExtent(wmMesh), wmWords, (k, P) => k === 'shape' && (P.kind === 'slice' || P.kind === 'slices'), WM_ZONES), { view: [30, 30] }),
+  dogbone: Object.assign(mkShape('dog bone', BON_DEF, BON_PRESETS, BON_TABS, boneMesh, meshExtent(boneMesh), bonWords, bonOff, BON_ZONES), { view: [30, 30] }),
   candelabra: Object.assign(mkShape('candelabra', CDB_DEF, CDB_PRESETS, CDB_TABS, candelabraMesh, meshExtent(candelabraMesh), cdbWords, cdbOff, CDB_ZONES), { view: [30, 14] }),
   curtains: Object.assign(mkShape('curtains', CUR_DEF, CUR_PRESETS, CUR_TABS, curtainMesh, meshExtent(curtainMesh), curWords, (k, P) => false, CUR_ZONES), { view: [22, 8] }),
   sandwich: Object.assign(mkShape('sandwich', SDW_DEF, SDW_PRESETS, SDW_TABS, sandwichMesh, meshExtent(sandwichMesh), sdwWords, (k, P) => false, SDW_ZONES), { view: [34, 22] }),
@@ -17784,7 +17836,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   compass: 'compass compasses navigation north needle orienteering hiking explorer adventure travel brass pocket map',
   sandwich: 'sandwich sandwiches toast bread lunch snack ham cheese lettuce tomato picnic',
   curtains: 'curtain curtains drapes drape window pole rod rings tieback fabric home interior bedroom living room',
-  candelabra: 'candelabra candelabrum chandelier candle holder candles brass gothic dinner table antique church' };
+  candelabra: 'candelabra candelabrum chandelier candle holder candles brass gothic dinner table antique church',
+  dogbone: 'bone bones dog chew toy biscuit biscuits treat treats pet puppy' };
 TAGS.cookie += ' dessert'; TAGS.chocolate += ' dessert'; TAGS.wallet += ' money cash'; TAGS.vinyl += ' retro vintage';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
@@ -17827,7 +17880,7 @@ const CATS = [
   { id: 'clean', grp: 'home', name: 'Cleaning & laundry', note: 'Broom, mop and bucket, laundry basket, ironing board and vacuum at real sizes.', props: [
     ['broom', 'Broom', 'live'], ['mopbucket', 'Mop & bucket', 'live'], ['laundry', 'Laundry basket', 'live'], ['ironing', 'Ironing board', 'live'], ['vacuum', 'Vacuum cleaner', 'live']] },
   { id: 'pets', grp: 'home', name: 'Pets', note: 'Dog bed, cat tree, aquarium, bird cage and dog house at real sizes.', props: [
-    ['dogbed', 'Dog bed', 'live'], ['cattree', 'Cat tree', 'live'], ['aquarium', 'Aquarium', 'live'], ['birdcage', 'Bird cage', 'live'], ['doghouse', 'Dog house', 'live']] },
+    ['dogbed', 'Dog bed', 'live'], ['cattree', 'Cat tree', 'live'], ['aquarium', 'Aquarium', 'live'], ['birdcage', 'Bird cage', 'live'], ['doghouse', 'Dog house', 'live'], ['dogbone', 'Dog bone', 'live']] },
   { id: 'nursery', grp: 'home', name: 'Nursery', note: 'A crib with real slat gaps and a mobile, a coach-built pram, a wooden high chair, a rocking horse on bow rockers and a teddy bear.', props: [
     ['crib', 'Crib', 'live'], ['pram', 'Pram', 'live'], ['highchair', 'High chair', 'live'], ['rockinghorse', 'Rocking horse', 'live'], ['teddy', 'Teddy bear', 'live']] },
   { id: 'desk', grp: 'home', name: 'Books & desk things', note: 'Books, notebooks, pens and the small things on a desk.', props: [
