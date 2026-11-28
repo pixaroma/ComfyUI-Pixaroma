@@ -122,13 +122,14 @@ function defaultValues(id) {
 // the prop's category name finds the whole category (camping, medical, farm; "table" does not pull in "Kitchen &
 // tableware"). Every typed word must match. hit(text, catName) = 0 no, 1 only through the category name, 2 by the
 // prop's own words but some only at a word's END ("pet" in carPET), 3 every word at a word's START (listed first).
-// corpus = the word lists of every prop text and preset name (for the plural test).
+// corpus = the word lists of every prop text and preset name (for the plural test). An END match needs 3+ letters
+// before the typed word, as a real compound has (BATHtub, FOOTball, TEApot): "harp" found sHARP, "ring" spRING (11-28).
 // Mirrored in D:\Claude Tests\_props_node\search_probe.mjs (keep the two in step).
 const plain = (w) => (w.length >= 5 && /(x|s|ch|sh)es$/.test(w) ? w.slice(0, -2) : w.length >= 4 && /[^s]s$/.test(w) ? w.slice(0, -1) : w);
 const wordsOf = (s) => String(s).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 const propText = (p) => `${p[1]} ${LIB.PROPS[p[0]]?.noun || ""} ${LIB.PROPS[p[0]]?.tags || ""}`;
 function matcher(term, corpus) {
-  const own = (hw, ws) => ws.some((w) => hw.some((x) => x.startsWith(w) || x.endsWith(w)));
+  const own = (hw, ws) => ws.some((w) => hw.some((x) => x.startsWith(w) || (x.endsWith(w) && x.length - w.length >= 3)));
   const words = wordsOf(term).map((w) => (plain(w) !== w && !corpus.some((hw) => own(hw, [w])) ? [w, plain(w)] : [w]));
   return (s, catName = "") => {
     const hw = wordsOf(s), cw = wordsOf(catName).map(plain);
