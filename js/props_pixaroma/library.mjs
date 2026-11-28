@@ -11660,6 +11660,25 @@ function matchboxMesh(P) {
   if (stick.length) g.add(tagMesh(tcMerge(stick), 'label'), tagMesh(tcMerge(head), 'foot'));
   return centreGroup(new THREE.Group().add(g));
 }
+// PUZZLE CUBE (REAL size: a 3x3 is 57 mm, a 2x2 50, a 4x4 62, a 5x5 64; rounded cubies with 0.4 mm gaps between them,
+// a rounded-square sticker on each outer face, 0.4 mm into it and 0.6 mm proud; the top layer can be mid-turn). Only
+// the outer cubies are built; the twist turns the top layer's cubies and stickers about the vertical axis
+const PZC_ZONES = 'Zones colours: red = the cubies, yellow = the stickers.';
+const PZC_DEF = { n: 3, tw: 0 };
+const PZC_PRESETS = [['Puzzle cube', {}], ['Puzzle cube mid-turn', { tw: 0.45 }], ['2x2 puzzle cube', { n: 2 }], ['4x4 puzzle cube', { n: 4 }]];
+const PZC_TABS = [{ id: 'shape', name: 'Cube', rows: [srow('n', 'Layers', 2, 5, 1, { int: true }), srow('tw', 'Top layer turned', 0, 0.785, 0.01)] }];
+const puzzleCubeWords = P => `A ${Math.round(P.n)}x${Math.round(P.n)} puzzle cube with coloured stickers${P.tw > 0.02 ? ', its top layer turned part way' : ''}.`;
+function puzzleCubeMesh(P) {
+  const n = Math.round(P.n), S = { 2: 0.05, 3: 0.057, 4: 0.062, 5: 0.064 }[n], c = S / n, gp = 0.0004, e = c - gp, cub = [], stk = [];
+  const DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) for (let k = 0; k < n; k++) { const ix = [i, j, k], out = DIRS.filter(d => d.some((v, a) => (v > 0 && ix[a] === n - 1) || (v < 0 && ix[a] === 0)));
+    if (!out.length) continue;
+    const cx = (i - (n - 1) / 2) * c, cy = (j + 0.5) * c, cz = (k - (n - 1) / 2) * c, turn = j === n - 1 ? P.tw : 0;
+    cub.push(sfBox(e, e, e, cx, cy - e / 2, cz, 'cap', Math.min(0.0015, 0.08 * c)).geometry.rotateY(turn));
+    for (const d of out) { const dv = new THREE.Vector3(...d), tile = sfBox(0.82 * c, 0.001, 0.82 * c, 0, -0.0005, 0, 'label', 0.0003, 0.11 * c).geometry;
+      tile.applyQuaternion(q.setFromUnitVectors(up, dv)).translate(cx + dv.x * (e / 2 + 0.0001), cy + dv.y * (e / 2 + 0.0001), cz + dv.z * (e / 2 + 0.0001)); stk.push(tile.rotateY(turn)); } }
+  return centreGroup(new THREE.Group().add(tagMesh(tcMerge(cub), 'cap'), tagMesh(tcMerge(stk), 'label')));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -24632,6 +24651,7 @@ const PROPS = {
   dominoes: mkShape('dominoes', DOM_DEF, DOM_PRESETS, DOM_TABS, dominoesMesh, meshExtent(dominoesMesh), dominoesWords, () => false, DOM_ZONES),
   spool: mkShape('thread spool', SPL_DEF, SPL_PRESETS, SPL_TABS, spoolMesh, meshExtent(spoolMesh), spoolWords, () => false, SPL_ZONES),
   matchbox: mkShape('matchbox', MTB_DEF, MTB_PRESETS, MTB_TABS, matchboxMesh, meshExtent(matchboxMesh), matchboxWords, () => false, MTB_ZONES),
+  puzzlecube: mkShape('puzzle cube', PZC_DEF, PZC_PRESETS, PZC_TABS, puzzleCubeMesh, meshExtent(puzzleCubeMesh), puzzleCubeWords, () => false, PZC_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25199,6 +25219,7 @@ TAGS.crayons = 'crayon crayons wax colour color colouring coloring drawing kids 
 TAGS.dominoes = 'domino dominoes tiles game pips toppling chain reaction table game';
 TAGS.spool = 'spool thread cotton reel bobbin sewing needle tailor craft haberdashery';
 TAGS.matchbox = 'matchbox matches match matchstick fire light striker box kitchen camping';
+TAGS.puzzlecube = 'puzzle cube rubik rubiks speedcube twisty toy game brain teaser';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -25328,7 +25349,7 @@ const CATS = [
   { id: 'lab', grp: 'story', name: 'Science lab', note: 'A microscope, test tubes in a rack, flasks and a beaker, a Bunsen burner under a tripod and a brass armillary sphere.', props: [
     ['microscope', 'Microscope', 'live'], ['testtubes', 'Test tubes', 'live'], ['flasks', 'Lab glassware', 'live'], ['bunsen', 'Bunsen burner', 'live'], ['armillary', 'Armillary sphere', 'live'], ['brain', 'Brain', 'live']] },
   { id: 'games', grp: 'story', name: 'Games', note: 'A Staunton chess set, an 8-ft pool table, a regulation dartboard with darts, cards with poker chips, and dice.', props: [
-    ['chess', 'Chess set', 'live'], ['pooltable', 'Pool table', 'live'], ['dartboard', 'Dartboard', 'live'], ['bowling', 'Bowling', 'live'], ['cards', 'Cards & chips', 'live'], ['dice', 'Dice', 'live'], ['puzzle', 'Puzzle pieces', 'live'], ['arcade', 'Arcade cabinet', 'live'], ['dominoes', 'Dominoes', 'live']] },
+    ['chess', 'Chess set', 'live'], ['pooltable', 'Pool table', 'live'], ['dartboard', 'Dartboard', 'live'], ['bowling', 'Bowling', 'live'], ['cards', 'Cards & chips', 'live'], ['dice', 'Dice', 'live'], ['puzzle', 'Puzzle pieces', 'live'], ['arcade', 'Arcade cabinet', 'live'], ['dominoes', 'Dominoes', 'live'], ['puzzlecube', 'Puzzle cube', 'live']] },
   { id: 'art', grp: 'story', name: 'Art studio', note: 'An A-frame easel with a stretched canvas, a palette with paint, a jar of brushes, oil paint tubes and a wooden drawing manikin.', props: [
     ['easel', 'Easel', 'live'], ['palette', 'Palette', 'live'], ['brushjar', 'Brush jar', 'live'], ['painttubes', 'Paint tubes', 'live'], ['manikin', 'Drawing manikin', 'live']] },
   { id: 'retro', grp: 'story', name: 'Retro tech', note: 'A typewriter, a rotary dial phone with a coiled cord, a CRT TV, a valve radio and a boombox with tapes.', props: [
