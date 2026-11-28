@@ -12131,7 +12131,7 @@ function castanetsMesh(P) {
   const cord = (pts, closed) => { const raw = new THREE.CatmullRomCurve3(pts, closed), c = new THREE.CatmullRomCurve3(raw.getPoints(closed ? 80 : 120).map(p => V(p.x, Math.max(p.y, tr), p.z)), closed);   // the centreline held at the cord's radius
     parts.cap.push(new THREE.TubeGeometry(c, closed ? 96 : 140, tr, 6, closed)); if (!closed) for (const t of [0, 1]) { const e = c.getPoint(t); parts.cap.push(new THREE.SphereGeometry(tr * 1.6, 8, 6).translate(e.x, Math.max(e.y, tr * 1.6), e.z)); } };   // knotted ends, resting on the table (at the cord's height they went 0.7 mm under it and lifted the shells)
   const ze = R + 0.008;   // the cord's line through the ears
-  if (P.pose !== 'open') { parts.label.push(shell().rotateX(Math.PI).translate(0, 0.013, 0), shell().translate(0, 0.014, 0));   // the lower shell on its back (its dome's top on the table), the upper one 1 mm above it
+  if (P.pose !== 'open') { parts.label.push(shell().rotateZ(Math.PI).translate(0, 0.013, 0), shell().translate(0, 0.014, 0));   // the lower shell on its back (its dome's top on the table), the upper one 1 mm above it; turned over about z so its ear stays at +z under the upper one's (rotateX sent it to the far side, out of the cord)
     const y1 = 0.013 - 0.0045, y2 = 0.014 + 0.0045, w = 0.016;   // the two ears' middles
     cord([V(-w, y1, ze), V(w, y1, ze), V(w + 0.005, (y1 + y2) / 2, ze), V(w, y2, ze), V(-w, y2, ze), V(-w - 0.005, (y1 + y2) / 2, ze)], true);   // a loop through both ears
     cord([V(-w - 0.005, (y1 + y2) / 2, ze), V(-w - 0.012, 0.01, ze + 0.008), V(-w - 0.018, tr, ze + 0.018), V(-w - 0.01, tr, ze + 0.028)], false); }   // the knot's short tail, down onto the table
