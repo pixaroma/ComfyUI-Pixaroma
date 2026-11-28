@@ -11634,6 +11634,32 @@ function spoolMesh(P) {
       add(tagMesh(tcMerge([new THREE.CylinderGeometry(0.00045, 0.00045, 0.034, 8).translate(0, 0.004 + 0.017, 0), new THREE.CylinderGeometry(0.00045, 0.00005, 0.0042, 8).rotateX(Math.PI).translate(0, 0.0021, 0)]).applyQuaternion(q).translate(A.x, A.y, A.z), 'glass')); } }   // its point deep in the thread
   return centreGroup(new THREE.Group().add(g));
 }
+// MATCHBOX (REAL size: a safety-match box 53 x 36 x 16 mm: a card sleeve 0.8 mm thick, open at both ends, striker strips
+// on its two long sides; the tray inside resting on the sleeve's floor, slid out 40 % when open; matches 45 mm sticks,
+// 2 mm square, a 3.2 mm head, two layers in the tray, every head at the open end; loose ones lie on their head + stick)
+const MTB_ZONES = 'Zones colours: red = the box, blue = the striker strips, yellow = the matchsticks, green = the heads.';
+const MTB_DEF = { open: 'no', loose: 'no' };
+const MTB_PRESETS = [['Matchbox', {}], ['Open matchbox', { open: 'yes' }], ['Matchbox with loose matches', { open: 'yes', loose: 'yes' }]];
+const MTB_TABS = [{ id: 'shape', name: 'Matchbox', rows: [{ k: 'open', l: 'Tray', type: 'choice', opts: [['no', 'Closed'], ['yes', 'Slid open']] }, { k: 'loose', l: 'Loose matches', type: 'choice', opts: [['no', 'None'], ['yes', 'Three on the table']] }] }];
+const matchboxWords = P => `A small cardboard matchbox${P.open === 'yes' ? ', its tray slid open showing the matches with their round heads' : ''}, striker strips on the sides${P.loose === 'yes' ? ', three loose matches on the table beside it' : ''}.`;
+function matchboxMesh(P) {
+  const g = new THREE.Group(), L = 0.053, Hs = 0.016, W = 0.036, t = 0.0008, open = P.open === 'yes', box = [], strip = [], stick = [], head = [];
+  box.push(new THREE.BoxGeometry(L, t, W).translate(0, t / 2, 0), new THREE.BoxGeometry(L, t, W).translate(0, Hs - t / 2, 0));   // the sleeve: floor and top
+  for (const s of [-1, 1]) { box.push(new THREE.BoxGeometry(L, Hs, t).translate(0, Hs / 2, s * (W / 2 - t / 2)));   // its long sides
+    strip.push(new THREE.BoxGeometry(L - 0.008, Hs - 0.004, 0.0004).translate(0, Hs / 2, s * (W / 2 + 0.0001))); }   // the striker strips, 0.3 mm proud
+  const ox = open ? 0.4 * L : 0, ty = t - 0.0001, th = Hs - 2 * t - 0.0002, tw = W - 2 * t - 0.0002, tl = L - 0.001, tt = 0.0006;   // the tray: 0.1 mm into the sleeve's floor, 0.1 mm clear of its top and sides
+  box.push(new THREE.BoxGeometry(tl, tt, tw).translate(ox, ty + tt / 2, 0));
+  for (const s of [-1, 1]) { box.push(new THREE.BoxGeometry(tl, th, tt).translate(ox, ty + th / 2, s * (tw / 2 - tt / 2)), new THREE.BoxGeometry(tt, th, tw).translate(ox + s * (tl / 2 - tt / 2), ty + th / 2, 0)); }
+  const match = (m4) => { stick.push(new THREE.BoxGeometry(0.045, 0.002, 0.002).applyMatrix4(m4)); head.push(new THREE.SphereGeometry(0.0016, 12, 8).scale(1.35, 1, 1).translate(0.0225 + 0.0008, 0, 0).applyMatrix4(m4)); };   // centred on its stick, the head at +x (1.4 mm into it)
+  if (open) for (let layer = 0; layer < 2; layer++) { const nm = layer ? 10 : 12, p = 0.0026;
+    for (let i = 0; i < nm; i++) match(new THREE.Matrix4().makeTranslation(ox - 0.0005, ty + tt + 0.001 - 0.0001 + layer * 0.0019, (i - (nm - 1) / 2) * p)); }   // the lower layer 0.1 mm into the tray's floor, the upper 0.1 mm into it, heads toward the open end, 0.4 mm inside each end wall
+  // on the table: the axis rises 0.6 mm from the stick's far end (its bottom on the table, axis 1 mm up) to the head's
+  // centre (1.6 mm up) over 45.8 mm, so the centre is 1.3 mm up and the tilt 0.75 degrees
+  if (P.loose === 'yes') for (const [x, z, a] of [[-0.005, 0.03, 0.08], [0, 0.038, Math.PI - 0.06], [0.006, 0.046, 0.1]]) match(new THREE.Matrix4().makeTranslation(x, 0.001 + 0.0225 * 0.0006 / 0.0458, z).multiply(new THREE.Matrix4().makeRotationY(a)).multiply(new THREE.Matrix4().makeRotationZ(Math.atan2(0.0006, 0.0458))));
+  g.add(tagMesh(tcMerge(box), 'cap'), tagMesh(tcMerge(strip), 'glass'));
+  if (stick.length) g.add(tagMesh(tcMerge(stick), 'label'), tagMesh(tcMerge(head), 'foot'));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -24605,6 +24631,7 @@ const PROPS = {
   crayons: mkShape('crayons', CRY_DEF, CRY_PRESETS, CRY_TABS, crayonsMesh, meshExtent(crayonsMesh), crayonsWords, () => false, CRY_ZONES),
   dominoes: mkShape('dominoes', DOM_DEF, DOM_PRESETS, DOM_TABS, dominoesMesh, meshExtent(dominoesMesh), dominoesWords, () => false, DOM_ZONES),
   spool: mkShape('thread spool', SPL_DEF, SPL_PRESETS, SPL_TABS, spoolMesh, meshExtent(spoolMesh), spoolWords, () => false, SPL_ZONES),
+  matchbox: mkShape('matchbox', MTB_DEF, MTB_PRESETS, MTB_TABS, matchboxMesh, meshExtent(matchboxMesh), matchboxWords, () => false, MTB_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25171,6 +25198,7 @@ TAGS.protractor = 'protractor angle angles degrees math maths geometry school ru
 TAGS.crayons = 'crayon crayons wax colour color colouring coloring drawing kids children school art box';
 TAGS.dominoes = 'domino dominoes tiles game pips toppling chain reaction table game';
 TAGS.spool = 'spool thread cotton reel bobbin sewing needle tailor craft haberdashery';
+TAGS.matchbox = 'matchbox matches match matchstick fire light striker box kitchen camping';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -25243,7 +25271,7 @@ const CATS = [
     ['cable', 'Cable', 'live'], ['pipe', 'Pipes', 'live']] },
   { id: 'vessels', grp: 'product', name: 'Bottles & vessels', note: 'Lathe shapes: one outline, turned round. Fast and very smooth.', props: [
     ['bottle', 'Bottle', 'live'], ['vase', 'Vase', 'live'], ['jar', 'Jar', 'live'], ['mug', 'Mug & cup', 'live'],
-    ['bowl', 'Bowl', 'live'], ['can', 'Can', 'live'], ['candle', 'Candle', 'live'], ['candelabra', 'Candelabra', 'live'], ['teapot', 'Teapot', 'live'], ['tumbler', 'Insulated tumbler', 'live']] },
+    ['bowl', 'Bowl', 'live'], ['can', 'Can', 'live'], ['candle', 'Candle', 'live'], ['matchbox', 'Matchbox', 'live'], ['candelabra', 'Candelabra', 'live'], ['teapot', 'Teapot', 'live'], ['tumbler', 'Insulated tumbler', 'live']] },
   { id: 'pack', grp: 'product', name: 'Boxes & packaging', note: 'Mockup shapes for designers: boxes, tubes, pouches.', props: [
     ['box', 'Box', 'live'], ['tube', 'Tube', 'live'], ['pouch', 'Pouch', 'live'], ['tin', 'Tin', 'live'],
     ['giftbox', 'Gift box', 'live'], ['jar', 'Jar', 'live'], ['juicecarton', 'Juice carton', 'live']] },
