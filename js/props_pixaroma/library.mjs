@@ -11299,7 +11299,7 @@ function spinMesh() {
   rod(wh, V(wc.x, wc.y, -0.09), V(wc.x, wc.y, 0.11), 0.012);   // the axle through the uprights and the hub
   add(tagMesh(tcMerge(wh), 'cap'));
   const tr = [new THREE.BoxGeometry(0.28, 0.02, 0.16).translate(-0.27, 0.05, 0)];   // the treadle board
-  rod(tr, V(-0.4, 0.05, -0.12), V(-0.4, 0.05, 0.12), 0.01);   // its hinge rod between the front legs (its ends in them)
+  rod(tr, V(-0.391, 0.05, -0.12), V(-0.391, 0.05, 0.12), 0.01);   // its hinge rod between the front legs, on their axes at that height (at x -0.4 its end caps stood 4 mm out of the legs' outer faces)
   rod(tr, V(wc.x, wc.y - 0.05, 0.11), V(wc.x, wc.y - 0.05, 0.15), 0.01); rod(tr, V(wc.x, wc.y, 0.11), V(wc.x, wc.y - 0.06, 0.11), 0.008);   // the crank arm on the axle's end and its pin
   rod(tr, V(-0.2, 0.055, 0.07), V(wc.x, wc.y - 0.05, 0.135), 0.007);   // the footman, from the treadle up to the crank pin, 4 mm clear of the plank's front face (from z 0.06 to 0.12 it cut through the plank's front edge)
   add(tagMesh(tcMerge(tr), 'foot'));
