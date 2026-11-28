@@ -16364,8 +16364,9 @@ const COIN_TABS = [{ id: 'shape', name: 'Coins', rows: [
   { k: 'kind', l: 'Coin', type: 'choice', opts: [['euro', '1 euro'], ['quarter', 'US quarter'], ['gold', 'Gold coin']] },
   { k: 'set', l: 'Set', type: 'choice', opts: [['stack', 'One stack'], ['stacks', 'Three stacks + loose'], ['scatter', 'Scattered']] },
   srow('count', 'Coins in the stack', 1, 40, 1, { int: true })] }];
-const coinWords = P => { const c = { euro: 'one-euro coins', quarter: 'US quarters', gold: 'gold coins' }[P.kind] || 'coins';
-  return P.set === 'stacks' ? `Three stacks of ${c} and a few loose ones.` : P.set === 'scatter' ? `A few ${c} scattered flat on the table.` : `A neat stack of ${Math.round(P.count)} ${c}.`; };
+const coinWords = P => { const c = { euro: 'one-euro coins', quarter: 'US quarters', gold: 'gold coins' }[P.kind] || 'coins', n = Math.round(P.count);
+  if (P.set === 'stack' && n <= 1) return `A single ${({ euro: 'one-euro coin', quarter: 'US quarter', gold: 'gold coin' })[P.kind] || 'coin'} lying flat.`;
+  return P.set === 'stacks' ? `Three stacks of ${c} and a few loose ones.` : P.set === 'scatter' ? `A few ${c} scattered flat on the table, three of them stacked.` : `A neat stack of ${n} ${c}.`; };
 const coinOff = (k, P) => k === 'count' && P.set !== 'stack';
 function coinGeos(kind) {
   const S = { euro: [0.011625, 0.00233], quarter: [0.01213, 0.00175], gold: [0.019, 0.003] }[kind] || [0.011625, 0.00233], R = S[0], T = S[1];
@@ -16516,7 +16517,7 @@ function paperPlaneMesh(P) {
 // TOY ROBOT (a retro tin wind-up robot about 24 cm tall): box feet and legs, a hip block, a box torso with a raised chest
 // panel (two dials, a grille), round shoulder joints, tube arms ending in C claws, a neck, a box head with round eyes, a
 // mouth grille, ear knobs and an antenna. It faces +z; one arm can be raised forward.
-const TROB_ZONES = 'Zones colours: blue = the torso and head, red = the legs, hips and arms, yellow = the chest panel and eyes, green = the feet and claws, purple = the dials, ears, mouth and antenna.';
+const TROB_ZONES = 'Zones colours: blue = the torso and head, red = the legs, hips, arms and neck, yellow = the chest panel and eyes, green = the feet and claws, purple = the dials, chest bars, pupils, ears, mouth and antenna.';
 const TROB_DEF = { arms: 'down' };
 // the arms turn about the shoulder axis (x) like a tin toy's, so "raised" swings one forward (not a sideways wave)
 const TROB_PRESETS = [['Toy robot', {}], ['Toy robot, arm raised', { arms: 'wave' }]];
@@ -16559,7 +16560,7 @@ function toyRobotMesh(P) {
 // TOY ROCKET (a retro tin space rocket about 28 cm, standing on three swept fins; a slim model rocket 40 cm on four):
 // a lathe hull (a nozzle bell, a fat body, an ogive nose), fins sunk 4 mm into the hull whose tips stand on the floor,
 // a band round the body and a porthole on the front (+z).
-const TROC_ZONES = 'Zones colours: blue = the hull, red = the fins, yellow = the band and the porthole rim, purple = the porthole glass, green = the nozzle and nose tip.';
+const TROC_ZONES = 'Zones colours: blue = the hull, red = the fins, yellow = the band and the porthole rim (on the model rocket: the launch lug), purple = the porthole glass, green = the nozzle and nose tip (the model rocket has neither).';
 const TROC_DEF = { kind: 'retro' };
 const TROC_PRESETS = [['Toy rocket', {}], ['Model rocket', { kind: 'model' }]];
 const TROC_TABS = [{ id: 'shape', name: 'Rocket', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['retro', 'Retro tin rocket (28 cm)'], ['model', 'Model rocket (40 cm)']] }] }];
@@ -17050,7 +17051,7 @@ const PROPS = {
   toyrobot: mkShape('toy robot', TROB_DEF, TROB_PRESETS, TROB_TABS, toyRobotMesh, meshExtent(toyRobotMesh), toyRobotWords, () => false, TROB_ZONES),
   toyrocket: mkShape('toy rocket', TROC_DEF, TROC_PRESETS, TROC_TABS, toyRocketMesh, meshExtent(toyRocketMesh), toyRocketWords, () => false, TROC_ZONES),
   veggies: Object.assign(mkShape('vegetables', VEG_DEF, VEG_PRESETS, VEG_TABS, vegMesh, meshExtent(vegMesh), vegWords, vegOff, VEG_ZONES), { view: [30, 28] }),
-  watermelon: Object.assign(mkShape('watermelon', WM_DEF, WM_PRESETS, WM_TABS, wmMesh, meshExtent(wmMesh), wmWords, () => false, WM_ZONES), { view: [30, 30] }),
+  watermelon: Object.assign(mkShape('watermelon', WM_DEF, WM_PRESETS, WM_TABS, wmMesh, meshExtent(wmMesh), wmWords, (k, P) => k === 'shape' && (P.kind === 'slice' || P.kind === 'slices'), WM_ZONES), { view: [30, 30] }),
   pineapple: Object.assign(mkShape('pineapple', PNA_DEF, PNA_PRESETS, PNA_TABS, pineappleMesh, meshExtent(pineappleMesh), pnaWords, () => false, PNA_ZONES), { view: [32, 16] }),
   boxing: mkShape('boxing gloves', BXGL_DEF, BXGL_PRESETS, BXGL_TABS, boxingMesh, meshExtent(boxingMesh), boxingWords, () => false, BXGL_ZONES),
   skiprope: Object.assign(mkShape('skipping rope', JROP_DEF, JROP_PRESETS, JROP_TABS, ropeMesh, meshExtent(ropeMesh), ropeWords, () => false, JROP_ZONES), { view: [20, 55] }),
