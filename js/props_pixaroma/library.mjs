@@ -9951,8 +9951,10 @@ function carMesh(P) {
     // (r73) kept out of the last 5.6 cm, where the body closes to a point: there they stood 4-8 cm proud of it
     add(sfBox(0.08, 0.09, 0.26, L / 2 - 0.07, PL(S.body, L / 2 - 0.06) - 0.15, s * (hw - 0.36), 'label', 0.025));   // a headlight
     add(sfBox(0.08, S.tl ? 0.22 : 0.1, 0.3, -L / 2 + 0.07, S.tl || PL(S.body, -L / 2 + 0.06) - 0.2, s * (hw - 0.34), 'liquid', 0.025)); }   // a tail light (a van / pickup: a tall cluster at its own height)
-  if (S.bed) { for (const s of [-1, 1]) add(sfBox(2.4, 0.36, 0.06, -1.4, 0.86, s * (hw - 0.03), 'cap', 0.02));   // the bed's side walls (from 0.86: on the body's rounded top corner)
-    add(sfBox(0.06, 0.36, 2 * hw - 0.02, -2.57, 0.86, 0, 'cap', 0.02)); add(sfBox(2.3, 0.02, 2 * hw - 0.16, -1.38, 0.94, 0, 'foot', 0.005)); }   // the tailgate, the bed floor
+  // the bed: walls from x -2.35 (in the rear 28 cm narrowing they overhung it by 6 cm) and from y 0.80 (higher, a 1.9 cm
+  // groove showed under them where the body's top corner falls back), the tailgate across their rear ends (r74)
+  if (S.bed) { for (const s of [-1, 1]) add(sfBox(2.15, 0.42, 0.06, -1.275, 0.8, s * (hw - 0.03), 'cap', 0.02));
+    add(sfBox(0.06, 0.42, 2 * hw - 0.02, -2.33, 0.8, 0, 'cap', 0.02)); add(sfBox(2.08, 0.02, 2 * hw - 0.16, -1.27, 0.94, 0, 'foot', 0.005)); }   // the tailgate, the bed floor
   if (P.kind === 'ambulance') { add(sfBox(0.3, 0.12, 1.2, 0.98, 2.12, 0, 'liquid', 0.04));   // the light bar, sunk into the cab's roof shell (top 2.145)
     add(sfBox(2.98, 0.16, 2 * hw + 0.012, -0.71, 1.3, 0, 'liquid', 0.02)); }   // the stripe along the cargo box only: from x -2.2 (in the rear 28 cm narrowing it stood 4.7 cm proud, r74) to 0.78 (past it the cab is lower)
   add(sfBox(0.1, 0.16, 0.7, L / 2 - 0.07, S.ly - 0.23, 0, 'foot', 0.03));   // the grille (out of the closing tip too, r73)
