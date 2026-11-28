@@ -19778,16 +19778,19 @@ function owlMesh(P) {
 // head (skull, face, a broad muzzle), ears out sideways (flat leaves, round 1.6 mm edges), sturdy legs resampled along
 // curves, an udder with four teats, a thin tail ending in a tuft. Coloured per vertex: the coat, blobby PATCHES (two
 // octaves of noise), the pink muzzle and udder, the hooves. Horns (tapered tubes) and eyes separate
-const COW_ZONES = 'Zones colours: blue = the coat, green = the patches, red = the muzzle and udder, yellow = the horns and hooves, purple = the eyes.';
+// The GOAT: the body 0.82 x as wide, legs 0.82 x as thick, no udder or patches, a narrower muzzle with a beard, short
+// ears, horns sweeping back over the neck, a short tail held up; then 0.8 x
+const COW_ZONES = 'Zones colours: blue = the coat, green = the patches, red = the muzzle and udder (a goat\'s beard), yellow = the horns and hooves, purple = the eyes.';
 const COW_DEF = { kind: 'cow' };
-const COW_PRESETS = [['Cow', {}], ['Calf', { kind: 'calf' }]];
-const COW_TABS = [{ id: 'shape', name: 'Cow', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['cow', 'Cow'], ['calf', 'Calf']] }] }];
+const COW_PRESETS = [['Cow', {}], ['Calf', { kind: 'calf' }], ['Goat', { kind: 'goat' }]];
+const COW_TABS = [{ id: 'shape', name: 'Cow', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['cow', 'Cow'], ['calf', 'Calf'], ['goat', 'Goat']] }] }];
 const cowWords = P => P.kind === 'calf' ? 'A calf figurine standing: a young spotted cow with a big head, floppy ears out to the sides, a pink muzzle and thin legs.'
+  : P.kind === 'goat' ? 'A goat figurine standing: a slim body on thin legs, horns sweeping back over its neck, a beard under its chin, short ears out to the sides and a short tail held up.'
   : 'A cow figurine standing: a black and white spotted dairy cow with small curved horns, ears out to the sides, a broad pink muzzle, an udder, a thin tail with a tuft and sturdy legs on hooves.';
 const COW_GEO = {};
-function cowGeo(calf) {
-  const key = calf ? 'calf' : 'cow'; if (COW_GEO[key]) return COW_GEO[key];
-  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), LIFT = calf ? 0.007 : 0, HS = calf ? 1.2 : 1, HC = [0.064, 0.106];
+function cowGeo(kind) {
+  const calf = kind === 'calf', goat = kind === 'goat', key = calf || goat ? kind : 'cow'; if (COW_GEO[key]) return COW_GEO[key];
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), LIFT = calf ? 0.007 : 0, HS = calf ? 1.2 : 1, HC = [0.064, 0.106], ZS = goat ? 0.82 : 1, lr = a => a.map(q => [q[0], q[1], q[2], q[3] * ZS]);
   const curveD = (P0, N, scaleY = 1) => { const P = P0.map(q => [q[0], q[1] * scaleY, q[2], q[3]]), cv = new THREE.CatmullRomCurve3(P.map(q => V3(q[0], q[1], q[2]))), R = [], lo = [1, 1, 1], hi = [-1, -1, -1];
     for (let i = 0; i <= N; i++) { const s = i / N * (P.length - 1), i0 = Math.min(P.length - 2, Math.floor(s)), r = P[i0][3] + (P[i0 + 1][3] - P[i0][3]) * (s - i0), c = cv.getPoint(i / N);
       R.push([c.x, c.y, c.z, r]); [c.x, c.y, c.z].forEach((v, a) => { lo[a] = Math.min(lo[a], v - r); hi[a] = Math.max(hi[a], v + r); }); }
@@ -19796,39 +19799,44 @@ function cowGeo(calf) {
       if (out > 0.012) return out; let d = Infinity;
       for (let i = 1; i < R.length; i++) { const B = SB[i], ex = x - B[0], ey = y - B[1], ez = z - B[2]; if (Math.sqrt(ex * ex + ey * ey + ez * ez) - B[3] >= d) continue; d = Math.min(d, sdRConeF(x, y, z, R[i - 1], R[i], R[i - 1][3], R[i][3])); } return d; }; };   // exact round cones: no joint rings
   const LS = (0.075 + LIFT) / 0.075;
-  const frontLeg = curveD([[0.04, 0.075, 0.016, 0.0118], [0.042, 0.045, 0.0165, 0.0086], [0.043, 0.02, 0.0165, 0.0068], [0.044, 0.005, 0.0165, 0.0075]], 14, LS);
-  const hindLeg = curveD([[-0.042, 0.08, 0.017, 0.0142], [-0.046, 0.05, 0.017, 0.0095], [-0.051, 0.033, 0.017, 0.0072], [-0.048, 0.015, 0.0165, 0.0066], [-0.047, 0.005, 0.0165, 0.0075]], 16, (0.08 + LIFT) / 0.08);
-  const tailD = curveD([[-0.067, 0.104, 0, 0.0034], [-0.072, 0.08, 0, 0.0026], [-0.071, 0.052, 0, 0.0024]], 10);
+  const frontLeg = curveD(lr([[0.04, 0.075, 0.016, 0.0118], [0.042, 0.045, 0.0165, 0.0086], [0.043, 0.02, 0.0165, 0.0068], [0.044, 0.005, 0.0165, 0.0075]]), 14, LS);
+  const hindLeg = curveD(lr([[-0.042, 0.08, 0.017, 0.0142], [-0.046, 0.05, 0.017, 0.0095], [-0.051, 0.033, 0.017, 0.0072], [-0.048, 0.015, 0.0165, 0.0066], [-0.047, 0.005, 0.0165, 0.0075]]), 16, (0.08 + LIFT) / 0.08);
+  const tailD = goat ? curveD([[-0.062, 0.104, 0, 0.0045], [-0.07, 0.111, 0, 0.0036], [-0.074, 0.117, 0, 0.0028]], 6)   // short, held up
+    : curveD([[-0.067, 0.104, 0, 0.0034], [-0.072, 0.08, 0, 0.0026], [-0.071, 0.052, 0, 0.0024]], 10);
   // an ear: a flat leaf out sideways (along u, across w, thick along n = up)
   const u = V3(-0.15, 0.08, 1).normalize(), n = V3(0, 1, 0); n.addScaledVector(u, -n.dot(u)).normalize(); const w = u.clone().cross(n), eb = V3(0.069, 0.118, 0.011);
-  const HB = [0.052, 0.07, 0, 0.115, 0.135, 0.036];
+  const HB = [0.052, goat ? 0.06 : 0.07, 0, 0.115, 0.135, 0.036], EL = goat ? 0.013 : 0.017;   // (the goat's beard reaches 0.064)
   const headF = (x, y, z) => { const h0 = Math.max(HB[0] - x, 0, x - HB[3]), h1 = Math.max(HB[1] - y, 0, y - HB[4]), h2 = Math.max(z - HB[5], 0), hb = Math.sqrt(h0 * h0 + h1 * h1 + h2 * h2);
     if (hb > 0.02) return hb - 0.003;
-    let d = sdMin(sdEllF(x, y, z, 0.073, 0.114, 0, 0.0145, 0.0142, 0.0128), sdConeF(x, y, z, [0.076, 0.112, 0], [0.095, 0.095, 0], 0.0122, 0.0106), 0.007);   // skull + face
-    d = sdMin(d, sdEllF(x, y, z, 0.098, 0.091, 0, 0.0108, 0.0096, 0.0118), 0.005);   // the broad muzzle
-    const ex = x - eb.x, ey = y - eb.y, ez = z - eb.z, ea = ex * u.x + ey * u.y + ez * u.z, t = clamp(ea / 0.017, 0, 1), eb2 = ex * w.x + ey * w.y + ez * w.z, en = ex * n.x + ey * n.y + ez * n.z;
-    const pa = ea - t * 0.017, wd = Math.sqrt(pa * pa + eb2 * eb2), R = 0.0021 + 0.0048 * Math.sin(Math.PI * (0.2 + 0.8 * t)), q = Math.max(wd - (R - 0.0019), 0);
+    let d = sdMin(sdEllF(x, y, z, 0.073, 0.114, 0, 0.0145, 0.0142, 0.0128), sdConeF(x, y, z, [0.076, 0.112, 0], [0.095, 0.095, 0], 0.0122, goat ? 0.0094 : 0.0106), 0.007);   // skull + face
+    d = sdMin(d, goat ? sdEllF(x, y, z, 0.097, 0.092, 0, 0.0098, 0.0088, 0.0092) : sdEllF(x, y, z, 0.098, 0.091, 0, 0.0108, 0.0096, 0.0118), 0.005);   // the muzzle (the cow's broad)
+    if (goat) d = sdMin(d, sdConeF(x, y, z, [0.092, 0.084, 0], [0.089, 0.067, 0], 0.0038, 0.002), 0.003);   // the beard (its tip 2 mm: 1 cell)
+    const ex = x - eb.x, ey = y - eb.y, ez = z - eb.z, ea = ex * u.x + ey * u.y + ez * u.z, t = clamp(ea / EL, 0, 1), eb2 = ex * w.x + ey * w.y + ez * w.z, en = ex * n.x + ey * n.y + ez * n.z;
+    const pa = ea - t * EL, wd = Math.sqrt(pa * pa + eb2 * eb2), R = 0.0021 + 0.0048 * Math.sin(Math.PI * (0.2 + 0.8 * t)), q = Math.max(wd - (R - 0.0019), 0);
     return sdMin(d, Math.sqrt(q * q + en * en) - 0.0019, 0.003); };   // an ear (edge radius 1.9 mm = 1 cell)
   const BB = [-0.072, 0.048, 0, 0.074, 0.124, 0.032];
   const parts = (x, y0, z, z0) => { const y = y0 - LIFT, b0 = Math.max(BB[0] - x, 0, x - BB[3]), b1 = Math.max(BB[1] - y, 0, y - BB[4]), b2 = Math.max(z - BB[5], 0), bb = Math.sqrt(b0 * b0 + b1 * b1 + b2 * b2);
     let body = bb - 0.005, udder = 1;
-    if (bb <= 0.022) { body = sdMin(sdEllF(x, y, z, 0, 0.087, 0, 0.058, 0.03, 0.03), sdEllF(x, y, z, 0.04, 0.086, 0, 0.026, 0.03, 0.027), 0.016);
-      body = sdMin(body, sdEllF(x, y, z, -0.045, 0.091, 0, 0.025, 0.028, 0.028), 0.012);   // the rump
-      body = sdMin(body, sdEllF(x, y, z, -0.046, 0.112, 0.016, 0.009, 0.007, 0.008), 0.006);   // a hip bone
-      body = sdMin(body, sdConeF(x, y, z, [0.048, 0.094, 0], [0.066, 0.108, 0], 0.019, 0.0145), 0.01);   // the neck
-      body = sdMin(body, sdEllF(x, y, z, 0.056, 0.074, 0, 0.014, 0.014, 0.008), 0.008);   // the dewlap
-      if (!calf) { udder = sdMin(sdEllF(x, y, z, -0.022, 0.057, 0, 0.017, 0.011, 0.0135), Math.min(sdConeF(x, y, z, [-0.029, 0.05, 0.0062], [-0.03, 0.041, 0.0065], 0.0024, 0.0017), sdConeF(x, y, z, [-0.015, 0.05, 0.0062], [-0.015, 0.041, 0.0065], 0.0024, 0.0017)), 0.002); } }
+    if (bb <= 0.022) { const zb = z / ZS;   // (the goat's body narrower: evaluated at z / 0.82, then x 0.82 = still a lower bound)
+      body = sdMin(sdEllF(x, y, zb, 0, 0.087, 0, 0.058, 0.03, 0.03), sdEllF(x, y, zb, 0.04, 0.086, 0, 0.026, 0.03, 0.027), 0.016);
+      body = sdMin(body, sdEllF(x, y, zb, -0.045, 0.091, 0, 0.025, 0.028, 0.028), 0.012);   // the rump
+      body = sdMin(body, sdEllF(x, y, zb, -0.046, 0.112, 0.016, 0.009, 0.007, 0.008), 0.006);   // a hip bone
+      body = sdMin(body, sdConeF(x, y, zb, [0.048, 0.094, 0], [0.066, 0.108, 0], 0.019, 0.0145), 0.01);   // the neck
+      body = sdMin(body, sdEllF(x, y, zb, 0.056, 0.074, 0, 0.014, 0.014, 0.008), 0.008) * ZS;   // the dewlap
+      if (!calf && !goat) { udder = sdMin(sdEllF(x, y, z, -0.022, 0.057, 0, 0.017, 0.011, 0.0135), Math.min(sdConeF(x, y, z, [-0.029, 0.05, 0.0062], [-0.03, 0.041, 0.0065], 0.0024, 0.0017), sdConeF(x, y, z, [-0.015, 0.05, 0.0062], [-0.015, 0.041, 0.0065], 0.0024, 0.0017)), 0.002); } }
     const head = headF(HC[0] + (x - HC[0]) / HS, HC[1] + (y - HC[1]) / HS, z / HS) * HS;
     let tail = tailD(x, y, z0);
-    const tb = sdEllF(x, y, z0, -0.071, 0.046, 0, 0.0045, 0.0095, 0.0045); if (tb < 0.01) tail = Math.min(tail, tb - (tb > -0.006 ? 0.0012 * Math.abs(trNoise3(x * 140, y * 50, z0 * 140, 61)) : 0));   // the tuft
+    const tb = goat ? 1 : sdEllF(x, y, z0, -0.071, 0.046, 0, 0.0045, 0.0095, 0.0045); if (tb < 0.01) tail = Math.min(tail, tb - (tb > -0.006 ? 0.0012 * Math.abs(trNoise3(x * 140, y * 50, z0 * 140, 61)) : 0));   // the tuft
     return { body, udder, head, tail, legs: Math.min(frontLeg(x, y0, z), hindLeg(x, y0, z)) }; };
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(sdMin(sdMin(q.body, q.legs, 0.007), q.udder, 0.005), q.head, 0.008), q.tail, 0.004), -y, 0.0015); };
   // grid 1.9 mm (the thinnest part is a 6.6 mm leg; 1.7 mm took 165-175 ms)
-  const body = sdNets(f, [-0.088, -0.004, -0.044], [0.12, 0.158 + LIFT, 0.044], 0.0019), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  // (the calf: 2.0 mm, shown at 0.7 x = 1.4 mm, its 1.2 x ear edge 2.28 mm; it measured 150-153 ms at 1.9)
+  const body = sdNets(f, [-0.088, -0.004, -0.044], [0.12, 0.158 + LIFT, 0.044], calf ? 0.002 : 0.0019), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), z = Math.abs(z0), q = parts(x, y, z, z0), m = Math.min(q.body, q.udder, q.head, q.tail, q.legs);
     const hx = HC[0] + (x - HC[0]) / HS;
     let k = COL.glass;
     if (q.legs <= m + 1e-9 && y < 0.009) k = COL.label;   // a hoof
+    else if (goat) { if (q.head <= m + 1e-9 && hx > 0.085 && HC[1] + (y - LIFT - HC[1]) / HS < 0.0835) k = COL.cap; }   // the beard; no patches
     else if (q.udder <= m + 1e-9 || (q.head <= m + 1e-9 && hx > 0.093)) k = COL.cap;   // the udder, the pink muzzle
     else if (trNoise3(x * 24 + 7, y * 24, z0 * 24, 62) + 0.45 * trNoise3(x * 60, y * 60 + 5, z0 * 60, 63) > 0.16) k = COL.foot;   // a patch (big, like a Holstein's)
     col.set([k.r, k.g, k.b], i * 3); }
@@ -19837,14 +19845,16 @@ function cowGeo(calf) {
   const hc = at(0.078, 0.112), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.4, 0.3, 0.87 * s).normalize(); let a = 0, b = 0.04;
     for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
     const c = hc.clone().addScaledVector(e, a - 0.0012); return new THREE.SphereGeometry(0.003 * HS, 12, 9).translate(c.x, c.y, c.z); }));
-  const horns = calf ? [] : [-1, 1].map(s => [[0.071, 0.124, 0.007], [0.071, 0.128, 0.015], [0.074, 0.134, 0.0205], [0.079, 0.138, 0.022]].map(q => V3(q[0], q[1], s * q[2])));
+  // horns: the cow's small and curved up; the goat's sweeping back over the neck, their roots 1.7 mm in the skull
+  const horns = calf ? [] : [-1, 1].map(s => (goat ? [[0.071, 0.124, 0.007], [0.066, 0.137, 0.01], [0.057, 0.144, 0.013], [0.048, 0.14, 0.015], [0.045, 0.131, 0.016]]
+    : [[0.071, 0.124, 0.007], [0.071, 0.128, 0.015], [0.074, 0.134, 0.0205], [0.079, 0.138, 0.022]]).map(q => V3(q[0], q[1], s * q[2])));
   return (COW_GEO[key] = { body, eyes, horns });
 }
 function cowMesh(P) {
-  const calf = P.kind === 'calf', G = cowGeo(calf), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  const calf = P.kind === 'calf', goat = P.kind === 'goat', G = cowGeo(P.kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
-  for (const pts of G.horns) g.add(gaTube(pts, t => 0.0028 * (1 - 0.7 * t), 10, COL.label, 18));
-  g.rotation.y = -0.5; if (calf) g.scale.setScalar(0.7);
+  for (const pts of G.horns) g.add(gaTube(pts, goat ? t => 0.0034 * (1 - 0.75 * t) : t => 0.0028 * (1 - 0.7 * t), 10, COL.label, 18));
+  g.rotation.y = -0.5; if (calf || goat) g.scale.setScalar(calf ? 0.7 : 0.8);
   return centreGroup(new THREE.Group().add(g));
 }
 // PANDA (sitting, facing +x, 16 cm; holding a bamboo stalk) or a BROWN BEAR sitting (a longer muzzle, no bamboo): one
@@ -20912,7 +20922,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dog: 'dog dogs puppy pup doggy hound labrador pet sitting collar wolf wolves husky forest wild animal figurine ornament',
   horse: 'horse horses pony foal stallion mare unicorn horn mane zebra zebras stripes striped safari africa donkey donkeys burro mule farm animal fantasy figurine',
   owl: 'owl owls owlet horned eagle bird night wise log perch woodland autumn halloween figurine',
-  cow: 'cow cows calf cattle holstein dairy milk farm animal spotted bull horns udder moo figurine',
+  cow: 'cow cows calf cattle holstein dairy milk farm animal spotted bull horns udder moo goat goats billy kid beard figurine',
   panda: 'panda pandas giant panda bamboo bear bears brown bear grizzly cub sitting china wild animal figurine',
   butterfly: 'butterfly butterflies moth wings insect bug garden spring summer nature monarch figurine ornament',
   mouse: 'mouse mice rat little rodent cheese whiskers pet cute animal figurine field mouse',
