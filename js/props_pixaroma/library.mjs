@@ -19259,9 +19259,11 @@ function parrotGeo() {
   const body = sdNets(f, [-0.056, 0.09, -0.036], [0.05, 0.288, 0.036], 0.0015);
   // the beak: the upper part hooked down over a short lower part
   const beak = [[[0.022, 0.264, 0], [0.032, 0.264, 0], [0.039, 0.257, 0], [0.04, 0.248, 0], [0.036, 0.241, 0]], [[0.024, 0.252, 0], [0.031, 0.25, 0], [0.035, 0.249, 0]]];
-  // toes: two over the front of the bar, one round the back, per foot
+  // toes: two over the front of the bar, one round the back, per foot; arcs CENTRED on the bar's axis, the radius
+  // shrinking with the toe's own (2.2 -> 1.3 mm) so the inner side stays 0.3 mm in the bar (centred 3 mm in front of
+  // the axis the front toes floated 1.5-4 mm off and the back toe sank 2 mm, r51); the back toe starts at 1.7 to meet the leg
   const toes = [];
-  for (const sz of [-1, 1]) for (const [a0, a1] of [[1.3, -0.5], [1.6, -0.3], [1.9, 3.6]]) { const pts = []; for (let k = 0; k <= 8; k++) { const a = a0 + (a1 - a0) * k / 8; pts.push(V3(0.003 + 0.0095 * Math.cos(a) * (a1 > 3 ? 1 : 1), YD + 0.0095 * Math.sin(a), sz * (0.009 + (a1 > 3 ? 0 : 0.003 * (a0 - 1.45))))); } toes.push(pts); }
+  for (const sz of [-1, 1]) for (const [a0, a1] of [[1.3, -0.5], [1.6, -0.3], [1.7, 3.6]]) { const pts = []; for (let k = 0; k <= 8; k++) { const a = a0 + (a1 - a0) * k / 8, rr = 0.0089 - 0.0009 * k / 8; pts.push(V3(rr * Math.cos(a), YD + rr * Math.sin(a), sz * (0.009 + (a1 > 3 ? 0 : 0.003 * (a0 - 1.45))))); } toes.push(pts); }
   const hc = V3(0.014, 0.264, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.45, 0.25, 0.86 * s).normalize(); let a = 0, b = 0.03;
     for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
     const c = hc.clone().addScaledVector(e, a - 0.001); return new THREE.SphereGeometry(0.0028, 12, 9).translate(c.x, c.y, c.z); }));
