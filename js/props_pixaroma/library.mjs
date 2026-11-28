@@ -15767,6 +15767,162 @@ function pcTowerMesh(P) {
   add(tagMesh(new THREE.TorusGeometry(Math.min(0.05, W * 0.22), 0.003, 8, 40).translate(W * 0.18, yb + Hb * 0.72, -D / 2), 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= HOME 3 (11-28, metres; sizes in refs_group3.md 43-47) ======================= */
+// a soft slab: a rounded block (every edge rounded by b) whose top bulges up (a folded towel or blanket layer). Built
+// from a SUBDIVIDED box, its grid packed into the rounded bands, then smoothed. (An extrude was tried first: its flat
+// cap has no inside points, so the bulge did nothing and smoothing tilted the cap's normals into a fake ramp.)
+function softSlab(L, H, W, b, bulge, x, y, z, zone) {
+  const hx = L / 2, hy = H / 2, hz = W / 2, e = 0.35;
+  const geo = new THREE.BoxGeometry(L, H, W, 24, 8, 24), p = geo.attributes.position, v = new THREE.Vector3();
+  const pack = (c, h) => { const s = c / h, a = Math.abs(s); return a > 1 - e ? Math.sign(s) * ((h - b) + b * (a - (1 - e)) / e) : s / (1 - e) * (h - b); };
+  for (let i = 0; i < p.count; i++) {
+    const px = pack(p.getX(i), hx), py = pack(p.getY(i), hy), pz = pack(p.getZ(i), hz);
+    const cx = Math.max(-(hx - b), Math.min(hx - b, px)), cy = Math.max(-(hy - b), Math.min(hy - b, py)), cz = Math.max(-(hz - b), Math.min(hz - b, pz));
+    v.set(px - cx, py - cy, pz - cz); if (v.lengthSq() > 1e-12) v.setLength(b);
+    let ny = cy + v.y;
+    if (ny > 0) { const u = (cx + v.x) / hx, w = (cz + v.z) / hz; ny += bulge * Math.max(0, 1 - u * u) * Math.max(0, 1 - w * w) * ny / hy; }
+    p.setXYZ(i, x + cx + v.x, y + hy + ny, z + cz + v.z);
+  }
+  return tagMesh(tpSmooth(geo.toNonIndexed()), zone);
+}
+// BEAN BAG (classic large 94 across, 62 tall; giant lounger 150 x 85; a tall pear): a lathe through a smooth profile,
+// gentle lumps around it, and the seat pushed in at the front (+z) with the back left higher, like someone sat in it.
+const BEAN_ZONES = 'Zones colours: blue = the bag, yellow = the seam piping round the bottom.';
+const BEAN_DEF = { kind: 'classic', dent: 'yes' };
+const BEAN_PRESETS = [['Bean bag', {}], ['Bean bag, plumped', { dent: 'no' }], ['Giant bean bag lounger', { kind: 'lounger' }], ['Tall pear bean bag', { kind: 'pear' }]];
+const BEAN_TABS = [{ id: 'shape', name: 'Bean bag', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['classic', 'Classic (94 cm)'], ['lounger', 'Giant lounger (150 cm)'], ['pear', 'Tall pear']] }, { k: 'dent', l: 'Sat in', type: 'choice', opts: [['yes', 'Yes (seat pushed in)'], ['no', 'No (plumped)']] }] }];
+const beanBagWords = P => `A ${P.kind === 'lounger' ? 'giant bean bag lounger' : P.kind === 'pear' ? 'tall pear-shaped bean bag' : 'classic round bean bag'}${P.dent === 'yes' ? ', its seat pushed in where someone sat and the back left higher' : ', plumped up'}, soft and slumped, piping round the bottom seam.`;
+function beanBagMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, pear = P.kind === 'pear';
+  const prof = pear ? [[0.0002, 0], [0.36, 0], [0.4, 0.05], [0.42, 0.2], [0.38, 0.45], [0.28, 0.7], [0.16, 0.88], [0.06, 0.97], [0.0002, 1.0]]
+    : [[0.0002, 0], [0.4, 0], [0.45, 0.035], [0.47, 0.14], [0.455, 0.3], [0.4, 0.43], [0.3, 0.54], [0.16, 0.605], [0.0002, 0.62]];
+  const H = prof[prof.length - 1][1];
+  const sp = new THREE.SplineCurve(prof.map(([r, y]) => new THREE.Vector2(r, y))).getSpacedPoints(56).map(v => [Math.max(0.0002, v.x), Math.max(0, v.y)]);
+  sp[0] = [0.0002, 0]; sp[sp.length - 1] = [0.0002, H];
+  const lump = (y, th) => 1 + (0.018 * Math.sin(3 * th + 0.7) + 0.012 * Math.sin(5 * th + 2.1)) * Math.sin(Math.PI * y / H);
+  const geo = lbRev(sp, COL.glass, (r, y, th) => [r * lump(y, th), y], 72).geometry, p = geo.attributes.position;
+  const dent = P.dent === 'yes' ? (pear ? 0.12 : 0.16) : 0, back = P.dent === 'yes' ? 0.04 : 0, s = pear ? 0.62 : H;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), w = Math.min(1, Math.max(0, (y / H - 0.35) / 0.4)), ws = w * w * (3 - 2 * w);
+    const dn = dent * Math.exp(-(x * x + (z - 0.12 * s) ** 2) / (2 * (0.22 * s) ** 2));
+    const bk = back * Math.exp(-(x * x * 0.5 + (z + 0.25 * s) ** 2) / (2 * (0.2 * s) ** 2));
+    p.setY(i, y + ws * (bk - dn));
+  }
+  // tpSmooth wants one point per triangle corner: a lathe is INDEXED (smoothing it as is drew nothing but noise)
+  add(tagMesh(tpSmooth(geo.toNonIndexed()), 'glass'));
+  const [rb, yb] = prof[2];
+  add(tagMesh(new THREE.TorusGeometry(rb, 0.007, 8, 96).rotateX(Math.PI / 2).translate(0, yb, 0), 'label'));
+  if (P.kind === 'lounger') g.scale.set(1.6, 1.35, 1.15);
+  return centreGroup(new THREE.Group().add(g));
+}
+// POUF (a chunky knit pouf 51 across, 38 tall; a round leather pouf 41 x 41 with piping; a 41 cm cube): soft bulging sides.
+const POUF_ZONES = 'Zones colours: blue = the pouf, yellow = the piping or the knot on top.';
+const POUF_DEF = { kind: 'knit' };
+const POUF_PRESETS = [['Knitted pouf', {}], ['Round leather pouf', { kind: 'round' }], ['Cube pouf', { kind: 'cube' }]];
+const POUF_TABS = [{ id: 'shape', name: 'Pouf', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['knit', 'Chunky knit (51 cm)'], ['round', 'Round with piping (41 cm)'], ['cube', 'Cube (41 cm)']] }] }];
+const poufWords = P => P.kind === 'cube' ? 'A soft square cube pouf with a gently bulging top.'
+  : P.kind === 'round' ? 'A round leather pouf with bulging sides and piping round its top and bottom edges.'
+  : 'A round chunky knit pouf with thick vertical ridges and a knot in the middle of its top.';
+function poufMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  if (P.kind === 'cube') { add(softSlab(0.406, 0.39, 0.406, 0.05, 0.02, 0, 0, 0, 'glass')); return centreGroup(new THREE.Group().add(g)); }
+  const knit = P.kind === 'knit', R = knit ? 0.245 : 0.198, H = knit ? 0.381 : 0.406, rc = knit ? 0.07 : 0.035, bul = 0.035;
+  const prof = [[0.0002, 0]];
+  for (let i = 0; i <= 6; i++) { const a = -Math.PI / 2 + i / 6 * Math.PI / 2; prof.push([R - rc + rc * Math.cos(a), rc + rc * Math.sin(a)]); }
+  for (let i = 1; i < 24; i++) prof.push([R, rc + (H - 2 * rc) * i / 24]);
+  for (let i = 0; i <= 6; i++) { const a = i / 6 * Math.PI / 2; prof.push([R - rc + rc * Math.cos(a), H - rc + rc * Math.sin(a)]); }
+  prof.push([0.0002, H]);
+  const sw = y => Math.sin(Math.PI * Math.min(1, Math.max(0, y / H)));
+  const warp = (r, y, th) => [r * (1 + bul * sw(y)) + (knit ? 0.009 * (0.5 + 0.5 * Math.cos(16 * th)) * Math.sqrt(sw(y)) : 0), y];
+  add(tagMesh(lbRev(prof, COL.glass, warp, knit ? 128 : 72).geometry, 'glass'));
+  if (knit) add(fsCyl(0.032, 0.008, 'y', 0, H - 0.002, 0, 'label', 24));
+  else for (const a of [Math.PI / 4, -Math.PI / 4]) {
+    const r0 = R - rc + rc * Math.cos(a), y0 = (a > 0 ? H - rc : rc) + rc * Math.sin(a);
+    add(tagMesh(new THREE.TorusGeometry(r0 * (1 + bul * sw(y0)), 0.005, 8, 96).rotateX(Math.PI / 2).translate(0, y0, 0), 'label'));
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
+// FOLDED BLANKET (a 127 x 152 cm throw folded to 38 x 32 x 6.5 cm): soft layers stacked, each with rounded fold edges;
+// a fringe along one side, or a stack of three folded blankets, each with its own zone colour.
+const FBLK_ZONES = 'Zones colours: blue = the (bottom) blanket, red = the middle one, purple = the top one, yellow = the fringe.';
+const FBLK_DEF = { kind: 'one', fringe: 'no' };
+const FBLK_PRESETS = [['Folded blanket', {}], ['Folded throw with fringe', { fringe: 'yes' }], ['Stack of folded blankets', { kind: 'stack' }]];
+const FBLK_TABS = [{ id: 'shape', name: 'Blanket', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['one', 'One folded throw'], ['stack', 'Stack of three']] }, { k: 'fringe', l: 'Fringe', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
+const blanketWords = P => `${P.kind === 'stack' ? 'A stack of three folded blankets' : 'A folded throw blanket'}, soft rounded fold edges in layers${P.fringe === 'yes' ? ', a fringe of tassels along the front' : ''}.`;
+function blanketMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  const sets = P.kind === 'stack' ? [[0.4, 0.34, 3, 0.015, 'glass', 0], [0.37, 0.32, 3, 0.014, 'cap', 0.06], [0.35, 0.3, 3, 0.014, 'liquid', -0.04]] : [[0.38, 0.32, 4, 0.016, 'glass', 0]];
+  let y = 0;
+  for (const [L, W, n, t, zone, rot] of sets) {
+    const b = new THREE.Group();
+    for (let j = 0; j < n; j++) b.add(softSlab(L - (j % 2) * 0.006, t + 0.001, W - j * 0.003, t * 0.48, 0.002, (j % 2 ? 0.003 : -0.002), y + j * t, j * 0.0015, zone));
+    b.rotation.y = rot; g.add(b); y += n * t;
+  }
+  if (P.fringe === 'yes') { const [L, W] = sets[0]; for (let i = 0; i < 24; i++) add(fsCyl(0.0025, 0.045, 'z', -L / 2 + 0.02 + i * (L - 0.04) / 23, 0.0025, W / 2 + 0.015, 'label', 6)); }
+  return centreGroup(new THREE.Group().add(g));
+}
+// FOLDED TOWELS (bath towel 69 x 137 folded to 24 x 32 x 4.5 cm; hand towel 41 x 71 folded to 20 x 18 x 2.5) in a stack,
+// each with a woven band; or three rolled bath towels in a pyramid with the spiral showing at their ends.
+const TOWL_ZONES = 'Zones colours: blue, red, purple, green = the towels from the bottom up, yellow = the woven bands and the roll spirals.';
+const TOWL_DEF = { kind: 'stack', count: 3 };
+const TOWL_PRESETS = [['Folded towels', {}], ['One folded towel', { count: 1 }], ['Rolled towels', { kind: 'rolled' }], ['Folded hand towels', { kind: 'hand', count: 4 }]];
+const TOWL_TABS = [{ id: 'shape', name: 'Towels', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['stack', 'Folded bath towels'], ['hand', 'Folded hand towels'], ['rolled', 'Three rolled towels']] }, srow('count', 'How many', 1, 5, 1, { int: true })] }];
+const towelsWords = P => P.kind === 'rolled' ? 'Three rolled bath towels stacked in a little pyramid, the spiral of each roll showing at its ends.'
+  : `${Math.max(1, Math.round(P.count)) === 1 ? 'A folded' : `A stack of ${Math.round(P.count)} folded`} ${P.kind === 'hand' ? 'hand' : 'bath'} towel${Math.round(P.count) === 1 ? '' : 's'}, soft and thick, a woven band across each.`;
+const towelsOff = (k, P) => k === 'count' && P.kind === 'rolled';
+function towelsMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, Z = ['glass', 'cap', 'liquid', 'foot', 'glass'];
+  if (P.kind === 'rolled') {
+    const r = 0.05, L = 0.3;
+    const pr = [[0.0002, -L / 2], [r - 0.012, -L / 2], [r - 0.003, -L / 2 + 0.004], [r, -L / 2 + 0.014], [r, L / 2 - 0.014], [r - 0.003, L / 2 - 0.004], [r - 0.012, L / 2], [0.0002, L / 2]];
+    const at = [[0, r, -r * 0.995], [0, r, r * 0.995], [0, r + Math.sqrt(3) * r * 0.99, 0]];
+    at.forEach(([x, y, z], k) => {
+      const geo = lbRev(pr, COL.glass, null, 48).geometry; geo.rotateZ(Math.PI / 2).translate(x, y, z); add(tagMesh(geo, Z[k]));
+      for (const s of [-1, 1]) {
+        const sp = []; for (let i = 0; i <= 90; i++) { const a = i / 90 * Math.PI * 6, rr = 0.007 + (r - 0.016) * i / 90; sp.push(new THREE.Vector3(x + s * (L / 2 + 0.0004), y + rr * Math.sin(a), z + rr * Math.cos(a))); }
+        add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp), 180, 0.0012, 6), 'label'));
+      }
+    });
+    return centreGroup(new THREE.Group().add(g));
+  }
+  const hand = P.kind === 'hand', n = Math.max(1, Math.min(5, Math.round(P.count))), [L, W, t] = hand ? [0.2, 0.18, 0.025] : [0.24, 0.32, 0.045];
+  for (let k = 0; k < n; k++) {
+    const y = k * t, dx = ((k * 37) % 7 - 3) * 0.0015, dz = ((k * 53) % 5 - 2) * 0.002;
+    add(softSlab(L, t + 0.001, W, t * 0.44, t * 0.09, dx, y, dz, Z[k]));
+    // the band stays on the flat of the front face, clear of the rounded corners (longer, its ends stuck out as tabs)
+    add(sfBox(L - 0.08, t * 0.1, 0.002, dx, y + t * 0.45, dz + W / 2 - 0.0006, 'label', 0.0006));
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
+// TOILET ROLL (100 wide, 120 across, a 42 mm core): one roll standing or lying with its end sheet pulled out across the
+// floor; three lying in a pyramid; or four standing in a square.
+const TROL_ZONES = 'Zones colours: blue = the paper, yellow = the cardboard core, purple = the loose sheet.';
+const TROL_DEF = { count: 'one', pose: 'stand', tail: 'no' };
+const TROL_PRESETS = [['Toilet roll', {}], ['Toilet roll lying, sheet pulled out', { pose: 'side', tail: 'yes' }], ['Three toilet rolls', { count: 'three' }], ['Four toilet rolls', { count: 'four' }]];
+const TROL_TABS = [{ id: 'shape', name: 'Toilet roll', rows: [{ k: 'count', l: 'How many', type: 'choice', opts: [['one', 'One'], ['three', 'Three in a pyramid'], ['four', 'Four standing']] },
+  { k: 'pose', l: 'One roll', type: 'choice', opts: [['stand', 'Standing'], ['side', 'Lying on its side']] }, { k: 'tail', l: 'Sheet pulled out', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
+const toiletRollWords = P => P.count === 'three' ? 'Three toilet rolls lying in a little pyramid.' : P.count === 'four' ? 'Four toilet rolls standing together in a square.'
+  : `A toilet roll ${P.pose === 'side' ? 'lying on its side' : 'standing on its end'}, the cardboard core showing${P.pose === 'side' && P.tail === 'yes' ? ', its end sheet pulled out across the floor' : ''}.`;
+const toiletRollOff = (k, P) => (k === 'pose' && P.count !== 'one') || (k === 'tail' && !(P.count === 'one' && P.pose === 'side'));
+function toiletRollMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.06, Wd = 0.1;
+  const paper = [[0.021, 0], [0.057, 0], [0.0595, 0.002], [0.06, 0.006], [0.06, Wd - 0.006], [0.0595, Wd - 0.002], [0.057, Wd], [0.021, Wd], [0.021, 0]];
+  const core = [[0.0195, 0.002], [0.0212, 0.002], [0.0212, Wd - 0.002], [0.0195, Wd - 0.002], [0.0195, 0.002]];
+  const roll = (side, x, y, z) => {
+    for (const [pr, zone] of [[paper, 'glass'], [core, 'label']]) {
+      const geo = lbRev(pr, COL.glass, null, 64).geometry;
+      if (side) geo.translate(0, -Wd / 2, 0).rotateZ(Math.PI / 2).translate(x, y + R, z); else geo.translate(x, y, z);
+      add(tagMesh(geo, zone));
+    }
+  };
+  if (P.count === 'three') { roll(true, 0, 0, -R * 0.995); roll(true, 0, 0, R * 0.995); roll(true, 0, Math.sqrt(3) * R * 0.99, 0); }
+  else if (P.count === 'four') { for (const x of [-1, 1]) for (const z of [-1, 1]) roll(false, x * R * 0.995, 0, z * R * 0.995); }
+  else if (P.pose === 'side') {
+    roll(true, 0, 0, 0);
+    if (P.tail === 'yes') add(sfBox(Wd - 0.002, 0.0008, 0.16, 0, 0, 0.08, 'liquid', 0.0003));
+  } else roll(false, 0, 0, 0);
+  return centreGroup(new THREE.Group().add(g));
+}
 const PROPS = {
   bottle: { noun: 'bottle', DEF: B_DEF, PRESETS: mkPresets(B_DEF, B_PRESETS), TABS: B_TABS, mesh: bottleMesh, extent: bottleExtent,
     words: bottleWords, off: bottleOff, random: bottleRandom, note: (k, P) => k === 'fill' && P.top !== 'none' ? 'The bottle is closed, so the grey view cannot show the liquid. The level still goes into the prompt text and the zones picture.' : '',
@@ -15922,6 +16078,11 @@ const PROPS = {
   tapemeasure: Object.assign(mkShape('tape measure', TAPE_DEF, TAPE_PRESETS, TAPE_TABS, tapeMesh, meshExtent(tapeMesh), tapeWords, () => false, TAPE_ZONES), { view: [35, 25] }),
   grater: mkShape('box grater', GRATER_DEF, GRATER_PRESETS, GRATER_TABS, graterMesh, meshExtent(graterMesh), graterWords, () => false, GRATER_ZONES),
   colander: Object.assign(mkShape('colander', COLANDER_DEF, COLANDER_PRESETS, COLANDER_TABS, colanderMesh, meshExtent(colanderMesh), colanderWords, () => false, COLANDER_ZONES), { view: [25, 30] }),
+  beanbag: mkShape('bean bag', BEAN_DEF, BEAN_PRESETS, BEAN_TABS, beanBagMesh, meshExtent(beanBagMesh), beanBagWords, () => false, BEAN_ZONES),
+  pouf: mkShape('pouf', POUF_DEF, POUF_PRESETS, POUF_TABS, poufMesh, meshExtent(poufMesh), poufWords, () => false, POUF_ZONES),
+  blanket: mkShape('folded blanket', FBLK_DEF, FBLK_PRESETS, FBLK_TABS, blanketMesh, meshExtent(blanketMesh), blanketWords, () => false, FBLK_ZONES),
+  towels: mkShape('towels', TOWL_DEF, TOWL_PRESETS, TOWL_TABS, towelsMesh, meshExtent(towelsMesh), towelsWords, towelsOff, TOWL_ZONES),
+  toiletroll: mkShape('toilet roll', TROL_DEF, TROL_PRESETS, TROL_TABS, toiletRollMesh, meshExtent(toiletRollMesh), toiletRollWords, toiletRollOff, TROL_ZONES),
   webcam: mkShape('webcam', WCAM_DEF, WCAM_PRESETS, WCAM_TABS, webcamMesh, meshExtent(webcamMesh), webcamWords, () => false, WCAM_ZONES),
   projector: mkShape('projector', PJTR_DEF, PJTR_PRESETS, PJTR_TABS, projectorMesh, meshExtent(projectorMesh), projectorWords, () => false, PJTR_ZONES),
   powerbank: mkShape('power bank', PBNK_DEF, PBNK_PRESETS, PBNK_TABS, powerBankMesh, meshExtent(powerBankMesh), powerBankWords, () => false, PBNK_ZONES),
@@ -16305,6 +16466,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   ringlight: 'ring light selfie light influencer lighting', cstand: 'c stand century stand grip arm studio', reflector: 'reflector bounce disc 5 in 1 photography',
   ledpanel: 'led panel video light lighting studio', sandbag: 'sand bag weight studio grip', wavepodium: 'wave podium curved display plinth product',
   acrylic: 'acrylic riser block clear display perspex plexiglass', tray: 'serving tray platter ottoman tray', turntabledisp: 'turntable rotating display stand spinning product 360',
+  beanbag: 'bean bag beanbag chair lounger seat soft', pouf: 'pouf ottoman footstool knit seat', blanket: 'blanket throw folded fleece bedding',
+  towels: 'towel towels folded rolled bath spa hotel', toiletroll: 'toilet roll paper tissue bathroom loo',
   webcam: 'webcam web camera video call stream', projector: 'projector beamer cinema movie film', powerbank: 'power bank battery pack charger portable',
   usbstick: 'usb stick flash drive memory pen drive thumb drive', pctower: 'pc tower computer case desktop gaming',
   calculator: 'calculator casio office maths', tapedisp: 'tape dispenser scotch sellotape office', holepunch: 'hole punch puncher paper office',
@@ -16341,9 +16504,10 @@ const CATS = [
     ['toaster', 'Toaster', 'live'], ['coffee', 'Coffee maker', 'live'], ['microwave', 'Microwave', 'live'], ['fridge', 'Fridge', 'live'], ['blender', 'Blender', 'live'],
     ['airfryer', 'Air fryer', 'live'], ['ricecooker', 'Rice cooker', 'live'], ['waffle', 'Waffle maker', 'live'], ['juicer', 'Citrus juicer', 'live']] },
   { id: 'bathroom', grp: 'home', name: 'Bathroom', note: 'Sink, bathtub, toilet, towel stand and floor mirror at real sizes.', props: [
-    ['sink', 'Sink', 'live'], ['bathtub', 'Bathtub', 'live'], ['toilet', 'Toilet', 'live'], ['towelstand', 'Towel stand', 'live'], ['floormirror', 'Floor mirror', 'live']] },
+    ['sink', 'Sink', 'live'], ['bathtub', 'Bathtub', 'live'], ['toilet', 'Toilet', 'live'], ['towelstand', 'Towel stand', 'live'], ['floormirror', 'Floor mirror', 'live'], ['towels', 'Towels', 'live'], ['toiletroll', 'Toilet roll', 'live']] },
   { id: 'bedroom', grp: 'home', name: 'Bedroom & living', note: 'Bed with a duvet and pillows, cushions, rug, alarm clock and photo frame at real sizes.', props: [
-    ['bed', 'Bed', 'live'], ['cushion', 'Cushion', 'live'], ['rug', 'Rug', 'live'], ['alarmclock', 'Alarm clock', 'live'], ['photoframe', 'Photo frame', 'live']] },
+    ['bed', 'Bed', 'live'], ['cushion', 'Cushion', 'live'], ['rug', 'Rug', 'live'], ['alarmclock', 'Alarm clock', 'live'], ['photoframe', 'Photo frame', 'live'],
+    ['beanbag', 'Bean bag', 'live'], ['pouf', 'Pouf', 'live'], ['blanket', 'Folded blanket', 'live']] },
   { id: 'office', grp: 'home', name: 'Office', note: 'Office chair, filing cabinet, whiteboard, stapler and paper at real sizes.', props: [
     ['officechair', 'Office chair', 'live'], ['filingcabinet', 'Filing cabinet', 'live'], ['whiteboard', 'Whiteboard', 'live'], ['stapler', 'Stapler', 'live'], ['paperstack', 'Paper stack', 'live'],
     ['calculator', 'Calculator', 'live'], ['tapedisp', 'Tape dispenser', 'live'], ['holepunch', 'Hole punch', 'live'], ['binder', 'Ring binder', 'live'], ['lettertray', 'Letter tray', 'live']] },
