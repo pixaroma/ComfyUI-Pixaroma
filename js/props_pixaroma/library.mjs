@@ -22227,6 +22227,43 @@ function slothMesh() {
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
+// GARDEN GNOME (a garden statue 26 cm tall, facing +x): one field: boots, short legs, a round coat with a belt, arms
+// bringing the hands to the belly, a round head with a big nose, a long beard down the chest, a tall pointed hat leaning
+// back with a brim over the brow. Eyes (dark, in the boots' zone) by bisection under the brim. Grid 2.2 mm
+const GNOME_ZONES = 'Zones colours: red = the hat, blue = the coat, yellow = the beard, green = the boots, belt and eyes, purple = the face and hands.';
+const GNOME_DEF = {};
+const GNOME_PRESETS = [['Garden gnome', {}]];
+const GNOME_TABS = [{ id: 'shape', name: 'Gnome', rows: [] }];
+const gnomeWords = () => 'A garden gnome statue: a tall pointed red hat, a long white beard, a big round nose, a round coat with a belt, hands on the belly, boots.';
+let GNOME_GEO = null;
+function gnomeGeo() {
+  if (GNOME_GEO) return GNOME_GEO;
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const parts = (x, y, z) => {
+    const coat = sdMin(sdMin(sdEllF(x, y, z, 0, 0.085, 0, 0.048, 0.05, 0.044), sdEllF(x, y, z, 0.002, 0.038, 0.021, 0.02, 0.028, 0.018), 0.008), sdRConeF(x, y, z, [0, 0.112, 0.042], [0.03, 0.088, 0.034], 0.013, 0.011), 0.006);   // coat, legs, arms
+    const boots = sdEllF(x, y, z, 0.018, 0.011, 0.024, 0.033, 0.011, 0.019);
+    const skin = Math.min(sdEllF(x, y, z, 0.012, 0.143, 0, 0.03, 0.03, 0.029), sdEllF(x, y, z, 0.044, 0.14, 0, 0.011, 0.01, 0.01), sdEllF(x, y, z, 0.038, 0.085, 0.026, 0.012, 0.011, 0.011));   // head, nose, hands
+    const beard = sdMin(sdEllF(x, y, z, 0.03, 0.117, 0, 0.02, 0.032, 0.028), sdRConeF(x, y, z, [0.033, 0.12, 0], [0.05, 0.07, 0], 0.024, 0.006), 0.006);
+    const hat = sdMin(sdRConeF(x, y, z, [0.008, 0.158, 0], [-0.025, 0.258, 0], 0.034, 0.004), sdEllF(x, y, z, 0.01, 0.16, 0, 0.034, 0.008, 0.033), 0.004);
+    return { coat, boots, skin, beard, hat }; };
+  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0));
+    return sdMax(sdMin(sdMin(sdMin(sdMin(q.coat, q.boots, 0.004), q.skin, 0.006), q.beard, 0.004), q.hat, 0.003), -y, 0.001); };
+  const body = sdNets(f, [-0.054, -0.003, -0.058], [0.06, 0.264, 0.058], 0.0022), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), q = parts(x, y, Math.abs(p.getZ(i))), m = Math.min(q.coat, q.boots, q.skin, q.beard, q.hat);
+    let k = q.hat <= m + 1e-9 ? COL.cap : q.beard <= m + 1e-9 ? COL.label : q.skin <= m + 1e-9 ? COL.liquid : q.boots <= m + 1e-9 ? COL.foot : COL.glass;
+    if (k === COL.glass && Math.abs(y - 0.072) < 0.0045) k = COL.foot;   // the belt
+    col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const hc = V3(0.03, 0.149, 0.011), eyes = tcMerge([-1, 1].map(s => { const e = V3(1, 0.15, 0.55).normalize(); let a = 0, b = 0.03;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, s * (hc.z + e.z * m)) < 0) a = m; else b = m; }
+    const c = hc.clone().addScaledVector(e, a - 0.001); return new THREE.SphereGeometry(0.0035, 10, 8).translate(c.x, c.y, s * c.z); }));
+  return (GNOME_GEO = { body, eyes });
+}
+function gnomeMesh() {
+  const G = gnomeGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.eyes.clone(), 'foot'));
+  g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
+}
 function raccoonMesh() {
   const G = raccoonGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
@@ -22687,6 +22724,7 @@ const PROPS = {
   hanger: mkShape('hanger', HANGER_DEF, HANGER_PRESETS, HANGER_TABS, hangerMesh, meshExtent(hangerMesh), hangerWords, () => false, HANGER_ZONES),
   bricks: mkShape('toy bricks', BRICKS_DEF, BRICKS_PRESETS, BRICKS_TABS, bricksMesh, meshExtent(bricksMesh), bricksWords, () => false, BRICKS_ZONES),
   birdhouse: mkShape('birdhouse', BIRDH_DEF, BIRDH_PRESETS, BIRDH_TABS, birdhMesh, meshExtent(birdhMesh), birdhWords, () => false, BIRDH_ZONES),
+  gnome: Object.assign(mkShape('garden gnome', GNOME_DEF, GNOME_PRESETS, GNOME_TABS, gnomeMesh, meshExtent(gnomeMesh), gnomeWords, () => false, GNOME_ZONES), { view: [35, 12] }),
   paperstack: mkShape('paper stack', PAP_DEF, PAP_PRESETS, PAP_TABS, paperStackMesh, meshExtent(paperStackMesh), paperStackWords, () => false, OFFICE_ZONES),
   racket: Object.assign(mkShape('racket', RKT_DEF, RKT_PRESETS, RKT_TABS, racketMesh, meshExtent(racketMesh), racketWords, () => false, SPORT_ZONES), { view: [20, 55] }),
   bat: Object.assign(mkShape('baseball bat', BAT_DEF, BAT_PRESETS, BAT_TABS, batMesh, meshExtent(batMesh), batWords, () => false, SPORT_ZONES), { view: [25, 35] }),
@@ -23100,6 +23138,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   hanger: 'hanger coat hanger clothes hanger wire wooden closet wardrobe laundry',
   bricks: 'toy bricks lego building blocks brick studs plastic construction toy kids',
   birdhouse: 'birdhouse bird house nest box nesting garden wooden post bird feeder',
+  gnome: 'gnome garden gnome dwarf statue figurine beard pointed hat lawn ornament',
   sloth: 'sloth hanging branch upside down slow lazy rainforest jungle claws cute animal figurine stand',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
@@ -23228,7 +23267,7 @@ const CATS = [
     ['arches', 'Arches', 'test'], ['stairs', 'Spiral stairs', 'test'], ['column', 'Column', 'live'], ['door', 'Door', 'live'],
     ['window', 'Window', 'live'], ['room', 'Room', 'live'], ['tower', 'Tower', 'live'], ['bridge', 'Bridge', 'live']] },
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
-    ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live'], ['birdhouse', 'Birdhouse', 'live']] },
+    ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live'], ['birdhouse', 'Birdhouse', 'live'], ['gnome', 'Garden gnome', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
     ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live'], ['kangaroo', 'Kangaroo', 'live'], ['mallard', 'Duck', 'live'], ['lizard', 'Lizard', 'live'], ['eagle', 'Eagle', 'live'], ['dragon', 'Dragon', 'live'], ['fish', 'Fish', 'live'], ['seal', 'Seal', 'live'], ['llama', 'Llama', 'live'], ['raccoon', 'Raccoon', 'live'], ['peacock', 'Peacock', 'live'], ['pelican', 'Pelican', 'live'], ['toucan', 'Toucan', 'live'], ['otter', 'Otter', 'live'], ['beaver', 'Beaver', 'live'], ['moose', 'Moose', 'live'], ['bison', 'Bison', 'live'], ['hamster', 'Hamster', 'live'], ['chameleon', 'Chameleon', 'live'], ['mole', 'Mole', 'live'], ['dragonfly', 'Dragonfly', 'live'], ['gorilla', 'Gorilla', 'live'], ['sloth', 'Sloth', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
