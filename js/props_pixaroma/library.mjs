@@ -18823,7 +18823,8 @@ function sunfHead() {   // the seed disc + the green back at 26 cm across; cache
   for (let i = 0; i < NR; i++) for (let j = 0; j < NT; j++) { const a = i * NT + j, b = i * NT + (j + 1) % NT; idx.push(a, b + NT, a + NT, a, b, b + NT); }   // wound to face +y
   const disc = new THREE.BufferGeometry(); disc.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); disc.setIndex(idx); disc.computeVertexNormals();
   // the back: out along the bottom from the stem, up to the disc's rim (faces out)
-  const back = new THREE.LatheGeometry([[0.001, -0.034], [0.014, -0.033], [Rd * 0.5, -0.028], [Rd * 0.82, -0.018], [Rd * 0.98, -0.007], [Rd, 0]].map(([x, y]) => new THREE.Vector2(x, y)), 96);
+  // (its pole CLOSED at r 0: a 1 mm hole showed as a dot once the stem met the back off its centre)
+  const back = new THREE.LatheGeometry([[0, -0.034], [0.014, -0.033], [Rd * 0.5, -0.028], [Rd * 0.82, -0.018], [Rd * 0.98, -0.007], [Rd, 0]].map(([x, y]) => new THREE.Vector2(x, y)), 96);
   return Object.assign(SUNF_HEAD, { disc, back, Rd });
 }
 function sunflowerPlant(g, base, Rin, P, rand) {
@@ -18847,8 +18848,9 @@ function sunflowerPlant(g, base, Rin, P, rand) {
       if (!hits(leaf.attributes.position.array)) break; }
     g.add(tagMesh(leaf, 'foot'));
     g.add(thickLeaf(pet, pl, t => 0.0035 * (1 - 0.3 * t), t => 0.0035 * (1 - 0.3 * t), { K: 8, M: 8, top: 1, col: COL.foot })); }
-  // the head on the stem's tip (the tip 25 mm inside the green back)
-  const HD = sunfHead(), Rd = HD.Rd, M = new THREE.Matrix4().compose(stem(SL).p.addScaledVector(nH, 0.025 * k), new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), nH), V3(k, k, k));
+  // the head on the stem's tip: the tip 16 mm (x size) under the disc, so the open tube's rim stays inside the green
+  // back at every Nod (at 25 mm it stood 0.8-2 mm out of the back: review r44)
+  const HD = sunfHead(), Rd = HD.Rd, M = new THREE.Matrix4().compose(stem(SL).p.addScaledVector(nH, 0.016 * k), new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), nH), V3(k, k, k));
   g.add(tagMesh(HD.disc.clone().applyMatrix4(M), 'glass'), tagMesh(HD.back.clone().applyMatrix4(M), 'foot'));
   // petals in two rows (the inner row higher and more upright), bracts behind curling back
   const pts = [], brs = [], np = Math.round(P.petals);
