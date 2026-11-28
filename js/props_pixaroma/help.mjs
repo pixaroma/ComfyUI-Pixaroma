@@ -27,7 +27,8 @@ export const PROPS_HELP = {
     {
       heading: "On the node",
       defs: [
-        ["Search", "Type a word (chair, pot, rock) and the library opens with what matches, props and presets."],
+        ["Search", "Type a word (chair, pot, rock) and the library opens with what matches, props and presets. "
+          + "A theme finds a whole category (camping, medical, farm, party)."],
         ["Category", "Furniture, Kitchen, Nature, Tools and many more. The arrows step to the next category."],
         ["Prop", "Opens the library with a picture of every prop. The arrows step through the category."],
         ["Preset", "Ready-made shapes of the prop (a Bordeaux or a Burgundy bottle). Save your own as a preset "

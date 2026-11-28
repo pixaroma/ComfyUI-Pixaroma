@@ -16919,7 +16919,29 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   usbstick: 'usb stick flash drive memory pen drive thumb drive', pctower: 'pc tower computer case desktop gaming',
   calculator: 'calculator casio office maths', tapedisp: 'tape dispenser scotch sellotape office', holepunch: 'hole punch puncher paper office',
   binder: 'ring binder folder lever arch file office', lettertray: 'letter tray in tray paper tray desk organiser', bookends: 'bookends book ends shelf books',
-  magnifier: 'magnifying glass magnifier lens loupe detective', envelope: 'envelope letter mail post' };
+  magnifier: 'magnifying glass magnifier lens loupe detective', envelope: 'envelope letter mail post',
+  // 11-28: words a search probe (_props_node\search_probe.mjs, ~360 common words) found NOTHING or the wrong thing for
+  sofa: 'couch settee loveseat', rug: 'carpet mat', cushion: 'pillow throw', icecream: 'icecream gelato dessert',
+  cake: 'dessert birthday wedding', cupcake: 'dessert muffin birthday', donut: 'doughnut dessert', macaron: 'macaroon dessert french',
+  crttv: 'television tv screen vintage', monitor: 'computer screen display', laptop: 'computer notebook', keyboard: 'computer pc typing',
+  ball: 'soccer football basketball sport', pumpkin: 'halloween jack-o-lantern autumn', balloons: 'birthday', partyhat: 'birthday hat crown',
+  present: 'birthday gift christmas', bunting: 'birthday flags garland', confetti: 'birthday celebration',
+  hospitalbed: 'doctor nurse medical', firstaid: 'doctor medical emergency', ivstand: 'doctor hospital drip', wheelchair: 'hospital doctor',
+  crutches: 'hospital doctor injury', easel: 'painting canvas artist', palette: 'painting artist paint', brushjar: 'painting paint brushes artist',
+  painttubes: 'painting oil paint acrylic artist', wrench: 'wrench spanner', sword: 'weapon blade knight medieval', shield: 'weapon knight medieval armour armor',
+  streetlamp: 'streetlamp lamppost streetlight', cube: 'geometric primitive box', sphere: 'geometric primitive ball', cylinder: 'geometric primitive',
+  cone: 'geometric primitive', torus: 'geometric primitive ring donut', pyramid: 'geometric primitive', capsule: 'geometric primitive pill',
+  gear: 'cog steampunk mechanical', clockgears: 'cogs steampunk mechanical', grandfather: 'antique longcase clock', grandfatherclock: 'antique longcase clock',
+  pocketwatch: 'antique steampunk clock', hourglass: 'antique sand timer', typewriter: 'antique vintage retro', rotaryphone: 'antique telephone vintage',
+  astrolabe: 'antique astronomy', mantelclock: 'antique clock', chest: 'medieval pirate treasure', barrel: 'medieval wine beer keg', anvil: 'medieval blacksmith',
+  well: 'medieval village water', lantern: 'medieval oil lamp', brazier: 'medieval fire pit', orrery: 'planets planet solar system space astronomy',
+  telescope: 'space astronomy stars', celestialglobe: 'space astronomy stars', meteorite: 'space rock asteroid', armillary: 'astronomy antique space',
+  safe: 'money vault', steeldrum: 'industrial oil drum', palletjack: 'industrial forklift', shelving: 'industrial racking storage',
+  milkchurn: 'dairy cow milk', trough: 'cattle cow horse water', parasol: 'summer umbrella', deckchair: 'summer beach', surfboard: 'summer surfing',
+  sandcastle: 'summer sand', lifeguard: 'summer beach', tacklebox: 'fish fishing', keepnet: 'fish fishing net', cooler: 'fish picnic cool box',
+  aquarium: 'fish tank pet', dogbed: 'pet dog', cattree: 'pet cat scratching post', birdcage: 'pet bird', doghouse: 'pet dog kennel',
+  cap: 'hat baseball cap', microwave: 'oven', spade: 'shovel digging fork', radio: 'antique vintage retro', boombox: 'retro ghetto blaster stereo' };
+TAGS.cookie += ' dessert'; TAGS.chocolate += ' dessert'; TAGS.wallet += ' money cash'; TAGS.vinyl += ' retro vintage';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -16967,7 +16989,7 @@ const CATS = [
   { id: 'desk', grp: 'home', name: 'Books & desk things', note: 'Books, notebooks, pens and the small things on a desk.', props: [
     ['book', 'Book', 'live'], ['notebook', 'Notebook', 'live'], ['pen', 'Pen & pencil', 'live'], ['pencup', 'Pencil cup', 'live'],
     ['bookends', 'Bookends', 'live'], ['magnifier', 'Magnifying glass', 'live'], ['envelope', 'Envelope', 'live']] },
-  { id: 'food', grp: 'home', name: 'Fruit & bread', note: 'Still-life food at real sizes: apples, pears, citrus (whole or cut), bananas and bread.', props: [
+  { id: 'food', grp: 'home', name: 'Food', note: 'Still-life food at real sizes: fruit, bread, burger, pizza, sushi, eggs and cheese.', props: [
     ['fruit', 'Apple & pear', 'live'], ['citrus', 'Citrus', 'live'], ['banana', 'Banana', 'live'], ['bread', 'Bread', 'live'],
     ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'],
     ['burger', 'Burger', 'live'], ['pizza', 'Pizza', 'live'], ['sushi', 'Sushi', 'live'], ['eggs', 'Eggs', 'live'], ['cheese', 'Cheese', 'live'],

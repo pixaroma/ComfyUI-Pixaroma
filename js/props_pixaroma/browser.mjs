@@ -38,8 +38,6 @@ function injectCSS() {
 .pix-pps-lib .card .th img{width:100%;height:100%;object-fit:cover;display:block;}
 .pix-pps-lib .card .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .pix-pps-lib .card .sub{color:#8a8a8a;font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:-3px;}
-.pix-pps-lib .more{grid-column:1/-1;justify-self:start;background:none;border:1px solid #444;border-radius:4px;color:#ccc;font:11px ${F};padding:4px 10px;cursor:pointer;}
-.pix-pps-lib .more:hover{border-color:${ACC};color:#fff;}
 .pix-pps-lib .none{grid-column:1/-1;color:#999;padding:12px 4px;}
 .pix-pps-libwin{position:fixed;inset:0;z-index:10940;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;}
 .pix-pps-libwin .box{box-sizing:border-box;width:min(1120px,94vw);height:min(780px,88vh);background:#202022;border:1px solid #444;border-radius:8px;box-shadow:0 18px 50px rgba(0,0,0,.6);padding:12px 14px 14px;display:flex;flex-direction:column;}
@@ -119,10 +117,30 @@ function defaultValues(id) {
   return { ...pr.DEF, ...((pr.PRESETS[0] || {}).v || {}) };
 }
 
-// a word matches the START or END of a word (pot -> Teapot, Honey pot; not Apothecary); every typed word must match
-function matcher(term) {
-  const words = term.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return (s) => { const hw = String(s).toLowerCase().split(/[^a-z0-9]+/); return words.every((w) => hw.some((x) => x.startsWith(w) || x.endsWith(w))); };
+// A typed word matches the START or END of a word (pot -> Teapot, Honey pot; not Apothecary). A plural that finds
+// nothing as typed tries the singular (toys -> Toy car; "keys" still finds only the keys, not hocKEY). A WHOLE word of
+// the prop's category name finds the whole category (camping, medical, farm; "table" does not pull in "Kitchen &
+// tableware"). Every typed word must match. hit(text, catName) = 0 no, 1 only through the category name, 2 by the
+// prop's own words but some only at a word's END ("pet" in carPET), 3 every word at a word's START (listed first).
+// corpus = the word lists of every prop text and preset name (for the plural test).
+// Mirrored in D:\Claude Tests\_props_node\search_probe.mjs (keep the two in step).
+const plain = (w) => (w.length >= 5 && /(x|s|ch|sh)es$/.test(w) ? w.slice(0, -2) : w.length >= 4 && /[^s]s$/.test(w) ? w.slice(0, -1) : w);
+const wordsOf = (s) => String(s).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+const propText = (p) => `${p[1]} ${LIB.PROPS[p[0]]?.noun || ""} ${LIB.PROPS[p[0]]?.tags || ""}`;
+function matcher(term, corpus) {
+  const own = (hw, ws) => ws.some((w) => hw.some((x) => x.startsWith(w) || x.endsWith(w)));
+  const words = wordsOf(term).map((w) => (plain(w) !== w && !corpus.some((hw) => own(hw, [w])) ? [w, plain(w)] : [w]));
+  return (s, catName = "") => {
+    const hw = wordsOf(s), cw = wordsOf(catName).map(plain);
+    let q = 3;
+    for (const ws of words) {
+      if (ws.some((w) => hw.some((x) => x.startsWith(w)))) continue;
+      if (own(hw, ws)) { q = Math.min(q, 2); continue; }
+      if (!ws.some((w) => cw.includes(plain(w)))) return 0;
+      q = 1;
+    }
+    return q;
+  };
 }
 
 /**
@@ -147,7 +165,9 @@ export function createLibraryBrowser(opts) {
   body.append(catEl, cardEl);
   el.append(q, body);
   const total = cats.reduce((n, c) => n + c.props.length, 0);
-  let cat = opts.startCat || (propInfo(opts.current())?.cat.id) || cats[0].id;
+  let cat = opts.startCat || (propInfo(opts.current())?.cat.id) || cats[0].id, corpus = null;
+  const getCorpus = () => corpus || (corpus = cats.flatMap((c) => c.props.flatMap((p) =>
+    [wordsOf(propText(p)), ...(LIB.PROPS[p[0]]?.PRESETS || []).map((pr) => wordsOf(pr.name))])));
 
   const mkCat = (id, name, n) => {
     const b = document.createElement("button");
@@ -183,37 +203,53 @@ export function createLibraryBrowser(opts) {
       for (const c of cs) mkCat(c.id, c.name, c.props.length);
     }
     cardEl.textContent = "";
-    const term = input.value.trim(), hit = matcher(term);
+    const term = input.value.trim(), hit = term ? matcher(term, getCorpus()) : null;
     let shown = 0;
     const secs = cat === "recent" && !term
       ? [{ id: "recent", name: "Recently used", props: rec.map((id) => { const f = propInfo(id); return [id, f.name, "live"]; }) }]
       : cats.filter((c) => term || cat === "all" || c.id === cat);
-    const seen = new Set();
-    for (const c of secs) {
-      // tags = other words people type for it ("shoe" finds the sneaker, "thermos" the tumbler); set in library.mjs
-      const items = c.props.filter((p) => !term || hit(`${p[1]} ${LIB.PROPS[p[0]]?.noun || ""} ${LIB.PROPS[p[0]]?.tags || ""}`));
-      const catHit = term && hit(c.name) && items.length < c.props.length;
-      const pres = term ? c.props.filter((p) => !items.includes(p)).flatMap(([id, name]) =>
-        (LIB.PROPS[id]?.PRESETS || []).map((pr, i) => ({ id, name, pr, i })).filter((x) => hit(x.pr.name))) : [];
-      if (!items.length && !pres.length && !catHit) continue;
-      if (term || cat === "all") { const h = document.createElement("div"); h.className = "gh"; h.textContent = c.name; cardEl.appendChild(h); }
-      for (const [id, name] of items) {
-        if (term && seen.has(id)) continue;
+    const seen = new Set(), later = [];
+    const head = (text) => { const h = document.createElement("div"); h.className = "gh"; h.textContent = text; cardEl.appendChild(h); };
+    const propCards = (list) => {
+      for (const [id, name] of list) {
         seen.add(id);
         const np = LIB.PROPS[id].PRESETS.length;
         cardEl.appendChild(card(id, name, np > 1 ? `${np} presets` : "", null, () => opts.onPick(id)));
         shown++;
       }
+    };
+    // tags = other words people type for it ("shoe" finds the sneaker, "thermos" the tumbler); set in library.mjs.
+    // A search lists the props its words NAME first: the categories where a word STARTS a name (Pets for "pet") before
+    // the ones that match only a word's end (carPET), then "More in <category>" for the rest of a category whose name
+    // it is ("phone" shows the Phone, Rotary phone and Microphone before the other gadgets).
+    const rows = [], namedCats = new Set();
+    for (const c of secs) {
+      if (!term) { rows.push({ c, items: c.props, pres: [] }); continue; }
+      const score = new Map(c.props.map((p) => [p, hit(propText(p), c.name)]));
+      const named = c.props.filter((p) => score.get(p) >= 2), more = c.props.filter((p) => score.get(p) === 1);
+      const pres = c.props.filter((p) => !named.includes(p)).flatMap(([id, name]) =>
+        (LIB.PROPS[id]?.PRESETS || []).map((pr, i) => ({ id, name, pr, i, q: hit(pr.name) })).filter((x) => x.q));
+      rows.push({ c, items: named, pres, best: Math.max(0, ...named.map((p) => score.get(p)), ...pres.map((x) => x.q)) });
+      if (more.length) later.push({ c, more });
+    }
+    if (term) rows.sort((a, b) => b.best - a.best);   // a stable sort: the category order stays inside a rank
+    for (const { c, items, pres } of rows) {
+      const list = term ? items.filter((p) => !seen.has(p[0])) : items;
+      if (!list.length && !pres.length) continue;
+      // a search's named props fill ONE grid (a header per category left one card per row); "All props" keeps them
+      if (!term && cat === "all") head(c.name);
+      if (list.length) namedCats.add(c.id);
+      propCards(list);
       for (const x of pres.slice(0, 24)) {
         cardEl.appendChild(card(x.id, x.pr.name, `${x.name} preset`, x.pr.v, () => opts.onPickPreset(x.id, x.i)));
         shown++;
       }
-      if (catHit) {
-        const b = document.createElement("button"); b.type = "button"; b.className = "more";
-        b.textContent = `Show all ${c.props.length} in ${c.name}`;
-        b.addEventListener("click", () => { cat = c.id; input.value = ""; draw(); });
-        cardEl.appendChild(b);
-      }
+    }
+    for (const { c, more } of later) {
+      const rest = more.filter((p) => !seen.has(p[0]));
+      if (!rest.length) continue;
+      head(namedCats.has(c.id) ? `More in ${c.name}` : c.name);
+      propCards(rest);
     }
     found.textContent = term ? `${shown} found` : "";
     if (!cardEl.children.length) { const n = document.createElement("div"); n.className = "none"; n.textContent = "Nothing found. Try another word (bottle, chair, rock, lamp)."; cardEl.appendChild(n); }
