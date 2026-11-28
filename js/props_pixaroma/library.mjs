@@ -9992,6 +9992,24 @@ function lollyMesh(P) {
   add(sfBox(0.075, 0.0022, 0.0095, -0.0725, 0.0089, 0, 'label', 0.001));   // the stick
   return centreGroup(new THREE.Group().add(g));
 }
+// BACON (REAL size: a strip 25 cm long, 3 cm wide, 3 mm thick): a segmented box bent into waves (its troughs on the
+// floor) with a slight twist, coloured per vertex: fat stripes along its length; three strips side by side, or one
+const BACON_ZONES = 'Zones colours: red = the meat, yellow = the fat stripes.';
+const BACON_DEF = { count: 'three' };
+const BACON_PRESETS = [['Bacon strips', {}], ['One bacon strip', { count: 'one' }]];
+const BACON_TABS = [{ id: 'shape', name: 'Bacon', rows: [{ k: 'count', l: 'Strips', type: 'choice', opts: [['three', 'Three'], ['one', 'One']] }] }];
+const baconWords = P => `${P.count === 'one' ? 'A crispy strip' : 'Three crispy strips'} of bacon lying flat, wavy, with stripes of fat along ${P.count === 'one' ? 'it' : 'them'}.`;
+function baconMesh(P) {
+  const g = new THREE.Group(), FAT = [[0, 0.16], [0.44, 0.57], [0.86, 1]];
+  const strip = (x0, z0, a, ph) => { const geo = new THREE.BoxGeometry(0.25, 0.003, 0.03, 100, 1, 6), p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), w = 0.0045 * (1 + Math.sin(x * 50 + ph)) + 0.0015, tw = z * 0.08 * Math.sin(x * 9 + ph);
+      p.setY(i, p.getY(i) + 0.0015 + w + tw); }
+    geo.computeVertexNormals(); geo.rotateY(a); geo.translate(x0, 0, z0);
+    return tyColMesh(geo, (q, i) => { const u = ((q.x - x0) * Math.sin(a) + (q.z - z0) * Math.cos(a)) / 0.03 + 0.5; return FAT.some(([lo, hi]) => u >= lo && u <= hi) ? COL.label : COL.cap; }); };
+  if (P.count === 'one') g.add(strip(0, 0, 0, 0));
+  else [[0, -0.035, 0.05, 0], [0.01, 0, -0.03, 1.7], [-0.006, 0.036, 0.02, 3.4]].forEach(([x, z, a, ph]) => g.add(strip(x, z, a, ph)));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -22931,6 +22949,7 @@ const PROPS = {
   pretzel: mkShape('pretzel', PRETZ_DEF, PRETZ_PRESETS, PRETZ_TABS, pretzMesh, meshExtent(pretzMesh), pretzWords, () => false, PRETZ_ZONES),
   popsicle: mkShape('ice lolly', LOLLY_DEF, LOLLY_PRESETS, LOLLY_TABS, lollyMesh, meshExtent(lollyMesh), lollyWords, () => false, LOLLY_ZONES),
   taco: mkShape('taco', TACO_DEF, TACO_PRESETS, TACO_TABS, tacoMesh, meshExtent(tacoMesh), tacoWords, () => false, TACO_ZONES),
+  bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   gnome: Object.assign(mkShape('garden gnome', GNOME_DEF, GNOME_PRESETS, GNOME_TABS, gnomeMesh, meshExtent(gnomeMesh), gnomeWords, () => false, GNOME_ZONES), { view: [35, 12] }),
   paperstack: mkShape('paper stack', PAP_DEF, PAP_PRESETS, PAP_TABS, paperStackMesh, meshExtent(paperStackMesh), paperStackWords, () => false, OFFICE_ZONES),
   racket: Object.assign(mkShape('racket', RKT_DEF, RKT_PRESETS, RKT_TABS, racketMesh, meshExtent(racketMesh), racketWords, () => false, SPORT_ZONES), { view: [20, 55] }),
@@ -23352,6 +23371,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   pretzel: 'pretzel bretzel bread snack salt baked dough bakery food',
   popsicle: 'popsicle ice lolly ice pop ice cream stick frozen summer dessert chocolate',
   taco: 'taco tacos mexican food shell tortilla lettuce meat tomato street food',
+  bacon: 'bacon strips rasher breakfast crispy pork meat food',
   sloth: 'sloth hanging branch upside down slow lazy rainforest jungle claws cute animal figurine stand',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
@@ -23430,7 +23450,7 @@ const CATS = [
     ['bookends', 'Bookends', 'live'], ['magnifier', 'Magnifying glass', 'live'], ['envelope', 'Envelope', 'live']] },
   { id: 'food', grp: 'home', name: 'Food', note: 'Still-life food at real sizes: fruit, bread, burger, pizza, sushi, eggs and cheese.', props: [
     ['fruit', 'Apple & pear', 'live'], ['citrus', 'Citrus', 'live'], ['banana', 'Banana', 'live'], ['bread', 'Bread', 'live'],
-    ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'], ['broccoli', 'Broccoli', 'live'], ['pretzel', 'Pretzel', 'live'], ['popsicle', 'Ice lolly', 'live'], ['taco', 'Taco', 'live'],
+    ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'], ['broccoli', 'Broccoli', 'live'], ['pretzel', 'Pretzel', 'live'], ['popsicle', 'Ice lolly', 'live'], ['taco', 'Taco', 'live'], ['bacon', 'Bacon', 'live'],
     ['burger', 'Burger', 'live'], ['hotdog', 'Hot dog', 'live'], ['pizza', 'Pizza', 'live'], ['sushi', 'Sushi', 'live'], ['eggs', 'Eggs', 'live'], ['cheese', 'Cheese', 'live'],
     ['strawberry', 'Strawberry', 'live'], ['cherries', 'Cherries', 'live'], ['grapes', 'Grapes', 'live'], ['veggies', 'Vegetables', 'live'], ['watermelon', 'Watermelon', 'live'], ['pineapple', 'Pineapple', 'live'], ['stonefruit', 'Peaches, apricots, plums', 'live'], ['sandwich', 'Sandwich', 'live'], ['garlic', 'Garlic', 'live'], ['coconut', 'Coconut', 'live']] },
   { id: 'sweets', grp: 'home', name: 'Sweets & cakes', note: 'Layer cake, cupcake, donut, ice cream cone and macarons at real sizes.', props: [
