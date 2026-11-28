@@ -19167,8 +19167,13 @@ function bxGlove(zone) {
   const bg = tpSmooth(geo.toNonIndexed()); bg.rotateZ(-Math.PI / 2).translate(-0.17, yc, 0); add(tagMesh(bg, zone));
   const strap = lbRev([[0.05, 0.04], [0.0565, 0.042], [0.0575, 0.1], [0.052, 0.102]], COL.cap, null, 48).geometry; strap.rotateZ(-Math.PI / 2).translate(-0.17, yc, 0); add(tagMesh(strap, 'cap'));
   add(tagMesh(new THREE.TorusGeometry(0.0445, 0.004, 8, 40).rotateY(Math.PI / 2).translate(-0.169, yc, 0), 'label'));
-  // the thumb hugs the side at mid height, its tip turned in toward the fist (lower and further out it read as a pebble)
-  const th = tyEgg(0.06, 0.025, 0.022, 0.06, yc + 0.002, 0.063, zone, 28); th.rotation.y = -0.25; th.rotation.z = 0.12; add(th);
+  // the thumb (11-29: an egg stuck on the side read as a pill): a padded tube ~42 mm thick joined ALONG the side of the
+  // fist, from inside the fist by the strap, forward a little toward the palm, its rounded tip turned in to the fist
+  const tc = new THREE.CatmullRomCurve3([[-0.062, yc - 0.01, 0.045], [-0.02, yc - 0.016, 0.075], [0.03, yc - 0.014, 0.088], [0.07, yc - 0.006, 0.083], [0.09, yc - 0.002, 0.07]].map(q => new THREE.Vector3(...q)));
+  const tb = new THREE.TubeGeometry(tc, 48, 0.021, 20, false), tp = tb.attributes.position, cen = new THREE.Vector3();
+  for (let i = 0; i <= 48; i++) { const t = i / 48, f = t < 0.25 ? 0.6 + 0.4 * sstep(0, 0.25, t) : t > 0.78 ? Math.sqrt(Math.max(0, 1 - ((t - 0.78) / 0.22) ** 2)) : 1; tc.getPointAt(t, cen);
+    for (let j = 0; j <= 20; j++) { const k = i * 21 + j; tp.setXYZ(k, cen.x + (tp.getX(k) - cen.x) * f, cen.y + (tp.getY(k) - cen.y) * f, cen.z + (tp.getZ(k) - cen.z) * f); } }
+  add(tagMesh(tpSmooth(tb.toNonIndexed()), zone));
   return g;
 }
 function boxingMesh(P) {
