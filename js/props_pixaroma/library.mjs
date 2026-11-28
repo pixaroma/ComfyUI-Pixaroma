@@ -19055,9 +19055,11 @@ function lobsterMesh(P) {
     const ax = (up ? V3(-sx * 0.2, 0.75, 0.62) : V3(-sx * 0.18, 0.02, 1)).normalize(), side = V3(0, 1, 0).cross(ax).normalize(), upv = ax.clone().cross(side).normalize();
     const pc = wr.clone().addScaledVector(ax, 0.026), palm = new THREE.SphereGeometry(1, 24, 16); palm.scale(0.017, 0.0128, 0.033);
     palm.applyMatrix4(new THREE.Matrix4().makeBasis(side, upv, ax)); palm.translate(pc.x, pc.y, pc.z); add(tagMesh(palm, 'cap'));
-    const finger = (base, dir, bend) => { const pts = []; for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push(base.clone().addScaledVector(dir, 0.042 * t).addScaledVector(bend, 0.006 * t * t)); }
+    const finger = (base, dir, bend) => { const pts = []; for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push(base.clone().addScaledVector(dir, 0.048 * t).addScaledVector(bend, 0.006 * t * t)); }
       add(gaTube(pts, t => 0.0072 * (1 - t) + 0.0007, 12, COL.cap, 30)); };
-    const tip0 = pc.clone().addScaledVector(ax, 0.018).addScaledVector(upv, -0.005), tip1 = pc.clone().addScaledVector(ax, 0.018).addScaledVector(upv, 0.0055);
+    // the finger bases 12 mm along the palm and 3.5 mm off its axis, 48 mm long (at 18 mm / 5 mm their 7.9 mm base rings
+    // stood 1.4-2.2 mm out of the palm: review r49); the tips stay where they were
+    const tip0 = pc.clone().addScaledVector(ax, 0.012).addScaledVector(upv, -0.0035), tip1 = pc.clone().addScaledVector(ax, 0.012).addScaledVector(upv, 0.0035);
     finger(tip0, ax.clone().addScaledVector(upv, -0.04).normalize(), upv); finger(tip1, ax.clone().addScaledVector(upv, up ? 0.4 : 0.25).normalize(), upv.clone().negate());
     // a long antenna sweeping out and back, and an eye on a stalk
     const ant = [[0.004, 0.006, 0.058], [0.02, 0.013, 0.105], [0.05, 0.02, 0.128], [0.09, 0.024, 0.112], [0.122, 0.02, 0.064], [0.14, 0.013, 0.0]].map(([x, y, z]) => V3(sx * x, Y0 + y, z));
