@@ -17915,7 +17915,51 @@ function puzzleMesh(P) {
   if (P.set === 'loose') { const pos = [[0, 0, 0.3], [0.04, 0.012, 1.4], [-0.03, 0.035, 2.6], [0.012, -0.038, 4.1], [0.05, -0.03, 5.2], [-0.04, -0.02, 0.9]]; let k = 0;
     for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) { const [x, z, ry] = pos[k++], m = tagMesh(puzzlePiece(types(i, j), s), 'glass'); m.rotation.y = ry; m.position.set(x, 0, z); g.add(m); } }
   else for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const out = i === 1 && j === 2, m = tagMesh(puzzlePiece(types(i, j), s), out ? 'cap' : 'glass');
-    if (out) { m.position.set(2 * s + 0.03, 0, -0.012); m.rotation.y = 0.35; } else m.position.set(j * s, 0, -i * s); g.add(m); }
+    // the out piece at x 2 s + 0.035: at 0.03 its left tab reached 1.5 mm into piece (0,2) (review r35)
+    if (out) { m.position.set(2 * s + 0.035, 0, -0.012); m.rotation.y = 0.35; } else m.position.set(j * s, 0, -i * s); g.add(m); }
+  return centreGroup(new THREE.Group().add(g));
+}
+// HOT DOG (a 15 cm soft bun split from the top and opened in a V, a 17.3 cm sausage 23 mm thick nested in it with its
+// ends out past the bun; mustard and / or ketchup as a wavy line along its top): the bun is a field meshed by sdNets,
+// a rounded loaf cut down the middle to the sausage's underside, each half turned 0.2 rad outward round that hinge
+// line, the sausage's channel carved 0.3 mm wider than it, the bottom flattened; the sausage is a lathe
+const HOTDOG_ZONES = 'Zones colours: blue = the bun, purple = the sausage, yellow = the mustard, red = the ketchup.';
+const HOTDOG_DEF = { sauce: 'mustard', count: 'one' };
+const HOTDOG_PRESETS = [['Hot dog with mustard', {}], ['Hot dog, ketchup and mustard', { sauce: 'both' }], ['Plain hot dog', { sauce: 'none' }], ['Two hot dogs', { count: 'two', sauce: 'both' }]];
+const HOTDOG_TABS = [{ id: 'shape', name: 'Hot dog', rows: [{ k: 'sauce', l: 'Sauce', type: 'choice', opts: [['mustard', 'Mustard'], ['ketchup', 'Ketchup'], ['both', 'Ketchup and mustard'], ['none', 'None']] },
+  { k: 'count', l: 'Hot dogs', type: 'choice', opts: [['one', 'One'], ['two', 'Two']] }] }];
+const hotdogWords = P => { const s = { mustard: ', a wavy line of yellow mustard along the top', ketchup: ', a wavy line of ketchup along the top', both: ', wavy lines of ketchup and mustard along the top' }[P.sauce] || '';
+  return `${P.count === 'two' ? 'Two hot dogs side by side, each' : 'A hot dog:'} a grilled sausage in a soft split bun, its ends showing past the bun${s}.`; };
+const HOTDOG_GEO = {}, HD_R = 0.0115, HD_YC = 0.034, HD_Y0 = 0.0225, HD_A = 0.3;
+function hotdogBun(x, y, z) {
+  const rb = (x, y, z) => { const qx = Math.abs(x) - 0.056, qy = Math.abs(y - 0.019) - 0.003, qz = Math.abs(z) - 0.008; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - 0.019; };
+  // a half: the point turned back by -s * HD_A round the hinge (y HD_Y0, z 0); kept where it is past the cut (s * z > 1 mm) or below the hinge
+  const dy = y - HD_Y0, c = Math.cos(HD_A), half = s => { const sn = s * Math.sin(HD_A), zl = z * c - dy * sn, yl = z * sn + dy * c;
+    return sdMax(rb(x, HD_Y0 + yl, zl), Math.min(0.001 - s * zl, yl), 0.003); };
+  const bun = Math.min(half(1), half(-1)), saus = sdCap(x, y, z, [-0.075, HD_YC, 0], [0.075, HD_YC, 0], HD_R);
+  return sdMax(sdMax(bun, 0.0003 - saus, 0.002), -y, 0.004);
+}
+function hotdogOne(P) {
+  if (!HOTDOG_GEO.bun) HOTDOG_GEO.bun = sdNets(hotdogBun, [-0.082, -0.004, -0.04], [0.082, 0.05, 0.04], 0.002);
+  const g = new THREE.Group(), bun = tagMesh(HOTDOG_GEO.bun.clone(), 'glass'); bun.userData.noSoft = true; g.add(bun);
+  // the sausage: straight sides, blunt rounded ends (a superellipse), lying along x on the channel's floor
+  const Lh = 0.0865, prof = [new THREE.Vector2(0, -Lh)];
+  for (let i = 1; i < 12; i++) { const d = HD_R * (1 - i / 12); prof.push(new THREE.Vector2(HD_R * Math.pow(1 - Math.pow(d / HD_R, 2.4), 1 / 2.4), -Lh + HD_R - d)); }
+  for (let i = 0; i <= 12; i++) { const d = HD_R * i / 12; prof.push(new THREE.Vector2(HD_R * Math.pow(1 - Math.pow(d / HD_R, 2.4), 1 / 2.4), Lh - HD_R + d)); }
+  prof[prof.length - 1].x = 0;
+  const s = new THREE.LatheGeometry(prof, 40); s.rotateZ(-Math.PI / 2); s.translate(0, HD_YC, 0); g.add(tagMesh(s, 'liquid'));
+  // a sauce line: a wave over the sausage's top, riding its round surface; thin at both ends
+  const wave = (A, ph, lift, r, col, n = 7) => { const pts = [];
+    for (let i = 0; i <= 90; i++) { const u = i / 90, z = A * Math.sin(2 * Math.PI * n * u + ph); pts.push(new THREE.Vector3(-0.066 + 0.132 * u, HD_YC + Math.sqrt(HD_R * HD_R - z * z) + lift, z)); }
+    g.add(gaTube(pts, t => r * Math.min(1, Math.sqrt(Math.min(t, 1 - t) / 0.025)), 10, col, 360)); };
+  // with both, the ketchup waves slower (4 waves to the mustard's 7): two equal waves braided into a chain
+  if (P.sauce === 'ketchup' || P.sauce === 'both') wave(0.0062, 0, 0.0009, 0.0022, COL.cap, P.sauce === 'both' ? 4 : 7);
+  if (P.sauce === 'mustard' || P.sauce === 'both') wave(P.sauce === 'both' ? 0.005 : 0.0062, Math.PI, P.sauce === 'both' ? 0.0013 : 0.0009, 0.0019, COL.label);
+  return g;
+}
+function hotdogMesh(P) {
+  const g = new THREE.Group(), a = hotdogOne(P); a.rotation.y = 0.12; g.add(a);
+  if (P.count === 'two') { const b = hotdogOne(P); b.rotation.y = 0.2; b.position.set(0.004, 0, 0.074); g.add(b); }
   return centreGroup(new THREE.Group().add(g));
 }
 function sandwichMesh(P) {
@@ -18160,6 +18204,7 @@ const PROPS = {
   accordion: Object.assign(mkShape('accordion', ACC_DEF, ACC_PRESETS, ACC_TABS, accordionMesh, meshExtent(accordionMesh), accWords, () => false, ACC_ZONES), { view: [26, 12] }),
   saxophone: Object.assign(mkShape('saxophone', SAX_DEF, SAX_PRESETS, SAX_TABS, saxophoneMesh, meshExtent(saxophoneMesh), saxWords, () => false, SAX_ZONES), { view: [24, 8] }),
   skull: Object.assign(mkShape('skull', SKL_DEF, SKL_PRESETS, SKL_TABS, skullMesh, meshExtent(skullMesh), sklWords, () => false, SKL_ZONES), { view: [32, 10] }),
+  hotdog: Object.assign(mkShape('hot dog', HOTDOG_DEF, HOTDOG_PRESETS, HOTDOG_TABS, hotdogMesh, meshExtent(hotdogMesh), hotdogWords, () => false, HOTDOG_ZONES), { view: [30, 35] }),
   puzzle: Object.assign(mkShape('puzzle pieces', PUZZLE_DEF, PUZZLE_PRESETS, PUZZLE_TABS, puzzleMesh, meshExtent(puzzleMesh), puzzleWords, () => false, PUZZLE_ZONES), { view: [25, 45] }),
   sponge: Object.assign(mkShape('sponge', SPONGE_DEF, SPONGE_PRESETS, SPONGE_TABS, spongeMesh, meshExtent(spongeMesh), spongeWords, () => false, SPONGE_ZONES), { view: [30, 25] }),
   feather: Object.assign(mkShape('feather', FEATHER_DEF, FEATHER_PRESETS, FEATHER_TABS, featherMesh, meshExtent(featherMesh), featherWords, () => false, FEATHER_ZONES), { view: [25, 40] }),
@@ -18565,6 +18610,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   skull: 'skull skulls skeleton bone bones head cranium jaw teeth halloween pirate spooky anatomy still life memento mori',
   tyrestack: 'tyre tyres tire tires wheel wheels rim alloy car garage rubber tread stack',
   acorn: 'acorn acorns oak nut nuts seed autumn fall forest woodland still life squirrel',
+  hotdog: 'hot dog hotdog hotdogs sausage frankfurter frank wiener bun mustard ketchup fast food street food snack',
   puzzle: 'puzzle puzzles jigsaw piece pieces game games toy toys teamwork missing piece solution',
   sponge: 'sponge sponges kitchen scrub scourer cleaning dish dishes washing up foam sink',
   feather: 'feather feathers quill plume bird goose down writing calligraphy soft light still life',
@@ -18624,7 +18670,7 @@ const CATS = [
   { id: 'food', grp: 'home', name: 'Food', note: 'Still-life food at real sizes: fruit, bread, burger, pizza, sushi, eggs and cheese.', props: [
     ['fruit', 'Apple & pear', 'live'], ['citrus', 'Citrus', 'live'], ['banana', 'Banana', 'live'], ['bread', 'Bread', 'live'],
     ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'],
-    ['burger', 'Burger', 'live'], ['pizza', 'Pizza', 'live'], ['sushi', 'Sushi', 'live'], ['eggs', 'Eggs', 'live'], ['cheese', 'Cheese', 'live'],
+    ['burger', 'Burger', 'live'], ['hotdog', 'Hot dog', 'live'], ['pizza', 'Pizza', 'live'], ['sushi', 'Sushi', 'live'], ['eggs', 'Eggs', 'live'], ['cheese', 'Cheese', 'live'],
     ['strawberry', 'Strawberry', 'live'], ['cherries', 'Cherries', 'live'], ['grapes', 'Grapes', 'live'], ['veggies', 'Vegetables', 'live'], ['watermelon', 'Watermelon', 'live'], ['pineapple', 'Pineapple', 'live'], ['stonefruit', 'Peaches, apricots, plums', 'live'], ['sandwich', 'Sandwich', 'live'], ['garlic', 'Garlic', 'live'], ['coconut', 'Coconut', 'live']] },
   { id: 'sweets', grp: 'home', name: 'Sweets & cakes', note: 'Layer cake, cupcake, donut, ice cream cone and macarons at real sizes.', props: [
     ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live'], ['chocolate', 'Chocolate bar', 'live'], ['cookie', 'Cookie', 'live']] },
