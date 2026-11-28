@@ -11090,16 +11090,38 @@ function btDeck(L, t0, t1, zHi, zLo, yOf, NX = 40, NZ = 8) { const g = new THREE
 // a wall along x at z, th thick, from yb up to yt(x)
 function btWall(x0, x1, z, th, yb, yt, zone) { const g = new THREE.BoxGeometry(1, 1, 1, 16, 1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = x0 + (x1 - x0) * (p.getX(i) + 0.5), v = p.getY(i) + 0.5; p.setXYZ(i, x, yb + (yt(x) - yb) * v, z + th * p.getZ(i)); } g.computeVertexNormals(); return tagMesh(g, zone); }
 function boatMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, canoe = P.kind === 'canoe', L = canoe ? 4.9 : 3.0, B = canoe ? 0.9 : 1.25, H = canoe ? 0.34 : 0.48, th = 0.016, y0 = 0.5;
-  const f = canoe ? t => { const u = 2 * t - 1; return [B / 2 * Math.pow(Math.max(0, Math.sin(Math.PI * t)), 1.0), y0 + 0.03 * u * u + 0.22 * Math.pow(Math.max(0, Math.abs(u) - 0.82) / 0.18, 2), y0 + H + 0.22 * Math.pow(u, 6)]; }
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, canoe = P.kind === 'canoe', kayak = P.kind === 'kayak', row = !canoe && !kayak;
+  const L = canoe ? 4.9 : kayak ? 3.9 : 3.0, B = canoe ? 0.9 : kayak ? 0.64 : 1.25, H = canoe ? 0.34 : kayak ? 0.3 : 0.48, th = 0.016, y0 = 0.5;
+  // the kayak (a 3.9 m recreational one, 64 cm beam): pointed ends (the beam ^0.75 of a sine), the keel rising 12 cm over its last 25 %
+  const f = kayak ? t => { const u = 2 * t - 1; return [B / 2 * Math.pow(Math.max(0, Math.sin(Math.PI * t)), 0.75), y0 + 0.02 * u * u + 0.12 * Math.pow(Math.max(0, Math.abs(u) - 0.75) / 0.25, 2), y0 + H + 0.05 * u * u]; }
+    : canoe ? t => { const u = 2 * t - 1; return [B / 2 * Math.pow(Math.max(0, Math.sin(Math.PI * t)), 1.0), y0 + 0.03 * u * u + 0.22 * Math.pow(Math.max(0, Math.abs(u) - 0.82) / 0.18, 2), y0 + H + 0.22 * Math.pow(u, 6)]; }
     : t => { const b = t < 0.4 ? 0.68 + 0.32 * Math.sin(Math.PI / 2 * t / 0.4) : Math.pow(Math.max(0, Math.cos(Math.PI / 2 * (t - 0.4) / 0.6)), 0.75); return [B / 2 * b, y0 + 0.05 * (2 * t - 1) ** 2 + (t > 0.82 ? 0.3 * ((t - 0.82) / 0.18) ** 2 : 0), y0 + H + 0.14 * Math.max(0, t - 0.45) ** 2 * 3]; };
-  add(btHull(L, f, th, false, !canoe, COL.cap)); if (!canoe) add(btTransom(L, f, 0.024, 0.005, 'cap'));
-  else for (const [t0, t1] of [[0, 0.07], [0.93, 1]]) add(btDeck(L, t0, t1, t => f(t)[0] + 0.001, t => -f(t)[0] - 0.001, t => f(t)[2] + 0.0015, 14, 6));   // the small end decks between the gunwales
+  add(btHull(L, f, th, false, row, COL.cap)); if (row) add(btTransom(L, f, 0.024, 0.005, 'cap'));
+  else if (canoe) for (const [t0, t1] of [[0, 0.07], [0.93, 1]]) add(btDeck(L, t0, t1, t => f(t)[0] + 0.001, t => -f(t)[0] - 0.001, t => f(t)[2] + 0.0015, 14, 6));   // the small end decks between the gunwales
   const inW = (t, y) => { const [b, kl, sh] = f(t), D = sh - kl, q = Math.acos(Math.max(-1, Math.min(1, 1 - (y - kl) / D))); return Math.max(0.02, b * Math.pow(Math.sin(q), 0.8) - th); };
   for (const tt of [0.3, 0.7]) { const [, kl] = f(tt), x = L * (tt - 0.5); add(btSeg(0.09, 0.07, 0.9, x, kl - 0.067, 0, 'foot')); for (const s of [-1, 1]) for (const e of [-1, 1]) add(whRods([[btV(x + e * 0.03, kl - 0.06, s * 0.4), btV(x + e * 0.16, 0, s * 0.5), 0.022]], 'foot')); }
-  const seats = canoe ? [[0.2, 0.12], [0.5, 0.2], [0.8, 0.12]] : [[0.12, 0.25], [0.45, 0.27], [0.75, 0.25]];
+  const seats = kayak ? [] : canoe ? [[0.2, 0.12], [0.5, 0.2], [0.8, 0.12]] : [[0.12, 0.25], [0.45, 0.27], [0.75, 0.25]];
   for (const [tt, d] of seats) { const [, kl, sh] = f(tt), y = canoe && tt === 0.5 ? sh - 0.03 : kl + (sh - kl) * 0.62, w = inW(tt, y + 0.01) + 0.004; const dt = (canoe && tt === 0.5 ? 0.07 : d) / 2 / L; add(btPlank(tt - dt, tt + dt, y, y + 0.022, L, inW, 'liquid')); }
-  if (!canoe) { const tt = 0.42, [b, , sh] = f(tt), x = L * (tt - 0.5); for (const s of [-1, 1]) { const z = s * (b - 0.01), yc = sh + 0.07, r = 0.028, hp = [btV(x - r, yc + 0.02, z)]; for (let k = 0; k <= 16; k++) { const a = Math.PI + Math.PI * k / 16; hp.push(btV(x + r * Math.cos(a), yc + r * Math.sin(a), z)); } hp.push(btV(x + r, yc + 0.02, z));
+  if (kayak) {
+    // the decks fore and aft (t 0-0.38, 0.62-1), crowned 6 cm at the middle (its edges meet the hull's sheer), the cockpit between
+    const dY = (t, s) => f(t)[2] + 0.0015 + 0.06 * Math.pow(Math.max(0, Math.sin(Math.PI * t)), 0.5) * (1 - s * s);
+    for (const [t0, t1] of [[0, 0.38], [0.62, 1]]) { const dg = new THREE.PlaneGeometry(1, 1, 40, 10), p = dg.attributes.position;
+      for (let i = 0; i < p.count; i++) { const t = t0 + (t1 - t0) * (p.getX(i) + 0.5), s = 1 - 2 * (p.getY(i) + 0.5); p.setXYZ(i, L * (t - 0.5), dY(t, s), s * (f(t)[0] + 0.001)); }
+      dg.computeVertexNormals(); add(tagMesh(dg, 'cap')); }
+    // the coaming: a rim round the cockpit, along both deck edges and both gunwales
+    const rim = []; for (let k = 0; k <= 12; k++) { const s = -1 + 2 * k / 12; rim.push(btV(L * (0.38 - 0.5), dY(0.38, s) + 0.01, s * (f(0.38)[0] - 0.012))); }
+    for (let k = 1; k <= 8; k++) { const t = 0.38 + 0.24 * k / 8; rim.push(btV(L * (t - 0.5), dY(t, 1) + 0.01, f(t)[0] - 0.012)); }
+    for (let k = 1; k <= 12; k++) { const s = 1 - 2 * k / 12; rim.push(btV(L * (0.62 - 0.5), dY(0.62, s) + 0.01, s * (f(0.62)[0] - 0.012))); }
+    for (let k = 1; k <= 8; k++) { const t = 0.62 - 0.24 * k / 8; rim.push(btV(L * (t - 0.5), dY(t, -1) + 0.01, -(f(t)[0] - 0.012))); }
+    add(gaTube(rim, () => 0.016, 8, COL.cap, 120));
+    const kl = t => f(t)[1] + th; add(btPlank(0.47, 0.53, kl(0.5) + 0.02, kl(0.5) + 0.045, L, inW, 'liquid'));   // the seat, low in the hull
+    add(sfBox(0.04, 0.2, 0.3, L * (0.465 - 0.5), kl(0.465) + 0.02, 0, 'liquid', 0.01));   // its back rest, against the seat's rear edge
+    // the double paddle on the ground beside it, at the trestles' REAL lowest point (their tilted leg ends dip ~8 mm under
+    // y 0, the prop is lifted onto the floor by that, and a paddle at y 0 floated 8 mm)
+    const lo = new THREE.Box3().setFromObject(g).min.y;
+    add(whRods([[btV(-1.0, lo + 0.016, 0.65), btV(1.0, lo + 0.016, 0.65), 0.016]], 'label'));   // the shaft
+    for (const s of [-1, 1]) add(sfBox(0.45, 0.008, 0.17, s * 1.2, lo, 0.65, 'label', 0.003)); }   // a blade at each end, flat on the ground
+  else if (row) { const tt = 0.42, [b, , sh] = f(tt), x = L * (tt - 0.5); for (const s of [-1, 1]) { const z = s * (b - 0.01), yc = sh + 0.07, r = 0.028, hp = [btV(x - r, yc + 0.02, z)]; for (let k = 0; k <= 16; k++) { const a = Math.PI + Math.PI * k / 16; hp.push(btV(x + r * Math.cos(a), yc + r * Math.sin(a), z)); } hp.push(btV(x + r, yc + 0.02, z));
       add(whRods([[btV(x, sh - 0.03, z), btV(x, yc - r + 0.004, z), 0.008]], 'label')); add(gaTube(hp, () => 0.0065, 8, COL.label, 40)); }
     const [, klS, shS] = f(0.45), ys = klS + (shS - klS) * 0.62 + 0.022; for (const s of [-1, 1]) { const z = s * 0.2; add(whRods([[btV(-1.15, ys + 0.03, z), btV(0.6, ys + 0.022, z), 0.021]], 'label')); add(sfBox(0.5, 0.012, 0.14, 0.82, ys + 0.012, z, 'label', 0.004)); } }
   else { const kAt = x => f(x / L + 0.5)[1] + th, ya = kAt(-1.0) + 0.0155, yb2 = kAt(0.2) + 0.0155; add(whRods([[btV(-1.0, ya, 0.03), btV(0.2, yb2, 0.02), 0.016]], 'label')); add(sfBox(0.45, 0.012, 0.17, 0.43, kAt(0.43) + 0.0025, 0.02, 'label', 0.006)); add(sfBox(0.1, 0.03, 0.04, -1.04, kAt(-1.04) + 0.0005, 0.03, 'label', 0.008)); }
@@ -11165,9 +11187,9 @@ function shipWheelMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 const BOT_DEF = { kind: 'rowing' };
-const BOT_PRESETS = [['Rowing boat', {}], ['Canoe', { kind: 'canoe' }]];
-const BOT_TABS = [{ id: 'shape', name: 'Boat', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['rowing', 'Clinker rowing boat + oars'], ['canoe', 'Canoe + paddle']] }] }];
-const boatWords = P => P.kind === 'canoe' ? 'A canoe resting on two trestles: seats, a centre yoke, a paddle inside.' : 'A clinker-built wooden rowing boat on two trestles: three thwarts, oarlocks, two oars inside.';
+const BOT_PRESETS = [['Rowing boat', {}], ['Canoe', { kind: 'canoe' }], ['Kayak', { kind: 'kayak' }]];
+const BOT_TABS = [{ id: 'shape', name: 'Boat', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['rowing', 'Clinker rowing boat + oars'], ['canoe', 'Canoe + paddle'], ['kayak', 'Kayak + double paddle']] }] }];
+const boatWords = P => P.kind === 'canoe' ? 'A canoe resting on two trestles: seats, a centre yoke, a paddle inside.' : P.kind === 'kayak' ? 'A kayak resting on two trestles: pointed ends, a domed deck, a cockpit with a seat, a double-bladed paddle on the ground beside it.' : 'A clinker-built wooden rowing boat on two trestles: three thwarts, oarlocks, two oars inside.';
 const SLB_DEF2 = { sail: 'up' };
 const SLB_PRESETS2 = [['Sailing dinghy', {}], ['Dinghy, sail furled', { sail: 'down' }]];
 const SLB_TABS2 = [{ id: 'shape', name: 'Sailboat', rows: [{ k: 'sail', l: 'Sail', type: 'choice', opts: [['up', 'Up'], ['down', 'Furled on the boom']] }] }];
@@ -23590,6 +23612,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   taco: 'taco tacos mexican food shell tortilla lettuce meat tomato street food',
   bacon: 'bacon strips rasher breakfast crispy pork meat food',
   sailboat: 'sailboat sail boat yacht sailing dinghy mast sails regatta sea lake',
+  boat: 'boat rowing boat rowboat dinghy oars canoe paddle kayak lake river wooden boat trestles',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
   crane: 'crane tower crane construction building site lifting hook jib lattice tall',
