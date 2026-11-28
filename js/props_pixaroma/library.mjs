@@ -11530,6 +11530,31 @@ function sharpenerMesh(P) {
     add(rod(x1 + 0.0005, x1 - 0.008, 0.004, 20, 'foot')); add(rod(x1 - 0.0075, x1 - 0.015, 0.0035, 20, 'foot')); }   // its ferrule and eraser
   return centreGroup(new THREE.Group().add(g));
 }
+// PROTRACTOR (REAL size: a school protractor 15 or 10 cm across, 2 mm clear plastic; the 0-180 baseline 1 cm above the
+// straight bottom edge, a half-round window inside, ticks every degree along the arc, 5 and 10 degrees longer, a
+// second row every 10 degrees; the 360 kind is a ring with a bar through the centre). A flat plate lying on the table
+// (the shape's y -> world -z); the ticks and lines stand 0.3 mm proud, 0.1 mm into it
+const PTR_ZONES = 'Zones colours: red = the plate, yellow = the degree marks, the baseline and the centre mark.';
+const PTR_DEF = { kind: 'half', size: 0.15 };
+const PTR_PRESETS = [['Protractor', {}], ['Small protractor', { size: 0.1 }], ['Full-circle protractor', { kind: 'full', size: 0.12 }]];
+const PTR_TABS = [{ id: 'shape', name: 'Protractor', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['half', '180 degrees'], ['full', '360 degrees']] }, srow('size', 'Size', 0.08, 0.3, 0.01)] }];
+const protractorWords = P => `A clear plastic ${P.kind === 'full' ? 'full-circle 360-degree' : 'half-circle 180-degree'} protractor ${Math.round(P.size * 100)} cm across, degree marks along its edge.`;
+function protractorMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, full = P.kind === 'full', R = P.size / 2, t = 0.002, ri = 0.6 * R, s = new THREE.Shape(), mk = [];
+  if (full) { s.absarc(0, 0, R, 0, 2 * Math.PI, false); const yb = 0.006, a0 = Math.asin(yb / ri), xb = Math.sqrt(ri * ri - yb * yb);   // a ring, a 12 mm bar across its window
+    for (const sy of [1, -1]) { const h = new THREE.Path(); h.moveTo(-xb, sy * yb); h.lineTo(xb, sy * yb); h.absarc(0, 0, ri, sy > 0 ? a0 : -a0, sy > 0 ? Math.PI - a0 : -Math.PI + a0, sy < 0); s.holes.push(h); } }
+  else { const e = 0.002, hb = 0.01, yw = 0.012; s.moveTo(-R - e, -hb); s.lineTo(R + e, -hb); s.lineTo(R + e, 0); s.absarc(0, 0, R, 0, Math.PI, false); s.lineTo(-R - e, 0); s.lineTo(-R - e, -hb);   // the half plate on a 1 cm base strip
+    const h = new THREE.Path(); h.moveTo(ri, yw); h.absarc(0, yw, ri, 0, Math.PI, false); h.lineTo(ri, yw); s.holes.push(h); }   // the half-round window, 12 mm above the baseline
+  add(tagMesh(new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false, curveSegments: 64 }).rotateX(-Math.PI / 2), 'cap'));
+  const tick = (a, r0, len, w = 0.0004) => mk.push(new THREE.BoxGeometry(len, 0.0004, w).rotateY(a).translate((r0 + len / 2) * Math.cos(a), t + 0.0001, -(r0 + len / 2) * Math.sin(a)));
+  const n = full ? 360 : 180, sc = Math.min(1, R / 0.075);
+  for (let d = 0; d <= n - (full ? 1 : 0); d++) { const a = d * Math.PI / 180, len = (d % 10 === 0 ? 0.007 : d % 5 === 0 ? 0.0045 : 0.0028) * sc; tick(a, R - 0.0012 - len, len);   // the outer scale
+    if (d % 10 === 0) tick(a, R - 0.0012 - 0.017 * sc, 0.0025 * sc); }   // the inner row
+  mk.push(new THREE.BoxGeometry(full ? 2 * ri + 0.004 : 2 * R, 0.0004, 0.0005).translate(0, t + 0.0001, 0));   // the baseline
+  mk.push(new THREE.BoxGeometry(0.0005, 0.0004, 0.01).translate(0, t + 0.0001, 0));   // the centre mark across it
+  add(tagMesh(tcMerge(mk), 'label'));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -24497,6 +24522,7 @@ const PROPS = {
   bbq: mkShape('kettle grill', BBQ_DEF, BBQ_PRESETS, BBQ_TABS, bbqMesh, meshExtent(bbqMesh), bbqWords, () => false, BBQ_ZONES),
   dumpster: mkShape('dumpster', DMP_DEF, DMP_PRESETS, DMP_TABS, dumpsterMesh, meshExtent(dumpsterMesh), dumpsterWords, () => false, DMP_ZONES),
   sharpener: mkShape('pencil sharpener', SHRP_DEF, SHRP_PRESETS, SHRP_TABS, sharpenerMesh, meshExtent(sharpenerMesh), sharpenerWords, () => false, SHRP_ZONES),
+  protractor: mkShape('protractor', PTR_DEF, PTR_PRESETS, PTR_TABS, protractorMesh, meshExtent(protractorMesh), protractorWords, () => false, PTR_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25059,6 +25085,7 @@ TAGS.radiator = 'radiator heater heating cast iron column panel victorian warm h
 TAGS.bbq = 'barbecue bbq grill kettle charcoal coals garden patio cookout summer';
 TAGS.dumpster = 'dumpster skip bin waste container trash garbage rubbish alley street industrial';
 TAGS.sharpener = 'pencil sharpener school desk stationery blade shavings office';
+TAGS.protractor = 'protractor angle angles degrees math maths geometry school ruler stationery drawing';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -25105,7 +25132,7 @@ const CATS = [
     ['crib', 'Crib', 'live'], ['pram', 'Pram', 'live'], ['highchair', 'High chair', 'live'], ['rockinghorse', 'Rocking horse', 'live'], ['teddy', 'Teddy bear', 'live']] },
   { id: 'desk', grp: 'home', name: 'Books & desk things', note: 'Books, notebooks, pens and the small things on a desk.', props: [
     ['book', 'Book', 'live'], ['notebook', 'Notebook', 'live'], ['pen', 'Pen & pencil', 'live'], ['pencup', 'Pencil cup', 'live'],
-    ['bookends', 'Bookends', 'live'], ['magnifier', 'Magnifying glass', 'live'], ['envelope', 'Envelope', 'live'], ['sharpener', 'Pencil sharpener', 'live']] },
+    ['bookends', 'Bookends', 'live'], ['magnifier', 'Magnifying glass', 'live'], ['envelope', 'Envelope', 'live'], ['sharpener', 'Pencil sharpener', 'live'], ['protractor', 'Protractor', 'live']] },
   { id: 'food', grp: 'home', name: 'Food', note: 'Still-life food at real sizes: fruit, bread, burger, pizza, sushi, eggs and cheese.', props: [
     ['fruit', 'Apple & pear', 'live'], ['citrus', 'Citrus', 'live'], ['banana', 'Banana', 'live'], ['bread', 'Bread', 'live'],
     ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'], ['broccoli', 'Broccoli', 'live'], ['pretzel', 'Pretzel', 'live'], ['popsicle', 'Ice lolly', 'live'], ['taco', 'Taco', 'live'], ['bacon', 'Bacon', 'live'],
