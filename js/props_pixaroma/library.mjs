@@ -11030,10 +11030,10 @@ function cataMesh() {
   const d = new THREE.Vector3(0, 0.8998, 0.4363).normalize(), nf = new THREE.Vector3(0, -0.4363, 0.8998).normalize(), P0 = new THREE.Vector3(0, 0.6 + 0.065, -0.81), L = 2.4;   // d solved for THIS pivot (0.665): the pad's centre 0.19 off the arm's axis (solved for 0.6 it missed the pad by 2 cm)
   tube([-0.7, P0.y, P0.z], [0.7, P0.y, P0.z], 0.06, 'foot', 40);   // the pivot axle through its blocks
   add(tagMesh(new THREE.BoxGeometry(0.16, L, 0.16).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)).translate(...P0.clone().addScaledVector(d, L / 2).toArray()), 'label'));   // the arm, from the axle, leaning on the pad
-  const bc = P0.clone().addScaledVector(d, L - 0.15).addScaledVector(nf, 0.2), bq = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), nf);
+  const bc = P0.clone().addScaledVector(d, L - 0.15).addScaledVector(nf, 0.3), bq = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), nf);
   const bw = []; for (let i = 0; i <= 10; i++) { const a = Math.PI / 2 * i / 10; bw.push(new THREE.Vector2(Math.max(0.001, 0.24 * Math.sin(a)), -0.24 * Math.cos(a))); }
   for (let i = 10; i >= 0; i--) { const a = Math.PI / 2 * i / 10; bw.push(new THREE.Vector2(Math.max(0.001, 0.21 * Math.sin(a)), -0.21 * Math.cos(a))); }   // the bucket's 3 cm shell
-  add(tagMesh(new THREE.LatheGeometry(bw, 24).applyQuaternion(bq).translate(bc.x, bc.y, bc.z), 'glass'));   // the bucket on the arm's front face, its bottom 4 cm in the arm
+  add(tagMesh(new THREE.LatheGeometry(bw, 24).applyQuaternion(bq).translate(bc.x, bc.y, bc.z), 'glass'));   // the bucket on the arm's front face: its bottom 2 cm into the arm, the arm's face inside its 3 cm shell (at 0.2 out the arm ran through its hollow)
   add(tagMesh(new THREE.SphereGeometry(0.12, 18, 12).translate(...bc.clone().addScaledVector(nf, -0.1).toArray()), 'glass'));   // the stone in it
   tube([-0.75, 0.73, -1.2], [0.75, 0.73, -1.2], 0.04, 'liquid', 40); add(tagMesh(new THREE.CylinderGeometry(0.1, 0.1, 0.96, 18).rotateZ(Math.PI / 2).translate(0, 0.73, -1.2), 'liquid'));   // the winch's axle and drum
   const ra = P0.clone().addScaledVector(d, 0.6); tube([0, 0.83, -1.2], [ra.x, ra.y, ra.z], 0.015, 'liquid');   // the rope from the drum's top to the arm
