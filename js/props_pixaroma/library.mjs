@@ -11217,8 +11217,9 @@ function habMesh() {
   const pr = cv.getPoints(48);
   add(tagMesh(new THREE.LatheGeometry(pr.map(p => new THREE.Vector2(Math.max(p.x, 0.001), y0 + p.y)), 64), 'cap'));   // the envelope, its throat edge inside the ring
   const tp = []; for (let k = 0; k < 16; k++) { const a = 2 * Math.PI * k / 16, c = Math.cos(a), s = Math.sin(a);
-    tp.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pr.slice(0, -1).map(p => new THREE.Vector3((p.x + 0.02) * s, y0 + p.y, (p.x + 0.02) * c))), 60, 0.035, 6, false)); }   // a load tape, 2 cm proud, half in the envelope
+    tp.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pr.map(p => new THREE.Vector3((p.x + 0.02) * s, y0 + p.y, (p.x + 0.02) * c))), 60, 0.035, 6, false)); }   // a load tape, 2 cm proud, half in the envelope, from inside the throat ring up to the crown
   add(tagMesh(tcMerge(tp), 'label'));
+  add(tagMesh(new THREE.SphereGeometry(0.4, 24, 10).scale(1, 0.3, 1).translate(0, y0 + 17.6, 0), 'liquid'));   // the crown ring over the tapes' open top ends (a tube's ends are open)
   return centreGroup(new THREE.Group().add(g));
 }
 // PARKING METER (REAL size, a coin parking meter 1.43 m tall, facing +z): a base plate, a post, a collar, the housing
