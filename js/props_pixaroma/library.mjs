@@ -11424,7 +11424,12 @@ function bbqMesh(P) {
   const lid = new THREE.Group(), lr = R + 0.004, lw = []; for (let i = 0; i <= 16; i++) { const t = Math.PI / 2 * i / 16; lw.push([(lr - 0.003) * Math.sin(t), (Dl - 0.003) * Math.cos(t)]); }
   for (let i = 16; i >= 0; i--) { const t = Math.PI / 2 * i / 16; lw.push([lr * Math.sin(t), Dl * Math.cos(t)]); }
   lid.add(lath(lw, 'cap')); const yl = x => Dl * Math.sqrt(Math.max(0, 1 - (x / lr) ** 2)) - 0.0015;
-  for (const sx of [-1, 1]) lid.add(sfBox(0.014, 0.05, 0.022, sx * 0.06 * k, yl(0.06 * k), 0, 'label', 0.003));
+  // the handle posts: the foot DRAPED on the dome (each foot vertex moved by the dome's drop under it, 1.8 mm in
+  // everywhere) with a 1.5 mm rounding that stays inside the 3 mm shell; a flat foot showed 3 mm of rounding downhill (r97)
+  const dome = (x, z) => Dl * Math.sqrt(Math.max(0, 1 - (x * x + z * z) / lr ** 2)), ypf = dome(0.06 * k, 0) - 0.0018;
+  for (const sx of [-1, 1]) { const m = sfBox(0.014, 0.0503, 0.022, sx * 0.06 * k, ypf, 0, 'label', 0.0015), pa = m.geometry.attributes.position;
+    for (let i = 0; i < pa.count; i++) if (pa.getY(i) < ypf + 0.0016) pa.setY(i, pa.getY(i) + dome(pa.getX(i), pa.getZ(i)) - dome(sx * 0.06 * k, 0));
+    m.geometry.computeVertexNormals(); lid.add(m); }
   lid.add(rod(V(-0.08 * k, yl(0.06 * k) + 0.046, 0), V(0.08 * k, yl(0.06 * k) + 0.046, 0), 0.013, 'label', 16));
   const th = 0.55, vp = V(0, Dl * Math.cos(th), lr * Math.sin(th)), vn = V(0, Math.cos(th) / Dl, Math.sin(th) / lr).normalize();
   lid.add(tagMesh(new THREE.CylinderGeometry(0.035 * k, 0.035 * k, 0.005, 24).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), vn)).translate(...vp.clone().addScaledVector(vn, 0.001).toArray()), 'glass'));   // the vent, 3.5 mm proud
