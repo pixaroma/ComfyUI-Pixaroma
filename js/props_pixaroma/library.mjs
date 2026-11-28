@@ -7780,14 +7780,19 @@ function fruitMesh(P) {
     const cal = new THREE.SphereGeometry(0.0032, 10, 8); cal.scale(1, 0.5, 1); cal.translate(0, 0.05 * H, 0); body.add(tagMesh(cal, 'foot'));
     if (half) body.rotation.z = -Math.PI / 2;
     add(body);
-  } else if (K === 'banana') { const L = P.d * 5.3, Rb = P.d / 2, span = 1.25, Rc = L / span, NU = 140, M = 60, rowsP = [], rowsC = [];
-    const taper = u => (u < 0.1 ? 0.25 + 0.75 * sstep(0, 0.1, u) : 1) * (u > 0.72 ? 1 - 0.62 * sstep(0.72, 0.9, u) : 1);
+  } else if (K === 'banana') { const L = P.d * 5.3, Rb = P.d / 2, span = 1.55, Rc = L / span, NU = 160, M = 60, rowsP = [], rowsC = [];
+    // 11-28 look pass (it read as a stiff tube): more curve; a round STALK (u < 0.08, cut flat) that widens slowly into
+    // the body, full from 0.3 to 0.65, then narrowing to a rounded tip with a small dark nub (it ended in a flat cut)
+    const tipR = u => u <= 0.94 ? 1 - 0.55 * sstep(0.65, 0.94, u) : Math.max(0.45 * Math.sqrt(Math.max(0, 1 - ((u - 0.94) / 0.052) ** 2)), u < 0.998 ? 0.13 : 0.08);
+    const taper = u => (u < 0.08 ? 0.27 : u < 0.3 ? 0.27 + 0.73 * sstep(0.08, 0.3, u) : 1) * tipR(u);
     const frame = u => { const th = (u - 0.5) * span; return { c: fdV(Rc * Math.sin(th), 0, Rc * (1 - Math.cos(th))), n: fdV(-Math.sin(th), 0, Math.cos(th)) }; };
     const pent = ph => { const a = Math.PI / 5, q = ((((ph + Math.PI / 2 + a) % (2 * a)) + 2 * a) % (2 * a)) - a; return 1 + (1 / Math.cos(q) - 1) * 0.45; };
     const push = (fn) => { const pos = new Float32Array(M * 3), col = new Float32Array(M * 3); for (let j = 0; j < M; j++) { const [p, c] = fn(2 * Math.PI * j / M); pos[j * 3] = p.x; pos[j * 3 + 1] = p.y; pos[j * 3 + 2] = p.z; col[j * 3] = c.r; col[j * 3 + 1] = c.g; col[j * 3 + 2] = c.b; } rowsP.push(pos); rowsC.push(col); };
     const f0 = frame(0); push(() => [f0.c.clone(), COL.foot]);
-    for (let i = 0; i <= NU; i++) { const u = 0.004 + 0.992 * i / NU, f = frame(u), r = Rb * taper(u), cz = u < 0.06 || u > 0.9 ? COL.foot : COL.glass;
-      push(ph => { const k = r * pent(ph) * (1 + 0.02 * nz(f.c.x * 60, Math.sin(ph) * 3, f.c.z * 60)); return [f.c.clone().addScaledVector(f.n, k * Math.cos(ph)).add(fdV(0, k * Math.sin(ph), 0)), cz]; }); }
+    for (let i = 0; i <= NU; i++) { const u = 0.004 + 0.992 * i / NU, f = frame(u), r = Rb * taper(u), cz = u < 0.08 || u > 0.975 ? COL.foot : COL.glass;
+      // the five ridges run along the body only: the stalk and the nub are round
+      const ridge = sstep(0.06, 0.16, u) * (1 - sstep(0.95, 0.985, u));
+      push(ph => { const k = r * (1 + (pent(ph) - 1) * ridge) * (1 + 0.02 * ridge * nz(f.c.x * 60, Math.sin(ph) * 3, f.c.z * 60)); return [f.c.clone().addScaledVector(f.n, k * Math.cos(ph)).add(fdV(0, k * Math.sin(ph), 0)), cz]; }); }
     const f1 = frame(0.996); push(() => [f1.c.clone(), COL.foot]);
     add(gridMesh(rowsP, rowsC, M));
   } else if (K === 'bread') { const B = P.bread;
@@ -16516,7 +16521,7 @@ const PROPS = {
   pouf: mkShape('pouf', POUF_DEF, POUF_PRESETS, POUF_TABS, poufMesh, meshExtent(poufMesh), poufWords, () => false, POUF_ZONES),
   blanket: mkShape('folded blanket', FBLK_DEF, FBLK_PRESETS, FBLK_TABS, blanketMesh, meshExtent(blanketMesh), blanketWords, () => false, FBLK_ZONES),
   towels: mkShape('towels', TOWL_DEF, TOWL_PRESETS, TOWL_TABS, towelsMesh, meshExtent(towelsMesh), towelsWords, towelsOff, TOWL_ZONES),
-  toiletroll: mkShape('toilet roll', TROL_DEF, TROL_PRESETS, TROL_TABS, toiletRollMesh, meshExtent(toiletRollMesh), toiletRollWords, toiletRollOff, TROL_ZONES),
+  toiletroll: Object.assign(mkShape('toilet roll', TROL_DEF, TROL_PRESETS, TROL_TABS, toiletRollMesh, meshExtent(toiletRollMesh), toiletRollWords, toiletRollOff, TROL_ZONES), { view: [30, 38] }),
   webcam: mkShape('webcam', WCAM_DEF, WCAM_PRESETS, WCAM_TABS, webcamMesh, meshExtent(webcamMesh), webcamWords, () => false, WCAM_ZONES),
   projector: mkShape('projector', PJTR_DEF, PJTR_PRESETS, PJTR_TABS, projectorMesh, meshExtent(projectorMesh), projectorWords, () => false, PJTR_ZONES),
   powerbank: mkShape('power bank', PBNK_DEF, PBNK_PRESETS, PBNK_TABS, powerBankMesh, meshExtent(powerBankMesh), powerBankWords, () => false, PBNK_ZONES),
@@ -16889,7 +16894,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   avocado: 'fruit', tomato: 'vegetable', eggs: 'egg carton egg cup boiled breakfast', lightbulb: 'lamp edison filament globe idea', mokapot: 'coffee bialetti stovetop espresso', cheese: 'emmental swiss brie camembert gouda wedge wheel dairy', chocolate: 'candy sweets cocoa', strawberry: 'fruit berry berries', drill: 'power tool driver screwdriver dewalt makita', scissors: 'shears cut office craft', pliers: 'tool pincers knipex', cherries: 'cherry fruit', grapes: 'grape fruit vine wine', cookie: 'biscuit chocolate chip baked', frenchpress: 'coffee cafetiere plunger bodum', knifeblock: 'knives', hairbrush: 'comb brush', toothbrush: 'dental', soap: 'bathroom', belt: 'leather',
   bag: 'handbag purse tote clutch satchel', jewellery: 'jewelry necklace pendant earring earrings hoops studs chain', razor: 'shaving shaver',
   lunchbox: 'bento lunch box food container', boot: 'boots shoe shoes chelsea ankle footwear', orchid: 'flower flowers phalaenopsis houseplant plant',
-  whisk: 'whip beater balloon baking kitchen', skates: 'skates ice skating figure hockey blade winter', tapemeasure: 'measuring tape tape rule ruler stanley tool',
+  whisk: 'whip beater balloon baking kitchen', banana: 'banana fruit tropical yellow', skates: 'skates ice skating figure hockey blade winter', tapemeasure: 'measuring tape tape rule ruler stanley tool',
   grater: 'cheese grater shredder zester kitchen', colander: 'strainer sieve pasta drainer kitchen',
   creamjar: 'cosmetic jar moisturiser moisturizer face cream skincare pot', compact: 'powder compact mirror makeup cosmetics',
   makeupbrush: 'cosmetic brush blush powder kabuki makeup', hairdryer: 'blow dryer blowdryer hairdryer hair drier', comb: 'hair comb grooming',
