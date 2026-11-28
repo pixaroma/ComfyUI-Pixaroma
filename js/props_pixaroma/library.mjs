@@ -19498,6 +19498,68 @@ function catMesh(P) {
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.nose.clone(), 'cap')); g.rotation.y = -0.55;
   return centreGroup(new THREE.Group().add(g));
 }
+// DOG (sitting, facing +x; a 16 cm figurine or a PUPPY: the head 1.25 x, then 0.72 x overall): one field: haunches, a
+// broad chest, a neck, the skull with a boxy muzzle and a jaw, FLOPPY ears (flat leaves hanging down the head's sides,
+// round 1.6 mm edges), sturdy front legs, the hind feet along the floor, a tail lying out to the side (resampled along a
+// curve). Coloured per vertex: the fur, a white blaze on the chest and the muzzle. A red collar = a closed tube laid ON
+// the neck's surface (its radius found by bisection at 36 angles, so it cannot float or sink), with a round tag
+const DOG_ZONES = 'Zones colours: blue = the fur, yellow = the white chest and muzzle, and the collar tag, red = the collar and nose, purple = the eyes.';
+const DOG_DEF = { kind: 'dog' };
+const DOG_PRESETS = [['Dog sitting', {}], ['Puppy', { kind: 'puppy' }]];
+const DOG_TABS = [{ id: 'shape', name: 'Dog', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['dog', 'Dog'], ['puppy', 'Puppy']] }] }];
+const dogWords = P => `A ${P.kind === 'puppy' ? 'puppy with a big head' : 'dog'} figurine sitting: floppy ears, a short muzzle with a big nose, a white chest, a red collar with a round tag, its tail lying on the ground.`;
+const DOG_GEO = {};
+function dogGeo(puppy) {
+  const key = puppy ? 'puppy' : 'dog'; if (DOG_GEO[key]) return DOG_GEO[key];
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), HS = puppy ? 1.25 : 1, HC = [0.02, 0.108];
+  const tail = [[-0.042, 0.018, 0, 0.0066], [-0.054, 0.0066, 0.009, 0.006], [-0.06, 0.0056, 0.024, 0.0052], [-0.057, 0.0048, 0.035, 0.0042]];   // (r 5.6 -> 3.4 mm read as a rat's tail)
+  const tcv = new THREE.CatmullRomCurve3(tail.map(p => V3(p[0], p[1], p[2]))), TL = [];
+  for (let i = 0; i <= 14; i++) { const s = i / 14 * (tail.length - 1), i0 = Math.min(tail.length - 2, Math.floor(s)), c = tcv.getPoint(i / 14); TL.push([c.x, c.y, c.z, tail[i0][3] + (tail[i0 + 1][3] - tail[i0][3]) * (s - i0)]); }
+  const tailD = (x, y, z) => { if (x > -0.028 || z < -0.012) return Math.max(x + 0.034, -z - 0.006); let d = Infinity; for (let i = 1; i < TL.length; i++) d = Math.min(d, sdConeF(x, y, z, TL[i - 1], TL[i], TL[i - 1][3], TL[i][3])); return d; };
+  // a floppy ear: a flat leaf hanging down the head's side (along u, across w, thick along n = out of the head)
+  // (tilted out 0.3 they stood off the head like flaps; 0.14 hangs them against it)
+  const u = V3(0.1, -1, 0.14).normalize(), n = V3(0, 0.15, 1); n.addScaledVector(u, -n.dot(u)).normalize(); const w = u.clone().cross(n), eb = V3(0.016, 0.131, 0.016);
+  const headF = (x, y, z) => {
+    let d = sdMin(sdEllF(x, y, z, 0.022, 0.122, 0, 0.019, 0.017, 0.017), sdConeF(x, y, z, [0.03, 0.117, 0], [0.048, 0.112, 0], 0.0108, 0.0088), 0.007);   // skull + a short broad muzzle
+    d = sdMin(d, sdEllF(x, y, z, 0.041, 0.106, 0, 0.012, 0.005, 0.0072), 0.004);   // the jaw
+    const ex = x - eb.x, ey = y - eb.y, ez = z - eb.z, ea = ex * u.x + ey * u.y + ez * u.z, t = clamp(ea / 0.025, 0, 1);
+    const wd = Math.hypot(ea - t * 0.025, ex * w.x + ey * w.y + ez * w.z), R = 0.0045 + 0.0055 * Math.sin(Math.PI * (0.15 + 0.85 * t));
+    return sdMin(d, Math.hypot(Math.max(wd - (R - 0.0016), 0), ex * n.x + ey * n.y + ez * n.z) - 0.0016, 0.003); };   // an ear
+  const parts = (x, y, z, z0) => {
+    let body = sdMin(sdEllF(x, y, z, -0.012, 0.03, 0, 0.034, 0.03, 0.03), sdEllF(x, y, z, 0.012, 0.064, 0, 0.024, 0.038, 0.023), 0.02);   // haunches + chest
+    body = sdMin(body, sdConeF(x, y, z, [0.014, 0.08, 0], [0.02, 0.108, 0], 0.016, 0.0132), 0.008);   // the neck
+    body = sdMin(body, sdEllF(x, y, z, 0.0, 0.0065, 0.026, 0.02, 0.0065, 0.009), 0.006);   // a hind foot along the floor
+    body = sdMin(body, sdMin(sdConeF(x, y, z, [0.022, 0.054, 0.011], [0.03, 0.008, 0.012], 0.0078, 0.0066), sdEllF(x, y, z, 0.035, 0.0062, 0.012, 0.0105, 0.0062, 0.0078), 0.004), 0.006);   // a front leg + paw
+    const head = headF(HC[0] + (x - HC[0]) / HS, HC[1] + (y - HC[1]) / HS, z / HS) * HS;
+    return { body, head, tail: tailD(x, y, z0) }; };
+  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(q.body, q.head, 0.01), q.tail, 0.005), -y, 0.0015); };
+  const body = sdNets(f, [-0.072, -0.004, -0.044], [0.072, 0.166, 0.054], 0.0016), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  const at = (x, y) => [HC[0] + (x - HC[0]) * HS, HC[1] + (y - HC[1]) * HS];
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), z = Math.abs(z0), q = parts(x, y, z, z0), m = Math.min(q.body, q.head, q.tail);
+    let k = COL.glass; const hx = HC[0] + (x - HC[0]) / HS, hy = HC[1] + (y - HC[1]) / HS;
+    if (q.body <= m + 1e-9 && x > 0.016 && ((y - 0.062) / 0.03) ** 2 + (z / 0.013) ** 2 < 1) k = COL.label;   // the white blaze
+    else if (q.head <= m + 1e-9 && hx > 0.036 && (hy < 0.112 || z / HS < 0.0045)) k = COL.label;   // the muzzle + a stripe up the nose
+    col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const hp = at(0.026, 0.124), hc = V3(hp[0], hp[1], 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.72, 0.28, 0.63 * s).normalize(); let a = 0, b = 0.05;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
+    const c = hc.clone().addScaledVector(e, a - 0.0014); return new THREE.SphereGeometry(0.0033 * HS, 12, 9).translate(c.x, c.y, c.z); }));
+  const np = at(0.0558, 0.1137), nose = new THREE.SphereGeometry(0.0052 * HS, 14, 10).scale(0.75, 0.7, 1.1).translate(np[0], np[1], 0);   // on the muzzle's tip (0.048 + r 8.8 mm, ~1 mm in)
+  // the collar: round the neck at t 0.45 of its cone, ON the surface (bisection out from the axis at 36 angles)
+  const ax = V3(0.006, 0.028, 0).normalize(), c0 = V3(0.0167, 0.0926, 0), e1 = V3(0, 0, 1), e2 = ax.clone().cross(e1).normalize(), ring = [];
+  for (let k = 0; k < 36; k++) { const th = k * Math.PI * 2 / 36, d = e1.clone().multiplyScalar(Math.cos(th)).addScaledVector(e2, Math.sin(th)); let a = 0, b = 0.04;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(c0.x + d.x * m, c0.y + d.y * m, c0.z + d.z * m) < 0) a = m; else b = m; }
+    ring.push(c0.clone().addScaledVector(d, a + 0.0011)); }
+  const collar = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring, true), 72, 0.0024, 8, true), front = ring.reduce((A, B) => (B.x > A.x ? B : A));
+  const tag = new THREE.CylinderGeometry(0.0048, 0.0048, 0.0014, 20).rotateZ(Math.PI / 2).rotateY(0).translate(front.x + 0.0026, front.y - 0.0062, 0);
+  return (DOG_GEO[key] = { body, eyes, nose, collar, tag });
+}
+function dogMesh(P) {
+  const puppy = P.kind === 'puppy', G = dogGeo(puppy), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.nose.clone(), 'cap'), tagMesh(G.collar.clone(), 'cap'), tagMesh(G.tag.clone(), 'label'));
+  g.rotation.y = -0.55; if (puppy) g.scale.setScalar(0.72);
+  return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -19821,6 +19883,7 @@ const PROPS = {
   lion: Object.assign(mkShape('lion', LION_DEF, LION_PRESETS, LION_TABS, lionMesh, meshExtent(lionMesh), lionWords, () => false, LION_ZONES), { view: [30, 15] }),
   deer: Object.assign(mkShape('deer', DEER_DEF, DEER_PRESETS, DEER_TABS, deerMesh, meshExtent(deerMesh), deerWords, () => false, DEER_ZONES), { view: [30, 10] }),
   cat: Object.assign(mkShape('cat', CAT_DEF, CAT_PRESETS, CAT_TABS, catMesh, meshExtent(catMesh), catWords, () => false, CAT_ZONES), { view: [30, 12] }),
+  dog: Object.assign(mkShape('dog', DOG_DEF, DOG_PRESETS, DOG_TABS, dogMesh, meshExtent(dogMesh), dogWords, () => false, DOG_ZONES), { view: [30, 12] }),
   seahorse: Object.assign(mkShape('seahorse', HORSE_DEF, HORSE_PRESETS, HORSE_TABS, seahorseMesh, meshExtent(seahorseMesh), horseWords, () => false, HORSE_ZONES), { view: [25, 10] }),
   jellyfish: Object.assign(mkShape('jellyfish', JELLY_DEF, JELLY_PRESETS, JELLY_TABS, jellyMesh, meshExtent(jellyMesh), jellyWords, () => false, JELLY_ZONES), { view: [20, 15] }),
   shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
@@ -20259,6 +20322,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   lion: 'lion lions lioness king mane big cat wild animal safari africa library statue garden lying figurine',
   deer: 'deer stag doe fawn bambi reindeer antlers buck forest woodland wild animal christmas winter figurine',
   cat: 'cat cats kitty kitten tabby feline pet sitting whiskers animal figurine ornament',
+  dog: 'dog dogs puppy pup doggy hound labrador pet sitting collar animal figurine ornament',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -20388,7 +20452,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
