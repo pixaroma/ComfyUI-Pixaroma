@@ -9785,6 +9785,27 @@ function whistleMesh() {
   add(tagMesh(new THREE.TorusGeometry(0.0055, 0.0012, 8, 24).rotateX(Math.PI / 2).translate(-0.0135, 0.0012, 0), 'foot'));   // the ring
   return centreGroup(new THREE.Group().add(g));
 }
+// BOWLING (REAL sizes: a pin 38 cm tall, 12.1 cm across its belly; a ball 21.8 cm across): the pin a closed lathe with
+// two red stripes round its neck; the ball a sphere with three finger holes (dark discs on the surface, a thumb and two
+// fingers); the set = the ten pins in their triangle (30.5 cm apart) and the ball in front of them
+const BOWLING_ZONES = 'Zones colours: yellow = the pins, red = their neck stripes, blue = the ball, purple = its finger holes.';
+const BOWLING_DEF = { kind: 'pin' };
+const BOWLING_PRESETS = [['Bowling pin', {}], ['Bowling ball', { kind: 'ball' }], ['Bowling pins and ball', { kind: 'set' }]];
+const BOWLING_TABS = [{ id: 'shape', name: 'Bowling', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['pin', 'One pin'], ['ball', 'The ball'], ['set', 'Ten pins and the ball']] }] }];
+const bowlingWords = P => P.kind === 'ball' ? 'A bowling ball with three finger holes, resting on the floor.' : P.kind === 'set' ? 'Ten bowling pins standing in their triangle, a bowling ball in front of them.' : 'A white bowling pin with two red stripes round its neck.';
+function bowlingMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.109, V2 = (r, y) => new THREE.Vector2(r, y);
+  const PIN = [[0, 0], [0.0255, 0], [0.03, 0.01], [0.045, 0.04], [0.0565, 0.08], [0.0605, 0.114], [0.057, 0.15], [0.045, 0.19], [0.03, 0.22], [0.0225, 0.24], [0.0235, 0.26], [0.03, 0.29], [0.032, 0.31], [0.03, 0.335], [0.022, 0.36], [0.012, 0.375], [0, 0.38]];
+  const pin = (x, z) => { add(tagMesh(new THREE.LatheGeometry(PIN.map(q => V2(q[0], q[1])), 40).translate(x, 0, z), 'label'));
+    for (const [y0, y1, r] of [[0.243, 0.25, 0.0233], [0.256, 0.263, 0.0237]]) add(tagMesh(new THREE.LatheGeometry([V2(r, y0), V2(r + 0.0006, y0 + 0.001), V2(r + 0.0006, y1 - 0.001), V2(r, y1)], 40).translate(x, 0, z), 'cap')); };
+  const ball = (x, z) => { add(tagMesh(new THREE.SphereGeometry(R, 48, 32).translate(x, R, z), 'glass'));
+    for (const [a, b, r] of [[0.35, -0.5, 0.0125], [-0.25, -0.2, 0.0105], [-0.25, 0.2, 0.0105]]) { const d = new THREE.Vector3(Math.sin(a), Math.cos(a), 0).applyAxisAngle(new THREE.Vector3(1, 0, 0), b).applyAxisAngle(new THREE.Vector3(0, 0, 1), -0.6).applyAxisAngle(new THREE.Vector3(1, 0, 0), 0.45).normalize();   // a thumb hole, two finger holes, the group tilted toward the viewer (on the very top they hid)
+      const h = new THREE.CylinderGeometry(r, r, 0.004, 24); h.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)); h.translate(x + d.x * (R - 0.0015), R + d.y * (R - 0.0015), z + d.z * (R - 0.0015)); add(tagMesh(h, 'liquid')); } };
+  if (P.kind === 'ball') ball(0, 0);
+  else if (P.kind === 'set') { const S = 0.305; for (let k = 0; k < 4; k++) for (let j = 0; j <= k; j++) pin(-k * S * 0.866, (j - k / 2) * S); ball(0.55, 0.06); }
+  else pin(0, 0);
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -22599,6 +22620,7 @@ const PROPS = {
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
   stamp: mkShape('stamp', STAMP_DEF, STAMP_PRESETS, STAMP_TABS, stampMesh, meshExtent(stampMesh), stampWords, () => false, STAMP_ZONES),
   whistle: mkShape('whistle', WHISTLE_DEF, WHISTLE_PRESETS, WHISTLE_TABS, whistleMesh, meshExtent(whistleMesh), whistleWords, () => false, WHISTLE_ZONES),
+  bowling: mkShape('bowling', BOWLING_DEF, BOWLING_PRESETS, BOWLING_TABS, bowlingMesh, meshExtent(bowlingMesh), bowlingWords, () => false, BOWLING_ZONES),
   paperstack: mkShape('paper stack', PAP_DEF, PAP_PRESETS, PAP_TABS, paperStackMesh, meshExtent(paperStackMesh), paperStackWords, () => false, OFFICE_ZONES),
   racket: Object.assign(mkShape('racket', RKT_DEF, RKT_PRESETS, RKT_TABS, racketMesh, meshExtent(racketMesh), racketWords, () => false, SPORT_ZONES), { view: [20, 55] }),
   bat: Object.assign(mkShape('baseball bat', BAT_DEF, BAT_PRESETS, BAT_TABS, batMesh, meshExtent(batMesh), batWords, () => false, SPORT_ZONES), { view: [25, 35] }),
@@ -23008,6 +23030,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   clipboard: 'clipboard clip board paper form checklist notes office school writing',
   stamp: 'stamp rubber stamp ink pad office seal approved post stationery',
   whistle: 'whistle coach referee sport gym pe teacher lanyard',
+  bowling: 'bowling bowling pin pins skittle ball strike alley lane sport game',
   sloth: 'sloth hanging branch upside down slow lazy rainforest jungle claws cute animal figurine stand',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
@@ -23161,7 +23184,7 @@ const CATS = [
   { id: 'lab', grp: 'story', name: 'Science lab', note: 'A microscope, test tubes in a rack, flasks and a beaker, a Bunsen burner under a tripod and a brass armillary sphere.', props: [
     ['microscope', 'Microscope', 'live'], ['testtubes', 'Test tubes', 'live'], ['flasks', 'Lab glassware', 'live'], ['bunsen', 'Bunsen burner', 'live'], ['armillary', 'Armillary sphere', 'live'], ['brain', 'Brain', 'live']] },
   { id: 'games', grp: 'story', name: 'Games', note: 'A Staunton chess set, an 8-ft pool table, a regulation dartboard with darts, cards with poker chips, and dice.', props: [
-    ['chess', 'Chess set', 'live'], ['pooltable', 'Pool table', 'live'], ['dartboard', 'Dartboard', 'live'], ['cards', 'Cards & chips', 'live'], ['dice', 'Dice', 'live'], ['puzzle', 'Puzzle pieces', 'live']] },
+    ['chess', 'Chess set', 'live'], ['pooltable', 'Pool table', 'live'], ['dartboard', 'Dartboard', 'live'], ['bowling', 'Bowling', 'live'], ['cards', 'Cards & chips', 'live'], ['dice', 'Dice', 'live'], ['puzzle', 'Puzzle pieces', 'live']] },
   { id: 'art', grp: 'story', name: 'Art studio', note: 'An A-frame easel with a stretched canvas, a palette with paint, a jar of brushes, oil paint tubes and a wooden drawing manikin.', props: [
     ['easel', 'Easel', 'live'], ['palette', 'Palette', 'live'], ['brushjar', 'Brush jar', 'live'], ['painttubes', 'Paint tubes', 'live'], ['manikin', 'Drawing manikin', 'live']] },
   { id: 'retro', grp: 'story', name: 'Retro tech', note: 'A typewriter, a rotary dial phone with a coiled cord, a CRT TV, a valve radio and a boombox with tapes.', props: [
