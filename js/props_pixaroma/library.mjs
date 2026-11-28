@@ -18359,8 +18359,11 @@ function rabbitGeo(flop) {
   // spoon-shaped with a SMOOTH width: r = 7.2 + 5.8 sin(pi t) mm along the ear (one taper read as a horn; two straight
   // tapers left corners in the outline: crystals); x squeezed 1.7 x, and CUPPED: a smaller copy 4.5 mm forward carved
   // out of the front
-  const earShape = (x, y, z, a, b, k) => { const ty = clamp((y - a[1]) / (b[1] - a[1]), 0, 1), xl = a[0] + (b[0] - a[0]) * ty, xs = xl + (x - xl) * 1.7;
-    const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], t = clamp(((xs - a[0]) * bx + (y - a[1]) * by + (z - a[2]) * bz) / (bx * bx + by * by + bz * bz), 0, 1);
+  // the squeeze centre xl follows the ear's line by PROJECTION (from y alone, the hanging ear's cup, almost level,
+  // had a 3.3 mm ledge at y 0.1: review r41)
+  const earShape = (x, y, z, a, b, k) => { const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], bb = bx * bx + by * by + bz * bz;
+    const xl = a[0] + bx * clamp(((x - a[0]) * bx + (y - a[1]) * by + (z - a[2]) * bz) / bb, 0, 1), xs = xl + (x - xl) * 1.7;
+    const t = clamp(((xs - a[0]) * bx + (y - a[1]) * by + (z - a[2]) * bz) / bb, 0, 1);
     const dx = xs - a[0] - bx * t, dy = y - a[1] - by * t, dz = z - a[2] - bz * t; return (Math.sqrt(dx * dx + dy * dy + dz * dz) - k * (0.0072 + 0.0058 * Math.sin(Math.PI * t))) / 1.7; };
   const ear = (x, y, z, a, b) => sdMax(earShape(x, y, z, a, b, 1), -earShape(x - 0.0045, y, z, [a[0], a[1] + 0.012, a[2]], b, 0.62), 0.002);
   const earUp = [[0.03, 0.088, 0.009], [0.012, 0.15, 0.019]], earDown = [[0.03, 0.088, 0.012], [0.022, 0.1, 0.05]];
