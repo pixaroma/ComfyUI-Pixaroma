@@ -6023,7 +6023,8 @@ function croissantMesh(P) {
     const aw = (0.005 + 0.027 * sw) * S * band * end, ah = (0.004 + 0.02 * sw) * S * band * end;
     for (let j = 0; j <= NV; j++) { const v = j / NV * Math.PI * 2, c = Math.cos(v), s = Math.sin(v);
       pos.push(cx + nx * aw * c, Math.max(ah * s, -ah * 0.55) + ah * 0.55, cz + nz * aw * c); } }
-  for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) { const a = i * (NV + 1) + j, b = a + NV + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  // wound so the normals point OUT (the other way round 3 % faced out and the shadow pass drew it dark: 11-28 scan)
+  for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) { const a = i * (NV + 1) + j, b = a + NV + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
   const g = new THREE.Group(); g.add(tagMesh(geo, 'glass'));
   return centreGroup(new THREE.Group().add(g));
@@ -14894,7 +14895,9 @@ function woodSpoonMesh(P) {
     return centreGroup(new THREE.Group().add(g));
   }
   const [bowl] = lbVessel([[0.0002, 0], [0.012, 0.0008], [0.022, 0.004], [0.027, 0.009], [0.028, 0.012]], 0.0045); bowl.geometry.scale(1.4, 1, 1); add(tagMesh(bowl.geometry, 'glass'));
-  add(ofLoft(50, t => { const x = -0.0365 - 0.235 * t, hw = 0.0075 - 0.0015 * Math.sin(Math.PI * Math.min(1, t * 1.6)) + (t < 0.08 ? 0.006 * (1 - t / 0.08) : 0), yc = 0.0105 - 0.004 * t; return [x, hw, yc - 0.006, yc + 0.006, hw * 0.95]; }, COL.glass, 32));
+  // ofLoft must run toward +x (run toward -x its faces came out inside out and the handle drew dark): u = 1 - t walks
+  // the same handle from its end to the bowl
+  add(ofLoft(50, t => { const u = 1 - t, x = -0.0365 - 0.235 * u, hw = 0.0075 - 0.0015 * Math.sin(Math.PI * Math.min(1, u * 1.6)) + (u < 0.08 ? 0.006 * (1 - u / 0.08) : 0), yc = 0.0105 - 0.004 * u; return [x, hw, yc - 0.006, yc + 0.006, hw * 0.95]; }, COL.glass, 32));
   return centreGroup(new THREE.Group().add(g));
 }
 // KITCHEN TONGS (12 in, about 310 long, arms 18 wide, scalloped heads 40 x 34): two steel arms joined by a spring bend
@@ -15576,7 +15579,8 @@ function handMirrorMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, oz = P.shape === 'oval' ? 0.78 : 1;
   add(tagMesh(lbRev([[0.0002, 0], [0.084, 0], [0.088, 0.004], [0.088, 0.009], [0.085, 0.012], [0.081, 0.012], [0.0795, 0.0098], [0.0002, 0.0098]], COL.glass, null, 96).geometry.scale(1, 1, oz), 'glass'));
   add(tagMesh(lbRev([[0.0796, 0.0102], [0.0002, 0.0102]], COL.liquid, null, 96).geometry.scale(1, 1, oz), 'liquid'));
-  add(ofLoft(30, t => { const x = -0.084 - 0.118 * t, hw = 0.0135 - 0.003 * Math.sin(Math.PI * t * 0.9) + 0.001 * t; return [x, hw, 0, 0.0115, 0.005]; }, COL.glass, 32));
+  // ofLoft runs toward +x (toward -x the handle came out inside out and drew dark): u = 1 - t, the same handle
+  add(ofLoft(30, t => { const u = 1 - t, x = -0.084 - 0.118 * u, hw = 0.0135 - 0.003 * Math.sin(Math.PI * u * 0.9) + 0.001 * u; return [x, hw, 0, 0.0115, 0.005]; }, COL.glass, 32));
   g.scale.setScalar(P.size === 'small' ? 0.76 : 1);
   return centreGroup(new THREE.Group().add(g));
 }
