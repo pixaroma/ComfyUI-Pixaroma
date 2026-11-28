@@ -17523,7 +17523,9 @@ const sdMin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; ret
 const sdMax = (a, b, k) => -sdMin(-a, -b, k);
 // FAST versions for new fields (Math.sqrt: Math.hypot is ~2.5 x slower in V8, props.md 32n): an ellipsoid, and a capsule
 // whose radius goes ra -> rb from a to b. The hypot sdEll / sdCap above stay as they are (the skull's mesh depends on them)
-const sdEllF = (x, y, z, cx, cy, cz, rx, ry, rz) => { const px = (x - cx) / rx, py = (y - cy) / ry, pz = (z - cz) / rz, k0 = Math.sqrt(px * px + py * py + pz * pz), k1 = Math.sqrt((px / rx) ** 2 + (py / ry) ** 2 + (pz / rz) ** 2); return k0 * (k0 - 1) / (k1 || 1e-9); };
+const sdEllF = (x, y, z, cx, cy, cz, rx, ry, rz) => { const px = (x - cx) / rx, py = (y - cy) / ry, pz = (z - cz) / rz, k0 = Math.sqrt(px * px + py * py + pz * pz), k1 = Math.sqrt((px / rx) ** 2 + (py / ry) ** 2 + (pz / rz) ** 2); return k1 ? k0 * (k0 - 1) / k1 : -Math.min(rx, ry, rz); };
+// (the exact centre answered -0, read as OUTSIDE: a grid node there left an 8-vertex speck inside the shape, the
+// giraffe's tail tuft, 11-28; every other point is unchanged)
 const sdConeF = (x, y, z, a, b, ra, rb) => { const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], t = clamp(((x - a[0]) * bx + (y - a[1]) * by + (z - a[2]) * bz) / (bx * bx + by * by + bz * bz), 0, 1);
   const dx = x - a[0] - bx * t, dy = y - a[1] - by * t, dz = z - a[2] - bz * t; return Math.sqrt(dx * dx + dy * dy + dz * dz) - (ra + (rb - ra) * t); };
 // an EXACT round cone (Inigo Quilez's: the hull of the end spheres, its side tangent to both). Use it for chains of
