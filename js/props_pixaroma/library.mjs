@@ -11666,12 +11666,12 @@ function matchboxMesh(P) {
   const ox = open ? 0.4 * L : 0, ty = t - 0.0001, th = Hs - 2 * t - 0.0002, tw = W - 2 * t - 0.0002, tl = L - 0.001, tt = 0.0006;   // the tray: 0.1 mm into the sleeve's floor, 0.3 mm under its top, 0.1 mm clear of its sides
   box.push(new THREE.BoxGeometry(tl, tt, tw).translate(ox, ty + tt / 2, 0));
   for (const s of [-1, 1]) { box.push(new THREE.BoxGeometry(tl, th, tt).translate(ox, ty + th / 2, s * (tw / 2 - tt / 2)), new THREE.BoxGeometry(tt, th, tw).translate(ox + s * (tl / 2 - tt / 2), ty + th / 2, 0)); }
-  const match = (m4) => { stick.push(new THREE.BoxGeometry(0.045, 0.002, 0.002).applyMatrix4(m4)); head.push(new THREE.SphereGeometry(0.0016, 12, 8).scale(1.35, 1, 1).translate(0.0225 + 0.0008, 0, 0).applyMatrix4(m4)); };   // centred on its stick, the head at +x (1.4 mm into it)
+  const match = (m4) => { stick.push(new THREE.BoxGeometry(0.045, 0.002, 0.002).applyMatrix4(m4)); head.push(new THREE.SphereGeometry(0.0016, 12, 8).scale(1.35, 0.9, 1).translate(0.0225 + 0.0008, 0, 0).applyMatrix4(m4)); };   // centred on its stick, the head at +x (1.4 mm into it), 2.9 mm tall (3.2 put a 0.1 mm pimple through the tray floor, r101)
   if (open) for (let layer = 0; layer < 2; layer++) { const nm = layer ? 10 : 12, p = 0.0026;
     for (let i = 0; i < nm; i++) match(new THREE.Matrix4().makeTranslation(ox - 0.0005, ty + tt + 0.001 - 0.0001 + layer * 0.0019, (i - (nm - 1) / 2) * p)); }   // the lower layer 0.1 mm into the tray's floor, the upper 0.1 mm into it, heads toward the open end, 0.4 mm inside each end wall
-  // on the table: the axis rises 0.6 mm from the stick's far end (its bottom on the table, axis 1 mm up) to the head's
-  // centre (1.6 mm up) over 45.8 mm, so the centre is 1.3 mm up and the tilt 0.75 degrees
-  if (P.loose === 'yes') for (const [x, z, a] of [[-0.005, 0.03, 0.08], [0, 0.038, Math.PI - 0.06], [0.006, 0.046, 0.1]]) match(new THREE.Matrix4().makeTranslation(x, 0.001 + 0.0225 * 0.0006 / 0.0458, z).multiply(new THREE.Matrix4().makeRotationY(a)).multiply(new THREE.Matrix4().makeRotationZ(Math.atan2(0.0006, 0.0458))));
+  // on the table: the axis rises 0.44 mm from the stick's far end (its bottom on the table, axis 1 mm up) to the head's
+  // centre (1.44 mm up) over 45.8 mm, so the centre is 1.22 mm up and the tilt 0.55 degrees
+  if (P.loose === 'yes') for (const [x, z, a] of [[-0.005, 0.03, 0.08], [0, 0.038, Math.PI - 0.06], [0.006, 0.046, 0.1]]) match(new THREE.Matrix4().makeTranslation(x, 0.001 + 0.0225 * 0.00044 / 0.0458, z).multiply(new THREE.Matrix4().makeRotationY(a)).multiply(new THREE.Matrix4().makeRotationZ(Math.atan2(0.00044, 0.0458))));
   g.add(tagMesh(tcMerge(box), 'cap'), tagMesh(tcMerge(strip), 'glass'));
   if (stick.length) g.add(tagMesh(tcMerge(stick), 'label'), tagMesh(tcMerge(head), 'foot'));
   return centreGroup(new THREE.Group().add(g));
