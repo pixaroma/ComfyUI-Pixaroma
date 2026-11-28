@@ -18001,8 +18001,77 @@ function sockOne(P, m) {
 }
 function sockMesh(P) {
   const g = new THREE.Group(); g.add(sockOne(P, 1));
-  if (P.count === 'pair') { const b = sockOne(P, -1); b.position.x = -0.1; g.add(b); }   // legs side by side 1.4 cm apart, the feet pointing away
+  // the pair: the mirrored sock 11.2 cm over, the feet pointing away (at 10 cm the two heel bulges overlapped 3.9 mm)
+  if (P.count === 'pair') { const b = sockOne(P, -1); b.position.x = -0.112; g.add(b); }
   g.rotation.y = 0.2; return centreGroup(new THREE.Group().add(g));
+}
+// OCTOPUS (a small one: the mantle 10 cm, arms about 20 cm): a bulb mantle tilted back on a low web dome scalloped
+// between the arms, two eye bumps at the front, eight tapering arms (gaTube) leaving from under the dome and lying on
+// the floor, each ending in a flat spiral curl (or a loose wave) with suckers along the inner edge of the curl
+const OCTO_ZONES = 'Zones colours: blue = the body and the arms, red = the suckers, yellow = the eyes.';
+const OCTO_DEF = { pose: 'curled' };
+const OCTO_PRESETS = [['Octopus', {}], ['Octopus, arms stretched out', { pose: 'spread' }]];
+const OCTO_TABS = [{ id: 'shape', name: 'Octopus', rows: [{ k: 'pose', l: 'Arms', type: 'choice', opts: [['curled', 'Tips curled'], ['spread', 'Stretched out']] }] }];
+const octoWords = P => P.pose === 'spread' ? 'An octopus resting on the floor, its rounded head raised, eight long arms stretched out around it in loose waves, suckers along their edges.'
+  : 'An octopus resting on the floor, its rounded head raised, eight arms spread around it, the tips curled into spirals lined with suckers.';
+// one arm: its centre line on the floor (rising under the dome), its radius by arc length s, the heading at each point
+function octoArm(th, len, curl, seed) {
+  const rnd = rng(seed), N = 90, ds = len / N, sgn = rnd() < 0.5 ? -1 : 1, wob = (rnd() - 0.5) * 2, rad = s => 0.0105 * Math.pow(1 - s, 1.1) + 0.0013, pts = [], fr = [];
+  let x = 0.012 * Math.cos(th), z = 0.012 * Math.sin(th), ph = th;
+  for (let i = 0; i <= N; i++) { const s = i / N; pts.push(new THREE.Vector3(x, rad(s) + 0.012 * Math.pow(Math.max(0, 1 - s / 0.18), 2), z)); fr.push([x, z, ph, s]);
+    // the turn per metre: a gentle S along the arm + the curl, growing as s^4 to a 8.5 mm radius at most; the curl
+    // starts after s 0.3, so the root (points 0..28, inside the body field) is the same in every pose
+    const k = wob * 18 * Math.sin(s * 7 + seed) + sgn * curl * sstep(0.3, 0.42, s) * Math.min(118, 200 * Math.pow(s, 4)); ph += k * ds; x += Math.cos(ph) * ds; z += Math.sin(ph) * ds; }
+  return { pts, rad, sgn, fr, len };
+}
+function octoArms(curl) { const out = [];
+  for (let k = 0; k < 8; k++) { const r1 = rng(k + 5), th = 0.2 + k * Math.PI / 4 + (r1() - 0.5) * 0.25, len = 0.19 + 0.04 * r1(); out.push(octoArm(th, len, curl, 11 + k * 7)); } return out; }
+// THE BODY as one field (so it blends with no seams): the mantle (a bulb + a neck, tilted back 53 degrees), the web
+// dome, two eye bumps, and each arm's root (points 0..28, s to 0.31) as tapered capsules, 6 % fatter than the arm's
+// tube up to s 0.22 (hiding the tube's start at s 0.2) and 6 % thinner by s 0.31 (inside the tube); the floor flat
+const OCTO_GEO = {};
+function octoBody() {
+  if (OCTO_GEO.body) return OCTO_GEO.body;
+  const roots = octoArms(1).map(a => { const q = [];
+    for (let i = 0; i <= 28; i += 4) { const s = i / 90, p = a.pts[i]; q.push([p.x, p.y, p.z, a.rad(s) * (1.06 - 0.12 * sstep(0.22, 0.31, s))]); }
+    // a bound for skipping the arm: its chord q0 -> q7, the fattest radius and how far the root bends off the chord
+    const c0 = q[0], c1 = q[q.length - 1], dv = Math.max(...q.map(v => sdCap(v[0], v[1], v[2], c0, c1, 0))), rm = Math.max(...q.map(v => v[3]));
+    return { q, c0, c1, out: rm + dv }; });
+  // local copies of the ellipsoid / capsule distances with Math.sqrt (Math.hypot is slow in V8: 2.5 x the build time);
+  // the shared sdEll / sdCap stay as they are, so the skull's mesh does not move
+  const ell = (x, y, z, cx, cy, cz, rx, ry, rz) => { const px = (x - cx) / rx, py = (y - cy) / ry, pz = (z - cz) / rz, k0 = Math.sqrt(px * px + py * py + pz * pz), k1 = Math.sqrt((px / rx) ** 2 + (py / ry) ** 2 + (pz / rz) ** 2); return k0 * (k0 - 1) / (k1 || 1e-9); };
+  const cone = (x, y, z, a, b, r = null) => { const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], t = clamp(((x - a[0]) * bx + (y - a[1]) * by + (z - a[2]) * bz) / (bx * bx + by * by + bz * bz), 0, 1);
+    const dx = x - a[0] - bx * t, dy = y - a[1] - by * t, dz = z - a[2] - bz * t; return Math.sqrt(dx * dx + dy * dy + dz * dz) - (r === null ? a[3] + (b[3] - a[3]) * t : r); };
+  const f = (x, y, z) => {
+    const rx = x + 0.008, ry = y - 0.02, al = -0.8 * rx + 0.6 * ry, pe = 0.6 * rx + 0.8 * ry;
+    let d = sdMin(ell(al, pe, z, 0.054, 0, 0, 0.044, 0.033, 0.033), ell(al, pe, z, 0.014, 0, 0, 0.022, 0.025, 0.026), 0.02);
+    d = sdMin(d, ell(x, y, z, 0, 0.002, 0, 0.044, 0.026, 0.044), 0.015);
+    for (const sz of [-1, 1]) d = sdMin(d, ell(x, y, z, 0.012, 0.03, sz * 0.02, 0.0095, 0.0085, 0.0085), 0.006);
+    for (const { q, c0, c1, out } of roots) {   // skip an arm that is surely farther than the smooth union can reach
+      if (cone(x, y, z, c0, c1, out) > d + 0.012) continue;
+      let a = Infinity; for (let j = 1; j < q.length; j++) a = Math.min(a, cone(x, y, z, q[j - 1], q[j])); d = sdMin(d, a, 0.012); }
+    return sdMax(d, -y, 0.004); };
+  // h 2.5 mm (2.2 took 204 ms on the first build); the grid = the body's measured box (x -0.091..0.084, y 0..0.09,
+  // z -0.077..0.070) + 3 cells of air
+  return (OCTO_GEO.body = sdNets(f, [-0.099, -0.0075, -0.085], [0.092, 0.0975, 0.078], 0.0025));
+}
+function octoMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, sk = [], V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const body = add(tagMesh(octoBody().clone(), 'glass')); body.userData.noSoft = true;
+  for (const a of octoArms(P.pose === 'spread' ? 0.3 : 1)) {
+    add(gaTube(a.pts.slice(18), t => a.rad(0.2 + 0.8 * t), 14, COL.glass, 200));   // the tube from s 0.2 (its start hidden in the body)
+    // suckers: discs in two staggered rows on the curl's inner side, from s 0.38 to the tip, spaced by the arm's thickness
+    let next = 0.38, row = 0; const len = a.len;
+    for (const [x, z, ph, s] of a.fr) { if (s < next || s > 0.97) continue; const r = a.rad(s), n = V3(-Math.sin(ph) * a.sgn, 0, Math.cos(ph) * a.sgn), up = row++ % 2 ? 0.22 : -0.22;
+      const d = new THREE.CylinderGeometry(r * 0.5, r * 0.55, r * 0.36, 12); d.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), n));
+      d.translate(x + n.x * r * 0.84, r * (1 + up), z + n.z * r * 0.84); sk.push(d); next = s + 1.25 * r / len; } }
+  add(tagMesh(tcMerge(sk), 'cap'));
+  // the eyes: a ball looking out sideways from each bump, a raised slit pupil across it
+  for (const sz of [-1, 1]) { const n = V3(0.55, 0.35, sz * 0.75).normalize(), c = V3(0.012, 0.03, sz * 0.02).addScaledVector(n, 0.0062);
+    const e = new THREE.SphereGeometry(0.0056, 20, 14); e.translate(c.x, c.y, c.z); add(tagMesh(e, 'label'));
+    // the slit's long side horizontal across the eye: a basis (x = n, z = level and square to n)
+    const hz = V3(0, 1, 0).cross(n).normalize(), pu = new THREE.BoxGeometry(0.0016, 0.0013, 0.0055); pu.applyMatrix4(new THREE.Matrix4().makeBasis(n, hz.clone().cross(n), hz)); const pc = c.clone().addScaledVector(n, 0.0052); pu.translate(pc.x, pc.y, pc.z); add(tagMesh(pu, 'label')); }
+  g.rotation.y = 0.3; return centreGroup(new THREE.Group().add(g));
 }
 function sandwichMesh(P) {
   const g = new THREE.Group();
@@ -18246,6 +18315,7 @@ const PROPS = {
   accordion: Object.assign(mkShape('accordion', ACC_DEF, ACC_PRESETS, ACC_TABS, accordionMesh, meshExtent(accordionMesh), accWords, () => false, ACC_ZONES), { view: [26, 12] }),
   saxophone: Object.assign(mkShape('saxophone', SAX_DEF, SAX_PRESETS, SAX_TABS, saxophoneMesh, meshExtent(saxophoneMesh), saxWords, () => false, SAX_ZONES), { view: [24, 8] }),
   skull: Object.assign(mkShape('skull', SKL_DEF, SKL_PRESETS, SKL_TABS, skullMesh, meshExtent(skullMesh), sklWords, () => false, SKL_ZONES), { view: [32, 10] }),
+  octopus: Object.assign(mkShape('octopus', OCTO_DEF, OCTO_PRESETS, OCTO_TABS, octoMesh, meshExtent(octoMesh), octoWords, () => false, OCTO_ZONES), { view: [25, 40] }),
   sock: Object.assign(mkShape('sock', SOCK_DEF, SOCK_PRESETS, SOCK_TABS, sockMesh, meshExtent(sockMesh), sockWords, () => false, SOCK_ZONES), { view: [20, 55] }),
   hotdog: Object.assign(mkShape('hot dog', HOTDOG_DEF, HOTDOG_PRESETS, HOTDOG_TABS, hotdogMesh, meshExtent(hotdogMesh), hotdogWords, () => false, HOTDOG_ZONES), { view: [30, 35] }),
   puzzle: Object.assign(mkShape('puzzle pieces', PUZZLE_DEF, PUZZLE_PRESETS, PUZZLE_TABS, puzzleMesh, meshExtent(puzzleMesh), puzzleWords, () => false, PUZZLE_ZONES), { view: [25, 45] }),
@@ -18653,6 +18723,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   skull: 'skull skulls skeleton bone bones head cranium jaw teeth halloween pirate spooky anatomy still life memento mori',
   tyrestack: 'tyre tyres tire tires wheel wheels rim alloy car garage rubber tread stack',
   acorn: 'acorn acorns oak nut nuts seed autumn fall forest woodland still life squirrel',
+  octopus: 'octopus octopuses octopi tentacles tentacle sea creature animal ocean marine seafood suckers',
   sock: 'sock socks pair knitted knit clothing clothes laundry wool cotton ankle crew knee high stocking',
   hotdog: 'hot dog hotdog hotdogs sausage frankfurter frank wiener bun mustard ketchup fast food street food snack',
   puzzle: 'puzzle puzzles jigsaw piece pieces game games toy toys teamwork missing piece solution',
@@ -18809,7 +18880,7 @@ const CATS = [
   { id: 'playground', grp: 'story', name: 'Playground', note: 'A swing set on chains, a slide with a ladder, a seesaw, a sandbox with a castle, bucket and spade, and a spring rider horse.', props: [
     ['swingset', 'Swing set', 'live'], ['slide', 'Slide', 'live'], ['seesaw', 'Seesaw', 'live'], ['sandbox', 'Sandbox', 'live'], ['springrider', 'Spring rider', 'live']] },
   { id: 'beach', grp: 'story', name: 'Beach', note: 'A beach parasol in the sand, a striped deck chair, a surfboard, a sandcastle with a bucket and spade, and a lifeguard chair.', props: [
-    ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live']] },
+    ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live']] },
   { id: 'site', grp: 'story', name: 'Construction', note: 'A cement mixer, a mobile scaffold tower, a pallet of bricks, a concrete road barrier and a striped road barricade.', props: [
     ['mixer', 'Cement mixer', 'live'], ['scaffold', 'Scaffold tower', 'live'], ['brickpallet', 'Pallet of bricks', 'live'], ['barrier', 'Concrete barrier', 'live'], ['barricade', 'Road barricade', 'live']] },
   { id: 'rail', grp: 'story', name: 'Railway', note: 'A section of track, a semaphore signal, a buffer stop, a platform barrow and a level crossing barrier.', props: [
