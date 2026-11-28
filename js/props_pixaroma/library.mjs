@@ -11850,8 +11850,10 @@ function stopwatchMesh(P) {
     const fr = pkRR(44, 26, 4); fr.holes.push(new THREE.Path(pkRR(40, 22, 3).getPoints(8)));
     parts.foot.push(new THREE.ExtrudeGeometry(fr, { depth: 1, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, T - 0.2, -4));   // the LCD's frame, 0.8 mm proud
     parts.label.push(new THREE.BoxGeometry(40, 0.6, 22).translate(0, T - 0.1, -4));   // the LCD
-    const edge = x => Math.abs(x) <= 9 ? -37 : -15 - Math.sqrt(22 * 22 - (Math.abs(x) - 9) ** 2);   // the top edge's z (its 22 mm corners start at |x| 9)
-    for (const [x, r] of [[-17, 4.5], [0, 3.5], [17, 4.5]]) parts.foot.push(rod(5, r).rotateX(Math.PI / 2).translate(x, T / 2, edge(x) - 1.5));   // buttons out of the top edge, 1 mm into it
+    // buttons out of the top edge, 1 mm into it, each along the edge's normal: the side ones sit on the 22 mm corners
+    // (centres at x +-9, z -15), which slope 21 degrees there; pointed straight along -z, their ends hung 1.4 mm off it
+    for (const [x, r] of [[-17, 4.5], [0, 3.5], [17, 4.5]]) { const s = Math.sign(x), u = Math.abs(x) <= 9 ? 0 : Math.asin((Math.abs(x) - 9) / 22);
+      parts.foot.push(rod(5, r).rotateX(Math.PI / 2).translate(0, T / 2, -23.5).rotateY(-s * u).translate(s * Math.min(9, Math.abs(x)), 0, -15)); }
     parts.foot.push(new THREE.TorusGeometry(5, 1.2, 8, 24).rotateX(Math.PI / 2).translate(0, 1.2, -40)); parts.foot.push(rod(8, 1.6).rotateX(Math.PI / 2).translate(0, 2, -37));   // the lanyard loop lying on the table, its post into the body
   } else { const T = 15, R = 27.5, yd = T - 0.6;
     const pr = [[0.2, 0], [24, 0], [26.5, 2], [R, 6], [27, 11], [25.5, 14], [24, T], [0.2, T]].map(([r, y]) => V2(r, y));
