@@ -11763,6 +11763,38 @@ function cassetteMesh(P) {
   for (const k in parts) if (parts[k].length) { const geo = tcMerge(parts[k]).scale(m, m, m); if (P.show === 'stand') geo.rotateX(Math.PI / 2); g.add(tagMesh(geo, k)); }   // standing: the bottom edge (+z) down, the face to +z
   return centreGroup(new THREE.Group().add(g));
 }
+// PAPER CLIPS & PUSH PINS (REAL size, in mm: a Gem clip 32 x 8.5 from 0.9 mm wire, three legs and three bends, lying
+// flat, its two ends capped; a map push pin: a 10 mm base disc, a waisted 11 mm grip, an 8 mm steel pin with a point,
+// lying on its side on the disc's rim and the grip's top, tilted to whatever its hull gives). Laid out on a grid wide
+// enough that no two touch
+const PCL_ZONES = 'Zones colours: blue = the paper clips and the pins, red = the push pins\' plastic heads.';
+const PCL_DEF = { set: 'clips' };
+const PCL_PRESETS = [['Paper clips', {}], ['Push pins', { set: 'pins' }], ['Paper clips and push pins', { set: 'mix' }]];
+const PCL_TABS = [{ id: 'shape', name: 'Clips & pins', rows: [{ k: 'set', l: 'Show', type: 'choice', opts: [['clips', 'Paper clips'], ['pins', 'Push pins'], ['mix', 'Both']] }] }];
+const deskClipsWords = P => ({ clips: 'Six steel paper clips lying on the desk.', pins: 'Four push pins with round plastic heads lying on the desk.', mix: 'Three paper clips and three push pins lying on the desk.' }[P.set]);
+function deskClipsMesh(P) {
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), wire = [], heads = [], steel = [];
+  const clip = (x, z, a) => { const pts = [], seg = (x0, z0, x1, z1) => { for (let i = 0; i <= 8; i++) pts.push(V(x0 + (x1 - x0) * i / 8, 0, z0 + (z1 - z0) * i / 8)); },
+      arc = (cx, cz, r, a0, a1) => { for (let i = 1; i < 12; i++) { const t = a0 + (a1 - a0) * i / 12; pts.push(V(cx + r * Math.cos(t), 0, cz + r * Math.sin(t))); } };
+    seg(29, -3.8, 3.8, -3.8); arc(3.8, 0, 3.8, -Math.PI / 2, -3 * Math.PI / 2); seg(3.8, 3.8, 29.2, 3.8); arc(29.2, 1.2, 2.6, Math.PI / 2, -Math.PI / 2); seg(29.2, -1.4, 8, -1.4); arc(8, 0.6, 2, -Math.PI / 2, -3 * Math.PI / 2); seg(8, 2.6, 24, 2.6);
+    const m4 = new THREE.Matrix4().makeTranslation(x, 0.45, z).multiply(new THREE.Matrix4().makeRotationY(a)).multiply(new THREE.Matrix4().makeTranslation(-16, 0, 0));
+    wire.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.45, 6, false).applyMatrix4(m4));
+    for (const q of [pts[0], pts[pts.length - 1]]) wire.push(new THREE.SphereGeometry(0.45, 8, 6).translate(q.x, q.y, q.z).applyMatrix4(m4)); };   // the outer leg's end and the inner tip, capped
+  const pin = (x, z, a) => { const pr = [[0.0005, 0], [5, 0], [5, 1.5], [3, 2], [2.6, 4], [3.2, 8], [3.5, 10], [3.2, 11], [0.0005, 11.2]].map(([r, y]) => new THREE.Vector2(r, y));
+    const hd = tcMerge(pr.slice(0, -1).map((p, i) => new THREE.LatheGeometry([p, pr[i + 1]], 24))), st = tcMerge([new THREE.CylinderGeometry(0.5, 0.5, 6.7, 10).translate(0, -3.15, 0), new THREE.CylinderGeometry(0.5, 0.05, 1.5, 10).rotateX(Math.PI).translate(0, -7.25, 0)]);   // the pin 0.2 mm into the disc, its point
+    for (const geo of [hd, st]) geo.rotateZ(-Math.PI / 2);   // the axis along +x: the disc at x 0, the grip toward +x, the pin toward -x
+    const both = tcMerge([hd.clone(), st.clone()]); both.computeBoundingBox();
+    // tilt about z until the hull rests on two points: the disc's rim and the grip's top (the lowest line under it)
+    const P0 = V(1.5, -5, 0), P1 = V(10, -3.5, 0), th = Math.atan2(P1.y - P0.y, P1.x - P0.x), m4 = new THREE.Matrix4().makeTranslation(x, 0, z).multiply(new THREE.Matrix4().makeRotationY(a)).multiply(new THREE.Matrix4().makeRotationZ(-th));
+    let lo = 1e9; const pp = both.clone().applyMatrix4(new THREE.Matrix4().makeRotationZ(-th)).attributes.position; for (let i = 0; i < pp.count; i++) lo = Math.min(lo, pp.getY(i));
+    const up = new THREE.Matrix4().makeTranslation(0, -lo, 0).multiply(m4); heads.push(hd.applyMatrix4(up)); steel.push(st.applyMatrix4(up)); };
+  if (P.set !== 'pins') { const cl = P.set === 'mix' ? [[-22, -18, 0.2], [-22, 0, -0.2], [-22, 18, 0.15]] : [[-20, -18, 0.2], [20, -18, -0.2], [-20, 0, -0.15], [20, 0, 0.2], [-20, 18, 0.2], [20, 18, -0.15]]; for (const c of cl) clip(...c); }
+  if (P.set !== 'clips') { const pl = P.set === 'mix' ? [[14, -14, 0.4], [26, 6, 2.6], [10, 20, 4.4]] : [[-15, -12, 0.3], [15, -12, 2.2], [-15, 12, 3.9], [15, 12, 5.4]]; for (const c of pl) pin(...c); }
+  const g = new THREE.Group(), m = 0.001;
+  if (wire.length) g.add(tagMesh(tcMerge(wire).scale(m, m, m), 'glass'));
+  if (heads.length) g.add(tagMesh(tcMerge(heads).scale(m, m, m), 'cap'), tagMesh(tcMerge(steel).scale(m, m, m), 'glass'));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -24748,6 +24780,7 @@ const PROPS = {
   puzzlecube: mkShape('puzzle cube', PZC_DEF, PZC_PRESETS, PZC_TABS, puzzleCubeMesh, meshExtent(puzzleCubeMesh), puzzleCubeWords, () => false, PZC_ZONES),
   kaleidoscope: mkShape('kaleidoscope', KAL_DEF, KAL_PRESETS, KAL_TABS, kaleidoscopeMesh, meshExtent(kaleidoscopeMesh), kaleidoscopeWords, () => false, KAL_ZONES),
   cassette: mkShape('cassette tape', CST_DEF, CST_PRESETS, CST_TABS, cassetteMesh, meshExtent(cassetteMesh), cassetteWords, () => false, CST_ZONES),
+  deskclips: mkShape('paper clips and push pins', PCL_DEF, PCL_PRESETS, PCL_TABS, deskClipsMesh, meshExtent(deskClipsMesh), deskClipsWords, () => false, PCL_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25322,6 +25355,7 @@ TAGS.cards = (TAGS.cards || '') + ' cards playing deck poker casino gambling chi
 TAGS.notebook = (TAGS.notebook || '') + ' diary journal notepad sketchbook';
 TAGS.book = (TAGS.book || '') + ' album'; TAGS.vinyl += ' album';
 TAGS.cassette = 'cassette tape audio mixtape music retro vintage 80s 90s walkman tape recorder';
+TAGS.deskclips = 'paperclip paperclips paper clip clips push pin pushpin thumbtack thumbtacks drawing pin office desk stationery';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -25368,7 +25402,7 @@ const CATS = [
     ['crib', 'Crib', 'live'], ['pram', 'Pram', 'live'], ['highchair', 'High chair', 'live'], ['rockinghorse', 'Rocking horse', 'live'], ['teddy', 'Teddy bear', 'live']] },
   { id: 'desk', grp: 'home', name: 'Books & desk things', note: 'Books, notebooks, pens and the small things on a desk.', props: [
     ['book', 'Book', 'live'], ['notebook', 'Notebook', 'live'], ['pen', 'Pen & pencil', 'live'], ['pencup', 'Pencil cup', 'live'],
-    ['bookends', 'Bookends', 'live'], ['magnifier', 'Magnifying glass', 'live'], ['envelope', 'Envelope', 'live'], ['sharpener', 'Pencil sharpener', 'live'], ['protractor', 'Protractor', 'live'], ['crayons', 'Crayons', 'live']] },
+    ['bookends', 'Bookends', 'live'], ['magnifier', 'Magnifying glass', 'live'], ['envelope', 'Envelope', 'live'], ['sharpener', 'Pencil sharpener', 'live'], ['protractor', 'Protractor', 'live'], ['crayons', 'Crayons', 'live'], ['deskclips', 'Clips & pins', 'live']] },
   { id: 'food', grp: 'home', name: 'Food', note: 'Still-life food at real sizes: fruit, bread, burger, pizza, sushi, eggs and cheese.', props: [
     ['fruit', 'Apple & pear', 'live'], ['citrus', 'Citrus', 'live'], ['banana', 'Banana', 'live'], ['bread', 'Bread', 'live'],
     ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'], ['broccoli', 'Broccoli', 'live'], ['pretzel', 'Pretzel', 'live'], ['popsicle', 'Ice lolly', 'live'], ['taco', 'Taco', 'live'], ['bacon', 'Bacon', 'live'],
