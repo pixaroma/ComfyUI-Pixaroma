@@ -18956,6 +18956,59 @@ function whaleMesh(P) {
   if (P.spout === 'yes') { g.add(tagMesh(G.spout.clone(), 'liquid')); for (const pts of G.jets) g.add(gaTube(pts, t => 0.0036 - 0.0018 * t, 10, COL.liquid, 24)); }
   g.rotation.y = -0.45; return centreGroup(new THREE.Group().add(g));
 }
+// ELEPHANT (a figurine 19 cm long, facing +x): one field: the body, the head, big flat ears (thin ellipsoids turned
+// back), four column legs, a thin tail with a tuft, the trunk a SMOOTH chain hanging down with its tip curled up, or
+// raised up trumpeting. Tusks are tapered tubes (own zone), eyes separate
+const ELE_ZONES = 'Zones colours: blue = the elephant, yellow = the tusks, red = the eyes.';
+const ELE_DEF = { trunk: 'down' };
+const ELE_PRESETS = [['Elephant', {}], ['Elephant, trunk up', { trunk: 'up' }]];
+const ELE_TABS = [{ id: 'shape', name: 'Elephant', rows: [{ k: 'trunk', l: 'Trunk', type: 'choice', opts: [['down', 'Hanging down'], ['up', 'Raised (trumpeting)']] }] }];
+const eleWords = P => `An elephant figurine standing on four thick legs: big flat ears, two curved tusks and a long trunk ${P.trunk === 'up' ? 'raised high, trumpeting' : 'hanging down with its tip curled'}, a thin tail.`;
+const ELE_GEO = {};
+function eleGeo(up) {
+  const key = up ? 'up' : 'down'; if (ELE_GEO[key]) return ELE_GEO[key];
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const trunk = up ? [[0.07, 0.09, 0, 0.012], [0.088, 0.1, 0, 0.0095], [0.1, 0.118, 0, 0.0078], [0.104, 0.138, 0, 0.0065], [0.098, 0.152, 0, 0.0056], [0.088, 0.156, 0, 0.005]]
+    : [[0.07, 0.085, 0, 0.012], [0.083, 0.065, 0, 0.0095], [0.088, 0.042, 0, 0.0075], [0.092, 0.024, 0, 0.0062], [0.102, 0.016, 0, 0.0055], [0.11, 0.022, 0, 0.005]];
+  const tail = [[-0.056, 0.078, 0, 0.0028], [-0.063, 0.062, 0, 0.0024], [-0.064, 0.047, 0, 0.0022]];
+  const eca = Math.cos(0.55), esa = Math.sin(0.55);
+  const ear = (x, y, z) => { const dx = x - 0.04, dy = y - 0.092, dz = z - 0.03, x1 = dx * eca - dz * esa, z1 = dx * esa + dz * eca;
+    return sdEllF(x1, dy, z1, 0, 0, 0, 0.0055, 0.027, 0.023); };   // thin front to back, turned 0.55 rad back
+  const chain = (x, y, z, P, k) => { let d = Infinity; for (let i = 1; i < P.length; i++) d = sdMin(d, sdConeF(x, y, z, P[i - 1], P[i], P[i - 1][3], P[i][3]), k); return d; };
+  // the trunk: resampled to 20 short segments along a curve, joined by a PLAIN min (5 long capsules smooth-joined
+  // bulged at every joint: beads). Points 15 mm or more outside its box skip it: they get the distance to the tight box,
+  // a lower bound always >= 15 mm, so the k 0.01 blend never sees it
+  const tcv = new THREE.CatmullRomCurve3(trunk.map(p => V3(p[0], p[1], p[2]))), TR = [], lo3 = [Infinity, Infinity, Infinity], hi3 = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i <= 20; i++) { const s = i / 20 * (trunk.length - 1), i0 = Math.min(trunk.length - 2, Math.floor(s)), r = trunk[i0][3] + (trunk[i0 + 1][3] - trunk[i0][3]) * (s - i0), p = tcv.getPoint(i / 20);
+    TR.push([p.x, p.y, p.z, r]); [p.x, p.y, p.z].forEach((v, a) => { lo3[a] = Math.min(lo3[a], v - r); hi3[a] = Math.max(hi3[a], v + r); }); }
+  const TB = TR.map((b, i) => { if (!i) return null; const a = TR[i - 1]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2 + Math.max(a[3], b[3])]; });
+  const trunkD = (x, y, z) => { const q = [x, y, z].map((v, a) => Math.max(lo3[a] - v, 0, v - hi3[a])), out = Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2]);
+    // a segment whose bounding sphere is no nearer than the best so far cannot win the min: skipped (same result)
+    if (out > 0.015) return out; let d = Infinity; for (let i = 1; i < TR.length; i++) { const B = TB[i], dx = x - B[0], dy = y - B[1], dz = z - B[2];
+      if (Math.sqrt(dx * dx + dy * dy + dz * dz) - B[3] >= d) continue; d = Math.min(d, sdConeF(x, y, z, TR[i - 1], TR[i], TR[i - 1][3], TR[i][3])); } return d; };
+  const f = (x, y, z0) => { const z = Math.abs(z0);
+    let d = sdMin(sdEllF(x, y, z, -0.005, 0.07, 0, 0.055, 0.04, 0.038), sdEllF(x, y, z, 0.052, 0.088, 0, 0.026, 0.028, 0.026), 0.02);
+    d = sdMin(d, ear(x, y, z), 0.005);
+    d = sdMin(d, trunkD(x, y, z), 0.01);
+    // legs and tail only where they can matter (else a lower bound >= 16 / 12 mm, past their blends: the trunk-up
+    // build took 172 ms)
+    if (y < 0.09) for (const lx of [0.03, -0.035]) d = sdMin(d, sdConeF(x, y, z, [lx, 0.06, 0.022], [lx, 0, 0.023], 0.0135, 0.0125), 0.01);
+    if (x < -0.04 && y > 0.026 && y < 0.093 && z < 0.016) d = sdMin(d, sdMin(chain(x, y, z, tail, 0.002), sdEllF(x, y, z, -0.0645, 0.043, 0, 0.0035, 0.005, 0.0035), 0.002), 0.003);   // the tail + its tuft
+    return sdMax(d, -y, 0.002); };
+  // bounds 8 mm round the measured mesh (x -0.068..0.115 / 0.111, y 0.119 / 0.161, z +-0.0497)
+  const body = sdNets(f, [-0.076, -0.004, -0.058], [up ? 0.119 : 0.123, up ? 0.169 : 0.127, 0.058], 0.0018);
+  const hc = V3(0.054, 0.092, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.55, 0.25, 0.8 * s).normalize(); let a = 0, b = 0.05;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
+    const c = hc.clone().addScaledVector(e, a - 0.001); return new THREE.SphereGeometry(0.003, 12, 9).translate(c.x, c.y, c.z); }));
+  // the tusks: from inside the mouth out, forward and down, the tip curving up (built every call: gaTube makes a mesh)
+  const tusks = [-1, 1].map(s => [[0.06, 0.073, 0.011], [0.075, 0.062, 0.016], [0.088, 0.06, 0.018], [0.096, 0.067, 0.017]].map(([x, y, z]) => V3(x, y, s * z)));
+  return (ELE_GEO[key] = { body, eyes, tusks });
+}
+function eleMesh(P) {
+  const G = eleGeo(P.trunk === 'up'), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'glass'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.eyes.clone(), 'cap')); for (const pts of G.tusks) g.add(gaTube(pts, t => 0.0036 * (1 - 0.75 * t), 12, COL.label, 24));
+  g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -19275,6 +19328,7 @@ const PROPS = {
   octopus: Object.assign(mkShape('octopus', OCTO_DEF, OCTO_PRESETS, OCTO_TABS, octoMesh, meshExtent(octoMesh), octoWords, () => false, OCTO_ZONES), { view: [25, 40] }),
   hedgehog: Object.assign(mkShape('hedgehog', HEDGE_DEF, HEDGE_PRESETS, HEDGE_TABS, hedgeMesh, meshExtent(hedgeMesh), hedgeWords, () => false, HEDGE_ZONES), { view: [25, 25] }),
   pig: Object.assign(mkShape('pig', PIG_DEF, PIG_PRESETS, PIG_TABS, pigMesh, meshExtent(pigMesh), pigWords, () => false, PIG_ZONES), { view: [25, 20] }),
+  elephant: Object.assign(mkShape('elephant', ELE_DEF, ELE_PRESETS, ELE_TABS, eleMesh, meshExtent(eleMesh), eleWords, () => false, ELE_ZONES), { view: [30, 15] }),
   whale: Object.assign(mkShape('whale', WHALE_DEF, WHALE_PRESETS, WHALE_TABS, whaleMesh, meshExtent(whaleMesh), whaleWords, () => false, WHALE_ZONES), { view: [30, 25] }),
   fox: Object.assign(mkShape('fox', FOX_DEF, FOX_PRESETS, FOX_TABS, foxMesh, meshExtent(foxMesh), foxWords, () => false, FOX_ZONES), { view: [30, 15] }),
   hen: Object.assign(mkShape('hen', HEN_DEF, HEN_PRESETS, HEN_TABS, henMesh, meshExtent(henMesh), henWords, () => false, HEN_ZONES), { view: [25, 15] }),
@@ -19703,6 +19757,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   octopus: 'octopus octopuses octopi tentacles tentacle sea creature animal ocean marine seafood suckers',
   hedgehog: 'hedgehog hedgehogs spines spiky prickly animal figurine garden woodland cute',
   sunflower: 'sunflower sunflowers flower flowers yellow plant potted garden summer seeds petals blossom bloom field',
+  elephant: 'elephant elephants trunk tusks ivory safari africa india zoo animal figurine statue good luck cute',
   whale: 'whale whales sea ocean animal toy figurine bath toy spout blue whale orca dolphin fish marine nursery cute',
   fox: 'fox foxes vixen cub animal figurine garden statue woodland forest bushy tail cute',
   hen: 'chicken chickens hen hens chick chicks rooster bird poultry farm animal figurine easter egg nest cute',
@@ -19826,7 +19881,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
