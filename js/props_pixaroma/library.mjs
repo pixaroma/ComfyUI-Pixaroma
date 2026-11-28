@@ -19653,6 +19653,62 @@ function horseMesh(P) {
   g.rotation.y = -0.5; if (kind === 'pony') g.scale.setScalar(0.8);
   return centreGroup(new THREE.Group().add(g));
 }
+// OWL (a figurine 16 cm tall perched on a short log, facing +x; or a HORNED owl with ear tufts): one field: an egg
+// body, a wide head (no neck), the facial disc = two shallow dishes carved round the eyes, folded wings (flat leaves
+// along the sides, round 2.8 mm edges), ear tufts (flat triangles). Coloured per vertex: feathers, the facial disc and
+// rows of chevrons on the breast. Big eyes + pupils, a hooked beak (a tapered tube) and toes gripping the log's front
+// (arcs centred on its axis, the parrot's rule) separate
+const OWL_ZONES = 'Zones colours: blue = the feathers, green = the facial disc and breast pattern, yellow = the eyes, beak and toes, purple = the pupils, red = the log.';
+const OWL_DEF = { kind: 'owl' };
+const OWL_PRESETS = [['Owl on a log', {}], ['Horned owl', { kind: 'horned' }]];
+const OWL_TABS = [{ id: 'shape', name: 'Owl', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['owl', 'Round head'], ['horned', 'Ear tufts (horned owl)']] }] }];
+const owlWords = P => `An owl figurine perched on a short log: a round egg-shaped body, ${P.kind === 'horned' ? 'a wide head with two pointed ear tufts' : 'a big round head'}, a flat facial disc round two huge round eyes, a small hooked beak, folded wings, a patterned breast and toes gripping the log.`;
+const OWL_GEO = {};
+function owlGeo(horned) {
+  const key = horned ? 'horned' : 'owl'; if (OWL_GEO[key]) return OWL_GEO[key];
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), LR = 0.012;   // the log: along z, radius 12 mm, on the floor
+  // a flat leaf (along u, across w, thick along n) with round edges: a stadium cross-section, R(t) the half-width
+  const leaf = (x, y, z, o, u, w, n, L, Rf, T) => { const ex = x - o.x, ey = y - o.y, ez = z - o.z, ea = ex * u.x + ey * u.y + ez * u.z, t = clamp(ea / L, 0, 1), eb = ex * w.x + ey * w.y + ez * w.z, en = ex * n.x + ey * n.y + ez * n.z;
+    const pa = ea - t * L, wd = Math.sqrt(pa * pa + eb * eb), q = Math.max(wd - (Rf(t) - T), 0); return Math.sqrt(q * q + en * en) - T; };
+  const frame = (uv, nv) => { const u = uv.normalize(), n = nv; n.addScaledVector(u, -n.dot(u)).normalize(); return [u, u.clone().cross(n), n]; };
+  const [wu, ww, wn] = frame(V3(-0.25, -1, 0.06), V3(0, 0, 1)), wo = V3(-0.004, 0.096, 0.0265);   // a wing, hanging from the shoulder
+  const [tu, tw, tn] = frame(V3(-0.15, 1, 0.35), V3(1, 0, 0)), to = V3(-0.001, 0.142, 0.017);   // an ear tuft
+  const EYE = [0.031, 0.124, 0.0128];
+  const parts = (x, y, z) => {
+    let d = sdMin(sdEllF(x, y, z, 0, 0.067, 0, 0.03, 0.045, 0.032), sdEllF(x, y, z, 0.004, 0.122, 0, 0.03, 0.026, 0.034), 0.015);   // body + head
+    d = sdMax(d, -(Math.sqrt((x - 0.042) ** 2 + (y - EYE[1]) ** 2 + (z - EYE[2]) ** 2) - 0.0145), 0.002);   // the facial disc: a dish round each eye
+    // a folded wing: a raised PLATE = a slightly bigger egg (3.5-4.5 mm out) cut to an oval on the side / back, the
+    // cut's step rounded by k 3.2 mm (2 cells). It follows the egg's curve (a flat leaf stood off it like a shield);
+    // a thin SHELL instead left a ~1 mm crevice against the body = saw teeth along every edge
+    const mx = (x + 0.008) / 0.026, my = (y - 0.068) / 0.034, mask = (Math.sqrt(mx * mx + my * my) - 1) * 0.026;
+    d = sdMin(d, sdMax(sdMax(sdEllF(x, y, z, -0.001, 0.066, 0, 0.0345, 0.049, 0.0365), mask, 0.0032), 0.009 - z, 0.003), 0.003);   // smooth: a plain min left a 90-degree inner crease = teeth
+    if (horned) d = sdMin(d, leaf(x, y, z, to, tu, tw, tn, 0.016, t => 0.0056 + (0.0019 - 0.0056) * t, 0.0018), 0.003);
+    return d; };
+  const f = (x, y, z0) => parts(x, y, Math.abs(z0));
+  const body = sdNets(f, [-0.044, 0.012, -0.046], [0.05, 0.172, 0.046], 0.0016), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = Math.abs(p.getZ(i));
+    const disc = x > 0.022 && Math.sqrt((x - 0.042) ** 2 + (y - EYE[1]) ** 2 + (z - EYE[2]) ** 2) < 0.0175;
+    const breast = x > 0.014 && y > 0.034 && y < 0.094 && z < 0.022 && Math.sin((y + 0.45 * z) * 430) > 0.55;   // rows of chevrons
+    const k = disc || breast ? COL.foot : COL.glass; col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  // the eyes: big balls set INTO the dishes, their fronts flush with the face (centred in front of the dish they
+  // stood 6 mm out: bug eyes); the pupils just proud of the eyes
+  const eyes = tcMerge([-1, 1].map(s => new THREE.SphereGeometry(0.0068, 16, 12).translate(0.0245, EYE[1], s * EYE[2])));
+  const pupils = tcMerge([-1, 1].map(s => new THREE.SphereGeometry(0.0036, 12, 9).translate(0.0293, EYE[1], s * EYE[2])));
+  const beak = [V3(0.029, 0.118, 0), V3(0.0355, 0.1145, 0), V3(0.0368, 0.109, 0)];   // short and thick (a long thin hook dangled)
+  // toes: three per foot over the log's front, arcs centred on its axis (radius = log + toe, minus 0.3 mm)
+  const toes = [];
+  for (const s of [-1, 1]) for (const dz of [-0.0042, 0, 0.0042]) { const pts = []; for (let k = 0; k <= 8; k++) { const a = 1.25 - 1.45 * k / 8, rr = LR + 0.0023 - 0.0008 * k / 8 - 0.0003; pts.push(V3(rr * Math.cos(a), LR + rr * Math.sin(a), s * 0.011 + dz)); } toes.push(pts); }
+  const log = new THREE.CylinderGeometry(LR, LR, 0.1, 28).rotateX(Math.PI / 2).translate(0, LR, 0);
+  return (OWL_GEO[key] = { body, eyes, pupils, beak, toes, log });
+}
+function owlMesh(P) {
+  const G = owlGeo(P.kind === 'horned'), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.eyes.clone(), 'label'), tagMesh(G.pupils.clone(), 'liquid'), tagMesh(G.log.clone(), 'cap'));
+  g.add(gaTube(G.beak, t => 0.0039 * (1 - 0.8 * t), 10, COL.label, 20));
+  for (const pts of G.toes) g.add(gaTube(pts, t => 0.0023 * (1 - 0.45 * t), 8, COL.label, 16));
+  g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -19978,6 +20034,7 @@ const PROPS = {
   cat: Object.assign(mkShape('cat', CAT_DEF, CAT_PRESETS, CAT_TABS, catMesh, meshExtent(catMesh), catWords, () => false, CAT_ZONES), { view: [30, 12] }),
   dog: Object.assign(mkShape('dog', DOG_DEF, DOG_PRESETS, DOG_TABS, dogMesh, meshExtent(dogMesh), dogWords, () => false, DOG_ZONES), { view: [30, 12] }),
   horse: Object.assign(mkShape('horse', EQUINE_DEF, EQUINE_PRESETS, EQUINE_TABS, horseMesh, meshExtent(horseMesh), equineWords, () => false, EQUINE_ZONES), { view: [30, 10] }),
+  owl: Object.assign(mkShape('owl', OWL_DEF, OWL_PRESETS, OWL_TABS, owlMesh, meshExtent(owlMesh), owlWords, () => false, OWL_ZONES), { view: [25, 10] }),
   seahorse: Object.assign(mkShape('seahorse', HORSE_DEF, HORSE_PRESETS, HORSE_TABS, seahorseMesh, meshExtent(seahorseMesh), horseWords, () => false, HORSE_ZONES), { view: [25, 10] }),
   jellyfish: Object.assign(mkShape('jellyfish', JELLY_DEF, JELLY_PRESETS, JELLY_TABS, jellyMesh, meshExtent(jellyMesh), jellyWords, () => false, JELLY_ZONES), { view: [20, 15] }),
   shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
@@ -20418,6 +20475,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   cat: 'cat cats kitty kitten tabby feline pet sitting whiskers animal figurine ornament',
   dog: 'dog dogs puppy pup doggy hound labrador pet sitting collar animal figurine ornament',
   horse: 'horse horses pony foal stallion mare unicorn horn mane farm animal fantasy figurine',
+  owl: 'owl owls owlet horned eagle bird night wise log perch woodland autumn halloween figurine',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -20547,7 +20605,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
