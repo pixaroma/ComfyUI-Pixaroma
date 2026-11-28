@@ -17680,6 +17680,50 @@ function acornMesh(P) {
   else { const a = acornOne(); a.rotation.y = -1.2; g.add(a); }   // turned side-on to the card view (it pointed at the camera)
   return centreGroup(new THREE.Group().add(g));
 }
+// PINE CONE (an open pine cone: 7 cm long, 6 cm across at the middle), the axis along +y: 90 woody scales on the
+// golden-angle spiral (137.5 deg) up a core; each a fan-shaped plate from the core with a thick rhombic end (its
+// boss), longest and most open in the middle, pointing down-out at the base and closing up toward the tip; a short
+// stalk. Lying on its side at its steady tilt (sklSettle), or standing on its base; one or three.
+const PINE_ZONES = 'Zones colours: blue = the scales, red = the thick scale ends, yellow = the core and the stalk.';
+const PINE_DEF = { count: 'one', pose: 'lying' };
+const PINE_PRESETS = [['Pine cone', {}], ['Pine cone standing', { pose: 'standing' }], ['Three pine cones', { count: 'three' }]];
+const PINE_TABS = [{ id: 'shape', name: 'Pine cone', rows: [{ k: 'count', l: 'Cones', type: 'choice', opts: [['one', 'One'], ['three', 'Three']] },
+  { k: 'pose', l: 'Pose', type: 'choice', opts: [['lying', 'Lying on its side'], ['standing', 'Standing up']] }] }];
+const pineWords = P => `${P.count === 'three' ? 'Three open pine cones' : 'An open pine cone'}: woody scales in spirals, opened out from the core, each with a thick diamond-shaped end${P.pose === 'standing' ? ', standing up on its base' : ', lying on its side'}.`;
+const PINE_GEO = {};
+function pineGeos() {   // [scales, ends, core + stalk] geometries, axis along +y, base at y 0 (made once)
+  if (PINE_GEO.g) return PINE_GEO.g;
+  const N = 90, rnd = rng(31), pl = [], ends = [], V = (x, y, z) => new THREE.Vector3(x, y, z);
+  for (let i = 0; i < N; i++) {
+    const t = (i + 0.5) / N, ph = i * 2.39996 + (rnd() - 0.5) * 0.08, y = 0.007 + 0.068 * t, L = (0.007 + 0.019 * Math.sin(Math.PI * Math.pow(t, 0.9))) * (0.92 + 0.16 * rnd());
+    // the scales open UP toward the tip, about 32 deg in the middle (5 deg made a spiky ball, sheet new_pine_v1); the
+    // base scales droop (-20 deg) so a standing cone rests on them, not on its stalk; the tip's close up to 80 deg
+    // round the core's point (at 65 deg they left an open crater on top, sheet new_pine_v2)
+    const al = deg(10 + 70 * Math.pow(t, 1.6) - 30 * Math.pow(1 - t, 4)), d = V(Math.cos(al) * Math.cos(ph), Math.sin(al), Math.cos(al) * Math.sin(ph)), tg = V(-Math.sin(ph), 0, Math.cos(ph)), nY = tg.clone().cross(d);
+    const w = x => 0.0018 + 0.0052 * Math.pow(x / L, 0.8) * (0.9 + 0.2 * rnd() * 0), s = new THREE.Shape(), M = 8;
+    s.moveTo(0, -w(0)); for (let k = 1; k <= M; k++) s.lineTo(L * k / M, -w(L * k / M)); for (let k = M; k >= 0; k--) s.lineTo(L * k / M, w(L * k / M));
+    const plate = new THREE.ExtrudeGeometry(s, { depth: 0.0012, bevelEnabled: true, bevelThickness: 0.0005, bevelSize: 0.0005, bevelSegments: 1, curveSegments: 1 });
+    plate.rotateX(Math.PI / 2);   // shape (x, y) -> (x, z): the width runs across; the depth (thickness) runs along -y
+    const m = new THREE.Matrix4().makeBasis(d, nY, tg).setPosition(0.005 * Math.cos(ph), y, 0.005 * Math.sin(ph));
+    pl.push(plate.applyMatrix4(m));
+    ends.push(new THREE.SphereGeometry(1, 10, 6).scale(0.0036, 0.0019, w(L) * 0.98).translate(L - 0.0028, -0.0008, 0).applyMatrix4(m));   // a flat shield, not a bean
+  }
+  const core = lbRev([[0.0002, 0.001], [0.0025, 0.001], [0.0025, 0.004], [0.006, 0.007], [0.0072, 0.022], [0.0068, 0.048], [0.0045, 0.072], [0.0025, 0.08], [0.0002, 0.084]], COL.label, null, 20);
+  return (PINE_GEO.g = [tcMerge(pl), tcMerge(ends), core.geometry]);
+}
+function pineOne(lying) {   // one cone; lying = its axis along +z, tipped to the steady tilt; lowest point on y 0
+  const gs = pineGeos().map(g => g.clone()), g = new THREE.Group();
+  if (lying) gs.forEach(x => x.rotateX(Math.PI / 2));
+  g.add(tagMesh(gs[0], 'glass'), tagMesh(gs[1], 'cap'), tagMesh(gs[2], 'label'));
+  if (lying) { if (PINE_GEO.tilt === undefined) PINE_GEO.tilt = sklSettle(gs); g.rotation.x = PINE_GEO.tilt; }
+  const w = new THREE.Group().add(g); g.position.y = -new THREE.Box3().setFromObject(w, true).min.y; return w;
+}
+function pineconeMesh(P) {
+  const g = new THREE.Group(), lying = P.pose !== 'standing';
+  if (P.count === 'three') [[0, 0, 0.4], [0.075, 0.03, 2.3], [0.02, 0.08, 4.4]].forEach(([x, z, ry]) => { const c = pineOne(lying); c.position.set(x, 0, z); c.rotation.y = ry; g.add(c); });
+  else { const c = pineOne(lying); c.rotation.y = -1.1; g.add(c); }
+  return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -17922,6 +17966,7 @@ const PROPS = {
   accordion: Object.assign(mkShape('accordion', ACC_DEF, ACC_PRESETS, ACC_TABS, accordionMesh, meshExtent(accordionMesh), accWords, () => false, ACC_ZONES), { view: [26, 12] }),
   saxophone: Object.assign(mkShape('saxophone', SAX_DEF, SAX_PRESETS, SAX_TABS, saxophoneMesh, meshExtent(saxophoneMesh), saxWords, () => false, SAX_ZONES), { view: [24, 8] }),
   skull: Object.assign(mkShape('skull', SKL_DEF, SKL_PRESETS, SKL_TABS, skullMesh, meshExtent(skullMesh), sklWords, () => false, SKL_ZONES), { view: [32, 10] }),
+  pinecone: Object.assign(mkShape('pine cone', PINE_DEF, PINE_PRESETS, PINE_TABS, pineconeMesh, meshExtent(pineconeMesh), pineWords, () => false, PINE_ZONES), { view: [30, 18] }),
   acorn: Object.assign(mkShape('acorn', ACORN_DEF, ACORN_PRESETS, ACORN_TABS, acornMesh, meshExtent(acornMesh), acornWords, () => false, ACORN_ZONES), { view: [30, 18] }),
   ukulele: Object.assign(mkShape('ukulele', UKE_DEF, UKE_PRESETS, UKE_TABS, ukuleleMesh, meshExtent(ukuleleMesh), ukeWords, () => false, UKE_ZONES), { view: [25, 50] }),
   compass: Object.assign(mkShape('compass', CMP_DEF, CMP_PRESETS, CMP_TABS, compassMesh, meshExtent(compassMesh), cmpWords, cmpOff, CMP_ZONES), { view: [30, 42] }),
@@ -18320,6 +18365,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   skull: 'skull skulls skeleton bone bones head cranium jaw teeth halloween pirate spooky anatomy still life memento mori',
   tyrestack: 'tyre tyres tire tires wheel wheels rim alloy car garage rubber tread stack',
   acorn: 'acorn acorns oak nut nuts seed autumn fall forest woodland still life squirrel',
+  pinecone: 'pine cone cones pinecone pinecones conifer fir spruce seed autumn fall forest woodland christmas still life',
   shower: 'shower showers outdoor pool beach rain head shower head stainless steel post column foot wash tap garden deck bathroom' };
 TAGS.cookie += ' dessert'; TAGS.chocolate += ' dessert'; TAGS.wallet += ' money cash'; TAGS.vinyl += ' retro vintage';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
@@ -18411,7 +18457,7 @@ const CATS = [
   { id: 'plants', grp: 'nature', name: 'Plants in pots', note: 'A plant grown from rules (ribs, spines, leaves in a spiral) in a pot built like the vessels.', props: [
     ['cactus', 'Cactus', 'live'], ['aloe', 'Aloe vera', 'live'], ['succulent', 'Succulent', 'live'], ['snake', 'Snake plant', 'live'], ['pot', 'Plant pot', 'live'], ['tulips', 'Tulips in a vase', 'live'], ['orchid', 'Orchid', 'live']] },
   { id: 'leaves', grp: 'nature', name: 'Leaves & grass', note: 'Single leaves (autumn leaves too), tropical leaves and grass, built from a bent midrib.', props: [
-    ['leaf', 'Leaf', 'live'], ['monstera', 'Monstera leaf', 'live'], ['tropical', 'Tropical leaf', 'live'], ['grass', 'Grass', 'live'], ['acorn', 'Acorn', 'live']] },
+    ['leaf', 'Leaf', 'live'], ['monstera', 'Monstera leaf', 'live'], ['tropical', 'Tropical leaf', 'live'], ['grass', 'Grass', 'live'], ['acorn', 'Acorn', 'live'], ['pinecone', 'Pine cone', 'live']] },
   { id: 'gems', grp: 'nature', name: 'Gems & crystals', note: 'Loose stones, not in the ground: real facets for cut gems, natural points for crystals.', props: [
     ['gem', 'Cut gem', 'live'], ['crystal', 'Crystal point', 'live'], ['dcrystal', 'Double point', 'live'], ['ccluster', 'Small cluster', 'live'], ['rawgem', 'Raw stone', 'live']] },
   { id: 'shapes', grp: 'build', name: 'Basic shapes & gears', note: 'Clean shapes for layouts and abstract scenes, with rounded edges; gears with real teeth.', props: [
