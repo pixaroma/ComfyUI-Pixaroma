@@ -10519,10 +10519,10 @@ const FPL_TABS = [{ id: 'shape', name: 'Fireplace', rows: [{ k: 'fire', l: 'Insi
 const fplWords = P => `A classic stone fireplace with a mantel shelf and a hearth${P.fire === 'lit' ? ', a log fire burning in it' : P.fire === 'logs' ? ', logs on a grate inside, not lit' : ', its firebox empty'}.`;
 function fplMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  add(sfBox(1.7, 0.05, 0.55, 0, 0, 0.1, 'foot', 0.01));   // the hearth slab (z -0.175 .. 0.375)
+  add(sfBox(1.7, 0.05, 0.55, 0, 0, 0.125, 'foot', 0.01));   // the hearth slab (z -0.15 .. 0.40, flush with the back; at -0.175 it held the fireplace 2.5 cm off the wall)
   for (const s of [-1, 1]) add(sfBox(0.35, 1.0, 0.3, s * 0.575, 0.04, 0, 'cap', 0.015));   // the pillars, 1 cm into the hearth
   add(sfBox(1.5, 0.3, 0.3, 0, 0.75, 0, 'cap', 0.015));   // the frieze over the opening (y 0.75 .. 1.05)
-  add(sfBox(1.7, 0.06, 0.38, 0, 1.04, 0.035, 'label', 0.01));   // the mantel shelf, overhanging the front by 4.5 cm
+  add(sfBox(1.7, 0.06, 0.375, 0, 1.04, 0.0375, 'label', 0.01));   // the mantel shelf (z -0.15 .. 0.225, flush with the back), overhanging the front by 7.5 cm
   add(sfBox(0.82, 0.72, 0.04, 0, 0.04, -0.13, 'liquid', 0.005));   // the firebox's back
   for (const s of [-1, 1]) add(sfBox(0.03, 0.72, 0.27, s * 0.395, 0.04, -0.01, 'liquid', 0.005));   // its sides, lining the pillars
   add(sfBox(0.82, 0.03, 0.27, 0, 0.74, -0.01, 'liquid', 0.005));   // its top, lining the frieze
