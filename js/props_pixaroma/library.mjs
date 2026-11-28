@@ -11209,7 +11209,7 @@ function habMesh() {
   add(sfBox(1.4, 1.1, 1.4, 0, 0, 0, 'foot', 0.05));   // the basket
   const fr = [];
   const rod = (A, B, r) => { const d = B.clone().sub(A); fr.push(new THREE.CylinderGeometry(r, r, d.length(), 8).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())).translate(...A.clone().add(B).multiplyScalar(0.5).toArray())); };
-  for (const x of [-1, 1]) for (const z of [-1, 1]) rod(new THREE.Vector3(x * 0.6, 1.05, z * 0.6), new THREE.Vector3(x * 0.3, 2.5, z * 0.3), 0.025);   // the burner rods, from inside the basket into the burner
+  for (const x of [-1, 1]) for (const z of [-1, 1]) rod(new THREE.Vector3(x * 0.6, 1.05, z * 0.6), new THREE.Vector3(x * 0.2, 2.5, z * 0.2), 0.025);   // the burner rods, from inside the basket into the burner (their ends 0.28 off the axis, the burner is 0.32 there; at 0.3 x 0.3 they stopped 11 cm outside it)
   fr.push(new THREE.CylinderGeometry(0.35, 0.3, 0.3, 24).translate(0, 2.55, 0));   // the burner
   for (let k = 0; k < 8; k++) { const a = 2 * Math.PI * (k + 0.5) / 8; rod(new THREE.Vector3(0.28 * Math.cos(a), 2.65, 0.28 * Math.sin(a)), new THREE.Vector3(1.3 * Math.cos(a), y0, 1.3 * Math.sin(a)), 0.015); }   // the cables, from inside the burner to the throat ring's centre line
   add(tagMesh(tcMerge(fr), 'glass'));
