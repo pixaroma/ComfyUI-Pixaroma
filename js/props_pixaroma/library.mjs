@@ -12199,7 +12199,7 @@ function petBowlMesh(P) {
   else { const W = 380, D = 220, Ht = 55, bx = 95, rb = 75;   // the stand, two holes, a steel basin hanging in each (its flange on the stand's top)
     const s = pkRR(W, D, 30); for (const x of [-bx, bx]) s.holes.push(new THREE.Path().absarc(x, 0, rb - 2, 0, 2 * Math.PI, true));
     parts.cap.push(new THREE.ExtrudeGeometry(s, { depth: Ht, bevelEnabled: false, curveSegments: 16 }).rotateX(-Math.PI / 2));
-    const basin = [[0, Ht - 46], [50, Ht - 46], [rb - 3.5, Ht - 1], [rb + 4, Ht - 1], [rb + 4, Ht + 1.5], [rb - 2.5, Ht + 1.5], [49.4, Ht - 45.2], [0, Ht - 45.2]];   // underside, the flange 1 mm into the stand's top, the basin's inside
+    const basin = [[0, Ht - 46], [49.9, Ht - 46], [72.16, Ht - 1], [rb + 4, Ht - 1], [rb + 4, Ht + 1.5], [rb - 2.5, Ht + 1.5], [49.4, Ht - 45.2], [0, Ht - 45.2]];   // underside, the flange 1 mm into the stand's top, the basin's inside
     for (const [i, x] of [[0, -bx], [1, bx]]) { parts.label.push(...loop(basin, 96).map(g => g.translate(x, 0, 0))); fill([[rb - 2.5, Ht + 1.5], [49.4, Ht - 45.2]], Ht - 45.2, Ht + 1.5, x, 0, P.fill === 'empty' ? 'empty' : i ? 'water' : 'kibble', 13 + i); } }
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]).scale(0.001, 0.001, 0.001), z));
   return centreGroup(new THREE.Group().add(g));
