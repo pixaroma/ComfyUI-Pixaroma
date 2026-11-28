@@ -20492,6 +20492,70 @@ function flamingoMesh(P) {
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
+// SNAKE (a figurine 11 cm across: coiled 2.25 turns on the floor, the inner turns riding up on the outer ones, the
+// neck rising from the middle, the head held up facing +x, a forked tongue): one tube = exact round cones along a
+// curve, from the thin tail tip (outside) to the head; its ARC LENGTH and the side of the tube (up / sideways) found
+// per vertex from the nearest segment colour it: a zig-zag down the back, or rings (a banded snake)
+// (id 'serpent', SERPENT_*: 'snake' and snakeWords are the SNAKE PLANT's, the gg lesson in props.md)
+const SERPENT_ZONES = 'Zones colours: blue = the scales, red = the dark blotches (the banded snake\'s black rings), yellow = the banded snake\'s pale rings, purple = the eyes and tongue.';
+const SERPENT_DEF = { look: 'zigzag' };
+const SERPENT_PRESETS = [['Coiled snake', {}], ['Banded snake', { look: 'bands' }]];
+const SERPENT_TABS = [{ id: 'shape', name: 'Snake', rows: [{ k: 'look', l: 'Pattern', type: 'choice', opts: [['zigzag', 'Blotches down the back'], ['bands', 'Rings (banded)']] }] }];
+const serpentWords = P => `A snake figurine coiled on the ground, its head raised in the middle with a forked tongue out, ${P.look === 'bands' ? 'its body ringed with bold bands' : 'dark blotches running down its back'}.`;
+const SERPENT_GEO = {};
+function serpentGeo(look) {
+  const bands = look === 'bands', key = bands ? 'bands' : 'zigzag'; if (SERPENT_GEO[key]) return SERPENT_GEO[key];
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), P0 = [];
+  // the coil: the tail tip outside, 2.25 turns inward, each inner turn 9 mm higher (riding on the one outside it)
+  for (let i = 0; i <= 54; i++) { const t = i / 54, th = -Math.PI / 2 + t * 2.25 * 2 * Math.PI, R = 0.044 - 0.02 * t, rb = 0.003 + 0.0065 * clamp(t / 0.3, 0, 1) ** 0.7;
+    P0.push([R * Math.cos(th), rb + 0.009 * Math.max(0, t * 2.25 - 0.9), R * Math.sin(th), rb]); }
+  P0.push([0.006, 0.03, 0.004, 0.0092], [0, 0.052, 0, 0.0088], [0.008, 0.07, 0, 0.0078], [0.02, 0.076, 0, 0.0072]);   // the neck rising from the middle
+  // (110 round cones, ~4.6 mm each: on the tightest 24 mm bend a chord sags 0.1 mm; they join seamlessly)
+  const cv = new THREE.CatmullRomCurve3(P0.map(q => V3(q[0], q[1], q[2]))), N = 110, R = [], S = [0];
+  // spaced by ARC LENGTH (getPointAt): by the curve's parameter the neck's far-apart points got ~10 mm cones = rings
+  for (let i = 0; i <= N; i++) { const u = i / N, s = cv.getUtoTmapping(u) * (P0.length - 1), i0 = Math.min(P0.length - 2, Math.floor(s)), c = cv.getPointAt(u); R.push([c.x, c.y, c.z, P0[i0][3] + (P0[i0 + 1][3] - P0[i0][3]) * (s - i0)]);
+    if (i) S.push(S[i - 1] + Math.sqrt((R[i][0] - R[i - 1][0]) ** 2 + (R[i][1] - R[i - 1][1]) ** 2 + (R[i][2] - R[i - 1][2]) ** 2)); }
+  const SB = R.map((b, i) => { if (!i) return null; const a = R[i - 1]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, Math.sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 + (b[2] - a[2]) ** 2) / 2 + Math.max(a[3], b[3])]; });
+  // (at 150 segments, testing every segment's sphere per sample took 350 ms.) Groups of 10 segments with a sphere round
+  // all of theirs: the NEAREST group is evaluated first (a tight d at once), then any group whose sphere is no
+  // nearer than d is skipped whole, then each segment's own sphere (same result: every skip is a lower bound)
+  const GS = 10, GR = [];
+  for (let g0 = 1; g0 <= N; g0 += GS) { const g1 = Math.min(N, g0 + GS - 1); let cx = 0, cy = 0, cz = 0; for (let i = g0; i <= g1; i++) { cx += SB[i][0]; cy += SB[i][1]; cz += SB[i][2]; }
+    const n = g1 - g0 + 1; cx /= n; cy /= n; cz /= n; let rr = 0; for (let i = g0; i <= g1; i++) rr = Math.max(rr, Math.sqrt((SB[i][0] - cx) ** 2 + (SB[i][1] - cy) ** 2 + (SB[i][2] - cz) ** 2) + SB[i][3]);
+    GR.push([cx, cy, cz, rr, g0, g1]); }
+  const gdist = new Float64Array(GR.length);   // (reused: an array made per sample cost more than it saved)
+  const tube = (x, y, z) => { let gb = 0, gd = Infinity; for (let k = 0; k < GR.length; k++) { const G = GR[k], v = Math.sqrt((x - G[0]) ** 2 + (y - G[1]) ** 2 + (z - G[2]) ** 2) - G[3]; gdist[k] = v; if (v < gd) { gd = v; gb = k; } }
+    let d = Infinity; const seg = G => { for (let i = G[4]; i <= G[5]; i++) { const B = SB[i], ex = x - B[0], ey = y - B[1], ez = z - B[2]; if (Math.sqrt(ex * ex + ey * ey + ez * ez) - B[3] >= d) continue; d = Math.min(d, sdRConeF(x, y, z, R[i - 1], R[i], R[i - 1][3], R[i][3])); } };
+    seg(GR[gb]); for (let k = 0; k < GR.length; k++) if (k !== gb && gdist[k] < d) seg(GR[k]); return d; };
+  const headF = (x, y, z) => sdMin(sdEllF(x, y, z, 0.029, 0.076, 0, 0.0135, 0.0068, 0.0092), sdEllF(x, y, z, 0.038, 0.0745, 0, 0.0085, 0.0052, 0.0066), 0.004);   // a wedge head + its snout
+  const f = (x, y, z) => sdMax(sdMin(tube(x, y, z), headF(x, y, z), 0.004), -y, 0.001);
+  // grid 1.7 mm: the thinnest part is the tail's tip (r 3 mm), over h x 0.87 = 1.5 mm (1.5 mm took 137-155 ms)
+  const body = sdNets(f, [-0.057, -0.003, -0.057], [0.055, 0.088, 0.057], 0.0017), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    let best = Infinity, j = 1, tt = 0;   // the nearest segment (a group whose sphere is farther than the best so far is skipped)
+    for (const G of GR) { const lb = Math.max(0, Math.sqrt((x - G[0]) ** 2 + (y - G[1]) ** 2 + (z - G[2]) ** 2) - G[3]); if (lb * lb >= best) continue;
+      for (let k = G[4]; k <= G[5]; k++) { const a = R[k - 1], b = R[k], bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], L2 = bx * bx + by * by + bz * bz, t = clamp(((x - a[0]) * bx + (y - a[1]) * by + (z - a[2]) * bz) / L2, 0, 1);
+        const ex = x - a[0] - bx * t, ey = y - a[1] - by * t, ez = z - a[2] - bz * t, d = ex * ex + ey * ey + ez * ez; if (d < best) { best = d; j = k; tt = t; } } }
+    const a = R[j - 1], b = R[j], s = S[j - 1] + tt * (S[j] - S[j - 1]), cx = a[0] + (b[0] - a[0]) * tt, cy = a[1] + (b[1] - a[1]) * tt, cz = a[2] + (b[2] - a[2]) * tt, r = a[3] + (b[3] - a[3]) * tt;
+    const onHead = headF(x, y, z) < Math.sqrt(best) - r;
+    let k = COL.glass;
+    if (bands) { const fr = (s / 0.024) % 1; k = onHead ? COL.cap : fr < 0.35 ? COL.cap : fr < 0.5 ? COL.label : fr < 0.85 ? COL.glass : COL.label; }   // black, pale, red, pale rings
+    else if (!onHead) { const tx = b[0] - a[0], tz = b[2] - a[2], tl = Math.hypot(tx, tz) || 1, lat = ((x - cx) * -tz + (z - cz) * tx) / tl / r, up = (y - cy) / r;   // across the back / up the side
+      const tri = Math.abs(((s / 0.02) % 1) - 0.5) * 2; if (up > 0 && Math.abs(lat) < 0.15 + 0.45 * tri) k = COL.cap; }   // the zig-zag (a 12 mm period broke into patches)
+    col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const hc = V3(0.032, 0.077, 0), eyes = [-1, 1].map(s => { const e = V3(0.3, 0.45, 0.84 * s).normalize(); let a = 0, b2 = 0.02;
+    for (let i = 0; i < 30; i++) { const m = (a + b2) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b2 = m; }
+    const c = hc.clone().addScaledVector(e, a - 0.0008); return new THREE.SphereGeometry(0.0019, 10, 8).translate(c.x, c.y, c.z); });
+  const tongue = [[V3(0.044, 0.0733, 0), V3(0.05, 0.0728, 0), V3(0.054, 0.0726, 0)], ...[-1, 1].map(s => [V3(0.054, 0.0726, 0), V3(0.0565, 0.0728, s * 0.0014), V3(0.0585, 0.0732, s * 0.0026)])];
+  return (SERPENT_GEO[key] = { body, eyes: tcMerge(eyes), tongue });
+}
+function serpentMesh(P) {
+  const G = serpentGeo(P.look), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
+  for (const pts of G.tongue) g.add(gaTube(pts, () => 0.0005, 6, COL.liquid, 8));
+  g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -20830,6 +20894,7 @@ const PROPS = {
   hippo: Object.assign(mkShape('hippo', HIPPO_DEF, HIPPO_PRESETS, HIPPO_TABS, hippoMesh, meshExtent(hippoMesh), hippoWords, () => false, HIPPO_ZONES), { view: [35, 15] }),
   rhino: Object.assign(mkShape('rhino', RHINO_DEF, RHINO_PRESETS, RHINO_TABS, rhinoMesh, meshExtent(rhinoMesh), rhinoWords, () => false, RHINO_ZONES), { view: [35, 12] }),
   flamingo: Object.assign(mkShape('flamingo', FLAMINGO_DEF, FLAMINGO_PRESETS, FLAMINGO_TABS, flamingoMesh, meshExtent(flamingoMesh), flamingoWords, () => false, FLAMINGO_ZONES), { view: [30, 8] }),
+  serpent: Object.assign(mkShape('serpent', SERPENT_DEF, SERPENT_PRESETS, SERPENT_TABS, serpentMesh, meshExtent(serpentMesh), serpentWords, () => false, SERPENT_ZONES), { view: [30, 25] }),
   seahorse: Object.assign(mkShape('seahorse', HORSE_DEF, HORSE_PRESETS, HORSE_TABS, seahorseMesh, meshExtent(seahorseMesh), horseWords, () => false, HORSE_ZONES), { view: [25, 10] }),
   jellyfish: Object.assign(mkShape('jellyfish', JELLY_DEF, JELLY_PRESETS, JELLY_TABS, jellyMesh, meshExtent(jellyMesh), jellyWords, () => false, JELLY_ZONES), { view: [20, 15] }),
   shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
@@ -21283,6 +21348,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   hippo: 'hippo hippos hippopotamus river horse baby hippo safari africa zoo chunky wild animal figurine',
   rhino: 'rhino rhinos rhinoceros horn horns safari africa savanna zoo heavy wild animal figurine statue garden',
   flamingo: 'flamingo flamingos pink bird one leg tropical lawn garden wading bird animal figurine',
+  serpent: 'snake snakes serpent python cobra viper coiled coral snake banded reptile tongue jungle animal figurine',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -21412,7 +21478,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
