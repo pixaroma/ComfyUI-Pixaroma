@@ -16071,6 +16071,130 @@ function yoyoMesh(P) {
   }
   return centreGroup(out);
 }
+/* ======================= SPORT 2 (11-28, metres; sizes in refs_group3.md 53-56) ======================= */
+// BOXING GLOVES (12 oz: about 30 x 14 x 12 cm): a big egg fist, a thumb along its side (+z), a cuff with a velcro strap
+// and piping round the hand opening; lying on its side, the cuff toward -x. A pair: the second turned over beside it.
+const BXGL_ZONES = 'Zones colours: blue = the (first) glove, purple = the second glove, red = the velcro straps, yellow = the piping round the cuffs.';
+const BXGL_DEF = { kind: 'pair', size: '12' };
+const BXGL_PRESETS = [['Pair of boxing gloves', {}], ['One boxing glove', { kind: 'one' }], ['Big 16 oz gloves', { size: '16' }]];
+const BXGL_TABS = [{ id: 'shape', name: 'Gloves', rows: [{ k: 'kind', l: 'How many', type: 'choice', opts: [['pair', 'A pair'], ['one', 'One glove']] }, { k: 'size', l: 'Size', type: 'choice', opts: [['12', '12 oz'], ['16', '16 oz (bigger)']] }] }];
+const boxingWords = P => `${P.kind === 'one' ? 'A boxing glove' : 'A pair of boxing gloves'} lying on ${P.kind === 'one' ? 'its side' : 'their sides'}: a big padded fist, the thumb along its side, a cuff with a velcro strap${P.size === '16' ? ', big 16 oz' : ''}.`;
+function bxGlove(zone) {
+  // the cuff axis sits at the strap's radius, so the strap and the fist both rest on the floor (at 0.054 the strap
+  // poked 3.5 mm below the fist and the whole glove floated on it)
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, yc = 0.0575;
+  const cuff = lbRev([[0.0002, 0.014], [0.034, 0.006], [0.036, 0.002], [0.04, 0], [0.047, 0], [0.05, 0.004], [0.052, 0.06], [0.054, 0.12], [0.0002, 0.135]], COL.glass, null, 48).geometry;
+  cuff.rotateZ(-Math.PI / 2).translate(-0.17, yc, 0); add(tagMesh(cuff, zone));
+  const strap = lbRev([[0.05, 0.04], [0.0565, 0.042], [0.0575, 0.1], [0.052, 0.102]], COL.cap, null, 48).geometry; strap.rotateZ(-Math.PI / 2).translate(-0.17, yc, 0); add(tagMesh(strap, 'cap'));
+  add(tagMesh(new THREE.TorusGeometry(0.0445, 0.004, 8, 40).rotateY(Math.PI / 2).translate(-0.169, yc, 0), 'label'));
+  add(tyEgg(0.095, 0.07, 0.066, 0.055, 0.07, 0, zone, 40));
+  const th = tyEgg(0.05, 0.024, 0.024, 0.025, 0.055, 0.058, zone, 28); th.rotation.y = -0.3; add(th);
+  return g;
+}
+function boxingMesh(P) {
+  const g = new THREE.Group();
+  g.add(bxGlove('glass'));
+  if (P.kind !== 'one') {
+    // the second glove turned over onto its back, tipped so its cuff comes down to the floor too, then set on the floor
+    const b = bxGlove('liquid'), t = new THREE.Group().add(b); b.rotation.x = Math.PI; b.rotation.z = -0.145;   // z turns first (Euler XYZ), so negative lowers the cuff after the flip
+    t.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(t, true);
+    t.position.set(0.03, -bb.min.y, 0.17); t.rotation.y = 0.35; g.add(t);
+  }
+  if (P.size === '16') g.scale.setScalar(1.1);
+  return centreGroup(new THREE.Group().add(g));
+}
+// SKIPPING ROPE (a 2.7 m PVC rope, 4 mm, handles 15 cm): lying in a loose loop with its two handles side by side, or
+// coiled neatly with the handles laid across the top.
+const JROP_ZONES = 'Zones colours: blue = the rope, red = the handles.';
+const JROP_DEF = { pose: 'loose' };
+const JROP_PRESETS = [['Skipping rope', {}], ['Skipping rope, coiled', { pose: 'coiled' }]];
+const JROP_TABS = [{ id: 'shape', name: 'Skipping rope', rows: [{ k: 'pose', l: 'Lying', type: 'choice', opts: [['loose', 'In a loose loop'], ['coiled', 'Coiled up']] }] }];
+const ropeWords = P => P.pose === 'coiled' ? 'A skipping rope coiled up neatly on the floor, its two handles laid across the top.' : 'A skipping rope lying in a loose loop on the floor, its two handles side by side.';
+function jrHandle(a, d, y) {
+  const geo = lbRev([[0.0002, 0], [0.008, 0], [0.011, 0.01], [0.0125, 0.08], [0.012, 0.14], [0.009, 0.15], [0.0002, 0.15]], COL.cap, null, 32).geometry;
+  geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...d).normalize()));
+  geo.translate(a[0], y, a[2]); return tagMesh(geo, 'cap');
+}
+function ropeMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, rr = 0.002, pts = [];
+  if (P.pose === 'coiled') {
+    const n = 4;
+    for (let i = 0; i <= 160; i++) { const t = i / 160, a = t * n * 2 * Math.PI; pts.push(new THREE.Vector3(0.12 * Math.sin(a) * (1 + 0.04 * Math.sin(a * 1.7)), rr + 0.003 * t * n, 0.12 * Math.cos(a))); }
+    const top = rr + 0.003 * n + rr, hy = top + 0.0125 - 0.001;
+    pts.push(new THREE.Vector3(0.04, hy, 0.13), new THREE.Vector3(0.03, hy, 0.09));
+    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 900, rr, 8), 'glass'));
+    add(jrHandle([0.03, 0, 0.09], [-0.15, 0, -0.95], hy));
+    add(jrHandle([-0.02, 0, 0.1], [0.1, 0, -0.95], hy));
+    const tail = [new THREE.Vector3(-0.02, hy, 0.1), new THREE.Vector3(-0.02, top, 0.13), new THREE.Vector3(0, rr, 0.123)];
+    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tail), 30, rr, 8), 'glass'));
+    return centreGroup(new THREE.Group().add(g));
+  }
+  const hy = 0.0125;
+  pts.push(new THREE.Vector3(-0.03, hy, 0.02), new THREE.Vector3(-0.04, rr, -0.03));
+  for (let i = 1; i < 40; i++) { const t = 0.04 + 0.92 * i / 40, a = 2 * Math.PI * t; pts.push(new THREE.Vector3(0.4 * Math.sin(a) * (1 + 0.1 * Math.sin(3 * a)), rr, -0.42 + 0.4 * Math.cos(a) * (1 + 0.08 * Math.cos(2 * a)))); }
+  pts.push(new THREE.Vector3(0.04, rr, -0.03), new THREE.Vector3(0.03, hy, 0.02));
+  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 500, rr, 8), 'glass'));
+  add(jrHandle([-0.03, 0, 0.02], [-0.2, 0, 0.98], hy));
+  add(jrHandle([0.03, 0, 0.02], [0.2, 0, 0.98], hy));
+  return centreGroup(new THREE.Group().add(g));
+}
+// BASKETBALL HOOP (portable: an 18 in rim at 3.05 m, a 54 x 33 in backboard, a 3.5 in pole on a water-filled base with
+// wheels; or an in-ground pole on a concrete pad): the rim height can be lowered for kids. The hoop faces +z.
+const HOOP_ZONES = 'Zones colours: blue = the pole and arms, purple = the backboard, red = the rim and its bracket, yellow = the net and the target square, green = the base.';
+const HOOP_DEF = { kind: 'portable', rim: 3.05 };
+const HOOP_PRESETS = [['Basketball hoop', {}], ['Kids basketball hoop', { rim: 2.3 }], ['In-ground basketball hoop', { kind: 'pole' }]];
+const HOOP_TABS = [{ id: 'shape', name: 'Hoop', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['portable', 'Portable (water base)'], ['pole', 'In-ground pole']] }, srow('rim', 'Rim height (m)', 2.3, 3.05, 0.05)] }];
+const hoopWords = P => `A${P.kind === 'pole' ? 'n in-ground' : ' portable'} basketball hoop: a backboard with a target square, an orange-style rim with a net${P.rim < 3 ? `, the rim lowered to ${P.rim.toFixed(2)} m` : ' at regulation height'}, on ${P.kind === 'pole' ? 'a straight pole' : 'a pole rising from a wheeled water base'}.`;
+function hoopMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, rim = Math.max(2.3, Math.min(3.05, P.rim)), rr = 0.2286;
+  const zb = 0.3, bb = rim - 0.15;                       // backboard plane and its bottom edge
+  let p0, p1;
+  if (P.kind === 'pole') {
+    add(sfBox(0.5, 0.06, 0.5, 0, 0, -0.45, 'foot', 0.01));
+    p0 = [0, 0.03, -0.45]; p1 = [0, rim - 0.05, -0.45];
+    add(tkRod(p0, p1, 0.05, 'glass', 20));
+  } else {
+    add(sfBox(0.81, 0.25, 1.1, 0, 0, -0.55, 'foot', 0.04));
+    for (const s of [-1, 1]) add(fsCyl(0.08, 0.05, 'x', s * 0.425, 0.08, -1.0, 'label', 24));
+    p0 = [0, 0.2, -0.25]; p1 = [0, rim - 0.1, -0.05];
+    add(tkRod(p0, p1, 0.045, 'glass', 20));
+  }
+  const zAt = y => p0[2] + (y - p0[1]) / (p1[1] - p0[1]) * (p1[2] - p0[2]);
+  for (const y of [rim - 0.3, rim - 0.1]) for (const s of [-1, 1]) add(tkRod([s * 0.03, y, zAt(y)], [s * 0.18, y + 0.05, zb - 0.01], 0.022, 'glass'));
+  add(sfBox(1.37, 0.84, 0.03, 0, bb, zb, 'liquid', 0.008));
+  for (const [w, h, x, y] of [[0.59, 0.02, 0, bb + 0.15], [0.59, 0.02, 0, bb + 0.58], [0.02, 0.45, -0.285, bb + 0.15], [0.02, 0.45, 0.285, bb + 0.15]]) add(sfBox(w, h, 0.004, x, y, zb + 0.016, 'label', 0.001));
+  add(sfBox(0.15, 0.012, 0.16, 0, rim - 0.006, zb + 0.015 + 0.08 - 0.001, 'cap', 0.003));
+  const zc = zb + 0.015 + 0.15 + rr;
+  add(tagMesh(new THREE.TorusGeometry(rr, 0.008, 10, 64).rotateX(Math.PI / 2).translate(0, rim, zc), 'cap'));
+  for (const tw of [-1, 1]) for (let i = 0; i < 12; i++) {
+    const pts = []; for (let k = 0; k <= 4; k++) { const a = i * Math.PI / 6 + tw * k * Math.PI / 12, r = rr - (rr - 0.15) * k / 4; pts.push(new THREE.Vector3(r * Math.cos(a), rim - 0.005 - k * 0.11, zc + r * Math.sin(a))); }
+    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.003, 5), 'label'));
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
+// ICE HOCKEY STICK + PUCK (senior 152 cm, a 32 cm blade at lie 5 = 135 degrees; the puck 76 x 25): lying flat on the ice,
+// the blade face down, knob tape at the top end, the puck beside the blade.
+const HOCK_ZONES = 'Zones colours: blue = the shaft, red = the blade, yellow = the knob tape, purple = the puck.';
+const HOCK_DEF = { size: 'senior', puck: 'one' };
+const HOCK_PRESETS = [['Hockey stick and puck', {}], ['Hockey stick', { puck: 'none' }], ['Junior stick and pucks', { size: 'junior', puck: 'three' }]];
+const HOCK_TABS = [{ id: 'shape', name: 'Hockey', rows: [{ k: 'size', l: 'Stick', type: 'choice', opts: [['senior', 'Senior (152 cm)'], ['junior', 'Junior (130 cm)']] }, { k: 'puck', l: 'Pucks', type: 'choice', opts: [['none', 'None'], ['one', 'One'], ['three', 'Three']] }] }];
+const hockeyWords = P => `An ice hockey stick${P.size === 'junior' ? ' (junior)' : ''} lying flat, its angled blade face down and tape round the top end${P.puck === 'one' ? ', a puck beside the blade' : P.puck === 'three' ? ', three pucks beside the blade' : ''}.`;
+function hockeyMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = P.size === 'junior' ? 0.86 : 1;
+  // built in the blade's frame on the floor: u along the blade's bottom edge (heel at 0), v across it; then turned
+  const B = new THREE.Group(), badd = m => { B.add(m); return m; };
+  const bs = new THREE.Shape(); [[0, 0.005], [0.29, 0], [0.318, 0.02], [0.31, 0.06], [0.27, 0.075], [0.06, 0.07], [0, 0.06], [-0.01, 0.02]].forEach(([u, v], i) => i ? bs.lineTo(u * k, v * k) : bs.moveTo(u * k, v * k));
+  badd(tagMesh(new THREE.ExtrudeGeometry(bs, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.001, bevelSize: 0.001, bevelSegments: 1 }).rotateX(Math.PI / 2).translate(0, 0.007, 0), 'cap'));
+  const du = Math.cos(3 * Math.PI / 4), dv = Math.sin(3 * Math.PI / 4), Ls = 1.4 * k, u0 = 0.02 * k, v0 = 0.045 * k;
+  const shaft = (len, from, zone, w, h) => { const m = sfBox(len, h, w, 0, 0, 0, zone, 0.003); m.geometry.translate(len / 2, 0, 0); m.rotation.y = -Math.atan2(dv, du); m.position.set(u0 + du * from, 0, v0 + dv * from); return m; };
+  badd(shaft(Ls, -0.03, 'glass', 0.032, 0.019));
+  badd(shaft(0.15, Ls - 0.18, 'label', 0.034, 0.0205));
+  B.rotation.y = -Math.PI / 4 + Math.atan2(dv, du) - Math.PI + Math.PI / 4;
+  g.add(B);
+  const n = P.puck === 'three' ? 3 : P.puck === 'one' ? 1 : 0;
+  for (let i = 0; i < n; i++) { const q = new THREE.Vector3(0.2 * k + i * 0.09, 0, 0.16 * k + (i % 2) * 0.05).applyEuler(B.rotation); add(fsCyl(0.0381, 0.0254, 'y', q.x, 0.0127, q.z, 'liquid', 40)); }
+  return centreGroup(new THREE.Group().add(g));
+}
 const PROPS = {
   bottle: { noun: 'bottle', DEF: B_DEF, PRESETS: mkPresets(B_DEF, B_PRESETS), TABS: B_TABS, mesh: bottleMesh, extent: bottleExtent,
     words: bottleWords, off: bottleOff, random: bottleRandom, note: (k, P) => k === 'fill' && P.top !== 'none' ? 'The bottle is closed, so the grey view cannot show the liquid. The level still goes into the prompt text and the zones picture.' : '',
@@ -16226,6 +16350,10 @@ const PROPS = {
   tapemeasure: Object.assign(mkShape('tape measure', TAPE_DEF, TAPE_PRESETS, TAPE_TABS, tapeMesh, meshExtent(tapeMesh), tapeWords, () => false, TAPE_ZONES), { view: [35, 25] }),
   grater: mkShape('box grater', GRATER_DEF, GRATER_PRESETS, GRATER_TABS, graterMesh, meshExtent(graterMesh), graterWords, () => false, GRATER_ZONES),
   colander: Object.assign(mkShape('colander', COLANDER_DEF, COLANDER_PRESETS, COLANDER_TABS, colanderMesh, meshExtent(colanderMesh), colanderWords, () => false, COLANDER_ZONES), { view: [25, 30] }),
+  boxing: mkShape('boxing gloves', BXGL_DEF, BXGL_PRESETS, BXGL_TABS, boxingMesh, meshExtent(boxingMesh), boxingWords, () => false, BXGL_ZONES),
+  skiprope: Object.assign(mkShape('skipping rope', JROP_DEF, JROP_PRESETS, JROP_TABS, ropeMesh, meshExtent(ropeMesh), ropeWords, () => false, JROP_ZONES), { view: [20, 55] }),
+  hoop: mkShape('basketball hoop', HOOP_DEF, HOOP_PRESETS, HOOP_TABS, hoopMesh, meshExtent(hoopMesh), hoopWords, () => false, HOOP_ZONES),
+  hockey: Object.assign(mkShape('hockey stick', HOCK_DEF, HOCK_PRESETS, HOCK_TABS, hockeyMesh, meshExtent(hockeyMesh), hockeyWords, () => false, HOCK_ZONES), { view: [20, 55] }),
   duck: mkShape('rubber duck', DUCK_DEF, DUCK_PRESETS, DUCK_TABS, duckMesh, meshExtent(duckMesh), duckWords, () => false, DUCK_ZONES),
   toycar: mkShape('toy car', TCAR_DEF, TCAR_PRESETS, TCAR_TABS, toyCarMesh, meshExtent(toyCarMesh), toyCarWords, () => false, TCAR_ZONES),
   spintop: mkShape('spinning top', STOP_DEF, STOP_PRESETS, STOP_TABS, spinTopMesh, meshExtent(spinTopMesh), spinTopWords, () => false, STOP_ZONES),
@@ -16619,7 +16747,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   ringlight: 'ring light selfie light influencer lighting', cstand: 'c stand century stand grip arm studio', reflector: 'reflector bounce disc 5 in 1 photography',
   ledpanel: 'led panel video light lighting studio', sandbag: 'sand bag weight studio grip', wavepodium: 'wave podium curved display plinth product',
   acrylic: 'acrylic riser block clear display perspex plexiglass', tray: 'serving tray platter ottoman tray', turntabledisp: 'turntable rotating display stand spinning product 360',
-  duck: 'rubber duck bath toy duckling yellow', toycar: 'toy car die cast wooden model kids', spintop: 'spinning top toy wooden spin',
+  boxing: 'boxing gloves glove boxer fight gym', skiprope: 'skipping rope jump rope fitness gym', hoop: 'basketball hoop basket net backboard',
+  hockey: 'hockey stick puck ice', duck: 'rubber duck bath toy duckling yellow', toycar: 'toy car die cast wooden model kids', spintop: 'spinning top toy wooden spin',
   kite: 'kite diamond tail bows wind', yoyo: 'yo-yo yoyo toy string',
   beanbag: 'bean bag beanbag chair lounger seat soft', pouf: 'pouf ottoman footstool knit seat', blanket: 'blanket throw folded fleece bedding',
   towels: 'towel towels folded rolled bath spa hotel', toiletroll: 'toilet roll paper tissue bathroom loo',
@@ -16739,7 +16868,8 @@ const CATS = [
   { id: 'camping', grp: 'story', name: 'Camping', note: 'Tent, campfire, sleeping bag, camp chair and hiking backpack at real sizes.', props: [
     ['tent', 'Tent', 'live'], ['campfire', 'Campfire', 'live'], ['sleepingbag', 'Sleeping bag', 'live'], ['campchair', 'Camp chair', 'live'], ['backpack', 'Backpack', 'live']] },
   { id: 'sport', grp: 'story', name: 'Sports gear', note: 'Rackets, baseball bat, golf club, bike helmet and yoga mat at real sizes, lying as they would.', props: [
-    ['racket', 'Racket', 'live'], ['bat', 'Baseball bat', 'live'], ['golfclub', 'Golf club', 'live'], ['helmet', 'Bike helmet', 'live'], ['yogamat', 'Yoga mat', 'live']] },
+    ['racket', 'Racket', 'live'], ['bat', 'Baseball bat', 'live'], ['golfclub', 'Golf club', 'live'], ['helmet', 'Bike helmet', 'live'], ['yogamat', 'Yoga mat', 'live'],
+    ['boxing', 'Boxing gloves', 'live'], ['skiprope', 'Skipping rope', 'live'], ['hoop', 'Basketball hoop', 'live'], ['hockey', 'Hockey stick', 'live']] },
   { id: 'party', grp: 'story', name: 'Party', note: 'Balloons, party hat, bunting, a wrapped present and confetti at real sizes.', props: [
     ['balloons', 'Balloons', 'live'], ['partyhat', 'Party hat', 'live'], ['bunting', 'Bunting', 'live'], ['present', 'Present', 'live'], ['confetti', 'Confetti cannon', 'live']] },
   { id: 'piano', grp: 'story', name: 'Piano & strings', note: 'Upright and grand piano with 88 true keys, piano bench, violin / viola / cello with a bow, music stand, metronome.', props: [
