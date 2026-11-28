@@ -19347,7 +19347,7 @@ function lionGeo(kind) {
     const hb = bxD(x, y, z, HEADB); let head = hb - 0.004;
     if (hb <= 0.022) { head = sdMin(sdEllF(x, y, z, 0.09, 0.094, 0, 0.022, 0.022, 0.021), sdEllF(x, y, z, 0.107, 0.08, 0.0068, 0.012, 0.0098, 0.0098), 0.008);
       head = sdMin(head, sdEllF(x, y, z, 0.101, 0.07, 0, 0.0095, 0.0068, 0.0088), 0.005);
-      head = sdMin(head, maned ? sdEllF(x, y, z, 0.086, 0.121, 0.021, 0.0055, 0.0075, 0.005) : sdEllF(x, y, z, 0.084, 0.117, 0.017, 0.0058, 0.0085, 0.0075), 0.003); }
+      head = sdMin(head, maned ? sdEllF(x, y, z, 0.086, 0.121, 0.021, 0.0055, 0.0075, 0.005) : sdEllF(x, y, z, 0.0845, 0.115, 0.0155, 0.0058, 0.0085, 0.0075), 0.003); }   // (the maneless ear 2.5 mm into the skull: at (0.084, 0.117, 0.017) they overlapped 0.38 mm = a ball on a thin neck, r55)
     // the mane: around the head and down the chest; locks = |noise| stretched along x (slope A x 95 x ~3 = 0.68)
     const mb = maned ? bxD(x, y, z, MANEB) : 1; let mane = mb > 0.022 ? mb - 0.007 : sdMin(sdEllF(x, y, z, 0.072, 0.091, 0, 0.026, 0.04, 0.04), sdEllF(x, y, z, 0.07, 0.06, 0, 0.024, 0.03, 0.03), 0.012);
     if (KIND !== 'tiger') mane = Math.min(mane, sdConeF(x, y, z0, tuftA, tuftB, 0.0082, 0.0062));   // the tail's tuft: a full brush along the tail (tapering to 2.8 mm it read as a snake's head)
