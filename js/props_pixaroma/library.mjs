@@ -10577,7 +10577,7 @@ function binoMesh() {
   const xc = (r, len, x, y, z, zone, seg) => add(tagMesh(new THREE.CylinderGeometry(r, r, len, seg || 32).rotateZ(Math.PI / 2).translate(x, y, z), zone));   // along x
   const prof = [[0, -0.075], [0.019, -0.075], [0.019, -0.052], [0.021, -0.05], [0.024, -0.02], [0.024, 0.05], [0.026, 0.06], [0.026, 0.075], [0, 0.075]].map(([r, t]) => new THREE.Vector2(Math.max(r, 0.001), t));
   for (const s of [-1, 1]) { add(tagMesh(new THREE.LatheGeometry(prof, 40).rotateZ(-Math.PI / 2).translate(0, yc, s * 0.033), 'cap'));   // a barrel (its eyepiece end toward -x), touching the table
-    xc(0.0195, 0.02, -0.065, yc, s * 0.033, 'foot');   // its rubber eyecup, 0.5 mm over the barrel
+    xc(0.0195, 0.018, -0.064, yc, s * 0.033, 'foot');   // its rubber eyecup, 0.5 mm over the barrel, 2 mm short of its end (flush, the two end faces flickered)
     xc(0.022, 0.002, 0.0755, yc, s * 0.033, 'glass'); xc(0.012, 0.002, -0.0755, yc, s * 0.033, 'glass'); }   // the objective lens, the eyepiece lens
   xc(0.01, 0.1, 0.0, yc, 0, 'label', 20);   // the hinge between the barrels (into both)
   add(sfBox(0.03, 0.008, 0.05, -0.035, 0.04, 0, 'label', 0.003));   // the bridge plate, into both barrels' tops
