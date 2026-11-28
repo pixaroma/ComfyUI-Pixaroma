@@ -11645,9 +11645,9 @@ function spoolMesh(P) {
     const tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cp), 200, 0.0003, 6, false), tp = tg.attributes.position;
     for (let i = 0; i < tp.count; i++) tp.setY(i, Math.max(0, tp.getY(i)));
     tg.computeVertexNormals(); add(tagMesh(tg, 'label'));   // the loose end, out past the flange and along the table
-    if (P.needle === 'yes') { const a = 2.2, el = 0.7, d = V(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)), A = V(Math.cos(a) * (rt - 0.006 * k), 0.55 * H, Math.sin(a) * (rt - 0.006 * k)), B = A.clone().addScaledVector(d, 0.038);
+    if (P.needle === 'yes') { const a = 2.2, el = 0.7, d = V(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)), A = V(Math.cos(a) * (rt - 0.005 * k), 0.55 * H, Math.sin(a) * (rt - 0.005 * k));   // the point 5k mm into the thread, clear of the barrel (6k mm reached 0.8 mm into the wood, r101)
       const q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d);
-      add(tagMesh(tcMerge([new THREE.CylinderGeometry(0.00045, 0.00045, 0.034, 8).translate(0, 0.004 + 0.017, 0), new THREE.CylinderGeometry(0.00045, 0.00005, 0.0042, 8).rotateX(Math.PI).translate(0, 0.0021, 0)]).applyQuaternion(q).translate(A.x, A.y, A.z), 'glass')); } }   // its point deep in the thread
+      add(tagMesh(tcMerge([new THREE.CylinderGeometry(0.00045, 0.00045, 0.034, 8).translate(0, 0.004 + 0.017, 0), new THREE.CylinderGeometry(0.00045, 0.00005, 0.0042, 8).translate(0, 0.0021, 0)]).applyQuaternion(q).translate(A.x, A.y, A.z), 'glass')); } }   // its point (narrow end at A; a flip had it backwards) deep in the thread
   return centreGroup(new THREE.Group().add(g));
 }
 // MATCHBOX (REAL size: a safety-match box 53 x 36 x 16 mm: a card sleeve 0.8 mm thick, open at both ends, striker strips
