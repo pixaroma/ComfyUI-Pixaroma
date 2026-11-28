@@ -19468,6 +19468,11 @@ function catGeo(tabby) {
   const tcv = new THREE.CatmullRomCurve3(tail.map(p => V3(p[0], p[1], p[2]))), TL = [], lo3 = [1, 1, 1], hi3 = [-1, -1, -1];
   for (let i = 0; i <= 24; i++) { const s = i / 24 * (tail.length - 1), i0 = Math.min(tail.length - 2, Math.floor(s)), r = tail[i0][3] + (tail[i0 + 1][3] - tail[i0][3]) * (s - i0), c = tcv.getPoint(i / 24);
     TL.push([c.x, c.y, c.z, r]); [c.x, c.y, c.z].forEach((v, a) => { lo3[a] = Math.min(lo3[a], v - r); hi3[a] = Math.max(hi3[a], v + r); }); }
+  // the tail's arc length at a point: the nearest segment + the projection on it (the tabby's rings follow it; a phase
+  // from x and z went flat along the part curled round the paws, r53)
+  const SL = [0]; for (let i = 1; i < TL.length; i++) SL.push(SL[i - 1] + Math.sqrt((TL[i][0] - TL[i - 1][0]) ** 2 + (TL[i][1] - TL[i - 1][1]) ** 2 + (TL[i][2] - TL[i - 1][2]) ** 2));
+  const tailS = (x, y, z) => { let best = Infinity, s = 0; for (let i = 1; i < TL.length; i++) { const a = TL[i - 1], b = TL[i], bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], L2 = bx * bx + by * by + bz * bz, t = clamp(((x - a[0]) * bx + (y - a[1]) * by + (z - a[2]) * bz) / L2, 0, 1);
+    const ex = x - a[0] - bx * t, ey = y - a[1] - by * t, ez = z - a[2] - bz * t, d = ex * ex + ey * ey + ez * ez; if (d < best) { best = d; s = SL[i - 1] + t * Math.sqrt(L2); } } return s; };
   const tailD = (x, y, z) => { const dx = Math.max(lo3[0] - x, 0, x - hi3[0]), dy = Math.max(lo3[1] - y, 0, y - hi3[1]), dz = Math.max(lo3[2] - z, 0, z - hi3[2]), out = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (out > 0.012) return out; let d = Infinity; for (let i = 1; i < TL.length; i++) d = Math.min(d, sdConeF(x, y, z, TL[i - 1], TL[i], TL[i - 1][3], TL[i][3])); return d; };
   // an ear: a flat TRIANGLE in its frame (along u, across w, thick along n), half-width 9 mm at the root to a 1.6 mm
@@ -19490,7 +19495,7 @@ function catGeo(tabby) {
     let k = COL.glass;
     if (q.body <= m + 1e-9 && x > 0.016 && y > 0.045 && y < 0.096 && ((y - 0.07) / 0.026) ** 2 + (z / 0.014) ** 2 < 1) k = COL.label;   // the white chest
     else if (q.head <= m + 1e-9 && x > 0.024 && y < 0.106) k = COL.label;   // the white muzzle
-    else if (tabby && q.tail <= m + 1e-9 && Math.sin((x * 0.6 + z0) * 260) > 0.35) k = COL.cap;   // rings on the tail
+    else if (tabby && q.tail <= m + 1e-9 && Math.sin(tailS(x, y, z0) * 520) > 0.35) k = COL.cap;   // rings on the tail, by arc length (12 mm apart)
     else if (tabby && q.body <= m + 1e-9 && x < 0.01 && Math.sin((y + 0.25 * x) * 330) > 0.3 && z > 0.006) k = COL.cap;   // bands across the back and sides (across the spine: constant y + x / 4)
     else if (tabby && q.head <= m + 1e-9 && y > 0.112 && x < 0.026 && z < 0.012 && Math.sin(z * 520) > 0.2) k = COL.cap;   // the 'M' lines on the brow
     col.set([k.r, k.g, k.b], i * 3); }
