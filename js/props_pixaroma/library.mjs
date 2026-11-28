@@ -12369,7 +12369,7 @@ function clapperMesh(P) {
   for (const f of [-0.25, 0.05, 0.3]) add(fsBox(W - 0.02, 0.0012, 0.003, 0, T - 0.0002, f * Dp, 'label'));
   for (const [fx, f0, f1] of [[-0.17, -0.25, 0.05], [0.17, -0.25, 0.05], [0, 0.05, 0.3]]) add(fsBox(0.003, 0.0012, (f1 - f0) * Dp, fx * W, T - 0.0002, (f0 + f1) / 2 * Dp, 'label'));
   const stripes = (addf, x0, x1, flip) => { for (let x = x0; x + ws + sh <= x1 + 1e-6; x += 2 * ws) { const pts = flip ? [[x + sh, 0], [x + sh + ws, 0], [x + ws, sh], [x, sh]] : [[x, 0], [x + ws, 0], [x + ws + sh, sh], [x + sh, sh]];
-    addf(tagMesh(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b))), { depth: 0.0008, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, T - 0.0002, 0), 'label')); } };
+    addf(tagMesh(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b))), { depth: 0.002, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, T - 0.0002, 0), 'label')); } };   // 2 mm proud so the stripes read in clay too (11-28)
   const F = new THREE.Group(), fa = m => { F.add(m); return m; }; fa(rwBox(W, T, sh, 0, 0, -sh / 2, 'glass')); stripes(fa, -W / 2 + 0.006, W / 2 - 0.006, true); F.position.set(0, 0, -Dp / 2); g.add(F);
   const S = new THREE.Group(), sa = m => { S.add(m); return m; }; sa(rwBox(W, T, sh, W / 2 - 0.008, 0, -sh / 2, 'glass')); stripes(sa, 0.004, W - 0.014, false);
   S.position.set(-W / 2 + 0.008, 0, -Dp / 2 - sh); S.rotation.y = P.clap === 'shut' ? 0 : 0.45; g.add(S);
@@ -12807,15 +12807,23 @@ function wickerMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 function grainSackMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, tied = P.top === 'tied', R = rng(93), n = sfValue(97);
-  const warp = (r, y, th) => [r > 0.05 ? r * (1 + 0.025 * n(Math.cos(th) * 3, y * 6, Math.sin(th) * 3)) + 0.0015 * Math.sin(80 * th) : r, y];
+  // 11-28 look pass: a filled flat bag is OVAL (about 47 x 36 cm), not round (it read as a jar): an elliptic cross
+  // section, the two bottom corners pushed out as soft ears, loose vertical creases, pleats gathered into a tied neck
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, tied = P.top === 'tied', R = rng(93), n = sfValue(97), ea = 1.12, eb = 0.86;
+  const ell = th => 1 / Math.sqrt((Math.cos(th) / ea) ** 2 + (Math.sin(th) / eb) ** 2), sm = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+  const warp = (r, y, th) => { if (r <= 0.05) return [r, y];
+    const round = tied ? sm((y - 0.42) / 0.16) : 0, e = 1 + (ell(th) - 1) * (1 - round);   // the gathered neck turns round again
+    const ear = 0.04 * (1 - sm(y / 0.12)) * Math.abs(Math.cos(th)) ** 10, crease = 0.006 * Math.sin(5 * th + 2.5 * n(Math.cos(th), y * 2, Math.sin(th))) * sm(y / 0.2);
+    const pleat = tied ? 0.012 * Math.sin(14 * th) * sm((y - 0.4) / 0.12) : 0;
+    return [r * e * (1 + 0.025 * n(Math.cos(th) * 3, y * 6, Math.sin(th) * 3)) + ear + crease + pleat + 0.0015 * Math.sin(80 * th), y]; };
   if (tied) { add(lbRev([[0.0002, 0], [0.16, 0], [0.2, 0.05], [0.21, 0.25], [0.19, 0.45], [0.12, 0.56], [0.045, 0.62], [0.04, 0.65], [0.0002, 0.65]], COL.cap, warp, 64));
     add(tagMesh(new THREE.TorusGeometry(0.043, 0.008, 6, 24).rotateX(Math.PI / 2).translate(0, 0.63, 0), 'glass'));
     add(lbAt(lbRev([[0.04, 0], [0.045, 0], [0.09, 0.07], [0.082, 0.072], [0.04, 0.004]], COL.cap, (r, y, th) => [r + (y > 0.03 ? 0.012 * Math.sin(9 * th) : 0), y], 54), 0, 0.645, 0)); }
   else { add(lbRev([[0.0002, 0], [0.16, 0], [0.2, 0.05], [0.21, 0.25], [0.205, 0.45], [0.215, 0.5], [0.0002, 0.53]], COL.cap, warp, 64));
-    add(tagMesh(new THREE.TorusGeometry(0.218, 0.022, 10, 64).rotateX(Math.PI / 2).translate(0, 0.498, 0), 'cap'));
+    const cuff = []; for (let j = 0; j < 128; j++) { const th = 2 * Math.PI * j / 128, rc = 0.218 * ell(th) * (1 + 0.02 * n(Math.cos(th) * 3, 3, Math.sin(th) * 3)); cuff.push(fmV(rc * Math.cos(th), 0.498 + 0.01 * Math.sin(3 * th + 1) + 0.005 * Math.sin(7 * th), rc * Math.sin(th))); }
+    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cuff, true), 256, 0.022, 10, true), 'cap'));   // the rolled-down top, a little wavy
     const k = new THREE.OctahedronGeometry(1, 0).scale(0.0045, 0.003, 0.003), mats = [], e = new THREE.Euler();
-    for (let i = 0; i < 1500; i++) { const a = R() * 6.283, rr = Math.sqrt(R()) * 0.19; e.set(R() * 6.3, R() * 6.3, R() * 6.3); mats.push(new THREE.Matrix4().compose(fmV(rr * Math.cos(a), 0.5 + 0.03 * (1 - rr / 0.215) + 0.001, rr * Math.sin(a)), new THREE.Quaternion().setFromEuler(e), fmV(1, 1, 1))); }
+    for (let i = 0; i < 1700; i++) { const a = R() * 6.283, rr = Math.sqrt(R()) * 0.19; e.set(R() * 6.3, R() * 6.3, R() * 6.3); mats.push(new THREE.Matrix4().compose(fmV(rr * Math.cos(a) * ea, 0.5 + 0.03 * (1 - rr / 0.215) + 0.001, rr * Math.sin(a) * eb), new THREE.Quaternion().setFromEuler(e), fmV(1, 1, 1))); }
     add(ptScatter(k, mats, 'label'));
     if (P.scoop === 'yes') { const Sc = new THREE.Group(), [bw] = lbVessel([[0.0002, 0], [0.04, 0], [0.055, 0.05]], 0.003); Sc.add(tagMesh(bw.geometry, 'glass')); Sc.add(tagMesh(new THREE.CylinderGeometry(0.012, 0.014, 0.16, 12, 6).translate(0, 0.08, 0).rotateZ(-1.2).translate(0.045, 0.035, 0), 'label'));
       Sc.position.set(-0.05, 0.505, 0.02); Sc.rotation.set(0.35, 0.6, 0.25); g.add(Sc); } }
@@ -14919,7 +14927,8 @@ const PROPS = {
   alarmclock: mkShape('alarm clock', CLK_DEF, CLK_PRESETS, CLK_TABS, clockMesh, meshExtent(clockMesh), clockWords, () => false, BED_ZONES),
   photoframe: mkShape('photo frame', PF_DEF, PF_PRESETS, PF_TABS, frameMesh, meshExtent(frameMesh), frameWords, () => false, BED_ZONES),
   sunglasses: mkShape('sunglasses', SUN_DEF, SUN_PRESETS, SUN_TABS, glassesMesh, meshExtent(glassesMesh), glassesWords, () => false, WEAR_ZONES),
-  watch: mkShape('wristwatch', WCH_DEF, WCH_PRESETS, WCH_TABS, watchMesh, meshExtent(watchMesh), watchWords, () => false, WEAR_ZONES),
+  // from above (11-28 look pass): at the default low view the cushion filled the card and the dial was not seen
+  watch: Object.assign(mkShape('wristwatch', WCH_DEF, WCH_PRESETS, WCH_TABS, watchMesh, meshExtent(watchMesh), watchWords, () => false, WEAR_ZONES), { view: [25, 45] }),
   rainumbrella: mkShape('umbrella', RAIN_DEF, RAIN_PRESETS, RAIN_TABS, rainUmbrellaMesh, meshExtent(rainUmbrellaMesh), rainUmbrellaWords, () => false, WEAR_ZONES),
   cap: mkShape('cap', CAP_DEF, CAP_PRESETS, CAP_TABS, capMesh, meshExtent(capMesh), capWords, () => false, WEAR_ZONES),
   bag: mkShape('bag', BAG_DEF, BAG_PRESETS, BAG_TABS, bagMesh, meshExtent(bagMesh), bagWords, () => false, WEAR_ZONES),
@@ -15055,7 +15064,8 @@ const PROPS = {
   bufferstop: mkShape('buffer stop', BFS_DEF, BFS_PRESETS, BFS_TABS, bufferStopMesh, meshExtent(bufferStopMesh), bufferStopWords, () => false, RAIL_ZONES),
   platbarrow: mkShape('platform barrow', BRW_DEF, BRW_PRESETS, BRW_TABS, platBarrowMesh, meshExtent(platBarrowMesh), platBarrowWords, () => false, RAIL_ZONES),
   crossbarrier: mkShape('level crossing barrier', LXB_DEF, LXB_PRESETS, LXB_TABS, crossBarrierMesh, meshExtent(crossBarrierMesh), crossBarrierWords, () => false, RAIL_ZONES),
-  clapper: mkShape('clapperboard', CLP_DEF, CLP_PRESETS, CLP_TABS, clapperMesh, meshExtent(clapperMesh), clapperWords, () => false, CINEMA_ZONES),
+  // from above (11-28 look pass): it lies face up, so the low card view showed a flat plank
+  clapper: Object.assign(mkShape('clapperboard', CLP_DEF, CLP_PRESETS, CLP_TABS, clapperMesh, meshExtent(clapperMesh), clapperWords, () => false, CINEMA_ZONES), { view: [25, 55] }),
   dirchair: mkShape("director's chair", DCH_DEF, DCH_PRESETS, DCH_TABS, dirChairMesh, meshExtent(dirChairMesh), dirChairWords, () => false, CINEMA_ZONES),
   filmcamera: mkShape('film camera', FCM_DEF, FCM_PRESETS, FCM_TABS, filmCameraMesh, meshExtent(filmCameraMesh), filmCameraWords, () => false, CINEMA_ZONES),
   spotlight: mkShape('spotlight', SPT_DEF, SPT_PRESETS, SPT_TABS, spotlightMesh, meshExtent(spotlightMesh), spotlightWords, () => false, CINEMA_ZONES),
