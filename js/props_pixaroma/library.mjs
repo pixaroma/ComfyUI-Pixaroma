@@ -10219,6 +10219,33 @@ function subMesh(P) {
   }
   return centreGroup(new THREE.Group().add(g));
 }
+// LIGHTHOUSE (REAL size: a tower 20 m tall by default on a 1 m plinth, 5.6 m across at the foot, 3.6 m under the
+// gallery): five tower bands in two zones (stripes, or all one colour), a door, small windows, the gallery deck with a
+// railing, the watch room, the glass lantern with mullions and its lamp, a cone roof with a ball and a vane spike
+const LH_ZONES = 'Zones colours: red = the stripes, the watch room and the roof, purple = the bands between the stripes, green = the plinth, door, windows, gallery and railing, blue = the lantern glass, yellow = the lamp and the vane.';
+const LH_DEF = { h: 20, bands: 'yes' };
+const LH_PRESETS = [['Lighthouse', {}], ['Plain lighthouse', { bands: 'no' }], ['Small lighthouse', { h: 10 }]];
+const LH_TABS = [{ id: 'shape', name: 'Lighthouse', rows: [srow('h', 'Tower height (m)', 8, 40, 1, { nice: [14, 28] }), { k: 'bands', l: 'Stripes', type: 'choice', opts: [['yes', 'Wide stripes'], ['no', 'One colour']] }] }];
+const lhWords = P => `A lighthouse ${P.h} m tall: a tapered round tower${P.bands === 'yes' ? ' painted in wide stripes' : ''} with a door and small windows, a gallery with a railing, a glass lantern room with its lamp, a cone roof with a vane.`;
+function lhMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, T = 1 + P.h, r = y => 2.8 - (y - 1) * (1.0 / (T - 1)), N = 5, hb = (T - 1) / N;
+  add(tagMesh(new THREE.CylinderGeometry(3.6, 3.8, 1.0, 48).translate(0, 0.5, 0), 'foot'));   // the plinth
+  for (let i = 0; i < N; i++) { const y0 = 1 + i * hb; add(tagMesh(new THREE.CylinderGeometry(r(y0 + hb), r(y0), hb + (i < N - 1 ? 0.02 : 0), 48).translate(0, y0 + hb / 2 + (i < N - 1 ? 0.01 : 0), 0), P.bands === 'yes' && i % 2 ? 'liquid' : 'cap')); }   // the tower bands (2 cm overlaps)
+  add(sfBox(1.0, 2.1, 0.3, 0, 0.98, r(2) + 0.04, 'foot', 0.05));   // the door, its back inside the tower
+  for (const [y, a] of [[0.3, 0], [0.55, 2.2], [0.78, 4.2]]) { const yy = 1 + (T - 1) * y, rr = r(yy + 0.4); add(tagMesh(new THREE.BoxGeometry(0.5, 0.8, 0.2).translate(0, yy + 0.4, rr).rotateY(a), 'foot')); }   // small windows round the tower, half sunk
+  add(tagMesh(new THREE.CylinderGeometry(2.6, 2.6, 0.3, 48).translate(0, T + 0.13, 0), 'foot'));   // the gallery deck (2 cm into the tower's top)
+  for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; add(tagMesh(new THREE.CylinderGeometry(0.035, 0.035, 1.02, 8).translate(2.5 * Math.cos(a), T + 0.27 + 0.51, 2.5 * Math.sin(a)), 'foot')); }   // railing posts
+  for (const y of [T + 0.75, T + 1.25]) add(tagMesh(new THREE.TorusGeometry(2.5, 0.04, 8, 64).rotateX(Math.PI / 2).translate(0, y, 0), 'foot'));   // its two rails
+  add(tagMesh(new THREE.CylinderGeometry(1.5, 1.5, 1.2, 40).translate(0, T + 0.87, 0), 'cap'));   // the watch room
+  add(tagMesh(new THREE.CylinderGeometry(1.3, 1.3, 2.2, 40).translate(0, T + 2.55, 0), 'glass'));   // the lantern glass
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; add(tagMesh(new THREE.CylinderGeometry(0.05, 0.05, 2.22, 8).translate(1.3 * Math.cos(a), T + 2.55, 1.3 * Math.sin(a)), 'foot')); }   // its mullions, half in the glass
+  add(tagMesh(new THREE.SphereGeometry(0.5, 24, 16).translate(0, T + 2.5, 0), 'label'));   // the lamp (inside the glass)
+  add(tagMesh(new THREE.CylinderGeometry(0.15, 1.7, 1.4, 40).translate(0, T + 4.32, 0), 'cap'));   // the cone roof, 3 cm onto the glass
+  add(tagMesh(new THREE.SphereGeometry(0.25, 16, 12).translate(0, T + 5.1, 0), 'label'));   // the ball
+  add(tagMesh(new THREE.CylinderGeometry(0.04, 0.04, 1.1, 8).translate(0, T + 5.75, 0), 'label'));   // the vane spike
+  add(sfBox(0.5, 0.25, 0.03, 0.25, T + 5.85, 0, 'label', 0.01));   // the vane
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -23186,6 +23213,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  lighthouse: mkShape('lighthouse', LH_DEF, LH_PRESETS, LH_TABS, lhMesh, meshExtent(lhMesh), lhWords, () => false, LH_ZONES),
   crane: mkShape('tower crane', CRANE_DEF, CRANE_PRESETS, CRANE_TABS, craneMesh, meshExtent(craneMesh), craneWords, () => false, CRANE_ZONES),
   ufo: mkShape('flying saucer', UFO_DEF, UFO_PRESETS, UFO_TABS, ufoMesh, meshExtent(ufoMesh), ufoWords, () => false, UFO_ZONES),
   submarine: mkShape('submarine', SUB_DEF, SUB_PRESETS, SUB_TABS, subMesh, meshExtent(subMesh), subWords, () => false, SUB_ZONES),
@@ -23615,6 +23643,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   boat: 'boat rowing boat rowboat dinghy oars canoe paddle kayak lake river wooden boat trestles',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  lighthouse: 'lighthouse light house beacon coast sea tower lantern harbour harbor nautical lamp',
   crane: 'crane tower crane construction building site lifting hook jib lattice tall',
   ufo: 'ufo flying saucer alien spaceship spacecraft space ship sci-fi science fiction disc landed extraterrestrial mothership',
   submarine: 'submarine sub submersible underwater ocean sea deep sea navy military research vessel u-boat',
@@ -23766,8 +23795,8 @@ const CATS = [
     ['piano', 'Piano', 'live'], ['pianobench', 'Piano bench', 'live'], ['violin', 'Violin', 'live'], ['musicstand', 'Music stand', 'live'], ['metronome', 'Metronome', 'live']] },
   { id: 'holiday', grp: 'story', name: 'Holidays', note: 'Christmas tree, snowman, pumpkin, wreath and Easter basket at real sizes.', props: [
     ['xmastree', 'Christmas tree', 'live'], ['snowman', 'Snowman', 'live'], ['pumpkin', 'Pumpkin', 'live'], ['skull', 'Skull', 'live'], ['wreath', 'Wreath', 'live'], ['easter', 'Easter basket', 'live']] },
-  { id: 'boats', grp: 'story', name: 'Boats & nautical', note: 'Rowing boat and canoe on trestles, sailing dinghy, submarine, life ring, anchor and ship wheel at real sizes.', props: [
-    ['boat', 'Boat', 'live'], ['sailboat', 'Sailing dinghy', 'live'], ['submarine', 'Submarine', 'live'], ['lifering', 'Life ring', 'live'], ['anchor', 'Anchor', 'live'], ['shipwheel', 'Ship wheel', 'live']] },
+  { id: 'boats', grp: 'story', name: 'Boats & nautical', note: 'Rowing boat, canoe and kayak on trestles, sailing dinghy, submarine, life ring, anchor, ship wheel and a lighthouse at real sizes.', props: [
+    ['boat', 'Boat', 'live'], ['sailboat', 'Sailing dinghy', 'live'], ['submarine', 'Submarine', 'live'], ['lifering', 'Life ring', 'live'], ['anchor', 'Anchor', 'live'], ['shipwheel', 'Ship wheel', 'live'], ['lighthouse', 'Lighthouse', 'live']] },
   { id: 'lab', grp: 'story', name: 'Science lab', note: 'A microscope, test tubes in a rack, flasks and a beaker, a Bunsen burner under a tripod and a brass armillary sphere.', props: [
     ['microscope', 'Microscope', 'live'], ['testtubes', 'Test tubes', 'live'], ['flasks', 'Lab glassware', 'live'], ['bunsen', 'Bunsen burner', 'live'], ['armillary', 'Armillary sphere', 'live'], ['brain', 'Brain', 'live']] },
   { id: 'games', grp: 'story', name: 'Games', note: 'A Staunton chess set, an 8-ft pool table, a regulation dartboard with darts, cards with poker chips, and dice.', props: [
