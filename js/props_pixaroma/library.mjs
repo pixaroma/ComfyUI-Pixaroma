@@ -17645,6 +17645,41 @@ function tirOne(wheel) {
   }
   return g;
 }
+// ACORN (an English oak acorn: the nut 26 mm long and 16 mm wide in a cap 20 mm across, with a short stalk), built
+// along +z (stalk end at 0) so it lies on its side, then tipped to the steady tilt (sklSettle: the cap's edge and the
+// nut's side on the floor); the cap's scales = rows of tiles, each raised toward its top edge, offset half a tile per row
+const ACORN_ZONES = 'Zones colours: blue = the nut, red = the cap, yellow = the stalk.';
+const ACORN_DEF = { count: 'one' };
+const ACORN_PRESETS = [['Acorn', {}], ['Three acorns', { count: 'three' }]];
+const ACORN_TABS = [{ id: 'shape', name: 'Acorn', rows: [{ k: 'count', l: 'Acorns', type: 'choice', opts: [['one', 'One'], ['three', 'Three and a loose cap']] }] }];
+const acornWords = P => P.count === 'three' ? 'Three oak acorns lying on their sides in their scaly caps, and one empty cap upside down.' : 'An oak acorn lying on its side: a smooth pointed nut in a scaly cup-shaped cap with a short stalk.';
+function acornDense(p, n) { const o = []; for (let i = 0; i < p.length - 1; i++) for (let k = 0; k < n; k++) o.push([p[i][0] + (p[i + 1][0] - p[i][0]) * k / n, p[i][1] + (p[i + 1][1] - p[i][1]) * k / n]); o.push(p[p.length - 1]); return o; }
+function acornCap() {   // the cap's outside (scaly) and inside as two lathes meeting at the rim, plus the stalk; geometries along +z
+  // a shallow bowl 1 cm deep over a third of the nut (a 1.4 cm straight cup read as a barrel with spikes, the first
+  // acorn close-up); the tiles fade out over the last mm so the rim's outline stays clean
+  const sc = (r, y, th) => { if (r < 0.004) return [r, y]; const t = (y + 0.0045) / 0.0014, row = Math.floor(t), v = ((th * 16 / (2 * Math.PI) + row * 0.5) % 1 + 1) % 1;
+    return [r + 0.0005 * clamp((0.0055 - y) / 0.001, 0, 1) * (t - row) * (0.55 + 0.45 * Math.cos(2 * Math.PI * (v - 0.5))), y]; };
+  const out = lbRev(acornDense([[0.0002, -0.0045], [0.003, -0.0046], [0.0062, -0.0036], [0.0084, -0.0016], [0.0096, 0.001], [0.0099, 0.0035], [0.0093, 0.0055]], 6), COL.cap, sc, 96);
+  const inn = lbRev([[0.0093, 0.0055], [0.0084, 0.0052], [0.008, 0.003], [0.0074, 0], [0.0002, -0.001]], COL.cap, null, 96);
+  const st = gaTube([gaV(0, -0.0038, 0), gaV(0, -0.0075, -0.0005), gaV(0.0005, -0.01, -0.0015)], () => 0.0011, 10, COL.label, 10);
+  return [out, inn, st].map(m => { m.geometry.rotateX(Math.PI / 2); return m; });
+}
+const ACORN_TILT = {};
+function acornOne() {   // one acorn lying at its steady tilt, its lowest point on y 0
+  const nut = lbRev([[0.0002, -0.001], [0.0072, -0.001], [0.0079, 0.002], [0.0082, 0.006], [0.0081, 0.01], [0.0076, 0.014], [0.0066, 0.018], [0.005, 0.021], [0.003, 0.0235], [0.0012, 0.025], [0.0009, 0.0258], [0.0002, 0.026]], COL.glass, null, 48);
+  nut.geometry.rotateX(Math.PI / 2); const ms = [nut, ...acornCap()];
+  if (ACORN_TILT.t === undefined) ACORN_TILT.t = sklSettle(ms.map(m => m.geometry));
+  const g = new THREE.Group(); ms.forEach(m => g.add(m)); g.rotation.x = ACORN_TILT.t;
+  const w = new THREE.Group().add(g); g.position.y = -new THREE.Box3().setFromObject(w, true).min.y; return w;
+}
+function acornMesh(P) {
+  const g = new THREE.Group();
+  if (P.count === 'three') { [[0, 0, 0.3], [0.03, 0.012, 2.1], [-0.008, 0.034, 4.2]].forEach(([x, z, ry]) => { const a = acornOne(); a.position.set(x, 0, z); a.rotation.y = ry; g.add(a); });
+    const cap = new THREE.Group(); acornCap().forEach(m => cap.add(m)); cap.rotation.x = Math.PI / 2;   // the loose cap upside down (+z, its opening, turned to -y), its stalk up
+    const cw = new THREE.Group().add(cap); cap.position.y = -new THREE.Box3().setFromObject(cw, true).min.y; cw.position.set(0.034, 0, -0.016); g.add(cw); }
+  else { const a = acornOne(); a.rotation.y = -1.2; g.add(a); }   // turned side-on to the card view (it pointed at the camera)
+  return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -17887,6 +17922,7 @@ const PROPS = {
   accordion: Object.assign(mkShape('accordion', ACC_DEF, ACC_PRESETS, ACC_TABS, accordionMesh, meshExtent(accordionMesh), accWords, () => false, ACC_ZONES), { view: [26, 12] }),
   saxophone: Object.assign(mkShape('saxophone', SAX_DEF, SAX_PRESETS, SAX_TABS, saxophoneMesh, meshExtent(saxophoneMesh), saxWords, () => false, SAX_ZONES), { view: [24, 8] }),
   skull: Object.assign(mkShape('skull', SKL_DEF, SKL_PRESETS, SKL_TABS, skullMesh, meshExtent(skullMesh), sklWords, () => false, SKL_ZONES), { view: [32, 10] }),
+  acorn: Object.assign(mkShape('acorn', ACORN_DEF, ACORN_PRESETS, ACORN_TABS, acornMesh, meshExtent(acornMesh), acornWords, () => false, ACORN_ZONES), { view: [30, 18] }),
   ukulele: Object.assign(mkShape('ukulele', UKE_DEF, UKE_PRESETS, UKE_TABS, ukuleleMesh, meshExtent(ukuleleMesh), ukeWords, () => false, UKE_ZONES), { view: [25, 50] }),
   compass: Object.assign(mkShape('compass', CMP_DEF, CMP_PRESETS, CMP_TABS, compassMesh, meshExtent(compassMesh), cmpWords, cmpOff, CMP_ZONES), { view: [30, 42] }),
   mic: mkShape('microphone', MC_DEF, MC_PRESETS, MC_TABS, micMesh, meshExtent(micMesh), micWords, () => false, MUS_ZONES),
@@ -18283,6 +18319,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   saxophone: 'saxophone saxophones sax alto tenor jazz brass woodwind horn music instrument band stand',
   skull: 'skull skulls skeleton bone bones head cranium jaw teeth halloween pirate spooky anatomy still life memento mori',
   tyrestack: 'tyre tyres tire tires wheel wheels rim alloy car garage rubber tread stack',
+  acorn: 'acorn acorns oak nut nuts seed autumn fall forest woodland still life squirrel',
   shower: 'shower showers outdoor pool beach rain head shower head stainless steel post column foot wash tap garden deck bathroom' };
 TAGS.cookie += ' dessert'; TAGS.chocolate += ' dessert'; TAGS.wallet += ' money cash'; TAGS.vinyl += ' retro vintage';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
@@ -18374,7 +18411,7 @@ const CATS = [
   { id: 'plants', grp: 'nature', name: 'Plants in pots', note: 'A plant grown from rules (ribs, spines, leaves in a spiral) in a pot built like the vessels.', props: [
     ['cactus', 'Cactus', 'live'], ['aloe', 'Aloe vera', 'live'], ['succulent', 'Succulent', 'live'], ['snake', 'Snake plant', 'live'], ['pot', 'Plant pot', 'live'], ['tulips', 'Tulips in a vase', 'live'], ['orchid', 'Orchid', 'live']] },
   { id: 'leaves', grp: 'nature', name: 'Leaves & grass', note: 'Single leaves (autumn leaves too), tropical leaves and grass, built from a bent midrib.', props: [
-    ['leaf', 'Leaf', 'live'], ['monstera', 'Monstera leaf', 'live'], ['tropical', 'Tropical leaf', 'live'], ['grass', 'Grass', 'live']] },
+    ['leaf', 'Leaf', 'live'], ['monstera', 'Monstera leaf', 'live'], ['tropical', 'Tropical leaf', 'live'], ['grass', 'Grass', 'live'], ['acorn', 'Acorn', 'live']] },
   { id: 'gems', grp: 'nature', name: 'Gems & crystals', note: 'Loose stones, not in the ground: real facets for cut gems, natural points for crystals.', props: [
     ['gem', 'Cut gem', 'live'], ['crystal', 'Crystal point', 'live'], ['dcrystal', 'Double point', 'live'], ['ccluster', 'Small cluster', 'live'], ['rawgem', 'Raw stone', 'live']] },
   { id: 'shapes', grp: 'build', name: 'Basic shapes & gears', note: 'Clean shapes for layouts and abstract scenes, with rounded edges; gears with real teeth.', props: [
