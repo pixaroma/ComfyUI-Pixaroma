@@ -10051,9 +10051,11 @@ function excavMesh() {
   add(sfBox(1.13, 0.95, 0.98, 0.6, 2.7, 0.78, 'glass', 0.07));   // its windows all round
   cyl(V3(-1.2, 2.1, -0.8), V3(-1.2, 2.75, -0.8), 0.06, 'label');   // the exhaust
   const B0 = V3(0.9, 1.9, -0.25), B1 = V3(3.6, 4.4, -0.25), S1 = V3(5.2, 1.0, -0.25);
-  beam(B0, B1, 0.6, 0.45, 'cap'); beam(B1.clone().add(V3(0.05, 0.1, 0)), S1, 0.48, 0.38, 'cap');   // the boom, the stick (from the boom's elbow)
+  // the stick from above the elbow (the boom's whole end face inside it), the stick cylinder riding along the boom's top
+  // (r76: run along the boom's middle it was inside the boom for all but its last 10 cm)
+  beam(B0, B1, 0.6, 0.45, 'cap'); beam(V3(3.37, 4.8, -0.25), S1, 0.48, 0.38, 'cap');   // the boom, the stick
   for (const z of [-0.55, 0.05]) cyl(V3(1.1, 1.6, z), V3(2.6, 3.5, z), 0.09, 'label');   // the boom cylinders, beside it
-  cyl(V3(2.3, 3.45, -0.25), V3(3.6, 4.55, -0.25), 0.08, 'label');   // the stick cylinder, from inside the boom's top to the stick's start
+  cyl(V3(1.76, 3.18, -0.25), V3(3.42, 4.69, -0.25), 0.08, 'label');   // the stick cylinder: 2.4 cm into the boom's top face, its end 12 cm inside the stick
   add(sfBox(1.0, 1.05, 1.15, 5.45, 0, -0.25, 'label', 0.22));   // the bucket, on the ground (the stick's end inside its top)
   for (let k = 0; k < 5; k++) add(sfBox(0.24, 0.1, 0.1, 5.92, 0.03, -0.25 + (k - 2) * 0.2, 'label', 0.03));   // teeth, in from the bucket's rounded corners
   return centreGroup(new THREE.Group().add(g));
