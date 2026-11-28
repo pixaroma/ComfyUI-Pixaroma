@@ -9268,6 +9268,76 @@ function suitcaseMesh(P) {
   add(gaTube([whV(hx - 0.012, y0 + H * 0.5 - 0.07, 0), whV(hx + 0.03, y0 + H * 0.5 - 0.06, 0), whV(hx + 0.03, y0 + H * 0.5 + 0.06, 0), whV(hx - 0.012, y0 + H * 0.5 + 0.07, 0)], () => 0.009, 12, COL.liquid, 24));
   return centreGroup(new THREE.Group().add(g));
 }
+// MOTORCYCLE (11-28, a classic naked roadster at real size: 2.1 m long, 1.4 m wheelbase, 17" wheels): cast wheels (a
+// fat tyre torus, a lathe rim, six thick spokes, a brake disc), an engine block with cooling fins, a teardrop tank, a
+// flat seat + tail, a raked fork, a wide handlebar with grips + mirrors, a round headlight, a front fender (a band), a
+// swingarm + two rear shocks, an exhaust with a muffler, footpegs. Standing upright on its wheels
+const MOTO_ZONES = 'Zones colours: red = the painted tank, fenders and tail, yellow = the metal (engine, fork, frame, exhaust, wheels), green = the tyres, purple = the seat and grips, blue = the headlight and mirrors.';
+const MOTO_DEF = { kind: 'classic' };
+const MOTO_PRESETS = [['Motorcycle', {}], ['Café racer', { kind: 'cafe' }]];
+const MOTO_TABS = [{ id: 'shape', name: 'Motorcycle', rows: [{ k: 'kind', l: 'Style', type: 'choice', opts: [['classic', 'Classic (upright bars)'], ['cafe', 'Café racer (low bars, humped seat)']] }] }];
+const motoWords = P => P.kind === 'cafe' ? 'A café racer motorcycle: a long teardrop tank, a short humped single seat, low clip-on handlebars, a round headlight, spoked-look cast wheels, an engine with cooling fins and a long exhaust.'
+  : 'A classic motorcycle standing upright: a teardrop fuel tank, a flat seat, wide upright handlebars with mirrors, a round headlight, cast wheels with a brake disc, an engine with cooling fins and a chrome exhaust.';
+function motoWheel(add, cx, R, tr) {
+  add(tagMesh(new THREE.TorusGeometry(R - tr, tr, 16, 96).translate(cx, R, 0), 'foot'));
+  const Rr = R - 2 * tr + 0.006, rim = fdLathe([[Rr - 0.03, -0.045], [Rr + 0.004, -0.05], [Rr + 0.004, 0.05], [Rr - 0.03, 0.045], [Rr - 0.035, 0], [Rr - 0.03, -0.045]], 72); rim.rotateX(Math.PI / 2); rim.translate(cx, R, 0); add(tagMesh(rim, 'label'));
+  add(tagMesh(new THREE.CylinderGeometry(0.05, 0.05, 0.14, 20).rotateX(Math.PI / 2).translate(cx, R, 0), 'label'));   // the hub
+  add(tagMesh(new THREE.CylinderGeometry(0.014, 0.014, 0.27, 12, 14).rotateX(Math.PI / 2).translate(cx, R, 0), 'label'));   // the axle out to the fork / swingarm (z 0.1: the hub ends at 0.07)
+  add(whRods(Array.from({ length: 6 }, (_, k) => { const a = k * Math.PI / 3 + 0.2; return [whV(cx + 0.045 * Math.cos(a), R + 0.045 * Math.sin(a), 0), whV(cx + (Rr - 0.025) * Math.cos(a + 0.18), R + (Rr - 0.025) * Math.sin(a + 0.18), 0), 0.013]; }), 'label'));
+  add(tagMesh(new THREE.CylinderGeometry(0.15, 0.15, 0.006, 40).rotateX(Math.PI / 2).translate(cx, R, 0.065), 'label'));   // the brake disc
+}
+function motoMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, cafe = P.kind === 'cafe', R = 0.31, tr = 0.058, ax = 0.7;
+  motoWheel(add, -ax, R, tr); motoWheel(add, ax, R, tr);
+  const HD = whV(0.47, 0.96, 0), FA = whV(ax, R, 0);   // the steering head, the front axle
+  // straight parts are CLOSED rods with a ring every 2 cm, each ending INSIDE the part it joins: float_audit tests
+  // vertices, and an open tube's end inside a part, or a 1-segment cylinder whose only rings sit outside, never touched
+  const rod = (a, b, r, zone = 'label') => { const d = b.clone().sub(a), L = d.length(), c = new THREE.CylinderGeometry(r, r, L, 12, Math.max(2, Math.ceil(L / 0.02)));
+    c.translate(0, L / 2, 0); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(whV(0, 1, 0), d.normalize())); c.translate(a.x, a.y, a.z); return add(tagMesh(c, zone)); };
+  const past = (a, b, e) => b.clone().addScaledVector(b.clone().sub(a).normalize(), e);
+  for (const z of [-1, 1]) { const top = HD.clone().add(whV(0, 0.08, z * 0.1)), bot = FA.clone().setZ(z * 0.1); rod(top, past(top, bot, 0.03), 0.022);   // a fork leg, past the axle
+    const sa = whV(-0.1, 0.36, z * 0.1); rod(sa, past(sa, whV(-ax, R, z * 0.1), 0.03), 0.024);   // the swingarm, past the axle
+    rod(whV(-0.34, 0.86, z * 0.11), whV(-0.56, 0.322, z * 0.1), 0.022);   // a rear shock: up into the seat, down onto the swingarm
+    rod(whV(-0.14, 0.33, z * 0.1), whV(-0.14, 0.33, z * 0.21), 0.012);   // a footpeg out of the engine
+    rod(whV(0.48, 0.93, z * 0.09), whV(0.6, 0.94, z * 0.07), 0.01);   // a headlight bracket: the lower clamp to the lamp
+    const fs = whV(ax + (R + 0.025) * Math.cos(1.6), R + (R + 0.025) * Math.sin(1.6), z * 0.1), tf = (top.y - fs.y) / (top.y - bot.y);
+    rod(fs, whV(top.x + (bot.x - top.x) * tf, fs.y, z * 0.1), 0.009);   // a front fender stay into the fork leg
+    rod(whV(-ax, R + R + 0.025, z * 0.07), whV(cafe ? -0.5 : -0.66, cafe ? 0.9 : 0.85, z * 0.07), 0.01); }   // a rear fender stay up into the tail (the hump: past its rounded corner)
+  // the triple clamps + the steering stem: the fork legs, the backbone and the bars all meet here
+  for (const dy of [-0.03, 0.065]) add(sfBox(0.08, 0.045, 0.26, HD.x, HD.y + dy, 0, 'label', 0.008));
+  rod(HD.clone().add(whV(0, -0.05, 0)), HD.clone().add(whV(0, 0.08, 0)), 0.02);
+  add(gaTube([HD, whV(0.1, 0.86, 0), whV(-0.36, 0.81, 0), whV(-0.62, 0.82, 0)], () => 0.03, 12, COL.label, 30));   // the backbone, under the seat
+  add(gaTube([whV(0.47, 0.93, 0), whV(0.25, 0.4, 0), whV(0.02, 0.22, 0), whV(-0.18, 0.28, 0)], () => 0.026, 12, COL.label, 30));   // the down tube under the engine
+  // the engine: a block, a cylinder leaning forward with cooling fins
+  add(sfBox(0.4, 0.26, 0.26, -0.04, 0.36, 0, 'label', 0.03));   // (0.34 x 0.2 left a big empty frame under the tank)
+  // a round barrel with round fins (each fin disc's centre vertex lies inside the barrel: flat plates wider than the block
+  // had vertices only at their outer edges and floated in float_audit)
+  const cyl = new THREE.Group(); cyl.add(tagMesh(new THREE.CylinderGeometry(0.075, 0.075, 0.34, 28, 10).translate(0, 0.17, 0), 'label'));
+  for (let i = 0; i < 10; i++) cyl.add(tagMesh(new THREE.CylinderGeometry(0.105, 0.105, 0.012, 28).translate(0, 0.04 + i * 0.03, 0), 'label'));
+  cyl.rotation.z = -0.35; cyl.position.set(0.06, 0.42, 0); add(cyl);
+  // the tank: a long teardrop (a scaled sphere, its back end narrowed)
+  const tk = new THREE.SphereGeometry(1, 40, 24), tp = tk.attributes.position; for (let i = 0; i < tp.count; i++) { const x = tp.getX(i), s = 1 - 0.3 * Math.max(0, -x); tp.setXYZ(i, x * (cafe ? 0.31 : 0.27), tp.getY(i) * 0.13 * s, tp.getZ(i) * 0.16 * s); }
+  tk.computeVertexNormals(); tk.translate(cafe ? 0.12 : 0.15, 0.93, 0); add(tagMesh(tk, 'cap'));
+  if (cafe) { add(sfBox(0.3, 0.06, 0.24, -0.27, 0.87, 0, 'liquid', 0.025)); add(sfBox(0.16, 0.12, 0.22, -0.48, 0.9, 0, 'cap', 0.04)); }   // a short seat + the hump
+  else { add(sfBox(0.56, 0.08, 0.27, -0.3, 0.87, 0, 'liquid', 0.035)); add(sfBox(0.26, 0.07, 0.19, -0.66, 0.85, 0, 'cap', 0.03)); }   // a flat seat + the tail
+  // the handlebar: wide and upright, or low clip-ons
+  const BC = HD.clone().add(whV(-0.02, 0.08, 0));
+  for (const z of [-1, 1]) { const end = cafe ? whV(BC.x - 0.12, BC.y - 0.05, z * 0.3) : whV(BC.x - 0.16, BC.y + 0.1, z * 0.38), mid = cafe ? whV(BC.x - 0.03, BC.y - 0.02, z * 0.16) : whV(BC.x - 0.02, BC.y + 0.06, z * 0.2);
+    rod(BC.clone().setZ(z * 0.02), mid, 0.012); rod(mid, past(mid, end, 0.015), 0.012);   // the bar out of the top clamp
+    rod(end.clone().add(whV(0.01, 0, -z * 0.04)), end.clone().add(whV(-0.005, 0, z * 0.07)), 0.017, 'liquid');   // a grip
+    if (!cafe) { const ms = mid.clone().lerp(end, 0.67), mt = ms.clone().add(whV(0.06, 0.22, 0)); rod(ms, mt, 0.006);
+      add(tagMesh(new THREE.SphereGeometry(1, 18, 12).scale(0.012, 0.045, 0.06).translate(mt.x, mt.y + 0.02, mt.z), 'glass')); } }   // a mirror
+  // the round headlight
+  const hl = new THREE.CylinderGeometry(0.095, 0.085, 0.1, 32).rotateZ(Math.PI / 2).translate(HD.x + 0.14, HD.y - 0.02, 0); add(tagMesh(hl, 'label'));
+  add(tagMesh(new THREE.SphereGeometry(0.094, 32, 12, 0, Math.PI * 2, 0, 0.6).rotateZ(-Math.PI / 2).translate(HD.x + 0.1, HD.y - 0.02, 0), 'glass'));
+  // the front fender, the rear hugger
+  const band = (cx, a0, a1, w) => { const pts = []; for (let k = 0; k <= 30; k++) { const a = a0 + (a1 - a0) * k / 30; pts.push(whV(cx + (R + 0.025) * Math.cos(a), R + (R + 0.025) * Math.sin(a), 0)); } add(weBand(pts, w, 0.004, whV(0, 0, 1), COL.cap)); };
+  band(ax, 0.25, 2.0, 0.2); band(-ax, 0.9, 2.4, 0.15);   // (the front one as wide as the fork, which holds it)
+  // the exhaust: a header pipe round the engine, a long muffler back to the rear axle
+  add(gaTube([whV(0.1, 0.45, 0.06), whV(0.24, 0.3, 0.1), whV(0.05, 0.2, 0.15), whV(-0.3, 0.3, 0.16)], () => 0.025, 12, COL.label, 30));   // (starts inside the cylinder)
+  add(tagMesh(new THREE.CylinderGeometry(0.05, 0.045, 0.42, 24).rotateZ(Math.PI / 2 + 0.12).translate(-0.5, 0.34, 0.16), 'label'));
+  return centreGroup(new THREE.Group().add(g));
+}
 function scooterMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, Rw = 0.1, xf = 0.42, xr = -0.36, yd = 0.085, Hb = P.h;
   const wheel = x => { const w = fdLathe([[0.0005, -0.012], [0.03, -0.012], [0.07, -0.016], [0.092, -0.014], [0.1, -0.006], [0.1, 0.006], [0.092, 0.014], [0.07, 0.016], [0.03, 0.012], [0.0005, 0.012]], 64); w.rotateX(Math.PI / 2); w.translate(x, Rw, 0); add(tagMesh(w, 'foot'));
@@ -22037,6 +22107,7 @@ const PROPS = {
   bicycle: mkShape('bicycle', BK_DEF2, BK_PRESETS2, BK_TABS2, bikeMesh, meshExtent(bikeMesh), bikeWords, () => false, WHEEL_ZONES),
   suitcase: mkShape('suitcase', SC_DEF2, SC_PRESETS2, SC_TABS2, suitcaseMesh, meshExtent(suitcaseMesh), suitcaseWords, () => false, WHEEL_ZONES),
   scooter: mkShape('kick scooter', KS_DEF, KS_PRESETS, KS_TABS, scooterMesh, meshExtent(scooterMesh), scooterWords, () => false, WHEEL_ZONES),
+  moto: mkShape('motorcycle', MOTO_DEF, MOTO_PRESETS, MOTO_TABS, motoMesh, meshExtent(motoMesh), motoWords, () => false, MOTO_ZONES),
   cart: mkShape('shopping cart', CART_DEF, CART_PRESETS, CART_TABS, cartMesh, meshExtent(cartMesh), cartWords, () => false, WHEEL_ZONES),
   tent: mkShape('tent', TENT_DEF, TENT_PRESETS, TENT_TABS, tentMesh, meshExtent(tentMesh), tentWords, () => false, CAMP_ZONES),
   campfire: mkShape('campfire', FIRE_DEF, FIRE_PRESETS, FIRE_TABS, campfireMesh, meshExtent(campfireMesh), fireWords, () => false, CAMP_ZONES),
@@ -22442,6 +22513,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   moose: 'moose elk bull palm antlers palmate hump bell dewlap forest north canada alaska wildlife deer figurine',
   bison: 'bison buffalo american bison hump shaggy horns beard prairie plains wild west wildlife cattle figurine',
   roses: 'rose roses flower flowers bouquet vase bud vase red rose valentine romantic bloom petals long stem gift',
+  moto: 'motorcycle motorbike bike motor cafe racer cafe roadster vehicle ride biker chrome engine wheels',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -22577,7 +22649,7 @@ const CATS = [
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
     ['canyon', 'Canyon', 'test'], ['corridor', 'Corridor', 'test'], ['ftower', 'Tower', 'test'], ['plateau', 'Plateau', 'test']] },
   { id: 'wheels', grp: 'story', name: 'Wheels & travel', note: 'Bicycle, suitcase, kick scooter and shopping cart at real sizes.', props: [
-    ['bicycle', 'Bicycle', 'live'], ['suitcase', 'Suitcase', 'live'], ['scooter', 'Kick scooter', 'live'], ['cart', 'Shopping cart', 'live']] },
+    ['bicycle', 'Bicycle', 'live'], ['suitcase', 'Suitcase', 'live'], ['scooter', 'Kick scooter', 'live'], ['moto', 'Motorcycle', 'live'], ['cart', 'Shopping cart', 'live']] },
   { id: 'camping', grp: 'story', name: 'Camping', note: 'Tent, campfire, sleeping bag, camp chair and hiking backpack at real sizes.', props: [
     ['tent', 'Tent', 'live'], ['campfire', 'Campfire', 'live'], ['sleepingbag', 'Sleeping bag', 'live'], ['campchair', 'Camp chair', 'live'], ['backpack', 'Backpack', 'live'], ['compass', 'Compass', 'live']] },
   { id: 'sport', grp: 'story', name: 'Sports gear', note: 'Rackets, baseball bat, golf club, bike helmet and yoga mat at real sizes, lying as they would.', props: [
