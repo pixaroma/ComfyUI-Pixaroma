@@ -18755,6 +18755,50 @@ function pigMesh(P) {
   if (G.hooves) g.add(tagMesh(G.hooves.clone(), 'foot')); if (G.coin) g.add(tagMesh(G.coin.clone(), 'liquid'));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
+// SHEEP (a sheep figurine 17 cm long, facing +x; or a LAMB): one field: a WOOLLY body = an ellipsoid with billow-noise
+// lumps (|noise|: round lumps, creases between; the noise reads the REAL z, so no crease along the spine), a woolly tuft
+// on the head and a woolly tail; the face (a tapered capsule pointing forward-down), ears out sideways (y squeezed
+// 1.8 x) and thin legs are SMOOTH. One mesh, coloured per vertex: wool where the wool field is the nearer one
+const SHEEP_ZONES = 'Zones colours: blue = the wool, red = the face, ears and legs, yellow = the eyes.';
+const SHEEP_DEF = { kind: 'sheep' };
+const SHEEP_PRESETS = [['Sheep', {}], ['Lamb', { kind: 'lamb' }]];
+const SHEEP_TABS = [{ id: 'shape', name: 'Sheep', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['sheep', 'Sheep'], ['lamb', 'Lamb']] }] }];
+const sheepWords = P => P.kind === 'lamb' ? 'A little lamb figurine: a small woolly body, a smooth face, ears sticking out sideways and four thin legs.'
+  : 'A sheep figurine: a big fluffy woolly body, a smooth face, ears sticking out sideways, a woolly tuft on its head and four thin legs.';
+const SHEEP_SET = {
+  sheep: { bc: [-0.005, 0.064, 0], br: [0.06, 0.04, 0.043], A: 0.0026, a: [0.05, 0.084, 0], b: [0.078, 0.066, 0], ra: 0.016, rb: 0.0115, legTop: 0.045, lx: [0.034, -0.038], lz: 0.022, lr: 0.0075,
+    tuft: [0.05, 0.094, 0, 0.014, 0.009, 0.013], ea: [0.054, 0.082, 0.011], eb: [0.051, 0.072, 0.031], tail: [-0.066, 0.07, 0, 0.011, 0.012, 0.01], lo: [-0.088, -0.004, -0.056], hi: [0.098, 0.115, 0.056] },
+  lamb: { bc: [-0.002, 0.056, 0], br: [0.045, 0.031, 0.032], A: 0.0021, a: [0.038, 0.074, 0], b: [0.062, 0.06, 0], ra: 0.0145, rb: 0.0105, legTop: 0.04, lx: [0.026, -0.028], lz: 0.017, lr: 0.0065,
+    tuft: [0.038, 0.084, 0, 0.011, 0.008, 0.011], ea: [0.042, 0.075, 0.01], eb: [0.039, 0.066, 0.028], tail: [-0.05, 0.06, 0, 0.009, 0.01, 0.008], lo: [-0.068, -0.004, -0.045], hi: [0.08, 0.1, 0.045] } };
+const SHEEP_GEO = {};
+function sheepGeo(kind) {
+  if (SHEEP_GEO[kind]) return SHEEP_GEO[kind];
+  const S = SHEEP_SET[kind], V3 = (x, y, z) => new THREE.Vector3(x, y, z), ye = (S.ea[1] + S.eb[1]) / 2;
+  // wool lumps ~12 mm (at 55 / m they were 18 mm and read as dough): slope A x 80 x ~3 = 0.62 + the fine noise 0.2
+  // over the ellipsoid's 1 (the narrow band needs <= 1.5)
+  const wool = (x, y, z, z0) => { let d = sdEllF(x, y, z, ...S.bc, ...S.br); d = sdMin(d, sdEllF(x, y, z, ...S.tuft), 0.006); d = sdMin(d, sdEllF(x, y, z, ...S.tail), 0.008);
+    return d - S.A * Math.abs(trNoise3(x * 80 + 3, y * 80, z0 * 80, 31)) - S.A * 0.22 * trNoise3(x * 150, y * 150 + 7, z0 * 150, 32); };
+  // an ear: FLAT front to back (x squeezed 2 x round its line; squeezed in y it read as a stick from the front)
+  const xe = (S.ea[0] + S.eb[0]) / 2;
+  const skin = (x, y, z) => { let d = sdConeF(x, y, z, S.a, S.b, S.ra, S.rb);   // the face
+    d = sdMin(d, sdConeF(xe + (x - xe) * 2, y, z, S.ea, S.eb, 0.0072, 0.005) / 2, 0.003);   // an ear
+    for (const lx of S.lx) d = sdMin(d, sdConeF(x, y, z, [lx, S.legTop, S.lz], [lx, 0, S.lz + 0.002], S.lr, S.lr * 0.9), 0.004);
+    return d; };
+  const f = (x, y, z0) => { const z = Math.abs(z0); return sdMax(sdMin(wool(x, y, z, z0), skin(x, y, z), 0.005), -y, 0.002); };
+  const body = sdNets(f, S.lo, S.hi, 0.0018), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), z = Math.abs(z0), k = wool(x, y, z, z0) <= skin(x, y, z) ? COL.glass : COL.cap; col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  // the eyes ON the face's sides: walk out from the face's axis until the field turns positive, then 1 mm back in
+  const c = V3(S.a[0] * 0.45 + S.b[0] * 0.55, S.a[1] * 0.45 + S.b[1] * 0.55 + 0.004, 0);
+  const dots = tcMerge([-1, 1].map(s => { const dir = V3(0.3, 0.4, 0.87 * s).normalize(); let a = 0, b = 0.04;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(c.x + dir.x * m, c.y + dir.y * m, c.z + dir.z * m) < 0) a = m; else b = m; }
+    const q = c.clone().addScaledVector(dir, a - 0.001); return new THREE.SphereGeometry(kind === 'lamb' ? 0.0032 : 0.0036, 12, 9).translate(q.x, q.y, q.z); }));
+  return (SHEEP_GEO[kind] = { body, dots });
+}
+function sheepMesh(P) {
+  const G = sheepGeo(P.kind === 'lamb' ? 'lamb' : 'sheep'), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.dots.clone(), 'label')); g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -19069,6 +19113,7 @@ const PROPS = {
   octopus: Object.assign(mkShape('octopus', OCTO_DEF, OCTO_PRESETS, OCTO_TABS, octoMesh, meshExtent(octoMesh), octoWords, () => false, OCTO_ZONES), { view: [25, 40] }),
   hedgehog: Object.assign(mkShape('hedgehog', HEDGE_DEF, HEDGE_PRESETS, HEDGE_TABS, hedgeMesh, meshExtent(hedgeMesh), hedgeWords, () => false, HEDGE_ZONES), { view: [25, 25] }),
   pig: Object.assign(mkShape('pig', PIG_DEF, PIG_PRESETS, PIG_TABS, pigMesh, meshExtent(pigMesh), pigWords, () => false, PIG_ZONES), { view: [25, 20] }),
+  sheep: Object.assign(mkShape('sheep', SHEEP_DEF, SHEEP_PRESETS, SHEEP_TABS, sheepMesh, meshExtent(sheepMesh), sheepWords, () => false, SHEEP_ZONES), { view: [25, 20] }),
   ladybug: Object.assign(mkShape('ladybug', LADY_DEF, LADY_PRESETS, LADY_TABS, ladyMesh, meshExtent(ladyMesh), ladyWords, () => false, LADY_ZONES), { view: [25, 35] }),
   turtle: Object.assign(mkShape('turtle', TURTLE_DEF, TURTLE_PRESETS, TURTLE_TABS, turtleMesh, meshExtent(turtleMesh), turtleWords, () => false, TURTLE_ZONES), { view: [25, 30] }),
   penguin: Object.assign(mkShape('penguin', PENGUIN_DEF, PENGUIN_PRESETS, PENGUIN_TABS, penguinMesh, meshExtent(penguinMesh), penguinWords, () => false, PENGUIN_ZONES), { view: [20, 15] }),
@@ -19493,6 +19538,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   octopus: 'octopus octopuses octopi tentacles tentacle sea creature animal ocean marine seafood suckers',
   hedgehog: 'hedgehog hedgehogs spines spiky prickly animal figurine garden woodland cute',
   sunflower: 'sunflower sunflowers flower flowers yellow plant potted garden summer seeds petals blossom bloom field',
+  sheep: 'sheep lamb lambs ewe ram wool woolly fluffy farm animal figurine flock easter cute',
   pig: 'pig pigs piglet hog swine sow farm animal figurine pink snout curly tail piggy bank money box savings coin cute',
   ladybug: 'ladybug ladybugs ladybird beetle bug insect spots spotted garden ornament figurine cute',
   turtle: 'turtle turtles tortoise tortoises shell reptile animal figurine garden pet slow',
@@ -19612,7 +19658,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
