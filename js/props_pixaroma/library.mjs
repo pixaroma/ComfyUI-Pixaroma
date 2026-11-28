@@ -18251,6 +18251,49 @@ function crabMesh(P) {
   add(tagMesh(tcMerge(knobs), 'label'));
   g.rotation.y = -0.35; return centreGroup(new THREE.Group().add(g));
 }
+// DRIFTWOOD (a log 45 cm long, 6 cm thick, or three small sticks): a sweep along a gently curving line whose radius
+// depends on the angle round it too: twisting wood-grain grooves, slow bulges (3D noise on the ring direction, so no
+// seam), ends rounded by the water; the centre line rides at its own radius, so the log lies on the floor; branch
+// stubs start inside it
+const DRIFT_ZONES = 'Zones colours: blue = the driftwood.';
+const DRIFT_DEF = { kind: 'log' };
+const DRIFT_PRESETS = [['Driftwood log', {}], ['Driftwood sticks', { kind: 'sticks' }]];
+const DRIFT_TABS = [{ id: 'shape', name: 'Driftwood', rows: [{ k: 'kind', l: 'Shows', type: 'choice', opts: [['log', 'A log with branch stubs'], ['sticks', 'Three small sticks']] }] }];
+const driftWords = P => P.kind === 'sticks' ? 'Three small pieces of driftwood lying together, smooth and weathered, with twisting grain.'
+  : 'A weathered driftwood log lying on its side, smooth and pale, twisting grain grooves along it and two broken branch stubs.';
+// one sweep: pts = the centre line, R = the radius, seed; the ring radius rf(t, angle)
+function driftSweep(pts, R, seed, stub = false) {
+  const c = new THREE.CatmullRomCurve3(pts), n = Math.max(24, Math.round(c.getLength() / 0.003)), F = c.computeFrenetFrames(n, false), rows = [], L = c.getLength();
+  for (let i = 0; i <= n; i++) { const t = i / n, p = c.getPointAt(t), N = F.normals[i], B = F.binormals[i], ring = [];
+    // the ends: a stub tapers to a rounded tip; a log end is broken off blunt, rounded by the water (the last 4 cm)
+    const end = stub ? Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, t - 0.75) / 0.25, 2))) * (0.75 + 0.25 * Math.min(1, t * 8)) : Math.min(1, 0.55 + 0.45 * Math.sqrt(Math.min(t, 1 - t) * L / 0.04));
+    for (let j = 0; j < 40; j++) { const a = 2 * Math.PI * j / 40, ca = Math.cos(a), sa = Math.sin(a);
+      // deep broad grain (0.07 at power 6 read as a smooth bread stick) and stronger slow bulges
+      const bulge = 1 + 0.16 * trNoise3(ca * 1.4 + seed, sa * 1.4, t * L * 18, seed) + 0.06 * trNoise3(ca * 3, sa * 3 + seed, t * L * 45, seed + 1);
+      // the grain fades where the end rounds off (grooves running into a stub's round tip made a scallop shell)
+      const grain = 0.13 * end * end * Math.pow(Math.max(0, Math.cos(9 * a + t * L * 9 + 1.5 * trNoise3(ca, sa, t * L * 10, seed + 2))), 3);
+      const r = R * end * bulge * (1 - grain), cs = ca * r, sn = -sa * r; ring.push([p.x + N.x * cs + B.x * sn, p.y + N.y * cs + B.y * sn, p.z + N.z * cs + B.z * sn]); }
+    rows.push(ring); }
+  return swLoops(rows, COL.glass, false);
+}
+function driftMesh(P) {
+  const g = new THREE.Group(), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  if (P.kind === 'sticks') {
+    // nearly parallel and apart (crossing on the floor, they ran through each other)
+    for (const [len, R, x, z, ry, sd] of [[0.22, 0.016, 0, 0, 0.08, 3], [0.17, 0.012, 0.03, 0.075, -0.06, 7], [0.15, 0.014, -0.02, -0.075, 0.1, 11]]) {
+      const pts = []; for (let k = 0; k <= 6; k++) { const u = k / 6 - 0.5; pts.push(V3(u * len, R * 0.92, 0.012 * Math.sin(u * 5 + sd))); }
+      const m = driftSweep(pts, R, sd); m.rotation.y = ry; m.position.set(x, 0, z); g.add(m); } }
+  else {
+    // the centre line: a slow S in z, riding at the radius with a 6 mm rise in the middle (it lies on its two ends)
+    const pts = []; for (let k = 0; k <= 10; k++) { const u = k / 10 - 0.5; pts.push(V3(u * 0.45, 0.028 + 0.006 * Math.cos(u * Math.PI), 0.042 * Math.sin(u * 4.5) + 0.012 * Math.sin(u * 11))); }
+    g.add(driftSweep(pts, 0.03, 5));
+    // two branch stubs from inside the log, out and up
+    for (const [u, a, el, len, R, sd] of [[-0.12, 0.9, 0.5, 0.11, 0.017, 13], [0.1, -2.1, 0.35, 0.09, 0.014, 17]]) {
+      const b = V3(u, 0.03, 0.042 * Math.sin(u / 0.45 * 4.5) + 0.012 * Math.sin(u / 0.45 * 11)), d = V3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)), sp = [];
+      for (let k = 0; k <= 5; k++) sp.push(b.clone().addScaledVector(d, len * k / 5).add(V3(0, -0.004 * (k / 5) ** 2, 0)));
+      g.add(driftSweep(sp, R, sd, true)); } }
+  g.rotation.y = 0.25; return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -18493,6 +18536,7 @@ const PROPS = {
   accordion: Object.assign(mkShape('accordion', ACC_DEF, ACC_PRESETS, ACC_TABS, accordionMesh, meshExtent(accordionMesh), accWords, () => false, ACC_ZONES), { view: [26, 12] }),
   saxophone: Object.assign(mkShape('saxophone', SAX_DEF, SAX_PRESETS, SAX_TABS, saxophoneMesh, meshExtent(saxophoneMesh), saxWords, () => false, SAX_ZONES), { view: [24, 8] }),
   skull: Object.assign(mkShape('skull', SKL_DEF, SKL_PRESETS, SKL_TABS, skullMesh, meshExtent(skullMesh), sklWords, () => false, SKL_ZONES), { view: [32, 10] }),
+  driftwood: Object.assign(mkShape('driftwood', DRIFT_DEF, DRIFT_PRESETS, DRIFT_TABS, driftMesh, meshExtent(driftMesh), driftWords, () => false, DRIFT_ZONES), { view: [25, 35] }),
   crab: Object.assign(mkShape('crab', CRAB_DEF, CRAB_PRESETS, CRAB_TABS, crabMesh, meshExtent(crabMesh), crabWords, () => false, CRAB_ZONES), { view: [30, 35] }),
   coral: Object.assign(mkShape('coral', CORAL_DEF, CORAL_PRESETS, CORAL_TABS, coralMesh, meshExtent(coralMesh), coralWords, () => false, CORAL_ZONES), { view: [30, 30] }),
   brain: Object.assign(mkShape('brain', BRAIN_DEF, BRAIN_PRESETS, BRAIN_TABS, brainMesh, meshExtent(brainMesh), brainWords, () => false, BRAIN_ZONES), { view: [40, 25] }),
@@ -18904,6 +18948,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   skull: 'skull skulls skeleton bone bones head cranium jaw teeth halloween pirate spooky anatomy still life memento mori',
   tyrestack: 'tyre tyres tire tires wheel wheels rim alloy car garage rubber tread stack',
   acorn: 'acorn acorns oak nut nuts seed autumn fall forest woodland still life squirrel',
+  driftwood: 'driftwood drift wood log branch stick sticks beach weathered wood decor natural',
   crab: 'crab crabs claws pincers shellfish crustacean sea beach animal seafood shore',
   coral: 'coral corals reef brain coral staghorn branching sea ocean marine underwater aquarium',
   brain: 'brain brains human anatomy anatomical model science biology medical medicine mind thinking neuroscience organ cerebrum',
@@ -19064,7 +19109,7 @@ const CATS = [
   { id: 'playground', grp: 'story', name: 'Playground', note: 'A swing set on chains, a slide with a ladder, a seesaw, a sandbox with a castle, bucket and spade, and a spring rider horse.', props: [
     ['swingset', 'Swing set', 'live'], ['slide', 'Slide', 'live'], ['seesaw', 'Seesaw', 'live'], ['sandbox', 'Sandbox', 'live'], ['springrider', 'Spring rider', 'live']] },
   { id: 'beach', grp: 'story', name: 'Beach', note: 'A beach parasol in the sand, a striped deck chair, a surfboard, a sandcastle with a bucket and spade, and a lifeguard chair.', props: [
-    ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live'], ['coral', 'Coral', 'live'], ['crab', 'Crab', 'live']] },
+    ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live'], ['coral', 'Coral', 'live'], ['crab', 'Crab', 'live'], ['driftwood', 'Driftwood', 'live']] },
   { id: 'site', grp: 'story', name: 'Construction', note: 'A cement mixer, a mobile scaffold tower, a pallet of bricks, a concrete road barrier and a striped road barricade.', props: [
     ['mixer', 'Cement mixer', 'live'], ['scaffold', 'Scaffold tower', 'live'], ['brickpallet', 'Pallet of bricks', 'live'], ['barrier', 'Concrete barrier', 'live'], ['barricade', 'Road barricade', 'live']] },
   { id: 'rail', grp: 'story', name: 'Railway', note: 'A section of track, a semaphore signal, a buffer stop, a platform barrow and a level crossing barrier.', props: [
