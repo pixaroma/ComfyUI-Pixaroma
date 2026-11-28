@@ -10509,6 +10509,30 @@ function fntMesh(P) {
   add(tagMesh(new THREE.ConeGeometry(0.025, 0.08, 14).translate(0, 1.92, 0), 'label'));   // its tip
   g.scale.setScalar(P.size); return centreGroup(new THREE.Group().add(g));
 }
+// FIREPLACE (REAL size, a stone mantelpiece 1.5 m wide and 1.1 m tall standing against a wall, its back flat at z -0.15;
+// the opening 0.8 x 0.7 m; a hearth slab 1.7 x 0.55 m in front): two pillars, a frieze over the opening, a dark lined
+// firebox (back, sides, top), an overhanging mantel shelf; inside a grate with two crossed logs, lit, unlit or empty
+const FPL_ZONES = 'Zones colours: red = the stone surround, yellow = the mantel shelf, green = the hearth, grate and logs, purple = the firebox lining, blue = the flames.';
+const FPL_DEF = { fire: 'lit' };
+const FPL_PRESETS = [['Fireplace', {}], ['Unlit fireplace', { fire: 'logs' }], ['Empty fireplace', { fire: 'none' }]];
+const FPL_TABS = [{ id: 'shape', name: 'Fireplace', rows: [{ k: 'fire', l: 'Inside', type: 'choice', opts: [['lit', 'Logs burning'], ['logs', 'Logs, not lit'], ['none', 'Empty']] }] }];
+const fplWords = P => `A classic stone fireplace with a mantel shelf and a hearth${P.fire === 'lit' ? ', a log fire burning in it' : P.fire === 'logs' ? ', logs on a grate inside, not lit' : ', its firebox empty'}.`;
+function fplMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  add(sfBox(1.7, 0.05, 0.55, 0, 0, 0.1, 'foot', 0.01));   // the hearth slab (z -0.175 .. 0.375)
+  for (const s of [-1, 1]) add(sfBox(0.35, 1.0, 0.3, s * 0.575, 0.04, 0, 'cap', 0.015));   // the pillars, 1 cm into the hearth
+  add(sfBox(1.5, 0.3, 0.3, 0, 0.75, 0, 'cap', 0.015));   // the frieze over the opening (y 0.75 .. 1.05)
+  add(sfBox(1.7, 0.06, 0.38, 0, 1.04, 0.035, 'label', 0.01));   // the mantel shelf, overhanging the front by 4.5 cm
+  add(sfBox(0.82, 0.72, 0.04, 0, 0.04, -0.13, 'liquid', 0.005));   // the firebox's back
+  for (const s of [-1, 1]) add(sfBox(0.03, 0.72, 0.27, s * 0.395, 0.04, -0.01, 'liquid', 0.005));   // its sides, lining the pillars
+  add(sfBox(0.82, 0.03, 0.27, 0, 0.74, -0.01, 'liquid', 0.005));   // its top, lining the frieze
+  if (P.fire !== 'none') {
+    add(sfBox(0.5, 0.03, 0.22, 0, 0.12, -0.02, 'foot', 0.006));   // the grate's bed
+    for (const s of [-1, 1]) for (const t of [-1, 1]) add(sfBox(0.025, 0.09, 0.025, s * 0.22, 0.04, -0.02 + t * 0.09, 'foot', 0.005));   // its legs, from inside the hearth
+    for (const a of [0.35, -0.35]) add(tagMesh(new THREE.CylinderGeometry(0.055, 0.055, 0.44, 14).rotateZ(Math.PI / 2).rotateY(a).translate(0, 0.2, -0.02), 'foot'));   // two crossed logs on it (their undersides in the bed; 0.55 long their back ends poked 1.6 cm out through the firebox's back)
+    if (P.fire === 'lit') for (const [x, z, h] of [[0, -0.02, 0.32], [-0.12, 0.01, 0.22], [0.12, -0.05, 0.24], [-0.05, -0.07, 0.2], [0.07, 0.03, 0.18]]) add(tagMesh(new THREE.ConeGeometry(0.06, h, 12).translate(x, 0.21 + h / 2, z), 'glass')); }   // flames, from inside the logs, under the opening's top (0.74)
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -23482,6 +23506,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  fireplace: mkShape('fireplace', FPL_DEF, FPL_PRESETS, FPL_TABS, fplMesh, meshExtent(fplMesh), fplWords, () => false, FPL_ZONES),
   fountain: mkShape('fountain', FNT_DEF, FNT_PRESETS, FNT_TABS, fntMesh, meshExtent(fntMesh), fntWords, () => false, FNT_ZONES),
   hammock: mkShape('hammock', HAMK_DEF, HAMK_PRESETS, HAMK_TABS, hamkMesh, meshExtent(hamkMesh), hamkWords, () => false, HAMK_ZONES),
   cauldron: mkShape('cauldron', CAUL_DEF, CAUL_PRESETS, CAUL_TABS, caulMesh, meshExtent(caulMesh), caulWords, () => false, CAUL_ZONES),
@@ -23921,6 +23946,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  fireplace: 'fireplace fire place hearth mantel mantelpiece chimney logs fire cozy living room christmas',
   fountain: 'fountain garden fountain water stone basin tiered park courtyard bird bath plaza',
   hammock: 'hammock garden relax swing bed stand outdoor patio backyard summer',
   cauldron: 'cauldron witch potion magic pot brew halloween fantasy spell tripod fire',
@@ -23983,7 +24009,7 @@ const GROUPS = [['home', 'Home & furniture'], ['tech', 'Tech & cables'], ['produ
 const CATS = [
   { id: 'furniture', grp: 'home', name: 'Furniture', note: 'Chairs, tables, desks, cupboards and lamps for rooms and still life.', props: [
     ['chair', 'Chair', 'live'], ['table', 'Table', 'live'], ['desk', 'Desk', 'live'], ['stool', 'Stool', 'live'], ['sofa', 'Sofa', 'live'],
-    ['wardrobe', 'Wardrobe', 'live'], ['nightstand', 'Nightstand', 'live'], ['dresser', 'Chest of drawers', 'live'], ['bookshelf', 'Bookshelf', 'live'], ['lamp', 'Lamp', 'live']] },
+    ['wardrobe', 'Wardrobe', 'live'], ['nightstand', 'Nightstand', 'live'], ['dresser', 'Chest of drawers', 'live'], ['bookshelf', 'Bookshelf', 'live'], ['lamp', 'Lamp', 'live'], ['fireplace', 'Fireplace', 'live']] },
   { id: 'kitchen', grp: 'home', name: 'Kitchen & tableware', note: 'Plates, pans, kettles, knives, boards, glasses and cutlery at real kitchen sizes.', props: [
     ['plate', 'Plate', 'live'], ['pan', 'Pan & pot', 'live'], ['kettle', 'Kettle', 'live'], ['knife', 'Kitchen knife', 'live'], ['board', 'Cutting board', 'live'],
     ['glass', 'Drinking glass', 'live'], ['cutlery', 'Fork & spoon', 'live'], ['shakers', 'Salt, pepper & mill', 'live'], ['rollingpin', 'Rolling pin', 'live'],
