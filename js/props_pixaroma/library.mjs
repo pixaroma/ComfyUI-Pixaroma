@@ -19301,14 +19301,20 @@ function parrotMesh(P) {
 // forward on the floor), the head up with a broad muzzle, small round ears, a big MANE (ellipsoids with billow-noise
 // locks stretched along x so they stream back from the face) running down the chest, a long tail curled round on the
 // floor ending in a tuft. Coloured per vertex: the fur, the mane + tail tuft. Nose and eyes separate
-const LION_ZONES = 'Zones colours: yellow = the fur, red = the mane and the tail tuft, purple = the nose and eyes.';
-const LION_DEF = { size: 'figurine' };
-const LION_PRESETS = [['Lion lying down', {}], ['Lion garden statue', { size: 'statue' }]];
-const LION_TABS = [{ id: 'shape', name: 'Lion', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['figurine', 'Figurine (25 cm)'], ['statue', 'Garden statue (75 cm)']] }] }];
-const lionWords = P => `A ${P.size === 'statue' ? 'garden statue of a lion' : 'lion figurine'} lying down with its head up, like a library lion: a big shaggy mane, a broad muzzle, small round ears, its front paws stretched forward and a long tail with a tuft curled round on the ground.`;
+// A LIONESS (no mane: a neck cone and bigger ears instead) and a TIGER (no mane, no tuft; stripes with noisy edges on
+// the body and head, rings on the tail by arc length, a white muzzle and belly) share the same field
+const LION_ZONES = 'Zones colours: yellow = the fur, red = the mane and the tail tuft (a tiger\'s stripes), blue = a tiger\'s white muzzle and belly, purple = the nose and eyes.';
+const LION_DEF = { size: 'figurine', kind: 'lion' };
+const LION_PRESETS = [['Lion lying down', {}], ['Lion garden statue', { size: 'statue' }], ['Lioness lying down', { kind: 'lioness' }], ['Tiger lying down', { kind: 'tiger' }]];
+const LION_TABS = [{ id: 'shape', name: 'Lion', rows: [{ k: 'kind', l: 'Animal', type: 'choice', opts: [['lion', 'Lion'], ['lioness', 'Lioness'], ['tiger', 'Tiger']] },
+  { k: 'size', l: 'Size', type: 'choice', opts: [['figurine', 'Figurine (25 cm)'], ['statue', 'Garden statue (75 cm)']] }] }];
+const lionWords = P => { const st = P.size === 'statue';
+  if (P.kind === 'tiger') return `A ${st ? 'garden statue of a tiger' : 'tiger figurine'} lying down with its head up: a striped coat, a white muzzle and belly, round ears, its front paws stretched forward and a long ringed tail curled round on the ground.`;
+  if (P.kind === 'lioness') return `A ${st ? 'garden statue of a lioness' : 'lioness figurine'} lying down with its head up: a sleek coat without a mane, round ears, a broad muzzle, its front paws stretched forward and a long tail with a tuft curled round on the ground.`;
+  return `A ${st ? 'garden statue of a lion' : 'lion figurine'} lying down with its head up, like a library lion: a big shaggy mane, a broad muzzle, small round ears, its front paws stretched forward and a long tail with a tuft curled round on the ground.`; };
 const LION_GEO = {};
-function lionGeo() {
-  if (LION_GEO.body) return LION_GEO;
+function lionGeo(kind) {
+  const KIND = kind === 'tiger' || kind === 'lioness' ? kind : 'lion', maned = KIND === 'lion'; if (LION_GEO[KIND]) return LION_GEO[KIND];
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const tail = [[-0.066, 0.03, 0, 0.0056], [-0.088, 0.015, 0.006, 0.005], [-0.098, 0.0045, 0.026, 0.0046], [-0.09, 0.0035, 0.047, 0.0043], [-0.07, 0.0035, 0.058, 0.004]];
   // the tail resampled to 22 short segments along a curve, joined by a PLAIN min (4 long capsules smooth-joined showed a
@@ -19323,6 +19329,7 @@ function lionGeo() {
   // blends' and noise's allowance (still >= 15 mm), so no join near the skin sees the difference
   const bxD = (x, y, z, b) => { const dx = Math.max(b[0] - x, 0, x - b[3]), dy = Math.max(b[1] - y, 0, y - b[4]), dz = Math.max(b[2] - z, 0, z - b[5]); return Math.sqrt(dx * dx + dy * dy + dz * dz); };
   const LEGB = [0.038, -0.001, 0.0055, 0.136, 0.056, 0.034], FOOTB = [-0.06, -0.001, 0.025, 0.0155, 0.023, 0.049], HEADB = [0.068, 0.063, 0, 0.119, 0.1285, 0.026], MANEB = [0.046, 0.03, 0, 0.098, 0.131, 0.04];
+  const NECKB = [0.029, 0.039, 0, 0.101, 0.107, 0.021];   // the maneless neck cone's box (skipped beyond 0.02: farther than its smooth-join k, so exact)
   const parts = (x, y, z, z0) => {
     let fur = sdMin(sdEllF(x, y, z, 0.0, 0.04, 0, 0.07, 0.033, 0.033), sdEllF(x, y, z, 0.045, 0.048, 0, 0.034, 0.034, 0.031), 0.02);   // the body + chest
     fur = sdMin(fur, sdEllF(x, y, z, -0.04, 0.036, 0.022, 0.032, 0.028, 0.017), 0.012);   // a haunch
@@ -19335,22 +19342,33 @@ function lionGeo() {
       leg = sdMin(leg, sdEllF(x, y, z, 0.119, 0.0088, 0.021, 0.012, 0.0088, 0.0118), 0.004);
       if (x > 0.11) for (const tz of [-0.0068, -0.0023, 0.0023, 0.0068]) leg = sdMin(leg, sdEllF(x, y, z, 0.1295, 0.0066, 0.021 + tz, 0.0056, 0.0064, 0.0034), 0.0018); }
     fur = sdMin(fur, leg, 0.01);
-    // the head: skull, a broad muzzle (two whisker pads + a chin), small round ears
+    if (!maned && bxD(x, y, z, NECKB) < 0.02) fur = sdMin(fur, sdConeF(x, y, z, [0.05, 0.06, 0], [0.084, 0.09, 0], 0.021, 0.0168), 0.012);   // the neck (the mane hid where it would be)
+    // the head: skull, a broad muzzle (two whisker pads + a chin), round ears (small in a mane, bigger without one)
     const hb = bxD(x, y, z, HEADB); let head = hb - 0.004;
     if (hb <= 0.022) { head = sdMin(sdEllF(x, y, z, 0.09, 0.094, 0, 0.022, 0.022, 0.021), sdEllF(x, y, z, 0.107, 0.08, 0.0068, 0.012, 0.0098, 0.0098), 0.008);
       head = sdMin(head, sdEllF(x, y, z, 0.101, 0.07, 0, 0.0095, 0.0068, 0.0088), 0.005);
-      head = sdMin(head, sdEllF(x, y, z, 0.086, 0.121, 0.021, 0.0055, 0.0075, 0.005), 0.003); }
+      head = sdMin(head, maned ? sdEllF(x, y, z, 0.086, 0.121, 0.021, 0.0055, 0.0075, 0.005) : sdEllF(x, y, z, 0.084, 0.117, 0.017, 0.0058, 0.0085, 0.0075), 0.003); }
     // the mane: around the head and down the chest; locks = |noise| stretched along x (slope A x 95 x ~3 = 0.68)
-    const mb = bxD(x, y, z, MANEB); let mane = mb > 0.022 ? mb - 0.007 : sdMin(sdEllF(x, y, z, 0.072, 0.091, 0, 0.026, 0.04, 0.04), sdEllF(x, y, z, 0.07, 0.06, 0, 0.024, 0.03, 0.03), 0.012);
-    mane = Math.min(mane, sdConeF(x, y, z0, tuftA, tuftB, 0.0082, 0.0062));   // the tail's tuft: a full brush along the tail (tapering to 2.8 mm it read as a snake's head)
+    const mb = maned ? bxD(x, y, z, MANEB) : 1; let mane = mb > 0.022 ? mb - 0.007 : sdMin(sdEllF(x, y, z, 0.072, 0.091, 0, 0.026, 0.04, 0.04), sdEllF(x, y, z, 0.07, 0.06, 0, 0.024, 0.03, 0.03), 0.012);
+    if (KIND !== 'tiger') mane = Math.min(mane, sdConeF(x, y, z0, tuftA, tuftB, 0.0082, 0.0062));   // the tail's tuft: a full brush along the tail (tapering to 2.8 mm it read as a snake's head)
     if (mane < 0.012 && mane > -0.012) mane -= 0.0026 * Math.abs(trNoise3(x * 60 + 5, y * 95, z0 * 95, 41));   // (a finer octave was below what the 2.1 mm grid shows)
     return { fur: sdMin(fur, tailD(x, y, z0), 0.006), head, mane }; };
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(q.fur, q.mane, 0.008), q.head, 0.005), -y, 0.002); };
   // grid 2.2 mm (the mane's locks are ~10 mm across, the toes 4.5 mm; at 1.6 mm the build took 260 ms, 1.9 mm 180 ms,
   // 2.1 mm 150)
   const body = sdNets(f, [-0.11, -0.004, -0.056], [0.144, 0.142, 0.076], 0.0022), p = body.attributes.position, col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0), z0);
-    const k = q.mane < Math.min(q.fur, q.head) ? COL.cap : COL.label; col.set([k.r, k.g, k.b], i * 3); }
+  // the tail's arc length (the tiger's rings follow it, the cat's r53 lesson)
+  const SL = [0]; for (let i = 1; i < TL.length; i++) SL.push(SL[i - 1] + Math.sqrt((TL[i][0] - TL[i - 1][0]) ** 2 + (TL[i][1] - TL[i - 1][1]) ** 2 + (TL[i][2] - TL[i - 1][2]) ** 2));
+  const tailS = (x, y, z) => { let best = Infinity, s = 0; for (let i = 1; i < TL.length; i++) { const a = TL[i - 1], b = TL[i], bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], L2 = bx * bx + by * by + bz * bz, t = clamp(((x - a[0]) * bx + (y - a[1]) * by + (z - a[2]) * bz) / L2, 0, 1);
+    const ex = x - a[0] - bx * t, ey = y - a[1] - by * t, ez = z - a[2] - bz * t, d = ex * ex + ey * ey + ez * ez; if (d < best) { best = d; s = SL[i - 1] + t * Math.sqrt(L2); } } return { s, d: Math.sqrt(best) }; };
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), z = Math.abs(z0), q = parts(x, y, z, z0);
+    let k = q.mane < Math.min(q.fur, q.head) ? COL.cap : COL.label;
+    if (KIND === 'tiger') { const T = tailS(x, y, z0), onTail = T.d < TL[0][3] + 0.0025 && x < -0.055;
+      if (q.head <= q.fur && x > 0.098 && y < 0.09) k = COL.glass;   // the white muzzle
+      else if (q.fur <= q.head && y < 0.011 && x > -0.06 && x < 0.07 && z < 0.03 && !onTail) k = COL.glass;   // the white belly
+      else if (onTail) k = Math.sin(T.s * 560) > 0.2 ? COL.cap : COL.label;   // rings by arc length
+      else if (Math.sin((x + 0.25 * y) * 300 + 2.2 * trNoise3(x * 45, y * 45, z0 * 45, 71)) > 0.45 && !(q.fur <= q.head && x > 0.1)) k = COL.cap; }   // stripes, edges broken by noise (not on the paws)
+    col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const hc = V3(0.092, 0.099, 0), eyes = [-1, 1].map(s => { const e = V3(0.75, 0.22, 0.62 * s).normalize(); let a = 0, b = 0.04;
     for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
@@ -19359,10 +19377,10 @@ function lionGeo() {
   const nc = V3(0.104, 0.086, 0); let a = 0, b = 0.03; const nd = V3(1, 0.35, 0).normalize();
   for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(nc.x + nd.x * m, nc.y + nd.y * m, nc.z) < 0) a = m; else b = m; }
   const nose = new THREE.SphereGeometry(0.0062, 14, 10).scale(0.6, 0.62, 1.35).translate(nc.x + nd.x * (a - 0.0022), nc.y + nd.y * (a - 0.0022), 0);
-  return Object.assign(LION_GEO, { body, dots: tcMerge([...eyes, nose]) });
+  return (LION_GEO[KIND] = { body, dots: tcMerge([...eyes, nose]) });
 }
 function lionMesh(P) {
-  const G = lionGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  const G = lionGeo(P.kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
   g.add(b, tagMesh(G.dots.clone(), 'liquid')); g.rotation.y = -0.5; if (P.size === 'statue') g.scale.setScalar(3);
   return centreGroup(new THREE.Group().add(g));
 }
@@ -20736,7 +20754,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   hedgehog: 'hedgehog hedgehogs spines spiky prickly animal figurine garden woodland cute',
   sunflower: 'sunflower sunflowers flower flowers yellow plant potted garden summer seeds petals blossom bloom field',
   parrot: 'parrot parrots macaw cockatoo bird perch stand tropical pet pirate figurine',
-  lion: 'lion lions lioness king mane big cat wild animal safari africa library statue garden lying figurine',
+  lion: 'lion lions lioness tiger tigers striped king mane big cat wild animal safari africa jungle library statue garden lying figurine',
   deer: 'deer stag doe fawn bambi reindeer antlers buck forest woodland wild animal christmas winter figurine',
   cat: 'cat cats kitty kitten tabby feline pet sitting whiskers animal figurine ornament',
   dog: 'dog dogs puppy pup doggy hound labrador pet sitting collar animal figurine ornament',
