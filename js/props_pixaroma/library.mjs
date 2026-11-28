@@ -11470,7 +11470,15 @@ function golfMesh(P) {
       const sec = [[0, 0.003], [0, top], [-0.006, top], [-0.012, top * 0.55], [-0.021, 0.012], [-0.02, 0.002], [-0.01, 0]], c = new THREE.CatmullRomCurve3(sec.map(([z, y]) => spV(0, y, z)), true, 'centripetal').getSpacedPoints(48).slice(0, 48);
       rows.push(c.map(p => { const yy = 0.002 + (p.y - 0.002) * (0.3 + 0.7 * ee), zz = p.z * (0.5 + 0.5 * ee) + 0.004; return [x, yy * Math.cos(loft) * 0 + yy, zz - yy * Math.tan(loft) * 0.55]; })); }
     const hd = swLoops(rows, COL.glass, false); club.add(hd); parts.head.push(hd);
-    for (let k = 0; k < 10; k++) { const y = 0.008 + k * 0.0032, z = 0.004 - y * Math.tan(loft) * 0.55 + 0.0004; club.add(sfBox(0.05, 0.0009, 0.0009, 0.04, y, z, 'label', 0.0002)); }
+    // the grooves are BENT onto the face: the section is a closed spline that bulges up to 3.3 mm in front of the flat
+    // plane they were set on (1.6 mm more at the toe than at the heel), so 9 of the 10 lay inside the head (r96,
+    // 11-28). faceZ reads the head's own rows (each section's face = its first points, rising from y 0.003), i.e. the
+    // rendered surface; each groove is a bar subdivided along x, every vertex moved to 0.2 mm in front of the face
+    const faceZ = (x, y) => { const f = Math.min(49.999, Math.max(0, x / 0.075 * 50)), i0 = Math.floor(f), w = f - i0;
+      const at = row => { for (let j = 0; j < 30; j++) { const a = row[j], b = row[j + 1]; if (b[1] < a[1]) break; if (y >= a[1] && y <= b[1]) return a[2] + (b[2] - a[2]) * (y - a[1]) / Math.max(1e-9, b[1] - a[1]); } return null; };
+      const z0 = at(rows[i0]), z1 = at(rows[i0 + 1]); return z0 === null ? z1 : z1 === null ? z0 : z0 + (z1 - z0) * w; };
+    for (let k = 0; k < 10; k++) { const y = 0.008 + k * 0.0032, gb = new THREE.BoxGeometry(0.05, 0.0009, 0.0009, 25, 1, 1), p = gb.attributes.position; gb.translate(0.04, y + 0.00045, 0);
+      for (let v = 0; v < p.count; v++) p.setZ(v, p.getZ(v) + (faceZ(p.getX(v), p.getY(v)) ?? 0.004) + 0.0002); gb.computeVertexNormals(); club.add(tagMesh(gb, 'label')); }
     hosel = spV(0.002, 0.03, -0.006); club.add(tube(spV(0.004, 0.004, -0.006), hosel.clone().addScaledVector(s, 0.05), 0.0075, 0.0065, 'glass')); }
   else if (kind === 'driver') { const geo = new THREE.SphereGeometry(1, 64, 40), p = geo.attributes.position, v = spV(0, 0, 0);
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); let x = 0.062 + 0.058 * v.x * (1 + 0.12 * Math.max(0, -v.z)), y = 0.031 + 0.03 * v.y, z = -0.05 + 0.056 * v.z; const fz = 0.0035 - (y - 0.03) * 0.18; if (z > fz - 0.004) z = fz - 0.004 * Math.exp(-(z - (fz - 0.004)) / 0.004); if (y < 0.004) y = 0.004 - 0.003 * Math.exp(-(0.004 - y) / 0.003); p.setXYZ(i, x, y, z); }
