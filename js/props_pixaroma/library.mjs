@@ -23372,6 +23372,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   popsicle: 'popsicle ice lolly ice pop ice cream stick frozen summer dessert chocolate',
   taco: 'taco tacos mexican food shell tortilla lettuce meat tomato street food',
   bacon: 'bacon strips rasher breakfast crispy pork meat food',
+  sailboat: 'sailboat sail boat yacht sailing dinghy mast sails regatta sea lake',
   sloth: 'sloth hanging branch upside down slow lazy rainforest jungle claws cute animal figurine stand',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
