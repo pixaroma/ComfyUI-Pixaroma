@@ -18755,6 +18755,68 @@ function pigMesh(P) {
   if (G.hooves) g.add(tagMesh(G.hooves.clone(), 'foot')); if (G.coin) g.add(tagMesh(G.coin.clone(), 'liquid'));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
+// SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
+// stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
+// angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
+// The head is built 26 cm across in its own frame (+y = its face) and scaled / turned / moved onto the stem's tip.
+const SUNF_ZONES = 'Zones colours: green = the stem, the leaves and the back of the flower, yellow = the petals, blue = the seed head, red = the pot (and saucer), purple = the soil.';
+const SUNF_DEF = { height: 1.0, head: 0.26, nod: 0.35, leaves: 8, petals: 28, seed: 1, ...POT_DEF, pot_w: 0.38, pot_h: 0.34 };
+const SUNF_TABS = [{ id: 'plant', name: 'Sunflower', rows: [srow('height', 'Stem height', 0.3, 1.8, 0.01, { nice: [0.6, 1.4] }), srow('head', 'Flower size', 0.1, 0.4, 0.005, { nice: [0.18, 0.3] }),
+  srow('nod', 'Nod', 0, 1, 0.01, { nice: [0.2, 0.6] }), srow('leaves', 'Leaves', 0, 16, 1, { int: true, nice: [6, 10] }), srow('petals', 'Petals', 13, 44, 1, { int: true, nice: [21, 34] }),
+  srow('seed', 'New plant (seed)', 1, 99, 1, { int: true, nice: [1, 99] })] }, potTab];
+const SUNF_PRESETS = [['Sunflower in a pot', {}], ['Tall garden sunflower', { height: 1.7, head: 0.32, leaves: 14, pot: 'none' }], ['Dwarf sunflower', { height: 0.42, head: 0.16, leaves: 5, petals: 22, pot_w: 0.3, pot_h: 0.26 }],
+  ['Nodding sunflower', { nod: 0.95 }]];
+const sunflowerWords = P => `A sunflower${P.height >= 1.3 ? ' on a tall stem' : P.height < 0.6 ? ' on a short stem (a dwarf sunflower)' : ''}${Math.round(P.leaves) ? ` with ${Math.round(P.leaves)} big heart-shaped leaves` : ''}, its big flower head ${P.nod > 0.7 ? 'nodding down' : 'turned to the side'}: a wide disc of seeds in a spiral ringed by ${Math.round(P.petals)} yellow petals, ${potWords(P)}.`;
+const SUNF_HEAD = {};
+function sunfHead() {   // the seed disc + the green back at 26 cm across; cached, the caller clones
+  if (SUNF_HEAD.disc) return SUNF_HEAD;
+  const Rd = 0.072, NR = 64, NT = 240, NS = 1000, c = Rd * 0.97 / Math.sqrt(NS), s0 = c * Math.sqrt(Math.PI), pos = [], idx = [];
+  for (let i = 0; i <= NR; i++) for (let j = 0; j < NT; j++) { const r = Rd * i / NR, th = 2 * Math.PI * j / NT, x = r * Math.cos(th), z = r * Math.sin(th), n0 = Math.round((r / c) ** 2);
+    // the nearest seed: in Vogel's spiral it is within +-89 (a Fibonacci number) of the index at this radius
+    let dn = Infinity; for (let n = Math.max(1, n0 - 90); n <= Math.min(NS, n0 + 90); n++) { const rn = c * Math.sqrt(n), an = n * 2.39996, dx = x - rn * Math.cos(an), dz = z - rn * Math.sin(an), d = dx * dx + dz * dz; if (d < dn) dn = d; }
+    const bump = 0.0011 * (1 + Math.cos(Math.PI * Math.min(1, Math.sqrt(dn) / (0.5 * s0)))) / 2 * sstep(1, 0.9, r / Rd);
+    pos.push(x, 0.006 * (1 - (r / Rd) ** 2) + bump, z); }
+  for (let i = 0; i < NR; i++) for (let j = 0; j < NT; j++) { const a = i * NT + j, b = i * NT + (j + 1) % NT; idx.push(a, b + NT, a + NT, a, b, b + NT); }   // wound to face +y
+  const disc = new THREE.BufferGeometry(); disc.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); disc.setIndex(idx); disc.computeVertexNormals();
+  // the back: out along the bottom from the stem, up to the disc's rim (faces out)
+  const back = new THREE.LatheGeometry([[0.001, -0.034], [0.014, -0.033], [Rd * 0.5, -0.028], [Rd * 0.82, -0.018], [Rd * 0.98, -0.007], [Rd, 0]].map(([x, y]) => new THREE.Vector2(x, y)), 96);
+  return Object.assign(SUNF_HEAD, { disc, back, Rd });
+}
+function sunflowerPlant(g, base, Rin, P, rand) {
+  const H = P.height, k = P.head / 0.26, azH = 0.35, eH = deg(35) - P.nod * deg(65), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const nH = V3(Math.cos(eH) * Math.cos(azH), Math.sin(eH), Math.cos(eH) * Math.sin(azH)), SL = H + 0.04;
+  // the stem bends toward the head's side; thinner toward the top, thicker on a tall plant
+  const stem = spine([0, base - 0.04, 0], azH, deg(89), SL, deg(10) + P.nod * deg(45), 0, 60), rS = t => (0.02 - 0.008 * t) * Math.sqrt(H);
+  g.add(thickLeaf(stem, SL, rS, rS, { K: 60, M: 12, top: 1, col: COL.foot }));
+  const n = Math.round(P.leaves), rimY = P.pot === 'none' ? 0.005 : base + P.pot_h * 0.12 + 0.008, rWall = Rin - 0.012;
+  // a leaf may not reach into the pot's wall / rim, the soil or the floor (the dwarf's hanging leaves cut the wall)
+  const hits = a => { for (let q = 0; q < a.length; q += 3) { const r = Math.hypot(a[q], a[q + 2]); if ((r > rWall && a[q + 1] < rimY) || a[q + 1] < base + 0.003) return true; } return false; };
+  for (let j = 0; j < n; j++) { const s = 0.22 + 0.64 * (n > 1 ? j / (n - 1) : 0), at = stem(s * SL), az = j * 2.39996 + rand() * 0.4;
+    const L = 0.3 * Math.sqrt(H) * (1 - 0.4 * s) * (0.9 + 0.2 * rand()), lay = leafLayout({ size: L, ratio: 1.3, teeth: 0.5, shape: 'heart' }), pl = L * 0.3, dr = 1.2 + 0.3 * rand(), tw = (rand() - 0.5) * 0.4;
+    // the stalk rises, the blade HANGS (level blades showed only their edge from the side); a blade that hits the pot
+    // droops less and rises a little, up to 8 tries
+    const pet = spine(at.p.toArray(), az, deg(35), pl, 0, 0, 8), pe = pet(pl).p, lz = leafZ({ fold: 0.2, curl: 0.1, wave: 0.4, seed: j + 3 }, lay, L);
+    let leaf = null;
+    for (let t = 0; t < 8; t++) { const e0 = -deg(10) + t * deg(7), T0 = V3(Math.cos(e0) * Math.cos(az), Math.sin(e0), Math.cos(e0) * Math.sin(az));
+      // the heart leaf's midrib starts at x = its notch (the lobes reach behind): start the spine that far back
+      leaf = leafSurface(lay.patches, spine(pe.clone().addScaledVector(T0, -lay.stemAt).toArray(), az, e0, L, dr * 0.75 ** t, tw), lz);
+      if (!hits(leaf.attributes.position.array)) break; }
+    g.add(tagMesh(leaf, 'foot'));
+    g.add(thickLeaf(pet, pl, t => 0.0035 * (1 - 0.3 * t), t => 0.0035 * (1 - 0.3 * t), { K: 8, M: 8, top: 1, col: COL.foot })); }
+  // the head on the stem's tip (the tip 25 mm inside the green back)
+  const HD = sunfHead(), Rd = HD.Rd, M = new THREE.Matrix4().compose(stem(SL).p.addScaledVector(nH, 0.025 * k), new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), nH), V3(k, k, k));
+  g.add(tagMesh(HD.disc.clone().applyMatrix4(M), 'glass'), tagMesh(HD.back.clone().applyMatrix4(M), 'foot'));
+  // petals in two rows (the inner row higher and more upright), bracts behind curling back
+  const pts = [], brs = [], np = Math.round(P.petals);
+  // a petal = an OBLONG strip, full width soon after its base and a short rounded point (a diamond read as a thistle)
+  for (let i = 0; i < np; i++) { const row = i % 2, th = 2 * Math.PI * i / np + rand() * 0.06, Lp = (row ? 0.058 : 0.066) * (0.92 + 0.16 * rand()), W = Lp * 0.2;
+    const fr = spine([Rd * 0.9 * Math.cos(th), row ? 0.001 : -0.002, Rd * 0.9 * Math.sin(th)], th, deg(row ? 14 : 6) + (rand() - 0.5) * 0.15, Lp, 0.25 + 0.3 * rand(), (rand() - 0.5) * 0.5, 12);
+    pts.push(leafSurface([{ f: (u, v) => [Lp * u, (2 * v - 1) * W * Math.sqrt(Math.min(1, 0.25 + u / 0.2)) * (1 - u ** 2.5) ** 0.5], nu: 18, nv: 4 }], fr, (x, y) => 0.15 * Math.abs(y) + 0.0004 * Math.cos(3 * Math.PI * y / W)).applyMatrix4(M)); }
+  for (let i = 0; i < 22; i++) { const th = 2 * Math.PI * (i + 0.5) / 22, Lb = 0.03, W = 0.007;
+    const fr = spine([Rd * 0.93 * Math.cos(th), -0.009, Rd * 0.93 * Math.sin(th)], th, -deg(30), Lb, -0.4, 0, 8);
+    brs.push(leafSurface([{ f: (u, v) => [Lb * u, (2 * v - 1) * W * (1 - u) ** 0.8 * Math.min(1, u * 6 + 0.3)], nu: 8, nv: 2 }], fr).applyMatrix4(M)); }
+  g.add(tagMesh(tcMerge(pts), 'label'), tagMesh(tcMerge(brs), 'foot'));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -19333,6 +19395,7 @@ const PROPS = {
     'Zones colours: blue = the stone. Your prompt names it ("the blue part is a raw emerald", "polished rose quartz").'),
   cactus: mkShape('cactus', CT_DEF, CT_PRESETS, CT_TABS, potted(cactusPlant), meshExtent(potted(cactusPlant)), cactusWords, (k, P) => potOff(k, P) || (k === 'arms' && P.kind === 'barrel'), POT_ZONES),
   aloe: mkShape('aloe', AL_DEF, AL_PRESETS, AL_TABS, potted(aloePlant), meshExtent(potted(aloePlant)), aloeWords, potOff, POT_ZONES),
+  sunflower: mkShape('sunflower', SUNF_DEF, SUNF_PRESETS, SUNF_TABS, potted(sunflowerPlant), meshExtent(potted(sunflowerPlant)), sunflowerWords, potOff, SUNF_ZONES),
   succulent: mkShape('succulent', SU_DEF, SU_PRESETS, SU_TABS, potted(succulentPlant), meshExtent(potted(succulentPlant)), succulentWords, potOff, POT_ZONES),
   snake: mkShape('snake plant', SN_DEF, SN_PRESETS, SN_TABS, potted(snakePlant), meshExtent(potted(snakePlant)), snakeWords, potOff, POT_ZONES),
   pot: mkShape('pot', PT_DEF, PT_PRESETS, PT_TABS, potMesh, meshExtent(potMesh), potPropWords, undefined,
@@ -19429,6 +19492,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   brain: 'brain brains human anatomy anatomical model science biology medical medicine mind thinking neuroscience organ cerebrum',
   octopus: 'octopus octopuses octopi tentacles tentacle sea creature animal ocean marine seafood suckers',
   hedgehog: 'hedgehog hedgehogs spines spiky prickly animal figurine garden woodland cute',
+  sunflower: 'sunflower sunflowers flower flowers yellow plant potted garden summer seeds petals blossom bloom field',
   pig: 'pig pigs piglet hog swine sow farm animal figurine pink snout curly tail piggy bank money box savings coin cute',
   ladybug: 'ladybug ladybugs ladybird beetle bug insect spots spotted garden ornament figurine cute',
   turtle: 'turtle turtles tortoise tortoises shell reptile animal figurine garden pet slow',
@@ -19534,7 +19598,7 @@ const CATS = [
     ['mushroom', 'Mushroom', 'live'], ['rock', 'Rock', 'live'], ['crystals', 'Crystals', 'test'], ['tree', 'Tree', 'live'],
     ['shell', 'Seashell', 'live']] },
   { id: 'plants', grp: 'nature', name: 'Plants in pots', note: 'A plant grown from rules (ribs, spines, leaves in a spiral) in a pot built like the vessels.', props: [
-    ['cactus', 'Cactus', 'live'], ['aloe', 'Aloe vera', 'live'], ['succulent', 'Succulent', 'live'], ['snake', 'Snake plant', 'live'], ['pot', 'Plant pot', 'live'], ['tulips', 'Tulips in a vase', 'live'], ['orchid', 'Orchid', 'live']] },
+    ['cactus', 'Cactus', 'live'], ['aloe', 'Aloe vera', 'live'], ['sunflower', 'Sunflower', 'live'], ['succulent', 'Succulent', 'live'], ['snake', 'Snake plant', 'live'], ['pot', 'Plant pot', 'live'], ['tulips', 'Tulips in a vase', 'live'], ['orchid', 'Orchid', 'live']] },
   { id: 'leaves', grp: 'nature', name: 'Leaves & grass', note: 'Single leaves (autumn leaves too), tropical leaves and grass, built from a bent midrib.', props: [
     ['leaf', 'Leaf', 'live'], ['monstera', 'Monstera leaf', 'live'], ['tropical', 'Tropical leaf', 'live'], ['grass', 'Grass', 'live'], ['acorn', 'Acorn', 'live'], ['pinecone', 'Pine cone', 'live'], ['feather', 'Feather', 'live']] },
   { id: 'gems', grp: 'nature', name: 'Gems & crystals', note: 'Loose stones, not in the ground: real facets for cut gems, natural points for crystals.', props: [
