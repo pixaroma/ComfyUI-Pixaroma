@@ -19422,7 +19422,7 @@ function deerGeo(fawn) {
     let k = COL.glass;
     if (q.legs <= m + 1e-9 && y < 0.0068) k = COL.cap;   // a hoof
     else if (q.tail <= m + 1e-9 && x < -0.053) k = COL.label;   // the tail's white underside
-    else if ((q.body <= m + 1e-9 || q.legs <= m + 1e-9) && yb < 0.064 && yb > 0.04 && x > -0.04 && x < 0.04) k = COL.label;   // the belly
+    else if ((q.body <= m + 1e-9 || (q.legs <= m + 1e-9 && z < 0.0095)) && yb < 0.064 && yb > 0.04 && x > -0.04 && x < 0.04) k = COL.label;   // the belly + the legs' INNER side (all round, the front legs wore white sleeves, r53)
     else if (q.body <= m + 1e-9 && x > 0.035 && yb > 0.085 && yb < 0.118 && x - 0.035 > (yb - 0.085) * 0.52 + 0.004) k = COL.label;   // the throat
     else if (fawn && q.body <= m + 1e-9 && SP.some(s => Math.hypot(x - s[0], yb - s[1], z - s[2]) < 0.0036)) k = COL.label;
     col.set([k.r, k.g, k.b], i * 3); }
