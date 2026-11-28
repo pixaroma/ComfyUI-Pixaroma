@@ -12069,7 +12069,7 @@ function thimbleMesh(P) {
   const outer = new THREE.BufferGeometry(); outer.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); outer.setIndex(idx); outer.computeVertexNormals();
   const inner = []; for (let i = 0; i <= 24; i++) { const y = 0.3 + (yc - 0.3) * i / 24; inner.push(V2(Ro(y) - 0.5, y)); }
   for (let i = 1; i <= 24; i++) { const t = (Math.PI / 2) * i / 24; inner.push(V2(i === 24 ? 0 : (Rc - 0.5) * Math.cos(t), yc + (hd - 0.5) * Math.sin(t))); }
-  parts.label.push(outer, new THREE.LatheGeometry(inner, 96));   // the inside, 0.5 mm in (its open bottom edge is inside the rim bead)
+  parts.label.push(outer, new THREE.LatheGeometry(inner, 96), new THREE.LatheGeometry([V2(Ro(0.3) - 0.5, 0.3), V2(Ro(0.3), 0.3)], 96));   // the inside, 0.5 mm in, and the ring closing the wall's bottom (the inner edge stops short of the bead: without it a 0.1 to 0.25 mm slit showed into the wall)
   const rb = metal ? 0.6 : 0.9; parts.glass.push(new THREE.TorusGeometry(Ro(0) + rb - 0.5, rb, 10, 96).rotateX(Math.PI / 2).translate(0, rb, 0));   // the rolled rim
   if (!metal) { const a = 9, b = 10.6; parts.liquid.push(...[[Ro(a) - 0.2, a, Ro(a) + 0.35, a], [Ro(a) + 0.35, a, Ro(b) + 0.35, b], [Ro(b) + 0.35, b, Ro(b) - 0.2, b], [Ro(b) - 0.2, b, Ro(a) - 0.2, a]].map(([r0, y0, r1, y1]) => new THREE.LatheGeometry([V2(r0, y0), V2(r1, y1)], 96))); }   // the raised band
   const al = Math.atan((Ro(0) + 2 * rb - 0.5 - Rc) / (yc - rb));   // on its side: the bead's outer edge and the top of the side on the table
