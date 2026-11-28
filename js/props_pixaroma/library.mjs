@@ -11494,7 +11494,7 @@ function dumpsterMesh(P) {
   for (const sx of [-1, 1]) { const lid = new THREE.Group(), fl2 = open && sx < 0;
     lid.add(sfBox(lw, 0.035, Lt, 0, ly, Lt / 2, 'label', 0.01)); lid.add(sfBox(lw, 0.06, 0.03, 0, ly - 0.025, Lt - 0.015, 'label', 0.008));   // the lid and its front lip, hanging over the front rim
     lid.add(tagMesh(new THREE.CylinderGeometry(0.022, 0.022, lw - 0.02, 16).rotateZ(Math.PI / 2), 'label'));   // its hinge knuckle round the pin, into the lid's back edge
-    lid.position.set(sx * (W / 4 + 0.003), hy, hz); lid.rotation.x = fl2 ? Math.PI / 2 + 0.16 : al; add(lid); }   // open: flipped over, hanging down the back, its foot just off the ground
+    lid.position.set(sx * (W / 4 + 0.003), hy, hz); lid.rotation.x = fl2 ? Math.PI / 2 + 0.25 : al; add(lid); }   // open: flipped over, hanging down the back, its foot off the ground (at + 0.16 it went 3 mm under it and lifted the bin, r98)
   if (open) { const rnd = rng(7), bags = []; for (let i = 0; i < 6; i++) { const r = (0.22 + 0.08 * rnd()) * s, x = -W / 2 + 0.36 * s + (i % 3) * 0.27 * s, z = -D / 2 + 0.33 * s + Math.floor(i / 3) * 0.42 * s, y = yb + t + r * 0.8 - 0.01;
       bags.push(new THREE.SphereGeometry(r, 16, 12).scale(1, 0.8, 0.9).rotateY(rnd() * 3).translate(x, y, z)); }
     add(tagMesh(tcMerge(bags), 'liquid')); }   // trash bags on the bottom (1 cm into it), clear of the side and back plates
