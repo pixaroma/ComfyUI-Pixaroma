@@ -16513,6 +16513,92 @@ function paperPlaneMesh(P) {
   g.rotation.x = roll;
   return centreGroup(new THREE.Group().add(g));
 }
+// TOY ROBOT (a retro tin wind-up robot about 24 cm tall): box feet and legs, a hip block, a box torso with a raised chest
+// panel (two dials, a grille), round shoulder joints, tube arms ending in C claws, a neck, a box head with round eyes, a
+// mouth grille, ear knobs and an antenna. It faces +z; one arm can be raised forward.
+const TROB_ZONES = 'Zones colours: blue = the torso and head, red = the legs, hips and arms, yellow = the chest panel and eyes, green = the feet and claws, purple = the dials, ears, mouth and antenna.';
+const TROB_DEF = { arms: 'down' };
+// the arms turn about the shoulder axis (x) like a tin toy's, so "raised" swings one forward (not a sideways wave)
+const TROB_PRESETS = [['Toy robot', {}], ['Toy robot, arm raised', { arms: 'wave' }]];
+const TROB_TABS = [{ id: 'shape', name: 'Toy robot', rows: [{ k: 'arms', l: 'Arms', type: 'choice', opts: [['down', 'Both down'], ['wave', 'One raised forward']] }] }];
+const toyRobotWords = P => `A retro tin toy robot: a boxy body with a chest panel of dials, tube arms with claw hands, a square head with round eyes and an antenna${P.arms === 'wave' ? ', one arm raised forward' : ''}.`;
+function toyRobotMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  for (const s of [-1, 1]) {
+    add(sfBox(0.03, 0.018, 0.058, s * 0.022, 0, 0.006, 'foot', 0.004));
+    add(sfBox(0.024, 0.052, 0.028, s * 0.022, 0.017, 0, 'cap', 0.003));
+  }
+  add(sfBox(0.072, 0.02, 0.042, 0, 0.067, 0, 'cap', 0.004));
+  add(sfBox(0.085, 0.076, 0.055, 0, 0.085, 0, 'glass', 0.006));
+  const zf = 0.0275;   // the torso's front face
+  add(sfBox(0.052, 0.036, 0.004, 0, 0.111, zf - 0.001, 'label', 0.0012));
+  for (const x of [-0.012, 0.012]) add(fsCyl(0.0065, 0.006, 'z', x, 0.135, zf + 0.0035, 'liquid', 24));
+  for (let i = 0; i < 4; i++) add(sfBox(0.03, 0.0022, 0.003, 0, 0.115 + i * 0.0042, zf + 0.002, 'liquid', 0.0006));
+  // arms: a shoulder joint sunk 1 mm into the torso side, the tube hanging from inside the joint, a C claw at the end
+  for (const s of [-1, 1]) {
+    add(fsCyl(0.014, 0.014, 'x', s * (0.0425 + 0.006), 0.147, 0, 'cap', 28));
+    const arm = new THREE.Group(), aa = m => { arm.add(m); return m; };
+    aa(fsCyl(0.0095, 0.062, 'y', 0, -0.026, 0, 'cap', 20));
+    // a C in the front plane (xy) with its 99-degree gap facing down: the arc's gap centre sits at -49.5 deg, turn -40.5
+    const claw = new THREE.TorusGeometry(0.0085, 0.0034, 10, 24, Math.PI * 1.45).rotateZ(-Math.PI * 0.225).translate(0, -0.064, 0);
+    aa(tagMesh(claw, 'foot'));
+    arm.position.set(s * 0.0545, 0.147, 0);
+    if (P.arms === 'wave' && s > 0) arm.rotation.x = -1.35;   // raised forward (the tube turns about the shoulder)
+    g.add(arm);
+  }
+  add(fsCyl(0.012, 0.014, 'y', 0, 0.167, 0, 'cap', 24));
+  add(sfBox(0.066, 0.05, 0.052, 0, 0.173, 0, 'glass', 0.006));
+  const zh = 0.026;
+  for (const x of [-0.015, 0.015]) { add(fsCyl(0.008, 0.006, 'z', x, 0.204, zh + 0.002, 'label', 28)); add(fsCyl(0.0035, 0.004, 'z', x, 0.204, zh + 0.006, 'liquid', 16)); }
+  add(sfBox(0.032, 0.008, 0.003, 0, 0.181, zh - 0.0005, 'liquid', 0.0008));
+  for (const s of [-1, 1]) add(fsCyl(0.008, 0.01, 'x', s * 0.036, 0.198, 0, 'liquid', 24));
+  add(tkRod([0, 0.221, 0], [0, 0.245, 0], 0.0018, 'liquid', 10));
+  add(tyEgg(0.0055, 0.0055, 0.0055, 0, 0.247, 0, 'liquid', 18));
+  return centreGroup(new THREE.Group().add(g));
+}
+// TOY ROCKET (a retro tin space rocket about 28 cm, standing on three swept fins; a slim model rocket 40 cm on four):
+// a lathe hull (a nozzle bell, a fat body, an ogive nose), fins sunk 4 mm into the hull whose tips stand on the floor,
+// a band round the body and a porthole on the front (+z).
+const TROC_ZONES = 'Zones colours: blue = the hull, red = the fins, yellow = the band and the porthole rim, purple = the porthole glass, green = the nozzle and nose tip.';
+const TROC_DEF = { kind: 'retro' };
+const TROC_PRESETS = [['Toy rocket', {}], ['Model rocket', { kind: 'model' }]];
+const TROC_TABS = [{ id: 'shape', name: 'Rocket', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['retro', 'Retro tin rocket (28 cm)'], ['model', 'Model rocket (40 cm)']] }] }];
+const toyRocketWords = P => P.kind === 'model' ? 'A slim model rocket with a pointed nose cone, standing upright on four fins.' : 'A retro tin toy rocket with a round porthole, a band round its body and a pointed nose, standing on three swept fins.';
+function toyRocketMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, model = P.kind === 'model';
+  const hull = model
+    ? [[0.0002, 0.018], [0.0105, 0.018], [0.0118, 0.021], [0.0125, 0.024], ...trSpl([[0.0125, 0.03], [0.0125, 0.3], [0.0118, 0.33], [0.0085, 0.36], [0.0035, 0.385], [0.0002, 0.395]], 40)]
+    : [[0.0002, 0.026], [0.015, 0.026], [0.0175, 0.029], [0.019, 0.034], [0.022, 0.04], ...trSpl([[0.026, 0.044], [0.034, 0.062], [0.04, 0.1], [0.0405, 0.14], [0.036, 0.185], [0.024, 0.232], [0.009, 0.266], [0.0002, 0.282]], 60)];
+  const hP = hull.slice(4), rAt = y => trAt(hP, y);
+  add(tagMesh(lbRev(hull, COL.glass, null, 72).geometry, 'glass'));
+  // the nozzle: a short bell under the hull, sunk 4 mm into it
+  if (!model) add(tagMesh(lbRev([[0.0002, 0.013], [0.019, 0.013], [0.0195, 0.015], [0.016, 0.02], [0.0135, 0.03], [0.0002, 0.03]], COL.glass, null, 48).geometry, 'foot'));
+  // fins: a swept outline in the (r, y) plane, its inner edge 4 mm inside the hull, the tip's bottom edge on the floor
+  const nF = model ? 4 : 3, fin = model
+    ? [[0.0085, 0.11], [0.026, 0.06], [0.034, 0.0], [0.024, 0.0], [0.0085, 0.022]]
+    : [[rAt(0.15) - 0.004, 0.15], [0.054, 0.09], [0.074, 0.0], [0.058, 0.0], [rAt(0.042) - 0.004, 0.042]];
+  const fs = new THREE.Shape(); fin.forEach(([r, y], i) => i ? fs.lineTo(r, y) : fs.moveTo(r, y));
+  const ft = model ? 0.0024 : 0.004;
+  for (let i = 0; i < nF; i++) {
+    const geo = new THREE.ExtrudeGeometry(fs, { depth: ft - 0.0012, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0006, bevelSegments: 2, curveSegments: 4 });
+    geo.translate(0, 0.0006, -(ft - 0.0012) / 2);   // the bevel grows 0.6 mm below the outline: the tip stays on the floor
+    // retro: one fin straight back (-z) and two to the front sides, so the porthole (+z) is not behind a fin
+    geo.rotateY(Math.PI / 2 + 2 * Math.PI * i / nF + (model ? Math.PI / 4 : 0));
+    add(tagMesh(geo, 'cap'));
+  }
+  if (model) {
+    add(tagMesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.03, 12).translate(0.0135, 0.2, 0), 'label'));   // the launch lug
+    return centreGroup(new THREE.Group().add(g));
+  }
+  // a band round the body (a torus whose tube cuts into the hull) and the porthole on the front, along the hull's normal
+  add(tagMesh(new THREE.TorusGeometry(rAt(0.078), 0.0022, 10, 72).rotateX(Math.PI / 2).translate(0, 0.078, 0), 'label'));
+  const yp = 0.145, rp = rAt(yp), k = (rAt(yp + 0.003) - rAt(yp - 0.003)) / 0.006, nv = new THREE.Vector3(0, -k, 1).normalize();
+  const c = new THREE.Vector3(0, yp, rp);
+  add(tagMesh(lbAlong(new THREE.TorusGeometry(0.0125, 0.0026, 12, 48).rotateX(Math.PI / 2), c.clone().addScaledVector(nv, 0.0008), nv), 'label'));
+  add(tagMesh(lbAlong(new THREE.CylinderGeometry(0.0115, 0.0115, 0.004, 40), c.clone().addScaledVector(nv, -0.001), nv), 'liquid'));
+  add(tyEgg(0.0032, 0.0032, 0.0032, 0, hull[hull.length - 1][1] - 0.001, 0, 'foot', 16));
+  return centreGroup(new THREE.Group().add(g));
+}
 const PROPS = {
   bottle: { noun: 'bottle', DEF: B_DEF, PRESETS: mkPresets(B_DEF, B_PRESETS), TABS: B_TABS, mesh: bottleMesh, extent: bottleExtent,
     words: bottleWords, off: bottleOff, random: bottleRandom, note: (k, P) => k === 'fill' && P.top !== 'none' ? 'The bottle is closed, so the grey view cannot show the liquid. The level still goes into the prompt text and the zones picture.' : '',
@@ -16675,6 +16761,8 @@ const PROPS = {
   coins: Object.assign(mkShape('coins', COIN_DEF, COIN_PRESETS, COIN_TABS, coinsMesh, meshExtent(coinsMesh), coinWords, coinOff, COIN_ZONES), { view: [30, 30] }),
   trophy: mkShape('trophy', TROP_DEF, TROP_PRESETS, TROP_TABS, trophyMesh, meshExtent(trophyMesh), trophyWords, () => false, TROP_ZONES),
   paperplane: Object.assign(mkShape('paper plane', PPLN_DEF, PPLN_PRESETS, PPLN_TABS, paperPlaneMesh, meshExtent(paperPlaneMesh), paperPlaneWords, () => false, PPLN_ZONES), { view: [35, 25] }),
+  toyrobot: mkShape('toy robot', TROB_DEF, TROB_PRESETS, TROB_TABS, toyRobotMesh, meshExtent(toyRobotMesh), toyRobotWords, () => false, TROB_ZONES),
+  toyrocket: mkShape('toy rocket', TROC_DEF, TROC_PRESETS, TROC_TABS, toyRocketMesh, meshExtent(toyRocketMesh), toyRocketWords, () => false, TROC_ZONES),
   boxing: mkShape('boxing gloves', BXGL_DEF, BXGL_PRESETS, BXGL_TABS, boxingMesh, meshExtent(boxingMesh), boxingWords, () => false, BXGL_ZONES),
   skiprope: Object.assign(mkShape('skipping rope', JROP_DEF, JROP_PRESETS, JROP_TABS, ropeMesh, meshExtent(ropeMesh), ropeWords, () => false, JROP_ZONES), { view: [20, 55] }),
   hoop: mkShape('basketball hoop', HOOP_DEF, HOOP_PRESETS, HOOP_TABS, hoopMesh, meshExtent(hoopMesh), hoopWords, () => false, HOOP_ZONES),
@@ -17106,7 +17194,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   aquarium: 'fish tank pet', dogbed: 'pet dog', cattree: 'pet cat scratching post', birdcage: 'pet bird', doghouse: 'pet dog kennel',
   cap: 'hat baseball cap', microwave: 'oven', spade: 'shovel digging fork', radio: 'antique vintage retro', boombox: 'retro ghetto blaster stereo',
   coins: 'coin money cash euro dollar quarter gold change pirate treasure', trophy: 'trophy cup award prize winner champion sport',
-  paperplane: 'paper plane airplane aeroplane plane origami glider dart folded paper office' };
+  paperplane: 'paper plane airplane aeroplane plane origami glider dart folded paper office',
+  toyrobot: 'robot toy retro tin wind-up sci-fi android', toyrocket: 'rocket spaceship space ship toy retro tin sci-fi model rocket' };
 TAGS.cookie += ' dessert'; TAGS.chocolate += ' dessert'; TAGS.wallet += ' money cash'; TAGS.vinyl += ' retro vintage';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
@@ -17306,7 +17395,7 @@ const CATS = [
     ['grandfatherclock', 'Grandfather clock', 'live'], ['cuckooclock', 'Cuckoo clock', 'live'], ['mantelclock', 'Mantel clock', 'live'], ['watchbench', 'Watchmaker bench', 'live'], ['clockgears', 'Clock gears', 'live']] },
   { id: 'toys', grp: 'story', name: 'Toys & sport', note: 'Balls with real seams, weights, a skateboard and wooden toy blocks.', props: [
     ['ball', 'Ball', 'live'], ['weights', 'Weights', 'live'], ['skateboard', 'Skateboard', 'live'], ['blocks', 'Toy blocks', 'live'],
-    ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live'], ['paperplane', 'Paper plane', 'live']] },
+    ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live'], ['paperplane', 'Paper plane', 'live'], ['toyrobot', 'Toy robot', 'live'], ['toyrocket', 'Toy rocket', 'live']] },
   { id: 'music', grp: 'story', name: 'Music', note: 'A guitar with true fret spacing, a microphone on its stand, drums and a record player.', props: [
     ['guitar', 'Guitar', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['turntable', 'Record player', 'live'],
     ['trumpet', 'Trumpet', 'live'], ['tambourine', 'Tambourine', 'live'], ['maracas', 'Maracas', 'live'], ['harmonica', 'Harmonica', 'live']] },
