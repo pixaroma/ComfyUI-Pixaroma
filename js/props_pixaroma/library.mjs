@@ -4372,7 +4372,9 @@ function printerMesh(P) {
     if (P.paper === 'yes') well.add(chBox(0.21, 0.006, Math.min(0.29, wl - 0.01), 0.0008, 0, -0.0005, Math.min(0.29, wl - 0.01) / 2 + 0.005, 'label', 2));
     add(chBox(W - 0.02, 0.085, 0.012, 0.004, 0, 0.012, D / 2 - 0.004, 'cap', 4));
     add(chBox(0.1, 0.012, 0.004, 0.002, 0, 0.062, D / 2 + 0.003, 'liquid', 2));
-    const pan = new THREE.Group(); pan.position.set(W / 2 - 0.07, H - 0.006, -D / 2 + hump - 0.004); pan.rotation.x = -deg(20); g.add(pan);
+    // the panel juts 3.7 cm out of the hump's front face, 2.5 cm under its top, facing up and toward the user (11-28 audit:
+    // set 4 mm inside the face, under the top and tilted back into the hump, the panel, screen and buttons were all buried)
+    const pan = new THREE.Group(); pan.position.set(W / 2 - 0.07, H - 0.025, -D / 2 + hump + 0.035); pan.rotation.x = deg(20); g.add(pan);
     pan.add(chBox(0.1, 0.008, 0.045, 0.003, 0, -0.004, -0.02, 'foot', 4)); pan.add(chBox(0.045, 0.0015, 0.028, 0.001, -0.02, 0.0035, -0.02, 'liquid', 2));
     for (let i = 0; i < 2; i++) { const b = tagMesh(new THREE.SphereGeometry(0.004, 10, 8), 'label'); b.scale.set(1, 0.6, 1); b.position.set(0.018 + i * 0.016, 0.004, -0.02); pan.add(b); }
   }
