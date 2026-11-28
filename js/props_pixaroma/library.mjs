@@ -17271,7 +17271,7 @@ function riceCookerMesh(P) {
   // off the body at its ends); zAt = the body's front at x for the 171 mm radius there
   const zAt = x => Math.sqrt(0.171 ** 2 - (x / ov) ** 2), pn = new THREE.BoxGeometry(0.045, 0.045, 0.004); pn.translate(0, 0.1, zAt(0.0225) + 0.0012); add(tagMesh(pn, 'liquid'));
   for (const x of [-0.02, 0, 0.02]) add(fsCyl(0.006, 0.004, 'z', x, 0.058, zAt(x) + 0.0015, 'label', 18));
-  add(sfBox(0.04, 0.012, 0.016, 0, 0.152, 0.152, 'label', 0.004));
+  add(sfBox(0.04, 0.012, 0.016, 0, 0.152, 0.166, 'label', 0.004));   // the lid's release button, 7 mm proud of the lid's front (at z 0.152 it lay wholly inside the lid, whose front is z 0.163 .. 0.168 there)
   add(fsCyl(0.02, 0.006, 'y', 0, 0.212, -0.055, 'foot', 24));
   g.scale.setScalar(P.size === 'small' ? 0.85 : 1);
   return centreGroup(new THREE.Group().add(g));
