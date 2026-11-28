@@ -12417,6 +12417,38 @@ function discoBallMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// PARTY POPPER (REAL size, built in mm: a card cone 75 mm long, 8 mm across at the string end and 26 at the mouth,
+// 0.6 mm wall; a domed paper cap on the mouth; a 30 mm pull string with a ring tab): lying on its side, tilted so its
+// side lies along the table; popped = cap gone, eight curly streamers spilling out of the mouth onto the table (their
+// centrelines held at their own radius) and confetti squares lying flat round them
+const PPP_ZONES = 'Zones colours: red = the cone, yellow = the cap and confetti, purple = the streamers, blue = the pull string.';
+const PPP_DEF = { popped: 'no', count: 1 };
+const PPP_PRESETS = [['Party popper', {}], ['Popped party popper', { popped: 'yes' }], ['Three party poppers', { count: 3 }]];
+const PPP_TABS = [{ id: 'shape', name: 'Party popper', rows: [{ k: 'popped', l: 'Popped', type: 'choice', opts: [['no', 'Not yet'], ['yes', 'Popped']] }, srow('count', 'How many', 1, 3, 1, { int: true })] }];
+const partyPopperWords = P => P.popped === 'yes' ? 'A popped party popper lying on the table, curly streamers and confetti spilling from its mouth.' : `${Math.round(P.count) > 1 ? `${Math.round(P.count)} party poppers` : 'A party popper'} lying on the table, a paper cone with a pull string.`;
+function partyPopperMesh(P) {
+  const parts = { cap: [], label: [], liquid: [], glass: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), V2 = (r, y) => new THREE.Vector2(r, y), popped = P.popped === 'yes', rnd = rng(9);
+  const strips = pts => pts.map((a, i) => { const b = pts[(i + 1) % pts.length]; return a[0] < 1e-6 && b[0] < 1e-6 ? null : new THREE.LatheGeometry([V2(...a), V2(...b)], 40); }).filter(Boolean);
+  const al = Math.atan(((popped ? 13 : 13.6) - 4) / 75);   // level on the table: the narrow end and the mouth (or the cap's rim, 0.6 mm wider)
+  const one = (ox, oz, ry) => { const p = { cap: [], label: [], liquid: [], glass: [] };
+    p.cap.push(...strips([[0, 0], [4, 0], [13, 75], [12.4, 75], [3.4, 0.6], [0, 0.6]]));   // the cone along +y: closed at the string end, open at the mouth (0.6 mm wall)
+    if (!popped) p.label.push(...strips([[0, 74], [13.6, 74], [13.6, 76.5], [11, 78.5], [0, 79.2]]));   // the domed paper cap over the mouth
+    for (const k in p) p[k] = p[k].map(g => g.rotateZ(-Math.PI / 2).rotateZ(al).translate(0, 4 * Math.cos(al), 0));   // lying along +x, the mouth end raised by the taper
+    const sc = new THREE.CatmullRomCurve3([V(2, 3.6, 0), V(-6, 1.6, 0.8), V(-17, 0.7, 2.5), V(-28, 0.7, 2)]), str = new THREE.CatmullRomCurve3(sc.getPoints(40).map(q => V(q.x, Math.max(q.y, 0.7), q.z)));   // the pull string drooping out of the narrow end onto the table
+    p.glass.push(new THREE.TubeGeometry(str, 40, 0.7, 8, false), new THREE.TorusGeometry(4.5, 0.9, 8, 20).rotateX(Math.PI / 2).translate(-28 - 4.5 + 0.4, 0.9, 2));   // and its ring tab lying flat
+    for (const k in p) parts[k].push(...p[k].map(g => g.rotateY(ry).translate(ox, 0, oz))); };
+  const n = popped ? 1 : Math.round(P.count);
+  for (let i = 0; i < n; i++) one(0, i * 34, 0);
+  if (popped) { const mouth = V(75 * Math.cos(al) - 0, 4 * Math.cos(al) + 75 * Math.sin(al), 0), tr = 1.2;
+    for (let k = 0; k < 8; k++) { const a0 = 2 * Math.PI * k / 8, L = 60 + 120 * rnd(), side = (rnd() - 0.5) * 2.4, pts = [];
+      for (let i = 0; i <= 60; i++) { const u = i / 60, cx = mouth.x - 8 + u * L, dz = side * u * L * 0.5, fall = Math.min(1, u * 3), ang = a0 + u * L / 9;   // out of the mouth, spreading and curling (9 mm per radian), falling to the table
+        pts.push(V(cx + 5 * Math.cos(ang) * 0.4, mouth.y * (1 - fall) + 7 * fall * (1 - u) + 6 * Math.abs(Math.sin(ang)) * fall, dz + 6 * Math.sin(ang) + 8 * Math.cos(a0) * (1 - fall))); }
+      const c = new THREE.CatmullRomCurve3(new THREE.CatmullRomCurve3(pts).getPoints(200).map(q => V(q.x, Math.max(q.y, tr), q.z)));   // the centreline held at the streamer's radius
+      parts.liquid.push(new THREE.TubeGeometry(c, 200, tr, 6, false)); const e = c.getPoint(1); parts.liquid.push(new THREE.SphereGeometry(tr, 6, 4).translate(e.x, e.y, e.z)); }
+    for (let k = 0; k < 40; k++) { const x = mouth.x + 10 + 150 * rnd(), z = (rnd() - 0.5) * 120; parts.label.push(new THREE.BoxGeometry(6, 0.3, 6).rotateY(rnd() * 3).translate(x, 0.15, z)); } }   // confetti lying flat
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]).scale(0.001, 0.001, 0.001), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -25423,6 +25455,7 @@ const PROPS = {
   gingerbread: mkShape('gingerbread house', GBH_DEF, GBH_PRESETS, GBH_TABS, gingerbreadMesh, meshExtent(gingerbreadMesh), gingerbreadWords, () => false, GBH_ZONES),
   pinata: mkShape('pinata', PNT_DEF, PNT_PRESETS, PNT_TABS, pinataMesh, meshExtent(pinataMesh), pinataWords, () => false, PNT_ZONES),
   discoball: mkShape('disco ball', DSC_DEF, DSC_PRESETS, DSC_TABS, discoBallMesh, meshExtent(discoBallMesh), discoBallWords, () => false, DSC_ZONES),
+  partypopper: mkShape('party popper', PPP_DEF, PPP_PRESETS, PPP_TABS, partyPopperMesh, meshExtent(partyPopperMesh), partyPopperWords, () => false, PPP_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -26018,6 +26051,7 @@ TAGS.baubles = 'baubles bauble ornament ornaments christmas ball decoration tree
 TAGS.gingerbread = 'gingerbread house christmas cookie icing candy sweet baking holiday xmas winter';
 TAGS.pinata = 'pinata star party birthday mexican fiesta candy tissue paper celebration kids';
 TAGS.discoball = 'disco ball mirror ball glitter dance club party seventies 70s nightclub sparkle';
+TAGS.partypopper = 'party popper popper streamers confetti celebration new year birthday cone string';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26137,7 +26171,7 @@ const CATS = [
     ['racket', 'Racket', 'live'], ['bat', 'Baseball bat', 'live'], ['golfclub', 'Golf club', 'live'], ['helmet', 'Bike helmet', 'live'], ['yogamat', 'Yoga mat', 'live'],
     ['boxing', 'Boxing gloves', 'live'], ['skiprope', 'Skipping rope', 'live'], ['hoop', 'Basketball hoop', 'live'], ['hockey', 'Hockey stick', 'live'], ['trophy', 'Trophy', 'live'], ['medal', 'Medal', 'live']] },
   { id: 'party', grp: 'story', name: 'Party', note: 'Balloons, party hat, bunting, a wrapped present and confetti at real sizes.', props: [
-    ['balloons', 'Balloons', 'live'], ['partyhat', 'Party hat', 'live'], ['bunting', 'Bunting', 'live'], ['present', 'Present', 'live'], ['confetti', 'Confetti cannon', 'live'], ['pinata', 'Star pinata', 'live'], ['discoball', 'Disco ball', 'live']] },
+    ['balloons', 'Balloons', 'live'], ['partyhat', 'Party hat', 'live'], ['bunting', 'Bunting', 'live'], ['present', 'Present', 'live'], ['confetti', 'Confetti cannon', 'live'], ['pinata', 'Star pinata', 'live'], ['discoball', 'Disco ball', 'live'], ['partypopper', 'Party popper', 'live']] },
   { id: 'piano', grp: 'story', name: 'Piano & strings', note: 'Upright and grand piano with 88 true keys, piano bench, violin / viola / cello with a bow, music stand, metronome.', props: [
     ['piano', 'Piano', 'live'], ['pianobench', 'Piano bench', 'live'], ['violin', 'Violin', 'live'], ['harp', 'Harp', 'live'], ['musicstand', 'Music stand', 'live'], ['metronome', 'Metronome', 'live']] },
   { id: 'holiday', grp: 'story', name: 'Holidays', note: 'Christmas tree, snowman, pumpkin, wreath and Easter basket at real sizes.', props: [
