@@ -10672,6 +10672,46 @@ function fwMesh(P) {
     add(sfBox(0.94, 0.5, 0.94, bx, by - 1.6, 0, 'label', 0.04)); }   // its tub
   return centreGroup(new THREE.Group().add(g));
 }
+// CAROUSEL (REAL size, a fairground merry-go-round 8.6 m across: a round platform 8 m across and 30 cm high, a central
+// column, a cone roof with a band round its edge, a ring of light bulbs on the band and scallops hanging under it, a ball
+// on top; carousel horses on brass poles, 8 on an outer ring (r 3.2) and 6 on an inner ring (r 2.0), turning
+// counterclockwise from above, alternately up and down. A horse is one mesh: an ellipsoid body, a tapered neck and head,
+// ears, a tail, the front legs reaching forward and the hind legs back; its saddle is its own part; the pole runs through
+// the body from the platform into the roof)
+const CRSL_ZONES = 'Zones colours: red = the roof, its band, scallops and the top ball, green = the platform and the central column, yellow = the horses, blue = the poles, purple = the saddles and the light bulbs.';
+const CRSL_DEF = { rings: 'two' };
+const CRSL_PRESETS = [['Carousel', {}], ['Carousel, one ring of horses', { rings: 'one' }]];
+const CRSL_TABS = [{ id: 'shape', name: 'Carousel', rows: [{ k: 'rings', l: 'Horses', type: 'choice', opts: [['two', 'Two rings (14)'], ['one', 'One ring (8)']] }] }];
+const crslWords = P => `A fairground carousel: a round platform under a cone roof with a band of light bulbs and scalloped edges, ${P.rings === 'one' ? 'eight' : 'fourteen'} painted carousel horses on brass poles, some up and some down.`;
+function crslMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  const dirTube = (a, b, r0, r1, seg) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), L = d.length();   // r0 at a, r1 at b
+    return new THREE.CylinderGeometry(r1, r0, L, seg || 14).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2); };
+  add(tagMesh(new THREE.CylinderGeometry(4.0, 4.0, 0.3, 96).translate(0, 0.15, 0), 'foot'));   // the platform
+  add(tagMesh(new THREE.CylinderGeometry(0.6, 0.6, 3.1, 32).translate(0, 0.28 + 1.55, 0), 'foot'));   // the central column, from inside the platform into the roof
+  add(tagMesh(new THREE.LatheGeometry([[0.001, 3.3], [4.3, 3.3], [4.3, 3.55], [4.2, 3.6], [0.001, 4.8]].map(([r, y]) => new THREE.Vector2(r, y)), 96), 'cap'));   // the roof: its band (3.3 .. 3.55) and cone
+  add(tagMesh(new THREE.SphereGeometry(0.18, 20, 14).translate(0, 4.88, 0), 'cap'));   // the ball on top, its bottom inside the cone
+  const sc = [], bl = [];
+  for (let i = 0; i < 40; i++) { const f = 2 * Math.PI * i / 40; sc.push(new THREE.CylinderGeometry(0.22, 0.22, 0.04, 16).rotateX(Math.PI / 2).rotateY(Math.PI / 2 - f).translate(4.27 * Math.cos(f), 3.3, 4.27 * Math.sin(f))); }   // the scallops: discs across the band's edge, the top halves inside it
+  for (let i = 0; i < 48; i++) { const f = 2 * Math.PI * (i + 0.5) / 48; bl.push(new THREE.SphereGeometry(0.04, 10, 8).translate(4.32 * Math.cos(f), 3.43, 4.32 * Math.sin(f))); }   // the bulbs, half in the band's face
+  add(tagMesh(tcMerge(sc), 'cap')); add(tagMesh(tcMerge(bl), 'liquid'));
+  const rings = P.rings === 'one' ? [[3.2, 8, 0]] : [[3.2, 8, 0], [2.0, 6, Math.PI / 6]];
+  let k = 0;
+  for (const [r, n, off] of rings) for (let i = 0; i < n; i++, k++) {
+    const f = off + 2 * Math.PI * i / n, px = r * Math.cos(f), pz = r * Math.sin(f), hb = k % 2 ? 1.4 : 1.15, th = -(f + Math.PI / 2);   // the horse's +x faces the counterclockwise way round
+    const T = geo => geo.rotateY(th).translate(px, 0, pz);
+    add(tagMesh(new THREE.CylinderGeometry(0.035, 0.035, 3.12, 12).translate(px, 0.25 + 1.56, pz), 'glass'));   // its pole, from inside the platform into the roof (3.37)
+    const hs = [new THREE.SphereGeometry(0.5, 28, 18).scale(1, 0.42, 0.36).translate(0, hb, 0),   // the body
+      dirTube([0.32, hb + 0.05, 0], [0.62, hb + 0.5, 0], 0.15, 0.1),   // the neck, from inside the body
+      dirTube([0.58, hb + 0.5, 0], [0.92, hb + 0.28, 0], 0.11, 0.065),   // the head, from inside the neck's top, the muzzle down
+      dirTube([-0.45, hb + 0.05, 0], [-0.72, hb - 0.35, 0], 0.06, 0.02, 10)];   // the tail, from inside the body
+    for (const z of [-0.05, 0.05]) hs.push(new THREE.ConeGeometry(0.025, 0.12, 10).translate(0.668, hb + 0.544 + 0.06, z));   // the ears, their bases 2 cm inside the head
+    for (const z of [-0.09, 0.09]) { hs.push(dirTube([0.28, hb - 0.08, z], [0.58, hb - 0.42, z], 0.04, 0.035, 10)); hs.push(dirTube([-0.3, hb - 0.08, z], [-0.55, hb - 0.62, z], 0.04, 0.035, 10)); }   // the legs: the front ones forward, the hind ones back, from inside the body
+    add(tagMesh(T(tcMerge(hs)), 'label'));
+    add(tagMesh(T(new THREE.BoxGeometry(0.3, 0.05, 0.38).translate(-0.02, hb + 0.2, 0)), 'liquid'));   // its saddle, sunk into the back
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -23645,6 +23685,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  carousel: mkShape('carousel', CRSL_DEF, CRSL_PRESETS, CRSL_TABS, crslMesh, meshExtent(crslMesh), crslWords, () => false, CRSL_ZONES),
   ferriswheel: mkShape('ferriswheel', FW_DEF, FW_PRESETS, FW_TABS, fwMesh, meshExtent(fwMesh), fwWords, () => false, FW_ZONES),
   birdbath: mkShape('birdbath', BB_DEF, BB_PRESETS, BB_TABS, bbMesh, meshExtent(bbMesh), bbWords, () => false, BB_ZONES),
   gramophone: mkShape('gramophone', GRAM_DEF, GRAM_PRESETS, GRAM_TABS, gramMesh, meshExtent(gramMesh), gramWords, () => false, GRAM_ZONES),
@@ -24090,6 +24131,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  carousel: 'carousel merry-go-round merry go round roundabout carrousel horses fairground funfair amusement park ride carnival',
   ferriswheel: 'ferris wheel big wheel observation wheel fairground funfair amusement park fair ride carnival',
   birdbath: 'birdbath bird bath garden stone pedestal bowl water yard ornament bird',
   gramophone: 'gramophone phonograph victrola horn record player antique vintage old music wind-up crank',
@@ -24303,8 +24345,8 @@ const CATS = [
     ['beehive', 'Beehive', 'live'], ['smoker', 'Bee smoker', 'live'], ['extractor', 'Honey extractor', 'live'], ['honeyjar', 'Honey jars', 'live'], ['hiveframe', 'Hive frame', 'live']] },
   { id: 'weather', grp: 'story', name: 'Weather station', note: 'An anemometer mast, a rain gauge, a weathervane, a Stevenson screen and a sunshine recorder.', props: [
     ['anemometer', 'Anemometer', 'live'], ['raingauge', 'Rain gauge', 'live'], ['weathervane', 'Weathervane', 'live'], ['stevenson', 'Stevenson screen', 'live'], ['sunshine', 'Sunshine recorder', 'live']] },
-  { id: 'circus', grp: 'story', name: 'Circus', note: 'A high striker, circus tubs, a unicycle, juggling props, a strongman barbell and a ferris wheel.', props: [
-    ['highstriker', 'High striker', 'live'], ['circustub', 'Circus tub', 'live'], ['unicycle', 'Unicycle', 'live'], ['juggling', 'Juggling', 'live'], ['strongbell', 'Strongman barbell', 'live'], ['ferriswheel', 'Ferris wheel', 'live']] },
+  { id: 'circus', grp: 'story', name: 'Circus', note: 'A high striker, circus tubs, a unicycle, juggling props, a strongman barbell, a ferris wheel and a carousel.', props: [
+    ['highstriker', 'High striker', 'live'], ['circustub', 'Circus tub', 'live'], ['unicycle', 'Unicycle', 'live'], ['juggling', 'Juggling', 'live'], ['strongbell', 'Strongman barbell', 'live'], ['ferriswheel', 'Ferris wheel', 'live'], ['carousel', 'Carousel', 'live']] },
   { id: 'winter', grp: 'story', name: 'Winter sports', note: 'A sled, skis and poles, ice skates, a snowboard and a snow shovel.', props: [
     ['sled', 'Sled', 'live'], ['skis', 'Skis', 'live'], ['skates', 'Ice skates', 'live'], ['snowboard', 'Snowboard', 'live'], ['shovel', 'Snow shovel', 'live']] },
   { id: 'hotel', grp: 'story', name: 'Hotel', note: 'A bellhop luggage cart, a desk bell, a room service trolley, a luggage rack and a safe.', props: [
