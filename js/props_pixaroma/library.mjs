@@ -11920,7 +11920,7 @@ function glueMesh(P) {
     parts.cap.push(strips([[0.5, 10], [10.5, 10], [10.5, 70], [9.5, 70], [9.5, 62], [0.5, 62]]));   // the tube: its top a 1 mm rim round the glue's well (8 mm deep)
     parts.foot.push(strips([[0.5, 0], [11, 0], [11, 11], [10, 11], [0.5, 11]]), ...ribs(11, 1, 10, 20));   // the twist base, 1 mm up into the tube
     parts.liquid.push(strips([[0.5, 61], [9.4, 61], [9.4, 75], [8, 77.5], [5, 78.6], [0, 78.8]]));   // the glue, from the well's floor to 8.8 mm proud, a domed top (closed at the axis: 0.5 mm left a 1 mm dot on top)
-    const capPr = [[0.5, 0], [10.2, 0], [10.2, 2], [11.5, 2.5], [11.5, 25], [10.5, 27], [0, 27]];
+    const capPr = [[0, 0], [10.2, 0], [10.2, 2], [11.5, 2.5], [11.5, 25], [10.5, 27], [0, 27]];
     if (!off) parts.foot.push(strips(capPr).translate(0, 61, 0));   // the cap over the tube's top 9 mm (it covers the glue)
     else parts.foot.push(strips(capPr).rotateZ(Math.PI / 2).translate(13.5, 11.5, 26));   // the cap lying on its side beside it (x -13.5..13.5, z 14.5..37.5: 3.5 mm clear of the base)
   }
