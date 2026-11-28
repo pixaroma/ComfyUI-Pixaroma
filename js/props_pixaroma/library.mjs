@@ -12609,6 +12609,45 @@ function iceBucketMesh(P) {
   for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// LANDING NET (a fishing landing net lying on the ground: a teardrop or round hoop of 12 mm tube, 30-60 cm across, a
+// yoke block joining it to a 0.85 m pole with a foam grip, and the mesh bag collapsed into a soft pile inside the
+// hoop, diamond mesh about 28 mm between strands)
+const LNT_ZONES = 'Zones colours: blue = the net, red = the hoop and the yoke, yellow = the handle, green = the grip.';
+const LNT_DEF = { shape: 'tear', size: 0.48 };
+const LNT_PRESETS = [['Landing net', {}], ['Round landing net', { shape: 'round' }], ['Small trout net', { size: 0.34 }]];
+const LNT_TABS = [{ id: 'shape', name: 'Landing net', rows: [{ k: 'shape', l: 'Hoop', type: 'choice', opts: [['tear', 'Teardrop'], ['round', 'Round']] }, srow('size', 'Hoop width', 0.3, 0.6, 0.01)] }];
+const landingNetWords = P => `A fishing landing net lying on the ground, a ${P.shape === 'round' ? 'round' : 'teardrop'} hoop with the mesh bag piled inside it and a long handle.`;
+function landingNetMesh(P) {
+  const parts = { glass: [], cap: [], label: [], foot: [] }, V3 = (x, y, z) => new THREE.Vector3(x, y, z), R = P.size / 2, C = R + 0.06, rh = 0.006, out = [];
+  // the hoop in plan, from the yoke Y round and back: a circle round (C, 0), or that arc joined to Y by two straight sides
+  let Y;
+  if (P.shape === 'round') { Y = C - R; for (let k = 0; k < 72; k++) { const a = Math.PI + 2 * Math.PI * k / 72; out.push([C + R * Math.cos(a), R * Math.sin(a)]); } }
+  else { Y = -0.08; const be =Math.acos(R / (C - Y)), t1 = -(Math.PI - be), t2 = Math.PI - be, T1 = [C + R * Math.cos(t1), R * Math.sin(t1)], T2 = [C + R * Math.cos(t2), R * Math.sin(t2)];
+    for (let k = 0; k < 6; k++) out.push([Y + (T1[0] - Y) * k / 6, T1[1] * k / 6]);   // straight sides get points along them (a closed spline overshoots a 2-point edge)
+    for (let k = 0; k <= 60; k++) { const a = t1 + (t2 - t1) * k / 60; out.push([C + R * Math.cos(a), R * Math.sin(a)]); }
+    for (let k = 1; k < 6; k++) out.push([T2[0] + (Y - T2[0]) * k / 6, T2[1] * (1 - k / 6)]); }
+  parts.cap.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(out.map(([x, z]) => V3(x, rh, z)), true), 240, rh, 8, true));
+  const inside = (x, z) => { let c = false; for (let i = 0, j = out.length - 1; i < out.length; j = i++) { const [xi, zi] = out[i], [xj, zj] = out[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+  const edgeD = (x, z) => { let m = 1; for (let i = 0, j = out.length - 1; i < out.length; j = i++) { const [ax, az] = out[j], [bx, bz] = out[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); m = Math.min(m, Math.hypot(x - ax - t * dx, z - az - t * dz)); } return m; };
+  // the bag: a soft pile inside the hoop (strands meet the hoop at its own height), and the deep bag heaped toward the
+  // far end, over the hoop and out onto the ground (a flat mesh disc alone read as a racket or a sieve)
+  const cx = C + 0.95 * R, ta = 0.2, tb = 0.7 * R, inTail = (x, z) => ((x - cx) / ta) ** 2 + (z / tb) ** 2 < 1;
+  const hAt = (x, z) => { const e = edgeD(x, z), ins = inside(x, z), lump = 0.85 + 0.15 * Math.sin(x * 31) * Math.sin(z * 27), q = ((x - cx) / ta) ** 2 + (z / tb) ** 2;
+    const pile = ins ? rh + 0.019 * Math.sin(Math.min(1, e / 0.1) * Math.PI / 2) * lump : 0, heap = q < 1 ? 0.0015 + 0.05 * Math.max(0, 1 - 1.15 * q) ** 0.6 * lump : 0, over = q < 1 ? 0.0135 * Math.max(0, 1 - (e / 0.015) ** 2) : 0;
+    return Math.max(pile, heap, over, 0.0015); };   // the heap's outer band lies on the ground (strand radius 1.5 mm)
+  const s2 = Math.SQRT1_2, sp = 0.028, box = out.concat([[cx - ta, 0], [cx + ta, 0], [cx, tb], [cx, -tb]]);
+  for (const sg of [1, -1]) { const us = box.map(([x, z]) => (x + sg * z) * s2), vs = box.map(([x, z]) => (x - sg * z) * s2), u0 = Math.min(...us), u1 = Math.max(...us), v0 = Math.min(...vs), v1 = Math.max(...vs);
+    for (let u = u0 + sp / 2; u < u1; u += sp) { let run = [];
+      const flush = () => { if (run.length >= 3) parts.glass.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(run), run.length, 0.0015, 5, false)); run = []; };
+      for (let v = v0; v <= v1 + 1e-9; v += 0.01) { const x = (u + v) * s2, z = sg * (u - v) * s2; if (inside(x, z) || inTail(x, z)) run.push(V3(x, hAt(x, z), z)); else flush(); }
+      flush(); } }
+  // the yoke over the hoop's join, the pole out of it, the foam grip and its end cap
+  parts.cap.push(sfBox(0.07, 0.035, 0.045, Y - 0.02, 0, 0, 'cap', 0.006).geometry);
+  parts.label.push(new THREE.CylinderGeometry(0.0125, 0.0125, 0.85, 20).rotateZ(Math.PI / 2).translate(Y - 0.475, 0.0175, 0));
+  parts.foot.push(new THREE.CylinderGeometry(0.0175, 0.0175, 0.22, 24).rotateZ(Math.PI / 2).translate(Y - 0.79, 0.0175, 0), new THREE.CylinderGeometry(0.0155, 0.0175, 0.012, 24).rotateZ(Math.PI / 2).translate(Y - 0.906, 0.0175, 0));
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -25626,6 +25665,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  landingnet: Object.assign(mkShape('landing net', LNT_DEF, LNT_PRESETS, LNT_TABS, landingNetMesh, meshExtent(landingNetMesh), landingNetWords, () => false, LNT_ZONES), { view: [30, 45] }),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -26225,6 +26265,7 @@ TAGS.partypopper = 'party popper popper streamers confetti celebration new year 
 TAGS.stethoscope = 'stethoscope doctor nurse medical hospital clinic heart listen chest piece ear tubes';
 TAGS.clippers = 'hair clippers clipper trimmer barber haircut buzz cut shaver electric guard comb fade';
 TAGS.icebucket = 'ice bucket champagne bottle wine cooler chiller hotel room service celebration party stand';
+TAGS.landingnet = 'landing net fishing net angling angler fish catch hoop mesh trout carp river lake';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26410,8 +26451,8 @@ const CATS = [
     ['fuelpump', 'Fuel pump', 'live'], ['airpump', 'Air pump', 'live'], ['oilrack', 'Oil rack', 'live'], ['squeegee', 'Squeegee station', 'live'], ['pricesign', 'Price sign', 'live']] },
   { id: 'barber', grp: 'story', name: 'Barber shop', note: 'A barber pole, a barber chair, a hood dryer, a shampoo sink, a styling station and hair clippers.', props: [
     ['barberpole', 'Barber pole', 'live'], ['barberchair', 'Barber chair', 'live'], ['hooddryer', 'Hood dryer', 'live'], ['shampoosink', 'Shampoo sink', 'live'], ['mirrorstation', 'Styling station', 'live'], ['clippers', 'Hair clippers', 'live']] },
-  { id: 'fishing', grp: 'story', name: 'Fishing', note: 'A rod on a rod pod, a tackle box, a keepnet, a cool box and a fishing stool.', props: [
-    ['fishingrod', 'Fishing rod', 'live'], ['tacklebox', 'Tackle box', 'live'], ['keepnet', 'Keepnet', 'live'], ['cooler', 'Cool box', 'live'], ['fishingstool', 'Fishing stool', 'live']] },
+  { id: 'fishing', grp: 'story', name: 'Fishing', note: 'A rod on a rod pod, a tackle box, a keepnet, a cool box, a fishing stool and a landing net.', props: [
+    ['fishingrod', 'Fishing rod', 'live'], ['tacklebox', 'Tackle box', 'live'], ['keepnet', 'Keepnet', 'live'], ['cooler', 'Cool box', 'live'], ['fishingstool', 'Fishing stool', 'live'], ['landingnet', 'Landing net', 'live']] },
   { id: 'tailor', grp: 'story', name: 'Tailor shop', note: 'A sewing machine, a dress form, a thread rack, a clothes rail and a cutting table.', props: [
     ['sewingmachine', 'Sewing machine', 'live'], ['dressform', 'Dress form', 'live'], ['threadrack', 'Thread rack', 'live'], ['clothesrail', 'Clothes rail', 'live'], ['cuttingtable', 'Cutting table', 'live'], ['spinningwheel', 'Spinning wheel', 'live'], ['spool', 'Thread spool', 'live'], ['yarn', 'Yarn ball', 'live'], ['thimble', 'Thimble', 'live']] },
   { id: 'observatory', grp: 'story', name: 'Observatory', note: 'A telescope, an orrery, a celestial globe, an astrolabe, a meteorite and a landed flying saucer.', props: [
