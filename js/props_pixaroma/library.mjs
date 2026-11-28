@@ -21107,6 +21107,64 @@ function sealMesh(P) {
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
   g.rotation.y = -0.5; if (P.kind === 'walrus') g.scale.setScalar(1.15); return centreGroup(new THREE.Group().add(g));
 }
+// LLAMA (a llama figurine 21 cm tall to the ear tips standing, facing +x; or a fluffier ALPACA): one field, the camel's
+// build without a hump: barrel + chest + rump with a level back, a long upright neck (round cones along a curve), the
+// head (skull, a short muzzle, soft lips), tall curved banana ears (the alpaca's short pointed ones and a pompom of wool
+// on its head), slim straight legs on two-toed pads, a short tail. The coat carries a small signed curl (a product of
+// sines, 0.6 mm; 0.9 the alpaca: a big |noise| makes creases, the tarantula lesson). Eyes by bisection. Coloured per
+// vertex: the coat, the llama's short-haired face and legs, the toes
+const LLAMA_ZONES = 'Zones colours: blue = the woolly coat, red = the llama\'s short-haired face and legs, yellow = the toes, purple = the eyes.';
+const LLAMA_DEF = { kind: 'llama' };
+const LLAMA_PRESETS = [['Llama', {}], ['Alpaca', { kind: 'alpaca' }]];
+const LLAMA_TABS = [{ id: 'shape', name: 'Llama', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['llama', 'Llama'], ['alpaca', 'Alpaca']] }] }];
+const llamaWords = P => P.kind === 'alpaca' ? 'An alpaca figurine standing: a round fluffy body, a thick fluffy neck, a pompom of wool on its head, a short face, small pointed ears and slim legs.'
+  : 'A llama figurine standing: a woolly body, a long upright neck, a long face, tall curved banana ears, slim legs on two-toed feet and a short tail.';
+const LLAMA_GEO = {};
+function llamaGeo(kind) {
+  const alp = kind === 'alpaca', key = alp ? 'alpaca' : 'llama'; if (LLAMA_GEO[key]) return LLAMA_GEO[key];
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), F = alp ? 0.004 : 0, NF = alp ? 0.0035 : 0, CURL = alp ? 0.0009 : 0.0006;
+  const chain = (P0, N) => { const cv = new THREE.CatmullRomCurve3(P0.map(q => V3(q[0], q[1], q[2]))), R = [], lo = [1, 1, 1], hi = [-1, -1, -1];
+    for (let i = 0; i <= N; i++) { const s = i / N * (P0.length - 1), i0 = Math.min(P0.length - 2, Math.floor(s)), r = P0[i0][3] + (P0[i0 + 1][3] - P0[i0][3]) * (s - i0), c = cv.getPoint(i / N);
+      R.push([c.x, c.y, c.z, r]); [c.x, c.y, c.z].forEach((v, a) => { lo[a] = Math.min(lo[a], v - r); hi[a] = Math.max(hi[a], v + r); }); }
+    return (x, y, z) => { const dx = Math.max(lo[0] - x, 0, x - hi[0]), dy = Math.max(lo[1] - y, 0, y - hi[1]), dz = Math.max(lo[2] - z, 0, z - hi[2]), out = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (out > 0.012) return out; let d = Infinity; for (let i = 1; i < R.length; i++) d = Math.min(d, sdRConeF(x, y, z, R[i - 1], R[i], R[i - 1][3], R[i][3])); return d; }; };
+  const neck = chain([[0.04, 0.11, 0, 0.016 + NF], [0.05, 0.135, 0, 0.0115 + NF], [0.056, 0.158, 0, 0.0105 + NF], [0.058, 0.172, 0, 0.0105 + NF * 0.6]], 10);
+  const frontLeg = chain([[0.035, 0.095, 0.013, 0.0095], [0.037, 0.06, 0.013, 0.0062], [0.037, 0.045, 0.013, 0.0064], [0.038, 0.022, 0.013, 0.0052], [0.039, 0.007, 0.013, 0.0055]], 10);
+  const hindLeg = chain([[-0.04, 0.098, 0.014, 0.011], [-0.044, 0.065, 0.014, 0.0068], [-0.047, 0.048, 0.0135, 0.0062], [-0.044, 0.022, 0.0135, 0.005], [-0.043, 0.007, 0.0135, 0.0055]], 10);
+  // the ears: the llama's tall and curving in at the tips, the alpaca's short and pointed (2.5 mm r: h 2 x 0.87 = 1.74)
+  const ear = alp ? chain([[0.059, 0.186, 0.0075, 0.0034], [0.058, 0.2, 0.0088, 0.0024]], 4) : chain([[0.059, 0.184, 0.007, 0.0036], [0.0595, 0.2, 0.0094, 0.0032], [0.057, 0.211, 0.0084, 0.0025]], 8);
+  const HB = [0.046, 0.164, 0, 0.098, 0.216, 0.016], bxD = (x, y, z, b) => { const dx = Math.max(b[0] - x, 0, x - b[3]), dy = Math.max(b[1] - y, 0, y - b[4]), dz = Math.max(b[2] - z, 0, z - b[5]); return Math.sqrt(dx * dx + dy * dy + dz * dz); };
+  const parts = (x, y, z) => {
+    let coat = sdMin(sdEllF(x, y, z, 0, 0.105, 0, 0.05 + F, 0.028 + F, 0.025 + F), sdEllF(x, y, z, 0.035, 0.1, 0, 0.024 + F, 0.027 + F, 0.022 + F), 0.014);   // barrel + chest
+    coat = sdMin(coat, sdEllF(x, y, z, -0.04, 0.106, 0, 0.022 + F, 0.026 + F, 0.022 + F), 0.012);   // the rump
+    coat = sdMin(coat, neck(x, y, z), 0.01);
+    coat = sdMin(coat, sdEllF(x, y, z, -0.066 - F, 0.117, 0, 0.008, 0.0055, 0.0055), 0.004);   // the short tail
+    const hb = bxD(x, y, z, HB); let face = hb;   // (the box holds the whole head)
+    if (hb < 0.012) { face = sdMin(sdEllF(x, y, z, 0.064, 0.182, 0, 0.012, 0.0105, 0.0095), sdRConeF(x, y, z, [0.07, 0.18, 0], [alp ? 0.081 : 0.086, 0.174, 0], 0.0078, 0.0062), 0.006);   // skull + muzzle
+      face = sdMin(face, sdEllF(x, y, z, alp ? 0.083 : 0.088, 0.1715, 0, 0.0056, 0.0046, 0.0056), 0.003);   // soft lips
+      face = sdMin(face, ear(x, y, z), 0.002);
+      if (alp) coat = sdMin(coat, sdEllF(x, y, z, 0.061, 0.192, 0, 0.0125, 0.0095, 0.0115), 0.004); }   // the alpaca's pompom
+    // the curly wool: each sine's phase warped by another axis, or the bumps sat in rows like a waffle
+    coat -= CURL * Math.sin(x * 900 + 2.2 * Math.sin(y * 330)) * Math.sin(y * 900 + 1 + 2.2 * Math.sin(z * 330)) * Math.sin(z * 900 + 2 + 2.2 * Math.sin(x * 330));
+    const legs = Math.min(frontLeg(x, y, z), hindLeg(x, y, z));
+    const toes = y < 0.012 ? Math.min(sdEllF(x, y, z, 0.041, 0.0035, 0.013, 0.0075, 0.0035, 0.0062), sdEllF(x, y, z, -0.041, 0.0035, 0.0135, 0.0075, 0.0035, 0.0062)) : 1;   // the two-toed pads
+    return { coat, face, legs, toes }; };
+  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0)); return sdMax(sdMin(sdMin(sdMin(q.coat, q.legs, 0.007), q.face, 0.006), q.toes, 0.003), -y, 0.0015); };
+  const body = sdNets(f, [-0.08 - F, -0.004, -0.032 - F], [0.098, 0.216, 0.032 + F], 0.002), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0)), m = Math.min(q.coat, q.face, q.legs, q.toes);
+    const k = q.toes <= m + 1e-9 ? COL.label : !alp && (q.face <= m + 1e-9 || (q.legs <= m + 1e-9 && y < 0.07)) ? COL.cap : COL.glass;
+    col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const hc = V3(0.066, 0.185, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.4, 0.3, 0.87 * s).normalize(); let a = 0, b = 0.03;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
+    const c = hc.clone().addScaledVector(e, a - 0.0011); return new THREE.SphereGeometry(0.0028, 12, 9).translate(c.x, c.y, c.z); }));
+  return (LLAMA_GEO[key] = { body, eyes });
+}
+function llamaMesh(P) {
+  const G = llamaGeo(P.kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
+  g.rotation.y = -0.5; if (P.kind === 'alpaca') g.scale.setScalar(0.85); return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -21455,6 +21513,7 @@ const PROPS = {
   dragon: Object.assign(mkShape('dragon', DRAGON_DEF, DRAGON_PRESETS, DRAGON_TABS, dragonMesh, meshExtent(dragonMesh), dragonWords, () => false, DRAGON_ZONES), { view: [35, 15] }),
   fish: Object.assign(mkShape('fish', FISH_DEF, FISH_PRESETS, FISH_TABS, fishMesh, meshExtent(fishMesh), fishWords, () => false, FISH_ZONES), { view: [35, 15] }),
   seal: Object.assign(mkShape('seal', SEAL_DEF, SEAL_PRESETS, SEAL_TABS, sealMesh, meshExtent(sealMesh), sealWords, () => false, SEAL_ZONES), { view: [35, 15] }),
+  llama: Object.assign(mkShape('llama', LLAMA_DEF, LLAMA_PRESETS, LLAMA_TABS, llamaMesh, meshExtent(llamaMesh), llamaWords, () => false, LLAMA_ZONES), { view: [35, 15] }),
   seahorse: Object.assign(mkShape('seahorse', HORSE_DEF, HORSE_PRESETS, HORSE_TABS, seahorseMesh, meshExtent(seahorseMesh), horseWords, () => false, HORSE_ZONES), { view: [25, 10] }),
   jellyfish: Object.assign(mkShape('jellyfish', JELLY_DEF, JELLY_PRESETS, JELLY_TABS, jellyMesh, meshExtent(jellyMesh), jellyWords, () => false, JELLY_ZONES), { view: [20, 15] }),
   shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
@@ -21918,6 +21977,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dragon: 'dragon dragons baby dragon wings horns fantasy fairy tale mythical creature spikes cute figurine',
   fish: 'fish goldfish gold fish koi carp clownfish clown fish pond aquarium tropical reef sea ocean marine fins tail figurine statue stand',
   seal: 'seal harbour seal harbor seal walrus tusks pinniped sea lion ocean arctic beach marine animal flippers whiskers figurine',
+  llama: 'llama alpaca lama camelid wool woolly fluffy farm animal andes peru south america pet figurine',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -22047,7 +22107,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live'], ['kangaroo', 'Kangaroo', 'live'], ['mallard', 'Duck', 'live'], ['lizard', 'Lizard', 'live'], ['eagle', 'Eagle', 'live'], ['dragon', 'Dragon', 'live'], ['fish', 'Fish', 'live'], ['seal', 'Seal', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live'], ['kangaroo', 'Kangaroo', 'live'], ['mallard', 'Duck', 'live'], ['lizard', 'Lizard', 'live'], ['eagle', 'Eagle', 'live'], ['dragon', 'Dragon', 'live'], ['fish', 'Fish', 'live'], ['seal', 'Seal', 'live'], ['llama', 'Llama', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
