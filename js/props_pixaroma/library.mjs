@@ -13663,17 +13663,11 @@ const HOTEL_ZONES = 'Zones colours: red = the cart carpet, casters, the bell dom
 // (65 cm, 205 wide, three tread grooves) in a stack of four or two, or one standing on a steel rim. A mechanic's creeper
 // (1 m padded board with a headrest on six casters) or a roller seat with a tool tray. A 20 litre jerrycan (X-stamped
 // sides, three handles, a spout with a cap), a 5 litre oil jug, or both.
-function grTyreProf(R, r, w) { const c = 0.035, p = [[r + 0.02, 0], [R - c, 0]], arc = (cy, a0, a1) => { for (let k = 1; k <= 4; k++) { const a = (a0 + (a1 - a0) * k / 4) * Math.PI / 180; p.push([R - c + c * Math.cos(a), cy + c * Math.sin(a)]); } };
-  arc(c, -90, 0); for (const f of [0.3, 0.5, 0.7]) { const y = w * f; p.push([R, y - 0.012], [R - 0.008, y - 0.008], [R - 0.008, y + 0.008], [R, y + 0.012]); }
-  p.push([R, w - c]); arc(w - c, 0, 90); p.push([r + 0.02, w], [r, w - 0.02], [r, 0.02], [r + 0.02, 0]); return p; }
-function grTyre(add, x, y, z, ry) { add(tagMesh(lbRev(grTyreProf(0.325, 0.215, 0.205), COL.cap, null, 72).geometry.rotateY(ry).translate(x, y, z), 'cap')); }
+// the tyres: stacks lying flat (each 1 mm into the one below), one lying or standing on its tread, a wheel standing or flat
 function tyreStackMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  if (P.kind === 'wheel') { const t = lbRev(grTyreProf(0.325, 0.215, 0.205), COL.cap, null, 72).geometry.translate(0, -0.1025, 0).rotateX(Math.PI / 2).translate(0, 0.325, 0); add(tagMesh(t, 'cap'));
-    add(tagMesh(lbRev([[0.0002, -0.07], [0.06, -0.07], [0.07, -0.06], [0.16, -0.05], [0.2, -0.085], [0.218, -0.09], [0.218, 0.09], [0.2, 0.085], [0.16, 0.03], [0.07, 0.02], [0.06, 0.03], [0.0002, 0.03]], COL.glass, null, 72).geometry.rotateX(Math.PI / 2).translate(0, 0.325, 0), 'glass'));
-    for (let k = 0; k < 5; k++) { const a = k * 2 * Math.PI / 5; add(tagMesh(new THREE.CylinderGeometry(0.01, 0.01, 0.025, 10).rotateX(Math.PI / 2).translate(0.05 * Math.cos(a), 0.325 + 0.05 * Math.sin(a), 0.035), 'label')); }
-    return centreGroup(new THREE.Group().add(g)); }
-  const n = P.kind === 'two' ? 2 : 4; for (let k = 0; k < n; k++) grTyre(add, 0.012 * Math.sin(k * 2.3), k * 0.2045, 0.012 * Math.cos(k * 1.7), k * 0.7);
+  const g = new THREE.Group(), k = P.kind, wheel = k === 'wheel' || k === 'wheelflat';
+  if (k === 'four' || k === 'two') { for (let i = 0; i < (k === 'two' ? 2 : 4); i++) { const t = tirOne(false); t.position.set(0.012 * Math.sin(i * 2.3), 0.102 + i * 0.203, 0.012 * Math.cos(i * 1.7)); t.rotation.y = i * 0.7; g.add(t); } }
+  else { const t = tirOne(wheel); if (k === 'upright' || k === 'wheel') { t.rotation.x = Math.PI / 2; t.position.y = 0.316; const w = new THREE.Group().add(t); w.rotation.y = 0.45; g.add(w); } else { t.position.y = 0.102; g.add(t); } }
   return centreGroup(new THREE.Group().add(g));
 }
 function grDrawers(add, x0, W, y0, hs, zf, zone) { let y = y0; for (const h of hs) { add(rwBox(W - 0.04, h - 0.008, 0.012, x0, y + 0.004, zf, zone)); add(tagMesh(new THREE.CylinderGeometry(0.007, 0.007, W - 0.12, 10, 8).rotateZ(Math.PI / 2).translate(x0, y + h - 0.022, zf + 0.016), 'glass'));
@@ -13747,9 +13741,10 @@ const TJK_PRESETS = [['Trolley jack', {}], ['Raised trolley jack', { lift: 'up' 
 const TJK_TABS = [{ id: 'shape', name: 'Jack', rows: [{ k: 'lift', l: 'Saddle', type: 'choice', opts: [['low', 'Down'], ['up', 'Raised']] }] }];
 const trolleyJackWords = P => `A low hydraulic trolley floor jack on wheels with a long handle${P.lift === 'up' ? ', its lift arm raised' : ''}.`;
 const TYS_DEF = { kind: 'four' };
-const TYS_PRESETS = [['Tyre stack', {}], ['Two tyres', { kind: 'two' }], ['Wheel', { kind: 'wheel' }]];
-const TYS_TABS = [{ id: 'shape', name: 'Tyres', rows: [{ k: 'kind', l: 'Tyres', type: 'choice', opts: [['four', 'Stack of four'], ['two', 'Two'], ['wheel', 'One on a rim']] }] }];
-const tyreStackWords = P => P.kind === 'wheel' ? 'A car wheel standing upright: a tyre with tread grooves on a steel rim with five wheel nuts.' : `A stack of ${P.kind === 'two' ? 'two' : 'four'} car tyres lying flat.`;
+const TYS_PRESETS = [['Tyre stack', {}], ['Two tyres', { kind: 'two' }], ['Wheel', { kind: 'wheel' }], ['One tyre', { kind: 'one' }], ['Tyre standing', { kind: 'upright' }], ['Wheel lying flat', { kind: 'wheelflat' }]];
+const TYS_TABS = [{ id: 'shape', name: 'Tyres', rows: [{ k: 'kind', l: 'Tyres', type: 'choice', opts: [['four', 'Stack of four'], ['two', 'Two'], ['one', 'One lying'], ['upright', 'One standing'], ['wheel', 'On a rim, standing'], ['wheelflat', 'On a rim, lying']] }] }];
+const tyreStackWords = P => P.kind === 'wheel' || P.kind === 'wheelflat' ? `A car wheel ${P.kind === 'wheel' ? 'standing upright' : 'lying flat'}: a tyre with deep tread blocks on an alloy rim with five spokes, a hub cap and five wheel nuts.`
+  : P.kind === 'one' || P.kind === 'upright' ? `A car tyre with deep tread blocks and grooves${P.kind === 'upright' ? ', standing upright on its tread' : ', lying flat'}.` : `A stack of ${P.kind === 'two' ? 'two' : 'four'} car tyres with deep tread blocks, lying flat.`;
 const CRP_DEF = { kind: 'board' };
 const CRP_PRESETS = [['Creeper', {}], ['Creeper seat', { kind: 'seat' }]];
 const CRP_TABS = [{ id: 'shape', name: 'Creeper', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['board', 'Lying board'], ['seat', 'Roller seat']] }] }];
@@ -13758,7 +13753,7 @@ const JRC_DEF = { kind: 'jerry' };
 const JRC_PRESETS = [['Jerrycan', {}], ['Oil jug', { kind: 'jug' }], ['Jerrycan and oil jug', { kind: 'both' }]];
 const JRC_TABS = [{ id: 'shape', name: 'Cans', rows: [{ k: 'kind', l: 'Can', type: 'choice', opts: [['jerry', 'Jerrycan'], ['jug', 'Oil jug'], ['both', 'Both']] }] }];
 const jerrycanWords = P => ({ jerry: 'A 20 litre steel jerrycan with X-stamped sides, three handles and a spout.', jug: 'A 5 litre plastic motor oil jug with a handle and a screw cap.', both: 'A steel jerrycan and a plastic motor oil jug side by side.' })[P.kind];
-const GARAGE_ZONES = 'Zones colours: red = the tool chest, drawers, jack body and arm, tyres, casters, the creeper headrest, the jerrycan, yellow = the creeper board, the handle grip, wheel nuts, blue = metal: pulls, handles, the jack frame, the rim, purple = the oil jug and the chest mat.';
+const GARAGE_ZONES = 'Zones colours: red = the tool chest, drawers, jack body and arm, casters, the creeper headrest, the jerrycan, yellow = the creeper board, the handle grip, blue = metal: pulls, handles, the jack frame, purple = the oil jug and the chest mat.';
 /* ===== END GARAGE ===== */
 /* ======================= LIBRARY (11-27) ======================= */
 // Library things at real sizes. A card catalog (60 drawers of 12.5 x 6 cm with brass label holders and pulls, on a
@@ -17580,9 +17575,13 @@ function sklTeeth(upper) {
   const W = [8.5, 6.5, 7.5, 7, 7, 10, 10], H = upper ? [10, 9, 10, 8, 8, 7, 7] : [9, 9, 10, 8, 8, 7, 7], z0 = upper ? 0.078 : 0.074, a = upper ? 58 : 60, yR = upper ? -0.088 : -0.1015, geos = [];   // the upper front teeth 1.5 mm over the lower, in front
   const arcX = s => { let x = s; for (let i = 0; i < 8; i++) { const u = 2 * a * x; x -= (sklArc(x, a) - s) / Math.sqrt(1 + u * u); } return x; };   // Newton: the x at arc length s
   for (const sg of [-1, 1]) { let s = 0;
-    W.forEach((w, i) => { const sm = s + w / 2000, x = arcX(sm), zt = z0 - a * x * x, ang = Math.atan(2 * a * x), h = H[i] / 1000, dep = (i < 3 ? 6 : 9) / 1000;
-      const t = new THREE.SphereGeometry(1, 14, 10).scale(w / 2000 * 0.92, h / 2, dep / 2);
-      t.rotateY(sg * ang); t.translate(sg * x, yR + (upper ? -h / 2 + 0.002 : h / 2 - 0.002), zt); geos.push(t); s += w / 1000; }); }
+    W.forEach((w, i) => { const sm = s + w / 2000, x = arcX(sm), zt = z0 - a * x * x, ang = Math.atan(2 * a * x), dep = (i < 3 ? 6 : 9) / 1000;
+      // the root end 1.5 mm INSIDE the bone, found from the field (the ridge is thin at its rim: a fixed root line left the
+      // front teeth and the last molars hanging 0.1-1.5 mm below it, review r29); the biting tip (y0) stays put
+      const y0 = yR + (upper ? -H[i] / 1000 + 0.002 : H[i] / 1000 - 0.002), bone = upper ? sklCranium : sklJaw, dir = upper ? 1 : -1;
+      let y1 = yR + (upper ? 0.002 : -0.002); for (let k = 0; k < 40 && bone(sg * x, y1, zt) > -0.0015; k++) y1 += dir * 0.00025;
+      const h = Math.abs(y1 - y0), t = new THREE.SphereGeometry(1, 14, 10).scale(w / 2000 * 0.92, h / 2, dep / 2);
+      t.rotateY(sg * ang); t.translate(sg * x, (y0 + y1) / 2, zt); geos.push(t); s += w / 1000; }); }
   return tcMerge(geos);
 }
 function sklArc(x, a) { const u = 2 * a * x; return (u * Math.sqrt(1 + u * u) + Math.asinh(u)) / (4 * a); }   // arc length of z = a x^2 from 0 to x
@@ -17611,6 +17610,40 @@ function skullMesh(P) {
   if (jaw) { part(SKL_GEO.jaw, 'cap'); part(SKL_GEO.lo, 'label'); }
   g.rotation.x = SKL_GEO.tilt[jaw];
   return centreGroup(new THREE.Group().add(g));
+}
+// TYRE for the garage's tyres prop (a 205/55 R16 car tyre: 63 cm across, 20.5 cm wide on a 16 inch rim), the axle
+// along y: ONE hollow rubber ring (the outside, round the bead lips, the inner liner back: you see into it between the
+// beads), four grooves round the tread, shoulder blocks and slanted cuts in the middle ribs as a warp of the lathe; or
+// on an alloy wheel (barrel with flanges over the beads, a face with five windows, a hub cap, five lug nuts).
+// (11-28: replaced plain ribbed rings on a flat steel dish, sheet old_tyres)
+const TIR_ZONES = 'Zones colours: blue = the tyres, red = the wheel rim, yellow = the hub cap and the wheel nuts.';
+const TIR_PROF = [[0.203, -0.075], [0.208, -0.088], [0.218, -0.094], [0.235, -0.097], [0.26, -0.101], [0.285, -0.102], [0.3, -0.1], [0.309, -0.096], [0.314, -0.09], [0.316, -0.082],
+  [0.316, -0.065], [0.308, -0.064], [0.308, -0.056], [0.316, -0.055], [0.316, -0.027], [0.308, -0.026], [0.308, -0.018], [0.316, -0.017],
+  [0.316, 0.017], [0.308, 0.018], [0.308, 0.026], [0.316, 0.027], [0.316, 0.055], [0.308, 0.056], [0.308, 0.064], [0.316, 0.065],
+  [0.316, 0.082], [0.314, 0.09], [0.309, 0.096], [0.3, 0.1], [0.285, 0.102], [0.26, 0.101], [0.235, 0.097], [0.218, 0.094], [0.208, 0.088], [0.203, 0.075],
+  [0.207, 0.068], [0.22, 0.078], [0.25, 0.086], [0.28, 0.088], [0.293, 0.08], [0.298, 0.06], [0.299, 0], [0.298, -0.06], [0.293, -0.08], [0.28, -0.088], [0.25, -0.086], [0.22, -0.078], [0.207, -0.068], [0.203, -0.075]];
+function tirOne(wheel) {
+  const g = new THREE.Group(), NB = 70;
+  // the tread: 70 blocks round; the shoulders cut by cross grooves (open to the side), the middle ribs by slanted cuts
+  const warp = (r, y, th) => { if (r < 0.305) return [r, y]; const u = ((th * NB / (2 * Math.PI)) % 1 + 1) % 1, ay = Math.abs(y);
+    if (ay > 0.062 && u < 0.24) return [r - 0.008, y];
+    if (ay < 0.054 && r > 0.312 && (((u + y * 7) % 1 + 1) % 1) < 0.07) return [r - 0.004, y];
+    return [r, y]; };
+  g.add(lbRev(TIR_PROF, COL.glass, warp, NB * 8));
+  if (wheel) {
+    g.add(lbRev([[0.186, -0.07], [0.192, -0.095], [0.198, -0.1], [0.214, -0.098], [0.214, -0.09], [0.203, -0.086], [0.2, -0.07], [0.19, -0.03], [0.19, 0.03], [0.2, 0.07], [0.203, 0.086], [0.214, 0.09], [0.214, 0.098], [0.198, 0.1], [0.192, 0.095], [0.186, 0.07], [0.18, 0.0], [0.186, -0.07]], COL.cap, null, 96));
+    // the face: a disc with five windows between the spokes (spokes 3.5 cm wide), 2.5 cm thick, near the outer flange
+    const s = new THREE.Shape(); s.absarc(0, 0, 0.192, 0, 2 * Math.PI, false);
+    for (let k = 0; k < 5; k++) { const a0 = k * 2 * Math.PI / 5, a1 = a0 + 2 * Math.PI / 5, h = new THREE.Path(), w = r => 0.0175 / r, N = 10;
+      for (let i = 0; i <= N; i++) { const a = a0 + w(0.17) + (a1 - a0 - 2 * w(0.17)) * i / N; i ? h.lineTo(0.17 * Math.cos(a), 0.17 * Math.sin(a)) : h.moveTo(0.17 * Math.cos(a), 0.17 * Math.sin(a)); }
+      for (let i = N; i >= 0; i--) { const a = a0 + w(0.075) + (a1 - a0 - 2 * w(0.075)) * i / N; h.lineTo(0.075 * Math.cos(a), 0.075 * Math.sin(a)); }
+      s.holes.push(h); }
+    const face = new THREE.ExtrudeGeometry(s, { depth: 0.018, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2, curveSegments: 48 });
+    face.rotateX(-Math.PI / 2); face.translate(0, 0.052, 0); g.add(tagMesh(face, 'cap'));
+    g.add(lbAt(lbRev([[0.0002, 0], [0.042, 0], [0.043, 0.004], [0.036, 0.012], [0.02, 0.017], [0.0002, 0.019]], COL.label, null, 40), 0, 0.072, 0));
+    for (let k = 0; k < 5; k++) { const a = (k + 0.5) * 2 * Math.PI / 5; g.add(sfPrism(0.0065, 0.0065, 0.012, 6, 0.055 * Math.cos(a), 0.07, 0.055 * Math.sin(a), 'label')); }
+  }
+  return g;
 }
 function sandwichMesh(P) {
   const g = new THREE.Group();
@@ -18078,7 +18111,7 @@ const PROPS = {
   safe: mkShape('safe', SAF_DEF, SAF_PRESETS, SAF_TABS, safeMesh, meshExtent(safeMesh), safeWords, () => false, HOTEL_ZONES),
   rollcab: mkShape('tool chest', RCB_DEF, RCB_PRESETS, RCB_TABS, rollCabMesh, meshExtent(rollCabMesh), rollCabWords, () => false, GARAGE_ZONES),
   trolleyjack: mkShape('trolley jack', TJK_DEF, TJK_PRESETS, TJK_TABS, trolleyJackMesh, meshExtent(trolleyJackMesh), trolleyJackWords, () => false, GARAGE_ZONES),
-  tyrestack: mkShape('tyres', TYS_DEF, TYS_PRESETS, TYS_TABS, tyreStackMesh, meshExtent(tyreStackMesh), tyreStackWords, () => false, GARAGE_ZONES),
+  tyrestack: mkShape('tyres', TYS_DEF, TYS_PRESETS, TYS_TABS, tyreStackMesh, meshExtent(tyreStackMesh), tyreStackWords, () => false, TIR_ZONES),
   creeper: mkShape('creeper', CRP_DEF, CRP_PRESETS, CRP_TABS, creeperMesh, meshExtent(creeperMesh), creeperWords, () => false, GARAGE_ZONES),
   jerrycan: mkShape('jerrycan', JRC_DEF, JRC_PRESETS, JRC_TABS, jerrycanMesh, meshExtent(jerrycanMesh), jerrycanWords, () => false, GARAGE_ZONES),
   cardcatalog: mkShape('card catalog', CCT_DEF, CCT_PRESETS, CCT_TABS, cardCatalogMesh, meshExtent(cardCatalogMesh), cardCatalogWords, () => false, LIBRARY_ZONES),
@@ -18249,6 +18282,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   accordion: 'accordion accordions squeezebox bellows piano keys music instrument folk',
   saxophone: 'saxophone saxophones sax alto tenor jazz brass woodwind horn music instrument band stand',
   skull: 'skull skulls skeleton bone bones head cranium jaw teeth halloween pirate spooky anatomy still life memento mori',
+  tyrestack: 'tyre tyres tire tires wheel wheels rim alloy car garage rubber tread stack',
   shower: 'shower showers outdoor pool beach rain head shower head stainless steel post column foot wash tap garden deck bathroom' };
 TAGS.cookie += ' dessert'; TAGS.chocolate += ' dessert'; TAGS.wallet += ' money cash'; TAGS.vinyl += ' retro vintage';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
