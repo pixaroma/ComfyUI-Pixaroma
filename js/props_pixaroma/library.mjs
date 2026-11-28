@@ -19599,17 +19599,18 @@ function dogMesh(P) {
 // tail (resampled along a curve, the same locks), four legs resampled along curves on wide hooves. The pony: legs 20 %
 // shorter (the body lowered), head 1.15 x, a fuller mane, then 0.8 x overall. The unicorn: the horse + a spiral horn
 // (a lathe with a two-start ridge) set ON the forehead by bisection. Coloured per vertex: coat / mane + tail / hooves
-const EQUINE_ZONES = 'Zones colours: blue = the coat, red = the mane and tail, yellow = the hooves and the unicorn\'s horn, purple = the eyes.';   // (HORSE_* = the seahorse's)
+const EQUINE_ZONES = 'Zones colours: blue = the coat, red = the mane and tail (a zebra\'s stripes and muzzle), yellow = the hooves and the unicorn\'s horn, purple = the eyes.';   // (HORSE_* = the seahorse's)
 const EQUINE_DEF = { kind: 'horse' };
-const EQUINE_PRESETS = [['Horse', {}], ['Pony', { kind: 'pony' }], ['Unicorn', { kind: 'unicorn' }]];
-const EQUINE_TABS = [{ id: 'shape', name: 'Horse', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['horse', 'Horse'], ['pony', 'Pony'], ['unicorn', 'Unicorn']] }] }];
+const EQUINE_PRESETS = [['Horse', {}], ['Pony', { kind: 'pony' }], ['Unicorn', { kind: 'unicorn' }], ['Zebra', { kind: 'zebra' }]];
+const EQUINE_TABS = [{ id: 'shape', name: 'Horse', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['horse', 'Horse'], ['pony', 'Pony'], ['unicorn', 'Unicorn'], ['zebra', 'Zebra']] }] }];
 const equineWords = P => ({ pony: 'A pony figurine standing: a small sturdy horse with short legs, a big head, a full shaggy mane and a long tail.',
+  zebra: 'A zebra figurine standing: a horse-like body covered in bold stripes, a short upright mane, a dark muzzle, striped legs on hooves and a thin tail.',
   unicorn: 'A unicorn figurine standing: a horse with a long spiral horn on its forehead, a flowing mane and tail, slim legs on hooves.' }[P.kind]
   || 'A horse figurine standing: an arched neck with a mane, a long head with small pointed ears, a long hanging tail, slim legs on hooves.');
 const EQUINE_GEO = {};
-function horseGeo(pony) {
-  const key = pony ? 'pony' : 'horse'; if (EQUINE_GEO[key]) return EQUINE_GEO[key];
-  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), DROP = pony ? 0.018 : 0, HS = pony ? 1.15 : 1, HC = [0.066, 0.14], MW = pony ? 1.3 : 1;
+function horseGeo(kind) {
+  const pony = kind === 'pony', zebra = kind === 'zebra', key = pony ? 'pony' : zebra ? 'zebra' : 'horse'; if (EQUINE_GEO[key]) return EQUINE_GEO[key];
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), DROP = pony ? 0.018 : 0, HS = pony ? 1.15 : 1, HC = [0.066, 0.14], MW = pony ? 1.3 : zebra ? 0.8 : 1;   // (a zebra's mane: short and stiff)
   // a chain resampled along a curve (plain min of short segments, no beads) with a box skip; scaleY shortens a leg
   const curveD = (P0, N, scaleY = 1) => { const P = P0.map(q => [q[0], q[1] * scaleY, q[2], q[3]]), cv = new THREE.CatmullRomCurve3(P.map(q => V3(q[0], q[1], q[2]))), R = [], lo = [1, 1, 1], hi = [-1, -1, -1];
     for (let i = 0; i <= N; i++) { const s = i / N * (P.length - 1), i0 = Math.min(P.length - 2, Math.floor(s)), r = P[i0][3] + (P[i0 + 1][3] - P[i0][3]) * (s - i0), c = cv.getPoint(i / N);
@@ -19655,9 +19656,17 @@ function horseGeo(pony) {
     return { body, head, hair, legs: Math.min(frontLeg(x, y0, z), hindLeg(x, y0, z)) }; };
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(sdMin(q.body, q.legs, 0.006), q.head, 0.007), q.hair, 0.004), -y, 0.0015); };
   // grid 1.8 mm: the horse is narrow, so the band fills nearly its whole box (1.6 mm = 490k samples, 190 ms)
-  const body = sdNets(f, [-0.1, -0.004, -0.036], [0.128, 0.192, 0.036], 0.0018), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  // (the pony: 2.0 mm, it is shown at 0.8 x so that is 1.6 mm on screen, and its 1.15 x ear is 2.07 mm thick: 163-172 ms at 1.8)
+  const body = sdNets(f, [-0.1, -0.004, -0.036], [0.128, 0.192, 0.036], pony ? 0.002 : 0.0018), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0), z0), m = Math.min(q.body, q.head, q.hair, q.legs);
-    const k = q.hair <= m + 1e-9 ? COL.cap : q.legs <= m + 1e-9 && y < 0.0085 * (pony ? 0.9 : 1) ? COL.label : COL.glass; col.set([k.r, k.g, k.b], i * 3); }
+    let k = q.hair <= m + 1e-9 ? COL.cap : q.legs <= m + 1e-9 && y < 0.0085 * (pony ? 0.9 : 1) ? COL.label : COL.glass;
+    if (zebra && k === COL.glass) { const nz = 1.6 * trNoise3(x * 60, y * 60, z0 * 60, 23);
+      // stripes across each part's own length: rings round the legs, bands across the face and neck, upright on the
+      // barrel, sloping back over the rump; the muzzle dark
+      const ph = q.legs <= m + 1e-9 ? y * 820 : q.head <= m + 1e-9 ? (x > 0.099 ? 9 : (0.66 * x - 0.75 * y) * 760 + nz)
+        : x > 0.04 ? (0.88 * x - 0.47 * y) * 640 + nz : x < -0.035 ? (x * 0.5 - y) * 640 + nz : x * 600 + nz;
+      if (ph === 9 || Math.sin(ph) > 0.25) k = COL.cap; }
+    col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const at = (x, y) => V3(HC[0] + (x - HC[0]) * HS, HC[1] + (y - HC[1]) * HS - DROP, 0);
   const hc = at(0.08, 0.152), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.35, 0.3, 0.89 * s).normalize(); let a = 0, b = 0.04;
@@ -19683,7 +19692,7 @@ function unicornHorn(base, dir) {
   return (EQUINE_GEO.horn = g);
 }
 function horseMesh(P) {
-  const kind = P.kind === 'pony' || P.kind === 'unicorn' ? P.kind : 'horse', G = horseGeo(kind === 'pony'), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  const kind = P.kind === 'pony' || P.kind === 'unicorn' || P.kind === 'zebra' ? P.kind : 'horse', G = horseGeo(kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
   if (kind === 'unicorn') g.add(tagMesh(unicornHorn(G.hornAt, G.hornDir).clone(), 'label'));
   g.rotation.y = -0.5; if (kind === 'pony') g.scale.setScalar(0.8);
@@ -20758,7 +20767,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   deer: 'deer stag doe fawn bambi reindeer antlers buck forest woodland wild animal christmas winter figurine',
   cat: 'cat cats kitty kitten tabby feline pet sitting whiskers animal figurine ornament',
   dog: 'dog dogs puppy pup doggy hound labrador pet sitting collar animal figurine ornament',
-  horse: 'horse horses pony foal stallion mare unicorn horn mane farm animal fantasy figurine',
+  horse: 'horse horses pony foal stallion mare unicorn horn mane zebra zebras stripes striped safari africa farm animal fantasy figurine',
   owl: 'owl owls owlet horned eagle bird night wise log perch woodland autumn halloween figurine',
   cow: 'cow cows calf cattle holstein dairy milk farm animal spotted bull horns udder moo figurine',
   panda: 'panda pandas giant panda bamboo bear bears brown bear grizzly cub sitting china wild animal figurine',
