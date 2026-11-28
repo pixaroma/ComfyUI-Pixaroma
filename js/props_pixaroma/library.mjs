@@ -16680,6 +16680,87 @@ function vegMesh(P) {
   }
   return centreGroup(new THREE.Group().add(g));
 }
+// WATERMELON (a picnic melon 32 x 23 cm, a round one 24 cm; 3.5 mm of green skin over 1 cm of pale rind): the whole fruit
+// a smooth spheroid with a faint lumpiness, a flat ground spot and a short curled stem; cut in half LENGTHWISE and lying
+// cut side up, the flesh 1.5 mm below the rind so the cut reads in clay (lesson 24), seeds in relief in an oval band;
+// a wedge slice lying flat, or three fanned out. The striped skin is colour only on a real melon: it lives in the words.
+const WM_ZONES = 'Zones colours: blue = the green skin, green = the pale inner rind, purple = the red flesh, yellow = the seeds, red = the stem.';
+const WM_DEF = { kind: 'whole', shape: 'oval', seed: 4 };
+const WM_PRESETS = [['Watermelon', {}], ['Watermelon half', { kind: 'half' }], ['Watermelon slice', { kind: 'slice' }], ['Watermelon slices', { kind: 'slices' }], ['Round watermelon', { shape: 'round' }]];
+const WM_TABS = [{ id: 'shape', name: 'Watermelon', rows: [
+  { k: 'kind', l: 'Cut', type: 'choice', opts: [['whole', 'Whole'], ['half', 'Cut in half'], ['slice', 'A slice'], ['slices', 'Three slices']] },
+  { k: 'shape', l: 'Shape', type: 'choice', opts: [['oval', 'Oval (picnic)'], ['round', 'Round']] },
+  srow('seed', 'Shape (seed)', 1, 20, 1, { int: true })] }];
+const wmWords = P => ({ whole: `A whole ${P.shape === 'round' ? 'round' : 'oval'} watermelon with a striped dark green skin${P.shape === 'round' ? '' : ', lying on its side'}.`,
+  half: `A${P.shape === 'round' ? ' round' : 'n oval'} watermelon cut in half, lying cut side up: bright red flesh with black seeds, a pale inner rind and the striped green skin.`,
+  slice: 'A wedge-shaped slice of watermelon lying flat: red flesh with black seeds, a pale inner rind and a thin green skin.',
+  slices: 'Three wedge-shaped slices of watermelon fanned out on the table: red flesh with black seeds and green rinds.' }[P.kind] || 'A watermelon.');
+// a seed: a flat teardrop 8.6 x 5.6 mm, the narrow end toward the centre (ang = the outward direction), sunk half into the flesh
+function wmSeed(x, y, z, ang) { const geo = new THREE.SphereGeometry(1, 12, 8), p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * (0.72 + 0.28 * (p.getX(i) + 1) / 2));
+  geo.scale(0.0043, 0.0013, 0.0028); geo.rotateY(-ang); geo.translate(x, y, z); return tagMesh(geo, 'label'); }
+// the body as ONE wrap-around grid (no seam): rings round y, x radius a, z radius b, depth c. Whole = pole to pole; cut =
+// the lower half, a 2 mm round on the rim, then inward across the cut: skin, pale rind, a 1.5 mm step down, the flesh.
+// Rows run bottom -> top and then inward, so every normal points out (lesson 27). Zone edges get a double row (lesson 40).
+function wmBody(a, b, c, seed, cut, e = 1) {
+  const M = 192, rowsP = [], rowsC = [], ct = new Float32Array(M), st = new Float32Array(M), rim = new Float32Array(M);
+  for (let j = 0; j < M; j++) { const t = 2 * Math.PI * j / M; ct[j] = Math.cos(t); st[j] = Math.sin(t); }
+  // a faint lumpiness, and on the whole fruit a dimple at each end of the long axis (the stem at +x, the blossom at -x)
+  const lump = (x, y, z) => 1 + 0.008 * trNoise3(x * 2.5 + 7, y * 2.5, z * 2.5, seed) + 0.0025 * trNoise3(x * 7, y * 7 + 3, z * 7, seed + 1)
+    - (cut ? 0 : 0.014 * Math.exp(-((x - 1) ** 2 + y * y + z * z) / 0.003) + 0.006 * Math.exp(-((x + 1) ** 2 + y * y + z * z) / 0.002));
+  for (let j = 0; j < M; j++) rim[j] = lump(ct[j], 0, st[j]);
+  const yb = -c + 0.006;   // the ground spot: the lowest 6 mm pressed into a soft flat patch
+  // e < 1 = the blunt barrel ends of a picnic melon (x = a (s cos t)^e); the cross-section stays round
+  const ring = (s, y, C0, onTop) => { const P = new Float32Array(M * 3), C = new Float32Array(M * 3), yy = y < yb ? yb - (yb - y) * 0.25 : y;
+    for (let j = 0; j < M; j++) { const k = onTop ? rim[j] : lump(ct[j] * s, y / c, st[j] * s), u = ct[j] * s;
+      P[j * 3] = a * Math.sign(u) * Math.pow(Math.abs(u), e) * k; P[j * 3 + 1] = yy; P[j * 3 + 2] = b * s * st[j] * k; C[j * 3] = C0.r; C[j * 3 + 1] = C0.g; C[j * 3 + 2] = C0.b; }
+    rowsP.push(P); rowsC.push(C); };
+  const rr = 0.002, NS = cut ? 40 : 80, top = cut ? Math.acos(rr / c) : Math.PI;
+  for (let i = 0; i <= NS; i++) { const ph = top * i / NS; ring(Math.sin(ph), -c * Math.cos(ph), COL.glass, false); }
+  if (cut) { const rs = rr / b, s1 = 1 - 0.0035 / b, s2 = 1 - 0.014 / b, s3 = s2 - 0.0008 / b, dz = 0.0015;
+    for (let q = 1; q <= 4; q++) { const be = q / 4 * Math.PI / 2; ring(1 - rs + rs * Math.cos(be), -rr + rr * Math.sin(be), COL.glass, true); }
+    ring(s1, 0, COL.glass, true); ring(s1, 0, COL.foot, true); ring((s1 + s2) / 2, 0, COL.foot, true); ring(s2, 0, COL.foot, true);
+    ring(s3, -dz, COL.foot, true); ring(s3, -dz, COL.liquid, true);
+    for (let i = 1; i <= 16; i++) ring(s3 * (1 - i / 16), -dz, COL.liquid, true);
+  }
+  return gridMesh(rowsP, rowsC, M);
+}
+// a wedge cut from a round slice R across and T thick, lying flat, its point at the origin and its middle along +x:
+// three flat extrudes side by side (skin, pale rind, flesh 1.5 mm lower), sharp like a knife cut (noSoft), seeds on top
+function wmWedge(R, T, al, seed) {
+  const g = new THREE.Group(), rnd = rng(seed * 11 + 2), dz = 0.0015, r1 = R - 0.0035, r2 = R - 0.014;
+  const ex = (s, d, zone) => { const e = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 48 }); e.rotateX(-Math.PI / 2); const m = tagMesh(e, zone); m.userData.noSoft = true; return m; };
+  const ann = (r0, rA) => { const s = new THREE.Shape(); s.absarc(0, 0, rA, -al, al, false); s.absarc(0, 0, r0, al, -al, true); return s; };
+  const sec = new THREE.Shape(); sec.moveTo(0, 0); sec.absarc(0, 0, r2, -al, al, false); sec.lineTo(0, 0);
+  g.add(ex(ann(r1, R), T, 'glass'), ex(ann(r2, r1), T, 'foot'), ex(sec, T - dz, 'liquid'));
+  const pts = [];
+  for (let n = 0; n < 200 && pts.length < 7; n++) { const th = (rnd() * 2 - 1) * (al - deg(7)), r = R * (0.5 + 0.25 * rnd()), x = r * Math.cos(th), z = -r * Math.sin(th);
+    if (pts.some(([px, pz]) => (px - x) ** 2 + (pz - z) ** 2 < 0.012 ** 2)) continue;
+    pts.push([x, z]); g.add(wmSeed(x, T - dz + 0.0002, z, Math.atan2(z, x))); }
+  return g;
+}
+function wmMesh(P) {
+  const g = new THREE.Group(), sd = Math.max(1, Math.round(P.seed)), rnd = rng(sd * 5 + 9), round = P.shape === 'round';
+  const a = round ? 0.122 : 0.16, b = round ? 0.118 : 0.115, c = round ? 0.112 : 0.113;
+  if (P.kind === 'whole' || P.kind === 'half') {
+    const cut = P.kind === 'half', m = new THREE.Group(); m.add(wmBody(a, b, c, sd, cut, round ? 1 : 0.85));
+    if (cut) { const pts = [];   // seeds in an oval band between 38 and 72 % of the way out, at least 11 mm apart
+      for (let n = 0; n < 500 && pts.length < 46; n++) { const t = rnd() * Math.PI * 2, s = 0.38 + 0.34 * rnd(), x = a * s * Math.cos(t), z = b * s * Math.sin(t);
+        if (pts.some(([px, pz]) => (px - x) ** 2 + (pz - z) ** 2 < 0.011 ** 2)) continue;
+        pts.push([x, z]); m.add(wmSeed(x, -0.0013, z, Math.atan2(z / (b * b), x / (a * a)))); }
+    } else {   // the stem at the +x end, in its dimple: a dried stub 7 mm thick tapering to 4.4, curling up, entering 8 mm
+      const d = a * 0.986, pts = [[d - 0.008, 0, 0], [d + 0.007, 0.001, 0.001], [d + 0.016, 0.006, 0.003], [d + 0.021, 0.014, 0.006]], rs = [0.0036, 0.0031, 0.0026, 0.0022];
+      for (let i = 0; i < 3; i++) m.add(tkRod(pts[i], pts[i + 1], rs[i + 1], 'cap', 12));
+      for (let i = 1; i < 4; i++) { const s = new THREE.SphereGeometry(rs[i], 12, 8); s.translate(...pts[i]); m.add(tagMesh(s, 'cap')); }
+    }
+    m.rotation.y = (rnd() - 0.5) * 0.5; m.position.y = -new THREE.Box3().setFromObject(m, true).min.y; g.add(m);
+  } else {
+    const T = 0.026, al = deg(27), n = P.kind === 'slices' ? 3 : 1;
+    for (let i = 0; i < n; i++) { const w = wmWedge(b, T, al, sd + i * 7), th = n === 3 ? deg(90) + (i - 1) * (2 * al + deg(14)) : deg(75);
+      w.rotation.y = th; if (n === 3) w.position.set(0.02 * Math.cos(th), 0, -0.02 * Math.sin(th)); g.add(w); }
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
 const PROPS = {
   bottle: { noun: 'bottle', DEF: B_DEF, PRESETS: mkPresets(B_DEF, B_PRESETS), TABS: B_TABS, mesh: bottleMesh, extent: bottleExtent,
     words: bottleWords, off: bottleOff, random: bottleRandom, note: (k, P) => k === 'fill' && P.top !== 'none' ? 'The bottle is closed, so the grey view cannot show the liquid. The level still goes into the prompt text and the zones picture.' : '',
@@ -16845,6 +16926,7 @@ const PROPS = {
   toyrobot: mkShape('toy robot', TROB_DEF, TROB_PRESETS, TROB_TABS, toyRobotMesh, meshExtent(toyRobotMesh), toyRobotWords, () => false, TROB_ZONES),
   toyrocket: mkShape('toy rocket', TROC_DEF, TROC_PRESETS, TROC_TABS, toyRocketMesh, meshExtent(toyRocketMesh), toyRocketWords, () => false, TROC_ZONES),
   veggies: Object.assign(mkShape('vegetables', VEG_DEF, VEG_PRESETS, VEG_TABS, vegMesh, meshExtent(vegMesh), vegWords, vegOff, VEG_ZONES), { view: [30, 28] }),
+  watermelon: Object.assign(mkShape('watermelon', WM_DEF, WM_PRESETS, WM_TABS, wmMesh, meshExtent(wmMesh), wmWords, () => false, WM_ZONES), { view: [30, 30] }),
   boxing: mkShape('boxing gloves', BXGL_DEF, BXGL_PRESETS, BXGL_TABS, boxingMesh, meshExtent(boxingMesh), boxingWords, () => false, BXGL_ZONES),
   skiprope: Object.assign(mkShape('skipping rope', JROP_DEF, JROP_PRESETS, JROP_TABS, ropeMesh, meshExtent(ropeMesh), ropeWords, () => false, JROP_ZONES), { view: [20, 55] }),
   hoop: mkShape('basketball hoop', HOOP_DEF, HOOP_PRESETS, HOOP_TABS, hoopMesh, meshExtent(hoopMesh), hoopWords, () => false, HOOP_ZONES),
@@ -17278,7 +17360,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   coins: 'coin money cash euro dollar quarter gold change pirate treasure', trophy: 'trophy cup award prize winner champion sport',
   paperplane: 'paper plane airplane aeroplane plane origami glider dart folded paper office',
   toyrobot: 'robot toy retro tin wind-up sci-fi android', toyrocket: 'rocket spaceship space ship toy retro tin sci-fi model rocket',
-  veggies: 'vegetable vegetables veg veggies carrot carrots potato potatoes onion onions root kitchen groceries produce' };
+  veggies: 'vegetable vegetables veg veggies carrot carrots potato potatoes onion onions root kitchen groceries produce',
+  watermelon: 'watermelon watermelons melon melons fruit summer slice slices wedge half rind seeds picnic juicy' };
 TAGS.cookie += ' dessert'; TAGS.chocolate += ' dessert'; TAGS.wallet += ' money cash'; TAGS.vinyl += ' retro vintage';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
@@ -17331,7 +17414,7 @@ const CATS = [
     ['fruit', 'Apple & pear', 'live'], ['citrus', 'Citrus', 'live'], ['banana', 'Banana', 'live'], ['bread', 'Bread', 'live'],
     ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'],
     ['burger', 'Burger', 'live'], ['pizza', 'Pizza', 'live'], ['sushi', 'Sushi', 'live'], ['eggs', 'Eggs', 'live'], ['cheese', 'Cheese', 'live'],
-    ['strawberry', 'Strawberry', 'live'], ['cherries', 'Cherries', 'live'], ['grapes', 'Grapes', 'live'], ['veggies', 'Vegetables', 'live']] },
+    ['strawberry', 'Strawberry', 'live'], ['cherries', 'Cherries', 'live'], ['grapes', 'Grapes', 'live'], ['veggies', 'Vegetables', 'live'], ['watermelon', 'Watermelon', 'live']] },
   { id: 'sweets', grp: 'home', name: 'Sweets & cakes', note: 'Layer cake, cupcake, donut, ice cream cone and macarons at real sizes.', props: [
     ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live'], ['chocolate', 'Chocolate bar', 'live'], ['cookie', 'Cookie', 'live']] },
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
