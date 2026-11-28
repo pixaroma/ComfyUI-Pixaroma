@@ -11072,6 +11072,34 @@ function wagMesh() {
   add(tagMesh(new THREE.LatheGeometry([[0.001, 0], [0.17, 0], [0.2, 0.22], [0.17, 0.44], [0.001, 0.44]].map(([r, y]) => new THREE.Vector2(r, y)), 24).translate(0.89, yb + 0.055, 0.1), 'liquid'));   // the water barrel on it, against the bed
   return centreGroup(new THREE.Group().add(g));
 }
+// HARP (REAL size, a concert pedal harp 1.85 m tall, its plane the y-z plane, the column at the front +z): a base, a
+// straight column with rings and a crown, a square soundbox tapering from 0.44 to 0.14 m leaning back from the column's
+// foot to the top back, a curved neck (a tube along a spline, its ends in the column and the soundbox) and 30 strings
+// standing vertically from the soundboard (its face toward the column) up into the neck. The neck's height over each
+// string is read off the spline itself, so every string ends inside it
+const HARP_ZONES = 'Zones colours: red = the soundbox, yellow = the column, crown and neck, green = the base, blue = the strings.';
+const HARP_DEF = {};
+const HARP_PRESETS = [['Harp', {}]];
+const HARP_TABS = [{ id: 'shape', name: 'Harp', rows: [] }];
+const harpWords = () => 'A tall concert harp: a carved column with a crown, a long soundbox leaning back, a curved neck and many strings running from the soundboard up to the neck.';
+function harpMesh() {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  add(sfBox(0.36, 0.12, 0.7, 0, 0, 0, 'foot', 0.015));   // the base
+  add(tagMesh(new THREE.CylinderGeometry(0.04, 0.045, 1.6, 20).translate(0, 0.11 + 0.8, 0.3), 'label'));   // the column (y 0.11 .. 1.71)
+  for (const y of [0.3, 0.9, 1.5]) add(tagMesh(new THREE.TorusGeometry(0.044, 0.01, 8, 24).rotateX(Math.PI / 2).translate(0, y, 0.3), 'label'));   // rings round it
+  add(tagMesh(new THREE.LatheGeometry([[0.001, 0], [0.05, 0], [0.09, 0.1], [0.07, 0.16], [0.001, 0.17]].map(([r, y]) => new THREE.Vector2(r, y)), 24).translate(0, 1.68, 0.3), 'label'));   // its crown
+  const B = new THREE.Vector3(0, 0.22, 0.2), T = new THREE.Vector3(0, 1.45, -0.55), d = T.clone().sub(B), L = d.length(); d.normalize();
+  const n = new THREE.Vector3(0, -d.z, d.y);   // the soundboard's facing: up and toward the column
+  add(tagMesh(new THREE.CylinderGeometry(0.1, 0.31, L, 4).rotateY(Math.PI / 4).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)).translate(...B.clone().addScaledVector(d, L / 2).toArray()), 'cap'));   // the soundbox (a square frustum, corner radius 0.31 -> 0.1, so its faces are 0.22 -> 0.07 from its axis), its foot in the base
+  const nc = new THREE.CatmullRomCurve3([[0.3, 1.66], [0.05, 1.63], [-0.2, 1.7], [-0.45, 1.6], [-0.57, 1.46]].map(([z, y]) => new THREE.Vector3(0, y, z)));
+  add(tagMesh(new THREE.TubeGeometry(nc, 60, 0.04, 12, false), 'label'));   // the neck, from inside the column's top to inside the soundbox's top
+  add(tagMesh(new THREE.SphereGeometry(0.04, 12, 8).translate(0, 1.46, -0.57), 'label'));   // its end capped (a tube's ends are open)
+  const ns = nc.getSpacedPoints(400), yAt = z => { let b = ns[0]; for (const p of ns) if (Math.abs(p.z - z) < Math.abs(b.z - z)) b = p; return b.y; };
+  const st = []; for (let i = 0; i < 30; i++) { const t = 0.15 + 0.77 * i / 29, hd = (0.22 + (0.07 - 0.22) * t) - 0.004, s = B.clone().addScaledVector(d, t * L).addScaledVector(n, hd), top = yAt(s.z);   // on the soundboard's centre line, 4 mm under its face
+    st.push(new THREE.CylinderGeometry(0.0025, 0.0025, top - s.y, 6).translate(0, (top + s.y) / 2, s.z)); }   // a string, up to the neck's centre line
+  add(tagMesh(tcMerge(st), 'glass'));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -24045,6 +24073,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  harp: mkShape('harp', HARP_DEF, HARP_PRESETS, HARP_TABS, harpMesh, meshExtent(harpMesh), harpWords, () => false, HARP_ZONES),
   wagon: mkShape('wagon', WAG_DEF, WAG_PRESETS, WAG_TABS, wagMesh, meshExtent(wagMesh), wagWords, () => false, WAG_ZONES),
   catapult: mkShape('catapult', CATA_DEF, CATA_PRESETS, CATA_TABS, cataMesh, meshExtent(cataMesh), cataWords, () => false, CATA_ZONES),
   arcade: mkShape('arcade', ARC_DEF, ARC_PRESETS, ARC_TABS, arcMesh, meshExtent(arcMesh), arcWords, () => false, ARC_ZONES),
@@ -24503,6 +24532,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  harp: 'harp concert harp pedal harp strings instrument classical music orchestra angel lyre',
   wagon: 'wagon covered wagon prairie schooner pioneer cart western wild west carriage old canvas',
   catapult: 'catapult mangonel trebuchet siege engine medieval war machine castle siege wooden onager',
   arcade: 'arcade cabinet arcade machine video game retro game coin-op joystick pinball 80s gaming',
@@ -24679,7 +24709,7 @@ const CATS = [
   { id: 'party', grp: 'story', name: 'Party', note: 'Balloons, party hat, bunting, a wrapped present and confetti at real sizes.', props: [
     ['balloons', 'Balloons', 'live'], ['partyhat', 'Party hat', 'live'], ['bunting', 'Bunting', 'live'], ['present', 'Present', 'live'], ['confetti', 'Confetti cannon', 'live']] },
   { id: 'piano', grp: 'story', name: 'Piano & strings', note: 'Upright and grand piano with 88 true keys, piano bench, violin / viola / cello with a bow, music stand, metronome.', props: [
-    ['piano', 'Piano', 'live'], ['pianobench', 'Piano bench', 'live'], ['violin', 'Violin', 'live'], ['musicstand', 'Music stand', 'live'], ['metronome', 'Metronome', 'live']] },
+    ['piano', 'Piano', 'live'], ['pianobench', 'Piano bench', 'live'], ['violin', 'Violin', 'live'], ['harp', 'Harp', 'live'], ['musicstand', 'Music stand', 'live'], ['metronome', 'Metronome', 'live']] },
   { id: 'holiday', grp: 'story', name: 'Holidays', note: 'Christmas tree, snowman, pumpkin, wreath and Easter basket at real sizes.', props: [
     ['xmastree', 'Christmas tree', 'live'], ['snowman', 'Snowman', 'live'], ['pumpkin', 'Pumpkin', 'live'], ['skull', 'Skull', 'live'], ['wreath', 'Wreath', 'live'], ['easter', 'Easter basket', 'live']] },
   { id: 'boats', grp: 'story', name: 'Boats & nautical', note: 'Rowing boat, canoe and kayak on trestles, sailing dinghy, submarine, life ring, anchor, ship wheel and a lighthouse at real sizes.', props: [
