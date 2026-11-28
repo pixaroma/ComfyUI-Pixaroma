@@ -10815,6 +10815,27 @@ function obelMesh(P) {
   add(tagMesh(tcMerge(gl), 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
+// TIPI (REAL size, a plains tipi 4.5 m across, the cover 4.6 m tall, its door toward +z): the canvas cover as a cone cut
+// at the top, 12 poles under it that come out of the smoke hole and cross at 4.9 m, two painted bands, wooden lacing
+// pins up the front seam, an oval hide door flap, pegs round the bottom
+const TIPI_ZONES = 'Zones colours: red = the canvas cover, yellow = the painted bands, green = the poles, pins and pegs, purple = the door flap.';
+const TIPI_DEF = {};
+const TIPI_PRESETS = [['Tipi', {}]];
+const TIPI_TABS = [{ id: 'shape', name: 'Tipi', rows: [] }];
+const tipiWords = () => 'A canvas tipi: a tall cone-shaped tent, its wooden poles crossing above the smoke hole, painted bands round it, lacing pins up the front and a hide door flap.';
+function tipiMesh() {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, rAt = y => 2.25 - 0.4348 * y, sl = Math.atan(0.4348);   // the cover's radius at height y, its lean from vertical
+  add(tagMesh(new THREE.CylinderGeometry(0.25, 2.25, 4.6, 64, 6).translate(0, 2.3, 0), 'cap'));   // the cover
+  for (const [ya, yb] of [[0.55, 0.85], [3.3, 3.45]]) add(tagMesh(new THREE.CylinderGeometry(rAt(yb) + 0.008, rAt(ya) + 0.008, yb - ya, 64).translate(0, (ya + yb) / 2, 0), 'label'));   // the painted bands, 8 mm proud
+  const poles = []; for (let i = 0; i < 12; i++) { const f = 2 * Math.PI * (i + 0.5) / 12, c = Math.cos(f), s = Math.sin(f), A = new THREE.Vector3(2.2 * c, 0, 2.2 * s), B = new THREE.Vector3(-0.583 * c, 6.2, -0.583 * s), d = B.clone().sub(A), L = d.length();
+    poles.push(new THREE.CylinderGeometry(0.035, 0.04, L, 10).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2)); }   // a pole: from the ground 5 cm inside the cover, through the crossing at (0, 4.9, 0)
+  add(tagMesh(tcMerge(poles), 'foot'));
+  const pins = []; for (let j = 0; j < 9; j++) { const y = 1.55 + j * 0.33; pins.push(new THREE.CylinderGeometry(0.012, 0.012, 0.28, 8).rotateZ(Math.PI / 2).translate(0, y, rAt(y) + 0.008)); }   // lacing pins across the front seam, half in the cover
+  for (let i = 0; i < 16; i++) { const f = 2 * Math.PI * (i + 0.25) / 16; pins.push(new THREE.CylinderGeometry(0.02, 0.012, 0.22, 8).rotateX(-0.3).rotateY(-f + Math.PI / 2).translate(2.3 * Math.cos(f), 0.105, 2.3 * Math.sin(f))); }   // pegs round the bottom, leaning out
+  add(tagMesh(tcMerge(pins), 'foot'));
+  add(tagMesh(new THREE.CylinderGeometry(1, 1, 0.02, 32).rotateX(Math.PI / 2).scale(0.42, 0.62, 1).rotateX(-sl).translate(0, 0.78, rAt(0.78) + 0.012), 'liquid'));   // the oval door flap lying on the cover
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -23788,6 +23809,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  tipi: mkShape('tipi', TIPI_DEF, TIPI_PRESETS, TIPI_TABS, tipiMesh, meshExtent(tipiMesh), tipiWords, () => false, TIPI_ZONES),
   obelisk: mkShape('obelisk', OBEL_DEF, OBEL_PRESETS, OBEL_TABS, obelMesh, meshExtent(obelMesh), obelWords, () => false, OBEL_ZONES),
   igloo: mkShape('igloo', IGLOO_DEF, IGLOO_PRESETS, IGLOO_TABS, iglooMesh, meshExtent(iglooMesh), iglooWords, () => false, IGLOO_ZONES),
   bust: mkShape('bust', BUST_DEF, BUST_PRESETS, BUST_TABS, bustMesh, meshExtent(bustMesh), bustWords, () => false, BUST_ZONES),
@@ -24237,6 +24259,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  tipi: 'tipi teepee tepee wigwam tent cone tent native lodge canvas poles camp',
   obelisk: 'obelisk egyptian egypt monument monolith needle pillar hieroglyphs stone pharaoh ancient',
   igloo: 'igloo snow house snow blocks ice dome arctic eskimo inuit winter shelter',
   bust: 'bust statue bust marble head sculpture classical roman greek museum portrait plaster',
@@ -24397,7 +24420,7 @@ const CATS = [
   { id: 'wheels', grp: 'story', name: 'Wheels & travel', note: 'Bicycle, suitcase, kick scooter, motorcycle, cars, vans, a bus, a fire truck, building-site machines, a helicopter and a shopping cart at real sizes.', props: [
     ['bicycle', 'Bicycle', 'live'], ['suitcase', 'Suitcase', 'live'], ['scooter', 'Kick scooter', 'live'], ['moto', 'Motorcycle', 'live'], ['car', 'Car', 'live'], ['trailer', 'Trailer', 'live'], ['excavator', 'Excavator', 'live'], ['bulldozer', 'Bulldozer', 'live'], ['crane', 'Tower crane', 'live'], ['heli', 'Helicopter', 'live'], ['cart', 'Shopping cart', 'live']] },
   { id: 'camping', grp: 'story', name: 'Camping', note: 'Tent, campfire, sleeping bag, camp chair and hiking backpack at real sizes.', props: [
-    ['tent', 'Tent', 'live'], ['campfire', 'Campfire', 'live'], ['sleepingbag', 'Sleeping bag', 'live'], ['campchair', 'Camp chair', 'live'], ['backpack', 'Backpack', 'live'], ['compass', 'Compass', 'live']] },
+    ['tent', 'Tent', 'live'], ['campfire', 'Campfire', 'live'], ['sleepingbag', 'Sleeping bag', 'live'], ['campchair', 'Camp chair', 'live'], ['backpack', 'Backpack', 'live'], ['compass', 'Compass', 'live'], ['tipi', 'Tipi', 'live']] },
   { id: 'sport', grp: 'story', name: 'Sports gear', note: 'Rackets, baseball bat, golf club, bike helmet and yoga mat at real sizes, lying as they would.', props: [
     ['racket', 'Racket', 'live'], ['bat', 'Baseball bat', 'live'], ['golfclub', 'Golf club', 'live'], ['helmet', 'Bike helmet', 'live'], ['yogamat', 'Yoga mat', 'live'],
     ['boxing', 'Boxing gloves', 'live'], ['skiprope', 'Skipping rope', 'live'], ['hoop', 'Basketball hoop', 'live'], ['hockey', 'Hockey stick', 'live'], ['trophy', 'Trophy', 'live'], ['medal', 'Medal', 'live']] },
