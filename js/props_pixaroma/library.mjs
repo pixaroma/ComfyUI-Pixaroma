@@ -18437,6 +18437,43 @@ function dinoMesh(P) {
   const G = dinoGeo(P.kind === 'longneck' ? 'longneck' : 'trex'), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'glass'); b.userData.noSoft = true;
   g.add(b, tagMesh(G.eyes.clone(), 'label')); g.rotation.y = -0.45; return centreGroup(new THREE.Group().add(g));
 }
+// MITTENS (knitted, lying flat palm down, 21 cm long, 10 wide, about 1.1 cm thick): the sock's recipe: a 2D outline
+// (the hand as a rounded bar, the thumb out at an angle, a straight ribbed cuff) swept into a slab with a flat bottom,
+// round edges and a puffy middle; ribs on the cuff; zones as vertex colours (cuff red, a knitted band yellow); a pair =
+// a mirrored second mitten beside the first (gap measured with pair_gap_probe)
+const MITTEN_ZONES = 'Zones colours: blue = the mitten, red = the ribbed cuff, yellow = the knitted band across the hand.';
+const MITTEN_DEF = { count: 'pair' };
+const MITTEN_PRESETS = [['Pair of mittens', {}], ['Mitten', { count: 'one' }]];
+const MITTEN_TABS = [{ id: 'shape', name: 'Mittens', rows: [{ k: 'count', l: 'Mittens', type: 'choice', opts: [['pair', 'A pair'], ['one', 'One']] }] }];
+const mittenWords = P => P.count === 'one' ? 'A knitted wool mitten lying flat, a ribbed cuff and a patterned band across the hand.' : 'A pair of knitted wool mittens lying flat side by side, thumbs out, ribbed cuffs and a patterned band across each hand.';
+const MITTEN_GEO = {};
+function mittenField(m) {
+  const cap2 = (x, z, ax, az, bx, bz, r) => { const px = x - ax, pz = z - az, dx = bx - ax, dz = bz - az, t = clamp((px * dx + pz * dz) / (dx * dx + dz * dz), 0, 1), qx = px - dx * t, qz = pz - dz * t; return Math.sqrt(qx * qx + qz * qz) - r; };
+  return (x0, y, z) => { const x = m * x0;
+    const hand = cap2(x, z, 0, -0.085, 0, -0.005, 0.048), thumb = cap2(x, z, 0.03, -0.002, 0.07, -0.052, 0.017);
+    const bx = Math.abs(x) - 0.043, bz = Math.abs(z - 0.032) - 0.038, cuff = Math.sqrt(Math.max(bx, 0) ** 2 + Math.max(bz, 0) ** 2) + Math.min(Math.max(bx, bz), 0) - 0.004;
+    const d2 = sdMin(sdMin(hand, thumb, 0.014), cuff, 0.012), rib = clamp((z - 0.004) / 0.006, 0, 1), pf = clamp(-d2 / 0.035, 0, 1);
+    // half thickness 4.5 mm at the edge, 6 in the middle, + ribs 7 mm apart on the cuff, + the knitted band across the
+    // hand as rows of small raised stitches (it showed only in the zones picture)
+    const band = sstep(0, 0.25, 1 - Math.abs(z + 0.053) / 0.009);
+    const hh = 0.0045 + 0.0015 * pf * pf * (3 - 2 * pf) + rib * 0.0004 * Math.cos(Math.PI * x / 0.007) ** 2
+      + band * 0.00035 * (0.5 + 0.5 * Math.cos(2 * Math.PI * x / 0.008)) * (0.5 + 0.5 * Math.cos(2 * Math.PI * (z + 0.053) / 0.009));
+    const e = d2 + 0.0045, q = Math.abs(y - hh); return Math.sqrt(Math.max(e, 0) ** 2 + q * q) + Math.min(Math.max(e, q), 0) - hh; };
+}
+function mittenOne(m) {
+  const key = 'm' + m;
+  if (!MITTEN_GEO[key]) { const g = sdNets(mittenField(m), [m > 0 ? -0.058 : -0.095, -0.003, -0.142], [m > 0 ? 0.095 : 0.058, 0.017, 0.08], 0.0016);
+    const p = g.attributes.position, c = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) { const z = p.getZ(i), k = z > 0.006 ? COL.cap : (z > -0.062 && z < -0.044) ? COL.label : COL.glass; c[i * 3] = k.r; c[i * 3 + 1] = k.g; c[i * 3 + 2] = k.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3)); MITTEN_GEO[key] = g; }
+  const s = tagMesh(MITTEN_GEO[key].clone(), 'body'); s.userData.noSoft = true; return s;
+}
+function mittenMesh(P) {
+  const g = new THREE.Group(); g.add(mittenOne(1));
+  // the pair: the mirrored mitten 12.5 cm over, thumbs pointing away from each other
+  if (P.count !== 'one') { const b = mittenOne(-1); b.position.set(-0.125, 0, 0.01); g.add(b); }
+  g.rotation.y = 0.15; return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -18687,6 +18724,7 @@ const PROPS = {
   coral: Object.assign(mkShape('coral', CORAL_DEF, CORAL_PRESETS, CORAL_TABS, coralMesh, meshExtent(coralMesh), coralWords, () => false, CORAL_ZONES), { view: [30, 30] }),
   brain: Object.assign(mkShape('brain', BRAIN_DEF, BRAIN_PRESETS, BRAIN_TABS, brainMesh, meshExtent(brainMesh), brainWords, () => false, BRAIN_ZONES), { view: [40, 25] }),
   octopus: Object.assign(mkShape('octopus', OCTO_DEF, OCTO_PRESETS, OCTO_TABS, octoMesh, meshExtent(octoMesh), octoWords, () => false, OCTO_ZONES), { view: [25, 40] }),
+  mittens: Object.assign(mkShape('mittens', MITTEN_DEF, MITTEN_PRESETS, MITTEN_TABS, mittenMesh, meshExtent(mittenMesh), mittenWords, () => false, MITTEN_ZONES), { view: [10, 60] }),
   sock: Object.assign(mkShape('sock', SOCK_DEF, SOCK_PRESETS, SOCK_TABS, sockMesh, meshExtent(sockMesh), sockWords, () => false, SOCK_ZONES), { view: [20, 55] }),
   hotdog: Object.assign(mkShape('hot dog', HOTDOG_DEF, HOTDOG_PRESETS, HOTDOG_TABS, hotdogMesh, meshExtent(hotdogMesh), hotdogWords, () => false, HOTDOG_ZONES), { view: [30, 35] }),
   puzzle: Object.assign(mkShape('puzzle pieces', PUZZLE_DEF, PUZZLE_PRESETS, PUZZLE_TABS, puzzleMesh, meshExtent(puzzleMesh), puzzleWords, () => false, PUZZLE_ZONES), { view: [25, 45] }),
@@ -19102,6 +19140,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   coral: 'coral corals reef brain coral staghorn branching sea ocean marine underwater aquarium',
   brain: 'brain brains human anatomy anatomical model science biology medical medicine mind thinking neuroscience organ cerebrum',
   octopus: 'octopus octopuses octopi tentacles tentacle sea creature animal ocean marine seafood suckers',
+  mittens: 'mitten mittens glove gloves knitted knit wool winter clothing clothes pair hand warm',
   sock: 'sock socks pair knitted knit clothing clothes laundry wool cotton ankle crew knee high stocking',
   hotdog: 'hot dog hotdog hotdogs sausage frankfurter frank wiener bun mustard ketchup fast food street food snack',
   puzzle: 'puzzle puzzles jigsaw piece pieces game games toy toys teamwork missing piece solution',
@@ -19169,7 +19208,7 @@ const CATS = [
     ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live'], ['chocolate', 'Chocolate bar', 'live'], ['cookie', 'Cookie', 'live']] },
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
     ['sunglasses', 'Sunglasses', 'live'], ['watch', 'Wristwatch', 'live'], ['rainumbrella', 'Umbrella', 'live'], ['cap', 'Cap', 'live'], ['bag', 'Bag', 'live'],
-    ['wallet', 'Wallet', 'live'], ['keys', 'Keys', 'live'], ['belt', 'Belt', 'live'], ['sneaker', 'Sneaker', 'live'], ['boot', 'Boot', 'live'], ['jewellery', 'Jewellery', 'live'], ['coins', 'Coins', 'live'], ['tshirt', 'Folded T-shirt', 'live'], ['sock', 'Socks', 'live']] },
+    ['wallet', 'Wallet', 'live'], ['keys', 'Keys', 'live'], ['belt', 'Belt', 'live'], ['sneaker', 'Sneaker', 'live'], ['boot', 'Boot', 'live'], ['jewellery', 'Jewellery', 'live'], ['coins', 'Coins', 'live'], ['tshirt', 'Folded T-shirt', 'live'], ['sock', 'Socks', 'live'], ['mittens', 'Mittens', 'live']] },
   { id: 'beauty', grp: 'product', name: 'Beauty & bath', note: 'Lipstick, soap, pump bottles and the small things on a bathroom shelf at real sizes.', props: [
     ['lipstick', 'Lipstick', 'live'], ['soap', 'Soap', 'live'], ['pumpbottle', 'Pump bottle', 'live'], ['deodorant', 'Deodorant stick', 'live'], ['reeddiffuser', 'Reed diffuser', 'live'],
     ['toothbrush', 'Toothbrush', 'live'], ['hairbrush', 'Hairbrush', 'live'], ['razor', 'Safety razor', 'live'], ['creamjar', 'Cream jar', 'live'], ['compact', 'Powder compact', 'live'],
