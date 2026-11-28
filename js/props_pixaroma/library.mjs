@@ -9864,7 +9864,10 @@ function birdhMesh(P) {
   add(sfBox(0.14, 0.16, 0.13, 0, y0, 0, 'cap', 0.002));   // the walls
   const tri = new THREE.Shape(); tri.moveTo(-0.07, 0); tri.lineTo(0.07, 0); tri.lineTo(0, 0.06); tri.closePath();
   add(tagMesh(new THREE.ExtrudeGeometry(tri, { depth: 0.13, bevelEnabled: false }).translate(0, top - 0.001, -0.065), 'cap'));   // the gable
-  for (const s of [-1, 1]) add(tagMesh(new THREE.BoxGeometry(0.118, 0.01, 0.17).rotateZ(-s * th).translate(s * (0.035 + 0.005 * Math.sin(th)), top + 0.03 + 0.005 * Math.cos(th), 0), 'label'));   // roof panels, overhanging
+  // roof panels: from the apex down past the eave by 12.8 mm, their underside ON the gable slope (the slope runs from
+  // (0, top + 0.059) to (0.07, top - 0.001), 92.2 mm; centred on the slope they crossed in an X above the ridge and
+  // floated 1 mm over it, r71): the centre 52.5 mm down the slope, pushed 5 mm out along the normal
+  for (const s of [-1, 1]) add(tagMesh(new THREE.BoxGeometry(0.105, 0.01, 0.17).rotateZ(-s * th).translate(s * 0.0431, top + 0.0286, 0), 'label'));
   add(tagMesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.17, 12).rotateX(Math.PI / 2).translate(0, top + 0.067, 0), 'label'));   // the ridge cap over the panels' V notch
   add(tagMesh(new THREE.CylinderGeometry(0.017, 0.017, 0.004, 24).rotateX(Math.PI / 2).translate(0, y0 + 0.11, 0.0645), 'liquid'));   // the entrance hole
   add(tagMesh(new THREE.CylinderGeometry(0.004, 0.004, 0.045, 12).rotateX(Math.PI / 2).translate(0, y0 + 0.075, 0.0825), 'label'));   // the perch, 1 cm into the wall
