@@ -17304,6 +17304,40 @@ function tshirtMesh(P) {
   g.rotation.y = 0.2;
   return centreGroup(new THREE.Group().add(g));
 }
+// ACCORDION (a piano accordion 38 cm tall, 18 cm deep; 28 cm across with the bellows shut, 40 cm pulled open), standing
+// upright on its two end boxes: bellows between them (14 folds of rounded-rectangle rings, peak and valley, ending 4 mm
+// inside each box), a vertical piano keyboard (24 white keys, the black ones in the 2-3 pattern) and a slotted grille on
+// the treble box's front (+z), six slanted rows of bass buttons on the bass box's front.
+const ACC_ZONES = 'Zones colours: blue = the two end boxes, green = the bellows, yellow = the white keys, red = the black keys, the grille and the straps, purple = the bass buttons.';
+const ACC_DEF = { bellows: 'shut' };
+const ACC_PRESETS = [['Accordion', {}], ['Accordion, bellows open', { bellows: 'open' }]];
+const ACC_TABS = [{ id: 'shape', name: 'Accordion', rows: [{ k: 'bellows', l: 'Bellows', type: 'choice', opts: [['shut', 'Shut'], ['open', 'Pulled open']] }] }];
+const accWords = P => `A piano accordion standing upright: a vertical piano keyboard on the right box, rows of round bass buttons on the left box and folded bellows between${P.bellows === 'open' ? ', pulled open' : ''}.`;
+function accordionMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = 0.38, D = 0.18, bw = 0.08, xb = (P.bellows === 'open' ? 0.24 : 0.12) / 2, zf = D / 2;
+  add(sfBox(bw, H, D, xb + bw / 2 - 0.004, 0, 0, 'glass', 0.008)); add(sfBox(bw, H, D, -(xb + bw / 2 - 0.004), 0, 0, 'glass', 0.008));
+  // the bellows: rings along +x, (y, z) = (yc + hh c^q, -hd s^q) so every normal points out; peaks and valleys alternate
+  const M = 72, NF = 14, rows = [], cols = [], q = 0.22, yc = H / 2;
+  for (let k = 0; k <= 2 * NF; k++) { const x = -xb - 0.004 + (2 * xb + 0.008) * k / (2 * NF), pk = k % 2 === 0, hh = H / 2 - (pk ? 0.008 : 0.02), hd = D / 2 - (pk ? 0.006 : 0.018), pos = new Float32Array(M * 3), c = new Float32Array(M * 3);
+    for (let j = 0; j < M; j++) { const a = 2 * Math.PI * j / M, ca = Math.cos(a), sa = Math.sin(a); pos[j * 3] = x; pos[j * 3 + 1] = yc + hh * Math.sign(ca) * Math.pow(Math.abs(ca), q); pos[j * 3 + 2] = -hd * Math.sign(sa) * Math.pow(Math.abs(sa), q); c[j * 3] = COL.foot.r; c[j * 3 + 1] = COL.foot.g; c[j * 3 + 2] = COL.foot.b; }
+    // every inner peak and valley row twice (same points): each pleat face keeps its own normal, a crisp zigzag (one row
+    // per crease averaged the normals into a soft wave that shaded as streaks, sheet new_acc_v2)
+    rows.push(pos); cols.push(c); if (k > 0 && k < 2 * NF) { rows.push(pos.slice()); cols.push(c.slice()); } }
+  add(gridMesh(rows, cols, M));
+  // the treble keyboard near the bellows edge of the treble box, keys standing 1 cm out of its front
+  // 17 white keys at a 16.5 mm pitch, 4 cm long (24 at 12.5 mm x 2.8 cm read as a ladder, sheet new_acc_v1)
+  const wk = [], bk = [], pitch = 0.0165, kx = xb + 0.024;
+  for (let i = 0; i < 17; i++) { const y = 0.045 + pitch * (i + 0.5); wk.push(new THREE.BoxGeometry(0.04, pitch - 0.0012, 0.012).translate(kx, y, zf + 0.004));
+    if ([0, 1, 3, 4, 5].includes(i % 7) && i < 16) bk.push(new THREE.BoxGeometry(0.025, 0.0095, 0.012).translate(kx - 0.0075, y + pitch / 2, zf + 0.011)); }
+  add(tagMesh(tcMerge(wk), 'label')); add(tagMesh(tcMerge(bk), 'cap'));
+  const gr = []; for (let i = 0; i < 14; i++) gr.push(new THREE.BoxGeometry(0.026, 0.008, 0.005).translate(xb + 0.06, 0.06 + i * 0.019, zf + 0.0005));
+  // the shoulder straps down the back of each box
+  for (const sx of [-1, 1]) add(sfBox(0.035, 0.29, 0.003, sx * (xb + bw / 2 - 0.004), 0.05, -zf - 0.0012, 'cap', 0.001));
+  add(tagMesh(tcMerge(gr), 'cap'));
+  const bb = []; for (let cI = 0; cI < 6; cI++) for (let r = 0; r < 14; r++) bb.push(new THREE.CylinderGeometry(0.0035, 0.0035, 0.008, 14).rotateX(Math.PI / 2).translate(-(xb + 0.012) - cI * 0.011, 0.07 + r * 0.018 + cI * 0.007, zf + 0.002));
+  add(tagMesh(tcMerge(bb), 'liquid'));
+  return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -17543,6 +17577,7 @@ const PROPS = {
   handmirror: Object.assign(mkShape('hand mirror', HMR_DEF, HMR_PRESETS, HMR_TABS, handMirrorMesh, meshExtent(handMirrorMesh), handMirrorWords, () => false, HMR_ZONES), { view: [20, 50] }),
   atomizer: mkShape('perfume atomizer', ATM_DEF, ATM_PRESETS, ATM_TABS, atomizerMesh, meshExtent(atomizerMesh), atomizerWords, () => false, ATM_ZONES),
   guitar: Object.assign(mkShape('guitar', GT_DEF, GT_PRESETS, GT_TABS, guitarMesh, meshExtent(guitarMesh), guitarWords, () => false, MUS_ZONES), { view: [25, 50] }),
+  accordion: Object.assign(mkShape('accordion', ACC_DEF, ACC_PRESETS, ACC_TABS, accordionMesh, meshExtent(accordionMesh), accWords, () => false, ACC_ZONES), { view: [26, 12] }),
   ukulele: Object.assign(mkShape('ukulele', UKE_DEF, UKE_PRESETS, UKE_TABS, ukuleleMesh, meshExtent(ukuleleMesh), ukeWords, () => false, UKE_ZONES), { view: [25, 50] }),
   compass: Object.assign(mkShape('compass', CMP_DEF, CMP_PRESETS, CMP_TABS, compassMesh, meshExtent(compassMesh), cmpWords, cmpOff, CMP_ZONES), { view: [30, 42] }),
   mic: mkShape('microphone', MC_DEF, MC_PRESETS, MC_TABS, micMesh, meshExtent(micMesh), micWords, () => false, MUS_ZONES),
@@ -17933,7 +17968,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   candelabra: 'candelabra candelabrum chandelier candle holder candles brass gothic dinner table antique church',
   dogbone: 'bone bones dog chew toy biscuit biscuits treat treats pet puppy',
   stonefruit: 'peach peaches apricot apricots plum plums nectarine stone fruit summer orchard',
-  tshirt: 'shirt shirts tshirt tee clothes clothing folded laundry fashion cotton wardrobe shop' };
+  tshirt: 'shirt shirts tshirt tee clothes clothing folded laundry fashion cotton wardrobe shop',
+  accordion: 'accordion accordions squeezebox bellows piano keys music instrument folk' };
 TAGS.cookie += ' dessert'; TAGS.chocolate += ' dessert'; TAGS.wallet += ' money cash'; TAGS.vinyl += ' retro vintage';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
@@ -18135,7 +18171,7 @@ const CATS = [
     ['ball', 'Ball', 'live'], ['weights', 'Weights', 'live'], ['skateboard', 'Skateboard', 'live'], ['blocks', 'Toy blocks', 'live'],
     ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live'], ['paperplane', 'Paper plane', 'live'], ['toyrobot', 'Toy robot', 'live'], ['toyrocket', 'Toy rocket', 'live']] },
   { id: 'music', grp: 'story', name: 'Music', note: 'A guitar with true fret spacing, a microphone on its stand, drums and a record player.', props: [
-    ['guitar', 'Guitar', 'live'], ['ukulele', 'Ukulele', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['turntable', 'Record player', 'live'],
+    ['guitar', 'Guitar', 'live'], ['ukulele', 'Ukulele', 'live'], ['accordion', 'Accordion', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['turntable', 'Record player', 'live'],
     ['trumpet', 'Trumpet', 'live'], ['tambourine', 'Tambourine', 'live'], ['maracas', 'Maracas', 'live'], ['harmonica', 'Harmonica', 'live']] },
   { id: 'fantasy', grp: 'story', name: 'Fantasy & game', note: 'Props for games, book covers and stories.', props: [
     ['chest', 'Treasure chest', 'live'], ['barrel', 'Barrel', 'live'], ['crate', 'Crate', 'live'], ['lantern', 'Lantern', 'live'],
