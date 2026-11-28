@@ -8063,7 +8063,8 @@ function skateMesh(P) {
   const half = x => { const e = L / 2 - W / 2, ax = Math.abs(x); return ax <= e ? W / 2 : Math.sqrt(Math.max(0, (W / 2) ** 2 - (ax - e) ** 2)); };
   // the kick starts 17 cm from the end, but never before 4 cm past the truck's centre: on the mini cruiser (0.6 long,
   // wheelbase 0.28) it began under the baseplates and the deck stood 3.5 mm off their outer ends (r96, 11-28)
-  const ks = Math.max(L / 2 - 0.17, wb + 0.04), kl = L / 2 - ks, lift = x => { const s = Math.abs(x) - ks; return s > 0 ? kick * Math.pow(s / kl, 1.6) : 0; };
+  // a kick shorter than 12 cm also rises less (a long wheelbase on a short deck left 1 cm for the whole 5.5 cm rise: a fin, r97)
+  const ks = Math.max(L / 2 - 0.17, wb + 0.04), kl = L / 2 - ks, lift = x => { const s = Math.abs(x) - ks; return s > 0 ? kick * Math.min(1, kl / 0.12) * Math.pow(s / kl, 1.6) : 0; };
   add(chSheet((u, v) => { const x = (u - 0.5) * L, hw = Math.max(0.003, half(x) * 0.999), z = (0.5 - v) * 2 * hw; return tyV(x, yBase + 0.006 + T + lift(x) + 0.004 * (z / (W / 2)) ** 2, z); }, 80, 16, T, 'glass'));
   for (const sx of [-1, 1]) { const x0 = sx * wb;
     add(sfBox(0.075, 0.007, 0.055, x0, yBase, 0, 'label', 0.0015));
