@@ -19614,18 +19614,20 @@ function dogMesh(P) {
 // tail (resampled along a curve, the same locks), four legs resampled along curves on wide hooves. The pony: legs 20 %
 // shorter (the body lowered), head 1.15 x, a fuller mane, then 0.8 x overall. The unicorn: the horse + a spiral horn
 // (a lathe with a two-start ridge) set ON the forehead by bisection. Coloured per vertex: coat / mane + tail / hooves
-const EQUINE_ZONES = 'Zones colours: blue = the coat, red = the mane and tail (a zebra\'s stripes and muzzle), yellow = the hooves and the unicorn\'s horn, purple = the eyes.';   // (HORSE_* = the seahorse's)
+const EQUINE_ZONES = 'Zones colours: blue = the coat, red = the mane and tail (a zebra\'s stripes and muzzle), yellow = the hooves and the unicorn\'s horn (a donkey\'s pale muzzle and belly), purple = the eyes.';   // (HORSE_* = the seahorse's)
 const EQUINE_DEF = { kind: 'horse' };
-const EQUINE_PRESETS = [['Horse', {}], ['Pony', { kind: 'pony' }], ['Unicorn', { kind: 'unicorn' }], ['Zebra', { kind: 'zebra' }]];
-const EQUINE_TABS = [{ id: 'shape', name: 'Horse', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['horse', 'Horse'], ['pony', 'Pony'], ['unicorn', 'Unicorn'], ['zebra', 'Zebra']] }] }];
+const EQUINE_PRESETS = [['Horse', {}], ['Pony', { kind: 'pony' }], ['Unicorn', { kind: 'unicorn' }], ['Zebra', { kind: 'zebra' }], ['Donkey', { kind: 'donkey' }]];
+const EQUINE_TABS = [{ id: 'shape', name: 'Horse', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['horse', 'Horse'], ['pony', 'Pony'], ['unicorn', 'Unicorn'], ['zebra', 'Zebra'], ['donkey', 'Donkey']] }] }];
 const equineWords = P => ({ pony: 'A pony figurine standing: a small sturdy horse with short legs, a big head, a full shaggy mane and a long tail.',
+  donkey: 'A donkey figurine standing: long upright ears, a big head with a pale muzzle, a short stiff mane, a pale belly, short legs on hooves and a thin tail.',
   zebra: 'A zebra figurine standing: a horse-like body covered in bold stripes, a short upright mane, a dark muzzle, striped legs on hooves and a thin tail.',
   unicorn: 'A unicorn figurine standing: a horse with a long spiral horn on its forehead, a flowing mane and tail, slim legs on hooves.' }[P.kind]
   || 'A horse figurine standing: an arched neck with a mane, a long head with small pointed ears, a long hanging tail, slim legs on hooves.');
 const EQUINE_GEO = {};
 function horseGeo(kind) {
-  const pony = kind === 'pony', zebra = kind === 'zebra', key = pony ? 'pony' : zebra ? 'zebra' : 'horse'; if (EQUINE_GEO[key]) return EQUINE_GEO[key];
-  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), DROP = pony ? 0.018 : 0, HS = pony ? 1.15 : 1, HC = [0.066, 0.14], MW = pony ? 1.3 : zebra ? 0.8 : 1;   // (a zebra's mane: short and stiff)
+  const pony = kind === 'pony', zebra = kind === 'zebra', donkey = kind === 'donkey', key = pony || zebra || donkey ? kind : 'horse'; if (EQUINE_GEO[key]) return EQUINE_GEO[key];
+  // (a zebra's mane: short and stiff; the donkey: legs 12 mm shorter, head 1.12 x, a short mane, a thin tail, long ears)
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), DROP = pony ? 0.018 : donkey ? 0.012 : 0, HS = pony ? 1.15 : donkey ? 1.12 : 1, HC = [0.066, 0.14], MW = pony ? 1.3 : zebra ? 0.8 : donkey ? 0.75 : 1;
   // a chain resampled along a curve (plain min of short segments, no beads) with a box skip; scaleY shortens a leg
   const curveD = (P0, N, scaleY = 1) => { const P = P0.map(q => [q[0], q[1] * scaleY, q[2], q[3]]), cv = new THREE.CatmullRomCurve3(P.map(q => V3(q[0], q[1], q[2]))), R = [], lo = [1, 1, 1], hi = [-1, -1, -1];
     for (let i = 0; i <= N; i++) { const s = i / N * (P.length - 1), i0 = Math.min(P.length - 2, Math.floor(s)), r = P[i0][3] + (P[i0 + 1][3] - P[i0][3]) * (s - i0), c = cv.getPoint(i / N);
@@ -19647,16 +19649,17 @@ function horseGeo(kind) {
       if (d < best) { best = d; R = (a[2] + (b[2] - a[2]) * t) * MW; } }
     const T = 0.0031 * MW, q = Math.max(best - (R - T), 0); return Math.sqrt(q * q + z * z) - T; };   // (sqrt, not Math.hypot: hypot is several x slower in V8 and this runs per sample)
   // an ear: a flat triangle (along u, across w, thick along n)
-  const u = V3(-0.18, 1, 0.22).normalize(), n = V3(1, 0, 0); n.addScaledVector(u, -n.dot(u)).normalize(); const w = u.clone().cross(n), eb = V3(0.069, 0.166, 0.006);
+  // (the donkey's: 26 mm long, a leaf widest past its middle, more upright and out)
+  const u = (donkey ? V3(-0.12, 1, 0.3) : V3(-0.18, 1, 0.22)).normalize(), n = V3(1, 0, 0); n.addScaledVector(u, -n.dot(u)).normalize(); const w = u.clone().cross(n), eb = V3(0.069, 0.166, 0.006), EL = donkey ? 0.026 : 0.012;
   const headF = (x, y, z) => {
     // a LONG tapering head (a 33 mm face ending in a big round muzzle read as a cartoon bulb nose)
     // (a face tapering to 6.6 mm then a fuller muzzle still read as a ball on a stick: taper less, no bulge)
     let d = sdMin(sdEllF(x, y, z, 0.072, 0.15, 0, 0.0155, 0.0145, 0.0098), sdConeF(x, y, z, [0.075, 0.158, 0], [0.106, 0.123, 0], 0.0092, 0.0079), 0.008);   // the jowl + face
     d = sdMin(d, sdEllF(x, y, z, 0.105, 0.121, 0, 0.0088, 0.0082, 0.0078), 0.005);   // the muzzle, no wider than the face's end
-    const ex = x - eb.x, ey = y - eb.y, ez = z - eb.z, ea = ex * u.x + ey * u.y + ez * u.z, t = clamp(ea / 0.012, 0, 1);
-    const wd = Math.hypot(ea - t * 0.012, ex * w.x + ey * w.y + ez * w.z), R = 0.0046 + (0.0019 - 0.0046) * t;
+    const ex = x - eb.x, ey = y - eb.y, ez = z - eb.z, ea = ex * u.x + ey * u.y + ez * u.z, t = clamp(ea / EL, 0, 1);
+    const wd = Math.hypot(ea - t * EL, ex * w.x + ey * w.y + ez * w.z), R = donkey ? 0.0042 + 0.0022 * Math.sin(Math.PI * 0.9 * t) - 0.0028 * t : 0.0046 + (0.0019 - 0.0046) * t;
     return sdMin(d, Math.hypot(Math.max(wd - (R - 0.0018), 0), ex * n.x + ey * n.y + ez * n.z) - 0.0018, 0.002); };   // an ear (edge radius 1.8 mm = 1 cell)
-  const HB = [0.056, 0.11, 0, 0.12, 0.182, 0.022];
+  const HB = [0.056, 0.11, 0, 0.12, donkey ? 0.196 : 0.182, 0.022];   // (the donkey's ear tips reach 0.191 + 2 mm)
   const BB = [-0.068, 0.073, 0, 0.082, 0.166, 0.022];   // the body + neck's box: the band round the long legs skips them
   const parts = (x, y0, z, z0) => { const y = y0 + DROP;   // the body / neck / head / mane evaluated in the horse's frame, lowered for the pony
     const b0 = Math.max(BB[0] - x, 0, x - BB[3]), b1 = Math.max(BB[1] - y, 0, y - BB[4]), b2 = Math.max(z - BB[5], 0), bb = Math.sqrt(b0 * b0 + b1 * b1 + b2 * b2);
@@ -19672,9 +19675,10 @@ function horseGeo(kind) {
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(sdMin(q.body, q.legs, 0.006), q.head, 0.007), q.hair, 0.004), -y, 0.0015); };
   // grid 1.8 mm: the horse is narrow, so the band fills nearly its whole box (1.6 mm = 490k samples, 190 ms)
   // (the pony: 2.0 mm, it is shown at 0.8 x so that is 1.6 mm on screen, and its 1.15 x ear is 2.07 mm thick: 163-172 ms at 1.8)
-  const body = sdNets(f, [-0.1, -0.004, -0.036], [0.128, 0.192, 0.036], pony ? 0.002 : 0.0018), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  const body = sdNets(f, [-0.1, -0.004, -0.036], [0.128, donkey ? 0.202 : 0.192, 0.036], pony || donkey ? 0.002 : 0.0018), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0), z0), m = Math.min(q.body, q.head, q.hair, q.legs);
     let k = q.hair <= m + 1e-9 ? COL.cap : q.legs <= m + 1e-9 && y < 0.0085 * (pony ? 0.9 : 1) ? COL.label : COL.glass;
+    if (donkey && k === COL.glass && ((q.head <= m + 1e-9 && HC[0] + (x - HC[0]) / HS > 0.097) || (q.body <= m + 1e-9 && y + DROP < 0.084))) k = COL.label;   // the pale muzzle and belly
     if (zebra && k === COL.glass) { const nz = 1.6 * trNoise3(x * 60, y * 60, z0 * 60, 23);
       // stripes across each part's own length: rings round the legs, bands across the face and neck, upright on the
       // barrel, sloping back over the rump; the muzzle dark
@@ -19707,10 +19711,10 @@ function unicornHorn(base, dir) {
   return (EQUINE_GEO.horn = g);
 }
 function horseMesh(P) {
-  const kind = P.kind === 'pony' || P.kind === 'unicorn' || P.kind === 'zebra' ? P.kind : 'horse', G = horseGeo(kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  const kind = ['pony', 'unicorn', 'zebra', 'donkey'].includes(P.kind) ? P.kind : 'horse', G = horseGeo(kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
   if (kind === 'unicorn') g.add(tagMesh(unicornHorn(G.hornAt, G.hornDir).clone(), 'label'));
-  g.rotation.y = -0.5; if (kind === 'pony') g.scale.setScalar(0.8);
+  g.rotation.y = -0.5; if (kind === 'pony' || kind === 'donkey') g.scale.setScalar(kind === 'pony' ? 0.8 : 0.85);
   return centreGroup(new THREE.Group().add(g));
 }
 // OWL (a figurine 16 cm tall perched on a short log, facing +x; or a HORNED owl with ear tufts): one field: an egg
@@ -20906,7 +20910,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   deer: 'deer stag doe fawn bambi reindeer antlers buck forest woodland wild animal christmas winter figurine',
   cat: 'cat cats kitty kitten tabby feline pet sitting whiskers animal figurine ornament',
   dog: 'dog dogs puppy pup doggy hound labrador pet sitting collar wolf wolves husky forest wild animal figurine ornament',
-  horse: 'horse horses pony foal stallion mare unicorn horn mane zebra zebras stripes striped safari africa farm animal fantasy figurine',
+  horse: 'horse horses pony foal stallion mare unicorn horn mane zebra zebras stripes striped safari africa donkey donkeys burro mule farm animal fantasy figurine',
   owl: 'owl owls owlet horned eagle bird night wise log perch woodland autumn halloween figurine',
   cow: 'cow cows calf cattle holstein dairy milk farm animal spotted bull horns udder moo figurine',
   panda: 'panda pandas giant panda bamboo bear bears brown bear grizzly cub sitting china wild animal figurine',
