@@ -9391,8 +9391,10 @@ function motoMesh(P) {
   const band = (cx, a0, a1, w) => { const pts = []; for (let k = 0; k <= 30; k++) { const a = a0 + (a1 - a0) * k / 30; pts.push(whV(cx + (R + 0.025) * Math.cos(a), R + (R + 0.025) * Math.sin(a), 0)); } add(weBand(pts, w, 0.004, whV(0, 0, 1), COL.cap)); };
   band(ax, 0.25, 2.0, 0.2); band(-ax, 0.9, 2.4, 0.15);   // (the front one as wide as the fork, which holds it)
   // the exhaust: a header pipe round the engine, a long muffler back to the rear axle
-  add(gaTube([whV(0.1, 0.45, 0.06), whV(0.24, 0.3, 0.1), whV(0.05, 0.2, 0.15), whV(-0.3, 0.3, 0.16)], () => 0.025, 12, COL.label, 30));   // (starts inside the cylinder)
-  add(tagMesh(new THREE.CylinderGeometry(0.05, 0.045, 0.42, 24).rotateZ(Math.PI / 2 + 0.12).translate(-0.5, 0.34, 0.16), 'label'));
+  // (r66: the muffler at z 0.16 cut 1 cm into the swingarm and the header ended 6 cm under its axis: now out at z 0.19,
+  // the header ending on its axis 2.8 cm inside its front)
+  add(gaTube([whV(0.1, 0.45, 0.06), whV(0.24, 0.3, 0.1), whV(0.05, 0.2, 0.15), whV(-0.32, 0.33, 0.19)], () => 0.025, 12, COL.label, 30));   // (starts inside the cylinder)
+  add(tagMesh(new THREE.CylinderGeometry(0.05, 0.045, 0.42, 24).rotateZ(Math.PI / 2 + 0.12).translate(-0.5, 0.31, 0.19), 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
 // HELICOPTER (11-28, a light helicopter at real size: a 2.6 m bubble cabin, a 3.8 m tail boom, a 10 m main rotor):
