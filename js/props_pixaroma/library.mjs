@@ -18545,6 +18545,42 @@ function lolliMesh(P) {
   for (const [x, z, ry] of lay) { const l = lolliOne(); l.position.set(x, 0, z); l.rotation.y = ry; g.add(l); }
   g.rotation.y = 0.4; return centreGroup(new THREE.Group().add(g));
 }
+// PENGUIN (a standing penguin figurine, 12 cm tall, facing +x): one field: a pear body flowing into the head (no neck),
+// a pointed beak, flippers held close at the sides, two flat feet on the floor in front, a short tail at the back; the
+// zones as vertex colours (blue = the dark back, yellow = the white belly and face, red = the beak and the feet), the
+// eyes separate (green)
+const PENGUIN_ZONES = 'Zones colours: blue = the dark back and flippers, yellow = the white belly and face, red = the beak and the feet, green = the eyes.';
+const PENGUIN_DEF = { count: 'one' };
+const PENGUIN_PRESETS = [['Penguin', {}], ['Two penguins', { count: 'two' }]];
+const PENGUIN_TABS = [{ id: 'shape', name: 'Penguin', rows: [{ k: 'count', l: 'Penguins', type: 'choice', opts: [['one', 'One'], ['two', 'Two']] }] }];
+const penguinWords = P => `${P.count === 'two' ? 'Two penguins standing side by side, each' : 'A penguin standing upright,'} with a round white belly, a dark back and flippers held at its sides, a pointed beak and flat feet.`;
+const PENGUIN_GEO = {};
+function penguinGeo() {
+  if (PENGUIN_GEO.body) return PENGUIN_GEO;
+  const beakA = [0.021, 0.094, 0], beakB = [0.043, 0.09, 0];
+  const f = (x, y, z0) => { const z = Math.abs(z0);
+    let d = sdMin(sdEllF(x, y, z, 0, 0.042, 0, 0.036, 0.042, 0.033), sdEllF(x, y, z, 0.004, 0.088, 0, 0.024, 0.027, 0.023), 0.022);   // body + head
+    d = sdMin(d, sdConeF(x, y, z, beakA, beakB, 0.0065, 0.0012), 0.004);   // the beak
+    d = sdMin(d, sdEllF(x, y, z, -0.004, 0.054, 0.0305, 0.012, 0.029, 0.0045), 0.008);   // a flipper hugging the side (further out read as a shield)
+    d = sdMin(d, sdEllF(x, y, z, 0.022, 0.0045, 0.012, 0.015, 0.0045, 0.0105), 0.005);   // a flat foot in front
+    d = sdMin(d, sdEllF(x, y, z, -0.035, 0.011, 0, 0.012, 0.005, 0.011), 0.006);   // the short tail
+    return sdMax(d, -y, 0.002); };
+  const g = sdNets(f, [-0.055, -0.004, -0.05], [0.052, 0.122, 0.05], 0.0018), p = g.attributes.position, c = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = Math.abs(p.getZ(i));
+    const beak = sdConeF(x, y, z, beakA, beakB, 0.0065, 0.0012) < 0.0008, foot = y < 0.009 && x > 0.008 && z < 0.026;
+    const belly = x > 0.006 + 0.55 * z - 0.02 * Math.max(0, 0.06 - y) / 0.06 && y < 0.1 && z < 0.03;   // the white front, wider low down
+    const k = beak || foot ? COL.cap : belly ? COL.label : COL.glass; c[i * 3] = k.r; c[i * 3 + 1] = k.g; c[i * 3 + 2] = k.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3)); PENGUIN_GEO.body = g;
+  PENGUIN_GEO.eyes = tcMerge([-1, 1].map(s => new THREE.SphereGeometry(0.0034, 12, 9).translate(0.0195, 0.098, s * 0.0118)));
+  return PENGUIN_GEO;
+}
+function penguinMesh(P) {
+  const G = penguinGeo(), g = new THREE.Group();
+  const one = () => { const b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true; return new THREE.Group().add(b, tagMesh(G.eyes.clone(), 'foot')); };
+  const a = one(); a.rotation.y = -0.4; g.add(a);
+  if (P.count === 'two') { const b = one(); b.scale.setScalar(0.85); b.rotation.y = -0.1; b.position.set(-0.02, 0, -0.085); g.add(b); }
+  return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -18795,6 +18831,7 @@ const PROPS = {
   coral: Object.assign(mkShape('coral', CORAL_DEF, CORAL_PRESETS, CORAL_TABS, coralMesh, meshExtent(coralMesh), coralWords, () => false, CORAL_ZONES), { view: [30, 30] }),
   brain: Object.assign(mkShape('brain', BRAIN_DEF, BRAIN_PRESETS, BRAIN_TABS, brainMesh, meshExtent(brainMesh), brainWords, () => false, BRAIN_ZONES), { view: [40, 25] }),
   octopus: Object.assign(mkShape('octopus', OCTO_DEF, OCTO_PRESETS, OCTO_TABS, octoMesh, meshExtent(octoMesh), octoWords, () => false, OCTO_ZONES), { view: [25, 40] }),
+  penguin: Object.assign(mkShape('penguin', PENGUIN_DEF, PENGUIN_PRESETS, PENGUIN_TABS, penguinMesh, meshExtent(penguinMesh), penguinWords, () => false, PENGUIN_ZONES), { view: [20, 15] }),
   lollipop: Object.assign(mkShape('lollipop', LOLLI_DEF, LOLLI_PRESETS, LOLLI_TABS, lolliMesh, meshExtent(lolliMesh), lolliWords, () => false, LOLLI_ZONES), { view: [20, 55] }),
   scarf: Object.assign(mkShape('scarf', SCARF_DEF, SCARF_PRESETS, SCARF_TABS, scarfMesh, meshExtent(scarfMesh), scarfWords, () => false, SCARF_ZONES), { view: [15, 45] }),
   mittens: Object.assign(mkShape('mittens', MITTEN_DEF, MITTEN_PRESETS, MITTEN_TABS, mittenMesh, meshExtent(mittenMesh), mittenWords, () => false, MITTEN_ZONES), { view: [10, 60] }),
@@ -19213,6 +19250,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   coral: 'coral corals reef brain coral staghorn branching sea ocean marine underwater aquarium',
   brain: 'brain brains human anatomy anatomical model science biology medical medicine mind thinking neuroscience organ cerebrum',
   octopus: 'octopus octopuses octopi tentacles tentacle sea creature animal ocean marine seafood suckers',
+  penguin: 'penguin penguins bird animal figurine antarctic ice cold winter cute toy',
   lollipop: 'lollipop lollipops lolly sucker candy sweets sweet swirl sugar dessert treat',
   scarf: 'scarf scarves muffler knitted knit wool winter clothing clothes fringe neck warm',
   mittens: 'mitten mittens glove gloves knitted knit wool winter clothing clothes pair hand warm',
@@ -19425,7 +19463,7 @@ const CATS = [
     ['grandfatherclock', 'Grandfather clock', 'live'], ['cuckooclock', 'Cuckoo clock', 'live'], ['mantelclock', 'Mantel clock', 'live'], ['watchbench', 'Watchmaker bench', 'live'], ['clockgears', 'Clock gears', 'live']] },
   { id: 'toys', grp: 'story', name: 'Toys & sport', note: 'Balls with real seams, weights, a skateboard and wooden toy blocks.', props: [
     ['ball', 'Ball', 'live'], ['weights', 'Weights', 'live'], ['skateboard', 'Skateboard', 'live'], ['blocks', 'Toy blocks', 'live'],
-    ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live'], ['paperplane', 'Paper plane', 'live'], ['toyrobot', 'Toy robot', 'live'], ['toyrocket', 'Toy rocket', 'live'], ['dinosaur', 'Toy dinosaur', 'live']] },
+    ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live'], ['paperplane', 'Paper plane', 'live'], ['toyrobot', 'Toy robot', 'live'], ['toyrocket', 'Toy rocket', 'live'], ['dinosaur', 'Toy dinosaur', 'live'], ['penguin', 'Penguin', 'live']] },
   { id: 'music', grp: 'story', name: 'Music', note: 'A guitar with true fret spacing, a microphone on its stand, drums and a record player.', props: [
     ['guitar', 'Guitar', 'live'], ['ukulele', 'Ukulele', 'live'], ['accordion', 'Accordion', 'live'], ['saxophone', 'Saxophone', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['turntable', 'Record player', 'live'],
     ['trumpet', 'Trumpet', 'live'], ['tambourine', 'Tambourine', 'live'], ['maracas', 'Maracas', 'live'], ['harmonica', 'Harmonica', 'live']] },
