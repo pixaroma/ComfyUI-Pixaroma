@@ -12648,6 +12648,38 @@ function landingNetMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// PROOFING BASKET (a round rattan banneton for sourdough: 22.5 cm across the top, 16 at the base, 8.5 tall, coiled
+// from ONE 9 mm cane: a flat spiral base, then a flaring wall stacked coil on coil; empty or with the risen dough)
+const PRF_ZONES = 'Zones colours: blue = the rattan basket, yellow = the dough.';
+const PRF_DEF = { d: 0.225, dough: 'no' };
+const PRF_PRESETS = [['Proofing basket', {}], ['Proofing basket with dough', { dough: 'yes' }], ['Small proofing basket', { d: 0.17 }]];
+const PRF_TABS = [{ id: 'shape', name: 'Basket', rows: [srow('d', 'Width across the top', 0.15, 0.3, 0.005), { k: 'dough', l: 'Dough', type: 'choice', opts: [['no', 'Empty'], ['yes', 'Risen dough in it']] }] }];
+const proofBasketWords = P => `A round rattan proofing basket for bread, its coiled cane in tight rings${P.dough === 'yes' ? ', a ball of risen dough inside' : ''}.`;
+function proofBasketMesh(P) {
+  const g = new THREE.Group(), cr = 0.0045, pitch = 2 * cr, rb = 0.36 * P.d, rt = 0.5 * P.d, H = 0.38 * P.d, sl = (rt - rb) / H, pts = [];
+  // the base: an Archimedean spiral from the middle out to rb, coils touching (one cane width a turn), resting on y 0
+  let th = 0, r = 0.006;
+  while (r < rb) { pts.push(new THREE.Vector3(r * Math.cos(th), cr, r * Math.sin(th))); const dth = 0.004 / r; th += dth; r += pitch * dth / (2 * Math.PI); }
+  // the wall: the same cane carries on round, climbing so each coil sits on the one below along the flaring slope
+  const th0 = th, dy = pitch / Math.sqrt(1 + sl * sl);
+  for (let y = cr; y < H; ) { const rr = rb + sl * (y - cr); pts.push(new THREE.Vector3(rr * Math.cos(th), y, rr * Math.sin(th))); const dth = 0.004 / rr; th += dth; y = cr + dy * (th - th0) / (2 * Math.PI); }
+  // the rim is finished the way real ones are: over its last half turn the cane thins to 35 % and sinks onto the coil
+  // below (cut off at full thickness it stood up as a stub)
+  const fe = Math.min(0.5, Math.PI * rt / 0.004 / pts.length), fA = t => (t > 1 - fe ? 1 - 0.65 * sstep(1 - fe, 1, t) : 1);
+  pts.forEach((q, i) => { q.y -= cr * (1 - fA(i / (pts.length - 1))); });
+  const crv = new THREE.CatmullRomCurve3(pts), T = pts.length, geo = new THREE.TubeGeometry(crv, T, cr, 8, false), gp = geo.attributes.position, cen = new THREE.Vector3();
+  for (let i = 0; i <= T; i++) { const f = fA(i / T); if (f === 1) continue; crv.getPointAt(i / T, cen);
+    for (let j = 0; j <= 8; j++) { const q = i * 9 + j; gp.setXYZ(q, cen.x + (gp.getX(q) - cen.x) * f, cen.y + (gp.getY(q) - cen.y) * f, cen.z + (gp.getZ(q) - cen.z) * f); } }
+  const e0 = pts[0], e1 = pts[pts.length - 1];
+  g.add(tagMesh(tcMerge([geo, new THREE.SphereGeometry(cr, 10, 8).translate(e0.x, e0.y, e0.z), new THREE.SphereGeometry(cr * 0.35, 8, 6).translate(e1.x, e1.y, e1.z)]), 'glass'));   // the cane's two ends rounded
+  if (P.dough === 'yes') {
+    // the risen dough: filling the basket, its edge pressed into the coils at 80 % of the height, domed up just over the rim
+    const ye = H * 0.8, re = rb + sl * (ye - cr) - cr * 0.4, hd = H * 0.2 + 0.012, V2 = (a, b) => new THREE.Vector2(a, b), prof = [V2(0, 2 * cr), V2(rb - cr, 2 * cr)];
+    for (let i = 0; i <= 16; i++) { const r = re * Math.cos(Math.PI / 2 * i / 16); prof.push(V2(r, ye + hd * Math.sin(Math.PI / 2 * i / 16))); }
+    g.add(tagMesh(new THREE.LatheGeometry(prof, 64), 'label'));
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -25665,7 +25697,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  landingnet: Object.assign(mkShape('landing net', LNT_DEF, LNT_PRESETS, LNT_TABS, landingNetMesh, meshExtent(landingNetMesh), landingNetWords, () => false, LNT_ZONES), { view: [30, 45] }),
+  proofbasket: mkShape('proofing basket', PRF_DEF, PRF_PRESETS, PRF_TABS, proofBasketMesh, meshExtent(proofBasketMesh), proofBasketWords, () => false, PRF_ZONES),
+  landingnet: Object.assign(mkShape('landing net',LNT_DEF, LNT_PRESETS, LNT_TABS, landingNetMesh, meshExtent(landingNetMesh), landingNetWords, () => false, LNT_ZONES), { view: [30, 45] }),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -26266,6 +26299,7 @@ TAGS.stethoscope = 'stethoscope doctor nurse medical hospital clinic heart liste
 TAGS.clippers = 'hair clippers clipper trimmer barber haircut buzz cut shaver electric guard comb fade';
 TAGS.icebucket = 'ice bucket champagne bottle wine cooler chiller hotel room service celebration party stand';
 TAGS.landingnet = 'landing net fishing net angling angler fish catch hoop mesh trout carp river lake';
+TAGS.proofbasket = 'proofing basket banneton brotform proving basket sourdough bread dough rattan cane coiled baking bakery';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26459,8 +26493,8 @@ const CATS = [
     ['telescope', 'Telescope', 'live'], ['orrery', 'Orrery', 'live'], ['celestialglobe', 'Celestial globe', 'live'], ['astrolabe', 'Astrolabe', 'live'], ['meteorite', 'Meteorite', 'live'], ['binoculars', 'Binoculars', 'live'], ['satellite', 'Satellite', 'live'], ['ufo', 'Flying saucer', 'live']] },
   { id: 'pottery', grp: 'story', name: 'Pottery studio', note: 'A pottery wheel, a kiln, clay pots, a wedging table and a ware rack.', props: [
     ['potterswheel', 'Pottery wheel', 'live'], ['kiln', 'Kiln', 'live'], ['claypots', 'Clay pots', 'live'], ['wedgingtable', 'Wedging table', 'live'], ['warerack', 'Ware rack', 'live']] },
-  { id: 'bakery', grp: 'story', name: 'Bakery', note: 'A bread rack, a stand mixer, a dough table, a bread oven and flour sacks.', props: [
-    ['breadrack', 'Bread rack', 'live'], ['standmixer', 'Stand mixer', 'live'], ['doughtable', 'Dough table', 'live'], ['breadoven', 'Bread oven', 'live'], ['floursacks', 'Flour sacks', 'live']] },
+  { id: 'bakery', grp: 'story', name: 'Bakery', note: 'A bread rack, a stand mixer, a dough table, a bread oven, flour sacks and a rattan proofing basket.', props: [
+    ['breadrack', 'Bread rack', 'live'], ['standmixer', 'Stand mixer', 'live'], ['doughtable', 'Dough table', 'live'], ['breadoven', 'Bread oven', 'live'], ['floursacks', 'Flour sacks', 'live'], ['proofbasket', 'Proofing basket', 'live']] },
   { id: 'forge', grp: 'story', name: 'Blacksmith forge', note: 'A forge hearth, a quench barrel, a coal bin, great bellows and a hammer stump.', props: [
     ['forgehearth', 'Forge hearth', 'live'], ['quenchbarrel', 'Quench barrel', 'live'], ['coalbin', 'Coal bin', 'live'], ['bellows', 'Bellows', 'live'], ['hammerstump', 'Hammer stump', 'live']] },
   { id: 'apothecary', grp: 'story', name: 'Apothecary', note: 'A drawer cabinet, a mortar and pestle, a balance scale, medicine bottles and an alembic.', props: [
