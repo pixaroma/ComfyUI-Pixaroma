@@ -21510,6 +21510,57 @@ function mooseMesh() {
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
+// BISON (an American bison figurine 13 cm tall at the hump, standing, facing +x): one field: a barrel, the huge
+// shaggy shoulder hump, a small rump, the massive head held LOW in front of the hump with a broad muzzle, a beard, short
+// horns curving up (their own part), small ears, short thick legs (round-cone chains, the hind legs bend at the hock),
+// a thin tail with a tuft. The front half carries a shaggy curl (the llama's warped sines, 0.9 mm, fading out behind
+// the shoulders). Eyes by bisection. Coloured per vertex: the coat, the shaggy mane, the horns, the hooves
+let BISON_GEO = null;
+const BISON_ZONES = 'Zones colours: blue = the dark brown coat, red = the shaggy mane on the hump, head and beard, yellow = the horns, green = the hooves, purple = the eyes.';
+const BISON_DEF = {};
+const BISON_PRESETS = [['American bison', {}]];
+const BISON_TABS = [{ id: 'shape', name: 'Bison', rows: [] }];
+const bisonWords = () => 'An American bison figurine standing: a huge shaggy shoulder hump, a massive head held low with a beard and short curved horns, a smaller rump, short thick legs and a thin tufted tail.';
+function bisonGeo() {
+  if (BISON_GEO) return BISON_GEO;
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), LOW = 0.008;   // everything above the legs 8 mm lower (the legs read long)
+  const chain = (P0, N) => { const cv = new THREE.CatmullRomCurve3(P0.map(q => V3(q[0], q[1], q[2]))), R = [], lo = [1, 1, 1], hi = [-1, -1, -1];
+    for (let i = 0; i <= N; i++) { const u = i / N, c = cv.getPointAt(u), s = cv.getUtoTmapping(u) * (P0.length - 1), i0 = Math.min(P0.length - 2, Math.floor(s)), r = P0[i0][3] + (P0[i0 + 1][3] - P0[i0][3]) * (s - i0);
+      R.push([c.x, c.y, c.z, r]); [c.x, c.y, c.z].forEach((v, a) => { lo[a] = Math.min(lo[a], v - r); hi[a] = Math.max(hi[a], v + r); }); }
+    return (x, y, z) => { const dx = Math.max(lo[0] - x, 0, x - hi[0]), dy = Math.max(lo[1] - y, 0, y - hi[1]), dz = Math.max(lo[2] - z, 0, z - hi[2]), out = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (out > 0.012) return out; let d = Infinity; for (let i = 1; i < R.length; i++) d = Math.min(d, sdRConeF(x, y, z, R[i - 1], R[i], R[i - 1][3], R[i][3])); return d; }; };
+  const frontLeg = chain([[0.026, 0.052, 0.014, 0.0105], [0.03, 0.027, 0.0135, 0.0068], [0.031, 0.004, 0.0135, 0.0058]], 8);
+  const hindLeg = chain([[-0.043, 0.058, 0.0135, 0.0115], [-0.05, 0.03, 0.0135, 0.0068], [-0.045, 0.004, 0.0135, 0.0058]], 8);
+  const parts = (x, y0, z) => { const y = y0 + LOW;
+    let coat = sdMin(sdEllF(x, y, z, -0.012, 0.074, 0, 0.046, 0.028, 0.025), sdEllF(x, y, z, -0.046, 0.073, 0, 0.022, 0.025, 0.021), 0.012);   // the barrel + the rump
+    coat = sdMin(coat, sdRConeF(x, y, z, [-0.064, 0.084, 0], [-0.071, 0.052, 0], 0.0026, 0.0022), 0.003);   // the thin tail
+    let mane = sdEllF(x, y, z, 0.02, 0.09, 0, 0.033, 0.041, 0.03);   // the shoulder hump
+    mane = sdMin(mane, sdEllF(x, y, z, 0.061, 0.062, 0, 0.019, 0.021, 0.018), 0.012);   // the massive head, low
+    mane = sdMin(mane, sdEllF(x, y, z, 0.066, 0.04, 0, 0.009, 0.012, 0.0075), 0.006);   // the beard
+    mane = sdMin(mane, sdEllF(x, y, z, -0.071, 0.047, 0, 0.0038, 0.007, 0.0038), 0.002);   // the tail's tuft
+    const fade = Math.min(Math.max((x + 0.01) / 0.02, 0), 1);   // the shaggy curl, fading out behind the shoulders
+    // (0.9 mm at 900 read as a sheep's fleece: bigger, softer tufts)
+    if (fade > 0) mane -= fade * 0.0006 * Math.sin(x * 650 + 2.2 * Math.sin(y * 260)) * Math.sin(y * 650 + 1 + 2.2 * Math.sin(z * 260)) * Math.sin(z * 650 + 2 + 2.2 * Math.sin(x * 260));
+    const muzzle = sdMin(sdEllF(x, y, z, 0.077, 0.053, 0, 0.011, 0.011, 0.0125), sdEllF(x, y, z, 0.053, 0.071, 0.0185, 0.0036, 0.0032, 0.0055), 0.003);   // the muzzle, an ear
+    const horn = sdRConeF(x, y, z, [0.057, 0.075, 0.0125], [0.06, 0.088, 0.024], 0.0042, 0.0019);
+    const legs = Math.min(frontLeg(x, y0, z), hindLeg(x, y0, z));
+    return { coat, mane, muzzle, horn, legs }; };
+  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0)); return sdMax(Math.min(sdMin(sdMin(sdMin(q.coat, q.mane, 0.01), q.muzzle, 0.004), q.legs, 0.007), q.horn), -y, 0.0015); };
+  const body = sdNets(f, [-0.08, -0.004, -0.04], [0.093, 0.137 - LOW, 0.04], 0.0018), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = Math.abs(p.getZ(i)), q = parts(x, y, z), m = Math.min(q.coat, q.mane, q.muzzle, q.horn, q.legs);
+    const k = q.horn <= m + 1e-9 ? COL.label : q.legs <= m + 1e-9 && y < 0.008 ? COL.foot : q.mane <= m + 1e-9 ? COL.cap : COL.glass;
+    col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const hc = V3(0.064, 0.066 - LOW, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.45, 0.2, 0.87 * s).normalize(); let a = 0, b = 0.03;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
+    const c = hc.clone().addScaledVector(e, a - 0.001); return new THREE.SphereGeometry(0.0026, 10, 8).translate(c.x, c.y, c.z); }));
+  return (BISON_GEO = { body, eyes });
+}
+function bisonMesh() {
+  const G = bisonGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
+  g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
+}
 function raccoonMesh() {
   const G = raccoonGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
@@ -21871,6 +21922,7 @@ const PROPS = {
   otter: Object.assign(mkShape('otter', OTTER_DEF, OTTER_PRESETS, OTTER_TABS, otterMesh, meshExtent(otterMesh), otterWords, () => false, OTTER_ZONES), { view: [35, 30] }),
   beaver: Object.assign(mkShape('beaver', BEAVER_DEF, BEAVER_PRESETS, BEAVER_TABS, beaverMesh, meshExtent(beaverMesh), beaverWords, () => false, BEAVER_ZONES), { view: [35, 15] }),
   moose: Object.assign(mkShape('moose', MOOSE_DEF, MOOSE_PRESETS, MOOSE_TABS, mooseMesh, meshExtent(mooseMesh), mooseWords, () => false, MOOSE_ZONES), { view: [35, 15] }),
+  bison: Object.assign(mkShape('bison', BISON_DEF, BISON_PRESETS, BISON_TABS, bisonMesh, meshExtent(bisonMesh), bisonWords, () => false, BISON_ZONES), { view: [35, 15] }),
   seahorse: Object.assign(mkShape('seahorse', HORSE_DEF, HORSE_PRESETS, HORSE_TABS, seahorseMesh, meshExtent(seahorseMesh), horseWords, () => false, HORSE_ZONES), { view: [25, 10] }),
   jellyfish: Object.assign(mkShape('jellyfish', JELLY_DEF, JELLY_PRESETS, JELLY_TABS, jellyMesh, meshExtent(jellyMesh), jellyWords, () => false, JELLY_ZONES), { view: [20, 15] }),
   shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
@@ -22342,6 +22394,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   otter: 'otter sea otter river otter floating on its back shell scallop cute marine animal ocean whiskers figurine',
   beaver: 'beaver rodent flat tail paddle teeth gnawed stick dam river lake woodland forest animal canada figurine',
   moose: 'moose elk bull palm antlers palmate hump bell dewlap forest north canada alaska wildlife deer figurine',
+  bison: 'bison buffalo american bison hump shaggy horns beard prairie plains wild west wildlife cattle figurine',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -22471,7 +22524,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live'], ['kangaroo', 'Kangaroo', 'live'], ['mallard', 'Duck', 'live'], ['lizard', 'Lizard', 'live'], ['eagle', 'Eagle', 'live'], ['dragon', 'Dragon', 'live'], ['fish', 'Fish', 'live'], ['seal', 'Seal', 'live'], ['llama', 'Llama', 'live'], ['raccoon', 'Raccoon', 'live'], ['peacock', 'Peacock', 'live'], ['pelican', 'Pelican', 'live'], ['toucan', 'Toucan', 'live'], ['otter', 'Otter', 'live'], ['beaver', 'Beaver', 'live'], ['moose', 'Moose', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live'], ['kangaroo', 'Kangaroo', 'live'], ['mallard', 'Duck', 'live'], ['lizard', 'Lizard', 'live'], ['eagle', 'Eagle', 'live'], ['dragon', 'Dragon', 'live'], ['fish', 'Fish', 'live'], ['seal', 'Seal', 'live'], ['llama', 'Llama', 'live'], ['raccoon', 'Raccoon', 'live'], ['peacock', 'Peacock', 'live'], ['pelican', 'Pelican', 'live'], ['toucan', 'Toucan', 'live'], ['otter', 'Otter', 'live'], ['beaver', 'Beaver', 'live'], ['moose', 'Moose', 'live'], ['bison', 'Bison', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
