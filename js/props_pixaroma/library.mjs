@@ -12391,6 +12391,32 @@ function pinataMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// DISCO BALL (REAL size: a 20 cm mirror ball on a tabletop stand (a 16 cm base, a motor drum, a rod), or a 40 cm one
+// on the floor): square mirror tiles a tenth of the radius, in latitude rows (each row as many as fit round it), a
+// gap of 1 % between them showing the dark core; a round cap over each pole. The tiles are written straight into one
+// flat-shaded mesh (five faces each: about a thousand boxes merged one by one would be slow)
+const DSC_ZONES = 'Zones colours: blue = the mirror tiles, yellow = the core between them and the pole caps, red = the stand.';
+const DSC_DEF = { mount: 'stand' };
+const DSC_PRESETS = [['Disco ball on a stand', {}], ['Big disco ball', { mount: 'floor' }]];
+const DSC_TABS = [{ id: 'shape', name: 'Disco ball', rows: [{ k: 'mount', l: 'Mount', type: 'choice', opts: [['stand', 'On a stand (20 cm)'], ['floor', 'On the floor (40 cm)']] }] }];
+const discoBallWords = P => P.mount === 'floor' ? 'A big 40 cm mirror disco ball resting on the floor, covered in square mirror tiles.' : 'A 20 cm mirror disco ball on a small motor stand, covered in square mirror tiles.';
+function discoBallMesh(P) {
+  const stand = P.mount !== 'floor', R = stand ? 0.1 : 0.2, s = R / 10, h = s * 0.45, t = R * 0.012, parts = { glass: [], label: [], cap: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const yc = stand ? 0.025 + 0.05 + 0.04 + R : R + t;   // the ball's centre: on the stand's rod, or its tiles on the floor
+  const pos = [], quad = (a, b, c, d) => pos.push(...a, ...b, ...c, ...a, ...c, ...d), up = V(0, 1, 0);
+  const rows = Math.round(Math.PI * R * 0.89 / s);   // latitude rows between the pole caps (+-80 degrees)
+  for (let i = 0; i < rows; i++) { const ph = -1.396 + 2.792 * (i + 0.5) / rows, n = Math.max(6, Math.round(2 * Math.PI * R * Math.cos(ph) / s)), off = (i % 2) * 0.5;
+    for (let j = 0; j < n; j++) { const th = 2 * Math.PI * (j + off) / n, u = V(Math.cos(ph) * Math.cos(th), Math.sin(ph), Math.cos(ph) * Math.sin(th)), e = new THREE.Vector3().crossVectors(up, u).normalize(), nn = new THREE.Vector3().crossVectors(u, e);
+      const cr = (a, b, l) => u.clone().multiplyScalar(R - 0.4 * t + l).addScaledVector(e, a * h).addScaledVector(nn, b * h).add(V(0, yc, 0)).toArray();
+      const B = [cr(-1, -1, 0), cr(1, -1, 0), cr(1, 1, 0), cr(-1, 1, 0)], T = [cr(-1, -1, t), cr(1, -1, t), cr(1, 1, t), cr(-1, 1, t)];
+      quad(T[0], T[1], T[2], T[3]); for (let k = 0; k < 4; k++) { const k2 = (k + 1) % 4; quad(B[k], B[k2], T[k2], T[k]); } } }   // a tile: its face and four sides, its base 0.4 t into the core
+  const tiles = new THREE.BufferGeometry(); tiles.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); tiles.computeVertexNormals(); parts.glass.push(tiles);
+  parts.label.push(new THREE.SphereGeometry(R, 48, 32).translate(0, yc, 0));   // the dark core between the tiles
+  for (const sg of [-1, 1]) parts.label.push(new THREE.CylinderGeometry(R * Math.cos(1.396) + h, R * Math.cos(1.396) + h, t * 1.6, 32).translate(0, yc + sg * (R * Math.sin(1.396) + 0.4 * t), 0));   // the pole caps
+  if (stand) parts.cap.push(new THREE.CylinderGeometry(0.075, 0.08, 0.025, 48).translate(0, 0.0125, 0), new THREE.CylinderGeometry(0.03, 0.032, 0.05, 32).translate(0, 0.025 + 0.025 - 0.001, 0), new THREE.CylinderGeometry(0.005, 0.005, 0.045, 16).translate(0, 0.075 + 0.0225 - 0.002, 0));   // the base, the motor drum, the rod up into the ball's pole cap
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -25396,6 +25422,7 @@ const PROPS = {
   baubles: mkShape('baubles', BAU_DEF, BAU_PRESETS, BAU_TABS, baublesMesh, meshExtent(baublesMesh), baublesWords, () => false, BAU_ZONES),
   gingerbread: mkShape('gingerbread house', GBH_DEF, GBH_PRESETS, GBH_TABS, gingerbreadMesh, meshExtent(gingerbreadMesh), gingerbreadWords, () => false, GBH_ZONES),
   pinata: mkShape('pinata', PNT_DEF, PNT_PRESETS, PNT_TABS, pinataMesh, meshExtent(pinataMesh), pinataWords, () => false, PNT_ZONES),
+  discoball: mkShape('disco ball', DSC_DEF, DSC_PRESETS, DSC_TABS, discoBallMesh, meshExtent(discoBallMesh), discoBallWords, () => false, DSC_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25990,6 +26017,7 @@ TAGS.candycane = 'candy cane christmas peppermint sweet striped holiday xmas sti
 TAGS.baubles = 'baubles bauble ornament ornaments christmas ball decoration tree xmas glass holiday';
 TAGS.gingerbread = 'gingerbread house christmas cookie icing candy sweet baking holiday xmas winter';
 TAGS.pinata = 'pinata star party birthday mexican fiesta candy tissue paper celebration kids';
+TAGS.discoball = 'disco ball mirror ball glitter dance club party seventies 70s nightclub sparkle';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26109,7 +26137,7 @@ const CATS = [
     ['racket', 'Racket', 'live'], ['bat', 'Baseball bat', 'live'], ['golfclub', 'Golf club', 'live'], ['helmet', 'Bike helmet', 'live'], ['yogamat', 'Yoga mat', 'live'],
     ['boxing', 'Boxing gloves', 'live'], ['skiprope', 'Skipping rope', 'live'], ['hoop', 'Basketball hoop', 'live'], ['hockey', 'Hockey stick', 'live'], ['trophy', 'Trophy', 'live'], ['medal', 'Medal', 'live']] },
   { id: 'party', grp: 'story', name: 'Party', note: 'Balloons, party hat, bunting, a wrapped present and confetti at real sizes.', props: [
-    ['balloons', 'Balloons', 'live'], ['partyhat', 'Party hat', 'live'], ['bunting', 'Bunting', 'live'], ['present', 'Present', 'live'], ['confetti', 'Confetti cannon', 'live'], ['pinata', 'Star pinata', 'live']] },
+    ['balloons', 'Balloons', 'live'], ['partyhat', 'Party hat', 'live'], ['bunting', 'Bunting', 'live'], ['present', 'Present', 'live'], ['confetti', 'Confetti cannon', 'live'], ['pinata', 'Star pinata', 'live'], ['discoball', 'Disco ball', 'live']] },
   { id: 'piano', grp: 'story', name: 'Piano & strings', note: 'Upright and grand piano with 88 true keys, piano bench, violin / viola / cello with a bow, music stand, metronome.', props: [
     ['piano', 'Piano', 'live'], ['pianobench', 'Piano bench', 'live'], ['violin', 'Violin', 'live'], ['harp', 'Harp', 'live'], ['musicstand', 'Music stand', 'live'], ['metronome', 'Metronome', 'live']] },
   { id: 'holiday', grp: 'story', name: 'Holidays', note: 'Christmas tree, snowman, pumpkin, wreath and Easter basket at real sizes.', props: [
