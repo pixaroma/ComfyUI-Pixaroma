@@ -9917,7 +9917,7 @@ const CAR_SPEC = {
   hatch: { L: 4.1, hw: 0.88, yb: 0.3, r: 0.31, ax: [1.27, -1.28], bx: -0.45, ly: 0.7, body: [[-2.05, 0.75], [-1.98, 1.0], [-1.9, 1.02], [0.75, 0.97], [0.9, 0.94], [1.8, 0.86], [2.05, 0.62]], cab: [[-1.95, 1.02], [-1.75, 1.42], [0.1, 1.46], [0.8, 0.96]] },
   suv: { L: 4.7, hw: 0.95, yb: 0.45, r: 0.38, ax: [1.42, -1.38], bx: -0.6, ly: 0.88, body: [[-2.35, 0.9], [-2.25, 1.15], [-2.15, 1.17], [0.9, 1.14], [1.05, 1.1], [2.1, 1.02], [2.35, 0.78]], cab: [[-2.15, 1.17], [-2.0, 1.72], [0.25, 1.76], [0.95, 1.13]] },
   // the van's body IS its tall cargo box (top 2.18) dropping to the cab's belt at x 0.9; only the cab is glass
-  van: { L: 5.0, hw: 0.98, yb: 0.38, r: 0.34, ax: [1.65, -1.55], bx: 1.0, ly: 0.9, tl: 0.85, body: [[-2.5, 1.95], [-2.45, 2.15], [0.85, 2.18], [0.95, 1.2], [1.8, 1.17], [2.2, 1.0], [2.5, 0.72]], cab: [[0.85, 2.1], [0.95, 2.12], [1.15, 2.12], [1.8, 1.17]] },
+  van: { L: 5.0, hw: 0.98, yb: 0.38, r: 0.34, ax: [1.65, -1.55], bx: [], ly: 0.9, tl: 0.85, body: [[-2.5, 1.95], [-2.45, 2.15], [0.85, 2.18], [0.95, 1.2], [1.8, 1.17], [2.2, 1.0], [2.5, 0.72]], cab: [[0.85, 2.1], [0.95, 2.12], [1.15, 2.12], [1.8, 1.17]] },
   // the pickup's body drops to 0.95 behind the cab: an open bed with walls (sfBoxes) on it
   pickup: { L: 5.3, hw: 0.98, yb: 0.45, r: 0.38, ax: [1.75, -1.65], bx: 0.6, ly: 1.0, tl: 0.98, bed: true, body: [[-2.65, 0.85], [-2.58, 0.95], [-0.2, 0.95], [-0.1, 1.22], [1.25, 1.2], [1.4, 1.17], [2.4, 1.1], [2.65, 0.85]], cab: [[-0.1, 1.2], [0.0, 1.85], [0.65, 1.88], [1.3, 1.18]] },
   // a city bus 12 m long: the body up to the window line, a glass band the whole length, a window pillar every 1.2 m
@@ -9937,7 +9937,8 @@ function carMesh(P) {
   const r0 = cab[1][0] + 0.03, r1 = cab[2][0] - 0.02;
   // the roof shell, as wide as the pillars' outer half (hwc + 0.05): it covers their tops (r73)
   add(ofLoft(40, t => { const x = r0 + (r1 - r0) * t, e = end(t, 0.08, 0.08), yt = PL(cab, x); return [x, (hwc + 0.05) * (0.9 + 0.1 * e), yt - 0.05 * e - 0.005, yt + 0.025 * e, 0.1]; }, COL.cap, 40));
-  for (const s of [-1, 1]) { const z = s * (hwc + 0.005), xa = Math.max(r1 - 0.09, r0), xc = Math.min(r0 + 0.09, r1);
+  // the A / C tops clamped round the shell's middle (the van's 15 cm shell: clamped to its ends they swapped and crossed, r74)
+  for (const s of [-1, 1]) { const z = s * (hwc + 0.005), xa = Math.max(r1 - 0.09, (r0 + r1) / 2 + 0.02), xc = Math.min(r0 + 0.09, (r0 + r1) / 2 - 0.02);
     // the pillars: from inside the body (their start discs stood 5-6 cm over the hood and the trunk) to 3 cm under the
     // roof line where the shell has its full section (above the glass's rounded corner their tops hung in the air, r73)
     rod(V3(c1 - 0.06, belt - 0.03, z), V3(xa, PL(cab, xa) - 0.03, z * 0.975), 0.045, 'cap');   // A pillar
