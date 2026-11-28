@@ -11028,7 +11028,7 @@ function cataMesh() {
     for (const s of [-1, 1]) { add(tagMesh(new THREE.CylinderGeometry(0.4, 0.4, 0.12, 32).rotateZ(Math.PI / 2).translate(s * 0.78, 0.4, z), 'foot'));   // a wheel
       add(tagMesh(new THREE.CylinderGeometry(0.09, 0.09, 0.2, 16).rotateZ(Math.PI / 2).translate(s * 0.8, 0.4, z), 'foot')); } }   // its hub
   const d = new THREE.Vector3(0, 0.8998, 0.4363).normalize(), nf = new THREE.Vector3(0, -0.4363, 0.8998).normalize(), P0 = new THREE.Vector3(0, 0.6 + 0.065, -0.81), L = 2.4;   // d solved for THIS pivot (0.665): the pad's centre 0.19 off the arm's axis (solved for 0.6 it missed the pad by 2 cm)
-  tube([-0.7, P0.y, P0.z], [0.7, P0.y, P0.z], 0.06, 'foot', 40);   // the pivot axle through its blocks
+  tube([-0.74, P0.y, P0.z], [0.74, P0.y, P0.z], 0.06, 'foot', 40);   // the pivot axle through its blocks, 4 cm out of them (ending at 0.7 its caps lay in the blocks' faces and flickered)
   add(tagMesh(new THREE.BoxGeometry(0.16, L, 0.16).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)).translate(...P0.clone().addScaledVector(d, L / 2).toArray()), 'label'));   // the arm, from the axle, leaning on the pad
   const bc = P0.clone().addScaledVector(d, L - 0.15).addScaledVector(nf, 0.3), bq = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), nf);
   const bw = []; for (let i = 0; i <= 10; i++) { const a = Math.PI / 2 * i / 10; bw.push(new THREE.Vector2(Math.max(0.001, 0.24 * Math.sin(a)), -0.24 * Math.cos(a))); }
