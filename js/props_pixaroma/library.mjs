@@ -11869,6 +11869,34 @@ function stopwatchMesh(P) {
   const g = new THREE.Group(), m = 0.001; for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]).scale(m, m, m), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// ROULETTE WHEEL (REAL size: a casino wheel 82 cm across; a 45 cm table-top one): the wooden bowl (one lathe traced
+// anticlockwise: out along the bottom, up the outside, over the rim, down the ball track's slope to the floor under
+// the rotor), 8 diamond deflectors on the track; the rotor (its own lathe: the number ring, the pocket ring 5 mm lower,
+// the cone up to the hub, 1 mm into the bowl's floor), 37 frets between the pockets and number dividers on the ring, a
+// chrome turret with four arms ending in balls, the ball resting in a pocket. Built for 82 cm, scaled
+const RLT_ZONES = 'Zones colours: red = the wooden bowl, yellow = the rotor, purple = the frets and dividers, blue = the turret and diamonds, green = the ball.';
+const RLT_DEF = { d: 0.82 };
+const RLT_PRESETS = [['Roulette wheel', {}], ['Table-top roulette wheel', { d: 0.45 }]];
+const RLT_TABS = [{ id: 'shape', name: 'Roulette', rows: [srow('d', 'Diameter', 0.3, 0.9, 0.01)] }];
+const rouletteWords = P => `A casino roulette wheel ${Math.round(P.d * 100)} cm across: a wooden bowl with diamond deflectors on the ball track, the rotor with 37 numbered pockets, a chrome turret with four arms, the ball in a pocket.`;
+function rouletteMesh(P) {
+  const V2 = (r, y) => new THREE.Vector2(r, y), parts = { cap: [], label: [], liquid: [], glass: [], foot: [] };
+  const strips = pr => tcMerge(pr.slice(0, -1).map((p, i) => new THREE.LatheGeometry([p, pr[i + 1]], 96)));
+  // the bowl: the rim's inner edge drops to the ball track (0.34, 0.085) -> (0.30, 0.07), then the lower track to the floor
+  parts.cap.push(strips([V2(0.0005, 0), V2(0.39, 0), V2(0.41, 0.02), V2(0.41, 0.085), V2(0.405, 0.095), V2(0.39, 0.1), V2(0.37, 0.098), V2(0.36, 0.09), V2(0.34, 0.085), V2(0.30, 0.07), V2(0.285, 0.055), V2(0.28, 0.04), V2(0.0005, 0.04)]));
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + Math.PI / 8, sl = Math.atan2(0.015, 0.04);   // the track's slope
+    parts.glass.push(new THREE.OctahedronGeometry(1, 0).scale(0.012, 0.005, 0.022).rotateZ(sl).translate(0.32, 0.0775 + 0.0015, 0).rotateY(-a)); }   // a diamond, its long axis radial, half sunk in the slope
+  // the rotor, standing 1 mm into the bowl's floor: the number ring (0.245-0.27) at 0.06, the pockets 5 mm lower, the cone
+  parts.label.push(strips([V2(0.0005, 0.039), V2(0.27, 0.039), V2(0.27, 0.06), V2(0.245, 0.06), V2(0.245, 0.055), V2(0.2, 0.055), V2(0.2, 0.068), V2(0.06, 0.11), V2(0.0005, 0.11)]));
+  for (let k = 0; k < 37; k++) { const a = k * 2 * Math.PI / 37;
+    parts.liquid.push(new THREE.BoxGeometry(0.046, 0.012, 0.002).translate(0.2225, 0.0545 + 0.006, 0).rotateY(a));   // a fret, 0.5 mm into the pocket floor, 1 mm into the ring's wall
+    parts.liquid.push(new THREE.BoxGeometry(0.025, 0.0006, 0.0012).translate(0.2575, 0.0601, 0).rotateY(a)); }   // its number divider on the ring
+  const yt = 0.11; parts.glass.push(new THREE.CylinderGeometry(0.014, 0.018, 0.05, 24).translate(0, yt + 0.024, 0), new THREE.SphereGeometry(0.013, 20, 14).translate(0, yt + 0.058, 0));   // the turret (1 mm into the hub) and its finial
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; parts.glass.push(new THREE.CylinderGeometry(0.004, 0.004, 0.058, 12).rotateZ(Math.PI / 2).translate(0.04, yt + 0.035, 0).rotateY(a), new THREE.SphereGeometry(0.009, 16, 12).translate(0.072, yt + 0.035, 0).rotateY(a)); }   // its four arms, from inside the turret out to a ball
+  const ba = 0.31, br = 0.0095; parts.foot.push(new THREE.SphereGeometry(br, 20, 14).translate(0.2225 * Math.cos(ba + 2 * Math.PI / 74), 0.055 + br - 0.0008, -0.2225 * Math.sin(ba + 2 * Math.PI / 74)));   // the ball in the middle of a pocket, 0.8 mm into its floor
+  const g = new THREE.Group(), s = P.d / 0.82; for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]).scale(s, s, s), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -24857,6 +24885,7 @@ const PROPS = {
   deskclips: mkShape('paper clips and push pins', PCL_DEF, PCL_PRESETS, PCL_TABS, deskClipsMesh, meshExtent(deskClipsMesh), deskClipsWords, () => false, PCL_ZONES),
   calendar: mkShape('desk calendar', CAL_DEF, CAL_PRESETS, CAL_TABS, calendarMesh, meshExtent(calendarMesh), calendarWords, () => false, CAL_ZONES),
   stopwatch: mkShape('stopwatch', STW_DEF, STW_PRESETS, STW_TABS, stopwatchMesh, meshExtent(stopwatchMesh), stopwatchWords, () => false, STW_ZONES),
+  roulette: mkShape('roulette wheel', RLT_DEF, RLT_PRESETS, RLT_TABS, rouletteMesh, meshExtent(rouletteMesh), rouletteWords, () => false, RLT_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25434,6 +25463,7 @@ TAGS.cassette = 'cassette tape audio mixtape music retro vintage 80s 90s walkman
 TAGS.deskclips = 'paperclip paperclips paper clip clips push pin pushpin thumbtack thumbtacks drawing pin office desk stationery';
 TAGS.calendar = 'calendar desk calendar planner month date year schedule office agenda';
 TAGS.stopwatch = 'stopwatch timer chronograph stop watch sport coach race time seconds';
+TAGS.roulette = 'roulette wheel casino gambling las vegas game bet spin ball';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -25563,7 +25593,7 @@ const CATS = [
   { id: 'lab', grp: 'story', name: 'Science lab', note: 'A microscope, test tubes in a rack, flasks and a beaker, a Bunsen burner under a tripod and a brass armillary sphere.', props: [
     ['microscope', 'Microscope', 'live'], ['testtubes', 'Test tubes', 'live'], ['flasks', 'Lab glassware', 'live'], ['bunsen', 'Bunsen burner', 'live'], ['armillary', 'Armillary sphere', 'live'], ['brain', 'Brain', 'live']] },
   { id: 'games', grp: 'story', name: 'Games', note: 'A Staunton chess set, an 8-ft pool table, a regulation dartboard with darts, cards with poker chips, and dice.', props: [
-    ['chess', 'Chess set', 'live'], ['pooltable', 'Pool table', 'live'], ['dartboard', 'Dartboard', 'live'], ['bowling', 'Bowling', 'live'], ['cards', 'Cards & chips', 'live'], ['dice', 'Dice', 'live'], ['puzzle', 'Puzzle pieces', 'live'], ['arcade', 'Arcade cabinet', 'live'], ['dominoes', 'Dominoes', 'live'], ['puzzlecube', 'Puzzle cube', 'live']] },
+    ['chess', 'Chess set', 'live'], ['pooltable', 'Pool table', 'live'], ['dartboard', 'Dartboard', 'live'], ['bowling', 'Bowling', 'live'], ['cards', 'Cards & chips', 'live'], ['dice', 'Dice', 'live'], ['puzzle', 'Puzzle pieces', 'live'], ['arcade', 'Arcade cabinet', 'live'], ['dominoes', 'Dominoes', 'live'], ['puzzlecube', 'Puzzle cube', 'live'], ['roulette', 'Roulette wheel', 'live']] },
   { id: 'art', grp: 'story', name: 'Art studio', note: 'An A-frame easel with a stretched canvas, a palette with paint, a jar of brushes, oil paint tubes and a wooden drawing manikin.', props: [
     ['easel', 'Easel', 'live'], ['palette', 'Palette', 'live'], ['brushjar', 'Brush jar', 'live'], ['painttubes', 'Paint tubes', 'live'], ['manikin', 'Drawing manikin', 'live']] },
   { id: 'retro', grp: 'story', name: 'Retro tech', note: 'A typewriter, a rotary dial phone with a coiled cord, a CRT TV, a valve radio and a boombox with tapes.', props: [
