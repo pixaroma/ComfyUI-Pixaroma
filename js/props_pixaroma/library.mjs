@@ -10564,6 +10564,26 @@ function dollMesh() {
   add(sfBox(0.15, 0.035, 0.08, 0.17, 0.32, -0.08, 'liquid', 0.004)); add(sfBox(0.03, 0.012, 0.06, 0.228, 0.353, -0.08, 'label', 0.003));   // a bed upstairs, its pillow
   return centreGroup(new THREE.Group().add(g));
 }
+// BINOCULARS (REAL size, 10 x 42 roof-prism binoculars 15 cm long lying on a table, the objectives toward +x): two lathed
+// barrels (eyepiece r 1.9 cm, body 2.4, objective 2.6) 6.6 cm apart, a hinge between them, a bridge plate with the focus
+// wheel, rubber eyecups, the lenses as discs proud of the ends
+const BINO_ZONES = 'Zones colours: red = the barrels, green = the eyecups, yellow = the hinge, bridge and focus wheel, blue = the lenses.';
+const BINO_DEF = {};
+const BINO_PRESETS = [['Binoculars', {}]];
+const BINO_TABS = [{ id: 'shape', name: 'Binoculars', rows: [] }];
+const binoWords = () => 'A pair of binoculars lying on their side: two barrels joined by a hinge, a focus wheel on the bridge, rubber eyecups, large front lenses.';
+function binoMesh() {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, yc = 0.026;
+  const xc = (r, len, x, y, z, zone, seg) => add(tagMesh(new THREE.CylinderGeometry(r, r, len, seg || 32).rotateZ(Math.PI / 2).translate(x, y, z), zone));   // along x
+  const prof = [[0, -0.075], [0.019, -0.075], [0.019, -0.052], [0.021, -0.05], [0.024, -0.02], [0.024, 0.05], [0.026, 0.06], [0.026, 0.075], [0, 0.075]].map(([r, t]) => new THREE.Vector2(Math.max(r, 0.001), t));
+  for (const s of [-1, 1]) { add(tagMesh(new THREE.LatheGeometry(prof, 40).rotateZ(-Math.PI / 2).translate(0, yc, s * 0.033), 'cap'));   // a barrel (its eyepiece end toward -x), touching the table
+    xc(0.0195, 0.02, -0.065, yc, s * 0.033, 'foot');   // its rubber eyecup, 0.5 mm over the barrel
+    xc(0.022, 0.002, 0.0755, yc, s * 0.033, 'glass'); xc(0.012, 0.002, -0.0755, yc, s * 0.033, 'glass'); }   // the objective lens, the eyepiece lens
+  xc(0.01, 0.1, 0.0, yc, 0, 'label', 20);   // the hinge between the barrels (into both)
+  add(sfBox(0.03, 0.008, 0.05, -0.035, 0.04, 0, 'label', 0.003));   // the bridge plate, into both barrels' tops
+  xc(0.011, 0.018, -0.035, 0.054, 0, 'label', 24);   // the focus wheel, sitting in the plate
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -23537,6 +23557,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  binoculars: mkShape('binoculars', BINO_DEF, BINO_PRESETS, BINO_TABS, binoMesh, meshExtent(binoMesh), binoWords, () => false, BINO_ZONES),
   dollhouse: mkShape('dollhouse', DOLL_DEF, DOLL_PRESETS, DOLL_TABS, dollMesh, meshExtent(dollMesh), dollWords, () => false, DOLL_ZONES),
   fireplace: mkShape('fireplace', FPL_DEF, FPL_PRESETS, FPL_TABS, fplMesh, meshExtent(fplMesh), fplWords, () => false, FPL_ZONES),
   fountain: mkShape('fountain', FNT_DEF, FNT_PRESETS, FNT_TABS, fntMesh, meshExtent(fntMesh), fntWords, () => false, FNT_ZONES),
@@ -23978,6 +23999,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  binoculars: 'binoculars field glasses binocular optics birdwatching safari explorer lenses spyglass',
   dollhouse: 'dollhouse doll house dolls toy house miniature rooms playhouse kids',
   fireplace: 'fireplace fire place hearth mantel mantelpiece chimney logs fire cozy living room christmas',
   fountain: 'fountain garden fountain water stone basin tiered park courtyard bird bath plaza',
@@ -24206,7 +24228,7 @@ const CATS = [
   { id: 'tailor', grp: 'story', name: 'Tailor shop', note: 'A sewing machine, a dress form, a thread rack, a clothes rail and a cutting table.', props: [
     ['sewingmachine', 'Sewing machine', 'live'], ['dressform', 'Dress form', 'live'], ['threadrack', 'Thread rack', 'live'], ['clothesrail', 'Clothes rail', 'live'], ['cuttingtable', 'Cutting table', 'live']] },
   { id: 'observatory', grp: 'story', name: 'Observatory', note: 'A telescope, an orrery, a celestial globe, an astrolabe, a meteorite and a landed flying saucer.', props: [
-    ['telescope', 'Telescope', 'live'], ['orrery', 'Orrery', 'live'], ['celestialglobe', 'Celestial globe', 'live'], ['astrolabe', 'Astrolabe', 'live'], ['meteorite', 'Meteorite', 'live'], ['ufo', 'Flying saucer', 'live']] },
+    ['telescope', 'Telescope', 'live'], ['orrery', 'Orrery', 'live'], ['celestialglobe', 'Celestial globe', 'live'], ['astrolabe', 'Astrolabe', 'live'], ['meteorite', 'Meteorite', 'live'], ['binoculars', 'Binoculars', 'live'], ['ufo', 'Flying saucer', 'live']] },
   { id: 'pottery', grp: 'story', name: 'Pottery studio', note: 'A pottery wheel, a kiln, clay pots, a wedging table and a ware rack.', props: [
     ['potterswheel', 'Pottery wheel', 'live'], ['kiln', 'Kiln', 'live'], ['claypots', 'Clay pots', 'live'], ['wedgingtable', 'Wedging table', 'live'], ['warerack', 'Ware rack', 'live']] },
   { id: 'bakery', grp: 'story', name: 'Bakery', note: 'A bread rack, a stand mixer, a dough table, a bread oven and flour sacks.', props: [
