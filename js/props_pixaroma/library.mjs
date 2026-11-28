@@ -11137,8 +11137,8 @@ function pboothMesh() {
   for (const x of [-1, 1]) for (const z of [-1, 1]) fr.push(new THREE.BoxGeometry(0.1, 2.03, 0.1).translate(x * (h + 0.01), 0.11 + 1.015, z * (h + 0.01)));   // the corner posts, 4 cm into the body's corners
   for (let f = 0; f < 4; f++) { const R = geo => geo.rotateY(f * Math.PI / 2);   // each side, built on the +z face then turned
     fr.push(R(new THREE.BoxGeometry(2 * h, 0.36, 0.04).translate(0, 0.11 + 0.18, h + 0.005)));   // the kick panel, 2.5 cm proud
-    for (const x of [-0.15, 0.15]) fr.push(R(new THREE.BoxGeometry(0.03, 1.62, 0.03).translate(x, 0.47 + 0.81, h + 0.005)));   // the upright glazing bars
-    for (let k = 1; k < 7; k++) fr.push(R(new THREE.BoxGeometry(2 * h, 0.03, 0.03).translate(0, 0.47 + k * 1.62 / 7, h + 0.005))); }   // the cross bars
+    for (const x of [-0.15, 0.15]) fr.push(R(new THREE.BoxGeometry(0.03, 1.675, 0.03).translate(x, 0.47 + 0.8375, h + 0.005)));   // the upright glazing bars, up 2 cm into the sign band (ending at 2.09 they stopped in bare glass)
+    for (let k = 1; k < 7; k++) fr.push(R(new THREE.BoxGeometry(2 * h, 0.03, 0.03).translate(0, 0.47 + k * 1.655 / 7, h + 0.005))); }   // the cross bars: seven rows from the kick panel up to the band
   fr.push(new THREE.BoxGeometry(1.06, 0.08, 1.06).translate(0, 2.4 + 0.04, 0));   // the roof slab (2.4 .. 2.48)
   add(tagMesh(tcMerge(fr), 'cap'));
   add(sfBox(1.0, 0.28, 1.0, 0, 2.125, 0, 'label', 0.01));   // the sign band (2.125 .. 2.405), into the body's top and the slab
