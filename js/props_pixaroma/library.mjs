@@ -4821,9 +4821,15 @@ function pkGrid(fn, NU, NV) {
   for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const a = j * W + i, b = a + W, c = a + 1, d = b + 1; idx.push(a, b, c, b, d, c); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
-function pkRR(w, d, r) { const s = new THREE.Shape(), x = w / 2, y = d / 2;
-  s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -Math.PI / 2, 0, false); s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, Math.PI / 2, false);
-  s.lineTo(-x + r, y); s.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI, false); s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, Math.PI, 1.5 * Math.PI, false); return s; }
+// a round-cornered rectangle. Every straight side ends EXACTLY where the next arc starts (the arc's own first point,
+// and absarc draws the sides between arcs itself), and the start is the last arc's own end: written as lineTo(x - r,
+// -y) etc., for some sizes the arc began 1 float step away, three.js added a 1e-17 m edge there, and with a bevel that
+// edge's offset direction is noise, so a whole straight side TILTED (the toolbox lid's front wall leaned 1.7 mm across
+// it, 11-28). Where the points already matched, the outline is unchanged to the last bit
+function pkRR(w, d, r) { const s = new THREE.Shape(), x = w / 2, y = d / 2, E = (cx, cy, a0, a1, t) => new THREE.EllipseCurve(cx, cy, r, r, a0, a1, false, 0).getPoint(t);
+  const p0 = E(-x + r, -y + r, Math.PI, 1.5 * Math.PI, 1), p1 = E(x - r, -y + r, -Math.PI / 2, 0, 0);
+  s.moveTo(p0.x, p0.y); s.lineTo(p1.x, p1.y); s.absarc(x - r, -y + r, r, -Math.PI / 2, 0, false); s.absarc(x - r, y - r, r, 0, Math.PI / 2, false);
+  s.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI, false); s.absarc(-x + r, -y + r, r, Math.PI, 1.5 * Math.PI, false); return s; }
 // a round-cornered ring (outer w x d, wall t) or plate, extruded UP by h from y0
 function pkRRSolid(w, d, r, h, y0, t = 0) { const s = pkRR(w, d, r); if (t > 0) s.holes.push(pkRR(w - 2 * t, d - 2 * t, Math.max(0.0005, r - t)));
   const g = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 10 }); g.rotateX(-Math.PI / 2); g.translate(0, y0, 0); return g; }
