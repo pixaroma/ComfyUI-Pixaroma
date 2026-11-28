@@ -15923,6 +15923,154 @@ function toiletRollMesh(P) {
   } else roll(false, 0, 0, 0);
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= TOYS 2 (11-28, metres; sizes in refs_group3.md 48-52) ======================= */
+// an ellipsoid: a sphere scaled to radii (a, b, c) at (x, y, z)
+function tyEgg(a, b, c, x, y, z, zone, seg = 28) { return tagMesh(new THREE.SphereGeometry(1, seg, Math.round(seg * 0.75)).scale(a, b, c).translate(x, y, z), zone); }
+// RUBBER DUCK (classic bath duck about 100 long, 90 tall; a 25 cm big one; a mother with two ducklings): an egg body
+// with a flat bottom and an upturned tail, a round head, a flat bill (+x), two eyes, wing bumps.
+const DUCK_ZONES = 'Zones colours: blue = the body and head, red = the bill, yellow = the eyes, purple = the wings.';
+const DUCK_DEF = { kind: 'one' };
+const DUCK_PRESETS = [['Rubber duck', {}], ['Big rubber duck', { kind: 'big' }], ['Duck with two ducklings', { kind: 'family' }]];
+const DUCK_TABS = [{ id: 'shape', name: 'Duck', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['one', 'Classic (10 cm)'], ['big', 'Big (25 cm)'], ['family', 'Mother and two ducklings']] }] }];
+const duckWords = P => P.kind === 'family' ? 'A rubber duck with two little ducklings following it in a row.' : `A ${P.kind === 'big' ? 'big ' : ''}classic rubber bath duck: a round body with an upturned tail, a round head, a flat bill and two eyes.`;
+function duckOne(s) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  const body = new THREE.SphereGeometry(1, 40, 30).scale(0.048, 0.033, 0.038).translate(0, 0.033, 0), p = body.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    if (x < 0) { const t = -x / 0.048; if (y > 0.025) y += 0.024 * t ** 3; z *= 1 - 0.45 * t ** 4; }
+    p.setXYZ(i, x, Math.max(0.006, y), z);
+  }
+  body.computeVertexNormals(); add(tagMesh(body, 'glass'));
+  const hc = [0.022, 0.072, 0], hr = 0.027;
+  add(tyEgg(hr, hr, hr, ...hc, 'glass', 32));
+  add(tyEgg(0.017, 0.0055, 0.014, 0.046, 0.066, 0, 'cap'));
+  for (const sz of [-1, 1]) {
+    const d = new THREE.Vector3(0.55, 0.35, 0.75 * sz).normalize().multiplyScalar(hr - 0.0015);
+    add(tyEgg(0.004, 0.004, 0.004, hc[0] + d.x, hc[1] + d.y, d.z, 'label', 12));
+    const w = tyEgg(0.022, 0.011, 0.006, -0.006, 0.036, 0.0365 * sz, 'liquid'); w.rotation.z = 0.25; add(w);
+  }
+  // the flat bottom is at 0.006: put it on the floor at every scale (the ducklings sat lower, so the mother floated)
+  g.scale.setScalar(s); g.position.y = -0.006 * s; return g;
+}
+function duckMesh(P) {
+  const g = new THREE.Group();
+  if (P.kind === 'family') { g.add(duckOne(1)); for (const k of [1, 2]) { const d = duckOne(0.55); d.position.x = -0.035 - k * 0.065; d.position.z = k % 2 ? 0.02 : -0.01; g.add(d); } }
+  else g.add(duckOne(P.kind === 'big' ? 2.5 : 1));
+  return centreGroup(new THREE.Group().add(g));
+}
+// TOY CAR: a 1:64 die-cast car (76 x 30 x 22) with windows and lights, or a chunky wooden car (12 cm) with big wheels
+// on pegs; the front is +x.
+const TCAR_ZONES = 'Zones colours: blue = the body, purple = the windows, green = the wheels, yellow = the lights or axle pegs, red = the wooden cabin.';
+const TCAR_DEF = { kind: 'diecast' };
+const TCAR_PRESETS = [['Toy car', {}], ['Wooden toy car', { kind: 'wooden' }]];
+const TCAR_TABS = [{ id: 'shape', name: 'Toy car', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['diecast', 'Die-cast (1:64)'], ['wooden', 'Wooden (12 cm)']] }] }];
+const toyCarWords = P => P.kind === 'wooden' ? 'A chunky wooden toy car: a block body, a cabin on top and four big round wheels on pegs.' : 'A small die-cast toy car with a sloping windscreen, side windows, headlights and four little wheels.';
+function toyCarMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  if (P.kind === 'wooden') {
+    add(sfBox(0.12, 0.03, 0.055, 0, 0.014, 0, 'glass', 0.006));
+    add(sfBox(0.055, 0.028, 0.05, -0.012, 0.043, 0, 'cap', 0.008));
+    for (const x of [-0.035, 0.035]) for (const sz of [-1, 1]) {
+      add(fsCyl(0.017, 0.012, 'z', x, 0.017, sz * 0.0325, 'foot', 32));
+      add(fsCyl(0.005, 0.006, 'z', x, 0.017, sz * 0.0395, 'label', 16));
+    }
+    return centreGroup(new THREE.Group().add(g));
+  }
+  const L = 0.076, W = 0.03, yb = 0.006, bv = 0.003;
+  const prof = [[-L / 2, yb], [L / 2, yb], [L / 2, yb + 0.008], [L / 2 - 0.006, yb + 0.011], [L * 0.1, yb + 0.012], [-L * 0.05, yb + 0.019], [-L * 0.25, yb + 0.019], [-L * 0.4, yb + 0.012], [-L / 2, yb + 0.011]];
+  const s = new THREE.Shape(); prof.forEach(([x, y], i) => i ? s.lineTo(x * (L - 2 * bv) / L, y) : s.moveTo(x * (L - 2 * bv) / L, y));
+  add(tagMesh(new THREE.ExtrudeGeometry(s, { depth: W - 2 * bv, bevelEnabled: true, bevelThickness: bv, bevelSize: bv * 0.6, bevelSegments: 3, curveSegments: 4 }).translate(0, 0, -(W - 2 * bv) / 2), 'glass'));
+  for (const sz of [-1, 1]) {
+    const ws = new THREE.Shape(); [[L * 0.08, yb + 0.0125], [-L * 0.04, yb + 0.0178], [-L * 0.23, yb + 0.0178], [-L * 0.36, yb + 0.0125]].forEach(([x, y], i) => i ? ws.lineTo(x, y) : ws.moveTo(x, y));
+    add(tagMesh(new THREE.ExtrudeGeometry(ws, { depth: 0.0006, bevelEnabled: false }).translate(0, 0, sz > 0 ? W / 2 - 0.0002 : -W / 2 - 0.0004), 'liquid'));
+    for (const x of [-L * 0.3, L * 0.3]) add(fsCyl(0.0065, 0.005, 'z', x, 0.0065, sz * (W / 2 - 0.002), 'foot', 20));
+    add(sfBox(0.002, 0.003, 0.006, L / 2 + 0.0002, yb + 0.0045, sz * W * 0.3, 'label', 0.0006));
+  }
+  // windscreen and rear window: thin plates lying on the two slopes
+  for (const [a, b] of [[[L * 0.1, yb + 0.012], [-L * 0.05, yb + 0.019]], [[-L * 0.25, yb + 0.019], [-L * 0.4, yb + 0.012]]]) {
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]), ang = Math.atan2(b[1] - a[1], b[0] - a[0]), m = tagMesh(new THREE.BoxGeometry(len * 0.86, 0.0006, W - 0.008), 'liquid');
+    m.rotation.z = ang; m.position.set((a[0] + b[0]) / 2 - Math.sin(ang) * 0.0002, (a[1] + b[1]) / 2 + Math.cos(ang) * 0.0002, 0); add(m);
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
+// SPINNING TOP (wooden top 60 across, 74 tall; a wide flat one 70 x 50): a straight cone down to the tip, a painted rim
+// band, a domed top and a stem; spinning upright on its tip, or tipped over resting on the cone's side.
+const STOP_ZONES = 'Zones colours: blue = the cone, yellow = the painted rim band, red = the dome, green = the stem.';
+const STOP_DEF = { kind: 'classic', pose: 'tipped' };
+const STOP_PRESETS = [['Spinning top', {}], ['Spinning top, upright', { pose: 'spin' }], ['Wide spinning top', { kind: 'wide' }]];
+const STOP_TABS = [{ id: 'shape', name: 'Spinning top', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['classic', 'Classic (6 cm)'], ['wide', 'Wide and flat (7 cm)']] }, { k: 'pose', l: 'Pose', type: 'choice', opts: [['tipped', 'Tipped over'], ['spin', 'Upright on its tip']] }] }];
+const spinTopWords = P => `A ${P.kind === 'wide' ? 'wide flat' : 'classic'} wooden spinning top with a painted band round its rim and a small stem on top, ${P.pose === 'spin' ? 'balanced upright on its tip' : 'tipped over on its side'}.`;
+function spinTopMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, wide = P.kind === 'wide';
+  const R = wide ? 0.035 : 0.03, yr = wide ? 0.022 : 0.034;   // the widest rim and its height: the cone runs straight to it
+  const parts = [
+    [[[0.0002, 0], [0.0025, 0.0025 * yr / R + 0.0005], [R, yr]], 'glass'],
+    [[[R, yr], [R + 0.0002, yr + 0.003], [R - 0.002, yr + 0.008]], 'label'],
+    [[[R - 0.002, yr + 0.008], [R * 0.66, yr + 0.013], [0.008, yr + 0.016], [0.0045, yr + 0.017]], 'cap'],
+    [[[0.0045, yr + 0.017], [0.0045, yr + 0.036], [0.0035, yr + 0.0395], [0.0002, yr + 0.04]], 'foot']];
+  for (const [pr, zone] of parts) add(tagMesh(lbRev(pr, COL.glass, null, 64).geometry, zone));
+  if (P.pose !== 'spin') g.rotation.z = -Math.atan2(yr, R);   // the cone's side lies flat on the floor
+  return centreGroup(new THREE.Group().add(g));
+}
+// KITE (a diamond kite 76 x 79 cm with a tail of bows): lying flat on the ground, four sail panels in two colours, the
+// spine and cross spar on top, the tail wandering behind it with a bow every 18 cm.
+const KITE_ZONES = 'Zones colours: blue and red = the sail panels, green = the spars, yellow = the tail string, purple = the bows.';
+// a 1.2 m default tail: with 2 m the kite itself was a small speck in the frame
+const KITE_DEF = { size: 'big', tail: 1.2 };
+const KITE_PRESETS = [['Kite', {}], ['Kite with a long tail', { tail: 3.6 }], ['Small kite', { size: 'small', tail: 0.8 }]];
+const KITE_TABS = [{ id: 'shape', name: 'Kite', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['big', '76 cm'], ['small', '50 cm']] }, srow('tail', 'Tail length (m)', 0, 3.6, 0.1)] }];
+const kiteWords = P => `A ${P.size === 'small' ? 'small ' : ''}diamond kite lying flat on the ground, its sail in two colours with crossed spars${P.tail > 0.05 ? `, a ${P.tail.toFixed(1)} m tail with little bows wandering behind it` : ''}.`;
+function kiteMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = P.size === 'small' ? 0.66 : 1;
+  const T = [0, -0.2 * k], Lp = [-0.38 * k, 0], Rp = [0.38 * k, 0], B = [0, 0.59 * k], C = [0, 0], th = 0.0008;
+  const panel = (a, b, zone) => { const s = new THREE.Shape(); s.moveTo(...C); s.lineTo(...a); s.lineTo(...b); s.lineTo(...C);
+    add(tagMesh(new THREE.ExtrudeGeometry(s, { depth: th, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, th, 0), zone)); };
+  panel(T, Lp, 'glass'); panel(Rp, T, 'cap'); panel(Lp, B, 'cap'); panel(B, Rp, 'glass');
+  add(tkRod([0, 0.0035, T[1]], [0, 0.0035, B[1]], 0.003, 'foot'));
+  add(tkRod([Lp[0], 0.0035, 0], [Rp[0], 0.0035, 0], 0.003, 'foot'));
+  const tail = Math.max(0, Math.min(3.6, P.tail));
+  if (tail > 0.05) {
+    const n = Math.max(3, Math.round(tail / 0.15)), pts = [];
+    for (let i = 0; i <= n; i++) { const t = i / n; pts.push(new THREE.Vector3(0.14 * Math.sin(t * tail * 4.5) * Math.min(1, i), 0.0015, B[1] - 0.005 + t * tail)); }
+    const curve = new THREE.CatmullRomCurve3(pts); add(tagMesh(new THREE.TubeGeometry(curve, Math.max(40, n * 12), 0.0015, 6), 'label'));
+    const bow = new THREE.Shape(); [[0, 0.003], [0.035, 0.014], [0.035, -0.014], [0, -0.003], [-0.035, -0.014], [-0.035, 0.014]].forEach(([x, y], i) => i ? bow.lineTo(x, y) : bow.moveTo(x, y));
+    for (let d = 0.18; d < curve.getLength() - 0.02; d += 0.18) {
+      const u = d / curve.getLength(), q = curve.getPointAt(u), tg = curve.getTangentAt(u);
+      const bg = new THREE.ExtrudeGeometry(bow, { depth: th, bevelEnabled: false }).rotateX(Math.PI / 2).rotateY(Math.atan2(tg.x, tg.z)).translate(q.x, th + 0.0005, q.z);
+      add(tagMesh(bg, 'liquid'));
+    }
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
+// YO-YO (Duncan Imperial 57 across, 34 wide; a butterfly with its halves turned out): two halves round a short axle,
+// standing on its rims with the string trailing to a finger loop, or lying on one face.
+const YOYO_ZONES = 'Zones colours: blue = one half, red = the other half, yellow = the axle, purple = the string.';
+const YOYO_DEF = { kind: 'imperial', pose: 'edge', string: 'yes' };
+const YOYO_PRESETS = [['Yo-yo', {}], ['Yo-yo lying flat', { pose: 'flat' }], ['Butterfly yo-yo', { kind: 'butterfly' }]];
+const YOYO_TABS = [{ id: 'shape', name: 'Yo-yo', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['imperial', 'Classic imperial'], ['butterfly', 'Butterfly']] },
+  { k: 'pose', l: 'Pose', type: 'choice', opts: [['edge', 'Standing on its rims'], ['flat', 'Lying on one face']] }, { k: 'string', l: 'String', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const yoyoWords = P => `A ${P.kind === 'butterfly' ? 'butterfly' : 'classic'} yo-yo ${P.pose === 'flat' ? 'lying on one face' : 'standing on its rims'}${P.pose !== 'flat' && P.string === 'yes' ? ', its string trailing across the floor to a finger loop' : ''}.`;
+const yoyoOff = (k, P) => k === 'string' && P.pose === 'flat';
+function yoyoMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, fly = P.kind === 'butterfly', gap = fly ? 0.004 : 0.003;
+  const half = fly ? [[0.0002, 0], [0.012, 0], [0.027, 0.012], [0.0285, 0.0155], [0.028, 0.017], [0.02, 0.0165], [0.0002, 0.016]]
+    : [[0.0002, 0], [0.0255, 0], [0.0285, 0.003], [0.0287, 0.01], [0.027, 0.0145], [0.022, 0.0155], [0.0002, 0.0157]];
+  const R = Math.max(...half.map(q => q[0]));
+  const a = lbRev(half, COL.glass, null, 64).geometry; a.translate(0, gap / 2, 0); add(tagMesh(a, 'glass'));
+  const b = lbRev(half, COL.glass, null, 64).geometry; b.rotateX(Math.PI).translate(0, -gap / 2, 0); add(tagMesh(b, 'cap'));
+  add(fsCyl(0.005, gap + 0.002, 'y', 0, 0, 0, 'label', 20));
+  if (P.pose === 'flat') return centreGroup(new THREE.Group().add(g));
+  g.rotation.z = Math.PI / 2; g.position.y = R;
+  const out = new THREE.Group().add(g);
+  if (P.string === 'yes') {
+    // a short trail (a 36 cm one made the yo-yo a speck in the frame)
+    const pts = [[0, R, 0], [0, R - 0.02, 0.012], [0, 0.0012, 0.035], [0.025, 0.0012, 0.08], [-0.01, 0.0012, 0.13], [0.02, 0.0012, 0.17]].map(q => new THREE.Vector3(...q));
+    out.add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.0008, 6), 'liquid'));
+    out.add(tagMesh(new THREE.TorusGeometry(0.012, 0.0008, 6, 32).rotateX(Math.PI / 2).translate(0.02, 0.0008, 0.1815), 'liquid'));
+  }
+  return centreGroup(out);
+}
 const PROPS = {
   bottle: { noun: 'bottle', DEF: B_DEF, PRESETS: mkPresets(B_DEF, B_PRESETS), TABS: B_TABS, mesh: bottleMesh, extent: bottleExtent,
     words: bottleWords, off: bottleOff, random: bottleRandom, note: (k, P) => k === 'fill' && P.top !== 'none' ? 'The bottle is closed, so the grey view cannot show the liquid. The level still goes into the prompt text and the zones picture.' : '',
@@ -16078,6 +16226,11 @@ const PROPS = {
   tapemeasure: Object.assign(mkShape('tape measure', TAPE_DEF, TAPE_PRESETS, TAPE_TABS, tapeMesh, meshExtent(tapeMesh), tapeWords, () => false, TAPE_ZONES), { view: [35, 25] }),
   grater: mkShape('box grater', GRATER_DEF, GRATER_PRESETS, GRATER_TABS, graterMesh, meshExtent(graterMesh), graterWords, () => false, GRATER_ZONES),
   colander: Object.assign(mkShape('colander', COLANDER_DEF, COLANDER_PRESETS, COLANDER_TABS, colanderMesh, meshExtent(colanderMesh), colanderWords, () => false, COLANDER_ZONES), { view: [25, 30] }),
+  duck: mkShape('rubber duck', DUCK_DEF, DUCK_PRESETS, DUCK_TABS, duckMesh, meshExtent(duckMesh), duckWords, () => false, DUCK_ZONES),
+  toycar: mkShape('toy car', TCAR_DEF, TCAR_PRESETS, TCAR_TABS, toyCarMesh, meshExtent(toyCarMesh), toyCarWords, () => false, TCAR_ZONES),
+  spintop: mkShape('spinning top', STOP_DEF, STOP_PRESETS, STOP_TABS, spinTopMesh, meshExtent(spinTopMesh), spinTopWords, () => false, STOP_ZONES),
+  kite: Object.assign(mkShape('kite', KITE_DEF, KITE_PRESETS, KITE_TABS, kiteMesh, meshExtent(kiteMesh), kiteWords, () => false, KITE_ZONES), { view: [20, 55] }),
+  yoyo: mkShape('yo-yo', YOYO_DEF, YOYO_PRESETS, YOYO_TABS, yoyoMesh, meshExtent(yoyoMesh), yoyoWords, yoyoOff, YOYO_ZONES),
   beanbag: mkShape('bean bag', BEAN_DEF, BEAN_PRESETS, BEAN_TABS, beanBagMesh, meshExtent(beanBagMesh), beanBagWords, () => false, BEAN_ZONES),
   pouf: mkShape('pouf', POUF_DEF, POUF_PRESETS, POUF_TABS, poufMesh, meshExtent(poufMesh), poufWords, () => false, POUF_ZONES),
   blanket: mkShape('folded blanket', FBLK_DEF, FBLK_PRESETS, FBLK_TABS, blanketMesh, meshExtent(blanketMesh), blanketWords, () => false, FBLK_ZONES),
@@ -16466,6 +16619,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   ringlight: 'ring light selfie light influencer lighting', cstand: 'c stand century stand grip arm studio', reflector: 'reflector bounce disc 5 in 1 photography',
   ledpanel: 'led panel video light lighting studio', sandbag: 'sand bag weight studio grip', wavepodium: 'wave podium curved display plinth product',
   acrylic: 'acrylic riser block clear display perspex plexiglass', tray: 'serving tray platter ottoman tray', turntabledisp: 'turntable rotating display stand spinning product 360',
+  duck: 'rubber duck bath toy duckling yellow', toycar: 'toy car die cast wooden model kids', spintop: 'spinning top toy wooden spin',
+  kite: 'kite diamond tail bows wind', yoyo: 'yo-yo yoyo toy string',
   beanbag: 'bean bag beanbag chair lounger seat soft', pouf: 'pouf ottoman footstool knit seat', blanket: 'blanket throw folded fleece bedding',
   towels: 'towel towels folded rolled bath spa hotel', toiletroll: 'toilet roll paper tissue bathroom loo',
   webcam: 'webcam web camera video call stream', projector: 'projector beamer cinema movie film', powerbank: 'power bank battery pack charger portable',
@@ -16669,7 +16824,8 @@ const CATS = [
   { id: 'clockshop', grp: 'story', name: 'Clock shop', note: 'A grandfather clock, a cuckoo clock, a mantel clock, a watchmaker bench and clock gears.', props: [
     ['grandfatherclock', 'Grandfather clock', 'live'], ['cuckooclock', 'Cuckoo clock', 'live'], ['mantelclock', 'Mantel clock', 'live'], ['watchbench', 'Watchmaker bench', 'live'], ['clockgears', 'Clock gears', 'live']] },
   { id: 'toys', grp: 'story', name: 'Toys & sport', note: 'Balls with real seams, weights, a skateboard and wooden toy blocks.', props: [
-    ['ball', 'Ball', 'live'], ['weights', 'Weights', 'live'], ['skateboard', 'Skateboard', 'live'], ['blocks', 'Toy blocks', 'live']] },
+    ['ball', 'Ball', 'live'], ['weights', 'Weights', 'live'], ['skateboard', 'Skateboard', 'live'], ['blocks', 'Toy blocks', 'live'],
+    ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live']] },
   { id: 'music', grp: 'story', name: 'Music', note: 'A guitar with true fret spacing, a microphone on its stand, drums and a record player.', props: [
     ['guitar', 'Guitar', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['turntable', 'Record player', 'live']] },
   { id: 'fantasy', grp: 'story', name: 'Fantasy & game', note: 'Props for games, book covers and stories.', props: [
