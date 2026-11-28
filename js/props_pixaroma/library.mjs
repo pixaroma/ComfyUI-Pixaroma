@@ -19144,8 +19144,10 @@ function sharkGeo(hammer) {
     return { body, fins }; };
   const mouth = x => 0.019 + 0.003 * ((x - 0.085) / 0.025) ** 2;
   const f = (x, y, z0) => { const z = Math.abs(z0), q = parts(x, y, z); let d = sdMin(q.body, q.fins, 0.006);
-    if (z > 0.01 && x > 0.022 && x < 0.062 && y > 0.018 && y < 0.044) for (let k = 0; k < 5; k++)   // five gill slits, carved only near the skin
-      d = sdMax(d, -(Math.sqrt((x - (0.056 - 0.0065 * k)) ** 2 + d * d + Math.max(0, Math.abs(y - 0.031) - 0.007) ** 2) - 0.0008), 0.0004);
+    // five gill slits, carved only near the skin. Each centre sits ON a grid column (x = lo.x -0.146 + n x 1.8 mm, the
+    // sdNets call below; 7.2 mm = 4 cells apart): a 1.6 mm slit between two columns came out faint and broken (r50)
+    if (z > 0.01 && x > 0.022 && x < 0.062 && y > 0.018 && y < 0.044) for (let k = 0; k < 5; k++)
+      d = sdMax(d, -(Math.sqrt((x - (0.043 + 0.0072 * (2 - k))) ** 2 + d * d + Math.max(0, Math.abs(y - 0.031) - 0.007) ** 2) - 0.0008), 0.0004);
     if (!hammer && x > 0.07 && x < 0.108 && y < 0.03) d = sdMax(d, -(Math.hypot(y - mouth(x), d) - 0.001), 0.0005);   // the mouth line
     return sdMax(d, -y, 0.002); };
   // z bounds +-80 mm for BOTH kinds: the pectoral fins reach 68 mm and the hammer's ends 58 mm (+-52 cut them open)
