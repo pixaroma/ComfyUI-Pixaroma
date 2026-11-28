@@ -9356,7 +9356,7 @@ function motoMesh(P) {
     const sa = whV(-0.1, 0.36, z * 0.1); rod(sa, past(sa, whV(-ax, R, z * 0.1), 0.03), 0.024);   // the swingarm, past the axle
     rod(whV(-0.34, 0.86, z * 0.11), whV(-0.56, 0.322, z * 0.1), 0.022);   // a rear shock: up into the seat, down onto the swingarm
     rod(whV(-0.14, 0.33, z * 0.1), whV(-0.14, 0.33, z * 0.21), 0.012);   // a footpeg out of the engine
-    rod(whV(0.48, 0.93, z * 0.09), whV(0.6, 0.94, z * 0.07), 0.01);   // a headlight bracket: the lower clamp to the lamp
+    rod(whV(0.48, 0.945, z * 0.09), whV(0.6, 0.94, z * 0.07), 0.01);   // a headlight bracket: the lower clamp to the lamp
     const fs = whV(ax + (R + 0.025) * Math.cos(1.6), R + (R + 0.025) * Math.sin(1.6), z * 0.1), tf = (top.y - fs.y) / (top.y - bot.y);
     rod(fs, whV(top.x + (bot.x - top.x) * tf, fs.y, z * 0.1), 0.009);   // a front fender stay into the fork leg
     rod(whV(-ax, R + R + 0.025, z * 0.07), whV(cafe ? -0.5 : -0.66, cafe ? 0.9 : 0.85, z * 0.07), 0.01); }   // a rear fender stay up into the tail (the hump: past its rounded corner)
@@ -9364,7 +9364,7 @@ function motoMesh(P) {
   for (const dy of [-0.03, 0.065]) add(sfBox(0.08, 0.045, 0.26, HD.x, HD.y + dy, 0, 'label', 0.008));
   rod(HD.clone().add(whV(0, -0.05, 0)), HD.clone().add(whV(0, 0.08, 0)), 0.02);
   add(gaTube([HD, whV(0.1, 0.86, 0), whV(-0.36, 0.81, 0), whV(-0.62, 0.82, 0)], () => 0.03, 12, COL.label, 30));   // the backbone, under the seat
-  add(gaTube([whV(0.47, 0.93, 0), whV(0.25, 0.4, 0), whV(0.02, 0.22, 0), whV(-0.18, 0.28, 0)], () => 0.026, 12, COL.label, 30));   // the down tube under the engine
+  add(gaTube([whV(0.47, 0.945, 0), whV(0.25, 0.4, 0), whV(0.02, 0.22, 0), whV(-0.18, 0.28, 0)], () => 0.026, 12, COL.label, 30));   // the down tube under the engine
   // the engine: a block, a cylinder leaning forward with cooling fins
   add(sfBox(0.4, 0.26, 0.26, -0.04, 0.23, 0, 'label', 0.03));   // (0.34 x 0.2 left a big empty frame under the tank; sfBox's y = its BOTTOM)
   // a round barrel with round fins (each fin disc's centre vertex lies inside the barrel: flat plates wider than the block
