@@ -12010,6 +12010,39 @@ function bongosMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// YARN BALL (REAL size: a hand-wound ball of worsted wool 9 cm across, the yarn 4.4 mm thick; straight knitting
+// needles 33 cm long, 5 mm thick, a 13 mm knob at the end): the ball is bands of parallel strands round a core, seven
+// winding directions, the first passing under the ball so it rests on a strand; the loose end trails on the table (its
+// centreline held at the yarn's radius, props.md 7c ff). The needles are stuck through the ball's top in an X (11 mm
+// apart in height where they cross), lie beside it (each tilted so its knob and its shaft both touch), or are left out
+const YRN_ZONES = 'Zones colours: yellow = the yarn, blue = the knitting needles.';
+const YRN_DEF = { needles: 'through', size: 'big' };
+const YRN_PRESETS = [['Yarn ball with knitting needles', {}], ['Yarn ball, needles beside it', { needles: 'beside' }], ['Small yarn ball', { needles: 'none', size: 'small' }]];
+const YRN_TABS = [{ id: 'shape', name: 'Yarn', rows: [{ k: 'needles', l: 'Needles', type: 'choice', opts: [['through', 'Stuck in'], ['beside', 'Beside'], ['none', 'None']] }, { k: 'size', l: 'Ball', type: 'choice', opts: [['big', 'Big (9 cm)'], ['small', 'Small (6.5 cm)']] }] }];
+const yarnWords = P => `A ball of wool yarn${P.needles === 'through' ? ' with two knitting needles stuck through it' : P.needles === 'beside' ? ' with two knitting needles lying beside it' : ''}, its loose end trailing on the table.`;
+function yarnMesh(P) {
+  const R = P.size === 'small' ? 0.0325 : 0.045, tr = 0.0022, C = new THREE.Vector3(0, R + tr, 0), parts = { label: [], glass: [] }, z0 = new THREE.Vector3(0, 0, 1);
+  const axes = [[1, 0, 0], [0, 0.3, 1], [0.7, 0.7, 0.2], [-0.6, 0.5, 0.6], [0.3, -0.4, 0.85], [0.8, -0.2, -0.55], [0.1, 0.95, -0.3]];
+  // each band a little deeper than the one before (all on one sphere they crossed everywhere and read as a woven net):
+  // the later bands show only where the earlier ones leave gaps, like the layers of a wound ball; band 0 is outermost
+  axes.forEach((a, gi) => { const q = new THREE.Quaternion().setFromUnitVectors(z0, new THREE.Vector3(...a).normalize()), Rg = R - gi * 0.35 * tr;
+    for (let j = -4; j <= 4; j++) { const d = j * 2 * tr * 0.92; parts.label.push(new THREE.TorusGeometry(Math.sqrt(Rg * Rg - d * d), tr, 5, 48).rotateZ(j * 0.7 + gi).translate(0, 0, d).applyQuaternion(q).translate(C.x, C.y, C.z)); } });   // a band of 9 strands, their centrelines on the sphere Rg
+  parts.label.push(new THREE.SphereGeometry(R - (axes.length - 1) * 0.35 * tr - 0.4 * tr, 32, 20).translate(C.x, C.y, C.z));   // the core under the deepest band
+  const dir = new THREE.Vector3(0.55, -0.55, 0.62).normalize(), raw = new THREE.CatmullRomCurve3([C.clone().addScaledVector(dir, R - tr), new THREE.Vector3(1.15 * R, tr, 0.75 * R), new THREE.Vector3(1.6 * R, tr, 1.15 * R), new THREE.Vector3(2.05 * R, tr, 0.9 * R), new THREE.Vector3(2.5 * R, tr, 1.3 * R)]);
+  const tail = new THREE.CatmullRomCurve3(raw.getPoints(120).map(p => new THREE.Vector3(p.x, Math.max(p.y, tr), p.z)));   // the loose end, its centreline held at the yarn's radius
+  const te = tail.getPoint(1); parts.label.push(new THREE.TubeGeometry(tail, 160, tr, 6, false), new THREE.SphereGeometry(tr, 8, 6).translate(te.x, te.y, te.z));   // the tube and a round end (open, it showed a hollow ring)
+  const L = 0.33, rn = 0.0025, rk = 0.0065, lt = 0.015;
+  const needle = () => { const pr = [[0, 0], [rn, lt], [rn, L - 0.006], [rk, L - 0.006], [rk, L - 0.002], [0.005, L], [0, L]], out = [];
+    for (let i = 0; i < pr.length; i++) { const a = pr[i], b = pr[(i + 1) % pr.length]; if (a[0] < 1e-6 && b[0] < 1e-6) continue; out.push(new THREE.LatheGeometry([new THREE.Vector2(...a), new THREE.Vector2(...b)], 16)); }
+    return tcMerge(out).rotateZ(-Math.PI / 2); };   // along +x: the tip at x 0, the knob at x L
+  if (P.needles === 'through') for (const [qy, ph] of [[0.45, 0.35], [0.2, -0.35]]) {   // through the ball's top, tips 2 cm out the far side
+    const th = 0.42, d = new THREE.Vector3(Math.cos(th) * Math.cos(ph), -Math.sin(th), Math.cos(th) * Math.sin(ph)), Q = C.clone().add(new THREE.Vector3(0, qy * R, 0)), w = Q.clone().sub(C), s = -w.dot(d) + Math.sqrt(w.dot(d) ** 2 - w.lengthSq() + R * R) + 0.02, T = Q.clone().addScaledVector(d, s);
+    parts.glass.push(needle().applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(-1, 0, 0), d)).translate(T.x, T.y, T.z)); }
+  if (P.needles === 'beside') { const xa = L - 0.006, al = Math.asin((rk - rn) / (xa - lt));   // the knob's inner edge and the shaft's start both on the table
+    for (const z of [-1.35 * R - 0.012, -1.35 * R - 0.03]) parts.glass.push(needle().rotateZ(al).translate(-0.18, rn * Math.cos(al) - lt * Math.sin(al), z).rotateY(0.12)); }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -25003,6 +25036,7 @@ const PROPS = {
   chopsticks: mkShape('chopsticks', CHP_DEF, CHP_PRESETS, CHP_TABS, chopsticksMesh, meshExtent(chopsticksMesh), chopsticksWords, () => false, CHP_ZONES),
   xylophone: mkShape('xylophone', XYL_DEF, XYL_PRESETS, XYL_TABS, xylophoneMesh, meshExtent(xylophoneMesh), xylophoneWords, () => false, XYL_ZONES),
   bongos: mkShape('bongos', BNG_DEF, BNG_PRESETS, BNG_TABS, bongosMesh, meshExtent(bongosMesh), bongosWords, () => false, BNG_ZONES),
+  yarn: mkShape('yarn ball', YRN_DEF, YRN_PRESETS, YRN_TABS, yarnMesh, meshExtent(yarnMesh), yarnWords, () => false, YRN_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25585,6 +25619,7 @@ TAGS.glue = 'glue glue stick bottle adhesive paste craft school stationery offic
 TAGS.chopsticks = 'chopsticks chopstick rest japanese chinese asian sushi rice noodles dinner';
 TAGS.xylophone = 'xylophone glockenspiel marimba percussion instrument toy music mallets kids';
 TAGS.bongos = 'bongos bongo drums hand drum percussion latin cuban salsa music instrument pair';
+TAGS.yarn = 'yarn ball wool knitting needles crochet skein thread craft hobby cozy grandma';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -25773,7 +25808,7 @@ const CATS = [
   { id: 'fishing', grp: 'story', name: 'Fishing', note: 'A rod on a rod pod, a tackle box, a keepnet, a cool box and a fishing stool.', props: [
     ['fishingrod', 'Fishing rod', 'live'], ['tacklebox', 'Tackle box', 'live'], ['keepnet', 'Keepnet', 'live'], ['cooler', 'Cool box', 'live'], ['fishingstool', 'Fishing stool', 'live']] },
   { id: 'tailor', grp: 'story', name: 'Tailor shop', note: 'A sewing machine, a dress form, a thread rack, a clothes rail and a cutting table.', props: [
-    ['sewingmachine', 'Sewing machine', 'live'], ['dressform', 'Dress form', 'live'], ['threadrack', 'Thread rack', 'live'], ['clothesrail', 'Clothes rail', 'live'], ['cuttingtable', 'Cutting table', 'live'], ['spinningwheel', 'Spinning wheel', 'live'], ['spool', 'Thread spool', 'live']] },
+    ['sewingmachine', 'Sewing machine', 'live'], ['dressform', 'Dress form', 'live'], ['threadrack', 'Thread rack', 'live'], ['clothesrail', 'Clothes rail', 'live'], ['cuttingtable', 'Cutting table', 'live'], ['spinningwheel', 'Spinning wheel', 'live'], ['spool', 'Thread spool', 'live'], ['yarn', 'Yarn ball', 'live']] },
   { id: 'observatory', grp: 'story', name: 'Observatory', note: 'A telescope, an orrery, a celestial globe, an astrolabe, a meteorite and a landed flying saucer.', props: [
     ['telescope', 'Telescope', 'live'], ['orrery', 'Orrery', 'live'], ['celestialglobe', 'Celestial globe', 'live'], ['astrolabe', 'Astrolabe', 'live'], ['meteorite', 'Meteorite', 'live'], ['binoculars', 'Binoculars', 'live'], ['satellite', 'Satellite', 'live'], ['ufo', 'Flying saucer', 'live']] },
   { id: 'pottery', grp: 'story', name: 'Pottery studio', note: 'A pottery wheel, a kiln, clay pots, a wedging table and a ware rack.', props: [
