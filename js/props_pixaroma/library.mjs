@@ -11938,7 +11938,7 @@ const CHP_TABS = [{ id: 'shape', name: 'Chopsticks', rows: [{ k: 'kind', l: 'Kin
 const chopsticksWords = P => `A pair of ${P.kind === 'chinese' ? 'long blunt Chinese' : 'pointed Japanese'} wooden chopsticks${P.rest === 'yes' ? ' resting on a small ceramic chopstick rest' : ' lying side by side'}.`;
 function chopsticksMesh(P) {
   const jp = P.kind !== 'chinese', L = jp ? 0.23 : 0.27, cT = 0.0036 / Math.cos(Math.PI / 8), cB = (jp ? 0.0012 : 0.002) / Math.cos(Math.PI / 8);   // octagon circumradii from the inradii
-  const rT = cT * Math.cos(Math.PI / 8), rB = cB * Math.cos(Math.PI / 8), stick = () => new THREE.CylinderGeometry(cT, cB, L, 8).rotateY(Math.PI / 8).rotateZ(-Math.PI / 2).translate(L / 2, 0, 0);   // a flat face down, thick end at x 0
+  const rT = cT * Math.cos(Math.PI / 8), rB = cB * Math.cos(Math.PI / 8), stick = () => new THREE.CylinderGeometry(cB, cT, L, 8).rotateY(Math.PI / 8).rotateZ(-Math.PI / 2).translate(L / 2, 0, 0);   // a flat face down, thick end at x 0 (rotateZ(-pi/2) sends the cylinder's top, radius cB, to x = L)
   const g = new THREE.Group(), sticks = [], rest = P.rest === 'yes', xr = 0.05, hr = 0.009;
   // the stick's lower line in its own frame: y = low(x); turned by -al about z a point goes to y' = -x sin al + y cos al.
   // On the rest: the underside must climb C (the rest's top less 0.3 mm) from the tip (x L) to xr: A sin al + B cos al
