@@ -9386,7 +9386,8 @@ function motoMesh(P) {
       add(tagMesh(new THREE.SphereGeometry(1, 18, 12).scale(0.012, 0.045, 0.06).translate(mt.x, mt.y + 0.02, mt.z), 'glass')); } }   // a mirror
   // the round headlight
   const hl = new THREE.CylinderGeometry(0.095, 0.085, 0.1, 32).rotateZ(Math.PI / 2).translate(HD.x + 0.14, HD.y - 0.02, 0); add(tagMesh(hl, 'label'));
-  add(tagMesh(new THREE.SphereGeometry(0.094, 32, 12, 0, Math.PI * 2, 0, 0.6).rotateZ(-Math.PI / 2).translate(HD.x + 0.1, HD.y - 0.02, 0), 'glass'));
+  // the lens: a shallow dome whose rim sits on the face's edge (r66: a 0.094 cap left a 2.7 cm glass nub in a metal face)
+  add(tagMesh(new THREE.SphereGeometry(0.16, 32, 12, 0, Math.PI * 2, 0, 0.56).rotateZ(-Math.PI / 2).translate(HD.x + 0.0545, HD.y - 0.02, 0), 'glass'));
   // the front fender, the rear hugger
   const band = (cx, a0, a1, w) => { const pts = []; for (let k = 0; k <= 30; k++) { const a = a0 + (a1 - a0) * k / 30; pts.push(whV(cx + (R + 0.025) * Math.cos(a), R + (R + 0.025) * Math.sin(a), 0)); } add(weBand(pts, w, 0.004, whV(0, 0, 1), COL.cap)); };
   band(ax, 0.25, 2.0, 0.2); band(-ax, 0.9, 2.4, 0.15);   // (the front one as wide as the fork, which holds it)
