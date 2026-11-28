@@ -19648,7 +19648,9 @@ function horseGeo(pony) {
   // the unicorn's horn base: ON the forehead, the horn pointing up and forward
   const hd = V3(0.5, 0.86, 0).normalize(), h0 = at(0.082, 0.15); let a = 0, b = 0.04;
   for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(h0.x + hd.x * m, h0.y + hd.y * m, 0) < 0) a = m; else b = m; }
-  return (EQUINE_GEO[key] = { body, eyes, hornAt: h0.clone().addScaledVector(hd, a - 0.0018), hornDir: hd });
+  // the horn sunk 3.2 mm: its open base ring is tilted to the face and ridged, so at 1.8 mm part of it stood 0.36 mm
+  // off the head (a hairline gap, r53; measured with the scratchpad ring_probe.mjs)
+  return (EQUINE_GEO[key] = { body, eyes, hornAt: h0.clone().addScaledVector(hd, a - 0.0032), hornDir: hd });
 }
 // the unicorn's horn: a lathe 30 mm long, r 3.8 mm at the base to a point, with a two-start spiral ridge
 function unicornHorn(base, dir) {
