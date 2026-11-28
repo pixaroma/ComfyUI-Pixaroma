@@ -20423,7 +20423,8 @@ function rhinoGeo() {
   const body = sdNets(f, [-0.086, -0.004, -0.044], [0.138, 0.104, 0.044], 0.002), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), z = Math.abs(z0), q = parts(x, y, z, z0), m = Math.min(q.body, q.head, q.horn, q.legs);
     let k = COL.glass;
-    if (q.legs <= m + 1e-9 && y < 0.008 && Math.abs(x) > 0.049) k = COL.label;   // the toenails (the toes' fronts)
+    // the toenails: 7 mm ahead of each foot's own axis (|x| > 0.049 painted the HIND feet's heels, r58)
+    if (q.legs <= m + 1e-9 && y < 0.008 && (x > 0 ? x - 0.042 : x + 0.045) > 0.007) k = COL.label;
     else if (q.horn <= m + 1e-9) k = COL.label;   // the horns (their own part: a region gate leaked onto the face)
     else if (q.body <= m + 1e-9 && x < -0.073 && y < 0.05) k = COL.cap;   // the tail tuft
     col.set([k.r, k.g, k.b], i * 3); }
