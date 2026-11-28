@@ -10712,6 +10712,57 @@ function crslMesh(P) {
   }
   return centreGroup(new THREE.Group().add(g));
 }
+// BUST (REAL size, a classical marble bust 63 cm tall, facing +z: a turned round socle, a chest cut flat at its bottom
+// (an upper half-ellipsoid with a flat underside resting on the socle), the neck, an egg-shaped head with a forward chin,
+// a brow ridge, closed eyelids, a nose, lips and ears, and the hair as a larger ellipsoid set back and up so the face shows)
+const BUST_ZONES = 'Zones colours: red = the head, neck and chest, yellow = the hair, green = the socle.';
+const BUST_DEF = {};
+const BUST_PRESETS = [['Classical bust', {}]];
+const BUST_TABS = [{ id: 'shape', name: 'Bust', rows: [] }];
+const bustWords = () => 'A classical marble bust of a young man on a round socle: head, neck and shoulders cut at the upper arms, blank eyes, short curly hair.';
+// The head is ONE sphere sculpted in place: an egg (x 7.7, y 11.5, z 9.8 cm half sizes) whose jaw narrows and whose lower
+// face is pulled forward to the chin, then the face's features as smooth bumps and dents along the direction: the nose
+// ridge growing to its tip, the nostrils, the eye sockets, brow, cheekbones, lips, mouth line and chin. Hair = curls
+// (small spheres, one mesh) over the cranium above a hairline that is high at the front and low at the nape.
+const bustSS = (a, b, t) => { const u = Math.min(1, Math.max(0, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
+function bustSurf(dx, dy, dz) {   // a unit direction -> the head's surface point (head centre at 0)
+  const low = bustSS(0.05, -0.95, dy), x = dx * 0.077 * (1 - 0.2 * low * low), y = dy * 0.115;
+  let z = dz * (dz > 0 ? 0.098 : 0.104) + (dz > 0 ? dz * 0.045 * low * low : 0);
+  const G = (cx, cy, sx, sy) => Math.exp(-((x - cx) ** 2) / (2 * sx * sx) - ((y - cy) ** 2) / (2 * sy * sy)), ax = Math.abs(x);
+  const tn = Math.min(1, Math.max(0, (0.012 - y) / 0.045));
+  let nose = (0.004 + 0.017 * Math.pow(tn, 1.4)) * Math.exp(-(x * x) / (2 * (0.006 + 0.006 * tn) ** 2));
+  if (y < -0.033) nose *= Math.exp(-(((y + 0.033) / 0.007) ** 2)); if (y > 0.012) nose *= Math.exp(-(((y - 0.012) / 0.008) ** 2));
+  const d = nose + 0.006 * G(0.013, -0.038, 0.006, 0.005) + 0.006 * G(-0.013, -0.038, 0.006, 0.005)   // the nose, the nostrils
+    - 0.010 * (G(0.031, 0.003, 0.013, 0.009) + G(-0.031, 0.003, 0.013, 0.009))   // the eye sockets
+    + 0.004 * Math.exp(-((ax - 0.03) ** 2) / (2 * 0.02 * 0.02) - ((y - 0.021) ** 2) / (2 * 0.007 * 0.007))   // the brow
+    + 0.005 * (G(0.048, -0.018, 0.016, 0.012) + G(-0.048, -0.018, 0.016, 0.012))   // the cheekbones
+    + 0.0045 * G(0, -0.056, 0.016, 0.0045) + 0.005 * G(0, -0.068, 0.014, 0.005) - 0.003 * G(0, -0.062, 0.019, 0.0018)   // the lips and the line between
+    - 0.002 * (G(0.02, -0.062, 0.004, 0.004) + G(-0.02, -0.062, 0.004, 0.004)) + 0.004 * G(0, -0.093, 0.02, 0.012);   // the mouth's corners, the chin
+  z += d * bustSS(0.35, 0.8, dz);
+  return [x, y, z]; }
+function bustMesh() {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, hc = [0, 0.47, 0.005];   // the head's centre
+  add(tagMesh(new THREE.LatheGeometry([[0.001, 0], [0.11, 0], [0.11, 0.025], [0.085, 0.045], [0.06, 0.09], [0.075, 0.125], [0.095, 0.15], [0.001, 0.15]].map(([r, y]) => new THREE.Vector2(r, y)), 48), 'foot'));   // the socle
+  const torso = ofLoft(60, t => { const x = 0.2 * Math.sin((2 * t - 1) * Math.PI / 2), u = Math.abs(x) / 0.2, e = u > 0.8 ? Math.sqrt(Math.max(0, 1 - ((u - 0.8) / 0.2) ** 2)) : 1;   // rows packed toward the shoulder ends
+    const yt = u < 0.7 ? 0.35 - 0.065 * Math.pow(u / 0.7, 1.2) : 0.285 - 0.05 * ((u - 0.7) / 0.3) ** 2, yb = 0.145 + 0.04 * u * u, h = (yt - yb) * (1 - e) * 0.5;
+    return [x, (0.1 - 0.035 * Math.pow(u, 1.5)) * e, yb + h, yt - h, 0.06]; }, COL.cap, 48);   // the chest and shoulders: the trapezius sloping from the neck, the shoulders rounding off as deltoids, the bottom cut curving up from 5 mm into the socle's top
+  torso.geometry.translate(0, 0, 0.012); add(torso);
+  add(tagMesh(new THREE.CylinderGeometry(0.05, 0.056, 0.16, 28).translate(0, 0.37, -0.005), 'cap'));   // the neck, from inside the chest into the head
+  const head = new THREE.SphereGeometry(1, 96, 72).rotateY(-Math.PI / 2), hp = head.attributes.position, v = new THREE.Vector3();   // its seam turned to the back
+  for (let i = 0; i < hp.count; i++) { v.fromBufferAttribute(hp, i); const [x, y, z] = bustSurf(v.x, v.y, v.z); hp.setXYZ(i, x + hc[0], y + hc[1], z + hc[2]); }
+  head.computeVertexNormals(); add(tagMesh(head, 'cap'));
+  for (const s of [-1, 1]) { const [, , zs] = bustSurf(...new THREE.Vector3(s * 0.4, 0.026, 0.92).normalize().toArray());
+    let best = null; for (let i = 0; i < hp.count; i++) { const px = hp.getX(i) - hc[0], py = hp.getY(i) - hc[1], pz = hp.getZ(i) - hc[2]; if (pz > 0.03) { const e = (px - s * 0.031) ** 2 + (py - 0.003) ** 2; if (!best || e < best[0]) best = [e, pz]; } }
+    add(tagMesh(new THREE.SphereGeometry(0.0125, 20, 14).translate(s * 0.031 + hc[0], 0.003 + hc[1], (best ? best[1] : zs) - 0.0035 + hc[2]), 'cap'));   // the eyeball, its front about level with the face round the socket
+    add(tagMesh(new THREE.SphereGeometry(1, 16, 12).scale(0.009, 0.03, 0.017).translate(s * 0.075 + hc[0], -0.012 + hc[1], -0.01 + hc[2]), 'cap')); }   // the ears, 7 mm out of the head's sides
+  const curls = [], N = 700;
+  for (let i = 0; i < N; i++) { const dy = 1 - 2 * (i + 0.5) / N, rr = Math.sqrt(1 - dy * dy), f = i * 2.39996, dx = rr * Math.cos(f), dz = rr * Math.sin(f);
+    if (dy <= 0.2 + 0.35 * bustSS(0.3, 0.9, dz) - 0.65 * bustSS(-0.2, -0.8, dz)) continue;   // the hairline: high at the front, above the ears at the sides, low at the nape
+    const [x, y, z] = bustSurf(dx, dy, dz), h = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
+    curls.push(new THREE.SphereGeometry(0.0095 + 0.003 * h, 10, 7).translate(x - 0.003 * dx + hc[0], y - 0.003 * dy + hc[1], z - 0.003 * dz + hc[2])); }   // a curl, centred 3 mm under the surface
+  add(tagMesh(tcMerge(curls), 'label'));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -23685,6 +23736,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  bust: mkShape('bust', BUST_DEF, BUST_PRESETS, BUST_TABS, bustMesh, meshExtent(bustMesh), bustWords, () => false, BUST_ZONES),
   carousel: mkShape('carousel', CRSL_DEF, CRSL_PRESETS, CRSL_TABS, crslMesh, meshExtent(crslMesh), crslWords, () => false, CRSL_ZONES),
   ferriswheel: mkShape('ferriswheel', FW_DEF, FW_PRESETS, FW_TABS, fwMesh, meshExtent(fwMesh), fwWords, () => false, FW_ZONES),
   birdbath: mkShape('birdbath', BB_DEF, BB_PRESETS, BB_TABS, bbMesh, meshExtent(bbMesh), bbWords, () => false, BB_ZONES),
@@ -24131,6 +24183,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  bust: 'bust statue bust marble head sculpture classical roman greek museum portrait plaster',
   carousel: 'carousel merry-go-round merry go round roundabout carrousel horses fairground funfair amusement park ride carnival',
   ferriswheel: 'ferris wheel big wheel observation wheel fairground funfair amusement park fair ride carnival',
   birdbath: 'birdbath bird bath garden stone pedestal bowl water yard ornament bird',
@@ -24339,8 +24392,8 @@ const CATS = [
     ['stall', 'Market stall', 'live'], ['fruitcrate', 'Fruit crate', 'live'], ['springscale', 'Hanging scale', 'live'], ['wicker', 'Wicker basket', 'live'], ['grainsack', 'Sack of grain', 'live']] },
   { id: 'school', grp: 'story', name: 'School', note: 'A globe, an abacus, a school desk, a lectern and a brass hand bell.', props: [
     ['globe', 'Globe', 'live'], ['abacus', 'Abacus', 'live'], ['schooldesk', 'School desk', 'live'], ['lectern', 'Lectern', 'live'], ['handbell', 'Hand bell', 'live']] },
-  { id: 'museum', grp: 'story', name: 'Museum', note: 'Velvet-rope stanchions, a glass display case, an amphora, a gallery bench and a sculpture on a plinth.', props: [
-    ['stanchion', 'Stanchions', 'live'], ['vitrine', 'Display case', 'live'], ['amphora', 'Amphora', 'live'], ['gallerybench', 'Gallery bench', 'live'], ['sculpture', 'Sculpture', 'live']] },
+  { id: 'museum', grp: 'story', name: 'Museum', note: 'Velvet-rope stanchions, a glass display case, an amphora, a gallery bench, a sculpture on a plinth and a marble bust.', props: [
+    ['stanchion', 'Stanchions', 'live'], ['vitrine', 'Display case', 'live'], ['amphora', 'Amphora', 'live'], ['gallerybench', 'Gallery bench', 'live'], ['sculpture', 'Sculpture', 'live'], ['bust', 'Bust', 'live']] },
   { id: 'apiary', grp: 'story', name: 'Beekeeping', note: 'A beehive or straw skep, a bee smoker, a honey extractor, honey jars and a hive frame of comb.', props: [
     ['beehive', 'Beehive', 'live'], ['smoker', 'Bee smoker', 'live'], ['extractor', 'Honey extractor', 'live'], ['honeyjar', 'Honey jars', 'live'], ['hiveframe', 'Hive frame', 'live']] },
   { id: 'weather', grp: 'story', name: 'Weather station', note: 'An anemometer mast, a rain gauge, a weathervane, a Stevenson screen and a sunshine recorder.', props: [
