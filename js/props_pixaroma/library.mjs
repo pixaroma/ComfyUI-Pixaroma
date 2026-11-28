@@ -12005,8 +12005,8 @@ function bongosMesh(P) {
       for (let k = 0; k < n; k++) { const a = (k + 0.5) * 2 * Math.PI / n; parts.glass.push(radial(new THREE.SphereGeometry(0.0022, 10, 8).scale(0.5, 1, 1), a, r(yt) + 0.0008, yt, cx)); } } };   // the tacks, half in the skin
   const rM = 0.092, rH = 0.1095, gap = 0.012, cM = -(rM + 0.005 + gap / 2), cH = rH + 0.005 + gap / 2;
   drum(cM, rM); drum(cH, rH);
-  const yb = 0.06, rAt = (rt, y) => 0.85 * rt + 0.15 * rt * y / H, x0 = cM + rAt(rM, yb) - 0.003, x1 = cH - rAt(rH, yb) + 0.003;
-  parts.cap.push(sfBox(x1 - x0, 0.055, 0.045, (x0 + x1) / 2, yb, 0, 'cap', 0.004).geometry);   // the block, 3 mm into each shell at its bottom (6.7 at its top, inside the 7 mm wall)
+  const yb = 0.06, rAt = (rt, y) => 0.85 * rt + 0.15 * rt * y / H, x0 = cM + rAt(rM, yb + 0.051) - 0.0065, x1 = cH - rAt(rH, yb + 0.051) + 0.0065;
+  parts.cap.push(sfBox(x1 - x0, 0.055, 0.04, (x0 + x1) / 2, yb, 0, 'cap', 0.004).geometry);   // the block: its flat ends 6.5 mm into each shell at their top (the shells flare, so less lower down: 0.5 mm at the big drum's bottom corners), never through the 7 mm wall
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
