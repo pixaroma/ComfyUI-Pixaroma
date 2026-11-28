@@ -194,6 +194,9 @@ function live(st) {
 }
 /** A finished change: one undo step, everything shown again. opts.refit: frame the scene again (zoom 1). */
 function commit(st, opts = {}) {
+  // a run of arrow presses still waiting for its timer becomes its OWN step first (review 11: a commit within 450 ms
+  // of an arrow pushed the run's end and then its start, so the second Ctrl+Z went forward again)
+  if (E.nudgeFrom) flushNudge();
   E.sliderBase = null;   // a slider drag that ended on its start value fires no change: its base must not outlive it
   const prev = JSON.stringify(E.st);
   let next = normalize(st);
@@ -394,6 +397,7 @@ function installView() {
   view.addEventListener("pointerdown", (e) => {
     if (e.button !== 0 && e.button !== 2) return;
     e.preventDefault();
+    flushNudge();   // arrow presses before this drag are their own undo step
     view.focus({ preventScroll: true });
     E.hint.classList.add("gone");
     const st = E.st;
@@ -500,6 +504,7 @@ const NUDGE = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDo
 function nudge(key, big, turn) {
   const [sx, sy] = NUDGE[key];
   if (turn && !sx) return;
+  stopGlide(true);   // a preset glide still running ends first (its own undo step)
   const sc0 = sceneFor(E.st), hold = cameraFor(sc0, E.st.cam, E.st.w / E.st.h, E.st.shadow);
   const st = clone(E.st), o = st.objects[st.sel];
   if (turn) placeObject(st, st.sel, { turn: ((Math.round((o.turn || 0) + sx * (big ? 45 : 15)) % 360) + 360) % 360 }, E.mine);

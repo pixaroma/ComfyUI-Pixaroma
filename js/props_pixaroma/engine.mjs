@@ -263,6 +263,38 @@ export function topAt(group, x, z) {
   return h ? h.point.y : null;
 }
 
+// Built prop meshes kept for stackInfo (review 11: in a scene with anything stacked, every move / drag frame built
+// every prop 2-4 times just to read heights: 75-150 ms a move with 8 props). A cached mesh is only ever CLONED (the
+// clones share its geometry and are dropped, never disposed); the cache owns the geometry and frees it on eviction.
+const _meshCache = new Map();
+function cachedMesh(o, mine) {
+  const pr = LIB.PROPS[o.id] || LIB.PROPS.bottle, P = propValues(o, mine), key = `${o.id}|${JSON.stringify(P)}`;
+  let g = _meshCache.get(key);
+  if (g) _meshCache.delete(key);
+  else { try { g = pr.mesh(P); } catch (e) { g = new THREE.Group(); } }
+  _meshCache.set(key, g);   // most recent last
+  // 24 > the 8 props of one state, so a call never evicts a mesh it is still using
+  if (_meshCache.size > 24) { const k0 = _meshCache.keys().next().value; disposeTree(_meshCache.get(k0)); _meshCache.delete(k0); }
+  return { g: g.clone(), pr };
+}
+/** Each object's height range [bottom, top] and what it really stands on (-1 = the floor), placed exactly as
+ *  buildScene places them, from the cached meshes. */
+export function stackInfo(st, mine = null) {
+  const T = THREE;
+  const hs = st.objects.map((o) => { const { g, pr } = cachedMesh(o, mine), h = new T.Group(); h.add(g);
+    h.position.set(o.x, o.y || 0, o.z); h.rotation.y = (o.turn || 0) * Math.PI / 180; h.scale.setScalar((o.scale || 1) * (pr.real || 1)); return h; });
+  const on = st.objects.map(() => -1);
+  for (const i of supportOrder(st.objects)) {
+    const j = supportOf(st.objects, i);
+    if (j < 0) continue;
+    const y = topAt(hs[j], st.objects[i].x, st.objects[i].z);
+    if (y === null) { hs[i].position.y = 0; continue; }
+    hs[i].position.y = y; on[i] = j;
+  }
+  const rng = hs.map((h) => { h.updateMatrixWorld(true); const b = new T.Box3().setFromObject(h, true); return b.isEmpty() ? [0, 0] : [b.min.y, b.max.y]; });
+  return { rng, on };
+}
+
 /** Build a state's objects into one group: { root, pts (the fit's sample points), box, key, objs }. A prop that stands
  *  on another (object.on = its index) sits on that prop's top under its own centre (11-28: a perfume on a podium, a cup
  *  on a table); objs[i].on says which it really stands on (-1 when its centre is not over it: then it is on the floor). */

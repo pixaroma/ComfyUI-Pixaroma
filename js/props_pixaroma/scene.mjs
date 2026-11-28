@@ -6,7 +6,7 @@
 // separates them is the smallest overlap over every edge normal. Adding an object puts it to the right of the scene,
 // a moved / turned / resized object is pushed out of the others along that minimum push, a few rounds, so it slides
 // round them instead of going through.
-import { THREE, LIB, buildScene, propValues, supportOf, disposeTree } from "./engine.mjs";
+import { THREE, LIB, buildScene, propValues, supportOf, disposeTree, stackInfo } from "./engine.mjs";
 
 const GAP = 0.04;   // metres kept between two props
 
@@ -102,14 +102,7 @@ export function dependents(st, i) {
   }
   return out;
 }
-/** Each object's height range [bottom, top] and what it really stands on, from one build of the scene. */
-function stackInfo(st, mine) {
-  const sc = buildScene(st, mine), T = THREE;
-  const rng = sc.root.children.map((h) => { const b = new T.Box3().setFromObject(h, true); return b.isEmpty() ? [0, 0] : [b.min.y, b.max.y]; });
-  const on = sc.objs.map((o) => o.on);
-  disposeTree(sc.root);
-  return { rng, on };
-}
+// stackInfo (heights + what each prop really stands on) lives in engine.mjs next to buildScene, on cached meshes
 const _round4 = (v) => Math.round(v * 1e4) / 1e4;
 /** Move object i (and everything standing on it, the same way) by dx, dz. */
 function shift(st, i, dx, dz, deps) {
@@ -124,6 +117,11 @@ export function settleObject(st, i, mine) {
   const o = st.objects[i];
   const stacked = st.objects.some((_, k) => supportOf(st.objects, k) >= 0);
   const info = stacked ? stackInfo(st, mine) : null;
+  // review 11: a prop standing on i whose top no longer holds it (a narrower prop picked for i, i's top made smaller)
+  // is drawn on the floor: it stops standing on i, and is settled on the floor below
+  const fell = [];
+  if (info) for (const k of dependents(st, i)) if (supportOf(st.objects, k) >= 0 && info.on[k] < 0) { st.objects[k].on = -1; fell.push(k); }
+  for (const k of fell) settleObject(st, k, mine);   // the fallen prop moves clear, not the prop the user just changed
   const sup = supporters(st, i), dep = dependents(st, i);
   const apart = (j) => {
     if (sup.has(j) || dep.has(j)) return true;
@@ -131,7 +129,7 @@ export function settleObject(st, i, mine) {
     const a = info.rng[i], b = info.rng[j];
     return a[1] <= b[0] + 1e-4 || b[1] <= a[0] + 1e-4;
   };
-  let moved = false;
+  let moved = fell.length > 0;
   for (let round = 0; round < 12; round++) {
     const A = footprint(o, mine);
     let any = false;
