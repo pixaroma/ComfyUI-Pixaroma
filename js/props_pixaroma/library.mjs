@@ -20013,6 +20013,78 @@ function mouseMesh(P) {
   if (P.cheese === 'yes') g.add(tagMesh(G.cheese.clone(), 'label'));
   g.rotation.y = -0.6; return centreGroup(new THREE.Group().add(g));
 }
+// CROCODILE (a figurine 27 cm long lying on the floor, facing +x; or an ALLIGATOR: a broader, rounder snout): one
+// field: a flat wide body, the skull with eye bumps and a long flat snout (a round cone squashed 1.7 x in height, its
+// distance divided by 1.7 so it stays a lower bound), a nostril bump, a throat down to the floor, four splayed legs on
+// flat feet with toes, a long tail resampled along a curve (exact round cones), rows of armour bumps on the back (a
+// cosine grid fading out below the top). Teeth = small cones on the snout's sides (found by bisection), upper ones
+// pointing down and lower ones up, interlocking along the closed mouth
+const CROC_ZONES = 'Zones colours: blue = the skin, yellow = the pale belly and throat, red = the teeth, purple = the eyes.';
+const CROC_DEF = { kind: 'crocodile' };
+const CROC_PRESETS = [['Crocodile', {}], ['Alligator', { kind: 'alligator' }]];
+const CROC_TABS = [{ id: 'shape', name: 'Crocodile', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['crocodile', 'Crocodile (narrow snout)'], ['alligator', 'Alligator (broad snout)']] }] }];
+const crocWords = P => { const gt = P.kind === 'alligator'; return `A${gt ? 'n alligator' : ' crocodile'} figurine lying flat on the ground: a long ${gt ? 'broad rounded' : 'narrow pointed'} snout with interlocking teeth along the closed mouth, eyes on bumps on top of the head, rows of armour bumps along the back, short splayed legs and a long tail curving to one side.`; };
+const CROC_GEO = {};
+function crocGeo(kind) {
+  const gator = kind === 'alligator', key = gator ? 'alligator' : 'crocodile'; if (CROC_GEO[key]) return CROC_GEO[key];
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  // a chain resampled along a curve: exact round cones (no joint rings), a box skip
+  const chain = (P0, N) => { const cv = new THREE.CatmullRomCurve3(P0.map(q => V3(q[0], q[1], q[2]))), R = [], lo = [1, 1, 1], hi = [-1, -1, -1];
+    for (let i = 0; i <= N; i++) { const s = i / N * (P0.length - 1), i0 = Math.min(P0.length - 2, Math.floor(s)), r = P0[i0][3] + (P0[i0 + 1][3] - P0[i0][3]) * (s - i0), c = cv.getPoint(i / N);
+      R.push([c.x, c.y, c.z, r]); [c.x, c.y, c.z].forEach((v, a) => { lo[a] = Math.min(lo[a], v - r); hi[a] = Math.max(hi[a], v + r); }); }
+    return (x, y, z) => { const dx = Math.max(lo[0] - x, 0, x - hi[0]), dy = Math.max(lo[1] - y, 0, y - hi[1]), dz = Math.max(lo[2] - z, 0, z - hi[2]), out = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (out > 0.012) return out; let d = Infinity; for (let i = 1; i < R.length; i++) d = Math.min(d, sdRConeF(x, y, z, R[i - 1], R[i], R[i - 1][3], R[i][3])); return d; }; };
+  const tail = chain([[-0.04, 0.0145, 0, 0.019], [-0.085, 0.012, 0.01, 0.0135], [-0.125, 0.0088, 0.006, 0.0088], [-0.16, 0.005, -0.01, 0.005], [-0.186, 0.0024, -0.027, 0.0024]], 16);
+  const frontLeg = chain([[0.038, 0.012, 0.018, 0.0072], [0.047, 0.0085, 0.036, 0.0056], [0.055, 0.0048, 0.041, 0.0048]], 6);
+  const hindLeg = chain([[-0.036, 0.012, 0.02, 0.009], [-0.043, 0.0085, 0.04, 0.0068], [-0.034, 0.005, 0.047, 0.0054]], 6);
+  const LB = [-0.051, -0.001, 0.009, 0.075, 0.022, 0.06];   // every leg, foot and toe (with their radii)
+  const legs = (x, y, z) => { const dx = Math.max(LB[0] - x, 0, x - LB[3]), dy = Math.max(LB[1] - y, 0, y - LB[4]), dz = Math.max(LB[2] - z, 0, z - LB[5]), out = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (out > 0.01) return out;
+    let d = sdMin(frontLeg(x, y, z), sdEllF(x, y, z, 0.059, 0.0028, 0.043, 0.0085, 0.0028, 0.0075), 0.003);
+    for (let j = 0; j < 3; j++) d = sdMin(d, sdRConeF(x, y, z, [0.062, 0.0026, 0.043], [0.0715, 0.002, 0.037 + 0.0055 * j], 0.0021, 0.0018), 0.0012);
+    d = sdMin(d, sdMin(hindLeg(x, y, z), sdEllF(x, y, z, -0.028, 0.003, 0.049, 0.0095, 0.003, 0.008), 0.003), 0.002);
+    for (let j = 0; j < 4; j++) d = sdMin(d, sdRConeF(x, y, z, [-0.024, 0.0028, 0.049], [-0.014, 0.002, 0.041 + 0.0052 * j], 0.0021, 0.0018), 0.0012);
+    return d; };
+  // the snout: a round cone squashed SQ x in height round YC
+  const SQ = 1.7, YC = 0.0115, SA = gator ? [0.088, 0.0138, 0, 0.0135] : [0.088, 0.0135, 0, 0.0125], SB = gator ? [0.136, 0.0095, 0, 0.0105] : [0.142, 0.009, 0, 0.0075];
+  const sa = [SA[0], YC + (SA[1] - YC) * SQ, 0], sb = [SB[0], YC + (SB[1] - YC) * SQ, 0], NB = [SB[0] - 0.001, SB[1] + SB[3] / SQ - 0.0006];
+  const XE = SB[0] + SB[3] + 0.0005, HB = [0.048, 0, 0, XE, 0.031, 0.017];   // the snout's tip; the head's box (z = |z|)
+  const bxD = (x, y, z, b) => { const dx = Math.max(b[0] - x, 0, x - b[3]), dy = Math.max(b[1] - y, 0, y - b[4]), dz = Math.max(b[2] - z, 0, z - b[5]); return Math.sqrt(dx * dx + dy * dy + dz * dz); };
+  const parts = (x, y, z, z0) => {
+    let body = sdMin(sdEllF(x, y, z, 0, 0.0155, 0, 0.056, 0.0155, 0.03), sdEllF(x, y, z, 0.05, 0.0155, 0, 0.026, 0.0125, 0.022), 0.012);   // the body + shoulders
+    body = sdMin(body, sdEllF(x, y, z, -0.04, 0.0145, 0, 0.022, 0.0135, 0.024), 0.012);   // the hips
+    body = sdMin(body, tail(x, y, z0), 0.008);
+    // armour: rows of bumps on the back (8.5 mm along, 11 mm across), fading out down the sides; not on the head
+    if (x < 0.062 && y > 0.015) { const w = Math.min((y - 0.015) / 0.008, 1), px = Math.cos(x * 739), pz = Math.cos(z0 * 571); if (px > 0 && pz > 0) body -= 0.0009 * w * px * pz; }
+    const hb = bxD(x, y, z, HB); let head = hb - 0.001;   // (the box holds the whole head: a lower bound outside it)
+    if (hb <= 0.012) { head = sdMin(sdEllF(x, y, z, 0.077, 0.0165, 0, 0.019, 0.0105, 0.0165), sdRConeF(x, YC + (y - YC) * SQ, z, sa, sb, SA[3], SB[3]) / SQ, 0.006);   // skull + snout
+      head = sdMin(head, sdEllF(x, y, z, 0.08, 0.009, 0, 0.03, 0.008, 0.016), 0.006);   // the throat, down to the floor
+      head = sdMin(head, sdEllF(x, y, z, 0.074, 0.0262, 0.0085, 0.0058, 0.0042, 0.0052), 0.003);   // an eye bump
+      head = sdMin(head, sdEllF(x, y, z, NB[0], NB[1], 0, 0.0048, 0.0032, 0.0055), 0.003); }   // the nostrils' bump
+    return { body, head, legs: legs(x, y, z) }; };
+  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(q.body, q.head, 0.01), q.legs, 0.004), -y, 0.0012); };
+  // (the box past the snout's TIP: ending at the nostril bump + 8 mm cut the alligator's broad tip off flat)
+  const body = sdNets(f, [-0.192, -0.003, -0.062], [XE + 0.004, 0.036, 0.062], 0.0018), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0), z0);
+    const k = q.legs > Math.min(q.body, q.head) && y < (x > 0.06 ? 0.0075 : 0.006) ? COL.label : COL.glass; col.set([k.r, k.g, k.b], i * 3); }   // the pale belly and throat
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  // the eyes on their bumps (bisection out from inside the bump)
+  const ec = V3(0.075, 0.026, 0.0085), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.45, 0.55, 0.7).normalize(); let a = 0, b = 0.02;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(ec.x + e.x * m, ec.y + e.y * m, s * (ec.z + e.z * m)) < 0) a = m; else b = m; }
+    return new THREE.SphereGeometry(0.0027, 12, 9).translate(ec.x + e.x * (a - 0.0009), ec.y + e.y * (a - 0.0009), s * (ec.z + e.z * (a - 0.0009))); }));
+  // the teeth: along the mouth (the snout's widest line), upper ones down, lower ones up, their bases 0.4 mm in
+  const teeth = []; let j = 0;
+  for (let x = 0.092; x < SB[0] - 0.002; x += 0.0062, j++) { const t = (x - SA[0]) / (SB[0] - SA[0]), yt = SA[1] + (SB[1] - SA[1]) * t; let a = 0, b = 0.03;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(x, yt, m) < 0) a = m; else b = m; }
+    const up = j % 2 === 1, h = 0.0032 - 0.0006 * t;
+    for (const s of [-1, 1]) teeth.push(new THREE.ConeGeometry(0.00105, h, 8).rotateX(up ? 0 : Math.PI).translate(x, yt + (up ? 1 : -1) * (h / 2 - 0.0009), s * (a - 0.0004))); }
+  return (CROC_GEO[key] = { body, eyes, teeth: tcMerge(teeth) });
+}
+function crocMesh(P) {
+  const G = crocGeo(P.kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.teeth.clone(), 'cap'));
+  g.rotation.y = -0.5; g.scale.setScalar(0.8); return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -20343,6 +20415,7 @@ const PROPS = {
   panda: Object.assign(mkShape('panda', PANDA_DEF, PANDA_PRESETS, PANDA_TABS, pandaMesh, meshExtent(pandaMesh), pandaWords, () => false, PANDA_ZONES), { view: [30, 12] }),
   butterfly: Object.assign(mkShape('butterfly', BFLY_DEF, BFLY_PRESETS, BFLY_TABS, bflyMesh, meshExtent(bflyMesh), bflyWords, () => false, BFLY_ZONES), { view: [30, 30] }),
   mouse: Object.assign(mkShape('mouse', MOUSE_DEF, MOUSE_PRESETS, MOUSE_TABS, mouseMesh, meshExtent(mouseMesh), mouseWords, () => false, MOUSE_ZONES), { view: [30, 15] }),
+  crocodile: Object.assign(mkShape('crocodile', CROC_DEF, CROC_PRESETS, CROC_TABS, crocMesh, meshExtent(crocMesh), crocWords, () => false, CROC_ZONES), { view: [35, 25] }),
   seahorse: Object.assign(mkShape('seahorse', HORSE_DEF, HORSE_PRESETS, HORSE_TABS, seahorseMesh, meshExtent(seahorseMesh), horseWords, () => false, HORSE_ZONES), { view: [25, 10] }),
   jellyfish: Object.assign(mkShape('jellyfish', JELLY_DEF, JELLY_PRESETS, JELLY_TABS, jellyMesh, meshExtent(jellyMesh), jellyWords, () => false, JELLY_ZONES), { view: [20, 15] }),
   shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
@@ -20788,6 +20861,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   panda: 'panda pandas giant panda bamboo bear bears brown bear grizzly cub sitting china wild animal figurine',
   butterfly: 'butterfly butterflies moth wings insect bug garden spring summer nature monarch figurine ornament',
   mouse: 'mouse mice rat little rodent cheese whiskers pet cute animal figurine field mouse',
+  crocodile: 'crocodile crocodiles croc alligator gator caiman reptile teeth swamp river jungle wild animal figurine',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -20917,7 +20991,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
