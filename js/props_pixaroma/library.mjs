@@ -20356,7 +20356,9 @@ function hippoGeo(kind) {
     d = sdMin(d, sdEllF(x, y, z, 0.081, 0.083, 0.013, 0.0062, 0.0052, 0.006), 0.004);   // an eye bump
     d = sdMin(d, sdEllF(x, y, z, 0.119, 0.069, 0.0105, 0.0065, 0.0042, 0.0062), 0.004);   // a nostril bump
     d = sdMax(d, -sdEllF(x, y, z, 0.1225, 0.0725, 0.0105, 0.0019, 0.003, 0.0024), 0.001);   // the nostril
-    return sdMin(d, sdEllF(x, y, z, 0.069, 0.089, 0.0135, 0.0032, 0.0052, 0.0036), 0.002); };   // a small ear
+    // a small ear, 1.9 mm into the skull (at (0.069, 0.089, 0.0135) it was 4.6 mm off it: the adult's sat on the
+    // body's blend, the baby's floated above its head, r58)
+    return sdMin(d, sdEllF(x, y, z, 0.0718, 0.084, 0.0105, 0.0032, 0.0052, 0.0036), 0.002); };
   const parts = (x, y, z, z0) => {
     let body = sdMin(sdEllF(x, y, z, 0, 0.056, 0, 0.065, 0.036, 0.04), sdEllF(x, y, z, 0.048, 0.058, 0, 0.03, 0.032, 0.034), 0.02);   // barrel + shoulders
     body = sdMin(body, sdConeF(x, y, z0, [-0.062, 0.066, 0], [-0.073, 0.052, 0], 0.0042, 0.003), 0.004);   // the short tail
@@ -20372,7 +20374,8 @@ function hippoGeo(kind) {
     const hx = HC[0] + (x - HC[0]) / HS, hy = HC[1] + (y - HC[1]) / HS, hz = z / HS;
     let k = COL.glass;
     if (q.legs <= m + 1e-9 && y < 0.008 && ((x > 0 ? x - 0.042 : x + 0.044) > 0.004)) k = COL.label;   // the toenails (the toes' fronts)
-    else if (q.head <= m + 1e-9 && ((hx > 0.1 && hy < 0.05) || (hx < 0.072 && hy > 0.088 && hz < 0.013))) k = COL.cap;   // the pink lips, the ear insides
+    // the pink lips; the ear insides = the upper front of each ear (a box gate also caught the skull's top between them)
+    else if (q.head <= m + 1e-9 && ((hx > 0.1 && hy < 0.05) || (hy > 0.0855 && hx > 0.0718 && ((hx - 0.0718) / 0.0032) ** 2 + ((hy - 0.084) / 0.0052) ** 2 + ((hz - 0.0105) / 0.0036) ** 2 < 1.6))) k = COL.cap;
     col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const hc = V3(HC[0] + (0.081 - HC[0]) * HS, HC[1] + (0.08 - HC[1]) * HS, 0.011 * HS), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.6, 0.6, 0.5).normalize(); let a = 0, b = 0.03;
