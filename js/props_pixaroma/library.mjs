@@ -11724,6 +11724,45 @@ function kaleidoscopeMesh(P) {
   for (const [geo, z] of parts) add(tagMesh(geo, z));
   return centreGroup(new THREE.Group().add(g));
 }
+// CASSETTE TAPE (REAL size: a compact cassette 100.4 x 63.8 x 12 mm): a hollow shell, two 1.5 mm plates with a 36 x 13 mm
+// window and two 6.6 mm hub holes 42.5 mm apart, walls 2 mm thick between them with rounded corner posts and the long
+// opening on the bottom edge where the tape runs; inside, the two tape packs (one full, one nearly empty) on toothed
+// hubs, the tape along the opening; five screws and a label above the window. Built in mm lying flat (the label edge
+// toward -z); standing = turned onto its bottom edge, the face to +z; or lying in its open clear case
+const CST_ZONES = 'Zones colours: red = the shell, yellow = the label, purple = the tape, green = the hubs and screws, blue = the case.';
+const CST_DEF = { show: 'flat' };
+const CST_PRESETS = [['Cassette tape', {}], ['Cassette standing', { show: 'stand' }], ['Cassette in its case', { show: 'case' }]];
+const CST_TABS = [{ id: 'shape', name: 'Cassette', rows: [{ k: 'show', l: 'Show', type: 'choice', opts: [['flat', 'Lying flat'], ['stand', 'Standing on its edge'], ['case', 'In its open case']] }] }];
+const cassetteWords = P => `An audio cassette tape${P.show === 'stand' ? ' standing on its edge' : P.show === 'case' ? ' lying in its open clear plastic case' : ' lying flat'}, the tape reels showing through its window, a label above it.`;
+function cassetteMesh(P) {
+  const m = 0.001, V2 = (a, b) => new THREE.Vector2(a, b), parts = { cap: [], label: [], liquid: [], foot: [], glass: [] };
+  const off = (sh, dx, dy) => new THREE.Path(sh.getPoints(8).map(p => V2(p.x + dx, p.y + dy)));   // a pkRR outline moved, as a hole
+  const flat = (sh, y0, d) => new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 8 }).rotateX(-Math.PI / 2).translate(0, y0, 0);   // shape y -> world -z
+  const hx = 21.25, wz = 2;   // the hubs at x +-21.25, the window and hubs 2 mm toward the label edge (shape y +2)
+  const plate = () => { const s = pkRR(100.4, 63.8, 3); s.holes.push(off(pkRR(36, 13, 3), 0, wz)); for (const x of [-hx, hx]) s.holes.push(new THREE.Path().absarc(x, wz, 6.6, 0, 2 * Math.PI, true)); return s; };
+  parts.cap.push(flat(plate(), 0, 1.5), flat(plate(), 10.5, 1.5));   // the two plates
+  const wy = 1.4, wh = 9.2; parts.cap.push(new THREE.BoxGeometry(94.4, wh, 2).translate(0, wy + wh / 2, -30.9), new THREE.BoxGeometry(2, wh, 57.8).translate(-49.2, wy + wh / 2, 0), new THREE.BoxGeometry(2, wh, 57.8).translate(49.2, wy + wh / 2, 0));   // the label-edge wall and the ends (0.1 mm into each plate)
+  for (const sx of [-1, 1]) parts.cap.push(new THREE.BoxGeometry(12.2, wh, 2).translate(sx * 41.1, wy + wh / 2, 30.9));   // the bottom edge: two short walls either side of the 70 mm tape opening
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) parts.cap.push(new THREE.CylinderGeometry(3, 3, wh, 16).translate(sx * 47.2, wy + wh / 2, sz * 28.9));   // corner posts filling the plates' 3 mm rounds
+  const ring = (r0, r1, y0, y1, n = 40) => tcMerge([[r0, y0, r1, y0], [r1, y0, r1, y1], [r1, y1, r0, y1], [r0, y1, r0, y0]].map(([a, b, c, d]) => new THREE.LatheGeometry([V2(a, b), V2(c, d)], n)));   // an annulus, one lathe strip per face
+  for (const [x, rp] of [[-hx, 22], [hx, 14]]) { parts.liquid.push(ring(10.4, rp, 4.1, 7.9, 64).translate(x, 0, -wz));   // the tape pack
+    parts.foot.push(ring(4.5, 10.5, 1.6, 10.4).translate(x, 0, -wz));   // the hub, its spindle hole through it
+    for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; parts.foot.push(new THREE.BoxGeometry(1.5, 8.8, 1.2).translate(3.95, 6, 0).rotateY(a).translate(x, 0, -wz)); } }   // its six drive teeth, 0.2 mm into it
+  parts.liquid.push(new THREE.BoxGeometry(76, 3.8, 0.3).translate(0, 6, 28.6));   // the tape along the opening, its ends behind the short walls
+  for (const [x, z] of [[-45.5, -26.5], [45.5, -26.5], [-45.5, 26.5], [45.5, 26.5], [0, 26.5]]) parts.foot.push(new THREE.CylinderGeometry(1.6, 1.6, 0.6, 16).translate(x, 12.1, z));   // the screw heads, 0.2 mm in
+  parts.label.push(new THREE.BoxGeometry(90, 0.4, 18).translate(0, 12.1, -20));   // the label, from 2.9 to 20.9 mm in from the label edge, clear of the window's rim (from 21.9)
+  // moulded rims round the window and the hub holes, 0.6 mm proud (in grey clay the tape inside had the shell's shade:
+  // without them the window and holes barely read)
+  { const fr = pkRR(39, 16, 4.5); fr.holes.push(off(pkRR(36, 13, 3), 0, 0)); parts.cap.push(flat(fr, 11.9, 0.7).translate(0, 0, -wz)); }
+  for (const x of [-hx, hx]) parts.cap.push(ring(6.6, 8.2, 11.9, 12.6).translate(x, 0, -wz));
+  if (P.show === 'case') { const L = 109.5, D = 69, H = 8.5, t = 1;   // the open case: a tray each side of the hinge, the cassette in the near one
+    const tray = () => [new THREE.BoxGeometry(L, t, D).translate(0, t / 2, 0), ...[-1, 1].map(s => new THREE.BoxGeometry(L, H, t).translate(0, H / 2, s * (D / 2 - t / 2))), ...[-1, 1].map(s => new THREE.BoxGeometry(t, H, D - 2 * t).translate(s * (L / 2 - t / 2), H / 2, 0))];
+    for (const k in parts) parts[k] = parts[k].map(geo => geo.translate(0, t - 0.1, 0));   // the cassette lies on the tray's floor
+    parts.glass.push(...tray(), ...tray().map(geo => geo.translate(0, 0, -D - 1)), new THREE.CylinderGeometry(1, 1, L - 4, 12).rotateZ(Math.PI / 2).translate(0, 1, -D / 2 - 0.5)); }   // both halves open flat, the hinge between them
+  const g = new THREE.Group();
+  for (const k in parts) if (parts[k].length) { const geo = tcMerge(parts[k]).scale(m, m, m); if (P.show === 'stand') geo.rotateX(Math.PI / 2); g.add(tagMesh(geo, k)); }   // standing: the bottom edge (+z) down, the face to +z
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -24708,6 +24747,7 @@ const PROPS = {
   matchbox: mkShape('matchbox', MTB_DEF, MTB_PRESETS, MTB_TABS, matchboxMesh, meshExtent(matchboxMesh), matchboxWords, () => false, MTB_ZONES),
   puzzlecube: mkShape('puzzle cube', PZC_DEF, PZC_PRESETS, PZC_TABS, puzzleCubeMesh, meshExtent(puzzleCubeMesh), puzzleCubeWords, () => false, PZC_ZONES),
   kaleidoscope: mkShape('kaleidoscope', KAL_DEF, KAL_PRESETS, KAL_TABS, kaleidoscopeMesh, meshExtent(kaleidoscopeMesh), kaleidoscopeWords, () => false, KAL_ZONES),
+  cassette: mkShape('cassette tape', CST_DEF, CST_PRESETS, CST_TABS, cassetteMesh, meshExtent(cassetteMesh), cassetteWords, () => false, CST_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25281,6 +25321,7 @@ TAGS.chess = 'chess chessboard board game staunton pieces checkers draughts stra
 TAGS.cards = (TAGS.cards || '') + ' cards playing deck poker casino gambling chips blackjack';   // words that found nothing (search sweep 11-28)
 TAGS.notebook = (TAGS.notebook || '') + ' diary journal notepad sketchbook';
 TAGS.book = (TAGS.book || '') + ' album'; TAGS.vinyl += ' album';
+TAGS.cassette = 'cassette tape audio mixtape music retro vintage 80s 90s walkman tape recorder';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -25415,7 +25456,7 @@ const CATS = [
     ['easel', 'Easel', 'live'], ['palette', 'Palette', 'live'], ['brushjar', 'Brush jar', 'live'], ['painttubes', 'Paint tubes', 'live'], ['manikin', 'Drawing manikin', 'live']] },
   { id: 'retro', grp: 'story', name: 'Retro tech', note: 'A typewriter, a rotary dial phone with a coiled cord, a CRT TV, a valve radio and a boombox with tapes.', props: [
     ['typewriter', 'Typewriter', 'live'], ['rotaryphone', 'Rotary phone', 'live'], ['crttv', 'CRT TV', 'live'], ['radio', 'Valve radio', 'live'], ['boombox', 'Boombox', 'live'],
-    ['vinyl', 'Vinyl record', 'live'], ['cd', 'CD', 'live'], ['jukebox', 'Jukebox', 'live']] },
+    ['vinyl', 'Vinyl record', 'live'], ['cd', 'CD', 'live'], ['cassette', 'Cassette tape', 'live'], ['jukebox', 'Jukebox', 'live']] },
   { id: 'clocks', grp: 'story', name: 'Clocks & time', note: 'A grandfather clock, a station clock, an hourglass, a pocket watch with its chain and a garden sundial.', props: [
     ['grandfather', 'Grandfather clock', 'live'], ['stationclock', 'Station clock', 'live'], ['hourglass', 'Hourglass', 'live'], ['pocketwatch', 'Pocket watch', 'live'], ['sundial', 'Sundial', 'live']] },
   { id: 'medical', grp: 'story', name: 'Medical', note: 'A hospital bed with a raised backrest and side rails, a folding wheelchair, an IV drip stand, a first-aid case and a pair of crutches.', props: [
