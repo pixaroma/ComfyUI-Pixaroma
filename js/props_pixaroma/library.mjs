@@ -9735,6 +9735,56 @@ function remoteMesh() {
   add(sfBox(0.03, 0.008, 0.004, 0, 0.004, -0.0895, 'glass', 0.002));   // the infrared window
   return centreGroup(new THREE.Group().add(g));
 }
+// CLIPBOARD (23 x 32 cm, lying flat): a hardboard with round corners, a sheet of paper with ruled lines held by a
+// metal clip (base plate, jaw, a half-ring lever standing on it)
+const CLIPB_ZONES = 'Zones colours: red = the board, yellow = the metal clip, blue = the paper, purple = the lines on it.';
+const CLIPB_DEF = { paper: 'yes' };
+const CLIPB_PRESETS = [['Clipboard with paper', {}], ['Empty clipboard', { paper: 'no' }]];
+const CLIPB_TABS = [{ id: 'shape', name: 'Clipboard', rows: [{ k: 'paper', l: 'Paper', type: 'choice', opts: [['yes', 'A sheet with lines'], ['no', 'None']] }] }];
+const clipbWords = P => `A clipboard lying flat: a hardboard with a metal clip at the top${P.paper === 'no' ? '' : ' holding a sheet of lined paper'}.`;
+function clipbMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  add(sfBox(0.23, 0.003, 0.32, 0, 0, 0, 'cap', 0.0014));   // the board
+  if (P.paper !== 'no') { add(sfBox(0.215, 0.0008, 0.28, 0, 0.0027, 0.012, 'glass', 0.0003));
+    for (let k = 0; k < 14; k++) add(sfBox(k % 5 === 4 ? 0.1 : 0.17, 0.0004, 0.0018, k % 5 === 4 ? -0.035 : 0, 0.0033, -0.09 + k * 0.016, 'liquid', 0.0001)); }   // ruled lines
+  add(sfBox(0.11, 0.004, 0.032, 0, 0.0025, -0.138, 'label', 0.0015));   // the clip's base plate
+  add(sfBox(0.1, 0.003, 0.018, 0, 0.0055, -0.124, 'label', 0.0012));   // the jaw
+  add(tagMesh(new THREE.TorusGeometry(0.014, 0.0022, 10, 24, Math.PI).translate(0, 0.006, -0.142), 'label'));   // the lever (a half ring standing on the plate)
+  return centreGroup(new THREE.Group().add(g));
+}
+// RUBBER STAMP (a wooden-handled office stamp 8 cm tall; optionally beside its ink pad): a turned handle (knob + neck),
+// a block, the rubber pad under it. The ink pad: a flat tin with its lid open, the inked felt inside
+const STAMP_ZONES = 'Zones colours: red = the handle and block, purple = the rubber and the ink, yellow = the ink pad tin.';
+const STAMP_DEF = { pad: 'no' };
+const STAMP_PRESETS = [['Rubber stamp', {}], ['Rubber stamp and ink pad', { pad: 'yes' }]];
+const STAMP_TABS = [{ id: 'shape', name: 'Stamp', rows: [{ k: 'pad', l: 'Ink pad', type: 'choice', opts: [['no', 'None'], ['yes', 'Beside it']] }] }];
+const stampWords = P => `A rubber stamp with a turned wooden handle on a block${P.pad === 'yes' ? ', standing beside an open ink pad tin' : ''}.`;
+function stampMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  add(sfBox(0.048, 0.004, 0.032, 0, 0, 0, 'liquid', 0.001));   // the rubber
+  add(sfBox(0.05, 0.022, 0.035, 0, 0.0035, 0, 'cap', 0.003));   // the block
+  add(tagMesh(new THREE.LatheGeometry([[0, 0.024], [0.008, 0.024], [0.0065, 0.035], [0.0055, 0.05], [0.0085, 0.062], [0.0125, 0.072], [0.011, 0.081], [0, 0.083]].map(q => new THREE.Vector2(q[0], q[1])), 32), 'cap'));   // the handle
+  if (P.pad === 'yes') { const x = 0.075;
+    add(sfBox(0.07, 0.01, 0.05, x, 0, 0, 'label', 0.003)); add(sfBox(0.062, 0.0015, 0.042, x, 0.0092, 0, 'liquid', 0.001));   // the tin + the inked felt
+    const lid = sfBox(0.07, 0.003, 0.05, 0, 0, 0, 'label', 0.0015); lid.geometry.translate(0, 0, 0.025); lid.geometry.rotateX(-1.9); lid.geometry.translate(x, 0.0095, 0.025); add(lid); }   // the lid, open on its hinge
+  return centreGroup(new THREE.Group().add(g));
+}
+// WHISTLE (a coach's whistle 4 cm long lying on its side, as on a table: the barrel's round face DOWN, axis up): the
+// barrel, a 2 cm mouthpiece running flush with the barrel's -z edge (the whistle's top), the sound slot on that edge at
+// the joint, a ring at the back lying on the floor for the lanyard
+const WHISTLE_ZONES = 'Zones colours: yellow = the whistle, purple = the sound slot, green = the ring.';
+const WHISTLE_DEF = {};
+const WHISTLE_PRESETS = [['Whistle', {}]];
+const WHISTLE_TABS = [{ id: 'shape', name: 'Whistle', rows: [] }];
+const whistleWords = () => "A coach's whistle lying on its side: a round barrel, a flat mouthpiece, the sound slot on top, a ring for the lanyard.";
+function whistleMesh() {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.0095;
+  add(tagMesh(new THREE.CylinderGeometry(R, R, 0.016, 32).translate(0, 0.008, 0), 'label'));   // the barrel, standing on its round face
+  add(sfBox(0.024, 0.012, 0.0085, 0.017, 0.002, -R + 0.00425, 'label', 0.0022));   // the mouthpiece, flush with the -z edge
+  add(sfBox(0.006, 0.009, 0.0025, 0.0035, 0.0035, -R - 0.0002, 'liquid', 0.0008));   // the sound slot on that edge
+  add(tagMesh(new THREE.TorusGeometry(0.0055, 0.0012, 8, 24).rotateX(Math.PI / 2).translate(-0.0135, 0.0012, 0), 'foot'));   // the ring
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -22546,6 +22596,9 @@ const PROPS = {
   stapler: mkShape('stapler', STP_DEF, STP_PRESETS, STP_TABS, staplerMesh, meshExtent(staplerMesh), staplerWords, () => false, OFFICE_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
+  clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
+  stamp: mkShape('stamp', STAMP_DEF, STAMP_PRESETS, STAMP_TABS, stampMesh, meshExtent(stampMesh), stampWords, () => false, STAMP_ZONES),
+  whistle: mkShape('whistle', WHISTLE_DEF, WHISTLE_PRESETS, WHISTLE_TABS, whistleMesh, meshExtent(whistleMesh), whistleWords, () => false, WHISTLE_ZONES),
   paperstack: mkShape('paper stack', PAP_DEF, PAP_PRESETS, PAP_TABS, paperStackMesh, meshExtent(paperStackMesh), paperStackWords, () => false, OFFICE_ZONES),
   racket: Object.assign(mkShape('racket', RKT_DEF, RKT_PRESETS, RKT_TABS, racketMesh, meshExtent(racketMesh), racketWords, () => false, SPORT_ZONES), { view: [20, 55] }),
   bat: Object.assign(mkShape('baseball bat', BAT_DEF, BAT_PRESETS, BAT_TABS, batMesh, meshExtent(batMesh), batWords, () => false, SPORT_ZONES), { view: [25, 35] }),
@@ -22952,6 +23005,9 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   gorilla: 'gorilla silverback ape primate great ape jungle zoo knuckle walking strong animal figurine',
   flashlight: 'flashlight torch light lamp beam metal camping emergency battery',
   remote: 'remote remote control tv controller clicker buttons television living room',
+  clipboard: 'clipboard clip board paper form checklist notes office school writing',
+  stamp: 'stamp rubber stamp ink pad office seal approved post stationery',
+  whistle: 'whistle coach referee sport gym pe teacher lanyard',
   sloth: 'sloth hanging branch upside down slow lazy rainforest jungle claws cute animal figurine stand',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
@@ -23017,7 +23073,7 @@ const CATS = [
     ['bed', 'Bed', 'live'], ['cushion', 'Cushion', 'live'], ['rug', 'Rug', 'live'], ['curtains', 'Curtains', 'live'], ['alarmclock', 'Alarm clock', 'live'], ['photoframe', 'Photo frame', 'live'],
     ['beanbag', 'Bean bag', 'live'], ['pouf', 'Pouf', 'live'], ['blanket', 'Folded blanket', 'live']] },
   { id: 'office', grp: 'home', name: 'Office', note: 'Office chair, filing cabinet, whiteboard, stapler and paper at real sizes.', props: [
-    ['officechair', 'Office chair', 'live'], ['filingcabinet', 'Filing cabinet', 'live'], ['whiteboard', 'Whiteboard', 'live'], ['stapler', 'Stapler', 'live'], ['paperstack', 'Paper stack', 'live'],
+    ['officechair', 'Office chair', 'live'], ['filingcabinet', 'Filing cabinet', 'live'], ['whiteboard', 'Whiteboard', 'live'], ['stapler', 'Stapler', 'live'], ['paperstack', 'Paper stack', 'live'], ['clipboard', 'Clipboard', 'live'], ['stamp', 'Rubber stamp', 'live'], ['whistle', 'Whistle', 'live'],
     ['calculator', 'Calculator', 'live'], ['tapedisp', 'Tape dispenser', 'live'], ['holepunch', 'Hole punch', 'live'], ['binder', 'Ring binder', 'live'], ['lettertray', 'Letter tray', 'live']] },
   { id: 'clean', grp: 'home', name: 'Cleaning & laundry', note: 'Broom, mop and bucket, laundry basket, ironing board and vacuum at real sizes.', props: [
     ['broom', 'Broom', 'live'], ['mopbucket', 'Mop & bucket', 'live'], ['laundry', 'Laundry basket', 'live'], ['ironing', 'Ironing board', 'live'], ['vacuum', 'Vacuum cleaner', 'live'], ['sponge', 'Sponge', 'live']] },
