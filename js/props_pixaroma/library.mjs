@@ -9309,7 +9309,7 @@ function motoMesh(P) {
   add(gaTube([HD, whV(0.1, 0.86, 0), whV(-0.36, 0.81, 0), whV(-0.62, 0.82, 0)], () => 0.03, 12, COL.label, 30));   // the backbone, under the seat
   add(gaTube([whV(0.47, 0.93, 0), whV(0.25, 0.4, 0), whV(0.02, 0.22, 0), whV(-0.18, 0.28, 0)], () => 0.026, 12, COL.label, 30));   // the down tube under the engine
   // the engine: a block, a cylinder leaning forward with cooling fins
-  add(sfBox(0.4, 0.26, 0.26, -0.04, 0.36, 0, 'label', 0.03));   // (0.34 x 0.2 left a big empty frame under the tank)
+  add(sfBox(0.4, 0.26, 0.26, -0.04, 0.23, 0, 'label', 0.03));   // (0.34 x 0.2 left a big empty frame under the tank; sfBox's y = its BOTTOM)
   // a round barrel with round fins (each fin disc's centre vertex lies inside the barrel: flat plates wider than the block
   // had vertices only at their outer edges and floated in float_audit)
   const cyl = new THREE.Group(); cyl.add(tagMesh(new THREE.CylinderGeometry(0.075, 0.075, 0.34, 28, 10).translate(0, 0.17, 0), 'label'));
@@ -9318,8 +9318,9 @@ function motoMesh(P) {
   // the tank: a long teardrop (a scaled sphere, its back end narrowed)
   const tk = new THREE.SphereGeometry(1, 40, 24), tp = tk.attributes.position; for (let i = 0; i < tp.count; i++) { const x = tp.getX(i), s = 1 - 0.3 * Math.max(0, -x); tp.setXYZ(i, x * (cafe ? 0.31 : 0.27), tp.getY(i) * 0.13 * s, tp.getZ(i) * 0.16 * s); }
   tk.computeVertexNormals(); tk.translate(cafe ? 0.12 : 0.15, 0.93, 0); add(tagMesh(tk, 'cap'));
-  if (cafe) { add(sfBox(0.3, 0.06, 0.24, -0.27, 0.87, 0, 'liquid', 0.025)); add(sfBox(0.16, 0.12, 0.22, -0.48, 0.9, 0, 'cap', 0.04)); }   // a short seat + the hump
-  else { add(sfBox(0.56, 0.08, 0.27, -0.3, 0.87, 0, 'liquid', 0.035)); add(sfBox(0.26, 0.07, 0.19, -0.66, 0.85, 0, 'cap', 0.03)); }   // a flat seat + the tail
+  // (bottoms ON the backbone, whose top is at 0.84: at 0.87 the seat floated 3 cm over it and the shocks ended under it)
+  if (cafe) { add(sfBox(0.3, 0.06, 0.24, -0.27, 0.83, 0, 'liquid', 0.025)); add(sfBox(0.16, 0.12, 0.22, -0.48, 0.84, 0, 'cap', 0.04)); }   // a short seat + the hump
+  else { add(sfBox(0.56, 0.08, 0.27, -0.3, 0.83, 0, 'liquid', 0.035)); add(sfBox(0.26, 0.07, 0.19, -0.66, 0.81, 0, 'cap', 0.03)); }   // a flat seat + the tail
   // the handlebar: wide and upright, or low clip-ons
   const BC = HD.clone().add(whV(-0.02, 0.08, 0));
   for (const z of [-1, 1]) { const end = cafe ? whV(BC.x - 0.12, BC.y - 0.05, z * 0.3) : whV(BC.x - 0.16, BC.y + 0.1, z * 0.38), mid = cafe ? whV(BC.x - 0.03, BC.y - 0.02, z * 0.16) : whV(BC.x - 0.02, BC.y + 0.06, z * 0.2);
