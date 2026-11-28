@@ -19161,6 +19161,43 @@ function sharkMesh(P) {
   const G = sharkGeo(P.kind === 'hammer'), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
   g.add(b, tagMesh(G.eyes.clone(), 'cap')); g.rotation.y = -0.45; return centreGroup(new THREE.Group().add(g));
 }
+// JELLYFISH (a decoration 20 cm tall standing on its tentacles): the bell = the welded icosphere, its top half a dome
+// and its bottom half folded UP under it (y -> -0.03 y: concave, and the reflection keeps the faces pointing out), the
+// rim scalloped in 16 lobes; 16 thin wavy tentacles from under the rim down to the floor, the tips lying on it; four
+// frilly twisted oral arms hanging from the middle. Or three of them, big / middle / small
+const JELLY_ZONES = 'Zones colours: blue = the bell, yellow = the tentacles, purple = the frilly oral arms.';
+const JELLY_DEF = { count: 'one' };
+const JELLY_PRESETS = [['Jellyfish', {}], ['Three jellyfish', { count: 'three' }]];
+const JELLY_TABS = [{ id: 'shape', name: 'Jellyfish', rows: [{ k: 'count', l: 'Jellyfish', type: 'choice', opts: [['one', 'One'], ['three', 'Three']] }] }];
+const jellyWords = P => `${P.count === 'three' ? 'Three jellyfish of different sizes' : 'A jellyfish'}: a smooth domed bell with a scalloped rim, long thin wavy tentacles hanging down to the ground and frilly oral arms in the middle.`;
+const JELLY_GEO = {};
+function jellyBell() {
+  if (JELLY_GEO.bell) return JELLY_GEO.bell;
+  const U = brainSphere(), n = U.pos.length / 3, P = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const x = U.pos[i * 3], y = U.pos[i * 3 + 1], z = U.pos[i * 3 + 2], ph = Math.atan2(z, x), s = 1 + 0.06 * Math.max(0, Math.cos(16 * ph)) ** 2 * Math.exp(-((y / 0.12) ** 2));
+    P[i * 3] = 0.07 * x * s; P[i * 3 + 1] = 0.15 + (y >= 0 ? 0.05 * y : -0.03 * y); P[i * 3 + 2] = 0.07 * z * s; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(U.idx.slice()); g.computeVertexNormals();
+  return (JELLY_GEO.bell = g);
+}
+function jellyOne(rand) {
+  const g = new THREE.Group(), V3 = (x, y, z) => new THREE.Vector3(x, y, z), b = tagMesh(jellyBell().clone(), 'glass'); b.userData.noSoft = true; g.add(b);
+  // tentacles: from inside the bell's rim band (r 58 mm, y 0.17: the material there spans y 0.167-0.178) down in slow
+  // waves, the last part lying on the floor pointing out
+  for (let k = 0; k < 16; k++) { const a = 2 * Math.PI * (k + 0.5) / 16 + (rand() - 0.5) * 0.1, ph = rand() * 6, pts = [];
+    for (let i = 0; i <= 14; i++) { const t = i / 14, y = Math.max(0.0009, 0.17 * (1 - t / 0.86)), out = 0.058 + 0.012 * t + (t > 0.86 ? 0.15 * (t - 0.86) : 0), w = 0.008 * Math.sin(ph + t * 9) * t;
+      pts.push(V3(out * Math.cos(a) - w * Math.sin(a), y, out * Math.sin(a) + w * Math.cos(a))); }
+    g.add(gaTube(pts, t => 0.0017 * (1 - 0.55 * t), 8, COL.label, 70)); }
+  // the oral arms: frilly twisted ribbons hanging from the bell's middle
+  for (let k = 0; k < 4; k++) { const az = k * Math.PI / 2 + rand() * 0.3, fr = spine([0.008 * Math.cos(az), 0.184, 0.008 * Math.sin(az)], az, -deg(84), 0.13, -0.25, 5 + rand() * 2, 40);
+    g.add(thickLeaf(fr, 0.13, t => 0.0095 * (1 - 0.55 * t) * (1 + 0.35 * Math.sin(t * 42 + k)), () => 0.0013, { K: 80, M: 10, fold: 0.25, col: COL.liquid })); }
+  return g;
+}
+function jellyMesh(P) {
+  const out = new THREE.Group(), rand = rng(7);
+  if (P.count === 'three') [[1, -0.11, 0], [0.72, 0.07, -0.05], [0.5, 0.06, 0.1]].forEach(([s, x, z]) => { const j = jellyOne(rand); j.scale.setScalar(s); j.position.set(x, 0, z); out.add(j); });
+  else out.add(jellyOne(rand));
+  return centreGroup(new THREE.Group().add(out));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -19480,6 +19517,7 @@ const PROPS = {
   octopus: Object.assign(mkShape('octopus', OCTO_DEF, OCTO_PRESETS, OCTO_TABS, octoMesh, meshExtent(octoMesh), octoWords, () => false, OCTO_ZONES), { view: [25, 40] }),
   hedgehog: Object.assign(mkShape('hedgehog', HEDGE_DEF, HEDGE_PRESETS, HEDGE_TABS, hedgeMesh, meshExtent(hedgeMesh), hedgeWords, () => false, HEDGE_ZONES), { view: [25, 25] }),
   pig: Object.assign(mkShape('pig', PIG_DEF, PIG_PRESETS, PIG_TABS, pigMesh, meshExtent(pigMesh), pigWords, () => false, PIG_ZONES), { view: [25, 20] }),
+  jellyfish: Object.assign(mkShape('jellyfish', JELLY_DEF, JELLY_PRESETS, JELLY_TABS, jellyMesh, meshExtent(jellyMesh), jellyWords, () => false, JELLY_ZONES), { view: [20, 15] }),
   shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
   swan: Object.assign(mkShape('swan', SWAN_DEF, SWAN_PRESETS, SWAN_TABS, swanMesh, meshExtent(swanMesh), swanWords, () => false, SWAN_ZONES), { view: [20, 15] }),
   lobster: Object.assign(mkShape('lobster', LOB_DEF, LOB_PRESETS, LOB_TABS, lobsterMesh, meshExtent(lobsterMesh), lobWords, () => false, LOB_ZONES), { view: [30, 35] }),
@@ -19912,6 +19950,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   octopus: 'octopus octopuses octopi tentacles tentacle sea creature animal ocean marine seafood suckers',
   hedgehog: 'hedgehog hedgehogs spines spiky prickly animal figurine garden woodland cute',
   sunflower: 'sunflower sunflowers flower flowers yellow plant potted garden summer seeds petals blossom bloom field',
+  jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
   swan: 'swan swans bird lake pond wedding love heart couple elegant figurine white grace ballet',
   lobster: 'lobster lobsters crayfish crawfish langoustine seafood shellfish crustacean claws sea ocean beach restaurant',
@@ -20083,7 +20122,7 @@ const CATS = [
   { id: 'playground', grp: 'story', name: 'Playground', note: 'A swing set on chains, a slide with a ladder, a seesaw, a sandbox with a castle, bucket and spade, and a spring rider horse.', props: [
     ['swingset', 'Swing set', 'live'], ['slide', 'Slide', 'live'], ['seesaw', 'Seesaw', 'live'], ['sandbox', 'Sandbox', 'live'], ['springrider', 'Spring rider', 'live']] },
   { id: 'beach', grp: 'story', name: 'Beach', note: 'A beach parasol in the sand, a striped deck chair, a surfboard, a sandcastle with a bucket and spade, and a lifeguard chair.', props: [
-    ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live'], ['coral', 'Coral', 'live'], ['crab', 'Crab', 'live'], ['lobster', 'Lobster', 'live'], ['driftwood', 'Driftwood', 'live'], ['whale', 'Whale', 'live'], ['shark', 'Shark', 'live']] },
+    ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live'], ['coral', 'Coral', 'live'], ['crab', 'Crab', 'live'], ['lobster', 'Lobster', 'live'], ['driftwood', 'Driftwood', 'live'], ['whale', 'Whale', 'live'], ['shark', 'Shark', 'live'], ['jellyfish', 'Jellyfish', 'live']] },
   { id: 'site', grp: 'story', name: 'Construction', note: 'A cement mixer, a mobile scaffold tower, a pallet of bricks, a concrete road barrier and a striped road barricade.', props: [
     ['mixer', 'Cement mixer', 'live'], ['scaffold', 'Scaffold tower', 'live'], ['brickpallet', 'Pallet of bricks', 'live'], ['barrier', 'Concrete barrier', 'live'], ['barricade', 'Road barricade', 'live']] },
   { id: 'rail', grp: 'story', name: 'Railway', note: 'A section of track, a semaphore signal, a buffer stop, a platform barrow and a level crossing barrier.', props: [
