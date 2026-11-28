@@ -10192,7 +10192,7 @@ function subMesh(P) {
     const R = 3.3, yA = 1.2 + R;   // the axis 4.5 m up: the hull's keel 1.2 m over the floor, on the blocks
     hull(-30, 30, yA, x => x > 20 ? R * Math.sqrt(Math.max(0, 1 - ((x - 20) / 10) ** 2)) : x < -12 ? R * (1 - 0.85 * Math.pow((-12 - x) / 18, 1.8)) : R, 90);
     for (const x of [-15, 0, 15]) add(sfBox(1.5, 1.7, 2.2, x, 0, 0, 'foot', 0.05));   // keel blocks (top 1.7, 35-50 cm into the round bottom)
-    add(ofLoft(40, t => [10 + 7 * t, 0.9 * Math.sqrt(Math.max(0, Math.sin(Math.PI * Math.pow(t, 0.62)))), yA + R - 0.3, yA + R + 4.4, 0.3], COL.cap, 32));   // the sail, a teardrop in plan, 30 cm into the hull's top
+    add(ofLoft(40, t => [10 + 7 * t, 0.9 * Math.sqrt(Math.max(0, Math.sin(Math.PI * Math.pow(1 - t, 0.62)))), yA + R - 0.3, yA + R + 4.4, 0.3], COL.cap, 32));   // the sail, a teardrop in plan, blunt toward the bow (r76: pow(t) put it at the stern), 30 cm into the hull's top
     for (const s of [-1, 1]) add(sfBox(1.6, 0.22, 2.8, 14.6, yA + R + 2.9, s * 1.4, 'cap', 0.1));   // the sail's dive planes, each from its centre line (one box through it had no corner inside the sail: float_audit saw it loose)
     add(tagMesh(new THREE.CylinderGeometry(0.15, 0.15, 1.8, 14).translate(13.2, yA + R + 4.9, 0), 'label'));   // the periscope (from 0.5 m inside the sail's top)
     add(sfBox(3.0, 7.4, 0.35, -26.2, yA - 3.7, 0, 'cap', 0.15)); add(sfBox(3.0, 0.35, 7.4, -26.2, yA - 0.175, 0, 'cap', 0.15));   // the cross tail fins (rudders + planes)
