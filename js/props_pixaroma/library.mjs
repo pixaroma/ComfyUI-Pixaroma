@@ -14750,6 +14750,95 @@ const CGR_TABS = [{ id: 'shape', name: 'Gears', rows: [{ k: 'set', l: 'Gears', t
 const clockGearsWords = P => P.set === 'big' ? 'One large brass clock gear pinned on an upright wooden display board.' : 'Three meshing brass clock gears of different sizes pinned on an upright wooden display board.';
 const CLOCKSHOP_ZONES = 'Zones colours: red = dials, roofs, drawer fronts, pine cone weights, the lamp shade, yellow = wood: cases, boards, the bench, blue = metal and glass: hands, pendulums, finials, chains, the lamp arm, gears, purple = windows, the bird, the loupe.';
 /* ===== END CLOCKSHOP ===== */
+/* ======================= BOX GRATER + COLANDER (11-28, metres; sizes in refs_group2.md #6) ======================= */
+// BOX GRATER (OXO 1057961): 300 tall with the handle, the steel body 240, base 114 x 74 tapering to 92 x 58; coarse
+// teeth on the front (+z), medium on the right (+x), fine on the back, a slicing slot on the left; a plastic top cap with
+// a loop handle and a rubber foot rim. The teeth are raised scoops (the clay cannot show holes).
+const GRATER_ZONES = 'Zones colours: blue = the steel sides and their teeth, yellow = the top cap, green = the handle, red = the non-slip foot.';
+const GRATER_DEF = { face: 'coarse', size: 'tall' };
+const GRATER_PRESETS = [['Box grater', {}], ['Box grater, fine side', { face: 'fine' }], ['Small box grater', { size: 'small' }]];
+const GRATER_TABS = [{ id: 'shape', name: 'Grater', rows: [{ k: 'face', l: 'Side to the front', type: 'choice', opts: [['coarse', 'Coarse'], ['medium', 'Medium'], ['fine', 'Fine'], ['slicer', 'Slicer']] },
+  { k: 'size', l: 'Size', type: 'choice', opts: [['tall', '30 cm'], ['small', '23 cm']] }] }];
+const graterWords = P => `A four-sided stainless steel box grater standing upright, its ${P.face === 'slicer' ? 'slicing slot' : P.face + ' grating side'} to the front, a plastic loop handle on top and a non-slip foot${P.size === 'small' ? ', a small one' : ''}.`;
+function grSlab(c, t, nx = 1, ny = 1) {   // a thin plate through 4 corners [p00, p10, p01, p11], t thick, outward by the corner order
+  const b = new THREE.BoxGeometry(1, 1, 1, nx, ny, 1), p = b.attributes.position, [a, bb, cc, d] = c;
+  const n = new THREE.Vector3().subVectors(bb, a).cross(new THREE.Vector3().subVectors(cc, a)).normalize(), v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { const u = p.getX(i) + 0.5, w = p.getY(i) + 0.5, s = p.getZ(i);
+    v.copy(a).multiplyScalar((1 - u) * (1 - w)).addScaledVector(bb, u * (1 - w)).addScaledVector(cc, (1 - u) * w).addScaledVector(d, u * w).addScaledVector(n, (s - 0.5) * t);
+    p.setXYZ(i, v.x, v.y, v.z); }
+  b.computeVertexNormals(); return { geo: b, n }; }
+function grEdge(a, b, r, zone) { const d = new THREE.Vector3().subVectors(b, a), g = new THREE.CylinderGeometry(r, r, d.length(), 10);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return tagMesh(g, zone); }
+function graterMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = 0.24, Y0 = 0.006, bw = 0.057, bd = 0.037, tw = 0.046, td = 0.029;
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  // the four sides in the order front (+z), right (+x), back (-z), left (-x); corners [bottom-left, bottom-right, top-left, top-right] seen from outside
+  const sides = [[V(-bw, Y0, bd), V(bw, Y0, bd), V(-tw, H, td), V(tw, H, td)], [V(bw, Y0, bd), V(bw, Y0, -bd), V(tw, H, td), V(tw, H, -td)],
+    [V(bw, Y0, -bd), V(-bw, Y0, -bd), V(tw, H, -td), V(-tw, H, -td)], [V(-bw, Y0, -bd), V(-bw, Y0, bd), V(-tw, H, -td), V(-tw, H, td)]];
+  const kinds = ['coarse', 'medium', 'fine', 'slicer'], bump = new THREE.SphereGeometry(1, 10, 5, 0, 2 * Math.PI, 0, Math.PI / 2);
+  sides.forEach((c, si) => {
+    const { geo, n } = grSlab(c, 0.0008); add(tagMesh(geo, 'glass'));
+    const at = (u, w) => V(0, 0, 0).addScaledVector(c[0], (1 - u) * (1 - w)).addScaledVector(c[1], u * (1 - w)).addScaledVector(c[2], (1 - u) * w).addScaledVector(c[3], u * w);
+    const ux = new THREE.Vector3().subVectors(c[1], c[0]).normalize(), uz = new THREE.Vector3().crossVectors(ux, n).normalize(), kind = kinds[si], mats = [];
+    if (kind === 'slicer') {   // one wide slot with a raised blade lip, a little above the middle
+      for (const [w, h, out] of [[0.5, 0.004, 0.0016], [0.53, 0.0025, 0.0009]]) { const q = at(0.5, w), wd = new THREE.Vector3().subVectors(at(0.85, w), at(0.15, w)).length(), bx = new THREE.BoxGeometry(wd, h, out);
+        bx.applyMatrix4(new THREE.Matrix4().makeBasis(ux, uz.clone().negate(), n)); bx.translate(q.x + n.x * out / 2, q.y + n.y * out / 2, q.z + n.z * out / 2); add(tagMesh(bx, 'glass')); }
+      return; }
+    const [cols, rows, sx, sy, sz] = kind === 'coarse' ? [6, 15, 0.0028, 0.0035, 0.0016] : kind === 'medium' ? [6, 24, 0.0017, 0.0022, 0.0011] : [11, 38, 0.0008, 0.0009, 0.0006];
+    for (let r = 0; r < rows; r++) for (let k = 0; k < cols - (r % 2); k++) {
+      const u = 0.14 + 0.72 * (k + (r % 2 ? 1 : 0.5)) / cols, w = 0.07 + 0.84 * (r + 0.5) / rows, q = at(u, w);
+      mats.push(new THREE.Matrix4().makeBasis(ux, n, uz).multiply(new THREE.Matrix4().makeScale(sx, sz, sy)).setPosition(q)); }
+    add(ptScatter(bump, mats, 'glass')); });
+  // the folded corners
+  for (let i = 0; i < 4; i++) add(grEdge(sides[i][1], sides[i][3], 0.0014, 'glass'));
+  // the rubber foot rim and the top cap with its loop handle
+  add(tagMesh(pkRRSolid(2 * bw + 0.008, 2 * bd + 0.008, 0.008, 0.009, 0, 0.0045), 'cap'));
+  add(tagMesh(pkRRSolid(2 * tw + 0.006, 2 * td + 0.006, 0.007, 0.008, H - 0.002), 'label'));
+  const hp = []; for (let j = 0; j <= 24; j++) { const a = Math.PI * j / 24; hp.push(V(-0.036 * Math.cos(a), H + 0.006 + 0.052 * Math.sin(a), 0)); }
+  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 48, 0.0075, 12, false), 'foot'));
+  for (const s of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.0075, 12, 8).translate(s * 0.036, H + 0.006, 0), 'foot'));
+  g.rotation.y = { coarse: 0, medium: Math.PI / 2, fine: Math.PI, slicer: -Math.PI / 2 }[P.face] || 0;
+  g.scale.setScalar(P.size === 'small' ? 0.77 : 1);
+  return centreGroup(new THREE.Group().add(g));
+}
+// COLANDER (Vollrath 47965, 5 qt): a 286 bowl 107 high with a rolled rim, two loop handles (350 handle to handle), on a
+// 110 foot ring or three small feet; rows of punched holes shown as dents (the clay cannot show a hole through).
+const COLANDER_ZONES = 'Zones colours: blue = the steel bowl with its holes, green = the handles, red = the foot.';
+const COLANDER_DEF = { size: 'big', base: 'ring' };
+const COLANDER_PRESETS = [['Colander', {}], ['Small colander', { size: 'small' }], ['Colander on three feet', { base: 'feet' }]];
+const COLANDER_TABS = [{ id: 'shape', name: 'Colander', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['big', '5 qt (29 cm)'], ['small', '3 qt (24 cm)']] },
+  { k: 'base', l: 'Stands on', type: 'choice', opts: [['ring', 'A foot ring'], ['feet', 'Three feet']] }] }];
+const colanderWords = P => `A stainless steel ${P.size === 'small' ? 'small ' : ''}colander, a round bowl punched with rows of small holes, a rolled rim and two loop handles, standing on ${P.base === 'feet' ? 'three small feet' : 'a foot ring'}.`;
+function colanderMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, yb = 0.014, R0 = 0.045, RA = 0.098, YA = 0.093, top = yb + YA;
+  const T1 = 0.0009, rr = t => R0 + RA * Math.sin(t), yy = t => top - YA * Math.cos(t);
+  const out = [[0.0002, yb]]; for (let i = 1; i <= 6; i++) out.push([0.0002 + (R0 - 0.0002) * i / 6, yb]);
+  for (let i = 1; i <= 40; i++) { const t = Math.PI / 2 * i / 40; out.push([rr(t), yy(t)]); }
+  const [bowl] = lbVessel(out, T1); add(tagMesh(bowl.geometry, 'glass'));
+  add(tagMesh(new THREE.TorusGeometry(R0 + RA, 0.0026, 8, 120).rotateX(Math.PI / 2).translate(0, top, 0), 'glass'));   // the rolled rim
+  // the holes: little punched rings in rows 9 mm apart along the curve, 10 mm apart round each row (every other row
+  // offset half a step), on the outside and the inside of the bowl
+  const ring = new THREE.TorusGeometry(0.0021, 0.00055, 4, 12), mats = [];
+  let row = 0;
+  // rows on the flat bottom (r 16 and 30 mm) first, then up the curve (11-28 look: a plain disc of bottom read as a lid)
+  const rowsAt = [[0.016, yb, 0, -1], [0.03, yb, 0, -1]];
+  for (let t = 0.1; t < Math.PI / 2 - 0.08; t += 0.009 / Math.hypot(RA * Math.cos(t), YA * Math.sin(t))) rowsAt.push([rr(t), yy(t), YA * Math.sin(t), -RA * Math.cos(t)]);
+  for (const [r, y, nr, ny] of rowsAt) {
+    const l = Math.hypot(nr, ny), n = Math.max(8, Math.floor(2 * Math.PI * r / 0.01)), off = (row++ % 2) * 0.5;
+    for (let j = 0; j < n; j++) { const th = 2 * Math.PI * (j + off) / n, c = Math.cos(th), s = Math.sin(th), N = new THREE.Vector3(c * nr / l, ny / l, s * nr / l), Tg = new THREE.Vector3(-s, 0, c), B = new THREE.Vector3().crossVectors(N, Tg);
+      for (const side of [1, -1]) { const d = side > 0 ? 0.0002 : -T1 - 0.0002; mats.push(new THREE.Matrix4().makeBasis(Tg, B, N).setPosition(r * c + N.x * d, y + N.y * d, r * s + N.z * d)); } } }
+  add(ptScatter(ring, mats, 'glass'));
+  // two loop handles across the x axis, 350 handle to handle
+  for (const s of [-1, 1]) { const hp = [[0.13, -0.004, -0.034], [0.16, 0.001, -0.024], [0.173, 0.003, 0], [0.16, 0.001, 0.024], [0.13, -0.004, 0.034]].map(([x, y, z]) => new THREE.Vector3(s * x, top + y, z));
+    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 40, 0.0035, 10, false), 'foot'));
+    for (const e of [hp[0], hp[4]]) add(tagMesh(new THREE.SphereGeometry(0.0035, 10, 8).translate(e.x, e.y, e.z), 'foot')); }
+  if (P.base === 'feet') for (let i = 0; i < 3; i++) { const a = Math.PI / 2 + 2 * Math.PI * i / 3, h = yb + 0.003;
+    add(tagMesh(new THREE.CylinderGeometry(0.008, 0.011, h, 18).translate(0.065 * Math.cos(a), h / 2, 0.065 * Math.sin(a)), 'cap')); }
+  // the ring's top stays under the 0.9 mm floor (at yb + 2 mm it showed through inside as a circle)
+  else add(tagMesh(lbRev([[0.05, 0], [0.058, 0], [0.056, yb + 0.0006], [0.048, yb + 0.0006], [0.05, 0]], COL.cap, null, 64).geometry, 'cap'));
+  g.scale.setScalar(P.size === 'small' ? 0.84 : 1);
+  return centreGroup(new THREE.Group().add(g));
+}
 const PROPS = {
   bottle: { noun: 'bottle', DEF: B_DEF, PRESETS: mkPresets(B_DEF, B_PRESETS), TABS: B_TABS, mesh: bottleMesh, extent: bottleExtent,
     words: bottleWords, off: bottleOff, random: bottleRandom, note: (k, P) => k === 'fill' && P.top !== 'none' ? 'The bottle is closed, so the grey view cannot show the liquid. The level still goes into the prompt text and the zones picture.' : '',
@@ -14903,6 +14992,8 @@ const PROPS = {
   drill: mkShape('cordless drill', DRILL_DEF, DRILL_PRESETS, DRILL_TABS, drillMesh, meshExtent(drillMesh), drillWords, () => false, DRILL_ZONES),
   whisk: Object.assign(mkShape('whisk', WHISK_DEF, WHISK_PRESETS, WHISK_TABS, whiskMesh, meshExtent(whiskMesh), whiskWords, () => false, WHISK_ZONES), { view: [30, 40] }),
   tapemeasure: Object.assign(mkShape('tape measure', TAPE_DEF, TAPE_PRESETS, TAPE_TABS, tapeMesh, meshExtent(tapeMesh), tapeWords, () => false, TAPE_ZONES), { view: [35, 25] }),
+  grater: mkShape('box grater', GRATER_DEF, GRATER_PRESETS, GRATER_TABS, graterMesh, meshExtent(graterMesh), graterWords, () => false, GRATER_ZONES),
+  colander: Object.assign(mkShape('colander', COLANDER_DEF, COLANDER_PRESETS, COLANDER_TABS, colanderMesh, meshExtent(colanderMesh), colanderWords, () => false, COLANDER_ZONES), { view: [25, 30] }),
   guitar: Object.assign(mkShape('guitar', GT_DEF, GT_PRESETS, GT_TABS, guitarMesh, meshExtent(guitarMesh), guitarWords, () => false, MUS_ZONES), { view: [25, 50] }),
   mic: mkShape('microphone', MC_DEF, MC_PRESETS, MC_TABS, micMesh, meshExtent(micMesh), micWords, () => false, MUS_ZONES),
   drum: mkShape('drum', DR_DEF, DR_PRESETS, DR_TABS, drumMesh, meshExtent(drumMesh), drumWords, () => false, MUS_ZONES),
@@ -15235,7 +15326,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   avocado: 'fruit', tomato: 'vegetable', eggs: 'egg carton egg cup boiled breakfast', lightbulb: 'lamp edison filament globe idea', mokapot: 'coffee bialetti stovetop espresso', cheese: 'emmental swiss brie camembert gouda wedge wheel dairy', chocolate: 'candy sweets cocoa', strawberry: 'fruit berry berries', drill: 'power tool driver screwdriver dewalt makita', scissors: 'shears cut office craft', pliers: 'tool pincers knipex', cherries: 'cherry fruit', grapes: 'grape fruit vine wine', cookie: 'biscuit chocolate chip baked', frenchpress: 'coffee cafetiere plunger bodum', knifeblock: 'knives', hairbrush: 'comb brush', toothbrush: 'dental', soap: 'bathroom', belt: 'leather',
   bag: 'handbag purse tote clutch satchel', jewellery: 'jewelry necklace pendant earring earrings hoops studs chain', razor: 'shaving shaver',
   lunchbox: 'bento lunch box food container', boot: 'boots shoe shoes chelsea ankle footwear', orchid: 'flower flowers phalaenopsis houseplant plant',
-  whisk: 'whip beater balloon baking kitchen', tapemeasure: 'measuring tape tape rule ruler stanley tool' };
+  whisk: 'whip beater balloon baking kitchen', tapemeasure: 'measuring tape tape rule ruler stanley tool',
+  grater: 'cheese grater shredder zester kitchen', colander: 'strainer sieve pasta drainer kitchen' };
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -15261,7 +15353,7 @@ const CATS = [
   { id: 'kitchen', grp: 'home', name: 'Kitchen & tableware', note: 'Plates, pans, kettles, knives, boards, glasses and cutlery at real kitchen sizes.', props: [
     ['plate', 'Plate', 'live'], ['pan', 'Pan & pot', 'live'], ['kettle', 'Kettle', 'live'], ['knife', 'Kitchen knife', 'live'], ['board', 'Cutting board', 'live'],
     ['glass', 'Drinking glass', 'live'], ['cutlery', 'Fork & spoon', 'live'], ['shakers', 'Salt, pepper & mill', 'live'], ['rollingpin', 'Rolling pin', 'live'],
-    ['ladle', 'Ladle', 'live'], ['turner', 'Turner (spatula)', 'live'], ['squeezebottle', 'Squeeze bottle', 'live'], ['knifeblock', 'Knife block', 'live'], ['lunchbox', 'Lunch box', 'live'], ['whisk', 'Whisk', 'live']] },
+    ['ladle', 'Ladle', 'live'], ['turner', 'Turner (spatula)', 'live'], ['squeezebottle', 'Squeeze bottle', 'live'], ['knifeblock', 'Knife block', 'live'], ['lunchbox', 'Lunch box', 'live'], ['whisk', 'Whisk', 'live'], ['grater', 'Box grater', 'live'], ['colander', 'Colander', 'live']] },
   { id: 'appliances', grp: 'home', name: 'Kitchen appliances', note: 'Toaster, coffee maker, microwave, fridge and blender at real sizes.', props: [
     ['toaster', 'Toaster', 'live'], ['coffee', 'Coffee maker', 'live'], ['microwave', 'Microwave', 'live'], ['fridge', 'Fridge', 'live'], ['blender', 'Blender', 'live']] },
   { id: 'bathroom', grp: 'home', name: 'Bathroom', note: 'Sink, bathtub, toilet, towel stand and floor mirror at real sizes.', props: [
