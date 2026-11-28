@@ -11859,7 +11859,7 @@ function stopwatchMesh(P) {
     const pr = [[0.2, 0], [24, 0], [26.5, 2], [R, 6], [27, 11], [25.5, 14], [24, T], [0.2, T]].map(([r, y]) => V2(r, y));
     parts.foot.push(new THREE.LatheGeometry(pr, 64));   // the case (its top face is the dial's seat)
     parts.foot.push(new THREE.TorusGeometry(23.4, 1.1, 8, 64).rotateX(Math.PI / 2).translate(0, T, 0));   // the bezel round the dial
-    parts.label.push(rod(0.6, 22.6, 64).translate(0, yd + 0.4, 0));   // the dial, 0.1 mm into the case top
+    parts.label.push(rod(0.6, 22.6, 64).translate(0, yd + 0.4, 0));   // the dial, 0.5 mm into the case top
     for (let s = 0; s < 60; s++) { const a = s * Math.PI / 30, l = s % 5 ? 2 : 4.5, rr = 21.6 - l / 2;
       parts.liquid.push(new THREE.BoxGeometry(s % 5 ? 0.5 : 0.9, 0.3, l).translate(0, 0, -rr).rotateY(-a).translate(0, yd + 0.8, 0)); }   // the second ticks
     parts.liquid.push(new THREE.TorusGeometry(5.5, 0.3, 6, 32).rotateX(Math.PI / 2).translate(0, yd + 0.75, -9));   // the 30-minute subdial
@@ -11888,11 +11888,11 @@ function rouletteMesh(P) {
   // the bowl: the rim's inner edge drops to the ball track (0.34, 0.085) -> (0.30, 0.07), then the lower track to the floor
   parts.cap.push(strips([V2(0.0005, 0), V2(0.39, 0), V2(0.41, 0.02), V2(0.41, 0.085), V2(0.405, 0.095), V2(0.39, 0.1), V2(0.37, 0.098), V2(0.36, 0.09), V2(0.34, 0.085), V2(0.30, 0.07), V2(0.285, 0.055), V2(0.28, 0.04), V2(0.0005, 0.04)]));
   for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + Math.PI / 8, sl = Math.atan2(0.015, 0.04);   // the track's slope
-    parts.glass.push(new THREE.OctahedronGeometry(1, 0).scale(0.012, 0.005, 0.022).rotateZ(sl).translate(0.32, 0.0775 + 0.0015, 0).rotateY(-a)); }   // a diamond, its long axis radial, half sunk in the slope
+    parts.glass.push(new THREE.OctahedronGeometry(1, 0).scale(0.012, 0.005, 0.022).rotateZ(sl).translate(0.32, 0.0775 + 0.0015, 0).rotateY(-a)); }   // a diamond, its long axis along the track, tilted to the slope, 3.6 of its 10 mm sunk
   // the rotor, standing 1 mm into the bowl's floor: the number ring (0.245-0.27) at 0.06, the pockets 5 mm lower, the cone
   parts.label.push(strips([V2(0.0005, 0.039), V2(0.27, 0.039), V2(0.27, 0.06), V2(0.245, 0.06), V2(0.245, 0.055), V2(0.2, 0.055), V2(0.2, 0.068), V2(0.06, 0.11), V2(0.0005, 0.11)]));
   for (let k = 0; k < 37; k++) { const a = k * 2 * Math.PI / 37;
-    parts.liquid.push(new THREE.BoxGeometry(0.046, 0.012, 0.002).translate(0.2225, 0.0545 + 0.006, 0).rotateY(a));   // a fret, 0.5 mm into the pocket floor, 1 mm into the ring's wall
+    parts.liquid.push(new THREE.BoxGeometry(0.046, 0.012, 0.002).translate(0.2225, 0.0545 + 0.006, 0).rotateY(a));   // a fret, 0.5 mm into the pocket floor and into the ring's wall
     parts.liquid.push(new THREE.BoxGeometry(0.025, 0.0006, 0.0012).translate(0.2575, 0.0601, 0).rotateY(a)); }   // its number divider on the ring
   const yt = 0.11; parts.glass.push(new THREE.CylinderGeometry(0.014, 0.018, 0.05, 24).translate(0, yt + 0.024, 0), new THREE.SphereGeometry(0.013, 20, 14).translate(0, yt + 0.058, 0));   // the turret (1 mm into the hub) and its finial
   for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; parts.glass.push(new THREE.CylinderGeometry(0.004, 0.004, 0.058, 12).rotateZ(Math.PI / 2).translate(0.04, yt + 0.035, 0).rotateY(a), new THREE.SphereGeometry(0.009, 16, 12).translate(0.072, yt + 0.035, 0).rotateY(a)); }   // its four arms, from inside the turret out to a ball
