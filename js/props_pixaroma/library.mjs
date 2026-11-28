@@ -11386,6 +11386,66 @@ function radiatorMesh(P) {
   add(pipe(xl + 0.006, xl - 0.006, H - hub / 2, 0, 0.02)); add(pipe(xr - 0.006, xr + 0.006, y0 + hub / 2, 0, 0.02));   // the plugs in the other two tappings
   return centreGroup(new THREE.Group().add(g));
 }
+// KETTLE GRILL (REAL size, 11-28 from listings: a 57 cm kettle is 100-107 cm tall with its lid on, 65 cm wide over its
+// handles): a 3 mm enamelled bowl with a rolled rim on three legs (the two back ones on wheels and an axle) held by a
+// ring under the bowl, a triangle rack with the ash pan, two side handles, a domed lid with a top handle and a vent.
+// Lid off = the lid hung on the bowl's back hook, the cooking grate over a bed of coals
+const BBQ_ZONES = 'Zones colours: red = the bowl and lid, yellow = the handles, green = the legs, wheels, rack and ash pan, blue = the cooking grate, vent and lid hook, purple = the coals.';
+const BBQ_DEF = { size: 0.57, open: 'no' };
+const BBQ_PRESETS = [['Kettle grill', {}], ['Kettle grill, lid off', { open: 'yes' }], ['Small kettle grill', { size: 0.47 }]];
+const BBQ_TABS = [{ id: 'shape', name: 'Grill', rows: [srow('size', 'Bowl width', 0.37, 0.67, 0.01), { k: 'open', l: 'Lid', type: 'choice', opts: [['no', 'On'], ['yes', 'Hung on the side']] }] }];
+const bbqWords = P => `A ${Math.round(P.size * 100)} cm kettle barbecue grill on three legs and two wheels${P.open === 'yes' ? ', its lid hung on the back, the cooking grate over glowing coals' : ', its domed lid on'}.`;
+function bbqMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = P.size / 2, k = R / 0.285, yr = 0.73 * (0.6 + 0.4 * k), D = 0.24 * k, Dl = 0.27 * k, V = (x, y, z) => new THREE.Vector3(x, y, z), open = P.open === 'yes';
+  const lath = (pts, zone, n = 72) => tagMesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(Math.max(0.0005, r), y)), n), zone);
+  const rod = (A, B, r, zone, seg = 12) => { const d = B.clone().sub(A); return tagMesh(new THREE.CylinderGeometry(r, r, d.length(), seg, Math.max(1, Math.round(d.length() / 0.04))).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate(...A.clone().add(B).multiplyScalar(0.5).toArray()), zone); };
+  const yOut = r => yr - D * Math.sqrt(Math.max(0, 1 - (r / R) ** 2)), rAt = y => R * Math.sqrt(Math.max(0, 1 - ((yr - y) / D) ** 2)), yIn = r => yr - (D - 0.003) * Math.sqrt(Math.max(0, 1 - (r / (R - 0.003)) ** 2));
+  const bw = []; for (let i = 0; i <= 16; i++) { const t = Math.PI / 2 * i / 16; bw.push([R * Math.sin(t), yr - D * Math.cos(t)]); }
+  bw.push([R + 0.006, yr + 0.004], [R + 0.003, yr + 0.009], [R - 0.004, yr + 0.006]);
+  for (let i = 16; i >= 0; i--) { const t = Math.PI / 2 * i / 16; bw.push([(R - 0.003) * Math.sin(t), yr - (D - 0.003) * Math.cos(t)]); }
+  add(lath(bw, 'cap'));   // the bowl: out along the bottom, up the outside, over the rolled rim, down the inside (faces out)
+  // the leg ring hugs the bowl's underside (its tube 2 mm into the 3 mm shell along the surface normal)
+  const rr0 = 0.6 * R, yr0 = yOut(rr0), nr = V(rr0 / R ** 2, -(yr - yr0) / D ** 2, 0).normalize(), ringR = rr0 + nr.x * 0.01, ringY = yr0 + nr.y * 0.01;
+  add(tagMesh(new THREE.TorusGeometry(ringR, 0.012, 10, 48).rotateX(Math.PI / 2).translate(0, ringY, 0), 'foot'));
+  const rw = 0.085 * k, ang = [Math.PI / 2, Math.PI / 2 + 2 * Math.PI / 3, Math.PI / 2 + 4 * Math.PI / 3], top = a => V(ringR * Math.cos(a), ringY, ringR * Math.sin(a));
+  const bot = (a, i) => V(1.05 * R * Math.cos(a), i ? rw : 0.012, 1.05 * R * Math.sin(a));
+  ang.forEach((a, i) => add(rod(top(a), bot(a, i), 0.011, 'foot')));   // the legs, from inside the ring to a foot / the wheel axle
+  add(tagMesh(new THREE.CylinderGeometry(0.018, 0.02, 0.024, 16).translate(bot(ang[0], 0).x, 0.012, bot(ang[0], 0).z), 'foot'));   // the front leg's foot
+  const b1 = bot(ang[1], 1), b2 = bot(ang[2], 1); add(rod(b1.clone().add(V(-0.045, 0, 0)), b2.clone().add(V(0.045, 0, 0)), 0.006, 'foot'));   // the axle through both back legs, out into the wheels
+  for (const b of [b1, b2]) { const sx = Math.sign(b.x); add(tagMesh(new THREE.CylinderGeometry(rw, rw, 0.035, 28).rotateZ(Math.PI / 2).translate(b.x + sx * 0.03, rw, b.z), 'foot')); }   // the wheels
+  const yk = 0.3 * k, at = a => { const T = top(a), B = bot(a, ang.indexOf(a)), f = (T.y - yk) / (T.y - B.y); return T.clone().lerp(B, f); }, rk = ang.map(at);
+  for (let i = 0; i < 3; i++) { const A = rk[i], B = rk[(i + 1) % 3], d = B.clone().sub(A).normalize(); add(rod(A.clone().addScaledVector(d, -0.006), B.clone().addScaledVector(d, 0.006), 0.005, 'foot')); }   // the rack triangle, 6 mm into each leg
+  const cR = Math.hypot(rk[0].x, rk[0].z), pb = 0.52 * cR, pt = 0.62 * cR;
+  add(lath([[0, yk + 0.004], [pb, yk + 0.004], [pt, yk + 0.04], [pt - 0.003, yk + 0.04], [pb - 0.003, yk + 0.007], [0, yk + 0.007]], 'foot', 40));   // the ash pan resting on the rack
+  const yh = yr - 0.03, rs = rAt(yh); for (const sx of [-1, 1]) { add(rod(V(sx * (R + 0.05), yh, -0.065), V(sx * (R + 0.05), yh, 0.065), 0.012, 'label', 16));   // the side handles
+    for (const sz of [-1, 1]) add(rod(V(sx * Math.sqrt((rs - 0.0015) ** 2 - 0.045 ** 2), yh, sz * 0.045), V(sx * (R + 0.05), yh, sz * 0.045), 0.006, 'label')); }   // posts from mid-shell AT z 0.045
+  // the lid, rim at y 0 in its own frame: inner top -> inner rim -> outer rim -> outer top (faces out); a top handle on two posts, a vent
+  const lid = new THREE.Group(), lr = R + 0.004, lw = []; for (let i = 0; i <= 16; i++) { const t = Math.PI / 2 * i / 16; lw.push([(lr - 0.003) * Math.sin(t), (Dl - 0.003) * Math.cos(t)]); }
+  for (let i = 16; i >= 0; i--) { const t = Math.PI / 2 * i / 16; lw.push([lr * Math.sin(t), Dl * Math.cos(t)]); }
+  lid.add(lath(lw, 'cap')); const yl = x => Dl * Math.sqrt(Math.max(0, 1 - (x / lr) ** 2)) - 0.0015;
+  for (const sx of [-1, 1]) lid.add(sfBox(0.014, 0.05, 0.022, sx * 0.06 * k, yl(0.06 * k), 0, 'label', 0.003));
+  lid.add(rod(V(-0.08 * k, yl(0.06 * k) + 0.046, 0), V(0.08 * k, yl(0.06 * k) + 0.046, 0), 0.013, 'label', 16));
+  const th = 0.55, vp = V(0, Dl * Math.cos(th), lr * Math.sin(th)), vn = V(0, Math.cos(th) / Dl, Math.sin(th) / lr).normalize();
+  lid.add(tagMesh(new THREE.CylinderGeometry(0.035 * k, 0.035 * k, 0.005, 24).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), vn)).translate(...vp.clone().addScaledVector(vn, 0.001).toArray()), 'glass'));   // the vent, 3.5 mm proud
+  if (!open) { lid.position.y = yr + 0.004; add(lid); return centreGroup(new THREE.Group().add(g)); }   // on the bowl, its rim 5 mm down over the rolled rim
+  // lid off: hung on a hook at the back (between the wheel legs), dome outward; the hook runs from the bowl's back into
+  // the lid's rim, its top 1 mm into the lid's inner surface
+  const yhk = yr - 0.02; lid.rotation.x = -Math.PI / 2; lid.position.set(0, yhk - lr, -(R + 0.035)); add(lid);
+  const yrod = yhk - 0.003 - 0.004 + 0.001, rsb = rAt(yrod); add(rod(V(0, yrod, -(rsb - 0.0015)), V(0, yrod, -(R + 0.035 + 0.03)), 0.004, 'glass'));
+  // the cooking grate: a ring 2 mm into the bowl's inner wall, bars ending in the ring
+  const yg = yr - 0.035, gR = (R - 0.003) * Math.sqrt(1 - (0.035 / (D - 0.003)) ** 2) - 0.002, bars = [new THREE.TorusGeometry(gR, 0.004, 8, 64).rotateX(Math.PI / 2).translate(0, yg, 0)];
+  for (let z = -gR + 0.015; z <= gR - 0.014; z += 0.022) { const w = Math.sqrt(gR * gR - z * z) + 0.002; bars.push(new THREE.CylinderGeometry(0.003, 0.003, 2 * w, 8).rotateZ(Math.PI / 2).translate(0, yg, z)); }
+  add(tagMesh(tcMerge(bars), 'glass'));
+  // the coals lie on a flat CHARCOAL grate 9 cm above the bowl's bottom (on the curved bowl they ran through its 3 mm
+  // shell where it slopes): a ring 2 mm into the inner wall, bars ending in it; pillow briquettes 2 mm into the bars
+  const ycg = yr - D + 0.09 * k, gcR = (R - 0.003) * Math.sqrt(1 - ((yr - ycg) / (D - 0.003)) ** 2) - 0.002, cb = [new THREE.TorusGeometry(gcR, 0.004, 8, 48).rotateX(Math.PI / 2).translate(0, ycg, 0)];
+  for (let z = -gcR + 0.012; z <= gcR - 0.011; z += 0.016) { const w = Math.sqrt(gcR * gcR - z * z) + 0.002; cb.push(new THREE.CylinderGeometry(0.003, 0.003, 2 * w, 8).rotateZ(Math.PI / 2).translate(0, ycg, z)); }
+  add(tagMesh(tcMerge(cb), 'glass'));
+  const rnd = rng(31), co = []; for (let i = 0; i < 46; i++) { const a = rnd() * 2 * Math.PI, r = (gcR - 0.03 * k) * Math.sqrt(rnd()), x = r * Math.cos(a), z = r * Math.sin(a);
+    co.push(new THREE.SphereGeometry(1, 10, 7).scale(0.024 * k, 0.014 * k, 0.019 * k).rotateY(rnd() * Math.PI).translate(x, ycg + 0.003 + 0.014 * k - 0.002, z)); }
+  add(tagMesh(tcMerge(co), 'liquid'));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -24350,6 +24410,7 @@ const PROPS = {
   whiteboard: mkShape('whiteboard', WBD_DEF, WBD_PRESETS, WBD_TABS, whiteboardMesh, meshExtent(whiteboardMesh), whiteboardWords, () => false, OFFICE_ZONES),
   stapler: mkShape('stapler', STP_DEF, STP_PRESETS, STP_TABS, staplerMesh, meshExtent(staplerMesh), staplerWords, () => false, OFFICE_ZONES),
   radiator: mkShape('radiator', RADR_DEF, RADR_PRESETS, RADR_TABS, radiatorMesh, meshExtent(radiatorMesh), radiatorWords, () => false, RADR_ZONES),
+  bbq: mkShape('kettle grill', BBQ_DEF, BBQ_PRESETS, BBQ_TABS, bbqMesh, meshExtent(bbqMesh), bbqWords, () => false, BBQ_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -24909,6 +24970,7 @@ TAGS.cookie += ' dessert'; TAGS.chocolate += ' dessert'; TAGS.wallet += ' money 
 TAGS.cooler += ' cooler icebox ice chest'; TAGS.steeldrum += ' factory'; TAGS.palletjack += ' factory warehouse'; TAGS.shelving += ' factory warehouse';   // 11-28 probe: cooler, icebox, factory found nothing
 TAGS.candle = 'candlestick candle holder taper wax flame'; TAGS.dressform = 'mannequin dummy dressmaker tailor torso';   // 11-28 probe: candlestick, mannequin found nothing (NEW keys: neither had a TAGS entry)
 TAGS.radiator = 'radiator heater heating cast iron column panel victorian warm home interior';
+TAGS.bbq = 'barbecue bbq grill kettle charcoal coals garden patio cookout summer';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -25008,7 +25070,7 @@ const CATS = [
     ['arches', 'Arches', 'test'], ['stairs', 'Spiral stairs', 'test'], ['column', 'Column', 'live'], ['door', 'Door', 'live'],
     ['window', 'Window', 'live'], ['room', 'Room', 'live'], ['tower', 'Tower', 'live'], ['bridge', 'Bridge', 'live'], ['obelisk', 'Obelisk', 'live']] },
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
-    ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live'], ['trashcan', 'Trash can', 'live'], ['birdhouse', 'Birdhouse', 'live'], ['gnome', 'Garden gnome', 'live'], ['trampoline', 'Trampoline', 'live'], ['hammock', 'Hammock', 'live'], ['fountain', 'Fountain', 'live'], ['birdbath', 'Birdbath', 'live'], ['gazebo', 'Gazebo', 'live'], ['trafficlight', 'Traffic light', 'live'], ['phonebooth', 'Phone booth', 'live'], ['vending', 'Vending machine', 'live'], ['parkingmeter', 'Parking meter', 'live'], ['busstop', 'Bus stop', 'live']] },
+    ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live'], ['trashcan', 'Trash can', 'live'], ['birdhouse', 'Birdhouse', 'live'], ['gnome', 'Garden gnome', 'live'], ['trampoline', 'Trampoline', 'live'], ['hammock', 'Hammock', 'live'], ['fountain', 'Fountain', 'live'], ['birdbath', 'Birdbath', 'live'], ['gazebo', 'Gazebo', 'live'], ['trafficlight', 'Traffic light', 'live'], ['phonebooth', 'Phone booth', 'live'], ['vending', 'Vending machine', 'live'], ['parkingmeter', 'Parking meter', 'live'], ['busstop', 'Bus stop', 'live'], ['bbq', 'Kettle grill', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
     ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live']] },
   // 11-28: the animals had all been appended to the Garden tools row since the first one (a garden frog figurine), so
