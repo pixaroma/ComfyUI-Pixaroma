@@ -10246,6 +10246,41 @@ function lhMesh(P) {
   add(sfBox(0.5, 0.25, 0.03, 0.25, T + 5.85, 0, 'label', 0.01));   // the vane
   return centreGroup(new THREE.Group().add(g));
 }
+// WINDMILL (REAL size, a tower mill: an eight-sided tower 12 m tall, 9 m across at the foot and 6 m at the top, on a
+// plinth; the cap a dome; four lattice sails 19 m tip to tip in an X, facing +z): a door and windows set on the tower's
+// sloping faces (leaning with them), a stage (balcony) with a railing at 4 m, the windshaft and hub, the sails as one
+// merged lattice (stock, outer rail, cross bars every 55 cm)
+const WMILL_ZONES = 'Zones colours: red = the tower, purple = the cap, yellow = the sails, green = the plinth, door, windows, stage, railing and the windshaft.';
+const WMILL_DEF = {};
+const WMILL_PRESETS = [['Windmill', {}]];
+const WMILL_TABS = [{ id: 'shape', name: 'Windmill', rows: [] }];
+const wmillWords = () => 'A traditional tower windmill: a tall eight-sided tapered tower with a door and small windows, a balcony with a railing, a domed cap, four large lattice sails in an X.';
+function wmillMesh() {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = (x, y, z) => new THREE.Vector3(x, y, z), lat = [];
+  const r = y => 4.5 - 1.5 * (y - 0.5) / 12, ap = y => r(y) * Math.cos(Math.PI / 8), sl = Math.atan(1.5 / 12 * Math.cos(Math.PI / 8));   // corner radius, face distance (apothem), the faces' lean
+  add(tagMesh(new THREE.CylinderGeometry(4.8, 4.9, 0.5, 8).rotateY(Math.PI / 8).translate(0, 0.25, 0), 'foot'));   // the plinth
+  add(tagMesh(new THREE.CylinderGeometry(r(12.5), r(0.5), 12.04, 8).rotateY(Math.PI / 8).translate(0, 6.48, 0), 'cap'));   // the tower, a face toward +z
+  // the door and windows: boxes leaning back with the face, their front 5 cm proud of it, turned onto other faces
+  const onFace = (w, h, y0, a) => add(tagMesh(new THREE.BoxGeometry(w, h, 0.2).translate(0, h / 2, 0).rotateX(-sl).translate(0, y0, ap(y0) - 0.05).rotateY(a), 'foot'));
+  onFace(1.2, 2.2, 0.5, 0); onFace(0.6, 0.9, 6.5, Math.PI / 4 * 3); onFace(0.6, 0.9, 9.5, -Math.PI / 4); onFace(0.6, 0.9, 7.5, Math.PI);
+  // the stage at 4 m: an eight-sided deck 1.2 m out from the tower, posts at its corners and mid-sides, two rails
+  const yS = 4.0, R = r(yS) + 1.2; add(tagMesh(new THREE.CylinderGeometry(R, R, 0.2, 8).rotateY(Math.PI / 8).translate(0, yS, 0), 'foot'));
+  const cn = Array.from({ length: 8 }, (_, k) => { const a = Math.PI / 8 + k * Math.PI / 4; return [R * 0.97 * Math.sin(a), R * 0.97 * Math.cos(a)]; });
+  for (let k = 0; k < 8; k++) { const [x0, z0] = cn[k], [x1, z1] = cn[(k + 1) % 8]; lat.push(...[0, 0.5].map(f => { const x = x0 + (x1 - x0) * f, z = z0 + (z1 - z0) * f; return new THREE.CylinderGeometry(0.04, 0.04, 1.0, 6).translate(x, yS + 0.55, z); }));
+    for (const hy of [0.55, 1.03]) { const a = V3(x0, yS + hy, z0), b = V3(x1, yS + hy, z1), d = b.clone().sub(a); lat.push(new THREE.CylinderGeometry(0.035, 0.035, d.length(), 6).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)); } }
+  add(tagMesh(tcMerge(lat), 'foot'));
+  add(tagMesh(new THREE.SphereGeometry(3.4, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.8, 1).translate(0, 12.4, 0), 'liquid'));   // the cap, a dome 2.7 m tall, sitting 10 cm into the tower's top
+  const hy = 13.6, hz = 3.75;   // the hub: the dome's front surface at y 13.6 is z 3.11
+  add(tagMesh(new THREE.CylinderGeometry(0.3, 0.3, 1.2, 16).rotateX(Math.PI / 2).translate(0, hy, 2.9), 'foot'));   // the windshaft, from inside the cap
+  add(tagMesh(new THREE.CylinderGeometry(0.6, 0.6, 0.5, 20).rotateX(Math.PI / 2).translate(0, hy, hz), 'foot'));   // the hub (z 3.5 .. 4.0, the shaft's end inside it)
+  const sail = [], rod = (a, b, rr) => { const d = b.clone().sub(a); sail.push(new THREE.CylinderGeometry(rr, rr, d.length(), 6).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)); };
+  for (let k = 0; k < 4; k++) { const ph = Math.PI / 4 + k * Math.PI / 2, u = [Math.cos(ph), Math.sin(ph)], v = [-Math.sin(ph), Math.cos(ph)], z = hz + 0.3, w = 1.8, P2 = (rr, o) => V3(u[0] * rr + v[0] * o, hy + u[1] * rr + v[1] * o, z);
+    rod(V3(0, hy, hz), P2(9.5, 0), 0.14);   // the stock, from the hub's centre
+    rod(P2(1.8, w), P2(9.5, w), 0.06);   // the outer rail
+    for (let rr = 1.8; rr <= 9.51; rr += 0.55) rod(P2(rr, 0), P2(rr, w), 0.04); }   // cross bars, each from inside the stock to the rail
+  add(tagMesh(tcMerge(sail), 'label'));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -23213,6 +23248,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  windmill: mkShape('windmill', WMILL_DEF, WMILL_PRESETS, WMILL_TABS, wmillMesh, meshExtent(wmillMesh), wmillWords, () => false, WMILL_ZONES),
   lighthouse: mkShape('lighthouse', LH_DEF, LH_PRESETS, LH_TABS, lhMesh, meshExtent(lhMesh), lhWords, () => false, LH_ZONES),
   crane: mkShape('tower crane', CRANE_DEF, CRANE_PRESETS, CRANE_TABS, craneMesh, meshExtent(craneMesh), craneWords, () => false, CRANE_ZONES),
   ufo: mkShape('flying saucer', UFO_DEF, UFO_PRESETS, UFO_TABS, ufoMesh, meshExtent(ufoMesh), ufoWords, () => false, UFO_ZONES),
@@ -23643,6 +23679,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   boat: 'boat rowing boat rowboat dinghy oars canoe paddle kayak lake river wooden boat trestles',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  windmill: 'windmill wind mill dutch mill sails tower mill farm countryside holland flour',
   lighthouse: 'lighthouse light house beacon coast sea tower lantern harbour harbor nautical lamp',
   crane: 'crane tower crane construction building site lifting hook jib lattice tall',
   ufo: 'ufo flying saucer alien spaceship spacecraft space ship sci-fi science fiction disc landed extraterrestrial mothership',
@@ -23812,8 +23849,8 @@ const CATS = [
     ['hospitalbed', 'Hospital bed', 'live'], ['wheelchair', 'Wheelchair', 'live'], ['ivstand', 'IV drip stand', 'live'], ['firstaid', 'First-aid kit', 'live'], ['crutches', 'Crutches', 'live']] },
   { id: 'safety', grp: 'story', name: 'Fire & safety', note: 'A fire extinguisher, a fire hydrant, a fire bucket stand, a wet floor sign and a lifebuoy on its post.', props: [
     ['extinguisher', 'Fire extinguisher', 'live'], ['hydrant', 'Fire hydrant', 'live'], ['firebuckets', 'Fire buckets', 'live'], ['wetfloor', 'Wet floor sign', 'live'], ['lifebuoy', 'Lifebuoy', 'live']] },
-  { id: 'farm', grp: 'story', name: 'Farm', note: 'Hay bales, milk churns, a water trough, a scarecrow and a five-bar field gate.', props: [
-    ['haybale', 'Hay bales', 'live'], ['milkchurn', 'Milk churn', 'live'], ['trough', 'Water trough', 'live'], ['scarecrow', 'Scarecrow', 'live'], ['farmgate', 'Five-bar gate', 'live']] },
+  { id: 'farm', grp: 'story', name: 'Farm', note: 'Hay bales, milk churns, a water trough, a scarecrow, a five-bar field gate and a windmill.', props: [
+    ['haybale', 'Hay bales', 'live'], ['milkchurn', 'Milk churn', 'live'], ['trough', 'Water trough', 'live'], ['scarecrow', 'Scarecrow', 'live'], ['farmgate', 'Five-bar gate', 'live'], ['windmill', 'Windmill', 'live']] },
   { id: 'gym', grp: 'story', name: 'Gym', note: 'A half rack with a loaded barbell, an adjustable weight bench, a treadmill, an air rowing machine and a spin bike.', props: [
     ['squatrack', 'Squat rack + barbell', 'live'], ['weightbench', 'Weight bench', 'live'], ['treadmill', 'Treadmill', 'live'], ['rower', 'Rowing machine', 'live'], ['spinbike', 'Spin bike', 'live']] },
   { id: 'cafe', grp: 'story', name: 'Cafe', note: 'An espresso machine, a coffee grinder, a bistro table with bentwood chairs, a cake stand under a glass dome and an A-frame chalkboard.', props: [
