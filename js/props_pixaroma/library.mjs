@@ -10836,6 +10836,31 @@ function tipiMesh() {
   add(tagMesh(new THREE.CylinderGeometry(1, 1, 0.02, 32).rotateX(Math.PI / 2).scale(0.42, 0.62, 1).rotateX(-sl).translate(0, 0.78, rAt(0.78) + 0.012), 'liquid'));   // the oval door flap lying on the cover
   return centreGroup(new THREE.Group().add(g));
 }
+// SILO (REAL size, a concrete stave farm silo 4.8 m across, its wall H metres tall, a dome on top): a footing, the round
+// wall with steel hoops every 60 cm, a domed roof with a vent, the enclosed loading chute up the front (+z) with a hood,
+// and a steel ladder up the right side (+x) on brackets
+const SILO_ZONES = 'Zones colours: red = the concrete wall, yellow = the steel hoops, green = the footing, ladder and vent, blue = the dome, purple = the loading chute.';
+const SILO_DEF = { h: 14 };
+const SILO_PRESETS = [['Farm silo', {}], ['Short silo', { h: 9 }]];
+const SILO_TABS = [{ id: 'shape', name: 'Silo', rows: [srow('h', 'Wall height (m)', 6, 20, 0.5)] }];
+const siloWords = P => `A tall concrete farm silo about ${Math.round(P.h + 2.7)} m high: a round wall bound with steel hoops, a domed roof, an enclosed loading chute up the front and a steel ladder up the side.`;
+function siloMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 2.4, H = P.h, yt = 0.29 + H;
+  add(tagMesh(new THREE.CylinderGeometry(2.6, 2.65, 0.3, 64).translate(0, 0.15, 0), 'foot'));   // the footing
+  add(tagMesh(new THREE.CylinderGeometry(R, R, H, 64, 4).translate(0, 0.29 + H / 2, 0), 'cap'));   // the wall, 1 cm into the footing
+  const hp = []; for (let y = 0.9; y < yt - 0.2; y += 0.6) hp.push(new THREE.TorusGeometry(2.41, 0.012, 6, 96).rotateX(Math.PI / 2).translate(0, y, 0));
+  add(tagMesh(tcMerge(hp), 'label'));   // the hoops, half in the wall
+  add(tagMesh(new THREE.SphereGeometry(2.42, 64, 20, 0, 2 * Math.PI, 0, Math.PI / 2).translate(0, yt - 0.02, 0), 'glass'));   // the dome, its rim 2 cm over the wall
+  add(tagMesh(new THREE.CylinderGeometry(0.18, 0.18, 0.35, 20).translate(0, yt + 2.35, 0), 'foot')); add(tagMesh(new THREE.ConeGeometry(0.3, 0.2, 20).translate(0, yt + 2.6, 0), 'foot'));   // the vent and its cap
+  add(sfBox(0.8, H + 0.31, 0.6, 0, 0.29, 2.6, 'liquid', 0.02));   // the chute, its back 6 cm into the wall
+  add(sfBox(0.95, 0.12, 0.8, 0, yt + 0.3, 2.62, 'liquid', 0.02));   // its hood, into the dome
+  const ld = [];
+  for (const z of [-0.2, 0.2]) ld.push(new THREE.CylinderGeometry(0.02, 0.02, H - 0.1, 10).translate(2.48, 0.3 + (H - 0.1) / 2, z));   // the rails, standing on the footing
+  for (let y = 0.6; y < yt - 0.3; y += 0.3) ld.push(new THREE.CylinderGeometry(0.012, 0.012, 0.4, 8).rotateX(Math.PI / 2).translate(2.48, y, 0));   // the rungs, their ends in the rails
+  for (let y = 1.5; y < yt - 0.3; y += 2.0) for (const z of [-0.2, 0.2]) ld.push(new THREE.BoxGeometry(0.15, 0.04, 0.03).translate(2.415, y, z));   // the brackets, from inside the wall into the rails
+  add(tagMesh(tcMerge(ld), 'foot'));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -23809,6 +23834,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  silo: mkShape('silo', SILO_DEF, SILO_PRESETS, SILO_TABS, siloMesh, meshExtent(siloMesh), siloWords, () => false, SILO_ZONES),
   tipi: mkShape('tipi', TIPI_DEF, TIPI_PRESETS, TIPI_TABS, tipiMesh, meshExtent(tipiMesh), tipiWords, () => false, TIPI_ZONES),
   obelisk: mkShape('obelisk', OBEL_DEF, OBEL_PRESETS, OBEL_TABS, obelMesh, meshExtent(obelMesh), obelWords, () => false, OBEL_ZONES),
   igloo: mkShape('igloo', IGLOO_DEF, IGLOO_PRESETS, IGLOO_TABS, iglooMesh, meshExtent(iglooMesh), iglooWords, () => false, IGLOO_ZONES),
@@ -24259,6 +24285,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  silo: 'silo grain silo farm tower storage concrete dome agriculture feed',
   tipi: 'tipi teepee tepee wigwam tent cone tent native lodge canvas poles camp',
   obelisk: 'obelisk egyptian egypt monument monolith needle pillar hieroglyphs stone pharaoh ancient',
   igloo: 'igloo snow house snow blocks ice dome arctic eskimo inuit winter shelter',
@@ -24447,8 +24474,8 @@ const CATS = [
     ['hospitalbed', 'Hospital bed', 'live'], ['wheelchair', 'Wheelchair', 'live'], ['ivstand', 'IV drip stand', 'live'], ['firstaid', 'First-aid kit', 'live'], ['crutches', 'Crutches', 'live']] },
   { id: 'safety', grp: 'story', name: 'Fire & safety', note: 'A fire extinguisher, a fire hydrant, a fire bucket stand, a wet floor sign and a lifebuoy on its post.', props: [
     ['extinguisher', 'Fire extinguisher', 'live'], ['hydrant', 'Fire hydrant', 'live'], ['firebuckets', 'Fire buckets', 'live'], ['wetfloor', 'Wet floor sign', 'live'], ['lifebuoy', 'Lifebuoy', 'live']] },
-  { id: 'farm', grp: 'story', name: 'Farm', note: 'Hay bales, milk churns, a water trough, a scarecrow, a five-bar field gate and a windmill.', props: [
-    ['haybale', 'Hay bales', 'live'], ['milkchurn', 'Milk churn', 'live'], ['trough', 'Water trough', 'live'], ['scarecrow', 'Scarecrow', 'live'], ['farmgate', 'Five-bar gate', 'live'], ['windmill', 'Windmill', 'live']] },
+  { id: 'farm', grp: 'story', name: 'Farm', note: 'Hay bales, milk churns, a water trough, a scarecrow, a five-bar field gate, a windmill and a silo.', props: [
+    ['haybale', 'Hay bales', 'live'], ['milkchurn', 'Milk churn', 'live'], ['trough', 'Water trough', 'live'], ['scarecrow', 'Scarecrow', 'live'], ['farmgate', 'Five-bar gate', 'live'], ['windmill', 'Windmill', 'live'], ['silo', 'Silo', 'live']] },
   { id: 'gym', grp: 'story', name: 'Gym', note: 'A half rack with a loaded barbell, an adjustable weight bench, a treadmill, an air rowing machine and a spin bike.', props: [
     ['squatrack', 'Squat rack + barbell', 'live'], ['weightbench', 'Weight bench', 'live'], ['treadmill', 'Treadmill', 'live'], ['rower', 'Rowing machine', 'live'], ['spinbike', 'Spin bike', 'live']] },
   { id: 'cafe', grp: 'story', name: 'Cafe', note: 'An espresso machine, a coffee grinder, a bistro table with bentwood chairs, a cake stand under a glass dome and an A-frame chalkboard.', props: [
