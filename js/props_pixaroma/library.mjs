@@ -10711,6 +10711,7 @@ function crslMesh(P) {
     hs.push(new THREE.SphereGeometry(1, 16, 20).scale(0.04, 0.24, 0.03).rotateZ(-Math.atan2(0.3, 0.45)).translate(0.387, hb + 0.33, 0));   // the mane along the neck's top, half inside it
     for (const z of [-0.09, 0.09]) {   // the legs, from inside the body: the front ones prancing (bent at the knee), the hind ones stretched back (bent at the hock); round joints and hooves
       for (const [a, k, f] of [[[0.28, -0.08], [0.5, -0.3], [0.42, -0.52]], [[-0.3, -0.08], [-0.45, -0.38], [-0.6, -0.6]]]) {
+        hs.push(new THREE.SphereGeometry(0.046, 12, 9).translate(a[0], hb + a[1], z));   // a round joint at the leg's top (its flat start disc stood up to 8 mm out of the flank)
         hs.push(dirTube([a[0], hb + a[1], z], [k[0], hb + k[1], z], 0.045, 0.038, 10), new THREE.SphereGeometry(0.041, 12, 9).translate(k[0], hb + k[1], z));
         hs.push(dirTube([k[0], hb + k[1], z], [f[0], hb + f[1], z], 0.035, 0.03, 10), new THREE.SphereGeometry(0.037, 12, 9).translate(f[0], hb + f[1], z)); } }
     add(tagMesh(T(tcMerge(hs)), 'label'));
