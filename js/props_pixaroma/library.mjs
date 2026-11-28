@@ -9713,7 +9713,7 @@ function flashMesh(P) {
   lathe([[0, 0.104], [0.0135, 0.104], [0.0145, 0.112], [0.02, 0.132], [0.0215, 0.135], [0.0215, 0.15], [0.0205, 0.152], [0.018, 0.152], [0.018, 0.149], [0, 0.149]], 'label');   // the head + bezel
   add(tagMesh(new THREE.CylinderGeometry(0.0182, 0.0182, 0.0016, 40).translate(0, 0.1496, 0), 'glass'));   // the lens
   add(sfBox(0.004, 0.012, 0.008, 0.0135, 0.079, 0, 'liquid', 0.0015));   // the switch (half in the body)
-  if (P.pose !== 'stand') g.rotation.z = Math.PI / 2 - 0.053;   // the head toward -x, the switch on top, the tail down to the floor
+  if (P.pose !== 'stand') g.rotation.z = Math.PI / 2 - 0.0601;   // the head toward -x, the switch on top; atan(0.008 / 0.133): the head rim's rear corner AND the tail cap's corner both on the floor (0.053 left the tail 0.95 mm up, r69)
   return centreGroup(new THREE.Group().add(g));
 }
 // REMOTE CONTROL (a TV remote 18 cm long lying flat): a rounded body, a red power button, volume / channel rockers, a
