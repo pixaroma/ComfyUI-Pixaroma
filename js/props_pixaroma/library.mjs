@@ -19914,6 +19914,56 @@ function bflyMesh(P) {
   for (const pts of G.legs) g.add(gaTube(pts, t => 0.0007 * (1 - 0.3 * t), 6, COL.liquid, 12));
   g.rotation.y = -0.6; return centreGroup(new THREE.Group().add(g));
 }
+// MOUSE (a little mouse 7 cm tall sitting up, facing +x; or with a CHEESE wedge in front of it): one field: a pear
+// body, the head with a pointed snout, big round ears (flat discs: a stadium cross-section, round 1 mm edges), front
+// paws held to the chest, hind feet along the floor. A long thin tail curling on the floor, whiskers, eyes and a pink
+// nose are separate. The cheese = a field: a 40-degree wedge of a wheel with holes, its edges rounded (2 cells)
+const MOUSE_ZONES = 'Zones colours: blue = the mouse, red = the inner ears, tail and nose, yellow = the cheese, purple = the eyes and whiskers.';
+const MOUSE_DEF = { cheese: 'no' };
+const MOUSE_PRESETS = [['Mouse', {}], ['Mouse with cheese', { cheese: 'yes' }]];
+const MOUSE_TABS = [{ id: 'shape', name: 'Mouse', rows: [{ k: 'cheese', l: 'Cheese', type: 'choice', opts: [['no', 'No'], ['yes', 'A cheese wedge']] }] }];
+const mouseWords = P => `A little mouse figurine sitting up: a round body, big round ears, a pointed snout with whiskers and a pink nose, its paws held to its chest, a long thin tail curled on the ground${P.cheese === 'yes' ? ', a wedge of holey cheese in front of it' : ''}.`;
+const MOUSE_GEO = {};
+function mouseGeo() {
+  if (MOUSE_GEO.body) return MOUSE_GEO;
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  // an ear: a round flat disc (along u, across w, thick along n = facing forward)
+  const u = V3(-0.15, 1, 0.55).normalize(), n = V3(1, 0, 0.2); n.addScaledVector(u, -n.dot(u)).normalize(); const w = u.clone().cross(n), eb = V3(0.004, 0.058, 0.009);
+  const parts = (x, y, z) => {
+    let body = sdMin(sdEllF(x, y, z, -0.004, 0.022, 0, 0.02, 0.022, 0.018), sdEllF(x, y, z, 0.006, 0.0035, 0.012, 0.011, 0.0035, 0.0042), 0.004);   // body + a hind foot
+    body = sdMin(body, sdConeF(x, y, z, [0.006, 0.035, 0.009], [0.017, 0.03, 0.0055], 0.0036, 0.003), 0.003);   // a front paw at the chest
+    let head = sdMin(sdEllF(x, y, z, 0.01, 0.05, 0, 0.0135, 0.0122, 0.0122), sdConeF(x, y, z, [0.018, 0.048, 0], [0.033, 0.0435, 0], 0.0082, 0.0024), 0.004);
+    const ex = x - eb.x, ey = y - eb.y, ez = z - eb.z, ea = ex * u.x + ey * u.y + ez * u.z, t = clamp(ea / 0.006, 0, 1), eb2 = ex * w.x + ey * w.y + ez * w.z, en = ex * n.x + ey * n.y + ez * n.z;
+    const pa = ea - t * 0.006, q = Math.max(Math.sqrt(pa * pa + eb2 * eb2) - (0.0088 - 0.001), 0);
+    return { body, head, ear: Math.sqrt(q * q + en * en) - 0.001 }; };
+  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0)); return sdMax(sdMin(sdMin(q.body, q.head, 0.007), q.ear, 0.0015), -y, 0.001); };
+  const body = sdNets(f, [-0.03, -0.003, -0.03], [0.04, 0.078, 0.03], 0.0009), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = Math.abs(p.getZ(i)), q = parts(x, y, z);
+    // the inner ear: the ear's front face, inside its rim
+    const ex = x - eb.x, ey = y - eb.y, ez = z - eb.z, inner = q.ear <= Math.min(q.body, q.head) && ex * n.x + ey * n.y + ez * n.z > 0 && Math.hypot(ex * u.x + ey * u.y + ez * u.z - 0.003, ex * w.x + ey * w.y + ez * w.z) < 0.0068;
+    const k = inner ? COL.cap : COL.glass; col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const hc = V3(0.014, 0.052, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.62, 0.35, 0.7 * s).normalize(); let a = 0, b = 0.03;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
+    const c = hc.clone().addScaledVector(e, a - 0.0008); return new THREE.SphereGeometry(0.0022, 12, 9).translate(c.x, c.y, c.z); }));
+  const nose = new THREE.SphereGeometry(0.0019, 10, 8).translate(0.0349, 0.0437, 0);   // on the snout's tip (0.033 + r 2.4 mm, 0.5 mm in)
+  const tail = [V3(-0.021, 0.009, 0), V3(-0.032, 0.0035, 0.004), V3(-0.042, 0.0014, 0.017), V3(-0.037, 0.0012, 0.032), V3(-0.02, 0.0012, 0.037), V3(-0.007, 0.0012, 0.031)];
+  const whiskers = []; for (const s of [-1, 1]) for (const [dy, dz] of [[0.004, 0.012], [0.0, 0.016], [-0.004, 0.013]]) whiskers.push([V3(0.028, 0.0455, s * 0.0035), V3(0.032, 0.0455 + dy * 0.5, s * (0.0035 + dz * 0.5)), V3(0.034, 0.0455 + dy, s * (0.0035 + dz))]);
+  // the cheese: a 40-degree wedge of a wheel (R 42 mm, 22 mm high), its apex toward the mouse, holes, edges rounded
+  const TA = Math.tan(0.35), CA = Math.cos(0.35), HOLES = [[0.052, 0.012, 0.006, 0.0045], [0.066, 0.02, -0.004, 0.0038], [0.074, 0.006, 0.008, 0.005], [0.06, 0.004, -0.009, 0.0035], [0.07, 0.016, 0.012, 0.004], [0.08, 0.014, -0.006, 0.0042]];
+  const cf = (x, y, z) => { const xl = x - 0.035; let d = sdMax(sdMax(xl - 0.042, (Math.abs(z) - xl * TA) * CA, 0.0018), sdMax(-y, y - 0.022, 0.0018), 0.0018);
+    for (const h of HOLES) d = sdMax(d, -(Math.sqrt((x - h[0]) ** 2 + (y - h[1]) ** 2 + (z - h[2]) ** 2) - h[3]), 0.0008);
+    return d; };
+  const cheese = sdNets(cf, [0.03, -0.004, -0.022], [0.084, 0.026, 0.022], 0.0009);
+  return Object.assign(MOUSE_GEO, { body, eyes, nose, tail, whiskers, cheese });
+}
+function mouseMesh(P) {
+  const G = mouseGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.nose.clone(), 'cap'), gaTube(G.tail, t => 0.0019 * (1 - 0.55 * t), 8, COL.cap, 40));
+  for (const pts of G.whiskers) g.add(gaTube(pts, () => 0.00022, 5, COL.liquid, 8));
+  if (P.cheese === 'yes') g.add(tagMesh(G.cheese.clone(), 'label'));
+  g.rotation.y = -0.6; return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -20243,6 +20293,7 @@ const PROPS = {
   cow: Object.assign(mkShape('cow', COW_DEF, COW_PRESETS, COW_TABS, cowMesh, meshExtent(cowMesh), cowWords, () => false, COW_ZONES), { view: [30, 10] }),
   panda: Object.assign(mkShape('panda', PANDA_DEF, PANDA_PRESETS, PANDA_TABS, pandaMesh, meshExtent(pandaMesh), pandaWords, () => false, PANDA_ZONES), { view: [30, 12] }),
   butterfly: Object.assign(mkShape('butterfly', BFLY_DEF, BFLY_PRESETS, BFLY_TABS, bflyMesh, meshExtent(bflyMesh), bflyWords, () => false, BFLY_ZONES), { view: [30, 30] }),
+  mouse: Object.assign(mkShape('mouse', MOUSE_DEF, MOUSE_PRESETS, MOUSE_TABS, mouseMesh, meshExtent(mouseMesh), mouseWords, () => false, MOUSE_ZONES), { view: [30, 15] }),
   seahorse: Object.assign(mkShape('seahorse', HORSE_DEF, HORSE_PRESETS, HORSE_TABS, seahorseMesh, meshExtent(seahorseMesh), horseWords, () => false, HORSE_ZONES), { view: [25, 10] }),
   jellyfish: Object.assign(mkShape('jellyfish', JELLY_DEF, JELLY_PRESETS, JELLY_TABS, jellyMesh, meshExtent(jellyMesh), jellyWords, () => false, JELLY_ZONES), { view: [20, 15] }),
   shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
@@ -20687,6 +20738,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   cow: 'cow cows calf cattle holstein dairy milk farm animal spotted bull horns udder moo figurine',
   panda: 'panda pandas giant panda bamboo bear bears brown bear grizzly cub sitting china wild animal figurine',
   butterfly: 'butterfly butterflies moth wings insect bug garden spring summer nature monarch figurine ornament',
+  mouse: 'mouse mice rat little rodent cheese whiskers pet cute animal figurine field mouse',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -20816,7 +20868,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
