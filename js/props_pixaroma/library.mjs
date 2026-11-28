@@ -15586,6 +15586,187 @@ function atomizerMesh(P) {
   tas.applyQuaternion(tq).translate(tEnd.x, 0.0083, tEnd.z); add(tagMesh(tas, 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= TECH 3 (11-28, metres; sizes in refs_group3.md 38-42) ======================= */
+// a round rod between two points [x, y, z]
+function tkRod(a, b, r, zone, seg = 12) {
+  const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), len = d.length();
+  const geo = new THREE.CylinderGeometry(r, r, len, seg); geo.translate(0, len / 2, 0);
+  geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
+  geo.translate(A.x, A.y, A.z); return tagMesh(geo, zone);
+}
+// WEBCAM (Logitech C920 body 94 x 29 x 24): a rounded bar with the lens in the middle of its front (+z), two microphone
+// grilles and a light; or a round ball webcam. On its fold-out desk stand or a small three-legged tripod.
+const WCAM_ZONES = 'Zones colours: blue = the body, purple = the lens, yellow = the microphones and the light, green = the stand or tripod.';
+const WCAM_DEF = { kind: 'bar', stand: 'desk' };
+const WCAM_PRESETS = [['Webcam', {}], ['Webcam on a mini tripod', { stand: 'tripod' }], ['Round webcam', { kind: 'ball' }]];
+const WCAM_TABS = [{ id: 'shape', name: 'Webcam', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['bar', 'Bar (HD webcam)'], ['ball', 'Round ball']] }, { k: 'stand', l: 'Stand', type: 'choice', opts: [['desk', 'Desk stand'], ['tripod', 'Mini tripod']] }] }];
+const webcamWords = P => `A ${P.kind === 'ball' ? 'round ball' : 'bar-shaped HD'} webcam ${P.stand === 'tripod' ? 'on a small three-legged tripod' : 'on its fold-out stand'}, the lens facing forward.`;
+function webcamMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, ball = P.kind === 'ball', tri = P.stand === 'tripod';
+  const yb = tri ? 0.115 : 0.016;   // the bottom of the camera body
+  if (tri) {
+    add(fsCyl(0.008, 0.012, 'y', 0, yb - 0.005, 0, 'foot', 16));
+    add(fsCyl(0.006, 0.03, 'y', 0, yb - 0.025, 0, 'foot', 16));
+    const hub = yb - 0.038;
+    for (let i = 0; i < 3; i++) {
+      const a = i * 2 * Math.PI / 3 + Math.PI / 6, fx = 0.07 * Math.cos(a), fz = 0.07 * Math.sin(a);
+      add(tkRod([0, hub, 0], [fx, 0.003, fz], 0.0035, 'foot'));
+      add(fsCyl(0.005, 0.006, 'y', fx, 0.003, fz, 'foot', 12));
+    }
+  } else {
+    add(sfBox(0.05, 0.004, 0.045, 0, 0, -0.004, 'foot', 0.0015));
+    add(sfBox(0.024, yb - 0.002, 0.012, 0, 0.003, -0.002, 'foot', 0.002));
+  }
+  if (!ball) {
+    const yc = yb + 0.0145;
+    const bg = new THREE.ExtrudeGeometry(pkRR(0.02, 0.025, 0.0095), { depth: 0.086, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.002, bevelSegments: 3, curveSegments: 10 });
+    bg.translate(0, 0, -0.043).rotateY(Math.PI / 2).translate(0, yc, 0); add(tagMesh(bg, 'glass'));
+    add(fsCyl(0.0095, 0.004, 'z', 0, yc, 0.0115, 'liquid', 32));
+    add(fsCyl(0.0062, 0.0012, 'z', 0, yc, 0.0138, 'liquid', 32));
+    for (const x of [-0.033, 0.033]) add(fsCyl(0.0025, 0.002, 'z', x, yc, 0.0115, 'label', 16));
+    add(fsCyl(0.0012, 0.002, 'z', 0.016, yc, 0.0115, 'label', 12));
+  } else {
+    const yc = yb + 0.03;
+    add(tagMesh(new THREE.SphereGeometry(0.03, 32, 24).translate(0, yc, 0), 'glass'));
+    add(fsCyl(0.011, 0.006, 'z', 0, yc, 0.0275, 'liquid', 32));
+    add(fsCyl(0.007, 0.001, 'z', 0, yc, 0.0308, 'liquid', 32));
+    add(fsCyl(0.0012, 0.002, 'z', 0.016, yc + 0.014, 0.0235, 'label', 12));
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
+// PROJECTOR: a home cinema projector (Epson-like box 302 x 87 x 249 on four feet, lens front left, a vent grille), a
+// portable can (Nebula Capsule 78 across, 160 tall, lens on its side near the top) or a tall mini block on a cradle
+// (XGIMI MoGo 95 x 205 x 95).
+const PJTR_ZONES = 'Zones colours: blue = the body, purple = the lens, yellow = the vents and the speaker band, red = the lens ring, buttons and top, green = the feet or cradle.';
+const PJTR_DEF = { kind: 'home' };
+const PJTR_PRESETS = [['Home projector', {}], ['Portable projector', { kind: 'can' }], ['Mini projector', { kind: 'tall' }]];
+const PJTR_TABS = [{ id: 'shape', name: 'Projector', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['home', 'Home cinema box'], ['can', 'Portable can'], ['tall', 'Mini block']] }] }];
+const projectorWords = P => P.kind === 'can' ? 'A portable can-shaped projector with a speaker band around its lower half and the lens on its side near the top.'
+  : P.kind === 'tall' ? 'A mini projector, a tall rounded block on a small cradle, the lens near the top of its front.'
+  : 'A home cinema projector, a wide low box on four feet, the lens at the front left beside a vent grille.';
+function projectorMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  if (P.kind === 'can') {
+    add(tagMesh(lbRev([[0.0002, 0], [0.036, 0], [0.039, 0.003], [0.039, 0.152], [0.037, 0.157], [0.034, 0.159], [0.0002, 0.159]], COL.glass, null, 64).geometry, 'glass'));
+    add(fsCyl(0.031, 0.0016, 'y', 0, 0.1594, 0, 'cap', 48));
+    add(tagMesh(lbRev([[0.039, 0.02], [0.0394, 0.0205], [0.0394, 0.0895], [0.039, 0.09]], COL.label, null, 64).geometry, 'label'));
+    add(fsCyl(0.017, 0.006, 'z', 0, 0.128, 0.037, 'cap', 32));
+    add(fsCyl(0.011, 0.0012, 'z', 0, 0.128, 0.0404, 'liquid', 32));
+  } else if (P.kind === 'tall') {
+    const yb = 0.011;
+    add(sfBox(0.085, 0.012, 0.085, 0, 0, 0, 'foot', 0.004));
+    add(sfBox(0.095, 0.195, 0.095, 0, yb, 0, 'glass', 0.02));
+    add(fsCyl(0.022, 0.006, 'z', 0, yb + 0.15, 0.0455, 'cap', 40));
+    add(fsCyl(0.015, 0.001, 'z', 0, yb + 0.15, 0.0488, 'liquid', 32));
+    for (let i = 0; i < 6; i++) add(sfBox(0.05, 0.003, 0.003, 0, yb + 0.03 + i * 0.012, 0.0465, 'label', 0.001));
+  } else {
+    const W = 0.302, H = 0.087, D = 0.249, yb = 0.008, lx = -W * 0.25, ly = yb + H * 0.5;
+    for (const x of [-1, 1]) for (const z of [-1, 1]) add(fsCyl(0.008, 0.01, 'y', x * (W / 2 - 0.035), 0.005, z * (D / 2 - 0.035), 'foot', 16));
+    add(sfBox(W, H, D, 0, yb, 0, 'glass', 0.012));
+    add(fsCyl(0.036, 0.004, 'z', lx, ly, D / 2 + 0.001, 'cap', 40));
+    add(fsCyl(0.033, 0.016, 'z', lx, ly, D / 2 + 0.004, 'liquid', 40));
+    add(fsCyl(0.024, 0.002, 'z', lx, ly, D / 2 + 0.0125, 'liquid', 40));
+    for (let i = 0; i < 6; i++) add(sfBox(W * 0.34, 0.003, 0.003, W * 0.22, yb + 0.02 + i * 0.009, D / 2 - 0.0005, 'label', 0.001));
+    add(sfBox(W * 0.5, 0.002, D * 0.4, W * 0.12, yb + H - 0.001, -D * 0.05, 'cap', 0.0008));
+    for (let i = 0; i < 4; i++) add(fsCyl(0.005, 0.002, 'y', W * 0.3, yb + H + 0.001, -D * 0.2 + i * 0.016, 'label', 16));
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
+// POWER BANK (Anker 10000 slim 151 x 71.4 x 15.9; PowerCore compact 92 x 60 x 22; magnetic 104 x 70.6 x 14.7): a rounded
+// slab lying flat, USB-C and USB-A ports on its +x end, four charge lights on top; optionally a cable plugged in.
+const PBNK_ZONES = 'Zones colours: blue = the case, yellow = the ports, red = the charge lights, purple = the magnetic ring, green = the cable.';
+const PBNK_DEF = { kind: 'slim', cable: 'no' };
+const PBNK_PRESETS = [['Power bank', {}], ['Compact power bank', { kind: 'compact' }], ['Magnetic power bank', { kind: 'mag' }], ['Power bank with a cable', { cable: 'yes' }]];
+const PBNK_TABS = [{ id: 'shape', name: 'Power bank', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['slim', 'Slim (15 cm)'], ['compact', 'Compact (9 cm)'], ['mag', 'Magnetic (ring on top)']] }, { k: 'cable', l: 'Cable plugged in', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
+const powerBankWords = P => `A ${P.kind === 'compact' ? 'compact ' : P.kind === 'mag' ? 'magnetic ' : 'slim '}power bank lying flat, ports on one end and small charge lights on top${P.cable === 'yes' ? ', a charging cable plugged in and curling across the table' : ''}.`;
+function powerBankMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  const [L, H, W] = P.kind === 'compact' ? [0.092, 0.022, 0.06] : P.kind === 'mag' ? [0.104, 0.0147, 0.0706] : [0.151, 0.0159, 0.0714];
+  add(sfBox(L, H, W, 0, 0, 0, 'glass', Math.min(0.005, H * 0.3)));
+  const zc = -W * 0.18;
+  add(sfBox(0.0014, 0.0032, 0.009, L / 2 - 0.0003, H / 2 - 0.0016, zc, 'label', 0.0006));
+  if (P.kind !== 'mag') add(sfBox(0.0014, 0.0048, 0.0128, L / 2 - 0.0003, H / 2 - 0.0024, W * 0.18, 'label', 0.0006));
+  for (let i = 0; i < 4; i++) add(fsCyl(0.0011, 0.0008, 'y', L / 2 - 0.012, H + 0.0001, (i - 1.5) * 0.004, 'cap', 12));
+  if (P.kind === 'mag') add(tagMesh(new THREE.TorusGeometry(0.026, 0.0012, 8, 64).rotateX(Math.PI / 2).translate(-0.008, H, 0), 'liquid'));
+  if (P.cable === 'yes') {
+    add(sfBox(0.022, 0.0055, 0.008, L / 2 + 0.0105, H / 2 - 0.00275, zc, 'foot', 0.0015));
+    const pts = [[L / 2 + 0.02, H / 2, zc], [L / 2 + 0.04, 0.004, zc - 0.005], [L / 2 + 0.07, 0.0018, zc - 0.03], [L / 2 + 0.05, 0.0018, zc - 0.08], [0, 0.0018, -W / 2 - 0.03], [-L / 2 + 0.01, 0.0018, -W / 2 - 0.02]];
+    const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)));
+    add(tagMesh(new THREE.TubeGeometry(curve, 80, 0.0018, 10), 'foot'));
+    add(sfBox(0.022, 0.0055, 0.008, -L / 2, 0, -W / 2 - 0.02, 'foot', 0.0015));
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
+// USB STICK (SanDisk Ultra 56 x 21.6 x 10.4 with a cap; Ultra Slider 52.8 x 20 x 9.4; Ultra Fit 19 x 16 x 8.8): a body
+// lying flat, a 12 x 4.5 metal plug on its +x end, a small ring at the back; the cap on, or off lying beside it.
+const USBS_ZONES = 'Zones colours: blue = the body, red = the cap or the slider, yellow = the metal plug, green = the lanyard ring.';
+const USBS_DEF = { kind: 'stick', cap: 'on' };
+const USBS_PRESETS = [['USB stick', {}], ['USB stick, cap off', { cap: 'beside' }], ['Slider USB stick', { kind: 'slider' }], ['Tiny USB stick', { kind: 'mini' }]];
+const USBS_TABS = [{ id: 'shape', name: 'USB stick', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['stick', 'With a cap'], ['slider', 'Slider'], ['mini', 'Tiny (plug and nub)']] }, { k: 'cap', l: 'Cap', type: 'choice', opts: [['on', 'On'], ['beside', 'Off, beside it']] }] }];
+const usbStickWords = P => P.kind === 'mini' ? 'A tiny USB flash drive, just the metal plug and a small nub.'
+  : P.kind === 'slider' ? 'A USB flash drive with a slider on top, the metal plug pushed out.'
+  : `A USB flash drive lying flat${P.cap === 'on' ? ' with its cap on' : ', its cap off lying beside it and the metal plug showing'}.`;
+const usbStickOff = (k, P) => k === 'cap' && P.kind !== 'stick';
+// a small rounded block: corners rounded by r seen from above, edges by b (smooth, many segments: sfBox's 2-step
+// bevel looked blocky at USB-stick size)
+function usRound(L, H, W, r, b, x, y, z, zone) {
+  const geo = new THREE.ExtrudeGeometry(pkRR(L - 2 * b, W - 2 * b, Math.max(0.0003, r - b)), { depth: Math.max(0.0002, H - 2 * b), bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 5, curveSegments: 8 });
+  geo.rotateX(-Math.PI / 2); geo.translate(x, y + b, z); return tagMesh(geo, zone);
+}
+function usbStickMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  const [L, H, W] = P.kind === 'mini' ? [0.0072, 0.0088, 0.0159] : P.kind === 'slider' ? [0.041, 0.0094, 0.02] : [0.044, 0.0104, 0.0216];
+  add(usRound(L, H, W, Math.min(0.004, L * 0.45), Math.min(0.0028, L * 0.3), 0, 0, 0, 'glass'));
+  const xp = L / 2 + 0.006 - 0.0005, yc = H / 2;
+  add(sfBox(0.012, 0.0045, 0.012, xp, yc - 0.00225, 0, 'label', 0.0004));
+  for (const z of [-0.003, 0.003]) add(sfBox(0.0025, 0.0006, 0.0025, xp + 0.002, yc + 0.00225 - 0.0003, z, 'glass', 0.0002));
+  add(tagMesh(new THREE.TorusGeometry(0.003, 0.0009, 8, 24).rotateX(Math.PI / 2).translate(-L / 2 - 0.0015, 0.0009, 0), 'foot'));
+  if (P.kind === 'slider') add(usRound(0.008, 0.0016, 0.006, 0.002, 0.0006, -L * 0.1, H - 0.0006, 0, 'cap'));
+  if (P.kind === 'stick') {
+    if (P.cap === 'on') add(usRound(0.016, H, W, 0.004, 0.0028, L / 2 + 0.007, 0, 0, 'cap'));
+    else add(usRound(0.016, H, W, 0.004, 0.0028, L * 0.2, 0, W + 0.004, 'cap'));
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
+// PC TOWER (NZXT H510 210 W x 460 H x 428 D; H5 Flow 225 x 465 x 430; a small form factor case 185 x 292 x 376): a case on
+// four feet, a tempered glass side (+x) held by four thumbscrews, the front (+z) plain or a mesh with two big fans,
+// a power button and ports on top at the front, an exhaust grille on top, the I/O plate and slot covers at the back.
+const PCTW_ZONES = 'Zones colours: blue = the case, purple = the glass side panel, yellow = the front panel and the grilles, red = the fans, buttons, ports and screws, green = the feet.';
+const PCTW_DEF = { kind: 'glass' };
+const PCTW_PRESETS = [['PC tower', {}], ['PC tower with a mesh front', { kind: 'mesh' }], ['Small form factor PC', { kind: 'sff' }]];
+const PCTW_TABS = [{ id: 'shape', name: 'PC tower', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['glass', 'Mid-tower, plain front'], ['mesh', 'Mid-tower, mesh front with fans'], ['sff', 'Small form factor']] }] }];
+const pcTowerWords = P => P.kind === 'sff' ? 'A small form factor PC case with a glass side panel, ports on top, on four feet.'
+  : `A mid-tower PC case with a tempered glass side panel held by four thumbscrews, ${P.kind === 'mesh' ? 'a mesh front showing two big fans' : 'a plain front'}, ports and a power button on top, on four feet.`;
+function pcTowerMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  const [W, H, D] = P.kind === 'sff' ? [0.185, 0.292, 0.376] : P.kind === 'mesh' ? [0.225, 0.465, 0.43] : [0.21, 0.46, 0.428];
+  const yb = 0.012, Hb = H - yb, top = yb + Hb;
+  for (const x of [-1, 1]) for (const z of [-1, 1]) add(sfBox(0.04, 0.013, 0.03, x * (W / 2 - 0.03), 0, z * (D / 2 - 0.045), 'foot', 0.003));
+  add(sfBox(W, Hb, D, 0, yb, 0, 'glass', 0.006));
+  // the glass side and its four thumbscrews
+  add(sfBox(0.004, Hb - 0.03, D - 0.03, W / 2 + 0.0015, yb + 0.015, 0, 'liquid', 0.0015));
+  for (const y of [yb + 0.03, top - 0.03]) for (const z of [-D / 2 + 0.03, D / 2 - 0.03]) add(fsCyl(0.004, 0.004, 'x', W / 2 + 0.005, y, z, 'cap', 16));
+  // the front panel
+  add(sfBox(W - 0.012, Hb - 0.012, 0.006, 0, yb + 0.006, D / 2 + 0.002, 'label', 0.003));
+  if (P.kind === 'mesh') {
+    for (const fy of [yb + Hb * 0.68, yb + Hb * 0.36]) {
+      add(tagMesh(new THREE.TorusGeometry(0.056, 0.004, 10, 48).translate(0, fy, D / 2 + 0.005), 'cap'));
+      add(fsCyl(0.018, 0.003, 'z', 0, fy, D / 2 + 0.0055, 'cap', 32));
+      for (let i = 0; i < 4; i++) { const b = sfBox(0.004, 0.04, 0.002, 0, 0, 0, 'cap', 0.0006); b.geometry.translate(0, 0.016, 0).rotateZ(i * Math.PI / 2 + 0.4).translate(0, fy, D / 2 + 0.0055); add(b); }
+    }
+  }
+  // top: power button, two USB ports, an audio jack at the front; the exhaust grille further back
+  add(fsCyl(0.006, 0.003, 'y', 0, top + 0.0005, D / 2 - 0.04, 'cap', 24));
+  for (const x of [-0.035, -0.018]) add(sfBox(0.013, 0.0015, 0.005, x, top - 0.0005, D / 2 - 0.04, 'cap', 0.0005));
+  add(fsCyl(0.003, 0.0015, 'y', 0.025, top + 0.0002, D / 2 - 0.04, 'cap', 16));
+  add(sfBox(W * 0.6, 0.0015, D * 0.35, 0, top - 0.0005, -D * 0.2, 'label', 0.0006));
+  // back: the I/O plate, the slot covers, the exhaust fan grille
+  add(sfBox(0.045, Hb * 0.32, 0.002, -W * 0.25, yb + Hb * 0.56, -D / 2 - 0.0005, 'label', 0.0006));
+  const nSlots = P.kind === 'sff' ? 3 : 7;
+  for (let i = 0; i < nSlots; i++) add(sfBox(W * 0.55, 0.011, 0.002, W * 0.05, yb + Hb * 0.12 + i * 0.02, -D / 2 - 0.0005, 'label', 0.0006));
+  add(tagMesh(new THREE.TorusGeometry(Math.min(0.05, W * 0.22), 0.003, 8, 40).translate(W * 0.18, yb + Hb * 0.72, -D / 2), 'label'));
+  return centreGroup(new THREE.Group().add(g));
+}
 const PROPS = {
   bottle: { noun: 'bottle', DEF: B_DEF, PRESETS: mkPresets(B_DEF, B_PRESETS), TABS: B_TABS, mesh: bottleMesh, extent: bottleExtent,
     words: bottleWords, off: bottleOff, random: bottleRandom, note: (k, P) => k === 'fill' && P.top !== 'none' ? 'The bottle is closed, so the grey view cannot show the liquid. The level still goes into the prompt text and the zones picture.' : '',
@@ -15741,6 +15922,11 @@ const PROPS = {
   tapemeasure: Object.assign(mkShape('tape measure', TAPE_DEF, TAPE_PRESETS, TAPE_TABS, tapeMesh, meshExtent(tapeMesh), tapeWords, () => false, TAPE_ZONES), { view: [35, 25] }),
   grater: mkShape('box grater', GRATER_DEF, GRATER_PRESETS, GRATER_TABS, graterMesh, meshExtent(graterMesh), graterWords, () => false, GRATER_ZONES),
   colander: Object.assign(mkShape('colander', COLANDER_DEF, COLANDER_PRESETS, COLANDER_TABS, colanderMesh, meshExtent(colanderMesh), colanderWords, () => false, COLANDER_ZONES), { view: [25, 30] }),
+  webcam: mkShape('webcam', WCAM_DEF, WCAM_PRESETS, WCAM_TABS, webcamMesh, meshExtent(webcamMesh), webcamWords, () => false, WCAM_ZONES),
+  projector: mkShape('projector', PJTR_DEF, PJTR_PRESETS, PJTR_TABS, projectorMesh, meshExtent(projectorMesh), projectorWords, () => false, PJTR_ZONES),
+  powerbank: mkShape('power bank', PBNK_DEF, PBNK_PRESETS, PBNK_TABS, powerBankMesh, meshExtent(powerBankMesh), powerBankWords, () => false, PBNK_ZONES),
+  usbstick: mkShape('USB stick', USBS_DEF, USBS_PRESETS, USBS_TABS, usbStickMesh, meshExtent(usbStickMesh), usbStickWords, usbStickOff, USBS_ZONES),
+  pctower: mkShape('PC tower', PCTW_DEF, PCTW_PRESETS, PCTW_TABS, pcTowerMesh, meshExtent(pcTowerMesh), pcTowerWords, () => false, PCTW_ZONES),
   calculator: Object.assign(mkShape('calculator', CALC_DEF, CALC_PRESETS, CALC_TABS, calculatorMesh, meshExtent(calculatorMesh), calculatorWords, () => false, CALC_ZONES), { view: [20, 45] }),
   tapedisp: mkShape('tape dispenser', TAPED_DEF, TAPED_PRESETS, TAPED_TABS, tapeDispenserMesh, meshExtent(tapeDispenserMesh), tapeDispenserWords, () => false, TAPED_ZONES),
   holepunch: Object.assign(mkShape('hole punch', HPUN_DEF, HPUN_PRESETS, HPUN_TABS, holePunchMesh, meshExtent(holePunchMesh), holePunchWords, () => false, HPUN_ZONES), { view: [30, 30] }),
@@ -16119,6 +16305,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   ringlight: 'ring light selfie light influencer lighting', cstand: 'c stand century stand grip arm studio', reflector: 'reflector bounce disc 5 in 1 photography',
   ledpanel: 'led panel video light lighting studio', sandbag: 'sand bag weight studio grip', wavepodium: 'wave podium curved display plinth product',
   acrylic: 'acrylic riser block clear display perspex plexiglass', tray: 'serving tray platter ottoman tray', turntabledisp: 'turntable rotating display stand spinning product 360',
+  webcam: 'webcam web camera video call stream', projector: 'projector beamer cinema movie film', powerbank: 'power bank battery pack charger portable',
+  usbstick: 'usb stick flash drive memory pen drive thumb drive', pctower: 'pc tower computer case desktop gaming',
   calculator: 'calculator casio office maths', tapedisp: 'tape dispenser scotch sellotape office', holepunch: 'hole punch puncher paper office',
   binder: 'ring binder folder lever arch file office', lettertray: 'letter tray in tray paper tray desk organiser', bookends: 'bookends book ends shelf books',
   magnifier: 'magnifying glass magnifier lens loupe detective', envelope: 'envelope letter mail post' };
@@ -16184,10 +16372,11 @@ const CATS = [
     ['makeupbrush', 'Makeup brush', 'live'], ['hairdryer', 'Hair dryer', 'live'], ['comb', 'Comb', 'live'], ['triggerspray', 'Spray bottle', 'live'], ['handmirror', 'Hand mirror', 'live'], ['atomizer', 'Perfume atomizer', 'live']] },
   { id: 'tech', grp: 'tech', name: 'Electronics', note: 'Screens, computers and the boxes around them, built to real sizes.', props: [
     ['monitor', 'Monitor', 'live'], ['laptop', 'Laptop', 'live'], ['keyboard', 'Keyboard & mouse', 'live'], ['printer', 'Printer', 'live'],
-    ['router', 'Wi-Fi router', 'live'], ['server', 'Server rack', 'live'], ['lightbulb', 'Light bulb', 'live']] },
+    ['router', 'Wi-Fi router', 'live'], ['server', 'Server rack', 'live'], ['lightbulb', 'Light bulb', 'live'], ['pctower', 'PC tower', 'live'], ['projector', 'Projector', 'live']] },
   { id: 'gadgets', grp: 'tech', name: 'Phones & gadgets', note: 'Phones, tablets, headphones, speakers, cameras and game controllers.', props: [
     ['phone', 'Phone', 'live'], ['tablet', 'Tablet', 'live'], ['headphones', 'Headphones', 'live'], ['speaker', 'Speaker', 'live'], ['camera', 'Camera', 'live'], ['gamepad', 'Game controller', 'live'],
-    ['earbuds', 'Earbuds', 'live'], ['smartwatch', 'Smartwatch', 'live'], ['drone', 'Camera drone', 'live'], ['handheld', 'Handheld console', 'live']] },
+    ['earbuds', 'Earbuds', 'live'], ['smartwatch', 'Smartwatch', 'live'], ['drone', 'Camera drone', 'live'], ['handheld', 'Handheld console', 'live'],
+    ['webcam', 'Webcam', 'live'], ['powerbank', 'Power bank', 'live'], ['usbstick', 'USB stick', 'live']] },
   { id: 'cables', grp: 'tech', name: 'Cables & pipes', note: 'A path you shape with sliders: a cable with real plugs, or pipes with elbows, tees and valves.', props: [
     ['cable', 'Cable', 'live'], ['pipe', 'Pipes', 'live']] },
   { id: 'vessels', grp: 'product', name: 'Bottles & vessels', note: 'Lathe shapes: one outline, turned round. Fast and very smooth.', props: [
