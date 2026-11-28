@@ -9431,7 +9431,7 @@ function heliMesh(P) {
   { const tb = sfBox(1.4, 0.12, 0.02, 0, 0, 0, 'label', 0.006); tb.geometry.translate(0, -0.06, 0); tb.rotation.z = 0.9; tb.position.set(TR.x, TR.y, 0.15); add(tb); }
   // the skids on cross tubes (from the skid's axis up into the cabin's belly)
   for (const z of [-1, 1]) { const S0 = V3(-0.9, 0.06, z * 0.95), S1 = V3(1.15, 0.06, z * 0.95); rod(S0, S1, 0.04, 0.04, 'foot'); rod(S1, V3(1.45, 0.28, z * 0.95), 0.04, 0.04, 'foot');
-    for (const x of [-0.5, 0.85]) rod(V3(x, 0.06, z * 0.95), V3(x, 0.75, z * 0.4), 0.035, 0.035, 'foot'); }
+    for (const x of [-0.5, 0.85]) rod(V3(x, 0.06, z * 0.95), x < 0 ? V3(x, 0.85, z * 0.25) : V3(x, 0.75, z * 0.4), 0.035, 0.035, 'foot'); }   // the rear pair reaches in to the narrower cabin
   return centreGroup(new THREE.Group().add(g));
 }
 function scooterMesh(P) {
