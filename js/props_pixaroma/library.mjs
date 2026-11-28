@@ -11432,7 +11432,16 @@ function bbqMesh(P) {
     m.geometry.computeVertexNormals(); lid.add(m); }
   lid.add(rod(V(-0.08 * k, yl(0.06 * k) + 0.046, 0), V(0.08 * k, yl(0.06 * k) + 0.046, 0), 0.013, 'label', 16));
   const th = 0.55, vp = V(0, Dl * Math.cos(th), lr * Math.sin(th)), vn = V(0, Math.cos(th) / Dl, Math.sin(th) / lr).normalize();
-  lid.add(tagMesh(new THREE.CylinderGeometry(0.035 * k, 0.035 * k, 0.005, 24).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), vn)).translate(...vp.clone().addScaledVector(vn, 0.001).toArray()), 'glass'));   // the vent, 3.5 mm proud
+  // the vent: a disc 1.5 mm into the dome and 3.5 mm proud, BENT to the dome (each vertex moved along the vent's axis by
+  // the dome's drop under it); a flat disc's rim stood up to 1.8 mm off the dome (r97)
+  const rv = 0.035 * k, vq = [], vF = p => (p.x ** 2 + p.z ** 2) / lr ** 2 + p.y ** 2 / Dl ** 2 - 1;
+  for (let i = 0; i <= 6; i++) vq.push(new THREE.Vector2(Math.max(0.0005, rv * i / 6), -0.0015));
+  for (let i = 6; i >= 0; i--) vq.push(new THREE.Vector2(Math.max(0.0005, rv * i / 6), 0.0035));
+  const vg = new THREE.LatheGeometry(vq, 32).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), vn)).translate(vp.x, vp.y, vp.z), vpa = vg.attributes.position, pv = V(0, 0, 0);
+  for (let i = 0; i < vpa.count; i++) { pv.fromBufferAttribute(vpa, i); const q = pv.clone().addScaledVector(vn, -pv.clone().sub(vp).dot(vn)); let a = -0.01, b = 0.03;
+    for (let j = 0; j < 40; j++) { const c = (a + b) / 2; vF(q.clone().addScaledVector(vn, -c)) > 0 ? (a = c) : (b = c); }
+    pv.addScaledVector(vn, -(a + b) / 2); vpa.setXYZ(i, pv.x, pv.y, pv.z); }
+  vg.computeVertexNormals(); lid.add(tagMesh(vg, 'glass'));
   if (!open) { lid.position.y = yr + 0.004; add(lid); return centreGroup(new THREE.Group().add(g)); }   // on the bowl, its rim 5 mm down over the rolled rim
   // lid off: hung on a hook at the back (between the wheel legs), dome outward; the hook runs from the bowl's back into
   // the lid's rim, its top 1 mm into the lid's inner surface
