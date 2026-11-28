@@ -17005,6 +17005,91 @@ function compassMesh(P) {
   for (const sx of [-1, 1]) add(tkRod([sx * 0.0025, 0.006, -(R + 0.0045)], [sx * 0.0058, 0.006, -(R + 0.0045)], 0.0009, 'foot', 8));
   return centreGroup(new THREE.Group().add(g));
 }
+// SANDWICH (two 11 cm slices of sandwich bread, 12.5 mm thick, with lettuce, tomato, cheese and ham): every layer is ONE
+// closed slab from its outline (sdwSlab: rings scaled toward the centre, bottom -> side -> top), so it has inside points
+// (the float check sees vertices; an extrude has none inside), a pillowy top, the crust 0.8 mm proud. Cut in half on the
+// diagonal: every outline is clipped by the same line (sdwClip) and the cut chord gets its own points, flagged, so the
+// crust stops at the knife cut. The two triangles lie side by side, both cut faces toward the camera.
+const SDW_ZONES = 'Zones colours: blue = the bread, red = the crust, green = the lettuce, purple = the tomato, yellow = the cheese and the ham.';
+const SDW_DEF = { cut: 'half', filling: 'classic', seed: 3 };
+const SDW_PRESETS = [['Sandwich cut in half', {}], ['Sandwich', { cut: 'whole' }], ['Ham and cheese sandwich', { filling: 'hamcheese' }], ['Cheese sandwich', { filling: 'cheese', cut: 'whole' }]];
+const SDW_TABS = [{ id: 'shape', name: 'Sandwich', rows: [
+  { k: 'cut', l: 'Cut', type: 'choice', opts: [['whole', 'Whole'], ['half', 'Cut in half']] },
+  { k: 'filling', l: 'Filling', type: 'choice', opts: [['classic', 'Lettuce, tomato, cheese, ham'], ['hamcheese', 'Ham and cheese'], ['cheese', 'Cheese']] },
+  srow('seed', 'Shape (seed)', 1, 20, 1, { int: true })] }];
+const sdwWords = P => { const f = { classic: 'lettuce, tomato, cheese and ham', hamcheese: 'ham and cheese', cheese: 'a slice of cheese' }[P.filling] || 'a filling';
+  return P.cut === 'half' ? `A sandwich of white bread with ${f}, cut in half on the diagonal, one triangle stacked on the other, both showing the layers.` : `A sandwich of two slices of white bread with ${f}${P.filling === 'classic' ? ', the lettuce frilled out at the edges' : ''}.`; };
+// a closed polygon [[x, z], ...] through control points (a centripetal Catmull-Rom loop), n points
+function sdwPoly(pts, n) { return new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal').getSpacedPoints(n).slice(0, n).map(v => [v.x, v.z, false]); }
+// keep the side nx x + nz z <= c (Sutherland-Hodgman); the cut chord is filled with points every 2 mm, flagged true
+function sdwClip(poly, nx, nz, c) {
+  const out = [], f = p => nx * p[0] + nz * p[1] - c, n = poly.length;
+  for (let i = 0; i < n; i++) { const a = poly[i], b = poly[(i + 1) % n], fa = f(a), fb = f(b);
+    if (fa <= 0) out.push(a);
+    if ((fa <= 0) !== (fb <= 0)) { const t = fa / (fa - fb), q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, true]; out.push(q); } }
+  const res = [];   // fill each chord (two flagged points in a row) with points 2 mm apart
+  for (let i = 0; i < out.length; i++) { const a = out[i], b = out[(i + 1) % out.length]; res.push(a);
+    if (a[2] && b[2]) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.round(L / 0.002)); for (let s = 1; s < k; s++) res.push([a[0] + (b[0] - a[0]) * s / k, a[1] + (b[1] - a[1]) * s / k, true]); } }
+  return res;
+}
+// a closed slab from an outline: bottom rings centre -> edge, a rounded side, top rings edge -> centre (normals out).
+// bot / top (s, j, x, z) -> y; col (s, j, part) -> COL colour (part: 'bot' | 'side' | 'top'); sl = the ring fractions (< 1)
+function sdwSlab(poly, bot, top, col, sl) {
+  const P = poly.slice(); let ar = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; ar += p[0] * q[1] - q[0] * p[1]; } if (ar < 0) P.reverse();
+  const n = P.length, cx = P.reduce((a, p) => a + p[0], 0) / n, cz = P.reduce((a, p) => a + p[1], 0) / n, rows = [], cols = [];
+  const ring = (s, yf, part) => { const pos = new Float32Array(n * 3), c = new Float32Array(n * 3);
+    for (let j = 0; j < n; j++) { const x = cx + (P[j][0] - cx) * s, z = cz + (P[j][1] - cz) * s, C0 = col(s, j, part, P[j]); pos[j * 3] = x; pos[j * 3 + 1] = yf(s, j, x, z, P[j]); pos[j * 3 + 2] = z; c[j * 3] = C0.r; c[j * 3 + 1] = C0.g; c[j * 3 + 2] = C0.b; }
+    rows.push(pos); cols.push(c); };
+  const rd = (s, j, x, z, p) => Math.min(0.0012, (top(s, j, x, z, p) - bot(s, j, x, z, p)) / 3);
+  for (const s of sl) ring(s, bot, 'bot');
+  ring(1, (s, j, x, z, p) => bot(s, j, x, z, p) + rd(s, j, x, z, p), 'side'); ring(1, (s, j, x, z, p) => top(s, j, x, z, p) - rd(s, j, x, z, p), 'side');
+  for (const s of sl.slice().reverse()) ring(s, top, 'top');
+  return gridMesh(rows, cols, n);
+}
+function sdwLayers(P, keep) {
+  const g = new THREE.Group(), sd = Math.max(1, Math.round(P.seed)), rnd = rng(sd * 9 + 1), clip = p => keep ? sdwClip(p, keep[0], keep[1], keep[2]) : p;
+  const bread = sdwPoly([[-0.05, 0.055], [0, 0.056], [0.05, 0.055], [0.055, 0.03], [0.055, -0.02], [0.058, -0.04], [0.05, -0.052], [0.02, -0.058], [-0.02, -0.058], [-0.05, -0.052], [-0.058, -0.04], [-0.055, -0.02], [-0.055, 0.03]], 140);
+  const Tb = 0.0125, SL = [0, 0.25, 0.5, 0.7, 0.82, 0.9, 0.935, 0.951, 0.953, 0.97];
+  const slice = (y0) => sdwSlab(clip(bread), () => y0, (s, j, x, z, p) => y0 + Tb * (1 - 0.12 * s ** 4) + (p[2] ? 0 : 0.0008 * sstep(0.93, 0.96, s)),
+    (s, j, part, p) => (!p[2] && (s > 0.952 || part === 'side')) ? COL.cap : COL.glass, SL);
+  g.add(slice(0)); let y = Tb - 0.0004;
+  if (P.filling === 'classic') {   // the lettuce: a frilled outline 3 mm inside to 11 mm outside the bread, rippling up and down at the rim
+    const ph = rnd() * 6, lett = bread.map(([x, z]) => { const a = Math.atan2(z, x), r = Math.hypot(x, z), d = 0.004 + 0.005 * Math.sin(9 * a + ph) + 0.002 * Math.sin(23 * a + 2 * ph); return [x * (r + d) / r, z * (r + d) / r, false]; });
+    const wave = (s, x, z) => 0.004 * sstep(0.78, 1, s) * Math.sin(14 * Math.atan2(z, x) + ph);
+    g.add(sdwSlab(clip(lett), (s, j, x, z) => y + wave(s, x, z), (s, j, x, z) => y + 0.0012 + wave(s, x, z), () => COL.foot, [0, 0.3, 0.6, 0.78, 0.88, 0.95]));
+    y += 0.001;
+    for (const [tx, tz, tr] of [[-0.026, 0.022, 0.029], [0.025, 0.018, 0.028], [0.0, -0.028, 0.03]]) {   // tomato slices, the locules sunk 0.6 mm
+      const circ = Array.from({ length: 64 }, (_, i) => { const a = 2 * Math.PI * i / 64; return [tx + tr * Math.cos(a), tz + tr * Math.sin(a), false]; }), ct = clip(circ);
+      if (ct.length < 3) continue;
+      const loc = (x, z) => { const r = Math.hypot(x - tx, z - tz) / tr, a = Math.atan2(z - tz, x - tx); return 0.0006 * sstep(0.22, 0.32, r) * (1 - sstep(0.68, 0.78, r)) * Math.max(0, Math.cos(5 * a + tx * 40)); };
+      g.add(sdwSlab(ct, () => y, (s, j, x, z) => y + 0.005 - loc(x, z), () => COL.liquid, [0, 0.2, 0.35, 0.5, 0.65, 0.8, 0.92])); }
+    y += 0.0047;
+  }
+  if (P.filling !== 'cheese') {   // ham: a wavy round slice, rippling a little at the edge
+    const ph = rnd() * 6, ham = Array.from({ length: 120 }, (_, i) => { const a = 2 * Math.PI * i / 120, r = 0.057 * (1 + 0.035 * Math.sin(7 * a + ph)); return [r * Math.cos(a), r * Math.sin(a), false]; });
+    const w = (s, x, z) => 0.0012 * sstep(0.7, 1, s) * Math.sin(9 * Math.atan2(z, x) + ph);
+    g.add(sdwSlab(clip(ham), (s, j, x, z) => y + w(s, x, z), (s, j, x, z) => y + 0.0022 + w(s, x, z), () => COL.label, [0, 0.3, 0.6, 0.8, 0.9, 0.96])); y += 0.0019;
+  }
+  {   // cheese: a square turned 14 degrees so its corners stick out, drooping 3.5 mm where they leave the bread
+    const a0 = deg(14) + (rnd() - 0.5) * 0.2, h = 0.047, sq = [];
+    for (let k = 0; k < 4; k++) for (let i = 0; i < 25; i++) { const t = i / 25, c0 = [[-h, -h], [h, -h], [h, h], [-h, h]][k], c1 = [[-h, -h], [h, -h], [h, h], [-h, h]][(k + 1) % 4], x = c0[0] + (c1[0] - c0[0]) * t, z = c0[1] + (c1[1] - c0[1]) * t;
+      sq.push([x * Math.cos(a0) - z * Math.sin(a0), x * Math.sin(a0) + z * Math.cos(a0), false]); }
+    const dr = (x, z) => -0.0035 * sstep(0.051, 0.064, Math.max(Math.abs(x), Math.abs(z)));
+    g.add(sdwSlab(clip(sq), (s, j, x, z) => y + dr(x, z), (s, j, x, z) => y + 0.0018 + dr(x, z), () => COL.label, [0, 0.3, 0.6, 0.8, 0.9, 0.96])); y += 0.0015;
+  }
+  g.add(slice(y));
+  return g;
+}
+function sandwichMesh(P) {
+  const g = new THREE.Group();
+  if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
+  else {   // keep (x + z) / sqrt 2 <= 0 (the back-left triangle: its cut faces the front-right camera); the other half turned
+    // round and STACKED on it 2.5 cm further back, so both cut faces show (side by side, the triangles' tips overlapped)
+    const q = Math.SQRT1_2, a = sdwLayers(P, [q, q, 0]), b = sdwLayers(P, [-q, -q, 0]), yA = new THREE.Box3().setFromObject(a, true).max.y;
+    b.rotation.y = Math.PI + 0.12; b.position.set(-q * 0.025, yA - 0.0012, -q * 0.025); g.add(a, b);
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
 const PROPS = {
   bottle: { noun: 'bottle', DEF: B_DEF, PRESETS: mkPresets(B_DEF, B_PRESETS), TABS: B_TABS, mesh: bottleMesh, extent: bottleExtent,
     words: bottleWords, off: bottleOff, random: bottleRandom, note: (k, P) => k === 'fill' && P.top !== 'none' ? 'The bottle is closed, so the grey view cannot show the liquid. The level still goes into the prompt text and the zones picture.' : '',
@@ -17172,6 +17257,7 @@ const PROPS = {
   toyrocket: mkShape('toy rocket', TROC_DEF, TROC_PRESETS, TROC_TABS, toyRocketMesh, meshExtent(toyRocketMesh), toyRocketWords, () => false, TROC_ZONES),
   veggies: Object.assign(mkShape('vegetables', VEG_DEF, VEG_PRESETS, VEG_TABS, vegMesh, meshExtent(vegMesh), vegWords, vegOff, VEG_ZONES), { view: [30, 28] }),
   watermelon: Object.assign(mkShape('watermelon', WM_DEF, WM_PRESETS, WM_TABS, wmMesh, meshExtent(wmMesh), wmWords, (k, P) => k === 'shape' && (P.kind === 'slice' || P.kind === 'slices'), WM_ZONES), { view: [30, 30] }),
+  sandwich: Object.assign(mkShape('sandwich', SDW_DEF, SDW_PRESETS, SDW_TABS, sandwichMesh, meshExtent(sandwichMesh), sdwWords, (k, P) => false, SDW_ZONES), { view: [34, 22] }),
   pineapple: Object.assign(mkShape('pineapple', PNA_DEF, PNA_PRESETS, PNA_TABS, pineappleMesh, meshExtent(pineappleMesh), pnaWords, () => false, PNA_ZONES), { view: [32, 16] }),
   boxing: mkShape('boxing gloves', BXGL_DEF, BXGL_PRESETS, BXGL_TABS, boxingMesh, meshExtent(boxingMesh), boxingWords, () => false, BXGL_ZONES),
   skiprope: Object.assign(mkShape('skipping rope', JROP_DEF, JROP_PRESETS, JROP_TABS, ropeMesh, meshExtent(ropeMesh), ropeWords, () => false, JROP_ZONES), { view: [20, 55] }),
@@ -17612,7 +17698,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   watermelon: 'watermelon watermelons melon melons fruit summer slice slices wedge half rind seeds picnic juicy',
   pineapple: 'pineapple pineapples ananas fruit tropical exotic summer crown leaves',
   ukulele: 'ukulele ukuleles uke hawaiian small guitar strings music instrument',
-  compass: 'compass compasses navigation north needle orienteering hiking explorer adventure travel brass pocket map' };
+  compass: 'compass compasses navigation north needle orienteering hiking explorer adventure travel brass pocket map',
+  sandwich: 'sandwich sandwiches toast bread lunch snack ham cheese lettuce tomato picnic' };
 TAGS.cookie += ' dessert'; TAGS.chocolate += ' dessert'; TAGS.wallet += ' money cash'; TAGS.vinyl += ' retro vintage';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
@@ -17665,7 +17752,7 @@ const CATS = [
     ['fruit', 'Apple & pear', 'live'], ['citrus', 'Citrus', 'live'], ['banana', 'Banana', 'live'], ['bread', 'Bread', 'live'],
     ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'],
     ['burger', 'Burger', 'live'], ['pizza', 'Pizza', 'live'], ['sushi', 'Sushi', 'live'], ['eggs', 'Eggs', 'live'], ['cheese', 'Cheese', 'live'],
-    ['strawberry', 'Strawberry', 'live'], ['cherries', 'Cherries', 'live'], ['grapes', 'Grapes', 'live'], ['veggies', 'Vegetables', 'live'], ['watermelon', 'Watermelon', 'live'], ['pineapple', 'Pineapple', 'live']] },
+    ['strawberry', 'Strawberry', 'live'], ['cherries', 'Cherries', 'live'], ['grapes', 'Grapes', 'live'], ['veggies', 'Vegetables', 'live'], ['watermelon', 'Watermelon', 'live'], ['pineapple', 'Pineapple', 'live'], ['sandwich', 'Sandwich', 'live']] },
   { id: 'sweets', grp: 'home', name: 'Sweets & cakes', note: 'Layer cake, cupcake, donut, ice cream cone and macarons at real sizes.', props: [
     ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live'], ['chocolate', 'Chocolate bar', 'live'], ['cookie', 'Cookie', 'live']] },
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
