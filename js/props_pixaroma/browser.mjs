@@ -208,7 +208,7 @@ export function createLibraryBrowser(opts) {
     const secs = cat === "recent" && !term
       ? [{ id: "recent", name: "Recently used", props: rec.map((id) => { const f = propInfo(id); return [id, f.name, "live"]; }) }]
       : cats.filter((c) => term || cat === "all" || c.id === cat);
-    const seen = new Set(), later = [];
+    const seen = new Set(), seenPre = new Set(), later = [];
     const head = (text) => { const h = document.createElement("div"); h.className = "gh"; h.textContent = text; cardEl.appendChild(h); };
     const propCards = (list) => {
       for (const [id, name] of list) {
@@ -240,7 +240,10 @@ export function createLibraryBrowser(opts) {
       if (!term && cat === "all") head(c.name);
       if (list.length) namedCats.add(c.id);
       propCards(list);
+      // a prop in two categories (the Jar: vessels + packaging) offers its presets in both: show each preset once
       for (const x of pres.slice(0, 24)) {
+        if (seenPre.has(`${x.id}:${x.i}`)) continue;
+        seenPre.add(`${x.id}:${x.i}`);
         cardEl.appendChild(card(x.id, x.pr.name, `${x.name} preset`, x.pr.v, () => opts.onPickPreset(x.id, x.i)));
         shown++;
       }
