@@ -11068,7 +11068,7 @@ function wagMesh() {
   const tq = new THREE.Vector3(0, -0.05, 1.8).normalize();
   add(tagMesh(new THREE.CylinderGeometry(0.05, 0.05, 1.82, 12).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), tq)).translate(0, 0.5 - 0.025, 1.1 + 0.9), 'liquid'));   // the tongue, from the front axle forward
   xc(0.04, 0.9, 0, 0.45, 2.85, 'liquid', 20);   // its crossbar at the end (a ring at its middle sits inside the tongue)
-  add(sfBox(0.3, 0.04, 0.55, 0.84, yb + 0.02, 0.1, 'liquid', 0.005));   // the barrel's shelf, 1 cm into the bed's side
+  add(sfBox(0.4, 0.04, 0.55, 0.89, yb + 0.02, 0.1, 'liquid', 0.005));   // the barrel's shelf (x 0.69 .. 1.09), 1 cm into the bed's side and 3 cm past the barrel's bottom (0.3 wide, 7 cm of it hung off)
   add(tagMesh(new THREE.LatheGeometry([[0.001, 0], [0.17, 0], [0.2, 0.22], [0.17, 0.44], [0.001, 0.44]].map(([r, y]) => new THREE.Vector2(r, y)), 24).translate(0.89, yb + 0.055, 0.1), 'liquid'));   // the water barrel on it, against the bed
   return centreGroup(new THREE.Group().add(g));
 }
