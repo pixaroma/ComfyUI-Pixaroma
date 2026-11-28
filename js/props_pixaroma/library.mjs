@@ -10584,6 +10584,42 @@ function binoMesh() {
   xc(0.011, 0.018, -0.035, 0.054, 0, 'label', 24);   // the focus wheel, sitting in the plate
   return centreGroup(new THREE.Group().add(g));
 }
+// GRAMOPHONE (REAL size, an antique wind-up horn gramophone: a wooden case 32 cm square on four feet, the turntable
+// toward the front, a record on it; a column at the back holding the elbow, a tone arm from it down to the soundbox with
+// its needle on the record, and a flared horn 42 cm long rising forward from the elbow, its mouth 40 cm across; a crank
+// on the right side)
+const GRAM_ZONES = 'Zones colours: red = the horn, green = the wooden case, its feet and the crank, yellow = the turntable, column, tone arm and soundbox, blue = the record, purple = its label.';
+const GRAM_DEF = {};
+const GRAM_PRESETS = [['Gramophone', {}]];
+const GRAM_TABS = [{ id: 'shape', name: 'Gramophone', rows: [] }];
+const gramWords = () => 'An antique wind-up gramophone: a wooden case with a crank on the side, a record on the turntable, a soundbox with its needle on the record and a big flared horn.';
+function gramMesh() {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, zc = 0.02, bz = -0.135;
+  const cyl = (r1, r2, h, x, y, z, zone, seg) => add(tagMesh(new THREE.CylinderGeometry(r1, r2, h, seg || 32).translate(x, y + h / 2, z), zone));   // y = its bottom
+  const tube = (a, b, r, zone) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), L = d.length();
+    return add(tagMesh(new THREE.CylinderGeometry(r, r, L, 16).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2), zone)); };
+  for (const x of [-0.13, 0.13]) for (const z of [-0.13, 0.13]) cyl(0.022, 0.018, 0.02, x, 0, z, 'foot', 20);   // the feet, 2 mm into the case
+  add(sfBox(0.32, 0.13, 0.32, 0, 0.018, 0, 'foot', 0.01));   // the case (y 0.018 .. 0.148)
+  cyl(0.125, 0.125, 0.012, 0, 0.147, zc, 'label', 64);   // the turntable, 1 mm into the case
+  cyl(0.12, 0.12, 0.003, 0, 0.158, zc, 'glass', 64);   // the record
+  cyl(0.045, 0.045, 0.001, 0, 0.1605, zc, 'liquid', 40);   // its label, 0.5 mm proud
+  cyl(0.004, 0.004, 0.022, 0, 0.15, zc, 'label', 12);   // the spindle
+  cyl(0.014, 0.018, 0.12, 0, 0.14, bz, 'label', 20);   // the column at the back, from inside the case
+  add(tagMesh(new THREE.SphereGeometry(0.022, 20, 14).translate(0, 0.26, bz), 'label'));   // the elbow on it
+  const sb = [0.06, 0.1985, zc + 0.03];   // the soundbox centre, over the record
+  add(tagMesh(new THREE.CylinderGeometry(0.028, 0.028, 0.012, 32).rotateZ(Math.PI / 2).translate(...sb), 'label'));   // the soundbox, its face to the side
+  add(tagMesh(new THREE.ConeGeometry(0.003, 0.012, 10).rotateX(Math.PI).translate(sb[0], 0.1665, sb[2]), 'label'));   // the needle, its tip 0.5 mm into the record, its top 2 mm into the soundbox
+  tube(sb, [0, 0.26, bz], 0.008, 'label');   // the tone arm, from the soundbox into the elbow
+  const prof = []; for (let i = 0; i <= 24; i++) { const t = i / 24; prof.push(new THREE.Vector2(0.016 + 0.184 * Math.pow(t, 2.6), 0.42 * t)); }
+  for (let i = 24; i >= 0; i--) { const t = i / 24; prof.push(new THREE.Vector2(0.013 + 0.184 * Math.pow(t, 2.6), 0.42 * t)); }   // the horn's 3 mm wall, back down the inside
+  const horn = geo => geo.rotateX(Math.PI / 3).translate(0, 0.26, bz);   // its axis 30 degrees above level, toward the front, from the elbow's centre (the neck inside it)
+  add(tagMesh(horn(new THREE.LatheGeometry(prof, 56)), 'cap'));
+  add(tagMesh(horn(new THREE.TorusGeometry(0.1985, 0.004, 8, 64).rotateX(Math.PI / 2).translate(0, 0.42, 0)), 'cap'));   // the rolled lip round the mouth
+  tube([0.15, 0.09, 0.04], [0.19, 0.09, 0.04], 0.006, 'foot');   // the crank's shaft, from inside the case
+  add(sfBox(0.008, 0.058, 0.014, 0.19, 0.04, 0.04, 'foot', 0.002));   // its arm
+  tube([0.19, 0.048, 0.04], [0.222, 0.048, 0.04], 0.008, 'foot');   // its knob, from inside the arm
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -23557,6 +23593,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  gramophone: mkShape('gramophone', GRAM_DEF, GRAM_PRESETS, GRAM_TABS, gramMesh, meshExtent(gramMesh), gramWords, () => false, GRAM_ZONES),
   binoculars: mkShape('binoculars', BINO_DEF, BINO_PRESETS, BINO_TABS, binoMesh, meshExtent(binoMesh), binoWords, () => false, BINO_ZONES),
   dollhouse: mkShape('dollhouse', DOLL_DEF, DOLL_PRESETS, DOLL_TABS, dollMesh, meshExtent(dollMesh), dollWords, () => false, DOLL_ZONES),
   fireplace: mkShape('fireplace', FPL_DEF, FPL_PRESETS, FPL_TABS, fplMesh, meshExtent(fplMesh), fplWords, () => false, FPL_ZONES),
@@ -23999,6 +24036,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  gramophone: 'gramophone phonograph victrola horn record player antique vintage old music wind-up crank',
   binoculars: 'binoculars field glasses binocular optics birdwatching safari explorer lenses spyglass',
   dollhouse: 'dollhouse doll house dolls toy house miniature rooms playhouse kids',
   fireplace: 'fireplace fire place hearth mantel mantelpiece chimney logs fire cozy living room christmas',
@@ -24243,7 +24281,7 @@ const CATS = [
     ['ball', 'Ball', 'live'], ['weights', 'Weights', 'live'], ['skateboard', 'Skateboard', 'live'], ['blocks', 'Toy blocks', 'live'],
     ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live'], ['bricks', 'Toy bricks', 'live'], ['dollhouse', 'Dollhouse', 'live'], ['paperplane', 'Paper plane', 'live'], ['toyrobot', 'Toy robot', 'live'], ['toyrocket', 'Toy rocket', 'live'], ['dinosaur', 'Toy dinosaur', 'live'], ['penguin', 'Penguin', 'live']] },
   { id: 'music', grp: 'story', name: 'Music', note: 'A guitar with true fret spacing, a microphone on its stand, drums and a record player.', props: [
-    ['guitar', 'Guitar', 'live'], ['ukulele', 'Ukulele', 'live'], ['accordion', 'Accordion', 'live'], ['saxophone', 'Saxophone', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['turntable', 'Record player', 'live'],
+    ['guitar', 'Guitar', 'live'], ['ukulele', 'Ukulele', 'live'], ['accordion', 'Accordion', 'live'], ['saxophone', 'Saxophone', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['turntable', 'Record player', 'live'], ['gramophone', 'Gramophone', 'live'],
     ['trumpet', 'Trumpet', 'live'], ['tambourine', 'Tambourine', 'live'], ['maracas', 'Maracas', 'live'], ['harmonica', 'Harmonica', 'live']] },
   { id: 'fantasy', grp: 'story', name: 'Fantasy & game', note: 'Props for games, book covers and stories.', props: [
     ['chest', 'Treasure chest', 'live'], ['barrel', 'Barrel', 'live'], ['crate', 'Crate', 'live'], ['lantern', 'Lantern', 'live'],
