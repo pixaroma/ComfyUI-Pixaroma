@@ -12680,6 +12680,36 @@ function proofBasketMesh(P) {
   }
   return centreGroup(new THREE.Group().add(g));
 }
+// BATTLE ROPES (a 38 mm three-strand gym rope, 9-15 m, looped at its middle round a floor anchor post on a steel
+// plate; the two halves lie side by side in loose waves, ~0.5 m apart at the far end, each end in a 30 cm grip)
+const BRP_ZONES = 'Zones colours: blue = the rope, red = the grips, yellow = the anchor post, green = the base plate.';
+const BRP_DEF = { len: 9, spread: 0.5 };
+const BRP_PRESETS = [['Battle ropes', {}], ['Long battle ropes', { len: 15 }], ['Battle ropes, close together', { spread: 0.3 }]];
+const BRP_TABS = [{ id: 'shape', name: 'Battle ropes', rows: [srow('len', 'Rope length (m)', 6, 15, 0.5), srow('spread', 'Ends apart', 0.25, 1, 0.01)] }];
+const battleRopeWords = P => `A heavy ${Math.round(P.len)} metre battle rope on a gym floor, looped round an anchor post, its two long halves lying side by side in loose waves with grips on the ends.`;
+function battleRopeMesh(P) {
+  const parts = { glass: [], cap: [], label: [], foot: [] }, V3 = (x, y, z) => new THREE.Vector3(x, y, z), R = 0.0205, L = P.len / 2, rp = 0.025, ru = rp + R, w2 = P.spread / 2;
+  // the centreline: end A in from x L at +z, a half turn round the post, back out to end B at -z; it rides up onto the
+  // 12 mm plate near the post, waves die out toward the anchor
+  const yAt = (x, z) => R + 0.012 * (1 - sstep(0.1, 0.2, Math.hypot(x, z))), side = (x, s, ph) => s * (ru + (w2 - ru) * Math.pow(x / L, 0.8) + 0.07 * Math.min(1, x / 1) * Math.sin(2 * Math.PI * x / 1.2 + ph));
+  const pts = [];
+  for (let x = L; x > 0; x -= 0.05) { const z = side(x, 1, 0); pts.push(V3(x, yAt(x, z), z)); }
+  for (let k = 0; k <= 12; k++) { const a = Math.PI / 2 + Math.PI * k / 12, x = ru * Math.cos(a), z = ru * Math.sin(a); pts.push(V3(x, yAt(x, z), z)); }
+  for (let x = 0.05; x <= L + 1e-9; x += 0.05) { const z = side(x, -1, 1.3); pts.push(V3(x, yAt(x, z), z)); }
+  const c = new THREE.CatmullRomCurve3(pts), len = c.getLength(), N = Math.round(len / 0.015), fr = c.computeFrenetFrames(N, false), pitch = 0.15, sg = 0.3 / len;
+  // three strands twisted round the centreline (a plain tube read as a hose); the grips hide the last 30 cm of each end
+  for (let k = 0; k < 3; k++) { const sp = [];
+    for (let i = 0; i <= N; i++) { const t = i / N, ce = c.getPointAt(t), ph = 2 * Math.PI * (t * len / pitch + k / 3);
+      sp.push(ce.addScaledVector(fr.normals[i], 0.0095 * Math.cos(ph)).addScaledVector(fr.binormals[i], 0.0095 * Math.sin(ph))); }
+    parts.glass.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp), N, R - 0.0095, 6, false)); }   // strands reach exactly R out: the rope lies on the floor
+  // the grips are R thick too (21.5 mm grips lifted the whole rope and the plate 1 mm off the floor)
+  for (const [t0, t1] of [[0, sg], [1 - sg, 1]]) { const seg = []; for (let i = 0; i <= 30; i++) seg.push(c.getPointAt(t0 + (t1 - t0) * i / 30));
+    parts.cap.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(seg), 30, R, 16, false)); const e = c.getPointAt(t0 === 0 ? 0 : 1); parts.cap.push(new THREE.SphereGeometry(R, 16, 10).translate(e.x, e.y, e.z)); }
+  parts.foot.push(sfBox(0.2, 0.012, 0.2, 0, 0, 0, 'foot', 0.003).geometry);
+  parts.label.push(new THREE.CylinderGeometry(rp, rp, 0.16, 24).translate(0, 0.012 + 0.08, 0), new THREE.CylinderGeometry(rp + 0.004, rp + 0.004, 0.008, 24).translate(0, 0.012 + 0.16, 0));
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -25697,7 +25727,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  proofbasket: mkShape('proofing basket', PRF_DEF, PRF_PRESETS, PRF_TABS, proofBasketMesh, meshExtent(proofBasketMesh), proofBasketWords, () => false, PRF_ZONES),
+  battleropes: Object.assign(mkShape('battle ropes', BRP_DEF, BRP_PRESETS, BRP_TABS, battleRopeMesh, meshExtent(battleRopeMesh), battleRopeWords, () => false, BRP_ZONES), { view: [30, 40] }),
+  proofbasket: mkShape('proofing basket',PRF_DEF, PRF_PRESETS, PRF_TABS, proofBasketMesh, meshExtent(proofBasketMesh), proofBasketWords, () => false, PRF_ZONES),
   landingnet: Object.assign(mkShape('landing net',LNT_DEF, LNT_PRESETS, LNT_TABS, landingNetMesh, meshExtent(landingNetMesh), landingNetWords, () => false, LNT_ZONES), { view: [30, 45] }),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
@@ -26300,6 +26331,7 @@ TAGS.clippers = 'hair clippers clipper trimmer barber haircut buzz cut shaver el
 TAGS.icebucket = 'ice bucket champagne bottle wine cooler chiller hotel room service celebration party stand';
 TAGS.landingnet = 'landing net fishing net angling angler fish catch hoop mesh trout carp river lake';
 TAGS.proofbasket = 'proofing basket banneton brotform proving basket sourdough bread dough rattan cane coiled baking bakery';
+TAGS.battleropes = 'battle ropes battle rope gym rope training rope fitness workout crossfit heavy rope anchor';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26443,8 +26475,8 @@ const CATS = [
     ['extinguisher', 'Fire extinguisher', 'live'], ['hydrant', 'Fire hydrant', 'live'], ['firebuckets', 'Fire buckets', 'live'], ['wetfloor', 'Wet floor sign', 'live'], ['lifebuoy', 'Lifebuoy', 'live']] },
   { id: 'farm', grp: 'story', name: 'Farm', note: 'Hay bales, milk churns, a water trough, a scarecrow, a five-bar field gate, a windmill and a silo.', props: [
     ['haybale', 'Hay bales', 'live'], ['milkchurn', 'Milk churn', 'live'], ['trough', 'Water trough', 'live'], ['scarecrow', 'Scarecrow', 'live'], ['farmgate', 'Five-bar gate', 'live'], ['windmill', 'Windmill', 'live'], ['silo', 'Silo', 'live']] },
-  { id: 'gym', grp: 'story', name: 'Gym', note: 'A half rack with a loaded barbell, an adjustable weight bench, a treadmill, an air rowing machine and a spin bike.', props: [
-    ['squatrack', 'Squat rack + barbell', 'live'], ['weightbench', 'Weight bench', 'live'], ['treadmill', 'Treadmill', 'live'], ['rower', 'Rowing machine', 'live'], ['spinbike', 'Spin bike', 'live']] },
+  { id: 'gym', grp: 'story', name: 'Gym', note: 'A half rack with a loaded barbell, an adjustable weight bench, a treadmill, an air rowing machine, a spin bike and battle ropes.', props: [
+    ['squatrack', 'Squat rack + barbell', 'live'], ['weightbench', 'Weight bench', 'live'], ['treadmill', 'Treadmill', 'live'], ['rower', 'Rowing machine', 'live'], ['spinbike', 'Spin bike', 'live'], ['battleropes', 'Battle ropes', 'live']] },
   { id: 'cafe', grp: 'story', name: 'Cafe', note: 'An espresso machine, a coffee grinder, a bistro table with bentwood chairs, a cake stand under a glass dome and an A-frame chalkboard.', props: [
     ['espresso', 'Espresso machine', 'live'], ['grinder', 'Coffee grinder', 'live'], ['mokapot', 'Moka pot', 'live'], ['frenchpress', 'French press', 'live'], ['bistro', 'Bistro table set', 'live'], ['cakestand', 'Cake stand', 'live'], ['chalkboard', 'Chalkboard sign', 'live']] },
   { id: 'playground', grp: 'story', name: 'Playground', note: 'A swing set on chains, a slide with a ladder, a seesaw, a sandbox with a castle, bucket and spade, and a spring rider horse.', props: [
