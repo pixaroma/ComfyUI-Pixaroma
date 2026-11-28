@@ -15249,8 +15249,11 @@ function ledPanelMesh(P) {
   // the yoke stays upright while the panel tips inside it: pivot bosses on the housing's sides, two arms, a bottom bar
   // that sits on a spigot in the stand's top
   const Yk = new THREE.Group(), ya = m => { Yk.add(m); return m; };
-  for (const s of [-1, 1]) { ya(fsCyl(0.01, 0.014, 'x', s * (W / 2 + 0.004), 0, 0, 'label', 16)); ya(arBox(0.01, 0.164, 0.02, 0, s * (W / 2 + 0.012), -0.155, 0, 'label')); ya(fsCyl(0.012, 0.012, 'x', s * (W / 2 + 0.022), 0, 0, 'label', 16)); }
-  ya(arBox(W + 0.034, 0.012, 0.02, 0, 0, -0.155, 0, 'label'));
+  // the arms stand 39 mm out from the housing so the opened side barn doors (their far ends reach 28 mm out) swing
+  // INSIDE them when the panel tips (at 12 mm out the doors cut through the arms from 30 degrees: review r14)
+  const ao = 0.039;
+  for (const s of [-1, 1]) { ya(fsCyl(0.01, ao + 0.003, 'x', s * (W / 2 + ao / 2 - 0.0015), 0, 0, 'label', 16)); ya(arBox(0.01, 0.164, 0.02, 0, s * (W / 2 + ao), -0.155, 0, 'label')); ya(fsCyl(0.012, 0.012, 'x', s * (W / 2 + ao + 0.01), 0, 0, 'label', 16)); }
+  ya(arBox(W + 2 * ao + 0.01, 0.012, 0.02, 0, 0, -0.155, 0, 'label'));
   ya(ppTube(stV(0, -0.175, 0), stV(0, -0.15, 0), 0.008, 0, 'label', false, false, 12));
   Pn.rotation.x = P.tilt * Math.PI / 180;
   const Hold = new THREE.Group(); Hold.add(Pn); Hold.add(Yk); Hold.position.set(0, st.top.y + 0.17, 0); g.add(Hold);
@@ -16130,7 +16133,8 @@ function boxingMesh(P) {
   if (P.kind !== 'one') {
     // the second glove turned over onto its back (thumb toward the first one), resting on its fist and cuff
     const b = bxGlove('liquid'); b.rotation.x = Math.PI;
-    const t = new THREE.Group().add(msRest(b)); t.position.set(0.03, 0, 0.19); t.rotation.y = 0.35; g.add(t);
+    // 0.24 apart: at 0.19 the two thumbs (both on the inner sides) went through each other (review r14: 638 points)
+    const t = new THREE.Group().add(msRest(b)); t.position.set(0.03, 0, 0.24); t.rotation.y = 0.35; g.add(t);
   }
   if (P.size === '16') g.scale.setScalar(1.1);
   return centreGroup(new THREE.Group().add(g));
