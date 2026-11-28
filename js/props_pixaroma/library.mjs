@@ -18625,6 +18625,39 @@ function turtleMesh(P) {
   s.userData.noSoft = true; b.userData.noSoft = true; g.add(s, b, tagMesh(B.eyes.clone(), 'foot'));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
+// LADYBUG (a figurine 6 cm long, or a 15 cm garden ornament; facing +x): the shell a dome on the welded icosphere with
+// the wing split down the middle (a groove from the head back) and seven spots (vertex colours, raised 0.4 mm), a head
+// in front with two pale eye patches, six thin bent legs (chTube) and two antennae with round tips
+const LADY_ZONES = 'Zones colours: red = the shell, yellow = the spots and eye patches, blue = the head, legs and antennae.';
+const LADY_DEF = { size: 'figurine' };
+const LADY_PRESETS = [['Ladybug', {}], ['Big ladybug ornament', { size: 'big' }]];
+const LADY_TABS = [{ id: 'shape', name: 'Ladybug', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['figurine', 'Figurine, 6 cm'], ['big', 'Garden ornament, 15 cm']] }] }];
+const ladyWords = P => `${P.size === 'big' ? 'A big ladybug garden ornament' : 'A ladybug'}: a round glossy domed shell with seven black spots and a line down the middle, a small black head with white patches, thin legs and two antennae.`;
+const LADY_GEO = {};
+function ladyShell() {
+  if (LADY_GEO.shell) return LADY_GEO.shell;
+  const U = brainSphere(), n = U.pos.length / 3, P = new Float32Array(n * 3), c = new Float32Array(n * 3);
+  const spots = [[0.017, 0], [0.004, 0.0135], [0.004, -0.0135], [-0.012, 0.009], [-0.012, -0.009], [-0.002, 0.022], [-0.002, -0.022]];
+  for (let i = 0; i < n; i++) { const x = U.pos[i * 3], y = U.pos[i * 3 + 1], z = U.pos[i * 3 + 2], X = 0.03 * x, Z = 0.026 * z, top = clamp(y * 4, 0, 1);
+    // a spot = a soft dome 0.5 mm high (a flat raised plateau showed only its edge: rings); sp = its colour mask
+    let sp = 0, bump = 0; for (const [sx, sz] of spots) { const dd = Math.hypot(X - sx, Z - sz); sp = Math.max(sp, sstep(0.0062, 0.0052, dd)); bump = Math.max(bump, 1 - (dd / 0.0062) ** 2); }
+    const split = X < 0.022 ? Math.exp(-((Z / 0.0012) ** 2)) : 0;
+    P[i * 3] = X; P[i * 3 + 1] = (y >= 0 ? 0.021 * y : 0.004 * y) + 0.0065 + top * (0.0005 * bump - 0.001 * split); P[i * 3 + 2] = Z;
+    const k = sp > 0.5 && top > 0 ? COL.label : COL.cap; c[i * 3] = k.r; c[i * 3 + 1] = k.g; c[i * 3 + 2] = k.b; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setIndex(U.idx.slice()); g.computeVertexNormals();
+  return (LADY_GEO.shell = g);
+}
+function ladyMesh(P) {
+  const g = new THREE.Group(), V3 = (x, y, z) => new THREE.Vector3(x, y, z), sh = tagMesh(ladyShell().clone(), 'body'); sh.userData.noSoft = true; g.add(sh);
+  const head = new THREE.SphereGeometry(1, 28, 20); head.scale(0.009, 0.0075, 0.0115); head.translate(0.031, 0.011, 0); g.add(tagMesh(head, 'glass'));
+  for (const s of [-1, 1]) { const e = new THREE.SphereGeometry(1, 14, 10); e.scale(0.003, 0.0026, 0.0036); e.translate(0.0365, 0.0135, s * 0.0058); g.add(tagMesh(e, 'label'));
+    // three short legs a side, mostly under the shell's rim: out to a low knee, down to the floor (long ones read as a spider)
+    for (const lx of [0.014, 0.0, -0.014]) g.add(chTube([V3(lx, 0.006, s * 0.014), V3(lx + 0.004, 0.009, s * 0.025), V3(lx + 0.007, 0.0011, s * 0.029)], 0.0011, 0.003, 'glass'));
+    g.add(chTube([V3(0.036, 0.016, s * 0.003), V3(0.043, 0.024, s * 0.008), V3(0.049, 0.026, s * 0.013)], 0.0006, 0.003, 'glass'));
+    const tip = new THREE.SphereGeometry(0.0014, 10, 8); tip.translate(0.049, 0.026, s * 0.013); g.add(tagMesh(tip, 'glass')); }
+  g.rotation.y = -0.5; if (P.size === 'big') g.scale.setScalar(2.5);
+  return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -18875,6 +18908,7 @@ const PROPS = {
   coral: Object.assign(mkShape('coral', CORAL_DEF, CORAL_PRESETS, CORAL_TABS, coralMesh, meshExtent(coralMesh), coralWords, () => false, CORAL_ZONES), { view: [30, 30] }),
   brain: Object.assign(mkShape('brain', BRAIN_DEF, BRAIN_PRESETS, BRAIN_TABS, brainMesh, meshExtent(brainMesh), brainWords, () => false, BRAIN_ZONES), { view: [40, 25] }),
   octopus: Object.assign(mkShape('octopus', OCTO_DEF, OCTO_PRESETS, OCTO_TABS, octoMesh, meshExtent(octoMesh), octoWords, () => false, OCTO_ZONES), { view: [25, 40] }),
+  ladybug: Object.assign(mkShape('ladybug', LADY_DEF, LADY_PRESETS, LADY_TABS, ladyMesh, meshExtent(ladyMesh), ladyWords, () => false, LADY_ZONES), { view: [25, 35] }),
   turtle: Object.assign(mkShape('turtle', TURTLE_DEF, TURTLE_PRESETS, TURTLE_TABS, turtleMesh, meshExtent(turtleMesh), turtleWords, () => false, TURTLE_ZONES), { view: [25, 30] }),
   penguin: Object.assign(mkShape('penguin', PENGUIN_DEF, PENGUIN_PRESETS, PENGUIN_TABS, penguinMesh, meshExtent(penguinMesh), penguinWords, () => false, PENGUIN_ZONES), { view: [20, 15] }),
   lollipop: Object.assign(mkShape('lollipop', LOLLI_DEF, LOLLI_PRESETS, LOLLI_TABS, lolliMesh, meshExtent(lolliMesh), lolliWords, () => false, LOLLI_ZONES), { view: [20, 55] }),
@@ -19295,6 +19329,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   coral: 'coral corals reef brain coral staghorn branching sea ocean marine underwater aquarium',
   brain: 'brain brains human anatomy anatomical model science biology medical medicine mind thinking neuroscience organ cerebrum',
   octopus: 'octopus octopuses octopi tentacles tentacle sea creature animal ocean marine seafood suckers',
+  ladybug: 'ladybug ladybugs ladybird beetle bug insect spots spotted garden ornament figurine cute',
   turtle: 'turtle turtles tortoise tortoises shell reptile animal figurine garden pet slow',
   penguin: 'penguin penguins bird animal figurine antarctic ice cold winter cute toy',
   lollipop: 'lollipop lollipops lolly sucker candy sweets sweet swirl sugar dessert treat',
@@ -19412,7 +19447,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
