@@ -9935,13 +9935,14 @@ function carMesh(P) {
   const c0 = cab[0][0], c1 = cab[cab.length - 1][0], belt = Math.min(cab[0][1], cab[cab.length - 1][1]), ca = 0.05 / (c1 - c0);
   add(ofLoft(L > 8 ? 120 : 60, t => { const x = c0 + (c1 - c0) * t, e = end(t, ca, ca), yt = PL(cab, x), y0 = belt - 0.08, h = (yt - y0) * (1 - e) * 0.5; return [x, hwc * e, y0 + h, yt - h, 0.18]; }, COL.glass, 48));   // the glass cabin
   const r0 = cab[1][0] + 0.03, r1 = cab[2][0] - 0.02;
-  add(ofLoft(40, t => { const x = r0 + (r1 - r0) * t, e = end(t, 0.08, 0.08), yt = PL(cab, x); return [x, (hwc + 0.015) * (0.9 + 0.1 * e), yt - 0.05 * e - 0.005, yt + 0.025 * e, 0.1]; }, COL.cap, 40));   // the roof shell
-  for (const s of [-1, 1]) { const z = s * (hwc + 0.005);
-    // the pillars end 6-7 cm under the roof line, a little in, under the roof shell (to the line itself, their tops
-    // stuck out of the cabin's rounded corners like antennas)
-    rod(V3(c1 - 0.02, cab[cab.length - 1][1] + 0.01, z), V3(cab[2][0] + 0.02, cab[2][1] - 0.06, z * 0.975), 0.045, 'cap');   // A pillar
-    rod(V3(c0 + 0.02, cab[0][1] + 0.01, z), V3(cab[1][0] - 0.02, cab[1][1] - 0.07, z * 0.97), 0.07, 'cap');   // C pillar
-    for (const bx of [].concat(S.bx)) rod(V3(bx, belt, z), V3(bx, PL(cab, bx) - 0.06, z * 0.975), 0.045, 'cap');   // B pillar (the bus: one per window)
+  // the roof shell, as wide as the pillars' outer half (hwc + 0.05): it covers their tops (r73)
+  add(ofLoft(40, t => { const x = r0 + (r1 - r0) * t, e = end(t, 0.08, 0.08), yt = PL(cab, x); return [x, (hwc + 0.05) * (0.9 + 0.1 * e), yt - 0.05 * e - 0.005, yt + 0.025 * e, 0.1]; }, COL.cap, 40));
+  for (const s of [-1, 1]) { const z = s * (hwc + 0.005), xa = Math.max(r1 - 0.09, r0), xc = Math.min(r0 + 0.09, r1);
+    // the pillars: from inside the body (their start discs stood 5-6 cm over the hood and the trunk) to 3 cm under the
+    // roof line where the shell has its full section (above the glass's rounded corner their tops hung in the air, r73)
+    rod(V3(c1 - 0.06, belt - 0.03, z), V3(xa, PL(cab, xa) - 0.03, z * 0.975), 0.045, 'cap');   // A pillar
+    rod(V3(c0 + 0.06, belt - 0.02, z), V3(xc, PL(cab, xc) - 0.03, z * 0.97), 0.07, 'cap');   // C pillar
+    for (const bx of [].concat(S.bx)) rod(V3(bx, belt - 0.02, z), V3(bx, PL(cab, bx) - 0.03, z * 0.975), 0.045, 'cap');   // B pillar (the bus: one per window)
     add(sfBox(0.1, 0.11, 0.16, c1 - 0.12, belt - 0.07, s * (hw + 0.02), 'cap', 0.03));   // a mirror, gripping the body's top corner (at belt + 0.02 it floated over the body)
     // the lights: small, in from the corners and low on the face (the nose rounds over its last 5 cm: wide boxes at the
     // corners stuck out as tabs)
