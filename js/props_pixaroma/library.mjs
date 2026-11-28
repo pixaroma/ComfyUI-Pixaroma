@@ -9,7 +9,7 @@
 // Rules for every prop (memory reference_props_closeup_lessons.md): real sizes in metres, the floor is y = 0,
 // nothing floats, nothing knife-sharp (the soft-edges pass), zones = one flat colour per part.
 // TO ADD A PROP: write XX_ZONES / XX_DEF / XX_PRESETS / XX_TABS, a words function, an off function (or () => false) and
-// a mesh function returning centreGroup(...), ABOVE `const PROPS = {`, with a long unique prefix (names clash in this
+// a mesh function returning centreGroup(...), ABOVE the PROPS table, with a long unique prefix (names clash in this
 // big file: a duplicate const breaks the whole node). Then one line in PROPS (mkShape), one in a CATS `props` list and
 // one in TAGS. Copy any recent prop as the model (e.g. the harmonica or the toilet roll near the end).
 /* eslint-disable */
@@ -16083,26 +16083,38 @@ const BXGL_DEF = { kind: 'pair', size: '12' };
 const BXGL_PRESETS = [['Pair of boxing gloves', {}], ['One boxing glove', { kind: 'one' }], ['Big 16 oz gloves', { size: '16' }]];
 const BXGL_TABS = [{ id: 'shape', name: 'Gloves', rows: [{ k: 'kind', l: 'How many', type: 'choice', opts: [['pair', 'A pair'], ['one', 'One glove']] }, { k: 'size', l: 'Size', type: 'choice', opts: [['12', '12 oz'], ['16', '16 oz (bigger)']] }] }];
 const boxingWords = P => `${P.kind === 'one' ? 'A boxing glove' : 'A pair of boxing gloves'} lying on ${P.kind === 'one' ? 'its side' : 'their sides'}: a big padded fist, the thumb along its side, a cuff with a velcro strap${P.size === '16' ? ', big 16 oz' : ''}.`;
+// one glove, palm down, the cuff opening toward -x. The cuff and the fist are ONE smooth lathe (an egg on a tube read
+// as a sock and a balloon): the cuff swells into the fist, the fist is wider across than it is tall, flatter on the
+// palm, and its front curls down toward the palm like a closed hand. The thumb lies along the +z side.
 function bxGlove(zone) {
-  // the cuff axis sits at the strap's radius, so the strap and the fist both rest on the floor (at 0.054 the strap
-  // poked 3.5 mm below the fist and the whole glove floated on it)
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, yc = 0.0575;
-  const cuff = lbRev([[0.0002, 0.014], [0.034, 0.006], [0.036, 0.002], [0.04, 0], [0.047, 0], [0.05, 0.004], [0.052, 0.06], [0.054, 0.12], [0.0002, 0.135]], COL.glass, null, 48).geometry;
-  cuff.rotateZ(-Math.PI / 2).translate(-0.17, yc, 0); add(tagMesh(cuff, zone));
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, yc = 0.06;
+  const open = [[0.0002, 0.014], [0.034, 0.006], [0.036, 0.002], [0.04, 0], [0.047, 0], [0.05, 0.004]];
+  const body = new THREE.SplineCurve([[0.05, 0.004], [0.052, 0.06], [0.055, 0.11], [0.062, 0.15], [0.071, 0.19], [0.075, 0.225], [0.071, 0.26], [0.056, 0.285], [0.03, 0.299], [0.0002, 0.303]]
+    .map(([r, s]) => new THREE.Vector2(r, s))).getSpacedPoints(34).map(q => [Math.max(0.0002, q.x), q.y]);
+  body[body.length - 1] = [0.0002, 0.303];
+  const geo = lbRev(open.concat(body.slice(1)), COL.glass, null, 56).geometry, p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i); const s = p.getY(i); let z = p.getZ(i);
+    const t = sstep(0.12, 0.3, s);
+    z *= 1 + 0.1 * t; x *= 1 - 0.08 * t;             // wider across the knuckles than palm-to-back
+    if (x > 0) x *= 1 - 0.18 * t;                       // local +x becomes the palm (down): flatter there
+    x += 0.028 * sstep(0.2, 0.303, s) ** 2;             // the front curls down toward the palm
+    p.setXYZ(i, x, s, z);
+  }
+  const bg = tpSmooth(geo.toNonIndexed()); bg.rotateZ(-Math.PI / 2).translate(-0.17, yc, 0); add(tagMesh(bg, zone));
   const strap = lbRev([[0.05, 0.04], [0.0565, 0.042], [0.0575, 0.1], [0.052, 0.102]], COL.cap, null, 48).geometry; strap.rotateZ(-Math.PI / 2).translate(-0.17, yc, 0); add(tagMesh(strap, 'cap'));
   add(tagMesh(new THREE.TorusGeometry(0.0445, 0.004, 8, 40).rotateY(Math.PI / 2).translate(-0.169, yc, 0), 'label'));
-  add(tyEgg(0.095, 0.07, 0.066, 0.055, 0.07, 0, zone, 40));
-  const th = tyEgg(0.05, 0.024, 0.024, 0.025, 0.055, 0.058, zone, 28); th.rotation.y = -0.3; add(th);
+  // the thumb hugs the side at mid height, its tip turned in toward the fist (lower and further out it read as a pebble)
+  const th = tyEgg(0.06, 0.025, 0.022, 0.06, yc + 0.002, 0.063, zone, 28); th.rotation.y = -0.25; th.rotation.z = 0.12; add(th);
   return g;
 }
 function boxingMesh(P) {
   const g = new THREE.Group();
-  g.add(bxGlove('glass'));
+  g.add(msRest(bxGlove('glass')));
   if (P.kind !== 'one') {
-    // the second glove turned over onto its back, tipped so its cuff comes down to the floor too, then set on the floor
-    const b = bxGlove('liquid'), t = new THREE.Group().add(b); b.rotation.x = Math.PI; b.rotation.z = -0.145;   // z turns first (Euler XYZ), so negative lowers the cuff after the flip
-    t.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(t, true);
-    t.position.set(0.03, -bb.min.y, 0.17); t.rotation.y = 0.35; g.add(t);
+    // the second glove turned over onto its back (thumb toward the first one), resting on its fist and cuff
+    const b = bxGlove('liquid'); b.rotation.x = Math.PI;
+    const t = new THREE.Group().add(msRest(b)); t.position.set(0.03, 0, 0.19); t.rotation.y = 0.35; g.add(t);
   }
   if (P.size === '16') g.scale.setScalar(1.1);
   return centreGroup(new THREE.Group().add(g));
