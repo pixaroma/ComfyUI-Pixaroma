@@ -22423,6 +22423,37 @@ function pretzGeo() {
   return (PRETZ_GEO = { body, salt });
 }
 function pretzMesh() { const G = pretzGeo(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true; return centreGroup(new THREE.Group().add(b, tagMesh(G.salt.clone(), 'label'))); }
+// TACO (a hard-shell taco 16 cm long standing on its fold, open upward): one field: the shell = a round tortilla
+// (r 8 cm) folded into a U (a 2.2 cm fold radius, walls flaring a little), made as a THIN SHEET: per point the distance
+// n to the U curve and the arc length s along it, then the disc outline d = hypot(x, s) - R and sqrt(max(d + T, 0)^2 +
+// n^2) - T. Filling: the meat (touching both walls), frilly lettuce spilling over the rims, tomato bits. Grid 1.5 mm
+const TACO_ZONES = 'Zones colours: yellow = the shell, red = the meat, green = the lettuce, purple = the tomato.';
+const TACO_DEF = {};
+const TACO_PRESETS = [['Taco', {}]];
+const TACO_TABS = [{ id: 'shape', name: 'Taco', rows: [] }];
+const tacoWords = () => 'A crunchy taco standing on its fold: a golden folded shell filled with seasoned meat, frilly lettuce and diced tomato.';
+let TACO_GEO = null;
+function tacoGeo() {
+  if (TACO_GEO) return TACO_GEO;
+  const Rf = 0.022, R = 0.08, T = 0.0016, TOM = [[-0.035, 0.074, 0.008], [-0.012, 0.075, -0.01], [0.01, 0.074, 0.012], [0.033, 0.073, -0.006], [0.046, 0.07, 0.004]];
+  const parts = (x, y, z0) => { const z = Math.abs(z0); let n, s;
+    if (y < Rf) { const dy = y - Rf; n = Math.abs(Math.hypot(dy, z) - Rf); s = Math.atan2(z, -dy) * Rf; }   // the fold
+    else { n = Math.abs(z - Rf - 0.12 * (y - Rf)) / 1.0072; s = Math.PI * Rf / 2 + (y - Rf) * 1.0072; }   // the walls
+    const shell = Math.sqrt(Math.max(Math.hypot(x, s) - R + T, 0) ** 2 + n * n) - T;
+    // the meat stays inside the walls' inner face (0.0232 at y 0.045; wider, its bumps came through the shell as dots),
+    // the lettuce noise smaller and broader (3.5 mm at x220 left 4 crumbs floating)
+    let meat = sdEllF(x, y, z, 0, 0.045, 0, 0.058, 0.024, 0.0232); if (meat < 0.005) meat -= 0.002 * trNoise3(x * 150, y * 150, z0 * 150, 4);
+    let let_ = sdEllF(x, y, z, 0, 0.068, 0, 0.06, 0.007, 0.03); if (let_ < 0.006) let_ -= 0.0025 * trNoise3(x * 170, y * 170, z0 * 170, 8);
+    let tom = 1; if (y > 0.06) for (const c of TOM) tom = Math.min(tom, Math.hypot(x - c[0], y - c[1], z0 - c[2]) - 0.0055);
+    return { shell, meat, let_, tom }; };
+  const f = (x, y, z0) => { const q = parts(x, y, z0); return sdMax(sdMin(sdMin(q.shell, sdMin(q.meat, q.let_, 0.002), 0.001), q.tom, 0.001), -y, 0.0008); };
+  const body = sdNets(f, [-0.088, -0.003, -0.04], [0.088, 0.086, 0.04], 0.0015), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const q = parts(p.getX(i), p.getY(i), p.getZ(i)), m = Math.min(q.shell, q.meat, q.let_, q.tom);
+    const k = q.shell <= m + 1e-9 ? COL.label : q.tom <= m + 1e-9 ? COL.liquid : q.let_ <= m + 1e-9 ? COL.foot : COL.cap; col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return (TACO_GEO = body);
+}
+function tacoMesh() { const b = tagMesh(tacoGeo().clone(), 'body'); b.userData.noSoft = true; const g = new THREE.Group().add(b); g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g)); }
 function raccoonMesh() {
   const G = raccoonGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
@@ -22888,6 +22919,7 @@ const PROPS = {
   broccoli: mkShape('broccoli', BROC_DEF, BROC_PRESETS, BROC_TABS, brocMesh, meshExtent(brocMesh), brocWords, () => false, BROC_ZONES),
   pretzel: mkShape('pretzel', PRETZ_DEF, PRETZ_PRESETS, PRETZ_TABS, pretzMesh, meshExtent(pretzMesh), pretzWords, () => false, PRETZ_ZONES),
   popsicle: mkShape('ice lolly', LOLLY_DEF, LOLLY_PRESETS, LOLLY_TABS, lollyMesh, meshExtent(lollyMesh), lollyWords, () => false, LOLLY_ZONES),
+  taco: mkShape('taco', TACO_DEF, TACO_PRESETS, TACO_TABS, tacoMesh, meshExtent(tacoMesh), tacoWords, () => false, TACO_ZONES),
   gnome: Object.assign(mkShape('garden gnome', GNOME_DEF, GNOME_PRESETS, GNOME_TABS, gnomeMesh, meshExtent(gnomeMesh), gnomeWords, () => false, GNOME_ZONES), { view: [35, 12] }),
   paperstack: mkShape('paper stack', PAP_DEF, PAP_PRESETS, PAP_TABS, paperStackMesh, meshExtent(paperStackMesh), paperStackWords, () => false, OFFICE_ZONES),
   racket: Object.assign(mkShape('racket', RKT_DEF, RKT_PRESETS, RKT_TABS, racketMesh, meshExtent(racketMesh), racketWords, () => false, SPORT_ZONES), { view: [20, 55] }),
@@ -23308,6 +23340,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   broccoli: 'broccoli vegetable veggie green florets healthy food',
   pretzel: 'pretzel bretzel bread snack salt baked dough bakery food',
   popsicle: 'popsicle ice lolly ice pop ice cream stick frozen summer dessert chocolate',
+  taco: 'taco tacos mexican food shell tortilla lettuce meat tomato street food',
   sloth: 'sloth hanging branch upside down slow lazy rainforest jungle claws cute animal figurine stand',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
@@ -23386,7 +23419,7 @@ const CATS = [
     ['bookends', 'Bookends', 'live'], ['magnifier', 'Magnifying glass', 'live'], ['envelope', 'Envelope', 'live']] },
   { id: 'food', grp: 'home', name: 'Food', note: 'Still-life food at real sizes: fruit, bread, burger, pizza, sushi, eggs and cheese.', props: [
     ['fruit', 'Apple & pear', 'live'], ['citrus', 'Citrus', 'live'], ['banana', 'Banana', 'live'], ['bread', 'Bread', 'live'],
-    ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'], ['broccoli', 'Broccoli', 'live'], ['pretzel', 'Pretzel', 'live'], ['popsicle', 'Ice lolly', 'live'],
+    ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'], ['broccoli', 'Broccoli', 'live'], ['pretzel', 'Pretzel', 'live'], ['popsicle', 'Ice lolly', 'live'], ['taco', 'Taco', 'live'],
     ['burger', 'Burger', 'live'], ['hotdog', 'Hot dog', 'live'], ['pizza', 'Pizza', 'live'], ['sushi', 'Sushi', 'live'], ['eggs', 'Eggs', 'live'], ['cheese', 'Cheese', 'live'],
     ['strawberry', 'Strawberry', 'live'], ['cherries', 'Cherries', 'live'], ['grapes', 'Grapes', 'live'], ['veggies', 'Vegetables', 'live'], ['watermelon', 'Watermelon', 'live'], ['pineapple', 'Pineapple', 'live'], ['stonefruit', 'Peaches, apricots, plums', 'live'], ['sandwich', 'Sandwich', 'live'], ['garlic', 'Garlic', 'live'], ['coconut', 'Coconut', 'live']] },
   { id: 'sweets', grp: 'home', name: 'Sweets & cakes', note: 'Layer cake, cupcake, donut, ice cream cone and macarons at real sizes.', props: [
