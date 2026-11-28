@@ -24856,6 +24856,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   shower: 'shower showers outdoor pool beach rain head shower head stainless steel post column foot wash tap garden deck bathroom' };
 TAGS.cookie += ' dessert'; TAGS.chocolate += ' dessert'; TAGS.wallet += ' money cash'; TAGS.vinyl += ' retro vintage';
 TAGS.cooler += ' cooler icebox ice chest'; TAGS.steeldrum += ' factory'; TAGS.palletjack += ' factory warehouse'; TAGS.shelving += ' factory warehouse';   // 11-28 probe: cooler, icebox, factory found nothing
+TAGS.candle = 'candlestick candle holder taper wax flame'; TAGS.dressform = 'mannequin dummy dressmaker tailor torso';   // 11-28 probe: candlestick, mannequin found nothing (NEW keys: neither had a TAGS entry)
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
