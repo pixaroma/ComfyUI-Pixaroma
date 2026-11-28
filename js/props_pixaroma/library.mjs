@@ -18073,6 +18073,72 @@ function octoMesh(P) {
     const hz = V3(0, 1, 0).cross(n).normalize(), pu = new THREE.BoxGeometry(0.0016, 0.0013, 0.0055); pu.applyMatrix4(new THREE.Matrix4().makeBasis(n, hz.clone().cross(n), hz)); const pc = c.clone().addScaledVector(n, 0.0052); pu.translate(pc.x, pc.y, pc.z); add(tagMesh(pu, 'label')); }
   g.rotation.y = 0.3; return centreGroup(new THREE.Group().add(g));
 }
+// BRAIN (a human brain, 16.6 cm long, 13.3 wide, 9 tall, front = +x): two hemispheres 3 mm apart, each a welded
+// icosphere (no poles to pinch the folds) shaped round outside and flat on its middle face, the temporal lobe hanging
+// lowest; the folds = grooves along the ZERO LINES of a domain-warped 3D noise (they meander like sulci), plus the
+// side (Sylvian) fissure; the cerebellum under the back, striped along its latitude rings, split by a middle groove;
+// a short brain stem down to the floor
+const BRAIN_ZONES = 'Zones colours: blue = the cerebrum (both hemispheres), red = the cerebellum, yellow = the brain stem.';
+const BRAIN_DEF = { show: 'whole' };
+const BRAIN_PRESETS = [['Brain', {}], ['Brain, hemispheres apart', { show: 'apart' }]];
+const BRAIN_TABS = [{ id: 'shape', name: 'Brain', rows: [{ k: 'show', l: 'Shows', type: 'choice', opts: [['whole', 'Whole brain'], ['apart', 'Hemispheres pulled apart']] }] }];
+const brainWords = P => P.show === 'apart' ? 'A human brain with its two hemispheres pulled apart, showing the folded surface, the cerebellum and the brain stem beneath.'
+  : 'A human brain: two folded hemispheres with winding grooves, the cerebellum tucked under the back and the brain stem below.';
+const BRAIN_GEO = {};
+function brainSphere() {   // the unit icosphere WELDED once (numeric keys: fast); positions + index
+  if (BRAIN_GEO.unit) return BRAIN_GEO.unit;
+  // detail 52 (~1.3 mm edges on the hemisphere). The saw teeth on groove floors in close-ups are SHADOW-MAP steps,
+  // not the mesh: the normal pass is smooth, and detail 72 drew the same teeth (and took 178 ms)
+  const src = new THREE.IcosahedronGeometry(1, 52), p = src.attributes.position, map = new Map(), pos = [], idx = [];
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = ((Math.round(x * 1e4) + 10001) * 20003 + Math.round(y * 1e4) + 10001) * 20003 + Math.round(z * 1e4) + 10001;
+    let n = map.get(k); if (n === undefined) { n = pos.length / 3; map.set(k, n); pos.push(x, y, z); } idx.push(n); }
+  return (BRAIN_GEO.unit = { pos: new Float32Array(pos), idx });
+}
+function brainHemi(side) {   // side +1 = the right hemisphere (outer face +z), -1 = the left (mirrored, winding flipped)
+  const key = 'h' + side; if (BRAIN_GEO[key]) return BRAIN_GEO[key];
+  const U = brainSphere(), n = U.pos.length / 3, P = new Float32Array(n * 3), lat = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const x = U.pos[i * 3], y = U.pos[i * 3 + 1], z = U.pos[i * 3 + 2], w = 1 - 0.18 * Math.max(0, -x) ** 2;
+    const Y = y >= 0 ? 0.056 * y * (1 - 0.1 * x * x) : y * (0.026 + 0.02 * Math.exp(-(((x - 0.05) / 0.4) ** 2)));
+    const Z = z >= 0 ? 0.058 * z * w : -0.007 * Math.pow(-z, 0.35);   // outer face round, middle face flat (a rounded rim)
+    P[i * 3] = 0.083 * x; P[i * 3 + 1] = Y; P[i * 3 + 2] = side * (0.0085 + Z); lat[i] = z; }
+  const idx = U.idx.slice(); if (side < 0) for (let q = 0; q < idx.length; q += 3) { const t = idx[q + 1]; idx[q + 1] = idx[q + 2]; idx[q + 2] = t; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const N = g.attributes.normal, sd = side > 0 ? 3 : 17;
+  for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+    // the sulci = the zero lines of TWO warped noises (one alone left wide smooth patches); m ~ the distance to the
+    // nearest line, the gyri rounded (a parabola from the groove floor, 2.6 mm down, to the crest at m 0.3)
+    const wx = trNoise3(x * 22 + sd, y * 22, z * 22, sd + 1), wy = trNoise3(x * 22, y * 22 + sd, z * 22, sd + 2);
+    const n1 = trNoise3(x * 52 + wx * 1.6, y * 52 + wy * 1.6, z * 52, sd), n2 = trNoise3(x * 47 - wy * 1.4, y * 47 + wx * 1.4, z * 47 + 5, sd + 7);
+    // a SOFT abs (|n| has a kink at 0 that the 1.3 mm mesh drew as saw teeth on every groove floor) and a smooth min
+    // of the two (a plain min creased the crests between the two families)
+    // the profile a parabola (crisp sulci; a smoothstep softened them into dough)
+    const sa = v => Math.sqrt(v * v + 0.0036) - 0.06, m = clamp(sdMin(sa(n1), sa(n2), 0.08) / 0.3, 0, 1);
+    let d = (lat[i] >= 0 ? 1 : 0.5) * -0.0026 * (1 - m) * (1 - m);
+    // the side fissure: a deep groove on the outer face from the front-bottom up and back
+    const ax = 0.045, ay = -0.012, bx = -0.02, by = 0.012, t = clamp(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1);
+    d -= 0.004 * Math.exp(-((Math.hypot(x - ax - (bx - ax) * t, y - ay - (by - ay) * t) / 0.0025) ** 2)) * clamp(lat[i] * 4 - 0.6, 0, 1);
+    P[i * 3] += N.getX(i) * d; P[i * 3 + 1] += N.getY(i) * d; P[i * 3 + 2] += N.getZ(i) * d; }
+  g.attributes.position.needsUpdate = true; g.computeVertexNormals();
+  return (BRAIN_GEO[key] = g);
+}
+function brainCerebellum() {
+  if (BRAIN_GEO.cb) return BRAIN_GEO.cb;
+  const g = new THREE.SphereGeometry(1, 120, 90), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), la = Math.asin(clamp(y, -1, 1));
+    // folia: fine shallow grooves along the latitude rings, gently warped (even deep rings read as a stack of plates);
+    // a middle groove (the vermis) down the back
+    const k = 1 - 0.018 * (0.5 + 0.5 * Math.cos(la * 40 + 1.2 * trNoise3(x * 2.5, y * 2.5, z * 2.5, 41))) - 0.08 * Math.exp(-((z / 0.12) ** 2)) * clamp(-x * 3, 0, 1);
+    p.setXYZ(i, x * 0.032 * k, y * 0.024 * k, z * 0.052 * k); }
+  g.computeVertexNormals(); return (BRAIN_GEO.cb = g);
+}
+function brainMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, gap = P.show === 'apart' ? 0.022 : 0;
+  for (const side of [1, -1]) { const h = add(tagMesh(brainHemi(side).clone(), 'glass')); h.position.set(0, 0.048, side * gap); }
+  const cb = add(tagMesh(brainCerebellum().clone(), 'cap')); cb.position.set(-0.052, 0.022, 0);
+  // the brain stem: a slightly tapered column from under the middle down and back to the floor
+  const st = new THREE.CylinderGeometry(0.0115, 0.0095, 0.042, 28); st.translate(0, -0.021, 0); st.rotateZ(-0.25); st.translate(-0.012, 0.04, 0); add(tagMesh(st, 'label'));
+  return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -18315,6 +18381,7 @@ const PROPS = {
   accordion: Object.assign(mkShape('accordion', ACC_DEF, ACC_PRESETS, ACC_TABS, accordionMesh, meshExtent(accordionMesh), accWords, () => false, ACC_ZONES), { view: [26, 12] }),
   saxophone: Object.assign(mkShape('saxophone', SAX_DEF, SAX_PRESETS, SAX_TABS, saxophoneMesh, meshExtent(saxophoneMesh), saxWords, () => false, SAX_ZONES), { view: [24, 8] }),
   skull: Object.assign(mkShape('skull', SKL_DEF, SKL_PRESETS, SKL_TABS, skullMesh, meshExtent(skullMesh), sklWords, () => false, SKL_ZONES), { view: [32, 10] }),
+  brain: Object.assign(mkShape('brain', BRAIN_DEF, BRAIN_PRESETS, BRAIN_TABS, brainMesh, meshExtent(brainMesh), brainWords, () => false, BRAIN_ZONES), { view: [40, 25] }),
   octopus: Object.assign(mkShape('octopus', OCTO_DEF, OCTO_PRESETS, OCTO_TABS, octoMesh, meshExtent(octoMesh), octoWords, () => false, OCTO_ZONES), { view: [25, 40] }),
   sock: Object.assign(mkShape('sock', SOCK_DEF, SOCK_PRESETS, SOCK_TABS, sockMesh, meshExtent(sockMesh), sockWords, () => false, SOCK_ZONES), { view: [20, 55] }),
   hotdog: Object.assign(mkShape('hot dog', HOTDOG_DEF, HOTDOG_PRESETS, HOTDOG_TABS, hotdogMesh, meshExtent(hotdogMesh), hotdogWords, () => false, HOTDOG_ZONES), { view: [30, 35] }),
@@ -18723,6 +18790,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   skull: 'skull skulls skeleton bone bones head cranium jaw teeth halloween pirate spooky anatomy still life memento mori',
   tyrestack: 'tyre tyres tire tires wheel wheels rim alloy car garage rubber tread stack',
   acorn: 'acorn acorns oak nut nuts seed autumn fall forest woodland still life squirrel',
+  brain: 'brain brains human anatomy anatomical model science biology medical medicine mind thinking neuroscience organ cerebrum',
   octopus: 'octopus octopuses octopi tentacles tentacle sea creature animal ocean marine seafood suckers',
   sock: 'sock socks pair knitted knit clothing clothes laundry wool cotton ankle crew knee high stocking',
   hotdog: 'hot dog hotdog hotdogs sausage frankfurter frank wiener bun mustard ketchup fast food street food snack',
@@ -18857,7 +18925,7 @@ const CATS = [
   { id: 'boats', grp: 'story', name: 'Boats & nautical', note: 'Rowing boat and canoe on trestles, sailing dinghy, life ring, anchor and ship wheel at real sizes.', props: [
     ['boat', 'Boat', 'live'], ['sailboat', 'Sailing dinghy', 'live'], ['lifering', 'Life ring', 'live'], ['anchor', 'Anchor', 'live'], ['shipwheel', 'Ship wheel', 'live']] },
   { id: 'lab', grp: 'story', name: 'Science lab', note: 'A microscope, test tubes in a rack, flasks and a beaker, a Bunsen burner under a tripod and a brass armillary sphere.', props: [
-    ['microscope', 'Microscope', 'live'], ['testtubes', 'Test tubes', 'live'], ['flasks', 'Lab glassware', 'live'], ['bunsen', 'Bunsen burner', 'live'], ['armillary', 'Armillary sphere', 'live']] },
+    ['microscope', 'Microscope', 'live'], ['testtubes', 'Test tubes', 'live'], ['flasks', 'Lab glassware', 'live'], ['bunsen', 'Bunsen burner', 'live'], ['armillary', 'Armillary sphere', 'live'], ['brain', 'Brain', 'live']] },
   { id: 'games', grp: 'story', name: 'Games', note: 'A Staunton chess set, an 8-ft pool table, a regulation dartboard with darts, cards with poker chips, and dice.', props: [
     ['chess', 'Chess set', 'live'], ['pooltable', 'Pool table', 'live'], ['dartboard', 'Dartboard', 'live'], ['cards', 'Cards & chips', 'live'], ['dice', 'Dice', 'live'], ['puzzle', 'Puzzle pieces', 'live']] },
   { id: 'art', grp: 'story', name: 'Art studio', note: 'An A-frame easel with a stretched canvas, a palette with paint, a jar of brushes, oil paint tubes and a wooden drawing manikin.', props: [
