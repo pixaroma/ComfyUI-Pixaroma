@@ -19356,6 +19356,90 @@ function lionMesh(P) {
   g.add(b, tagMesh(G.dots.clone(), 'liquid')); g.rotation.y = -0.5; if (P.size === 'statue') g.scale.setScalar(3);
   return centreGroup(new THREE.Group().add(g));
 }
+// DEER (a figurine standing, facing +x; a stag with antlers, a doe, a spotted fawn, or a reindeer with big antlers):
+// one field: a slim body (barrel + chest + rump), a long neck, the head with a tapering muzzle, big ears (tapered
+// capsules flat front to back in their own frame), four thin legs (chains: the hind legs bend back at the hock) on
+// small hooves, a short tail. Coloured per vertex: the fur; white belly, throat and tail (and the fawn's spots); the
+// hooves. Antlers = tapered tubes (a beam + tines), eyes and nose separate. The fawn is the doe at 0.7 x with spots
+const DEER_ZONES = 'Zones colours: blue = the fur, yellow = the white belly, throat and tail (and a fawn\'s spots), red = the hooves and nose, green = the antlers, purple = the eyes.';
+const DEER_DEF = { kind: 'stag' };
+const DEER_PRESETS = [['Deer with antlers', {}], ['Doe', { kind: 'doe' }], ['Fawn', { kind: 'fawn' }], ['Reindeer', { kind: 'reindeer' }]];
+const DEER_TABS = [{ id: 'shape', name: 'Deer', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['stag', 'Stag (antlers)'], ['doe', 'Doe'], ['fawn', 'Fawn (spots)'], ['reindeer', 'Reindeer']] }] }];
+const deerWords = P => ({ doe: 'A doe figurine standing: a slim deer without antlers, a long neck, big ears, a white belly and short tail, thin legs on small hooves.',
+  fawn: 'A little fawn figurine standing: a young deer with white spots on its back, big ears, a white belly and thin legs.',
+  reindeer: 'A reindeer figurine standing: big branching antlers sweeping back and up with a brow tine forward, a long neck, big ears, a white throat and belly, thin legs on hooves.' }[P.kind]
+  || 'A deer figurine standing: a stag with branching antlers, a long neck, big ears, a white belly and short tail, thin legs on small hooves.');
+const DEER_GEO = {};
+function deerGeo(fawn) {
+  const key = fawn ? 'fawn' : 'adult'; if (DEER_GEO[key]) return DEER_GEO[key];
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  // the fawn: legs 9 mm longer (the body lifted), the head and ears 1.2 x round the neck's top (HC); then 0.7 x overall
+  const LIFT = fawn ? 0.009 : 0, HS = fawn ? 1.2 : 1, HC = [0.056, 0.127];
+  // the legs: each one chain RESAMPLED along a curve (16 short segments, a plain min; 4 smooth-joined capsules showed a
+  // bead at every joint), lengthened for the fawn by scaling y (the hoof stays on the floor); skipped by a box bound
+  const leg = (P0) => { const top = P0[0][1], P = P0.map(q => [q[0], q[1] * (top + LIFT) / top, q[2], q[3]]), cv = new THREE.CatmullRomCurve3(P.map(q => V3(q[0], q[1], q[2]))), R = [], lo = [1, 1, 1], hi = [-1, -1, -1];
+    for (let i = 0; i <= 16; i++) { const s = i / 16 * (P.length - 1), i0 = Math.min(P.length - 2, Math.floor(s)), r = P[i0][3] + (P[i0 + 1][3] - P[i0][3]) * (s - i0), c = cv.getPoint(i / 16);
+      R.push([c.x, c.y, c.z, r]); [c.x, c.y, c.z].forEach((v, a) => { lo[a] = Math.min(lo[a], v - r); hi[a] = Math.max(hi[a], v + r); }); }
+    return (x, y, z) => { const dx = Math.max(lo[0] - x, 0, x - hi[0]), dy = Math.max(lo[1] - y, 0, y - hi[1]), dz = Math.max(lo[2] - z, 0, z - hi[2]), out = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (out > 0.012) return out; let d = Infinity; for (let i = 1; i < R.length; i++) d = Math.min(d, sdConeF(x, y, z, R[i - 1], R[i], R[i - 1][3], R[i][3])); return d; }; };
+  const frontLeg = leg([[0.03, 0.08, 0.008, 0.0085], [0.03, 0.066, 0.009, 0.0062], [0.033, 0.036, 0.0095, 0.0042], [0.031, 0.009, 0.0095, 0.0035], [0.032, 0.0026, 0.0095, 0.0038]]);
+  const hindLeg = leg([[-0.031, 0.07, 0.01, 0.009], [-0.04, 0.046, 0.0105, 0.0056], [-0.047, 0.03, 0.0105, 0.0041], [-0.041, 0.009, 0.0095, 0.0035], [-0.04, 0.0026, 0.0095, 0.0038]]);
+  // an ear's frame: long axis u up / out / a little back, its flat side n facing forward
+  const u = V3(-0.25, 0.6, 0.76).normalize(), n = V3(1, 0, 0); n.addScaledVector(u, -n.dot(u)).normalize(); const w = u.clone().cross(n), eb = V3(0.054, 0.14, 0.007);
+  const HEADB = [0.039, 0.112, 0, 0.089, 0.161, 0.031];   // the head + ears' box (before HS)
+  const headF = (x, y, z) => { const dx = Math.max(HEADB[0] - x, 0, x - HEADB[3]), dy = Math.max(HEADB[1] - y, 0, y - HEADB[4]), dz = Math.max(-z, 0, z - HEADB[5]), out = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (out > 0.02) return out - 0.003;
+    let d = sdMin(sdEllF(x, y, z, 0.059, 0.132, 0, 0.0125, 0.011, 0.0095), sdConeF(x, y, z, [0.064, 0.131, 0], [0.082, 0.124, 0], 0.0078, 0.0052), 0.006);
+    // an ear: a flat LEAF in its frame (along u, across w, thick along n): an oval outline (narrow root, widest 40 % up,
+    // a 1.9 mm tip) with ROUND edges, a stadium cross-section of half-thickness 1.7 mm (a capsule squashed 2.4 x had an
+    // edge curvature of 0.3-1.1 mm on the 1.6 mm grid: ragged edges, flakes at the tip)
+    const ex = x - eb.x, ey = y - eb.y, ez = z - eb.z, ea = ex * u.x + ey * u.y + ez * u.z, t = clamp(ea / 0.019, 0, 1);
+    const wd = Math.hypot(ea - t * 0.019, ex * w.x + ey * w.y + ez * w.z), R = 0.0019 + 0.0046 * Math.sin(Math.PI * (0.18 + 0.82 * t));
+    return sdMin(d, Math.hypot(Math.max(wd - (R - 0.0017), 0), ex * n.x + ey * n.y + ez * n.z) - 0.0017, 0.003); };   // edge radius 1.7 mm >= 1 cell (1.5 still rippled)
+  const parts = (x, y0, z) => { const y = y0 - LIFT;
+    let body = sdMin(sdEllF(x, y, z, 0, 0.076, 0, 0.045, 0.021, 0.017), sdEllF(x, y, z, 0.03, 0.079, 0, 0.021, 0.023, 0.017), 0.012);
+    body = sdMin(body, sdEllF(x, y, z, -0.032, 0.08, 0, 0.02, 0.021, 0.017), 0.01);   // the rump
+    body = sdMin(body, sdEllF(x, y, z, -0.03, 0.068, 0.009, 0.016, 0.02, 0.0085), 0.006);   // a thigh
+    body = sdMin(body, sdConeF(x, y, z, [0.034, 0.086, 0], [0.055, 0.126, 0], 0.0118, 0.0082), 0.008);   // the neck
+    const tail = sdEllF(x, y, z, -0.053, 0.088, 0, 0.0055, 0.009, 0.0048);
+    const head = headF(HC[0] + (x - HC[0]) / HS, HC[1] + (y - HC[1]) / HS, z / HS) * HS;
+    return { body, tail, head, legs: Math.min(frontLeg(x, y0, z), hindLeg(x, y0, z)) }; };
+  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0)); return sdMax(sdMin(sdMin(sdMin(q.body, q.legs, 0.005), q.head, 0.008), q.tail, 0.004), -y, 0.0015); };
+  const body = sdNets(f, [-0.068, -0.004, -0.036], [0.096, 0.17 + LIFT, 0.036], 0.0016), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  // the fawn's spots: two rows along each side of the back
+  const SP = []; for (let k = 0; k < 7; k++) { const x = -0.036 + k * 0.0105; SP.push([x, 0.091 - 0.0012 * (k % 2), 0.0105], [x + 0.005, 0.083, 0.0158]); }
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = Math.abs(p.getZ(i)), q = parts(x, y, z), m = Math.min(q.body, q.tail, q.head, q.legs), yb = y - LIFT;
+    let k = COL.glass;
+    if (q.legs <= m + 1e-9 && y < 0.0068) k = COL.cap;   // a hoof
+    else if (q.tail <= m + 1e-9 && x < -0.053) k = COL.label;   // the tail's white underside
+    else if ((q.body <= m + 1e-9 || q.legs <= m + 1e-9) && yb < 0.064 && yb > 0.04 && x > -0.04 && x < 0.04) k = COL.label;   // the belly
+    else if (q.body <= m + 1e-9 && x > 0.035 && yb > 0.085 && yb < 0.118 && x - 0.035 > (yb - 0.085) * 0.52 + 0.004) k = COL.label;   // the throat
+    else if (fawn && q.body <= m + 1e-9 && SP.some(s => Math.hypot(x - s[0], yb - s[1], z - s[2]) < 0.0036)) k = COL.label;
+    col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const at = (x, y) => [HC[0] + (x - HC[0]) * HS, HC[1] + (y - HC[1]) * HS + LIFT];   // a head point after the fawn's scale + lift
+  const hp = at(0.061, 0.134), hc = V3(hp[0], hp[1], 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.45, 0.25, 0.86 * s).normalize(); let a = 0, b = 0.04;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
+    const c = hc.clone().addScaledVector(e, a - 0.001); return new THREE.SphereGeometry(0.0026 * HS, 12, 9).translate(c.x, c.y, c.z); }));
+  const np = at(0.0855, 0.1245), nose = new THREE.SphereGeometry(0.0036 * HS, 12, 9).scale(0.8, 0.8, 1.1).translate(np[0], np[1], 0);   // on the muzzle's tip (0.082 + r 5.2 mm, 1.7 mm in)
+  return (DEER_GEO[key] = { body, eyes, nose });
+}
+// antlers: [beam points, [tine points]...] for one side (+z); mirrored for the other
+const DEER_ANTLERS = {
+  stag: [[[0.056, 0.138, 0.006], [0.052, 0.156, 0.013], [0.049, 0.174, 0.021], [0.054, 0.19, 0.026], [0.065, 0.199, 0.025]],
+    [[0.052, 0.151, 0.011], [0.061, 0.16, 0.013], [0.068, 0.169, 0.012]], [[0.05, 0.17, 0.019], [0.056, 0.184, 0.017], [0.057, 0.193, 0.014]], [[0.052, 0.186, 0.025], [0.049, 0.199, 0.028], [0.05, 0.207, 0.029]]],
+  reindeer: [[[0.056, 0.138, 0.006], [0.049, 0.16, 0.016], [0.039, 0.185, 0.029], [0.038, 0.21, 0.036], [0.05, 0.228, 0.033], [0.066, 0.233, 0.027]],
+    [[0.052, 0.149, 0.01], [0.064, 0.155, 0.009], [0.075, 0.162, 0.006], [0.081, 0.171, 0.004]], [[0.045, 0.172, 0.022], [0.056, 0.181, 0.022], [0.064, 0.192, 0.02]],
+    [[0.038, 0.205, 0.034], [0.034, 0.218, 0.04], [0.035, 0.229, 0.043]], [[0.047, 0.226, 0.034], [0.05, 0.238, 0.036], [0.054, 0.246, 0.035]]] };
+function deerMesh(P) {
+  const kind = DEER_PRESETS.some(p => p[1].kind === P.kind) ? P.kind : 'stag', G = deerGeo(kind === 'fawn'), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.nose.clone(), 'cap'));
+  const A = DEER_ANTLERS[kind];
+  const th = kind === 'reindeer' ? 1.25 : 1;   // a reindeer's antlers are heavier (at 1 x they read as thin sticks)
+  if (A) for (const s of [-1, 1]) A.forEach((pts, i) => g.add(gaTube(pts.map(q => new THREE.Vector3(q[0], q[1], s * q[2])), t => th * (i ? 0.0019 * (1 - 0.55 * t) : 0.0028 * (1 - 0.5 * t)), 10, COL.foot, 28)));
+  g.rotation.y = -0.55; if (kind === 'fawn') g.scale.setScalar(0.7);
+  return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -19677,6 +19761,7 @@ const PROPS = {
   pig: Object.assign(mkShape('pig', PIG_DEF, PIG_PRESETS, PIG_TABS, pigMesh, meshExtent(pigMesh), pigWords, () => false, PIG_ZONES), { view: [25, 20] }),
   parrot: Object.assign(mkShape('parrot', PARROT_DEF, PARROT_PRESETS, PARROT_TABS, parrotMesh, meshExtent(parrotMesh), parrotWords, () => false, PARROT_ZONES), { view: [25, 10] }),
   lion: Object.assign(mkShape('lion', LION_DEF, LION_PRESETS, LION_TABS, lionMesh, meshExtent(lionMesh), lionWords, () => false, LION_ZONES), { view: [30, 15] }),
+  deer: Object.assign(mkShape('deer', DEER_DEF, DEER_PRESETS, DEER_TABS, deerMesh, meshExtent(deerMesh), deerWords, () => false, DEER_ZONES), { view: [30, 10] }),
   seahorse: Object.assign(mkShape('seahorse', HORSE_DEF, HORSE_PRESETS, HORSE_TABS, seahorseMesh, meshExtent(seahorseMesh), horseWords, () => false, HORSE_ZONES), { view: [25, 10] }),
   jellyfish: Object.assign(mkShape('jellyfish', JELLY_DEF, JELLY_PRESETS, JELLY_TABS, jellyMesh, meshExtent(jellyMesh), jellyWords, () => false, JELLY_ZONES), { view: [20, 15] }),
   shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
@@ -20113,6 +20198,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   sunflower: 'sunflower sunflowers flower flowers yellow plant potted garden summer seeds petals blossom bloom field',
   parrot: 'parrot parrots macaw cockatoo bird perch stand tropical pet pirate figurine',
   lion: 'lion lions lioness king mane big cat wild animal safari africa library statue garden lying figurine',
+  deer: 'deer stag doe fawn bambi reindeer antlers buck forest woodland wild animal christmas winter figurine',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -20242,7 +20328,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
