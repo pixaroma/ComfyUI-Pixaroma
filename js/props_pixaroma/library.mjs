@@ -10091,6 +10091,56 @@ function dozerMesh() {
   beam(V3(-1.6, 0.7, 0), V3(-1.95, 0.08, 0), 0.14, 0.08, 'label');   // the ripper shank, its tip near the ground
   return centreGroup(new THREE.Group().add(g));
 }
+// TOWER CRANE (REAL size, a hammerhead tower crane: the mast 1.6 m square, 30 m to the slewing unit by default, a jib
+// 40 m long, a 12 m counter-jib with three counterweights, the cat head 8 m over the slewing unit with tie bars; jib
+// toward +x). The lattice (mast, jib, counter-jib, cat head, ties, rails) is ONE merged mesh of thin rods; the base
+// block, slewing unit, cab, counterweights, trolley, hoist lines and hook are their own parts
+const CRANE_ZONES = 'Zones colours: yellow = the lattice (mast, jib, counter-jib, cat head), red = the slewing unit, cab and trolley, green = the concrete base and the counterweights, blue = the cab windows, purple = the hook block and hook.';
+const CRANE_DEF = { h: 30, j: 40 };
+const CRANE_PRESETS = [['Tower crane', {}], ['Small tower crane', { h: 16, j: 24 }], ['Tall tower crane', { h: 55, j: 60 }]];
+const CRANE_TABS = [{ id: 'shape', name: 'Tower crane', rows: [srow('h', 'Mast height (m)', 12, 60, 1, { nice: [20, 40] }), srow('j', 'Jib length (m)', 20, 60, 2, { nice: [30, 50] })] }];
+const craneWords = P => `A tall construction tower crane: a lattice mast ${P.h} m high on a concrete base, a cab at the top, a ${P.j} m lattice jib with a trolley and a hook hanging on cables, a counter-jib with concrete counterweights, a peak with tie bars.`;
+function craneMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = (x, y, z) => new THREE.Vector3(x, y, z), lat = [];
+  const Hm = P.h, J = 2 * Math.round(P.j / 2), C = 12, yb = Hm + 1, yt = Hm + 2.4;   // the jib's bottom chords at the slewing unit's top, its top chord 1.4 m higher
+  const rg = (a, b, r) => { const d = b.clone().sub(a), c = new THREE.CylinderGeometry(r, r, d.length(), 6); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize())); return c.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); };
+  const L = (a, b, r) => lat.push(rg(a, b, r)), rod = (a, b, r, zone) => add(tagMesh(new THREE.CylinderGeometry(r, r, b.clone().sub(a).length(), 10).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), b.clone().sub(a).normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), zone));
+  add(sfBox(6, 1.0, 6, 0, 0, 0, 'foot', 0.05));   // the concrete base
+  // the mast: four corner chords from inside the base to inside the slewing unit, a horizontal + a diagonal per face per section
+  const cs = [[0.8, 0.8], [-0.8, 0.8], [-0.8, -0.8], [0.8, -0.8]], n = Math.max(1, Math.round((Hm - 1) / 1.6)), sh = (Hm - 1) / n;
+  for (const [x, z] of cs) L(V3(x, 0.9, z), V3(x, Hm + 0.1, z), 0.09);
+  for (let i = 0; i < n; i++) { const y0 = 1 + i * sh, y1 = y0 + sh;
+    for (let f = 0; f < 4; f++) { const [ax, az] = cs[f], [bx, bz] = cs[(f + 1) % 4]; L(V3(ax, y0, az), V3(bx, y0, bz), 0.04); if (i % 2) L(V3(ax, y0, az), V3(bx, y1, bz), 0.04); else L(V3(bx, y0, bz), V3(ax, y1, az), 0.04); } }
+  add(sfBox(2.4, 1.0, 2.4, 0, Hm, 0, 'cap', 0.05));   // the slewing unit
+  add(sfBox(1.6, 2.0, 1.4, 1.6, Hm - 0.6, 1.85, 'cap', 0.06));   // the cab, on the unit's side (5 cm into it)
+  add(sfBox(1.63, 1.0, 1.43, 1.6, Hm + 0.2, 1.85, 'glass', 0.05));   // its windows all round
+  // the jib: a triangle in section (bottom chords z +-0.6, the top chord on the centre line), a Warren truss on each side, a zigzag under it
+  for (const s of [-1, 1]) L(V3(1.0, yb, s * 0.6), V3(1.2 + J, yb, s * 0.6), 0.07);
+  L(V3(1.0, yt, 0), V3(J - 0.8, yt, 0), 0.07); L(V3(J - 0.8, yt, 0), V3(1.2 + J, yb, 0), 0.07);   // the top chord, sloping down to the tip
+  L(V3(1.2 + J, yb, -0.6), V3(1.2 + J, yb, 0.6), 0.05);   // the tip's cross bar
+  for (let k = 0; k < J / 2; k++) { const x0 = 1.2 + 2 * k, x1 = x0 + 2, top = V3(x0 + 1, Math.min(yt, yt - (x0 + 1 - (J - 0.8)) * 1.4 / 2), 0);   // the top node (on the sloping end where it slopes)
+    for (const s of [-1, 1]) { L(V3(x0, yb, s * 0.6), top, 0.035); L(top, V3(x1, yb, s * 0.6), 0.035); }
+    L(V3(x0, yb, k % 2 ? 0.6 : -0.6), V3(x1, yb, k % 2 ? -0.6 : 0.6), 0.03); L(V3(x0, yb, -0.6), V3(x0, yb, 0.6), 0.03); }
+  // the counter-jib: two chords, a deck on them, rails with posts every 2 m, three counterweights standing on the deck's end
+  for (const s of [-1, 1]) { L(V3(-1.0, yb, s * 0.7), V3(-1.2 - C, yb, s * 0.7), 0.08); L(V3(-1.2, Hm + 2.0, s * 0.7), V3(-1.2 - C, Hm + 2.0, s * 0.7), 0.03);
+    for (let x = -1.2; x >= -1.2 - C - 0.01; x -= 2) L(V3(x, yb, s * 0.7), V3(x, Hm + 2.0, s * 0.7), 0.03); }
+  add(sfBox(C, 0.08, 1.4, -1.2 - C / 2, Hm + 1.05, 0, 'label', 0.02));   // the deck (on the chords, top 1.08)
+  for (const dx of [0.5, 1.25, 2.0]) add(sfBox(0.7, 2.2, 1.3, -1.2 - C + dx, Hm + 1.1, 0, 'foot', 0.03));   // counterweights, their corners 3 cm into the deck
+  // the cat head: four legs from the unit's top corners to the peak 8 m up; tie bars from the peak to the jib's top chord and the counter-jib's end
+  const peak = V3(0, Hm + 9, 0); for (const [x, z] of cs) L(V3(x * 1.2, Hm + 0.95, z * 1.2), peak, 0.1);
+  for (const [x, z] of cs) { const i = cs.findIndex(c => c[0] === x && c[1] === z), [nx, nz] = cs[(i + 1) % 4]; L(V3(x * 0.85, Hm + 4, z * 0.85), V3(nx * 0.85, Hm + 4, nz * 0.85), 0.04); }   // a ring half way up
+  for (const f of [0.35, 0.75]) L(peak, V3(1.2 + 2 * Math.round(f * J / 2) + 1, yt, 0), 0.045);   // ties to two top nodes of the jib
+  for (const s of [-1, 1]) L(peak, V3(-1.2 - C + 0.3, yb, s * 0.7), 0.045);
+  add(tagMesh(tcMerge(lat), 'label'));
+  // the trolley under the jib's middle node, the hoist lines, the hook block and hook
+  const xt = 1.2 + 2 * Math.round(J / 4), hy = Math.max(3, Hm * 0.45);
+  add(sfBox(1.6, 0.5, 1.6, xt, yb - 0.4, 0, 'cap', 0.04));   // the trolley (its top 10 cm over the chords' centre)
+  for (const s of [-1, 1]) rod(V3(xt, yb - 0.38, s * 0.3), V3(xt, hy + 0.85, s * 0.2), 0.025, 'liquid');   // hoist lines, from inside the trolley into the block
+  add(sfBox(0.7, 0.9, 0.6, xt, hy, 0, 'liquid', 0.05));   // the hook block
+  rod(V3(xt, hy + 0.05, 0), V3(xt, hy - 0.4, 0), 0.06, 'liquid');   // the hook's shank
+  add(tagMesh(new THREE.TorusGeometry(0.25, 0.06, 10, 24, Math.PI * 1.6).rotateZ(Math.PI / 2).translate(xt, hy - 0.65, 0), 'liquid'));   // the hook, its arc starting at the shank's end
+  return centreGroup(new THREE.Group().add(g));
+}
 // FLYING SAUCER (a landed UFO, built 10 m across and scaled by the Diameter slider): a lathed disc hull (the rim 5 m
 // out, the belly 0.6 m down, the top 0.62 m up), a glass dome 3.8 m across, 16 lights round the rim, a belly hub with a
 // glowing disc, three angled landing legs on round pads (it must stand: a hovering prop has nothing on the floor)
@@ -23107,6 +23157,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  crane: mkShape('tower crane', CRANE_DEF, CRANE_PRESETS, CRANE_TABS, craneMesh, meshExtent(craneMesh), craneWords, () => false, CRANE_ZONES),
   ufo: mkShape('flying saucer', UFO_DEF, UFO_PRESETS, UFO_TABS, ufoMesh, meshExtent(ufoMesh), ufoWords, () => false, UFO_ZONES),
   submarine: mkShape('submarine', SUB_DEF, SUB_PRESETS, SUB_TABS, subMesh, meshExtent(subMesh), subWords, () => false, SUB_ZONES),
   gnome: Object.assign(mkShape('garden gnome', GNOME_DEF, GNOME_PRESETS, GNOME_TABS, gnomeMesh, meshExtent(gnomeMesh), gnomeWords, () => false, GNOME_ZONES), { view: [35, 12] }),
@@ -23534,6 +23585,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   sailboat: 'sailboat sail boat yacht sailing dinghy mast sails regatta sea lake',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  crane: 'crane tower crane construction building site lifting hook jib lattice tall',
   ufo: 'ufo flying saucer alien spaceship spacecraft space ship sci-fi science fiction disc landed extraterrestrial mothership',
   submarine: 'submarine sub submersible underwater ocean sea deep sea navy military research vessel u-boat',
   sloth: 'sloth hanging branch upside down slow lazy rainforest jungle claws cute animal figurine stand',
@@ -23671,8 +23723,8 @@ const CATS = [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
     ['canyon', 'Canyon', 'test'], ['corridor', 'Corridor', 'test'], ['ftower', 'Tower', 'test'], ['plateau', 'Plateau', 'test']] },
-  { id: 'wheels', grp: 'story', name: 'Wheels & travel', note: 'Bicycle, suitcase, kick scooter and shopping cart at real sizes.', props: [
-    ['bicycle', 'Bicycle', 'live'], ['suitcase', 'Suitcase', 'live'], ['scooter', 'Kick scooter', 'live'], ['moto', 'Motorcycle', 'live'], ['car', 'Car', 'live'], ['excavator', 'Excavator', 'live'], ['bulldozer', 'Bulldozer', 'live'], ['heli', 'Helicopter', 'live'], ['cart', 'Shopping cart', 'live']] },
+  { id: 'wheels', grp: 'story', name: 'Wheels & travel', note: 'Bicycle, suitcase, kick scooter, motorcycle, cars, vans, a bus, a fire truck, building-site machines, a helicopter and a shopping cart at real sizes.', props: [
+    ['bicycle', 'Bicycle', 'live'], ['suitcase', 'Suitcase', 'live'], ['scooter', 'Kick scooter', 'live'], ['moto', 'Motorcycle', 'live'], ['car', 'Car', 'live'], ['excavator', 'Excavator', 'live'], ['bulldozer', 'Bulldozer', 'live'], ['crane', 'Tower crane', 'live'], ['heli', 'Helicopter', 'live'], ['cart', 'Shopping cart', 'live']] },
   { id: 'camping', grp: 'story', name: 'Camping', note: 'Tent, campfire, sleeping bag, camp chair and hiking backpack at real sizes.', props: [
     ['tent', 'Tent', 'live'], ['campfire', 'Campfire', 'live'], ['sleepingbag', 'Sleeping bag', 'live'], ['campchair', 'Camp chair', 'live'], ['backpack', 'Backpack', 'live'], ['compass', 'Compass', 'live']] },
   { id: 'sport', grp: 'story', name: 'Sports gear', note: 'Rackets, baseball bat, golf club, bike helmet and yoga mat at real sizes, lying as they would.', props: [
