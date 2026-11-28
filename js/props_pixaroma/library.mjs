@@ -5220,7 +5220,7 @@ function swordMesh(P) {
     add(chBox(gw, 0.018, 0.022, 0.006, 0, -0.018, 0, 'cap', 3));
     for (const s of [-1, 1]) { const q = new THREE.SphereGeometry(0.012, 14, 10); q.translate(s * gw / 2, -0.009, 0); add(tagMesh(q, 'cap')); }
     const gl = 0.11, gr = new THREE.CylinderGeometry(0.0135, 0.0155, gl, 20); gr.translate(0, -0.018 - gl / 2, 0); add(tagMesh(gr, 'glass'));
-    for (let i = 0; i < 8; i++) { const r = new THREE.TorusGeometry(0.0148 - i * 0.0002, 0.0018, 6, 20); r.rotateX(Math.PI / 2); r.translate(0, -0.026 - i * (gl - 0.016) / 7, 0); add(tagMesh(r, 'glass')); }
+    for (let i = 0; i < 8; i++) { const y = -0.026 - i * (gl - 0.016) / 7, r = new THREE.TorusGeometry(0.0135 + 0.002 * (-0.018 - y) / gl + 0.0011, 0.0018, 6, 20); r.rotateX(Math.PI / 2); r.translate(0, y, 0); add(tagMesh(r, 'glass')); }   // the wrap rings follow the grip, which WIDENS to the pommel (they shrank toward it, and the last sank into the grip): each 2.9 mm proud, 0.7 mm into it
     const pm = new THREE.CylinderGeometry(0.026, 0.026, 0.02, 32); pm.rotateX(Math.PI / 2); pm.translate(0, -0.018 - gl - 0.022, 0); add(tagMesh(pm, 'cap'));
     const nk = new THREE.CylinderGeometry(0.01, 0.012, 0.012, 16); nk.translate(0, -0.018 - gl - 0.004, 0); add(tagMesh(nk, 'cap')); }
   if (P.pose === 'lying') { g.rotation.set(Math.PI / 2, 0, Math.PI / 2); }
