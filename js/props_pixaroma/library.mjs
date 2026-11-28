@@ -20710,6 +20710,62 @@ function kangarooMesh(P) {
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
   g.rotation.y = -0.6; return centreGroup(new THREE.Group().add(g));
 }
+// DUCK (a mallard figurine 17 cm long resting on the ground, facing +x: a DRAKE, a HEN, or a DUCKLING): one field: a
+// boat-shaped body, a full chest, an upturned pointed tail, folded wings on the sides crossing over the tail, a neck,
+// a round head, a flat bill (a round cone squashed 2 x in height, distance / 2). The duckling: the head 1.35 x about
+// its centre, then 0.45 x. Eyes by bisection. Coloured per vertex by kind: the drake's green head, brown chest, grey
+// body, yellow bill; the hen's brown; the duckling's yellow with an orange bill
+// (id 'mallard', MALLARD_*: 'duck' and DUCK_* are the RUBBER DUCK's, the gg lesson)
+const MALLARD_ZONES = 'Zones colours: blue = the body (grey drake, brown hen), green = the drake\'s head, red = the drake\'s brown chest (the duckling\'s bill), yellow = the bill (the duckling\'s down), purple = the eyes.';
+const MALLARD_DEF = { kind: 'drake' };
+const MALLARD_PRESETS = [['Mallard drake', {}], ['Mallard hen', { kind: 'hen' }], ['Duckling', { kind: 'duckling' }]];
+const MALLARD_TABS = [{ id: 'shape', name: 'Duck', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['drake', 'Drake (green head)'], ['hen', 'Hen (brown)'], ['duckling', 'Duckling']] }] }];
+const mallardWords = P => P.kind === 'duckling' ? 'A fluffy yellow duckling figurine sitting on the ground: a round body, a big round head and a small orange bill.'
+  : P.kind === 'hen' ? 'A mallard hen duck figurine resting on the ground: mottled brown feathers, folded wings, an upturned tail and an orange bill.'
+  : 'A mallard drake duck figurine resting on the ground: a glossy green head, a brown chest, a grey body with folded wings, an upturned tail and a yellow bill.';
+const MALLARD_GEO = {};
+function mallardGeo(kind) {
+  const K = kind === 'hen' || kind === 'duckling' ? kind : 'drake', baby = K === 'duckling'; if (MALLARD_GEO[K]) return MALLARD_GEO[K];
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), HS = baby ? 1.35 : 1, HC = [0.052, 0.086], SQ = 2;
+  // the bill: broad and flat, about as long as the head (a 24 mm x 15 mm one read as a stick), its own part so its
+  // colour stays on it; the duckling's shorter
+  const BE = baby ? 0.077 : 0.084, BR = baby ? [0.0075, 0.0068] : [0.0086, 0.0079];
+  const parts = (x, y, z, z0) => {
+    let body;
+    if (baby) body = sdMin(sdMin(sdEllF(x, y, z, 0, 0.034, 0, 0.042, 0.032, 0.034), sdEllF(x, y, z, 0.03, 0.04, 0, 0.022, 0.026, 0.026), 0.012),
+      sdRConeF(x, y, z, [-0.036, 0.042, 0], [-0.054, 0.05, 0], 0.01, 0.0045), 0.008);   // the duckling: a round body, a stub of a tail
+    else { body = sdMin(sdEllF(x, y, z, 0, 0.032, 0, 0.055, 0.03, 0.034), sdEllF(x, y, z, 0.035, 0.038, 0, 0.026, 0.028, 0.03), 0.014);   // the body + chest
+      body = sdMin(body, sdRConeF(x, 0.046 + (y - 0.046) * 1.8, z, [-0.042, 0.046, 0], [-0.073, 0.046 + 0.009 * 1.8, 0], 0.014, 0.003) / 1.8, 0.008); }   // the upturned pointed tail (flat)
+    const wing = baby ? 1 : sdEllF(x, y, z, -0.006, 0.044, 0.022, 0.042, 0.0165, 0.0125);
+    body = sdMin(body, wing, 0.004);   // a folded wing
+    body = sdMin(body, sdRConeF(x, y, z, [0.04, 0.052, 0], [0.048, 0.077, 0], 0.0145, 0.011), 0.008);   // the neck
+    const hx = HC[0] + (x - HC[0]) / HS, hy = HC[1] + (y - HC[1]) / HS, hz = z / HS;   // the head's own frame
+    const head = sdEllF(hx, hy, hz, 0.052, 0.088, 0, 0.017, 0.014, 0.0135) * HS;
+    const bill = sdRConeF(hx, 0.083 + (hy - 0.083) * SQ, hz, [0.064, 0.083 + 0.0015 * SQ, 0], [BE, 0.083 - 0.0025 * SQ, 0], BR[0], BR[1]) / SQ * HS;
+    return { body, head: sdMin(head, bill, 0.004 * HS), bill, wing }; };
+  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(q.body, q.head, 0.007), -y, 0.0012); };
+  // (the box past the bill's TIP: at HC + 42 mm x HS it cut the duckling's bill tip open)
+  const top = HC[1] + 0.02 * HS, xe = HC[0] + (BE + BR[1] - HC[0]) * HS + 0.004;
+  const body = sdNets(f, [-0.08, -0.003, -0.04], [xe, top, 0.04], 0.0016), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = Math.abs(p.getZ(i)), q = parts(x, y, z, p.getZ(i)), m = Math.min(q.body, q.head);
+    const bill = q.head <= m + 1e-9 && q.bill < 0.0008 * HS;
+    let k;
+    if (baby) k = bill ? COL.cap : COL.label;   // yellow down, an orange bill
+    else if (bill) k = COL.label;   // the bill
+    else if (K === 'hen') k = COL.glass;   // brown all over
+    else k = y > 0.07 ? COL.foot : x > 0.022 && y > 0.018 && q.wing > 0.001 ? COL.cap : COL.glass;   // the drake: green head + neck, brown chest, grey
+    col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const hc = V3(HC[0] + 0.002 * HS, HC[1] + 0.003 * HS, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.35, 0.3, 0.89 * s).normalize(); let a = 0, b = 0.03;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
+    const c = hc.clone().addScaledVector(e, a - 0.0009 * HS); return new THREE.SphereGeometry(0.0024 * HS, 12, 9).translate(c.x, c.y, c.z); }));
+  return (MALLARD_GEO[K] = { body, eyes });
+}
+function mallardMesh(P) {
+  const G = mallardGeo(P.kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
+  g.rotation.y = -0.5; if (P.kind === 'duckling') g.scale.setScalar(0.45); return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -21052,6 +21108,7 @@ const PROPS = {
   squirrel: Object.assign(mkShape('squirrel', SQUIRREL_DEF, SQUIRREL_PRESETS, SQUIRREL_TABS, squirrelMesh, meshExtent(squirrelMesh), squirrelWords, () => false, SQUIRREL_ZONES), { view: [40, 12] }),
   koala: Object.assign(mkShape('koala', KOALA_DEF, KOALA_PRESETS, KOALA_TABS, koalaMesh, meshExtent(koalaMesh), koalaWords, () => false, KOALA_ZONES), { view: [35, 12] }),
   kangaroo: Object.assign(mkShape('kangaroo', KANGAROO_DEF, KANGAROO_PRESETS, KANGAROO_TABS, kangarooMesh, meshExtent(kangarooMesh), kangarooWords, () => false, KANGAROO_ZONES), { view: [40, 10] }),
+  mallard: Object.assign(mkShape('mallard', MALLARD_DEF, MALLARD_PRESETS, MALLARD_TABS, mallardMesh, meshExtent(mallardMesh), mallardWords, () => false, MALLARD_ZONES), { view: [35, 15] }),
   seahorse: Object.assign(mkShape('seahorse', HORSE_DEF, HORSE_PRESETS, HORSE_TABS, seahorseMesh, meshExtent(seahorseMesh), horseWords, () => false, HORSE_ZONES), { view: [25, 10] }),
   jellyfish: Object.assign(mkShape('jellyfish', JELLY_DEF, JELLY_PRESETS, JELLY_TABS, jellyMesh, meshExtent(jellyMesh), jellyWords, () => false, JELLY_ZONES), { view: [20, 15] }),
   shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
@@ -21509,6 +21566,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   squirrel: 'squirrel squirrels chipmunk nut acorn bushy tail forest woodland garden autumn cute animal figurine',
   koala: 'koala koalas koala bear australia eucalyptus fluffy ears cute sitting animal figurine statue garden',
   kangaroo: 'kangaroo kangaroos roo wallaby joey pouch australia outback tail jumping animal figurine',
+  mallard: 'duck ducks mallard drake hen duckling pond bird farm green head bill animal figurine',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -21638,7 +21696,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live'], ['kangaroo', 'Kangaroo', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live'], ['kangaroo', 'Kangaroo', 'live'], ['mallard', 'Duck', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
