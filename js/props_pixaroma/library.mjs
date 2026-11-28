@@ -9827,6 +9827,44 @@ function hangerMesh(P) {
   g.rotation.x = Math.PI / 2;   // stood upright, hook up, on its bottom bar (lying flat it read as a line from most views)
   return centreGroup(new THREE.Group().add(g));
 }
+// TOY BRICKS (REAL sizes of the classic building bricks: studs 8 mm apart, 4.8 mm across and 1.7 mm tall, a brick
+// 9.6 mm tall): one 2 x 4 brick, a small tower (each brick shifted, a different zone each), or a pile on the floor
+const BRICKS_ZONES = 'Zones colours: red, yellow, green, blue and purple = one colour per brick.';
+const BRICKS_DEF = { kind: 'one' };
+const BRICKS_PRESETS = [['Toy brick 2 x 4', {}], ['Toy brick tower', { kind: 'tower' }], ['Toy bricks pile', { kind: 'pile' }]];
+const BRICKS_TABS = [{ id: 'shape', name: 'Bricks', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['one', 'One 2 x 4 brick'], ['tower', 'A tower of five'], ['pile', 'A pile on the floor']] }] }];
+const bricksWords = P => P.kind === 'tower' ? 'A small tower of colourful plastic toy building bricks with round studs on top, each brick shifted from the one below.' : P.kind === 'pile' ? 'A pile of colourful plastic toy building bricks with round studs, scattered on the floor, a few stacked.' : 'One plastic toy building brick, 2 by 4 studs.';
+function bricksMesh(P) {
+  const g = new THREE.Group(), U = 0.008, H = 0.0096;
+  const brick = (nx, nz, x, y, z, a, zone) => { const b = new THREE.Group(); b.add(sfBox(nx * U - 0.0002, H, nz * U - 0.0002, 0, 0, 0, zone, 0.0004));
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) b.add(tagMesh(new THREE.CylinderGeometry(0.0024, 0.0024, 0.0019, 20).translate((i - (nx - 1) / 2) * U, H + 0.00075, (j - (nz - 1) / 2) * U), zone));   // studs, 0.2 mm into the top
+    b.rotation.y = a; b.position.set(x, y, z); g.add(b); };
+  if (P.kind === 'tower') [[4, 2, 0, 'cap'], [4, 2, U, 'label'], [2, 2, 0.5 * U, 'foot'], [4, 2, -U, 'glass'], [2, 2, 0, 'liquid']].forEach(([nx, nz, dx, zone], k) => brick(nx, nz, dx, k * H, 0, 0, zone));
+  else if (P.kind === 'pile') { [[4, 2, 0, 0, 0.3, 'cap'], [2, 2, 0.04, 0.01, -0.5, 'label'], [4, 2, -0.035, 0.022, 1.2, 'foot'], [2, 1, 0.015, -0.03, 0.8, 'glass'], [4, 1, -0.02, -0.028, -0.2, 'liquid'], [2, 2, 0.045, -0.025, 0.1, 'cap']].forEach(([nx, nz, x, z, a, zone]) => brick(nx, nz, x, 0, z, a, zone));
+    brick(2, 2, 0.004, H, 0.002, 0.3, 'label'); }   // one pressed on top of the first, its studs on the studs
+  else brick(4, 2, 0, 0, 0, 0, 'cap');
+  return centreGroup(new THREE.Group().add(g));
+}
+// BIRDHOUSE (a wooden birdhouse 14 cm wide, 16 cm to the eaves): a box, a gable (an extruded triangle) under a roof of
+// two overhanging panels, a round entrance hole in the gable end, a perch dowel under it; on a 1.2 m post with a base
+// plate, or on its own
+const BIRDH_ZONES = 'Zones colours: red = the walls, yellow = the roof and perch, green = the post, purple = the entrance hole.';
+const BIRDH_DEF = { post: 'yes' };
+const BIRDH_PRESETS = [['Birdhouse on a post', {}], ['Birdhouse', { post: 'no' }]];
+const BIRDH_TABS = [{ id: 'shape', name: 'Birdhouse', rows: [{ k: 'post', l: 'Post', type: 'choice', opts: [['yes', 'On a 1.2 m post'], ['no', 'None']] }] }];
+const birdhWords = P => `A wooden birdhouse with a pitched roof, a round entrance hole and a little perch${P.post === 'no' ? '' : ', on top of a tall wooden post'}.`;
+function birdhMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, post = P.post !== 'no', y0 = post ? 1.2 : 0, top = y0 + 0.16, th = Math.atan2(0.06, 0.07);
+  if (post) { add(sfBox(0.07, 1.2, 0.07, 0, 0, 0, 'foot', 0.004)); add(sfBox(0.16, 0.012, 0.15, 0, 1.2 - 0.012, 0, 'foot', 0.002)); }
+  add(sfBox(0.14, 0.16, 0.13, 0, y0, 0, 'cap', 0.002));   // the walls
+  const tri = new THREE.Shape(); tri.moveTo(-0.07, 0); tri.lineTo(0.07, 0); tri.lineTo(0, 0.06); tri.closePath();
+  add(tagMesh(new THREE.ExtrudeGeometry(tri, { depth: 0.13, bevelEnabled: false }).translate(0, top - 0.001, -0.065), 'cap'));   // the gable
+  for (const s of [-1, 1]) add(tagMesh(new THREE.BoxGeometry(0.118, 0.01, 0.17).rotateZ(-s * th).translate(s * (0.035 + 0.005 * Math.sin(th)), top + 0.03 + 0.005 * Math.cos(th), 0), 'label'));   // roof panels, overhanging
+  add(tagMesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.17, 12).rotateX(Math.PI / 2).translate(0, top + 0.067, 0), 'label'));   // the ridge cap over the panels' V notch
+  add(tagMesh(new THREE.CylinderGeometry(0.017, 0.017, 0.004, 24).rotateX(Math.PI / 2).translate(0, y0 + 0.11, 0.0645), 'liquid'));   // the entrance hole
+  add(tagMesh(new THREE.CylinderGeometry(0.004, 0.004, 0.045, 12).rotateX(Math.PI / 2).translate(0, y0 + 0.075, 0.0825), 'label'));   // the perch, 1 cm into the wall
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -22643,6 +22681,8 @@ const PROPS = {
   whistle: mkShape('whistle', WHISTLE_DEF, WHISTLE_PRESETS, WHISTLE_TABS, whistleMesh, meshExtent(whistleMesh), whistleWords, () => false, WHISTLE_ZONES),
   bowling: mkShape('bowling', BOWLING_DEF, BOWLING_PRESETS, BOWLING_TABS, bowlingMesh, meshExtent(bowlingMesh), bowlingWords, () => false, BOWLING_ZONES),
   hanger: mkShape('hanger', HANGER_DEF, HANGER_PRESETS, HANGER_TABS, hangerMesh, meshExtent(hangerMesh), hangerWords, () => false, HANGER_ZONES),
+  bricks: mkShape('toy bricks', BRICKS_DEF, BRICKS_PRESETS, BRICKS_TABS, bricksMesh, meshExtent(bricksMesh), bricksWords, () => false, BRICKS_ZONES),
+  birdhouse: mkShape('birdhouse', BIRDH_DEF, BIRDH_PRESETS, BIRDH_TABS, birdhMesh, meshExtent(birdhMesh), birdhWords, () => false, BIRDH_ZONES),
   paperstack: mkShape('paper stack', PAP_DEF, PAP_PRESETS, PAP_TABS, paperStackMesh, meshExtent(paperStackMesh), paperStackWords, () => false, OFFICE_ZONES),
   racket: Object.assign(mkShape('racket', RKT_DEF, RKT_PRESETS, RKT_TABS, racketMesh, meshExtent(racketMesh), racketWords, () => false, SPORT_ZONES), { view: [20, 55] }),
   bat: Object.assign(mkShape('baseball bat', BAT_DEF, BAT_PRESETS, BAT_TABS, batMesh, meshExtent(batMesh), batWords, () => false, SPORT_ZONES), { view: [25, 35] }),
@@ -23054,6 +23094,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   whistle: 'whistle coach referee sport gym pe teacher lanyard',
   bowling: 'bowling bowling pin pins skittle ball strike alley lane sport game',
   hanger: 'hanger coat hanger clothes hanger wire wooden closet wardrobe laundry',
+  bricks: 'toy bricks lego building blocks brick studs plastic construction toy kids',
+  birdhouse: 'birdhouse bird house nest box nesting garden wooden post bird feeder',
   sloth: 'sloth hanging branch upside down slow lazy rainforest jungle claws cute animal figurine stand',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
@@ -23182,7 +23224,7 @@ const CATS = [
     ['arches', 'Arches', 'test'], ['stairs', 'Spiral stairs', 'test'], ['column', 'Column', 'live'], ['door', 'Door', 'live'],
     ['window', 'Window', 'live'], ['room', 'Room', 'live'], ['tower', 'Tower', 'live'], ['bridge', 'Bridge', 'live']] },
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
-    ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
+    ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live'], ['birdhouse', 'Birdhouse', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
     ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live'], ['kangaroo', 'Kangaroo', 'live'], ['mallard', 'Duck', 'live'], ['lizard', 'Lizard', 'live'], ['eagle', 'Eagle', 'live'], ['dragon', 'Dragon', 'live'], ['fish', 'Fish', 'live'], ['seal', 'Seal', 'live'], ['llama', 'Llama', 'live'], ['raccoon', 'Raccoon', 'live'], ['peacock', 'Peacock', 'live'], ['pelican', 'Pelican', 'live'], ['toucan', 'Toucan', 'live'], ['otter', 'Otter', 'live'], ['beaver', 'Beaver', 'live'], ['moose', 'Moose', 'live'], ['bison', 'Bison', 'live'], ['hamster', 'Hamster', 'live'], ['chameleon', 'Chameleon', 'live'], ['mole', 'Mole', 'live'], ['dragonfly', 'Dragonfly', 'live'], ['gorilla', 'Gorilla', 'live'], ['sloth', 'Sloth', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
@@ -23281,7 +23323,7 @@ const CATS = [
     ['grandfatherclock', 'Grandfather clock', 'live'], ['cuckooclock', 'Cuckoo clock', 'live'], ['mantelclock', 'Mantel clock', 'live'], ['watchbench', 'Watchmaker bench', 'live'], ['clockgears', 'Clock gears', 'live']] },
   { id: 'toys', grp: 'story', name: 'Toys & sport', note: 'Balls with real seams, weights, a skateboard and wooden toy blocks.', props: [
     ['ball', 'Ball', 'live'], ['weights', 'Weights', 'live'], ['skateboard', 'Skateboard', 'live'], ['blocks', 'Toy blocks', 'live'],
-    ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live'], ['paperplane', 'Paper plane', 'live'], ['toyrobot', 'Toy robot', 'live'], ['toyrocket', 'Toy rocket', 'live'], ['dinosaur', 'Toy dinosaur', 'live'], ['penguin', 'Penguin', 'live']] },
+    ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live'], ['bricks', 'Toy bricks', 'live'], ['paperplane', 'Paper plane', 'live'], ['toyrobot', 'Toy robot', 'live'], ['toyrocket', 'Toy rocket', 'live'], ['dinosaur', 'Toy dinosaur', 'live'], ['penguin', 'Penguin', 'live']] },
   { id: 'music', grp: 'story', name: 'Music', note: 'A guitar with true fret spacing, a microphone on its stand, drums and a record player.', props: [
     ['guitar', 'Guitar', 'live'], ['ukulele', 'Ukulele', 'live'], ['accordion', 'Accordion', 'live'], ['saxophone', 'Saxophone', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['turntable', 'Record player', 'live'],
     ['trumpet', 'Trumpet', 'live'], ['tambourine', 'Tambourine', 'live'], ['maracas', 'Maracas', 'live'], ['harmonica', 'Harmonica', 'live']] },
