@@ -6691,12 +6691,13 @@ function keysMesh(P) {
       for (let k = 0; k < out.length; k++) { const a = out[k], b = out[(k + 1) % out.length]; if (inn(a)) res.push(a); if (inn(a) !== inn(b)) { const t = (v - a.y) / (b.y - a.y); res.push(V(a.x + t * (b.x - a.x), v)); } } out = res; } return out; };
     const parts = [bg, ext(P, 0.0015, 0)];
     for (const [lo, hi] of [[-0.01, -0.0006], [0.0006, 0.0022], [0.0028, 0.01]]) { const q = clip(P, lo, hi); if (q.length >= 3) parts.push(ext(q, 0.0005, 0.0015)); }
-    const geo = tcMerge(parts); geo.rotateX(-Math.PI / 2); return { geo, tipX };
+    const head = parts.shift(), geo = tcMerge(parts); head.rotateX(-Math.PI / 2); geo.rotateX(-Math.PI / 2); return { head, geo, tipX };
   };
   // each key hangs off the ring through its hole (pivot = the hole, on the ring), pointing out from the ring centre;
   // the keys lie on one another at the ring, so each is tipped down until its far end rests on the table
   const RR = 0.0125;
-  for (let i = 0; i < n; i++) { const ang = (i - (n - 1) / 2) * 0.55, y = i * 0.0026, kg = new THREE.Group(), K = key(i), m = tagMesh(K.geo, i % 2 ? 'glass' : 'liquid');
+  // zones as ACC2_ZONES says: the blade blue (glass), the head purple (liquid); before, whole keys took turns
+  for (let i = 0; i < n; i++) { const ang = (i - (n - 1) / 2) * 0.55, y = i * 0.0026, kg = new THREE.Group(), K = key(i), m = new THREE.Group().add(tagMesh(K.geo, 'glass'), tagMesh(K.head, 'liquid'));
     m.rotation.z = -Math.asin(Math.min(0.5, y / K.tipX)); kg.add(m); kg.position.set(Math.cos(ang) * RR, y, Math.sin(ang) * RR); kg.rotation.y = -ang; add(kg); }
   const ring = new THREE.TorusGeometry(RR, 0.0011, 8, 48); ring.rotateX(Math.PI / 2); ring.translate(0, 0.0011 + n * 0.0013, 0); add(tagMesh(ring, 'cap'));
   return centreGroup(new THREE.Group().add(g));
