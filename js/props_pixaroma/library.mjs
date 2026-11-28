@@ -16599,6 +16599,87 @@ function toyRocketMesh(P) {
   add(tyEgg(0.0032, 0.0032, 0.0032, 0, hull[hull.length - 1][1] - 0.001, 0, 'foot', 16));
   return centreGroup(new THREE.Group().add(g));
 }
+// VEGETABLES (a carrot 16-20 cm, 3 cm across the shoulder; a potato about 9 x 6 x 5.5 cm; a brown onion 7.5 cm across):
+// the carrot a slender lathe with fine ring grooves, a slight bend and trimmed green stalks, lying on two points; the
+// potato an icosphere lumped by 3D value noise with a few eye dimples and a flatter underside; the onion a lathe with
+// soft vertical ridges, a root plate and a dried neck, standing on its root. One, three, or a mix.
+const VEG_ZONES = 'Zones colours: blue = the skins (carrot, potato, onion), green = the carrot stalks and the onion root plate and neck.';
+const VEG_DEF = { veg: 'mix', count: 'one', seed: 3 };
+const VEG_PRESETS = [['Vegetables', {}], ['Carrots', { veg: 'carrot', count: 'three' }], ['Potatoes', { veg: 'potato', count: 'three' }], ['Onions', { veg: 'onion', count: 'three' }], ['Carrot', { veg: 'carrot' }], ['Potato', { veg: 'potato' }], ['Onion', { veg: 'onion' }]];
+const VEG_TABS = [{ id: 'shape', name: 'Vegetables', rows: [
+  { k: 'veg', l: 'Vegetable', type: 'choice', opts: [['mix', 'Carrot, potatoes and an onion'], ['carrot', 'Carrot'], ['potato', 'Potato'], ['onion', 'Onion']] },
+  { k: 'count', l: 'How many', type: 'choice', opts: [['one', 'One'], ['three', 'Three']] },
+  srow('seed', 'Shape (seed)', 1, 20, 1, { int: true })] }];
+const vegWords = P => { if (P.veg === 'mix') return 'A fresh carrot with trimmed stalks, two potatoes and a brown onion together on the table.';
+  const one = { carrot: 'a fresh carrot with trimmed green stalks, lying on its side', potato: 'a lumpy potato with a few eyes', onion: 'a round brown onion with a dry papery neck' }[P.veg] || 'a vegetable';
+  const three = { carrot: 'three fresh carrots with trimmed green stalks, lying side by side', potato: 'three lumpy potatoes', onion: 'three round brown onions' }[P.veg] || 'vegetables';
+  return P.count === 'three' ? three[0].toUpperCase() + three.slice(1) + '.' : one[0].toUpperCase() + one.slice(1) + '.'; };
+const vegOff = (k, P) => k === 'count' && P.veg === 'mix';
+function vgCarrot(seed, L = 0.18, R0 = 0.0155) {
+  const rnd = rng(seed * 7 + 1), grooves = Array.from({ length: 16 }, () => [0.08 + 0.86 * rnd(), 0.5 + rnd()]), N = 90, prof = [[0.0002, 0]];
+  const ts = 1 - R0 * 0.75 / L;   // where the shoulder starts rounding over to the top
+  for (let i = 1; i < N; i++) { const t = i / N; let r = R0 * Math.pow(t, 0.7);
+    if (t > ts) r *= Math.sqrt(Math.max(0, 1 - ((t - ts) / (1 - ts)) ** 2));
+    for (const [tg, k] of grooves) r *= 1 - 0.045 * k * Math.exp(-((((t - tg) * L) / 0.0014) ** 2));
+    prof.push([Math.max(0.0002, r), t * L]); }
+  prof.push([0.0002, L]);
+  const g = new THREE.Group(), body = lbRev(prof, COL.glass, null, 48).geometry, p = body.attributes.position, bend = 0.006 * (rnd() < 0.5 ? -1 : 1);
+  for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + bend * Math.sin(Math.PI * p.getY(i) / L));   // a gentle bend (normals kept: no seam line)
+  g.add(tagMesh(body, 'glass'));
+  // trimmed stalks: thin stubs from 4 mm inside the top, splayed 8-18 degrees (short and steep enough never to reach the floor)
+  for (let i = 0; i < 6; i++) { const a = i * 2.4 + rnd(), sp = deg(8 + 10 * rnd()), len = 0.018 + 0.012 * rnd();
+    const d = new THREE.Vector3(Math.sin(sp) * Math.cos(a), Math.cos(sp), Math.sin(sp) * Math.sin(a)), b = new THREE.Vector3(R0 * 0.25 * Math.cos(a), L - 0.004, R0 * 0.25 * Math.sin(a));
+    g.add(tkRod([b.x, b.y, b.z], [b.x + d.x * len, b.y + d.y * len, b.z + d.z * len], 0.0013 + 0.0004 * rnd(), 'foot', 8)); }
+  g.rotation.z = -Math.PI / 2;   // lying: the tip toward -x, the top at +x
+  return msRest(g);
+}
+function vgPotato(seed, s = 1) {
+  // detail 24 (12.5k triangles, ~2 mm edges): detail 5 was only 720 and showed facets and no eyes (sheet new_veg_v1)
+  const geo = new THREE.IcosahedronGeometry(1, 24), p = geo.attributes.position, rnd = rng(seed * 13 + 5), v = new THREE.Vector3();
+  const a = 0.045 * s * (0.9 + 0.2 * rnd()), b = 0.027 * s * (0.92 + 0.16 * rnd()), c = 0.031 * s * (0.9 + 0.2 * rnd());
+  const eyes = Array.from({ length: 6 }, () => new THREE.Vector3(rnd() * 2 - 1, rnd() * 1.6 - 0.8, rnd() * 2 - 1).normalize());
+  for (let i = 0; i < p.count; i++) {
+    v.set(p.getX(i), p.getY(i), p.getZ(i));
+    let k = 1 + 0.07 * trNoise3(v.x * 1.5 + 11, v.y * 1.5, v.z * 1.5, seed) + 0.022 * trNoise3(v.x * 4.2, v.y * 4.2 + 5, v.z * 4.2, seed + 1);
+    for (const e of eyes) k -= 0.045 * Math.exp(-v.distanceToSquared(e) / 0.0035);
+    p.setXYZ(i, v.x * a * k, v.y * b * k, v.z * c * k);
+  }
+  // a potato lies on a flatter side: press the lowest 4 mm into a soft flat patch
+  let ymin = Infinity; for (let i = 0; i < p.count; i++) ymin = Math.min(ymin, p.getY(i));
+  const fl = 0.004 * s; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < ymin + fl) p.setY(i, ymin + fl - (ymin + fl - y) * 0.25); }
+  const m = tagMesh(tpSmooth(geo), 'glass'), g = new THREE.Group().add(m);
+  m.position.y = -new THREE.Box3().setFromObject(m, true).min.y; m.rotation.y = rnd() * Math.PI;
+  return g;
+}
+function vgOnion(seed, s = 1) {
+  const rnd = rng(seed * 17 + 3), g = new THREE.Group(), q = 0.95 + 0.1 * rnd();
+  // a brown onion is SQUAT (8 cm wide, 7 tall to the neck) with faint skin lines and a short dry neck: the first one,
+  // taller than wide with 1.3 % ridges and a 1.5 cm spike, read as garlic or a fig (sheet new_veg_v1)
+  const body = trSpl([[0.0002, 0.0012], [0.009, 0.001], [0.022, 0.0042], [0.035, 0.0135], [0.0405 * q, 0.027], [0.0392 * q, 0.04], [0.031, 0.052], [0.018, 0.061], [0.0075, 0.0665], [0.0048, 0.069]].map(([r, y]) => [r * s, y * s]), 60);
+  const ph = rnd() * 6, warp = (r, y, th) => [r * (1 + 0.006 * Math.cos(16 * th + ph + 1.5 * Math.sin(3 * th)) * Math.sin(Math.PI * Math.min(1, y / (0.068 * s)))), y];
+  g.add(tagMesh(lbRev([...body, [0.0002, 0.069 * s]], COL.glass, warp, 128).geometry, 'glass'));
+  g.add(tagMesh(lbRev([[0.0002, 0.0678 * s], [0.0042 * s, 0.0678 * s], [0.0032 * s, 0.074 * s], [0.0022 * s, 0.0785 * s], [0.0026 * s, 0.0805 * s], [0.0002, 0.081 * s]], COL.glass, null, 24).geometry, 'foot'));
+  g.add(fsCyl(0.0085 * s, 0.003 * s, 'y', 0, 0.0014 * s, 0, 'foot', 32));
+  g.position.y = 0.0001; return g;
+}
+function vegMesh(P) {
+  const g = new THREE.Group(), sd = Math.max(1, Math.round(P.seed)), at = (o, x, z, ry = 0) => { o.position.x += x; o.position.z += z; o.rotation.y += ry; g.add(o); };
+  if (P.veg === 'mix') {
+    at(vgCarrot(sd), -0.09, 0.065, 0.05);
+    at(vgPotato(sd + 1), -0.05, -0.02, 0.3); at(vgPotato(sd + 2, 0.9), 0.06, -0.03, -0.4);
+    at(vgOnion(sd), 0.0, -0.115);
+  } else {
+    const n = P.count === 'three' ? 3 : 1;
+    for (let i = 0; i < n; i++) {
+      // carrots turn about their TIPS: (1 - i) fans the thick ends apart (the other sign closed them to 2 mm overlap)
+      if (P.veg === 'carrot') at(vgCarrot(sd + i * 5, 0.17 + 0.02 * ((sd + i) % 3) / 2), -0.09, i * 0.04, (1 - i) * 0.06);
+      // potatoes reach up to 5.4 cm from their centres along the long axis: 11.4 cm apart at least
+      else if (P.veg === 'potato') at(vgPotato(sd + i * 3, 1 - 0.08 * i), [0, 0.115, 0.055][i], [0, 0.015, -0.1][i], i * 1.1);
+      else at(vgOnion(sd + i * 3, 1 - 0.07 * i), [0, 0.085, 0.035][i], [0, 0.02, -0.075][i]);
+    }
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
 const PROPS = {
   bottle: { noun: 'bottle', DEF: B_DEF, PRESETS: mkPresets(B_DEF, B_PRESETS), TABS: B_TABS, mesh: bottleMesh, extent: bottleExtent,
     words: bottleWords, off: bottleOff, random: bottleRandom, note: (k, P) => k === 'fill' && P.top !== 'none' ? 'The bottle is closed, so the grey view cannot show the liquid. The level still goes into the prompt text and the zones picture.' : '',
@@ -16763,6 +16844,7 @@ const PROPS = {
   paperplane: Object.assign(mkShape('paper plane', PPLN_DEF, PPLN_PRESETS, PPLN_TABS, paperPlaneMesh, meshExtent(paperPlaneMesh), paperPlaneWords, () => false, PPLN_ZONES), { view: [35, 25] }),
   toyrobot: mkShape('toy robot', TROB_DEF, TROB_PRESETS, TROB_TABS, toyRobotMesh, meshExtent(toyRobotMesh), toyRobotWords, () => false, TROB_ZONES),
   toyrocket: mkShape('toy rocket', TROC_DEF, TROC_PRESETS, TROC_TABS, toyRocketMesh, meshExtent(toyRocketMesh), toyRocketWords, () => false, TROC_ZONES),
+  veggies: Object.assign(mkShape('vegetables', VEG_DEF, VEG_PRESETS, VEG_TABS, vegMesh, meshExtent(vegMesh), vegWords, vegOff, VEG_ZONES), { view: [30, 28] }),
   boxing: mkShape('boxing gloves', BXGL_DEF, BXGL_PRESETS, BXGL_TABS, boxingMesh, meshExtent(boxingMesh), boxingWords, () => false, BXGL_ZONES),
   skiprope: Object.assign(mkShape('skipping rope', JROP_DEF, JROP_PRESETS, JROP_TABS, ropeMesh, meshExtent(ropeMesh), ropeWords, () => false, JROP_ZONES), { view: [20, 55] }),
   hoop: mkShape('basketball hoop', HOOP_DEF, HOOP_PRESETS, HOOP_TABS, hoopMesh, meshExtent(hoopMesh), hoopWords, () => false, HOOP_ZONES),
@@ -17195,7 +17277,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   cap: 'hat baseball cap', microwave: 'oven', spade: 'shovel digging fork', radio: 'antique vintage retro', boombox: 'retro ghetto blaster stereo',
   coins: 'coin money cash euro dollar quarter gold change pirate treasure', trophy: 'trophy cup award prize winner champion sport',
   paperplane: 'paper plane airplane aeroplane plane origami glider dart folded paper office',
-  toyrobot: 'robot toy retro tin wind-up sci-fi android', toyrocket: 'rocket spaceship space ship toy retro tin sci-fi model rocket' };
+  toyrobot: 'robot toy retro tin wind-up sci-fi android', toyrocket: 'rocket spaceship space ship toy retro tin sci-fi model rocket',
+  veggies: 'vegetable vegetables veg veggies carrot carrots potato potatoes onion onions root kitchen groceries produce' };
 TAGS.cookie += ' dessert'; TAGS.chocolate += ' dessert'; TAGS.wallet += ' money cash'; TAGS.vinyl += ' retro vintage';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
@@ -17248,7 +17331,7 @@ const CATS = [
     ['fruit', 'Apple & pear', 'live'], ['citrus', 'Citrus', 'live'], ['banana', 'Banana', 'live'], ['bread', 'Bread', 'live'],
     ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'],
     ['burger', 'Burger', 'live'], ['pizza', 'Pizza', 'live'], ['sushi', 'Sushi', 'live'], ['eggs', 'Eggs', 'live'], ['cheese', 'Cheese', 'live'],
-    ['strawberry', 'Strawberry', 'live'], ['cherries', 'Cherries', 'live'], ['grapes', 'Grapes', 'live']] },
+    ['strawberry', 'Strawberry', 'live'], ['cherries', 'Cherries', 'live'], ['grapes', 'Grapes', 'live'], ['veggies', 'Vegetables', 'live']] },
   { id: 'sweets', grp: 'home', name: 'Sweets & cakes', note: 'Layer cake, cupcake, donut, ice cream cone and macarons at real sizes.', props: [
     ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live'], ['chocolate', 'Chocolate bar', 'live'], ['cookie', 'Cookie', 'live']] },
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
