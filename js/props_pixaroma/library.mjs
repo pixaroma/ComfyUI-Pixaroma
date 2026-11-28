@@ -8067,7 +8067,7 @@ function skateMesh(P) {
     for (const sz of [-1, 1]) { const zc = sz * 0.087, wp = [[0.004, -0.017], [rw - 0.006, -0.017], [rw - 0.0015, -0.014], [rw, -0.008], [rw, 0.008], [rw - 0.0015, 0.014], [rw - 0.006, 0.017], [0.004, 0.017]];
       const wg = new THREE.LatheGeometry(wp.map(([r, y]) => new THREE.Vector2(r, y)), 40); wg.rotateX(Math.PI / 2); wg.translate(x0, yAx, zc); add(tagMesh(wg, 'foot'));
       const hub = new THREE.CylinderGeometry(0.011, 0.011, 0.036, 20); hub.rotateX(Math.PI / 2); hub.translate(x0, yAx, zc); add(tagMesh(hub, 'cap')); }   // the hub (bearing core) 1 mm proud of both wheel faces (0.03 long it lay inside the 0.034 wheel, 1 % seen)
-    for (const bx of [-0.026, 0.026]) for (const bz of [-0.02, 0.02]) { const b = new THREE.CylinderGeometry(0.0045, 0.0045, 0.003, 12); b.translate(x0 + bx, yBase + 0.006 + T + 0.001, bz); add(tagMesh(b, 'label')); } }
+    for (const bx of [-0.026, 0.026]) for (const bz of [-0.02, 0.02]) { const b = new THREE.CylinderGeometry(0.0045, 0.0045, 0.003, 12); b.translate(x0 + bx, yBase + 0.006 + T + lift(x0 + bx) + 0.004 * (bz / (W / 2)) ** 2 + 0.001, bz); add(tagMesh(b, 'label')); } }   // the bolt heads on the deck's own top there (kick lift + concave): at the flat height the mini cruiser's outer bolts, under its kicks, were buried
   return centreGroup(new THREE.Group().add(g));
 }
 function blocksMesh(P) {
