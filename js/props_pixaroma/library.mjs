@@ -7459,8 +7459,10 @@ const STU_ZONES = 'Zones colours: blue = the softbox body, the tripod legs and t
 // or cone. Signpost: a fingerpost, a road sign (60 cm on a 60 mm pole), a notice board with a roof, a hanging sign on an arm.
 // Mailbox: a rural tunnel box (48 x 16 x 23 cm, its bottom 1.05 m up, a flag), a letterbox on a pole, a pillar box (1.6 m).
 function sfV(x, y, z) { return new THREE.Vector3(x, y, z); }
-// a bevelled box, bottom at y, centred on x and z (flat faces stay flat: an extrude with a small bevel)
-function sfBox(w, h, d, x, y, z, zone, b = 0.004) { const bb = Math.max(0.0004, Math.min(b, w * 0.3, h * 0.3, d * 0.3)), s = pkRR(w - 2 * bb, d - 2 * bb, 0.0005);
+// a bevelled box, bottom at y, centred on x and z (flat faces stay flat: an extrude with a small bevel). rc = an
+// optional footprint corner radius: a plate that closes an sfRing (a bottom, a lid's top) takes the ring's corner,
+// or its square corners stand out of the ring's round ones (the plastic toolbox's base, 11-28); left out = 0.5 mm
+function sfBox(w, h, d, x, y, z, zone, b = 0.004, rc = 0) { const bb = Math.max(0.0004, Math.min(b, w * 0.3, h * 0.3, d * 0.3)), s = pkRR(w - 2 * bb, d - 2 * bb, rc > 0 ? Math.max(0.0005, rc - bb) : 0.0005);
   const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.0002, h - 2 * bb), bevelEnabled: true, bevelThickness: bb, bevelSize: bb, bevelSegments: 2, curveSegments: 2 }); g.rotateX(-Math.PI / 2); g.translate(x, y + bb, z); return tagMesh(g, zone); }
 // an n-sided frustum with flat faces (corners on the diagonals for n = 4), bottom at y
 function sfPrism(rt, rb, h, n, x, y, z, zone, rot = Math.PI / 4) { const g = new THREE.CylinderGeometry(rt, rb, h, n).toNonIndexed(); g.rotateY(rot); g.translate(x, y + h / 2, z); g.computeVertexNormals(); return tagMesh(g, zone); }
@@ -8164,10 +8166,10 @@ function screwdriverMesh(P) {
 }
 function toolboxMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = P.w, D = P.d, Hb = P.h * 0.74, Hl = P.h - Hb, r = P.kind === 'plastic' ? 0.025 : 0.006, open = P.open === 'yes';
-  add(sfRing(W, D, r, Hb, 0.004, 0, 'glass', 0.0015)); add(sfBox(W - 0.006, 0.006, D - 0.006, 0, 0.001, 0, 'glass', 0.001));
+  add(sfRing(W, D, r, Hb, 0.004, 0, 'glass', 0.0015)); add(sfBox(W - 0.006, 0.006, D - 0.006, 0, 0.001, 0, 'glass', 0.001, r - 0.003));   // the bottom, 1 mm into the walls, its corners concentric with the body's (square, they stood 3.9 mm out of the plastic box's round corners)
   add(sfRing(W + 0.004, D + 0.004, r + 0.002, 0.012, 0.006, Hb - 0.012, 'glass', 0.0015));
   const lid = new THREE.Group(), lw = W + 0.008, ld = D + 0.008;
-  lid.add(sfRing(lw, ld, r + 0.004, Hl - 0.004, 0.004, 0, 'cap', 0.0015)); lid.add(sfBox(lw, 0.006, ld, 0, Hl - 0.006, 0, 'cap', 0.002));
+  lid.add(sfRing(lw, ld, r + 0.004, Hl - 0.004, 0.004, 0, 'cap', 0.0015)); lid.add(sfBox(lw, 0.006, ld, 0, Hl - 0.006, 0, 'cap', 0.002, r + 0.004));   // the lid's top, with the lid ring's own corners
   for (const sx of [-1, 1]) lid.add(sfBox(0.03, 0.025, 0.03, sx * W * 0.28, Hl - 0.002, 0, 'label', 0.003));
   lid.add(ppTube(tlV(-W * 0.28, Hl + 0.016, 0), tlV(W * 0.28, Hl + 0.016, 0), 0.009, 0, 'foot', true, true, 20));
   for (const sx of [-1, 1]) { const ln = W * 0.28 + 0.015; lid.add(sfBox(0.012, 0.03, 0.03, sx * ln, Hl - 0.002, 0, 'label', 0.002)); }
@@ -8357,7 +8359,7 @@ function turntableMesh(P) {
   add(sfBox(0.04, 0.008, 0.025, -W / 2 + 0.05, top - 0.004, Dp / 2 - 0.04, 'label', 0.002));
   add(tagMesh(new THREE.CylinderGeometry(0.012, 0.012, 0.01, 24).translate(-W / 2 + 0.11, top + 0.003, Dp / 2 - 0.04), 'label'));
   add(sfBox(0.012, 0.004, 0.1, W / 2 - 0.035, top - 0.002, 0.06, 'foot', 0.001)); add(sfBox(0.016, 0.01, 0.01, W / 2 - 0.035, top, 0.06, 'label', 0.002));
-  if (P.cover === 'open') { const cv = new THREE.Group(), ch = 0.1; cv.add(sfRing(W + 0.006, Dp + 0.006, 0.006, ch - 0.003, 0.003, 0, 'liquid', 0.001)); cv.add(sfBox(W + 0.006, 0.003, Dp + 0.006, 0, ch - 0.003, 0, 'liquid', 0.001));
+  if (P.cover === 'open') { const cv = new THREE.Group(), ch = 0.1; cv.add(sfRing(W + 0.006, Dp + 0.006, 0.006, ch - 0.003, 0.003, 0, 'liquid', 0.001)); cv.add(sfBox(W + 0.006, 0.003, Dp + 0.006, 0, ch - 0.003, 0, 'liquid', 0.001, 0.006));   // the cover's top, with the ring's 6 mm corners (square, they stood 1.35 mm out)
     cv.children.forEach(m => m.position.z += (Dp + 0.006) / 2); const pivc = new THREE.Group(); pivc.position.set(0, top + 0.004, -(Dp + 0.006) / 2); pivc.rotation.x = -1.2; pivc.add(cv); add(pivc);
     for (const sx of [-1, 1]) add(sfBox(0.03, 0.03, 0.012, sx * (W / 2 - 0.06), top - 0.02, -Dp / 2 - 0.003, 'label', 0.002)); }
   return centreGroup(new THREE.Group().add(g));
