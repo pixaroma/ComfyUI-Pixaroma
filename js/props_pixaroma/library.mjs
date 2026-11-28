@@ -10946,7 +10946,7 @@ function satlMesh() {
   for (let i = 20; i >= 0; i--) { const r = 0.75 * i / 20; dp.push(new THREE.Vector2(Math.max(r, 0.001), r * r / 1.8 + 0.02)); }   // the dish's 2 cm shell, back down its inside
   const dish = geo => geo.rotateX(Math.PI / 2).translate(0, 1.25, 0.85);   // opening toward +z, its vertex at z 0.85
   add(tagMesh(dish(new THREE.LatheGeometry(dp, 64)), 'cap'));
-  tube([0, 1.25, 0.68], [0, 1.25, 0.87], 0.06, 'foot');   // the dish's mount, from inside the body into the dish's back
+  tube([0, 1.25, 0.68], [0, 1.25, 0.86], 0.06, 'foot');   // the dish's mount, from inside the body into the middle of the dish's shell (ending at 0.87 its cap lay ON the dish's inside face and flickered)
   const fz = 0.85 + 0.45; add(tagMesh(new THREE.CylinderGeometry(0.04, 0.05, 0.14, 16).rotateX(Math.PI / 2).translate(0, 1.25, fz), 'foot'));   // the feed at the focus
   for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3; tube([0.74 * Math.cos(a), 1.25 + 0.74 * Math.sin(a), 0.85 + 0.74 * 0.74 / 1.8 + 0.01], [0, 1.25, fz], 0.012, 'foot'); }   // its struts, from the rim into the feed
   tube([0.4, 1.94, -0.4], [0.4, 2.6, -0.4], 0.015, 'foot'); add(tagMesh(new THREE.ConeGeometry(0.04, 0.12, 12).translate(0.4, 2.65, -0.4), 'foot'));   // the antenna mast and its tip
