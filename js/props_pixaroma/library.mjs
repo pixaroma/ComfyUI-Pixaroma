@@ -10449,6 +10449,27 @@ function scrlMesh(P) {
     for (let k = 0; k < 7; k++) add(sfBox(0.2 - (k === 6 ? 0.08 : 0) - (k % 3) * 0.015, 0.0004, 0.005, -0.005 - (k === 6 ? 0.04 : 0), 0.0012, -0.075 + k * 0.025, 'foot', 0.0001)); }   // lines of writing, 0.3 mm into the sheet
   return centreGroup(new THREE.Group().add(g));
 }
+// HAMMOCK (REAL size, a spreader-bar hammock on its stand: the stand 3.7 m long, the bed 2 m long and 1.2 m wide,
+// sagging 22 cm to 63 cm over the floor): two feet, a base beam, two uprights leaning out to hooks 1.28 m up, five
+// ropes fanned from each hook to a spreader bar, the bed a thin strip hanging between the bars (a cosine sag)
+const HAMK_ZONES = 'Zones colours: red = the hammock bed, yellow = the spreader bars and hooks, purple = the ropes, green = the stand.';
+const HAMK_DEF = {};
+const HAMK_PRESETS = [['Hammock on a stand', {}]];
+const HAMK_TABS = [{ id: 'shape', name: 'Hammock', rows: [] }];
+const hamkWords = () => 'A fabric hammock with wooden spreader bars hanging on ropes from a free-standing wooden hammock stand.';
+function hamkMesh() {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = (x, y, z) => new THREE.Vector3(x, y, z), ropes = [];
+  const rg = (a, b, r) => { const d = b.clone().sub(a); return new THREE.CylinderGeometry(r, r, d.length(), 8).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); };
+  for (const s of [-1, 1]) add(sfBox(0.1, 0.08, 0.9, s * 1.5, 0, 0, 'foot', 0.015));   // the feet
+  add(sfBox(3.0, 0.1, 0.1, 0, 0.07, 0, 'foot', 0.015));   // the base beam, 1 cm into the feet, ending over their middles (3.2 long its corners stood past them: float_audit saw it loose)
+  for (const s of [-1, 1]) { add(tagMesh(rg(V3(s * 1.45, 0.12, 0), V3(s * 1.87, 1.33, 0), 0.05), 'foot'));   // an upright, from inside the base beam's end
+    add(tagMesh(new THREE.TorusGeometry(0.04, 0.008, 8, 20).rotateY(Math.PI / 2).translate(s * 1.84, 1.24, 0), 'label'));   // its hook ring
+    add(tagMesh(new THREE.CylinderGeometry(0.02, 0.02, 1.26, 12).rotateX(Math.PI / 2).translate(s * 1.0, 0.85, 0), 'label'));   // the spreader bar
+    for (let k = 0; k < 5; k++) ropes.push(rg(V3(s * 1.84, 1.21, 0), V3(s * 1.0, 0.85, -0.58 + k * 0.29), 0.005)); }   // ropes, from inside the hook ring into the bar
+  add(tagMesh(tcMerge(ropes), 'liquid'));
+  add(ofLoft(60, t => { const x = -1.0 + 2.0 * t, y = 0.85 - 0.22 * Math.cos(Math.PI * x / 2); return [x, 0.6, y - 0.006, y + 0.006, 0.004]; }, COL.cap, 24));   // the bed, its ends in the bars
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -23416,6 +23437,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  hammock: mkShape('hammock', HAMK_DEF, HAMK_PRESETS, HAMK_TABS, hamkMesh, meshExtent(hamkMesh), hamkWords, () => false, HAMK_ZONES),
   cauldron: mkShape('cauldron', CAUL_DEF, CAUL_PRESETS, CAUL_TABS, caulMesh, meshExtent(caulMesh), caulWords, () => false, CAUL_ZONES),
   scroll: mkShape('scroll', SCRL_DEF, SCRL_PRESETS, SCRL_TABS, scrlMesh, meshExtent(scrlMesh), scrlWords, () => false, SCRL_ZONES),
   trashcan: mkShape('trash can', BIN_DEF, BIN_PRESETS, BIN_TABS, binMesh, meshExtent(binMesh), binWords, () => false, BIN_ZONES),
@@ -23853,6 +23875,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  hammock: 'hammock garden relax swing bed stand outdoor patio backyard summer',
   cauldron: 'cauldron witch potion magic pot brew halloween fantasy spell tripod fire',
   scroll: 'scroll parchment paper ancient letter manuscript map scroll medieval fantasy wax seal ribbon',
   trashcan: 'trash can trashcan bin wheelie bin garbage rubbish waste litter dustbin pedal bin recycling',
@@ -23991,7 +24014,7 @@ const CATS = [
     ['arches', 'Arches', 'test'], ['stairs', 'Spiral stairs', 'test'], ['column', 'Column', 'live'], ['door', 'Door', 'live'],
     ['window', 'Window', 'live'], ['room', 'Room', 'live'], ['tower', 'Tower', 'live'], ['bridge', 'Bridge', 'live']] },
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
-    ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live'], ['trashcan', 'Trash can', 'live'], ['birdhouse', 'Birdhouse', 'live'], ['gnome', 'Garden gnome', 'live'], ['trampoline', 'Trampoline', 'live']] },
+    ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live'], ['trashcan', 'Trash can', 'live'], ['birdhouse', 'Birdhouse', 'live'], ['gnome', 'Garden gnome', 'live'], ['trampoline', 'Trampoline', 'live'], ['hammock', 'Hammock', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
     ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live'], ['kangaroo', 'Kangaroo', 'live'], ['mallard', 'Duck', 'live'], ['lizard', 'Lizard', 'live'], ['eagle', 'Eagle', 'live'], ['dragon', 'Dragon', 'live'], ['fish', 'Fish', 'live'], ['seal', 'Seal', 'live'], ['llama', 'Llama', 'live'], ['raccoon', 'Raccoon', 'live'], ['peacock', 'Peacock', 'live'], ['pelican', 'Pelican', 'live'], ['toucan', 'Toucan', 'live'], ['otter', 'Otter', 'live'], ['beaver', 'Beaver', 'live'], ['moose', 'Moose', 'live'], ['bison', 'Bison', 'live'], ['hamster', 'Hamster', 'live'], ['chameleon', 'Chameleon', 'live'], ['mole', 'Mole', 'live'], ['dragonfly', 'Dragonfly', 'live'], ['gorilla', 'Gorilla', 'live'], ['sloth', 'Sloth', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
