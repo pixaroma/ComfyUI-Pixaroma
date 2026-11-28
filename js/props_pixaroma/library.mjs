@@ -19251,11 +19251,16 @@ const PARROT_GEO = {};
 function parrotGeo() {
   if (PARROT_GEO.body) return PARROT_GEO;
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z), YD = 0.172, ct = Math.cos(-0.3), st = Math.sin(-0.3);
+  // the tail: a flat board with ROUND edges (a stadium cross-section: 2.8 mm edge radius, the width tapering 24 -> 12 mm);
+  // a capsule squashed 3 x in z had an edge curvature of r / 9 = 0.7-1.3 mm, under the 1.5 mm grid: saw teeth
+  const TA = [-0.014, 0.196], TBx = -0.026, TBy = -0.096, TL2 = TBx * TBx + TBy * TBy;
+  const tailD = (x, y, z) => { const t = clamp(((x - TA[0]) * TBx + (y - TA[1]) * TBy) / TL2, 0, 1), wd = Math.hypot(x - TA[0] - TBx * t, y - TA[1] - TBy * t), T = 0.0028;
+    return Math.hypot(Math.max(wd - (0.012 - 0.006 * t - T), 0), z) - T; };
   const f = (x, y, z0) => { const z = Math.abs(z0), dx = x, dy = y - 0.215, x1 = dx * ct + dy * st, y1 = -dx * st + dy * ct;
     let d = sdEllF(x1, y1, z, 0, 0, 0, 0.024, 0.038, 0.022);   // the body, its top leaning forward
     d = sdMin(d, sdEllF(x, y, z, 0.012, 0.262, 0, 0.018, 0.017, 0.016), 0.012);   // the head
     d = sdMin(d, sdEllF(x1, y1, z - 0.0185, -0.004, -0.008, 0, 0.0145, 0.031, 0.0055), 0.004);   // a folded wing, long along the body
-    d = sdMin(d, flatCap(x, y, z, [-0.014, 0.196, 0], [-0.04, 0.1, 0], 0.012, 0.006, 1, 1, 3), 0.008);   // the long tail, behind the perch
+    d = sdMin(d, tailD(x, y, z), 0.008);   // the long tail, behind the perch
     d = sdMin(d, sdConeF(x, y, z, [0.004, 0.19, 0.009], [0.003, YD + 0.006, 0.009], 0.0034, 0.003), 0.004);   // a leg
     return d; };
   const body = sdNets(f, [-0.056, 0.09, -0.036], [0.05, 0.288, 0.036], 0.0015);
