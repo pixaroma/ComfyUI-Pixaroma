@@ -6438,7 +6438,9 @@ function sneakerShoe(P) {
   const pos = [], idx = [];
   for (const side of [0, 1]) for (let i = 0; i <= NU; i++) { const u = i / NU, o = vo(u); for (let j = 0; j <= HV; j++) { const t = j / HV, v = side ? Math.PI / 2 + o + (Math.PI / 2 - o) * t : (Math.PI / 2 - o) * t; pos.push(...pt(u, v)); } }
   const base = side => side * (NU + 1) * (HV + 1);
-  for (const side of [0, 1]) for (let i = 0; i < NU; i++) for (let j = 0; j < HV; j++) { const a = base(side) + i * (HV + 1) + j, b = a + HV + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  // wound so the normals point OUT (u runs toward -x, v up over the top: (a, a+1, b) faces outward). Wound the other
+  // way the upper's normals pointed in and the shadow pass darkened the whole upper (11-28 look pass: 3 % faced out).
+  for (const side of [0, 1]) for (let i = 0; i < NU; i++) for (let j = 0; j < HV; j++) { const a = base(side) + i * (HV + 1) + j, b = a + HV + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
   const up = new THREE.BufferGeometry(); up.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); up.setIndex(idx); up.computeVertexNormals();
   const nr = up.attributes.normal; for (let i = 0; i <= NU; i++) { if (vo(i / NU) > 0) continue; const a = base(0) + i * (HV + 1) + HV, b = base(1) + i * (HV + 1);
     const nx = nr.getX(a) + nr.getX(b), ny = nr.getY(a) + nr.getY(b), nz = nr.getZ(a) + nr.getZ(b), l = Math.hypot(nx, ny, nz) || 1; nr.setXYZ(a, nx / l, ny / l, nz / l); nr.setXYZ(b, nx / l, ny / l, nz / l); }
@@ -13468,15 +13470,27 @@ function skisMesh(P) {
 function wnSkate(add, x, ry, hockey) {
   const s = new THREE.Group(), a = m => { s.add(m); return m; };
   const blade = hockey ? [[-0.14, 0.01], [-0.12, 0.001], [0, 0], [0.12, 0.001], [0.14, 0.01], [0.14, 0.03], [-0.14, 0.03]]
-    : [[-0.15, 0.012], [-0.13, 0.002], [0, 0], [0.12, 0.003], [0.145, 0.012], [0.155, 0.022], [0.148, 0.026], [0.158, 0.034], [0.15, 0.038], [0.16, 0.046], [0.14, 0.05], [-0.15, 0.05]];
+    : [[-0.15, 0.012], [-0.13, 0.002], [0, 0], [0.12, 0.003], [0.145, 0.012], [0.155, 0.022], [0.148, 0.026], [0.158, 0.034], [0.15, 0.038], [0.16, 0.046], [0.14, 0.05],
+      // points along the straight top edge, so the mounts sitting on it share points with it (float_audit links by points)
+      [0.1, 0.05], [0.05, 0.05], [0, 0.05], [-0.05, 0.05], [-0.1, 0.05], [-0.15, 0.05]];
   a(tagMesh(wnExtrude(blade, 0.004, 'glass').geometry.rotateY(-Math.PI / 2), 'glass'));
-  let ys;
-  if (hockey) { a(rwBox(0.03, 0.045, 0.29, 0, 0.026, 0, 'label')); ys = 0.071; }
-  else { a(rwBox(0.05, 0.014, 0.09, 0, 0.046, -0.09, 'glass')); a(rwBox(0.06, 0.014, 0.14, 0, 0.046, 0.05, 'glass')); ys = 0.06; }
+  const ys = hockey ? 0.071 : 0.06;
+  if (hockey) a(rwBox(0.03, 0.045, 0.29, 0, 0.026, 0, 'label'));
+  else a(rwBox(0.05, 0.014, 0.09, 0, 0.046, -0.09, 'glass'));
   // the boot (11-28 look pass: an extruded side outline with flat sides read as a box): the lace-up boot builder (a
   // rounded upper, laces, a tongue, its 20 mm heel), 28 cm long, the shaft 15 % taller like a skate's, toe forward (+z)
   const bt = sneakerShoe({ len: 0.28, style: 'laceboot', pair: 'one' }); bt.scale.y = 1.15;
-  const w = new THREE.Group(); w.add(bt); w.rotation.y = -Math.PI / 2; w.position.set(0, ys, hockey ? 0 : 0.012); s.add(w);
+  // the heel sinks 1.5 mm into its mount (it only touched it: float_audit called the whole boot loose)
+  const w = new THREE.Group(); w.add(bt); w.rotation.y = -Math.PI / 2; w.position.set(0, ys - 0.0015, hockey ? 0 : 0.012); s.add(w);
+  // the boot is tipped onto its heel, so its forefoot stands about 10 mm above the heel's plane: the front stanchion
+  // (or the hockey holder's front riser) reaches up to the sole as measured, like a real skate's taller front mount
+  w.updateMatrixWorld(true);
+  const v = new THREE.Vector3(); let low = Infinity;
+  bt.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (v.z > 0 && v.z < 0.1 && Math.abs(v.x) < 0.02) low = Math.min(low, v.y); } });
+  const top = (Number.isFinite(low) ? low : ys) + 0.0015;
+  if (hockey) a(rwBox(0.03, Math.max(0.002, top - ys + 0.001), 0.1, 0, ys - 0.001, 0.05, 'label'));
+  else a(rwBox(0.06, top - 0.046, 0.14, 0, 0.046, 0.05, 'glass'));
   s.rotation.y = ry; s.position.x = x; add(s);
 }
 function skatesMesh(P) { const g = new THREE.Group(), add = m => { g.add(m); return m; }, h = P.kind === 'hockey'; wnSkate(add, -0.07, 0, h); wnSkate(add, 0.08, 0.15, h); return centreGroup(new THREE.Group().add(g)); }
@@ -16866,7 +16880,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   avocado: 'fruit', tomato: 'vegetable', eggs: 'egg carton egg cup boiled breakfast', lightbulb: 'lamp edison filament globe idea', mokapot: 'coffee bialetti stovetop espresso', cheese: 'emmental swiss brie camembert gouda wedge wheel dairy', chocolate: 'candy sweets cocoa', strawberry: 'fruit berry berries', drill: 'power tool driver screwdriver dewalt makita', scissors: 'shears cut office craft', pliers: 'tool pincers knipex', cherries: 'cherry fruit', grapes: 'grape fruit vine wine', cookie: 'biscuit chocolate chip baked', frenchpress: 'coffee cafetiere plunger bodum', knifeblock: 'knives', hairbrush: 'comb brush', toothbrush: 'dental', soap: 'bathroom', belt: 'leather',
   bag: 'handbag purse tote clutch satchel', jewellery: 'jewelry necklace pendant earring earrings hoops studs chain', razor: 'shaving shaver',
   lunchbox: 'bento lunch box food container', boot: 'boots shoe shoes chelsea ankle footwear', orchid: 'flower flowers phalaenopsis houseplant plant',
-  whisk: 'whip beater balloon baking kitchen', tapemeasure: 'measuring tape tape rule ruler stanley tool',
+  whisk: 'whip beater balloon baking kitchen', skates: 'skates ice skating figure hockey blade winter', tapemeasure: 'measuring tape tape rule ruler stanley tool',
   grater: 'cheese grater shredder zester kitchen', colander: 'strainer sieve pasta drainer kitchen',
   creamjar: 'cosmetic jar moisturiser moisturizer face cream skincare pot', compact: 'powder compact mirror makeup cosmetics',
   makeupbrush: 'cosmetic brush blush powder kabuki makeup', hairdryer: 'blow dryer blowdryer hairdryer hair drier', comb: 'hair comb grooming',
