@@ -6450,7 +6450,9 @@ function knifeBlockMesh(P) {
   const ax = new THREE.Vector3(0.075 - -0.03, 0.13 - 0.23, 0).normalize(), up = new THREE.Vector3(-ax.y, ax.x, 0), n = Math.round(P.knives);   // up = out of the slanted top
   for (let i = 0; i < Math.max(n, 6); i++) { const row = i < 3 ? 0 : 1, col = row ? i - 3 : i, z = (col - 1) * 0.026 + (row ? 0.013 : 0), t = row ? 0.65 : 0.35;
     const base = new THREE.Vector3(-0.03 + (0.105) * t, 0.23 - 0.1 * t + 0.002, z);
-    if (i >= n) { add(arBox(0.004, 0.0008, 0.02, 0, base.x, base.y - 0.0004, z, 'label')); continue; }
+    // an empty slot: a dark mark laid ALONG the slanted top, 0.2 mm into its bevelled surface (11-28 audit: a level box at
+    // the shape's top line sat 0.4-1.2 mm under the 2 mm bevel; the empty block showed no slots at all)
+    if (i >= n) { const c = base.clone().addScaledVector(up, 0.0022); add(tagMesh(new THREE.BoxGeometry(0.004, 0.0008, 0.02).rotateZ(Math.atan2(ax.y, ax.x)).translate(c.x, c.y, z), 'label')); continue; }
     const h = new THREE.CapsuleGeometry(0.0105, 0.085 - row * 0.012, 6, 16), dir = new THREE.Vector3(-ax.x * 0.25 + up.x, -ax.y * 0.25 + up.y, 0).normalize();
     h.translate(0, (0.085 - row * 0.012) / 2 + 0.0105, 0); h.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)); h.translate(base.x, base.y, z); add(tagMesh(h, 'cap')); }
   return centreGroup(new THREE.Group().add(g));
