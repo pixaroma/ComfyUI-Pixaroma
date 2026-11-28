@@ -17228,9 +17228,10 @@ const STF_TABS = [{ id: 'shape', name: 'Fruit', rows: [
   { k: 'set', l: 'How many', type: 'choice', opts: [['one', 'One'], ['three', 'Three'], ['half', 'One cut in half']] },
   { k: 'leaf', l: 'Leaf', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] },
   srow('seed', 'Shape (seed)', 1, 20, 1, { int: true })] }];
-const stfWords = P => { const f = P.fruit === 'plum' ? 'plum' : P.fruit === 'apricot' ? 'apricot' : 'peach', fs = f === 'peach' ? 'peaches' : f + 's', lf = P.leaf === 'yes' && P.set !== 'half' ? ', a green leaf at the stem' : '';
-  return P.set === 'half' ? `A ripe ${f} cut in half, lying cut side up: the soft flesh and the wrinkled stone in the middle.` : P.set === 'three' ? `Three ripe ${fs} with a soft crease down one side${lf}.` : `A ripe ${f} with a soft crease down one side${lf}.`; };
-const stfOff = (k, P) => k === 'leaf' && P.set === 'half';
+const stfWords = P => { const f = P.fruit === 'plum' ? 'plum' : P.fruit === 'apricot' ? 'apricot' : 'peach', fs = f === 'peach' ? 'peaches' : f + 's', lf = P.leaf === 'yes' && P.set !== 'half';
+  return P.set === 'half' ? `A ripe ${f} cut in half, lying cut side up: the soft flesh and the wrinkled stone in the middle.` : P.set === 'three' ? `Three ripe ${fs} with a soft crease down one side${lf ? ', one with a green leaf at its stem' : ''}.` : `A ripe ${f} with a soft crease down one side${lf ? ', a green leaf at the stem' : ''}.`; };
+// the seed only moves a 0.4 % lumpiness on one whole fruit: off there (review r24); it turns the three and wrinkles the stone
+const stfOff = (k, P) => (k === 'leaf' && P.set === 'half') || (k === 'seed' && P.set === 'one');
 function stfProf(R, H) {
   const pts = [], dc = 0.08 * H, rc = 0.3 * R;
   for (let i = 0; i <= 120; i++) { const t = Math.PI * i / 120, r = R * Math.pow(Math.sin(t), 0.85); let y = H / 2 * (1 - Math.cos(t));
@@ -17481,7 +17482,7 @@ const PROPS = {
   veggies: Object.assign(mkShape('vegetables', VEG_DEF, VEG_PRESETS, VEG_TABS, vegMesh, meshExtent(vegMesh), vegWords, vegOff, VEG_ZONES), { view: [30, 28] }),
   watermelon: Object.assign(mkShape('watermelon', WM_DEF, WM_PRESETS, WM_TABS, wmMesh, meshExtent(wmMesh), wmWords, (k, P) => k === 'shape' && (P.kind === 'slice' || P.kind === 'slices'), WM_ZONES), { view: [30, 30] }),
   tshirt: Object.assign(mkShape('T-shirt', TSH_DEF, TSH_PRESETS, TSH_TABS, tshirtMesh, meshExtent(tshirtMesh), tshWords, tshOff, TSH_ZONES), { view: [30, 34] }),
-  stonefruit: Object.assign(mkShape('peach', STF_DEF, STF_PRESETS, STF_TABS, stoneFruitMesh, meshExtent(stoneFruitMesh), stfWords, stfOff, STF_ZONES), { view: [30, 24] }),
+  stonefruit: Object.assign(mkShape('fruit', STF_DEF, STF_PRESETS, STF_TABS, stoneFruitMesh, meshExtent(stoneFruitMesh), stfWords, stfOff, STF_ZONES), { view: [30, 24] }),
   dogbone: Object.assign(mkShape('dog bone', BON_DEF, BON_PRESETS, BON_TABS, boneMesh, meshExtent(boneMesh), bonWords, bonOff, BON_ZONES), { view: [30, 30] }),
   candelabra: Object.assign(mkShape('candelabra', CDB_DEF, CDB_PRESETS, CDB_TABS, candelabraMesh, meshExtent(candelabraMesh), cdbWords, cdbOff, CDB_ZONES), { view: [30, 14] }),
   curtains: Object.assign(mkShape('curtains', CUR_DEF, CUR_PRESETS, CUR_TABS, curtainMesh, meshExtent(curtainMesh), curWords, (k, P) => false, CUR_ZONES), { view: [22, 8] }),
