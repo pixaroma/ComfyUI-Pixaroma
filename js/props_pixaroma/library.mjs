@@ -10769,6 +10769,32 @@ function bustMesh() {
   add(tagMesh(tcMerge(curls), 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
+// IGLOO (REAL size, a snow-block igloo 3.2 m across and 1.6 m tall on a snow pad, its entrance tunnel toward +z): courses
+// of snow blocks (each a patch of the dome's surface, 1.2 cm gaps between them, every other course shifted by half a
+// block) over a slightly smaller solid inner dome that shows in the joints; a capstone; a vaulted tunnel 1 m long; the
+// dark doorway at its back; a round ice window on the side. Size 0.7 = a small one
+const IGLOO_ZONES = 'Zones colours: red = the snow blocks, yellow = the joints between them, green = the snow pad, blue = the ice window, purple = the dark doorway.';
+const IGLOO_DEF = { size: 1 };
+const IGLOO_PRESETS = [['Igloo', {}], ['Small igloo', { size: 0.7 }]];
+const IGLOO_TABS = [{ id: 'shape', name: 'Igloo', rows: [srow('size', 'Size', 0.5, 1.5, 0.05, { nice: [0.7, 1.2] })] }];
+const iglooWords = P => `A ${P.size < 0.85 ? 'small ' : ''}snow-block igloo on a pad of snow: a dome built from courses of snow blocks, a low vaulted entrance tunnel, a round ice window.`;
+function iglooMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 1.6, K = 10, D = Math.PI / 2 / K, gp = 0.012;
+  add(tagMesh(new THREE.CylinderGeometry(2.4, 2.5, 0.06, 64).translate(0, 0.03, 0), 'foot'));   // the snow pad
+  const arc = []; for (let i = 0; i <= 24; i++) { const a = Math.PI / 2 * i / 24; arc.push(new THREE.Vector2(Math.max(0.001, (R - 0.02) * Math.cos(a)), (R - 0.02) * Math.sin(a))); }
+  add(tagMesh(new THREE.LatheGeometry([new THREE.Vector2(0.001, 0), ...arc], 64), 'label'));   // the inner dome, 2 cm under the blocks
+  const bl = [];
+  for (let k = 0; k < K - 1; k++) { const t1 = Math.PI / 2 - (k + 1) * D, sm = Math.sin(t1 + D / 2), n = Math.max(6, Math.round(2 * Math.PI * R * sm / 0.6)), w = 2 * Math.PI / n, gt = gp / R, gf = gp / (R * sm), o = (k % 2) * w / 2;
+    for (let i = 0; i < n; i++) bl.push(new THREE.SphereGeometry(R, 5, 3, o + i * w + gf / 2, w - gf, t1 + gt / 2, D - gt)); }   // a course: polar angles t1 .. t1 + D, n blocks about 60 cm long
+  bl.push(new THREE.SphereGeometry(R, 24, 3, 0, 2 * Math.PI, 0, D - gp / R / 2));   // the capstone
+  add(tagMesh(tcMerge(bl), 'cap'));
+  const arch = new THREE.Shape(); arch.absarc(0, 0, 0.55, 0, Math.PI, false); arch.absarc(0, 0, 0.4, Math.PI, 0, true);
+  add(tagMesh(new THREE.ExtrudeGeometry(arch, { depth: 1.0, bevelEnabled: false, curveSegments: 24 }).translate(0, 0, 1.15), 'cap'));   // the tunnel (z 1.15 .. 2.15), its back end inside the dome
+  add(tagMesh(new THREE.CircleGeometry(0.4, 24, 0, Math.PI).translate(0, 0, 1.52), 'liquid'));   // the dark doorway at the tunnel's back, in front of the inner dome (1.53 there)
+  const wa = Math.PI / 6, wy = R * Math.sin(wa), wx = R * Math.cos(wa);
+  add(tagMesh(new THREE.CylinderGeometry(0.22, 0.22, 0.06, 32).rotateZ(wa - Math.PI / 2).translate(wx + 0.005, wy, 0).rotateY(-Math.PI / 4), 'glass'));   // the ice window, 3.5 cm proud of the blocks
+  g.scale.setScalar(P.size); return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -23742,6 +23768,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  igloo: mkShape('igloo', IGLOO_DEF, IGLOO_PRESETS, IGLOO_TABS, iglooMesh, meshExtent(iglooMesh), iglooWords, () => false, IGLOO_ZONES),
   bust: mkShape('bust', BUST_DEF, BUST_PRESETS, BUST_TABS, bustMesh, meshExtent(bustMesh), bustWords, () => false, BUST_ZONES),
   carousel: mkShape('carousel', CRSL_DEF, CRSL_PRESETS, CRSL_TABS, crslMesh, meshExtent(crslMesh), crslWords, () => false, CRSL_ZONES),
   ferriswheel: mkShape('ferriswheel', FW_DEF, FW_PRESETS, FW_TABS, fwMesh, meshExtent(fwMesh), fwWords, () => false, FW_ZONES),
@@ -24189,6 +24216,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  igloo: 'igloo snow house snow blocks ice dome arctic eskimo inuit winter shelter',
   bust: 'bust statue bust marble head sculpture classical roman greek museum portrait plaster',
   carousel: 'carousel merry-go-round merry go round roundabout carrousel horses fairground funfair amusement park ride carnival',
   ferriswheel: 'ferris wheel big wheel observation wheel fairground funfair amusement park fair ride carnival',
@@ -24406,8 +24434,8 @@ const CATS = [
     ['anemometer', 'Anemometer', 'live'], ['raingauge', 'Rain gauge', 'live'], ['weathervane', 'Weathervane', 'live'], ['stevenson', 'Stevenson screen', 'live'], ['sunshine', 'Sunshine recorder', 'live']] },
   { id: 'circus', grp: 'story', name: 'Circus', note: 'A high striker, circus tubs, a unicycle, juggling props, a strongman barbell, a ferris wheel and a carousel.', props: [
     ['highstriker', 'High striker', 'live'], ['circustub', 'Circus tub', 'live'], ['unicycle', 'Unicycle', 'live'], ['juggling', 'Juggling', 'live'], ['strongbell', 'Strongman barbell', 'live'], ['ferriswheel', 'Ferris wheel', 'live'], ['carousel', 'Carousel', 'live']] },
-  { id: 'winter', grp: 'story', name: 'Winter sports', note: 'A sled, skis and poles, ice skates, a snowboard and a snow shovel.', props: [
-    ['sled', 'Sled', 'live'], ['skis', 'Skis', 'live'], ['skates', 'Ice skates', 'live'], ['snowboard', 'Snowboard', 'live'], ['shovel', 'Snow shovel', 'live']] },
+  { id: 'winter', grp: 'story', name: 'Winter sports', note: 'A sled, skis and poles, ice skates, a snowboard, a snow shovel and an igloo.', props: [
+    ['sled', 'Sled', 'live'], ['skis', 'Skis', 'live'], ['skates', 'Ice skates', 'live'], ['snowboard', 'Snowboard', 'live'], ['shovel', 'Snow shovel', 'live'], ['igloo', 'Igloo', 'live']] },
   { id: 'hotel', grp: 'story', name: 'Hotel', note: 'A bellhop luggage cart, a desk bell, a room service trolley, a luggage rack and a safe.', props: [
     ['luggagecart', 'Luggage cart', 'live'], ['deskbell', 'Desk bell', 'live'], ['roomservice', 'Room service trolley', 'live'], ['luggagerack', 'Luggage rack', 'live'], ['safe', 'Safe', 'live']] },
   { id: 'garage', grp: 'story', name: 'Garage', note: 'A roll cab tool chest, a trolley jack, car tyres, a creeper and a jerrycan.', props: [
