@@ -18689,7 +18689,11 @@ function hedgeGeo(ball) {
     const sw = ball ? V3(-uz, 0.3, ux).normalize() : V3(-1, 0.15, 0), dir = n.clone().addScaledVector(sw, ball ? 1.1 : 0.45).normalize(), L = 0.012 + 0.005 * rnd(), base = p.addScaledVector(n, -0.0025);
     sp.push(lbAlong(new THREE.ConeGeometry(0.0013, L, 5).translate(0, L / 2, 0), base, dir)); }
   // the nose ON the snout's tip (0.064 + r 0.005; at 0.0745 it floated once the snout was shortened)
-  const dots = ball ? [] : [new THREE.SphereGeometry(0.0042, 12, 9).translate(0.0665, 0.0222, 0), ...[-1, 1].map(s => new THREE.SphereGeometry(0.0028, 10, 8).translate(0.05, 0.038, s * 0.0135))];
+  // the eyes ON the skin: walk out from inside the snout toward where they belong until the field turns positive, then
+  // 1 mm back in (typed at (0.05, 0.038, 0.0135) they floated 1.7 mm off the face once the snout was shortened: r42)
+  const eyeAt = s => { const c = V3(0.045, 0.03, 0), dir = V3(0.005, 0.008, s * 0.0135).normalize(); let a = 0, b = 0.04;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(c.x + dir.x * m, c.y + dir.y * m, c.z + dir.z * m) < 0) a = m; else b = m; } return c.addScaledVector(dir, a - 0.001); };
+  const dots = ball ? [] : [new THREE.SphereGeometry(0.0042, 12, 9).translate(0.0665, 0.0222, 0), ...[-1, 1].map(s => { const p = eyeAt(s); return new THREE.SphereGeometry(0.0028, 10, 8).translate(p.x, p.y, p.z); })];
   return (HEDGE_GEO[key] = { body, spines: tcMerge(sp), dots: dots.length ? tcMerge(dots) : null });
 }
 function hedgeMesh(P) {
