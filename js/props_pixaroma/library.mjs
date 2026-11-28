@@ -9846,7 +9846,7 @@ function bricksMesh(P) {
   // shifts in WHOLE studs only (a half-stud shift put brick walls through the studs below, r71)
   if (P.kind === 'tower') [[4, 2, 0, 'cap'], [4, 2, U, 'label'], [2, 2, 0, 'foot'], [4, 2, -U, 'glass'], [2, 2, 0, 'liquid']].forEach(([nx, nz, dx, zone], k) => brick(nx, nz, dx, k * H, 0, 0, zone));
   else if (P.kind === 'pile') { [[4, 2, 0, 0, 0.3, 'cap'], [2, 2, 0.04, 0.01, -0.5, 'label'], [4, 2, -0.035, 0.022, 1.2, 'foot'], [2, 1, 0.015, -0.03, 0.8, 'glass'], [4, 1, -0.02, -0.028, -0.2, 'liquid'], [2, 2, 0.045, -0.025, 0.1, 'cap']].forEach(([nx, nz, x, z, a, zone]) => brick(nx, nz, x, 0, z, a, zone));
-    brick(2, 2, 0.004, H, 0.002, 0.3, 'label'); }   // one pressed on top of the first, its studs on the studs
+    brick(2, 2, 0.008 * Math.cos(0.3), H, -0.008 * Math.sin(0.3), 0.3, 'label'); }   // one pressed on top of the first, one stud column over IN ITS FRAME (3 mm off the grid, walls cut studs, r71)
   else brick(4, 2, 0, 0, 0, 0, 'cap');
   return centreGroup(new THREE.Group().add(g));
 }
