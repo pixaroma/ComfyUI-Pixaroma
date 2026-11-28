@@ -12525,6 +12525,46 @@ function stethMesh(P) {
   }
   return centreGroup(new THREE.Group().add(g));
 }
+// HAIR CLIPPERS (a corded barber's clipper like the classic metal-blade ones: ~130 mm body, 36 mm across at the cord
+// end widening to 46 mm at the blade, 26-33 mm thick, a 46 mm blade set: a fine toothed stationary blade with the
+// moving cutter on it, the taper lever on the side, the switch on the front). Lying on its back, blade to +x, the
+// cord curling out of the bottom end to its plug; or with a plastic guard comb clipped over the blade, or cordless.
+const HCL_ZONES = 'Zones colours: blue = the body, yellow = the blades and the plug pins, red = the switch and the taper lever, green = the cord and plug, purple = the guard comb.';
+const HCL_DEF = { guard: 'no', cord: 'yes' };
+const HCL_PRESETS = [['Hair clippers', {}], ['Hair clippers with a guard', { guard: 'yes' }], ['Cordless hair clippers', { cord: 'no' }]];
+const HCL_TABS = [{ id: 'shape', name: 'Clippers', rows: [{ k: 'guard', l: 'Guard comb', type: 'choice', opts: [['no', 'None'], ['yes', 'Clipped on']] }, { k: 'cord', l: 'Cord', type: 'choice', opts: [['yes', 'Corded'], ['no', 'Cordless']] }] }];
+const clipperWords = P => `${P.cord === 'no' ? 'Cordless hair' : 'Hair'} clippers lying on a table${P.guard === 'yes' ? ', a plastic guard comb clipped over the blade' : ', the fine toothed blade at the top'}${P.cord === 'no' ? '' : ', the power cord curling away to its plug'}.`;
+function clipperMesh(P) {
+  const g = new THREE.Group(), add = (geo, z) => g.add(tagMesh(geo, z)), L = 0.13, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const rnd = (t, a, b) => t < a ? Math.sqrt(Math.max(0, 1 - ((a - t) / a) ** 2)) : t > 1 - b ? Math.sqrt(Math.max(0, 1 - ((t - 1 + b) / b) ** 2)) : 1;
+  // the body, 0..L along x with its back on the table: rounded at the cord end, nearly square at the blade end
+  g.add(ofLoft(60, t => { const e = rnd(t, 0.08, 0.015), hw = 0.018 + 0.005 * t * t, H = 0.026 + 0.007 * t; return [L * t, hw * (0.55 + 0.45 * e), H * 0.5 * (1 - e), H - H * 0.5 * (1 - e), 0.009]; }, COL.glass, 40));
+  // the blade set on the front face at the top: the stationary blade (23 teeth past the end) and the cutter on it
+  g.add(sfBox(0.024, 0.002, 0.046, L - 0.008, 0.031, 0, 'label', 0.0006));
+  for (let k = 0; k < 23; k++) g.add(sfBox(0.006, 0.0018, 0.0011, L + 0.0065, 0.0311, -0.022 + k * 0.002, 'label', 0.0003));
+  g.add(sfBox(0.015, 0.0012, 0.04, L - 0.0045, 0.0328, 0, 'label', 0.0004));
+  for (let k = 0; k < 20; k++) g.add(sfBox(0.003, 0.0011, 0.0009, L + 0.0042, 0.0329, -0.019 + k * 0.002, 'label', 0.0002));
+  for (const s of [-1, 1]) add(new THREE.CylinderGeometry(0.0022, 0.0022, 0.0009, 16).translate(L - 0.0165, 0.0333, s * 0.013), 'label');
+  g.add(sfBox(0.022, 0.0045, 0.012, 0.06, 0.0285, 0, 'cap', 0.002));   // the on / off switch
+  g.add(sfBox(0.028, 0.006, 0.004, L * 0.82, 0.014, 0.0229, 'cap', 0.0015));   // the taper lever on the side
+  if (P.guard === 'yes') {
+    // a guard comb: 12 curved teeth ramping up from a bar on the front face, round the blade's teeth to below them, held
+    // by two side cheeks
+    g.add(sfBox(0.008, 0.0025, 0.046, L - 0.03, 0.0312, 0, 'liquid', 0.001));
+    for (const s of [-1, 1]) g.add(sfBox(0.036, 0.013, 0.0015, L - 0.012, 0.022, s * 0.0238, 'liquid', 0.0006));
+    for (let k = 0; k < 12; k++) { const z = -0.0209 + k * 0.0038, c = new THREE.CatmullRomCurve3([V3(L - 0.03, 0.0334, z), V3(L - 0.006, 0.041, z), V3(L + 0.008, 0.0435, z), V3(L + 0.0145, 0.038, z), V3(L + 0.013, 0.03, z)]);
+      add(new THREE.TubeGeometry(c, 24, 0.0009, 6, false), 'liquid'); }
+  }
+  if (P.cord !== 'no') {
+    // the strain relief out of the bottom end, the cord dropping to the table and curling round to its plug
+    add(new THREE.CylinderGeometry(0.0038, 0.0055, 0.022, 16).rotateZ(Math.PI / 2).translate(-0.006, 0.013, 0), 'foot');
+    const r = 0.0032, c = new THREE.CatmullRomCurve3([V3(-0.012, 0.013, 0), V3(-0.03, 0.009, 0.003), V3(-0.055, r, 0.014), V3(-0.085, r, 0.04), V3(-0.095, r, 0.078), V3(-0.068, r, 0.106), V3(-0.02, r, 0.1), V3(0.02, r, 0.088), V3(0.064, r, 0.09)]);
+    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c.getPoints(80).map(q => V3(q.x, Math.max(q.y, r), q.z))), 120, r, 10, false), 'foot');
+    g.add(sfBox(0.03, 0.014, 0.024, 0.077, 0, 0.09, 'foot', 0.003));
+    for (const s of [-1, 1]) g.add(sfBox(0.017, 0.0015, 0.0065, 0.099, 0.0063, 0.09 + s * 0.0063, 'label', 0.0003));
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -25540,6 +25580,7 @@ const PROPS = {
   discoball: mkShape('disco ball', DSC_DEF, DSC_PRESETS, DSC_TABS, discoBallMesh, meshExtent(discoBallMesh), discoBallWords, () => false, DSC_ZONES),
   partypopper: mkShape('party popper', PPP_DEF, PPP_PRESETS, PPP_TABS, partyPopperMesh, meshExtent(partyPopperMesh), partyPopperWords, () => false, PPP_ZONES),
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
+  clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -26137,6 +26178,7 @@ TAGS.pinata = 'pinata star party birthday mexican fiesta candy tissue paper cele
 TAGS.discoball = 'disco ball mirror ball glitter dance club party seventies 70s nightclub sparkle';
 TAGS.partypopper = 'party popper popper streamers confetti celebration new year birthday cone string';
 TAGS.stethoscope = 'stethoscope doctor nurse medical hospital clinic heart listen chest piece ear tubes';
+TAGS.clippers = 'hair clippers clipper trimmer barber haircut buzz cut shaver electric guard comb fade';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26320,8 +26362,8 @@ const CATS = [
     ['cardcatalog', 'Card catalog', 'live'], ['booktrolley', 'Book trolley', 'live'], ['libraryladder', 'Library steps', 'live'], ['bookreturn', 'Book return', 'live'], ['bankerslamp', 'Library lamp', 'live']] },
   { id: 'fuel', grp: 'story', name: 'Gas station', note: 'A fuel pump, an air pump, an oil rack, a squeegee station and a price sign.', props: [
     ['fuelpump', 'Fuel pump', 'live'], ['airpump', 'Air pump', 'live'], ['oilrack', 'Oil rack', 'live'], ['squeegee', 'Squeegee station', 'live'], ['pricesign', 'Price sign', 'live']] },
-  { id: 'barber', grp: 'story', name: 'Barber shop', note: 'A barber pole, a barber chair, a hood dryer, a shampoo sink and a styling station.', props: [
-    ['barberpole', 'Barber pole', 'live'], ['barberchair', 'Barber chair', 'live'], ['hooddryer', 'Hood dryer', 'live'], ['shampoosink', 'Shampoo sink', 'live'], ['mirrorstation', 'Styling station', 'live']] },
+  { id: 'barber', grp: 'story', name: 'Barber shop', note: 'A barber pole, a barber chair, a hood dryer, a shampoo sink, a styling station and hair clippers.', props: [
+    ['barberpole', 'Barber pole', 'live'], ['barberchair', 'Barber chair', 'live'], ['hooddryer', 'Hood dryer', 'live'], ['shampoosink', 'Shampoo sink', 'live'], ['mirrorstation', 'Styling station', 'live'], ['clippers', 'Hair clippers', 'live']] },
   { id: 'fishing', grp: 'story', name: 'Fishing', note: 'A rod on a rod pod, a tackle box, a keepnet, a cool box and a fishing stool.', props: [
     ['fishingrod', 'Fishing rod', 'live'], ['tacklebox', 'Tackle box', 'live'], ['keepnet', 'Keepnet', 'live'], ['cooler', 'Cool box', 'live'], ['fishingstool', 'Fishing stool', 'live']] },
   { id: 'tailor', grp: 'story', name: 'Tailor shop', note: 'A sewing machine, a dress form, a thread rack, a clothes rail and a cutting table.', props: [
