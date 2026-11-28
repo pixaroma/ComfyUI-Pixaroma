@@ -17267,6 +17267,42 @@ function stoneFruitMesh(P) {
   else g.add(stfOne(K, sd, P.set === 'half', P.leaf === 'yes'));
   return centreGroup(new THREE.Group().add(g));
 }
+// FOLDED T-SHIRT (a retail fold 25 x 32 cm, 3 cm thick): one closed slab from a rounded-rectangle outline (sdwSlab) with
+// a soft pillowy top, the crew neck at the far end as a raised 1.5 cm rib round a U (the back panel 1.5 mm lower inside
+// it), and two faint creases where the sleeves fold behind. One, or a stack of three a little askew.
+const TSH_ZONES = 'Zones colours: blue = the T-shirt, red = the collar rib.';
+const TSH_DEF = { set: 'one', seed: 2 };
+const TSH_PRESETS = [['Folded T-shirt', {}], ['Stack of T-shirts', { set: 'stack' }]];
+const TSH_TABS = [{ id: 'shape', name: 'T-shirt', rows: [
+  { k: 'set', l: 'How many', type: 'choice', opts: [['one', 'One folded'], ['stack', 'A stack of three']] }, srow('seed', 'Stack (seed)', 1, 20, 1, { int: true })] }];
+const tshWords = P => P.set === 'stack' ? 'A stack of three neatly folded T-shirts, the crew neck collars on top.' : 'A neatly folded T-shirt lying flat, the crew neck collar on top.';
+const tshOff = (k, P) => k === 'seed' && P.set !== 'stack';
+function tshOne() {
+  const W = 0.25, D = 0.32, T = 0.03, r = 0.025, poly = [], N = 200;
+  // a rounded rectangle, 200 points spaced by perimeter (x across, z along; the collar end at -z)
+  const segs = [], P0 = []; for (let k = 0; k < 4; k++) { const cx = (k === 0 || k === 3 ? 1 : -1) * (W / 2 - r), cz = (k < 2 ? 1 : -1) * (D / 2 - r); for (let i = 0; i <= 12; i++) { const a = k * Math.PI / 2 + Math.PI / 2 * i / 12; P0.push([cx + r * Math.cos(a), cz + r * Math.sin(a)]); } }
+  for (let i = 0; i < P0.length; i++) { const a = P0[i], b = P0[(i + 1) % P0.length]; segs.push([a, b, Math.hypot(b[0] - a[0], b[1] - a[1])]); }
+  const tot = segs.reduce((s, q) => s + q[2], 0); let si = 0, acc = 0;
+  for (let i = 0; i < N; i++) { const d = tot * i / N; while (acc + segs[si][2] < d) { acc += segs[si][2]; si++; } const [a, b, l] = segs[si], f = (d - acc) / l; poly.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, false]); }
+  const nz = -D / 2 + 0.012, rib = (x, z) => { if (z < -D / 2 + 0.004) return 0; const q = Math.hypot(x, z - nz); return 0.002 * sstep(0.066, 0.07, q) * (1 - sstep(0.084, 0.088, q)) - 0.0015 * (1 - sstep(0.064, 0.068, q)); };
+  const crease = x => -0.0009 * Math.exp(-(((Math.abs(x) - 0.072) / 0.004) ** 2));
+  // every edge is a ROLLED fold: over the last 15 mm (real distance to the edge) top and bottom close on a half circle
+  // (a 1 mm round on square sides read as a cutting board, sheet new_tsh_v1)
+  const roll = (s, p) => { const e = clamp((1 - s) * Math.hypot(p[0], p[1]) / 0.015, 0, 1); return Math.sqrt(Math.max(0, 1 - (1 - e) ** 2)); };
+  const top = (s, j, x, z, p) => T / 2 + T / 2 * roll(s, p) * (1 + 0.04 * (1 - s * s)) + rib(x, z) + crease(x) * sstep(-D / 2 + 0.09, -D / 2 + 0.13, z);
+  const bot = (s, j, x, z, p) => T / 2 * (1 - roll(s, p));
+  const SL = []; for (let i = 0; i <= 44; i++) SL.push(1 - Math.pow(1 - i / 45, 1.6));   // rows closer together toward the edge
+  const isRib = (x, z) => { const q = Math.hypot(x, z - nz); return z > -D / 2 + 0.004 && q > 0.068 && q < 0.086; };
+  return sdwSlab(poly, bot, top, (s, j, part, p) => (part === 'top' && isRib(s * p[0], s * p[1])) ? COL.cap : COL.glass, SL);
+}
+function tshirtMesh(P) {
+  const g = new THREE.Group();
+  if (P.set === 'stack') { const rnd = rng(Math.round(P.seed) * 7 + 5); let y = 0;
+    for (let i = 0; i < 3; i++) { const m = tshOne(); m.position.set((rnd() - 0.5) * 0.012, y, (rnd() - 0.5) * 0.012); m.rotation.y = (rnd() - 0.5) * 0.1; g.add(m); y += 0.0285; } }
+  else g.add(tshOne());
+  g.rotation.y = 0.2;
+  return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -17444,6 +17480,7 @@ const PROPS = {
   toyrocket: mkShape('toy rocket', TROC_DEF, TROC_PRESETS, TROC_TABS, toyRocketMesh, meshExtent(toyRocketMesh), toyRocketWords, () => false, TROC_ZONES),
   veggies: Object.assign(mkShape('vegetables', VEG_DEF, VEG_PRESETS, VEG_TABS, vegMesh, meshExtent(vegMesh), vegWords, vegOff, VEG_ZONES), { view: [30, 28] }),
   watermelon: Object.assign(mkShape('watermelon', WM_DEF, WM_PRESETS, WM_TABS, wmMesh, meshExtent(wmMesh), wmWords, (k, P) => k === 'shape' && (P.kind === 'slice' || P.kind === 'slices'), WM_ZONES), { view: [30, 30] }),
+  tshirt: Object.assign(mkShape('T-shirt', TSH_DEF, TSH_PRESETS, TSH_TABS, tshirtMesh, meshExtent(tshirtMesh), tshWords, tshOff, TSH_ZONES), { view: [30, 34] }),
   stonefruit: Object.assign(mkShape('peach', STF_DEF, STF_PRESETS, STF_TABS, stoneFruitMesh, meshExtent(stoneFruitMesh), stfWords, stfOff, STF_ZONES), { view: [30, 24] }),
   dogbone: Object.assign(mkShape('dog bone', BON_DEF, BON_PRESETS, BON_TABS, boneMesh, meshExtent(boneMesh), bonWords, bonOff, BON_ZONES), { view: [30, 30] }),
   candelabra: Object.assign(mkShape('candelabra', CDB_DEF, CDB_PRESETS, CDB_TABS, candelabraMesh, meshExtent(candelabraMesh), cdbWords, cdbOff, CDB_ZONES), { view: [30, 14] }),
@@ -17894,7 +17931,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   curtains: 'curtain curtains drapes drape window pole rod rings tieback fabric home interior bedroom living room',
   candelabra: 'candelabra candelabrum chandelier candle holder candles brass gothic dinner table antique church',
   dogbone: 'bone bones dog chew toy biscuit biscuits treat treats pet puppy',
-  stonefruit: 'peach peaches apricot apricots plum plums nectarine stone fruit summer orchard' };
+  stonefruit: 'peach peaches apricot apricots plum plums nectarine stone fruit summer orchard',
+  tshirt: 'shirt shirts tshirt tee clothes clothing folded laundry fashion cotton wardrobe shop' };
 TAGS.cookie += ' dessert'; TAGS.chocolate += ' dessert'; TAGS.wallet += ' money cash'; TAGS.vinyl += ' retro vintage';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
@@ -17952,7 +17990,7 @@ const CATS = [
     ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live'], ['chocolate', 'Chocolate bar', 'live'], ['cookie', 'Cookie', 'live']] },
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
     ['sunglasses', 'Sunglasses', 'live'], ['watch', 'Wristwatch', 'live'], ['rainumbrella', 'Umbrella', 'live'], ['cap', 'Cap', 'live'], ['bag', 'Bag', 'live'],
-    ['wallet', 'Wallet', 'live'], ['keys', 'Keys', 'live'], ['belt', 'Belt', 'live'], ['sneaker', 'Sneaker', 'live'], ['boot', 'Boot', 'live'], ['jewellery', 'Jewellery', 'live'], ['coins', 'Coins', 'live']] },
+    ['wallet', 'Wallet', 'live'], ['keys', 'Keys', 'live'], ['belt', 'Belt', 'live'], ['sneaker', 'Sneaker', 'live'], ['boot', 'Boot', 'live'], ['jewellery', 'Jewellery', 'live'], ['coins', 'Coins', 'live'], ['tshirt', 'Folded T-shirt', 'live']] },
   { id: 'beauty', grp: 'product', name: 'Beauty & bath', note: 'Lipstick, soap, pump bottles and the small things on a bathroom shelf at real sizes.', props: [
     ['lipstick', 'Lipstick', 'live'], ['soap', 'Soap', 'live'], ['pumpbottle', 'Pump bottle', 'live'], ['deodorant', 'Deodorant stick', 'live'], ['reeddiffuser', 'Reed diffuser', 'live'],
     ['toothbrush', 'Toothbrush', 'live'], ['hairbrush', 'Hairbrush', 'live'], ['razor', 'Safety razor', 'live'], ['creamjar', 'Cream jar', 'live'], ['compact', 'Powder compact', 'live'],
