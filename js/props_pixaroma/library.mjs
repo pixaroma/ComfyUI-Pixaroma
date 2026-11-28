@@ -17402,7 +17402,7 @@ function showerMesh(P) {
 // 47 mm); a lathe bell with a rolled lip and a plugged throat; the curved neck and the mouthpiece with its reed and
 // ligature; key cups on tone-hole chimneys (the front stack with pearl buttons), two key rods on posts, a strap ring.
 // The bell side is +x, the keys face +z; the stand's padded cradle holds the bow, a padded bar rests on the body's back.
-const SAX_ZONES = 'Zones colours: blue = the brass body, neck and bell, red = the key cups, rods, the neck receiver and the ligature, yellow = the pearl buttons and the reed, purple = the mouthpiece, green = the stand.';
+const SAX_ZONES = 'Zones colours: blue = the brass body, neck and bell, red = the key cups, rods, the neck receiver, the strap ring and the ligature, yellow = the pearl buttons and the reed, purple = the mouthpiece, green = the stand.';
 const SAX_DEF = { kind: 'alto' };
 const SAX_PRESETS = [['Alto saxophone', {}], ['Tenor saxophone', { kind: 'tenor' }]];
 const SAX_TABS = [{ id: 'shape', name: 'Saxophone', rows: [{ k: 'kind', l: 'Size', type: 'choice', opts: [['alto', 'Alto'], ['tenor', 'Tenor']] }] }];
@@ -17444,7 +17444,7 @@ function saxophoneMesh(P) {
     if (pearl) pearls.push(lbAlong(lbRev([[0.0002, 0], [0.0055, 0], [0.0055, 0.0018], [0.004, 0.003], [0.0002, 0.0033]], COL.label, null, 20).geometry, base.clone().addScaledVector(n, r0 + 0.0088), n)); };
   const onBody = (y, ph, rc, pearl) => cup(V(0, y, 0), V(Math.cos(ph), 0, Math.sin(ph)), rb(y), rc, pearl);
   [[0.47, 0.011], [0.43, 0.012], [0.39, 0.013], [0.31, 0.015], [0.27, 0.016], [0.23, 0.017]].forEach(([y, rc]) => onBody(y, Math.PI / 2, rc, true));
-  [[0.45, 0.009], [0.36, 0.012], [0.2, 0.018], [0.165, 0.019]].forEach(([y, rc]) => onBody(y, 0.45, rc, false));
+  [[0.45, 0.009], [0.36, 0.012], [0.2, 0.018], [0.16, 0.019]].forEach(([y, rc]) => onBody(y, 0.45, rc, false));
   [[0.5, 0.008], [0.33, 0.013]].forEach(([y, rc]) => onBody(y, 2.7, rc, false));
   for (const [f, rc] of [[0.25, 0.016], [0.62, 0.016]]) cup(bz.getPoint(f), V(0, 0, 1), rad((LB + Lw + Lz * f) / Lt), rc, false);   // the low keys on the bell tube
   // two key rods on posts, a strap ring on the back
@@ -17467,8 +17467,149 @@ function saxophoneMesh(P) {
     add(tkRod([R, 0.09, 0], e, 0.0045, 'foot', 10)); add(tagMesh(new THREE.SphereGeometry(0.009, 12, 8).translate(...e), 'foot')); }
   const xb = -(rb(0.36) + 0.0075), yk = 0.36 + lift, xp = -0.045;
   add(chTube([V(R, 0.1, 0), V(xp, 0.1, 0), V(xp, yk, 0), V(xb, yk, 0)], 0.0042, 0.015, 'foot'));
-  add(tkRod([xb, yk, -0.026], [xb, yk, 0.026], 0.008, 'foot', 16));
+  add(tkRod([xb, yk, -0.015], [xb, yk, 0.015], 0.008, 'foot', 16));   // +-2.6 cm ran into the key rod at phi 2.2 (r28)
   g.scale.setScalar(P.kind === 'tenor' ? 1.28 : 1);
+  return centreGroup(new THREE.Group().add(g));
+}
+// SDF -> MESH (surface nets): f(x, y, z) < 0 inside, sampled on a grid of step h over lo..hi (keep 2 h of air round
+// the shape); one vertex per cell the surface crosses (the mean of its edge crossings), one quad per crossed grid edge,
+// wound so faces point out; normals from f's gradient (smooth, no soft-edge pass needed)
+function sdNets(f, lo, hi, h) {
+  const nx = Math.ceil((hi[0] - lo[0]) / h) + 1, ny = Math.ceil((hi[1] - lo[1]) / h) + 1, nz = Math.ceil((hi[2] - lo[2]) / h) + 1, id = (i, j, k) => i + nx * (j + ny * k);
+  const F = new Float32Array(nx * ny * nz), done = new Uint8Array(nx * ny * nz);
+  // narrow band: f on a grid 4x coarser first; a block whose 8 coarse corners share a sign and all sit farther than
+  // T = 3 L h sqrt3 (L = 1.5, a safe slope bound for these fields) has |f| > L h sqrt3 everywhere inside, so none of its
+  // samples is a corner of a cell the surface crosses: fill them with the sign only (about 3x faster on the skull)
+  const B = 4, T = 3 * 1.5 * h * Math.sqrt(3), bx = Math.ceil((nx - 1) / B), by = Math.ceil((ny - 1) / B), bz = Math.ceil((nz - 1) / B), cid = (i, j, k) => i + (bx + 1) * (j + (by + 1) * k);
+  const C = new Float32Array((bx + 1) * (by + 1) * (bz + 1));
+  for (let k = 0; k <= bz; k++) for (let j = 0; j <= by; j++) for (let i = 0; i <= bx; i++) C[cid(i, j, k)] = f(lo[0] + i * B * h, lo[1] + j * B * h, lo[2] + k * B * h);
+  for (let K = 0; K < bz; K++) for (let J = 0; J < by; J++) for (let I = 0; I < bx; I++) {
+    let mn = Infinity, neg = 0; for (let c = 0; c < 8; c++) { const v = C[cid(I + (c & 1), J + (c >> 1 & 1), K + (c >> 2))]; mn = Math.min(mn, Math.abs(v)); if (v < 0) neg++; }
+    const skip = (neg === 0 || neg === 8) && mn > T, fill = neg ? -T : T;
+    for (let k = K * B; k <= Math.min(K * B + B, nz - 1); k++) for (let j = J * B; j <= Math.min(J * B + B, ny - 1); j++) for (let i = I * B; i <= Math.min(I * B + B, nx - 1); i++) {
+      const q = id(i, j, k); if (done[q]) continue; done[q] = 1; F[q] = skip ? fill : f(lo[0] + i * h, lo[1] + j * h, lo[2] + k * h); }
+  }
+  const cv = new Int32Array(nx * ny * nz).fill(-1), pos = [], nor = [], idx = [], cval = new Float32Array(8);
+  const E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];   // corner c = dx + 2 dy + 4 dz
+  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    let m = 0; for (let c = 0; c < 8; c++) { const v = F[id(i + (c & 1), j + (c >> 1 & 1), k + (c >> 2))]; cval[c] = v; if (v < 0) m |= 1 << c; }
+    if (m === 0 || m === 255) continue;
+    let sx = 0, sy = 0, sz = 0, n = 0;
+    for (const [a, b] of E) { const va = cval[a], vb = cval[b]; if ((va < 0) === (vb < 0)) continue; const t = va / (va - vb);
+      sx += (a & 1) + t * ((b & 1) - (a & 1)); sy += (a >> 1 & 1) + t * ((b >> 1 & 1) - (a >> 1 & 1)); sz += (a >> 2) + t * ((b >> 2) - (a >> 2)); n++; }
+    const x = lo[0] + (i + sx / n) * h, y = lo[1] + (j + sy / n) * h, z = lo[2] + (k + sz / n) * h, e = h * 0.25;
+    const a = f(x + e, y - e, z - e), b = f(x - e, y - e, z + e), c = f(x - e, y + e, z - e), dd = f(x + e, y + e, z + e);   // the gradient from 4 samples (a tetrahedron)
+    const gx = a - b - c + dd, gy = -a - b + c + dd, gz = -a + b - c + dd, gl = Math.hypot(gx, gy, gz) || 1;
+    cv[id(i, j, k)] = pos.length / 3; pos.push(x, y, z); nor.push(gx / gl, gy / gl, gz / gl);
+  }
+  // a quad over the 4 cells round each crossed edge, counter-clockwise seen from the outside (flip when the far end is in)
+  const quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (flip) idx.push(a, c, b, a, d, c); else idx.push(a, b, c, a, c, d); };
+  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const v0 = F[id(i, j, k)], v1 = F[id(i + 1, j, k)];
+    if ((v0 < 0) !== (v1 < 0)) quad(cv[id(i, j - 1, k - 1)], cv[id(i, j, k - 1)], cv[id(i, j, k)], cv[id(i, j - 1, k)], v1 < 0); }
+  for (let k = 1; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const v0 = F[id(i, j, k)], v1 = F[id(i, j + 1, k)];
+    if ((v0 < 0) !== (v1 < 0)) quad(cv[id(i - 1, j, k - 1)], cv[id(i - 1, j, k)], cv[id(i, j, k)], cv[id(i, j, k - 1)], v1 < 0); }
+  for (let k = 0; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const v0 = F[id(i, j, k)], v1 = F[id(i, j, k + 1)];
+    if ((v0 < 0) !== (v1 < 0)) quad(cv[id(i - 1, j - 1, k)], cv[id(i, j - 1, k)], cv[id(i, j, k)], cv[id(i - 1, j, k)], v1 < 0); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
+  return g;
+}
+// signed distances (metres): an ellipsoid (iq's bound), a capsule, smooth min / max
+const sdEll = (x, y, z, cx, cy, cz, rx, ry, rz) => { const px = (x - cx) / rx, py = (y - cy) / ry, pz = (z - cz) / rz, k0 = Math.hypot(px, py, pz), k1 = Math.hypot(px / rx, py / ry, pz / rz); return k0 * (k0 - 1) / (k1 || 1e-9); };
+const sdCap = (x, y, z, a, b, r) => { const px = x - a[0], py = y - a[1], pz = z - a[2], bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], t = clamp((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz), 0, 1); return Math.hypot(px - bx * t, py - by * t, pz - bz * t) - r; };
+const sdMin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+const sdMax = (a, b, k) => -sdMin(-a, -b, k);
+// SKULL (a human skull at real size: 18.5 cm long, 14 cm wide, 21 cm from the crown to the chin), face to +z: the vault
+// and the face as smooth-joined ellipsoids and capsules, the eye sockets, the pear-shaped nose hole and the temple
+// hollows cut out; the lower jaw a separate field (a plate along the jaw's arch, the two rising branches, the chin);
+// 14 teeth in each jaw along a parabolic arch. Meshed once (surface nets, about 100 ms) and kept.
+const SKL_ZONES = 'Zones colours: blue = the skull, red = the lower jaw, yellow = the teeth.';
+const SKL_DEF = { jaw: 'yes' };
+const SKL_PRESETS = [['Skull', {}], ['Skull without its jaw', { jaw: 'no' }]];
+const SKL_TABS = [{ id: 'shape', name: 'Skull', rows: [{ k: 'jaw', l: 'Lower jaw', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
+const sklWords = P => `A human skull${P.jaw === 'yes' ? ' with its lower jaw' : ' without its lower jaw'}: a rounded cranium, deep eye sockets under the brow, a pear-shaped nose opening, cheekbones and a row of teeth.`;
+// landmarks (an adult, metres): the brow's front (0, 0, 0.088), the crown 0.095 up, the back of the head z -0.102,
+// the bump at the back (inion) y -0.005, the eye sockets' centres (+-0.032, -0.028), the nose hole -0.034..-0.066,
+// the upper teeth's edge -0.098, the chin -0.132 (brow-to-chin 12 cm, 22.7 cm in all), cheek arches +-0.066, the jaw's
+// angles +-0.049 at z -0.01, its knuckles under the ear region. (One egg-shaped vault with a round base and the face
+// tucked under it read as an alien's head, sheet new_skl_v1.)
+function sklCranium(x, y, z) {
+  const ax = Math.abs(x);
+  let d = sdEll(x, y, z, 0, 0.022, -0.008, 0.07, 0.073, 0.094);                                    // the vault
+  d = sdMin(d, sdEll(x, y, z, 0, 0.035, -0.035, 0.071, 0.06, 0.07), 0.02);                           // wider at the back (the parietals)
+  // the lower sides and the back of the base stay WIDE (12 cm at the ears): an ellipsoid vault tapered there, so the
+  // cheek arches stood 3 cm off it like bars and the back view showed a gap under it (sheet new_skl_v2)
+  d = sdMin(d, sdEll(x, y, z, 0, -0.022, -0.035, 0.062, 0.042, 0.07), 0.02);
+  d = sdMax(d, (-0.0918 - y - 0.818 * z) / 1.292, 0.016);                                           // the base slopes from the inion (y -0.01) to the spine's hole (y -0.055)
+  d = sdMin(d, sdEll(x, y, z, 0, -0.052, 0.052, 0.046, 0.036, 0.032), 0.018);                         // the face (upper jaw and cheeks)
+  d = sdMin(d, sdEll(x, y, z, 0, -0.081, 0.045, 0.034, 0.0078, 0.034), 0.01);                        // the ridge that holds the upper teeth
+  d = sdMin(d, sdEll(ax, y, z, 0.048, -0.044, 0.06, 0.013, 0.014, 0.014), 0.018);                    // the cheekbones (bigger read as knobs)
+  d = sdMin(d, sdEll(ax, y, z, 0.055, -0.055, -0.035, 0.011, 0.016, 0.012), 0.014);                  // the mastoids
+  d = sdMin(d, sdEll(ax, y, z, 0.055, -0.04, -0.02, 0.013, 0.012, 0.016), 0.012);                    // the ear region (the jaw's knuckle sits under it)
+  d = sdMax(d, -sdEll(ax, y, z, 0.074, -0.02, 0.018, 0.016, 0.026, 0.03), 0.02);                     // the temple hollows (before the arches)
+  d = sdMin(d, sdCap(ax, y, z, [0.058, -0.043, 0.048], [0.064, -0.04, 0.0], 0.0058), 0.008);          // the cheek arches
+  d = sdMin(d, sdCap(ax, y, z, [0.064, -0.04, 0.0], [0.06, -0.037, -0.02], 0.0055), 0.008);
+  d = sdMin(d, sdCap(ax, y, z, [0, -0.004, 0.086], [0.046, 0.0, 0.07], 0.009), 0.012);                 // the brow ridge (from x 0: a gap at 0.01 left a groove in the middle)
+  d = sdMin(d, sdCap(x, y, z, [0, -0.012, 0.085], [0, -0.033, 0.094], 0.0065), 0.01);                  // the nose bones
+  d = sdMax(d, -sdEll(ax, y, z, 0.032, -0.028, 0.09, 0.019, 0.0172, 0.04), 0.006);                    // the eye sockets
+  d = sdMax(d, -sdMin(sdEll(x, y, z, 0, -0.052, 0.094, 0.0125, 0.016, 0.03), sdEll(x, y, z, 0, -0.038, 0.096, 0.0075, 0.011, 0.03), 0.008), 0.004);   // the nose hole
+  d = sdMax(d, -sdEll(ax, y, z, 0.068, -0.04, -0.032, 0.008, 0.0045, 0.0045), 0.003);                 // the ear holes
+  return d;
+}
+// the jaw's arch in x-z (x >= 0, mirrored): along the teeth (z = 0.075 - 60 x^2) to the molars, then out to the angle
+const SKL_JAW = (() => { const p = []; for (let i = 0; i <= 6; i++) { const x = 0.03 * i / 6; p.push([x, 0.075 - 60 * x * x]); } p.push([0.042, 0.0], [0.049, -0.01]); return p; })();
+function sklJaw(x, y, z) {
+  const ax = Math.abs(x); let dh = 1;
+  for (let i = 0; i < SKL_JAW.length - 1; i++) { const [x0, z0] = SKL_JAW[i], [x1, z1] = SKL_JAW[i + 1], bx = x1 - x0, bz = z1 - z0, t = clamp(((ax - x0) * bx + (z - z0) * bz) / (bx * bx + bz * bz), 0, 1); dh = Math.min(dh, Math.hypot(ax - x0 - bx * t, z - z0 - bz * t)); }
+  // the body: 9 mm thick at the teeth to 13 mm at the bottom edge, 4 mm rounded (a square 14 mm plate read as a box)
+  const f = Math.min(1, ax / 0.049), yt = -0.102 + 0.004 * f, yb = -0.132 + 0.012 * Math.pow(f, 1.5), dv = Math.max(yb - y, y - yt), qh = dh - (0.0005 + 0.002 * clamp((yt - y) / (yt - yb), 0, 1));
+  let d = Math.hypot(Math.max(qh, 0), Math.max(dv, 0)) + Math.min(Math.max(qh, dv), 0) - 0.004;
+  // each rising branch: a plate 3 cm wide, 12 mm thick, tilted back 14 degrees, from the angle up to y -0.064; above
+  // it the neck up into the knuckle and the front point, the notch left open between them (a notch CUT into a thin
+  // plate came out ragged on the 3 mm grid, close-up skl_cu3)
+  const py = y + 0.088, pz = z - 0.004, u = 0.97 * py - 0.24 * pz, v = 0.24 * py + 0.97 * pz, qx = Math.abs(ax - 0.049) - 0.0015, qu = Math.abs(u) - 0.027, qv = Math.abs(v) - 0.0105;
+  const ram = Math.hypot(Math.max(qx, 0), Math.max(qu, 0), Math.max(qv, 0)) + Math.min(Math.max(qx, qu, qv), 0) - 0.0045;
+  d = sdMin(d, ram, 0.012);
+  d = sdMin(d, sdCap(ax, y, z, [0.049, -0.066, -0.015], [0.051, -0.054, -0.021], 0.0045), 0.006);     // the neck
+  d = sdMin(d, sdCap(ax, y, z, [0.049, -0.068, 0.006], [0.048, -0.055, 0.012], 0.0038), 0.006);       // the front point
+  d = sdMin(d, sdEll(ax, y, z, 0.051, -0.053, -0.021, 0.011, 0.006, 0.0065), 0.006);                 // the knuckle
+  d = sdMin(d, sdEll(x, y, z, 0, -0.125, 0.076, 0.014, 0.008, 0.0045), 0.01);                        // the chin (a bigger one read as a bulb)
+  return d;
+}
+// teeth: crowns along z = z0 - a x^2 (widths in mm from the middle out: incisors, canine, premolars, molars)
+function sklTeeth(upper) {
+  const W = [8.5, 6.5, 7.5, 7, 7, 10, 10], H = upper ? [10, 9, 10, 8, 8, 7, 7] : [9, 9, 10, 8, 8, 7, 7], z0 = upper ? 0.078 : 0.074, a = upper ? 58 : 60, yR = upper ? -0.088 : -0.1015, geos = [];   // the upper front teeth 1.5 mm over the lower, in front
+  const arcX = s => { let x = s; for (let i = 0; i < 8; i++) { const u = 2 * a * x; x -= (sklArc(x, a) - s) / Math.sqrt(1 + u * u); } return x; };   // Newton: the x at arc length s
+  for (const sg of [-1, 1]) { let s = 0;
+    W.forEach((w, i) => { const sm = s + w / 2000, x = arcX(sm), zt = z0 - a * x * x, ang = Math.atan(2 * a * x), h = H[i] / 1000, dep = (i < 3 ? 6 : 9) / 1000;
+      const t = new THREE.SphereGeometry(1, 14, 10).scale(w / 2000 * 0.92, h / 2, dep / 2);
+      t.rotateY(sg * ang); t.translate(sg * x, yR + (upper ? -h / 2 + 0.002 : h / 2 - 0.002), zt); geos.push(t); s += w / 1000; }); }
+  return tcMerge(geos);
+}
+function sklArc(x, a) { const u = 2 * a * x; return (u * Math.sqrt(1 + u * u) + Math.asinh(u)) / (4 * a); }   // arc length of z = a x^2 from 0 to x
+// the pitch (about x) at which the parts rest steadily on their lowest points: the centre of the points (a shell, so
+// the mean of its vertices) must lie between the front-most and back-most points within 2 mm of the floor, 5 mm in;
+// the steady pitch nearest level (a skull without its jaw rests on its teeth and the base, tilted)
+function sklSettle(geos) {
+  const P = []; for (const g of geos) { const a = g.attributes.position.array; for (let i = 0; i < a.length; i += 3) P.push(a[i + 1], a[i + 2]); }
+  let cy = 0, cz = 0; const n = P.length / 2; for (let i = 0; i < P.length; i += 2) { cy += P[i]; cz += P[i + 1]; } cy /= n; cz /= n;
+  let best = 0, bestAbs = Infinity;
+  for (let dg = -40; dg <= 40; dg += 0.5) { const t = deg(dg), c = Math.cos(t), s = Math.sin(t); let mn = Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let i = 0; i < P.length; i += 2) mn = Math.min(mn, P[i] * c - P[i + 1] * s);
+    for (let i = 0; i < P.length; i += 2) if (P[i] * c - P[i + 1] * s < mn + 0.002) { const zz = P[i] * s + P[i + 1] * c; z0 = Math.min(z0, zz); z1 = Math.max(z1, zz); }
+    const zc = cy * s + cz * c; if (zc > z0 + 0.005 && zc < z1 - 0.005 && Math.abs(dg) < bestAbs) { bestAbs = Math.abs(dg); best = t; } }
+  return best;
+}
+const SKL_GEO = {};
+function skullMesh(P) {
+  const g = new THREE.Group(), jaw = P.jaw === 'yes';
+  // meshed once (3 mm cost 290 ms, 3.5 mm about 200: the one wait when a skull is first added; every later build is a copy)
+  if (!SKL_GEO.cr) { SKL_GEO.cr = sdNets(sklCranium, [-0.084, -0.1, -0.112], [0.084, 0.104, 0.108], 0.0035);
+    SKL_GEO.jaw = sdNets(sklJaw, [-0.066, -0.142, -0.032], [0.066, -0.038, 0.094], 0.003); SKL_GEO.up = sklTeeth(true); SKL_GEO.lo = sklTeeth(false); SKL_GEO.tilt = {}; }
+  if (SKL_GEO.tilt[jaw] === undefined) SKL_GEO.tilt[jaw] = sklSettle(jaw ? [SKL_GEO.cr, SKL_GEO.up, SKL_GEO.jaw, SKL_GEO.lo] : [SKL_GEO.cr, SKL_GEO.up]);
+  const part = (geo, zone) => { const m = tagMesh(geo.clone(), zone); m.userData.noSoft = true; g.add(m); };
+  part(SKL_GEO.cr, 'glass'); part(SKL_GEO.up, 'label');
+  if (jaw) { part(SKL_GEO.jaw, 'cap'); part(SKL_GEO.lo, 'label'); }
+  g.rotation.x = SKL_GEO.tilt[jaw];
   return centreGroup(new THREE.Group().add(g));
 }
 function sandwichMesh(P) {
@@ -17712,6 +17853,7 @@ const PROPS = {
   guitar: Object.assign(mkShape('guitar', GT_DEF, GT_PRESETS, GT_TABS, guitarMesh, meshExtent(guitarMesh), guitarWords, () => false, MUS_ZONES), { view: [25, 50] }),
   accordion: Object.assign(mkShape('accordion', ACC_DEF, ACC_PRESETS, ACC_TABS, accordionMesh, meshExtent(accordionMesh), accWords, () => false, ACC_ZONES), { view: [26, 12] }),
   saxophone: Object.assign(mkShape('saxophone', SAX_DEF, SAX_PRESETS, SAX_TABS, saxophoneMesh, meshExtent(saxophoneMesh), saxWords, () => false, SAX_ZONES), { view: [24, 8] }),
+  skull: Object.assign(mkShape('skull', SKL_DEF, SKL_PRESETS, SKL_TABS, skullMesh, meshExtent(skullMesh), sklWords, () => false, SKL_ZONES), { view: [32, 10] }),
   ukulele: Object.assign(mkShape('ukulele', UKE_DEF, UKE_PRESETS, UKE_TABS, ukuleleMesh, meshExtent(ukuleleMesh), ukeWords, () => false, UKE_ZONES), { view: [25, 50] }),
   compass: Object.assign(mkShape('compass', CMP_DEF, CMP_PRESETS, CMP_TABS, compassMesh, meshExtent(compassMesh), cmpWords, cmpOff, CMP_ZONES), { view: [30, 42] }),
   mic: mkShape('microphone', MC_DEF, MC_PRESETS, MC_TABS, micMesh, meshExtent(micMesh), micWords, () => false, MUS_ZONES),
@@ -18106,6 +18248,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   tshirt: 'shirt shirts tshirt tee clothes clothing folded laundry fashion cotton wardrobe shop',
   accordion: 'accordion accordions squeezebox bellows piano keys music instrument folk',
   saxophone: 'saxophone saxophones sax alto tenor jazz brass woodwind horn music instrument band stand',
+  skull: 'skull skulls skeleton bone bones head cranium jaw teeth halloween pirate spooky anatomy still life memento mori',
   shower: 'shower showers outdoor pool beach rain head shower head stainless steel post column foot wash tap garden deck bathroom' };
 TAGS.cookie += ' dessert'; TAGS.chocolate += ' dessert'; TAGS.wallet += ' money cash'; TAGS.vinyl += ' retro vintage';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
@@ -18226,7 +18369,7 @@ const CATS = [
   { id: 'piano', grp: 'story', name: 'Piano & strings', note: 'Upright and grand piano with 88 true keys, piano bench, violin / viola / cello with a bow, music stand, metronome.', props: [
     ['piano', 'Piano', 'live'], ['pianobench', 'Piano bench', 'live'], ['violin', 'Violin', 'live'], ['musicstand', 'Music stand', 'live'], ['metronome', 'Metronome', 'live']] },
   { id: 'holiday', grp: 'story', name: 'Holidays', note: 'Christmas tree, snowman, pumpkin, wreath and Easter basket at real sizes.', props: [
-    ['xmastree', 'Christmas tree', 'live'], ['snowman', 'Snowman', 'live'], ['pumpkin', 'Pumpkin', 'live'], ['wreath', 'Wreath', 'live'], ['easter', 'Easter basket', 'live']] },
+    ['xmastree', 'Christmas tree', 'live'], ['snowman', 'Snowman', 'live'], ['pumpkin', 'Pumpkin', 'live'], ['skull', 'Skull', 'live'], ['wreath', 'Wreath', 'live'], ['easter', 'Easter basket', 'live']] },
   { id: 'boats', grp: 'story', name: 'Boats & nautical', note: 'Rowing boat and canoe on trestles, sailing dinghy, life ring, anchor and ship wheel at real sizes.', props: [
     ['boat', 'Boat', 'live'], ['sailboat', 'Sailing dinghy', 'live'], ['lifering', 'Life ring', 'live'], ['anchor', 'Anchor', 'live'], ['shipwheel', 'Ship wheel', 'live']] },
   { id: 'lab', grp: 'story', name: 'Science lab', note: 'A microscope, test tubes in a rack, flasks and a beaker, a Bunsen burner under a tripod and a brass armillary sphere.', props: [
