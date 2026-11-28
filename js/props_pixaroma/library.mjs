@@ -11753,7 +11753,7 @@ function cassetteMesh(P) {
     for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; parts.foot.push(new THREE.BoxGeometry(1.5, 8.8, 1.2).translate(3.95, 6, 0).rotateY(a).translate(x, 0, -wz)); } }   // its six drive teeth, 0.2 mm into it
   parts.liquid.push(new THREE.BoxGeometry(76, 3.8, 0.3).translate(0, 6, 28.6));   // the tape along the opening, its ends behind the short walls
   for (const [x, z] of [[-45.5, -26.5], [45.5, -26.5], [-45.5, 26.5], [45.5, 26.5], [0, 26.5]]) parts.foot.push(new THREE.CylinderGeometry(1.6, 1.6, 0.6, 16).translate(x, 12.1, z));   // the screw heads, 0.2 mm in
-  parts.label.push(new THREE.BoxGeometry(90, 0.4, 18).translate(0, 12.1, -20));   // the label, from 2.9 to 20.9 mm in from the label edge, clear of the window's rim (from 21.9)
+  parts.label.push(new THREE.BoxGeometry(86, 0.4, 18).translate(0, 12.1, -20));   // the label, from 2.9 to 20.9 mm in from the label edge, clear of the window's rim (from 21.9); 86 wide = 0.9 mm clear of the corner screws (from x +-43.9)
   // moulded rims round the window and the hub holes, 0.6 mm proud (in grey clay the tape inside had the shell's shade:
   // without them the window and holes barely read)
   { const fr = pkRR(23, 16, 4.5); fr.holes.push(off(pkRR(20, 13, 3), 0, 0)); parts.cap.push(flat(fr, 11.9, 0.7).translate(0, 0, -wz)); }
