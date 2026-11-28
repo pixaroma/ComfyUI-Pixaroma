@@ -9902,6 +9902,54 @@ function trampMesh(P) {
     for (let j = 1; j <= 4; j++) ring(R + 0.012, 0.0035, H + j * 0.35, 'glass'); }   // and rings
   return centreGroup(new THREE.Group().add(g));
 }
+// CAR (REAL sizes: a sedan 4.7 m long, a hatchback 4.1 m, an SUV 4.7 m and 1.8 m tall, a taxi = the sedan + its roof
+// sign; nose toward +x): the body = a loft of rounded-rectangle sections along x (its top follows a side profile, its
+// ends rounded closed over 5 cm), the glass cabin = a narrower loft, a body-colour roof shell over the cabin top, A / B
+// / C pillars as rods, dark half-disc wheel arches through the body, wheels standing 1 cm proud of its sides (tyre,
+// rim, hub), headlights, grille, tail lights, mirrors
+const CAR_ZONES = 'Zones colours: red = the body, blue = the windows, green = the tyres, wheel arches and grille, yellow = the rims, headlights and the taxi sign, purple = the tail lights.';
+const CAR_DEF = { kind: 'sedan' };
+const CAR_PRESETS = [['Car (sedan)', {}], ['Hatchback', { kind: 'hatch' }], ['SUV', { kind: 'suv' }], ['Taxi', { kind: 'taxi' }]];
+const CAR_TABS = [{ id: 'shape', name: 'Car', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['sedan', 'Sedan'], ['hatch', 'Hatchback'], ['suv', 'SUV'], ['taxi', 'Taxi (sedan + sign)']] }] }];
+const carWords = P => ({ hatch: 'A small hatchback car', suv: 'A tall SUV car with a long roof', taxi: 'A taxi car with a sign on its roof' }[P.kind] || 'A four-door sedan car') + ': a smooth body, windows all round, four wheels with rims, headlights and tail lights.';
+const CAR_SPEC = {
+  sedan: { L: 4.7, hw: 0.9, yb: 0.32, r: 0.32, ax: [1.45, -1.35], bx: -0.25, ly: 0.72, body: [[-2.35, 0.72], [-2.2, 0.95], [-1.6, 1.0], [0.95, 0.98], [1.1, 0.95], [2.1, 0.86], [2.35, 0.62]], cab: [[-1.62, 0.98], [-0.85, 1.42], [0.3, 1.44], [1.0, 0.97]] },
+  hatch: { L: 4.1, hw: 0.88, yb: 0.3, r: 0.31, ax: [1.27, -1.28], bx: -0.45, ly: 0.7, body: [[-2.05, 0.75], [-1.98, 1.0], [-1.9, 1.02], [0.75, 0.97], [0.9, 0.94], [1.8, 0.86], [2.05, 0.62]], cab: [[-1.95, 1.02], [-1.75, 1.42], [0.1, 1.46], [0.8, 0.96]] },
+  suv: { L: 4.7, hw: 0.95, yb: 0.45, r: 0.38, ax: [1.42, -1.38], bx: -0.6, ly: 0.88, body: [[-2.35, 0.9], [-2.25, 1.15], [-2.15, 1.17], [0.9, 1.14], [1.05, 1.1], [2.1, 1.02], [2.35, 0.78]], cab: [[-2.15, 1.17], [-2.0, 1.72], [0.25, 1.76], [0.95, 1.13]] } };
+function carMesh(P) {
+  const S = CAR_SPEC[P.kind === 'taxi' ? 'sedan' : P.kind] || CAR_SPEC.sedan, g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const { L, hw, yb, r, cab } = S, hwc = hw - 0.1;
+  const PL = (pts, x) => { if (x <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], u = (x - x0) / (x1 - x0); return y0 + (y1 - y0) * u * u * (3 - 2 * u); } return pts[pts.length - 1][1]; };
+  const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
+  const rod = (a, b, rr, zone) => { const d = b.clone().sub(a), c = new THREE.CylinderGeometry(rr, rr, d.length(), 12); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.clone().normalize())); c.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); add(tagMesh(c, zone)); };
+  add(ofLoft(80, t => { const x = -L / 2 + L * t, e = end(t, 0.012, 0.012), yt = PL(S.body, x), h = (yt - yb) * (1 - e) * 0.5; return [x, hw * (0.86 + 0.14 * end(t, 0.06, 0.06)) * e, yb + h, yt - h, 0.14]; }, COL.cap, 48));   // the body
+  const c0 = cab[0][0], c1 = cab[cab.length - 1][0], belt = Math.min(cab[0][1], cab[cab.length - 1][1]);
+  add(ofLoft(60, t => { const x = c0 + (c1 - c0) * t, e = end(t, 0.01, 0.01), yt = PL(cab, x), y0 = belt - 0.08, h = (yt - y0) * (1 - e) * 0.5; return [x, hwc * e, y0 + h, yt - h, 0.18]; }, COL.glass, 48));   // the glass cabin
+  const r0 = cab[1][0] + 0.03, r1 = cab[2][0] - 0.02;
+  add(ofLoft(40, t => { const x = r0 + (r1 - r0) * t, e = end(t, 0.08, 0.08), yt = PL(cab, x); return [x, (hwc + 0.015) * (0.9 + 0.1 * e), yt - 0.05 * e - 0.005, yt + 0.025 * e, 0.1]; }, COL.cap, 40));   // the roof shell
+  for (const s of [-1, 1]) { const z = s * (hwc + 0.005);
+    // the pillars end 6-7 cm under the roof line, a little in, under the roof shell (to the line itself, their tops
+    // stuck out of the cabin's rounded corners like antennas)
+    rod(V3(c1 - 0.02, cab[cab.length - 1][1] + 0.01, z), V3(cab[2][0] + 0.02, cab[2][1] - 0.06, z * 0.975), 0.045, 'cap');   // A pillar
+    rod(V3(c0 + 0.02, cab[0][1] + 0.01, z), V3(cab[1][0] - 0.02, cab[1][1] - 0.07, z * 0.97), 0.07, 'cap');   // C pillar
+    rod(V3(S.bx, belt, z), V3(S.bx, PL(cab, S.bx) - 0.06, z * 0.975), 0.045, 'cap');   // B pillar
+    add(sfBox(0.1, 0.11, 0.16, c1 - 0.12, belt - 0.07, s * (hw + 0.02), 'cap', 0.03));   // a mirror, gripping the body's top corner (at belt + 0.02 it floated over the body)
+    // the lights: small, in from the corners and low on the face (the nose rounds over its last 5 cm: wide boxes at the
+    // corners stuck out as tabs)
+    // their height from the body's own top there (the nose slopes down to its tip: at a fixed height they floated over it)
+    add(sfBox(0.08, 0.09, 0.26, L / 2 - 0.04, PL(S.body, L / 2 - 0.06) - 0.12, s * (hw - 0.36), 'label', 0.025));   // a headlight
+    add(sfBox(0.08, 0.1, 0.3, -L / 2 + 0.04, PL(S.body, -L / 2 + 0.06) - 0.14, s * (hw - 0.34), 'liquid', 0.025)); }   // a tail light
+  add(sfBox(0.1, 0.16, 0.7, L / 2 - 0.04, S.ly - 0.2, 0, 'foot', 0.03));   // the grille
+  for (const ax of S.ax) { add(tagMesh(new THREE.CylinderGeometry(r + 0.05, r + 0.05, 2 * hw + 0.01, 32, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2).translate(ax, r, 0), 'foot'));   // the arch (top half)
+    for (const s of [-1, 1]) { const z = s * (hw - 0.098);
+      add(tagMesh(new THREE.CylinderGeometry(r, r, 0.22, 32).rotateX(Math.PI / 2).translate(ax, r, z), 'foot'));   // tyre
+      add(tagMesh(new THREE.CylinderGeometry(r * 0.6, r * 0.6, 0.226, 24).rotateX(Math.PI / 2).translate(ax, r, z), 'label'));   // rim
+      add(tagMesh(new THREE.CylinderGeometry(0.06, 0.06, 0.236, 12).rotateX(Math.PI / 2).translate(ax, r, z), 'label')); } }   // hub
+  if (P.kind === 'taxi') { const xm = (cab[1][0] + cab[2][0]) / 2; add(sfBox(0.28, 0.13, 0.55, xm, PL(cab, xm) + 0.01, 0, 'label', 0.04)); }   // the taxi sign
+  if (P.kind === 'suv') for (const s of [-1, 1]) { const z = s * (hwc - 0.1), xa = cab[1][0] + 0.12, xb = cab[2][0] - 0.06, ry = Math.max(PL(cab, xa), PL(cab, xb)) + 0.07;   // roof rails (the SUV read like the hatchback)
+    rod(V3(xa, ry, z), V3(xb, ry, z), 0.022, 'label'); for (const x of [xa, xb]) rod(V3(x, PL(cab, x) - 0.01, z), V3(x, ry, z), 0.02, 'label'); }
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -22758,6 +22806,7 @@ const PROPS = {
   bricks: mkShape('toy bricks', BRICKS_DEF, BRICKS_PRESETS, BRICKS_TABS, bricksMesh, meshExtent(bricksMesh), bricksWords, () => false, BRICKS_ZONES),
   birdhouse: mkShape('birdhouse', BIRDH_DEF, BIRDH_PRESETS, BIRDH_TABS, birdhMesh, meshExtent(birdhMesh), birdhWords, () => false, BIRDH_ZONES),
   trampoline: mkShape('trampoline', TRAMP_DEF, TRAMP_PRESETS, TRAMP_TABS, trampMesh, meshExtent(trampMesh), trampWords, () => false, TRAMP_ZONES),
+  car: mkShape('car', CAR_DEF, CAR_PRESETS, CAR_TABS, carMesh, meshExtent(carMesh), carWords, () => false, CAR_ZONES),
   gnome: Object.assign(mkShape('garden gnome', GNOME_DEF, GNOME_PRESETS, GNOME_TABS, gnomeMesh, meshExtent(gnomeMesh), gnomeWords, () => false, GNOME_ZONES), { view: [35, 12] }),
   paperstack: mkShape('paper stack', PAP_DEF, PAP_PRESETS, PAP_TABS, paperStackMesh, meshExtent(paperStackMesh), paperStackWords, () => false, OFFICE_ZONES),
   racket: Object.assign(mkShape('racket', RKT_DEF, RKT_PRESETS, RKT_TABS, racketMesh, meshExtent(racketMesh), racketWords, () => false, SPORT_ZONES), { view: [20, 55] }),
@@ -23174,6 +23223,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   birdhouse: 'birdhouse bird house nest box nesting garden wooden post bird feeder',
   gnome: 'gnome garden gnome dwarf statue figurine beard pointed hat lawn ornament',
   trampoline: 'trampoline jumping bounce garden backyard safety net springs mini fitness rebounder kids',
+  car: 'car cars automobile vehicle sedan hatchback suv taxi cab road street traffic parking',
   sloth: 'sloth hanging branch upside down slow lazy rainforest jungle claws cute animal figurine stand',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
@@ -23310,7 +23360,7 @@ const CATS = [
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
     ['canyon', 'Canyon', 'test'], ['corridor', 'Corridor', 'test'], ['ftower', 'Tower', 'test'], ['plateau', 'Plateau', 'test']] },
   { id: 'wheels', grp: 'story', name: 'Wheels & travel', note: 'Bicycle, suitcase, kick scooter and shopping cart at real sizes.', props: [
-    ['bicycle', 'Bicycle', 'live'], ['suitcase', 'Suitcase', 'live'], ['scooter', 'Kick scooter', 'live'], ['moto', 'Motorcycle', 'live'], ['heli', 'Helicopter', 'live'], ['cart', 'Shopping cart', 'live']] },
+    ['bicycle', 'Bicycle', 'live'], ['suitcase', 'Suitcase', 'live'], ['scooter', 'Kick scooter', 'live'], ['moto', 'Motorcycle', 'live'], ['car', 'Car', 'live'], ['heli', 'Helicopter', 'live'], ['cart', 'Shopping cart', 'live']] },
   { id: 'camping', grp: 'story', name: 'Camping', note: 'Tent, campfire, sleeping bag, camp chair and hiking backpack at real sizes.', props: [
     ['tent', 'Tent', 'live'], ['campfire', 'Campfire', 'live'], ['sleepingbag', 'Sleeping bag', 'live'], ['campchair', 'Camp chair', 'live'], ['backpack', 'Backpack', 'live'], ['compass', 'Compass', 'live']] },
   { id: 'sport', grp: 'story', name: 'Sports gear', note: 'Rackets, baseball bat, golf club, bike helmet and yoga mat at real sizes, lying as they would.', props: [
