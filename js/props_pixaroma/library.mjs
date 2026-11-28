@@ -10620,6 +10620,28 @@ function gramMesh() {
   tube([0.19, 0.048, 0.04], [0.222, 0.048, 0.04], 0.008, 'foot');   // its knob, from inside the arm
   return centreGroup(new THREE.Group().add(g));
 }
+// BIRDBATH (REAL size, a stone garden birdbath 69 cm tall: a round foot, a turned column, a shallow bowl 62 cm across
+// with water in it; optionally a small bird perched on the rim)
+const BB_ZONES = 'Zones colours: red = the stone, blue = the water, yellow = the bird, purple = its beak and legs.';
+const BB_DEF = { bird: 'no' };
+const BB_PRESETS = [['Birdbath', {}], ['Birdbath with a bird', { bird: 'yes' }]];
+const BB_TABS = [{ id: 'shape', name: 'Birdbath', rows: [{ k: 'bird', l: 'Bird', type: 'choice', opts: [['no', 'None'], ['yes', 'On the rim']] }] }];
+const bbWords = P => `A stone garden birdbath: a pedestal on a round foot holding a shallow bowl of water${P.bird === 'yes' ? ', a small bird perched on the rim' : ''}.`;
+function bbMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  const lathe = (pts, zone, seg) => add(tagMesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(Math.max(r, 0.001), y)), seg || 64), zone));
+  lathe([[0, 0], [0.2, 0], [0.2, 0.05], [0.15, 0.08], [0.1, 0.12], [0.07, 0.2], [0.06, 0.4], [0.08, 0.5], [0.12, 0.56], [0, 0.56]], 'cap');   // the foot and column, its top inside the bowl
+  lathe([[0, 0.54], [0.1, 0.54], [0.25, 0.6], [0.3, 0.64], [0.31, 0.66], [0.31, 0.68], [0.29, 0.685], [0.25, 0.66], [0.1, 0.625], [0, 0.62]], 'cap', 80);   // the bowl
+  add(tagMesh(new THREE.CylinderGeometry(0.235, 0.235, 0.02, 64).translate(0, 0.645, 0), 'glass'));   // the water (top 0.655), its top face's edge inside the sloped inner wall (at r 0.235 the wall is at 0.6565)
+  if (P.bird === 'yes') {   // a small bird on the rim at x 0.3, facing -z along the rim
+    add(tagMesh(new THREE.SphereGeometry(0.035, 24, 16).scale(1, 1, 1.5).translate(0.3, 0.72, 0), 'label'));   // its body (bottom 0.685)
+    add(tagMesh(new THREE.SphereGeometry(0.022, 20, 14).translate(0.3, 0.755, -0.04), 'label'));   // its head, into the body
+    add(tagMesh(new THREE.ConeGeometry(0.006, 0.02, 10).rotateX(-Math.PI / 2).translate(0.3, 0.755, -0.066), 'liquid'));   // its beak, the base inside the head
+    add(tagMesh(new THREE.BoxGeometry(0.03, 0.006, 0.05).rotateX(-0.35).translate(0.3, 0.73, 0.065), 'label'));   // its tail, tilted up, the front end inside the body
+    for (const x of [0.295, 0.305]) add(tagMesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.019, 8).translate(x, 0.6855, 0), 'liquid'));   // its legs, from inside the rim into the body
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -23593,6 +23615,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  birdbath: mkShape('birdbath', BB_DEF, BB_PRESETS, BB_TABS, bbMesh, meshExtent(bbMesh), bbWords, () => false, BB_ZONES),
   gramophone: mkShape('gramophone', GRAM_DEF, GRAM_PRESETS, GRAM_TABS, gramMesh, meshExtent(gramMesh), gramWords, () => false, GRAM_ZONES),
   binoculars: mkShape('binoculars', BINO_DEF, BINO_PRESETS, BINO_TABS, binoMesh, meshExtent(binoMesh), binoWords, () => false, BINO_ZONES),
   dollhouse: mkShape('dollhouse', DOLL_DEF, DOLL_PRESETS, DOLL_TABS, dollMesh, meshExtent(dollMesh), dollWords, () => false, DOLL_ZONES),
@@ -24036,6 +24059,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  birdbath: 'birdbath bird bath garden stone pedestal bowl water yard ornament bird',
   gramophone: 'gramophone phonograph victrola horn record player antique vintage old music wind-up crank',
   binoculars: 'binoculars field glasses binocular optics birdwatching safari explorer lenses spyglass',
   dollhouse: 'dollhouse doll house dolls toy house miniature rooms playhouse kids',
@@ -24180,7 +24204,7 @@ const CATS = [
     ['arches', 'Arches', 'test'], ['stairs', 'Spiral stairs', 'test'], ['column', 'Column', 'live'], ['door', 'Door', 'live'],
     ['window', 'Window', 'live'], ['room', 'Room', 'live'], ['tower', 'Tower', 'live'], ['bridge', 'Bridge', 'live']] },
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
-    ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live'], ['trashcan', 'Trash can', 'live'], ['birdhouse', 'Birdhouse', 'live'], ['gnome', 'Garden gnome', 'live'], ['trampoline', 'Trampoline', 'live'], ['hammock', 'Hammock', 'live'], ['fountain', 'Fountain', 'live']] },
+    ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live'], ['trashcan', 'Trash can', 'live'], ['birdhouse', 'Birdhouse', 'live'], ['gnome', 'Garden gnome', 'live'], ['trampoline', 'Trampoline', 'live'], ['hammock', 'Hammock', 'live'], ['fountain', 'Fountain', 'live'], ['birdbath', 'Birdbath', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
     ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live'], ['kangaroo', 'Kangaroo', 'live'], ['mallard', 'Duck', 'live'], ['lizard', 'Lizard', 'live'], ['eagle', 'Eagle', 'live'], ['dragon', 'Dragon', 'live'], ['fish', 'Fish', 'live'], ['seal', 'Seal', 'live'], ['llama', 'Llama', 'live'], ['raccoon', 'Raccoon', 'live'], ['peacock', 'Peacock', 'live'], ['pelican', 'Pelican', 'live'], ['toucan', 'Toucan', 'live'], ['otter', 'Otter', 'live'], ['beaver', 'Beaver', 'live'], ['moose', 'Moose', 'live'], ['bison', 'Bison', 'live'], ['hamster', 'Hamster', 'live'], ['chameleon', 'Chameleon', 'live'], ['mole', 'Mole', 'live'], ['dragonfly', 'Dragonfly', 'live'], ['gorilla', 'Gorilla', 'live'], ['sloth', 'Sloth', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
