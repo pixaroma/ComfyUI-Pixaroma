@@ -11484,6 +11484,34 @@ function dumpsterMesh(P) {
     add(tagMesh(tcMerge(bags), 'liquid')); }   // trash bags on the bottom (1 cm into it), clear of the side and back plates
   return centreGroup(new THREE.Group().add(g));
 }
+// PENCIL SHARPENER (REAL size: a metal hand sharpener 25 mm long, 13 mm tall, 9 mm wide, an 8 mm hole; the double one
+// adds an 11 mm hole for thick pencils): the block is its cross-section (a rounded rectangle with the round hole(s))
+// extruded along x, the far end closed so the hole reads deep, a steel blade screwed on top over each hole; optionally
+// a used hexagonal pencil pushed in (its corners 0.1 mm into the hole's wall)
+const SHRP_ZONES = 'Zones colours: red = the body, blue = the blade and screw, yellow = the pencil, green = its ferrule and eraser.';
+const SHRP_DEF = { holes: '1', pencil: 'no' };
+const SHRP_PRESETS = [['Pencil sharpener', {}], ['Sharpener with a pencil', { pencil: 'yes' }], ['Double sharpener', { holes: '2' }]];
+const SHRP_TABS = [{ id: 'shape', name: 'Sharpener', rows: [{ k: 'holes', l: 'Holes', type: 'choice', opts: [['1', 'One'], ['2', 'Two']] }, { k: 'pencil', l: 'Pencil', type: 'choice', opts: [['no', 'None'], ['yes', 'In the hole']] }] }];
+const sharpenerWords = P => `A small metal pencil sharpener${P.holes === '2' ? ' with two holes, a small and a large one' : ''}, a steel blade screwed on top${P.pencil === 'yes' ? ', a used yellow pencil pushed into it' : ''}.`;
+function sharpenerMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, two = P.holes === '2', L = 0.025, H = two ? 0.017 : 0.013, Wd = two ? 0.03 : 0.014, b = 0.0008;
+  const hs = two ? [[-0.0075, 0.0042], [0.0065, 0.0055]] : [[0, 0.0042]], hy = 0;   // [z centre, radius] of each hole: walls 2.3 mm or more, 2.7 mm between the two
+  const sh = pkRR(Wd - 2 * b, H - 2 * b, 0.0012); for (const [z, r] of hs) sh.holes.push(new THREE.Path().absarc(z, hy, r + b, 0, 2 * Math.PI, true));
+  const body = new THREE.ExtrudeGeometry(sh, { depth: L - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 16 });
+  body.rotateY(Math.PI / 2).translate(-L / 2 + b, H / 2, 0); add(tagMesh(body, 'cap'));   // the cross-section's x -> world -z, its y up; extruded along +x
+  add(sfBox(0.002, H - 0.002, Wd - 0.002, L / 2 - 0.0012, 0.001, 0, 'cap', 0.0004));   // the far end, closed (its plate 0.8 mm into the walls)
+  for (let i = 0; i < 5; i++) for (const s of [-1, 1]) add(sfBox(0.0008, H - 0.005, 0.0008, -0.004 + i * 0.0025, 0.0025, s * (Wd / 2 + 0.0002), 'cap', 0.0003));   // grip ribs on both sides, 0.2 mm into the wall
+  for (const [z, r] of hs) { const D = L - 0.003, V2 = (a, c) => new THREE.Vector2(a, c);   // the cone inside the hole, 1 mm in from the mouth to the closed end (11 degrees, a pencil's point)
+    add(tagMesh(new THREE.LatheGeometry([V2(0.0005, D), V2(r, 0), V2(r + 0.0002, 0), V2(r + 0.0002, D), V2(0.0005, D)], 28).rotateZ(-Math.PI / 2).translate(-L / 2 + 0.001, H / 2 + hy, -z), 'cap')); }
+  for (const [z, r] of hs) { const bw = 2 * r + 0.002; add(sfBox(L * 0.8, 0.0006, bw, -0.001, H - 0.0002, -z, 'glass', 0.0002));   // the blade over the hole, 0.2 mm into the top
+    add(tagMesh(new THREE.CylinderGeometry(0.0017, 0.0017, 0.001, 16).translate(0.004, H + 0.0008, -z), 'glass')); }   // its screw head
+  if (P.pencil === 'yes') { const [z, r] = hs[0], pr = r + 0.0001, x0 = -L / 2 + 0.001, x1 = -L / 2 - 0.075, pc = new THREE.Vector3(0, H / 2 + hy, -z);
+    const rod = (a, c, rad, seg, zone) => tagMesh(new THREE.CylinderGeometry(rad, rad, Math.abs(a - c), seg).rotateZ(Math.PI / 2).translate((a + c) / 2, pc.y, pc.z), zone);
+    add(rod(x0, x1, pr, 6, 'label'));   // a used pencil (its 7.5 cm out), hexagonal, its corners 0.1 mm into the hole's wall, up to the cone's mouth
+    const tl = (r - 0.0004) / r * (L - 0.003); add(tagMesh(new THREE.CylinderGeometry(0.00008, r - 0.0004, tl, 20).rotateZ(-Math.PI / 2).translate(x0 + tl / 2, pc.y, pc.z), 'label'));   // its sharpened point (the tip deep), just inside the cone
+    add(rod(x1 + 0.0005, x1 - 0.008, 0.004, 20, 'foot')); add(rod(x1 - 0.0075, x1 - 0.015, 0.0035, 20, 'foot')); }   // its ferrule and eraser
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -24450,6 +24478,7 @@ const PROPS = {
   radiator: mkShape('radiator', RADR_DEF, RADR_PRESETS, RADR_TABS, radiatorMesh, meshExtent(radiatorMesh), radiatorWords, () => false, RADR_ZONES),
   bbq: mkShape('kettle grill', BBQ_DEF, BBQ_PRESETS, BBQ_TABS, bbqMesh, meshExtent(bbqMesh), bbqWords, () => false, BBQ_ZONES),
   dumpster: mkShape('dumpster', DMP_DEF, DMP_PRESETS, DMP_TABS, dumpsterMesh, meshExtent(dumpsterMesh), dumpsterWords, () => false, DMP_ZONES),
+  sharpener: mkShape('pencil sharpener', SHRP_DEF, SHRP_PRESETS, SHRP_TABS, sharpenerMesh, meshExtent(sharpenerMesh), sharpenerWords, () => false, SHRP_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25011,6 +25040,7 @@ TAGS.candle = 'candlestick candle holder taper wax flame'; TAGS.dressform = 'man
 TAGS.radiator = 'radiator heater heating cast iron column panel victorian warm home interior';
 TAGS.bbq = 'barbecue bbq grill kettle charcoal coals garden patio cookout summer';
 TAGS.dumpster = 'dumpster skip bin waste container trash garbage rubbish alley street industrial';
+TAGS.sharpener = 'pencil sharpener school desk stationery blade shavings office';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -25057,7 +25087,7 @@ const CATS = [
     ['crib', 'Crib', 'live'], ['pram', 'Pram', 'live'], ['highchair', 'High chair', 'live'], ['rockinghorse', 'Rocking horse', 'live'], ['teddy', 'Teddy bear', 'live']] },
   { id: 'desk', grp: 'home', name: 'Books & desk things', note: 'Books, notebooks, pens and the small things on a desk.', props: [
     ['book', 'Book', 'live'], ['notebook', 'Notebook', 'live'], ['pen', 'Pen & pencil', 'live'], ['pencup', 'Pencil cup', 'live'],
-    ['bookends', 'Bookends', 'live'], ['magnifier', 'Magnifying glass', 'live'], ['envelope', 'Envelope', 'live']] },
+    ['bookends', 'Bookends', 'live'], ['magnifier', 'Magnifying glass', 'live'], ['envelope', 'Envelope', 'live'], ['sharpener', 'Pencil sharpener', 'live']] },
   { id: 'food', grp: 'home', name: 'Food', note: 'Still-life food at real sizes: fruit, bread, burger, pizza, sushi, eggs and cheese.', props: [
     ['fruit', 'Apple & pear', 'live'], ['citrus', 'Citrus', 'live'], ['banana', 'Banana', 'live'], ['bread', 'Bread', 'live'],
     ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'], ['broccoli', 'Broccoli', 'live'], ['pretzel', 'Pretzel', 'live'], ['popsicle', 'Ice lolly', 'live'], ['taco', 'Taco', 'live'], ['bacon', 'Bacon', 'live'],
