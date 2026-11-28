@@ -17805,7 +17805,8 @@ const cocoWords = P => P.show === 'half' ? 'Half a coconut, cut face up: a hairy
 const COCO_PROF = [[0.0002, 0], [0.012, 0.002], [0.028, 0.01], [0.042, 0.026], [0.049, 0.048], [0.0497, 0.06], [0.046, 0.083], [0.036, 0.1], [0.02, 0.111], [0.0002, 0.115]];
 function cocoWarp(yRim) {   // ridges + fibres + eyes; faded to nothing over the last 4 mm below a cut rim
   return (r, y, th) => { if (r < 0.0006) return [r, y]; const x = r * Math.cos(th), z = r * Math.sin(th), env = Math.sin(Math.PI * clamp(y / 0.115, 0, 1)), fade = yRim ? clamp((yRim - y) / 0.004, 0, 1) : 1;
-    let r2 = r * (1 + 0.03 * Math.cos(3 * th) * env) + 0.0007 * fade * trNoise3(x * 700, y * 90, z * 700, 5), y2 = y;
+    // the ridges fade at a cut rim too (unfaded, the shell's last ring missed the flesh's by up to 1.4 mm: slits, r34)
+    let r2 = r * (1 + 0.03 * Math.cos(3 * th) * env * fade) + 0.0007 * fade * trNoise3(x * 700, y * 90, z * 700, 5), y2 = y;
     if (y < 0.006) for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + 0.5, d = Math.hypot(x - 0.009 * Math.cos(a), z - 0.009 * Math.sin(a)); if (d < 0.004) y2 += 0.0025 * Math.pow(1 - d / 0.004, 2); }
     return [r2, y2]; };
 }
@@ -17883,6 +17884,38 @@ function spongeOne() {
 function spongeMesh(P) {
   const g = new THREE.Group(), a = spongeOne(); a.rotation.y = 0.3; g.add(a);
   if (P.count === 'two') { const b = spongeOne(); b.position.y = 0.0435; b.rotation.y = 0.55; g.add(b); }
+  return centreGroup(new THREE.Group().add(g));
+}
+// JIGSAW PUZZLE PIECES (2.5 cm cardboard pieces, 2 mm thick): each side of a piece is flat (the border), a tab or a
+// blank from ONE edge map shared by neighbours (so joined pieces fit); a tab = a neck 5.5 mm wide and a round head
+// 7.4 mm across. Joined: a 3 x 3 block with one piece lifted out and laid beside it; or six loose pieces
+const PUZZLE_ZONES = 'Zones colours: blue = the puzzle pieces, red = the piece out of place.';
+const PUZZLE_DEF = { set: 'joined' };
+const PUZZLE_PRESETS = [['Puzzle pieces', {}], ['Loose puzzle pieces', { set: 'loose' }]];
+const PUZZLE_TABS = [{ id: 'shape', name: 'Puzzle', rows: [{ k: 'set', l: 'Shows', type: 'choice', opts: [['joined', 'Nine joined, one out'], ['loose', 'Six loose pieces']] }] }];
+const puzzleWords = P => P.set === 'loose' ? 'Six loose jigsaw puzzle pieces scattered flat, with round tabs and matching blanks.' : 'A small block of joined jigsaw puzzle pieces with one piece missing, the missing piece lying beside the gap.';
+function puzzlePiece(t, s) {   // t = [bottom, right, top, left] edge types (+1 tab, -1 blank, 0 flat); a flat extruded piece, lying
+  const pts = [], C = [[0, 0], [s, 0], [s, s], [0, s]];
+  for (let k = 0; k < 4; k++) { const A = C[k], B = C[(k + 1) % 4], e = [(B[0] - A[0]) / s, (B[1] - A[1]) / s], n = [e[1], -e[0]], at = (u, w) => [A[0] + e[0] * u + n[0] * w, A[1] + e[1] * u + n[1] * w];
+    pts.push(at(0, 0));
+    if (t[k]) { const tk = t[k], rh = 0.1487 * s; pts.push(at(0.39 * s, 0));
+      for (let i = 0; i <= 16; i++) { const a = deg(222.3 - 264.6 * i / 16); pts.push(at(0.5 * s + rh * Math.cos(a), tk * (0.15 * s + rh * Math.sin(a)))); }
+      pts.push(at(0.61 * s, 0)); } }
+  const sh = new THREE.Shape(); pts.forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y));
+  // the bevel goes INWARD (bevelOffset = -bevelSize): the sides sit exactly on the outline and the top edge is cut back
+  // 0.35 mm, so joined neighbours show a thin V cut line (an outward bevel overlapped them: no line, star marks)
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.0014, bevelEnabled: true, bevelThickness: 0.0003, bevelSize: 0.00035, bevelOffset: -0.00035, bevelSegments: 1, curveSegments: 1 });
+  g.rotateX(-Math.PI / 2); g.translate(-s / 2, 0.0003, s / 2); return g;   // centred, lying: bottom at y 0
+}
+function puzzleMesh(P) {
+  const g = new THREE.Group(), s = 0.025, rnd = rng(23), N = 3, M = 3, H = [], Vt = [];
+  for (let i = 0; i <= N; i++) { H.push([]); for (let j = 0; j < M; j++) H[i].push(i === 0 || i === N ? 0 : (rnd() < 0.5 ? 1 : -1)); }   // edges between rows
+  for (let i = 0; i < N; i++) { Vt.push([]); for (let j = 0; j <= M; j++) Vt[i].push(j === 0 || j === M ? 0 : (rnd() < 0.5 ? 1 : -1)); }   // edges between columns
+  const types = (i, j) => [-H[i][j], Vt[i][j + 1], H[i + 1][j], -Vt[i][j]];   // a +1 edge = a tab on the piece below / left
+  if (P.set === 'loose') { const pos = [[0, 0, 0.3], [0.04, 0.012, 1.4], [-0.03, 0.035, 2.6], [0.012, -0.038, 4.1], [0.05, -0.03, 5.2], [-0.04, -0.02, 0.9]]; let k = 0;
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) { const [x, z, ry] = pos[k++], m = tagMesh(puzzlePiece(types(i, j), s), 'glass'); m.rotation.y = ry; m.position.set(x, 0, z); g.add(m); } }
+  else for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const out = i === 1 && j === 2, m = tagMesh(puzzlePiece(types(i, j), s), out ? 'cap' : 'glass');
+    if (out) { m.position.set(2 * s + 0.03, 0, -0.012); m.rotation.y = 0.35; } else m.position.set(j * s, 0, -i * s); g.add(m); }
   return centreGroup(new THREE.Group().add(g));
 }
 function sandwichMesh(P) {
@@ -18127,6 +18160,7 @@ const PROPS = {
   accordion: Object.assign(mkShape('accordion', ACC_DEF, ACC_PRESETS, ACC_TABS, accordionMesh, meshExtent(accordionMesh), accWords, () => false, ACC_ZONES), { view: [26, 12] }),
   saxophone: Object.assign(mkShape('saxophone', SAX_DEF, SAX_PRESETS, SAX_TABS, saxophoneMesh, meshExtent(saxophoneMesh), saxWords, () => false, SAX_ZONES), { view: [24, 8] }),
   skull: Object.assign(mkShape('skull', SKL_DEF, SKL_PRESETS, SKL_TABS, skullMesh, meshExtent(skullMesh), sklWords, () => false, SKL_ZONES), { view: [32, 10] }),
+  puzzle: Object.assign(mkShape('puzzle pieces', PUZZLE_DEF, PUZZLE_PRESETS, PUZZLE_TABS, puzzleMesh, meshExtent(puzzleMesh), puzzleWords, () => false, PUZZLE_ZONES), { view: [25, 45] }),
   sponge: Object.assign(mkShape('sponge', SPONGE_DEF, SPONGE_PRESETS, SPONGE_TABS, spongeMesh, meshExtent(spongeMesh), spongeWords, () => false, SPONGE_ZONES), { view: [30, 25] }),
   feather: Object.assign(mkShape('feather', FEATHER_DEF, FEATHER_PRESETS, FEATHER_TABS, featherMesh, meshExtent(featherMesh), featherWords, () => false, FEATHER_ZONES), { view: [25, 40] }),
   coconut: Object.assign(mkShape('coconut', COCO_DEF, COCO_PRESETS, COCO_TABS, coconutMesh, meshExtent(coconutMesh), cocoWords, () => false, COCO_ZONES), { view: [30, 22] }),
@@ -18531,6 +18565,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   skull: 'skull skulls skeleton bone bones head cranium jaw teeth halloween pirate spooky anatomy still life memento mori',
   tyrestack: 'tyre tyres tire tires wheel wheels rim alloy car garage rubber tread stack',
   acorn: 'acorn acorns oak nut nuts seed autumn fall forest woodland still life squirrel',
+  puzzle: 'puzzle puzzles jigsaw piece pieces game games toy toys teamwork missing piece solution',
   sponge: 'sponge sponges kitchen scrub scourer cleaning dish dishes washing up foam sink',
   feather: 'feather feathers quill plume bird goose down writing calligraphy soft light still life',
   coconut: 'coconut coconuts coco nut tropical palm beach fruit food half cut shell milk exotic island',
@@ -18663,7 +18698,7 @@ const CATS = [
   { id: 'lab', grp: 'story', name: 'Science lab', note: 'A microscope, test tubes in a rack, flasks and a beaker, a Bunsen burner under a tripod and a brass armillary sphere.', props: [
     ['microscope', 'Microscope', 'live'], ['testtubes', 'Test tubes', 'live'], ['flasks', 'Lab glassware', 'live'], ['bunsen', 'Bunsen burner', 'live'], ['armillary', 'Armillary sphere', 'live']] },
   { id: 'games', grp: 'story', name: 'Games', note: 'A Staunton chess set, an 8-ft pool table, a regulation dartboard with darts, cards with poker chips, and dice.', props: [
-    ['chess', 'Chess set', 'live'], ['pooltable', 'Pool table', 'live'], ['dartboard', 'Dartboard', 'live'], ['cards', 'Cards & chips', 'live'], ['dice', 'Dice', 'live']] },
+    ['chess', 'Chess set', 'live'], ['pooltable', 'Pool table', 'live'], ['dartboard', 'Dartboard', 'live'], ['cards', 'Cards & chips', 'live'], ['dice', 'Dice', 'live'], ['puzzle', 'Puzzle pieces', 'live']] },
   { id: 'art', grp: 'story', name: 'Art studio', note: 'An A-frame easel with a stretched canvas, a palette with paint, a jar of brushes, oil paint tubes and a wooden drawing manikin.', props: [
     ['easel', 'Easel', 'live'], ['palette', 'Palette', 'live'], ['brushjar', 'Brush jar', 'live'], ['painttubes', 'Paint tubes', 'live'], ['manikin', 'Drawing manikin', 'live']] },
   { id: 'retro', grp: 'story', name: 'Retro tech', note: 'A typewriter, a rotary dial phone with a coiled cord, a CRT TV, a valve radio and a boombox with tapes.', props: [
