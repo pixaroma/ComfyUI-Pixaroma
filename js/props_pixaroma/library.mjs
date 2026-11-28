@@ -12363,6 +12363,31 @@ function gingerbreadMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]).scale(0.001, 0.001, 0.001), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// STAR PINATA (REAL size: a 34 cm ball with seven 33 cm cones, 90 cm across; a small one 70 %): five cones make the
+// star seen from the front, two more point forward and back, tilted 54 degrees down so their tips and the star's two
+// lower tips all reach the floor (it stands on four tips). The tissue fringe = layers stepped along each cone and round
+// the ball (one lathe strip per edge, crisp); paper tassels hang from the three upper tips; a hanging loop on top
+const PNT_ZONES = 'Zones colours: yellow = the ball, red = the cones, purple = the tassels, blue = the hanging loop.';
+const PNT_DEF = { size: 'big', tassels: 'yes' };
+const PNT_PRESETS = [['Star pinata', {}], ['Small star pinata', { size: 'small' }], ['Star pinata, no tassels', { tassels: 'no' }]];
+const PNT_TABS = [{ id: 'shape', name: 'Pinata', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['big', 'Big (90 cm)'], ['small', 'Small (63 cm)']] }, { k: 'tassels', l: 'Tassels', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const pinataWords = P => `A ${P.size === 'small' ? 'small ' : ''}seven-point star pinata covered in layers of tissue fringe${P.tassels === 'yes' ? ', paper tassels hanging from its upper points' : ''}, standing on its points.`;
+function pinataMesh(P) {
+  const k = P.size === 'small' ? 0.7 : 1, R = 0.17 * k, D = 0.5 * k, s0 = 0.11 * k, rb = 0.085 * k, lay = 0.03 * k, fr = 0.006 * k, parts = { label: [], cap: [], liquid: [], glass: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), V2 = (r, y) => new THREE.Vector2(r, y);
+  const strips = (pts, seg) => pts.slice(0, -1).map((p, i) => new THREE.LatheGeometry([V2(...p), V2(...pts[i + 1])], seg));
+  const cone = () => { const pts = [], base = s => rb * (D - s) / (D - s0); for (let s = s0; s < D - 0.06 * k; s += lay) pts.push([base(s), s], [base(s + 0.85 * lay) + fr, s + 0.85 * lay]);   // each fringe layer flares out, the next starts under it
+    pts.push([0.006 * k, D - 0.004 * k], [0, D]); return strips(pts, 36); };   // a rounded tip
+  const ball = []; for (let a = -Math.PI / 2, i = 0; a < Math.PI / 2 - 1e-6; a += Math.PI / 14, i++) { const b = Math.min(a + Math.PI / 14, Math.PI / 2), m = (a + b) / 2;
+    ball.push([R * Math.cos(a), R * Math.sin(a)], [R * 1.035 * Math.cos(m), R * 1.035 * Math.sin(m)]); } ball.push([0, R]); ball[0][0] = 0;   // fringe rings round the ball, pole to pole
+  const e = Math.asin(0.809), dirs = [90, 18, 162, 234, 306].map(t => V(Math.cos(t * Math.PI / 180), Math.sin(t * Math.PI / 180), 0)).concat([V(0, -Math.sin(e), Math.cos(e)), V(0, -Math.sin(e), -Math.cos(e))]);
+  const C = V(0, 0.809 * D, 0);   // the centre: the down-pointing tips reach y 0
+  parts.label.push(...strips(ball, 48).map(g => g.translate(C.x, C.y, C.z)));
+  dirs.forEach((d, i) => { const q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d); parts.cap.push(...cone().map(g => g.applyQuaternion(q).translate(C.x, C.y, C.z)));
+    if (P.tassels === 'yes' && i < 3 && i !== 0) for (let t = -2; t <= 2; t++) { const tip = C.clone().addScaledVector(d, D - 0.012 * k), l = (0.27 + 0.025 * Math.abs(t) * (t % 2 ? -1 : 1)) * k; parts.liquid.push(new THREE.BoxGeometry(0.026 * k, l, 0.0015).translate(0, -l / 2, 0).rotateZ(0.07 * t).translate(tip.x, tip.y, tip.z + 0.007 * t)); } });   // a bunch of five tissue strips (26 mm wide, 22 to 32 cm) from each side tip
+  const top = C.clone().addScaledVector(dirs[0], D); parts.glass.push(new THREE.TorusGeometry(0.03 * k, 0.004 * k, 8, 24).translate(top.x, top.y + 0.03 * k - 0.006 * k, top.z));   // the hanging loop through the top tip
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -25367,6 +25392,7 @@ const PROPS = {
   candycane: mkShape('candy cane', CCN_DEF, CCN_PRESETS, CCN_TABS, candyCaneMesh, meshExtent(candyCaneMesh), candyCaneWords, () => false, CCN_ZONES),
   baubles: mkShape('baubles', BAU_DEF, BAU_PRESETS, BAU_TABS, baublesMesh, meshExtent(baublesMesh), baublesWords, () => false, BAU_ZONES),
   gingerbread: mkShape('gingerbread house', GBH_DEF, GBH_PRESETS, GBH_TABS, gingerbreadMesh, meshExtent(gingerbreadMesh), gingerbreadWords, () => false, GBH_ZONES),
+  pinata: mkShape('pinata', PNT_DEF, PNT_PRESETS, PNT_TABS, pinataMesh, meshExtent(pinataMesh), pinataWords, () => false, PNT_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25960,6 +25986,7 @@ TAGS.petcarrier = 'pet carrier kennel crate cage travel cat dog transport vet bo
 TAGS.candycane = 'candy cane christmas peppermint sweet striped holiday xmas stick';
 TAGS.baubles = 'baubles bauble ornament ornaments christmas ball decoration tree xmas glass holiday';
 TAGS.gingerbread = 'gingerbread house christmas cookie icing candy sweet baking holiday xmas winter';
+TAGS.pinata = 'pinata star party birthday mexican fiesta candy tissue paper celebration kids';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26079,7 +26106,7 @@ const CATS = [
     ['racket', 'Racket', 'live'], ['bat', 'Baseball bat', 'live'], ['golfclub', 'Golf club', 'live'], ['helmet', 'Bike helmet', 'live'], ['yogamat', 'Yoga mat', 'live'],
     ['boxing', 'Boxing gloves', 'live'], ['skiprope', 'Skipping rope', 'live'], ['hoop', 'Basketball hoop', 'live'], ['hockey', 'Hockey stick', 'live'], ['trophy', 'Trophy', 'live'], ['medal', 'Medal', 'live']] },
   { id: 'party', grp: 'story', name: 'Party', note: 'Balloons, party hat, bunting, a wrapped present and confetti at real sizes.', props: [
-    ['balloons', 'Balloons', 'live'], ['partyhat', 'Party hat', 'live'], ['bunting', 'Bunting', 'live'], ['present', 'Present', 'live'], ['confetti', 'Confetti cannon', 'live']] },
+    ['balloons', 'Balloons', 'live'], ['partyhat', 'Party hat', 'live'], ['bunting', 'Bunting', 'live'], ['present', 'Present', 'live'], ['confetti', 'Confetti cannon', 'live'], ['pinata', 'Star pinata', 'live']] },
   { id: 'piano', grp: 'story', name: 'Piano & strings', note: 'Upright and grand piano with 88 true keys, piano bench, violin / viola / cello with a bow, music stand, metronome.', props: [
     ['piano', 'Piano', 'live'], ['pianobench', 'Piano bench', 'live'], ['violin', 'Violin', 'live'], ['harp', 'Harp', 'live'], ['musicstand', 'Music stand', 'live'], ['metronome', 'Metronome', 'live']] },
   { id: 'holiday', grp: 'story', name: 'Holidays', note: 'Christmas tree, snowman, pumpkin, wreath and Easter basket at real sizes.', props: [
