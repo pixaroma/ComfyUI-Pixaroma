@@ -12449,7 +12449,7 @@ const partyPopperWords = P => P.popped === 'yes' ? 'A popped party popper lying 
 function partyPopperMesh(P) {
   const parts = { cap: [], label: [], liquid: [], glass: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), V2 = (r, y) => new THREE.Vector2(r, y), popped = P.popped === 'yes', rnd = rng(9);
   const strips = pts => pts.map((a, i) => { const b = pts[(i + 1) % pts.length]; return a[0] < 1e-6 && b[0] < 1e-6 ? null : new THREE.LatheGeometry([V2(...a), V2(...b)], 40); }).filter(Boolean);
-  const al = Math.atan(((popped ? 13 : 13.6) - 4) / 75);   // level on the table: the narrow end and the mouth (or the cap's rim, 0.6 mm wider)
+  const al = Math.atan(((popped ? 13 : 13.6) - 4) / (popped ? 75 : 74));   // level on the table: the narrow end and the mouth (or the cap's lower rim corner at y 74, r111: 75 left the narrow end 0.125 mm up)
   const one = (ox, oz, ry) => { const p = { cap: [], label: [], liquid: [], glass: [] };
     p.cap.push(...strips([[0, 0], [4, 0], [13, 75], [12.4, 75], [3.4, 0.6], [0, 0.6]]));   // the cone along +y: closed at the string end, open at the mouth (0.6 mm wall)
     if (!popped) p.label.push(...strips([[0, 74], [13.6, 74], [13.6, 76.5], [11, 78.5], [0, 79.2]]));   // the domed paper cap over the mouth
