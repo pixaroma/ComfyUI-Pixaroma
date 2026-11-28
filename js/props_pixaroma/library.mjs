@@ -18646,7 +18646,8 @@ function ladyShell() {
   for (let i = 0; i < n; i++) { const x = U.pos[i * 3], y = U.pos[i * 3 + 1], z = U.pos[i * 3 + 2], X = 0.03 * x, Z = 0.026 * z, top = clamp(y * 4, 0, 1);
     // a spot = a soft dome 0.5 mm high (a flat raised plateau showed only its edge: rings); sp = its colour mask
     let sp = 0, bump = 0; for (const [sx, sz] of spots) { const dd = Math.hypot(X - sx, Z - sz); sp = Math.max(sp, sstep(0.0062, 0.0052, dd)); bump = Math.max(bump, 1 - (dd / 0.0062) ** 2); }
-    const split = X < 0.022 ? Math.exp(-((Z / 0.0012) ** 2)) : 0;
+    // the wing split FADES out over x 20-24 mm (a hard stop at 22 mm left a 1 mm step: review r42)
+    const split = Math.exp(-((Z / 0.0012) ** 2)) * clamp((0.024 - X) / 0.004, 0, 1);
     P[i * 3] = X; P[i * 3 + 1] = (y >= 0 ? 0.021 * y : 0.004 * y) + 0.0065 + top * (0.0005 * bump - 0.001 * split); P[i * 3 + 2] = Z;
     const k = sp > 0.5 && top > 0 ? COL.label : COL.cap; c[i * 3] = k.r; c[i * 3 + 1] = k.g; c[i * 3 + 2] = k.b; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setIndex(U.idx.slice()); g.computeVertexNormals();
