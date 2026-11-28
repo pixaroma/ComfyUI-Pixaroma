@@ -9696,6 +9696,45 @@ function whiteboardMesh(P) {
   add(sfBox(2 * px, 0.03, 0.02, 0, 0.28, 0, 'cap', 0.004));
   return centreGroup(new THREE.Group().add(g));
 }
+// FLASHLIGHT (a metal torch 15 cm long, lying on its side or standing on its tail): closed lathes along y (tail cap,
+// body, wider head with a bezel lip round a recessed lens), grip rings, a push switch on the body. Lying, it rests on
+// its head rim and tail cap together (tilted 3 deg, the head is wider)
+const FLASH_ZONES = 'Zones colours: red = the body, yellow = the head and tail cap, green = the grip rings, blue = the lens, purple = the switch.';
+const FLASH_DEF = { pose: 'lying' };
+const FLASH_PRESETS = [['Flashlight', {}], ['Flashlight standing on its tail', { pose: 'stand' }]];
+const FLASH_TABS = [{ id: 'shape', name: 'Flashlight', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['lying', 'Lying on its side'], ['stand', 'Standing on its tail']] }] }];
+const flashWords = P => `A metal flashlight (torch) ${P.pose === 'stand' ? 'standing upright on its tail, lens up' : 'lying on its side'}: a long round body with grip rings, a wider head with a glass lens, a push switch.`;
+function flashMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  const lathe = (pts, zone) => add(tagMesh(new THREE.LatheGeometry(pts.map(q => new THREE.Vector2(q[0], q[1])), 40), zone));
+  lathe([[0, 0], [0.0115, 0], [0.0135, 0.002], [0.0135, 0.014], [0, 0.014]], 'label');   // the tail cap
+  lathe([[0, 0.012], [0.0125, 0.012], [0.0125, 0.108], [0, 0.108]], 'cap');   // the body
+  for (let k = 0; k < 4; k++) { const y = 0.026 + k * 0.012; lathe([[0.0122, y], [0.0133, y + 0.001], [0.0133, y + 0.005], [0.0122, y + 0.006]], 'foot'); }   // grip rings
+  lathe([[0, 0.104], [0.0135, 0.104], [0.0145, 0.112], [0.02, 0.132], [0.0215, 0.135], [0.0215, 0.15], [0.0205, 0.152], [0.018, 0.152], [0.018, 0.149], [0, 0.149]], 'label');   // the head + bezel
+  add(tagMesh(new THREE.CylinderGeometry(0.0182, 0.0182, 0.0016, 40).translate(0, 0.1496, 0), 'glass'));   // the lens
+  add(sfBox(0.004, 0.012, 0.008, 0.0135, 0.079, 0, 'liquid', 0.0015));   // the switch (half in the body)
+  if (P.pose !== 'stand') g.rotation.z = Math.PI / 2 - 0.053;   // the head toward -x, the switch on top, the tail down to the floor
+  return centreGroup(new THREE.Group().add(g));
+}
+// REMOTE CONTROL (a TV remote 18 cm long lying flat): a rounded body, a red power button, volume / channel rockers, a
+// mute button, a 3 x 4 number pad, a d-pad ring with an OK button, the infrared window at the front end
+const REMOTE_ZONES = 'Zones colours: red = the body, yellow = the buttons, purple = the power button, green = the rockers, blue = the infrared window.';
+const REMOTE_DEF = {};
+const REMOTE_PRESETS = [['TV remote', {}]];
+const REMOTE_TABS = [{ id: 'shape', name: 'Remote', rows: [] }];
+const remoteWords = () => 'A TV remote control lying flat: a long rounded body, a red power button, a round direction pad, volume and channel rockers, a number pad.';
+function remoteMesh() {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, top = 0.016;
+  const btn = (x, z, r, h, zone) => add(tagMesh(new THREE.CylinderGeometry(r, r, h, 24).translate(x, top + h / 2 - 0.001, z), zone));
+  add(sfBox(0.05, top, 0.18, 0, 0, 0, 'cap', 0.007));   // the body
+  btn(0.014, -0.072, 0.005, 0.003, 'liquid');   // power
+  btn(0, -0.045, 0.014, 0.0025, 'label'); btn(0, -0.045, 0.0065, 0.0038, 'label');   // the d-pad ring + OK
+  for (const s of [-1, 1]) add(sfBox(0.009, 0.0035, 0.026, s * 0.016, top - 0.001, -0.012, 'foot', 0.003));   // volume / channel rockers
+  btn(0, -0.012, 0.004, 0.0025, 'label');   // mute
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) add(sfBox(0.011, 0.003, 0.009, (c - 1) * 0.014, top - 0.001, 0.012 + r * 0.013, 'label', 0.002));   // the number pad
+  add(sfBox(0.03, 0.008, 0.004, 0, 0.004, -0.0895, 'glass', 0.002));   // the infrared window
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -22505,6 +22544,8 @@ const PROPS = {
   filingcabinet: mkShape('filing cabinet', FCB_DEF, FCB_PRESETS, FCB_TABS, filingCabinetMesh, meshExtent(filingCabinetMesh), filingCabinetWords, () => false, OFFICE_ZONES),
   whiteboard: mkShape('whiteboard', WBD_DEF, WBD_PRESETS, WBD_TABS, whiteboardMesh, meshExtent(whiteboardMesh), whiteboardWords, () => false, OFFICE_ZONES),
   stapler: mkShape('stapler', STP_DEF, STP_PRESETS, STP_TABS, staplerMesh, meshExtent(staplerMesh), staplerWords, () => false, OFFICE_ZONES),
+  flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
+  remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   paperstack: mkShape('paper stack', PAP_DEF, PAP_PRESETS, PAP_TABS, paperStackMesh, meshExtent(paperStackMesh), paperStackWords, () => false, OFFICE_ZONES),
   racket: Object.assign(mkShape('racket', RKT_DEF, RKT_PRESETS, RKT_TABS, racketMesh, meshExtent(racketMesh), racketWords, () => false, SPORT_ZONES), { view: [20, 55] }),
   bat: Object.assign(mkShape('baseball bat', BAT_DEF, BAT_PRESETS, BAT_TABS, batMesh, meshExtent(batMesh), batWords, () => false, SPORT_ZONES), { view: [25, 35] }),
@@ -22909,6 +22950,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   mole: 'mole molehill digging claws snout velvet underground garden soil burrow small animal figurine',
   dragonfly: 'dragonfly damselfly insect bug wings lily pad pond water garden figurine',
   gorilla: 'gorilla silverback ape primate great ape jungle zoo knuckle walking strong animal figurine',
+  flashlight: 'flashlight torch light lamp beam metal camping emergency battery',
+  remote: 'remote remote control tv controller clicker buttons television living room',
   sloth: 'sloth hanging branch upside down slow lazy rainforest jungle claws cute animal figurine stand',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
@@ -23001,7 +23044,7 @@ const CATS = [
     ['makeupbrush', 'Makeup brush', 'live'], ['hairdryer', 'Hair dryer', 'live'], ['comb', 'Comb', 'live'], ['triggerspray', 'Spray bottle', 'live'], ['handmirror', 'Hand mirror', 'live'], ['atomizer', 'Perfume atomizer', 'live']] },
   { id: 'tech', grp: 'tech', name: 'Electronics', note: 'Screens, computers and the boxes around them, built to real sizes.', props: [
     ['monitor', 'Monitor', 'live'], ['laptop', 'Laptop', 'live'], ['keyboard', 'Keyboard & mouse', 'live'], ['printer', 'Printer', 'live'],
-    ['router', 'Wi-Fi router', 'live'], ['server', 'Server rack', 'live'], ['lightbulb', 'Light bulb', 'live'], ['pctower', 'PC tower', 'live'], ['projector', 'Projector', 'live']] },
+    ['router', 'Wi-Fi router', 'live'], ['server', 'Server rack', 'live'], ['lightbulb', 'Light bulb', 'live'], ['pctower', 'PC tower', 'live'], ['projector', 'Projector', 'live'], ['remote', 'Remote control', 'live'], ['flashlight', 'Flashlight', 'live']] },
   { id: 'gadgets', grp: 'tech', name: 'Phones & gadgets', note: 'Phones, tablets, headphones, speakers, cameras and game controllers.', props: [
     ['phone', 'Phone', 'live'], ['tablet', 'Tablet', 'live'], ['headphones', 'Headphones', 'live'], ['speaker', 'Speaker', 'live'], ['camera', 'Camera', 'live'], ['gamepad', 'Game controller', 'live'],
     ['earbuds', 'Earbuds', 'live'], ['smartwatch', 'Smartwatch', 'live'], ['drone', 'Camera drone', 'live'], ['handheld', 'Handheld console', 'live'],
