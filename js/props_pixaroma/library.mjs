@@ -11897,6 +11897,33 @@ function rouletteMesh(P) {
   const g = new THREE.Group(), s = P.d / 0.82; for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]).scale(s, s, s), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// GLUE (REAL size, in mm): a school glue bottle 118 ml (a 52 mm body 100 mm tall with rounded shoulders, a label band
+// 0.2 mm proud, a ribbed twist cap and a nozzle, 135 mm overall); a glue stick 21 mm across, 70 mm tube on a ribbed
+// twist base, a 27 mm cap; with the cap off the glue stands 8 mm above the tube's rim and the cap lies beside it
+const GLU_ZONES = 'Zones colours: red = the bottle or tube, yellow = the label, green = the cap and twist parts, purple = the glue.';
+const GLU_DEF = { kind: 'bottle', cap: 'on' };
+const GLU_PRESETS = [['Glue bottle', {}], ['Glue stick', { kind: 'stick' }], ['Glue stick, cap off', { kind: 'stick', cap: 'off' }]];
+const GLU_TABS = [{ id: 'shape', name: 'Glue', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['bottle', 'Glue bottle'], ['stick', 'Glue stick']] }, { k: 'cap', l: 'Cap (stick)', type: 'choice', opts: [['on', 'On'], ['off', 'Off, beside it']] }] }];
+const glueWords = P => P.kind === 'stick' ? `A glue stick${P.cap === 'off' ? ' with its cap off lying beside it, the glue showing' : ' with its cap on'}.` : 'A bottle of white school glue with a label and an orange twist cap with a nozzle.';
+function glueMesh(P) {
+  const V2 = (r, y) => new THREE.Vector2(r, y), parts = { cap: [], label: [], foot: [], liquid: [] };
+  const strips = (pr, n = 48) => tcMerge(pr.slice(0, -1).map((p, i) => new THREE.LatheGeometry([V2(...p), V2(...pr[i + 1])], n)));
+  const ribs = (r, y0, y1, n) => { const out = []; for (let k = 0; k < n; k++) out.push(new THREE.BoxGeometry(0.9, y1 - y0, 0.9).translate(r, (y0 + y1) / 2, 0).rotateY(k * 2 * Math.PI / n)); return out; };   // grip ribs, half sunk
+  if (P.kind !== 'stick') {
+    parts.cap.push(new THREE.LatheGeometry([[0.5, 0], [24, 0], [26, 3], [26, 78], [23, 92], [13, 98], [11.5, 100], [0.5, 100]].map(p => V2(...p)), 64));   // the bottle (one smooth lathe: it is round all over)
+    parts.label.push(strips([[25.8, 14], [26.2, 14], [26.2, 66], [25.8, 66]], 64));   // the label band
+    parts.foot.push(strips([[0.5, 99], [12.5, 99], [12.5, 111], [11, 112], [9, 112], [8.5, 114], [2.5, 130], [1.8, 131], [0.5, 131]]), ...ribs(12.5, 100, 110, 24));   // the twist cap and its nozzle
+  } else { const off = P.cap === 'off';
+    parts.cap.push(strips([[0.5, 10], [10.5, 10], [10.5, 70], [9.5, 70], [9.5, 62], [0.5, 62]]));   // the tube: its top a 1 mm rim round the glue's well (8 mm deep)
+    parts.foot.push(strips([[0.5, 0], [11, 0], [11, 11], [10, 11], [0.5, 11]]), ...ribs(11, 1, 10, 20));   // the twist base, 1 mm up into the tube
+    parts.liquid.push(strips([[0.5, 61], [9.4, 61], [9.4, 75], [8, 77.5], [5, 78.6], [0, 78.8]]));   // the glue, from the well's floor to 8.8 mm proud, a domed top (closed at the axis: 0.5 mm left a 1 mm dot on top)
+    const capPr = [[0.5, 0], [10.2, 0], [10.2, 2], [11.5, 2.5], [11.5, 25], [10.5, 27], [0, 27]];
+    if (!off) parts.foot.push(strips(capPr).translate(0, 61, 0));   // the cap over the tube's top 9 mm (it covers the glue)
+    else parts.foot.push(strips(capPr).rotateZ(Math.PI / 2).translate(13.5, 11.5, 26));   // the cap lying on its side beside it (x -13.5..13.5, z 14.5..37.5: 3.5 mm clear of the base)
+  }
+  const g = new THREE.Group(), m = 0.001; for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]).scale(m, m, m), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -24886,6 +24913,7 @@ const PROPS = {
   calendar: mkShape('desk calendar', CAL_DEF, CAL_PRESETS, CAL_TABS, calendarMesh, meshExtent(calendarMesh), calendarWords, () => false, CAL_ZONES),
   stopwatch: mkShape('stopwatch', STW_DEF, STW_PRESETS, STW_TABS, stopwatchMesh, meshExtent(stopwatchMesh), stopwatchWords, () => false, STW_ZONES),
   roulette: mkShape('roulette wheel', RLT_DEF, RLT_PRESETS, RLT_TABS, rouletteMesh, meshExtent(rouletteMesh), rouletteWords, () => false, RLT_ZONES),
+  glue: mkShape('glue', GLU_DEF, GLU_PRESETS, GLU_TABS, glueMesh, meshExtent(glueMesh), glueWords, () => false, GLU_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25464,6 +25492,7 @@ TAGS.deskclips = 'paperclip paperclips paper clip clips push pin pushpin thumbta
 TAGS.calendar = 'calendar desk calendar planner month date year schedule office agenda';
 TAGS.stopwatch = 'stopwatch timer chronograph stop watch sport coach race time seconds';
 TAGS.roulette = 'roulette wheel casino gambling las vegas game bet spin ball';
+TAGS.glue = 'glue glue stick bottle adhesive paste craft school stationery office';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -25510,7 +25539,7 @@ const CATS = [
     ['crib', 'Crib', 'live'], ['pram', 'Pram', 'live'], ['highchair', 'High chair', 'live'], ['rockinghorse', 'Rocking horse', 'live'], ['teddy', 'Teddy bear', 'live']] },
   { id: 'desk', grp: 'home', name: 'Books & desk things', note: 'Books, notebooks, pens and the small things on a desk.', props: [
     ['book', 'Book', 'live'], ['notebook', 'Notebook', 'live'], ['pen', 'Pen & pencil', 'live'], ['pencup', 'Pencil cup', 'live'],
-    ['bookends', 'Bookends', 'live'], ['magnifier', 'Magnifying glass', 'live'], ['envelope', 'Envelope', 'live'], ['sharpener', 'Pencil sharpener', 'live'], ['protractor', 'Protractor', 'live'], ['crayons', 'Crayons', 'live'], ['deskclips', 'Clips & pins', 'live'], ['calendar', 'Desk calendar', 'live']] },
+    ['bookends', 'Bookends', 'live'], ['magnifier', 'Magnifying glass', 'live'], ['envelope', 'Envelope', 'live'], ['sharpener', 'Pencil sharpener', 'live'], ['protractor', 'Protractor', 'live'], ['crayons', 'Crayons', 'live'], ['deskclips', 'Clips & pins', 'live'], ['calendar', 'Desk calendar', 'live'], ['glue', 'Glue', 'live']] },
   { id: 'food', grp: 'home', name: 'Food', note: 'Still-life food at real sizes: fruit, bread, burger, pizza, sushi, eggs and cheese.', props: [
     ['fruit', 'Apple & pear', 'live'], ['citrus', 'Citrus', 'live'], ['banana', 'Banana', 'live'], ['bread', 'Bread', 'live'],
     ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'], ['broccoli', 'Broccoli', 'live'], ['pretzel', 'Pretzel', 'live'], ['popsicle', 'Ice lolly', 'live'], ['taco', 'Taco', 'live'], ['bacon', 'Bacon', 'live'],
