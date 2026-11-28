@@ -11328,7 +11328,7 @@ function mboxMesh() {
   add(tagMesh(new THREE.BoxGeometry(W - 0.03, 0.003, D - 0.03).translate(0, -0.0005, D / 2).rotateX(-a).translate(0, H - 0.001, -D / 2), 'glass'));   // the mirror on the lid's UNDERSIDE (the inside once open), 1 mm in and 2 mm proud
   const yp = H - 0.025 + t / 2;   // the inner floor's top
   add(tagMesh(new THREE.CylinderGeometry(0.025, 0.025, 0.006, 24).translate(0, yp + 0.002, 0), 'liquid'));   // the round platform, 1 mm into the floor
-  const bl = [new THREE.CylinderGeometry(0.0015, 0.0015, 0.03, 6).translate(0, yp + 0.005 + 0.015, 0),   // her standing leg
+  const bl = [new THREE.CylinderGeometry(0.0015, 0.0015, 0.03, 6).translate(0, yp + 0.004 + 0.015, 0),   // her standing leg, 1 mm into the platform (from its top face it only touched it) and 4 mm into the tutu
     new THREE.ConeGeometry(0.014, 0.012, 16).translate(0, yp + 0.036, 0),   // her tutu
     new THREE.CylinderGeometry(0.003, 0.0045, 0.018, 8).translate(0, yp + 0.048, 0),   // her body
     new THREE.SphereGeometry(0.0045, 10, 8).translate(0, yp + 0.061, 0)];   // her head
