@@ -18139,6 +18139,62 @@ function brainMesh(P) {
   const st = new THREE.CylinderGeometry(0.0115, 0.0095, 0.042, 28); st.translate(0, -0.021, 0); st.rotateZ(-0.25); st.translate(-0.012, 0.04, 0); add(tagMesh(st, 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
+// CORAL: a BRAIN CORAL (a dome 18 cm across, 6.5 tall) whose surface carries the CONTOUR LINES of a smooth warped
+// noise (contours of a smooth field = the long parallel meandering ridges and valleys, about 8 mm apart), on the
+// brain's welded icosphere; and a BRANCHING (staghorn) coral: thick tapering branches forking up and out from a small
+// rock, round tips, a ball at every fork so the joints stay smooth
+const CORAL_ZONES = 'Zones colours: blue = the coral, red = the rock it grows on.';
+const CORAL_DEF = { kind: 'brain' };
+const CORAL_PRESETS = [['Brain coral', {}], ['Branching coral', { kind: 'branch' }], ['Brain and branching coral', { kind: 'both' }]];
+const CORAL_TABS = [{ id: 'shape', name: 'Coral', rows: [{ k: 'kind', l: 'Coral', type: 'choice', opts: [['brain', 'Brain coral'], ['branch', 'Branching coral'], ['both', 'Both']] }] }];
+const coralWords = P => ({ branch: 'A branching staghorn coral: thick rounded branches forking upward from a small rock.',
+  both: 'A round brain coral covered in winding ridges, beside a branching staghorn coral growing from a small rock.' })[P.kind] || 'A round brain coral: a low dome covered in long winding parallel ridges and grooves.';
+const CORAL_GEO = {};
+function coralBrain() {
+  if (CORAL_GEO.brain) return CORAL_GEO.brain;
+  const U = brainSphere(), n = U.pos.length / 3, P = new Float32Array(n * 3), top = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const x = U.pos[i * 3], y = U.pos[i * 3 + 1], z = U.pos[i * 3 + 2];
+    P[i * 3] = 0.09 * x; P[i * 3 + 1] = y >= 0 ? 0.065 * y : 0.006 * y; P[i * 3 + 2] = 0.09 * z; top[i] = clamp(y * 4, 0, 1); }   // the underside squashed flat
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(U.idx.slice()); g.computeVertexNormals();
+  // the labyrinth: a BAND-LIMITED noise = 24 cosine waves of ONE wavelength (11 mm) in random directions; its sign
+  // makes even-width meandering ridges and valleys (contour lines of a smooth noise bunched and looped: an agate)
+  const N = g.attributes.normal, rw = rng(31), W = [];
+  for (let k = 0; k < 24; k++) { const u = rw() * 2 - 1, a = rw() * 2 * Math.PI, s = Math.sqrt(1 - u * u), K = 2 * Math.PI / 0.011; W.push([K * s * Math.cos(a), K * u, K * s * Math.sin(a), rw() * 2 * Math.PI]); }
+  for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+    const qx = x + 0.004 * trNoise3(x * 30, y * 30, z * 30, 51), qz = z + 0.004 * trNoise3(x * 30 + 5, y * 30, z * 30, 52);
+    let f = 0; for (const [kx, ky, kz, ph] of W) f += Math.cos(kx * qx + ky * y + kz * qz + ph);
+    // ridges 3 mm proud with rounded shoulders (tanh of the sum), fading out on the squashed underside
+    const d = -0.0015 * (1 - Math.tanh(0.7 * f)) * top[i];
+    P[i * 3] += N.getX(i) * d; P[i * 3 + 1] += N.getY(i) * d; P[i * 3 + 2] += N.getZ(i) * d; }
+  g.attributes.position.needsUpdate = true; g.computeVertexNormals();
+  return (CORAL_GEO.brain = g);
+}
+function coralBranching() {   // a Group: the branches (zone glass, vertex coloured) + the rock (cap)
+  const g = new THREE.Group(), rnd = rng(77), V3 = (x, y, z) => new THREE.Vector3(x, y, z), balls = [];
+  const grow = (p, d, r, len, depth) => {
+    const pts = [p.clone()], dir = d.clone(); let q = p.clone();
+    for (let i = 1; i <= 8; i++) { dir.add(V3((rnd() - 0.5) * 0.22, 0.05, (rnd() - 0.5) * 0.22)).normalize(); q = q.clone().addScaledVector(dir, len / 8); pts.push(q); }
+    // the tube 3 % thinner than the ball at each end: its end ring sat exactly ON the ball (a ring line at every joint)
+    const r1 = r * 0.8; g.add(gaTube(pts, t => 0.97 * (r + (r1 - r) * t), 14, COL.glass, 24));
+    const b = new THREE.SphereGeometry(r1, 16, 12); b.translate(q.x, q.y, q.z); balls.push(b);   // the fork / the round tip
+    if (depth <= 0) return;
+    const kids = 2 + (rnd() < 0.4 ? 1 : 0);
+    for (let k = 0; k < kids; k++) { const ax = V3(rnd() - 0.5, 0, rnd() - 0.5).cross(dir).normalize(), nd = dir.clone().applyAxisAngle(ax, 0.38 + 0.3 * rnd());
+      nd.y = Math.max(nd.y, 0.25); nd.normalize(); grow(q, nd, r1, len * (0.72 + 0.12 * rnd()), depth - 1); } };
+  // three trunks from the rock, leaning out (one upright trunk read as a candelabra)
+  for (const [a, off, r, tilt, dp] of [[0.3, 0.012, 0.013, 0.3, 3], [2.4, 0.018, 0.0115, 0.55, 2], [4.4, 0.015, 0.011, 0.5, 2]])
+    grow(V3(off * Math.cos(a), 0.028, off * Math.sin(a)), V3(Math.sin(tilt) * Math.cos(a), Math.cos(tilt), Math.sin(tilt) * Math.sin(a)), r, 0.055, dp);
+  g.add(tagMesh(tcMerge(balls), 'glass'));
+  // the rock's lowest point ON the floor (a fixed lift left it 13 mm under: the brain coral beside it then floated)
+  const rock = trBlob(2, false).clone(); rock.scale(0.07, 0.035, 0.06); rock.computeBoundingBox(); rock.translate(0, -rock.boundingBox.min.y, 0); g.add(tagMesh(rock, 'cap'));
+  return g;
+}
+function coralMesh(P) {
+  const g = new THREE.Group();
+  if (P.kind !== 'branch') { const b = tagMesh(coralBrain().clone(), 'glass'); b.userData.noSoft = true; b.position.set(P.kind === 'both' ? -0.11 : 0, 0.006, 0); g.add(b); }
+  if (P.kind !== 'brain') { const c = coralBranching(); if (P.kind === 'both') c.position.set(0.1, 0, -0.02); g.add(c); }
+  return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -18381,6 +18437,7 @@ const PROPS = {
   accordion: Object.assign(mkShape('accordion', ACC_DEF, ACC_PRESETS, ACC_TABS, accordionMesh, meshExtent(accordionMesh), accWords, () => false, ACC_ZONES), { view: [26, 12] }),
   saxophone: Object.assign(mkShape('saxophone', SAX_DEF, SAX_PRESETS, SAX_TABS, saxophoneMesh, meshExtent(saxophoneMesh), saxWords, () => false, SAX_ZONES), { view: [24, 8] }),
   skull: Object.assign(mkShape('skull', SKL_DEF, SKL_PRESETS, SKL_TABS, skullMesh, meshExtent(skullMesh), sklWords, () => false, SKL_ZONES), { view: [32, 10] }),
+  coral: Object.assign(mkShape('coral', CORAL_DEF, CORAL_PRESETS, CORAL_TABS, coralMesh, meshExtent(coralMesh), coralWords, () => false, CORAL_ZONES), { view: [30, 30] }),
   brain: Object.assign(mkShape('brain', BRAIN_DEF, BRAIN_PRESETS, BRAIN_TABS, brainMesh, meshExtent(brainMesh), brainWords, () => false, BRAIN_ZONES), { view: [40, 25] }),
   octopus: Object.assign(mkShape('octopus', OCTO_DEF, OCTO_PRESETS, OCTO_TABS, octoMesh, meshExtent(octoMesh), octoWords, () => false, OCTO_ZONES), { view: [25, 40] }),
   sock: Object.assign(mkShape('sock', SOCK_DEF, SOCK_PRESETS, SOCK_TABS, sockMesh, meshExtent(sockMesh), sockWords, () => false, SOCK_ZONES), { view: [20, 55] }),
@@ -18790,6 +18847,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   skull: 'skull skulls skeleton bone bones head cranium jaw teeth halloween pirate spooky anatomy still life memento mori',
   tyrestack: 'tyre tyres tire tires wheel wheels rim alloy car garage rubber tread stack',
   acorn: 'acorn acorns oak nut nuts seed autumn fall forest woodland still life squirrel',
+  coral: 'coral corals reef brain coral staghorn branching sea ocean marine underwater aquarium',
   brain: 'brain brains human anatomy anatomical model science biology medical medicine mind thinking neuroscience organ cerebrum',
   octopus: 'octopus octopuses octopi tentacles tentacle sea creature animal ocean marine seafood suckers',
   sock: 'sock socks pair knitted knit clothing clothes laundry wool cotton ankle crew knee high stocking',
@@ -18948,7 +19006,7 @@ const CATS = [
   { id: 'playground', grp: 'story', name: 'Playground', note: 'A swing set on chains, a slide with a ladder, a seesaw, a sandbox with a castle, bucket and spade, and a spring rider horse.', props: [
     ['swingset', 'Swing set', 'live'], ['slide', 'Slide', 'live'], ['seesaw', 'Seesaw', 'live'], ['sandbox', 'Sandbox', 'live'], ['springrider', 'Spring rider', 'live']] },
   { id: 'beach', grp: 'story', name: 'Beach', note: 'A beach parasol in the sand, a striped deck chair, a surfboard, a sandcastle with a bucket and spade, and a lifeguard chair.', props: [
-    ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live']] },
+    ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live'], ['coral', 'Coral', 'live']] },
   { id: 'site', grp: 'story', name: 'Construction', note: 'A cement mixer, a mobile scaffold tower, a pallet of bricks, a concrete road barrier and a striped road barricade.', props: [
     ['mixer', 'Cement mixer', 'live'], ['scaffold', 'Scaffold tower', 'live'], ['brickpallet', 'Pallet of bricks', 'live'], ['barrier', 'Concrete barrier', 'live'], ['barricade', 'Road barricade', 'live']] },
   { id: 'rail', grp: 'story', name: 'Railway', note: 'A section of track, a semaphore signal, a buffer stop, a platform barrow and a level crossing barrier.', props: [
