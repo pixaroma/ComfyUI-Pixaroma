@@ -10207,7 +10207,7 @@ function subMesh(P) {
       for (const x of [-1.2, 0.6]) add(sfBox(0.12, 0.55, 0.12, x, 0.08, s * 0.5, 'foot', 0.03));   // its struts, 7 cm up into the hull's round bottom (at x -1.5 the taper left a 2 cm gap)
       add(tagMesh(new THREE.TorusGeometry(0.15, 0.03, 10, 32).translate(0.2, yA + 0.1, s * 0.775), 'label'));   // a porthole ring
       add(tagMesh(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 24).rotateX(Math.PI / 2).translate(0.2, yA + 0.1, s * 0.775), 'glass'));   // its glass
-      add(tagMesh(new THREE.CylinderGeometry(0.07, 0.07, 0.1, 16).rotateZ(Math.PI / 2).translate(1.2, yA + 0.45, s * 0.6), 'liquid'));   // a light on the ring
+      add(tagMesh(new THREE.CylinderGeometry(0.07, 0.07, 0.1, 16).rotateZ(Math.PI / 2).translate(1.2, yA + 0.52, s * 0.695), 'liquid'));   // a light on the ring, 0.868 out (r76: at 0.75 it was wholly inside the ring's tube and the dome)
       xcyl(0.2, 0.2, 0.6, -1.55, yA - 0.1, s * 0.97, 'label');   // a side thruster
       add(sfBox(0.3, 0.1, 0.36, -1.55, yA - 0.15, s * 0.76, 'label', 0.03)); }   // its arm into the hull
     add(tagMesh(new THREE.CylinderGeometry(0.34, 0.4, 0.5, 28).translate(-0.3, yA + R + 0.13, 0), 'cap'));   // the hatch tower, 12 cm into the hull's top
