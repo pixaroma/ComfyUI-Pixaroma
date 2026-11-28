@@ -11829,6 +11829,43 @@ function calendarMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// STOPWATCH (REAL size, in mm, lying on its back, 12 o'clock toward -z): mechanical = a 55 mm chrome case 15 mm thick
+// (one lathe), a dial with 60 second ticks (longer every 5) and a 30-minute subdial at 12, a sweep hand, the crown with
+// a start button and a lanyard ring through it at 12, a reset pusher at 10; digital = a coach's stopwatch, a 62 x 74 mm
+// rounded body 17 mm thick, a framed LCD, three buttons on the top edge, a lanyard loop
+const STW_ZONES = 'Zones colours: green = the case and buttons, yellow = the dial or the LCD, purple = the ticks and hands.';
+const STW_DEF = { kind: 'mech' };
+const STW_PRESETS = [['Stopwatch', {}], ['Digital stopwatch', { kind: 'digital' }]];
+const STW_TABS = [{ id: 'shape', name: 'Stopwatch', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['mech', 'Mechanical'], ['digital', 'Digital']] }] }];
+const stopwatchWords = P => P.kind === 'digital' ? 'A digital sports stopwatch lying on its back: a rounded body with an LCD window and three buttons along the top.' : 'A mechanical chrome stopwatch lying on its back: a dial of second ticks with a small minute dial, a sweep hand, the crown with a start button and a ring at the top.';
+function stopwatchMesh(P) {
+  const parts = { foot: [], label: [], liquid: [] }, V2 = (a, b) => new THREE.Vector2(a, b);
+  const rod = (len, r, seg = 16) => new THREE.CylinderGeometry(r, r, len, seg);
+  if (P.kind === 'digital') { const T = 17;
+    const b = 4; parts.foot.push(new THREE.ExtrudeGeometry(pkRR(62 - 2 * b, 74 - 2 * b, 22 - b), { depth: T - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 4, curveSegments: 12 }).rotateX(-Math.PI / 2).translate(0, b, 0));   // the body: 22 mm corners, 4 mm rounded edges (sfBox's 2-segment corners showed facets)
+    const fr = pkRR(44, 26, 4); fr.holes.push(new THREE.Path(pkRR(40, 22, 3).getPoints(8)));
+    parts.foot.push(new THREE.ExtrudeGeometry(fr, { depth: 1, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, T - 0.2, -4));   // the LCD's frame, 0.8 mm proud
+    parts.label.push(new THREE.BoxGeometry(40, 0.6, 22).translate(0, T - 0.1, -4));   // the LCD
+    const edge = x => Math.abs(x) <= 9 ? -37 : -15 - Math.sqrt(22 * 22 - (Math.abs(x) - 9) ** 2);   // the top edge's z (its 22 mm corners start at |x| 9)
+    for (const [x, r] of [[-17, 4.5], [0, 3.5], [17, 4.5]]) parts.foot.push(rod(5, r).rotateX(Math.PI / 2).translate(x, T / 2, edge(x) - 1.5));   // buttons out of the top edge, 1 mm into it
+    parts.foot.push(new THREE.TorusGeometry(5, 1.2, 8, 24).rotateX(Math.PI / 2).translate(0, 1.2, -40)); parts.foot.push(rod(8, 1.6).rotateX(Math.PI / 2).translate(0, 2, -37));   // the lanyard loop lying on the table, its post into the body
+  } else { const T = 15, R = 27.5, yd = T - 0.6;
+    const pr = [[0.2, 0], [24, 0], [26.5, 2], [R, 6], [27, 11], [25.5, 14], [24, T], [0.2, T]].map(([r, y]) => V2(r, y));
+    parts.foot.push(new THREE.LatheGeometry(pr, 64));   // the case (its top face is the dial's seat)
+    parts.foot.push(new THREE.TorusGeometry(23.4, 1.1, 8, 64).rotateX(Math.PI / 2).translate(0, T, 0));   // the bezel round the dial
+    parts.label.push(rod(0.6, 22.6, 64).translate(0, yd + 0.4, 0));   // the dial, 0.1 mm into the case top
+    for (let s = 0; s < 60; s++) { const a = s * Math.PI / 30, l = s % 5 ? 2 : 4.5, rr = 21.6 - l / 2;
+      parts.liquid.push(new THREE.BoxGeometry(s % 5 ? 0.5 : 0.9, 0.3, l).translate(0, 0, -rr).rotateY(-a).translate(0, yd + 0.8, 0)); }   // the second ticks
+    parts.liquid.push(new THREE.TorusGeometry(5.5, 0.3, 6, 32).rotateX(Math.PI / 2).translate(0, yd + 0.75, -9));   // the 30-minute subdial
+    for (let m = 0; m < 6; m++) parts.liquid.push(new THREE.BoxGeometry(0.4, 0.3, 1.5).translate(0, 0, -4.4).rotateY(-m * Math.PI / 3).translate(0, yd + 0.8, -9));
+    parts.liquid.push(new THREE.BoxGeometry(0.5, 0.3, 4.5).translate(0, yd + 1.1, -9 - 1.8).rotateY(0), new THREE.BoxGeometry(0.7, 0.3, 26).translate(0, yd + 1.3, -7).applyMatrix4(new THREE.Matrix4().makeRotationY(-0.7)), rod(0.8, 1.4).translate(0, yd + 1.4, 0));   // the minute hand, the sweep hand (pointing at 7 s) and its cap
+    parts.foot.push(rod(8, 3.6, 20).rotateX(Math.PI / 2).translate(0, T / 2, -R - 3), rod(3.5, 2.4).rotateX(Math.PI / 2).translate(0, T / 2, -R - 8.5));   // the crown (1 mm into the case) and the start button
+    parts.foot.push(new THREE.TorusGeometry(6.2, 1.1, 8, 32).rotateY(Math.PI / 2).translate(0, T / 2, -R - 13.7));   // the lanyard ring through the crown's top, upright (6.5 reached under the case's bottom)
+    const a10 = -Math.PI / 3; parts.foot.push(rod(6, 2).rotateX(Math.PI / 2).translate(0, T / 2, -R - 2).applyMatrix4(new THREE.Matrix4().makeRotationY(-a10)));   // the reset pusher at 10 o'clock, 1 mm into the case
+  }
+  const g = new THREE.Group(), m = 0.001; for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]).scale(m, m, m), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -24816,6 +24853,7 @@ const PROPS = {
   cassette: mkShape('cassette tape', CST_DEF, CST_PRESETS, CST_TABS, cassetteMesh, meshExtent(cassetteMesh), cassetteWords, () => false, CST_ZONES),
   deskclips: mkShape('paper clips and push pins', PCL_DEF, PCL_PRESETS, PCL_TABS, deskClipsMesh, meshExtent(deskClipsMesh), deskClipsWords, () => false, PCL_ZONES),
   calendar: mkShape('desk calendar', CAL_DEF, CAL_PRESETS, CAL_TABS, calendarMesh, meshExtent(calendarMesh), calendarWords, () => false, CAL_ZONES),
+  stopwatch: mkShape('stopwatch', STW_DEF, STW_PRESETS, STW_TABS, stopwatchMesh, meshExtent(stopwatchMesh), stopwatchWords, () => false, STW_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25392,6 +25430,7 @@ TAGS.book = (TAGS.book || '') + ' album'; TAGS.vinyl += ' album';
 TAGS.cassette = 'cassette tape audio mixtape music retro vintage 80s 90s walkman tape recorder';
 TAGS.deskclips = 'paperclip paperclips paper clip clips push pin pushpin thumbtack thumbtacks drawing pin office desk stationery';
 TAGS.calendar = 'calendar desk calendar planner month date year schedule office agenda';
+TAGS.stopwatch = 'stopwatch timer chronograph stop watch sport coach race time seconds';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -25528,7 +25567,7 @@ const CATS = [
     ['typewriter', 'Typewriter', 'live'], ['rotaryphone', 'Rotary phone', 'live'], ['crttv', 'CRT TV', 'live'], ['radio', 'Valve radio', 'live'], ['boombox', 'Boombox', 'live'],
     ['vinyl', 'Vinyl record', 'live'], ['cd', 'CD', 'live'], ['cassette', 'Cassette tape', 'live'], ['jukebox', 'Jukebox', 'live']] },
   { id: 'clocks', grp: 'story', name: 'Clocks & time', note: 'A grandfather clock, a station clock, an hourglass, a pocket watch with its chain and a garden sundial.', props: [
-    ['grandfather', 'Grandfather clock', 'live'], ['stationclock', 'Station clock', 'live'], ['hourglass', 'Hourglass', 'live'], ['pocketwatch', 'Pocket watch', 'live'], ['sundial', 'Sundial', 'live']] },
+    ['grandfather', 'Grandfather clock', 'live'], ['stationclock', 'Station clock', 'live'], ['hourglass', 'Hourglass', 'live'], ['pocketwatch', 'Pocket watch', 'live'], ['stopwatch', 'Stopwatch', 'live'], ['sundial', 'Sundial', 'live']] },
   { id: 'medical', grp: 'story', name: 'Medical', note: 'A hospital bed with a raised backrest and side rails, a folding wheelchair, an IV drip stand, a first-aid case and a pair of crutches.', props: [
     ['hospitalbed', 'Hospital bed', 'live'], ['wheelchair', 'Wheelchair', 'live'], ['ivstand', 'IV drip stand', 'live'], ['firstaid', 'First-aid kit', 'live'], ['crutches', 'Crutches', 'live']] },
   { id: 'safety', grp: 'story', name: 'Fire & safety', note: 'A fire extinguisher, a fire hydrant, a fire bucket stand, a wet floor sign and a lifebuoy on its post.', props: [
