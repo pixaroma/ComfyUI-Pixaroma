@@ -19067,6 +19067,54 @@ function lobsterMesh(P) {
   add(tagMesh(tcMerge(knobs), 'label')); add(tagMesh(tcMerge(cknobs), 'cap'));
   g.rotation.y = -0.6; return centreGroup(new THREE.Group().add(g));
 }
+// SWAN (a swan figurine 13 cm long, facing +x, sitting as on water: the bottom cut flat): one field: the body, a round
+// chest, a raised rump with a pointed tail, folded wings arched on the back (flat ellipsoids in tilted frames), the
+// neck an S (a chain resampled along a curve, plain min) to the head. Beak (a cone), its black knob and the eyes are
+// separate. Or TWO swans facing each other, the necks making a heart
+const SWAN_ZONES = 'Zones colours: blue = the swan, yellow = the beak, red = the knob on the beak and the eyes.';
+const SWAN_DEF = { count: 'one' };
+const SWAN_PRESETS = [['Swan', {}], ['Two swans (a heart)', { count: 'two' }]];
+const SWAN_TABS = [{ id: 'shape', name: 'Swan', rows: [{ k: 'count', l: 'Swans', type: 'choice', opts: [['one', 'One'], ['two', 'Two, facing (a heart)']] }] }];
+const swanWords = P => P.count === 'two' ? 'Two swan figurines facing each other, their curved necks and heads making a heart shape between them: white bodies with folded wings, orange beaks.'
+  : 'A swan figurine sitting as if on water: a long graceful S-curved neck, folded wings arched on its back, a pointed tail and an orange beak with a black knob.';
+const SWAN_GEO = {};
+function swanGeo() {
+  if (SWAN_GEO.body) return SWAN_GEO;
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), dy = -0.008;
+  const neck = [[0.03, 0.03, 0, 0.011], [0.046, 0.052, 0, 0.0082], [0.044, 0.074, 0, 0.0066], [0.036, 0.092, 0, 0.006], [0.042, 0.106, 0, 0.0062], [0.054, 0.108, 0, 0.0072]];
+  // the neck: 36 short segments (18 left a crease ring at every joint of the S), skipped from 15 mm outside its box
+  const cv = new THREE.CatmullRomCurve3(neck.map(p => V3(p[0], p[1] + dy, p[2]))), NK = [], nlo = [Infinity, Infinity, Infinity], nhi = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i <= 36; i++) { const s = i / 36 * (neck.length - 1), i0 = Math.min(neck.length - 2, Math.floor(s)), p = cv.getPoint(i / 36), r = neck[i0][3] + (neck[i0 + 1][3] - neck[i0][3]) * sstep(0, 1, s - i0);   // smoothstep: a linear radius left a ring at each point
+    NK.push([p.x, p.y, p.z, r]); [p.x, p.y, p.z].forEach((v, a) => { nlo[a] = Math.min(nlo[a], v - r); nhi[a] = Math.max(nhi[a], v + r); }); }
+  const wca = Math.cos(0.25), wsa = Math.sin(0.25), wcb = Math.cos(-0.45), wsb = Math.sin(-0.45);
+  const f = (x, y0, z0) => { const z = Math.abs(z0), y = y0 - dy;
+    let d = sdMin(sdEllF(x, y, z, 0, 0.026, 0, 0.052, 0.026, 0.03), sdEllF(x, y, z, 0.03, 0.028, 0, 0.02, 0.022, 0.022), 0.015);   // body + chest
+    d = sdMin(d, sdEllF(x, y, z, -0.035, 0.034, 0, 0.02, 0.018, 0.022), 0.012);   // the raised rump
+    d = sdMin(d, sdConeF(x, y, z, [-0.05, 0.03, 0], [-0.066, 0.042, 0], 0.01, 0.003), 0.008);   // the tail
+    // a wing: tilted back-up (about z) and out (about x), arched on the back
+    const wx = x + 0.008, wy = y - 0.044, wz = z - 0.017, x1 = wx * wca + wy * wsa, y1 = -wx * wsa + wy * wca, y2 = y1 * wcb - wz * wsb, z2 = y1 * wsb + wz * wcb;
+    d = sdMin(d, sdEllF(x1, y2, z2, 0, 0, 0, 0.041, 0.012, 0.0075), 0.006);
+    const q0 = Math.max(nlo[0] - x, 0, x - nhi[0]), q1 = Math.max(nlo[1] - y0, 0, y0 - nhi[1]), q2 = Math.max(nlo[2] - z, 0, z - nhi[2]), out = Math.sqrt(q0 * q0 + q1 * q1 + q2 * q2);
+    let nk = out; if (out <= 0.015) { nk = Infinity; for (let i = 1; i < NK.length; i++) nk = Math.min(nk, sdConeF(x, y0, z, NK[i - 1], NK[i], NK[i - 1][3], NK[i][3])); }
+    d = sdMin(d, nk, 0.008); d = sdMin(d, sdEllF(x, y, z, 0.062, 0.103, 0, 0.011, 0.0072, 0.0068), 0.004);   // the head
+    return sdMax(d, -y0, 0.002); };
+  const body = sdNets(f, [-0.078, -0.004, -0.05], [0.082, 0.112, 0.05], 0.0016);
+  // a short BLUNT beak (a long sharp cone read as a stork's)
+  const bd = V3(1, -0.45, 0).normalize(), bb = V3(0.069, 0.1 + dy, 0), beak = lbAlong(new THREE.CylinderGeometry(0.0017, 0.0045, 0.016, 16).translate(0, 0.008, 0), bb, bd);
+  const knob = new THREE.SphereGeometry(0.0028, 12, 9).translate(0.0705, 0.1045 + dy, 0), hc = V3(0.062, 0.103 + dy, 0);
+  const eyes = [-1, 1].map(s => { const e = V3(0.35, 0.3, 0.89 * s).normalize(); let a = 0, b = 0.03;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
+    const c = hc.clone().addScaledVector(e, a - 0.0008); return new THREE.SphereGeometry(0.0018, 10, 8).translate(c.x, c.y, c.z); });
+  return Object.assign(SWAN_GEO, { body, beak, dots: tcMerge([knob, ...eyes]) });
+}
+function swanMesh(P) {
+  const G = swanGeo(), out = new THREE.Group(), one = () => { const g = new THREE.Group(), b = tagMesh(G.body.clone(), 'glass'); b.userData.noSoft = true;
+    g.add(b, tagMesh(G.beak.clone(), 'label'), tagMesh(G.dots.clone(), 'cap')); return g; };
+  // two: the second turned round, the beak tips 4 mm apart in the middle (the necks then draw a heart from the side)
+  if (P.count === 'two') { const a = one(), b = one(); a.position.x = -0.086; b.rotation.y = Math.PI; b.position.x = 0.086; out.add(a, b); out.rotation.y = -0.2; }
+  else { out.add(one()); out.rotation.y = -0.6; }
+  return centreGroup(new THREE.Group().add(out));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -19386,6 +19434,7 @@ const PROPS = {
   octopus: Object.assign(mkShape('octopus', OCTO_DEF, OCTO_PRESETS, OCTO_TABS, octoMesh, meshExtent(octoMesh), octoWords, () => false, OCTO_ZONES), { view: [25, 40] }),
   hedgehog: Object.assign(mkShape('hedgehog', HEDGE_DEF, HEDGE_PRESETS, HEDGE_TABS, hedgeMesh, meshExtent(hedgeMesh), hedgeWords, () => false, HEDGE_ZONES), { view: [25, 25] }),
   pig: Object.assign(mkShape('pig', PIG_DEF, PIG_PRESETS, PIG_TABS, pigMesh, meshExtent(pigMesh), pigWords, () => false, PIG_ZONES), { view: [25, 20] }),
+  swan: Object.assign(mkShape('swan', SWAN_DEF, SWAN_PRESETS, SWAN_TABS, swanMesh, meshExtent(swanMesh), swanWords, () => false, SWAN_ZONES), { view: [20, 15] }),
   lobster: Object.assign(mkShape('lobster', LOB_DEF, LOB_PRESETS, LOB_TABS, lobsterMesh, meshExtent(lobsterMesh), lobWords, () => false, LOB_ZONES), { view: [30, 35] }),
   elephant: Object.assign(mkShape('elephant', ELE_DEF, ELE_PRESETS, ELE_TABS, eleMesh, meshExtent(eleMesh), eleWords, () => false, ELE_ZONES), { view: [30, 15] }),
   whale: Object.assign(mkShape('whale', WHALE_DEF, WHALE_PRESETS, WHALE_TABS, whaleMesh, meshExtent(whaleMesh), whaleWords, () => false, WHALE_ZONES), { view: [30, 25] }),
@@ -19816,6 +19865,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   octopus: 'octopus octopuses octopi tentacles tentacle sea creature animal ocean marine seafood suckers',
   hedgehog: 'hedgehog hedgehogs spines spiky prickly animal figurine garden woodland cute',
   sunflower: 'sunflower sunflowers flower flowers yellow plant potted garden summer seeds petals blossom bloom field',
+  swan: 'swan swans bird lake pond wedding love heart couple elegant figurine white grace ballet',
   lobster: 'lobster lobsters crayfish crawfish langoustine seafood shellfish crustacean claws sea ocean beach restaurant',
   elephant: 'elephant elephants trunk tusks ivory safari africa india zoo animal figurine statue good luck cute',
   whale: 'whale whales sea ocean animal toy figurine bath toy spout blue whale orca dolphin fish marine nursery cute',
@@ -19941,7 +19991,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
