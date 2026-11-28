@@ -17338,6 +17338,65 @@ function accordionMesh(P) {
   add(tagMesh(tcMerge(bb), 'liquid'));
   return centreGroup(new THREE.Group().add(g));
 }
+// OUTDOOR SHOWER (a free-standing pool / beach shower; real ones 2.1-2.4 m tall with an 8-12 in head and the foot tap
+// at 26.5 in): a 4.2 cm stainless pipe bent over at the top like a cane with a round 25 cm rain head hanging 36 cm out,
+// or a flat 15 x 6.5 cm column with a square head on a short arm. A lever valve at 1.1 m, an optional foot-wash tap at
+// 67 cm; on a foot plate, or on a slatted wooden deck 70 cm square. The arm reaches along +x.
+const OSH_ZONES = 'Zones colours: blue = the post and its arm, red = the shower head, yellow = the valve lever and the foot tap button, purple = the foot-wash tap, green = the foot plate and the deck.';
+const OSH_DEF = { style: 'pipe', foottap: 'yes', base: 'plate' };
+const OSH_PRESETS = [['Outdoor shower', {}], ['Outdoor shower on a deck', { base: 'deck' }], ['Column shower', { style: 'column' }],
+  ['Column shower on a deck', { style: 'column', base: 'deck' }], ['Outdoor shower, no foot tap', { foottap: 'no' }]];
+const OSH_TABS = [{ id: 'shape', name: 'Shower', rows: [{ k: 'style', l: 'Style', type: 'choice', opts: [['pipe', 'Bent pipe'], ['column', 'Flat column']] },
+  { k: 'foottap', l: 'Foot-wash tap', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }, { k: 'base', l: 'Stands on', type: 'choice', opts: [['plate', 'Foot plate'], ['deck', 'Wooden deck']] }] }];
+const oshWords = P => `A free-standing outdoor pool shower: ${P.style === 'column' ? 'a tall flat stainless steel column with a square rain shower head on a short arm at its top' : 'a stainless steel pipe bent over at the top like a cane, with a round rain shower head hanging from its end'}, a lever valve${P.foottap === 'yes' ? ' and a foot-wash tap low on the post' : ''}${P.base === 'deck' ? ', standing on a square slatted wooden deck' : ''}.`;
+function showerMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), col = P.style === 'column';
+  const R = 0.18, y0 = P.base === 'deck' ? 0.045 : 0, hx = col ? 0.23 : 2 * R, xf = col ? 0.0325 : 0;   // hx = the head centre, xf = the post's front
+  if (P.base === 'deck') {   // 8 slats along x on 3 runners along z, centred under the space between the post and the head
+    // the runners cut every 1 cm along z, so points of them sit inside every slat (an sfBox has corner points only, and
+    // the float audit links parts by points: the middle slats read as loose)
+    for (const rx of [-0.28, 0, 0.28]) add(tagMesh(new THREE.BoxGeometry(0.05, 0.026, 0.66, 1, 1, 66).translate(hx / 2 + rx, 0.013, 0), 'foot'));
+    for (let i = 0; i < 8; i++) add(sfBox(0.7, 0.02, 0.08, hx / 2, 0.025, -0.31 + i * (0.08 + 0.06 / 7), 'foot', 0.003));
+  }
+  const bolt = (x, z, y) => add(sfPrism(0.006, 0.006, 0.005, 6, x, y, z, 'foot'));
+  if (!col) {
+    add(lbAt(lbRev([[0.0002, 0], [0.085, 0], [0.088, 0.003], [0.086, 0.008], [0.05, 0.012], [0.026, 0.016], [0.0002, 0.016]], COL.foot, null, 48), 0, y0 - 0.001, 0));
+    add(lbAt(lbRev([[0.0002, 0], [0.028, 0], [0.028, 0.026], [0.024, 0.031], [0.0002, 0.031]], COL.foot, null, 32), 0, y0 + 0.01, 0));   // the collar round the pipe
+    for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; bolt(0.066 * Math.cos(a), 0.066 * Math.sin(a), y0 + 0.008); }
+    // the pipe: straight up, a half circle over the top (radius R), 3.5 cm straight down into the head's hub
+    const yb = y0 + 2.04, path = new THREE.CurvePath(), arc = new THREE.Curve();
+    arc.getPoint = (t, o = new THREE.Vector3()) => { const a = Math.PI * (1 - t); return o.set(R + R * Math.cos(a), yb + R * Math.sin(a), 0); };
+    path.add(new THREE.LineCurve3(V(0, y0 + 0.004, 0), V(0, yb, 0))); path.add(arc); path.add(new THREE.LineCurve3(V(2 * R, yb, 0), V(2 * R, yb - 0.035, 0)));
+    add(tagMesh(new THREE.TubeGeometry(path, 260, 0.021, 24, false), 'glass'));
+    const yh = yb - 0.075;
+    add(lbAt(lbRev([[0.0002, 0], [0.118, 0], [0.1235, 0.0025], [0.125, 0.0075], [0.121, 0.012], [0.08, 0.018], [0.035, 0.021], [0.0002, 0.021]], COL.cap, null, 64), hx, yh, 0));
+    add(lbAt(lbRev([[0.0002, 0], [0.03, 0], [0.031, 0.034], [0.026, 0.04], [0.0002, 0.04]], COL.cap, null, 32), hx, yh + 0.018, 0));
+    const nz = []; [[0.025, 6], [0.05, 12], [0.075, 18], [0.1, 24]].forEach(([r, n], k) => { for (let i = 0; i < n; i++) { const a = 2 * Math.PI * (i + k * 0.5) / n; nz.push(new THREE.CylinderGeometry(0.0022, 0.0022, 0.003, 8).translate(hx + r * Math.cos(a), yh - 0.0005, r * Math.sin(a))); } });
+    add(tagMesh(tcMerge(nz), 'cap'));
+  } else {
+    const H = 2.1, top = y0 + 0.006 + H, ya = top - 0.045;
+    add(sfBox(0.11, 0.01, 0.2, 0, y0 - 0.001, 0, 'foot', 0.003));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) bolt(sx * 0.044, sz * 0.088, y0 + 0.007);
+    add(sfBox(0.065, H, 0.15, 0, y0 + 0.006, 0, 'glass', 0.012));
+    add(sfBox(0.31, 0.03, 0.04, 0.165, ya, 0, 'glass', 0.006));   // the arm, from inside the column top into the head
+    add(sfBox(0.25, 0.014, 0.25, hx, ya - 0.0135, 0, 'cap', 0.004));
+    const nz = []; for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) nz.push(new THREE.CylinderGeometry(0.0022, 0.0022, 0.003, 8).translate(hx + (i - 3) * 0.03, ya - 0.014, (j - 3) * 0.03));
+    add(tagMesh(tcMerge(nz), 'cap'));
+  }
+  // the valve at 1.1 m: a body out of the post's front, a quarter-turn lever lying toward the front (+z)
+  const yv = y0 + 1.1, xe = col ? 0.058 : 0.053;
+  if (col) add(tkRod([xf - 0.003, yv, 0], [xf + 0.006, yv, 0], 0.03, 'glass', 28));
+  add(tkRod([xf - 0.004, yv, 0], [xe, yv, 0], col ? 0.016 : 0.019, 'glass', 20));
+  add(tkRod([xe - 0.002, yv, 0], [xe + 0.011, yv, 0], 0.011, 'label', 18));
+  add(sfBox(0.008, 0.013, 0.105, xe + 0.006, yv - 0.0065, 0.048, 'label', 0.003));
+  if (P.foottap === 'yes') {   // a short spout out of the post and down, a push button on its top
+    const yt = y0 + 0.67;
+    add(chTube([V(xf - 0.01, yt, 0), V(xf + 0.07, yt, 0), V(xf + 0.07, yt - 0.035, 0)], 0.0085, 0.018, 'liquid'));
+    add(tkRod([xf + 0.032, yt, 0], [xf + 0.032, yt + 0.022, 0], 0.012, 'liquid', 20));
+    add(tkRod([xf + 0.032, yt + 0.021, 0], [xf + 0.032, yt + 0.028, 0], 0.008, 'label', 16));
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -17592,6 +17651,7 @@ const PROPS = {
   bathtub: mkShape('bathtub', TU_DEF, TU_PRESETS, TU_TABS, tubMesh, meshExtent(tubMesh), tubWords, () => false, BATH_ZONES),
   toilet: mkShape('toilet', TOI_DEF, TOI_PRESETS, TOI_TABS, toiletMesh, meshExtent(toiletMesh), toiletWords, () => false, BATH_ZONES),
   towelstand: mkShape('towel stand', TW_DEF, TW_PRESETS, TW_TABS, towelMesh, meshExtent(towelMesh), towelWords, () => false, BATH_ZONES),
+  shower: Object.assign(mkShape('outdoor shower', OSH_DEF, OSH_PRESETS, OSH_TABS, showerMesh, meshExtent(showerMesh), oshWords, () => false, OSH_ZONES), { view: [30, 10] }),
   floormirror: mkShape('floor mirror', MI_DEF, MI_PRESETS, MI_TABS, mirrorMesh, meshExtent(mirrorMesh), mirrorWords, () => false, BATH_ZONES),
   cake: mkShape('cake', CK_DEF, CK_PRESETS, CK_TABS, cakeMesh, meshExtent(cakeMesh), cakeWords, () => false, SWEET_ZONES),
   cupcake: mkShape('cupcake', CUP_DEF, CUP_PRESETS, CUP_TABS, cupcakeMesh, meshExtent(cupcakeMesh), cupcakeWords, () => false, SWEET_ZONES),
@@ -17969,7 +18029,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dogbone: 'bone bones dog chew toy biscuit biscuits treat treats pet puppy',
   stonefruit: 'peach peaches apricot apricots plum plums nectarine stone fruit summer orchard',
   tshirt: 'shirt shirts tshirt tee clothes clothing folded laundry fashion cotton wardrobe shop',
-  accordion: 'accordion accordions squeezebox bellows piano keys music instrument folk' };
+  accordion: 'accordion accordions squeezebox bellows piano keys music instrument folk',
+  shower: 'shower showers outdoor pool beach rain head shower head stainless steel post column foot wash tap garden deck bathroom' };
 TAGS.cookie += ' dessert'; TAGS.chocolate += ' dessert'; TAGS.wallet += ' money cash'; TAGS.vinyl += ' retro vintage';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
@@ -18002,7 +18063,7 @@ const CATS = [
     ['toaster', 'Toaster', 'live'], ['coffee', 'Coffee maker', 'live'], ['microwave', 'Microwave', 'live'], ['fridge', 'Fridge', 'live'], ['blender', 'Blender', 'live'],
     ['airfryer', 'Air fryer', 'live'], ['ricecooker', 'Rice cooker', 'live'], ['waffle', 'Waffle maker', 'live'], ['juicer', 'Citrus juicer', 'live']] },
   { id: 'bathroom', grp: 'home', name: 'Bathroom', note: 'Sink, bathtub, toilet, towel stand and floor mirror at real sizes.', props: [
-    ['sink', 'Sink', 'live'], ['bathtub', 'Bathtub', 'live'], ['toilet', 'Toilet', 'live'], ['towelstand', 'Towel stand', 'live'], ['floormirror', 'Floor mirror', 'live'], ['towels', 'Towels', 'live'], ['toiletroll', 'Toilet roll', 'live']] },
+    ['sink', 'Sink', 'live'], ['bathtub', 'Bathtub', 'live'], ['toilet', 'Toilet', 'live'], ['towelstand', 'Towel stand', 'live'], ['floormirror', 'Floor mirror', 'live'], ['towels', 'Towels', 'live'], ['toiletroll', 'Toilet roll', 'live'], ['shower', 'Outdoor shower', 'live']] },
   { id: 'bedroom', grp: 'home', name: 'Bedroom & living', note: 'Bed with a duvet and pillows, cushions, rug, alarm clock and photo frame at real sizes.', props: [
     ['bed', 'Bed', 'live'], ['cushion', 'Cushion', 'live'], ['rug', 'Rug', 'live'], ['curtains', 'Curtains', 'live'], ['alarmclock', 'Alarm clock', 'live'], ['photoframe', 'Photo frame', 'live'],
     ['beanbag', 'Bean bag', 'live'], ['pouf', 'Pouf', 'live'], ['blanket', 'Folded blanket', 'live']] },
