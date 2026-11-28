@@ -14839,6 +14839,232 @@ function colanderMesh(P) {
   g.scale.setScalar(P.size === 'small' ? 0.84 : 1);
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= KITCHEN 3 (11-28, metres; sizes in refs_group3.md 11-16) ======================= */
+// MEASURING JUG (Pyrex 1 L: about 120 tall, 150 across with the handle): thick glass, a pinched spout at +x, a D handle
+// at -x, measuring ticks toward the camera; with water or empty. 500 ml = x 0.8.
+const MJUG_ZONES = 'Zones colours: blue = the glass jug and handle, yellow = the measuring marks, purple = the water.';
+const MJUG_DEF = { fill: 'empty', size: '1000' };
+const MJUG_PRESETS = [['Measuring jug', {}], ['Measuring jug with water', { fill: 'water' }], ['Small measuring jug', { size: '500' }]];
+const MJUG_TABS = [{ id: 'shape', name: 'Jug', rows: [{ k: 'fill', l: 'Inside', type: 'choice', opts: [['empty', 'Empty'], ['water', 'Water']] }, { k: 'size', l: 'Size', type: 'choice', opts: [['1000', '1 litre'], ['500', '500 ml']] }] }];
+const measJugWords = P => `A ${P.size === '500' ? 'small ' : ''}glass measuring jug with a spout, a handle and printed measuring marks${P.fill === 'water' ? ', filled with water' : ', empty'}.`;
+function measJugMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = 0.12, rb = 0.05, rt = 0.056;
+  const sp = (r, y, th) => { const a = Math.atan2(Math.sin(th), Math.cos(th)), s = Math.exp(-((a / 0.32) ** 2)) * Math.max(0, (y - (H - 0.025)) / 0.025) ** 2; return [r + 0.014 * s, y + 0.004 * s]; };
+  const [jug, inner] = lbVessel([[0.0002, 0], [rb - 0.004, 0], [rb, 0.004], [rt, H]], 0.0035, sp); add(tagMesh(jug.geometry, 'glass'));
+  if (P.fill === 'water') add(tagMesh(lbLiquid(inner, 0.082).geometry, 'liquid'));
+  const hp = [[-0.0545, 0.106], [-0.085, 0.104], [-0.096, 0.08], [-0.09, 0.042], [-0.0515, 0.03]].map(([x, y]) => new THREE.Vector3(x, y, 0));
+  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 40, 0.0065, 12, false), 'glass'));
+  // the marks: a tick every 100 ml (about 9 mm), a longer one every 250 ml, on the side toward +z
+  for (let k = 1; k <= 9; k++) { const y = 0.012 + k * 0.0092, r = rb + (rt - rb) * y / H + 0.0003, long = k % 2 === 1, w = long ? 0.016 : 0.009, a = 0.5;
+    // rotateY(a) lays the tick's length along the surface at the angle PI/2 - a (its thickness points outward)
+    const m = new THREE.BoxGeometry(w, 0.0012, 0.0008); m.rotateY(a).translate(r * Math.cos(Math.PI / 2 - a), y, r * Math.sin(Math.PI / 2 - a)); add(tagMesh(m, 'label')); }
+  g.scale.setScalar(P.size === '500' ? 0.8 : 1);
+  return centreGroup(new THREE.Group().add(g));
+}
+// WOODEN SPOON (305 long, bowl 51-72 wide x 79 long): a round handle flaring into an oval bowl, lying face up on the
+// bowl's back with the handle end on the table; a wooden spatula = a flat paddle with a straight end.
+const WSPN_ZONES = 'Zones colours: blue = the wood.';
+const WSPN_DEF = { kind: 'spoon', size: '12' };
+const WSPN_PRESETS = [['Wooden spoon', {}], ['Wooden spatula', { kind: 'spatula' }], ['Small wooden spoon', { size: '10' }]];
+const WSPN_TABS = [{ id: 'shape', name: 'Spoon', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['spoon', 'Spoon (oval bowl)'], ['spatula', 'Spatula (flat end)']] }, { k: 'size', l: 'Length', type: 'choice', opts: [['12', '30 cm'], ['10', '25 cm']] }] }];
+const woodSpoonWords = P => `A ${P.size === '10' ? 'small ' : ''}wooden ${P.kind === 'spatula' ? 'spatula with a flat straight-ended blade' : 'spoon with an oval bowl'}, lying on the table.`;
+function woodSpoonMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  if (P.kind === 'spatula') {
+    add(ofLoft(60, t => { const x = -0.24 + 0.3 * t, b = Math.max(0, (t - 0.62) / 0.38), hw = 0.0065 + 0.022 * Math.sin(Math.min(1, b * 1.6) * Math.PI / 2), th = 0.009 - 0.0035 * Math.min(1, b * 1.5); return [x, hw, 0, th, Math.min(hw, th / 2) * 0.95]; }, COL.glass, 32));
+    return centreGroup(new THREE.Group().add(g));
+  }
+  const [bowl] = lbVessel([[0.0002, 0], [0.012, 0.0008], [0.022, 0.004], [0.027, 0.009], [0.028, 0.012]], 0.0045); bowl.geometry.scale(1.4, 1, 1); add(tagMesh(bowl.geometry, 'glass'));
+  add(ofLoft(50, t => { const x = -0.0365 - 0.235 * t, hw = 0.0075 - 0.0015 * Math.sin(Math.PI * Math.min(1, t * 1.6)) + (t < 0.08 ? 0.006 * (1 - t / 0.08) : 0), yc = 0.0105 - 0.004 * t; return [x, hw, yc - 0.006, yc + 0.006, hw * 0.95]; }, COL.glass, 32));
+  return centreGroup(new THREE.Group().add(g));
+}
+// KITCHEN TONGS (12 in, about 310 long, arms 18 wide, scalloped heads 40 x 34): two steel arms joined by a spring bend
+// at the back with a pull ring, lying with one arm flat on the table and the other above it, open or locked shut.
+const KTONG_ZONES = 'Zones colours: blue = the steel arms, red = the heads (silicone) and the grips, green = the pull ring.';
+const KTONG_DEF = { state: 'open', heads: 'steel', size: '12' };
+const KTONG_PRESETS = [['Kitchen tongs', {}], ['Tongs, locked shut', { state: 'locked' }], ['Tongs, silicone heads', { heads: 'silicone', size: '9' }]];
+const KTONG_TABS = [{ id: 'shape', name: 'Tongs', rows: [{ k: 'state', l: 'Arms', type: 'choice', opts: [['open', 'Open'], ['locked', 'Locked shut']] },
+  { k: 'heads', l: 'Heads', type: 'choice', opts: [['steel', 'Steel, scalloped'], ['silicone', 'Silicone']] }, { k: 'size', l: 'Size', type: 'choice', opts: [['12', '12 in (31 cm)'], ['9', '9 in (24 cm)']] }] }];
+const tongsWords = P => `A pair of ${P.size === '9' ? 'small ' : ''}stainless steel kitchen tongs with ${P.heads === 'silicone' ? 'silicone' : 'scalloped steel'} heads, lying on the table, ${P.state === 'locked' ? 'locked shut' : 'sprung open'}.`;
+function tongsMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, x0 = -0.148, x1 = 0.12, w = 0.018, t = 0.0015, gap = 0.011, yt = P.state === 'locked' ? gap : 0.062, hz = P.heads === 'silicone' ? 'cap' : 'glass';
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), strip = (a, b) => add(tagMesh(grSlab([V(a.x, a.y, w / 2), V(b.x, b.y, w / 2), V(a.x, a.y, -w / 2), V(b.x, b.y, -w / 2)], t).geo, 'glass'));
+  const lo0 = V(x0, t / 2, 0), lo1 = V(x1, t / 2, 0), up0 = V(x0, gap, 0), up1 = V(x1, yt, 0);
+  strip(lo0, lo1); strip(up0, up1);
+  // the spring bend: a half ring of the strip joining the two arms at the back
+  const ro = (gap - t / 2) / 2 + t / 2, ri = ro - t, bend = new THREE.Shape();
+  bend.moveTo(0, ro); bend.absarc(0, 0, ro, Math.PI / 2, 1.5 * Math.PI, false); bend.lineTo(0, -ri); bend.absarc(0, 0, ri, 1.5 * Math.PI, Math.PI / 2, true);
+  add(tagMesh(new THREE.ExtrudeGeometry(bend, { depth: w, bevelEnabled: false, curveSegments: 16 }).translate(0, 0, -w / 2).translate(x0, (gap + t / 2) / 2, 0), 'glass'));
+  add(tagMesh(new THREE.TorusGeometry(0.009, 0.0016, 8, 24).rotateX(Math.PI / 2).translate(x0 - 0.012, 0.0016, 0), 'foot'));
+  // the heads: scalloped oval dishes, cupped toward each other, at the tips (a lathe dish: an extruded outline has no
+  // inside points, so bending it lifted the whole head 6 mm off the table, 11-28 float_audit)
+  const scal = P.heads === 'silicone' ? null : (r, y, th) => [r > 0.014 ? r * (1 + 0.05 * Math.cos(12 * th)) : r, y];
+  const head = (base, flip, ang) => { const [d] = lbVessel([[0.0002, 0], [0.012, 0.0012], [0.018, 0.0036], [0.021, 0.0058]], 0.0015, scal); const h = d.geometry;
+    h.scale(1, 1, 0.81); if (flip) h.rotateX(Math.PI); h.translate(0.019, 0, 0).rotateZ(ang).translate(base.x, base.y, base.z); return add(tagMesh(h, hz)); };
+  head(V(x1 - 0.002, -t / 2, 0), false, 0); head(V(x1 - 0.002, yt, 0), true, Math.atan2(yt - gap, x1 - x0));
+  for (const [a, b] of [[lo0, lo1], [up0, up1]]) { const m = a.clone().lerp(b, 0.28), ang = Math.atan2(b.y - a.y, b.x - a.x), gp = new THREE.BoxGeometry(0.07, 0.003, w + 0.002); gp.rotateZ(ang).translate(m.x, m.y + (a === lo0 ? 0.001 : -0.001), m.z); add(tagMesh(gp, 'cap')); }
+  g.scale.setScalar(P.size === '9' ? 0.77 : 1);
+  return centreGroup(new THREE.Group().add(g));
+}
+// CORKSCREW: a waiter's friend (Pulltex 120 x 20 x 15) lying on its side, open (the worm out at a right angle toward the
+// front, the two-step lever out) or folded; or a wing corkscrew (about 180 tall, arms up) standing on its bell.
+const CRKS_ZONES = 'Zones colours: blue = the steel body and worm, red = the handle scales or the top knob, green = the lever or the wings.';
+const CRKS_DEF = { kind: 'waiter', state: 'open' };
+const CRKS_PRESETS = [["Waiter's corkscrew, open", {}], ["Waiter's corkscrew, folded", { state: 'folded' }], ['Wing corkscrew', { kind: 'wing' }]];
+const CRKS_TABS = [{ id: 'shape', name: 'Corkscrew', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['waiter', "Waiter's friend"], ['wing', 'Wing (arms)']] }, { k: 'state', l: 'Worm', type: 'choice', opts: [['open', 'Open'], ['folded', 'Folded in']] }] }];
+const corkscrewOff = (k, P) => k === 'state' && P.kind === 'wing';
+const corkscrewWords = P => P.kind === 'wing' ? 'A chrome wing corkscrew standing upright, its two arms raised and a round knob on top.' : `A waiter's friend corkscrew lying on its side${P.state === 'folded' ? ', folded shut' : ', the spiral worm and the lever opened out'}.`;
+function corkscrewMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  if (P.kind === 'wing') {
+    add(tagMesh(lbRev([[0.0002, 0], [0.021, 0], [0.021, 0.004], [0.017, 0.012], [0.013, 0.03], [0.012, 0.085], [0.0002, 0.085]], COL.glass, null, 48).geometry, 'glass'));
+    add(fsCyl(0.0045, 0.06, 'y', 0, 0.115, 0, 'glass', 16));
+    for (let k = 0; k < 10; k++) add(tagMesh(new THREE.TorusGeometry(0.0047, 0.0009, 6, 18).rotateX(Math.PI / 2).translate(0, 0.09 + k * 0.005, 0), 'glass'));
+    add(tagMesh(lbRev([[0.0002, 0.145], [0.012, 0.146], [0.017, 0.155], [0.015, 0.165], [0.0002, 0.168]], COL.cap, null, 32).geometry, 'cap'));
+    for (const s of [-1, 1]) { const W = new THREE.Group(); W.add(tagMesh(new THREE.BoxGeometry(0.008, 0.075, 0.006).translate(0, 0.0375, 0), 'foot')); W.add(tagMesh(new THREE.SphereGeometry(0.0085, 16, 12).scale(1, 0.75, 0.75).translate(0, 0.078, 0), 'foot'));
+      W.position.set(s * 0.014, 0.075, 0); W.rotation.z = -s * 0.62; g.add(W); }
+    return centreGroup(new THREE.Group().add(g));
+  }
+  const L = 0.12, T = 0.014, Wd = 0.02, open = P.state !== 'folded';
+  add(sfBox(L, T, Wd, 0, 0, 0, 'cap', 0.004));
+  add(sfBox(L - 0.012, T + 0.0008, Wd * 0.45, 0, -0.0004, 0, 'glass', 0.002));
+  if (open) {
+    const pts = []; for (let i = 0; i <= 120; i++) { const u = i / 120, a = u * 2 * Math.PI * 5.2, rr = 0.0052 * Math.min(1, u * 14, (1 - u) * 6 + 0.25); pts.push(new THREE.Vector3(0.006 + rr * Math.cos(a), 0.0072 + rr * Math.sin(a), Wd / 2 - 0.002 + 0.052 * u)); }
+    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 360, 0.0017, 8, false), 'glass'));
+    const lv = new THREE.Group(); lv.add(sfBox(0.04, 0.008, 0.012, -0.02, 0, 0, 'foot', 0.002)); lv.position.set(L / 2 - 0.004, 0.003, 0); lv.rotation.y = -0.55; g.add(lv);
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
+// COCKTAIL SHAKER (cobbler, 750 ml: 240 tall, 92 across): a tapered steel tin, a strainer top with a shoulder and a
+// small cap; cap off = the cap standing beside it. 550 ml = x 0.87.
+const SHKR_ZONES = 'Zones colours: blue = the steel tin and strainer top, red = the cap.';
+const SHKR_DEF = { cap: 'on', size: '750' };
+const SHKR_PRESETS = [['Cocktail shaker', {}], ['Shaker, cap off', { cap: 'off' }], ['Small cocktail shaker', { size: '550' }]];
+const SHKR_TABS = [{ id: 'shape', name: 'Shaker', rows: [{ k: 'cap', l: 'Cap', type: 'choice', opts: [['on', 'On'], ['off', 'Off, beside it']] }, { k: 'size', l: 'Size', type: 'choice', opts: [['750', '750 ml'], ['550', '550 ml']] }] }];
+const shakerWords = P => `A ${P.size === '550' ? 'small ' : ''}stainless steel cobbler cocktail shaker: a tapered tin, a strainer top${P.cap === 'off' ? ' with its little cap off, standing beside it' : ' and a little cap'}.`;
+function shakerMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  add(tagMesh(lbRev([[0.0002, 0], [0.032, 0], [0.034, 0.003], [0.0455, 0.155], [0.0462, 0.158], [0.0002, 0.158]], COL.glass, null, 72).geometry, 'glass'));
+  add(tagMesh(lbRev([[0.0002, 0.157], [0.0468, 0.157], [0.0468, 0.168], [0.04, 0.186], [0.024, 0.2], [0.0195, 0.212], [0.0002, 0.212]], COL.glass, null, 72).geometry, 'glass'));
+  for (const [y, r] of [[0.158, 0.0466], [0.03, 0.0352]]) add(tagMesh(new THREE.TorusGeometry(r, 0.0012, 6, 72).rotateX(Math.PI / 2).translate(0, y, 0), 'glass'));
+  const cap = lbRev([[0.0002, 0], [0.0205, 0], [0.0205, 0.022], [0.017, 0.028], [0.0002, 0.029]], COL.cap, null, 48).geometry;
+  if (P.cap === 'off') cap.translate(0.075, 0, 0.03); else cap.translate(0, 0.208, 0);
+  add(tagMesh(cap, 'cap'));
+  g.scale.setScalar(P.size === '550' ? 0.87 : 1);
+  return centreGroup(new THREE.Group().add(g));
+}
+// KITCHEN SCALE (Escali Primo 216 x 152 x 38): a slim rounded box with a steel platform and a display + two buttons on
+// the front; round = a 152 mm round platform on a round base; with a bowl = a mixing bowl on the platform.
+const KSCL_ZONES = 'Zones colours: blue = the base, green = the steel platform, purple = the display, yellow = the buttons, red = the bowl.';
+const KSCL_DEF = { shape: 'rect', bowl: 'no' };
+const KSCL_PRESETS = [['Kitchen scale', {}], ['Round kitchen scale', { shape: 'round' }], ['Kitchen scale with a bowl', { bowl: 'yes' }]];
+const KSCL_TABS = [{ id: 'shape', name: 'Scale', rows: [{ k: 'shape', l: 'Shape', type: 'choice', opts: [['rect', 'Flat rectangle'], ['round', 'Round']] }, { k: 'bowl', l: 'On it', type: 'choice', opts: [['no', 'Nothing'], ['yes', 'A mixing bowl']] }] }];
+const kitchenScaleWords = P => `A digital kitchen scale, ${P.shape === 'round' ? 'round' : 'a slim rectangle'} with a steel platform and a small display with two buttons on the front${P.bowl === 'yes' ? ', a mixing bowl on it' : ''}.`;
+function kitchenScaleMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, rnd = P.shape === 'round', H = 0.032;
+  if (rnd) { add(tagMesh(lbRev([[0.0002, 0], [0.084, 0], [0.088, 0.006], [0.086, H], [0.0002, H]], COL.glass, null, 72).geometry, 'glass'));
+    add(tagMesh(lbRev([[0.0002, H - 0.001], [0.076, H - 0.001], [0.076, H + 0.003], [0.0002, H + 0.004]], COL.foot, null, 72).geometry, 'foot')); }
+  else {
+    add(tagMesh(pkRRSolid(0.216, 0.152, 0.02, H, 0), 'glass'));
+    add(tagMesh(pkRRSolid(0.196, 0.118, 0.014, 0.004, H - 0.001).translate(0, 0, -0.008), 'foot'));
+  }
+  const zf = rnd ? 0.0855 : 0.076;
+  add(tagMesh(new THREE.BoxGeometry(0.046, 0.013, 0.002).translate(0, 0.016, zf), 'liquid'));
+  for (const x of [-0.034, 0.034]) add(fsCyl(0.0042, 0.003, 'z', x, 0.016, zf, 'label', 16));
+  if (P.bowl === 'yes') { const [b] = lbVessel([[0.0002, 0], [0.04, 0], [0.075, 0.03], [0.1, 0.075], [0.104, 0.085]], 0.003); add(tagMesh(b.geometry.translate(0, H + 0.004, rnd ? 0 : -0.008), 'cap')); }
+  return centreGroup(new THREE.Group().add(g));
+}
+/* ======================= APPLIANCES 2 (11-28, metres; sizes in refs_group3.md 17-20) ======================= */
+// AIR FRYER (Ninja AF141 5 qt: 264 tall, 287 wide, 377 deep with the handle): a rounded body, a drawer across the front
+// with a big handle, a control panel on the top's front half; drawer out = pulled 13 cm, the basket showing. 3 qt = x 0.85.
+const AFRY_ZONES = 'Zones colours: blue = the body, red = the drawer and its basket, yellow = the handle, purple = the control panel.';
+const AFRY_DEF = { drawer: 'in', size: 'std' };
+const AFRY_PRESETS = [['Air fryer', {}], ['Air fryer, drawer out', { drawer: 'out' }], ['Compact air fryer', { size: 'compact' }]];
+const AFRY_TABS = [{ id: 'shape', name: 'Air fryer', rows: [{ k: 'drawer', l: 'Drawer', type: 'choice', opts: [['in', 'In'], ['out', 'Pulled out']] }, { k: 'size', l: 'Size', type: 'choice', opts: [['std', '5 qt'], ['compact', '3 qt']] }] }];
+const airFryerWords = P => `A ${P.size === 'compact' ? 'compact ' : ''}basket air fryer with rounded corners, a drawer with a big handle at the front and a control panel on top${P.drawer === 'out' ? ', the drawer pulled out to show the basket' : ''}.`;
+function airFryerMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.287, D = 0.3, H = 0.25, zf = D / 2;
+  add(tagMesh(pkRRSolid(W, D, 0.045, H - 0.012, 0.008), 'glass'));
+  add(tagMesh(pkRRSolid(W - 0.012, D - 0.012, 0.04, 0.014, H - 0.006), 'glass'));
+  for (const [x, z] of [[-0.1, -0.11], [0.1, -0.11], [-0.1, 0.11], [0.1, 0.11]]) add(fsCyl(0.012, 0.008, 'y', x, 0.004, z, 'glass', 16));
+  add(tagMesh(pkRRSolid(0.17, 0.09, 0.02, 0.003, H + 0.007).translate(0, 0, 0.07), 'liquid'));
+  const Dr = new THREE.Group(), da = m => { Dr.add(m); return m; };
+  da(tagMesh(new THREE.ExtrudeGeometry(pkRR(0.19, 0.15, 0.025), { depth: 0.012, bevelEnabled: false, curveSegments: 8 }).translate(0, 0.095, zf - 0.006), 'cap'));
+  da(sfBox(0.1, 0.03, 0.05, 0, 0.1, zf + 0.03, 'label', 0.008));
+  // the basket's front wall meets the drawer panel (4 mm apart it floated once the drawer was pulled out)
+  const zp = zf - 0.106;
+  da(tagMesh(pkRRSolid(0.17, 0.2, 0.03, 0.11, 0.035, 0.004).translate(0, 0, zp), 'cap'));
+  da(tagMesh(pkRRSolid(0.17, 0.2, 0.03, 0.004, 0.035).translate(0, 0, zp), 'cap'));
+  for (let k = -5; k <= 5; k++) da(rwBox(0.16, 0.003, 0.003, 0, 0.055, zp + k * 0.016, 'cap'));
+  Dr.position.z = P.drawer === 'out' ? 0.13 : 0; g.add(Dr);
+  g.scale.setScalar(P.size === 'compact' ? 0.85 : 1);
+  return centreGroup(new THREE.Group().add(g));
+}
+// RICE COOKER (Zojirushi 5.5 cup: about 257 wide, 356 deep, 219 tall): an oval body (long front to back), a domed lid
+// with a steam vent, a display and buttons on the front, a lid button; round = a round body; 3 cup = x 0.85.
+const RCKR_ZONES = 'Zones colours: blue = the body, red = the lid, purple = the display, yellow = the buttons, green = the steam vent.';
+const RCKR_DEF = { shape: 'oval', size: 'std' };
+const RCKR_PRESETS = [['Rice cooker', {}], ['Round rice cooker', { shape: 'round' }], ['Small rice cooker', { size: 'small' }]];
+const RCKR_TABS = [{ id: 'shape', name: 'Rice cooker', rows: [{ k: 'shape', l: 'Body', type: 'choice', opts: [['oval', 'Oval'], ['round', 'Round']] }, { k: 'size', l: 'Size', type: 'choice', opts: [['std', '5.5 cups'], ['small', '3 cups']] }] }];
+const riceCookerWords = P => `A ${P.size === 'small' ? 'small ' : ''}${P.shape === 'round' ? 'round' : 'rounded oval'} electric rice cooker with a domed lid, a steam vent, a display and buttons on the front.`;
+function riceCookerMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, ov = P.shape === 'round' ? 1 : 0.72, R = 0.172;
+  add(tagMesh(lbRev([[0.0002, 0], [0.15, 0], [0.165, 0.008], [R, 0.04], [0.17, 0.14], [0.165, 0.15], [0.0002, 0.15]], COL.glass, null, 72).geometry.scale(ov, 1, 1), 'glass'));
+  add(tagMesh(lbRev([[0.0002, 0.148], [0.166, 0.148], [0.168, 0.153], [0.155, 0.18], [0.12, 0.205], [0.06, 0.217], [0.0002, 0.219]], COL.cap, null, 72).geometry.scale(ov, 1, 1), 'cap'));
+  // the display and buttons sit ON the curved front (the oval's front bends back fast: a flat 11 cm panel stood 17 mm
+  // off the body at its ends); zAt = the body's front at x for the 171 mm radius there
+  const zAt = x => Math.sqrt(0.171 ** 2 - (x / ov) ** 2), pn = new THREE.BoxGeometry(0.045, 0.045, 0.004); pn.translate(0, 0.1, zAt(0.0225) + 0.0012); add(tagMesh(pn, 'liquid'));
+  for (const x of [-0.02, 0, 0.02]) add(fsCyl(0.006, 0.004, 'z', x, 0.058, zAt(x) + 0.0015, 'label', 18));
+  add(sfBox(0.04, 0.012, 0.016, 0, 0.152, 0.152, 'label', 0.004));
+  add(fsCyl(0.02, 0.006, 'y', 0, 0.212, -0.055, 'foot', 24));
+  g.scale.setScalar(P.size === 'small' ? 0.85 : 1);
+  return centreGroup(new THREE.Group().add(g));
+}
+// WAFFLE MAKER (Cuisinart round: 200 wide, 246 deep with the handle, 84 tall, a 178 waffle; Belgian square about
+// 250 x 300 x 116): a base and a lid hinged at the back, a handle at the front; open = the lid up, the grid plates showing.
+const WAFL_ZONES = 'Zones colours: blue = the body and lid, red = the handle, purple = the waffle grid plates, yellow = the lights.';
+const WAFL_DEF = { shape: 'round', open: 'no' };
+const WAFL_PRESETS = [['Waffle maker', {}], ['Waffle maker, open', { open: 'yes' }], ['Belgian waffle maker', { shape: 'square' }]];
+const WAFL_TABS = [{ id: 'shape', name: 'Waffle maker', rows: [{ k: 'shape', l: 'Shape', type: 'choice', opts: [['round', 'Round'], ['square', 'Square (Belgian)']] }, { k: 'open', l: 'Lid', type: 'choice', opts: [['no', 'Closed'], ['yes', 'Open']] }] }];
+const waffleWords = P => `A ${P.shape === 'square' ? 'square Belgian' : 'round'} waffle maker with a handle at the front${P.open === 'yes' ? ', standing open, the waffle grid plates showing' : ', closed'}.`;
+function waffleMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, sq = P.shape === 'square', R = sq ? 0.125 : 0.1, hb = sq ? 0.055 : 0.04, hl = sq ? 0.058 : 0.044, Rg = R - 0.014;
+  if (sq) add(tagMesh(pkRRSolid(2 * R, 2 * R, 0.03, hb, 0), 'glass'));
+  else add(tagMesh(lbRev([[0.0002, 0], [R - 0.01, 0], [R, 0.012], [R, hb], [0.0002, hb]], COL.glass, null, 72).geometry, 'glass'));
+  // a grid plate: crossing ridges inside a circle (round) or a square (Belgian), as one merged mesh
+  const grid = (y, up) => { const unit = new THREE.BoxGeometry(1, 1, 1), mats = [], pitch = sq ? 0.027 : 0.022, hr = sq ? 0.007 : 0.004, lim = sq ? Rg : Rg;
+    for (let i = -8; i <= 8; i++) { const c = i * pitch; if (Math.abs(c) >= lim) continue; const half = sq ? lim : Math.sqrt(lim * lim - c * c);
+      for (const along of ['x', 'z']) { const m = new THREE.Matrix4(); if (along === 'x') m.makeScale(2 * half, hr, 0.003).setPosition(0, y + up * hr / 2, c); else m.makeScale(0.003, hr, 2 * half).setPosition(c, y + up * hr / 2, 0); mats.push(m); } }
+    return ptScatter(unit, mats, 'liquid'); };
+  add(grid(hb, 1));
+  for (const x of [-0.018, 0.018]) add(fsCyl(0.003, 0.003, 'z', x, hb * 0.5, sq ? R : R - 0.0005, 'label', 12));
+  const L = new THREE.Group(), la = m => { L.add(m); return m; };
+  if (sq) { la(tagMesh(pkRRSolid(2 * R, 2 * R, 0.03, hl * 0.65, 0).translate(0, 0, R), 'glass')); la(tagMesh(pkRRSolid(2 * R - 0.03, 2 * R - 0.03, 0.022, hl * 0.35, hl * 0.65 - 0.001).translate(0, 0, R), 'glass')); }
+  else la(tagMesh(lbRev([[0.0002, 0], [R, 0], [R, 0.01], [R - 0.014, hl * 0.82], [0.0002, hl]], COL.glass, null, 72).geometry.translate(0, 0, R), 'glass'));
+  const gp = grid(0, -1); gp.geometry.translate(0, 0, R); L.add(gp);
+  la(sfBox(0.07, 0.016, 0.05, 0, hl * 0.25, 2 * R + 0.02, 'cap', 0.006));
+  L.position.set(0, hb, -R); L.rotation.x = P.open === 'yes' ? -1.75 : 0; g.add(L);
+  return centreGroup(new THREE.Group().add(g));
+}
+// CITRUS JUICER (Cuisinart CCJ500: 273 tall, 146 x 162): a round motor base, a juice jug on it with a spout to the front
+// and a handle at the side, a strainer and a ribbed reamer cone on top; with lid = a dome over the reamer.
+const CJUI_ZONES = 'Zones colours: blue = the motor base, purple = the juice jug, yellow = the juice, green = the strainer, red = the reamer cone and the lid.';
+const CJUI_DEF = { lid: 'no', juice: 'yes' };
+const CJUI_PRESETS = [['Citrus juicer', {}], ['Citrus juicer with lid', { lid: 'yes' }], ['Citrus juicer, empty', { juice: 'no' }]];
+const CJUI_TABS = [{ id: 'shape', name: 'Juicer', rows: [{ k: 'lid', l: 'Lid', type: 'choice', opts: [['no', 'Off'], ['yes', 'On']] }, { k: 'juice', l: 'Juice in the jug', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const juicerWords = P => `An electric citrus juicer: a round motor base, a juice jug with a spout${P.juice === 'yes' ? ' half full of juice' : ''}, a strainer and a ribbed reamer cone${P.lid === 'yes' ? ' under a dome lid' : ''}.`;
+function juicerMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, yb = 0.07;
+  add(tagMesh(lbRev([[0.0002, 0], [0.068, 0], [0.074, 0.006], [0.072, yb], [0.0002, yb]], COL.glass, null, 72).geometry, 'glass'));
+  const sp = (r, y, th) => { const a = Math.atan2(Math.sin(th - Math.PI / 2), Math.cos(th - Math.PI / 2)), s = Math.exp(-((a / 0.3) ** 2)) * Math.max(0, (y - 0.13) / 0.02) ** 2; return [r + 0.012 * s, y + 0.003 * s]; };
+  const [jug, inner] = lbVessel([[0.0002, yb], [0.064, yb], [0.068, yb + 0.004], [0.075, 0.15]], 0.003, sp); add(tagMesh(jug.geometry, 'liquid'));
+  if (P.juice === 'yes') add(tagMesh(lbLiquid(inner, 0.115).geometry, 'label'));
+  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.071, 0.14], [-0.1, 0.138], [-0.106, 0.11], [-0.096, 0.088], [-0.067, 0.085]].map(([x, y]) => new THREE.Vector3(x, y, 0))), 40, 0.006, 10, false), 'liquid'));
+  add(tagMesh(lbRev([[0.0002, 0.146], [0.074, 0.146], [0.077, 0.151], [0.073, 0.154], [0.0002, 0.152]], COL.foot, null, 72).geometry, 'foot'));
+  add(tagMesh(lbRev([[0.04, 0.151], [0.036, 0.165], [0.026, 0.185], [0.012, 0.203], [0.0002, 0.212]], COL.cap, (r, y, th) => [r * (1 + 0.12 * Math.abs(Math.sin(5 * th)) * Math.min(1, (0.212 - y) / 0.03)), y], 90).geometry, 'cap'));
+  if (P.lid === 'yes') add(tagMesh(lbRev([[0.078, 0.151], [0.079, 0.17], [0.066, 0.215], [0.036, 0.236], [0.0002, 0.241]], COL.cap, null, 72).geometry, 'cap'));
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= BEAUTY 2 (11-28, metres; sizes in refs_group3.md 1-8) ======================= */
 // CREAM JAR (Packhelp 50 ml: 57 across, 44 tall with the lid): thick glass, a screw lid a third of the height and a
 // little wider; open = the lid upside down beside it and a swirl of cream in the jar. 100 ml = x 1.22.
@@ -15173,6 +15399,16 @@ const PROPS = {
   tapemeasure: Object.assign(mkShape('tape measure', TAPE_DEF, TAPE_PRESETS, TAPE_TABS, tapeMesh, meshExtent(tapeMesh), tapeWords, () => false, TAPE_ZONES), { view: [35, 25] }),
   grater: mkShape('box grater', GRATER_DEF, GRATER_PRESETS, GRATER_TABS, graterMesh, meshExtent(graterMesh), graterWords, () => false, GRATER_ZONES),
   colander: Object.assign(mkShape('colander', COLANDER_DEF, COLANDER_PRESETS, COLANDER_TABS, colanderMesh, meshExtent(colanderMesh), colanderWords, () => false, COLANDER_ZONES), { view: [25, 30] }),
+  measjug: mkShape('measuring jug', MJUG_DEF, MJUG_PRESETS, MJUG_TABS, measJugMesh, meshExtent(measJugMesh), measJugWords, () => false, MJUG_ZONES),
+  woodspoon: Object.assign(mkShape('wooden spoon', WSPN_DEF, WSPN_PRESETS, WSPN_TABS, woodSpoonMesh, meshExtent(woodSpoonMesh), woodSpoonWords, () => false, WSPN_ZONES), { view: [20, 40] }),
+  tongs: mkShape('kitchen tongs', KTONG_DEF, KTONG_PRESETS, KTONG_TABS, tongsMesh, meshExtent(tongsMesh), tongsWords, () => false, KTONG_ZONES),
+  corkscrew: Object.assign(mkShape('corkscrew', CRKS_DEF, CRKS_PRESETS, CRKS_TABS, corkscrewMesh, meshExtent(corkscrewMesh), corkscrewWords, corkscrewOff, CRKS_ZONES), { view: [25, 35] }),
+  shaker: mkShape('cocktail shaker', SHKR_DEF, SHKR_PRESETS, SHKR_TABS, shakerMesh, meshExtent(shakerMesh), shakerWords, () => false, SHKR_ZONES),
+  kscale: Object.assign(mkShape('kitchen scale', KSCL_DEF, KSCL_PRESETS, KSCL_TABS, kitchenScaleMesh, meshExtent(kitchenScaleMesh), kitchenScaleWords, () => false, KSCL_ZONES), { view: [25, 30] }),
+  airfryer: mkShape('air fryer', AFRY_DEF, AFRY_PRESETS, AFRY_TABS, airFryerMesh, meshExtent(airFryerMesh), airFryerWords, () => false, AFRY_ZONES),
+  ricecooker: mkShape('rice cooker', RCKR_DEF, RCKR_PRESETS, RCKR_TABS, riceCookerMesh, meshExtent(riceCookerMesh), riceCookerWords, () => false, RCKR_ZONES),
+  waffle: mkShape('waffle maker', WAFL_DEF, WAFL_PRESETS, WAFL_TABS, waffleMesh, meshExtent(waffleMesh), waffleWords, () => false, WAFL_ZONES),
+  juicer: mkShape('citrus juicer', CJUI_DEF, CJUI_PRESETS, CJUI_TABS, juicerMesh, meshExtent(juicerMesh), juicerWords, () => false, CJUI_ZONES),
   creamjar: mkShape('cream jar', CRJ_DEF, CRJ_PRESETS, CRJ_TABS, creamJarMesh, meshExtent(creamJarMesh), creamJarWords, () => false, CRJ_ZONES),
   compact: Object.assign(mkShape('powder compact', CMPC_DEF, CMPC_PRESETS, CMPC_TABS, compactMesh, meshExtent(compactMesh), compactWords, () => false, CMPC_ZONES), { view: [25, 30] }),
   makeupbrush: Object.assign(mkShape('makeup brush', MKB_DEF, MKB_PRESETS, MKB_TABS, makeupBrushMesh, meshExtent(makeupBrushMesh), makeupBrushWords, () => false, MKB_ZONES), { view: [20, 40] }),
@@ -15517,7 +15753,10 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   grater: 'cheese grater shredder zester kitchen', colander: 'strainer sieve pasta drainer kitchen',
   creamjar: 'cosmetic jar moisturiser moisturizer face cream skincare pot', compact: 'powder compact mirror makeup cosmetics',
   makeupbrush: 'cosmetic brush blush powder kabuki makeup', hairdryer: 'blow dryer blowdryer hairdryer hair drier', comb: 'hair comb grooming',
-  triggerspray: 'spray bottle mister sprayer cleaning plant mist', handmirror: 'vanity mirror looking glass', atomizer: 'perfume bottle scent vintage spray bulb' };
+  triggerspray: 'spray bottle mister sprayer cleaning plant mist', handmirror: 'vanity mirror looking glass', atomizer: 'perfume bottle scent vintage spray bulb',
+  measjug: 'measuring cup pyrex jug pitcher baking', woodspoon: 'wooden spoon spatula cooking utensil', tongs: 'kitchen tongs bbq grill serving',
+  corkscrew: 'wine opener bottle opener waiters friend', shaker: 'cocktail shaker bar mixology', kscale: 'kitchen scale weighing scales digital',
+  airfryer: 'air fryer airfryer appliance', ricecooker: 'rice cooker steamer appliance', waffle: 'waffle iron maker breakfast', juicer: 'citrus juicer orange squeezer press' };
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -15543,9 +15782,11 @@ const CATS = [
   { id: 'kitchen', grp: 'home', name: 'Kitchen & tableware', note: 'Plates, pans, kettles, knives, boards, glasses and cutlery at real kitchen sizes.', props: [
     ['plate', 'Plate', 'live'], ['pan', 'Pan & pot', 'live'], ['kettle', 'Kettle', 'live'], ['knife', 'Kitchen knife', 'live'], ['board', 'Cutting board', 'live'],
     ['glass', 'Drinking glass', 'live'], ['cutlery', 'Fork & spoon', 'live'], ['shakers', 'Salt, pepper & mill', 'live'], ['rollingpin', 'Rolling pin', 'live'],
-    ['ladle', 'Ladle', 'live'], ['turner', 'Turner (spatula)', 'live'], ['squeezebottle', 'Squeeze bottle', 'live'], ['knifeblock', 'Knife block', 'live'], ['lunchbox', 'Lunch box', 'live'], ['whisk', 'Whisk', 'live'], ['grater', 'Box grater', 'live'], ['colander', 'Colander', 'live']] },
+    ['ladle', 'Ladle', 'live'], ['turner', 'Turner (spatula)', 'live'], ['squeezebottle', 'Squeeze bottle', 'live'], ['knifeblock', 'Knife block', 'live'], ['lunchbox', 'Lunch box', 'live'], ['whisk', 'Whisk', 'live'], ['grater', 'Box grater', 'live'], ['colander', 'Colander', 'live'],
+    ['measjug', 'Measuring jug', 'live'], ['woodspoon', 'Wooden spoon', 'live'], ['tongs', 'Kitchen tongs', 'live'], ['corkscrew', 'Corkscrew', 'live'], ['shaker', 'Cocktail shaker', 'live'], ['kscale', 'Kitchen scale', 'live']] },
   { id: 'appliances', grp: 'home', name: 'Kitchen appliances', note: 'Toaster, coffee maker, microwave, fridge and blender at real sizes.', props: [
-    ['toaster', 'Toaster', 'live'], ['coffee', 'Coffee maker', 'live'], ['microwave', 'Microwave', 'live'], ['fridge', 'Fridge', 'live'], ['blender', 'Blender', 'live']] },
+    ['toaster', 'Toaster', 'live'], ['coffee', 'Coffee maker', 'live'], ['microwave', 'Microwave', 'live'], ['fridge', 'Fridge', 'live'], ['blender', 'Blender', 'live'],
+    ['airfryer', 'Air fryer', 'live'], ['ricecooker', 'Rice cooker', 'live'], ['waffle', 'Waffle maker', 'live'], ['juicer', 'Citrus juicer', 'live']] },
   { id: 'bathroom', grp: 'home', name: 'Bathroom', note: 'Sink, bathtub, toilet, towel stand and floor mirror at real sizes.', props: [
     ['sink', 'Sink', 'live'], ['bathtub', 'Bathtub', 'live'], ['toilet', 'Toilet', 'live'], ['towelstand', 'Towel stand', 'live'], ['floormirror', 'Floor mirror', 'live']] },
   { id: 'bedroom', grp: 'home', name: 'Bedroom & living', note: 'Bed with a duvet and pillows, cushions, rug, alarm clock and photo frame at real sizes.', props: [
