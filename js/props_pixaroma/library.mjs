@@ -10230,12 +10230,13 @@ function subMesh(P) {
 }
 // LIGHTHOUSE (REAL size: a tower 20 m tall by default on a 1 m plinth, 5.6 m across at the foot, 3.6 m under the
 // gallery): five tower bands in two zones (stripes, or all one colour), a door, small windows, the gallery deck with a
-// railing, the watch room, the glass lantern with mullions and its lamp, a cone roof with a ball and a vane spike
-const LH_ZONES = 'Zones colours: red = the stripes, the watch room and the roof, purple = the bands between the stripes, green = the plinth, door, windows, gallery and railing, blue = the lantern glass, yellow = the lamp and the vane.';
+// railing, the watch room, the glass lantern with mullions (no lamp inside: prop materials are opaque, r77), a cone
+// roof with a ball and a vane spike
+const LH_ZONES = 'Zones colours: red = the stripes, the watch room and the roof, purple = the bands between the stripes, green = the plinth, door, windows, gallery and railing, blue = the lantern glass, yellow = the ball and the vane.';
 const LH_DEF = { h: 20, bands: 'yes' };
 const LH_PRESETS = [['Lighthouse', {}], ['Plain lighthouse', { bands: 'no' }], ['Small lighthouse', { h: 10 }]];
 const LH_TABS = [{ id: 'shape', name: 'Lighthouse', rows: [srow('h', 'Tower height (m)', 8, 40, 1, { nice: [14, 28] }), { k: 'bands', l: 'Stripes', type: 'choice', opts: [['yes', 'Wide stripes'], ['no', 'One colour']] }] }];
-const lhWords = P => `A lighthouse ${P.h} m tall: a tapered round tower${P.bands === 'yes' ? ' painted in wide stripes' : ''} with a door and small windows, a gallery with a railing, a glass lantern room with its lamp, a cone roof with a vane.`;
+const lhWords = P => `A lighthouse ${P.h} m tall: a tapered round tower${P.bands === 'yes' ? ' painted in wide stripes' : ''} with a door and small windows, a gallery with a railing, a glass lantern room, a cone roof with a vane.`;
 function lhMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, T = 1 + P.h, r = y => 2.8 - (y - 1) * (1.0 / (T - 1)), N = 5, hb = (T - 1) / N;
   add(tagMesh(new THREE.CylinderGeometry(3.6, 3.8, 1.0, 48).translate(0, 0.5, 0), 'foot'));   // the plinth
@@ -10248,7 +10249,6 @@ function lhMesh(P) {
   add(tagMesh(new THREE.CylinderGeometry(1.5, 1.5, 1.2, 40).translate(0, T + 0.87, 0), 'cap'));   // the watch room
   add(tagMesh(new THREE.CylinderGeometry(1.3, 1.3, 2.2, 40).translate(0, T + 2.55, 0), 'glass'));   // the lantern glass
   for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; add(tagMesh(new THREE.CylinderGeometry(0.05, 0.05, 2.22, 8).translate(1.3 * Math.cos(a), T + 2.55, 1.3 * Math.sin(a)), 'foot')); }   // its mullions, half in the glass
-  add(tagMesh(new THREE.SphereGeometry(0.5, 24, 16).translate(0, T + 2.5, 0), 'label'));   // the lamp (inside the glass)
   add(tagMesh(new THREE.CylinderGeometry(0.15, 1.7, 1.4, 40).translate(0, T + 4.32, 0), 'cap'));   // the cone roof, 3 cm onto the glass
   add(tagMesh(new THREE.SphereGeometry(0.25, 16, 12).translate(0, T + 5.1, 0), 'label'));   // the ball
   add(tagMesh(new THREE.CylinderGeometry(0.04, 0.04, 1.1, 8).translate(0, T + 5.75, 0), 'label'));   // the vane spike
