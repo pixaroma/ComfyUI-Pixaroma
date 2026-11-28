@@ -12405,7 +12405,7 @@ function discoBallMesh(P) {
   const yc = stand ? 0.025 + 0.05 + 0.04 + R : R + t;   // the ball's centre: on the stand's rod, or its tiles on the floor
   const pos = [], quad = (a, b, c, d) => pos.push(...a, ...b, ...c, ...a, ...c, ...d), up = V(0, 1, 0);
   const rows = Math.round(Math.PI * R * 0.89 / s);   // latitude rows between the pole caps (+-80 degrees)
-  for (let i = 0; i < rows; i++) { const ph = -1.396 + 2.792 * (i + 0.5) / rows, n = Math.max(6, Math.round(2 * Math.PI * R * Math.cos(ph) / s)), off = (i % 2) * 0.5;
+  for (let i = 0; i < rows; i++) { const ph = -1.396 + 2.792 * (i + 0.5) / rows, n = Math.max(6, Math.floor(2 * Math.PI * (R * Math.cos(ph) - h * Math.abs(Math.sin(ph))) / (2 * h + 0.1 * s))), off = (i % 2) * 0.5;   // as many as fit round the row's POLE-SIDE edge (counted at its centre, the rows nearest the poles overlapped)
     for (let j = 0; j < n; j++) { const th = 2 * Math.PI * (j + off) / n, u = V(Math.cos(ph) * Math.cos(th), Math.sin(ph), Math.cos(ph) * Math.sin(th)), e = new THREE.Vector3().crossVectors(up, u).normalize(), nn = new THREE.Vector3().crossVectors(u, e);
       const cr = (a, b, l) => u.clone().multiplyScalar(R - 0.4 * t + l).addScaledVector(e, a * h).addScaledVector(nn, b * h).add(V(0, yc, 0)).toArray();
       const B = [cr(-1, -1, 0), cr(1, -1, 0), cr(1, 1, 0), cr(-1, 1, 0)], T = [cr(-1, -1, t), cr(1, -1, t), cr(1, 1, t), cr(-1, 1, t)];
