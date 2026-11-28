@@ -19234,6 +19234,46 @@ function seahorseMesh(P) {
   else { out.add(one()); out.rotation.y = -0.5; }
   return centreGroup(new THREE.Group().add(out));
 }
+// PARROT (on a perch stand: a round base, a post and a cross perch; 29 cm tall; the bird faces +x): one field for the
+// bird (the body tilted forward 0.3 rad, the head, folded wings, a long flat tail hanging behind the perch, two short
+// legs), the hooked beak and the toes wrapping the perch are tapered tubes, eyes separate
+const PARROT_ZONES = 'Zones colours: blue = the parrot, yellow = the beak and feet, red = the perch stand, purple = the eyes.';
+const PARROT_DEF = {};
+const PARROT_PRESETS = [['Parrot on a perch', {}]];
+const PARROT_TABS = [{ id: 'shape', name: 'Parrot', rows: [] }];
+const parrotWords = () => 'A parrot perched on a wooden T-perch stand with a round base: a big hooked beak, folded wings, a long tail hanging down behind the perch, its toes gripping the bar.';
+const PARROT_GEO = {};
+function parrotGeo() {
+  if (PARROT_GEO.body) return PARROT_GEO;
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), YD = 0.172, ct = Math.cos(-0.3), st = Math.sin(-0.3);
+  const f = (x, y, z0) => { const z = Math.abs(z0), dx = x, dy = y - 0.215, x1 = dx * ct + dy * st, y1 = -dx * st + dy * ct;
+    let d = sdEllF(x1, y1, z, 0, 0, 0, 0.024, 0.038, 0.022);   // the body, its top leaning forward
+    d = sdMin(d, sdEllF(x, y, z, 0.012, 0.262, 0, 0.018, 0.017, 0.016), 0.012);   // the head
+    d = sdMin(d, sdEllF(x1, y1, z - 0.0185, -0.004, -0.008, 0, 0.0145, 0.031, 0.0055), 0.004);   // a folded wing, long along the body
+    d = sdMin(d, flatCap(x, y, z, [-0.014, 0.196, 0], [-0.04, 0.1, 0], 0.012, 0.006, 1, 1, 3), 0.008);   // the long tail, behind the perch
+    d = sdMin(d, sdConeF(x, y, z, [0.004, 0.19, 0.009], [0.003, YD + 0.006, 0.009], 0.0034, 0.003), 0.004);   // a leg
+    return d; };
+  const body = sdNets(f, [-0.056, 0.09, -0.036], [0.05, 0.288, 0.036], 0.0015);
+  // the beak: the upper part hooked down over a short lower part
+  const beak = [[[0.022, 0.264, 0], [0.032, 0.264, 0], [0.039, 0.257, 0], [0.04, 0.248, 0], [0.036, 0.241, 0]], [[0.024, 0.252, 0], [0.031, 0.25, 0], [0.035, 0.249, 0]]];
+  // toes: two over the front of the bar, one round the back, per foot
+  const toes = [];
+  for (const sz of [-1, 1]) for (const [a0, a1] of [[1.3, -0.5], [1.6, -0.3], [1.9, 3.6]]) { const pts = []; for (let k = 0; k <= 8; k++) { const a = a0 + (a1 - a0) * k / 8; pts.push(V3(0.003 + 0.0095 * Math.cos(a) * (a1 > 3 ? 1 : 1), YD + 0.0095 * Math.sin(a), sz * (0.009 + (a1 > 3 ? 0 : 0.003 * (a0 - 1.45))))); } toes.push(pts); }
+  const hc = V3(0.014, 0.264, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.45, 0.25, 0.86 * s).normalize(); let a = 0, b = 0.03;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
+    const c = hc.clone().addScaledVector(e, a - 0.001); return new THREE.SphereGeometry(0.0028, 12, 9).translate(c.x, c.y, c.z); }));
+  const bar = new THREE.CylinderGeometry(0.007, 0.007, 0.13, 24).rotateX(Math.PI / 2).translate(0, YD, 0);
+  const post = new THREE.CylinderGeometry(0.008, 0.0095, YD - 0.012, 20).translate(0, 0.012 + (YD - 0.012) / 2, 0), base = new THREE.CylinderGeometry(0.058, 0.064, 0.012, 48).translate(0, 0.006, 0);
+  return Object.assign(PARROT_GEO, { body, beak, toes, eyes, bar, stand: tcMerge([post, base]) });
+}
+function parrotMesh(P) {
+  const G = parrotGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'glass'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.bar.clone(), 'cap'));
+  G.beak.forEach((pts, i) => g.add(gaTube(pts.map(p => new THREE.Vector3(...p)), t => i ? 0.005 * (1 - 0.6 * t) : 0.0082 * (1 - 0.85 * t * t), 12, COL.label, 24)));
+  for (const pts of G.toes) g.add(gaTube(pts, t => 0.0022 * (1 - 0.4 * t), 8, COL.label, 16));
+  g.add(tagMesh(G.stand.clone(), 'cap'));
+  g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -19553,6 +19593,7 @@ const PROPS = {
   octopus: Object.assign(mkShape('octopus', OCTO_DEF, OCTO_PRESETS, OCTO_TABS, octoMesh, meshExtent(octoMesh), octoWords, () => false, OCTO_ZONES), { view: [25, 40] }),
   hedgehog: Object.assign(mkShape('hedgehog', HEDGE_DEF, HEDGE_PRESETS, HEDGE_TABS, hedgeMesh, meshExtent(hedgeMesh), hedgeWords, () => false, HEDGE_ZONES), { view: [25, 25] }),
   pig: Object.assign(mkShape('pig', PIG_DEF, PIG_PRESETS, PIG_TABS, pigMesh, meshExtent(pigMesh), pigWords, () => false, PIG_ZONES), { view: [25, 20] }),
+  parrot: Object.assign(mkShape('parrot', PARROT_DEF, PARROT_PRESETS, PARROT_TABS, parrotMesh, meshExtent(parrotMesh), parrotWords, () => false, PARROT_ZONES), { view: [25, 10] }),
   seahorse: Object.assign(mkShape('seahorse', HORSE_DEF, HORSE_PRESETS, HORSE_TABS, seahorseMesh, meshExtent(seahorseMesh), horseWords, () => false, HORSE_ZONES), { view: [25, 10] }),
   jellyfish: Object.assign(mkShape('jellyfish', JELLY_DEF, JELLY_PRESETS, JELLY_TABS, jellyMesh, meshExtent(jellyMesh), jellyWords, () => false, JELLY_ZONES), { view: [20, 15] }),
   shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
@@ -19987,6 +20028,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   octopus: 'octopus octopuses octopi tentacles tentacle sea creature animal ocean marine seafood suckers',
   hedgehog: 'hedgehog hedgehogs spines spiky prickly animal figurine garden woodland cute',
   sunflower: 'sunflower sunflowers flower flowers yellow plant potted garden summer seeds petals blossom bloom field',
+  parrot: 'parrot parrots macaw cockatoo bird perch stand tropical pet pirate figurine',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -20116,7 +20158,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
