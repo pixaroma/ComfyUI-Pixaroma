@@ -19852,6 +19852,68 @@ function pandaMesh(P) {
   g.add(b, tagMesh(G.dots.clone(), 'liquid')); if (!bear) g.add(tagMesh(G.bamboo.clone(), 'foot'));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
+// BUTTERFLY (a figurine 10 cm across, standing on its six legs, facing +x; wings raised in a V or spread open): the
+// body = a small field (thorax, a ringed tapering abdomen, the head); four wings = extruded bevelled outlines (a fore-
+// and a hindwing per side, 0.8 mm thick) turned up round the body's axis, coloured per vertex: the base, a dark border
+// band (by the distance to the outline) and eye spots; clubbed antennae and thin legs are tubes
+const BFLY_ZONES = 'Zones colours: blue = the wings, red = the wing borders, yellow = the eye spots, purple = the body, antennae and legs.';
+const BFLY_DEF = { wings: 'v' };
+const BFLY_PRESETS = [['Butterfly', {}], ['Butterfly, wings open', { wings: 'open' }]];
+const BFLY_TABS = [{ id: 'shape', name: 'Butterfly', rows: [{ k: 'wings', l: 'Wings', type: 'choice', opts: [['v', 'Raised in a V'], ['open', 'Spread open']] }] }];
+const bflyWords = P => `A butterfly figurine standing on its thin legs with its four wings ${P.wings === 'open' ? 'spread open almost flat' : 'raised in a V'}: rounded forewings and hindwings with a dark border and eye spots, a slim ringed body and two clubbed antennae.`;
+const BFLY_GEO = {};
+function bflyGeo() {
+  if (BFLY_GEO.body) return BFLY_GEO;
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), V2 = (x, y) => new THREE.Vector2(x, y);
+  const f = (x, y, z) => { let d = sdMin(sdEllF(x, y, z, 0, 0.012, 0, 0.008, 0.0055, 0.0055), sdConeF(x, y, z, [-0.006, 0.0115, 0], [-0.03, 0.0095, 0], 0.0047, 0.0019), 0.003);
+    if (x < -0.007) d -= 0.0004 * Math.abs(Math.sin(x * Math.PI / 0.0032));   // abdomen rings
+    return sdMin(d, sdEllF(x, y, z, 0.0105, 0.0128, 0, 0.0042, 0.004, 0.0042), 0.0015); };
+  const body = sdNets(f, [-0.036, 0.002, -0.009], [0.019, 0.022, 0.009], 0.0007);
+  // the wing outlines in (s = out from the body, t = along it, + forward): a forewing with a pointed apex, a round
+  // hindwing (two round lobes together read as a heart)
+  // the hindwing's front edge tucks UNDER the forewing's back edge (apart they read as four petals)
+  const fore = [V2(0, 0.002), V2(0.012, 0.01), V2(0.032, 0.018), V2(0.054, 0.022), V2(0.057, 0.015), V2(0.05, -0.002), V2(0.038, -0.013), V2(0.02, -0.0145), V2(0.004, -0.004)];
+  const hind = [V2(0, -0.001), V2(0.014, -0.004), V2(0.028, -0.008), V2(0.034, -0.02), V2(0.03, -0.034), V2(0.02, -0.044), V2(0.01, -0.04), V2(0.002, -0.022)];
+  const spots = [[0.042, 0.006, 0.0038], [0.018, -0.032, 0.005]];
+  // a wing = a RADIAL GRID (rings from a centre out to the outline: the colour pattern needs interior vertices; an
+  // extruded shape has vertices only on its outline, so the border colour flooded the whole wing), flat top + bottom
+  // faces 0.8 mm apart and a side strip, no shared vertices between them (crisp edges)
+  const wing = (pts, sp, c) => { const sh = new THREE.Shape(); sh.moveTo(pts[0].x, pts[0].y); sh.splineThru([...pts.slice(1), pts[0]]);
+    const O = sh.getSpacedPoints(96).slice(0, 96), M = O.length, K = 14, T = 0.0004, pos = [], col = [], idx = [];
+    const colour = (s, t, ring) => (ring >= K - 3 && s > 0.008 ? COL.cap : Math.sqrt((s - sp[0]) ** 2 + (t - sp[1]) ** 2) < sp[2] ? COL.label : COL.glass);
+    for (const [side, zz] of [[1, T], [-1, -T]]) { const base = pos.length / 3;
+      pos.push(c.x, c.y, zz); const k0 = colour(c.x, c.y, 0); col.push(k0.r, k0.g, k0.b);
+      for (let k = 1; k <= K; k++) for (let j = 0; j < M; j++) { const f = k / K, s = c.x + (O[j].x - c.x) * f, t = c.y + (O[j].y - c.y) * f, kk = colour(s, t, k); pos.push(s, t, zz); col.push(kk.r, kk.g, kk.b); }
+      const v = (k, j) => base + 1 + (k - 1) * M + (j % M), tri = (a, b, d) => (side > 0 ? idx.push(a, b, d) : idx.push(a, d, b));
+      for (let j = 0; j < M; j++) tri(base, v(1, j), v(1, j + 1));
+      for (let k = 1; k < K; k++) for (let j = 0; j < M; j++) { tri(v(k, j), v(k + 1, j), v(k + 1, j + 1)); tri(v(k, j), v(k + 1, j + 1), v(k, j + 1)); } }
+    const sb = pos.length / 3;   // the side strip round the outline
+    for (let j = 0; j <= M; j++) { const o = O[j % M], kk = COL.cap; pos.push(o.x, o.y, T, o.x, o.y, -T); col.push(kk.r, kk.g, kk.b, kk.r, kk.g, kk.b); }
+    for (let j = 0; j < M; j++) { const a = sb + j * 2; idx.push(a, a + 1, a + 3, a, a + 3, a + 2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+    return g; };
+  const W = { fore: wing(fore, spots[0], V2(0.03, 0.004)), hind: wing(hind, spots[1], V2(0.016, -0.023)) };
+  const antennae = [-1, 1].map(s => [V3(0.012, 0.0155, s * 0.0018), V3(0.02, 0.022, s * 0.006), V3(0.028, 0.03, s * 0.011), V3(0.032, 0.034, s * 0.0135)]);
+  const clubs = tcMerge([-1, 1].map(s => new THREE.SphereGeometry(0.0013, 10, 8).scale(1.5, 1, 1).translate(0.0325, 0.0345, s * 0.0137)));
+  // legs: three pairs from under the thorax, out and down to the floor
+  const legs = []; for (const s of [-1, 1]) for (const [x0, dx] of [[0.005, 0.009], [0, 0.002], [-0.005, -0.008]]) legs.push([V3(x0, 0.008, s * 0.0025), V3(x0 + dx * 0.6, 0.0095, s * 0.011), V3(x0 + dx, 0.0006, s * 0.017)]);
+  return Object.assign(BFLY_GEO, { body, W, antennae, clubs, legs });
+}
+function bflyMesh(P) {
+  const G = bflyGeo(), g = new THREE.Group(), th = P.wings === 'open' ? 0.14 : 0.95;   // the wings' lift from flat (rad)
+  g.add(tagMesh(G.body.clone(), 'liquid'), tagMesh(G.clubs.clone(), 'liquid'));
+  for (const s of [-1, 1]) for (const [k, t0] of [['fore', 0.0005], ['hind', -0.0005]]) {
+    // the wing's frame: s (out) -> up and out round the body's axis, t (along) -> the body's x, thickness -> its normal
+    const out = new THREE.Vector3(0, Math.sin(th), s * Math.cos(th)), along = new THREE.Vector3(1, 0, 0), nrm = out.clone().cross(along);
+    // (out, along, out x along) is right-handed on BOTH sides: no mirror, so no winding flip
+    // the hindwing sits 0.9 mm under the forewing's plane (they overlap: coplanar faces would z-fight)
+    const lo = k === 'hind' ? nrm.clone().multiplyScalar(-0.0009 * s) : new THREE.Vector3();
+    const m = new THREE.Matrix4().makeBasis(out, along, nrm).setPosition(t0 + lo.x, 0.0145 + lo.y, s * 0.0022 + lo.z), w = G.W[k].clone().applyMatrix4(m);
+    const mesh = tagMesh(w, 'body'); mesh.userData.noSoft = true; g.add(mesh); }
+  for (const pts of G.antennae) g.add(gaTube(pts, () => 0.00055, 6, COL.liquid, 16));
+  for (const pts of G.legs) g.add(gaTube(pts, t => 0.0007 * (1 - 0.3 * t), 6, COL.liquid, 12));
+  g.rotation.y = -0.6; return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -20180,6 +20242,7 @@ const PROPS = {
   owl: Object.assign(mkShape('owl', OWL_DEF, OWL_PRESETS, OWL_TABS, owlMesh, meshExtent(owlMesh), owlWords, () => false, OWL_ZONES), { view: [25, 10] }),
   cow: Object.assign(mkShape('cow', COW_DEF, COW_PRESETS, COW_TABS, cowMesh, meshExtent(cowMesh), cowWords, () => false, COW_ZONES), { view: [30, 10] }),
   panda: Object.assign(mkShape('panda', PANDA_DEF, PANDA_PRESETS, PANDA_TABS, pandaMesh, meshExtent(pandaMesh), pandaWords, () => false, PANDA_ZONES), { view: [30, 12] }),
+  butterfly: Object.assign(mkShape('butterfly', BFLY_DEF, BFLY_PRESETS, BFLY_TABS, bflyMesh, meshExtent(bflyMesh), bflyWords, () => false, BFLY_ZONES), { view: [30, 30] }),
   seahorse: Object.assign(mkShape('seahorse', HORSE_DEF, HORSE_PRESETS, HORSE_TABS, seahorseMesh, meshExtent(seahorseMesh), horseWords, () => false, HORSE_ZONES), { view: [25, 10] }),
   jellyfish: Object.assign(mkShape('jellyfish', JELLY_DEF, JELLY_PRESETS, JELLY_TABS, jellyMesh, meshExtent(jellyMesh), jellyWords, () => false, JELLY_ZONES), { view: [20, 15] }),
   shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
@@ -20623,6 +20686,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   owl: 'owl owls owlet horned eagle bird night wise log perch woodland autumn halloween figurine',
   cow: 'cow cows calf cattle holstein dairy milk farm animal spotted bull horns udder moo figurine',
   panda: 'panda pandas giant panda bamboo bear bears brown bear grizzly cub sitting china wild animal figurine',
+  butterfly: 'butterfly butterflies moth wings insect bug garden spring summer nature monarch figurine ornament',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -20752,7 +20816,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
