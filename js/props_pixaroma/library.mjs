@@ -10054,6 +10054,43 @@ function excavMesh() {
   for (let k = 0; k < 5; k++) add(sfBox(0.24, 0.1, 0.1, 5.92, 0.03, -0.25 + (k - 2) * 0.2, 'label', 0.03));   // teeth, in from the bucket's rounded corners
   return centreGroup(new THREE.Group().add(g));
 }
+// BULLDOZER (REAL size, a mid-size crawler dozer: tracks 3 m long, 2.5 m across them, the cab roof 2.3 m up, a blade
+// 3.2 m wide and 1.28 m tall; nose toward +x): two tracks with their wheels, the mainframe, the engine hood with a grille
+// and an exhaust stack, the cab at the back with a glass band, the blade = a curved plate (a crescent extruded across)
+// on two push arms from trunnions on the track frames, two lift cylinders from the hood, a ripper at the rear
+const DOZER_ZONES = 'Zones colours: red = the body, green = the tracks and the grille, yellow = the blade, push arms, cylinders, ripper and wheels, blue = the cab windows.';
+const DOZER_DEF = {};
+const DOZER_PRESETS = [['Bulldozer', {}]];
+const DOZER_TABS = [{ id: 'shape', name: 'Bulldozer', rows: [] }];
+const dozerWords = () => 'A crawler bulldozer: two tracks, an engine hood with an exhaust stack, a cab at the back, a wide curved push blade on two arms with lift cylinders in front, a ripper tooth at the rear.';
+function dozerMesh() {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const beam = (a, b, h, w, zone) => { const d = b.clone().sub(a), m = new THREE.BoxGeometry(d.length(), h, w); m.rotateZ(Math.atan2(d.y, d.x)); m.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return add(tagMesh(m, zone)); };
+  const cyl = (a, b, r, zone) => { const d = b.clone().sub(a), c = new THREE.CylinderGeometry(r, r, d.length(), 14); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.clone().normalize())); c.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return add(tagMesh(c, zone)); };
+  const disc = (x, y, z, r, t, zone) => add(tagMesh(new THREE.CylinderGeometry(r, r, t, 24).rotateX(Math.PI / 2).translate(x, y, z), zone));
+  for (const s of [-1, 1]) { add(sfBox(3.0, 0.75, 0.55, 0, 0, s * 0.95, 'foot', 0.3));   // a track
+    disc(1.2, 0.38, s * 1.235, 0.3, 0.04, 'label'); disc(-1.2, 0.38, s * 1.235, 0.3, 0.04, 'label');   // idler + sprocket
+    for (let k = -1; k <= 1; k++) disc(k * 0.55, 0.18, s * 1.235, 0.1, 0.04, 'label');   // rollers
+    add(sfBox(3.0, 0.06, 0.6, -0.1, 0.74, s * 0.95, 'cap', 0.02));   // the fender over it, 1 cm into its top
+    disc(0.2, 0.4, s * 1.28, 0.09, 0.16, 'label');   // the push arm's trunnion, from inside the track
+    beam(V3(0.2, 0.4, s * 1.33), V3(2.35, 0.4, s * 1.33), 0.15, 0.12, 'label');   // the push arm, into the blade's plate (its back at x 2.32 there)
+    cyl(V3(1.6, 1.5, s * 0.55), V3(2.41, 1.0, s * 0.55), 0.07, 'label'); }   // a lift cylinder, from inside the hood to the blade's back (x 2.385 at y 1.0)
+  add(sfBox(3.0, 0.5, 1.4, 0, 0.35, 0, 'label', 0.08));   // the mainframe between the tracks
+  add(sfBox(1.9, 1.0, 1.3, 0.75, 0.75, 0, 'cap', 0.1));   // the engine hood
+  add(sfBox(0.04, 0.7, 1.0, 1.7, 0.9, 0, 'foot', 0.01));   // its grille
+  cyl(V3(1.2, 1.7, 0.35), V3(1.2, 2.45, 0.35), 0.07, 'label');   // the exhaust stack
+  add(sfBox(1.3, 1.5, 1.4, -0.75, 0.75, 0, 'cap', 0.08));   // the cab
+  add(sfBox(1.33, 0.85, 1.43, -0.75, 1.3, 0, 'glass', 0.07));   // its windows all round
+  add(sfBox(1.45, 0.1, 1.55, -0.75, 2.2, 0, 'cap', 0.03));   // its roof (5 cm into the cab's top)
+  // the blade: a crescent round (3.1, 0.62), the back face r 0.81, the front face r 0.75, from 125 to 230 degrees: the
+  // cutting edge on the ground (y 0.0), the top 1.28 m up, curling forward; extruded 3.2 m across (z)
+  const sh = new THREE.Shape(), arc = (r, a0, a1, n, first) => { for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180, x = 3.1 + r * Math.cos(a), y = 0.62 + r * Math.sin(a); if (first && i === 0) sh.moveTo(x, y); else sh.lineTo(x, y); } };
+  arc(0.81, 125, 230, 24, true); arc(0.75, 230, 125, 24, false);
+  add(tagMesh(new THREE.ExtrudeGeometry(sh, { depth: 3.2, bevelEnabled: false }).translate(0, 0, -1.6), 'label'));
+  add(sfBox(0.3, 0.3, 1.2, -1.55, 0.55, 0, 'label', 0.05));   // the ripper frame, into the mainframe's rear end
+  beam(V3(-1.6, 0.7, 0), V3(-1.95, 0.08, 0), 0.14, 0.08, 'label');   // the ripper shank, its tip near the ground
+  return centreGroup(new THREE.Group().add(g));
+}
 // SUBMARINE (REAL sizes, nose toward +x). A research submersible 5 m long: a round hull 1.6 m across standing on two
 // skids, a clear dome at the front behind a ring, a hatch tower on top, two side thrusters, cross tail fins and a ducted
 // propeller. A military submarine 60 m long: a cigar hull 6.6 m across on three keel blocks, the sail (fin) with its dive
@@ -23043,6 +23080,7 @@ const PROPS = {
   taco: mkShape('taco', TACO_DEF, TACO_PRESETS, TACO_TABS, tacoMesh, meshExtent(tacoMesh), tacoWords, () => false, TACO_ZONES),
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
+  bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
   submarine: mkShape('submarine', SUB_DEF, SUB_PRESETS, SUB_TABS, subMesh, meshExtent(subMesh), subWords, () => false, SUB_ZONES),
   gnome: Object.assign(mkShape('garden gnome', GNOME_DEF, GNOME_PRESETS, GNOME_TABS, gnomeMesh, meshExtent(gnomeMesh), gnomeWords, () => false, GNOME_ZONES), { view: [35, 12] }),
   paperstack: mkShape('paper stack', PAP_DEF, PAP_PRESETS, PAP_TABS, paperStackMesh, meshExtent(paperStackMesh), paperStackWords, () => false, OFFICE_ZONES),
@@ -23468,6 +23506,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   bacon: 'bacon strips rasher breakfast crispy pork meat food',
   sailboat: 'sailboat sail boat yacht sailing dinghy mast sails regatta sea lake',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
+  bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
   submarine: 'submarine sub submersible underwater ocean sea deep sea navy military research vessel u-boat',
   sloth: 'sloth hanging branch upside down slow lazy rainforest jungle claws cute animal figurine stand',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
@@ -23605,7 +23644,7 @@ const CATS = [
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
     ['canyon', 'Canyon', 'test'], ['corridor', 'Corridor', 'test'], ['ftower', 'Tower', 'test'], ['plateau', 'Plateau', 'test']] },
   { id: 'wheels', grp: 'story', name: 'Wheels & travel', note: 'Bicycle, suitcase, kick scooter and shopping cart at real sizes.', props: [
-    ['bicycle', 'Bicycle', 'live'], ['suitcase', 'Suitcase', 'live'], ['scooter', 'Kick scooter', 'live'], ['moto', 'Motorcycle', 'live'], ['car', 'Car', 'live'], ['excavator', 'Excavator', 'live'], ['heli', 'Helicopter', 'live'], ['cart', 'Shopping cart', 'live']] },
+    ['bicycle', 'Bicycle', 'live'], ['suitcase', 'Suitcase', 'live'], ['scooter', 'Kick scooter', 'live'], ['moto', 'Motorcycle', 'live'], ['car', 'Car', 'live'], ['excavator', 'Excavator', 'live'], ['bulldozer', 'Bulldozer', 'live'], ['heli', 'Helicopter', 'live'], ['cart', 'Shopping cart', 'live']] },
   { id: 'camping', grp: 'story', name: 'Camping', note: 'Tent, campfire, sleeping bag, camp chair and hiking backpack at real sizes.', props: [
     ['tent', 'Tent', 'live'], ['campfire', 'Campfire', 'live'], ['sleepingbag', 'Sleeping bag', 'live'], ['campchair', 'Camp chair', 'live'], ['backpack', 'Backpack', 'live'], ['compass', 'Compass', 'live']] },
   { id: 'sport', grp: 'story', name: 'Sports gear', note: 'Rackets, baseball bat, golf club, bike helmet and yoga mat at real sizes, lying as they would.', props: [
