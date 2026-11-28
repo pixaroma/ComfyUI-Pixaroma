@@ -10091,6 +10091,32 @@ function dozerMesh() {
   beam(V3(-1.6, 0.7, 0), V3(-1.95, 0.08, 0), 0.14, 0.08, 'label');   // the ripper shank, its tip near the ground
   return centreGroup(new THREE.Group().add(g));
 }
+// FLYING SAUCER (a landed UFO, built 10 m across and scaled by the Diameter slider): a lathed disc hull (the rim 5 m
+// out, the belly 0.6 m down, the top 0.62 m up), a glass dome 3.8 m across, 16 lights round the rim, a belly hub with a
+// glowing disc, three angled landing legs on round pads (it must stand: a hovering prop has nothing on the floor)
+const UFO_ZONES = 'Zones colours: red = the hull, blue = the glass dome, yellow = the landing legs, pads and the belly hub, purple = the lights and the glowing disc under it.';
+const UFO_DEF = { d: 10 };
+const UFO_PRESETS = [['Flying saucer', {}], ['Small saucer', { d: 4 }], ['Mothership', { d: 30 }]];
+const UFO_TABS = [{ id: 'shape', name: 'Saucer', rows: [srow('d', 'Diameter (m)', 3, 30, 0.5, { nice: [6, 14] })] }];
+const ufoWords = P => `A flying saucer (UFO) about ${P.d} m across, landed on three legs: a smooth disc-shaped hull, a glass dome on top, a ring of lights round its rim, a glowing hub underneath.`;
+function ufoMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = 1.4, R = 5;   // the hull's middle 1.4 m up
+  // the belly 0.75 m down, the top 0.85 m up (0.6 / 0.62 read as a thin plate)
+  const yb = r => -0.75 * Math.pow(Math.max(0, 1 - (r / R) ** 2), 0.8), yt = r => 0.85 * Math.pow(Math.max(0, 1 - (r / R) ** 2), 0.6), pts = [];
+  for (let i = 0; i <= 40; i++) { const r = R * i / 40; pts.push(new THREE.Vector2(Math.max(r, 0.001), H + yb(r))); }
+  for (let i = 39; i >= 0; i--) { const r = R * i / 40; pts.push(new THREE.Vector2(Math.max(r, 0.001), H + yt(r))); }
+  pts.push(new THREE.Vector2(0, H + yt(0))); pts.unshift(new THREE.Vector2(0, H + yb(0)));
+  add(tagMesh(new THREE.LatheGeometry(pts, 64), 'cap'));   // the hull
+  add(tagMesh(new THREE.SphereGeometry(1.9, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, H + 0.7, 0), 'glass'));   // the dome, its base 7 cm under the hull's top at r 1.9 (0.774)
+  for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; add(tagMesh(new THREE.SphereGeometry(0.12, 14, 10).translate(4.8 * Math.cos(a), H + 0.12, 4.8 * Math.sin(a)), 'liquid')); }   // rim lights, half in the hull (its top 0.184 there)
+  add(tagMesh(new THREE.CylinderGeometry(1.5, 1.2, 0.4, 40).translate(0, H - 0.85, 0), 'label'));   // the belly hub, its top 5 cm into the hull (-0.698 at r 1.5)
+  add(tagMesh(new THREE.CylinderGeometry(1.0, 1.0, 0.05, 40).translate(0, H - 1.06, 0), 'liquid'));   // the glowing disc under it
+  for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3, c = Math.cos(a), s = Math.sin(a);
+    const A = new THREE.Vector3(2.2 * c, H - 0.55, 2.2 * s), B = new THREE.Vector3(3.0 * c, 0.1, 3.0 * s), d = B.clone().sub(A);   // from inside the belly (its surface -0.632 there) to the pad's top face (ending at 0.06 the tilted end disc dipped 7 mm under the pad and lifted the pads off the floor)
+    add(tagMesh(new THREE.CylinderGeometry(0.1, 0.1, d.length(), 14).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2), 'label'));   // a leg
+    add(tagMesh(new THREE.CylinderGeometry(0.35, 0.4, 0.1, 24).translate(3.0 * c, 0.05, 3.0 * s), 'label')); }   // its pad on the floor
+  g.scale.setScalar(P.d / 10); return centreGroup(new THREE.Group().add(g));
+}
 // SUBMARINE (REAL sizes, nose toward +x). A research submersible 5 m long: a round hull 1.6 m across standing on two
 // skids, a clear dome at the front behind a ring, a hatch tower on top, two side thrusters, cross tail fins and a ducted
 // propeller. A military submarine 60 m long: a cigar hull 6.6 m across on three keel blocks, the sail (fin) with its dive
@@ -23081,6 +23107,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  ufo: mkShape('flying saucer', UFO_DEF, UFO_PRESETS, UFO_TABS, ufoMesh, meshExtent(ufoMesh), ufoWords, () => false, UFO_ZONES),
   submarine: mkShape('submarine', SUB_DEF, SUB_PRESETS, SUB_TABS, subMesh, meshExtent(subMesh), subWords, () => false, SUB_ZONES),
   gnome: Object.assign(mkShape('garden gnome', GNOME_DEF, GNOME_PRESETS, GNOME_TABS, gnomeMesh, meshExtent(gnomeMesh), gnomeWords, () => false, GNOME_ZONES), { view: [35, 12] }),
   paperstack: mkShape('paper stack', PAP_DEF, PAP_PRESETS, PAP_TABS, paperStackMesh, meshExtent(paperStackMesh), paperStackWords, () => false, OFFICE_ZONES),
@@ -23507,6 +23534,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   sailboat: 'sailboat sail boat yacht sailing dinghy mast sails regatta sea lake',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  ufo: 'ufo flying saucer alien spaceship spacecraft space ship sci-fi science fiction disc landed extraterrestrial mothership',
   submarine: 'submarine sub submersible underwater ocean sea deep sea navy military research vessel u-boat',
   sloth: 'sloth hanging branch upside down slow lazy rainforest jungle claws cute animal figurine stand',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
@@ -23721,8 +23749,8 @@ const CATS = [
     ['fishingrod', 'Fishing rod', 'live'], ['tacklebox', 'Tackle box', 'live'], ['keepnet', 'Keepnet', 'live'], ['cooler', 'Cool box', 'live'], ['fishingstool', 'Fishing stool', 'live']] },
   { id: 'tailor', grp: 'story', name: 'Tailor shop', note: 'A sewing machine, a dress form, a thread rack, a clothes rail and a cutting table.', props: [
     ['sewingmachine', 'Sewing machine', 'live'], ['dressform', 'Dress form', 'live'], ['threadrack', 'Thread rack', 'live'], ['clothesrail', 'Clothes rail', 'live'], ['cuttingtable', 'Cutting table', 'live']] },
-  { id: 'observatory', grp: 'story', name: 'Observatory', note: 'A telescope, an orrery, a celestial globe, an astrolabe and a meteorite.', props: [
-    ['telescope', 'Telescope', 'live'], ['orrery', 'Orrery', 'live'], ['celestialglobe', 'Celestial globe', 'live'], ['astrolabe', 'Astrolabe', 'live'], ['meteorite', 'Meteorite', 'live']] },
+  { id: 'observatory', grp: 'story', name: 'Observatory', note: 'A telescope, an orrery, a celestial globe, an astrolabe, a meteorite and a landed flying saucer.', props: [
+    ['telescope', 'Telescope', 'live'], ['orrery', 'Orrery', 'live'], ['celestialglobe', 'Celestial globe', 'live'], ['astrolabe', 'Astrolabe', 'live'], ['meteorite', 'Meteorite', 'live'], ['ufo', 'Flying saucer', 'live']] },
   { id: 'pottery', grp: 'story', name: 'Pottery studio', note: 'A pottery wheel, a kiln, clay pots, a wedging table and a ware rack.', props: [
     ['potterswheel', 'Pottery wheel', 'live'], ['kiln', 'Kiln', 'live'], ['claypots', 'Clay pots', 'live'], ['wedgingtable', 'Wedging table', 'live'], ['warerack', 'Ware rack', 'live']] },
   { id: 'bakery', grp: 'story', name: 'Bakery', note: 'A bread rack, a stand mixer, a dough table, a bread oven and flour sacks.', props: [
