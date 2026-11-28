@@ -9919,9 +9919,9 @@ const CAR_SPEC = {
   // the van's body IS its tall cargo box (top 2.18) dropping to the cab's belt at x 0.9; only the cab is glass
   van: { L: 5.0, hw: 0.98, yb: 0.38, r: 0.34, ax: [1.65, -1.55], bx: [], ly: 0.9, tl: 0.85, body: [[-2.5, 1.95], [-2.45, 2.15], [0.85, 2.18], [0.95, 1.2], [1.8, 1.17], [2.2, 1.0], [2.5, 0.72]], cab: [[0.85, 2.1], [0.95, 2.12], [1.15, 2.12], [1.8, 1.17]] },
   // the pickup's body drops to 0.95 behind the cab: an open bed with walls (sfBoxes) on it
-  pickup: { L: 5.3, hw: 0.98, yb: 0.45, r: 0.38, ax: [1.75, -1.65], bx: 0.6, ly: 1.0, tl: 0.98, bed: true, body: [[-2.65, 0.85], [-2.58, 0.95], [-0.2, 0.95], [-0.1, 1.22], [1.25, 1.2], [1.4, 1.17], [2.4, 1.1], [2.65, 0.85]], cab: [[-0.1, 1.2], [0.0, 1.85], [0.65, 1.88], [1.3, 1.18]] },
+  pickup: { L: 5.3, hw: 0.98, yb: 0.45, r: 0.38, ax: [1.75, -1.65], bx: 0.6, ly: 1.0, tl: 0.7, bed: true, body: [[-2.65, 0.85], [-2.58, 0.95], [-0.2, 0.95], [-0.1, 1.22], [1.25, 1.2], [1.4, 1.17], [2.4, 1.1], [2.65, 0.85]], cab: [[-0.1, 1.2], [0.0, 1.85], [0.65, 1.88], [1.3, 1.18]] },
   // a city bus 12 m long: the body up to the window line, a glass band the whole length, a window pillar every 1.2 m
-  bus: { L: 12, hw: 1.27, yb: 0.35, r: 0.5, ax: [3.6, -3.1], bx: [-4.6, -3.4, -2.2, -1.0, 0.2, 1.4, 2.6, 3.8, 4.9], ly: 0.75, tl: 0.6, body: [[-6, 1.05], [-5.95, 1.25], [5.95, 1.25], [6, 1.05]], cab: [[-5.9, 1.2], [-5.85, 2.85], [5.7, 2.85], [5.95, 1.2]] } };
+  bus: { L: 12, hw: 1.27, yb: 0.35, r: 0.5, ax: [3.6, -3.1], bx: [-4.6, -3.4, -2.2, -1.0, 0.2, 1.4, 2.6, 3.8, 4.9], ly: 0.75, tl: 0.6, hy: 0.78, body: [[-6, 1.05], [-5.95, 1.25], [5.95, 1.25], [6, 1.05]], cab: [[-5.9, 1.2], [-5.85, 2.85], [5.7, 2.85], [5.95, 1.2]] } };
 function carMesh(P) {
   const S = CAR_SPEC[P.kind === 'taxi' ? 'sedan' : P.kind === 'ambulance' ? 'van' : P.kind] || CAR_SPEC.sedan, g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const { L, hw, yb, r, cab } = S, hwc = hw - 0.1;
@@ -9932,6 +9932,15 @@ function carMesh(P) {
   // 12 m bus rounded its last 14 cm and narrowed its last 72 cm, and its lights, mirrors and A pillars floated off it
   const ea = 0.056 / L, eb = 0.28 / L;
   add(ofLoft(L > 8 ? 160 : 80, t => { const x = -L / 2 + L * t, e = end(t, ea, ea), yt = PL(S.body, x), h = (yt - yb) * (1 - e) * 0.5; return [x, hw * (0.86 + 0.14 * end(t, eb, eb)) * e, yb + h, yt - h, 0.14]; }, COL.cap, 48));   // the body
+  // where the body's surface IS at a height y and side z near an end (r74: fixed insets left lights 0.2-2 cm inside the
+  // rounded ends or poking out of them): the loft's own rounded-rectangle section at x, bisected from 30 cm in to the tip
+  const secAt = x => { const t = (x + L / 2) / L, e = end(t, ea, ea), yt = PL(S.body, x), h = (yt - yb) * (1 - e) * 0.5; return { w: hw * (0.86 + 0.14 * end(t, eb, eb)) * e, y0: yb + h, y1: yt - h }; };
+  const inSec = (x, y, z) => { const s = secAt(x), hh = (s.y1 - s.y0) / 2, rr = Math.min(0.14, hh * 0.999, s.w * 0.999), dy = Math.abs(y - (s.y0 + s.y1) / 2) - (hh - rr), dz = Math.abs(z) - (s.w - rr);
+    return Math.hypot(Math.max(dy, 0), Math.max(dz, 0)) + Math.min(Math.max(dy, dz), 0) - rr < 0; };
+  const faceX = (y, z, sg) => { let a = sg * (L / 2 - 0.3), b = sg * L / 2; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (inSec(m, y, z)) a = m; else b = m; } return a; };
+  // a lamp / grille box: its outer face 8 mm past the surface at its face centre, 6 cm deep, its top 1 cm under the section's top there
+  const lamp = (yc, z, hgt, wid, sg, zone, xo) => { const xf = xo !== undefined ? xo : faceX(yc, z, sg), top = secAt(xf).y1 - 0.01, y0 = Math.min(yc - hgt / 2, top - hgt);
+    add(sfBox(0.06, hgt, wid, xf + sg * (0.008 - 0.03), y0, z, zone, 0.02)); };
   const c0 = cab[0][0], c1 = cab[cab.length - 1][0], belt = Math.min(cab[0][1], cab[cab.length - 1][1]), ca = 0.05 / (c1 - c0);
   add(ofLoft(L > 8 ? 120 : 60, t => { const x = c0 + (c1 - c0) * t, e = end(t, ca, ca), yt = PL(cab, x), y0 = belt - 0.08, h = (yt - y0) * (1 - e) * 0.5; return [x, hwc * e, y0 + h, yt - h, 0.18]; }, COL.glass, 48));   // the glass cabin
   const r0 = cab[1][0] + 0.03, r1 = cab[2][0] - 0.02;
@@ -9948,16 +9957,15 @@ function carMesh(P) {
     // the lights: small, in from the corners and low on the face (the nose rounds over its last 5 cm: wide boxes at the
     // corners stuck out as tabs)
     // their height from the body's own top there (the nose slopes down to its tip: at a fixed height they floated over it)
-    // (r73) kept out of the last 5.6 cm, where the body closes to a point: there they stood 4-8 cm proud of it
-    add(sfBox(0.08, 0.09, 0.26, L / 2 - 0.07, PL(S.body, L / 2 - 0.06) - 0.15, s * (hw - 0.36), 'label', 0.025));   // a headlight
-    add(sfBox(0.08, S.tl ? 0.22 : 0.1, 0.3, -L / 2 + 0.07, S.tl || PL(S.body, -L / 2 + 0.06) - 0.2, s * (hw - 0.34), 'liquid', 0.025)); }   // a tail light (a van / pickup: a tall cluster at its own height)
+    lamp(S.hy || PL(S.body, L / 2 - 0.06) - 0.105, s * (hw - 0.36), 0.09, 0.26, 1, 'label');   // a headlight (the bus: its own height)
+    lamp(S.tl ? S.tl + 0.11 : PL(S.body, -L / 2 + 0.06) - 0.15, s * (hw - 0.34), S.tl ? 0.22 : 0.1, 0.3, -1, 'liquid'); }   // a tail light (a van / pickup: a tall cluster at its own height; the pickup's on the body's rear end, 30 cm behind its tailgate)
   // the bed: walls from x -2.35 (in the rear 28 cm narrowing they overhung it by 6 cm) and from y 0.80 (higher, a 1.9 cm
   // groove showed under them where the body's top corner falls back), the tailgate across their rear ends (r74)
   if (S.bed) { for (const s of [-1, 1]) add(sfBox(2.15, 0.42, 0.06, -1.275, 0.8, s * (hw - 0.03), 'cap', 0.02));
     add(sfBox(0.06, 0.42, 2 * hw - 0.02, -2.33, 0.8, 0, 'cap', 0.02)); add(sfBox(2.08, 0.02, 2 * hw - 0.16, -1.27, 0.94, 0, 'foot', 0.005)); }   // the tailgate, the bed floor
   if (P.kind === 'ambulance') { add(sfBox(0.3, 0.12, 1.2, 0.98, 2.12, 0, 'liquid', 0.04));   // the light bar, sunk into the cab's roof shell (top 2.145)
     add(sfBox(2.98, 0.16, 2 * hw + 0.012, -0.71, 1.3, 0, 'liquid', 0.02)); }   // the stripe along the cargo box only: from x -2.2 (in the rear 28 cm narrowing it stood 4.7 cm proud, r74) to 0.78 (past it the cab is lower)
-  add(sfBox(0.1, 0.16, 0.7, L / 2 - 0.07, S.ly - 0.23, 0, 'foot', 0.03));   // the grille (out of the closing tip too, r73)
+  lamp(S.ly - 0.15, 0, 0.16, 0.7, 1, 'foot');   // the grille, on the surface like the lamps
   for (const ax of S.ax) { add(tagMesh(new THREE.CylinderGeometry(r + 0.05, r + 0.05, 2 * hw + 0.01, 32, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2).translate(ax, r, 0), 'foot'));   // the arch (top half)
     for (const s of [-1, 1]) { const z = s * (hw - 0.098);
       add(tagMesh(new THREE.CylinderGeometry(r, r, 0.22, 32).rotateX(Math.PI / 2).translate(ax, r, z), 'foot'));   // tyre
