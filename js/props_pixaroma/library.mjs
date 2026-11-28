@@ -7461,8 +7461,10 @@ const STU_ZONES = 'Zones colours: blue = the softbox body, the tripod legs and t
 function sfV(x, y, z) { return new THREE.Vector3(x, y, z); }
 // a bevelled box, bottom at y, centred on x and z (flat faces stay flat: an extrude with a small bevel). rc = an
 // optional footprint corner radius: a plate that closes an sfRing (a bottom, a lid's top) takes the ring's corner,
-// or its square corners stand out of the ring's round ones (the plastic toolbox's base, 11-28); left out = 0.5 mm
-function sfBox(w, h, d, x, y, z, zone, b = 0.004, rc = 0) { const bb = Math.max(0.0004, Math.min(b, w * 0.3, h * 0.3, d * 0.3)), s = pkRR(w - 2 * bb, d - 2 * bb, rc > 0 ? Math.max(0.0005, rc - bb) : 0.0005);
+// or its square corners stand out of the ring's round ones (the plastic toolbox's base, 11-28); left out = 0.5 mm.
+// On a TINY part the bevel is capped at 45 % and the corner at 49 % of the side left after the bevel: past half, the
+// corner arcs crossed and a 0.8 mm part came out 2.1 mm wide, smaller ones 0.13-0.15 mm short (11-28, r95 item B)
+function sfBox(w, h, d, x, y, z, zone, b = 0.004, rc = 0) { const bb = Math.min(Math.max(0.0004, Math.min(b, w * 0.3, h * 0.3, d * 0.3)), 0.45 * Math.min(w, d)), iw = w - 2 * bb, id = d - 2 * bb, s = pkRR(iw, id, Math.min(rc > 0 ? Math.max(0.0005, rc - bb) : 0.0005, 0.49 * Math.min(iw, id)));
   const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.0002, h - 2 * bb), bevelEnabled: true, bevelThickness: bb, bevelSize: bb, bevelSegments: 2, curveSegments: 2 }); g.rotateX(-Math.PI / 2); g.translate(x, y + bb, z); return tagMesh(g, zone); }
 // an n-sided frustum with flat faces (corners on the diagonals for n = 4), bottom at y
 function sfPrism(rt, rb, h, n, x, y, z, zone, rot = Math.PI / 4) { const g = new THREE.CylinderGeometry(rt, rb, h, n).toNonIndexed(); g.rotateY(rot); g.translate(x, y + h / 2, z); g.computeVertexNormals(); return tagMesh(g, zone); }
