@@ -10344,7 +10344,8 @@ function locoMesh() {
   const yw = 0.885, xw = [-2.3, -0.9, 0.5];   // the wheels' centre: their treads 5 mm into the rail tops
   for (const x of xw) { zc(0.08, 1.44, x, yw, 0, 'label', 12, 6);   // the axle (rings along it: it passes through the frame)
     for (const s of [-1, 1]) { zc(0.6, 0.12, x, yw, s * 0.72, 'liquid', 32); zc(0.65, 0.03, x, yw, s * 0.67, 'liquid', 32); zc(0.12, 0.14, x, yw, s * 0.72, 'label', 16);   // wheel, its flange inside the rail, hub
-      zc(0.06, 0.27, x + 0.25, yw, s * 0.855, 'label', 12); } }   // the crank pin (z 0.72 .. 0.99)
+      zc(0.06, 0.27, x + 0.25, yw, s * 0.855, 'label', 12);   // the crank pin (z 0.72 .. 0.99)
+      add(sfBox(1.0, 0.22, 0.16, x, 1.33, s * 0.72, 'foot', 0.04)); } }   // a splasher over the wheel's top (r77: wheel + flange reach 1.535, the footplate only 1.35: the middle wheel showed as an arc between the cab and the tank)
   add(sfBox(8.4, 0.5, 1.2, 0, 0.76, 0, 'foot', 0.02));   // the frame (between the wheels)
   add(sfBox(8.4, 0.1, 2.7, 0, 1.25, 0, 'foot', 0.02));   // the footplate
   for (const s of [-1, 1]) { add(tagMesh(new THREE.BoxGeometry(3.1, 0.09, 0.05, 62, 1, 1).translate(-0.65, 0.885, s * 0.85), 'label'));   // the coupling rod over the three crank pins (split every 5 cm: vertices inside each pin, see the rails)
