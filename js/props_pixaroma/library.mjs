@@ -17822,6 +17822,43 @@ function coconutMesh(P) {
   if (P.show !== 'whole') lay(cocoHalf(), P.show === 'both' ? 0.075 : 0, P.show === 'both' ? 0.085 : 0, 0);
   return centreGroup(new THREE.Group().add(g));
 }
+// FEATHER (a goose quill 25 cm long, or a small 12 cm feather), lying flat, the shaft along +x: the bare quill
+// (16 %), then the shaft tapering to the tip, arched 8 mm up in the middle (it rests on its ends and vane edges),
+// bent a little sideways; two vanes of barbs slanting 35 deg toward the tip (one wide, one narrow), drooping at
+// their edges, with barb ripples; splits = gaps between vane segments (V notches, as barbs part); a few down strands
+const FEATHER_ZONES = 'Zones colours: blue = the vanes, red = the shaft and the quill, yellow = the soft down at the base.';
+const FEATHER_DEF = { set: 'quill' };
+const FEATHER_PRESETS = [['Feather', {}], ['Small feather', { set: 'small' }], ['Three feathers', { set: 'three' }]];
+const FEATHER_TABS = [{ id: 'shape', name: 'Feather', rows: [{ k: 'set', l: 'Shows', type: 'choice', opts: [['quill', 'A long quill feather'], ['small', 'A small feather'], ['three', 'Three feathers']] }] }];
+const featherWords = P => `${P.set === 'three' ? 'Three bird feathers' : P.set === 'small' ? 'A small bird feather' : 'A long white goose quill feather'} lying flat: a tapering shaft with a bare quill, soft vanes of fine barbs with a few splits, and fluffy down at the base.`;
+function featherOne(L, seed) {
+  const rnd = rng(seed), g = new THREE.Group(), s0 = 0.16, bend = (0.03 + 0.03 * rnd()) * L, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const c = s => V(s * L, 0.002 * L / 0.25 + 0.006 * L / 0.25 * Math.sin(Math.PI * s), bend * s * s);
+  const rS = s => (s < s0 ? 0.0024 : 0.0018 - 0.0015 * (s - s0) / (1 - s0)) * L / 0.25;
+  const pts = []; for (let i = 0; i <= 40; i++) pts.push(c(i / 40));
+  g.add(gaTube(pts, t => rS(t), 10, COL.cap, 80));
+  const shape = s => Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(clamp((s - s0) / (1 - s0), 0, 1), 0.75))), 0.6);
+  const be = deg(35), vanes = [];
+  for (const [sg, W, splits] of [[1, 0.03, [0.42, 0.66]], [-1, 0.016, [0.55]]]) {
+    const cuts = [s0, ...splits, 1];
+    for (let k = 0; k < cuts.length - 1; k++) {
+      const a = cuts[k] + (k ? 0.012 : 0), b = cuts[k + 1];
+      vanes.push(chSheet((u, v) => { const s = a + (b - a) * u, w = W * L / 0.25 * shape(s), p = c(s);
+        return V(p.x + v * w * Math.sin(be), p.y - 0.004 * L / 0.25 * v * v + 0.00015 * Math.sin(s * L / 0.003 * 2 * Math.PI) * v, p.z + sg * v * w * Math.cos(be)); }, Math.max(8, Math.round((b - a) * 300)), 10, 0.0003, 'glass'));
+    }
+  }
+  vanes.forEach(m => g.add(m));
+  const dn = []; for (let i = 0; i < 18; i++) { const s = 0.09 + 0.08 * rnd(), sg = i % 2 ? 1 : -1, p = c(s), l = (0.012 + 0.01 * rnd()) * L / 0.25;
+    dn.push(new THREE.CatmullRomCurve3([p.clone(), V(p.x + l * 0.3, p.y + 0.001, p.z + sg * l * 0.6), V(p.x + l * 0.5 + (rnd() - 0.5) * 0.004, p.y + 0.0005, p.z + sg * l)])); }
+  g.add(tagMesh(tcMerge(dn.map(cv => new THREE.TubeGeometry(cv, 8, 0.0004, 5, false))), 'label'));
+  return g;
+}
+function featherMesh(P) {
+  const g = new THREE.Group(), lay = (o, x, z, ry) => { const w = new THREE.Group().add(o); o.position.y = -new THREE.Box3().setFromObject(w, true).min.y; w.position.set(x, 0, z); w.rotation.y = ry; g.add(w); };
+  if (P.set === 'three') { lay(featherOne(0.25, 3), 0, 0, 0.2); lay(featherOne(0.17, 8), 0.03, 0.06, -0.3); lay(featherOne(0.12, 13), 0.08, -0.05, 0.6); }
+  else lay(featherOne(P.set === 'small' ? 0.12 : 0.25, 3), 0, 0, 0.35);
+  return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -18064,6 +18101,7 @@ const PROPS = {
   accordion: Object.assign(mkShape('accordion', ACC_DEF, ACC_PRESETS, ACC_TABS, accordionMesh, meshExtent(accordionMesh), accWords, () => false, ACC_ZONES), { view: [26, 12] }),
   saxophone: Object.assign(mkShape('saxophone', SAX_DEF, SAX_PRESETS, SAX_TABS, saxophoneMesh, meshExtent(saxophoneMesh), saxWords, () => false, SAX_ZONES), { view: [24, 8] }),
   skull: Object.assign(mkShape('skull', SKL_DEF, SKL_PRESETS, SKL_TABS, skullMesh, meshExtent(skullMesh), sklWords, () => false, SKL_ZONES), { view: [32, 10] }),
+  feather: Object.assign(mkShape('feather', FEATHER_DEF, FEATHER_PRESETS, FEATHER_TABS, featherMesh, meshExtent(featherMesh), featherWords, () => false, FEATHER_ZONES), { view: [25, 40] }),
   coconut: Object.assign(mkShape('coconut', COCO_DEF, COCO_PRESETS, COCO_TABS, coconutMesh, meshExtent(coconutMesh), cocoWords, () => false, COCO_ZONES), { view: [30, 22] }),
   starfish: Object.assign(mkShape('starfish', STAR_DEF, STAR_PRESETS, STAR_TABS, starfishMesh, meshExtent(starfishMesh), starWords, () => false, STAR_ZONES), { view: [30, 35] }),
   garlic: Object.assign(mkShape('garlic', GARLIC_DEF, GARLIC_PRESETS, GARLIC_TABS, garlicMesh, meshExtent(garlicMesh), garlicWords, () => false, GARLIC_ZONES), { view: [30, 16] }),
@@ -18466,6 +18504,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   skull: 'skull skulls skeleton bone bones head cranium jaw teeth halloween pirate spooky anatomy still life memento mori',
   tyrestack: 'tyre tyres tire tires wheel wheels rim alloy car garage rubber tread stack',
   acorn: 'acorn acorns oak nut nuts seed autumn fall forest woodland still life squirrel',
+  feather: 'feather feathers quill plume bird goose down writing calligraphy soft light still life',
   coconut: 'coconut coconuts coco nut tropical palm beach fruit food half cut shell milk exotic island',
   starfish: 'starfish star fish sea star seastar beach ocean shell seashore coastal marine nautical summer',
   garlic: 'garlic bulb bulbs clove cloves kitchen cooking vegetable spice ingredient food still life',
@@ -18561,7 +18600,7 @@ const CATS = [
   { id: 'plants', grp: 'nature', name: 'Plants in pots', note: 'A plant grown from rules (ribs, spines, leaves in a spiral) in a pot built like the vessels.', props: [
     ['cactus', 'Cactus', 'live'], ['aloe', 'Aloe vera', 'live'], ['succulent', 'Succulent', 'live'], ['snake', 'Snake plant', 'live'], ['pot', 'Plant pot', 'live'], ['tulips', 'Tulips in a vase', 'live'], ['orchid', 'Orchid', 'live']] },
   { id: 'leaves', grp: 'nature', name: 'Leaves & grass', note: 'Single leaves (autumn leaves too), tropical leaves and grass, built from a bent midrib.', props: [
-    ['leaf', 'Leaf', 'live'], ['monstera', 'Monstera leaf', 'live'], ['tropical', 'Tropical leaf', 'live'], ['grass', 'Grass', 'live'], ['acorn', 'Acorn', 'live'], ['pinecone', 'Pine cone', 'live']] },
+    ['leaf', 'Leaf', 'live'], ['monstera', 'Monstera leaf', 'live'], ['tropical', 'Tropical leaf', 'live'], ['grass', 'Grass', 'live'], ['acorn', 'Acorn', 'live'], ['pinecone', 'Pine cone', 'live'], ['feather', 'Feather', 'live']] },
   { id: 'gems', grp: 'nature', name: 'Gems & crystals', note: 'Loose stones, not in the ground: real facets for cut gems, natural points for crystals.', props: [
     ['gem', 'Cut gem', 'live'], ['crystal', 'Crystal point', 'live'], ['dcrystal', 'Double point', 'live'], ['ccluster', 'Small cluster', 'live'], ['rawgem', 'Raw stone', 'live']] },
   { id: 'shapes', grp: 'build', name: 'Basic shapes & gears', note: 'Clean shapes for layouts and abstract scenes, with rounded edges; gears with real teeth.', props: [
