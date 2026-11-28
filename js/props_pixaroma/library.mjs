@@ -21965,6 +21965,48 @@ function dflyMesh(P) {
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
+// GORILLA (a figurine 15 cm long, 12 cm tall, knuckle-walking on all fours, facing +x; a SILVERBACK with a tall crest
+// and a silver saddle, or a FEMALE): one field: a massive shoulder hump over a barrel torso, lower hips, a head with a
+// sagittal crest, a brow ridge and a broad muzzle, long thick arms down to fists resting on their knuckles, short bent
+// legs on flat feet. Eyes by bisection under the brow. Grid 1.7 mm (the thinnest part, a foot, is 5 mm tall)
+const GORILLA_ZONES = 'Zones colours: blue = the fur, green = the face, hands and feet (bare skin), yellow = the silverback\'s saddle, purple = the eyes.';
+const GORILLA_DEF = { kind: 'silver' };
+const GORILLA_PRESETS = [['Silverback gorilla', {}], ['Female gorilla', { kind: 'female' }]];
+const GORILLA_TABS = [{ id: 'shape', name: 'Gorilla', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['silver', 'Silverback (crest, silver back)'], ['female', 'Female']] }] }];
+const gorillaWords = P => `A ${P.kind === 'female' ? 'female gorilla' : 'silverback gorilla with a silver back and a tall crest on its head'} figurine knuckle-walking on all fours: massive shoulders, a heavy brow and broad muzzle, long thick arms resting on the knuckles, short legs.`;
+const GORILLA_GEO = {};
+function gorillaGeo(kind) {
+  const fem = kind === 'female', K = fem ? 'female' : 'silver'; if (GORILLA_GEO[K]) return GORILLA_GEO[K];
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const parts = (x, y, z) => {
+    let fur = sdMin(sdEllF(x, y, z, 0.005, 0.07, 0, 0.045, 0.032, 0.035), sdEllF(x, y, z, 0.025, 0.083, 0, 0.03, 0.026, 0.038), 0.02);   // the torso + shoulder hump
+    fur = sdMin(fur, sdEllF(x, y, z, -0.035, 0.058, 0, 0.025, 0.024, 0.03), 0.02);   // the hips
+    fur = sdMin(fur, sdEllF(x, y, z, 0.055, 0.088, 0, 0.02, 0.019, 0.019), 0.012);   // the head
+    fur = sdMin(fur, fem ? sdEllF(x, y, z, 0.05, 0.1, 0, 0.013, 0.007, 0.007) : sdEllF(x, y, z, 0.047, 0.108, 0, 0.017, 0.013, 0.0075), 0.007);   // the crest (the silverback's peaks at y 0.121)
+    fur = sdMin(fur, sdRConeF(x, y, z, [0.03, 0.075, 0.03], [0.045, 0.04, 0.034], 0.012, 0.01), 0.006);   // an upper arm
+    fur = sdMin(fur, sdRConeF(x, y, z, [0.045, 0.04, 0.034], [0.052, 0.014, 0.03], 0.01, 0.008), 0.004);   // a forearm
+    fur = sdMin(fur, sdRConeF(x, y, z, [-0.04, 0.05, 0.022], [-0.03, 0.028, 0.03], 0.011, 0.0095), 0.006);   // a thigh
+    fur = sdMin(fur, sdRConeF(x, y, z, [-0.03, 0.028, 0.03], [-0.042, 0.012, 0.026], 0.0095, 0.008), 0.004);   // a shin
+    const skin = Math.min(sdEllF(x, y, z, 0.072, 0.079, 0, 0.01, 0.011, 0.013), sdEllF(x, y, z, 0.07, 0.093, 0, 0.006, 0.004, 0.014),   // the muzzle, the brow ridge
+      sdEllF(x, y, z, 0.056, 0.007, 0.03, 0.011, 0.007, 0.01), sdEllF(x, y, z, -0.035, 0.005, 0.027, 0.016, 0.005, 0.009));   // a fist on its knuckles, a foot
+    return { fur, skin }; };
+  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0)); return sdMax(sdMin(q.fur, q.skin, 0.004), -y, 0.001); };
+  const body = sdNets(f, [-0.066, -0.003, -0.052], [0.088, 0.126, 0.052], 0.0017), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), q = parts(x, y, Math.abs(p.getZ(i)));
+    let k = q.skin < q.fur ? COL.foot : COL.glass;
+    if (!fem && k === COL.glass && y > 0.078 && x > -0.045 && x < 0.022) k = COL.label;   // the silver saddle
+    col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const hc = V3(0.066, 0.087, 0.008), eyes = tcMerge([-1, 1].map(s => { const e = V3(1, 0, 0.45).normalize(); let a = 0, b = 0.03;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, s * (hc.z + e.z * m)) < 0) a = m; else b = m; }
+    const c = hc.clone().addScaledVector(e, a - 0.0008); return new THREE.SphereGeometry(0.0028, 10, 8).translate(c.x, c.y, s * c.z); }));
+  return (GORILLA_GEO[K] = { body, eyes });
+}
+function gorillaMesh(P) {
+  const G = gorillaGeo(P.kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
+  g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
+}
 function raccoonMesh() {
   const G = raccoonGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
@@ -22334,6 +22376,7 @@ const PROPS = {
   chameleon: Object.assign(mkShape('chameleon', CHAM_DEF, CHAM_PRESETS, CHAM_TABS, chamMesh, meshExtent(chamMesh), chamWords, () => false, CHAM_ZONES), { view: [35, 15] }),
   mole: Object.assign(mkShape('mole', MOLE_DEF, MOLE_PRESETS, MOLE_TABS, moleMesh, meshExtent(moleMesh), moleWords, () => false, MOLE_ZONES), { view: [35, 15] }),
   dragonfly: Object.assign(mkShape('dragonfly', DFLY_DEF, DFLY_PRESETS, DFLY_TABS, dflyMesh, meshExtent(dflyMesh), dflyWords, () => false, DFLY_ZONES), { view: [30, 35] }),
+  gorilla: Object.assign(mkShape('gorilla', GORILLA_DEF, GORILLA_PRESETS, GORILLA_TABS, gorillaMesh, meshExtent(gorillaMesh), gorillaWords, () => false, GORILLA_ZONES), { view: [35, 15] }),
   seahorse: Object.assign(mkShape('seahorse', HORSE_DEF, HORSE_PRESETS, HORSE_TABS, seahorseMesh, meshExtent(seahorseMesh), horseWords, () => false, HORSE_ZONES), { view: [25, 10] }),
   jellyfish: Object.assign(mkShape('jellyfish', JELLY_DEF, JELLY_PRESETS, JELLY_TABS, jellyMesh, meshExtent(jellyMesh), jellyWords, () => false, JELLY_ZONES), { view: [20, 15] }),
   shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
@@ -22817,6 +22860,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   chameleon: 'chameleon veiled panther reptile lizard branch casque curled tail turret eyes terrarium figurine',
   mole: 'mole molehill digging claws snout velvet underground garden soil burrow small animal figurine',
   dragonfly: 'dragonfly damselfly insect bug wings lily pad pond water garden figurine',
+  gorilla: 'gorilla silverback ape primate great ape jungle zoo knuckle walking strong animal figurine',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -22946,7 +22990,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live'], ['kangaroo', 'Kangaroo', 'live'], ['mallard', 'Duck', 'live'], ['lizard', 'Lizard', 'live'], ['eagle', 'Eagle', 'live'], ['dragon', 'Dragon', 'live'], ['fish', 'Fish', 'live'], ['seal', 'Seal', 'live'], ['llama', 'Llama', 'live'], ['raccoon', 'Raccoon', 'live'], ['peacock', 'Peacock', 'live'], ['pelican', 'Pelican', 'live'], ['toucan', 'Toucan', 'live'], ['otter', 'Otter', 'live'], ['beaver', 'Beaver', 'live'], ['moose', 'Moose', 'live'], ['bison', 'Bison', 'live'], ['hamster', 'Hamster', 'live'], ['chameleon', 'Chameleon', 'live'], ['mole', 'Mole', 'live'], ['dragonfly', 'Dragonfly', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live'], ['kangaroo', 'Kangaroo', 'live'], ['mallard', 'Duck', 'live'], ['lizard', 'Lizard', 'live'], ['eagle', 'Eagle', 'live'], ['dragon', 'Dragon', 'live'], ['fish', 'Fish', 'live'], ['seal', 'Seal', 'live'], ['llama', 'Llama', 'live'], ['raccoon', 'Raccoon', 'live'], ['peacock', 'Peacock', 'live'], ['pelican', 'Pelican', 'live'], ['toucan', 'Toucan', 'live'], ['otter', 'Otter', 'live'], ['beaver', 'Beaver', 'live'], ['moose', 'Moose', 'live'], ['bison', 'Bison', 'live'], ['hamster', 'Hamster', 'live'], ['chameleon', 'Chameleon', 'live'], ['mole', 'Mole', 'live'], ['dragonfly', 'Dragonfly', 'live'], ['gorilla', 'Gorilla', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
