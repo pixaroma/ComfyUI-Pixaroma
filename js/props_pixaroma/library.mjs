@@ -9843,7 +9843,8 @@ function bricksMesh(P) {
   const brick = (nx, nz, x, y, z, a, zone) => { const b = new THREE.Group(); b.add(sfBox(nx * U - 0.0002, H, nz * U - 0.0002, 0, 0, 0, zone, 0.0004));
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) b.add(tagMesh(new THREE.CylinderGeometry(0.0024, 0.0024, 0.0019, 20).translate((i - (nx - 1) / 2) * U, H + 0.00075, (j - (nz - 1) / 2) * U), zone));   // studs, 0.2 mm into the top
     b.rotation.y = a; b.position.set(x, y, z); g.add(b); };
-  if (P.kind === 'tower') [[4, 2, 0, 'cap'], [4, 2, U, 'label'], [2, 2, 0.5 * U, 'foot'], [4, 2, -U, 'glass'], [2, 2, 0, 'liquid']].forEach(([nx, nz, dx, zone], k) => brick(nx, nz, dx, k * H, 0, 0, zone));
+  // shifts in WHOLE studs only (a half-stud shift put brick walls through the studs below, r71)
+  if (P.kind === 'tower') [[4, 2, 0, 'cap'], [4, 2, U, 'label'], [2, 2, 0, 'foot'], [4, 2, -U, 'glass'], [2, 2, 0, 'liquid']].forEach(([nx, nz, dx, zone], k) => brick(nx, nz, dx, k * H, 0, 0, zone));
   else if (P.kind === 'pile') { [[4, 2, 0, 0, 0.3, 'cap'], [2, 2, 0.04, 0.01, -0.5, 'label'], [4, 2, -0.035, 0.022, 1.2, 'foot'], [2, 1, 0.015, -0.03, 0.8, 'glass'], [4, 1, -0.02, -0.028, -0.2, 'liquid'], [2, 2, 0.045, -0.025, 0.1, 'cap']].forEach(([nx, nz, x, z, a, zone]) => brick(nx, nz, x, 0, z, a, zone));
     brick(2, 2, 0.004, H, 0.002, 0.3, 'label'); }   // one pressed on top of the first, its studs on the studs
   else brick(4, 2, 0, 0, 0, 0, 'cap');
