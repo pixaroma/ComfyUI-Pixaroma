@@ -23753,6 +23753,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   bacon: 'bacon strips rasher breakfast crispy pork meat food',
   sailboat: 'sailboat sail boat yacht sailing dinghy mast sails regatta sea lake',
   boat: 'boat rowing boat rowboat dinghy oars canoe paddle kayak lake river wooden boat trestles',
+  dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
   loco: 'locomotive loco steam engine train railway railroad tank engine chimney engine',
