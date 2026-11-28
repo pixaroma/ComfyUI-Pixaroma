@@ -10473,9 +10473,9 @@ function hamkMesh() {
   for (const s of [-1, 1]) add(sfBox(0.1, 0.08, 0.9, s * 1.5, 0, 0, 'foot', 0.015));   // the feet
   add(sfBox(3.0, 0.1, 0.1, 0, 0.07, 0, 'foot', 0.015));   // the base beam, 1 cm into the feet, ending over their middles (3.2 long its corners stood past them: float_audit saw it loose)
   for (const s of [-1, 1]) { add(tagMesh(rg(V3(s * 1.45, 0.12, 0), V3(s * 1.87, 1.33, 0), 0.05), 'foot'));   // an upright, from inside the base beam's end
-    add(tagMesh(new THREE.TorusGeometry(0.04, 0.008, 8, 20).rotateY(Math.PI / 2).translate(s * 1.84, 1.24, 0), 'label'));   // its hook ring
+    add(tagMesh(new THREE.TorusGeometry(0.04, 0.008, 8, 20).translate(s * 1.77, 1.2, 0), 'label'));   // its hook ring, on the upright's inner side in the ropes' plane (r78: centred on the upright's axis it was wholly inside it)
     add(tagMesh(new THREE.CylinderGeometry(0.02, 0.02, 1.26, 12).rotateX(Math.PI / 2).translate(s * 1.0, 0.85, 0), 'label'));   // the spreader bar
-    for (let k = 0; k < 5; k++) ropes.push(rg(V3(s * 1.84, 1.21, 0), V3(s * 1.0, 0.85, -0.58 + k * 0.29), 0.005)); }   // ropes, from inside the hook ring into the bar
+    for (let k = 0; k < 5; k++) ropes.push(rg(V3(s * 1.77, 1.16, 0), V3(s * 1.0, 0.85, -0.58 + k * 0.29), 0.005)); }   // ropes, from the ring's bottom (on its tube's centre line) into the bar
   add(tagMesh(tcMerge(ropes), 'liquid'));
   add(ofLoft(60, t => { const x = -1.0 + 2.0 * t, y = 0.85 - 0.22 * Math.cos(Math.PI * x / 2); return [x, 0.6, y - 0.006, y + 0.006, 0.004]; }, COL.cap, 24));   // the bed, its ends in the bars
   return centreGroup(new THREE.Group().add(g));
