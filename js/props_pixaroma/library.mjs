@@ -11446,6 +11446,44 @@ function bbqMesh(P) {
   add(tagMesh(tcMerge(co), 'liquid'));
   return centreGroup(new THREE.Group().add(g));
 }
+// DUMPSTER (REAL size, 11-28 from hauler listings: a 4-yard front-load container is 78" wide, 51" deep, 46" tall at
+// the front and 56" at the back): a steel body of 6 mm plates (sides cut to the profile, a slanted lower front, back,
+// bottom) on two runners, a top rim following the sloped top, fork pockets along both sides, two plastic lids on a
+// hinge pin behind the back rim; open = the left lid flipped over to hang down the back, trash bags inside
+const DMP_ZONES = 'Zones colours: red = the steel body, yellow = the lids, green = the runners, blue = the fork pockets, rim and hinges, purple = the trash bags.';
+const DMP_DEF = { size: 1, open: 'no' };
+const DMP_PRESETS = [['Dumpster', {}], ['Dumpster, lid open', { open: 'yes' }], ['Small dumpster', { size: 0.8 }]];
+const DMP_TABS = [{ id: 'shape', name: 'Dumpster', rows: [srow('size', 'Size', 0.6, 1.3, 0.01), { k: 'open', l: 'Lid', type: 'choice', opts: [['no', 'Closed'], ['yes', 'One open']] }] }];
+const dumpsterWords = P => `A steel front-load dumpster with a sloped top, fork pockets on its sides and two plastic lids${P.open === 'yes' ? ', one lid flipped open over full trash bags' : ', both closed'}.`;
+function dumpsterMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, s = P.size, W = 1.98 * s, D = 1.3 * s, yb = 0.1, Hf = yb + 1.07 * s, Hb = yb + 1.32 * s, sl = 0.28 * s, sh = 0.3 * s, t = 0.006, open = P.open === 'yes';
+  const prof = [[-D / 2, yb], [D / 2 - sl, yb], [D / 2, yb + sh], [D / 2, Hf], [-D / 2, Hb]], sp = new THREE.Shape(prof.map(([z, y]) => new THREE.Vector2(z, y)));
+  const body = []; for (const sx of [-1, 1]) body.push(new THREE.ExtrudeGeometry(sp, { depth: t, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(sx > 0 ? W / 2 : -W / 2 + t, 0, 0));   // the side plates, cut to the profile
+  body.push(new THREE.BoxGeometry(W, Hb - yb, t).translate(0, (yb + Hb) / 2, -D / 2 + t / 2), new THREE.BoxGeometry(W, Hf - yb - sh, t).translate(0, (yb + sh + Hf) / 2, D / 2 - t / 2));   // back, upper front
+  const fl = Math.hypot(sl, sh), fa = Math.atan2(sl, sh); body.push(new THREE.BoxGeometry(W, fl, t).rotateX(fa).translate(0, yb + sh / 2 + t / 2 * sl / fl, D / 2 - sl / 2 - t / 2 * sh / fl));   // the slanted lower front: its top leans FORWARD (+fa), its outer face on the profile
+  body.push(new THREE.BoxGeometry(W, t, D - sl).translate(0, yb + t / 2, -sl / 2));   // the bottom
+  for (const sx of [-1, 1]) for (const z of [-D / 2 + 0.35 * s, -D / 2 + 0.7 * s]) body.push(new THREE.BoxGeometry(0.012, Hb - yb - 0.18 * s, 0.05).translate(sx * (W / 2 + 0.003), yb + (Hb - yb) / 2 - 0.06 * s, z));   // side stiffeners, 3 mm into the plate
+  add(tagMesh(tcMerge(body), 'cap'));
+  const al = Math.atan2(Hb - Hf, D), tl = Math.hypot(D, Hb - Hf), rim = [new THREE.BoxGeometry(W + 0.02, 0.04, 0.04).translate(0, Hf, D / 2), new THREE.BoxGeometry(W + 0.02, 0.04, 0.04).translate(0, Hb, -D / 2)];
+  for (const sx of [-1, 1]) rim.push(new THREE.BoxGeometry(0.04, 0.04, tl + 0.02).rotateX(al).translate(sx * W / 2, (Hf + Hb) / 2, 0));   // the top rim along the slope, its centre on the plate tops
+  for (const sx of [-1, 1]) rim.push(new THREE.BoxGeometry(0.1, 0.075, 0.95 * D).translate(sx * (W / 2 + 0.04), yb + 0.55 * s, -0.05 * D));   // the fork pockets, 1 cm into the sides
+  // the hinge pin sits 7.5 cm behind the back so an open lid hanging from it clears the 2 cm back rim (by 5 mm)
+  const hz = -D / 2 - 0.075, hy = Hb + 0.015; for (const x of [-0.42 * W, -0.08 * W, 0.08 * W, 0.42 * W]) rim.push(new THREE.BoxGeometry(0.05, 0.03, 0.1).translate(x, Hb, -D / 2 - 0.04));   // hinge brackets off the back rim
+  rim.push(new THREE.CylinderGeometry(0.012, 0.012, W, 16).rotateZ(Math.PI / 2).translate(0, hy, hz));   // the hinge pin through them
+  add(tagMesh(tcMerge(rim), 'glass'));
+  for (const sx of [-1, 1]) add(sfBox(0.1, yb + 0.004, D - 0.1, sx * 0.34 * W, 0, -0.03, 'foot', 0.006));   // the runners, 4 mm into the bottom
+  // the lids in a hinge frame (origin on the pin, z toward the front along the slope al): the rim's top lies at local
+  // y = (vertical gap between the rim top and the pin, at the pin) x cos(al); the lid's underside is 3 mm into it
+  const ly = (Hb + 0.02 + (-hz - D / 2) * Math.tan(al) - hy) * Math.cos(al) - 0.003, Lt = tl + (-hz - D / 2) / Math.cos(al) + 0.05, lw = W / 2 - 0.012;
+  for (const sx of [-1, 1]) { const lid = new THREE.Group(), fl2 = open && sx < 0;
+    lid.add(sfBox(lw, 0.035, Lt, 0, ly, Lt / 2, 'label', 0.01)); lid.add(sfBox(lw, 0.06, 0.03, 0, ly - 0.025, Lt - 0.015, 'label', 0.008));   // the lid and its front lip, hanging over the front rim
+    lid.add(tagMesh(new THREE.CylinderGeometry(0.022, 0.022, lw - 0.02, 16).rotateZ(Math.PI / 2), 'label'));   // its hinge knuckle round the pin, into the lid's back edge
+    lid.position.set(sx * (W / 4 + 0.003), hy, hz); lid.rotation.x = fl2 ? Math.PI / 2 + 0.16 : al; add(lid); }   // open: flipped over, hanging down the back, its foot just off the ground
+  if (open) { const rnd = rng(7), bags = []; for (let i = 0; i < 6; i++) { const r = (0.22 + 0.08 * rnd()) * s, x = -W / 2 + 0.36 * s + (i % 3) * 0.27 * s, z = -D / 2 + 0.33 * s + Math.floor(i / 3) * 0.42 * s, y = yb + t + r * 0.8 - 0.01;
+      bags.push(new THREE.SphereGeometry(r, 16, 12).scale(1, 0.8, 0.9).rotateY(rnd() * 3).translate(x, y, z)); }
+    add(tagMesh(tcMerge(bags), 'liquid')); }   // trash bags on the bottom (1 cm into it), clear of the side and back plates
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -24411,6 +24449,7 @@ const PROPS = {
   stapler: mkShape('stapler', STP_DEF, STP_PRESETS, STP_TABS, staplerMesh, meshExtent(staplerMesh), staplerWords, () => false, OFFICE_ZONES),
   radiator: mkShape('radiator', RADR_DEF, RADR_PRESETS, RADR_TABS, radiatorMesh, meshExtent(radiatorMesh), radiatorWords, () => false, RADR_ZONES),
   bbq: mkShape('kettle grill', BBQ_DEF, BBQ_PRESETS, BBQ_TABS, bbqMesh, meshExtent(bbqMesh), bbqWords, () => false, BBQ_ZONES),
+  dumpster: mkShape('dumpster', DMP_DEF, DMP_PRESETS, DMP_TABS, dumpsterMesh, meshExtent(dumpsterMesh), dumpsterWords, () => false, DMP_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -24971,6 +25010,7 @@ TAGS.cooler += ' cooler icebox ice chest'; TAGS.steeldrum += ' factory'; TAGS.pa
 TAGS.candle = 'candlestick candle holder taper wax flame'; TAGS.dressform = 'mannequin dummy dressmaker tailor torso';   // 11-28 probe: candlestick, mannequin found nothing (NEW keys: neither had a TAGS entry)
 TAGS.radiator = 'radiator heater heating cast iron column panel victorian warm home interior';
 TAGS.bbq = 'barbecue bbq grill kettle charcoal coals garden patio cookout summer';
+TAGS.dumpster = 'dumpster skip bin waste container trash garbage rubbish alley street industrial';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -25070,7 +25110,7 @@ const CATS = [
     ['arches', 'Arches', 'test'], ['stairs', 'Spiral stairs', 'test'], ['column', 'Column', 'live'], ['door', 'Door', 'live'],
     ['window', 'Window', 'live'], ['room', 'Room', 'live'], ['tower', 'Tower', 'live'], ['bridge', 'Bridge', 'live'], ['obelisk', 'Obelisk', 'live']] },
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
-    ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live'], ['trashcan', 'Trash can', 'live'], ['birdhouse', 'Birdhouse', 'live'], ['gnome', 'Garden gnome', 'live'], ['trampoline', 'Trampoline', 'live'], ['hammock', 'Hammock', 'live'], ['fountain', 'Fountain', 'live'], ['birdbath', 'Birdbath', 'live'], ['gazebo', 'Gazebo', 'live'], ['trafficlight', 'Traffic light', 'live'], ['phonebooth', 'Phone booth', 'live'], ['vending', 'Vending machine', 'live'], ['parkingmeter', 'Parking meter', 'live'], ['busstop', 'Bus stop', 'live'], ['bbq', 'Kettle grill', 'live']] },
+    ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live'], ['trashcan', 'Trash can', 'live'], ['birdhouse', 'Birdhouse', 'live'], ['gnome', 'Garden gnome', 'live'], ['trampoline', 'Trampoline', 'live'], ['hammock', 'Hammock', 'live'], ['fountain', 'Fountain', 'live'], ['birdbath', 'Birdbath', 'live'], ['gazebo', 'Gazebo', 'live'], ['trafficlight', 'Traffic light', 'live'], ['phonebooth', 'Phone booth', 'live'], ['vending', 'Vending machine', 'live'], ['parkingmeter', 'Parking meter', 'live'], ['busstop', 'Bus stop', 'live'], ['bbq', 'Kettle grill', 'live'], ['dumpster', 'Dumpster', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
     ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live']] },
   // 11-28: the animals had all been appended to the Garden tools row since the first one (a garden frog figurine), so
