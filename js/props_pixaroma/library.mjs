@@ -17469,13 +17469,14 @@ function saxophoneMesh(P) {
 // SDF -> MESH (surface nets): f(x, y, z) < 0 inside, sampled on a grid of step h over lo..hi (keep 2 h of air round
 // the shape); one vertex per cell the surface crosses (the mean of its edge crossings), one quad per crossed grid edge,
 // wound so faces point out; normals from f's gradient (smooth, no soft-edge pass needed)
-function sdNets(f, lo, hi, h) {
+// band = false: sample every point (a field steeper than slope 1.5, e.g. with surface noise, voids the band's proof)
+function sdNets(f, lo, hi, h, band = true) {
   const nx = Math.ceil((hi[0] - lo[0]) / h) + 1, ny = Math.ceil((hi[1] - lo[1]) / h) + 1, nz = Math.ceil((hi[2] - lo[2]) / h) + 1, id = (i, j, k) => i + nx * (j + ny * k);
   const F = new Float32Array(nx * ny * nz), done = new Uint8Array(nx * ny * nz);
   // narrow band: f on a grid 4x coarser first; a block whose 8 coarse corners share a sign and all sit farther than
   // T = 3 L h sqrt3 (L = 1.5, a safe slope bound for these fields) has |f| > L h sqrt3 everywhere inside, so none of its
   // samples is a corner of a cell the surface crosses: fill them with the sign only (about 3x faster on the skull)
-  const B = 4, T = 3 * 1.5 * h * Math.sqrt(3), bx = Math.ceil((nx - 1) / B), by = Math.ceil((ny - 1) / B), bz = Math.ceil((nz - 1) / B), cid = (i, j, k) => i + (bx + 1) * (j + (by + 1) * k);
+  const B = 4, T = band ? 3 * 1.5 * h * Math.sqrt(3) : Infinity, bx = Math.ceil((nx - 1) / B), by = Math.ceil((ny - 1) / B), bz = Math.ceil((nz - 1) / B), cid = (i, j, k) => i + (bx + 1) * (j + (by + 1) * k);
   const C = new Float32Array((bx + 1) * (by + 1) * (bz + 1));
   for (let k = 0; k <= bz; k++) for (let j = 0; j <= by; j++) for (let i = 0; i <= bx; i++) C[cid(i, j, k)] = f(lo[0] + i * B * h, lo[1] + j * B * h, lo[2] + k * B * h);
   for (let K = 0; K < bz; K++) for (let J = 0; J < by; J++) for (let I = 0; I < bx; I++) {
@@ -17859,6 +17860,31 @@ function featherMesh(P) {
   else lay(featherOne(P.set === 'small' ? 0.12 : 0.25, 3), 0, 0, 0.35);
   return centreGroup(new THREE.Group().add(g));
 }
+// SPONGE (a kitchen sponge: a foam block 11 x 7 x 3.8 cm with a green scrub pad 8 mm thick on top): the foam is a
+// field (a rounded box with a shallow grip groove round its middle and a foam-bumpy surface) meshed by sdNets with
+// the band OFF (the bumps make the field steeper than the band's proof allows); the pad is a rounded box; one or a
+// stack of two
+const SPONGE_ZONES = 'Zones colours: blue = the foam sponge, red = the scrub pad.';
+const SPONGE_DEF = { count: 'one' };
+const SPONGE_PRESETS = [['Kitchen sponge', {}], ['Two sponges', { count: 'two' }]];
+const SPONGE_TABS = [{ id: 'shape', name: 'Sponge', rows: [{ k: 'count', l: 'Sponges', type: 'choice', opts: [['one', 'One'], ['two', 'Two, stacked']] }] }];
+const spongeWords = P => `${P.count === 'two' ? 'Two kitchen sponges stacked' : 'A kitchen sponge'}: a porous foam block with a grip groove round its middle and a rough green scrub pad on top.`;
+const SPONGE_GEO = {};
+function spongeFoam(x, y, z) {
+  const gr = 0.004 * Math.exp(-Math.pow((y - 0.019) / 0.008, 2)), qx = Math.abs(x) - (0.049 - gr * 0.5), qy = Math.abs(y - 0.019) - 0.013, qz = Math.abs(z) - (0.029 - gr);
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - 0.006 + 0.0006 * trNoise3(x * 250, y * 250, z * 250, 9);
+}
+function spongeOne() {
+  if (!SPONGE_GEO.f) SPONGE_GEO.f = sdNets(spongeFoam, [-0.062, -0.006, -0.042], [0.062, 0.044, 0.042], 0.0025, false);
+  const g = new THREE.Group(), m = tagMesh(SPONGE_GEO.f.clone(), 'glass'); m.userData.noSoft = true; g.add(m);
+  g.add(sfBox(0.106, 0.008, 0.066, 0, 0.0365, 0, 'cap', 0.003));
+  return g;
+}
+function spongeMesh(P) {
+  const g = new THREE.Group(), a = spongeOne(); a.rotation.y = 0.3; g.add(a);
+  if (P.count === 'two') { const b = spongeOne(); b.position.y = 0.0435; b.rotation.y = 0.55; g.add(b); }
+  return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -18101,6 +18127,7 @@ const PROPS = {
   accordion: Object.assign(mkShape('accordion', ACC_DEF, ACC_PRESETS, ACC_TABS, accordionMesh, meshExtent(accordionMesh), accWords, () => false, ACC_ZONES), { view: [26, 12] }),
   saxophone: Object.assign(mkShape('saxophone', SAX_DEF, SAX_PRESETS, SAX_TABS, saxophoneMesh, meshExtent(saxophoneMesh), saxWords, () => false, SAX_ZONES), { view: [24, 8] }),
   skull: Object.assign(mkShape('skull', SKL_DEF, SKL_PRESETS, SKL_TABS, skullMesh, meshExtent(skullMesh), sklWords, () => false, SKL_ZONES), { view: [32, 10] }),
+  sponge: Object.assign(mkShape('sponge', SPONGE_DEF, SPONGE_PRESETS, SPONGE_TABS, spongeMesh, meshExtent(spongeMesh), spongeWords, () => false, SPONGE_ZONES), { view: [30, 25] }),
   feather: Object.assign(mkShape('feather', FEATHER_DEF, FEATHER_PRESETS, FEATHER_TABS, featherMesh, meshExtent(featherMesh), featherWords, () => false, FEATHER_ZONES), { view: [25, 40] }),
   coconut: Object.assign(mkShape('coconut', COCO_DEF, COCO_PRESETS, COCO_TABS, coconutMesh, meshExtent(coconutMesh), cocoWords, () => false, COCO_ZONES), { view: [30, 22] }),
   starfish: Object.assign(mkShape('starfish', STAR_DEF, STAR_PRESETS, STAR_TABS, starfishMesh, meshExtent(starfishMesh), starWords, () => false, STAR_ZONES), { view: [30, 35] }),
@@ -18504,6 +18531,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   skull: 'skull skulls skeleton bone bones head cranium jaw teeth halloween pirate spooky anatomy still life memento mori',
   tyrestack: 'tyre tyres tire tires wheel wheels rim alloy car garage rubber tread stack',
   acorn: 'acorn acorns oak nut nuts seed autumn fall forest woodland still life squirrel',
+  sponge: 'sponge sponges kitchen scrub scourer cleaning dish dishes washing up foam sink',
   feather: 'feather feathers quill plume bird goose down writing calligraphy soft light still life',
   coconut: 'coconut coconuts coco nut tropical palm beach fruit food half cut shell milk exotic island',
   starfish: 'starfish star fish sea star seastar beach ocean shell seashore coastal marine nautical summer',
@@ -18550,7 +18578,7 @@ const CATS = [
     ['officechair', 'Office chair', 'live'], ['filingcabinet', 'Filing cabinet', 'live'], ['whiteboard', 'Whiteboard', 'live'], ['stapler', 'Stapler', 'live'], ['paperstack', 'Paper stack', 'live'],
     ['calculator', 'Calculator', 'live'], ['tapedisp', 'Tape dispenser', 'live'], ['holepunch', 'Hole punch', 'live'], ['binder', 'Ring binder', 'live'], ['lettertray', 'Letter tray', 'live']] },
   { id: 'clean', grp: 'home', name: 'Cleaning & laundry', note: 'Broom, mop and bucket, laundry basket, ironing board and vacuum at real sizes.', props: [
-    ['broom', 'Broom', 'live'], ['mopbucket', 'Mop & bucket', 'live'], ['laundry', 'Laundry basket', 'live'], ['ironing', 'Ironing board', 'live'], ['vacuum', 'Vacuum cleaner', 'live']] },
+    ['broom', 'Broom', 'live'], ['mopbucket', 'Mop & bucket', 'live'], ['laundry', 'Laundry basket', 'live'], ['ironing', 'Ironing board', 'live'], ['vacuum', 'Vacuum cleaner', 'live'], ['sponge', 'Sponge', 'live']] },
   { id: 'pets', grp: 'home', name: 'Pets', note: 'Dog bed, cat tree, aquarium, bird cage and dog house at real sizes.', props: [
     ['dogbed', 'Dog bed', 'live'], ['cattree', 'Cat tree', 'live'], ['aquarium', 'Aquarium', 'live'], ['birdcage', 'Bird cage', 'live'], ['doghouse', 'Dog house', 'live'], ['dogbone', 'Dog bone', 'live']] },
   { id: 'nursery', grp: 'home', name: 'Nursery', note: 'A crib with real slat gaps and a mobile, a coach-built pram, a wooden high chair, a rocking horse on bow rockers and a teddy bear.', props: [
