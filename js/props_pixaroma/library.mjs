@@ -11482,7 +11482,7 @@ function dumpsterMesh(P) {
   add(tagMesh(tcMerge(body), 'cap'));
   const al = Math.atan2(Hb - Hf, D), tl = Math.hypot(D, Hb - Hf), rim = [new THREE.BoxGeometry(W + 0.02, 0.04, 0.04).translate(0, Hf, D / 2), new THREE.BoxGeometry(W + 0.02, 0.04, 0.04).translate(0, Hb, -D / 2)];
   for (const sx of [-1, 1]) rim.push(new THREE.BoxGeometry(0.04, 0.04, tl + 0.02).rotateX(al).translate(sx * W / 2, (Hf + Hb) / 2, 0));   // the top rim along the slope, its centre on the plate tops
-  for (const sx of [-1, 1]) rim.push(new THREE.BoxGeometry(0.1, 0.075, 0.95 * D).translate(sx * (W / 2 + 0.04), yb + 0.55 * s, -0.05 * D));   // the fork pockets, 1 cm into the sides
+  for (const sx of [-1, 1]) rim.push(new THREE.BoxGeometry(0.1, 0.075, 0.95 * D).translate(sx * (W / 2 + 0.047), yb + 0.55 * s, -0.05 * D));   // the fork pockets, 3 mm into the 6 mm side plates (1 cm stuck out inside the bin, r98)
   // the hinge pin sits 7.5 cm behind the back so an open lid hanging from it clears the 2 cm back rim (by 5 mm)
   const hz = -D / 2 - 0.075, hy = Hb + 0.015; for (const x of [-0.42 * W, -0.08 * W, 0.08 * W, 0.42 * W]) rim.push(new THREE.BoxGeometry(0.05, 0.03, 0.1).translate(x, Hb, -D / 2 - 0.04));   // hinge brackets off the back rim
   rim.push(new THREE.CylinderGeometry(0.012, 0.012, W, 16).rotateZ(Math.PI / 2).translate(0, hy, hz));   // the hinge pin through them
