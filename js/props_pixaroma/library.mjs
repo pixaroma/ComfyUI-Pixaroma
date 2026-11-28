@@ -14839,6 +14839,185 @@ function colanderMesh(P) {
   g.scale.setScalar(P.size === 'small' ? 0.84 : 1);
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= BEAUTY 2 (11-28, metres; sizes in refs_group3.md 1-8) ======================= */
+// CREAM JAR (Packhelp 50 ml: 57 across, 44 tall with the lid): thick glass, a screw lid a third of the height and a
+// little wider; open = the lid upside down beside it and a swirl of cream in the jar. 100 ml = x 1.22.
+const CRJ_ZONES = 'Zones colours: blue = the glass jar, red = the lid, purple = the cream.';
+const CRJ_DEF = { size: '50', open: 'no' };
+const CRJ_PRESETS = [['Cream jar', {}], ['Cream jar, open', { open: 'yes' }], ['Big cream jar', { size: '100' }]];
+const CRJ_TABS = [{ id: 'shape', name: 'Jar', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['50', '50 ml'], ['100', '100 ml']] }, { k: 'open', l: 'Lid', type: 'choice', opts: [['no', 'On'], ['yes', 'Off, beside it']] }] }];
+const creamJarWords = P => `A ${P.size === '100' ? 'big' : 'small'} round thick-glass cosmetic cream jar${P.open === 'yes' ? ', its lid off and lying upside down beside it, a swirl of cream inside' : ' with a smooth screw lid'}.`;
+function creamJarMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  add(tagMesh(lbRev([[0.0002, 0], [0.026, 0], [0.0285, 0.003], [0.0285, 0.027], [0.0262, 0.029], [0.0245, 0.0295], [0.0245, 0.034], [0.022, 0.034], [0.022, 0.012], [0.0002, 0.012]], COL.glass, null, 72).geometry, 'glass'));
+  if (P.open === 'yes') {
+    const sw = (r, y, th) => [r, y + 0.0045 * Math.max(0, 1 - r / 0.017) * (0.65 + 0.35 * Math.sin(3 * th + r * 320))];
+    add(tagMesh(lbRev([[0.0218, 0.0222], [0.016, 0.0248], [0.008, 0.026], [0.0002, 0.0266]], COL.liquid, sw, 72).geometry, 'liquid'));
+    const [lid] = lbVessel([[0.0002, 0], [0.0272, 0], [0.029, 0.0018], [0.029, 0.015]], 0.0016); add(tagMesh(lid.geometry.translate(0.068, 0, 0.01), 'cap'));
+  } else add(tagMesh(lbRev([[0.0247, 0.029], [0.029, 0.029], [0.029, 0.0422], [0.0272, 0.044], [0.0002, 0.044]], COL.cap, null, 72).geometry, 'cap'));
+  g.scale.setScalar(P.size === '100' ? 1.22 : 1);
+  return centreGroup(new THREE.Group().add(g));
+}
+// POWDER COMPACT (round mirror compact 70 x 8-13 mm, a 58 mm pan): a base with the pressed powder sunk in its top, a lid
+// on a hinge at the back with a round mirror inside; open = the lid swung up past upright, the mirror to the front.
+const CMPC_ZONES = 'Zones colours: blue = the case, purple = the pressed powder, yellow = the mirror, green = the hinge.';
+const CMPC_DEF = { open: 'yes', size: 'std' };
+const CMPC_PRESETS = [['Powder compact, open', {}], ['Powder compact, closed', { open: 'no' }], ['Small compact', { size: 'small' }]];
+const CMPC_TABS = [{ id: 'shape', name: 'Compact', rows: [{ k: 'open', l: 'Lid', type: 'choice', opts: [['yes', 'Open'], ['no', 'Closed']] }, { k: 'size', l: 'Size', type: 'choice', opts: [['std', '70 mm'], ['small', '58 mm']] }] }];
+const compactWords = P => `A round pressed powder compact${P.open === 'yes' ? ' standing open, a round mirror inside the raised lid and the pressed powder in the base' : ', closed'}${P.size === 'small' ? ', a small one' : ''}.`;
+function compactMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.035, Hb = 0.008;
+  add(tagMesh(lbRev([[0.0002, 0], [R - 0.003, 0], [R, 0.003], [R, 0.0065], [R - 0.0015, Hb], [R - 0.004, Hb], [R - 0.004, 0.0068], [0.0002, 0.0068]], COL.glass, null, 72).geometry, 'glass'));
+  add(tagMesh(lbRev([[R - 0.0042, 0.007], [0.012, 0.0072], [0.0002, 0.0073]], COL.liquid, null, 72).geometry, 'liquid'));
+  const L = new THREE.Group();
+  L.add(tagMesh(lbRev([[0.0002, 0], [R - 0.0015, 0], [R, 0.0015], [R, 0.0032], [R - 0.003, 0.005], [0.0002, 0.005]], COL.glass, null, 72).geometry.translate(0, 0, R), 'glass'));
+  L.add(tagMesh(lbRev([[0.0002, -0.0003], [R - 0.0045, -0.0003]], COL.label, null, 72).geometry.translate(0, 0, R), 'label'));
+  L.position.set(0, Hb, -R); L.rotation.x = P.open === 'no' ? 0 : -1.83; g.add(L);
+  add(fsCyl(0.0024, 0.014, 'x', 0, Hb, -R, 'foot', 14));
+  g.scale.setScalar(P.size === 'small' ? 0.83 : 1);
+  return centreGroup(new THREE.Group().add(g));
+}
+// MAKEUP BRUSH (Real Techniques powder brush 203 long, head 53 across): a tapered handle, a metal ferrule, a domed head of
+// bristles; built along +y, laid along +x and tipped so the head and the handle end both rest on the table.
+const MKB_ZONES = 'Zones colours: blue = the handle, green = the metal ferrule, purple = the bristles.';
+const MKB_DEF = { kind: 'powder' };
+const MKB_PRESETS = [['Powder brush', {}], ['Slim brush', { kind: 'slim' }], ['Kabuki brush', { kind: 'kabuki' }]];
+const MKB_TABS = [{ id: 'shape', name: 'Brush', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['powder', 'Powder (big dome)'], ['slim', 'Slim (eyes, blush)'], ['kabuki', 'Kabuki (short, dense)']] }] }];
+const makeupBrushWords = P => P.kind === 'slim' ? 'A slim makeup brush with a small soft bristle tip, a metal ferrule and a long thin handle, lying on its side.' : P.kind === 'kabuki' ? 'A short kabuki makeup brush with a dense domed bristle head, a metal ferrule and a stubby handle, lying on its side.' : 'A big fluffy powder makeup brush with a domed bristle head, a metal ferrule and a long tapered handle, lying on its side.';
+function makeupBrushMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = P.kind;
+  const [hl, hr0, hr1, fl, fr, bl, br, c] = k === 'slim' ? [0.11, 0.0032, 0.0045, 0.022, 0.0045, 0.02, 0.0052, 0.3] : k === 'kabuki' ? [0.035, 0.012, 0.0125, 0.016, 0.0125, 0.036, 0.022, 0.4] : [0.105, 0.0042, 0.0075, 0.03, 0.0085, 0.062, 0.026, 0.42];
+  add(tagMesh(lbRev([[0.0002, 0], [hr0 * 0.8, 0], [hr0, 0.002], [hr1, hl], [0.0002, hl]], COL.glass, null, 40).geometry, 'glass'));
+  add(tagMesh(lbRev([[0.0002, hl - 0.002], [hr1 + 0.0004, hl - 0.002], [fr + 0.0006, hl + fl * 0.3], [fr, hl + fl], [0.0002, hl + fl]], COL.foot, null, 40).geometry, 'foot'));
+  const y0 = hl + fl - 0.001, pr = [[0.0002, y0], [fr * 0.95, y0]];
+  for (let i = 1; i <= 24; i++) { const t = i / 24, r = t < c ? fr * 0.95 + (br - fr * 0.95) * Math.sin(Math.PI / 2 * t / c) : br * Math.sqrt(Math.max(0, 1 - ((t - c) / (1 - c)) ** 2)); pr.push([Math.max(0.0002, r), y0 + bl * t]); }
+  add(tagMesh(lbRev(pr, COL.liquid, (r, y, th) => [r > 0.001 ? r * (1 + 0.012 * Math.sin(70 * th + y * 900)) : r, y], 96).geometry, 'liquid'));
+  // lay it along +x, then tip the head up so the head's widest ring and the handle end both touch
+  const sHead = y0 + c * bl, tip = Math.atan2(br - hr0, sHead - 0.002);
+  g.rotation.z = -Math.PI / 2 + tip;
+  return centreGroup(new THREE.Group().add(g));
+}
+// HAIR DRYER: a classic pistol dryer (barrel 70 across, 230 with its flat nozzle, an angled handle 110 long, the cord)
+// lying on its side; or a modern ring-head dryer (Dyson Supersonic 288 x 77 x 98) standing on its handle.
+const HDRY_ZONES = 'Zones colours: blue = the body and handle, red = the nozzle and the cord, green = the air intake grille, yellow = the switches.';
+const HDRY_DEF = { kind: 'classic' };
+const HDRY_PRESETS = [['Hair dryer', {}], ['Ring hair dryer, standing', { kind: 'ring' }]];
+const HDRY_TABS = [{ id: 'shape', name: 'Hair dryer', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['classic', 'Classic, lying on its side'], ['ring', 'Ring head, standing']] }] }];
+const hairDryerWords = P => P.kind === 'ring' ? 'A modern hair dryer with a ring-shaped head on a straight handle, standing upright on the handle end, its cord trailing behind.' : 'A hair dryer with a round barrel, a flat nozzle and an angled handle with switches, lying on its side, its cord trailing.';
+function hairDryerMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, cord = (pts) => add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.0034, 8, false), 'cap'));
+  if (P.kind === 'ring') {
+    const head = lbRev([[0.02, 0], [0.046, 0], [0.049, 0.004], [0.049, 0.073], [0.046, 0.077], [0.02, 0.077], [0.02, 0]], COL.glass, null, 72).geometry;
+    head.translate(0, -0.0385, 0).rotateZ(Math.PI / 2).translate(0, 0.239, 0); add(tagMesh(head, 'glass'));
+    add(tagMesh(lbRev([[0.0002, 0], [0.022, 0], [0.025, 0.004], [0.025, 0.2], [0.0002, 0.2]], COL.glass, null, 48).geometry, 'glass'));
+    for (const y of [0.15, 0.172]) add(sfBox(0.012, 0.006, 0.004, 0, y, 0.0245, 'label', 0.0012));
+    add(fsCyl(0.007, 0.014, 'z', 0, 0.012, -0.03, 'cap', 14));
+    cord([new THREE.Vector3(0, 0.012, -0.036), new THREE.Vector3(0, 0.006, -0.07), new THREE.Vector3(0.03, 0.0034, -0.13), new THREE.Vector3(0.09, 0.0034, -0.17)]);
+    return centreGroup(new THREE.Group().add(g));
+  }
+  const D = new THREE.Group(), da = m => { D.add(m); return m; };
+  da(ofLoft(40, t => { const x = -0.11 + 0.195 * t, e = Math.min(1, t / 0.06), r = (0.03 + 0.005 * Math.sqrt(e)) * (1 - 0.12 * t * t); return [x, r, -r, r, r * 0.98]; }, COL.glass, 48));
+  da(fsCyl(0.0305, 0.003, 'x', -0.1115, 0, 0, 'foot', 40));
+  for (const rr of [0.008, 0.016, 0.024]) da(tagMesh(new THREE.TorusGeometry(rr, 0.0012, 6, 40).rotateY(Math.PI / 2).translate(-0.113, 0, 0), 'foot'));
+  da(ofLoft(20, t => { const x = 0.083 + 0.06 * t, hw = 0.027 + 0.006 * t, hh = 0.027 - 0.019 * t; return [x, hw, -hh, hh, Math.min(hw, hh) * 0.95]; }, COL.cap, 32));
+  const H = new THREE.Group();
+  H.add(ofLoft(30, t => { const x = 0.12 * t, hw = 0.0145 - 0.0015 * t, hh = 0.017; return [x, hw, -hh, hh, Math.min(hw, hh) * 0.85]; }, COL.glass, 32));
+  H.add(sfBox(0.022, 0.004, 0.012, 0.04, 0.0165, 0, 'label', 0.0015)); H.add(sfBox(0.012, 0.004, 0.01, 0.07, 0.0165, 0, 'label', 0.0015));
+  const endMark = new THREE.Object3D(); endMark.position.set(0.12, 0, 0); H.add(endMark);
+  H.position.set(-0.04, -0.018, 0); H.rotation.z = -(Math.PI / 2 + 0.17); D.add(H);
+  // lying on its side with the handle toward the front (+z, the camera), rolled a little so the handle end comes down to
+  // the table too (11-28 look: with the handle away the card showed only a tube)
+  D.rotation.x = -(Math.PI / 2 - 0.165); g.add(D);
+  g.updateMatrixWorld(true); const minY = new THREE.Box3().setFromObject(D, true).min.y, e = endMark.getWorldPosition(new THREE.Vector3()), f = minY + 0.0034;
+  cord([e, new THREE.Vector3(e.x - 0.01, f + 0.004, e.z + 0.02), new THREE.Vector3(e.x - 0.03, f, e.z + 0.06), new THREE.Vector3(e.x - 0.09, f, e.z + 0.1), new THREE.Vector3(e.x - 0.16, f, e.z + 0.11)]);
+  return centreGroup(new THREE.Group().add(g));
+}
+// COMB (Kent 16T: 185 x 40, half fine and half wide teeth; pocket comb 130 x 30), lying flat; the teeth taper to a tip.
+const CMB_ZONES = 'Zones colours: blue = the comb.';
+const CMB_DEF = { kind: 'dual' };
+const CMB_PRESETS = [['Comb, fine and wide', {}], ['Wide-tooth comb', { kind: 'wide' }], ['Pocket comb', { kind: 'pocket' }]];
+const CMB_TABS = [{ id: 'shape', name: 'Comb', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['dual', 'Fine and wide teeth'], ['wide', 'Wide teeth'], ['pocket', 'Pocket (fine)']] }] }];
+const combWords = P => P.kind === 'wide' ? 'A wide-tooth hair comb lying flat.' : P.kind === 'pocket' ? 'A small fine-tooth pocket comb lying flat.' : 'A hair comb lying flat, fine teeth along one half and wide teeth along the other.';
+function combMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = P.kind, L = k === 'pocket' ? 0.13 : 0.185, Wd = k === 'pocket' ? 0.03 : 0.04, T = 0.0042, sp = 0.008, tl = Wd - sp;
+  add(sfBox(L, T, sp, 0, 0, -Wd / 2 + sp / 2, 'glass', 0.0015));
+  const tooth = new THREE.BoxGeometry(1, 1, 1, 1, 1, 6), tp = tooth.attributes.position;
+  for (let i = 0; i < tp.count; i++) { const z = tp.getZ(i) + 0.5, f = 1 - 0.55 * z ** 2; tp.setX(i, tp.getX(i) * f); tp.setY(i, (tp.getY(i) + 0.5) * (1 - 0.3 * z) - 0.5); }
+  tooth.computeVertexNormals();
+  const mats = [], z0 = -Wd / 2 + sp + tl / 2 - 0.0005, run = (x0, x1, pitch, tw) => { for (let x = x0 + pitch / 2; x <= x1 - pitch / 2 + 1e-6; x += pitch) mats.push(new THREE.Matrix4().makeScale(tw, T * 0.92, tl + 0.001).setPosition(x, T * 0.46, z0)); };
+  const e = 0.006;
+  if (k === 'wide') run(-L / 2 + e, L / 2 - e, 0.0052, 0.002);
+  else if (k === 'pocket') run(-L / 2 + e, L / 2 - e, 0.0021, 0.0011);
+  else { run(-L / 2 + e, 0, 0.0022, 0.0011); run(0, L / 2 - e, 0.0052, 0.002); }
+  add(ptScatter(tooth, mats, 'glass'));
+  for (const s of [-1, 1]) add(sfBox(e, T, Wd, s * (L / 2 - e / 2), 0, 0, 'glass', 0.0015));
+  return centreGroup(new THREE.Group().add(g));
+}
+// TRIGGER SPRAY BOTTLE (500 ml: 70 across, 260-279 tall): a bottle with a shoulder and a 28 mm screw neck, a trigger
+// head with the nozzle forward (+x) and a curved trigger under it; a label band. Square = a rounded-square body.
+const TSP_ZONES = 'Zones colours: blue = the bottle, red = the trigger head, the trigger and the nozzle, yellow = the label.';
+const TSP_DEF = { shape: 'round', size: '500' };
+const TSP_PRESETS = [['Spray bottle', {}], ['Square spray bottle', { shape: 'square' }], ['Small spray bottle', { size: '250' }]];
+const TSP_TABS = [{ id: 'shape', name: 'Spray bottle', rows: [{ k: 'shape', l: 'Body', type: 'choice', opts: [['round', 'Round'], ['square', 'Rounded square']] }, { k: 'size', l: 'Size', type: 'choice', opts: [['500', '500 ml'], ['250', '250 ml']] }] }];
+const triggerSprayWords = P => `A ${P.size === '250' ? 'small ' : ''}plastic spray bottle with a ${P.shape === 'square' ? 'rounded square' : 'round'} body, a label and a trigger spray head, the nozzle pointing sideways.`;
+function triggerSprayMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, sq = P.shape === 'square';
+  const wq = (r, y, th) => { if (!sq || r < 0.02 || y > 0.168) return [r, y]; const c = Math.abs(Math.cos(th)), s = Math.abs(Math.sin(th)); return [r / Math.pow(c ** 4 + s ** 4, 0.25) * 0.9, y]; };
+  add(tagMesh(lbRev([[0.0002, 0], [0.032, 0], [0.035, 0.004], [0.035, 0.15], [0.031, 0.172], [0.017, 0.184], [0.0145, 0.189], [0.0145, 0.197], [0.0002, 0.197]], COL.glass, wq, 72).geometry, 'glass'));
+  add(tagMesh(lbRev([[0.0352, 0.05], [0.0352, 0.12]], COL.label, wq, 72).geometry, 'label'));
+  add(tagMesh(lbRev([[0.0002, 0.188], [0.0165, 0.188], [0.0168, 0.191], [0.0168, 0.205], [0.0002, 0.205]], COL.cap, (r, y, th) => [r > 0.016 ? r + 0.0005 * Math.sin(48 * th) : r, y], 96).geometry, 'cap'));
+  const ext = (pts, w) => { const s = new THREE.Shape(); pts.forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y));
+    return new THREE.ExtrudeGeometry(s, { depth: w - 0.003, bevelEnabled: true, bevelThickness: 0.0015, bevelSize: 0.0015, bevelSegments: 2, curveSegments: 4 }).translate(0, 0, -(w - 0.003) / 2); };
+  add(tagMesh(ext([[-0.018, 0.205], [0.016, 0.205], [0.022, 0.221], [0.064, 0.235], [0.073, 0.239], [0.073, 0.252], [0.04, 0.26], [-0.012, 0.262], [-0.022, 0.25]], 0.032), 'cap'));
+  add(fsCyl(0.006, 0.012, 'x', 0.08, 0.2455, 0, 'cap', 18));
+  add(tagMesh(ext([[0.024, 0.222], [0.031, 0.221], [0.045, 0.206], [0.05, 0.183], [0.047, 0.166], [0.041, 0.167], [0.042, 0.182], [0.037, 0.2], [0.024, 0.213]], 0.02), 'cap'));
+  g.scale.setScalar(P.size === '250' ? 0.8 : 1);
+  return centreGroup(new THREE.Group().add(g));
+}
+// HAND MIRROR (Walmart wood-handle mirror 290 x 160 x 8): a round or oval frame with the glass set in, a flat handle,
+// lying face up; the handle's underside is level with the frame's, so both rest on the table.
+const HMR_ZONES = 'Zones colours: blue = the frame and the handle, purple = the mirror glass.';
+const HMR_DEF = { shape: 'round', size: 'std' };
+const HMR_PRESETS = [['Hand mirror', {}], ['Oval hand mirror', { shape: 'oval' }], ['Small hand mirror', { size: 'small' }]];
+const HMR_TABS = [{ id: 'shape', name: 'Mirror', rows: [{ k: 'shape', l: 'Shape', type: 'choice', opts: [['round', 'Round'], ['oval', 'Oval']] }, { k: 'size', l: 'Size', type: 'choice', opts: [['std', '29 cm'], ['small', '22 cm']] }] }];
+const handMirrorWords = P => `A ${P.shape === 'oval' ? 'oval' : 'round'} hand mirror with a wooden frame and a flat handle, lying face up${P.size === 'small' ? ', a small one' : ''}.`;
+function handMirrorMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, oz = P.shape === 'oval' ? 0.78 : 1;
+  add(tagMesh(lbRev([[0.0002, 0], [0.084, 0], [0.088, 0.004], [0.088, 0.009], [0.085, 0.012], [0.081, 0.012], [0.0795, 0.0098], [0.0002, 0.0098]], COL.glass, null, 96).geometry.scale(1, 1, oz), 'glass'));
+  add(tagMesh(lbRev([[0.0796, 0.0102], [0.0002, 0.0102]], COL.liquid, null, 96).geometry.scale(1, 1, oz), 'liquid'));
+  add(ofLoft(30, t => { const x = -0.084 - 0.118 * t, hw = 0.0135 - 0.003 * Math.sin(Math.PI * t * 0.9) + 0.001 * t; return [x, hw, 0, 0.0115, 0.005]; }, COL.glass, 32));
+  g.scale.setScalar(P.size === 'small' ? 0.76 : 1);
+  return centreGroup(new THREE.Group().add(g));
+}
+// PERFUME ATOMIZER (DeVilbiss Art Deco 57 x 57 x 165 with the fitting): a glass bottle, a metal collar and spray head,
+// a hose from the head down to a squeeze bulb lying on the table, a tassel at the bulb's end. Faceted = an 8-sided body.
+const ATM_ZONES = 'Zones colours: blue = the glass bottle, green = the metal collar and spray head, red = the hose and the squeeze bulb, yellow = the tassel.';
+const ATM_DEF = { body: 'round', height: 'squat' };
+const ATM_PRESETS = [['Perfume atomizer', {}], ['Faceted perfume atomizer', { body: 'faceted' }], ['Tall perfume atomizer', { height: 'tall' }]];
+const ATM_TABS = [{ id: 'shape', name: 'Atomizer', rows: [{ k: 'body', l: 'Bottle', type: 'choice', opts: [['round', 'Round'], ['faceted', 'Faceted (8 sides)']] }, { k: 'height', l: 'Height', type: 'choice', opts: [['squat', 'Squat'], ['tall', 'Tall']] }] }];
+const atomizerWords = P => `A vintage ${P.body === 'faceted' ? 'faceted ' : ''}glass perfume atomizer bottle${P.height === 'tall' ? ', tall and slim' : ''}, with a metal spray head and a hose to a squeeze bulb with a tassel lying beside it.`;
+function atomizerMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, tall = P.height === 'tall', R = tall ? 0.023 : 0.029, Hb = tall ? 0.135 : 0.1;
+  // squat = a round "onion" flacon (11-28 look: a straight-sided body read as a shampoo bottle); tall = a slim flacon
+  const prof = tall ? [[0.0002, 0], [R - 0.004, 0], [R, 0.005], [R, Hb * 0.72], [R * 0.75, Hb * 0.93], [0.009, Hb], [0.008, Hb + 0.008], [0.0002, Hb + 0.008]]
+    : [[0.0002, 0], [R * 0.6, 0], [R * 0.9, Hb * 0.1], [R, Hb * 0.35], [R * 0.96, Hb * 0.6], [R * 0.78, Hb * 0.8], [R * 0.45, Hb * 0.93], [0.009, Hb], [0.008, Hb + 0.008], [0.0002, Hb + 0.008]];
+  const body = lbRev(prof, COL.glass, null, P.body === 'faceted' ? 8 : 72).geometry;
+  if (P.body === 'faceted') { const nb = body.toNonIndexed(); nb.computeVertexNormals(); add(tagMesh(nb, 'glass')); } else add(tagMesh(body, 'glass'));
+  const yc = Hb + 0.004;
+  add(tagMesh(lbRev([[0.0002, yc], [0.011, yc], [0.0115, yc + 0.003], [0.0115, yc + 0.012], [0.0085, yc + 0.015], [0.0002, yc + 0.015]], COL.foot, null, 48).geometry, 'foot'));
+  add(fsCyl(0.0045, 0.014, 'y', 0, yc + 0.021, 0, 'foot', 20));
+  add(fsCyl(0.0032, 0.016, 'x', 0.007, yc + 0.024, 0, 'foot', 16));
+  // the bulb lies on the table to the front right; the hose leaves the head's side and loops down to it
+  const bx = 0.07, bz = 0.075, br = 0.019, bulb = new THREE.SphereGeometry(1, 32, 20).scale(0.028, br, br);
+  bulb.rotateY(-Math.atan2(bz, bx)).translate(bx, br, bz); add(tagMesh(bulb, 'cap'));
+  const dir = new THREE.Vector3(bx, 0, bz).normalize(), bEnd = new THREE.Vector3(bx, br, bz).addScaledVector(dir, -0.027);
+  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.014, yc + 0.024, 0), new THREE.Vector3(0.035, yc + 0.02, 0.012), new THREE.Vector3(0.05, Hb * 0.45, 0.04), bEnd.clone().addScaledVector(dir, -0.012).setY(br + 0.004), bEnd]), 60, 0.0026, 8, false), 'cap'));
+  const tEnd = new THREE.Vector3(bx, br, bz).addScaledVector(dir, 0.027), tq = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+  // the tassel: a little domed cap, then a skirt of threads flaring out (grooved), lying on the table
+  const tas = lbRev([[0.0002, 0], [0.004, 0.001], [0.0045, 0.006], [0.0035, 0.008], [0.0042, 0.01], [0.0075, 0.034], [0.0002, 0.034]], COL.label, (r, y, th) => [y > 0.011 && r > 0.001 ? r * (1 + 0.08 * Math.sin(24 * th)) : r, y], 48).geometry;
+  tas.applyQuaternion(tq).translate(tEnd.x, 0.0083, tEnd.z); add(tagMesh(tas, 'label'));
+  return centreGroup(new THREE.Group().add(g));
+}
 const PROPS = {
   bottle: { noun: 'bottle', DEF: B_DEF, PRESETS: mkPresets(B_DEF, B_PRESETS), TABS: B_TABS, mesh: bottleMesh, extent: bottleExtent,
     words: bottleWords, off: bottleOff, random: bottleRandom, note: (k, P) => k === 'fill' && P.top !== 'none' ? 'The bottle is closed, so the grey view cannot show the liquid. The level still goes into the prompt text and the zones picture.' : '',
@@ -14994,6 +15173,14 @@ const PROPS = {
   tapemeasure: Object.assign(mkShape('tape measure', TAPE_DEF, TAPE_PRESETS, TAPE_TABS, tapeMesh, meshExtent(tapeMesh), tapeWords, () => false, TAPE_ZONES), { view: [35, 25] }),
   grater: mkShape('box grater', GRATER_DEF, GRATER_PRESETS, GRATER_TABS, graterMesh, meshExtent(graterMesh), graterWords, () => false, GRATER_ZONES),
   colander: Object.assign(mkShape('colander', COLANDER_DEF, COLANDER_PRESETS, COLANDER_TABS, colanderMesh, meshExtent(colanderMesh), colanderWords, () => false, COLANDER_ZONES), { view: [25, 30] }),
+  creamjar: mkShape('cream jar', CRJ_DEF, CRJ_PRESETS, CRJ_TABS, creamJarMesh, meshExtent(creamJarMesh), creamJarWords, () => false, CRJ_ZONES),
+  compact: Object.assign(mkShape('powder compact', CMPC_DEF, CMPC_PRESETS, CMPC_TABS, compactMesh, meshExtent(compactMesh), compactWords, () => false, CMPC_ZONES), { view: [25, 30] }),
+  makeupbrush: Object.assign(mkShape('makeup brush', MKB_DEF, MKB_PRESETS, MKB_TABS, makeupBrushMesh, meshExtent(makeupBrushMesh), makeupBrushWords, () => false, MKB_ZONES), { view: [20, 40] }),
+  hairdryer: Object.assign(mkShape('hair dryer', HDRY_DEF, HDRY_PRESETS, HDRY_TABS, hairDryerMesh, meshExtent(hairDryerMesh), hairDryerWords, () => false, HDRY_ZONES), { view: [25, 40] }),
+  comb: Object.assign(mkShape('comb', CMB_DEF, CMB_PRESETS, CMB_TABS, combMesh, meshExtent(combMesh), combWords, () => false, CMB_ZONES), { view: [20, 50] }),
+  triggerspray: mkShape('spray bottle', TSP_DEF, TSP_PRESETS, TSP_TABS, triggerSprayMesh, meshExtent(triggerSprayMesh), triggerSprayWords, () => false, TSP_ZONES),
+  handmirror: Object.assign(mkShape('hand mirror', HMR_DEF, HMR_PRESETS, HMR_TABS, handMirrorMesh, meshExtent(handMirrorMesh), handMirrorWords, () => false, HMR_ZONES), { view: [20, 50] }),
+  atomizer: mkShape('perfume atomizer', ATM_DEF, ATM_PRESETS, ATM_TABS, atomizerMesh, meshExtent(atomizerMesh), atomizerWords, () => false, ATM_ZONES),
   guitar: Object.assign(mkShape('guitar', GT_DEF, GT_PRESETS, GT_TABS, guitarMesh, meshExtent(guitarMesh), guitarWords, () => false, MUS_ZONES), { view: [25, 50] }),
   mic: mkShape('microphone', MC_DEF, MC_PRESETS, MC_TABS, micMesh, meshExtent(micMesh), micWords, () => false, MUS_ZONES),
   drum: mkShape('drum', DR_DEF, DR_PRESETS, DR_TABS, drumMesh, meshExtent(drumMesh), drumWords, () => false, MUS_ZONES),
@@ -15327,7 +15514,10 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   bag: 'handbag purse tote clutch satchel', jewellery: 'jewelry necklace pendant earring earrings hoops studs chain', razor: 'shaving shaver',
   lunchbox: 'bento lunch box food container', boot: 'boots shoe shoes chelsea ankle footwear', orchid: 'flower flowers phalaenopsis houseplant plant',
   whisk: 'whip beater balloon baking kitchen', tapemeasure: 'measuring tape tape rule ruler stanley tool',
-  grater: 'cheese grater shredder zester kitchen', colander: 'strainer sieve pasta drainer kitchen' };
+  grater: 'cheese grater shredder zester kitchen', colander: 'strainer sieve pasta drainer kitchen',
+  creamjar: 'cosmetic jar moisturiser moisturizer face cream skincare pot', compact: 'powder compact mirror makeup cosmetics',
+  makeupbrush: 'cosmetic brush blush powder kabuki makeup', hairdryer: 'blow dryer blowdryer hairdryer hair drier', comb: 'hair comb grooming',
+  triggerspray: 'spray bottle mister sprayer cleaning plant mist', handmirror: 'vanity mirror looking glass', atomizer: 'perfume bottle scent vintage spray bulb' };
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -15382,7 +15572,8 @@ const CATS = [
     ['wallet', 'Wallet', 'live'], ['keys', 'Keys', 'live'], ['belt', 'Belt', 'live'], ['sneaker', 'Sneaker', 'live'], ['boot', 'Boot', 'live'], ['jewellery', 'Jewellery', 'live']] },
   { id: 'beauty', grp: 'product', name: 'Beauty & bath', note: 'Lipstick, soap, pump bottles and the small things on a bathroom shelf at real sizes.', props: [
     ['lipstick', 'Lipstick', 'live'], ['soap', 'Soap', 'live'], ['pumpbottle', 'Pump bottle', 'live'], ['deodorant', 'Deodorant stick', 'live'], ['reeddiffuser', 'Reed diffuser', 'live'],
-    ['toothbrush', 'Toothbrush', 'live'], ['hairbrush', 'Hairbrush', 'live'], ['razor', 'Safety razor', 'live']] },
+    ['toothbrush', 'Toothbrush', 'live'], ['hairbrush', 'Hairbrush', 'live'], ['razor', 'Safety razor', 'live'], ['creamjar', 'Cream jar', 'live'], ['compact', 'Powder compact', 'live'],
+    ['makeupbrush', 'Makeup brush', 'live'], ['hairdryer', 'Hair dryer', 'live'], ['comb', 'Comb', 'live'], ['triggerspray', 'Spray bottle', 'live'], ['handmirror', 'Hand mirror', 'live'], ['atomizer', 'Perfume atomizer', 'live']] },
   { id: 'tech', grp: 'tech', name: 'Electronics', note: 'Screens, computers and the boxes around them, built to real sizes.', props: [
     ['monitor', 'Monitor', 'live'], ['laptop', 'Laptop', 'live'], ['keyboard', 'Keyboard & mouse', 'live'], ['printer', 'Printer', 'live'],
     ['router', 'Wi-Fi router', 'live'], ['server', 'Server rack', 'live'], ['lightbulb', 'Light bulb', 'live']] },
