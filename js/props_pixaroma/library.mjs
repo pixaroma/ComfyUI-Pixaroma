@@ -17724,6 +17724,38 @@ function pineconeMesh(P) {
   else { const c = pineOne(lying); c.rotation.y = -1.1; g.add(c); }
   return centreGroup(new THREE.Group().add(g));
 }
+// GARLIC (a bulb 5.8 cm wide, 6.8 cm to the tip of its dried stalk): one lathe with ten clove lobes and the creases
+// between them (strongest at the middle, gone at the root plate and the neck), standing on a tuft of short dried
+// roots; loose cloves = a sphere bent into a curved wedge (a rounded back, a flatter inner side, a pointed top)
+const GARLIC_ZONES = 'Zones colours: blue = the bulb, red = the loose cloves, yellow = the roots and the stalk.';
+const GARLIC_DEF = { set: 'bulb' };
+const GARLIC_PRESETS = [['Garlic bulb', {}], ['Garlic and cloves', { set: 'cloves' }]];
+const GARLIC_TABS = [{ id: 'shape', name: 'Garlic', rows: [{ k: 'set', l: 'Shows', type: 'choice', opts: [['bulb', 'A bulb'], ['cloves', 'A bulb and three cloves']] }] }];
+const garlicWords = P => `A whole garlic bulb with papery skin over its rounded cloves, a dried stalk on top and a tuft of short roots${P.set === 'cloves' ? ', and three loose garlic cloves beside it' : ''}.`;
+function garlicClove() {   // one clove lying on its back, about 2.8 cm long
+  const g = new THREE.SphereGeometry(1, 20, 14), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { let x = p.getX(i) * 0.0075, y = p.getY(i) * 0.014, z = p.getZ(i) * 0.0068; const u = y / 0.014;
+    if (z < 0) z *= 0.55;                                   // the flatter inner side
+    const tp = 1 - 0.75 * Math.pow(Math.max(0, u), 2); x *= tp; z *= tp; // the pointed top
+    z += 0.005 * u * u;                                     // bent: the back curves
+    p.setXYZ(i, x, y, z); }
+  g.computeVertexNormals(); g.rotateX(-Math.PI / 2);        // lying: its length along z, the back (+z bulge) up
+  return g;
+}
+function garlicMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, y0 = 0.004;
+  const lobe = (r, y, th) => { const e = Math.sin(Math.PI * clamp((y - 0.003) / 0.05, 0, 1)); return [r * (1 + e * (0.07 * Math.pow(Math.abs(Math.cos(th * 5)), 0.5) - 0.035)), y]; };
+  add(lbAt(lbRev(acornDense([[0.0002, 0.0015], [0.008, 0.0015], [0.018, 0.004], [0.026, 0.012], [0.029, 0.022], [0.027, 0.032], [0.02, 0.041], [0.011, 0.048], [0.005, 0.054], [0.0035, 0.062], [0.003, 0.068], [0.0002, 0.069]], 3), COL.glass, lobe, 160), 0, y0, 0));
+  // the stalk's cut top is the lathe's top; the roots: 26 short dried roots from the root plate, splayed down and out
+  const rnd = rng(41), rt = [];
+  for (let i = 0; i < 26; i++) { const a = rnd() * 2 * Math.PI, r0 = 0.002 + 0.0055 * Math.sqrt(rnd()), L = 0.004 + 0.003 * rnd(), out = 0.004 + 0.004 * rnd();
+    const s = new THREE.Vector3(r0 * Math.cos(a), y0 + 0.0025, r0 * Math.sin(a)), e = new THREE.Vector3((r0 + out) * Math.cos(a), 0.0003, (r0 + out) * Math.sin(a));
+    rt.push(new THREE.TubeGeometry(new THREE.LineCurve3(s, e), 2, 0.00045 + 0.0002 * rnd(), 5, false)); }
+  add(tagMesh(tcMerge(rt), 'label'));
+  if (P.set === 'cloves') [[0.05, 0.01, 0.4], [0.045, -0.035, -1.1], [-0.01, 0.05, 2.2]].forEach(([x, z, ry]) => {
+    const c = tagMesh(garlicClove(), 'cap'), w = new THREE.Group().add(c); c.position.y = -new THREE.Box3().setFromObject(w, true).min.y; w.position.set(x, 0, z); w.rotation.y = ry; add(w); });
+  return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -17966,6 +17998,7 @@ const PROPS = {
   accordion: Object.assign(mkShape('accordion', ACC_DEF, ACC_PRESETS, ACC_TABS, accordionMesh, meshExtent(accordionMesh), accWords, () => false, ACC_ZONES), { view: [26, 12] }),
   saxophone: Object.assign(mkShape('saxophone', SAX_DEF, SAX_PRESETS, SAX_TABS, saxophoneMesh, meshExtent(saxophoneMesh), saxWords, () => false, SAX_ZONES), { view: [24, 8] }),
   skull: Object.assign(mkShape('skull', SKL_DEF, SKL_PRESETS, SKL_TABS, skullMesh, meshExtent(skullMesh), sklWords, () => false, SKL_ZONES), { view: [32, 10] }),
+  garlic: Object.assign(mkShape('garlic', GARLIC_DEF, GARLIC_PRESETS, GARLIC_TABS, garlicMesh, meshExtent(garlicMesh), garlicWords, () => false, GARLIC_ZONES), { view: [30, 16] }),
   pinecone: Object.assign(mkShape('pine cone', PINE_DEF, PINE_PRESETS, PINE_TABS, pineconeMesh, meshExtent(pineconeMesh), pineWords, () => false, PINE_ZONES), { view: [30, 18] }),
   acorn: Object.assign(mkShape('acorn', ACORN_DEF, ACORN_PRESETS, ACORN_TABS, acornMesh, meshExtent(acornMesh), acornWords, () => false, ACORN_ZONES), { view: [30, 18] }),
   ukulele: Object.assign(mkShape('ukulele', UKE_DEF, UKE_PRESETS, UKE_TABS, ukuleleMesh, meshExtent(ukuleleMesh), ukeWords, () => false, UKE_ZONES), { view: [25, 50] }),
@@ -18365,6 +18398,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   skull: 'skull skulls skeleton bone bones head cranium jaw teeth halloween pirate spooky anatomy still life memento mori',
   tyrestack: 'tyre tyres tire tires wheel wheels rim alloy car garage rubber tread stack',
   acorn: 'acorn acorns oak nut nuts seed autumn fall forest woodland still life squirrel',
+  garlic: 'garlic bulb bulbs clove cloves kitchen cooking vegetable spice ingredient food still life',
   pinecone: 'pine cone cones pinecone pinecones conifer fir spruce seed autumn fall forest woodland christmas still life',
   shower: 'shower showers outdoor pool beach rain head shower head stainless steel post column foot wash tap garden deck bathroom' };
 TAGS.cookie += ' dessert'; TAGS.chocolate += ' dessert'; TAGS.wallet += ' money cash'; TAGS.vinyl += ' retro vintage';
@@ -18419,7 +18453,7 @@ const CATS = [
     ['fruit', 'Apple & pear', 'live'], ['citrus', 'Citrus', 'live'], ['banana', 'Banana', 'live'], ['bread', 'Bread', 'live'],
     ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'],
     ['burger', 'Burger', 'live'], ['pizza', 'Pizza', 'live'], ['sushi', 'Sushi', 'live'], ['eggs', 'Eggs', 'live'], ['cheese', 'Cheese', 'live'],
-    ['strawberry', 'Strawberry', 'live'], ['cherries', 'Cherries', 'live'], ['grapes', 'Grapes', 'live'], ['veggies', 'Vegetables', 'live'], ['watermelon', 'Watermelon', 'live'], ['pineapple', 'Pineapple', 'live'], ['stonefruit', 'Peaches, apricots, plums', 'live'], ['sandwich', 'Sandwich', 'live']] },
+    ['strawberry', 'Strawberry', 'live'], ['cherries', 'Cherries', 'live'], ['grapes', 'Grapes', 'live'], ['veggies', 'Vegetables', 'live'], ['watermelon', 'Watermelon', 'live'], ['pineapple', 'Pineapple', 'live'], ['stonefruit', 'Peaches, apricots, plums', 'live'], ['sandwich', 'Sandwich', 'live'], ['garlic', 'Garlic', 'live']] },
   { id: 'sweets', grp: 'home', name: 'Sweets & cakes', note: 'Layer cake, cupcake, donut, ice cream cone and macarons at real sizes.', props: [
     ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live'], ['chocolate', 'Chocolate bar', 'live'], ['cookie', 'Cookie', 'live']] },
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
