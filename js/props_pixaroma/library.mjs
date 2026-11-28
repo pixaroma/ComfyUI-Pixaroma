@@ -20252,6 +20252,90 @@ function monkeyMesh(P) {
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
   g.rotation.y = -0.6; if (P.size === 'statue') g.scale.setScalar(3); return centreGroup(new THREE.Group().add(g));
 }
+// GIRAFFE (a figurine 32 cm tall standing, facing +x; or a CALF: legs and neck a little shorter, the head 1.2 x,
+// then 0.7 x): one field: a short body sloping down to the rump, a long straight neck (exact round cones along a
+// curve), a small head with a long muzzle, two ossicones with knobs, ears out sideways, long legs with knobbly knees
+// on hooves, a thin tail with a tuft. Coloured per vertex: SPOTS = cells of a 3D Voronoi pattern (jittered points
+// on a 12 mm grid) with pale lines where the two nearest points are almost as near, plain lower legs and head
+const GIRAFFE_ZONES = 'Zones colours: blue = the pale coat and lines, red = the spots, the tail tuft and the ossicone tips, yellow = the hooves, purple = the eyes.';
+const GIRAFFE_DEF = { kind: 'adult' };
+const GIRAFFE_PRESETS = [['Giraffe', {}], ['Giraffe calf', { kind: 'calf' }]];
+const GIRAFFE_TABS = [{ id: 'shape', name: 'Giraffe', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['adult', 'Giraffe'], ['calf', 'Calf']] }] }];
+const giraffeWords = P => `A ${P.kind === 'calf' ? 'giraffe calf' : 'giraffe'} figurine standing: a very long neck, a small head with two knobbed horns and ears out to the sides, a coat of brown patches divided by pale lines, long legs with knobbly knees on hooves, a thin tail with a dark tuft.`;
+const GIRAFFE_GEO = {};
+function giraffeGeo(kind) {
+  const calf = kind === 'calf', key = calf ? 'calf' : 'adult'; if (GIRAFFE_GEO[key]) return GIRAFFE_GEO[key];
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), LS = calf ? 0.88 : 1, NS = calf ? 0.85 : 1, HS = calf ? 1.2 : 1;
+  // a chain along a curve (exact round cones) with a box skip and a per-segment bounding-sphere skip (the long
+  // diagonal neck's box is big: inside it every segment was evaluated)
+  const chain = (P0, N) => { const cv = new THREE.CatmullRomCurve3(P0.map(q => V3(q[0], q[1], q[2]))), R = [], lo = [1, 1, 1], hi = [-1, -1, -1];
+    for (let i = 0; i <= N; i++) { const s = i / N * (P0.length - 1), i0 = Math.min(P0.length - 2, Math.floor(s)), r = P0[i0][3] + (P0[i0 + 1][3] - P0[i0][3]) * (s - i0), c = cv.getPoint(i / N);
+      R.push([c.x, c.y, c.z, r]); [c.x, c.y, c.z].forEach((v, a) => { lo[a] = Math.min(lo[a], v - r); hi[a] = Math.max(hi[a], v + r); }); }
+    const SB = R.map((b, i) => { if (!i) return null; const a = R[i - 1]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, Math.sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 + (b[2] - a[2]) ** 2) / 2 + Math.max(a[3], b[3])]; });
+    return (x, y, z) => { const dx = Math.max(lo[0] - x, 0, x - hi[0]), dy = Math.max(lo[1] - y, 0, y - hi[1]), dz = Math.max(lo[2] - z, 0, z - hi[2]), out = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (out > 0.012) return out; let d = Infinity;
+      for (let i = 1; i < R.length; i++) { const B = SB[i], ex = x - B[0], ey = y - B[1], ez = z - B[2]; if (Math.sqrt(ex * ex + ey * ey + ez * ez) - B[3] >= d) continue; d = Math.min(d, sdRConeF(x, y, z, R[i - 1], R[i], R[i - 1][3], R[i][3])); } return d; }; };
+  // the legs' heights scale by LS (the body rides on them), the neck's length by NS from its base
+  const BY = 0.15 * LS - 0.15, NB = [0.04, 0.165 + BY], nk = (x, y) => [NB[0] + (x - NB[0]) * NS, NB[1] + (y - 0.165) * NS];
+  const NE = nk(0.088, 0.285), HC = [NE[0] + 0.006, NE[1] + 0.011];   // the neck's end, the head's centre
+  const leg = pts => chain(pts.map(q => [q[0], q[1] * LS, q[2], q[3]]), 12);
+  const frontLeg = leg([[0.035, 0.14, 0.013, 0.0085], [0.038, 0.09, 0.0125, 0.0055], [0.039, 0.07, 0.0125, 0.0059], [0.04, 0.035, 0.0125, 0.0042], [0.041, 0.007, 0.0125, 0.0046]]);
+  const hindLeg = leg([[-0.04, 0.135, 0.014, 0.01], [-0.044, 0.1, 0.014, 0.006], [-0.05, 0.075, 0.0135, 0.0056], [-0.045, 0.035, 0.0135, 0.0042], [-0.044, 0.007, 0.0135, 0.0046]]);
+  const neck = chain([[0.03, 0.155, 0, 0.018], nk(0.04, 0.17).concat([0, 0.0145]), nk(0.07, 0.23).concat([0, 0.0098]), NE.concat([0, 0.0078])].map((q, i) => i ? q : [q[0], q[1] + BY, q[2], q[3]]), 14);
+  const tail = chain([[-0.056, 0.152 + BY, 0, 0.0026], [-0.062, 0.125 + BY, 0, 0.0022], [-0.064, 0.1 + BY, 0, 0.002]], 6);
+  const hl = (x, y, z) => [HC[0] + (x - HC[0]) / HS, HC[1] + (y - HC[1]) / HS, z / HS];   // world -> the head's own frame (centre HC)
+  const headF = (X, Y, Z) => { const x = X - HC[0], y = Y - HC[1];   // relative to the head's centre
+    // the head's box (muzzle tip 29.6 mm ahead, knobs 21 mm up, ears 15.5 mm out): a lower bound outside it
+    const bx = Math.max(-0.012 - x, 0, x - 0.031), by = Math.max(-0.022 - y, 0, y - 0.022), bz = Math.max(Z - 0.016, 0), hb = Math.sqrt(bx * bx + by * by + bz * bz);
+    if (hb > 0.01) return hb;
+    let d = sdMin(sdEllF(x, y, Z, 0, 0, 0, 0.0105, 0.0085, 0.0078), sdRConeF(x, y, Z, [0.004, -0.004, 0], [0.024, -0.014, 0], 0.0068, 0.0056), 0.005);   // skull + a long muzzle
+    d = sdMin(d, sdRConeF(x, y, Z, [-0.004, 0.006, 0.0045], [-0.007, 0.018, 0.0055], 0.0022, 0.0019), 0.0015);   // an ossicone
+    d = sdMin(d, sdEllF(x, y, Z, -0.0072, 0.0185, 0.0055, 0.0028, 0.0026, 0.0028), 0.0012);   // its knob
+    return sdMin(d, sdEllF(x, y, Z, -0.006, 0.004, 0.0095, 0.0024, 0.0026, 0.006), 0.0015); };   // an ear out sideways
+  const parts = (x, y, z, z0) => { const yb = y - BY;
+    // the three ellipsoids' box (x +-0.06, y 0.121-0.187, z 0.022); beyond 16 mm: the box distance less the joins'
+    // 4 mm, so >= 12 mm, past the neck's 10 mm join: the result is exact (at 12 mm the skip changed the neck's base)
+    const b0 = Math.max(-0.061 - x, 0, x - 0.061), b1 = Math.max(0.12 - yb, 0, yb - 0.188), b2 = Math.max(z - 0.023, 0), bb = Math.sqrt(b0 * b0 + b1 * b1 + b2 * b2);
+    let body = bb - 0.004;
+    if (bb <= 0.016) { body = sdMin(sdEllF(x, yb, z, 0, 0.15, 0, 0.05, 0.025, 0.022), sdEllF(x, yb, z, 0.035, 0.157, 0, 0.025, 0.03, 0.022), 0.014);   // body + chest
+      body = sdMin(body, sdEllF(x, yb, z, -0.04, 0.143, 0, 0.02, 0.022, 0.02), 0.012); }   // the rump, lower
+    body = sdMin(body, neck(x, y, z), 0.01);
+    const [hx, hy, hz] = hl(x, y, z), head = headF(hx, hy, hz) * HS;
+    let legs = Math.min(frontLeg(x, y, z), hindLeg(x, y, z));
+    if (y < 0.01) legs = sdMin(legs, Math.min(sdEllF(x, y, z, 0.042, 0.004, 0.0125, 0.0055, 0.004, 0.005), sdEllF(x, y, z, -0.043, 0.004, 0.0135, 0.0055, 0.004, 0.005)), 0.002);   // hooves
+    const tuft = sdEllF(x, y, z0, -0.064, 0.094 + BY, 0, 0.0035, 0.008, 0.0035);
+    return { body, head, legs, tail: Math.min(tail(x, y, z0), tuft), tuft }; };
+  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(sdMin(q.body, q.legs, 0.007), q.head, 0.005), q.tail, 0.003), -y, 0.0015); };
+  const top = HC[1] + 0.03 * HS;
+  const body = sdNets(f, [-0.074, -0.004, -0.03], [HC[0] + 0.036 * HS, top, 0.03], 0.002), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  // the spots: a jittered-grid Voronoi; a pale line where the second-nearest point is within 1.7 mm of the nearest
+  // (each cell's point is made once and kept: neighbouring vertices share their 27 cells)
+  const hsh = (i, j, k, s) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7 + s * 19.3) * 43758.5453; return v - Math.floor(v); }, CS = 0.012, CELL = new Map();
+  const cellPt = (i, j, k) => { const key = (i + 512) * 1048576 + (j + 512) * 1024 + (k + 512); let c = CELL.get(key);
+    if (!c) CELL.set(key, c = [(i + 0.1 + 0.8 * hsh(i, j, k, 1)) * CS, (j + 0.1 + 0.8 * hsh(i, j, k, 2)) * CS, (k + 0.1 + 0.8 * hsh(i, j, k, 3)) * CS]); return c; };
+  const spotGap = (x, y, z) => { const ci = Math.floor(x / CS), cj = Math.floor(y / CS), ck = Math.floor(z / CS); let d1 = 1, d2 = 1;
+    for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (let k = ck - 1; k <= ck + 1; k++) {
+      const c = cellPt(i, j, k), d = Math.sqrt((x - c[0]) ** 2 + (y - c[1]) ** 2 + (z - c[2]) ** 2);
+      if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
+    return d2 - d1; };
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0), z0), m = Math.min(q.body, q.head, q.legs, q.tail);
+    let k = COL.glass;
+    if (q.legs <= m + 1e-9 && y < 0.0075) k = COL.label;   // a hoof
+    else if (q.tail <= m + 1e-9) { if (q.tuft <= q.tail + 1e-9) k = COL.cap; }   // the dark tuft
+    else if (q.head <= m + 1e-9) { const [hx, hy] = hl(x, y, z0); if (hy - HC[1] > 0.0165 && hx - HC[0] < -0.003) k = COL.cap; }   // the ossicones' dark tips
+    else if (y > 0.075 * LS && spotGap(x, y, z0) > 0.0017) k = COL.cap;   // a spot (the lower legs plain)
+    col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const hc = V3(HC[0] + 0.002, HC[1] + 0.001, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.3, 0.3, 0.9 * s).normalize(); let a = 0, b = 0.03;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
+    const c = hc.clone().addScaledVector(e, a - 0.0009); return new THREE.SphereGeometry(0.0022 * HS, 12, 9).translate(c.x, c.y, c.z); }));
+  return (GIRAFFE_GEO[key] = { body, eyes });
+}
+function giraffeMesh(P) {
+  const G = giraffeGeo(P.kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
+  g.rotation.y = -0.5; if (P.kind === 'calf') g.scale.setScalar(0.7); return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -20586,6 +20670,7 @@ const PROPS = {
   spider: Object.assign(mkShape('spider', SPIDER_DEF, SPIDER_PRESETS, SPIDER_TABS, spiderMesh, meshExtent(spiderMesh), spiderWords, () => false, SPIDER_ZONES), { view: [30, 30] }),
   camel: Object.assign(mkShape('camel', CAMEL_DEF, CAMEL_PRESETS, CAMEL_TABS, camelMesh, meshExtent(camelMesh), camelWords, () => false, CAMEL_ZONES), { view: [30, 12] }),
   monkey: Object.assign(mkShape('monkey', MONKEY_DEF, MONKEY_PRESETS, MONKEY_TABS, monkeyMesh, meshExtent(monkeyMesh), monkeyWords, () => false, MONKEY_ZONES), { view: [30, 12] }),
+  giraffe: Object.assign(mkShape('giraffe', GIRAFFE_DEF, GIRAFFE_PRESETS, GIRAFFE_TABS, giraffeMesh, meshExtent(giraffeMesh), giraffeWords, () => false, GIRAFFE_ZONES), { view: [30, 10] }),
   seahorse: Object.assign(mkShape('seahorse', HORSE_DEF, HORSE_PRESETS, HORSE_TABS, seahorseMesh, meshExtent(seahorseMesh), horseWords, () => false, HORSE_ZONES), { view: [25, 10] }),
   jellyfish: Object.assign(mkShape('jellyfish', JELLY_DEF, JELLY_PRESETS, JELLY_TABS, jellyMesh, meshExtent(jellyMesh), jellyWords, () => false, JELLY_ZONES), { view: [20, 15] }),
   shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
@@ -21035,6 +21120,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   spider: 'spider spiders tarantula arachnid eight legs creepy halloween spooky bug insect animal figurine',
   camel: 'camel camels dromedary bactrian hump humps desert sahara caravan nativity animal figurine',
   monkey: 'monkey monkeys ape chimp chimpanzee primate jungle zoo tail sitting cute animal figurine statue garden',
+  giraffe: 'giraffe giraffes long neck tall spots spotted safari africa savanna zoo calf wild animal figurine',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -21164,7 +21250,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
