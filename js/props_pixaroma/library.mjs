@@ -17212,6 +17212,57 @@ function boneMesh(P) {
   for (const [x, z] of [[0, 0], [0.1, 0.035], [-0.085, 0.06], [0.04, -0.095], [-0.075, -0.07]]) { const m = bis(); m.position.set(x + (rnd() - 0.5) * 0.008, 0, z + (rnd() - 0.5) * 0.008); m.rotation.y = rnd() * Math.PI; }
   return centreGroup(new THREE.Group().add(g));
 }
+// STONE FRUIT (a peach 7.2 cm across, an apricot 5.2 x 5.5, a plum 5.4 x 5.8): a lathe with a shallow stem cavity,
+// the suture crease down the side that faces the camera (+z) and a faint lumpiness; a short stem and a long narrow leaf.
+// Cut in half through the suture: the half lathe + the flat cut face (fdLathe / fdCutFace, as the apple) and the
+// wrinkled almond-shaped stone standing half out of the flesh, lying cut side up.
+const STF_ZONES = 'Zones colours: blue = the skin, purple = the cut flesh, red = the stone, green = the stem and leaf.';
+const STF_DEF = { fruit: 'peach', set: 'one', leaf: 'yes', seed: 2 };
+const STF_PRESETS = [['Peach', {}], ['Peaches', { set: 'three' }], ['Peach cut in half', { set: 'half' }], ['Apricots', { fruit: 'apricot', set: 'three', leaf: 'no' }], ['Plums', { fruit: 'plum', set: 'three', leaf: 'no' }]];
+const STF_TABS = [{ id: 'shape', name: 'Fruit', rows: [
+  { k: 'fruit', l: 'Fruit', type: 'choice', opts: [['peach', 'Peach'], ['apricot', 'Apricot'], ['plum', 'Plum']] },
+  { k: 'set', l: 'How many', type: 'choice', opts: [['one', 'One'], ['three', 'Three'], ['half', 'One cut in half']] },
+  { k: 'leaf', l: 'Leaf', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] },
+  srow('seed', 'Shape (seed)', 1, 20, 1, { int: true })] }];
+const stfWords = P => { const f = P.fruit === 'plum' ? 'plum' : P.fruit === 'apricot' ? 'apricot' : 'peach', fs = f === 'peach' ? 'peaches' : f + 's', lf = P.leaf === 'yes' && P.set !== 'half' ? ', a green leaf at the stem' : '';
+  return P.set === 'half' ? `A ripe ${f} cut in half, lying cut side up: the soft flesh and the wrinkled stone in the middle.` : P.set === 'three' ? `Three ripe ${fs} with a soft crease down one side${lf}.` : `A ripe ${f} with a soft crease down one side${lf}.`; };
+const stfOff = (k, P) => k === 'leaf' && P.set === 'half';
+function stfProf(R, H) {
+  const pts = [], dc = 0.08 * H, rc = 0.3 * R;
+  for (let i = 0; i <= 120; i++) { const t = Math.PI * i / 120, r = R * Math.pow(Math.sin(t), 0.85); let y = H / 2 * (1 - Math.cos(t));
+    if (t > Math.PI / 2) y -= dc * Math.pow(Math.max(0, 1 - r / rc), 1.6); else y += 0.04 * H * Math.pow(Math.max(0, 1 - r / (0.4 * R)), 2);   // the stem cavity; a flatter bottom
+    pts.push([r, y]); }
+  return { pts, top: H - dc };
+}
+function stfOne(K, seed, half, leaf) {
+  const S = { peach: [0.036, 0.068, 0.045], apricot: [0.026, 0.055, 0.03], plum: [0.027, 0.058, 0.035] }[K] || [0.036, 0.068, 0.045], R = S[0], H = S[1], g = new THREE.Group(), { pts, top } = stfProf(R, H);
+  if (!half) {
+    // the lumps from the real position, the same scale every way (noise on (cos, u, sin) drew tall ribs like a pumpkin)
+    // one soft crease (0.24 rad wide on a 192-segment lathe: a narrow one on 96 shaded as several bands) and a faint
+    // lumpiness from the real position, the same scale every way (noise on (cos, u, sin) drew tall ribs like a pumpkin)
+    const warp = (r, y, th) => { const u = clamp(y / H, 0, 1), crease = S[2] * Math.exp(-((angDist(th, Math.PI / 2) / 0.24) ** 2)) * Math.pow(Math.sin(Math.PI * u), 0.6), q = 1.6 / R;
+      return [r * (1 - crease + 0.004 * trNoise3(r * Math.cos(th) * q + 5, y * q, r * Math.sin(th) * q, seed)), y]; };
+    g.add(tagMesh(lbRev(pts, COL.glass, warp, 192).geometry, 'glass'));
+    g.add(fdStem(fdV(0, top, 0), 0.008, 0.002, 0.0016, 'foot'));
+    // the leaf leaves the stem a little below level and arches out over the shoulder, 3-4 mm clear of the skin (drooped
+    // 0.55 rad it ran into the fruit; level and long and narrow it read as a blade)
+    if (leaf) { const lf = fdLeaf(K === 'peach' ? 0.065 : 0.052, K === 'peach' ? 0.028 : 0.022, 'foot'); lf.rotation.set(0, -0.7, -0.15); lf.position.set(0.0012, top + 0.006, 0); g.add(lf); }
+    return g;
+  }
+  const body = new THREE.Group(); body.add(tagMesh(fdLathe(pts, 96, 0, Math.PI), 'glass'));
+  const face = fdCutFace(pts); face.computeVertexNormals(); body.add(tagMesh(face, 'liquid'));
+  // the stone: an almond 0.44 H long, half out of the flesh (toward -x, which turns up), wrinkled 1.2 mm deep
+  const st = new THREE.SphereGeometry(1, 48, 32), sk = R / 0.036; st.scale(0.009 * sk, 0.015 * sk, 0.011 * sk);
+  fdDisp(st, p => { const n = trNoise3(p.x * 330, p.y * 330, p.z * 330, seed + 3), l = p.length(); p.multiplyScalar(1 + 0.0012 * sk * n / Math.max(l, 0.001)); });
+  st.computeVertexNormals(); st.translate(-0.0015 * sk, H * 0.48, 0); body.add(tagMesh(st, 'cap'));
+  body.rotation.z = -Math.PI / 2; g.add(body); return g;
+}
+function stoneFruitMesh(P) {
+  const g = new THREE.Group(), sd = Math.max(1, Math.round(P.seed)), rnd = rng(sd * 3 + 11), K = P.fruit, k = ({ peach: 0.036, apricot: 0.026, plum: 0.027 }[K] || 0.036) / 0.036;
+  if (P.set === 'three') { [[0, 0], [0.078 * k, 0.012 * k], [0.032 * k, -0.072 * k]].forEach(([x, z], i) => { const f = stfOne(K, sd + i * 5, false, P.leaf === 'yes' && i === 0); f.position.set(x, 0, z); f.rotation.y = i ? (rnd() - 0.5) * 2 : 0; g.add(f); }); }
+  else g.add(stfOne(K, sd, P.set === 'half', P.leaf === 'yes'));
+  return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -17389,6 +17440,7 @@ const PROPS = {
   toyrocket: mkShape('toy rocket', TROC_DEF, TROC_PRESETS, TROC_TABS, toyRocketMesh, meshExtent(toyRocketMesh), toyRocketWords, () => false, TROC_ZONES),
   veggies: Object.assign(mkShape('vegetables', VEG_DEF, VEG_PRESETS, VEG_TABS, vegMesh, meshExtent(vegMesh), vegWords, vegOff, VEG_ZONES), { view: [30, 28] }),
   watermelon: Object.assign(mkShape('watermelon', WM_DEF, WM_PRESETS, WM_TABS, wmMesh, meshExtent(wmMesh), wmWords, (k, P) => k === 'shape' && (P.kind === 'slice' || P.kind === 'slices'), WM_ZONES), { view: [30, 30] }),
+  stonefruit: Object.assign(mkShape('peach', STF_DEF, STF_PRESETS, STF_TABS, stoneFruitMesh, meshExtent(stoneFruitMesh), stfWords, stfOff, STF_ZONES), { view: [30, 24] }),
   dogbone: Object.assign(mkShape('dog bone', BON_DEF, BON_PRESETS, BON_TABS, boneMesh, meshExtent(boneMesh), bonWords, bonOff, BON_ZONES), { view: [30, 30] }),
   candelabra: Object.assign(mkShape('candelabra', CDB_DEF, CDB_PRESETS, CDB_TABS, candelabraMesh, meshExtent(candelabraMesh), cdbWords, cdbOff, CDB_ZONES), { view: [30, 14] }),
   curtains: Object.assign(mkShape('curtains', CUR_DEF, CUR_PRESETS, CUR_TABS, curtainMesh, meshExtent(curtainMesh), curWords, (k, P) => false, CUR_ZONES), { view: [22, 8] }),
@@ -17837,7 +17889,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   sandwich: 'sandwich sandwiches toast bread lunch snack ham cheese lettuce tomato picnic',
   curtains: 'curtain curtains drapes drape window pole rod rings tieback fabric home interior bedroom living room',
   candelabra: 'candelabra candelabrum chandelier candle holder candles brass gothic dinner table antique church',
-  dogbone: 'bone bones dog chew toy biscuit biscuits treat treats pet puppy' };
+  dogbone: 'bone bones dog chew toy biscuit biscuits treat treats pet puppy',
+  stonefruit: 'peach peaches apricot apricots plum plums nectarine stone fruit summer orchard' };
 TAGS.cookie += ' dessert'; TAGS.chocolate += ' dessert'; TAGS.wallet += ' money cash'; TAGS.vinyl += ' retro vintage';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
@@ -17890,7 +17943,7 @@ const CATS = [
     ['fruit', 'Apple & pear', 'live'], ['citrus', 'Citrus', 'live'], ['banana', 'Banana', 'live'], ['bread', 'Bread', 'live'],
     ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'],
     ['burger', 'Burger', 'live'], ['pizza', 'Pizza', 'live'], ['sushi', 'Sushi', 'live'], ['eggs', 'Eggs', 'live'], ['cheese', 'Cheese', 'live'],
-    ['strawberry', 'Strawberry', 'live'], ['cherries', 'Cherries', 'live'], ['grapes', 'Grapes', 'live'], ['veggies', 'Vegetables', 'live'], ['watermelon', 'Watermelon', 'live'], ['pineapple', 'Pineapple', 'live'], ['sandwich', 'Sandwich', 'live']] },
+    ['strawberry', 'Strawberry', 'live'], ['cherries', 'Cherries', 'live'], ['grapes', 'Grapes', 'live'], ['veggies', 'Vegetables', 'live'], ['watermelon', 'Watermelon', 'live'], ['pineapple', 'Pineapple', 'live'], ['stonefruit', 'Peaches, apricots, plums', 'live'], ['sandwich', 'Sandwich', 'live']] },
   { id: 'sweets', grp: 'home', name: 'Sweets & cakes', note: 'Layer cake, cupcake, donut, ice cream cone and macarons at real sizes.', props: [
     ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live'], ['chocolate', 'Chocolate bar', 'live'], ['cookie', 'Cookie', 'live']] },
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
