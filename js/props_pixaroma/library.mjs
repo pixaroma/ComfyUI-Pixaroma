@@ -10312,6 +10312,49 @@ function trlMesh(P) {
   if (P.cover === 'yes') add(sfBox(1.96, 0.7, 1.21, 0, 0.7, 0, 'liquid', 0.15));   // the tarp, from inside the bed (from 0.9 its 15 cm rounding curled in above the walls and touched nothing): its flat sides 0.85-0.93 lie in the walls
   return centreGroup(new THREE.Group().add(g));
 }
+// STEAM LOCOMOTIVE (REAL size, a small 0-6-0 tank engine 9.6 m over the buffers, 3.8 m to the chimney top, on its own
+// 10.8 m of standard-gauge track; chimney toward +x): three coupled wheels a side (1.2 m, a flange 5 cm under the rail
+// top on the inner side) on axles through the frame, the footplate, boiler, smokebox with its door, chimney, dome, side
+// tanks, cab with openings and front windows, the coal bunker, buffer beams and buffers, the cylinders with piston
+// rod, crosshead, connecting rod and coupling rods on crank pins
+const LOCO_ZONES = 'Zones colours: red = the tanks, cab, bunker and boiler, green = the frame, footplate, smokebox, chimney, cab openings and the sleepers, purple = the wheels and buffer beams, yellow = the rods, dome, buffers, lamp and rails, blue = the cab windows.';
+const LOCO_DEF = {};
+const LOCO_PRESETS = [['Steam locomotive', {}]];
+const LOCO_TABS = [{ id: 'shape', name: 'Locomotive', rows: [] }];
+const locoWords = () => 'A small steam locomotive (tank engine) on a stretch of railway track: three pairs of large coupled wheels with connecting rods, a long boiler with a tall chimney and a dome, side water tanks, a cab with round front windows, a coal bunker, buffers at both ends.';
+function locoMesh() {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  const xc = (r, len, x, y, z, zone, seg) => add(tagMesh(new THREE.CylinderGeometry(r, r, len, seg || 24).rotateZ(Math.PI / 2).translate(x, y, z), zone));   // along x
+  const zc = (r, len, x, y, z, zone, seg, hs) => add(tagMesh(new THREE.CylinderGeometry(r, r, len, seg || 24, hs || 1).rotateX(Math.PI / 2).translate(x, y, z), zone));   // along z
+  for (let k = 0; k <= 16; k++) add(sfBox(0.25, 0.15, 2.6, -5.2 + 0.65 * k, 0, 0, 'foot', 0.02));   // sleepers
+  // rails (top 0.29, 1 cm into the sleepers), split every 15 cm along their length: a rail with corners only at its ends
+  // had no vertex over any sleeper, so float_audit saw the rails (and the engine on them) as loose
+  for (const s of [-1, 1]) add(tagMesh(new THREE.BoxGeometry(10.8, 0.15, 0.07, 72, 1, 1).translate(0, 0.215, s * 0.7525), 'label'));
+  const yw = 0.885, xw = [-2.3, -0.9, 0.5];   // the wheels' centre: their treads 5 mm into the rail tops
+  for (const x of xw) { zc(0.08, 1.44, x, yw, 0, 'label', 12, 6);   // the axle (rings along it: it passes through the frame)
+    for (const s of [-1, 1]) { zc(0.6, 0.12, x, yw, s * 0.72, 'liquid', 32); zc(0.65, 0.03, x, yw, s * 0.67, 'liquid', 32); zc(0.12, 0.14, x, yw, s * 0.72, 'label', 16);   // wheel, its flange inside the rail, hub
+      zc(0.06, 0.27, x + 0.25, yw, s * 0.855, 'label', 12); } }   // the crank pin (z 0.72 .. 0.99)
+  add(sfBox(8.4, 0.5, 1.2, 0, 0.76, 0, 'foot', 0.02));   // the frame (between the wheels)
+  add(sfBox(8.4, 0.1, 2.7, 0, 1.25, 0, 'foot', 0.02));   // the footplate
+  for (const s of [-1, 1]) { add(tagMesh(new THREE.BoxGeometry(3.1, 0.09, 0.05, 62, 1, 1).translate(-0.65, 0.885, s * 0.85), 'label'));   // the coupling rod over the three crank pins (split every 5 cm: vertices inside each pin, see the rails)
+    add(sfBox(2.5, 0.09, 0.05, 0.55, 0.885, s * 0.95, 'label', 0.02));   // the connecting rod, middle crank pin to the crosshead
+    add(sfBox(0.25, 0.2, 0.1, 1.75, 0.87, s * 0.95, 'label', 0.02));   // the crosshead
+    xc(0.04, 0.6, 2.05, 0.97, s * 0.95, 'label', 10);   // the piston rod, into the cylinder
+    xc(0.3, 1.0, 2.5, 0.97, s * 1.05, 'cap', 24);   // the cylinder (its top 2 cm into the footplate)
+    add(sfBox(0.2, 0.45, 2.6, s * 4.25, 0.9, 0, 'liquid', 0.02));   // a buffer beam
+    for (const t of [-1, 1]) { xc(0.12, 0.42, s * 4.55, 1.12, t * 0.85, 'label', 16); xc(0.22, 0.06, s * 4.78, 1.12, t * 0.85, 'label', 24); } }   // buffers + heads
+  xc(0.75, 4.4, 1.0, 2.08, 0, 'cap', 40);   // the boiler (from inside the cab, its bottom 2 cm into the footplate)
+  xc(0.8, 0.9, 3.6, 2.08, 0, 'foot', 40); xc(0.65, 0.06, 4.07, 2.08, 0, 'foot', 32);   // the smokebox, its door
+  add(tagMesh(new THREE.CylinderGeometry(0.3, 0.24, 1.0, 24).translate(3.6, 3.28, 0), 'foot'));   // the chimney, 10 cm into the smokebox
+  add(tagMesh(new THREE.CylinderGeometry(0.32, 0.32, 0.45, 24).translate(1.6, 2.95, 0), 'label')); add(tagMesh(new THREE.SphereGeometry(0.32, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2).translate(1.6, 3.17, 0), 'label'));   // the dome
+  add(sfBox(0.18, 0.22, 0.22, 3.95, 2.83, 0, 'label', 0.03));   // the lamp on the smokebox
+  for (const s of [-1, 1]) add(sfBox(3.0, 1.0, 0.55, 1.3, 1.35, s * 1.02, 'cap', 0.06));   // the side tanks
+  add(sfBox(2.2, 2.35, 2.6, -2.1, 1.35, 0, 'cap', 0.05)); add(sfBox(2.5, 0.12, 2.8, -2.1, 3.65, 0, 'cap', 0.04));   // the cab, its roof
+  for (const s of [-1, 1]) { add(sfBox(0.8, 1.0, 0.04, -1.9, 2.3, s * 1.31, 'foot', 0.02));   // a side opening
+    add(sfBox(0.04, 0.45, 0.45, -0.99, 2.85, s * 0.65, 'glass', 0.05)); }   // a front window
+  add(sfBox(1.0, 1.5, 2.4, -3.7, 1.35, 0, 'cap', 0.05));   // the coal bunker
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -23279,6 +23322,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  loco: mkShape('steam locomotive', LOCO_DEF, LOCO_PRESETS, LOCO_TABS, locoMesh, meshExtent(locoMesh), locoWords, () => false, LOCO_ZONES),
   trailer: mkShape('trailer', TRL_DEF, TRL_PRESETS, TRL_TABS, trlMesh, meshExtent(trlMesh), trlWords, () => false, TRL_ZONES),
   windmill: mkShape('windmill', WMILL_DEF, WMILL_PRESETS, WMILL_TABS, wmillMesh, meshExtent(wmillMesh), wmillWords, () => false, WMILL_ZONES),
   lighthouse: mkShape('lighthouse', LH_DEF, LH_PRESETS, LH_TABS, lhMesh, meshExtent(lhMesh), lhWords, () => false, LH_ZONES),
@@ -23711,6 +23755,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   boat: 'boat rowing boat rowboat dinghy oars canoe paddle kayak lake river wooden boat trestles',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  loco: 'locomotive loco steam engine train railway railroad tank engine chimney engine',
   trailer: 'trailer car trailer utility trailer box trailer tow towing cargo haul tarp',
   windmill: 'windmill wind mill dutch mill sails tower mill farm countryside holland flour',
   lighthouse: 'lighthouse light house beacon coast sea tower lantern harbour harbor nautical lamp',
@@ -23894,8 +23939,8 @@ const CATS = [
     ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live'], ['coral', 'Coral', 'live'], ['crab', 'Crab', 'live'], ['lobster', 'Lobster', 'live'], ['driftwood', 'Driftwood', 'live'], ['whale', 'Whale', 'live'], ['shark', 'Shark', 'live'], ['jellyfish', 'Jellyfish', 'live'], ['seahorse', 'Seahorse', 'live']] },
   { id: 'site', grp: 'story', name: 'Construction', note: 'A cement mixer, a mobile scaffold tower, a pallet of bricks, a concrete road barrier and a striped road barricade.', props: [
     ['mixer', 'Cement mixer', 'live'], ['scaffold', 'Scaffold tower', 'live'], ['brickpallet', 'Pallet of bricks', 'live'], ['barrier', 'Concrete barrier', 'live'], ['barricade', 'Road barricade', 'live']] },
-  { id: 'rail', grp: 'story', name: 'Railway', note: 'A section of track, a semaphore signal, a buffer stop, a platform barrow and a level crossing barrier.', props: [
-    ['track', 'Railway track', 'live'], ['semaphore', 'Semaphore signal', 'live'], ['bufferstop', 'Buffer stop', 'live'], ['platbarrow', 'Platform barrow', 'live'], ['crossbarrier', 'Crossing barrier', 'live']] },
+  { id: 'rail', grp: 'story', name: 'Railway', note: 'A steam locomotive, a section of track, a semaphore signal, a buffer stop, a platform barrow and a level crossing barrier.', props: [
+    ['loco', 'Steam locomotive', 'live'], ['track', 'Railway track', 'live'], ['semaphore', 'Semaphore signal', 'live'], ['bufferstop', 'Buffer stop', 'live'], ['platbarrow', 'Platform barrow', 'live'], ['crossbarrier', 'Crossing barrier', 'live']] },
   { id: 'cinema', grp: 'story', name: 'Film set', note: 'A clapperboard, a director\'s chair, a vintage film camera on a tripod, a fresnel spotlight and a box of popcorn.', props: [
     ['clapper', 'Clapperboard', 'live'], ['dirchair', 'Director\'s chair', 'live'], ['filmcamera', 'Film camera', 'live'], ['spotlight', 'Spotlight', 'live'], ['popcorn', 'Popcorn', 'live']] },
   { id: 'warehouse', grp: 'story', name: 'Warehouse', note: 'A sack truck, a pallet jack, cardboard boxes, boltless shelving and a 200 litre steel drum.', props: [
