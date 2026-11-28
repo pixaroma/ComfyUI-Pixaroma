@@ -21173,7 +21173,7 @@ function llamaMesh(P) {
 const RACCOON_ZONES = 'Zones colours: blue = the grey fur, red = the black mask and tail rings, yellow = the pale muzzle and brows, green = the nose and paws, purple = the eyes.';
 const RACCOON_DEF = {};
 const RACCOON_PRESETS = [['Raccoon', {}]];
-const RACCOON_TABS = [];
+const RACCOON_TABS = [{ id: 'shape', name: 'Raccoon', rows: [] }];   // (never []: the panel reads TABS[0].id, r64)
 const raccoonWords = () => 'A raccoon figurine sitting up: grey fur, a black mask across the eyes with pale brows and muzzle, rounded ears, small dark paws and a big bushy ringed tail curled on the ground.';
 let RACCOON_GEO = null;
 function raccoonGeo() {
@@ -21232,7 +21232,7 @@ let PEACOCK_GEO = null;
 const PEACOCK_ZONES = 'Zones colours: blue = the blue neck and body, red = the fanned tail and the wings, yellow = the eye spots on the fan, green = the beak and legs, purple = the eyes.';
 const PEACOCK_DEF = {};
 const PEACOCK_PRESETS = [['Peacock', {}]];
-const PEACOCK_TABS = [];
+const PEACOCK_TABS = [{ id: 'shape', name: 'Peacock', rows: [] }];
 const peacockWords = () => 'A peacock figurine standing with its tail fanned out behind it: a blue neck and breast, a small crest of feathers on its head, a big round fan of long feathers dotted with eye spots, folded wings and thin legs.';
 function peacockGeo() {
   if (PEACOCK_GEO) return PEACOCK_GEO;
@@ -21284,7 +21284,7 @@ let PELICAN_GEO = null;
 const PELICAN_ZONES = 'Zones colours: blue = the white plumage, red = the dark wing tips, yellow = the bill and throat pouch, green = the legs and webbed feet, purple = the eyes.';
 const PELICAN_DEF = {};
 const PELICAN_PRESETS = [['Pelican', {}]];
-const PELICAN_TABS = [];
+const PELICAN_TABS = [{ id: 'shape', name: 'Pelican', rows: [] }];
 const pelicanWords = () => 'A pelican figurine standing: a white body, folded wings with dark tips, an S-curved neck, a long flat bill with a big throat pouch underneath, short legs and webbed feet.';
 function pelicanGeo() {
   if (PELICAN_GEO) return PELICAN_GEO;
@@ -21330,7 +21330,7 @@ let TOUCAN_GEO = null;
 const TOUCAN_ZONES = 'Zones colours: blue = the black plumage, yellow = the white throat, red = the big bill, green = the branch and feet, purple = the eyes.';
 const TOUCAN_DEF = {};
 const TOUCAN_PRESETS = [['Toucan', {}]];
-const TOUCAN_TABS = [];
+const TOUCAN_TABS = [{ id: 'shape', name: 'Toucan', rows: [] }];
 const toucanWords = () => 'A toucan figurine perched on a short branch lying on the ground: a black body, a white throat, a huge colourful curved bill, folded wings and a long tail hanging down.';
 function toucanGeo() {
   if (TOUCAN_GEO) return TOUCAN_GEO;
@@ -21372,7 +21372,7 @@ let OTTER_GEO = null;
 const OTTER_ZONES = 'Zones colours: blue = the brown fur, red = the pale face, yellow = the scallop shell, green = the nose, paws and webbed feet, purple = the eyes.';
 const OTTER_DEF = {};
 const OTTER_PRESETS = [['Sea otter', {}]];
-const OTTER_TABS = [];
+const OTTER_TABS = [{ id: 'shape', name: 'Otter', rows: [] }];
 const otterWords = () => 'A sea otter figurine lying on its back: a long furry body, a round head with a pale face and a whiskered muzzle, small paws holding a scallop shell on its chest, webbed hind feet up and a flat tail.';
 function otterGeo() {
   if (OTTER_GEO) return OTTER_GEO;
@@ -21413,7 +21413,7 @@ let BEAVER_GEO = null;
 const BEAVER_ZONES = 'Zones colours: blue = the brown fur, red = the flat scaly tail, yellow = the big front teeth, green = the gnawed stick, purple = the eyes.';
 const BEAVER_DEF = {};
 const BEAVER_PRESETS = [['Beaver', {}]];
-const BEAVER_TABS = [];
+const BEAVER_TABS = [{ id: 'shape', name: 'Beaver', rows: [] }];
 const beaverWords = () => 'A beaver figurine sitting up: brown fur, a round head with small ears and two big orange front teeth, front paws holding a gnawed stick, big webbed hind feet and a flat scaly paddle tail on the ground.';
 function beaverGeo() {
   if (BEAVER_GEO) return BEAVER_GEO;
