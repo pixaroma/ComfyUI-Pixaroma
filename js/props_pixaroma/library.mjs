@@ -11826,8 +11826,9 @@ function calendarMesh(P) {
   for (const x of [-gx, gx]) ln.push(new THREE.BoxGeometry(0.0004, hy1 - hy0, 0.0002).translate(x, (hy0 + hy1) / 2, zt));
   parts.liquid.push(tcMerge(ln).applyMatrix4(front.m4));
   if (P.flip === 'yes') parts.label.push(new THREE.BoxGeometry(W - 0.002, back.L - 0.004, 0.0004).translate(0, (back.L + 0.004) / 2, -0.0011).applyMatrix4(back.m4));   // the flipped month over the card's outer face
-  // the wire-O loops round the apex, through both plates' top edges, gap toward the inside of the tent
-  const nl = Math.floor((W - 0.012) / 0.00635), ap = new THREE.Vector3(0, Ht - 0.003, za);
+  // the wire-O loops round the apex, through both plates' top edges, gap toward the inside of the tent (the centre 2 mm
+  // under the top: at 3 mm the front pad's outer top corner cut through the wire)
+  const nl = Math.floor((W - 0.012) / 0.00635), ap = new THREE.Vector3(0, Ht - 0.002, za);
   for (let i = 0; i <= nl; i++) parts.foot.push(new THREE.TorusGeometry(0.0045, 0.0006, 6, 16, 1.7 * Math.PI).rotateZ(-1.1).rotateY(Math.PI / 2).translate(-nl * 0.00635 / 2 + i * 0.00635, ap.y, ap.z));
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
