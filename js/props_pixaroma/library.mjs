@@ -19888,8 +19888,9 @@ function pandaGeo(bear) {
   const nose = new THREE.SphereGeometry(0.0048, 12, 9).scale(0.7, 0.6, 1.1).translate(nc.x + a - 0.0012, nc.y + (a - 0.0012) * 0.4, 0);
   const dots = tcMerge([...eyes, nose]);
   if (bear) return (PANDA_GEO[key] = { body, dots });
-  // the bamboo: through the right paw (z -0.02), its foot on the floor, its top beside the mouth
-  const A = V3(0.052, 0.0035, -0.03), B = V3(0.03, 0.135, -0.012), ax = B.clone().sub(A), L = ax.length(); ax.normalize();
+  // the bamboo: through the right paw's centre (0.034, 0.048, -0.0207), its foot on the floor, its top past the cheek
+  // (from (0.052, 0.0035, -0.03) to (0.03, 0.135, -0.012) it ran through the -z eye, 1.8 mm from its centre, r54)
+  const A = V3(0.036, 0.0005, -0.016), B = V3(0.03, 0.135, -0.03), ax = B.clone().sub(A), L = ax.length(); ax.normalize();
   const q0 = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), ax), bam = [new THREE.CylinderGeometry(0.0034, 0.0036, L, 14).applyQuaternion(q0).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2)];
   for (let k = 1; k < 6; k++) { const c = A.clone().addScaledVector(ax, L * k / 6); bam.push(new THREE.TorusGeometry(0.0036, 0.0009, 6, 16).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), ax)).translate(c.x, c.y, c.z)); }
   for (let k = 0; k < 3; k++) { const c = A.clone().addScaledVector(ax, L * (0.8 + 0.07 * k)), az = -0.6 + k * 1.3, lf = new THREE.SphereGeometry(1, 12, 6).scale(0.017, 0.0008, 0.0042).translate(0.016, 0, 0).rotateZ(-0.35).rotateY(az);
