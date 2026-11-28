@@ -10396,7 +10396,9 @@ function binMesh(P) {
   } else if (P.kind === 'street') {
     add(tagMesh(new THREE.CylinderGeometry(0.28, 0.3, 0.05, 40).translate(0, 0.025, 0), 'foot'));   // the plinth
     add(tagMesh(new THREE.CylinderGeometry(0.26, 0.24, 0.8, 40).translate(0, 0.44, 0), 'cap'));   // the body (1 cm into the plinth)
-    add(tagMesh(tcMerge(Array.from({ length: 16 }, (_, k) => new THREE.BoxGeometry(0.06, 0.74, 0.025).translate(0, 0.44, 0.262).rotateY(k * Math.PI / 8))), 'label'));   // slats, 1 cm into the body
+    // slats leaning with the body's taper (0.26 at the top, 0.24 at the bottom), 6 mm into it along their whole height
+    // (r78: standing upright their lower halves floated up to 1 cm off the body)
+    add(tagMesh(tcMerge(Array.from({ length: 16 }, (_, k) => new THREE.BoxGeometry(0.06, 0.74, 0.025).rotateX(0.025).translate(0, 0.44, 0.2565).rotateY(k * Math.PI / 8))), 'label'));
     add(tagMesh(new THREE.CylinderGeometry(0.27, 0.27, 0.1, 40).translate(0, 0.88, 0), 'foot'));   // the dark slot ring (the opening)
     add(tagMesh(new THREE.SphereGeometry(0.29, 40, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.4, 1).translate(0, 0.92, 0), 'liquid'));   // the hood, wider than the ring
   } else {
