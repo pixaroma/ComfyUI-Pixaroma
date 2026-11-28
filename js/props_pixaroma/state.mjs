@@ -12,10 +12,12 @@
 import * as SHARED from "../shared/index.mjs";
 
 export const PROP_KEY = "pixPropsState";
-// Bump when the picture for the SAME state changes outside the library (lights, shadow, camera fit, passes). The pack
-// version is in the key too, so every release draws its pictures fresh once (the library changes with releases).
-export const ENGINE_VERSION = 3;   // 2 (11-27): the scene unit is capped by its real size (small props' depth + shadow)
+// Bump when the picture for the SAME state changes: always for the engine (lights, shadow, camera fit, passes), and for
+// library shape changes made BETWEEN releases (the pack version in the key covers them only at a release; until then a
+// running ComfyUI keeps a cached Run of the same file names and shows the old picture).
+export const ENGINE_VERSION = 4;   // 2 (11-27): the scene unit is capped by its real size (small props' depth + shadow)
 // 3 (11-28): zones by prop (one colour per prop) for scenes of several props
+// 4 (11-28): library shape fixes (banana, skates, gloves, dice cup, the parts that drew dark inside out)
 
 export const SIZE_MIN = 256, SIZE_MAX = 2048, SIZE_STEP = 8;
 export const MAX_OBJECTS = 8;
