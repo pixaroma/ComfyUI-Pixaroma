@@ -9965,6 +9965,22 @@ function carMesh(P) {
     rod(V3(xa, ry, z), V3(xb, ry, z), 0.022, 'label'); for (const x of [xa, xb]) rod(V3(x, PL(cab, x) - 0.01, z), V3(x, ry, z), 0.02, 'label'); }
   return centreGroup(new THREE.Group().add(g));
 }
+// ICE LOLLY (a popsicle 9 cm long on an 11 cm stick, lying flat): the ice = a rounded-end bar (an extruded shape with
+// a bevel), a wooden stick 1.3 cm inside it; dipped = a chocolate coat over the round half, 1.5-2 mm thick
+const LOLLY_ZONES = 'Zones colours: blue = the ice, red = the chocolate dip, yellow = the stick.';
+const LOLLY_DEF = { dip: 'no' };
+const LOLLY_PRESETS = [['Ice lolly', {}], ['Ice lolly dipped in chocolate', { dip: 'yes' }]];
+const LOLLY_TABS = [{ id: 'shape', name: 'Ice lolly', rows: [{ k: 'dip', l: 'Chocolate dip', type: 'choice', opts: [['no', 'None'], ['yes', 'Over the top half']] }] }];
+const lollyWords = P => `An ice lolly (popsicle) on a wooden stick, lying flat${P.dip === 'yes' ? ', its top half dipped in chocolate' : ''}.`;
+function lollyMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  const bar = (x0, x1, w, depth, bev, y) => { const s = new THREE.Shape(); s.moveTo(x0, -w); s.lineTo(x1 - w, -w); s.absarc(x1 - w, 0, w, -Math.PI / 2, Math.PI / 2, false); s.lineTo(x0, w); s.lineTo(x0, -w);
+    return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 4, curveSegments: 24 }).rotateX(Math.PI / 2).translate(0, y, 0); };   // lying flat, its bottom at y 0
+  add(tagMesh(bar(-0.045, 0.045, 0.025, 0.014, 0.003, 0.017), 'glass'));   // the ice
+  if (P.dip === 'yes') add(tagMesh(bar(0, 0.0465, 0.0262, 0.0155, 0.0033, 0.0188), 'cap'));   // the chocolate dip
+  add(sfBox(0.075, 0.0022, 0.0095, -0.0725, 0.0089, 0, 'label', 0.001));   // the stick
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -22360,6 +22376,53 @@ function gnomeMesh() {
   g.add(b, tagMesh(G.eyes.clone(), 'foot'));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
+// BROCCOLI (a head 12 cm tall standing on its cut stalk): one field: a stalk, seven stems fanning out, florets = spheres
+// with a bumpy surface (the noise only near them), a centre floret on top. Grid 1.8 mm
+const BROC_ZONES = 'Zones colours: green = the florets, yellow = the stalk and stems.';
+const BROC_DEF = {};
+const BROC_PRESETS = [['Broccoli', {}]];
+const BROC_TABS = [{ id: 'shape', name: 'Broccoli', rows: [] }];
+const brocWords = () => 'A head of broccoli standing on its cut stalk: thick stems branching into bumpy green florets.';
+let BROC_GEO = null;
+function brocGeo() {
+  if (BROC_GEO) return BROC_GEO;
+  const F = [[0, 0.094, 0, 0.026]]; for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2 + 0.3; F.push([Math.cos(a) * 0.031, 0.074 + 0.006 * Math.sin(3 * a), Math.sin(a) * 0.031, 0.021]); }
+  const parts = (x, y, z) => {
+    let stem = sdRConeF(x, y, z, [0, 0, 0], [0, 0.05, 0], 0.017, 0.014);
+    if (y > 0.035) { for (const c of F.slice(1)) stem = sdMin(stem, sdRConeF(x, y, z, [0, 0.046, 0], [c[0] * 0.75, c[1] - 0.012, c[2] * 0.75], 0.008, 0.006), 0.004);
+      stem = sdMin(stem, sdEllF(x, y, z, 0, 0.072, 0, 0.026, 0.018, 0.026), 0.004); }   // a core under the florets (they closed an empty pocket there: a hidden 2nd piece)
+    let fl = 1; if (y > 0.04) for (const c of F) fl = Math.min(fl, Math.hypot(x - c[0], y - c[1], z - c[2]) - c[3]);
+    if (fl < 0.006) fl -= 0.0018 * trNoise3(x * 220, y * 220, z * 220, 11);   // the bumps (2.4 mm at x260 broke off 2 islands)
+    return { stem, fl }; };
+  const f = (x, y, z) => { const q = parts(x, y, z); return sdMax(sdMin(q.stem, q.fl, 0.004), -y, 0.001); };
+  const body = sdNets(f, [-0.058, -0.003, -0.058], [0.058, 0.127, 0.058], 0.0018), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const q = parts(p.getX(i), p.getY(i), p.getZ(i)), k = q.fl < q.stem ? COL.foot : COL.label; col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return (BROC_GEO = body);
+}
+function brocMesh() { const b = tagMesh(brocGeo().clone(), 'body'); b.userData.noSoft = true; return centreGroup(new THREE.Group().add(b)); }
+// PRETZEL (a soft pretzel 12 cm wide lying flat): one field: a dough rope along the knot (a CatmullRom through 17
+// points, sampled to 90 round cones; at the crossing one strand rides over the other), salt grains = small cubes on top
+const PRETZ_ZONES = 'Zones colours: blue = the dough, yellow = the salt.';
+const PRETZ_DEF = {};
+const PRETZ_PRESETS = [['Pretzel', {}]];
+const PRETZ_TABS = [{ id: 'shape', name: 'Pretzel', rows: [] }];
+const pretzWords = () => 'A soft baked pretzel lying flat: a twisted knot of glossy brown dough sprinkled with coarse salt.';
+let PRETZ_GEO = null;
+function pretzGeo() {
+  if (PRETZ_GEO) return PRETZ_GEO;
+  const r = 0.0075, P0 = [[0.028, -0.03], [0.012, -0.012], [0, 0.002, 1], [-0.015, 0.02], [-0.035, 0.032], [-0.05, 0.012], [-0.047, -0.02], [-0.025, -0.044], [0, -0.049], [0.025, -0.044], [0.047, -0.02], [0.05, 0.012], [0.035, 0.032], [0.015, 0.02], [0, 0.002], [-0.012, -0.012], [-0.028, -0.03]];
+  const pts = new THREE.CatmullRomCurve3(P0.map(q => new THREE.Vector3(q[0], q[2] ? r + 0.0075 : r, q[1]))).getSpacedPoints(90);
+  const R = pts.map((q, i) => [q.x, q.y, q.z, r * (0.8 + 0.2 * Math.min(1, i / 6, (90 - i) / 6))]);
+  const f = (x, y, z) => { let d = 1; for (let i = 1; i < R.length; i++) { const a = R[i - 1]; if (Math.abs(x - a[0]) > 0.02 || Math.abs(z - a[2]) > 0.02) continue; d = Math.min(d, sdRConeF(x, y, z, a, R[i], a[3], R[i][3])); } return sdMax(d, -y, 0.0008); };
+  const body = sdNets(f, [-0.062, -0.003, -0.06], [0.062, 0.026, 0.06], 0.0013), p = body.attributes.position, col = new Float32Array(p.count * 3);   // 1.1 mm took ~145 ms
+  for (let i = 0; i < p.count; i++) col.set([COL.glass.r, COL.glass.g, COL.glass.b], i * 3);
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const salt = tcMerge(Array.from({ length: 44 }, (_, k) => { const i = (k * 37) % 88 + 1, q = R[i], jx = 0.0025 * Math.sin(k * 12.9898), jz = 0.0025 * Math.cos(k * 78.233);
+    return new THREE.BoxGeometry(0.0018, 0.0014, 0.0018).rotateY(k).translate(q[0] + jx, q[1] + Math.sqrt(Math.max(0, q[3] * q[3] - jx * jx - jz * jz)) - 0.0004, q[2] + jz); }));
+  return (PRETZ_GEO = { body, salt });
+}
+function pretzMesh() { const G = pretzGeo(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true; return centreGroup(new THREE.Group().add(b, tagMesh(G.salt.clone(), 'label'))); }
 function raccoonMesh() {
   const G = raccoonGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
@@ -22822,6 +22885,9 @@ const PROPS = {
   birdhouse: mkShape('birdhouse', BIRDH_DEF, BIRDH_PRESETS, BIRDH_TABS, birdhMesh, meshExtent(birdhMesh), birdhWords, () => false, BIRDH_ZONES),
   trampoline: mkShape('trampoline', TRAMP_DEF, TRAMP_PRESETS, TRAMP_TABS, trampMesh, meshExtent(trampMesh), trampWords, () => false, TRAMP_ZONES),
   car: mkShape('car', CAR_DEF, CAR_PRESETS, CAR_TABS, carMesh, meshExtent(carMesh), carWords, () => false, CAR_ZONES),
+  broccoli: mkShape('broccoli', BROC_DEF, BROC_PRESETS, BROC_TABS, brocMesh, meshExtent(brocMesh), brocWords, () => false, BROC_ZONES),
+  pretzel: mkShape('pretzel', PRETZ_DEF, PRETZ_PRESETS, PRETZ_TABS, pretzMesh, meshExtent(pretzMesh), pretzWords, () => false, PRETZ_ZONES),
+  popsicle: mkShape('ice lolly', LOLLY_DEF, LOLLY_PRESETS, LOLLY_TABS, lollyMesh, meshExtent(lollyMesh), lollyWords, () => false, LOLLY_ZONES),
   gnome: Object.assign(mkShape('garden gnome', GNOME_DEF, GNOME_PRESETS, GNOME_TABS, gnomeMesh, meshExtent(gnomeMesh), gnomeWords, () => false, GNOME_ZONES), { view: [35, 12] }),
   paperstack: mkShape('paper stack', PAP_DEF, PAP_PRESETS, PAP_TABS, paperStackMesh, meshExtent(paperStackMesh), paperStackWords, () => false, OFFICE_ZONES),
   racket: Object.assign(mkShape('racket', RKT_DEF, RKT_PRESETS, RKT_TABS, racketMesh, meshExtent(racketMesh), racketWords, () => false, SPORT_ZONES), { view: [20, 55] }),
@@ -23238,7 +23304,10 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   birdhouse: 'birdhouse bird house nest box nesting garden wooden post bird feeder',
   gnome: 'gnome garden gnome dwarf statue figurine beard pointed hat lawn ornament',
   trampoline: 'trampoline jumping bounce garden backyard safety net springs mini fitness rebounder kids',
-  car: 'car cars automobile vehicle sedan hatchback suv taxi cab road street traffic parking',
+  car: 'car cars automobile vehicle sedan hatchback suv taxi cab road street traffic parking van ambulance pickup truck bus',
+  broccoli: 'broccoli vegetable veggie green florets healthy food',
+  pretzel: 'pretzel bretzel bread snack salt baked dough bakery food',
+  popsicle: 'popsicle ice lolly ice pop ice cream stick frozen summer dessert chocolate',
   sloth: 'sloth hanging branch upside down slow lazy rainforest jungle claws cute animal figurine stand',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
@@ -23317,7 +23386,7 @@ const CATS = [
     ['bookends', 'Bookends', 'live'], ['magnifier', 'Magnifying glass', 'live'], ['envelope', 'Envelope', 'live']] },
   { id: 'food', grp: 'home', name: 'Food', note: 'Still-life food at real sizes: fruit, bread, burger, pizza, sushi, eggs and cheese.', props: [
     ['fruit', 'Apple & pear', 'live'], ['citrus', 'Citrus', 'live'], ['banana', 'Banana', 'live'], ['bread', 'Bread', 'live'],
-    ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'],
+    ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'], ['broccoli', 'Broccoli', 'live'], ['pretzel', 'Pretzel', 'live'], ['popsicle', 'Ice lolly', 'live'],
     ['burger', 'Burger', 'live'], ['hotdog', 'Hot dog', 'live'], ['pizza', 'Pizza', 'live'], ['sushi', 'Sushi', 'live'], ['eggs', 'Eggs', 'live'], ['cheese', 'Cheese', 'live'],
     ['strawberry', 'Strawberry', 'live'], ['cherries', 'Cherries', 'live'], ['grapes', 'Grapes', 'live'], ['veggies', 'Vegetables', 'live'], ['watermelon', 'Watermelon', 'live'], ['pineapple', 'Pineapple', 'live'], ['stonefruit', 'Peaches, apricots, plums', 'live'], ['sandwich', 'Sandwich', 'live'], ['garlic', 'Garlic', 'live'], ['coconut', 'Coconut', 'live']] },
   { id: 'sweets', grp: 'home', name: 'Sweets & cakes', note: 'Layer cake, cupcake, donut, ice cream cone and macarons at real sizes.', props: [
