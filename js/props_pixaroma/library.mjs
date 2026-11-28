@@ -11190,7 +11190,7 @@ function cballMesh(P) {
   add(tagMesh(new THREE.SphereGeometry(R, 48, 32).translate(0, yc, 0), 'glass'));   // the ball, its bottom inside the cup
   const cl = [], seg = (A, B, r0, r1) => { const d = B.clone().sub(A); cl.push(new THREE.CylinderGeometry(r1, r0, d.length(), 8).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())).translate(...A.clone().add(B).multiplyScalar(0.5).toArray())); };
   for (let k = 0; k < 3; k++) { const a = 2 * Math.PI * k / 3, at = (r, y) => new THREE.Vector3(r * Math.cos(a), y, r * Math.sin(a));   // a claw bent to hug the ball's OUTSIDE (straight, it ran inside the ball and hardly showed)
-    seg(at(0.05, 0.08), at(0.07, 0.1), 0.006, 0.005); cl.push(new THREE.SphereGeometry(0.0055, 8, 6).translate(...at(0.07, 0.1).toArray()));   // from inside the cup out to a knuckle 4 mm off the ball
+    seg(at(0.026, 0.056), at(0.07, 0.1), 0.006, 0.005); cl.push(new THREE.SphereGeometry(0.0055, 8, 6).translate(...at(0.07, 0.1).toArray()));   // from inside the stand's waist (its end cap 1 mm in; rooted at r 0.05 / y 0.08 the cap stood 5 mm out, a cut stub) out to a knuckle 4 mm off the ball
     seg(at(0.07, 0.1), at(0.078, yc - 0.001), 0.005, 0.003); }   // then up, its tip 1 mm into the ball's side
   add(tagMesh(tcMerge(cl), 'liquid'));
   g.scale.setScalar(P.size); return centreGroup(new THREE.Group().add(g));
