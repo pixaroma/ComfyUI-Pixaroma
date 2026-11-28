@@ -17049,9 +17049,13 @@ function toyCarMesh(P) {
     add(sfBox(0.002, 0.003, 0.006, L / 2 + 0.0002, yb + 0.0045, sz * W * 0.3, 'label', 0.0006));
   }
   // windscreen and rear window: thin plates lying on the two slopes
+  // (11-28 audit) on the body's own x-scaled profile, moved out along the profile's OUTWARD normal (dy, -dx) by the bevel
+  // (0.6 bv) + 0.2 mm: the old offset pointed into the body on these right-to-left slopes and ignored the bevel, so both
+  // windows sat 1.6-2 mm under the surface, seen from no side
+  const sc = (L - 2 * bv) / L;
   for (const [a, b] of [[[L * 0.1, yb + 0.012], [-L * 0.05, yb + 0.019]], [[-L * 0.25, yb + 0.019], [-L * 0.4, yb + 0.012]]]) {
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1]), ang = Math.atan2(b[1] - a[1], b[0] - a[0]), m = tagMesh(new THREE.BoxGeometry(len * 0.86, 0.0006, W - 0.008), 'liquid');
-    m.rotation.z = ang; m.position.set((a[0] + b[0]) / 2 - Math.sin(ang) * 0.0002, (a[1] + b[1]) / 2 + Math.cos(ang) * 0.0002, 0); add(m);
+    const ax = a[0] * sc, bx = b[0] * sc, dx = bx - ax, dy = b[1] - a[1], len = Math.hypot(dx, dy), off = bv * 0.6 + 0.0002, m = tagMesh(new THREE.BoxGeometry(len * 0.86, 0.0006, W - 0.008), 'liquid');
+    m.rotation.z = Math.atan2(dy, dx); m.position.set((ax + bx) / 2 + dy / len * off, (a[1] + b[1]) / 2 - dx / len * off, 0); add(m);
   }
   return centreGroup(new THREE.Group().add(g));
 }
