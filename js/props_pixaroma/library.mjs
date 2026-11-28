@@ -18294,6 +18294,50 @@ function driftMesh(P) {
       g.add(driftSweep(sp, R, sd, true)); } }
   g.rotation.y = 0.25; return centreGroup(new THREE.Group().add(g));
 }
+// FROG (a sitting frog figurine, 9 cm long, facing +x): ONE field meshed by sdNets: a pear body tilted up at the
+// front, a wide flat head, two eye bumps on top, a mouth line carved round the head's front, front legs with three
+// splayed fingers, hind legs folded alongside (thigh forward, shin back, a long foot forward with toes), the floor
+// flat; the eye balls a separate mesh. Local sqrt distances (Math.hypot is slow, props.md 32n)
+const FROG_ZONES = 'Zones colours: blue = the frog, yellow = the eyes.';
+const FROG_DEF = { size: 'figurine' };
+const FROG_PRESETS = [['Frog', {}], ['Big frog', { size: 'big' }]];
+const FROG_TABS = [{ id: 'shape', name: 'Frog', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['figurine', 'Figurine, 9 cm'], ['big', 'Big, 18 cm']] }] }];
+const frogWords = P => `${P.size === 'big' ? 'A big frog' : 'A small frog'} sitting upright: a wide flat head with two big bulging eyes on top, a long mouth line, front legs with splayed fingers and the back legs folded at its sides.`;
+const FROG_GEO = {};
+function frogGeo() {
+  if (FROG_GEO.body) return FROG_GEO;
+  const ell = (x, y, z, cx, cy, cz, rx, ry, rz) => { const px = (x - cx) / rx, py = (y - cy) / ry, pz = (z - cz) / rz, k0 = Math.sqrt(px * px + py * py + pz * pz), k1 = Math.sqrt((px / rx) ** 2 + (py / ry) ** 2 + (pz / rz) ** 2); return k0 * (k0 - 1) / (k1 || 1e-9); };
+  const cap = (x, y, z, a, b, ra, rb) => { const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], t = clamp(((x - a[0]) * bx + (y - a[1]) * by + (z - a[2]) * bz) / (bx * bx + by * by + bz * bz), 0, 1);
+    const dx = x - a[0] - bx * t, dy = y - a[1] - by * t, dz = z - a[2] - bz * t; return Math.sqrt(dx * dx + dy * dy + dz * dz) - (ra + (rb - ra) * t); };
+  const c = Math.cos(0.42), s = Math.sin(0.42);   // the body tilted up 24 degrees at the front
+  const f = (x, y, z0) => { const z = Math.abs(z0);   // mirror-symmetric in z: legs and eyes once
+    const bx = (x + 0.006) * c + (y - 0.024) * s, by = -(x + 0.006) * s + (y - 0.024) * c;
+    let d = ell(bx, by, z, 0, 0, 0, 0.034, 0.02, 0.026);
+    d = sdMin(d, ell(x, y, z, 0.028, 0.034, 0, 0.022, 0.014, 0.025), 0.016);   // the head
+    d = sdMin(d, ell(x, y, z, 0.03, 0.045, 0.015, 0.0095, 0.0085, 0.0095), 0.005);   // the eye bump
+    // front leg: shoulder down to the wrist, three fingers splayed on the floor
+    d = sdMin(d, cap(x, y, z, [0.022, 0.022, 0.017], [0.038, 0.004, 0.024], 0.0055, 0.0038), 0.006);
+    let fg = Infinity; for (const a of [-0.55, 0, 0.55]) fg = Math.min(fg, cap(x, y, z, [0.038, 0.003, 0.024], [0.038 + 0.011 * Math.cos(a), 0.0022, 0.024 + 0.011 * Math.sin(a)], 0.0026, 0.0018));
+    d = sdMin(d, fg, 0.003);
+    // hind leg folded: thigh forward along the side, shin back, the foot forward on the floor with four toes
+    d = sdMin(d, cap(x, y, z, [-0.026, 0.02, 0.02], [0.004, 0.014, 0.031], 0.0105, 0.008), 0.008);
+    d = sdMin(d, cap(x, y, z, [0.004, 0.014, 0.031], [-0.03, 0.007, 0.034], 0.0072, 0.005), 0.004);
+    d = sdMin(d, cap(x, y, z, [-0.03, 0.005, 0.034], [0.006, 0.003, 0.04], 0.0045, 0.0032), 0.004);
+    let tg = Infinity; for (const a of [-0.5, -0.15, 0.2, 0.55]) tg = Math.min(tg, cap(x, y, z, [0.006, 0.0028, 0.04], [0.006 + 0.014 * Math.cos(a), 0.0022, 0.04 + 0.014 * Math.sin(a)], 0.0024, 0.0016));
+    d = sdMin(d, tg, 0.003);
+    // the mouth: a 1.2 mm groove at y 0.03 round the head's front (an ellipse in x, z), front half only
+    const ex = (x - 0.026) / 0.0225, ez = z / 0.0265, el = (Math.sqrt(ex * ex + ez * ez) - 1) * 0.023;
+    if (x > 0.026) d = sdMax(d, 0.0011 - Math.sqrt(el * el + (y - 0.0305) ** 2), 0.0015);
+    return sdMax(d, -y, 0.002); };
+  FROG_GEO.body = sdNets(f, [-0.05, -0.004, -0.06], [0.062, 0.06, 0.06], 0.0016);
+  const eyes = []; for (const sz of [-1, 1]) { const e = new THREE.SphereGeometry(0.0072, 20, 14); e.translate(0.034, 0.0485, sz * 0.0165); eyes.push(e); }
+  FROG_GEO.eyes = tcMerge(eyes); return FROG_GEO;
+}
+function frogMesh(P) {
+  const G = frogGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'glass'); b.userData.noSoft = true; g.add(b, tagMesh(G.eyes.clone(), 'label'));
+  g.rotation.y = -0.5; if (P.size === 'big') g.scale.setScalar(2);
+  return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -18536,6 +18580,7 @@ const PROPS = {
   accordion: Object.assign(mkShape('accordion', ACC_DEF, ACC_PRESETS, ACC_TABS, accordionMesh, meshExtent(accordionMesh), accWords, () => false, ACC_ZONES), { view: [26, 12] }),
   saxophone: Object.assign(mkShape('saxophone', SAX_DEF, SAX_PRESETS, SAX_TABS, saxophoneMesh, meshExtent(saxophoneMesh), saxWords, () => false, SAX_ZONES), { view: [24, 8] }),
   skull: Object.assign(mkShape('skull', SKL_DEF, SKL_PRESETS, SKL_TABS, skullMesh, meshExtent(skullMesh), sklWords, () => false, SKL_ZONES), { view: [32, 10] }),
+  frog: Object.assign(mkShape('frog', FROG_DEF, FROG_PRESETS, FROG_TABS, frogMesh, meshExtent(frogMesh), frogWords, () => false, FROG_ZONES), { view: [20, 25] }),
   driftwood: Object.assign(mkShape('driftwood', DRIFT_DEF, DRIFT_PRESETS, DRIFT_TABS, driftMesh, meshExtent(driftMesh), driftWords, () => false, DRIFT_ZONES), { view: [25, 35] }),
   crab: Object.assign(mkShape('crab', CRAB_DEF, CRAB_PRESETS, CRAB_TABS, crabMesh, meshExtent(crabMesh), crabWords, () => false, CRAB_ZONES), { view: [30, 35] }),
   coral: Object.assign(mkShape('coral', CORAL_DEF, CORAL_PRESETS, CORAL_TABS, coralMesh, meshExtent(coralMesh), coralWords, () => false, CORAL_ZONES), { view: [30, 30] }),
@@ -18948,6 +18993,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   skull: 'skull skulls skeleton bone bones head cranium jaw teeth halloween pirate spooky anatomy still life memento mori',
   tyrestack: 'tyre tyres tire tires wheel wheels rim alloy car garage rubber tread stack',
   acorn: 'acorn acorns oak nut nuts seed autumn fall forest woodland still life squirrel',
+  frog: 'frog frogs toad animal figurine pond amphibian garden statue ornament cute',
   driftwood: 'driftwood drift wood log branch stick sticks beach weathered wood decor natural',
   crab: 'crab crabs claws pincers shellfish crustacean sea beach animal seafood shore',
   coral: 'coral corals reef brain coral staghorn branching sea ocean marine underwater aquarium',
@@ -19065,7 +19111,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
