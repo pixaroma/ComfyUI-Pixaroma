@@ -18222,37 +18222,39 @@ function crabShell() {
   return (CRAB_GEO.shell = g);
 }
 function crabMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = (x, y, z) => new THREE.Vector3(x, y, z), Y0 = 0.03, knobs = [], up = P.claws === 'up';
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = (x, y, z) => new THREE.Vector3(x, y, z), Y0 = 0.03, knobs = [], cknobs = [], up = P.claws === 'up';
   const shell = add(tagMesh(crabShell().clone(), 'glass')); shell.position.y = Y0;
-  // a jointed limb: straight parts through the given points (dense points keep the parts straight), a knob at each joint
   // a jointed limb: straight parts through the given points (dense points keep the parts straight), a knob at each
-  // joint just 8 % wider than the limb there (bigger balls read as a spider's legs)
-  const limb = (J, r0, r1, col) => { const pts = [], L = J.length - 1;
+  // joint just 8 % wider than the limb there (bigger balls read as a spider's legs); the knobs go to the limb's own
+  // list kl (one shared list drew the claws' elbows yellow, review r40)
+  const limb = (J, r0, r1, col, kl) => { const pts = [], L = J.length - 1;
     for (let s = 0; s < L; s++) for (let k = 0; k < 6; k++) pts.push(J[s].clone().lerp(J[s + 1], k / 6));
     pts.push(J[L].clone()); add(gaTube(pts, t => r0 + (r1 - r0) * t, 12, col, pts.length * 3));
-    for (let s = 1; s < L; s++) { const kb = new THREE.SphereGeometry(1.08 * (r0 + (r1 - r0) * s / L), 12, 9); kb.translate(J[s].x, J[s].y, J[s].z); knobs.push(kb); } };
+    for (let s = 1; s < L; s++) { const kb = new THREE.SphereGeometry(1.08 * (r0 + (r1 - r0) * s / L), 12, 9); kb.translate(J[s].x, J[s].y, J[s].z); kl.push(kb); } };
   for (const sx of [-1, 1]) {
     // the legs: thick (7.5 mm at the hip) and folded close (a wide span read as a spider), the hip under the shell's
     // side, the knee at the rim's height, the tip on the floor
     [0.02, 0.006, -0.008, -0.022].forEach((zk, k) => { const dz = (zk + 0.002) * 1.6;
-      limb([V3(sx * 0.052, Y0 - 0.008, zk), V3(sx * 0.08, Y0 + 0.014, zk + dz * 0.35), V3(sx * 0.1, Y0 + 0.001, zk + dz * 0.75), V3(sx * (0.112 - 0.003 * k), 0.0018, zk + dz)], 0.0075, 0.0018, COL.label); });
+      limb([V3(sx * 0.052, Y0 - 0.008, zk), V3(sx * 0.08, Y0 + 0.014, zk + dz * 0.35), V3(sx * 0.1, Y0 + 0.001, zk + dz * 0.75), V3(sx * (0.112 - 0.003 * k), 0.0018, zk + dz)], 0.0075, 0.0018, COL.label, knobs); });
     // the claw: a SHORT thick arm (shoulder, elbow, wrist), then a big palm and two fingers along the claw's axis
     const sh = V3(sx * 0.042, Y0 - 0.004, 0.032), el = up ? V3(sx * 0.07, Y0 + 0.028, 0.048) : V3(sx * 0.066, Y0 + 0.006, 0.05), wr = up ? V3(sx * 0.062, Y0 + 0.054, 0.06) : V3(sx * 0.054, Y0 + 0.001, 0.068);
-    limb([sh, el, wr], 0.009, 0.0085, COL.cap);
+    limb([sh, el, wr], 0.009, 0.0085, COL.cap, cknobs);
     const ax = (up ? V3(-sx * 0.25, 0.75, 0.6) : V3(-sx * 0.45, -0.05, 1)).normalize(), side = V3(0, 1, 0).cross(ax).normalize(), upv = ax.clone().cross(side).normalize();
     const pc = wr.clone().addScaledVector(ax, 0.022), palm = new THREE.SphereGeometry(1, 24, 16); palm.scale(0.014, 0.013, 0.025);
     palm.applyMatrix4(new THREE.Matrix4().makeBasis(side, upv, ax)); palm.translate(pc.x, pc.y, pc.z); add(tagMesh(palm, 'cap'));
     // the fixed finger along the axis from the palm's front-low edge, the movable one above it opened 0.3 rad, both curving in
-    const finger = (base, dir, bend) => { const pts = []; for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push(base.clone().addScaledVector(dir, 0.03 * t).addScaledVector(bend, 0.007 * t * t)); }
+    // the finger bases 11 mm along the palm (at 19 mm the 6.8 mm base ring stood 2.5-2.9 mm outside the palm: a ledge,
+    // review r40), the fingers 38 mm long so the tips stay where they were
+    const finger = (base, dir, bend) => { const pts = []; for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push(base.clone().addScaledVector(dir, 0.038 * t).addScaledVector(bend, 0.007 * t * t)); }
       add(gaTube(pts, t => 0.0062 * (1 - t) + 0.0006, 12, COL.cap, 30)); };
-    const tip0 = pc.clone().addScaledVector(ax, 0.019).addScaledVector(upv, -0.0045), tip1 = pc.clone().addScaledVector(ax, 0.019).addScaledVector(upv, 0.0055);
+    const tip0 = pc.clone().addScaledVector(ax, 0.011).addScaledVector(upv, -0.0045), tip1 = pc.clone().addScaledVector(ax, 0.011).addScaledVector(upv, 0.0055);
     finger(tip0, ax.clone().addScaledVector(upv, -0.05).normalize(), upv); finger(tip1, ax.clone().addScaledVector(upv, up ? 0.45 : 0.3).normalize(), upv.clone().negate());
     // an eye on a short stalk in the front rim
     const eb = V3(sx * 0.013, Y0 + 0.006, 0.04), et = V3(sx * 0.016, Y0 + 0.017, 0.047), st = new THREE.CylinderGeometry(0.0022, 0.0026, eb.distanceTo(et), 10);
     lbAlong(st.translate(0, eb.distanceTo(et) / 2, 0), eb, et.clone().sub(eb)); add(tagMesh(st, 'foot'));
     const eye = new THREE.SphereGeometry(0.0036, 14, 10); eye.translate(et.x, et.y, et.z); add(tagMesh(eye, 'foot'));
   }
-  add(tagMesh(tcMerge(knobs), 'label'));
+  add(tagMesh(tcMerge(knobs), 'label')); add(tagMesh(tcMerge(cknobs), 'cap'));
   g.rotation.y = -0.35; return centreGroup(new THREE.Group().add(g));
 }
 // DRIFTWOOD (a log 45 cm long, 6 cm thick, or three small sticks): a sweep along a gently curving line whose radius
