@@ -13043,6 +13043,11 @@ function chessMesh(P) {
   for (let f = 0; f < 8; f++) { pos.push([back[f], true, f, 0], ['pawn', true, f, 1], ['pawn', false, f, 6], [back[f], false, f, 7]); }
   if (P.state === 'italian') { const mv = (w, f0, r0, f1, r1) => { const p = pos.find(q => q[1] === w && q[2] === f0 && q[3] === r0); p[2] = f1; p[3] = r1; };
     mv(true, 4, 1, 4, 3); mv(false, 4, 6, 4, 4); mv(true, 6, 0, 5, 2); mv(false, 1, 7, 2, 5); mv(true, 5, 0, 2, 3); mv(false, 5, 7, 2, 4); }
+  // checkers (draughts) on the same board: 12 a side on the dark squares of the first three rows; a piece is a 38 mm disc
+  // 8 mm thick (the size for 55 mm squares) with two grooves round its edge and a ring sunk in its top
+  if (P.state === 'checkers') { const prof = [[0.0002, 0], [0.0185, 0], [0.019, 0.0006], [0.019, 0.0022], [0.0184, 0.0026], [0.019, 0.003], [0.019, 0.005], [0.0184, 0.0054], [0.019, 0.0058], [0.019, 0.0074], [0.0185, 0.008], [0.0142, 0.008], [0.0137, 0.0074], [0.0118, 0.0074], [0.0113, 0.008], [0.0002, 0.008]];
+    for (let f = 0; f < 8; f++) for (const r of [0, 1, 2, 5, 6, 7]) if ((f + r) % 2 === 0) { const w = r < 3; add(lbAt(lbRev(prof, w ? COL.label : COL.liquid, null, 40), X(f), ys, Z(r))); }
+    return centreGroup(new THREE.Group().add(g)); }
   for (const [k, w, f, r] of pos) gmPiece(k, w, X(f), ys, Z(r), add);
   return centreGroup(new THREE.Group().add(g));
 }
@@ -13129,9 +13134,9 @@ function diceMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 const CHS_DEF = { state: 'start' };
-const CHS_PRESETS = [['Chess set', {}], ['Chess, Italian Game', { state: 'italian' }]];
-const CHS_TABS = [{ id: 'shape', name: 'Chess', rows: [{ k: 'state', l: 'Position', type: 'choice', opts: [['start', 'Start'], ['italian', 'Italian Game (3 moves)']] }] }];
-const chessWords = P => `A wooden chessboard with a full set of Staunton pieces ${P.state === 'start' ? 'in the starting position' : 'a few moves into the Italian Game'}.`;
+const CHS_PRESETS = [['Chess set', {}], ['Chess, Italian Game', { state: 'italian' }], ['Checkers', { state: 'checkers' }]];
+const CHS_TABS = [{ id: 'shape', name: 'Chess', rows: [{ k: 'state', l: 'Position', type: 'choice', opts: [['start', 'Start'], ['italian', 'Italian Game (3 moves)'], ['checkers', 'Checkers (draughts)']] }] }];
+const chessWords = P => P.state === 'checkers' ? 'A wooden board set up for checkers: twelve light and twelve dark draughts on the dark squares at each end.' : `A wooden chessboard with a full set of Staunton pieces ${P.state === 'start' ? 'in the starting position' : 'a few moves into the Italian Game'}.`;
 const PTB_DEF = { balls: 'rack', cue: 'yes' };
 const PTB_PRESETS = [['Pool table', {}], ['After the break', { balls: 'break' }], ['Pool table, no cue', { cue: 'no' }]];
 const PTB_TABS = [{ id: 'shape', name: 'Pool table', rows: [{ k: 'balls', l: 'Balls', type: 'choice', opts: [['rack', 'Racked'], ['break', 'After the break']] }, { k: 'cue', l: 'Cue', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
@@ -25260,6 +25265,7 @@ TAGS.spool = 'spool thread cotton reel bobbin sewing needle tailor craft haberda
 TAGS.matchbox = 'matchbox matches match matchstick fire light striker box kitchen camping';
 TAGS.puzzlecube = 'puzzle cube rubik rubiks speedcube twisty toy game brain teaser';
 TAGS.kaleidoscope = 'kaleidoscope toy optical tube brass vintage mirrors colours patterns victorian';
+TAGS.chess = 'chess chessboard board game staunton pieces checkers draughts strategy';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
