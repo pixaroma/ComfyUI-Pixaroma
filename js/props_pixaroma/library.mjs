@@ -20684,11 +20684,11 @@ function kangarooGeo(joey) {
     body = sdMin(body, tail(x, y, z0), 0.008);
     body = sdMin(body, sdRConeF(x, y, z, [0.004, 0.112, 0], [0.01, 0.131, 0], 0.0125, 0.0098), 0.008);   // the neck
     let head = sdMin(sdEllF(x, y, z, 0.012, 0.14, 0, 0.0135, 0.0125, 0.0115), sdRConeF(x, y, z, [0.02, 0.138, 0], [0.036, 0.132, 0], 0.0078, 0.0054), 0.005);   // head + long muzzle
-    head = sdMin(head, sdEllF(x, y, z, 0.004, 0.158, 0.0072, 0.0042, 0.0125, 0.0026), 0.002);   // a tall ear
+    head = sdMin(head, sdEllF(x, y, z, 0.004, 0.1555, 0.0072, 0.0042, 0.0125, 0.0026), 0.002);   // a tall ear, 3.3 mm into the head (at y 0.158 it stood on its tip, a 3 x 2 mm joint, r60)
     let kid = 1, belly = trunk;
     if (J) { const pouch = sdEllF(x, y, z, 0.013, 0.068, 0, 0.0125, 0.015, 0.0148); body = sdMin(body, pouch, 0.006); belly = sdMin(trunk, pouch, 0.006);   // the full pouch (pale too)
       kid = sdMin(sdEllF(x, y, z, 0.023, 0.087, 0, 0.0062, 0.0058, 0.0058), sdRConeF(x, y, z, [0.026, 0.087, 0], [0.032, 0.0855, 0], 0.0038, 0.0028), 0.002);   // the joey's head
-      kid = sdMin(kid, sdEllF(x, y, z, 0.02, 0.095, 0.0035, 0.0022, 0.0055, 0.0016), 0.0015); }   // its ear
+      kid = sdMin(kid, sdEllF(x, y, z, 0.02, 0.0935, 0.0035, 0.0022, 0.0055, 0.0016), 0.0015); }   // its ear, 2.7 mm in (at 0.095: a 2 x 1.7 cell joint, r60)
     return { body, head, kid, trunk: belly }; };
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(q.body, q.head, 0.006), q.kid, 0.003), -y, 0.001); };
   // grid 1.6 mm: the thinnest parts are the ears (2.6 mm thick) and the joey's ear (1.6), over h x 0.87 = 1.4 (1.5: 162 ms)
