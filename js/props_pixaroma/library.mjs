@@ -8,6 +8,10 @@
 // CATS = the categories shown in the library ({ id, grp, name, note, props: [[id, name, 'live' | 'test']] }).
 // Rules for every prop (memory reference_props_closeup_lessons.md): real sizes in metres, the floor is y = 0,
 // nothing floats, nothing knife-sharp (the soft-edges pass), zones = one flat colour per part.
+// TO ADD A PROP: write XX_ZONES / XX_DEF / XX_PRESETS / XX_TABS, a words function, an off function (or () => false) and
+// a mesh function returning centreGroup(...), ABOVE `const PROPS = {`, with a long unique prefix (names clash in this
+// big file: a duplicate const breaks the whole node). Then one line in PROPS (mkShape), one in a CATS `props` list and
+// one in TAGS. Copy any recent prop as the model (e.g. the harmonica or the toilet roll near the end).
 /* eslint-disable */
 export function makeLibrary(THREE) {
 /* ======================= SHARED HELPERS ======================= */
