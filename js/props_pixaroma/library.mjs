@@ -6293,6 +6293,37 @@ function daisiesMesh(P) {
   add(tagMesh(tcMerge(greens), 'foot')); add(tagMesh(tcMerge(centres), 'label')); add(tagMesh(tcMerge(petals), 'cap'));
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= LILIES IN A VASE (11-28, metres; plants) ======================= */
+// the tulips' vase and stems; a LILY head = six long pointed petals (leafStrip: folded along the midrib) running out
+// from a small closed centre and curling back at their tips (three outer, three inner turned 30 degrees and narrower),
+// six stamens (thin tubes out of the centre) ending in anthers (small closed ellipsoids), facing up and out. Narrow
+// leaves up each stem
+const LILY_ZONES = 'Zones colours: red = the petals, yellow = the anthers, green = the stems, leaves and flower centres, blue = the vase.';
+const LILY_DEF = { stems: 5 };
+const LILY_PRESETS = [['Lilies in a vase', {}], ['A single lily', { stems: 1 }], ['Big bunch of lilies', { stems: 9 }]];
+const LILY_TABS = [{ id: 'shape', name: 'Lilies', rows: [srow('stems', 'Lilies', 1, 12, 1, { int: true })] }];
+const lilyWords = P => `${P.stems > 1 ? Math.round(P.stems) + ' lilies' : 'A lily'} in a clear glass vase: big star-shaped flowers of six long pointed petals curling back, long stamens, on tall stems with narrow leaves.`;
+function liliesMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = y => new THREE.Vector2(0, y), V3 = (x, y, z) => new THREE.Vector3(x, y, z), n = Math.max(1, Math.round(P.stems)), VR = 0.045, VH = 0.2;
+  add(tagMesh(new THREE.LatheGeometry([O(0), V(VR - 0.003, 0), V(VR, 0.003), V(VR, VH), V(VR - 0.003, VH), V(VR - 0.003, 0.008), O(0.008)], 64), 'glass'));
+  // one head, built once at the origin facing +y, copied onto every stem
+  const hp = [], hg = [], ha = [];
+  for (let k = 0; k < 6; k++) { const b = k * Math.PI / 3 + (k % 2 ? 0 : 0), inner = k % 2 === 1, L = inner ? 0.9 : 1, cb = Math.cos(b), sb = Math.sin(b);
+    hp.push(leafStrip(new THREE.CatmullRomCurve3([V3(0, 0.002, 0), V3(0.02 * L * cb, 0.03 * L, 0.02 * L * sb), V3(0.045 * L * cb, 0.04 * L, 0.045 * L * sb), V3(0.062 * L * cb, 0.026 * L, 0.062 * L * sb)]), inner ? 0.0095 : 0.012, 16));
+    const st = V3(0.022 * Math.cos(b + 0.5), 0.048, 0.022 * Math.sin(b + 0.5)); hg.push(new THREE.TubeGeometry(new THREE.LineCurve3(V3(0, 0.003, 0), st), 4, 0.0009, 5, false));
+    ha.push(new THREE.SphereGeometry(1, 10, 6).scale(0.0018, 0.0018, 0.005).rotateY(-b).translate(st.x, st.y, st.z)); }   // an anther on its stamen's end
+  hg.push(new THREE.SphereGeometry(0.0065, 14, 10).translate(0, 0.001, 0));   // the centre every petal and stamen starts in
+  const HP = tcMerge(hp), HG = tcMerge(hg), HA = tcMerge(ha), petals = [], greens = [], anthers = [];
+  for (let i = 0; i < n; i++) { const a = i * 2.39996 + 0.3, rh = n === 1 ? 0 : 0.02 + 0.06 * Math.sqrt((i + 0.5) / n), yh = 0.36 + 0.05 * (((i * 37) % 7) / 7);
+    const c = new THREE.CatmullRomCurve3([V3(0.01 * Math.cos(a), 0.01, 0.01 * Math.sin(a)), V3(0.022 * Math.cos(a), VH, 0.022 * Math.sin(a)), V3(rh * Math.cos(a), yh, rh * Math.sin(a))]);
+    greens.push(new THREE.TubeGeometry(c, 20, 0.0025, 6, false));
+    const tip = c.getPoint(1), q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), c.getTangent(1).lerp(V3(Math.cos(a), 0.9, Math.sin(a)).normalize(), 0.5).normalize());
+    for (const [src, dst] of [[HP, petals], [HG, greens], [HA, anthers]]) dst.push(src.clone().applyQuaternion(q).translate(tip.x, tip.y, tip.z));
+    for (const t of [0.62, 0.72, 0.82]) { const s = c.getPoint(t), out = V3(Math.cos(a + t * 9), 0, Math.sin(a + t * 9));   // narrow leaves up the stem
+      greens.push(leafStrip(new THREE.CatmullRomCurve3([s, s.clone().addScaledVector(out, 0.02).add(V3(0, 0.02, 0)), s.clone().addScaledVector(out, 0.04).add(V3(0, 0.03, 0))]), 0.005, 12)); } }
+  add(tagMesh(tcMerge(greens), 'foot')); add(tagMesh(tcMerge(petals), 'cap')); add(tagMesh(tcMerge(anthers), 'label'));
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ======================= ORCHID (11-27, metres; plants) ======================= */
 // a moth orchid: a 130 x 120 mm pot, four broad leaves (~200 x 70) arching out, a flower spike to ~550 mm on a support
 // stick, arching forward with ~75 mm flat flowers (two round petals, three sepals, a small lip)
@@ -21918,6 +21949,7 @@ const PROPS = {
   tulips: mkShape('tulips in a vase', TUL_DEF, TUL_PRESETS, TUL_TABS, tulipsMesh, meshExtent(tulipsMesh), tulipWords, () => false, TULIP_ZONES),
   roses: mkShape('roses in a vase', ROSE_DEF, ROSE_PRESETS, ROSE_TABS, rosesMesh, meshExtent(rosesMesh), roseWords, () => false, ROSE_ZONES),
   daisies: mkShape('daisies in a jar', DAISY_DEF, DAISY_PRESETS, DAISY_TABS, daisiesMesh, meshExtent(daisiesMesh), daisyWords, () => false, DAISY_ZONES),
+  lilies: mkShape('lilies in a vase', LILY_DEF, LILY_PRESETS, LILY_TABS, liliesMesh, meshExtent(liliesMesh), lilyWords, () => false, LILY_ZONES),
   toothbrush: Object.assign(mkShape('toothbrush', TBR_DEF, TBR_PRESETS, TBR_TABS, toothbrushMesh, meshExtent(toothbrushMesh), toothbrushWords, () => false, BEAUTY_ZONES), { view: [30, 30] }),
   hairbrush: Object.assign(mkShape('hairbrush', HBR_DEF, HBR_PRESETS, HBR_TABS, hairbrushMesh, meshExtent(hairbrushMesh), hairbrushWords, () => false, BEAUTY_ZONES), { view: [30, 35] }),
   squeezebottle: mkShape('squeeze bottle', SQZ_DEF, SQZ_PRESETS, SQZ_TABS, squeezeMesh, meshExtent(squeezeMesh), squeezeWords, () => false, KST_ZONES),
@@ -22581,6 +22613,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   moto: 'motorcycle motorbike bike motor cafe racer cafe roadster vehicle ride biker chrome engine wheels',
   heli: 'helicopter chopper heli rotor blades aircraft flying vehicle skids cockpit rescue pilot sky',
   daisies: 'daisy daisies flower flowers white petals yellow centre center jar vase meadow spring summer bouquet chamomile',
+  lilies: 'lily lilies flower flowers stargazer easter lily petals stamens vase bouquet elegant white lily',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -22696,7 +22729,7 @@ const CATS = [
     ['mushroom', 'Mushroom', 'live'], ['rock', 'Rock', 'live'], ['crystals', 'Crystals', 'test'], ['tree', 'Tree', 'live'],
     ['shell', 'Seashell', 'live']] },
   { id: 'plants', grp: 'nature', name: 'Plants in pots', note: 'A plant grown from rules (ribs, spines, leaves in a spiral) in a pot built like the vessels.', props: [
-    ['cactus', 'Cactus', 'live'], ['aloe', 'Aloe vera', 'live'], ['sunflower', 'Sunflower', 'live'], ['succulent', 'Succulent', 'live'], ['snake', 'Snake plant', 'live'], ['pot', 'Plant pot', 'live'], ['tulips', 'Tulips in a vase', 'live'], ['roses', 'Roses in a vase', 'live'], ['daisies', 'Daisies in a jar', 'live'], ['orchid', 'Orchid', 'live']] },
+    ['cactus', 'Cactus', 'live'], ['aloe', 'Aloe vera', 'live'], ['sunflower', 'Sunflower', 'live'], ['succulent', 'Succulent', 'live'], ['snake', 'Snake plant', 'live'], ['pot', 'Plant pot', 'live'], ['tulips', 'Tulips in a vase', 'live'], ['roses', 'Roses in a vase', 'live'], ['daisies', 'Daisies in a jar', 'live'], ['lilies', 'Lilies in a vase', 'live'], ['orchid', 'Orchid', 'live']] },
   { id: 'leaves', grp: 'nature', name: 'Leaves & grass', note: 'Single leaves (autumn leaves too), tropical leaves and grass, built from a bent midrib.', props: [
     ['leaf', 'Leaf', 'live'], ['monstera', 'Monstera leaf', 'live'], ['tropical', 'Tropical leaf', 'live'], ['grass', 'Grass', 'live'], ['acorn', 'Acorn', 'live'], ['pinecone', 'Pine cone', 'live'], ['feather', 'Feather', 'live']] },
   { id: 'gems', grp: 'nature', name: 'Gems & crystals', note: 'Loose stones, not in the ground: real facets for cut gems, natural points for crystals.', props: [
