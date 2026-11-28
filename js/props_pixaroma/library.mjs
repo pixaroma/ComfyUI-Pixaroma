@@ -5326,7 +5326,12 @@ function towerMesh(P) {
   const dw = Math.min(1.1, R * 0.45), dh = Math.min(2.0, H * 0.2);
   onWall(0, 0, dw + 0.3, dh + 0.15, 0.4, 'cap', 0.06); onWall(0, 0, dw, dh, 0.4, 'liquid', 0.02);
   const arch = new THREE.CylinderGeometry(dw / 2 + 0.15, dw / 2 + 0.15, 0.4, 24, 1, false, Math.PI / 2, Math.PI); arch.rotateX(Math.PI / 2); arch.translate(0, dh + 0.15, rAt(dh) - 0.2 + 0.06); add(tagMesh(arch, 'cap'));
-  if (P.slits === 'yes') for (const [a, y] of [[0.9, H * 0.35], [-1.2, H * 0.45], [2.4, H * 0.3], [0.2, H * 0.62], [-2.3, H * 0.58], [1.6, H * 0.7]]) onWall(a, y, 0.09, 0.9, 0.2, 'liquid', 0.006);
+  // the arrow slits; on a SQUARE tower each goes on its nearest flat face, moved sideways along it to keep its direction
+  // (11-28 audit: placed by angle at radius R, 5 of the 6 sat inside the square's walls, which stand out to R / cos)
+  if (P.slits === 'yes') for (const [a, y] of [[0.9, H * 0.35], [-1.2, H * 0.45], [2.4, H * 0.3], [0.2, H * 0.62], [-2.3, H * 0.58], [1.6, H * 0.7]]) {
+    if (!sq) { onWall(a, y, 0.09, 0.9, 0.2, 'liquid', 0.006); continue; }
+    const f = Math.round(a / (Math.PI / 2)), u = Math.max(-(R - 0.4), Math.min(R - 0.4, R * Math.tan(a - f * Math.PI / 2))), grp = new THREE.Group(); grp.rotation.y = f * Math.PI / 2; g.add(grp);
+    grp.add(arBox(0.09, 0.9, 0.2, 0, u, y, R - 0.1 + 0.006, 'liquid')); }
   if (P.roof === 'cone') { const rh = R * 1.4, cone = new THREE.ConeGeometry(sq ? (R + 0.35) * Math.SQRT2 : R + 0.45, rh, sq ? 4 : 56, 1); if (sq) cone.rotateY(Math.PI / 4);
     cone.translate(0, H + rh / 2 - 0.05, 0); add(tagMesh(sq ? flat(cone) : cone, 'cap'));
     const fin = new THREE.CylinderGeometry(0.03, 0.06, 0.9, 10); fin.translate(0, H + rh + 0.3, 0); add(tagMesh(fin, 'label'));
