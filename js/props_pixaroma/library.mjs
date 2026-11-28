@@ -10402,6 +10402,53 @@ function binMesh(P) {
   }
   return centreGroup(new THREE.Group().add(g));
 }
+// CAULDRON (REAL size, an iron pot 72 cm across): a lathed bowl shell (outer r 0.36, inner 0.34, cut 22 cm over its
+// middle, so you see into it), a rim ring, two lugs with a bail handle; a bubbling potion inside or empty; on three
+// stubby legs, or hanging on a chain from a wooden tripod over crossed logs with small flames
+const CAUL_ZONES = 'Zones colours: red = the pot, purple = the potion, yellow = the rim, lugs, handle and chain, green = the tripod and logs, blue = the flames.';
+const CAUL_DEF = { stand: 'legs', fill: 'potion' };
+const CAUL_PRESETS = [['Cauldron', {}], ['Cauldron on a tripod', { stand: 'tripod' }], ['Empty cauldron', { fill: 'empty' }]];
+const CAUL_TABS = [{ id: 'shape', name: 'Cauldron', rows: [{ k: 'stand', l: 'Stand', type: 'choice', opts: [['legs', 'Three legs'], ['tripod', 'Tripod over a fire']] }, { k: 'fill', l: 'Inside', type: 'choice', opts: [['potion', 'Bubbling potion'], ['empty', 'Empty']] }] }];
+const caulWords = P => `A round black iron witch's cauldron with a rim and a handle${P.fill === 'potion' ? ', full of a bubbling potion' : ''}${P.stand === 'tripod' ? ', hanging on a chain from a wooden tripod over a small fire' : ', standing on three short legs'}.`;
+function caulMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = (x, y, z) => new THREE.Vector3(x, y, z), tri = P.stand === 'tripod', yc = tri ? 0.75 : 0.45;
+  const rod = (a, b, r0, r1, zone, seg) => { const d = b.clone().sub(a); add(tagMesh(new THREE.CylinderGeometry(r1, r0, d.length(), seg || 12).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), zone)); };
+  const at = Math.asin(0.22 / 0.36), ai = Math.asin(0.22 / 0.34), pts = [];
+  for (let i = 0; i <= 24; i++) { const a = -Math.PI / 2 + (at + Math.PI / 2) * i / 24; pts.push(new THREE.Vector2(Math.max(0.36 * Math.cos(a), 0.001), yc + 0.36 * Math.sin(a))); }   // the outer bowl, bottom to the cut
+  for (let i = 0; i <= 24; i++) { const a = ai - (ai + Math.PI / 2) * i / 24; pts.push(new THREE.Vector2(Math.max(0.34 * Math.cos(a), 0.001), yc + 0.34 * Math.sin(a))); }   // the inner wall, back down
+  add(tagMesh(new THREE.LatheGeometry(pts, 48), 'cap'));
+  add(tagMesh(new THREE.TorusGeometry(0.29, 0.03, 12, 48).rotateX(Math.PI / 2).translate(0, yc + 0.22, 0), 'label'));   // the rim, over the wall's top
+  for (const s of [-1, 1]) add(sfBox(0.05, 0.07, 0.05, s * 0.315, yc + 0.165, 0, 'label', 0.01));   // the lugs, 1 cm into the wall
+  add(tagMesh(new THREE.TorusGeometry(0.33, 0.012, 8, 32, Math.PI).translate(0, yc + 0.2, 0), 'label'));   // the bail handle, up over the pot, its ends in the lugs
+  if (P.fill === 'potion') { const yl = yc + 0.12, rl = Math.sqrt(0.34 * 0.34 - 0.12 * 0.12) + 0.004;
+    add(tagMesh(new THREE.CylinderGeometry(rl, rl, 0.02, 48).translate(0, yl, 0), 'liquid'));   // the potion's surface (into the wall)
+    for (const [x, z, r] of [[0.08, 0.05, 0.035], [-0.12, 0.1, 0.025], [0.02, -0.15, 0.03], [-0.06, -0.04, 0.02], [0.17, -0.06, 0.022], [-0.18, -0.1, 0.018]]) add(tagMesh(new THREE.SphereGeometry(r, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(x, yl + 0.005, z), 'liquid')); }   // bubbles
+  if (!tri) for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3, c = Math.cos(a), s = Math.sin(a); rod(V3(0.2 * c, yc - 0.28, 0.2 * s), V3(0.27 * c, 0.012, 0.27 * s), 0.035, 0.025, 'cap'); }   // a stubby leg, from inside the bowl (its tilted end lifted 1.2 cm so it rests on its rim)
+  else {
+    for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3, c = Math.cos(a), s = Math.sin(a); rod(V3(0.9 * c, 0.015, 0.9 * s), V3(-0.1 * c, 2.22, -0.1 * s), 0.035, 0.03, 'foot'); }   // tripod poles, crossing at (0, 2.0, 0)
+    rod(V3(0, yc + 0.52, 0), V3(0, 2.02, 0), 0.012, 0.012, 'label', 8);   // the chain (a rod), from the bail's top to the poles' crossing
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 4; add(tagMesh(new THREE.CylinderGeometry(0.05, 0.05, 0.6, 12).rotateZ(Math.PI / 2).rotateY(a).translate(0, 0.05, 0), 'foot')); }   // crossed logs
+    for (const [x, z] of [[0, 0], [0.12, 0], [-0.12, 0], [0, 0.12], [0, -0.12]]) add(tagMesh(new THREE.ConeGeometry(0.05, 0.22, 10).translate(x, 0.07 + 0.11, z), 'glass')); }   // flames, from inside the logs, under the pot's bottom (0.39)
+  return centreGroup(new THREE.Group().add(g));
+}
+// SCROLL (REAL size, a parchment 32 x 24 cm): open = the sheet lying flat between its two rolled ends, lines of writing
+// on it; rolled = one roll 26 cm long tied with a ribbon and a wax seal
+const SCRL_ZONES = 'Zones colours: red = the parchment, green = the writing, yellow = the ribbon, purple = the wax seal.';
+const SCRL_DEF = { kind: 'open' };
+const SCRL_PRESETS = [['Open scroll', {}], ['Rolled scroll', { kind: 'rolled' }]];
+const SCRL_TABS = [{ id: 'shape', name: 'Scroll', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['open', 'Open, rolled at both ends'], ['rolled', 'Rolled, tied, sealed']] }] }];
+const scrlWords = P => P.kind === 'rolled' ? 'A rolled parchment scroll lying on its side, tied with a ribbon and sealed with red wax.' : 'An old parchment scroll lying open, rolled up at both ends, lines of handwriting on it.';
+function scrlMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  const roll = (x, r, len) => add(tagMesh(new THREE.CylinderGeometry(r, r, len, 28).rotateX(Math.PI / 2).translate(x, r, 0), 'cap'));
+  if (P.kind === 'rolled') { roll(0, 0.025, 0.26);
+    add(tagMesh(new THREE.TorusGeometry(0.0265, 0.003, 8, 32).translate(0, 0.025, 0), 'label'));   // the ribbon round its middle (the torus's axis is the roll's)
+    add(tagMesh(new THREE.CylinderGeometry(0.012, 0.013, 0.005, 20).translate(0, 0.051, 0), 'liquid')); }   // the wax seal on top, on the ribbon
+  else { for (const s of [-1, 1]) roll(s * 0.16, 0.02, 0.24);   // the rolled ends
+    add(sfBox(0.32, 0.0015, 0.24, 0, 0, 0, 'cap', 0.0005));   // the sheet, its edges under the rolls' middles
+    for (let k = 0; k < 7; k++) add(sfBox(0.2 - (k === 6 ? 0.08 : 0) - (k % 3) * 0.015, 0.0004, 0.005, -0.005 - (k === 6 ? 0.04 : 0), 0.0012, -0.075 + k * 0.025, 'foot', 0.0001)); }   // lines of writing, 0.3 mm into the sheet
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -23369,6 +23416,8 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  cauldron: mkShape('cauldron', CAUL_DEF, CAUL_PRESETS, CAUL_TABS, caulMesh, meshExtent(caulMesh), caulWords, () => false, CAUL_ZONES),
+  scroll: mkShape('scroll', SCRL_DEF, SCRL_PRESETS, SCRL_TABS, scrlMesh, meshExtent(scrlMesh), scrlWords, () => false, SCRL_ZONES),
   trashcan: mkShape('trash can', BIN_DEF, BIN_PRESETS, BIN_TABS, binMesh, meshExtent(binMesh), binWords, () => false, BIN_ZONES),
   loco: mkShape('steam locomotive', LOCO_DEF, LOCO_PRESETS, LOCO_TABS, locoMesh, meshExtent(locoMesh), locoWords, () => false, LOCO_ZONES),
   trailer: mkShape('trailer', TRL_DEF, TRL_PRESETS, TRL_TABS, trlMesh, meshExtent(trlMesh), trlWords, () => false, TRL_ZONES),
@@ -23804,6 +23853,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  cauldron: 'cauldron witch potion magic pot brew halloween fantasy spell tripod fire',
+  scroll: 'scroll parchment paper ancient letter manuscript map scroll medieval fantasy wax seal ribbon',
   trashcan: 'trash can trashcan bin wheelie bin garbage rubbish waste litter dustbin pedal bin recycling',
   loco: 'locomotive loco steam engine train railway railroad tank engine chimney engine',
   trailer: 'trailer car trailer utility trailer box trailer tow towing cargo haul tarp',
@@ -24045,7 +24096,7 @@ const CATS = [
     ['trumpet', 'Trumpet', 'live'], ['tambourine', 'Tambourine', 'live'], ['maracas', 'Maracas', 'live'], ['harmonica', 'Harmonica', 'live']] },
   { id: 'fantasy', grp: 'story', name: 'Fantasy & game', note: 'Props for games, book covers and stories.', props: [
     ['chest', 'Treasure chest', 'live'], ['barrel', 'Barrel', 'live'], ['crate', 'Crate', 'live'], ['lantern', 'Lantern', 'live'],
-    ['sword', 'Sword', 'live'], ['shield', 'Shield', 'live']] },
+    ['sword', 'Sword', 'live'], ['shield', 'Shield', 'live'], ['cauldron', 'Cauldron', 'live'], ['scroll', 'Scroll', 'live']] },
 ];
 const THUMBS = new Set(['bottle', 'vase', 'rock', 'crystals', 'arches', 'stairs', 'canyon', 'corridor', 'ftower', 'plateau']);
 const FRACTAL_SL = ['Formula', 'Detail', 'Scale', 'Fold', 'Fog', 'Camera path'];
