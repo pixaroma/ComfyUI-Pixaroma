@@ -21039,6 +21039,72 @@ function fishMesh(P) {
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.stand.clone(), 'foot'));
   g.rotation.y = -0.5; if (P.kind === 'clown') g.scale.setScalar(0.8); return centreGroup(new THREE.Group().add(g));
 }
+// SEAL (a harbour seal or a walrus figurine lying on its belly, facing +x, in the banana pose: head and hind flippers
+// up): one field: the body a chain of round cones along the spine (a little wider than tall), the head, a short muzzle
+// with two whisker pads and a nose, flat front flippers on the ground and the hind flippers held up together (round
+// cones squashed in height), the walrus's tusks (their own part). Eyes by bisection. Coloured per vertex: the body,
+// the flippers, the nose and whisker pads, the seal's spots (jittered points, one per cell, some cells empty; signed z
+// so the two sides differ) or the walrus's tusks
+const SEAL_ZONES = 'Zones colours: blue = the body, red = the flippers, green = the nose and whisker pads, yellow = the seal\'s spots (the walrus\'s tusks), purple = the eyes.';
+const SEAL_DEF = { kind: 'seal' };
+const SEAL_PRESETS = [['Harbour seal', {}], ['Walrus', { kind: 'walrus' }]];
+const SEAL_TABS = [{ id: 'shape', name: 'Seal', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['seal', 'Harbour seal'], ['walrus', 'Walrus']] }] }];
+const sealWords = P => P.kind === 'walrus' ? 'A walrus figurine lying on its belly: a big round body, a small head with a broad bristly whisker pad, two long white tusks and flat flippers.'
+  : 'A harbour seal figurine lying on its belly in a banana pose: a smooth spotted body, a round head with big dark eyes and a short muzzle, small front flippers and the hind flippers held up together.';
+// per kind: S the spine [x, y, r]; HC + HR the head; MZ the muzzle, PAD the whisker pads (mirrored), NOSE [cx, cy, cz,
+// rx, ry, rz]; FF / HF the front / hind flippers [a, b, ra, rb] (mirrored, squashed SQ x in height about their mid
+// height); TU the tusks; E the eyes [dx, dy, dz, r]; H the grid step
+const SEAL_KINDS = {
+  seal: { S: [[-0.074, 0.022, 0.011], [-0.05, 0.022, 0.02], [-0.02, 0.026, 0.029], [0.012, 0.028, 0.03], [0.038, 0.037, 0.025], [0.054, 0.052, 0.019]],
+    HC: [0.07, 0.066], HR: [0.019, 0.017, 0.016], MZ: [0.085, 0.062, 0, 0.012, 0.0095, 0.0105], PAD: [0.091, 0.06, 0.0048, 0.0065, 0.006, 0.006], NOSE: [0.0965, 0.064, 0, 0.004, 0.0035, 0.005],
+    FF: [[0.028, 0.014, 0.016], [0.012, 0.003, 0.042], 0.0065, 0.008], HF: [[-0.078, 0.022, 0.004], [-0.1, 0.028, 0.013], 0.005, 0.011], E: [0.6, 0.2, 0.77, 0.0042], H: 0.0017 },
+  walrus: { S: [[-0.074, 0.026, 0.016], [-0.045, 0.03, 0.03], [-0.01, 0.036, 0.039], [0.022, 0.04, 0.037], [0.045, 0.05, 0.028], [0.06, 0.062, 0.021]],
+    HC: [0.074, 0.07], HR: [0.019, 0.018, 0.019], MZ: [0.088, 0.064, 0, 0.011, 0.012, 0.016], PAD: [0.092, 0.06, 0.007, 0.008, 0.009, 0.008], NOSE: [0.097, 0.069, 0, 0.0035, 0.003, 0.006],
+    FF: [[0.03, 0.016, 0.022], [0.018, 0.003, 0.05], 0.008, 0.01], HF: [[-0.078, 0.024, 0.005], [-0.102, 0.026, 0.016], 0.006, 0.013],
+    TU: [[0.091, 0.054, 0.0065], [0.096, 0.027, 0.0085], 0.003, 0.0018], E: [0.45, 0.3, 0.84, 0.0025], H: 0.0018 } };
+const SEAL_GEO = {};
+function sealGeo(kind) {
+  const K = SEAL_KINDS[kind] ? kind : 'seal'; if (SEAL_GEO[K]) return SEAL_GEO[K];
+  const D = SEAL_KINDS[K], { S, HC, HR, MZ, PAD, NOSE } = D, V3 = (x, y, z) => new THREE.Vector3(x, y, z), ZS = 1.12;
+  const SEG = S.slice(1).map((b, i) => [[S[i][0], S[i][1], 0], [b[0], b[1], 0], S[i][2], b[2]]);
+  // a flat flipper: the round cone squashed SQ x in height about its mid height
+  const flip = (x, y, z, F, SQ) => { const ym = (F[0][1] + F[1][1]) / 2, s = v => ym + (v - ym) * SQ;
+    return sdRConeF(x, s(y), z, [F[0][0], s(F[0][1]), F[0][2]], [F[1][0], s(F[1][1]), F[1][2]], F[2], F[3]) / SQ; };
+  const parts = (x, y, z) => {
+    let body = 1; const zb = z / ZS;
+    for (const g of SEG) body = sdMin(body, sdRConeF(x, y, zb, g[0], g[1], g[2], g[3]), 0.006);
+    body = sdMin(body, sdEllF(x, y, z, HC[0], HC[1], 0, HR[0], HR[1], HR[2]), 0.01);   // the head
+    body = sdMin(body, sdEllF(x, y, z, MZ[0], MZ[1], MZ[2], MZ[3], MZ[4], MZ[5]), 0.006);   // the muzzle
+    const pad = Math.min(sdEllF(x, y, z, PAD[0], PAD[1], PAD[2], PAD[3], PAD[4], PAD[5]), sdEllF(x, y, z, NOSE[0], NOSE[1], NOSE[2], NOSE[3], NOSE[4], NOSE[5]));
+    const fl = Math.min(flip(x, y, z, D.FF, 2.2), flip(x, y, z, D.HF, 2.4));
+    const tusk = D.TU ? sdRConeF(x, y, z, D.TU[0], D.TU[1], D.TU[2], D.TU[3]) : 1;
+    return { body, pad, fl, tusk }; };
+  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0)); return sdMax(Math.min(sdMin(sdMin(q.body, q.pad, 0.003), q.fl, 0.005), q.tusk), -y, 0.0012); };
+  const pts = [...S.map(s => [s[0] - s[2], s[0] + s[2]]).flat(), D.HF[1][0] - D.HF[3], NOSE[0] + NOSE[3], D.TU ? D.TU[1][0] + D.TU[3] : 0];
+  const zmax = Math.max(...S.map(s => s[2] * ZS), D.FF[1][2] + D.FF[3], D.HF[1][2] + D.HF[3], HR[2], PAD[2] + PAD[5]) + 0.004;
+  const body = sdNets(f, [Math.min(...pts) - 0.004, -0.003, -zmax], [Math.max(...pts) + 0.004, HC[1] + HR[1] + 0.004, zmax], D.H);   // (1.6 mm: the walrus took 173 ms)
+  const hash = (i, j, k) => { const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
+  const spot = (x, y, z) => { const c = 0.011, ix = Math.floor(x / c), iy = Math.floor(y / c), iz = Math.floor(z / c);   // the seal's spots
+    for (let a = ix - 1; a <= ix + 1; a++) for (let b = iy - 1; b <= iy + 1; b++) for (let d = iz - 1; d <= iz + 1; d++) {
+      if (hash(a, b, d + 53) < 0.3) continue;
+      const px = (a + 0.2 + 0.6 * hash(a, b, d)) * c, py = (b + 0.2 + 0.6 * hash(a + 17, b, d)) * c, pz = (d + 0.2 + 0.6 * hash(a, b + 31, d)) * c;
+      if ((x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2 < (0.0024 + 0.0014 * hash(a + 5, b + 7, d)) ** 2) return true; }   // (1.6-2.8 mm spots broke into specks on the grid)
+    return false; };
+  const p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0)), m = Math.min(q.body, q.pad, q.fl, q.tusk);
+    const k = q.tusk <= m + 1e-9 ? COL.label : q.pad <= m + 1e-9 ? COL.foot : q.fl <= m + 1e-9 ? COL.cap : K === 'seal' && spot(x, y, z0) ? COL.label : COL.glass;
+    col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const hc = V3(HC[0], HC[1], 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(D.E[0], D.E[1], D.E[2] * s).normalize(); let a = 0, b = 0.03;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
+    const c = hc.clone().addScaledVector(e, a - D.E[3] * 0.4); return new THREE.SphereGeometry(D.E[3], 12, 9).translate(c.x, c.y, c.z); }));
+  return (SEAL_GEO[K] = { body, eyes });
+}
+function sealMesh(P) {
+  const G = sealGeo(P.kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
+  g.rotation.y = -0.5; if (P.kind === 'walrus') g.scale.setScalar(1.15); return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -21386,6 +21452,7 @@ const PROPS = {
   eagle: Object.assign(mkShape('eagle', EAGLE_DEF, EAGLE_PRESETS, EAGLE_TABS, eagleMesh, meshExtent(eagleMesh), eagleWords, () => false, EAGLE_ZONES), { view: [35, 10] }),
   dragon: Object.assign(mkShape('dragon', DRAGON_DEF, DRAGON_PRESETS, DRAGON_TABS, dragonMesh, meshExtent(dragonMesh), dragonWords, () => false, DRAGON_ZONES), { view: [35, 15] }),
   fish: Object.assign(mkShape('fish', FISH_DEF, FISH_PRESETS, FISH_TABS, fishMesh, meshExtent(fishMesh), fishWords, () => false, FISH_ZONES), { view: [35, 15] }),
+  seal: Object.assign(mkShape('seal', SEAL_DEF, SEAL_PRESETS, SEAL_TABS, sealMesh, meshExtent(sealMesh), sealWords, () => false, SEAL_ZONES), { view: [35, 15] }),
   seahorse: Object.assign(mkShape('seahorse', HORSE_DEF, HORSE_PRESETS, HORSE_TABS, seahorseMesh, meshExtent(seahorseMesh), horseWords, () => false, HORSE_ZONES), { view: [25, 10] }),
   jellyfish: Object.assign(mkShape('jellyfish', JELLY_DEF, JELLY_PRESETS, JELLY_TABS, jellyMesh, meshExtent(jellyMesh), jellyWords, () => false, JELLY_ZONES), { view: [20, 15] }),
   shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
@@ -21848,6 +21915,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   eagle: 'eagle eagles bald eagle golden eagle bird of prey raptor hawk falcon perched rock talons beak america animal figurine',
   dragon: 'dragon dragons baby dragon wings horns fantasy fairy tale mythical creature spikes cute figurine',
   fish: 'fish goldfish gold fish koi carp clownfish clown fish pond aquarium tropical reef sea ocean marine fins tail figurine statue stand',
+  seal: 'seal harbour seal harbor seal walrus tusks pinniped sea lion ocean arctic beach marine animal flippers whiskers figurine',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -21977,7 +22045,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live'], ['kangaroo', 'Kangaroo', 'live'], ['mallard', 'Duck', 'live'], ['lizard', 'Lizard', 'live'], ['eagle', 'Eagle', 'live'], ['dragon', 'Dragon', 'live'], ['fish', 'Fish', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live'], ['kangaroo', 'Kangaroo', 'live'], ['mallard', 'Duck', 'live'], ['lizard', 'Lizard', 'live'], ['eagle', 'Eagle', 'live'], ['dragon', 'Dragon', 'live'], ['fish', 'Fish', 'live'], ['seal', 'Seal', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
