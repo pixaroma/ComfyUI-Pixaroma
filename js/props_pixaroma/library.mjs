@@ -12460,9 +12460,14 @@ function partyPopperMesh(P) {
   const n = popped ? 1 : Math.round(P.count);
   for (let i = 0; i < n; i++) one(0, i * 34, 0);
   if (popped) { const mouth = V(75 * Math.cos(al) - 0, 4 * Math.cos(al) + 75 * Math.sin(al), 0), tr = 1.2;
+    // (r111 item 2, measured with popper_wall.mjs: 96 streamer points went up to 1.63 mm past the cone's inner wall just
+    // behind the rim, through the 0.6 mm paper) inside the cone, to 1 mm past the mouth, a point is pulled toward the
+    // axis until the streamer clears the inner wall by 0.2 mm
+    const inCone = q => { const s = q.x * Math.cos(al) + (q.y - 4 * Math.cos(al)) * Math.sin(al); if (s > 76) return q;
+      const ax = V(s * Math.cos(al), 4 * Math.cos(al) + s * Math.sin(al), 0), r = q.clone().sub(ax), lim = 3.4 + 9 * (Math.min(s, 75) - 0.6) / 74.4 - tr - 0.2; return r.length() > lim ? ax.add(r.setLength(lim)) : q; };
     for (let k = 0; k < 8; k++) { const a0 = 2 * Math.PI * k / 8, L = 60 + 120 * rnd(), side = (rnd() - 0.5) * 2.4, pts = [];
       for (let i = 0; i <= 60; i++) { const u = i / 60, cx = mouth.x - 8 + u * L, dz = side * u * L * 0.5, fall = Math.min(1, u * 3), ang = a0 + u * L / 9;   // out of the mouth, spreading and curling (9 mm per radian), falling to the table
-        pts.push(V(cx + 5 * Math.cos(ang) * 0.4, mouth.y * (1 - fall) + 7 * fall * (1 - u) + 6 * Math.abs(Math.sin(ang)) * fall, dz + 6 * Math.sin(ang) + 8 * Math.cos(a0) * (1 - fall))); }
+        pts.push(inCone(V(cx + 5 * Math.cos(ang) * 0.4, mouth.y * (1 - fall) + 7 * fall * (1 - u) + 6 * Math.abs(Math.sin(ang)) * fall, dz + 6 * Math.sin(ang) + 8 * Math.cos(a0) * (1 - fall)))); }
       const c = new THREE.CatmullRomCurve3(new THREE.CatmullRomCurve3(pts).getPoints(200).map(q => V(q.x, Math.max(q.y, tr), q.z)));   // the centreline held at the streamer's radius
       parts.liquid.push(new THREE.TubeGeometry(c, 200, tr, 6, false)); const e = c.getPoint(1); parts.liquid.push(new THREE.SphereGeometry(tr, 6, 4).translate(e.x, e.y, e.z)); }
     for (let k = 0; k < 40; k++) { const x = mouth.x + 10 + 150 * rnd(), z = (rnd() - 0.5) * 120; parts.label.push(new THREE.BoxGeometry(6, 0.3, 6).rotateY(rnd() * 3).translate(x, 0.15, z)); } }   // confetti lying flat
