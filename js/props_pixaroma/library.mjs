@@ -11896,7 +11896,7 @@ function rouletteMesh(P) {
     parts.liquid.push(new THREE.BoxGeometry(0.025, 0.0006, 0.0012).translate(0.2575, 0.0601, 0).rotateY(a)); }   // its number divider on the ring
   const yt = 0.11; parts.glass.push(new THREE.CylinderGeometry(0.014, 0.018, 0.05, 24).translate(0, yt + 0.024, 0), new THREE.SphereGeometry(0.013, 20, 14).translate(0, yt + 0.058, 0));   // the turret (1 mm into the hub) and its finial
   for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; parts.glass.push(new THREE.CylinderGeometry(0.004, 0.004, 0.058, 12).rotateZ(Math.PI / 2).translate(0.04, yt + 0.035, 0).rotateY(a), new THREE.SphereGeometry(0.009, 16, 12).translate(0.072, yt + 0.035, 0).rotateY(a)); }   // its four arms, from inside the turret out to a ball
-  const ba = 0.31, br = 0.0095; parts.foot.push(new THREE.SphereGeometry(br, 20, 14).translate(0.2225 * Math.cos(ba + 2 * Math.PI / 74), 0.055 + br - 0.0008, -0.2225 * Math.sin(ba + 2 * Math.PI / 74)));   // the ball in the middle of a pocket, 0.8 mm into its floor
+  const ba = 4 * Math.PI / 37, br = 0.0095;   // ba = a fret's angle (the 3rd), so ba + half a pocket is the pocket's middle parts.foot.push(new THREE.SphereGeometry(br, 20, 14).translate(0.2225 * Math.cos(ba + 2 * Math.PI / 74), 0.055 + br - 0.0008, -0.2225 * Math.sin(ba + 2 * Math.PI / 74)));   // the ball in the middle of a pocket, 0.8 mm into its floor
   const g = new THREE.Group(), s = P.d / 0.82; for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]).scale(s, s, s), z));
   return centreGroup(new THREE.Group().add(g));
 }
