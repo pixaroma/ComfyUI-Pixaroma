@@ -16935,7 +16935,7 @@ function ukuleleMesh(P) {
 // upright, a bow at 12; inside a dial with a raised 8-point rose, 36 ticks and a needle on a pivot. Or an orienteering
 // baseplate compass (12 x 5.8 cm plate, a ridged turning bezel, meridian lines, an orienting arrow, a ruler edge). No
 // glass: a clear cover in clay would hide the dial.
-const CMP_ZONES = 'Zones colours: blue = the brass case and lid (or the baseplate), yellow = the dial (or the orienting arrow and lines), purple = the rose and ticks (or the capsule floor), red = the north half of the needle, green = the south half, the hinge and bow (or the turning bezel).';
+const CMP_ZONES = 'Zones colours: blue = the brass case and lid (or the baseplate), yellow = the dial (or the orienting arrow and lines), purple = the rose and ticks (or the capsule floor), red = the north half of the needle, green = the south half and the pivot, the hinge and bow (or the turning bezel).';
 const CMP_DEF = { kind: 'pocket', lid: 'open', turn: 20 };
 const CMP_PRESETS = [['Pocket compass', {}], ['Pocket compass, closed', { lid: 'closed' }], ['Hiking compass', { kind: 'baseplate' }]];
 const CMP_TABS = [{ id: 'shape', name: 'Compass', rows: [
@@ -17079,6 +17079,51 @@ function sdwLayers(P, keep) {
   }
   g.add(slice(y));
   return g;
+}
+// CURTAINS (a pair of floor-length curtains 1.6 m wide, 2.3 m tall, on a 26 mm pole with ball finials, two brackets and
+// a ring per pleat): each panel a thick sheet whose pleats are a sine across it, deeper where the panel is gathered (the
+// same cloth in less width); open = gathered to the sides, tied = gathered hard at a tieback 95 cm up and flaring below,
+// closed = drawn to meet in the middle. The rings sit where the pleat wave crosses the pole line; the hem kisses the floor.
+const CUR_ZONES = 'Zones colours: blue = the curtains, yellow = the pole, finials and brackets, green = the rings, red = the tiebacks.';
+const CUR_DEF = { kind: 'tied', w: 1.6, h: 2.3, seed: 2 };
+const CUR_PRESETS = [['Curtains, tied back', {}], ['Curtains, open', { kind: 'open' }], ['Curtains, closed', { kind: 'closed' }], ['Wide curtains', { w: 2.6, kind: 'open' }]];
+const CUR_TABS = [{ id: 'shape', name: 'Curtains', rows: [
+  { k: 'kind', l: 'Curtains', type: 'choice', opts: [['tied', 'Tied back'], ['open', 'Open'], ['closed', 'Closed']] },
+  srow('w', 'Width', 1, 3.2, 0.05), srow('h', 'Height', 1.4, 2.8, 0.05), srow('seed', 'Folds (seed)', 1, 20, 1, { int: true })] }];
+const curWords = P => `A pair of long floor-length curtains on a curtain pole with rings and ball finials, ${({ tied: 'tied back at the sides with tiebacks', open: 'pulled open to the sides', closed: 'drawn closed, meeting in the middle' })[P.kind] || 'open'}.`;
+function curtainMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = P.w, H = P.h, rnd = rng(Math.round(P.seed) * 7 + 3);
+  // the ring's inside top rests on the pole top; the cloth's top edge runs 2 mm into the rings' bottoms
+  const rp = 0.013, rr = 0.022, rt = 0.0034, yR = H + rp - (rr - rt), yT = yR - rr - rt + 0.002, vt = 1 - 0.95 / yT, A0 = 0.035;
+  for (const sg of [-1, 1]) {
+    // tied panels cover more of the pole (they are pulled aside below, not slid along it) and gather to 22 % at the tie
+    const xo = sg * (W / 2 + 0.02), span0 = P.kind === 'closed' ? W / 2 + 0.015 : P.kind === 'tied' ? 0.45 * W / 2 + 0.12 : 0.22 * W / 2 + 0.12;
+    const Np = Math.max(4, Math.round(span0 / 0.085)), ph = rnd() * 0.6, wob = rnd() * 6;
+    const span = v => P.kind === 'tied' ? span0 * (v < vt ? 1 - 0.78 * sstep(0, vt, v) : 0.22 + 0.45 * sstep(vt, 1, v)) : P.kind === 'open' ? span0 * (1 + 0.1 * v) : span0;
+    const amp = v => Math.min(2.6 * A0, A0 * Math.sqrt(span0 / span(v)));
+    // the gathered cloth bulges FORWARD (+ A - A0): its back stays near the wall line, never behind the brackets' plates
+    const fn = (u, v) => { const A = amp(v), Aw = A * (0.85 + 0.15 * Math.sin(u * 17 + wob + v * 3));
+      return new THREE.Vector3(xo - sg * u * span(v), yT * (1 - v), Aw * Math.sin(2 * Math.PI * Np * u + ph * Math.sin(v * 2.5)) + (A - A0)); };
+    add(chSheet(fn, Np * 12, 60, 0.002, 'glass'));
+    // a ring at every whole pleat on the top edge, where the wave crosses the pole line (z = 0)
+    for (let k = 0; k <= Np; k++) { const p = fn(k / Np, 0), r = new THREE.TorusGeometry(rr, rt, 8, 24); r.rotateY(Math.PI / 2); r.translate(p.x, yR, 0); add(tagMesh(r, 'foot')); }
+    if (P.kind === 'tied') {   // the tieback: a soft band round the gathered cloth, hooked back to the wall line
+      const yb = yT * (1 - vt), xs = []; for (let i = 0; i <= 40; i++) xs.push(fn(i / 40, vt).x);
+      const xa = Math.min(...xs), xb = Math.max(...xs), cx = (xa + xb) / 2, ax = (xb - xa) / 2 + 0.012, At = amp(vt), zc = At - A0, az = At + 0.012, path = [];
+      for (let i = 0; i < 24; i++) { const a = 2 * Math.PI * i / 24; path.push(new THREE.Vector3(cx + ax * Math.cos(a), yb + 0.006 * Math.sin(2 * a), zc + az * Math.sin(a))); }
+      add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path, true), 72, 0.011, 8, true), 'cap'));
+      add(tagMesh(muRod(muV(cx, yb, zc - az + 0.004), muV(cx, yb, -0.09), 0.006, 8), 'label'));
+      add(tagMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.008, 20).rotateX(Math.PI / 2).translate(cx, yb, -0.094), 'label'));
+    }
+    // the bracket: an arm from the pole back to a wall plate, and the finial past it
+    const xbk = sg * (W / 2 + 0.07);
+    add(tagMesh(muRod(muV(xbk, H, 0.004), muV(xbk, H, -0.092), 0.008, 12), 'label'));
+    add(tagMesh(new THREE.CylinderGeometry(0.03, 0.03, 0.008, 24).rotateX(Math.PI / 2).translate(xbk, H, -0.096), 'label'));
+    const fin = new THREE.SphereGeometry(0.03, 20, 14); fin.translate(sg * (W / 2 + 0.165), H, 0); add(tagMesh(fin, 'label'));
+    add(tagMesh(new THREE.CylinderGeometry(0.018, 0.018, 0.02, 20).rotateZ(Math.PI / 2).translate(sg * (W / 2 + 0.13), H, 0), 'label'));
+  }
+  add(tagMesh(muRod(muV(-(W / 2 + 0.14), H, 0), muV(W / 2 + 0.14, H, 0), rp, 20, Math.round(W / 0.02)), 'label'));
+  return centreGroup(new THREE.Group().add(g));
 }
 function sandwichMesh(P) {
   const g = new THREE.Group();
@@ -17257,6 +17302,7 @@ const PROPS = {
   toyrocket: mkShape('toy rocket', TROC_DEF, TROC_PRESETS, TROC_TABS, toyRocketMesh, meshExtent(toyRocketMesh), toyRocketWords, () => false, TROC_ZONES),
   veggies: Object.assign(mkShape('vegetables', VEG_DEF, VEG_PRESETS, VEG_TABS, vegMesh, meshExtent(vegMesh), vegWords, vegOff, VEG_ZONES), { view: [30, 28] }),
   watermelon: Object.assign(mkShape('watermelon', WM_DEF, WM_PRESETS, WM_TABS, wmMesh, meshExtent(wmMesh), wmWords, (k, P) => k === 'shape' && (P.kind === 'slice' || P.kind === 'slices'), WM_ZONES), { view: [30, 30] }),
+  curtains: Object.assign(mkShape('curtains', CUR_DEF, CUR_PRESETS, CUR_TABS, curtainMesh, meshExtent(curtainMesh), curWords, (k, P) => false, CUR_ZONES), { view: [22, 8] }),
   sandwich: Object.assign(mkShape('sandwich', SDW_DEF, SDW_PRESETS, SDW_TABS, sandwichMesh, meshExtent(sandwichMesh), sdwWords, (k, P) => false, SDW_ZONES), { view: [34, 22] }),
   pineapple: Object.assign(mkShape('pineapple', PNA_DEF, PNA_PRESETS, PNA_TABS, pineappleMesh, meshExtent(pineappleMesh), pnaWords, () => false, PNA_ZONES), { view: [32, 16] }),
   boxing: mkShape('boxing gloves', BXGL_DEF, BXGL_PRESETS, BXGL_TABS, boxingMesh, meshExtent(boxingMesh), boxingWords, () => false, BXGL_ZONES),
@@ -17699,7 +17745,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   pineapple: 'pineapple pineapples ananas fruit tropical exotic summer crown leaves',
   ukulele: 'ukulele ukuleles uke hawaiian small guitar strings music instrument',
   compass: 'compass compasses navigation north needle orienteering hiking explorer adventure travel brass pocket map',
-  sandwich: 'sandwich sandwiches toast bread lunch snack ham cheese lettuce tomato picnic' };
+  sandwich: 'sandwich sandwiches toast bread lunch snack ham cheese lettuce tomato picnic',
+  curtains: 'curtain curtains drapes drape window pole rod rings tieback fabric home interior bedroom living room' };
 TAGS.cookie += ' dessert'; TAGS.chocolate += ' dessert'; TAGS.wallet += ' money cash'; TAGS.vinyl += ' retro vintage';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
@@ -17734,7 +17781,7 @@ const CATS = [
   { id: 'bathroom', grp: 'home', name: 'Bathroom', note: 'Sink, bathtub, toilet, towel stand and floor mirror at real sizes.', props: [
     ['sink', 'Sink', 'live'], ['bathtub', 'Bathtub', 'live'], ['toilet', 'Toilet', 'live'], ['towelstand', 'Towel stand', 'live'], ['floormirror', 'Floor mirror', 'live'], ['towels', 'Towels', 'live'], ['toiletroll', 'Toilet roll', 'live']] },
   { id: 'bedroom', grp: 'home', name: 'Bedroom & living', note: 'Bed with a duvet and pillows, cushions, rug, alarm clock and photo frame at real sizes.', props: [
-    ['bed', 'Bed', 'live'], ['cushion', 'Cushion', 'live'], ['rug', 'Rug', 'live'], ['alarmclock', 'Alarm clock', 'live'], ['photoframe', 'Photo frame', 'live'],
+    ['bed', 'Bed', 'live'], ['cushion', 'Cushion', 'live'], ['rug', 'Rug', 'live'], ['curtains', 'Curtains', 'live'], ['alarmclock', 'Alarm clock', 'live'], ['photoframe', 'Photo frame', 'live'],
     ['beanbag', 'Bean bag', 'live'], ['pouf', 'Pouf', 'live'], ['blanket', 'Folded blanket', 'live']] },
   { id: 'office', grp: 'home', name: 'Office', note: 'Office chair, filing cabinet, whiteboard, stapler and paper at real sizes.', props: [
     ['officechair', 'Office chair', 'live'], ['filingcabinet', 'Filing cabinet', 'live'], ['whiteboard', 'Whiteboard', 'live'], ['stapler', 'Stapler', 'live'], ['paperstack', 'Paper stack', 'live'],
