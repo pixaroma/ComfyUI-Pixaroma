@@ -10364,6 +10364,44 @@ function locoMesh() {
   add(sfBox(1.0, 1.5, 2.4, -3.7, 1.35, 0, 'cap', 0.05));   // the coal bunker
   return centreGroup(new THREE.Group().add(g));
 }
+// TRASH CAN (REAL sizes). A 240 L wheelie bin: 1.05 m tall, 58 cm wide, 73 cm deep at the top, tapering down (a
+// four-sided frustum, flat faces), its lid overhanging the front, the handle bar and two wheels at the back (front +x).
+// A kitchen pedal bin: 30 cm across, 47 cm tall, a low domed lid, a pedal. A street litter bin: 52 cm across, 97 cm,
+// slats round a round body, a hood over a dark slot ring, on a plinth
+const BIN_ZONES = 'Zones colours: red = the bin body, purple = the lid or hood, green = the wheels, base, pedal and the slot, yellow = the handle, hinge and slats.';
+const BIN_DEF = { kind: 'wheelie' };
+const BIN_PRESETS = [['Wheelie bin', {}], ['Pedal bin', { kind: 'pedal' }], ['Street litter bin', { kind: 'street' }]];
+const BIN_TABS = [{ id: 'shape', name: 'Trash can', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['wheelie', 'Wheelie bin (240 L)'], ['pedal', 'Kitchen pedal bin'], ['street', 'Street litter bin']] }] }];
+const binWords = P => ({ pedal: 'A small round steel kitchen pedal bin with a domed lid and a foot pedal.', street: 'A round street litter bin with vertical slats, a hood over its opening, on a small plinth.' }[P.kind] || 'A large plastic wheelie bin (trash can) with a hinged lid, a handle at the back and two wheels.');
+function binMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  const flat = geo => { const n = geo.toNonIndexed(); n.computeVertexNormals(); return n; };
+  if (P.kind === 'pedal') {
+    add(tagMesh(new THREE.CylinderGeometry(0.155, 0.155, 0.03, 40).translate(0, 0.015, 0), 'foot'));   // the base ring
+    add(tagMesh(new THREE.CylinderGeometry(0.15, 0.15, 0.4, 40).translate(0, 0.22, 0), 'cap'));   // the body (1 cm into the base)
+    add(tagMesh(new THREE.CylinderGeometry(0.157, 0.157, 0.02, 40).translate(0, 0.425, 0), 'liquid'));   // the lid's rim
+    add(tagMesh(new THREE.SphereGeometry(0.155, 40, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.3, 1).translate(0, 0.43, 0), 'liquid'));   // the domed lid
+    add(sfBox(0.08, 0.02, 0.1, 0.17, 0.015, 0, 'foot', 0.006));   // the pedal, from inside the base
+    add(sfBox(0.03, 0.03, 0.07, -0.155, 0.405, 0, 'label', 0.008));   // the hinge at the back
+  } else if (P.kind === 'street') {
+    add(tagMesh(new THREE.CylinderGeometry(0.28, 0.3, 0.05, 40).translate(0, 0.025, 0), 'foot'));   // the plinth
+    add(tagMesh(new THREE.CylinderGeometry(0.26, 0.24, 0.8, 40).translate(0, 0.44, 0), 'cap'));   // the body (1 cm into the plinth)
+    add(tagMesh(tcMerge(Array.from({ length: 16 }, (_, k) => new THREE.BoxGeometry(0.06, 0.74, 0.025).translate(0, 0.44, 0.262).rotateY(k * Math.PI / 8))), 'label'));   // slats, 1 cm into the body
+    add(tagMesh(new THREE.CylinderGeometry(0.27, 0.27, 0.1, 40).translate(0, 0.88, 0), 'foot'));   // the dark slot ring (the opening)
+    add(tagMesh(new THREE.SphereGeometry(0.29, 40, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.4, 1).translate(0, 0.92, 0), 'liquid'));   // the hood, wider than the ring
+  } else {
+    // the body: a four-sided frustum, 73 x 58 cm at the top, 60 x 48 at the bottom, flat faces
+    add(tagMesh(flat(new THREE.CylinderGeometry(1, 0.825, 0.95, 4).rotateY(Math.PI / 4).scale(0.365 / 0.7071, 1, 0.29 / 0.7071).translate(0, 0.525, 0)), 'cap'));
+    add(sfBox(0.78, 0.05, 0.62, 0.015, 0.99, 0, 'liquid', 0.02));   // the lid, overhanging the front (1 cm onto the body's top)
+    add(sfBox(0.06, 0.08, 0.06, -0.37, 0.91, 0.22, 'label', 0.015)); add(sfBox(0.06, 0.08, 0.06, -0.37, 0.91, -0.22, 'label', 0.015));   // the handle's brackets, from the back face
+    add(tagMesh(new THREE.CylinderGeometry(0.025, 0.025, 0.52, 14).rotateX(Math.PI / 2).translate(-0.395, 0.95, 0), 'label'));   // the handle bar
+    add(sfBox(0.1, 0.12, 0.5, -0.3, 0.04, 0, 'foot', 0.02));   // the axle housing at the bottom back
+    add(tagMesh(new THREE.CylinderGeometry(0.015, 0.015, 0.62, 10).rotateX(Math.PI / 2).translate(-0.33, 0.1, 0), 'label'));   // the axle
+    for (const s of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 28).rotateX(Math.PI / 2).translate(-0.33, 0.1, s * 0.29), 'foot'));   // the wheels
+    add(sfBox(0.08, 0.06, 0.42, 0.26, 0, 0, 'foot', 0.015));   // the front foot ridge, into the body's bottom
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -23331,6 +23369,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  trashcan: mkShape('trash can', BIN_DEF, BIN_PRESETS, BIN_TABS, binMesh, meshExtent(binMesh), binWords, () => false, BIN_ZONES),
   loco: mkShape('steam locomotive', LOCO_DEF, LOCO_PRESETS, LOCO_TABS, locoMesh, meshExtent(locoMesh), locoWords, () => false, LOCO_ZONES),
   trailer: mkShape('trailer', TRL_DEF, TRL_PRESETS, TRL_TABS, trlMesh, meshExtent(trlMesh), trlWords, () => false, TRL_ZONES),
   windmill: mkShape('windmill', WMILL_DEF, WMILL_PRESETS, WMILL_TABS, wmillMesh, meshExtent(wmillMesh), wmillWords, () => false, WMILL_ZONES),
@@ -23765,6 +23804,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  trashcan: 'trash can trashcan bin wheelie bin garbage rubbish waste litter dustbin pedal bin recycling',
   loco: 'locomotive loco steam engine train railway railroad tank engine chimney engine',
   trailer: 'trailer car trailer utility trailer box trailer tow towing cargo haul tarp',
   windmill: 'windmill wind mill dutch mill sails tower mill farm countryside holland flour',
@@ -23900,7 +23940,7 @@ const CATS = [
     ['arches', 'Arches', 'test'], ['stairs', 'Spiral stairs', 'test'], ['column', 'Column', 'live'], ['door', 'Door', 'live'],
     ['window', 'Window', 'live'], ['room', 'Room', 'live'], ['tower', 'Tower', 'live'], ['bridge', 'Bridge', 'live']] },
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
-    ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live'], ['birdhouse', 'Birdhouse', 'live'], ['gnome', 'Garden gnome', 'live'], ['trampoline', 'Trampoline', 'live']] },
+    ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live'], ['trashcan', 'Trash can', 'live'], ['birdhouse', 'Birdhouse', 'live'], ['gnome', 'Garden gnome', 'live'], ['trampoline', 'Trampoline', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
     ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live'], ['kangaroo', 'Kangaroo', 'live'], ['mallard', 'Duck', 'live'], ['lizard', 'Lizard', 'live'], ['eagle', 'Eagle', 'live'], ['dragon', 'Dragon', 'live'], ['fish', 'Fish', 'live'], ['seal', 'Seal', 'live'], ['llama', 'Llama', 'live'], ['raccoon', 'Raccoon', 'live'], ['peacock', 'Peacock', 'live'], ['pelican', 'Pelican', 'live'], ['toucan', 'Toucan', 'live'], ['otter', 'Otter', 'live'], ['beaver', 'Beaver', 'live'], ['moose', 'Moose', 'live'], ['bison', 'Bison', 'live'], ['hamster', 'Hamster', 'live'], ['chameleon', 'Chameleon', 'live'], ['mole', 'Mole', 'live'], ['dragonfly', 'Dragonfly', 'live'], ['gorilla', 'Gorilla', 'live'], ['sloth', 'Sloth', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
