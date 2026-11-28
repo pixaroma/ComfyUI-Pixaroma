@@ -20985,14 +20985,20 @@ function mallardMesh(P) {
 // fanned out with round flat pads at their tips, a long tail lying on the floor curving to one side (round cones by
 // arc length). Big eyes on the head's sides by bisection. Coloured per vertex: the skin, spots on the back (noise
 // blobs, the gecko), the pale belly
-const LIZARD_ZONES = 'Zones colours: blue = the skin, red = the gecko\'s spots, yellow = the pale belly, purple = the eyes.';
+const LIZARD_ZONES = 'Zones colours: blue = the skin (green = the plain lizard\'s and the iguana\'s), red = the gecko\'s spots, the iguana\'s crest and tail bands, yellow = the pale belly, purple = the eyes.';
 const LIZARD_DEF = { kind: 'gecko' };
-const LIZARD_PRESETS = [['Gecko', {}], ['Green lizard', { kind: 'plain' }]];
-const LIZARD_TABS = [{ id: 'shape', name: 'Lizard', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['gecko', 'Spotted gecko'], ['plain', 'Plain lizard']] }] }];
-const lizardWords = P => `A ${P.kind === 'plain' ? 'green lizard' : 'spotted gecko'} figurine lying flat on the ground: a blunt round head with big eyes, four splayed legs with spread toes ending in round pads, a long tail curving to one side.`;
+const LIZARD_PRESETS = [['Gecko', {}], ['Green lizard', { kind: 'plain' }], ['Iguana', { kind: 'iguana' }]];
+const LIZARD_TABS = [{ id: 'shape', name: 'Lizard', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['gecko', 'Spotted gecko'], ['plain', 'Plain lizard'], ['iguana', 'Iguana (spiky crest)']] }] }];
+const lizardWords = P => P.kind === 'iguana' ? 'An iguana figurine lying flat on the ground: a row of spikes along its back, a dewlap under its chin, big eyes, four splayed legs with spread toes, a long banded tail curving to one side.'
+  : `A ${P.kind === 'plain' ? 'green lizard' : 'spotted gecko'} figurine lying flat on the ground: a blunt round head with big eyes, four splayed legs with spread toes ending in round pads, a long tail curving to one side.`;
 const LIZARD_GEO = {};
 function lizardGeo(kind) {
-  const plain = kind === 'plain', key = plain ? 'plain' : 'gecko'; if (LIZARD_GEO[key]) return LIZARD_GEO[key];
+  const ig = kind === 'iguana', plain = kind === 'plain' || ig, key = ig ? 'iguana' : plain ? 'plain' : 'gecko'; if (LIZARD_GEO[key]) return LIZARD_GEO[key];
+  // (iguana) the crest: 17 spikes on the spine from the neck (x 0.03) back to the tail's root, each based 1.5 mm under
+  // the top of the body / neck ellipsoids there, leaning back, shorter toward the tail
+  const CREST = ig ? Array.from({ length: 17 }, (_, i) => { const x = 0.03 - i * 0.0034, tb = Math.max(0.0088 + 0.0085 * Math.sqrt(Math.max(0, 1 - (x / 0.032) ** 2)), Math.abs(x - 0.026) < 0.012 ? 0.0095 + 0.0072 * Math.sqrt(1 - ((x - 0.026) / 0.012) ** 2) : 0), h = 0.0066 - i * 0.00026;
+    return [[x, tb - 0.0015, 0], [x - 0.002, tb + h, 0]]; }) : [];
+  const crest = (x, y, z) => { if (!ig || z > 0.0035 || y < 0.008 || x > 0.033 || x < -0.03) return 1; let d = 1; for (const [a, b] of CREST) d = Math.min(d, sdRConeF(x, y, z, a, b, 0.0016, 0.0005)); return d; };
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const chain = (P0, N) => { const cv = new THREE.CatmullRomCurve3(P0.map(q => V3(q[0], q[1], q[2]))), R = [], lo = [1, 1, 1], hi = [-1, -1, -1];
     for (let i = 0; i <= N; i++) { const u = i / N, s = cv.getUtoTmapping(u) * (P0.length - 1), i0 = Math.min(P0.length - 2, Math.floor(s)), r = P0[i0][3] + (P0[i0 + 1][3] - P0[i0][3]) * (s - i0), c = cv.getPointAt(u);
@@ -21012,14 +21018,17 @@ function lizardGeo(kind) {
   const parts = (x, y, z, z0) => {
     let body = sdMin(sdEllF(x, y, z, 0, 0.0088, 0, 0.032, 0.0085, 0.0138), sdEllF(x, y, z, 0.026, 0.0095, 0, 0.012, 0.0072, 0.0095), 0.006);   // the flat body + neck
     body = sdMin(body, tail(x, y, z0), 0.005);
-    const head = sdMin(sdEllF(x, y, z, 0.042, 0.0112, 0, 0.0135, 0.0082, 0.0108), sdEllF(x, y, z, 0.038, 0.0145, 0.0068, 0.0048, 0.0042, 0.0042), 0.003);   // a blunt head + an eye bump
-    return { body, head, legs: Math.min(front(x, y, z), hind(x, y, z)) }; };
-  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(q.body, q.head, 0.005), q.legs, 0.0025), -y, 0.0008); };
+    let head = sdMin(sdEllF(x, y, z, 0.042, 0.0112, 0, 0.0135, 0.0082, 0.0108), sdEllF(x, y, z, 0.038, 0.0145, 0.0068, 0.0048, 0.0042, 0.0042), 0.003);   // a blunt head + an eye bump
+    if (ig) head = sdMin(head, sdEllF(x, y, z, 0.037, 0.0048, 0, 0.0075, 0.004, 0.0014), 0.002);   // the dewlap under the chin
+    return { body, head, legs: Math.min(front(x, y, z), hind(x, y, z)), crest: crest(x, y, z) }; };
+  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(sdMin(q.body, q.head, 0.005), q.legs, 0.0025), q.crest, 0.0012), -y, 0.0008); };
   // grid 1.0 mm: the toes are r 1.2-1.4 mm, over h x 0.87
-  const body = sdNets(f, [-0.106, -0.003, -0.044], [0.06, 0.024, 0.044], 0.001), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  // (iguana) the crest reaches y 0.0245: the box goes to 0.027 and the grid to 1.05 mm to stay under 150 ms
+  const body = sdNets(f, [-0.106, -0.003, -0.044], [0.06, ig ? 0.027 : 0.024, 0.044], ig ? 0.00105 : 0.001), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), z = Math.abs(z0), q = parts(x, y, z, z0), m = Math.min(q.body, q.head, q.legs);
     let k = plain ? COL.foot : COL.glass;
-    if (q.legs > m + 1e-9 && y < 0.0035 && x > -0.03) k = COL.label;   // the pale belly
+    if (ig && (q.crest <= Math.min(m, q.crest) + 1e-9 && q.crest < 0.0015 || x < -0.034 && y > 0.0022 && Math.sin(x * 520) > 0.45)) k = COL.cap;   // the crest, the tail bands
+    else if (q.legs > m + 1e-9 && y < 0.0035 && x > -0.03) k = COL.label;   // the pale belly
     else if (!plain && q.legs > m + 1e-9 && y > 0.007 && trNoise3(x * 220, y * 220, z0 * 220, 17) > 0.3) k = COL.cap;   // a spot on the back (at 160 / 0.42 only a few odd patches)
     col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -22649,7 +22658,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   koala: 'koala koalas koala bear australia eucalyptus fluffy ears cute sitting animal figurine statue garden',
   kangaroo: 'kangaroo kangaroos roo wallaby joey pouch australia outback tail jumping animal figurine',
   mallard: 'duck ducks mallard drake hen duckling pond bird farm green head bill animal figurine',
-  lizard: 'lizard lizards gecko spotted reptile toes tail terrarium desert green animal figurine',
+  lizard: 'lizard lizards gecko spotted reptile toes tail terrarium desert green animal figurine iguana crest spikes dewlap',
   eagle: 'eagle eagles bald eagle golden eagle bird of prey raptor hawk falcon perched rock talons beak america animal figurine',
   dragon: 'dragon dragons baby dragon wings horns fantasy fairy tale mythical creature spikes cute figurine',
   fish: 'fish goldfish gold fish koi carp clownfish clown fish pond aquarium tropical reef sea ocean marine fins tail figurine statue stand',
