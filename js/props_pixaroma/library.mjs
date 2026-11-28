@@ -19037,7 +19037,9 @@ function lobsterMesh(P) {
   const fb = V3(0, Y0 - 0.017, -0.1);
   [-0.55, -0.27, 0, 0.27, 0.55].forEach(a => { const d = V3(Math.sin(a), -0.25, -Math.cos(a)).normalize(), c = fb.clone().addScaledVector(d, 0.016), s = new THREE.SphereGeometry(1, 20, 12);
     // each paddle's LOWEST point on the floor (tilted, it dipped 2 mm under and lifted the legs off the floor)
-    s.scale(0.0085, 0.0022, 0.016); s.rotateX(0.25); s.rotateY(a); s.translate(c.x, c.y, c.z); s.computeBoundingBox(); s.translate(0, 0.0002 - s.boundingBox.min.y, 0); tail.push(s); });
+    // rotateY(-a) lines the paddle's long axis up with d (with +a the side ones pointed IN and all five tips met on the
+    // midline: review r49)
+    s.scale(0.0085, 0.0022, 0.016); s.rotateX(0.25); s.rotateY(-a); s.translate(c.x, c.y, c.z); s.computeBoundingBox(); s.translate(0, 0.0002 - s.boundingBox.min.y, 0); tail.push(s); });
   add(tagMesh(tcMerge(tail), 'glass'));
   const limb = (J, r0, r1, col, kl) => { const pts = [], L = J.length - 1;
     for (let s = 0; s < L; s++) for (let k = 0; k < 6; k++) pts.push(J[s].clone().lerp(J[s + 1], k / 6));
