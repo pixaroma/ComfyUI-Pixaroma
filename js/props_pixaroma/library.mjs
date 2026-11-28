@@ -11607,10 +11607,14 @@ function dominoesMesh(P) {
       tile(i, new THREE.Matrix4().makeTranslation((i - (n - 1) / 2) * 0.034, 0, 0).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2 + a)).multiply(new THREE.Matrix4().makeTranslation(-h / 2, t / 2, 0)).multiply(new THREE.Matrix4().makeRotationZ(-Math.PI / 2))); } }
   else { const k = P.set === 'fall' ? Math.min(4, n - 1) : 0, th = new Array(n).fill(0);
     // from the last leaning tile back: tile j pivots on its front bottom edge P; its top front corner C must reach the back
-    // face of tile j + 1 (tilted th[j+1] about its own pivot Q): (C - Q) . f + t = 0.0004, f = that tile's forward axis
-    for (let j = k - 1; j >= 0; j--) { const f = [Math.cos(th[j + 1]), -Math.sin(th[j + 1])], gap = a => (-s + h * Math.sin(a)) * f[0] + (h * Math.cos(a)) * f[1] + t - 0.0004;
+    // face of tile j + 1 (tilted th[j+1] about its own pivot Q): (C - Q) . f + t = 0.001, f = that tile's forward axis.
+    // The tiles' edges are rounded 1.5 mm (2 segments), so the sharp corner aims 1 mm in and each leaning tile drops by
+    // its rounded edge's lowest point, so it stands on the floor at y 0 like the upright ones (any deeper and centreGroup
+    // would lift every upright tile off it); at 0.4 mm two tiles stood off the next and all four hovered (r100)
+    const bb = 0.0015, drop = a => a > 0 ? Math.min(bb * Math.cos(a), 0.293 * bb * (Math.cos(a) + Math.sin(a)), bb * Math.sin(a)) : 0;
+    for (let j = k - 1; j >= 0; j--) { const f = [Math.cos(th[j + 1]), -Math.sin(th[j + 1])], gap = a => (-s + h * Math.sin(a)) * f[0] + (h * Math.cos(a)) * f[1] + t - 0.001;
       let lo = 0, hi = 1.4; for (let q = 0; q < 50; q++) { const m = (lo + hi) / 2; gap(m) < 0 ? (lo = m) : (hi = m); } th[j] = (lo + hi) / 2; }
-    for (let i = 0; i < n; i++) { const x = i * s - (n - 1) * s / 2; tile(i, new THREE.Matrix4().makeTranslation(x + t / 2, 0, 0).multiply(new THREE.Matrix4().makeRotationZ(-th[i])).multiply(new THREE.Matrix4().makeTranslation(-t / 2, 0, 0))); } }
+    for (let i = 0; i < n; i++) { const x = i * s - (n - 1) * s / 2; tile(i, new THREE.Matrix4().makeTranslation(x + t / 2, -drop(th[i]), 0).multiply(new THREE.Matrix4().makeRotationZ(-th[i])).multiply(new THREE.Matrix4().makeTranslation(-t / 2, 0, 0))); } }
   g.add(tagMesh(tcMerge(body), 'cap'), tagMesh(tcMerge(pip), 'label'), tagMesh(tcMerge(spin), 'glass'));
   return centreGroup(new THREE.Group().add(g));
 }
