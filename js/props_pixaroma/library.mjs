@@ -18697,6 +18697,57 @@ function hedgeMesh(P) {
   g.add(b, tagMesh(G.spines.clone(), 'cap')); if (G.dots) g.add(tagMesh(G.dots.clone(), 'label'));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
+// PIG (a farm-pig figurine 17 cm long, facing +x): one field like the frog: a barrel body, the head with a flat round
+// snout (a cone cut flat, two carved nostrils), flat ears facing forward (a thin ellipsoid in its own tilted frame),
+// four short legs on the floor; the hooves, the eyes and a curly tail are separate meshes. Or a PIGGY BANK: rounder and
+// stubbier, a coin slot carved in its back and a coin going in
+const PIG_ZONES = 'Zones colours: blue = the pig, red = the curly tail, green = the hooves, yellow = the eyes, purple = the coin (piggy bank).';
+const PIG_DEF = { kind: 'pig' };
+const PIG_PRESETS = [['Pig', {}], ['Piggy bank', { kind: 'bank' }]];
+const PIG_TABS = [{ id: 'shape', name: 'Pig', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['pig', 'Pig figurine'], ['bank', 'Piggy bank']] }] }];
+const pigWords = P => P.kind === 'bank' ? 'A round ceramic piggy bank with a coin slot in its back and a coin going in, a flat snout with two nostrils, small ears and a curly tail.'
+  : 'A pig figurine standing on four short legs with little hooves: a round barrel body, a flat snout with two nostrils, ears tipped forward and a curly tail.';
+const PIG_GEO = {};
+function pigGeo(bank) {
+  const key = bank ? 'bank' : 'pig'; if (PIG_GEO[key]) return PIG_GEO[key];
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), ox = bank ? 0.004 : 0, oy = bank ? 0.006 : 0;
+  const BC = bank ? [0, 0.066, 0] : [0, 0.056, 0], BR = bank ? [0.07, 0.05, 0.052] : [0.062, 0.036, 0.038];
+  // the ear's own frame: its long axis u up / out / forward, its flat side n facing forward; a POINTED ear = a tapered
+  // capsule with n stretched 2.5 x and the result / 2.5 (slope <= 1); a flat ellipsoid read as a mouse's round ear
+  const u = V3(0.66, 0.62, 0.44).normalize(), n = V3(1, -0.3, 0.2); n.addScaledVector(u, -n.dot(u)).normalize(); const w = u.clone().cross(n);
+  const ec = V3(0.052 + ox, 0.086 + oy, 0.017);
+  const legs = bank ? [[0.04, 0.03, 0.03, 0.014, 0.0125], [-0.042, 0.03, 0.03, 0.014, 0.0125]] : [[0.034, 0.045, 0.024, 0.0115, 0.0105], [-0.036, 0.045, 0.024, 0.0115, 0.0105]];
+  const f = (x, y, z0) => { const z = Math.abs(z0);
+    let d = sdEllF(x, y, z, BC[0], BC[1], BC[2], BR[0], BR[1], BR[2]);
+    d = sdMin(d, sdEllF(x, y, z, 0.06 + ox, 0.068 + oy, 0, 0.028, 0.027, 0.028), bank ? 0.03 : 0.018);   // the head (the bank's melts into the body)
+    d = sdMin(d, sdMax(sdConeF(x, y, z, [0.076 + ox, 0.062 + oy, 0], [0.098 + ox, 0.06 + oy, 0], 0.0135, 0.0125), x - 0.096 - ox, 0.004), 0.006);   // the snout, flat (a 1.5 mm rim round = saw teeth on the 1.6-1.9 mm grid)
+    d = sdMax(d, -sdEllF(x, y, z, 0.0965 + ox, 0.0605 + oy, 0.0045, 0.0026, 0.0034, 0.0022), 0.0008);   // the nostrils
+    const ex = x - ec.x, ey = y - ec.y, ez = z - ec.z;
+    d = sdMin(d, sdConeF(ex * u.x + ey * u.y + ez * u.z, ex * w.x + ey * w.y + ez * w.z, (ex * n.x + ey * n.y + ez * n.z) * 2.5, [0, 0, 0], [0.021, 0, 0], 0.0125, 0.0045) / 2.5, 0.004);   // an ear (broad: narrow read as a horn)
+    for (const [lx, ly, lz, ra, rb] of legs) d = sdMin(d, sdConeF(x, y, z, [lx, ly, lz], [lx, 0, lz + 0.001], ra, rb), 0.01);
+    if (bank) { // the coin slot: a box carved in the back
+      const qx = Math.abs(x + 0.004) - 0.013, qy = Math.abs(y - 0.116) - 0.014, qz = z - 0.0026;
+      d = sdMax(d, -(Math.sqrt(Math.max(qx, 0) ** 2 + Math.max(qy, 0) ** 2 + Math.max(qz, 0) ** 2) + Math.min(Math.max(qx, qy, qz), 0)), 0.0006); }
+    return sdMax(d, -y, 0.002); };
+  // bounds 8 mm round the measured mesh (tops 0.102 / 0.116); the bank is bigger: at 0.0016 it took 219 ms
+  const body = sdNets(f, [-BR[0] - 0.008, -0.004, -BR[2] - 0.008], [0.106, bank ? 0.124 : 0.11, BR[2] + 0.008], bank ? 0.0019 : 0.0016);
+  // the eyes ON the skin: walk out from the head's centre until the field turns positive, then 1 mm back in
+  const hc = V3(0.06 + ox, 0.068 + oy, 0), onSkin = dir => { let a = 0, b = 0.05; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + dir.x * m, hc.y + dir.y * m, hc.z + dir.z * m) < 0) a = m; else b = m; } return hc.clone().addScaledVector(dir, a - 0.001); };
+  const dots = tcMerge([-1, 1].map(s => { const p = onSkin(V3(0.62, 0.42, 0.66 * s).normalize()); return new THREE.SphereGeometry(0.0032, 12, 9).translate(p.x, p.y, p.z); }));
+  const hooves = bank ? null : tcMerge(legs.flatMap(([lx, , lz]) => [-1, 1].map(s => new THREE.CylinderGeometry(0.0115, 0.0115, 0.007, 20).translate(lx, 0.0035, s * (lz + 0.001)))));
+  // the coin half in the slot: 12 mm stands out of the back (the body's top at 0.116)
+  const coin = bank ? new THREE.CylinderGeometry(0.0125, 0.0125, 0.0024, 32).rotateX(Math.PI / 2).translate(-0.004, 0.1155, 0) : null;
+  // the curly tail: a corkscrew going back, its curl growing from nothing so it starts INSIDE the rump
+  const tb = bank ? V3(-0.065, 0.078, 0) : V3(-0.056, 0.064, 0), tail = [];
+  for (let k = 0; k <= 30; k++) { const t = k / 30, a = t * 2.6 * Math.PI, r = 0.0055 * sstep(0, 0.3, t); tail.push(V3(tb.x - 0.017 * t, tb.y + r * (1 - Math.cos(a)), r * Math.sin(a))); }
+  return (PIG_GEO[key] = { body, dots, hooves, coin, tail });
+}
+function pigMesh(P) {
+  const G = pigGeo(P.kind === 'bank'), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'glass'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.dots.clone(), 'label'), gaTube(G.tail, t => 0.0026 * (1 - 0.8 * t), 10, COL.cap, 60));
+  if (G.hooves) g.add(tagMesh(G.hooves.clone(), 'foot')); if (G.coin) g.add(tagMesh(G.coin.clone(), 'liquid'));
+  g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -18948,6 +18999,7 @@ const PROPS = {
   brain: Object.assign(mkShape('brain', BRAIN_DEF, BRAIN_PRESETS, BRAIN_TABS, brainMesh, meshExtent(brainMesh), brainWords, () => false, BRAIN_ZONES), { view: [40, 25] }),
   octopus: Object.assign(mkShape('octopus', OCTO_DEF, OCTO_PRESETS, OCTO_TABS, octoMesh, meshExtent(octoMesh), octoWords, () => false, OCTO_ZONES), { view: [25, 40] }),
   hedgehog: Object.assign(mkShape('hedgehog', HEDGE_DEF, HEDGE_PRESETS, HEDGE_TABS, hedgeMesh, meshExtent(hedgeMesh), hedgeWords, () => false, HEDGE_ZONES), { view: [25, 25] }),
+  pig: Object.assign(mkShape('pig', PIG_DEF, PIG_PRESETS, PIG_TABS, pigMesh, meshExtent(pigMesh), pigWords, () => false, PIG_ZONES), { view: [25, 20] }),
   ladybug: Object.assign(mkShape('ladybug', LADY_DEF, LADY_PRESETS, LADY_TABS, ladyMesh, meshExtent(ladyMesh), ladyWords, () => false, LADY_ZONES), { view: [25, 35] }),
   turtle: Object.assign(mkShape('turtle', TURTLE_DEF, TURTLE_PRESETS, TURTLE_TABS, turtleMesh, meshExtent(turtleMesh), turtleWords, () => false, TURTLE_ZONES), { view: [25, 30] }),
   penguin: Object.assign(mkShape('penguin', PENGUIN_DEF, PENGUIN_PRESETS, PENGUIN_TABS, penguinMesh, meshExtent(penguinMesh), penguinWords, () => false, PENGUIN_ZONES), { view: [20, 15] }),
@@ -19370,6 +19422,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   brain: 'brain brains human anatomy anatomical model science biology medical medicine mind thinking neuroscience organ cerebrum',
   octopus: 'octopus octopuses octopi tentacles tentacle sea creature animal ocean marine seafood suckers',
   hedgehog: 'hedgehog hedgehogs spines spiky prickly animal figurine garden woodland cute',
+  pig: 'pig pigs piglet hog swine sow farm animal figurine pink snout curly tail piggy bank money box savings coin cute',
   ladybug: 'ladybug ladybugs ladybird beetle bug insect spots spotted garden ornament figurine cute',
   turtle: 'turtle turtles tortoise tortoises shell reptile animal figurine garden pet slow',
   penguin: 'penguin penguins bird animal figurine antarctic ice cold winter cute toy',
@@ -19488,7 +19541,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
