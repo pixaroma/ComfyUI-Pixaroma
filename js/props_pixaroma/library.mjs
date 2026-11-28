@@ -11003,6 +11003,42 @@ function arcMesh() {
   add(sfBox(0.22, 0.22, 0.02, 0, 0.35, 0.355, 'label', 0.004));   // the coin door, 1.5 cm proud
   return centreGroup(new THREE.Group().add(g));
 }
+// CATAPULT (REAL size, a wooden mangonel 3 m long on four wheels, throwing toward +z): a base frame of two long beams
+// and three cross beams, wheels on axles through the beams, an A-frame each side holding a crossbar with a rope pad,
+// the throwing arm on a pivot axle at the back, leaning forward against the pad as after a throw, a bucket with a stone
+// on its end, a winch drum at the back with a rope to the arm. The arm's line is set so it touches the pad: its axis
+// passes 0.19 m behind the pad's centre (pad 0.12 + half the arm 0.08 - 1 cm)
+const CATA_ZONES = 'Zones colours: red = the frame and A-frames, yellow = the throwing arm, green = the wheels and axles, purple = the rope pad, the rope and the winch, blue = the bucket and its stone.';
+const CATA_DEF = {};
+const CATA_PRESETS = [['Catapult', {}]];
+const CATA_TABS = [{ id: 'shape', name: 'Catapult', rows: [] }];
+const cataWords = () => 'A medieval wooden catapult on four wheels: a sturdy frame, A-frame uprights with a padded crossbar, a long throwing arm with a bucket holding a stone, a winch with a rope.';
+function cataMesh() {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  const tube = (a, b, r, zone, hs) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), L = d.length();   // hs: rings along it, so an axle has points inside the beams it passes through
+    return add(tagMesh(new THREE.CylinderGeometry(r, r, L, 14, hs || 1).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2), zone)); };
+  const fr = [new THREE.BoxGeometry(0.2, 0.2, 3.0).translate(-0.6, 0.45, 0), new THREE.BoxGeometry(0.2, 0.2, 3.0).translate(0.6, 0.45, 0)];   // the long beams (y 0.35 .. 0.55)
+  for (const z of [-1.3, 0.5, 1.3]) fr.push(new THREE.BoxGeometry(1.4, 0.18, 0.18).translate(0, 0.45, z));   // the cross beams, their ends in the long beams
+  for (const x of [-0.6, 0.6]) { fr.push(new THREE.BoxGeometry(0.2, 0.25, 0.25).translate(x, 0.665, -0.81), new THREE.BoxGeometry(0.2, 0.25, 0.2).translate(x, 0.665, -1.2));   // the pivot and winch blocks on the beams
+    for (const z of [-0.55, 0.55]) fr.push(new THREE.CylinderGeometry(0.08, 0.08, Math.hypot(1.4, 0.55), 12).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1.4, -z).normalize())).translate(x, 0.5 + 0.7, z / 2)); }   // the A-frame posts, from the beam to the crossbar's centre line
+  fr.push(new THREE.CylinderGeometry(0.09, 0.09, 1.4, 14, 28).rotateZ(Math.PI / 2).translate(0, 1.9, 0));   // the crossbar (rings along it so its points sit inside the rope pad)
+  add(tagMesh(tcMerge(fr), 'cap'));
+  add(tagMesh(new THREE.CylinderGeometry(0.12, 0.12, 0.6, 18).rotateZ(Math.PI / 2).translate(0, 1.9, 0), 'liquid'));   // the rope pad on it
+  for (const z of [-1.0, 1.0]) { tube([-0.86, 0.4, z], [0.86, 0.4, z], 0.05, 'foot', 40);   // an axle through both beams
+    for (const s of [-1, 1]) { add(tagMesh(new THREE.CylinderGeometry(0.4, 0.4, 0.12, 32).rotateZ(Math.PI / 2).translate(s * 0.78, 0.4, z), 'foot'));   // a wheel
+      add(tagMesh(new THREE.CylinderGeometry(0.09, 0.09, 0.2, 16).rotateZ(Math.PI / 2).translate(s * 0.8, 0.4, z), 'foot')); } }   // its hub
+  const d = new THREE.Vector3(0, 0.908, 0.419).normalize(), nf = new THREE.Vector3(0, -0.419, 0.908).normalize(), P0 = new THREE.Vector3(0, 0.6 + 0.065, -0.81), L = 2.4;
+  tube([-0.7, P0.y, P0.z], [0.7, P0.y, P0.z], 0.06, 'foot', 40);   // the pivot axle through its blocks
+  add(tagMesh(new THREE.BoxGeometry(0.16, L, 0.16).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)).translate(...P0.clone().addScaledVector(d, L / 2).toArray()), 'label'));   // the arm, from the axle, leaning on the pad
+  const bc = P0.clone().addScaledVector(d, L - 0.15).addScaledVector(nf, 0.2), bq = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), nf);
+  const bw = []; for (let i = 0; i <= 10; i++) { const a = Math.PI / 2 * i / 10; bw.push(new THREE.Vector2(Math.max(0.001, 0.24 * Math.sin(a)), -0.24 * Math.cos(a))); }
+  for (let i = 10; i >= 0; i--) { const a = Math.PI / 2 * i / 10; bw.push(new THREE.Vector2(Math.max(0.001, 0.21 * Math.sin(a)), -0.21 * Math.cos(a))); }   // the bucket's 3 cm shell
+  add(tagMesh(new THREE.LatheGeometry(bw, 24).applyQuaternion(bq).translate(bc.x, bc.y, bc.z), 'glass'));   // the bucket on the arm's front face, its bottom 4 cm in the arm
+  add(tagMesh(new THREE.SphereGeometry(0.12, 18, 12).translate(...bc.clone().addScaledVector(nf, -0.1).toArray()), 'glass'));   // the stone in it
+  tube([-0.75, 0.73, -1.2], [0.75, 0.73, -1.2], 0.04, 'liquid', 40); add(tagMesh(new THREE.CylinderGeometry(0.1, 0.1, 0.96, 18).rotateZ(Math.PI / 2).translate(0, 0.73, -1.2), 'liquid'));   // the winch's axle and drum
+  const ra = P0.clone().addScaledVector(d, 0.6); tube([0, 0.83, -1.2], [ra.x, ra.y, ra.z], 0.015, 'liquid');   // the rope from the drum's top to the arm
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -23976,6 +24012,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  catapult: mkShape('catapult', CATA_DEF, CATA_PRESETS, CATA_TABS, cataMesh, meshExtent(cataMesh), cataWords, () => false, CATA_ZONES),
   arcade: mkShape('arcade', ARC_DEF, ARC_PRESETS, ARC_TABS, arcMesh, meshExtent(arcMesh), arcWords, () => false, ARC_ZONES),
   jukebox: mkShape('jukebox', JUKE_DEF, JUKE_PRESETS, JUKE_TABS, jukeMesh, meshExtent(jukeMesh), jukeWords, () => false, JUKE_ZONES),
   satellite: mkShape('satellite', SATL_DEF, SATL_PRESETS, SATL_TABS, satlMesh, meshExtent(satlMesh), satlWords, () => false, SATL_ZONES),
@@ -24432,6 +24469,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  catapult: 'catapult mangonel trebuchet siege engine medieval war machine castle siege wooden onager',
   arcade: 'arcade cabinet arcade machine video game retro game coin-op joystick pinball 80s gaming',
   jukebox: 'jukebox juke box music machine retro diner records vintage 1950s wurlitzer coin',
   satellite: 'satellite space satellite communications solar panels dish antenna orbit spacecraft probe',
@@ -24694,7 +24732,7 @@ const CATS = [
     ['trumpet', 'Trumpet', 'live'], ['tambourine', 'Tambourine', 'live'], ['maracas', 'Maracas', 'live'], ['harmonica', 'Harmonica', 'live']] },
   { id: 'fantasy', grp: 'story', name: 'Fantasy & game', note: 'Props for games, book covers and stories.', props: [
     ['chest', 'Treasure chest', 'live'], ['barrel', 'Barrel', 'live'], ['crate', 'Crate', 'live'], ['lantern', 'Lantern', 'live'],
-    ['sword', 'Sword', 'live'], ['shield', 'Shield', 'live'], ['cauldron', 'Cauldron', 'live'], ['scroll', 'Scroll', 'live']] },
+    ['sword', 'Sword', 'live'], ['shield', 'Shield', 'live'], ['cauldron', 'Cauldron', 'live'], ['scroll', 'Scroll', 'live'], ['catapult', 'Catapult', 'live']] },
 ];
 const THUMBS = new Set(['bottle', 'vase', 'rock', 'crystals', 'arches', 'stairs', 'canyon', 'corridor', 'ftower', 'plateau']);
 const FRACTAL_SL = ['Formula', 'Detail', 'Scale', 'Fold', 'Fog', 'Camera path'];
