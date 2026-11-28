@@ -12113,6 +12113,34 @@ function workbenchMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// CASTANETS (REAL size: a pair of wooden shells 55 x 60 mm, 13 mm thick, a domed back and a hollowed cup inside, an ear
+// at the top of each for the cord): closed, the lower shell lies on its back with its cup up and the upper one sits on
+// it 1 mm apart, the cord threaded through both ears and tied in a loop; open, the two lie back up side by side, the
+// cord through their ears and slack on the table between them. Each shell = one lathe for the dome and one for the cup
+// (smooth) with strips for the rim (a crisp edge), scaled to an oval
+const CNT_ZONES = 'Zones colours: yellow = the shells, red = the cord.';
+const CNT_DEF = { pose: 'closed' };
+const CNT_PRESETS = [['Castanets', {}], ['Castanets, open', { pose: 'open' }]];
+const CNT_TABS = [{ id: 'shape', name: 'Castanets', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['closed', 'Closed pair'], ['open', 'Side by side']] }] }];
+const castanetsWords = P => `A pair of wooden castanets${P.pose === 'open' ? ' lying side by side, joined by their cord' : ', closed together, tied with their cord'}.`;
+function castanetsMesh(P) {
+  const R = 0.03, parts = { label: [], cap: [] }, V2 = (r, y) => new THREE.Vector2(r, y), V = (x, y, z) => new THREE.Vector3(x, y, z), tr = 0.0012;
+  const shell = () => { const cup = [V2(0, 0.006), V2(0.4 * R, 0.0055), V2(0.7 * R, 0.004), V2(R - 0.004, 0)], dome = [V2(R, 0.003), V2(0.97 * R, 0.0055), V2(0.9 * R, 0.0075), V2(0.75 * R, 0.0098), V2(0.5 * R, 0.0118), V2(0.25 * R, 0.0127), V2(0, 0.013)];
+    return tcMerge([new THREE.LatheGeometry(cup, 64), new THREE.LatheGeometry([V2(R - 0.004, 0), V2(R, 0)], 64), new THREE.LatheGeometry([V2(R, 0), V2(R, 0.003)], 64), new THREE.LatheGeometry(dome, 64),
+      ...[[0, 0, 0.012, 0], [0.012, 0, 0.012, 0.006], [0.012, 0.006, 0.0095, 0.009], [0.0095, 0.009, 0, 0.009]].map(([a, b, c, d]) => new THREE.LatheGeometry([V2(a, b), V2(c, d)], 32).translate(0, 0, R + 0.002))]).scale(0.92, 1, 1); };   // back up, rim at y 0; the ear: a round lobe at +z, 10 mm into the shell (a square block looked stuck on)
+  const cord = (pts, closed) => { const raw = new THREE.CatmullRomCurve3(pts, closed), c = new THREE.CatmullRomCurve3(raw.getPoints(closed ? 80 : 120).map(p => V(p.x, Math.max(p.y, tr), p.z)), closed);   // the centreline held at the cord's radius
+    parts.cap.push(new THREE.TubeGeometry(c, closed ? 96 : 140, tr, 6, closed)); if (!closed) for (const t of [0, 1]) { const e = c.getPoint(t); parts.cap.push(new THREE.SphereGeometry(tr * 1.6, 8, 6).translate(e.x, Math.max(e.y, tr * 1.6), e.z)); } };   // knotted ends, resting on the table (at the cord's height they went 0.7 mm under it and lifted the shells)
+  const ze = R + 0.008;   // the cord's line through the ears
+  if (P.pose !== 'open') { parts.label.push(shell().rotateX(Math.PI).translate(0, 0.013, 0), shell().translate(0, 0.014, 0));   // the lower shell on its back (its dome's top on the table), the upper one 1 mm above it
+    const y1 = 0.013 - 0.0045, y2 = 0.014 + 0.0045, w = 0.016;   // the two ears' middles
+    cord([V(-w, y1, ze), V(w, y1, ze), V(w + 0.005, (y1 + y2) / 2, ze), V(w, y2, ze), V(-w, y2, ze), V(-w - 0.005, (y1 + y2) / 2, ze)], true);   // a loop through both ears
+    cord([V(-w - 0.005, (y1 + y2) / 2, ze), V(-w - 0.012, 0.01, ze + 0.008), V(-w - 0.018, tr, ze + 0.018), V(-w - 0.01, tr, ze + 0.028)], false); }   // the knot's short tail, down onto the table
+  else { const dx = 0.036, ye = 0.0045;
+    for (const s of [-1, 1]) parts.label.push(shell().translate(s * dx, 0, 0));
+    cord([V(-dx - 0.03, tr, ze + 0.012), V(-dx - 0.013, ye, ze), V(-dx + 0.013, ye, ze), V(0, tr, ze + 0.014), V(dx - 0.013, ye, ze), V(dx + 0.013, ye, ze), V(dx + 0.03, tr, ze + 0.012)], false); }   // through both ears, slack between
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -25109,6 +25137,7 @@ const PROPS = {
   yarn: mkShape('yarn ball', YRN_DEF, YRN_PRESETS, YRN_TABS, yarnMesh, meshExtent(yarnMesh), yarnWords, () => false, YRN_ZONES),
   thimble: mkShape('thimble', THB_DEF, THB_PRESETS, THB_TABS, thimbleMesh, meshExtent(thimbleMesh), thimbleWords, () => false, THB_ZONES),
   workbench: mkShape('workbench', WBH_DEF, WBH_PRESETS, WBH_TABS, workbenchMesh, meshExtent(workbenchMesh), workbenchWords, () => false, WBH_ZONES),
+  castanets: mkShape('castanets', CNT_DEF, CNT_PRESETS, CNT_TABS, castanetsMesh, meshExtent(castanetsMesh), castanetsWords, () => false, CNT_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25694,6 +25723,7 @@ TAGS.bongos = 'bongos bongo drums hand drum percussion latin cuban salsa music i
 TAGS.yarn = 'yarn ball wool knitting needles crochet skein thread craft hobby cozy grandma';
 TAGS.thimble = 'thimble sewing needlework finger cap metal porcelain tailor seamstress craft';
 TAGS.workbench = 'workbench work bench woodworking carpenter joiner vise vice workshop garage table shop';
+TAGS.castanets = 'castanets castanet flamenco spanish percussion clapper music instrument dance wood';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -25899,7 +25929,7 @@ const CATS = [
     ['ball', 'Ball', 'live'], ['weights', 'Weights', 'live'], ['skateboard', 'Skateboard', 'live'], ['blocks', 'Toy blocks', 'live'],
     ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live'], ['bricks', 'Toy bricks', 'live'], ['dollhouse', 'Dollhouse', 'live'], ['paperplane', 'Paper plane', 'live'], ['toyrobot', 'Toy robot', 'live'], ['toyrocket', 'Toy rocket', 'live'], ['dinosaur', 'Toy dinosaur', 'live'], ['penguin', 'Penguin', 'live'], ['kaleidoscope', 'Kaleidoscope', 'live']] },
   { id: 'music', grp: 'story', name: 'Music', note: 'A guitar with true fret spacing, a microphone on its stand, drums and a record player.', props: [
-    ['guitar', 'Guitar', 'live'], ['ukulele', 'Ukulele', 'live'], ['accordion', 'Accordion', 'live'], ['saxophone', 'Saxophone', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['bongos', 'Bongos', 'live'], ['xylophone', 'Xylophone', 'live'], ['turntable', 'Record player', 'live'], ['gramophone', 'Gramophone', 'live'], ['musicbox', 'Music box', 'live'],
+    ['guitar', 'Guitar', 'live'], ['ukulele', 'Ukulele', 'live'], ['accordion', 'Accordion', 'live'], ['saxophone', 'Saxophone', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['bongos', 'Bongos', 'live'], ['castanets', 'Castanets', 'live'], ['xylophone', 'Xylophone', 'live'], ['turntable', 'Record player', 'live'], ['gramophone', 'Gramophone', 'live'], ['musicbox', 'Music box', 'live'],
     ['trumpet', 'Trumpet', 'live'], ['tambourine', 'Tambourine', 'live'], ['maracas', 'Maracas', 'live'], ['harmonica', 'Harmonica', 'live']] },
   { id: 'fantasy', grp: 'story', name: 'Fantasy & game', note: 'Props for games, book covers and stories.', props: [
     ['chest', 'Treasure chest', 'live'], ['barrel', 'Barrel', 'live'], ['crate', 'Crate', 'live'], ['lantern', 'Lantern', 'live'],
