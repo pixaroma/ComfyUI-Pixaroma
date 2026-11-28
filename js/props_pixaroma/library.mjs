@@ -11948,6 +11948,30 @@ function chopsticksMesh(P) {
   if (rest) g.add(tagMesh(sfBox(0.012, hr, 0.045, xr * Math.cos(al) - L / 2, 0, 0, 'cap', 0.003).geometry, 'cap'));   // the rest, under the sticks 5 cm from their thick ends
   return centreGroup(new THREE.Group().add(g));
 }
+// XYLOPHONE (REAL size: a toy xylophone, bars 35 mm wide, 10 mm thick, 13 cm long for the lowest note down to 8 cm
+// for the highest, 4 cm apart): each bar rests on two converging rails at its nodes (22.4 % in from each end, where a
+// bar does not ring), on felt strips, a pin up through it at each node; end pieces close the frame; two mallets (a
+// 20 cm stick, a 24 mm ball) lie in front, the ball and the stick's end both on the table
+const XYL_ZONES = 'Zones colours: yellow = the bars, red = the frame, purple = the felt, blue = the pins, green = the mallets.';
+const XYL_DEF = { n: 8, mallets: 'yes' };
+const XYL_PRESETS = [['Toy xylophone', {}], ['Xylophone, 12 bars', { n: 12 }], ['Xylophone without mallets', { mallets: 'no' }]];
+const XYL_TABS = [{ id: 'shape', name: 'Xylophone', rows: [srow('n', 'Bars', 5, 15, 1, { int: true }), { k: 'mallets', l: 'Mallets', type: 'choice', opts: [['yes', 'In front'], ['no', 'None']] }] }];
+const xylophoneWords = P => `A wooden toy xylophone with ${Math.round(P.n)} graduated bars on a frame${P.mallets === 'yes' ? ', two ball-headed mallets lying in front' : ''}.`;
+function xylophoneMesh(P) {
+  const n = Math.round(P.n), pitch = 0.04, x0 = -(n - 1) / 2 * pitch, len = i => 0.13 - 0.05 * i / Math.max(1, n - 1), node = i => 0.276 * len(i), parts = { label: [], cap: [], liquid: [], glass: [], foot: [] };
+  const hr = 0.025, yf = hr + 0.002;   // the rails' top, the felt's top (the bars' underside)
+  const along = (xa, za, xb, zb, w, h, y0, zone) => { const L = Math.hypot(xb - xa, zb - za); parts[zone].push(new THREE.BoxGeometry(L, h, w).rotateY(-Math.atan2(zb - za, xb - xa)).translate((xa + xb) / 2, y0 + h / 2, (za + zb) / 2)); };
+  const xa = x0 - 0.03, xb = -x0 + 0.03, za = node(0) + (node(0) - node(n - 1)) * 0.03 / ((n - 1) * pitch || 1), zb = node(n - 1) - (node(0) - node(n - 1)) * 0.03 / ((n - 1) * pitch || 1);   // the rail lines run 3 cm past the end bars
+  for (const s of [-1, 1]) { along(xa, s * za, xb, s * zb, 0.02, hr, 0, 'cap'); along(xa, s * za, xb, s * zb, 0.012, 0.0025, hr - 0.0005, 'liquid'); }   // the rails and their felt (0.5 mm into the rail)
+  for (const [x, z] of [[xa, za], [xb, zb]]) parts.cap.push(new THREE.BoxGeometry(0.02, hr * 0.8, 2 * z + 0.02).translate(x + Math.sign(x) * -0.005, hr * 0.4, 0));   // the end pieces between the rails' ends
+  for (let i = 0; i < n; i++) { const x = x0 + i * pitch, L = len(i);
+    parts.label.push(sfBox(0.035, 0.01, L, x, yf - 0.0003, 0, 'label', 0.0015).geometry);   // the bar, 0.3 mm into the felt
+    for (const s of [-1, 1]) parts.glass.push(new THREE.CylinderGeometry(0.0015, 0.0015, 0.02, 10).translate(x, hr - 0.004 + 0.01, s * node(i)), new THREE.CylinderGeometry(0.0028, 0.0028, 0.0012, 12).translate(x, yf + 0.0097 + 0.0004, s * node(i))); }   // a pin up through each node, 4 mm into the rail, its head on the bar
+  if (P.mallets === 'yes') for (const dz of [0.085, 0.11]) { const xm = -0.1 + (dz - 0.085) * 2, A = new THREE.Vector3(xm, 0.004, dz), B = new THREE.Vector3(xm + 0.2, 0.012, dz + 0.006), d = B.clone().sub(A);
+    parts.foot.push(new THREE.CylinderGeometry(0.004, 0.004, d.length(), 12).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())).translate(...A.clone().add(B).multiplyScalar(0.5).toArray()), new THREE.SphereGeometry(0.012, 20, 14).translate(B.x, B.y, B.z)); }   // a mallet: the stick's end and the ball both on the table
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -24939,6 +24963,7 @@ const PROPS = {
   roulette: mkShape('roulette wheel', RLT_DEF, RLT_PRESETS, RLT_TABS, rouletteMesh, meshExtent(rouletteMesh), rouletteWords, () => false, RLT_ZONES),
   glue: mkShape('glue', GLU_DEF, GLU_PRESETS, GLU_TABS, glueMesh, meshExtent(glueMesh), glueWords, () => false, GLU_ZONES),
   chopsticks: mkShape('chopsticks', CHP_DEF, CHP_PRESETS, CHP_TABS, chopsticksMesh, meshExtent(chopsticksMesh), chopsticksWords, () => false, CHP_ZONES),
+  xylophone: mkShape('xylophone', XYL_DEF, XYL_PRESETS, XYL_TABS, xylophoneMesh, meshExtent(xylophoneMesh), xylophoneWords, () => false, XYL_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25519,6 +25544,7 @@ TAGS.stopwatch = 'stopwatch timer chronograph stop watch sport coach race time s
 TAGS.roulette = 'roulette wheel casino gambling las vegas game bet spin ball';
 TAGS.glue = 'glue glue stick bottle adhesive paste craft school stationery office';
 TAGS.chopsticks = 'chopsticks chopstick rest japanese chinese asian sushi rice noodles dinner';
+TAGS.xylophone = 'xylophone glockenspiel marimba percussion instrument toy music mallets kids';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -25724,7 +25750,7 @@ const CATS = [
     ['ball', 'Ball', 'live'], ['weights', 'Weights', 'live'], ['skateboard', 'Skateboard', 'live'], ['blocks', 'Toy blocks', 'live'],
     ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live'], ['bricks', 'Toy bricks', 'live'], ['dollhouse', 'Dollhouse', 'live'], ['paperplane', 'Paper plane', 'live'], ['toyrobot', 'Toy robot', 'live'], ['toyrocket', 'Toy rocket', 'live'], ['dinosaur', 'Toy dinosaur', 'live'], ['penguin', 'Penguin', 'live'], ['kaleidoscope', 'Kaleidoscope', 'live']] },
   { id: 'music', grp: 'story', name: 'Music', note: 'A guitar with true fret spacing, a microphone on its stand, drums and a record player.', props: [
-    ['guitar', 'Guitar', 'live'], ['ukulele', 'Ukulele', 'live'], ['accordion', 'Accordion', 'live'], ['saxophone', 'Saxophone', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['turntable', 'Record player', 'live'], ['gramophone', 'Gramophone', 'live'], ['musicbox', 'Music box', 'live'],
+    ['guitar', 'Guitar', 'live'], ['ukulele', 'Ukulele', 'live'], ['accordion', 'Accordion', 'live'], ['saxophone', 'Saxophone', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['xylophone', 'Xylophone', 'live'], ['turntable', 'Record player', 'live'], ['gramophone', 'Gramophone', 'live'], ['musicbox', 'Music box', 'live'],
     ['trumpet', 'Trumpet', 'live'], ['tambourine', 'Tambourine', 'live'], ['maracas', 'Maracas', 'live'], ['harmonica', 'Harmonica', 'live']] },
   { id: 'fantasy', grp: 'story', name: 'Fantasy & game', note: 'Props for games, book covers and stories.', props: [
     ['chest', 'Treasure chest', 'live'], ['barrel', 'Barrel', 'live'], ['crate', 'Crate', 'live'], ['lantern', 'Lantern', 'live'],
