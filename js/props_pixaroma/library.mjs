@@ -11719,7 +11719,9 @@ function kaleidoscopeMesh(P) {
     const xa = -Lt / 2 + 0.033, xb = Lt / 2 - 0.049;   // the plain tube between the first band's end and the second band's start, 4 mm clear of each
     for (const x of [xa + 0.2 * (xb - xa), xa + 0.8 * (xb - xa)]) { st.push(sfBox(0.01, ay - Rs - 0.012 + 0.002, 0.034, x, 0.0115, 0, 'foot', 0.002).geometry, new THREE.TorusGeometry(Rs, 0.003, 8, 24, Math.PI).rotateZ(Math.PI).rotateY(Math.PI / 2).translate(x, ay, 0)); }   // an upright 0.5 mm into the base, its saddle (inner edge 0.5 mm into the tube)
     parts.push([tcMerge(st), 'foot']); }
-  else { const x2 = Lt / 2, xe = -Lt / 2, al = Math.atan((rc - rk) / (x2 - xe));   // lying: tilted so the chamber's far edge and the cap's end both touch the table
+  // lying: tilted so the cap's end and the knurl's near ridge (0.8 mm proud, 28 mm from the end) both touch the table; to
+  // the chamber's far edge, the knurl was lowest and the eye end floated 1.2-1.8 mm (r102)
+  else { const x2 = Lt / 2 - 0.028, xe = -Lt / 2, al = Math.atan((rc + 0.0008 - rk) / (x2 - xe));
     for (const [geo] of parts) geo.rotateZ(al); }
   for (const [geo, z] of parts) add(tagMesh(geo, z));
   return centreGroup(new THREE.Group().add(g));
