@@ -10642,6 +10642,36 @@ function bbMesh(P) {
   }
   return centreGroup(new THREE.Group().add(g));
 }
+// FERRIS WHEEL (REAL size, a fairground wheel: radius 3-8 m, two rims 1.2 m apart with an inner ring each, a spoke per car
+// from the hub, the axle carried by an A-frame of two legs on each side with a brace, a base deck and a loading platform;
+// the open cars hang plumb from a bar between the rims: a tub, four corner posts and a roof. The number of cars is capped
+// so that neighbours stay 2 m apart round the rim (a car is 1.6 m from its bar to its floor))
+const FW_ZONES = 'Zones colours: red = the wheel (rims, spokes, hub, car bars), green = the A-frame and the base deck, yellow = the cars, blue = the car roofs, purple = the loading platform.';
+const FW_DEF = { r: 5, n: 12 };
+const FW_PRESETS = [['Ferris wheel', {}], ['Small ferris wheel', { r: 3, n: 8 }], ['Big ferris wheel', { r: 8, n: 18 }]];
+const FW_TABS = [{ id: 'shape', name: 'Ferris wheel', rows: [srow('r', 'Wheel radius (m)', 3, 8, 0.5), srow('n', 'Cars', 6, 24, 1)] }];
+const fwN = P => Math.max(3, Math.min(Math.round(P.n), Math.floor(2 * Math.PI * P.r / 2.0)));
+const fwWords = P => `A fairground ferris wheel ${Math.round(2 * P.r + 2.3)} m tall: a spoked wheel turning on an A-frame, ${fwN(P)} open cars with roofs hanging between its two rims, a loading platform at the bottom.`;
+function fwMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = P.r, hy = R + 2.2, n = fwN(P), fx = 0.4 * hy;
+  const tube = (a, b, r, zone) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), L = d.length();
+    return add(tagMesh(new THREE.CylinderGeometry(r, r, L, 16).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2), zone)); };
+  const zc = (r, len, x, y, z, zone) => add(tagMesh(new THREE.CylinderGeometry(r, r, len, 24).rotateX(Math.PI / 2).translate(x, y, z), zone));   // along z
+  add(sfBox(2 * fx + 1.0, 0.2, 3.2, 0, 0, 0, 'foot', 0.03));   // the base deck
+  add(sfBox(1.8, 0.3, 1.6, 0, 0.19, 0, 'liquid', 0.02));   // the loading platform (top 0.49; the lowest car's floor is at 0.6)
+  for (const s of [-1, 1]) { for (const e of [-1, 1]) tube([e * fx, 0.1, s * 1.1], [0, hy, s * 1.1], 0.14, 'foot');   // the legs, from inside the deck to the axle's centre line
+    const yb = 0.35 * hy, xb = fx * (1 - (yb - 0.1) / (hy - 0.1)); tube([-xb, yb, s * 1.1], [xb, yb, s * 1.1], 0.08, 'foot'); }   // the brace between them, its ends on the legs' centre lines
+  zc(0.15, 2.5, 0, hy, 0, 'cap'); zc(0.4, 1.5, 0, hy, 0, 'cap');   // the axle and the hub
+  for (const s of [-1, 1]) for (const rr of [R, 0.5 * R]) add(tagMesh(new THREE.TorusGeometry(rr, rr === R ? 0.07 : 0.05, 12, 128).translate(0, hy, s * 0.6), 'cap'));   // the rims and inner rings
+  for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + 2 * Math.PI * i / n, bx = R * Math.cos(a), by = hy + R * Math.sin(a);
+    for (const s of [-1, 1]) tube([0, hy, s * 0.6], [bx, by, s * 0.6], 0.045, 'cap');   // the spokes, from inside the hub to the rim's centre line
+    zc(0.05, 1.32, bx, by, 0, 'cap');   // the bar between the rims, its ends inside them
+    for (const z of [-0.35, 0.35]) add(tagMesh(new THREE.CylinderGeometry(0.025, 0.025, 0.3, 10).translate(bx, by - 0.13, z), 'cap'));   // the hangers, from inside the bar into the roof
+    add(sfBox(1.0, 0.06, 1.0, bx, by - 0.3, 0, 'glass', 0.02));   // the car's roof (z within the rims' inner faces at 0.53)
+    for (const x of [-0.42, 0.42]) for (const z of [-0.42, 0.42]) add(tagMesh(new THREE.CylinderGeometry(0.025, 0.025, 0.86, 10).translate(bx + x, by - 0.7, z), 'label'));   // its corner posts, from inside the tub into the roof
+    add(sfBox(0.94, 0.5, 0.94, bx, by - 1.6, 0, 'label', 0.04)); }   // its tub
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -23615,6 +23645,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  ferriswheel: mkShape('ferriswheel', FW_DEF, FW_PRESETS, FW_TABS, fwMesh, meshExtent(fwMesh), fwWords, () => false, FW_ZONES),
   birdbath: mkShape('birdbath', BB_DEF, BB_PRESETS, BB_TABS, bbMesh, meshExtent(bbMesh), bbWords, () => false, BB_ZONES),
   gramophone: mkShape('gramophone', GRAM_DEF, GRAM_PRESETS, GRAM_TABS, gramMesh, meshExtent(gramMesh), gramWords, () => false, GRAM_ZONES),
   binoculars: mkShape('binoculars', BINO_DEF, BINO_PRESETS, BINO_TABS, binoMesh, meshExtent(binoMesh), binoWords, () => false, BINO_ZONES),
@@ -24059,6 +24090,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  ferriswheel: 'ferris wheel big wheel observation wheel fairground funfair amusement park fair ride carnival',
   birdbath: 'birdbath bird bath garden stone pedestal bowl water yard ornament bird',
   gramophone: 'gramophone phonograph victrola horn record player antique vintage old music wind-up crank',
   binoculars: 'binoculars field glasses binocular optics birdwatching safari explorer lenses spyglass',
@@ -24271,8 +24303,8 @@ const CATS = [
     ['beehive', 'Beehive', 'live'], ['smoker', 'Bee smoker', 'live'], ['extractor', 'Honey extractor', 'live'], ['honeyjar', 'Honey jars', 'live'], ['hiveframe', 'Hive frame', 'live']] },
   { id: 'weather', grp: 'story', name: 'Weather station', note: 'An anemometer mast, a rain gauge, a weathervane, a Stevenson screen and a sunshine recorder.', props: [
     ['anemometer', 'Anemometer', 'live'], ['raingauge', 'Rain gauge', 'live'], ['weathervane', 'Weathervane', 'live'], ['stevenson', 'Stevenson screen', 'live'], ['sunshine', 'Sunshine recorder', 'live']] },
-  { id: 'circus', grp: 'story', name: 'Circus', note: 'A high striker, circus tubs, a unicycle, juggling props and a strongman barbell.', props: [
-    ['highstriker', 'High striker', 'live'], ['circustub', 'Circus tub', 'live'], ['unicycle', 'Unicycle', 'live'], ['juggling', 'Juggling', 'live'], ['strongbell', 'Strongman barbell', 'live']] },
+  { id: 'circus', grp: 'story', name: 'Circus', note: 'A high striker, circus tubs, a unicycle, juggling props, a strongman barbell and a ferris wheel.', props: [
+    ['highstriker', 'High striker', 'live'], ['circustub', 'Circus tub', 'live'], ['unicycle', 'Unicycle', 'live'], ['juggling', 'Juggling', 'live'], ['strongbell', 'Strongman barbell', 'live'], ['ferriswheel', 'Ferris wheel', 'live']] },
   { id: 'winter', grp: 'story', name: 'Winter sports', note: 'A sled, skis and poles, ice skates, a snowboard and a snow shovel.', props: [
     ['sled', 'Sled', 'live'], ['skis', 'Skis', 'live'], ['skates', 'Ice skates', 'live'], ['snowboard', 'Snowboard', 'live'], ['shovel', 'Snow shovel', 'live']] },
   { id: 'hotel', grp: 'story', name: 'Hotel', note: 'A bellhop luggage cart, a desk bell, a room service trolley, a luggage rack and a safe.', props: [
