@@ -6,6 +6,7 @@
 // The lights, the soft PCSS shadow, the floor, the looks and the fit are the mock-up's (props_script.js v151, where
 // the user approved them); only the globals became arguments.
 import { pixApiUrl } from "../shared/api_url.mjs";
+import { zoneByOf } from "./state.mjs";
 
 const VENDOR = "/pixaroma/vendor/three"; // a BARE base, wrapped at each use (hosted-urls.md #4)
 
@@ -141,8 +142,19 @@ function fitShadow(obj, unit = 1) {
   cam.updateProjectionMatrix();
 }
 
-/** The materials and the floor for a look. clay: the clay colour; shadow: the ground shadow (clay only). */
-function setLook(g, mode, shadow) {
+/** Zones BY PROP: one flat colour per prop, in this order (the words name them; 8 = MAX_OBJECTS). Saturated, far from
+ *  the zones floor grey and from each other (red / orange / yellow and blue / cyan / green / purple / pink). */
+export const PROP_COLOURS = [["red", 0xe8513f], ["blue", 0x4f8ff0], ["yellow", 0xf2d24a], ["green", 0x4fc06a],
+  ["purple", 0xa65ce6], ["orange", 0xf28c28], ["cyan", 0x2ec4c4], ["pink", 0xf06aa8]];
+let _propMats = null;
+function propMat(i) {
+  if (!_propMats) _propMats = PROP_COLOURS.map(([, c]) => new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }));
+  return _propMats[((i % _propMats.length) + _propMats.length) % _propMats.length];
+}
+
+/** The materials and the floor for a look. clay: the clay colour; shadow: the ground shadow (clay only); byProp: the
+ *  zones look gives each prop (each child of g carrying userData.pixObj) one colour instead of its part colours. */
+function setLook(g, mode, shadow, byProp = false) {
   const M = LIB.MAT;
   g.traverse((o) => {
     if (!o.isMesh) return;
@@ -151,6 +163,14 @@ function setLook(g, mode, shadow) {
       : mode === "depth" ? M.depth : mode === "normal" ? M.normal : M.mask;
     o.castShadow = true; o.receiveShadow = true;
   });
+  if (mode === "zones" && byProp) {
+    for (const h of g.children) {
+      const i = h.userData.pixObj;
+      if (i === undefined) continue;
+      const m = propMat(i);
+      h.traverse((o) => { if (o.isMesh) o.material = m; });
+    }
+  }
   const sh = mode === "clay" && shadow;
   S.floor.visible = S.floorOn = mode !== "mask" && !(mode === "clay" && !sh);
   S.floor.material = S.FLOOR_MAT[mode] || S.shadowFloor;
@@ -216,9 +236,38 @@ const SUPPORT_DIRS = (() => { const d = [], n = 240, ga = Math.PI * (3 - Math.sq
 
 export function disposeTree(g) { g?.traverse?.((o) => { if (o.geometry) o.geometry.dispose(); }); }
 
-/** Build a state's objects into one group: { root, pts (the fit's sample points), box, key, objs }. */
+/** The support an object stands on (an index into the same list), or -1 = the floor. */
+export function supportOf(objects, i) {
+  const j = objects[i]?.on;
+  return Number.isInteger(j) && j >= 0 && j < objects.length && j !== i ? j : -1;
+}
+/** The indices in support order: everything on the floor first, then what stands on it, and so on. */
+function supportOrder(objects) {
+  const depth = (i) => { let d = 0, j = supportOf(objects, i); while (j >= 0 && d < 9) { d++; j = supportOf(objects, j); } return d; };
+  return objects.map((_, i) => i).sort((a, b) => depth(a) - depth(b) || a - b);
+}
+let _rayMat = null;
+/** The height of a built group's top under world (x, z): a ray straight down, both faces counted (some tops are
+ *  wound downward); null when the ray misses it. */
+export function topAt(group, x, z) {
+  const T = THREE;
+  group.updateMatrixWorld(true);
+  const box = new T.Box3().setFromObject(group, true);
+  if (box.isEmpty()) return null;
+  if (!_rayMat) _rayMat = new T.MeshBasicMaterial({ side: T.DoubleSide });
+  const ms = [], old = [];
+  group.traverse((m) => { if (m.isMesh && m.visible) { ms.push(m); old.push(m.material); m.material = _rayMat; } });
+  const ray = new T.Raycaster(new T.Vector3(x, box.max.y + 1, z), new T.Vector3(0, -1, 0));
+  const h = ray.intersectObjects(ms, false)[0];
+  ms.forEach((m, k) => { m.material = old[k]; });
+  return h ? h.point.y : null;
+}
+
+/** Build a state's objects into one group: { root, pts (the fit's sample points), box, key, objs }. A prop that stands
+ *  on another (object.on = its index) sits on that prop's top under its own centre (11-28: a perfume on a podium, a cup
+ *  on a table); objs[i].on says which it really stands on (-1 when its centre is not over it: then it is on the floor). */
 export function buildScene(st, mine = null) {
-  const T = THREE, root = new T.Group(), pts = [], v = new T.Vector3(), objs = [];
+  const T = THREE, root = new T.Group(), pts = [], v = new T.Vector3(), objs = [], built = [];
   for (const o of st.objects) {
     const pr = LIB.PROPS[o.id] || LIB.PROPS.bottle, P = propValues(o, mine);
     let g;
@@ -230,6 +279,19 @@ export function buildScene(st, mine = null) {
     holder.scale.setScalar((o.scale || 1) * (pr.real || 1));   // pr.real: metres per unit (library.mjs REAL)
     holder.userData.pixObj = objs.length;
     root.add(holder);
+    built.push({ holder, g, o, pr, P });
+    objs.push({ id: o.id, P, noun: pr.noun, on: -1 });
+  }
+  // stacked props, supports first
+  for (const i of supportOrder(st.objects)) {
+    const j = supportOf(st.objects, i);
+    if (j < 0) continue;
+    const y = topAt(built[j].holder, st.objects[i].x, st.objects[i].z);
+    if (y === null) { built[i].holder.position.y = 0; continue; }
+    built[i].holder.position.y = y;
+    objs[i].on = j;
+  }
+  for (const { holder, g, o, pr, P } of built) {
     holder.updateMatrixWorld(true);
     const pk = POSE_KEYS[o.id];
     if (pk && pr.ROWDEF[pk[0]]) {
@@ -239,7 +301,6 @@ export function buildScene(st, mine = null) {
       g.traverse((m) => { if (!m.isMesh || !m.geometry || !m.visible) return; const p = m.geometry.attributes.position, step = Math.max(1, Math.floor(p.count / 2500));
         for (let i = 0; i < p.count; i += step) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); pts.push(v.x, v.y, v.z); } });
     }
-    objs.push({ id: o.id, P, noun: pr.noun });
   }
   root.updateMatrixWorld(true);
   const box = new T.Box3().setFromObject(root, true);
@@ -349,12 +410,12 @@ function useClay(id) { if (_clayNow !== id) { LIB.applyClay(id); _clayNow = id; 
 
 /** Render a built scene into the shared renderer at pw x ph device pixels; returns the renderer's canvas (copy it in
  *  the same task: the next render overwrites it). */
-function renderRaw(sc, look, c, pw, ph, shadow, clay) {
+function renderRaw(sc, look, c, pw, ph, shadow, clay, byProp = false) {
   stage();
   useClay(clay);
   S.holder.clear();
   S.holder.add(sc.root);
-  setLook(sc.root, look, shadow);
+  setLook(sc.root, look, shadow, byProp);
   fitShadow(sc.root, sc.unit || 1);
   const r = S.renderer;
   if (r.domElement.width !== pw || r.domElement.height !== ph) r.setSize(pw, ph, false);
@@ -373,7 +434,7 @@ export function drawInto(canvas, sc, st, look = st.look, cHold = null) {
   let c = cHold;
   if (c) { c.camera.aspect = w / h; c.camera.updateProjectionMatrix(); }
   else c = cameraFor(sc, st.cam, w / h, st.shadow);
-  const src = renderRaw(sc, look, c, w, h, st.shadow, st.clay);
+  const src = renderRaw(sc, look, c, w, h, st.shadow, st.clay, zoneByOf(st) === "prop");
   const x = canvas.getContext("2d");
   x.drawImage(src, 0, 0);
   return c;
@@ -384,8 +445,10 @@ export function drawInto(canvas, sc, st, look = st.look, cHold = null) {
 export function relCam(sc, c, aspect) {
   const off = c.camera.position.clone().sub(c.target), d = off.length();
   const az = Math.atan2(off.x, off.z) / D2R, el = Math.asin(Math.max(-1, Math.min(1, off.y / Math.max(1e-9, d)))) / D2R;
-  const f = fitView(sc, az, el, aspect), { rt, up } = viewBasis(az, el), dt = c.target.clone().sub(f.target);
-  return { az, el, zoom: d / f.dist, px: dt.dot(rt) / f.dist, py: dt.dot(up) / f.dist };
+  const f = fitView(sc, az, el, aspect), b = viewBasis(az, el), dt = c.target.clone().sub(f.target);
+  // the target's offset ALONG the view goes into the distance: dropping it slid the camera along its own axis after a
+  // floor drag (46-319 mm, the other props jumped 17-55 px of 1024; the user saw a prop cut at the frame, 11-28)
+  return { az, el, zoom: (d + dt.dot(b.d)) / f.dist, px: dt.dot(b.rt) / f.dist, py: dt.dot(b.up) / f.dist };
 }
 
 /** The Run's pictures, all drawn in ONE task (load-3d.md #10), then encoded. wants: {image, mask, depth, normal, zones}. */
@@ -397,7 +460,7 @@ export async function capture(sc, st, wants) {
   const PASS = { image: "clay", mask: "mask", depth: "depth", normal: "normal", zones: "zones" };
   for (const name of Object.keys(PASS)) {
     if (!wants[name]) continue;
-    const src = renderRaw(sc, PASS[name], c, pw, ph, st.shadow, st.clay);
+    const src = renderRaw(sc, PASS[name], c, pw, ph, st.shadow, st.clay, zoneByOf(st) === "prop");
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     const x = cv.getContext("2d"); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
     x.drawImage(src, 0, 0, W, H);

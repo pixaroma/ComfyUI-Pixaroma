@@ -51,10 +51,12 @@ export const PROPS_HELP = {
           + "picture before you run."],
         ["Right", "The sliders in tabs. Pick a preset and watch the sliders glide: the ones it changed light up. "
           + "A dot before a name = it differs from the preset; double-click the name to put it back. Random tries "
-          + "a new shape, Reset goes back to the preset."],
+          + "a new shape, Reset goes back to the preset. The prompt text the node writes is folded under "
+          + "\"Prompt text it writes\": click it to open or close it."],
         ["Several props", "+ Add object puts another prop on the floor beside the others, never inside them. Drag "
-          + "a prop on the floor to move it (it slides round the others), set its turn and size on the right. "
-          + "The words then say where each one stands."],
+          + "a prop on the floor to move it (it slides round the others), Ctrl + drag it to turn it, or set its "
+          + "turn and size on the right. The arrow keys move the selected prop a little (Shift: further), Ctrl + "
+          + "left / right turns it 15 degrees. The words then say where each one stands."],
         ["Save", "Puts everything back on the node. Close leaves the node as it was."],
       ],
     },
@@ -67,7 +69,8 @@ export const PROPS_HELP = {
         ["normal", "Which way each surface faces, as colours. For normal ControlNets."],
         ["zones", "One flat colour per part: the node lists what each colour is for the prop you picked (for "
           + "example blue = glass, red = cap, yellow = label). Say it in the prompt: \"the blue part is green "
-          + "glass\"."],
+          + "glass\". With several props, each prop gets its OWN colour (red, blue, yellow ...) so the colours do "
+          + "not repeat; the editor's By part / By prop buttons (beside Zones) switch between the two."],
         ["prop_text", "The props in plain words, and where each stands when there are several."],
         ["camera_text", "Only the camera: the view, how high, and how much of the props fill the frame."],
         ["width, height", "The picture's size as numbers, for an empty latent of the same size."],

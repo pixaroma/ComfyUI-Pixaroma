@@ -16,6 +16,7 @@ import { listPopup, closePopup, showPopup, popupFor } from "./popups.mjs";
 import { openLibraryWindow, propInfo, liveCats, pushRecent } from "./browser.mjs";
 import { selObj, presetIndex, isEdited, withProp, withPreset, stepProp, stepCat, withCat } from "./actions.mjs";
 import { getMine, addMine, deleteMine } from "./mypresets.mjs";
+import { settleObject } from "./scene.mjs";
 
 const ROOT = "pix-pps-root";
 export const VP_MIN = 150;
@@ -181,6 +182,9 @@ function saveBar(node, row) {
 }
 function pickState(node, st) {
   pushRecent(selObj(st).id);
+  // with several props, a new prop / preset picked here may be bigger than the old one: push it clear, as the editor
+  // does (11-28: a bottle changed into a sofa on the face stood inside its neighbours)
+  if (st.objects.length > 1 && engineReady()) settleObject(st, st.sel, getMine());
   putState(node, st);
 }
 

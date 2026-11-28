@@ -14,11 +14,17 @@ import * as SHARED from "../shared/index.mjs";
 export const PROP_KEY = "pixPropsState";
 // Bump when the picture for the SAME state changes outside the library (lights, shadow, camera fit, passes). The pack
 // version is in the key too, so every release draws its pictures fresh once (the library changes with releases).
-export const ENGINE_VERSION = 2;   // 2 (11-27): the scene unit is capped by its real size (small props' depth + shadow)
+export const ENGINE_VERSION = 3;   // 2 (11-27): the scene unit is capped by its real size (small props' depth + shadow)
+// 3 (11-28): zones by prop (one colour per prop) for scenes of several props
 
 export const SIZE_MIN = 256, SIZE_MAX = 2048, SIZE_STEP = 8;
 export const MAX_OBJECTS = 8;
 export const LOOKS = ["clay", "zones", "depth", "normal", "mask"];
+// What the zones picture colours (the user 11-28: "in zones with a lot of objects the colours keep repeating for each
+// object"): "part" = the 5 part colours of each prop (the same 5 on every prop), "prop" = one colour per prop, "auto" =
+// parts for one prop, one colour per prop for several.
+export const ZONE_BY = ["auto", "part", "prop"];
+export const zoneByOf = (st) => (st.zoneBy === "part" || st.zoneBy === "prop" ? st.zoneBy : (st.objects?.length || 1) > 1 ? "prop" : "part");
 export const LOOK_LABEL = { clay: "Clay", zones: "Zones", depth: "Depth", normal: "Normal", mask: "Mask" };
 
 // The views the buttons jump to (az = degrees round the scene, 0 = the camera in front; el = camera height in degrees).
@@ -34,8 +40,8 @@ export const VIEWS = [
 export const DEFAULT_PROP = "bottle";
 export const DEFAULT_CAM = Object.freeze({ az: 34, el: 13, zoom: 1, px: 0, py: 0 });
 export const DEFAULT_STATE = Object.freeze({
-  objects: [{ id: DEFAULT_PROP, preset: "", P: {}, x: 0, z: 0, y: 0, turn: 0, scale: 1 }],
-  sel: 0, cam: DEFAULT_CAM, w: 1024, h: 1024, shadow: true, clay: "grey", look: "clay",
+  objects: [{ id: DEFAULT_PROP, preset: "", P: {}, x: 0, z: 0, y: 0, turn: 0, scale: 1, on: -1 }],
+  sel: 0, cam: DEFAULT_CAM, w: 1024, h: 1024, shadow: true, clay: "grey", look: "clay", zoneBy: "auto",
 });
 
 const num = (v, d) => (Number.isFinite(+v) && v !== null && v !== "" && typeof v !== "boolean" ? +v : d);
@@ -73,7 +79,18 @@ function cleanObject(o) {
     y: round(clampN(num(s.y, 0), 0, 100)),
     turn: round(turn, 100),
     scale: round(clampN(num(s.scale, 1), 0.05, 20)),
+    // what it stands on: the index of another object, or -1 = the floor (11-28; checked against the list below)
+    on: Number.isInteger(num(s.on, -1)) && num(s.on, -1) >= 0 ? num(s.on, -1) : -1,
   };
+}
+/** No support past the list's end, none on itself, no loop (a on b on a): such a link falls to the floor. */
+function cleanSupports(objects) {
+  objects.forEach((o, i) => { if (o.on >= objects.length || o.on === i) o.on = -1; });
+  objects.forEach((o, i) => {
+    let j = o.on, n = 0;
+    while (j >= 0 && n++ < objects.length + 1) { if (j === i) { o.on = -1; break; } j = objects[j].on; }
+  });
+  return objects;
 }
 
 /** Any stored value -> a whole, safe state (unknown values fall back, numbers clamp). Never throws. */
@@ -82,6 +99,7 @@ export function normalize(raw) {
   const D = DEFAULT_STATE;
   let objects = Array.isArray(s.objects) ? s.objects.slice(0, MAX_OBJECTS).map(cleanObject) : [];
   if (!objects.length) objects = D.objects.map(cleanObject);
+  cleanSupports(objects);
   const c = s.cam && typeof s.cam === "object" ? s.cam : {};
   const az = ((num(c.az, D.cam.az) % 360) + 360) % 360;
   return {
@@ -99,6 +117,7 @@ export function normalize(raw) {
     shadow: typeof s.shadow === "boolean" ? s.shadow : D.shadow,
     clay: typeof s.clay === "string" && /^[a-z0-9_]{1,24}$/.test(s.clay) ? s.clay : D.clay,
     look: LOOKS.includes(s.look) ? s.look : D.look,
+    zoneBy: ZONE_BY.includes(s.zoneBy) ? s.zoneBy : D.zoneBy,
   };
 }
 
@@ -126,6 +145,6 @@ function fnv(str, seed) {
 }
 /** Everything that changes a Run's pictures or texts (NOT `look` or `sel`: they only change the face). */
 export function renderKey(st) {
-  const s = JSON.stringify([ENGINE_VERSION, SHARED.PIXAROMA_JS_VERSION || "", st.objects, st.cam, st.w, st.h, st.shadow, st.clay]);
+  const s = JSON.stringify([ENGINE_VERSION, SHARED.PIXAROMA_JS_VERSION || "", st.objects, st.cam, st.w, st.h, st.shadow, st.clay, zoneByOf(st)]);
   return fnv(s, 0x811c9dc5) + fnv(s, 0x01000193);
 }

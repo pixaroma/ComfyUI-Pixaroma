@@ -1,12 +1,20 @@
 // Props Pixaroma - the scene in words: prop_text (what each prop is, and where it stands when there are several)
 // and camera_text (the view, the height, how much of the scene fills the frame). The single-prop words are each
 // prop's own words(P) from the library; the camera sentence is the mock-up's cameraWords.
-import { LIB, THREE } from "./engine.mjs";
+import { LIB, THREE, PROP_COLOURS } from "./engine.mjs";
+import { zoneByOf } from "./state.mjs";
 
 // "A tall vase" -> "a tall vase" inside a sentence; an acronym or a name in capitals ("LED", "TV") stays
 const lower1 = (s) => (s && /^[A-Z](?![A-Z])/.test(s) ? s[0].toLowerCase() + s.slice(1) : s || "");
 const noDot = (s) => String(s || "").trim().replace(/\.$/, "");
 const NUM = ["", "one", "two", "three", "four", "five", "six", "seven", "eight"];
+
+/** A plural noun takes "are", not "is" ("the pliers are in front", 11-28). The head noun is before " of "
+ *  (a chest of drawers is one thing); -ss / -us words are singular (glass, French press, cactus, abacus). */
+export function isPlural(noun) {
+  const head = String(noun || "").split(" of ")[0].trim().toLowerCase();
+  return /s$/.test(head) && !/(ss|us)$/.test(head);
+}
 
 function wordsOf(o) {
   try { return noDot(LIB.PROPS[o.id].words(o.P)); } catch (_e) { return "a " + (LIB.PROPS[o.id]?.noun || "prop"); }
@@ -30,29 +38,47 @@ export function propText(sc, c) {
   const objs = sc.objs;
   if (!objs.length) return "";
   if (objs.length === 1) return wordsOf(objs[0]) + ".";
-  const pl = placesOf(sc, c).sort((a, b) => a.sx - b.sx);
+  const all = placesOf(sc, c);
+  const supOf = (i) => objs[i].on ?? -1;
+  // the props on the FLOOR get the place words, left to right; what stands on one is told right after it ("On top of
+  // it, ..."), so a bottle on a podium is not "on the left" of its own podium (11-28)
+  const pl = all.filter((p) => supOf(p.i) < 0).sort((a, b) => a.sx - b.sx);
   const n = pl.length;
   const pos = (k) => {
     if (n === 2) return k === 0 ? "On the left" : "On the right";
     if (n === 3) return ["On the left", "In the middle", "On the right"][k];
     return k === 0 ? "On the far left" : k === n - 1 ? "On the far right" : k < (n - 1) / 2 ? "Left of centre" : k > (n - 1) / 2 ? "Right of centre" : "In the middle";
   };
-  const parts = pl.map((p, k) => {
-    let s = `${pos(k)}, ${lower1(wordsOf(objs[p.i]))}`;
-    // standing ON another object (its base above the floor, inside the other's footprint)
-    if (p.bot > 0.02) {
-      const under = pl.find((q) => q !== p && q.top <= p.bot + 0.03 && q.box.min.x < p.box.max.x && q.box.max.x > p.box.min.x && q.box.min.z < p.box.max.z && q.box.max.z > p.box.min.z);
-      if (under) s += `, standing on the ${LIB.PROPS[objs[under.i].id]?.noun || "prop"}`;
-    }
-    return s + ".";
-  });
+  const onTop = (i, depth = 0) => {
+    const kids = all.filter((p) => supOf(p.i) === i).sort((a, b) => a.sx - b.sx);
+    if (!kids.length || depth > 8) return "";
+    const lead = depth ? `On top of the ${objs[i].noun || "prop"}` : "On top of it";
+    const m = kids.length;
+    const kpos = (k) => (m === 2 ? ["on the left", "on the right"][k] : m === 3 ? ["on the left", "in the middle", "on the right"][k]
+      : k === 0 ? "on the far left" : k === m - 1 ? "on the far right" : k < (m - 1) / 2 ? "left of centre" : k > (m - 1) / 2 ? "right of centre" : "in the middle");
+    // one sentence each (a prop's words are whole sentences: a list joined with ";" read badly)
+    return kids.map((k, q) => (m === 1 ? ` ${lead}, ${lower1(wordsOf(objs[k.i]))}.` : ` ${q ? "Also " + lead.toLowerCase() : lead}, ${kpos(q)}, ${lower1(wordsOf(objs[k.i]))}.`)
+      + onTop(k.i, depth + 1)).join("");
+  };
+  const parts = pl.map((p, k) => `${n === 1 ? wordsOf(objs[p.i]) : `${pos(k)}, ${lower1(wordsOf(objs[p.i]))}`}.${onTop(p.i)}`);
   // in front / behind: the nearest and the farthest when they are clearly apart
   const byDepth = [...pl].sort((a, b) => a.depth - b.depth);
   let depthNote = "";
   if (n >= 2 && byDepth[n - 1].depth - byDepth[0].depth > 0.35 * Math.max(0.5, byDepth[0].depth * 0.3)) {
-    depthNote = ` The ${LIB.PROPS[objs[byDepth[0].i].id]?.noun || "prop"} stands in front, the ${LIB.PROPS[objs[byDepth[n - 1].i].id]?.noun || "prop"} further back.`;
+    const near = byDepth[0], far = byDepth[n - 1];
+    const nounOf = (p) => LIB.PROPS[objs[p.i].id]?.noun || "prop";
+    // two props with the same noun are told apart by where they stand ("the bottle on the left"), or as the nearest /
+    // farthest when they share a place word (six or more props)
+    const same = nounOf(near) === nounOf(far);
+    const pn = pos(pl.indexOf(near)).toLowerCase(), pf = pos(pl.indexOf(far)).toLowerCase();
+    const named = (p, alt) => (!same ? nounOf(p) : pn !== pf ? `${nounOf(p)} ${p === near ? pn : pf}` : `${alt} ${nounOf(p)}`);
+    // "is / are in front": "stands" read wrong for props lying flat (scissors, pliers, a hammer)
+    depthNote = ` The ${named(near, "nearest")} ${isPlural(nounOf(near)) ? "are" : "is"} in front, the ${named(far, "farthest")} further back.`;
   }
-  return `${NUM[n] ? NUM[n][0].toUpperCase() + NUM[n].slice(1) : n} props stand together on one floor. ${parts.join(" ")}${depthNote}`;
+  const total = objs.length, stacked = total - n;
+  const Num = NUM[total] ? NUM[total][0].toUpperCase() + NUM[total].slice(1) : String(total);
+  const opening = !stacked ? `${Num} props stand together on one floor.` : stacked === 1 ? `${Num} props, one standing on another.` : `${Num} props, some standing on others.`;
+  return `${opening} ${parts.join(" ")}${depthNote}`;
 }
 
 /** camera_text: the mock-up's sentence. el = the elevation after the floor stop; zoom = distance / fitted distance. */
@@ -66,9 +92,36 @@ export function cameraText(sc, cam, el) {
   return `${side} ${ht}, ${fr}.`;
 }
 
-/** The zones colours of the scene's props, one line per different note (for the face / editor and the help). */
-export function zonesNote(sc) {
-  const seen = new Set(), out = [];
-  for (const o of sc.objs) { const z = LIB.PROPS[o.id]?.zones; if (z && !seen.has(z)) { seen.add(z); out.push(z); } }
-  return out.join("\n");
+/** The zones colours of the scene (the editor's legend). By prop: one colour per prop, named left to right with its
+ *  place. By part: the prop's own note; with several different props, one line per prop ("The pliers: blue = ..."),
+ *  the "Your prompt names them" example kept once at the end, so the same words do not repeat for every prop (11-28). */
+export function zonesNote(sc, st = null, c = null) {
+  const objs = sc.objs;
+  if (!objs.length) return "";
+  if (st && c && zoneByOf(st) === "prop" && objs.length > 1) {
+    const pl = placesOf(sc, c).sort((a, b) => a.sx - b.sx), n = pl.length;
+    const where = (k) => (n === 2 ? ["on the left", "on the right"][k] : n === 3 ? ["on the left", "in the middle", "on the right"][k]
+      : k === 0 ? "far left" : k === n - 1 ? "far right" : k < (n - 1) / 2 ? "left of centre" : k > (n - 1) / 2 ? "right of centre" : "in the middle");
+    const parts = pl.map((p, k) => `${PROP_COLOURS[p.i % PROP_COLOURS.length][0]} = the ${LIB.PROPS[objs[p.i].id]?.noun || "prop"} (${where(k)})`);
+    return `Zones colours, one per prop: ${parts.join(", ")}. Your prompt names each one ("the red prop is ...").`;
+  }
+  // one line per different note; props that share a note share its line ("The pliers and the scissors: ...")
+  const byNote = new Map();
+  for (const o of objs) {
+    const z = LIB.PROPS[o.id]?.zones, noun = LIB.PROPS[o.id]?.noun || "prop";
+    if (!z) continue;
+    if (!byNote.has(z)) byNote.set(z, []);
+    if (!byNote.get(z).includes(noun)) byNote.get(z).push(noun);
+  }
+  const notes = [...byNote.entries()];
+  if (notes.length <= 1) return notes[0]?.[0] || "";
+  let example = "";
+  const lines = notes.map(([z, nouns]) => {
+    const m = z.match(/\s*Your prompt names[^]*$/);
+    if (m && !example) example = m[0].trim();
+    const body = (m ? z.slice(0, m.index) : z).replace(/^\s*Zones colou?rs?:\s*/i, "").trim();
+    const who = nouns.map((x) => "the " + x);
+    return `${who.length > 1 ? who.slice(0, -1).join(", ") + " and " + who[who.length - 1] : who[0]}: ${body}`.replace(/^the/, "The");
+  });
+  return lines.join("\n") + (example ? "\n" + example : "");
 }

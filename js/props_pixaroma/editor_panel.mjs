@@ -6,11 +6,28 @@ import { selObj } from "./actions.mjs";
 import { propInfo } from "./browser.mjs";
 import { addMine } from "./mypresets.mjs";
 import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
+import { isPlural } from "./words.mjs";
+import { placeObject, dependents } from "./scene.mjs";
 
 const near = (a, b) => (typeof a === "number" && typeof b === "number" ? Math.abs(a - b) < 1e-6 : a === b);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 function fmt(r, v) { return r.int ? String(Math.round(v)) : (Math.abs(v) < 1 ? v.toFixed(3).replace(/0+$/, "").replace(/\.$/, "") : v.toFixed(2)); }
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+// The prompt-text fold, remembered per browser (a viewer convenience: localStorage may be blocked, then it stays folded)
+const TEXTS_KEY = "pixaroma.props.textsOpen";
+let _textsOpen = null;
+function textsOpen(set) {
+  if (set !== undefined) {
+    _textsOpen = !!set;
+    try { localStorage.setItem(TEXTS_KEY, _textsOpen ? "1" : "0"); } catch (_e) { /* blocked: this session only */ }
+    return _textsOpen;
+  }
+  if (_textsOpen === null) {
+    try { _textsOpen = localStorage.getItem(TEXTS_KEY) === "1"; } catch (_e) { _textsOpen = false; }
+  }
+  return _textsOpen;
+}
 
 /** The selected object's preset entry ({ name, v, mine? }), or the first. */
 export function currentPreset(E) {
@@ -252,14 +269,16 @@ export function renderPanel(E) {
 
   // where it stands (turn, size); the position is set by dragging it on the floor
   const xf = el("div", "pix-ppe-xf");
-  xf.appendChild(el("div", "pix-ppe-h", st.objects.length > 1 ? `Place this ${pr.noun} (${st.sel + 1} of ${st.objects.length})` : `Place the ${pr.noun}`));
+  xf.appendChild(el("div", "pix-ppe-h", st.objects.length > 1 ? `Place ${isPlural(pr.noun) ? "these" : "this"} ${pr.noun} (${st.sel + 1} of ${st.objects.length})` : `Place the ${pr.noun}`));
   const place = (k, label, min, max, step, val, f = (v) => v) => {
     const row = el("div", "pix-ppe-row"), lab = el("span", "l", label);
     const rg = el("input"); rg.type = "range"; rg.min = min; rg.max = max; rg.step = step; rg.value = val; rg.setAttribute("aria-label", label);
     const nm = el("input", "num"); nm.type = "text"; nm.value = String(Math.round(val * 100) / 100); nm.setAttribute("aria-label", `${label} value`);
     const put = (v, commit) => {
-      const s2 = JSON.parse(JSON.stringify(E.st)); s2.objects[s2.sel][k] = f(v);
-      if (commit) { liveDone(E); E.commit(E.settle(s2)); } else { liveFrom(E); E.live(s2); }
+      // placeObject: what stands on this prop turns / spreads with it, then it is settled
+      const s2 = JSON.parse(JSON.stringify(E.st));
+      placeObject(s2, s2.sel, { [k]: f(v) }, E.mine);
+      if (commit) { liveDone(E); E.commit(s2); } else { liveFrom(E); E.live(s2); }
     };
     rg.addEventListener("input", () => { nm.value = String(Math.round(+rg.value * 100) / 100); put(+rg.value, false); });
     rg.addEventListener("change", () => put(+rg.value, true));
@@ -271,16 +290,50 @@ export function renderPanel(E) {
   };
   place("turn", "Turn (degrees)", 0, 360, 1, o.turn);
   place("scale", "Size", 0.25, 4, 0.01, o.scale);
+  // what it stands on: the floor, or the top of another prop (not one that stands on it)
+  if (st.objects.length > 1) {
+    const deps = dependents(st, st.sel), cur = st.objects[st.sel].on ?? -1;
+    const names = st.objects.map((x) => propInfo(x.id)?.name || LIB.PROPS[x.id]?.noun || x.id);
+    const label = (j) => (names.filter((n) => n === names[j]).length > 1 ? `${names[j]} ${names.slice(0, j + 1).filter((n) => n === names[j]).length}` : names[j]);
+    const row = el("div", "pix-ppe-row choice"), lab = el("span", "l", "Stands on");
+    lab.title = "Put it on the top of another prop, or back on the floor (you can also drag it onto another prop's top)";
+    const chips = el("div", "pix-ppe-chips"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Stands on");
+    const opts = [[-1, "Floor"], ...st.objects.map((_, j) => [j, label(j)]).filter(([j]) => j !== st.sel && !deps.has(j))];
+    for (const [j, txt] of opts) {
+      const c = el("button", "pix-ppe-chip" + (cur === j ? " on" : ""), txt); c.type = "button"; c.title = j < 0 ? "Stand it on the floor" : `Stand it on the ${txt.toLowerCase()}`;
+      c.addEventListener("click", () => {
+        if (cur === j) return;
+        const s2 = JSON.parse(JSON.stringify(E.st)), sup = s2.objects[j];
+        // onto a prop: to the middle of its top; back to the floor: where it is (then pushed clear)
+        placeObject(s2, s2.sel, j < 0 ? { on: -1 } : { on: j, x: sup.x, z: sup.z }, E.mine);
+        E.commit(s2);
+        if (j >= 0 && (s2.objects[s2.sel].on ?? -1) < 0) E.toast("It did not fit on that top, so it stays on the floor.");
+      });
+      chips.appendChild(c);
+    }
+    row.append(lab, chips);
+    xf.appendChild(row);
+    requestAnimationFrame(() => layoutChips(chips));
+  }
   host.appendChild(xf);
 
-  // the prompt text it writes
-  const tx = el("div", "pix-ppe-texts");
-  tx.appendChild(el("div", "pix-ppe-h", "Prompt text it writes"));
+  // the prompt text it writes: FOLDED by default (the user 11-28: "the text for prompt takes a lot of space"); a click
+  // on the header opens it, and the choice is remembered in this browser
+  const open = textsOpen();
+  const tx = el("div", "pix-ppe-texts" + (open ? " open" : ""));
+  const fold = el("button", "pix-ppe-fold");
+  fold.type = "button";
+  fold.setAttribute("aria-expanded", String(open));
+  fold.title = open ? "Hide the prompt texts" : "Show the prompt texts the node writes (prop_text, camera_text, the zones colours)";
+  fold.append(el("span", "chev", "▸"), el("span", "t", "Prompt text it writes"), el("span", "s", open ? "Hide" : "Show"));
+  fold.addEventListener("click", () => { textsOpen(!textsOpen()); renderPanel(E); });
+  const body = el("div", "pix-ppe-tbody");
   const t1 = el("div", "pix-ppe-ro"), t2 = el("div", "pix-ppe-ro"), t3 = el("div", "pix-ppe-ro");
   t1.append(el("span", "k", "prop_text"), el("span", "v", ""));
   t2.append(el("span", "k", "camera_text"), el("span", "v", ""));
   t3.append(el("span", "k", "zones"), el("span", "v", ""));
-  tx.append(t1, t2, t3);
+  body.append(t1, t2, t3);
+  tx.append(fold, body);
   host.appendChild(tx);
   E.textEls = { prop: t1.querySelector(".v"), cam: t2.querySelector(".v"), zones: t3.querySelector(".v") };
   E.updateTexts();
