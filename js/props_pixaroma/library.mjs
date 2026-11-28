@@ -9338,6 +9338,41 @@ function motoMesh(P) {
   add(tagMesh(new THREE.CylinderGeometry(0.05, 0.045, 0.42, 24).rotateZ(Math.PI / 2 + 0.12).translate(-0.5, 0.34, 0.16), 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
+// HELICOPTER (11-28, a light helicopter at real size: a 2.6 m bubble cabin, a 3.8 m tail boom, a 10 m main rotor):
+// the cabin a teardrop (a scaled sphere, narrowed behind) with a glass canopy over its front (the same shape 1 mm out),
+// an engine cowling, the mast + hub + blades (2 or 4), a tapering tail boom with a fin, a stabiliser and a tail rotor,
+// two skids on cross tubes. Every part is CLOSED and ends inside the part it joins (the float_audit lesson); a hub has
+// a ring of vertices in its blades' mid-plane so the blades register on it
+const HELI_ZONES = 'Zones colours: red = the painted body, boom and fin, blue = the glass canopy, yellow = the rotors and mast, green = the skids.';
+const HELI_DEF = { blades: '2' };
+const HELI_PRESETS = [['Helicopter', {}], ['Helicopter, four blades', { blades: '4' }]];
+const HELI_TABS = [{ id: 'shape', name: 'Helicopter', rows: [{ k: 'blades', l: 'Main rotor', type: 'choice', opts: [['2', 'Two blades'], ['4', 'Four blades']] }] }];
+const heliWords = P => `A light helicopter standing on its skids: a rounded bubble cabin with a big glass canopy, a long thin tail boom with a fin and a small tail rotor, and a ${P.blades === '4' ? 'four' : 'two'}-blade main rotor on top.`;
+function heliMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = whV;
+  const rod = (a, b, r0, r1, zone) => { const d = b.clone().sub(a), L = d.length(), c = new THREE.CylinderGeometry(r1, r0, L, 16, Math.max(2, Math.ceil(L / 0.05)));
+    c.translate(0, L / 2, 0); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize())); c.translate(a.x, a.y, a.z); return add(tagMesh(c, zone)); };
+  // the cabin: a teardrop; the canopy = the same shape over the front + top, 1 mm out (no z-fight, within the audit's 2.5 mm)
+  const C = V3(0.3, 1.25, 0), drop = (geo, out) => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), s = 1 - 0.35 * Math.max(0, -x); p.setXYZ(i, C.x + x * 1.3 * out, C.y + p.getY(i) * 0.85 * s * out, p.getZ(i) * 0.75 * s * out); } geo.computeVertexNormals(); return geo; };
+  add(tagMesh(drop(new THREE.SphereGeometry(1, 48, 32), 1), 'cap'));
+  add(tagMesh(drop(new THREE.SphereGeometry(1, 48, 24, -1.25, 2.5, 0.15, 1.45).rotateZ(-0.35), 1.0008), 'glass'));
+  // (sfBox's y is its BOTTOM: placed by its centre, the fin stood 45 cm up off the boom and the cowling 9 cm off the cabin)
+  add(sfBox(1.0, 0.4, 0.7, -0.35, 1.78, 0, 'cap', 0.12));   // the engine cowling, sunk into the cabin's top
+  rod(V3(0.2, 1.95, 0), V3(0.2, 2.36, 0), 0.07, 0.06, 'label');   // the mast
+  add(tagMesh(new THREE.CylinderGeometry(0.14, 0.14, 0.16, 20, 8).translate(0.2, 2.38, 0), 'label'));   // the hub (a ring at y 2.38 = the blades' mid-plane)
+  for (let k = 0; k < (P.blades === '4' ? 2 : 1); k++) { const b = sfBox(10, 0.035, 0.27, 0, 0, 0, 'label', 0.012); b.geometry.translate(0, -0.0175, 0); b.rotation.y = 0.6 + k * Math.PI / 2; b.position.set(0.2, 2.38, 0); add(b); }
+  // the tail boom, tapering, from inside the cabin; the fin (leaning back from its base inside the boom), the stabiliser,
+  // the tail rotor
+  const BE = V3(-4.6, 1.45, 0); rod(V3(-0.6, 1.3, 0), BE, 0.25, 0.12, 'cap');
+  { const fin = sfBox(0.7, 1.0, 0.05, 0, 0, 0, 'cap', 0.02); fin.rotation.z = 0.35; fin.position.set(BE.x - 0.05, BE.y - 0.1, 0); add(fin); }
+  add(sfBox(0.3, 0.04, 1.1, BE.x + 0.5, BE.y - 0.02, 0, 'cap', 0.015));
+  const TR = V3(BE.x - 0.25, BE.y + 0.5, 0); add(tagMesh(new THREE.CylinderGeometry(0.06, 0.06, 0.24, 14, 8).rotateX(Math.PI / 2).translate(TR.x, TR.y, 0.12), 'label'));   // from z 0 (in the fin) out
+  { const tb = sfBox(1.4, 0.12, 0.02, 0, 0, 0, 'label', 0.006); tb.geometry.translate(0, -0.06, 0); tb.rotation.z = 0.9; tb.position.set(TR.x, TR.y, 0.15); add(tb); }
+  // the skids on cross tubes (from the skid's axis up into the cabin's belly)
+  for (const z of [-1, 1]) { const S0 = V3(-0.9, 0.06, z * 0.95), S1 = V3(1.15, 0.06, z * 0.95); rod(S0, S1, 0.04, 0.04, 'foot'); rod(S1, V3(1.45, 0.28, z * 0.95), 0.04, 0.04, 'foot');
+    for (const x of [-0.5, 0.85]) rod(V3(x, 0.06, z * 0.95), V3(x, 0.75, z * 0.4), 0.035, 0.035, 'foot'); }
+  return centreGroup(new THREE.Group().add(g));
+}
 function scooterMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, Rw = 0.1, xf = 0.42, xr = -0.36, yd = 0.085, Hb = P.h;
   const wheel = x => { const w = fdLathe([[0.0005, -0.012], [0.03, -0.012], [0.07, -0.016], [0.092, -0.014], [0.1, -0.006], [0.1, 0.006], [0.092, 0.014], [0.07, 0.016], [0.03, 0.012], [0.0005, 0.012]], 64); w.rotateX(Math.PI / 2); w.translate(x, Rw, 0); add(tagMesh(w, 'foot'));
@@ -22110,6 +22145,7 @@ const PROPS = {
   suitcase: mkShape('suitcase', SC_DEF2, SC_PRESETS2, SC_TABS2, suitcaseMesh, meshExtent(suitcaseMesh), suitcaseWords, () => false, WHEEL_ZONES),
   scooter: mkShape('kick scooter', KS_DEF, KS_PRESETS, KS_TABS, scooterMesh, meshExtent(scooterMesh), scooterWords, () => false, WHEEL_ZONES),
   moto: mkShape('motorcycle', MOTO_DEF, MOTO_PRESETS, MOTO_TABS, motoMesh, meshExtent(motoMesh), motoWords, () => false, MOTO_ZONES),
+  heli: mkShape('helicopter', HELI_DEF, HELI_PRESETS, HELI_TABS, heliMesh, meshExtent(heliMesh), heliWords, () => false, HELI_ZONES),
   cart: mkShape('shopping cart', CART_DEF, CART_PRESETS, CART_TABS, cartMesh, meshExtent(cartMesh), cartWords, () => false, WHEEL_ZONES),
   tent: mkShape('tent', TENT_DEF, TENT_PRESETS, TENT_TABS, tentMesh, meshExtent(tentMesh), tentWords, () => false, CAMP_ZONES),
   campfire: mkShape('campfire', FIRE_DEF, FIRE_PRESETS, FIRE_TABS, campfireMesh, meshExtent(campfireMesh), fireWords, () => false, CAMP_ZONES),
@@ -22516,6 +22552,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   bison: 'bison buffalo american bison hump shaggy horns beard prairie plains wild west wildlife cattle figurine',
   roses: 'rose roses flower flowers bouquet vase bud vase red rose valentine romantic bloom petals long stem gift',
   moto: 'motorcycle motorbike bike motor cafe racer cafe roadster vehicle ride biker chrome engine wheels',
+  heli: 'helicopter chopper heli rotor blades aircraft flying vehicle skids cockpit rescue pilot sky',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -22651,7 +22688,7 @@ const CATS = [
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
     ['canyon', 'Canyon', 'test'], ['corridor', 'Corridor', 'test'], ['ftower', 'Tower', 'test'], ['plateau', 'Plateau', 'test']] },
   { id: 'wheels', grp: 'story', name: 'Wheels & travel', note: 'Bicycle, suitcase, kick scooter and shopping cart at real sizes.', props: [
-    ['bicycle', 'Bicycle', 'live'], ['suitcase', 'Suitcase', 'live'], ['scooter', 'Kick scooter', 'live'], ['moto', 'Motorcycle', 'live'], ['cart', 'Shopping cart', 'live']] },
+    ['bicycle', 'Bicycle', 'live'], ['suitcase', 'Suitcase', 'live'], ['scooter', 'Kick scooter', 'live'], ['moto', 'Motorcycle', 'live'], ['heli', 'Helicopter', 'live'], ['cart', 'Shopping cart', 'live']] },
   { id: 'camping', grp: 'story', name: 'Camping', note: 'Tent, campfire, sleeping bag, camp chair and hiking backpack at real sizes.', props: [
     ['tent', 'Tent', 'live'], ['campfire', 'Campfire', 'live'], ['sleepingbag', 'Sleeping bag', 'live'], ['campchair', 'Camp chair', 'live'], ['backpack', 'Backpack', 'live'], ['compass', 'Compass', 'live']] },
   { id: 'sport', grp: 'story', name: 'Sports gear', note: 'Rackets, baseball bat, golf club, bike helmet and yoga mat at real sizes, lying as they would.', props: [
