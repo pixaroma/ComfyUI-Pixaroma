@@ -11039,6 +11039,39 @@ function cataMesh() {
   const ra = P0.clone().addScaledVector(d, 0.6); tube([0, 0.83, -1.2], [ra.x, ra.y, ra.z], 0.015, 'liquid');   // the rope from the drum's top to the arm
   return centreGroup(new THREE.Group().add(g));
 }
+// COVERED WAGON (REAL size, a pioneer wagon 1.9 m wide, 2.6 m tall, 4.4 m long with its tongue, the tongue toward +z):
+// a wooden bed 1.4 x 0.5 x 3.2 m on bolsters over the axles, spoked wheels (front 1.0 m, rear 1.3 m across), a canvas
+// bonnet (an elliptical band extruded along the bed, open at both ends) with five bows over it, a driver's seat just
+// inside the front, the tongue with a crossbar, a water barrel on a shelf on the right side
+const WAG_ZONES = 'Zones colours: red = the canvas cover, yellow = the bows and the seat, green = the wheels and axles, blue = the wagon bed and bolsters, purple = the tongue, the barrel and its shelf.';
+const WAG_DEF = {};
+const WAG_PRESETS = [['Covered wagon', {}]];
+const WAG_TABS = [{ id: 'shape', name: 'Covered wagon', rows: [] }];
+const wagWords = () => 'An old pioneer covered wagon: a wooden bed on big spoked wheels, a white canvas cover stretched over bows, a driver\'s seat, a wooden tongue at the front and a water barrel on the side.';
+function wagMesh() {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, yb = 0.95, yt = 1.45;   // the bed's bottom and top
+  const xc = (r, len, x, y, z, zone, hs) => add(tagMesh(new THREE.CylinderGeometry(r, r, len, 16, hs || 1).rotateZ(Math.PI / 2).translate(x, y, z), zone));   // along x
+  const wheel = (R, z) => { for (const s of [-1, 1]) { const x = s * 0.85, w = [new THREE.TorusGeometry(R - 0.045, 0.045, 8, 56).rotateY(Math.PI / 2).translate(x, R, z),   // the rim, its outside on the floor
+      new THREE.CylinderGeometry(0.1, 0.1, 0.22, 16).rotateZ(Math.PI / 2).translate(x, R, z)];   // the hub
+    for (let k = 0; k < 12; k++) { const a = 2 * Math.PI * k / 12, rc = 0.07 + (R - 0.13) / 2; w.push(new THREE.BoxGeometry(0.03, R - 0.13, 0.05).rotateX(a).translate(x, R + rc * Math.cos(a), z + rc * Math.sin(a))); }   // the spokes, from inside the hub into the rim
+    add(tagMesh(tcMerge(w), 'foot')); }
+    xc(0.05, 1.9, 0, R, z, 'foot', 40); };   // the axle, through both hubs and the bolster
+  wheel(0.5, 1.1); wheel(0.65, -1.1);
+  add(sfBox(1.3, yb + 0.02 - 0.48, 0.16, 0, 0.48, 1.1, 'glass', 0.01)); add(sfBox(1.3, yb + 0.02 - 0.63, 0.16, 0, 0.63, -1.1, 'glass', 0.01));   // the bolsters, from the axles into the bed
+  add(sfBox(1.4, yt - yb, 3.2, 0, yb, 0, 'glass', 0.02));   // the bed
+  const band = (ro, ri) => { const s = new THREE.Shape(); s.absellipse(0, 0, ro[0], ro[1], 0, Math.PI, false); s.absellipse(0, 0, ri[0], ri[1], Math.PI, 0, true); return s; };
+  add(tagMesh(new THREE.ExtrudeGeometry(band([0.69, 1.15], [0.67, 1.13]), { depth: 3.0, bevelEnabled: false, curveSegments: 40 }).translate(0, yt - 0.02, -1.5), 'cap'));   // the canvas, 1.15 m high, its edges 2 cm into the bed's top, open at both ends
+  const bw = []; for (const z of [-1.4, -0.7, 0, 0.7, 1.4]) bw.push(new THREE.ExtrudeGeometry(band([0.71, 1.17], [0.675, 1.135]), { depth: 0.05, bevelEnabled: false, curveSegments: 40 }).translate(0, yt - 0.02, z - 0.025));   // the bows, 2 cm proud of the canvas, 5 mm under it inside
+  add(tagMesh(tcMerge(bw), 'label'));
+  add(sfBox(1.2, 0.08, 0.35, 0, yt + 0.28, 1.3, 'label', 0.01)); add(sfBox(1.2, 0.3, 0.05, 0, yt + 0.36, 1.13, 'label', 0.01));   // the driver's seat and its back (inside the front of the cover)
+  for (const s of [-1, 1]) add(sfBox(0.06, 0.3, 0.06, s * 0.5, yt - 0.01, 1.3, 'label', 0.005));   // the seat's legs, from the bed's top
+  const tq = new THREE.Vector3(0, -0.05, 1.8).normalize();
+  add(tagMesh(new THREE.CylinderGeometry(0.05, 0.05, 1.82, 12).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), tq)).translate(0, 0.5 - 0.025, 1.1 + 0.9), 'liquid'));   // the tongue, from the front axle forward
+  xc(0.04, 0.9, 0, 0.45, 2.85, 'liquid', 20);   // its crossbar at the end (a ring at its middle sits inside the tongue)
+  add(sfBox(0.3, 0.04, 0.55, 0.84, yb + 0.02, 0.1, 'liquid', 0.005));   // the barrel's shelf, 1 cm into the bed's side
+  add(tagMesh(new THREE.LatheGeometry([[0.001, 0], [0.17, 0], [0.2, 0.22], [0.17, 0.44], [0.001, 0.44]].map(([r, y]) => new THREE.Vector2(r, y)), 24).translate(0.89, yb + 0.055, 0.1), 'liquid'));   // the water barrel on it, against the bed
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -24012,6 +24045,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  wagon: mkShape('wagon', WAG_DEF, WAG_PRESETS, WAG_TABS, wagMesh, meshExtent(wagMesh), wagWords, () => false, WAG_ZONES),
   catapult: mkShape('catapult', CATA_DEF, CATA_PRESETS, CATA_TABS, cataMesh, meshExtent(cataMesh), cataWords, () => false, CATA_ZONES),
   arcade: mkShape('arcade', ARC_DEF, ARC_PRESETS, ARC_TABS, arcMesh, meshExtent(arcMesh), arcWords, () => false, ARC_ZONES),
   jukebox: mkShape('jukebox', JUKE_DEF, JUKE_PRESETS, JUKE_TABS, jukeMesh, meshExtent(jukeMesh), jukeWords, () => false, JUKE_ZONES),
@@ -24469,6 +24503,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  wagon: 'wagon covered wagon prairie schooner pioneer cart western wild west carriage old canvas',
   catapult: 'catapult mangonel trebuchet siege engine medieval war machine castle siege wooden onager',
   arcade: 'arcade cabinet arcade machine video game retro game coin-op joystick pinball 80s gaming',
   jukebox: 'jukebox juke box music machine retro diner records vintage 1950s wurlitzer coin',
@@ -24635,7 +24670,7 @@ const CATS = [
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
     ['canyon', 'Canyon', 'test'], ['corridor', 'Corridor', 'test'], ['ftower', 'Tower', 'test'], ['plateau', 'Plateau', 'test']] },
   { id: 'wheels', grp: 'story', name: 'Wheels & travel', note: 'Bicycle, suitcase, kick scooter, motorcycle, cars, vans, a bus, a fire truck, building-site machines, a helicopter and a shopping cart at real sizes.', props: [
-    ['bicycle', 'Bicycle', 'live'], ['suitcase', 'Suitcase', 'live'], ['scooter', 'Kick scooter', 'live'], ['moto', 'Motorcycle', 'live'], ['car', 'Car', 'live'], ['trailer', 'Trailer', 'live'], ['excavator', 'Excavator', 'live'], ['bulldozer', 'Bulldozer', 'live'], ['crane', 'Tower crane', 'live'], ['heli', 'Helicopter', 'live'], ['cart', 'Shopping cart', 'live']] },
+    ['bicycle', 'Bicycle', 'live'], ['suitcase', 'Suitcase', 'live'], ['scooter', 'Kick scooter', 'live'], ['moto', 'Motorcycle', 'live'], ['car', 'Car', 'live'], ['trailer', 'Trailer', 'live'], ['excavator', 'Excavator', 'live'], ['bulldozer', 'Bulldozer', 'live'], ['crane', 'Tower crane', 'live'], ['heli', 'Helicopter', 'live'], ['cart', 'Shopping cart', 'live'], ['wagon', 'Covered wagon', 'live']] },
   { id: 'camping', grp: 'story', name: 'Camping', note: 'Tent, campfire, sleeping bag, camp chair and hiking backpack at real sizes.', props: [
     ['tent', 'Tent', 'live'], ['campfire', 'Campfire', 'live'], ['sleepingbag', 'Sleeping bag', 'live'], ['campchair', 'Camp chair', 'live'], ['backpack', 'Backpack', 'live'], ['compass', 'Compass', 'live'], ['tipi', 'Tipi', 'live']] },
   { id: 'sport', grp: 'story', name: 'Sports gear', note: 'Rackets, baseball bat, golf club, bike helmet and yoga mat at real sizes, lying as they would.', props: [
