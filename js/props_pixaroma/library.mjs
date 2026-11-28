@@ -11540,14 +11540,17 @@ const PTR_PRESETS = [['Protractor', {}], ['Small protractor', { size: 0.1 }], ['
 const PTR_TABS = [{ id: 'shape', name: 'Protractor', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['half', '180 degrees'], ['full', '360 degrees']] }, srow('size', 'Size', 0.08, 0.3, 0.01)] }];
 const protractorWords = P => `A clear plastic ${P.kind === 'full' ? 'full-circle 360-degree' : 'half-circle 180-degree'} protractor ${Math.round(P.size * 100)} cm across, degree marks along its edge.`;
 function protractorMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, full = P.kind === 'full', R = P.size / 2, t = 0.002, ri = 0.6 * R, s = new THREE.Shape(), mk = [];
+  // the half kind's window sits 12 mm up while the marks scale: it shrinks to leave 1 mm of plate under the inner row's
+  // 90-degree mark (at sizes under 0.16 the marks hung over it, r100)
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, full = P.kind === 'full', R = P.size / 2, t = 0.002, sc = Math.min(1, R / 0.075), s = new THREE.Shape(), mk = [];
+  const ri = full ? 0.6 * R : Math.min(0.6 * R, R - 0.0012 - 0.017 * sc - 0.012 - 0.001);
   if (full) { s.absarc(0, 0, R, 0, 2 * Math.PI, false); const yb = 0.006, a0 = Math.asin(yb / ri), xb = Math.sqrt(ri * ri - yb * yb);   // a ring, a 12 mm bar across its window
     for (const sy of [1, -1]) { const h = new THREE.Path(); h.moveTo(-xb, sy * yb); h.lineTo(xb, sy * yb); h.absarc(0, 0, ri, sy > 0 ? a0 : -a0, sy > 0 ? Math.PI - a0 : -Math.PI + a0, sy < 0); s.holes.push(h); } }
   else { const e = 0.002, hb = 0.01, yw = 0.012; s.moveTo(-R - e, -hb); s.lineTo(R + e, -hb); s.lineTo(R + e, 0); s.absarc(0, 0, R, 0, Math.PI, false); s.lineTo(-R - e, 0); s.lineTo(-R - e, -hb);   // the half plate on a 1 cm base strip
     const h = new THREE.Path(); h.moveTo(ri, yw); h.absarc(0, yw, ri, 0, Math.PI, false); h.lineTo(ri, yw); s.holes.push(h); }   // the half-round window, 12 mm above the baseline
   add(tagMesh(new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false, curveSegments: 64 }).rotateX(-Math.PI / 2), 'cap'));
   const tick = (a, r0, len, w = 0.0004) => mk.push(new THREE.BoxGeometry(len, 0.0004, w).rotateY(a).translate((r0 + len / 2) * Math.cos(a), t + 0.0001, -(r0 + len / 2) * Math.sin(a)));
-  const n = full ? 360 : 180, sc = Math.min(1, R / 0.075);
+  const n = full ? 360 : 180;
   for (let d = 0; d <= n - (full ? 1 : 0); d++) { const a = d * Math.PI / 180, len = (d % 10 === 0 ? 0.007 : d % 5 === 0 ? 0.0045 : 0.0028) * sc; tick(a, R - 0.0012 - len, len);   // the outer scale
     if (d % 10 === 0) tick(a, R - 0.0012 - 0.017 * sc, 0.0025 * sc); }   // the inner row
   mk.push(new THREE.BoxGeometry(full ? 2 * ri + 0.004 : 2 * R, 0.0004, 0.0005).translate(0, t + 0.0001, 0));   // the baseline
