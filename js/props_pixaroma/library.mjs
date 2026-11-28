@@ -18512,6 +18512,39 @@ function scarfMesh(P) {
       g.add(chTube([b, m, e], 0.0021, 0.012, 'cap')); } }
   g.rotation.y = 0.3; return centreGroup(new THREE.Group().add(g));
 }
+// LOLLIPOP (a swirl lollipop: a candy disc 7 cm across, 1.2 cm thick, on an 11 cm white stick), lying on the floor:
+// the disc a lathe (outline out along the bottom, up the round edge, IN along the top: faces out), its spiral stripes
+// as vertex colours (red / yellow) AND a shallow groove along each stripe edge on both faces (so the swirl shows in
+// the grey view too); the stick enters the disc's middle and slopes to the floor
+const LOLLI_ZONES = 'Zones colours: red and yellow = the two colours of the candy swirl, blue = the stick.';
+const LOLLI_DEF = { count: 'one' };
+const LOLLI_PRESETS = [['Swirl lollipop', {}], ['Three lollipops', { count: 'three' }]];
+const LOLLI_TABS = [{ id: 'shape', name: 'Lollipop', rows: [{ k: 'count', l: 'Lollipops', type: 'choice', opts: [['one', 'One'], ['three', 'Three']] }] }];
+const lolliWords = P => `${P.count === 'three' ? 'Three big round swirl lollipops' : 'A big round swirl lollipop'} lying on a white stick, the flat candy disc striped in a colourful spiral.`;
+const LOLLI_GEO = {};
+function lolliOne() {
+  if (!LOLLI_GEO.disc) {
+    // dense (160 x 160): the stripes are ~4.5 mm wide, 60 profile points left ~3 per stripe and the swirl hardly showed
+    const prof = new THREE.SplineCurve([[0, 0], [0.03, 0], [0.034, 0.0012], [0.035, 0.006], [0.034, 0.0108], [0.03, 0.012], [0, 0.012]].map(([r, y]) => new THREE.Vector2(r, y))).getPoints(160);
+    prof[0].x = 0; prof[prof.length - 1].x = 0;
+    const g = new THREE.LatheGeometry(prof, 160), p = g.attributes.position, c = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z), th = Math.atan2(z, x);
+      // a 3-arm spiral: s runs 0..1 across each stripe pair; on the faces (fading out before the round edge) each
+      // stripe is a rounded ridge 1.1 mm high (thin 0.5 mm grooves did not show)
+      const s = ((th / (2 * Math.PI)) * 3 + r / 0.009) % 1, ss = s < 0 ? s + 1 : s, face = clamp((0.031 - r) / 0.003, 0, 1), dy = 0.0011 * face * Math.sin(Math.PI * ((2 * ss) % 1));
+      p.setY(i, y + (y > 0.006 ? dy : -dy)); const k = ss < 0.5 ? COL.cap : COL.label; c[i * 3] = k.r; c[i * 3 + 1] = k.g; c[i * 3 + 2] = k.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals(); LOLLI_GEO.disc = g; }
+  const grp = new THREE.Group(), d = tagMesh(LOLLI_GEO.disc.clone(), 'body'); grp.add(d);
+  const a = new THREE.Vector3(0, 0.006, 0), b = new THREE.Vector3(0.14, 0.0026, 0), st = new THREE.CylinderGeometry(0.0026, 0.0026, a.distanceTo(b), 14);
+  grp.add(tagMesh(lbAlong(st.translate(0, a.distanceTo(b) / 2, 0), a, b.clone().sub(a)), 'glass'));
+  return grp;
+}
+function lolliMesh(P) {
+  const g = new THREE.Group();
+  const lay = P.count === 'three' ? [[0, 0, 0], [-0.03, 0.085, 0.35], [0.02, -0.082, -0.3]] : [[0, 0, 0]];
+  for (const [x, z, ry] of lay) { const l = lolliOne(); l.position.set(x, 0, z); l.rotation.y = ry; g.add(l); }
+  g.rotation.y = 0.4; return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -18762,6 +18795,7 @@ const PROPS = {
   coral: Object.assign(mkShape('coral', CORAL_DEF, CORAL_PRESETS, CORAL_TABS, coralMesh, meshExtent(coralMesh), coralWords, () => false, CORAL_ZONES), { view: [30, 30] }),
   brain: Object.assign(mkShape('brain', BRAIN_DEF, BRAIN_PRESETS, BRAIN_TABS, brainMesh, meshExtent(brainMesh), brainWords, () => false, BRAIN_ZONES), { view: [40, 25] }),
   octopus: Object.assign(mkShape('octopus', OCTO_DEF, OCTO_PRESETS, OCTO_TABS, octoMesh, meshExtent(octoMesh), octoWords, () => false, OCTO_ZONES), { view: [25, 40] }),
+  lollipop: Object.assign(mkShape('lollipop', LOLLI_DEF, LOLLI_PRESETS, LOLLI_TABS, lolliMesh, meshExtent(lolliMesh), lolliWords, () => false, LOLLI_ZONES), { view: [20, 55] }),
   scarf: Object.assign(mkShape('scarf', SCARF_DEF, SCARF_PRESETS, SCARF_TABS, scarfMesh, meshExtent(scarfMesh), scarfWords, () => false, SCARF_ZONES), { view: [15, 45] }),
   mittens: Object.assign(mkShape('mittens', MITTEN_DEF, MITTEN_PRESETS, MITTEN_TABS, mittenMesh, meshExtent(mittenMesh), mittenWords, () => false, MITTEN_ZONES), { view: [10, 60] }),
   sock: Object.assign(mkShape('sock', SOCK_DEF, SOCK_PRESETS, SOCK_TABS, sockMesh, meshExtent(sockMesh), sockWords, () => false, SOCK_ZONES), { view: [20, 55] }),
@@ -19179,6 +19213,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   coral: 'coral corals reef brain coral staghorn branching sea ocean marine underwater aquarium',
   brain: 'brain brains human anatomy anatomical model science biology medical medicine mind thinking neuroscience organ cerebrum',
   octopus: 'octopus octopuses octopi tentacles tentacle sea creature animal ocean marine seafood suckers',
+  lollipop: 'lollipop lollipops lolly sucker candy sweets sweet swirl sugar dessert treat',
   scarf: 'scarf scarves muffler knitted knit wool winter clothing clothes fringe neck warm',
   mittens: 'mitten mittens glove gloves knitted knit wool winter clothing clothes pair hand warm',
   sock: 'sock socks pair knitted knit clothing clothes laundry wool cotton ankle crew knee high stocking',
@@ -19245,7 +19280,7 @@ const CATS = [
     ['burger', 'Burger', 'live'], ['hotdog', 'Hot dog', 'live'], ['pizza', 'Pizza', 'live'], ['sushi', 'Sushi', 'live'], ['eggs', 'Eggs', 'live'], ['cheese', 'Cheese', 'live'],
     ['strawberry', 'Strawberry', 'live'], ['cherries', 'Cherries', 'live'], ['grapes', 'Grapes', 'live'], ['veggies', 'Vegetables', 'live'], ['watermelon', 'Watermelon', 'live'], ['pineapple', 'Pineapple', 'live'], ['stonefruit', 'Peaches, apricots, plums', 'live'], ['sandwich', 'Sandwich', 'live'], ['garlic', 'Garlic', 'live'], ['coconut', 'Coconut', 'live']] },
   { id: 'sweets', grp: 'home', name: 'Sweets & cakes', note: 'Layer cake, cupcake, donut, ice cream cone and macarons at real sizes.', props: [
-    ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live'], ['chocolate', 'Chocolate bar', 'live'], ['cookie', 'Cookie', 'live']] },
+    ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live'], ['chocolate', 'Chocolate bar', 'live'], ['cookie', 'Cookie', 'live'], ['lollipop', 'Lollipop', 'live']] },
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
     ['sunglasses', 'Sunglasses', 'live'], ['watch', 'Wristwatch', 'live'], ['rainumbrella', 'Umbrella', 'live'], ['cap', 'Cap', 'live'], ['bag', 'Bag', 'live'],
     ['wallet', 'Wallet', 'live'], ['keys', 'Keys', 'live'], ['belt', 'Belt', 'live'], ['sneaker', 'Sneaker', 'live'], ['boot', 'Boot', 'live'], ['jewellery', 'Jewellery', 'live'], ['coins', 'Coins', 'live'], ['tshirt', 'Folded T-shirt', 'live'], ['sock', 'Socks', 'live'], ['mittens', 'Mittens', 'live'], ['scarf', 'Scarf', 'live']] },
