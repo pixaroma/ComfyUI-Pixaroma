@@ -10283,8 +10283,10 @@ function wmillMesh() {
   add(tagMesh(new THREE.CylinderGeometry(0.3, 0.3, 1.2, 16).rotateX(Math.PI / 2).translate(0, hy, 2.9), 'foot'));   // the windshaft, from inside the cap
   add(tagMesh(new THREE.CylinderGeometry(0.6, 0.6, 0.5, 20).rotateX(Math.PI / 2).translate(0, hy, hz), 'foot'));   // the hub (z 3.5 .. 4.0, the shaft's end inside it)
   const sail = [], rod = (a, b, rr) => { const d = b.clone().sub(a); sail.push(new THREE.CylinderGeometry(rr, rr, d.length(), 6).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)); };
-  for (let k = 0; k < 4; k++) { const ph = Math.PI / 4 + k * Math.PI / 2, u = [Math.cos(ph), Math.sin(ph)], v = [-Math.sin(ph), Math.cos(ph)], z = hz + 0.3, w = 1.8, P2 = (rr, o) => V3(u[0] * rr + v[0] * o, hy + u[1] * rr + v[1] * o, z);
-    rod(V3(0, hy, hz), P2(9.5, 0), 0.14);   // the stock, from the hub's centre
+  // the sails' plane at z 3.95, inside the hub (z 3.5 .. 4.0); the stock IN that plane (r77: run from the hub's centre
+  // at z 3.75 to a tip at 4.05 it slanted, and the first four cross bars floated 1-6 cm in front of it)
+  for (let k = 0; k < 4; k++) { const ph = Math.PI / 4 + k * Math.PI / 2, u = [Math.cos(ph), Math.sin(ph)], v = [-Math.sin(ph), Math.cos(ph)], z = hz + 0.2, w = 1.8, P2 = (rr, o) => V3(u[0] * rr + v[0] * o, hy + u[1] * rr + v[1] * o, z);
+    rod(V3(0, hy, z), P2(9.5, 0), 0.14);   // the stock, from the hub's centre
     rod(P2(1.8, w), P2(9.5, w), 0.06);   // the outer rail
     for (let rr = 1.8; rr <= 9.51; rr += 0.55) rod(P2(rr, 0), P2(rr, w), 0.04); }   // cross bars, each from inside the stock to the rail
   add(tagMesh(tcMerge(sail), 'label'));
