@@ -19009,6 +19009,64 @@ function eleMesh(P) {
   g.add(b, tagMesh(G.eyes.clone(), 'cap')); for (const pts of G.tusks) g.add(gaTube(pts, t => 0.0036 * (1 - 0.75 * t), 12, COL.label, 24));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
+// LOBSTER (facing +z like the crab, ~34 cm to the claw tips): a long carapace (the welded icosphere, narrower at the
+// front) with a pointed rostrum; the tail six overlapping segments curving down to a fan of five paddles on the floor;
+// two big claws (the crab's arm + palm + fingers, longer); eight thin legs in three parts, the tips on the floor; two
+// long antennae sweeping back; eyes on stalks
+const LOB_ZONES = 'Zones colours: blue = the shell and tail, red = the claws, yellow = the legs and antennae, green = the eyes.';
+const LOB_DEF = { claws: 'forward' };
+const LOB_PRESETS = [['Lobster', {}], ['Lobster, claws raised', { claws: 'up' }]];
+const LOB_TABS = [{ id: 'shape', name: 'Lobster', rows: [{ k: 'claws', l: 'Claws', type: 'choice', opts: [['forward', 'Held forward'], ['up', 'Raised up']] }] }];
+const lobWords = P => `A lobster ${P.claws === 'up' ? 'with its two big claws raised high and open' : 'with its two big claws held forward'}: a long smooth shell with a pointed snout, a segmented tail ending in a fan, eight thin legs and two long antennae sweeping back.`;
+const LOB_GEO = {};
+function lobShell() {
+  if (LOB_GEO.shell) return LOB_GEO.shell;
+  const U = brainSphere(), n = U.pos.length / 3, P = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const x = U.pos[i * 3], y = U.pos[i * 3 + 1], z = U.pos[i * 3 + 2];
+    P[i * 3] = 0.022 * x * (1 - 0.3 * Math.max(0, z)); P[i * 3 + 1] = (y >= 0 ? 0.02 * y : 0.013 * y) * (1 - 0.15 * Math.max(0, z)); P[i * 3 + 2] = 0.045 * z; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(U.idx.slice()); g.computeVertexNormals();
+  return (LOB_GEO.shell = g);
+}
+function lobsterMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = (x, y, z) => new THREE.Vector3(x, y, z), Y0 = 0.026, knobs = [], cknobs = [], tail = [], up = P.claws === 'up';
+  const shell = add(tagMesh(lobShell().clone(), 'glass')); shell.position.set(0, Y0, 0.02);
+  const ros = new THREE.ConeGeometry(0.0042, 0.03, 12); lbAlong(ros.translate(0, 0.015, 0), V3(0, Y0 + 0.007, 0.056), V3(0, 0.12, 1)); tail.push(ros);   // the rostrum
+  // the tail: six WIDE segments overlapping like roof tiles, curving down (narrow balls 17 mm apart read as beads),
+  // then the fan on the floor
+  for (let k = 0; k < 6; k++) { const s = new THREE.SphereGeometry(1, 28, 18); s.scale(0.021 * (1 - 0.045 * k), 0.0128 * (1 - 0.05 * k), 0.0115); s.translate(0, Y0 - 0.002 - 0.0026 * k, -0.026 - 0.0135 * k); tail.push(s); }
+  const fb = V3(0, Y0 - 0.017, -0.1);
+  [-0.55, -0.27, 0, 0.27, 0.55].forEach(a => { const d = V3(Math.sin(a), -0.25, -Math.cos(a)).normalize(), c = fb.clone().addScaledVector(d, 0.016), s = new THREE.SphereGeometry(1, 20, 12);
+    // each paddle's LOWEST point on the floor (tilted, it dipped 2 mm under and lifted the legs off the floor)
+    s.scale(0.0085, 0.0022, 0.016); s.rotateX(0.25); s.rotateY(a); s.translate(c.x, c.y, c.z); s.computeBoundingBox(); s.translate(0, 0.0002 - s.boundingBox.min.y, 0); tail.push(s); });
+  add(tagMesh(tcMerge(tail), 'glass'));
+  const limb = (J, r0, r1, col, kl) => { const pts = [], L = J.length - 1;
+    for (let s = 0; s < L; s++) for (let k = 0; k < 6; k++) pts.push(J[s].clone().lerp(J[s + 1], k / 6));
+    pts.push(J[L].clone()); add(gaTube(pts, t => r0 + (r1 - r0) * t, 12, col, pts.length * 3));
+    for (let s = 1; s < L; s++) { const kb = new THREE.SphereGeometry(1.08 * (r0 + (r1 - r0) * s / L), 12, 9); kb.translate(J[s].x, J[s].y, J[s].z); kl.push(kb); } };
+  for (const sx of [-1, 1]) {
+    // four thin walking legs under the carapace, the front ones reaching forward, the back ones back
+    [0.044, 0.03, 0.016, 0.002].forEach(zk => { const dz = (zk - 0.023) * 0.9;
+      limb([V3(sx * 0.012, Y0 - 0.006, zk), V3(sx * 0.042, Y0 + 0.008, zk + dz * 0.4), V3(sx * 0.058, Y0 - 0.004, zk + dz * 0.8), V3(sx * 0.066, 0.0009, zk + dz)], 0.0032, 0.0012, COL.label, knobs); });
+    // the claw: shoulder, elbow, wrist, then a long palm and two fingers along the claw's axis
+    const sh = V3(sx * 0.008, Y0 - 0.003, 0.05), el = up ? V3(sx * 0.044, Y0 + 0.03, 0.074) : V3(sx * 0.04, Y0 + 0.004, 0.084), wr = up ? V3(sx * 0.048, Y0 + 0.06, 0.088) : V3(sx * 0.042, Y0 + 0.002, 0.11);
+    limb([sh, el, wr], 0.0078, 0.0084, COL.cap, cknobs);
+    const ax = (up ? V3(-sx * 0.2, 0.75, 0.62) : V3(-sx * 0.18, 0.02, 1)).normalize(), side = V3(0, 1, 0).cross(ax).normalize(), upv = ax.clone().cross(side).normalize();
+    const pc = wr.clone().addScaledVector(ax, 0.026), palm = new THREE.SphereGeometry(1, 24, 16); palm.scale(0.017, 0.0128, 0.033);
+    palm.applyMatrix4(new THREE.Matrix4().makeBasis(side, upv, ax)); palm.translate(pc.x, pc.y, pc.z); add(tagMesh(palm, 'cap'));
+    const finger = (base, dir, bend) => { const pts = []; for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push(base.clone().addScaledVector(dir, 0.042 * t).addScaledVector(bend, 0.006 * t * t)); }
+      add(gaTube(pts, t => 0.0072 * (1 - t) + 0.0007, 12, COL.cap, 30)); };
+    const tip0 = pc.clone().addScaledVector(ax, 0.018).addScaledVector(upv, -0.005), tip1 = pc.clone().addScaledVector(ax, 0.018).addScaledVector(upv, 0.0055);
+    finger(tip0, ax.clone().addScaledVector(upv, -0.04).normalize(), upv); finger(tip1, ax.clone().addScaledVector(upv, up ? 0.4 : 0.25).normalize(), upv.clone().negate());
+    // a long antenna sweeping out and back, and an eye on a stalk
+    const ant = [[0.004, 0.006, 0.058], [0.02, 0.013, 0.105], [0.05, 0.02, 0.128], [0.09, 0.024, 0.112], [0.122, 0.02, 0.064], [0.14, 0.013, 0.0]].map(([x, y, z]) => V3(sx * x, Y0 + y, z));
+    add(gaTube(ant, t => 0.0019 * (1 - t) + 0.0004, 8, COL.label, 60));
+    const eb = V3(sx * 0.005, Y0 + 0.006, 0.055), et = V3(sx * 0.01, Y0 + 0.016, 0.064), st = new THREE.CylinderGeometry(0.0018, 0.0022, eb.distanceTo(et), 10);
+    lbAlong(st.translate(0, eb.distanceTo(et) / 2, 0), eb, et.clone().sub(eb)); add(tagMesh(st, 'foot'));
+    const eye = new THREE.SphereGeometry(0.003, 14, 10); eye.translate(et.x, et.y, et.z); add(tagMesh(eye, 'foot'));
+  }
+  add(tagMesh(tcMerge(knobs), 'label')); add(tagMesh(tcMerge(cknobs), 'cap'));
+  g.rotation.y = -0.6; return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -19328,6 +19386,7 @@ const PROPS = {
   octopus: Object.assign(mkShape('octopus', OCTO_DEF, OCTO_PRESETS, OCTO_TABS, octoMesh, meshExtent(octoMesh), octoWords, () => false, OCTO_ZONES), { view: [25, 40] }),
   hedgehog: Object.assign(mkShape('hedgehog', HEDGE_DEF, HEDGE_PRESETS, HEDGE_TABS, hedgeMesh, meshExtent(hedgeMesh), hedgeWords, () => false, HEDGE_ZONES), { view: [25, 25] }),
   pig: Object.assign(mkShape('pig', PIG_DEF, PIG_PRESETS, PIG_TABS, pigMesh, meshExtent(pigMesh), pigWords, () => false, PIG_ZONES), { view: [25, 20] }),
+  lobster: Object.assign(mkShape('lobster', LOB_DEF, LOB_PRESETS, LOB_TABS, lobsterMesh, meshExtent(lobsterMesh), lobWords, () => false, LOB_ZONES), { view: [30, 35] }),
   elephant: Object.assign(mkShape('elephant', ELE_DEF, ELE_PRESETS, ELE_TABS, eleMesh, meshExtent(eleMesh), eleWords, () => false, ELE_ZONES), { view: [30, 15] }),
   whale: Object.assign(mkShape('whale', WHALE_DEF, WHALE_PRESETS, WHALE_TABS, whaleMesh, meshExtent(whaleMesh), whaleWords, () => false, WHALE_ZONES), { view: [30, 25] }),
   fox: Object.assign(mkShape('fox', FOX_DEF, FOX_PRESETS, FOX_TABS, foxMesh, meshExtent(foxMesh), foxWords, () => false, FOX_ZONES), { view: [30, 15] }),
@@ -19757,6 +19816,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   octopus: 'octopus octopuses octopi tentacles tentacle sea creature animal ocean marine seafood suckers',
   hedgehog: 'hedgehog hedgehogs spines spiky prickly animal figurine garden woodland cute',
   sunflower: 'sunflower sunflowers flower flowers yellow plant potted garden summer seeds petals blossom bloom field',
+  lobster: 'lobster lobsters crayfish crawfish langoustine seafood shellfish crustacean claws sea ocean beach restaurant',
   elephant: 'elephant elephants trunk tusks ivory safari africa india zoo animal figurine statue good luck cute',
   whale: 'whale whales sea ocean animal toy figurine bath toy spout blue whale orca dolphin fish marine nursery cute',
   fox: 'fox foxes vixen cub animal figurine garden statue woodland forest bushy tail cute',
@@ -19925,7 +19985,7 @@ const CATS = [
   { id: 'playground', grp: 'story', name: 'Playground', note: 'A swing set on chains, a slide with a ladder, a seesaw, a sandbox with a castle, bucket and spade, and a spring rider horse.', props: [
     ['swingset', 'Swing set', 'live'], ['slide', 'Slide', 'live'], ['seesaw', 'Seesaw', 'live'], ['sandbox', 'Sandbox', 'live'], ['springrider', 'Spring rider', 'live']] },
   { id: 'beach', grp: 'story', name: 'Beach', note: 'A beach parasol in the sand, a striped deck chair, a surfboard, a sandcastle with a bucket and spade, and a lifeguard chair.', props: [
-    ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live'], ['coral', 'Coral', 'live'], ['crab', 'Crab', 'live'], ['driftwood', 'Driftwood', 'live'], ['whale', 'Whale', 'live']] },
+    ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live'], ['coral', 'Coral', 'live'], ['crab', 'Crab', 'live'], ['lobster', 'Lobster', 'live'], ['driftwood', 'Driftwood', 'live'], ['whale', 'Whale', 'live']] },
   { id: 'site', grp: 'story', name: 'Construction', note: 'A cement mixer, a mobile scaffold tower, a pallet of bricks, a concrete road barrier and a striped road barricade.', props: [
     ['mixer', 'Cement mixer', 'live'], ['scaffold', 'Scaffold tower', 'live'], ['brickpallet', 'Pallet of bricks', 'live'], ['barrier', 'Concrete barrier', 'live'], ['barricade', 'Road barricade', 'live']] },
   { id: 'rail', grp: 'story', name: 'Railway', note: 'A section of track, a semaphore signal, a buffer stop, a platform barrow and a level crossing barrier.', props: [
