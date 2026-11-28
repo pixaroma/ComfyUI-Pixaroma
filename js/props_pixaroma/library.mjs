@@ -19277,6 +19277,76 @@ function parrotMesh(P) {
   g.add(tagMesh(G.stand.clone(), 'cap'));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
+// LION (lying like a library lion, facing +x; a 25 cm figurine or a 75 cm garden statue): one field: the body low on
+// its belly, the front legs stretched forward with big paws, the hind legs folded at the sides (a haunch + a foot lying
+// forward on the floor), the head up with a broad muzzle, small round ears, a big MANE (ellipsoids with billow-noise
+// locks stretched along x so they stream back from the face) running down the chest, a long tail curled round on the
+// floor ending in a tuft. Coloured per vertex: the fur, the mane + tail tuft. Nose and eyes separate
+const LION_ZONES = 'Zones colours: yellow = the fur, red = the mane and the tail tuft, purple = the nose and eyes.';
+const LION_DEF = { size: 'figurine' };
+const LION_PRESETS = [['Lion lying down', {}], ['Lion garden statue', { size: 'statue' }]];
+const LION_TABS = [{ id: 'shape', name: 'Lion', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['figurine', 'Figurine (25 cm)'], ['statue', 'Garden statue (75 cm)']] }] }];
+const lionWords = P => `A ${P.size === 'statue' ? 'garden statue of a lion' : 'lion figurine'} lying down with its head up, like a library lion: a big shaggy mane, a broad muzzle, small round ears, its front paws stretched forward and a long tail with a tuft curled round on the ground.`;
+const LION_GEO = {};
+function lionGeo() {
+  if (LION_GEO.body) return LION_GEO;
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const tail = [[-0.066, 0.03, 0, 0.0056], [-0.088, 0.015, 0.006, 0.005], [-0.098, 0.0045, 0.026, 0.0046], [-0.09, 0.0035, 0.047, 0.0043], [-0.07, 0.0035, 0.058, 0.004]];
+  // the tail resampled to 22 short segments along a curve, joined by a PLAIN min (4 long capsules smooth-joined showed a
+  // knot at every joint); points 12 mm or more outside its tight box get the box distance (a lower bound, >= 12 mm)
+  const tcv = new THREE.CatmullRomCurve3(tail.map(p => V3(p[0], p[1], p[2]))), TL = [], lo3 = [Infinity, Infinity, Infinity], hi3 = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i <= 22; i++) { const s = i / 22 * (tail.length - 1), i0 = Math.min(tail.length - 2, Math.floor(s)), r = tail[i0][3] + (tail[i0 + 1][3] - tail[i0][3]) * (s - i0), p = tcv.getPoint(i / 22);
+    TL.push([p.x, p.y, p.z, r]); [p.x, p.y, p.z].forEach((v, a) => { lo3[a] = Math.min(lo3[a], v - r); hi3[a] = Math.max(hi3[a], v + r); }); }
+  const te = TL[22], tdir = V3(te[0] - TL[20][0], 0, te[2] - TL[20][2]).normalize(), tuftA = [te[0] - tdir.x * 0.002, 0.0074, te[2] - tdir.z * 0.002], tuftB = [te[0] + tdir.x * 0.012, 0.0062, te[2] + tdir.z * 0.012];
+  const tailD = (x, y, z) => { const q = [x, y, z].map((v, a) => Math.max(lo3[a] - v, 0, v - hi3[a])), out = Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2]);
+    if (out > 0.012) return out; let d = Infinity; for (let i = 1; i < TL.length; i++) d = Math.min(d, sdConeF(x, y, z, TL[i - 1], TL[i], TL[i - 1][3], TL[i][3])); return d; };
+  // speed (215 ms -> see the commit): a group whose tight box is 22 mm or more away gets the box distance minus its
+  // blends' and noise's allowance (still >= 15 mm), so no join near the skin sees the difference
+  const bxD = (x, y, z, b) => { const dx = Math.max(b[0] - x, 0, x - b[3]), dy = Math.max(b[1] - y, 0, y - b[4]), dz = Math.max(b[2] - z, 0, z - b[5]); return Math.sqrt(dx * dx + dy * dy + dz * dz); };
+  const LEGB = [0.038, -0.001, 0.0055, 0.136, 0.056, 0.034], FOOTB = [-0.06, -0.001, 0.025, 0.0155, 0.023, 0.049], HEADB = [0.068, 0.063, 0, 0.119, 0.1285, 0.026], MANEB = [0.046, 0.03, 0, 0.098, 0.131, 0.04];
+  const parts = (x, y, z, z0) => {
+    let fur = sdMin(sdEllF(x, y, z, 0.0, 0.04, 0, 0.07, 0.033, 0.033), sdEllF(x, y, z, 0.045, 0.048, 0, 0.034, 0.034, 0.031), 0.02);   // the body + chest
+    fur = sdMin(fur, sdEllF(x, y, z, -0.04, 0.036, 0.022, 0.032, 0.028, 0.017), 0.012);   // a haunch
+    const fb = bxD(x, y, z, FOOTB);   // the hind foot, lying forward
+    fur = sdMin(fur, fb > 0.022 ? fb - 0.004 : sdMin(sdConeF(x, y, z, [-0.05, 0.013, 0.035], [-0.006, 0.007, 0.038], 0.0095, 0.0072), sdEllF(x, y, z, 0.002, 0.007, 0.038, 0.013, 0.0075, 0.0105), 0.004), 0.008);
+    // a front leg: the upper arm down to the elbow ON the floor, the forearm lying flat forward (one straight cone from
+    // the shoulder read as a tube), a paw with four toes (small balls fused with a tight blend)
+    const lb = bxD(x, y, z, LEGB); let leg = lb - 0.004;
+    if (lb <= 0.022) { leg = sdMin(sdConeF(x, y, z, [0.062, 0.042, 0.019], [0.05, 0.0115, 0.022], 0.0132, 0.0112), sdConeF(x, y, z, [0.05, 0.0112, 0.022], [0.112, 0.0092, 0.021], 0.011, 0.0092), 0.006);
+      leg = sdMin(leg, sdEllF(x, y, z, 0.119, 0.0088, 0.021, 0.012, 0.0088, 0.0118), 0.004);
+      if (x > 0.11) for (const tz of [-0.0068, -0.0023, 0.0023, 0.0068]) leg = sdMin(leg, sdEllF(x, y, z, 0.1295, 0.0066, 0.021 + tz, 0.0056, 0.0064, 0.0034), 0.0018); }
+    fur = sdMin(fur, leg, 0.01);
+    // the head: skull, a broad muzzle (two whisker pads + a chin), small round ears
+    const hb = bxD(x, y, z, HEADB); let head = hb - 0.004;
+    if (hb <= 0.022) { head = sdMin(sdEllF(x, y, z, 0.09, 0.094, 0, 0.022, 0.022, 0.021), sdEllF(x, y, z, 0.107, 0.08, 0.0068, 0.012, 0.0098, 0.0098), 0.008);
+      head = sdMin(head, sdEllF(x, y, z, 0.101, 0.07, 0, 0.0095, 0.0068, 0.0088), 0.005);
+      head = sdMin(head, sdEllF(x, y, z, 0.086, 0.121, 0.021, 0.0055, 0.0075, 0.005), 0.003); }
+    // the mane: around the head and down the chest; locks = |noise| stretched along x (slope A x 95 x ~3 = 0.68)
+    const mb = bxD(x, y, z, MANEB); let mane = mb > 0.022 ? mb - 0.007 : sdMin(sdEllF(x, y, z, 0.072, 0.091, 0, 0.026, 0.04, 0.04), sdEllF(x, y, z, 0.07, 0.06, 0, 0.024, 0.03, 0.03), 0.012);
+    mane = Math.min(mane, sdConeF(x, y, z0, tuftA, tuftB, 0.0082, 0.0062));   // the tail's tuft: a full brush along the tail (tapering to 2.8 mm it read as a snake's head)
+    if (mane < 0.012 && mane > -0.012) mane -= 0.0026 * Math.abs(trNoise3(x * 60 + 5, y * 95, z0 * 95, 41));   // (a finer octave was below what the 2.1 mm grid shows)
+    return { fur: sdMin(fur, tailD(x, y, z0), 0.006), head, mane }; };
+  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(q.fur, q.mane, 0.008), q.head, 0.005), -y, 0.002); };
+  // grid 2.2 mm (the mane's locks are ~10 mm across, the toes 4.5 mm; at 1.6 mm the build took 260 ms, 1.9 mm 180 ms,
+  // 2.1 mm 150)
+  const body = sdNets(f, [-0.11, -0.004, -0.056], [0.144, 0.142, 0.076], 0.0022), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0), z0);
+    const k = q.mane < Math.min(q.fur, q.head) ? COL.cap : COL.label; col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const hc = V3(0.092, 0.099, 0), eyes = [-1, 1].map(s => { const e = V3(0.75, 0.22, 0.62 * s).normalize(); let a = 0, b = 0.04;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
+    const c = hc.clone().addScaledVector(e, a - 0.0017); return new THREE.SphereGeometry(0.0032, 12, 9).translate(c.x, c.y, c.z); });
+  // the nose: a broad flat pad on the muzzle's top front (a full ball read as stuck on), placed by the same walk
+  const nc = V3(0.104, 0.086, 0); let a = 0, b = 0.03; const nd = V3(1, 0.35, 0).normalize();
+  for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(nc.x + nd.x * m, nc.y + nd.y * m, nc.z) < 0) a = m; else b = m; }
+  const nose = new THREE.SphereGeometry(0.0062, 14, 10).scale(0.6, 0.62, 1.35).translate(nc.x + nd.x * (a - 0.0022), nc.y + nd.y * (a - 0.0022), 0);
+  return Object.assign(LION_GEO, { body, dots: tcMerge([...eyes, nose]) });
+}
+function lionMesh(P) {
+  const G = lionGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.dots.clone(), 'liquid')); g.rotation.y = -0.5; if (P.size === 'statue') g.scale.setScalar(3);
+  return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -19597,6 +19667,7 @@ const PROPS = {
   hedgehog: Object.assign(mkShape('hedgehog', HEDGE_DEF, HEDGE_PRESETS, HEDGE_TABS, hedgeMesh, meshExtent(hedgeMesh), hedgeWords, () => false, HEDGE_ZONES), { view: [25, 25] }),
   pig: Object.assign(mkShape('pig', PIG_DEF, PIG_PRESETS, PIG_TABS, pigMesh, meshExtent(pigMesh), pigWords, () => false, PIG_ZONES), { view: [25, 20] }),
   parrot: Object.assign(mkShape('parrot', PARROT_DEF, PARROT_PRESETS, PARROT_TABS, parrotMesh, meshExtent(parrotMesh), parrotWords, () => false, PARROT_ZONES), { view: [25, 10] }),
+  lion: Object.assign(mkShape('lion', LION_DEF, LION_PRESETS, LION_TABS, lionMesh, meshExtent(lionMesh), lionWords, () => false, LION_ZONES), { view: [30, 15] }),
   seahorse: Object.assign(mkShape('seahorse', HORSE_DEF, HORSE_PRESETS, HORSE_TABS, seahorseMesh, meshExtent(seahorseMesh), horseWords, () => false, HORSE_ZONES), { view: [25, 10] }),
   jellyfish: Object.assign(mkShape('jellyfish', JELLY_DEF, JELLY_PRESETS, JELLY_TABS, jellyMesh, meshExtent(jellyMesh), jellyWords, () => false, JELLY_ZONES), { view: [20, 15] }),
   shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
@@ -20032,6 +20103,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   hedgehog: 'hedgehog hedgehogs spines spiky prickly animal figurine garden woodland cute',
   sunflower: 'sunflower sunflowers flower flowers yellow plant potted garden summer seeds petals blossom bloom field',
   parrot: 'parrot parrots macaw cockatoo bird perch stand tropical pet pirate figurine',
+  lion: 'lion lions lioness king mane big cat wild animal safari africa library statue garden lying figurine',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -20161,7 +20233,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
