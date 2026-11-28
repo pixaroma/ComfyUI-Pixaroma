@@ -11784,7 +11784,7 @@ function deskClipsMesh(P) {
     wire.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.45, 6, false).applyMatrix4(m4));
     for (const q of [pts[0], pts[pts.length - 1]]) wire.push(new THREE.SphereGeometry(0.45, 8, 6).translate(q.x, q.y, q.z).applyMatrix4(m4)); };   // the outer leg's end and the inner tip, capped
   const pin = (x, z, a) => { const pr = [[0.0005, 0], [5, 0], [5, 1.5], [3, 2], [2.6, 4], [3.2, 8], [3.5, 10], [3.2, 11], [0.0005, 11.2]].map(([r, y]) => new THREE.Vector2(r, y));
-    const hd = tcMerge(pr.slice(0, -1).map((p, i) => new THREE.LatheGeometry([p, pr[i + 1]], 24))), st = tcMerge([new THREE.CylinderGeometry(0.5, 0.5, 6.7, 10).translate(0, -3.15, 0), new THREE.CylinderGeometry(0.5, 0.05, 1.5, 10).rotateX(Math.PI).translate(0, -7.25, 0)]);   // the pin 0.2 mm into the disc, its point
+    const hd = tcMerge(pr.slice(0, -1).map((p, i) => new THREE.LatheGeometry([p, pr[i + 1]], 24))), st = tcMerge([new THREE.CylinderGeometry(0.5, 0.5, 6.7, 10).translate(0, -3.15, 0), new THREE.CylinderGeometry(0.5, 0.05, 1.5, 10).translate(0, -7.25, 0)]);   // the pin 0.2 mm into the disc, its point (the 0.5 mm end on the pin at -6.5, the sharp end at -8)
     for (const geo of [hd, st]) geo.rotateZ(-Math.PI / 2);   // the axis along +x: the disc at x 0, the grip toward +x, the pin toward -x
     const both = tcMerge([hd.clone(), st.clone()]); both.computeBoundingBox();
     // tilt about z until the hull rests on two points: the disc's rim and the grip's top (the lowest line under it)
