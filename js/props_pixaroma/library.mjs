@@ -19996,7 +19996,8 @@ function mouseGeo() {
     for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
     const c = hc.clone().addScaledVector(e, a - 0.0008); return new THREE.SphereGeometry(0.0022, 12, 9).translate(c.x, c.y, c.z); }));
   const nose = new THREE.SphereGeometry(0.0019, 10, 8).translate(0.0349, 0.0437, 0);   // on the snout's tip (0.033 + r 2.4 mm, 0.5 mm in)
-  const tail = [V3(-0.021, 0.009, 0), V3(-0.032, 0.0035, 0.004), V3(-0.042, 0.0014, 0.017), V3(-0.037, 0.0012, 0.032), V3(-0.02, 0.0012, 0.037), V3(-0.007, 0.0012, 0.031)];
+  // (its root 2.6 mm INSIDE the body: from (-0.021, 0.009) it started 0.73 mm off it, a gap all round the root, r54)
+  const tail = [V3(-0.018, 0.0105, 0), V3(-0.032, 0.0035, 0.004), V3(-0.042, 0.0014, 0.017), V3(-0.037, 0.0012, 0.032), V3(-0.02, 0.0012, 0.037), V3(-0.007, 0.0012, 0.031)];
   const whiskers = []; for (const s of [-1, 1]) for (const [dy, dz] of [[0.004, 0.012], [0.0, 0.016], [-0.004, 0.013]]) whiskers.push([V3(0.028, 0.0455, s * 0.0035), V3(0.032, 0.0455 + dy * 0.5, s * (0.0035 + dz * 0.5)), V3(0.034, 0.0455 + dy, s * (0.0035 + dz))]);
   // the cheese: a 40-degree wedge of a wheel (R 42 mm, 22 mm high), its apex toward the mouse, holes, edges rounded
   const TA = Math.tan(0.35), CA = Math.cos(0.35), HOLES = [[0.052, 0.012, 0.006, 0.0045], [0.066, 0.02, -0.004, 0.0038], [0.074, 0.006, 0.008, 0.005], [0.06, 0.004, -0.009, 0.0035], [0.07, 0.016, 0.012, 0.004], [0.08, 0.014, -0.006, 0.0042]];
