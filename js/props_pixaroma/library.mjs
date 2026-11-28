@@ -18806,6 +18806,59 @@ function sheepMesh(P) {
   const G = sheepGeo(P.kind === 'lamb' ? 'lamb' : 'sheep'), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
   g.add(b, tagMesh(G.dots.clone(), 'label')); g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
+// CHICKEN (a figurine facing +x): a HEN standing (13 cm), a SITTING hen (no legs, the body cut flat on the floor) or an
+// Easter CHICK. One field: body + puffed breast + neck + head, a tail fan and wings (flat ellipsoids in their own
+// tilted frames), the comb (three z-thin balls) and wattles, thin legs with three toes forward and one back; coloured
+// per vertex by the nearest group (feathers / comb + wattles / legs). The beak (a cone) and the eyes are separate
+const HEN_ZONES = 'Zones colours: blue = the feathers, red = the comb and wattles, yellow = the beak and legs, purple = the eyes.';
+const HEN_DEF = { kind: 'hen' };
+const HEN_PRESETS = [['Hen', {}], ['Sitting hen', { kind: 'sitting' }], ['Chick', { kind: 'chick' }]];
+const HEN_TABS = [{ id: 'shape', name: 'Chicken', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['hen', 'Hen, standing'], ['sitting', 'Hen, sitting'], ['chick', 'Chick']] }] }];
+const henWords = P => P.kind === 'chick' ? 'A little Easter chick figurine: a round fluffy body, a round head with a tiny beak, small wings and thin legs.'
+  : P.kind === 'sitting' ? 'A hen figurine sitting on the ground: a plump feathered body, a raised tail, a red comb and wattles, a short beak.'
+  : 'A hen figurine standing on two thin legs: a plump feathered body, a raised tail, folded wings, a red comb and wattles, a short beak.';
+const HEN_SET = {
+  hen: { body: [0, 0.055, 0, 0.045, 0.036, 0.032], breast: [0.022, 0.06, 0, 0.03, 0.032, 0.028], neck: [[0.03, 0.075, 0], [0.042, 0.1, 0], 0.016, 0.013], head: [0.045, 0.108, 0, 0.017, 0.016, 0.015],
+    tail: [-0.042, 0.082, 0, 0.026, 0.018, 0.01], wing: [-0.004, 0.06, 0.026, 0.034, 0.02, 0.007, -0.35], comb: [[0.036, 0.122, 0.0055], [0.045, 0.126, 0.006], [0.054, 0.121, 0.005]], wattle: [0.055, 0.094, 0.004, 0.0045, 0.0075, 0.0035],
+    beak: [0.058, 0.107, 0.012, 0.0062, -0.3], legs: [[0.003, 0.03, 0.012], [0.006, 0.003, 0.013], 0.0042, 0.0032], toes: [[0.026, 0.002, 0.006], [0.027, 0.002, 0.014], [0.024, 0.002, 0.022], [-0.008, 0.002, 0.014]], tr: 0.0026,
+    eye: [0.4, 0.3, 0.87], er: 0.0032, lo: [-0.082, -0.004, -0.045], hi: [0.075, 0.142, 0.045] },
+  chick: { body: [0, 0.03, 0, 0.03, 0.028, 0.027], head: [0.02, 0.062, 0, 0.019, 0.018, 0.018], tail: [-0.028, 0.04, 0, 0.01, 0.008, 0.007], wing: [-0.002, 0.034, 0.024, 0.018, 0.012, 0.006, -0.3],
+    beak: [0.037, 0.061, 0.0075, 0.0045, -0.2], legs: [[0.004, 0.008, 0.01], [0.006, 0.002, 0.011], 0.003, 0.0026], toes: [[0.018, 0.0018, 0.006], [0.019, 0.0018, 0.011], [0.017, 0.0018, 0.016]], tr: 0.002,
+    eye: [0.45, 0.3, 0.84], er: 0.0028, lo: [-0.05, -0.004, -0.04], hi: [0.05, 0.092, 0.04] } };
+const HEN_GEO = {};
+function henGeo(kind) {
+  if (HEN_GEO[kind]) return HEN_GEO[kind];
+  const S = HEN_SET[kind === 'chick' ? 'chick' : 'hen'], dy = kind === 'sitting' ? -0.024 : 0, legs = kind !== 'sitting', V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const ell = (x, y, z, e) => sdEllF(x, y, z, e[0], e[1] + dy, e[2], e[3], e[4], e[5]);
+  // the tail fan: its long axis u up and back, w across it in the side plane, thin in z
+  const u = V3(-0.55, 0.83, 0).normalize(), w = V3(u.y, -u.x, 0), ca = Math.cos(S.wing[6]), sa = Math.sin(S.wing[6]);
+  const feathers = (x, y, z) => { let d = ell(x, y, z, S.body);
+    if (S.breast) d = sdMin(d, ell(x, y, z, S.breast), 0.015);
+    if (S.neck) d = sdMin(d, sdConeF(x, y, z, [S.neck[0][0], S.neck[0][1] + dy, 0], [S.neck[1][0], S.neck[1][1] + dy, 0], S.neck[2], S.neck[3]), 0.01);
+    d = sdMin(d, ell(x, y, z, S.head), kind === 'chick' ? 0.01 : 0.008);
+    const tx = x - S.tail[0], ty = y - S.tail[1] - dy; d = sdMin(d, sdEllF(tx * u.x + ty * u.y, tx * w.x + ty * w.y, z, 0, 0, 0, S.tail[3], S.tail[4], S.tail[5]), 0.012);
+    const wx = x - S.wing[0], wy = y - S.wing[1] - dy; d = sdMin(d, sdEllF(wx * ca + wy * sa, -wx * sa + wy * ca, z - S.wing[2], 0, 0, 0, S.wing[3], S.wing[4], S.wing[5]), 0.004);   // a wing, its edge kept
+    return d; };
+  const red = (x, y, z) => { if (!S.comb) return Infinity; let d = Infinity; for (const [cx, cy, r] of S.comb) d = Math.min(d, sdEllF(x, y, z, cx, cy + dy, 0, r, r, r * 0.5)); return Math.min(d, ell(x, y, z, S.wattle)); };
+  const leg = (x, y, z) => { if (!legs) return Infinity; const [a, b, ra, rb] = S.legs; let d = sdConeF(x, y, z, a, b, ra, rb);
+    for (const t of S.toes) d = sdMin(d, sdConeF(x, y, z, b, t, S.tr, S.tr * 0.8), 0.002); return d; };
+  const f = (x, y, z0) => { const z = Math.abs(z0); return sdMax(sdMin(sdMin(feathers(x, y, z), red(x, y, z), 0.003), leg(x, y, z), 0.004), -y, 0.002); };
+  const body = sdNets(f, S.lo, [S.hi[0], S.hi[1] + dy, S.hi[2]], 0.0016), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = Math.abs(p.getZ(i)), a = feathers(x, y, z), r = red(x, y, z), l = leg(x, y, z);
+    const k = a <= r && a <= l ? COL.glass : r <= l ? COL.cap : COL.label; col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  // the beak along its own direction from inside the head; the eyes ON the skin (walk out from the head's centre)
+  const [bx, by, bl, br, bd] = S.beak, dir = V3(1, bd, 0).normalize(), base = V3(bx, by + dy, 0).addScaledVector(dir, -0.003);
+  const beak = lbAlong(new THREE.ConeGeometry(br, bl + 0.003, 16).translate(0, (bl + 0.003) / 2, 0), base, dir);
+  const hc = V3(S.head[0], S.head[1] + dy, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(S.eye[0], S.eye[1], S.eye[2] * s).normalize(); let a = 0, b = 0.04;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
+    const q = hc.clone().addScaledVector(e, a - 0.001); return new THREE.SphereGeometry(S.er, 12, 9).translate(q.x, q.y, q.z); }));
+  return (HEN_GEO[kind] = { body, beak, eyes });
+}
+function henMesh(P) {
+  const kind = ['sitting', 'chick'].includes(P.kind) ? P.kind : 'hen', G = henGeo(kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.beak.clone(), 'label'), tagMesh(G.eyes.clone(), 'liquid')); g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -19125,6 +19178,7 @@ const PROPS = {
   octopus: Object.assign(mkShape('octopus', OCTO_DEF, OCTO_PRESETS, OCTO_TABS, octoMesh, meshExtent(octoMesh), octoWords, () => false, OCTO_ZONES), { view: [25, 40] }),
   hedgehog: Object.assign(mkShape('hedgehog', HEDGE_DEF, HEDGE_PRESETS, HEDGE_TABS, hedgeMesh, meshExtent(hedgeMesh), hedgeWords, () => false, HEDGE_ZONES), { view: [25, 25] }),
   pig: Object.assign(mkShape('pig', PIG_DEF, PIG_PRESETS, PIG_TABS, pigMesh, meshExtent(pigMesh), pigWords, () => false, PIG_ZONES), { view: [25, 20] }),
+  hen: Object.assign(mkShape('hen', HEN_DEF, HEN_PRESETS, HEN_TABS, henMesh, meshExtent(henMesh), henWords, () => false, HEN_ZONES), { view: [25, 15] }),
   sheep: Object.assign(mkShape('sheep', SHEEP_DEF, SHEEP_PRESETS, SHEEP_TABS, sheepMesh, meshExtent(sheepMesh), sheepWords, () => false, SHEEP_ZONES), { view: [25, 20] }),
   ladybug: Object.assign(mkShape('ladybug', LADY_DEF, LADY_PRESETS, LADY_TABS, ladyMesh, meshExtent(ladyMesh), ladyWords, () => false, LADY_ZONES), { view: [25, 35] }),
   turtle: Object.assign(mkShape('turtle', TURTLE_DEF, TURTLE_PRESETS, TURTLE_TABS, turtleMesh, meshExtent(turtleMesh), turtleWords, () => false, TURTLE_ZONES), { view: [25, 30] }),
@@ -19550,6 +19604,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   octopus: 'octopus octopuses octopi tentacles tentacle sea creature animal ocean marine seafood suckers',
   hedgehog: 'hedgehog hedgehogs spines spiky prickly animal figurine garden woodland cute',
   sunflower: 'sunflower sunflowers flower flowers yellow plant potted garden summer seeds petals blossom bloom field',
+  hen: 'chicken chickens hen hens chick chicks rooster bird poultry farm animal figurine easter egg nest cute',
   sheep: 'sheep lamb lambs ewe ram wool woolly fluffy farm animal figurine flock easter cute',
   pig: 'pig pigs piglet hog swine sow farm animal figurine pink snout curly tail piggy bank money box savings coin cute',
   ladybug: 'ladybug ladybugs ladybird beetle bug insect spots spotted garden ornament figurine cute',
@@ -19670,7 +19725,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
