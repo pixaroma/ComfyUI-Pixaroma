@@ -12270,6 +12270,32 @@ function petCarrierMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]).scale(sc, sc, sc), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// CANDY CANE (REAL size, built in mm: a 15 cm cane 10 mm thick with a 36 mm hook; a 50 cm decoration 28 mm thick):
+// lying flat on the table, its centreline at its own radius. The red stripes are a two-start helix (30 mm pitch on
+// the small cane) cut from the same tube: each quad goes to the white or the red zone by its place round and along the
+// cane, so they line up exactly; the ends are round
+const CCN_ZONES = 'Zones colours: yellow = the white candy, red = the stripes.';
+const CCN_DEF = { size: 'small', count: 1 };
+const CCN_PRESETS = [['Candy cane', {}], ['Three candy canes', { count: 3 }], ['Big candy cane', { size: 'big' }]];
+const CCN_TABS = [{ id: 'shape', name: 'Candy cane', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['small', 'Sweet (15 cm)'], ['big', 'Decoration (50 cm)']] }, srow('count', 'How many', 1, 3, 1, { int: true })] }];
+const candyCaneWords = P => `${Math.round(P.count) > 1 ? `${Math.round(P.count)} striped candy canes` : 'A striped candy cane'}${P.size === 'big' ? ', a big decoration one' : ''}, lying on the table.`;
+function candyCaneMesh(P) {
+  const big = P.size === 'big', r = big ? 14 : 5, L = big ? 380 : 120, R = big ? 60 : 18, pitch = big ? 90 : 30, parts = { label: [], cap: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const cane = () => { const pts = [], yc = 1.04 * r; for (let i = 0; i <= 40; i++) pts.push(V(L * i / 40, yc, 0));   // the centreline at the raised stripes' radius (they touch the table)
+    for (let i = 1; i <= 40; i++) { const a = -Math.PI / 2 + (Math.PI + 0.35) * i / 40; pts.push(V(L + R * Math.cos(a), yc, R + R * Math.sin(a))); }   // the straight, then the hook (a bit over a half turn)
+    const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), T = 220, S = 24, tube = new THREE.TubeGeometry(c, T, r, S, false), len = c.getLength(), idx = [[], []];
+    // twist each ring about the tangent by one turn per pitch, so the stripes follow the grid (cut across it they were stair-stepped)
+    const tp = tube.attributes.position, tn = tube.attributes.normal, q = new THREE.Quaternion(), v = new THREE.Vector3();
+    for (let i = 0; i <= T; i++) { const ctr = c.getPointAt(i / T); q.setFromAxisAngle(tube.tangents[i], 2 * Math.PI * len * i / T / pitch);
+      for (let j = 0; j <= S; j++) { const k = i * (S + 1) + j; v.fromBufferAttribute(tp, k).sub(ctr).applyQuaternion(q).add(ctr); tp.setXYZ(k, v.x, v.y, v.z); v.fromBufferAttribute(tn, k).applyQuaternion(q); tn.setXYZ(k, v.x, v.y, v.z); } }
+    for (let i = 0; i < T; i++) for (let j = 0; j < S; j++) { const a = i * (S + 1) + j, b = (i + 1) * (S + 1) + j, k = Math.floor(4 * (j + 0.5) / S) % 2; idx[k].push(a, b, a + 1, b, b + 1, a + 1); }   // 4 bands round: 2 white, 2 red
+    const d = 0.04 * r, g = [0, 1].map(k => { const q = tube.clone(); q.setIndex(idx[k]); if (k) { const p = q.attributes.position, nn = q.attributes.normal; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + d * nn.getX(i), p.getY(i) + d * nn.getY(i), p.getZ(i) + d * nn.getZ(i)); } return q; }), e0 = c.getPoint(0), e1 = c.getPoint(1);   // the red stripes stand 4 % proud (flush, grey clay showed a plain stick)
+    return { label: [g[0], new THREE.SphereGeometry(r, S, 12).translate(e0.x, e0.y, e0.z), new THREE.SphereGeometry(r, S, 12).translate(e1.x, e1.y, e1.z)], cap: [g[1]] }; };
+  const n = Math.round(P.count);
+  for (let k = 0; k < n; k++) { const p = cane(), dz = k * (2 * R + 2 * r + 8), dx = k * 0.12 * L; for (const z in p) parts[z].push(...p[z].map(g => g.translate(dx, 0, dz))); }   // side by side, each a little further along
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]).scale(0.001, 0.001, 0.001), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -25271,6 +25297,7 @@ const PROPS = {
   petbowl: mkShape('pet bowl', PBW_DEF, PBW_PRESETS, PBW_TABS, petBowlMesh, meshExtent(petBowlMesh), petBowlWords, () => false, PBW_ZONES),
   litterbox: mkShape('litter box', LTB_DEF, LTB_PRESETS, LTB_TABS, litterBoxMesh, meshExtent(litterBoxMesh), litterBoxWords, () => false, LTB_ZONES),
   petcarrier: mkShape('pet carrier', PCR_DEF, PCR_PRESETS, PCR_TABS, petCarrierMesh, meshExtent(petCarrierMesh), petCarrierWords, () => false, PCR_ZONES),
+  candycane: mkShape('candy cane', CCN_DEF, CCN_PRESETS, CCN_TABS, candyCaneMesh, meshExtent(candyCaneMesh), candyCaneWords, () => false, CCN_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25861,6 +25888,7 @@ TAGS.kazoo = 'kazoo hum buzz toy music instrument party kids whistle';
 TAGS.petbowl = 'pet bowl dog bowl cat bowl feeder kibble food water dish puppy kitten';
 TAGS.litterbox = 'litter box tray cat kitty toilet scoop hooded covered pet';
 TAGS.petcarrier = 'pet carrier kennel crate cage travel cat dog transport vet box';
+TAGS.candycane = 'candy cane christmas peppermint sweet striped holiday xmas stick';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -25984,7 +26012,7 @@ const CATS = [
   { id: 'piano', grp: 'story', name: 'Piano & strings', note: 'Upright and grand piano with 88 true keys, piano bench, violin / viola / cello with a bow, music stand, metronome.', props: [
     ['piano', 'Piano', 'live'], ['pianobench', 'Piano bench', 'live'], ['violin', 'Violin', 'live'], ['harp', 'Harp', 'live'], ['musicstand', 'Music stand', 'live'], ['metronome', 'Metronome', 'live']] },
   { id: 'holiday', grp: 'story', name: 'Holidays', note: 'Christmas tree, snowman, pumpkin, wreath and Easter basket at real sizes.', props: [
-    ['xmastree', 'Christmas tree', 'live'], ['snowman', 'Snowman', 'live'], ['pumpkin', 'Pumpkin', 'live'], ['skull', 'Skull', 'live'], ['wreath', 'Wreath', 'live'], ['easter', 'Easter basket', 'live']] },
+    ['xmastree', 'Christmas tree', 'live'], ['snowman', 'Snowman', 'live'], ['pumpkin', 'Pumpkin', 'live'], ['skull', 'Skull', 'live'], ['wreath', 'Wreath', 'live'], ['easter', 'Easter basket', 'live'], ['candycane', 'Candy cane', 'live']] },
   { id: 'boats', grp: 'story', name: 'Boats & nautical', note: 'Rowing boat, canoe and kayak on trestles, sailing dinghy, submarine, life ring, anchor, ship wheel and a lighthouse at real sizes.', props: [
     ['boat', 'Boat', 'live'], ['sailboat', 'Sailing dinghy', 'live'], ['submarine', 'Submarine', 'live'], ['lifering', 'Life ring', 'live'], ['anchor', 'Anchor', 'live'], ['shipwheel', 'Ship wheel', 'live'], ['lighthouse', 'Lighthouse', 'live']] },
   { id: 'lab', grp: 'story', name: 'Science lab', note: 'A microscope, test tubes in a rack, flasks and a beaker, a Bunsen burner under a tripod and a brass armillary sphere.', props: [
