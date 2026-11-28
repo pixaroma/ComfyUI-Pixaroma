@@ -18195,6 +18195,62 @@ function coralMesh(P) {
   if (P.kind !== 'brain') { const c = coralBranching(); if (P.kind === 'both') c.position.set(0.1, 0, -0.02); g.add(c); }
   return centreGroup(new THREE.Group().add(g));
 }
+// CRAB (a shore crab, the shell 13 cm wide, 9 long): a domed carapace on the welded icosphere, wider than long and
+// narrower at the back, a row of teeth along the front-side rim; two claws (an arm in two parts, a palm, a fixed lower
+// finger and a movable upper one a little open); eight legs in three straight parts with knobbly joints, the tips on
+// the floor, the front pairs reaching forward and the back ones back; two eyes on short stalks
+const CRAB_ZONES = 'Zones colours: blue = the shell, red = the claws, yellow = the legs, green = the eyes.';
+const CRAB_DEF = { claws: 'down' };
+const CRAB_PRESETS = [['Crab', {}], ['Crab, claws raised', { claws: 'up' }]];
+const CRAB_TABS = [{ id: 'shape', name: 'Crab', rows: [{ k: 'claws', l: 'Claws', type: 'choice', opts: [['down', 'Held in front'], ['up', 'Raised up']] }] }];
+const crabWords = P => P.claws === 'up' ? 'A crab standing on its eight legs with both claws raised high and open, a wide rounded shell with a toothed front edge.'
+  : 'A crab standing on its eight legs, its two big claws held in front, a wide rounded shell with a toothed front edge and eyes on short stalks.';
+const CRAB_GEO = {};
+function crabShell() {
+  if (CRAB_GEO.shell) return CRAB_GEO.shell;
+  const U = brainSphere(), n = U.pos.length / 3, P = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const x = U.pos[i * 3], y = U.pos[i * 3 + 1], z = U.pos[i * 3 + 2], ph = Math.atan2(z, x);
+    // teeth: bumps round the rim (|y| small) on the front and sides (z > -0.3), pushed out horizontally
+    const rim = Math.exp(-((y / 0.18) ** 2)) * clamp((z + 0.3) * 3, 0, 1), tooth = 1 + 0.07 * Math.pow(Math.max(0, Math.cos(11 * ph)), 4) * rim;
+    P[i * 3] = 0.07 * x * (1 - 0.18 * Math.max(0, -z)) * tooth; P[i * 3 + 2] = 0.047 * z * tooth;
+    P[i * 3 + 1] = (y >= 0 ? 0.032 * y : 0.016 * y) + 0.0012 * trNoise3(x * 6, y * 6, z * 6, 61) * Math.max(0, y); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(U.idx.slice()); g.computeVertexNormals();
+  return (CRAB_GEO.shell = g);
+}
+function crabMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = (x, y, z) => new THREE.Vector3(x, y, z), Y0 = 0.03, knobs = [], up = P.claws === 'up';
+  const shell = add(tagMesh(crabShell().clone(), 'glass')); shell.position.y = Y0;
+  // a jointed limb: straight parts through the given points (dense points keep the parts straight), a knob at each joint
+  // a jointed limb: straight parts through the given points (dense points keep the parts straight), a knob at each
+  // joint just 8 % wider than the limb there (bigger balls read as a spider's legs)
+  const limb = (J, r0, r1, col) => { const pts = [], L = J.length - 1;
+    for (let s = 0; s < L; s++) for (let k = 0; k < 6; k++) pts.push(J[s].clone().lerp(J[s + 1], k / 6));
+    pts.push(J[L].clone()); add(gaTube(pts, t => r0 + (r1 - r0) * t, 12, col, pts.length * 3));
+    for (let s = 1; s < L; s++) { const kb = new THREE.SphereGeometry(1.08 * (r0 + (r1 - r0) * s / L), 12, 9); kb.translate(J[s].x, J[s].y, J[s].z); knobs.push(kb); } };
+  for (const sx of [-1, 1]) {
+    // the legs: thick (7.5 mm at the hip) and folded close (a wide span read as a spider), the hip under the shell's
+    // side, the knee at the rim's height, the tip on the floor
+    [0.02, 0.006, -0.008, -0.022].forEach((zk, k) => { const dz = (zk + 0.002) * 1.6;
+      limb([V3(sx * 0.052, Y0 - 0.008, zk), V3(sx * 0.08, Y0 + 0.014, zk + dz * 0.35), V3(sx * 0.1, Y0 + 0.001, zk + dz * 0.75), V3(sx * (0.112 - 0.003 * k), 0.0018, zk + dz)], 0.0075, 0.0018, COL.label); });
+    // the claw: a SHORT thick arm (shoulder, elbow, wrist), then a big palm and two fingers along the claw's axis
+    const sh = V3(sx * 0.042, Y0 - 0.004, 0.032), el = up ? V3(sx * 0.07, Y0 + 0.028, 0.048) : V3(sx * 0.066, Y0 + 0.006, 0.05), wr = up ? V3(sx * 0.062, Y0 + 0.054, 0.06) : V3(sx * 0.054, Y0 + 0.001, 0.068);
+    limb([sh, el, wr], 0.009, 0.0085, COL.cap);
+    const ax = (up ? V3(-sx * 0.25, 0.75, 0.6) : V3(-sx * 0.45, -0.05, 1)).normalize(), side = V3(0, 1, 0).cross(ax).normalize(), upv = ax.clone().cross(side).normalize();
+    const pc = wr.clone().addScaledVector(ax, 0.022), palm = new THREE.SphereGeometry(1, 24, 16); palm.scale(0.014, 0.013, 0.025);
+    palm.applyMatrix4(new THREE.Matrix4().makeBasis(side, upv, ax)); palm.translate(pc.x, pc.y, pc.z); add(tagMesh(palm, 'cap'));
+    // the fixed finger along the axis from the palm's front-low edge, the movable one above it opened 0.3 rad, both curving in
+    const finger = (base, dir, bend) => { const pts = []; for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push(base.clone().addScaledVector(dir, 0.03 * t).addScaledVector(bend, 0.007 * t * t)); }
+      add(gaTube(pts, t => 0.0062 * (1 - t) + 0.0006, 12, COL.cap, 30)); };
+    const tip0 = pc.clone().addScaledVector(ax, 0.019).addScaledVector(upv, -0.0045), tip1 = pc.clone().addScaledVector(ax, 0.019).addScaledVector(upv, 0.0055);
+    finger(tip0, ax.clone().addScaledVector(upv, -0.05).normalize(), upv); finger(tip1, ax.clone().addScaledVector(upv, up ? 0.45 : 0.3).normalize(), upv.clone().negate());
+    // an eye on a short stalk in the front rim
+    const eb = V3(sx * 0.013, Y0 + 0.006, 0.04), et = V3(sx * 0.016, Y0 + 0.017, 0.047), st = new THREE.CylinderGeometry(0.0022, 0.0026, eb.distanceTo(et), 10);
+    lbAlong(st.translate(0, eb.distanceTo(et) / 2, 0), eb, et.clone().sub(eb)); add(tagMesh(st, 'foot'));
+    const eye = new THREE.SphereGeometry(0.0036, 14, 10); eye.translate(et.x, et.y, et.z); add(tagMesh(eye, 'foot'));
+  }
+  add(tagMesh(tcMerge(knobs), 'label'));
+  g.rotation.y = -0.35; return centreGroup(new THREE.Group().add(g));
+}
 function sandwichMesh(P) {
   const g = new THREE.Group();
   if (P.cut === 'whole') { const s = sdwLayers(P, null); s.rotation.y = 0.3; g.add(s); }
@@ -18437,6 +18493,7 @@ const PROPS = {
   accordion: Object.assign(mkShape('accordion', ACC_DEF, ACC_PRESETS, ACC_TABS, accordionMesh, meshExtent(accordionMesh), accWords, () => false, ACC_ZONES), { view: [26, 12] }),
   saxophone: Object.assign(mkShape('saxophone', SAX_DEF, SAX_PRESETS, SAX_TABS, saxophoneMesh, meshExtent(saxophoneMesh), saxWords, () => false, SAX_ZONES), { view: [24, 8] }),
   skull: Object.assign(mkShape('skull', SKL_DEF, SKL_PRESETS, SKL_TABS, skullMesh, meshExtent(skullMesh), sklWords, () => false, SKL_ZONES), { view: [32, 10] }),
+  crab: Object.assign(mkShape('crab', CRAB_DEF, CRAB_PRESETS, CRAB_TABS, crabMesh, meshExtent(crabMesh), crabWords, () => false, CRAB_ZONES), { view: [30, 35] }),
   coral: Object.assign(mkShape('coral', CORAL_DEF, CORAL_PRESETS, CORAL_TABS, coralMesh, meshExtent(coralMesh), coralWords, () => false, CORAL_ZONES), { view: [30, 30] }),
   brain: Object.assign(mkShape('brain', BRAIN_DEF, BRAIN_PRESETS, BRAIN_TABS, brainMesh, meshExtent(brainMesh), brainWords, () => false, BRAIN_ZONES), { view: [40, 25] }),
   octopus: Object.assign(mkShape('octopus', OCTO_DEF, OCTO_PRESETS, OCTO_TABS, octoMesh, meshExtent(octoMesh), octoWords, () => false, OCTO_ZONES), { view: [25, 40] }),
@@ -18847,6 +18904,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   skull: 'skull skulls skeleton bone bones head cranium jaw teeth halloween pirate spooky anatomy still life memento mori',
   tyrestack: 'tyre tyres tire tires wheel wheels rim alloy car garage rubber tread stack',
   acorn: 'acorn acorns oak nut nuts seed autumn fall forest woodland still life squirrel',
+  crab: 'crab crabs claws pincers shellfish crustacean sea beach animal seafood shore',
   coral: 'coral corals reef brain coral staghorn branching sea ocean marine underwater aquarium',
   brain: 'brain brains human anatomy anatomical model science biology medical medicine mind thinking neuroscience organ cerebrum',
   octopus: 'octopus octopuses octopi tentacles tentacle sea creature animal ocean marine seafood suckers',
@@ -19006,7 +19064,7 @@ const CATS = [
   { id: 'playground', grp: 'story', name: 'Playground', note: 'A swing set on chains, a slide with a ladder, a seesaw, a sandbox with a castle, bucket and spade, and a spring rider horse.', props: [
     ['swingset', 'Swing set', 'live'], ['slide', 'Slide', 'live'], ['seesaw', 'Seesaw', 'live'], ['sandbox', 'Sandbox', 'live'], ['springrider', 'Spring rider', 'live']] },
   { id: 'beach', grp: 'story', name: 'Beach', note: 'A beach parasol in the sand, a striped deck chair, a surfboard, a sandcastle with a bucket and spade, and a lifeguard chair.', props: [
-    ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live'], ['coral', 'Coral', 'live']] },
+    ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live'], ['coral', 'Coral', 'live'], ['crab', 'Crab', 'live']] },
   { id: 'site', grp: 'story', name: 'Construction', note: 'A cement mixer, a mobile scaffold tower, a pallet of bricks, a concrete road barrier and a striped road barricade.', props: [
     ['mixer', 'Cement mixer', 'live'], ['scaffold', 'Scaffold tower', 'live'], ['brickpallet', 'Pallet of bricks', 'live'], ['barrier', 'Concrete barrier', 'live'], ['barricade', 'Road barricade', 'live']] },
   { id: 'rail', grp: 'story', name: 'Railway', note: 'A section of track, a semaphore signal, a buffer stop, a platform barrow and a level crossing barrier.', props: [
