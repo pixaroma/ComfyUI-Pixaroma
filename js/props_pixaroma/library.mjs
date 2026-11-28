@@ -11638,8 +11638,12 @@ function spoolMesh(P) {
   add(tagMesh(tcMerge(pr.slice(0, -1).map((p, i) => new THREE.LatheGeometry([p, pr[i + 1]], 40))), 'cap'));
   if (P.thread !== 'no') { add(tagMesh(new THREE.CylinderGeometry(rt, rt, H - 2 * hf + 0.001, 40).translate(0, H / 2, 0), 'label'));   // the wound thread
     const pts = [V(rt - 0.0002, 0.7 * H, 0), V(rt + 0.0008, 0.65 * H, 0.004 * k), V(0.021 * k, 0.38 * H, 0.008 * k), V(0.026 * k, 0.1 * H, 0.012 * k), V(0.03 * k, 0.0003, 0.016 * k), V(0.045 * k, 0.0003, 0.02 * k), V(0.06 * k, 0.0003, 0.018 * k)];
-    const tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.0003, 6, false), tp = tg.attributes.position;
-    for (let i = 0; i < tp.count; i++) tp.setY(i, Math.max(0, tp.getY(i)));   // the curve dipped 0.5 mm under the table where it flattens (it lifted the spool): pressed flat on it
+    // the curve dips up to 1 mm under the table where it flattens (it lifted the spool): its CENTRELINE is held at the
+    // thread's radius, then the tube is refitted (clamping the tube's vertices squashed the thread to a flat strip, r101);
+    // the vertex clamp stays as a net for the refit's 0.02 mm overshoot
+    const cp = new THREE.CatmullRomCurve3(pts).getPoints(200); for (const q of cp) q.y = Math.max(0.0003, q.y);
+    const tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cp), 200, 0.0003, 6, false), tp = tg.attributes.position;
+    for (let i = 0; i < tp.count; i++) tp.setY(i, Math.max(0, tp.getY(i)));
     tg.computeVertexNormals(); add(tagMesh(tg, 'label'));   // the loose end, out past the flange and along the table
     if (P.needle === 'yes') { const a = 2.2, el = 0.7, d = V(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)), A = V(Math.cos(a) * (rt - 0.006 * k), 0.55 * H, Math.sin(a) * (rt - 0.006 * k)), B = A.clone().addScaledVector(d, 0.038);
       const q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d);
