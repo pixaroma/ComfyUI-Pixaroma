@@ -16821,6 +16821,69 @@ function pineappleMesh(P) {
   else g.add(pnaOne(P.kind === 'mini' ? 0.6 : 1, P.crown, sd));
   return centreGroup(new THREE.Group().add(g));
 }
+// MEDAL (a sports medal 6 cm across, 3.5 mm thick, lying face up): a lathe disc with a raised rim and a sunk field, a
+// raised star in a laurel wreath (or the wreath alone, or plain), a lug and a flat ring at the top (toward -z); the
+// ribbon a 22 mm band laid flat in a long teardrop loop whose two ends narrow and rise into the ring, one side 0.6 mm
+// above the other where they overlap.
+const MDL_ZONES = 'Zones colours: blue = the medal, yellow = the raised star and wreath, green = the ring, red = the ribbon.';
+const MDL_DEF = { kind: 'one', face: 'star', d: 0.06, ribbon: 'yes' };
+const MDL_PRESETS = [['Medal', {}], ['Three medals', { kind: 'three' }], ['Medal, no ribbon', { ribbon: 'no' }], ['Medal with a wreath', { face: 'laurel' }]];
+const MDL_TABS = [{ id: 'shape', name: 'Medal', rows: [
+  { k: 'kind', l: 'Medals', type: 'choice', opts: [['one', 'One'], ['three', 'Gold, silver and bronze']] },
+  { k: 'face', l: 'Face', type: 'choice', opts: [['star', 'Star and wreath'], ['laurel', 'Wreath'], ['plain', 'Plain']] },
+  srow('d', 'Size', 0.04, 0.09, 0.001), { k: 'ribbon', l: 'Ribbon', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const mdlWords = P => { const f = { star: 'a raised star in a laurel wreath', laurel: 'a raised laurel wreath', plain: 'a plain face and a raised rim' }[P.face] || 'a raised rim', r = P.ribbon === 'yes';
+  return P.kind === 'three' ? `Three medals, gold, silver and bronze, lying side by side${r ? ' on their ribbons' : ''}, each with ${f}.` : `A round gold medal with ${f}, lying flat${r ? ' on its ribbon' : ''}.`; };
+function mdlMedal(R, face) {
+  const g = new THREE.Group(), T = 0.0035 * (0.75 + 0.25 * R / 0.03), fy = T - 0.0006, arc = (cx, cy, r, a0, a1) => [1, 2, 3].map(k => { const a = a0 + (a1 - a0) * k / 4; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
+  const prof = [[0.0002, 0], [R - 0.0009, 0], ...arc(R - 0.0009, 0.0009, 0.0009, -Math.PI / 2, 0), [R, 0.0009], [R, T - 0.0008], ...arc(R - 0.0008, T - 0.0008, 0.0008, 0, Math.PI / 2), [R - 0.0008, T], [R - 0.0024, T], [R - 0.003, fy], [0.0002, fy]];
+  g.add(tagMesh(lbRev(prof, COL.glass, null, 128).geometry, 'glass'));
+  const relief = (geo) => { const m = tagMesh(geo, 'label'); m.userData.noSoft = true; g.add(m); };
+  if (face === 'star') { const s = new THREE.Shape(), ro = R * 0.4, ri = R * 0.17;
+    for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? ri : ro; if (k) s.lineTo(r * Math.cos(a), r * Math.sin(a)); else s.moveTo(r * Math.cos(a), r * Math.sin(a)); }
+    const e = new THREE.ExtrudeGeometry(s, { depth: 0.0003, bevelEnabled: true, bevelThickness: 0.0003, bevelSize: 0.0003, bevelSegments: 2 }); e.rotateX(-Math.PI / 2); e.translate(0, fy - 0.0001, 0); relief(e); }
+  if (face !== 'plain') {   // the wreath: two branches (a thin stem) from the bottom (+z) up both sides, a gap at the top; slim leaves
+    // in pairs, tilted out and in (broad 2.4 : 1 leaves read as little hearts, sheet new_medal_v1; 3.8 : 1 + the stem read as laurel)
+    const rw = R * 0.66, k = R / 0.03;
+    for (const sd of [-1, 1]) {
+      const st = new THREE.TorusGeometry(rw, 0.00035 * k, 6, 72, deg(136)); st.rotateX(Math.PI / 2); st.rotateY(sd > 0 ? deg(60) : deg(-104)); st.translate(0, fy, 0); relief(st);
+      for (let i = 0; i < 9; i++) { const ph = deg(14 + 16 * i), sx = sd * rw * Math.sin(ph), sz = rw * Math.cos(ph), tx = sd * Math.cos(ph), tz = -Math.sin(ph);
+        for (const tilt of [0.42, -0.42]) { const b = Math.atan2(-tz, tx) + sd * tilt, l = 0.0034 * k * (1 - 0.25 * i / 8), leaf = new THREE.SphereGeometry(1, 12, 6);
+          leaf.scale(l, 0.00045, 0.0009 * k * (1 - 0.2 * i / 8)); leaf.rotateY(b); leaf.translate(sx + Math.cos(b) * l * 0.85, fy + 0.00012, sz - Math.sin(b) * l * 0.85); relief(leaf); } } } }
+  // the lug overlaps the rim by 1.5 mm; the flat ring passes through the lug
+  g.add(sfBox(0.007, T * 0.7, 0.006, 0, T * 0.15, -(R + 0.0015), 'glass', 0.001));
+  const ring = new THREE.TorusGeometry(0.0048, 0.0011, 10, 36); ring.rotateX(Math.PI / 2); ring.translate(0, T / 2, -(R + 0.0068)); g.add(tagMesh(ring, 'foot'));
+  g.userData.ring = [-(R + 0.0068), T / 2]; return g;
+}
+// the ribbon, laid flat: two straight straps leaving the ring in a narrow V (half-angle hv) for Ls, joined by a round far
+// end; a teardrop loop (sheet new_medal_v1) read as a fat flat ring. The ends narrow to 5 mm and rise into the ring, one
+// side 0.6 mm above the other where they overlap. A closed 8-point section (corners doubled = crisp edges), wound so every
+// normal points out (n = up x T, the top face from -n to +n).
+function mdlRibbon(zc, yc, Ls, hv) {
+  const xa = 0.012 + Ls * Math.tan(hv), K = [];
+  for (let i = 0; i <= 6; i++) { const f = i / 6; K.push(new THREE.Vector3(xa * f, 0, zc - Ls * f)); }
+  for (let i = 1; i < 12; i++) { const a = Math.PI * i / 12; K.push(new THREE.Vector3(xa * Math.cos(a), 0, zc - Ls - xa * Math.sin(a))); }
+  for (let i = 6; i >= 0; i--) { const f = i / 6; K.push(new THREE.Vector3(-xa * f, 0, zc - Ls * f)); }
+  const N = 320, M = 8, rows = [], cols = [], h = 0.0004, pts = new THREE.CatmullRomCurve3(K).getSpacedPoints(N + 2), tot = (Ls * 2 + Math.PI * xa);
+  const p = (i) => { const q = pts[i], u = i / (N + 2), e = Math.min(u, 1 - u) * tot, w = 0.005 + 0.017 * sstep(0.004, 0.03, e);
+    const y = h / 2 + (u < 0.5 ? 0.0006 * (1 - sstep(0.03, 0.08, e)) : 0) + (yc - h / 2) * (1 - sstep(0.002, 0.02, e));
+    return [q.x, y, q.z, w]; };
+  for (let i = 1; i <= N + 1; i++) { const [x, y, z, w] = p(i), [x1, , z1] = p(i + 1), [x0, , z0] = p(i - 1);
+    let tx = x1 - x0, tz = z1 - z0; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
+    const nx = tz, nz = -tx, sec = [[1, 1], [1, 1], [1, -1], [1, -1], [-1, -1], [-1, -1], [-1, 1], [-1, 1]];   // n = up x T
+    const pos = new Float32Array(M * 3), c = new Float32Array(M * 3);
+    sec.forEach(([a, b], j) => { pos[j * 3] = x + nx * a * w / 2; pos[j * 3 + 1] = y + b * h / 2; pos[j * 3 + 2] = z + nz * a * w / 2; c[j * 3] = COL.cap.r; c[j * 3 + 1] = COL.cap.g; c[j * 3 + 2] = COL.cap.b; });
+    rows.push(pos); cols.push(c); }
+  return gridMesh(rows, cols, M);
+}
+function medalMesh(P) {
+  const g = new THREE.Group(), R = P.d / 2, n = P.kind === 'three' ? 3 : 1;
+  for (let i = 0; i < n; i++) { const m = mdlMedal(R, P.face), [zc, yc] = m.userData.ring;
+    if (P.ribbon === 'yes') m.add(mdlRibbon(zc, yc, 0.17 + 1.5 * R, deg(6)));
+    if (n === 3) { m.rotation.y = (1 - i) * 0.22; m.position.x = (i - 1) * (2 * R + 0.022); }
+    g.add(m); }
+  return centreGroup(new THREE.Group().add(g));
+}
 const PROPS = {
   bottle: { noun: 'bottle', DEF: B_DEF, PRESETS: mkPresets(B_DEF, B_PRESETS), TABS: B_TABS, mesh: bottleMesh, extent: bottleExtent,
     words: bottleWords, off: bottleOff, random: bottleRandom, note: (k, P) => k === 'fill' && P.top !== 'none' ? 'The bottle is closed, so the grey view cannot show the liquid. The level still goes into the prompt text and the zones picture.' : '',
@@ -16982,6 +17045,7 @@ const PROPS = {
   harmonica: mkShape('harmonica', HARM_DEF, HARM_PRESETS, HARM_TABS, harmonicaMesh, meshExtent(harmonicaMesh), harmonicaWords, () => false, HARM_ZONES),
   coins: Object.assign(mkShape('coins', COIN_DEF, COIN_PRESETS, COIN_TABS, coinsMesh, meshExtent(coinsMesh), coinWords, coinOff, COIN_ZONES), { view: [30, 30] }),
   trophy: mkShape('trophy', TROP_DEF, TROP_PRESETS, TROP_TABS, trophyMesh, meshExtent(trophyMesh), trophyWords, () => false, TROP_ZONES),
+  medal: Object.assign(mkShape('medal', MDL_DEF, MDL_PRESETS, MDL_TABS, medalMesh, meshExtent(medalMesh), mdlWords, (k, P) => false, MDL_ZONES), { view: [30, 42] }),
   paperplane: Object.assign(mkShape('paper plane', PPLN_DEF, PPLN_PRESETS, PPLN_TABS, paperPlaneMesh, meshExtent(paperPlaneMesh), paperPlaneWords, () => false, PPLN_ZONES), { view: [35, 25] }),
   toyrobot: mkShape('toy robot', TROB_DEF, TROB_PRESETS, TROB_TABS, toyRobotMesh, meshExtent(toyRobotMesh), toyRobotWords, () => false, TROB_ZONES),
   toyrocket: mkShape('toy rocket', TROC_DEF, TROC_PRESETS, TROC_TABS, toyRocketMesh, meshExtent(toyRocketMesh), toyRocketWords, () => false, TROC_ZONES),
@@ -17418,7 +17482,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   sandcastle: 'summer sand', lifeguard: 'summer beach', tacklebox: 'fish fishing', keepnet: 'fish fishing net', cooler: 'fish picnic cool box',
   aquarium: 'fish tank pet', dogbed: 'pet dog', cattree: 'pet cat scratching post', birdcage: 'pet bird', doghouse: 'pet dog kennel',
   cap: 'hat baseball cap', microwave: 'oven', spade: 'shovel digging fork', radio: 'antique vintage retro', boombox: 'retro ghetto blaster stereo',
-  coins: 'coin money cash euro dollar quarter gold change pirate treasure', trophy: 'trophy cup award prize winner champion sport',
+  coins: 'coin money cash euro dollar quarter gold change pirate treasure', trophy: 'trophy cup award prize winner champion sport', medal: 'medal medals gold silver bronze award prize winner champion olympic sport ribbon',
   paperplane: 'paper plane airplane aeroplane plane origami glider dart folded paper office',
   toyrobot: 'robot toy retro tin wind-up sci-fi android', toyrocket: 'rocket spaceship space ship toy retro tin sci-fi model rocket',
   veggies: 'vegetable vegetables veg veggies carrot carrots potato potatoes onion onions root kitchen groceries produce',
@@ -17537,7 +17601,7 @@ const CATS = [
     ['tent', 'Tent', 'live'], ['campfire', 'Campfire', 'live'], ['sleepingbag', 'Sleeping bag', 'live'], ['campchair', 'Camp chair', 'live'], ['backpack', 'Backpack', 'live']] },
   { id: 'sport', grp: 'story', name: 'Sports gear', note: 'Rackets, baseball bat, golf club, bike helmet and yoga mat at real sizes, lying as they would.', props: [
     ['racket', 'Racket', 'live'], ['bat', 'Baseball bat', 'live'], ['golfclub', 'Golf club', 'live'], ['helmet', 'Bike helmet', 'live'], ['yogamat', 'Yoga mat', 'live'],
-    ['boxing', 'Boxing gloves', 'live'], ['skiprope', 'Skipping rope', 'live'], ['hoop', 'Basketball hoop', 'live'], ['hockey', 'Hockey stick', 'live'], ['trophy', 'Trophy', 'live']] },
+    ['boxing', 'Boxing gloves', 'live'], ['skiprope', 'Skipping rope', 'live'], ['hoop', 'Basketball hoop', 'live'], ['hockey', 'Hockey stick', 'live'], ['trophy', 'Trophy', 'live'], ['medal', 'Medal', 'live']] },
   { id: 'party', grp: 'story', name: 'Party', note: 'Balloons, party hat, bunting, a wrapped present and confetti at real sizes.', props: [
     ['balloons', 'Balloons', 'live'], ['partyhat', 'Party hat', 'live'], ['bunting', 'Bunting', 'live'], ['present', 'Present', 'live'], ['confetti', 'Confetti cannon', 'live']] },
   { id: 'piano', grp: 'story', name: 'Piano & strings', note: 'Upright and grand piano with 88 true keys, piano bench, violin / viola / cello with a bow, music stand, metronome.', props: [
