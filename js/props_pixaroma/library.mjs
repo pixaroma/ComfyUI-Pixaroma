@@ -6699,7 +6699,15 @@ function keysMesh(P) {
   // zones as ACC2_ZONES says: the blade blue (glass), the head purple (liquid); before, whole keys took turns
   for (let i = 0; i < n; i++) { const ang = (i - (n - 1) / 2) * 0.55, y = i * 0.0026, kg = new THREE.Group(), K = key(i), m = new THREE.Group().add(tagMesh(K.geo, 'glass'), tagMesh(K.head, 'liquid'));
     m.rotation.z = -Math.asin(Math.min(0.5, y / K.tipX)); kg.add(m); kg.position.set(Math.cos(ang) * RR, y, Math.sin(ang) * RR); kg.rotation.y = -ang; add(kg); }
-  const ring = new THREE.TorusGeometry(RR, 0.0011, 8, 48); ring.rotateX(Math.PI / 2); ring.translate(0, 0.0011 + n * 0.0013, 0); add(tagMesh(ring, 'cap'));
+  // the ring (r111 item 3: flat at one height it threaded only the middle keys; key 0's hole was 1.4 mm under it): over
+  // the fan it passes each key's hole at that key's mid thickness, then round the back it eases down onto the table
+  // (wire radius 1.1 mm) and back up to the bottom key
+  const angs = [...Array(n)].map((_, i) => (i - (n - 1) / 2) * 0.55), hs = angs.map((_, i) => i * 0.0026 + 0.00125), aLo = angs[0], aHi = angs[n - 1], G = 2 * Math.PI - (aHi - aLo);
+  const hAt = th => { const t = (((th - aLo) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    if (t <= aHi - aLo) { if (n === 1) return hs[0]; const f = t / 0.55, i = Math.min(n - 2, Math.floor(f)); return hs[i] + (hs[i + 1] - hs[i]) * (f - i); }
+    const u = (t - (aHi - aLo)) / G; return u < 0.4 ? hs[n - 1] + (0.0011 - hs[n - 1]) * sstep(0, 0.4, u) : u > 0.85 ? 0.0011 + (hs[0] - 0.0011) * sstep(0.85, 1, u) : 0.0011; };
+  const rc = new THREE.CatmullRomCurve3([...Array(96)].map((_, k) => { const th = k / 96 * 2 * Math.PI; return new THREE.Vector3(Math.cos(th) * RR, hAt(th), Math.sin(th) * RR); }), true);
+  add(tagMesh(new THREE.TubeGeometry(rc, 192, 0.0011, 8, true), 'cap'));
   return centreGroup(new THREE.Group().add(g));
 }
 // BELT: a 35 mm leather belt rolled up on its edge (about 4 turns, 30 to 60 mm radius) with the buckle outside.
