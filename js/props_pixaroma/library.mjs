@@ -11413,7 +11413,8 @@ function bbqMesh(P) {
   ang.forEach((a, i) => add(rod(top(a), bot(a, i), 0.011, 'foot')));   // the legs, from inside the ring to a foot / the wheel axle
   add(tagMesh(new THREE.CylinderGeometry(0.018, 0.02, 0.024, 16).translate(bot(ang[0], 0).x, 0.012, bot(ang[0], 0).z), 'foot'));   // the front leg's foot
   const b1 = bot(ang[1], 1), b2 = bot(ang[2], 1); add(rod(b1.clone().add(V(-0.045, 0, 0)), b2.clone().add(V(0.045, 0, 0)), 0.006, 'foot'));   // the axle through both back legs, out into the wheels
-  for (const b of [b1, b2]) { const sx = Math.sign(b.x); add(tagMesh(new THREE.CylinderGeometry(rw, rw, 0.035, 28).rotateZ(Math.PI / 2).translate(b.x + sx * 0.03, rw, b.z), 'foot')); }   // the wheels
+  for (const b of [b1, b2]) { const sx = Math.sign(b.x); add(tagMesh(new THREE.CylinderGeometry(rw, rw, 0.035, 28).rotateZ(Math.PI / 2).translate(b.x + sx * 0.03, rw, b.z), 'foot'));   // the wheels
+    add(rod(V(b.x - sx * 0.016, rw, b.z), V(b.x + sx * 0.0135, rw, b.z), 0.014, 'foot', 16)); }   // a sleeve on the axle at each back leg's end, 1 mm into the wheel: the leg's 11 mm cut end showed round the 6 mm axle (r97)
   const yk = 0.3 * k, at = a => { const T = top(a), B = bot(a, ang.indexOf(a)), f = (T.y - yk) / (T.y - B.y); return T.clone().lerp(B, f); }, rk = ang.map(at);
   for (let i = 0; i < 3; i++) { const A = rk[i], B = rk[(i + 1) % 3], d = B.clone().sub(A).normalize(); add(rod(A.clone().addScaledVector(d, -0.006), B.clone().addScaledVector(d, 0.006), 0.005, 'foot')); }   // the rack triangle, 6 mm into each leg
   const cR = Math.hypot(rk[0].x, rk[0].z), pb = 0.52 * cR, pt = 0.62 * cR;
