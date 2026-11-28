@@ -16195,6 +16195,114 @@ function hockeyMesh(P) {
   for (let i = 0; i < n; i++) { const q = new THREE.Vector3(0.2 * k + i * 0.09, 0, 0.16 * k + (i % 2) * 0.05).applyEuler(B.rotation); add(fsCyl(0.0381, 0.0254, 'y', q.x, 0.0127, q.z, 'liquid', 40)); }
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= MUSIC 2 (11-28, metres; sizes in refs_group3.md 57-60) ======================= */
+// tip a lying object about z until it rests on its lowest point AND one more point toward -x (the steepest support
+// line through the lowest point), then stand it on the floor. Returns a wrapper group.
+function msRest(obj) {
+  const w = new THREE.Group().add(obj), pts = [], v = new THREE.Vector3();
+  w.updateMatrixWorld(true);
+  w.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i += 3) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pts.push([v.x, v.y]); } });
+  let A = pts[0]; for (const q of pts) if (q[1] < A[1]) A = q;
+  let s = Infinity; for (const [x, y] of pts) if (x < A[0] - 0.02) s = Math.min(s, (y - A[1]) / (A[0] - x));
+  const out = new THREE.Group().add(w); w.rotation.z = Number.isFinite(s) ? Math.atan(s) : 0;
+  out.updateMatrixWorld(true); w.position.y = -new THREE.Box3().setFromObject(out, true).min.y; return out;
+}
+// TRUMPET (Bb: about 48 cm long, a 123 mm bell): three valves with caps and buttons, the leadpipe from the mouthpiece
+// past the valves to the tuning slide bow at the front, the bell pipe round the back bow and forward into the flared
+// bell (+x). Standing on its bell, or lying on its side resting on the bell rim and its back end.
+const TRMP_ZONES = 'Zones colours: blue = the tubes and valves, green = the bell, red = the valve caps, yellow = the buttons and braces, purple = the mouthpiece.';
+const TRMP_DEF = { pose: 'side' };
+const TRMP_PRESETS = [['Trumpet', {}], ['Trumpet standing on its bell', { pose: 'bell' }]];
+const TRMP_TABS = [{ id: 'shape', name: 'Trumpet', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['side', 'Lying on its side'], ['bell', 'Standing on its bell']] }] }];
+const trumpetWords = P => `A brass trumpet ${P.pose === 'bell' ? 'standing upright on its bell' : 'lying on its side'}: three piston valves with finger buttons, the mouthpiece at one end and the flared bell at the other.`;
+function trumpetUp() {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, tr = 0.0058;
+  for (const xv of [-0.021, 0, 0.021]) {
+    add(fsCyl(0.0085, 0.075, 'y', xv, 0, 0, 'glass', 24));
+    add(fsCyl(0.0095, 0.004, 'y', xv, 0.0375, 0, 'cap', 24)); add(fsCyl(0.0095, 0.006, 'y', xv, -0.0375, 0, 'cap', 24));
+    add(fsCyl(0.0025, 0.016, 'y', xv, 0.0475, 0, 'label', 12)); add(fsCyl(0.0085, 0.004, 'y', xv, 0.057, 0, 'label', 24));
+  }
+  const tube = (pts, zone) => add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(q => new THREE.Vector3(...q))), 120, tr, 12), zone));
+  tube([[-0.235, 0.012, 0.018], [-0.12, 0.01, 0.018], [0.0, 0.006, 0.018], [0.1, 0.0, 0.016], [0.15, -0.02, 0.008], [0.155, -0.045, 0.0], [0.12, -0.06, 0.0], [0.04, -0.062, 0.0], [-0.021, -0.047, 0.0]], 'glass');
+  tube([[0.021, -0.047, 0], [-0.03, -0.055, -0.004], [-0.13, -0.05, -0.012], [-0.18, -0.02, -0.016], [-0.17, 0.012, -0.016], [-0.1, 0.017, -0.016], [0.0, 0.016, -0.016], [0.052, 0.015, -0.016]], 'glass');
+  const bo = [[0.0055, 0], [0.006, 0.08], [0.0075, 0.14], [0.011, 0.19], [0.018, 0.22], [0.03, 0.24], [0.045, 0.252], [0.0615, 0.258], [0.0625, 0.2595], [0.061, 0.26]];
+  const bi = [[0.0603, 0.2575], [0.044, 0.2515], [0.029, 0.2395], [0.017, 0.2195], [0.0098, 0.19], [0.0063, 0.14], [0.0048, 0.08], [0.0043, 0], [0.0055, 0]];
+  const bell = lbRev(bo.concat(bi), COL.glass, null, 64).geometry; bell.rotateZ(-Math.PI / 2).translate(0.05, 0.015, -0.016); add(tagMesh(bell, 'foot'));
+  const mp = lbRev([[0.0002, 0], [0.004, 0], [0.005, 0.05], [0.008, 0.07], [0.013, 0.085], [0.0135, 0.088], [0.009, 0.089], [0.0002, 0.082]], COL.glass, null, 32).geometry;
+  mp.rotateZ(Math.PI / 2).translate(-0.233, 0.012, 0.018); add(tagMesh(mp, 'liquid'));
+  for (const x of [-0.12, -0.04]) add(tkRod([x, 0.01, 0.018], [x, 0.016, -0.016], 0.0018, 'label', 8));
+  return g;
+}
+function trumpetMesh(P) {
+  const t = trumpetUp();
+  if (P.pose === 'bell') { t.rotation.z = -Math.PI / 2; return centreGroup(new THREE.Group().add(t)); }
+  t.rotation.x = -Math.PI / 2;
+  return centreGroup(msRest(t));
+}
+// TAMBOURINE (10 in: 254 across, a 45 mm frame; 8 in): a wooden ring frame, a drumhead (or open), pairs of jingles on
+// pins through slots all round; lying head up.
+const TAMB_ZONES = 'Zones colours: blue = the frame, purple = the drumhead, yellow = the jingles, red = the pins.';
+const TAMB_DEF = { kind: 'head', size: '10' };
+const TAMB_PRESETS = [['Tambourine', {}], ['Tambourine without a head', { kind: 'open' }], ['Small tambourine', { size: '8' }]];
+const TAMB_TABS = [{ id: 'shape', name: 'Tambourine', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['head', 'With a drumhead'], ['open', 'Open (jingle ring)']] }, { k: 'size', l: 'Size', type: 'choice', opts: [['10', '10 in'], ['8', '8 in']] }] }];
+const tambourineWords = P => `A ${P.size === '8' ? 'small 8 in' : '10 in'} tambourine lying flat${P.kind === 'head' ? ', a drumhead stretched over its wooden frame' : ', an open wooden ring'} with pairs of metal jingles all round.`;
+function tambourineMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, small = P.size === '8', R = small ? 0.1015 : 0.127, H = small ? 0.04 : 0.045, n = small ? 6 : 8;
+  add(tagMesh(lbRev([[R - 0.005, 0.002], [R - 0.004, 0], [R - 0.001, 0], [R, 0.002], [R, H - 0.002], [R - 0.001, H], [R - 0.004, H], [R - 0.005, H - 0.002], [R - 0.005, 0.002]], COL.glass, null, 96).geometry, 'glass'));
+  if (P.kind === 'head') add(fsCyl(R - 0.0045, 0.0012, 'y', 0, H - 0.0006, 0, 'liquid', 96));
+  const rj = R - 0.0025;
+  for (let i = 0; i < n; i++) {
+    const a = (i + 0.5) * 2 * Math.PI / n, x = rj * Math.cos(a), z = rj * Math.sin(a);
+    add(fsCyl(0.0012, H - 0.008, 'y', x, H / 2, z, 'cap', 8));
+    for (const dy of [-0.0035, 0.0035]) add(fsCyl(small ? 0.021 : 0.024, 0.0012, 'y', x, H / 2 + dy, z, 'label', 28));
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
+// MARACAS (a pair of wooden maracas, 19 cm: a 65 mm ball on a turned handle with a knob end, two painted rings): lying
+// on the table resting on the ball and the knob.
+const MRCA_ZONES = 'Zones colours: blue = the (first) ball, purple = the second ball, red = the handles, yellow = the painted rings.';
+const MRCA_DEF = { kind: 'pair' };
+const MRCA_PRESETS = [['Pair of maracas', {}], ['One maraca', { kind: 'one' }]];
+const MRCA_TABS = [{ id: 'shape', name: 'Maracas', rows: [{ k: 'kind', l: 'How many', type: 'choice', opts: [['pair', 'A pair'], ['one', 'One']] }] }];
+const maracasWords = P => `${P.kind === 'one' ? 'A wooden maraca' : 'A pair of wooden maracas'} lying on the table: a round ball with two painted rings on a turned handle.`;
+function maracaOne(zone) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  add(tagMesh(lbRev([[0.0002, 0], [0.009, 0], [0.0105, 0.004], [0.009, 0.012], [0.0085, 0.06], [0.009, 0.1], [0.012, 0.112]], COL.cap, null, 32).geometry, 'cap'));
+  // the ball through a smooth curve (7 points showed facets); the painted rings sunk in so only a hair stands proud
+  const bp = new THREE.SplineCurve([[0.012, 0.112], [0.022, 0.12], [0.03, 0.135], [0.0325, 0.155], [0.03, 0.172], [0.02, 0.185], [0.0002, 0.19]].map(([r, y]) => new THREE.Vector2(r, y))).getSpacedPoints(28).map(q => [Math.max(0.0002, q.x), q.y]);
+  bp[0] = [0.012, 0.112]; bp[bp.length - 1] = [0.0002, 0.19];
+  add(tagMesh(lbRev(bp, COL.glass, null, 48).geometry, zone));
+  for (const [y, r] of [[0.155, 0.0325], [0.14, 0.0306]]) add(tagMesh(new THREE.TorusGeometry(r - 0.0012, 0.0018, 8, 48).rotateX(Math.PI / 2).translate(0, y, 0), 'label'));
+  g.rotation.z = -Math.PI / 2;   // the ball toward +x
+  return msRest(g);
+}
+function maracasMesh(P) {
+  const g = new THREE.Group();
+  g.add(maracaOne('glass'));
+  if (P.kind !== 'one') { const b = maracaOne('liquid'); b.rotation.y = Math.PI - 0.25; b.position.set(0.17, 0, 0.09); g.add(b); }
+  return centreGroup(new THREE.Group().add(g));
+}
+// HARMONICA (10-hole diatonic 102 x 28 x 19 mm; a 12-hole chromatic 150 mm with its slide button): two cover plates,
+// two reed plates, the comb between them showing its row of holes at the front (+z); lying flat.
+const HARM_ZONES = 'Zones colours: blue = the cover plates, red = the comb, yellow = the reed plates and the slide button.';
+const HARM_DEF = { kind: 'diatonic' };
+const HARM_PRESETS = [['Harmonica', {}], ['Chromatic harmonica', { kind: 'chromatic' }]];
+const HARM_TABS = [{ id: 'shape', name: 'Harmonica', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['diatonic', '10-hole'], ['chromatic', 'Chromatic (12-hole)']] }] }];
+const harmonicaWords = P => P.kind === 'chromatic' ? 'A chromatic harmonica lying flat: shiny cover plates, a row of 12 holes and a slide button at one end.' : 'A 10-hole harmonica lying flat: shiny cover plates over the comb, its row of holes along the front.';
+function harmonicaMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, chrom = P.kind === 'chromatic';
+  const L = chrom ? 0.15 : 0.102, D = chrom ? 0.035 : 0.028, nh = chrom ? 12 : 10, pitch = chrom ? 0.0095 : 0.0076;
+  add(sfBox(L, 0.0065, D - 0.002, 0, 0, -0.001, 'glass', 0.0025));
+  add(sfBox(L - 0.006, 0.0012, D - 0.004, 0, 0.006, -0.001, 'label', 0.0003));
+  add(sfBox(L - 0.004, 0.0055, D - 0.006, 0, 0.0068, -0.003, 'cap', 0.0008));
+  for (let i = 0; i <= nh; i++) add(sfBox(0.0018, 0.0055, 0.0065, (i - nh / 2) * pitch, 0.0068, D / 2 - 0.00325, 'cap', 0.0005));
+  const wb = L / 2 - 0.002 - (nh / 2 * pitch + 0.0009);
+  for (const s of [-1, 1]) add(sfBox(wb, 0.0055, 0.0065, s * (L / 2 - 0.002 - wb / 2), 0.0068, D / 2 - 0.00325, 'cap', 0.0005));
+  add(sfBox(L - 0.006, 0.0012, D - 0.004, 0, 0.0122, -0.001, 'label', 0.0003));
+  add(sfBox(L, 0.0065, D - 0.002, 0, 0.013, -0.001, 'glass', 0.0025));
+  if (chrom) add(fsCyl(0.004, 0.012, 'x', L / 2 + 0.005, 0.0095, D / 2 - 0.006, 'label', 16));
+  return centreGroup(new THREE.Group().add(g));
+}
 const PROPS = {
   bottle: { noun: 'bottle', DEF: B_DEF, PRESETS: mkPresets(B_DEF, B_PRESETS), TABS: B_TABS, mesh: bottleMesh, extent: bottleExtent,
     words: bottleWords, off: bottleOff, random: bottleRandom, note: (k, P) => k === 'fill' && P.top !== 'none' ? 'The bottle is closed, so the grey view cannot show the liquid. The level still goes into the prompt text and the zones picture.' : '',
@@ -16350,6 +16458,10 @@ const PROPS = {
   tapemeasure: Object.assign(mkShape('tape measure', TAPE_DEF, TAPE_PRESETS, TAPE_TABS, tapeMesh, meshExtent(tapeMesh), tapeWords, () => false, TAPE_ZONES), { view: [35, 25] }),
   grater: mkShape('box grater', GRATER_DEF, GRATER_PRESETS, GRATER_TABS, graterMesh, meshExtent(graterMesh), graterWords, () => false, GRATER_ZONES),
   colander: Object.assign(mkShape('colander', COLANDER_DEF, COLANDER_PRESETS, COLANDER_TABS, colanderMesh, meshExtent(colanderMesh), colanderWords, () => false, COLANDER_ZONES), { view: [25, 30] }),
+  trumpet: mkShape('trumpet', TRMP_DEF, TRMP_PRESETS, TRMP_TABS, trumpetMesh, meshExtent(trumpetMesh), trumpetWords, () => false, TRMP_ZONES),
+  tambourine: Object.assign(mkShape('tambourine', TAMB_DEF, TAMB_PRESETS, TAMB_TABS, tambourineMesh, meshExtent(tambourineMesh), tambourineWords, () => false, TAMB_ZONES), { view: [20, 45] }),
+  maracas: mkShape('maracas', MRCA_DEF, MRCA_PRESETS, MRCA_TABS, maracasMesh, meshExtent(maracasMesh), maracasWords, () => false, MRCA_ZONES),
+  harmonica: mkShape('harmonica', HARM_DEF, HARM_PRESETS, HARM_TABS, harmonicaMesh, meshExtent(harmonicaMesh), harmonicaWords, () => false, HARM_ZONES),
   boxing: mkShape('boxing gloves', BXGL_DEF, BXGL_PRESETS, BXGL_TABS, boxingMesh, meshExtent(boxingMesh), boxingWords, () => false, BXGL_ZONES),
   skiprope: Object.assign(mkShape('skipping rope', JROP_DEF, JROP_PRESETS, JROP_TABS, ropeMesh, meshExtent(ropeMesh), ropeWords, () => false, JROP_ZONES), { view: [20, 55] }),
   hoop: mkShape('basketball hoop', HOOP_DEF, HOOP_PRESETS, HOOP_TABS, hoopMesh, meshExtent(hoopMesh), hoopWords, () => false, HOOP_ZONES),
@@ -16747,6 +16859,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   ringlight: 'ring light selfie light influencer lighting', cstand: 'c stand century stand grip arm studio', reflector: 'reflector bounce disc 5 in 1 photography',
   ledpanel: 'led panel video light lighting studio', sandbag: 'sand bag weight studio grip', wavepodium: 'wave podium curved display plinth product',
   acrylic: 'acrylic riser block clear display perspex plexiglass', tray: 'serving tray platter ottoman tray', turntabledisp: 'turntable rotating display stand spinning product 360',
+  trumpet: 'trumpet brass horn jazz music instrument', tambourine: 'tambourine jingles percussion music instrument',
+  maracas: 'maracas shaker percussion music instrument', harmonica: 'harmonica mouth organ blues music instrument',
   boxing: 'boxing gloves glove boxer fight gym', skiprope: 'skipping rope jump rope fitness gym', hoop: 'basketball hoop basket net backboard',
   hockey: 'hockey stick puck ice', duck: 'rubber duck bath toy duckling yellow', toycar: 'toy car die cast wooden model kids', spintop: 'spinning top toy wooden spin',
   kite: 'kite diamond tail bows wind', yoyo: 'yo-yo yoyo toy string',
@@ -16957,7 +17071,8 @@ const CATS = [
     ['ball', 'Ball', 'live'], ['weights', 'Weights', 'live'], ['skateboard', 'Skateboard', 'live'], ['blocks', 'Toy blocks', 'live'],
     ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live']] },
   { id: 'music', grp: 'story', name: 'Music', note: 'A guitar with true fret spacing, a microphone on its stand, drums and a record player.', props: [
-    ['guitar', 'Guitar', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['turntable', 'Record player', 'live']] },
+    ['guitar', 'Guitar', 'live'], ['mic', 'Microphone', 'live'], ['drum', 'Drum', 'live'], ['turntable', 'Record player', 'live'],
+    ['trumpet', 'Trumpet', 'live'], ['tambourine', 'Tambourine', 'live'], ['maracas', 'Maracas', 'live'], ['harmonica', 'Harmonica', 'live']] },
   { id: 'fantasy', grp: 'story', name: 'Fantasy & game', note: 'Props for games, book covers and stories.', props: [
     ['chest', 'Treasure chest', 'live'], ['barrel', 'Barrel', 'live'], ['crate', 'Crate', 'live'], ['lantern', 'Lantern', 'live'],
     ['sword', 'Sword', 'live'], ['shield', 'Shield', 'live']] },
