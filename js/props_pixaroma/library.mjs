@@ -10950,6 +10950,31 @@ function satlMesh() {
   tube([0.4, 1.94, -0.4], [0.4, 2.6, -0.4], 0.015, 'foot'); add(tagMesh(new THREE.ConeGeometry(0.04, 0.12, 12).translate(0.4, 2.65, -0.4), 'foot'));   // the antenna mast and its tip
   return centreGroup(new THREE.Group().add(g));
 }
+// JUKEBOX (REAL size, a 1940s-style jukebox 1 m wide, 1.62 m tall, 0.65 m deep, facing +z): a cabinet with a
+// round-arched top on a plinth, bubble-tube pillars up the front corners that carry on round the arch, a half-round
+// glass dome over the records and a window under it, a sloping selection panel with a row of buttons, a speaker grille
+// with slats at the bottom
+const JUKE_ZONES = 'Zones colours: red = the wooden cabinet, blue = the bubble-tube pillars, purple = the glass over the records, yellow = the buttons, slats and selection panel, green = the plinth and the speaker grille.';
+const JUKE_DEF = {};
+const JUKE_PRESETS = [['Jukebox', {}]];
+const JUKE_TABS = [{ id: 'shape', name: 'Jukebox', rows: [] }];
+const jukeWords = () => 'A retro 1940s jukebox: a wooden cabinet with a round arched top, glowing bubble-tube pillars round the front, a glass dome over the records, a row of selection buttons and a speaker grille.';
+function jukeMesh() {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, y0 = 0.09, zf = 0.325;   // the cabinet's bottom, its front face
+  add(sfBox(1.0, 0.1, 0.7, 0, 0, 0, 'foot', 0.01));   // the plinth
+  const sh = new THREE.Shape(); sh.moveTo(-0.475, 0); sh.lineTo(0.475, 0); sh.lineTo(0.475, 1.05); sh.absarc(0, 1.05, 0.475, 0, Math.PI, false); sh.lineTo(-0.475, 0);
+  add(tagMesh(new THREE.ExtrudeGeometry(sh, { depth: 0.65, bevelEnabled: false, curveSegments: 40 }).translate(0, y0, -zf), 'cap'));   // the cabinet, 1 cm into the plinth
+  for (const s of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.06, 0.06, 0.9, 24).translate(s * 0.42, y0 + 0.15 + 0.45, zf - 0.015), 'glass'));   // the bubble-tube pillars, half in the front
+  add(tagMesh(new THREE.TorusGeometry(0.42, 0.06, 16, 48, Math.PI).translate(0, y0 + 1.05, zf - 0.015), 'glass'));   // ... carrying on round the arch
+  add(tagMesh(new THREE.CylinderGeometry(0.33, 0.33, 0.02, 40, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2).translate(0, y0 + 1.05, zf + 0.005), 'liquid'));   // the half-round glass over the records, 1.5 cm proud
+  add(tagMesh(new THREE.BoxGeometry(0.66, 0.34, 0.02).translate(0, y0 + 0.88, zf + 0.005), 'liquid'));   // the window under it
+  add(tagMesh(new THREE.BoxGeometry(0.66, 0.12, 0.06).rotateX(-0.5).translate(0, y0 + 0.62, zf + 0.01), 'label'));   // the sloping selection panel
+  const bt = []; for (let i = 0; i < 10; i++) bt.push(new THREE.BoxGeometry(0.04, 0.025, 0.02).rotateX(-0.5).translate(-0.27 + i * 0.06, y0 + 0.62 + 0.012, zf + 0.04));   // its buttons, half in it
+  for (let j = 0; j < 6; j++) bt.push(new THREE.BoxGeometry(0.62, 0.012, 0.02).translate(0, y0 + 0.16 + j * 0.055, zf + 0.02));   // the grille's slats, half in the grille
+  add(tagMesh(tcMerge(bt), 'label'));
+  add(tagMesh(new THREE.BoxGeometry(0.68, 0.36, 0.02).translate(0, y0 + 0.31, zf + 0.005), 'foot'));   // the speaker grille, 1.5 cm proud
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -23923,6 +23948,7 @@ const PROPS = {
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
   excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   bulldozer: mkShape('bulldozer', DOZER_DEF, DOZER_PRESETS, DOZER_TABS, dozerMesh, meshExtent(dozerMesh), dozerWords, () => false, DOZER_ZONES),
+  jukebox: mkShape('jukebox', JUKE_DEF, JUKE_PRESETS, JUKE_TABS, jukeMesh, meshExtent(jukeMesh), jukeWords, () => false, JUKE_ZONES),
   satellite: mkShape('satellite', SATL_DEF, SATL_PRESETS, SATL_TABS, satlMesh, meshExtent(satlMesh), satlWords, () => false, SATL_ZONES),
   totem: mkShape('totem', TOTEM_DEF, TOTEM_PRESETS, TOTEM_TABS, totemMesh, meshExtent(totemMesh), totemWords, () => false, TOTEM_ZONES),
   gazebo: mkShape('gazebo', GAZ_DEF, GAZ_PRESETS, GAZ_TABS, gazMesh, meshExtent(gazMesh), gazWords, () => false, GAZ_ZONES),
@@ -24377,6 +24403,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   dresser: 'dresser commode bureau chest of drawers bedroom drawers cabinet',
   excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   bulldozer: 'bulldozer dozer crawler tractor construction machine tracks blade push earthmover building site ripper',
+  jukebox: 'jukebox juke box music machine retro diner records vintage 1950s wurlitzer coin',
   satellite: 'satellite space satellite communications solar panels dish antenna orbit spacecraft probe',
   totem: 'totem pole totem carved pole wood carving thunderbird native tribal bear raven monument',
   gazebo: 'gazebo pavilion garden pavilion bandstand summerhouse belvedere hexagonal roof garden park',
@@ -24562,7 +24589,7 @@ const CATS = [
     ['easel', 'Easel', 'live'], ['palette', 'Palette', 'live'], ['brushjar', 'Brush jar', 'live'], ['painttubes', 'Paint tubes', 'live'], ['manikin', 'Drawing manikin', 'live']] },
   { id: 'retro', grp: 'story', name: 'Retro tech', note: 'A typewriter, a rotary dial phone with a coiled cord, a CRT TV, a valve radio and a boombox with tapes.', props: [
     ['typewriter', 'Typewriter', 'live'], ['rotaryphone', 'Rotary phone', 'live'], ['crttv', 'CRT TV', 'live'], ['radio', 'Valve radio', 'live'], ['boombox', 'Boombox', 'live'],
-    ['vinyl', 'Vinyl record', 'live'], ['cd', 'CD', 'live']] },
+    ['vinyl', 'Vinyl record', 'live'], ['cd', 'CD', 'live'], ['jukebox', 'Jukebox', 'live']] },
   { id: 'clocks', grp: 'story', name: 'Clocks & time', note: 'A grandfather clock, a station clock, an hourglass, a pocket watch with its chain and a garden sundial.', props: [
     ['grandfather', 'Grandfather clock', 'live'], ['stationclock', 'Station clock', 'live'], ['hourglass', 'Hourglass', 'live'], ['pocketwatch', 'Pocket watch', 'live'], ['sundial', 'Sundial', 'live']] },
   { id: 'medical', grp: 'story', name: 'Medical', note: 'A hospital bed with a raised backrest and side rails, a folding wheelchair, an IV drip stand, a first-aid case and a pair of crutches.', props: [
