@@ -20951,6 +20951,94 @@ function dragonMesh(P) {
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
+// FISH (a fish figurine on a small round stand, facing +x: a goldfish, a koi carp or a clownfish): one field: the body
+// (two ellipsoids, the head's narrower), the tail root (a round cone), small round lips with an open mouth, the koi's
+// whiskers; the tail, back and belly fins are THIN SHEETS of even thickness (an outline of round cones in the middle
+// plane, then sqrt(max(d + T, 0)^2 + z^2) - T, the dragon wing recipe), the tail's thickness rippling with the angle
+// round its root so it shows fin rays and a scalloped edge; the side and belly paddle fins are flat ellipsoids sheared
+// back, placed on the body by bisection. Big eyes by bisection. The stand: a turned base (lathe) and a rod into the
+// belly. Coloured per vertex: the body, the fins, the koi's red patches (ellipsoids, some on one side only) or the
+// clownfish's white bands (id 'fish', FISH_*: 'jellyfish' / 'starfish' are other props, the aquarium has its own fish)
+const FISH_ZONES = 'Zones colours: blue = the body, red = the fins and tail, yellow = the koi\'s red patches (the clownfish\'s white bands), green = the stand, purple = the eyes.';
+const FISH_DEF = { kind: 'goldfish' };
+const FISH_PRESETS = [['Goldfish', {}], ['Koi carp', { kind: 'koi' }], ['Clownfish', { kind: 'clown' }]];
+const FISH_TABS = [{ id: 'shape', name: 'Fish', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['goldfish', 'Goldfish'], ['koi', 'Koi carp'], ['clown', 'Clownfish']] }] }];
+const fishWords = P => P.kind === 'koi' ? 'A koi carp figurine on a small round stand: a long white body with red patches on the back, two short whiskers by the mouth and a forked tail.'
+  : P.kind === 'clown' ? 'A clownfish figurine on a small round stand: a short oval orange body with three white bands and rounded fins.'
+  : 'A goldfish figurine on a small round stand: a plump orange body, big round eyes, a small open mouth, a tall back fin and a wide forked tail.';
+// per kind: B body + H head [cx, cy, rx, ry, rz]; PED the tail root [a, b, ra, rb]; M the lips [x0, x1, y, ra, rb] + the
+// mouth hole [x, r]; TAIL / DORS / ANAL outlines (round cones [ax, ay, bx, by, ra, rb] in the middle plane); PEC the side
+// fins [x, y, rx, ry, rz] and PELV the belly fins [x, z, rx, ry, rz], both placed on the body by bisection; E the eyes
+// [cx, cy, dx, dy, dz, r]; WH the koi's whiskers (mirrored by |z|); KP the koi's patches [cx, cy, cz, rx, ry, rz] (cz
+// signed: some on one side only); BANDS the clownfish's [x, bend, half width]
+const FISH_KINDS = {
+  goldfish: { B: [0, 0.09, 0.04, 0.031, 0.018], H: [0.026, 0.088, 0.027, 0.024, 0.0155], PED: [[-0.03, 0.09], [-0.054, 0.09], 0.012, 0.006],
+    M: [0.05, 0.057, 0.085, 0.0055, 0.005, 0.0605, 0.0032],
+    TAIL: [[-0.054, 0.09, -0.09, 0.121, 0.004, 0.016], [-0.054, 0.09, -0.09, 0.059, 0.004, 0.016], [-0.054, 0.09, -0.074, 0.09, 0.004, 0.01]],
+    DORS: [[0.014, 0.112, -0.004, 0.135, 0.003, 0.006], [-0.004, 0.133, -0.028, 0.108, 0.006, 0.003], [-0.004, 0.114, -0.004, 0.127, 0.0095, 0.004]],
+    ANAL: [[-0.02, 0.066, -0.034, 0.052, 0.003, 0.007]],
+    PEC: [0.014, 0.074, 0.011, 0.0055, 0.0022], PELV: [-0.004, 0.008, 0.009, 0.0065, 0.002], E: [0.032, 0.093, 0.45, 0.3, 0.84, 0.0052] },
+  koi: { B: [0, 0.088, 0.052, 0.025, 0.0165], H: [0.036, 0.087, 0.026, 0.0205, 0.0145], PED: [[-0.042, 0.088], [-0.068, 0.089], 0.0105, 0.0055],
+    M: [0.058, 0.064, 0.083, 0.005, 0.0045, 0.0675, 0.003], WH: [[[0.06, 0.08, 0.004], [0.065, 0.0755, 0.008], 0.0017, 0.0015]],
+    TAIL: [[-0.068, 0.089, -0.096, 0.112, 0.004, 0.011], [-0.068, 0.089, -0.096, 0.066, 0.004, 0.011], [-0.068, 0.089, -0.082, 0.089, 0.004, 0.008]],
+    DORS: [[0.018, 0.108, 0.002, 0.122, 0.003, 0.005], [0.002, 0.12, -0.036, 0.102, 0.005, 0.003], [0, 0.11, 0.001, 0.119, 0.007, 0.004]], ANAL: [[-0.03, 0.07, -0.044, 0.058, 0.003, 0.006]],
+    PEC: [0.024, 0.074, 0.012, 0.0055, 0.0022], PELV: [-0.008, 0.008, 0.0085, 0.0065, 0.002], E: [0.042, 0.091, 0.55, 0.3, 0.78, 0.0042],
+    KP: [[0.044, 0.104, 0, 0.014, 0.012, 0.03], [0.008, 0.11, 0.004, 0.02, 0.014, 0.03], [-0.012, 0.096, 0.016, 0.014, 0.011, 0.007], [-0.036, 0.1, -0.004, 0.012, 0.011, 0.03]] },
+  clown: { B: [0, 0.088, 0.036, 0.0265, 0.0145], H: [0.022, 0.087, 0.022, 0.022, 0.013], PED: [[-0.028, 0.088], [-0.044, 0.088], 0.0105, 0.0068],
+    M: [0.04, 0.046, 0.084, 0.0045, 0.004, 0.049, 0.0025], TAIL: [[-0.044, 0.088, -0.062, 0.088, 0.006, 0.0155]],
+    DORS: [[0.014, 0.106, -0.002, 0.117, 0.003, 0.005], [-0.004, 0.113, -0.026, 0.111, 0.006, 0.008]], ANAL: [[-0.016, 0.066, -0.028, 0.056, 0.004, 0.008]],
+    PEC: [0.012, 0.072, 0.012, 0.007, 0.0022], PELV: [-0.002, 0.008, 0.007, 0.006, 0.002], E: [0.026, 0.092, 0.5, 0.4, 0.77, 0.0048],
+    BANDS: [[0.028, -10, 0.005], [-0.004, -6, 0.006], [-0.037, 0, 0.0035]] } };
+const FISH_GEO = {};
+function fishGeo(kind) {
+  const K = FISH_KINDS[kind] ? kind : 'goldfish'; if (FISH_GEO[K]) return FISH_GEO[K];
+  const D = FISH_KINDS[K], { B, H, M } = D, V3 = (x, y, z) => new THREE.Vector3(x, y, z), T = 0.0016;
+  const cone = c => [[c[0], c[1], 0], [c[2], c[3], 0], c[4], c[5]], TAIL = D.TAIL.map(cone), FINS = [...D.DORS, ...D.ANAL].map(cone);
+  const PA = [D.PED[0][0], D.PED[0][1], 0], PB = [D.PED[1][0], D.PED[1][1], 0];
+  const core = (x, y, z) => sdMin(sdEllF(x, y, z, B[0], B[1], 0, B[2], B[3], B[4]), sdEllF(x, y, z, H[0], H[1], 0, H[2], H[3], H[4]), 0.012);
+  const bis = (g, a, b) => { for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (g(m) < 0) a = m; else b = m; } return a; };   // a inside, b outside
+  const pz = bis(z => core(D.PEC[0], D.PEC[1], z), 0, 0.05) - 0.0006, pvy = bis(y => core(D.PELV[0], y, D.PELV[1]), B[1], B[1] - 0.05) - 0.0015;
+  const outline = (x, y, cs) => { let d = 1; for (const c of cs) d = sdMin(d, sdRConeF(x, y, 0, c[0], c[1], c[2], c[3]), 0.003); return d; };
+  const parts = (x, y, z) => {
+    let body = sdMin(core(x, y, z), sdRConeF(x, y, z, PA, PB, D.PED[2], D.PED[3]), 0.01);
+    body = sdMin(body, sdRConeF(x, y, z, [M[0], M[2], 0], [M[1], M[2], 0], M[3], M[4]), 0.004);   // the lips
+    if (D.WH) for (const w of D.WH) body = sdMin(body, sdRConeF(x, y, z, w[0], w[1], w[2], w[3]), 0.002);   // the koi's whiskers
+    body = sdMax(body, -(Math.sqrt((x - M[5]) ** 2 + (y - M[2]) ** 2 + z * z) - M[6]), 0.0015);   // the open mouth
+    // the tail: a sheet whose thickness ripples with the angle round its root (fin rays, a scalloped edge)
+    const rx = PB[0] - x, ry = y - PB[1], r = Math.sqrt(rx * rx + ry * ry), Tt = T + 0.00035 * Math.cos(Math.atan2(ry, rx) * 54) * Math.min(Math.max((r - 0.012) / 0.02, 0), 1);
+    const tail = Math.sqrt(Math.max(outline(x, y, TAIL) + Tt, 0) ** 2 + z * z) - Tt;
+    const fins = Math.sqrt(Math.max(outline(x, y, FINS) + T, 0) ** 2 + z * z) - T;
+    const pec = sdEllF(x, y, z - 0.4 * (D.PEC[0] - x), D.PEC[0], D.PEC[1], pz, D.PEC[2], D.PEC[3], D.PEC[4]);   // swept out toward its back edge
+    const pelv = sdEllF(x, y - 0.5 * (x - D.PELV[0]), z, D.PELV[0], pvy, D.PELV[1], D.PELV[2], D.PELV[3], D.PELV[4]);   // hanging down and back
+    return { body, fin: Math.min(tail, fins, pec, pelv) }; };
+  const f = (x, y, z) => { const q = parts(x, y, Math.abs(z)); return sdMin(q.body, q.fin, 0.004); };
+  // the box from the parts' own extremes (+ 4 mm)
+  const cs = [...D.TAIL, ...D.DORS, ...D.ANAL];
+  const xs =cs.flatMap(c => [c[0] - c[4], c[2] - c[5]]), ys = cs.flatMap(c => [c[1] - c[4], c[3] - c[5]]), ys2 = cs.flatMap(c => [c[1] + c[4], c[3] + c[5]]);
+  const lo = [Math.min(...xs) - 0.004, Math.min(...ys, pvy - D.PELV[3] - 0.5 * D.PELV[2], B[1] - B[3]) - 0.004, 0];
+  const hi = [Math.max(M[1] + M[4], ...(D.WH || []).map(w => w[1][0] + w[3])) + 0.004, Math.max(...ys2, B[1] + B[3]) + 0.004,
+    Math.max(B[4], H[4], pz + 0.4 * D.PEC[2] + D.PEC[4], D.PELV[1] + D.PELV[4], ...(D.WH || []).map(w => w[1][2] + w[3])) + 0.004];
+  lo[2] = -hi[2];
+  const body = sdNets(f, lo, hi, 0.0016), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0));
+    let k = q.fin < q.body ? COL.cap : COL.glass;   // the fins, the body
+    if (k === COL.glass && D.KP && D.KP.some(e => ((x - e[0]) / e[3]) ** 2 + ((y - e[1]) / e[4]) ** 2 + ((z0 - e[2]) / e[5]) ** 2 < 1)) k = COL.label;   // the koi's patches
+    if (k === COL.glass && D.BANDS && D.BANDS.some(b => Math.abs(x - b[0] - b[1] * (y - B[1]) ** 2) < b[2])) k = COL.label;   // the clownfish's bands
+    col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const hc = V3(D.E[0], D.E[1], 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(D.E[2], D.E[3], D.E[4] * s).normalize(), a = bis(m => f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m), 0, 0.03);
+    const c = hc.clone().addScaledVector(e, a - D.E[5] * 0.45); return new THREE.SphereGeometry(D.E[5], 14, 10).translate(c.x, c.y, c.z); }));
+  // the stand: a turned base and a rod 4 mm into the belly
+  const top = bis(y => core(0, y, 0), B[1], B[1] - 0.05) + 0.004;
+  const base = new THREE.LatheGeometry([[0, 0], [0.026, 0], [0.0275, 0.0015], [0.0275, 0.004], [0.025, 0.0075], [0.02, 0.0095], [0.004, 0.011], [0, 0.011]].map(v => new THREE.Vector2(v[0], v[1])), 48);
+  const rod = new THREE.CylinderGeometry(0.0026, 0.0032, top - 0.009, 16).translate(0, (top + 0.009) / 2, 0);
+  return (FISH_GEO[K] = { body, eyes, stand: tcMerge([base, rod]) });
+}
+function fishMesh(P) {
+  const G = fishGeo(P.kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.stand.clone(), 'foot'));
+  g.rotation.y = -0.5; if (P.kind === 'clown') g.scale.setScalar(0.8); return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -21297,6 +21385,7 @@ const PROPS = {
   lizard: Object.assign(mkShape('lizard', LIZARD_DEF, LIZARD_PRESETS, LIZARD_TABS, lizardMesh, meshExtent(lizardMesh), lizardWords, () => false, LIZARD_ZONES), { view: [30, 35] }),
   eagle: Object.assign(mkShape('eagle', EAGLE_DEF, EAGLE_PRESETS, EAGLE_TABS, eagleMesh, meshExtent(eagleMesh), eagleWords, () => false, EAGLE_ZONES), { view: [35, 10] }),
   dragon: Object.assign(mkShape('dragon', DRAGON_DEF, DRAGON_PRESETS, DRAGON_TABS, dragonMesh, meshExtent(dragonMesh), dragonWords, () => false, DRAGON_ZONES), { view: [35, 15] }),
+  fish: Object.assign(mkShape('fish', FISH_DEF, FISH_PRESETS, FISH_TABS, fishMesh, meshExtent(fishMesh), fishWords, () => false, FISH_ZONES), { view: [35, 15] }),
   seahorse: Object.assign(mkShape('seahorse', HORSE_DEF, HORSE_PRESETS, HORSE_TABS, seahorseMesh, meshExtent(seahorseMesh), horseWords, () => false, HORSE_ZONES), { view: [25, 10] }),
   jellyfish: Object.assign(mkShape('jellyfish', JELLY_DEF, JELLY_PRESETS, JELLY_TABS, jellyMesh, meshExtent(jellyMesh), jellyWords, () => false, JELLY_ZONES), { view: [20, 15] }),
   shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
@@ -21758,6 +21847,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   lizard: 'lizard lizards gecko spotted reptile toes tail terrarium desert green animal figurine',
   eagle: 'eagle eagles bald eagle golden eagle bird of prey raptor hawk falcon perched rock talons beak america animal figurine',
   dragon: 'dragon dragons baby dragon wings horns fantasy fairy tale mythical creature spikes cute figurine',
+  fish: 'fish goldfish gold fish koi carp clownfish clown fish pond aquarium tropical reef sea ocean marine fins tail figurine statue stand',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -21887,7 +21977,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live'], ['kangaroo', 'Kangaroo', 'live'], ['mallard', 'Duck', 'live'], ['lizard', 'Lizard', 'live'], ['eagle', 'Eagle', 'live'], ['dragon', 'Dragon', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live'], ['kangaroo', 'Kangaroo', 'live'], ['mallard', 'Duck', 'live'], ['lizard', 'Lizard', 'live'], ['eagle', 'Eagle', 'live'], ['dragon', 'Dragon', 'live'], ['fish', 'Fish', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
