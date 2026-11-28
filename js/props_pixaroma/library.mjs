@@ -11609,6 +11609,31 @@ function dominoesMesh(P) {
   g.add(tagMesh(tcMerge(body), 'cap'), tagMesh(tcMerge(pip), 'label'), tagMesh(tcMerge(spin), 'glass'));
   return centreGroup(new THREE.Group().add(g));
 }
+// THREAD SPOOL (REAL size: a wooden cotton reel 40 mm tall, 30 mm flanges 4 mm thick, a 6 mm hole through it): one lathe
+// solid traced anticlockwise in (r, y) so the hole's wall faces the axis; the wound thread a cylinder between the flanges
+// (0.5 mm into each), its loose end a tube that leaves the thread, clears the bottom flange and lies on the table;
+// optionally a needle pushed 8 mm into the thread
+const SPL_ZONES = 'Zones colours: red = the spool, yellow = the thread, blue = the needle.';
+const SPL_DEF = { h: 0.04, thread: 'yes', needle: 'no' };
+const SPL_PRESETS = [['Thread spool', {}], ['Spool with a needle', { needle: 'yes' }], ['Empty wooden spool', { thread: 'no' }]];
+const SPL_TABS = [{ id: 'shape', name: 'Spool', rows: [srow('h', 'Height', 0.03, 0.08, 0.001), { k: 'thread', l: 'Thread', type: 'choice', opts: [['yes', 'Wound on'], ['no', 'Empty']] }, { k: 'needle', l: 'Needle', type: 'choice', opts: [['no', 'None'], ['yes', 'Stuck in']] }] }];
+const spoolWords = P => P.thread === 'no' ? `An empty wooden spool ${Math.round(P.h * 1000)} mm tall, two flanges and a hole through the middle.` : `A spool of sewing thread ${Math.round(P.h * 1000)} mm tall, its loose end trailing onto the table${P.needle === 'yes' ? ', a needle stuck into the thread' : ''}.`;
+function spoolMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = P.h / 0.04, H = P.h, hf = 0.004 * k, rf = 0.015 * k, rb = 0.007 * k, rh = 0.003 * k, rt = 0.0125 * k, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  // each face its own lathe strip so the edges stay sharp (one lathe smoothed its normals round every corner: soft
+  // flanges, the hole read as a dimple); the profile goes anticlockwise, the hole's wall faces the axis
+  const pr = [[rh, 0], [rf, 0], [rf, hf], [rb, hf], [rb, H - hf], [rf, H - hf], [rf, H], [rh, H], [rh, 0]].map(([r, y]) => new THREE.Vector2(r, y));
+  add(tagMesh(tcMerge(pr.slice(0, -1).map((p, i) => new THREE.LatheGeometry([p, pr[i + 1]], 40))), 'cap'));
+  if (P.thread !== 'no') { add(tagMesh(new THREE.CylinderGeometry(rt, rt, H - 2 * hf + 0.001, 40).translate(0, H / 2, 0), 'label'));   // the wound thread
+    const pts = [V(rt - 0.0002, 0.7 * H, 0), V(rt + 0.0008, 0.65 * H, 0.004 * k), V(0.021 * k, 0.38 * H, 0.008 * k), V(0.026 * k, 0.1 * H, 0.012 * k), V(0.03 * k, 0.0003, 0.016 * k), V(0.045 * k, 0.0003, 0.02 * k), V(0.06 * k, 0.0003, 0.018 * k)];
+    const tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.0003, 6, false), tp = tg.attributes.position;
+    for (let i = 0; i < tp.count; i++) tp.setY(i, Math.max(0, tp.getY(i)));   // the curve dipped 0.5 mm under the table where it flattens (it lifted the spool): pressed flat on it
+    tg.computeVertexNormals(); add(tagMesh(tg, 'label'));   // the loose end, out past the flange and along the table
+    if (P.needle === 'yes') { const a = 2.2, el = 0.7, d = V(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)), A = V(Math.cos(a) * (rt - 0.006 * k), 0.55 * H, Math.sin(a) * (rt - 0.006 * k)), B = A.clone().addScaledVector(d, 0.038);
+      const q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d);
+      add(tagMesh(tcMerge([new THREE.CylinderGeometry(0.00045, 0.00045, 0.034, 8).translate(0, 0.004 + 0.017, 0), new THREE.CylinderGeometry(0.00045, 0.00005, 0.0042, 8).rotateX(Math.PI).translate(0, 0.0021, 0)]).applyQuaternion(q).translate(A.x, A.y, A.z), 'glass')); } }   // its point deep in the thread
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -24579,6 +24604,7 @@ const PROPS = {
   protractor: mkShape('protractor', PTR_DEF, PTR_PRESETS, PTR_TABS, protractorMesh, meshExtent(protractorMesh), protractorWords, () => false, PTR_ZONES),
   crayons: mkShape('crayons', CRY_DEF, CRY_PRESETS, CRY_TABS, crayonsMesh, meshExtent(crayonsMesh), crayonsWords, () => false, CRY_ZONES),
   dominoes: mkShape('dominoes', DOM_DEF, DOM_PRESETS, DOM_TABS, dominoesMesh, meshExtent(dominoesMesh), dominoesWords, () => false, DOM_ZONES),
+  spool: mkShape('thread spool', SPL_DEF, SPL_PRESETS, SPL_TABS, spoolMesh, meshExtent(spoolMesh), spoolWords, () => false, SPL_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25144,6 +25170,7 @@ TAGS.sharpener = 'pencil sharpener school desk stationery blade shavings office'
 TAGS.protractor = 'protractor angle angles degrees math maths geometry school ruler stationery drawing';
 TAGS.crayons = 'crayon crayons wax colour color colouring coloring drawing kids children school art box';
 TAGS.dominoes = 'domino dominoes tiles game pips toppling chain reaction table game';
+TAGS.spool = 'spool thread cotton reel bobbin sewing needle tailor craft haberdashery';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -25332,7 +25359,7 @@ const CATS = [
   { id: 'fishing', grp: 'story', name: 'Fishing', note: 'A rod on a rod pod, a tackle box, a keepnet, a cool box and a fishing stool.', props: [
     ['fishingrod', 'Fishing rod', 'live'], ['tacklebox', 'Tackle box', 'live'], ['keepnet', 'Keepnet', 'live'], ['cooler', 'Cool box', 'live'], ['fishingstool', 'Fishing stool', 'live']] },
   { id: 'tailor', grp: 'story', name: 'Tailor shop', note: 'A sewing machine, a dress form, a thread rack, a clothes rail and a cutting table.', props: [
-    ['sewingmachine', 'Sewing machine', 'live'], ['dressform', 'Dress form', 'live'], ['threadrack', 'Thread rack', 'live'], ['clothesrail', 'Clothes rail', 'live'], ['cuttingtable', 'Cutting table', 'live'], ['spinningwheel', 'Spinning wheel', 'live']] },
+    ['sewingmachine', 'Sewing machine', 'live'], ['dressform', 'Dress form', 'live'], ['threadrack', 'Thread rack', 'live'], ['clothesrail', 'Clothes rail', 'live'], ['cuttingtable', 'Cutting table', 'live'], ['spinningwheel', 'Spinning wheel', 'live'], ['spool', 'Thread spool', 'live']] },
   { id: 'observatory', grp: 'story', name: 'Observatory', note: 'A telescope, an orrery, a celestial globe, an astrolabe, a meteorite and a landed flying saucer.', props: [
     ['telescope', 'Telescope', 'live'], ['orrery', 'Orrery', 'live'], ['celestialglobe', 'Celestial globe', 'live'], ['astrolabe', 'Astrolabe', 'live'], ['meteorite', 'Meteorite', 'live'], ['binoculars', 'Binoculars', 'live'], ['satellite', 'Satellite', 'live'], ['ufo', 'Flying saucer', 'live']] },
   { id: 'pottery', grp: 'story', name: 'Pottery studio', note: 'A pottery wheel, a kiln, clay pots, a wedging table and a ware rack.', props: [
