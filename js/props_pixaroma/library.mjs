@@ -19185,9 +19185,11 @@ function jellyBell() {
 function jellyOne(rand) {
   const g = new THREE.Group(), V3 = (x, y, z) => new THREE.Vector3(x, y, z), b = tagMesh(jellyBell().clone(), 'glass'); b.userData.noSoft = true; g.add(b);
   // tentacles: from inside the bell's rim band (r 58 mm, y 0.17: the material there spans y 0.167-0.178) down in slow
-  // waves, the last part lying on the floor pointing out
+  // waves, the last part lying on the floor pointing out. The descent EASES into the floor (zero slope at the corner):
+  // a straight drop made the curve through the points dip ~1 mm below the floor there, so centring lifted the prop and
+  // every tip floated 0.9 mm (r51); 57 points, not 15: the curve's overshoot shrinks with the step (eased alone: 0.6 mm)
   for (let k = 0; k < 16; k++) { const a = 2 * Math.PI * (k + 0.5) / 16 + (rand() - 0.5) * 0.1, ph = rand() * 6, pts = [];
-    for (let i = 0; i <= 14; i++) { const t = i / 14, y = Math.max(0.0009, 0.17 * (1 - t / 0.86)), out = 0.058 + 0.012 * t + (t > 0.86 ? 0.15 * (t - 0.86) : 0), w = 0.008 * Math.sin(ph + t * 9) * t;
+    for (let i = 0; i <= 56; i++) { const t = i / 56, u = 1 - t / 0.86, y = t >= 0.86 ? 0.0009 : 0.0009 + 0.1691 * 1.3 * u * u / (u + 0.3), out = 0.058 + 0.012 * t + (t > 0.86 ? 0.15 * (t - 0.86) : 0), w = 0.008 * Math.sin(ph + t * 9) * t;
       pts.push(V3(out * Math.cos(a) - w * Math.sin(a), y, out * Math.sin(a) + w * Math.cos(a))); }
     g.add(gaTube(pts, t => 0.0017 * (1 - 0.55 * t), 8, COL.label, 70)); }
   // the oral arms: frilly twisted ribbons hanging from the bell's middle
