@@ -9892,7 +9892,7 @@ function trampMesh(P) {
   const NS = mini ? 32 : 64; for (let k = 0; k < NS; k++) { const a = k / NS * Math.PI * 2; rod(at(a, Rm - 0.003, H - 0.004), at(a, R + 0.004, H - 0.004), mini ? 0.005 : 0.008, 'glass', 6); }   // springs
   const pin = Rm - 0.03, pout = R + 0.035, p0 = H + ft - 0.004, p1 = p0 + (mini ? 0.025 : 0.03);   // the pad, resting on the frame
   add(tagMesh(new THREE.LatheGeometry([[pin, p0], [pout - 0.01, p0], [pout, p0 + 0.01], [pout, p1 - 0.008], [pout - 0.01, p1], [pin, p1], [pin - 0.005, p1 - 0.01], [pin - 0.005, p0 + 0.01], [pin, p0]].map(q => new THREE.Vector2(q[0], q[1])), 96), 'cap'));
-  if (mini) for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + 0.26, b = at(a, R + 0.04, 0.02); rod(at(a, R, H - 0.01), b, 0.014, 'label'); ball(b, 0.02, 'foot'); }   // splayed legs, rubber feet
+  if (mini) for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + 0.26, b = at(a, R + 0.04, 0.02); rod(at(a, R, H), b, 0.014, 'label'); ball(b, 0.02, 'foot'); }   // splayed legs from the tube's centre (1 cm lower, the tube is narrower than the leg: its rim stuck out, r72), rubber feet
   else for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2, t1 = at(a - 0.11, R, H), t2 = at(a + 0.11, R, H), b1 = at(a - 0.11, R, 0.02), b2 = at(a + 0.11, R, 0.02);   // a W leg: two uprights + the bottom bar
     rod(t1, b1, 0.02, 'label'); rod(t2, b2, 0.02, 'label'); rod(b1, b2, 0.02, 'label'); ball(b1, 0.02, 'label'); ball(b2, 0.02, 'label'); }
   if (!mini && P.net !== 'no') { const top = H + 1.76;
