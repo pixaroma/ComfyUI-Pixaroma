@@ -9290,7 +9290,8 @@ function tentMesh(P) {
     for (const th of [Q, 3 * Q, 5 * Q, 7 * Q]) { const p = cpV(...surf(0.5, th, 0.002)), out = cpV(p.x, 0, p.z).normalize(), peg = cpV(p.x, 0, p.z).addScaledVector(out, 0.5); rods.push([p, peg.clone().setY(0.03), 0.0016], [peg, peg.clone().setY(0.035), 0.004]); }
   } else { const NX = 40, sag = (x, s) => 0.05 * (1 - Math.pow(x / a, 2)) * Math.sin(Math.PI * s), rows = [];
     for (let i = 0; i <= NX; i++) { const x = -a + 2 * a * i / NX, lp = []; for (let j = 0; j <= 24; j++) { const t = j / 24, s = t < 0.5 ? t * 2 : (1 - t) * 2, z = (t < 0.5 ? -b : b) * (1 - s), y = H * s, nz = t < 0.5 ? -1 : 1, sg = sag(x, s); lp.push([x, Math.max(0, y - sg * 0.6), z - nz * sg * 0.8]); }
-      for (let j = 23; j >= 1; j--) lp.push([x, 0, -b + 2 * b * j / 24]); rows.push(lp); }
+      // each loop runs the other way round so the faces point OUT (as built they pointed in: 0 % out, the fabric drew dark)
+      for (let j = 23; j >= 1; j--) lp.push([x, 0, -b + 2 * b * j / 24]); rows.push(lp.reverse()); }
     add(swLoops(rows, COL.cap, false));
     for (const sx of [-1, 1]) { const top = cpV(sx * a, H + 0.004, 0); for (const sz of [-1, 1]) rods.push([cpV(sx * a, 0, sz * b), top, 0.0065]); const peg = cpV(sx * (a + 0.6), 0, 0); rods.push([top, peg.clone().setY(0.03), 0.0016], [peg, peg.clone().setY(0.035), 0.004]); }
     rods.push([cpV(-a, H + 0.004, 0), cpV(a, H + 0.004, 0), 0.006]);
