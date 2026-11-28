@@ -10906,7 +10906,9 @@ function totemMesh() {
   const face = (yc, kind) => {   // the figure fills its section: ovoid eyes almost meeting, bold slanted brows, wide lips
     for (const s of [-1, 1]) { eye(s * 0.17, yc + 0.16, 1);
       add(tagMesh(onFace(new THREE.BoxGeometry(0.3, 0.06, 0.12).rotateZ(-s * 0.2), s * 0.16, yc + 0.33, 0.02), 'label')); }   // the slanted brow (12 cm deep: its back stays in the face at its ends)
-    add(tagMesh(new THREE.SphereGeometry(1, 28, 14).scale(0.24, 0.07, 0.08).translate(0, yc - 0.26, rs - 0.02), 'label'));   // the lips
+    const lp = new THREE.SphereGeometry(1, 28, 14).scale(0.24, 0.07, 0.08), lq = lp.attributes.position;   // the lips, BENT round the pole (straight, their tips stood up to 6 cm off the curved face)
+    for (let i = 0; i < lq.count; i++) { const th = lq.getX(i) / 0.355, rr = 0.355 + lq.getZ(i); lq.setXYZ(i, rr * Math.sin(th), lq.getY(i) + yc - 0.26, rr * Math.cos(th)); }
+    lp.computeVertexNormals(); add(tagMesh(lp, 'label'));
     if (kind === 'bear') { add(tagMesh(new THREE.SphereGeometry(1, 20, 14).scale(0.112, 0.08, 0.08).translate(0, yc - 0.04, rs + 0.01), 'foot'));   // the bear's broad nose
       for (const s of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.09, 16, 12).translate(s * 0.25, yc + 0.5, 0.15), 'foot')); }   // its ears, out of the section's top
     else add(tagMesh(new THREE.ConeGeometry(0.12, 0.45, 16).rotateX(Math.PI / 2).rotateX(0.25).translate(0, yc - 0.06, rs + 0.185), 'foot')); };   // the raven's long beak, its base inside the face, tilted down
