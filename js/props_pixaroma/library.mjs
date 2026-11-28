@@ -11581,6 +11581,34 @@ function crayonsMesh(P) {
   add(tagMesh(tcMerge(wax), 'cap')); add(tagMesh(tcMerge(pap), 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
+// DOMINOES (REAL size: a double-six tile 48 x 24 x 7.5 mm, a line across the middle with a brass spinner, the pips laid
+// out like a die's, 0.3 mm proud). A row standing on end 3 cm apart; or the row toppling: the first tiles lean, each
+// pivoted on its front bottom edge until its top corner rests on the next tile's back (solved by bisection, 0.4 mm
+// in); or tiles lying face up side by side
+const DOM_ZONES = 'Zones colours: red = the tiles, yellow = the pips and the middle line, blue = the spinners.';
+const DOM_DEF = { set: 'row', n: 10 };
+const DOM_PRESETS = [['Domino row', {}], ['Falling dominoes', { set: 'fall' }], ['Domino tiles', { set: 'flat', n: 5 }]];
+const DOM_TABS = [{ id: 'shape', name: 'Dominoes', rows: [{ k: 'set', l: 'Set out', type: 'choice', opts: [['row', 'Standing row'], ['fall', 'Toppling'], ['flat', 'Lying face up']] }, srow('n', 'Tiles', 1, 20, 1, { int: true })] }];
+const dominoesWords = P => P.set === 'flat' ? `${Math.round(P.n)} domino tiles lying face up side by side, black pips on white.` : `A row of ${Math.round(P.n)} dominoes standing on end${P.set === 'fall' ? ', the first ones toppling onto the next' : ''}.`;
+function dominoesMesh(P) {
+  const g = new THREE.Group(), n = Math.round(P.n), t = 0.0075, h = 0.048, w = 0.024, s = 0.03, body = [], pip = [], spin = [];
+  const VALS = [[6, 6], [6, 3], [5, 2], [4, 4], [3, 1], [2, 0], [6, 5], [5, 5], [1, 1], [4, 2], [3, 3], [6, 1], [5, 4], [2, 2], [6, 4], [3, 0], [5, 1], [4, 3], [6, 2], [5, 3]];
+  const LAY = { 0: [], 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]] };
+  const tile = (i, m4) => { body.push(sfBox(t, h, w, 0, 0, 0, 'cap', 0.0015).geometry.applyMatrix4(m4));   // standing on end, long axis y, the face toward -x
+    const fx = -t / 2 - 0.0001; pip.push(new THREE.BoxGeometry(0.0004, 0.0006, 0.018).translate(fx, h / 2, 0).applyMatrix4(m4));
+    spin.push(new THREE.CylinderGeometry(0.0018, 0.0018, 0.0006, 12).rotateZ(Math.PI / 2).translate(fx - 0.0001, h / 2, 0).applyMatrix4(m4));
+    VALS[i % VALS.length].forEach((v, half) => { for (const [a, b] of LAY[v]) pip.push(new THREE.CylinderGeometry(0.0021, 0.0021, 0.0004, 12).rotateZ(Math.PI / 2).translate(fx, h / 4 + half * h / 2 + b * 0.0065, a * 0.0065).applyMatrix4(m4)); }); };
+  if (P.set === 'flat') { for (let i = 0; i < n; i++) { const a = (i % 2 ? 1 : -1) * 0.12;   // face up (the -x face turned to +y), long axis along z, 3.4 cm apart
+      tile(i, new THREE.Matrix4().makeTranslation((i - (n - 1) / 2) * 0.034, 0, 0).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2 + a)).multiply(new THREE.Matrix4().makeTranslation(-h / 2, t / 2, 0)).multiply(new THREE.Matrix4().makeRotationZ(-Math.PI / 2))); } }
+  else { const k = P.set === 'fall' ? Math.min(4, n - 1) : 0, th = new Array(n).fill(0);
+    // from the last leaning tile back: tile j pivots on its front bottom edge P; its top front corner C must reach the back
+    // face of tile j + 1 (tilted th[j+1] about its own pivot Q): (C - Q) . f + t = 0.0004, f = that tile's forward axis
+    for (let j = k - 1; j >= 0; j--) { const f = [Math.cos(th[j + 1]), -Math.sin(th[j + 1])], gap = a => (-s + h * Math.sin(a)) * f[0] + (h * Math.cos(a)) * f[1] + t - 0.0004;
+      let lo = 0, hi = 1.4; for (let q = 0; q < 50; q++) { const m = (lo + hi) / 2; gap(m) < 0 ? (lo = m) : (hi = m); } th[j] = (lo + hi) / 2; }
+    for (let i = 0; i < n; i++) { const x = i * s - (n - 1) * s / 2; tile(i, new THREE.Matrix4().makeTranslation(x + t / 2, 0, 0).multiply(new THREE.Matrix4().makeRotationZ(-th[i])).multiply(new THREE.Matrix4().makeTranslation(-t / 2, 0, 0))); } }
+  g.add(tagMesh(tcMerge(body), 'cap'), tagMesh(tcMerge(pip), 'label'), tagMesh(tcMerge(spin), 'glass'));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -24550,6 +24578,7 @@ const PROPS = {
   sharpener: mkShape('pencil sharpener', SHRP_DEF, SHRP_PRESETS, SHRP_TABS, sharpenerMesh, meshExtent(sharpenerMesh), sharpenerWords, () => false, SHRP_ZONES),
   protractor: mkShape('protractor', PTR_DEF, PTR_PRESETS, PTR_TABS, protractorMesh, meshExtent(protractorMesh), protractorWords, () => false, PTR_ZONES),
   crayons: mkShape('crayons', CRY_DEF, CRY_PRESETS, CRY_TABS, crayonsMesh, meshExtent(crayonsMesh), crayonsWords, () => false, CRY_ZONES),
+  dominoes: mkShape('dominoes', DOM_DEF, DOM_PRESETS, DOM_TABS, dominoesMesh, meshExtent(dominoesMesh), dominoesWords, () => false, DOM_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25114,6 +25143,7 @@ TAGS.dumpster = 'dumpster skip bin waste container trash garbage rubbish alley s
 TAGS.sharpener = 'pencil sharpener school desk stationery blade shavings office';
 TAGS.protractor = 'protractor angle angles degrees math maths geometry school ruler stationery drawing';
 TAGS.crayons = 'crayon crayons wax colour color colouring coloring drawing kids children school art box';
+TAGS.dominoes = 'domino dominoes tiles game pips toppling chain reaction table game';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -25243,7 +25273,7 @@ const CATS = [
   { id: 'lab', grp: 'story', name: 'Science lab', note: 'A microscope, test tubes in a rack, flasks and a beaker, a Bunsen burner under a tripod and a brass armillary sphere.', props: [
     ['microscope', 'Microscope', 'live'], ['testtubes', 'Test tubes', 'live'], ['flasks', 'Lab glassware', 'live'], ['bunsen', 'Bunsen burner', 'live'], ['armillary', 'Armillary sphere', 'live'], ['brain', 'Brain', 'live']] },
   { id: 'games', grp: 'story', name: 'Games', note: 'A Staunton chess set, an 8-ft pool table, a regulation dartboard with darts, cards with poker chips, and dice.', props: [
-    ['chess', 'Chess set', 'live'], ['pooltable', 'Pool table', 'live'], ['dartboard', 'Dartboard', 'live'], ['bowling', 'Bowling', 'live'], ['cards', 'Cards & chips', 'live'], ['dice', 'Dice', 'live'], ['puzzle', 'Puzzle pieces', 'live'], ['arcade', 'Arcade cabinet', 'live']] },
+    ['chess', 'Chess set', 'live'], ['pooltable', 'Pool table', 'live'], ['dartboard', 'Dartboard', 'live'], ['bowling', 'Bowling', 'live'], ['cards', 'Cards & chips', 'live'], ['dice', 'Dice', 'live'], ['puzzle', 'Puzzle pieces', 'live'], ['arcade', 'Arcade cabinet', 'live'], ['dominoes', 'Dominoes', 'live']] },
   { id: 'art', grp: 'story', name: 'Art studio', note: 'An A-frame easel with a stretched canvas, a palette with paint, a jar of brushes, oil paint tubes and a wooden drawing manikin.', props: [
     ['easel', 'Easel', 'live'], ['palette', 'Palette', 'live'], ['brushjar', 'Brush jar', 'live'], ['painttubes', 'Paint tubes', 'live'], ['manikin', 'Drawing manikin', 'live']] },
   { id: 'retro', grp: 'story', name: 'Retro tech', note: 'A typewriter, a rotary dial phone with a coiled cord, a CRT TV, a valve radio and a boombox with tapes.', props: [
