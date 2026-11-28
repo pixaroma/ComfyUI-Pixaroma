@@ -20082,7 +20082,9 @@ function crocGeo(kind) {
   // (the box past the snout's TIP: ending at the nostril bump + 8 mm cut the alligator's broad tip off flat)
   const body = sdNets(f, [-0.192, -0.003, -0.062], [XE + 0.004, 0.036, 0.062], 0.0018), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0), z0);
-    const k = q.legs > Math.min(q.body, q.head) && y < (x > 0.06 ? 0.0075 : 0.006) ? COL.label : COL.glass; col.set([k.r, k.g, k.b], i * 3); }   // the pale belly and throat
+    // the pale belly and throat: not on the tail (its thin end lies below 6 mm and went pale all round), the line
+    // rising smoothly to the throat (a switch at x 0.06 made a 1.5 mm step; r55)
+    const k = x > -0.07 && q.legs > Math.min(q.body, q.head) && y < 0.006 + 0.0015 * clamp((x - 0.05) / 0.02, 0, 1) ? COL.label : COL.glass; col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
   // the eyes on their bumps (bisection out from inside the bump)
   const ec = V3(0.075, 0.026, 0.0085), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.45, 0.55, 0.7).normalize(); let a = 0, b = 0.02;
