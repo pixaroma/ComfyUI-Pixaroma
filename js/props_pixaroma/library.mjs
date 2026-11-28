@@ -18815,9 +18815,12 @@ const SUNF_HEAD = {};
 function sunfHead() {   // the seed disc + the green back at 26 cm across; cached, the caller clones
   if (SUNF_HEAD.disc) return SUNF_HEAD;
   const Rd = 0.072, NR = 64, NT = 240, NS = 1000, c = Rd * 0.97 / Math.sqrt(NS), s0 = c * Math.sqrt(Math.PI), pos = [], idx = [];
+  // the seeds' positions once (the same expressions as before, so the disc is byte-identical; 8.5 M sqrt / cos / sin saved)
+  const SX = new Float64Array(NS + 1), SZ = new Float64Array(NS + 1);
+  for (let n = 1; n <= NS; n++) { const rn = c * Math.sqrt(n), an = n * 2.39996; SX[n] = rn * Math.cos(an); SZ[n] = rn * Math.sin(an); }
   for (let i = 0; i <= NR; i++) for (let j = 0; j < NT; j++) { const r = Rd * i / NR, th = 2 * Math.PI * j / NT, x = r * Math.cos(th), z = r * Math.sin(th), n0 = Math.round((r / c) ** 2);
     // the nearest seed: in Vogel's spiral it is within +-89 (a Fibonacci number) of the index at this radius
-    let dn = Infinity; for (let n = Math.max(1, n0 - 90); n <= Math.min(NS, n0 + 90); n++) { const rn = c * Math.sqrt(n), an = n * 2.39996, dx = x - rn * Math.cos(an), dz = z - rn * Math.sin(an), d = dx * dx + dz * dz; if (d < dn) dn = d; }
+    let dn = Infinity; for (let n = Math.max(1, n0 - 90); n <= Math.min(NS, n0 + 90); n++) { const dx = x - SX[n], dz = z - SZ[n], d = dx * dx + dz * dz; if (d < dn) dn = d; }
     const bump = 0.0011 * (1 + Math.cos(Math.PI * Math.min(1, Math.sqrt(dn) / (0.5 * s0)))) / 2 * sstep(1, 0.9, r / Rd);
     pos.push(x, 0.006 * (1 - (r / Rd) ** 2) + bump, z); }
   for (let i = 0; i < NR; i++) for (let j = 0; j < NT; j++) { const a = i * NT + j, b = i * NT + (j + 1) % NT; idx.push(a, b + NT, a + NT, a, b, b + NT); }   // wound to face +y
