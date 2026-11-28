@@ -10010,6 +10010,38 @@ function baconMesh(P) {
   else [[0, -0.035, 0.05, 0], [0.01, 0, -0.03, 1.7], [-0.006, 0.036, 0.02, 3.4]].forEach(([x, z, a, ph]) => g.add(strip(x, z, a, ph)));
   return centreGroup(new THREE.Group().add(g));
 }
+// EXCAVATOR (REAL size, a 20 t crawler excavator: tracks 4.4 m long, the house 3 m long and 2.6 m wide, the boom up to
+// 4.4 m, the bucket resting on the ground 5.5 m ahead; nose toward +x): two tracks (rounded slabs, sprocket / idler /
+// rollers on their outer faces), the carbody and slewing ring, the house with its rounded counterweight, the cab on the
+// left with a glass band, the boom and stick as beams with their hydraulic cylinders, the bucket with five teeth
+const EXCAV_ZONES = 'Zones colours: red = the body, green = the tracks, yellow = the steel parts (bucket, cylinders, wheels), blue = the cab windows.';
+const EXCAV_DEF = {};
+const EXCAV_PRESETS = [['Excavator', {}]];
+const EXCAV_TABS = [{ id: 'shape', name: 'Excavator', rows: [] }];
+const excavWords = () => 'A crawler excavator (digger): two tracks, a rotating body with a cab and a counterweight, a long boom and arm, a toothed bucket resting on the ground.';
+function excavMesh() {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const beam = (a, b, h, w, zone) => { const d = b.clone().sub(a), L = d.length(), m = new THREE.BoxGeometry(L, h, w); m.rotateZ(Math.atan2(d.y, d.x)); m.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return add(tagMesh(m, zone)); };
+  const cyl = (a, b, r, zone) => { const d = b.clone().sub(a), c = new THREE.CylinderGeometry(r, r, d.length(), 14); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.clone().normalize())); c.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return add(tagMesh(c, zone)); };
+  const disc = (x, y, z, r, t, zone) => add(tagMesh(new THREE.CylinderGeometry(r, r, t, 24).rotateX(Math.PI / 2).translate(x, y, z), zone));
+  for (const s of [-1, 1]) { add(sfBox(4.4, 0.85, 0.6, 0, 0, s * 1.1, 'foot', 0.3));   // a track
+    disc(1.85, 0.42, s * 1.41, 0.34, 0.04, 'label'); disc(-1.85, 0.42, s * 1.41, 0.34, 0.04, 'label');   // idler + sprocket
+    for (let k = -2; k <= 2; k++) disc(k * 0.62, 0.2, s * 1.41, 0.11, 0.04, 'label'); }   // rollers
+  add(sfBox(2.0, 0.5, 1.7, 0, 0.45, 0, 'label', 0.1));   // the carbody between the tracks
+  add(tagMesh(new THREE.CylinderGeometry(0.95, 0.95, 0.18, 40).translate(0, 1.0, 0), 'label'));   // the slewing ring
+  add(sfBox(3.0, 1.1, 2.6, -0.35, 1.05, 0, 'cap', 0.12));   // the house
+  add(sfBox(0.7, 1.0, 2.6, -1.75, 1.08, 0, 'cap', 0.32));   // the counterweight, rounded
+  add(sfBox(1.1, 1.65, 0.95, 0.6, 2.1, 0.78, 'cap', 0.08));   // the cab
+  add(sfBox(1.13, 0.95, 0.98, 0.6, 2.7, 0.78, 'glass', 0.07));   // its windows all round
+  cyl(V3(-1.2, 2.1, -0.8), V3(-1.2, 2.75, -0.8), 0.06, 'label');   // the exhaust
+  const B0 = V3(0.9, 1.9, -0.25), B1 = V3(3.6, 4.4, -0.25), S1 = V3(5.2, 1.0, -0.25);
+  beam(B0, B1, 0.6, 0.45, 'cap'); beam(B1.clone().add(V3(0.05, 0.1, 0)), S1, 0.48, 0.38, 'cap');   // the boom, the stick (from the boom's elbow)
+  for (const z of [-0.55, 0.05]) cyl(V3(1.1, 1.6, z), V3(2.6, 3.5, z), 0.09, 'label');   // the boom cylinders, beside it
+  cyl(V3(2.3, 3.45, -0.25), V3(3.6, 4.55, -0.25), 0.08, 'label');   // the stick cylinder, from inside the boom's top to the stick's start
+  add(sfBox(1.0, 1.05, 1.15, 5.45, 0, -0.25, 'label', 0.22));   // the bucket, on the ground (the stick's end inside its top)
+  for (let k = 0; k < 5; k++) add(sfBox(0.24, 0.1, 0.1, 5.92, 0.03, -0.25 + (k - 2) * 0.2, 'label', 0.03));   // teeth, in from the bucket's rounded corners
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -22950,6 +22982,7 @@ const PROPS = {
   popsicle: mkShape('ice lolly', LOLLY_DEF, LOLLY_PRESETS, LOLLY_TABS, lollyMesh, meshExtent(lollyMesh), lollyWords, () => false, LOLLY_ZONES),
   taco: mkShape('taco', TACO_DEF, TACO_PRESETS, TACO_TABS, tacoMesh, meshExtent(tacoMesh), tacoWords, () => false, TACO_ZONES),
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
+  excavator: mkShape('excavator', EXCAV_DEF, EXCAV_PRESETS, EXCAV_TABS, excavMesh, meshExtent(excavMesh), excavWords, () => false, EXCAV_ZONES),
   gnome: Object.assign(mkShape('garden gnome', GNOME_DEF, GNOME_PRESETS, GNOME_TABS, gnomeMesh, meshExtent(gnomeMesh), gnomeWords, () => false, GNOME_ZONES), { view: [35, 12] }),
   paperstack: mkShape('paper stack', PAP_DEF, PAP_PRESETS, PAP_TABS, paperStackMesh, meshExtent(paperStackMesh), paperStackWords, () => false, OFFICE_ZONES),
   racket: Object.assign(mkShape('racket', RKT_DEF, RKT_PRESETS, RKT_TABS, racketMesh, meshExtent(racketMesh), racketWords, () => false, SPORT_ZONES), { view: [20, 55] }),
@@ -23373,6 +23406,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   taco: 'taco tacos mexican food shell tortilla lettuce meat tomato street food',
   bacon: 'bacon strips rasher breakfast crispy pork meat food',
   sailboat: 'sailboat sail boat yacht sailing dinghy mast sails regatta sea lake',
+  excavator: 'excavator digger construction machine tracks bucket boom building site earthmover',
   sloth: 'sloth hanging branch upside down slow lazy rainforest jungle claws cute animal figurine stand',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
@@ -23509,7 +23543,7 @@ const CATS = [
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
     ['canyon', 'Canyon', 'test'], ['corridor', 'Corridor', 'test'], ['ftower', 'Tower', 'test'], ['plateau', 'Plateau', 'test']] },
   { id: 'wheels', grp: 'story', name: 'Wheels & travel', note: 'Bicycle, suitcase, kick scooter and shopping cart at real sizes.', props: [
-    ['bicycle', 'Bicycle', 'live'], ['suitcase', 'Suitcase', 'live'], ['scooter', 'Kick scooter', 'live'], ['moto', 'Motorcycle', 'live'], ['car', 'Car', 'live'], ['heli', 'Helicopter', 'live'], ['cart', 'Shopping cart', 'live']] },
+    ['bicycle', 'Bicycle', 'live'], ['suitcase', 'Suitcase', 'live'], ['scooter', 'Kick scooter', 'live'], ['moto', 'Motorcycle', 'live'], ['car', 'Car', 'live'], ['excavator', 'Excavator', 'live'], ['heli', 'Helicopter', 'live'], ['cart', 'Shopping cart', 'live']] },
   { id: 'camping', grp: 'story', name: 'Camping', note: 'Tent, campfire, sleeping bag, camp chair and hiking backpack at real sizes.', props: [
     ['tent', 'Tent', 'live'], ['campfire', 'Campfire', 'live'], ['sleepingbag', 'Sleeping bag', 'live'], ['campchair', 'Camp chair', 'live'], ['backpack', 'Backpack', 'live'], ['compass', 'Compass', 'live']] },
   { id: 'sport', grp: 'story', name: 'Sports gear', note: 'Rackets, baseball bat, golf club, bike helmet and yoga mat at real sizes, lying as they would.', props: [
