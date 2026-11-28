@@ -7329,10 +7329,12 @@ function tapeMesh(P) {
   // the blade: a band curved across (edges cv higher than the middle), shape x -> world -z, extruded along world +x
   const bs = new THREE.Shape(), n = 16, row = (i, up) => { const u = -bw / 2 + bw * i / n; return new THREE.Vector2(u * mm, (by + cv * (2 * u / bw) ** 2 + up) * mm); };
   bs.moveTo(row(0, 0).x, row(0, 0).y); for (let i = 1; i <= n; i++) bs.lineTo(row(i, 0).x, row(i, 0).y); for (let i = n; i >= 0; i--) bs.lineTo(row(i, bt).x, row(i, bt).y);
-  const bl = new THREE.ExtrudeGeometry(bs, { depth: (out + 6 * k) * mm, bevelEnabled: false }); bl.rotateY(Math.PI / 2); bl.translate((X1 - 6 * k) * mm, 0, 0); g.add(tagMesh(bl, 'label'));
+  // the blade ends 10 mm (the hook's lip) past the case even when `out` is 0: a retracted tape rests with its hook
+  // OUTSIDE the mouth (ending at the case front, the lip lay 9 mm inside the case, seen from no side, 11-28)
+  const bl = new THREE.ExtrudeGeometry(bs, { depth: (out + 6 * k + 10) * mm, bevelEnabled: false }); bl.rotateY(Math.PI / 2); bl.translate((X1 - 6 * k) * mm, 0, 0); g.add(tagMesh(bl, 'label'));
   // the hook: a plate down to the table at the blade's end, and a lip riveted on the blade's top
-  g.add(chBox(1.2 * mm, (by + cv + 2) * mm, (bw + 2) * mm, 0.4 * mm, (X1 + out + 0.6) * mm, 0, 0, 'label', 2));
-  g.add(chBox(10 * mm, 1.2 * mm, bw * 0.6 * mm, 0.4 * mm, (X1 + out - 4) * mm, (by + bt - 0.2) * mm, 0, 'label', 2));
+  g.add(chBox(1.2 * mm, (by + cv + 2) * mm, (bw + 2) * mm, 0.4 * mm, (X1 + out + 10.6) * mm, 0, 0, 'label', 2));
+  g.add(chBox(10 * mm, 1.2 * mm, bw * 0.6 * mm, 0.4 * mm, (X1 + out + 6) * mm, (by + bt - 0.2) * mm, 0, 'label', 2));
   return centreGroup(new THREE.Group().add(g));
 }
 /* ======================= STUDIO (11-26) ======================= */
