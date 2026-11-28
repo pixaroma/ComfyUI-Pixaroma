@@ -11795,6 +11795,40 @@ function deskClipsMesh(P) {
   if (heads.length) g.add(tagMesh(tcMerge(heads).scale(m, m, m), 'cap'), tagMesh(tcMerge(steel).scale(m, m, m), 'glass'));
   return centreGroup(new THREE.Group().add(g));
 }
+// DESK CALENDAR (REAL size: a tent calendar 21 cm wide, 15 cm tall, 10 cm deep at the base): a 2 mm card back and a
+// 2.4 mm pad of month pages, each a plate along its slope (BoxGeometry turned by rotateX(phi), phi = the slope's angle
+// in (y, z)), meeting under a wire-O binding of loops 6.35 mm apart along the top; a base strip under both; the front
+// page carries a month grid (7 x 5 cells) and a header box as raised 0.15 mm lines; optionally the last month flipped
+// over the top onto the back
+const CAL_ZONES = 'Zones colours: red = the card back and base, yellow = the pages, purple = the month grid, green = the wire binding.';
+const CAL_DEF = { w: 0.21, flip: 'no' };
+const CAL_PRESETS = [['Desk calendar', {}], ['Small desk calendar', { w: 0.15 }], ['Desk calendar, a month flipped', { flip: 'yes' }]];
+const CAL_TABS = [{ id: 'shape', name: 'Calendar', rows: [srow('w', 'Width', 0.12, 0.3, 0.01), { k: 'flip', l: 'Last month', type: 'choice', opts: [['no', 'Still in front'], ['yes', 'Flipped to the back']] }] }];
+const calendarWords = P => `A tent-shaped desk calendar ${Math.round(P.w * 100)} cm wide with a wire binding along the top, a month grid on the front page${P.flip === 'yes' ? ', the last month flipped over to the back' : ''}.`;
+function calendarMesh(P) {
+  const W = P.w, k = W / 0.21, Ht = 0.15 * k, zf = 0.05 * k, zb = -0.05 * k, za = -0.02 * k, parts = { cap: [], label: [], liquid: [], foot: [] };
+  // a plate along the slope from (0, z0) up to the apex (Ht, za): returns its matrix (local y along the slope, local z out)
+  const slope = (z0, off) => { const dy = Ht, dz = za - z0, L = Math.hypot(dy, dz), ph = Math.atan2(dz, dy), n = [-Math.sin(ph), Math.cos(ph)];
+    return { L, m4: new THREE.Matrix4().makeTranslation(0, n[0] * off, z0 + n[1] * off).multiply(new THREE.Matrix4().makeRotationX(ph)) }; };
+  const back = slope(zb, -0.001), front = slope(zf, 0.0012);
+  parts.cap.push(new THREE.BoxGeometry(W, back.L, 0.002).translate(0, back.L / 2, 0).applyMatrix4(back.m4));   // the card back (its outer face toward -z)
+  parts.label.push(new THREE.BoxGeometry(W - 0.002, front.L, 0.0024).translate(0, front.L / 2, 0).applyMatrix4(front.m4));   // the pad of pages
+  parts.cap.push(new THREE.BoxGeometry(W, 0.0015, zf - zb + 0.004).translate(0, 0.00075, (zf + zb) / 2));   // the base strip, the plates' feet on it
+  // the month grid on the front page: 6 lines across, 8 down; the header box above it (raised 0.15 mm, 0.05 mm in)
+  const gx = 0.19 * k / 2, g0 = 0.014 * k, gh = 0.0176 * k, zt = 0.0012 + 0.0001, ln = [];
+  for (let r = 0; r <= 5; r++) ln.push(new THREE.BoxGeometry(2 * gx, 0.0004, 0.0002).translate(0, g0 + r * gh, zt));
+  for (let c = 0; c <= 7; c++) ln.push(new THREE.BoxGeometry(0.0004, 5 * gh, 0.0002).translate(-gx + c * 2 * gx / 7, g0 + 2.5 * gh, zt));
+  const hy0 = g0 + 5 * gh + 0.008 * k, hy1 = front.L - 0.018 * k;
+  for (const y of [hy0, hy1]) ln.push(new THREE.BoxGeometry(2 * gx, 0.0004, 0.0002).translate(0, y, zt));
+  for (const x of [-gx, gx]) ln.push(new THREE.BoxGeometry(0.0004, hy1 - hy0, 0.0002).translate(x, (hy0 + hy1) / 2, zt));
+  parts.liquid.push(tcMerge(ln).applyMatrix4(front.m4));
+  if (P.flip === 'yes') parts.label.push(new THREE.BoxGeometry(W - 0.002, back.L - 0.004, 0.0004).translate(0, (back.L + 0.004) / 2, -0.0011).applyMatrix4(back.m4));   // the flipped month over the card's outer face
+  // the wire-O loops round the apex, through both plates' top edges, gap toward the inside of the tent
+  const nl = Math.floor((W - 0.012) / 0.00635), ap = new THREE.Vector3(0, Ht - 0.003, za);
+  for (let i = 0; i <= nl; i++) parts.foot.push(new THREE.TorusGeometry(0.0045, 0.0006, 6, 16, 1.7 * Math.PI).rotateZ(-1.1).rotateY(Math.PI / 2).translate(-nl * 0.00635 / 2 + i * 0.00635, ap.y, ap.z));
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -24781,6 +24815,7 @@ const PROPS = {
   kaleidoscope: mkShape('kaleidoscope', KAL_DEF, KAL_PRESETS, KAL_TABS, kaleidoscopeMesh, meshExtent(kaleidoscopeMesh), kaleidoscopeWords, () => false, KAL_ZONES),
   cassette: mkShape('cassette tape', CST_DEF, CST_PRESETS, CST_TABS, cassetteMesh, meshExtent(cassetteMesh), cassetteWords, () => false, CST_ZONES),
   deskclips: mkShape('paper clips and push pins', PCL_DEF, PCL_PRESETS, PCL_TABS, deskClipsMesh, meshExtent(deskClipsMesh), deskClipsWords, () => false, PCL_ZONES),
+  calendar: mkShape('desk calendar', CAL_DEF, CAL_PRESETS, CAL_TABS, calendarMesh, meshExtent(calendarMesh), calendarWords, () => false, CAL_ZONES),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
   clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
@@ -25356,6 +25391,7 @@ TAGS.notebook = (TAGS.notebook || '') + ' diary journal notepad sketchbook';
 TAGS.book = (TAGS.book || '') + ' album'; TAGS.vinyl += ' album';
 TAGS.cassette = 'cassette tape audio mixtape music retro vintage 80s 90s walkman tape recorder';
 TAGS.deskclips = 'paperclip paperclips paper clip clips push pin pushpin thumbtack thumbtacks drawing pin office desk stationery';
+TAGS.calendar = 'calendar desk calendar planner month date year schedule office agenda';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -25402,7 +25438,7 @@ const CATS = [
     ['crib', 'Crib', 'live'], ['pram', 'Pram', 'live'], ['highchair', 'High chair', 'live'], ['rockinghorse', 'Rocking horse', 'live'], ['teddy', 'Teddy bear', 'live']] },
   { id: 'desk', grp: 'home', name: 'Books & desk things', note: 'Books, notebooks, pens and the small things on a desk.', props: [
     ['book', 'Book', 'live'], ['notebook', 'Notebook', 'live'], ['pen', 'Pen & pencil', 'live'], ['pencup', 'Pencil cup', 'live'],
-    ['bookends', 'Bookends', 'live'], ['magnifier', 'Magnifying glass', 'live'], ['envelope', 'Envelope', 'live'], ['sharpener', 'Pencil sharpener', 'live'], ['protractor', 'Protractor', 'live'], ['crayons', 'Crayons', 'live'], ['deskclips', 'Clips & pins', 'live']] },
+    ['bookends', 'Bookends', 'live'], ['magnifier', 'Magnifying glass', 'live'], ['envelope', 'Envelope', 'live'], ['sharpener', 'Pencil sharpener', 'live'], ['protractor', 'Protractor', 'live'], ['crayons', 'Crayons', 'live'], ['deskclips', 'Clips & pins', 'live'], ['calendar', 'Desk calendar', 'live']] },
   { id: 'food', grp: 'home', name: 'Food', note: 'Still-life food at real sizes: fruit, bread, burger, pizza, sushi, eggs and cheese.', props: [
     ['fruit', 'Apple & pear', 'live'], ['citrus', 'Citrus', 'live'], ['banana', 'Banana', 'live'], ['bread', 'Bread', 'live'],
     ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'], ['broccoli', 'Broccoli', 'live'], ['pretzel', 'Pretzel', 'live'], ['popsicle', 'Ice lolly', 'live'], ['taco', 'Taco', 'live'], ['bacon', 'Bacon', 'live'],
