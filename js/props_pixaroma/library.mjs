@@ -10791,7 +10791,7 @@ function iglooMesh(P) {
   add(tagMesh(tcMerge(bl), 'cap'));
   const arch = new THREE.Shape(); arch.absarc(0, 0, 0.55, 0, Math.PI, false); arch.absarc(0, 0, 0.4, Math.PI, 0, true);
   add(tagMesh(new THREE.ExtrudeGeometry(arch, { depth: 1.0, bevelEnabled: false, curveSegments: 24 }).translate(0, 0, 1.15), 'cap'));   // the tunnel (z 1.15 .. 2.15), its back end inside the dome
-  add(tagMesh(new THREE.CircleGeometry(0.4, 24, 0, Math.PI).translate(0, 0, 1.52), 'liquid'));   // the dark doorway at the tunnel's back, in front of the inner dome (1.53 there)
+  add(tagMesh(new THREE.CircleGeometry(0.4, 24, 0, Math.PI).translate(0, 0, 1.61), 'liquid'));   // the dark doorway at the tunnel's back, 1 cm in front of the blocks' highest point there (at 1.52 it was inside the dome)
   const wa = Math.PI / 6, wy = R * Math.sin(wa), wx = R * Math.cos(wa);
   add(tagMesh(new THREE.CylinderGeometry(0.22, 0.22, 0.06, 32).rotateZ(wa - Math.PI / 2).translate(wx + 0.005, wy, 0).rotateY(-Math.PI / 4), 'glass'));   // the ice window, 3.5 cm proud of the blocks
   g.scale.setScalar(P.size); return centreGroup(new THREE.Group().add(g));
