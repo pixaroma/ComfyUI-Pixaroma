@@ -6669,17 +6669,35 @@ const KEYS_PRESETS = [['Keys on a ring', {}], ['Single key on a ring', { keys: 1
 const KEYS_TABS = [{ id: 'shape', name: 'Keys', rows: [srow('keys', 'Keys', 1, 6, 1, { int: true })] }];
 const keysWords = P => `${P.keys > 1 ? P.keys + ' metal keys' : 'A metal key'} on a round split ring, lying flat.`;
 function keysMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.012, hw = 0.004, a0 = Math.asin(hw / R), n = Math.max(1, Math.round(P.keys));
-  const key = (len) => { const s = new THREE.Shape(); s.moveTo(R * Math.cos(a0), hw); s.lineTo(len - 0.002, hw); s.lineTo(len, 0.0012); s.lineTo(len - 0.002, -hw);
-    for (let x = len - 0.004, k = 0; x > 0.016; x -= 0.0045, k++) { s.lineTo(x, -hw); s.lineTo(x - 0.0015, -hw - (k % 2 ? 0.0022 : 0.0014)); s.lineTo(x - 0.003, -hw); }
-    s.lineTo(R * Math.cos(a0), -hw); s.absarc(0, 0, R, -a0, a0, true); s.closePath();
-    const h = new THREE.Path(); h.absarc(-R * 0.5, 0, 0.003, 0, Math.PI * 2, false); s.holes.push(h);
-    const geo = new THREE.ExtrudeGeometry(s, { depth: 0.0022, bevelEnabled: true, bevelThickness: 0.0003, bevelSize: 0.0003, bevelSegments: 1, curveSegments: 20 }); geo.rotateX(-Math.PI / 2); geo.translate(R * 0.5, 0.0003, 0); return geo; };   // the hole at the origin
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, n = Math.max(1, Math.round(P.keys));
+  // (11-29 rebuild, a real house key: the old one was a flat cut-out with an even sawtooth) a rounded head (bow) with
+  // the ring hole, a shoulder stop, an 8.7 mm blade with FIVE 90-degree cuts of different depths (0.6-2.5 mm, a flat
+  // 0.8 mm root, about 3-4 mm apart), a pointed tip, and two grooves milled along the top face. Hole at the origin,
+  // the blade along +x, the bottom at y 0; returns the tip's distance from the hole for the tipping below
+  const key = (i) => {
+    const r = rng(31 + i * 7), ne = [3, 2.2, 4][i % 3], ax = [0.011, 0.0115, 0.0105][i % 3], ay = [0.0115, 0.0125, 0.011][i % 3], cx = ax - 0.0045, V = (x, y) => new THREE.Vector2(x, y);
+    const bow = new THREE.Shape(); for (let k = 0; k < 64; k++) { const t = k / 64 * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), x = cx + ax * Math.sign(c) * Math.abs(c) ** (2 / ne), y = ay * Math.sign(s) * Math.abs(s) ** (2 / ne); k ? bow.lineTo(x, y) : bow.moveTo(x, y); }
+    bow.closePath(); const hole = new THREE.Path(); hole.absarc(0, 0, 0.0022, 0, Math.PI * 2, true); bow.holes.push(hole);
+    const bt = 0.00025, bg = new THREE.ExtrudeGeometry(bow, { depth: 0.002, bevelEnabled: true, bevelThickness: bt, bevelSize: 0.0003, bevelSegments: 2, curveSegments: 12 }); bg.translate(0, 0, bt);
+    const xs = cx + ax - 0.002, bl = 0.028 + 0.004 * r(), tipX = xs + bl, yb = -0.0045, sp = (bl - 0.0165) / 4, cuts = [];
+    for (let k = 0; k < 5; k++) cuts.push([xs + 0.0075 + k * sp, [0.0006, 0.0011, 0.0016, 0.0021, 0.0025][Math.floor(r() * 5)]]);
+    const cutAt = x => Math.max(0, ...cuts.map(([xk, d]) => Math.max(0, d - Math.max(0, Math.abs(x - xk) - 0.0004))));
+    const xe0 = xs + 0.0045, xe1 = tipX - 0.003, cand = [];   // the cut edge is straight between these breakpoints
+    cuts.forEach(([xk, d], k) => { cand.push(xk - 0.0004, xk + 0.0004, xk - 0.0004 - d, xk + 0.0004 + d); if (k < 4) cand.push((d - cuts[k + 1][1] + xk + cuts[k + 1][0]) / 2); });
+    const P = [V(xs, yb), V(xe0, yb), ...cand.filter(x => x > xe0 && x < xe1).sort((a, b) => a - b).map(x => V(x, yb + cutAt(x))), V(xe1, yb), V(tipX, -0.0012), V(tipX - 0.005, 0.0042), V(xs + 0.0045, 0.0042), V(xs + 0.0045, 0.0057), V(xs, 0.0057)];
+    const ext = (pts, d, z0) => new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: d, bevelEnabled: false }).translate(0, 0, z0);
+    // the top 0.5 mm of the blade is cut into bands; the gaps between them are the grooves (both clear of the deepest cut)
+    const clip = (pts, lo, hi) => { let out = pts; for (const [sg, v] of [[1, lo], [-1, hi]]) { const inn = p => sg * (p.y - v) >= 0, res = [];
+      for (let k = 0; k < out.length; k++) { const a = out[k], b = out[(k + 1) % out.length]; if (inn(a)) res.push(a); if (inn(a) !== inn(b)) { const t = (v - a.y) / (b.y - a.y); res.push(V(a.x + t * (b.x - a.x), v)); } } out = res; } return out; };
+    const parts = [bg, ext(P, 0.0015, 0)];
+    for (const [lo, hi] of [[-0.01, -0.0006], [0.0006, 0.0022], [0.0028, 0.01]]) { const q = clip(P, lo, hi); if (q.length >= 3) parts.push(ext(q, 0.0005, 0.0015)); }
+    const geo = tcMerge(parts); geo.rotateX(-Math.PI / 2); return { geo, tipX };
+  };
   // each key hangs off the ring through its hole (pivot = the hole, on the ring), pointing out from the ring centre;
   // the keys lie on one another at the ring, so each is tipped down until its far end rests on the table
   const RR = 0.0125;
-  for (let i = 0; i < n; i++) { const ang = (i - (n - 1) / 2) * 0.55, len = 0.05 + 0.006 * ((i * 7) % 3), y = i * 0.0026, kg = new THREE.Group(), m = tagMesh(key(len), i % 2 ? 'glass' : 'liquid');
-    m.rotation.z = -Math.asin(Math.min(0.5, y / (len + R * 0.5))); kg.add(m); kg.position.set(Math.cos(ang) * RR, y, Math.sin(ang) * RR); kg.rotation.y = -ang; add(kg); }
+  for (let i = 0; i < n; i++) { const ang = (i - (n - 1) / 2) * 0.55, y = i * 0.0026, kg = new THREE.Group(), K = key(i), m = tagMesh(K.geo, i % 2 ? 'glass' : 'liquid');
+    m.rotation.z = -Math.asin(Math.min(0.5, y / K.tipX)); kg.add(m); kg.position.set(Math.cos(ang) * RR, y, Math.sin(ang) * RR); kg.rotation.y = -ang; add(kg); }
   const ring = new THREE.TorusGeometry(RR, 0.0011, 8, 48); ring.rotateX(Math.PI / 2); ring.translate(0, 0.0011 + n * 0.0013, 0); add(tagMesh(ring, 'cap'));
   return centreGroup(new THREE.Group().add(g));
 }
