@@ -20612,6 +20612,47 @@ function squirrelMesh(P) {
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
   g.rotation.y = -0.6; return centreGroup(new THREE.Group().add(g));
 }
+// KOALA (a figurine 11 cm tall sitting, facing +x; or a garden statue 3 x): one field: a pear body, the legs forward
+// on the floor, arms resting on the knees (round cones), a big round head, big round fluffy ears out at the sides
+// (flattened ellipsoids, their rims fluffed by |noise|), a big spoon-shaped nose. Eyes by bisection. Coloured per
+// vertex: the grey fur, the pale chest and ear insides, the dark nose
+const KOALA_ZONES = 'Zones colours: blue = the grey fur, yellow = the pale chest and ear insides, red = the nose, purple = the eyes.';
+const KOALA_DEF = { size: 'figurine' };
+const KOALA_PRESETS = [['Koala sitting', {}], ['Koala garden statue', { size: 'statue' }]];
+const KOALA_TABS = [{ id: 'shape', name: 'Koala', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['figurine', 'Figurine (11 cm)'], ['statue', 'Garden statue (33 cm)']] }] }];
+const koalaWords = P => `A ${P.size === 'statue' ? 'garden statue of a koala' : 'koala figurine'} sitting: a round grey body, a big round head with big fluffy round ears, a large dark spoon-shaped nose, small eyes, a pale chest, its arms resting on its knees.`;
+const KOALA_GEO = {};
+function koalaGeo() {
+  if (KOALA_GEO.body) return KOALA_GEO;
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const parts = (x, y, z) => {
+    let body = sdMin(sdEllF(x, y, z, -0.004, 0.034, 0, 0.024, 0.032, 0.022), sdEllF(x, y, z, 0.009, 0.014, 0.014, 0.016, 0.012, 0.009), 0.008);   // the pear body + a thigh
+    body = sdMin(body, sdEllF(x, y, z, 0.023, 0.0062, 0.016, 0.0072, 0.0062, 0.0066), 0.004);   // a foot
+    body = sdMin(body, sdMin(sdRConeF(x, y, z, [0.004, 0.053, 0.016], [0.016, 0.037, 0.017], 0.0058, 0.005), sdRConeF(x, y, z, [0.016, 0.037, 0.017], [0.024, 0.029, 0.012], 0.005, 0.0046), 0.002), 0.004);   // an arm to the knee
+    let head = sdEllF(x, y, z, 0.01, 0.078, 0, 0.02, 0.019, 0.0205);
+    let ear = sdEllF(x, y, z, 0.002, 0.091, 0.02, 0.0052, 0.0108, 0.0108);   // a big round ear out at the side
+    if (ear < 0.003) ear -= 0.0008 * Math.abs(trNoise3(x * 300, y * 300, z * 300, 41));   // fluffy
+    const nose = sdEllF(x, y, z, 0.0295, 0.0735, 0, 0.0055, 0.0088, 0.0062);   // the big spoon nose
+    return { body, head: sdMin(sdMin(head, ear, 0.004), nose, 0.002), ear, nose }; };
+  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0)); return sdMax(sdMin(q.body, q.head, 0.007), -y, 0.001); };
+  const body = sdNets(f, [-0.034, -0.003, -0.038], [0.042, 0.108, 0.038], 0.0013), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = Math.abs(p.getZ(i)), q = parts(x, y, z), m = Math.min(q.body, q.head);
+    let k = COL.glass;
+    if (q.nose < 0.0006) k = COL.cap;   // the nose
+    else if (q.ear < 0.0012 && x > 0.003) k = COL.label;   // the ear's front (its pale fluffy inside)
+    else if (q.body <= m + 1e-9 && x > 0.012 && ((y - 0.042) / 0.02) ** 2 + (z / 0.011) ** 2 < 1) k = COL.label;   // the pale chest
+    col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const hc = V3(0.012, 0.081, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.7, 0.18, 0.7 * s).normalize(); let a = 0, b = 0.03;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
+    const c = hc.clone().addScaledVector(e, a - 0.0008); return new THREE.SphereGeometry(0.0021, 12, 9).translate(c.x, c.y, c.z); }));
+  return Object.assign(KOALA_GEO, { body, eyes });
+}
+function koalaMesh(P) {
+  const G = koalaGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
+  g.rotation.y = -0.6; if (P.size === 'statue') g.scale.setScalar(3); return centreGroup(new THREE.Group().add(g));
+}
 // SUNFLOWER (in the shared pot): one stem (a round thickLeaf) bending toward a nodding head, heart-shaped leaves on short
 // stalks in a spiral up the stem, the head = a seed disc with 1000 seeds in Vogel's spiral (seed n at r = c sqrt(n),
 // angle n x 137.5 deg) raised as small domes, a green back (a lathe), two rows of yellow petals and green bracts.
@@ -20952,6 +20993,7 @@ const PROPS = {
   flamingo: Object.assign(mkShape('flamingo', FLAMINGO_DEF, FLAMINGO_PRESETS, FLAMINGO_TABS, flamingoMesh, meshExtent(flamingoMesh), flamingoWords, () => false, FLAMINGO_ZONES), { view: [30, 8] }),
   serpent: Object.assign(mkShape('serpent', SERPENT_DEF, SERPENT_PRESETS, SERPENT_TABS, serpentMesh, meshExtent(serpentMesh), serpentWords, () => false, SERPENT_ZONES), { view: [30, 25] }),
   squirrel: Object.assign(mkShape('squirrel', SQUIRREL_DEF, SQUIRREL_PRESETS, SQUIRREL_TABS, squirrelMesh, meshExtent(squirrelMesh), squirrelWords, () => false, SQUIRREL_ZONES), { view: [40, 12] }),
+  koala: Object.assign(mkShape('koala', KOALA_DEF, KOALA_PRESETS, KOALA_TABS, koalaMesh, meshExtent(koalaMesh), koalaWords, () => false, KOALA_ZONES), { view: [35, 12] }),
   seahorse: Object.assign(mkShape('seahorse', HORSE_DEF, HORSE_PRESETS, HORSE_TABS, seahorseMesh, meshExtent(seahorseMesh), horseWords, () => false, HORSE_ZONES), { view: [25, 10] }),
   jellyfish: Object.assign(mkShape('jellyfish', JELLY_DEF, JELLY_PRESETS, JELLY_TABS, jellyMesh, meshExtent(jellyMesh), jellyWords, () => false, JELLY_ZONES), { view: [20, 15] }),
   shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
@@ -21407,6 +21449,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   flamingo: 'flamingo flamingos pink bird one leg tropical lawn garden wading bird animal figurine',
   serpent: 'snake snakes serpent python cobra viper coiled coral snake banded reptile tongue jungle animal figurine',
   squirrel: 'squirrel squirrels chipmunk nut acorn bushy tail forest woodland garden autumn cute animal figurine',
+  koala: 'koala koalas koala bear australia eucalyptus fluffy ears cute sitting animal figurine statue garden',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -21536,7 +21579,7 @@ const CATS = [
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live']] },
   { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live']] },
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live']] },
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
   { id: 'worlds', grp: 'build', name: 'Fractal worlds', note: 'Whole 3D worlds from fractal formulas (from the fractal tests).', props: [
