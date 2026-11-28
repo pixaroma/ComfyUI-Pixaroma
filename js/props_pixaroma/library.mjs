@@ -10803,7 +10803,7 @@ const OBEL_ZONES = 'Zones colours: red = the shaft, yellow = the carved glyphs, 
 const OBEL_DEF = { h: 6 };
 const OBEL_PRESETS = [['Obelisk', {}], ['Tall obelisk', { h: 10 }], ['Small obelisk', { h: 3 }]];
 const OBEL_TABS = [{ id: 'shape', name: 'Obelisk', rows: [srow('h', 'Shaft height (m)', 2, 12, 0.5)] }];
-const obelWords = P => `An Egyptian stone obelisk ${Math.round(P.h + 1.5)} m tall on a stepped plinth: a tall tapering square shaft carved with columns of hieroglyphs, a pointed pyramidion on top.`;
+const obelWords = P => `An Egyptian stone obelisk ${Math.round(P.h + 1.44)} m tall on a stepped plinth: a tall tapering square shaft carved with columns of hieroglyphs, a pointed pyramidion on top.`;
 function obelMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = P.h, y0 = 0.89, s0 = 0.5, s1 = 0.33, lean = (s0 - s1) / H;
   add(sfBox(2.0, 0.4, 2.0, 0, 0, 0, 'foot', 0.02)); add(sfBox(1.5, 0.5, 1.5, 0, 0.39, 0, 'foot', 0.02));   // the plinth's two steps
