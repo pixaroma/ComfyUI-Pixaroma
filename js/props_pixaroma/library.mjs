@@ -16482,7 +16482,10 @@ function paletteMesh(P) {
     add(nyEll(rx, ry, rx * (0.8 + 0.3 * rnd()), x, yt + ry * 0.35, z, zs[k], 20, 12)); const pk = new THREE.ConeGeometry(rx * 0.45, ry * 1.1, 12); pk.translate(x + rx * 0.15, yt + ry * 0.35 + ry * 0.9, z); add(tagMesh(pk, zs[k])); }
   for (const [x, z, a, zone] of [[0.0, 0.01, 0.4, 'cap'], [0.05, -0.03, -0.7, 'glass'], [-0.03, -0.045, 1.2, 'label']]) { const m = nyEll(0.03, 0.0012, 0.014, 0, 0, 0, zone, 20, 8); m.geometry.rotateY(a).translate(x, yt + 0.0004, z); add(m); }
   if (P.brushes === 'yes') { for (const [len, flat, x, z, a] of [[0.27, false, 0.04, 0.2, 0.15], [0.3, true, -0.05, 0.23, -0.08], [0.24, false, 0.16, 0.19, 0.5]]) {
-    const d = arV(Math.cos(a), 0, -Math.sin(a)); arPlace(add, arBrush(len, flat), arV(x - d.x * len / 2, 0.0054 * len / 0.264, z - d.z * len / 2), d); } }
+    // a flat brush lies on its FLAT side: a quarter turn about its own axis first (lbAlong turns its wide side upright, so it
+    // stood on edge and its bristles went 1.7 mm into the floor, lifting the palette, tip_audit.mjs 11-29). Every brush's
+    // axis is 5.4 mm up, its handle's thickest RADIUS: arBrush scales only the length, so 5.4 x len / 0.264 sank the short one
+    const d = arV(Math.cos(a), 0, -Math.sin(a)); arPlace(add, arBrush(len, flat).map(([geo, zn]) => [flat ? geo.rotateY(Math.PI / 2) : geo, zn]), arV(x - d.x * len / 2, 0.0054, z - d.z * len / 2), d); } }
   return centreGroup(new THREE.Group().add(g));
 }
 function brushJarMesh(P) {
