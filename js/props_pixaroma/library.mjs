@@ -15274,7 +15274,10 @@ function tyreSwingMesh(P) {
   const tp = [[0.21, -0.1], [0.28, -0.1], [0.31, -0.07], [0.32, -0.03], [0.32, 0.03], [0.31, 0.07], [0.28, 0.1], [0.21, 0.1], [0.19, 0.08], [0.19, -0.08], [0.21, -0.1]].map(([r, y]) => new THREE.Vector2(r, y));
   const tyre = tpSmooth(new THREE.LatheGeometry(tp, 64).toNonIndexed());
   if (!up) { const yc = 0.62; parts.glass.push(tyre.translate(0, yc, 0)); const ring = V(0, 1.25, 0);
-    parts.label.push(new THREE.TorusGeometry(0.025, 0.005, 8, 20).rotateX(Math.PI / 2).translate(0, ring.y, 0)); chain(top, ring.clone().add(V(0, 0.02, 0)));
+    // the main chain's last link HOOKS the ring's tube at x 0.025 (35 links, the last in the x-y plane: the tube passes
+    // through its hole, 0.4 mm on its bottom bend). Aimed at the ring's middle, the link hung 8 mm over the ring and could
+    // never touch it (its 26 mm width sat over the 40 mm hole): ring, chains and tyre hung free (r143, piece_float.mjs)
+    parts.label.push(new THREE.TorusGeometry(0.025, 0.005, 8, 20).rotateX(Math.PI / 2).translate(0, ring.y, 0)); chain(top, V(0.025, ring.y - 0.0062, 0));
     for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + Math.PI / 2, e = V(0.255 * Math.cos(a), yc + 0.1, 0.255 * Math.sin(a));   // an eyebolt in the top sidewall
       parts.label.push(new THREE.CylinderGeometry(0.004, 0.004, 0.02, 8).translate(e.x, e.y, e.z), new THREE.TorusGeometry(0.01, 0.0025, 6, 14).rotateY(a).translate(e.x, e.y + 0.018, e.z)); chain(e.clone().add(V(0, 0.026, 0)), ring.clone().add(V(0.02 * Math.cos(a), -0.005, 0.02 * Math.sin(a)))); }
   } else { const yc = 0.72; parts.glass.push(tyre.rotateX(Math.PI / 2).translate(0, yc, 0)); const e = V(0, yc + 0.32, 0);   // one eyebolt through the tread at the top
