@@ -14853,6 +14853,45 @@ function divingHelmetMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// WASHBOARD (REAL size, a 0.6 x 0.31 m wooden washboard: two stiles running down into legs, a header board, a bottom rail, a
+// corrugated zinc sheet (10 mm ribs) with a back panel; leaning back 22 deg in a galvanized washtub 0.6 m across and 0.3 m
+// deep (rolled rim, two ribs, loop handles in ear lugs), its legs on the tub floor and its stiles' outer edges on the rim;
+// soapy water with suds and a bar of soap, or an empty tub, or the washboard standing alone)
+const WSB_ZONES = 'Zones colours: blue = the corrugated zinc sheet, yellow = the wooden frame of the washboard, red = the washtub, green = its handles, purple = the water, suds and soap.';
+const WSB_DEF = { tub: 'yes', water: 'suds' };
+const WSB_PRESETS = [['Washtub and washboard', {}], ['Washtub and washboard, empty', { water: 'none' }], ['Washboard', { tub: 'no' }]];
+const WSB_TABS = [{ id: 'shape', name: 'Washboard', rows: [{ k: 'tub', l: 'Washtub', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'water', l: 'In the tub', type: 'choice', opts: [['suds', 'Soapy water'], ['none', 'Empty']] }] }];
+const washboardWords = P => P.tub === 'no' ? 'An old wooden washboard with a corrugated zinc rubbing surface, standing on its legs.' : `An old wooden washboard with a corrugated zinc rubbing surface leaning in a round galvanized washtub${P.water === 'none' ? '' : ' of soapy water with suds and a bar of soap'}.`;
+function washboardMesh(P) {
+  const parts = { cap: [], glass: [], label: [], foot: [], liquid: [] }, V2 = (x, y) => new THREE.Vector2(x, y), tub = P.tub !== 'no';
+  // the washboard, built standing with its legs on the origin and its front facing +z
+  const wb = { label: [], glass: [] };
+  for (const s of [-1, 1]) wb.label.push(sfBox(0.03, 0.6, 0.02, s * 0.14, 0, 0, 'label', 0.003).geometry);
+  wb.label.push(sfBox(0.252, 0.02, 0.018, 0, 0.05, 0, 'label', 0.002).geometry, sfBox(0.252, 0.15, 0.02, 0, 0.45, 0, 'label', 0.003).geometry, sfBox(0.252, 0.382, 0.004, 0, 0.069, -0.006, 'label', 0.001).geometry);
+  const sheet = new THREE.PlaneGeometry(0.252, 0.382, 1, 76).translate(0, 0.069 + 0.191, 0), sp = sheet.attributes.position;
+  for (let i = 0; i < sp.count; i++) sp.setZ(i, 0.003 * Math.sin(2 * Math.PI * (sp.getY(i) - 0.069) / 0.01));
+  sheet.computeVertexNormals(); wb.glass.push(sheet);
+  // in the tub: leant back th; the legs rest on their back edge 1.5 mm into the floor (4 mm up) and the stiles' outer edges
+  // (x 0.155) on the rim's inner lip (r 0.298 at y 0.3): a flat board meets a round rim at its widest point first
+  const th = tub ? 0.38 : 0, yl = tub ? 0.004 - 0.0015 + 0.01 * Math.sin(th) : 0, hcon = (0.3 - yl + 0.01 * Math.sin(th)) / Math.cos(th);
+  const zl = tub ? -Math.sqrt(0.298 * 0.298 - 0.155 * 0.155) + 0.0005 + hcon * Math.sin(th) + 0.01 * Math.cos(th) : 0;
+  for (const z in wb) for (const geo of wb[z]) parts[z].push(geo.rotateX(-th).translate(0, yl, zl));
+  if (tub) {   // the tub (lathe as the flower bucket's: bottom, the outside over two ribs to the rolled rim, the 2 mm wall, the floor 4 mm up)
+    const Hb = 0.3, rb = 0.25, rt = 0.3, R = y => rb + (rt - rb) * y / Hb, prof = [V2(0.0005, 0), V2(rb - 0.003, 0), V2(rb, 0.003)];
+    for (const y of [0.1, 0.2]) prof.push(V2(R(y - 0.006), y - 0.006), V2(R(y) + 0.0025, y), V2(R(y + 0.006), y + 0.006));
+    prof.push(V2(R(Hb - 0.008), Hb - 0.008), V2(rt + 0.004, Hb - 0.004), V2(rt + 0.002, Hb), V2(rt - 0.002, Hb), V2(R(Hb - 0.008) - 0.002, Hb - 0.008), V2(R(0.004) - 0.002, 0.004), V2(0.0005, 0.004));
+    parts.cap.push(new THREE.LatheGeometry(prof, 56));
+    // the loop handles, their ends in ear lugs on the wall
+    const yh = 0.26; for (const s of [-1, 1]) parts.foot.push(sfBox(0.012, 0.03, 0.09, s * (R(yh) + 0.005), yh - 0.015, 0, 'foot', 0.002).geometry, new THREE.TorusGeometry(0.035, 0.004, 6, 14, Math.PI).rotateX(Math.PI / 2).rotateY(s * Math.PI / 2).translate(s * (R(yh) + 0.005), yh, 0));
+    if (P.water !== 'none') {   // soapy water 0.5 mm in from the wall and into the floor, suds half sunk in it, a bar of soap
+      const yw = 0.2; parts.liquid.push(new THREE.LatheGeometry([V2(0.0005, 0.0035), V2(R(0.0035) - 0.0025, 0.0035), V2(R(yw) - 0.0025, yw), V2(0.0005, yw)], 56));
+      const r = rng(77); for (let k = 0; k < 18; k++) { const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 0.24, br = 0.012 + r() * 0.014; parts.liquid.push(new THREE.SphereGeometry(br, 12, 8).translate(d * Math.cos(a), yw + br * 0.25, d * Math.sin(a))); }
+      parts.liquid.push(sfBox(0.07, 0.025, 0.045, 0.12, yw - 0.012, 0.08, 'liquid', 0.008).geometry.rotateY(0.4));
+    }
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27870,6 +27909,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  washboard: mkShape('washboard', WSB_DEF, WSB_PRESETS, WSB_TABS, washboardMesh, meshExtent(washboardMesh), washboardWords, () => false, WSB_ZONES),
   divinghelmet: mkShape('diving helmet', DVH_DEF, DVH_PRESETS, DVH_TABS, divingHelmetMesh, meshExtent(divingHelmetMesh), divingHelmetWords, () => false, DVH_ZONES),
   flipchart: mkShape('flip chart', FLC_DEF, FLC_PRESETS, FLC_TABS, flipChartMesh, meshExtent(flipChartMesh), flipChartWords, () => false, FLC_ZONES),
   uncapping: mkShape('uncapping tank', UCT_DEF, UCT_PRESETS, UCT_TABS, uncappingMesh, meshExtent(uncappingMesh), uncappingWords, () => false, UCT_ZONES),
@@ -28582,7 +28622,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.divinghelmet = 'diving helmet deep sea diver brass helmet copper helmet hard hat diver vintage diving nautical underwater porthole windows';
+TAGS.washboard = 'washboard washtub wash tub laundry old fashioned galvanized tub soap suds scrubbing board vintage laundry';
+TAGS.divinghelmet ='diving helmet deep sea diver brass helmet copper helmet hard hat diver vintage diving nautical underwater porthole windows';
 TAGS.flipchart ='flip chart flipchart easel paper pad presentation board classroom office meeting markers tripod';
 TAGS.uncapping ='uncapping tank honey tank beekeeping frames comb wax cappings honey gate bucket of honey apiary honey harvest';
 TAGS.spiralmixer ='spiral mixer dough mixer bakery mixer commercial mixer kneading machine dough hook bowl bakery equipment';
@@ -28633,8 +28674,8 @@ const CATS = [
   { id: 'office', grp: 'home', name: 'Office', note: 'Office chair, filing cabinet, whiteboard, stapler and paper at real sizes.', props: [
     ['officechair', 'Office chair', 'live'], ['filingcabinet', 'Filing cabinet', 'live'], ['whiteboard', 'Whiteboard', 'live'], ['stapler', 'Stapler', 'live'], ['paperstack', 'Paper stack', 'live'], ['clipboard', 'Clipboard', 'live'], ['stamp', 'Rubber stamp', 'live'], ['whistle', 'Whistle', 'live'],
     ['calculator', 'Calculator', 'live'], ['tapedisp', 'Tape dispenser', 'live'], ['holepunch', 'Hole punch', 'live'], ['binder', 'Ring binder', 'live'], ['lettertray', 'Letter tray', 'live']] },
-  { id: 'clean', grp: 'home', name: 'Cleaning & laundry', note: 'Broom, mop and bucket, laundry basket, ironing board and vacuum at real sizes.', props: [
-    ['broom', 'Broom', 'live'], ['mopbucket', 'Mop & bucket', 'live'], ['laundry', 'Laundry basket', 'live'], ['hanger', 'Coat hanger', 'live'], ['ironing', 'Ironing board', 'live'], ['vacuum', 'Vacuum cleaner', 'live'], ['sponge', 'Sponge', 'live']] },
+  { id: 'clean', grp: 'home', name: 'Cleaning & laundry', note: 'Broom, mop and bucket, laundry basket, ironing board, vacuum and an old washtub with a washboard at real sizes.', props: [
+    ['broom', 'Broom', 'live'], ['mopbucket', 'Mop & bucket', 'live'], ['laundry', 'Laundry basket', 'live'], ['hanger', 'Coat hanger', 'live'], ['ironing', 'Ironing board', 'live'], ['vacuum', 'Vacuum cleaner', 'live'], ['sponge', 'Sponge', 'live'], ['washboard', 'Washboard', 'live']] },
   { id: 'pets', grp: 'home', name: 'Pets', note: 'Dog bed, cat tree, aquarium, bird cage and dog house at real sizes.', props: [
     ['dogbed', 'Dog bed', 'live'], ['cattree', 'Cat tree', 'live'], ['aquarium', 'Aquarium', 'live'], ['birdcage', 'Bird cage', 'live'], ['doghouse', 'Dog house', 'live'], ['dogbone', 'Dog bone', 'live'], ['petbowl', 'Pet bowl', 'live'], ['litterbox', 'Litter box', 'live'], ['petcarrier', 'Pet carrier', 'live']] },
   { id: 'nursery', grp: 'home', name: 'Nursery', note: 'A crib with real slat gaps and a mobile, a coach-built pram, a wooden high chair, a rocking horse on bow rockers, a teddy bear, a stacking ring toy and a shape sorter.', props: [
