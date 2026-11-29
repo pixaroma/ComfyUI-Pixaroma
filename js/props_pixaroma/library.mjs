@@ -15580,6 +15580,44 @@ function medBallMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// --- FUME HOOD (11-29): a benchtop laboratory fume hood on its base cabinet (references: the common 1500 mm bench hood,
+// about 1.5 x 0.85 x 2.35 m with the cabinet, worktop at 90-93 cm, a vertical sash opening about 75 cm, max working height
+// ~50 cm): a two-door base cabinet on a plinth, an epoxy worktop, side posts 10 cm wide, a back wall with a three-panel
+// slotted baffle in front of it (the slots are real gaps), a roof, a fascia over the opening that the sash slides up
+// behind (4 mm clear), the framed glass sash with a pull bar resting on the airfoil sill when closed, the sill on two
+// standoffs, two service taps on the left post, an airflow monitor on the right one, an exhaust collar on the roof
+const FMH_DEF = { sash: 0.35 };
+const FMH_PRESETS = [['Fume hood', {}], ['Fume hood, sash closed', { sash: 0 }], ['Fume hood, sash up', { sash: 0.55 }]];
+const FMH_TABS = [{ id: 'shape', name: 'Fume hood', rows: [srow('sash', 'Sash open (m)', 0, 0.55, 0.01)] }];
+const FMH_ZONES = 'Zones colours: red = the hood body and the base cabinet, yellow = the sash frame, the airfoil sill, handles, taps and the exhaust collar, blue = the sash glass and the monitor screen, green = the worktop, the plinth, the baffle and the monitor, purple = the tap handles.';
+const fumeHoodWords = P => `A benchtop laboratory fume hood on a base cabinet, its glass sash ${P.sash < 0.02 ? 'closed' : P.sash > 0.42 ? 'raised high' : 'half open'}, an airfoil sill at the front, service taps on the side post, an exhaust duct collar on top.`;
+function fumeHoodMesh(P) {
+  const parts = { cap: [], label: [], glass: [], foot: [], liquid: [] }, B = (w, h, d, x, y, z, zone, bv = 0.003) => parts[zone].push(sfBox(w, h, d, x, y, z, zone, bv).geometry);
+  const Yw = 0.93, Yt = 2.35, Yf = 1.72, Zf = 0.425;
+  // the base cabinet: plinth, carcass 3 cm behind the worktop's front, two doors 5 mm apart, bar pulls on standoffs
+  B(1.44, 0.06, 0.78, 0, 0, -0.03, 'foot'); B(1.48, 0.84, 0.82, 0, 0.06, -0.015, 'cap', 0.004);
+  for (const s of [-1, 1]) { B(0.7275, 0.76, 0.018, s * 0.36875, 0.1, 0.404, 'cap', 0.003); B(0.012, 0.16, 0.012, s * 0.05, 0.62, 0.427, 'label', 0.004); for (const y of [0.63, 0.76]) B(0.012, 0.012, 0.016, s * 0.05, y, 0.418, 'label', 0.002); }
+  // the worktop, the side posts, the back wall, the roof, the fascia
+  B(1.5, 0.03, 0.85, 0, 0.9, 0, 'foot', 0.004);
+  for (const s of [-1, 1]) B(0.1, Yt - Yw, 0.85, s * 0.65, Yw, 0, 'cap', 0.006);
+  B(1.2, Yt - 0.04 - Yw, 0.06, 0, Yw, -0.395, 'cap', 0.002); B(1.4, 0.04, 0.85, 0, Yt - 0.04, 0, 'cap', 0.005); B(1.2, Yt - 0.04 - Yf, 0.03, 0, Yf, Zf - 0.015, 'cap', 0.004);
+  // the baffle: three panels 1.5 cm in front of the back wall, side to side between the posts, the gaps between them the slots
+  for (const [y0, y1] of [[Yw + 0.05, 1.3], [1.34, 1.62], [1.66, Yt - 0.08]]) B(1.2, y1 - y0, 0.01, 0, y0, -0.345, 'foot', 0.001);
+  for (const s of [-1, 1]) for (const y of [Yw, Yt - 0.08]) B(0.02, 0.05, 0.016, s * 0.59, y, -0.357, 'foot', 0.001);
+  // the airfoil sill on two standoffs; the sash: bottom rail on the sill when closed, stiles 1 cm into the posts, glass, pull bar
+  B(1.2, 0.016, 0.07, 0, Yw + 0.015, 0.39, 'label', 0.007); for (const s of [-1, 1]) B(0.03, 0.016, 0.04, s * 0.45, Yw, 0.39, 'label', 0.002);
+  const yb = Yw + 0.031 + Math.min(0.55, Math.max(0, P.sash)), Hs = 0.78;
+  B(1.22, 0.04, 0.022, 0, yb, 0.38, 'label', 0.004); B(1.22, 0.04, 0.022, 0, yb + Hs - 0.04, 0.38, 'label', 0.004);
+  for (const s of [-1, 1]) B(0.03, Hs, 0.022, s * 0.595, yb, 0.38, 'label', 0.004);
+  B(1.16, Hs - 0.08, 0.008, 0, yb + 0.04, 0.38, 'glass', 0.001); B(0.5, 0.018, 0.018, 0, yb + 0.011, 0.395, 'label', 0.006);
+  // the left post: a gas tap and a water tap (plate, valve body, a lever); the right post: the airflow monitor
+  for (const y of [1.12, 1.28]) { B(0.06, 0.06, 0.01, -0.65, y, Zf + 0.005, 'label', 0.003); parts.label.push(new THREE.CylinderGeometry(0.011, 0.011, 0.028, 16).rotateX(Math.PI / 2).translate(-0.65, y + 0.03, Zf + 0.023)); B(0.045, 0.012, 0.01, -0.65, y + 0.024, Zf + 0.04, 'liquid', 0.004); }
+  B(0.07, 0.1, 0.015, 0.65, 1.45, Zf + 0.0075, 'foot', 0.004); B(0.05, 0.035, 0.003, 0.65, 1.505, Zf + 0.0165, 'glass', 0.001);
+  // the exhaust collar on the roof
+  parts.label.push(new THREE.CylinderGeometry(0.125, 0.125, 0.15, 40).translate(0, Yt + 0.074, -0.12), new THREE.CylinderGeometry(0.135, 0.135, 0.02, 40).translate(0, Yt + 0.009, -0.12));
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 // --- DRYING RACK (11-29): a gullwing clothes airer (references: the Leifheit Pegasus / Minky gullwing kind, about 176 x 57
 // x 94 cm open): a 76 x 56 cm centre at 92 cm on two X legs (one pair inside the other, a pivot bolt where they cross, a
 // bracket under the side tube at each top, floor bars with end caps), steel rails 5 mm across every 72 mm between 18 mm
@@ -28676,6 +28714,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  fumehood: mkShape('fume hood', FMH_DEF, FMH_PRESETS, FMH_TABS, fumeHoodMesh, meshExtent(fumeHoodMesh), fumeHoodWords, () => false, FMH_ZONES),
   dryingrack: mkShape('drying rack', DRK_DEF, DRK_PRESETS, DRK_TABS, dryRackMesh, meshExtent(dryRackMesh), dryRackWords, () => false, CLEAN_ZONES),
   medicineball: mkShape('medicine ball', MBL_DEF, MBL_PRESETS, MBL_TABS, medBallMesh, meshExtent(medBallMesh), medBallWords, () => false, MBL_ZONES),
   handlamp: mkShape('railway hand lamp', RHL_DEF, RHL_PRESETS, RHL_TABS, handLampMesh, meshExtent(handLampMesh), handLampWords, () => false, RHL_ZONES),
@@ -29402,7 +29441,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.dryingrack = 'drying rack clothes airer clothes horse laundry rack gullwing airer towel rack folding drying rack clothes dryer laundry towels';
+TAGS.fumehood = 'fume hood fume cupboard lab hood laboratory fume hood chemistry lab sash extraction hood lab cabinet science lab';
+TAGS.dryingrack ='drying rack clothes airer clothes horse laundry rack gullwing airer towel rack folding drying rack clothes dryer laundry towels';
 TAGS.medicineball ='medicine ball wall ball slam ball med ball gym fitness crossfit weighted ball leather medicine ball workout exercise';
 TAGS.handlamp ='railway hand lamp handlamp guard lamp signal lamp train lantern british rail red green light lens paraffin lamp station vintage';
 TAGS.powerstrip ='power strip extension lead extension cord socket strip multi plug power bar surge protector schuko uk plug us outlet sockets plugs cable electric';
@@ -29555,8 +29595,8 @@ const CATS = [
     ['xmastree', 'Christmas tree', 'live'], ['snowman', 'Snowman', 'live'], ['pumpkin', 'Pumpkin', 'live'], ['skull', 'Skull', 'live'], ['wreath', 'Wreath', 'live'], ['easter', 'Easter basket', 'live'], ['candycane', 'Candy cane', 'live'], ['baubles', 'Baubles', 'live'], ['gingerbread', 'Gingerbread house', 'live']] },
   { id: 'boats', grp: 'story', name: 'Boats & nautical', note: 'Rowing boat, canoe and kayak on trestles, sailing dinghy, submarine, life ring, anchor, ship wheel, a lighthouse and a brass diving helmet at real sizes.', props: [
     ['boat', 'Boat', 'live'], ['sailboat', 'Sailing dinghy', 'live'], ['submarine', 'Submarine', 'live'], ['lifering', 'Life ring', 'live'], ['anchor', 'Anchor', 'live'], ['shipwheel', 'Ship wheel', 'live'], ['lighthouse', 'Lighthouse', 'live'], ['divinghelmet', 'Diving helmet', 'live']] },
-  { id: 'lab', grp: 'story', name: 'Science lab', note: 'A microscope, test tubes in a rack, flasks and a beaker, a Bunsen burner under a tripod, a brass armillary sphere, a retort stand and a benchtop centrifuge.', props: [
-    ['microscope', 'Microscope', 'live'], ['testtubes', 'Test tubes', 'live'], ['flasks', 'Lab glassware', 'live'], ['bunsen', 'Bunsen burner', 'live'], ['armillary', 'Armillary sphere', 'live'], ['brain', 'Brain', 'live'], ['retortstand', 'Retort stand', 'live'], ['centrifuge', 'Centrifuge', 'live']] },
+  { id: 'lab', grp: 'story', name: 'Science lab', note: 'A microscope, test tubes in a rack, flasks and a beaker, a Bunsen burner under a tripod, a brass armillary sphere, a retort stand, a benchtop centrifuge and a fume hood.', props: [
+    ['microscope', 'Microscope', 'live'], ['testtubes', 'Test tubes', 'live'], ['flasks', 'Lab glassware', 'live'], ['bunsen', 'Bunsen burner', 'live'], ['armillary', 'Armillary sphere', 'live'], ['brain', 'Brain', 'live'], ['retortstand', 'Retort stand', 'live'], ['centrifuge', 'Centrifuge', 'live'], ['fumehood', 'Fume hood', 'live']] },
   { id: 'games', grp: 'story', name: 'Games', note: 'A Staunton chess set, an 8-ft pool table, a regulation dartboard with darts, cards with poker chips, and dice.', props: [
     ['chess', 'Chess set', 'live'], ['pooltable', 'Pool table', 'live'], ['dartboard', 'Dartboard', 'live'], ['bowling', 'Bowling', 'live'], ['cards', 'Cards & chips', 'live'], ['dice', 'Dice', 'live'], ['puzzle', 'Puzzle pieces', 'live'], ['arcade', 'Arcade cabinet', 'live'], ['dominoes', 'Dominoes', 'live'], ['puzzlecube', 'Puzzle cube', 'live'], ['roulette', 'Roulette wheel', 'live']] },
   { id: 'art', grp: 'story', name: 'Art studio', note: 'An A-frame easel with a stretched canvas, a palette with paint, a jar of brushes, oil paint tubes, a wooden drawing manikin, a rack of canvases and a drafting table.', props: [
