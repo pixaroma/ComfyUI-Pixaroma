@@ -12959,8 +12959,10 @@ function propaneMesh(P) {
   const tiers = P.fill === 'empty' ? [] : P.fill === 'half' ? [yb + 0.012] : [yb + 0.012, 0.632];
   for (const y0 of tiers) for (const x of [-0.32, 0, 0.32]) {
     parts.cap.push(...loop([[0, 0.04], [0.12, 0.04], [0.15, 0.08], [0.152, 0.1], [0.152, 0.33], [0.15, 0.35], [0.12, 0.385], [0.06, 0.4], [0, 0.402]]).map(q => q.translate(x, y0, 0)));
-    parts.cap.push(...loop([[0.125, 0], [0.15, 0], [0.15, 0.05], [0.143, 0.05], [0.143, 0.006], [0.125, 0.006]]).map(q => q.translate(x, y0, 0)));   // the foot ring
-    parts.label.push(...loop([[0.085, 0.385], [0.092, 0.385], [0.092, 0.47], [0.085, 0.47]]).map(q => q.translate(x, y0, 0)), new THREE.CylinderGeometry(0.018, 0.018, 0.05, 12).translate(x, y0 + 0.42, 0), new THREE.TorusGeometry(0.024, 0.004, 6, 20).rotateX(Math.PI / 2).translate(x, y0 + 0.448, 0));
+    // the foot ring, up to y 75 so the body's bottom chamfer sits 3 mm into its top edge (at 50 the tank floated 12 mm over it)
+    parts.cap.push(...loop([[0.125, 0], [0.15, 0], [0.15, 0.075], [0.143, 0.075], [0.143, 0.006], [0.125, 0.006]]).map(q => q.translate(x, y0, 0)));
+    parts.label.push(...loop([[0.085, 0.385], [0.092, 0.385], [0.092, 0.47], [0.085, 0.47]]).map(q => q.translate(x, y0, 0)), new THREE.CylinderGeometry(0.018, 0.018, 0.05, 12).translate(x, y0 + 0.42, 0), new THREE.TorusGeometry(0.024, 0.004, 6, 20).rotateX(Math.PI / 2).translate(x, y0 + 0.448, 0),
+      new THREE.CylinderGeometry(0.024, 0.024, 0.003, 20).translate(x, y0 + 0.4455, 0));   // the handwheel's disc, on the valve top (the rim floated round it)
   }
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
