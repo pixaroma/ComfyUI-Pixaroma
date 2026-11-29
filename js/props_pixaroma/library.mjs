@@ -4910,6 +4910,69 @@ function spellbookMesh(P) {
   g.rotation.y = Math.PI / 2;
   return centreGroup(new THREE.Group().add(g));
 }
+// RUNE STONE (a standing stone 1.2 m tall, 60 cm wide, 26 cm thick; a 75 cm waymarker; a 1.8 m menhir): ONE wrap-around
+// grid (rounded-rectangle rings, dense on the carved front: 4 mm columns and rows) from a flat bottom up to a slanted
+// rounded top, narrowing and thinning upward, roughened with 3-octave value noise (light on the front so the cuts read);
+// the runes (Elder Futhark strokes) and a frame line are cut ~6 mm deep as smooth U grooves into the front face.
+const RUNST_ZONES = 'Zones colours: blue = the stone, purple = the carved runes and frame.';
+const RUNST_DEF = { kind: 'stone', runes: 'two', seed: 3 };
+const RUNST_PRESETS = [['Rune stone', {}], ['Waymarker', { kind: 'marker', runes: 'one' }], ['Tall menhir', { kind: 'menhir', seed: 7 }], ['Plain standing stone', { runes: 'none', seed: 5 }]];
+const RUNST_TABS = [{ id: 'shape', name: 'Rune stone', rows: [{ k: 'kind', l: 'Size', type: 'choice', opts: [['stone', 'Rune stone 1.2 m'], ['marker', 'Waymarker 75 cm'], ['menhir', 'Menhir 1.8 m']] }, { k: 'runes', l: 'Runes', type: 'choice', opts: [['two', 'Two columns'], ['one', 'One column'], ['none', 'None']] }, srow('seed', 'Stone shape', 0, 9, 1, { int: true })] }];
+const runestoneWords = P => `${P.kind === 'menhir' ? 'A tall standing stone' : P.kind === 'marker' ? 'A small standing waystone' : 'A standing rune stone'} of rough rock, narrowing to a rounded slanted top${P.runes === 'none' ? '' : `, ${P.runes === 'one' ? 'a column' : 'two columns'} of runes carved into its face inside a carved frame`}.`;
+// rune strokes in a cell 0.8 wide, 1 tall: [x1, y1, x2, y2]
+const RUNST_GLYPHS = [[[0, 0, 0, 1], [0, 0.5, 0.7, 0.8], [0, 0.75, 0.7, 1]], [[0, 0, 0, 1], [0, 1, 0.8, 0.7], [0.8, 0.7, 0.8, 0]], [[0, 0, 0, 1], [0, 0.72, 0.6, 0.5], [0.6, 0.5, 0, 0.28]],
+  [[0, 0, 0, 1], [0, 1, 0.6, 0.75], [0, 0.7, 0.6, 0.45]], [[0, 0, 0, 1], [0, 1, 0.6, 0.75], [0.6, 0.75, 0, 0.5], [0, 0.5, 0.6, 0]], [[0.7, 1, 0.1, 0.5], [0.1, 0.5, 0.7, 0]],
+  [[0, 0, 0.8, 1], [0, 1, 0.8, 0]], [[0, 0, 0, 1], [0.8, 0, 0.8, 1], [0, 0.65, 0.8, 0.35]], [[0.4, 0, 0.4, 1], [0, 0.65, 0.8, 0.35]], [[0.4, 0, 0.4, 1], [0, 0.72, 0.4, 1], [0.8, 0.72, 0.4, 1]],
+  [[0, 0, 0, 1], [0, 1, 0.6, 0.75], [0.6, 0.75, 0, 0.5], [0, 0.5, 0.6, 0.25], [0.6, 0.25, 0, 0]], [[0, 0, 0, 1], [0.8, 0, 0.8, 1], [0, 1, 0.8, 0.6], [0.8, 1, 0, 0.6]],
+  [[0.4, 1, 0, 0.62], [0, 0.62, 0.4, 0.25], [0.4, 1, 0.8, 0.62], [0.8, 0.62, 0.4, 0.25], [0.4, 0.25, 0, 0], [0.4, 0.25, 0.8, 0]]];
+function rsHash(i, j, k) { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(k, 1440662683); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) & 0xffff) / 65535; }
+function rsLerp(a, b, t) { return a + (b - a) * t; }
+// value noise, -0.5..0.5, one cell = 1 unit
+function rsNoise(x, y, z) { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), fx = x - i, fy = y - j, fz = z - k, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), w = fz * fz * (3 - 2 * fz);
+  return rsLerp(rsLerp(rsLerp(rsHash(i, j, k), rsHash(i + 1, j, k), u), rsLerp(rsHash(i, j + 1, k), rsHash(i + 1, j + 1, k), u), v),
+    rsLerp(rsLerp(rsHash(i, j, k + 1), rsHash(i + 1, j, k + 1), u), rsLerp(rsHash(i, j + 1, k + 1), rsHash(i + 1, j + 1, k + 1), u), v), w) - 0.5; }
+function runestoneMesh(P) {
+  const [H, W, D, nr, sc] = { marker: [0.75, 0.5, 0.24, 3, 0.8], menhir: [1.8, 0.55, 0.32, 7, 1] }[P.kind] || [1.2, 0.6, 0.26, 5, 1];
+  const h0 = H * 0.8, hc = H - h0, seed = P.seed | 0, sd = seed * 17.3 + 1.7, F = 120, C = 10, S = 12, B = 40, M = F + 4 * C + 2 * S + B;
+  // the cut strokes in face coordinates (x across the front, y up) + their boxes for a quick skip
+  const segs = [], gw = 0.007 * sc, dG = 0.006;
+  if (P.runes !== 'none') { const xs = P.runes === 'one' ? [0] : [-0.085 * sc, 0.085 * sc], ch = 0.11 * sc, cw = 0.07 * sc, gap = 0.035 * sc, y0 = H * 0.18;
+    xs.forEach((xc, ci) => { for (let k = 0; k < nr; k++) { const yb = y0 + k * (ch + gap);
+      RUNST_GLYPHS[(k * 7 + seed * 3 + ci * 5) % RUNST_GLYPHS.length].forEach(([a, b, c, d]) => segs.push([xc + (a - 0.4) * cw / 0.8, yb + b * ch, xc + (c - 0.4) * cw / 0.8, yb + d * ch])); } });
+    const xl = xs[0] - cw / 2 - 0.03 * sc, xr = xs[xs.length - 1] + cw / 2 + 0.03 * sc, yb = y0 - 0.04 * sc, yt = y0 + nr * ch + (nr - 1) * gap + 0.04 * sc;
+    segs.push([xl, yb, xr, yb], [xr, yb, xr, yt], [xr, yt, xl, yt], [xl, yt, xl, yb]); }
+  const sbx = segs.map(([a, b, c, d]) => [Math.min(a, c) - gw, Math.max(a, c) + gw, Math.min(b, d) - gw, Math.max(b, d) + gw]), g2 = gw * gw;
+  const carve = (x, y) => { let m = g2; for (let i = 0; i < segs.length; i++) { const q = sbx[i]; if (x < q[0] || x > q[1] || y < q[2] || y > q[3]) continue;
+    const [a, b, c, d] = segs[i], ex = c - a, ey = d - b, t = Math.max(0, Math.min(1, ((x - a) * ex + (y - b) * ey) / (ex * ex + ey * ey))), dx = x - a - t * ex, dy = y - b - t * ey; m = Math.min(m, dx * dx + dy * dy); }
+    return m < g2 ? dG * (1 - m / g2) : 0; };
+  // a point j of the rounded-rectangle ring (counter-clockwise from above, the carved front first): x, z, normal x, z, on the front
+  const ring = (j, hw, hd, r) => { const a = hw - r, b = hd - r;
+    if (j < F) return [a * (1 - 2 * j / F), hd, 0, 1, 1]; j -= F;
+    if (j < C) { const t = Math.PI / 2 * (1 + j / C); return [-a + r * Math.cos(t), b + r * Math.sin(t), Math.cos(t), Math.sin(t), 0]; } j -= C;
+    if (j < S) return [-hw, b * (1 - 2 * j / S), -1, 0, 0]; j -= S;
+    if (j < C) { const t = Math.PI * (1 + j / C / 2); return [-a + r * Math.cos(t), -b + r * Math.sin(t), Math.cos(t), Math.sin(t), 0]; } j -= C;
+    if (j < B) return [-a * (1 - 2 * j / B), -hd, 0, -1, 0]; j -= B;
+    if (j < C) { const t = Math.PI * (1.5 + j / C / 2); return [a + r * Math.cos(t), -b + r * Math.sin(t), Math.cos(t), Math.sin(t), 0]; } j -= C;
+    if (j < S) return [hw, -b * (1 - 2 * j / S), 1, 0, 0]; j -= S;
+    const t = Math.PI / 2 * j / C; return [a + r * Math.cos(t), b + r * Math.sin(t), Math.cos(t), Math.sin(t), 0]; };
+  const dims = y => { const t = y / H, hd = D / 2 * (1 - 0.22 * t) * (1 + 0.04 * Math.sin(1.7 * t + sd * 1.3)); return [W / 2 * (1 - 0.16 * Math.pow(t, 1.3)) * (1 + 0.05 * Math.sin(2.1 * t + sd)), hd, Math.min(0.06, hd * 0.55)]; };
+  const rows = [], cols = [], top = dims(h0);
+  // s = ring scale, (cp, sp) = cos / sin of the dome angle (1, 0 on the body), noisy = rough the surface
+  const push = (y, s, cp, sp, dm, noisy) => { const [hw, hd, r] = dm, pos = new Float32Array(M * 3), col = new Float32Array(M * 3);
+    for (let j = 0; j < M; j++) { const [x, z, nx, nz, face] = ring(j, hw, hd, r); let X = x * s, Y = y + 0.25 * x * s * sp, Z = z * s, c = COL.glass;
+      // the body and bottom rows only move sideways (sp = 0), so the rough skin runs down to the floor with no lip; the
+      // bottom disc takes it scaled by its ring size so its rim meets the first body row
+      if (noisy) { const f = y === 0 ? s : 1, A = 0.0025 + 0.0085 * Math.pow(1 - Math.max(0, nz * cp), 2);
+        let d = f * (0.036 * rsNoise(X * 4 + sd, Y * 4, Z * 4) + 2 * A * rsNoise(X * 16, Y * 16 + sd, Z * 16) + 0.7 * A * rsNoise(X * 45 + sd, Y * 45, Z * 45));
+        if (face && sp === 0 && segs.length) { const cv = carve(x, y); if (cv > 0) { d -= cv; if (cv > dG * 0.25) c = COL.liquid; } }
+        X += nx * cp * d; Y += sp * d; Z += nz * cp * d; }
+      pos[3 * j] = X; pos[3 * j + 1] = Y; pos[3 * j + 2] = Z; col[3 * j] = c.r; col[3 * j + 1] = c.g; col[3 * j + 2] = c.b; }
+    rows.push(pos); cols.push(col); };
+  for (let k = 0; k < 5; k++) push(0, k / 4, 1, 0, dims(0), true);
+  const nb = Math.round(h0 / 0.004); for (let k = 1; k <= nb; k++) { const y = h0 * k / nb; push(y, 1, 1, 0, dims(y), true); }
+  for (let k = 1; k <= 36; k++) { const ph = Math.PI / 2 * k / 36; push(h0 + hc * Math.sin(ph), k === 36 ? 0 : Math.pow(Math.cos(ph), 0.55), Math.cos(ph), Math.sin(ph), top, true); }
+  return centreGroup(new THREE.Group().add(gridMesh(rows, cols, M)));
+}
 /* ===== END FANTASY + SCI-FI 2 ===== */
 /* ======================= PACKAGING (11-26) ======================= */
 // Box, tube, pouch, tin, gift box. Real numbers: a regular slotted shipping box (all four flaps D/2 deep, corrugated 3-4 mm,
@@ -29428,6 +29491,7 @@ const PROPS = {
     'Zones colours: green = the grass. Your prompt names it ("the green part is dry golden grass").'),
   chalice: mkShape('chalice', CHL_DEF, CHL_PRESETS, CHL_TABS, chaliceMesh, meshExtent(chaliceMesh), chaliceWords, () => false, CHL_ZONES),
   spellbook: Object.assign(mkShape('spellbook', GRIM_DEF, GRIM_PRESETS, GRIM_TABS, spellbookMesh, meshExtent(spellbookMesh), spellbookWords, () => false, GRIM_ZONES), { view: [30, 30] }),
+  runestone: mkShape('rune stone', RUNST_DEF, RUNST_PRESETS, RUNST_TABS, runestoneMesh, meshExtent(runestoneMesh), runestoneWords, () => false, RUNST_ZONES),
 };
 for (const id of ['leaf', 'monstera', 'tropical']) PROPS[id].view = [30, 50];   // [azimuth, elevation]: leaves lie flat, look from higher up
 // SEARCH TAGS (11-27): other words people type for a prop; the library window searches them with the name and noun.
@@ -29754,6 +29818,7 @@ TAGS.steps = 'stairs staircase stair riser';
 TAGS.libraryladder = 'stairs staircase step ladder step stool kick stool';
 TAGS.chalice = 'chalice goblet grail holy grail cup wine cup king cup jewelled gems fantasy medieval treasure feast';
 TAGS.spellbook = 'spellbook spell book grimoire magic book wizard witch tome leather book ancient book journal diary clasp fantasy occult';
+TAGS.runestone = 'rune runes rune stone runestone standing stone menhir monolith megalith waystone waymarker viking norse celtic druid stone circle carved stone ancient fantasy';
 TAGS.gatevalve = 'gate valve valve flanged valve handwheel hand wheel pipe valve water valve industrial valve plumbing os&y rising stem';
 TAGS.mooringbollard ='mooring bollard bollard bitt double bitt quay dock harbour pier cast iron mooring post mooring rope rope boat ship';
 TAGS.shipbell ='ship bell ships bell brass bell nautical bell boat bell bell rope bracket maritime harbour bell';
@@ -29994,7 +30059,7 @@ const CATS = [
     ['trumpet', 'Trumpet', 'live'], ['tambourine', 'Tambourine', 'live'], ['maracas', 'Maracas', 'live'], ['harmonica', 'Harmonica', 'live']] },
   { id: 'fantasy', grp: 'story', name: 'Fantasy & game', note: 'Props for games, book covers and stories.', props: [
     ['chest', 'Treasure chest', 'live'], ['barrel', 'Barrel', 'live'], ['crate', 'Crate', 'live'], ['lantern', 'Lantern', 'live'],
-    ['sword', 'Sword', 'live'], ['shield', 'Shield', 'live'], ['cauldron', 'Cauldron', 'live'], ['scroll', 'Scroll', 'live'], ['catapult', 'Catapult', 'live'], ['crystalball', 'Crystal ball', 'live'], ['chalice', 'Chalice', 'live'], ['spellbook', 'Spellbook', 'live']] },
+    ['sword', 'Sword', 'live'], ['shield', 'Shield', 'live'], ['cauldron', 'Cauldron', 'live'], ['scroll', 'Scroll', 'live'], ['catapult', 'Catapult', 'live'], ['crystalball', 'Crystal ball', 'live'], ['chalice', 'Chalice', 'live'], ['spellbook', 'Spellbook', 'live'], ['runestone', 'Rune stone', 'live']] },
 ];
 const THUMBS = new Set(['bottle', 'vase', 'rock', 'crystals', 'arches', 'stairs', 'canyon', 'corridor', 'ftower', 'plateau']);
 const FRACTAL_SL = ['Formula', 'Detail', 'Scale', 'Fold', 'Fog', 'Camera path'];
