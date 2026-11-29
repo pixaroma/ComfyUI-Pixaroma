@@ -12953,7 +12953,7 @@ function propaneMesh(P) {
   // the welded mesh, 50 mm squares, on the front, back, both ends and the top
   for (let x = -W / 2 + 0.05; x < W / 2 - 0.02; x += 0.05) for (const sz of [-1, 1]) { rod(H - yb, 'y', x, (H + yb) / 2, sz * (D / 2 - 0.004)); rod(D, 'z', x, H - 0.004, 0); }
   for (let y = yb + 0.05; y < H - 0.02; y += 0.05) { for (const sz of [-1, 1]) rod(W, 'x', 0, y, sz * (D / 2 - 0.004)); for (const sx of [-1, 1]) rod(D, 'z', sx * (W / 2 - 0.004), y, 0); }
-  for (let z = -D / 2 + 0.05; z < D / 2 - 0.02; z += 0.05) { for (const sx of [-1, 1]) rod(H - yb, 'y', sx * (W / 2 - 0.004), (H + yb) / 2, z); rod(W, 'x', 0, H - 0.004, z); }
+  for (let z = -0.15; z < 0.16; z += 0.05) { /* centred: 30 mm edge cells at both posts (was 20 at the back, 40 at the front) */ for (const sx of [-1, 1]) rod(H - yb, 'y', sx * (W / 2 - 0.004), (H + yb) / 2, z); rod(W, 'x', 0, H - 0.004, z); }
   b(0.9, 0.18, 0.02, 0, H, D / 2 - 0.02, 'foot');   // the sign standing on the top rail
   // the tanks: three a tier; half full = the bottom tier only
   const tiers = P.fill === 'empty' ? [] : P.fill === 'half' ? [yb + 0.012] : [yb + 0.012, 0.632];
