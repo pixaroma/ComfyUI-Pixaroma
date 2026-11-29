@@ -13949,6 +13949,46 @@ function monkeyBarsMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// PUNCHING BAG (REAL size, a heavy bag 1.2 m x 350 mm (or a short one 0.9 m x 380 mm) with two straps, hanging on four
+// link chains from D-rings on its top to a swivel under the arm of a steel bag stand: a U base open to the front, a
+// 2.17 m post braced down to the base, a 0.75 m arm with its brace, a weight plate on each of two back pegs)
+const PBG_ZONES = 'Zones colours: red = the stand, yellow = the bag, green = the weight plates on their pegs, purple = the chains, swivel, D-rings and straps.';
+const PBG_DEF = { bag: 'heavy' };
+const PBG_PRESETS = [['Punching bag on a stand', {}], ['Short punching bag on a stand', { bag: 'short' }]];
+const PBG_TABS = [{ id: 'shape', name: 'Punching bag', rows: [{ k: 'bag', l: 'Bag', type: 'choice', opts: [['heavy', 'Heavy bag 1.2 m'], ['short', 'Short bag 0.9 m']] }] }];
+const punchingBagWords = P => `A ${P.bag === 'short' ? 'short ' : ''}heavy punching bag hanging on four chains from a swivel under the arm of a steel bag stand, weight plates on the stand's back pegs.`;
+function punchingBagMesh(P) {
+  const parts = { cap: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), zp = -0.35, zb = 0.36;
+  const along = (geo, a, c) => geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), c.clone().sub(a).normalize())).translate((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2);
+  const bar = (a, c, w) => parts.cap.push(along(new THREE.BoxGeometry(w, c.distanceTo(a), w), a, c));   // a square tube in a plane x = 0 or z = zp (no roll)
+  // the stand: a U base open to the front, the post braced down to it, the arm forward with its brace
+  parts.cap.push(sfBox(0.96, 0.06, 0.06, 0, 0, zp, 'cap', 0.004).geometry);
+  for (const s of [-1, 1]) parts.cap.push(sfBox(0.06, 0.06, 0.95, s * 0.45, 0, zp + 0.445, 'cap', 0.004).geometry);
+  parts.cap.push(sfBox(0.07, 2.12, 0.07, 0, 0.05, zp, 'cap', 0.004).geometry, sfBox(0.06, 0.06, 0.75, 0, 2.07, zp + 0.375, 'cap', 0.004).geometry);
+  bar(V(0, 1.75, zp + 0.03), V(0, 2.075, zp + 0.36), 0.04);
+  for (const s of [-1, 1]) bar(V(s * 0.03, 0.55, zp), V(s * 0.42, 0.055, zp), 0.04);
+  // a weight peg up and back from each back corner, a plate on it (far enough along that its rim clears the floor)
+  for (const s of [-1, 1]) { const a = V(s * 0.38, 0.03, zp - 0.02), c = V(s * 0.38, 0.2, zp - 0.19), dir = c.clone().sub(a).normalize(), pc = a.clone().addScaledVector(dir, 0.12);
+    parts.foot.push(along(new THREE.CylinderGeometry(0.0125, 0.0125, a.distanceTo(c), 16), a, c), along(new THREE.CylinderGeometry(0.13, 0.13, 0.03, 32), pc.clone().addScaledVector(dir, -0.015), pc.clone().addScaledVector(dir, 0.015))); }
+  // the swivel: an eye bolt into the arm, the body, a ring; the bag (a lathe with rounded ends) and its two straps
+  const h = P.bag === 'short' ? 0.9 : 1.2, R = P.bag === 'short' ? 0.19 : 0.175, c = 0.05, yt = 1.78;
+  parts.liquid.push(new THREE.CylinderGeometry(0.006, 0.006, 0.06, 10).translate(0, 2.05, zb), new THREE.CylinderGeometry(0.014, 0.014, 0.04, 16).translate(0, 2.01, zb), new THREE.TorusGeometry(0.018, 0.004, 8, 20).translate(0, 1.975, zb));
+  const prof = [[0, 0], [R - c, 0]];
+  for (let k = 1; k <= 6; k++) { const a = -Math.PI / 2 + k * Math.PI / 12; prof.push([R - c + c * Math.cos(a), c + c * Math.sin(a)]); }
+  for (let k = 0; k <= 6; k++) { const a = k * Math.PI / 12; prof.push([R - c + c * Math.cos(a), h - c + c * Math.sin(a)]); }
+  prof.push([0, h]);
+  parts.label.push(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 40).translate(0, yt - h, zb));
+  for (const y of [yt - 0.14, yt - h + 0.14]) parts.liquid.push(new THREE.TorusGeometry(R + 0.001, 0.006, 8, 40).rotateX(Math.PI / 2).translate(0, y, zb));
+  // four D-rings on the flat top, each with a chain of links up to the swivel's ring
+  for (let k = 0; k < 4; k++) {
+    const a = Math.PI / 4 + k * Math.PI / 2, ex = 0.12 * Math.cos(a), ez = zb + 0.12 * Math.sin(a);
+    parts.liquid.push(new THREE.TorusGeometry(0.014, 0.003, 8, 16).rotateY(-a).translate(ex, yt + 0.006, ez));
+    const S = V(0, 1.957, zb), E = V(ex, yt + 0.018, ez), d = E.clone().sub(S), n = Math.round(d.length() / 0.02), q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize());
+    for (let i = 0; i < n; i++) { const lk = new THREE.TorusGeometry(0.007, 0.0022, 6, 12).scale(1, 1.6, 1); if (i % 2) lk.rotateY(Math.PI / 2); const p = S.clone().addScaledVector(d, (i + 0.5) / n); parts.liquid.push(lk.applyQuaternion(q).translate(p.x, p.y, p.z)); }
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26966,6 +27006,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  punchingbag: mkShape('punching bag', PBG_DEF, PBG_PRESETS, PBG_TABS, punchingBagMesh, meshExtent(punchingBagMesh), punchingBagWords, () => false, PBG_ZONES),
   monkeybars: mkShape('monkey bars', MBR_DEF, MBR_PRESETS, MBR_TABS, monkeyBarsMesh, meshExtent(monkeyBarsMesh), monkeyBarsWords, () => false, MBR_ZONES),
   gemtray: Object.assign(mkShape('gem tray', GTR_DEF, GTR_PRESETS, GTR_TABS, gemTrayMesh, meshExtent(gemTrayMesh), gemTrayWords, () => false, GTR_ZONES), { view: [-20, 55] }),   // a tray is seen from above: the stones are 5-14 mm
   shapesorter: mkShape('shape sorter', SSO_DEF, SSO_PRESETS, SSO_TABS, shapeSorterMesh, meshExtent(shapeSorterMesh), shapeSorterWords, () => false, SSO_ZONES),
@@ -27641,6 +27682,7 @@ TAGS.draftingtable = 'drafting table drawing table drawing board architect table
 TAGS.shapesorter = 'shape sorter baby toy wooden toy blocks shapes holes star triangle square circle toddler nursery educational';
 TAGS.gemtray = 'gem tray jeweller tray gemstones loose stones diamonds display tray cut gems jewelry jewellery gemologist';
 TAGS.monkeybars = 'monkey bars horizontal ladder playground climbing frame jungle gym overhead ladder park kids';
+TAGS.punchingbag = 'punching bag heavy bag boxing bag bag stand boxing kickboxing gym training martial arts chains';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -27784,8 +27826,8 @@ const CATS = [
     ['extinguisher', 'Fire extinguisher', 'live'], ['hydrant', 'Fire hydrant', 'live'], ['firebuckets', 'Fire buckets', 'live'], ['wetfloor', 'Wet floor sign', 'live'], ['lifebuoy', 'Lifebuoy', 'live'], ['hosereel', 'Hose reel cart', 'live']] },
   { id: 'farm', grp: 'story', name: 'Farm', note: 'Hay bales, milk churns, a water trough, a scarecrow, a five-bar field gate, a windmill and a silo.', props: [
     ['haybale', 'Hay bales', 'live'], ['milkchurn', 'Milk churn', 'live'], ['trough', 'Water trough', 'live'], ['scarecrow', 'Scarecrow', 'live'], ['farmgate', 'Five-bar gate', 'live'], ['windmill', 'Windmill', 'live'], ['silo', 'Silo', 'live']] },
-  { id: 'gym', grp: 'story', name: 'Gym', note: 'A half rack with a loaded barbell, an adjustable weight bench, a treadmill, an air rowing machine, a spin bike and battle ropes.', props: [
-    ['squatrack', 'Squat rack + barbell', 'live'], ['weightbench', 'Weight bench', 'live'], ['treadmill', 'Treadmill', 'live'], ['rower', 'Rowing machine', 'live'], ['spinbike', 'Spin bike', 'live'], ['battleropes', 'Battle ropes', 'live']] },
+  { id: 'gym', grp: 'story', name: 'Gym', note: 'A half rack with a loaded barbell, an adjustable weight bench, a treadmill, an air rowing machine, a spin bike, battle ropes and a punching bag on its stand.', props: [
+    ['squatrack', 'Squat rack + barbell', 'live'], ['weightbench', 'Weight bench', 'live'], ['treadmill', 'Treadmill', 'live'], ['rower', 'Rowing machine', 'live'], ['spinbike', 'Spin bike', 'live'], ['battleropes', 'Battle ropes', 'live'], ['punchingbag', 'Punching bag', 'live']] },
   { id: 'cafe', grp: 'story', name: 'Cafe', note: 'An espresso machine, a coffee grinder, a bistro table with bentwood chairs, a cake stand under a glass dome and an A-frame chalkboard.', props: [
     ['espresso', 'Espresso machine', 'live'], ['grinder', 'Coffee grinder', 'live'], ['mokapot', 'Moka pot', 'live'], ['frenchpress', 'French press', 'live'], ['bistro', 'Bistro table set', 'live'], ['cakestand', 'Cake stand', 'live'], ['chalkboard', 'Chalkboard sign', 'live']] },
   { id: 'playground', grp: 'story', name: 'Playground', note: 'A swing set on chains, a slide with a ladder, a seesaw, a sandbox with a castle, bucket and spade, a spring rider horse, a roundabout and monkey bars.', props: [
