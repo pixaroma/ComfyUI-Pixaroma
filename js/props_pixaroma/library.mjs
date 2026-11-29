@@ -5220,8 +5220,9 @@ function pizzaSliceMesh(P) {
     return 0.0023 + k * (0.0007 * nz(px * 260, 3, pz * 260) + 0.0028 * Math.max(0, nb(px * 90, 7, pz * 90) - 0.35)); };
   if (top !== 'margherita') add(slab((th, i) => { const a = r0(th) + (bit ? 0.0006 : 0.0035), e = R - 0.03 - 0.006 * (0.5 + 0.5 * nb(th * 26, 4, 5)), ft = i === 0 || i === NA ? 0 : Math.min(1, 0.35 + 0.65 * Math.min(i, NA - i) / 3), pts = [], N = 40, c = Math.cos(th), sn = Math.sin(th);
     for (let k = 0; k <= N; k++) pts.push([e - (e - a) * k / N, yC - 0.0006]);
-    for (let k = 0; k <= N; k++) { const rho = a + (e - a) * k / N, edge = Math.min(1, Math.min(bit ? 3 * k : k, N - k) / 3); pts.push([rho, yC + ft * edge * cheeseTop(rho * c, rho * sn)]); }
-    // its end rows are flat-topped (ft 0): a rippled end section fanned from its centroid gave reversed triangles (review)
+    for (let k = 0; k <= N; k++) { const rho = a + (e - a) * k / N, edge = Math.min(1, Math.min(bit ? 3 * k : k, N - k) / 3); pts.push([rho, yC + (ft ? ft * edge * cheeseTop(rho * c, rho * sn) : 0.0008 * edge)]); }
+    // its end rows are flat-topped: a rippled end section fanned from its centroid gave reversed triangles; flat at
+    // yC + 0.8 mm, ABOVE the sauce top (yC + 0.4 mm: flat at yC let the sauce show through along the cut edges) (review)
     return pts; }, COL.label, 0.0003));
   // cupped pepperoni (the edge curls up 2-3 mm): the profile runs out along the underside, round the rim, back on top
   for (const [px, pz] of pep) { const m = tagMesh(fdLathe([[0.0003, 0.0004], [0.012, 0.0007], [0.017, 0.0019], [0.019, 0.0034], [0.0185, 0.0046], [0.016, 0.0042], [0.011, 0.0028], [0.0003, 0.0025]], 32), 'cap');
