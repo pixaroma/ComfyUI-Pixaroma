@@ -12546,7 +12546,7 @@ function clipperMesh(P) {
   for (let k = 0; k < 20; k++) g.add(sfBox(0.003, 0.0011, 0.0009, L + 0.0042, 0.0329, -0.019 + k * 0.002, 'label', 0.0002));
   for (const s of [-1, 1]) add(new THREE.CylinderGeometry(0.0022, 0.0022, 0.0009, 16).translate(L - 0.0165, 0.0333, s * 0.013), 'label');
   g.add(sfBox(0.022, 0.0045, 0.012, 0.06, 0.0285, 0, 'cap', 0.002));   // the on / off switch
-  g.add(sfBox(0.028, 0.006, 0.004, L * 0.82, 0.014, 0.0229, 'cap', 0.0015));   // the taper lever on the side
+  g.add(sfBox(0.028, 0.006, 0.004, L * 0.82, 0.014, 0.0225, 'cap', 0.0015));   // the taper lever on the side (r113: at 22.9 its back stood 0.36 mm off the widening side)
   if (P.guard === 'yes') {
     // a guard comb: 12 curved teeth ramping up from a bar on the front face, round the blade's teeth to below them, held
     // by two side cheeks
