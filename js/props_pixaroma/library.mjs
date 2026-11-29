@@ -13734,6 +13734,67 @@ function coatStandMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// REEL MOWER (REAL size, a push reel lawn mower 16 or 20 in wide: a spiral cutting reel of 5 or 7 blades on spiders,
+// concentric with two 10 in rubber-tyred wheels, a bed knife 1 mm under the reel's sweep (a 45 mm cut), round side
+// frames with knife holders, arms back to a rear roller, lugs for a fork handle that joins one tube up to a T bar
+// with foam grips at 0.99 m)
+const RLM_ZONES = 'Zones colours: red = the side frames and the handle, yellow = the cutting reel and its bed knife, green = the tyres and the rear roller, purple = the wheel discs and the grips.';
+const RLM_DEF = { width: 16, blades: 5 };
+const RLM_PRESETS = [['Push reel mower', {}], ['Wide reel mower, seven blades', { width: 20, blades: 7 }]];
+const RLM_TABS = [{ id: 'shape', name: 'Reel mower', rows: [{ k: 'width', l: 'Cutting width', type: 'choice', opts: [[16, '16 inch'], [20, '20 inch']] }, { k: 'blades', l: 'Blades', type: 'choice', opts: [[5, 'Five'], [7, 'Seven']] }] }];
+const reelMowerWords = P => `A push reel lawn mower, ${P.width} inches wide: a ${P.blades === 7 ? 'seven' : 'five'}-blade spiral cutting reel between two big rubber-tyred wheels, a bed knife under the reel, a rear roller and a long T-handle with foam grips.`;
+function reelMowerMesh(P) {
+  const parts = { cap: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), X = g => g.rotateZ(Math.PI / 2);
+  const W = P.width === 20 ? 0.508 : 0.406, half = W / 2, yA = 0.127, nb = P.blades === 7 ? 7 : 5, tw = 2.2 * W;
+  const along = (geo, a, c) => { const d = c.clone().sub(a); return geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2); };
+  const fbar = (a, c, tx, wn) => parts.cap.push(along(new THREE.BoxGeometry(tx, c.distanceTo(a), wn), a, c));   // a flat bar in a plane x = const
+  const tube = (a, c, r) => parts.cap.push(along(new THREE.CylinderGeometry(r, r, c.distanceTo(a), 14), a, c));
+  // the reel: each blade a twisted strip (radial, 20 mm deep, 3 mm thick) turning tw across the width
+  const thAt = (b, x) => b * 2 * Math.PI / nb + tw * ((x + half) / W - 0.5);
+  const blade = b => {
+    const N = 32, ri = 0.062, ro = 0.082, hh = 0.0015, Q = [], pos = [], tri = (p, q, r) => pos.push(...p, ...q, ...r);
+    for (let i = 0; i <= N; i++) { const x = -half + W * i / N, th = thAt(b, x), cy = Math.cos(th), sz = Math.sin(th);
+      Q.push([[x, ri * cy + hh * sz, ri * sz - hh * cy], [x, ro * cy + hh * sz, ro * sz - hh * cy], [x, ro * cy - hh * sz, ro * sz + hh * cy], [x, ri * cy - hh * sz, ri * sz + hh * cy]]); }
+    for (let i = 0; i < N; i++) for (let k = 0; k < 4; k++) { const A = Q[i][k], B = Q[i][(k + 1) % 4], C = Q[i + 1][(k + 1) % 4], D = Q[i + 1][k]; tri(A, B, C); tri(A, C, D); }
+    const s0 = Q[0], s1 = Q[N]; tri(s0[0], s0[2], s0[1]); tri(s0[0], s0[3], s0[2]); tri(s1[0], s1[1], s1[2]); tri(s1[0], s1[2], s1[3]);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g.translate(0, yA, 0);
+  };
+  parts.label.push(X(new THREE.CylinderGeometry(0.008, 0.008, W + 0.034, 12)).translate(0, yA, 0));   // the shaft, through the frames
+  const nsp = W > 0.45 ? 4 : 3;
+  for (let j = 0; j < nsp; j++) { const xs = -half + 0.008 + (W - 0.016) * j / (nsp - 1);   // a spider: a hub and an arm into each blade
+    parts.label.push(X(new THREE.CylinderGeometry(0.02, 0.02, 0.012, 16)).translate(xs, yA, 0));
+    for (let b = 0; b < nb; b++) parts.label.push(new THREE.BoxGeometry(0.006, 0.054, 0.012).translate(0, 0.039, 0).rotateX(thAt(b, xs)).translate(xs, yA, 0)); }
+  for (let b = 0; b < nb; b++) parts.label.push(blade(b));
+  parts.label.push(sfBox(W + 0.02, 0.008, 0.055, 0, 0.036, -0.0225, 'label', 0.001).geometry);   // the bed knife, its ends in the knife holders
+  // the tyre: a rounded ring profile turned round the axle (counter-clockwise in r, y so it faces out)
+  const tyre = (() => { const r0 = 0.095, r1 = 0.127, h = 0.0225, c = 0.01, pts = [[r0, -h], [r1 - c, -h]];
+    for (let k = 1; k <= 4; k++) { const a = -Math.PI / 2 + k * Math.PI / 8; pts.push([r1 - c + c * Math.cos(a), -h + c + c * Math.sin(a)]); }
+    for (let k = 0; k <= 4; k++) { const a = k * Math.PI / 8; pts.push([r1 - c + c * Math.cos(a), h - c + c * Math.sin(a)]); }
+    pts.push([r0, h], [r0, -h]); return pts.map(([r, y]) => new THREE.Vector2(r, y)); })();
+  for (const s of [-1, 1]) {
+    const xf = s * (half + 0.012), xw = s * (half + 0.045);
+    parts.cap.push(X(new THREE.CylinderGeometry(0.09, 0.09, 0.01, 36)).translate(xf, yA, 0), sfBox(0.01, 0.045, 0.072, xf, 0.03, -0.024, 'cap', 0.002).geometry);   // the round side frame and its knife holder
+    fbar(V(xf, 0.10, -0.05), V(xf, 0.022, -0.24).addScaledVector(V(0, -0.078, -0.19).normalize(), 0.014), 0.01, 0.025);   // the arm back to the roller
+    fbar(V(xf, 0.16, -0.02), V(xf, 0.27, -0.13), 0.01, 0.035);   // the handle lug
+    parts.cap.push(X(new THREE.CylinderGeometry(0.008, 0.008, 0.045, 12)).translate(s * (half + 0.015), 0.26, -0.12));   // its bolt
+    parts.cap.push(X(new THREE.CylinderGeometry(0.016, 0.016, 0.055, 16)).translate(s * (half + 0.0345), yA, 0));   // the axle stub, frame to hub
+    parts.foot.push(X(new THREE.LatheGeometry(tyre, 48)).translate(xw, yA, 0));
+    parts.liquid.push(X(new THREE.CylinderGeometry(0.097, 0.097, 0.012, 40)).translate(xw, yA, 0));   // the wheel disc
+    for (let k = 0; k < 6; k++) parts.liquid.push(new THREE.BoxGeometry(0.006, 0.06, 0.012).translate(0, 0.06, 0).rotateX(k * Math.PI / 3).translate(s * (half + 0.053), yA, 0));   // its ribs
+    parts.liquid.push(X(new THREE.CylinderGeometry(0.03, 0.03, 0.008, 24)).translate(s * (half + 0.054), yA, 0), X(new THREE.CylinderGeometry(0.012, 0.012, 0.008, 6)).translate(s * (half + 0.061), yA, 0));   // hub cap and nut
+  }
+  parts.foot.push(X(new THREE.CylinderGeometry(0.022, 0.022, W + 0.018, 24)).translate(0, 0.022, -0.24));   // the rear roller, 2 mm into the arms
+  parts.cap.push(X(new THREE.CylinderGeometry(0.006, 0.006, W + 0.04, 10)).translate(0, 0.022, -0.24), X(new THREE.CylinderGeometry(0.01, 0.01, W + 0.028, 12)).translate(0, 0.0713, -0.12));   // its axle; the tie bar through the arms
+  // the handle at 50 degrees: two fork tubes from the lugs into a joint sleeve, one tube up into the T bar
+  const dirH = V(0, Math.sin(0.87), -Math.cos(0.87)), at = t => V(0, 0.26, -0.12).addScaledVector(dirH, t), P1 = at(0.4), P2 = at(0.95);
+  for (const s of [-1, 1]) tube(V(s * (half + 0.012), 0.2494, -0.1094), V(s * 0.025, P1.y, P1.z), 0.011);
+  parts.cap.push(along(new THREE.BoxGeometry(0.09, 0.07, 0.045), at(0.365), at(0.435)));
+  tube(at(0.38), at(0.962), 0.014);
+  parts.cap.push(X(new THREE.CylinderGeometry(0.013, 0.013, 0.46, 14)).translate(P2.x, P2.y, P2.z), new THREE.SphereGeometry(0.02, 14, 10).translate(P2.x, P2.y, P2.z));
+  for (const s of [-1, 1]) parts.liquid.push(X(new THREE.CylinderGeometry(0.019, 0.019, 0.13, 18)).translate(s * 0.168, P2.y, P2.z));   // the foam grips
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26751,6 +26812,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  reelmower: mkShape('reel mower', RLM_DEF, RLM_PRESETS, RLM_TABS, reelMowerMesh, meshExtent(reelMowerMesh), reelMowerWords, () => false, RLM_ZONES),
   coatstand: mkShape('coat stand', HCS_DEF, HCS_PRESETS, HCS_TABS, coatStandMesh, meshExtent(coatStandMesh), coatStandWords, () => false, HCS_ZONES),
   axlestands: mkShape('axle stands',AXS_DEF, AXS_PRESETS, AXS_TABS, axleStandMesh, meshExtent(axleStandMesh), axleStandWords, () => false, AXS_ZONES),
   handcar: mkShape('railway handcar',HDC_DEF, HDC_PRESETS, HDC_TABS, handcarMesh, meshExtent(handcarMesh), handcarWords, () => false, HDC_ZONES),
@@ -27414,6 +27476,7 @@ TAGS.enginehoist = 'engine hoist shop crane engine crane cherry picker hydraulic
 TAGS.handcar = 'handcar hand car pump trolley railway handcar draisine rail cart old west railroad track';
 TAGS.axlestands = 'axle stands jack stands car stands ratchet stand garage workshop lifting support';
 TAGS.coatstand = 'coat stand hat stand coat rack hall stand bentwood thonet hooks umbrella stand lobby hallway';
+TAGS.reelmower = 'reel mower lawn mower lawnmower push mower cylinder mower grass cutter garden lawn yard tool';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -27514,8 +27577,8 @@ const CATS = [
     ['window', 'Window', 'live'], ['room', 'Room', 'live'], ['tower', 'Tower', 'live'], ['bridge', 'Bridge', 'live'], ['obelisk', 'Obelisk', 'live']] },
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live'], ['trashcan', 'Trash can', 'live'], ['birdhouse', 'Birdhouse', 'live'], ['gnome', 'Garden gnome', 'live'], ['trampoline', 'Trampoline', 'live'], ['hammock', 'Hammock', 'live'], ['fountain', 'Fountain', 'live'], ['birdbath', 'Birdbath', 'live'], ['gazebo', 'Gazebo', 'live'], ['trafficlight', 'Traffic light', 'live'], ['phonebooth', 'Phone booth', 'live'], ['vending', 'Vending machine', 'live'], ['parkingmeter', 'Parking meter', 'live'], ['busstop', 'Bus stop', 'live'], ['bbq', 'Kettle grill', 'live'], ['dumpster', 'Dumpster', 'live']] },
-  { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake, hose and hedge shears at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['hedgeshears', 'Hedge shears', 'live']] },
+  { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake, hose, hedge shears and a push reel mower at real sizes.', props: [
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['hedgeshears', 'Hedge shears', 'live'], ['reelmower', 'Reel mower', 'live']] },
   // 11-28: the animals had all been appended to the Garden tools row since the first one (a garden frog figurine), so
   // 55 animals showed under "Garden tools" and a search for "garden" listed every one of them
   { id: 'animals', grp: 'nature', name: 'Animals', note: 'Animal figures: pets, farm and wild animals, birds, sea life, insects and a dragon.', props: [
