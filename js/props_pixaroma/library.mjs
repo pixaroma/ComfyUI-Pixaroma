@@ -15645,9 +15645,9 @@ function mooringBollardMesh(P) {
   else { parts.cap.push(sfBox(0.46, 0.03, 0.46, 0, 0, 0, 'cap', 0.006).geometry); post(0); for (const x of [-0.18, 0.18]) for (const z of [-0.18, 0.18]) bolt(x, z); }
   if (P.rope === 'yes') {   // the eye round the (+x) post's neck, its inner edge on the neck's far side; the standing part
     const px = dbl ? 0.22 : 0, rn = 0.122 * s, yn = 0.03 + 0.325 * (dbl ? 0.85 : 1), rr = 0.021, Rt = rn + rr + 0.01, cx = px + 0.01;
-    const loop = []; for (let i = 0; i < 48; i++) { const a = i / 48 * 6.2832; loop.push(V(cx + Rt * Math.cos(a), yn - 0.012 * Math.cos(a), Rt * Math.sin(a))); }
+    const loop = []; for (let i = 0; i < 48; i++) { const a = i / 48 * 6.2832; loop.push(V(cx + Rt * Math.cos(a), yn - 0.006 * Math.cos(a), Rt * Math.sin(a))); }   // tilted 6 mm (at 12 the far side rose 4-5 mm into the head's flare, r149)
     mbdRope(parts.foot, new THREE.CatmullRomCurve3(loop, true), 120, 0.009, 0.012, 0.09, true);
-    const x0 = cx + Rt - 0.01, line = new THREE.CatmullRomCurve3([V(x0, yn - 0.012, 0), V(x0 + 0.09, yn - 0.05, 0.005), V(x0 + 0.26, 0.13, 0.03), V(x0 + 0.45, rr + 0.002, 0.06), V(x0 + 0.8, rr, 0.03), V(x0 + 1.1, rr, 0.09)]);
+    const x0 = cx + Rt - 0.01, line = new THREE.CatmullRomCurve3([V(x0, yn - 0.006, 0), V(x0 + 0.09, yn - 0.05, 0.005), V(x0 + 0.26, 0.13, 0.03), V(x0 + 0.45, rr + 0.002, 0.06), V(x0 + 0.8, rr, 0.03), V(x0 + 1.1, rr, 0.09)]);
     mbdRope(parts.foot, line, 170, 0.009, 0.012, 0.09, false, rr);
     // the end WHIPPED: a 4 cm band of twine round the last strands, its end face closing the cut (the open strand tubes showed)
     const pe = line.getPointAt(1), te = line.getTangentAt(1).setY(0).normalize(), wc = pe.clone().addScaledVector(te, -0.012); wc.y = rr;
