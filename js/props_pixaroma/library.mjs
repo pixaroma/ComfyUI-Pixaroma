@@ -13364,9 +13364,29 @@ const CRN_DEF = { n: 6, seed: 4 };
 const CRN_PRESETS = [['Stone cairn', {}], ['Small cairn', { n: 4, seed: 9 }], ['Tall cairn', { n: 8, seed: 2 }]];
 const CRN_TABS = [{ id: 'shape', name: 'Cairn', rows: [srow('n', 'Stones', 3, 8, 1, { int: true }), srow('seed', 'Stack', 1, 20, 1, { int: true })] }];
 const cairnWords = P => `A cairn of ${Math.round(P.n)} smooth flat stones balanced one on another, the biggest at the bottom.`;
+// VERTICAL rays onto a mesh through an xz grid of its triangles (11-29: the set-down cast a Raycaster ray from every vertex
+// against every triangle, 19 M tests and 0.7 s for the tall cairn). Same answer as the Raycaster with a FrontSide
+// material: only triangles FACING the ray count (dir -1 = a ray going down: normal y > 0), the first hit = the highest
+// (going down) or lowest (going up) one whose xz shadow holds the point, edges included. at(x, z) -> y or null.
+function crnRayGrid(geo, dir) {
+  const p = geo.attributes.position, ix = geo.index ? geo.index.array : null, n = ix ? ix.length : p.count, T = [], G = 24;
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (let t = 0; t < n; t += 3) { const [a, b, c] = ix ? [ix[t], ix[t + 1], ix[t + 2]] : [t, t + 1, t + 2];
+    const q = [p.getX(a), p.getY(a), p.getZ(a), p.getX(b), p.getY(b), p.getZ(b), p.getX(c), p.getY(c), p.getZ(c)];
+    const ny = (q[5] - q[2]) * (q[6] - q[0]) - (q[3] - q[0]) * (q[8] - q[2]); if (ny * dir >= 0) continue;
+    T.push(q); x0 = Math.min(x0, q[0], q[3], q[6]); x1 = Math.max(x1, q[0], q[3], q[6]); z0 = Math.min(z0, q[2], q[5], q[8]); z1 = Math.max(z1, q[2], q[5], q[8]); }
+  const sx = (x1 - x0) / G || 1, sz = (z1 - z0) / G || 1, cell = Array.from({ length: G * G }, () => []), ci = (u, s, o) => Math.min(G - 1, Math.max(0, Math.floor((u - o) / s)));
+  for (const q of T) { const i0 = ci(Math.min(q[0], q[3], q[6]), sx, x0), i1 = ci(Math.max(q[0], q[3], q[6]), sx, x0), j0 = ci(Math.min(q[2], q[5], q[8]), sz, z0), j1 = ci(Math.max(q[2], q[5], q[8]), sz, z0);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) cell[i * G + j].push(q); }
+  return { at(x, z) { if (x < x0 || x > x1 || z < z0 || z > z1) return null; let best = null;
+    for (const q of cell[ci(x, sx, x0) * G + ci(z, sz, z0)]) { const d = (q[3] - q[0]) * (q[8] - q[2]) - (q[5] - q[2]) * (q[6] - q[0]); if (Math.abs(d) < 1e-18) continue;
+      const u = ((x - q[0]) * (q[8] - q[2]) - (z - q[2]) * (q[6] - q[0])) / d, w = ((q[3] - q[0]) * (z - q[2]) - (q[5] - q[2]) * (x - q[0])) / d; if (u < 0 || w < 0 || u + w > 1) continue;
+      const y = q[1] + u * (q[4] - q[1]) + w * (q[7] - q[1]); if (best === null || (dir < 0 ? y > best : y < best)) best = y; }
+    return best; } };
+}
 function cairnMesh(P) {
   const n = Math.max(3, Math.round(P.n)), rnd = rng(Math.round(P.seed) * 13 + 5), V = (x, y, z) => new THREE.Vector3(x, y, z), Z = ['foot', 'label', 'glass', 'cap', 'liquid'];
-  const g = new THREE.Group(), ray = new THREE.Raycaster(), stones = [], v = V(0, 0, 0);
+  const g = new THREE.Group(), stones = [], v = V(0, 0, 0);
   let cx = 0, cz = 0;
   for (let k = 0; k < n; k++) {
     const f = k / (n - 1), a = 0.15 * (1 - 0.62 * f) * (0.9 + 0.2 * rnd()), c = a * (0.72 + 0.2 * rnd()), b = a * (0.3 + 0.14 * rnd());
@@ -13381,9 +13401,9 @@ function cairnMesh(P) {
     const tx = (rnd() - 0.5) * 0.12, tz = (rnd() - 0.5) * 0.12;
     geo.rotateX(k ? tx : 0).rotateZ(k ? tz : 0).rotateY(6.283 * rnd()).translate(cx, 0, cz);
     const m = new THREE.Mesh(geo);
-    if (k > 0) { const below = stones[k - 1], bp = below.geometry.attributes.position; let lift = -1e9;
-      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); ray.set(V(v.x, 10, v.z), V(0, -1, 0)); const h = ray.intersectObject(below, false)[0]; if (h) lift = Math.max(lift, h.point.y - v.y); }
-      for (let i = 0; i < bp.count; i++) { v.fromBufferAttribute(bp, i); ray.set(V(v.x, -10, v.z), V(0, 1, 0)); const h = ray.intersectObject(m, false)[0]; if (h) lift = Math.max(lift, v.y - h.point.y); }
+    if (k > 0) { const below = stones[k - 1], bp = below.geometry.attributes.position, down = crnRayGrid(below.geometry, -1), up = crnRayGrid(geo, 1); let lift = -1e9;
+      for (let i = 0; i < p.count; i++) { const y = down.at(p.getX(i), p.getZ(i)); if (y !== null) lift = Math.max(lift, y - p.getY(i)); }
+      for (let i = 0; i < bp.count; i++) { const y = up.at(bp.getX(i), bp.getZ(i)); if (y !== null) lift = Math.max(lift, bp.getY(i) - y); }
       geo.translate(0, lift - 0.0005, 0); }
     // normals averaged over vertices at one spot: a SphereGeometry repeats its seam column and its poles, so the plain
     // normals drew a crease down every stone (seen on the sheet)
