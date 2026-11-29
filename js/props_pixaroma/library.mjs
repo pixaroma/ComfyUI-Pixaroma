@@ -13696,7 +13696,10 @@ function axleStandMesh(P) {
   const bar = (a, c, w, zn) => { const d = c.clone().sub(a); parts[zn].push(new THREE.CylinderGeometry(w * 0.7071, w * 0.7071, d.length(), 4, 6).rotateY(Math.PI / 4).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2)); };
   const top = P.up === 'high' ? 0.42 : 0.32;
   for (const x0 of P.two === 'no' ? [0] : [-0.16, 0.16]) {
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { b('cap', 0.05, 0.005, 0.05, x0 + sx * 0.11, 0, sz * 0.11); bar(V(x0 + sx * 0.11, 0.003, sz * 0.11), V(x0 + sx * 0.02, 0.24, sz * 0.02), 0.022, 'cap'); }   // a foot plate and its leg
+    // a foot plate and its leg. The leg's slanted square end dips a corner 8 mm below its centre, so it starts 9 mm up
+    // (from 3 mm its corner went 4.4 mm under the floor and lifted every plate off it); its top end aims 8 mm off the
+    // axis so all four of its corners stay inside the 50 mm collar (from 20 mm three of them poked out of its faces)
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { b('cap', 0.05, 0.005, 0.05, x0 + sx * 0.11, 0, sz * 0.11); bar(V(x0 + sx * 0.11, 0.009, sz * 0.11), V(x0 + sx * 0.008, 0.24, sz * 0.008), 0.022, 'cap'); }
     b('cap', 0.05, 0.25, 0.05, x0, 0.04, 0, 0.003);   // the collar tube the legs are welded to
     b('label', 0.036, top - 0.012 - 0.15, 0.036, x0, 0.15, 0, 0.002);   // the column, down inside the tube
     for (let y = 0.3; y < top - 0.03; y += 0.014) b('label', 0.03, 0.006, 0.006, x0, y, 0.019, 0.001);   // its ratchet teeth above the collar
