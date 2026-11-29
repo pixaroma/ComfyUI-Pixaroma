@@ -13991,7 +13991,9 @@ function punchingBagMesh(P) {
   for (let k = 0; k < 4; k++) {
     const a = Math.PI / 4 + k * Math.PI / 2, ex = 0.12 * Math.cos(a), ez = zb + 0.12 * Math.sin(a);
     parts.liquid.push(new THREE.TorusGeometry(0.014, 0.003, 8, 16).rotateY(-a).translate(ex, yt + 0.006, ez));
-    const S = V(0, 1.957, zb), E = V(ex, yt + 0.018, ez), d = E.clone().sub(S), n = Math.round(d.length() / 0.02), q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize());
+    // a link's end bars sit 11.2 mm from its centre: at a 20 mm pitch neighbours' bars were 2.5 mm apart (each 4.4 mm thick:
+    // they ran through each other); a 15 mm pitch (the link's inner length) leaves 7 mm, so they hook
+    const S = V(0, 1.957, zb), E = V(ex, yt + 0.018, ez), d = E.clone().sub(S), n = Math.round(d.length() / 0.015), q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize());
     for (let i = 0; i < n; i++) { const lk = new THREE.TorusGeometry(0.007, 0.0022, 6, 12).scale(1, 1.6, 1); if (i % 2) lk.rotateY(Math.PI / 2); const p = S.clone().addScaledVector(d, (i + 0.5) / n); parts.liquid.push(lk.applyQuaternion(q).translate(p.x, p.y, p.z)); }
   }
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
