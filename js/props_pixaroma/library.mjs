@@ -18726,7 +18726,9 @@ function hvJar(shape) {
 }
 function hvDipper() { const pr = [[0.0002, 0], [0.012, 0], [0.016, 0.004]]; for (let k = 0; k < 4; k++) { const y = 0.004 + k * 0.01; pr.push([0.016, y + 0.004], [0.011, y + 0.007], [0.016, y + 0.01]); }
   pr.push([0.014, 0.047], [0.008, 0.052], [0.0045, 0.062], [0.0045, 0.17], [0.006, 0.174], [0.006, 0.18], [0.0002, 0.183]);
-  const m = tagMesh(lbRev(pr, COL.label, null, 24).geometry, 'label'); m.geometry.rotateZ(-Math.PI / 2 - 0.0556).translate(0, 0.0165, 0); return m; }
+  // lying tilted so the head's last ridge (r 16 at 44 mm) and the handle's end (r 6 at 180 mm) BOTH touch: tan = 0.010 / 0.136;
+  // then lifted by its own lowest point (a fixed 16.5 mm lift left the head 1.9 mm into the table, lifting the jars, 11-29)
+  const m = tagMesh(lbRev(pr, COL.label, null, 24).geometry, 'label'); m.geometry.rotateZ(-Math.PI / 2 - Math.atan(0.010 / 0.136)); m.geometry.computeBoundingBox(); m.geometry.translate(0, -m.geometry.boundingBox.min.y, 0); return m; }
 function honeyJarMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, three = P.count === '3', sc = three ? [0.82, 1, 0.82] : [1], xs = three ? [-0.088, 0, 0.088] : [0], P3 = Math.PI / 3;
   const hex = (r, y, th) => y > 0.075 ? [r, y] : [r / Math.cos((((th % P3) + P3) % P3) - Math.PI / 6), y];
