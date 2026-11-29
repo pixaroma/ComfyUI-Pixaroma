@@ -23659,7 +23659,9 @@ function stfOne(K, seed, half, leaf) {
     // the lumps from the real position, the same scale every way (noise on (cos, u, sin) drew tall ribs like a pumpkin)
     // one soft crease (0.24 rad wide on a 192-segment lathe: a narrow one on 96 shaded as several bands) and a faint
     // lumpiness from the real position, the same scale every way (noise on (cos, u, sin) drew tall ribs like a pumpkin)
-    const warp = (r, y, th) => { const u = clamp(y / H, 0, 1), crease = S[2] * Math.exp(-((angDist(th, Math.PI / 2) / 0.24) ** 2)) * Math.pow(Math.sin(Math.PI * u), 0.6), q = 1.6 / R;
+    // (11-29) the crease 1.45 x deeper with the two cheeks bulging 1 % beside it (at 4.5 % deep it hardly showed: the
+    // peach read as a ball on the contact sheet)
+    const warp = (r, y, th) => { const u = clamp(y / H, 0, 1), ad = angDist(th, Math.PI / 2), crease = (1.45 * S[2] * Math.exp(-((ad / 0.24) ** 2)) - 0.01 * Math.exp(-(((ad - 0.5) / 0.25) ** 2))) * Math.pow(Math.sin(Math.PI * u), 0.6), q = 1.6 / R;
       return [r * (1 - crease + 0.004 * trNoise3(r * Math.cos(th) * q + 5, y * q, r * Math.sin(th) * q, seed)), y]; };
     g.add(tagMesh(lbRev(pts, COL.glass, warp, 192).geometry, 'glass'));
     g.add(fdStem(fdV(0, top, 0), 0.008, 0.002, 0.0016, 'foot'));
