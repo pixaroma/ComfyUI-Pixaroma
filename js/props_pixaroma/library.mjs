@@ -5707,7 +5707,9 @@ function shieldNewMesh(P) {
     const ps = Math.min(0.22, W * 0.7);
     add(chSheet((u, v) => { const a = (u - 0.5) * ps / Rc, r = Rc + 0.006; return new THREE.Vector3(r * Math.sin(a), (v - 0.5) * ps, r * Math.cos(a) - Rc); }, 12, 12, 0.008, 'label', 1));
     add(tagMesh(new THREE.BoxGeometry(0.028, H * 0.9, 0.012, 1, 30, 1).translate(0, 0, 0.003), 'label'));
-    add(tagMesh(new THREE.SphereGeometry(0.075 * ps / 0.22, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1).rotateX(Math.PI / 2).translate(0, 0, 0.004), 'label'));
+    // the boss's flat rim sits 1 mm under the plate's front all round: the plate curves back with the shield (front 6 mm at
+    // the centre, -0.3 mm at 7.5 cm out), so a rim at +4 mm stood up to 4.3 mm off it at the sides, a see-through slit (review)
+    add(tagMesh(new THREE.SphereGeometry(0.075 * ps / 0.22, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.62, 1).rotateX(Math.PI / 2).translate(0, 0, -0.001), 'label'));
     add(chBox(0.13, 0.03, 0.025, 0.008, 0, -0.015, -T - 0.011, 'foot', 2));
     hh = H / 2; ww = W / 2; backZ = x => Rc * Math.cos(x / Rc) - Rc - T; backN = x => new THREE.Vector3(-Math.sin(x / Rc), 0, -1).normalize();
   } else { const R = P.size / 2, bk = P.kind === 'buckler', t = bk ? 0.003 : 0.01, Rb = bk ? R : R * 0.86, dome = bk ? R * 0.12 : R * 0.2;
