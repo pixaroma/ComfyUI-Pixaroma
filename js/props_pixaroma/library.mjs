@@ -10109,6 +10109,10 @@ function carMesh(P) {
   lamp(S.ly - 0.15, 0, 0.16, 0.7, 1, 'foot');   // the grille, on the surface like the lamps
   for (const ax of S.ax) { add(tagMesh(new THREE.CylinderGeometry(r + 0.05, r + 0.05, 2 * hw + 0.01, 32, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2).translate(ax, r, 0), 'foot'));   // the arch (top half)
     for (const s of [-1, 1]) { const z = s * (hw - 0.098);
+      // (11-29) the fender LIP round the arch on the body side: a half-sunk tube 2.5 cm proud, from 25 to 155 degrees
+      // (lower it would stand off the body's rounded bottom corner). The arch alone is 5 mm proud and the car read in
+      // clay as a body with discs stuck on its sides
+      add(tagMesh(new THREE.TorusGeometry(r + 0.06, 0.025, 8, 28, Math.PI - 0.88).rotateZ(0.44).translate(ax, r, s * hw), 'cap'));
       add(tagMesh(new THREE.CylinderGeometry(r, r, 0.22, 32).rotateX(Math.PI / 2).translate(ax, r, z), 'foot'));   // tyre
       add(tagMesh(new THREE.CylinderGeometry(r * 0.6, r * 0.6, 0.226, 24).rotateX(Math.PI / 2).translate(ax, r, z), 'label'));   // rim
       add(tagMesh(new THREE.CylinderGeometry(0.06, 0.06, 0.236, 12).rotateX(Math.PI / 2).translate(ax, r, z), 'label')); } }   // hub
