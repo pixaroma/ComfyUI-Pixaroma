@@ -13972,8 +13972,9 @@ function punchingBagMesh(P) {
   parts.cap.push(sfBox(0.07, 2.12, 0.07, 0, 0.05, zp, 'cap', 0.004).geometry, sfBox(0.06, 0.06, 0.75, 0, 2.07, zp + 0.375, 'cap', 0.004).geometry);
   bar(V(0, 1.75, zp + 0.03), V(0, 2.075, zp + 0.36), 0.04);
   for (const s of [-1, 1]) bar(V(s * 0.03, 0.55, zp), V(s * 0.42, 0.055, zp), 0.04);
-  // a weight peg up and back from each back corner, a plate on it (far enough along that its rim clears the floor)
-  for (const s of [-1, 1]) { const a = V(s * 0.38, 0.03, zp - 0.02), c = V(s * 0.38, 0.2, zp - 0.19), dir = c.clone().sub(a).normalize(), pc = a.clone().addScaledVector(dir, 0.12);
+  // a weight peg up and back from each back corner, a plate on it: 160 mm along, so its rim clears the floor (40 mm)
+  // and the base brace beside it (at 120 mm its upper-front rim cut 9.6 mm into the brace, punch_plates.mjs)
+  for (const s of [-1, 1]) { const a = V(s * 0.38, 0.03, zp - 0.02), c = V(s * 0.38, 0.2, zp - 0.19), dir = c.clone().sub(a).normalize(), pc = a.clone().addScaledVector(dir, 0.16);
     parts.foot.push(along(new THREE.CylinderGeometry(0.0125, 0.0125, a.distanceTo(c), 16), a, c), along(new THREE.CylinderGeometry(0.13, 0.13, 0.03, 32), pc.clone().addScaledVector(dir, -0.015), pc.clone().addScaledVector(dir, 0.015))); }
   // the swivel: an eye bolt into the arm, the body, a ring; the bag (a lathe with rounded ends) and its two straps
   const h = P.bag === 'short' ? 0.9 : 1.2, R = P.bag === 'short' ? 0.19 : 0.175, c = 0.05, yt = 1.78;
