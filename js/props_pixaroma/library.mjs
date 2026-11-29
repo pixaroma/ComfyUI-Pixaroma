@@ -3333,12 +3333,20 @@ function treeMesh(P) {
       const hb = H * 0.09, Rb = P.trunk_w * 1.6 + H * 0.03, L = COL.label;
       const stand = lathe([{ r: 0.001, y: 0, c: L }, { r: Rb, y: 0, c: L }, { r: Rb * 1.2, y: hb, c: L }, { r: Rb * 1.24, y: hb, c: L }, { r: 0.001, y: hb + 0.002, c: L }], 48); stand.userData.zone = 'label'; g.add(stand); }
   } else if (K.crown === 'strands') {
-    for (const t of sk.tips) { const n = Math.round(5 * P.density);
-      for (let i = 0; i < n; i++) { const L = H * (0.22 + 0.32 * rand()) * P.leaves, out = trV(t.at.x, 0, t.at.z).normalize().multiplyScalar(0.25), p0 = t.at.clone().add(trV(rand() - 0.5, -0.1, rand() - 0.5).multiplyScalar(H * 0.08));
-        const ln = Math.min(L, p0.y - H * 0.05); if (ln < H * 0.06) continue;
-        const d = trV(out.x * 0.3, -1, out.z * 0.3).normalize(), side = trV(-d.z || 1, 0, d.x).normalize().cross(d).normalize();
-        trBlade(fpos, p0, d, side, ln, H * 0.035); trBlade(fpos, p0, d, side.clone().cross(d).normalize(), ln, H * 0.035); }
-      list.push({ geo: trBlob(Math.floor(rand() * 4), low), m: M4(t.at, H * 0.1 * P.leaves, 0.6, rand() * 6) }); }   // a soft dome on top: strands alone read as a box (TREE_v1)
+    // (11-29) a weeping willow's curtain: per branch tip 9 narrow ribbons (1.6 % of the height wide, tapering) that leave
+    // the tip going OUT and a little up, then gravity bends them over and they hang straight, stopping 5 % of the height
+    // over the ground: the fountain outline. They face outward (side = round the crown) so the curtain reads as a
+    // surface. Five straight diamond blades per tip under big puffs read as clouds with icicles.
+    const up = trV(0, 1, 0);
+    for (const t of sk.tips) { const n = Math.round(12 * P.density), oh = trV(t.at.x, 0, t.at.z); if (oh.lengthSq() < 1e-8) oh.set(1, 0, 0); oh.normalize();
+      for (let i = 0; i < n; i++) { const L = H * (0.3 + 0.32 * rand()) * P.leaves, p0 = t.at.clone().add(trV(rand() - 0.5, -0.2, rand() - 0.5).multiplyScalar(H * 0.035));   // within 2 % of the height of the tip (the puff that hid a wider spread is gone)
+        const az = (rand() - 0.5) * 1.3, o = oh.clone().applyAxisAngle(up, az), side = up.clone().cross(o).normalize(), w0 = H * 0.016, seg = 10;
+        let p = p0.clone(), d = o.clone().multiplyScalar(0.85).addScaledVector(up, 0.6).normalize(); const pts = [p.clone()];
+        for (let s = 1; s <= seg; s++) { d.addScaledVector(up, -0.42).normalize(); const q = p.clone().addScaledVector(d, L / seg); if (q.y < H * 0.05) break; p = q; pts.push(p.clone()); }
+        for (let s = 1; s < pts.length; s++) { const a = pts[s - 1], b = pts[s], wa = w0 * (1 - 0.65 * (s - 1) / seg), wb = s === pts.length - 1 ? 0 : w0 * (1 - 0.65 * s / seg);
+          const a1 = a.clone().addScaledVector(side, wa / 2), a2 = a.clone().addScaledVector(side, -wa / 2), b1 = b.clone().addScaledVector(side, wb / 2), b2 = b.clone().addScaledVector(side, -wb / 2);
+          fpos.push(...a1.toArray(), ...a2.toArray(), ...b2.toArray(), ...a1.toArray(), ...b2.toArray(), ...b1.toArray()); } }
+      rand(); rand(); }   // no puff at the tips: the arches make the dome (puffs read as pancakes, then cotton balls, over the curtain); the 2 draws a puff took stay, so later draws do not shift
   } else if (K.crown === 'fronds') {
     const n = Math.round(P.fronds), L = H * 0.42 * P.crown;
     for (let i = 0; i < n; i++) { const az = i * 2.39996, lift = deg(55 - 75 * (i / n) + (rand() - 0.5) * 20 * P.uneven), out = trV(Math.cos(az), 0, Math.sin(az));
