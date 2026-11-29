@@ -14013,6 +14013,40 @@ function fireAxeMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// RETORT STAND (REAL size, a lab stand: a 200 x 130 mm iron base plate, a 12 mm rod 0.6 or 0.75 m tall near its back,
+// boss heads with thumb screws; set up with a 250 ml round-bottom flask sitting in a support ring (on the ring's inner
+// edge) and its neck held in a clamp, or for a titration: a 50 cm graduated burette with a stopcock held in a clamp,
+// its tip inside the neck of a conical flask standing on the base)
+const RTS_ZONES = 'Zones colours: red = the base and rod, green = the boss heads, arms, ring and clamps, blue = the glassware, purple = the stopcock and the scale marks.';
+const RTS_DEF = { glass: 'flask' };
+const RTS_PRESETS = [['Retort stand with a flask', {}], ['Retort stand, titration', { glass: 'burette' }]];
+const RTS_TABS = [{ id: 'shape', name: 'Retort stand', rows: [{ k: 'glass', l: 'Set up with', type: 'choice', opts: [['flask', 'Round flask'], ['burette', 'Burette (titration)']] }] }];
+const retortStandWords = P => P.glass === 'burette' ? 'A laboratory retort stand set up for a titration: a heavy base plate and an upright rod, a clamp holding a long graduated glass burette with a stopcock above a conical flask standing on the base.' : 'A laboratory retort stand: a heavy base plate and an upright rod with two boss-head clamps, a round-bottom glass flask sitting in an iron ring with its neck held in a clamp.';
+function retortStandMesh(P) {
+  const parts = { cap: [], foot: [], glass: [], liquid: [] }, bur = P.glass === 'burette', zr = -0.07, H = bur ? 0.75 : 0.6;
+  const lathe = (pts, y) => new THREE.LatheGeometry(pts.map(([r, h]) => new THREE.Vector2(r, h)), 32).translate(0, y, 0);
+  const ringAt = (r, y, zn) => parts[zn].push(new THREE.TorusGeometry(r, 0.004, 8, 28).rotateX(Math.PI / 2).translate(0, y, 0));
+  // a boss head on the rod with its thumb screw, and an arm forward into a ring of radius r round the glass at z 0
+  const boss = (y, r) => { parts.foot.push(sfBox(0.026, 0.026, 0.026, 0, y - 0.013, zr, 'foot', 0.002).geometry, new THREE.CylinderGeometry(0.003, 0.003, 0.02, 10).rotateZ(Math.PI / 2).translate(0.02, y, zr), new THREE.CylinderGeometry(0.0025, 0.0025, 0.018, 10).translate(0.03, y, zr));
+    parts.foot.push(new THREE.CylinderGeometry(0.004, 0.004, -r - 0.002 - (zr + 0.005), 10).rotateX(Math.PI / 2).translate(0, y, (zr + 0.005 - r - 0.002) / 2)); ringAt(r, y, 'foot'); };
+  parts.cap.push(sfBox(0.13, 0.012, 0.2, 0, 0, 0, 'cap', 0.002).geometry, new THREE.CylinderGeometry(0.012, 0.012, 0.012, 16).translate(0, 0.018, zr), new THREE.CylinderGeometry(0.006, 0.006, H - 0.006, 16).translate(0, 0.006 + (H - 0.006) / 2, zr));
+  if (!bur) {
+    // the support ring (inner edge 42 mm) and the round flask sitting on it: r 50, so its centre is sqrt(50^2 - 42^2) = 27.1 mm above the ring
+    boss(0.22, 0.045); const yc = 0.22 + Math.sqrt(0.05 ** 2 - 0.042 ** 2) + 0.0003, prof = [];
+    for (let k = 0; k <= 14; k++) { const a = -Math.PI / 2 + k * (Math.PI / 2 + Math.asin(0.96)) / 14; prof.push([0.05 * Math.cos(a), 0.05 * Math.sin(a)]); }
+    prof.push([0.012, 0.06], [0.012, 0.128], [0.015, 0.13], [0.015, 0.136], [0, 0.136]); parts.glass.push(lathe(prof, yc));
+    boss(0.35, 0.0155);   // the neck clamp: its ring's inner edge 0.5 mm into the 12 mm neck
+  } else {
+    // the conical flask on the base, the burette above it: the tip, the stopcock (barrel, key, handle), the tube with its marks, the lip
+    parts.glass.push(lathe([[0, 0], [0.04, 0], [0.042, 0.004], [0.042, 0.008], [0.0135, 0.09], [0.0125, 0.095], [0.0125, 0.125], [0.015, 0.127], [0.015, 0.131], [0, 0.131]], 0.0115));
+    parts.glass.push(new THREE.CylinderGeometry(0.003, 0.0015, 0.036, 12).translate(0, 0.129, 0), new THREE.CylinderGeometry(0.007, 0.007, 0.02, 16).translate(0, 0.157, 0), new THREE.CylinderGeometry(0.006, 0.006, 0.5, 16).translate(0, 0.415, 0), new THREE.CylinderGeometry(0.008, 0.008, 0.01, 16).translate(0, 0.668, 0));
+    parts.liquid.push(new THREE.CylinderGeometry(0.0035, 0.0035, 0.035, 12).rotateZ(Math.PI / 2).translate(0, 0.157, 0), sfBox(0.004, 0.016, 0.006, 0.019, 0.149, 0, 'liquid', 0.001).geometry);
+    for (let y = 0.2; y < 0.63; y += 0.02) parts.liquid.push(new THREE.TorusGeometry(0.006, 0.0006, 4, 16).rotateX(Math.PI / 2).translate(0, y, 0));
+    boss(0.55, 0.0095);   // the burette clamp
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27030,6 +27064,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  retortstand: mkShape('retort stand', RTS_DEF, RTS_PRESETS, RTS_TABS, retortStandMesh, meshExtent(retortStandMesh), retortStandWords, () => false, RTS_ZONES),
   fireaxe: Object.assign(mkShape('fire axe', FAX_DEF, FAX_PRESETS, FAX_TABS, fireAxeMesh, meshExtent(fireAxeMesh), fireAxeWords, () => false, FAX_ZONES), { view: [-25, 50] }),   // lying flat: the head reads from above
   punchingbag: mkShape('punching bag', PBG_DEF, PBG_PRESETS, PBG_TABS, punchingBagMesh, meshExtent(punchingBagMesh), punchingBagWords, () => false, PBG_ZONES),
   monkeybars: mkShape('monkey bars', MBR_DEF, MBR_PRESETS, MBR_TABS, monkeyBarsMesh, meshExtent(monkeyBarsMesh), monkeyBarsWords, () => false, MBR_ZONES),
@@ -27709,6 +27744,7 @@ TAGS.gemtray = 'gem tray jeweller tray gemstones loose stones diamonds display t
 TAGS.monkeybars = 'monkey bars horizontal ladder playground climbing frame jungle gym overhead ladder park kids';
 TAGS.punchingbag = 'punching bag heavy bag boxing bag bag stand boxing kickboxing gym training martial arts chains';
 TAGS.fireaxe = 'fire axe firefighter axe pick head axe hatchet emergency fireman tool blade rescue';
+TAGS.retortstand = 'retort stand lab stand ring stand clamp boss head burette titration round bottom flask conical flask chemistry laboratory';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -27835,8 +27871,8 @@ const CATS = [
     ['xmastree', 'Christmas tree', 'live'], ['snowman', 'Snowman', 'live'], ['pumpkin', 'Pumpkin', 'live'], ['skull', 'Skull', 'live'], ['wreath', 'Wreath', 'live'], ['easter', 'Easter basket', 'live'], ['candycane', 'Candy cane', 'live'], ['baubles', 'Baubles', 'live'], ['gingerbread', 'Gingerbread house', 'live']] },
   { id: 'boats', grp: 'story', name: 'Boats & nautical', note: 'Rowing boat, canoe and kayak on trestles, sailing dinghy, submarine, life ring, anchor, ship wheel and a lighthouse at real sizes.', props: [
     ['boat', 'Boat', 'live'], ['sailboat', 'Sailing dinghy', 'live'], ['submarine', 'Submarine', 'live'], ['lifering', 'Life ring', 'live'], ['anchor', 'Anchor', 'live'], ['shipwheel', 'Ship wheel', 'live'], ['lighthouse', 'Lighthouse', 'live']] },
-  { id: 'lab', grp: 'story', name: 'Science lab', note: 'A microscope, test tubes in a rack, flasks and a beaker, a Bunsen burner under a tripod and a brass armillary sphere.', props: [
-    ['microscope', 'Microscope', 'live'], ['testtubes', 'Test tubes', 'live'], ['flasks', 'Lab glassware', 'live'], ['bunsen', 'Bunsen burner', 'live'], ['armillary', 'Armillary sphere', 'live'], ['brain', 'Brain', 'live']] },
+  { id: 'lab', grp: 'story', name: 'Science lab', note: 'A microscope, test tubes in a rack, flasks and a beaker, a Bunsen burner under a tripod, a brass armillary sphere and a retort stand.', props: [
+    ['microscope', 'Microscope', 'live'], ['testtubes', 'Test tubes', 'live'], ['flasks', 'Lab glassware', 'live'], ['bunsen', 'Bunsen burner', 'live'], ['armillary', 'Armillary sphere', 'live'], ['brain', 'Brain', 'live'], ['retortstand', 'Retort stand', 'live']] },
   { id: 'games', grp: 'story', name: 'Games', note: 'A Staunton chess set, an 8-ft pool table, a regulation dartboard with darts, cards with poker chips, and dice.', props: [
     ['chess', 'Chess set', 'live'], ['pooltable', 'Pool table', 'live'], ['dartboard', 'Dartboard', 'live'], ['bowling', 'Bowling', 'live'], ['cards', 'Cards & chips', 'live'], ['dice', 'Dice', 'live'], ['puzzle', 'Puzzle pieces', 'live'], ['arcade', 'Arcade cabinet', 'live'], ['dominoes', 'Dominoes', 'live'], ['puzzlecube', 'Puzzle cube', 'live'], ['roulette', 'Roulette wheel', 'live']] },
   { id: 'art', grp: 'story', name: 'Art studio', note: 'An A-frame easel with a stretched canvas, a palette with paint, a jar of brushes, oil paint tubes, a wooden drawing manikin, a rack of canvases and a drafting table.', props: [
