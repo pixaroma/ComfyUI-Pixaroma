@@ -13545,6 +13545,31 @@ function banjoMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// CURLING STONE (REAL size: 291 mm across (914 mm round, the rules' limit), 114 mm tall; it stands on a narrow
+// running band round a hollow cup underneath, the polished striker band is its widest part, a shallow insert on top
+// carries the gooseneck handle's boss; or two stones, one per team, the second handle its own colour zone)
+const CUS_ZONES = 'Zones colours: yellow = the granite, blue = the polished striker band, green = the top insert, red = the handle (purple = the second stone\'s handle).';
+const CUS_DEF = { two: 'no' };
+const CUS_PRESETS = [['Curling stone', {}], ['Two curling stones', { two: 'yes' }]];
+const CUS_TABS = [{ id: 'shape', name: 'Curling stone', rows: [{ k: 'two', l: 'Stones', type: 'choice', opts: [['no', 'One'], ['yes', 'Two, one per team']] }] }];
+const curlingWords = P => `${P.two === 'yes' ? 'Two granite curling stones side by side, their handles in the two team colours' : 'A granite curling stone'}: a polished striker band round its widest part and a curved gooseneck handle on top.`;
+function curlingMesh(P) {
+  const V2 = (a, b) => new THREE.Vector2(a, b), lathe = pts => new THREE.LatheGeometry(pts.map(q => V2(...q)), 96), g = new THREE.Group();
+  const one = (hz, x, turn) => { const parts = { label: [], glass: [], foot: [] }; parts[hz] = [];
+    // the profile, from the cup underneath out over the running band, up the side, over the top to the insert
+    parts.label.push(lathe([[0, 0.008], [0.055, 0.003], [0.0625, 0], [0.07, 0.0015], [0.1, 0.011], [0.125, 0.022], [0.14, 0.034], [0.1435, 0.042]]));
+    parts.glass.push(lathe([[0.1435, 0.042], [0.1455, 0.05], [0.1455, 0.07], [0.1435, 0.078]]));   // the striker band
+    parts.label.push(lathe([[0.1435, 0.078], [0.137, 0.09], [0.125, 0.1], [0.105, 0.108], [0.08, 0.1125], [0.064, 0.1135], [0.062, 0.1135]]));
+    parts.foot.push(lathe([[0.062, 0.1135], [0.06, 0.111], [0, 0.111]]));   // the insert
+    // the handle: a boss on the insert, a gooseneck rising and running forward into the grip, its end capped
+    parts[hz].push(new THREE.CylinderGeometry(0.026, 0.031, 0.016, 32).translate(0, 0.1185, 0));
+    const neck = new THREE.CatmullRomCurve3([[0, 0.118, 0.012], [0, 0.135, 0.008], [0, 0.152, -0.012], [0, 0.157, -0.045], [0, 0.156, -0.085], [0, 0.152, -0.112]].map(q => new THREE.Vector3(...q)));
+    parts[hz].push(new THREE.TubeGeometry(neck, 48, 0.0125, 16, false), new THREE.SphereGeometry(0.0125, 16, 12).translate(0, 0.152, -0.112));
+    const h = new THREE.Group(); for (const z in parts) if (parts[z].length) { const m = tagMesh(tcMerge(parts[z].map(q => q.rotateY(turn))), z); h.add(m); }
+    h.position.x = x; g.add(h); };
+  if (P.two === 'yes') { one('cap', -0.165, 0.4); one('liquid', 0.165, -2.6); } else one('cap', 0, 0);
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26562,7 +26587,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  banjo: Object.assign(mkShape('banjo', BNJ_DEF, BNJ_PRESETS, BNJ_TABS, banjoMesh, meshExtent(banjoMesh), banjoWords, () => false, BNJ_ZONES), { view: [25, 50] }),
+  curlingstone: mkShape('curling stone', CUS_DEF, CUS_PRESETS, CUS_TABS, curlingMesh, meshExtent(curlingMesh), curlingWords, () => false, CUS_ZONES),
+  banjo: Object.assign(mkShape('banjo',BNJ_DEF, BNJ_PRESETS, BNJ_TABS, banjoMesh, meshExtent(banjoMesh), banjoWords, () => false, BNJ_ZONES), { view: [25, 50] }),
   swageblock: mkShape('swage block',SWB_DEF, SWB_PRESETS, SWB_TABS, swageBlockMesh, meshExtent(swageBlockMesh), swageBlockWords, () => false, SWB_ZONES),
   beehotel: mkShape('bee hotel',BHT_DEF, BHT_PRESETS, BHT_TABS, beeHotelMesh, meshExtent(beeHotelMesh), beeHotelWords, () => false, BHT_ZONES),
   carriageclock: mkShape('carriage clock',CGC_DEF, CGC_PRESETS, CGC_TABS, carriageClockMesh, meshExtent(carriageClockMesh), carriageClockWords, () => false, CGC_ZONES),
@@ -27213,6 +27239,7 @@ TAGS.carriageclock = 'carriage clock travel clock brass clock glass clock antiqu
 TAGS.beehotel = 'bee hotel insect hotel bug hotel solitary bee house mason bee bamboo tubes garden wildlife nesting box';
 TAGS.swageblock = 'swage block blacksmith block cast iron forge anvil tool smithy metalwork holes grooves stand';
 TAGS.banjo = 'banjo five string banjo tenor banjo bluegrass folk country music instrument strings resonator';
+TAGS.curlingstone = 'curling stone curling rock granite stone winter olympics ice sport sheet handle';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -27386,8 +27413,8 @@ const CATS = [
     ['anemometer', 'Anemometer', 'live'], ['raingauge', 'Rain gauge', 'live'], ['weathervane', 'Weathervane', 'live'], ['stevenson', 'Stevenson screen', 'live'], ['sunshine', 'Sunshine recorder', 'live'], ['windsock', 'Windsock', 'live']] },
   { id: 'circus', grp: 'story', name: 'Circus', note: 'A high striker, circus tubs, a unicycle, juggling props, a strongman barbell, a ferris wheel and a carousel.', props: [
     ['highstriker', 'High striker', 'live'], ['circustub', 'Circus tub', 'live'], ['unicycle', 'Unicycle', 'live'], ['juggling', 'Juggling', 'live'], ['strongbell', 'Strongman barbell', 'live'], ['ferriswheel', 'Ferris wheel', 'live'], ['carousel', 'Carousel', 'live']] },
-  { id: 'winter', grp: 'story', name: 'Winter sports', note: 'A sled, skis and poles, ice skates, a snowboard, a snow shovel and an igloo.', props: [
-    ['sled', 'Sled', 'live'], ['skis', 'Skis', 'live'], ['skates', 'Ice skates', 'live'], ['snowboard', 'Snowboard', 'live'], ['shovel', 'Snow shovel', 'live'], ['igloo', 'Igloo', 'live']] },
+  { id: 'winter', grp: 'story', name: 'Winter sports', note: 'A sled, skis and poles, ice skates, a snowboard, a snow shovel, an igloo and a curling stone.', props: [
+    ['sled', 'Sled', 'live'], ['skis', 'Skis', 'live'], ['skates', 'Ice skates', 'live'], ['snowboard', 'Snowboard', 'live'], ['shovel', 'Snow shovel', 'live'], ['igloo', 'Igloo', 'live'], ['curlingstone', 'Curling stone', 'live']] },
   { id: 'hotel', grp: 'story', name: 'Hotel', note: 'A bellhop luggage cart, a desk bell, a room service trolley, a luggage rack, a safe and a champagne ice bucket.', props: [
     ['luggagecart', 'Luggage cart', 'live'], ['deskbell', 'Desk bell', 'live'], ['roomservice', 'Room service trolley', 'live'], ['luggagerack', 'Luggage rack', 'live'], ['safe', 'Safe', 'live'], ['icebucket', 'Ice bucket', 'live']] },
   { id: 'garage', grp: 'story', name: 'Garage', note: 'A roll cab tool chest, a trolley jack, car tyres, a creeper, a jerrycan and a car battery.', props: [
