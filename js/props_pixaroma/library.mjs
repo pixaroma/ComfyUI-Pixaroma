@@ -14263,6 +14263,33 @@ function lobsterPotMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// SLAB ROLLER (REAL size, a floor-standing pottery slab roller: a 1.5 x 0.6 m bed 0.87 m up on a steel frame (four legs,
+// aprons, low stretchers), a gantry of two side plates 1 mm into the bed's edges holding an upper roller (a 12 mm gap
+// over the bed) and a lower one under it, a 0.35 m spoked hand wheel on the upper roller's axle, height screws on
+// top; a canvas sheet with a fresh clay slab on the bed, or empty)
+const SLR_ZONES = 'Zones colours: red = the steel frame, yellow = the bed, green = the gantry, rollers and hand wheel, purple = the canvas and the clay slab.';
+const SLR_DEF = { slab: 'yes' };
+const SLR_PRESETS = [['Slab roller', {}], ['Slab roller, empty', { slab: 'no' }]];
+const SLR_TABS = [{ id: 'shape', name: 'Slab roller', rows: [{ k: 'slab', l: 'Clay slab', type: 'choice', opts: [['yes', 'On the bed'], ['no', 'None']] }] }];
+const slabRollerWords = P => `A floor-standing pottery slab roller: a long flat bed on a steel frame, a gantry with two rollers turned by a big spoked hand wheel${P.slab === 'no' ? '' : ', a fresh clay slab lying on a canvas sheet on the bed'}.`;
+function slabRollerMesh(P) {
+  const parts = { cap: [], label: [], foot: [], liquid: [] }, yu = 0.922, X = g => g.rotateX(Math.PI / 2);
+  for (const x of [-0.7, 0.7]) for (const z of [-0.27, 0.27]) parts.cap.push(sfBox(0.04, 0.852, 0.04, x, 0, z, 'cap', 0.003).geometry);   // legs, 2 mm into the bed's underside
+  for (const z of [-0.27, 0.27]) parts.cap.push(sfBox(1.44, 0.06, 0.03, 0, 0.792, z, 'cap', 0.002).geometry, sfBox(1.44, 0.03, 0.03, 0, 0.15, z, 'cap', 0.002).geometry);   // aprons, low stretchers
+  for (const x of [-0.7, 0.7]) parts.cap.push(sfBox(0.03, 0.03, 0.58, x, 0.15, 0, 'cap', 0.002).geometry);
+  parts.label.push(sfBox(1.5, 0.02, 0.6, 0, 0.85, 0, 'label', 0.003).geometry);
+  // the gantry: plates, the two rollers on axles through them, height screws with T handles on top
+  for (const s of [-1, 1]) { parts.foot.push(sfBox(0.18, 0.26, 0.012, 0, 0.76, s * 0.305, 'foot', 0.003).geometry, new THREE.CylinderGeometry(0.008, 0.008, 0.07, 10).translate(0, 1.05, s * 0.305), new THREE.CylinderGeometry(0.006, 0.006, 0.07, 10).rotateZ(Math.PI / 2).translate(0, 1.083, s * 0.305)); }
+  parts.foot.push(X(new THREE.CylinderGeometry(0.04, 0.04, 0.58, 28)).translate(0, yu, 0), X(new THREE.CylinderGeometry(0.01, 0.01, 0.7, 10)).translate(0, yu, 0.02));   // the upper roller, its axle out to the wheel
+  parts.foot.push(X(new THREE.CylinderGeometry(0.04, 0.04, 0.58, 28)).translate(0, 0.811, 0), X(new THREE.CylinderGeometry(0.01, 0.01, 0.66, 10)).translate(0, 0.811, 0));   // the lower roller, its top 1 mm into the bed
+  // the hand wheel: hub on the axle's end, rim, four spokes, a handle
+  const zw = 0.37; parts.foot.push(X(new THREE.CylinderGeometry(0.03, 0.03, 0.04, 18)).translate(0, yu, zw), new THREE.TorusGeometry(0.17, 0.008, 8, 48).translate(0, yu, zw));
+  for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2; parts.foot.push(new THREE.CylinderGeometry(0.006, 0.006, 0.15, 8).translate(0, 0.095, 0).rotateZ(-a).translate(0, yu, zw)); }
+  parts.foot.push(X(new THREE.CylinderGeometry(0.012, 0.012, 0.08, 14)).translate(0.17 * Math.cos(0.5), yu + 0.17 * Math.sin(0.5), zw + 0.04));
+  if (P.slab !== 'no') parts.liquid.push(sfBox(0.7, 0.0015, 0.5, 0.4, 0.8695, 0, 'liquid', 0.0003).geometry, sfBox(0.45, 0.012, 0.36, 0.42, 0.8705, 0.02, 'liquid', 0.004).geometry);
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27280,6 +27307,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  slabroller: mkShape('slab roller', SLR_DEF, SLR_PRESETS, SLR_TABS, slabRollerMesh, meshExtent(slabRollerMesh), slabRollerWords, () => false, SLR_ZONES),
   lobsterpot: mkShape('lobster pot', LBP_DEF, LBP_PRESETS, LBP_TABS, lobsterPotMesh, meshExtent(lobsterPotMesh), lobsterPotWords, () => false, LBP_ZONES),
   conveyor: mkShape('roller conveyor', RCV_DEF, RCV_PRESETS, RCV_TABS, conveyorMesh, meshExtent(conveyorMesh), conveyorWords, () => false, RCV_ZONES),
   walker: mkShape('walking frame', WLK_DEF, WLK_PRESETS, WLK_TABS, walkerMesh, meshExtent(walkerMesh), walkerWords, () => false, WLK_ZONES),
@@ -27975,6 +28003,7 @@ TAGS.beamscale = 'beam scale physician scale doctor scale balance scale weighing
 TAGS.walker = 'walking frame walker zimmer frame mobility aid rollator elderly care hospital medical walking support';
 TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve warehouse logistics factory packing line boxes';
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
+TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -28166,8 +28195,8 @@ const CATS = [
     ['sewingmachine', 'Sewing machine', 'live'], ['dressform', 'Dress form', 'live'], ['threadrack', 'Thread rack', 'live'], ['clothesrail', 'Clothes rail', 'live'], ['cuttingtable', 'Cutting table', 'live'], ['spinningwheel', 'Spinning wheel', 'live'], ['spool', 'Thread spool', 'live'], ['yarn', 'Yarn ball', 'live'], ['thimble', 'Thimble', 'live']] },
   { id: 'observatory', grp: 'story', name: 'Observatory', note: 'A telescope, an orrery, a celestial globe, an astrolabe, a meteorite and a landed flying saucer.', props: [
     ['telescope', 'Telescope', 'live'], ['orrery', 'Orrery', 'live'], ['celestialglobe', 'Celestial globe', 'live'], ['astrolabe', 'Astrolabe', 'live'], ['meteorite', 'Meteorite', 'live'], ['binoculars', 'Binoculars', 'live'], ['satellite', 'Satellite', 'live'], ['ufo', 'Flying saucer', 'live']] },
-  { id: 'pottery', grp: 'story', name: 'Pottery studio', note: 'A pottery wheel, a kiln, clay pots, a wedging table, a ware rack and a banding wheel.', props: [
-    ['potterswheel', 'Pottery wheel', 'live'], ['kiln', 'Kiln', 'live'], ['claypots', 'Clay pots', 'live'], ['wedgingtable', 'Wedging table', 'live'], ['warerack', 'Ware rack', 'live'], ['bandingwheel', 'Banding wheel', 'live']] },
+  { id: 'pottery', grp: 'story', name: 'Pottery studio', note: 'A pottery wheel, a kiln, clay pots, a wedging table, a ware rack, a banding wheel and a slab roller.', props: [
+    ['potterswheel', 'Pottery wheel', 'live'], ['kiln', 'Kiln', 'live'], ['claypots', 'Clay pots', 'live'], ['wedgingtable', 'Wedging table', 'live'], ['warerack', 'Ware rack', 'live'], ['bandingwheel', 'Banding wheel', 'live'], ['slabroller', 'Slab roller', 'live']] },
   { id: 'bakery', grp: 'story', name: 'Bakery', note: 'A bread rack, a stand mixer, a dough table, a bread oven, flour sacks and a rattan proofing basket.', props: [
     ['breadrack', 'Bread rack', 'live'], ['standmixer', 'Stand mixer', 'live'], ['doughtable', 'Dough table', 'live'], ['breadoven', 'Bread oven', 'live'], ['floursacks', 'Flour sacks', 'live'], ['proofbasket', 'Proofing basket', 'live']] },
   { id: 'forge', grp: 'story', name: 'Blacksmith forge', note: 'A forge hearth, a quench barrel, a coal bin, great bellows, a hammer stump and a swage block.', props: [
