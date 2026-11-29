@@ -14532,7 +14532,9 @@ function leechJarMesh(P) {
     // three up the neck's inside (r 66 mm) rearing past the rim; lower down they would hide under the shoulder's overhang
     for (const [a, y] of [[0.3, 0.336], [2.2, 0.333], [4.0, 0.338]]) { const c = Math.cos(a), sn = Math.sin(a), r = 0.066 - 0.0015; leech(V(r * c, y, r * sn), V(-0.1 * c, 1, -0.1 * sn), V(c, 0, sn)); }
     const ar = 1.2; leech(V(0.076 * Math.cos(ar), 0.352 + 0.0015, 0.076 * Math.sin(ar)), V(-Math.sin(ar), 0, Math.cos(ar)), V(0, 1, 0));
-    const ao = 1.75, ro = rAt(outer, 0.3) + 0.0015; leech(V(ro * Math.cos(ao), 0.3, ro * Math.sin(ao)), V(0.55 * Math.cos(ao), -0.83, 0.55 * Math.sin(ao)), V(Math.cos(ao), 0, Math.sin(ao)));
+    // its normal is the shoulder's real one (the wall slopes in at dr/dy -0.6 there): a level normal stood it upright,
+    // one end through the wall into the jar and the other 14 mm in the air (leech_shoulder.mjs)
+    const ao = 1.75, ro = rAt(outer, 0.3) + 0.0015; leech(V(ro * Math.cos(ao), 0.3, ro * Math.sin(ao)), V(0.55 * Math.cos(ao), -0.83, 0.55 * Math.sin(ao)), V(Math.cos(ao), 0.62, Math.sin(ao)));
   }
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
