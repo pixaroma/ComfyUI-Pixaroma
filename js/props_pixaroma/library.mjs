@@ -12816,7 +12816,8 @@ function lockerMesh(P) {
     dadd(sfBox(0.07, 0.032, 0.003, dw / 2 + 0.003, yb + H - 0.32, 0.011, 'label', 0.001).geometry, 'label');   // the number plate
     dadd(sfBox(0.026, 0.11, 0.012, dw - 0.04, yb + H * 0.48, 0.013, 'label', 0.003).geometry, 'label'); dadd(sfBox(0.016, 0.05, 0.012, dw - 0.04, yb + H * 0.48 + 0.03, 0.023, 'label', 0.003).geometry, 'label');   // the latch and its lift
     for (const yh of [yb + 0.2, yb + H / 2, yb + H - 0.2]) dadd(new THREE.CylinderGeometry(0.0055, 0.0055, 0.07, 12).translate(0, yh, 0.006), 'label');   // hinges
-    dg.position.set(x0 - W / 2 + 0.002, 0, D / 2); if (i === op) dg.rotation.y = -1.66; g.add(dg); }
+    // it turns about its FRONT face, so an open door clears the shut one beside it
+    const pv = new THREE.Group(); pv.position.set(x0 - W / 2 + 0.002, 0, D / 2 + 0.01); dg.position.set(0, 0, -0.01); pv.add(dg); if (i === op) pv.rotation.y = -1.66; g.add(pv); }
   return centreGroup(new THREE.Group().add(g));
 }
 // PALLETS (EUR pallets, 1200 x 800 x 144 mm: five 22 mm deck boards (145 / 100 / 145 / 100 / 145 wide), three cross
