@@ -15040,6 +15040,41 @@ function centrifugeMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// COMPOST BIN (REAL size, a square wooden slatted compost bin 0.9 m a side, as garden centres sell them: four 45 mm corner
+// posts 0.8 m tall, 100 x 18 mm slats with 25 mm air gaps on the back and sides, the front of loose boards stacked in the
+// slots made by a batten on each front post; full of compost with kitchen scraps on top, half full or empty; the front
+// boards all in, or lifted out down to the bottom two, the compost slumping toward the opening)
+const CPST_ZONES = 'Zones colours: yellow = the slats and front boards, red = the corner posts and the front battens, purple = the compost, blue = the kitchen scraps.';
+const CPST_DEF = { fill: 'full', front: 'closed' };
+const CPST_PRESETS = [['Compost bin', {}], ['Compost bin, front open', { front: 'open' }], ['Compost bin, half full', { fill: 'half' }], ['Compost bin, empty', { fill: 'empty' }]];
+const CPST_TABS = [{ id: 'shape', name: 'Compost bin', rows: [{ k: 'fill', l: 'Compost', type: 'choice', opts: [['full', 'Full'], ['half', 'Half full'], ['empty', 'Empty']] }, { k: 'front', l: 'Front boards', type: 'choice', opts: [['closed', 'All in'], ['open', 'Two left in']] }] }];
+const compostBinWords = P => `A square wooden slatted compost bin in a garden${P.fill === 'empty' ? ', standing empty' : P.fill === 'half' ? ', half full of dark compost' : ', full of dark compost with kitchen scraps on top'}${P.front === 'open' ? ', its front boards lifted out down to the bottom two' : ', its front boards slotted in'}.`;
+function compostBinMesh(P) {
+  const parts = { cap: [], glass: [], label: [], foot: [], liquid: [] }, open = P.front === 'open', nz = sfValue(41), r = rng(43);
+  // the posts (outer faces at +-0.43), the back and side slats outside them (0.5 mm into the posts), the slat rows
+  for (const x of [-0.4075, 0.4075]) for (const z of [-0.4075, 0.4075]) parts.cap.push(sfBox(0.045, 0.8, 0.045, x, 0, z, 'cap', 0.004).geometry);
+  for (let k = 0; k < 6; k++) { const yb = 0.03 + k * 0.125;
+    parts.label.push(sfBox(0.895, 0.1, 0.018, 0, yb, -0.4385, 'label', 0.002).geometry);
+    for (const s of [-1, 1]) parts.label.push(sfBox(0.018, 0.1, 0.86, s * 0.4385, yb, 0, 'label', 0.002).geometry); }
+  // the front: seven 108 mm boards stacked from the ground (their top level with the side slats' 0.755) in front of the
+  // front posts, trapped by a batten on each post's front
+  const nb = open ? 2 : 7;
+  for (let k = 0; k < nb; k++) parts.label.push(sfBox(0.856, 0.108, 0.018, 0, k * 0.108, 0.4385, 'label', 0.002).geometry);
+  for (const s of [-1, 1]) parts.cap.push(sfBox(0.025, 0.8, 0.02, s * 0.3975, 0, 0.457, 'cap', 0.003).geometry);
+  if (P.fill !== 'empty') {   // the compost: a box 0.5 mm into the walls, its top pushed up into a soft heap with lumps; at
+    // an open front it slumps down to just over the two boards left in (0.216 m); a full one heaps just over the rim
+    const h = P.fill === 'half' ? 0.36 : 0.7, w = 0.429;
+    const top = (x, z) => { let y = h + 0.06 * Math.max(0, 1 - (x * x + z * z) / 0.16) + 0.02 * nz(x * 8, 3, z * 8) + 0.01 * nz(x * 20, 7, z * 20);
+      if (open && z > 0.12) y = Math.max(0.25 + 0.01 * nz(x * 20, 9, z * 20), y - (y - 0.25) * Math.min(1, (z - 0.12) / 0.3)); return y; };
+    const cb = new THREE.BoxGeometry(2 * w, 1, 2 * w, 28, 1, 28).translate(0, 0.5, 0), cp = cb.attributes.position;
+    for (let i = 0; i < cp.count; i++) if (cp.getY(i) > 0.5) cp.setY(i, top(cp.getX(i), cp.getZ(i)));
+    cb.computeVertexNormals(); parts.liquid.push(cb);
+    if (P.fill === 'full') for (let k = 0; k < 12; k++) {   // kitchen scraps lying on the heap, half sunk in it
+      const x = (r() - 0.5) * 0.6, z = (r() - 0.5) * 0.6; parts.glass.push(new THREE.SphereGeometry(0.018 + 0.012 * r(), 10, 6).scale(1.5, 0.45, 1).rotateY(r() * Math.PI).translate(x, top(x, z) + 0.002, z)); }
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -28072,6 +28107,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  compostbin: mkShape('compost bin', CPST_DEF, CPST_PRESETS, CPST_TABS, compostBinMesh, meshExtent(compostBinMesh), compostBinWords, () => false, CPST_ZONES),
   centrifuge: mkShape('centrifuge', CTF_DEF, CTF_PRESETS, CTF_TABS, centrifugeMesh, meshExtent(centrifugeMesh), centrifugeWords, () => false, CTF_ZONES),
   cabledrum: mkShape('cable drum', CBD_DEF, CBD_PRESETS, CBD_TABS, cableDrumMesh, meshExtent(cableDrumMesh), cableDrumWords, () => false, CBD_ZONES),
   campstove: mkShape('camp stove', CPS_DEF, CPS_PRESETS, CPS_TABS, campStoveMesh, meshExtent(campStoveMesh), campStoveWords, () => false, CPS_ZONES),
@@ -28788,7 +28824,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.centrifuge = 'centrifuge lab centrifuge clinical centrifuge benchtop rotor sample tubes test tubes laboratory science medical blood spin';
+TAGS.compostbin = 'compost bin compost heap composter wooden slatted bin garden allotment soil kitchen scraps organic waste gardening';
+TAGS.centrifuge ='centrifuge lab centrifuge clinical centrifuge benchtop rotor sample tubes test tubes laboratory science medical blood spin';
 TAGS.cabledrum ='cable drum cable reel cable spool wooden spool wire spool wooden reel electrical cable industrial construction site reel table';
 TAGS.campstove ='camp stove camping stove two burner stove gas stove fuel tank pump pot camping cooking outdoor';
 TAGS.washboard ='washboard washtub wash tub laundry old fashioned galvanized tub soap suds scrubbing board vintage laundry';
@@ -28905,8 +28942,8 @@ const CATS = [
     ['window', 'Window', 'live'], ['room', 'Room', 'live'], ['tower', 'Tower', 'live'], ['bridge', 'Bridge', 'live'], ['obelisk', 'Obelisk', 'live']] },
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live'], ['trashcan', 'Trash can', 'live'], ['birdhouse', 'Birdhouse', 'live'], ['gnome', 'Garden gnome', 'live'], ['trampoline', 'Trampoline', 'live'], ['hammock', 'Hammock', 'live'], ['fountain', 'Fountain', 'live'], ['birdbath', 'Birdbath', 'live'], ['gazebo', 'Gazebo', 'live'], ['trafficlight', 'Traffic light', 'live'], ['phonebooth', 'Phone booth', 'live'], ['vending', 'Vending machine', 'live'], ['parkingmeter', 'Parking meter', 'live'], ['busstop', 'Bus stop', 'live'], ['bbq', 'Kettle grill', 'live'], ['dumpster', 'Dumpster', 'live']] },
-  { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake, hose, hedge shears and a push reel mower at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['hedgeshears', 'Hedge shears', 'live'], ['reelmower', 'Reel mower', 'live']] },
+  { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake, hose, hedge shears, a push reel mower and a wooden compost bin at real sizes.', props: [
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['hedgeshears', 'Hedge shears', 'live'], ['reelmower', 'Reel mower', 'live'], ['compostbin', 'Compost bin', 'live']] },
   // 11-28: the animals had all been appended to the Garden tools row since the first one (a garden frog figurine), so
   // 55 animals showed under "Garden tools" and a search for "garden" listed every one of them
   { id: 'animals', grp: 'nature', name: 'Animals', note: 'Animal figures: pets, farm and wild animals, birds, sea life, insects and a dragon.', props: [
