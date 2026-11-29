@@ -15214,6 +15214,50 @@ function pullDuckMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// TYRE SWING (REAL size, a steel A-frame tyre swing as makers list them: the beam 2.4 m up (8 ft installed), 76 mm legs,
+// 1.7 m of chain from the beam to the tyre: a 2.56 m top beam, an A-frame of two splayed legs at each end with a cross
+// brace and an end bracket, each leg cut level to stand flush on a foot plate; a swivel hanger at the beam's middle, the
+// chain of real interlocking links down to a ring and three chains to eyebolts on a 64 cm tyre hanging flat; or the
+// tyre hanging upright on one chain)
+const TSW_ZONES = 'Zones colours: red = the steel frame, green = the foot plates, yellow = the chains, ring, swivel and eyebolts, blue = the tyre.';
+const TSW_DEF = { hang: 'flat' };
+const TSW_PRESETS = [['Tyre swing', {}], ['Upright tyre swing', { hang: 'upright' }]];
+const TSW_TABS = [{ id: 'shape', name: 'Tyre swing', rows: [{ k: 'hang', l: 'Tyre', type: 'choice', opts: [['flat', 'Flat, on three chains'], ['upright', 'Upright, on one chain']] }] }];
+const tyreSwingWords = P => `A playground tyre swing under a steel A-frame: ${P.hang === 'upright' ? 'an old tyre hanging upright on a chain' : 'an old tyre hanging flat on three chains from a swivel'}.`;
+function tyreSwingMesh(P) {
+  const parts = { cap: [], glass: [], label: [], foot: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), Y0 = 2.4, up = P.hang === 'upright';
+  const rod = (a, b, r, zn, seg = 16, hs = 1) => { const d = b.clone().sub(a); parts[zn].push(new THREE.CylinderGeometry(r, r, d.length(), seg, hs).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)); };
+  // a leg CUT LEVEL at yCut so it stands flush on its foot plate: its top ring at `top`, each ring point carried along the
+  // leg's own direction down to the cut plane (a plain cylinder's tilted end dipped r sin(tilt) = 15 mm and lifted the frame)
+  const slantTube = (top, foot, r, yCut, zn) => { const d = foot.clone().sub(top).normalize(), u = d.clone().cross(V(1, 0, 0)).normalize(), w = d.clone().cross(u), N = 20, pos = [];
+    const ring = k => { const f = 2 * Math.PI * k / N, p = top.clone().addScaledVector(u, r * Math.cos(f)).addScaledVector(w, r * Math.sin(f)); return [p, p.clone().addScaledVector(d, (yCut - p.y) / d.y)]; };
+    for (let k = 0; k < N; k++) { const [a, c] = ring(k), [b, e] = ring(k + 1), out = a.clone().sub(top).dot(b.clone().sub(a).cross(c.clone().sub(a))) > 0; for (const q of out ? [a, b, c, b, e, c] : [a, c, b, b, c, e]) pos.push(q.x, q.y, q.z); }
+    const gm = new THREE.BufferGeometry(); gm.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); parts[zn].push(tpSmooth(gm)); };
+  // a chain from a to b: oval links 28 mm apart, every other one turned a quarter about the chain
+  const chain = (a, b) => { const d = b.clone().sub(a), L = d.length(), n = Math.max(1, Math.floor(L / 0.028)), q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize());
+    for (let k = 0; k < n; k++) { const p = a.clone().addScaledVector(d, (k + 0.5) / n); parts.label.push(new THREE.TorusGeometry(0.0105, 0.0025, 6, 14).scale(1, 1.6, 1).rotateY(k % 2 ? Math.PI / 2 : 0).applyQuaternion(q).translate(p.x, p.y, p.z)); } };
+  // the frame: the beam (64 rows along it, so the hanger's clamp has beam vertices inside it: a 1-row beam left the whole
+  // swing 'loose'), at each end two legs splayed 1 m front and back to foot plates, a brace 0.9 m up, the end bracket
+  rod(V(-1.28, Y0, 0), V(1.28, Y0, 0), 0.045, 'cap', 24, 64);
+  for (const x of [-1.2, 1.2]) { const T = V(x, Y0, 0);
+    for (const s of [-1, 1]) { const G = V(x, 0, s * 1.0), fp = T.clone().lerp(G, (Y0 - 0.0095) / Y0); slantTube(T, G, 0.038, 0.0095, 'cap'); parts.foot.push(sfBox(0.16, 0.01, 0.18, fp.x, 0, fp.z, 'foot', 0.002).geometry); }
+    rod(V(x, 0.9, -1.0 * (1 - 0.9 / Y0)), V(x, 0.9, 1.0 * (1 - 0.9 / Y0)), 0.025, 'cap');
+    rod(V(x - 0.06, Y0, 0), V(x + 0.06, Y0, 0), 0.065, 'cap', 24); }
+  // the hanger: a clamp round the beam's middle, the swivel under it, its shackle ring
+  parts.label.push(sfBox(0.08, 0.11, 0.11, 0, Y0 - 0.055, 0, 'label', 0.006).geometry, new THREE.CylinderGeometry(0.02, 0.02, 0.06, 16).translate(0, Y0 - 0.085, 0), new THREE.TorusGeometry(0.018, 0.004, 8, 18).translate(0, Y0 - 0.132, 0));
+  const top = V(0, Y0 - 0.15, 0);
+  // the tyre: a lathe of a rounded tyre section (outer 0.32, inner 0.19, 0.2 wide, counter-clockwise), smoothed
+  const tp = [[0.21, -0.1], [0.28, -0.1], [0.31, -0.07], [0.32, -0.03], [0.32, 0.03], [0.31, 0.07], [0.28, 0.1], [0.21, 0.1], [0.19, 0.08], [0.19, -0.08], [0.21, -0.1]].map(([r, y]) => new THREE.Vector2(r, y));
+  const tyre = tpSmooth(new THREE.LatheGeometry(tp, 64).toNonIndexed());
+  if (!up) { const yc = 0.62; parts.glass.push(tyre.translate(0, yc, 0)); const ring = V(0, 1.25, 0);
+    parts.label.push(new THREE.TorusGeometry(0.025, 0.005, 8, 20).rotateX(Math.PI / 2).translate(0, ring.y, 0)); chain(top, ring.clone().add(V(0, 0.02, 0)));
+    for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + Math.PI / 2, e = V(0.255 * Math.cos(a), yc + 0.1, 0.255 * Math.sin(a));   // an eyebolt in the top sidewall
+      parts.label.push(new THREE.CylinderGeometry(0.004, 0.004, 0.02, 8).translate(e.x, e.y, e.z), new THREE.TorusGeometry(0.01, 0.0025, 6, 14).rotateY(a).translate(e.x, e.y + 0.018, e.z)); chain(e.clone().add(V(0, 0.026, 0)), ring.clone().add(V(0.02 * Math.cos(a), -0.005, 0.02 * Math.sin(a)))); }
+  } else { const yc = 0.72; parts.glass.push(tyre.rotateX(Math.PI / 2).translate(0, yc, 0)); const e = V(0, yc + 0.32, 0);   // one eyebolt through the tread at the top
+    parts.label.push(new THREE.CylinderGeometry(0.004, 0.004, 0.024, 8).translate(0, e.y, 0), new THREE.TorusGeometry(0.01, 0.0025, 6, 14).translate(0, e.y + 0.02, 0)); chain(top, e.clone().add(V(0, 0.028, 0))); }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -28246,6 +28290,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  tyreswing: mkShape('tyre swing', TSW_DEF, TSW_PRESETS, TSW_TABS, tyreSwingMesh, meshExtent(tyreSwingMesh), tyreSwingWords, () => false, TSW_ZONES),
   pullduck: mkShape('pull-along duck', PLD_DEF, PLD_PRESETS, PLD_TABS, pullDuckMesh, meshExtent(pullDuckMesh), pullDuckWords, () => false, PLD_ZONES),
   butterchurn: mkShape('butter churn', BTC_DEF, BTC_PRESETS, BTC_TABS, butterChurnMesh, meshExtent(butterChurnMesh), butterChurnWords, () => false, BTC_ZONES),
   firehelmet: mkShape('fire helmet', FHM_DEF, FHM_PRESETS, FHM_TABS, fireHelmetMesh, meshExtent(fireHelmetMesh), fireHelmetWords, () => false, FHM_ZONES),
@@ -28966,7 +29011,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.pullduck = 'pull along duck pull-along toy wooden duck toy on wheels pull toy push along toddler baby nursery duckling wooden toy';
+TAGS.tyreswing = 'tyre swing tire swing playground swing a-frame chains old tyre backyard garden kids play park';
+TAGS.pullduck ='pull along duck pull-along toy wooden duck toy on wheels pull toy push along toddler baby nursery duckling wooden toy';
 TAGS.butterchurn ='butter churn dash churn wooden churn plunger churn dasher cream farmhouse dairy old fashioned primitive staves hoops';
 TAGS.firehelmet ='fire helmet firefighter helmet fireman hat fire fighter traditional helmet eagle front shield fire department brigade rescue';
 TAGS.compostbin ='compost bin compost heap composter wooden slatted bin garden allotment soil kitchen scraps organic waste gardening';
@@ -29134,8 +29180,8 @@ const CATS = [
     ['squatrack', 'Squat rack + barbell', 'live'], ['weightbench', 'Weight bench', 'live'], ['treadmill', 'Treadmill', 'live'], ['rower', 'Rowing machine', 'live'], ['spinbike', 'Spin bike', 'live'], ['battleropes', 'Battle ropes', 'live'], ['punchingbag', 'Punching bag', 'live']] },
   { id: 'cafe', grp: 'story', name: 'Cafe', note: 'An espresso machine, a coffee grinder, a bistro table with bentwood chairs, a cake stand under a glass dome and an A-frame chalkboard.', props: [
     ['espresso', 'Espresso machine', 'live'], ['grinder', 'Coffee grinder', 'live'], ['mokapot', 'Moka pot', 'live'], ['frenchpress', 'French press', 'live'], ['bistro', 'Bistro table set', 'live'], ['cakestand', 'Cake stand', 'live'], ['chalkboard', 'Chalkboard sign', 'live']] },
-  { id: 'playground', grp: 'story', name: 'Playground', note: 'A swing set on chains, a slide with a ladder, a seesaw, a sandbox with a castle, bucket and spade, a spring rider horse, a roundabout and monkey bars.', props: [
-    ['swingset', 'Swing set', 'live'], ['slide', 'Slide', 'live'], ['seesaw', 'Seesaw', 'live'], ['sandbox', 'Sandbox', 'live'], ['springrider', 'Spring rider', 'live'], ['spinner', 'Roundabout', 'live'], ['monkeybars', 'Monkey bars', 'live']] },
+  { id: 'playground', grp: 'story', name: 'Playground', note: 'A swing set on chains, a slide with a ladder, a seesaw, a sandbox with a castle, bucket and spade, a spring rider horse, a roundabout, monkey bars and a tyre swing.', props: [
+    ['swingset', 'Swing set', 'live'], ['slide', 'Slide', 'live'], ['seesaw', 'Seesaw', 'live'], ['sandbox', 'Sandbox', 'live'], ['springrider', 'Spring rider', 'live'], ['spinner', 'Roundabout', 'live'], ['monkeybars', 'Monkey bars', 'live'], ['tyreswing', 'Tyre swing', 'live']] },
   { id: 'beach', grp: 'story', name: 'Beach', note: 'A beach parasol in the sand, a striped deck chair, a surfboard, a sandcastle with a bucket and spade, and a lifeguard chair.', props: [
     ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live'], ['coral', 'Coral', 'live'], ['crab', 'Crab', 'live'], ['lobster', 'Lobster', 'live'], ['driftwood', 'Driftwood', 'live'], ['whale', 'Whale', 'live'], ['shark', 'Shark', 'live'], ['jellyfish', 'Jellyfish', 'live'], ['seahorse', 'Seahorse', 'live']] },
   { id: 'site', grp: 'story', name: 'Construction', note: 'A cement mixer, a mobile scaffold tower, a pallet of bricks, a concrete road barrier, a striped road barricade, a hard hat, traffic cones, a sawhorse and a tripod work light.', props: [
