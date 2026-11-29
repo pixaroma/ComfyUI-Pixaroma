@@ -6545,7 +6545,7 @@ function lunchboxMesh(P) {
 /* ======================= SNEAKER (11-27, metres; accessories) ======================= */
 // a 285 mm low-top (EU 42 / US 9), 105 wide, ~110 tall: the upper is a lofted surface along the foot (u = 0 the toe,
 // 1 the heel) with an oval foot opening cut out of its top, on a 28 mm sole (midsole + outsole); laces over the vamp.
-const SHOE_ZONES = 'Zones colours: blue = the upper, yellow = the midsole, green = the outsole, red = the laces and the heel tab, purple = the insole.';
+const SHOE_ZONES = 'Zones colours: blue = the upper, yellow = the midsole, green = the outsole, red = the laces, the heel tab and a Chelsea boot\'s elastic side panels, purple = the insole.';
 const SNKR_DEF = { len: 0.285, style: 'low', pair: 'one' };
 const SNKR_PRESETS = [['Sneaker', {}], ['High-top sneaker', { style: 'high' }], ['Pair of sneakers', { pair: 'two' }], ['Kids sneaker', { len: 0.2 }]];
 const SNKR_TABS = [{ id: 'shape', name: 'Sneaker', rows: [{ k: 'style', l: 'Style', type: 'choice', opts: [['low', 'Low-top'], ['high', 'High-top']] },
@@ -6556,7 +6556,8 @@ function sneakerShoe(P) {
   const env = u => Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * u - 1), 6)), 0.5);
   // a shoe pinches in at the heel (5.8 cm); a BOOT's shaft wraps the ankle in leather, about 8 cm (11-28 look pass: from
   // the toe the boot's shaft was half the foot's width)
-  const W = u => k * (0.036 + 0.017 * Math.exp(-(((u - 0.3) / 0.16) ** 2)) - (boot ? -0.004 : 0.007) * Math.exp(-(((u - 0.64) / 0.1) ** 2))) * env(u);
+  // (11-29) a boot's toe is ALMOND: 20 % narrower at the tip, blending out by u 0.28 (it read blunt and boxy)
+  const W = u => k * (0.036 + 0.017 * Math.exp(-(((u - 0.3) / 0.16) ** 2)) - (boot ? -0.004 : 0.007) * Math.exp(-(((u - 0.64) / 0.1) ** 2))) * env(u) * (boot ? 0.8 + 0.2 * sm(Math.min(1, u / 0.28)) : 1);
   const boot = P.style === 'chelsea' || P.style === 'laceboot';
   // a BOOT's shaft wraps the ankle at full height: behind the vamp it rises steeply and stays (with the sneaker's slow
   // rise to the heel only the back stood up and it read as a slipper)
@@ -6571,7 +6572,9 @@ function sneakerShoe(P) {
   // the rim runs level; on the sneaker's arch (.85) the same cut dipped down the sides in a deep U
   const vo = u => (u > u0 && u < u1) ? (boot ? 0.62 : 1.05) * Math.sqrt(Math.max(0, 1 - (2 * (u - u0) / (u1 - u0) - 1) ** 2)) : 0, HV = NV / 2;
   const ey = u => boot ? 0.85 - 0.55 * sm(Math.min(1, Math.max(0, (u - 0.4) / 0.25))) : 0.85;
-  const pt = (u, v) => { const c = Math.cos(v), s = Math.sin(v); return [X(u), y0 + H(u) * Math.pow(s, ey(u)), W(u) * Math.sign(c) * Math.pow(Math.abs(c), 0.55)]; };
+  // (11-29) a boot's shaft is rounder across (exponent .55 -> .8 behind the vamp, like the leg it wraps; .55 read as a box)
+  const ex = u => boot ? 0.55 + 0.25 * sm(Math.min(1, Math.max(0, (u - 0.45) / 0.2))) : 0.55;
+  const pt = (u, v) => { const c = Math.cos(v), s = Math.sin(v); return [X(u), y0 + H(u) * Math.pow(s, ey(u)), W(u) * Math.sign(c) * Math.pow(Math.abs(c), ex(u))]; };
   const pos = [], idx = [];
   for (const side of [0, 1]) for (let i = 0; i <= NU; i++) { const u = i / NU, o = vo(u); for (let j = 0; j <= HV; j++) { const t = j / HV, v = side ? Math.PI / 2 + o + (Math.PI / 2 - o) * t : (Math.PI / 2 - o) * t; pos.push(...pt(u, v)); } }
   const base = side => side * (NU + 1) * (HV + 1);
@@ -6582,6 +6585,12 @@ function sneakerShoe(P) {
   const nr = up.attributes.normal; for (let i = 0; i <= NU; i++) { if (vo(i / NU) > 0) continue; const a = base(0) + i * (HV + 1) + HV, b = base(1) + i * (HV + 1);
     const nx = nr.getX(a) + nr.getX(b), ny = nr.getY(a) + nr.getY(b), nz = nr.getZ(a) + nr.getZ(b), l = Math.hypot(nx, ny, nz) || 1; nr.setXYZ(a, nx / l, ny / l, nz / l); nr.setXYZ(b, nx / l, ny / l, nz / l); }
   add(tagMesh(up, 'glass'));
+  // (11-29) a CHELSEA boot's elastic side panels: a ribbed V on each side of the shaft (2 cm wide at the top, 6 mm under
+  // the rim, narrowing to a 4 mm point at 6 cm up), laid ON the upper at the height asked (v from the upper's own height
+  // law), 0.6-0.9 mm proud, 1.2 mm thick into the leather; a sides' a runs so the sheet thickens INWARD
+  if (P.style === 'chelsea') for (const sd of [-1, 1]) add(chSheet((a, b) => { const h = (0.06 + 0.09 * b) * k, wu = (0.004 + 0.018 * b) * k / L, u = 0.76 + (sd > 0 ? 1 - 2 * a : 2 * a - 1) * wu;
+    const v = Math.asin(Math.min(1, Math.pow(h / H(u), 1 / ey(u)))), q = pt(u, sd > 0 ? v : Math.PI - v);
+    return new THREE.Vector3(q[0], q[1], q[2] + sd * (0.0006 + 0.0003 * (0.5 + 0.5 * Math.cos(a * Math.PI * 18))) * k); }, 36, 12, 0.0012 * k, 'cap'));
   // the tongue: a padded strip rising out of the front of the opening
   if (P.style !== 'chelsea') { const ut = boot ? u0 - 0.015 : 0.585, tg = chBox(0.05 * k, 0.005 * k, W(ut) * 1.0, 0.0022 * k, 0, 0, 0, 'cap', 3); tg.rotation.z = -0.32; tg.position.set(X(ut), y0 + H(ut) - 0.006 * k, 0); add(tg); }   // a Chelsea boot has no tongue
   // the insole seen through the opening
