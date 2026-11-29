@@ -9571,7 +9571,9 @@ function tentMesh(P) {
       // each loop runs the other way round so the faces point OUT (as built they pointed in: 0 % out, the fabric drew dark)
       for (let j = 23; j >= 1; j--) lp.push([x, 0, -b + 2 * b * j / 24]); rows.push(lp.reverse()); }
     add(swLoops(rows, COL.cap, false));
-    for (const sx of [-1, 1]) { const top = cpV(sx * a, H + 0.004, 0); for (const sz of [-1, 1]) rods.push([cpV(sx * a, 0, sz * b), top, 0.0065]); const peg = cpV(sx * (a + 0.6), 0, 0); rods.push([top, peg.clone().setY(0.03), 0.0016], [peg, peg.clone().setY(0.035), 0.004]); }
+    // each A-frame pole starts r sin(tilt) up its own line, so its tilted cut end's lowest edge is ON the floor (ending at
+    // y 0 its edge dipped 3.5 mm and centreGroup lifted the whole tent off the ground, tip_audit.mjs 11-29)
+    for (const sx of [-1, 1]) { const top = cpV(sx * a, H + 0.004, 0); for (const sz of [-1, 1]) { const bot = cpV(sx * a, 0, sz * b); rods.push([bot.lerp(top, 0.0065 * b / Math.hypot(b, top.y) / top.y), top, 0.0065]); } const peg = cpV(sx * (a + 0.6), 0, 0); rods.push([top, peg.clone().setY(0.03), 0.0016], [peg, peg.clone().setY(0.035), 0.004]); }
     rods.push([cpV(-a, H + 0.004, 0), cpV(a, H + 0.004, 0), 0.006]);
     if (P.door === 'yes') add(tagMesh(new THREE.CylinderGeometry(0.004, 0.004, 0.78 * H, 6, 20).translate(a + 0.002, 0.39 * H, 0), 'liquid')); }
   add(whRods(rods, 'label'));
