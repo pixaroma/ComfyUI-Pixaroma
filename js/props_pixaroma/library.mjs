@@ -14429,6 +14429,41 @@ function barographMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// WINGBACK CHAIR (REAL size, an upholstered wingback reading chair 0.78 m wide, 0.79 deep, 1.09 m tall: short tapered
+// square legs, a seat base to 0.38 m with a loose cushion on it (seat 0.475), arms to 0.61 m with a rolled top, a tall
+// back raked 6 deg, a wing on each side sweeping up from the arm to head height; optionally a matching footstool in
+// front and an open book lying face down over the right arm)
+const WBC_ZONES = 'Zones colours: red = the chair upholstery (base, arms, back, wings), yellow = the seat cushion, green = the wooden legs, purple = the footstool and the book.';
+const WBC_DEF = { stool: 'no', book: 'no' };
+const WBC_PRESETS = [['Wingback reading chair', {}], ['Wingback chair and footstool', { stool: 'yes' }], ['Wingback chair, book on the arm', { book: 'yes' }]];
+const WBC_TABS = [{ id: 'shape', name: 'Wingback chair', rows: [{ k: 'stool', l: 'Footstool', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }, { k: 'book', l: 'Open book', type: 'choice', opts: [['no', 'No'], ['yes', 'On the arm']] }] }];
+const wingbackWords = P => `An upholstered wingback reading chair: a tall back with wings at head height, rolled arms, a loose seat cushion and short tapered wooden legs${P.stool === 'yes' ? ', a matching footstool in front of it' : ''}${P.book === 'yes' ? ', an open book lying face down over one arm' : ''}.`;
+function wingbackMesh(P) {
+  const parts = { cap: [], label: [], foot: [], liquid: [] };
+  // a tapered square leg (4-sided cylinder: split so its corners stay sharp), top 10 mm into what it holds
+  const leg = (x, z, h, wt, wb, zn) => { const g = new THREE.CylinderGeometry(wt * 0.7071, wb * 0.7071, h, 4).rotateY(Math.PI / 4).toNonIndexed(); g.computeVertexNormals(); parts[zn].push(g.translate(x, h / 2, z)); };
+  for (const x of [-0.33, 0.33]) for (const z of [-0.33, 0.33]) leg(x, z, 0.15, 0.045, 0.03, 'foot');
+  parts.cap.push(sfBox(0.78, 0.24, 0.78, 0, 0.14, 0, 'cap', 0.03).geometry);   // the seat base
+  // the arms: a block 10 mm into the base, its back end in the back; a roll along its top, 5 mm proud of the block's front
+  for (const s of [-1, 1]) parts.cap.push(sfBox(0.12, 0.24, 0.66, s * 0.33, 0.37, 0.06, 'cap', 0.03).geometry, new THREE.CylinderGeometry(0.065, 0.065, 0.67, 28).rotateX(Math.PI / 2).translate(s * 0.345, 0.59, 0.065));
+  // the back, raked 6 deg about its bottom front edge
+  parts.cap.push(sfBox(0.78, 0.72, 0.16, 0, 0.37, -0.31, 'cap', 0.045).geometry.translate(0, -0.37, 0.23).rotateX(-0.105).translate(0, 0.37, -0.23));
+  // a wing: the side outline (z, y) from the back along the arm, sweeping up and forward to head height and back over
+  // the top into the back; extruded 70 mm with a soft edge, smoothed, set flush with the chair's side
+  const sh = new THREE.Shape(); sh.moveTo(-0.32, 0.6); sh.lineTo(-0.02, 0.6); sh.quadraticCurveTo(0.1, 0.62, 0.12, 0.8); sh.quadraticCurveTo(0.14, 1.0, -0.02, 1.04); sh.lineTo(-0.32, 1.05); sh.lineTo(-0.32, 0.6);
+  for (const s of [-1, 1]) { const w = tpSmooth(new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.012, bevelSegments: 3, curveSegments: 16 })).rotateY(-Math.PI / 2);
+    parts.cap.push(w.translate(s > 0 ? 0.375 : -0.335, 0, 0)); }   // the extrude spans x -0.055..0.015 after the turn: both wings at |x| 0.32..0.39
+  // the loose seat cushion between the arms (1 mm into each), 5 mm into the base, its front 5 mm proud of the base's
+  parts.label.push(sfBox(0.542, 0.1, 0.635, 0, 0.375, 0.0775, 'label', 0.035).geometry);
+  if (P.stool === 'yes') { parts.liquid.push(sfBox(0.55, 0.23, 0.42, 0, 0.13, 0.8, 'liquid', 0.035).geometry); for (const x of [-0.22, 0.22]) for (const z of [0.65, 0.95]) leg(x, z, 0.14, 0.035, 0.025, 'liquid'); }
+  if (P.book === 'yes') {   // an open book face down over the right arm's roll: two halves sloping down from the spine on the roll's top
+    const zb = 0.12, yr = 0.655;
+    for (const s of [-1, 1]) parts.liquid.push(new THREE.BoxGeometry(0.15, 0.022, 0.22).translate(s * 0.075, 0.011, 0).rotateZ(-s * 0.45).translate(0.345, yr - 0.012, zb));
+    parts.liquid.push(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 12).rotateX(Math.PI / 2).translate(0.345, yr, zb));
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27446,6 +27481,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  wingback: mkShape('wingback chair', WBC_DEF, WBC_PRESETS, WBC_TABS, wingbackMesh, meshExtent(wingbackMesh), wingbackWords, () => false, WBC_ZONES),
   barograph: mkShape('barograph', BRG_DEF, BRG_PRESETS, BRG_TABS, barographMesh, meshExtent(barographMesh), barographWords, () => false, BRG_ZONES),
   flowerstand: mkShape('flower stand', FLS_DEF, FLS_PRESETS, FLS_TABS, flowerStandMesh, meshExtent(flowerStandMesh), flowerStandWords, () => false, FLS_ZONES),
   icefreezer: mkShape('ice freezer', ICM_DEF, ICM_PRESETS, ICM_TABS, iceFreezerMesh, meshExtent(iceFreezerMesh), iceFreezerWords, () => false, ICM_ZONES),
@@ -28147,7 +28183,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.barograph = 'barograph barometer recorder drum barograph pressure chart aneroid weather instrument glass case clockwork antique';
+TAGS.wingback = 'wingback chair wing chair reading chair armchair upholstered chair fireside chair library chair footstool ottoman open book';
+TAGS.barograph ='barograph barometer recorder drum barograph pressure chart aneroid weather instrument glass case clockwork antique';
 TAGS.flowerstand ='flower stand florist flower stall flower bucket display stand tiered step stand zinc buckets cut flowers bouquet roses tulips sunflowers market';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
@@ -28328,8 +28365,8 @@ const CATS = [
     ['luggagecart', 'Luggage cart', 'live'], ['deskbell', 'Desk bell', 'live'], ['roomservice', 'Room service trolley', 'live'], ['luggagerack', 'Luggage rack', 'live'], ['safe', 'Safe', 'live'], ['icebucket', 'Ice bucket', 'live'], ['coatstand', 'Coat stand', 'live']] },
   { id: 'garage', grp: 'story', name: 'Garage', note: 'A roll cab tool chest, a trolley jack, car tyres, a creeper, a jerrycan, a car battery, an engine hoist and axle stands.', props: [
     ['rollcab', 'Tool chest', 'live'], ['trolleyjack', 'Trolley jack', 'live'], ['tyrestack', 'Tyres', 'live'], ['creeper', 'Creeper', 'live'], ['jerrycan', 'Jerrycan', 'live'], ['carbattery', 'Car battery', 'live'], ['enginehoist', 'Engine hoist', 'live'], ['axlestands', 'Axle stands', 'live']] },
-  { id: 'library', grp: 'story', name: 'Library', note: 'A card catalog, a book trolley, library steps, a book return box, a green library lamp and a newspaper rack.', props: [
-    ['cardcatalog', 'Card catalog', 'live'], ['booktrolley', 'Book trolley', 'live'], ['libraryladder', 'Library steps', 'live'], ['bookreturn', 'Book return', 'live'], ['bankerslamp', 'Library lamp', 'live'], ['newsrack', 'Newspaper rack', 'live']] },
+  { id: 'library', grp: 'story', name: 'Library', note: 'A card catalog, a book trolley, library steps, a book return box, a green library lamp, a newspaper rack and a wingback reading chair.', props: [
+    ['cardcatalog', 'Card catalog', 'live'], ['booktrolley', 'Book trolley', 'live'], ['libraryladder', 'Library steps', 'live'], ['bookreturn', 'Book return', 'live'], ['bankerslamp', 'Library lamp', 'live'], ['newsrack', 'Newspaper rack', 'live'], ['wingback', 'Wingback chair', 'live']] },
   { id: 'fuel', grp: 'story', name: 'Gas station', note: 'A fuel pump, an air pump, an oil rack, a squeegee station, a price sign, a propane exchange cage and an ice freezer.', props: [
     ['fuelpump', 'Fuel pump', 'live'], ['airpump', 'Air pump', 'live'], ['oilrack', 'Oil rack', 'live'], ['squeegee', 'Squeegee station', 'live'], ['pricesign', 'Price sign', 'live'], ['propanecage', 'Propane cage', 'live'], ['icefreezer', 'Ice freezer', 'live']] },
   { id: 'barber', grp: 'story', name: 'Barber shop', note: 'A barber pole, a barber chair, a hood dryer, a shampoo sink, a styling station and hair clippers.', props: [
