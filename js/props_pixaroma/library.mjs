@@ -8018,10 +8018,14 @@ function fruitMesh(P) {
         const e = loaf ? (p.y < 0 ? 0.32 : 0.62) : 0.85, ex = loaf ? 0.35 : 0.9;
         let x = sx * Math.pow(ax, ex) * L / 2, y = sy * Math.pow(ay, e) * Hh / 2 + Hh / 2, z = sz * Math.pow(az, e) * W / 2;
         if (loaf && p.y > 0) z *= 1 + 0.08 * p.y;
+        // (11-29) the CROWN spills over the tin: above the tin's rim (60 % up) the loaf steps out 5.5 mm at the sides and
+        // 3.6 mm at the ends, the straight-walled tin part below. Without it the loaf read as a soft rounded block
+        if (loaf) { const sh = sstep(0.066, 0.078, y); z *= 1 + 0.1 * sh; x *= 1 + 0.03 * sh; }
         if (!loaf) { const u = Math.abs(x) / (L / 2), tp = 1 - 0.55 * Math.pow(u, 5); z *= tp; y = Hh / 2 + (y - Hh / 2) * tp; }
         p.set(x, y, z); });
       fdDisp(geo, p => { const top = sstep(Hh * 0.55, Hh * 0.95, p.y), n = 0.0005 * nz(p.x * 60, p.y * 60, p.z * 60) + 0.0011 * nz(p.x * 14, p.y * 14, p.z * 14); let cut = 0;
-        if (loaf) cut = 0.011 * top * Math.exp(-((p.z / 0.008) ** 2)) * (1 - sstep(0.07, 0.11, Math.abs(p.x)));
+        // the split along the top: 16 mm deep, 12 mm wide, its line wandering 2 mm (it was 11 x 8 mm, a faint groove)
+        if (loaf) { const zc = 0.002 * Math.sin(p.x * 55 + 1.3); cut = 0.016 * top * Math.exp(-(((p.z - zc) / 0.012) ** 2)) * (1 - sstep(0.07, 0.11, Math.abs(p.x))); }
         else for (let i = 0; i < 5; i++) { const xc = (i - 2) * 0.1, dl = ((p.x - xc) - 0.9 * p.z) / 1.35; cut = Math.max(cut, 0.006 * top * Math.exp(-((dl / 0.005) ** 2)) * (Math.abs(p.z) < 0.022 ? 1 : 0)); }
         const dir = fdV(0, p.y - Hh * 0.45, p.z).normalize(); p.addScaledVector(dir, n - cut); if (p.y < 0) p.y = 0; });
       sfSmooth(geo); add(tagMesh(geo, 'glass')); }
