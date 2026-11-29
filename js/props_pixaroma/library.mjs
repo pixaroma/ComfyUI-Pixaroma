@@ -12906,6 +12906,29 @@ function windsockMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// NEWSPAPER RACK (a library / cafe newspaper stand: two wooden side frames 1.2 m tall joined by stretchers; newspapers
+// clamped on wooden holder sticks with knob ends, the sticks lying in notches across the top, each paper hanging
+// down from its stick like a file, 3-6 of them)
+const NPR_ZONES = 'Zones colours: blue = the wooden stand, yellow = the holder sticks, red = the newspapers.';
+const NPR_DEF = { n: 5 };
+const NPR_PRESETS = [['Newspaper rack', {}], ['Newspaper rack, three papers', { n: 3 }]];
+const NPR_TABS = [{ id: 'shape', name: 'Newspaper rack', rows: [srow('n', 'Newspapers', 1, 6, 1, { int: true })] }];
+const newsRackWords = P => `A wooden library newspaper rack, ${Math.round(P.n)} newspaper${Math.round(P.n) > 1 ? 's' : ''} on wooden holder sticks hanging from it.`;
+function newsRackMesh(P) {
+  const parts = { glass: [], label: [], cap: [] }, n = Math.max(1, Math.round(P.n)), Ht = 1.2, Wx = 0.38, Dz = 0.2, rnd = rng(13), b = (w, h, d, x, y, z, zn) => parts[zn].push(sfBox(w, h, d, x, y, z, zn, 0.003).geometry);
+  for (const s of [-1, 1]) {   // a side frame: two posts, a foot rail, a top rail with the notches
+    for (const zz of [-Dz, Dz]) b(0.035, Ht, 0.035, s * Wx, 0.03, zz, 'glass');
+    b(0.045, 0.03, 2 * Dz + 0.12, s * Wx, 0, 0, 'glass'); b(0.045, 0.03, 2 * Dz + 0.035, s * Wx, Ht, 0, 'glass'); }
+  for (const zz of [-Dz, Dz]) b(2 * Wx, 0.03, 0.025, 0, 0.28, zz, 'glass');   // the stretchers
+  for (let i = 0; i < n; i++) { const z = n > 1 ? -Dz + 0.04 + (2 * Dz - 0.08) * i / (n - 1) : 0, ys = Ht + 0.03 + 0.01;   // 2 mm down in its notches (resting on the rail's top at a tangent it counted as loose)
+    parts.label.push(new THREE.CylinderGeometry(0.012, 0.012, 2 * Wx + 0.08, 14, 24).rotateZ(Math.PI / 2).translate(0, ys, z));   // rings along it: with rings only at its ends no vertex sat in the rails and it counted as loose
+    for (const s of [-1, 1]) parts.label.push(new THREE.SphereGeometry(0.019, 16, 12).translate(s * (Wx + 0.055), ys, z));
+    // the paper: folded double over the stick's clamp, hanging down 45 cm, a little askew
+    const pg = sfBox(0.56, 0.45, 0.007, 0, -0.45, 0, 'cap', 0.0025).geometry; pg.rotateX((rnd() - 0.5) * 0.08).rotateZ((rnd() - 0.5) * 0.03).translate((rnd() - 0.5) * 0.04, ys - 0.004, z);
+    parts.cap.push(pg); }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -25923,7 +25946,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  windsock: mkShape('windsock', WSK_DEF, WSK_PRESETS, WSK_TABS, windsockMesh, meshExtent(windsockMesh), windsockWords, () => false, WSK_ZONES),
+  newsrack: mkShape('newspaper rack', NPR_DEF, NPR_PRESETS, NPR_TABS, newsRackMesh, meshExtent(newsRackMesh), newsRackWords, () => false, NPR_ZONES),
+  windsock: mkShape('windsock',WSK_DEF, WSK_PRESETS, WSK_TABS, windsockMesh, meshExtent(windsockMesh), windsockWords, () => false, WSK_ZONES),
   filmreel: mkShape('film reel',FRL_DEF, FRL_PRESETS, FRL_TABS, filmReelMesh, meshExtent(filmReelMesh), filmReelWords, () => false, FRL_ZONES),
   pallets: mkShape('pallets',EPL_DEF, EPL_PRESETS, EPL_TABS, palletMesh, meshExtent(palletMesh), palletWords, () => false, EPL_ZONES),
   lockers: mkShape('lockers',LKR_DEF, LKR_PRESETS, LKR_TABS, lockerMesh, meshExtent(lockerMesh), lockerWords, () => false, LKR_ZONES),
@@ -26540,6 +26564,7 @@ TAGS.lockers = 'lockers locker school locker gym locker steel cabinet changing r
 TAGS.pallets = 'pallets pallet euro pallet wooden pallet skid stack shipping warehouse loading dock';
 TAGS.filmreel = 'film reel reel 35mm movie film cinema projector spool film can canister celluloid';
 TAGS.windsock = 'windsock wind sock wind cone airfield airport helipad wind direction striped mast weather';
+TAGS.newsrack = 'newspaper rack newspapers news stand newspaper holder sticks cafe reading room library press';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26719,8 +26744,8 @@ const CATS = [
     ['luggagecart', 'Luggage cart', 'live'], ['deskbell', 'Desk bell', 'live'], ['roomservice', 'Room service trolley', 'live'], ['luggagerack', 'Luggage rack', 'live'], ['safe', 'Safe', 'live'], ['icebucket', 'Ice bucket', 'live']] },
   { id: 'garage', grp: 'story', name: 'Garage', note: 'A roll cab tool chest, a trolley jack, car tyres, a creeper, a jerrycan and a car battery.', props: [
     ['rollcab', 'Tool chest', 'live'], ['trolleyjack', 'Trolley jack', 'live'], ['tyrestack', 'Tyres', 'live'], ['creeper', 'Creeper', 'live'], ['jerrycan', 'Jerrycan', 'live'], ['carbattery', 'Car battery', 'live']] },
-  { id: 'library', grp: 'story', name: 'Library', note: 'A card catalog, a book trolley, library steps, a book return box and a green library lamp.', props: [
-    ['cardcatalog', 'Card catalog', 'live'], ['booktrolley', 'Book trolley', 'live'], ['libraryladder', 'Library steps', 'live'], ['bookreturn', 'Book return', 'live'], ['bankerslamp', 'Library lamp', 'live']] },
+  { id: 'library', grp: 'story', name: 'Library', note: 'A card catalog, a book trolley, library steps, a book return box, a green library lamp and a newspaper rack.', props: [
+    ['cardcatalog', 'Card catalog', 'live'], ['booktrolley', 'Book trolley', 'live'], ['libraryladder', 'Library steps', 'live'], ['bookreturn', 'Book return', 'live'], ['bankerslamp', 'Library lamp', 'live'], ['newsrack', 'Newspaper rack', 'live']] },
   { id: 'fuel', grp: 'story', name: 'Gas station', note: 'A fuel pump, an air pump, an oil rack, a squeegee station and a price sign.', props: [
     ['fuelpump', 'Fuel pump', 'live'], ['airpump', 'Air pump', 'live'], ['oilrack', 'Oil rack', 'live'], ['squeegee', 'Squeegee station', 'live'], ['pricesign', 'Price sign', 'live']] },
   { id: 'barber', grp: 'story', name: 'Barber shop', note: 'A barber pole, a barber chair, a hood dryer, a shampoo sink, a styling station and hair clippers.', props: [
