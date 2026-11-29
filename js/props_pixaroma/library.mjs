@@ -5053,6 +5053,46 @@ function energyCellMesh(P) {
     for (const q of [pts[0], pts[pts.length - 1]]) add(tagMesh(new THREE.SphereGeometry(0.0045, 12, 8).translate(q.x, q.y, q.z), 'foot')); }
   return centreGroup(g);
 }
+// SCI-FI CARGO CRATE (70 x 45 x 45 cm; 110 cm long; a 45 x 32 x 32 cm supply case): a body with chamfered vertical edges
+// (an outline extruded up), bumper bands round the bottom and the top, a raised lid seam, protective strips on the four
+// chamfers, raised panel frames on both long sides (a light strip and a label plate on the front), U handles on the
+// ends on mounts, a top plate; optionally a smaller crate stacked on top, turned 20 degrees.
+const SFCR_ZONES = 'Zones colours: red = the crate body, yellow = the bumper bands, the lid seam and the corner strips, purple = the side panel frames, the top plate and the label plate, green = the handles, blue = the light strip.';
+const SFCR_DEF = { size: 'std', handles: 'yes', stack: 'no' };
+const SFCR_PRESETS = [['Cargo crate', {}], ['Long cargo crate', { size: 'long' }], ['Small supply case', { size: 'small' }], ['Two stacked crates', { stack: 'yes' }]];
+const SFCR_TABS = [{ id: 'shape', name: 'Cargo crate', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['std', '70 cm'], ['long', '110 cm'], ['small', '45 cm']] }, { k: 'handles', l: 'Handles', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'stack', l: 'A small one on top', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
+const scifiCrateWords = P => `A sci-fi cargo crate with chamfered corners: bumper bands round the bottom and the top, a lid seam, protective strips on the corners, raised panel frames on the sides with a light strip and a label plate${P.handles === 'yes' ? ', a handle on each end' : ''}${P.stack === 'yes' ? ', a smaller crate stacked on top at an angle' : ''}.`;
+function sfcrOutline(L, D, c) { const a = L / 2, b = D / 2; return [[a - c, -b], [a, -b + c], [a, b - c], [a - c, b], [-a + c, b], [-a, b - c], [-a, -b + c], [-a + c, -b]]; }
+function sfcrBuild(L, D, H, handles) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, c = Math.min(0.06, D * 0.14), ly = H * 0.68;
+  add(grimEx(sfcrOutline(L, D, c), H - 0.02, H - 0.048, 0.004, 'cap'));
+  add(grimEx(sfcrOutline(L + 0.02, D + 0.02, c + 0.004), 0.045, 0.037, 0.004, 'label'));
+  add(grimEx(sfcrOutline(L + 0.02, D + 0.02, c + 0.004), H, 0.037, 0.004, 'label'));
+  // the lid seam = a RING whose inner wall runs 1 cm inside the body (a solid slab had every vertex 6 mm outside it,
+  // so the float check called it loose)
+  add(grimEx(sfcrOutline(L + 0.012, D + 0.012, c + 0.002), ly + 0.006, 0.008, 0.002, 'label', [sfcrOutline(L - 0.02, D - 0.02, c)]));
+  add(grimEx(sfcrOutline(L - 0.1, D - 0.1, c * 0.6), H + 0.004, 0.004, 0.001, 'liquid'));
+  for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const nx = sx / Math.SQRT2, nz = sz / Math.SQRT2;
+    add(tagMesh(new THREE.BoxGeometry(0.03, H - 0.086, 0.012, 1, Math.ceil(H / 0.04), 1).rotateY(Math.atan2(nx, nz)).translate(sx * (L / 2 - c / 2) + nx * 0.002, H / 2, sz * (D / 2 - c / 2) + nz * 0.002), 'label')); }
+  // raised panel frames on both long sides (an outline with a hole, in x-y, run 4 mm along z)
+  const x1 = L / 2 - c - 0.03, y0 = 0.07, y1 = ly - 0.03, w = 0.022, fs = new THREE.Shape([[-x1, y0], [x1, y0], [x1, y1], [-x1, y1]].map(([u, v]) => new THREE.Vector2(u, v)));
+  fs.holes.push(new THREE.Path([[-x1 + w, y0 + w], [-x1 + w, y1 - w], [x1 - w, y1 - w], [x1 - w, y0 + w]].map(([u, v]) => new THREE.Vector2(u, v))));
+  // the body's 4 mm bevel puts its faces at D / 2 + 0.004: everything on a face is placed from there (the first version
+  // sat inside the body and never showed)
+  for (const s of [1, -1]) { const fg = new THREE.ExtrudeGeometry(fs, { depth: 0.004, bevelEnabled: true, bevelThickness: 0.001, bevelSize: 0.001, bevelSegments: 2, curveSegments: 2 }).translate(0, 0, D / 2 + 0.002); if (s < 0) fg.rotateY(Math.PI); add(tagMesh(fg, 'liquid')); }
+  add(sfBox(Math.min(0.16, L * 0.3), 0.012, 0.006, 0, ly - 0.07, D / 2 + 0.005, 'glass', 0.002));
+  add(sfBox(Math.min(0.12, L * 0.22), Math.min(0.05, ly - 0.165), 0.004, 0, 0.085, D / 2 + 0.0045, 'liquid', 0.0015));
+  if (handles) { const y = H * 0.55; for (const s of [-1, 1]) { const a = L / 2, V = (x, z) => new THREE.Vector3(s * x, y, z);
+    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(a - 0.01, -0.09), V(a + 0.02, -0.09), V(a + 0.035, -0.075), V(a + 0.035, 0.075), V(a + 0.02, 0.09), V(a - 0.01, 0.09)], false, 'centripetal'), 64, 0.011, 12, false), 'foot'));
+    for (const z of [-0.09, 0.09]) add(sfBox(0.016, 0.045, 0.03, s * (a + 0.006), y - 0.0225, z, 'foot', 0.003)); } }
+  return g;
+}
+function scifiCrateMesh(P) {
+  const [L, D, H] = { long: [1.1, 0.45, 0.45], small: [0.45, 0.32, 0.32] }[P.size] || [0.7, 0.45, 0.45], g = sfcrBuild(L, D, H, P.handles === 'yes');
+  if (P.stack === 'yes') { const [l2, d2, h2] = P.size === 'small' ? [0.3, 0.22, 0.22] : [0.45, 0.32, 0.32], t = sfcrBuild(l2, d2, h2, P.handles === 'yes');
+    t.rotation.y = 0.35; t.position.set(0.03 * L, H + 0.002, -0.01); g.add(t); }
+  return centreGroup(g);
+}
 /* ===== END FANTASY + SCI-FI 2 ===== */
 /* ======================= PACKAGING (11-26) ======================= */
 // Box, tube, pouch, tin, gift box. Real numbers: a regular slotted shipping box (all four flaps D/2 deep, corrugated 3-4 mm,
@@ -29574,6 +29614,7 @@ const PROPS = {
   runestone: mkShape('rune stone', RUNST_DEF, RUNST_PRESETS, RUNST_TABS, runestoneMesh, meshExtent(runestoneMesh), runestoneWords, () => false, RUNST_ZONES),
   spacehelmet: mkShape('space helmet', SHLM_DEF, SHLM_PRESETS, SHLM_TABS, spaceHelmetMesh, meshExtent(spaceHelmetMesh), spaceHelmetWords, () => false, SHLM_ZONES),
   energycell: mkShape('energy cell', ECL_DEF, ECL_PRESETS, ECL_TABS, energyCellMesh, meshExtent(energyCellMesh), energyCellWords, () => false, ECL_ZONES),
+  scificrate: mkShape('sci-fi cargo crate', SFCR_DEF, SFCR_PRESETS, SFCR_TABS, scifiCrateMesh, meshExtent(scifiCrateMesh), scifiCrateWords, () => false, SFCR_ZONES),
 };
 for (const id of ['leaf', 'monstera', 'tropical']) PROPS[id].view = [30, 50];   // [azimuth, elevation]: leaves lie flat, look from higher up
 // SEARCH TAGS (11-27): other words people type for a prop; the library window searches them with the name and noun.
@@ -29900,6 +29941,7 @@ TAGS.steps = 'stairs staircase stair riser';
 TAGS.libraryladder = 'stairs staircase step ladder step stool kick stool';
 TAGS.chalice = 'chalice goblet grail holy grail cup wine cup king cup jewelled gems fantasy medieval treasure feast';
 TAGS.spellbook = 'spellbook spell book grimoire magic book wizard witch tome leather book ancient book journal diary clasp fantasy occult';
+TAGS.scificrate = 'sci-fi crate scifi crate cargo crate cargo container supply crate supply case loot crate loot box ammo crate space crate science fiction game spaceship hangar';
 TAGS.energycell = 'energy cell power cell battery fuel cell plasma core reactor core canister capsule sci-fi scifi science fiction game pickup ammo power core';
 TAGS.spacehelmet = 'space helmet astronaut helmet spacesuit space suit visor sci-fi scifi science fiction space pilot trooper armour armor future cosmonaut';
 TAGS.runestone = 'rune runes rune stone runestone standing stone menhir monolith megalith waystone waymarker viking norse celtic druid stone circle carved stone ancient fantasy';
@@ -30126,7 +30168,7 @@ const CATS = [
   { id: 'observatory', grp: 'story', name: 'Observatory', note: 'A telescope, an orrery, a celestial globe, an astrolabe, a meteorite and a landed flying saucer.', props: [
     ['telescope', 'Telescope', 'live'], ['orrery', 'Orrery', 'live'], ['celestialglobe', 'Celestial globe', 'live'], ['astrolabe', 'Astrolabe', 'live'], ['meteorite', 'Meteorite', 'live'], ['binoculars', 'Binoculars', 'live'], ['satellite', 'Satellite', 'live'], ['ufo', 'Flying saucer', 'live']] },
   { id: 'scifi', grp: 'story', name: 'Sci-fi', note: 'Props for space stories, games and posters: a space helmet, an energy cell and a cargo crate.', props: [
-    ['spacehelmet', 'Space helmet', 'live'], ['energycell', 'Energy cell', 'live']] },
+    ['spacehelmet', 'Space helmet', 'live'], ['energycell', 'Energy cell', 'live'], ['scificrate', 'Cargo crate', 'live']] },
   { id: 'pottery', grp: 'story', name: 'Pottery studio', note: 'A pottery wheel, a kiln, clay pots, a wedging table, a ware rack, a banding wheel and a slab roller.', props: [
     ['potterswheel', 'Pottery wheel', 'live'], ['kiln', 'Kiln', 'live'], ['claypots', 'Clay pots', 'live'], ['wedgingtable', 'Wedging table', 'live'], ['warerack', 'Ware rack', 'live'], ['bandingwheel', 'Banding wheel', 'live'], ['slabroller', 'Slab roller', 'live']] },
   { id: 'bakery', grp: 'story', name: 'Bakery', note: 'A bread rack, a stand mixer, a dough table, a bread oven, flour sacks, a rattan proofing basket and a spiral dough mixer.', props: [
