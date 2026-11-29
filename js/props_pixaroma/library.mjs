@@ -12551,7 +12551,9 @@ function clipperMesh(P) {
     // a guard comb: 12 curved teeth ramping up from a bar on the front face, round the blade's teeth to below them, held
     // by two side cheeks
     g.add(sfBox(0.008, 0.0025, 0.046, L - 0.03, 0.0312, 0, 'liquid', 0.001));
-    for (const s of [-1, 1]) g.add(sfBox(0.036, 0.013, 0.0015, L - 0.012, 0.022, s * 0.0238, 'liquid', 0.0006));
+    // the cheeks grip the blade plate's sides (0.45 mm in) and start where the body is as wide as they are (x 123 mm):
+    // r113, at z 23.8 from x 100 they stood 0.05 mm off the plate and 2 mm off the narrower body at their back
+    for (const s of [-1, 1]) g.add(sfBox(0.025, 0.013, 0.0015, 0.1357, 0.022, s * 0.0233, 'liquid', 0.0006));
     for (let k = 0; k < 12; k++) { const z = -0.0209 + k * 0.0038, c = new THREE.CatmullRomCurve3([V3(L - 0.03, 0.0334, z), V3(L - 0.006, 0.041, z), V3(L + 0.008, 0.0435, z), V3(L + 0.0145, 0.038, z), V3(L + 0.013, 0.03, z)]);
       add(new THREE.TubeGeometry(c, 24, 0.0009, 6, false), 'liquid'); }
   }
