@@ -13893,7 +13893,9 @@ function shapeSorterMesh(P) {
   else { parts.cap.push(sfBox(0.15, 0.01, 0.15, 0, 0, 0, 'cap', 0.002).geometry); for (const s of [-1, 1]) parts.cap.push(sfBox(0.15, 0.13, 0.01, 0, 0.009, s * 0.07, 'cap', 0.002).geometry, sfBox(0.01, 0.13, 0.132, s * 0.07, 0.009, 0, 'cap', 0.002).geometry); }
   // the blocks lying around the box: a cylinder on its side, a cube, a triangle and a star standing on a face
   parts.foot.push(new THREE.CylinderGeometry(0.018, 0.018, 0.035, 32).rotateZ(Math.PI / 2).rotateY(0.5).translate(-0.13, 0.018, 0.045), sfBox(0.032, 0.032, 0.032, 0, 0, 0, 'foot', 0.003).geometry.rotateY(0.4).translate(0.125, 0, 0));
-  parts.liquid.push(new THREE.CylinderGeometry(0.0231, 0.0231, 0.032, 3).rotateY(0.3).translate(-0.03, 0.016, 0.125));
+  // the triangle: a 3-sided cylinder shares one normal per corner (its faces shaded round, its edges gone): unweld it
+  const tb = new THREE.CylinderGeometry(0.0231, 0.0231, 0.032, 3).toNonIndexed(); tb.computeVertexNormals();
+  parts.liquid.push(tb.rotateY(0.3).translate(-0.03, 0.016, 0.125));
   parts.liquid.push(new THREE.ExtrudeGeometry(new THREE.Shape(poly(5, 0.021, 0.0095).map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.032, bevelEnabled: false }).rotateX(-Math.PI / 2).rotateY(0.2).translate(0.06, 0, 0.13));
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
