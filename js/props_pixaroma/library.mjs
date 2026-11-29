@@ -13600,6 +13600,46 @@ function megaphoneMesh(P) {
   }
   return centreGroup(new THREE.Group().add(g));
 }
+// ENGINE HOIST (REAL size, a folding 2-ton shop crane: a square-tube rear beam and two legs 1.2 m forward on four
+// swivel casters, a braced mast 1.35 m tall, a boom on a pivot pin with a telescoping inner section, a hydraulic ram
+// from the mast to the boom's underside, a chain hanging from the tip to a hook; the boom raised or near level)
+const EHO_ZONES = 'Zones colours: red = the frame, mast and boom, yellow = the hydraulic ram, green = the chain and hook, purple = the casters.';
+const EHO_DEF = { boom: 'raised' };
+const EHO_PRESETS = [['Engine hoist', {}], ['Engine hoist, boom down', { boom: 'level' }]];
+const EHO_TABS = [{ id: 'shape', name: 'Engine hoist', rows: [{ k: 'boom', l: 'Boom', type: 'choice', opts: [['raised', 'Raised'], ['level', 'Near level']] }] }];
+const engineHoistWords = P => `A red folding engine hoist on casters, its boom ${P.boom === 'level' ? 'lowered almost level' : 'raised'} on a hydraulic ram, a chain and hook hanging from the tip.`;
+function engineHoistMesh(P) {
+  const parts = { cap: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const bar = (a, b, w, zn, n = 4, rot = Math.PI / 4) => { const d = b.clone().sub(a); parts[zn].push(new THREE.CylinderGeometry(n === 4 ? w * 0.7071 : w, n === 4 ? w * 0.7071 : w, d.length(), n).rotateY(n === 4 ? rot : 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)); };
+  const yc = 0.15;
+  bar(V(-0.38, yc, 0), V(0.38, yc, 0), 0.08, 'cap');   // the rear beam
+  for (const s of [-1, 1]) bar(V(s * 0.34, yc, 0), V(s * 0.42, yc, 1.2), 0.07, 'cap');   // the legs
+  // swivel casters under the beam's ends and the legs' ends: a plate, a fork, an axle, a wheel
+  for (const [x, z] of [[-0.36, 0], [0.36, 0], [-0.42, 1.17], [0.42, 1.17]]) {
+    parts.liquid.push(new THREE.CylinderGeometry(0.035, 0.035, 0.01, 20).translate(x, 0.106, z));
+    for (const s of [-1, 1]) parts.liquid.push(sfBox(0.004, 0.07, 0.05, x + s * 0.02, 0.036, z, 'liquid', 0.001).geometry);
+    parts.liquid.push(new THREE.CylinderGeometry(0.006, 0.006, 0.05, 10).rotateZ(Math.PI / 2).translate(x, 0.04, z), new THREE.CylinderGeometry(0.04, 0.04, 0.03, 24).rotateZ(Math.PI / 2).translate(x, 0.04, z)); }
+  bar(V(0, yc, 0), V(0, 1.35, 0), 0.1, 'cap');   // the mast
+  for (const s of [-1, 1]) bar(V(s * 0.352, yc + 0.02, 0.35), V(s * 0.03, 0.7, 0.02), 0.05, 'cap');   // the braces
+  // the boom: pivot at the mast's top, direction up by the boom angle
+  const al = P.boom === 'level' ? 0.1 : 0.38, pv = V(0, 1.3, 0), dir = V(0, Math.sin(al), Math.cos(al)), nrm = V(0, Math.cos(al), -Math.sin(al)), at = (u, h = 0) => pv.clone().addScaledVector(dir, u).addScaledVector(nrm, h);
+  bar(at(-0.1), at(0.92), 0.08, 'cap'); bar(at(0.8), at(1.35), 0.064, 'cap');   // the boom and its telescoping section
+  parts.cap.push(new THREE.CylinderGeometry(0.015, 0.015, 0.14, 16).rotateZ(Math.PI / 2).translate(pv.x, pv.y, pv.z));   // the pivot pin
+  for (const s of [-1, 1]) parts.cap.push(sfBox(0.008, 0.12, 0.12, s * 0.054, 1.24, 0, 'cap', 0.002).geometry);   // its cheek plates on the mast
+  // the ram: a bracket on the mast's front, the cylinder, the rod up to a lug under the boom
+  const r0 = V(0, 0.55, 0.075), r1 = at(0.55, -0.055), mid = r0.clone().lerp(r1, 0.62);
+  parts.label.push(sfBox(0.07, 0.06, 0.05, 0, 0.52, 0.06, 'label', 0.003).geometry);
+  bar(r0, mid, 0.036, 'label', 20); bar(mid.clone().lerp(r0, 0.05), r1, 0.016, 'label', 16);
+  parts.label.push(sfBox(0.05, 0.03, 0.04, 0, 0, 0, 'label', 0.003).geometry.translate(r1.x, r1.y - 0.01, r1.z), new THREE.CylinderGeometry(0.008, 0.008, 0.06, 12).rotateZ(Math.PI / 2).translate(r1.x, r1.y, r1.z));
+  // the chain from under the tip and the hook
+  const tip = at(1.3, -0.032); let y = tip.y;
+  for (let k = 0; k < 10; k++) { const lk = new THREE.TorusGeometry(0.009, 0.0032, 8, 16).scale(1, 1.6, 1); if (k % 2) lk.rotateY(Math.PI / 2); parts.foot.push(lk.translate(tip.x, y - 0.012, tip.z)); y -= 0.022; }
+  parts.foot.push(new THREE.TorusGeometry(0.016, 0.004, 8, 20).translate(tip.x, y - 0.012, tip.z));
+  const hk = new THREE.CatmullRomCurve3([[0, -0.026, 0], [0, -0.065, 0], [0.01, -0.09, 0], [0.032, -0.093, 0], [0.045, -0.075, 0], [0.043, -0.058, 0]].map(q => V(...q)));
+  parts.foot.push(new THREE.TubeGeometry(hk, 32, 0.0075, 10, false).translate(tip.x, y - 0.012, tip.z), new THREE.SphereGeometry(0.0075, 10, 8).translate(tip.x + 0.043, y - 0.07, tip.z));
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26617,7 +26657,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  megaphone: mkShape('megaphone', MGP_DEF, MGP_PRESETS, MGP_TABS, megaphoneMesh, meshExtent(megaphoneMesh), megaphoneWords, () => false, MGP_ZONES),
+  enginehoist: mkShape('engine hoist', EHO_DEF, EHO_PRESETS, EHO_TABS, engineHoistMesh, meshExtent(engineHoistMesh), engineHoistWords, () => false, EHO_ZONES),
+  megaphone: mkShape('megaphone',MGP_DEF, MGP_PRESETS, MGP_TABS, megaphoneMesh, meshExtent(megaphoneMesh), megaphoneWords, () => false, MGP_ZONES),
   curlingstone: mkShape('curling stone',CUS_DEF, CUS_PRESETS, CUS_TABS, curlingMesh, meshExtent(curlingMesh), curlingWords, () => false, CUS_ZONES),
   banjo: Object.assign(mkShape('banjo',BNJ_DEF, BNJ_PRESETS, BNJ_TABS, banjoMesh, meshExtent(banjoMesh), banjoWords, () => false, BNJ_ZONES), { view: [25, 50] }),
   swageblock: mkShape('swage block',SWB_DEF, SWB_PRESETS, SWB_TABS, swageBlockMesh, meshExtent(swageBlockMesh), swageBlockWords, () => false, SWB_ZONES),
@@ -27272,6 +27313,7 @@ TAGS.swageblock = 'swage block blacksmith block cast iron forge anvil tool smith
 TAGS.banjo = 'banjo five string banjo tenor banjo bluegrass folk country music instrument strings resonator';
 TAGS.curlingstone = 'curling stone curling rock granite stone winter olympics ice sport sheet handle';
 TAGS.megaphone = 'megaphone director megaphone bullhorn cone horn hollywood film set cheerleader loudhailer';
+TAGS.enginehoist = 'engine hoist shop crane engine crane cherry picker hydraulic lift garage workshop chain hook';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -27449,8 +27491,8 @@ const CATS = [
     ['sled', 'Sled', 'live'], ['skis', 'Skis', 'live'], ['skates', 'Ice skates', 'live'], ['snowboard', 'Snowboard', 'live'], ['shovel', 'Snow shovel', 'live'], ['igloo', 'Igloo', 'live'], ['curlingstone', 'Curling stone', 'live']] },
   { id: 'hotel', grp: 'story', name: 'Hotel', note: 'A bellhop luggage cart, a desk bell, a room service trolley, a luggage rack, a safe and a champagne ice bucket.', props: [
     ['luggagecart', 'Luggage cart', 'live'], ['deskbell', 'Desk bell', 'live'], ['roomservice', 'Room service trolley', 'live'], ['luggagerack', 'Luggage rack', 'live'], ['safe', 'Safe', 'live'], ['icebucket', 'Ice bucket', 'live']] },
-  { id: 'garage', grp: 'story', name: 'Garage', note: 'A roll cab tool chest, a trolley jack, car tyres, a creeper, a jerrycan and a car battery.', props: [
-    ['rollcab', 'Tool chest', 'live'], ['trolleyjack', 'Trolley jack', 'live'], ['tyrestack', 'Tyres', 'live'], ['creeper', 'Creeper', 'live'], ['jerrycan', 'Jerrycan', 'live'], ['carbattery', 'Car battery', 'live']] },
+  { id: 'garage', grp: 'story', name: 'Garage', note: 'A roll cab tool chest, a trolley jack, car tyres, a creeper, a jerrycan, a car battery and an engine hoist.', props: [
+    ['rollcab', 'Tool chest', 'live'], ['trolleyjack', 'Trolley jack', 'live'], ['tyrestack', 'Tyres', 'live'], ['creeper', 'Creeper', 'live'], ['jerrycan', 'Jerrycan', 'live'], ['carbattery', 'Car battery', 'live'], ['enginehoist', 'Engine hoist', 'live']] },
   { id: 'library', grp: 'story', name: 'Library', note: 'A card catalog, a book trolley, library steps, a book return box, a green library lamp and a newspaper rack.', props: [
     ['cardcatalog', 'Card catalog', 'live'], ['booktrolley', 'Book trolley', 'live'], ['libraryladder', 'Library steps', 'live'], ['bookreturn', 'Book return', 'live'], ['bankerslamp', 'Library lamp', 'live'], ['newsrack', 'Newspaper rack', 'live']] },
   { id: 'fuel', grp: 'story', name: 'Gas station', note: 'A fuel pump, an air pump, an oil rack, a squeegee station, a price sign and a propane exchange cage.', props: [
