@@ -4699,10 +4699,16 @@ function crateMesh(P) {
     for (let i = 0; i < k; i++) lid.add(chBox(W + 0.004, t, lw, 0.002, 0, 0, -D / 2 - 0.002 + lw / 2 + i * (lw + 0.004), 'foot', 2));
     for (const s of [-1, 1]) lid.add(chBox(0.06, t, D, 0.002, s * (W / 2 - 0.09), t - 0.0005, 0, 'foot', 2));
     lid.position.set(P.lid === 'ajar' ? W * 0.12 : 0, H, P.lid === 'ajar' ? D * 0.06 : 0); if (P.lid === 'ajar') lid.rotation.y = 0.22; g.add(lid); }
-  // fruit: packed spheres from the floor up to 85 % of the height
-  if (P.fill === 'fruit' && P.lid === 'none') { const r = 0.034, geos = [], rand = rng(7), x0 = -W / 2 + t + r, z0 = -D / 2 + t + r, xs = W - 2 * t - 2 * r, zs = D - 2 * t - 2 * r;
-    for (let l = 0, y = t + r; y < H * 0.85; l++, y += r * 1.62) { const off = (l % 2) * r;
-      for (let x = x0 + off; x <= x0 + xs + 1e-6; x += 2 * r) for (let z = z0 + off; z <= z0 + zs + 1e-6; z += 2 * r) { const s = new THREE.SphereGeometry(r * (0.93 + rand() * 0.07), 14, 10); s.translate(x, y, z); geos.push(s); } }
+  // fruit: packed spheres from the floor up to 85 % of the height, each layer in the hollows of the one below, and every
+  // fruit RESTING on the bottom or on the fruit under it (its height from theirs and their radii). A fixed 1.62 r step
+  // over square layers (touching is sqrt(2) r) left every upper fruit 5-7 mm in the air, the bottom ones up to 2.4 mm over
+  // the boards (piece audit 11-29). One rand() per fruit, in the same order
+  if (P.fill === 'fruit' && P.lid === 'none') { const r = 0.034, geos = [], rand = rng(7), x0 = -W / 2 + t + r, z0 = -D / 2 + t + r, xs = W - 2 * t - 2 * r, zs = D - 2 * t - 2 * r; let below = [];
+    for (let l = 0, yl = t + r; yl < H * 0.85; l++, yl += r * Math.SQRT2) { const off = (l % 2) * r, row = [];
+      for (let x = x0 + off; x <= x0 + xs + 1e-6; x += 2 * r) for (let z = z0 + off; z <= z0 + zs + 1e-6; z += 2 * r) { const ra = r * (0.93 + rand() * 0.07); let y = l ? -1 : t + ra;
+        for (const b of below) { const dh = Math.hypot(b.x - x, b.z - z), s = ra + b.r; if (dh < s) y = Math.max(y, b.y + Math.sqrt(s * s - dh * dh)); }
+        if (y < 0) y = yl; const s = new THREE.SphereGeometry(ra, 14, 10); s.translate(x, y, z); geos.push(s); row.push({ x, y, z, r: ra }); }
+      below = row; }
     if (geos.length) add(tagMesh(tcMerge(geos), 'label')); }
   return centreGroup(new THREE.Group().add(g));
 }
