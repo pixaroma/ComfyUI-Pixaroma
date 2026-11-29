@@ -14576,6 +14576,44 @@ function stocksMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// LEG VISE (REAL size, a blacksmith's 130 mm leg vise on a heavy 0.25 m wooden post 0.85 m tall: the fixed leg down to the
+// floor, its jaw 0.86-0.93 m up, the front leg on a pivot pin 0.42 m up between two cheeks, so its jaw swings open at an
+// angle (29 mm at the top); the screw through both legs into the screw box on the mounting bracket bolted to the post, a
+// sliding tommy bar handle with ball ends, the leaf spring between the legs; open, or gripping a 25 mm iron bar)
+const LGV_ZONES = 'Zones colours: red = the wooden post, yellow = the vise body (legs, jaws, bracket), green = the screw, handle, pivot and spring, purple = the iron bar in the jaws.';
+const LGV_DEF = { work: 'none' };
+const LGV_PRESETS = [['Leg vise', {}], ['Leg vise gripping a bar', { work: 'bar' }]];
+const LGV_TABS = [{ id: 'shape', name: 'Leg vise', rows: [{ k: 'work', l: 'In the jaws', type: 'choice', opts: [['none', 'Nothing, open'], ['bar', 'An iron bar']] }] }];
+const legViseWords = P => `A blacksmith's leg vise mounted on a heavy wooden post: a long iron leg down to the floor, the jaws at the top${P.work === 'bar' ? ' gripping an iron bar' : ' standing open'}, a big screw with a sliding tommy bar handle and a spring between the legs.`;
+function legViseMesh(P) {
+  const parts = { cap: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), bar = P.work === 'bar', th = bar ? 0.052 : 0.06, yp = 0.42, zp = 0.24, ys = 0.8;
+  const zr = g => g.rotateX(Math.PI / 2);   // a cylinder along z
+  parts.cap.push(sfBox(0.25, 0.85, 0.25, 0, 0, 0, 'cap', 0.01).geometry);
+  // the fixed leg (1 mm into its jaw) and its foot on the floor, the fixed jaw, the two pivot cheeks 7 mm into the leg's front
+  parts.label.push(sfBox(0.04, 0.861, 0.03, 0, 0, 0.2, 'label', 0.003).geometry, sfBox(0.07, 0.02, 0.06, 0, 0, 0.2, 'label', 0.004).geometry, sfBox(0.13, 0.07, 0.045, 0, 0.86, 0.2025, 'label', 0.004).geometry);
+  for (const s of [-1, 1]) parts.label.push(sfBox(0.014, 0.06, 0.04, s * 0.0265, yp - 0.03, 0.228, 'label', 0.002).geometry);
+  // the mounting bracket: a plate 0.5 mm into the post's face, a strap from it into the fixed leg's back, the screw box, two bolts
+  parts.label.push(sfBox(0.22, 0.06, 0.01, 0, 0.77, 0.1295, 'label', 0.002).geometry, sfBox(0.06, 0.05, 0.055, 0, 0.775, 0.16, 'label', 0.003).geometry, zr(new THREE.CylinderGeometry(0.026, 0.026, 0.06, 18)).translate(0, ys, 0.16));
+  for (const x of [-0.085, 0.085]) parts.foot.push(zr(new THREE.CylinderGeometry(0.01, 0.01, 0.008, 6)).translate(x, ys, 0.137));
+  // the front leg and its jaw, built closed (jaw face on the fixed jaw's at z 0.225), then turned forward th about the pin
+  const turn = g => g.translate(0, -yp, -zp).rotateX(th).translate(0, yp, zp);
+  parts.label.push(turn(sfBox(0.04, 0.461, 0.03, 0, 0.4, zp, 'label', 0.003).geometry), turn(sfBox(0.13, 0.07, 0.045, 0, 0.86, 0.2475, 'label', 0.004).geometry));
+  parts.foot.push(new THREE.CylinderGeometry(0.009, 0.009, 0.075, 12).rotateZ(Math.PI / 2).translate(0, yp, zp));   // the pivot pin through cheeks and leg
+  // where a point of the front leg (closed y, z) ends up once turned
+  const at = (y, z) => zp + (y - yp) * Math.sin(th) + (z - zp) * Math.cos(th);
+  // the screw from the screw box through both legs, its boss against the front leg's face, the tommy bar hanging through the boss
+  const zf = at(ys, 0.255);
+  parts.foot.push(zr(new THREE.CylinderGeometry(0.011, 0.011, zf + 0.04 - 0.13, 14)).translate(0, ys, (0.13 + zf + 0.04) / 2), zr(new THREE.CylinderGeometry(0.022, 0.022, 0.04, 18)).translate(0, ys, zf + 0.018));
+  parts.foot.push(new THREE.CylinderGeometry(0.009, 0.009, 0.32, 10).translate(0, ys - 0.09, zf + 0.018), new THREE.SphereGeometry(0.015, 12, 8).translate(0, ys + 0.07, zf + 0.018), new THREE.SphereGeometry(0.015, 12, 8).translate(0, ys - 0.25, zf + 0.018));
+  // the leaf spring from the fixed leg's front (1 mm in) down to the front leg's back (1 mm in)
+  const sa = V(0, 0.74, 0.214), sc = V(0, 0.6, at(0.6, 0.225) + 0.001), su = sc.clone().sub(sa).normalize();
+  parts.foot.push(new THREE.BoxGeometry(0.03, sa.distanceTo(sc) + 0.002, 0.004).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), su)).translate((sa.x + sc.x) / 2, (sa.y + sc.y) / 2, (sa.z + sc.z) / 2));
+  // the bar: 25 mm square, 0.5 mm into each jaw face at its middle height (th 0.052 opens the jaws 25 mm there); 20 segments
+  // along it put vertices inside the 130 mm jaws (its ends are out beyond them, and the joint test samples vertices)
+  if (bar) parts.liquid.push(new THREE.BoxGeometry(0.5, 0.025, 0.026, 20, 1, 1).translate(0.1, 0.9, 0.2375));
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27593,6 +27631,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  legvise: Object.assign(mkShape('leg vise', LGV_DEF, LGV_PRESETS, LGV_TABS, legViseMesh, meshExtent(legViseMesh), legViseWords, () => false, LGV_ZONES), { view: [-55, 15] }),   // from the front side: the post hides the vise from the corners
   stocks: mkShape('village stocks', VST_DEF, VST_PRESETS, VST_TABS, stocksMesh, meshExtent(stocksMesh), stocksWords, () => false, VST_ZONES),
   leechjar: mkShape('leech jar', LCJ_DEF, LCJ_PRESETS, LCJ_TABS, leechJarMesh, meshExtent(leechJarMesh), leechJarWords, () => false, LCJ_ZONES),
   combjar: mkShape('comb jar', CDJ_DEF, CDJ_PRESETS, CDJ_TABS, combJarMesh, meshExtent(combJarMesh), combJarWords, () => false, CDJ_ZONES),
@@ -28298,7 +28337,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.stocks = 'stocks village stocks pillory medieval punishment wooden stocks leg holes head and hands village square padlock';
+TAGS.legvise = 'leg vise post vise blacksmith vise forge vise iron vise jaws screw tommy bar smithy workshop clamp';
+TAGS.stocks ='stocks village stocks pillory medieval punishment wooden stocks leg holes head and hands village square padlock';
 TAGS.leechjar ='leech jar apothecary jar ceramic urn pharmacy jar leeches medical antique victorian glazed jar with lid';
 TAGS.combjar ='comb jar disinfectant jar sterilizer jar barber jar combs in liquid blue disinfectant barber shop salon glass jar sanitizer';
 TAGS.wingback ='wingback chair wing chair reading chair armchair upholstered chair fireside chair library chair footstool ottoman open book';
@@ -28499,8 +28539,8 @@ const CATS = [
     ['potterswheel', 'Pottery wheel', 'live'], ['kiln', 'Kiln', 'live'], ['claypots', 'Clay pots', 'live'], ['wedgingtable', 'Wedging table', 'live'], ['warerack', 'Ware rack', 'live'], ['bandingwheel', 'Banding wheel', 'live'], ['slabroller', 'Slab roller', 'live']] },
   { id: 'bakery', grp: 'story', name: 'Bakery', note: 'A bread rack, a stand mixer, a dough table, a bread oven, flour sacks and a rattan proofing basket.', props: [
     ['breadrack', 'Bread rack', 'live'], ['standmixer', 'Stand mixer', 'live'], ['doughtable', 'Dough table', 'live'], ['breadoven', 'Bread oven', 'live'], ['floursacks', 'Flour sacks', 'live'], ['proofbasket', 'Proofing basket', 'live']] },
-  { id: 'forge', grp: 'story', name: 'Blacksmith forge', note: 'A forge hearth, a quench barrel, a coal bin, great bellows, a hammer stump and a swage block.', props: [
-    ['forgehearth', 'Forge hearth', 'live'], ['quenchbarrel', 'Quench barrel', 'live'], ['coalbin', 'Coal bin', 'live'], ['bellows', 'Bellows', 'live'], ['hammerstump', 'Hammer stump', 'live'], ['swageblock', 'Swage block', 'live']] },
+  { id: 'forge', grp: 'story', name: 'Blacksmith forge', note: 'A forge hearth, a quench barrel, a coal bin, great bellows, a hammer stump, a swage block and a leg vise.', props: [
+    ['forgehearth', 'Forge hearth', 'live'], ['quenchbarrel', 'Quench barrel', 'live'], ['coalbin', 'Coal bin', 'live'], ['bellows', 'Bellows', 'live'], ['hammerstump', 'Hammer stump', 'live'], ['swageblock', 'Swage block', 'live'], ['legvise', 'Leg vise', 'live']] },
   { id: 'apothecary', grp: 'story', name: 'Apothecary', note: 'A drawer cabinet, a mortar and pestle, a balance scale, medicine bottles, an alembic, a pharmacy show globe and a leech jar.', props: [
     ['apothecarycab', 'Drawer cabinet', 'live'], ['mortarpestle', 'Mortar and pestle', 'live'], ['balancescale', 'Balance scale', 'live'], ['medbottles', 'Medicine bottles', 'live'], ['alembic', 'Alembic', 'live'], ['showglobe', 'Show globe', 'live'], ['leechjar', 'Leech jar', 'live']] },
   { id: 'clockshop', grp: 'story', name: 'Clock shop', note: 'A grandfather clock, a cuckoo clock, a mantel clock, a watchmaker bench, clock gears and a brass carriage clock.', props: [
