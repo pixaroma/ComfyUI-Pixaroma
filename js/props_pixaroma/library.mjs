@@ -14456,7 +14456,7 @@ function wingbackMesh(P) {
     parts.cap.push(w.translate(s > 0 ? 0.375 : -0.335, 0, 0)); }   // the extrude spans x -0.055..0.015 after the turn: both wings at |x| 0.32..0.39
   // the loose seat cushion between the arms (1 mm into each), 5 mm into the base, its front 5 mm proud of the base's
   parts.label.push(sfBox(0.542, 0.1, 0.635, 0, 0.375, 0.0775, 'label', 0.035).geometry);
-  if (P.stool === 'yes') { parts.liquid.push(sfBox(0.55, 0.23, 0.42, 0, 0.13, 0.8, 'liquid', 0.035).geometry); for (const x of [-0.22, 0.22]) for (const z of [0.65, 0.95]) leg(x, z, 0.14, 0.035, 0.025, 'liquid'); }
+  if (P.stool === 'yes') { parts.liquid.push(sfBox(0.55, 0.23, 0.42, 0, 0.13, 0.8, 'liquid', 0.035).geometry); for (const x of [-0.22, 0.22]) for (const z of [0.65, 0.95]) leg(x, z, 0.14, 0.035, 0.025, 'foot'); }   // wooden legs = green, like the chair's
   if (P.book === 'yes') {   // an open book face down over the right arm's roll: two halves sloping down from the spine on the roll's top
     // the spine 17 mm over the roll's top so each half rests on it 2 mm in (at 0.655 they sank 17 mm), and far enough
     // forward that the book's back edge clears the wing's front by 10 mm (at z 0.12 it ran 80 mm into it; wing_book.mjs)
