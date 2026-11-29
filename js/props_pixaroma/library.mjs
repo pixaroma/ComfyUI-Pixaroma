@@ -22537,7 +22537,12 @@ function bxGlove(zone) {
     const t = sstep(0.12, 0.3, s);
     z *= 1 + 0.1 * t; x *= 1 - 0.08 * t;             // wider across the knuckles than palm-to-back
     if (x > 0) x *= 1 - 0.18 * t;                       // local +x becomes the palm (down): flatter there
-    x += 0.028 * sstep(0.2, 0.303, s) ** 2;             // the front curls down toward the palm
+    // (11-29 look pass: the pair read as two sausages) a CLOSED FIST: a knuckle hump on the back of the hand, a soft
+    // hollow across the palm where the fingers fold, and a stronger curl of the front down toward the palm
+    const kn = Math.exp(-(((s - 0.225) / 0.035) ** 2));
+    if (x < 0) x -= 0.011 * kn * Math.exp(-((z / 0.05) ** 2));
+    else x -= 0.008 * Math.exp(-(((s - 0.215) / 0.03) ** 2)) * Math.exp(-((z / 0.035) ** 2));
+    x += 0.04 * sstep(0.18, 0.303, s) ** 2;             // the front curls down toward the palm
     p.setXYZ(i, x, s, z);
   }
   const bg = tpSmooth(geo.toNonIndexed()); bg.rotateZ(-Math.PI / 2).translate(-0.17, yc, 0); add(tagMesh(bg, zone));
