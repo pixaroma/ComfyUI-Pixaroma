@@ -15070,10 +15070,13 @@ function compostBinMesh(P) {
     parts.label.push(sfBox(0.895, 0.1, 0.018, 0, yb, -0.4385, 'label', 0.002).geometry);
     for (const s of [-1, 1]) parts.label.push(sfBox(0.018, 0.1, 0.86, s * 0.4385, yb, 0, 'label', 0.002).geometry); }
   // the front: seven 108 mm boards stacked from the ground (their top level with the side slats' 0.755) in front of the
-  // front posts, trapped by a batten on each post's front
+  // front posts, trapped in a channel at each end: a spacer strip on the post's front (in line with the side slats, the
+  // boards' ends 0.5 mm off it) and a batten on the spacer, 10 mm over the boards' ends. The batten once sat on the
+  // boards only, so with the boards lifted out it hung 17 mm in front of the post (r142, cmb_batten.mjs)
   const nb = open ? 2 : 7;
   for (let k = 0; k < nb; k++) parts.label.push(sfBox(0.856, 0.108, 0.018, 0, k * 0.108, 0.4385, 'label', 0.002).geometry);
-  for (const s of [-1, 1]) parts.cap.push(sfBox(0.025, 0.8, 0.02, s * 0.3975, 0, 0.457, 'cap', 0.003).geometry);
+  for (const s of [-1, 1]) { parts.cap.push(sfBox(0.0295, 0.8, 0.02, s * 0.43275, 0, 0.457, 'cap', 0.003).geometry);
+    parts.cap.push(sfBox(0.0185, 0.8, 0.0195, s * 0.43775, 0, 0.43775, 'cap', 0.002).geometry); }
   if (P.fill !== 'empty') {   // the compost: a box 0.5 mm short of the walls (at 0.43 its faces would z-fight the posts'), its top pushed up into a soft heap with lumps; at
     // an open front it slumps down to just over the two boards left in (0.216 m); a full one heaps just over the rim
     const h = P.fill === 'half' ? 0.36 : 0.7, w = 0.429;
