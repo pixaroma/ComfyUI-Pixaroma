@@ -13074,9 +13074,10 @@ function aboardMesh(P) {
     if (P.menu !== 'no') for (let k = 0; k < 7; k++) { const w = k === 0 ? 0.3 : 0.12 + 0.28 * rnd(); bx('foot', w, k === 0 ? 0.016 : 0.009, 0.002, k === 0 ? 0 : -0.2 + w / 2 + 0.02 * rnd(), -0.15 - k * 0.095, 0.0165); }
     for (const [zn, geo] of one) { geo.rotateX(-al).translate(0, L * Math.cos(al), 0); if (back) geo.rotateY(Math.PI); parts[zn].push(geo); } }
   for (const s of [-1, 1]) parts.cap.push(new THREE.CylinderGeometry(0.008, 0.008, 0.07, 12).rotateZ(Math.PI / 2).translate(s * 0.2, L * Math.cos(al) - 0.004, 0));   // the hinges
-  // the chains between the boards' inner faces, 350 mm up
+  // the chains between the boards' inner faces, 350 mm up, on the side stiles (at x 0.25 they ended in the panel's
+  // 8 mm recess, 6 mm short of anything)
   const h = 0.35, zi = (L * Math.cos(al) - h) / Math.cos(al) * Math.sin(al);
-  for (const s of [-1, 1]) parts.cap.push(new THREE.CylinderGeometry(0.003, 0.003, 2 * zi + 0.004, 6).rotateX(Math.PI / 2).translate(s * 0.25, h, 0));
+  for (const s of [-1, 1]) parts.cap.push(new THREE.CylinderGeometry(0.003, 0.003, 2 * zi + 0.004, 6).rotateX(Math.PI / 2).translate(s * 0.2825, h, 0));
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
