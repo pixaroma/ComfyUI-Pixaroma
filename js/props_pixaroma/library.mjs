@@ -14934,6 +14934,61 @@ function campStoveMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// CABLE DRUM (REAL size, a wooden cable drum 1.0 m across, as made by cable makers (1.0-1.4 m flanges, 0.5-0.8 m barrels,
+// about 0.6 m between the flanges): each flange two crossed layers of seven 22 mm planks with an 80 mm arbor hole through
+// the middle board and a steel arbor plate round it, a 0.5 m barrel of 24 staves 0.55 m long between them, six tie bolts
+// with nuts and washers on the outside; standing on its flange rims with 24 mm cable wound full or half (the outer turns
+// as rings, the loose end leaving the wind over the front and running out across the floor, taped), or empty; or lying flat)
+const CBD_ZONES = 'Zones colours: yellow = the wooden flanges and barrel, red = the cable, green = the steel arbor plates, nuts and washers, purple = the taped cable end.';
+const CBD_DEF = { cable: 'full', pose: 'stand' };
+const CBD_PRESETS = [['Cable drum, full', {}], ['Cable drum, half used', { cable: 'half' }], ['Cable drum, empty', { cable: 'none' }], ['Cable drum lying flat', { pose: 'lie', cable: 'none' }]];
+const CBD_TABS = [{ id: 'shape', name: 'Cable drum', rows: [{ k: 'cable', l: 'Cable', type: 'choice', opts: [['full', 'Full'], ['half', 'Half used'], ['none', 'Empty']] }, { k: 'pose', l: 'Stands', type: 'choice', opts: [['stand', 'On its flanges'], ['lie', 'Lying flat']] }] }];
+const cableDrumWords = P => { const c = P.cable === 'none' ? ', empty, its slatted barrel bare' : P.cable === 'half' ? ', half used, thick electrical cable still wound on its barrel' : ', wound full of thick electrical cable';
+  return P.pose === 'lie' ? `A big wooden cable drum lying flat on one of its round plank flanges${c}.` : `A big wooden cable drum standing on its round plank flanges${c}${P.cable === 'none' ? '' : ', the loose end trailing across the floor'}.`; };
+function cableDrumMesh(P) {
+  const parts = { cap: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), lie = P.pose === 'lie';
+  const R = 0.5, W = 0.55, tp = 0.022, rb = 0.25, rcab = 0.012, fo = W / 2 + 2 * tp - 0.0005;
+  // built with its axis along x, centred on the origin, then stood on its flange rims (lifted R) or laid on the -x flange
+  const F = g => lie ? g.rotateZ(Math.PI / 2) : g.translate(0, R, 0);
+  // a plank of a flange: the strip u0..u1 of the R circle (straight sides, arc ends), the middle one with the arbor hole
+  // (the outline runs clockwise, so the hole runs counter-clockwise); no bevel: the outer boards' corners are under 90 deg
+  const plank = (u0, u1, hole) => { const s0 = Math.sqrt(R * R - u0 * u0), s1 = Math.sqrt(R * R - u1 * u1), sh = new THREE.Shape();
+    sh.moveTo(u0, -s0); sh.lineTo(u0, s0); sh.absarc(0, 0, R, Math.atan2(s0, u0), Math.atan2(s1, u1), true); sh.lineTo(u1, -s1); sh.absarc(0, 0, R, Math.atan2(-s1, u1), Math.atan2(-s0, u0), true);
+    if (hole) { const h = new THREE.Path(); h.absarc(0, 0, 0.04, 0, 2 * Math.PI, false); sh.holes.push(h); } return sh; };
+  // seven 140 mm boards 3 mm apart; the inner layer runs across (turned 90 deg), the outer one up and down, 0.5 mm into it
+  const layer = (across, x0) => { for (let k = 0; k < 7; k++) { const u0 = -0.499 + k * 0.143, e = new THREE.ExtrudeGeometry(plank(u0, u0 + 0.14, k === 3), { depth: tp, bevelEnabled: false, curveSegments: 12 });
+    if (across) e.rotateZ(Math.PI / 2); parts.label.push(F(e.rotateY(Math.PI / 2).translate(x0, 0, 0))); } };
+  for (const s of [-1, 1]) { layer(true, s > 0 ? W / 2 : -W / 2 - tp); layer(false, s > 0 ? W / 2 + tp - 0.0005 : -W / 2 - 2 * tp + 0.0005); }
+  // the barrel: 24 staves round rb, each 1 mm into both flanges
+  for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12; parts.label.push(F(sfBox(W + 0.002, 0.025, 0.0635, 0, -0.0125, 0, 'label', 0.002).geometry.rotateX(a).translate(0, (rb - 0.0125) * Math.cos(a), (rb - 0.0125) * Math.sin(a)))); }
+  // the arbor plates and the tie bolts' washers, nuts and bolt ends, 0.5 mm into the flange; none under a drum lying flat
+  for (const s of [-1, 1]) { if (lie && s < 0) continue;
+    parts.foot.push(F(new THREE.LatheGeometry([new THREE.Vector2(0.04, 0), new THREE.Vector2(0.11, 0), new THREE.Vector2(0.11, 0.006), new THREE.Vector2(0.04, 0.006), new THREE.Vector2(0.04, 0)], 40).rotateZ(-s * Math.PI / 2).translate(s * (fo - 0.0005), 0, 0)));
+    for (let k = 0; k < 6; k++) { const a = (k + 0.5) * Math.PI / 3, y = 0.19 * Math.cos(a), z = 0.19 * Math.sin(a);
+      parts.foot.push(F(new THREE.CylinderGeometry(0.022, 0.022, 0.004, 20).rotateZ(Math.PI / 2).translate(s * (fo + 0.0015), y, z)), F(new THREE.CylinderGeometry(0.0145, 0.0145, 0.012, 6).rotateZ(Math.PI / 2).translate(s * (fo + 0.009), y, z)), F(new THREE.CylinderGeometry(0.008, 0.008, 0.02, 12).rotateZ(Math.PI / 2).translate(s * (fo + 0.009), y, z))); } }
+  const rc = P.cable === 'none' ? 0 : P.cable === 'half' ? 0.35 : 0.44;
+  if (rc) {   // the wound cable: a core up to the outer turns' centres, 1 mm into both flanges, and the outer turns as rings
+    const n = Math.floor((W - 2 * rcab) / (2 * rcab)) + 1, step = (W - 2 * rcab) / (n - 1);
+    parts.cap.push(F(new THREE.CylinderGeometry(rc - rcab, rc - rcab, W + 0.002, 72).rotateZ(Math.PI / 2)));
+    for (let k = 0; k < n; k++) parts.cap.push(F(new THREE.TorusGeometry(rc - rcab, rcab, 8, 72).rotateY(Math.PI / 2).translate(-W / 2 + rcab + k * step, 0, 0)));
+    if (!lie) {   // the loose end: from the lower back up over the top in the groove between two outer turns (0.5 mm into
+      // both), off the wind 60 deg past the top along its tangent, a Bezier whose control point is ON the floor line (so it
+      // never dips under it), then out across the floor; resampled and clamped to the floor anyway; a taped end
+      const rt = rc - rcab + 0.0195, xt = -W / 2 + rcab + 15.5 * step, phi = Math.PI / 3, pts = [];
+      for (let i = 0; i <= 60; i++) { const t = -2.6 + (phi + 2.6) * i / 60; pts.push(V(xt, R + rt * Math.cos(t), rt * Math.sin(t))); }
+      const pd = pts[pts.length - 1], pc = pd.clone().addScaledVector(V(0, -Math.sin(phi), Math.cos(phi)), (pd.y - rcab) / Math.sin(phi)), pe = V(xt + 0.03, rcab, pc.z + 0.25), bz = new THREE.QuadraticBezierCurve3(pd, pc, pe);
+      for (let i = 1; i <= 30; i++) pts.push(bz.getPoint(i / 30));
+      pts.push(V(xt + 0.1, rcab, pc.z + 0.5), V(xt + 0.22, rcab, pc.z + 0.72));
+      const sp = new THREE.CatmullRomCurve3(pts).getSpacedPoints(240); for (const p of sp) p.y = Math.max(p.y, rcab);
+      parts.cap.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp), 240, rcab, 10), new THREE.SphereGeometry(rcab, 12, 8).translate(sp[0].x, sp[0].y, sp[0].z));
+      // the tape: 1.5 mm proud of the cable and lifted 1.5 mm, so it sits on the floor too
+      const e = sp[sp.length - 1], t = e.clone().sub(sp[sp.length - 4]).normalize(), tc = e.clone().addScaledVector(t, -0.02).add(V(0, 0.0015, 0));
+      parts.liquid.push(new THREE.CylinderGeometry(rcab + 0.0015, rcab + 0.0015, 0.045, 14).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), t)).translate(tc.x, tc.y, tc.z));
+    }
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27951,6 +28006,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  cabledrum: mkShape('cable drum', CBD_DEF, CBD_PRESETS, CBD_TABS, cableDrumMesh, meshExtent(cableDrumMesh), cableDrumWords, () => false, CBD_ZONES),
   campstove: mkShape('camp stove', CPS_DEF, CPS_PRESETS, CPS_TABS, campStoveMesh, meshExtent(campStoveMesh), campStoveWords, () => false, CPS_ZONES),
   washboard: mkShape('washboard', WSB_DEF, WSB_PRESETS, WSB_TABS, washboardMesh, meshExtent(washboardMesh), washboardWords, () => false, WSB_ZONES),
   divinghelmet: mkShape('diving helmet', DVH_DEF, DVH_PRESETS, DVH_TABS, divingHelmetMesh, meshExtent(divingHelmetMesh), divingHelmetWords, () => false, DVH_ZONES),
@@ -28665,7 +28721,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.campstove = 'camp stove camping stove two burner stove gas stove fuel tank pump pot camping cooking outdoor';
+TAGS.cabledrum = 'cable drum cable reel cable spool wooden spool wire spool wooden reel electrical cable industrial construction site reel table';
+TAGS.campstove ='camp stove camping stove two burner stove gas stove fuel tank pump pot camping cooking outdoor';
 TAGS.washboard ='washboard washtub wash tub laundry old fashioned galvanized tub soap suds scrubbing board vintage laundry';
 TAGS.divinghelmet ='diving helmet deep sea diver brass helmet copper helmet hard hat diver vintage diving nautical underwater porthole windows';
 TAGS.flipchart ='flip chart flipchart easel paper pad presentation board classroom office meeting markers tripod';
@@ -28748,8 +28805,8 @@ const CATS = [
     ['phone', 'Phone', 'live'], ['tablet', 'Tablet', 'live'], ['headphones', 'Headphones', 'live'], ['speaker', 'Speaker', 'live'], ['camera', 'Camera', 'live'], ['gamepad', 'Game controller', 'live'],
     ['earbuds', 'Earbuds', 'live'], ['smartwatch', 'Smartwatch', 'live'], ['drone', 'Camera drone', 'live'], ['handheld', 'Handheld console', 'live'],
     ['webcam', 'Webcam', 'live'], ['powerbank', 'Power bank', 'live'], ['usbstick', 'USB stick', 'live']] },
-  { id: 'cables', grp: 'tech', name: 'Cables & pipes', note: 'A path you shape with sliders: a cable with real plugs, or pipes with elbows, tees and valves.', props: [
-    ['cable', 'Cable', 'live'], ['pipe', 'Pipes', 'live']] },
+  { id: 'cables', grp: 'tech', name: 'Cables & pipes', note: 'A path you shape with sliders: a cable with real plugs, or pipes with elbows, tees and valves. And a wooden cable drum, full, half used or empty.', props: [
+    ['cable', 'Cable', 'live'], ['pipe', 'Pipes', 'live'], ['cabledrum', 'Cable drum', 'live']] },
   { id: 'vessels', grp: 'product', name: 'Bottles & vessels', note: 'Lathe shapes: one outline, turned round. Fast and very smooth.', props: [
     ['bottle', 'Bottle', 'live'], ['vase', 'Vase', 'live'], ['jar', 'Jar', 'live'], ['mug', 'Mug & cup', 'live'],
     ['bowl', 'Bowl', 'live'], ['chopsticks', 'Chopsticks', 'live'], ['can', 'Can', 'live'], ['candle', 'Candle', 'live'], ['matchbox', 'Matchbox', 'live'], ['candelabra', 'Candelabra', 'live'], ['teapot', 'Teapot', 'live'], ['tumbler', 'Insulated tumbler', 'live']] },
