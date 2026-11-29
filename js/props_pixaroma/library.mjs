@@ -12637,11 +12637,20 @@ function landingNetMesh(P) {
   const hAt = (x, z) => { const e = edgeD(x, z), ins = inside(x, z), lump = 0.85 + 0.15 * Math.sin(x * 31) * Math.sin(z * 27), q = ((x - cx) / ta) ** 2 + (z / tb) ** 2;
     const pile = ins ? rh + 0.019 * Math.sin(Math.min(1, e / 0.1) * Math.PI / 2) * lump : 0, heap = q < 1 ? 0.0015 + 0.05 * Math.max(0, 1 - 1.15 * q) ** 0.6 * lump : 0, over = q < 1 ? 0.0135 * Math.max(0, 1 - (e / 0.015) ** 2) : 0;
     return Math.max(pile, heap, over, 0.0015); };   // the heap's outer band lies on the ground (strand radius 1.5 mm)
-  const s2 = Math.SQRT1_2, sp = 0.028, box = out.concat([[cx - ta, 0], [cx + ta, 0], [cx, tb], [cx, -tb]]);
+  // (r113) the sweep covers the WHOLE tail ellipse: its 4 axis ends alone cut the diagonal strands short in mid-air
+  const s2 = Math.SQRT1_2, sp = 0.028, box = out.concat([...Array(24)].map((_, k) => [cx + ta * Math.cos(k * Math.PI / 12), tb * Math.sin(k * Math.PI / 12)]));
   for (const sg of [1, -1]) { const us = box.map(([x, z]) => (x + sg * z) * s2), vs = box.map(([x, z]) => (x - sg * z) * s2), u0 = Math.min(...us), u1 = Math.max(...us), v0 = Math.min(...vs), v1 = Math.max(...vs);
-    for (let u = u0 + sp / 2; u < u1; u += sp) { let run = [];
+    for (let u = u0 + sp / 2; u < u1; u += sp) { let run = [], pv = null, pA = false, pN = false;
       const flush = () => { if (run.length >= 3) parts.glass.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(run), run.length, 0.0015, 5, false)); run = []; };
-      for (let v = v0; v <= v1 + 1e-9; v += 0.01) { const x = (u + v) * s2, z = sg * (u - v) * s2; if (inside(x, z) || inTail(x, z)) run.push(V3(x, hAt(x, z), z)); else flush(); }
+      for (let v = v0; v <= v1 + 1e-9; v += 0.01) { const x = (u + v) * s2, z = sg * (u - v) * s2, cA = inside(x, z), cN = cA || inTail(x, z);
+        if (pv !== null && pA !== cA) {
+          // (r113) where a strand meets the hoop, the crossing is bisected: the strand ends exactly there at the hoop's
+          // height, or passes over its top into the tail (sampled every 10 mm, ends stopped up to 5 mm short)
+          let a = pv, b = v; for (let k = 0; k < 8; k++) { const m = (a + b) / 2; if (inside((u + m) * s2, sg * (u - m) * s2) === pA) a = m; else b = m; }
+          const m = (a + b) / 2, bp = V3((u + m) * s2, pN && cN ? 2 * rh + 0.0015 : rh, sg * (u - m) * s2);
+          if (pN) run.push(bp); if (!cN) flush(); else if (!pN) run.push(bp);
+        } else if (pN && !cN) flush();
+        if (cN) run.push(V3(x, hAt(x, z), z)); pv = v; pA = cA; pN = cN; }
       flush(); } }
   // the yoke over the hoop's join, the pole out of it, the foam grip and its end cap
   parts.cap.push(sfBox(0.07, 0.035, 0.045, Y - 0.02, 0, 0, 'cap', 0.006).geometry);
