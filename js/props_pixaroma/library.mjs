@@ -13205,8 +13205,10 @@ function hedgeShearsMesh(P) {
     // the tang, the ferrule and the handle along the kinked line, the bump stop 70 mm back
     const kink = geo => geo.rotateY(sg * ka);
     one.push(['glass', kink(sfBox(0.13, 0.003, 0.02, -0.065, yb, 0, 'glass', 0.0008).geometry)]);
-    one.push(['cap', kink(lathe([[0, 0], [0.0135, 0], [0.0135, 0.028], [0.0145, 0.03], [0.0145, 0.033], [0, 0.033]], 32).translate(-h0, ym, 0))]);
-    one.push(['label', kink(lathe([[0, 0.03], [0.015, 0.03], [0.017, 0.1], [0.0175, 0.18], [0.016, 0.26], [0.0175, 0.285], [0.017, 0.295], [0.012, 0.3], [0, 0.302]], 32).translate(-h0, ym, 0))]);
+    // the ferrule and the handle both on y 0 (on each half's own mid-plane the upper handle hung 3 mm over the floor
+    // and the shears balanced on two points; the tang's end is still 10 mm inside the ferrule)
+    one.push(['cap', kink(lathe([[0, 0], [0.0135, 0], [0.0135, 0.028], [0.0145, 0.03], [0.0145, 0.033], [0, 0.033]], 32).translate(-h0, 0, 0))]);
+    one.push(['label', kink(lathe([[0, 0.03], [0.015, 0.03], [0.017, 0.1], [0.0175, 0.18], [0.016, 0.26], [0.0175, 0.285], [0.017, 0.295], [0.012, 0.3], [0, 0.302]], 32).translate(-h0, 0, 0))]);
     one.push(['foot', kink(new THREE.CylinderGeometry(0.011, 0.011, 0.012, 20).translate(-0.07, ym, 0))]);
     one.push(['cap', kink(new THREE.CylinderGeometry(0.0025, 0.0025, 0.015, 12).translate(-0.07, ym, 0))]);   // the rivet through the stop and the tang, its heads on the stop's faces
     for (const s of [-1, 1]) one.push(['cap', kink(new THREE.CylinderGeometry(0.004, 0.004, 0.0012, 16).translate(-0.07, ym + s * 0.0066, 0))]);
