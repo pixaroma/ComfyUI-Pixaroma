@@ -13268,8 +13268,10 @@ function gdeStrip(rows, want) {
   for (const r of rows) { base.push(pos.length / 3); for (const p of r) pos.push(p.x, p.y, p.z); }
   for (let i = 0; i + 1 < rows.length; i++) { const a = rows[i], b = rows[i + 1], M = Math.max(a.length, b.length);
     for (let j = 0; j < M; j++) { const j1 = (j + 1) % M;
-      if (b.length === 1) idx.push(base[i] + j, base[i] + j1, base[i + 1]);
-      else if (a.length === 1) idx.push(base[i], base[i + 1] + j1, base[i + 1] + j);
+      // a pole fan wound LIKE the quads' first triangle (a_j, b_j, a_j1): reversed, the flip below turned the quads
+      // right and the fan wrong (a dark ring at the bottom of the hollow, r120)
+      if (b.length === 1) idx.push(base[i] + j, base[i + 1], base[i] + j1);
+      else if (a.length === 1) idx.push(base[i], base[i + 1] + j, base[i + 1] + j1);
       else idx.push(base[i] + j, base[i + 1] + j, base[i] + j1, base[i] + j1, base[i + 1] + j, base[i + 1] + j1); } }
   const P3 = k => new THREE.Vector3(pos[3 * k], pos[3 * k + 1], pos[3 * k + 2]);
   for (let t = 0; t < idx.length; t += 3) { const A = P3(idx[t]), B = P3(idx[t + 1]), C = P3(idx[t + 2]), n = B.clone().sub(A).cross(C.clone().sub(A));
