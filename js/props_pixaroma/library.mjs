@@ -15238,7 +15238,10 @@ function pullDuckMesh(P) {
   // (a 0.45 m run made the duck small in every picture)
   parts.foot.push(new THREE.TorusGeometry(0.004, 0.0012, 6, 12).rotateY(Math.PI / 2).translate(m.eye.x + 0.002, m.eye.y, 0));
   const sp = cord([m.eye.clone().add(V(0.004, 0, 0)), V(m.eye.x + 0.03, 0.025, 0.004), V(m.eye.x + 0.07, 0.0025, 0.012), V(0.18, 0.0025, -0.02), V(0.25, 0.0025, 0.012)]), e = sp[sp.length - 1];
-  parts.liquid.push(new THREE.SphereGeometry(0.012, 16, 12).translate(e.x + 0.01, 0.012, e.z));
+  // the bead sits ON the cord's end, 4 mm on along its last (level) direction, so the cord runs under and into it; set
+  // 10 mm out along x, the cord stopped beside it and its hollow end showed (r143, pld_bead.mjs)
+  const dv = e.clone().sub(sp[sp.length - 2]).setY(0).normalize();
+  parts.liquid.push(new THREE.SphereGeometry(0.012, 16, 12).translate(e.x + 0.004 * dv.x, 0.012, e.z + 0.004 * dv.z));
   if (P.train === 'yes') {   // a duckling at 0.6, 0.12 m behind, its own screw eye tied to the duck's tail on a short cord sagging to the floor
     const d = duck(0.6, -0.2); parts.foot.push(new THREE.TorusGeometry(0.0028, 0.001, 6, 12).rotateY(Math.PI / 2).translate(d.eye.x + 0.0015, d.eye.y, 0));
     cord([m.tail.clone().add(V(-0.004, 0, 0)), V((m.tail.x + d.eye.x) / 2, 0.0025, 0.006), d.eye.clone().add(V(0.003, 0, 0))]);
