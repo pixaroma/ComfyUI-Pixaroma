@@ -6552,7 +6552,9 @@ const SNKR_TABS = [{ id: 'shape', name: 'Sneaker', rows: [{ k: 'style', l: 'Styl
   srow('len', 'Length', 0.16, 0.32, 0.001), { k: 'pair', l: 'Show', type: 'choice', opts: [['one', 'One shoe'], ['two', 'A pair']] }] }];
 const sneakerWords = P => `${P.pair === 'two' ? 'A pair of' : 'A'} ${P.style === 'high' ? 'high-top' : 'low-top'} lace-up sneaker${P.pair === 'two' ? 's' : ''} with a thick rubber sole, side view${P.len < 0.23 ? ', a small kids size' : ''}.`;
 function sneakerShoe(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = P.len, k = L / 0.285, high = P.style === 'high', S = 0.028 * k, NU = 90, NV = 56;
+  // (11-29) P.skate: a skate boot's thin leather sole, 11 mm in one layer (the street boot's 28 mm midsole + outsole made
+  // the ice skates read as hiking boots); only the skates pass it
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = P.len, k = L / 0.285, high = P.style === 'high', S = (P.skate ? 0.011 : 0.028) * k, NU = 90, NV = 56;
   const env = u => Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * u - 1), 6)), 0.5);
   // a shoe pinches in at the heel (5.8 cm); a BOOT's shaft wraps the ankle in leather, about 8 cm (11-28 look pass: from
   // the toe the boot's shaft was half the foot's width)
@@ -6596,9 +6598,10 @@ function sneakerShoe(P) {
   // the insole seen through the opening
   const ins = new THREE.Shape(); ins.absellipse(X((u0 + u1) / 2), 0, L * (u1 - u0) / 2, W((u0 + u1) / 2) * 0.85, 0, Math.PI * 2, false); const ig = new THREE.ShapeGeometry(ins, 32); ig.rotateX(-Math.PI / 2); ig.translate(0, S + 0.004 * k, 0); add(tagMesh(ig, 'liquid'));
   // the sole: the foot outline + 4 mm, an outsole and a midsole
-  const outline = []; for (let i = 0; i <= 60; i++) { const u = i / 60; outline.push(new THREE.Vector2(X(u), W(u) + 0.004 * k)); } for (let i = 60; i >= 0; i--) { const u = i / 60; outline.push(new THREE.Vector2(X(u), -(W(u) + 0.004 * k))); }
+  const so = (P.skate ? 0.0008 : 0.004) * k;   // a skate's sole is trimmed flush with the leather (a 4 mm ledge read as a ski boot)
+  const outline = []; for (let i = 0; i <= 60; i++) { const u = i / 60; outline.push(new THREE.Vector2(X(u), W(u) + so)); } for (let i = 60; i >= 0; i--) { const u = i / 60; outline.push(new THREE.Vector2(X(u), -(W(u) + so))); }
   const sole = (y, d, zone) => { const e = new THREE.ExtrudeGeometry(new THREE.Shape(outline), { depth: d, bevelEnabled: true, bevelThickness: 0.0015 * k, bevelSize: 0.0015 * k, bevelSegments: 2, curveSegments: 4 }); e.rotateX(-Math.PI / 2); e.translate(0, y + 0.0015 * k, 0); add(tagMesh(e, zone)); };
-  sole(0, 0.006 * k, 'foot'); sole(0.0075 * k, S - 0.0105 * k, 'label');
+  if (P.skate) sole(0, S - 0.003 * k, 'foot'); else { sole(0, 0.006 * k, 'foot'); sole(0.0075 * k, S - 0.0105 * k, 'label'); }
   // laces across the vamp, a heel tab
   if (P.style !== 'chelsea') for (let n = 0; n < 6; n++) { const u = 0.3 + n * 0.05, w = W(u) * 0.62, lc = new THREE.BoxGeometry(0.004 * k, 0.003 * k, 2 * w); lc.translate(X(u), y0 + H(u) + 0.001 * k, 0); add(tagMesh(lc, 'cap')); }
   const tab = new THREE.BoxGeometry(0.006 * k, 0.03 * k, 0.022 * k); tab.translate(X(0.995), y0 + Hc * 0.75, 0); add(tagMesh(tab, 'cap'));
@@ -19910,7 +19913,7 @@ function wnSkate(add, x, ry, hockey) {
   else a(rwBox(0.05, 0.014, 0.09, 0, 0.046, -0.09, 'glass'));
   // the boot (11-28 look pass: an extruded side outline with flat sides read as a box): the lace-up boot builder (a
   // rounded upper, laces, a tongue, its 20 mm heel), 28 cm long, the shaft 15 % taller like a skate's, toe forward (+z)
-  const bt = sneakerShoe({ len: 0.28, style: 'laceboot', pair: 'one' }); bt.scale.y = 1.15;
+  const bt = sneakerShoe({ len: 0.28, style: 'laceboot', pair: 'one', skate: true }); bt.scale.y = 1.15;
   // a skate's boot sits LEVEL on its mounts: undo the shoe builder's toe-down tip (tipped, the heel stood 4.6 mm above
   // its mount), then the heel sinks 1.5 mm into it
   bt.rotation.z = 0;
@@ -19927,7 +19930,10 @@ function wnSkate(add, x, ry, hockey) {
   else a(rwBox(0.06, top - 0.046, 0.14, 0, 0.046, 0.05, 'glass'));
   s.rotation.y = ry; s.position.x = x; add(s);
 }
-function skatesMesh(P) { const g = new THREE.Group(), add = m => { g.add(m); return m; }, h = P.kind === 'hockey'; wnSkate(add, -0.07, 0, h); wnSkate(add, 0.08, 0.15, h); return centreGroup(new THREE.Group().add(g)); }
+// (11-29) the pair turned toes-right (+x, 10 degrees away from the camera): the default view looks from 30 degrees right
+// of the front, so this shows their SIDE a little open toward the toe. Head-on the two toe boxes read as ski boots; a
+// skate is known by its side (the long blade, the toe pick, the heel)
+function skatesMesh(P) { const g = new THREE.Group(), add = m => { g.add(m); return m; }, h = P.kind === 'hockey'; wnSkate(add, -0.07, 0, h); wnSkate(add, 0.08, 0.15, h); g.rotation.y = Math.PI / 2 + 0.17; return centreGroup(new THREE.Group().add(g)); }
 function snowboardMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, b = new THREE.BoxGeometry(1.55, 0.012, 1, 124, 1, 1), p = b.attributes.position;
   for (let k = 0; k < p.count; k++) { const x = p.getX(k), ax = Math.abs(x); let w = 0.125 + 0.025 * Math.pow(Math.min(ax, 0.6) / 0.6, 2), y = p.getY(k) + 0.006;
