@@ -14874,7 +14874,9 @@ function washboardMesh(P) {
   const wb = { label: [], glass: [] };
   for (const s of [-1, 1]) wb.label.push(sfBox(0.03, 0.6, 0.02, s * 0.14, 0, 0, 'label', 0.003).geometry);
   wb.label.push(sfBox(0.252, 0.02, 0.018, 0, 0.05, 0, 'label', 0.002).geometry, sfBox(0.252, 0.15, 0.02, 0, 0.45, 0, 'label', 0.003).geometry, sfBox(0.252, 0.382, 0.004, 0, 0.069, -0.006, 'label', 0.001).geometry);
-  const sheet = new THREE.PlaneGeometry(0.252, 0.382, 1, 76).translate(0, 0.069 + 0.191, 0), sp = sheet.attributes.position;
+  // 382 rows = 1 mm apart, exactly 10 per 10 mm ripple: 76 rows sampled the wave twice per ripple and it ALIASED, 0.7 mm
+  // deep at the bottom to 2.9 at the top (r139, wsb_ripple.mjs); locked to the wave it is 2.85 mm deep all the way up
+  const sheet = new THREE.PlaneGeometry(0.252, 0.382, 1, 382).translate(0, 0.069 + 0.191, 0), sp = sheet.attributes.position;
   for (let i = 0; i < sp.count; i++) sp.setZ(i, 0.003 * Math.sin(2 * Math.PI * (sp.getY(i) - 0.069) / 0.01));
   sheet.computeVertexNormals(); wb.glass.push(sheet);
   // in the tub: leant back th; the legs rest on their back edge 1.5 mm into the floor (4 mm up) and the stiles' outer edges
