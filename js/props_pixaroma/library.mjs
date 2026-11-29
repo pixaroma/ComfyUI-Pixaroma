@@ -14776,6 +14776,40 @@ function uncappingMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// FLIP CHART (REAL size, a classroom flip chart easel 1.85 m tall: a 0.7 x 1.0 m board 0.85 m up leaning back 10 deg, an A1
+// paper pad under a clamp bar with two knobs at its top, a pen tray with three markers along its bottom; two front legs down
+// the board's back to the floor and a rear leg from a hinge block; optionally three pages flipped over the top hanging behind)
+const FLC_ZONES = 'Zones colours: red = the easel (board, legs, hinge), yellow = the paper pad and the flipped pages, green = the clamp bar and the pen tray, purple = the markers.';
+const FLC_DEF = { pages: 'no' };
+const FLC_PRESETS = [['Flip chart', {}], ['Flip chart, pages flipped over', { pages: 'yes' }]];
+const FLC_TABS = [{ id: 'shape', name: 'Flip chart', rows: [{ k: 'pages', l: 'Pages', type: 'choice', opts: [['no', 'All on the front'], ['yes', 'Three flipped over']] }] }];
+const flipChartWords = P => `A flip chart easel: a tall tripod with a board leaning back, a big pad of paper clamped at its top${P.pages === 'yes' ? ' with a few pages flipped over the back' : ''} and a pen tray of markers along the bottom.`;
+function flipChartMesh(P) {
+  const parts = { cap: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), tilt = -0.17, yb = 0.85, zb = 0.05;
+  // everything on the board is built with the board's bottom edge on the origin, its front facing +z, then leant back and lifted
+  const T = g => g.rotateX(tilt).translate(0, yb, zb), Tp = p => p.clone().applyAxisAngle(V(1, 0, 0), tilt).add(V(0, yb, zb));
+  const tube = (a, c, r, zn) => { const d = c.clone().sub(a); parts[zn].push(new THREE.CylinderGeometry(r, r, d.length(), 12).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2)); };
+  parts.cap.push(T(sfBox(0.7, 1.0, 0.018, 0, 0, 0, 'cap', 0.004).geometry));   // the board, front face at z 9 mm
+  parts.label.push(T(sfBox(0.62, 0.86, 0.008, 0, 0.1, 0.0125, 'label', 0.001).geometry));   // the pad, 0.5 mm into the board
+  // the clamp bar across the pad's top (1 mm into it) with two knobs; the pen tray: a ledge 1 mm into the board's front, its lip, three markers lying in it
+  parts.foot.push(T(sfBox(0.68, 0.04, 0.02, 0, 0.93, 0.0255, 'foot', 0.004).geometry));
+  for (const x of [-0.25, 0.25]) parts.foot.push(T(new THREE.CylinderGeometry(0.012, 0.012, 0.016, 16).rotateX(Math.PI / 2).translate(x, 0.95, 0.042)));
+  parts.foot.push(T(sfBox(0.7, 0.012, 0.06, 0, 0, 0.038, 'foot', 0.002).geometry), T(sfBox(0.7, 0.025, 0.006, 0, 0, 0.065, 'foot', 0.002).geometry));
+  for (const [x, z] of [[-0.2, 0.03], [0.02, 0.045], [0.18, 0.03]]) parts.liquid.push(T(new THREE.CylinderGeometry(0.009, 0.009, 0.13, 14).rotateZ(Math.PI / 2).translate(x, 0.0205, z)));
+  if (P.pages === 'yes') for (let k = 0; k < 3; k++) {   // a flipped page: a half-round fold over the clamp and the sheet hanging down the board's back
+    const r = 0.026 + k * 0.004, zc = 0.004, top = 0.95 + 0.02;
+    // the fold: the TOP half of an open cylinder along x (theta 0..pi gives y >= 0 once turned), from the clamp's top over to the back
+    parts.label.push(T(new THREE.CylinderGeometry(r, r, 0.62, 16, 1, true, 0, Math.PI).rotateZ(Math.PI / 2).translate(0, top, zc)), T(sfBox(0.62, 0.45 + k * 0.05, 0.0015, 0, top - 0.45 - k * 0.05, zc - r, 'label', 0.0003).geometry));
+  }
+  // the legs: front legs along the board's side edges (1 mm into them, clear of the pages that hang behind) from its top
+  // corners to the floor; the rear leg from a bracket on the board's back below the hanging pages to the floor 0.55 m behind; rubber feet
+  const up = V(0, Math.cos(tilt), Math.sin(tilt));
+  for (const s of [-1, 1]) { const a = Tp(V(s * 0.361, 0.98, 0)), c = a.clone().addScaledVector(up, -a.y / up.y); tube(a, c, 0.012, 'cap'); parts.cap.push(new THREE.CylinderGeometry(0.016, 0.016, 0.02, 14).translate(c.x, 0.009, c.z)); }
+  const h = Tp(V(0, 0.35, -0.03)), f = V(0, 0, h.z - 0.55);
+  parts.cap.push(T(sfBox(0.06, 0.06, 0.03, 0, 0.32, -0.0235, 'cap', 0.004).geometry)); tube(h, f, 0.012, 'cap'); parts.cap.push(new THREE.CylinderGeometry(0.016, 0.016, 0.02, 14).translate(f.x, 0.009, f.z));
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27793,6 +27827,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  flipchart: mkShape('flip chart', FLC_DEF, FLC_PRESETS, FLC_TABS, flipChartMesh, meshExtent(flipChartMesh), flipChartWords, () => false, FLC_ZONES),
   uncapping: mkShape('uncapping tank', UCT_DEF, UCT_PRESETS, UCT_TABS, uncappingMesh, meshExtent(uncappingMesh), uncappingWords, () => false, UCT_ZONES),
   spiralmixer: mkShape('spiral mixer', SPM_DEF, SPM_PRESETS, SPM_TABS, spiralMixerMesh, meshExtent(spiralMixerMesh), spiralMixerWords, () => false, SPM_ZONES),
   regulator: mkShape('regulator clock', VRC_DEF, VRC_PRESETS, VRC_TABS, regulatorMesh, meshExtent(regulatorMesh), regulatorWords, () => false, VRC_ZONES),
@@ -28503,7 +28538,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.uncapping = 'uncapping tank honey tank beekeeping frames comb wax cappings honey gate bucket of honey apiary honey harvest';
+TAGS.flipchart = 'flip chart flipchart easel paper pad presentation board classroom office meeting markers tripod';
+TAGS.uncapping ='uncapping tank honey tank beekeeping frames comb wax cappings honey gate bucket of honey apiary honey harvest';
 TAGS.spiralmixer ='spiral mixer dough mixer bakery mixer commercial mixer kneading machine dough hook bowl bakery equipment';
 TAGS.regulator ='regulator clock vienna regulator wall clock pendulum clock weights antique clock wooden case glass door clockmaker';
 TAGS.overhead ='overhead projector ohp classroom projector transparency av cart school presentation lens mirror retro office';
@@ -28677,8 +28713,8 @@ const CATS = [
     ['anvil', 'Anvil', 'live'], ['well', 'Stone well', 'live'], ['handcart', 'Hand cart', 'live'], ['grindstone', 'Grindstone', 'live'], ['brazier', 'Brazier', 'live'], ['villagepump', 'Village pump', 'live'], ['stocks', 'Stocks', 'live']] },
   { id: 'market', grp: 'story', name: 'Market', note: 'A market stall with a striped awning, a crate of fruit, a hanging spring scale, a wicker basket, a sack of grain, a chalkboard A-board and a florist\'s tiered flower stand.', props: [
     ['stall', 'Market stall', 'live'], ['fruitcrate', 'Fruit crate', 'live'], ['springscale', 'Hanging scale', 'live'], ['wicker', 'Wicker basket', 'live'], ['grainsack', 'Sack of grain', 'live'], ['aboard', 'Chalkboard A-board', 'live'], ['flowerstand', 'Flower stand', 'live']] },
-  { id: 'school', grp: 'story', name: 'School', note: 'A globe, an abacus, a school desk, a lectern, a brass hand bell, a row of steel lockers and an overhead projector.', props: [
-    ['globe', 'Globe', 'live'], ['abacus', 'Abacus', 'live'], ['schooldesk', 'School desk', 'live'], ['lectern', 'Lectern', 'live'], ['handbell', 'Hand bell', 'live'], ['lockers', 'Lockers', 'live'], ['overhead', 'Overhead projector', 'live']] },
+  { id: 'school', grp: 'story', name: 'School', note: 'A globe, an abacus, a school desk, a lectern, a brass hand bell, a row of steel lockers, an overhead projector and a flip chart.', props: [
+    ['globe', 'Globe', 'live'], ['abacus', 'Abacus', 'live'], ['schooldesk', 'School desk', 'live'], ['lectern', 'Lectern', 'live'], ['handbell', 'Hand bell', 'live'], ['lockers', 'Lockers', 'live'], ['overhead', 'Overhead projector', 'live'], ['flipchart', 'Flip chart', 'live']] },
   { id: 'museum', grp: 'story', name: 'Museum', note: 'Velvet-rope stanchions, a glass display case, an amphora, a gallery bench, a sculpture on a plinth, a marble bust and a totem pole.', props: [
     ['stanchion', 'Stanchions', 'live'], ['vitrine', 'Display case', 'live'], ['amphora', 'Amphora', 'live'], ['gallerybench', 'Gallery bench', 'live'], ['sculpture', 'Sculpture', 'live'], ['bust', 'Bust', 'live'], ['totem', 'Totem pole', 'live']] },
   { id: 'apiary', grp: 'story', name: 'Beekeeping', note: 'A beehive or straw skep, a bee smoker, a honey extractor, honey jars, a hive frame of comb, a bee hotel and an uncapping tank.', props: [
