@@ -7332,6 +7332,16 @@ function tpSmooth(geo) {
   const w = new THREE.BufferGeometry(); w.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   return rkCrease(w, idx, Math.cos(40 * Math.PI / 180));
 }
+// A TILTED LEG CUT LEVEL (11-29, from the tyre swing): a tube of radius r from its top centre toward `foot`, each point of
+// its top ring carried along the leg's own direction down to the plane y = yCut, so the leg stands FLUSH on whatever is
+// under it (a foot plate, a rubber foot). A plain tilted cylinder's end dips r sin(tilt) below its end point and lifts
+// the whole prop off the floor. Open at both ends (the top goes into a joint, the bottom sits on its foot). N sides.
+function lcTube(top, foot, r, yCut, N = 20) {
+  const d = foot.clone().sub(top).normalize(), u = d.clone().cross(new THREE.Vector3(1, 0, 0)).normalize(), w = d.clone().cross(u), pos = [];
+  const ring = k => { const f = 2 * Math.PI * k / N, p = top.clone().addScaledVector(u, r * Math.cos(f)).addScaledVector(w, r * Math.sin(f)); return [p, p.clone().addScaledVector(d, (yCut - p.y) / d.y)]; };
+  for (let k = 0; k < N; k++) { const [a, c] = ring(k), [b, e] = ring(k + 1), out = a.clone().sub(top).dot(b.clone().sub(a).cross(c.clone().sub(a))) > 0; for (const q of out ? [a, b, c, b, e, c] : [a, c, b, b, c, e]) pos.push(q.x, q.y, q.z); }
+  const gm = new THREE.BufferGeometry(); gm.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); return tpSmooth(gm);
+}
 const TAPE_ZONES = 'Zones colours: blue = the case, green = the rubber grip on its sides, yellow = the steel blade and its hook, red = the lock button and the belt clip.';
 const TAPE_DEF = { size: '5', out: 0 };
 const TAPE_PRESETS = [['Tape measure', {}], ['Tape measure, pulled out', { out: 150 }], ['Small tape measure', { size: '3' }]];
@@ -15227,12 +15237,9 @@ const tyreSwingWords = P => `A playground tyre swing under a steel A-frame: ${P.
 function tyreSwingMesh(P) {
   const parts = { cap: [], glass: [], label: [], foot: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), Y0 = 2.4, up = P.hang === 'upright';
   const rod = (a, b, r, zn, seg = 16, hs = 1) => { const d = b.clone().sub(a); parts[zn].push(new THREE.CylinderGeometry(r, r, d.length(), seg, hs).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)); };
-  // a leg CUT LEVEL at yCut so it stands flush on its foot plate: its top ring at `top`, each ring point carried along the
-  // leg's own direction down to the cut plane (a plain cylinder's tilted end dipped r sin(tilt) = 15 mm and lifted the frame)
-  const slantTube = (top, foot, r, yCut, zn) => { const d = foot.clone().sub(top).normalize(), u = d.clone().cross(V(1, 0, 0)).normalize(), w = d.clone().cross(u), N = 20, pos = [];
-    const ring = k => { const f = 2 * Math.PI * k / N, p = top.clone().addScaledVector(u, r * Math.cos(f)).addScaledVector(w, r * Math.sin(f)); return [p, p.clone().addScaledVector(d, (yCut - p.y) / d.y)]; };
-    for (let k = 0; k < N; k++) { const [a, c] = ring(k), [b, e] = ring(k + 1), out = a.clone().sub(top).dot(b.clone().sub(a).cross(c.clone().sub(a))) > 0; for (const q of out ? [a, b, c, b, e, c] : [a, c, b, b, c, e]) pos.push(q.x, q.y, q.z); }
-    const gm = new THREE.BufferGeometry(); gm.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); parts[zn].push(tpSmooth(gm)); };
+  // a leg CUT LEVEL at yCut so it stands flush on its foot plate (lcTube; a plain cylinder's tilted end dipped r sin(tilt)
+  // = 15 mm and lifted the frame)
+  const slantTube = (top, foot, r, yCut, zn) => parts[zn].push(lcTube(top, foot, r, yCut));
   // a chain from a to b: oval links 28 mm apart, every other one turned a quarter about the chain
   const chain = (a, b) => { const d = b.clone().sub(a), L = d.length(), n = Math.max(1, Math.floor(L / 0.028)), q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize());
     for (let k = 0; k < n; k++) { const p = a.clone().addScaledVector(d, (k + 0.5) / n); parts.label.push(new THREE.TorusGeometry(0.0105, 0.0025, 6, 14).scale(1, 1.6, 1).rotateY(k % 2 ? Math.PI / 2 : 0).applyQuaternion(q).translate(p.x, p.y, p.z)); } };
