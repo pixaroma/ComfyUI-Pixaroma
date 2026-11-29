@@ -13965,13 +13965,15 @@ const punchingBagWords = P => `A ${P.bag === 'short' ? 'short ' : ''}heavy punch
 function punchingBagMesh(P) {
   const parts = { cap: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), zp = -0.35, zb = 0.36;
   const along = (geo, a, c) => geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), c.clone().sub(a).normalize())).translate((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2);
-  const bar = (a, c, w) => parts.cap.push(along(new THREE.BoxGeometry(w, c.distanceTo(a), w), a, c));   // a square tube in a plane x = 0 or z = zp (no roll)
+  // a square tube in a plane x = 0 or z = zp (no roll), each end pushed e0 / e1 further along it: a slanted square end
+  // set only 5 mm into its member left a corner standing 9-11 mm proud (punch_braces.mjs)
+  const bar = (a, c, w, e0 = 0, e1 = 0) => { const u = c.clone().sub(a).normalize(), a2 = a.clone().addScaledVector(u, -e0), c2 = c.clone().addScaledVector(u, e1); parts.cap.push(along(new THREE.BoxGeometry(w, c2.distanceTo(a2), w), a2, c2)); };
   // the stand: a U base open to the front, the post braced down to it, the arm forward with its brace
   parts.cap.push(sfBox(0.96, 0.06, 0.06, 0, 0, zp, 'cap', 0.004).geometry);
   for (const s of [-1, 1]) parts.cap.push(sfBox(0.06, 0.06, 0.95, s * 0.45, 0, zp + 0.445, 'cap', 0.004).geometry);
   parts.cap.push(sfBox(0.07, 2.12, 0.07, 0, 0.05, zp, 'cap', 0.004).geometry, sfBox(0.06, 0.06, 0.75, 0, 2.07, zp + 0.375, 'cap', 0.004).geometry);
-  bar(V(0, 1.75, zp + 0.03), V(0, 2.075, zp + 0.36), 0.04);
-  for (const s of [-1, 1]) bar(V(s * 0.03, 0.55, zp), V(s * 0.42, 0.055, zp), 0.04);
+  bar(V(0, 1.75, zp + 0.03), V(0, 2.075, zp + 0.36), 0.04, 0.02, 0.02);
+  for (const s of [-1, 1]) bar(V(s * 0.03, 0.55, zp), V(s * 0.42, 0.055, zp), 0.04, 0.02, 0.03);
   // a weight peg up and back from each back corner, a plate on it: 160 mm along, so its rim clears the floor (40 mm)
   // and the base brace beside it (at 120 mm its upper-front rim cut 9.6 mm into the brace, punch_plates.mjs)
   for (const s of [-1, 1]) { const a = V(s * 0.38, 0.03, zp - 0.02), c = V(s * 0.38, 0.2, zp - 0.19), dir = c.clone().sub(a).normalize(), pc = a.clone().addScaledVector(dir, 0.16);
