@@ -13570,6 +13570,36 @@ function curlingMesh(P) {
   if (P.two === 'yes') { one('cap', -0.165, 0.4); one('liquid', 0.165, -2.6); } else one('cap', 0, 0);
   return centreGroup(new THREE.Group().add(g));
 }
+// MEGAPHONE (REAL size, a director's megaphone 44 cm long: a horn 20 cm across at the mouth narrowing to 5 cm, a thin
+// shell with a rolled rim and a flared mouthpiece, a loop handle on riveted pads; standing on its mouth, or lying on
+// its side with the handle up, its resting angle solved so the mouth rim and the mouthpiece both touch)
+const MGP_ZONES = 'Zones colours: red = the horn, yellow = the rim and the mouthpiece, green = the handle, purple = its riveted pads.';
+const MGP_DEF = { pose: 'stand' };
+const MGP_PRESETS = [['Megaphone', {}], ['Megaphone lying down', { pose: 'lying' }]];
+const MGP_TABS = [{ id: 'shape', name: 'Megaphone', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['stand', 'Standing on its mouth'], ['lying', 'Lying on its side']] }] }];
+const megaphoneWords = P => `A director's cone megaphone with a rolled rim and a loop handle, ${P.pose === 'lying' ? 'lying on its side' : 'standing on its wide mouth'}.`;
+function megaphoneMesh(P) {
+  const parts = { cap: [], label: [], foot: [], liquid: [] }, V2 = (a, b) => new THREE.Vector2(a, b), V = (x, y, z) => new THREE.Vector3(x, y, z), Lh = 0.42, r = y => 0.1 - 0.075 * y / Lh;
+  // the horn: a 2 mm shell, the loop counter-clockwise in (r, y) so it faces out
+  parts.cap.push(new THREE.LatheGeometry([[0.1, 0], [0.025, Lh], [0.023, Lh], [0.098, 0], [0.1, 0]].map(q => V2(...q)), 72));
+  parts.label.push(new THREE.TorusGeometry(0.1, 0.006, 12, 96).rotateX(Math.PI / 2).translate(0, 0.003, 0));   // the rolled rim
+  parts.label.push(new THREE.LatheGeometry([[0.023, Lh - 0.01], [0.026, Lh - 0.01], [0.027, Lh + 0.01], [0.031, Lh + 0.02], [0.029, Lh + 0.02], [0.023, Lh + 0.006], [0.023, Lh - 0.01]].map(q => V2(...q)), 48));
+  parts.label.push(new THREE.TorusGeometry(0.03, 0.0035, 10, 48).rotateX(Math.PI / 2).translate(0, Lh + 0.02, 0));
+  // the handle on two riveted pads (its ends stop in the pads, not through the 2 mm shell)
+  const y1 = 0.24, y2 = 0.385, hc = new THREE.CatmullRomCurve3([[r(y1) + 0.002, y1, 0], [r(y1) + 0.03, y1 + 0.012, 0], [r(0.33) + 0.037, 0.31, 0], [r(y2) + 0.022, y2 - 0.012, 0], [r(y2) + 0.002, y2, 0]].map(q => V(...q)));
+  parts.foot.push(new THREE.TubeGeometry(hc, 40, 0.0065, 12, false));
+  for (const y of [y1, y2]) parts.liquid.push(new THREE.CylinderGeometry(0.012, 0.012, 0.005, 20).rotateZ(Math.PI / 2).rotateZ(Math.atan(0.075 / Lh)).translate(r(y) + 0.0015, y, 0));
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  if (P.pose === 'lying') {   // on its side, handle up; turned about z until the rim and the mouthpiece rest level
+    const pts = []; for (const z in parts) for (const geo of parts[z]) { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) pts.push(p.getX(i), p.getY(i)); }
+    const gap = f => { let a = 1e9, b = 1e9; const s = Math.sin(f), c = Math.cos(f); for (let i = 0; i < pts.length; i += 2) { const x = pts[i] * c - pts[i + 1] * s, y = pts[i] * s + pts[i + 1] * c, along = pts[i + 1]; if (along < 0.05) a = Math.min(a, y); else if (along > Lh - 0.03) b = Math.min(b, y); } return a - b; };
+    // turning past 90 degrees lowers the throat, so the gap grows with the angle (the first draft searched the wrong
+    // way and left the throat 10 cm up)
+    let lo = Math.PI / 2 - 0.4, hi = Math.PI / 2 + 0.4; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (gap(m) > 0) hi = m; else lo = m; }
+    g.rotation.z = (lo + hi) / 2;
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26587,7 +26617,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  curlingstone: mkShape('curling stone', CUS_DEF, CUS_PRESETS, CUS_TABS, curlingMesh, meshExtent(curlingMesh), curlingWords, () => false, CUS_ZONES),
+  megaphone: mkShape('megaphone', MGP_DEF, MGP_PRESETS, MGP_TABS, megaphoneMesh, meshExtent(megaphoneMesh), megaphoneWords, () => false, MGP_ZONES),
+  curlingstone: mkShape('curling stone',CUS_DEF, CUS_PRESETS, CUS_TABS, curlingMesh, meshExtent(curlingMesh), curlingWords, () => false, CUS_ZONES),
   banjo: Object.assign(mkShape('banjo',BNJ_DEF, BNJ_PRESETS, BNJ_TABS, banjoMesh, meshExtent(banjoMesh), banjoWords, () => false, BNJ_ZONES), { view: [25, 50] }),
   swageblock: mkShape('swage block',SWB_DEF, SWB_PRESETS, SWB_TABS, swageBlockMesh, meshExtent(swageBlockMesh), swageBlockWords, () => false, SWB_ZONES),
   beehotel: mkShape('bee hotel',BHT_DEF, BHT_PRESETS, BHT_TABS, beeHotelMesh, meshExtent(beeHotelMesh), beeHotelWords, () => false, BHT_ZONES),
@@ -27240,6 +27271,7 @@ TAGS.beehotel = 'bee hotel insect hotel bug hotel solitary bee house mason bee b
 TAGS.swageblock = 'swage block blacksmith block cast iron forge anvil tool smithy metalwork holes grooves stand';
 TAGS.banjo = 'banjo five string banjo tenor banjo bluegrass folk country music instrument strings resonator';
 TAGS.curlingstone = 'curling stone curling rock granite stone winter olympics ice sport sheet handle';
+TAGS.megaphone = 'megaphone director megaphone bullhorn cone horn hollywood film set cheerleader loudhailer';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -27395,8 +27427,8 @@ const CATS = [
     ['mixer', 'Cement mixer', 'live'], ['scaffold', 'Scaffold tower', 'live'], ['brickpallet', 'Pallet of bricks', 'live'], ['barrier', 'Concrete barrier', 'live'], ['barricade', 'Road barricade', 'live'], ['hardhat', 'Hard hat', 'live']] },
   { id: 'rail', grp: 'story', name: 'Railway', note: 'A steam locomotive, a section of track, a semaphore signal, a buffer stop, a platform barrow and a level crossing barrier.', props: [
     ['loco', 'Steam locomotive', 'live'], ['track', 'Railway track', 'live'], ['semaphore', 'Semaphore signal', 'live'], ['bufferstop', 'Buffer stop', 'live'], ['platbarrow', 'Platform barrow', 'live'], ['crossbarrier', 'Crossing barrier', 'live']] },
-  { id: 'cinema', grp: 'story', name: 'Film set', note: 'A clapperboard, a director\'s chair, a vintage film camera on a tripod, a fresnel spotlight, a box of popcorn and a 35 mm film reel.', props: [
-    ['clapper', 'Clapperboard', 'live'], ['dirchair', 'Director\'s chair', 'live'], ['filmcamera', 'Film camera', 'live'], ['spotlight', 'Spotlight', 'live'], ['popcorn', 'Popcorn', 'live'], ['filmreel', 'Film reel', 'live']] },
+  { id: 'cinema', grp: 'story', name: 'Film set', note: 'A clapperboard, a director\'s chair, a vintage film camera on a tripod, a fresnel spotlight, a box of popcorn, a 35 mm film reel and a director\'s megaphone.', props: [
+    ['clapper', 'Clapperboard', 'live'], ['dirchair', 'Director\'s chair', 'live'], ['filmcamera', 'Film camera', 'live'], ['spotlight', 'Spotlight', 'live'], ['popcorn', 'Popcorn', 'live'], ['filmreel', 'Film reel', 'live'], ['megaphone', 'Megaphone', 'live']] },
   { id: 'warehouse', grp: 'story', name: 'Warehouse', note: 'A sack truck, a pallet jack, cardboard boxes, boltless shelving, a 200 litre steel drum and a stack of pallets.', props: [
     ['sacktruck', 'Sack truck', 'live'], ['palletjack', 'Pallet jack', 'live'], ['cartons', 'Cardboard boxes', 'live'], ['shelving', 'Shelving', 'live'], ['steeldrum', 'Steel drum', 'live'], ['pallets', 'Pallets', 'live']] },
   { id: 'village', grp: 'story', name: 'Village & smithy', note: 'An anvil on a stump, a stone well with a winch, a hand cart, a grindstone, an iron brazier and a cast-iron village pump.', props: [
