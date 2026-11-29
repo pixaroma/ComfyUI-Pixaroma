@@ -14099,6 +14099,45 @@ function sawhorseMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// WORK LIGHT (REAL size, a site work light on a tripod, 1.86 m to the lamps: three legs from a hub 0.75 m up to rubber
+// feet on a 0.45 m circle, a brace collar with three braces, a telescoping pole with its lock, a 0.56 m T bar; one or
+// two lamp heads 220 x 180 x 100 mm, each in a U bracket on two pivot knobs, tilted 15 deg down: a glass front behind
+// a wire guard, cooling fins on the back)
+const WKL_ZONES = 'Zones colours: red = the lamp housings, blue = the lamp glass, yellow = the tripod, pole and T bar, green = the rubber feet and the knobs, purple = the wire guards and the U brackets.';
+const WKL_DEF = { heads: 'two' };
+const WKL_PRESETS = [['Twin work light on a tripod', {}], ['Single work light on a tripod', { heads: 'one' }]];
+const WKL_TABS = [{ id: 'shape', name: 'Work light', rows: [{ k: 'heads', l: 'Lamps', type: 'choice', opts: [['two', 'Two'], ['one', 'One']] }] }];
+const workLightWords = P => `A site work light on a tall telescoping tripod stand: ${P.heads === 'one' ? 'one rectangular floodlight head' : 'two rectangular floodlight heads side by side on a T bar'}, each in a U bracket tilted down, with a glass front behind a wire guard.`;
+function workLightMesh(P) {
+  const parts = { cap: [], glass: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), yb = 1.75, yp = 1.86, tilt = 0.26;
+  const tube = (a, c, r, zn) => { const d = c.clone().sub(a); parts[zn].push(new THREE.CylinderGeometry(r, r, d.length(), 12).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2)); };
+  const X = g => g.rotateZ(Math.PI / 2);
+  // the tripod: hub, legs to rubber feet, the brace collar with a brace to each leg's middle
+  parts.label.push(new THREE.CylinderGeometry(0.026, 0.026, 0.05, 20).translate(0, 0.75, 0), new THREE.CylinderGeometry(0.022, 0.022, 0.04, 20).translate(0, 0.45, 0));
+  for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3, c = Math.cos(a), s = Math.sin(a), hub = V(0.02 * c, 0.75, 0.02 * s), ft = V(0.45 * c, 0.016, 0.45 * s);
+    tube(hub, ft, 0.011, 'label'); parts.foot.push(new THREE.SphereGeometry(0.016, 14, 10).translate(ft.x, ft.y, ft.z)); tube(V(0.02 * c, 0.45, 0.02 * s), hub.clone().lerp(ft, 0.5), 0.006, 'label'); }
+  // the pole: the lower tube, its lock collar and knob, the upper tube up into the T bar; the bar with its tee and end caps
+  parts.label.push(new THREE.CylinderGeometry(0.016, 0.016, 0.85, 16).translate(0, 0.825, 0), new THREE.CylinderGeometry(0.012, 0.012, yb + 0.012 - 1.2, 14).translate(0, (yb + 0.012 + 1.2) / 2, 0));
+  parts.foot.push(new THREE.CylinderGeometry(0.02, 0.02, 0.03, 16).translate(0, 1.235, 0), X(new THREE.CylinderGeometry(0.006, 0.006, 0.03, 10)).translate(0.032, 1.235, 0), X(new THREE.CylinderGeometry(0.012, 0.012, 0.012, 14)).translate(0.05, 1.235, 0));
+  const bl = P.heads === 'one' ? 0.3 : 0.56;   // one lamp sits on a short bar
+  parts.label.push(X(new THREE.CylinderGeometry(0.012, 0.012, bl, 14)).translate(0, yb, 0), new THREE.SphereGeometry(0.018, 14, 10).translate(0, yb, 0));
+  for (const s of [-1, 1]) parts.label.push(new THREE.SphereGeometry(0.013, 12, 8).translate(s * bl / 2, yb, 0));
+  for (const xh of P.heads === 'one' ? [0] : [-0.17, 0.17]) {
+    // the U bracket: a plate 4 mm into the bar, the bottom bar, two arms up to the pivots; a knob through each arm into the head
+    parts.liquid.push(sfBox(0.03, 0.006, 0.03, xh, yb + 0.008, 0, 'liquid', 0.001).geometry, sfBox(0.25, 0.006, 0.02, xh, yb + 0.012, 0, 'liquid', 0.001).geometry);
+    for (const s of [-1, 1]) { parts.liquid.push(sfBox(0.006, yp - yb - 0.005, 0.02, xh + s * 0.122, yb + 0.015, 0, 'liquid', 0.001).geometry);
+      parts.foot.push(X(new THREE.CylinderGeometry(0.006, 0.006, 0.03, 10)).translate(xh + s * 0.12, yp, 0), X(new THREE.CylinderGeometry(0.014, 0.014, 0.012, 16)).translate(xh + s * 0.14, yp, 0)); }
+    // the head, built facing +z round its pivot, then tilted down: housing, fins, glass, the guard (two rods 1 mm into the housing, four bars across them)
+    const H = g => g.rotateX(tilt).translate(xh, yp, 0);
+    parts.cap.push(H(sfBox(0.22, 0.18, 0.10, 0, -0.09, 0, 'cap', 0.01).geometry));
+    for (let k = 0; k < 5; k++) parts.cap.push(H(sfBox(0.2, 0.008, 0.017, 0, -0.064 + k * 0.03, -0.057, 'cap', 0.002).geometry));
+    parts.glass.push(H(sfBox(0.19, 0.15, 0.004, 0, -0.075, 0.05, 'glass', 0.001).geometry));
+    for (const y of [-0.08, 0.08]) parts.liquid.push(H(X(new THREE.CylinderGeometry(0.003, 0.003, 0.2, 8)).translate(0, y, 0.052)));
+    for (const x of [-0.075, -0.025, 0.025, 0.075]) parts.liquid.push(H(new THREE.CylinderGeometry(0.002, 0.002, 0.166, 8).translate(x, 0, 0.055)));
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27116,6 +27155,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  worklight: mkShape('work light', WKL_DEF, WKL_PRESETS, WKL_TABS, workLightMesh, meshExtent(workLightMesh), workLightWords, () => false, WKL_ZONES),
   sawhorse: mkShape('sawhorse', SAW_DEF, SAW_PRESETS, SAW_TABS, sawhorseMesh, meshExtent(sawhorseMesh), sawhorseWords, () => false, SAW_ZONES),
   trafficcone: mkShape('traffic cone', TCN_DEF, TCN_PRESETS, TCN_TABS, trafficConeMesh, meshExtent(trafficConeMesh), trafficConeWords, () => false, TCN_ZONES),
   retortstand: mkShape('retort stand', RTS_DEF, RTS_PRESETS, RTS_TABS, retortStandMesh, meshExtent(retortStandMesh), retortStandWords, () => false, RTS_ZONES),
@@ -27801,6 +27841,7 @@ TAGS.fireaxe = 'fire axe firefighter axe pick head axe hatchet emergency fireman
 TAGS.retortstand = 'retort stand lab stand ring stand clamp boss head burette titration round bottom flask conical flask chemistry laboratory';
 TAGS.trafficcone = 'traffic cone road cone safety cone pylon witch hat orange cone construction roadworks reflective band stack';
 TAGS.sawhorse = 'sawhorse saw horse trestle sawbuck carpentry workshop plank 2x4 woodwork construction support';
+TAGS.worklight = 'work light site light floodlight flood light halogen led tripod lamp stand construction lighting twin head';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -27952,8 +27993,8 @@ const CATS = [
     ['swingset', 'Swing set', 'live'], ['slide', 'Slide', 'live'], ['seesaw', 'Seesaw', 'live'], ['sandbox', 'Sandbox', 'live'], ['springrider', 'Spring rider', 'live'], ['spinner', 'Roundabout', 'live'], ['monkeybars', 'Monkey bars', 'live']] },
   { id: 'beach', grp: 'story', name: 'Beach', note: 'A beach parasol in the sand, a striped deck chair, a surfboard, a sandcastle with a bucket and spade, and a lifeguard chair.', props: [
     ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live'], ['coral', 'Coral', 'live'], ['crab', 'Crab', 'live'], ['lobster', 'Lobster', 'live'], ['driftwood', 'Driftwood', 'live'], ['whale', 'Whale', 'live'], ['shark', 'Shark', 'live'], ['jellyfish', 'Jellyfish', 'live'], ['seahorse', 'Seahorse', 'live']] },
-  { id: 'site', grp: 'story', name: 'Construction', note: 'A cement mixer, a mobile scaffold tower, a pallet of bricks, a concrete road barrier, a striped road barricade, a hard hat, traffic cones and a sawhorse.', props: [
-    ['mixer', 'Cement mixer', 'live'], ['scaffold', 'Scaffold tower', 'live'], ['brickpallet', 'Pallet of bricks', 'live'], ['barrier', 'Concrete barrier', 'live'], ['barricade', 'Road barricade', 'live'], ['hardhat', 'Hard hat', 'live'], ['trafficcone', 'Traffic cone', 'live'], ['sawhorse', 'Sawhorse', 'live']] },
+  { id: 'site', grp: 'story', name: 'Construction', note: 'A cement mixer, a mobile scaffold tower, a pallet of bricks, a concrete road barrier, a striped road barricade, a hard hat, traffic cones, a sawhorse and a tripod work light.', props: [
+    ['mixer', 'Cement mixer', 'live'], ['scaffold', 'Scaffold tower', 'live'], ['brickpallet', 'Pallet of bricks', 'live'], ['barrier', 'Concrete barrier', 'live'], ['barricade', 'Road barricade', 'live'], ['hardhat', 'Hard hat', 'live'], ['trafficcone', 'Traffic cone', 'live'], ['sawhorse', 'Sawhorse', 'live'], ['worklight', 'Work light', 'live']] },
   { id: 'rail', grp: 'story', name: 'Railway', note: 'A steam locomotive, a section of track, a semaphore signal, a buffer stop, a platform barrow, a level crossing barrier and a pump handcar.', props: [
     ['loco', 'Steam locomotive', 'live'], ['track', 'Railway track', 'live'], ['semaphore', 'Semaphore signal', 'live'], ['bufferstop', 'Buffer stop', 'live'], ['platbarrow', 'Platform barrow', 'live'], ['crossbarrier', 'Crossing barrier', 'live'], ['handcar', 'Handcar', 'live']] },
   { id: 'cinema', grp: 'story', name: 'Film set', note: 'A clapperboard, a director\'s chair, a vintage film camera on a tripod, a fresnel spotlight, a box of popcorn, a 35 mm film reel and a director\'s megaphone.', props: [
