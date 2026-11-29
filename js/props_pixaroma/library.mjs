@@ -15057,9 +15057,12 @@ function centrifugeMesh(P) {
   // the hinge at the back: two blocks on the body with their knuckles; the lid's knuckle between them on the same axis
   const yh = H + 0.006, zh = -0.162;
   for (const s of [-1, 1]) parts.cap.push(sfBox(0.025, 0.03, 0.024, s * 0.05, H - 0.025, -0.156, 'cap', 0.003).geometry, new THREE.CylinderGeometry(0.007, 0.007, 0.025, 14).rotateZ(Math.PI / 2).translate(s * 0.05, yh, zh));
+  // the hinge PIN through all three knuckles (1 mm proud of the outer ends): the lid's knuckle stopped 2.5 mm short of the
+  // body's at each end, so an open lid hung on nothing (piece audit 11-29); the lid's knuckle now leaves 0.5 mm each side
+  parts.cap.push(new THREE.CylinderGeometry(0.0025, 0.0025, 0.127, 12).rotateZ(Math.PI / 2).translate(0, yh, zh));
   // the lid: a disc with a rounded edge on the rim, the latch tab at its front, the leaf and knuckle at its back; open =
   // turned 100 deg back about the hinge axis
-  const lid = [new THREE.LatheGeometry([V2(0.0005, 0), V2(0.15, 0), V2(0.154, 0.004), V2(0.154, 0.011), V2(0.15, 0.015), V2(0.0005, 0.015)], 72).translate(0, H - 0.0005, 0), sfBox(0.07, 0.006, 0.014, 0, H + 0.004, -0.155, 'label', 0.001).geometry, new THREE.CylinderGeometry(0.007, 0.007, 0.07, 14).rotateZ(Math.PI / 2).translate(0, yh, zh)];
+  const lid = [new THREE.LatheGeometry([V2(0.0005, 0), V2(0.15, 0), V2(0.154, 0.004), V2(0.154, 0.011), V2(0.15, 0.015), V2(0.0005, 0.015)], 72).translate(0, H - 0.0005, 0), sfBox(0.07, 0.006, 0.014, 0, H + 0.004, -0.155, 'label', 0.001).geometry, new THREE.CylinderGeometry(0.007, 0.007, 0.074, 14).rotateZ(Math.PI / 2).translate(0, yh, zh)];
   const latch = sfBox(0.04, 0.01, 0.03, 0, H + 0.0135, 0.156, 'foot', 0.003).geometry, hinge = gm => open ? gm.translate(0, -yh, -zh).rotateX(-100 * Math.PI / 180).translate(0, yh, zh) : gm;
   for (const gm of lid) parts.label.push(hinge(gm)); parts.foot.push(hinge(latch));
   // the rotor on its spindle (bottom 15 mm over the chamber floor): a lathe, wide at the bottom, its 51 deg side rising to a
