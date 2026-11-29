@@ -13317,6 +13317,42 @@ function geodeMesh(P) {
   }
   return centreGroup(new THREE.Group().add(g));
 }
+// CAIRN (a stack of smooth flat river stones, 30 cm across at the bottom, each smaller one balanced on the one below;
+// each stone is SET DOWN by measurement: rays from its underside onto the stone below and from that stone's top up
+// onto it, the largest gap decides the drop, then 0.5 mm into it, so every stone really touches and none floats)
+const CRN_ZONES = 'Zones colours: one per stone from the bottom up: green, yellow, blue, red, purple, then round again.';
+const CRN_DEF = { n: 6, seed: 4 };
+const CRN_PRESETS = [['Stone cairn', {}], ['Small cairn', { n: 4, seed: 9 }], ['Tall cairn', { n: 8, seed: 2 }]];
+const CRN_TABS = [{ id: 'shape', name: 'Cairn', rows: [srow('n', 'Stones', 3, 8, 1, { int: true }), srow('seed', 'Stack', 1, 20, 1, { int: true })] }];
+const cairnWords = P => `A cairn of ${Math.round(P.n)} smooth flat stones balanced one on another, the biggest at the bottom.`;
+function cairnMesh(P) {
+  const n = Math.max(3, Math.round(P.n)), rnd = rng(Math.round(P.seed) * 13 + 5), V = (x, y, z) => new THREE.Vector3(x, y, z), Z = ['foot', 'label', 'glass', 'cap', 'liquid'];
+  const g = new THREE.Group(), ray = new THREE.Raycaster(), stones = [], v = V(0, 0, 0);
+  let cx = 0, cz = 0;
+  for (let k = 0; k < n; k++) {
+    const f = k / (n - 1), a = 0.15 * (1 - 0.62 * f) * (0.9 + 0.2 * rnd()), c = a * (0.72 + 0.2 * rnd()), b = a * (0.3 + 0.14 * rnd());
+    const w = Array.from({ length: 5 }, () => [V(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(), 1.5 + 2 * rnd(), 6.283 * rnd()]);
+    const geo = new THREE.SphereGeometry(1, 40, 20), p = geo.attributes.position, yb = -0.72 * b, sb = 0.03 * b;
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const r = 1 + 0.09 / Math.sqrt(5) * w.reduce((s, [u, fq, ph]) => s + Math.sin(fq * v.dot(u) + ph), 0);
+      let y = v.y * r * b; if (k === 0 && y < yb) y = yb - sb * (1 - Math.exp((y - yb) / sb));   // the bottom stone's flattened base
+      p.setXYZ(i, v.x * r * a, y, v.z * r * c); }
+    cx += (rnd() - 0.5) * 0.02; cz += (rnd() - 0.5) * 0.02;
+    geo.rotateX((rnd() - 0.5) * 0.12).rotateZ((rnd() - 0.5) * 0.12).rotateY(6.283 * rnd()).translate(cx, 0, cz);
+    const m = new THREE.Mesh(geo);
+    if (k > 0) { const below = stones[k - 1], bp = below.geometry.attributes.position; let lift = -1e9;
+      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); ray.set(V(v.x, 10, v.z), V(0, -1, 0)); const h = ray.intersectObject(below, false)[0]; if (h) lift = Math.max(lift, h.point.y - v.y); }
+      for (let i = 0; i < bp.count; i++) { v.fromBufferAttribute(bp, i); ray.set(V(v.x, -10, v.z), V(0, 1, 0)); const h = ray.intersectObject(m, false)[0]; if (h) lift = Math.max(lift, v.y - h.point.y); }
+      geo.translate(0, lift - 0.0005, 0); }
+    // normals averaged over vertices at one spot: a SphereGeometry repeats its seam column and its poles, so the plain
+    // normals drew a crease down every stone (seen on the sheet)
+    geo.computeVertexNormals(); const nm = geo.attributes.normal, at = new Map();
+    for (let i = 0; i < p.count; i++) { const key = `${Math.round(p.getX(i) * 1e6)},${Math.round(p.getY(i) * 1e6)},${Math.round(p.getZ(i) * 1e6)}`; (at.get(key) || at.set(key, []).get(key)).push(i); }
+    for (const ids of at.values()) if (ids.length > 1) { const s = V(0, 0, 0); for (const i of ids) s.add(v.fromBufferAttribute(nm, i)); s.normalize(); for (const i of ids) nm.setXYZ(i, s.x, s.y, s.z); }
+    stones.push(m);
+    g.add(tagMesh(geo, Z[k % 5]));
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26334,7 +26370,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  geode: Object.assign(mkShape('geode', GDE_DEF, GDE_PRESETS, GDE_TABS, geodeMesh, meshExtent(geodeMesh), geodeWords, () => false, GDE_ZONES), { view: [30, 50] }),
+  cairn: mkShape('cairn', CRN_DEF, CRN_PRESETS, CRN_TABS, cairnMesh, meshExtent(cairnMesh), cairnWords, () => false, CRN_ZONES),
+  geode: Object.assign(mkShape('geode',GDE_DEF, GDE_PRESETS, GDE_TABS, geodeMesh, meshExtent(geodeMesh), geodeWords, () => false, GDE_ZONES), { view: [30, 50] }),
   stackrings: mkShape('stacking rings',STK_DEF, STK_PRESETS, STK_TABS, stackRingsMesh, meshExtent(stackRingsMesh), stackRingsWords, () => false, STK_ZONES),
   hedgeshears: Object.assign(mkShape('hedge shears',HSH_DEF, HSH_PRESETS, HSH_TABS, hedgeShearsMesh, meshExtent(hedgeShearsMesh), hedgeShearsWords, () => false, HSH_ZONES), { view: [30, 45] }),
   villagepump: mkShape('village pump',VPM_DEF, VPM_PRESETS, VPM_TABS, villagePumpMesh, meshExtent(villagePumpMesh), villagePumpWords, () => false, VPM_ZONES),
@@ -26975,6 +27012,7 @@ TAGS.villagepump = 'village pump parish pump water pump hand pump cast iron pump
 TAGS.hedgeshears = 'hedge shears garden shears hedge clippers topiary shears pruning gardening tool blades';
 TAGS.stackrings = 'stacking rings stacking toy ring stacker baby toy rainbow rings peg toy wooden toy nursery toddler';
 TAGS.geode = 'geode split geode quartz geode amethyst geode crystal cave druse agate mineral specimen rock crystals';
+TAGS.cairn = 'cairn stone stack stacked stones balanced rocks rock stack zen stones pebbles trail marker river stones';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -27060,7 +27098,7 @@ const CATS = [
     ['ringlight', 'Ring light', 'live'], ['cstand', 'C-stand', 'live'], ['reflector', 'Reflector', 'live'], ['ledpanel', 'LED panel light', 'live'], ['sandbag', 'Sandbag', 'live']] },
   { id: 'nature', grp: 'nature', name: 'Rocks & nature', note: 'Shapes from noise: every seed gives a new one.', props: [
     ['mushroom', 'Mushroom', 'live'], ['rock', 'Rock', 'live'], ['crystals', 'Crystals', 'test'], ['tree', 'Tree', 'live'],
-    ['shell', 'Seashell', 'live']] },
+    ['shell', 'Seashell', 'live'], ['cairn', 'Stone cairn', 'live']] },
   { id: 'plants', grp: 'nature', name: 'Plants in pots', note: 'A plant grown from rules (ribs, spines, leaves in a spiral) in a pot built like the vessels.', props: [
     ['cactus', 'Cactus', 'live'], ['aloe', 'Aloe vera', 'live'], ['sunflower', 'Sunflower', 'live'], ['succulent', 'Succulent', 'live'], ['snake', 'Snake plant', 'live'], ['pot', 'Plant pot', 'live'], ['tulips', 'Tulips in a vase', 'live'], ['roses', 'Roses in a vase', 'live'], ['daisies', 'Daisies in a jar', 'live'], ['lilies', 'Lilies in a vase', 'live'], ['orchid', 'Orchid', 'live']] },
   { id: 'leaves', grp: 'nature', name: 'Leaves & grass', note: 'Single leaves (autumn leaves too), tropical leaves and grass, built from a bent midrib.', props: [
