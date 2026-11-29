@@ -13029,6 +13029,28 @@ function bandingWheelMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// SHOW GLOBE (the pharmacy show globe of an old apothecary window: a 240 mm glass flask, teardrop or round, on a turned
+// foot, a long neck and a ball-and-spire stopper; about 640 mm tall)
+const SGL_ZONES = 'Zones colours: blue = the glass globe, yellow = the foot, red = the stopper.';
+const SGL_DEF = { shape: 'tear' };
+const SGL_PRESETS = [['Show globe', {}], ['Round show globe', { shape: 'round' }]];
+const SGL_TABS = [{ id: 'shape', name: 'Show globe', rows: [{ k: 'shape', l: 'Globe', type: 'choice', opts: [['tear', 'Teardrop'], ['round', 'Round']] }] }];
+const showGlobeWords = P => `An antique apothecary show globe: a big ${P.shape === 'round' ? 'round' : 'teardrop'} glass flask of coloured liquid on a turned foot, with a tall spired stopper.`;
+function showGlobeMesh(P) {
+  const parts = { glass: [], label: [], cap: [] }, V2 = (a, b) => new THREE.Vector2(a, b), rx = 0.12, ry = P.shape === 'round' ? 0.12 : 0.135, cy = 0.085 + ry;
+  // the foot: a stepped disc, a waisted stem, a cup that holds the globe
+  parts.label.push(new THREE.LatheGeometry([[0, 0], [0.085, 0], [0.088, 0.006], [0.082, 0.014], [0.05, 0.02], [0.03, 0.03], [0.02, 0.05], [0.022, 0.062], [0.045, 0.075], [0.05, 0.085], [0.035, 0.09], [0, 0.09]].map(q => V2(...q)), 64));
+  // the globe: from the cup round the belly to the neck (a teardrop narrows above its middle), the neck, a lip
+  const prof = [V2(0, 0.085)];
+  for (let i = 1; i <= 48; i++) { const ph = Math.PI * i / 48, k = P.shape === 'round' ? 1 : 1 - 0.32 * sstep(0.45 * Math.PI, Math.PI, ph); let r = rx * Math.sin(ph) * k, y = cy - ry * Math.cos(ph); if (r < 0.017) r = 0.017; prof.push(V2(r, y)); }
+  const top = cy + ry; prof.push(V2(0.017, top + 0.06), V2(0.024, top + 0.062), V2(0.024, top + 0.072), V2(0, top + 0.072));
+  parts.glass.push(new THREE.LatheGeometry(prof, 64));
+  // the stopper: a ball sitting in the lip, then the spire
+  const sb = top + 0.072;
+  parts.cap.push(new THREE.LatheGeometry([[0, sb - 0.004], [0.012, sb - 0.002], [0.026, sb + 0.02], [0.022, sb + 0.04], [0.009, sb + 0.052], [0.012, sb + 0.062], [0.006, sb + 0.1], [0.004, sb + 0.16], [0, sb + 0.2]].map(q => V2(...q)), 48));
+  const g = new THREE.Group(); for (const z in parts) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26046,7 +26068,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  bandingwheel: mkShape('banding wheel', BWH_DEF, BWH_PRESETS, BWH_TABS, bandingWheelMesh, meshExtent(bandingWheelMesh), bandingWheelWords, () => false, BWH_ZONES),
+  showglobe: mkShape('show globe', SGL_DEF, SGL_PRESETS, SGL_TABS, showGlobeMesh, meshExtent(showGlobeMesh), showGlobeWords, () => false, SGL_ZONES),
+  bandingwheel: mkShape('banding wheel',BWH_DEF, BWH_PRESETS, BWH_TABS, bandingWheelMesh, meshExtent(bandingWheelMesh), bandingWheelWords, () => false, BWH_ZONES),
   hosereel: mkShape('hose reel cart',HRC_DEF, HRC_PRESETS, HRC_TABS, hoseReelMesh, meshExtent(hoseReelMesh), hoseReelWords, () => false, HRC_ZONES),
   propanecage: mkShape('propane cage',PRC_DEF, PRC_PRESETS, PRC_TABS, propaneMesh, meshExtent(propaneMesh), propaneWords, () => false, PRC_ZONES),
   newsrack: mkShape('newspaper rack',NPR_DEF, NPR_PRESETS, NPR_TABS, newsRackMesh, meshExtent(newsRackMesh), newsRackWords, () => false, NPR_ZONES),
@@ -26671,6 +26694,7 @@ TAGS.newsrack = 'newspaper rack newspapers news stand newspaper holder sticks ca
 TAGS.propanecage = 'propane cage propane tanks gas bottles gas cylinders lpg exchange cage gas station bbq tank';
 TAGS.hosereel = 'hose reel cart hose reel trolley fire hose garden hose reel drum nozzle wheels firefighting';
 TAGS.bandingwheel = 'banding wheel turntable potter pottery ceramics clay vase thrown pot sculpting decorating wheel';
+TAGS.showglobe = 'show globe pharmacy globe apothecary chemist carboy glass flask potion victorian shop window';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26868,8 +26892,8 @@ const CATS = [
     ['breadrack', 'Bread rack', 'live'], ['standmixer', 'Stand mixer', 'live'], ['doughtable', 'Dough table', 'live'], ['breadoven', 'Bread oven', 'live'], ['floursacks', 'Flour sacks', 'live'], ['proofbasket', 'Proofing basket', 'live']] },
   { id: 'forge', grp: 'story', name: 'Blacksmith forge', note: 'A forge hearth, a quench barrel, a coal bin, great bellows and a hammer stump.', props: [
     ['forgehearth', 'Forge hearth', 'live'], ['quenchbarrel', 'Quench barrel', 'live'], ['coalbin', 'Coal bin', 'live'], ['bellows', 'Bellows', 'live'], ['hammerstump', 'Hammer stump', 'live']] },
-  { id: 'apothecary', grp: 'story', name: 'Apothecary', note: 'A drawer cabinet, a mortar and pestle, a balance scale, medicine bottles and an alembic.', props: [
-    ['apothecarycab', 'Drawer cabinet', 'live'], ['mortarpestle', 'Mortar and pestle', 'live'], ['balancescale', 'Balance scale', 'live'], ['medbottles', 'Medicine bottles', 'live'], ['alembic', 'Alembic', 'live']] },
+  { id: 'apothecary', grp: 'story', name: 'Apothecary', note: 'A drawer cabinet, a mortar and pestle, a balance scale, medicine bottles, an alembic and a pharmacy show globe.', props: [
+    ['apothecarycab', 'Drawer cabinet', 'live'], ['mortarpestle', 'Mortar and pestle', 'live'], ['balancescale', 'Balance scale', 'live'], ['medbottles', 'Medicine bottles', 'live'], ['alembic', 'Alembic', 'live'], ['showglobe', 'Show globe', 'live']] },
   { id: 'clockshop', grp: 'story', name: 'Clock shop', note: 'A grandfather clock, a cuckoo clock, a mantel clock, a watchmaker bench and clock gears.', props: [
     ['grandfatherclock', 'Grandfather clock', 'live'], ['cuckooclock', 'Cuckoo clock', 'live'], ['mantelclock', 'Mantel clock', 'live'], ['watchbench', 'Watchmaker bench', 'live'], ['clockgears', 'Clock gears', 'live']] },
   { id: 'toys', grp: 'story', name: 'Toys & sport', note: 'Balls with real seams, weights, a skateboard and wooden toy blocks.', props: [
