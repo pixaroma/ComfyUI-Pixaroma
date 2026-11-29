@@ -13492,6 +13492,59 @@ function swageBlockMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// BANJO (REAL size, a resonator banjo lying on its back: a 28 cm drum head in a tension hoop with 22 brackets on a
+// wooden rim and flange over a turned resonator; a tapered D-section neck with frets at equal-temperament spacing
+// (scale 667 mm 5-string, 575 mm tenor), a nut, a tilted-back headstock with tuners, the fifth-string peg at the 5th
+// fret; a tailpiece and a bridge, strings tailpiece -> bridge -> nut -> posts. It rests flat on the resonator's back,
+// the neck held out over the table as a real one lies)
+const BNJ_ZONES = 'Zones colours: yellow = the wood (resonator, rim, neck, headstock), green = the drum head and the nut, red = the metal (hoop, brackets, flange, frets, tailpiece, tuners), blue = the strings, purple = the bridge.';
+const BNJ_DEF = { kind: 'five' };
+const BNJ_PRESETS = [['5-string banjo', {}], ['Tenor banjo', { kind: 'tenor' }]];
+const BNJ_TABS = [{ id: 'shape', name: 'Banjo', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['five', '5-string'], ['tenor', 'Tenor (4 strings)']] }] }];
+const banjoWords = P => `A ${P.kind === 'tenor' ? 'four-string tenor' : 'five-string'} resonator banjo lying on its back: a round drum head in a metal hoop with brackets, a long fretted neck${P.kind === 'tenor' ? '' : ' with the fifth-string peg'}, a bridge and a tailpiece.`;
+function banjoMesh(P) {
+  const parts = { label: [], foot: [], cap: [], glass: [], liquid: [] }, V2 = (a, b) => new THREE.Vector2(a, b), V = (x, y, z) => new THREE.Vector3(x, y, z), five = P.kind !== 'tenor';
+  const rod = (a, b, r, zn, n = 6) => { const d = b.clone().sub(a); parts[zn].push(new THREE.CylinderGeometry(r, r, d.length(), n).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)); };
+  const lathe = (pts, n = 72) => new THREE.LatheGeometry(pts.map(q => V2(...q)), n);
+  // the pot: resonator, flange, rim, head, hoop, brackets
+  parts.label.push(lathe([[0, 0], [0.15, 0], [0.158, 0.004], [0.164, 0.015], [0.166, 0.035], [0.165, 0.05], [0.14, 0.052], [0, 0.052]]));
+  parts.cap.push(lathe([[0.141, 0.05], [0.162, 0.05], [0.162, 0.056], [0.141, 0.056], [0.141, 0.05]]));
+  parts.label.push(new THREE.CylinderGeometry(0.142, 0.142, 0.056, 72).translate(0, 0.078, 0));
+  parts.foot.push(new THREE.CylinderGeometry(0.138, 0.138, 0.002, 72).translate(0, 0.106, 0));
+  parts.cap.push(new THREE.TorusGeometry(0.1405, 0.0035, 10, 96).rotateX(Math.PI / 2).translate(0, 0.1075, 0));
+  for (let k = 0; k < 24; k++) { const a = 2 * Math.PI * k / 24; if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.2) continue;   // none where the neck joins
+    for (const geo of [sfBox(0.005, 0.047, 0.007, 0.1455, 0.055, 0, 'cap', 0.001).geometry, sfBox(0.009, 0.004, 0.007, 0.1425, 0.1035, 0, 'cap', 0.001).geometry]) parts.cap.push(geo.rotateY(-a)); }
+  // the neck: a D section extruded along x, tapered 42 -> 32 mm, its top 4.5 mm over the head
+  const sc = five ? 0.667 : 0.575, nf = five ? 22 : 19, xb = -0.03, xn = xb + sc, x0 = 0.12, L = xn - x0, yN = 0.1115, wd = t => 0.042 - 0.01 * t;
+  const sec = new THREE.Shape([V2(-0.5, 0), ...Array.from({ length: 17 }, (_, i) => { const a = Math.PI * i / 16; return V2(0.5 * Math.cos(a), -0.02 * Math.sin(a)); })]);
+  const neck = new THREE.ExtrudeGeometry(sec, { depth: L, bevelEnabled: false, curveSegments: 16 }).rotateY(Math.PI / 2), np = neck.attributes.position;
+  for (let i = 0; i < np.count; i++) np.setZ(i, np.getZ(i) * wd(np.getX(i) / L));
+  neck.computeVertexNormals(); parts.label.push(neck.translate(x0, yN, 0));
+  for (let n = 1; n <= nf; n++) { const x = xn - sc * (1 - Math.pow(2, -n / 12)); parts.cap.push(sfBox(0.0018, 0.0013, wd((x - x0) / L) - 0.002, x, yN - 0.0002, 0, 'cap', 0.0004).geometry); }   // frets
+  parts.foot.push(sfBox(0.004, 0.0035, wd(1), xn, yN - 0.0005, 0, 'foot', 0.0006).geometry);   // the nut
+  // the headstock, tilted back 0.12 about the nut, its tuner posts on top and buttons out the sides
+  const tilt = gq => gq.rotateZ(-0.12).translate(xn + 0.002, yN, 0), posts = [];
+  parts.label.push(tilt(sfBox(0.17, 0.016, 0.072, 0.085, -0.016, 0, 'label', 0.004).geometry));
+  const nt = five ? 4 : 4;
+  for (let k = 0; k < nt; k++) { const lx = k < 2 ? 0.05 + 0.06 * k : 0.05 + 0.06 * (k - 2), s = k < 2 ? -1 : 1;
+    parts.cap.push(tilt(new THREE.CylinderGeometry(0.003, 0.003, 0.01, 10).translate(lx, 0.004, s * 0.02)));   // the post the string winds on
+    parts.cap.push(tilt(new THREE.CylinderGeometry(0.003, 0.003, 0.03, 10).rotateX(Math.PI / 2).translate(lx, -0.008, s * 0.045)), tilt(sfBox(0.012, 0.006, 0.014, lx, -0.011, s * 0.064, 'cap', 0.002).geometry));
+    posts.push(V(lx, 0.008, s * 0.02).applyAxisAngle(V(0, 0, 1), -0.12).add(V(xn + 0.002, yN, 0))); }
+  // the tailpiece over the head from the hoop, the bridge, the strings
+  parts.cap.push(sfBox(0.08, 0.0035, 0.036, -0.108, 0.1095, 0, 'cap', 0.001).geometry);
+  const yBr = 0.106 + 0.0127; parts.liquid.push(sfBox(0.003, 0.0132, 0.075, xb, 0.1055, 0, 'liquid', 0.0006).geometry);
+  const nS = five ? 4 : 4, zb = k => (k - (nS - 1) / 2) * 0.012, zn = k => (k - (nS - 1) / 2) * 0.0075, yNut = yN + 0.003;
+  for (let k = 0; k < nS; k++) { const tp = V(-0.075, 0.1125, zb(k) * 0.6), br = V(xb, yBr - 0.0002, zb(k)), nu = V(xn, yNut - 0.0002, zn(k));
+    rod(tp, br, 0.0004, 'glass'); rod(br, nu, 0.0004, 'glass'); rod(nu, posts[[1, 0, 2, 3][k]].clone().setY(posts[[1, 0, 2, 3][k]].y - 0.002), 0.0004, 'glass'); }
+  if (five) {   // the short fifth string: from the bridge's edge to its peg on the neck's side at the 5th fret
+    const x5 = xn - sc * (1 - Math.pow(2, -5 / 12)), w5 = wd((x5 - x0) / L), pz = -(w5 / 2);
+    parts.cap.push(new THREE.CylinderGeometry(0.003, 0.003, 0.022, 10).rotateX(Math.PI / 2).translate(x5, yN - 0.006, pz - 0.009), sfBox(0.01, 0.006, 0.012, x5, yN - 0.009, pz - 0.024, 'cap', 0.002).geometry);
+    parts.foot.push(sfBox(0.004, 0.0035, 0.004, x5, yN - 0.0005, pz + 0.004, 'foot', 0.0006).geometry);   // its little nut on the fingerboard
+    rod(V(-0.075, 0.1125, -0.024 * 0.6), V(xb, yBr - 0.0002, -0.024), 0.0004, 'glass'); rod(V(xb, yBr - 0.0002, -0.024), V(x5, yN + 0.0028, pz + 0.004), 0.0004, 'glass');
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26509,7 +26562,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  swageblock: mkShape('swage block', SWB_DEF, SWB_PRESETS, SWB_TABS, swageBlockMesh, meshExtent(swageBlockMesh), swageBlockWords, () => false, SWB_ZONES),
+  banjo: Object.assign(mkShape('banjo', BNJ_DEF, BNJ_PRESETS, BNJ_TABS, banjoMesh, meshExtent(banjoMesh), banjoWords, () => false, BNJ_ZONES), { view: [25, 50] }),
+  swageblock: mkShape('swage block',SWB_DEF, SWB_PRESETS, SWB_TABS, swageBlockMesh, meshExtent(swageBlockMesh), swageBlockWords, () => false, SWB_ZONES),
   beehotel: mkShape('bee hotel',BHT_DEF, BHT_PRESETS, BHT_TABS, beeHotelMesh, meshExtent(beeHotelMesh), beeHotelWords, () => false, BHT_ZONES),
   carriageclock: mkShape('carriage clock',CGC_DEF, CGC_PRESETS, CGC_TABS, carriageClockMesh, meshExtent(carriageClockMesh), carriageClockWords, () => false, CGC_ZONES),
   cairn: mkShape('cairn',CRN_DEF, CRN_PRESETS, CRN_TABS, cairnMesh, meshExtent(cairnMesh), cairnWords, () => false, CRN_ZONES),
@@ -27158,6 +27212,7 @@ TAGS.cairn = 'cairn stone stack stacked stones balanced rocks rock stack zen sto
 TAGS.carriageclock = 'carriage clock travel clock brass clock glass clock antique clock mantel desk clock timepiece';
 TAGS.beehotel = 'bee hotel insect hotel bug hotel solitary bee house mason bee bamboo tubes garden wildlife nesting box';
 TAGS.swageblock = 'swage block blacksmith block cast iron forge anvil tool smithy metalwork holes grooves stand';
+TAGS.banjo = 'banjo five string banjo tenor banjo bluegrass folk country music instrument strings resonator';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -27278,8 +27333,8 @@ const CATS = [
     ['boxing', 'Boxing gloves', 'live'], ['skiprope', 'Skipping rope', 'live'], ['hoop', 'Basketball hoop', 'live'], ['hockey', 'Hockey stick', 'live'], ['trophy', 'Trophy', 'live'], ['medal', 'Medal', 'live']] },
   { id: 'party', grp: 'story', name: 'Party', note: 'Balloons, party hat, bunting, a wrapped present and confetti at real sizes.', props: [
     ['balloons', 'Balloons', 'live'], ['partyhat', 'Party hat', 'live'], ['bunting', 'Bunting', 'live'], ['present', 'Present', 'live'], ['confetti', 'Confetti cannon', 'live'], ['pinata', 'Star pinata', 'live'], ['discoball', 'Disco ball', 'live'], ['partypopper', 'Party popper', 'live']] },
-  { id: 'piano', grp: 'story', name: 'Piano & strings', note: 'Upright and grand piano with 88 true keys, piano bench, violin / viola / cello with a bow, music stand, metronome.', props: [
-    ['piano', 'Piano', 'live'], ['pianobench', 'Piano bench', 'live'], ['violin', 'Violin', 'live'], ['harp', 'Harp', 'live'], ['musicstand', 'Music stand', 'live'], ['metronome', 'Metronome', 'live']] },
+  { id: 'piano', grp: 'story', name: 'Piano & strings', note: 'Upright and grand piano with 88 true keys, piano bench, violin / viola / cello with a bow, harp, music stand, metronome, banjo.', props: [
+    ['piano', 'Piano', 'live'], ['pianobench', 'Piano bench', 'live'], ['violin', 'Violin', 'live'], ['harp', 'Harp', 'live'], ['musicstand', 'Music stand', 'live'], ['metronome', 'Metronome', 'live'], ['banjo', 'Banjo', 'live']] },
   { id: 'holiday', grp: 'story', name: 'Holidays', note: 'Christmas tree, snowman, pumpkin, wreath and Easter basket at real sizes.', props: [
     ['xmastree', 'Christmas tree', 'live'], ['snowman', 'Snowman', 'live'], ['pumpkin', 'Pumpkin', 'live'], ['skull', 'Skull', 'live'], ['wreath', 'Wreath', 'live'], ['easter', 'Easter basket', 'live'], ['candycane', 'Candy cane', 'live'], ['baubles', 'Baubles', 'live'], ['gingerbread', 'Gingerbread house', 'live']] },
   { id: 'boats', grp: 'story', name: 'Boats & nautical', note: 'Rowing boat, canoe and kayak on trestles, sailing dinghy, submarine, life ring, anchor, ship wheel and a lighthouse at real sizes.', props: [
