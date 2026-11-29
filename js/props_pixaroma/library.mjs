@@ -13623,13 +13623,15 @@ function engineHoistMesh(P) {
     parts.liquid.push(new THREE.CylinderGeometry(0.035, 0.035, 0.01, 20).translate(x, 0.106, z));
     for (const s of [-1, 1]) parts.liquid.push(sfBox(0.004, 0.07, 0.05, x + s * 0.02, 0.036, z, 'liquid', 0.001).geometry);
     parts.liquid.push(new THREE.CylinderGeometry(0.006, 0.006, 0.05, 10).rotateZ(Math.PI / 2).translate(x, 0.04, z), new THREE.CylinderGeometry(0.04, 0.04, 0.03, 24).rotateZ(Math.PI / 2).translate(x, 0.04, z)); }
-  bar(V(0, yc, 0), V(0, 1.35, 0), 0.1, 'cap');   // the mast
+  // the mast stops under the boom (it ran up to 1.35 and the boom at the 1.30 pivot went through it); the cheek
+  // plates rise from its top to hold the pin, and the boom swings between them
+  bar(V(0, yc, 0), V(0, 1.23, 0), 0.1, 'cap');
   for (const s of [-1, 1]) bar(V(s * 0.352, yc + 0.02, 0.35), V(s * 0.03, 0.7, 0.02), 0.05, 'cap');   // the braces
   // the boom: pivot at the mast's top, direction up by the boom angle
   const al = P.boom === 'level' ? 0.1 : 0.38, pv = V(0, 1.3, 0), dir = V(0, Math.sin(al), Math.cos(al)), nrm = V(0, Math.cos(al), -Math.sin(al)), at = (u, h = 0) => pv.clone().addScaledVector(dir, u).addScaledVector(nrm, h);
   bar(at(-0.1), at(0.92), 0.08, 'cap'); bar(at(0.8), at(1.35), 0.064, 'cap');   // the boom and its telescoping section
   parts.cap.push(new THREE.CylinderGeometry(0.015, 0.015, 0.14, 16).rotateZ(Math.PI / 2).translate(pv.x, pv.y, pv.z));   // the pivot pin
-  for (const s of [-1, 1]) parts.cap.push(sfBox(0.008, 0.12, 0.12, s * 0.054, 1.24, 0, 'cap', 0.002).geometry);   // its cheek plates on the mast
+  for (const s of [-1, 1]) parts.cap.push(sfBox(0.008, 0.16, 0.12, s * 0.053, 1.2, 0, 'cap', 0.002).geometry);   // its cheek plates, 1 mm into the mast's sides
   // the ram: a bracket on the mast's front, the cylinder, the rod up to a lug under the boom
   const r0 = V(0, 0.55, 0.075), r1 = at(0.55, -0.055), mid = r0.clone().lerp(r1, 0.62);
   parts.label.push(sfBox(0.07, 0.06, 0.05, 0, 0.52, 0.06, 'label', 0.003).geometry);
