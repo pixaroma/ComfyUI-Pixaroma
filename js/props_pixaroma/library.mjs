@@ -15221,9 +15221,11 @@ function pullDuckMesh(P) {
     const sh = new THREE.Shape(); sh.moveTo(o[0].x, o[0].y); sh.splineThru([...o.slice(1), o[0]]);
     const T = 0.05 * s, bv = 0.008 * s, X = gm => gm.translate(x0, 0, 0);
     parts.label.push(X(new THREE.ExtrudeGeometry(sh, { depth: T - 2 * bv, bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 3, curveSegments: 6 }).translate(0, 0, -(T - 2 * bv) / 2)));
-    // a wing on each side, 1 mm into the body's flat side; the eyes: one dowel through the head, 2 mm proud each side
+    // a wing on each side, 1 mm into the body's flat side (the extrude spans -0.002 s .. 0.006 s about its start: the -z
+    // wing starts at -T/2 + 1 mm - 4 mm x s, the mirror of the +z one; at - 8 mm x s it stood 1 mm off the body, r143);
+    // the eyes: one dowel through the head, 2 mm proud each side
     const wg = new THREE.Shape(); wg.moveTo(-0.048 * s, 0.07 * s); wg.quadraticCurveTo(-0.03 * s, 0.1 * s, 0.018 * s, 0.085 * s); wg.quadraticCurveTo(0.005 * s, 0.058 * s, -0.048 * s, 0.07 * s);
-    for (const sz of [-1, 1]) parts.glass.push(X(new THREE.ExtrudeGeometry(wg, { depth: 0.004 * s, bevelEnabled: true, bevelThickness: 0.002 * s, bevelSize: 0.002 * s, bevelSegments: 2, curveSegments: 10 }).translate(0, 0, sz > 0 ? T / 2 - 0.001 : -T / 2 + 0.001 - 0.008 * s)));
+    for (const sz of [-1, 1]) parts.glass.push(X(new THREE.ExtrudeGeometry(wg, { depth: 0.004 * s, bevelEnabled: true, bevelThickness: 0.002 * s, bevelSize: 0.002 * s, bevelSegments: 2, curveSegments: 10 }).translate(0, 0, sz > 0 ? T / 2 - 0.001 : -T / 2 + 0.001 - 0.004 * s)));
     parts.foot.push(X(new THREE.CylinderGeometry(0.005 * s, 0.005 * s, T + 0.004 * s, 12).rotateX(Math.PI / 2).translate(0.85 * 0.055 * s, 0.135 * s, 0)));
     // the wheels (radius 30 mm x s, 2 mm off the body), their hub caps, the axles through the body
     const rw = 0.03 * s, zw = T / 2 + 0.002 + 0.006 * s;
