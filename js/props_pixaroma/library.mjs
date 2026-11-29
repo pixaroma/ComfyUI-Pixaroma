@@ -13223,6 +13223,33 @@ function hedgeShearsMesh(P) {
   g.rotation.z = (lo + hi) / 2;
   return centreGroup(new THREE.Group().add(g));
 }
+// STACKING RINGS (REAL size, a baby's wooden stacking toy 19 cm tall: a round base 12.7 cm across, a peg, four rings
+// 11 to 5.6 cm across and 3 cm thick, rounded, on a 2.5 mm loose fit, and a cap ball; or mid-play, the top two rings
+// and the ball on the floor beside it)
+const STK_ZONES = 'Zones colours: blue, green, yellow and red = the four rings from the bottom up, purple = the base, the peg and the top ball.';
+const STK_DEF = { play: 'stacked' };
+const STK_PRESETS = [['Stacking rings', {}], ['Stacking rings, mid-play', { play: 'play' }]];
+const STK_TABS = [{ id: 'shape', name: 'Stacking rings', rows: [{ k: 'play', l: 'Rings', type: 'choice', opts: [['stacked', 'All stacked'], ['play', 'Two off, on the floor']] }] }];
+const stackRingsWords = P => `A baby's wooden stacking ring toy, ${P.play === 'play' ? 'two rings on the peg and the other two with the top ball lying beside it' : 'four rings stacked smallest on top on a round base, a ball on top'}.`;
+function stackRingsMesh(P) {
+  const parts = { glass: [], foot: [], label: [], cap: [], liquid: [] }, V2 = (a, b) => new THREE.Vector2(a, b), t = 0.03, ri = 0.0105, yb = 0.025;
+  // a ring's section: a rounded rectangle from ri to ro, counter-clockwise in (r, y) so the lathe faces out
+  const ring = (ro) => { const rb = Math.min(t / 2, ro - ri - 0.004), rc = 0.003, pts = [], arc = (cx, cy, r, a0, a1) => { for (let k = 0; k <= 8; k++) { const a = a0 + (a1 - a0) * k / 8; pts.push(V2(cx + r * Math.cos(a), cy + r * Math.sin(a))); } };
+    arc(ro - rb, rb, rb, -Math.PI / 2, 0); arc(ro - rb, t - rb, rb, 0, Math.PI / 2); arc(ri + rc, t - rc, rc, Math.PI / 2, Math.PI); arc(ri + rc, rc, rc, Math.PI, 1.5 * Math.PI); pts.push(pts[0].clone());
+    return new THREE.LatheGeometry(pts, 64); };
+  parts.liquid.push(new THREE.LatheGeometry([[0, 0], [0.058, 0], [0.0625, 0.004], [0.0635, 0.012], [0.06, 0.019], [0.052, yb], [0, yb]].map(q => V2(...q)), 64));   // the base
+  const R = [0.055, 0.046, 0.037, 0.028], Z = ['glass', 'foot', 'label', 'cap'], play = P.play === 'play', on = play ? 2 : 4;
+  const yk = k => yb - 0.0005 + k * (t - 0.0005);   // each ring 0.5 mm down onto the one below
+  const floor = [[0.105, 0.035], [0.06, -0.1]];
+  for (let k = 0; k < 4; k++) parts[Z[k]].push(k < on ? ring(R[k]).translate(0, yk(k), 0) : ring(R[k]).translate(floor[k - 2][0], 0, floor[k - 2][1]));
+  const ptop = yk(4) + 0.01;   // the peg reaches into the ball when all four are on
+  parts.liquid.push(new THREE.LatheGeometry([[0, 0.02], [0.008, 0.02], [0.008, ptop - 0.004], [0.006, ptop - 0.0005], [0, ptop]].map(q => V2(...q)), 32));
+  // the ball sits in the top ring's hole (on its rim at r 11 mm), or on the floor
+  const rbl = 0.02, by = yk(4) + Math.sqrt(rbl * rbl - 0.011 * 0.011) - 0.0005;
+  parts.liquid.push(new THREE.SphereGeometry(rbl, 32, 20).translate(...(play ? [-0.1, rbl - 0.0003, 0.06] : [0, by, 0])));
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26240,7 +26267,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  hedgeshears: Object.assign(mkShape('hedge shears', HSH_DEF, HSH_PRESETS, HSH_TABS, hedgeShearsMesh, meshExtent(hedgeShearsMesh), hedgeShearsWords, () => false, HSH_ZONES), { view: [30, 45] }),
+  stackrings: mkShape('stacking rings', STK_DEF, STK_PRESETS, STK_TABS, stackRingsMesh, meshExtent(stackRingsMesh), stackRingsWords, () => false, STK_ZONES),
+  hedgeshears: Object.assign(mkShape('hedge shears',HSH_DEF, HSH_PRESETS, HSH_TABS, hedgeShearsMesh, meshExtent(hedgeShearsMesh), hedgeShearsWords, () => false, HSH_ZONES), { view: [30, 45] }),
   villagepump: mkShape('village pump',VPM_DEF, VPM_PRESETS, VPM_TABS, villagePumpMesh, meshExtent(villagePumpMesh), villagePumpWords, () => false, VPM_ZONES),
   spinner: mkShape('playground roundabout',PGS_DEF, PGS_PRESETS, PGS_TABS, spinnerMesh, meshExtent(spinnerMesh), spinnerWords, () => false, PGS_ZONES),
   canvasrack: mkShape('canvas rack',CRK_DEF, CRK_PRESETS, CRK_TABS, canvasRackMesh, meshExtent(canvasRackMesh), canvasRackWords, () => false, CRK_ZONES),
@@ -26877,6 +26905,7 @@ TAGS.canvasrack = 'canvas rack canvas storage painting rack stretched canvases a
 TAGS.spinner = 'playground roundabout spinner merry go round playground spinning platform park ride kids play equipment';
 TAGS.villagepump = 'village pump parish pump water pump hand pump cast iron pump old pump stone basin village square well';
 TAGS.hedgeshears = 'hedge shears garden shears hedge clippers topiary shears pruning gardening tool blades';
+TAGS.stackrings = 'stacking rings stacking toy ring stacker baby toy rainbow rings peg toy wooden toy nursery toddler';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26919,8 +26948,8 @@ const CATS = [
     ['broom', 'Broom', 'live'], ['mopbucket', 'Mop & bucket', 'live'], ['laundry', 'Laundry basket', 'live'], ['hanger', 'Coat hanger', 'live'], ['ironing', 'Ironing board', 'live'], ['vacuum', 'Vacuum cleaner', 'live'], ['sponge', 'Sponge', 'live']] },
   { id: 'pets', grp: 'home', name: 'Pets', note: 'Dog bed, cat tree, aquarium, bird cage and dog house at real sizes.', props: [
     ['dogbed', 'Dog bed', 'live'], ['cattree', 'Cat tree', 'live'], ['aquarium', 'Aquarium', 'live'], ['birdcage', 'Bird cage', 'live'], ['doghouse', 'Dog house', 'live'], ['dogbone', 'Dog bone', 'live'], ['petbowl', 'Pet bowl', 'live'], ['litterbox', 'Litter box', 'live'], ['petcarrier', 'Pet carrier', 'live']] },
-  { id: 'nursery', grp: 'home', name: 'Nursery', note: 'A crib with real slat gaps and a mobile, a coach-built pram, a wooden high chair, a rocking horse on bow rockers and a teddy bear.', props: [
-    ['crib', 'Crib', 'live'], ['pram', 'Pram', 'live'], ['highchair', 'High chair', 'live'], ['rockinghorse', 'Rocking horse', 'live'], ['teddy', 'Teddy bear', 'live']] },
+  { id: 'nursery', grp: 'home', name: 'Nursery', note: 'A crib with real slat gaps and a mobile, a coach-built pram, a wooden high chair, a rocking horse on bow rockers, a teddy bear and a stacking ring toy.', props: [
+    ['crib', 'Crib', 'live'], ['pram', 'Pram', 'live'], ['highchair', 'High chair', 'live'], ['rockinghorse', 'Rocking horse', 'live'], ['teddy', 'Teddy bear', 'live'], ['stackrings', 'Stacking rings', 'live']] },
   { id: 'desk', grp: 'home', name: 'Books & desk things', note: 'Books, notebooks, pens and the small things on a desk.', props: [
     ['book', 'Book', 'live'], ['notebook', 'Notebook', 'live'], ['pen', 'Pen & pencil', 'live'], ['pencup', 'Pencil cup', 'live'],
     ['bookends', 'Bookends', 'live'], ['magnifier', 'Magnifying glass', 'live'], ['envelope', 'Envelope', 'live'], ['sharpener', 'Pencil sharpener', 'live'], ['protractor', 'Protractor', 'live'], ['crayons', 'Crayons', 'live'], ['deskclips', 'Clips & pins', 'live'], ['calendar', 'Desk calendar', 'live'], ['glue', 'Glue', 'live']] },
