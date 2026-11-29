@@ -5130,7 +5130,10 @@ function ckslFace(prof, f, flip) { const pts = prof.slice(), l = pts.length - 1;
     const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)); }
   return g; }
 // a lathe part over the wedge only, its two cut faces closed and facing OUT of the slice (one closed mesh)
-function ckslPart(prof, zone, a0, w) { return tagMesh(tcMerge([fdLathe(prof, 40, a0, w), ckslFace(prof, a0, false), ckslFace(prof, a0 + w, true)]), zone); }
+// the profile is CLOSED here (its first point repeated at the end): an open one left the lathe without its wall at the
+// axis, a 0.4 mm slit up the slice's tip (review: 82 open edges on the sponge); ckslFace drops the repeated point
+function ckslPart(prof, zone, a0, w) { const l = prof.length - 1, pc = prof[0][0] === prof[l][0] && prof[0][1] === prof[l][1] ? prof : prof.concat([prof[0]]);
+  return tagMesh(tcMerge([fdLathe(pc, 40, a0, w), ckslFace(pc, a0, false), ckslFace(pc, a0 + w, true)]), zone); }
 // the chocolate drips on the slice's frosted back (the layer cake's drip band, over the wedge's angles only)
 function ckslDrips(Ro, yt, Hc, a0, w, seed) { const r = rng(seed), n = Math.max(2, Math.round(w * Ro / 0.024)), D = [];
   for (let i = 0; i < n; i++) D.push([a0 + w * (i + 0.2 + r() * 0.6) / n, 0.0055 + r() * 0.0035, Hc * (0.12 + r() * r() * 0.6)]);
