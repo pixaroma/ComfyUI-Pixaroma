@@ -14384,6 +14384,51 @@ function flowerStandMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// BAROGRAPH (REAL size, a drum barograph 0.34 x 0.18 m and 0.23 m tall: a wooden base 65 mm high with a chart drawer,
+// a glass case 0.32 x 0.16 x 0.17 m (wooden frame, five panes) hinged at the back, closed or opened 95 deg; inside, a
+// stack of eight aneroid capsules (52 mm across) on a plate, a rod and crank to the pen arbor on its post, a pen arm to
+// the clockwork drum (90 mm across) wrapped in a paper chart)
+const BRG_ZONES = 'Zones colours: red = the wooden base and case frame, blue = the glass panes, yellow = the paper chart, green = the brass works (capsules, post, drum, hinges), purple = the pen arm and nib.';
+// open by default: the clay picture draws glass solid, so a closed case reads as a plain box
+const BRG_DEF = { lid: 'open' };
+const BRG_PRESETS = [['Barograph', {}], ['Barograph, case closed', { lid: 'closed' }]];
+const BRG_TABS = [{ id: 'shape', name: 'Barograph', rows: [{ k: 'lid', l: 'Glass case', type: 'choice', opts: [['open', 'Open'], ['closed', 'Closed']] }] }];
+const barographWords = P => `A drum barograph in a wooden case with glass panes${P.lid === 'open' ? ', its glass lid swung open' : ''}: a stack of aneroid capsules moves a long pen arm that draws the air pressure on a paper chart wrapped round a clockwork drum, with a chart drawer in the base.`;
+function barographMesh(P) {
+  const parts = { cap: [], glass: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), V2 = (x, y) => new THREE.Vector2(x, y), yt = 0.065;
+  const tube = (a, c, r, zn) => { const d = c.clone().sub(a); parts[zn].push(new THREE.CylinderGeometry(r, r, d.length(), 8).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2)); };
+  // the base, its drawer front 1 mm into the front and a knob
+  parts.cap.push(sfBox(0.34, yt, 0.18, 0, 0, 0, 'cap', 0.006).geometry, sfBox(0.2, 0.035, 0.006, 0, 0.015, 0.092, 'cap', 0.002).geometry, new THREE.SphereGeometry(0.007, 12, 8).translate(0, 0.0325, 0.099));
+  // the case, built closed (1 mm into the base top): corner posts, bottom and top rails, five panes set in the frame's middle
+  const lid = { cap: [], glass: [] }, y0 = yt - 0.001;
+  for (const x of [-0.154, 0.154]) for (const z of [-0.074, 0.074]) lid.cap.push(sfBox(0.012, 0.17, 0.012, x, y0, z, 'cap', 0.002).geometry);
+  for (const y of [y0, y0 + 0.155]) { for (const z of [-0.074, 0.074]) lid.cap.push(sfBox(0.32, 0.015, 0.012, 0, y, z, 'cap', 0.002).geometry); for (const x of [-0.154, 0.154]) lid.cap.push(sfBox(0.012, 0.015, 0.16, x, y, 0, 'cap', 0.002).geometry); }
+  for (const z of [-0.074, 0.074]) lid.glass.push(sfBox(0.298, 0.142, 0.003, 0, y0 + 0.014, z, 'glass', 0.0005).geometry);
+  for (const x of [-0.154, 0.154]) lid.glass.push(sfBox(0.003, 0.142, 0.138, x, y0 + 0.014, 0, 'glass', 0.0005).geometry);
+  lid.glass.push(sfBox(0.298, 0.003, 0.138, 0, y0 + 0.161, 0, 'glass', 0.0005).geometry);
+  // opened: turned 95 deg up and back about the hinge line (the base's top, 10 mm in from its back), the back rail resting on the base's edge
+  const open = P.lid === 'open';
+  for (const z in lid) for (const geo of lid[z]) parts[z].push(open ? geo.translate(0, -yt, 0.08).rotateX(-1.66).translate(0, yt, -0.08) : geo);
+  for (const x of [-0.1, 0.1]) parts.foot.push(new THREE.CylinderGeometry(0.004, 0.004, 0.03, 10).rotateZ(Math.PI / 2).translate(x, yt, -0.08));   // the hinge knuckles on the hinge line
+  // the capsule stack: a plate 1 mm into the base, eight lens-shaped capsules (lathe out along the bottom, round the rim, back over the top) on necks
+  const cx = -0.09, lens = [V2(0.0005, 0), V2(0.018, 0), V2(0.026, 0.003), V2(0.018, 0.006), V2(0.0005, 0.006)];
+  parts.foot.push(sfBox(0.07, 0.007, 0.07, cx, y0, 0, 'foot', 0.002).geometry);
+  for (let k = 0; k < 8; k++) { const yk = yt + 0.0055 + k * 0.0065; parts.foot.push(new THREE.LatheGeometry(lens, 32).translate(cx, yk, 0)); if (k < 7) parts.foot.push(new THREE.CylinderGeometry(0.006, 0.006, 0.0025, 14).translate(cx, yk + 0.00675, 0)); }
+  // the rod up from the top capsule, the crank across to the arbor, the arbor through its post; a collar on the arbor's front end
+  const ya = 0.15, arb = V(-0.07, ya, -0.022);
+  tube(V(cx, yt + 0.0055 + 7 * 0.0065 + 0.004, 0), V(cx, ya, 0), 0.0015, 'foot'); tube(V(cx, ya, 0), arb, 0.0015, 'foot');
+  parts.foot.push(sfBox(0.008, ya + 0.005 - y0, 0.008, -0.07, y0, -0.045, 'foot', 0.001).geometry, new THREE.CylinderGeometry(0.003, 0.003, 0.032, 10).rotateX(Math.PI / 2).translate(-0.07, ya, -0.036), new THREE.SphereGeometry(0.0045, 10, 8).translate(arb.x, arb.y, arb.z));
+  // the drum: a hub 1 mm into the base, the drum, its knurled cap; the paper chart 0.5 mm over it
+  const dx = 0.07, dr = 0.045;
+  parts.foot.push(new THREE.CylinderGeometry(0.015, 0.015, 0.012, 20).translate(dx, y0 + 0.006, 0), new THREE.CylinderGeometry(dr, dr, 0.095, 40).translate(dx, 0.0745 + 0.0475, 0), new THREE.CylinderGeometry(0.012, 0.012, 0.009, 16).translate(dx, 0.1735, 0));
+  parts.label.push(new THREE.CylinderGeometry(dr + 0.0005, dr + 0.0005, 0.08, 40, 1, true).translate(dx, 0.12, 0));
+  // the pen arm from the arbor to the chart at the drum's front left, its nib 0.5 mm into the paper
+  const tip = V(dx - (dr + 0.0002) * Math.cos(0.4), ya, (dr + 0.0002) * Math.sin(0.4));
+  tube(arb, tip, 0.0013, 'liquid'); const u = tip.clone().sub(arb).normalize();
+  parts.liquid.push(new THREE.BoxGeometry(0.004, 0.005, 0.008).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), u)).translate(tip.x - u.x * 0.003, tip.y, tip.z - u.z * 0.003));
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27401,6 +27446,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  barograph: mkShape('barograph', BRG_DEF, BRG_PRESETS, BRG_TABS, barographMesh, meshExtent(barographMesh), barographWords, () => false, BRG_ZONES),
   flowerstand: mkShape('flower stand', FLS_DEF, FLS_PRESETS, FLS_TABS, flowerStandMesh, meshExtent(flowerStandMesh), flowerStandWords, () => false, FLS_ZONES),
   icefreezer: mkShape('ice freezer', ICM_DEF, ICM_PRESETS, ICM_TABS, iceFreezerMesh, meshExtent(iceFreezerMesh), iceFreezerWords, () => false, ICM_ZONES),
   slabroller: mkShape('slab roller', SLR_DEF, SLR_PRESETS, SLR_TABS, slabRollerMesh, meshExtent(slabRollerMesh), slabRollerWords, () => false, SLR_ZONES),
@@ -28101,7 +28147,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.flowerstand = 'flower stand florist flower stall flower bucket display stand tiered step stand zinc buckets cut flowers bouquet roses tulips sunflowers market';
+TAGS.barograph = 'barograph barometer recorder drum barograph pressure chart aneroid weather instrument glass case clockwork antique';
+TAGS.flowerstand ='flower stand florist flower stall flower bucket display stand tiered step stand zinc buckets cut flowers bouquet roses tulips sunflowers market';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -28271,8 +28318,8 @@ const CATS = [
     ['stanchion', 'Stanchions', 'live'], ['vitrine', 'Display case', 'live'], ['amphora', 'Amphora', 'live'], ['gallerybench', 'Gallery bench', 'live'], ['sculpture', 'Sculpture', 'live'], ['bust', 'Bust', 'live'], ['totem', 'Totem pole', 'live']] },
   { id: 'apiary', grp: 'story', name: 'Beekeeping', note: 'A beehive or straw skep, a bee smoker, a honey extractor, honey jars, a hive frame of comb and a bee hotel.', props: [
     ['beehive', 'Beehive', 'live'], ['smoker', 'Bee smoker', 'live'], ['extractor', 'Honey extractor', 'live'], ['honeyjar', 'Honey jars', 'live'], ['hiveframe', 'Hive frame', 'live'], ['beehotel', 'Bee hotel', 'live']] },
-  { id: 'weather', grp: 'story', name: 'Weather station', note: 'An anemometer mast, a rain gauge, a weathervane, a Stevenson screen, a sunshine recorder and a windsock.', props: [
-    ['anemometer', 'Anemometer', 'live'], ['raingauge', 'Rain gauge', 'live'], ['weathervane', 'Weathervane', 'live'], ['stevenson', 'Stevenson screen', 'live'], ['sunshine', 'Sunshine recorder', 'live'], ['windsock', 'Windsock', 'live']] },
+  { id: 'weather', grp: 'story', name: 'Weather station', note: 'An anemometer mast, a rain gauge, a weathervane, a Stevenson screen, a sunshine recorder, a windsock and a drum barograph.', props: [
+    ['anemometer', 'Anemometer', 'live'], ['raingauge', 'Rain gauge', 'live'], ['weathervane', 'Weathervane', 'live'], ['stevenson', 'Stevenson screen', 'live'], ['sunshine', 'Sunshine recorder', 'live'], ['windsock', 'Windsock', 'live'], ['barograph', 'Barograph', 'live']] },
   { id: 'circus', grp: 'story', name: 'Circus', note: 'A high striker, circus tubs, a unicycle, juggling props, a strongman barbell, a ferris wheel and a carousel.', props: [
     ['highstriker', 'High striker', 'live'], ['circustub', 'Circus tub', 'live'], ['unicycle', 'Unicycle', 'live'], ['juggling', 'Juggling', 'live'], ['strongbell', 'Strongman barbell', 'live'], ['ferriswheel', 'Ferris wheel', 'live'], ['carousel', 'Carousel', 'live']] },
   { id: 'winter', grp: 'story', name: 'Winter sports', note: 'A sled, skis and poles, ice skates, a snowboard, a snow shovel, an igloo and a curling stone.', props: [
