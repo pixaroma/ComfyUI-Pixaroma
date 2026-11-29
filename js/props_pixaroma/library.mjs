@@ -13389,15 +13389,19 @@ function carriageClockMesh(P) {
   for (const [len, wd, a] of [[0.012, 0.0022, Math.PI / 3 - 0.087], [0.019, 0.0016, -Math.PI / 3]]) parts.cap.push(sfBox(wd, len, 0.0006, 0, -0.002, 0, 'cap', 0.0002).geometry.rotateZ(a).translate(0, yd, zf + 0.0019));
   parts.cap.push(new THREE.CylinderGeometry(0.0012, 0.0012, 0.003, 12).rotateX(Math.PI / 2).translate(0, yd, zf + 0.0015));
   // the movement behind the dial, its balance wheel on top under the top glass
-  b('liquid', W - 0.024, 0.07, D - 0.03, 0, yc + 0.001, -0.004, 0.001);
+  b('liquid', W - 0.024, 0.0715, D - 0.03, 0, yc - 0.0005, -0.004, 0.001);   // 0.5 mm into the base (it floated 1 mm over it)
   parts.liquid.push(new THREE.TorusGeometry(0.008, 0.0012, 8, 32).rotateX(Math.PI / 2).translate(0, yc + 0.0745, -0.004), new THREE.CylinderGeometry(0.0012, 0.0012, 0.006, 8).translate(0, yc + 0.073, -0.004));
   for (let k = 0; k < 3; k++) parts.liquid.push(sfBox(0.016, 0.0008, 0.0008, 0, yc + 0.0741, 0, 'liquid', 0.0002).geometry.rotateY(k * Math.PI / 3).translate(0, 0, -0.004));
   // the handle on two posts: up, or turned back about its pins until it lies on the top frame
   const yp = yt + 0.013;
-  for (const s of [-1, 1]) b('label', 0.006, 0.0095, 0.006, s * 0.032, yt + 0.0095, 0, 0.001);
+  // the posts stand on the top glass, 1 mm into it, beside the frame's side bars (on the frame top they met the bars
+  // only edge to edge and hung 4 mm over the glass)
+  for (const s of [-1, 1]) b('label', 0.006, 0.0145, 0.006, s * 0.032, yt + 0.0045, 0, 0.001);
   const hc = new THREE.CatmullRomCurve3([[-0.034, 0, 0], [-0.028, 0.001, 0], [-0.024, 0.014, 0], [-0.012, 0.025, 0], [0, 0.027, 0], [0.012, 0.025, 0], [0.024, 0.014, 0], [0.028, 0.001, 0], [0.034, 0, 0]].map(q => new THREE.Vector3(...q)));
   const hg = new THREE.TubeGeometry(hc, 64, 0.0025, 10, false);
-  if (P.handle === 'down') hg.rotateX(-Math.acos((yt + 0.01 + 0.0025 - yp) / 0.027));   // its crown on the top frame
+  // folded, its crown rests on the top GLASS (it lands at z -27, inside the frame's back bar at 29: aimed at the frame
+  // top it touched nothing)
+  if (P.handle === 'down') hg.rotateX(-Math.acos((yt + 0.008 - yp) / 0.027));
   parts.label.push(hg.translate(0, yp, 0));
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
