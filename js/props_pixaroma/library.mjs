@@ -7325,7 +7325,7 @@ function whiskMesh(P) {
 // blade's end resting on the table; the blade pulls out 0-300 mm. 3 m = the case x 0.75 with a 16 mm blade.
 // an extrude is flat-shaded (every face its own normal: the rounded case showed bands); weld its corners by position,
 // then crease at 40 deg so the rounded walls go smooth and the side faces keep their edge (deg: another crease angle; a
-// soft surface like the boom mic's fur wants 80, or every tuft shows as a facet)
+// soft surface like the boom mic's fur wants 60: at 40 every tuft shows as a facet, at 80 it melts into a cucumber)
 function tpSmooth(geo, deg = 40) {
   const p = geo.attributes.position, keys = new Map(), pos = [], idx = [];
   for (let i = 0; i < p.count; i++) { const key = `${Math.round(p.getX(i) * 1e6)},${Math.round(p.getY(i) * 1e6)},${Math.round(p.getZ(i) * 1e6)}`;
