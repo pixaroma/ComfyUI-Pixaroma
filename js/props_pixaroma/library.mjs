@@ -15172,6 +15172,48 @@ function butterChurnMesh(P) {
   if (off) add(tagMesh(new THREE.CylinderGeometry(R(0.36) - T + 0.0005, R(0.03) - T + 0.0005, 0.33, 48).translate(0, 0.195, 0), 'liquid'));   // the cream, from the bottom head up to 0.36 m
   return centreGroup(new THREE.Group().add(g));
 }
+// PULL-ALONG DUCK (REAL size, a wooden pull-along toy as Bigjigs, Brio and museum examples measure: 18 cm long, 16 cm
+// tall, 9 cm wide: a rounded cut-out duck body with its beak forward and tail up, a wing on each side, dowel eyes, four
+// 60 mm wheels on axles through the body; the pull cord runs out along the floor to a wooden bead; or a duckling a little
+// over half its size tied on behind)
+const PLD_ZONES = 'Zones colours: yellow = the duck bodies, blue = the wings, red = the wheels, green = the axles, hub caps and eyes, purple = the cord and its bead.';
+const PLD_DEF = { train: 'no' };
+const PLD_PRESETS = [['Pull-along duck', {}], ['Duck and duckling', { train: 'yes' }]];
+const PLD_TABS = [{ id: 'shape', name: 'Pull-along duck', rows: [{ k: 'train', l: 'Duckling behind', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
+const pullDuckWords = P => `A wooden pull-along duck toy on four wheels with a wing on each side, its pull cord with a wooden bead lying out in front${P.train === 'yes' ? ', a little duckling on wheels tied on behind' : ''}.`;
+function pullDuckMesh(P) {
+  const parts = { cap: [], glass: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), V2 = (x, y) => new THREE.Vector2(x, y);
+  // the cord: a CatmullRom through the given points, sampled and clamped to lie ON the floor (a curve through floor
+  // points dips between them), rebuilt as a 2.5 mm tube
+  const cord = pts => { const sp = new THREE.CatmullRomCurve3(pts).getSpacedPoints(120); for (const p of sp) p.y = Math.max(p.y, 0.0025); parts.liquid.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp), 120, 0.0025, 8)); return sp; };
+  // one duck at scale s, its middle at x0, facing +x: the outline is a spline (x squeezed 0.85 to 18 cm), extruded 50 mm
+  // with an 8 mm rounded bevel; the wheel centres 30 mm up, so the body clears the floor by 12 mm
+  const duck = (s, x0) => { const o = [[-0.06, 0.028], [0, 0.02], [0.05, 0.03], [0.075, 0.058], [0.07, 0.088], [0.06, 0.1], [0.085, 0.11], [0.108, 0.116], [0.085, 0.125], [0.07, 0.146], [0.05, 0.151], [0.03, 0.138], [0.028, 0.113], [0.015, 0.093], [-0.02, 0.088], [-0.06, 0.093], [-0.085, 0.113], [-0.088, 0.093], [-0.075, 0.058]].map(([x, y]) => V2(0.85 * x * s, y * s + 0.03 * (1 - s)));
+    const sh = new THREE.Shape(); sh.moveTo(o[0].x, o[0].y); sh.splineThru([...o.slice(1), o[0]]);
+    const T = 0.05 * s, bv = 0.008 * s, X = gm => gm.translate(x0, 0, 0);
+    parts.label.push(X(new THREE.ExtrudeGeometry(sh, { depth: T - 2 * bv, bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 3, curveSegments: 6 }).translate(0, 0, -(T - 2 * bv) / 2)));
+    // a wing on each side, 1 mm into the body's flat side; the eyes: one dowel through the head, 2 mm proud each side
+    const wg = new THREE.Shape(); wg.moveTo(-0.048 * s, 0.07 * s); wg.quadraticCurveTo(-0.03 * s, 0.1 * s, 0.018 * s, 0.085 * s); wg.quadraticCurveTo(0.005 * s, 0.058 * s, -0.048 * s, 0.07 * s);
+    for (const sz of [-1, 1]) parts.glass.push(X(new THREE.ExtrudeGeometry(wg, { depth: 0.004 * s, bevelEnabled: true, bevelThickness: 0.002 * s, bevelSize: 0.002 * s, bevelSegments: 2, curveSegments: 10 }).translate(0, 0.03 * (1 - s), sz > 0 ? T / 2 - 0.001 : -T / 2 + 0.001 - 0.008 * s)));
+    parts.foot.push(X(new THREE.CylinderGeometry(0.005 * s, 0.005 * s, T + 0.004 * s, 12).rotateX(Math.PI / 2).translate(0.85 * 0.055 * s, 0.135 * s + 0.03 * (1 - s), 0)));
+    // the wheels (radius 30 mm x s, 2 mm off the body), their hub caps, the axles through the body
+    const rw = 0.03 * s, zw = T / 2 + 0.002 + 0.006 * s;
+    for (const xa of [-0.04 * s, 0.036 * s]) { parts.foot.push(X(new THREE.CylinderGeometry(0.004 * s, 0.004 * s, 2 * zw + 0.016 * s, 10).rotateX(Math.PI / 2).translate(xa, rw, 0)));
+      for (const sz of [-1, 1]) parts.cap.push(X(new THREE.CylinderGeometry(rw, rw, 0.012 * s, 32).rotateX(Math.PI / 2).translate(xa, rw, sz * zw)), X(new THREE.CylinderGeometry(0.008 * s, 0.008 * s, 0.004 * s, 14).rotateX(Math.PI / 2).translate(xa, rw, sz * (zw + 0.007 * s)))); }
+    return { eye: V(x0 + 0.85 * 0.074 * s, 0.055 * s + 0.03 * (1 - s), 0), tail: V(x0 - 0.85 * 0.07 * s, 0.06 * s + 0.03 * (1 - s), 0) }; };
+  const m = duck(1, 0);
+  // the pull cord from a screw eye at the chest, down to the floor and out 0.25 m in front to a 24 mm bead lying there
+  // (a 0.45 m run made the duck small in every picture)
+  parts.foot.push(new THREE.TorusGeometry(0.004, 0.0012, 6, 12).rotateY(Math.PI / 2).translate(m.eye.x + 0.002, m.eye.y, 0));
+  const sp = cord([m.eye.clone().add(V(0.004, 0, 0)), V(m.eye.x + 0.03, 0.025, 0.004), V(m.eye.x + 0.07, 0.0025, 0.012), V(0.18, 0.0025, -0.02), V(0.25, 0.0025, 0.012)]), e = sp[sp.length - 1];
+  parts.liquid.push(new THREE.SphereGeometry(0.012, 16, 12).translate(e.x + 0.01, 0.012, e.z));
+  if (P.train === 'yes') {   // a duckling at 0.6, 0.12 m behind, its own screw eye tied to the duck's tail on a short cord sagging to the floor
+    const d = duck(0.6, -0.2); parts.foot.push(new THREE.TorusGeometry(0.0028, 0.001, 6, 12).rotateY(Math.PI / 2).translate(d.eye.x + 0.0015, d.eye.y, 0));
+    cord([m.tail.clone().add(V(-0.004, 0, 0)), V((m.tail.x + d.eye.x) / 2, 0.0025, 0.006), d.eye.clone().add(V(0.003, 0, 0))]);
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -28204,6 +28246,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  pullduck: mkShape('pull-along duck', PLD_DEF, PLD_PRESETS, PLD_TABS, pullDuckMesh, meshExtent(pullDuckMesh), pullDuckWords, () => false, PLD_ZONES),
   butterchurn: mkShape('butter churn', BTC_DEF, BTC_PRESETS, BTC_TABS, butterChurnMesh, meshExtent(butterChurnMesh), butterChurnWords, () => false, BTC_ZONES),
   firehelmet: mkShape('fire helmet', FHM_DEF, FHM_PRESETS, FHM_TABS, fireHelmetMesh, meshExtent(fireHelmetMesh), fireHelmetWords, () => false, FHM_ZONES),
   compostbin: mkShape('compost bin', CPST_DEF, CPST_PRESETS, CPST_TABS, compostBinMesh, meshExtent(compostBinMesh), compostBinWords, () => false, CPST_ZONES),
@@ -28923,7 +28966,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.butterchurn = 'butter churn dash churn wooden churn plunger churn dasher cream farmhouse dairy old fashioned primitive staves hoops';
+TAGS.pullduck = 'pull along duck pull-along toy wooden duck toy on wheels pull toy push along toddler baby nursery duckling wooden toy';
+TAGS.butterchurn ='butter churn dash churn wooden churn plunger churn dasher cream farmhouse dairy old fashioned primitive staves hoops';
 TAGS.firehelmet ='fire helmet firefighter helmet fireman hat fire fighter traditional helmet eagle front shield fire department brigade rescue';
 TAGS.compostbin ='compost bin compost heap composter wooden slatted bin garden allotment soil kitchen scraps organic waste gardening';
 TAGS.centrifuge ='centrifuge lab centrifuge clinical centrifuge benchtop rotor sample tubes test tubes laboratory science medical blood spin';
@@ -28985,8 +29029,8 @@ const CATS = [
     ['broom', 'Broom', 'live'], ['mopbucket', 'Mop & bucket', 'live'], ['laundry', 'Laundry basket', 'live'], ['hanger', 'Coat hanger', 'live'], ['ironing', 'Ironing board', 'live'], ['vacuum', 'Vacuum cleaner', 'live'], ['sponge', 'Sponge', 'live'], ['washboard', 'Washboard', 'live']] },
   { id: 'pets', grp: 'home', name: 'Pets', note: 'Dog bed, cat tree, aquarium, bird cage and dog house at real sizes.', props: [
     ['dogbed', 'Dog bed', 'live'], ['cattree', 'Cat tree', 'live'], ['aquarium', 'Aquarium', 'live'], ['birdcage', 'Bird cage', 'live'], ['doghouse', 'Dog house', 'live'], ['dogbone', 'Dog bone', 'live'], ['petbowl', 'Pet bowl', 'live'], ['litterbox', 'Litter box', 'live'], ['petcarrier', 'Pet carrier', 'live']] },
-  { id: 'nursery', grp: 'home', name: 'Nursery', note: 'A crib with real slat gaps and a mobile, a coach-built pram, a wooden high chair, a rocking horse on bow rockers, a teddy bear, a stacking ring toy and a shape sorter.', props: [
-    ['crib', 'Crib', 'live'], ['pram', 'Pram', 'live'], ['highchair', 'High chair', 'live'], ['rockinghorse', 'Rocking horse', 'live'], ['teddy', 'Teddy bear', 'live'], ['stackrings', 'Stacking rings', 'live'], ['shapesorter', 'Shape sorter', 'live']] },
+  { id: 'nursery', grp: 'home', name: 'Nursery', note: 'A crib with real slat gaps and a mobile, a coach-built pram, a wooden high chair, a rocking horse on bow rockers, a teddy bear, a stacking ring toy, a shape sorter and a wooden pull-along duck.', props: [
+    ['crib', 'Crib', 'live'], ['pram', 'Pram', 'live'], ['highchair', 'High chair', 'live'], ['rockinghorse', 'Rocking horse', 'live'], ['teddy', 'Teddy bear', 'live'], ['stackrings', 'Stacking rings', 'live'], ['shapesorter', 'Shape sorter', 'live'], ['pullduck', 'Pull-along duck', 'live']] },
   { id: 'desk', grp: 'home', name: 'Books & desk things', note: 'Books, notebooks, pens and the small things on a desk.', props: [
     ['book', 'Book', 'live'], ['notebook', 'Notebook', 'live'], ['pen', 'Pen & pencil', 'live'], ['pencup', 'Pencil cup', 'live'],
     ['bookends', 'Bookends', 'live'], ['magnifier', 'Magnifying glass', 'live'], ['envelope', 'Envelope', 'live'], ['sharpener', 'Pencil sharpener', 'live'], ['protractor', 'Protractor', 'live'], ['crayons', 'Crayons', 'live'], ['deskclips', 'Clips & pins', 'live'], ['calendar', 'Desk calendar', 'live'], ['glue', 'Glue', 'live']] },
