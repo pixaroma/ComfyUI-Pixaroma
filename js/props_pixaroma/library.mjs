@@ -24139,20 +24139,23 @@ const pineWords = P => `${P.count === 'three' ? 'Three open pine cones' : 'An op
 const PINE_GEO = {};
 function pineGeos() {   // [scales, ends, core + stalk] geometries, axis along +y, base at y 0 (made once)
   if (PINE_GEO.g) return PINE_GEO.g;
-  const N = 90, rnd = rng(31), pl = [], ends = [], V = (x, y, z) => new THREE.Vector3(x, y, z);
+  // (11-29 look pass: lying, the 90 thin plates read as a heap of chips) 120 scales, 2.2 mm thick and a little wider so
+  // they overlap like woody scales, the base ones less splayed, a bigger shield on each tip
+  const N = 120, rnd = rng(31), pl = [], ends = [], V = (x, y, z) => new THREE.Vector3(x, y, z);
   for (let i = 0; i < N; i++) {
     const t = (i + 0.5) / N, ph = i * 2.39996 + (rnd() - 0.5) * 0.08, y = 0.007 + 0.068 * t, L = (0.007 + 0.019 * Math.sin(Math.PI * Math.pow(t, 0.9))) * (0.92 + 0.16 * rnd());
     // the scales open UP toward the tip, about 32 deg in the middle (5 deg made a spiky ball, sheet new_pine_v1); the
     // base scales droop (-20 deg) so a standing cone rests on them, not on its stalk; the tip's close up to 80 deg
     // round the core's point (at 65 deg they left an open crater on top, sheet new_pine_v2)
-    const al = deg(10 + 70 * Math.pow(t, 1.6) - 30 * Math.pow(1 - t, 4)), d = V(Math.cos(al) * Math.cos(ph), Math.sin(al), Math.cos(al) * Math.sin(ph)), tg = V(-Math.sin(ph), 0, Math.cos(ph)), nY = tg.clone().cross(d);
-    const w = x => 0.0018 + 0.0052 * Math.pow(x / L, 0.8) * (0.9 + 0.2 * rnd() * 0), s = new THREE.Shape(), M = 8;
+    const al = deg(18 + 62 * Math.pow(t, 1.6) - 30 * Math.pow(1 - t, 4)), d = V(Math.cos(al) * Math.cos(ph), Math.sin(al), Math.cos(al) * Math.sin(ph)), tg = V(-Math.sin(ph), 0, Math.cos(ph)), nY = tg.clone().cross(d);
+    // the outline rounds off over its last 35 % (square-ended plates read as planks)
+    const w = x => (0.002 + 0.0062 * Math.pow(x / L, 0.8)) * (x > 0.65 * L ? Math.sqrt(Math.max(0.08, 1 - ((x - 0.65 * L) / (0.35 * L)) ** 2)) : 1), s = new THREE.Shape(), M = 12;
     s.moveTo(0, -w(0)); for (let k = 1; k <= M; k++) s.lineTo(L * k / M, -w(L * k / M)); for (let k = M; k >= 0; k--) s.lineTo(L * k / M, w(L * k / M));
-    const plate = new THREE.ExtrudeGeometry(s, { depth: 0.0012, bevelEnabled: true, bevelThickness: 0.0005, bevelSize: 0.0005, bevelSegments: 1, curveSegments: 1 });
+    const plate = new THREE.ExtrudeGeometry(s, { depth: 0.0022, bevelEnabled: true, bevelThickness: 0.0007, bevelSize: 0.0007, bevelSegments: 1, curveSegments: 1 });
     plate.rotateX(Math.PI / 2);   // shape (x, y) -> (x, z): the width runs across; the depth (thickness) runs along -y
     const m = new THREE.Matrix4().makeBasis(d, nY, tg).setPosition(0.005 * Math.cos(ph), y, 0.005 * Math.sin(ph));
     pl.push(plate.applyMatrix4(m));
-    ends.push(new THREE.SphereGeometry(1, 10, 6).scale(0.0036, 0.0019, w(L) * 0.98).translate(L - 0.0028, -0.0008, 0).applyMatrix4(m));   // a flat shield, not a bean
+    ends.push(new THREE.SphereGeometry(1, 10, 6).scale(0.0042, 0.0028, w(L) * 0.98).translate(L - 0.0032, -0.0012, 0).applyMatrix4(m));   // a flat shield, not a bean
   }
   // the stalk's end at y 0.004, above the lowest scales (2 mm): from y 0.001 the standing cone rested on it (review r32)
   const core = lbRev([[0.0002, 0.004], [0.0025, 0.004], [0.0025, 0.0055], [0.006, 0.0075], [0.0072, 0.022], [0.0068, 0.048], [0.0045, 0.072], [0.0025, 0.08], [0.0002, 0.084]], COL.label, null, 20);
