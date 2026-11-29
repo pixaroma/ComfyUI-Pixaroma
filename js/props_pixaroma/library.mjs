@@ -13078,6 +13078,46 @@ function aboardMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// CANVAS RACK (an art studio's slotted storage rack: plywood dividers on a skid base, stretched canvases of mixed sizes
+// standing in the slots, each stack leaning on a divider; the tallest goes nearest the divider so none cuts into it)
+const CRK_ZONES = 'Zones colours: yellow = the rack, blue = the canvases (the stretched cloth), green = the stretcher bars on their backs.';
+const CRK_DEF = { n: 5, fill: 'full' };
+const CRK_PRESETS = [['Canvas rack', {}], ['Small canvas rack', { n: 3 }], ['Canvas rack, a few canvases', { fill: 'few' }]];
+const CRK_TABS = [{ id: 'shape', name: 'Canvas rack', rows: [srow('n', 'Slots', 3, 6, 1, { int: true }), { k: 'fill', l: 'Canvases', type: 'choice', opts: [['full', 'Full'], ['few', 'A few']] }] }];
+const canvasRackWords = P => `A wooden canvas storage rack with ${Math.round(P.n)} slots${P.fill === 'few' ? ', a few stretched canvases standing in it' : ', full of stretched canvases of different sizes'}.`;
+function canvasRackMesh(P) {
+  const parts = { label: [], glass: [], foot: [] }, n = Math.max(3, Math.round(P.n)), pitch = 0.17, pt = 0.015, W = n * pitch + pt, D = 0.45, Hp = 0.6, yb = 0.06, rnd = rng(11);
+  const bx = (zn, w, h, d, x, y, z) => parts[zn].push(sfBox(w, h, d, x, y, z, zn, 0.002).geometry);
+  for (const s of [-1, 1]) bx('label', W, 0.04, 0.05, 0, 0, s * 0.17);   // the skids
+  bx('label', W, 0.02, D, 0, 0.04, 0);   // the base board
+  for (let i = 0; i <= n; i++) bx('label', pt, Hp, D, -W / 2 + pt / 2 + i * pitch, yb, 0);   // the dividers
+  // one canvas, built with its cloth face at x 0 and its depth toward -x, standing on y 0
+  const canvas = (w, h, c) => { const sk = 0.0015, bw = Math.min(0.04, w / 6), bd = c - sk, bxx = -sk - bd / 2, out = [];
+    const put = (zn, a, b, d, x, y, z) => out.push([zn, sfBox(a, b, d, x, y, z, zn, 0.0005).geometry]);
+    put('glass', sk, h, w, -sk / 2, 0, 0); put('glass', c, sk, w, -c / 2, h - sk, 0); put('glass', c, sk, w, -c / 2, 0, 0);   // the cloth, wrapped over the edges
+    for (const e of [-1, 1]) put('glass', c, h - 2 * sk, sk, -c / 2, sk, e * (w / 2 - sk / 2));
+    put('foot', bd, bw, w - 2 * sk, bxx, h - sk - bw, 0); put('foot', bd, bw, w - 2 * sk, bxx, sk, 0);   // the stretcher bars behind it
+    for (const e of [-1, 1]) put('foot', bd, h - 2 * sk - 2 * bw, bw, bxx, sk + bw, e * (w / 2 - sk - bw / 2));
+    if (w > 0.45) put('foot', bd, h - 2 * sk - 2 * bw, bw, bxx, sk + bw, 0);   // a cross bar on a wide one
+    return out; };
+  for (let i = 0; i < n; i++) {
+    const s = rnd() < 0.5 ? 1 : -1, th = 0.05 + 0.03 * rnd(), xl = -W / 2 + pt + i * pitch, xr = xl + pitch - pt, k = P.fill === 'few' ? (i % 2 ? 0 : 1) : 2 + Math.floor(rnd() * 2);
+    const cs = []; for (let j = 0; j < k; j++) { const h = 0.3 + 0.65 * rnd(); cs.push([0.25 + 0.35 * rnd(), h, h > 0.6 ? 0.03 : 0.02]); }
+    cs.sort((a, b) => b[1] - a[1]);   // the tallest leans on the divider, the rest lean on it
+    // a lean of th toward side s pivots on the bottom edge on that side; the first touches the divider with its top
+    // corner, or with its face on the divider's top edge when it stands taller than the divider
+    let xb = (s > 0 ? xr : xl) - s * (cs.length ? Math.min(cs[0][1] * Math.sin(th), (Hp + 0.001) * Math.tan(th)) : 0);
+    for (const [w, h, c] of cs) {
+      if (s * (xb - s * c * Math.cos(th) - (s > 0 ? xl : xr)) < 0.001) break;   // no room left in the slot
+      const zc = (rnd() - 0.5) * 0.04, flip = rnd() < 0.5;
+      for (const [zn, geo] of canvas(w, h, c)) { if (flip) geo.rotateY(Math.PI).translate(-c, 0, 0); if (s < 0) geo.rotateY(Math.PI);
+        parts[zn].push(geo.rotateZ(-s * th).translate(xb, yb - 0.001, zc)); }
+      xb -= s * (c / Math.cos(th) + 0.0005);
+    }
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26095,7 +26135,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  aboard: mkShape('A-board', ASB_DEF, ASB_PRESETS, ASB_TABS, aboardMesh, meshExtent(aboardMesh), aboardWords, () => false, ASB_ZONES),
+  canvasrack: mkShape('canvas rack', CRK_DEF, CRK_PRESETS, CRK_TABS, canvasRackMesh, meshExtent(canvasRackMesh), canvasRackWords, () => false, CRK_ZONES),
+  aboard: mkShape('A-board',ASB_DEF, ASB_PRESETS, ASB_TABS, aboardMesh, meshExtent(aboardMesh), aboardWords, () => false, ASB_ZONES),
   showglobe: mkShape('show globe',SGL_DEF, SGL_PRESETS, SGL_TABS, showGlobeMesh, meshExtent(showGlobeMesh), showGlobeWords, () => false, SGL_ZONES),
   bandingwheel: mkShape('banding wheel',BWH_DEF, BWH_PRESETS, BWH_TABS, bandingWheelMesh, meshExtent(bandingWheelMesh), bandingWheelWords, () => false, BWH_ZONES),
   hosereel: mkShape('hose reel cart',HRC_DEF, HRC_PRESETS, HRC_TABS, hoseReelMesh, meshExtent(hoseReelMesh), hoseReelWords, () => false, HRC_ZONES),
@@ -26724,6 +26765,7 @@ TAGS.hosereel = 'hose reel cart hose reel trolley fire hose garden hose reel dru
 TAGS.bandingwheel = 'banding wheel turntable potter pottery ceramics clay vase thrown pot sculpting decorating wheel';
 TAGS.showglobe = 'show globe pharmacy globe apothecary chemist carboy glass flask potion victorian shop window';
 TAGS.aboard = 'a-board a frame sign sandwich board chalkboard sign pavement sign sidewalk sign menu board cafe market';
+TAGS.canvasrack = 'canvas rack canvas storage painting rack stretched canvases art storage studio paintings artist';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26854,8 +26896,8 @@ const CATS = [
     ['microscope', 'Microscope', 'live'], ['testtubes', 'Test tubes', 'live'], ['flasks', 'Lab glassware', 'live'], ['bunsen', 'Bunsen burner', 'live'], ['armillary', 'Armillary sphere', 'live'], ['brain', 'Brain', 'live']] },
   { id: 'games', grp: 'story', name: 'Games', note: 'A Staunton chess set, an 8-ft pool table, a regulation dartboard with darts, cards with poker chips, and dice.', props: [
     ['chess', 'Chess set', 'live'], ['pooltable', 'Pool table', 'live'], ['dartboard', 'Dartboard', 'live'], ['bowling', 'Bowling', 'live'], ['cards', 'Cards & chips', 'live'], ['dice', 'Dice', 'live'], ['puzzle', 'Puzzle pieces', 'live'], ['arcade', 'Arcade cabinet', 'live'], ['dominoes', 'Dominoes', 'live'], ['puzzlecube', 'Puzzle cube', 'live'], ['roulette', 'Roulette wheel', 'live']] },
-  { id: 'art', grp: 'story', name: 'Art studio', note: 'An A-frame easel with a stretched canvas, a palette with paint, a jar of brushes, oil paint tubes and a wooden drawing manikin.', props: [
-    ['easel', 'Easel', 'live'], ['palette', 'Palette', 'live'], ['brushjar', 'Brush jar', 'live'], ['painttubes', 'Paint tubes', 'live'], ['manikin', 'Drawing manikin', 'live']] },
+  { id: 'art', grp: 'story', name: 'Art studio', note: 'An A-frame easel with a stretched canvas, a palette with paint, a jar of brushes, oil paint tubes, a wooden drawing manikin and a rack of canvases.', props: [
+    ['easel', 'Easel', 'live'], ['palette', 'Palette', 'live'], ['brushjar', 'Brush jar', 'live'], ['painttubes', 'Paint tubes', 'live'], ['manikin', 'Drawing manikin', 'live'], ['canvasrack', 'Canvas rack', 'live']] },
   { id: 'retro', grp: 'story', name: 'Retro tech', note: 'A typewriter, a rotary dial phone with a coiled cord, a CRT TV, a valve radio and a boombox with tapes.', props: [
     ['typewriter', 'Typewriter', 'live'], ['rotaryphone', 'Rotary phone', 'live'], ['crttv', 'CRT TV', 'live'], ['radio', 'Valve radio', 'live'], ['boombox', 'Boombox', 'live'],
     ['vinyl', 'Vinyl record', 'live'], ['cd', 'CD', 'live'], ['cassette', 'Cassette tape', 'live'], ['jukebox', 'Jukebox', 'live']] },
