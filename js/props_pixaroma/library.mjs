@@ -13118,6 +13118,30 @@ function canvasRackMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// PLAYGROUND ROUNDABOUT (REAL size: a round steel deck 1.4 to 2.2 m across, its top 26 cm up on a central hub with a
+// bearing housing, 4 to 8 tube hand rails rising from near the edge and bending in to a centre post, anti-slip strips
+// on the deck between them)
+const PGS_ZONES = 'Zones colours: blue = the deck, red = the hand rails and the centre post, green = the hub and its base plate, yellow = the rim and the anti-slip strips.';
+const PGS_DEF = { n: 6, d: 1.8 };
+const PGS_PRESETS = [['Playground roundabout', {}], ['Small roundabout, four rails', { n: 4, d: 1.4 }], ['Big roundabout, eight rails', { n: 8, d: 2.2 }]];
+const PGS_TABS = [{ id: 'shape', name: 'Roundabout', rows: [srow('n', 'Hand rails', 4, 8, 1, { int: true }), srow('d', 'Across (m)', 1.4, 2.2, 0.1)] }];
+const spinnerWords = P => `A playground roundabout: a round steel deck ${(+P.d).toFixed(1)} m across on a central hub, ${Math.round(P.n)} hand rails bending in to a centre post.`;
+function spinnerMesh(P) {
+  const parts = { glass: [], cap: [], foot: [], label: [] }, n = Math.max(4, Math.round(P.n)), R = P.d / 2, yd = 0.22, yt = yd + 0.04, re = R - 0.08, hr = 0.52;
+  parts.glass.push(new THREE.CylinderGeometry(R, R, 0.04, 96).translate(0, yd + 0.02, 0));   // the deck
+  parts.label.push(new THREE.TorusGeometry(R, 0.012, 10, 128).rotateX(Math.PI / 2).translate(0, yd + 0.02, 0));   // its rolled rim
+  parts.foot.push(new THREE.CylinderGeometry(0.3, 0.32, 0.02, 48).translate(0, 0.01, 0), new THREE.CylinderGeometry(0.1, 0.12, yd - 0.05, 32).translate(0, 0.02 + (yd - 0.05) / 2, 0),
+    new THREE.CylinderGeometry(0.28, 0.14, 0.072, 48).translate(0, yd - 0.034, 0));   // base plate, column, the bearing housing up under the deck
+  parts.cap.push(new THREE.CylinderGeometry(0.06, 0.06, hr + 0.06, 32).translate(0, yt - 0.005 + (hr + 0.06) / 2, 0), new THREE.SphereGeometry(0.06, 32, 12, 0, 2 * Math.PI, 0, Math.PI / 2).translate(0, yt + hr + 0.055, 0));   // the centre post
+  for (let k = 0; k < n; k++) { const a = 2 * Math.PI * k / n, V = (x, y) => new THREE.Vector3(x, y, 0);
+    // a rail: up from the deck near its edge, a 10 cm bend, then in to the post (its ends hidden in the deck and the post)
+    const path = new THREE.CurvePath(); path.add(new THREE.LineCurve3(V(re, yt - 0.012), V(re, yt + hr - 0.1))); path.add(new THREE.QuadraticBezierCurve3(V(re, yt + hr - 0.1), V(re, yt + hr), V(re - 0.1, yt + hr))); path.add(new THREE.LineCurve3(V(re - 0.1, yt + hr), V(0.03, yt + hr)));
+    parts.cap.push(new THREE.TubeGeometry(path, 72, 0.017, 14, false).rotateY(a));
+    const b = a + Math.PI / n, r0 = 0.12, r1 = R - 0.06;   // an anti-slip strip halfway between two rails
+    parts.label.push(sfBox(r1 - r0, 0.004, 0.035, (r0 + r1) / 2, yt - 0.001, 0, 'label', 0.0015).geometry.rotateY(b)); }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26135,7 +26159,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  canvasrack: mkShape('canvas rack', CRK_DEF, CRK_PRESETS, CRK_TABS, canvasRackMesh, meshExtent(canvasRackMesh), canvasRackWords, () => false, CRK_ZONES),
+  spinner: mkShape('playground roundabout', PGS_DEF, PGS_PRESETS, PGS_TABS, spinnerMesh, meshExtent(spinnerMesh), spinnerWords, () => false, PGS_ZONES),
+  canvasrack: mkShape('canvas rack',CRK_DEF, CRK_PRESETS, CRK_TABS, canvasRackMesh, meshExtent(canvasRackMesh), canvasRackWords, () => false, CRK_ZONES),
   aboard: mkShape('A-board',ASB_DEF, ASB_PRESETS, ASB_TABS, aboardMesh, meshExtent(aboardMesh), aboardWords, () => false, ASB_ZONES),
   showglobe: mkShape('show globe',SGL_DEF, SGL_PRESETS, SGL_TABS, showGlobeMesh, meshExtent(showGlobeMesh), showGlobeWords, () => false, SGL_ZONES),
   bandingwheel: mkShape('banding wheel',BWH_DEF, BWH_PRESETS, BWH_TABS, bandingWheelMesh, meshExtent(bandingWheelMesh), bandingWheelWords, () => false, BWH_ZONES),
@@ -26766,6 +26791,7 @@ TAGS.bandingwheel = 'banding wheel turntable potter pottery ceramics clay vase t
 TAGS.showglobe = 'show globe pharmacy globe apothecary chemist carboy glass flask potion victorian shop window';
 TAGS.aboard = 'a-board a frame sign sandwich board chalkboard sign pavement sign sidewalk sign menu board cafe market';
 TAGS.canvasrack = 'canvas rack canvas storage painting rack stretched canvases art storage studio paintings artist';
+TAGS.spinner = 'playground roundabout spinner merry go round playground spinning platform park ride kids play equipment';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26913,8 +26939,8 @@ const CATS = [
     ['squatrack', 'Squat rack + barbell', 'live'], ['weightbench', 'Weight bench', 'live'], ['treadmill', 'Treadmill', 'live'], ['rower', 'Rowing machine', 'live'], ['spinbike', 'Spin bike', 'live'], ['battleropes', 'Battle ropes', 'live']] },
   { id: 'cafe', grp: 'story', name: 'Cafe', note: 'An espresso machine, a coffee grinder, a bistro table with bentwood chairs, a cake stand under a glass dome and an A-frame chalkboard.', props: [
     ['espresso', 'Espresso machine', 'live'], ['grinder', 'Coffee grinder', 'live'], ['mokapot', 'Moka pot', 'live'], ['frenchpress', 'French press', 'live'], ['bistro', 'Bistro table set', 'live'], ['cakestand', 'Cake stand', 'live'], ['chalkboard', 'Chalkboard sign', 'live']] },
-  { id: 'playground', grp: 'story', name: 'Playground', note: 'A swing set on chains, a slide with a ladder, a seesaw, a sandbox with a castle, bucket and spade, and a spring rider horse.', props: [
-    ['swingset', 'Swing set', 'live'], ['slide', 'Slide', 'live'], ['seesaw', 'Seesaw', 'live'], ['sandbox', 'Sandbox', 'live'], ['springrider', 'Spring rider', 'live']] },
+  { id: 'playground', grp: 'story', name: 'Playground', note: 'A swing set on chains, a slide with a ladder, a seesaw, a sandbox with a castle, bucket and spade, a spring rider horse and a roundabout.', props: [
+    ['swingset', 'Swing set', 'live'], ['slide', 'Slide', 'live'], ['seesaw', 'Seesaw', 'live'], ['sandbox', 'Sandbox', 'live'], ['springrider', 'Spring rider', 'live'], ['spinner', 'Roundabout', 'live']] },
   { id: 'beach', grp: 'story', name: 'Beach', note: 'A beach parasol in the sand, a striped deck chair, a surfboard, a sandcastle with a bucket and spade, and a lifeguard chair.', props: [
     ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live'], ['coral', 'Coral', 'live'], ['crab', 'Crab', 'live'], ['lobster', 'Lobster', 'live'], ['driftwood', 'Driftwood', 'live'], ['whale', 'Whale', 'live'], ['shark', 'Shark', 'live'], ['jellyfish', 'Jellyfish', 'live'], ['seahorse', 'Seahorse', 'live']] },
   { id: 'site', grp: 'story', name: 'Construction', note: 'A cement mixer, a mobile scaffold tower, a pallet of bricks, a concrete road barrier, a striped road barricade and a hard hat.', props: [
