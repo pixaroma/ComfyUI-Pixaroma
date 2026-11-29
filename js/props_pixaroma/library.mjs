@@ -14088,8 +14088,9 @@ const SAW_TABS = [{ id: 'shape', name: 'Sawhorse', rows: [{ k: 'pair', l: 'Set',
 const sawhorseWords = P => P.pair === 'yes' ? 'Two wooden sawhorses with a long plank laid across them: each a 2x4 beam on four splayed legs, braced at both ends, with metal brackets.' : 'A wooden sawhorse: a 2x4 beam on four splayed legs, braced at both ends, with metal leg brackets.';
 function sawhorseMesh(P) {
   const parts = { cap: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), top = 0.71;
-  // a 2x4 leg from a to its foot c; its square end is slanted, so lift the whole leg until its lowest corner is 1 mm in the floor
-  const leg = (a, c) => { const d = c.clone().sub(a), g = new THREE.BoxGeometry(0.089, d.length(), 0.038).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2);
+  // a 2x4 leg from a to its foot c; its square end is slanted, so lift the whole leg until its lowest corner is 1 mm in the floor.
+  // The box is turned to point UP the leg (top minus foot): pointing it down is a 160 deg turn that twisted the 89 mm face 24 deg
+  const leg = (a, c) => { const d = a.clone().sub(c), g = new THREE.BoxGeometry(0.089, d.length(), 0.038).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2);
     g.computeBoundingBox(); parts.label.push(g.translate(0, -g.boundingBox.min.y - 0.001, 0)); };
   const horse = z0 => {
     parts.cap.push(sfBox(0.9, 0.089, 0.038, 0, top - 0.089, z0, 'cap', 0.002).geometry);
