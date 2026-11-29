@@ -13672,7 +13672,7 @@ function handcarMesh(P) {
     // ray parity breaks on triangle edges, so a ring merely INSIDE a block went unseen (both presets "loose")
     for (const s of [-1, 1]) { b('label', 0.04, 0.225, 0.12, s * 0.58, 0.5, z); parts.label.push(new THREE.CylinderGeometry(0.041, 0.041, 0.044, 32, 4).rotateZ(Math.PI / 2).translate(s * 0.58, yw, z)); } }   // + a bushing 1 mm round the axle
   for (const s of [-1, 1]) b('label', 0.08, 0.12, 2.0, s * 0.6, 0.72, 0);   // the beams
-  const yd = 0.84; for (let k = 0; k < 10; k++) b('label', 1.7, 0.04, 0.19, 0, yd, -0.95 + k * 0.2, 0.004);   // the deck planks (above the flanges' tops at 0.8315)
+  const yd = 0.84; for (let k = 0; k < 10; k++) b('label', 1.7, 0.04, 0.19, 0, yd, -0.9 + k * 0.2, 0.004);   // the deck planks, centred on the beams (above the flanges' tops at 0.8315)
   // the tower: two A-frames to a pivot shaft, the seesaw beam on it with T-handles, a rod from the beam to the deck
   const yp = 1.85, th = P.beam === 'level' ? 0 : 0.2;
   for (const s of [-1, 1]) for (const z of [-0.4, 0.4]) { bar(V(s * 0.22, yd + 0.035, z), V(s * 0.22, yp, 0), 0.06, 'glass'); b('glass', 0.1, 0.01, 0.1, s * 0.22, yd + 0.0395, z, 0.002); }   // + a base plate 0.5 mm into the deck
