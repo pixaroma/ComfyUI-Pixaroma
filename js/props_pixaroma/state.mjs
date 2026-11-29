@@ -15,10 +15,11 @@ export const PROP_KEY = "pixPropsState";
 // Bump when the picture for the SAME state changes: always for the engine (lights, shadow, camera fit, passes), and for
 // library shape changes made BETWEEN releases (the pack version in the key covers them only at a release; until then a
 // running ComfyUI keeps a cached Run of the same file names and shows the old picture).
-export const ENGINE_VERSION = 5;   // 2 (11-27): the scene unit is capped by its real size (small props' depth + shadow)
+export const ENGINE_VERSION = 6;   // 2 (11-27): the scene unit is capped by its real size (small props' depth + shadow)
 // 3 (11-28): zones by prop (one colour per prop) for scenes of several props
 // 4 (11-28): library shape fixes (banana, skates, gloves, dice cup, the parts that drew dark inside out)
 // 5 (11-29): the 11-29 shape changes to existing props (the chess knight's smooth outline, the day's fixes)
+// 6 (11-29 night): the chess knight carved after a real German Staunton knight (traced outline, new collar)
 
 export const SIZE_MIN = 256, SIZE_MAX = 2048, SIZE_STEP = 8;
 export const MAX_OBJECTS = 8;

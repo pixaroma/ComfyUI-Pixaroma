@@ -17935,9 +17935,16 @@ const GM_PROF = {
   bishop: () => GM_BASE(0.016).concat([[0.0095, 0.015], [0.0072, 0.025], [0.0062, 0.035], [0.006, 0.04], [0.0098, 0.0415], [0.0101, 0.0435], [0.0068, 0.0445], [0.0088, 0.0455], [0.0089, 0.047], [0.006, 0.048], [0.0055, 0.0485], [0.0072, 0.051], [0.0079, 0.055], [0.0074, 0.059], [0.0058, 0.0625], [0.0034, 0.065], [0.0016, 0.0662], [0.0021, 0.0664], [0.0028, 0.0682], [0.0021, 0.0699], [0.0002, 0.0705]]),
   queen: () => GM_BASE(0.018).concat([[0.0108, 0.017], [0.0082, 0.03], [0.0068, 0.045], [0.0066, 0.053], [0.0108, 0.0545], [0.0111, 0.0568], [0.0074, 0.058], [0.0095, 0.0592], [0.0096, 0.061], [0.0068, 0.0622], [0.0072, 0.064], [0.0092, 0.07], [0.0108, 0.0745], [0.0112, 0.0765], [0.0095, 0.0768], [0.0065, 0.078], [0.004, 0.0795], [0.0028, 0.0805], [0.0032, 0.0818], [0.0024, 0.0838], [0.0002, 0.0845]]),
   king: () => GM_BASE(0.019).concat([[0.0113, 0.018], [0.0086, 0.032], [0.0072, 0.048], [0.007, 0.056], [0.0112, 0.0575], [0.0115, 0.06], [0.0078, 0.0612], [0.0098, 0.0624], [0.0099, 0.0642], [0.007, 0.0655], [0.0075, 0.0675], [0.0098, 0.073], [0.0112, 0.0775], [0.0113, 0.0795], [0.0095, 0.0798], [0.006, 0.0812], [0.0035, 0.0825], [0.0002, 0.083]]),
-  // (11-29) a rounded bead collar the carved neck sits in (a plain 3.5 mm cylinder read as a sleeve round the neck)
-  knight: () => GM_BASE(0.016).concat([[0.0106, 0.0126], [0.0112, 0.0134], [0.0113, 0.0144], [0.0108, 0.0153], [0.0099, 0.0158], [0.0002, 0.0158]]) };
-const GM_KNIGHT = [[-0.0105, 0.0155], [0.0095, 0.0155], [0.0112, 0.021], [0.0105, 0.027], [0.0088, 0.0318], [0.0105, 0.0338], [0.0142, 0.0362], [0.0168, 0.0388], [0.0176, 0.0418], [0.0168, 0.0438], [0.0135, 0.0452], [0.0095, 0.0478], [0.0072, 0.0525], [0.0058, 0.0575], [0.0046, 0.0605], [0.0018, 0.0585], [-0.0012, 0.0572], [-0.0055, 0.0548], [-0.0092, 0.0498], [-0.0118, 0.0425], [-0.0128, 0.034], [-0.0125, 0.026], [-0.0115, 0.0195]];
+  // (11-29) a 25 mm collar the carved neck sits on, as on a real German Staunton knight (the neck overhangs it a little)
+  knight: () => GM_BASE(0.016).concat([[0.0118, 0.0106], [0.0124, 0.0112], [0.0126, 0.0122], [0.0126, 0.0152], [0.0121, 0.0158], [0.0002, 0.0158]]) };
+// The knight's side outline, TRACED from a photo of a real German Staunton knight (11-29 night, the user: "look online
+// on reference"): the photo's edges row by row, scaled so the neck meets the collar at 15.8 mm and the ears reach 64 mm.
+// Nose to +x: the chest corner, the throat curving in under the jaw, the lower lip, the open mouth (a notch), the square
+// muzzle, the forehead up to the ears, then the long convex back down to the collar. Points 0-2 run below the cut.
+const GM_KNIGHT = [[-0.0122, 0.01], [0.0126, 0.01], [0.0128, 0.015], [0.014, 0.016], [0.0147, 0.0169], [0.0144, 0.018], [0.0132, 0.0202], [0.012, 0.0224], [0.0105, 0.0246], [0.009, 0.0268], [0.0075, 0.029], [0.0059, 0.0313], [0.0042, 0.0335], [0.0031, 0.0348], [0.003, 0.0354], [0.004, 0.0357], [0.008, 0.0358], [0.0112, 0.0357], [0.0119, 0.0361], [0.0122, 0.0367], [0.012, 0.0375], [0.0108, 0.0381], [0.0141, 0.039], [0.0147, 0.0398], [0.0149, 0.041], [0.015, 0.043], [0.0149, 0.0455], [0.0146, 0.0468], [0.0138, 0.0478], [0.0122, 0.0489], [0.0109, 0.05], [0.0099, 0.0511], [0.0092, 0.0522], [0.0082, 0.0544], [0.0072, 0.0563], [0.0058, 0.0576], [0.004, 0.0581], [0.0024, 0.0585], [0.0021, 0.0605], [0.0018, 0.0625], [0.001, 0.0638], [0.0002, 0.0642], [-0.0012, 0.0634], [-0.0031, 0.0622], [-0.0041, 0.0611], [-0.006, 0.06], [-0.0077, 0.0589], [-0.009, 0.0578], [-0.0116, 0.0555], [-0.0136, 0.0533], [-0.015, 0.0511], [-0.0158, 0.0489], [-0.0164, 0.0467], [-0.0169, 0.0434], [-0.0171, 0.039], [-0.017, 0.0335], [-0.0169, 0.0279], [-0.0165, 0.0224], [-0.0158, 0.0191], [-0.0152, 0.0172], [-0.014, 0.016], [-0.0124, 0.015]];
+// the outline's sharp corners (the cut, the lower lip, the mouth's end, the upper lip, the ear's foot, the back's foot);
+// between them it runs smooth (a centripetal curve: no loops at the tight turns)
+const GM_KNIGHT_CORNERS = new Set([0, 1, 2, 20, 21, 22, 37, 61]);
 // seg: the turned body's segments (Chess pieces at mini-giant / garden size pass 72: 40 showed facets on a 23 cm base)
 function gmPiece(kind, white, x, y, z, add, seg = 40) { const zone = white ? 'label' : 'liquid', col = white ? COL.label : COL.liquid;
   add(lbAt(lbRev(GM_PROF[kind](), col, null, seg), x, y, z));
@@ -17947,53 +17954,63 @@ function gmPiece(kind, white, x, y, z, add, seg = 40) { const zone = white ? 'la
   if (kind === 'king') { add(sfBox(0.0035, 0.0125, 0.0035, x, y + 0.082, z, zone, 0.0006)); add(sfBox(0.0105, 0.0035, 0.0035, x, y + 0.0868, z, zone, 0.0006)); }
   // (11-29) a CARVED head (gmKnightGeo); the flat cut-out slab read as a cookie cutter once shown big on its own
   if (kind === 'knight') { const e = gmKnightGeo().clone(); e.rotateY(white ? Math.PI / 2 : -Math.PI / 2); e.translate(x, y, z); const m = tagMesh(e, zone); m.userData.noSoft = true; add(m); } }
-// THE KNIGHT'S HEAD (11-29 night, the user: "make it better, doesn't look ok"): the side outline (GM_KNIGHT through a
-// smooth curve) INFLATED into a rounded solid whose thickness follows a horse's head: 13 mm at the neck flaring into the
-// collar, 15 mm across the cheeks, 9 mm at the muzzle; two ears split by a notch, eyes under a brow, nostrils, an open
-// mouth line, and a mane of overlapping locks down the back of the neck (a scalloped crest). Local frame: nose to +x,
-// up y, across z (gmPiece turns it like the old one). One field meshed once by sdNets and cloned.
+// THE KNIGHT'S HEAD (11-29 night; the user: "make it better, doesn't look ok", then "look online on reference"): the
+// side outline TRACED from a real German Staunton knight (GM_KNIGHT) carved like one: flat sides with rounded edges,
+// 17 mm across the cheeks and the neck, 10 mm at the square muzzle, the back of the neck narrowing into the crest of
+// the mane; two pointed ears split by a V, a ringed eye with a drilled pupil, two nostrils drilled into the front of
+// the muzzle, the open mouth (the outline's notch, cut through), and the mane as strands carved down the back of the
+// neck. Local frame: nose to +x, up y, across z (gmPiece turns it). One field meshed once by sdNets and cloned.
 const GM_KN = {};
 function gmKnightGeo() { if (GM_KN.g) return GM_KN.g;
-  // the base cut runs down to y 8 mm, inside the collar (the solid is cut flat at 14.8 mm): a rounded bottom edge
-  // would sit on the collar like a cushion
-  // (its foot tucked in to 18 mm, so the neck sits INSIDE the collar; at 20 mm its back stood past it as a notch)
-  const K = GM_KNIGHT.map(([a, b], i) => new THREE.Vector2(i === 0 ? -0.0092 : i === 1 ? 0.0085 : a, i < 2 ? 0.008 : b)), sh = new THREE.Shape(); sh.moveTo(K[0].x, K[0].y); sh.lineTo(K[1].x, K[1].y); sh.splineThru(K.slice(2).concat([K[0]]));
-  const poly = sh.getPoints(5).map(p => [p.x, p.y]);
-  // the outline's 2D signed distance on a 0.3 mm grid (bilinear between)
-  const x0 = -0.018, y0 = 0.007, hs = 0.0003, NX = Math.ceil((0.023 - x0) / hs) + 1, NY = Math.ceil((0.066 - y0) / hs) + 1, D = new Float32Array(NX * NY);
-  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const px = x0 + i * hs, py = y0 + j * hs; let best = Infinity, inside = false;
-    for (let k = 0, l = poly.length - 1; k < poly.length; l = k++) { const [ax, ay] = poly[l], [bx, by] = poly[k], ex = bx - ax, ey = by - ay, t = clamp(((px - ax) * ex + (py - ay) * ey) / (ex * ex + ey * ey || 1e-12), 0, 1), dx = px - ax - ex * t, dy = py - ay - ey * t;
-      best = Math.min(best, dx * dx + dy * dy); if ((ay > py) !== (by > py) && px < ax + (py - ay) * ex / ey) inside = !inside; }
-    D[i + NX * j] = (inside ? -1 : 1) * Math.sqrt(best); }
-  // half thickness: the neck flares into the collar, the cheeks are widest, the muzzle and the top narrow (on the same
-  // grid as the distance: the first build was 198 ms with it computed per sample)
-  const th = (x, y) => 0.0058 + 0.0016 * Math.exp(-((x + 0.003) ** 2 + (y - 0.041) ** 2) / 1.1e-4) - 0.0015 * sstep(0.008, 0.018, x) - 0.0011 * sstep(0.051, 0.061, y) + 0.0009 * sstep(0.03, 0.016, y);
+  // the traced points through smooth runs between the sharp corners
+  const K = GM_KNIGHT, poly = []; let run = [0];
+  for (let i = 1; i <= K.length; i++) { const k = i % K.length; run.push(k);
+    if (GM_KNIGHT_CORNERS.has(k)) { const pts = run.map(q => new THREE.Vector3(K[q][0], K[q][1], 0)), seg = pts.length > 2 ? new THREE.CatmullRomCurve3(pts, false, 'centripetal').getPoints((pts.length - 1) * 2) : pts;
+      for (let s = 0; s < seg.length - 1; s++) poly.push([seg[s].x, seg[s].y]); run = [k]; } }
+  // the back edge alone (the ear's tip down to the collar): the mane's strands run at fixed distances from it (lines of
+  // equal distance from the WHOLE outline also curled round the throat, a stray groove on the neck)
+  const back = new THREE.CatmullRomCurve3(K.slice(40, 61).map(p => new THREE.Vector3(p[0], p[1], 0)), false, 'centripetal').getPoints(60).map(p => [p.x, p.y]);
+  // the outline's 2D signed distance (D) and the distance from the back edge (DB) on a 0.3 mm grid (bilinear between)
+  const x0 = -0.0185, y0 = 0.014, hs = 0.0003, NX = Math.ceil((0.0165 - x0) / hs) + 1, NY = Math.ceil((0.066 - y0) / hs) + 1, D = new Float32Array(NX * NY), DB = new Float32Array(NX * NY);
+  const segD2 = (px, py, ax, ay, bx, by) => { const ex = bx - ax, ey = by - ay, t = clamp(((px - ax) * ex + (py - ay) * ey) / (ex * ex + ey * ey || 1e-12), 0, 1), dx = px - ax - ex * t, dy = py - ay - ey * t; return dx * dx + dy * dy; };
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const px = x0 + i * hs, py = y0 + j * hs; let best = Infinity, inside = false, bb = Infinity;
+    for (let k = 0, l = poly.length - 1; k < poly.length; l = k++) { const [ax, ay] = poly[l], [bx, by] = poly[k];
+      best = Math.min(best, segD2(px, py, ax, ay, bx, by)); if ((ay > py) !== (by > py) && px < ax + (py - ay) * (bx - ax) / (by - ay)) inside = !inside; }
+    if (px < 0.002) for (let k = 1; k < back.length; k++) bb = Math.min(bb, segD2(px, py, back[k - 1][0], back[k - 1][1], back[k][0], back[k][1]));
+    D[i + NX * j] = (inside ? -1 : 1) * Math.sqrt(best); DB[i + NX * j] = Math.min(Math.sqrt(bb), 0.02); }
+  // half thickness: 8.4 mm over the head and neck (a little more at the foot and the cheek), 5 mm at the muzzle (the
+  // lower jaw too: a wider jaw stood out as a shelf), a little less at the throat, the head narrowing up to the ears and
+  // the back (the crest of the mane). On the same grid as the distance (the first build was 198 ms with it computed per
+  // sample)
+  const th = (x, y) => 0.0084 + 0.0005 * sstep(0.022, 0.016, y) - 0.0034 * sstep(0.004, 0.014, x) * sstep(0.028, 0.034, y)
+    - 0.0008 * sstep(0, 0.01, x) * sstep(0.037, 0.031, y) * sstep(0.018, 0.026, y) - 0.001 * sstep(0.047, 0.058, y) - 0.0016 * sstep(0.056, 0.064, y) - 0.0012 * sstep(-0.009, -0.017, x) + 0.0009 * Math.exp(-((x - 0.002) ** 2 + (y - 0.045) ** 2) / 5e-5);
   const TG = new Float32Array(NX * NY); for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) TG[i + NX * j] = th(x0 + i * hs, y0 + j * hs);
-  // both grids read with ONE set of weights per sample (lk.a = distance, lk.t = half thickness)
-  const lk = { a: 0, t: 0 }, look = (x, y) => { const fx = clamp((x - x0) / hs, 0, NX - 1.001), fy = clamp((y - y0) / hs, 0, NY - 1.001), i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, q = i + NX * j,
-    w0 = (1 - u) * (1 - v), w1 = u * (1 - v), w2 = (1 - u) * v, w3 = u * v; lk.a = D[q] * w0 + D[q + 1] * w1 + D[q + NX] * w2 + D[q + NX + 1] * w3; lk.t = TG[q] * w0 + TG[q + 1] * w1 + TG[q + NX] * w2 + TG[q + NX + 1] * w3; };
-  // the mane: overlapping locks laid ACROSS the crest at a slant (carved hair; locks along it read as a row of beads)
-  const mc = new THREE.CatmullRomCurve3([K[16], K[17], K[18], K[19], K[20], K[21]].map(p => new THREE.Vector3(p.x, p.y, 0))), locks = [], ca = Math.cos(0.65), sa = Math.sin(0.65);
-  for (let k = 0; k <= 14; k++) { const s = 0.02 + 0.93 * k / 14, p = mc.getPointAt(s), tg = mc.getTangentAt(s); locks.push([p.x - tg.y * 0.0006, p.y + tg.x * 0.0006, tg.x, tg.y]); }   // 0.6 mm in: about 1 mm proud
-  const eye = [0.0045, 0.0478], nos = [0.0152, 0.0418], te = th(eye[0], eye[1]), tn = th(nos[0], nos[1]);
-  const f = (x, y, z) => { look(x, y); const a = lk.a, t = lk.t, r = Math.min(0.0042, t * 0.85), az = Math.abs(z), wx = a + r, wy = az - t + r;
+  // the grids read with ONE set of weights per sample (lk.a = distance, lk.t = half thickness, lk.b = from the back)
+  const lk = { a: 0, t: 0, b: 0 }, look = (x, y) => { const fx = clamp((x - x0) / hs, 0, NX - 1.001), fy = clamp((y - y0) / hs, 0, NY - 1.001), i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, q = i + NX * j,
+    w0 = (1 - u) * (1 - v), w1 = u * (1 - v), w2 = (1 - u) * v, w3 = u * v; lk.a = D[q] * w0 + D[q + 1] * w1 + D[q + NX] * w2 + D[q + NX + 1] * w3; lk.t = TG[q] * w0 + TG[q + 1] * w1 + TG[q + NX] * w2 + TG[q + NX + 1] * w3;
+    lk.b = DB[q] * w0 + DB[q + 1] * w1 + DB[q + NX] * w2 + DB[q + NX + 1] * w3; };
+  // the eye (a ringed ball with a drilled pupil, set back from the forehead's rounded edge), the nostrils
+  const eye = [0.003, 0.055], te = th(eye[0], eye[1]);
+  const f = (x, y, z) => { look(x, y); const a = lk.a, az = Math.abs(z); let t = lk.t;
+    // the mane: strands carved down the back of the neck, along the back edge (lines of equal distance from it), in a
+    // band 9 mm deep behind a line from the ears down to the middle of the neck's foot
+    if (x < 0.001 && y > 0.017) { const b = lk.b, e = -0.0055 + (y - 0.018) * 0.1264, m = sstep(e + 0.0015, e - 0.001, x) * sstep(0.0098, 0.0084, b) * sstep(0.017, 0.022, y) * sstep(0.0615, 0.0575, y);
+      if (m > 0) { const c = 0.5 + 0.5 * Math.cos(2 * Math.PI * b / 0.0015); t -= 0.00036 * m * c * c; } }   // smooth grooves (a V aliased into dashes on the 0.4 mm grid)
+    const r = Math.min(0.0026, t * 0.45), wx = a + r, wy = az - t + r;
     let d = Math.min(Math.max(wx, wy), 0) + Math.sqrt(Math.max(wx, 0) ** 2 + Math.max(wy, 0) ** 2) - r;
-    // two ears: a notch down the middle of the top, widening upward
-    if (y > 0.051) d = sdMax(d, 0.0016 * sstep(0.0525, 0.06, y) - az, 0.0006);
-    // the mane locks (only near the back edge): long axis slanted 37 deg off the crest, down and out
-    if (x < 0.002 && a > -0.0045 && a < 0.003) for (const [lx, ly, tx, ty] of locks) { const px = x - lx, py = y - ly; if (px * px + py * py > 4e-5) continue;
-      const u = px * tx + py * ty, v = -px * ty + py * tx; d = sdMin(d, sdEllF(u * ca + v * sa, v * ca - u * sa, az, 0, 0, 0, 0.0026, 0.0011, 0.0033), 0.0006); }
-    // eyes, nostrils, the open mouth
-    if (Math.abs(x - eye[0]) < 0.006 && Math.abs(y - eye[1]) < 0.006) d = sdMin(d, sdEllF(x, y, az, eye[0], eye[1], te - 0.0007, 0.0023, 0.0016, 0.0012), 0.0006);
-    if (Math.abs(x - nos[0]) < 0.004 && Math.abs(y - nos[1]) < 0.004) d = sdMax(d, -sdEllF(x, y, az, nos[0], nos[1], tn + 0.0002, 0.0014, 0.0009, 0.0009), 0.0004);
-    if (x > 0.011 && y > 0.035 && y < 0.043) { const ax = 0.0125, ay = 0.038, bx = 0.0192, by = 0.0408, ex = bx - ax, ey = by - ay, q = clamp(((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey), 0, 1);
-      d = sdMax(d, 0.00042 - Math.hypot(x - ax - ex * q, y - ay - ey * q), 0.0003); }
-    // inside the bead collar (y < 16.5 mm) the neck narrows by up to 1 mm, so its rounded corner never grazes the bead's
-    // surface (a speck on the bead, close-up 210 deg)
-    return sdMax(d + 0.001 * sstep(0.0165, 0.0145, y), 0.0105 - y, 0.0004); };
-  // cut at 10.5 mm, inside the base's wide top (r 12 mm there): cut at the collar's 16.5 mm the neck's corners stood
-  // 0.7 mm past the collar as a flat ledge
-  return (GM_KN.g = sdNets(f, [-0.0148, 0.0095, -0.0087], [0.0188, 0.0617, 0.0087], 0.00045)); }
+    // two pointed ears: a V down the middle of the top (not over the back of the head)
+    if (y > 0.057 && x > -0.007) d = sdMax(d, 0.0032 * sstep(0.057, 0.0642, y) * sstep(-0.006, -0.003, x) - az, 0.0004);
+    // the eye: the ball 0.4 mm proud, a carved ring round it, a drilled pupil
+    const ex = x - eye[0], ey = y - eye[1];
+    if (ex * ex + ey * ey < 1.2e-5) { const rr = Math.sqrt(ex * ex + ey * ey);
+      d = sdMin(d, sdEllF(x, y, az, eye[0], eye[1], te - 0.0005, 0.0013, 0.0013, 0.0009), 0.0003);
+      d = sdMax(d, 0.0003 - Math.sqrt((rr - 0.0017) ** 2 + (az - te) ** 2), 0.0002);
+      d = sdMax(d, 0.0005 - Math.sqrt(ex * ex + ey * ey + (az - te - 0.0004) ** 2), 0.0001); }
+    // two nostrils drilled 1.7 mm into the flat front of the muzzle
+    if (x > 0.0125 && Math.abs(y - 0.0444) < 0.0015) { const hz = az - 0.0021; d = sdMax(d, -Math.max(Math.sqrt((y - 0.0444) ** 2 + hz * hz) - 0.0006, 0.0133 - x), 0.0002); }
+    // cut flat 0.8 mm inside the collar's top (the neck sits on it, overhanging a little as on the real piece)
+    return sdMax(d, 0.015 - y, 0.0003); };
+  return (GM_KN.g = sdNets(f, [-0.0179, 0.0144, -0.0096], [0.0159, 0.0652, 0.0096], 0.0004)); }
 function chessMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, sq = 0.055, yb = 0.02, ys = yb + 0.0008;
   add(sfBox(0.5, yb, 0.5, 0, 0, 0, 'foot', 0.004));
