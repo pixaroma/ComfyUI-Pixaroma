@@ -13678,6 +13678,28 @@ function handcarMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// AXLE STANDS (REAL size, 3-ton stands: four legs from a 22 cm square of foot plates up to a square collar tube, a
+// ratchet column with teeth sliding in it, a U saddle on top (32 or 42 cm), a pawl lever on the side; a pair or one)
+const AXS_ZONES = 'Zones colours: red = the legged base and collar, yellow = the ratchet column and saddle, green = the pawl lever.';
+const AXS_DEF = { up: 'low', two: 'yes' };
+const AXS_PRESETS = [['Axle stands', {}], ['Axle stand, raised', { up: 'high', two: 'no' }]];
+const AXS_TABS = [{ id: 'shape', name: 'Axle stands', rows: [{ k: 'up', l: 'Height', type: 'choice', opts: [['low', 'Low (32 cm)'], ['high', 'Raised (42 cm)']] }, { k: 'two', l: 'Stands', type: 'choice', opts: [['yes', 'A pair'], ['no', 'One']] }] }];
+const axleStandWords = P => `${P.two === 'no' ? 'A steel axle stand' : 'A pair of steel axle stands'} on four splayed legs, the ratchet column ${P.up === 'high' ? 'raised' : 'down low'} with a U saddle on top.`;
+function axleStandMesh(P) {
+  const parts = { cap: [], label: [], foot: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), b = (zn, w, h, d, x, y, z, bv = 0.0015) => parts[zn].push(sfBox(w, h, d, x, y, z, zn, bv).geometry);
+  const bar = (a, c, w, zn) => { const d = c.clone().sub(a); parts[zn].push(new THREE.CylinderGeometry(w * 0.7071, w * 0.7071, d.length(), 4, 6).rotateY(Math.PI / 4).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2)); };
+  const top = P.up === 'high' ? 0.42 : 0.32;
+  for (const x0 of P.two === 'no' ? [0] : [-0.16, 0.16]) {
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { b('cap', 0.05, 0.005, 0.05, x0 + sx * 0.11, 0, sz * 0.11); bar(V(x0 + sx * 0.11, 0.003, sz * 0.11), V(x0 + sx * 0.02, 0.24, sz * 0.02), 0.022, 'cap'); }   // a foot plate and its leg
+    b('cap', 0.05, 0.25, 0.05, x0, 0.04, 0, 0.003);   // the collar tube the legs are welded to
+    b('label', 0.036, top - 0.012 - 0.15, 0.036, x0, 0.15, 0, 0.002);   // the column, down inside the tube
+    for (let y = 0.3; y < top - 0.03; y += 0.014) b('label', 0.03, 0.006, 0.006, x0, y, 0.019, 0.001);   // its ratchet teeth above the collar
+    b('label', 0.07, 0.008, 0.045, x0, top - 0.012, 0, 0.002); for (const s of [-1, 1]) b('label', 0.008, 0.024, 0.045, x0 + s * 0.031, top - 0.0045, 0, 0.002);   // the U saddle
+    bar(V(x0 + 0.02, 0.27, 0.026), V(x0 + 0.07, 0.31, 0.05), 0.012, 'foot'); parts.foot.push(new THREE.CylinderGeometry(0.006, 0.006, 0.06, 12).rotateZ(Math.PI / 2).translate(x0, 0.27, 0.028));   // the pawl lever on its pin
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26695,7 +26717,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  handcar: mkShape('railway handcar', HDC_DEF, HDC_PRESETS, HDC_TABS, handcarMesh, meshExtent(handcarMesh), handcarWords, () => false, HDC_ZONES),
+  axlestands: mkShape('axle stands', AXS_DEF, AXS_PRESETS, AXS_TABS, axleStandMesh, meshExtent(axleStandMesh), axleStandWords, () => false, AXS_ZONES),
+  handcar: mkShape('railway handcar',HDC_DEF, HDC_PRESETS, HDC_TABS, handcarMesh, meshExtent(handcarMesh), handcarWords, () => false, HDC_ZONES),
   enginehoist: mkShape('engine hoist',EHO_DEF, EHO_PRESETS, EHO_TABS, engineHoistMesh, meshExtent(engineHoistMesh), engineHoistWords, () => false, EHO_ZONES),
   megaphone: mkShape('megaphone',MGP_DEF, MGP_PRESETS, MGP_TABS, megaphoneMesh, meshExtent(megaphoneMesh), megaphoneWords, () => false, MGP_ZONES),
   curlingstone: mkShape('curling stone',CUS_DEF, CUS_PRESETS, CUS_TABS, curlingMesh, meshExtent(curlingMesh), curlingWords, () => false, CUS_ZONES),
@@ -27354,6 +27377,7 @@ TAGS.curlingstone = 'curling stone curling rock granite stone winter olympics ic
 TAGS.megaphone = 'megaphone director megaphone bullhorn cone horn hollywood film set cheerleader loudhailer';
 TAGS.enginehoist = 'engine hoist shop crane engine crane cherry picker hydraulic lift garage workshop chain hook';
 TAGS.handcar = 'handcar hand car pump trolley railway handcar draisine rail cart old west railroad track';
+TAGS.axlestands = 'axle stands jack stands car stands ratchet stand garage workshop lifting support';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -27531,8 +27555,8 @@ const CATS = [
     ['sled', 'Sled', 'live'], ['skis', 'Skis', 'live'], ['skates', 'Ice skates', 'live'], ['snowboard', 'Snowboard', 'live'], ['shovel', 'Snow shovel', 'live'], ['igloo', 'Igloo', 'live'], ['curlingstone', 'Curling stone', 'live']] },
   { id: 'hotel', grp: 'story', name: 'Hotel', note: 'A bellhop luggage cart, a desk bell, a room service trolley, a luggage rack, a safe and a champagne ice bucket.', props: [
     ['luggagecart', 'Luggage cart', 'live'], ['deskbell', 'Desk bell', 'live'], ['roomservice', 'Room service trolley', 'live'], ['luggagerack', 'Luggage rack', 'live'], ['safe', 'Safe', 'live'], ['icebucket', 'Ice bucket', 'live']] },
-  { id: 'garage', grp: 'story', name: 'Garage', note: 'A roll cab tool chest, a trolley jack, car tyres, a creeper, a jerrycan, a car battery and an engine hoist.', props: [
-    ['rollcab', 'Tool chest', 'live'], ['trolleyjack', 'Trolley jack', 'live'], ['tyrestack', 'Tyres', 'live'], ['creeper', 'Creeper', 'live'], ['jerrycan', 'Jerrycan', 'live'], ['carbattery', 'Car battery', 'live'], ['enginehoist', 'Engine hoist', 'live']] },
+  { id: 'garage', grp: 'story', name: 'Garage', note: 'A roll cab tool chest, a trolley jack, car tyres, a creeper, a jerrycan, a car battery, an engine hoist and axle stands.', props: [
+    ['rollcab', 'Tool chest', 'live'], ['trolleyjack', 'Trolley jack', 'live'], ['tyrestack', 'Tyres', 'live'], ['creeper', 'Creeper', 'live'], ['jerrycan', 'Jerrycan', 'live'], ['carbattery', 'Car battery', 'live'], ['enginehoist', 'Engine hoist', 'live'], ['axlestands', 'Axle stands', 'live']] },
   { id: 'library', grp: 'story', name: 'Library', note: 'A card catalog, a book trolley, library steps, a book return box, a green library lamp and a newspaper rack.', props: [
     ['cardcatalog', 'Card catalog', 'live'], ['booktrolley', 'Book trolley', 'live'], ['libraryladder', 'Library steps', 'live'], ['bookreturn', 'Book return', 'live'], ['bankerslamp', 'Library lamp', 'live'], ['newsrack', 'Newspaper rack', 'live']] },
   { id: 'fuel', grp: 'story', name: 'Gas station', note: 'A fuel pump, an air pump, an oil rack, a squeegee station, a price sign and a propane exchange cage.', props: [
