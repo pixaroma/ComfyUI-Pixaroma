@@ -4973,6 +4973,63 @@ function runestoneMesh(P) {
   for (let k = 1; k <= 36; k++) { const ph = Math.PI / 2 * k / 36; push(h0 + hc * Math.sin(ph), k === 36 ? 0 : Math.pow(Math.cos(ph), 0.55), Math.cos(ph), Math.sin(ph), top, true); }
   return centreGroup(new THREE.Group().add(gridMesh(rows, cols, M)));
 }
+// SPACE HELMET (a sci-fi helmet standing on its neck ring, 36 cm tall, the shell 33 cm across): a sphere cut where it
+// meets a 25.6 cm neck collar, a neck ring over the joint and a foot ring; the visor = a patch of a sphere 6 mm proud of
+// the shell (a rounded rectangle on the sphere, normals from the centre) in a raised tube frame; a crest from the brow
+// over the top to the back; side lamps, an antenna, vents below a narrow slit visor.
+const SHLM_ZONES = 'Zones colours: red = the helmet shell, blue = the visor and the lamp lenses, yellow = the visor frame, the neck rings and the crest, green = the collar, latches, lamps and antenna, purple = the vents.';
+const SHLM_DEF = { kind: 'astro', lamps: 'yes', antenna: 'no' };
+const SHLM_PRESETS = [['Space helmet', {}], ['Space helmet with an antenna', { antenna: 'yes' }], ['Slit visor helmet', { kind: 'trooper', lamps: 'no' }], ['Plain space helmet', { lamps: 'no' }]];
+const SHLM_TABS = [{ id: 'shape', name: 'Helmet', rows: [{ k: 'kind', l: 'Visor', type: 'choice', opts: [['astro', 'Full face'], ['trooper', 'Narrow slit']] }, { k: 'lamps', l: 'Side lamps', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'antenna', l: 'Antenna', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
+const spaceHelmetWords = P => `A sci-fi space helmet standing on its neck ring: a round shell with a raised crest over the top, ${P.kind === 'trooper' ? 'a narrow slit visor with vents below it' : 'a big curved face visor in a raised frame'}${P.lamps === 'yes' ? ', a lamp on each side' : ''}${P.antenna === 'yes' ? ', a thin antenna' : ''}.`;
+// a rounded-rectangle patch of a sphere (radius R, centre height yc) round theta th0 / phi pi/2 (the front), normals from the centre
+function shlmPatch(R, yc, th0, dth, dph, n, K, Mv) {
+  const ex = 2 / n, P = new Float32Array((K + 1) * Mv * 3), N = new Float32Array((K + 1) * Mv * 3);
+  for (let k = 0; k <= K; k++) for (let j = 0; j < Mv; j++) { const s = k / K, a = 2 * Math.PI * j / Mv, ca = Math.cos(a), sa = Math.sin(a), i = 3 * (k * Mv + j),
+    ph = Math.PI / 2 + dph * s * Math.sign(ca) * Math.pow(Math.abs(ca), ex), th = th0 + dth * s * Math.sign(sa) * Math.pow(Math.abs(sa), ex);
+    N[i] = -Math.cos(ph) * Math.sin(th); N[i + 1] = Math.cos(th); N[i + 2] = Math.sin(ph) * Math.sin(th); P[i] = R * N[i]; P[i + 1] = yc + R * N[i + 1]; P[i + 2] = R * N[i + 2]; }
+  const idx = []; for (let k = 0; k < K; k++) for (let j = 0; j < Mv; j++) { const a = k * Mv + j, b = k * Mv + (j + 1) % Mv, c = (k + 1) * Mv + j, d = (k + 1) * Mv + (j + 1) % Mv; idx.push(a, c, b, b, c, d); }
+  // wind every triangle so its face looks out (tested once on a ring-1 triangle)
+  const v = q => new THREE.Vector3(P[3 * q], P[3 * q + 1], P[3 * q + 2]), f = v(2 * Mv).sub(v(Mv)).cross(v(Mv + 1).sub(v(Mv)));
+  if (f.dot(v(Mv).sub(new THREE.Vector3(0, yc, 0))) < 0) for (let q = 0; q < idx.length; q += 3) { const t = idx[q + 1]; idx[q + 1] = idx[q + 2]; idx[q + 2] = t; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setIndex(idx); return g; }
+function spaceHelmetMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), R = 0.165, yc = 0.2, tr = P.kind === 'trooper';
+  const sph = (r, th, ph) => V(-r * Math.cos(ph) * Math.sin(th), yc + r * Math.cos(th), r * Math.sin(ph) * Math.sin(th));
+  const tube = (pts, r, zone, closed = false) => { add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed), Math.max(24, pts.length * 3), r, 12, closed), zone));
+    if (!closed) for (const q of [pts[0], pts[pts.length - 1]]) add(tagMesh(new THREE.SphereGeometry(r, 12, 8).translate(q.x, q.y, q.z), zone)); };
+  // the shell, cut where its radius is the collar's (12.5 cm), the collar, a neck ring over the joint, a foot ring
+  add(tagMesh(new THREE.SphereGeometry(R, 72, 48, 0, Math.PI * 2, 0, Math.acos(-Math.sqrt(R * R - 0.125 * 0.125) / R)).translate(0, yc, 0), 'cap'));
+  add(tagMesh(new THREE.CylinderGeometry(0.128, 0.134, 0.1, 72, 4).translate(0, 0.05, 0), 'foot'));
+  add(tagMesh(new THREE.TorusGeometry(0.131, 0.011, 16, 96).rotateX(Math.PI / 2).translate(0, 0.094, 0), 'label'));
+  add(tagMesh(new THREE.TorusGeometry(0.135, 0.012, 16, 96).rotateX(Math.PI / 2).translate(0, 0.012, 0), 'label'));
+  for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2; add(tagMesh(new THREE.BoxGeometry(0.032, 0.034, 0.014, 4, 4, 2).rotateY(Math.PI / 2 - a).translate(0.132 * Math.cos(a), 0.052, 0.132 * Math.sin(a)), 'foot')); }
+  // the visor (6 mm proud) in its frame
+  const [th0, dth, dph, n] = tr ? [1.42, 0.15, 0.82, 5] : [1.5, 0.6, 0.95, 2.6], ex = 2 / n;
+  add(tagMesh(shlmPatch(R + 0.006, yc, th0, dth, dph, n, 24, 128), 'glass'));
+  const fr = []; for (let j = 0; j < 160; j++) { const a = 2 * Math.PI * j / 160, ca = Math.cos(a), sa = Math.sin(a); fr.push(sph(R + 0.003, th0 + dth * Math.sign(sa) * Math.pow(Math.abs(sa), ex), Math.PI / 2 + dph * Math.sign(ca) * Math.pow(Math.abs(ca), ex))); }
+  tube(fr, 0.009, 'label', true);
+  // the crest: a flat raised band (28 mm wide, 7 mm proud) from the visor frame over the top down into the neck ring, both
+  // ends hidden; a rounded-rectangle section run along the arc. For an arc in the y-z plane three.js puts the path's
+  // NORMAL sideways (x) and the BINORMAL radial, so shape x = across the band, shape y = out of the shell (its sign
+  // measured once: the first version swapped them and stood a 14 mm fin on the helmet)
+  const cr = []; for (let k = 0; k <= 64; k++) { const al = (th0 - dth) - (th0 - dth + 2.25) * k / 64; cr.push(V(0, yc + R * Math.cos(al), R * Math.sin(al))); }
+  const crc = new THREE.CatmullRomCurve3(cr, false, 'centripetal'), sg = crc.computeFrenetFrames(128, false).binormals[0].dot(cr[0].clone().sub(V(0, yc, 0))) > 0 ? 1 : -1;
+  const cs = new THREE.Shape(), rr2 = 0.004, yo = 0.007 * sg, yi = -0.005 * sg, hw = 0.014;
+  cs.moveTo(-hw, yi); cs.lineTo(hw, yi); cs.lineTo(hw, yo - rr2 * sg); cs.quadraticCurveTo(hw, yo, hw - rr2, yo); cs.lineTo(-hw + rr2, yo); cs.quadraticCurveTo(-hw, yo, -hw, yo - rr2 * sg); cs.lineTo(-hw, yi);
+  add(tagMesh(new THREE.ExtrudeGeometry(cs, { steps: 128, bevelEnabled: false, extrudePath: crc, curveSegments: 4 }), 'label'));
+  if (tr) for (let i = 0; i < 5; i++) { const th = th0 + dth + 0.15 + i * 0.075, w = 0.45 - i * 0.04, pts = []; for (let k = 0; k <= 24; k++) pts.push(sph(R + 0.0005, th, Math.PI / 2 - w + 2 * w * k / 24)); tube(pts, 0.0045, 'liquid'); }
+  // a round ear module on each side (its inner face under the shell), a headlamp on its front
+  for (const s of [-1, 1]) { add(tagMesh(new THREE.CylinderGeometry(0.042, 0.046, 0.02, 48, 2).rotateZ(-s * Math.PI / 2).translate(s * 0.166, yc, 0), 'foot'));
+    add(tagMesh(new THREE.CylinderGeometry(0.028, 0.03, 0.006, 40).rotateZ(-s * Math.PI / 2).translate(s * 0.178, yc, 0), 'label'));
+    if (P.lamps === 'yes') { add(tagMesh(new THREE.CylinderGeometry(0.012, 0.014, 0.05, 28, 3).rotateX(Math.PI / 2).translate(s * 0.17, yc + 0.03, 0.03), 'foot'));
+      add(tagMesh(new THREE.CylinderGeometry(0.0095, 0.0095, 0.004, 28).rotateX(Math.PI / 2).translate(s * 0.17, yc + 0.03, 0.0555), 'glass')); } }
+  if (P.antenna === 'yes') { const d = V(-0.55, 0.75, -0.35).normalize(), p = d.clone().multiplyScalar(R).add(V(0, yc, 0)), e = d.clone().add(V(0, 1.6, 0)).normalize();
+    add(tagMesh(lbAlong(new THREE.CylinderGeometry(0.013, 0.015, 0.02, 24).translate(0, 0, 0), p, d), 'foot'));
+    const b = p.clone().add(d.clone().multiplyScalar(0.006)); add(tagMesh(lbAlong(new THREE.CylinderGeometry(0.0022, 0.0032, 0.14, 10, 8).translate(0, 0.07, 0), b, e), 'foot'));
+    const t = b.clone().add(e.clone().multiplyScalar(0.14)); add(tagMesh(new THREE.SphereGeometry(0.006, 14, 10).translate(t.x, t.y, t.z), 'foot')); }
+  return centreGroup(g);
+}
 /* ===== END FANTASY + SCI-FI 2 ===== */
 /* ======================= PACKAGING (11-26) ======================= */
 // Box, tube, pouch, tin, gift box. Real numbers: a regular slotted shipping box (all four flaps D/2 deep, corrugated 3-4 mm,
@@ -29492,6 +29549,7 @@ const PROPS = {
   chalice: mkShape('chalice', CHL_DEF, CHL_PRESETS, CHL_TABS, chaliceMesh, meshExtent(chaliceMesh), chaliceWords, () => false, CHL_ZONES),
   spellbook: Object.assign(mkShape('spellbook', GRIM_DEF, GRIM_PRESETS, GRIM_TABS, spellbookMesh, meshExtent(spellbookMesh), spellbookWords, () => false, GRIM_ZONES), { view: [30, 30] }),
   runestone: mkShape('rune stone', RUNST_DEF, RUNST_PRESETS, RUNST_TABS, runestoneMesh, meshExtent(runestoneMesh), runestoneWords, () => false, RUNST_ZONES),
+  spacehelmet: mkShape('space helmet', SHLM_DEF, SHLM_PRESETS, SHLM_TABS, spaceHelmetMesh, meshExtent(spaceHelmetMesh), spaceHelmetWords, () => false, SHLM_ZONES),
 };
 for (const id of ['leaf', 'monstera', 'tropical']) PROPS[id].view = [30, 50];   // [azimuth, elevation]: leaves lie flat, look from higher up
 // SEARCH TAGS (11-27): other words people type for a prop; the library window searches them with the name and noun.
@@ -29818,6 +29876,7 @@ TAGS.steps = 'stairs staircase stair riser';
 TAGS.libraryladder = 'stairs staircase step ladder step stool kick stool';
 TAGS.chalice = 'chalice goblet grail holy grail cup wine cup king cup jewelled gems fantasy medieval treasure feast';
 TAGS.spellbook = 'spellbook spell book grimoire magic book wizard witch tome leather book ancient book journal diary clasp fantasy occult';
+TAGS.spacehelmet = 'space helmet astronaut helmet spacesuit space suit visor sci-fi scifi science fiction space pilot trooper armour armor future cosmonaut';
 TAGS.runestone = 'rune runes rune stone runestone standing stone menhir monolith megalith waystone waymarker viking norse celtic druid stone circle carved stone ancient fantasy';
 TAGS.gatevalve = 'gate valve valve flanged valve handwheel hand wheel pipe valve water valve industrial valve plumbing os&y rising stem';
 TAGS.mooringbollard ='mooring bollard bollard bitt double bitt quay dock harbour pier cast iron mooring post mooring rope rope boat ship';
@@ -30041,6 +30100,8 @@ const CATS = [
     ['sewingmachine', 'Sewing machine', 'live'], ['dressform', 'Dress form', 'live'], ['threadrack', 'Thread rack', 'live'], ['clothesrail', 'Clothes rail', 'live'], ['cuttingtable', 'Cutting table', 'live'], ['spinningwheel', 'Spinning wheel', 'live'], ['spool', 'Thread spool', 'live'], ['yarn', 'Yarn ball', 'live'], ['thimble', 'Thimble', 'live']] },
   { id: 'observatory', grp: 'story', name: 'Observatory', note: 'A telescope, an orrery, a celestial globe, an astrolabe, a meteorite and a landed flying saucer.', props: [
     ['telescope', 'Telescope', 'live'], ['orrery', 'Orrery', 'live'], ['celestialglobe', 'Celestial globe', 'live'], ['astrolabe', 'Astrolabe', 'live'], ['meteorite', 'Meteorite', 'live'], ['binoculars', 'Binoculars', 'live'], ['satellite', 'Satellite', 'live'], ['ufo', 'Flying saucer', 'live']] },
+  { id: 'scifi', grp: 'story', name: 'Sci-fi', note: 'Props for space stories, games and posters: a space helmet, an energy cell and a cargo crate.', props: [
+    ['spacehelmet', 'Space helmet', 'live']] },
   { id: 'pottery', grp: 'story', name: 'Pottery studio', note: 'A pottery wheel, a kiln, clay pots, a wedging table, a ware rack, a banding wheel and a slab roller.', props: [
     ['potterswheel', 'Pottery wheel', 'live'], ['kiln', 'Kiln', 'live'], ['claypots', 'Clay pots', 'live'], ['wedgingtable', 'Wedging table', 'live'], ['warerack', 'Ware rack', 'live'], ['bandingwheel', 'Banding wheel', 'live'], ['slabroller', 'Slab roller', 'live']] },
   { id: 'bakery', grp: 'story', name: 'Bakery', note: 'A bread rack, a stand mixer, a dough table, a bread oven, flour sacks, a rattan proofing basket and a spiral dough mixer.', props: [
