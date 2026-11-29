@@ -12867,7 +12867,10 @@ function filmReelMesh(P) {
       const c = new THREE.SplineCurve([V2(...p0), V2(p0[0] + 0.08 * tg[0], p0[1] + 0.08 * tg[1]), V2(0.3, 0.2), V2(0.45, 0.06), V2(0.56, 0.2), V2(0.7, 0.13)]), s = c.getSpacedPoints(120);
       const nrm = s.map((p, i) => { const q = s[Math.min(i + 1, s.length - 1)], r = s[Math.max(i - 1, 0)], dx = q.x - r.x, dy = q.y - r.y, l = Math.hypot(dx, dy); return [-dy / l, dx / l]; });
       const band = new THREE.Shape([...s.map((p, i) => V2(p.x + nrm[i][0] * 0.00015, -(p.y + nrm[i][1] * 0.00015))), ...s.map((p, i) => V2(p.x - nrm[i][0] * 0.00015, -(p.y - nrm[i][1] * 0.00015))).reverse()]);
-      parts.label.push(new THREE.ExtrudeGeometry(band, { depth: 0.035, bevelEnabled: false }).rotateX(-Math.PI / 2));
+      // inside the reel it rides at the wound film's height (1 mm off both flanges), then drops to the table just past the rim
+      const bg = new THREE.ExtrudeGeometry(band, { depth: 0.035, bevelEnabled: false }).rotateX(-Math.PI / 2), bq = bg.attributes.position;
+      for (let i = 0; i < bq.count; i++) bq.setY(i, bq.getY(i) + (tf + 0.001) * (1 - sstep(Rf, Rf + 0.02, Math.hypot(bq.getX(i), bq.getZ(i)))));
+      bg.computeVertexNormals(); parts.label.push(bg);
     }
   }
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
