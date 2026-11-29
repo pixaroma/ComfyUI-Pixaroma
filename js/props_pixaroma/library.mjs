@@ -12233,10 +12233,16 @@ function petBowlMesh(P) {
   const lerpR = (pts, y) => { for (let i = 0; i + 1 < pts.length; i++) { const [r0, y0] = pts[i], [r1, y1] = pts[i + 1]; if ((y - y0) * (y - y1) <= 0 && y0 !== y1) return r0 + (r1 - r0) * (y - y0) / (y1 - y0); } return pts[pts.length - 1][0]; };
   const fill = (inner, floor, top, cx, cz, what, seed) => {   // inner = the basin's inner wall [r, y] from the rim down to the floor
     if (what === 'water') { const y = floor + 0.7 * (top - floor); parts.liquid.push(new THREE.CylinderGeometry(lerpR(inner, y) + 0.3, lerpR(inner, y - 1) + 0.3, 1, 64).translate(cx, y - 0.5, cz)); }
-    if (what === 'kibble') { const rnd = rng(seed), R0 = lerpR(inner, top); let n = 0;
-      for (let t = 0; t < 4000 && n < 150; t++) { const y = floor + 3 + rnd() * (top - floor + 6), r = Math.sqrt(rnd()) * R0, a = rnd() * 2 * Math.PI, rw = y <= top ? lerpR(inner, y) : R0;
-        if (r > rw - 6 || y > top - 6 + 16 * (1 - (r / R0) ** 2)) continue; n++;   // inside the wall, under the heap's dome
-        parts.foot.push(new THREE.SphereGeometry(5, 8, 6).scale(1, 0.62, 1).rotateX(rnd() * 3).rotateY(rnd() * 3).translate(cx + r * Math.cos(a), y, cz + r * Math.sin(a))); } } };
+    // kibble DROPPED one by one: each falls at a random spot until it rests on the basin (its own turned half-height over
+    // the floor, clear of the wall) or on the kibble already there (a 4 mm ball for stacking), kept under the heap's dome.
+    // Placed at random HEIGHTS through the bowl, 109 of 151 pieces hung in the air (piece audit 11-29)
+    if (what === 'kibble') { const rnd = rng(seed), R0 = lerpR(inner, top), rho = 4, placed = []; let n = 0;
+      for (let t = 0; t < 4000 && n < 150; t++) { const r = Math.sqrt(rnd()) * (R0 - 6), a = rnd() * 2 * Math.PI, x = r * Math.cos(a), z = r * Math.sin(a);
+        const kb = new THREE.SphereGeometry(5, 8, 6).scale(1, 0.62, 1).rotateX(rnd() * 3).rotateY(rnd() * 3); kb.computeBoundingBox(); const hh = -kb.boundingBox.min.y;
+        let y = floor + hh; while (y < top + 20 && r > lerpR(inner, y) - 6) y += 0.5;   // up the sloping wall until it fits
+        for (const b of placed) { const dh = Math.hypot(b.x - x, b.z - z); if (dh < 2 * rho) y = Math.max(y, b.y + Math.sqrt(4 * rho * rho - dh * dh) - 0.4); }
+        if (y > top - 6 + 16 * (1 - (r / R0) ** 2)) continue; n++; placed.push({ x, y, z });   // under the heap's dome
+        parts.foot.push(kb.translate(cx + x, y, cz + z)); } } };
   if (P.kind === 'steel') { parts.label.push(...loop([[0, 7.2], [55.47, 7.2], [81.95, 53.8], [84.3, 53.8], [109.2, 0], [110, 0], [86, 55.5], [82, 55.5], [55, 8], [0, 8]], 96));   // the sheet: basin underside (0.8 mm square to the basin's inside: parallel to it, or the two crossed), skirt inside, foot, skirt outside, rim, basin top
     fill([[82, 55.5], [55, 8]], 8, 55.5, 0, 0, P.fill, 11); }
   else if (P.kind === 'ceramic') { const inner = [[55, 47], [53, 35], [50, 24], [45, 16], [36, 11.5], [24, 10.2], [0, 10]];
