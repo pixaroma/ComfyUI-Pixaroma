@@ -5188,7 +5188,11 @@ function pizzaSliceMesh(P) {
   const r0 = th => { let r = 0.003; const ux = Math.cos(th), uz = Math.sin(th); for (const [cx, cz, b] of bites) { const d = cx * ux + cz * uz, q = b * b - cx * cx - cz * cz + d * d; if (q >= 0) r = Math.max(r, d + Math.sqrt(q)); } return bites.length ? r + 0.0008 * Math.sin(th * 90) : r; };
   // a slab over the slice: one cross-section loop per angle, CLOCKWISE in (rho, y) seen from +th (bottom inward, up the
   // inner end, top outward, down the outer end): then every face points out and the end fans close the two cut faces flat
-  const slab = (sec, col) => { const rows = []; for (let i = 0; i <= NA; i++) { const th = -W / 2 + W * i / NA, c = Math.cos(th), sn = Math.sin(th); rows.push(sec(th, i).map(([rho, y]) => [rho * c, y, rho * sn])); } return swLoops(rows, col, false); };
+  // d > 0 sets the slab's two cut faces d metres back from the slice's cut planes (a point at radius rho turns to angle
+  // th (1 - 2d / (rho W))): the sauce and cheese caps were COPLANAR with the base's, which drew a dashed line of specks
+  // along both cut edges (review); every end cap stays flat
+  const slab = (sec, col, d = 0) => { const rows = []; for (let i = 0; i <= NA; i++) { const th = -W / 2 + W * i / NA;
+    rows.push(sec(th, i).map(([rho, y]) => { const a = d ? th * Math.max(0.2, 1 - 2 * d / (Math.max(rho, 1e-4) * W)) : th; return [rho * Math.cos(a), y, rho * Math.sin(a)]; })); } return swLoops(rows, col, false); };
   const tb = 0.005, rIn = R - 0.012;
   add(slab(th => { const a = r0(th), pts = [], N = 30;
     for (let k = 0; k <= N; k++) pts.push([rIn - (rIn - a - 0.002) * k / N, 0]);
@@ -5207,17 +5211,18 @@ function pizzaSliceMesh(P) {
   add(slab(th => { const a = r0(th) + (bit ? 0.0004 : 0.003), e = R - 0.022 + 0.003 * nb(th * 20, 1, 2), pts = [], N = 24;
     for (let k = 0; k <= N; k++) pts.push([e - (e - a) * k / N, yS]);
     for (let k = 0; k <= N; k++) pts.push([a + (e - a) * k / N, yS + 0.0012 * Math.min(1, Math.min(k, N - k) / 2)]);
-    return pts; }, COL.cap));
+    return pts; }, COL.cap, 0.00015));
   const yC = yS + 0.0008, pep = [];
   if (top === 'pepperoni') { const rr = rng(5); for (let t = 0; t < 400 && pep.length < 8; t++) { const rho = 0.05 + rr() * (R - 0.108), th = (rr() - 0.5) * W, px = rho * Math.cos(th), pz = rho * Math.sin(th);
       if (rho * Math.sin(W / 2 - Math.abs(th)) < 0.021 || rho < r0(th) + 0.024) continue; if (pep.every(([qx, qz]) => Math.hypot(qx - px, qz - pz) > 0.037)) pep.push([px, pz]); } }
   // the cheese top above yC: ripples + a few blisters, flattened under each pepperoni
   const cheeseTop = (px, pz) => { let k = 1; for (const [qx, qz] of pep) { const d = Math.hypot(px - qx, pz - qz); if (d < 0.024) k = Math.min(k, Math.max(0, (d - 0.016) / 0.008)); }
     return 0.0023 + k * (0.0007 * nz(px * 260, 3, pz * 260) + 0.0028 * Math.max(0, nb(px * 90, 7, pz * 90) - 0.35)); };
-  if (top !== 'margherita') add(slab((th, i) => { const a = r0(th) + (bit ? 0.0006 : 0.0035), e = R - 0.03 - 0.006 * (0.5 + 0.5 * nb(th * 26, 4, 5)), ft = Math.min(1, 0.35 + 0.65 * Math.min(i, NA - i) / 3), pts = [], N = 40, c = Math.cos(th), sn = Math.sin(th);
+  if (top !== 'margherita') add(slab((th, i) => { const a = r0(th) + (bit ? 0.0006 : 0.0035), e = R - 0.03 - 0.006 * (0.5 + 0.5 * nb(th * 26, 4, 5)), ft = i === 0 || i === NA ? 0 : Math.min(1, 0.35 + 0.65 * Math.min(i, NA - i) / 3), pts = [], N = 40, c = Math.cos(th), sn = Math.sin(th);
     for (let k = 0; k <= N; k++) pts.push([e - (e - a) * k / N, yC - 0.0006]);
     for (let k = 0; k <= N; k++) { const rho = a + (e - a) * k / N, edge = Math.min(1, Math.min(bit ? 3 * k : k, N - k) / 3); pts.push([rho, yC + ft * edge * cheeseTop(rho * c, rho * sn)]); }
-    return pts; }, COL.label));
+    // its end rows are flat-topped (ft 0): a rippled end section fanned from its centroid gave reversed triangles (review)
+    return pts; }, COL.label, 0.0003));
   // cupped pepperoni (the edge curls up 2-3 mm): the profile runs out along the underside, round the rim, back on top
   for (const [px, pz] of pep) { const m = tagMesh(fdLathe([[0.0003, 0.0004], [0.012, 0.0007], [0.017, 0.0019], [0.019, 0.0034], [0.0185, 0.0046], [0.016, 0.0042], [0.011, 0.0028], [0.0003, 0.0025]], 32), 'cap');
     m.position.set(px, yC + cheeseTop(px, pz) - 0.001, pz); m.rotation.y = px * 50; add(m); }
