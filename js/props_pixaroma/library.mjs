@@ -13402,6 +13402,45 @@ function carriageClockMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// BEE HOTEL (REAL size, a solitary bee house 22 x 12 cm, 31 cm to its ridge: a wooden box with a shelf, triangular
+// gables and a pitched two-board roof with a ridge cap; hex-packed hollow bamboo tubes in the top bay, set back a
+// little each, their back ends in the back board; the bottom bay a wooden block drilled through, or more bamboo)
+const BHT_ZONES = 'Zones colours: yellow = the wooden box, shelf and gables, red = the roof and ridge, green = the bamboo tubes, purple = the drilled block.';
+const BHT_DEF = { fill: 'mixed' };
+const BHT_PRESETS = [['Bee hotel', {}], ['Bee hotel, all bamboo', { fill: 'bamboo' }]];
+const BHT_TABS = [{ id: 'shape', name: 'Bee hotel', rows: [{ k: 'fill', l: 'Bottom bay', type: 'choice', opts: [['mixed', 'A drilled wooden block'], ['bamboo', 'Bamboo tubes']] }] }];
+const beeHotelWords = P => `A wooden bee hotel with a pitched roof, its top bay packed with hollow bamboo tubes${P.fill === 'bamboo' ? ' and its bottom bay too' : ' and its bottom bay a wooden block drilled with holes'}.`;
+function beeHotelMesh(P) {
+  const parts = { label: [], cap: [], foot: [], liquid: [] }, V2 = (a, b) => new THREE.Vector2(a, b), W = 0.22, D = 0.12, t = 0.015, H1 = 0.2, ys = 0.11, rnd = rng(17);
+  const b = (zn, w, h, d, x, y, z) => parts[zn].push(sfBox(w, h, d, x, y, z, zn, 0.0015).geometry);
+  b('label', W, t, D, 0, 0, 0);   // the bottom
+  for (const s of [-1, 1]) b('label', t, H1 - t, D, s * (W / 2 - t / 2), t, 0);   // the sides
+  b('label', W - 2 * t + 0.002, H1 - t, 0.01, 0, t, -D / 2 + 0.005);   // the back
+  b('label', W - 2 * t + 0.002, 0.013, D - 0.012, 0, ys, 0.004);   // the shelf
+  // the gables, front and back, and the roof on their slopes
+  const al = Math.atan(0.09 / 0.135), apex = H1 + (W / 2) * Math.tan(al), gab = new THREE.Shape([V2(-W / 2, H1), V2(W / 2, H1), V2(0, apex)]);
+  for (const z of [D / 2 - 0.012, -D / 2]) parts.label.push(new THREE.ExtrudeGeometry(gab, { depth: 0.012, bevelEnabled: false }).translate(0, 0, z));
+  const Lb = (W / 2 + 0.025) / Math.cos(al) + 0.012, Dr = D + 0.03;
+  for (const s of [1, -1]) { const rb = sfBox(Lb, 0.015, Dr, Lb / 2 - 0.012, 0, 0, 'cap', 0.002).geometry.rotateZ(-al); if (s < 0) rb.rotateY(Math.PI); parts.cap.push(rb.translate(0, apex - 0.0005, 0.01)); }
+  parts.cap.push(new THREE.CylinderGeometry(0.012, 0.012, Dr + 0.004, 24).rotateX(Math.PI / 2).translate(0, apex + 0.012, 0.01));   // a round ridge roll over the joint (a square cap read as a chimney)
+  // bamboo tubes: a closed lathe each (the back sealed by its node, a real hole at the front), hex packed between
+  // y0 and y1, their back ends 1 mm into the back board, the fronts set back 0 to 8 mm
+  const zb = -D / 2 + 0.009, zf = D / 2 - 0.002;
+  const tubes = (y0, y1) => { for (let k = 0; ; k++) { const y = y0 + 0.0075 + k * 0.013; if (y > y1 - 0.0075) break;
+    for (let j = 0; ; j++) { const x = -W / 2 + t + 0.0075 + j * 0.015 + (k % 2) * 0.0075; if (x > W / 2 - t - 0.0075) break;
+      const r = 0.0055 + 0.0019 * rnd(), ri = 0.62 * r, L = zf - zb - 0.008 * rnd();
+      parts.foot.push(new THREE.LatheGeometry([[0, 0], [r, 0], [r, L], [ri, L], [ri, 0.012], [0, 0.012]].map(q => V2(...q)), 20).rotateX(Math.PI / 2).translate(x, y, zb)); } } };
+  tubes(ys + 0.013, H1);
+  if (P.fill === 'bamboo') tubes(t, ys);
+  else {   // a block drilled through, 3 to 5 mm holes in staggered rows
+    const bl = new THREE.Shape([V2(-W / 2 + t - 0.0005, t - 0.0005), V2(W / 2 - t + 0.0005, t - 0.0005), V2(W / 2 - t + 0.0005, ys + 0.0005), V2(-W / 2 + t - 0.0005, ys + 0.0005)]);
+    for (let k = 0; k < 6; k++) for (let j = 0; j < 11; j++) { const x = -0.084 + j * 0.0168 + (k % 2 ? 0.0084 : 0), y = t + 0.011 + k * 0.0145; if (x > 0.088) continue;
+      const h = new THREE.Path(); h.absarc(x, y, 0.003 + 0.002 * rnd(), 0, 2 * Math.PI, true); bl.holes.push(h); }
+    parts.liquid.push(new THREE.ExtrudeGeometry(bl, { depth: zf - zb, bevelEnabled: false, curveSegments: 12 }).translate(0, 0, zb));
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26419,7 +26458,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  carriageclock: mkShape('carriage clock', CGC_DEF, CGC_PRESETS, CGC_TABS, carriageClockMesh, meshExtent(carriageClockMesh), carriageClockWords, () => false, CGC_ZONES),
+  beehotel: mkShape('bee hotel', BHT_DEF, BHT_PRESETS, BHT_TABS, beeHotelMesh, meshExtent(beeHotelMesh), beeHotelWords, () => false, BHT_ZONES),
+  carriageclock: mkShape('carriage clock',CGC_DEF, CGC_PRESETS, CGC_TABS, carriageClockMesh, meshExtent(carriageClockMesh), carriageClockWords, () => false, CGC_ZONES),
   cairn: mkShape('cairn',CRN_DEF, CRN_PRESETS, CRN_TABS, cairnMesh, meshExtent(cairnMesh), cairnWords, () => false, CRN_ZONES),
   geode: Object.assign(mkShape('geode',GDE_DEF, GDE_PRESETS, GDE_TABS, geodeMesh, meshExtent(geodeMesh), geodeWords, () => false, GDE_ZONES), { view: [30, 50] }),
   stackrings: mkShape('stacking rings',STK_DEF, STK_PRESETS, STK_TABS, stackRingsMesh, meshExtent(stackRingsMesh), stackRingsWords, () => false, STK_ZONES),
@@ -27064,6 +27104,7 @@ TAGS.stackrings = 'stacking rings stacking toy ring stacker baby toy rainbow rin
 TAGS.geode = 'geode split geode quartz geode amethyst geode crystal cave druse agate mineral specimen rock crystals';
 TAGS.cairn = 'cairn stone stack stacked stones balanced rocks rock stack zen stones pebbles trail marker river stones';
 TAGS.carriageclock = 'carriage clock travel clock brass clock glass clock antique clock mantel desk clock timepiece';
+TAGS.beehotel = 'bee hotel insect hotel bug hotel solitary bee house mason bee bamboo tubes garden wildlife nesting box';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -27231,8 +27272,8 @@ const CATS = [
     ['globe', 'Globe', 'live'], ['abacus', 'Abacus', 'live'], ['schooldesk', 'School desk', 'live'], ['lectern', 'Lectern', 'live'], ['handbell', 'Hand bell', 'live'], ['lockers', 'Lockers', 'live']] },
   { id: 'museum', grp: 'story', name: 'Museum', note: 'Velvet-rope stanchions, a glass display case, an amphora, a gallery bench, a sculpture on a plinth, a marble bust and a totem pole.', props: [
     ['stanchion', 'Stanchions', 'live'], ['vitrine', 'Display case', 'live'], ['amphora', 'Amphora', 'live'], ['gallerybench', 'Gallery bench', 'live'], ['sculpture', 'Sculpture', 'live'], ['bust', 'Bust', 'live'], ['totem', 'Totem pole', 'live']] },
-  { id: 'apiary', grp: 'story', name: 'Beekeeping', note: 'A beehive or straw skep, a bee smoker, a honey extractor, honey jars and a hive frame of comb.', props: [
-    ['beehive', 'Beehive', 'live'], ['smoker', 'Bee smoker', 'live'], ['extractor', 'Honey extractor', 'live'], ['honeyjar', 'Honey jars', 'live'], ['hiveframe', 'Hive frame', 'live']] },
+  { id: 'apiary', grp: 'story', name: 'Beekeeping', note: 'A beehive or straw skep, a bee smoker, a honey extractor, honey jars, a hive frame of comb and a bee hotel.', props: [
+    ['beehive', 'Beehive', 'live'], ['smoker', 'Bee smoker', 'live'], ['extractor', 'Honey extractor', 'live'], ['honeyjar', 'Honey jars', 'live'], ['hiveframe', 'Hive frame', 'live'], ['beehotel', 'Bee hotel', 'live']] },
   { id: 'weather', grp: 'story', name: 'Weather station', note: 'An anemometer mast, a rain gauge, a weathervane, a Stevenson screen, a sunshine recorder and a windsock.', props: [
     ['anemometer', 'Anemometer', 'live'], ['raingauge', 'Rain gauge', 'live'], ['weathervane', 'Weathervane', 'live'], ['stevenson', 'Stevenson screen', 'live'], ['sunshine', 'Sunshine recorder', 'live'], ['windsock', 'Windsock', 'live']] },
   { id: 'circus', grp: 'story', name: 'Circus', note: 'A high striker, circus tubs, a unicycle, juggling props, a strongman barbell, a ferris wheel and a carousel.', props: [
