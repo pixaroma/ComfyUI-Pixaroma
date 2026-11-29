@@ -12872,6 +12872,40 @@ function filmReelMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// WINDSOCK (a 3 m mast on a bolted base plate; at the top a swivel spindle with two arms holding the 450 mm mouth hoop;
+// the fabric sock 1.5 m long tapering to 220 mm, in five stripes, held out straight in a strong wind, half drooping in a
+// light one or hanging down in calm air)
+const WSK_ZONES = 'Zones colours: red and blue = the stripes of the sock, yellow = the mast and its frame, green = the base plate.';
+const WSK_DEF = { wind: 'strong' };
+const WSK_PRESETS = [['Windsock', {}], ['Windsock, light wind', { wind: 'light' }], ['Windsock, no wind', { wind: 'calm' }]];
+const WSK_TABS = [{ id: 'shape', name: 'Windsock', rows: [{ k: 'wind', l: 'Wind', type: 'choice', opts: [['strong', 'Strong'], ['light', 'Light'], ['calm', 'None']] }] }];
+const windsockWords = P => `A striped windsock on a tall mast, ${P.wind === 'calm' ? 'hanging limp in still air' : P.wind === 'light' ? 'half drooping in a light breeze' : 'blown straight out by a strong wind'}.`;
+function windsockMesh(P) {
+  const parts = { cap: [], glass: [], label: [], foot: [] }, V3 = (x, y, z) => new THREE.Vector3(x, y, z), H = 3, Rm = 0.225, Rt = 0.11, Ls = 1.5;
+  // how far it bends down, how early along its length (calm: it drops at once from the hoop, a late bend read as a
+  // horn), and how much the limp fabric slims
+  const [droop, ex, limp] = { strong: [0.12, 1.4, 0], light: [0.75, 1.0, 0.12], calm: [1.45, 0.5, 0.35] }[P.wind] || [0.12, 1.4, 0];
+  parts.foot.push(sfBox(0.4, 0.02, 0.4, 0, 0, 0, 'foot', 0.004).geometry);
+  for (const [x, z] of [[-0.15, -0.15], [0.15, -0.15], [-0.15, 0.15], [0.15, 0.15]]) parts.foot.push(new THREE.CylinderGeometry(0.012, 0.012, 0.012, 6).translate(x, 0.026, z));   // the bolts
+  parts.label.push(new THREE.CylinderGeometry(0.03, 0.035, H, 20).translate(0, H / 2 + 0.02, 0), new THREE.CylinderGeometry(0.04, 0.04, 0.12, 20).translate(0, H - 0.05, 0));   // the mast and the swivel sleeve
+  // the frame: a spindle up from the sleeve, two arms out to the hoop's top and bottom, the hoop square to the sock
+  const cx = 0.09, cy = H + 0.02;
+  parts.label.push(new THREE.CylinderGeometry(0.012, 0.012, 2 * Rm + 0.04, 12).translate(0, cy, 0));
+  for (const s of [-1, 1]) parts.label.push(new THREE.CylinderGeometry(0.01, 0.01, cx, 10).rotateZ(Math.PI / 2).translate(cx / 2, cy + s * Rm, 0));
+  parts.label.push(new THREE.TorusGeometry(Rm, 0.009, 10, 64).rotateY(Math.PI / 2).translate(cx, cy, 0));
+  // the sock: its centreline bends down from the hoop as the wind allows, the radius tapering to the tail
+  const pts = []; let x = cx, y = cy;
+  for (let i = 0; i <= 60; i++) { const s = i / 60, a = droop * Math.pow(s, ex); pts.push(V3(x, y, 0)); x += Math.cos(a) * Ls / 60; y -= Math.sin(a) * Ls / 60; }
+  const crv = new THREE.CatmullRomCurve3(pts);
+  for (let b = 0; b < 5; b++) { const t0 = b / 5, t1 = (b + 1) / 5, seg = [];
+    for (let i = 0; i <= 16; i++) seg.push(crv.getPointAt(t0 + (t1 - t0) * i / 16));
+    const sc = new THREE.CatmullRomCurve3(seg), tb = new THREE.TubeGeometry(sc, 16, Rm, 40, false), p = tb.attributes.position, cen = new THREE.Vector3();
+    for (let i = 0; i <= 16; i++) { const t = t0 + (t1 - t0) * i / 16, f = (Rm - (Rm - Rt) * t) / Rm * (1 + 0.025 * Math.sin(t * 31)) * (1 - limp * sstep(0, 0.3, t)); sc.getPointAt(i / 16, cen);
+      for (let j = 0; j <= 40; j++) { const q = i * 41 + j; p.setXYZ(q, cen.x + (p.getX(q) - cen.x) * f, cen.y + (p.getY(q) - cen.y) * f, cen.z + (p.getZ(q) - cen.z) * f); } }
+    tb.computeVertexNormals(); parts[b % 2 ? 'glass' : 'cap'].push(tb); }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -25889,7 +25923,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  filmreel: mkShape('film reel', FRL_DEF, FRL_PRESETS, FRL_TABS, filmReelMesh, meshExtent(filmReelMesh), filmReelWords, () => false, FRL_ZONES),
+  windsock: mkShape('windsock', WSK_DEF, WSK_PRESETS, WSK_TABS, windsockMesh, meshExtent(windsockMesh), windsockWords, () => false, WSK_ZONES),
+  filmreel: mkShape('film reel',FRL_DEF, FRL_PRESETS, FRL_TABS, filmReelMesh, meshExtent(filmReelMesh), filmReelWords, () => false, FRL_ZONES),
   pallets: mkShape('pallets',EPL_DEF, EPL_PRESETS, EPL_TABS, palletMesh, meshExtent(palletMesh), palletWords, () => false, EPL_ZONES),
   lockers: mkShape('lockers',LKR_DEF, LKR_PRESETS, LKR_TABS, lockerMesh, meshExtent(lockerMesh), lockerWords, () => false, LKR_ZONES),
   carbattery: mkShape('car battery',CBT_DEF, CBT_PRESETS, CBT_TABS, carBatteryMesh, meshExtent(carBatteryMesh), carBatteryWords, () => false, CBT_ZONES),
@@ -26504,6 +26539,7 @@ TAGS.carbattery = 'car battery battery 12 volt lead acid accumulator terminals g
 TAGS.lockers = 'lockers locker school locker gym locker steel cabinet changing room hallway student';
 TAGS.pallets = 'pallets pallet euro pallet wooden pallet skid stack shipping warehouse loading dock';
 TAGS.filmreel = 'film reel reel 35mm movie film cinema projector spool film can canister celluloid';
+TAGS.windsock = 'windsock wind sock wind cone airfield airport helipad wind direction striped mast weather';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26673,8 +26709,8 @@ const CATS = [
     ['stanchion', 'Stanchions', 'live'], ['vitrine', 'Display case', 'live'], ['amphora', 'Amphora', 'live'], ['gallerybench', 'Gallery bench', 'live'], ['sculpture', 'Sculpture', 'live'], ['bust', 'Bust', 'live'], ['totem', 'Totem pole', 'live']] },
   { id: 'apiary', grp: 'story', name: 'Beekeeping', note: 'A beehive or straw skep, a bee smoker, a honey extractor, honey jars and a hive frame of comb.', props: [
     ['beehive', 'Beehive', 'live'], ['smoker', 'Bee smoker', 'live'], ['extractor', 'Honey extractor', 'live'], ['honeyjar', 'Honey jars', 'live'], ['hiveframe', 'Hive frame', 'live']] },
-  { id: 'weather', grp: 'story', name: 'Weather station', note: 'An anemometer mast, a rain gauge, a weathervane, a Stevenson screen and a sunshine recorder.', props: [
-    ['anemometer', 'Anemometer', 'live'], ['raingauge', 'Rain gauge', 'live'], ['weathervane', 'Weathervane', 'live'], ['stevenson', 'Stevenson screen', 'live'], ['sunshine', 'Sunshine recorder', 'live']] },
+  { id: 'weather', grp: 'story', name: 'Weather station', note: 'An anemometer mast, a rain gauge, a weathervane, a Stevenson screen, a sunshine recorder and a windsock.', props: [
+    ['anemometer', 'Anemometer', 'live'], ['raingauge', 'Rain gauge', 'live'], ['weathervane', 'Weathervane', 'live'], ['stevenson', 'Stevenson screen', 'live'], ['sunshine', 'Sunshine recorder', 'live'], ['windsock', 'Windsock', 'live']] },
   { id: 'circus', grp: 'story', name: 'Circus', note: 'A high striker, circus tubs, a unicycle, juggling props, a strongman barbell, a ferris wheel and a carousel.', props: [
     ['highstriker', 'High striker', 'live'], ['circustub', 'Circus tub', 'live'], ['unicycle', 'Unicycle', 'live'], ['juggling', 'Juggling', 'live'], ['strongbell', 'Strongman barbell', 'live'], ['ferriswheel', 'Ferris wheel', 'live'], ['carousel', 'Carousel', 'live']] },
   { id: 'winter', grp: 'story', name: 'Winter sports', note: 'A sled, skis and poles, ice skates, a snowboard, a snow shovel and an igloo.', props: [
