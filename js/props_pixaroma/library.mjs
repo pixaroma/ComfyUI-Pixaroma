@@ -17634,9 +17634,11 @@ function fmRoundBox(w, h, d, r, seg, push, zone) { const hx = w / 2, hy = h / 2,
 function fmSmoothSeams(g) { const P = g.attributes.position, N = g.attributes.normal, m = new Map();
   for (let i = 0; i < P.count; i++) { const k = Math.round(P.getX(i) * 1e5) + ',' + Math.round(P.getY(i) * 1e5) + ',' + Math.round(P.getZ(i) * 1e5); (m.get(k) || m.set(k, []).get(k)).push(i); }
   for (const l of m.values()) { if (l.length < 2) continue; let x = 0, y = 0, z = 0; for (const i of l) { x += N.getX(i); y += N.getY(i); z += N.getZ(i); } const L = Math.hypot(x, y, z) || 1; for (const i of l) N.setXYZ(i, x / L, y / L, z / L); } }
-// straws out of an opening: o = centre, d = outward direction, r0 = opening radius; matrices for ptScatter
-function fmStraw(mats, R, o, d, n, len, spread, r0) { const up = fmV(0, 1, 0), q = new THREE.Quaternion(), a = Math.abs(d.y) < 0.9 ? fmV(0, 1, 0) : fmV(1, 0, 0), u = new THREE.Vector3().crossVectors(d, a).normalize(), w = new THREE.Vector3().crossVectors(d, u);
-  for (let i = 0; i < n; i++) { const ang = R() * 2 * Math.PI, rr = r0 * Math.sqrt(R()), p = o.clone().addScaledVector(u, rr * Math.cos(ang)).addScaledVector(w, rr * Math.sin(ang)).addScaledVector(d, -0.015);
+// straws out of an opening: o = centre, d = outward direction, r0 = opening radius, or [radius along u, along w] for an
+// ELLIPTICAL opening (11-29: the scarecrow's waist straws came from a round 15 cm opening while the shirt hem is only
+// 12.5 cm deep front to back, so some started in the air beside it); matrices for ptScatter
+function fmStraw(mats, R, o, d, n, len, spread, r0) { const up = fmV(0, 1, 0), q = new THREE.Quaternion(), a = Math.abs(d.y) < 0.9 ? fmV(0, 1, 0) : fmV(1, 0, 0), u = new THREE.Vector3().crossVectors(d, a).normalize(), w = new THREE.Vector3().crossVectors(d, u), [ru, rw] = Array.isArray(r0) ? r0 : [r0, r0];
+  for (let i = 0; i < n; i++) { const ang = R() * 2 * Math.PI, rr = Math.sqrt(R()), p = o.clone().addScaledVector(u, ru * rr * Math.cos(ang)).addScaledVector(w, rw * rr * Math.sin(ang)).addScaledVector(d, -0.015);
     const dir = d.clone().addScaledVector(u, (R() - 0.5) * spread + Math.cos(ang) * spread * 0.5).addScaledVector(w, (R() - 0.5) * spread + Math.sin(ang) * spread * 0.5).normalize();
     q.setFromUnitVectors(up, dir); mats.push(new THREE.Matrix4().compose(p, q.clone(), fmV(1, len * (0.6 + 0.6 * R()), 1))); } }
 function fmSmallBale(seed) { const L = 0.9, W = 0.46, H = 0.36, tw = [-W / 6, W / 6], G = new THREE.Group();
@@ -17722,8 +17724,8 @@ function scarecrowMesh(P) {
   add(tagMesh(new THREE.TorusGeometry(0.113, 0.008, 8, 48).rotateX(Math.PI / 2).translate(0, 1.845, 0), 'cap'));
   if (legs) { add(nyEll(0.175, 0.09, 0.11, 0, 1.02, 0, 'liquid', 32, 16));
     for (const s of [-1, 1]) { add(gaTube([fmV(s * 0.085, 1.0, 0), fmV(s * 0.095, 0.8, 0.01), fmV(s * 0.1, 0.56, 0)], t => 0.082 - 0.014 * t, 14, COL.liquid, 30)); fmStraw(straw, R, fmV(s * 0.1, 0.56, 0), fmV(0, -1, 0), 35, 0.12, 0.5, 0.05); }
-    fmStraw(straw, R, fmV(0, 1.0, 0), fmV(0, -1, 0), 30, 0.08, 0.9, 0.15); }
-  else fmStraw(straw, R, fmV(0, 1.0, 0), fmV(0, -1, 0), 90, 0.18, 0.5, 0.16);
+    fmStraw(straw, R, fmV(0, 1.0, 0), fmV(0, -1, 0), 30, 0.08, 0.9, [0.1, 0.15]); }   // inside the trousers' seat (rz 0.11)
+  else fmStraw(straw, R, fmV(0, 1.0, 0), fmV(0, -1, 0), 90, 0.18, 0.5, [0.115, 0.18]);   // inside the shirt's hem (0.195 x 0.125; u = z here)
   if (crow) { const x = -0.45, yb = 1.61, tl = -0.4;   // a perched crow: body pitched head-up, stout beak, long tail, folded wings
     add(nyEllR(0.055, 0.065, 0.13, tl, 0, x, yb, 0, 'liquid')); add(nyEll(0.038, 0.04, 0.045, x, yb + 0.075, 0.115, 'liquid', 20, 14));
     add(tagMesh(new THREE.CylinderGeometry(0.0008, 0.014, 0.065, 12).rotateX(Math.PI / 2 + 0.12).translate(x, yb + 0.068, 0.18), 'cap'));
