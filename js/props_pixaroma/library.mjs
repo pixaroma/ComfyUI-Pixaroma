@@ -14260,7 +14260,9 @@ function lobsterPotMesh(P) {
     parts.liquid.push(fun.clone().applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), n.clone().negate())).translate(c.x, c.y, c.z)); }
   if (P.buoy === 'yes') {   // the rope from the end hoop's top over the end and along the floor (resting on it) into the buoy's end
     const pts = [[xe, yc + R, 0], [0.42, 0.18, 0.02], [0.5, 0.05, 0.05], [0.6, 0.0065, 0.1], [0.75, 0.0065, 0.2], [0.84, 0.03, 0.28], [0.885, 0.085, 0.3]].map(q => V(...q));
-    parts.liquid.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.006, 8, false), new THREE.CapsuleGeometry(0.085, 0.16, 8, 20).rotateZ(Math.PI / 2).translate(1.04, 0.085, 0.3));
+    // the curve dips between its floor points (5 mm into the floor): sample it densely, clamp the centre to 5.5 mm, rebuild
+    const sp = new THREE.CatmullRomCurve3(pts).getPoints(80).map(p => (p.y = Math.max(p.y, 0.0055), p));
+    parts.liquid.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp), 80, 0.006, 8, false), new THREE.CapsuleGeometry(0.085, 0.16, 8, 20).rotateZ(Math.PI / 2).translate(1.04, 0.085, 0.3));
   }
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
