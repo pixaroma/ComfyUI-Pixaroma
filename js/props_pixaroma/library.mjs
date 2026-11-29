@@ -14106,7 +14106,7 @@ function sawhorseMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
-// WORK LIGHT (REAL size, a site work light on a tripod, 1.86 m to the lamps: three legs from a hub 0.75 m up to rubber
+// WORK LIGHT (REAL size, a site work light on a tripod, 1.87 m to the lamps: three legs from a hub 0.75 m up to rubber
 // feet on a 0.45 m circle, a brace collar with three braces, a telescoping pole with its lock, a 0.56 m T bar; one or
 // two lamp heads 220 x 180 x 100 mm, each in a U bracket on two pivot knobs, tilted 15 deg down: a glass front behind
 // a wire guard, cooling fins on the back)
@@ -14116,7 +14116,8 @@ const WKL_PRESETS = [['Twin work light on a tripod', {}], ['Single work light on
 const WKL_TABS = [{ id: 'shape', name: 'Work light', rows: [{ k: 'heads', l: 'Lamps', type: 'choice', opts: [['two', 'Two'], ['one', 'One']] }] }];
 const workLightWords = P => `A site work light on a tall telescoping tripod stand: ${P.heads === 'one' ? 'one rectangular floodlight head' : 'two rectangular floodlight heads side by side on a T bar'}, each in a U bracket tilted down, with a glass front behind a wire guard.`;
 function workLightMesh(P) {
-  const parts = { cap: [], glass: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), yb = 1.75, yp = 1.86, tilt = 0.26;
+  // yp = the pivots, 120 mm over the T bar: the tilted housing's bottom then clears the U bracket's bottom bar by 6 mm (at 1.86 it cut 3.8 mm in)
+  const parts = { cap: [], glass: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), yb = 1.75, yp = 1.87, tilt = 0.26;
   const tube = (a, c, r, zn) => { const d = c.clone().sub(a); parts[zn].push(new THREE.CylinderGeometry(r, r, d.length(), 12).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2)); };
   const X = g => g.rotateZ(Math.PI / 2);
   // the tripod: hub, legs to rubber feet, the brace collar with a brace to each leg's middle
