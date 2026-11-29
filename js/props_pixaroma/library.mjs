@@ -14575,7 +14575,7 @@ function stocksMesh(P) {
   }
   // the iron hasp across the boards' joint at the right end, 0.5 mm into the front, and a padlock hanging in its staple
   const xh = hx - 0.06;
-  parts.liquid.push(sfBox(0.035, 0.12, 0.006, xh, ym - 0.05, 0.0325, 'liquid', 0.001).geometry, sfBox(0.035, 0.04, 0.016, xh, ym - 0.1, 0.0375, 'liquid', 0.003).geometry, new THREE.TorusGeometry(0.012, 0.003, 8, 14, Math.PI).translate(xh, ym - 0.06, 0.0375));
+  parts.liquid.push(sfBox(0.035, 0.12, 0.006, xh, ym - 0.05, 0.0325, 'liquid', 0.001).geometry, sfBox(0.035, 0.04, 0.016, xh, ym - 0.1, 0.0375, 'liquid', 0.003).geometry, new THREE.TorusGeometry(0.012, 0.003, 8, 14, Math.PI).translate(xh, ym - 0.062, 0.0375));   // the shackle's ends 2 mm into the lock body (at ym - 0.06 they sat on its top at 0 mm), its top 3 mm through the hasp
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
