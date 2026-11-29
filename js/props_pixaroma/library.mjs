@@ -15074,7 +15074,7 @@ function compostBinMesh(P) {
   const nb = open ? 2 : 7;
   for (let k = 0; k < nb; k++) parts.label.push(sfBox(0.856, 0.108, 0.018, 0, k * 0.108, 0.4385, 'label', 0.002).geometry);
   for (const s of [-1, 1]) parts.cap.push(sfBox(0.025, 0.8, 0.02, s * 0.3975, 0, 0.457, 'cap', 0.003).geometry);
-  if (P.fill !== 'empty') {   // the compost: a box 0.5 mm into the walls, its top pushed up into a soft heap with lumps; at
+  if (P.fill !== 'empty') {   // the compost: a box 0.5 mm short of the walls (at 0.43 its faces would z-fight the posts'), its top pushed up into a soft heap with lumps; at
     // an open front it slumps down to just over the two boards left in (0.216 m); a full one heaps just over the rim
     const h = P.fill === 'half' ? 0.36 : 0.7, w = 0.429;
     const top = (x, z) => { let y = h + 0.06 * Math.max(0, 1 - (x * x + z * z) / 0.16) + 0.02 * nz(x * 8, 3, z * 8) + 0.01 * nz(x * 20, 7, z * 20);
@@ -15082,8 +15082,19 @@ function compostBinMesh(P) {
     const cb = new THREE.BoxGeometry(2 * w, 1, 2 * w, 28, 1, 28).translate(0, 0.5, 0), cp = cb.attributes.position;
     for (let i = 0; i < cp.count; i++) if (cp.getY(i) > 0.5) cp.setY(i, top(cp.getX(i), cp.getZ(i)));
     cb.computeVertexNormals(); parts.liquid.push(cb);
-    if (P.fill === 'full') for (let k = 0; k < 12; k++) {   // kitchen scraps lying on the heap, half sunk in it
-      const x = (r() - 0.5) * 0.6, z = (r() - 0.5) * 0.6; parts.glass.push(new THREE.SphereGeometry(0.018 + 0.012 * r(), 10, 6).scale(1.5, 0.45, 1).rotateY(r() * Math.PI).translate(x, top(x, z) + 0.002, z)); }
+    // kitchen scraps lying on the heap, each tipped to the slope under it, then DRAPED: every point of its underside AND
+    // rim still over the compost is pulled down to 1 mm under the compost MESH (a ray onto it: the 30 mm grid between
+    // its points is not the formula), so no rim stands off the lumps (lying level they stood out over the open front's
+    // slope like shelves, 63 mm of air under one; tipped only, 23 mm; r142, cmb_scraps.mjs). r() order unchanged
+    const cmesh = new THREE.Mesh(cb), rc = new THREE.Raycaster(), dn = new THREE.Vector3(0, -1, 0);
+    if (P.fill === 'full') for (let k = 0; k < 12; k++) {
+      const x = (r() - 0.5) * 0.6, z = (r() - 0.5) * 0.6, hh = 0.004, gx = (top(x + hh, z) - top(x - hh, z)) / (2 * hh), gz = (top(x, z + hh) - top(x, z - hh)) / (2 * hh);
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-gx, 1, -gz).normalize());
+      const sg = new THREE.SphereGeometry(0.018 + 0.012 * r(), 10, 6).scale(1.5, 0.45, 1).rotateY(r() * Math.PI), sp = sg.attributes.position, under = [];
+      for (let i = 0; i < sp.count; i++) under.push(sp.getY(i) <= 1e-9);
+      sg.applyQuaternion(q).translate(x, top(x, z) + 0.002, z);
+      for (let i = 0; i < sp.count; i++) if (under[i]) { rc.set(new THREE.Vector3(sp.getX(i), 2, sp.getZ(i)), dn); const h = rc.intersectObject(cmesh)[0]; if (h && sp.getY(i) > h.point.y - 0.001) sp.setY(i, h.point.y - 0.001); }
+      sg.computeVertexNormals(); parts.glass.push(sg); }
   }
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
