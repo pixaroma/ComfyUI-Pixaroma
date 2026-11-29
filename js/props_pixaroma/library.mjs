@@ -12762,6 +12762,37 @@ function hardHatMesh(P) {
   g.add(tagMesh(tcMerge(sus), 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
+// CAR BATTERY (a 12 V lead-acid one, group 24: 260 x 173 x 200 mm case + an 18 mm lid; two tapered lead posts, 17.5
+// and 16 mm across, near the ends of one long side with raised + and - marks; two vent-cap bars, a carry strap folded
+// across the lid between pivots on the ends, ribs on the end faces, a hold-down ledge round the foot) or a motorcycle
+// one (150 x 87 x 145 mm)
+const CBT_ZONES = 'Zones colours: blue = the case, yellow = the lead terminals, red = the + and - marks and the vent caps, green = the carry strap.';
+const CBT_DEF = { kind: 'car' };
+const CBT_PRESETS = [['Car battery', {}], ['Motorcycle battery', { kind: 'moto' }]];
+const CBT_TABS = [{ id: 'shape', name: 'Battery', rows: [{ k: 'kind', l: 'Size', type: 'choice', opts: [['car', 'Car'], ['moto', 'Motorcycle']] }] }];
+const carBatteryWords = P => `A ${P.kind === 'moto' ? 'small 12 volt motorcycle' : '12 volt car'} battery, a black box with two lead terminal posts on top${P.kind === 'moto' ? '' : ' and a carry strap across the lid'}.`;
+function carBatteryMesh(P) {
+  const g = new THREE.Group(), add = m => g.add(m), car = P.kind !== 'moto', L = car ? 0.26 : 0.15, H = car ? 0.2 : 0.13, W = car ? 0.173 : 0.087, lh = car ? 0.018 : 0.015, k = L / 0.26;
+  add(sfBox(L, H, W, 0, 0, 0, 'glass', 0.004));
+  add(sfBox(L + 0.002, lh, W + 0.002, 0, H - 0.001, 0, 'glass', 0.003));   // the lid, a hair wider than the case
+  add(sfBox(L, 0.01, W + 0.012, 0, 0, 0, 'glass', 0.002));   // the hold-down ledge along the foot
+  const top = H - 0.001 + lh, tx = L / 2 - 0.028 * k, tz = W / 2 - 0.024 * k;
+  for (const [s, rT, rB] of [[1, 0.0088, 0.0096], [-1, 0.0080, 0.0088]]) {
+    // a terminal: a bushing, then the tapered lead post; its mark beside it (+ two bars, - one)
+    add(tagMesh(new THREE.CylinderGeometry(0.0145 * k + 0.002, 0.0145 * k + 0.002, 0.004, 24).translate(s * tx, top + 0.0018, tz), 'label'));
+    add(tagMesh(new THREE.CylinderGeometry(rT * (car ? 1 : 0.8), rB * (car ? 1 : 0.8), 0.018 * k + 0.004, 24).translate(s * tx, top + 0.0035 + (0.018 * k + 0.004) / 2, tz), 'label'));
+    const mx = s * (tx - 0.03 * k), mz = tz - 0.002;
+    add(sfBox(0.014 * k, 0.0025, 0.0035 * k, mx, top - 0.0005, mz, 'cap', 0.0006)); if (s > 0) add(sfBox(0.0035 * k, 0.0025, 0.014 * k, mx, top - 0.0005, mz, 'cap', 0.0006));
+  }
+  if (car) {
+    for (const s of [-1, 1]) add(sfBox(0.09, 0.006, 0.042, s * 0.055, top - 0.001, -0.022, 'cap', 0.002));   // the two vent-cap bars, three cells each
+    // the carry strap folded flat across the lid, its ends turning down into pivots on the end faces
+    add(sfBox(L - 0.01, 0.004, 0.026, 0, top - 0.0005, -0.06, 'foot', 0.0015));
+    for (const s of [-1, 1]) { add(sfBox(0.006, 0.03, 0.026, s * (L / 2 + 0.002), top - 0.028, -0.06, 'foot', 0.0015)); add(sfBox(0.008, 0.016, 0.034, s * (L / 2 + 0.003), H - 0.04, -0.06, 'glass', 0.003)); }
+    for (const s of [-1, 1]) for (let r = 0; r < 4; r++) add(sfBox(0.005, H - 0.05, 0.007, s * (L / 2 + 0.0015), 0.02, -0.06 + 0.03 + r * 0.024, 'glass', 0.0015));   // ribs on the end faces
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -25779,7 +25810,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  hardhat: mkShape('hard hat', HHT_DEF, HHT_PRESETS, HHT_TABS, hardHatMesh, meshExtent(hardHatMesh), hardHatWords, () => false, HHT_ZONES),
+  carbattery: mkShape('car battery', CBT_DEF, CBT_PRESETS, CBT_TABS, carBatteryMesh, meshExtent(carBatteryMesh), carBatteryWords, () => false, CBT_ZONES),
+  hardhat: mkShape('hard hat',HHT_DEF, HHT_PRESETS, HHT_TABS, hardHatMesh, meshExtent(hardHatMesh), hardHatWords, () => false, HHT_ZONES),
   battleropes: Object.assign(mkShape('battle ropes',BRP_DEF, BRP_PRESETS, BRP_TABS, battleRopeMesh, meshExtent(battleRopeMesh), battleRopeWords, () => false, BRP_ZONES), { view: [30, 40] }),
   proofbasket: mkShape('proofing basket',PRF_DEF, PRF_PRESETS, PRF_TABS, proofBasketMesh, meshExtent(proofBasketMesh), proofBasketWords, () => false, PRF_ZONES),
   landingnet: Object.assign(mkShape('landing net',LNT_DEF, LNT_PRESETS, LNT_TABS, landingNetMesh, meshExtent(landingNetMesh), landingNetWords, () => false, LNT_ZONES), { view: [30, 45] }),
@@ -26386,6 +26418,7 @@ TAGS.landingnet = 'landing net fishing net angling angler fish catch hoop mesh t
 TAGS.proofbasket = 'proofing basket banneton brotform proving basket sourdough bread dough rattan cane coiled baking bakery';
 TAGS.battleropes = 'battle ropes battle rope gym rope training rope fitness workout crossfit heavy rope anchor';
 TAGS.hardhat = 'hard hat hardhat safety helmet construction builder worker site helmet protective';
+TAGS.carbattery = 'car battery battery 12 volt lead acid accumulator terminals garage mechanic motorcycle battery';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26563,8 +26596,8 @@ const CATS = [
     ['sled', 'Sled', 'live'], ['skis', 'Skis', 'live'], ['skates', 'Ice skates', 'live'], ['snowboard', 'Snowboard', 'live'], ['shovel', 'Snow shovel', 'live'], ['igloo', 'Igloo', 'live']] },
   { id: 'hotel', grp: 'story', name: 'Hotel', note: 'A bellhop luggage cart, a desk bell, a room service trolley, a luggage rack, a safe and a champagne ice bucket.', props: [
     ['luggagecart', 'Luggage cart', 'live'], ['deskbell', 'Desk bell', 'live'], ['roomservice', 'Room service trolley', 'live'], ['luggagerack', 'Luggage rack', 'live'], ['safe', 'Safe', 'live'], ['icebucket', 'Ice bucket', 'live']] },
-  { id: 'garage', grp: 'story', name: 'Garage', note: 'A roll cab tool chest, a trolley jack, car tyres, a creeper and a jerrycan.', props: [
-    ['rollcab', 'Tool chest', 'live'], ['trolleyjack', 'Trolley jack', 'live'], ['tyrestack', 'Tyres', 'live'], ['creeper', 'Creeper', 'live'], ['jerrycan', 'Jerrycan', 'live']] },
+  { id: 'garage', grp: 'story', name: 'Garage', note: 'A roll cab tool chest, a trolley jack, car tyres, a creeper, a jerrycan and a car battery.', props: [
+    ['rollcab', 'Tool chest', 'live'], ['trolleyjack', 'Trolley jack', 'live'], ['tyrestack', 'Tyres', 'live'], ['creeper', 'Creeper', 'live'], ['jerrycan', 'Jerrycan', 'live'], ['carbattery', 'Car battery', 'live']] },
   { id: 'library', grp: 'story', name: 'Library', note: 'A card catalog, a book trolley, library steps, a book return box and a green library lamp.', props: [
     ['cardcatalog', 'Card catalog', 'live'], ['booktrolley', 'Book trolley', 'live'], ['libraryladder', 'Library steps', 'live'], ['bookreturn', 'Book return', 'live'], ['bankerslamp', 'Library lamp', 'live']] },
   { id: 'fuel', grp: 'story', name: 'Gas station', note: 'A fuel pump, an air pump, an oil rack, a squeegee station and a price sign.', props: [
