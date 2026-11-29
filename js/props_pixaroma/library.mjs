@@ -13355,6 +13355,53 @@ function cairnMesh(P) {
   }
   return centreGroup(new THREE.Group().add(g));
 }
+// CARRIAGE CLOCK (REAL size, a brass travel clock 8 x 6.8 cm and 10.5 cm to its top frame: a stepped base, four corner
+// columns, glass on all four sides and in the top frame, a white enamel dial in a gilt mask behind the front glass,
+// the movement and its balance wheel seen through the glass, a carrying handle on two posts, up or folded down onto
+// the top)
+const CGC_ZONES = 'Zones colours: yellow = the brass case, handle and dial mask, blue = the glass, green = the white enamel dial, red = the hands and hour marks, purple = the movement inside.';
+const CGC_DEF = { handle: 'up' };
+const CGC_PRESETS = [['Carriage clock', {}], ['Carriage clock, handle down', { handle: 'down' }]];
+const CGC_TABS = [{ id: 'shape', name: 'Carriage clock', rows: [{ k: 'handle', l: 'Handle', type: 'choice', opts: [['up', 'Up'], ['down', 'Folded down']] }] }];
+const carriageClockWords = P => `A brass carriage clock with glass sides and a white enamel dial, its movement showing through the glass, the carrying handle ${P.handle === 'down' ? 'folded down' : 'up'}.`;
+function carriageClockMesh(P) {
+  const parts = { label: [], glass: [], foot: [], cap: [], liquid: [] }, W = 0.08, D = 0.068, yc = 0.011, yt = 0.095, b = (zn, w, h, d, x, y, z, bv = 0.0008) => parts[zn].push(sfBox(w, h, d, x, y, z, zn, bv).geometry);
+  b('label', 0.088, 0.006, 0.076, 0, 0, 0); b('label', 0.082, 0.0055, 0.07, 0, 0.0055, 0);   // the stepped base
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = sx * (W / 2 - 0.004), z = sz * (D / 2 - 0.004);
+    parts.label.push(new THREE.CylinderGeometry(0.0042, 0.0042, yt - yc + 0.002, 16).translate(x, (yc + yt) / 2, z));   // a corner column
+    for (const y of [yc + 0.002, yt - 0.002]) parts.label.push(new THREE.CylinderGeometry(0.0055, 0.0055, 0.004, 16).translate(x, y, z)); }   // its base and capital
+  // the top frame: four bars round the top glass
+  for (const s of [-1, 1]) { b('label', 0.088, 0.01, 0.009, 0, yt, s * (D / 2 - 0.0005)); b('label', 0.009, 0.01, 0.076, s * (W / 2 - 0.0005), yt, 0); }
+  b('glass', W - 0.006, 0.0015, D - 0.006, 0, yt + 0.004, 0);   // the top glass
+  // the glass sides and back, set between the columns (no front glass: in clay it hid the dial, a blank panel, and the
+  // hour marks and hands sat inside it)
+  for (const s of [-1, 1]) b('glass', 0.0015, yt - yc, D - 0.01, s * (W / 2 - 0.004), yc, 0, 0.0004);
+  b('glass', W - 0.01, yt - yc, 0.0015, 0, yc, -(D / 2 - 0.004), 0.0004);
+  // the dial: a gilt mask filling the front from the base to the top frame, the round white enamel dial on it,
+  // twelve hour marks, the hands at ten past ten, the pin
+  const zf = D / 2 - 0.0058, yd = 0.054, R = 0.024;
+  b('label', W - 0.014, yt - yc + 0.001, 0.002, 0, yc - 0.0005, zf - 0.001);
+  parts.foot.push(new THREE.CylinderGeometry(R, R, 0.0012, 48).rotateX(Math.PI / 2).translate(0, yd, zf + 0.0005));
+  for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, l = k % 3 ? 0.0035 : 0.006, r0 = R - 0.002 - l / 2;
+    parts.cap.push(sfBox(0.0012, l, 0.0006, 0, -l / 2, 0, 'cap', 0.0002).geometry.rotateZ(-a).translate(r0 * Math.sin(a), yd + r0 * Math.cos(a), zf + 0.0013)); }
+  // rotateZ(+) turns a hand anticlockwise: the hour hand just past the 10, the minute hand on the 2 (the first draft had
+  // them swapped: 1:50)
+  for (const [len, wd, a] of [[0.012, 0.0022, Math.PI / 3 - 0.087], [0.019, 0.0016, -Math.PI / 3]]) parts.cap.push(sfBox(wd, len, 0.0006, 0, -0.002, 0, 'cap', 0.0002).geometry.rotateZ(a).translate(0, yd, zf + 0.0019));
+  parts.cap.push(new THREE.CylinderGeometry(0.0012, 0.0012, 0.003, 12).rotateX(Math.PI / 2).translate(0, yd, zf + 0.0015));
+  // the movement behind the dial, its balance wheel on top under the top glass
+  b('liquid', W - 0.024, 0.07, D - 0.03, 0, yc + 0.001, -0.004, 0.001);
+  parts.liquid.push(new THREE.TorusGeometry(0.008, 0.0012, 8, 32).rotateX(Math.PI / 2).translate(0, yc + 0.0745, -0.004), new THREE.CylinderGeometry(0.0012, 0.0012, 0.006, 8).translate(0, yc + 0.073, -0.004));
+  for (let k = 0; k < 3; k++) parts.liquid.push(sfBox(0.016, 0.0008, 0.0008, 0, yc + 0.0741, 0, 'liquid', 0.0002).geometry.rotateY(k * Math.PI / 3).translate(0, 0, -0.004));
+  // the handle on two posts: up, or turned back about its pins until it lies on the top frame
+  const yp = yt + 0.013;
+  for (const s of [-1, 1]) b('label', 0.006, 0.0095, 0.006, s * 0.032, yt + 0.0095, 0, 0.001);
+  const hc = new THREE.CatmullRomCurve3([[-0.034, 0, 0], [-0.028, 0.001, 0], [-0.024, 0.014, 0], [-0.012, 0.025, 0], [0, 0.027, 0], [0.012, 0.025, 0], [0.024, 0.014, 0], [0.028, 0.001, 0], [0.034, 0, 0]].map(q => new THREE.Vector3(...q)));
+  const hg = new THREE.TubeGeometry(hc, 64, 0.0025, 10, false);
+  if (P.handle === 'down') hg.rotateX(-Math.acos((yt + 0.01 + 0.0025 - yp) / 0.027));   // its crown on the top frame
+  parts.label.push(hg.translate(0, yp, 0));
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26372,7 +26419,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  cairn: mkShape('cairn', CRN_DEF, CRN_PRESETS, CRN_TABS, cairnMesh, meshExtent(cairnMesh), cairnWords, () => false, CRN_ZONES),
+  carriageclock: mkShape('carriage clock', CGC_DEF, CGC_PRESETS, CGC_TABS, carriageClockMesh, meshExtent(carriageClockMesh), carriageClockWords, () => false, CGC_ZONES),
+  cairn: mkShape('cairn',CRN_DEF, CRN_PRESETS, CRN_TABS, cairnMesh, meshExtent(cairnMesh), cairnWords, () => false, CRN_ZONES),
   geode: Object.assign(mkShape('geode',GDE_DEF, GDE_PRESETS, GDE_TABS, geodeMesh, meshExtent(geodeMesh), geodeWords, () => false, GDE_ZONES), { view: [30, 50] }),
   stackrings: mkShape('stacking rings',STK_DEF, STK_PRESETS, STK_TABS, stackRingsMesh, meshExtent(stackRingsMesh), stackRingsWords, () => false, STK_ZONES),
   hedgeshears: Object.assign(mkShape('hedge shears',HSH_DEF, HSH_PRESETS, HSH_TABS, hedgeShearsMesh, meshExtent(hedgeShearsMesh), hedgeShearsWords, () => false, HSH_ZONES), { view: [30, 45] }),
@@ -27015,6 +27063,7 @@ TAGS.hedgeshears = 'hedge shears garden shears hedge clippers topiary shears pru
 TAGS.stackrings = 'stacking rings stacking toy ring stacker baby toy rainbow rings peg toy wooden toy nursery toddler';
 TAGS.geode = 'geode split geode quartz geode amethyst geode crystal cave druse agate mineral specimen rock crystals';
 TAGS.cairn = 'cairn stone stack stacked stones balanced rocks rock stack zen stones pebbles trail marker river stones';
+TAGS.carriageclock = 'carriage clock travel clock brass clock glass clock antique clock mantel desk clock timepiece';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -27214,8 +27263,8 @@ const CATS = [
     ['forgehearth', 'Forge hearth', 'live'], ['quenchbarrel', 'Quench barrel', 'live'], ['coalbin', 'Coal bin', 'live'], ['bellows', 'Bellows', 'live'], ['hammerstump', 'Hammer stump', 'live']] },
   { id: 'apothecary', grp: 'story', name: 'Apothecary', note: 'A drawer cabinet, a mortar and pestle, a balance scale, medicine bottles, an alembic and a pharmacy show globe.', props: [
     ['apothecarycab', 'Drawer cabinet', 'live'], ['mortarpestle', 'Mortar and pestle', 'live'], ['balancescale', 'Balance scale', 'live'], ['medbottles', 'Medicine bottles', 'live'], ['alembic', 'Alembic', 'live'], ['showglobe', 'Show globe', 'live']] },
-  { id: 'clockshop', grp: 'story', name: 'Clock shop', note: 'A grandfather clock, a cuckoo clock, a mantel clock, a watchmaker bench and clock gears.', props: [
-    ['grandfatherclock', 'Grandfather clock', 'live'], ['cuckooclock', 'Cuckoo clock', 'live'], ['mantelclock', 'Mantel clock', 'live'], ['watchbench', 'Watchmaker bench', 'live'], ['clockgears', 'Clock gears', 'live']] },
+  { id: 'clockshop', grp: 'story', name: 'Clock shop', note: 'A grandfather clock, a cuckoo clock, a mantel clock, a watchmaker bench, clock gears and a brass carriage clock.', props: [
+    ['grandfatherclock', 'Grandfather clock', 'live'], ['cuckooclock', 'Cuckoo clock', 'live'], ['mantelclock', 'Mantel clock', 'live'], ['watchbench', 'Watchmaker bench', 'live'], ['clockgears', 'Clock gears', 'live'], ['carriageclock', 'Carriage clock', 'live']] },
   { id: 'toys', grp: 'story', name: 'Toys & sport', note: 'Balls with real seams, weights, a skateboard and wooden toy blocks.', props: [
     ['ball', 'Ball', 'live'], ['weights', 'Weights', 'live'], ['skateboard', 'Skateboard', 'live'], ['blocks', 'Toy blocks', 'live'],
     ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live'], ['bricks', 'Toy bricks', 'live'], ['dollhouse', 'Dollhouse', 'live'], ['paperplane', 'Paper plane', 'live'], ['toyrobot', 'Toy robot', 'live'], ['toyrocket', 'Toy rocket', 'live'], ['dinosaur', 'Toy dinosaur', 'live'], ['penguin', 'Penguin', 'live'], ['kaleidoscope', 'Kaleidoscope', 'live']] },
