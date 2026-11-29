@@ -13989,6 +13989,30 @@ function punchingBagMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// FIRE AXE (REAL size, a 90 cm firefighter's axe lying flat on its side: an extruded head 30 mm thick at the eye that
+// tapers to a 6 mm curved cutting edge, a long pick (or a flat poll) on the back; an oval 35 x 25 mm handle through the
+// eye, a rubber grip, and an end knob as thick as the eye so the axe rests on the head and the knob together)
+const FAX_ZONES = 'Zones colours: red = the axe head, green = the handle, yellow = the rubber grip and the knob.';
+const FAX_DEF = { head: 'pick' };
+const FAX_PRESETS = [['Fire axe', {}], ['Flat-head fire axe', { head: 'flat' }]];
+const FAX_TABS = [{ id: 'shape', name: 'Fire axe', rows: [{ k: 'head', l: 'Back of the head', type: 'choice', opts: [['pick', 'Pick'], ['flat', 'Flat poll']] }] }];
+const fireAxeWords = P => `A firefighter's axe lying flat on its side: a 90 cm handle with a rubber grip and a knob at the end, a heavy head with a curved cutting blade and ${P.head === 'flat' ? 'a flat striking poll' : 'a long pointed pick'} on the back.`;
+function fireAxeMesh(P) {
+  const parts = { cap: [], label: [], foot: [] }, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // the head's outline (x along the handle, y = the blade side), the eye at x 0..0.05, |y| < 0.03
+  const s = new THREE.Shape(); s.moveTo(0, 0.03); s.lineTo(-0.01, 0.07); s.lineTo(-0.04, 0.135); s.quadraticCurveTo(0.025, 0.157, 0.09, 0.135); s.lineTo(0.06, 0.07); s.lineTo(0.05, 0.03); s.lineTo(0.05, -0.03);
+  if (P.head === 'flat') { s.lineTo(0.052, -0.065); s.lineTo(-0.002, -0.065); } else { s.lineTo(0.035, -0.08); s.lineTo(0.012, -0.165); s.lineTo(0, -0.08); }
+  s.lineTo(0, -0.03); s.lineTo(0, 0.03);
+  const head = new THREE.ExtrudeGeometry(s, { depth: 0.026, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2, curveSegments: 10 }).translate(0, 0, -0.013).rotateX(-Math.PI / 2);
+  // thinner towards the edge (to 20 %) and the pick's tip (to 40 %), symmetric about the middle so the eye stays lowest
+  const p = head.attributes.position;
+  for (let i = 0; i < p.count; i++) { const Y = -p.getZ(i), f = Y > 0.03 ? 1 - 0.8 * sm(0.03, 0.14, Y) : Y < -0.03 && P.head !== 'flat' ? 1 - 0.6 * sm(0.03, 0.16, -Y) : 1; p.setY(i, p.getY(i) * f); }
+  head.computeVertexNormals(); parts.cap.push(head);
+  parts.foot.push(new THREE.CylinderGeometry(0.0175, 0.0175, 0.895, 24).rotateZ(Math.PI / 2).scale(1, 0.714, 1).translate(-0.4025, 0, 0));   // the handle, its end inside the eye
+  parts.label.push(new THREE.CylinderGeometry(0.0195, 0.0195, 0.16, 24).rotateZ(Math.PI / 2).scale(1, 0.7, 1).translate(-0.77, 0, 0), new THREE.SphereGeometry(0.0214, 20, 12).scale(1, 0.7, 1).translate(-0.85, 0, 0));   // the grip; the knob, 15 mm half-thick like the eye
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27006,6 +27030,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  fireaxe: Object.assign(mkShape('fire axe', FAX_DEF, FAX_PRESETS, FAX_TABS, fireAxeMesh, meshExtent(fireAxeMesh), fireAxeWords, () => false, FAX_ZONES), { view: [-25, 50] }),   // lying flat: the head reads from above
   punchingbag: mkShape('punching bag', PBG_DEF, PBG_PRESETS, PBG_TABS, punchingBagMesh, meshExtent(punchingBagMesh), punchingBagWords, () => false, PBG_ZONES),
   monkeybars: mkShape('monkey bars', MBR_DEF, MBR_PRESETS, MBR_TABS, monkeyBarsMesh, meshExtent(monkeyBarsMesh), monkeyBarsWords, () => false, MBR_ZONES),
   gemtray: Object.assign(mkShape('gem tray', GTR_DEF, GTR_PRESETS, GTR_TABS, gemTrayMesh, meshExtent(gemTrayMesh), gemTrayWords, () => false, GTR_ZONES), { view: [-20, 55] }),   // a tray is seen from above: the stones are 5-14 mm
@@ -27683,6 +27708,7 @@ TAGS.shapesorter = 'shape sorter baby toy wooden toy blocks shapes holes star tr
 TAGS.gemtray = 'gem tray jeweller tray gemstones loose stones diamonds display tray cut gems jewelry jewellery gemologist';
 TAGS.monkeybars = 'monkey bars horizontal ladder playground climbing frame jungle gym overhead ladder park kids';
 TAGS.punchingbag = 'punching bag heavy bag boxing bag bag stand boxing kickboxing gym training martial arts chains';
+TAGS.fireaxe = 'fire axe firefighter axe pick head axe hatchet emergency fireman tool blade rescue';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -27822,8 +27848,8 @@ const CATS = [
     ['grandfather', 'Grandfather clock', 'live'], ['stationclock', 'Station clock', 'live'], ['hourglass', 'Hourglass', 'live'], ['pocketwatch', 'Pocket watch', 'live'], ['stopwatch', 'Stopwatch', 'live'], ['sundial', 'Sundial', 'live'], ['chessclock', 'Chess clock', 'live']] },
   { id: 'medical', grp: 'story', name: 'Medical', note: 'A hospital bed with a raised backrest and side rails, a folding wheelchair, an IV drip stand, a first-aid case, a pair of crutches and a stethoscope.', props: [
     ['hospitalbed', 'Hospital bed', 'live'], ['wheelchair', 'Wheelchair', 'live'], ['ivstand', 'IV drip stand', 'live'], ['firstaid', 'First-aid kit', 'live'], ['crutches', 'Crutches', 'live'], ['stethoscope', 'Stethoscope', 'live']] },
-  { id: 'safety', grp: 'story', name: 'Fire & safety', note: 'A fire extinguisher, a fire hydrant, a fire bucket stand, a wet floor sign, a lifebuoy on its post and a hose reel cart.', props: [
-    ['extinguisher', 'Fire extinguisher', 'live'], ['hydrant', 'Fire hydrant', 'live'], ['firebuckets', 'Fire buckets', 'live'], ['wetfloor', 'Wet floor sign', 'live'], ['lifebuoy', 'Lifebuoy', 'live'], ['hosereel', 'Hose reel cart', 'live']] },
+  { id: 'safety', grp: 'story', name: 'Fire & safety', note: 'A fire extinguisher, a fire hydrant, a fire bucket stand, a wet floor sign, a lifebuoy on its post, a hose reel cart and a fire axe.', props: [
+    ['extinguisher', 'Fire extinguisher', 'live'], ['hydrant', 'Fire hydrant', 'live'], ['firebuckets', 'Fire buckets', 'live'], ['wetfloor', 'Wet floor sign', 'live'], ['lifebuoy', 'Lifebuoy', 'live'], ['hosereel', 'Hose reel cart', 'live'], ['fireaxe', 'Fire axe', 'live']] },
   { id: 'farm', grp: 'story', name: 'Farm', note: 'Hay bales, milk churns, a water trough, a scarecrow, a five-bar field gate, a windmill and a silo.', props: [
     ['haybale', 'Hay bales', 'live'], ['milkchurn', 'Milk churn', 'live'], ['trough', 'Water trough', 'live'], ['scarecrow', 'Scarecrow', 'live'], ['farmgate', 'Five-bar gate', 'live'], ['windmill', 'Windmill', 'live'], ['silo', 'Silo', 'live']] },
   { id: 'gym', grp: 'story', name: 'Gym', note: 'A half rack with a loaded barbell, an adjustable weight bench, a treadmill, an air rowing machine, a spin bike, battle ropes and a punching bag on its stand.', props: [
