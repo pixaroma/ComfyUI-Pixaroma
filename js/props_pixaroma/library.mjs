@@ -14825,10 +14825,14 @@ function divingHelmetMesh(P) {
   const parts = { cap: [], glass: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), V2 = (x, y) => new THREE.Vector2(x, y), y0 = P.base === 'no' ? 0 : 0.0595, hc = V(0, y0 + 0.29, 0);
   if (P.base !== 'no') parts.foot.push(sfBox(0.56, 0.06, 0.46, 0, 0, 0, 'foot', 0.006).geometry);   // the base; the breastplate 0.5 mm into it
   // the breastplate (lathe: out along the bottom, up over the shoulders to the neck, back over the top; then squeezed to an
-  // oval), its rim band, twelve studs set into the sloping shoulder with a wing nut on each
+  // oval at the bottom only, the squeeze fading out up the shoulder so the neck stays ROUND under the round neck ring and
+  // bonnet: r138, a squeeze all the way up left a 21 mm gap front and back), its rim band, twelve studs set into the
+  // sloping shoulder with a wing nut on each
   const oz = 0.82, bp = [V2(0.0005, 0), V2(0.23, 0), V2(0.235, 0.015), V2(0.225, 0.02), V2(0.2, 0.06), V2(0.16, 0.11), V2(0.135, 0.14), V2(0.13, 0.155), V2(0.0005, 0.155)];
-  parts.label.push(new THREE.LatheGeometry(bp, 64).scale(1, 1, oz).translate(0, y0, 0), new THREE.TorusGeometry(0.232, 0.008, 8, 64).rotateX(Math.PI / 2).scale(1, 1, oz).translate(0, y0 + 0.01, 0));
-  for (let k = 0; k < 12; k++) { const a = (k + 0.5) * Math.PI / 6, x = 0.215 * Math.cos(a), z = 0.215 * oz * Math.sin(a);
+  const sq = y => oz + (1 - oz) * Math.min(1, y / 0.14), bpl = new THREE.LatheGeometry(bp, 64), bpp = bpl.attributes.position;
+  for (let i = 0; i < bpp.count; i++) bpp.setZ(i, bpp.getZ(i) * sq(bpp.getY(i)));
+  parts.label.push(tpSmooth(bpl.toNonIndexed()).translate(0, y0, 0), new THREE.TorusGeometry(0.232, 0.008, 8, 64).rotateX(Math.PI / 2).scale(1, 1, sq(0.01)).translate(0, y0 + 0.01, 0));
+  for (let k = 0; k < 12; k++) { const a = (k + 0.5) * Math.PI / 6, x = 0.215 * Math.cos(a), z = 0.215 * sq(0.036) * Math.sin(a);
     parts.label.push(new THREE.CylinderGeometry(0.008, 0.008, 0.024, 10).translate(x, y0 + 0.036, z), new THREE.BoxGeometry(0.026, 0.006, 0.006).rotateY(-a).translate(x, y0 + 0.05, z)); }
   // the neck ring and the bonnet (a smooth lathe from the neck up over the dome), 1 mm into the breastplate's top
   parts.label.push(new THREE.TorusGeometry(0.13, 0.012, 10, 48).rotateX(Math.PI / 2).translate(0, y0 + 0.157, 0));
