@@ -13927,6 +13927,28 @@ function gemTrayMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// MONKEY BARS (REAL size, playground steel: a 3 m horizontal ladder 2.1 m up (straight, or arched 0.35 m higher in the
+// middle), 50 mm side rails, 32 mm rungs every 300 mm, carried on two climbing ladders of 60 mm posts on base plates,
+// a round cap on every post top where the rails meet it)
+const MBR_ZONES = 'Zones colours: red = the posts and side rails, yellow = the overhead rungs, green = the ladder rungs at the ends, purple = the joint caps and the base plates.';
+const MBR_DEF = { shape: 'flat' };
+const MBR_PRESETS = [['Monkey bars', {}], ['Arched monkey bars', { shape: 'arch' }]];
+const MBR_TABS = [{ id: 'shape', name: 'Monkey bars', rows: [{ k: 'shape', l: 'Shape', type: 'choice', opts: [['flat', 'Straight'], ['arch', 'Arched']] }] }];
+const monkeyBarsWords = P => `Playground monkey bars: a ${P.shape === 'arch' ? 'curved, arched' : 'straight'} horizontal ladder of steel rungs 2.1 m up, carried on two climbing ladders at its ends, on base plates.`;
+function monkeyBarsMesh(P) {
+  const parts = { cap: [], label: [], foot: [], liquid: [] }, L = 3.0, W = 0.55, H = 2.1, arch = P.shape === 'arch', ya = x => H + (arch ? 0.35 * (1 - (2 * x / L) ** 2) : 0);
+  const across = (x, y, r, zn) => parts[zn].push(new THREE.CylinderGeometry(r, r, W, 14).rotateX(Math.PI / 2).translate(x, y, 0));   // a rung between the two sides, its ends at the rail / post centres
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = sx * L / 2, z = sz * W / 2;
+    parts.cap.push(new THREE.CylinderGeometry(0.03, 0.03, H, 20).translate(x, H / 2, z));
+    parts.liquid.push(new THREE.SphereGeometry(0.036, 20, 12).translate(x, H, z), sfBox(0.16, 0.01, 0.16, x, 0, z, 'liquid', 0.002).geometry); }
+  for (const sz of [-1, 1]) { const z = sz * W / 2;   // the side rails, their ends inside the post caps
+    if (arch) parts.cap.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 17 }, (_, i) => { const x = -L / 2 + L * i / 16; return new THREE.Vector3(x, ya(x), z); })), 64, 0.025, 14, false));
+    else parts.cap.push(new THREE.CylinderGeometry(0.025, 0.025, L, 16).rotateZ(Math.PI / 2).translate(0, H, z)); }
+  for (let k = -4; k <= 4; k++) across(k * 0.3, ya(k * 0.3), 0.016, 'label');
+  for (const sx of [-1, 1]) for (const y of [0.4, 0.7, 1.0, 1.3, 1.6]) across(sx * L / 2, y, 0.016, 'foot');
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26944,6 +26966,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  monkeybars: mkShape('monkey bars', MBR_DEF, MBR_PRESETS, MBR_TABS, monkeyBarsMesh, meshExtent(monkeyBarsMesh), monkeyBarsWords, () => false, MBR_ZONES),
   gemtray: Object.assign(mkShape('gem tray', GTR_DEF, GTR_PRESETS, GTR_TABS, gemTrayMesh, meshExtent(gemTrayMesh), gemTrayWords, () => false, GTR_ZONES), { view: [-20, 55] }),   // a tray is seen from above: the stones are 5-14 mm
   shapesorter: mkShape('shape sorter', SSO_DEF, SSO_PRESETS, SSO_TABS, shapeSorterMesh, meshExtent(shapeSorterMesh), shapeSorterWords, () => false, SSO_ZONES),
   draftingtable: mkShape('drafting table', DFT_DEF, DFT_PRESETS, DFT_TABS, draftingTableMesh, meshExtent(draftingTableMesh), draftingTableWords, () => false, DFT_ZONES),
@@ -27617,6 +27640,7 @@ TAGS.chessclock = 'chess clock game clock tournament clock analogue timer two di
 TAGS.draftingtable = 'drafting table drawing table drawing board architect table draughting parallel rule set square paper pencil studio desk';
 TAGS.shapesorter = 'shape sorter baby toy wooden toy blocks shapes holes star triangle square circle toddler nursery educational';
 TAGS.gemtray = 'gem tray jeweller tray gemstones loose stones diamonds display tray cut gems jewelry jewellery gemologist';
+TAGS.monkeybars = 'monkey bars horizontal ladder playground climbing frame jungle gym overhead ladder park kids';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -27764,8 +27788,8 @@ const CATS = [
     ['squatrack', 'Squat rack + barbell', 'live'], ['weightbench', 'Weight bench', 'live'], ['treadmill', 'Treadmill', 'live'], ['rower', 'Rowing machine', 'live'], ['spinbike', 'Spin bike', 'live'], ['battleropes', 'Battle ropes', 'live']] },
   { id: 'cafe', grp: 'story', name: 'Cafe', note: 'An espresso machine, a coffee grinder, a bistro table with bentwood chairs, a cake stand under a glass dome and an A-frame chalkboard.', props: [
     ['espresso', 'Espresso machine', 'live'], ['grinder', 'Coffee grinder', 'live'], ['mokapot', 'Moka pot', 'live'], ['frenchpress', 'French press', 'live'], ['bistro', 'Bistro table set', 'live'], ['cakestand', 'Cake stand', 'live'], ['chalkboard', 'Chalkboard sign', 'live']] },
-  { id: 'playground', grp: 'story', name: 'Playground', note: 'A swing set on chains, a slide with a ladder, a seesaw, a sandbox with a castle, bucket and spade, a spring rider horse and a roundabout.', props: [
-    ['swingset', 'Swing set', 'live'], ['slide', 'Slide', 'live'], ['seesaw', 'Seesaw', 'live'], ['sandbox', 'Sandbox', 'live'], ['springrider', 'Spring rider', 'live'], ['spinner', 'Roundabout', 'live']] },
+  { id: 'playground', grp: 'story', name: 'Playground', note: 'A swing set on chains, a slide with a ladder, a seesaw, a sandbox with a castle, bucket and spade, a spring rider horse, a roundabout and monkey bars.', props: [
+    ['swingset', 'Swing set', 'live'], ['slide', 'Slide', 'live'], ['seesaw', 'Seesaw', 'live'], ['sandbox', 'Sandbox', 'live'], ['springrider', 'Spring rider', 'live'], ['spinner', 'Roundabout', 'live'], ['monkeybars', 'Monkey bars', 'live']] },
   { id: 'beach', grp: 'story', name: 'Beach', note: 'A beach parasol in the sand, a striped deck chair, a surfboard, a sandcastle with a bucket and spade, and a lifeguard chair.', props: [
     ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live'], ['coral', 'Coral', 'live'], ['crab', 'Crab', 'live'], ['lobster', 'Lobster', 'live'], ['driftwood', 'Driftwood', 'live'], ['whale', 'Whale', 'live'], ['shark', 'Shark', 'live'], ['jellyfish', 'Jellyfish', 'live'], ['seahorse', 'Seahorse', 'live']] },
   { id: 'site', grp: 'story', name: 'Construction', note: 'A cement mixer, a mobile scaffold tower, a pallet of bricks, a concrete road barrier, a striped road barricade and a hard hat.', props: [
