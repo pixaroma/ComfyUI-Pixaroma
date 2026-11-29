@@ -20522,8 +20522,12 @@ function fishingStoolMesh(P) {
   for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3, b = a + Math.PI; top.push([0.17 * Math.cos(b), 0.17 * Math.sin(b)]);
     add(gaTube([fmV(0.22 * Math.cos(a), 0.012, 0.22 * Math.sin(a)), fmV(0.17 * Math.cos(b), ys, 0.17 * Math.sin(b))], () => 0.011, 10, COL.label, 16)); }
   const yc = 0.012 + (ys - 0.012) * 0.22 / 0.39; add(tagMesh(new THREE.SphereGeometry(0.022, 14, 10).translate(0, yc, 0), 'glass'));
-  const sg = new THREE.ExtrudeGeometry(wnShape(top), { depth: 0.004, bevelEnabled: false }).rotateX(Math.PI / 2), sp = sg.attributes.position;
-  for (let k = 0; k < sp.count; k++) { const x = sp.getX(k), z = sp.getZ(k); sp.setY(k, sp.getY(k) + ys + 0.004 - 0.025 * Math.max(0, 1 - (x * x + z * z) / 0.0289)); } sg.computeVertexNormals(); add(tagMesh(sg, 'cap'));
+  // the leather seat sags 2.5 cm between the three leg tops (11-29: it was one flat extruded triangle, 3 corner points, so
+  // the sag written per vertex never reached its middle and it vanished edge-on); a 24 x 24 sheet over the triangle (u
+  // from 3 % so the corner row is not one point; the leg tube covers that 5 mm)
+  const [A, B, C] = top;
+  add(chSheet((u, v) => { const w = 0.03 + 0.97 * u, x = A[0] + w * (B[0] - A[0]) + w * v * (C[0] - B[0]), z = A[1] + w * (B[1] - A[1]) + w * v * (C[1] - B[1]);
+    return new THREE.Vector3(x, ys + 0.004 - 0.025 * Math.max(0, 1 - (x * x + z * z) / 0.0289), z); }, 24, 24, 0.004, 'cap'));
   return centreGroup(new THREE.Group().add(g));
 }
 const FRD_DEF = { rods: '1' };
