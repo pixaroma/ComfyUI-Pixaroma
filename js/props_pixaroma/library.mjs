@@ -14633,8 +14633,9 @@ function overheadMesh(P) {
     for (const y of [0.12, 0.5, 0.86]) { parts.foot.push(sfBox(0.6, 0.02, 0.45, 0, y, 0, 'foot', 0.003).geometry);
       for (const s of [-1, 1]) parts.foot.push(sfBox(0.6, 0.025, 0.006, 0, y + 0.019, s * 0.222, 'foot', 0.002).geometry, sfBox(0.006, 0.025, 0.45, s * 0.297, y + 0.019, 0, 'foot', 0.002).geometry); }
     for (const x of [-0.2875, 0.2875]) for (const z of [-0.2125, 0.2125]) {
-      parts.foot.push(sfBox(0.025, 0.81, 0.025, x, 0.07, z, 'foot', 0.003).geometry, sfBox(0.035, 0.012, 0.035, x, 0.068, z, 'foot', 0.002).geometry);
-      for (const s of [-1, 1]) parts.foot.push(sfBox(0.004, 0.035, 0.03, x + s * 0.014, 0.036, z, 'foot', 0.001).geometry);
+      // the swivel block 5 mm above the 80 mm wheel's top (at 0.068 the wheel cut 11.6 mm up through it and the post)
+      parts.foot.push(sfBox(0.025, 0.795, 0.025, x, 0.085, z, 'foot', 0.003).geometry, sfBox(0.035, 0.012, 0.035, x, 0.085, z, 'foot', 0.002).geometry);
+      for (const s of [-1, 1]) parts.foot.push(sfBox(0.004, 0.052, 0.03, x + s * 0.014, 0.036, z, 'foot', 0.001).geometry);
       parts.foot.push(new THREE.CylinderGeometry(0.04, 0.04, 0.025, 22).rotateZ(Math.PI / 2).translate(x, 0.04, z), new THREE.CylinderGeometry(0.005, 0.005, 0.036, 8).rotateZ(Math.PI / 2).translate(x, 0.04, z));
     }
   }
