@@ -14072,6 +14072,33 @@ function trafficConeMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// SAWHORSE (REAL size, a wooden sawhorse 0.71 m high: a 0.9 m 2x4 (89 x 38) beam on edge, four 2x4 legs splayed 19 deg
+// out sideways and 4 deg out lengthwise, a brace board on the outside of each leg pair, a metal bracket round each
+// beam end and its leg tops; or two of them with a 1.9 m plank laid across)
+const SAW_ZONES = 'Zones colours: red = the beam, yellow = the legs and their braces, purple = the metal brackets, green = the plank.';
+const SAW_DEF = { pair: 'no' };
+const SAW_PRESETS = [['Sawhorse', {}], ['Two sawhorses and a plank', { pair: 'yes' }]];
+const SAW_TABS = [{ id: 'shape', name: 'Sawhorse', rows: [{ k: 'pair', l: 'Set', type: 'choice', opts: [['no', 'One sawhorse'], ['yes', 'Two and a plank']] }] }];
+const sawhorseWords = P => P.pair === 'yes' ? 'Two wooden sawhorses with a long plank laid across them: each a 2x4 beam on four splayed legs, braced at both ends, with metal brackets.' : 'A wooden sawhorse: a 2x4 beam on four splayed legs, braced at both ends, with metal leg brackets.';
+function sawhorseMesh(P) {
+  const parts = { cap: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), top = 0.71;
+  // a 2x4 leg from a to its foot c; its square end is slanted, so lift the whole leg until its lowest corner is 1 mm in the floor
+  const leg = (a, c) => { const d = c.clone().sub(a), g = new THREE.BoxGeometry(0.089, d.length(), 0.038).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2);
+    g.computeBoundingBox(); parts.label.push(g.translate(0, -g.boundingBox.min.y - 0.001, 0)); };
+  const horse = z0 => {
+    parts.cap.push(sfBox(0.9, 0.089, 0.038, 0, top - 0.089, z0, 'cap', 0.002).geometry);
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) leg(V(sx * 0.35, top - 0.05, z0 + sz * 0.035), V(sx * 0.40, 0, z0 + sz * 0.26));
+      parts.label.push(sfBox(0.019, 0.089, 0.39, sx * 0.434, 0.205, z0, 'label', 0.002).geometry);   // the brace, 1 mm into the legs' outer faces
+      parts.liquid.push(sfBox(0.10, 0.07, 0.14, sx * 0.35, top - 0.075, z0, 'liquid', 0.002).geometry);   // the bracket round the beam and the leg tops
+    }
+  };
+  // the plank across two horses, with a cleat each side of each beam (1 mm into the beam's sides) so it cannot slide;
+  // a plank only lying on two 38 mm beams has no vertex over them and the joint test called it loose
+  if (P.pair === 'yes') { horse(-0.6); horse(0.6); parts.foot.push(sfBox(0.25, 0.03, 1.9, 0, top - 0.0005, 0, 'foot', 0.003).geometry); for (const z of [-0.633, -0.567, 0.567, 0.633]) parts.foot.push(sfBox(0.25, 0.02, 0.03, 0, top - 0.015, z, 'foot', 0.002).geometry); } else horse(0);
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27089,6 +27116,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  sawhorse: mkShape('sawhorse', SAW_DEF, SAW_PRESETS, SAW_TABS, sawhorseMesh, meshExtent(sawhorseMesh), sawhorseWords, () => false, SAW_ZONES),
   trafficcone: mkShape('traffic cone', TCN_DEF, TCN_PRESETS, TCN_TABS, trafficConeMesh, meshExtent(trafficConeMesh), trafficConeWords, () => false, TCN_ZONES),
   retortstand: mkShape('retort stand', RTS_DEF, RTS_PRESETS, RTS_TABS, retortStandMesh, meshExtent(retortStandMesh), retortStandWords, () => false, RTS_ZONES),
   fireaxe: Object.assign(mkShape('fire axe', FAX_DEF, FAX_PRESETS, FAX_TABS, fireAxeMesh, meshExtent(fireAxeMesh), fireAxeWords, () => false, FAX_ZONES), { view: [-25, 50] }),   // lying flat: the head reads from above
@@ -27772,6 +27800,7 @@ TAGS.punchingbag = 'punching bag heavy bag boxing bag bag stand boxing kickboxin
 TAGS.fireaxe = 'fire axe firefighter axe pick head axe hatchet emergency fireman tool blade rescue';
 TAGS.retortstand = 'retort stand lab stand ring stand clamp boss head burette titration round bottom flask conical flask chemistry laboratory';
 TAGS.trafficcone = 'traffic cone road cone safety cone pylon witch hat orange cone construction roadworks reflective band stack';
+TAGS.sawhorse = 'sawhorse saw horse trestle sawbuck carpentry workshop plank 2x4 woodwork construction support';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -27923,8 +27952,8 @@ const CATS = [
     ['swingset', 'Swing set', 'live'], ['slide', 'Slide', 'live'], ['seesaw', 'Seesaw', 'live'], ['sandbox', 'Sandbox', 'live'], ['springrider', 'Spring rider', 'live'], ['spinner', 'Roundabout', 'live'], ['monkeybars', 'Monkey bars', 'live']] },
   { id: 'beach', grp: 'story', name: 'Beach', note: 'A beach parasol in the sand, a striped deck chair, a surfboard, a sandcastle with a bucket and spade, and a lifeguard chair.', props: [
     ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live'], ['coral', 'Coral', 'live'], ['crab', 'Crab', 'live'], ['lobster', 'Lobster', 'live'], ['driftwood', 'Driftwood', 'live'], ['whale', 'Whale', 'live'], ['shark', 'Shark', 'live'], ['jellyfish', 'Jellyfish', 'live'], ['seahorse', 'Seahorse', 'live']] },
-  { id: 'site', grp: 'story', name: 'Construction', note: 'A cement mixer, a mobile scaffold tower, a pallet of bricks, a concrete road barrier, a striped road barricade, a hard hat and traffic cones.', props: [
-    ['mixer', 'Cement mixer', 'live'], ['scaffold', 'Scaffold tower', 'live'], ['brickpallet', 'Pallet of bricks', 'live'], ['barrier', 'Concrete barrier', 'live'], ['barricade', 'Road barricade', 'live'], ['hardhat', 'Hard hat', 'live'], ['trafficcone', 'Traffic cone', 'live']] },
+  { id: 'site', grp: 'story', name: 'Construction', note: 'A cement mixer, a mobile scaffold tower, a pallet of bricks, a concrete road barrier, a striped road barricade, a hard hat, traffic cones and a sawhorse.', props: [
+    ['mixer', 'Cement mixer', 'live'], ['scaffold', 'Scaffold tower', 'live'], ['brickpallet', 'Pallet of bricks', 'live'], ['barrier', 'Concrete barrier', 'live'], ['barricade', 'Road barricade', 'live'], ['hardhat', 'Hard hat', 'live'], ['trafficcone', 'Traffic cone', 'live'], ['sawhorse', 'Sawhorse', 'live']] },
   { id: 'rail', grp: 'story', name: 'Railway', note: 'A steam locomotive, a section of track, a semaphore signal, a buffer stop, a platform barrow, a level crossing barrier and a pump handcar.', props: [
     ['loco', 'Steam locomotive', 'live'], ['track', 'Railway track', 'live'], ['semaphore', 'Semaphore signal', 'live'], ['bufferstop', 'Buffer stop', 'live'], ['platbarrow', 'Platform barrow', 'live'], ['crossbarrier', 'Crossing barrier', 'live'], ['handcar', 'Handcar', 'live']] },
   { id: 'cinema', grp: 'story', name: 'Film set', note: 'A clapperboard, a director\'s chair, a vintage film camera on a tripod, a fresnel spotlight, a box of popcorn, a 35 mm film reel and a director\'s megaphone.', props: [
