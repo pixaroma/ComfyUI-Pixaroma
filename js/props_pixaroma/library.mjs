@@ -15214,20 +15214,22 @@ function pullDuckMesh(P) {
   // points dips between them), rebuilt as a 2.5 mm tube
   const cord = pts => { const sp = new THREE.CatmullRomCurve3(pts).getSpacedPoints(120); for (const p of sp) p.y = Math.max(p.y, 0.0025); parts.liquid.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp), 120, 0.0025, 8)); return sp; };
   // one duck at scale s, its middle at x0, facing +x: the outline is a spline (x squeezed 0.85 to 18 cm), extruded 50 mm
-  // with an 8 mm rounded bevel; the wheel centres 30 mm up, so the body clears the floor by 12 mm
-  const duck = (s, x0) => { const o = [[-0.06, 0.028], [0, 0.02], [0.05, 0.03], [0.075, 0.058], [0.07, 0.088], [0.06, 0.1], [0.085, 0.11], [0.108, 0.116], [0.085, 0.125], [0.07, 0.146], [0.05, 0.151], [0.03, 0.138], [0.028, 0.113], [0.015, 0.093], [-0.02, 0.088], [-0.06, 0.093], [-0.085, 0.113], [-0.088, 0.093], [-0.075, 0.058]].map(([x, y]) => V2(0.85 * x * s, y * s + 0.03 * (1 - s)));
+  // with an 8 mm rounded bevel; the wheel centres 30 mm up, so the body clears the floor by 12 mm. EVERYTHING scales by s
+  // about the floor: the outline once scaled about y 0.03 while the wheels sat at 0.03 s, so the duckling's body hung
+  // 2.2-2.5 mm over its own axles (r143, pld_axle.mjs)
+  const duck = (s, x0) => { const o = [[-0.06, 0.028], [0, 0.02], [0.05, 0.03], [0.075, 0.058], [0.07, 0.088], [0.06, 0.1], [0.085, 0.11], [0.108, 0.116], [0.085, 0.125], [0.07, 0.146], [0.05, 0.151], [0.03, 0.138], [0.028, 0.113], [0.015, 0.093], [-0.02, 0.088], [-0.06, 0.093], [-0.085, 0.113], [-0.088, 0.093], [-0.075, 0.058]].map(([x, y]) => V2(0.85 * x * s, y * s));
     const sh = new THREE.Shape(); sh.moveTo(o[0].x, o[0].y); sh.splineThru([...o.slice(1), o[0]]);
     const T = 0.05 * s, bv = 0.008 * s, X = gm => gm.translate(x0, 0, 0);
     parts.label.push(X(new THREE.ExtrudeGeometry(sh, { depth: T - 2 * bv, bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 3, curveSegments: 6 }).translate(0, 0, -(T - 2 * bv) / 2)));
     // a wing on each side, 1 mm into the body's flat side; the eyes: one dowel through the head, 2 mm proud each side
     const wg = new THREE.Shape(); wg.moveTo(-0.048 * s, 0.07 * s); wg.quadraticCurveTo(-0.03 * s, 0.1 * s, 0.018 * s, 0.085 * s); wg.quadraticCurveTo(0.005 * s, 0.058 * s, -0.048 * s, 0.07 * s);
-    for (const sz of [-1, 1]) parts.glass.push(X(new THREE.ExtrudeGeometry(wg, { depth: 0.004 * s, bevelEnabled: true, bevelThickness: 0.002 * s, bevelSize: 0.002 * s, bevelSegments: 2, curveSegments: 10 }).translate(0, 0.03 * (1 - s), sz > 0 ? T / 2 - 0.001 : -T / 2 + 0.001 - 0.008 * s)));
-    parts.foot.push(X(new THREE.CylinderGeometry(0.005 * s, 0.005 * s, T + 0.004 * s, 12).rotateX(Math.PI / 2).translate(0.85 * 0.055 * s, 0.135 * s + 0.03 * (1 - s), 0)));
+    for (const sz of [-1, 1]) parts.glass.push(X(new THREE.ExtrudeGeometry(wg, { depth: 0.004 * s, bevelEnabled: true, bevelThickness: 0.002 * s, bevelSize: 0.002 * s, bevelSegments: 2, curveSegments: 10 }).translate(0, 0, sz > 0 ? T / 2 - 0.001 : -T / 2 + 0.001 - 0.008 * s)));
+    parts.foot.push(X(new THREE.CylinderGeometry(0.005 * s, 0.005 * s, T + 0.004 * s, 12).rotateX(Math.PI / 2).translate(0.85 * 0.055 * s, 0.135 * s, 0)));
     // the wheels (radius 30 mm x s, 2 mm off the body), their hub caps, the axles through the body
     const rw = 0.03 * s, zw = T / 2 + 0.002 + 0.006 * s;
     for (const xa of [-0.04 * s, 0.036 * s]) { parts.foot.push(X(new THREE.CylinderGeometry(0.004 * s, 0.004 * s, 2 * zw + 0.016 * s, 10).rotateX(Math.PI / 2).translate(xa, rw, 0)));
       for (const sz of [-1, 1]) parts.cap.push(X(new THREE.CylinderGeometry(rw, rw, 0.012 * s, 32).rotateX(Math.PI / 2).translate(xa, rw, sz * zw)), X(new THREE.CylinderGeometry(0.008 * s, 0.008 * s, 0.004 * s, 14).rotateX(Math.PI / 2).translate(xa, rw, sz * (zw + 0.007 * s)))); }
-    return { eye: V(x0 + 0.85 * 0.074 * s, 0.055 * s + 0.03 * (1 - s), 0), tail: V(x0 - 0.85 * 0.07 * s, 0.06 * s + 0.03 * (1 - s), 0) }; };
+    return { eye: V(x0 + 0.85 * 0.074 * s, 0.055 * s, 0), tail: V(x0 - 0.85 * 0.07 * s, 0.06 * s, 0) }; };
   const m = duck(1, 0);
   // the pull cord from a screw eye at the chest, down to the floor and out 0.25 m in front to a 24 mm bead lying there
   // (a 0.45 m run made the duck small in every picture)
