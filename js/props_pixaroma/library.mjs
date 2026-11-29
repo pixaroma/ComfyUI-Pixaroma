@@ -13639,8 +13639,10 @@ function engineHoistMesh(P) {
   const tip = at(1.3, -0.032); let y = tip.y;
   for (let k = 0; k < 10; k++) { const lk = new THREE.TorusGeometry(0.009, 0.0032, 8, 16).scale(1, 1.6, 1); if (k % 2) lk.rotateY(Math.PI / 2); parts.foot.push(lk.translate(tip.x, y - 0.012, tip.z)); y -= 0.022; }
   parts.foot.push(new THREE.TorusGeometry(0.016, 0.004, 8, 20).translate(tip.x, y - 0.012, tip.z));
-  const hk = new THREE.CatmullRomCurve3([[0, -0.026, 0], [0, -0.065, 0], [0.01, -0.09, 0], [0.032, -0.093, 0], [0.045, -0.075, 0], [0.043, -0.058, 0]].map(q => V(...q)));
-  parts.foot.push(new THREE.TubeGeometry(hk, 32, 0.0075, 10, false).translate(tip.x, y - 0.012, tip.z), new THREE.SphereGeometry(0.0075, 10, 8).translate(tip.x + 0.043, y - 0.07, tip.z));
+  // the hook's shank starts just under the ring and its round top end reaches into the ring's tube (it began 6 mm
+  // below the ring, open, floating)
+  const hk = new THREE.CatmullRomCurve3([[0, -0.022, 0], [0, -0.065, 0], [0.01, -0.09, 0], [0.032, -0.093, 0], [0.045, -0.075, 0], [0.043, -0.058, 0]].map(q => V(...q)));
+  parts.foot.push(new THREE.TubeGeometry(hk, 32, 0.0075, 10, false).translate(tip.x, y - 0.012, tip.z), new THREE.SphereGeometry(0.0075, 10, 8).translate(tip.x + 0.043, y - 0.07, tip.z), new THREE.SphereGeometry(0.0075, 10, 8).translate(tip.x, y - 0.034, tip.z));
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
