@@ -12793,6 +12793,32 @@ function carBatteryMesh(P) {
   }
   return centreGroup(new THREE.Group().add(g));
 }
+// LOCKERS (steel school lockers, a bank of 1-4 tiers each 305 wide, 380 deep, 1.8 m tall on a 100 mm recessed plinth;
+// each door with louvre vents top and bottom, a lift latch, a number plate and three hinges; one can stand open,
+// showing the hat shelf and a coat hook inside)
+const LKR_ZONES = 'Zones colours: blue = the cabinet, red = the doors, yellow = the latches, hinges and number plates, green = the plinth.';
+const LKR_DEF = { n: 3, open: 'no' };
+const LKR_PRESETS = [['Bank of three lockers', {}], ['Single locker', { n: 1 }], ['Lockers, one open', { open: 'yes' }]];
+const LKR_TABS = [{ id: 'shape', name: 'Lockers', rows: [srow('n', 'Lockers', 1, 4, 1, { int: true }), { k: 'open', l: 'Door', type: 'choice', opts: [['no', 'All shut'], ['yes', 'One open']] }] }];
+const lockerWords = P => { const n = Math.round(P.n); return `${n > 1 ? `A row of ${n} tall steel school lockers` : 'A tall steel school locker'} with vented doors and number plates${P.open === 'yes' ? ', one door standing open' : ''}.`; };
+function lockerMesh(P) {
+  const g = new THREE.Group(), add = m => g.add(m), n = Math.max(1, Math.round(P.n)), W = 0.305, H = 1.8, D = 0.38, t = 0.01, yb = 0.1, BW = n * W, op = P.open === 'yes' ? Math.floor(n / 2) : -1;
+  add(sfBox(BW - 0.01, yb, D - 0.05, 0, 0, -0.02, 'foot', 0.002));   // the plinth, set back as a toe kick
+  add(sfBox(BW, t, D, 0, yb, 0, 'glass', 0.002)); add(sfBox(BW, t, D, 0, yb + H - t, 0, 'glass', 0.002)); add(sfBox(BW, H, t, 0, yb, -D / 2 + t / 2, 'glass', 0.002));
+  for (let i = 0; i <= n; i++) add(sfBox(t, H, D, -BW / 2 + i * W, yb, 0, 'glass', 0.002));
+  for (let i = 0; i < n; i++) { const x0 = -BW / 2 + (i + 0.5) * W, dw = W - 0.006;
+    add(sfBox(W - t, t, D - 0.03, x0, yb + H - 0.34, -0.01, 'glass', 0.002));   // the hat shelf
+    add(tagMesh(new THREE.CylinderGeometry(0.004, 0.004, 0.06, 10).rotateX(Math.PI / 2).translate(x0, yb + H - 0.4, -D / 2 + t + 0.03), 'label'));   // a coat hook off the back
+    // the door, built round its hinge (the left edge, at the cabinet's front) so it can swing open
+    const dg = new THREE.Group(), dadd = (geo, z) => dg.add(tagMesh(geo, z));
+    dadd(sfBox(dw, H - 0.006, 0.01, dw / 2 + 0.003, yb + 0.003, 0.005, 'cap', 0.002).geometry, 'cap');
+    for (const yl of [yb + H - 0.26, yb + 0.14]) for (let k = 0; k < 6; k++) dadd(sfBox(0.16, 0.006, 0.004, dw / 2 + 0.003, yl + k * 0.018, 0.0115, 'cap', 0.0015).geometry, 'cap');   // the louvres
+    dadd(sfBox(0.07, 0.032, 0.003, dw / 2 + 0.003, yb + H - 0.32, 0.011, 'label', 0.001).geometry, 'label');   // the number plate
+    dadd(sfBox(0.026, 0.11, 0.012, dw - 0.04, yb + H * 0.48, 0.013, 'label', 0.003).geometry, 'label'); dadd(sfBox(0.016, 0.05, 0.012, dw - 0.04, yb + H * 0.48 + 0.03, 0.023, 'label', 0.003).geometry, 'label');   // the latch and its lift
+    for (const yh of [yb + 0.2, yb + H / 2, yb + H - 0.2]) dadd(new THREE.CylinderGeometry(0.0055, 0.0055, 0.07, 12).translate(0, yh, 0.006), 'label');   // hinges
+    dg.position.set(x0 - W / 2 + 0.002, 0, D / 2); if (i === op) dg.rotation.y = -1.66; g.add(dg); }
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -25810,7 +25836,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  carbattery: mkShape('car battery', CBT_DEF, CBT_PRESETS, CBT_TABS, carBatteryMesh, meshExtent(carBatteryMesh), carBatteryWords, () => false, CBT_ZONES),
+  lockers: mkShape('lockers', LKR_DEF, LKR_PRESETS, LKR_TABS, lockerMesh, meshExtent(lockerMesh), lockerWords, () => false, LKR_ZONES),
+  carbattery: mkShape('car battery',CBT_DEF, CBT_PRESETS, CBT_TABS, carBatteryMesh, meshExtent(carBatteryMesh), carBatteryWords, () => false, CBT_ZONES),
   hardhat: mkShape('hard hat',HHT_DEF, HHT_PRESETS, HHT_TABS, hardHatMesh, meshExtent(hardHatMesh), hardHatWords, () => false, HHT_ZONES),
   battleropes: Object.assign(mkShape('battle ropes',BRP_DEF, BRP_PRESETS, BRP_TABS, battleRopeMesh, meshExtent(battleRopeMesh), battleRopeWords, () => false, BRP_ZONES), { view: [30, 40] }),
   proofbasket: mkShape('proofing basket',PRF_DEF, PRF_PRESETS, PRF_TABS, proofBasketMesh, meshExtent(proofBasketMesh), proofBasketWords, () => false, PRF_ZONES),
@@ -26419,6 +26446,7 @@ TAGS.proofbasket = 'proofing basket banneton brotform proving basket sourdough b
 TAGS.battleropes = 'battle ropes battle rope gym rope training rope fitness workout crossfit heavy rope anchor';
 TAGS.hardhat = 'hard hat hardhat safety helmet construction builder worker site helmet protective';
 TAGS.carbattery = 'car battery battery 12 volt lead acid accumulator terminals garage mechanic motorcycle battery';
+TAGS.lockers = 'lockers locker school locker gym locker steel cabinet changing room hallway student';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26582,8 +26610,8 @@ const CATS = [
     ['anvil', 'Anvil', 'live'], ['well', 'Stone well', 'live'], ['handcart', 'Hand cart', 'live'], ['grindstone', 'Grindstone', 'live'], ['brazier', 'Brazier', 'live']] },
   { id: 'market', grp: 'story', name: 'Market', note: 'A market stall with a striped awning, a crate of fruit, a hanging spring scale, a wicker basket and a sack of grain.', props: [
     ['stall', 'Market stall', 'live'], ['fruitcrate', 'Fruit crate', 'live'], ['springscale', 'Hanging scale', 'live'], ['wicker', 'Wicker basket', 'live'], ['grainsack', 'Sack of grain', 'live']] },
-  { id: 'school', grp: 'story', name: 'School', note: 'A globe, an abacus, a school desk, a lectern and a brass hand bell.', props: [
-    ['globe', 'Globe', 'live'], ['abacus', 'Abacus', 'live'], ['schooldesk', 'School desk', 'live'], ['lectern', 'Lectern', 'live'], ['handbell', 'Hand bell', 'live']] },
+  { id: 'school', grp: 'story', name: 'School', note: 'A globe, an abacus, a school desk, a lectern, a brass hand bell and a row of steel lockers.', props: [
+    ['globe', 'Globe', 'live'], ['abacus', 'Abacus', 'live'], ['schooldesk', 'School desk', 'live'], ['lectern', 'Lectern', 'live'], ['handbell', 'Hand bell', 'live'], ['lockers', 'Lockers', 'live']] },
   { id: 'museum', grp: 'story', name: 'Museum', note: 'Velvet-rope stanchions, a glass display case, an amphora, a gallery bench, a sculpture on a plinth, a marble bust and a totem pole.', props: [
     ['stanchion', 'Stanchions', 'live'], ['vitrine', 'Display case', 'live'], ['amphora', 'Amphora', 'live'], ['gallerybench', 'Gallery bench', 'live'], ['sculpture', 'Sculpture', 'live'], ['bust', 'Bust', 'live'], ['totem', 'Totem pole', 'live']] },
   { id: 'apiary', grp: 'story', name: 'Beekeeping', note: 'A beehive or straw skep, a bee smoker, a honey extractor, honey jars and a hive frame of comb.', props: [
