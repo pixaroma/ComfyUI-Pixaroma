@@ -13615,7 +13615,9 @@ function engineHoistMesh(P) {
   const bar = (a, b, w, zn, n = 4, rot = Math.PI / 4) => { const d = b.clone().sub(a); parts[zn].push(new THREE.CylinderGeometry(n === 4 ? w * 0.7071 : w, n === 4 ? w * 0.7071 : w, d.length(), n).rotateY(n === 4 ? rot : 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)); };
   const yc = 0.15;
   bar(V(-0.38, yc, 0), V(0.38, yc, 0), 0.08, 'cap');   // the rear beam
-  for (const s of [-1, 1]) bar(V(s * 0.34, yc, 0), V(s * 0.42, yc, 1.2), 0.07, 'cap');   // the legs
+  // the legs: 10 mm thinner than the beam, so 5 mm lower to share its underside (the front casters sit under them),
+  // and turned about their own axis so the bottom face is level (a slanted leg's square tube otherwise rolls 3.8 deg)
+  for (const s of [-1, 1]) bar(V(s * 0.34, yc - 0.005, 0), V(s * 0.42, yc - 0.005, 1.2), 0.07, 'cap', 4, Math.PI / 4 + s * Math.atan(0.08 / 1.2));
   // swivel casters under the beam's ends and the legs' ends: a plate, a fork, an axle, a wheel
   for (const [x, z] of [[-0.36, 0], [0.36, 0], [-0.42, 1.17], [0.42, 1.17]]) {
     parts.liquid.push(new THREE.CylinderGeometry(0.035, 0.035, 0.01, 20).translate(x, 0.106, z));
