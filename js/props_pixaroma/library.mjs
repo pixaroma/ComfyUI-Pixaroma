@@ -4828,6 +4828,38 @@ const lanternWords = P => P.kind === 'square' ? `A square metal lantern with fou
   : `An old hurricane oil lantern: a round tank, a glass globe in a wire guard, two side tubes and a wire handle${P.bail === 'down' ? ' folded down' : ''}.`;
 const FANT_ZONES = 'Zones colours: blue = wood (staves, boards, the chest), red = metal frames, posts, battens, caps, yellow = iron hoops and straps, gold, the candle and handles, green = barrel heads, crate bottom and lid, purple = glass, gems and the lines between boards.';
 /* ===== END FANTASY ===== */
+/* ======================= FANTASY + SCI-FI 2 (11-29) ======================= */
+// CHALICE (a jewelled fantasy chalice 21 cm tall, the cup 9.3 cm across; a plain goblet; a tall goblet with a 5 cm longer
+// stem): ONE turned body from the floor up to the rim and back down the inside to the cup's floor, the profile run
+// through a centripetal spline so the knop and the domed foot read round, a half-round rim; jewelled = six oval
+// cabochons in bezels between two raised bands; wine = a closed liquid body that follows the inside wall.
+const CHL_ZONES = 'Zones colours: yellow = the chalice, red = the raised bands and the bezels, blue = the gems, purple = the wine.';
+const CHL_DEF = { kind: 'jewel', wine: 'no' };
+const CHL_PRESETS = [['Jewelled chalice', {}], ['Chalice with wine', { wine: 'yes' }], ['Plain goblet', { kind: 'plain' }], ['Tall goblet', { kind: 'tall' }]];
+const CHL_TABS = [{ id: 'shape', name: 'Chalice', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['jewel', 'Jewelled chalice'], ['plain', 'Plain goblet'], ['tall', 'Tall goblet']] }, { k: 'wine', l: 'Wine', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
+const chaliceWords = P => `${P.kind === 'jewel' ? 'A jewelled metal chalice: a domed foot, a stem with a round knop, a deep bell cup set with six oval gems between two raised bands' : P.kind === 'tall' ? 'A tall metal goblet: a domed foot, a long stem with a round knop, a deep bell cup' : 'A plain metal goblet: a domed foot, a short stem with a round knop, a deep bell cup'}${P.wine === 'yes' ? ', filled with red wine' : ''}.`;
+function chlSpline(pts, n) { return new THREE.CatmullRomCurve3(pts.map(([r, y]) => new THREE.Vector3(r, y, 0)), false, 'centripetal').getPoints(n).map(p => [Math.max(0.0002, p.x), p.y]); }
+function chaliceMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, dy = P.kind === 'tall' ? 0.05 : 0;
+  const up = q => q.map(([r, y]) => [r, y > 0.08 ? y + dy : y]);
+  const outer = chlSpline(up([[0.0002, 0], [0.04, 0], [0.0445, 0.002], [0.046, 0.0055], [0.0445, 0.0088], [0.037, 0.0115], [0.027, 0.0175], [0.0175, 0.0255], [0.011, 0.034], [0.0086, 0.042], [0.0086, 0.05], [0.0125, 0.0565], [0.0165, 0.063], [0.0125, 0.0695], [0.0086, 0.076], [0.0086, 0.083], [0.0112, 0.0875], [0.0112, 0.0915], [0.0088, 0.0955], [0.0125, 0.1005], [0.022, 0.1065], [0.033, 0.1155], [0.04, 0.1285], [0.0435, 0.145], [0.0446, 0.165], [0.0452, 0.185], [0.0466, 0.2]]), 180);
+  const inner = chlSpline(up([[0.0002, 0.1125], [0.012, 0.1135], [0.0235, 0.1185], [0.0328, 0.1275], [0.0388, 0.1405], [0.041, 0.156], [0.0424, 0.175], [0.0438, 0.2]]), 60);
+  const ro = 0.0466, ri = 0.0438, yt = 0.2 + dy, rc = (ro + ri) / 2, rr = (ro - ri) / 2, rim = [];
+  for (let k = 1; k < 8; k++) rim.push([rc + rr * Math.cos(Math.PI * k / 8), yt + rr * Math.sin(Math.PI * k / 8)]);
+  add(lbRev(outer.concat(rim, inner.slice().reverse()), COL.label, null, 72));
+  // the outside radius at a height on the cup (the cup part of the outline rises steadily)
+  const rAt = y => { for (let i = outer.length - 1; i > 0; i--) { const a = outer[i - 1], b = outer[i]; if (a[1] <= y && b[1] >= y) return a[0] + (b[0] - a[0]) * (y - a[1]) / Math.max(1e-9, b[1] - a[1]); } return outer[outer.length - 1][0]; };
+  if (P.kind === 'jewel') {
+    for (const y of [0.137 + dy, 0.172 + dy]) add(tagMesh(new THREE.TorusGeometry(rAt(y) - 0.0004, 0.0013, 8, 120).rotateX(Math.PI / 2).translate(0, y, 0), 'cap'));
+    const ym = 0.1545 + dy, rg = rAt(ym);
+    for (let k = 0; k < 6; k++) { const a = Math.PI / 2 + k * Math.PI / 3, th = Math.PI / 2 - a, c = Math.cos(a), s = Math.sin(a);
+      add(tagMesh(new THREE.SphereGeometry(0.0062, 20, 14).scale(1, 1.3, 0.42).rotateY(th).translate((rg + 0.0002) * c, ym, (rg + 0.0002) * s), 'glass'));
+      add(tagMesh(new THREE.TorusGeometry(0.0066, 0.0011, 8, 36).scale(1, 1.3, 1).rotateY(th).translate((rg + 0.0002) * c, ym, (rg + 0.0002) * s), 'cap')); }
+  }
+  if (P.wine === 'yes') add(lbLiquid(inner, 0.18 + dy));
+  return centreGroup(g);
+}
+/* ===== END FANTASY + SCI-FI 2 ===== */
 /* ======================= PACKAGING (11-26) ======================= */
 // Box, tube, pouch, tin, gift box. Real numbers: a regular slotted shipping box (all four flaps D/2 deep, corrugated 3-4 mm,
 // 48 mm tape on the seam); a squeeze tube 25-40 mm across, the end crimped flat to half the round's perimeter, a flip cap it
@@ -29343,6 +29375,7 @@ const PROPS = {
     'Zones colours: green = the leaf, red = the stem and midrib. Your prompt names them ("the green part is a fresh banana leaf").'),
   grass: mkShape('grass', GR_DEF, GR_PRESETS, GR_TABS, grassMesh, meshExtent(grassMesh), grassWords, undefined,
     'Zones colours: green = the grass. Your prompt names it ("the green part is dry golden grass").'),
+  chalice: mkShape('chalice', CHL_DEF, CHL_PRESETS, CHL_TABS, chaliceMesh, meshExtent(chaliceMesh), chaliceWords, () => false, CHL_ZONES),
 };
 for (const id of ['leaf', 'monstera', 'tropical']) PROPS[id].view = [30, 50];   // [azimuth, elevation]: leaves lie flat, look from higher up
 // SEARCH TAGS (11-27): other words people type for a prop; the library window searches them with the name and noun.
@@ -29667,6 +29700,7 @@ TAGS.column = 'pillar temple greek roman classical ruins';
 TAGS.gamepad = 'gamepad joypad game pad console video game';
 TAGS.steps = 'stairs staircase stair riser';
 TAGS.libraryladder = 'stairs staircase step ladder step stool kick stool';
+TAGS.chalice = 'chalice goblet grail holy grail cup wine cup king cup jewelled gems fantasy medieval treasure feast';
 TAGS.gatevalve = 'gate valve valve flanged valve handwheel hand wheel pipe valve water valve industrial valve plumbing os&y rising stem';
 TAGS.mooringbollard ='mooring bollard bollard bitt double bitt quay dock harbour pier cast iron mooring post mooring rope rope boat ship';
 TAGS.shipbell ='ship bell ships bell brass bell nautical bell boat bell bell rope bracket maritime harbour bell';
@@ -29907,7 +29941,7 @@ const CATS = [
     ['trumpet', 'Trumpet', 'live'], ['tambourine', 'Tambourine', 'live'], ['maracas', 'Maracas', 'live'], ['harmonica', 'Harmonica', 'live']] },
   { id: 'fantasy', grp: 'story', name: 'Fantasy & game', note: 'Props for games, book covers and stories.', props: [
     ['chest', 'Treasure chest', 'live'], ['barrel', 'Barrel', 'live'], ['crate', 'Crate', 'live'], ['lantern', 'Lantern', 'live'],
-    ['sword', 'Sword', 'live'], ['shield', 'Shield', 'live'], ['cauldron', 'Cauldron', 'live'], ['scroll', 'Scroll', 'live'], ['catapult', 'Catapult', 'live'], ['crystalball', 'Crystal ball', 'live']] },
+    ['sword', 'Sword', 'live'], ['shield', 'Shield', 'live'], ['cauldron', 'Cauldron', 'live'], ['scroll', 'Scroll', 'live'], ['catapult', 'Catapult', 'live'], ['crystalball', 'Crystal ball', 'live'], ['chalice', 'Chalice', 'live']] },
 ];
 const THUMBS = new Set(['bottle', 'vase', 'rock', 'crystals', 'arches', 'stairs', 'canyon', 'corridor', 'ftower', 'plateau']);
 const FRACTAL_SL = ['Formula', 'Detail', 'Scale', 'Fold', 'Fog', 'Camera path'];
