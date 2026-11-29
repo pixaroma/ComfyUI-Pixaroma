@@ -19010,10 +19010,11 @@ function mtApple(orange) { if (orange) { const g = new THREE.SphereGeometry(0.03
   const m = lbRev([[0.0002, 0.006], [0.02, 0], [0.034, 0.01], [0.04, 0.033], [0.036, 0.058], [0.018, 0.07], [0.006, 0.064], [0.0002, 0.06]], COL.cap, null, 18); return m.geometry.translate(0, -0.035, 0); }
 // fruit packed in rows from yb up, every fruit RESTING on the bottom or on the fruit under it (11-29: a fixed 1.7 r step
 // over the 1.66 r touching one, sizes 92-106 %, and a 'heap' lift of up to 24 mm on the top layer left fruit up to ~2.5 cm
-// in the air; piece audit). For stacking a fruit is a ball of rho = its scale x 37.5 mm (apples 40 wide, 35 half-tall).
+// in the air; piece audit). For stacking a fruit is a ball of rho = its scale x 39.7 mm for apples (40 wide, 35 half-tall, with
+// broad shoulders: at 37.5 an apple sank 6-8 mm into the two under it, r147, fruit_sink.mjs) or 38 mm for oranges.
 // R() order unchanged: the skip, the turn, the x / z jitter, the scale
 function mtFruit(add, x0, x1, z0, z1, yb, layers, R, orange) {
-  const t = mtApple(orange), r = 0.04, hy = orange ? 0.037 : 0.035, mats = [], e = new THREE.Euler(), rho0 = orange ? 0.038 : 0.0375; let below = [];
+  const t = mtApple(orange), r = 0.04, hy = orange ? 0.037 : 0.035, mats = [], e = new THREE.Euler(), rho0 = orange ? 0.038 : 0.0397; let below = [];
   for (let l = 0; l < layers; l++) { const off = (l % 2) * r, row = []; for (let x = x0 + r + off; x <= x1 - r + 1e-6; x += 2 * r) for (let z = z0 + r + off * 0.5; z <= z1 - r + 1e-6; z += 2 * r) {
     if (l === layers - 1 && R() < 0.25) continue;
     e.set((R() - 0.5) * 0.6, R() * 6.28, (R() - 0.5) * 0.6); const px = x + (R() - 0.5) * 0.01, pz = z + (R() - 0.5) * 0.01, sc = 0.92 + R() * 0.14, rho = rho0 * sc;
