@@ -15028,12 +15028,15 @@ function centrifugeMesh(P) {
   const latch = sfBox(0.04, 0.01, 0.03, 0, H + 0.0135, 0.156, 'foot', 0.003).geometry, hinge = gm => open ? gm.translate(0, -yh, -zh).rotateX(-100 * Math.PI / 180).translate(0, yh, zh) : gm;
   for (const gm of lid) parts.label.push(hinge(gm)); parts.foot.push(hinge(latch));
   // the rotor on its spindle (bottom 15 mm over the chamber floor): a lathe, wide at the bottom, its 51 deg side rising to a
-  // flat top 70 mm across with a hex nut; six holes 50 mm out at 45 deg (at 45 mm out the caps would overlap by 1 mm)
+  // flat top 70 mm across with a hex nut; six holes 50 mm out at 45 deg (the caps then 0.66 mm apart; at 45 mm out they
+  // would overlap by 4.3 mm, r141)
   const y0 = yc + 0.015, yt = y0 + 0.075;
   parts.liquid.push(new THREE.CylinderGeometry(0.015, 0.015, 0.016, 20).translate(0, yc + 0.0075, 0), tpSmooth(new THREE.LatheGeometry([V2(0.0005, 0), V2(0.115, 0), V2(0.118, 0.003), V2(0.118, 0.015), V2(0.07, 0.075), V2(0.0005, 0.075)], 64).toNonIndexed()).translate(0, y0, 0), new THREE.CylinderGeometry(0.014, 0.014, 0.012, 6).translate(0, yt + 0.0055, 0));
   for (let k = 0; k < 6; k++) { const a = (k + 0.5) * Math.PI / 3, e = V(Math.cos(a), 0, Math.sin(a)), c = V(0.05 * e.x, yt, 0.05 * e.z), t = V(-e.x, 1, -e.z).normalize();
-    if (P.tubes !== 'no') {   // the tube's top 30 mm out of its hole (5 mm in), the screw cap over its end; the caps' top edge 2.9 mm under the closed lid
-      parts.glass.push(along(new THREE.CylinderGeometry(0.0085, 0.0085, 0.035, 18), c.clone().addScaledVector(t, 0.0125), t), along(new THREE.CylinderGeometry(0.0105, 0.0105, 0.013, 18), c.clone().addScaledVector(t, 0.0355), t));
+    // the tube's top 30 mm out of its hole and 12 mm in: its 45 deg end disc rises 6 mm on the outer side, so at 5 mm in a
+    // crescent of it stood 2.5 mm out of the top (r141, ctf_tube_end.mjs); the screw cap over its end, 2.4 mm under the closed lid
+    if (P.tubes !== 'no') {
+      parts.glass.push(along(new THREE.CylinderGeometry(0.0085, 0.0085, 0.042, 18), c.clone().addScaledVector(t, 0.009), t), along(new THREE.CylinderGeometry(0.0105, 0.0105, 0.013, 18), c.clone().addScaledVector(t, 0.0355), t));
     } else   // the hole's rim: the 17 mm hole cut at 45 deg is an ellipse on the flat top, 24 x 17 mm
       parts.liquid.push(new THREE.TorusGeometry(0.0095, 0.0012, 8, 24).rotateX(Math.PI / 2).scale(Math.SQRT2, 1, 1).rotateY(-a).translate(c.x, yt + 0.0002, c.z));
   }
