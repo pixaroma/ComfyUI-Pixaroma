@@ -16409,7 +16409,14 @@ function dogHouseMesh(P) {
     for (let k = 1; k <= 5; k++) { const sg = new THREE.BoxGeometry(0.06, 0.008, D + 0.18); sg.translate(s * (Ls * k / 6), 0.025 + 0.004, 0); sg.rotateZ(-s * sl); sg.translate(0, y0 + Hp + 0.001, 0); add(tagMesh(sg, 'liquid')); } }
   add(sfBox(0.05, 0.04, D + 0.2, 0, y0 + Hp + 0.01, 0, 'liquid', 0.006)); add(sfBox(0.22, 0.06, 0.012, 0, y0 + 0.53, D / 2 + 0.005, 'label', 0.004));
   if (P.bowls === 'yes') { const bowl = (x, z, food) => { add(tagMesh(fdLathe([[0.0005, 0], [0.085, 0], [0.095, 0.004], [0.11, 0.055], [0.104, 0.058], [0.088, 0.012], [0.0005, 0.012]], 48).translate(x, 0, z), 'label'));
-      if (!food) add(tagMesh(new THREE.CylinderGeometry(0.1, 0.09, 0.003, 48).translate(x, 0.04, z), 'glass')); else { const ms = []; for (let k = 0; k < 90; k++) { const a = r() * 6.28, rr = 0.075 * Math.sqrt(r()), h = 0.012 + 0.03 * (1 - rr / 0.08) + 0.006 * r(); ms.push(new THREE.Matrix4().makeTranslation(x + rr * Math.cos(a), h, z + rr * Math.sin(a))); } add(ptScatter(new THREE.DodecahedronGeometry(0.008, 0), ms, 'cap')); } };
+      // the food: kibble DROPPED one by one onto the bowl's floor (its own lowest point on it) or onto the kibble already
+      // there (a 7.2 mm ball for stacking), kept under the old heap's top; at random heights some hung in the air (piece
+      // audit 11-29). The old height draw r() is still made, so the sequence is the same
+      if (!food) add(tagMesh(new THREE.CylinderGeometry(0.1, 0.09, 0.003, 48).translate(x, 0.04, z), 'glass')); else { const ms = [], placed = [], kg = new THREE.DodecahedronGeometry(0.008, 0), kr = 0.0072; kg.computeBoundingBox(); const hh = -kg.boundingBox.min.y;
+        for (let k = 0; k < 90; k++) { const a = r() * 6.28, rr = 0.075 * Math.sqrt(r()); r(); const px = rr * Math.cos(a), pz = rr * Math.sin(a); let h = 0.012 + hh;
+          for (const b of placed) { const dh = Math.hypot(b.x - px, b.z - pz); if (dh < 2 * kr) h = Math.max(h, b.y + Math.sqrt(4 * kr * kr - dh * dh) - 0.0004); }
+          if (h > 0.012 + 0.03 * (1 - rr / 0.08) + 0.006 + hh) continue; placed.push({ x: px, y: h, z: pz }); ms.push(new THREE.Matrix4().makeTranslation(x + px, h, z + pz)); }
+        add(ptScatter(kg, ms, 'cap')); } };
     bowl(-0.22, D / 2 + 0.22, false); bowl(0.08, D / 2 + 0.28, true);
     const bn = new THREE.Group(); bn.add(tagMesh(new THREE.CylinderGeometry(0.012, 0.012, 0.13, 16).rotateZ(Math.PI / 2), 'glass')); for (const s of [-1, 1]) for (const t of [-1, 1]) bn.add(tagMesh(new THREE.SphereGeometry(0.017, 16, 12).translate(s * 0.07, 0, t * 0.012), 'glass'));
     bn.children.forEach(m => { m.geometry.rotateY(0.6); m.geometry.translate(0.32, 0.017, D / 2 + 0.2); }); g.add(...bn.children.slice()); }
