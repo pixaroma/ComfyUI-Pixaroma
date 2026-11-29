@@ -16385,14 +16385,16 @@ function birdCageMesh(P) {
   for (let k = 0; k < N; k++) { const a = 2 * Math.PI * k / N, c = Math.cos(a), s = Math.sin(a); let pr = peV(R * c, yb, R * s); const p1 = peV(R * c, yb + Hs, R * s); rods.push([pr, p1, 0.0018]); pr = p1; for (let i = 1; i <= 8; i++) { const t = Math.PI / 2 * i / 8, rr = R * Math.cos(t), q = peV(rr * c + 0.0001, yb + Hs + R * Math.sin(t), rr * s); rods.push([pr, q, 0.0018]); pr = q; } }
   for (const y of [yb + 0.012, yb + 0.15, yb + Hs]) { const t = new THREE.TorusGeometry(R, 0.0032, 6, 96); t.rotateX(Math.PI / 2); t.translate(0, y, 0); add(tagMesh(t, 'label')); }
   const yt = yb + Hs + R; add(tagMesh(new THREE.SphereGeometry(0.014, 16, 12).translate(0, yt, 0), 'label')); { const h = new THREE.TorusGeometry(0.03, 0.004, 8, 32); h.translate(0, yt + 0.04, 0); add(tagMesh(h, 'label')); }
-  const yp = yb + 0.12; rods.push([peV(-R, yp, 0.02), peV(R, yp, 0.02), 0.0055]);
+  // the perch across the middle, its ends ON the bars at 0 and 180 deg (set 2 cm off-centre its ends fell between two
+  // bars, 17.6 mm from the nearest, and the perch and the bird on it hung free; piece audit 11-29)
+  const yp = yb + 0.12, pz = 0; rods.push([peV(-R, yp, pz), peV(R, yp, pz), 0.0055]);
   const ys = yb + 0.2; rods.push([peV(-0.05, yt - 0.01, 0), peV(-0.05, ys, 0), 0.0012], [peV(0.05, yt - 0.01, 0), peV(0.05, ys, 0), 0.0012], [peV(-0.052, ys, 0), peV(0.052, ys, 0), 0.004]);
   const dz = R + 0.003; for (const [a, b] of [[[-0.05, 0.03], [0.05, 0.03]], [[-0.05, 0.16], [0.05, 0.16]], [[-0.05, 0.03], [-0.05, 0.16]], [[0.05, 0.03], [0.05, 0.16]]]) rods.push([peV(a[0], yb + a[1], dz), peV(b[0], yb + b[1], dz), 0.0022]);
   add(whRods(rods, 'label'));
   if (P.bird === 'yes') { const bx = 0.07, by = yp + 0.0055, b = new THREE.Group(), body = new THREE.SphereGeometry(1, 24, 16); body.scale(0.022, 0.034, 0.02); body.rotateX(0.35); body.translate(0, 0.032, 0); b.add(tagMesh(body, 'glass')); b.add(tagMesh(new THREE.SphereGeometry(0.017, 20, 14).translate(0, 0.072, 0.012), 'glass'));
     b.add(tagMesh(new THREE.ConeGeometry(0.005, 0.012, 10).rotateX(Math.PI / 2 + 0.5).translate(0, 0.068, 0.031), 'label')); const tl = new THREE.BoxGeometry(0.014, 0.05, 0.003); tl.translate(0, -0.025, 0); tl.rotateX(-0.6); tl.translate(0, 0.012, -0.018); b.add(tagMesh(tl, 'glass'));
     for (const s of [-1, 1]) b.add(whRods([[peV(s * 0.007, 0.012, 0.0), peV(s * 0.007, 0.0, 0.004), 0.0015]], 'label'));
-    b.children.forEach(m => { m.geometry.translate(bx, by, 0.02); }); g.add(...b.children.slice()); }
+    b.children.forEach(m => { m.geometry.translate(bx, by, pz); }); g.add(...b.children.slice()); }
   return centreGroup(new THREE.Group().add(g));
 }
 function dogHouseMesh(P) {
