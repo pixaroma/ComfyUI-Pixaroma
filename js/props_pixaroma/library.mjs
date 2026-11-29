@@ -15580,6 +15580,44 @@ function medBallMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// --- DRYING RACK (11-29): a gullwing clothes airer (references: the Leifheit Pegasus / Minky gullwing kind, about 176 x 57
+// x 94 cm open): a 76 x 56 cm centre at 92 cm on two X legs (one pair inside the other, a pivot bolt where they cross, a
+// bracket under the side tube at each top, floor bars with end caps), steel rails 5 mm across every 72 mm between 18 mm
+// side tubes, two 48 cm wings on plastic hinges at the ends (raised 35 deg, flat, or folded down), and towels draped
+// over rails: the cloth's inner face 0.3 mm into the rail, each side flaring a little outward as it hangs
+const DRK_DEF = { wings: 'up', laundry: 'towels' };
+const DRK_PRESETS = [['Drying rack with towels', {}], ['Drying rack, empty', { laundry: 'none' }], ['Drying rack, wings flat', { wings: 'flat' }], ['Drying rack, wings folded', { wings: 'down', laundry: 'none' }]];
+const DRK_TABS = [{ id: 'shape', name: 'Drying rack', rows: [{ k: 'wings', l: 'Wings', type: 'choice', opts: [['up', 'Raised'], ['flat', 'Flat'], ['down', 'Folded down']] },
+  { k: 'laundry', l: 'Laundry', type: 'choice', opts: [['towels', 'Towels'], ['none', 'None']] }] }];
+const dryRackWords = P => `A folding clothes drying rack on X legs, its two wings ${{ up: 'raised', flat: 'open flat', down: 'folded down' }[P.wings]}${P.laundry === 'towels' ? ', towels hanging over the rails' : ''}.`;
+function dryRackMesh(P) {
+  const parts = { cap: [], label: [], foot: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), Y = 0.92, X0 = 0.38, Z = 0.28;
+  const tube = (a, b, r, seg = 12, zone = 'label') => { const d = b.clone().sub(a), L = d.length(); parts[zone].push(new THREE.CylinderGeometry(r, r, L, seg).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)); };
+  // the centre: two side tubes, an end tube at each end, 11 rails
+  for (const s of [-1, 1]) { tube(V(-X0, Y, s * Z), V(X0, Y, s * Z), 0.009, 16); tube(V(s * (X0 - 0.01), Y, -Z), V(s * (X0 - 0.01), Y, Z), 0.008, 16); }
+  const rails = []; for (let i = 0; i < 11; i++) { const x = -0.36 + 0.072 * i; tube(V(x, Y, -Z), V(x, Y, Z), 0.0025, 8); rails.push(V(x, Y, 0)); }
+  // the wings: a hinge block on each side tube's end, the wing's side tubes from inside it, six rails, a tip tube with caps
+  const ang = { up: 35, flat: 0, down: -88 }[P.wings] * Math.PI / 180, wr = {};
+  for (const s of [-1, 1]) { const dir = V(s * Math.cos(ang), Math.sin(ang), 0), at = (t, z) => V(s * X0, Y, z).addScaledVector(dir, t); wr[s] = [];
+    for (const zs of [-1, 1]) { parts.foot.push(sfBox(0.04, 0.026, 0.03, s * X0, Y - 0.013, zs * Z, 'foot', 0.004).geometry, new THREE.SphereGeometry(0.011, 14, 10).translate(...at(0.48, zs * Z).toArray())); tube(at(0.012, zs * Z), at(0.48, zs * Z), 0.008, 16); }
+    tube(at(0.48, -Z), at(0.48, Z), 0.007, 14);
+    for (let k = 0; k < 6; k++) { tube(at(0.05 + 0.072 * k, -Z), at(0.05 + 0.072 * k, Z), 0.0025, 8); wr[s].push(at(0.05 + 0.072 * k, 0)); } }
+  // the X legs: one frame inside (z 0.262) from x -0.34 on the floor up to +0.34, one outside (z 0.28) the other way; they
+  // cross at x 0 on a pivot bolt through both; a bracket under the side tube holds each top; a floor bar and end caps
+  const XL = 0.34, yl = 0.012, yt = Y - 0.016;
+  for (const [x0, zl] of [[-XL, Z - 0.018], [XL, Z]]) { for (const zs of [-1, 1]) { tube(V(x0, yl, zs * zl), V(-x0, yt, zs * zl), 0.008, 14);
+      parts.foot.push(sfBox(0.03, 0.02, 0.034, -x0, Y - 0.026, zs * (Z - 0.009), 'foot', 0.003).geometry, new THREE.CylinderGeometry(0.012, 0.012, 0.03, 14).rotateX(Math.PI / 2).translate(x0, 0.012, zs * zl)); }
+    tube(V(x0, yl, -zl), V(x0, yl, zl), 0.008, 14); }
+  for (const zs of [-1, 1]) tube(V(0, (yl + yt) / 2, zs * (Z - 0.028)), V(0, (yl + yt) / 2, zs * (Z + 0.01)), 0.005, 12, 'foot');
+  // a towel over a rail at c: z0..z1 across, l0 hanging on the -x side and l1 on the +x side
+  const towel = (c, z0, z1, l0, l1, ph) => { const T = 0.004, R = 0.0025 + T - 0.0003, Lt = l0 + Math.PI * R + l1;
+    parts.cap.push(chSheet((u, v) => { const z = z0 + (z1 - z0) * u, s = v * Lt; let x, y, h = 0, sd = 0;
+      if (s < l0) { h = l0 - s; sd = -1; x = c.x - R; y = c.y - h; } else if (s < l0 + Math.PI * R) { const a = Math.PI - (s - l0) / R; x = c.x + R * Math.cos(a); y = c.y + R * Math.sin(a); } else { h = s - l0 - Math.PI * R; sd = 1; x = c.x + R; y = c.y - h; }
+      return V(x + sd * (0.004 + 0.006 * (0.5 + 0.5 * Math.sin(z * 23 + ph))) * Math.min(1, h / 0.12) ** 2, y, z); }, 24, 64, T, 'cap').geometry); };
+  if (P.laundry === 'towels') { towel(rails[3], -0.24, 0.24, 0.32, 0.3, 0); towel(rails[7], -0.21, 0.15, 0.22, 0.28, 2); if (P.wings !== 'down') towel(wr[1][3], -0.15, 0.15, 0.17, 0.17, 4); }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -16331,7 +16369,7 @@ const VAC_DEF = { kind: 'canister' };
 const VAC_PRESETS = [['Canister vacuum', {}], ['Stick vacuum', { kind: 'stick' }]];
 const VAC_TABS = [{ id: 'shape', name: 'Vacuum', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['canister', 'Canister with hose'], ['stick', 'Cordless stick in a dock']] }] }];
 const vacuumWords = P => P.kind === 'stick' ? 'A cordless stick vacuum standing in its floor dock.' : 'A canister vacuum cleaner on wheels, a corrugated hose to a wand and a floor head lying on the floor.';
-const CLEAN_ZONES = 'Zones colours: red = broom head, bucket, clothes, iron body, vacuum body, yellow = handles, wringer, frame tubes, metal, the soleplate, blue = water, mop strings, dustpan, laundry basket, the board pad, green = bristles, castors, wheels, feet, the cord, purple = wooden handles, a sleeve, the hose, the iron rest pad.';
+const CLEAN_ZONES = 'Zones colours: red = broom head, bucket, clothes, iron body, vacuum body, yellow = handles, wringer, frame tubes, metal, the soleplate, blue = water, mop strings, dustpan, laundry basket, the board pad, green = bristles, castors, wheels, feet, the cord, the hinges, brackets, caps and pivot bolts of the drying rack, purple = wooden handles, a sleeve, the hose, the iron rest pad.';
 /* ===== END CLEANING ===== */
 /* ======================= PETS (11-27) ======================= */
 // Pet things at real sizes. A round bolster dog bed (60 or 90 cm, smooth or fluffy) or a rectangular one, a tennis ball
@@ -28638,6 +28676,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  dryingrack: mkShape('drying rack', DRK_DEF, DRK_PRESETS, DRK_TABS, dryRackMesh, meshExtent(dryRackMesh), dryRackWords, () => false, CLEAN_ZONES),
   medicineball: mkShape('medicine ball', MBL_DEF, MBL_PRESETS, MBL_TABS, medBallMesh, meshExtent(medBallMesh), medBallWords, () => false, MBL_ZONES),
   handlamp: mkShape('railway hand lamp', RHL_DEF, RHL_PRESETS, RHL_TABS, handLampMesh, meshExtent(handLampMesh), handLampWords, () => false, RHL_ZONES),
   powerstrip: mkShape('power strip', PWS_DEF, PWS_PRESETS, PWS_TABS, powerStripMesh, meshExtent(powerStripMesh), powerStripWords, () => false, PWS_ZONES),
@@ -29363,7 +29402,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.medicineball = 'medicine ball wall ball slam ball med ball gym fitness crossfit weighted ball leather medicine ball workout exercise';
+TAGS.dryingrack = 'drying rack clothes airer clothes horse laundry rack gullwing airer towel rack folding drying rack clothes dryer laundry towels';
+TAGS.medicineball ='medicine ball wall ball slam ball med ball gym fitness crossfit weighted ball leather medicine ball workout exercise';
 TAGS.handlamp ='railway hand lamp handlamp guard lamp signal lamp train lantern british rail red green light lens paraffin lamp station vintage';
 TAGS.powerstrip ='power strip extension lead extension cord socket strip multi plug power bar surge protector schuko uk plug us outlet sockets plugs cable electric';
 TAGS.boommic ='boom mic boom microphone boom pole shotgun mic windshield windscreen dead cat furry blimp c-stand grip head film set sound recordist audio movie set shot bag';
@@ -29427,8 +29467,8 @@ const CATS = [
   { id: 'office', grp: 'home', name: 'Office', note: 'Office chair, filing cabinet, whiteboard, stapler and paper at real sizes.', props: [
     ['officechair', 'Office chair', 'live'], ['filingcabinet', 'Filing cabinet', 'live'], ['whiteboard', 'Whiteboard', 'live'], ['stapler', 'Stapler', 'live'], ['paperstack', 'Paper stack', 'live'], ['clipboard', 'Clipboard', 'live'], ['stamp', 'Rubber stamp', 'live'], ['whistle', 'Whistle', 'live'],
     ['calculator', 'Calculator', 'live'], ['tapedisp', 'Tape dispenser', 'live'], ['holepunch', 'Hole punch', 'live'], ['binder', 'Ring binder', 'live'], ['lettertray', 'Letter tray', 'live']] },
-  { id: 'clean', grp: 'home', name: 'Cleaning & laundry', note: 'Broom, mop and bucket, laundry basket, ironing board, vacuum and an old washtub with a washboard at real sizes.', props: [
-    ['broom', 'Broom', 'live'], ['mopbucket', 'Mop & bucket', 'live'], ['laundry', 'Laundry basket', 'live'], ['hanger', 'Coat hanger', 'live'], ['ironing', 'Ironing board', 'live'], ['vacuum', 'Vacuum cleaner', 'live'], ['sponge', 'Sponge', 'live'], ['washboard', 'Washboard', 'live']] },
+  { id: 'clean', grp: 'home', name: 'Cleaning & laundry', note: 'Broom, mop and bucket, laundry basket, ironing board, vacuum, an old washtub with a washboard and a folding drying rack at real sizes.', props: [
+    ['broom', 'Broom', 'live'], ['mopbucket', 'Mop & bucket', 'live'], ['laundry', 'Laundry basket', 'live'], ['hanger', 'Coat hanger', 'live'], ['ironing', 'Ironing board', 'live'], ['vacuum', 'Vacuum cleaner', 'live'], ['sponge', 'Sponge', 'live'], ['washboard', 'Washboard', 'live'], ['dryingrack', 'Drying rack', 'live']] },
   { id: 'pets', grp: 'home', name: 'Pets', note: 'Dog bed, cat tree, aquarium, bird cage and dog house at real sizes.', props: [
     ['dogbed', 'Dog bed', 'live'], ['cattree', 'Cat tree', 'live'], ['aquarium', 'Aquarium', 'live'], ['birdcage', 'Bird cage', 'live'], ['doghouse', 'Dog house', 'live'], ['dogbone', 'Dog bone', 'live'], ['petbowl', 'Pet bowl', 'live'], ['litterbox', 'Litter box', 'live'], ['petcarrier', 'Pet carrier', 'live']] },
   { id: 'nursery', grp: 'home', name: 'Nursery', note: 'A crib with real slat gaps and a mobile, a coach-built pram, a wooden high chair, a rocking horse on bow rockers, a teddy bear, a stacking ring toy, a shape sorter and a wooden pull-along duck.', props: [
