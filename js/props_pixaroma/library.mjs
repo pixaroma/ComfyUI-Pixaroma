@@ -4859,6 +4859,57 @@ function chaliceMesh(P) {
   if (P.wine === 'yes') add(lbLiquid(inner, 0.18 + dy));
   return centreGroup(g);
 }
+// SPELLBOOK (a closed leather grimoire 25 x 18 cm, 6.4 cm thick, lying flat; or an old journal 21 x 15 x 3.6 cm): two
+// boards over a page block set 4 mm back, a rounded spine (a D outline run along the book) with raised bands, metal
+// guards wrapping the fore corners of both boards (spellbook), a strap over the fore-edge to a latch on the cover, and a
+// raised medallion on the cover (an 8-point star with a gem, or an eye). Turned so the spine faces the camera.
+const GRIM_ZONES = 'Zones colours: red = the leather covers and spine, yellow = the pages, purple = the spine bands and the strap, green = the metal corners, latch and emblem, blue = the gem and the eye.';
+const GRIM_DEF = { kind: 'spell', emblem: 'star', clasp: 'yes' };
+const GRIM_PRESETS = [['Spellbook', {}], ['Spellbook with an eye', { emblem: 'eye' }], ['Plain grimoire', { emblem: 'none', clasp: 'no' }], ['Old journal', { kind: 'journal', emblem: 'none' }]];
+const GRIM_TABS = [{ id: 'shape', name: 'Spellbook', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['spell', 'Thick spellbook'], ['journal', 'Thin journal']] }, { k: 'emblem', l: 'Cover', type: 'choice', opts: [['star', 'Star medallion'], ['eye', 'An eye'], ['none', 'Plain']] }, { k: 'clasp', l: 'Clasp', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const spellbookWords = P => `${P.kind === 'journal' ? 'An old leather-bound journal lying closed' : 'A thick leather spellbook lying closed, metal guards on its corners'}: a rounded spine with raised bands${P.emblem === 'star' ? ', a raised star medallion with a gem on the cover' : P.emblem === 'eye' ? ', a raised eye on the cover' : ''}${P.clasp === 'yes' ? ', a strap over the pages fastened to a metal latch' : ''}.`;
+// an outline (u, v) -> world (x, z), raised from y1 - depth - 2 bev up to y1
+function grimEx(pts, y1, depth, bev, zone, holes = null) { const s = new THREE.Shape(pts.map(([u, v]) => new THREE.Vector2(u, v)));
+  if (holes) holes.forEach(h => s.holes.push(new THREE.Path(h.map(([u, v]) => new THREE.Vector2(u, v)))));
+  return tagMesh(new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 2, curveSegments: 12 }).rotateX(Math.PI / 2).translate(0, y1 - bev, 0), zone); }
+function spellbookMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, jr = P.kind === 'journal';
+  const W = jr ? 0.15 : 0.18, L = jr ? 0.21 : 0.25, tb = jr ? 0.0045 : 0.006, hp = jr ? 0.027 : 0.052, H = 2 * tb + hp;
+  add(sfBox(W, tb, L, 0, 0, 0, 'cap', 0.0015)); add(sfBox(W, tb, L, 0, tb + hp, 0, 'cap', 0.0015));
+  // the pages in bundles (each a slab with a 0.7 mm round-over, 0.15 mm into the next), so the edges read as pages in clay
+  const ns = jr ? 5 : 9, sh = hp / ns;
+  for (let k = 0; k < ns; k++) { const e = 0.0004 * Math.sin(k * 2.7 + 1), y0 = tb + k * sh - (k === 0 ? 0.0005 : 0.00015);
+    add(sfBox(W - 0.006 + e, sh + 0.0003 + (k === 0 || k === ns - 1 ? 0.0005 : 0), L - 0.008 + e, -0.001 + e / 2, y0, 0, 'label', 0.0007)); }
+  // the rounded spine and its raised bands: D outlines in (x, y), run along z (the bevel adds 1 mm all round)
+  const bu = jr ? 0.007 : 0.011, x0 = -W / 2, ex = (sh, d) => new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelThickness: 0.001, bevelSize: 0.001, bevelSegments: 2, curveSegments: 4 });
+  const D = (b, yA, yB, xin) => { const p = [[xin, yA]]; for (let k = 0; k <= 24; k++) { const t = Math.PI * k / 24; p.push([x0 - b * Math.sin(t), (yA + yB) / 2 - (yB - yA) / 2 * Math.cos(t)]); } p.push([xin, yB]); return new THREE.Shape(p.map(([u, v]) => new THREE.Vector2(u, v))); };
+  add(tagMesh(ex(D(bu, 0.001, H - 0.001, x0 + 0.004), L - 0.002).translate(0, 0, -(L - 0.002) / 2), 'cap'));
+  const nb = jr ? 3 : 4; for (let k = 0; k < nb; k++) { const z = L * (-0.3 + 0.6 * k / (nb - 1)); add(tagMesh(ex(D(bu + 0.0028, 0.0028, H - 0.0028, x0 + 0.002), 0.006).translate(0, 0, z - 0.003), 'liquid')); }
+  // metal guards on the fore corners: a plate on the cover + strips over both boards' edges
+  if (!jr) { const a = 0.042, o = 0.0015;
+    for (const s of [-1, 1]) { const zc = s * (L / 2 + o), xc = W / 2 + o;
+      add(grimEx([[xc, zc], [xc - a, zc], [xc, zc - s * a]], H + 0.0016, 0.0012, 0.0005, 'foot'));
+      for (const [yb, hh] of [[tb + hp - 0.0006, tb + 0.0018], [0.0003, tb + 0.0003]]) {
+        add(sfBox(a, hh, 0.0022, W / 2 + o - a / 2, yb, s * (L / 2 + 0.0004), 'foot', 0.0006));
+        add(sfBox(0.0022, hh, a, W / 2 + 0.0004, yb, s * (L / 2 + o - a / 2), 'foot', 0.0006)); } } }
+  if (P.clasp === 'yes') { const zs = 0.03;
+    add(sfBox(0.0032, H - 0.0006, zs, W / 2 + 0.0008, 0.0003, 0, 'liquid', 0.0008));
+    add(sfBox(0.04, 0.0024, zs, W / 2 - 0.018, H - 0.0008, 0, 'liquid', 0.0008));
+    add(sfBox(0.026, 0.003, zs + 0.008, W / 2 - 0.044, H - 0.001, 0, 'foot', 0.0008));
+    add(tagMesh(new THREE.CylinderGeometry(0.0045, 0.0052, 0.004, 24).translate(W / 2 - 0.044, H + 0.003, 0), 'foot')); }
+  const xe = jr ? -0.014 : -0.01, R = jr ? 0.026 : 0.036;
+  if (P.emblem === 'star') { const ring = n => { const p = []; for (let k = 0; k < 64; k++) { const t = 2 * Math.PI * k / 64; p.push([xe + n * Math.cos(t), n * Math.sin(t)]); } return p; };
+    add(grimEx(ring(R), H + 0.0018, 0.001, 0.0006, 'foot', [ring(R * 0.84)]));
+    const st = []; for (let k = 0; k < 16; k++) { const t = Math.PI * k / 8 + Math.PI / 2, r = k % 2 ? R * 0.34 : R * 0.74; st.push([xe + r * Math.cos(t), r * Math.sin(t)]); }
+    add(grimEx(st, H + 0.0024, 0.0016, 0.0006, 'foot'));
+    add(tagMesh(new THREE.SphereGeometry(R * 0.24, 24, 12).scale(1, 0.55, 1).translate(xe, H + 0.0024, 0), 'glass')); }
+  if (P.emblem === 'eye') { const al = s => { const p = []; for (let k = 0; k < 48; k++) { const t = 2 * Math.PI * k / 48, sn = Math.sin(t); p.push([xe + R * 1.05 * s * Math.cos(t), R * 0.6 * s * Math.sign(sn) * Math.pow(Math.abs(sn), 1.35)]); } return p; };
+    add(grimEx(al(1), H + 0.0018, 0.001, 0.0006, 'foot', [al(0.8)]));
+    add(tagMesh(new THREE.CylinderGeometry(R * 0.38, R * 0.38, 0.0022, 40).translate(xe, H + 0.0007, 0), 'foot'));
+    add(tagMesh(new THREE.SphereGeometry(R * 0.17, 20, 10).scale(1, 0.6, 1).translate(xe, H + 0.0018, 0), 'glass')); }
+  g.rotation.y = Math.PI / 2;
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ===== END FANTASY + SCI-FI 2 ===== */
 /* ======================= PACKAGING (11-26) ======================= */
 // Box, tube, pouch, tin, gift box. Real numbers: a regular slotted shipping box (all four flaps D/2 deep, corrugated 3-4 mm,
@@ -29376,6 +29427,7 @@ const PROPS = {
   grass: mkShape('grass', GR_DEF, GR_PRESETS, GR_TABS, grassMesh, meshExtent(grassMesh), grassWords, undefined,
     'Zones colours: green = the grass. Your prompt names it ("the green part is dry golden grass").'),
   chalice: mkShape('chalice', CHL_DEF, CHL_PRESETS, CHL_TABS, chaliceMesh, meshExtent(chaliceMesh), chaliceWords, () => false, CHL_ZONES),
+  spellbook: Object.assign(mkShape('spellbook', GRIM_DEF, GRIM_PRESETS, GRIM_TABS, spellbookMesh, meshExtent(spellbookMesh), spellbookWords, () => false, GRIM_ZONES), { view: [30, 30] }),
 };
 for (const id of ['leaf', 'monstera', 'tropical']) PROPS[id].view = [30, 50];   // [azimuth, elevation]: leaves lie flat, look from higher up
 // SEARCH TAGS (11-27): other words people type for a prop; the library window searches them with the name and noun.
@@ -29701,6 +29753,7 @@ TAGS.gamepad = 'gamepad joypad game pad console video game';
 TAGS.steps = 'stairs staircase stair riser';
 TAGS.libraryladder = 'stairs staircase step ladder step stool kick stool';
 TAGS.chalice = 'chalice goblet grail holy grail cup wine cup king cup jewelled gems fantasy medieval treasure feast';
+TAGS.spellbook = 'spellbook spell book grimoire magic book wizard witch tome leather book ancient book journal diary clasp fantasy occult';
 TAGS.gatevalve = 'gate valve valve flanged valve handwheel hand wheel pipe valve water valve industrial valve plumbing os&y rising stem';
 TAGS.mooringbollard ='mooring bollard bollard bitt double bitt quay dock harbour pier cast iron mooring post mooring rope rope boat ship';
 TAGS.shipbell ='ship bell ships bell brass bell nautical bell boat bell bell rope bracket maritime harbour bell';
@@ -29941,7 +29994,7 @@ const CATS = [
     ['trumpet', 'Trumpet', 'live'], ['tambourine', 'Tambourine', 'live'], ['maracas', 'Maracas', 'live'], ['harmonica', 'Harmonica', 'live']] },
   { id: 'fantasy', grp: 'story', name: 'Fantasy & game', note: 'Props for games, book covers and stories.', props: [
     ['chest', 'Treasure chest', 'live'], ['barrel', 'Barrel', 'live'], ['crate', 'Crate', 'live'], ['lantern', 'Lantern', 'live'],
-    ['sword', 'Sword', 'live'], ['shield', 'Shield', 'live'], ['cauldron', 'Cauldron', 'live'], ['scroll', 'Scroll', 'live'], ['catapult', 'Catapult', 'live'], ['crystalball', 'Crystal ball', 'live'], ['chalice', 'Chalice', 'live']] },
+    ['sword', 'Sword', 'live'], ['shield', 'Shield', 'live'], ['cauldron', 'Cauldron', 'live'], ['scroll', 'Scroll', 'live'], ['catapult', 'Catapult', 'live'], ['crystalball', 'Crystal ball', 'live'], ['chalice', 'Chalice', 'live'], ['spellbook', 'Spellbook', 'live']] },
 ];
 const THUMBS = new Set(['bottle', 'vase', 'rock', 'crystals', 'arches', 'stairs', 'canyon', 'corridor', 'ftower', 'plateau']);
 const FRACTAL_SL = ['Formula', 'Detail', 'Scale', 'Fold', 'Fog', 'Camera path'];
