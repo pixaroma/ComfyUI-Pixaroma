@@ -15075,6 +15075,67 @@ function compostBinMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// FIRE HELMET (REAL size, a traditional American firefighter's helmet as MSA's Cairns 1044 spec gives it: 394 x 302 mm
+// over the edge trim, a 165 mm deep crown): a tall crown with a raised centre comb and four ribs, a brim 40 mm at the
+// front, 55 at the sides and a 120 mm duck tail sloping down at the back, a brass edge trim; a leather front shield on a
+// brass eagle holder (or a plain clip, or none); resting on a table on its brim, tipped so its front and back edges both touch
+const FHM_ZONES = 'Zones colours: red = the helmet shell, its comb, ribs and brim, yellow = the brass eagle, the clip and the brim edge, blue = the leather front shield.';
+const FHM_DEF = { front: 'eagle' };
+const FHM_PRESETS = [['Firefighter helmet', {}], ['Fire helmet, plain front clip', { front: 'clip' }], ['Fire helmet, no front shield', { front: 'none' }]];
+const FHM_TABS = [{ id: 'shape', name: 'Fire helmet', rows: [{ k: 'front', l: 'Front piece', type: 'choice', opts: [['eagle', 'Shield on a brass eagle'], ['clip', 'Shield on a clip'], ['none', 'None']] }] }];
+const fireHelmetWords = P => `A traditional firefighter's helmet resting on its brim: a tall crown with a raised comb and ribs, a long duck-tail brim sloping down at the back${P.front === 'none' ? '' : P.front === 'clip' ? ', a leather front shield clipped on the front' : ', a leather front shield held by a brass eagle'}.`;
+function fireHelmetMesh(P) {
+  const parts = { cap: [], glass: [], label: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), a = 0.095, b = 0.118, c = 0.16, TAU = 2 * Math.PI;
+  const F = rho => Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, rho), 2.6)), 1 / 2.4), Y = (x, z, k = 0) => (c - k) * F(Math.hypot(x / (a - k), z / (b - k)));
+  // a grid surface (rows u, columns round v, the seam repeated), turned to face OUT (a mid triangle checked against out()),
+  // then smoothed with the seam welded
+  const grid = (nu, nv, f, out) => { const pos = [], idx = []; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) pos.push(...f(i / nu, j / nv));
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const p = i * (nv + 1) + j, q = p + nv + 1; idx.push(p, q, p + 1, p + 1, q, q + 1); }
+    const pt = k => V(pos[3 * k], pos[3 * k + 1], pos[3 * k + 2]), t = Math.floor(nu / 2) * (nv + 1) + Math.floor(nv / 4), A = pt(t), B = pt(t + nv + 1), C = pt(t + 1);
+    if (B.clone().sub(A).cross(C.clone().sub(A)).dot(out(A)) < 0) for (let k = 0; k < idx.length; k += 3) { const s = idx[k + 1]; idx[k + 1] = idx[k + 2]; idx[k + 2] = s; }
+    const gm = new THREE.BufferGeometry(); gm.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gm.setIndex(idx); return tpSmooth(gm.toNonIndexed()); };
+  // the crown, outside and (4 mm in) inside, rows dense near the steep base
+  const crown = k => (u, v) => { const rho = Math.cos(Math.PI / 2 * u), ph = TAU * v; return [(a - k) * rho * Math.cos(ph), (c - k) * F(rho), (b - k) * rho * Math.sin(ph)]; };
+  parts.cap.push(grid(40, 96, crown(0), p => V(p.x, p.y - 0.02, p.z)), grid(40, 96, crown(0.004), p => V(-p.x, 0.02 - p.y, -p.z)));
+  // the brim: e = how far it reaches past the crown, d = how far its edge droops (front up 4 mm, the tail down 50 mm)
+  const e = ph => { const s = Math.sin(ph); return s > 0 ? 0.055 - 0.015 * s : 0.055 + 0.065 * Math.pow(-s, 1.5); };
+  const d = ph => { const s = Math.sin(ph); return s > 0 ? 0.004 * s - 0.01 * (1 - s) : -0.01 - 0.04 * Math.pow(-s, 1.3); };
+  const nrm = ph => { const nx = Math.cos(ph) / a, nz = Math.sin(ph) / b, l = Math.hypot(nx, nz); return [nx / l, nz / l]; };
+  const edge = ph => { const [nx, nz] = nrm(ph); return V(a * Math.cos(ph) + nx * e(ph), d(ph), b * Math.sin(ph) + nz * e(ph)); };
+  parts.cap.push(grid(10, 160, (u, v) => { const ph = TAU * v, E = edge(ph), b0 = V(a * Math.cos(ph), 0, b * Math.sin(ph)); return [b0.x + (E.x - b0.x) * u, d(ph) * Math.pow(u, 1.3), b0.z + (E.z - b0.z) * u]; }, () => V(0, 1, 0)));
+  parts.cap.push(grid(10, 160, (u, v) => { const ph = TAU * v, E = edge(ph), b0 = V((a - 0.004) * Math.cos(ph), 0, (b - 0.004) * Math.sin(ph)); return [b0.x + (E.x - b0.x) * u, d(ph) * Math.pow(u, 1.3) - 0.003, b0.z + (E.z - b0.z) * u]; }, () => V(0, -1, 0)));
+  // the edge trim: a closed tube round the brim's edge, over the 3 mm between its top and bottom
+  const rim = []; for (let k = 0; k < 160; k++) rim.push(edge(TAU * k / 160).add(V(0, -0.0015, 0)));
+  parts.label.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rim, true), 320, 0.0045, 8, true));
+  // the comb and the ribs: where the planes x = xr cut the crown, set out along its normal (half sunk), ends rounded; with a
+  // front shield they stop 2 mm behind its back face (its plane: z = b + 4 mm at its foot, tipped back 8 deg), or the comb's
+  // end showed through it
+  const shieldZ = y => P.front === 'none' ? Infinity : b + 0.004 - (y - 0.012) * Math.tan(0.14);
+  for (const [xr, rr] of [[0, 0.008], [-0.6 * a, 0.005], [-0.3 * a, 0.005], [0.3 * a, 0.005], [0.6 * a, 0.005]]) { const pts = [];
+    for (let k = 0; k <= 120; k++) { const z = -b + 2 * b * k / 120; if (Math.hypot(xr / a, z / b) > 0.993) continue; const y = Y(xr, z), h = 1e-4;
+      const n = V(-(Y(xr + h, z) - Y(xr - h, z)) / (2 * h), 1, -(Y(xr, z + h) - Y(xr, z - h)) / (2 * h)).normalize(), p = V(xr, y, z).addScaledVector(n, rr * 0.5);
+      if (Math.abs(xr) < 0.062 && p.z + rr > shieldZ(p.y) - 0.002) continue; pts.push(p); }
+    parts.cap.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, rr, 10), ...[pts[0], pts[pts.length - 1]].map(p => new THREE.SphereGeometry(rr, 10, 8).translate(p.x, p.y, p.z))); }
+  if (P.front !== 'none') {   // the front shield: an arched leather piece standing 4 mm in front of the crown, tipped back 8 deg
+    const sh = new THREE.Shape(); sh.moveTo(-0.045, 0); sh.lineTo(0.045, 0); sh.quadraticCurveTo(0.055, 0, 0.056, 0.012); sh.lineTo(0.06, 0.1); sh.quadraticCurveTo(0.06, 0.14, 0, 0.145); sh.quadraticCurveTo(-0.06, 0.14, -0.06, 0.1); sh.lineTo(-0.056, 0.012); sh.quadraticCurveTo(-0.055, 0, -0.045, 0);
+    parts.glass.push(new THREE.ExtrudeGeometry(sh, { depth: 0.004, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0012, bevelSegments: 2, curveSegments: 16 }).translate(0, 0, 0.0012).rotateX(-0.14).translate(0, 0.012, b + 0.004));
+    const st = V(0, 0.012 + 0.135 * Math.cos(0.14), b + 0.004 - 0.135 * Math.sin(0.14)), cz = b * 0.62, cy = Y(0, cz);   // the shield's top (back face) and a point on the crown behind it
+    const bar = (p, q, r) => { const dd = q.clone().sub(p); parts.label.push(new THREE.CylinderGeometry(r, r, dd.length(), 10).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dd.clone().normalize())).translate((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2)); };
+    bar(st.clone().add(V(0, -0.006, 0.003)), V(0, cy - 0.004, cz), 0.005);   // the holder's stem from the shield's top back to the crown, into both
+    if (P.front === 'eagle') {   // a stylised brass eagle on the shield's top: body, head and beak looking forward, wings spread up and out
+      parts.label.push(new THREE.SphereGeometry(1, 16, 12).scale(0.014, 0.02, 0.016).translate(0, st.y + 0.012, st.z + 0.004), new THREE.SphereGeometry(0.008, 12, 10).translate(0, st.y + 0.034, st.z + 0.008), new THREE.ConeGeometry(0.004, 0.012, 8).rotateX(Math.PI / 2).translate(0, st.y + 0.032, st.z + 0.019));
+      // a wing: the leading edge on top up to the tip, the feathered trailing edge back below it (every notch under the edge)
+      const wg = new THREE.Shape([[0, 0.012], [0.025, 0.03], [0.045, 0.045], [0.06, 0.05], [0.055, 0.035], [0.05, 0.038], [0.046, 0.024], [0.04, 0.027], [0.035, 0.012], [0.028, 0.016], [0.022, 0.002], [0.012, 0.004], [0, -0.008]].map(([x, y]) => new THREE.Vector2(x, y)));
+      for (const s of [-1, 1]) { const w = new THREE.ExtrudeGeometry(wg, { depth: 0.003, bevelEnabled: false, curveSegments: 8 }).translate(0, 0, -0.0015).rotateY(s > 0 ? -0.35 : Math.PI + 0.35); parts.label.push(w.translate(s * 0.006, st.y + 0.012, st.z + 0.003)); }
+    } else parts.label.push(sfBox(0.03, 0.016, 0.012, 0, st.y - 0.012, st.z + 0.001, 'label', 0.002).geometry);   // a plain clip over the shield's top
+  }
+  // resting on the table: tipped about x until the brim's lowest point in front and behind are level (bisection: tipping
+  // more raises the back and lowers the front), so both edges touch; centreGroup then sets them on the floor
+  const low = (al, front) => Math.min(...rim.filter(p => front ? p.z > 0.05 : p.z < -0.05).map(p => p.y * Math.cos(al) - p.z * Math.sin(al)));
+  let lo = 0, hi = 0.5; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (low(m, true) > low(m, false)) lo = m; else hi = m; }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z].map(gm => gm.rotateX((lo + hi) / 2))), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -28107,6 +28168,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  firehelmet: mkShape('fire helmet', FHM_DEF, FHM_PRESETS, FHM_TABS, fireHelmetMesh, meshExtent(fireHelmetMesh), fireHelmetWords, () => false, FHM_ZONES),
   compostbin: mkShape('compost bin', CPST_DEF, CPST_PRESETS, CPST_TABS, compostBinMesh, meshExtent(compostBinMesh), compostBinWords, () => false, CPST_ZONES),
   centrifuge: mkShape('centrifuge', CTF_DEF, CTF_PRESETS, CTF_TABS, centrifugeMesh, meshExtent(centrifugeMesh), centrifugeWords, () => false, CTF_ZONES),
   cabledrum: mkShape('cable drum', CBD_DEF, CBD_PRESETS, CBD_TABS, cableDrumMesh, meshExtent(cableDrumMesh), cableDrumWords, () => false, CBD_ZONES),
@@ -28824,7 +28886,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.compostbin = 'compost bin compost heap composter wooden slatted bin garden allotment soil kitchen scraps organic waste gardening';
+TAGS.firehelmet = 'fire helmet firefighter helmet fireman hat fire fighter traditional helmet eagle front shield fire department brigade rescue';
+TAGS.compostbin ='compost bin compost heap composter wooden slatted bin garden allotment soil kitchen scraps organic waste gardening';
 TAGS.centrifuge ='centrifuge lab centrifuge clinical centrifuge benchtop rotor sample tubes test tubes laboratory science medical blood spin';
 TAGS.cabledrum ='cable drum cable reel cable spool wooden spool wire spool wooden reel electrical cable industrial construction site reel table';
 TAGS.campstove ='camp stove camping stove two burner stove gas stove fuel tank pump pot camping cooking outdoor';
@@ -28981,8 +29044,8 @@ const CATS = [
     ['grandfather', 'Grandfather clock', 'live'], ['stationclock', 'Station clock', 'live'], ['hourglass', 'Hourglass', 'live'], ['pocketwatch', 'Pocket watch', 'live'], ['stopwatch', 'Stopwatch', 'live'], ['sundial', 'Sundial', 'live'], ['chessclock', 'Chess clock', 'live']] },
   { id: 'medical', grp: 'story', name: 'Medical', note: 'A hospital bed with a raised backrest and side rails, a folding wheelchair, an IV drip stand, a first-aid case, a pair of crutches, a stethoscope, a doctor\'s beam scale and a walking frame.', props: [
     ['hospitalbed', 'Hospital bed', 'live'], ['wheelchair', 'Wheelchair', 'live'], ['ivstand', 'IV drip stand', 'live'], ['firstaid', 'First-aid kit', 'live'], ['crutches', 'Crutches', 'live'], ['stethoscope', 'Stethoscope', 'live'], ['beamscale', 'Beam scale', 'live'], ['walker', 'Walking frame', 'live']] },
-  { id: 'safety', grp: 'story', name: 'Fire & safety', note: 'A fire extinguisher, a fire hydrant, a fire bucket stand, a wet floor sign, a lifebuoy on its post, a hose reel cart and a fire axe.', props: [
-    ['extinguisher', 'Fire extinguisher', 'live'], ['hydrant', 'Fire hydrant', 'live'], ['firebuckets', 'Fire buckets', 'live'], ['wetfloor', 'Wet floor sign', 'live'], ['lifebuoy', 'Lifebuoy', 'live'], ['hosereel', 'Hose reel cart', 'live'], ['fireaxe', 'Fire axe', 'live']] },
+  { id: 'safety', grp: 'story', name: 'Fire & safety', note: 'A fire extinguisher, a fire hydrant, a fire bucket stand, a wet floor sign, a lifebuoy on its post, a hose reel cart, a fire axe and a firefighter\'s helmet.', props: [
+    ['extinguisher', 'Fire extinguisher', 'live'], ['hydrant', 'Fire hydrant', 'live'], ['firebuckets', 'Fire buckets', 'live'], ['wetfloor', 'Wet floor sign', 'live'], ['lifebuoy', 'Lifebuoy', 'live'], ['hosereel', 'Hose reel cart', 'live'], ['fireaxe', 'Fire axe', 'live'], ['firehelmet', 'Fire helmet', 'live']] },
   { id: 'farm', grp: 'story', name: 'Farm', note: 'Hay bales, milk churns, a water trough, a scarecrow, a five-bar field gate, a windmill and a silo.', props: [
     ['haybale', 'Hay bales', 'live'], ['milkchurn', 'Milk churn', 'live'], ['trough', 'Water trough', 'live'], ['scarecrow', 'Scarecrow', 'live'], ['farmgate', 'Five-bar gate', 'live'], ['windmill', 'Windmill', 'live'], ['silo', 'Silo', 'live']] },
   { id: 'gym', grp: 'story', name: 'Gym', note: 'A half rack with a loaded barbell, an adjustable weight bench, a treadmill, an air rowing machine, a spin bike, battle ropes and a punching bag on its stand.', props: [
