@@ -13339,7 +13339,10 @@ function cairnMesh(P) {
       let y = v.y * r * b; if (k === 0 && y < yb) y = yb - sb * (1 - Math.exp((y - yb) / sb));   // the bottom stone's flattened base
       p.setXYZ(i, v.x * r * a, y, v.z * r * c); }
     cx += (rnd() - 0.5) * 0.02; cz += (rnd() - 0.5) * 0.02;
-    geo.rotateX((rnd() - 0.5) * 0.12).rotateZ((rnd() - 0.5) * 0.12).rotateY(6.283 * rnd()).translate(cx, 0, cz);
+    // tilted a little, except the bottom stone: its flattened base must lie level (tilted, a 200 mm base stood on its
+    // edge, the far side 10 to 17 mm up); the same rnd() calls either way, so the rest of the stack is unchanged
+    const tx = (rnd() - 0.5) * 0.12, tz = (rnd() - 0.5) * 0.12;
+    geo.rotateX(k ? tx : 0).rotateZ(k ? tz : 0).rotateY(6.283 * rnd()).translate(cx, 0, cz);
     const m = new THREE.Mesh(geo);
     if (k > 0) { const below = stones[k - 1], bp = below.geometry.attributes.position; let lift = -1e9;
       for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); ray.set(V(v.x, 10, v.z), V(0, -1, 0)); const h = ray.intersectObject(below, false)[0]; if (h) lift = Math.max(lift, h.point.y - v.y); }
