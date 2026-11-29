@@ -5559,9 +5559,10 @@ function glassMesh(P) {
 }
 function cutleryMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = P.len, piece = (kind, z) => {
-    // (11-29) hk: a piece SHORTER than 20 cm (the teaspoon) gets a narrower handle and spoon bowl, in step with its length
-    // (fixed widths gave the 14 cm teaspoon a bowl wider than long and a paddle handle); 20 cm and longer are unchanged
-    const pg = new THREE.Group(); pg.position.z = z; g.add(pg); const hl = L * 0.58, sh = new THREE.Shape(), hk = Math.min(1, L / 0.2);
+    // (11-29) hk: a SPOON shorter than 20 cm (the teaspoon) gets a narrower handle and bowl, in step with its length
+    // (fixed widths gave the 14 cm teaspoon a bowl wider than long and a paddle handle); 20 cm and longer are unchanged.
+    // Only the spoon: a fork's and a knife's head keep fixed neck widths, so a narrowed handle left a 1 mm step (review)
+    const pg = new THREE.Group(); pg.position.z = z; g.add(pg); const hl = L * 0.58, sh = new THREE.Shape(), hk = kind === 'spoon' ? Math.min(1, L / 0.2) : 1;
     // the handle outline: narrow at the neck, wide and rounded at the end
     sh.moveTo(0, -0.004 * hk); sh.quadraticCurveTo(hl * 0.6, -0.006 * hk, hl * 0.92, -0.011 * hk); sh.quadraticCurveTo(hl * 1.02, 0, hl * 0.92, 0.011 * hk); sh.quadraticCurveTo(hl * 0.6, 0.006 * hk, 0, 0.004 * hk); sh.lineTo(0, -0.004 * hk);
     const hg = new THREE.ExtrudeGeometry(sh, { depth: 0.0022, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0006, bevelSegments: 1, curveSegments: 12 }); hg.rotateX(-Math.PI / 2); hg.translate(0, 0.0006, 0); pg.add(tagMesh(hg, 'label'));
