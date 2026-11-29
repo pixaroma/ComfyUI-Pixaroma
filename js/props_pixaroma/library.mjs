@@ -5684,7 +5684,7 @@ const DAG_WORDS = { dagger: 'A medieval dagger: a slim double-edged blade taperi
   tanto: 'A Japanese tanto: a short single-edged blade, a small round guard, a collar and a wrapped handle',
   leaf: 'An elven leaf-bladed dagger: a blade that swells like a leaf before its point, a small guard, a wrapped grip and an egg pommel' };
 // THE DAGGER prop: the same builder, the width and guard fixed per kind (no width slider)
-const DAG_ZONES = 'Zones colours: yellow = the blade, red = the guard, pommel and handle wrap, blue = the grip, green = the tanto collar and cap.';
+const DAG_ZONES = 'Zones colours: yellow = the blade, red = the guard, the pommel and the tanto handle wrap, blue = the grip and its wrap rings, green = the tanto collar and cap.';
 const DAG_DEF = { kind: 'dagger', blade: 0.26, pose: 'lying' };
 const DAG_PRESETS = [['Medieval dagger', {}], ['Rondel dagger', { kind: 'rondel', blade: 0.28 }], ['Tanto', { kind: 'tanto', blade: 0.25 }], ['Elven leaf dagger', { kind: 'leaf', blade: 0.24 }], ['Dagger stuck point down', { pose: 'stuck' }]];
 const DAG_TABS = [{ id: 'shape', name: 'Dagger', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['dagger', 'Medieval dagger'], ['rondel', 'Rondel dagger'], ['tanto', 'Tanto'], ['leaf', 'Leaf blade']] },
