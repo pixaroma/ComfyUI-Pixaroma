@@ -15154,7 +15154,9 @@ function fireHelmetMesh(P) {
       // a wing: the leading edge on top up to the tip, the feathered trailing edge back below it (every notch under the edge)
       const wg = new THREE.Shape([[0, 0.012], [0.025, 0.03], [0.045, 0.045], [0.06, 0.05], [0.055, 0.035], [0.05, 0.038], [0.046, 0.024], [0.04, 0.027], [0.035, 0.012], [0.028, 0.016], [0.022, 0.002], [0.012, 0.004], [0, -0.008]].map(([x, y]) => new THREE.Vector2(x, y)));
       for (const s of [-1, 1]) { const w = new THREE.ExtrudeGeometry(wg, { depth: 0.003, bevelEnabled: false, curveSegments: 8 }).translate(0, 0, -0.0015).rotateY(s > 0 ? -0.35 : Math.PI + 0.35); parts.label.push(w.translate(s * 0.006, st.y + 0.012, st.z + 0.003)); }
-    } else parts.label.push(sfBox(0.03, 0.016, 0.012, 0, st.y - 0.012, st.z + 0.001, 'label', 0.002).geometry);   // a plain clip over the shield's top
+    // a plain clip OVER the shield's top: it rises 5 mm above the top edge (about st.y + 11 mm) and stands 2-4 mm proud of
+    // the leather in front (once it stopped 6 mm under the edge, 0.8 mm proud: it read as a smudge; r142, fhm_clip.mjs)
+    } else parts.label.push(sfBox(0.03, 0.022, 0.0145, 0, st.y - 0.006, st.z + 0.00225, 'label', 0.002).geometry);
   }
   // resting on the table: tipped about x until the brim's lowest point in front and behind are level (bisection: tipping
   // more raises the back and lowers the front), so both edges touch; centreGroup then sets them on the floor
