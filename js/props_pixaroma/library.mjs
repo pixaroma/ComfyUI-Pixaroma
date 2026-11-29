@@ -13640,6 +13640,42 @@ function engineHoistMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// HANDCAR (REAL size, a railway pump handcar on a 2.6 m piece of standard-gauge track (1435 mm): four flanged wheels
+// 500 mm across, their treads on the rail heads and the flanges 1.5 mm inside them, axles in bearing blocks under two
+// beams, a plank deck 1.7 x 2 m, an A-frame tower with a seesaw pump beam and T-handles at both ends, a rod down to
+// the deck; the beam tipped or level)
+const HDC_ZONES = 'Zones colours: red = the wheels and axles, yellow = the frame and deck, blue = the pump tower, beam and handles, green = the rails, purple = the sleepers.';
+const HDC_DEF = { beam: 'tipped' };
+const HDC_PRESETS = [['Railway handcar', {}], ['Railway handcar, beam level', { beam: 'level' }]];
+const HDC_TABS = [{ id: 'shape', name: 'Handcar', rows: [{ k: 'beam', l: 'Pump beam', type: 'choice', opts: [['tipped', 'Tipped'], ['level', 'Level']] }] }];
+const handcarWords = P => `A railway pump handcar on a short piece of track: a plank deck on four flanged wheels and an A-frame tower with a seesaw pump beam and T-handles, ${P.beam === 'level' ? 'level' : 'one end pushed down'}.`;
+function handcarMesh(P) {
+  const parts = { cap: [], label: [], glass: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), b = (zn, w, h, d, x, y, z, bv = 0.004) => parts[zn].push(sfBox(w, h, d, x, y, z, zn, bv).geometry);
+  const bar = (a, c, w, zn, n = 4) => { const d = c.clone().sub(a); parts[zn].push(new THREE.CylinderGeometry(n === 4 ? w * 0.7071 : w, n === 4 ? w * 0.7071 : w, d.length(), n).rotateY(n === 4 ? Math.PI / 4 : 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2)); };
+  const G = 0.7175, yr = 0.302;   // half the gauge (rail centres), the rail heads' top
+  // the track: sleepers and two rails (foot, web, head)
+  for (const z of [-1.2, -0.6, 0, 0.6, 1.2]) b('liquid', 2.4, 0.15, 0.24, 0, 0, z, 0.006);
+  for (const s of [-1, 1]) { b('foot', 0.13, 0.013, 2.6, s * G, 0.1495, 0, 0.002); b('foot', 0.016, 0.101, 2.6, s * G, 0.1615, 0, 0.002); b('foot', 0.07, 0.04, 2.6, s * G, 0.262, 0, 0.004); }
+  // the wheels: a tread on the rail head (0.5 mm into it), a flange inside it, an axle; bearing blocks up to the beams
+  const yw = yr + 0.25 - 0.0005;
+  for (const z of [-0.6, 0.6]) { for (const s of [-1, 1]) parts.cap.push(new THREE.CylinderGeometry(0.25, 0.25, 0.1, 40).rotateZ(Math.PI / 2).translate(s * 0.73, yw, z), new THREE.CylinderGeometry(0.28, 0.28, 0.026, 40).rotateZ(Math.PI / 2).translate(s * 0.668, yw, z));
+    parts.cap.push(new THREE.CylinderGeometry(0.04, 0.04, 1.5, 16, 30).rotateZ(Math.PI / 2).translate(0, yw, z));   // a ring every 5 cm: the joint test sees the bearing blocks
+    // the bearing blocks, their outer faces ON an axle ring (x 0.6): the joint test samples ~400 vertices and its
+    // ray parity breaks on triangle edges, so a ring merely INSIDE a block went unseen (both presets "loose")
+    for (const s of [-1, 1]) { b('label', 0.04, 0.225, 0.12, s * 0.58, 0.5, z); parts.label.push(new THREE.CylinderGeometry(0.041, 0.041, 0.044, 32, 4).rotateZ(Math.PI / 2).translate(s * 0.58, yw, z)); } }   // + a bushing 1 mm round the axle
+  for (const s of [-1, 1]) b('label', 0.08, 0.12, 2.0, s * 0.6, 0.72, 0);   // the beams
+  const yd = 0.84; for (let k = 0; k < 10; k++) b('label', 1.7, 0.04, 0.19, 0, yd, -0.95 + k * 0.2, 0.004);   // the deck planks (above the flanges' tops at 0.8315)
+  // the tower: two A-frames to a pivot shaft, the seesaw beam on it with T-handles, a rod from the beam to the deck
+  const yp = 1.85, th = P.beam === 'level' ? 0 : 0.2;
+  for (const s of [-1, 1]) for (const z of [-0.4, 0.4]) { bar(V(s * 0.22, yd + 0.035, z), V(s * 0.22, yp, 0), 0.06, 'glass'); b('glass', 0.1, 0.01, 0.1, s * 0.22, yd + 0.0395, z, 0.002); }   // + a base plate 0.5 mm into the deck
+  parts.glass.push(new THREE.CylinderGeometry(0.03, 0.03, 0.56, 16).rotateZ(Math.PI / 2).translate(0, yp, 0));
+  const end = s => V(0, yp + s * Math.sin(th), s * Math.cos(th));
+  bar(end(-1), end(1), 0.08, 'glass');
+  for (const s of [-1, 1]) bar(end(s).add(V(-0.5, 0, 0)), end(s).add(V(0.5, 0, 0)), 0.024, 'glass', 16);
+  const rp = V(0, yp - 0.3 * Math.sin(th), -0.3 * Math.cos(th)); bar(rp, V(0, yd + 0.03, rp.z), 0.03, 'glass', 12);
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26657,7 +26693,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  enginehoist: mkShape('engine hoist', EHO_DEF, EHO_PRESETS, EHO_TABS, engineHoistMesh, meshExtent(engineHoistMesh), engineHoistWords, () => false, EHO_ZONES),
+  handcar: mkShape('railway handcar', HDC_DEF, HDC_PRESETS, HDC_TABS, handcarMesh, meshExtent(handcarMesh), handcarWords, () => false, HDC_ZONES),
+  enginehoist: mkShape('engine hoist',EHO_DEF, EHO_PRESETS, EHO_TABS, engineHoistMesh, meshExtent(engineHoistMesh), engineHoistWords, () => false, EHO_ZONES),
   megaphone: mkShape('megaphone',MGP_DEF, MGP_PRESETS, MGP_TABS, megaphoneMesh, meshExtent(megaphoneMesh), megaphoneWords, () => false, MGP_ZONES),
   curlingstone: mkShape('curling stone',CUS_DEF, CUS_PRESETS, CUS_TABS, curlingMesh, meshExtent(curlingMesh), curlingWords, () => false, CUS_ZONES),
   banjo: Object.assign(mkShape('banjo',BNJ_DEF, BNJ_PRESETS, BNJ_TABS, banjoMesh, meshExtent(banjoMesh), banjoWords, () => false, BNJ_ZONES), { view: [25, 50] }),
@@ -27314,6 +27351,7 @@ TAGS.banjo = 'banjo five string banjo tenor banjo bluegrass folk country music i
 TAGS.curlingstone = 'curling stone curling rock granite stone winter olympics ice sport sheet handle';
 TAGS.megaphone = 'megaphone director megaphone bullhorn cone horn hollywood film set cheerleader loudhailer';
 TAGS.enginehoist = 'engine hoist shop crane engine crane cherry picker hydraulic lift garage workshop chain hook';
+TAGS.handcar = 'handcar hand car pump trolley railway handcar draisine rail cart old west railroad track';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -27467,8 +27505,8 @@ const CATS = [
     ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live'], ['coral', 'Coral', 'live'], ['crab', 'Crab', 'live'], ['lobster', 'Lobster', 'live'], ['driftwood', 'Driftwood', 'live'], ['whale', 'Whale', 'live'], ['shark', 'Shark', 'live'], ['jellyfish', 'Jellyfish', 'live'], ['seahorse', 'Seahorse', 'live']] },
   { id: 'site', grp: 'story', name: 'Construction', note: 'A cement mixer, a mobile scaffold tower, a pallet of bricks, a concrete road barrier, a striped road barricade and a hard hat.', props: [
     ['mixer', 'Cement mixer', 'live'], ['scaffold', 'Scaffold tower', 'live'], ['brickpallet', 'Pallet of bricks', 'live'], ['barrier', 'Concrete barrier', 'live'], ['barricade', 'Road barricade', 'live'], ['hardhat', 'Hard hat', 'live']] },
-  { id: 'rail', grp: 'story', name: 'Railway', note: 'A steam locomotive, a section of track, a semaphore signal, a buffer stop, a platform barrow and a level crossing barrier.', props: [
-    ['loco', 'Steam locomotive', 'live'], ['track', 'Railway track', 'live'], ['semaphore', 'Semaphore signal', 'live'], ['bufferstop', 'Buffer stop', 'live'], ['platbarrow', 'Platform barrow', 'live'], ['crossbarrier', 'Crossing barrier', 'live']] },
+  { id: 'rail', grp: 'story', name: 'Railway', note: 'A steam locomotive, a section of track, a semaphore signal, a buffer stop, a platform barrow, a level crossing barrier and a pump handcar.', props: [
+    ['loco', 'Steam locomotive', 'live'], ['track', 'Railway track', 'live'], ['semaphore', 'Semaphore signal', 'live'], ['bufferstop', 'Buffer stop', 'live'], ['platbarrow', 'Platform barrow', 'live'], ['crossbarrier', 'Crossing barrier', 'live'], ['handcar', 'Handcar', 'live']] },
   { id: 'cinema', grp: 'story', name: 'Film set', note: 'A clapperboard, a director\'s chair, a vintage film camera on a tripod, a fresnel spotlight, a box of popcorn, a 35 mm film reel and a director\'s megaphone.', props: [
     ['clapper', 'Clapperboard', 'live'], ['dirchair', 'Director\'s chair', 'live'], ['filmcamera', 'Film camera', 'live'], ['spotlight', 'Spotlight', 'live'], ['popcorn', 'Popcorn', 'live'], ['filmreel', 'Film reel', 'live'], ['megaphone', 'Megaphone', 'live']] },
   { id: 'warehouse', grp: 'story', name: 'Warehouse', note: 'A sack truck, a pallet jack, cardboard boxes, boltless shelving, a 200 litre steel drum and a stack of pallets.', props: [
