@@ -14698,6 +14698,42 @@ function regulatorMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// SPIRAL MIXER (REAL size, a bakery spiral dough mixer 1.31 m tall: a 0.6 x 1.0 m base on four feet, a 60 L stainless bowl
+// (0.6 m across, 0.38 m deep) on its drive hub, a column at the back with the control panel on its side and a head arm over
+// the bowl; from the arm a spiral hook (off the bowl's axis) and a breaker bar hang into the bowl, a wire guard covers its
+// front half; a batch of dough in the bowl, or empty)
+const SPM_ZONES = 'Zones colours: red = the machine body (base, column, head arm, panel), yellow = the bowl, green = the spiral hook, breaker bar and wire guard, purple = the dough.';
+const SPM_DEF = { dough: 'yes' };
+const SPM_PRESETS = [['Spiral dough mixer', {}], ['Spiral mixer, empty bowl', { dough: 'no' }]];
+const SPM_TABS = [{ id: 'shape', name: 'Spiral mixer', rows: [{ k: 'dough', l: 'Dough', type: 'choice', opts: [['yes', 'In the bowl'], ['no', 'None']] }] }];
+const spiralMixerWords = P => `A bakery spiral dough mixer: a heavy machine with a big stainless bowl on its base, a spiral hook and a breaker bar hanging into it from the head arm and a wire safety guard over the front of the bowl${P.dough === 'no' ? '' : ', a batch of dough in the bowl'}.`;
+function spiralMixerMesh(P) {
+  const parts = { cap: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), V2 = (x, y) => new THREE.Vector2(x, y), zc = 0.27, X = g => g.rotateZ(Math.PI / 2);
+  // the body: feet 2 mm into the base, base, column (1 mm into the base), head arm, the panel on the column's right side
+  for (const x of [-0.24, 0.24]) for (const z of [-0.33, 0.53]) parts.cap.push(new THREE.CylinderGeometry(0.03, 0.03, 0.052, 16).translate(x, 0.026, z));
+  parts.cap.push(sfBox(0.6, 0.5, 1.0, 0, 0.05, 0.1, 'cap', 0.04).geometry, sfBox(0.42, 0.76, 0.33, 0, 0.549, -0.215, 'cap', 0.04).geometry, sfBox(0.4, 0.24, 0.8, 0, 1.07, 0.04, 'cap', 0.06).geometry);
+  parts.cap.push(sfBox(0.03, 0.16, 0.22, 0.224, 1.1, -0.215, 'cap', 0.005).geometry, X(new THREE.CylinderGeometry(0.025, 0.025, 0.012, 20)).translate(0.243, 1.14, -0.215));
+  for (const z of [-0.27, -0.215, -0.16]) parts.cap.push(X(new THREE.CylinderGeometry(0.012, 0.012, 0.012, 16)).translate(0.243, 1.21, z));
+  // the drive hub 1 mm into the base, the bowl 4 mm into it (lathe: along the bottom, up the outside, over the rolled rim,
+  // down the 3 mm wall, back over the floor)
+  parts.cap.push(new THREE.CylinderGeometry(0.15, 0.15, 0.035, 32).translate(0, 0.5665, zc));
+  parts.label.push(new THREE.LatheGeometry([V2(0.0005, 0.58), V2(0.265, 0.58), V2(0.27, 0.585), V2(0.3, 0.955), V2(0.306, 0.96), V2(0.306, 0.966), V2(0.297, 0.966), V2(0.267, 0.589), V2(0.0005, 0.589)], 64).translate(0, 0, zc));
+  // the hook: a collar into the arm, the shaft, then a spiral of 1.25 turns (radius 60 mm) down to 0.62 m; the breaker bar
+  const hx = 0.08; parts.foot.push(new THREE.CylinderGeometry(0.04, 0.04, 0.03, 20).translate(hx, 1.06, zc), new THREE.CylinderGeometry(0.022, 0.022, 0.215, 16).translate(hx, 0.9675, zc));
+  const hp = [V(hx, 0.875, zc)]; for (let i = 0; i <= 40; i++) { const t = i / 40, a = t * 2.5 * Math.PI; hp.push(V(hx + 0.06 * Math.cos(a), 0.85 - 0.23 * t, zc + 0.06 * Math.sin(a))); }
+  parts.foot.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 80, 0.014, 10, false), new THREE.SphereGeometry(0.014, 10, 8).translate(hp[hp.length - 1].x, hp[hp.length - 1].y, hp[hp.length - 1].z));
+  parts.foot.push(new THREE.CylinderGeometry(0.016, 0.016, 0.415, 14).translate(-0.07, 0.8675, zc - 0.03));
+  // the guard over the bowl's front half, 1 mm into the rim: the half ring, a bar across 40 mm in front of the hook shaft, nine rods from it to the ring
+  const yg = 0.971, R = 0.305;
+  parts.foot.push(new THREE.TorusGeometry(R, 0.006, 6, 48, Math.PI).rotateX(Math.PI / 2).translate(0, yg, zc), X(new THREE.CylinderGeometry(0.006, 0.006, 2 * Math.sqrt(R * R - 0.04 * 0.04), 10)).translate(0, yg, zc + 0.04));
+  for (let k = -4; k <= 4; k++) { const x = k * 0.06, L = Math.sqrt(R * R - x * x) - 0.04; parts.foot.push(new THREE.CylinderGeometry(0.004, 0.004, L, 8).rotateX(Math.PI / 2).translate(x, yg, zc + 0.04 + L / 2)); }
+  if (P.dough !== 'no') {   // the dough: a flattened mound 3 mm into the bowl's floor with three lumps on it
+    parts.liquid.push(new THREE.SphereGeometry(0.25, 32, 16).scale(1, 0.45, 1).translate(0, 0.6985, zc));
+    for (const [x, z, r] of [[-0.09, 0.06, 0.07], [0.1, -0.08, 0.06], [-0.02, -0.12, 0.05]]) parts.liquid.push(new THREE.SphereGeometry(r, 18, 10).scale(1, 0.6, 1).translate(x, 0.78, zc + z));
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27715,6 +27751,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  spiralmixer: mkShape('spiral mixer', SPM_DEF, SPM_PRESETS, SPM_TABS, spiralMixerMesh, meshExtent(spiralMixerMesh), spiralMixerWords, () => false, SPM_ZONES),
   regulator: mkShape('regulator clock', VRC_DEF, VRC_PRESETS, VRC_TABS, regulatorMesh, meshExtent(regulatorMesh), regulatorWords, () => false, VRC_ZONES),
   overhead: mkShape('overhead projector', OHP_DEF, OHP_PRESETS, OHP_TABS, overheadMesh, meshExtent(overheadMesh), overheadWords, () => false, OHP_ZONES),
   legvise: Object.assign(mkShape('leg vise', LGV_DEF, LGV_PRESETS, LGV_TABS, legViseMesh, meshExtent(legViseMesh), legViseWords, () => false, LGV_ZONES), { view: [-55, 15] }),   // from the front side: the post hides the vise from the corners
@@ -28423,7 +28460,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.regulator = 'regulator clock vienna regulator wall clock pendulum clock weights antique clock wooden case glass door clockmaker';
+TAGS.spiralmixer = 'spiral mixer dough mixer bakery mixer commercial mixer kneading machine dough hook bowl bakery equipment';
+TAGS.regulator ='regulator clock vienna regulator wall clock pendulum clock weights antique clock wooden case glass door clockmaker';
 TAGS.overhead ='overhead projector ohp classroom projector transparency av cart school presentation lens mirror retro office';
 TAGS.legvise ='leg vise post vise blacksmith vise forge vise iron vise jaws screw tommy bar smithy workshop clamp';
 TAGS.stocks ='stocks village stocks pillory medieval punishment wooden stocks leg holes head and hands village square padlock';
@@ -28625,8 +28663,8 @@ const CATS = [
     ['telescope', 'Telescope', 'live'], ['orrery', 'Orrery', 'live'], ['celestialglobe', 'Celestial globe', 'live'], ['astrolabe', 'Astrolabe', 'live'], ['meteorite', 'Meteorite', 'live'], ['binoculars', 'Binoculars', 'live'], ['satellite', 'Satellite', 'live'], ['ufo', 'Flying saucer', 'live']] },
   { id: 'pottery', grp: 'story', name: 'Pottery studio', note: 'A pottery wheel, a kiln, clay pots, a wedging table, a ware rack, a banding wheel and a slab roller.', props: [
     ['potterswheel', 'Pottery wheel', 'live'], ['kiln', 'Kiln', 'live'], ['claypots', 'Clay pots', 'live'], ['wedgingtable', 'Wedging table', 'live'], ['warerack', 'Ware rack', 'live'], ['bandingwheel', 'Banding wheel', 'live'], ['slabroller', 'Slab roller', 'live']] },
-  { id: 'bakery', grp: 'story', name: 'Bakery', note: 'A bread rack, a stand mixer, a dough table, a bread oven, flour sacks and a rattan proofing basket.', props: [
-    ['breadrack', 'Bread rack', 'live'], ['standmixer', 'Stand mixer', 'live'], ['doughtable', 'Dough table', 'live'], ['breadoven', 'Bread oven', 'live'], ['floursacks', 'Flour sacks', 'live'], ['proofbasket', 'Proofing basket', 'live']] },
+  { id: 'bakery', grp: 'story', name: 'Bakery', note: 'A bread rack, a stand mixer, a dough table, a bread oven, flour sacks, a rattan proofing basket and a spiral dough mixer.', props: [
+    ['breadrack', 'Bread rack', 'live'], ['standmixer', 'Stand mixer', 'live'], ['doughtable', 'Dough table', 'live'], ['breadoven', 'Bread oven', 'live'], ['floursacks', 'Flour sacks', 'live'], ['proofbasket', 'Proofing basket', 'live'], ['spiralmixer', 'Spiral mixer', 'live']] },
   { id: 'forge', grp: 'story', name: 'Blacksmith forge', note: 'A forge hearth, a quench barrel, a coal bin, great bellows, a hammer stump, a swage block and a leg vise.', props: [
     ['forgehearth', 'Forge hearth', 'live'], ['quenchbarrel', 'Quench barrel', 'live'], ['coalbin', 'Coal bin', 'live'], ['bellows', 'Bellows', 'live'], ['hammerstump', 'Hammer stump', 'live'], ['swageblock', 'Swage block', 'live'], ['legvise', 'Leg vise', 'live']] },
   { id: 'apothecary', grp: 'story', name: 'Apothecary', note: 'A drawer cabinet, a mortar and pestle, a balance scale, medicine bottles, an alembic, a pharmacy show globe and a leech jar.', props: [
