@@ -14347,7 +14347,8 @@ function flowerStandMesh(P) {
   prof.push(V2(R(Hb - 0.008), Hb - 0.008), V2(rt + 0.004, Hb - 0.004), V2(rt + 0.002, Hb), V2(rt - 0.002, Hb), V2(R(Hb - 0.008) - 0.002, Hb - 0.008), V2(R(0.004) - 0.002, 0.004), V2(0.0005, 0.004));
   const types = ['roses', 'tulips', 'sunflowers'], fl = P.flowers || 'mixed';
   for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
-    const bx = -0.32 + 0.32 * j, by = T[i] - 0.001, bz = 0.245 - 0.25 * i, at = g => g.translate(bx, by, bz);
+    // 5 mm in front of the shelf's middle: 5 mm behind it, a bucket's back cut 2.4-7.6 mm into the lip of the shelf above (flower_lip.mjs)
+    const bx = -0.32 + 0.32 * j, by = T[i] - 0.001, bz = 0.255 - 0.25 * i, at = g => g.translate(bx, by, bz);
     parts.label.push(at(new THREE.LatheGeometry(prof, 32)));
     // the ear handles: half rings sticking out at each side, their ends 3 mm into the wall
     for (const s of [-1, 1]) parts.label.push(at(new THREE.TorusGeometry(0.022, 0.003, 6, 14, Math.PI).rotateX(Math.PI / 2).rotateY(s * Math.PI / 2).translate(s * (R(0.26) - 0.003), 0.26, 0)));
