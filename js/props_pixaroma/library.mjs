@@ -14614,6 +14614,46 @@ function legViseMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// OVERHEAD PROJECTOR (REAL size, a classroom overhead projector: a 380 x 420 x 170 mm base on rubber feet with a 290 mm
+// glass stage, vents and a switch; a post at the back 0.62 m up and a bracket to the head over the stage: a lens barrel
+// under a flat housing and a mirror lid hinged at its back-top edge, raised 45 deg; optionally a transparency sheet and a
+// marker pen, and a metal AV cart under it: three 0.6 x 0.45 m shelves (the top one at 0.88 m) with lips, on casters)
+const OHP_ZONES = 'Zones colours: red = the projector body and its post, blue = the glass stage and the lens, yellow = the head and its mirror lid, green = the AV cart, purple = the transparency sheet and the pen.';
+const OHP_DEF = { cart: 'no', sheet: 'no' };
+const OHP_PRESETS = [['Overhead projector', {}], ['Overhead projector on an AV cart', { cart: 'yes' }], ['Overhead projector with a transparency', { sheet: 'yes' }]];
+const OHP_TABS = [{ id: 'shape', name: 'Projector', rows: [{ k: 'cart', l: 'AV cart', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }, { k: 'sheet', l: 'Transparency', type: 'choice', opts: [['no', 'No'], ['yes', 'On the stage']] }] }];
+const overheadWords = P => `An overhead projector${P.cart === 'yes' ? ' on a metal AV cart with three shelves and casters' : ''}: a box base with a glass stage on top${P.sheet === 'yes' ? ', a transparency sheet lying on it and a marker pen beside it' : ''}, a post at the back holding the head with its lens and an angled mirror lid.`;
+function overheadMesh(P) {
+  const parts = { cap: [], glass: [], label: [], foot: [], liquid: [] }, cart = P.cart === 'yes', y0 = cart ? 0.8795 : 0;   // on the cart: 0.5 mm into its top shelf
+  if (cart) {   // the AV cart: shelves with lips, corner posts (into the swivel blocks), casters (fork plates, axle, wheel)
+    for (const y of [0.12, 0.5, 0.86]) { parts.foot.push(sfBox(0.6, 0.02, 0.45, 0, y, 0, 'foot', 0.003).geometry);
+      for (const s of [-1, 1]) parts.foot.push(sfBox(0.6, 0.025, 0.006, 0, y + 0.019, s * 0.222, 'foot', 0.002).geometry, sfBox(0.006, 0.025, 0.45, s * 0.297, y + 0.019, 0, 'foot', 0.002).geometry); }
+    for (const x of [-0.2875, 0.2875]) for (const z of [-0.2125, 0.2125]) {
+      parts.foot.push(sfBox(0.025, 0.81, 0.025, x, 0.07, z, 'foot', 0.003).geometry, sfBox(0.035, 0.012, 0.035, x, 0.068, z, 'foot', 0.002).geometry);
+      for (const s of [-1, 1]) parts.foot.push(sfBox(0.004, 0.035, 0.03, x + s * 0.014, 0.036, z, 'foot', 0.001).geometry);
+      parts.foot.push(new THREE.CylinderGeometry(0.04, 0.04, 0.025, 22).rotateZ(Math.PI / 2).translate(x, 0.04, z), new THREE.CylinderGeometry(0.005, 0.005, 0.036, 8).rotateZ(Math.PI / 2).translate(x, 0.04, z));
+    }
+  }
+  // the base on four rubber feet (1 mm into them), the glass stage set 2 mm into its top, the vents on the right side, the switch
+  for (const x of [-0.16, 0.16]) for (const z of [-0.18, 0.18]) parts.cap.push(new THREE.CylinderGeometry(0.012, 0.012, 0.008, 14).translate(x, y0 + 0.004, z));
+  parts.cap.push(sfBox(0.38, 0.17, 0.42, 0, y0 + 0.007, 0, 'cap', 0.015).geometry, sfBox(0.03, 0.012, 0.02, 0.14, y0 + 0.176, 0.185, 'cap', 0.002).geometry);
+  parts.glass.push(sfBox(0.29, 0.004, 0.29, 0, y0 + 0.175, 0.03, 'glass', 0.001).geometry);
+  for (let k = 0; k < 6; k++) parts.cap.push(sfBox(0.004, 0.012, 0.25, 0.191, y0 + 0.05 + k * 0.02, 0, 'cap', 0.001).geometry);
+  // the post at the back, the bracket forward into the head's back, the focus knob 1 mm into the post's side
+  parts.cap.push(sfBox(0.035, 0.444, 0.035, 0, y0 + 0.176, -0.165, 'cap', 0.004).geometry, sfBox(0.035, 0.03, 0.145, 0, y0 + 0.59, -0.1075, 'cap', 0.004).geometry, new THREE.CylinderGeometry(0.02, 0.02, 0.02, 20).rotateZ(Math.PI / 2).translate(0.0265, y0 + 0.45, -0.165));
+  // the head: the housing over the stage, the lens barrel 3 mm into its bottom with the lens glass under it, the mirror lid
+  // (built from its hinge edge, raised 45 deg toward the post: the post stands on the screen side and the light goes out over
+  // it, away from the presenter at the front) and the hinge knuckle on the housing's front-top edge
+  parts.label.push(sfBox(0.14, 0.06, 0.12, 0, y0 + 0.58, 0.02, 'label', 0.006).geometry, new THREE.CylinderGeometry(0.04, 0.04, 0.045, 28).translate(0, y0 + 0.5605, 0.02));
+  parts.glass.push(new THREE.CylinderGeometry(0.033, 0.033, 0.003, 24).translate(0, y0 + 0.5375, 0.02));
+  parts.label.push(new THREE.BoxGeometry(0.14, 0.006, 0.16).translate(0, 0.003, -0.08).rotateX(Math.PI / 4).translate(0, y0 + 0.64, 0.08), new THREE.CylinderGeometry(0.006, 0.006, 0.14, 12).rotateZ(Math.PI / 2).translate(0, y0 + 0.64, 0.08));
+  if (P.sheet === 'yes') {   // a transparency 0.5 mm into the glass, turned a little; a marker pen with its cap on the base's front strip
+    parts.liquid.push(sfBox(0.21, 0.0008, 0.27, 0, 0, 0, 'liquid', 0.0002).geometry.rotateY(0.08).translate(0.01, y0 + 0.1785, 0.03));
+    parts.liquid.push(new THREE.CylinderGeometry(0.0065, 0.0065, 0.11, 14).rotateZ(Math.PI / 2).translate(-0.02, y0 + 0.177 + 0.006, 0.186), new THREE.CylinderGeometry(0.0075, 0.0075, 0.035, 14).rotateZ(Math.PI / 2).translate(0.045, y0 + 0.177 + 0.007, 0.186));
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27631,6 +27671,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  overhead: mkShape('overhead projector', OHP_DEF, OHP_PRESETS, OHP_TABS, overheadMesh, meshExtent(overheadMesh), overheadWords, () => false, OHP_ZONES),
   legvise: Object.assign(mkShape('leg vise', LGV_DEF, LGV_PRESETS, LGV_TABS, legViseMesh, meshExtent(legViseMesh), legViseWords, () => false, LGV_ZONES), { view: [-55, 15] }),   // from the front side: the post hides the vise from the corners
   stocks: mkShape('village stocks', VST_DEF, VST_PRESETS, VST_TABS, stocksMesh, meshExtent(stocksMesh), stocksWords, () => false, VST_ZONES),
   leechjar: mkShape('leech jar', LCJ_DEF, LCJ_PRESETS, LCJ_TABS, leechJarMesh, meshExtent(leechJarMesh), leechJarWords, () => false, LCJ_ZONES),
@@ -28337,7 +28378,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.legvise = 'leg vise post vise blacksmith vise forge vise iron vise jaws screw tommy bar smithy workshop clamp';
+TAGS.overhead = 'overhead projector ohp classroom projector transparency av cart school presentation lens mirror retro office';
+TAGS.legvise ='leg vise post vise blacksmith vise forge vise iron vise jaws screw tommy bar smithy workshop clamp';
 TAGS.stocks ='stocks village stocks pillory medieval punishment wooden stocks leg holes head and hands village square padlock';
 TAGS.leechjar ='leech jar apothecary jar ceramic urn pharmacy jar leeches medical antique victorian glazed jar with lid';
 TAGS.combjar ='comb jar disinfectant jar sterilizer jar barber jar combs in liquid blue disinfectant barber shop salon glass jar sanitizer';
@@ -28507,8 +28549,8 @@ const CATS = [
     ['anvil', 'Anvil', 'live'], ['well', 'Stone well', 'live'], ['handcart', 'Hand cart', 'live'], ['grindstone', 'Grindstone', 'live'], ['brazier', 'Brazier', 'live'], ['villagepump', 'Village pump', 'live'], ['stocks', 'Stocks', 'live']] },
   { id: 'market', grp: 'story', name: 'Market', note: 'A market stall with a striped awning, a crate of fruit, a hanging spring scale, a wicker basket, a sack of grain, a chalkboard A-board and a florist\'s tiered flower stand.', props: [
     ['stall', 'Market stall', 'live'], ['fruitcrate', 'Fruit crate', 'live'], ['springscale', 'Hanging scale', 'live'], ['wicker', 'Wicker basket', 'live'], ['grainsack', 'Sack of grain', 'live'], ['aboard', 'Chalkboard A-board', 'live'], ['flowerstand', 'Flower stand', 'live']] },
-  { id: 'school', grp: 'story', name: 'School', note: 'A globe, an abacus, a school desk, a lectern, a brass hand bell and a row of steel lockers.', props: [
-    ['globe', 'Globe', 'live'], ['abacus', 'Abacus', 'live'], ['schooldesk', 'School desk', 'live'], ['lectern', 'Lectern', 'live'], ['handbell', 'Hand bell', 'live'], ['lockers', 'Lockers', 'live']] },
+  { id: 'school', grp: 'story', name: 'School', note: 'A globe, an abacus, a school desk, a lectern, a brass hand bell, a row of steel lockers and an overhead projector.', props: [
+    ['globe', 'Globe', 'live'], ['abacus', 'Abacus', 'live'], ['schooldesk', 'School desk', 'live'], ['lectern', 'Lectern', 'live'], ['handbell', 'Hand bell', 'live'], ['lockers', 'Lockers', 'live'], ['overhead', 'Overhead projector', 'live']] },
   { id: 'museum', grp: 'story', name: 'Museum', note: 'Velvet-rope stanchions, a glass display case, an amphora, a gallery bench, a sculpture on a plinth, a marble bust and a totem pole.', props: [
     ['stanchion', 'Stanchions', 'live'], ['vitrine', 'Display case', 'live'], ['amphora', 'Amphora', 'live'], ['gallerybench', 'Gallery bench', 'live'], ['sculpture', 'Sculpture', 'live'], ['bust', 'Bust', 'live'], ['totem', 'Totem pole', 'live']] },
   { id: 'apiary', grp: 'story', name: 'Beekeeping', note: 'A beehive or straw skep, a bee smoker, a honey extractor, honey jars, a hive frame of comb and a bee hotel.', props: [
