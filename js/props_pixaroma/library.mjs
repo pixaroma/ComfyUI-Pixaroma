@@ -14458,8 +14458,11 @@ function wingbackMesh(P) {
   parts.label.push(sfBox(0.542, 0.1, 0.635, 0, 0.375, 0.0775, 'label', 0.035).geometry);
   if (P.stool === 'yes') { parts.liquid.push(sfBox(0.55, 0.23, 0.42, 0, 0.13, 0.8, 'liquid', 0.035).geometry); for (const x of [-0.22, 0.22]) for (const z of [0.65, 0.95]) leg(x, z, 0.14, 0.035, 0.025, 'liquid'); }
   if (P.book === 'yes') {   // an open book face down over the right arm's roll: two halves sloping down from the spine on the roll's top
-    const zb = 0.12, yr = 0.655;
-    for (const s of [-1, 1]) parts.liquid.push(new THREE.BoxGeometry(0.15, 0.022, 0.22).translate(s * 0.075, 0.011, 0).rotateZ(-s * 0.45).translate(0.345, yr - 0.012, zb));
+    // the spine 17 mm over the roll's top so each half rests on it 2 mm in (at 0.655 they sank 17 mm), and far enough
+    // forward that the book's back edge clears the wing's front by 10 mm (at z 0.12 it ran 80 mm into it; wing_book.mjs)
+    const zb = 0.22, yr = 0.672;
+    // 6 segments across each half put a bottom vertex 25 mm out, 1.8 mm inside the roll (the joint test samples vertices)
+    for (const s of [-1, 1]) parts.liquid.push(new THREE.BoxGeometry(0.15, 0.022, 0.22, 6, 1, 1).translate(s * 0.075, 0.011, 0).rotateZ(-s * 0.45).translate(0.345, yr - 0.012, zb));
     parts.liquid.push(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 12).rotateX(Math.PI / 2).translate(0.345, yr, zb));
   }
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
