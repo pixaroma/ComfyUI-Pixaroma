@@ -14933,8 +14933,10 @@ function campStoveMesh(P) {
   if (P.pot !== 'no') {   // the pot on the left burner's grate: its bottom 1.5 mm into the rod under its centre, a lid with a knob, a bail in two ears
     const px = -0.13, pz = 0.02, pb = yg + 0.0015;
     parts.liquid.push(new THREE.LatheGeometry([V2(0.0005, 0), V2(0.082, 0), V2(0.085, 0.003), V2(0.085, 0.1), V2(0.0005, 0.1)], 40).translate(px, pb, pz), new THREE.CylinderGeometry(0.089, 0.089, 0.006, 40).translate(px, pb + 0.102, pz), new THREE.SphereGeometry(0.012, 12, 8).translate(px, pb + 0.11, pz));
-    for (const s of [-1, 1]) parts.liquid.push(sfBox(0.01, 0.02, 0.016, px + s * 0.089, pb + 0.07, pz, 'liquid', 0.002).geometry);
-    parts.liquid.push(new THREE.TorusGeometry(0.091, 0.003, 6, 32, Math.PI).translate(px, pb + 0.08, pz));
+    // the bail 96 mm round so its wire clears the lid's 89 mm rim (at 91 the rim sat 3 mm inside the wire, r139, camp_bail.mjs);
+    // the ears 16 mm wide, 1 mm into the wall, the bail's ends inside them
+    for (const s of [-1, 1]) parts.liquid.push(sfBox(0.016, 0.02, 0.016, px + s * 0.092, pb + 0.07, pz, 'liquid', 0.002).geometry);
+    parts.liquid.push(new THREE.TorusGeometry(0.096, 0.003, 6, 32, Math.PI).translate(px, pb + 0.08, pz));
   }
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
