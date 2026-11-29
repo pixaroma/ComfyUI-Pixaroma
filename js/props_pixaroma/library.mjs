@@ -14892,6 +14892,42 @@ function washboardMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// CAMP STOVE (REAL size, a classic two-burner camping stove: a 0.56 x 0.3 m case 0.1 m tall, its lid standing up at the back
+// and a wind panel swung forward at each side, two burners under a wire grate (a rod under each burner's centre), the fuel
+// tank in front on two brackets with its pump, valve and generator tube into the case; a lidded pot on the left burner, or bare)
+const CPS_ZONES = 'Zones colours: red = the case, its lid and wind panels, green = the burners and the grate, blue = the fuel tank, pump and valve, purple = the pot.';
+const CPS_DEF = { pot: 'yes' };
+const CPS_PRESETS = [['Camping stove', {}], ['Camping stove, bare', { pot: 'no' }]];
+const CPS_TABS = [{ id: 'shape', name: 'Camp stove', rows: [{ k: 'pot', l: 'Pot', type: 'choice', opts: [['yes', 'On a burner'], ['no', 'None']] }] }];
+const campStoveWords = P => `A classic two-burner camping stove: a metal case with its lid up behind and wind panels at the sides, two burners under a wire grate and a fuel tank with a pump in front${P.pot === 'no' ? '' : ', a lidded pot on one burner'}.`;
+function campStoveMesh(P) {
+  const parts = { cap: [], glass: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), V2 = (x, y) => new THREE.Vector2(x, y), yt = 0.1, yg = 0.135, X = g => g.rotateZ(Math.PI / 2), Z = g => g.rotateX(Math.PI / 2);
+  // the case, the lid standing at the back and the wind panels 1 mm into the lid's front: all 1 mm into the case top and
+  // inside its flat part (the 8 mm rounded edge would leave a gap under them)
+  parts.cap.push(sfBox(0.56, yt, 0.3, 0, 0, 0, 'cap', 0.008).geometry, sfBox(0.56, 0.3, 0.012, 0, yt - 0.001, -0.136, 'cap', 0.004).geometry);
+  for (const s of [-1, 1]) parts.cap.push(sfBox(0.012, 0.28, 0.282, s * 0.266, yt - 0.001, 0.01, 'cap', 0.003).geometry);
+  // the burners (1 mm into the case top) with their caps; the grate: legs at its corners, two rods along x, nine across
+  for (const x of [-0.13, 0.13]) parts.foot.push(new THREE.CylinderGeometry(0.05, 0.055, 0.02, 28).translate(x, yt + 0.009, 0.02), new THREE.CylinderGeometry(0.035, 0.035, 0.006, 24).translate(x, yt + 0.021, 0.02));
+  for (const x of [-0.25, 0.25]) for (const z of [-0.11, 0.11]) parts.foot.push(new THREE.CylinderGeometry(0.003, 0.003, yg - yt + 0.002, 8).translate(x, (yg + yt) / 2, z));
+  for (const z of [-0.11, 0.11]) parts.foot.push(X(new THREE.CylinderGeometry(0.003, 0.003, 0.506, 8)).translate(0, yg, z));
+  for (const x of [-0.25, -0.19, -0.13, -0.07, 0, 0.07, 0.13, 0.19, 0.25]) parts.foot.push(Z(new THREE.CylinderGeometry(0.003, 0.003, 0.226, 8)).translate(x, yg, 0));
+  // the fuel tank in front (domed ends), two brackets to the case front, the pump on its left end, the valve, the generator tube
+  const tx = 0.1, ty = 0.055, tz = 0.196, tr = 0.04;
+  parts.glass.push(X(new THREE.CylinderGeometry(tr, tr, 0.18, 24)).translate(tx, ty, tz));
+  for (const s of [-1, 1]) parts.glass.push(new THREE.SphereGeometry(tr, 24, 12).scale(0.35, 1, 1).translate(tx + s * 0.09, ty, tz), sfBox(0.02, 0.02, 0.016, tx + s * 0.06, ty - 0.01, 0.157, 'glass', 0.002).geometry);
+  parts.glass.push(X(new THREE.CylinderGeometry(0.008, 0.008, 0.05, 12)).translate(tx - 0.12, ty, tz), new THREE.CylinderGeometry(0.014, 0.014, 0.012, 16).rotateZ(Math.PI / 2).translate(tx - 0.148, ty, tz));
+  parts.glass.push(new THREE.CylinderGeometry(0.008, 0.008, 0.03, 12).translate(tx + 0.05, ty + tr + 0.01, tz), new THREE.CylinderGeometry(0.016, 0.016, 0.01, 16).translate(tx + 0.05, ty + tr + 0.028, tz));
+  const ga = V(tx - 0.03, ty + 0.03, tz - 0.02), gc = V(tx - 0.05, ty + 0.03, 0.148), gd = gc.clone().sub(ga);
+  parts.glass.push(new THREE.CylinderGeometry(0.006, 0.006, gd.length() + 0.004, 10).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), gd.clone().normalize())).translate((ga.x + gc.x) / 2, (ga.y + gc.y) / 2, (ga.z + gc.z) / 2));
+  if (P.pot !== 'no') {   // the pot on the left burner's grate: its bottom 1.5 mm into the rod under its centre, a lid with a knob, a bail in two ears
+    const px = -0.13, pz = 0.02, pb = yg + 0.0015;
+    parts.liquid.push(new THREE.LatheGeometry([V2(0.0005, 0), V2(0.082, 0), V2(0.085, 0.003), V2(0.085, 0.1), V2(0.0005, 0.1)], 40).translate(px, pb, pz), new THREE.CylinderGeometry(0.089, 0.089, 0.006, 40).translate(px, pb + 0.102, pz), new THREE.SphereGeometry(0.012, 12, 8).translate(px, pb + 0.11, pz));
+    for (const s of [-1, 1]) parts.liquid.push(sfBox(0.01, 0.02, 0.016, px + s * 0.089, pb + 0.07, pz, 'liquid', 0.002).geometry);
+    parts.liquid.push(new THREE.TorusGeometry(0.091, 0.003, 6, 32, Math.PI).translate(px, pb + 0.08, pz));
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27909,6 +27945,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  campstove: mkShape('camp stove', CPS_DEF, CPS_PRESETS, CPS_TABS, campStoveMesh, meshExtent(campStoveMesh), campStoveWords, () => false, CPS_ZONES),
   washboard: mkShape('washboard', WSB_DEF, WSB_PRESETS, WSB_TABS, washboardMesh, meshExtent(washboardMesh), washboardWords, () => false, WSB_ZONES),
   divinghelmet: mkShape('diving helmet', DVH_DEF, DVH_PRESETS, DVH_TABS, divingHelmetMesh, meshExtent(divingHelmetMesh), divingHelmetWords, () => false, DVH_ZONES),
   flipchart: mkShape('flip chart', FLC_DEF, FLC_PRESETS, FLC_TABS, flipChartMesh, meshExtent(flipChartMesh), flipChartWords, () => false, FLC_ZONES),
@@ -28622,7 +28659,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.washboard = 'washboard washtub wash tub laundry old fashioned galvanized tub soap suds scrubbing board vintage laundry';
+TAGS.campstove = 'camp stove camping stove two burner stove gas stove fuel tank pump pot camping cooking outdoor';
+TAGS.washboard ='washboard washtub wash tub laundry old fashioned galvanized tub soap suds scrubbing board vintage laundry';
 TAGS.divinghelmet ='diving helmet deep sea diver brass helmet copper helmet hard hat diver vintage diving nautical underwater porthole windows';
 TAGS.flipchart ='flip chart flipchart easel paper pad presentation board classroom office meeting markers tripod';
 TAGS.uncapping ='uncapping tank honey tank beekeeping frames comb wax cappings honey gate bucket of honey apiary honey harvest';
@@ -28749,8 +28787,8 @@ const CATS = [
     ['canyon', 'Canyon', 'test'], ['corridor', 'Corridor', 'test'], ['ftower', 'Tower', 'test'], ['plateau', 'Plateau', 'test']] },
   { id: 'wheels', grp: 'story', name: 'Wheels & travel', note: 'Bicycle, suitcase, kick scooter, motorcycle, cars, vans, a bus, a fire truck, building-site machines, a helicopter and a shopping cart at real sizes.', props: [
     ['bicycle', 'Bicycle', 'live'], ['suitcase', 'Suitcase', 'live'], ['scooter', 'Kick scooter', 'live'], ['moto', 'Motorcycle', 'live'], ['car', 'Car', 'live'], ['trailer', 'Trailer', 'live'], ['excavator', 'Excavator', 'live'], ['bulldozer', 'Bulldozer', 'live'], ['crane', 'Tower crane', 'live'], ['heli', 'Helicopter', 'live'], ['cart', 'Shopping cart', 'live'], ['wagon', 'Covered wagon', 'live'], ['hotairballoon', 'Hot air balloon', 'live']] },
-  { id: 'camping', grp: 'story', name: 'Camping', note: 'Tent, campfire, sleeping bag, camp chair and hiking backpack at real sizes.', props: [
-    ['tent', 'Tent', 'live'], ['campfire', 'Campfire', 'live'], ['sleepingbag', 'Sleeping bag', 'live'], ['campchair', 'Camp chair', 'live'], ['backpack', 'Backpack', 'live'], ['compass', 'Compass', 'live'], ['tipi', 'Tipi', 'live']] },
+  { id: 'camping', grp: 'story', name: 'Camping', note: 'Tent, campfire, sleeping bag, camp chair, hiking backpack and a two-burner camp stove at real sizes.', props: [
+    ['tent', 'Tent', 'live'], ['campfire', 'Campfire', 'live'], ['sleepingbag', 'Sleeping bag', 'live'], ['campchair', 'Camp chair', 'live'], ['backpack', 'Backpack', 'live'], ['compass', 'Compass', 'live'], ['tipi', 'Tipi', 'live'], ['campstove', 'Camp stove', 'live']] },
   { id: 'sport', grp: 'story', name: 'Sports gear', note: 'Rackets, baseball bat, golf club, bike helmet and yoga mat at real sizes, lying as they would.', props: [
     ['racket', 'Racket', 'live'], ['bat', 'Baseball bat', 'live'], ['golfclub', 'Golf club', 'live'], ['helmet', 'Bike helmet', 'live'], ['yogamat', 'Yoga mat', 'live'],
     ['boxing', 'Boxing gloves', 'live'], ['skiprope', 'Skipping rope', 'live'], ['hoop', 'Basketball hoop', 'live'], ['hockey', 'Hockey stick', 'live'], ['trophy', 'Trophy', 'live'], ['medal', 'Medal', 'live']] },
