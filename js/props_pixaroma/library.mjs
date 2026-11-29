@@ -13871,6 +13871,33 @@ function draftingTableMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// SHAPE SORTER (REAL size, a wooden baby toy 150 mm tall: a cube box or a round drum, a floor and walls under a lid
+// with a circle, a square, a triangle and a star cut through it (each 3 mm bigger than its block), the four matching
+// blocks lying around the box)
+const SSO_ZONES = 'Zones colours: red = the box, yellow = the lid with its shaped holes, green = the round and square blocks, purple = the triangle and star blocks.';
+const SSO_DEF = { box: 'cube' };
+const SSO_PRESETS = [['Shape sorter', {}], ['Round shape sorter', { box: 'drum' }]];
+const SSO_TABS = [{ id: 'shape', name: 'Shape sorter', rows: [{ k: 'box', l: 'Box', type: 'choice', opts: [['cube', 'Cube'], ['drum', 'Round drum']] }] }];
+const shapeSorterWords = P => `A wooden shape sorter toy: a ${P.box === 'drum' ? 'round drum' : 'cube'} box with a circle, a square, a triangle and a star cut through its lid, and the four matching blocks lying around it.`;
+function shapeSorterMesh(P) {
+  const parts = { cap: [], label: [], foot: [], liquid: [] }, drum = P.box === 'drum', H = 0.15, y0 = 0.138;
+  // a regular polygon (r = R) or a star (r < R: 2n points), first point straight up in shape space
+  const poly = (n, R, r = R, a0 = Math.PI / 2) => { const m = r === R ? n : 2 * n; return Array.from({ length: m }, (_, i) => { const rr = r === R || i % 2 === 0 ? R : r, a = a0 + i * 2 * Math.PI / m; return [rr * Math.cos(a), rr * Math.sin(a)]; }); };
+  const lid = new THREE.Shape(); if (drum) lid.absarc(0, 0, 0.09, 0, Math.PI * 2, false); else { const h = 0.075; lid.moveTo(-h, -h); lid.lineTo(h, -h); lid.lineTo(h, h); lid.lineTo(-h, h); lid.lineTo(-h, -h); }
+  const c = drum ? 0.035 : 0.037, addHole = (pts, x, y) => { const p = new THREE.Path(); p.moveTo(pts[0][0] + x, pts[0][1] + y); for (const q of pts.slice(1)) p.lineTo(q[0] + x, q[1] + y); p.lineTo(pts[0][0] + x, pts[0][1] + y); lid.holes.push(p); };
+  { const p = new THREE.Path(); p.absarc(-c, c, 0.0215, 0, Math.PI * 2, true); lid.holes.push(p); }
+  addHole(poly(4, 0.019 * Math.SQRT2, undefined, Math.PI / 4), c, c); addHole(poly(3, 0.0266), -c, -c); addHole(poly(5, 0.024, 0.011), c, -c);
+  parts.label.push(new THREE.ExtrudeGeometry(lid, { depth: H - y0, bevelEnabled: false, curveSegments: 48 }).rotateX(-Math.PI / 2).translate(0, y0, 0));
+  // the box under it: a floor and walls 1 mm into both
+  if (drum) parts.cap.push(new THREE.CylinderGeometry(0.09, 0.09, 0.01, 64).translate(0, 0.005, 0), new THREE.LatheGeometry([[0.08, 0.009], [0.09, 0.009], [0.09, y0 + 0.001], [0.08, y0 + 0.001], [0.08, 0.009]].map(([r, y]) => new THREE.Vector2(r, y)), 64));
+  else { parts.cap.push(sfBox(0.15, 0.01, 0.15, 0, 0, 0, 'cap', 0.002).geometry); for (const s of [-1, 1]) parts.cap.push(sfBox(0.15, 0.13, 0.01, 0, 0.009, s * 0.07, 'cap', 0.002).geometry, sfBox(0.01, 0.13, 0.132, s * 0.07, 0.009, 0, 'cap', 0.002).geometry); }
+  // the blocks lying around the box: a cylinder on its side, a cube, a triangle and a star standing on a face
+  parts.foot.push(new THREE.CylinderGeometry(0.018, 0.018, 0.035, 32).rotateZ(Math.PI / 2).rotateY(0.5).translate(-0.13, 0.018, 0.045), sfBox(0.032, 0.032, 0.032, 0, 0, 0, 'foot', 0.003).geometry.rotateY(0.4).translate(0.125, 0, 0));
+  parts.liquid.push(new THREE.CylinderGeometry(0.0231, 0.0231, 0.032, 3).rotateY(0.3).translate(-0.03, 0.016, 0.125));
+  parts.liquid.push(new THREE.ExtrudeGeometry(new THREE.Shape(poly(5, 0.021, 0.0095).map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.032, bevelEnabled: false }).rotateX(-Math.PI / 2).rotateY(0.2).translate(0.06, 0, 0.13));
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26888,6 +26915,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  shapesorter: mkShape('shape sorter', SSO_DEF, SSO_PRESETS, SSO_TABS, shapeSorterMesh, meshExtent(shapeSorterMesh), shapeSorterWords, () => false, SSO_ZONES),
   draftingtable: mkShape('drafting table', DFT_DEF, DFT_PRESETS, DFT_TABS, draftingTableMesh, meshExtent(draftingTableMesh), draftingTableWords, () => false, DFT_ZONES),
   chessclock: mkShape('chess clock', CHC_DEF, CHC_PRESETS, CHC_TABS, chessClockMesh, meshExtent(chessClockMesh), chessClockWords, () => false, CHC_ZONES),
   reelmower: mkShape('reel mower', RLM_DEF, RLM_PRESETS, RLM_TABS, reelMowerMesh, meshExtent(reelMowerMesh), reelMowerWords, () => false, RLM_ZONES),
@@ -27557,6 +27585,7 @@ TAGS.coatstand = 'coat stand hat stand coat rack hall stand bentwood thonet hook
 TAGS.reelmower = 'reel mower lawn mower lawnmower push mower cylinder mower grass cutter garden lawn yard tool';
 TAGS.chessclock = 'chess clock game clock tournament clock analogue timer two dials flag buttons chess board game time control';
 TAGS.draftingtable = 'drafting table drawing table drawing board architect table draughting parallel rule set square paper pencil studio desk';
+TAGS.shapesorter = 'shape sorter baby toy wooden toy blocks shapes holes star triangle square circle toddler nursery educational';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -27599,8 +27628,8 @@ const CATS = [
     ['broom', 'Broom', 'live'], ['mopbucket', 'Mop & bucket', 'live'], ['laundry', 'Laundry basket', 'live'], ['hanger', 'Coat hanger', 'live'], ['ironing', 'Ironing board', 'live'], ['vacuum', 'Vacuum cleaner', 'live'], ['sponge', 'Sponge', 'live']] },
   { id: 'pets', grp: 'home', name: 'Pets', note: 'Dog bed, cat tree, aquarium, bird cage and dog house at real sizes.', props: [
     ['dogbed', 'Dog bed', 'live'], ['cattree', 'Cat tree', 'live'], ['aquarium', 'Aquarium', 'live'], ['birdcage', 'Bird cage', 'live'], ['doghouse', 'Dog house', 'live'], ['dogbone', 'Dog bone', 'live'], ['petbowl', 'Pet bowl', 'live'], ['litterbox', 'Litter box', 'live'], ['petcarrier', 'Pet carrier', 'live']] },
-  { id: 'nursery', grp: 'home', name: 'Nursery', note: 'A crib with real slat gaps and a mobile, a coach-built pram, a wooden high chair, a rocking horse on bow rockers, a teddy bear and a stacking ring toy.', props: [
-    ['crib', 'Crib', 'live'], ['pram', 'Pram', 'live'], ['highchair', 'High chair', 'live'], ['rockinghorse', 'Rocking horse', 'live'], ['teddy', 'Teddy bear', 'live'], ['stackrings', 'Stacking rings', 'live']] },
+  { id: 'nursery', grp: 'home', name: 'Nursery', note: 'A crib with real slat gaps and a mobile, a coach-built pram, a wooden high chair, a rocking horse on bow rockers, a teddy bear, a stacking ring toy and a shape sorter.', props: [
+    ['crib', 'Crib', 'live'], ['pram', 'Pram', 'live'], ['highchair', 'High chair', 'live'], ['rockinghorse', 'Rocking horse', 'live'], ['teddy', 'Teddy bear', 'live'], ['stackrings', 'Stacking rings', 'live'], ['shapesorter', 'Shape sorter', 'live']] },
   { id: 'desk', grp: 'home', name: 'Books & desk things', note: 'Books, notebooks, pens and the small things on a desk.', props: [
     ['book', 'Book', 'live'], ['notebook', 'Notebook', 'live'], ['pen', 'Pen & pencil', 'live'], ['pencup', 'Pencil cup', 'live'],
     ['bookends', 'Bookends', 'live'], ['magnifier', 'Magnifying glass', 'live'], ['envelope', 'Envelope', 'live'], ['sharpener', 'Pencil sharpener', 'live'], ['protractor', 'Protractor', 'live'], ['crayons', 'Crayons', 'live'], ['deskclips', 'Clips & pins', 'live'], ['calendar', 'Desk calendar', 'live'], ['glue', 'Glue', 'live']] },
