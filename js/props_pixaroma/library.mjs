@@ -14193,6 +14193,36 @@ function walkerMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// ROLLER CONVEYOR (REAL size, gravity rollers 0.75 m up to the roller tops: straight, 2 m of 50 mm rollers every 75 mm
+// between steel channel side frames (a web and two outward flanges) on two leg stands, two cartons riding on it with
+// their ends right over rollers; or a 90 deg curve, 0.55-1.0 m radius, 19 tapered rollers fanned between curved
+// frames with their tops level (the axis drops 10 mm outward), on three stands; legs end below the rollers)
+const RCV_ZONES = 'Zones colours: red = the side frames and axles, yellow = the rollers, green = the legs and braces, purple = the boxes.';
+const RCV_DEF = { shape: 'straight' };
+const RCV_PRESETS = [['Roller conveyor', {}], ['Curved roller conveyor', { shape: 'curve' }]];
+const RCV_TABS = [{ id: 'shape', name: 'Roller conveyor', rows: [{ k: 'shape', l: 'Section', type: 'choice', opts: [['straight', 'Straight, with boxes'], ['curve', '90 degree curve']] }] }];
+const conveyorWords = P => P.shape === 'curve' ? 'A 90 degree curved gravity roller conveyor section: tapered steel rollers fanned between two curved side frames on three leg stands.' : 'A 2 m straight gravity roller conveyor: steel rollers between two channel side frames on two leg stands, two cardboard boxes riding on it.';
+function conveyorMesh(P) {
+  const parts = { cap: [], label: [], foot: [], liquid: [] }, yr = 0.725;
+  // a stand: two legs (turned by ang, their outer faces 2 mm into the side frames' webs) on foot plates, a brace between
+  const legPair = (pts, ang) => { for (const [x, z] of pts) parts.foot.push(new THREE.BoxGeometry(0.04, 0.65, 0.04).rotateY(-ang).translate(x, 0.333, z), new THREE.BoxGeometry(0.08, 0.008, 0.08).rotateY(-ang).translate(x, 0.004, z));
+    const [a, b] = pts; parts.foot.push(new THREE.BoxGeometry(Math.hypot(b[0] - a[0], b[1] - a[1]), 0.03, 0.03).rotateY(-Math.atan2(b[1] - a[1], b[0] - a[0])).translate((a[0] + b[0]) / 2, 0.215, (a[1] + b[1]) / 2)); };
+  if (P.shape !== 'curve') {
+    for (const s of [-1, 1]) { parts.cap.push(sfBox(2.0, 0.1, 0.006, 0, 0.64, s * 0.233, 'cap', 0.001).geometry); for (const y of [0.64, 0.735]) parts.cap.push(sfBox(2.0, 0.005, 0.035, 0, y, s * 0.2525, 'cap', 0.001).geometry); }
+    for (let k = 0; k < 26; k++) { const x = -0.95 + 0.075 * k; parts.label.push(new THREE.CylinderGeometry(0.025, 0.025, 0.456, 16).rotateX(Math.PI / 2).translate(x, yr, 0)); parts.cap.push(new THREE.CylinderGeometry(0.0055, 0.0055, 0.476, 8).rotateX(Math.PI / 2).translate(x, yr, 0)); }
+    for (const x of [-0.7375, 0.7375]) legPair([[x, -0.212], [x, 0.212]], 0);
+    for (const x0 of [-0.4625, 0.2125]) parts.liquid.push(sfBox(0.375, 0.3, 0.35, x0, yr + 0.024, 0, 'liquid', 0.006).geometry);   // 375 mm = 5 roller pitches: both ends over a roller, 1 mm in
+  } else {
+    const Ri = 0.55, Ro = 1.0, Rm = (Ri + Ro) / 2, N = 24, A = Math.PI / 2, dl = Math.atan2(0.01, Ro - Ri - 0.012);
+    for (const R of [Ri - 0.003, Ro + 0.003]) for (let j = 0; j < N; j++) { const f = (j + 0.5) * A / N; parts.cap.push(new THREE.BoxGeometry(2 * R * Math.sin(A / N / 2) * 1.02, 0.1, 0.006).rotateY(-(f + Math.PI / 2)).translate(R * Math.cos(f), 0.69, R * Math.sin(f))); }
+    for (let k = 0; k < 19; k++) { const f = (k + 0.5) * A / 19, place = g => g.rotateZ(-Math.PI / 2 - dl).rotateY(-f).translate(Rm * Math.cos(f), yr, Rm * Math.sin(f));
+      // the axle gets rings along it so it has vertices inside its roller (with only its two ends, both outside the roller, the joint test found nothing)
+      parts.label.push(place(new THREE.CylinderGeometry(0.03, 0.02, Ro - Ri - 0.012, 16))); parts.cap.push(place(new THREE.CylinderGeometry(0.0055, 0.0055, Ro - Ri + 0.008, 8, 6))); }
+    for (const f of [0.08, A / 2, A - 0.08]) legPair([[(Ri + 0.018) * Math.cos(f), (Ri + 0.018) * Math.sin(f)], [(Ro - 0.018) * Math.cos(f), (Ro - 0.018) * Math.sin(f)]], f);
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27210,6 +27240,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  conveyor: mkShape('roller conveyor', RCV_DEF, RCV_PRESETS, RCV_TABS, conveyorMesh, meshExtent(conveyorMesh), conveyorWords, () => false, RCV_ZONES),
   walker: mkShape('walking frame', WLK_DEF, WLK_PRESETS, WLK_TABS, walkerMesh, meshExtent(walkerMesh), walkerWords, () => false, WLK_ZONES),
   beamscale: mkShape('beam scale', BMS_DEF, BMS_PRESETS, BMS_TABS, beamScaleMesh, meshExtent(beamScaleMesh), beamScaleWords, () => false, BMS_ZONES),
   worklight: mkShape('work light', WKL_DEF, WKL_PRESETS, WKL_TABS, workLightMesh, meshExtent(workLightMesh), workLightWords, () => false, WKL_ZONES),
@@ -27901,6 +27932,7 @@ TAGS.sawhorse = 'sawhorse saw horse trestle sawbuck carpentry workshop plank 2x4
 TAGS.worklight = 'work light site light floodlight flood light halogen led tripod lamp stand construction lighting twin head';
 TAGS.beamscale = 'beam scale physician scale doctor scale balance scale weighing scale height rod clinic medical weight';
 TAGS.walker = 'walking frame walker zimmer frame mobility aid rollator elderly care hospital medical walking support';
+TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve warehouse logistics factory packing line boxes';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -28058,8 +28090,8 @@ const CATS = [
     ['loco', 'Steam locomotive', 'live'], ['track', 'Railway track', 'live'], ['semaphore', 'Semaphore signal', 'live'], ['bufferstop', 'Buffer stop', 'live'], ['platbarrow', 'Platform barrow', 'live'], ['crossbarrier', 'Crossing barrier', 'live'], ['handcar', 'Handcar', 'live']] },
   { id: 'cinema', grp: 'story', name: 'Film set', note: 'A clapperboard, a director\'s chair, a vintage film camera on a tripod, a fresnel spotlight, a box of popcorn, a 35 mm film reel and a director\'s megaphone.', props: [
     ['clapper', 'Clapperboard', 'live'], ['dirchair', 'Director\'s chair', 'live'], ['filmcamera', 'Film camera', 'live'], ['spotlight', 'Spotlight', 'live'], ['popcorn', 'Popcorn', 'live'], ['filmreel', 'Film reel', 'live'], ['megaphone', 'Megaphone', 'live']] },
-  { id: 'warehouse', grp: 'story', name: 'Warehouse', note: 'A sack truck, a pallet jack, cardboard boxes, boltless shelving, a 200 litre steel drum and a stack of pallets.', props: [
-    ['sacktruck', 'Sack truck', 'live'], ['palletjack', 'Pallet jack', 'live'], ['cartons', 'Cardboard boxes', 'live'], ['shelving', 'Shelving', 'live'], ['steeldrum', 'Steel drum', 'live'], ['pallets', 'Pallets', 'live']] },
+  { id: 'warehouse', grp: 'story', name: 'Warehouse', note: 'A sack truck, a pallet jack, cardboard boxes, boltless shelving, a 200 litre steel drum, a stack of pallets and a roller conveyor.', props: [
+    ['sacktruck', 'Sack truck', 'live'], ['palletjack', 'Pallet jack', 'live'], ['cartons', 'Cardboard boxes', 'live'], ['shelving', 'Shelving', 'live'], ['steeldrum', 'Steel drum', 'live'], ['pallets', 'Pallets', 'live'], ['conveyor', 'Roller conveyor', 'live']] },
   { id: 'village', grp: 'story', name: 'Village & smithy', note: 'An anvil on a stump, a stone well with a winch, a hand cart, a grindstone, an iron brazier and a cast-iron village pump.', props: [
     ['anvil', 'Anvil', 'live'], ['well', 'Stone well', 'live'], ['handcart', 'Hand cart', 'live'], ['grindstone', 'Grindstone', 'live'], ['brazier', 'Brazier', 'live'], ['villagepump', 'Village pump', 'live']] },
   { id: 'market', grp: 'story', name: 'Market', note: 'A market stall with a striped awning, a crate of fruit, a hanging spring scale, a wicker basket, a sack of grain and a chalkboard A-board.', props: [
