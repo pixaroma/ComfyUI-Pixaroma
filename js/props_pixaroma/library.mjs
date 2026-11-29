@@ -12819,6 +12819,25 @@ function lockerMesh(P) {
     dg.position.set(x0 - W / 2 + 0.002, 0, D / 2); if (i === op) dg.rotation.y = -1.66; g.add(dg); }
   return centreGroup(new THREE.Group().add(g));
 }
+// PALLETS (EUR pallets, 1200 x 800 x 144 mm: five 22 mm deck boards (145 / 100 / 145 / 100 / 145 wide), three cross
+// boards, nine 78 mm blocks in a 3 x 3 grid, three bottom boards), stacked 1-8 high, neat or a little askew
+const EPL_ZONES = 'Zones colours: blue = the deck boards, yellow = the blocks, green = the cross and bottom boards.';
+const EPL_DEF = { n: 4, messy: 'yes' };
+const EPL_PRESETS = [['Stack of pallets', {}], ['One pallet', { n: 1 }], ['Tall neat stack of pallets', { n: 8, messy: 'no' }]];
+const EPL_TABS = [{ id: 'shape', name: 'Pallets', rows: [srow('n', 'Pallets', 1, 8, 1, { int: true }), { k: 'messy', l: 'Stacked', type: 'choice', opts: [['yes', 'A little askew'], ['no', 'Neatly']] }] }];
+const palletWords = P => { const n = Math.round(P.n); return n > 1 ? `A ${P.messy === 'no' ? 'neat ' : ''}stack of ${n} wooden shipping pallets.` : 'A wooden shipping pallet lying flat.'; };
+function palletMesh(P) {
+  const n = Math.max(1, Math.round(P.n)), rnd = rng(41), parts = { glass: [], label: [], foot: [] }, Hp = 0.144;
+  for (let i = 0; i < n; i++) { const one = { glass: [], label: [], foot: [] }, box = (z, w, h, d, x, y, zz) => one[z].push(sfBox(w, h, d, x, y, zz, z, 0.002).geometry);
+    for (const [zz, d] of [[-0.35, 0.1], [0, 0.145], [0.35, 0.1]]) box('foot', 1.2, 0.022, d, 0, 0, zz);   // bottom boards
+    for (const x of [-0.5275, 0, 0.5275]) { for (const [zz, d] of [[-0.35, 0.1], [0, 0.145], [0.35, 0.1]]) box('label', 0.145, 0.078, d, x, 0.022, zz); box('foot', 0.145, 0.022, 0.8, x, 0.1, 0); }   // blocks + cross boards
+    for (const [zz, d] of [[-0.3275, 0.145], [-0.16375, 0.1], [0, 0.145], [0.16375, 0.1], [0.3275, 0.145]]) box('glass', 1.2, 0.022, d, 0, 0.122, zz);   // the deck
+    // askew: each pallet a little off the one under it (at most 3 cm and 3 degrees, so it still rests on it)
+    const dx = P.messy === 'no' || !i ? 0 : (rnd() - 0.5) * 0.06, dz = P.messy === 'no' || !i ? 0 : (rnd() - 0.5) * 0.06, ry = P.messy === 'no' || !i ? 0 : (rnd() - 0.5) * 0.1;
+    for (const z in one) for (const q of one[z]) parts[z].push(q.rotateY(ry).translate(dx, i * Hp, dz)); }
+  const g = new THREE.Group(); for (const z in parts) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -25836,7 +25855,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  lockers: mkShape('lockers', LKR_DEF, LKR_PRESETS, LKR_TABS, lockerMesh, meshExtent(lockerMesh), lockerWords, () => false, LKR_ZONES),
+  pallets: mkShape('pallets', EPL_DEF, EPL_PRESETS, EPL_TABS, palletMesh, meshExtent(palletMesh), palletWords, () => false, EPL_ZONES),
+  lockers: mkShape('lockers',LKR_DEF, LKR_PRESETS, LKR_TABS, lockerMesh, meshExtent(lockerMesh), lockerWords, () => false, LKR_ZONES),
   carbattery: mkShape('car battery',CBT_DEF, CBT_PRESETS, CBT_TABS, carBatteryMesh, meshExtent(carBatteryMesh), carBatteryWords, () => false, CBT_ZONES),
   hardhat: mkShape('hard hat',HHT_DEF, HHT_PRESETS, HHT_TABS, hardHatMesh, meshExtent(hardHatMesh), hardHatWords, () => false, HHT_ZONES),
   battleropes: Object.assign(mkShape('battle ropes',BRP_DEF, BRP_PRESETS, BRP_TABS, battleRopeMesh, meshExtent(battleRopeMesh), battleRopeWords, () => false, BRP_ZONES), { view: [30, 40] }),
@@ -26447,6 +26467,7 @@ TAGS.battleropes = 'battle ropes battle rope gym rope training rope fitness work
 TAGS.hardhat = 'hard hat hardhat safety helmet construction builder worker site helmet protective';
 TAGS.carbattery = 'car battery battery 12 volt lead acid accumulator terminals garage mechanic motorcycle battery';
 TAGS.lockers = 'lockers locker school locker gym locker steel cabinet changing room hallway student';
+TAGS.pallets = 'pallets pallet euro pallet wooden pallet skid stack shipping warehouse loading dock';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26604,8 +26625,8 @@ const CATS = [
     ['loco', 'Steam locomotive', 'live'], ['track', 'Railway track', 'live'], ['semaphore', 'Semaphore signal', 'live'], ['bufferstop', 'Buffer stop', 'live'], ['platbarrow', 'Platform barrow', 'live'], ['crossbarrier', 'Crossing barrier', 'live']] },
   { id: 'cinema', grp: 'story', name: 'Film set', note: 'A clapperboard, a director\'s chair, a vintage film camera on a tripod, a fresnel spotlight and a box of popcorn.', props: [
     ['clapper', 'Clapperboard', 'live'], ['dirchair', 'Director\'s chair', 'live'], ['filmcamera', 'Film camera', 'live'], ['spotlight', 'Spotlight', 'live'], ['popcorn', 'Popcorn', 'live']] },
-  { id: 'warehouse', grp: 'story', name: 'Warehouse', note: 'A sack truck, a pallet jack, cardboard boxes, boltless shelving and a 200 litre steel drum.', props: [
-    ['sacktruck', 'Sack truck', 'live'], ['palletjack', 'Pallet jack', 'live'], ['cartons', 'Cardboard boxes', 'live'], ['shelving', 'Shelving', 'live'], ['steeldrum', 'Steel drum', 'live']] },
+  { id: 'warehouse', grp: 'story', name: 'Warehouse', note: 'A sack truck, a pallet jack, cardboard boxes, boltless shelving, a 200 litre steel drum and a stack of pallets.', props: [
+    ['sacktruck', 'Sack truck', 'live'], ['palletjack', 'Pallet jack', 'live'], ['cartons', 'Cardboard boxes', 'live'], ['shelving', 'Shelving', 'live'], ['steeldrum', 'Steel drum', 'live'], ['pallets', 'Pallets', 'live']] },
   { id: 'village', grp: 'story', name: 'Village & smithy', note: 'An anvil on a stump, a stone well with a winch, a hand cart, a grindstone and an iron brazier.', props: [
     ['anvil', 'Anvil', 'live'], ['well', 'Stone well', 'live'], ['handcart', 'Hand cart', 'live'], ['grindstone', 'Grindstone', 'live'], ['brazier', 'Brazier', 'live']] },
   { id: 'market', grp: 'story', name: 'Market', note: 'A market stall with a striped awning, a crate of fruit, a hanging spring scale, a wicker basket and a sack of grain.', props: [
