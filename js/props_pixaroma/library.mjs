@@ -13441,6 +13441,50 @@ function beeHotelMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// SWAGE BLOCK (REAL size, a blacksmith's cast-iron swage block 30 x 30 x 10 cm: round and V grooves of many sizes
+// cut into all four edges, round and square holes through its face, cast-soft edges; lying on a welded steel stand
+// 50 cm high with splayed legs and a brace, or on the floor)
+const SWB_ZONES = 'Zones colours: red = the cast-iron swage block, green = the steel stand.';
+const SWB_DEF = { stand: 'yes' };
+const SWB_PRESETS = [['Swage block on its stand', {}], ['Swage block', { stand: 'no' }]];
+const SWB_TABS = [{ id: 'shape', name: 'Swage block', rows: [{ k: 'stand', l: 'Stand', type: 'choice', opts: [['yes', 'On a steel stand'], ['no', 'On the floor']] }] }];
+const swageBlockWords = P => `A heavy cast-iron blacksmith's swage block, its face full of round and square holes and its edges notched with grooves, ${P.stand === 'no' ? 'lying on the floor' : 'lying on a welded steel stand'}.`;
+function swageBlockMesh(P) {
+  const parts = { cap: [], foot: [] }, V2 = (a, b) => new THREE.Vector2(a, b), S = 0.15, T = 0.1;
+  // the outline: each edge's grooves laid along the bottom edge (y = -S), then turned a quarter at a time (stays
+  // counter-clockwise); a round groove = a half circle into the block, a V groove = two straight cuts
+  const grooves = [[[-0.09, 0.012, 'o'], [-0.02, 0.02, 'o'], [0.075, 0.028, 'o']], [[-0.085, 0.016, 'v'], [0, 0.025, 'v'], [0.085, 0.016, 'o']],
+    [[-0.105, 0.008, 'o'], [-0.055, 0.015, 'o'], [0.012, 0.022, 'o'], [0.09, 0.03, 'o']], [[-0.08, 0.02, 'v'], [0.01, 0.018, 'o'], [0.09, 0.012, 'v']]];
+  const outline = [];
+  grooves.forEach((gs, k) => { const pts = [[-S, -S]];
+    for (const [cx, r, ty] of gs) { if (ty === 'o') for (let i = 0; i <= 12; i++) { const a = Math.PI - Math.PI * i / 12; pts.push([cx + r * Math.cos(a), -S + r * Math.sin(a)]); }
+      else pts.push([cx - r, -S], [cx, -S + r], [cx + r, -S]); }
+    const c = Math.cos(k * Math.PI / 2), s = Math.sin(k * Math.PI / 2); for (const [x, y] of pts) outline.push(V2(x * c - y * s, x * s + y * c)); });
+  const sh = new THREE.Shape(outline);
+  // the holes through the face: round and square, 12 to 44 mm, on a 53 mm grid inside the grooves' reach
+  const holes = [[-0.08, -0.08, 'o', 0.008], [-0.027, -0.08, 's', 0.014], [0.027, -0.08, 'o', 0.012], [0.08, -0.08, 's', 0.02],
+    [-0.08, -0.027, 's', 0.009], [-0.027, -0.027, 'o', 0.022], [0.027, -0.027, 's', 0.017], [0.08, -0.027, 'o', 0.016],
+    [-0.08, 0.027, 'o', 0.018], [-0.027, 0.027, 's', 0.006], [0.027, 0.027, 'o', 0.006], [0.08, 0.027, 's', 0.012],
+    [-0.08, 0.08, 's', 0.016], [-0.027, 0.08, 'o', 0.014], [0.027, 0.08, 's', 0.022], [0.08, 0.08, 'o', 0.01]];
+  for (const [x, y, ty, r] of holes) { const h = new THREE.Path(); if (ty === 'o') h.absarc(x, y, r, 0, 2 * Math.PI, true); else h.setFromPoints([V2(x - r, y - r), V2(x - r, y + r), V2(x + r, y + r), V2(x + r, y - r)]); sh.holes.push(h); }
+  const yb = P.stand === 'no' ? 0 : 0.4995;
+  // set down by its measured bottom (the bevel's reach is three's to decide), 0.5 mm into the top frame
+  const blk = new THREE.ExtrudeGeometry(sh, { depth: T - 0.006, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.0025, bevelSegments: 2, curveSegments: 24 }).rotateX(-Math.PI / 2);
+  blk.computeBoundingBox(); parts.cap.push(blk.translate(0, yb - blk.boundingBox.min.y, 0));
+  if (P.stand !== 'no') {   // the stand: a top frame of square tube under the block, four splayed legs, a brace ring
+    const tube = (a, b, w) => { const d = new THREE.Vector3().subVectors(b, a), geo = new THREE.CylinderGeometry(w * 0.7071, w * 0.7071, d.length(), 4).rotateY(Math.PI / 4);
+      geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())); return geo.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); };
+    const V = (x, y, z) => new THREE.Vector3(x, y, z), fr = 0.13, top = 0.5;
+    for (const s of [-1, 1]) { parts.foot.push(tube(V(-fr - 0.015, top - 0.015, s * fr), V(fr + 0.015, top - 0.015, s * fr), 0.03), tube(V(s * fr, top - 0.015, -fr - 0.015), V(s * fr, top - 0.015, fr + 0.015), 0.03)); }
+    const br = 0.15;
+    // a leg ending inside a foot pad: a tilted square tube's end corners reach 3.7 mm below its end point, so without
+    // pads the stand stood on four corners
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { parts.foot.push(tube(V(sx * fr, top - 0.02, sz * fr), V(sx * 0.19, 0.0042, sz * 0.19), 0.03)); parts.foot.push(sfBox(0.05, 0.008, 0.05, sx * 0.19, 0, sz * 0.19, 'foot', 0.0015).geometry); }
+    for (const s of [-1, 1]) { parts.foot.push(tube(V(-0.175, br, s * 0.175), V(0.175, br, s * 0.175), 0.022), tube(V(s * 0.175, br, -0.175), V(s * 0.175, br, 0.175), 0.022)); }   // the brace
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26458,7 +26502,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  beehotel: mkShape('bee hotel', BHT_DEF, BHT_PRESETS, BHT_TABS, beeHotelMesh, meshExtent(beeHotelMesh), beeHotelWords, () => false, BHT_ZONES),
+  swageblock: mkShape('swage block', SWB_DEF, SWB_PRESETS, SWB_TABS, swageBlockMesh, meshExtent(swageBlockMesh), swageBlockWords, () => false, SWB_ZONES),
+  beehotel: mkShape('bee hotel',BHT_DEF, BHT_PRESETS, BHT_TABS, beeHotelMesh, meshExtent(beeHotelMesh), beeHotelWords, () => false, BHT_ZONES),
   carriageclock: mkShape('carriage clock',CGC_DEF, CGC_PRESETS, CGC_TABS, carriageClockMesh, meshExtent(carriageClockMesh), carriageClockWords, () => false, CGC_ZONES),
   cairn: mkShape('cairn',CRN_DEF, CRN_PRESETS, CRN_TABS, cairnMesh, meshExtent(cairnMesh), cairnWords, () => false, CRN_ZONES),
   geode: Object.assign(mkShape('geode',GDE_DEF, GDE_PRESETS, GDE_TABS, geodeMesh, meshExtent(geodeMesh), geodeWords, () => false, GDE_ZONES), { view: [30, 50] }),
@@ -27105,6 +27150,7 @@ TAGS.geode = 'geode split geode quartz geode amethyst geode crystal cave druse a
 TAGS.cairn = 'cairn stone stack stacked stones balanced rocks rock stack zen stones pebbles trail marker river stones';
 TAGS.carriageclock = 'carriage clock travel clock brass clock glass clock antique clock mantel desk clock timepiece';
 TAGS.beehotel = 'bee hotel insect hotel bug hotel solitary bee house mason bee bamboo tubes garden wildlife nesting box';
+TAGS.swageblock = 'swage block blacksmith block cast iron forge anvil tool smithy metalwork holes grooves stand';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -27300,8 +27346,8 @@ const CATS = [
     ['potterswheel', 'Pottery wheel', 'live'], ['kiln', 'Kiln', 'live'], ['claypots', 'Clay pots', 'live'], ['wedgingtable', 'Wedging table', 'live'], ['warerack', 'Ware rack', 'live'], ['bandingwheel', 'Banding wheel', 'live']] },
   { id: 'bakery', grp: 'story', name: 'Bakery', note: 'A bread rack, a stand mixer, a dough table, a bread oven, flour sacks and a rattan proofing basket.', props: [
     ['breadrack', 'Bread rack', 'live'], ['standmixer', 'Stand mixer', 'live'], ['doughtable', 'Dough table', 'live'], ['breadoven', 'Bread oven', 'live'], ['floursacks', 'Flour sacks', 'live'], ['proofbasket', 'Proofing basket', 'live']] },
-  { id: 'forge', grp: 'story', name: 'Blacksmith forge', note: 'A forge hearth, a quench barrel, a coal bin, great bellows and a hammer stump.', props: [
-    ['forgehearth', 'Forge hearth', 'live'], ['quenchbarrel', 'Quench barrel', 'live'], ['coalbin', 'Coal bin', 'live'], ['bellows', 'Bellows', 'live'], ['hammerstump', 'Hammer stump', 'live']] },
+  { id: 'forge', grp: 'story', name: 'Blacksmith forge', note: 'A forge hearth, a quench barrel, a coal bin, great bellows, a hammer stump and a swage block.', props: [
+    ['forgehearth', 'Forge hearth', 'live'], ['quenchbarrel', 'Quench barrel', 'live'], ['coalbin', 'Coal bin', 'live'], ['bellows', 'Bellows', 'live'], ['hammerstump', 'Hammer stump', 'live'], ['swageblock', 'Swage block', 'live']] },
   { id: 'apothecary', grp: 'story', name: 'Apothecary', note: 'A drawer cabinet, a mortar and pestle, a balance scale, medicine bottles, an alembic and a pharmacy show globe.', props: [
     ['apothecarycab', 'Drawer cabinet', 'live'], ['mortarpestle', 'Mortar and pestle', 'live'], ['balancescale', 'Balance scale', 'live'], ['medbottles', 'Medicine bottles', 'live'], ['alembic', 'Alembic', 'live'], ['showglobe', 'Show globe', 'live']] },
   { id: 'clockshop', grp: 'story', name: 'Clock shop', note: 'A grandfather clock, a cuckoo clock, a mantel clock, a watchmaker bench, clock gears and a brass carriage clock.', props: [
