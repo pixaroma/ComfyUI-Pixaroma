@@ -15136,6 +15136,39 @@ function fireHelmetMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z].map(gm => gm.rotateX((lo + hi) / 2))), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// BUTTER CHURN (REAL size, an old wooden dash churn as dealers and The Henry Ford list them: a 0.56 m body, 0.97 m to the
+// dasher's top, 0.3 m across at the foot narrowing to 0.23 m: fourteen staves with 3 mm joints, a bottom head set in, three
+// iron hoops; a lid with a hole and the long dasher standing up through it, the cross dash at its foot; or the lid off on
+// the floor and the dasher leaning in the cream against the rim)
+const BTC_ZONES = 'Zones colours: yellow = the wooden staves, bottom and lid, red = the iron hoops, green = the dasher, purple = the cream.';
+const BTC_DEF = { lid: 'on' };
+const BTC_PRESETS = [['Butter churn', {}], ['Butter churn, lid off', { lid: 'off' }]];
+const BTC_TABS = [{ id: 'shape', name: 'Butter churn', rows: [{ k: 'lid', l: 'Lid', type: 'choice', opts: [['on', 'On, the dasher through it'], ['off', 'Off, on the floor']] }] }];
+const butterChurnWords = P => `An old wooden dash butter churn: a tapered barrel of staves bound with three iron hoops${P.lid === 'off' ? ', its lid off on the floor and the dasher leaning in the cream inside' : ', its lid on and the long dasher handle standing up through it'}.`;
+function butterChurnMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = 0.56, T = 0.018, n = 14, gapW = 0.003, R = y => 0.15 - 0.035 * y / H, off = P.lid === 'off';
+  // the staves (u up, v across: the sheet thickens INWARD), standing on the floor. The taper tilts their normal up, so the
+  // thickening dips the inner bottom edge T x sin(taper) = 1.1 mm under them: raised by that, or it lifted the rest (11-29)
+  const dy = T * Math.sin(Math.atan(0.035 / H));
+  for (let k = 0; k < n; k++) { const a0 = k / n * 2 * Math.PI, a1 = (k + 1) / n * 2 * Math.PI;
+    add(chSheet((u, v) => { const y = u * H, r = R(y), gp = gapW / r, a = a0 + gp / 2 + (a1 - a0 - gp) * v; return chV(r * Math.cos(a), y + dy, r * Math.sin(a)); }, 12, 3, T, 'label')); }
+  // the bottom head set in 5 mm up, 2 mm into the staves; the hoops (a band following the taper, its inner edge sunk 2 mm)
+  add(tagMesh(new THREE.CylinderGeometry(R(0.03) - T + 0.002, R(0.005) - T + 0.002, 0.025, 48).translate(0, 0.0175, 0), 'label'));
+  for (const f of [0.07, 0.5, 0.93]) { const hw = 0.03, y0 = f * H - hw / 2, pts = [new THREE.Vector2(R(y0) - 0.002, y0)];
+    for (let i = 0; i <= 6; i++) { const y = y0 + i / 6 * hw; pts.push(new THREE.Vector2(R(y) + 0.003, y)); }
+    pts.push(new THREE.Vector2(R(y0 + hw) - 0.002, y0 + hw)); add(tagMesh(new THREE.LatheGeometry(pts, 64), 'cap')); }
+  // the lid: a disc with a 20 mm hole, 6 mm over the staves' top, sitting on them (or lying on the floor beside the churn)
+  const lid = new THREE.LatheGeometry([new THREE.Vector2(0.02, 0), new THREE.Vector2(R(H) + 0.006, 0), new THREE.Vector2(R(H) + 0.006, 0.02), new THREE.Vector2(R(H) + 0.002, 0.025), new THREE.Vector2(0.02, 0.025), new THREE.Vector2(0.02, 0)], 64);
+  add(tagMesh(off ? lid.translate(0.32, 0, 0.06) : lid.translate(0, H - 0.0005, 0), 'label'));
+  // the dasher: a 16 mm handle from the cross dash on the bottom head up 0.4 m past the lid, its end rounded; with the lid
+  // off it leans (8.7 deg) until it touches the rim inside: tan = (inner radius at the top - its radius) / its rise
+  const dg = [new THREE.CylinderGeometry(0.016, 0.016, H + 0.4 - 0.04, 16).translate(0, 0.04 + (H + 0.4 - 0.04) / 2, 0), new THREE.SphereGeometry(0.016, 16, 10).translate(0, H + 0.4, 0)];
+  for (const r of [0, Math.PI / 2]) dg.push(sfBox(0.18, 0.04, 0.015, 0, 0.03, 0, 'foot', 0.003).geometry.rotateY(r));
+  const lean = off ? Math.atan((R(H) - T - 0.016) / (H - 0.03)) : 0;
+  for (const gm of dg) add(tagMesh(gm.translate(0, -0.03, 0).rotateZ(-lean).translate(0, 0.03, 0), 'foot'));
+  if (off) add(tagMesh(new THREE.CylinderGeometry(R(0.36) - T + 0.0005, R(0.03) - T + 0.0005, 0.33, 48).translate(0, 0.195, 0), 'liquid'));   // the cream, from the bottom head up to 0.36 m
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -28168,6 +28201,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  butterchurn: mkShape('butter churn', BTC_DEF, BTC_PRESETS, BTC_TABS, butterChurnMesh, meshExtent(butterChurnMesh), butterChurnWords, () => false, BTC_ZONES),
   firehelmet: mkShape('fire helmet', FHM_DEF, FHM_PRESETS, FHM_TABS, fireHelmetMesh, meshExtent(fireHelmetMesh), fireHelmetWords, () => false, FHM_ZONES),
   compostbin: mkShape('compost bin', CPST_DEF, CPST_PRESETS, CPST_TABS, compostBinMesh, meshExtent(compostBinMesh), compostBinWords, () => false, CPST_ZONES),
   centrifuge: mkShape('centrifuge', CTF_DEF, CTF_PRESETS, CTF_TABS, centrifugeMesh, meshExtent(centrifugeMesh), centrifugeWords, () => false, CTF_ZONES),
@@ -28886,7 +28920,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.firehelmet = 'fire helmet firefighter helmet fireman hat fire fighter traditional helmet eagle front shield fire department brigade rescue';
+TAGS.butterchurn = 'butter churn dash churn wooden churn plunger churn dasher cream farmhouse dairy old fashioned primitive staves hoops';
+TAGS.firehelmet ='fire helmet firefighter helmet fireman hat fire fighter traditional helmet eagle front shield fire department brigade rescue';
 TAGS.compostbin ='compost bin compost heap composter wooden slatted bin garden allotment soil kitchen scraps organic waste gardening';
 TAGS.centrifuge ='centrifuge lab centrifuge clinical centrifuge benchtop rotor sample tubes test tubes laboratory science medical blood spin';
 TAGS.cabledrum ='cable drum cable reel cable spool wooden spool wire spool wooden reel electrical cable industrial construction site reel table';
@@ -29046,8 +29081,8 @@ const CATS = [
     ['hospitalbed', 'Hospital bed', 'live'], ['wheelchair', 'Wheelchair', 'live'], ['ivstand', 'IV drip stand', 'live'], ['firstaid', 'First-aid kit', 'live'], ['crutches', 'Crutches', 'live'], ['stethoscope', 'Stethoscope', 'live'], ['beamscale', 'Beam scale', 'live'], ['walker', 'Walking frame', 'live']] },
   { id: 'safety', grp: 'story', name: 'Fire & safety', note: 'A fire extinguisher, a fire hydrant, a fire bucket stand, a wet floor sign, a lifebuoy on its post, a hose reel cart, a fire axe and a firefighter\'s helmet.', props: [
     ['extinguisher', 'Fire extinguisher', 'live'], ['hydrant', 'Fire hydrant', 'live'], ['firebuckets', 'Fire buckets', 'live'], ['wetfloor', 'Wet floor sign', 'live'], ['lifebuoy', 'Lifebuoy', 'live'], ['hosereel', 'Hose reel cart', 'live'], ['fireaxe', 'Fire axe', 'live'], ['firehelmet', 'Fire helmet', 'live']] },
-  { id: 'farm', grp: 'story', name: 'Farm', note: 'Hay bales, milk churns, a water trough, a scarecrow, a five-bar field gate, a windmill and a silo.', props: [
-    ['haybale', 'Hay bales', 'live'], ['milkchurn', 'Milk churn', 'live'], ['trough', 'Water trough', 'live'], ['scarecrow', 'Scarecrow', 'live'], ['farmgate', 'Five-bar gate', 'live'], ['windmill', 'Windmill', 'live'], ['silo', 'Silo', 'live']] },
+  { id: 'farm', grp: 'story', name: 'Farm', note: 'Hay bales, milk churns, a water trough, a scarecrow, a five-bar field gate, a windmill, a silo and a wooden butter churn.', props: [
+    ['haybale', 'Hay bales', 'live'], ['milkchurn', 'Milk churn', 'live'], ['trough', 'Water trough', 'live'], ['scarecrow', 'Scarecrow', 'live'], ['farmgate', 'Five-bar gate', 'live'], ['windmill', 'Windmill', 'live'], ['silo', 'Silo', 'live'], ['butterchurn', 'Butter churn', 'live']] },
   { id: 'gym', grp: 'story', name: 'Gym', note: 'A half rack with a loaded barbell, an adjustable weight bench, a treadmill, an air rowing machine, a spin bike, battle ropes and a punching bag on its stand.', props: [
     ['squatrack', 'Squat rack + barbell', 'live'], ['weightbench', 'Weight bench', 'live'], ['treadmill', 'Treadmill', 'live'], ['rower', 'Rowing machine', 'live'], ['spinbike', 'Spin bike', 'live'], ['battleropes', 'Battle ropes', 'live'], ['punchingbag', 'Punching bag', 'live']] },
   { id: 'cafe', grp: 'story', name: 'Cafe', note: 'An espresso machine, a coffee grinder, a bistro table with bentwood chairs, a cake stand under a glass dome and an A-frame chalkboard.', props: [
