@@ -13700,6 +13700,31 @@ function axleStandMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// COAT STAND (REAL size, a Thonet-style bentwood coat stand 1.92 m: a turned pole with a hub and a finial, four
+// S-curved legs from the hub to curled toes on the floor, a bentwood umbrella ring where it meets the legs (its radius
+// read off the leg curve), curled hooks in two tiers, 8 or 6)
+const HCS_ZONES = 'Zones colours: yellow = the turned pole, green = the bentwood legs, purple = the umbrella ring, red = the hooks.';
+const HCS_DEF = { hooks: 8 };
+const HCS_PRESETS = [['Bentwood coat stand', {}], ['Coat stand, six hooks', { hooks: 6 }]];
+const HCS_TABS = [{ id: 'shape', name: 'Coat stand', rows: [{ k: 'hooks', l: 'Hooks', type: 'choice', opts: [[8, 'Eight'], [6, 'Six']] }] }];
+const coatStandWords = P => `A bentwood coat stand: a turned pole on four curved legs with an umbrella ring, ${+P.hooks === 6 ? 'six' : 'eight'} curled hooks at the top.`;
+function coatStandMesh(P) {
+  const parts = { label: [], foot: [], liquid: [], cap: [] }, V2 = (a, b) => new THREE.Vector2(a, b), V = (x, y, z) => new THREE.Vector3(x, y, z);
+  parts.label.push(new THREE.LatheGeometry([[0, 0.68], [0.026, 0.68], [0.034, 0.72], [0.03, 0.8], [0.022, 0.9], [0.019, 1.5], [0.021, 1.55], [0.019, 1.6], [0.022, 1.78], [0.03, 1.82], [0.034, 1.86], [0.026, 1.9], [0.012, 1.915], [0, 1.92]].map(q => V2(...q)), 32));
+  // the legs: one curve in the (radial, y) plane, turned to four angles; the toe's underside 0.5 mm into the floor
+  const leg = new THREE.CatmullRomCurve3([[0.012, 0.74, 0], [0.07, 0.6, 0], [0.15, 0.4, 0], [0.24, 0.18, 0], [0.3, 0.045, 0], [0.335, 0.0115, 0], [0.365, 0.022, 0]].map(q => V(...q)));
+  for (let k = 0; k < 4; k++) parts.foot.push(new THREE.TubeGeometry(leg, 80, 0.012, 12, false).rotateY(Math.PI / 4 + k * Math.PI / 2), new THREE.SphereGeometry(0.012, 12, 8).translate(0.365, 0.022, 0).rotateY(Math.PI / 4 + k * Math.PI / 2));
+  // the umbrella ring at y 0.42, its radius where the legs actually pass that height
+  const yr = 0.42, sp = leg.getSpacedPoints(400); let rr = 0.15; for (let i = 1; i < sp.length; i++) if ((sp[i - 1].y - yr) * (sp[i].y - yr) <= 0) { const t = (yr - sp[i - 1].y) / (sp[i].y - sp[i - 1].y); rr = sp[i - 1].x + t * (sp[i].x - sp[i - 1].x); break; }
+  parts.liquid.push(new THREE.TorusGeometry(rr, 0.009, 10, 128).rotateX(Math.PI / 2).translate(0, yr, 0));
+  // the hooks: a curl in the (radial, y) plane from inside the pole, its tip capped; big ones on top, small ones below
+  const hk = new THREE.CatmullRomCurve3([[0.008, 0, 0], [0.06, 0.012, 0], [0.11, 0.05, 0], [0.135, 0.1, 0], [0.13, 0.135, 0], [0.11, 0.142, 0]].map(q => V(...q)));
+  const n = +P.hooks === 6 ? 3 : 4;
+  for (const [y, s, off] of [[1.74, 1, 0], [1.62, 0.75, Math.PI / n]]) for (let k = 0; k < n; k++) { const a = off + 2 * Math.PI * k / n;
+    parts.cap.push(new THREE.TubeGeometry(hk, 48, 0.0075, 10, false).scale(s, s, s).rotateY(a).translate(0, y, 0), new THREE.SphereGeometry(0.0075 * s, 10, 8).translate(0.11 * s, 0.142 * s, 0).rotateY(a).translate(0, y, 0)); }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26717,7 +26742,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  axlestands: mkShape('axle stands', AXS_DEF, AXS_PRESETS, AXS_TABS, axleStandMesh, meshExtent(axleStandMesh), axleStandWords, () => false, AXS_ZONES),
+  coatstand: mkShape('coat stand', HCS_DEF, HCS_PRESETS, HCS_TABS, coatStandMesh, meshExtent(coatStandMesh), coatStandWords, () => false, HCS_ZONES),
+  axlestands: mkShape('axle stands',AXS_DEF, AXS_PRESETS, AXS_TABS, axleStandMesh, meshExtent(axleStandMesh), axleStandWords, () => false, AXS_ZONES),
   handcar: mkShape('railway handcar',HDC_DEF, HDC_PRESETS, HDC_TABS, handcarMesh, meshExtent(handcarMesh), handcarWords, () => false, HDC_ZONES),
   enginehoist: mkShape('engine hoist',EHO_DEF, EHO_PRESETS, EHO_TABS, engineHoistMesh, meshExtent(engineHoistMesh), engineHoistWords, () => false, EHO_ZONES),
   megaphone: mkShape('megaphone',MGP_DEF, MGP_PRESETS, MGP_TABS, megaphoneMesh, meshExtent(megaphoneMesh), megaphoneWords, () => false, MGP_ZONES),
@@ -27378,6 +27404,7 @@ TAGS.megaphone = 'megaphone director megaphone bullhorn cone horn hollywood film
 TAGS.enginehoist = 'engine hoist shop crane engine crane cherry picker hydraulic lift garage workshop chain hook';
 TAGS.handcar = 'handcar hand car pump trolley railway handcar draisine rail cart old west railroad track';
 TAGS.axlestands = 'axle stands jack stands car stands ratchet stand garage workshop lifting support';
+TAGS.coatstand = 'coat stand hat stand coat rack hall stand bentwood thonet hooks umbrella stand lobby hallway';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -27553,8 +27580,8 @@ const CATS = [
     ['highstriker', 'High striker', 'live'], ['circustub', 'Circus tub', 'live'], ['unicycle', 'Unicycle', 'live'], ['juggling', 'Juggling', 'live'], ['strongbell', 'Strongman barbell', 'live'], ['ferriswheel', 'Ferris wheel', 'live'], ['carousel', 'Carousel', 'live']] },
   { id: 'winter', grp: 'story', name: 'Winter sports', note: 'A sled, skis and poles, ice skates, a snowboard, a snow shovel, an igloo and a curling stone.', props: [
     ['sled', 'Sled', 'live'], ['skis', 'Skis', 'live'], ['skates', 'Ice skates', 'live'], ['snowboard', 'Snowboard', 'live'], ['shovel', 'Snow shovel', 'live'], ['igloo', 'Igloo', 'live'], ['curlingstone', 'Curling stone', 'live']] },
-  { id: 'hotel', grp: 'story', name: 'Hotel', note: 'A bellhop luggage cart, a desk bell, a room service trolley, a luggage rack, a safe and a champagne ice bucket.', props: [
-    ['luggagecart', 'Luggage cart', 'live'], ['deskbell', 'Desk bell', 'live'], ['roomservice', 'Room service trolley', 'live'], ['luggagerack', 'Luggage rack', 'live'], ['safe', 'Safe', 'live'], ['icebucket', 'Ice bucket', 'live']] },
+  { id: 'hotel', grp: 'story', name: 'Hotel', note: 'A bellhop luggage cart, a desk bell, a room service trolley, a luggage rack, a safe, a champagne ice bucket and a bentwood coat stand.', props: [
+    ['luggagecart', 'Luggage cart', 'live'], ['deskbell', 'Desk bell', 'live'], ['roomservice', 'Room service trolley', 'live'], ['luggagerack', 'Luggage rack', 'live'], ['safe', 'Safe', 'live'], ['icebucket', 'Ice bucket', 'live'], ['coatstand', 'Coat stand', 'live']] },
   { id: 'garage', grp: 'story', name: 'Garage', note: 'A roll cab tool chest, a trolley jack, car tyres, a creeper, a jerrycan, a car battery, an engine hoist and axle stands.', props: [
     ['rollcab', 'Tool chest', 'live'], ['trolleyjack', 'Trolley jack', 'live'], ['tyrestack', 'Tyres', 'live'], ['creeper', 'Creeper', 'live'], ['jerrycan', 'Jerrycan', 'live'], ['carbattery', 'Car battery', 'live'], ['enginehoist', 'Engine hoist', 'live'], ['axlestands', 'Axle stands', 'live']] },
   { id: 'library', grp: 'story', name: 'Library', note: 'A card catalog, a book trolley, library steps, a book return box, a green library lamp and a newspaper rack.', props: [
