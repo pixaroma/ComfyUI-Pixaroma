@@ -14880,9 +14880,10 @@ function washboardMesh(P) {
   for (let i = 0; i < sp.count; i++) sp.setZ(i, 0.003 * Math.sin(2 * Math.PI * (sp.getY(i) - 0.069) / 0.01));
   sheet.computeVertexNormals(); wb.glass.push(sheet);
   // in the tub: leant back th; the legs rest on their back edge 1.5 mm into the floor (4 mm up) and the stiles' outer edges
-  // (x 0.155) on the rim's inner lip (r 0.298 at y 0.3): a flat board meets a round rim at its widest point first
+  // (x 0.155) on the rim's inner lip (r 0.298 at y 0.3): a flat board meets a round rim at its widest point first. The
+  // -0.0019 sets it 0.3 mm into the lip: the stiles' 3 mm rounded edge stood 1.9 mm off it with +0.0005 (r139, wsb_rim.mjs)
   const th = tub ? 0.38 : 0, yl = tub ? 0.004 - 0.0015 + 0.01 * Math.sin(th) : 0, hcon = (0.3 - yl + 0.01 * Math.sin(th)) / Math.cos(th);
-  const zl = tub ? -Math.sqrt(0.298 * 0.298 - 0.155 * 0.155) + 0.0005 + hcon * Math.sin(th) + 0.01 * Math.cos(th) : 0;
+  const zl = tub ? -Math.sqrt(0.298 * 0.298 - 0.155 * 0.155) - 0.0019 + hcon * Math.sin(th) + 0.01 * Math.cos(th) : 0;
   for (const z in wb) for (const geo of wb[z]) parts[z].push(geo.rotateX(-th).translate(0, yl, zl));
   if (tub) {   // the tub (lathe as the flower bucket's: bottom, the outside over two ribs to the rolled rim, the 2 mm wall, the floor 4 mm up)
     const Hb = 0.3, rb = 0.25, rt = 0.3, R = y => rb + (rt - rb) * y / Hb, prof = [V2(0.0005, 0), V2(rb - 0.003, 0), V2(rb, 0.003)];
