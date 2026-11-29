@@ -14916,7 +14916,8 @@ function campStoveMesh(P) {
   // the case, the lid standing at the back and the wind panels 1 mm into the lid's front: all 1 mm into the case top and
   // inside its flat part (the 8 mm rounded edge would leave a gap under them)
   parts.cap.push(sfBox(0.56, yt, 0.3, 0, 0, 0, 'cap', 0.008).geometry, sfBox(0.56, 0.3, 0.012, 0, yt - 0.001, -0.136, 'cap', 0.004).geometry);
-  for (const s of [-1, 1]) parts.cap.push(sfBox(0.012, 0.28, 0.282, s * 0.266, yt - 0.001, 0.01, 'cap', 0.003).geometry);
+  // (the panels run z -0.131..0.141: 0.282 long they reached 0.151, over the rounded edge and 1 mm past the front, r139, camp_panels.mjs)
+  for (const s of [-1, 1]) parts.cap.push(sfBox(0.012, 0.28, 0.272, s * 0.266, yt - 0.001, 0.005, 'cap', 0.003).geometry);
   // the burners (1 mm into the case top) with their caps; the grate: legs at its corners, two rods along x, nine across
   for (const x of [-0.13, 0.13]) parts.foot.push(new THREE.CylinderGeometry(0.05, 0.055, 0.02, 28).translate(x, yt + 0.009, 0.02), new THREE.CylinderGeometry(0.035, 0.035, 0.006, 24).translate(x, yt + 0.021, 0.02));
   for (const x of [-0.25, 0.25]) for (const z of [-0.11, 0.11]) parts.foot.push(new THREE.CylinderGeometry(0.003, 0.003, yg - yt + 0.002, 8).translate(x, (yg + yt) / 2, z));
