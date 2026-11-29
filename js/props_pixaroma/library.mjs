@@ -13887,7 +13887,9 @@ function shapeSorterMesh(P) {
   const c = drum ? 0.035 : 0.037, addHole = (pts, x, y) => { const p = new THREE.Path(); p.moveTo(pts[0][0] + x, pts[0][1] + y); for (const q of pts.slice(1)) p.lineTo(q[0] + x, q[1] + y); p.lineTo(pts[0][0] + x, pts[0][1] + y); lid.holes.push(p); };
   { const p = new THREE.Path(); p.absarc(-c, c, 0.0215, 0, Math.PI * 2, true); lid.holes.push(p); }
   addHole(poly(4, 0.019 * Math.SQRT2, undefined, Math.PI / 4), c, c); addHole(poly(3, 0.0266), -c, -c); addHole(poly(5, 0.024, 0.011), c, -c);
-  parts.label.push(new THREE.ExtrudeGeometry(lid, { depth: H - y0, bevelEnabled: false, curveSegments: 48 }).rotateX(-Math.PI / 2).translate(0, y0, 0));
+  // an extrude is flat-shaded (the drum's rim showed 96 bands): tpSmooth welds it and creases at 40 deg, so the round
+  // rim and the circle hole go smooth while the lid's top edge and every polygon corner stay sharp
+  parts.label.push(tpSmooth(new THREE.ExtrudeGeometry(lid, { depth: H - y0, bevelEnabled: false, curveSegments: 48 })).rotateX(-Math.PI / 2).translate(0, y0, 0));
   // the box under it: a floor and walls 1 mm into both
   if (drum) parts.cap.push(new THREE.CylinderGeometry(0.09, 0.09, 0.01, 64).translate(0, 0.005, 0), new THREE.LatheGeometry([[0.08, 0.009], [0.09, 0.009], [0.09, y0 + 0.001], [0.08, y0 + 0.001], [0.08, 0.009]].map(([r, y]) => new THREE.Vector2(r, y)), 64));
   else { parts.cap.push(sfBox(0.15, 0.01, 0.15, 0, 0, 0, 'cap', 0.002).geometry); for (const s of [-1, 1]) parts.cap.push(sfBox(0.15, 0.13, 0.01, 0, 0.009, s * 0.07, 'cap', 0.002).geometry, sfBox(0.01, 0.13, 0.132, s * 0.07, 0.009, 0, 'cap', 0.002).geometry); }
