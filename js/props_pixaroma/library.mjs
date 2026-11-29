@@ -14999,6 +14999,47 @@ function cableDrumMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// CENTRIFUGE (REAL size, a benchtop clinical centrifuge 0.32 m across and 0.26 m tall: a round body turned as one lathe with
+// the rotor chamber sunk 0.13 m into its top, a control box on the front with a timer knob, a speed knob and a power
+// switch, four rubber feet; the lid hinged at the back, tipped open or closed; a fixed-angle rotor on its spindle holding
+// six 15 ml tubes at 45 deg, their capped tops leaning in toward the middle, or empty with the hole rims showing)
+const CTF_ZONES = 'Zones colours: red = the centrifuge body and its control box, yellow = the lid, green = the knobs, switch, lid latch and rubber feet, purple = the rotor, blue = the sample tubes.';
+const CTF_DEF = { lid: 'open', tubes: 'yes' };
+const CTF_PRESETS = [['Centrifuge, lid open', {}], ['Centrifuge, closed', { lid: 'closed' }], ['Centrifuge, open, empty', { tubes: 'no' }]];
+const CTF_TABS = [{ id: 'shape', name: 'Centrifuge', rows: [{ k: 'lid', l: 'Lid', type: 'choice', opts: [['open', 'Open'], ['closed', 'Closed']] }, { k: 'tubes', l: 'Tubes', type: 'choice', opts: [['yes', 'Six in the rotor'], ['no', 'None']] }] }];
+const centrifugeWords = P => `A benchtop laboratory centrifuge: a round body ${P.lid === 'closed' ? 'with its lid closed' : `with its lid tipped open on its hinge, showing the angled rotor in the chamber${P.tubes === 'no' ? ', empty' : ' holding six capped sample tubes'}`}, a timer knob and a speed knob on the control box at the front.`;
+function centrifugeMesh(P) {
+  const parts = { cap: [], glass: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), V2 = (x, y) => new THREE.Vector2(x, y);
+  const H = 0.25, yb = 0.0075, yc = 0.12, open = P.lid !== 'closed', along = (geo, c, d) => geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d)).translate(c.x, c.y, c.z);
+  // the body: out along the bottom, up the slightly tapered side, over the rim, down the chamber wall to its floor
+  // (counter-clockwise); smoothed with the seam welded (a lathe is indexed: toNonIndexed first). 0.5 mm into the feet
+  parts.cap.push(tpSmooth(new THREE.LatheGeometry([V2(0.0005, yb), V2(0.154, yb), V2(0.16, yb + 0.006), V2(0.158, H - 0.012), V2(0.152, H - 0.001), V2(0.146, H), V2(0.138, H), V2(0.133, H - 0.005), V2(0.132, yc + 0.006), V2(0.126, yc), V2(0.0005, yc)], 72).toNonIndexed()));
+  for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2; parts.foot.push(new THREE.CylinderGeometry(0.015, 0.015, 0.008, 16).translate(0.12 * Math.cos(a), 0.004, 0.12 * Math.sin(a))); }
+  // the control box, its back 5 mm or more inside the round body; two knobs (a skirt, a grip, a pointer) and a rocker switch
+  parts.cap.push(sfBox(0.17, 0.08, 0.07, 0, 0.03, 0.165, 'cap', 0.008).geometry);
+  for (const x of [-0.045, 0.045]) parts.foot.push(new THREE.CylinderGeometry(0.02, 0.02, 0.006, 24).rotateX(Math.PI / 2).translate(x, 0.075, 0.2015), new THREE.CylinderGeometry(0.015, 0.015, 0.016, 24).rotateX(Math.PI / 2).translate(x, 0.075, 0.2125), new THREE.BoxGeometry(0.003, 0.011, 0.002).translate(x, 0.0815, 0.2205));
+  parts.foot.push(sfBox(0.022, 0.014, 0.01, 0, 0.035, 0.2035, 'foot', 0.002).geometry);
+  // the hinge at the back: two blocks on the body with their knuckles; the lid's knuckle between them on the same axis
+  const yh = H + 0.006, zh = -0.162;
+  for (const s of [-1, 1]) parts.cap.push(sfBox(0.025, 0.03, 0.024, s * 0.05, H - 0.025, -0.156, 'cap', 0.003).geometry, new THREE.CylinderGeometry(0.007, 0.007, 0.025, 14).rotateZ(Math.PI / 2).translate(s * 0.05, yh, zh));
+  // the lid: a disc with a rounded edge on the rim, the latch tab at its front, the leaf and knuckle at its back; open =
+  // turned 100 deg back about the hinge axis
+  const lid = [new THREE.LatheGeometry([V2(0.0005, 0), V2(0.15, 0), V2(0.154, 0.004), V2(0.154, 0.011), V2(0.15, 0.015), V2(0.0005, 0.015)], 72).translate(0, H - 0.0005, 0), sfBox(0.07, 0.006, 0.014, 0, H + 0.004, -0.155, 'label', 0.001).geometry, new THREE.CylinderGeometry(0.007, 0.007, 0.07, 14).rotateZ(Math.PI / 2).translate(0, yh, zh)];
+  const latch = sfBox(0.04, 0.01, 0.03, 0, H + 0.0135, 0.156, 'foot', 0.003).geometry, hinge = gm => open ? gm.translate(0, -yh, -zh).rotateX(-100 * Math.PI / 180).translate(0, yh, zh) : gm;
+  for (const gm of lid) parts.label.push(hinge(gm)); parts.foot.push(hinge(latch));
+  // the rotor on its spindle (bottom 15 mm over the chamber floor): a lathe, wide at the bottom, its 51 deg side rising to a
+  // flat top 70 mm across with a hex nut; six holes 50 mm out at 45 deg (at 45 mm out the caps would overlap by 1 mm)
+  const y0 = yc + 0.015, yt = y0 + 0.075;
+  parts.liquid.push(new THREE.CylinderGeometry(0.015, 0.015, 0.016, 20).translate(0, yc + 0.0075, 0), tpSmooth(new THREE.LatheGeometry([V2(0.0005, 0), V2(0.115, 0), V2(0.118, 0.003), V2(0.118, 0.015), V2(0.07, 0.075), V2(0.0005, 0.075)], 64).toNonIndexed()).translate(0, y0, 0), new THREE.CylinderGeometry(0.014, 0.014, 0.012, 6).translate(0, yt + 0.0055, 0));
+  for (let k = 0; k < 6; k++) { const a = (k + 0.5) * Math.PI / 3, e = V(Math.cos(a), 0, Math.sin(a)), c = V(0.05 * e.x, yt, 0.05 * e.z), t = V(-e.x, 1, -e.z).normalize();
+    if (P.tubes !== 'no') {   // the tube's top 30 mm out of its hole (5 mm in), the screw cap over its end; the caps' top edge 2.9 mm under the closed lid
+      parts.glass.push(along(new THREE.CylinderGeometry(0.0085, 0.0085, 0.035, 18), c.clone().addScaledVector(t, 0.0125), t), along(new THREE.CylinderGeometry(0.0105, 0.0105, 0.013, 18), c.clone().addScaledVector(t, 0.0355), t));
+    } else   // the hole's rim: the 17 mm hole cut at 45 deg is an ellipse on the flat top, 24 x 17 mm
+      parts.liquid.push(new THREE.TorusGeometry(0.0095, 0.0012, 8, 24).rotateX(Math.PI / 2).scale(Math.SQRT2, 1, 1).rotateY(-a).translate(c.x, yt + 0.0002, c.z));
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -28031,6 +28072,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  centrifuge: mkShape('centrifuge', CTF_DEF, CTF_PRESETS, CTF_TABS, centrifugeMesh, meshExtent(centrifugeMesh), centrifugeWords, () => false, CTF_ZONES),
   cabledrum: mkShape('cable drum', CBD_DEF, CBD_PRESETS, CBD_TABS, cableDrumMesh, meshExtent(cableDrumMesh), cableDrumWords, () => false, CBD_ZONES),
   campstove: mkShape('camp stove', CPS_DEF, CPS_PRESETS, CPS_TABS, campStoveMesh, meshExtent(campStoveMesh), campStoveWords, () => false, CPS_ZONES),
   washboard: mkShape('washboard', WSB_DEF, WSB_PRESETS, WSB_TABS, washboardMesh, meshExtent(washboardMesh), washboardWords, () => false, WSB_ZONES),
@@ -28746,7 +28788,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.cabledrum = 'cable drum cable reel cable spool wooden spool wire spool wooden reel electrical cable industrial construction site reel table';
+TAGS.centrifuge = 'centrifuge lab centrifuge clinical centrifuge benchtop rotor sample tubes test tubes laboratory science medical blood spin';
+TAGS.cabledrum ='cable drum cable reel cable spool wooden spool wire spool wooden reel electrical cable industrial construction site reel table';
 TAGS.campstove ='camp stove camping stove two burner stove gas stove fuel tank pump pot camping cooking outdoor';
 TAGS.washboard ='washboard washtub wash tub laundry old fashioned galvanized tub soap suds scrubbing board vintage laundry';
 TAGS.divinghelmet ='diving helmet deep sea diver brass helmet copper helmet hard hat diver vintage diving nautical underwater porthole windows';
@@ -28888,8 +28931,8 @@ const CATS = [
     ['xmastree', 'Christmas tree', 'live'], ['snowman', 'Snowman', 'live'], ['pumpkin', 'Pumpkin', 'live'], ['skull', 'Skull', 'live'], ['wreath', 'Wreath', 'live'], ['easter', 'Easter basket', 'live'], ['candycane', 'Candy cane', 'live'], ['baubles', 'Baubles', 'live'], ['gingerbread', 'Gingerbread house', 'live']] },
   { id: 'boats', grp: 'story', name: 'Boats & nautical', note: 'Rowing boat, canoe and kayak on trestles, sailing dinghy, submarine, life ring, anchor, ship wheel, a lighthouse and a brass diving helmet at real sizes.', props: [
     ['boat', 'Boat', 'live'], ['sailboat', 'Sailing dinghy', 'live'], ['submarine', 'Submarine', 'live'], ['lifering', 'Life ring', 'live'], ['anchor', 'Anchor', 'live'], ['shipwheel', 'Ship wheel', 'live'], ['lighthouse', 'Lighthouse', 'live'], ['divinghelmet', 'Diving helmet', 'live']] },
-  { id: 'lab', grp: 'story', name: 'Science lab', note: 'A microscope, test tubes in a rack, flasks and a beaker, a Bunsen burner under a tripod, a brass armillary sphere and a retort stand.', props: [
-    ['microscope', 'Microscope', 'live'], ['testtubes', 'Test tubes', 'live'], ['flasks', 'Lab glassware', 'live'], ['bunsen', 'Bunsen burner', 'live'], ['armillary', 'Armillary sphere', 'live'], ['brain', 'Brain', 'live'], ['retortstand', 'Retort stand', 'live']] },
+  { id: 'lab', grp: 'story', name: 'Science lab', note: 'A microscope, test tubes in a rack, flasks and a beaker, a Bunsen burner under a tripod, a brass armillary sphere, a retort stand and a benchtop centrifuge.', props: [
+    ['microscope', 'Microscope', 'live'], ['testtubes', 'Test tubes', 'live'], ['flasks', 'Lab glassware', 'live'], ['bunsen', 'Bunsen burner', 'live'], ['armillary', 'Armillary sphere', 'live'], ['brain', 'Brain', 'live'], ['retortstand', 'Retort stand', 'live'], ['centrifuge', 'Centrifuge', 'live']] },
   { id: 'games', grp: 'story', name: 'Games', note: 'A Staunton chess set, an 8-ft pool table, a regulation dartboard with darts, cards with poker chips, and dice.', props: [
     ['chess', 'Chess set', 'live'], ['pooltable', 'Pool table', 'live'], ['dartboard', 'Dartboard', 'live'], ['bowling', 'Bowling', 'live'], ['cards', 'Cards & chips', 'live'], ['dice', 'Dice', 'live'], ['puzzle', 'Puzzle pieces', 'live'], ['arcade', 'Arcade cabinet', 'live'], ['dominoes', 'Dominoes', 'live'], ['puzzlecube', 'Puzzle cube', 'live'], ['roulette', 'Roulette wheel', 'live']] },
   { id: 'art', grp: 'story', name: 'Art studio', note: 'An A-frame easel with a stretched canvas, a palette with paint, a jar of brushes, oil paint tubes, a wooden drawing manikin, a rack of canvases and a drafting table.', props: [
