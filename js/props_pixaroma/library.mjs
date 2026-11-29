@@ -15227,10 +15227,11 @@ function pullDuckMesh(P) {
     const wg = new THREE.Shape(); wg.moveTo(-0.048 * s, 0.07 * s); wg.quadraticCurveTo(-0.03 * s, 0.1 * s, 0.018 * s, 0.085 * s); wg.quadraticCurveTo(0.005 * s, 0.058 * s, -0.048 * s, 0.07 * s);
     for (const sz of [-1, 1]) parts.glass.push(X(new THREE.ExtrudeGeometry(wg, { depth: 0.004 * s, bevelEnabled: true, bevelThickness: 0.002 * s, bevelSize: 0.002 * s, bevelSegments: 2, curveSegments: 10 }).translate(0, 0, sz > 0 ? T / 2 - 0.001 : -T / 2 + 0.001 - 0.004 * s)));
     parts.foot.push(X(new THREE.CylinderGeometry(0.005 * s, 0.005 * s, T + 0.004 * s, 12).rotateX(Math.PI / 2).translate(0.85 * 0.055 * s, 0.135 * s, 0)));
-    // the wheels (radius 30 mm x s, 2 mm off the body), their hub caps, the axles through the body
+    // the wheels (radius 30 mm x s, 2 mm off the body), their hub caps (green with the axles, as PLD_ZONES says: they were
+    // pushed with the wheels and showed red, r143), the axles through the body
     const rw = 0.03 * s, zw = T / 2 + 0.002 + 0.006 * s;
     for (const xa of [-0.04 * s, 0.036 * s]) { parts.foot.push(X(new THREE.CylinderGeometry(0.004 * s, 0.004 * s, 2 * zw + 0.016 * s, 10).rotateX(Math.PI / 2).translate(xa, rw, 0)));
-      for (const sz of [-1, 1]) parts.cap.push(X(new THREE.CylinderGeometry(rw, rw, 0.012 * s, 32).rotateX(Math.PI / 2).translate(xa, rw, sz * zw)), X(new THREE.CylinderGeometry(0.008 * s, 0.008 * s, 0.004 * s, 14).rotateX(Math.PI / 2).translate(xa, rw, sz * (zw + 0.007 * s)))); }
+      for (const sz of [-1, 1]) { parts.cap.push(X(new THREE.CylinderGeometry(rw, rw, 0.012 * s, 32).rotateX(Math.PI / 2).translate(xa, rw, sz * zw))); parts.foot.push(X(new THREE.CylinderGeometry(0.008 * s, 0.008 * s, 0.004 * s, 14).rotateX(Math.PI / 2).translate(xa, rw, sz * (zw + 0.007 * s)))); } }
     return { eye: V(x0 + 0.85 * 0.074 * s, 0.055 * s, 0), tail: V(x0 - 0.85 * 0.07 * s, 0.06 * s, 0) }; };
   const m = duck(1, 0);
   // the pull cord from a screw eye at the chest, down to the floor and out 0.25 m in front to a 24 mm bead lying there
