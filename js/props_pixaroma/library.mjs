@@ -5165,8 +5165,10 @@ function cakeSliceMesh(P) {
         add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([swV(x, ty + 0.0185, z), swV(x + 0.003, ty + 0.028, z), swV(x + 0.011, ty + 0.036, z + 0.002)]), 16, 0.0011, 6, false), 'label')); } } }
   for (const [zone, geos] of Object.entries(stripes)) add(tagMesh(tcMerge(geos), zone));
   const bb = new THREE.Box3().setFromObject(s, true), c = bb.getCenter(new THREE.Vector3()); s.position.set(-c.x, 0, -c.z); g.add(s);
-  if (P.plate === 'yes') { g.add(plateMesh({ kind: 'dinner', dia: 0.21, stack: 1 })); s.position.y = 0.0098; }
-  if (P.fork === 'yes') { const fk = cutleryMesh({ kind: 'fork', len: 0.16 }); fk.rotation.y = -Math.PI / 2 + 0.12; fk.position.set(P.plate === 'yes' ? 0.133 : 0.085, 0, 0.005); g.add(fk); }
+  // the borrowed plate (blue) and fork (yellow) are re-zoned green, as the zones text says (review: blue merged with the sponge)
+  const green = o => { o.traverse(m => { if (m.isMesh) m.userData.zone = 'foot'; }); return o; };
+  if (P.plate === 'yes') { g.add(green(plateMesh({ kind: 'dinner', dia: 0.21, stack: 1 }))); s.position.y = 0.0098; }
+  if (P.fork === 'yes') { const fk = green(cutleryMesh({ kind: 'fork', len: 0.16 })); fk.rotation.y = -Math.PI / 2 + 0.12; fk.position.set(P.plate === 'yes' ? 0.133 : 0.085, 0, 0.005); g.add(fk); }
   return centreGroup(new THREE.Group().add(g));
 }
 // ---- PIZZA SLICE (the slice's own frame: the tip at the origin, the bisector along +x, a point = rho (cos th, sin th))
@@ -5355,7 +5357,7 @@ function pancakesMesh(P) {
   if (P.top === 'syrup' || P.top === 'butter') { const b = sfBox(0.026, 0.008, 0.022, 0, 0, 0, 'label', 0.0025); b.rotation.y = 0.5; b.position.set(c.dx + 0.004, top(0, 0) + (syrup ? 0.0012 : 0) - 0.0006, c.dz - 0.003); add(b); }
   if (P.top === 'berries') { const br = rng(77), placed = []; for (let t = 0; t < 200 && placed.length < 9; t++) { const r = Math.sqrt(br()) * 0.5 * c.R, th = br() * 6.283, x = r * Math.cos(th), z = r * Math.sin(th); if (placed.some(([qx, qz]) => Math.hypot(qx - x, qz - z) < 0.0125)) continue; placed.push([x, z]);
       add(nyEll(0.0058, 0.0052, 0.0058, c.dx + x, top(r, th) + 0.0058, c.dz + z, 'label', 20, 14)); } }
-  g.add(st); if (P.plate === 'yes') { g.add(plateMesh({ kind: 'dinner', dia: 0.26, stack: 1 })); st.position.y = 0.0097; }
+  g.add(st); if (P.plate === 'yes') { const pl = plateMesh({ kind: 'dinner', dia: 0.26, stack: 1 }); pl.traverse(m => { if (m.isMesh) m.userData.zone = 'foot'; }); g.add(pl); st.position.y = 0.0097; }
   return centreGroup(new THREE.Group().add(g));
 }
 // ---- CHESS PIECES (gmPiece from the chess set; white = label, black = liquid)
