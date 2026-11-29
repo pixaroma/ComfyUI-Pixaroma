@@ -14835,7 +14835,7 @@ function divingHelmetMesh(P) {
   for (let i = 0; i < bpp.count; i++) bpp.setZ(i, bpp.getZ(i) * sq(bpp.getY(i)));
   parts.label.push(tpSmooth(bpl.toNonIndexed()).translate(0, y0, 0), new THREE.TorusGeometry(0.232, 0.008, 8, 64).rotateX(Math.PI / 2).scale(1, 1, sq(0.01)).translate(0, y0 + 0.01, 0));
   for (let k = 0; k < 12; k++) { const a = (k + 0.5) * Math.PI / 6, x = 0.215 * Math.cos(a), z = 0.215 * sq(0.036) * Math.sin(a);
-    parts.label.push(new THREE.CylinderGeometry(0.008, 0.008, 0.024, 10).translate(x, y0 + 0.036, z), new THREE.BoxGeometry(0.026, 0.006, 0.006).rotateY(-a).translate(x, y0 + 0.05, z)); }
+    parts.label.push(new THREE.CylinderGeometry(0.008, 0.008, 0.024, 10).translate(x, y0 + 0.036, z), new THREE.BoxGeometry(0.026, 0.006, 0.006).rotateY(-a + Math.PI / 2).translate(x, y0 + 0.05, z)); }
   // the neck ring and the bonnet (a smooth lathe from the neck up over the dome), 1 mm into the breastplate's top
   parts.label.push(new THREE.TorusGeometry(0.13, 0.012, 10, 48).rotateX(Math.PI / 2).translate(0, y0 + 0.157, 0));
   const dome = new THREE.SplineCurve([V2(0.128, 0.154), V2(0.15, 0.19), V2(0.165, 0.26), V2(0.162, 0.33), V2(0.135, 0.4), V2(0.075, 0.45), V2(0.0005, 0.465)]).getPoints(40);
