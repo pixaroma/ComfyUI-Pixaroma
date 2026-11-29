@@ -13898,6 +13898,35 @@ function shapeSorterMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// GEM TRAY (REAL size, a jeweller's 200 x 150 mm black tray: twelve padded wells behind dividers, each holding one loose
+// cut stone 5-14 mm long lying on its side; the stones are the Cut gem prop's own faceting (GEM_PRESETS), built at
+// its scale (its girdle has a 2 mm floor) and shrunk to the real size)
+const GTR_ZONES = 'Zones colours: red = the tray and its dividers, yellow = the pads, blue = the gems.';
+const GTR_DEF = { stones: 'mixed' };
+const GTR_PRESETS = [['Gem tray, mixed cuts', {}], ['Gem tray, graded diamonds', { stones: 'diamonds' }]];
+const GTR_TABS = [{ id: 'shape', name: 'Gem tray', rows: [{ k: 'stones', l: 'Stones', type: 'choice', opts: [['mixed', 'Mixed cuts'], ['diamonds', 'Graded diamonds']] }] }];
+const gemTrayWords = P => `A jeweller's black gem tray with twelve padded wells, each holding one loose cut gemstone lying on its side: ${P.stones === 'diamonds' ? 'round brilliant diamonds graded from large to small' : 'a mix of round, oval, cushion, princess, emerald, Asscher, baguette, pear, marquise and heart cuts'}.`;
+function gemTrayMesh(P) {
+  const parts = { cap: [], label: [], glass: [] };
+  parts.cap.push(sfBox(0.2, 0.006, 0.15, 0, 0, 0, 'cap', 0.002).geometry);   // the base, then the rim walls and the dividers 1 mm into it
+  for (const s of [-1, 1]) parts.cap.push(sfBox(0.2, 0.017, 0.006, 0, 0.005, s * 0.072, 'cap', 0.0015).geometry, sfBox(0.006, 0.017, 0.139, s * 0.097, 0.005, 0, 'cap', 0.0015).geometry);
+  for (const x of [-0.04775, 0, 0.04775]) parts.cap.push(sfBox(0.003, 0.013, 0.139, x, 0.005, 0, 'cap', 0.001).geometry);
+  for (const z of [-0.0235, 0.0235]) parts.cap.push(sfBox(0.189, 0.013, 0.003, 0, 0.005, z, 'cap', 0.001).geometry);
+  // [GEM_PRESETS index, length in mm] per well, row by row
+  const list = P.stones === 'diamonds' ? [14, 13, 12, 11, 10, 9, 8, 7, 6.5, 6, 5.5, 5].map(mm => [0, mm]) : [[0, 10], [2, 12], [3, 10], [4, 9], [5, 12], [6, 9], [7, 12], [8, 12], [9, 14], [10, 10], [0, 7], [2, 9]];
+  const ang = [0.3, -0.5, 0.8, 0.1, -0.2, 0.6, -0.7, 0.4, 0.2, -0.4, 0.9, -0.1];
+  list.forEach(([pi, mm], k) => {
+    const cx = -0.0716 + (k % 4) * 0.04775, cz = -0.047 + Math.floor(k / 4) * 0.047;
+    parts.label.push(sfBox(0.038, 0.006, 0.038, cx, 0.0055, cz, 'label', 0.002).geometry);   // the pad, 0.5 mm into the base
+    const Q = { ...GEM_DEF, ...GEM_PRESETS[pi][1] }, B = Q.size / 2, A = Q.cut === 'round' ? B : B * Q.ratio, gh = Math.max(0.002, Q.girdle * B), pd = gh + Q.pavilion * 2 * B;
+    // lying on its side as the Cut gem does: on its pavilion, the line from the culet to the girdle flat on the pad
+    const geo = facetGeo(Q.cut === 'emerald' ? stepFaces(A, B, Q) : brilliantFaces(GEM_OUT[Q.cut] || GEM_OUT.round, A, B, Q)).rotateX(Math.atan2(pd - gh, B));
+    const k2 = mm / 1000 / (2 * Math.max(A, B)); geo.scale(k2, k2, k2).rotateY(ang[k]); geo.computeBoundingBox(); const bb = geo.boundingBox;
+    parts.glass.push(geo.translate(cx - (bb.min.x + bb.max.x) / 2, 0.0113 - bb.min.y, cz - (bb.min.z + bb.max.z) / 2));   // 0.2 mm into the pad
+  });
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26915,6 +26944,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  gemtray: Object.assign(mkShape('gem tray', GTR_DEF, GTR_PRESETS, GTR_TABS, gemTrayMesh, meshExtent(gemTrayMesh), gemTrayWords, () => false, GTR_ZONES), { view: [-20, 55] }),   // a tray is seen from above: the stones are 5-14 mm
   shapesorter: mkShape('shape sorter', SSO_DEF, SSO_PRESETS, SSO_TABS, shapeSorterMesh, meshExtent(shapeSorterMesh), shapeSorterWords, () => false, SSO_ZONES),
   draftingtable: mkShape('drafting table', DFT_DEF, DFT_PRESETS, DFT_TABS, draftingTableMesh, meshExtent(draftingTableMesh), draftingTableWords, () => false, DFT_ZONES),
   chessclock: mkShape('chess clock', CHC_DEF, CHC_PRESETS, CHC_TABS, chessClockMesh, meshExtent(chessClockMesh), chessClockWords, () => false, CHC_ZONES),
@@ -27586,6 +27616,7 @@ TAGS.reelmower = 'reel mower lawn mower lawnmower push mower cylinder mower gras
 TAGS.chessclock = 'chess clock game clock tournament clock analogue timer two dials flag buttons chess board game time control';
 TAGS.draftingtable = 'drafting table drawing table drawing board architect table draughting parallel rule set square paper pencil studio desk';
 TAGS.shapesorter = 'shape sorter baby toy wooden toy blocks shapes holes star triangle square circle toddler nursery educational';
+TAGS.gemtray = 'gem tray jeweller tray gemstones loose stones diamonds display tray cut gems jewelry jewellery gemologist';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -27677,7 +27708,7 @@ const CATS = [
   { id: 'leaves', grp: 'nature', name: 'Leaves & grass', note: 'Single leaves (autumn leaves too), tropical leaves and grass, built from a bent midrib.', props: [
     ['leaf', 'Leaf', 'live'], ['monstera', 'Monstera leaf', 'live'], ['tropical', 'Tropical leaf', 'live'], ['grass', 'Grass', 'live'], ['acorn', 'Acorn', 'live'], ['pinecone', 'Pine cone', 'live'], ['feather', 'Feather', 'live']] },
   { id: 'gems', grp: 'nature', name: 'Gems & crystals', note: 'Loose stones, not in the ground: real facets for cut gems, natural points for crystals.', props: [
-    ['gem', 'Cut gem', 'live'], ['crystal', 'Crystal point', 'live'], ['dcrystal', 'Double point', 'live'], ['ccluster', 'Small cluster', 'live'], ['rawgem', 'Raw stone', 'live'], ['geode', 'Geode', 'live']] },
+    ['gem', 'Cut gem', 'live'], ['crystal', 'Crystal point', 'live'], ['dcrystal', 'Double point', 'live'], ['ccluster', 'Small cluster', 'live'], ['rawgem', 'Raw stone', 'live'], ['geode', 'Geode', 'live'], ['gemtray', 'Gem tray', 'live']] },
   { id: 'shapes', grp: 'build', name: 'Basic shapes & gears', note: 'Clean shapes for layouts and abstract scenes, with rounded edges; gears with real teeth.', props: [
     ['cube', 'Cube', 'live'], ['sphere', 'Sphere', 'live'], ['cylinder', 'Cylinder', 'live'], ['cone', 'Cone', 'live'], ['torus', 'Torus', 'live'],
     ['pyramid', 'Pyramid', 'live'], ['capsule', 'Capsule', 'live'], ['gear', 'Gear', 'live']] },
