@@ -5696,7 +5696,7 @@ function daggerMesh(P) { const K = SWK[P.kind] || SWK.dagger; return swordNewMes
 // plate with a domed boss, a vertical rib). Their own builder (shieldMesh untouched), the same display stand.
 function shieldNewMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y) => new THREE.Vector2(x, y);
-  let backZ, hh, ww;
+  let backZ, backN, hh, ww;   // the back surface z(x, y) and its normal pointing away from the shield (f_x, f_y, -1)
   if (P.kind === 'scutum') { const W = P.size * 0.62, H = P.size * 1.05, Rc = 0.45, T = 0.015;
     const S = (u, v, r = Rc) => { const a = (u - 0.5) * W / Rc; return new THREE.Vector3(r * Math.sin(a), (v - 0.5) * H, r * Math.cos(a) - Rc); };
     add(chSheet((u, v) => S(u, v), 36, 40, T, 'glass'));
@@ -5707,7 +5707,7 @@ function shieldNewMesh(P) {
     add(tagMesh(new THREE.BoxGeometry(0.028, H * 0.9, 0.012, 1, 30, 1).translate(0, 0, 0.003), 'label'));
     add(tagMesh(new THREE.SphereGeometry(0.075, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1).rotateX(Math.PI / 2).translate(0, 0, 0.004), 'label'));
     add(chBox(0.13, 0.03, 0.025, 0.008, 0, -0.015, -T - 0.011, 'foot', 2));
-    hh = H / 2; ww = W / 2; backZ = x => Rc * Math.cos(x / Rc) - Rc - T;
+    hh = H / 2; ww = W / 2; backZ = x => Rc * Math.cos(x / Rc) - Rc - T; backN = x => new THREE.Vector3(-Math.sin(x / Rc), 0, -1).normalize();
   } else { const R = P.size / 2, bk = P.kind === 'buckler', t = bk ? 0.003 : 0.01, Rb = bk ? R : R * 0.86, dome = bk ? R * 0.12 : R * 0.2;
     const yf = r => r < Rb ? dome * (1 - (r / Rb) * (r / Rb)) : 0, N = 48, back = [], front = [];
     for (let i = 0; i <= N; i++) { const r = R * 0.985 * i / N; back.push(V(Math.max(0.0005, r), yf(r) - t)); }
@@ -5731,16 +5731,20 @@ function shieldNewMesh(P) {
         add(chSheet((u, v) => { const x = R * (x1 + dx * u) + nx * (v - 0.5) * bw, y = R * (y1 + dy * u) + ny * (v - 0.5) * bw; return chV(x, y, yf(Math.hypot(x, y)) + 0.005); }, 30, 4, 0.009, 'label', 1)); }
       add(chBox(0.07, 0.05, 0.02, 0.008, 0, -0.025, dome - t - 0.009, 'foot', 2));                     // the arm band (porpax) at the centre
       add(chBox(0.025, 0.12, 0.02, 0.006, R * 0.7, -0.06, yf(R * 0.7) - t - 0.009, 'foot', 2)); }        // the hand grip (antilabe) near the rim
-    hh = R; ww = R; backZ = (x, y) => yf(Math.hypot(x, y)) - t; }
+    hh = R; ww = R; backZ = (x, y) => yf(Math.hypot(x, y)) - t;
+    backN = (x, y) => { const k = Math.hypot(x, y) < Rb ? -2 * dome / (Rb * Rb) : 0; return new THREE.Vector3(k * x, k * y, -1).normalize(); }; }
   if (P.pose === 'lying') { g.rotation.x = -Math.PI / 2; return centreGroup(new THREE.Group().add(g)); }
   // standing: leans back 12 deg onto the two legs of a display stand (the same stand as shieldMesh, its legs on the back)
   softenEdges(g); g.traverse(o => { if (o.isMesh) o.userData.noSoft = true; });
   g.rotation.x = -0.21; g.updateMatrixWorld(true);
   const v = new THREE.Vector3(), minOf = ob => { let m = 1e9; ob.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); m = Math.min(m, v.y); } }); return m; };
-  // each leg's flat top (a horizontal disc of the leg's radius) ends one radius + 1 mm behind the back: 4 mm behind (the
-  // plank shield's number) put a 12 mm leg straight through the buckler's 3 mm steel, two green wedges on its face
+  // each leg's flat top is a HORIZONTAL disc of the leg's radius; it must reach 2 mm into the tilted, curved back (1 mm left
+  // 0.1-0.5 mm gaps: the disc is a 12-gon and gets rounded). Its point nearest the shield = A - lr * (the back normal's
+  // horizontal part), so A = the back point + n * (lr * |n horizontal| - 2 mm),
+  // n = the back's normal (away from the shield) in world. A fixed 4 mm (the plank shield's number) went through the buckler's
+  // 3 mm steel; radius + 1 mm behind left the legs 0.3-2.7 mm short of the back (review, measured with rays)
   const y0 = minOf(g), st = new THREE.Group(), lr = P.kind === 'buckler' ? 0.009 : 0.012;
-  for (const s of [-1, 1]) { const ya = hh * 0.25, xa = s * ww * 0.45, A = new THREE.Vector3(xa, ya, backZ(xa, ya) - lr - 0.001).applyMatrix4(g.matrixWorld), F = new THREE.Vector3(xa * 1.5, y0, A.z - (A.y - y0) * 0.45);
+  for (const s of [-1, 1]) { const ya = hh * 0.25, xa = s * ww * 0.45, n = backN(xa, ya).applyQuaternion(g.quaternion), A = new THREE.Vector3(xa, ya, backZ(xa, ya)).applyMatrix4(g.matrixWorld).add(n.clone().multiplyScalar(lr * Math.hypot(n.x, n.z) - 0.002)), F = new THREE.Vector3(xa * 1.5, y0, A.z - (A.y - y0) * 0.45);
     st.add(chBar(F, A, lr, lr, 12, 'foot', true)); }
   const both = new THREE.Group().add(g, st); both.updateMatrixWorld(true);
   st.position.y += minOf(g) - minOf(st);
