@@ -15580,6 +15580,44 @@ function medBallMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// --- GATE VALVE (11-29): a flanged DN100 cast iron gate valve (references: EN 558 / ANSI 150 class valves, 190 mm face to
+// face, PN16 flanges 220 mm across with 8 bolt holes on a 180 mm circle and a 100 mm bore, a wedge chamber, a bolted
+// bonnet; OS&Y = outside screw and yoke, the threaded stem RISES through the handwheel as it opens; a 25 cm handwheel):
+// lying on its flanges, the pipe axis along x 11 cm up
+const GVL_DEF = { kind: 'osy', stem: 'open' };
+const GVL_PRESETS = [['Gate valve', {}], ['Gate valve, closed', { stem: 'closed' }], ['Gate valve, compact', { kind: 'nrs' }]];
+const GVL_TABS = [{ id: 'shape', name: 'Valve', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['osy', 'Rising stem in a yoke'], ['nrs', 'Compact (stem hidden)']] }, { k: 'stem', l: 'Valve', type: 'choice', opts: [['open', 'Open (stem up)'], ['closed', 'Closed']] }] }];
+const gateValveOff = (k, P) => k === 'stem' && P.kind === 'nrs';
+const GVL_ZONES = 'Zones colours: red = the valve body, flanges, bonnet and yoke, yellow = the handwheel, blue = the stem and the bolts.';
+const gateValveWords = P => `A flanged cast iron gate valve${P.kind === 'osy' ? `, its threaded stem rising through an open yoke${P.stem === 'open' ? ', standing high: the valve is open' : ''}` : ''}, a spoked handwheel on top, bolt holes round both flanges and an open bore.`;
+function gateValveMesh(P) {
+  const parts = { cap: [], label: [], glass: [] }, yc = 0.11, osy = P.kind === 'osy';
+  // the flanges: a disc with the bore and 8 bolt holes, extruded 2 cm, faces 95 mm each side of the middle
+  const fsh = new THREE.Shape(); fsh.absarc(0, 0, 0.11, 0, Math.PI * 2, false); const bore = new THREE.Path(); bore.absarc(0, 0, 0.05, 0, Math.PI * 2, true); fsh.holes.push(bore);
+  for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4, h = new THREE.Path(); h.absarc(0.09 * Math.cos(a), 0.09 * Math.sin(a), 0.009, 0, Math.PI * 2, true); fsh.holes.push(h); }
+  for (const s of [-1, 1]) parts.cap.push(new THREE.ExtrudeGeometry(fsh, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.0015, bevelSize: 0.0015, bevelSegments: 1, curveSegments: 40 }).translate(0, 0, -0.01).rotateY(Math.PI / 2).translate(s * 0.084, yc, 0));
+  // the necks: a ring round the axis (lathe about y, turned onto x), outside 68 mm, the bore 50 mm
+  parts.cap.push(new THREE.LatheGeometry([[0.05, -0.085], [0.068, -0.085], [0.068, 0.085], [0.05, 0.085], [0.05, -0.085]].map(([r, y]) => new THREE.Vector2(r, y)), 48).rotateZ(Math.PI / 2).translate(0, yc, 0));
+  // the wedge chamber (an egg standing on the axis), the bonnet flange (oval) with 6 bolt heads, the bonnet
+  parts.cap.push(new THREE.SphereGeometry(1, 40, 28).scale(0.062, 0.12, 0.072).translate(0, 0.15, 0), new THREE.CylinderGeometry(0.085, 0.085, 0.02, 40).scale(1, 1, 0.75).translate(0, 0.255, 0), new THREE.CylinderGeometry(0.035, 0.055, 0.086, 32).scale(1, 1, 0.85).translate(0, 0.307, 0));
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + Math.PI / 6; parts.glass.push(new THREE.CylinderGeometry(0.008, 0.008, 0.009, 6).translate(0.07 * Math.cos(a), 0.2685, 0.052 * Math.sin(a))); }
+  // the handwheel at hub height yh: a dished rim with 14 grip lobes, a hub, 5 spokes from the hub down to the rim
+  const wheel = yh => { const rim = new THREE.TorusGeometry(0.115, 0.011, 12, 112), p = rim.attributes.position;
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), u = Math.atan2(y, x), cx = 0.115 * Math.cos(u), cy = 0.115 * Math.sin(u), f = 1 + 0.18 * Math.max(0, Math.cos(14 * u)); p.setXYZ(i, cx + (x - cx) * f, cy + (y - cy) * f, z * f); }
+      rim.computeVertexNormals(); parts.label.push(rim.rotateX(Math.PI / 2).translate(0, yh - 0.016, 0), new THREE.CylinderGeometry(0.026, 0.026, 0.03, 24).translate(0, yh, 0));
+      const sp = []; for (let i = 0; i < 5; i++) { const a = i * 1.2566 + 0.3; sp.push([new THREE.Vector3(0.02 * Math.cos(a), yh - 0.002, 0.02 * Math.sin(a)), new THREE.Vector3(0.11 * Math.cos(a), yh - 0.016, 0.11 * Math.sin(a)), 0.0075]); }
+      parts.label.push(whRods(sp, 'label').geometry); };
+  // a threaded rod: a lathe with 6 mm teeth, bottom centre first (outward)
+  const thread = (y0, y1, r) => { const pr = [[0.0005, y0], [r, y0]]; for (let y = y0 + 0.003; y < y1 - 0.003; y += 0.006) pr.push([r * 0.86, y], [r, y + 0.003]); pr.push([r, y1], [0.0005, y1]);
+    parts.glass.push(new THREE.LatheGeometry(pr.map(([a, b]) => new THREE.Vector2(a, b)), 20)); };
+  if (osy) {   // the yoke: two arms from the bonnet's top to a sleeve; the wheel on the sleeve; the stem through both, up when open
+    for (const s of [-1, 1]) parts.cap.push(sfBox(0.016, 0.125, 0.03, s * 0.035, 0.345, 0, 'cap', 0.003).geometry);
+    parts.cap.push(new THREE.CylinderGeometry(0.03, 0.03, 0.04, 28).translate(0, 0.49, 0)); wheel(0.525);
+    thread(0.3, P.stem === 'open' ? 0.68 : 0.565, 0.013); }
+  else { parts.glass.push(new THREE.CylinderGeometry(0.014, 0.014, 0.04, 16).translate(0, 0.365, 0)); wheel(0.38); parts.glass.push(new THREE.CylinderGeometry(0.012, 0.012, 0.012, 6).translate(0, 0.4, 0)); }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 // --- MOORING BOLLARD (11-29): a cast iron quay bollard (references: the mushroom / single bitt bollard about 0.5 m tall
 // with a 30 cm body narrowing to a neck under a flared head, and the double bitt: two shorter posts on one plate), bolted
 // down at its plate's corners. The mooring line: 44 mm three-strand rope, its eye round the neck pulled against the far
@@ -28794,6 +28832,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  gatevalve: mkShape('gate valve', GVL_DEF, GVL_PRESETS, GVL_TABS, gateValveMesh, meshExtent(gateValveMesh), gateValveWords, gateValveOff, GVL_ZONES),
   mooringbollard: mkShape('mooring bollard', MBD_DEF, MBD_PRESETS, MBD_TABS, mooringBollardMesh, meshExtent(mooringBollardMesh), mooringBollardWords, () => false, MBD_ZONES),
   shipbell: mkShape('ship bell', SBL_DEF, SBL_PRESETS, SBL_TABS, shipBellMesh, meshExtent(shipBellMesh), shipBellWords, () => false, SBL_ZONES),
   fumehood: mkShape('fume hood', FMH_DEF, FMH_PRESETS, FMH_TABS, fumeHoodMesh, meshExtent(fumeHoodMesh), fumeHoodWords, () => false, FMH_ZONES),
@@ -29523,7 +29562,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.mooringbollard = 'mooring bollard bollard bitt double bitt quay dock harbour pier cast iron mooring post mooring rope rope boat ship';
+TAGS.gatevalve = 'gate valve valve flanged valve handwheel hand wheel pipe valve water valve industrial valve plumbing os&y rising stem';
+TAGS.mooringbollard ='mooring bollard bollard bitt double bitt quay dock harbour pier cast iron mooring post mooring rope rope boat ship';
 TAGS.shipbell ='ship bell ships bell brass bell nautical bell boat bell bell rope bracket maritime harbour bell';
 TAGS.fumehood ='fume hood fume cupboard lab hood laboratory fume hood chemistry lab sash extraction hood lab cabinet science lab';
 TAGS.dryingrack ='drying rack clothes airer clothes horse laundry rack gullwing airer towel rack folding drying rack clothes dryer laundry towels';
@@ -29621,8 +29661,8 @@ const CATS = [
     ['phone', 'Phone', 'live'], ['tablet', 'Tablet', 'live'], ['headphones', 'Headphones', 'live'], ['speaker', 'Speaker', 'live'], ['camera', 'Camera', 'live'], ['gamepad', 'Game controller', 'live'],
     ['earbuds', 'Earbuds', 'live'], ['smartwatch', 'Smartwatch', 'live'], ['drone', 'Camera drone', 'live'], ['handheld', 'Handheld console', 'live'],
     ['webcam', 'Webcam', 'live'], ['powerbank', 'Power bank', 'live'], ['usbstick', 'USB stick', 'live']] },
-  { id: 'cables', grp: 'tech', name: 'Cables & pipes', note: 'A path you shape with sliders: a cable with real plugs, or pipes with elbows, tees and valves. And a wooden cable drum, full, half used or empty, and a power strip (European, UK or US) with plugs in it.', props: [
-    ['cable', 'Cable', 'live'], ['pipe', 'Pipes', 'live'], ['cabledrum', 'Cable drum', 'live'], ['powerstrip', 'Power strip', 'live']] },
+  { id: 'cables', grp: 'tech', name: 'Cables & pipes', note: 'A path you shape with sliders: a cable with real plugs, or pipes with elbows, tees and valves. And a wooden cable drum, full, half used or empty, a power strip (European, UK or US) with plugs in it, and a flanged gate valve with a handwheel.', props: [
+    ['cable', 'Cable', 'live'], ['pipe', 'Pipes', 'live'], ['cabledrum', 'Cable drum', 'live'], ['powerstrip', 'Power strip', 'live'], ['gatevalve', 'Gate valve', 'live']] },
   { id: 'vessels', grp: 'product', name: 'Bottles & vessels', note: 'Lathe shapes: one outline, turned round. Fast and very smooth.', props: [
     ['bottle', 'Bottle', 'live'], ['vase', 'Vase', 'live'], ['jar', 'Jar', 'live'], ['mug', 'Mug & cup', 'live'],
     ['bowl', 'Bowl', 'live'], ['chopsticks', 'Chopsticks', 'live'], ['can', 'Can', 'live'], ['candle', 'Candle', 'live'], ['matchbox', 'Matchbox', 'live'], ['candelabra', 'Candelabra', 'live'], ['teapot', 'Teapot', 'live'], ['tumbler', 'Insulated tumbler', 'live']] },
