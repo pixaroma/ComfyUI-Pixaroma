@@ -14812,6 +14812,47 @@ function flipChartMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// DIVING HELMET (REAL size, a classic copper and brass deep-sea diving helmet 0.47 m tall: an oval breastplate 0.47 x 0.39 m
+// with a rim band and twelve studs with wing nuts, a neck ring, the round bonnet (0.33 m across) with a front window, two
+// side windows behind three-bar guards and a small guarded top window, an air inlet elbow at the back and an exhaust valve
+// low on the right; on a wooden display base, or without it)
+const DVH_ZONES = 'Zones colours: red = the copper bonnet, yellow = the breastplate, its rim band and studs, blue = the window glass, purple = the brass window frames, guards and valves, green = the wooden base.';
+const DVH_DEF = { base: 'yes' };
+const DVH_PRESETS = [['Diving helmet', {}], ['Diving helmet, no base', { base: 'no' }]];
+const DVH_TABS = [{ id: 'shape', name: 'Diving helmet', rows: [{ k: 'base', l: 'Display base', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const divingHelmetWords = P => `A classic brass and copper deep-sea diving helmet: a round bonnet with a front window and guarded side and top windows on a bolted breastplate, an air inlet at the back and an exhaust valve${P.base === 'no' ? '' : ', on a wooden display base'}.`;
+function divingHelmetMesh(P) {
+  const parts = { cap: [], glass: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), V2 = (x, y) => new THREE.Vector2(x, y), y0 = P.base === 'no' ? 0 : 0.0595, hc = V(0, y0 + 0.29, 0);
+  if (P.base !== 'no') parts.foot.push(sfBox(0.56, 0.06, 0.46, 0, 0, 0, 'foot', 0.006).geometry);   // the base; the breastplate 0.5 mm into it
+  // the breastplate (lathe: out along the bottom, up over the shoulders to the neck, back over the top; then squeezed to an
+  // oval), its rim band, twelve studs set into the sloping shoulder with a wing nut on each
+  const oz = 0.82, bp = [V2(0.0005, 0), V2(0.23, 0), V2(0.235, 0.015), V2(0.225, 0.02), V2(0.2, 0.06), V2(0.16, 0.11), V2(0.135, 0.14), V2(0.13, 0.155), V2(0.0005, 0.155)];
+  parts.label.push(new THREE.LatheGeometry(bp, 64).scale(1, 1, oz).translate(0, y0, 0), new THREE.TorusGeometry(0.232, 0.008, 8, 64).rotateX(Math.PI / 2).scale(1, 1, oz).translate(0, y0 + 0.01, 0));
+  for (let k = 0; k < 12; k++) { const a = (k + 0.5) * Math.PI / 6, x = 0.215 * Math.cos(a), z = 0.215 * oz * Math.sin(a);
+    parts.label.push(new THREE.CylinderGeometry(0.008, 0.008, 0.024, 10).translate(x, y0 + 0.036, z), new THREE.BoxGeometry(0.026, 0.006, 0.006).rotateY(-a).translate(x, y0 + 0.05, z)); }
+  // the neck ring and the bonnet (a smooth lathe from the neck up over the dome), 1 mm into the breastplate's top
+  parts.label.push(new THREE.TorusGeometry(0.13, 0.012, 10, 48).rotateX(Math.PI / 2).translate(0, y0 + 0.157, 0));
+  const dome = new THREE.SplineCurve([V2(0.128, 0.154), V2(0.15, 0.19), V2(0.165, 0.26), V2(0.162, 0.33), V2(0.135, 0.4), V2(0.075, 0.45), V2(0.0005, 0.465)]).getPoints(40);
+  parts.cap.push(new THREE.LatheGeometry([V2(0.0005, 0.154), ...dome], 64).translate(0, y0, 0));
+  // a window: a brass body along its normal n from inside the dome, the frame ring, the glass set in it; guards across some
+  const win = (n, r, bars) => { const q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), n), at = d => hc.clone().addScaledVector(n, d);
+    const body = at(0.163); parts.liquid.push(new THREE.CylinderGeometry(r + 0.008, r + 0.008, 0.035, 28).applyQuaternion(q).translate(body.x, body.y, body.z));
+    const ring = at(0.181); parts.liquid.push(new THREE.TorusGeometry(r, 0.008, 8, 32).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), n)).translate(ring.x, ring.y, ring.z));
+    const gl = at(0.179); parts.glass.push(new THREE.CylinderGeometry(r - 0.002, r - 0.002, 0.004, 28).applyQuaternion(q).translate(gl.x, gl.y, gl.z));
+    if (bars) { const t = n.clone().cross(V(0, 1, 0)).normalize(), u = t.clone().cross(n).normalize();
+      for (let b = 0; b < bars; b++) { const off = (b - (bars - 1) / 2) * 0.026, p = at(0.186).addScaledVector(t, off);
+        parts.liquid.push(new THREE.CylinderGeometry(0.004, 0.004, 2 * Math.sqrt(r * r - off * off) + 0.006, 8).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), u)).translate(p.x, p.y, p.z)); } } };
+  win(V(0, -0.1, 1).normalize(), 0.062, 0); for (const s of [-1, 1]) win(V(s * 0.94, 0.05, 0.34).normalize(), 0.05, 3);
+  win(V(0, 0.82, 0.57).normalize(), 0.034, 2);
+  // the air inlet: a stub out of the back-left, an elbow ball, a pipe back to a hex nut; the exhaust valve low on the right with its knob
+  const nb = V(-0.5, 0.25, -0.83).normalize(), s0 = hc.clone().addScaledVector(nb, 0.14), s1 = hc.clone().addScaledVector(nb, 0.205), p1 = s1.clone().add(V(0, 0, -0.06));
+  const tube = (a, c, r, sides = 14) => { const d = c.clone().sub(a); parts.liquid.push(new THREE.CylinderGeometry(r, r, d.length(), sides).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2)); };
+  tube(s0, s1, 0.018); parts.liquid.push(new THREE.SphereGeometry(0.02, 14, 10).translate(s1.x, s1.y, s1.z)); tube(s1, p1, 0.016); tube(p1.clone().add(V(0, 0, 0.005)), p1.clone().add(V(0, 0, -0.02)), 0.024, 6);
+  // the exhaust valve 39 deg from the side window and 47 from the front one, so their bodies stay apart
+  const ne = V(0.62, -0.45, 0.64).normalize(); tube(hc.clone().addScaledVector(ne, 0.14), hc.clone().addScaledVector(ne, 0.22), 0.022); tube(hc.clone().addScaledVector(ne, 0.215), hc.clone().addScaledVector(ne, 0.245), 0.012);
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27829,6 +27870,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  divinghelmet: mkShape('diving helmet', DVH_DEF, DVH_PRESETS, DVH_TABS, divingHelmetMesh, meshExtent(divingHelmetMesh), divingHelmetWords, () => false, DVH_ZONES),
   flipchart: mkShape('flip chart', FLC_DEF, FLC_PRESETS, FLC_TABS, flipChartMesh, meshExtent(flipChartMesh), flipChartWords, () => false, FLC_ZONES),
   uncapping: mkShape('uncapping tank', UCT_DEF, UCT_PRESETS, UCT_TABS, uncappingMesh, meshExtent(uncappingMesh), uncappingWords, () => false, UCT_ZONES),
   spiralmixer: mkShape('spiral mixer', SPM_DEF, SPM_PRESETS, SPM_TABS, spiralMixerMesh, meshExtent(spiralMixerMesh), spiralMixerWords, () => false, SPM_ZONES),
@@ -28540,7 +28582,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.flipchart = 'flip chart flipchart easel paper pad presentation board classroom office meeting markers tripod';
+TAGS.divinghelmet = 'diving helmet deep sea diver brass helmet copper helmet hard hat diver vintage diving nautical underwater porthole windows';
+TAGS.flipchart ='flip chart flipchart easel paper pad presentation board classroom office meeting markers tripod';
 TAGS.uncapping ='uncapping tank honey tank beekeeping frames comb wax cappings honey gate bucket of honey apiary honey harvest';
 TAGS.spiralmixer ='spiral mixer dough mixer bakery mixer commercial mixer kneading machine dough hook bowl bakery equipment';
 TAGS.regulator ='regulator clock vienna regulator wall clock pendulum clock weights antique clock wooden case glass door clockmaker';
@@ -28676,8 +28719,8 @@ const CATS = [
     ['piano', 'Piano', 'live'], ['pianobench', 'Piano bench', 'live'], ['violin', 'Violin', 'live'], ['harp', 'Harp', 'live'], ['musicstand', 'Music stand', 'live'], ['metronome', 'Metronome', 'live'], ['banjo', 'Banjo', 'live']] },
   { id: 'holiday', grp: 'story', name: 'Holidays', note: 'Christmas tree, snowman, pumpkin, wreath and Easter basket at real sizes.', props: [
     ['xmastree', 'Christmas tree', 'live'], ['snowman', 'Snowman', 'live'], ['pumpkin', 'Pumpkin', 'live'], ['skull', 'Skull', 'live'], ['wreath', 'Wreath', 'live'], ['easter', 'Easter basket', 'live'], ['candycane', 'Candy cane', 'live'], ['baubles', 'Baubles', 'live'], ['gingerbread', 'Gingerbread house', 'live']] },
-  { id: 'boats', grp: 'story', name: 'Boats & nautical', note: 'Rowing boat, canoe and kayak on trestles, sailing dinghy, submarine, life ring, anchor, ship wheel and a lighthouse at real sizes.', props: [
-    ['boat', 'Boat', 'live'], ['sailboat', 'Sailing dinghy', 'live'], ['submarine', 'Submarine', 'live'], ['lifering', 'Life ring', 'live'], ['anchor', 'Anchor', 'live'], ['shipwheel', 'Ship wheel', 'live'], ['lighthouse', 'Lighthouse', 'live']] },
+  { id: 'boats', grp: 'story', name: 'Boats & nautical', note: 'Rowing boat, canoe and kayak on trestles, sailing dinghy, submarine, life ring, anchor, ship wheel, a lighthouse and a brass diving helmet at real sizes.', props: [
+    ['boat', 'Boat', 'live'], ['sailboat', 'Sailing dinghy', 'live'], ['submarine', 'Submarine', 'live'], ['lifering', 'Life ring', 'live'], ['anchor', 'Anchor', 'live'], ['shipwheel', 'Ship wheel', 'live'], ['lighthouse', 'Lighthouse', 'live'], ['divinghelmet', 'Diving helmet', 'live']] },
   { id: 'lab', grp: 'story', name: 'Science lab', note: 'A microscope, test tubes in a rack, flasks and a beaker, a Bunsen burner under a tripod, a brass armillary sphere and a retort stand.', props: [
     ['microscope', 'Microscope', 'live'], ['testtubes', 'Test tubes', 'live'], ['flasks', 'Lab glassware', 'live'], ['bunsen', 'Bunsen burner', 'live'], ['armillary', 'Armillary sphere', 'live'], ['brain', 'Brain', 'live'], ['retortstand', 'Retort stand', 'live']] },
   { id: 'games', grp: 'story', name: 'Games', note: 'A Staunton chess set, an 8-ft pool table, a regulation dartboard with darts, cards with poker chips, and dice.', props: [
