@@ -12787,8 +12787,8 @@ function carBatteryMesh(P) {
   if (car) {
     for (const s of [-1, 1]) add(sfBox(0.09, 0.006, 0.042, s * 0.055, top - 0.001, -0.022, 'cap', 0.002));   // the two vent-cap bars, three cells each
     // the carry strap folded flat across the lid, its ends turning down into pivots on the end faces
-    add(sfBox(L - 0.01, 0.004, 0.026, 0, top - 0.0005, -0.06, 'foot', 0.0015));
-    for (const s of [-1, 1]) { add(sfBox(0.006, 0.03, 0.026, s * (L / 2 + 0.002), top - 0.028, -0.06, 'foot', 0.0015)); add(sfBox(0.008, 0.016, 0.034, s * (L / 2 + 0.003), H - 0.04, -0.06, 'glass', 0.003)); }
+    add(sfBox(L + 0.01, 0.004, 0.026, 0, top - 0.0005, -0.06, 'foot', 0.0015));   // runs out flush with the end pieces' outer faces
+    for (const s of [-1, 1]) { add(sfBox(0.006, 0.045, 0.026, s * (L / 2 + 0.002), top - 0.043, -0.06, 'foot', 0.0015)); /* down 2 mm into the pivot */ add(sfBox(0.008, 0.016, 0.034, s * (L / 2 + 0.003), H - 0.04, -0.06, 'glass', 0.003)); }
     for (const s of [-1, 1]) for (let r = 0; r < 4; r++) add(sfBox(0.005, H - 0.05, 0.007, s * (L / 2 + 0.0015), 0.02, -0.06 + 0.03 + r * 0.024, 'glass', 0.0015));   // ribs on the end faces
   }
   return centreGroup(new THREE.Group().add(g));
