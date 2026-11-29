@@ -14654,6 +14654,46 @@ function overheadMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// VIENNA REGULATOR (REAL size, a two-weight Vienna regulator wall clock on a section of wall: a case 0.36 x 0.95 x 0.16 m
+// hung 0.8 m up (corner posts, glass sides, a back board), a crown moulding with an arched pediment and three turned
+// finials, a base moulding with a hanging drop; a white 180 mm dial in a bezel with hands at ten past ten, a long pendulum
+// with a lens-shaped brass bob, two brass weights on cables from the seat board; the glass door swung open, or closed)
+const VRC_ZONES = 'Zones colours: red = the clock case, blue = the glass, yellow = the door frame, green = the wall, purple = the dial, hands, pendulum and weights.';
+const VRC_DEF = { door: 'open' };
+const VRC_PRESETS = [['Vienna regulator clock', {}], ['Regulator clock, door closed', { door: 'closed' }]];
+const VRC_TABS = [{ id: 'shape', name: 'Regulator', rows: [{ k: 'door', l: 'Glass door', type: 'choice', opts: [['open', 'Open'], ['closed', 'Closed']] }] }];
+const regulatorWords = P => `A Vienna regulator wall clock: a tall wooden case with glass sides${P.door === 'closed' ? ' and a glass door' : ', its glass door swung open'} under an arched pediment with turned finials, a white dial with its hands at ten past ten, a long pendulum with a brass bob and two brass weights on cables, hung on a wall.`;
+function regulatorMesh(P) {
+  const parts = { cap: [], glass: [], label: [], foot: [], liquid: [] }, V2 = (x, y) => new THREE.Vector2(x, y), ZR = g => g.rotateX(Math.PI / 2);
+  parts.foot.push(sfBox(0.6, 1.95, 0.04, 0, 0, -0.02, 'foot', 0.004).geometry, sfBox(0.6, 0.04, 0.3, 0, 0, -0.04, 'foot', 0.004).geometry);   // the wall and its foot
+  // the case: back board 0.5 mm into the wall, four corner posts, floor and top, glass sides between the posts
+  parts.cap.push(sfBox(0.34, 0.95, 0.015, 0, 0.8, 0.007, 'cap', 0.002).geometry, sfBox(0.355, 0.03, 0.16, 0, 0.8, 0.08, 'cap', 0.003).geometry, sfBox(0.355, 0.03, 0.16, 0, 1.72, 0.08, 'cap', 0.003).geometry);
+  for (const x of [-0.165, 0.165]) { for (const z of [0.0265, 0.1475]) parts.cap.push(sfBox(0.025, 0.95, 0.025, x, 0.8, z, 'cap', 0.003).geometry); parts.glass.push(sfBox(0.004, 0.89, 0.098, x, 0.83, 0.0875, 'glass', 0.0005).geometry); }
+  // crown and base mouldings (1 mm off the wall), the arched pediment (its base corners rise straight first, so no outline
+  // corner is under 90 deg for the bevel), three turned finials and the hanging drop (lathes run counter-clockwise)
+  parts.cap.push(sfBox(0.42, 0.04, 0.188, 0, 1.749, 0.095, 'cap', 0.006).geometry, sfBox(0.42, 0.04, 0.188, 0, 0.761, 0.095, 'cap', 0.006).geometry);
+  const ped = new THREE.Shape(); ped.moveTo(-0.19, 0); ped.lineTo(0.19, 0); ped.lineTo(0.19, 0.02); ped.quadraticCurveTo(0.1, 0.04, 0, 0.11); ped.quadraticCurveTo(-0.1, 0.04, -0.19, 0.02); ped.closePath();
+  parts.cap.push(tpSmooth(new THREE.ExtrudeGeometry(ped, { depth: 0.024, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 1, curveSegments: 16 })).translate(0, 1.789, 0.16));
+  const fin = [V2(0.0005, 0), V2(0.012, 0), V2(0.014, 0.006), V2(0.008, 0.012), V2(0.006, 0.02), V2(0.014, 0.035), V2(0.016, 0.045), V2(0.01, 0.058), V2(0.004, 0.066), V2(0.0005, 0.07)];
+  for (const [x, y, z] of [[-0.195, 1.787, 0.1], [0.195, 1.787, 0.1], [0, 1.894, 0.172]]) parts.cap.push(new THREE.LatheGeometry(fin, 20).translate(x, y, z));
+  parts.cap.push(new THREE.LatheGeometry([V2(0.0005, -0.1), V2(0.01, -0.09), V2(0.02, -0.06), V2(0.012, -0.04), V2(0.025, -0.02), V2(0.03, 0), V2(0.0005, 0)], 24).translate(0, 0.762, 0.095));
+  // the works: seat board on the back board, movement block, the dial 1 mm into it with its bezel, 12 ticks, the hands at 10:10
+  parts.liquid.push(sfBox(0.3, 0.015, 0.1, 0, 1.49, 0.064, 'liquid', 0.002).geometry, sfBox(0.08, 0.09, 0.1, 0, 1.505, 0.064, 'liquid', 0.004).geometry);
+  parts.liquid.push(ZR(new THREE.CylinderGeometry(0.09, 0.09, 0.006, 48)).translate(0, 1.55, 0.116), new THREE.TorusGeometry(0.09, 0.005, 8, 48).translate(0, 1.55, 0.119), ZR(new THREE.CylinderGeometry(0.006, 0.006, 0.005, 14)).translate(0, 1.55, 0.121));
+  for (let k = 0; k < 12; k++) parts.liquid.push(new THREE.BoxGeometry(0.004, k % 3 ? 0.01 : 0.016, 0.002).translate(0, 0.072, 0).rotateZ(-k * Math.PI / 6).translate(0, 1.55, 0.1195));
+  parts.liquid.push(new THREE.BoxGeometry(0.006, 0.05, 0.0015).translate(0, 0.02, 0).rotateZ(-(10 + 10 / 60) * Math.PI / 6).translate(0, 1.55, 0.1205), new THREE.BoxGeometry(0.004, 0.072, 0.0015).translate(0, 0.031, 0).rotateZ(-Math.PI / 3).translate(0, 1.55, 0.122));
+  // the pendulum rod from the movement to the lens bob; two weights, each with a cap, a ring and a cable up into the seat board
+  parts.liquid.push(sfBox(0.01, 0.535, 0.003, 0, 0.98, 0.09, 'liquid', 0.0005).geometry, new THREE.SphereGeometry(0.055, 28, 14).scale(1, 1, 0.22).translate(0, 0.98, 0.09));
+  for (const s of [-1, 1]) { const x = s * 0.1;
+    parts.liquid.push(new THREE.CylinderGeometry(0.02, 0.02, 0.18, 20).translate(x, 1.15, 0.06), new THREE.CylinderGeometry(0.012, 0.02, 0.015, 20).translate(x, 1.247, 0.06), new THREE.TorusGeometry(0.006, 0.0015, 6, 14).translate(x, 1.258, 0.06), new THREE.CylinderGeometry(0.0012, 0.0012, 0.23, 6).translate(x, 1.263 + 0.115, 0.06)); }
+  // the door, built closed in front of the posts (stiles, rails, glass, a knob), then swung 100 deg open about its left hinge edge
+  const door = { label: [sfBox(0.03, 0.946, 0.02, -0.165, 0.802, 0.17, 'label', 0.003).geometry, sfBox(0.03, 0.946, 0.02, 0.165, 0.802, 0.17, 'label', 0.003).geometry, sfBox(0.301, 0.03, 0.02, 0, 0.802, 0.17, 'label', 0.003).geometry, sfBox(0.301, 0.03, 0.02, 0, 1.718, 0.17, 'label', 0.003).geometry, new THREE.SphereGeometry(0.007, 12, 8).translate(0.16, 1.2, 0.185)], glass: [sfBox(0.302, 0.888, 0.004, 0, 0.831, 0.17, 'glass', 0.0005).geometry] };
+  const open = P.door !== 'closed';
+  for (const z in door) for (const g of door[z]) parts[z].push(open ? g.translate(0.18, 0, -0.16).rotateY(-1.75).translate(-0.18, 0, 0.16) : g);
+  for (const y of [0.9, 1.65]) parts.label.push(new THREE.CylinderGeometry(0.005, 0.005, 0.05, 10).translate(-0.181, y, 0.161));   // the hinges on the hinge line
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27671,6 +27711,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  regulator: mkShape('regulator clock', VRC_DEF, VRC_PRESETS, VRC_TABS, regulatorMesh, meshExtent(regulatorMesh), regulatorWords, () => false, VRC_ZONES),
   overhead: mkShape('overhead projector', OHP_DEF, OHP_PRESETS, OHP_TABS, overheadMesh, meshExtent(overheadMesh), overheadWords, () => false, OHP_ZONES),
   legvise: Object.assign(mkShape('leg vise', LGV_DEF, LGV_PRESETS, LGV_TABS, legViseMesh, meshExtent(legViseMesh), legViseWords, () => false, LGV_ZONES), { view: [-55, 15] }),   // from the front side: the post hides the vise from the corners
   stocks: mkShape('village stocks', VST_DEF, VST_PRESETS, VST_TABS, stocksMesh, meshExtent(stocksMesh), stocksWords, () => false, VST_ZONES),
@@ -28378,7 +28419,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.overhead = 'overhead projector ohp classroom projector transparency av cart school presentation lens mirror retro office';
+TAGS.regulator = 'regulator clock vienna regulator wall clock pendulum clock weights antique clock wooden case glass door clockmaker';
+TAGS.overhead ='overhead projector ohp classroom projector transparency av cart school presentation lens mirror retro office';
 TAGS.legvise ='leg vise post vise blacksmith vise forge vise iron vise jaws screw tommy bar smithy workshop clamp';
 TAGS.stocks ='stocks village stocks pillory medieval punishment wooden stocks leg holes head and hands village square padlock';
 TAGS.leechjar ='leech jar apothecary jar ceramic urn pharmacy jar leeches medical antique victorian glazed jar with lid';
@@ -28585,8 +28627,8 @@ const CATS = [
     ['forgehearth', 'Forge hearth', 'live'], ['quenchbarrel', 'Quench barrel', 'live'], ['coalbin', 'Coal bin', 'live'], ['bellows', 'Bellows', 'live'], ['hammerstump', 'Hammer stump', 'live'], ['swageblock', 'Swage block', 'live'], ['legvise', 'Leg vise', 'live']] },
   { id: 'apothecary', grp: 'story', name: 'Apothecary', note: 'A drawer cabinet, a mortar and pestle, a balance scale, medicine bottles, an alembic, a pharmacy show globe and a leech jar.', props: [
     ['apothecarycab', 'Drawer cabinet', 'live'], ['mortarpestle', 'Mortar and pestle', 'live'], ['balancescale', 'Balance scale', 'live'], ['medbottles', 'Medicine bottles', 'live'], ['alembic', 'Alembic', 'live'], ['showglobe', 'Show globe', 'live'], ['leechjar', 'Leech jar', 'live']] },
-  { id: 'clockshop', grp: 'story', name: 'Clock shop', note: 'A grandfather clock, a cuckoo clock, a mantel clock, a watchmaker bench, clock gears and a brass carriage clock.', props: [
-    ['grandfatherclock', 'Grandfather clock', 'live'], ['cuckooclock', 'Cuckoo clock', 'live'], ['mantelclock', 'Mantel clock', 'live'], ['watchbench', 'Watchmaker bench', 'live'], ['clockgears', 'Clock gears', 'live'], ['carriageclock', 'Carriage clock', 'live']] },
+  { id: 'clockshop', grp: 'story', name: 'Clock shop', note: 'A grandfather clock, a cuckoo clock, a mantel clock, a watchmaker bench, clock gears, a brass carriage clock and a Vienna regulator.', props: [
+    ['grandfatherclock', 'Grandfather clock', 'live'], ['cuckooclock', 'Cuckoo clock', 'live'], ['mantelclock', 'Mantel clock', 'live'], ['watchbench', 'Watchmaker bench', 'live'], ['clockgears', 'Clock gears', 'live'], ['carriageclock', 'Carriage clock', 'live'], ['regulator', 'Regulator clock', 'live']] },
   { id: 'toys', grp: 'story', name: 'Toys & sport', note: 'Balls with real seams, weights, a skateboard and wooden toy blocks.', props: [
     ['ball', 'Ball', 'live'], ['weights', 'Weights', 'live'], ['skateboard', 'Skateboard', 'live'], ['blocks', 'Toy blocks', 'live'],
     ['duck', 'Rubber duck', 'live'], ['toycar', 'Toy car', 'live'], ['spintop', 'Spinning top', 'live'], ['kite', 'Kite', 'live'], ['yoyo', 'Yo-yo', 'live'], ['bricks', 'Toy bricks', 'live'], ['dollhouse', 'Dollhouse', 'live'], ['paperplane', 'Paper plane', 'live'], ['toyrobot', 'Toy robot', 'live'], ['toyrocket', 'Toy rocket', 'live'], ['dinosaur', 'Toy dinosaur', 'live'], ['penguin', 'Penguin', 'live'], ['kaleidoscope', 'Kaleidoscope', 'live']] },
