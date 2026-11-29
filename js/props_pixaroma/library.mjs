@@ -7324,13 +7324,14 @@ function whiskMesh(P) {
 // 9 mm up, a rubber grip disc on each side, a lock button on top, a belt clip on the -z side, the steel hook at the
 // blade's end resting on the table; the blade pulls out 0-300 mm. 3 m = the case x 0.75 with a 16 mm blade.
 // an extrude is flat-shaded (every face its own normal: the rounded case showed bands); weld its corners by position,
-// then crease at 40 deg so the rounded walls go smooth and the side faces keep their edge
-function tpSmooth(geo) {
+// then crease at 40 deg so the rounded walls go smooth and the side faces keep their edge (deg: another crease angle; a
+// soft surface like the boom mic's fur wants 80, or every tuft shows as a facet)
+function tpSmooth(geo, deg = 40) {
   const p = geo.attributes.position, keys = new Map(), pos = [], idx = [];
   for (let i = 0; i < p.count; i++) { const key = `${Math.round(p.getX(i) * 1e6)},${Math.round(p.getY(i) * 1e6)},${Math.round(p.getZ(i) * 1e6)}`;
     let v = keys.get(key); if (v === undefined) { v = pos.length / 3; keys.set(key, v); pos.push(p.getX(i), p.getY(i), p.getZ(i)); } idx.push(v); }
   const w = new THREE.BufferGeometry(); w.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  return rkCrease(w, idx, Math.cos(40 * Math.PI / 180));
+  return rkCrease(w, idx, Math.cos(deg * Math.PI / 180));
 }
 // A TILTED LEG CUT LEVEL (11-29, from the tyre swing): a tube of radius r from its top centre toward `foot`, each point of
 // its top ring carried along the leg's own direction down to the plane y = yCut, so the leg stands FLUSH on whatever is
@@ -15278,6 +15279,110 @@ function tyreSwingMesh(P) {
       parts.label.push(new THREE.CylinderGeometry(0.004, 0.004, 0.02, 8).translate(e.x, e.y, e.z), new THREE.TorusGeometry(0.01, 0.0025, 6, 14).rotateY(a).translate(e.x, e.y + 0.018, e.z)); chain(e.clone().add(V(0, 0.026, 0)), ring.clone().add(V(0.02 * Math.cos(a), -0.005, 0.02 * Math.sin(a)))); }
   } else { const yc = 0.72; parts.glass.push(tyre.rotateX(Math.PI / 2).translate(0, yc, 0)); const e = V(0, yc + 0.32, 0);   // one eyebolt through the tread at the top
     parts.label.push(new THREE.CylinderGeometry(0.004, 0.004, 0.024, 8).translate(0, e.y, 0), new THREE.TorusGeometry(0.01, 0.0025, 6, 14).translate(0, e.y + 0.02, 0)); chain(top, e.clone().add(V(0, 0.028, 0))); }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
+// BOOM MIC (REAL size, a film set's boom on a stand, from the makers' figures: a short shotgun mic 19 x 250 mm (MKH 416
+// class) in a shock mount, or inside a 96 mm windshield 400 mm long (a ribbed basket, or that basket in a long-haired furry
+// cover, 120-160 mm over the hair); a five-section carbon boom pole 30 mm tapering to 16 mm (0.81 m closed, 3 m out:
+// Boompole Pro class), as many sections pulled out as the reach needs, held in the grip head of a C-stand: a riser in a
+// base column on a turtle base of three straight legs at three heights (the highest under the boom), rubber feet, a shot
+// bag over that leg; the mic cable wound loosely round the pole, over the top through the grip head, down to the floor)
+const BOOM_ZONES = 'Zones colours: red = the stand and the boom pole, yellow = the grip head, the locks, knobs and the mount, blue = the windshield or the microphone, green = the rubber feet, the pole\'s end cap and the shot bag, purple = the cable.';
+const BOOM_DEF = { cover: 'fur', reach: 1.8, h: 1.9, bag: 'yes' };
+const BOOM_PRESETS = [['Boom mic on a stand', {}], ['Boom mic, windshield without fur', { cover: 'basket' }], ['Boom mic, bare shotgun mic', { cover: 'bare' }], ['Boom mic, long reach', { reach: 2.5, h: 2.2 }], ['Boom mic, low and short', { reach: 1.1, h: 1.5, bag: 'no' }]];
+const BOOM_TABS = [{ id: 'shape', name: 'Boom mic', rows: [{ k: 'cover', l: 'Microphone', type: 'choice', opts: [['fur', 'In a furry windshield'], ['basket', 'In a windshield, no fur'], ['bare', 'Bare, in a shock mount']] }, srow('reach', 'Boom reach (m)', 1.0, 2.6, 0.05), srow('h', 'Stand height (m)', 1.4, 2.4, 0.05), { k: 'bag', l: 'Shot bag', type: 'choice', opts: [['yes', 'Over a leg'], ['no', 'None']] }] }];
+const boomMicWords = P => `A film set boom microphone: ${P.cover === 'bare' ? 'a bare shotgun microphone in a shock mount' : P.cover === 'basket' ? 'a shotgun microphone in a ribbed windshield' : 'a shotgun microphone in a long-haired furry windshield'} hanging from the end of a telescoping carbon boom pole reaching about ${P.reach.toFixed(1)} m out, held in the grip head of a C-stand about ${P.h.toFixed(1)} m tall on three legs with rubber feet${P.bag === 'yes' ? ', a shot bag over one leg' : ''}, the mic cable wound round the pole and down to the floor.`;
+function boomMicMesh(P) {
+  const parts = { cap: [], glass: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), nz = sfValue(57);
+  const H = Math.max(1.4, Math.min(2.4, P.h)), reach = Math.max(1.0, Math.min(2.6, P.reach));
+  const rod = (a, b, r, zn, seg = 16, hs = 1) => { const d = b.clone().sub(a); parts[zn].push(new THREE.CylinderGeometry(r, r, d.length(), seg, hs).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)); };
+  // the turtle base: three straight 22 mm legs from collars at three heights on the base column, each cut level 1 mm into
+  // its rubber foot (lcTube); the foot is stretched along the leg to hold the cut's long ellipse (r / sin of the leg's slope)
+  const legs = [];
+  for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3, yc = 0.36 - 0.06 * k, top = V(0, yc, 0), far = V(0.48 * Math.cos(a), 0, 0.48 * Math.sin(a)), yCut = 0.021;
+    const d = far.clone().sub(top), fc = top.clone().addScaledVector(d, (yCut - top.y) / d.y), sl = -d.y / d.length(), fs = Math.max(1, (0.011 / sl + 0.004) / 0.02);
+    parts.cap.push(lcTube(top, far, 0.011, yCut)); parts.foot.push(new THREE.CylinderGeometry(0.02, 0.022, 0.022, 24).scale(fs, 1, 1).rotateY(-a).translate(fc.x, 0.011, fc.z));
+    parts.label.push(new THREE.CylinderGeometry(0.023, 0.023, 0.04, 24).translate(0, yc, 0)); legs.push({ top, d }); }
+  // the base column (an end cap under it), the riser out of it, the riser's lock with a T knob
+  rod(V(0, 0.2, 0), V(0, 0.97, 0), 0.016, 'cap', 24); parts.foot.push(new THREE.CylinderGeometry(0.017, 0.017, 0.012, 24).translate(0, 0.2, 0));
+  rod(V(0, 0.93, 0), V(0, H - 0.03, 0), 0.012, 'cap', 24); parts.label.push(new THREE.CylinderGeometry(0.021, 0.021, 0.05, 24).translate(0, 0.95, 0));
+  rod(V(0, 0.95, 0.018), V(0, 0.95, 0.05), 0.004, 'label', 10); rod(V(-0.022, 0.95, 0.052), V(0.022, 0.95, 0.052), 0.0055, 'label', 12);
+  // the grip head: its stem on the riser, two 60 mm jaws either side of the pole, the T-handle screw through them
+  parts.label.push(sfBox(0.026, 0.032, 0.046, 0, H - 0.052, 0, 'label', 0.003).geometry);
+  for (const s of [-1, 1]) parts.label.push(new THREE.CylinderGeometry(0.03, 0.03, 0.012, 32).rotateX(Math.PI / 2).translate(0, H, s * 0.016));
+  rod(V(0, H, 0.02), V(0, H, 0.065), 0.0045, 'label', 10); rod(V(0, H - 0.03, 0.067), V(0, H + 0.03, 0.067), 0.006, 'label', 12);
+  // the boom pole, tilted up 10 deg toward +x through the grip head: 0.4 m behind it, `reach` in front. The base section
+  // shows 0.75 m and each section pulled out up to 0.6 m (so a short reach leaves the thin ones inside); a twist lock at
+  // each joint (3 mm proud), a rubber cap on the back end, a 3/8" stud at the tip
+  const th = 10 * Math.PI / 180, dir = V(Math.cos(th), Math.sin(th), 0), up = V(-Math.sin(th), Math.cos(th), 0), wz = V(0, 0, 1), G = V(0, H, 0), back = 0.4, Lp = back + reach;
+  const at = s => G.clone().addScaledVector(dir, s), RS = [0.015, 0.0128, 0.011, 0.0094, 0.008];
+  const ns = Math.max(2, Math.min(5, 1 + Math.ceil((Lp - 0.75) / 0.6 - 1e-9))), ext = (Lp - 0.75) / (ns - 1), secs = [], joints = [];
+  for (let k = 0; k < ns; k++) { const s0 = k === 0 ? -back : -back + 0.75 + (k - 1) * ext - 0.03, s1 = k === 0 ? -back + 0.75 : -back + 0.75 + k * ext;
+    rod(at(s0), at(s1), RS[k], 'cap', 24, Math.max(1, Math.round((s1 - s0) / 0.04))); secs.push([s0, s1, RS[k]]); if (k < ns - 1) joints.push([s1, RS[k] + 0.003]); }
+  for (const [s, r] of joints) rod(at(s - 0.03), at(s + 0.004), r, 'label', 24, 2);
+  rod(at(-back - 0.035), at(-back + 0.005), RS[0] + 0.0015, 'foot', 24); rod(at(reach - 0.005), at(reach + 0.02), 0.005, 'label', 12);
+  // the mount: a swivel adapter 10 cm straight down from the tip, its ball; the mic's frame: local x = its axis, pointing
+  // forward and 30 deg down, y = its top (toward the pole), z across
+  const E = at(reach), A = E.clone().add(V(0, -0.1, 0)), ph = 30 * Math.PI / 180, ax = V(Math.cos(ph), -Math.sin(ph), 0), nn = V(Math.sin(ph), Math.cos(ph), 0);
+  rod(E.clone().add(V(0, 0.004, 0)), A, 0.008, 'label', 14); parts.label.push(new THREE.SphereGeometry(0.014, 18, 12).translate(A.x, A.y, A.z));
+  const frame = new THREE.Matrix4().makeBasis(ax, nn, wz), place = (g, c) => g.applyMatrix4(frame).translate(c.x, c.y, c.z);
+  const capsule = (R, L, nA, nB) => { const pts = [], h = L / 2 - R;   // a lathe outline (axis y), bottom pole to top pole
+    for (let i = 0; i <= nA; i++) { const a = -Math.PI / 2 + Math.PI / 2 * i / nA; pts.push(new THREE.Vector2(Math.max(1e-5, R * Math.cos(a)), -h + R * Math.sin(a))); }
+    for (let i = 1; i < nB; i++) pts.push(new THREE.Vector2(R, -h + 2 * h * i / nB));
+    for (let i = 0; i <= nA; i++) { const a = Math.PI / 2 * i / nA; pts.push(new THREE.Vector2(Math.max(1e-5, R * Math.cos(a)), h + R * Math.sin(a))); }
+    return pts; };
+  let S0, S1;   // where the cable leaves the mic, and a point 6 cm on
+  if (P.cover !== 'bare') {   // the windshield, its mount block 9 cm from its back end (a pistol grip's place), going into it
+    const R = 0.048, Lw = 0.4, fur = P.cover === 'fur', C = A.clone().addScaledVector(nn, -(0.03 + R + (fur ? 0.012 : 0))).addScaledVector(ax, 0.11);
+    parts.label.push(place(sfBox(0.05, 0.036 + (fur ? 0.012 : 0), 0.034, -0.11, R - 0.006, 0, 'label', 0.004).geometry, C));
+    if (!fur) { parts.glass.push(place(tpSmooth(new THREE.LatheGeometry(capsule(R, Lw, 12, 40), 64).toNonIndexed()).rotateZ(-Math.PI / 2), C));
+      for (const xr of [-0.13, -0.065, 0, 0.065, 0.13]) parts.glass.push(place(new THREE.TorusGeometry(R + 0.0003, 0.0022, 8, 56).rotateY(Math.PI / 2).translate(xr, 0, 0), C));
+    } else {   // the furry cover: the outline 6 mm out, every point pushed out along the shell's normal by 7-32 mm of hair:
+      // tufts (~11 x 50 mm) carrying sharp LOCKS of hair lying back along the windshield (ridged noise, 1 - |n| to the 4th:
+      // ~4.5 mm across, ~28 mm long), a little longer underneath and drooping down (lathe +x = the bottom); creased at 60
+      // deg. Round clumps creased at 40 read as crumpled paper, long smooth streaks at 80 as a cucumber
+      const R0 = R + 0.006, L0 = Lw + 0.012, h0 = L0 / 2 - R0, lg = new THREE.LatheGeometry(capsule(R0, L0, 20, 110), 192), lp = lg.attributes.position;
+      for (let i = 0; i < lp.count; i++) { const x = lp.getX(i), y = lp.getY(i), z = lp.getZ(i), ny = y - Math.max(-h0, Math.min(h0, y)), l = Math.hypot(x, ny, z) || 1, rh = Math.hypot(x, z) || 1;
+        const cx = x / rh, cz = z / rh, tuft = 0.5 + 0.5 * nz(cx * 5, y * 20 + 3, cz * 5), lock = Math.pow(1 - Math.abs(nz(cx * 12 + 11, y * 36, cz * 12)), 4);
+        const f = 0.007 + 0.01 * tuft + 0.012 * lock * (0.5 + 0.5 * tuft) + 0.003 * Math.max(0, x / l);
+        lp.setXYZ(i, x + x / l * f + 0.25 * f, y + ny / l * f, z + z / l * f); }
+      parts.glass.push(place(tpSmooth(lg.toNonIndexed(), 60).rotateZ(-Math.PI / 2), C)); }
+    parts.label.push(place(new THREE.CylinderGeometry(0.008, 0.008, 0.03, 14).rotateZ(-Math.PI / 2).translate(-Lw / 2 + 0.002, 0, 0), C));   // the cable socket at its back
+    S0 = C.clone().addScaledVector(ax, -Lw / 2 - 0.005); S1 = S0.clone().addScaledVector(ax, -0.06);
+  } else {   // bare: the mic on a shock mount: a rail under the swivel, two plates down to lyre rings round the mic, the plug
+    const Cm = A.clone().addScaledVector(nn, -0.058).addScaledVector(ax, 0.03);
+    parts.glass.push(place(new THREE.CylinderGeometry(0.0095, 0.0095, 0.25, 28, 10).rotateZ(-Math.PI / 2), Cm), place(new THREE.SphereGeometry(0.0095, 28, 10, 0, 2 * Math.PI, 0, Math.PI / 2).scale(1, 0.6, 1).rotateZ(-Math.PI / 2).translate(0.125, 0, 0), Cm));
+    parts.label.push(place(sfBox(0.15, 0.012, 0.018, 0, 0.035, 0, 'label', 0.002).geometry, Cm));
+    for (const xr of [-0.055, 0.055]) parts.label.push(place(sfBox(0.004, 0.028, 0.022, xr, 0.008, 0, 'label', 0.001).geometry, Cm), place(new THREE.TorusGeometry(0.0122, 0.003, 8, 32).rotateY(Math.PI / 2).translate(xr, 0, 0), Cm));
+    parts.label.push(place(new THREE.CylinderGeometry(0.0105, 0.0105, 0.05, 24).rotateZ(-Math.PI / 2).translate(-0.149, 0, 0), Cm), place(new THREE.CylinderGeometry(0.006, 0.0095, 0.02, 16).rotateZ(-Math.PI / 2).translate(-0.183, 0, 0), Cm));
+    S0 = Cm.clone().addScaledVector(ax, -0.19); S1 = S0.clone().addScaledVector(ax, -0.06); }
+  // the cable (6 mm): from the mic back up to the pole's underside 30 cm from the tip, wound round the pole (a turn every
+  // ~35 cm, sunk 0.6 mm, riding up over each twist lock) to over its top at the grip head (between the jaws), on round to
+  // its underside near the back end, then hanging down and lying on the floor behind the stand
+  const rc = 0.003, secR = s => Math.max(0, ...secs.filter(([a, b]) => s >= a - 1e-9 && s <= b + 1e-9).map(q => q[2]));
+  const rr = s => Math.max(secR(s), ...joints.map(([j, r]) => r - 0.006 * Math.min(1, Math.max(0, s < j - 0.03 ? j - 0.03 - s : s - j - 0.004) / 0.03)));
+  const onPole = (s, f) => at(s).addScaledVector(up, (rr(s) + rc - 0.0006) * Math.cos(f)).addScaledVector(wz, (rr(s) + rc - 0.0006) * Math.sin(f));
+  const sj = reach - 0.3, sa = 0.06, sb = -0.06, se = -back + 0.07, pts = [S0, S1];
+  pts.push(S1.clone().lerp(onPole(sj, Math.PI), 0.5).add(V(0, -0.03, 0)));
+  const m1 = Math.max(0, Math.round((sj - sa) / 0.35 - 0.5)), m2 = Math.max(0, Math.round((sb - se) / 0.35 - 0.5));
+  for (let s = sj; s > sa; s -= 0.01) pts.push(onPole(s, Math.PI + (Math.PI + 2 * Math.PI * m1) * (sj - s) / (sj - sa)));
+  for (let s = sa; s > sb; s -= 0.01) pts.push(onPole(s, 0));
+  for (let s = sb; s >= se; s -= 0.01) pts.push(onPole(s, (Math.PI + 2 * Math.PI * m2) * (sb - s) / (sb - se)));
+  const Q0 = pts[pts.length - 1];
+  pts.push(Q0.clone().add(V(-0.07, -0.08, 0)), V(Q0.x - 0.13, Q0.y * 0.55, 0.02), V(Q0.x - 0.18, 0.14, 0.05), V(Q0.x - 0.27, rc, 0.09), V(Q0.x - 0.45, rc, 0.15), V(Q0.x - 0.62, rc, 0.13));
+  const cg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), pts.length * 4, rc, 8), cpp = cg.attributes.position;
+  for (let i = 0; i < cpp.count; i++) if (cpp.getY(i) < 0) cpp.setY(i, 0);   // the floor part may dip a hair under the floor
+  cg.computeVertexNormals(); parts.liquid.push(cg);
+  if (P.bag === 'yes') {   // a shot bag over the high leg 33 cm out: two 22 x 14 cm pouches of shot on the floor either side
+    // (soft sacks: a squashed ball, flat where it sits, slumped and creased by noise), the web over the leg
+    const L0 = legs[0], x0 = 0.33, yl = L0.top.y + L0.d.y * x0 / L0.d.x, yt = yl + 0.011 * L0.d.length() / L0.d.x;   // the leg's centre and top there
+    for (const s of [-1, 1]) { const sk = new THREE.SphereGeometry(1, 40, 20), kp = sk.attributes.position;
+      for (let i = 0; i < kp.count; i++) { const x = kp.getX(i), y = kp.getY(i), z = kp.getZ(i), w = 1 + 0.06 * nz(x * 3 + s * 5, y * 3, z * 3);
+        kp.setXYZ(i, x0 + 0.11 * x * w * (1 + 0.12 * Math.max(0, -y)), Math.max(0, 0.034 + 0.04 * y * w * (y > 0 ? 1 - 0.25 * x * x : 1)), s * 0.095 + 0.07 * z * w * (1 + 0.12 * Math.max(0, -y))); }
+      sk.computeVertexNormals(); parts.foot.push(sk); }
+    parts.foot.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(x0, 0.045, -0.045), V(x0, yl + 0.003, -0.02), V(x0, yt + 0.005, 0), V(x0, yl + 0.003, 0.02), V(x0, 0.045, 0.045)]), 24, 0.006, 8));
+  }
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
@@ -28313,6 +28418,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  boommic: mkShape('boom mic', BOOM_DEF, BOOM_PRESETS, BOOM_TABS, boomMicMesh, meshExtent(boomMicMesh), boomMicWords, () => false, BOOM_ZONES),
   tyreswing: mkShape('tyre swing', TSW_DEF, TSW_PRESETS, TSW_TABS, tyreSwingMesh, meshExtent(tyreSwingMesh), tyreSwingWords, () => false, TSW_ZONES),
   pullduck: mkShape('pull-along duck', PLD_DEF, PLD_PRESETS, PLD_TABS, pullDuckMesh, meshExtent(pullDuckMesh), pullDuckWords, () => false, PLD_ZONES),
   butterchurn: mkShape('butter churn', BTC_DEF, BTC_PRESETS, BTC_TABS, butterChurnMesh, meshExtent(butterChurnMesh), butterChurnWords, () => false, BTC_ZONES),
@@ -29034,7 +29140,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.tyreswing = 'tyre swing tire swing playground swing a-frame chains old tyre backyard garden kids play park';
+TAGS.boommic = 'boom mic boom microphone boom pole shotgun mic windshield windscreen dead cat furry blimp c-stand grip head film set sound recordist audio movie set shot bag';
+TAGS.tyreswing ='tyre swing tire swing playground swing a-frame chains old tyre backyard garden kids play park';
 TAGS.pullduck ='pull along duck pull-along toy wooden duck toy on wheels pull toy push along toddler baby nursery duckling wooden toy';
 TAGS.butterchurn ='butter churn dash churn wooden churn plunger churn dasher cream farmhouse dairy old fashioned primitive staves hoops';
 TAGS.firehelmet ='fire helmet firefighter helmet fireman hat fire fighter traditional helmet eagle front shield fire department brigade rescue';
@@ -29211,8 +29318,8 @@ const CATS = [
     ['mixer', 'Cement mixer', 'live'], ['scaffold', 'Scaffold tower', 'live'], ['brickpallet', 'Pallet of bricks', 'live'], ['barrier', 'Concrete barrier', 'live'], ['barricade', 'Road barricade', 'live'], ['hardhat', 'Hard hat', 'live'], ['trafficcone', 'Traffic cone', 'live'], ['sawhorse', 'Sawhorse', 'live'], ['worklight', 'Work light', 'live']] },
   { id: 'rail', grp: 'story', name: 'Railway', note: 'A steam locomotive, a section of track, a semaphore signal, a buffer stop, a platform barrow, a level crossing barrier and a pump handcar.', props: [
     ['loco', 'Steam locomotive', 'live'], ['track', 'Railway track', 'live'], ['semaphore', 'Semaphore signal', 'live'], ['bufferstop', 'Buffer stop', 'live'], ['platbarrow', 'Platform barrow', 'live'], ['crossbarrier', 'Crossing barrier', 'live'], ['handcar', 'Handcar', 'live']] },
-  { id: 'cinema', grp: 'story', name: 'Film set', note: 'A clapperboard, a director\'s chair, a vintage film camera on a tripod, a fresnel spotlight, a box of popcorn, a 35 mm film reel and a director\'s megaphone.', props: [
-    ['clapper', 'Clapperboard', 'live'], ['dirchair', 'Director\'s chair', 'live'], ['filmcamera', 'Film camera', 'live'], ['spotlight', 'Spotlight', 'live'], ['popcorn', 'Popcorn', 'live'], ['filmreel', 'Film reel', 'live'], ['megaphone', 'Megaphone', 'live']] },
+  { id: 'cinema', grp: 'story', name: 'Film set', note: 'A clapperboard, a director\'s chair, a vintage film camera on a tripod, a fresnel spotlight, a box of popcorn, a 35 mm film reel, a director\'s megaphone and a boom mic on a C-stand.', props: [
+    ['clapper', 'Clapperboard', 'live'], ['dirchair', 'Director\'s chair', 'live'], ['filmcamera', 'Film camera', 'live'], ['spotlight', 'Spotlight', 'live'], ['popcorn', 'Popcorn', 'live'], ['filmreel', 'Film reel', 'live'], ['megaphone', 'Megaphone', 'live'], ['boommic', 'Boom mic', 'live']] },
   { id: 'warehouse', grp: 'story', name: 'Warehouse', note: 'A sack truck, a pallet jack, cardboard boxes, boltless shelving, a 200 litre steel drum, a stack of pallets and a roller conveyor.', props: [
     ['sacktruck', 'Sack truck', 'live'], ['palletjack', 'Pallet jack', 'live'], ['cartons', 'Cardboard boxes', 'live'], ['shelving', 'Shelving', 'live'], ['steeldrum', 'Steel drum', 'live'], ['pallets', 'Pallets', 'live'], ['conveyor', 'Roller conveyor', 'live']] },
   { id: 'village', grp: 'story', name: 'Village & smithy', note: 'An anvil on a stump, a stone well with a winch, a hand cart, a grindstone, an iron brazier, a cast-iron village pump and the village stocks or a pillory.', props: [
