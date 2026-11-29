@@ -12580,7 +12580,9 @@ function iceBucketMesh(P) {
   // the bucket: base, outer wall, the wall's top, inner wall, inner floor; the rolled rim over the top edge
   parts.glass.push(...strips([[0, 0], [0.073, 0], [0.075, 0.002], [0.1, 0.2], [0.0985, 0.2], [0.0735, 0.0035], [0.0715, 0.0015], [0, 0.0015]], 72), new THREE.TorusGeometry(0.1, 0.004, 10, 72).rotateX(Math.PI / 2).translate(0, 0.2, 0));
   for (const s of [-1, 1]) {   // the drop ring handles, hanging from a boss and lying against the sloping wall
-    parts.cap.push(new THREE.CylinderGeometry(0.005, 0.005, 0.01, 14).rotateZ(Math.PI / 2).translate(s * (rw(0.17) + 0.003), 0.17, 0));
+    // the lug: its inner end in the 1.5 mm wall (r113: it showed inside the bucket), its outer face at the ring's mid-plane
+    // so the ring's top passes in front of it (a longer boss covered the ring's top and it looked broken)
+    parts.cap.push(new THREE.CylinderGeometry(0.004, 0.004, 0.0036, 14).rotateZ(Math.PI / 2).translate(s * (rw(0.17) + 0.001), 0.17, 0));
     parts.cap.push(new THREE.TorusGeometry(0.022, 0.003, 8, 32).rotateY(Math.PI / 2).rotateZ(-s * Math.atan(0.125)).translate(s * (rw(0.148) + 0.0028), 0.148, 0)); }   // r113: at + 6.2 its 3 mm tube stood 3.2 mm off the wall
   // the melt water (its edge 0.4 mm into the inner wall) with two layers of cubes floating in it, kept off the bottle
   parts.liquid.push(new THREE.CylinderGeometry(0.0925, 0.0925, 0.002, 64).translate(0, 0.15, 0));
