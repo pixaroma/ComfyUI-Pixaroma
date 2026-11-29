@@ -14464,6 +14464,39 @@ function wingbackMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// COMB DISINFECTANT JAR (REAL size, a barber's glass disinfectant jar 114 mm across and 210 mm tall with a heavy base,
+// filled to 170 mm; inside, a lift-out tray on three feet with a centre rod and knob, three barber combs (fine teeth on
+// one half, coarse on the other) leaning against the wall: 250 mm combs standing out of the jar with its chrome lid on
+// the counter beside it, or 170 mm combs under the lid on the jar)
+const CDJ_ZONES = 'Zones colours: blue = the glass jar, purple = the disinfectant, red = the chrome lid, yellow = the combs, green = the lift-out tray and its rod.';
+const CDJ_DEF = { lid: 'off' };
+const CDJ_PRESETS = [['Comb disinfectant jar', {}], ['Comb jar, lid on', { lid: 'on' }]];
+const CDJ_TABS = [{ id: 'shape', name: 'Comb jar', rows: [{ k: 'lid', l: 'Lid', type: 'choice', opts: [['off', 'Off, beside it'], ['on', 'On the jar']] }] }];
+const combJarWords = P => `A barber's tall glass disinfectant jar filled with liquid, combs standing in it on a lift-out tray${P.lid === 'on' ? ', its chrome lid on top' : ' and sticking out of the top, its chrome lid lying beside it'}.`;
+function combJarMesh(P) {
+  const parts = { cap: [], glass: [], label: [], foot: [], liquid: [] }, V2 = (x, y) => new THREE.Vector2(x, y), R = 0.057, H = 0.21, on = P.lid === 'on';
+  // the jar (lathe: out along the bottom, up the outside, over the rounded rim, down the 2.5 mm wall, over the 8 mm base)
+  parts.glass.push(new THREE.LatheGeometry([V2(0.0005, 0), V2(R - 0.003, 0), V2(R, 0.003), V2(R, H), V2(R - 0.0012, H + 0.0012), V2(R - 0.0025, H), V2(R - 0.0025, 0.01), V2(R - 0.005, 0.008), V2(0.0005, 0.008)], 48));
+  parts.liquid.push(new THREE.CylinderGeometry(0.054, 0.054, 0.162, 40).translate(0, 0.0078 + 0.081, 0));   // 0.5 mm in from the wall, 0.2 mm into the base
+  // the lid (an inverted cup: under the top, down the skirt's inside, round its foot, up the outside, back over the top) and its knob
+  const lid = [new THREE.LatheGeometry([V2(0.0005, 0.0125), V2(0.058, 0.0125), V2(0.058, 0), V2(0.0605, 0), V2(0.0605, 0.022), V2(0.0005, 0.022)], 48), new THREE.CylinderGeometry(0.009, 0.012, 0.016, 20).translate(0, 0.029, 0), new THREE.SphereGeometry(0.011, 16, 10).translate(0, 0.038, 0)];
+  // on the jar: its underside 1.7 mm into the rim's crown; off: standing on its skirt on the counter beside the jar
+  for (const g of lid) parts.cap.push(on ? g.translate(0, H + 0.0012 - 0.0017 - 0.0125, 0) : g.translate(0.145, 0, 0.02));
+  // the tray: a disc on three feet 0.5 mm into the base, a centre rod to just under the rim and a ball knob
+  parts.foot.push(new THREE.CylinderGeometry(0.05, 0.05, 0.003, 36).translate(0, 0.0215, 0), new THREE.CylinderGeometry(0.0025, 0.0025, 0.18, 10).translate(0, 0.02 + 0.09, 0), new THREE.SphereGeometry(0.007, 12, 8).translate(0, 0.2, 0));
+  for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3; parts.foot.push(new THREE.CylinderGeometry(0.003, 0.003, 0.013, 8).translate(0.038 * Math.cos(a), 0.0075 + 0.0065, 0.038 * Math.sin(a))); }
+  // a comb, built standing (spine at -x, teeth toward +x, 4 mm thick in z): fine teeth on the lower half, coarse above,
+  // a plain handle end; leaned out until its outer face touches the wall's inside (r 54.5: its 15.5 mm corners then stay
+  // inside the 2.5 mm glass) at its top under the lid, or at the rim when it stands out of the jar; then turned round the jar
+  const L = on ? 0.17 : 0.25, lean = on ? Math.asin(0.039 / L) : Math.atan2(0.039, H - 0.0228);
+  for (let c = 0; c < 3; c++) {
+    const comb = [new THREE.BoxGeometry(0.012, L, 0.004).translate(-0.009, L / 2, 0)];
+    for (let y = 0.004; y < L - 0.03; y += y < L / 2 ? 0.0032 : 0.0064) comb.push(new THREE.BoxGeometry(0.019, 0.0016, 0.003).translate(0.006, y, 0));
+    for (const g of comb) parts.label.push(g.rotateX(lean).translate(0, 0.0228, 0.0135).rotateY(0.5 + c * 2 * Math.PI / 3));
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27481,6 +27514,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  combjar: mkShape('comb jar', CDJ_DEF, CDJ_PRESETS, CDJ_TABS, combJarMesh, meshExtent(combJarMesh), combJarWords, () => false, CDJ_ZONES),
   wingback: mkShape('wingback chair', WBC_DEF, WBC_PRESETS, WBC_TABS, wingbackMesh, meshExtent(wingbackMesh), wingbackWords, () => false, WBC_ZONES),
   barograph: mkShape('barograph', BRG_DEF, BRG_PRESETS, BRG_TABS, barographMesh, meshExtent(barographMesh), barographWords, () => false, BRG_ZONES),
   flowerstand: mkShape('flower stand', FLS_DEF, FLS_PRESETS, FLS_TABS, flowerStandMesh, meshExtent(flowerStandMesh), flowerStandWords, () => false, FLS_ZONES),
@@ -28183,7 +28217,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.wingback = 'wingback chair wing chair reading chair armchair upholstered chair fireside chair library chair footstool ottoman open book';
+TAGS.combjar = 'comb jar disinfectant jar sterilizer jar barber jar combs in liquid blue disinfectant barber shop salon glass jar sanitizer';
+TAGS.wingback ='wingback chair wing chair reading chair armchair upholstered chair fireside chair library chair footstool ottoman open book';
 TAGS.barograph ='barograph barometer recorder drum barograph pressure chart aneroid weather instrument glass case clockwork antique';
 TAGS.flowerstand ='flower stand florist flower stall flower bucket display stand tiered step stand zinc buckets cut flowers bouquet roses tulips sunflowers market';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
@@ -28369,8 +28404,8 @@ const CATS = [
     ['cardcatalog', 'Card catalog', 'live'], ['booktrolley', 'Book trolley', 'live'], ['libraryladder', 'Library steps', 'live'], ['bookreturn', 'Book return', 'live'], ['bankerslamp', 'Library lamp', 'live'], ['newsrack', 'Newspaper rack', 'live'], ['wingback', 'Wingback chair', 'live']] },
   { id: 'fuel', grp: 'story', name: 'Gas station', note: 'A fuel pump, an air pump, an oil rack, a squeegee station, a price sign, a propane exchange cage and an ice freezer.', props: [
     ['fuelpump', 'Fuel pump', 'live'], ['airpump', 'Air pump', 'live'], ['oilrack', 'Oil rack', 'live'], ['squeegee', 'Squeegee station', 'live'], ['pricesign', 'Price sign', 'live'], ['propanecage', 'Propane cage', 'live'], ['icefreezer', 'Ice freezer', 'live']] },
-  { id: 'barber', grp: 'story', name: 'Barber shop', note: 'A barber pole, a barber chair, a hood dryer, a shampoo sink, a styling station and hair clippers.', props: [
-    ['barberpole', 'Barber pole', 'live'], ['barberchair', 'Barber chair', 'live'], ['hooddryer', 'Hood dryer', 'live'], ['shampoosink', 'Shampoo sink', 'live'], ['mirrorstation', 'Styling station', 'live'], ['clippers', 'Hair clippers', 'live']] },
+  { id: 'barber', grp: 'story', name: 'Barber shop', note: 'A barber pole, a barber chair, a hood dryer, a shampoo sink, a styling station, hair clippers and a comb disinfectant jar.', props: [
+    ['barberpole', 'Barber pole', 'live'], ['barberchair', 'Barber chair', 'live'], ['hooddryer', 'Hood dryer', 'live'], ['shampoosink', 'Shampoo sink', 'live'], ['mirrorstation', 'Styling station', 'live'], ['clippers', 'Hair clippers', 'live'], ['combjar', 'Comb jar', 'live']] },
   { id: 'fishing', grp: 'story', name: 'Fishing', note: 'A rod on a rod pod, a tackle box, a keepnet, a cool box, a fishing stool, a landing net and a lobster pot.', props: [
     ['fishingrod', 'Fishing rod', 'live'], ['tacklebox', 'Tackle box', 'live'], ['keepnet', 'Keepnet', 'live'], ['cooler', 'Cool box', 'live'], ['fishingstool', 'Fishing stool', 'live'], ['landingnet', 'Landing net', 'live'], ['lobsterpot', 'Lobster pot', 'live']] },
   { id: 'tailor', grp: 'story', name: 'Tailor shop', note: 'A sewing machine, a dress form, a thread rack, a clothes rail and a cutting table.', props: [
