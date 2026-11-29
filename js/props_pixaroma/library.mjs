@@ -13589,7 +13589,8 @@ function megaphoneMesh(P) {
   // the handle on two riveted pads (its ends stop in the pads, not through the 2 mm shell)
   const y1 = 0.24, y2 = 0.385, hc = new THREE.CatmullRomCurve3([[r(y1) + 0.002, y1, 0], [r(y1) + 0.03, y1 + 0.012, 0], [r(0.33) + 0.037, 0.31, 0], [r(y2) + 0.022, y2 - 0.012, 0], [r(y2) + 0.002, y2, 0]].map(q => V(...q)));
   parts.foot.push(new THREE.TubeGeometry(hc, 40, 0.0065, 12, false));
-  for (const y of [y1, y2]) parts.liquid.push(new THREE.CylinderGeometry(0.012, 0.012, 0.005, 20).rotateZ(Math.PI / 2).rotateZ(Math.atan(0.075 / Lh)).translate(r(y) + 0.0015, y, 0));
+  // the upper pad smaller: at r 31 the cone curves 2.4 mm away under a 12 mm pad's edges (crescent gaps, r123)
+  for (const y of [y1, y2]) parts.liquid.push(new THREE.CylinderGeometry(y === y2 ? 0.009 : 0.012, y === y2 ? 0.009 : 0.012, 0.005, 20).rotateZ(Math.PI / 2).rotateZ(Math.atan(0.075 / Lh)).translate(r(y) + 0.0015, y, 0));
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   if (P.pose === 'lying') {   // on its side, handle up; turned about z until the rim and the mouthpiece rest level
     const pts = []; for (const z in parts) for (const geo of parts[z]) { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) pts.push(p.getX(i), p.getY(i)); }
