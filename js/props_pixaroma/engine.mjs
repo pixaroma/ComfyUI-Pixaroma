@@ -485,6 +485,10 @@ export function relCam(sc, c, aspect) {
 
 /** The Run's pictures, all drawn in ONE task (load-3d.md #10), then encoded. wants: {image, mask, depth, normal, zones}. */
 export async function capture(sc, st, wants) {
+  // (11-29 review 14) a LOST WebGL context (Chrome keeps 16 per page and drops the oldest) draws NOTHING: every pass came
+  // out solid black (ctxloss_probe.js: mean 178 -> 0) and was uploaded and cached with no word. Say so instead: runState's
+  // catch shows it on the face and uploads nothing, so the Run stops with a clear message
+  if (stage().renderer.getContext().isContextLost()) throw new Error("the browser stopped drawing 3D (too many 3D views open at once); reload the page (F5) and Run again");
   const W = st.w, H = st.h, ss = Math.min(2, 3072 / Math.max(W, H));
   const pw = Math.round(W * ss), ph = Math.round(H * ss);
   const c = cameraFor(sc, st.cam, W / H, st.shadow);
