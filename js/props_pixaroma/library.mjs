@@ -13703,7 +13703,7 @@ function axleStandMesh(P) {
     b('cap', 0.05, 0.25, 0.05, x0, 0.04, 0, 0.003);   // the collar tube the legs are welded to
     b('label', 0.036, top - 0.012 - 0.15, 0.036, x0, 0.15, 0, 0.002);   // the column, down inside the tube
     for (let y = 0.3; y < top - 0.03; y += 0.014) b('label', 0.03, 0.006, 0.006, x0, y, 0.019, 0.001);   // its ratchet teeth above the collar
-    b('label', 0.07, 0.008, 0.045, x0, top - 0.012, 0, 0.002); for (const s of [-1, 1]) b('label', 0.008, 0.024, 0.045, x0 + s * 0.031, top - 0.0045, 0, 0.002);   // the U saddle
+    b('label', 0.07, 0.008, 0.045, x0, top - 0.013, 0, 0.002); for (const s of [-1, 1]) b('label', 0.008, 0.024, 0.045, x0 + s * 0.031, top - 0.0055, 0, 0.002);   // the U saddle, its base 1 mm into the column's top (it met it face to face at 0 mm)
     bar(V(x0 + 0.02, 0.27, 0.026), V(x0 + 0.07, 0.31, 0.05), 0.012, 'foot'); parts.foot.push(new THREE.CylinderGeometry(0.006, 0.006, 0.06, 12).rotateZ(Math.PI / 2).translate(x0, 0.27, 0.028));   // the pawl lever on its pin
   }
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
