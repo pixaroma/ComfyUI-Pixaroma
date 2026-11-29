@@ -12637,7 +12637,7 @@ function landingNetMesh(P) {
   // far end, over the hoop and out onto the ground (a flat mesh disc alone read as a racket or a sieve)
   const cx = C + 0.95 * R, ta = 0.2, tb = 0.7 * R, inTail = (x, z) => ((x - cx) / ta) ** 2 + (z / tb) ** 2 < 1;
   const hAt = (x, z) => { const e = edgeD(x, z), ins = inside(x, z), lump = 0.85 + 0.15 * Math.sin(x * 31) * Math.sin(z * 27), q = ((x - cx) / ta) ** 2 + (z / tb) ** 2;
-    const pile = ins ? rh + 0.019 * Math.sin(Math.min(1, e / 0.1) * Math.PI / 2) * lump : 0, heap = q < 1 ? 0.0015 + 0.05 * Math.max(0, 1 - 1.15 * q) ** 0.6 * lump : 0, over = q < 1 ? 0.0135 * Math.max(0, 1 - (e / 0.015) ** 2) : 0;
+    const pile = ins ? rh + 0.019 * Math.sin(Math.min(1, e / 0.1) * Math.PI / 2) * lump : 0, heap = q < 1 ? 0.0015 + 0.05 * Math.max(0, 1 - 1.15 * q) ** 0.6 * lump : 0, over = q < 1 ? 0.0135 * Math.max(0, 1 - (e / 0.015) ** 2) * Math.min(1, (1 - q) / 0.15) : 0;   // r114: faded out at the heap's edge, where it held 4 strand ends 3 mm up beside the hoop's side
     return Math.max(pile, heap, over, 0.0015); };   // the heap's outer band lies on the ground (strand radius 1.5 mm)
   // (r113) the sweep covers the WHOLE tail ellipse: its 4 axis ends alone cut the diagonal strands short in mid-air
   const s2 = Math.SQRT1_2, sp = 0.028, box = out.concat([...Array(24)].map((_, k) => [cx + ta * Math.cos(k * Math.PI / 12), tb * Math.sin(k * Math.PI / 12)]));
