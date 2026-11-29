@@ -15580,6 +15580,47 @@ function medBallMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// --- SHIP'S BELL (11-29): a cast brass ship's bell (references: the classic 8 inch / 20 cm and 10 inch / 25 cm bells, a
+// bell profile with a shoulder, a waist and a thick sound bow flaring to the lip, a crown boss bolted under a cast scroll
+// bracket, a clapper whose ball hangs just above the lip, a braided bell rope with a knot and a tassel): on a wooden desk
+// stand or a tall post. The bell's lathe runs down the inside, out along the lip and up the outside (normals outward).
+const SBL_DEF = { kind: 'desk', rope: 'yes' };
+const SBL_PRESETS = [["Ship's bell", {}], ["Ship's bell on a post", { kind: 'post' }], ["Ship's bell, no rope", { rope: 'no' }]];
+const SBL_TABS = [{ id: 'shape', name: 'Bell', rows: [{ k: 'kind', l: 'Mount', type: 'choice', opts: [['desk', 'Desk stand (20 cm bell)'], ['post', 'Tall post (25 cm bell)']] }, { k: 'rope', l: 'Bell rope', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const SBL_ZONES = 'Zones colours: red = the bell, yellow = the bracket, its bolt and the clapper, purple = the wooden stand, green = the bell rope, its knot and tassel.';
+const shipBellWords = P => `A polished brass ship's bell hanging from a cast scroll bracket on ${P.kind === 'post' ? 'a tall wooden post' : 'a wooden desk stand'}${P.rope === 'yes' ? ', a braided bell rope with a knot and a tassel hanging from its clapper' : ''}.`;
+function shipBellMesh(P) {
+  const parts = { cap: [], label: [], liquid: [], foot: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), post = P.kind === 'post';
+  const R = post ? 0.13 : 0.1, k = R / 0.082, yA = post ? 1.3 : 0.48, pw = post ? 0.07 : 0.045, zp = post ? 0 : -0.07, zf = zp + pw / 2;
+  // the stand: base, post (its top 4 cm over the arm), the bracket's back plate on the post's front
+  if (post) parts.liquid.push(sfBox(0.42, 0.05, 0.42, 0, 0, 0, 'liquid', 0.006).geometry); else parts.liquid.push(sfBox(0.24, 0.025, 0.2, 0, 0, 0, 'liquid', 0.004).geometry);
+  const yb = post ? 0.05 : 0.025; parts.liquid.push(sfBox(pw, yA + 0.04 - yb, pw, 0, yb, zp, 'liquid', 0.004).geometry);
+  parts.label.push(sfBox(0.04, 0.12, 0.01, 0, yA - 0.07, zf + 0.005, 'label', 0.003).geometry);
+  // the bell axis 5 % of R clear of the plate; the arm out to 2 cm past it with a round end, a quarter-circle brace under it
+  const zb = zf + 0.01 + R * 1.05, La = zb + 0.02 - zf, rb = 0.06;
+  parts.label.push(sfBox(0.026, 0.014, La, 0, yA, zf + La / 2, 'label', 0.003).geometry, new THREE.CylinderGeometry(0.02, 0.02, 0.014, 28).translate(0, yA + 0.007, zb),
+    new THREE.TorusGeometry(rb, 0.005, 8, 24, Math.PI / 2).rotateY(Math.PI / 2).translate(0, yA - rb, zf + 0.01 + rb));
+  // the bolt down through the arm into the crown boss, its head on top
+  parts.label.push(new THREE.CylinderGeometry(0.005, 0.005, 0.014 + 0.016 * k, 12).translate(0, yA + 0.007 - 0.008 * k, zb), new THREE.CylinderGeometry(0.009, 0.009, 0.005, 6).translate(0, yA + 0.0165, zb));
+  // the bell: lip at yl, the crown boss on top touching the arm's underside
+  // (v2) a narrow waist that FLARES hard at the sound bow (the first, nearly straight cone read as a lampshade), 7-8 mm
+  // walls (x k), two raised bands hugging the outside (half in), as ship's bells have
+  const yl = yA - 0.185 * k, pr = [[0.0005, 0.152], [0.03, 0.152], [0.037, 0.146], [0.04, 0.12], [0.042, 0.09], [0.046, 0.062], [0.051, 0.04], [0.058, 0.022], [0.066, 0.009], [0.073, 0.002], [0.075, 0],
+    [0.083, 0], [0.082, 0.003], [0.076, 0.009], [0.067, 0.022], [0.059, 0.04], [0.053, 0.062], [0.049, 0.09], [0.047, 0.12], [0.046, 0.15], [0.042, 0.16], [0.03, 0.165], [0.0005, 0.165]];
+  parts.cap.push(tpSmooth(new THREE.LatheGeometry(pr.map(([r, y]) => new THREE.Vector2(r * k, y * k)), 64).toNonIndexed()).translate(0, yl, zb), new THREE.CylinderGeometry(0.014 * k, 0.016 * k, 0.021 * k, 28).translate(0, yl + 0.175 * k, zb));
+  for (const [r, y] of [[0.0467, 0.13], [0.0612, 0.035]]) parts.cap.push(new THREE.TorusGeometry(r * k, 0.0016 * k, 8, 64).rotateX(Math.PI / 2).translate(0, yl + y * k, zb));
+  // the clapper: a rod from the bell's crown, the ball 1.4 cm (x k) over the lip, an eye under it
+  parts.label.push(new THREE.CylinderGeometry(0.0035 * k, 0.0035 * k, 0.117 * k, 10).translate(0, yl + 0.0965 * k, zb), new THREE.SphereGeometry(0.016 * k, 20, 14).translate(0, yl + 0.03 * k, zb), new THREE.TorusGeometry(0.006 * k, 0.002 * k, 8, 16).translate(0, yl + 0.009 * k, zb));
+  if (P.rope === 'yes') {   // three strands twisted round the line from the eye, a knot, a tassel of 24 strands
+    const y0 = yl + 0.005 * k, yk = Math.max(yb + 0.1, y0 - (post ? 0.42 : 0.24)), N = 120;
+    for (let s = 0; s < 3; s++) { const pts = []; for (let i = 0; i <= N; i++) { const t = i / N, y = y0 - (y0 - yk) * t, a = s * 2.094 + (y0 - y) / 0.03 * 6.283; pts.push(V(0.0026 * Math.cos(a), y, zb + 0.0026 * Math.sin(a))); }
+      parts.foot.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), N * 2, 0.0028, 6, false)); }
+    parts.foot.push(new THREE.TorusKnotGeometry(0.011, 0.0045, 96, 8, 2, 3).rotateX(Math.PI / 2).translate(0, yk, zb));
+    const st = []; for (let i = 0; i < 24; i++) { const a = i * 0.2618 + 0.1; st.push([V(0.003 * Math.cos(a), yk - 0.004, zb + 0.003 * Math.sin(a)), V(0.013 * Math.cos(a), yk - 0.06, zb + 0.013 * Math.sin(a)), 0.0016]); }
+    parts.foot.push(whRods(st, 'foot').geometry); }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 // --- FUME HOOD (11-29): a benchtop laboratory fume hood on its base cabinet (references: the common 1500 mm bench hood,
 // about 1.5 x 0.85 x 2.35 m with the cabinet, worktop at 90-93 cm, a vertical sash opening about 75 cm, max working height
 // ~50 cm): a two-door base cabinet on a plinth, an epoxy worktop, side posts 10 cm wide, a back wall with a three-panel
@@ -28715,6 +28756,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  shipbell: mkShape('ship bell', SBL_DEF, SBL_PRESETS, SBL_TABS, shipBellMesh, meshExtent(shipBellMesh), shipBellWords, () => false, SBL_ZONES),
   fumehood: mkShape('fume hood', FMH_DEF, FMH_PRESETS, FMH_TABS, fumeHoodMesh, meshExtent(fumeHoodMesh), fumeHoodWords, () => false, FMH_ZONES),
   dryingrack: mkShape('drying rack', DRK_DEF, DRK_PRESETS, DRK_TABS, dryRackMesh, meshExtent(dryRackMesh), dryRackWords, () => false, CLEAN_ZONES),
   medicineball: mkShape('medicine ball', MBL_DEF, MBL_PRESETS, MBL_TABS, medBallMesh, meshExtent(medBallMesh), medBallWords, () => false, MBL_ZONES),
@@ -29442,7 +29484,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.fumehood = 'fume hood fume cupboard lab hood laboratory fume hood chemistry lab sash extraction hood lab cabinet science lab';
+TAGS.shipbell = 'ship bell ships bell brass bell nautical bell boat bell bell rope bracket maritime harbour bell';
+TAGS.fumehood ='fume hood fume cupboard lab hood laboratory fume hood chemistry lab sash extraction hood lab cabinet science lab';
 TAGS.dryingrack ='drying rack clothes airer clothes horse laundry rack gullwing airer towel rack folding drying rack clothes dryer laundry towels';
 TAGS.medicineball ='medicine ball wall ball slam ball med ball gym fitness crossfit weighted ball leather medicine ball workout exercise';
 TAGS.handlamp ='railway hand lamp handlamp guard lamp signal lamp train lantern british rail red green light lens paraffin lamp station vintage';
@@ -29594,8 +29637,8 @@ const CATS = [
     ['piano', 'Piano', 'live'], ['pianobench', 'Piano bench', 'live'], ['violin', 'Violin', 'live'], ['harp', 'Harp', 'live'], ['musicstand', 'Music stand', 'live'], ['metronome', 'Metronome', 'live'], ['banjo', 'Banjo', 'live']] },
   { id: 'holiday', grp: 'story', name: 'Holidays', note: 'Christmas tree, snowman, pumpkin, wreath and Easter basket at real sizes.', props: [
     ['xmastree', 'Christmas tree', 'live'], ['snowman', 'Snowman', 'live'], ['pumpkin', 'Pumpkin', 'live'], ['skull', 'Skull', 'live'], ['wreath', 'Wreath', 'live'], ['easter', 'Easter basket', 'live'], ['candycane', 'Candy cane', 'live'], ['baubles', 'Baubles', 'live'], ['gingerbread', 'Gingerbread house', 'live']] },
-  { id: 'boats', grp: 'story', name: 'Boats & nautical', note: 'Rowing boat, canoe and kayak on trestles, sailing dinghy, submarine, life ring, anchor, ship wheel, a lighthouse and a brass diving helmet at real sizes.', props: [
-    ['boat', 'Boat', 'live'], ['sailboat', 'Sailing dinghy', 'live'], ['submarine', 'Submarine', 'live'], ['lifering', 'Life ring', 'live'], ['anchor', 'Anchor', 'live'], ['shipwheel', 'Ship wheel', 'live'], ['lighthouse', 'Lighthouse', 'live'], ['divinghelmet', 'Diving helmet', 'live']] },
+  { id: 'boats', grp: 'story', name: 'Boats & nautical', note: 'Rowing boat, canoe and kayak on trestles, sailing dinghy, submarine, life ring, anchor, ship wheel, a lighthouse, a brass diving helmet and a brass ship bell at real sizes.', props: [
+    ['boat', 'Boat', 'live'], ['sailboat', 'Sailing dinghy', 'live'], ['submarine', 'Submarine', 'live'], ['lifering', 'Life ring', 'live'], ['anchor', 'Anchor', 'live'], ['shipwheel', 'Ship wheel', 'live'], ['lighthouse', 'Lighthouse', 'live'], ['divinghelmet', 'Diving helmet', 'live'], ['shipbell', 'Ship bell', 'live']] },
   { id: 'lab', grp: 'story', name: 'Science lab', note: 'A microscope, test tubes in a rack, flasks and a beaker, a Bunsen burner under a tripod, a brass armillary sphere, a retort stand, a benchtop centrifuge and a fume hood.', props: [
     ['microscope', 'Microscope', 'live'], ['testtubes', 'Test tubes', 'live'], ['flasks', 'Lab glassware', 'live'], ['bunsen', 'Bunsen burner', 'live'], ['armillary', 'Armillary sphere', 'live'], ['brain', 'Brain', 'live'], ['retortstand', 'Retort stand', 'live'], ['centrifuge', 'Centrifuge', 'live'], ['fumehood', 'Fume hood', 'live']] },
   { id: 'games', grp: 'story', name: 'Games', note: 'A Staunton chess set, an 8-ft pool table, a regulation dartboard with darts, cards with poker chips, and dice.', props: [
