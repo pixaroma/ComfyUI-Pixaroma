@@ -13835,6 +13835,42 @@ function chessClockMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// DRAFTING TABLE (REAL size, a wooden drawing table: a 120 x 80 or 90 x 60 board hinged at its front edge 0.9 m up and
+// tilted 20 or 35 degrees on a trestle frame (sled feet, posts, top rails, a back stretcher, a round footrest, back
+// struts up to the board), a pencil ledge on the low edge, a parallel rule riding on two side cables, a sheet of
+// paper with a set square against the rule, a pencil resting on the ledge)
+const DFT_ZONES = 'Zones colours: red = the trestle frame, yellow = the drawing board, green = the parallel rule, the ledge and the set square, purple = the paper and the pencil.';
+const DFT_DEF = { size: 'large', tilt: 'low' };
+const DFT_PRESETS = [['Drafting table', {}], ['Small drafting table, steep', { size: 'small', tilt: 'steep' }]];
+const DFT_TABS = [{ id: 'shape', name: 'Drafting table', rows: [{ k: 'size', l: 'Board', type: 'choice', opts: [['large', 'Large 120 x 80'], ['small', 'Small 90 x 60']] }, { k: 'tilt', l: 'Tilt', type: 'choice', opts: [['low', '20 degrees'], ['steep', '35 degrees']] }] }];
+const draftingTableWords = P => `A wooden drafting table: a ${P.size === 'small' ? 'small ' : ''}drawing board tilted ${P.tilt === 'steep' ? 'steeply' : 'gently'} towards you on a trestle frame with a footrest, a parallel rule on cables across it, a set square on a sheet of paper and a pencil against the ledge.`;
+function draftingTableMesh(P) {
+  const parts = { cap: [], label: [], foot: [], liquid: [] }, sm = P.size === 'small', W = sm ? 0.9 : 1.2, D = sm ? 0.6 : 0.8, t = 0.022, a = (P.tilt === 'steep' ? 35 : 20) * Math.PI / 180;
+  const fd = sm ? 0.2 : 0.28, hz = fd + 0.03, xe = W / 2 - 0.08, yh = 0.9;
+  const B = g => g.rotateX(a).translate(0, yh, hz);   // board space (z from 0 at the front edge to -D at the back, y off its top) to the world
+  for (const s of [-1, 1]) {   // each end: a sled foot, two posts, a top rail, a back strut up to the board's underside
+    const x = s * xe, zs = -fd + 0.03, yt = yh + (hz - zs) * Math.tan(a) + 0.01 * Math.tan(a) + 0.004;   // the strut ends 4 mm into the board at its back edge (the board rises that way)
+    parts.cap.push(sfBox(0.05, 0.05, 2 * fd + 0.16, x, 0, 0, 'cap', 0.004).geometry, sfBox(0.05, 0.04, 2 * fd + 0.045, x, 0.84, 0, 'cap', 0.003).geometry, sfBox(0.03, yt - 0.87, 0.02, x, 0.87, zs, 'cap', 0.002).geometry);
+    for (const z of [-fd, fd]) parts.cap.push(sfBox(0.045, 0.84, 0.045, x, 0.04, z, 'cap', 0.003).geometry);
+  }
+  parts.cap.push(sfBox(2 * xe + 0.04, 0.06, 0.03, 0, 0.18, -fd, 'cap', 0.003).geometry, new THREE.CylinderGeometry(0.015, 0.015, 2 * xe + 0.03, 16).rotateZ(Math.PI / 2).translate(0, 0.25, fd));   // the back stretcher; the footrest
+  parts.cap.push(sfBox(2 * xe + 0.04, 0.04, 0.04, 0, yh - 0.04, hz, 'cap', 0.003).geometry, new THREE.CylinderGeometry(0.008, 0.008, W - 0.1, 14).rotateZ(Math.PI / 2).translate(0, yh, hz + 0.004));   // the hinge rail and the hinge
+  parts.label.push(B(sfBox(W, t, D, 0, 0, -D / 2, 'label', 0.003).geometry));
+  parts.foot.push(B(sfBox(W, 0.019, 0.02, 0, t - 0.001, -0.01, 'foot', 0.002).geometry));   // the pencil ledge
+  const [pw, pd, px, pz] = sm ? [0.42, 0.297, 0.05, -0.30] : [0.594, 0.42, 0.08, -0.38];   // A3 or A2 paper
+  parts.liquid.push(B(sfBox(pw, 0.0012, pd, px, t - 0.0006, pz, 'liquid', 0.0003).geometry));
+  const zr = sm ? -0.15 : -0.3, L3 = sm ? 0.16 : 0.25;
+  parts.foot.push(B(sfBox(W - 0.04, 0.012, 0.05, 0, t - 0.0005, zr, 'foot', 0.002).geometry));   // the parallel rule
+  for (const s of [-1, 1]) {   // its end blocks round the cables; each cable runs along the side between two pins
+    parts.foot.push(B(sfBox(0.04, 0.02, 0.06, s * (W / 2 - 0.03), t - 0.0005, zr, 'foot', 0.002).geometry), B(new THREE.CylinderGeometry(0.0012, 0.0012, D - 0.02, 6).rotateX(Math.PI / 2).translate(s * (W / 2 - 0.012), t + 0.004, -D / 2)));
+    for (const z of [-0.01, -D + 0.01]) parts.foot.push(B(new THREE.CylinderGeometry(0.004, 0.004, 0.01, 10).translate(s * (W / 2 - 0.012), t + 0.004, z)));
+  }
+  const tri = new THREE.Shape(); tri.moveTo(0, 0); tri.lineTo(L3, 0); tri.lineTo(0, L3); tri.lineTo(0, 0);
+  parts.foot.push(B(new THREE.ExtrudeGeometry(tri, { depth: 0.003, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(sm ? -0.05 : -0.1, t + 0.0005, zr - 0.0245)));   // the set square on the paper, against the rule
+  parts.liquid.push(B(new THREE.CylinderGeometry(0.0035, 0.0035, 0.17, 6).rotateZ(Math.PI / 2).translate(sm ? -0.2 : -0.3, t + 0.0029, -0.0235)));   // a hexagonal pencil on a flat, against the ledge
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26852,6 +26888,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  draftingtable: mkShape('drafting table', DFT_DEF, DFT_PRESETS, DFT_TABS, draftingTableMesh, meshExtent(draftingTableMesh), draftingTableWords, () => false, DFT_ZONES),
   chessclock: mkShape('chess clock', CHC_DEF, CHC_PRESETS, CHC_TABS, chessClockMesh, meshExtent(chessClockMesh), chessClockWords, () => false, CHC_ZONES),
   reelmower: mkShape('reel mower', RLM_DEF, RLM_PRESETS, RLM_TABS, reelMowerMesh, meshExtent(reelMowerMesh), reelMowerWords, () => false, RLM_ZONES),
   coatstand: mkShape('coat stand', HCS_DEF, HCS_PRESETS, HCS_TABS, coatStandMesh, meshExtent(coatStandMesh), coatStandWords, () => false, HCS_ZONES),
@@ -27519,6 +27556,7 @@ TAGS.axlestands = 'axle stands jack stands car stands ratchet stand garage works
 TAGS.coatstand = 'coat stand hat stand coat rack hall stand bentwood thonet hooks umbrella stand lobby hallway';
 TAGS.reelmower = 'reel mower lawn mower lawnmower push mower cylinder mower grass cutter garden lawn yard tool';
 TAGS.chessclock = 'chess clock game clock tournament clock analogue timer two dials flag buttons chess board game time control';
+TAGS.draftingtable = 'drafting table drawing table drawing board architect table draughting parallel rule set square paper pencil studio desk';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -27649,8 +27687,8 @@ const CATS = [
     ['microscope', 'Microscope', 'live'], ['testtubes', 'Test tubes', 'live'], ['flasks', 'Lab glassware', 'live'], ['bunsen', 'Bunsen burner', 'live'], ['armillary', 'Armillary sphere', 'live'], ['brain', 'Brain', 'live']] },
   { id: 'games', grp: 'story', name: 'Games', note: 'A Staunton chess set, an 8-ft pool table, a regulation dartboard with darts, cards with poker chips, and dice.', props: [
     ['chess', 'Chess set', 'live'], ['pooltable', 'Pool table', 'live'], ['dartboard', 'Dartboard', 'live'], ['bowling', 'Bowling', 'live'], ['cards', 'Cards & chips', 'live'], ['dice', 'Dice', 'live'], ['puzzle', 'Puzzle pieces', 'live'], ['arcade', 'Arcade cabinet', 'live'], ['dominoes', 'Dominoes', 'live'], ['puzzlecube', 'Puzzle cube', 'live'], ['roulette', 'Roulette wheel', 'live']] },
-  { id: 'art', grp: 'story', name: 'Art studio', note: 'An A-frame easel with a stretched canvas, a palette with paint, a jar of brushes, oil paint tubes, a wooden drawing manikin and a rack of canvases.', props: [
-    ['easel', 'Easel', 'live'], ['palette', 'Palette', 'live'], ['brushjar', 'Brush jar', 'live'], ['painttubes', 'Paint tubes', 'live'], ['manikin', 'Drawing manikin', 'live'], ['canvasrack', 'Canvas rack', 'live']] },
+  { id: 'art', grp: 'story', name: 'Art studio', note: 'An A-frame easel with a stretched canvas, a palette with paint, a jar of brushes, oil paint tubes, a wooden drawing manikin, a rack of canvases and a drafting table.', props: [
+    ['easel', 'Easel', 'live'], ['palette', 'Palette', 'live'], ['brushjar', 'Brush jar', 'live'], ['painttubes', 'Paint tubes', 'live'], ['manikin', 'Drawing manikin', 'live'], ['canvasrack', 'Canvas rack', 'live'], ['draftingtable', 'Drafting table', 'live']] },
   { id: 'retro', grp: 'story', name: 'Retro tech', note: 'A typewriter, a rotary dial phone with a coiled cord, a CRT TV, a valve radio and a boombox with tapes.', props: [
     ['typewriter', 'Typewriter', 'live'], ['rotaryphone', 'Rotary phone', 'live'], ['crttv', 'CRT TV', 'live'], ['radio', 'Valve radio', 'live'], ['boombox', 'Boombox', 'live'],
     ['vinyl', 'Vinyl record', 'live'], ['cd', 'CD', 'live'], ['cassette', 'Cassette tape', 'live'], ['jukebox', 'Jukebox', 'live']] },
