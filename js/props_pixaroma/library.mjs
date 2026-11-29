@@ -12961,6 +12961,44 @@ function propaneMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// HOSE REEL CART (a two-wheeled fire / garden hose reel trolley: a 600 mm flanged drum on an axle 420 mm up, a 25 mm
+// hose wound on it in layers, a tube frame from the wheels to the front feet, a push handle, a crank; the hose end runs
+// to a nozzle on the ground, or most of it is run out across the floor)
+const HRC_ZONES = 'Zones colours: red = the hose and its nozzle, blue = the drum, yellow = the frame and the crank, green = the wheels.';
+const HRC_DEF = { hose: 'wound' };
+const HRC_PRESETS = [['Hose reel cart', {}], ['Hose reel cart, hose run out', { hose: 'out' }]];
+const HRC_TABS = [{ id: 'shape', name: 'Hose reel', rows: [{ k: 'hose', l: 'Hose', type: 'choice', opts: [['wound', 'Wound on the reel'], ['out', 'Run out on the floor']] }] }];
+const hoseReelWords = P => `A two-wheeled hose reel cart with a long hose wound on its drum${P.hose === 'out' ? ', most of it run out across the floor to the nozzle' : ', the nozzle resting on the ground'}.`;
+function hoseReelMesh(P) {
+  const parts = { cap: [], glass: [], label: [], foot: [] }, V2 = (a, b) => new THREE.Vector2(a, b), V3 = (x, y, z) => new THREE.Vector3(x, y, z), ay = 0.42, rc = 0.1, hr = 0.0125, hz = 0.155, wz = 0.21;
+  const bar = (a, b, r, zn) => { const d = b.clone().sub(a), c = new THREE.CylinderGeometry(r, r, d.length(), 12); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize())); parts[zn].push(c.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)); };
+  // the drum: two flanges, the core, the axle through it
+  for (const s of [-1, 1]) parts.glass.push(new THREE.LatheGeometry([V2(0.015, -0.004), V2(0.3, -0.004), V2(0.3, 0.004), V2(0.015, 0.004), V2(0.015, -0.004)], 64).rotateX(Math.PI / 2).translate(0, ay, s * (hz + 0.005)));
+  parts.glass.push(new THREE.CylinderGeometry(rc, rc, 2 * hz + 0.004, 40).rotateX(Math.PI / 2).translate(0, ay, 0));
+  parts.label.push(new THREE.CylinderGeometry(0.012, 0.012, 2 * wz + 0.09, 12).rotateX(Math.PI / 2).translate(0, ay, 0));
+  // the hose: one continuous helix, layer on layer (each 1 mm into the one under it), ending at the drum's bottom
+  // heading forward; then down to the floor to the nozzle (or out across the floor)
+  const layers = P.hose === 'out' ? 1 : 3, turns = (2 * hz - 2 * hr) / (2 * hr), N = Math.round(turns * 48), tot = layers * turns * 2 * Math.PI, th0 = -Math.PI / 2 - tot, pts = [];
+  for (let l = 0; l < layers; l++) { const r = rc + hr - 0.001 + l * (2 * hr - 0.001);
+    for (let k = l ? 1 : 0; k <= N; k++) { const f = k / N, th = th0 + (l + f) * turns * 2 * Math.PI, z = (l % 2 ? 1 : -1) * (hz - hr) * (1 - 2 * f); pts.push(V3(r * Math.cos(th), ay + r * Math.sin(th), z)); } }
+  const e = pts[pts.length - 1], ez = e.z, path = P.hose === 'out' ? [[0.25, 0.12, ez], [0.42, hr, ez * 0.5], [0.75, hr, 0.22], [1.05, hr, -0.12], [1.35, hr, 0.16], [1.62, hr, 0.02]] : [[0.22, 0.14, ez], [0.36, hr, ez * 0.7], [0.5, hr, ez * 0.5]];
+  for (const [x, y, z] of path) pts.push(V3(x, y, z));
+  const hc = new THREE.CatmullRomCurve3(pts), hp = hc.getSpacedPoints(Math.round(hc.getLength() / 0.01)).map(q => V3(q.x, Math.max(q.y, hr), q.z));
+  parts.cap.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), hp.length, hr, 8, false));
+  const he = hp[hp.length - 1], dir = he.clone().sub(hp[hp.length - 3]).setY(0).normalize(), q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), dir);
+  parts.cap.push(new THREE.CylinderGeometry(0.019, 0.019, 0.03, 16).applyQuaternion(q).translate(he.x + dir.x * 0.012, 0.019, he.z + dir.z * 0.012));   // the coupling
+  parts.cap.push(new THREE.CylinderGeometry(0.009, 0.017, 0.12, 16).applyQuaternion(q).translate(he.x + dir.x * 0.085, 0.017, he.z + dir.z * 0.085));   // the nozzle, narrowing to its tip
+  // the frame each side: axle to the wheel axle, to the front foot, the foot back to the wheel, up to the handle
+  const A = s => V3(0, ay, s * wz), Wl = s => V3(-0.18, 0.15, s * wz), F = s => V3(0.26, 0.012, s * wz), Hn = s => V3(-0.33, 0.95, s * wz);
+  for (const s of [-1, 1]) { bar(A(s), Wl(s), 0.012, 'label'); bar(A(s), F(s), 0.012, 'label'); bar(Wl(s), F(s), 0.012, 'label'); bar(A(s), Hn(s), 0.012, 'label'); }
+  bar(F(-1), F(1), 0.012, 'label'); bar(Hn(-1).setZ(-wz - 0.01), Hn(1).setZ(wz + 0.01), 0.013, 'label'); bar(Wl(-1).setZ(-wz - 0.07), Wl(1).setZ(wz + 0.07), 0.01, 'label');
+  for (const s of [-1, 1]) parts.foot.push(new THREE.CylinderGeometry(0.15, 0.15, 0.045, 36).rotateX(Math.PI / 2).translate(-0.18, 0.15, s * (wz + 0.045)), new THREE.CylinderGeometry(0.035, 0.035, 0.06, 16).rotateX(Math.PI / 2).translate(-0.18, 0.15, s * (wz + 0.045)));
+  // the crank on the +z end of the axle: an arm and its handle
+  parts.label.push(sfBox(0.13, 0.022, 0.012, 0, -0.011, 0, 'label', 0.004).geometry.translate(0.055, 0, 0).rotateZ(0.5).translate(0, ay, wz + 0.04));
+  parts.label.push(new THREE.CylinderGeometry(0.011, 0.011, 0.07, 12).rotateX(Math.PI / 2).translate(0.11 * Math.cos(0.5), ay + 0.11 * Math.sin(0.5), wz + 0.08));
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -25978,7 +26016,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  propanecage: mkShape('propane cage', PRC_DEF, PRC_PRESETS, PRC_TABS, propaneMesh, meshExtent(propaneMesh), propaneWords, () => false, PRC_ZONES),
+  hosereel: mkShape('hose reel cart', HRC_DEF, HRC_PRESETS, HRC_TABS, hoseReelMesh, meshExtent(hoseReelMesh), hoseReelWords, () => false, HRC_ZONES),
+  propanecage: mkShape('propane cage',PRC_DEF, PRC_PRESETS, PRC_TABS, propaneMesh, meshExtent(propaneMesh), propaneWords, () => false, PRC_ZONES),
   newsrack: mkShape('newspaper rack',NPR_DEF, NPR_PRESETS, NPR_TABS, newsRackMesh, meshExtent(newsRackMesh), newsRackWords, () => false, NPR_ZONES),
   windsock: mkShape('windsock',WSK_DEF, WSK_PRESETS, WSK_TABS, windsockMesh, meshExtent(windsockMesh), windsockWords, () => false, WSK_ZONES),
   filmreel: mkShape('film reel',FRL_DEF, FRL_PRESETS, FRL_TABS, filmReelMesh, meshExtent(filmReelMesh), filmReelWords, () => false, FRL_ZONES),
@@ -26599,6 +26638,7 @@ TAGS.filmreel = 'film reel reel 35mm movie film cinema projector spool film can 
 TAGS.windsock = 'windsock wind sock wind cone airfield airport helipad wind direction striped mast weather';
 TAGS.newsrack = 'newspaper rack newspapers news stand newspaper holder sticks cafe reading room library press';
 TAGS.propanecage = 'propane cage propane tanks gas bottles gas cylinders lpg exchange cage gas station bbq tank';
+TAGS.hosereel = 'hose reel cart hose reel trolley fire hose garden hose reel drum nozzle wheels firefighting';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26738,8 +26778,8 @@ const CATS = [
     ['grandfather', 'Grandfather clock', 'live'], ['stationclock', 'Station clock', 'live'], ['hourglass', 'Hourglass', 'live'], ['pocketwatch', 'Pocket watch', 'live'], ['stopwatch', 'Stopwatch', 'live'], ['sundial', 'Sundial', 'live']] },
   { id: 'medical', grp: 'story', name: 'Medical', note: 'A hospital bed with a raised backrest and side rails, a folding wheelchair, an IV drip stand, a first-aid case, a pair of crutches and a stethoscope.', props: [
     ['hospitalbed', 'Hospital bed', 'live'], ['wheelchair', 'Wheelchair', 'live'], ['ivstand', 'IV drip stand', 'live'], ['firstaid', 'First-aid kit', 'live'], ['crutches', 'Crutches', 'live'], ['stethoscope', 'Stethoscope', 'live']] },
-  { id: 'safety', grp: 'story', name: 'Fire & safety', note: 'A fire extinguisher, a fire hydrant, a fire bucket stand, a wet floor sign and a lifebuoy on its post.', props: [
-    ['extinguisher', 'Fire extinguisher', 'live'], ['hydrant', 'Fire hydrant', 'live'], ['firebuckets', 'Fire buckets', 'live'], ['wetfloor', 'Wet floor sign', 'live'], ['lifebuoy', 'Lifebuoy', 'live']] },
+  { id: 'safety', grp: 'story', name: 'Fire & safety', note: 'A fire extinguisher, a fire hydrant, a fire bucket stand, a wet floor sign, a lifebuoy on its post and a hose reel cart.', props: [
+    ['extinguisher', 'Fire extinguisher', 'live'], ['hydrant', 'Fire hydrant', 'live'], ['firebuckets', 'Fire buckets', 'live'], ['wetfloor', 'Wet floor sign', 'live'], ['lifebuoy', 'Lifebuoy', 'live'], ['hosereel', 'Hose reel cart', 'live']] },
   { id: 'farm', grp: 'story', name: 'Farm', note: 'Hay bales, milk churns, a water trough, a scarecrow, a five-bar field gate, a windmill and a silo.', props: [
     ['haybale', 'Hay bales', 'live'], ['milkchurn', 'Milk churn', 'live'], ['trough', 'Water trough', 'live'], ['scarecrow', 'Scarecrow', 'live'], ['farmgate', 'Five-bar gate', 'live'], ['windmill', 'Windmill', 'live'], ['silo', 'Silo', 'live']] },
   { id: 'gym', grp: 'story', name: 'Gym', note: 'A half rack with a loaded barbell, an adjustable weight bench, a treadmill, an air rowing machine, a spin bike and battle ropes.', props: [
