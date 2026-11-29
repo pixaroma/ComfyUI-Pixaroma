@@ -15397,6 +15397,88 @@ function boomMicMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// POWER STRIP (REAL size, from the makers' and the standards' figures): a European Schuko strip like Brennenstuhl's
+// (6 way = 415 x 70 mm, 45 mm here without its switch: round 38 mm recesses 15 mm deep, two 4.8 mm pin holes 19 mm
+// apart, earth clips on the wall), a UK extension lead (BS 1363: flat 6.35 x 4 mm live / neutral slots 22.2 mm apart,
+// the earth slot 22.2 mm above them) or a US strip (NEMA 5-15: two slots 12.7 mm apart, the round ground hole under
+// them, on raised outlet faces). 3-8 sockets, a rocker switch at one end, plugs pushed in with their cables running off
+// across the floor (each ends capped), its own lead curving away to its plug lying on the floor
+const PWS_ZONES = 'Zones colours: red = the strip\'s body and the socket inserts, yellow = the metal earth clips and plug pins, blue = the rocker switch, green = the plugs, purple = the cables.';
+const PWS_DEF = { type: 'eu', n: 6, plugs: 2, sw: 'yes' };
+const PWS_PRESETS = [['Power strip', {}], ['Power strip, nothing plugged in', { plugs: 0 }], ['UK extension lead', { type: 'uk', n: 4, plugs: 2 }], ['US power strip', { type: 'us', n: 6, plugs: 3 }], ['Short power strip, no switch', { n: 3, plugs: 1, sw: 'no' }]];
+const PWS_TABS = [{ id: 'shape', name: 'Power strip', rows: [{ k: 'type', l: 'Sockets', type: 'choice', opts: [['eu', 'European (Schuko)'], ['uk', 'UK'], ['us', 'US']] }, srow('n', 'How many sockets', 3, 8, 1, { int: true }), srow('plugs', 'Plugs in', 0, 8, 1, { int: true }), { k: 'sw', l: 'Switch', type: 'choice', opts: [['yes', 'Rocker switch'], ['no', 'None']] }] }];
+const powerStripWords = P => { const n = Math.round(P.n), np = Math.min(n, Math.round(P.plugs));
+  return `A ${n}-socket ${P.type === 'uk' ? 'UK extension lead' : P.type === 'us' ? 'US power strip' : 'European power strip with round Schuko sockets'} lying on the floor${P.sw === 'yes' ? ' with a rocker switch at one end' : ''}, ${np ? `${np === 1 ? 'one plug' : `${np} plugs`} pushed into it, ${np === 1 ? 'its cable' : 'their cables'} running off across the floor` : 'nothing plugged in'}, its own lead curving away to a plug lying on the floor.`; };
+function powerStripMesh(P) {
+  const parts = { cap: [], glass: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), ty = ['eu', 'uk', 'us'].includes(P.type) ? P.type : 'eu';
+  const n = Math.max(3, Math.min(8, Math.round(P.n))), np = Math.max(0, Math.min(n, Math.round(P.plugs)));
+  const D = { eu: { pitch: 0.0525, W: 0.07, H: 0.045, tl: 0.015, endSw: 0.07, endC: 0.025, cr: 0.014 }, uk: { pitch: 0.055, W: 0.06, H: 0.04, tl: 0.008, endSw: 0.06, endC: 0.022, cr: 0.01 }, us: { pitch: 0.038, W: 0.05, H: 0.032, tl: 0.006, endSw: 0.05, endC: 0.018, cr: 0.008 } }[ty];
+  const { pitch, W, H, tl } = D, L = D.endC + n * pitch + (P.sw === 'yes' ? D.endSw : 0.025), h1 = H - tl, cxs = Array.from({ length: n }, (_, k) => D.endC + pitch * (k + 0.5));
+  // shape helpers (shape coords = (x, -z); an extrude along +z, turned up by rotateX(-PI/2), spans y -bt .. depth + bt)
+  const rrPath = (p, cx, cy, w, h, r) => { const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2; r = Math.min(r, w / 2 - 1e-5, h / 2 - 1e-5);
+    p.moveTo(x0 + r, y0); p.lineTo(x1 - r, y0); p.quadraticCurveTo(x1, y0, x1, y0 + r); p.lineTo(x1, y1 - r); p.quadraticCurveTo(x1, y1, x1 - r, y1); p.lineTo(x0 + r, y1); p.quadraticCurveTo(x0, y1, x0, y1 - r); p.lineTo(x0, y0 + r); p.quadraticCurveTo(x0, y0, x0 + r, y0); return p; };
+  const hole = (x, z, w, d, r) => rrPath(new THREE.Path(), x, -z, w, d, r), round = (x, z, r) => new THREE.Path().absarc(x, -z, r, 0, 2 * Math.PI, true);
+  const up = (sh, depth, bv, y0) => tpSmooth(new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: bv > 0, bevelThickness: bv, bevelSize: bv, bevelSegments: 3, curveSegments: 14 }).rotateX(-Math.PI / 2).translate(0, y0 + bv, 0));
+  // the socket holes in the top layer, per type (a hole's size is the opening + the layer's 2 mm bevel, which rounds its rim)
+  const holes = [];
+  for (const cx of cxs) {
+    if (ty === 'eu') holes.push(round(cx, 0, 0.019 + 0.002));
+    else if (ty === 'uk') holes.push(hole(cx - 0.0111, 0.0119, 0.0075 + 0.004, 0.0045 + 0.004, 0.0015), hole(cx + 0.0111, 0.0119, 0.0075 + 0.004, 0.0045 + 0.004, 0.0015), hole(cx, -0.0103, 0.0045 + 0.004, 0.0085 + 0.004, 0.0015));
+    else holes.push(hole(cx - 0.00635, 0.004, 0.002 + 0.004, 0.007 + 0.004, 0.001), hole(cx + 0.00635, 0.004, 0.002 + 0.004, 0.0085 + 0.004, 0.001), round(cx, -0.0085, 0.0026 + 0.002)); }
+  // the body: a solid lower shell, and the top layer with the holes on it (their seam a soft groove); the holes show the
+  // lower shell's top as their floor
+  const b1 = 0.003, b2 = 0.002, outline = bv => rrPath(new THREE.Shape(), L / 2, 0, L - 2 * bv, W - 2 * bv, D.cr - bv);
+  parts.cap.push(up(outline(b1), h1 - 2 * b1, b1, 0));
+  const top = outline(b2); top.holes.push(...holes); parts.cap.push(up(top, tl - 2 * b2, b2, h1));
+  if (ty === 'eu') for (const cx of cxs) {   // the socket insert on the recess floor with its two pin holes (across the strip), the earth clips
+    const ins = new THREE.Shape().absarc(cx, 0, 0.0188, 0, 2 * Math.PI, false); ins.holes.push(round(cx, 0.0095, 0.0026), round(cx, -0.0095, 0.0026));
+    parts.cap.push(up(ins, 0.004, 0, h1));
+    for (const s of [-1, 1]) parts.label.push(new THREE.BoxGeometry(0.002, 0.009, 0.006).translate(cx + s * 0.018, h1 + 0.0085, 0)); }
+  let faceY = H;
+  if (ty === 'us') { faceY = H + 0.0015; for (const cx of cxs) {   // the raised outlet faces, the same holes through them
+    const pl = rrPath(new THREE.Shape(), cx, 0.001, 0.028, 0.034, 0.004); pl.holes.push(hole(cx - 0.00635, 0.004, 0.002, 0.007, 0.0008), hole(cx + 0.00635, 0.004, 0.002, 0.0085, 0.0008), round(cx, -0.0085, 0.0026));
+    parts.cap.push(up(pl, 0.0015, 0, H)); } }
+  if (P.sw === 'yes') { const xs = L - D.endSw / 2;   // the rocker switch in its bezel
+    parts.cap.push(sfBox(0.026, 0.004, 0.034, xs, H - 0.001, 0, 'cap', 0.0015).geometry);
+    parts.glass.push(sfBox(0.02, 0.006, 0.026, 0, -0.003, 0, 'glass', 0.002).geometry.rotateZ(0.12).translate(xs, H + 0.006, 0)); }
+  // a plug of this type in its own frame: the face at y 0 (the pins point -y), the body up +y; `exit` = where its cable
+  // leaves it and which way
+  const plug = () => { const body = [], pins = [];
+    if (ty === 'eu') { const pr = [[0, -0.011], [0.0175, -0.011], [0.0175, 0], [0.0195, 0], [0.0205, 0.004], [0.0205, 0.013], [0.0185, 0.023], [0.014, 0.032], [0.009, 0.04], [0.0055, 0.046], [0.0042, 0.056], [0, 0.056]].map(([r, y]) => new THREE.Vector2(r, y));
+      body.push(tpSmooth(new THREE.LatheGeometry(pr, 40).toNonIndexed()));
+      for (const s of [-1, 1]) pins.push(new THREE.CylinderGeometry(0.0024, 0.0024, 0.019, 14).translate(s * 0.0095, -0.011 - 0.0095, 0));
+      return { body, pins, exit: V(0, 0.052, 0), dir: V(0, 1, 0) }; }
+    if (ty === 'us') { body.push(sfBox(0.028, 0.03, 0.026, 0, 0, 0, 'foot', 0.004).geometry, new THREE.CylinderGeometry(0.0035, 0.0055, 0.012, 16).translate(0, 0.034, 0));
+      for (const s of [-1, 1]) pins.push(new THREE.BoxGeometry(0.0015, 0.016, 0.0064).translate(s * 0.00635, -0.008, 0.004));
+      pins.push(new THREE.CylinderGeometry(0.0024, 0.0024, 0.019, 14).translate(0, -0.0095, -0.0085));
+      return { body, pins, exit: V(0, 0.037, 0), dir: V(0, 1, 0) }; }
+    body.push(sfBox(0.045, 0.024, 0.05, 0, 0, 0.002, 'foot', 0.004).geometry, new THREE.CylinderGeometry(0.0042, 0.0055, 0.012, 16).rotateX(Math.PI / 2).translate(0, 0.012, 0.031));
+    for (const s of [-1, 1]) pins.push(new THREE.BoxGeometry(0.00635, 0.018, 0.004).translate(s * 0.0111, -0.009, 0.0119));
+    pins.push(new THREE.BoxGeometry(0.004, 0.022, 0.008).translate(0, -0.011, -0.0103));
+    return { body, pins, exit: V(0, 0.012, 0.034), dir: V(0, 0, 1) }; };
+  // a cable through the points, sampled and kept ON the floor (y >= its radius), its far end capped when asked
+  const cable = (pts, r, cap) => { const sp = new THREE.CatmullRomCurve3(pts, false, 'centripetal').getSpacedPoints(160); for (const p of sp) p.y = Math.max(p.y, r);
+    parts.liquid.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp), 220, r, 10)); if (cap) { const e = sp[sp.length - 1]; parts.liquid.push(new THREE.SphereGeometry(r, 12, 8).translate(e.x, e.y, e.z)); } };
+  // the plugs pushed in from the lead's end, their cables over the +z side and off across the floor, fanning out
+  for (let k = 0; k < np; k++) { const cx = cxs[k], pg = plug(), fan = (k - (np - 1) / 2) * 0.025, rp = ty === 'us' ? 0.0028 : 0.0032;
+    for (const gm of pg.body) parts.foot.push(gm.translate(cx, faceY, 0));
+    const ex = pg.exit.clone().add(V(cx, faceY, 0)), d = pg.dir, a = ex.clone().addScaledVector(d, 0.018), wz = W / 2;
+    const mid = d.y > 0.5 ? [a, V(cx + fan * 0.2, a.y + 0.004, 0.016), V(cx + fan * 0.4, faceY + 0.028, wz + 0.03)] : [a, V(cx + fan * 0.3, ex.y - 0.006, wz + 0.035)];
+    // on the floor each runs ~13 cm on with a gentle bend, alternately left and right (a straight 27 cm run read as sticks)
+    const bend = (k % 2 ? 1 : -1) * 0.018;
+    cable([ex.clone().addScaledVector(d, -0.004), ...mid, V(cx + fan * 0.7, rp + 0.01, wz + 0.075), V(cx + fan + bend * 0.5, rp, wz + 0.11), V(cx + fan * 1.4 + bend, rp, wz + 0.16), V(cx + fan * 1.7 + bend * 0.4, rp, wz + 0.2)], rp, true); }
+  // the lead: out of a strain relief at the end, down to the floor and away to its plug lying there (EU / US on their
+  // side, the pins sideways; UK on its back, pins up), the cable going into the plug's own exit
+  parts.cap.push(new THREE.CylinderGeometry(0.005, 0.0075, 0.022, 20).rotateZ(Math.PI / 2).translate(-0.008, H / 2, 0));
+  const lp = plug(), M = new THREE.Matrix4().makeBasis(...(ty === 'uk' ? [V(0, 0, 1), V(0, -1, 0), V(1, 0, 0)] : [V(0, 0, 1), V(1, 0, 0), V(0, 1, 0)]));
+  const all = [...lp.body, ...lp.pins].map(gm => gm.applyMatrix4(M)), ex = lp.exit.clone().applyMatrix4(M);
+  const lo = Math.min(...all.map(gm => { gm.computeBoundingBox(); return gm.boundingBox.min.y; })), sh = V(-0.36 - ex.x, -lo, 0.025 - ex.z);
+  for (const gm of lp.body) parts.foot.push(gm.translate(sh.x, sh.y, sh.z)); for (const gm of lp.pins) parts.label.push(gm.translate(sh.x, sh.y, sh.z));
+  ex.add(sh); const rl = 0.0038;
+  cable([V(-0.015, H / 2, 0), V(-0.03, H / 2, 0), V(-0.055, H / 2 - 0.008, 0.004), V(-0.085, rl + 0.003, 0.012), V(-0.13, rl, 0.03), V(-0.2, rl, 0.06), V(-0.255, rl, 0.05), V(ex.x + 0.07, rl, ex.z + 0.006), V(ex.x + 0.032, (rl + ex.y) / 2, ex.z), V(ex.x + 0.01, ex.y, ex.z), V(ex.x - 0.004, ex.y, ex.z)], rl, false);   // it rises to the plug's exit over 7 cm (over 2 it kinked)
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -28429,6 +28511,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  powerstrip: mkShape('power strip', PWS_DEF, PWS_PRESETS, PWS_TABS, powerStripMesh, meshExtent(powerStripMesh), powerStripWords, () => false, PWS_ZONES),
   boommic: mkShape('boom mic', BOOM_DEF, BOOM_PRESETS, BOOM_TABS, boomMicMesh, meshExtent(boomMicMesh), boomMicWords, () => false, BOOM_ZONES),
   tyreswing: mkShape('tyre swing', TSW_DEF, TSW_PRESETS, TSW_TABS, tyreSwingMesh, meshExtent(tyreSwingMesh), tyreSwingWords, () => false, TSW_ZONES),
   pullduck: mkShape('pull-along duck', PLD_DEF, PLD_PRESETS, PLD_TABS, pullDuckMesh, meshExtent(pullDuckMesh), pullDuckWords, () => false, PLD_ZONES),
@@ -29151,7 +29234,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.boommic = 'boom mic boom microphone boom pole shotgun mic windshield windscreen dead cat furry blimp c-stand grip head film set sound recordist audio movie set shot bag';
+TAGS.powerstrip = 'power strip extension lead extension cord socket strip multi plug power bar surge protector schuko uk plug us outlet sockets plugs cable electric';
+TAGS.boommic ='boom mic boom microphone boom pole shotgun mic windshield windscreen dead cat furry blimp c-stand grip head film set sound recordist audio movie set shot bag';
 TAGS.tyreswing ='tyre swing tire swing playground swing a-frame chains old tyre backyard garden kids play park';
 TAGS.pullduck ='pull along duck pull-along toy wooden duck toy on wheels pull toy push along toddler baby nursery duckling wooden toy';
 TAGS.butterchurn ='butter churn dash churn wooden churn plunger churn dasher cream farmhouse dairy old fashioned primitive staves hoops';
@@ -29242,8 +29326,8 @@ const CATS = [
     ['phone', 'Phone', 'live'], ['tablet', 'Tablet', 'live'], ['headphones', 'Headphones', 'live'], ['speaker', 'Speaker', 'live'], ['camera', 'Camera', 'live'], ['gamepad', 'Game controller', 'live'],
     ['earbuds', 'Earbuds', 'live'], ['smartwatch', 'Smartwatch', 'live'], ['drone', 'Camera drone', 'live'], ['handheld', 'Handheld console', 'live'],
     ['webcam', 'Webcam', 'live'], ['powerbank', 'Power bank', 'live'], ['usbstick', 'USB stick', 'live']] },
-  { id: 'cables', grp: 'tech', name: 'Cables & pipes', note: 'A path you shape with sliders: a cable with real plugs, or pipes with elbows, tees and valves. And a wooden cable drum, full, half used or empty.', props: [
-    ['cable', 'Cable', 'live'], ['pipe', 'Pipes', 'live'], ['cabledrum', 'Cable drum', 'live']] },
+  { id: 'cables', grp: 'tech', name: 'Cables & pipes', note: 'A path you shape with sliders: a cable with real plugs, or pipes with elbows, tees and valves. And a wooden cable drum, full, half used or empty, and a power strip (European, UK or US) with plugs in it.', props: [
+    ['cable', 'Cable', 'live'], ['pipe', 'Pipes', 'live'], ['cabledrum', 'Cable drum', 'live'], ['powerstrip', 'Power strip', 'live']] },
   { id: 'vessels', grp: 'product', name: 'Bottles & vessels', note: 'Lathe shapes: one outline, turned round. Fast and very smooth.', props: [
     ['bottle', 'Bottle', 'live'], ['vase', 'Vase', 'live'], ['jar', 'Jar', 'live'], ['mug', 'Mug & cup', 'live'],
     ['bowl', 'Bowl', 'live'], ['chopsticks', 'Chopsticks', 'live'], ['can', 'Can', 'live'], ['candle', 'Candle', 'live'], ['matchbox', 'Matchbox', 'live'], ['candelabra', 'Candelabra', 'live'], ['teapot', 'Teapot', 'live'], ['tumbler', 'Insulated tumbler', 'live']] },
