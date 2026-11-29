@@ -13044,8 +13044,9 @@ const SGL_TABS = [{ id: 'shape', name: 'Show globe', rows: [{ k: 'shape', l: 'Gl
 const showGlobeWords = P => `An antique apothecary show globe: a big ${P.shape === 'round' ? 'round' : 'teardrop'} glass flask of coloured liquid on a turned foot, with a tall spired stopper.`;
 function showGlobeMesh(P) {
   const parts = { glass: [], label: [], cap: [] }, V2 = (a, b) => new THREE.Vector2(a, b), rx = 0.12, ry = P.shape === 'round' ? 0.12 : 0.135, cy = 0.085 + ry;
-  // the foot: a stepped disc, a waisted stem, a cup that holds the globe
-  parts.label.push(new THREE.LatheGeometry([[0, 0], [0.085, 0], [0.088, 0.006], [0.082, 0.014], [0.05, 0.02], [0.03, 0.03], [0.02, 0.05], [0.022, 0.062], [0.045, 0.075], [0.05, 0.085], [0.035, 0.09], [0, 0.09]].map(q => V2(...q)), 64));
+  // the foot: a stepped disc, a waisted stem, a cup that holds the globe (its rim rises into the globe; with the rim
+  // below the centre it was a dome and the globe sat on a knob over a 11-12 mm gap)
+  parts.label.push(new THREE.LatheGeometry([[0, 0], [0.085, 0], [0.088, 0.006], [0.082, 0.014], [0.05, 0.02], [0.03, 0.03], [0.02, 0.05], [0.022, 0.062], [0.045, 0.075], [0.05, 0.098], [0.035, 0.0915], [0, 0.09]].map(q => V2(...q)), 64));
   // the globe: from the cup round the belly to the neck (a teardrop narrows above its middle), the neck, a lip
   const prof = [V2(0, 0.085)];
   for (let i = 1; i <= 48; i++) { const ph = Math.PI * i / 48, k = P.shape === 'round' ? 1 : 1 - 0.32 * sstep(0.45 * Math.PI, Math.PI, ph); let r = rx * Math.sin(ph) * k, y = cy - ry * Math.cos(ph); if (r < 0.017) r = 0.017; prof.push(V2(r, y)); }
