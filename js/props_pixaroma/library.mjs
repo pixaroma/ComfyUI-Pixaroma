@@ -15366,7 +15366,7 @@ function boomMicMesh(P) {
     parts.glass.push(place(new THREE.CylinderGeometry(0.0095, 0.0095, 0.25, 28, 10).rotateZ(-Math.PI / 2), Cm), place(new THREE.SphereGeometry(0.0095, 28, 10, 0, 2 * Math.PI, 0, Math.PI / 2).scale(1, 0.6, 1).rotateZ(-Math.PI / 2).translate(0.125, 0, 0), Cm));
     parts.label.push(place(sfBox(0.15, 0.012, 0.018, 0, 0.035, 0, 'label', 0.002).geometry, Cm));
     for (const xr of [-0.055, 0.055]) parts.label.push(place(sfBox(0.004, 0.028, 0.022, xr, 0.008, 0, 'label', 0.001).geometry, Cm), place(new THREE.TorusGeometry(0.0122, 0.003, 8, 32).rotateY(Math.PI / 2).translate(xr, 0, 0), Cm));
-    parts.label.push(place(new THREE.CylinderGeometry(0.0105, 0.0105, 0.05, 24).rotateZ(-Math.PI / 2).translate(-0.149, 0, 0), Cm), place(new THREE.CylinderGeometry(0.006, 0.0095, 0.02, 16).rotateZ(-Math.PI / 2).translate(-0.183, 0, 0), Cm));
+    parts.label.push(place(new THREE.CylinderGeometry(0.0105, 0.0105, 0.05, 24).rotateZ(-Math.PI / 2).translate(-0.149, 0, 0), Cm), place(new THREE.CylinderGeometry(0.0095, 0.006, 0.02, 16).rotateZ(-Math.PI / 2).translate(-0.183, 0, 0), Cm));   // the boot narrows TOWARD the cable (rotateZ(-PI/2) sends the top radius to +x, the plug; r144)
     S0 = Cm.clone().addScaledVector(ax, -0.19); S1 = S0.clone().addScaledVector(ax, -0.06); }
   // the cable (6 mm): from the mic back up to the pole's underside 30 cm from the tip, wound round the pole (a turn every
   // ~35 cm, sunk 0.6 mm, riding up over each twist lock) to over its top at the grip head (between the jaws), on round to
