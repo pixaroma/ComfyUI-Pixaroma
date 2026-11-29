@@ -14533,6 +14533,45 @@ function leechJarMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// VILLAGE STOCKS (REAL size, oak stocks: a 1.5 m sill beam on the ground, two 120 mm posts 1.07 m tall in it, a cap plank
+// over them, a pair of 60 mm boards slid into the posts meeting at 0.38 m with four 100 mm leg holes, an iron hasp and a
+// padlock, a bench 0.4 m high behind; or a pillory: posts 1.75 m, the boards meeting at 1.5 m with a head hole and two hand
+// holes, braces from the sill to each post)
+const VST_ZONES = 'Zones colours: red = the frame (sill, posts, cap), yellow = the holed boards, green = the bench or the braces, purple = the iron hasp and padlock.';
+const VST_DEF = { kind: 'stocks' };
+const VST_PRESETS = [['Village stocks', {}], ['Pillory', { kind: 'pillory' }]];
+const VST_TABS = [{ id: 'shape', name: 'Stocks', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['stocks', 'Stocks (legs)'], ['pillory', 'Pillory (head and hands)']] }] }];
+const stocksWords = P => P.kind === 'pillory' ? 'A medieval pillory: two tall wooden posts holding a pair of boards at head height with a hole for the head and two for the hands, locked with an iron hasp and padlock.' : 'Medieval village stocks: two wooden posts on a sill beam holding a pair of boards with four leg holes, locked with an iron hasp and padlock, and a plank bench behind for the one locked in.';
+function stocksMesh(P) {
+  const parts = { cap: [], label: [], foot: [], liquid: [] }, pil = P.kind === 'pillory', hx = pil ? 0.45 : 0.6, xp = hx + 0.06, ym = pil ? 1.5 : 0.38, H = pil ? 1.75 : 0.95;
+  const holes = pil ? [[0, 0.075], [-0.28, 0.04], [0.28, 0.04]] : [[-0.45, 0.05], [-0.15, 0.05], [0.15, 0.05], [0.45, 0.05]];
+  // a board: its outline with half-hole notches along the edge that meets the other board (lower: notches dip into its
+  // top edge; upper: they arch into its bottom edge), 10 mm into each post, extruded 60 mm with a small bevel and smoothed
+  const board = (y0, y1, lower) => { const s = new THREE.Shape(), ye = lower ? y1 : y0, hs = [...holes].sort((a, b) => a[0] - b[0]), w = hx + 0.01;
+    if (lower) { s.moveTo(-w, y0); s.lineTo(w, y0); s.lineTo(w, ye); for (const [x, r] of hs.reverse()) { s.lineTo(x + r, ye); s.absarc(x, ye, r, 0, Math.PI, true); } s.lineTo(-w, ye); }
+    else { s.moveTo(-w, ye); for (const [x, r] of hs) { s.lineTo(x - r, ye); s.absarc(x, ye, r, Math.PI, 0, true); } s.lineTo(w, ye); s.lineTo(w, y1); s.lineTo(-w, y1); }
+    s.closePath(); parts.label.push(tpSmooth(new THREE.ExtrudeGeometry(s, { depth: 0.052, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 1, curveSegments: 20 })).translate(0, 0, -0.026)); };
+  const yb = pil ? ym - 0.2 : 0.119;   // the lower board stands on the sill (stocks) or rests on a cross rail (pillory)
+  // each outline 3.5 mm off the joint: the 4 mm bevels then overlap 1 mm and leave a V groove, the split line between them
+  board(yb, ym - 0.0035, true); board(ym + 0.0035, ym + (pil ? 0.18 : 0.2), false);
+  parts.cap.push(sfBox(2 * xp + 0.18, 0.12, 0.16, 0, 0, 0, 'cap', 0.006).geometry);   // the sill
+  for (const s of [-1, 1]) parts.cap.push(sfBox(0.12, H, 0.12, s * xp, 0.119, 0, 'cap', 0.005).geometry);   // the posts, 1 mm into the sill
+  parts.cap.push(sfBox(2 * xp + 0.2, 0.08, 0.18, 0, 0.119 + H - 0.001, 0, 'cap', 0.006).geometry);   // the cap plank
+  if (pil) { parts.cap.push(sfBox(2 * hx + 0.02, 0.08, 0.08, 0, yb - 0.075, 0, 'cap', 0.004).geometry);   // the cross rail under the boards, 10 mm into the posts
+    // a brace each side of each post, from the sill up to the post's face (ends run 20 mm on into both so the slanted square ends hide)
+    for (const s of [-1, 1]) for (const sz of [-1, 1]) { const a = new THREE.Vector3(s * xp, 0.1, sz * 0.4), c = new THREE.Vector3(s * xp, 0.62, sz * 0.06), u = c.clone().sub(a).normalize(), a2 = a.clone().addScaledVector(u, -0.02), c2 = c.clone().addScaledVector(u, 0.02);
+      parts.foot.push(new THREE.BoxGeometry(0.08, a2.distanceTo(c2), 0.08).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), u)).translate((a2.x + c2.x) / 2, (a2.y + c2.y) / 2, (a2.z + c2.z) / 2)); }
+    for (const s of [-1, 1]) parts.cap.push(sfBox(0.14, 0.12, 0.98, s * xp, 0, 0, 'cap', 0.006).geometry);   // feet under the braces, crossing the sill
+  } else { // the bench behind: a plank seat on two trestle legs
+    parts.foot.push(sfBox(1.1, 0.05, 0.28, 0, 0.35, -0.55, 'foot', 0.004).geometry);
+    for (const x of [-0.45, 0.45]) parts.foot.push(sfBox(0.05, 0.351, 0.24, x, 0, -0.55, 'foot', 0.003).geometry);
+  }
+  // the iron hasp across the boards' joint at the right end, 0.5 mm into the front, and a padlock hanging in its staple
+  const xh = hx - 0.06;
+  parts.liquid.push(sfBox(0.035, 0.12, 0.006, xh, ym - 0.05, 0.0325, 'liquid', 0.001).geometry, sfBox(0.035, 0.04, 0.016, xh, ym - 0.1, 0.0375, 'liquid', 0.003).geometry, new THREE.TorusGeometry(0.012, 0.003, 8, 14, Math.PI).translate(xh, ym - 0.06, 0.0375));
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27550,6 +27589,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  stocks: mkShape('village stocks', VST_DEF, VST_PRESETS, VST_TABS, stocksMesh, meshExtent(stocksMesh), stocksWords, () => false, VST_ZONES),
   leechjar: mkShape('leech jar', LCJ_DEF, LCJ_PRESETS, LCJ_TABS, leechJarMesh, meshExtent(leechJarMesh), leechJarWords, () => false, LCJ_ZONES),
   combjar: mkShape('comb jar', CDJ_DEF, CDJ_PRESETS, CDJ_TABS, combJarMesh, meshExtent(combJarMesh), combJarWords, () => false, CDJ_ZONES),
   wingback: mkShape('wingback chair', WBC_DEF, WBC_PRESETS, WBC_TABS, wingbackMesh, meshExtent(wingbackMesh), wingbackWords, () => false, WBC_ZONES),
@@ -28254,7 +28294,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.leechjar = 'leech jar apothecary jar ceramic urn pharmacy jar leeches medical antique victorian glazed jar with lid';
+TAGS.stocks = 'stocks village stocks pillory medieval punishment wooden stocks leg holes head and hands village square padlock';
+TAGS.leechjar ='leech jar apothecary jar ceramic urn pharmacy jar leeches medical antique victorian glazed jar with lid';
 TAGS.combjar ='comb jar disinfectant jar sterilizer jar barber jar combs in liquid blue disinfectant barber shop salon glass jar sanitizer';
 TAGS.wingback ='wingback chair wing chair reading chair armchair upholstered chair fireside chair library chair footstool ottoman open book';
 TAGS.barograph ='barograph barometer recorder drum barograph pressure chart aneroid weather instrument glass case clockwork antique';
@@ -28418,8 +28459,8 @@ const CATS = [
     ['clapper', 'Clapperboard', 'live'], ['dirchair', 'Director\'s chair', 'live'], ['filmcamera', 'Film camera', 'live'], ['spotlight', 'Spotlight', 'live'], ['popcorn', 'Popcorn', 'live'], ['filmreel', 'Film reel', 'live'], ['megaphone', 'Megaphone', 'live']] },
   { id: 'warehouse', grp: 'story', name: 'Warehouse', note: 'A sack truck, a pallet jack, cardboard boxes, boltless shelving, a 200 litre steel drum, a stack of pallets and a roller conveyor.', props: [
     ['sacktruck', 'Sack truck', 'live'], ['palletjack', 'Pallet jack', 'live'], ['cartons', 'Cardboard boxes', 'live'], ['shelving', 'Shelving', 'live'], ['steeldrum', 'Steel drum', 'live'], ['pallets', 'Pallets', 'live'], ['conveyor', 'Roller conveyor', 'live']] },
-  { id: 'village', grp: 'story', name: 'Village & smithy', note: 'An anvil on a stump, a stone well with a winch, a hand cart, a grindstone, an iron brazier and a cast-iron village pump.', props: [
-    ['anvil', 'Anvil', 'live'], ['well', 'Stone well', 'live'], ['handcart', 'Hand cart', 'live'], ['grindstone', 'Grindstone', 'live'], ['brazier', 'Brazier', 'live'], ['villagepump', 'Village pump', 'live']] },
+  { id: 'village', grp: 'story', name: 'Village & smithy', note: 'An anvil on a stump, a stone well with a winch, a hand cart, a grindstone, an iron brazier, a cast-iron village pump and the village stocks or a pillory.', props: [
+    ['anvil', 'Anvil', 'live'], ['well', 'Stone well', 'live'], ['handcart', 'Hand cart', 'live'], ['grindstone', 'Grindstone', 'live'], ['brazier', 'Brazier', 'live'], ['villagepump', 'Village pump', 'live'], ['stocks', 'Stocks', 'live']] },
   { id: 'market', grp: 'story', name: 'Market', note: 'A market stall with a striped awning, a crate of fruit, a hanging spring scale, a wicker basket, a sack of grain, a chalkboard A-board and a florist\'s tiered flower stand.', props: [
     ['stall', 'Market stall', 'live'], ['fruitcrate', 'Fruit crate', 'live'], ['springscale', 'Hanging scale', 'live'], ['wicker', 'Wicker basket', 'live'], ['grainsack', 'Sack of grain', 'live'], ['aboard', 'Chalkboard A-board', 'live'], ['flowerstand', 'Flower stand', 'live']] },
   { id: 'school', grp: 'story', name: 'School', note: 'A globe, an abacus, a school desk, a lectern, a brass hand bell and a row of steel lockers.', props: [
