@@ -14157,7 +14157,7 @@ const BMS_TABS = [{ id: 'shape', name: 'Beam scale', rows: [{ k: 'rod', l: 'Heig
 const beamScaleWords = P => `A doctor's mechanical beam scale: a platform with a rubber mat, a tall column with a sliding-weight balance beam at the top and a height-measuring rod ${P.rod === 'down' ? 'pushed down, its headpiece folded up' : 'pulled up, its headpiece out flat at head height'}.`;
 function beamScaleMesh(P) {
   const parts = { cap: [], label: [], foot: [], liquid: [] }, zc = -0.19, zb = -0.1735, zr = -0.216, up = P.rod !== 'down', top = up ? 1.85 : 1.6;
-  parts.cap.push(sfBox(0.30, 0.075, 0.45, 0, 0, 0, 'cap', 0.01).geometry, sfBox(0.09, 0.05, 0.07, 0, 0.07, zc, 'cap', 0.006).geometry, sfBox(0.055, 1.28, 0.04, 0, 0.07, zc, 'cap', 0.004).geometry);   // platform, column foot, column
+  parts.cap.push(sfBox(0.30, 0.075, 0.45, 0, 0, 0, 'cap', 0.01).geometry, sfBox(0.09, 0.05, 0.07, 0, 0.07, zc, 'cap', 0.006).geometry, sfBox(0.055, 1.271, 0.04, 0, 0.07, zc, 'cap', 0.004).geometry);   // platform, column foot, column (its top 1 mm into the head plate: it is deeper than the plate, a taller top showed in front and behind)
   parts.foot.push(sfBox(0.27, 0.006, 0.34, 0, 0.074, 0.03, 'foot', 0.002).geometry);
   // the balance head: the plate over the column's top, two beams 1 mm into its front, a poise round each, the pointer slot
   parts.label.push(sfBox(0.44, 0.13, 0.025, 0.12, 1.34, zc, 'label', 0.004).geometry);
