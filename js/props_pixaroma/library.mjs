@@ -14804,10 +14804,12 @@ function flipChartMesh(P) {
     parts.label.push(T(new THREE.CylinderGeometry(r, r, 0.62, 16, 1, true, 0, Math.PI).rotateZ(Math.PI / 2).translate(0, top, zc)), T(sfBox(0.62, 0.45 + k * 0.05, 0.0015, 0, top - 0.45 - k * 0.05, zc - r, 'label', 0.0003).geometry));
   }
   // the legs: front legs along the board's side edges (1 mm into them, clear of the pages that hang behind) from its top
-  // corners to the floor; the rear leg from a bracket on the board's back below the hanging pages to the floor 0.55 m behind; rubber feet
+  // corners to the floor; the rear leg from a bracket on the board's back below the hanging pages to the floor 0.55 m behind; rubber feet.
+  // Each leg ENDS 8 mm up, inside its foot (-1..19 mm): a tilted tube's cut end dips r sin(tilt) under its end point, and
+  // ending at the floor left those tips lowest, so centreGroup lifted the feet 4 mm off the floor (r138, flip_feet.mjs)
   const up = V(0, Math.cos(tilt), Math.sin(tilt));
-  for (const s of [-1, 1]) { const a = Tp(V(s * 0.361, 0.98, 0)), c = a.clone().addScaledVector(up, -a.y / up.y); tube(a, c, 0.012, 'cap'); parts.cap.push(new THREE.CylinderGeometry(0.016, 0.016, 0.02, 14).translate(c.x, 0.009, c.z)); }
-  const h = Tp(V(0, 0.35, -0.03)), f = V(0, 0, h.z - 0.55);
+  for (const s of [-1, 1]) { const a = Tp(V(s * 0.361, 0.98, 0)), c = a.clone().addScaledVector(up, -(a.y - 0.008) / up.y); tube(a, c, 0.012, 'cap'); parts.cap.push(new THREE.CylinderGeometry(0.016, 0.016, 0.02, 14).translate(c.x, 0.009, c.z)); }
+  const h = Tp(V(0, 0.35, -0.03)), f = h.clone().lerp(V(0, 0, h.z - 0.55), (h.y - 0.008) / h.y);
   parts.cap.push(T(sfBox(0.06, 0.06, 0.03, 0, 0.32, -0.0235, 'cap', 0.004).geometry)); tube(h, f, 0.012, 'cap'); parts.cap.push(new THREE.CylinderGeometry(0.016, 0.016, 0.02, 14).translate(f.x, 0.009, f.z));
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
