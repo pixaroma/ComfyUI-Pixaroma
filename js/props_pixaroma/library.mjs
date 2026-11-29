@@ -14241,9 +14241,9 @@ const LBP_PRESETS = [['Lobster pot', {}], ['Lobster pot with its buoy', { buoy: 
 const LBP_TABS = [{ id: 'shape', name: 'Lobster pot', rows: [{ k: 'buoy', l: 'Rope and buoy', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
 const lobsterPotWords = P => `A traditional lobster pot (a creel): netting over curved hoops on a slatted wooden base, a funnel entrance on each side${P.buoy === 'yes' ? ', and its rope running across the ground to a float buoy lying beside it' : ''}.`;
 function lobsterPotMesh(P) {
-  // the arches' centre 11 mm under the slat tops: the hoops' ends sink into the slats and the thin arches between
-  // slats into the runners' tops (35 mm)
-  const parts = { cap: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), R = 0.2, yb = 0.047, yc = yb - 0.011, xe = 0.33, ns = 0.0025;
+  // the arches' centre 13 mm under the slat tops (y 34 mm): an arch ends in a flat ring at that height, so the hoops' ends
+  // sit in the slat-runner overlap and the thin arches between slats 1 mm into the runners' tops (35 mm; at 36 they hovered)
+  const parts = { cap: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), R = 0.2, yb = 0.047, yc = yb - 0.013, xe = 0.33, ns = 0.0025;
   for (const s of [-1, 1]) parts.cap.push(sfBox(0.75, 0.035, 0.045, 0, 0, s * 0.2, 'cap', 0.004).geometry);
   for (let k = 0; k < 7; k++) parts.cap.push(sfBox(0.06, 0.013, 0.45, -xe + k * 0.11, 0.034, 0, 'cap', 0.002).geometry);   // a slat under every hoop and between
   // the arches across it: the four hoops and the thin net arches between, their ends 8 mm into the slats
