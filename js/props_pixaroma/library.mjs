@@ -13626,7 +13626,7 @@ function engineHoistMesh(P) {
   // the mast stops under the boom (it ran up to 1.35 and the boom at the 1.30 pivot went through it); the cheek
   // plates rise from its top to hold the pin, and the boom swings between them
   bar(V(0, yc, 0), V(0, 1.23, 0), 0.1, 'cap');
-  for (const s of [-1, 1]) bar(V(s * 0.352, yc + 0.02, 0.35), V(s * 0.03, 0.7, 0.02), 0.05, 'cap');   // the braces
+  for (const s of [-1, 1]) bar(V(s * 0.352, yc + 0.015, 0.35), V(s * 0.03, 0.7, 0.02), 0.05, 'cap');   // the braces, from inside the legs (5 mm lower with them)
   // the boom: pivot at the mast's top, direction up by the boom angle
   const al = P.boom === 'level' ? 0.1 : 0.38, pv = V(0, 1.3, 0), dir = V(0, Math.sin(al), Math.cos(al)), nrm = V(0, Math.cos(al), -Math.sin(al)), at = (u, h = 0) => pv.clone().addScaledVector(dir, u).addScaledVector(nrm, h);
   bar(at(-0.1), at(0.92), 0.08, 'cap'); bar(at(0.8), at(1.35), 0.064, 'cap');   // the boom and its telescoping section
