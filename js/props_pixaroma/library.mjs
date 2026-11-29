@@ -5559,14 +5559,19 @@ function glassMesh(P) {
 }
 function cutleryMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = P.len, piece = (kind, z) => {
-    const pg = new THREE.Group(); pg.position.z = z; g.add(pg); const hl = L * 0.58, sh = new THREE.Shape();
+    // (11-29) hk: a piece SHORTER than 20 cm (the teaspoon) gets a narrower handle and spoon bowl, in step with its length
+    // (fixed widths gave the 14 cm teaspoon a bowl wider than long and a paddle handle); 20 cm and longer are unchanged
+    const pg = new THREE.Group(); pg.position.z = z; g.add(pg); const hl = L * 0.58, sh = new THREE.Shape(), hk = Math.min(1, L / 0.2);
     // the handle outline: narrow at the neck, wide and rounded at the end
-    sh.moveTo(0, -0.004); sh.quadraticCurveTo(hl * 0.6, -0.006, hl * 0.92, -0.011); sh.quadraticCurveTo(hl * 1.02, 0, hl * 0.92, 0.011); sh.quadraticCurveTo(hl * 0.6, 0.006, 0, 0.004); sh.lineTo(0, -0.004);
+    sh.moveTo(0, -0.004 * hk); sh.quadraticCurveTo(hl * 0.6, -0.006 * hk, hl * 0.92, -0.011 * hk); sh.quadraticCurveTo(hl * 1.02, 0, hl * 0.92, 0.011 * hk); sh.quadraticCurveTo(hl * 0.6, 0.006 * hk, 0, 0.004 * hk); sh.lineTo(0, -0.004 * hk);
     const hg = new THREE.ExtrudeGeometry(sh, { depth: 0.0022, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0006, bevelSegments: 1, curveSegments: 12 }); hg.rotateX(-Math.PI / 2); hg.translate(0, 0.0006, 0); pg.add(tagMesh(hg, 'label'));
-    if (kind === 'spoon') { const bl = L * 0.28, bw = 0.021, prof = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI / 2; prof.push(ktV(Math.sin(a), 1 - Math.cos(a))); }
+    if (kind === 'spoon') { const bl = L * 0.28, bw = 0.021 * hk, prof = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI / 2; prof.push(ktV(Math.sin(a), 1 - Math.cos(a))); }
       const outer = prof.map(p => ktV(p.x, p.y * 0.35)), inner = prof.slice().reverse().map(p => ktV(Math.max(0.0004, p.x - 0.06), p.y * 0.35 + 0.06));
       const bg = new THREE.LatheGeometry(outer.concat(inner), 40); bg.scale(bl / 2, 0.018, bw); bg.translate(-bl / 2 + 0.004, 0, 0); pg.add(tagMesh(bg, 'label'));
-      const nk = new THREE.CylinderGeometry(0.0035, 0.0035, 0.016, 10); nk.rotateZ(Math.PI / 2); nk.translate(-0.002, 0.0028, 0); pg.add(tagMesh(nk, 'label'));
+      // the neck: a short rod rising from the handle (x 14 mm, 1.9 mm up) to the bowl's back rim (x 3.5 mm, 5.2 mm up);
+      // a level rod centred at x -2 mm ran 14 mm INTO the bowl and showed as a stub inside it (11-29)
+      const na = ktV(0.014, 0.0019), nb = ktV(0.0035, 0.0052), nd = new THREE.Vector3(nb.x - na.x, nb.y - na.y, 0), nl = nd.length();
+      const nk = new THREE.CylinderGeometry(0.0018, 0.0018, nl, 12); nk.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), nd.normalize())); nk.translate((na.x + nb.x) / 2, (na.y + nb.y) / 2, 0); pg.add(tagMesh(nk, 'label'));
     } else if (kind === 'fork') { const fl = L * 0.32, hs = new THREE.Shape(); hs.moveTo(0, -0.004); hs.lineTo(-fl * 0.35, -0.012); hs.lineTo(-fl * 0.42, -0.0125); hs.lineTo(-fl * 0.42, 0.0125); hs.lineTo(-fl * 0.35, 0.012); hs.lineTo(0, 0.004); hs.lineTo(0, -0.004);
       const fg = new THREE.ExtrudeGeometry(hs, { depth: 0.0022, bevelEnabled: false }); fg.rotateX(-Math.PI / 2); fg.translate(0, 0.0006, 0); pg.add(tagMesh(fg, 'label'));
       for (let i = 0; i < 4; i++) { const z = -0.0105 + i * 0.007; pg.add(arBox(fl * 0.6, 0.0022, 0.0035, 0, -fl * 0.42 - fl * 0.3 + 0.002, 0.0006 + 0.004 * 0, z, 'label')); }
