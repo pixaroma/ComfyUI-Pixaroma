@@ -12929,6 +12929,38 @@ function newsRackMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// PROPANE CAGE (a gas station propane exchange cage: a 1.0 x 0.42 x 1.2 m steel frame clad in 50 mm welded mesh, two
+// mesh doors with a hasp, a solid shelf, a sign on top; 20 lb tanks inside, 305 mm across and 470 mm tall with a foot
+// ring and a collar guard round the valve; full, half full or empty)
+const PRC_ZONES = 'Zones colours: blue = the cage, red = the gas tanks, yellow = the collars and valves, green = the sign.';
+const PRC_DEF = { fill: 'full' };
+const PRC_PRESETS = [['Propane exchange cage', {}], ['Propane cage, half full', { fill: 'half' }], ['Empty propane cage', { fill: 'empty' }]];
+const PRC_TABS = [{ id: 'shape', name: 'Propane cage', rows: [{ k: 'fill', l: 'Tanks', type: 'choice', opts: [['full', 'Full'], ['half', 'Half full'], ['empty', 'Empty']] }] }];
+const propaneWords = P => `A steel mesh propane exchange cage outside a gas station${P.fill === 'empty' ? ', empty' : `, ${P.fill === 'half' ? 'a few' : 'full of'} gas tanks inside`}, a sign on top.`;
+function propaneMesh(P) {
+  const parts = { glass: [], cap: [], label: [], foot: [] }, V2 = (a, b) => new THREE.Vector2(a, b), W = 1.0, D = 0.42, H = 1.2, yb = 0.05, rr = 0.002, b = (w, h, d, x, y, z, zn) => parts[zn].push(sfBox(w, h, d, x, y, z, zn, 0.003).geometry);
+  const loop = pts => pts.map((a, i) => [a, pts[(i + 1) % pts.length]]).filter(([a, c]) => a[0] > 1e-6 || c[0] > 1e-6).map(([a, c]) => new THREE.LatheGeometry([V2(...a), V2(...c)], 40));
+  const rod = (len, ax, x, y, z) => { const c = new THREE.CylinderGeometry(rr, rr, len, 6); if (ax === 'x') c.rotateZ(Math.PI / 2); if (ax === 'z') c.rotateX(Math.PI / 2); parts.glass.push(c.translate(x, y, z)); };
+  // the frame: feet, corner posts, top and bottom rails, the floor plate, the shelf, the doors' middle stile
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { b(0.04, yb, 0.04, sx * (W / 2 - 0.015), 0, sz * (D / 2 - 0.015), 'glass'); b(0.03, H - yb, 0.03, sx * (W / 2 - 0.015), yb, sz * (D / 2 - 0.015), 'glass'); }
+  for (const y of [yb, H - 0.03]) { for (const sz of [-1, 1]) b(W, 0.03, 0.03, 0, y, sz * (D / 2 - 0.015), 'glass'); for (const sx of [-1, 1]) b(0.03, 0.03, D, sx * (W / 2 - 0.015), y, 0, 'glass'); }
+  b(W - 0.02, 0.012, D - 0.02, 0, yb, 0, 'glass'); b(W - 0.02, 0.012, D - 0.02, 0, 0.62, 0, 'glass'); b(0.03, H - yb - 0.06, 0.02, 0, yb + 0.03, D / 2 - 0.01, 'glass');
+  b(0.02, 0.07, 0.025, 0.035, 0.6, D / 2 + 0.005, 'label');   // the hasp
+  // the welded mesh, 50 mm squares, on the front, back, both ends and the top
+  for (let x = -W / 2 + 0.05; x < W / 2 - 0.02; x += 0.05) for (const sz of [-1, 1]) { rod(H - yb, 'y', x, (H + yb) / 2, sz * (D / 2 - 0.004)); rod(D, 'z', x, H - 0.004, 0); }
+  for (let y = yb + 0.05; y < H - 0.02; y += 0.05) { for (const sz of [-1, 1]) rod(W, 'x', 0, y, sz * (D / 2 - 0.004)); for (const sx of [-1, 1]) rod(D, 'z', sx * (W / 2 - 0.004), y, 0); }
+  for (let z = -D / 2 + 0.05; z < D / 2 - 0.02; z += 0.05) { for (const sx of [-1, 1]) rod(H - yb, 'y', sx * (W / 2 - 0.004), (H + yb) / 2, z); rod(W, 'x', 0, H - 0.004, z); }
+  b(0.9, 0.18, 0.02, 0, H, D / 2 - 0.02, 'foot');   // the sign standing on the top rail
+  // the tanks: three a tier; half full = the bottom tier only
+  const tiers = P.fill === 'empty' ? [] : P.fill === 'half' ? [yb + 0.012] : [yb + 0.012, 0.632];
+  for (const y0 of tiers) for (const x of [-0.32, 0, 0.32]) {
+    parts.cap.push(...loop([[0, 0.04], [0.12, 0.04], [0.15, 0.08], [0.152, 0.1], [0.152, 0.33], [0.15, 0.35], [0.12, 0.385], [0.06, 0.4], [0, 0.402]]).map(q => q.translate(x, y0, 0)));
+    parts.cap.push(...loop([[0.125, 0], [0.15, 0], [0.15, 0.05], [0.143, 0.05], [0.143, 0.006], [0.125, 0.006]]).map(q => q.translate(x, y0, 0)));   // the foot ring
+    parts.label.push(...loop([[0.085, 0.385], [0.092, 0.385], [0.092, 0.47], [0.085, 0.47]]).map(q => q.translate(x, y0, 0)), new THREE.CylinderGeometry(0.018, 0.018, 0.05, 12).translate(x, y0 + 0.42, 0), new THREE.TorusGeometry(0.024, 0.004, 6, 20).rotateX(Math.PI / 2).translate(x, y0 + 0.448, 0));
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -25946,7 +25978,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  newsrack: mkShape('newspaper rack', NPR_DEF, NPR_PRESETS, NPR_TABS, newsRackMesh, meshExtent(newsRackMesh), newsRackWords, () => false, NPR_ZONES),
+  propanecage: mkShape('propane cage', PRC_DEF, PRC_PRESETS, PRC_TABS, propaneMesh, meshExtent(propaneMesh), propaneWords, () => false, PRC_ZONES),
+  newsrack: mkShape('newspaper rack',NPR_DEF, NPR_PRESETS, NPR_TABS, newsRackMesh, meshExtent(newsRackMesh), newsRackWords, () => false, NPR_ZONES),
   windsock: mkShape('windsock',WSK_DEF, WSK_PRESETS, WSK_TABS, windsockMesh, meshExtent(windsockMesh), windsockWords, () => false, WSK_ZONES),
   filmreel: mkShape('film reel',FRL_DEF, FRL_PRESETS, FRL_TABS, filmReelMesh, meshExtent(filmReelMesh), filmReelWords, () => false, FRL_ZONES),
   pallets: mkShape('pallets',EPL_DEF, EPL_PRESETS, EPL_TABS, palletMesh, meshExtent(palletMesh), palletWords, () => false, EPL_ZONES),
@@ -26565,6 +26598,7 @@ TAGS.pallets = 'pallets pallet euro pallet wooden pallet skid stack shipping war
 TAGS.filmreel = 'film reel reel 35mm movie film cinema projector spool film can canister celluloid';
 TAGS.windsock = 'windsock wind sock wind cone airfield airport helipad wind direction striped mast weather';
 TAGS.newsrack = 'newspaper rack newspapers news stand newspaper holder sticks cafe reading room library press';
+TAGS.propanecage = 'propane cage propane tanks gas bottles gas cylinders lpg exchange cage gas station bbq tank';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26746,8 +26780,8 @@ const CATS = [
     ['rollcab', 'Tool chest', 'live'], ['trolleyjack', 'Trolley jack', 'live'], ['tyrestack', 'Tyres', 'live'], ['creeper', 'Creeper', 'live'], ['jerrycan', 'Jerrycan', 'live'], ['carbattery', 'Car battery', 'live']] },
   { id: 'library', grp: 'story', name: 'Library', note: 'A card catalog, a book trolley, library steps, a book return box, a green library lamp and a newspaper rack.', props: [
     ['cardcatalog', 'Card catalog', 'live'], ['booktrolley', 'Book trolley', 'live'], ['libraryladder', 'Library steps', 'live'], ['bookreturn', 'Book return', 'live'], ['bankerslamp', 'Library lamp', 'live'], ['newsrack', 'Newspaper rack', 'live']] },
-  { id: 'fuel', grp: 'story', name: 'Gas station', note: 'A fuel pump, an air pump, an oil rack, a squeegee station and a price sign.', props: [
-    ['fuelpump', 'Fuel pump', 'live'], ['airpump', 'Air pump', 'live'], ['oilrack', 'Oil rack', 'live'], ['squeegee', 'Squeegee station', 'live'], ['pricesign', 'Price sign', 'live']] },
+  { id: 'fuel', grp: 'story', name: 'Gas station', note: 'A fuel pump, an air pump, an oil rack, a squeegee station, a price sign and a propane exchange cage.', props: [
+    ['fuelpump', 'Fuel pump', 'live'], ['airpump', 'Air pump', 'live'], ['oilrack', 'Oil rack', 'live'], ['squeegee', 'Squeegee station', 'live'], ['pricesign', 'Price sign', 'live'], ['propanecage', 'Propane cage', 'live']] },
   { id: 'barber', grp: 'story', name: 'Barber shop', note: 'A barber pole, a barber chair, a hood dryer, a shampoo sink, a styling station and hair clippers.', props: [
     ['barberpole', 'Barber pole', 'live'], ['barberchair', 'Barber chair', 'live'], ['hooddryer', 'Hood dryer', 'live'], ['shampoosink', 'Shampoo sink', 'live'], ['mirrorstation', 'Styling station', 'live'], ['clippers', 'Hair clippers', 'live']] },
   { id: 'fishing', grp: 'story', name: 'Fishing', note: 'A rod on a rod pod, a tackle box, a keepnet, a cool box, a fishing stool and a landing net.', props: [
