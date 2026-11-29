@@ -14138,6 +14138,30 @@ function workLightMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// BEAM SCALE (REAL size, a doctor's mechanical beam scale: a 300 x 450 mm platform with a rubber mat, a column 1.35 m up
+// at its back to the balance head (two graduated beams in front of the head plate, a poise riding on each, the pointer
+// slot at the beams' end), a height rod behind the column in two clips: pulled up with its hinged headpiece out flat at
+// 1.85 m, or pushed down with the headpiece folded up)
+const BMS_ZONES = 'Zones colours: red = the platform and column, yellow = the balance head and its beams, green = the rubber mat, purple = the poises, the pointer and the height rod.';
+const BMS_DEF = { rod: 'up' };
+const BMS_PRESETS = [["Physician's scale", {}], ["Physician's scale, rod down", { rod: 'down' }]];
+const BMS_TABS = [{ id: 'shape', name: 'Beam scale', rows: [{ k: 'rod', l: 'Height rod', type: 'choice', opts: [['up', 'Up, headpiece out'], ['down', 'Down, folded']] }] }];
+const beamScaleWords = P => `A doctor's mechanical beam scale: a platform with a rubber mat, a tall column with a sliding-weight balance beam at the top and a height-measuring rod ${P.rod === 'down' ? 'pushed down, its headpiece folded up' : 'pulled up, its headpiece out flat at head height'}.`;
+function beamScaleMesh(P) {
+  const parts = { cap: [], label: [], foot: [], liquid: [] }, zc = -0.19, zb = -0.1735, zr = -0.216, up = P.rod !== 'down', top = up ? 1.85 : 1.6;
+  parts.cap.push(sfBox(0.30, 0.075, 0.45, 0, 0, 0, 'cap', 0.01).geometry, sfBox(0.09, 0.05, 0.07, 0, 0.07, zc, 'cap', 0.006).geometry, sfBox(0.055, 1.28, 0.04, 0, 0.07, zc, 'cap', 0.004).geometry);   // platform, column foot, column
+  parts.foot.push(sfBox(0.27, 0.006, 0.34, 0, 0.074, 0.03, 'foot', 0.002).geometry);
+  // the balance head: the plate over the column's top, two beams 1 mm into its front, a poise round each, the pointer slot
+  parts.label.push(sfBox(0.44, 0.13, 0.025, 0.12, 1.34, zc, 'label', 0.004).geometry);
+  for (const [y, xp, w] of [[1.43, 0.05, 0.03], [1.385, 0.15, 0.04]]) { parts.label.push(sfBox(0.40, 0.014, 0.01, 0.12, y, zb, 'label', 0.001).geometry); parts.liquid.push(sfBox(w, 0.028, 0.028, xp, y - 0.007, zb, 'liquid', 0.003).geometry); }
+  parts.liquid.push(sfBox(0.012, 0.09, 0.012, 0.335, 1.37, zb, 'liquid', 0.001).geometry);
+  // the height rod behind the column in two clips (6 mm into its back), its headpiece and the hinge knuckle
+  for (const y of [1.0, 1.3]) parts.cap.push(sfBox(0.03, 0.02, 0.02, 0, y, zr + 0.002, 'cap', 0.002).geometry);
+  parts.liquid.push(sfBox(0.012, 0.95, 0.012, 0, top - 0.95, zr, 'liquid', 0.001).geometry, new THREE.CylinderGeometry(0.006, 0.006, 0.034, 10).rotateZ(Math.PI / 2).translate(0, top - 0.004, zr));
+  parts.liquid.push(up ? sfBox(0.03, 0.01, 0.2, 0, top - 0.01, zr + 0.094, 'liquid', 0.002).geometry : sfBox(0.03, 0.2, 0.01, 0, top - 0.01, zr + 0.009, 'liquid', 0.002).geometry);
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27155,6 +27179,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  beamscale: mkShape('beam scale', BMS_DEF, BMS_PRESETS, BMS_TABS, beamScaleMesh, meshExtent(beamScaleMesh), beamScaleWords, () => false, BMS_ZONES),
   worklight: mkShape('work light', WKL_DEF, WKL_PRESETS, WKL_TABS, workLightMesh, meshExtent(workLightMesh), workLightWords, () => false, WKL_ZONES),
   sawhorse: mkShape('sawhorse', SAW_DEF, SAW_PRESETS, SAW_TABS, sawhorseMesh, meshExtent(sawhorseMesh), sawhorseWords, () => false, SAW_ZONES),
   trafficcone: mkShape('traffic cone', TCN_DEF, TCN_PRESETS, TCN_TABS, trafficConeMesh, meshExtent(trafficConeMesh), trafficConeWords, () => false, TCN_ZONES),
@@ -27842,6 +27867,7 @@ TAGS.retortstand = 'retort stand lab stand ring stand clamp boss head burette ti
 TAGS.trafficcone = 'traffic cone road cone safety cone pylon witch hat orange cone construction roadworks reflective band stack';
 TAGS.sawhorse = 'sawhorse saw horse trestle sawbuck carpentry workshop plank 2x4 woodwork construction support';
 TAGS.worklight = 'work light site light floodlight flood light halogen led tripod lamp stand construction lighting twin head';
+TAGS.beamscale = 'beam scale physician scale doctor scale balance scale weighing scale height rod clinic medical weight';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -27979,8 +28005,8 @@ const CATS = [
     ['vinyl', 'Vinyl record', 'live'], ['cd', 'CD', 'live'], ['cassette', 'Cassette tape', 'live'], ['jukebox', 'Jukebox', 'live']] },
   { id: 'clocks', grp: 'story', name: 'Clocks & time', note: 'A grandfather clock, a station clock, an hourglass, a pocket watch with its chain, a stopwatch, a garden sundial and a chess clock.', props: [
     ['grandfather', 'Grandfather clock', 'live'], ['stationclock', 'Station clock', 'live'], ['hourglass', 'Hourglass', 'live'], ['pocketwatch', 'Pocket watch', 'live'], ['stopwatch', 'Stopwatch', 'live'], ['sundial', 'Sundial', 'live'], ['chessclock', 'Chess clock', 'live']] },
-  { id: 'medical', grp: 'story', name: 'Medical', note: 'A hospital bed with a raised backrest and side rails, a folding wheelchair, an IV drip stand, a first-aid case, a pair of crutches and a stethoscope.', props: [
-    ['hospitalbed', 'Hospital bed', 'live'], ['wheelchair', 'Wheelchair', 'live'], ['ivstand', 'IV drip stand', 'live'], ['firstaid', 'First-aid kit', 'live'], ['crutches', 'Crutches', 'live'], ['stethoscope', 'Stethoscope', 'live']] },
+  { id: 'medical', grp: 'story', name: 'Medical', note: 'A hospital bed with a raised backrest and side rails, a folding wheelchair, an IV drip stand, a first-aid case, a pair of crutches, a stethoscope and a doctor\'s beam scale.', props: [
+    ['hospitalbed', 'Hospital bed', 'live'], ['wheelchair', 'Wheelchair', 'live'], ['ivstand', 'IV drip stand', 'live'], ['firstaid', 'First-aid kit', 'live'], ['crutches', 'Crutches', 'live'], ['stethoscope', 'Stethoscope', 'live'], ['beamscale', 'Beam scale', 'live']] },
   { id: 'safety', grp: 'story', name: 'Fire & safety', note: 'A fire extinguisher, a fire hydrant, a fire bucket stand, a wet floor sign, a lifebuoy on its post, a hose reel cart and a fire axe.', props: [
     ['extinguisher', 'Fire extinguisher', 'live'], ['hydrant', 'Fire hydrant', 'live'], ['firebuckets', 'Fire buckets', 'live'], ['wetfloor', 'Wet floor sign', 'live'], ['lifebuoy', 'Lifebuoy', 'live'], ['hosereel', 'Hose reel cart', 'live'], ['fireaxe', 'Fire axe', 'live']] },
   { id: 'farm', grp: 'story', name: 'Farm', note: 'Hay bales, milk churns, a water trough, a scarecrow, a five-bar field gate, a windmill and a silo.', props: [
