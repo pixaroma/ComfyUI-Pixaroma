@@ -15839,13 +15839,20 @@ function confettiMesh(P) {
   let mouth, dir;
   if (!pop) { const pr = [[0.0005, 0]]; for (let i = 0; i <= 28; i++) { const y = 0.07 * i / 28; pr.push([0.028 + 0.0012 * Math.max(0, Math.sin(y * 2 * Math.PI / 0.007)) * (i > 1 && i < 27 ? 1 : 0), y]); }
     pr.push([0.0255, 0.074], [0.025, 0.078], [0.025, 0.296], [0.0262, 0.298], [0.0262, 0.3], [0.0234, 0.3], [0.0234, 0.08], [0.0005, 0.08]);
-    const tb = fdLathe(pr, 48); tb.rotateZ(-Math.PI / 2); tb.rotateZ(-Math.atan2(0.0292 - 0.0262, 0.3 - 0.035)); tb.translate(-0.15, 0.028, 0); add(tagMesh(tb, 'cap')); mouth = ptV(0.155, 0.02, 0); dir = ptV(1, 0, 0); }
+    // the tube tipped to lie along the floor, then lifted so ITS lowest point is on it (it dipped 2 mm under, and the
+    // whole prop was lifted with every flake over the floor)
+    const tb = fdLathe(pr, 48); tb.rotateZ(-Math.PI / 2); tb.rotateZ(-Math.atan2(0.0292 - 0.0262, 0.3 - 0.035)); tb.translate(-0.15, 0.028, 0); tb.computeBoundingBox(); tb.translate(0, -tb.boundingBox.min.y, 0); add(tagMesh(tb, 'cap')); mouth = ptV(0.155, 0.02, 0); dir = ptV(1, 0, 0); }
   else { add(tagMesh(fdLathe([[0.0005, 0], [0.017, 0], [0.018, 0.004], [0.0165, 0.05], [0.011, 0.068], [0.009, 0.074], [0.01, 0.076], [0.0005, 0.077]], 40), 'cap')); add(gaTube([ptV(0, 0.002, 0.017), ptV(0.01, 0.0008, 0.06), ptV(-0.03, 0.0008, 0.11), ptV(-0.01, 0.0008, 0.15)], () => 0.0008, 5, COL.label, 40));
     mouth = ptV(0, 0.0, 0); dir = ptV(1, 0, 0); }
   const zs = ['cap', 'liquid', 'glass', 'label'], mats = [[], [], [], []], dots = [[], [], [], []], q = new THREE.Quaternion(), e = new THREE.Euler(), m4 = new THREE.Matrix4(), N = P.amount;
+  // each flake is set so ITS OWN lowest corner (after its tilt) touches the floor: raised by a guess from the tilt alone,
+  // the tipped ones dipped under it, the prop was lifted and the flat ones hung 2.4 mm up (piece audit, conf_hover.mjs).
+  // The dot-or-rectangle draw moved before the placing: the same r() sequence
+  const rect = new THREE.BoxGeometry(0.012, 0.0003, 0.008), disc = new THREE.CylinderGeometry(0.005, 0.005, 0.0003, 10), corners = gm => { const p = gm.attributes.position, out = []; for (let i = 0; i < p.count; i++) out.push(ptV(p.getX(i), p.getY(i), p.getZ(i))); return out; };
+  const rc8 = corners(rect), dc = corners(disc), cv = ptV(0, 0, 0);
   for (let i = 0; i < N; i++) { const t = Math.pow(r(), 0.7), ang = pop ? r() * 2 * Math.PI : (r() - 0.5) * 1.1 * (0.4 + t), d = pop ? 0.05 + 0.35 * t : 0.04 + 0.85 * t, x = mouth.x + d * Math.cos(ang), z = mouth.z + d * Math.sin(ang), tilt = (r() - 0.5) * 0.3;
-    e.set(tilt, r() * Math.PI, (r() - 0.5) * 0.3); q.setFromEuler(e); m4.compose(ptV(x, 0.0035 * Math.abs(Math.sin(tilt)) + 0.0002, z), q, ptV(1, 1, 1)); (r() < 0.25 ? dots : mats)[i % 4].push(m4.clone()); }
-  const rect = new THREE.BoxGeometry(0.012, 0.0003, 0.008), disc = new THREE.CylinderGeometry(0.005, 0.005, 0.0003, 10);
+    e.set(tilt, r() * Math.PI, (r() - 0.5) * 0.3); q.setFromEuler(e); const dot = r() < 0.25; let low = 9; for (const c of dot ? dc : rc8) low = Math.min(low, cv.copy(c).applyQuaternion(q).y);
+    m4.compose(ptV(x, -low, z), q, ptV(1, 1, 1)); (dot ? dots : mats)[i % 4].push(m4.clone()); }
   for (let k = 0; k < 4; k++) { if (mats[k].length) add(ptScatter(rect, mats[k], zs[k])); if (dots[k].length) add(ptScatter(disc, dots[k], zs[k])); }
   for (let k = 0; k < (pop ? 3 : 5); k++) { const a = pop ? r() * 6.28 : (r() - 0.5) * 0.9, dd = ptV(Math.cos(a), 0, Math.sin(a)), sd = ptV(-dd.z, 0, dd.x), L = 0.25 + r() * 0.35, rr = 0.008 + r() * 0.006, om = (2 * Math.PI) / (0.035 + r() * 0.02), st = mouth.clone().setY(0).addScaledVector(dd, pop ? 0.03 : 0.03 + r() * 0.1), pts = [];
     for (let i = 0; i <= 140; i++) { const s = L * i / 140, wv = om * s; pts.push(st.clone().addScaledVector(dd, s).addScaledVector(sd, rr * Math.sin(wv)).add(ptV(0, rr - rr * Math.cos(wv) + 0.0003, 0))); }
