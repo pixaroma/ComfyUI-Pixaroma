@@ -13252,6 +13252,71 @@ function stackRingsMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// GEODE (REAL size, a split geode 12 cm across lying cut face up: a rough rock rind, a polished cut face with an agate
+// band and a quartz layer round a hollow lined with small six-sided quartz points aimed into it; or both halves laid
+// open like a book, the second one the REAL other half: the same stone's noise read through a half turn, so the rims
+// mirror each other)
+const GDE_ZONES = 'Zones colours: green = the rough rock rind, yellow = the polished agate band, blue = the quartz layer and the crystals in the hollow.';
+const GDE_DEF = { halves: 'one', seed: 3 };
+const GDE_PRESETS = [['Geode half', {}], ['Geode, both halves', { halves: 'two' }], ['Geode half, another stone', { seed: 8 }]];
+const GDE_TABS = [{ id: 'shape', name: 'Geode', rows: [{ k: 'halves', l: 'Show', type: 'choice', opts: [['one', 'One half'], ['two', 'Both halves']] }, srow('seed', 'Stone', 1, 20, 1, { int: true })] }];
+const geodeWords = P => `${P.halves === 'two' ? 'The two halves of a split geode lying open side by side' : 'Half of a split geode lying cut face up'}: a rough rock rind, a polished agate band and a hollow lined with sparkling quartz crystals.`;
+// rows of points (a closed ring of M each, or one point = a pole) -> an indexed strip, wound so its first face looks
+// along want(p)
+function gdeStrip(rows, want) {
+  const pos = [], idx = [], base = [];
+  for (const r of rows) { base.push(pos.length / 3); for (const p of r) pos.push(p.x, p.y, p.z); }
+  for (let i = 0; i + 1 < rows.length; i++) { const a = rows[i], b = rows[i + 1], M = Math.max(a.length, b.length);
+    for (let j = 0; j < M; j++) { const j1 = (j + 1) % M;
+      if (b.length === 1) idx.push(base[i] + j, base[i] + j1, base[i + 1]);
+      else if (a.length === 1) idx.push(base[i], base[i + 1] + j1, base[i + 1] + j);
+      else idx.push(base[i] + j, base[i + 1] + j, base[i] + j1, base[i] + j1, base[i + 1] + j, base[i + 1] + j1); } }
+  const P3 = k => new THREE.Vector3(pos[3 * k], pos[3 * k + 1], pos[3 * k + 2]);
+  for (let t = 0; t < idx.length; t += 3) { const A = P3(idx[t]), B = P3(idx[t + 1]), C = P3(idx[t + 2]), n = B.clone().sub(A).cross(C.clone().sub(A));
+    if (n.lengthSq() < 1e-14) continue; if (n.dot(want(A.add(B).add(C).divideScalar(3))) < 0) for (let k = 0; k < idx.length; k += 3) { const x = idx[k + 1]; idx[k + 1] = idx[k + 2]; idx[k + 2] = x; } break; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+function geodeHalf(seed, other, parts) {
+  const rnd = rng(seed * 7 + 1), R = 0.06, M = 96, NR = 24, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  // smooth noise on the sphere: a sum of n plane waves, each 1 / sqrt(n) (1 / n damped the sum to half a millimetre)
+  const waves = (n, f0, f1) => Array.from({ length: n }, () => [V(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(), f0 + (f1 - f0) * rnd(), 6.283 * rnd(), 1 / Math.sqrt(n)]);
+  const w1 = waves(6, 2, 5), w2 = waves(5, 2, 5), w3 = waves(14, 9, 22), nz = (w, d) => w.reduce((s, [u, f, p, a]) => s + a * Math.sin(f * d.dot(u) + p), 0);
+  // the other half is the stone's TOP half turned over about z (opened like a book): read its noise there
+  const dn = d => other ? V(-d.x, -d.y, d.z) : d, dir = (th, ph) => V(Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph));
+  const outer = d => { const e = dn(d), r = R * (1 + 0.08 * nz(w1, e) + 0.035 * nz(w3, e)); return V(d.x * r, d.y * r * 0.8, d.z * r); };
+  const cav = d => { const r = 0.6 * R * (1 + 0.12 * nz(w2, dn(d))), c = V(d.x * r, d.y * r * 0.72, d.z * r), lo = outer(d).length() - 0.006;
+    return c.length() > lo ? c.multiplyScalar(lo / c.length()) : c; };   // the wall never thinner than 6 mm
+  const rows = f => Array.from({ length: NR + 1 }, (_, i) => { const th = Math.PI / 2 + Math.PI / 2 * i / NR; return i === NR ? [f(V(0, -1, 0))] : Array.from({ length: M }, (_, j) => f(dir(th, 2 * Math.PI * j / M))); });
+  const O = rows(outer), Cv = rows(cav), ring = s => O[0].map((p, j) => p.clone().lerp(Cv[0][j], s));
+  parts.foot.push(gdeStrip(O, p => p), gdeStrip([ring(0), ring(0.2)], () => V(0, 1, 0)));   // the rind, round the outside and across the cut
+  parts.label.push(gdeStrip([ring(0.2), ring(0.8)], () => V(0, 1, 0)));   // the agate band
+  parts.glass.push(gdeStrip([ring(0.8), ring(1)], () => V(0, 1, 0)), gdeStrip(Cv, p => p.clone().negate()));   // the quartz layer and the hollow
+  // the crystals: rooted 2 mm into the hollow's wall, aimed at its middle with a scatter, every tip under the cut face
+  const C0 = V(0, -0.008, 0), up = V(0, 1, 0);
+  for (let k = 0; k < 150; k++) {
+    const cz = -(0.04 + 0.96 * rnd()), d = dir(Math.acos(cz), 2 * Math.PI * rnd()), p = cav(d);
+    const aim = C0.clone().sub(p).normalize().add(V(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(0.7)).normalize();
+    if (aim.dot(p.clone().normalize()) > -0.3) continue;   // scattered back toward the wall: no crystal there
+    // every point under the cut face by 1.5 mm: a crystal lying near the rim rises its own radius above its axis
+    // (rb * sin of its tilt), at the buried base, at the prism's end and (radius 0) at the tip
+    const rb = 0.0022 + 0.0022 * rnd(), lt = 1.6 * rb, sd = rb * Math.sqrt(Math.max(0, 1 - aim.y * aim.y)), lim = -0.0015; let lb = rb * (1 + 1.5 * rnd());
+    if (p.y - 0.002 * aim.y + sd > lim) continue;
+    if (aim.y > 0) lb = Math.min(lb, (lim - p.y - sd) / aim.y, (lim - p.y) / aim.y - lt);
+    if (lb < 0.5 * rb) continue;
+    const q = new THREE.Quaternion().setFromUnitVectors(up, aim), b0 = p.clone().addScaledVector(aim, -0.002), sp = rnd() * Math.PI;
+    for (const geo of [new THREE.CylinderGeometry(rb, rb, lb + 0.002, 6).translate(0, (lb + 0.002) / 2, 0), new THREE.CylinderGeometry(0, rb, lt, 6).translate(0, lb + 0.002 + lt / 2, 0)])
+      parts.glass.push(geo.rotateY(sp).applyQuaternion(q).translate(b0.x, b0.y, b0.z));
+  }
+}
+function geodeMesh(P) {
+  const g = new THREE.Group(), two = P.halves === 'two', seed = Math.max(1, Math.round(P.seed));
+  for (const other of two ? [false, true] : [false]) {
+    const parts = { foot: [], label: [], glass: [] }; geodeHalf(seed, other, parts);
+    const h = new THREE.Group(); for (const z in parts) h.add(tagMesh(tcMerge(parts[z]), z));
+    const bb = new THREE.Box3().setFromObject(h); h.position.set(two ? (other ? 0.072 : -0.072) : 0, -bb.min.y, 0); g.add(h);   // each half on its own lowest point
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26269,7 +26334,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  stackrings: mkShape('stacking rings', STK_DEF, STK_PRESETS, STK_TABS, stackRingsMesh, meshExtent(stackRingsMesh), stackRingsWords, () => false, STK_ZONES),
+  geode: Object.assign(mkShape('geode', GDE_DEF, GDE_PRESETS, GDE_TABS, geodeMesh, meshExtent(geodeMesh), geodeWords, () => false, GDE_ZONES), { view: [30, 50] }),
+  stackrings: mkShape('stacking rings',STK_DEF, STK_PRESETS, STK_TABS, stackRingsMesh, meshExtent(stackRingsMesh), stackRingsWords, () => false, STK_ZONES),
   hedgeshears: Object.assign(mkShape('hedge shears',HSH_DEF, HSH_PRESETS, HSH_TABS, hedgeShearsMesh, meshExtent(hedgeShearsMesh), hedgeShearsWords, () => false, HSH_ZONES), { view: [30, 45] }),
   villagepump: mkShape('village pump',VPM_DEF, VPM_PRESETS, VPM_TABS, villagePumpMesh, meshExtent(villagePumpMesh), villagePumpWords, () => false, VPM_ZONES),
   spinner: mkShape('playground roundabout',PGS_DEF, PGS_PRESETS, PGS_TABS, spinnerMesh, meshExtent(spinnerMesh), spinnerWords, () => false, PGS_ZONES),
@@ -26908,6 +26974,7 @@ TAGS.spinner = 'playground roundabout spinner merry go round playground spinning
 TAGS.villagepump = 'village pump parish pump water pump hand pump cast iron pump old pump stone basin village square well';
 TAGS.hedgeshears = 'hedge shears garden shears hedge clippers topiary shears pruning gardening tool blades';
 TAGS.stackrings = 'stacking rings stacking toy ring stacker baby toy rainbow rings peg toy wooden toy nursery toddler';
+TAGS.geode = 'geode split geode quartz geode amethyst geode crystal cave druse agate mineral specimen rock crystals';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26999,7 +27066,7 @@ const CATS = [
   { id: 'leaves', grp: 'nature', name: 'Leaves & grass', note: 'Single leaves (autumn leaves too), tropical leaves and grass, built from a bent midrib.', props: [
     ['leaf', 'Leaf', 'live'], ['monstera', 'Monstera leaf', 'live'], ['tropical', 'Tropical leaf', 'live'], ['grass', 'Grass', 'live'], ['acorn', 'Acorn', 'live'], ['pinecone', 'Pine cone', 'live'], ['feather', 'Feather', 'live']] },
   { id: 'gems', grp: 'nature', name: 'Gems & crystals', note: 'Loose stones, not in the ground: real facets for cut gems, natural points for crystals.', props: [
-    ['gem', 'Cut gem', 'live'], ['crystal', 'Crystal point', 'live'], ['dcrystal', 'Double point', 'live'], ['ccluster', 'Small cluster', 'live'], ['rawgem', 'Raw stone', 'live']] },
+    ['gem', 'Cut gem', 'live'], ['crystal', 'Crystal point', 'live'], ['dcrystal', 'Double point', 'live'], ['ccluster', 'Small cluster', 'live'], ['rawgem', 'Raw stone', 'live'], ['geode', 'Geode', 'live']] },
   { id: 'shapes', grp: 'build', name: 'Basic shapes & gears', note: 'Clean shapes for layouts and abstract scenes, with rounded edges; gears with real teeth.', props: [
     ['cube', 'Cube', 'live'], ['sphere', 'Sphere', 'live'], ['cylinder', 'Cylinder', 'live'], ['cone', 'Cone', 'live'], ['torus', 'Torus', 'live'],
     ['pyramid', 'Pyramid', 'live'], ['capsule', 'Capsule', 'live'], ['gear', 'Gear', 'live']] },
