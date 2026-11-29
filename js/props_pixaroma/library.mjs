@@ -12553,7 +12553,7 @@ function clipperMesh(P) {
     g.add(sfBox(0.008, 0.0025, 0.046, L - 0.03, 0.0312, 0, 'liquid', 0.001));
     // the cheeks grip the blade plate's sides (0.45 mm in) and start where the body is as wide as they are (x 123 mm):
     // r113, at z 23.8 from x 100 they stood 0.05 mm off the plate and 2 mm off the narrower body at their back
-    for (const s of [-1, 1]) g.add(sfBox(0.025, 0.013, 0.0015, 0.1357, 0.022, s * 0.0233, 'liquid', 0.0006));
+    for (const s of [-1, 1]) g.add(sfBox(0.02, 0.013, 0.0015, 0.1332, 0.022, s * 0.0233, 'liquid', 0.0006));   // x 123.2 to 143.2: r115, to 148.2 they stood 2.8 mm past the comb's front as square tabs
     for (let k = 0; k < 12; k++) { const z = -0.0209 + k * 0.0038, c = new THREE.CatmullRomCurve3([V3(L - 0.03, 0.0334, z), V3(L - 0.006, 0.041, z), V3(L + 0.008, 0.0435, z), V3(L + 0.0145, 0.038, z), V3(L + 0.013, 0.03, z)]);
       add(new THREE.TubeGeometry(c, 24, 0.0009, 6, false), 'liquid'); const e = c.getPoint(1); add(new THREE.SphereGeometry(0.0009, 8, 6).translate(e.x, e.y, e.z), 'liquid'); }   // r113: each tooth's open end under the blade gets a round tip
   }
