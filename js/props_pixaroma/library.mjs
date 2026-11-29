@@ -3301,9 +3301,15 @@ function treeMesh(P) {
       }
     }
   } else if (K.crown === 'bpads') {
-    const pad = (c, R) => { for (let i = 0; i < 7; i++) { const a = i * 1.047 + rand() * 0.4, d = i ? R * 0.55 : 0, s = R * (i ? 0.45 : 0.6) * (0.85 + 0.3 * rand());
-      list.push({ geo: trBlob(Math.floor(rand() * 4), low), m: M4(c.clone().add(trV(Math.cos(a) * d, (rand() - 0.3) * R * 0.12, Math.sin(a) * d)), s, 0.45, rand() * 6) }); } };
-    for (const b of sk.branches.filter(b => b.depth === 1)) { const e = b.p[b.p.length - 1], L = e.distanceTo(b.p[0]); pad(e.clone().add(trV(0, L * 0.12, 0)), L * 0.5 * P.leaves * K.clump); }
+    // (11-29 piece audit) a pad must HOLD its branch's tip: lifted L * 0.12 plus a random lift, one pad of the Bonsai preset
+    // hung 2.5-6 mm over its branch. A ray up from under the tip finds the pad's underside right over it; a pad whose
+    // underside is above the tip's middle is lowered onto it (only the matrices move: the random draws stay the same)
+    const pad = (c, R, tip, rt) => { const i0 = list.length; for (let i = 0; i < 7; i++) { const a = i * 1.047 + rand() * 0.4, d = i ? R * 0.55 : 0, s = R * (i ? 0.45 : 0.6) * (0.85 + 0.3 * rand());
+      list.push({ geo: trBlob(Math.floor(rand() * 4), low), m: M4(c.clone().add(trV(Math.cos(a) * d, (rand() - 0.3) * R * 0.12, Math.sin(a) * d)), s, 0.45, rand() * 6) }); }
+      if (!tip) return; const rc = new THREE.Raycaster(trV(tip.x, tip.y - 1, tip.z), trV(0, 1, 0)); let yb = Infinity;
+      for (let j = i0; j < list.length; j++) { const ms = new THREE.Mesh(list[j].geo); ms.matrixAutoUpdate = false; ms.matrixWorld.copy(list[j].m); const h = rc.intersectObject(ms); if (h.length) yb = Math.min(yb, h[0].point.y); }
+      const dn = yb - (tip.y + 0.5 * rt); if (isFinite(yb) && dn > 0) { const T = new THREE.Matrix4().makeTranslation(0, -dn, 0); for (let j = i0; j < list.length; j++) list[j].m.premultiply(T); } };
+    for (const b of sk.branches.filter(b => b.depth === 1)) { const e = b.p[b.p.length - 1], L = e.distanceTo(b.p[0]); pad(e.clone().add(trV(0, L * 0.12, 0)), L * 0.5 * P.leaves * K.clump, e, b.r[b.r.length - 1]); }
     pad(top.clone().add(trV(0, H * 0.03, 0)), H * 0.17 * P.leaves);
   } else if (K.crown === 'column') {
     const W = H * 0.14 * P.crown, n = Math.round(46 * P.density);
