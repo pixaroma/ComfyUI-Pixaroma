@@ -5098,6 +5098,307 @@ function scifiCrateMesh(P) {
   return centreGroup(g);
 }
 /* ===== END FANTASY + SCI-FI 2 ===== */
+/* ======================= FOOD + CHESS 2 (11-29 night) ======================= */
+// A SLICE OF CAKE: one eighth of the 20 cm layer cake (45 degrees, the same 3 cm sponge layers, 8 mm cream, 5 mm frosting)
+// standing on its base, the cut faces showing the layers (cream raised 1.5 mm so it reads in clay), a chocolate drip
+// version, or one twelfth of a 23 cm cheesecake (1.2 cm crumb base, 5 cm filling, a berry sauce, blueberries); on a 21 cm
+// dessert plate with a 16 cm dessert fork beside it. A NEW YORK PIZZA SLICE: one eighth of an 18 inch pie (23 cm long),
+// a 5 mm base, a puffy 2.5 cm crust about 2 cm tall (estimated from photos), tomato sauce, bubbly cheese and cupped 3.8 cm
+// pepperoni, or mozzarella and basil; whole or with a bite out of the tip; on the table or a 33 cm wooden board. FRENCH
+// FRIES in a medium paperboard carton (FF2: base 70 x 38 mm, top 118 x 57 mm, back 127 mm tall, front 82-97 mm), 8 mm
+// fries 6-10 cm long fanning out, a 2 oz paper pot of ketchup. A SODA CUP (paper cold cups: 16 oz 90 / 60 / 135 mm,
+// 22 oz 90 / 60 / 165, 32 oz 103 / 70 / 178 mm; lids 90 / 105 mm) with a flat or dome lid and a 7 mm straw. A PANCAKE
+// STACK: 13 cm pancakes 1.2 cm thick with butter and syrup drips or blueberries, on a 26 cm plate. CHESS PIECES: the
+// chess set's own Staunton pieces (king 9.5 cm) alone, as a pair, the six in a row or a checkmate, at table, mini-giant
+// (30 cm king) or garden (64 cm king) size; a tipped piece rests on its base rim and its head.
+const CKSL_ZONES = 'Zones colours: blue = the sponge and the cheesecake crumb base, red = frosting, cream and the cheesecake filling, purple = the chocolate drips, the ganache and the berry sauce, yellow = the cherry and the blueberries, green = the plate and the fork.';
+const CKSL_DEF = { kind: 'layer', layers: 3, topper: 'cherry', plate: 'yes', fork: 'yes' };
+const CKSL_PRESETS = [['Slice of layer cake', {}], ['Slice of drip cake', { kind: 'drip' }], ['Slice of cheesecake', { kind: 'cheese' }], ['Cake slice on its own', { plate: 'no', fork: 'no' }], ['Two-layer slice with a piped star', { layers: 2, topper: 'star' }]];
+const CKSL_TABS = [{ id: 'shape', name: 'Slice of cake', rows: [{ k: 'kind', l: 'Cake', type: 'choice', opts: [['layer', 'Layer cake'], ['drip', 'Drip cake'], ['cheese', 'Cheesecake']] }, srow('layers', 'Layers', 2, 4, 1, { int: true }),
+  { k: 'topper', l: 'On top', type: 'choice', opts: [['cherry', 'Star + cherry'], ['star', 'Piped star'], ['none', 'Nothing']] }, { k: 'plate', l: 'Plate', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'fork', l: 'Fork', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const cakeSliceOff = (k, P) => (k === 'layers' || k === 'topper') && P.kind === 'cheese';
+const cakeSliceWords = P => { const top = P.topper === 'cherry' ? ', a piped star with a cherry on top' : P.topper === 'star' ? ', a piped star on top' : '', L = Math.round(P.layers);
+  const what = P.kind === 'cheese' ? 'A slice of cheesecake: a crumb base, a thick creamy filling, a berry sauce and blueberries on top' : P.kind === 'drip' ? `A slice of ${L}-layer chocolate drip cake standing upright, the cut faces showing the sponge and cream layers, chocolate drips down its frosted back${top}` : `A slice of ${L}-layer cake standing upright, the cut faces showing the sponge and cream layers, frosted on top and at the back${top}`;
+  return `${what}${P.plate === 'yes' ? ', on a dessert plate' : ''}${P.fork === 'yes' ? ', a dessert fork beside it' : ''}.`; };
+// the slice runs from a0 (80 deg, lathe angle: x = r sin a, z = r cos a): its a0 cut face turned 40 deg from the default
+// camera and the frosted back toward the right (at 120 deg the camera met the cut face square on: a flat block, no back)
+const CKSL_A0 = 1.3963;
+// one flat cut face from a lathe profile at angle f; a ShapeGeometry faces toward DECREASING angle, flip = toward increasing
+function ckslFace(prof, f, flip) { const pts = prof.slice(), l = pts.length - 1; if (pts[0][0] === pts[l][0] && pts[0][1] === pts[l][1]) pts.pop();
+  const s = new THREE.Shape(); pts.forEach(([r, y], i) => i ? s.lineTo(r, y) : s.moveTo(r, y)); const g = new THREE.ShapeGeometry(s, 2); g.rotateY(f - Math.PI / 2);
+  if (flip) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; }
+    const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)); }
+  return g; }
+// a lathe part over the wedge only, its two cut faces closed and facing OUT of the slice (one closed mesh)
+function ckslPart(prof, zone, a0, w) { return tagMesh(tcMerge([fdLathe(prof, 40, a0, w), ckslFace(prof, a0, false), ckslFace(prof, a0 + w, true)]), zone); }
+// the chocolate drips on the slice's frosted back (the layer cake's drip band, over the wedge's angles only)
+function ckslDrips(Ro, yt, Hc, a0, w, seed) { const r = rng(seed), n = Math.max(2, Math.round(w * Ro / 0.024)), D = [];
+  for (let i = 0; i < n; i++) D.push([a0 + w * (i + 0.2 + r() * 0.6) / n, 0.0055 + r() * 0.0035, Hc * (0.12 + r() * r() * 0.6)]);
+  const len = ph => { let L = 0.007; for (const [a, wd, l] of D) { const d = (ph - a) * Ro; if (Math.abs(d) < wd) L = Math.max(L, l - wd + Math.sqrt(wd * wd - d * d)); } return L; };
+  const NP = Math.max(24, Math.round(480 * w / (2 * Math.PI))), K = 8, ri = Ro - 0.0003, rows = [];
+  for (let i = 0; i <= NP; i++) { const ph = a0 + w * i / NP, L = len(ph), sn = Math.sin(ph), cs = Math.cos(ph), b = 0.0012 * Math.min(1, L / 0.02), yv = v => yt - 0.002 - v * (L - 0.002), ye = yv(1), wd = 0.0028 + b, lp = [];
+    for (let k = 0; k <= K; k++) lp.push([ri, yv(k / K)]);
+    lp.push([ri + 0.25 * wd, ye - 0.0008], [ri + 0.5 * wd, ye - 0.0011], [ri + 0.75 * wd, ye - 0.0008]);
+    for (let k = K; k >= 0; k--) { const v = k / K; lp.push([ri + 0.0028 + b * sstep(0.8, 1, v), yv(v)]); }
+    rows.push(lp.map(([rr, y]) => [rr * sn, y, rr * cs])); }
+  return swLoops(rows, COL.liquid, false); }
+function cakeSliceMesh(P) {
+  const g = new THREE.Group(), s = new THREE.Group(), add = m => { s.add(m); return m; }, a0 = CKSL_A0, cheese = P.kind === 'cheese', w = cheese ? Math.PI / 6 : Math.PI / 4, stripes = {};
+  // a raised band on both cut faces (half in, half out), so a layer that differs only by zone shows in clay
+  const stripe = (r0, r1, ya, yb, d = 0.003, zone = 'cap') => { for (const f of [a0, a0 + w]) { const b = new THREE.BoxGeometry(r1 - r0, yb - ya, d); b.translate((r0 + r1) / 2, (ya + yb) / 2, 0); b.rotateY(f - Math.PI / 2); (stripes[zone] = stripes[zone] || []).push(b); } };
+  if (cheese) { const R = 0.115, yb = 0.012, yf = 0.06;
+    add(ckslPart([[0.0005, 0], [R + 0.0005, 0], [R + 0.0005, yb], [0.0005, yb]], 'glass', a0, w)); stripe(0.005, R, 0.0008, yb - 0.0008, 0.002, 'glass');
+    add(ckslPart([[0.0005, yb - 0.001], [R, yb - 0.001], [R, yf - 0.004], [R - 0.001, yf - 0.0012], [R - 0.004, yf], [0.0005, yf]], 'cap', a0, w));
+    add(ckslPart([[0.0005, yf - 0.001], [R - 0.006, yf - 0.001], [R - 0.003, yf + 0.0015], [R - 0.0045, yf + 0.004], [R - 0.008, yf + 0.0045], [0.0005, yf + 0.0045]], 'liquid', a0, w)); stripe(0.005, R - 0.007, yf + 0.0002, yf + 0.004, 0.002, 'liquid');
+    for (const [rad, fr] of [[0.045, 0.5], [0.07, 0.3], [0.075, 0.72], [0.095, 0.5]]) { const a = a0 + w * fr; add(nyEll(0.0055, 0.005, 0.0055, rad * Math.sin(a), yf + 0.0085, rad * Math.cos(a), 'label', 20, 14)); }
+  } else { const R = 0.1, L = Math.round(P.layers), ls = 0.03, lc = 0.008, Hc = L * ls + (L - 1) * lc, Ro = R + 0.005, yt = Hc + 0.006;
+    add(ckslPart([[0.0005, 0], [R, 0], [R, Hc], [0.0005, Hc]], 'glass', a0, w));
+    add(ckslPart([[R - 0.001, 0], [Ro, 0], [Ro, yt - 0.007], [Ro - 0.002, yt - 0.002], [Ro - 0.007, yt], [0.0005, yt], [0.0005, Hc - 0.001], [R - 0.001, Hc - 0.001], [R - 0.001, 0]], 'cap', a0, w));
+    // the cream between the layers bulges 2.2 mm out of each cut face as a rounded bead (a flat raised band read as thin lines)
+    for (let k = 0; k < L - 1; k++) { const yc = (k + 1) * ls + k * lc; for (const f of [a0, a0 + w]) { const c = new THREE.CylinderGeometry(lc / 2, lc / 2, R - 0.007, 16, 1); c.rotateZ(Math.PI / 2); c.scale(1, 1, 0.55); c.translate(0.0025 + R / 2, yc + lc / 2, 0); c.rotateY(f - Math.PI / 2); (stripes.cap = stripes.cap || []).push(c); } }
+    stripe(0.005, R, Hc, yt - 0.001); stripe(R, Ro - 0.0005, 0.0005, yt - 0.007);
+    let yTop = yt;
+    // the ganache: the profile runs OUT along its underside, round the lip, back along the top (the lathe rule)
+    if (P.kind === 'drip') { add(ckslDrips(Ro, yt, Hc, a0, w, 41)); add(ckslPart([[0.0005, yt - 0.0015], [Ro - 0.006, yt - 0.0015], [Ro - 0.001, yt - 0.007], [Ro + 0.0024, yt - 0.006], [Ro + 0.0026, yt - 0.002], [Ro - 0.002, yt + 0.002], [Ro - 0.008, yt + 0.0035], [0.0005, yt + 0.0035]], 'liquid', a0, w)); yTop = yt + 0.0035; }
+    if (P.topper !== 'none') { const am = a0 + w / 2, rr = Ro - 0.016, x = rr * Math.sin(am), z = rr * Math.cos(am); add(swKiss(0.011, 0.017, 7, 1.1, x, yTop - 0.001, z, COL.cap));
+      if (P.topper === 'cherry') { const ty = yTop - 0.001 + 0.0165; add(nyEll(0.0105, 0.0105, 0.0105, x, ty + 0.0092, z, 'label', 28, 18));
+        add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([swV(x, ty + 0.0185, z), swV(x + 0.003, ty + 0.028, z), swV(x + 0.011, ty + 0.036, z + 0.002)]), 16, 0.0011, 6, false), 'label')); } } }
+  for (const [zone, geos] of Object.entries(stripes)) add(tagMesh(tcMerge(geos), zone));
+  const bb = new THREE.Box3().setFromObject(s, true), c = bb.getCenter(new THREE.Vector3()); s.position.set(-c.x, 0, -c.z); g.add(s);
+  if (P.plate === 'yes') { g.add(plateMesh({ kind: 'dinner', dia: 0.21, stack: 1 })); s.position.y = 0.0098; }
+  if (P.fork === 'yes') { const fk = cutleryMesh({ kind: 'fork', len: 0.16 }); fk.rotation.y = -Math.PI / 2 + 0.12; fk.position.set(P.plate === 'yes' ? 0.133 : 0.085, 0, 0.005); g.add(fk); }
+  return centreGroup(new THREE.Group().add(g));
+}
+// ---- PIZZA SLICE (the slice's own frame: the tip at the origin, the bisector along +x, a point = rho (cos th, sin th))
+const PZSL_ZONES = 'Zones colours: blue = the dough and the crust, yellow = the cheese and the mozzarella, red = the tomato sauce and the pepperoni, purple = the basil leaves, green = the wooden board.';
+const PZSL_DEF = { top: 'pepperoni', bite: 'no', board: 'no' };
+const PZSL_PRESETS = [['Pepperoni pizza slice', {}], ['Cheese pizza slice', { top: 'cheese' }], ['Margherita slice', { top: 'margherita' }], ['Slice with a bite out', { bite: 'yes' }], ['Pizza slice on a board', { board: 'yes' }]];
+const PZSL_TABS = [{ id: 'shape', name: 'Pizza slice', rows: [{ k: 'top', l: 'Topping', type: 'choice', opts: [['pepperoni', 'Pepperoni'], ['cheese', 'Cheese'], ['margherita', 'Margherita']] }, { k: 'bite', l: 'Bite out of the tip', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }, { k: 'board', l: 'Wooden board', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
+const pizzaSliceWords = P => `A New York style pizza slice lying flat: a thin base and a puffy golden crust, ${P.top === 'margherita' ? 'tomato sauce with melted mozzarella and basil leaves' : P.top === 'cheese' ? 'bubbly melted cheese over tomato sauce' : 'melted cheese with cupped pepperoni'}${P.bite === 'yes' ? ', a bite taken out of the tip' : ''}${P.board === 'yes' ? ', on a round wooden pizza board' : ''}.`;
+function pizzaSliceMesh(P) {
+  const g = new THREE.Group(), s = new THREE.Group(), add = m => { s.add(m); return m; }, R = 0.2286, W = Math.PI / 4, NA = 72, nz = sfValue(21), nb = sfValue(22);
+  // a bite = circles [cx, cz, radius] near the tip; r0(th) = where the slice starts along the ray at angle th (tooth marks on the edge)
+  // ONE bite centred on the axis: its far arc is deeper in the middle (a curved scoop; two smaller circles near the tip cut an almost straight edge)
+  const bites = P.bite === 'yes' ? [[0.05, 0.004, 0.035]] : [];
+  const r0 = th => { let r = 0.003; const ux = Math.cos(th), uz = Math.sin(th); for (const [cx, cz, b] of bites) { const d = cx * ux + cz * uz, q = b * b - cx * cx - cz * cz + d * d; if (q >= 0) r = Math.max(r, d + Math.sqrt(q)); } return bites.length ? r + 0.0008 * Math.sin(th * 90) : r; };
+  // a slab over the slice: one cross-section loop per angle, CLOCKWISE in (rho, y) seen from +th (bottom inward, up the
+  // inner end, top outward, down the outer end): then every face points out and the end fans close the two cut faces flat
+  const slab = (sec, col) => { const rows = []; for (let i = 0; i <= NA; i++) { const th = -W / 2 + W * i / NA, c = Math.cos(th), sn = Math.sin(th); rows.push(sec(th, i).map(([rho, y]) => [rho * c, y, rho * sn])); } return swLoops(rows, col, false); };
+  const tb = 0.005, rIn = R - 0.012;
+  add(slab(th => { const a = r0(th), pts = [], N = 30;
+    for (let k = 0; k <= N; k++) pts.push([rIn - (rIn - a - 0.002) * k / N, 0]);
+    for (let k = 1; k < 6; k++) { const q = Math.PI * k / 6; pts.push([a + 0.002 - 0.0025 * Math.sin(q), tb / 2 - tb / 2 * Math.cos(q)]); }
+    for (let k = 0; k <= N; k++) pts.push([a + 0.002 + (rIn - a - 0.002) * k / N, tb]);
+    pts.push([rIn + 0.0015, tb * 0.5]); return pts; }, COL.glass));
+  // the crust: a puffy oval tube along the arc with a flat bottom, cut flat at both edges of the slice
+  add(slab(th => { const pts = [], M = 28, hh0 = 0.0095;
+    for (let k = 0; k < M; k++) { const ph = Math.PI / 2 - 2 * Math.PI * k / M, c = Math.cos(ph), sn = Math.sin(ph), bump = 1 + 0.1 * nz(th * 28, c * 1.6, sn * 1.6) + 0.04 * nz(th * 75 + 9, c * 3, sn * 3);
+      pts.push([R - 0.013 + 0.0125 * bump * c, sn >= 0 ? hh0 + hh0 * bump * sn : hh0 * (1 - Math.pow(-sn, 0.35))]); }
+    return pts; }, COL.glass));
+  // the tomato sauce over the base, out under the crust (a red ring shows between the cheese and the crust)
+  const yS = tb - 0.0004, top = P.top;
+  // at a BITE the sauce and the cheese run to the bitten edge (one torn edge; set back 3 mm they read as stacked sheets)
+  const bit = bites.length > 0;
+  add(slab(th => { const a = r0(th) + (bit ? 0.0004 : 0.003), e = R - 0.022 + 0.003 * nb(th * 20, 1, 2), pts = [], N = 24;
+    for (let k = 0; k <= N; k++) pts.push([e - (e - a) * k / N, yS]);
+    for (let k = 0; k <= N; k++) pts.push([a + (e - a) * k / N, yS + 0.0012 * Math.min(1, Math.min(k, N - k) / 2)]);
+    return pts; }, COL.cap));
+  const yC = yS + 0.0008, pep = [];
+  if (top === 'pepperoni') { const rr = rng(5); for (let t = 0; t < 400 && pep.length < 8; t++) { const rho = 0.05 + rr() * (R - 0.108), th = (rr() - 0.5) * W, px = rho * Math.cos(th), pz = rho * Math.sin(th);
+      if (rho * Math.sin(W / 2 - Math.abs(th)) < 0.021 || rho < r0(th) + 0.024) continue; if (pep.every(([qx, qz]) => Math.hypot(qx - px, qz - pz) > 0.037)) pep.push([px, pz]); } }
+  // the cheese top above yC: ripples + a few blisters, flattened under each pepperoni
+  const cheeseTop = (px, pz) => { let k = 1; for (const [qx, qz] of pep) { const d = Math.hypot(px - qx, pz - qz); if (d < 0.024) k = Math.min(k, Math.max(0, (d - 0.016) / 0.008)); }
+    return 0.0023 + k * (0.0007 * nz(px * 260, 3, pz * 260) + 0.0028 * Math.max(0, nb(px * 90, 7, pz * 90) - 0.35)); };
+  if (top !== 'margherita') add(slab((th, i) => { const a = r0(th) + (bit ? 0.0006 : 0.0035), e = R - 0.03 - 0.006 * (0.5 + 0.5 * nb(th * 26, 4, 5)), ft = Math.min(1, 0.35 + 0.65 * Math.min(i, NA - i) / 3), pts = [], N = 40, c = Math.cos(th), sn = Math.sin(th);
+    for (let k = 0; k <= N; k++) pts.push([e - (e - a) * k / N, yC - 0.0006]);
+    for (let k = 0; k <= N; k++) { const rho = a + (e - a) * k / N, edge = Math.min(1, Math.min(bit ? 3 * k : k, N - k) / 3); pts.push([rho, yC + ft * edge * cheeseTop(rho * c, rho * sn)]); }
+    return pts; }, COL.label));
+  // cupped pepperoni (the edge curls up 2-3 mm): the profile runs out along the underside, round the rim, back on top
+  for (const [px, pz] of pep) { const m = tagMesh(fdLathe([[0.0003, 0.0004], [0.012, 0.0007], [0.017, 0.0019], [0.019, 0.0034], [0.0185, 0.0046], [0.016, 0.0042], [0.011, 0.0028], [0.0003, 0.0025]], 32), 'cap');
+    m.position.set(px, yC + cheeseTop(px, pz) - 0.001, pz); m.rotation.y = px * 50; add(m); }
+  if (top === 'margherita') { const rr = rng(9), blobs = [], segD = (px, pz, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(px - ax - t * dx, pz - az - t * dz); };
+    for (let t = 0; t < 300 && blobs.length < 3; t++) { const rho = 0.055 + rr() * (R - 0.105), th = (rr() - 0.5) * W, rad = 0.016 + rr() * 0.006, px = rho * Math.cos(th), pz = rho * Math.sin(th);
+      if (rho * Math.sin(W / 2 - Math.abs(th)) < rad + 0.004 || rho < r0(th) + rad + 0.01) continue; if (blobs.every(([qx, qz, qr]) => Math.hypot(qx - px, qz - pz) > qr + rad + 0.006)) blobs.push([px, pz, rad]); }
+    // melted mozzarella: a flat-bottomed puffy blob with an uneven outline (rows bottom pole -> top pole = faces out)
+    blobs.forEach(([px, pz, rad], k) => { const nn = sfValue(30 + k), H = 0.0055;
+      const m = swRev(18, 64, (i, th) => { const al = Math.PI * i / 18, rw = rad * (1 + 0.16 * nn(Math.cos(th) * 1.8, Math.sin(th) * 1.8, k)), y = al <= Math.PI / 2 ? 0.0008 * (1 - Math.cos(al)) : 0.0008 - (H - 0.0008) * Math.cos(al); return [rw * Math.sin(al), y]; }, COL.label);
+      m.geometry.translate(px, yS + 0.0008, pz); add(m); });
+    // two basil leaves on the sauce between the blobs (a curled sheet, its thickness grows up)
+    const leaves = []; for (let t = 0; t < 400 && leaves.length < 2; t++) { const rho = 0.05 + rr() * (R - 0.1), th = (rr() - 0.5) * W, ang = rr() * 6.283, cx = rho * Math.cos(th), cz = rho * Math.sin(th), hx = 0.023 * Math.cos(ang), hz = 0.023 * Math.sin(ang);
+      // its two tips and the two sides of its middle stay on the slice (12 / 4 mm in from the cut edges)
+      const ends = [[cx - hx, cz - hz, 0.012], [cx + hx, cz + hz, 0.012], [cx - 0.0135 * Math.sin(ang), cz + 0.0135 * Math.cos(ang), 0.004], [cx + 0.0135 * Math.sin(ang), cz - 0.0135 * Math.cos(ang), 0.004]];
+      if (ends.some(([x, z, mg]) => { const rr2 = Math.hypot(x, z), a2 = Math.atan2(z, x); return Math.abs(a2) > W / 2 || rr2 * Math.sin(W / 2 - Math.abs(a2)) < mg || rr2 < r0(a2) + 0.02 || rr2 > R - 0.04; })) continue;
+      if (blobs.some(([bx, bz, br]) => segD(bx, bz, cx - hx, cz - hz, cx + hx, cz + hz) < br + 0.004) || leaves.some(([lx, lz]) => Math.hypot(lx - cx, lz - cz) < 0.03)) continue; leaves.push([cx, cz, ang]); }
+    for (const [cx, cz, ang] of leaves) { const ca = Math.cos(ang), sa = Math.sin(ang), y = yS + 0.0011;
+      add(chSheet((u, v) => { const uu = 0.03 + 0.94 * u, vv = v * 2 - 1, hw = 0.0135 * Math.pow(Math.sin(Math.PI * uu), 0.8) * (1 - 0.3 * uu), lx = 0.046 * (uu - 0.5), lz = hw * vv, ly = 0.0022 * vv * vv + 0.0012 * Math.sin(Math.PI * uu);
+        return new THREE.Vector3(cx + lx * ca - lz * sa, y + ly, cz + lx * sa + lz * ca); }, 16, 8, 0.0006, 'liquid', 0)); } }
+  s.rotation.y = 0.55; const bb = new THREE.Box3().setFromObject(s, true), c = bb.getCenter(new THREE.Vector3()); s.position.set(-c.x, 0, -c.z); g.add(s);
+  // a round wooden pizza board (33 cm, 1.4 cm + a 2 mm bevel) with a handle and a hanging hole, the handle to the back right
+  if (P.board === 'yes') { const sh = new THREE.Shape(), Rb = 0.165, tw = 0.045, tl = 0.1, be = Math.asin(tw / Rb);
+    sh.absarc(0, 0, Rb, be, 2 * Math.PI - be, false); sh.lineTo(Rb + tl - tw, -tw); sh.absarc(Rb + tl - tw, 0, tw, -Math.PI / 2, Math.PI / 2, false); sh.lineTo(Rb * Math.cos(be), tw);
+    sh.holes.push(new THREE.Path().absarc(Rb + tl - tw, 0, 0.012, 0, 2 * Math.PI, true));
+    const bg = new THREE.ExtrudeGeometry(sh, { depth: 0.014, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 3, curveSegments: 48 }); bg.rotateX(-Math.PI / 2); bg.rotateY(0.8);
+    g.add(tagMesh(bg, 'foot')); s.position.y = 0.0158; }
+  return centreGroup(new THREE.Group().add(g));
+}
+// ---- FRENCH FRIES
+const FRYC_ZONES = 'Zones colours: red = the paperboard carton, yellow = the fries, purple = the ketchup, green = the paper dip pot.';
+const FRYC_DEF = { amount: 'full', dip: 'no' };
+const FRYC_PRESETS = [['French fries', {}], ['Fries with a ketchup pot', { dip: 'yes' }], ['Fries, half eaten', { amount: 'some' }]];
+const FRYC_TABS = [{ id: 'shape', name: 'Fries', rows: [{ k: 'amount', l: 'Fries', type: 'choice', opts: [['full', 'Full carton'], ['some', 'Half eaten']] }, { k: 'dip', l: 'Ketchup pot', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
+const friesWords = P => `French fries in a paperboard fry carton${P.amount === 'some' ? ', about half eaten' : ', heaped up above the rim'}, its back panel taller than the front${P.dip === 'yes' ? ', a small paper pot of ketchup beside it' : ''}.`;
+const FRYC_GEO = {}, FRYC_H = 0.127, FRYC_T = 0.0008;
+// the carton at height y: half-width, half-depth, and the blend from the rounded-rectangle base to the lens-shaped top
+function frycShape(y) { const t = Math.max(0, Math.min(1, y / FRYC_H)); return [0.035 + 0.024 * t, 0.019 + 0.0095 * t, Math.pow(t, 1.5)]; }
+function frycF(q, m) { const aq = Math.min(1, Math.abs(q)); return (1 - m) * Math.pow(1 - Math.pow(aq, 5), 0.2) + m * (1 - aq * aq); }
+// the rim height: the back panel arches to 127 mm, the front dips to 82 mm, both 97 mm at the side folds
+function frycRim(q, front) { return front ? 0.097 - 0.015 * (1 - q * q) : FRYC_H - 0.03 * q * q; }
+// rings CCW from +x through +z (front) and back: outer wall up, over the rim, inner wall down, the floors closed by poles
+function frycCarton() { const NM = 48, NR = 22, rows = [];
+  const ring = fn => { const lp = []; for (let k = 0; k < 2 * NM; k++) { const front = k < NM, sv = (k % NM) / NM, q = front ? Math.cos(Math.PI * sv) : -Math.cos(Math.PI * sv); lp.push(fn(q, front)); } return lp; };
+  const pt = (q, front, y, ins) => { const [a, b, m] = frycShape(y); return [(a - ins) * q, y, (front ? 1 : -1) * (b - ins) * frycF(q, m)]; };
+  for (let j = 0; j <= NR; j++) rows.push(ring((q, f) => pt(q, f, frycRim(q, f) * j / NR, 0)));
+  for (const u of [0.25, 0.5, 0.75]) rows.push(ring((q, f) => pt(q, f, frycRim(q, f) + 0.0005 * Math.sin(Math.PI * u), FRYC_T * u)));
+  for (let j = NR; j >= 0; j--) rows.push(ring((q, f) => pt(q, f, FRYC_T + (frycRim(q, f) - FRYC_T) * j / NR, FRYC_T)));
+  return swLoops(rows, COL.cap, false); }
+// one fry along y (8 mm square with rounded edges, rounded ends, 8 cm), optionally bent; rows bottom -> top = faces out
+function frycTpl(bend) { const sq = 0.0041, h = 0.04, rc = 0.0022, prof = [[-h, 0]];
+  for (let c = 1; c <= 3; c++) { const a = Math.PI / 2 * c / 3; prof.push([-h + rc * (1 - Math.cos(a)), Math.sin(a)]); }
+  for (let b = 1; b < 14; b++) prof.push([-h + rc + (2 * h - 2 * rc) * b / 14, 1]);
+  for (let c = 3; c >= 1; c--) { const a = Math.PI / 2 * c / 3; prof.push([h - rc * (1 - Math.cos(a)), Math.sin(a)]); }
+  prof.push([h, 0]);
+  return swRows(prof.length - 1, 20, (i, th) => { const [y, k] = prof[i], r = sq * k / Math.pow(Math.pow(Math.abs(Math.cos(th)), 5) + Math.pow(Math.abs(Math.sin(th)), 5), 0.2), u = y / h; return [r * Math.cos(th) + bend * u * u, y, r * Math.sin(th)]; }, COL.label).geometry; }
+function friesMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, key = P.amount === 'some' ? 'some' : 'full';
+  if (!FRYC_GEO.carton) FRYC_GEO.carton = frycCarton().geometry;
+  { const m = new THREE.Mesh(FRYC_GEO.carton.clone(), MAT.clay); m.userData.zone = 'body'; add(m); }
+  if (!FRYC_GEO.tpl) FRYC_GEO.tpl = [frycTpl(0), frycTpl(0.0035), frycTpl(-0.005)];
+  if (!FRYC_GEO[key]) { const r = rng(key === 'some' ? 17 : 11), n = key === 'some' ? 22 : 46, mats = [[], [], []], tops = [], Y = new THREE.Vector3(0, 1, 0);
+    const inside = (x, y, z, mg) => { const [a, b, m] = frycShape(y), aa = a - FRYC_T - mg, bb = b - FRYC_T - mg; if (Math.abs(x) >= aa) return false; return Math.abs(z) < bb * frycF(x / aa, m); };
+    for (let t = 0; t < 3000 && tops.length < n; t++) {
+      const L = 0.06 + 0.04 * r(), [a0, b0] = frycShape(0.03), xb = (r() * 2 - 1) * (a0 - 0.012), zb = (r() * 2 - 1) * (b0 - 0.012);
+      const q = Math.max(-1, Math.min(1, xb / a0)), rim = frycRim(q, zb > 0), extra = key === 'some' ? -0.035 + 0.04 * r() : 0.012 + 0.045 * r() + 0.012 * (-zb / b0);
+      const yt = rim + extra, az = Math.atan2(zb, xb) + (r() - 0.5) * 0.8, tilt = 0.05 + 0.22 * r() * Math.min(1, Math.hypot(xb / a0, zb / b0) + 0.3);
+      const d = new THREE.Vector3(Math.sin(tilt) * Math.cos(az), Math.cos(tilt), Math.sin(tilt) * Math.sin(az));
+      const yb = Math.max(FRYC_T + 0.0045, yt - L * d.y), Lr = (yt - yb) / d.y; if (Lr < 0.03) continue;
+      const p0 = new THREE.Vector3(xb, yb, zb), tp = p0.clone().addScaledVector(d, Lr);
+      // every point of the fry below the rim stays 6.5 mm inside the inner wall (its half-diagonal is 5.8 mm)
+      let ok = true; for (let k = 0; k <= 12 && ok; k++) { const p = p0.clone().addScaledVector(d, Lr * k / 12), qq = Math.max(-1, Math.min(1, p.x / frycShape(p.y)[0])); if (p.y > frycRim(qq, p.z > 0) - 0.004) break; ok = inside(p.x, p.y, p.z, 0.0065); }
+      if (!ok || tops.some(o => o.distanceTo(tp) < 0.0095)) continue;
+      tops.push(tp); const qa = new THREE.Quaternion().setFromUnitVectors(Y, d).multiply(new THREE.Quaternion().setFromAxisAngle(Y, r() * 6.283));
+      mats[tops.length % 3].push(new THREE.Matrix4().compose(p0.clone().addScaledVector(d, Lr / 2), qa, new THREE.Vector3(1, Lr / 0.08, 1))); }
+    FRYC_GEO[key] = mats.map((ms, i) => ms.length ? ptScatter(FRYC_GEO.tpl[i], ms, 'label').geometry : null).filter(Boolean); }
+  for (const geo of FRYC_GEO[key]) add(tagMesh(geo.clone(), 'label'));
+  // a 2 oz pleated paper pot (62 / 45 mm, 35 mm tall) of ketchup, beside the carton
+  if (P.dip === 'yes') { const tri = x => 1 - 2 * Math.abs(x - Math.floor(x) - 0.5), x0 = 0.088, z0 = 0.03;
+    const pot = swRev(15, 192, (i, th) => { if (i === 0) return [0, 0]; if (i === 1) return [0.0215, 0]; if (i <= 9) { const t = (i - 2) / 7; return [(0.0225 + 0.0085 * t) * (1 + 0.03 * (2 * tri(th * 24 / (2 * Math.PI)) - 1) * Math.min(1, t * 4)), 0.001 + 0.033 * t]; }
+      return [[0.0318, 0.0352], [0.0303, 0.0347], [0.0295, 0.031], [0.02, 0.0305], [0.01, 0.0305], [0, 0.0305]][i - 10]; }, COL.foot);
+    pot.geometry.translate(x0, 0, z0); add(pot);
+    add(tagMesh(fdLathe([[0.0003, 0.029], [0.0292, 0.029], [0.0296, 0.0318], [0.022, 0.0338], [0.0003, 0.0345]], 48).translate(x0, 0, z0), 'liquid')); }
+  return centreGroup(new THREE.Group().add(g));
+}
+// ---- SODA CUP
+const SODA_ZONES = 'Zones colours: red = the paper cup, blue = the plastic lid, yellow = the straw.';
+const SODA_DEF = { size: 'large', lid: 'flat', straw: 'yes' };
+const SODA_PRESETS = [['Large soda cup', {}], ['Medium soda cup', { size: 'medium' }], ['Small soda cup', { size: 'small' }], ['Soda cup with a dome lid', { lid: 'dome' }], ['Soda cup, no straw', { straw: 'no' }]];
+const SODA_TABS = [{ id: 'shape', name: 'Soda cup', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['small', 'Small 16 oz'], ['medium', 'Medium 22 oz'], ['large', 'Large 32 oz']] }, { k: 'lid', l: 'Lid', type: 'choice', opts: [['flat', 'Flat'], ['dome', 'Dome']] }, { k: 'straw', l: 'Straw', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const sodaCupWords = P => `A ${{ small: 'small', medium: 'medium' }[P.size] || 'large'} paper soda cup with a ${P.lid === 'dome' ? 'domed' : 'flat'} plastic lid${P.straw === 'yes' ? ' and a straw sticking out of it' : ''}, the cup tapering to a recessed base.`;
+function sodaCupMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, [rt, rb, h] = { small: [0.045, 0.03, 0.135], medium: [0.045, 0.03, 0.165] }[P.size] || [0.0515, 0.035, 0.178];
+  // the cup (one closed lathe: the recessed base, the foot ring, the tapered wall, the rolled bead, the top under the lid)
+  const prof = [[0.0003, 0.004], [rb - 0.004, 0.004], [rb - 0.003, 0.0006], [rb - 0.0022, 0], [rb - 0.0012, 0], [rb - 0.0002, 0.0008], [rb, 0.002]];
+  for (let k = 1; k <= 8; k++) { const t = k / 8; prof.push([rb + (rt - rb) * t, 0.002 + (h - 0.0052) * t]); }
+  for (let k = 1; k <= 9; k++) { const a = -Math.PI / 2 + 1.5 * Math.PI * k / 9; prof.push([rt + 0.0006 + 0.0016 * Math.cos(a), h - 0.0016 + 0.0016 * Math.sin(a)]); }
+  prof.push([rt - 0.003, h - 0.0016], [0.0003, h - 0.0016]); add(tagMesh(fdLathe(prof, 72), 'cap'));
+  // the lid: a skirt snapped over the bead, then a flat field with a raised ring, or a dome
+  const lid = [[0.0003, h + 0.0003], [rt + 0.0008, h + 0.0003], [rt + 0.0024, h - 0.0005], [rt + 0.0024, h - 0.0055], [rt + 0.0036, h - 0.0058], [rt + 0.0038, h + 0.0035], [rt + 0.0028, h + 0.0048], [rt + 0.0012, h + 0.0045]], Hd = 0.028;
+  if (P.lid === 'dome') { const rd = rt - 0.002; lid.push([rt - 0.0002, h + 0.0042], [rd, h + 0.0042]); for (let k = 1; k <= 12; k++) { const a = Math.PI / 2 * k / 12; lid.push([0.008 + (rd - 0.008) * Math.cos(a), h + 0.0042 + (Hd - 0.0042) * Math.sin(a)]); } lid.push([0.0003, h + Hd]); }
+  else lid.push([rt - 0.0005, h + 0.0022], [rt - 0.004, h + 0.0018], [0.62 * rt + 0.002, h + 0.0018], [0.62 * rt + 0.001, h + 0.0032], [0.62 * rt - 0.001, h + 0.0032], [0.62 * rt - 0.002, h + 0.0018], [0.0003, h + 0.0018]);
+  add(tagMesh(fdLathe(lid, 72), 'glass'));
+  // the straw: 7 mm, 7 cm down into the cup and 7.5 cm above the lid, leaning 7 degrees
+  if (P.straw === 'yes') { const yTop = P.lid === 'dome' ? h + Hd : h + 0.0018, x0 = P.lid === 'dome' ? 0 : 0.012, d = new THREE.Vector3(Math.sin(0.12), Math.cos(0.12), 0), L = 0.145;
+    const st = new THREE.CylinderGeometry(0.0035, 0.0035, L, 24, 30); st.translate(0, L / 2 - 0.07, 0); st.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)); st.translate(x0, yTop, 0); add(tagMesh(st, 'label')); }
+  return centreGroup(g);
+}
+// ---- PANCAKES
+const PNCK_ZONES = 'Zones colours: blue = the pancakes, yellow = the butter and the blueberries, purple = the syrup, green = the plate.';
+const PNCK_DEF = { count: 4, top: 'syrup', plate: 'yes' };
+const PNCK_PRESETS = [['Pancakes with syrup', {}], ['Pancakes with blueberries', { top: 'berries' }], ['Tall stack', { count: 6 }], ['Pancakes with butter', { top: 'butter', count: 3 }], ['Pancakes, no plate', { plate: 'no' }]];
+const PNCK_TABS = [{ id: 'shape', name: 'Pancakes', rows: [srow('count', 'Pancakes', 2, 6, 1, { int: true }), { k: 'top', l: 'On top', type: 'choice', opts: [['syrup', 'Butter + syrup'], ['berries', 'Blueberries + syrup'], ['butter', 'Butter'], ['none', 'Nothing']] }, { k: 'plate', l: 'Plate', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const pancakesWords = P => `A stack of ${Math.round(P.count)} fluffy pancakes${{ syrup: ' with a pat of butter on top and syrup running over the edge', berries: ' topped with blueberries, syrup running over the edge', butter: ' with a pat of butter on top' }[P.top] || ''}${P.plate === 'yes' ? ', on a plate' : ''}.`;
+// one pancake's profile, s 0 -> 1: the underside out (sagging onto the one below), round the edge, the domed top back in
+function pnckProf(R, T, sag, s) {
+  if (s <= 0.42) { const u = s / 0.42; return [R * 0.9 * u, sag * (1 - u * u)]; }
+  // a squarish round (a pancake's side stands up; a half circle read as a stack of tyres)
+  if (s < 0.58) { const a = (s - 0.42) / 0.16 * Math.PI - Math.PI / 2, c = Math.cos(a), sn = Math.sin(a); return [R * 0.9 + R * 0.1 * Math.pow(Math.max(0, c), 0.55), T / 2 + T / 2 * Math.sign(sn) * Math.pow(Math.abs(sn), 0.7)]; }
+  const u = (s - 0.58) / 0.42; return [R * 0.9 * (1 - u), T + 0.0015 * (1 - (1 - u) * (1 - u))]; }
+function pancakesMesh(P) {
+  const g = new THREE.Group(), st = new THREE.Group(), add = m => { st.add(m); return m; }, n = Math.max(1, Math.round(P.count)), T = 0.012, rr = rng(31), cakes = [];
+  let y = 0;
+  for (let k = 0; k < n; k++) { const nn = sfValue(40 + k), R = 0.065 * (1 + 0.025 * (rr() - 0.5)), dx = (rr() - 0.5) * 0.007, dz = (rr() - 0.5) * 0.007, ph = rr() * 6.28, sag = k ? 0.0012 : 0;
+    const wob = th => 1 + 0.022 * nn(Math.cos(th) * 1.6, Math.sin(th) * 1.6, 0.5) + 0.01 * Math.cos(3 * th + ph);
+    cakes.push({ R, dx, dz, y, wob, sag });
+    const m = swRev(56, 128, (i, th) => pnckProf(R * wob(th), T, sag, i / 56), COL.glass); m.geometry.translate(dx, y, dz); add(m); y += T; }
+  const c = cakes[n - 1], top = (r, th) => c.y + T + 0.0015 * (1 - Math.min(1, (r / (0.9 * c.R * c.wob(th))) ** 2)), syrup = P.top === 'syrup' || P.top === 'berries';
+  if (syrup) { const drips = [0.5, 2.3, 4.2].map(a => [a + rr() * 0.4, 0.44 + rr() * 0.09]), nq = sfValue(55);
+    const rp = th => { let e = 0; for (const [a] of drips) { let d = th - a; d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); e = Math.max(e, Math.exp(-((d / 0.2) ** 2))); } return c.R * c.wob(th) * Math.min(0.86, 0.58 + 0.1 * nq(Math.cos(th) * 2, Math.sin(th) * 2, 3) + 0.3 * e); };
+    // the syrup pool on the top pancake (its underside 0.4 mm into the dome), out to the drips
+    const pool = swRev(19, 128, (i, th) => { const p = rp(th); if (i === 0) return [0, top(0, th) - 0.0004]; if (i <= 8) { const r = p * i / 8; return [r, top(r, th) - 0.0004]; }
+      if (i === 9) return [p + 0.0008, top(p, th) + 0.0005]; if (i === 10) return [p + 0.0004, top(p, th) + 0.0012]; if (i < 19) { const r = p * (1 - (i - 10) / 9); return [r, top(r, th) + 0.0016]; } return [0, top(0, th) + 0.0016]; }, COL.liquid);
+    pool.geometry.translate(c.dx, 0, c.dz); add(pool);
+    // a drip from inside the pool over the top pancake's edge, riding its surface (centre 1.2 mm out along the normal), a blob at the end
+    for (const [a, sEnd] of drips) { const pts = [], cs = Math.cos(a), sn = Math.sin(a), Rw = c.R * c.wob(a);
+      for (let k = 0; k <= 14; k++) { const sv = 0.66 - (0.66 - sEnd) * k / 14, [r, yy] = pnckProf(Rw, T, c.sag, sv), [r2, y2] = pnckProf(Rw, T, c.sag, sv + 0.004), [r1, y1] = pnckProf(Rw, T, c.sag, sv - 0.004);
+        let nr = y2 - y1, ny = -(r2 - r1); const l = Math.hypot(nr, ny) || 1; nr /= l; ny /= l;
+        pts.push(new THREE.Vector3(c.dx + (r + nr * 0.0012) * cs, c.y + yy + ny * 0.0012, c.dz + (r + nr * 0.0012) * sn)); }
+      add(gaTube(pts, t => 0.0018 * (0.85 + 0.45 * t) * Math.min(1, Math.sqrt(Math.min(t, 1 - t) / 0.04)), 10, COL.liquid, 60)); } }
+  if (P.top === 'syrup' || P.top === 'butter') { const b = sfBox(0.026, 0.008, 0.022, 0, 0, 0, 'label', 0.0025); b.rotation.y = 0.5; b.position.set(c.dx + 0.004, top(0, 0) + (syrup ? 0.0012 : 0) - 0.0006, c.dz - 0.003); add(b); }
+  if (P.top === 'berries') { const br = rng(77), placed = []; for (let t = 0; t < 200 && placed.length < 9; t++) { const r = Math.sqrt(br()) * 0.5 * c.R, th = br() * 6.283, x = r * Math.cos(th), z = r * Math.sin(th); if (placed.some(([qx, qz]) => Math.hypot(qx - x, qz - z) < 0.0125)) continue; placed.push([x, z]);
+      add(nyEll(0.0058, 0.0052, 0.0058, c.dx + x, top(r, th) + 0.0058, c.dz + z, 'label', 20, 14)); } }
+  g.add(st); if (P.plate === 'yes') { g.add(plateMesh({ kind: 'dinner', dia: 0.26, stack: 1 })); st.position.y = 0.0097; }
+  return centreGroup(new THREE.Group().add(g));
+}
+// ---- CHESS PIECES (gmPiece from the chess set; white = label, black = liquid)
+const CHPC_ZONES = 'Zones colours: yellow = the white pieces, purple = the black pieces; the slit in a bishop mitre is the other colour.';
+const CHPC_DEF = { show: 'one', piece: 'king', colour: 'white', pose: 'stand', size: 'table' };
+const CHPC_PRESETS = [['White king', {}], ['Black knight', { piece: 'knight', colour: 'black' }], ['Fallen black king', { colour: 'black', pose: 'fallen' }], ['The six pieces', { show: 'six' }], ['Checkmate', { show: 'mate' }], ['Black and white queens', { show: 'pair', piece: 'queen' }], ['Garden chess knight', { piece: 'knight', size: 'garden' }]];
+const CHPC_TABS = [{ id: 'shape', name: 'Chess pieces', rows: [{ k: 'show', l: 'Show', type: 'choice', opts: [['one', 'One piece'], ['pair', 'White + black'], ['six', 'The six in a row'], ['mate', 'Checkmate']] },
+  { k: 'piece', l: 'Piece', type: 'choice', opts: [['king', 'King'], ['queen', 'Queen'], ['bishop', 'Bishop'], ['knight', 'Knight'], ['rook', 'Rook'], ['pawn', 'Pawn']] },
+  { k: 'colour', l: 'Colour', type: 'choice', opts: [['white', 'White'], ['black', 'Black']] }, { k: 'pose', l: 'Pose', type: 'choice', opts: [['stand', 'Standing'], ['fallen', 'Tipped over']] },
+  { k: 'size', l: 'Size', type: 'choice', opts: [['table', 'Table (9.5 cm king)'], ['mini', 'Mini-giant (30 cm king)'], ['garden', 'Garden (64 cm king)']] }] }];
+const chessPiecesOff = (k, P) => (k === 'piece' && (P.show === 'six' || P.show === 'mate')) || (k === 'colour' && (P.show === 'pair' || P.show === 'mate')) || (k === 'pose' && P.show !== 'one');
+const chessPiecesWords = P => { const sz = P.size === 'garden' ? 'giant garden ' : P.size === 'mini' ? 'large ' : '', pc = ['king', 'queen', 'bishop', 'knight', 'rook', 'pawn'].includes(P.piece) ? P.piece : 'king', col = P.colour === 'black' ? 'black' : 'white';
+  if (P.show === 'six') return `The six ${col} ${sz}Staunton chess pieces in a row from the pawn up to the king: pawn, rook, knight, bishop, queen and king.`;
+  if (P.show === 'mate') return `Checkmate: a white ${sz}Staunton queen standing beside the black king, which lies tipped over on its side.`;
+  if (P.show === 'pair') return `A white and a black ${sz}Staunton chess ${pc} side by side.`;
+  return `A ${col} ${sz}Staunton chess ${pc}${P.pose === 'fallen' ? ' lying tipped over on its side' : ' standing upright'}${pc === 'knight' ? ', the horse head seen from the side' : ''}.`; };
+const CHPC_SCALE = { table: 1, mini: 0.3 / 0.0945, garden: 0.64 / 0.0945 };
+function chpcPiece(kind, white, s) { const g = new THREE.Group(); gmPiece(kind, white, 0, 0, 0, m => { g.add(m); return m; });
+  if (s !== 1) g.children.forEach(o => o.geometry.scale(s, s, s));
+  if (kind === 'knight') g.rotation.y = white ? -Math.PI / 2 : Math.PI / 2;   // the horse head toward +x: its side faces the camera
+  return g; }
+// tip a piece over: it rests on the edge of the side-view hull that faces most to -x (the base rim to the head); that
+// edge's outward normal is turned to point straight down
+function chpcLay(p) { p.updateMatrixWorld(true); const pts = [], v = new THREE.Vector3();
+  p.traverse(o => { if (!o.isMesh) return; const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); pts.push([v.x, v.y]); } });
+  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+  for (const q of pts) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (let i = pts.length - 1; i >= 0; i--) { const q = pts[i]; while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  const hull = lo.slice(0, -1).concat(up.slice(0, -1)); let H = 0, best = [-1, 0], bx = -1; for (const q of hull) H = Math.max(H, q[1]);
+  for (let i = 0; i < hull.length; i++) { const a = hull[i], b = hull[(i + 1) % hull.length], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (Math.abs(dy) < 0.3 * H) continue; if (-dy / l > bx) { bx = -dy / l; best = [dy / l, -dx / l]; } }
+  const L = new THREE.Group(); L.add(p); L.rotation.z = -Math.PI / 2 - Math.atan2(best[1], best[0]); return L; }
+function chpcFallen(kind, white, s) { return centreGroup(new THREE.Group().add(chpcLay(chpcPiece(kind, white, s)))); }
+function chessPiecesMesh(P) {
+  const g = new THREE.Group(), s = CHPC_SCALE[P.size] || 1, w = P.colour !== 'black', put = (o, x, z, ry = 0) => { const h = new THREE.Group(); h.add(o); h.position.set(x * s, 0, z * s); h.rotation.y = ry; g.add(h); };
+  if (P.show === 'six') { let x = 0; const R = { pawn: 0.0145, rook: 0.0165, knight: 0.016, bishop: 0.016, queen: 0.018, king: 0.019 };
+    for (const k of ['pawn', 'rook', 'knight', 'bishop', 'queen', 'king']) { x += R[k]; put(chpcPiece(k, w, s), x, 0); x += R[k] + 0.012; } }
+  else if (P.show === 'mate') { put(chpcPiece('queen', true, s), -0.028, -0.01); put(chpcFallen('king', false, s), 0.042, 0.012, Math.PI / 2 + 0.35); }
+  else if (P.show === 'pair') { put(chpcPiece(P.piece, true, s), -0.026, 0); put(chpcPiece(P.piece, false, s), 0.026, 0, P.piece === 'knight' ? Math.PI : 0); }
+  else if (P.pose === 'fallen') put(chpcFallen(P.piece, w, s), 0, 0, 0.5);
+  else put(chpcPiece(P.piece, w, s), 0, 0);
+  return centreGroup(g);
+}
+/* ===== END FOOD + CHESS 2 ===== */
 /* ======================= PACKAGING (11-26) ======================= */
 // Box, tube, pouch, tin, gift box. Real numbers: a regular slotted shipping box (all four flaps D/2 deep, corrugated 3-4 mm,
 // 48 mm tape on the seam); a squeeze tube 25-40 mm across, the end crimped flat to half the round's perimeter, a flip cap it
@@ -17631,7 +17932,10 @@ function gmPiece(kind, white, x, y, z, add) { const zone = white ? 'label' : 'li
   if (kind === 'bishop') { const b = new THREE.BoxGeometry(0.0016, 0.0095, 0.0168); b.rotateX(0.6); b.translate(x, y + 0.0585, z); add(tagMesh(b, white ? 'liquid' : 'label')); }
   if (kind === 'queen') for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; add(nyEll(0.0019, 0.0019, 0.0019, x + 0.0108 * Math.cos(a), y + 0.0772, z + 0.0108 * Math.sin(a), zone, 12, 8)); }
   if (kind === 'king') { add(sfBox(0.0035, 0.0125, 0.0035, x, y + 0.082, z, zone, 0.0006)); add(sfBox(0.0105, 0.0035, 0.0035, x, y + 0.0868, z, zone, 0.0006)); }
-  if (kind === 'knight') { const s = new THREE.Shape(GM_KNIGHT.map(([a, b]) => new THREE.Vector2(a, b))), e = new THREE.ExtrudeGeometry(s, { depth: 0.0112, bevelEnabled: true, bevelThickness: 0.0018, bevelSize: 0.0016, bevelSegments: 3, curveSegments: 4 });
+  // (11-29) the head outline is a SMOOTH curve through the points, the base cut stays straight (a straight-line
+  // outline showed every corner once the knight was shown big on its own, Chess pieces)
+  if (kind === 'knight') { const K = GM_KNIGHT.map(([a, b]) => new THREE.Vector2(a, b)), s = new THREE.Shape(); s.moveTo(K[0].x, K[0].y); s.lineTo(K[1].x, K[1].y); s.splineThru(K.slice(2).concat([K[0]]));
+    const e = new THREE.ExtrudeGeometry(s, { depth: 0.0112, bevelEnabled: true, bevelThickness: 0.0018, bevelSize: 0.0016, bevelSegments: 3, curveSegments: 5 });
     e.translate(0, 0, -0.0056); e.rotateY(white ? Math.PI / 2 : -Math.PI / 2); e.translate(x, y, z); add(tagMesh(e, zone)); } }
 function chessMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, sq = 0.055, yb = 0.02, ys = yb + 0.0008;
@@ -17643,12 +17947,19 @@ function chessMesh(P) {
   for (let f = 0; f < 8; f++) { pos.push([back[f], true, f, 0], ['pawn', true, f, 1], ['pawn', false, f, 6], [back[f], false, f, 7]); }
   if (P.state === 'italian') { const mv = (w, f0, r0, f1, r1) => { const p = pos.find(q => q[1] === w && q[2] === f0 && q[3] === r0); p[2] = f1; p[3] = r1; };
     mv(true, 4, 1, 4, 3); mv(false, 4, 6, 4, 4); mv(true, 6, 0, 5, 2); mv(false, 1, 7, 2, 5); mv(true, 5, 0, 2, 3); mv(false, 5, 7, 2, 4); }
+  // (11-29) the Scholar's mate (1.e4 e5 2.Bc4 Nc6 3.Qh5 Nf6 4.Qxf7#): the black king lies tipped over on e8, its head toward e7 (empty)
+  let fallen = null;
+  if (P.state === 'mate') { const mv = (w, f0, r0, f1, r1) => { const p = pos.find(q => q[1] === w && q[2] === f0 && q[3] === r0); p[2] = f1; p[3] = r1; };
+    mv(true, 4, 1, 4, 3); mv(false, 4, 6, 4, 4); mv(true, 5, 0, 2, 3); mv(false, 1, 7, 2, 5); mv(true, 3, 0, 7, 4); mv(false, 6, 7, 5, 5);
+    pos.splice(pos.findIndex(q => !q[1] && q[2] === 5 && q[3] === 6), 1); mv(true, 7, 4, 5, 6); pos.splice(pos.findIndex(q => q[0] === 'king' && !q[1]), 1);
+    fallen = chpcFallen('king', false, 1); fallen.rotation.y = Math.PI / 2 + 0.15; fallen.position.set(X(4), ys, Z(7) + 0.0355); }
   // checkers (draughts) on the same board: 12 a side on the dark squares of the first three rows; a piece is a 38 mm disc
   // 8 mm thick (the size for 55 mm squares) with two grooves round its edge and a ring sunk in its top
   if (P.state === 'checkers') { const prof = [[0.0002, 0], [0.0185, 0], [0.019, 0.0006], [0.019, 0.0022], [0.0184, 0.0026], [0.019, 0.003], [0.019, 0.005], [0.0184, 0.0054], [0.019, 0.0058], [0.019, 0.0074], [0.0185, 0.008], [0.0142, 0.008], [0.0137, 0.0074], [0.0118, 0.0074], [0.0113, 0.008], [0.0002, 0.008]];
     for (let f = 0; f < 8; f++) for (const r of [0, 1, 2, 5, 6, 7]) if ((f + r) % 2 === 0) { const w = r < 3; add(lbAt(lbRev(prof, w ? COL.label : COL.liquid, null, 40), X(f), ys, Z(r))); }
     return centreGroup(new THREE.Group().add(g)); }
   for (const [k, w, f, r] of pos) gmPiece(k, w, X(f), ys, Z(r), add);
+  if (fallen) add(fallen);
   return centreGroup(new THREE.Group().add(g));
 }
 function poolTableMesh(P) {
@@ -17734,9 +18045,9 @@ function diceMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 const CHS_DEF = { state: 'start' };
-const CHS_PRESETS = [['Chess set', {}], ['Chess, Italian Game', { state: 'italian' }], ['Checkers', { state: 'checkers' }]];
-const CHS_TABS = [{ id: 'shape', name: 'Chess', rows: [{ k: 'state', l: 'Position', type: 'choice', opts: [['start', 'Start'], ['italian', 'Italian Game (3 moves)'], ['checkers', 'Checkers (draughts)']] }] }];
-const chessWords = P => P.state === 'checkers' ? 'A wooden board set up for checkers: twelve light and twelve dark draughts on the dark squares at each end.' : `A wooden chessboard with a full set of Staunton pieces ${P.state === 'start' ? 'in the starting position' : 'a few moves into the Italian Game'}.`;
+const CHS_PRESETS = [['Chess set', {}], ['Chess, Italian Game', { state: 'italian' }], ['Checkers', { state: 'checkers' }], ['Chess, checkmate', { state: 'mate' }]];
+const CHS_TABS = [{ id: 'shape', name: 'Chess', rows: [{ k: 'state', l: 'Position', type: 'choice', opts: [['start', 'Start'], ['italian', 'Italian Game (3 moves)'], ['mate', 'Checkmate, king tipped over'], ['checkers', 'Checkers (draughts)']] }] }];
+const chessWords = P => P.state === 'checkers' ? 'A wooden board set up for checkers: twelve light and twelve dark draughts on the dark squares at each end.' : P.state === 'mate' ? "A wooden chessboard just after a four-move checkmate (the Scholar's mate): the white queen on f7 beside the black king, which lies tipped over on its square." : `A wooden chessboard with a full set of Staunton pieces ${P.state === 'start' ? 'in the starting position' : 'a few moves into the Italian Game'}.`;
 const PTB_DEF = { balls: 'rack', cue: 'yes' };
 const PTB_PRESETS = [['Pool table', {}], ['After the break', { balls: 'break' }], ['Pool table, no cue', { cue: 'no' }]];
 const PTB_TABS = [{ id: 'shape', name: 'Pool table', rows: [{ k: 'balls', l: 'Balls', type: 'choice', opts: [['rack', 'Racked'], ['break', 'After the break']] }, { k: 'cue', l: 'Cue', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
@@ -29795,6 +30106,12 @@ const PROPS = {
   energycell: mkShape('energy cell', ECL_DEF, ECL_PRESETS, ECL_TABS, energyCellMesh, meshExtent(energyCellMesh), energyCellWords, () => false, ECL_ZONES),
   scificrate: mkShape('sci-fi cargo crate', SFCR_DEF, SFCR_PRESETS, SFCR_TABS, scifiCrateMesh, meshExtent(scifiCrateMesh), scifiCrateWords, scifiCrateOff, SFCR_ZONES),
   dagger: Object.assign(mkShape('dagger', DAG_DEF, DAG_PRESETS, DAG_TABS, daggerMesh, meshExtent(daggerMesh), daggerWords, () => false, DAG_ZONES), { view: [25, 35] }),
+  cakeslice: mkShape('slice of cake', CKSL_DEF, CKSL_PRESETS, CKSL_TABS, cakeSliceMesh, meshExtent(cakeSliceMesh), cakeSliceWords, cakeSliceOff, CKSL_ZONES),
+  pizzaslice: Object.assign(mkShape('pizza slice', PZSL_DEF, PZSL_PRESETS, PZSL_TABS, pizzaSliceMesh, meshExtent(pizzaSliceMesh), pizzaSliceWords, () => false, PZSL_ZONES), { view: [20, 40] }),
+  fries: mkShape('french fries', FRYC_DEF, FRYC_PRESETS, FRYC_TABS, friesMesh, meshExtent(friesMesh), friesWords, () => false, FRYC_ZONES),
+  sodacup: mkShape('soda cup', SODA_DEF, SODA_PRESETS, SODA_TABS, sodaCupMesh, meshExtent(sodaCupMesh), sodaCupWords, () => false, SODA_ZONES),
+  pancakes: mkShape('pancakes', PNCK_DEF, PNCK_PRESETS, PNCK_TABS, pancakesMesh, meshExtent(pancakesMesh), pancakesWords, () => false, PNCK_ZONES),
+  chesspieces: mkShape('chess pieces', CHPC_DEF, CHPC_PRESETS, CHPC_TABS, chessPiecesMesh, meshExtent(chessPiecesMesh), chessPiecesWords, chessPiecesOff, CHPC_ZONES),
 };
 for (const id of ['leaf', 'monstera', 'tropical']) PROPS[id].view = [30, 50];   // [azimuth, elevation]: leaves lie flat, look from higher up
 // SEARCH TAGS (11-27): other words people type for a prop; the library window searches them with the name and noun.
@@ -30126,7 +30443,13 @@ TAGS.scificrate = 'sci-fi crate scifi crate cargo crate cargo container supply c
 TAGS.energycell = 'energy cell power cell battery fuel cell plasma core reactor core canister capsule sci-fi scifi science fiction game pickup ammo power core';
 TAGS.spacehelmet = 'space helmet astronaut helmet spacesuit space suit visor sci-fi scifi science fiction space pilot trooper armour armor future cosmonaut';
 TAGS.runestone = 'rune runes rune stone runestone standing stone menhir monolith megalith waystone waymarker viking norse celtic druid stone circle carved stone ancient fantasy';
-TAGS.gatevalve = 'gate valve valve flanged valve handwheel hand wheel pipe valve water valve industrial valve plumbing os&y rising stem';
+TAGS.cakeslice = 'slice of cake cake slice piece of cake layer cake slice birthday cake slice drip cake chocolate cake cheesecake cheese cake dessert plate fork';
+TAGS.pizzaslice = 'pizza slice slice of pizza new york slice ny slice pepperoni pizza margherita cheese pizza fast food bite';
+TAGS.fries = 'french fries fries chips fry carton fries box fast food ketchup potato';
+TAGS.sodacup = 'soda cup soft drink cup cola cup fountain drink takeaway cup to go cup paper cup lid straw fast food drink';
+TAGS.pancakes = 'pancakes pancake stack flapjacks hotcakes breakfast maple syrup butter blueberries';
+TAGS.chesspieces = 'chess piece chess pieces king queen bishop knight horse rook castle pawn staunton checkmate garden chess giant chess';
+TAGS.gatevalve ='gate valve valve flanged valve handwheel hand wheel pipe valve water valve industrial valve plumbing os&y rising stem';
 TAGS.mooringbollard ='mooring bollard bollard bitt double bitt quay dock harbour pier cast iron mooring post mooring rope rope boat ship';
 TAGS.shipbell ='ship bell ships bell brass bell nautical bell boat bell bell rope bracket maritime harbour bell';
 TAGS.fumehood ='fume hood fume cupboard lab hood laboratory fume hood chemistry lab sash extraction hood lab cabinet science lab';
@@ -30204,13 +30527,13 @@ const CATS = [
   { id: 'desk', grp: 'home', name: 'Books & desk things', note: 'Books, notebooks, pens and the small things on a desk.', props: [
     ['book', 'Book', 'live'], ['notebook', 'Notebook', 'live'], ['pen', 'Pen & pencil', 'live'], ['pencup', 'Pencil cup', 'live'],
     ['bookends', 'Bookends', 'live'], ['magnifier', 'Magnifying glass', 'live'], ['envelope', 'Envelope', 'live'], ['sharpener', 'Pencil sharpener', 'live'], ['protractor', 'Protractor', 'live'], ['crayons', 'Crayons', 'live'], ['deskclips', 'Clips & pins', 'live'], ['calendar', 'Desk calendar', 'live'], ['glue', 'Glue', 'live']] },
-  { id: 'food', grp: 'home', name: 'Food', note: 'Still-life food at real sizes: fruit, bread, burger, pizza, sushi, eggs and cheese.', props: [
+  { id: 'food', grp: 'home', name: 'Food', note: 'Still-life food at real sizes: fruit, bread, burger, pizza, fries, pancakes, sushi, eggs and cheese.', props: [
     ['fruit', 'Apple & pear', 'live'], ['citrus', 'Citrus', 'live'], ['banana', 'Banana', 'live'], ['bread', 'Bread', 'live'],
     ['tomato', 'Tomato', 'live'], ['avocado', 'Avocado', 'live'], ['croissant', 'Croissant', 'live'], ['broccoli', 'Broccoli', 'live'], ['pretzel', 'Pretzel', 'live'], ['popsicle', 'Ice lolly', 'live'], ['taco', 'Taco', 'live'], ['bacon', 'Bacon', 'live'],
-    ['burger', 'Burger', 'live'], ['hotdog', 'Hot dog', 'live'], ['pizza', 'Pizza', 'live'], ['sushi', 'Sushi', 'live'], ['eggs', 'Eggs', 'live'], ['cheese', 'Cheese', 'live'],
+    ['burger', 'Burger', 'live'], ['hotdog', 'Hot dog', 'live'], ['pizza', 'Pizza', 'live'], ['pizzaslice', 'Pizza slice', 'live'], ['fries', 'French fries', 'live'], ['sodacup', 'Soda cup', 'live'], ['pancakes', 'Pancakes', 'live'], ['sushi', 'Sushi', 'live'], ['eggs', 'Eggs', 'live'], ['cheese', 'Cheese', 'live'],
     ['strawberry', 'Strawberry', 'live'], ['cherries', 'Cherries', 'live'], ['grapes', 'Grapes', 'live'], ['veggies', 'Vegetables', 'live'], ['watermelon', 'Watermelon', 'live'], ['pineapple', 'Pineapple', 'live'], ['stonefruit', 'Peaches, apricots, plums', 'live'], ['sandwich', 'Sandwich', 'live'], ['garlic', 'Garlic', 'live'], ['coconut', 'Coconut', 'live']] },
-  { id: 'sweets', grp: 'home', name: 'Sweets & cakes', note: 'Layer cake, cupcake, donut, ice cream cone and macarons at real sizes.', props: [
-    ['cake', 'Cake', 'live'], ['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live'], ['chocolate', 'Chocolate bar', 'live'], ['cookie', 'Cookie', 'live'], ['lollipop', 'Lollipop', 'live']] },
+  { id: 'sweets', grp: 'home', name: 'Sweets & cakes', note: 'Layer cake, a slice of cake, cupcake, donut, ice cream cone and macarons at real sizes.', props: [
+    ['cake', 'Cake', 'live'], ['cakeslice', 'Slice of cake', 'live'],['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live'], ['chocolate', 'Chocolate bar', 'live'], ['cookie', 'Cookie', 'live'], ['lollipop', 'Lollipop', 'live']] },
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
     ['sunglasses', 'Sunglasses', 'live'], ['watch', 'Wristwatch', 'live'], ['rainumbrella', 'Umbrella', 'live'], ['cap', 'Cap', 'live'], ['bag', 'Bag', 'live'],
     ['wallet', 'Wallet', 'live'], ['keys', 'Keys', 'live'], ['belt', 'Belt', 'live'], ['sneaker', 'Sneaker', 'live'], ['boot', 'Boot', 'live'], ['jewellery', 'Jewellery', 'live'], ['coins', 'Coins', 'live'], ['tshirt', 'Folded T-shirt', 'live'], ['sock', 'Socks', 'live'], ['mittens', 'Mittens', 'live'], ['scarf', 'Scarf', 'live']] },
@@ -30285,8 +30608,8 @@ const CATS = [
     ['boat', 'Boat', 'live'], ['sailboat', 'Sailing dinghy', 'live'], ['submarine', 'Submarine', 'live'], ['lifering', 'Life ring', 'live'], ['anchor', 'Anchor', 'live'], ['shipwheel', 'Ship wheel', 'live'], ['lighthouse', 'Lighthouse', 'live'], ['divinghelmet', 'Diving helmet', 'live'], ['shipbell', 'Ship bell', 'live'], ['mooringbollard', 'Mooring bollard', 'live']] },
   { id: 'lab', grp: 'story', name: 'Science lab', note: 'A microscope, test tubes in a rack, flasks and a beaker, a Bunsen burner under a tripod, a brass armillary sphere, a retort stand, a benchtop centrifuge and a fume hood.', props: [
     ['microscope', 'Microscope', 'live'], ['testtubes', 'Test tubes', 'live'], ['flasks', 'Lab glassware', 'live'], ['bunsen', 'Bunsen burner', 'live'], ['armillary', 'Armillary sphere', 'live'], ['brain', 'Brain', 'live'], ['retortstand', 'Retort stand', 'live'], ['centrifuge', 'Centrifuge', 'live'], ['fumehood', 'Fume hood', 'live']] },
-  { id: 'games', grp: 'story', name: 'Games', note: 'A Staunton chess set, an 8-ft pool table, a regulation dartboard with darts, cards with poker chips, and dice.', props: [
-    ['chess', 'Chess set', 'live'], ['pooltable', 'Pool table', 'live'], ['dartboard', 'Dartboard', 'live'], ['bowling', 'Bowling', 'live'], ['cards', 'Cards & chips', 'live'], ['dice', 'Dice', 'live'], ['puzzle', 'Puzzle pieces', 'live'], ['arcade', 'Arcade cabinet', 'live'], ['dominoes', 'Dominoes', 'live'], ['puzzlecube', 'Puzzle cube', 'live'], ['roulette', 'Roulette wheel', 'live']] },
+  { id: 'games', grp: 'story', name: 'Games', note: 'A Staunton chess set and loose chess pieces, an 8-ft pool table, a regulation dartboard with darts, cards with poker chips, and dice.', props: [
+    ['chess', 'Chess set', 'live'], ['chesspieces', 'Chess pieces', 'live'],['pooltable', 'Pool table', 'live'], ['dartboard', 'Dartboard', 'live'], ['bowling', 'Bowling', 'live'], ['cards', 'Cards & chips', 'live'], ['dice', 'Dice', 'live'], ['puzzle', 'Puzzle pieces', 'live'], ['arcade', 'Arcade cabinet', 'live'], ['dominoes', 'Dominoes', 'live'], ['puzzlecube', 'Puzzle cube', 'live'], ['roulette', 'Roulette wheel', 'live']] },
   { id: 'art', grp: 'story', name: 'Art studio', note: 'An A-frame easel with a stretched canvas, a palette with paint, a jar of brushes, oil paint tubes, a wooden drawing manikin, a rack of canvases and a drafting table.', props: [
     ['easel', 'Easel', 'live'], ['palette', 'Palette', 'live'], ['brushjar', 'Brush jar', 'live'], ['painttubes', 'Paint tubes', 'live'], ['manikin', 'Drawing manikin', 'live'], ['canvasrack', 'Canvas rack', 'live'], ['draftingtable', 'Drafting table', 'live']] },
   { id: 'retro', grp: 'story', name: 'Retro tech', note: 'A typewriter, a rotary dial phone with a coiled cord, a CRT TV, a valve radio and a boombox with tapes.', props: [
