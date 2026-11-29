@@ -14594,7 +14594,7 @@ function legViseMesh(P) {
   parts.cap.push(sfBox(0.25, 0.85, 0.25, 0, 0, 0, 'cap', 0.01).geometry);
   // the fixed leg (1 mm into its jaw) and its foot on the floor, the fixed jaw, the two pivot cheeks 7 mm into the leg's front
   parts.label.push(sfBox(0.04, 0.861, 0.03, 0, 0, 0.2, 'label', 0.003).geometry, sfBox(0.07, 0.02, 0.06, 0, 0, 0.2, 'label', 0.004).geometry, sfBox(0.13, 0.07, 0.045, 0, 0.86, 0.2025, 'label', 0.004).geometry);
-  for (const s of [-1, 1]) parts.label.push(sfBox(0.014, 0.06, 0.04, s * 0.0265, yp - 0.03, 0.228, 'label', 0.002).geometry);
+  for (const s of [-1, 1]) parts.label.push(sfBox(0.014, 0.06, 0.045, s * 0.0265, yp - 0.03, 0.2305, 'label', 0.002).geometry);   // to z 0.253: the 9 mm pin (to 0.249) stays 2 mm inside, past the bevel
   // the mounting bracket: a plate 0.5 mm into the post's face, a strap from it into the fixed leg's back, the screw box, two bolts
   parts.label.push(sfBox(0.22, 0.06, 0.01, 0, 0.77, 0.1295, 'label', 0.002).geometry, sfBox(0.06, 0.05, 0.055, 0, 0.775, 0.16, 'label', 0.003).geometry, zr(new THREE.CylinderGeometry(0.026, 0.026, 0.06, 18)).translate(0, ys, 0.16));
   for (const x of [-0.085, 0.085]) parts.foot.push(zr(new THREE.CylinderGeometry(0.01, 0.01, 0.008, 6)).translate(x, ys, 0.137));
