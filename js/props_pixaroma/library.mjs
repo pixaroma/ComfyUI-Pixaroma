@@ -5030,6 +5030,29 @@ function spaceHelmetMesh(P) {
     const t = b.clone().add(e.clone().multiplyScalar(0.14)); add(tagMesh(new THREE.SphereGeometry(0.006, 14, 10).translate(t.x, t.y, t.z), 'foot')); }
   return centreGroup(g);
 }
+// ENERGY CELL (a sci-fi power cell standing upright, 24 cm or 16 cm tall, 9.2 cm across): two machined end caps (turned
+// profiles with two grooves and a neck), a glass tube between them, a cage of four bars with two rings, a terminal on
+// top, a small status light on the bottom cap, an optional carry handle arching over the top.
+const ECL_ZONES = 'Zones colours: red = the end caps, blue = the glass tube and the status light, green = the cage bars, rings and handle, yellow = the terminal.';
+const ECL_DEF = { len: 'tall', cage: 'yes', handle: 'no' };
+const ECL_PRESETS = [['Energy cell', {}], ['Short energy cell', { len: 'short' }], ['Energy cell with a handle', { handle: 'yes' }], ['Open glass cell', { cage: 'no' }]];
+const ECL_TABS = [{ id: 'shape', name: 'Energy cell', rows: [{ k: 'len', l: 'Size', type: 'choice', opts: [['tall', 'Tall 24 cm'], ['short', 'Short 16 cm']] }, { k: 'cage', l: 'Cage', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'handle', l: 'Handle', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
+const energyCellWords = P => `A sci-fi energy cell standing upright: a glass tube between two machined metal end caps${P.cage === 'yes' ? ', a cage of four bars and two rings around the glass' : ''}, a terminal on top, a small status light${P.handle === 'yes' ? ', a carry handle arching over the top' : ''}.`;
+function energyCellMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = P.len === 'short' ? 0.16 : 0.24;
+  const cap = [[0.0002, 0], [0.043, 0], [0.046, 0.003], [0.046, 0.014], [0.0435, 0.016], [0.0435, 0.02], [0.046, 0.022], [0.046, 0.034], [0.044, 0.037], [0.0395, 0.039], [0.0395, 0.047], [0.036, 0.05], [0.0002, 0.05]];
+  add(lbRev(cap, COL.cap, null, 64)); add(lbRev(cap.map(([r, y]) => [r, H - y]).reverse(), COL.cap, null, 64));
+  add(tagMesh(new THREE.CylinderGeometry(0.032, 0.032, H - 0.096, 64, 10).translate(0, H / 2, 0), 'glass'));
+  add(tagMesh(new THREE.CylinderGeometry(0.012, 0.014, 0.016, 32, 2).translate(0, H + 0.007, 0), 'label'));
+  add(tagMesh(new THREE.CylinderGeometry(0.017, 0.017, 0.004, 32).translate(0, H + 0.0155, 0), 'label'));
+  add(sfBox(0.016, 0.007, 0.004, 0, 0.0245, 0.0447, 'glass', 0.001));
+  if (P.cage === 'yes') { for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2; add(tagMesh(new THREE.CylinderGeometry(0.0042, 0.0042, H - 0.07, 12, 24).translate(0.0385 * Math.cos(a), H / 2, 0.0385 * Math.sin(a)), 'foot')); }
+    for (const f of [1 / 3, 2 / 3]) add(tagMesh(new THREE.TorusGeometry(0.0385, 0.0028, 10, 72).rotateX(Math.PI / 2).translate(0, H * f, 0), 'foot')); }
+  if (P.handle === 'yes') { const pts = []; for (let k = 0; k <= 32; k++) { const t = Math.PI * k / 32; pts.push(new THREE.Vector3(0.03 * Math.cos(t), H - 0.004 + 0.055 * Math.sin(t), 0)); }
+    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 64, 0.0045, 12, false), 'foot'));
+    for (const q of [pts[0], pts[pts.length - 1]]) add(tagMesh(new THREE.SphereGeometry(0.0045, 12, 8).translate(q.x, q.y, q.z), 'foot')); }
+  return centreGroup(g);
+}
 /* ===== END FANTASY + SCI-FI 2 ===== */
 /* ======================= PACKAGING (11-26) ======================= */
 // Box, tube, pouch, tin, gift box. Real numbers: a regular slotted shipping box (all four flaps D/2 deep, corrugated 3-4 mm,
@@ -29550,6 +29573,7 @@ const PROPS = {
   spellbook: Object.assign(mkShape('spellbook', GRIM_DEF, GRIM_PRESETS, GRIM_TABS, spellbookMesh, meshExtent(spellbookMesh), spellbookWords, () => false, GRIM_ZONES), { view: [30, 30] }),
   runestone: mkShape('rune stone', RUNST_DEF, RUNST_PRESETS, RUNST_TABS, runestoneMesh, meshExtent(runestoneMesh), runestoneWords, () => false, RUNST_ZONES),
   spacehelmet: mkShape('space helmet', SHLM_DEF, SHLM_PRESETS, SHLM_TABS, spaceHelmetMesh, meshExtent(spaceHelmetMesh), spaceHelmetWords, () => false, SHLM_ZONES),
+  energycell: mkShape('energy cell', ECL_DEF, ECL_PRESETS, ECL_TABS, energyCellMesh, meshExtent(energyCellMesh), energyCellWords, () => false, ECL_ZONES),
 };
 for (const id of ['leaf', 'monstera', 'tropical']) PROPS[id].view = [30, 50];   // [azimuth, elevation]: leaves lie flat, look from higher up
 // SEARCH TAGS (11-27): other words people type for a prop; the library window searches them with the name and noun.
@@ -29876,6 +29900,7 @@ TAGS.steps = 'stairs staircase stair riser';
 TAGS.libraryladder = 'stairs staircase step ladder step stool kick stool';
 TAGS.chalice = 'chalice goblet grail holy grail cup wine cup king cup jewelled gems fantasy medieval treasure feast';
 TAGS.spellbook = 'spellbook spell book grimoire magic book wizard witch tome leather book ancient book journal diary clasp fantasy occult';
+TAGS.energycell = 'energy cell power cell battery fuel cell plasma core reactor core canister capsule sci-fi scifi science fiction game pickup ammo power core';
 TAGS.spacehelmet = 'space helmet astronaut helmet spacesuit space suit visor sci-fi scifi science fiction space pilot trooper armour armor future cosmonaut';
 TAGS.runestone = 'rune runes rune stone runestone standing stone menhir monolith megalith waystone waymarker viking norse celtic druid stone circle carved stone ancient fantasy';
 TAGS.gatevalve = 'gate valve valve flanged valve handwheel hand wheel pipe valve water valve industrial valve plumbing os&y rising stem';
@@ -30101,7 +30126,7 @@ const CATS = [
   { id: 'observatory', grp: 'story', name: 'Observatory', note: 'A telescope, an orrery, a celestial globe, an astrolabe, a meteorite and a landed flying saucer.', props: [
     ['telescope', 'Telescope', 'live'], ['orrery', 'Orrery', 'live'], ['celestialglobe', 'Celestial globe', 'live'], ['astrolabe', 'Astrolabe', 'live'], ['meteorite', 'Meteorite', 'live'], ['binoculars', 'Binoculars', 'live'], ['satellite', 'Satellite', 'live'], ['ufo', 'Flying saucer', 'live']] },
   { id: 'scifi', grp: 'story', name: 'Sci-fi', note: 'Props for space stories, games and posters: a space helmet, an energy cell and a cargo crate.', props: [
-    ['spacehelmet', 'Space helmet', 'live']] },
+    ['spacehelmet', 'Space helmet', 'live'], ['energycell', 'Energy cell', 'live']] },
   { id: 'pottery', grp: 'story', name: 'Pottery studio', note: 'A pottery wheel, a kiln, clay pots, a wedging table, a ware rack, a banding wheel and a slab roller.', props: [
     ['potterswheel', 'Pottery wheel', 'live'], ['kiln', 'Kiln', 'live'], ['claypots', 'Clay pots', 'live'], ['wedgingtable', 'Wedging table', 'live'], ['warerack', 'Ware rack', 'live'], ['bandingwheel', 'Banding wheel', 'live'], ['slabroller', 'Slab roller', 'live']] },
   { id: 'bakery', grp: 'story', name: 'Bakery', note: 'A bread rack, a stand mixer, a dough table, a bread oven, flour sacks, a rattan proofing basket and a spiral dough mixer.', props: [
