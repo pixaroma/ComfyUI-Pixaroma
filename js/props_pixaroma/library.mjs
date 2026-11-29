@@ -14162,6 +14162,37 @@ function beamScaleMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// WALKING FRAME (REAL size, an aluminium walker 0.6 m wide, 0.85 m to the grips, 25 mm tubes: two side frames (a front
+// and a back leg under a top rail with a foam grip, a side brace), a front crossbar at the top and one lower down,
+// rubber tips; or the wheeled one: 5 in wheels on forks at the front and glides at the back)
+const WLK_ZONES = 'Zones colours: red = the frame, yellow = the hand grips, green = the rubber tips and glides, purple = the wheels and their forks.';
+const WLK_DEF = { wheels: 'no' };
+const WLK_PRESETS = [['Walking frame', {}], ['Wheeled walking frame', { wheels: 'yes' }]];
+const WLK_TABS = [{ id: 'shape', name: 'Walking frame', rows: [{ k: 'wheels', l: 'Front legs', type: 'choice', opts: [['no', 'Rubber tips'], ['yes', 'Wheels']] }] }];
+const walkerWords = P => `An aluminium walking frame (a zimmer frame) for walking support: two side frames with foam hand grips on top, joined by crossbars at the front, ${P.wheels === 'yes' ? 'small wheels on the front legs and glides on the back legs' : 'rubber tips on all four legs'}.`;
+function walkerMesh(P) {
+  const parts = { cap: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), r = 0.0125, yt = 0.83, wh = P.wheels === 'yes';
+  const tube = (a, c, rr, zn) => { const d = c.clone().sub(a); parts[zn].push(new THREE.CylinderGeometry(rr, rr, d.length(), 14).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2)); };
+  const ball = (p, zn = 'cap') => parts[zn].push(new THREE.SphereGeometry(r, 14, 10).translate(p.x, p.y, p.z));   // a rounded bend where two tubes meet
+  const yf = wh ? 0.14 : 0.035;   // the front legs end above the wheel fork, or at a rubber tip
+  for (const s of [-1, 1]) {
+    const x = s * 0.28, fT = V(x, yt, 0.17), fB = V(x, yf, 0.2), bT = V(x, yt, -0.17), bB = V(x, 0.035, -0.22);
+    tube(fB, fT, r, 'cap'); tube(bB, bT, r, 'cap'); tube(fT, bT, r, 'cap'); ball(fT); ball(bT);
+    tube(fB.clone().lerp(fT, 0.35), bB.clone().lerp(bT, 0.35), r * 0.8, 'cap');   // the side brace
+    parts.label.push(new THREE.CylinderGeometry(0.018, 0.018, 0.16, 18).rotateX(Math.PI / 2).translate(x, yt, -0.06));   // the foam grip on the top rail
+    parts.foot.push(new THREE.CylinderGeometry(0.017, 0.019, 0.045, 16).translate(bB.x, 0.0225, bB.z));   // the back tip / glide, the leg 10 mm into it
+    if (!wh) parts.foot.push(new THREE.CylinderGeometry(0.017, 0.019, 0.045, 16).translate(fB.x, 0.0225, fB.z));
+    else {   // the front fork (a block on the leg, two plates down to the axle) and a 5 in wheel
+      parts.liquid.push(sfBox(0.04, 0.025, 0.035, x, yf - 0.012, 0.2, 'liquid', 0.003).geometry);
+      for (const t of [-1, 1]) parts.liquid.push(sfBox(0.004, yf - 0.0635 - 0.005, 0.03, x + t * 0.018, 0.0585, 0.2, 'liquid', 0.001).geometry);
+      parts.liquid.push(new THREE.CylinderGeometry(0.0635, 0.0635, 0.025, 28).rotateZ(Math.PI / 2).translate(x, 0.0635, 0.2), new THREE.CylinderGeometry(0.005, 0.005, 0.042, 10).rotateZ(Math.PI / 2).translate(x, 0.0635, 0.2));
+    }
+  }
+  // the front crossbars: one between the leg tops, one lower down
+  tube(V(-0.28, yt - 0.03, 0.1715), V(0.28, yt - 0.03, 0.1715), r, 'cap'); tube(V(-0.28, 0.42, 0.1858), V(0.28, 0.42, 0.1858), r * 0.8, 'cap');
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27179,6 +27210,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  walker: mkShape('walking frame', WLK_DEF, WLK_PRESETS, WLK_TABS, walkerMesh, meshExtent(walkerMesh), walkerWords, () => false, WLK_ZONES),
   beamscale: mkShape('beam scale', BMS_DEF, BMS_PRESETS, BMS_TABS, beamScaleMesh, meshExtent(beamScaleMesh), beamScaleWords, () => false, BMS_ZONES),
   worklight: mkShape('work light', WKL_DEF, WKL_PRESETS, WKL_TABS, workLightMesh, meshExtent(workLightMesh), workLightWords, () => false, WKL_ZONES),
   sawhorse: mkShape('sawhorse', SAW_DEF, SAW_PRESETS, SAW_TABS, sawhorseMesh, meshExtent(sawhorseMesh), sawhorseWords, () => false, SAW_ZONES),
@@ -27868,6 +27900,7 @@ TAGS.trafficcone = 'traffic cone road cone safety cone pylon witch hat orange co
 TAGS.sawhorse = 'sawhorse saw horse trestle sawbuck carpentry workshop plank 2x4 woodwork construction support';
 TAGS.worklight = 'work light site light floodlight flood light halogen led tripod lamp stand construction lighting twin head';
 TAGS.beamscale = 'beam scale physician scale doctor scale balance scale weighing scale height rod clinic medical weight';
+TAGS.walker = 'walking frame walker zimmer frame mobility aid rollator elderly care hospital medical walking support';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -28005,8 +28038,8 @@ const CATS = [
     ['vinyl', 'Vinyl record', 'live'], ['cd', 'CD', 'live'], ['cassette', 'Cassette tape', 'live'], ['jukebox', 'Jukebox', 'live']] },
   { id: 'clocks', grp: 'story', name: 'Clocks & time', note: 'A grandfather clock, a station clock, an hourglass, a pocket watch with its chain, a stopwatch, a garden sundial and a chess clock.', props: [
     ['grandfather', 'Grandfather clock', 'live'], ['stationclock', 'Station clock', 'live'], ['hourglass', 'Hourglass', 'live'], ['pocketwatch', 'Pocket watch', 'live'], ['stopwatch', 'Stopwatch', 'live'], ['sundial', 'Sundial', 'live'], ['chessclock', 'Chess clock', 'live']] },
-  { id: 'medical', grp: 'story', name: 'Medical', note: 'A hospital bed with a raised backrest and side rails, a folding wheelchair, an IV drip stand, a first-aid case, a pair of crutches, a stethoscope and a doctor\'s beam scale.', props: [
-    ['hospitalbed', 'Hospital bed', 'live'], ['wheelchair', 'Wheelchair', 'live'], ['ivstand', 'IV drip stand', 'live'], ['firstaid', 'First-aid kit', 'live'], ['crutches', 'Crutches', 'live'], ['stethoscope', 'Stethoscope', 'live'], ['beamscale', 'Beam scale', 'live']] },
+  { id: 'medical', grp: 'story', name: 'Medical', note: 'A hospital bed with a raised backrest and side rails, a folding wheelchair, an IV drip stand, a first-aid case, a pair of crutches, a stethoscope, a doctor\'s beam scale and a walking frame.', props: [
+    ['hospitalbed', 'Hospital bed', 'live'], ['wheelchair', 'Wheelchair', 'live'], ['ivstand', 'IV drip stand', 'live'], ['firstaid', 'First-aid kit', 'live'], ['crutches', 'Crutches', 'live'], ['stethoscope', 'Stethoscope', 'live'], ['beamscale', 'Beam scale', 'live'], ['walker', 'Walking frame', 'live']] },
   { id: 'safety', grp: 'story', name: 'Fire & safety', note: 'A fire extinguisher, a fire hydrant, a fire bucket stand, a wet floor sign, a lifebuoy on its post, a hose reel cart and a fire axe.', props: [
     ['extinguisher', 'Fire extinguisher', 'live'], ['hydrant', 'Fire hydrant', 'live'], ['firebuckets', 'Fire buckets', 'live'], ['wetfloor', 'Wet floor sign', 'live'], ['lifebuoy', 'Lifebuoy', 'live'], ['hosereel', 'Hose reel cart', 'live'], ['fireaxe', 'Fire axe', 'live']] },
   { id: 'farm', grp: 'story', name: 'Farm', note: 'Hay bales, milk churns, a water trough, a scarecrow, a five-bar field gate, a windmill and a silo.', props: [
