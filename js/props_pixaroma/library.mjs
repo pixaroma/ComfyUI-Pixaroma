@@ -12600,9 +12600,9 @@ function iceBucketMesh(P) {
   }
   if (up) {
     // the stand: a ring under the rolled rim, three legs bowing out to ball feet, a brace ring low down
-    parts.foot.push(new THREE.TorusGeometry(0.104, 0.005, 10, 72).rotateX(Math.PI / 2).translate(0, up + 0.191, 0));
+    parts.foot.push(new THREE.TorusGeometry(0.103, 0.005, 10, 72).rotateX(Math.PI / 2).translate(0, up + 0.1915, 0));   // r113: at 104 / 191 it held the bucket 0.1 mm off its wall
     let braceR = 0;
-    for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + Math.PI / 6, c = Math.cos(a), s = Math.sin(a), lc = new THREE.CatmullRomCurve3([V3(0.104 * c, up + 0.191, 0.104 * s), V3(0.165 * c, 0.36, 0.165 * s), V3(0.21 * c, 0.009, 0.21 * s)]);
+    for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + Math.PI / 6, c = Math.cos(a), s = Math.sin(a), lc = new THREE.CatmullRomCurve3([V3(0.103 * c, up + 0.1915, 0.103 * s),V3(0.165 * c, 0.36, 0.165 * s), V3(0.21 * c, 0.009, 0.21 * s)]);
       parts.foot.push(new THREE.TubeGeometry(lc, 48, 0.0055, 10, false), new THREE.SphereGeometry(0.009, 16, 12).translate(0.21 * c, 0.009, 0.21 * s));
       if (!k) { const q = lc.getPoints(200).reduce((m, p) => (Math.abs(p.y - 0.2) < Math.abs(m.y - 0.2) ? p : m)); braceR = Math.hypot(q.x, q.z); } }
     parts.foot.push(new THREE.TorusGeometry(braceR, 0.004, 8, 72).rotateX(Math.PI / 2).translate(0, 0.2, 0));
