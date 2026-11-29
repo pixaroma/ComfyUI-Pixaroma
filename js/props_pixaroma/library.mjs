@@ -29653,6 +29653,12 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
+// (11-29 search probe: these words found NOTHING though a fitting prop exists)
+TAGS.sink = 'faucet tap mixer basin washbasin wash basin';
+TAGS.column = 'pillar temple greek roman classical ruins';
+TAGS.gamepad = 'gamepad joypad game pad console video game';
+TAGS.steps = 'stairs staircase stair riser';
+TAGS.libraryladder = 'stairs staircase step ladder step stool kick stool';
 TAGS.gatevalve = 'gate valve valve flanged valve handwheel hand wheel pipe valve water valve industrial valve plumbing os&y rising stem';
 TAGS.mooringbollard ='mooring bollard bollard bitt double bitt quay dock harbour pier cast iron mooring post mooring rope rope boat ship';
 TAGS.shipbell ='ship bell ships bell brass bell nautical bell boat bell bell rope bracket maritime harbour bell';
