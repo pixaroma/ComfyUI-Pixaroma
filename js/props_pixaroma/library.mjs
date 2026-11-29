@@ -14890,8 +14890,10 @@ function washboardMesh(P) {
     for (const y of [0.1, 0.2]) prof.push(V2(R(y - 0.006), y - 0.006), V2(R(y) + 0.0025, y), V2(R(y + 0.006), y + 0.006));
     prof.push(V2(R(Hb - 0.008), Hb - 0.008), V2(rt + 0.004, Hb - 0.004), V2(rt + 0.002, Hb), V2(rt - 0.002, Hb), V2(R(Hb - 0.008) - 0.002, Hb - 0.008), V2(R(0.004) - 0.002, 0.004), V2(0.0005, 0.004));
     parts.cap.push(new THREE.LatheGeometry(prof, 56));
-    // the loop handles, their ends in ear lugs on the wall
-    const yh = 0.26; for (const s of [-1, 1]) parts.foot.push(sfBox(0.012, 0.03, 0.09, s * (R(yh) + 0.005), yh - 0.015, 0, 'foot', 0.002).geometry, new THREE.TorusGeometry(0.035, 0.004, 6, 14, Math.PI).rotateX(Math.PI / 2).rotateY(s * Math.PI / 2).translate(s * (R(yh) + 0.005), yh, 0));
+    // the loop handles, their ends in ear lugs on the wall; a FLAT lug on a round wall that flares as it rises meets it only
+    // in its upper middle, so it is set 5 mm into the wall's radius at its middle: 1 mm of air left at its bottom corners,
+    // 7 mm proud (r139: at R + 0.005 the bottom corners stood 5 mm off, wsb_lugs.mjs)
+    const yh = 0.26; for (const s of [-1, 1]) parts.foot.push(sfBox(0.012, 0.03, 0.09, s * (R(yh) + 0.001), yh - 0.015, 0, 'foot', 0.002).geometry, new THREE.TorusGeometry(0.035, 0.004, 6, 14, Math.PI).rotateX(Math.PI / 2).rotateY(s * Math.PI / 2).translate(s * (R(yh) + 0.001), yh, 0));
     if (P.water !== 'none') {   // soapy water 0.5 mm in from the wall and into the floor, suds half sunk in it, a bar of soap
       const yw = 0.2; parts.liquid.push(new THREE.LatheGeometry([V2(0.0005, 0.0035), V2(R(0.0035) - 0.0025, 0.0035), V2(R(yw) - 0.0025, yw), V2(0.0005, yw)], 56));
       const r = rng(77); for (let k = 0; k < 18; k++) { const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 0.24, br = 0.012 + r() * 0.014; parts.liquid.push(new THREE.SphereGeometry(br, 12, 8).translate(d * Math.cos(a), yw + br * 0.25, d * Math.sin(a))); }
