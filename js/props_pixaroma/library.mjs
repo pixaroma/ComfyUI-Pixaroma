@@ -20908,7 +20908,11 @@ function turntableDisplayMesh(P) {
   add(tagMesh(lbRev([[0.0002, 0], [R * 0.96 - 0.005, 0], [R * 0.96, 0.005], [R * 0.96, H - 0.012], [0.0002, H - 0.012]], COL.cap, null, 96).geometry, 'cap'));
   add(tagMesh(lbRev([[0.0002, H - 0.0115], [R - 0.003, H - 0.0115], [R, H - 0.008], [R, H - 0.002], [R - 0.003, H], [0.0002, H]], COL.glass, null, 96).geometry, 'glass'));
   add(arBox(0.014, 0.008, 0.006, 0, 0, H * 0.35, R * 0.96, 'label'));
-  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([stV(-R * 0.96, 0.012, 0), stV(-R * 0.96 - 0.04, 0.0025, 0.01), stV(-R - 0.15, 0.0025, 0.08), stV(-R - 0.3, 0.0025, 0.05)]), 40, 0.0025, 8, false), 'foot'));
+  // the cable: a CatmullRom through floor points dips BETWEEN them (1.6 mm here, which lifted the base off the floor,
+  // tip_audit.mjs 11-29): sampled, clamped to lie on the floor, rebuilt
+  const cab = new THREE.CatmullRomCurve3([stV(-R * 0.96, 0.012, 0), stV(-R * 0.96 - 0.04, 0.0025, 0.01), stV(-R - 0.15, 0.0025, 0.08), stV(-R - 0.3, 0.0025, 0.05)]).getSpacedPoints(80);
+  for (const p of cab) p.y = Math.max(p.y, 0.0025);
+  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cab), 80, 0.0025, 8, false), 'foot'));
   return centreGroup(new THREE.Group().add(g));
 }
 /* ======================= APPLIANCES 2 (11-28, metres; sizes in refs_group3.md 17-20) ======================= */
