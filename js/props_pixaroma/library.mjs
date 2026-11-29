@@ -13523,13 +13523,14 @@ function banjoMesh(P) {
   for (let n = 1; n <= nf; n++) { const x = xn - sc * (1 - Math.pow(2, -n / 12)); parts.cap.push(sfBox(0.0018, 0.0013, wd((x - x0) / L) - 0.002, x, yN - 0.0002, 0, 'cap', 0.0004).geometry); }   // frets
   parts.foot.push(sfBox(0.004, 0.0035, wd(1), xn, yN - 0.0005, 0, 'foot', 0.0006).geometry);   // the nut
   // the headstock, tilted back 0.12 about the nut, its tuner posts on top and buttons out the sides
-  const tilt = gq => gq.rotateZ(-0.12).translate(xn + 0.002, yN, 0), posts = [];
+  // pivoting AT the neck's end (2 mm past it left a wedge slit under the nut, r123)
+  const tilt = gq => gq.rotateZ(-0.12).translate(xn, yN, 0), posts = [];
   parts.label.push(tilt(sfBox(0.17, 0.016, 0.072, 0.085, -0.016, 0, 'label', 0.004).geometry));
   const nt = five ? 4 : 4;
   for (let k = 0; k < nt; k++) { const lx = k < 2 ? 0.05 + 0.06 * k : 0.05 + 0.06 * (k - 2), s = k < 2 ? -1 : 1;
     parts.cap.push(tilt(new THREE.CylinderGeometry(0.003, 0.003, 0.01, 10).translate(lx, 0.004, s * 0.02)));   // the post the string winds on
     parts.cap.push(tilt(new THREE.CylinderGeometry(0.003, 0.003, 0.03, 10).rotateX(Math.PI / 2).translate(lx, -0.008, s * 0.045)), tilt(sfBox(0.012, 0.006, 0.014, lx, -0.011, s * 0.064, 'cap', 0.002).geometry));
-    posts.push(V(lx, 0.008, s * 0.02).applyAxisAngle(V(0, 0, 1), -0.12).add(V(xn + 0.002, yN, 0))); }
+    posts.push(V(lx, 0.008, s * 0.02).applyAxisAngle(V(0, 0, 1), -0.12).add(V(xn, yN, 0))); }
   // the tailpiece over the head from the hoop, the bridge, the strings
   parts.cap.push(sfBox(0.08, 0.0035, 0.036, -0.108, 0.1095, 0, 'cap', 0.001).geometry);
   const yBr = 0.106 + 0.0127; parts.liquid.push(sfBox(0.003, 0.0132, 0.075, xb, 0.1055, 0, 'liquid', 0.0006).geometry);
