@@ -5663,8 +5663,13 @@ function swordNewMesh(P) {
     pts.push(new THREE.Vector2(0.034, 0.002));
     add(tagMesh(new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: 0.018, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.002, bevelSegments: 2, curveSegments: 4 }).translate(0, yE - 0.011, -0.009), 'cap')); }
   if (P.pose === 'stuck') { g.rotation.z = Math.PI; return centreGroup(new THREE.Group().add(g)); }
-  if (P.pose === 'lying') { // lying on its flat: the floor is at the hilt's widest point (local +z), so tilt the point down to it
-    const b = new THREE.Box3().setFromObject(g, true); g.rotation.x = Math.asin(Math.min(0.3, Math.max(0, b.max.z - 0.0005) / BL));
+  if (P.pose === 'lying') { // lying on its flat (the floor = local +z): tilt the point down until the point AND the hilt touch, the
+    // exact tangent from the point's row to the hilt (tan = (z - z_tip) / (BL - y), the steepest); a box from the hilt's widest z
+    // forgot that the tilt lifts a hilt point by |y| sin and left every hilt 2-9 mm up, resting on its point (review, 11-29)
+    g.updateMatrixWorld(true); const q = new THREE.Vector3(), bp = g.children[0].geometry.attributes.position; let zt = 0, tq = 0;
+    for (let i = 0; i < bp.count; i++) if (bp.getY(i) > BL - 1e-6) zt = Math.max(zt, bp.getZ(i));
+    g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { q.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (q.y < BL - 1e-6) tq = Math.max(tq, (q.z - zt) / (BL - q.y)); } });
+    g.rotation.x = Math.atan(Math.min(0.3, tq));
     const w = new THREE.Group().add(g); w.rotation.set(Math.PI / 2, 0, Math.PI / 2); return centreGroup(new THREE.Group().add(w)); }
   return centreGroup(new THREE.Group().add(g));
 }
