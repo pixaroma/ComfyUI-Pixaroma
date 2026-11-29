@@ -14052,6 +14052,26 @@ function retortStandMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// TRAFFIC CONE (REAL size, a 70 cm (28 in) cone on a 355 mm square rubber base with a 6 in and a 4 in reflective band,
+// or a 45 cm one on a 280 mm base with one band; a collar round the cone's foot; one cone or three nested (each base
+// 85 / 70 mm above the one below, the lower cones inside the upper one))
+const TCN_ZONES = 'Zones colours: red = the cone, yellow = the reflective bands, green = the base.';
+const TCN_DEF = { size: 'tall', stack: 1 };
+const TCN_PRESETS = [['Traffic cone', {}], ['Short traffic cone', { size: 'short' }], ['Stack of three cones', { stack: 3 }]];
+const TCN_TABS = [{ id: 'shape', name: 'Traffic cone', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['tall', '70 cm, two bands'], ['short', '45 cm, one band']] }, { k: 'stack', l: 'Cones', type: 'choice', opts: [[1, 'One'], [3, 'Stack of three']] }] }];
+const trafficConeWords = P => `${P.stack === 3 ? 'A stack of three' : 'A'} ${P.size === 'short' ? '45 cm' : '70 cm'} orange traffic cone${P.stack === 3 ? 's nested on top of each other' : ''} on a square rubber base, with ${P.size === 'short' ? 'a white reflective band' : 'two white reflective bands'} round the cone.`;
+function trafficConeMesh(P) {
+  const parts = { cap: [], label: [], foot: [] }, tall = P.size !== 'short', B = tall ? 0.355 : 0.28, t = tall ? 0.03 : 0.025, R0 = tall ? 0.135 : 0.11, R1 = tall ? 0.025 : 0.022, Hc = tall ? 0.70 : 0.45;
+  const r = y => R0 + (R1 - R0) * (y - t) / (Hc - t), bands = tall ? [[0.30, 0.40], [0.47, 0.62]] : [[0.25, 0.35]], n = P.stack === 3 ? 3 : 1, step = tall ? 0.085 : 0.07;
+  const lathe = (pts, dy) => new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), 40).translate(0, dy, 0);   // 40 sides for all, so a band's facets lie over the cone's
+  for (let k = 0; k < n; k++) { const dy = k * step;
+    parts.foot.push(sfBox(B, t, B, 0, dy, 0, 'foot', 0.012).geometry, new THREE.CylinderGeometry(R0 + 0.012, R0 + 0.02, 0.012, 40).translate(0, dy + t + 0.005, 0));   // the base and the collar 1 mm into it
+    parts.cap.push(lathe([[0, t - 0.002], [R0, t - 0.002], [R1, Hc], [R1 + 0.003, Hc], [R1 + 0.003, Hc + 0.005], [0, Hc + 0.005]], dy));   // the cone, 2 mm into its base, a lip at the top
+    for (const [y1, y2] of bands) parts.label.push(lathe([[r(y1) - 0.001, y1], [r(y1) + 0.0006, y1], [r(y2) + 0.0006, y2], [r(y2) - 0.001, y2], [r(y1) - 0.001, y1]], dy));   // a band from 1 mm in to 0.6 mm out
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27069,6 +27089,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  trafficcone: mkShape('traffic cone', TCN_DEF, TCN_PRESETS, TCN_TABS, trafficConeMesh, meshExtent(trafficConeMesh), trafficConeWords, () => false, TCN_ZONES),
   retortstand: mkShape('retort stand', RTS_DEF, RTS_PRESETS, RTS_TABS, retortStandMesh, meshExtent(retortStandMesh), retortStandWords, () => false, RTS_ZONES),
   fireaxe: Object.assign(mkShape('fire axe', FAX_DEF, FAX_PRESETS, FAX_TABS, fireAxeMesh, meshExtent(fireAxeMesh), fireAxeWords, () => false, FAX_ZONES), { view: [-25, 50] }),   // lying flat: the head reads from above
   punchingbag: mkShape('punching bag', PBG_DEF, PBG_PRESETS, PBG_TABS, punchingBagMesh, meshExtent(punchingBagMesh), punchingBagWords, () => false, PBG_ZONES),
@@ -27750,6 +27771,7 @@ TAGS.monkeybars = 'monkey bars horizontal ladder playground climbing frame jungl
 TAGS.punchingbag = 'punching bag heavy bag boxing bag bag stand boxing kickboxing gym training martial arts chains';
 TAGS.fireaxe = 'fire axe firefighter axe pick head axe hatchet emergency fireman tool blade rescue';
 TAGS.retortstand = 'retort stand lab stand ring stand clamp boss head burette titration round bottom flask conical flask chemistry laboratory';
+TAGS.trafficcone = 'traffic cone road cone safety cone pylon witch hat orange cone construction roadworks reflective band stack';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -27901,8 +27923,8 @@ const CATS = [
     ['swingset', 'Swing set', 'live'], ['slide', 'Slide', 'live'], ['seesaw', 'Seesaw', 'live'], ['sandbox', 'Sandbox', 'live'], ['springrider', 'Spring rider', 'live'], ['spinner', 'Roundabout', 'live'], ['monkeybars', 'Monkey bars', 'live']] },
   { id: 'beach', grp: 'story', name: 'Beach', note: 'A beach parasol in the sand, a striped deck chair, a surfboard, a sandcastle with a bucket and spade, and a lifeguard chair.', props: [
     ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live'], ['coral', 'Coral', 'live'], ['crab', 'Crab', 'live'], ['lobster', 'Lobster', 'live'], ['driftwood', 'Driftwood', 'live'], ['whale', 'Whale', 'live'], ['shark', 'Shark', 'live'], ['jellyfish', 'Jellyfish', 'live'], ['seahorse', 'Seahorse', 'live']] },
-  { id: 'site', grp: 'story', name: 'Construction', note: 'A cement mixer, a mobile scaffold tower, a pallet of bricks, a concrete road barrier, a striped road barricade and a hard hat.', props: [
-    ['mixer', 'Cement mixer', 'live'], ['scaffold', 'Scaffold tower', 'live'], ['brickpallet', 'Pallet of bricks', 'live'], ['barrier', 'Concrete barrier', 'live'], ['barricade', 'Road barricade', 'live'], ['hardhat', 'Hard hat', 'live']] },
+  { id: 'site', grp: 'story', name: 'Construction', note: 'A cement mixer, a mobile scaffold tower, a pallet of bricks, a concrete road barrier, a striped road barricade, a hard hat and traffic cones.', props: [
+    ['mixer', 'Cement mixer', 'live'], ['scaffold', 'Scaffold tower', 'live'], ['brickpallet', 'Pallet of bricks', 'live'], ['barrier', 'Concrete barrier', 'live'], ['barricade', 'Road barricade', 'live'], ['hardhat', 'Hard hat', 'live'], ['trafficcone', 'Traffic cone', 'live']] },
   { id: 'rail', grp: 'story', name: 'Railway', note: 'A steam locomotive, a section of track, a semaphore signal, a buffer stop, a platform barrow, a level crossing barrier and a pump handcar.', props: [
     ['loco', 'Steam locomotive', 'live'], ['track', 'Railway track', 'live'], ['semaphore', 'Semaphore signal', 'live'], ['bufferstop', 'Buffer stop', 'live'], ['platbarrow', 'Platform barrow', 'live'], ['crossbarrier', 'Crossing barrier', 'live'], ['handcar', 'Handcar', 'live']] },
   { id: 'cinema', grp: 'story', name: 'Film set', note: 'A clapperboard, a director\'s chair, a vintage film camera on a tripod, a fresnel spotlight, a box of popcorn, a 35 mm film reel and a director\'s megaphone.', props: [
