@@ -10852,10 +10852,16 @@ function iglooMesh(P) {
   add(tagMesh(new THREE.CylinderGeometry(2.4, 2.5, 0.06, 64).translate(0, 0.03, 0), 'foot'));   // the snow pad
   const arc = []; for (let i = 0; i <= 24; i++) { const a = Math.PI / 2 * i / 24; arc.push(new THREE.Vector2(Math.max(0.001, (R - 0.02) * Math.cos(a)), (R - 0.02) * Math.sin(a))); }
   add(tagMesh(new THREE.LatheGeometry([new THREE.Vector2(0.001, 0), ...arc], 64), 'label'));   // the inner dome, 2 cm under the blocks
-  const bl = [];
+  // every block is SOLID, 2.05 cm deep, so it sits ON the inner dome (0.5 mm into it): as bare patches of the sphere every
+  // block hung 2 cm over it with nothing under its edges (piece audit 11-29). u = the polar angle, v = the azimuth (three's
+  // sphere formula): du x dv points OUT, so chSheet thickens inward. The capstone is a solid lathe cap (a sheet pinches at
+  // the pole)
+  const bl = [], T = 0.0205, sp = (ph, th) => new THREE.Vector3(-R * Math.cos(ph) * Math.sin(th), R * Math.cos(th), R * Math.sin(ph) * Math.sin(th));
   for (let k = 0; k < K - 1; k++) { const t1 = Math.PI / 2 - (k + 1) * D, sm = Math.sin(t1 + D / 2), n = Math.max(6, Math.round(2 * Math.PI * R * sm / 0.6)), w = 2 * Math.PI / n, gt = gp / R, gf = gp / (R * sm), o = (k % 2) * w / 2;
-    for (let i = 0; i < n; i++) bl.push(new THREE.SphereGeometry(R, 5, 3, o + i * w + gf / 2, w - gf, t1 + gt / 2, D - gt)); }   // a course: polar angles t1 .. t1 + D, n blocks about 60 cm long
-  bl.push(new THREE.SphereGeometry(R, 24, 3, 0, 2 * Math.PI, 0, D - gp / R / 2));   // the capstone
+    for (let i = 0; i < n; i++) { const pa = o + i * w + gf / 2, ta = t1 + gt / 2; bl.push(chSheet((u, v) => sp(pa + v * (w - gf), ta + u * (D - gt)), 3, 5, T, 'cap').geometry); } }   // a course: polar angles t1 .. t1 + D, n blocks about 60 cm long
+  const tc = D - gp / R / 2, cp = []; for (let i = 0; i <= 6; i++) { const a = tc * i / 6; cp.push(new THREE.Vector2(Math.max(0.0001, (R - T) * Math.sin(a)), (R - T) * Math.cos(a))); }
+  for (let i = 6; i >= 0; i--) { const a = tc * i / 6; cp.push(new THREE.Vector2(Math.max(0.0001, R * Math.sin(a)), R * Math.cos(a))); }
+  bl.push(new THREE.LatheGeometry(cp, 24));   // the capstone: its inner face out to the rim, up its edge, its outer face back to the top (anticlockwise)
   add(tagMesh(tcMerge(bl), 'cap'));
   const arch = new THREE.Shape(); arch.absarc(0, 0, 0.55, 0, Math.PI, false); arch.absarc(0, 0, 0.4, Math.PI, 0, true);
   add(tagMesh(new THREE.ExtrudeGeometry(arch, { depth: 1.0, bevelEnabled: false, curveSegments: 24 }).translate(0, 0, 1.15), 'cap'));   // the tunnel (z 1.15 .. 2.15), its back end inside the dome
