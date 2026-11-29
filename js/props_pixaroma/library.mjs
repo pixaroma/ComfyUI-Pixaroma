@@ -28357,17 +28357,21 @@ const pretzWords = () => 'A soft baked pretzel lying flat: a twisted knot of glo
 let PRETZ_GEO = null;
 function pretzGeo() {
   if (PRETZ_GEO) return PRETZ_GEO;
-  const r = 0.0075, P0 = [[0.028, -0.03], [0.012, -0.012], [0, 0.002, 1], [-0.015, 0.02], [-0.035, 0.032], [-0.05, 0.012], [-0.047, -0.02], [-0.025, -0.044], [0, -0.049], [0.025, -0.044], [0.047, -0.02], [0.05, 0.012], [0.035, 0.032], [0.015, 0.02], [0, 0.002], [-0.012, -0.012], [-0.028, -0.03]];
-  const pts = new THREE.CatmullRomCurve3(P0.map(q => new THREE.Vector3(q[0], q[2] ? r + 0.0075 : r, q[1]))).getSpacedPoints(90);
-  const R = pts.map((q, i) => [q.x, q.y, q.z, r * (0.8 + 0.2 * Math.min(1, i / 6, (90 - i) / 6))]);
+  // r? (11-29): the real knot (it was a loop with an X in the middle and the ends loose inside: a squiggle): the thick
+  // belly at the front (+z, 2.2 cm), thinner arms up both sides into two upper loops, the arms crossing HIGH (one rides
+  // over the other) so the inside makes the three holes and the heart-shaped dip on top, the ends pressed ON the belly.
+  // Key points [x, z, radius, raise]: the centre sits at 0.85 x radius (a flattened bottom) + raise
+  const K = [[0.024, 0.054, 0.0044, 0.0148], [0.02, 0.043, 0.0052, 0.0115], [0.015, 0.033, 0.0058, 0.005], [0.007, 0.013, 0.006, 0.003], [0, -0.004, 0.0062, 0.009], [-0.01, -0.022, 0.0063, 0.0035], [-0.022, -0.036, 0.0066, 0], [-0.04, -0.044, 0.007, 0], [-0.055, -0.028, 0.0076, 0], [-0.059, -0.004, 0.0085, 0], [-0.053, 0.022, 0.0095, 0], [-0.034, 0.043, 0.0105, 0], [0, 0.053, 0.011, 0], [0.034, 0.043, 0.0105, 0], [0.053, 0.022, 0.0095, 0], [0.059, -0.004, 0.0085, 0], [0.055, -0.028, 0.0076, 0], [0.04, -0.044, 0.007, 0], [0.022, -0.036, 0.0066, 0], [0.01, -0.022, 0.0063, 0], [0, -0.004, 0.0062, 0], [-0.007, 0.013, 0.006, 0.003], [-0.015, 0.033, 0.0058, 0.005], [-0.02, 0.043, 0.0052, 0.0115], [-0.024, 0.054, 0.0044, 0.0148]];
+  const N = 120, c = new THREE.CatmullRomCurve3(K.map(q => new THREE.Vector3(q[0], 0.85 * q[2] + q[3], q[1]))), cr = new THREE.CatmullRomCurve3(K.map(q => new THREE.Vector3(q[2], 0, 0)));
+  const R = c.getSpacedPoints(N).map((q, i) => [q.x, q.y, q.z, cr.getPoint(c.getUtoTmapping(i / N)).x]);
   const f = (x, y, z) => { let d = 1; for (let i = 1; i < R.length; i++) { const a = R[i - 1]; if (Math.abs(x - a[0]) > 0.02 || Math.abs(z - a[2]) > 0.02) continue; d = Math.min(d, sdRConeF(x, y, z, a, R[i], a[3], R[i][3])); } return sdMax(d, -y, 0.0008); };
-  const body = sdNets(f, [-0.062, -0.003, -0.06], [0.062, 0.026, 0.06], 0.0013), p = body.attributes.position, col = new Float32Array(p.count * 3);   // 1.1 mm took ~145 ms
+  const body = sdNets(f, [-0.071, -0.003, -0.056], [0.071, 0.027, 0.068], 0.0013), p = body.attributes.position, col = new Float32Array(p.count * 3);   // 1.1 mm took ~145 ms
   for (let i = 0; i < p.count; i++) col.set([COL.glass.r, COL.glass.g, COL.glass.b], i * 3);
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
   // r75: each grain moved ACROSS the rope only (an offset along it does not lower the tube's surface, and the sphere
   // formula sank those grains: 25 of 44 hid), 0.1 mm into the dough; where the rope climbs over the crossing its top is
   // higher by 1 / cos(slope) (3 grains there still hid)
-  const salt = tcMerge(Array.from({ length: 44 }, (_, k) => { const i = (k * 37) % 88 + 1, q = R[i], tx = R[i + 1][0] - R[i - 1][0], tz = R[i + 1][2] - R[i - 1][2], tl = Math.hypot(tx, tz), sl = Math.hypot(tl, R[i + 1][1] - R[i - 1][1]) / tl, o = 0.0025 * Math.sin(k * 12.9898);
+  const salt = tcMerge(Array.from({ length: 52 }, (_, k) => { const i = (k * 53) % (N - 1) + 1, q = R[i], tx = R[i + 1][0] - R[i - 1][0], tz = R[i + 1][2] - R[i - 1][2], tl = Math.hypot(tx, tz), sl = Math.hypot(tl, R[i + 1][1] - R[i - 1][1]) / tl, o = 0.0025 * Math.sin(k * 12.9898);
     return new THREE.BoxGeometry(0.0018, 0.0014, 0.0018).rotateY(k).translate(q[0] - tz / tl * o, q[1] + Math.sqrt(Math.max(0, q[3] * q[3] - o * o)) * sl - 0.0001, q[2] + tx / tl * o); }));
   return (PRETZ_GEO = { body, salt });
 }
