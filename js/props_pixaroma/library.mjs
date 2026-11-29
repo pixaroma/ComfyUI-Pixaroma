@@ -14564,8 +14564,9 @@ function stocksMesh(P) {
   for (const s of [-1, 1]) parts.cap.push(sfBox(0.12, H, 0.12, s * xp, 0.119, 0, 'cap', 0.005).geometry);   // the posts, 1 mm into the sill
   parts.cap.push(sfBox(2 * xp + 0.2, 0.08, 0.18, 0, 0.119 + H - 0.001, 0, 'cap', 0.006).geometry);   // the cap plank
   if (pil) { parts.cap.push(sfBox(2 * hx + 0.02, 0.08, 0.08, 0, yb - 0.075, 0, 'cap', 0.004).geometry);   // the cross rail under the boards, 10 mm into the posts
-    // a brace each side of each post, from the sill up to the post's face (ends run 20 mm on into both so the slanted square ends hide)
-    for (const s of [-1, 1]) for (const sz of [-1, 1]) { const a = new THREE.Vector3(s * xp, 0.1, sz * 0.4), c = new THREE.Vector3(s * xp, 0.62, sz * 0.06), u = c.clone().sub(a).normalize(), a2 = a.clone().addScaledVector(u, -0.02), c2 = c.clone().addScaledVector(u, 0.02);
+    // a brace each side of each post, from the foot up to the post's face; the slanted square ends run on into both (the top
+    // one 70 mm: at 20 mm its end face's far corners stood 22.5 mm proud of the post, pillory_braces.mjs)
+    for (const s of [-1, 1]) for (const sz of [-1, 1]) { const a = new THREE.Vector3(s * xp, 0.1, sz * 0.4), c = new THREE.Vector3(s * xp, 0.62, sz * 0.06), u = c.clone().sub(a).normalize(), a2 = a.clone().addScaledVector(u, -0.02), c2 = c.clone().addScaledVector(u, 0.07);
       parts.foot.push(new THREE.BoxGeometry(0.08, a2.distanceTo(c2), 0.08).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), u)).translate((a2.x + c2.x) / 2, (a2.y + c2.y) / 2, (a2.z + c2.z) / 2)); }
     for (const s of [-1, 1]) parts.cap.push(sfBox(0.14, 0.12, 0.98, s * xp, 0, 0, 'cap', 0.006).geometry);   // feet under the braces, crossing the sill
   } else { // the bench behind: a plank seat on two trestle legs
