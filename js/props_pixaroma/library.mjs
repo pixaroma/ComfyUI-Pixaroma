@@ -5062,7 +5062,10 @@ const SFCR_ZONES = 'Zones colours: red = the crate body, yellow = the bumper ban
 const SFCR_DEF = { size: 'std', handles: 'yes', stack: 'no' };
 const SFCR_PRESETS = [['Cargo crate', {}], ['Long cargo crate', { size: 'long' }], ['Small supply case', { size: 'small' }], ['Two stacked crates', { stack: 'yes' }]];
 const SFCR_TABS = [{ id: 'shape', name: 'Cargo crate', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['std', '70 cm'], ['long', '110 cm'], ['small', '45 cm']] }, { k: 'handles', l: 'Handles', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'stack', l: 'A small one on top', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
-const scifiCrateWords = P => `A sci-fi cargo crate with chamfered corners: bumper bands round the bottom and the top, a lid seam, protective strips on the corners, raised panel frames on the sides with a light strip and a label plate${P.handles === 'yes' ? ', a handle on each end' : ''}${P.stack === 'yes' ? ', a smaller crate stacked on top at an angle' : ''}.`;
+const scifiCrateWords = P => `A sci-fi cargo crate with chamfered corners: bumper bands round the bottom and the top, a lid seam, protective strips on the corners, raised panel frames on the sides with a light strip and a label plate${P.handles === 'yes' ? ', a handle on each end' : ''}${P.stack === 'yes' && P.size !== 'small' ? ', a smaller crate stacked on top at an angle' : ''}.`;
+// the 45 cm case is the smallest crate the panels, label and handles fit on, so nothing is stacked on it (review: a 30 cm
+// top crate came out with no label, a slit for a panel and handle mounts hanging off its corners)
+const scifiCrateOff = (k, P) => k === 'stack' && P.size === 'small';
 function sfcrOutline(L, D, c) { const a = L / 2, b = D / 2; return [[a - c, -b], [a, -b + c], [a, b - c], [a - c, b], [-a + c, b], [-a, b - c], [-a, -b + c], [-a + c, -b]]; }
 function sfcrBuild(L, D, H, handles) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, c = Math.min(0.06, D * 0.14), ly = H * 0.68;
@@ -5090,7 +5093,7 @@ function sfcrBuild(L, D, H, handles) {
 }
 function scifiCrateMesh(P) {
   const [L, D, H] = { long: [1.1, 0.45, 0.45], small: [0.45, 0.32, 0.32] }[P.size] || [0.7, 0.45, 0.45], g = sfcrBuild(L, D, H, P.handles === 'yes');
-  if (P.stack === 'yes') { const [l2, d2, h2] = P.size === 'small' ? [0.3, 0.22, 0.22] : [0.45, 0.32, 0.32], t = sfcrBuild(l2, d2, h2, P.handles === 'yes');
+  if (P.stack === 'yes' && P.size !== 'small') { const t = sfcrBuild(0.45, 0.32, 0.32, P.handles === 'yes');
     t.rotation.y = 0.35; t.position.set(0.03 * L, H + 0.002, -0.01); g.add(t); }
   return centreGroup(g);
 }
@@ -29615,7 +29618,7 @@ const PROPS = {
   runestone: mkShape('rune stone', RUNST_DEF, RUNST_PRESETS, RUNST_TABS, runestoneMesh, meshExtent(runestoneMesh), runestoneWords, () => false, RUNST_ZONES),
   spacehelmet: mkShape('space helmet', SHLM_DEF, SHLM_PRESETS, SHLM_TABS, spaceHelmetMesh, meshExtent(spaceHelmetMesh), spaceHelmetWords, () => false, SHLM_ZONES),
   energycell: mkShape('energy cell', ECL_DEF, ECL_PRESETS, ECL_TABS, energyCellMesh, meshExtent(energyCellMesh), energyCellWords, () => false, ECL_ZONES),
-  scificrate: mkShape('sci-fi cargo crate', SFCR_DEF, SFCR_PRESETS, SFCR_TABS, scifiCrateMesh, meshExtent(scifiCrateMesh), scifiCrateWords, () => false, SFCR_ZONES),
+  scificrate: mkShape('sci-fi cargo crate', SFCR_DEF, SFCR_PRESETS, SFCR_TABS, scifiCrateMesh, meshExtent(scifiCrateMesh), scifiCrateWords, scifiCrateOff, SFCR_ZONES),
 };
 for (const id of ['leaf', 'monstera', 'tropical']) PROPS[id].view = [30, 50];   // [azimuth, elevation]: leaves lie flat, look from higher up
 // SEARCH TAGS (11-27): other words people type for a prop; the library window searches them with the name and noun.
