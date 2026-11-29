@@ -12704,7 +12704,11 @@ function battleRopeMesh(P) {
   const parts = { glass: [], cap: [], label: [], foot: [] }, V3 = (x, y, z) => new THREE.Vector3(x, y, z), R = 0.0205, L = P.len / 2, rp = 0.025, ru = rp + R, w2 = P.spread / 2;
   // the centreline: end A in from x L at +z, a half turn round the post, back out to end B at -z; it rides up onto the
   // 12 mm plate near the post, waves die out toward the anchor
-  const yAt = (x, z) => R + 0.012 * (1 - sstep(0.1, 0.2, Math.hypot(x, z))), side = (x, s, ph) => s * (ru + (w2 - ru) * Math.pow(x / L, 0.8) + 0.07 * Math.min(1, x / 1) * Math.sin(2 * Math.PI * x / 1.2 + ph));
+  const yAt = (x, z) => R + 0.012 * (1 - sstep(0.1, 0.2, Math.hypot(x, z))), side = (x, s, ph) => {
+    // the waves are capped by the room between the halves: 1.3 rad apart they swing 2 cos 0.65 = 1.592 x the height
+    // toward each other, so the centres stay 46 mm apart (r114: at 15 m / 0.25 apart they ran 12 mm into each other)
+    const base = ru + (w2 - ru) * Math.pow(x / L, 0.8), amp = Math.min(0.07 * Math.min(1, x), Math.max(0, (2 * base - 0.046) / 1.592));
+    return s * (base + amp * Math.sin(2 * Math.PI * x / 1.2 + ph)); };
   const pts = [];
   for (let x = L; x > 0; x -= 0.05) { const z = side(x, 1, 0); pts.push(V3(x, yAt(x, z), z)); }
   for (let k = 0; k <= 12; k++) { const a = Math.PI / 2 + Math.PI * k / 12, x = ru * Math.cos(a), z = ru * Math.sin(a); pts.push(V3(x, yAt(x, z), z)); }
