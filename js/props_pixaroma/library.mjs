@@ -5565,23 +5565,183 @@ function shieldMesh(P) {
 }
 const SW_DEF = { kind: 'arming', blade: 0.78, width: 0.05, guard: 0.2, fuller: 'yes', curve: 0.018, pose: 'lying' };
 const SW_PRESETS = [['Knight\'s sword, lying', {}], ['Sword stuck point down', { pose: 'stuck' }], ['Long sword', { blade: 0.95, guard: 0.24, width: 0.052 }], ['Short sword', { blade: 0.55, width: 0.055, guard: 0.16 }],
-  ['Katana, lying', { kind: 'katana', blade: 0.7, width: 0.031 }], ['Katana, standing', { kind: 'katana', blade: 0.7, width: 0.031, pose: 'stuck' }]];
-const SW_TABS = [{ id: 'shape', name: 'Sword', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['arming', 'Straight sword'], ['katana', 'Katana (curved)']] },
+  ['Katana, lying', { kind: 'katana', blade: 0.7, width: 0.031 }], ['Katana, standing', { kind: 'katana', blade: 0.7, width: 0.031, pose: 'stuck' }],
+  ['Viking sword', { kind: 'viking', blade: 0.75, width: 0.056, guard: 0.115 }], ['Claymore', { kind: 'claymore', blade: 1.05, width: 0.05, guard: 0.32 }],
+  ['Rapier', { kind: 'rapier', blade: 1.0, width: 0.024, guard: 0.24, fuller: 'no' }], ['Scimitar', { kind: 'scimitar', blade: 0.78, width: 0.04, guard: 0.12, curve: 0.075, fuller: 'no' }],
+  ['Gladius', { kind: 'gladius', blade: 0.5, width: 0.056, guard: 0.09, fuller: 'no' }]];
+const SW_TABS = [{ id: 'shape', name: 'Sword', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['arming', 'Straight sword'], ['katana', 'Katana (curved)'], ['viking', 'Viking sword'], ['claymore', 'Claymore (two hands)'], ['rapier', 'Rapier (cup hilt)'], ['scimitar', 'Scimitar (curved)'], ['gladius', 'Gladius (Roman)']] },
   srow('blade', 'Blade length', 0.3, 1.2, 0.01), srow('width', 'Blade width', 0.02, 0.08, 0.001), srow('guard', 'Cross-guard width', 0.08, 0.32, 0.005),
-  { k: 'fuller', l: 'Groove (fuller)', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, srow('curve', 'Curve', 0, 0.04, 0.001), { k: 'pose', l: 'Pose', type: 'choice', opts: [['lying', 'Lying on its side'], ['stuck', 'Point down (stuck in)']] }] }];
-const swordOff = (k, P) => (P.kind === 'katana' && ['guard', 'fuller'].includes(k)) || (P.kind !== 'katana' && k === 'curve');
+  { k: 'fuller', l: 'Groove (fuller)', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, srow('curve', 'Curve', 0, 0.1, 0.001), { k: 'pose', l: 'Pose', type: 'choice', opts: [['lying', 'Lying on its side'], ['stuck', 'Point down (stuck in)']] }] }];
+// the guard row is off on the katana; the groove only on the lens-section blades; the curve only on the curved ones
+const swordOff = (k, P) => (k === 'guard' && P.kind === 'katana') || (k === 'fuller' && !['arming', 'viking', 'claymore'].includes(P.kind)) || (k === 'curve' && !['katana', 'scimitar'].includes(P.kind));
 const swordWords = P => P.kind === 'katana' ? `A katana with a gently curved single-edged blade, a round guard and a long wrapped handle${P.pose === 'stuck' ? ', standing point down' : ', lying on its side'}.`
+  : SWK_WORDS[P.kind] ? `${SWK_WORDS[P.kind]}${P.fuller === 'yes' && ['viking', 'claymore'].includes(P.kind) ? ', a groove down the blade' : ''}${P.pose === 'stuck' ? ', stuck point down' : ', lying on its side'}.`
   : `A straight double-edged steel sword${P.fuller === 'yes' ? ' with a groove down the blade' : ''}, a cross-guard, a leather grip and a round pommel${P.pose === 'stuck' ? ', stuck point down' : ', lying on its side'}.`;
 const SH_DEF = { kind: 'round', size: 0.85, emblem: 'cross', pose: 'standing' };
 const SH_PRESETS = [['Round shield', {}], ['Round shield, lying', { pose: 'lying' }], ['Heater shield, cross', { kind: 'heater', size: 0.8 }], ['Heater shield, chevron', { kind: 'heater', size: 0.8, emblem: 'chevron' }],
-  ['Kite shield', { kind: 'kite', size: 0.85, emblem: 'stripe' }], ['Plain heater shield', { kind: 'heater', size: 0.8, emblem: 'none' }]];
-const SH_TABS = [{ id: 'shape', name: 'Shield', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['round', 'Round with a boss'], ['heater', 'Heater (flat top)'], ['kite', 'Kite (tall)']] },
-  srow('size', 'Size', 0.4, 1.2, 0.01), { k: 'emblem', l: 'Emblem', type: 'choice', opts: [['none', 'None'], ['cross', 'Cross'], ['chevron', 'Chevron'], ['stripe', 'Stripe']] },
+  ['Kite shield', { kind: 'kite', size: 0.85, emblem: 'stripe' }], ['Plain heater shield', { kind: 'heater', size: 0.8, emblem: 'none' }],
+  ['Buckler', { kind: 'buckler', size: 0.34 }], ['Hoplite shield', { kind: 'aspis', size: 0.9, emblem: 'chevron' }], ['Roman scutum', { kind: 'scutum', size: 1 }], ['Roman scutum, lying', { kind: 'scutum', size: 1, pose: 'lying' }]];
+const SH_TABS = [{ id: 'shape', name: 'Shield', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['round', 'Round with a boss'], ['heater', 'Heater (flat top)'], ['kite', 'Kite (tall)'], ['buckler', 'Buckler (small steel)'], ['aspis', 'Hoplite (Greek)'], ['scutum', 'Scutum (Roman)']] },
+  srow('size', 'Size', 0.25, 1.2, 0.01), { k: 'emblem', l: 'Emblem', type: 'choice', opts: [['none', 'None'], ['cross', 'Cross'], ['chevron', 'Chevron'], ['stripe', 'Stripe']] },
   { k: 'pose', l: 'Pose', type: 'choice', opts: [['standing', 'Standing up'], ['lying', 'Lying face up']] }] }];
-const shieldOff = (k, P) => P.kind === 'round' && k === 'emblem';
-const shieldWords = P => P.kind === 'round' ? `A round wooden plank shield with an iron boss in the middle and a rim${P.pose === 'lying' ? ', lying face up' : ', leaning back on a display stand'}.`
+const shieldOff = (k, P) => k === 'emblem' && !['heater', 'kite', 'aspis'].includes(P.kind);
+const shieldWords = P => P.kind === 'buckler' ? `A small round steel buckler with a deep domed boss, a ring of rivets and a rolled rim${P.pose === 'lying' ? ', lying face up' : ', leaning back on a display stand'}.`
+  : P.kind === 'aspis' ? `A Greek hoplite shield: a deep round bronze bowl${{ cross: ' with a raised cross', chevron: ' with a raised lambda', stripe: ' with a raised stripe' }[P.emblem] || ''} and a broad flat rim, an arm band and a hand grip on the back${P.pose === 'lying' ? ', lying face up' : ', leaning back on a display stand'}.`
+  : P.kind === 'scutum' ? `A Roman scutum: a tall curved rectangular shield with an edged rim, a vertical rib and a domed iron boss on a square plate${P.pose === 'lying' ? ', lying face up' : ', leaning back on a display stand'}.`
+  : P.kind === 'round' ? `A round wooden plank shield with an iron boss in the middle and a rim${P.pose === 'lying' ? ', lying face up' : ', leaning back on a display stand'}.`
   : `A ${P.kind === 'heater' ? 'heater' : 'tall kite'} shield${P.emblem !== 'none' ? ' painted with a ' + P.emblem : ''}, straps on the back${P.pose === 'lying' ? ', lying face up' : ', leaning back on a display stand'}.`;
 const WEAP_ZONES = 'Zones colours: blue = the shield face and the grips, red = the guard, pommel, rim and handle wrap, yellow = the blade, the boss and the emblem, green = the back straps, the shield stand and the katana collar, purple = the plank lines.';
+// MORE SWORDS + DAGGERS (11-29): the Viking sword, claymore, rapier, scimitar and gladius (new sword kinds) and the Dagger
+// prop (a medieval dagger, a rondel dagger, a tanto, an elven leaf dagger) from ONE builder; the knight's sword and the
+// katana keep their own code (swordMesh) so their presets cannot change. A blade grid (pkGrid, OUT with z = +sin) with a
+// width profile (taper, then a round or a straight point; the leaf bulges), a section (lens with a fuller, diamond, or
+// single-edged) and a curve; a hilt from parts. Lying, it tilts so the point touches the floor (a cup hilt holds the
+// blade 5 cm up). Sizes after museum pieces: Viking 90 cm (blade 75 x 5.6), claymore 140 cm (blade 105, grip 27), rapier
+// 115 cm (blade 100 x 2.4, a cup hilt), scimitar 92 cm (curve 7.5 cm), gladius 65 cm (blade 50 x 5.6, a long point),
+// medieval dagger 37 cm, rondel 40 cm, tanto 38 cm, leaf dagger 33 cm.
+const SWK = {
+  viking: { sec: 'lens', taper: 0.3, tip: 0.13, pt: 'round', guard: 'bar', gh: 0.02, gd: 0.032, grip: 0.095, gr: 0.0145, pom: 'lobed', fl: 0.8, plain: true },
+  claymore: { sec: 'lens', taper: 0.45, tip: 0.14, pt: 'round', guard: 'claymore', grip: 0.27, gr: 0.015, pom: 'ball', pr: 0.026, fl: 0.3 },
+  rapier: { sec: 'diamond', taper: 0.55, tip: 0.2, pt: 'round', guard: 'cup', grip: 0.1, gr: 0.0115, pom: 'egg', pr: 0.019, t0: 0.0045 },
+  scimitar: { sec: 'single', taper: -0.35, tip: 0.2, pt: 'round', guard: 'bar', gh: 0.014, gd: 0.02, grip: 0.115, gr: 0.0135, pom: 'cap', t0: 0.004, curved: true },
+  gladius: { sec: 'diamond', taper: 0.08, tip: 0.24, pt: 'line', guard: 'oval', grip: 0.085, gr: 0.0145, pom: 'ball', pr: 0.03, t0: 0.0045 },
+  dagger: { sec: 'diamond', taper: 0.55, tip: 0.2, pt: 'line', guard: 'bar', gh: 0.012, gd: 0.016, grip: 0.095, gr: 0.012, pom: 'wheel', pr: 0.017, t0: 0.004, w: 0.034, gw: 0.09 },
+  rondel: { sec: 'diamond', taper: 0.5, tip: 0.25, pt: 'line', guard: 'disc', grip: 0.1, gr: 0.012, pom: 'disc', t0: 0.0055, w: 0.022, gw: 0.06 },
+  tanto: { sec: 'single', taper: 0.12, tip: 0.12, pt: 'round', guard: 'tsuba', grip: 0.115, gr: 0.012, pom: 'kashira', t0: 0.005, w: 0.028, gw: 0.058, curve: 0.004, curved: true },
+  leaf: { sec: 'lens', taper: 0, tip: 0.18, pt: 'round', leaf: true, guard: 'bar', gh: 0.012, gd: 0.016, grip: 0.09, gr: 0.012, pom: 'egg', pr: 0.014, t0: 0.004, w: 0.036, gw: 0.075 },
+};
+function swordNewMesh(P) {
+  const K = SWK[P.kind] || SWK.viking, g = new THREE.Group(), add = m => { g.add(m); return m; }, BL = P.blade, W0 = P.width / 2, T0 = K.t0 || 0.0034, gw = P.guard, e = 1 - K.tip;
+  const cv = v => K.curved ? -P.curve * 4 * v * v : 0;
+  const wid = v => { const b = K.leaf ? W0 * (0.62 + 0.55 * Math.sin(Math.PI * 0.62 * Math.min(1, v / e))) : W0 * (1 - K.taper * Math.min(v, e));
+    if (v < e) return b; const f = (v - e) / K.tip; return b * (K.pt === 'line' ? 1 - f : Math.sqrt(Math.max(0, 1 - f * f))); };
+  add(tagMesh(pkGrid((u, v) => { const f = 2 * Math.PI * u, c = Math.cos(f), s = Math.sin(f), w = Math.max(0.0004, wid(v)), t = T0 * Math.max(0.15, 1 - 0.6 * v);
+    let z; if (K.sec === 'single') z = t * s * (c > 0 ? (1 - c) * 1.15 : 1);
+    else if (K.sec === 'diamond') z = Math.sign(s) * t * (1 - Math.abs(c));
+    else { z = t * s * (1 - Math.pow(Math.abs(c), 1.6) * 0.85); if (P.fuller === 'yes' && v < (K.fl || 0.68) && Math.abs(c) < 0.32) z *= 0.55 + 0.45 * Math.pow(Math.abs(c) / 0.32, 2); }
+    return chV(w * c + cv(v), v * BL, z); }, 48, 60), 'label'));
+  // the guard (the blade starts at y 0, the grip runs down from gy)
+  let gy = 0;
+  if (K.guard === 'bar') { const gh = K.gh; add(chBox(gw, gh, K.gd, Math.min(0.006, gh * 0.4), 0, -gh, 0, 'cap', 3)); if (!K.plain) for (const s of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(gh * 0.62, 14, 10).translate(s * gw / 2, -gh / 2, 0), 'cap')); gy = -gh; }
+  else if (K.guard === 'claymore') { add(chBox(0.05, 0.03, 0.03, 0.008, 0, -0.03, 0, 'cap', 3)); const L = gw / 2 - 0.02;
+    // two quillons angled toward the blade, each ending in a quatrefoil
+    for (const s of [-1, 1]) { const d = chV(s * Math.cos(0.6), Math.sin(0.6), 0), p = chV(s * 0.018, -0.015, 0), q = p.clone().add(d.clone().multiplyScalar(L));
+      add(tagMesh(lbAlong(new THREE.CylinderGeometry(0.0065, 0.009, L, 14, 8).translate(0, L / 2, 0), p, d), 'cap'));
+      for (const [ox, oy] of [[0.009, 0], [-0.009, 0], [0, 0.009], [0, -0.009], [0, 0]]) add(tagMesh(new THREE.SphereGeometry(ox || oy ? 0.0075 : 0.0065, 12, 8).translate(q.x + ox, q.y + oy, 0), 'cap')); }
+    gy = -0.03; }
+  else if (K.guard === 'cup') { const Rc = 0.052, yA = 0.012, yR = -0.042, th = 0.0022, cup = [];
+    // a steel dome over the hand, the blade through its top: inside apex -> rim, the lip, outside rim -> apex
+    for (let k = 0; k <= 16; k++) { const a = k / 16 * Math.PI / 2; cup.push([Math.max(0.0002, (Rc - th) * Math.sin(a)), yR + (yA - th - yR) * Math.cos(a)]); }
+    for (let k = 1; k < 6; k++) { const a = Math.PI + Math.PI * k / 6; cup.push([Rc - th / 2 + th / 2 * Math.cos(a), yR + th / 2 * Math.sin(a)]); }
+    for (let k = 16; k >= 0; k--) { const a = k / 16 * Math.PI / 2; cup.push([Math.max(0.0002, Rc * Math.sin(a)), yR + (yA - yR) * Math.cos(a)]); }
+    add(lbRev(cup, COL.cap, null, 48));
+    add(tagMesh(new THREE.CylinderGeometry(0.0042, 0.0042, gw, 12, 24).rotateZ(Math.PI / 2).translate(0, -0.008, 0), 'cap'));
+    for (const s of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.008, 14, 10).translate(s * gw / 2, -0.008, 0), 'cap'));
+    gy = -0.012; }
+  else if (K.guard === 'oval') { add(tagMesh(new THREE.SphereGeometry(gw / 2, 32, 16).scale(1, 0.34, 0.62).translate(0, -0.012, 0), 'cap')); gy = -0.022; }
+  else if (K.guard === 'disc') { add(tagMesh(new THREE.CylinderGeometry(gw / 2, gw / 2, 0.008, 40).translate(0, -0.004, 0), 'cap')); gy = -0.008; }
+  else if (K.guard === 'tsuba') { const hb = new THREE.CylinderGeometry(1, 1, 0.022, 12); hb.scale(W0 * 1.15, 1, T0 * 1.6); hb.translate(0, 0.011, 0); add(tagMesh(hb, 'foot'));
+    add(tagMesh(new THREE.CylinderGeometry(gw / 2, gw / 2, 0.006, 40).translate(0, -0.003, 0), 'cap')); gy = -0.006; }
+  // the grip (wrapped), widening a little to the pommel
+  const gl = K.grip, gr = K.gr, yE = gy - gl, pr = K.pr || 0.02;
+  if (K.pom === 'kashira') { add(tagMesh(new THREE.CylinderGeometry(1, 1, gl, 24, 4).scale(gr, 1, gr * 0.78).translate(0, gy - gl / 2, 0), 'glass'));
+    const n = Math.round(gl / 0.022); for (let i = 0; i < n; i++) { const r = new THREE.TorusGeometry(1, 0.12, 6, 20); r.rotateX(Math.PI / 2); r.scale(gr * 1.022, 0.02, gr * 0.8); r.translate(0, gy - 0.012 - i * (gl - 0.024) / (n - 1), 0); add(tagMesh(r, 'cap')); } }
+  else { add(tagMesh(new THREE.CylinderGeometry(gr, gr * 1.12, gl, 20, 4).translate(0, gy - gl / 2, 0), 'glass'));
+    const n = Math.max(4, Math.round(gl / 0.014)); for (let i = 0; i < n; i++) { const y = gy - 0.008 - i * (gl - 0.016) / (n - 1), r = new THREE.TorusGeometry(gr + gr * 0.12 * (gy - y) / gl + 0.0011, 0.0018, 6, 20); r.rotateX(Math.PI / 2); r.translate(0, y, 0); add(tagMesh(r, 'glass')); } }
+  if (K.guard === 'cup') { const kb = [chV(0.04, -0.03, 0), chV(0.05, -0.06, 0), chV(0.043, yE + 0.02, 0), chV(0.022, yE - 0.012, 0), chV(0.006, yE - 0.022, 0)];   // the knuckle bow, cup to pommel
+    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(kb, false, 'centripetal'), 48, 0.0038, 10, false), 'cap')); add(tagMesh(new THREE.SphereGeometry(0.0038, 10, 8).translate(kb[0].x, kb[0].y, 0), 'cap')); }
+  // the pommel
+  if (K.pom === 'wheel') { add(tagMesh(new THREE.CylinderGeometry(pr, pr, pr * 0.8, 32).rotateX(Math.PI / 2).translate(0, yE - pr * 0.95, 0), 'cap')); add(tagMesh(new THREE.CylinderGeometry(gr * 0.75, gr * 0.9, 0.01, 16).translate(0, yE - 0.003, 0), 'cap')); }
+  else if (K.pom === 'ball') add(tagMesh(new THREE.SphereGeometry(pr, 24, 16).scale(1, 0.8, 1).translate(0, yE - pr * 0.8 + 0.004, 0), 'cap'));
+  else if (K.pom === 'egg') add(tagMesh(new THREE.SphereGeometry(pr, 24, 16).scale(1, 1.35, 1).translate(0, yE - pr * 1.35 + 0.004, 0), 'cap'));
+  else if (K.pom === 'cap') add(tagMesh(new THREE.SphereGeometry(0.017, 20, 14).scale(1.25, 0.85, 1).translate(0, yE - 0.008, 0), 'cap'));
+  else if (K.pom === 'disc') add(tagMesh(new THREE.CylinderGeometry(gw * 0.42, gw * 0.42, 0.009, 40).translate(0, yE - 0.0035, 0), 'cap'));
+  else if (K.pom === 'kashira') add(tagMesh(new THREE.CylinderGeometry(1, 1, 0.02, 20).scale(gr * 1.08, 1, gr * 0.84).translate(0, yE - 0.009, 0), 'foot'));
+  else if (K.pom === 'lobed') { add(chBox(0.075, 0.013, 0.026, 0.004, 0, yE - 0.012, 0, 'cap', 3));   // the upper guard + a three-lobed crown
+    const L3 = [[-0.022, 0.006, 0.012], [0, 0.012, 0.015], [0.022, 0.006, 0.012]], pts = [new THREE.Vector2(-0.034, 0.002)];
+    for (let k = 0; k <= 40; k++) { const x = -0.034 + 0.068 * k / 40; let d = 0; for (const [cx, cy, r] of L3) if (Math.abs(x - cx) <= r) d = Math.max(d, cy + Math.sqrt(r * r - (x - cx) * (x - cx))); pts.push(new THREE.Vector2(x, -d)); }
+    pts.push(new THREE.Vector2(0.034, 0.002));
+    add(tagMesh(new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: 0.018, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.002, bevelSegments: 2, curveSegments: 4 }).translate(0, yE - 0.011, -0.009), 'cap')); }
+  if (P.pose === 'stuck') { g.rotation.z = Math.PI; return centreGroup(new THREE.Group().add(g)); }
+  if (P.pose === 'lying') { // lying on its flat: the floor is at the hilt's widest point (local +z), so tilt the point down to it
+    const b = new THREE.Box3().setFromObject(g, true); g.rotation.x = Math.asin(Math.min(0.3, Math.max(0, b.max.z - 0.0005) / BL));
+    const w = new THREE.Group().add(g); w.rotation.set(Math.PI / 2, 0, Math.PI / 2); return centreGroup(new THREE.Group().add(w)); }
+  return centreGroup(new THREE.Group().add(g));
+}
+function swordAnyMesh(P) { return P.kind === 'arming' || P.kind === 'katana' ? swordMesh(P) : swordNewMesh(P); }
+const SWK_WORDS = { viking: 'A Viking sword with a broad double-edged blade, a short thick guard, a wrapped grip and a three-lobed pommel',
+  claymore: 'A two-handed Scottish claymore: a long double-edged blade, quillons angled toward the blade ending in quatrefoils, a long wrapped grip and a round pommel',
+  rapier: 'A rapier with a long slender diamond-section blade, a steel cup hilt, long straight quillons with knobs, a knuckle bow and an egg-shaped pommel',
+  scimitar: 'A curved scimitar with a single-edged blade widening toward the point, a short cross-guard and a capped grip',
+  gladius: 'A Roman gladius: a short straight blade with a long point, an oval guard, a ridged grip and a ball pommel' };
+const DAG_WORDS = { dagger: 'A medieval dagger: a slim double-edged blade tapering to a sharp point, a small cross-guard, a wrapped grip and a wheel pommel',
+  rondel: 'A rondel dagger: a stiff narrow blade, a round disc guard and a round disc pommel',
+  tanto: 'A Japanese tanto: a short single-edged blade, a small round guard, a collar and a wrapped handle',
+  leaf: 'An elven leaf-bladed dagger: a blade that swells like a leaf before its point, a small guard, a wrapped grip and an egg pommel' };
+// THE DAGGER prop: the same builder, the width and guard fixed per kind (no width slider)
+const DAG_ZONES = 'Zones colours: yellow = the blade, red = the guard, pommel and handle wrap, blue = the grip, green = the tanto collar and cap.';
+const DAG_DEF = { kind: 'dagger', blade: 0.26, pose: 'lying' };
+const DAG_PRESETS = [['Medieval dagger', {}], ['Rondel dagger', { kind: 'rondel', blade: 0.28 }], ['Tanto', { kind: 'tanto', blade: 0.25 }], ['Elven leaf dagger', { kind: 'leaf', blade: 0.24 }], ['Dagger stuck point down', { pose: 'stuck' }]];
+const DAG_TABS = [{ id: 'shape', name: 'Dagger', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['dagger', 'Medieval dagger'], ['rondel', 'Rondel dagger'], ['tanto', 'Tanto'], ['leaf', 'Leaf blade']] },
+  srow('blade', 'Blade length', 0.12, 0.4, 0.005), { k: 'pose', l: 'Pose', type: 'choice', opts: [['lying', 'Lying on its side'], ['stuck', 'Point down (stuck in)']] }] }];
+const daggerWords = P => `${DAG_WORDS[P.kind] || DAG_WORDS.dagger}${P.pose === 'stuck' ? ', stuck point down' : ', lying on its side'}.`;
+function daggerMesh(P) { const K = SWK[P.kind] || SWK.dagger; return swordNewMesh({ kind: SWK[P.kind] ? P.kind : 'dagger', blade: P.blade, width: K.w, guard: K.gw, fuller: 'no', curve: K.curve || 0, pose: P.pose }); }
+// MORE SHIELDS (11-29): a steel buckler (34 cm, a deep boss, rivets, a rolled rim), a Greek hoplite shield (aspis, 90 cm:
+// a deep bowl 9 cm deep and a broad flat rim) and a Roman scutum (65 x 105 cm, curved round its height, a rim, a square
+// plate with a domed boss, a vertical rib). Their own builder (shieldMesh untouched), the same display stand.
+function shieldNewMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y) => new THREE.Vector2(x, y);
+  let backZ, hh, ww;
+  if (P.kind === 'scutum') { const W = P.size * 0.62, H = P.size * 1.05, Rc = 0.45, T = 0.015;
+    const S = (u, v, r = Rc) => { const a = (u - 0.5) * W / Rc; return new THREE.Vector3(r * Math.sin(a), (v - 0.5) * H, r * Math.cos(a) - Rc); };
+    add(chSheet((u, v) => S(u, v), 36, 40, T, 'glass'));
+    const ed = (fn, n) => { const p = []; for (let k = 0; k <= n; k++) p.push(fn(k / n)); add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), n * 4, 0.0095, 10, false), 'cap')); };
+    ed(t => S(t, 0, Rc - T / 2), 24); ed(t => S(t, 1, Rc - T / 2), 24); ed(t => S(0, t, Rc - T / 2), 8); ed(t => S(1, t, Rc - T / 2), 8);
+    for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const q = S(u, v, Rc - T / 2); add(tagMesh(new THREE.SphereGeometry(0.0095, 12, 8).translate(q.x, q.y, q.z), 'cap')); }
+    add(chSheet((u, v) => { const a = (u - 0.5) * 0.22 / Rc, r = Rc + 0.006; return new THREE.Vector3(r * Math.sin(a), (v - 0.5) * 0.22, r * Math.cos(a) - Rc); }, 12, 12, 0.008, 'label', 1));
+    add(tagMesh(new THREE.BoxGeometry(0.028, H * 0.9, 0.012, 1, 30, 1).translate(0, 0, 0.003), 'label'));
+    add(tagMesh(new THREE.SphereGeometry(0.075, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1).rotateX(Math.PI / 2).translate(0, 0, 0.004), 'label'));
+    add(chBox(0.13, 0.03, 0.025, 0.008, 0, -0.015, -T - 0.011, 'foot', 2));
+    hh = H / 2; ww = W / 2; backZ = x => Rc * Math.cos(x / Rc) - Rc - T;
+  } else { const R = P.size / 2, bk = P.kind === 'buckler', t = bk ? 0.003 : 0.01, Rb = bk ? R : R * 0.86, dome = bk ? R * 0.12 : R * 0.2;
+    const yf = r => r < Rb ? dome * (1 - (r / Rb) * (r / Rb)) : 0, N = 48, back = [], front = [];
+    for (let i = 0; i <= N; i++) { const r = R * 0.985 * i / N; back.push(V(Math.max(0.0005, r), yf(r) - t)); }
+    for (let i = N; i >= 0; i--) { const r = R * 0.985 * i / N; front.push(V(Math.max(0.0005, r), yf(r))); }
+    const face = new THREE.LatheGeometry(back.concat(front), 96); face.rotateX(Math.PI / 2); add(tagMesh(face, 'glass'));
+    add(tagMesh(new THREE.TorusGeometry(R * 0.985, bk ? 0.005 : 0.009, 10, 120).translate(0, 0, -t / 2), 'cap'));
+    if (bk) { const br = R * 0.38;
+      add(tagMesh(new THREE.SphereGeometry(br, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.8, 1).rotateX(Math.PI / 2).translate(0, 0, dome - 0.004), 'label'));
+      add(tagMesh(new THREE.CylinderGeometry(br * 1.25, br * 1.25, 0.006, 48).rotateX(Math.PI / 2).translate(0, 0, dome - 0.004), 'label'));
+      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, r = R * 0.68; add(tagMesh(new THREE.SphereGeometry(0.0045, 10, 8).translate(r * Math.cos(a), r * Math.sin(a), yf(r) + 0.0008), 'label')); }
+      // a U handle behind the boss: its ends go through the 3 mm face UNDER the boss (a bar behind the face showed through it)
+      const zb = yf(0.03) - t, hp = [chV(-0.03, 0, zb + 0.002), chV(-0.026, 0, zb - 0.013), chV(0, 0, zb - 0.017), chV(0.026, 0, zb - 0.013), chV(0.03, 0, zb + 0.002)];
+      add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp, false, 'centripetal'), 32, 0.0065, 10, false), 'foot'));
+      for (const q of [hp[0], hp[4]]) add(tagMesh(new THREE.SphereGeometry(0.0065, 10, 8).translate(q.x, q.y, q.z), 'foot')); }
+    else { add(tagMesh(new THREE.TorusGeometry(Rb, 0.004, 8, 120).translate(0, 0, 0.0012), 'cap'));   // the bowl's edge where it meets the flat rim
+      // a raised emblem following the bowl (cross / chevron = the Spartan lambda / stripe): each stroke a flat band (5.5 cm,
+      // the stripe 10 cm) laid on the bowl, 5 mm proud, its back 4 mm inside the 10 mm bowl; chSheet with du along the stroke
+      // and dv across it (rotated +90 deg) grows its thickness backward (-z). Round 8 mm bands read as thin wires.
+      const ST = { cross: [[0, -0.6, 0, 0.6], [-0.6, 0, 0.6, 0]], chevron: [[-0.42, -0.5, 0, 0.5], [0, 0.5, 0.42, -0.5]], stripe: [[0, -0.7, 0, 0.7]] }[P.emblem] || [], bw = P.emblem === 'stripe' ? 0.1 : 0.055;
+      for (const [x1, y1, x2, y2] of ST) { const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy), nx = -dy / l, ny = dx / l;
+        add(chSheet((u, v) => { const x = R * (x1 + dx * u) + nx * (v - 0.5) * bw, y = R * (y1 + dy * u) + ny * (v - 0.5) * bw; return chV(x, y, yf(Math.hypot(x, y)) + 0.005); }, 30, 4, 0.009, 'label', 1)); }
+      add(chBox(0.07, 0.05, 0.02, 0.008, 0, -0.025, dome - t - 0.009, 'foot', 2));                     // the arm band (porpax) at the centre
+      add(chBox(0.025, 0.12, 0.02, 0.006, R * 0.7, -0.06, yf(R * 0.7) - t - 0.009, 'foot', 2)); }        // the hand grip (antilabe) near the rim
+    hh = R; ww = R; backZ = (x, y) => yf(Math.hypot(x, y)) - t; }
+  if (P.pose === 'lying') { g.rotation.x = -Math.PI / 2; return centreGroup(new THREE.Group().add(g)); }
+  // standing: leans back 12 deg onto the two legs of a display stand (the same stand as shieldMesh, its legs on the back)
+  softenEdges(g); g.traverse(o => { if (o.isMesh) o.userData.noSoft = true; });
+  g.rotation.x = -0.21; g.updateMatrixWorld(true);
+  const v = new THREE.Vector3(), minOf = ob => { let m = 1e9; ob.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); m = Math.min(m, v.y); } }); return m; };
+  // each leg's flat top (a horizontal disc of the leg's radius) ends one radius + 1 mm behind the back: 4 mm behind (the
+  // plank shield's number) put a 12 mm leg straight through the buckler's 3 mm steel, two green wedges on its face
+  const y0 = minOf(g), st = new THREE.Group(), lr = P.kind === 'buckler' ? 0.009 : 0.012;
+  for (const s of [-1, 1]) { const ya = hh * 0.25, xa = s * ww * 0.45, A = new THREE.Vector3(xa, ya, backZ(xa, ya) - lr - 0.001).applyMatrix4(g.matrixWorld), F = new THREE.Vector3(xa * 1.5, y0, A.z - (A.y - y0) * 0.45);
+    st.add(chBar(F, A, lr, lr, 12, 'foot', true)); }
+  const both = new THREE.Group().add(g, st); both.updateMatrixWorld(true);
+  st.position.y += minOf(g) - minOf(st);
+  return centreGroup(new THREE.Group().add(both));
+}
+function shieldAnyMesh(P) { return ['buckler', 'aspis', 'scutum'].includes(P.kind) ? shieldNewMesh(P) : shieldMesh(P); }
 /* ===== END WEAPONS ===== */
 /* ======================= ARCH2 (11-26) ======================= */
 // Room, tower, bridge. A room set: floor + 1-3 walls 2.6 m high, 12 cm thick, skirting 8 cm, a window 90 cm above the
@@ -28855,8 +29015,8 @@ const PROPS = {
   column: mkShape('column', COL_DEF, COL_PRESETS, COL_TABS, columnMesh, meshExtent(columnMesh), columnWords, () => false, ARCH_ZONES),
   door: mkShape('door', DOOR_DEF, DOOR_PRESETS, DOOR_TABS, doorMesh, meshExtent(doorMesh), doorWords, () => false, ARCH_ZONES),
   window: mkShape('window', WIN_DEF, WIN_PRESETS, WIN_TABS, windowMesh, meshExtent(windowMesh), windowWords, windowOff, ARCH_ZONES),
-  sword: Object.assign(mkShape('sword', SW_DEF, SW_PRESETS, SW_TABS, swordMesh, meshExtent(swordMesh), swordWords, swordOff, WEAP_ZONES), { view: [25, 35] }),
-  shield: mkShape('shield', SH_DEF, SH_PRESETS, SH_TABS, shieldMesh, meshExtent(shieldMesh), shieldWords, shieldOff, WEAP_ZONES),
+  sword: Object.assign(mkShape('sword', SW_DEF, SW_PRESETS, SW_TABS, swordAnyMesh, meshExtent(swordAnyMesh), swordWords, swordOff, WEAP_ZONES), { view: [25, 35] }),
+  shield: mkShape('shield', SH_DEF, SH_PRESETS, SH_TABS, shieldAnyMesh, meshExtent(shieldAnyMesh), shieldWords, shieldOff, WEAP_ZONES),
   room: Object.assign(mkShape('room', ROOM_DEF, ROOM_PRESETS, ROOM_TABS, roomMesh, meshExtent(roomMesh), roomWords, () => false, ARCH2_ZONES), { view: [30, 28] }),
   tower: mkShape('tower', TOWER_DEF, TOWER_PRESETS, TOWER_TABS, towerMesh, meshExtent(towerMesh), towerWords, () => false, ARCH2_ZONES),
   bridge: mkShape('bridge', BRIDGE_DEF, BRIDGE_PRESETS, BRIDGE_TABS, bridgeMesh, meshExtent(bridgeMesh), bridgeWords, bridgeOff, ARCH2_ZONES),
@@ -29619,6 +29779,7 @@ const PROPS = {
   spacehelmet: mkShape('space helmet', SHLM_DEF, SHLM_PRESETS, SHLM_TABS, spaceHelmetMesh, meshExtent(spaceHelmetMesh), spaceHelmetWords, () => false, SHLM_ZONES),
   energycell: mkShape('energy cell', ECL_DEF, ECL_PRESETS, ECL_TABS, energyCellMesh, meshExtent(energyCellMesh), energyCellWords, () => false, ECL_ZONES),
   scificrate: mkShape('sci-fi cargo crate', SFCR_DEF, SFCR_PRESETS, SFCR_TABS, scifiCrateMesh, meshExtent(scifiCrateMesh), scifiCrateWords, scifiCrateOff, SFCR_ZONES),
+  dagger: Object.assign(mkShape('dagger', DAG_DEF, DAG_PRESETS, DAG_TABS, daggerMesh, meshExtent(daggerMesh), daggerWords, () => false, DAG_ZONES), { view: [25, 35] }),
 };
 for (const id of ['leaf', 'monstera', 'tropical']) PROPS[id].view = [30, 50];   // [azimuth, elevation]: leaves lie flat, look from higher up
 // SEARCH TAGS (11-27): other words people type for a prop; the library window searches them with the name and noun.
@@ -29662,7 +29823,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   present: 'birthday gift christmas', bunting: 'birthday flags garland', confetti: 'birthday celebration',
   hospitalbed: 'doctor nurse medical', firstaid: 'doctor medical emergency', ivstand: 'doctor hospital drip', wheelchair: 'hospital doctor',
   crutches: 'hospital doctor injury', easel: 'painting canvas artist', palette: 'painting artist paint', brushjar: 'painting paint brushes artist',
-  painttubes: 'painting oil paint acrylic artist', wrench: 'wrench spanner', sword: 'weapon blade knight medieval', shield: 'weapon knight medieval armour armor',
+  painttubes: 'painting oil paint acrylic artist', wrench: 'wrench spanner', sword: 'weapon blade knight medieval viking sword claymore greatsword two-handed rapier fencing musketeer scimitar sabre saber gladius roman katana samurai longsword', shield: 'weapon knight medieval armour armor buckler hoplite aspis spartan greek scutum roman legion viking round shield',
   streetlamp: 'streetlamp lamppost streetlight', cube: 'geometric primitive box', sphere: 'geometric primitive ball', cylinder: 'geometric primitive',
   cone: 'geometric primitive', torus: 'geometric primitive ring donut', pyramid: 'geometric primitive', capsule: 'geometric primitive pill',
   gear: 'cog steampunk mechanical', clockgears: 'cogs steampunk mechanical', grandfather: 'antique longcase clock', grandfatherclock: 'antique longcase clock',
@@ -29943,6 +30104,7 @@ TAGS.column = 'pillar temple greek roman classical ruins';
 TAGS.gamepad = 'gamepad joypad game pad console video game';
 TAGS.steps = 'stairs staircase stair riser';
 TAGS.libraryladder = 'stairs staircase step ladder step stool kick stool';
+TAGS.dagger = 'dagger knife blade weapon medieval rondel tanto samurai elven elf leaf blade assassin rogue thief fantasy short blade';
 TAGS.chalice = 'chalice goblet grail holy grail cup wine cup king cup jewelled gems fantasy medieval treasure feast';
 TAGS.spellbook = 'spellbook spell book grimoire magic book wizard witch tome leather book ancient book journal diary clasp fantasy occult';
 TAGS.scificrate = 'sci-fi crate scifi crate cargo crate cargo container supply crate supply case loot crate loot box ammo crate space crate science fiction game spaceship hangar';
@@ -30191,7 +30353,7 @@ const CATS = [
     ['trumpet', 'Trumpet', 'live'], ['tambourine', 'Tambourine', 'live'], ['maracas', 'Maracas', 'live'], ['harmonica', 'Harmonica', 'live']] },
   { id: 'fantasy', grp: 'story', name: 'Fantasy & game', note: 'Props for games, book covers and stories.', props: [
     ['chest', 'Treasure chest', 'live'], ['barrel', 'Barrel', 'live'], ['crate', 'Crate', 'live'], ['lantern', 'Lantern', 'live'],
-    ['sword', 'Sword', 'live'], ['shield', 'Shield', 'live'], ['cauldron', 'Cauldron', 'live'], ['scroll', 'Scroll', 'live'], ['catapult', 'Catapult', 'live'], ['crystalball', 'Crystal ball', 'live'], ['chalice', 'Chalice', 'live'], ['spellbook', 'Spellbook', 'live'], ['runestone', 'Rune stone', 'live']] },
+    ['sword', 'Sword', 'live'], ['shield', 'Shield', 'live'], ['cauldron', 'Cauldron', 'live'], ['scroll', 'Scroll', 'live'], ['catapult', 'Catapult', 'live'], ['crystalball', 'Crystal ball', 'live'], ['chalice', 'Chalice', 'live'], ['spellbook', 'Spellbook', 'live'], ['runestone', 'Rune stone', 'live'], ['dagger', 'Dagger', 'live']] },
 ];
 const THUMBS = new Set(['bottle', 'vase', 'rock', 'crystals', 'arches', 'stairs', 'canyon', 'corridor', 'ftower', 'plateau']);
 const FRACTAL_SL = ['Formula', 'Detail', 'Scale', 'Fold', 'Fog', 'Camera path'];
