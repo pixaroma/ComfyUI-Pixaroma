@@ -14749,7 +14749,9 @@ function uncappingMesh(P) {
   // the tank: bottom, front and back walls, side walls 1 mm into them, the rolled rim along the top edges
   parts.cap.push(sfBox(0.8, 0.003, 0.45, 0, y0, 0, 'cap', 0.001).geometry);
   for (const s of [-1, 1]) parts.cap.push(sfBox(0.8, 0.35, 0.003, 0, y0, s * 0.2235, 'cap', 0.001).geometry, sfBox(0.003, 0.35, 0.446, s * 0.3985, y0, 0, 'cap', 0.001).geometry,
-    new THREE.CylinderGeometry(0.006, 0.006, 0.812, 10).rotateZ(Math.PI / 2).translate(0, yt, s * 0.2235), new THREE.CylinderGeometry(0.006, 0.006, 0.459, 10).rotateX(Math.PI / 2).translate(s * 0.3985, yt, 0));
+    new THREE.CylinderGeometry(0.006, 0.006, 0.797, 10).rotateZ(Math.PI / 2).translate(0, yt, s * 0.2235), new THREE.CylinderGeometry(0.006, 0.006, 0.447, 10).rotateX(Math.PI / 2).translate(s * 0.3985, yt, 0));
+  // the rim tubes meet at the corners' centre lines with a ball joint (longer, they crossed and showed their cut ends)
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) parts.cap.push(new THREE.SphereGeometry(0.006, 10, 6).translate(sx * 0.3985, yt, sz * 0.2235));
   // the legs on the outside of each corner (1 mm into both walls), braces along both sides and across the back
   for (const sx of [-1, 1]) { for (const sz of [-1, 1]) parts.foot.push(sfBox(0.03, 0.7, 0.03, sx * 0.414, 0, sz * 0.239, 'foot', 0.003).geometry); parts.foot.push(sfBox(0.02, 0.025, 0.48, sx * 0.414, 0.15, 0, 'foot', 0.002).geometry); }
   parts.foot.push(sfBox(0.8, 0.025, 0.02, 0, 0.15, -0.239, 'foot', 0.002).geometry);
