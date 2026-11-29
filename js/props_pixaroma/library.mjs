@@ -18902,11 +18902,19 @@ const VILLAGE_ZONES = 'Zones colours: red = rope, the roof, sacks, flames and gl
 // baguette and apples. A burlap sack of grain (60 cm): open with the top rolled down and grain showing, with a scoop, or tied.
 function mtApple(orange) { if (orange) { const g = new THREE.SphereGeometry(0.039, 22, 16), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), f = 1 + 0.015 * Math.sin(90 * x) * Math.sin(90 * z) * Math.sin(90 * y); p.setXYZ(i, x * f, y * f * 0.96, z * f); } g.computeVertexNormals(); return g; }
   const m = lbRev([[0.0002, 0.006], [0.02, 0], [0.034, 0.01], [0.04, 0.033], [0.036, 0.058], [0.018, 0.07], [0.006, 0.064], [0.0002, 0.06]], COL.cap, null, 18); return m.geometry.translate(0, -0.035, 0); }
-function mtFruit(add, x0, x1, z0, z1, yb, layers, R, orange) {   // fruit packed in rows from yb up, a heap on top
-  const t = mtApple(orange), r = 0.04, hy = orange ? 0.037 : 0.035, mats = [], e = new THREE.Euler();
-  for (let l = 0; l < layers; l++) { const off = (l % 2) * r; for (let x = x0 + r + off; x <= x1 - r + 1e-6; x += 2 * r) for (let z = z0 + r + off * 0.5; z <= z1 - r + 1e-6; z += 2 * r) {
-    if (l === layers - 1 && R() < 0.25) continue; const top = l === layers - 1 ? 0.012 * Math.sin(Math.PI * (x - x0) / (x1 - x0)) * Math.sin(Math.PI * (z - z0) / (z1 - z0)) : 0;
-    e.set((R() - 0.5) * 0.6, R() * 6.28, (R() - 0.5) * 0.6); mats.push(new THREE.Matrix4().compose(fmV(x + (R() - 0.5) * 0.01, yb + hy - 0.002 + l * 1.7 * r + top * 2, z + (R() - 0.5) * 0.01), new THREE.Quaternion().setFromEuler(e), fmV(1, 1, 1).multiplyScalar(0.92 + R() * 0.14))); } }
+// fruit packed in rows from yb up, every fruit RESTING on the bottom or on the fruit under it (11-29: a fixed 1.7 r step
+// over the 1.66 r touching one, sizes 92-106 %, and a 'heap' lift of up to 24 mm on the top layer left fruit up to ~2.5 cm
+// in the air; piece audit). For stacking a fruit is a ball of rho = its scale x 37.5 mm (apples 40 wide, 35 half-tall).
+// R() order unchanged: the skip, the turn, the x / z jitter, the scale
+function mtFruit(add, x0, x1, z0, z1, yb, layers, R, orange) {
+  const t = mtApple(orange), r = 0.04, hy = orange ? 0.037 : 0.035, mats = [], e = new THREE.Euler(), rho0 = orange ? 0.038 : 0.0375; let below = [];
+  for (let l = 0; l < layers; l++) { const off = (l % 2) * r, row = []; for (let x = x0 + r + off; x <= x1 - r + 1e-6; x += 2 * r) for (let z = z0 + r + off * 0.5; z <= z1 - r + 1e-6; z += 2 * r) {
+    if (l === layers - 1 && R() < 0.25) continue;
+    e.set((R() - 0.5) * 0.6, R() * 6.28, (R() - 0.5) * 0.6); const px = x + (R() - 0.5) * 0.01, pz = z + (R() - 0.5) * 0.01, sc = 0.92 + R() * 0.14, rho = rho0 * sc;
+    let y = l ? -1 : yb + hy * sc - 0.002; for (const b of below) { const dh = Math.hypot(b.x - px, b.z - pz), s = rho + b.r; if (dh < s) y = Math.max(y, b.y + Math.sqrt(s * s - dh * dh) - 0.001); }
+    if (y < 0) y = yb + hy + l * 1.66 * r;
+    mats.push(new THREE.Matrix4().compose(fmV(px, y, pz), new THREE.Quaternion().setFromEuler(e), fmV(1, 1, 1).multiplyScalar(sc))); row.push({ x: px, y, z: pz, r: rho }); }
+    below = row; }
   add(ptScatter(t, mats, orange ? 'label' : 'cap')); }
 function mtCrate(fruit, seed) {   // a 50 x 30 x 28 cm crate, its bottom at y 0, centred
   const G = new THREE.Group(), add = m => { G.add(m); return m; }, W = 0.5, D = 0.3, H = 0.28;
