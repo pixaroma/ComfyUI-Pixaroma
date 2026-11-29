@@ -13104,9 +13104,13 @@ function canvasRackMesh(P) {
     for (const e of [-1, 1]) put('foot', bd, h - 2 * sk - 2 * bw, bw, bxx, sk + bw, e * (w / 2 - sk - bw / 2));
     if (w > 0.45) put('foot', bd, h - 2 * sk - 2 * bw, bw, bxx, sk + bw, 0);   // a cross bar on a wide one
     return out; };
+  let prevS = -1;
   for (let i = 0; i < n; i++) {
     const s = rnd() < 0.5 ? 1 : -1, th = 0.05 + 0.03 * rnd(), xl = -W / 2 + pt + i * pitch, xr = xl + pitch - pt, k = P.fill === 'few' ? (i % 2 ? 0 : 1) : 2 + Math.floor(rnd() * 2);
-    const cs = []; for (let j = 0; j < k; j++) { const h = 0.3 + 0.65 * rnd(); cs.push([0.25 + 0.35 * rnd(), h, h > 0.6 ? 0.03 : 0.02]); }
+    // a slot leaning back onto the divider the slot before already leans onto keeps its canvases BELOW that divider's
+    // top: two tall ones leaning over it from both sides crossed above it (14 mm deep, 878 mm up, r118 / canvasrack_pairs.mjs)
+    const low = prevS > 0 && s < 0; prevS = s;
+    const cs = []; for (let j = 0; j < k; j++) { const h = 0.3 + (low ? 0.29 : 0.65) * rnd(); cs.push([0.25 + 0.35 * rnd(), h, h > 0.6 ? 0.03 : 0.02]); }
     cs.sort((a, b) => b[1] - a[1]);   // the tallest leans on the divider, the rest lean on it
     // a lean of th toward side s pivots on the bottom edge on that side; the first touches the divider with its top
     // corner, or with its face on the divider's top edge when it stands taller than the divider
