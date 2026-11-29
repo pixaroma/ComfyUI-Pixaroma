@@ -14735,6 +14735,47 @@ function spiralMixerMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// UNCAPPING TANK (REAL size, a beekeeper's stainless uncapping tank 0.8 x 0.45 x 0.35 m with a rolled rim, 0.5 m up on four
+// square legs with side and back braces; a wooden cross bar on the rims with the frame spike, three uncapped frames hanging
+// by their lugs from the front and back rims, wax cappings in the bottom, a honey gate low on the front; optionally a
+// bucket of honey on the floor under the gate)
+const UCT_ZONES = 'Zones colours: red = the stainless tank, yellow = the wooden cross bar, spike and frames, green = the legs and braces, purple = the wax cappings, the comb and the honey, blue = the honey gate and the bucket.';
+const UCT_DEF = { frames: 'yes', bucket: 'no' };
+const UCT_PRESETS = [['Uncapping tank', {}], ['Uncapping tank, empty', { frames: 'no' }], ['Uncapping tank with a honey bucket', { bucket: 'yes' }]];
+const UCT_TABS = [{ id: 'shape', name: 'Uncapping tank', rows: [{ k: 'frames', l: 'Frames', type: 'choice', opts: [['yes', 'Three hanging'], ['no', 'None']] }, { k: 'bucket', l: 'Bucket', type: 'choice', opts: [['no', 'No'], ['yes', 'Under the gate']] }] }];
+const uncappingWords = P => `A stainless steel honey uncapping tank on legs: a wooden cross bar with a spike for the frame${P.frames === 'no' ? '' : ', three uncapped frames of comb hanging from the rims'}, wax cappings in the bottom and a honey gate at the front${P.bucket === 'yes' ? ' over a bucket of honey' : ''}.`;
+function uncappingMesh(P) {
+  const parts = { cap: [], glass: [], label: [], foot: [], liquid: [] }, V2 = (x, y) => new THREE.Vector2(x, y), y0 = 0.5, yt = 0.85;
+  // the tank: bottom, front and back walls, side walls 1 mm into them, the rolled rim along the top edges
+  parts.cap.push(sfBox(0.8, 0.003, 0.45, 0, y0, 0, 'cap', 0.001).geometry);
+  for (const s of [-1, 1]) parts.cap.push(sfBox(0.8, 0.35, 0.003, 0, y0, s * 0.2235, 'cap', 0.001).geometry, sfBox(0.003, 0.35, 0.446, s * 0.3985, y0, 0, 'cap', 0.001).geometry,
+    new THREE.CylinderGeometry(0.006, 0.006, 0.812, 10).rotateZ(Math.PI / 2).translate(0, yt, s * 0.2235), new THREE.CylinderGeometry(0.006, 0.006, 0.459, 10).rotateX(Math.PI / 2).translate(s * 0.3985, yt, 0));
+  // the legs on the outside of each corner (1 mm into both walls), braces along both sides and across the back
+  for (const sx of [-1, 1]) { for (const sz of [-1, 1]) parts.foot.push(sfBox(0.03, 0.7, 0.03, sx * 0.414, 0, sz * 0.239, 'foot', 0.003).geometry); parts.foot.push(sfBox(0.02, 0.025, 0.48, sx * 0.414, 0.15, 0, 'foot', 0.002).geometry); }
+  parts.foot.push(sfBox(0.8, 0.025, 0.02, 0, 0.15, -0.239, 'foot', 0.002).geometry);
+  // the cross bar resting 1 mm into the rims (20 segments along it put a vertex at z +-0.225, inside each rim tube: its ends
+  // are out past the rims and the joint test samples vertices), the spike 4 mm into it
+  parts.label.push(new THREE.BoxGeometry(0.045, 0.03, 0.5, 1, 1, 20).translate(-0.2, yt + 0.02, 0), new THREE.CylinderGeometry(0, 0.004, 0.03, 8).translate(-0.2, yt + 0.033 + 0.015 - 0.002, 0));
+  // the cappings: a layer 1 mm into the bottom with lumps on it
+  parts.liquid.push(sfBox(0.79, 0.03, 0.44, 0, y0 + 0.002, 0, 'liquid', 0.01).geometry);
+  for (const [x, z, r] of [[-0.25, 0.08, 0.06], [-0.05, -0.1, 0.05], [0.12, 0.06, 0.07], [0.3, -0.05, 0.05], [-0.32, -0.12, 0.04]]) parts.liquid.push(new THREE.SphereGeometry(r, 16, 8).scale(1, 0.4, 1).translate(x, y0 + 0.03, z));
+  if (P.frames !== 'no') for (const x of [0.05, 0.15, 0.25]) {   // a frame hanging by its lugs: top bar 1 mm into both rims, end bars, bottom bar, the comb
+    parts.label.push(sfBox(0.025, 0.02, 0.48, x, yt + 0.005, 0, 'label', 0.002).geometry, sfBox(0.02, 0.01, 0.43, x, 0.64, 0, 'label', 0.002).geometry);
+    for (const s of [-1, 1]) parts.label.push(sfBox(0.022, 0.216, 0.01, x, 0.645, s * 0.2105, 'label', 0.002).geometry);
+    parts.liquid.push(sfBox(0.026, 0.211, 0.413, x, 0.65, 0, 'liquid', 0.003).geometry);
+  }
+  // the honey gate 1 mm into the front wall: body, spout, lever
+  parts.glass.push(sfBox(0.07, 0.07, 0.04, 0, y0 + 0.01, 0.244, 'glass', 0.005).geometry, new THREE.CylinderGeometry(0.014, 0.018, 0.04, 16).translate(0, y0 - 0.008, 0.25), sfBox(0.015, 0.09, 0.012, 0, y0 + 0.078, 0.255, 'glass', 0.003).geometry);
+  if (P.bucket === 'yes') {   // the bucket under the spout (lathe: bottom, outside, rim, inside, floor), ear lugs with the bail's ends in them, honey inside
+    parts.glass.push(new THREE.LatheGeometry([V2(0.0005, 0), V2(0.117, 0), V2(0.12, 0.003), V2(0.145, 0.29), V2(0.15, 0.295), V2(0.15, 0.3), V2(0.142, 0.3), V2(0.117, 0.005), V2(0.0005, 0.005)], 48).translate(0, 0, 0.25));
+    for (const s of [-1, 1]) parts.glass.push(sfBox(0.012, 0.03, 0.025, s * 0.1495, 0.265, 0.25, 'glass', 0.002).geometry);
+    parts.glass.push(new THREE.TorusGeometry(0.15, 0.003, 6, 32, Math.PI).translate(0, 0.28, 0.25));
+    const hy = 0.2, hr = 0.117 + 0.025 * (hy - 0.005) / 0.295 - 0.0005;
+    parts.liquid.push(new THREE.LatheGeometry([V2(0.0005, 0.0045), V2(0.1165, 0.0045), V2(hr, hy), V2(0.0005, hy)], 48).translate(0, 0, 0.25));
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27752,6 +27793,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  uncapping: mkShape('uncapping tank', UCT_DEF, UCT_PRESETS, UCT_TABS, uncappingMesh, meshExtent(uncappingMesh), uncappingWords, () => false, UCT_ZONES),
   spiralmixer: mkShape('spiral mixer', SPM_DEF, SPM_PRESETS, SPM_TABS, spiralMixerMesh, meshExtent(spiralMixerMesh), spiralMixerWords, () => false, SPM_ZONES),
   regulator: mkShape('regulator clock', VRC_DEF, VRC_PRESETS, VRC_TABS, regulatorMesh, meshExtent(regulatorMesh), regulatorWords, () => false, VRC_ZONES),
   overhead: mkShape('overhead projector', OHP_DEF, OHP_PRESETS, OHP_TABS, overheadMesh, meshExtent(overheadMesh), overheadWords, () => false, OHP_ZONES),
@@ -28461,7 +28503,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.spiralmixer = 'spiral mixer dough mixer bakery mixer commercial mixer kneading machine dough hook bowl bakery equipment';
+TAGS.uncapping = 'uncapping tank honey tank beekeeping frames comb wax cappings honey gate bucket of honey apiary honey harvest';
+TAGS.spiralmixer ='spiral mixer dough mixer bakery mixer commercial mixer kneading machine dough hook bowl bakery equipment';
 TAGS.regulator ='regulator clock vienna regulator wall clock pendulum clock weights antique clock wooden case glass door clockmaker';
 TAGS.overhead ='overhead projector ohp classroom projector transparency av cart school presentation lens mirror retro office';
 TAGS.legvise ='leg vise post vise blacksmith vise forge vise iron vise jaws screw tommy bar smithy workshop clamp';
@@ -28638,8 +28681,8 @@ const CATS = [
     ['globe', 'Globe', 'live'], ['abacus', 'Abacus', 'live'], ['schooldesk', 'School desk', 'live'], ['lectern', 'Lectern', 'live'], ['handbell', 'Hand bell', 'live'], ['lockers', 'Lockers', 'live'], ['overhead', 'Overhead projector', 'live']] },
   { id: 'museum', grp: 'story', name: 'Museum', note: 'Velvet-rope stanchions, a glass display case, an amphora, a gallery bench, a sculpture on a plinth, a marble bust and a totem pole.', props: [
     ['stanchion', 'Stanchions', 'live'], ['vitrine', 'Display case', 'live'], ['amphora', 'Amphora', 'live'], ['gallerybench', 'Gallery bench', 'live'], ['sculpture', 'Sculpture', 'live'], ['bust', 'Bust', 'live'], ['totem', 'Totem pole', 'live']] },
-  { id: 'apiary', grp: 'story', name: 'Beekeeping', note: 'A beehive or straw skep, a bee smoker, a honey extractor, honey jars, a hive frame of comb and a bee hotel.', props: [
-    ['beehive', 'Beehive', 'live'], ['smoker', 'Bee smoker', 'live'], ['extractor', 'Honey extractor', 'live'], ['honeyjar', 'Honey jars', 'live'], ['hiveframe', 'Hive frame', 'live'], ['beehotel', 'Bee hotel', 'live']] },
+  { id: 'apiary', grp: 'story', name: 'Beekeeping', note: 'A beehive or straw skep, a bee smoker, a honey extractor, honey jars, a hive frame of comb, a bee hotel and an uncapping tank.', props: [
+    ['beehive', 'Beehive', 'live'], ['smoker', 'Bee smoker', 'live'], ['extractor', 'Honey extractor', 'live'], ['honeyjar', 'Honey jars', 'live'], ['hiveframe', 'Hive frame', 'live'], ['beehotel', 'Bee hotel', 'live'], ['uncapping', 'Uncapping tank', 'live']] },
   { id: 'weather', grp: 'story', name: 'Weather station', note: 'An anemometer mast, a rain gauge, a weathervane, a Stevenson screen, a sunshine recorder, a windsock and a drum barograph.', props: [
     ['anemometer', 'Anemometer', 'live'], ['raingauge', 'Rain gauge', 'live'], ['weathervane', 'Weathervane', 'live'], ['stevenson', 'Stevenson screen', 'live'], ['sunshine', 'Sunshine recorder', 'live'], ['windsock', 'Windsock', 'live'], ['barograph', 'Barograph', 'live']] },
   { id: 'circus', grp: 'story', name: 'Circus', note: 'A high striker, circus tubs, a unicycle, juggling props, a strongman barbell, a ferris wheel and a carousel.', props: [
