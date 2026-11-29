@@ -15440,7 +15440,9 @@ function powerStripMesh(P) {
     parts.cap.push(up(pl, 0.0015, 0, H)); } }
   if (P.sw === 'yes') { const xs = L - D.endSw / 2;   // the rocker switch in its bezel
     parts.cap.push(sfBox(0.026, 0.004, 0.034, xs, H - 0.001, 0, 'cap', 0.0015).geometry);
-    parts.glass.push(sfBox(0.02, 0.006, 0.026, 0, -0.003, 0, 'glass', 0.002).geometry.rotateZ(0.12).translate(xs, H + 0.006, 0)); }
+    // the rocker 8 mm deep, its top where it was: tipped 7 deg, its low side must still be IN the bezel (6 mm deep, the
+    // high half stood 0.9 mm over it, r145, pws_rocker.mjs)
+    parts.glass.push(sfBox(0.02, 0.008, 0.026, 0, -0.005, 0, 'glass', 0.002).geometry.rotateZ(0.12).translate(xs, H + 0.006, 0)); }
   // a plug of this type in its own frame: the face at y 0 (the pins point -y), the body up +y; `exit` = where its cable
   // leaves it and which way
   const plug = () => { const body = [], pins = [];
