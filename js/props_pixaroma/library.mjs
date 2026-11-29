@@ -13513,7 +13513,7 @@ function banjoMesh(P) {
   parts.foot.push(new THREE.CylinderGeometry(0.138, 0.138, 0.002, 72).translate(0, 0.106, 0));
   parts.cap.push(new THREE.TorusGeometry(0.1405, 0.0035, 10, 96).rotateX(Math.PI / 2).translate(0, 0.1075, 0));
   for (let k = 0; k < 24; k++) { const a = 2 * Math.PI * k / 24; if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.2) continue;   // none where the neck joins
-    for (const geo of [sfBox(0.005, 0.047, 0.007, 0.1455, 0.055, 0, 'cap', 0.001).geometry, sfBox(0.009, 0.004, 0.007, 0.1425, 0.1035, 0, 'cap', 0.001).geometry]) parts.cap.push(geo.rotateY(-a)); }
+    for (const geo of [sfBox(0.005, 0.0495, 0.007, 0.1455, 0.055, 0, 'cap', 0.001).geometry,   /* up 1 mm into its hook (a 1.5 mm gap in every bracket, r123) */ sfBox(0.009, 0.004, 0.007, 0.1425, 0.1035, 0, 'cap', 0.001).geometry]) parts.cap.push(geo.rotateY(-a)); }
   // the neck: a D section extruded along x, tapered 42 -> 32 mm, its top 4.5 mm over the head
   const sc = five ? 0.667 : 0.575, nf = five ? 22 : 19, xb = -0.03, xn = xb + sc, x0 = 0.12, L = xn - x0, yN = 0.1115, wd = t => 0.042 - 0.01 * t;
   const sec = new THREE.Shape([V2(-0.5, 0), ...Array.from({ length: 17 }, (_, i) => { const a = Math.PI * i / 16; return V2(0.5 * Math.cos(a), -0.02 * Math.sin(a)); })]);
