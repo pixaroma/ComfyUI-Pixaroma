@@ -14497,6 +14497,42 @@ function combJarMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// LEECH JAR (REAL size, a 19th-century glazed ceramic apothecary leech jar 0.43 m tall with its lid: a footed urn 240 mm
+// across at the belly, walls 12 mm thick, a flared rim, two loop handles at the shoulder, a domed lid with a knob; the lid
+// on, or set beside it with water inside and leeches climbing the inner wall, one on the rim and one crawling down outside)
+const LCJ_ZONES = 'Zones colours: red = the jar, yellow = the lid and its knob, green = the handles, purple = the water, blue = the leeches.';
+const LCJ_DEF = { lid: 'on' };
+const LCJ_PRESETS = [['Leech jar', {}], ['Leech jar, lid off', { lid: 'off' }]];
+const LCJ_TABS = [{ id: 'shape', name: 'Leech jar', rows: [{ k: 'lid', l: 'Lid', type: 'choice', opts: [['on', 'On'], ['off', 'Off, leeches out']] }] }];
+const leechJarWords = P => `A tall glazed ceramic apothecary leech jar: a footed urn with two loop handles and a domed lid with a knob${P.lid === 'off' ? ', the lid set beside it and leeches climbing out over the rim' : ''}.`;
+function leechJarMesh(P) {
+  const parts = { cap: [], glass: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), V2 = (x, y) => new THREE.Vector2(x, y), off = P.lid === 'off';
+  // the jar (lathe: out along the foot, up the outside over the stem and belly to the neck and lip, across the rim, down the
+  // inside to the floor 80 mm up); the belly and the inside are splines so the urn is smooth
+  const outer = new THREE.SplineCurve([V2(0.04, 0.055), V2(0.05, 0.07), V2(0.085, 0.1), V2(0.11, 0.15), V2(0.12, 0.2), V2(0.118, 0.24), V2(0.105, 0.28), V2(0.085, 0.31), V2(0.078, 0.325)]).getPoints(48);
+  const inner = new THREE.SplineCurve([V2(0.066, 0.325), V2(0.073, 0.31), V2(0.093, 0.28), V2(0.106, 0.24), V2(0.108, 0.2), V2(0.098, 0.15), V2(0.073, 0.1), V2(0.05, 0.085), V2(0.035, 0.08)]).getPoints(48);
+  parts.cap.push(new THREE.LatheGeometry([V2(0.0005, 0), V2(0.07, 0), V2(0.075, 0.006), V2(0.075, 0.02), V2(0.068, 0.028), V2(0.045, 0.04), ...outer, V2(0.078, 0.34), V2(0.086, 0.345), V2(0.086, 0.352), V2(0.066, 0.352), ...inner, V2(0.0005, 0.08)], 64));
+  const rAt = (pts, y) => { for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; if ((a.y - y) * (b.y - y) <= 0) return a.x + (b.x - a.x) * (y - a.y) / ((b.y - a.y) || 1); } return pts[pts.length - 1].x; };
+  // the handles: half rings from the shoulder down to the belly, tilted to the wall's slope so both ends sit inside the 12 mm wall
+  for (const s of [-1, 1]) parts.foot.push(new THREE.TorusGeometry(0.036, 0.006, 10, 20, Math.PI).rotateZ(-s * Math.PI / 2 + s * 0.238).translate(s * 0.1045, 0.25, 0));
+  // the lid (lathe: its underside 1 mm into the rim, up the edge, over the dome to the axis) and its knob
+  const lid = [new THREE.LatheGeometry([V2(0.0005, 0.351), V2(0.088, 0.351), V2(0.09, 0.357), V2(0.082, 0.366), V2(0.065, 0.385), V2(0.035, 0.398), V2(0.0005, 0.402)], 64), new THREE.CylinderGeometry(0.008, 0.01, 0.012, 16).translate(0, 0.406, 0), new THREE.SphereGeometry(0.016, 16, 10).translate(0, 0.424, 0)];
+  for (const g of lid) parts.label.push(off ? g.translate(0.24, -0.351, 0) : g);
+  if (off) {
+    // the water: the inside's shape 0.5 mm in from the wall, its bottom 0.5 mm into the floor, filled to 270 mm
+    const yw = 0.27, wp = [V2(0.0005, 0.0795)]; for (const p of [...inner].reverse()) if (p.y < yw) wp.push(V2(p.x - 0.0005, Math.max(p.y, 0.0795)));
+    wp.push(V2(rAt(inner, yw) - 0.0005, yw), V2(0.0005, yw)); parts.liquid.push(new THREE.LatheGeometry(wp, 64));
+    // a leech: a capsule flattened against what it lies on (n = the surface's normal, d = the way it crawls), 1 mm into it
+    const leech = (p, d, n) => { const X = n.clone().normalize(), Y = d.clone().addScaledVector(X, -d.dot(X)).normalize(), Z = X.clone().cross(Y);
+      parts.glass.push(new THREE.CapsuleGeometry(0.0045, 0.035, 4, 12).scale(0.65, 1, 1).applyMatrix4(new THREE.Matrix4().makeBasis(X, Y, Z)).translate(p.x, p.y, p.z)); };
+    // three up the neck's inside (r 66 mm) rearing past the rim; lower down they would hide under the shoulder's overhang
+    for (const [a, y] of [[0.3, 0.336], [2.2, 0.333], [4.0, 0.338]]) { const c = Math.cos(a), sn = Math.sin(a), r = 0.066 - 0.0015; leech(V(r * c, y, r * sn), V(-0.1 * c, 1, -0.1 * sn), V(c, 0, sn)); }
+    const ar = 1.2; leech(V(0.076 * Math.cos(ar), 0.352 + 0.0015, 0.076 * Math.sin(ar)), V(-Math.sin(ar), 0, Math.cos(ar)), V(0, 1, 0));
+    const ao = 1.75, ro = rAt(outer, 0.3) + 0.0015; leech(V(ro * Math.cos(ao), 0.3, ro * Math.sin(ao)), V(0.55 * Math.cos(ao), -0.83, 0.55 * Math.sin(ao)), V(Math.cos(ao), 0, Math.sin(ao)));
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27514,6 +27550,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  leechjar: mkShape('leech jar', LCJ_DEF, LCJ_PRESETS, LCJ_TABS, leechJarMesh, meshExtent(leechJarMesh), leechJarWords, () => false, LCJ_ZONES),
   combjar: mkShape('comb jar', CDJ_DEF, CDJ_PRESETS, CDJ_TABS, combJarMesh, meshExtent(combJarMesh), combJarWords, () => false, CDJ_ZONES),
   wingback: mkShape('wingback chair', WBC_DEF, WBC_PRESETS, WBC_TABS, wingbackMesh, meshExtent(wingbackMesh), wingbackWords, () => false, WBC_ZONES),
   barograph: mkShape('barograph', BRG_DEF, BRG_PRESETS, BRG_TABS, barographMesh, meshExtent(barographMesh), barographWords, () => false, BRG_ZONES),
@@ -28217,7 +28254,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.combjar = 'comb jar disinfectant jar sterilizer jar barber jar combs in liquid blue disinfectant barber shop salon glass jar sanitizer';
+TAGS.leechjar = 'leech jar apothecary jar ceramic urn pharmacy jar leeches medical antique victorian glazed jar with lid';
+TAGS.combjar ='comb jar disinfectant jar sterilizer jar barber jar combs in liquid blue disinfectant barber shop salon glass jar sanitizer';
 TAGS.wingback ='wingback chair wing chair reading chair armchair upholstered chair fireside chair library chair footstool ottoman open book';
 TAGS.barograph ='barograph barometer recorder drum barograph pressure chart aneroid weather instrument glass case clockwork antique';
 TAGS.flowerstand ='flower stand florist flower stall flower bucket display stand tiered step stand zinc buckets cut flowers bouquet roses tulips sunflowers market';
@@ -28418,8 +28456,8 @@ const CATS = [
     ['breadrack', 'Bread rack', 'live'], ['standmixer', 'Stand mixer', 'live'], ['doughtable', 'Dough table', 'live'], ['breadoven', 'Bread oven', 'live'], ['floursacks', 'Flour sacks', 'live'], ['proofbasket', 'Proofing basket', 'live']] },
   { id: 'forge', grp: 'story', name: 'Blacksmith forge', note: 'A forge hearth, a quench barrel, a coal bin, great bellows, a hammer stump and a swage block.', props: [
     ['forgehearth', 'Forge hearth', 'live'], ['quenchbarrel', 'Quench barrel', 'live'], ['coalbin', 'Coal bin', 'live'], ['bellows', 'Bellows', 'live'], ['hammerstump', 'Hammer stump', 'live'], ['swageblock', 'Swage block', 'live']] },
-  { id: 'apothecary', grp: 'story', name: 'Apothecary', note: 'A drawer cabinet, a mortar and pestle, a balance scale, medicine bottles, an alembic and a pharmacy show globe.', props: [
-    ['apothecarycab', 'Drawer cabinet', 'live'], ['mortarpestle', 'Mortar and pestle', 'live'], ['balancescale', 'Balance scale', 'live'], ['medbottles', 'Medicine bottles', 'live'], ['alembic', 'Alembic', 'live'], ['showglobe', 'Show globe', 'live']] },
+  { id: 'apothecary', grp: 'story', name: 'Apothecary', note: 'A drawer cabinet, a mortar and pestle, a balance scale, medicine bottles, an alembic, a pharmacy show globe and a leech jar.', props: [
+    ['apothecarycab', 'Drawer cabinet', 'live'], ['mortarpestle', 'Mortar and pestle', 'live'], ['balancescale', 'Balance scale', 'live'], ['medbottles', 'Medicine bottles', 'live'], ['alembic', 'Alembic', 'live'], ['showglobe', 'Show globe', 'live'], ['leechjar', 'Leech jar', 'live']] },
   { id: 'clockshop', grp: 'story', name: 'Clock shop', note: 'A grandfather clock, a cuckoo clock, a mantel clock, a watchmaker bench, clock gears and a brass carriage clock.', props: [
     ['grandfatherclock', 'Grandfather clock', 'live'], ['cuckooclock', 'Cuckoo clock', 'live'], ['mantelclock', 'Mantel clock', 'live'], ['watchbench', 'Watchmaker bench', 'live'], ['clockgears', 'Clock gears', 'live'], ['carriageclock', 'Carriage clock', 'live']] },
   { id: 'toys', grp: 'story', name: 'Toys & sport', note: 'Balls with real seams, weights, a skateboard and wooden toy blocks.', props: [
