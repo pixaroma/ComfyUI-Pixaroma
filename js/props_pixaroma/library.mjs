@@ -14048,7 +14048,8 @@ function retortStandMesh(P) {
     boss(0.35, 0.0155);   // the neck clamp: its ring's inner edge 0.5 mm into the 12 mm neck
   } else {
     // the conical flask on the base, the burette above it: the tip, the stopcock (barrel, key, handle), the tube with its marks, the lip
-    parts.glass.push(lathe([[0, 0], [0.04, 0], [0.042, 0.004], [0.042, 0.008], [0.0135, 0.09], [0.0125, 0.095], [0.0125, 0.125], [0.015, 0.127], [0.015, 0.131], [0, 0.131]], 0.0115));
+    // the conical flask, its neck bored open to r 11 down to the shoulder (closed at the lip, the burette's tip went through solid glass)
+    parts.glass.push(lathe([[0, 0], [0.04, 0], [0.042, 0.004], [0.042, 0.008], [0.0135, 0.09], [0.0125, 0.095], [0.0125, 0.125], [0.015, 0.127], [0.015, 0.131], [0.011, 0.131], [0.011, 0.09], [0, 0.09]], 0.0115));
     parts.glass.push(new THREE.CylinderGeometry(0.003, 0.0015, 0.036, 12).translate(0, 0.129, 0), new THREE.CylinderGeometry(0.007, 0.007, 0.02, 16).translate(0, 0.157, 0), new THREE.CylinderGeometry(0.006, 0.006, 0.5, 16).translate(0, 0.415, 0), new THREE.CylinderGeometry(0.008, 0.008, 0.01, 16).translate(0, 0.668, 0));
     parts.liquid.push(new THREE.CylinderGeometry(0.0035, 0.0035, 0.035, 12).rotateZ(Math.PI / 2).translate(0, 0.157, 0), sfBox(0.004, 0.016, 0.006, 0.019, 0.149, 0, 'liquid', 0.001).geometry);
     for (let y = 0.2; y < 0.63; y += 0.02) parts.liquid.push(new THREE.TorusGeometry(0.006, 0.0006, 4, 16).rotateX(Math.PI / 2).translate(0, y, 0));
