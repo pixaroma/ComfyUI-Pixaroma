@@ -4977,7 +4977,7 @@ function runestoneMesh(P) {
 // meets a 25.6 cm neck collar, a neck ring over the joint and a foot ring; the visor = a patch of a sphere 6 mm proud of
 // the shell (a rounded rectangle on the sphere, normals from the centre) in a raised tube frame; a crest from the brow
 // over the top to the back; side lamps, an antenna, vents below a narrow slit visor.
-const SHLM_ZONES = 'Zones colours: red = the helmet shell, blue = the visor and the lamp lenses, yellow = the visor frame, the neck rings and the crest, green = the collar, latches, lamps and antenna, purple = the vents.';
+const SHLM_ZONES = 'Zones colours: red = the helmet shell, blue = the visor and the lamp lenses, yellow = the visor frame, the neck rings, the crest and the ear caps, green = the collar, latches, ear modules, lamps and antenna, purple = the vents.';
 const SHLM_DEF = { kind: 'astro', lamps: 'yes', antenna: 'no' };
 const SHLM_PRESETS = [['Space helmet', {}], ['Space helmet with an antenna', { antenna: 'yes' }], ['Slit visor helmet', { kind: 'trooper', lamps: 'no' }], ['Plain space helmet', { lamps: 'no' }]];
 const SHLM_TABS = [{ id: 'shape', name: 'Helmet', rows: [{ k: 'kind', l: 'Visor', type: 'choice', opts: [['astro', 'Full face'], ['trooper', 'Narrow slit']] }, { k: 'lamps', l: 'Side lamps', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'antenna', l: 'Antenna', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
