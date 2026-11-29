@@ -14285,7 +14285,7 @@ function slabRollerMesh(P) {
   // the gantry: plates, the two rollers on axles through them, height screws with T handles on top
   for (const s of [-1, 1]) { parts.foot.push(sfBox(0.18, 0.26, 0.012, 0, 0.76, s * 0.305, 'foot', 0.003).geometry, new THREE.CylinderGeometry(0.008, 0.008, 0.07, 10).translate(0, 1.05, s * 0.305), new THREE.CylinderGeometry(0.006, 0.006, 0.07, 10).rotateZ(Math.PI / 2).translate(0, 1.083, s * 0.305)); }
   parts.foot.push(X(new THREE.CylinderGeometry(0.04, 0.04, 0.58, 28)).translate(0, yu, 0), X(new THREE.CylinderGeometry(0.01, 0.01, 0.7, 10)).translate(0, yu, 0.02));   // the upper roller, its axle out to the wheel
-  parts.foot.push(X(new THREE.CylinderGeometry(0.04, 0.04, 0.58, 28)).translate(0, 0.811, 0), X(new THREE.CylinderGeometry(0.01, 0.01, 0.66, 10)).translate(0, 0.811, 0));   // the lower roller, its top 1 mm into the bed
+  parts.foot.push(X(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 28)).translate(0, 0.811, 0), X(new THREE.CylinderGeometry(0.01, 0.01, 0.66, 10)).translate(0, 0.811, 0));   // the lower roller, its top 1 mm into the bed, 5 mm clear of the aprons (its axle runs on through them to the plates)
   // the hand wheel: hub on the axle's end, rim, four spokes, a handle
   const zw = 0.37; parts.foot.push(X(new THREE.CylinderGeometry(0.03, 0.03, 0.04, 18)).translate(0, yu, zw), new THREE.TorusGeometry(0.17, 0.008, 8, 48).translate(0, yu, zw));
   for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2; parts.foot.push(new THREE.CylinderGeometry(0.006, 0.006, 0.15, 8).translate(0, 0.095, 0).rotateZ(-a).translate(0, yu, zw)); }
