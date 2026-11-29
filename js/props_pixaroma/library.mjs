@@ -14604,7 +14604,8 @@ function legViseMesh(P) {
   // the screw from the screw box through both legs, its boss against the front leg's face, the tommy bar hanging through the boss
   const zf = at(ys, 0.255);
   parts.foot.push(zr(new THREE.CylinderGeometry(0.011, 0.011, zf + 0.04 - 0.13, 14)).translate(0, ys, (0.13 + zf + 0.04) / 2), zr(new THREE.CylinderGeometry(0.022, 0.022, 0.04, 18)).translate(0, ys, zf + 0.018));
-  parts.foot.push(new THREE.CylinderGeometry(0.009, 0.009, 0.32, 10).translate(0, ys - 0.09, zf + 0.018), new THREE.SphereGeometry(0.015, 12, 8).translate(0, ys + 0.07, zf + 0.018), new THREE.SphereGeometry(0.015, 12, 8).translate(0, ys - 0.25, zf + 0.018));
+  // the bar slid down until its upper ball rests 1 mm into the boss's top (ball at ys + 0.07 sat half inside the jaw; vise_ball.mjs)
+  parts.foot.push(new THREE.CylinderGeometry(0.009, 0.009, 0.32, 10).translate(0, ys - 0.123, zf + 0.018), new THREE.SphereGeometry(0.015, 12, 8).translate(0, ys + 0.036, zf + 0.018), new THREE.SphereGeometry(0.015, 12, 8).translate(0, ys - 0.284, zf + 0.018));
   // the leaf spring from the fixed leg's front (1 mm in) down to the front leg's back (1 mm in)
   const sa = V(0, 0.74, 0.214), sc = V(0, 0.6, at(0.6, 0.225) + 0.001), su = sc.clone().sub(sa).normalize();
   parts.foot.push(new THREE.BoxGeometry(0.03, sa.distanceTo(sc) + 0.002, 0.004).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), su)).translate((sa.x + sc.x) / 2, (sa.y + sc.y) / 2, (sa.z + sc.z) / 2));
