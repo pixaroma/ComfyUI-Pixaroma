@@ -13795,6 +13795,46 @@ function reelMowerMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// CHESS CLOCK (REAL size, an analogue tournament chess clock 180 x 105 x 70 mm: a case with its front sloped back
+// 14 degrees, two dials on the slope (bezel, hour marks, two hands, the flag at twelve), two plunger buttons on top
+// (the running side's button is up), winding keys at the back; a bevelled wooden case or a rounded moulded one)
+const CHC_ZONES = 'Zones colours: red = the case, yellow = the two dial faces, green = the bezels and the two buttons, purple = the hands, the hour marks, the flags and the winding keys.';
+const CHC_DEF = { style: 'wood', run: 'left' };
+const CHC_PRESETS = [['Wooden chess clock', {}], ['Rounded chess clock, right side running', { style: 'round', run: 'right' }]];
+const CHC_TABS = [{ id: 'shape', name: 'Chess clock', rows: [{ k: 'style', l: 'Case', type: 'choice', opts: [['wood', 'Wooden'], ['round', 'Rounded']] }, { k: 'run', l: 'Running side', type: 'choice', opts: [['left', 'Left'], ['right', 'Right']] }] }];
+const chessClockWords = P => `An analogue chess clock in a ${P.style === 'round' ? 'rounded moulded' : 'wooden'} case: two round clock dials side by side on a sloped front, each with a small flag at twelve, and two push buttons on top, the ${P.run} button up and its clock running.`;
+function chessClockMesh(P) {
+  const parts = { cap: [], label: [], foot: [], liquid: [] }, d = P.style === 'round' ? 0.008 : 0.003, W = 0.18, H = 0.105, Z0 = 0.035, Zt = 0.008;
+  const phi = Math.atan((Z0 - Zt) / H), nz = Math.cos(phi), ny = Math.sin(phi), c0 = nz * Z0;   // the sloped front: its outward normal and plane
+  const zf = y => (c0 - ny * y) / nz, zi = y => (c0 - d - ny * y) / nz;   // the front's z at height y, and inset by the bevel
+  // the case: the side profile (shape x = -z) inset by the bevel, extruded across the width; the bevel grows it back
+  const sh = new THREE.Shape(); sh.moveTo(-zi(d), d); sh.lineTo(Z0 - d, d);
+  if (P.style === 'round') { const r = 0.015; sh.lineTo(Z0 - d, H - d - r); sh.absarc(Z0 - d - r, H - d - r, r, 0, Math.PI / 2, false); } else sh.lineTo(Z0 - d, H - d);
+  sh.lineTo(-zi(H - d), H - d); sh.lineTo(-zi(d), d);
+  parts.cap.push(new THREE.ExtrudeGeometry(sh, { depth: W - 2 * d, bevelEnabled: true, bevelThickness: d, bevelSize: d, bevelSegments: P.style === 'round' ? 4 : 2, curveSegments: 10 }).rotateY(Math.PI / 2).translate(-(W - 2 * d) / 2, 0, 0));
+  // the dials: each built facing +z (twelve = +y), then tilted back onto the slope
+  const yc = 0.058, zc = zf(yc), place = (g, xs) => g.rotateX(-phi).translate(xs, yc, zc);
+  for (const s of [-1, 1]) {
+    const xs = s * 0.045, [hh, mm] = s < 0 ? [5, 41] : [5, 23];
+    parts.label.push(place(new THREE.CylinderGeometry(0.027, 0.027, 0.003, 40).rotateX(Math.PI / 2).translate(0, 0, 0.0005), xs));   // the dial face, 1 mm into the case
+    parts.foot.push(place(new THREE.TorusGeometry(0.0285, 0.0035, 10, 40).translate(0, 0, 0.0015), xs));   // the bezel
+    for (let k = 0; k < 12; k++) parts.liquid.push(place(new THREE.BoxGeometry(k % 3 ? 0.0012 : 0.002, k % 3 ? 0.0035 : 0.0055, 0.001).translate(0, 0.0215, 0.0023).rotateZ(-k * Math.PI / 6), xs));   // hour marks
+    const hand = (len, w, a, z) => parts.liquid.push(place(new THREE.BoxGeometry(w, len, 0.0008).translate(0, len / 2 - 0.003, z).rotateZ(-a), xs));
+    hand(0.014, 0.0026, (hh + mm / 60) * Math.PI / 6, 0.0027); hand(0.021, 0.0018, mm * Math.PI / 30, 0.0036);
+    parts.liquid.push(place(new THREE.CylinderGeometry(0.0018, 0.0018, 0.004, 12).rotateX(Math.PI / 2).translate(0, 0, 0.003), xs));   // the centre pin through both hands
+    parts.liquid.push(place(new THREE.BoxGeometry(0.0035, 0.006, 0.0008).translate(0.0025, 0.0165, 0.0023), xs));   // the flag hanging just right of twelve
+  }
+  // the buttons on top: a plunger rod from inside the case and a domed cap; the running side's button is up
+  for (const s of [-1, 1]) {
+    const up = (s < 0) === (P.run !== 'right'), xb = s * 0.045, zb = (-Z0 + Zt) / 2, yb = H + (up ? 0.016 : 0.004);
+    parts.foot.push(new THREE.CylinderGeometry(0.0055, 0.0055, yb - H + 0.006, 14).translate(xb, (yb + H - 0.006) / 2, zb));
+    parts.foot.push(new THREE.CylinderGeometry(0.012, 0.012, 0.008, 24).translate(xb, yb + 0.004, zb), new THREE.SphereGeometry(0.012, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.3, 1).translate(xb, yb + 0.0075, zb));
+  }
+  // the winding keys at the back: a stem 4 mm into the case and a flat bow
+  for (const s of [-1, 1]) parts.liquid.push(new THREE.CylinderGeometry(0.003, 0.003, 0.0095, 10).rotateX(Math.PI / 2).translate(s * 0.045, 0.05, -Z0 - 0.00075), new THREE.CylinderGeometry(0.008, 0.008, 0.003, 18).rotateX(Math.PI / 2).scale(1.25, 1, 1).translate(s * 0.045, 0.05, -Z0 - 0.0055));
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26812,6 +26852,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  chessclock: mkShape('chess clock', CHC_DEF, CHC_PRESETS, CHC_TABS, chessClockMesh, meshExtent(chessClockMesh), chessClockWords, () => false, CHC_ZONES),
   reelmower: mkShape('reel mower', RLM_DEF, RLM_PRESETS, RLM_TABS, reelMowerMesh, meshExtent(reelMowerMesh), reelMowerWords, () => false, RLM_ZONES),
   coatstand: mkShape('coat stand', HCS_DEF, HCS_PRESETS, HCS_TABS, coatStandMesh, meshExtent(coatStandMesh), coatStandWords, () => false, HCS_ZONES),
   axlestands: mkShape('axle stands',AXS_DEF, AXS_PRESETS, AXS_TABS, axleStandMesh, meshExtent(axleStandMesh), axleStandWords, () => false, AXS_ZONES),
@@ -27477,6 +27518,7 @@ TAGS.handcar = 'handcar hand car pump trolley railway handcar draisine rail cart
 TAGS.axlestands = 'axle stands jack stands car stands ratchet stand garage workshop lifting support';
 TAGS.coatstand = 'coat stand hat stand coat rack hall stand bentwood thonet hooks umbrella stand lobby hallway';
 TAGS.reelmower = 'reel mower lawn mower lawnmower push mower cylinder mower grass cutter garden lawn yard tool';
+TAGS.chessclock = 'chess clock game clock tournament clock analogue timer two dials flag buttons chess board game time control';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -27612,8 +27654,8 @@ const CATS = [
   { id: 'retro', grp: 'story', name: 'Retro tech', note: 'A typewriter, a rotary dial phone with a coiled cord, a CRT TV, a valve radio and a boombox with tapes.', props: [
     ['typewriter', 'Typewriter', 'live'], ['rotaryphone', 'Rotary phone', 'live'], ['crttv', 'CRT TV', 'live'], ['radio', 'Valve radio', 'live'], ['boombox', 'Boombox', 'live'],
     ['vinyl', 'Vinyl record', 'live'], ['cd', 'CD', 'live'], ['cassette', 'Cassette tape', 'live'], ['jukebox', 'Jukebox', 'live']] },
-  { id: 'clocks', grp: 'story', name: 'Clocks & time', note: 'A grandfather clock, a station clock, an hourglass, a pocket watch with its chain and a garden sundial.', props: [
-    ['grandfather', 'Grandfather clock', 'live'], ['stationclock', 'Station clock', 'live'], ['hourglass', 'Hourglass', 'live'], ['pocketwatch', 'Pocket watch', 'live'], ['stopwatch', 'Stopwatch', 'live'], ['sundial', 'Sundial', 'live']] },
+  { id: 'clocks', grp: 'story', name: 'Clocks & time', note: 'A grandfather clock, a station clock, an hourglass, a pocket watch with its chain, a stopwatch, a garden sundial and a chess clock.', props: [
+    ['grandfather', 'Grandfather clock', 'live'], ['stationclock', 'Station clock', 'live'], ['hourglass', 'Hourglass', 'live'], ['pocketwatch', 'Pocket watch', 'live'], ['stopwatch', 'Stopwatch', 'live'], ['sundial', 'Sundial', 'live'], ['chessclock', 'Chess clock', 'live']] },
   { id: 'medical', grp: 'story', name: 'Medical', note: 'A hospital bed with a raised backrest and side rails, a folding wheelchair, an IV drip stand, a first-aid case, a pair of crutches and a stethoscope.', props: [
     ['hospitalbed', 'Hospital bed', 'live'], ['wheelchair', 'Wheelchair', 'live'], ['ivstand', 'IV drip stand', 'live'], ['firstaid', 'First-aid kit', 'live'], ['crutches', 'Crutches', 'live'], ['stethoscope', 'Stethoscope', 'live']] },
   { id: 'safety', grp: 'story', name: 'Fire & safety', note: 'A fire extinguisher, a fire hydrant, a fire bucket stand, a wet floor sign, a lifebuoy on its post and a hose reel cart.', props: [
