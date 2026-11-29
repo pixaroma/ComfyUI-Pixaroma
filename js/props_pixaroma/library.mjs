@@ -16604,8 +16604,12 @@ function rotaryPhoneMesh(P) {
   const hd = gaTube([rtV(-0.095, hy - 0.004, 0), rtV(-0.05, hy + 0.002, 0), rtV(0, hy + 0.006, 0), rtV(0.05, hy + 0.002, 0), rtV(0.095, hy - 0.004, 0)], () => 0.017, 18, COL.cap, 50); hd.geometry.scale(1, 1, 0.8); hadd(hd);
   for (const sx of [-1, 1]) hadd(lbAt(lbRev([[0.0002, 0], [0.03, 0], [0.033, 0.004], [0.031, 0.02], [0.02, 0.034], [0.012, 0.04], [0.0002, 0.04]], COL.cap, null, 40), sx * 0.092, hy - 0.04, 0));
   if (!off) { H.position.set(0, 0, hz); g.add(H); } else { H.rotation.y = 0.35; H.position.set(-0.02, -0.111, 0.22); g.add(H); }
-  const s0 = off ? rtV(0.092 * Math.cos(0.35) - 0.02, 0.012, 0.22 - 0.092 * Math.sin(0.35) + 0.02) : rtV(0.118, 0.12, hz), base = off ? [s0, rtV(0.14, 0.008, 0.2), rtV(0.17, 0.008, 0.1), rtV(0.15, 0.008, 0.03), rtV(0.1, 0.02, 0.0)] : [s0, rtV(0.15, 0.1, -0.05), rtV(0.16, 0.03, -0.04), rtV(0.15, 0.0085, 0.01), rtV(0.13, 0.0085, 0.06), rtV(0.1, 0.02, 0.07)];
-  const cv = new THREE.CatmullRomCurve3(base), N = 900, Fr = cv.computeFrenetFrames(N, false), hp = []; for (let i = 0; i <= N; i++) { const t = i / N, p = cv.getPointAt(t), a = 2 * Math.PI * 70 * t, r = 0.0052 * Math.min(1, t * 12, (1 - t) * 12); hp.push(p.clone().addScaledVector(Fr.normals[i], Math.cos(a) * r).addScaledVector(Fr.binormals[i], Math.sin(a) * r)); }
+  // the coiled cord's centre line: where it lies on the floor it is FL up (the coil's 5.2 mm + the wire's 1.9 mm), and as a
+  // CatmullRom through those points dips between them (it went 0.9 mm under the floor and lifted the phone off its feet,
+  // tip_audit.mjs 11-29), it is sampled, clamped to FL and rebuilt
+  const FL = 0.0072, s0 = off ? rtV(0.092 * Math.cos(0.35) - 0.02, 0.012, 0.22 - 0.092 * Math.sin(0.35) + 0.02) : rtV(0.118, 0.12, hz), base = off ? [s0, rtV(0.14, FL, 0.2), rtV(0.17, FL, 0.1), rtV(0.15, FL, 0.03), rtV(0.1, 0.02, 0.0)] : [s0, rtV(0.15, 0.1, -0.05), rtV(0.16, 0.03, -0.04), rtV(0.15, FL, 0.01), rtV(0.13, FL, 0.06), rtV(0.1, 0.02, 0.07)];
+  const cvp = new THREE.CatmullRomCurve3(base).getSpacedPoints(200); for (const p of cvp) p.y = Math.max(p.y, FL);
+  const cv = new THREE.CatmullRomCurve3(cvp), N = 900, Fr = cv.computeFrenetFrames(N, false), hp = []; for (let i = 0; i <= N; i++) { const t = i / N, p = cv.getPointAt(t), a = 2 * Math.PI * 70 * t, r = 0.0052 * Math.min(1, t * 12, (1 - t) * 12); hp.push(p.clone().addScaledVector(Fr.normals[i], Math.cos(a) * r).addScaledVector(Fr.binormals[i], Math.sin(a) * r)); }
   add(gaTube(hp, () => 0.0019, 8, COL.liquid, 2400));
   return centreGroup(new THREE.Group().add(g));
 }
