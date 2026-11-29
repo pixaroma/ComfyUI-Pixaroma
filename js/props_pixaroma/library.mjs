@@ -12555,7 +12555,7 @@ function clipperMesh(P) {
     // r113, at z 23.8 from x 100 they stood 0.05 mm off the plate and 2 mm off the narrower body at their back
     for (const s of [-1, 1]) g.add(sfBox(0.025, 0.013, 0.0015, 0.1357, 0.022, s * 0.0233, 'liquid', 0.0006));
     for (let k = 0; k < 12; k++) { const z = -0.0209 + k * 0.0038, c = new THREE.CatmullRomCurve3([V3(L - 0.03, 0.0334, z), V3(L - 0.006, 0.041, z), V3(L + 0.008, 0.0435, z), V3(L + 0.0145, 0.038, z), V3(L + 0.013, 0.03, z)]);
-      add(new THREE.TubeGeometry(c, 24, 0.0009, 6, false), 'liquid'); }
+      add(new THREE.TubeGeometry(c, 24, 0.0009, 6, false), 'liquid'); const e = c.getPoint(1); add(new THREE.SphereGeometry(0.0009, 8, 6).translate(e.x, e.y, e.z), 'liquid'); }   // r113: each tooth's open end under the blade gets a round tip
   }
   if (P.cord !== 'no') {
     // the strain relief out of the bottom end, the cord dropping to the table and curling round to its plug
