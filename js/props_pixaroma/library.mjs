@@ -14317,6 +14317,71 @@ function iceFreezerMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// FLOWER STAND (REAL size, a florist's three-tier wooden step stand 1.0 m wide and 0.75 m deep, shelves at 0.30 / 0.55 /
+// 0.80 m with a lip on each front edge, on 40 mm posts with rails and low stretchers; three zinc flower buckets per shelf
+// (300 mm tall, 170 mm across the foot, 240 at the rolled rim, two pressed ribs, two ear handles), each with a bunch of
+// roses, tulips or sunflowers and a small price tag on a stick, or empty)
+const FLS_ZONES = 'Zones colours: red = the wooden stand, yellow = the zinc buckets and the price tags, green = the stems, purple = the flower heads.';
+const FLS_DEF = { flowers: 'mixed' };
+const FLS_PRESETS = [['Flower stand', {}], ['Flower stand, sunflowers', { flowers: 'sunflowers' }], ['Flower stand, empty buckets', { flowers: 'none' }]];
+const FLS_TABS = [{ id: 'shape', name: 'Flower stand', rows: [{ k: 'flowers', l: 'Flowers', type: 'choice', opts: [['mixed', 'Mixed'], ['roses', 'Roses'], ['tulips', 'Tulips'], ['sunflowers', 'Sunflowers'], ['none', 'Empty buckets']] }] }];
+const flowerStandWords = P => `A florist's three-tier wooden step stand with nine zinc flower buckets${P.flowers === 'none' ? ', all empty' : `, ${P.flowers === 'mixed' || !P.flowers ? 'holding bunches of roses, tulips and sunflowers' : `each holding a bunch of ${P.flowers}`}, a small price tag in each bucket`}.`;
+function flowerStandMesh(P) {
+  const parts = { cap: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), V2 = (x, y) => new THREE.Vector2(x, y), T = [0.3, 0.55, 0.8];
+  const tube = (a, c, r, zn, seg = 5) => { const d = c.clone().sub(a); parts[zn].push(new THREE.CylinderGeometry(r, r, d.length(), seg).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2)); };
+  // the stand: per side a front post under each shelf and one back post, a rail under each shelf (2 mm narrower than the posts and
+  // ending 2 mm inside them, so no faces fight), a low side stretcher; across the back and the front a low stretcher
+  for (const sx of [-1, 1]) {
+    for (let i = 0; i < 3; i++) { const zc = 0.25 - 0.25 * i;
+      parts.cap.push(sfBox(0.04, T[i] - 0.021, 0.04, sx * 0.48, 0, zc + 0.105, 'cap', 0.003).geometry, sfBox(0.036, 0.04, zc + 0.496, sx * 0.48, T[i] - 0.061, (zc - 0.25) / 2, 'cap', 0.003).geometry); }
+    parts.cap.push(sfBox(0.04, T[2] - 0.021, 0.04, sx * 0.48, 0, -0.355, 'cap', 0.003).geometry, sfBox(0.036, 0.04, 0.706, sx * 0.48, 0.05, 0, 'cap', 0.003).geometry);
+  }
+  parts.cap.push(sfBox(0.922, 0.06, 0.02, 0, 0.08, -0.362, 'cap', 0.003).geometry, sfBox(0.922, 0.04, 0.02, 0, 0.05, 0.342, 'cap', 0.003).geometry);
+  // the shelves (2 mm past the posts at each end) and their front lips, 1 mm into the shelf's front edge
+  for (let i = 0; i < 3; i++) { const zc = 0.25 - 0.25 * i; parts.cap.push(sfBox(1.004, 0.022, 0.25, 0, T[i] - 0.022, zc, 'cap', 0.003).geometry, sfBox(0.996, 0.045, 0.012, 0, T[i] - 0.025, zc + 0.13, 'cap', 0.003).geometry); }
+  // a zinc bucket (lathe: out along the floor, up the outer wall over two ribs to the rolled rim, down the inner wall, back over the inner floor)
+  const Hb = 0.3, rb = 0.085, rt = 0.12, R = y => rb + (rt - rb) * y / Hb, prof = [V2(0.0005, 0), V2(rb - 0.003, 0), V2(rb, 0.003)];
+  for (const y of [0.1, 0.2]) prof.push(V2(R(y - 0.006), y - 0.006), V2(R(y) + 0.0025, y), V2(R(y + 0.006), y + 0.006));
+  prof.push(V2(R(Hb - 0.008), Hb - 0.008), V2(rt + 0.004, Hb - 0.004), V2(rt + 0.002, Hb), V2(rt - 0.002, Hb), V2(R(Hb - 0.008) - 0.002, Hb - 0.008), V2(R(0.004) - 0.002, 0.004), V2(0.0005, 0.004));
+  const types = ['roses', 'tulips', 'sunflowers'], fl = P.flowers || 'mixed';
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+    const bx = -0.32 + 0.32 * j, by = T[i] - 0.001, bz = 0.245 - 0.25 * i, at = g => g.translate(bx, by, bz);
+    parts.label.push(at(new THREE.LatheGeometry(prof, 32)));
+    // the ear handles: half rings sticking out at each side, their ends 3 mm into the wall
+    for (const s of [-1, 1]) parts.label.push(at(new THREE.TorusGeometry(0.022, 0.003, 6, 14, Math.PI).rotateX(Math.PI / 2).rotateY(s * Math.PI / 2).translate(s * (R(0.26) - 0.003), 0.26, 0)));
+    if (fl === 'none') continue;
+    const type = fl === 'mixed' ? types[(i + j) % 3] : fl, sun = type === 'sunflowers', n = sun ? 5 : 14, r = rng(101 + i * 7 + j);
+    // a leaf: a flat ellipsoid whose base end sits on the stem's axis at b (so it is attached), pointing along d
+    const leaf = (b, d, len, wid) => { const u = d.clone().normalize(); parts.foot.push(at(new THREE.SphereGeometry(1, 8, 5).scale(wid / 2, len / 2, wid / 10).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), u)).translate(b.x + u.x * len / 2, b.y + u.y * len / 2, b.z + u.z * len / 2))); };
+    for (let k = 0; k < n; k++) {
+      const t = Math.sqrt((k + 0.5) / n), a = k * 2.39996 + r() * 0.3, rr = (sun ? 0.09 : 0.08) * t, hy = Hb + (sun ? 0.3 : 0.2) + 0.1 * (1 - t * t) + r() * 0.03;
+      const p = V(rr * Math.cos(a), hy, rr * Math.sin(a)), s0 = V(0.03 * t * Math.cos(a), 0.002, 0.03 * t * Math.sin(a)), on = f => s0.clone().lerp(p, f);
+      tube(s0.clone().add(V(bx, by, bz)), p.clone().add(V(bx, by, bz)), sun ? 0.004 : 0.0025, 'foot');   // the stem, from 2 mm into the bucket floor up into its flower
+      const out = (da, up) => V(Math.cos(a + da), up, Math.sin(a + da));
+      if (type === 'roses') {   // a rose: a bud with five cupped petals round it leaning out; two leaves on the upper stem
+        const head = [new THREE.SphereGeometry(0.016, 10, 7).scale(1, 1.1, 1).translate(0, 0.004, 0)];
+        for (let q = 0; q < 5; q++) head.push(new THREE.SphereGeometry(0.017, 8, 6).scale(1, 0.95, 0.45).rotateX(0.3).translate(0, 0, 0.012).rotateY(q * 2 * Math.PI / 5 + k));
+        for (const h of head) parts.liquid.push(at(h.translate(p.x, p.y, p.z)));
+        leaf(on(0.55), out(1.2, 0.7), 0.045, 0.025); leaf(on(0.72), out(-1.3, 0.7), 0.04, 0.022);
+      } else if (type === 'tulips') {   // a tulip: three outer and three inner petals round a core the stem ends in; long leaves from inside the bucket
+        const head = [new THREE.SphereGeometry(0.008, 8, 6)];
+        for (let q = 0; q < 6; q++) head.push(new THREE.SphereGeometry(0.012, 8, 6).scale(1, 2.2, 0.5).rotateX(0.12).translate(0, 0, q % 2 ? 0.005 : 0.008).rotateY(q * Math.PI / 3 + k));
+        for (const h of head) parts.liquid.push(at(h.translate(p.x, p.y + 0.012, p.z)));
+        if (k % 2 === 0) leaf(on(0.42), out(0.4, 2.2), 0.2, 0.034);
+      } else {   // a sunflower head: the seed disc and twelve petals round it, built facing up, then tipped forward and a little outward
+        leaf(on(0.5), out(1.4, 0.5), 0.09, 0.065); leaf(on(0.62), out(-1.5, 0.5), 0.08, 0.06);
+        const head = [new THREE.CylinderGeometry(0.03, 0.034, 0.016, 16)];
+        for (let q = 0; q < 12; q++) head.push(new THREE.SphereGeometry(0.012, 6, 4).scale(1, 0.25, 2.2).translate(0, 0, 0.047).rotateY(q * Math.PI / 6));
+        for (const h of head) parts.liquid.push(at(h.rotateZ(-0.35 * Math.cos(a)).rotateX(0.9).translate(p.x, p.y, p.z)));
+      }
+    }
+    // the price tag on its stick, at the bucket's front below the flowers (the stick's top ends inside the tag)
+    tube(V(bx, by + 0.002, bz + 0.04), V(bx, by + Hb + 0.07, bz + 0.097), 0.0015, 'label');
+    parts.label.push(at(sfBox(0.07, 0.045, 0.003, 0, Hb + 0.0575, 0.097, 'label', 0.0008).geometry));
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27334,6 +27399,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  flowerstand: mkShape('flower stand', FLS_DEF, FLS_PRESETS, FLS_TABS, flowerStandMesh, meshExtent(flowerStandMesh), flowerStandWords, () => false, FLS_ZONES),
   icefreezer: mkShape('ice freezer', ICM_DEF, ICM_PRESETS, ICM_TABS, iceFreezerMesh, meshExtent(iceFreezerMesh), iceFreezerWords, () => false, ICM_ZONES),
   slabroller: mkShape('slab roller', SLR_DEF, SLR_PRESETS, SLR_TABS, slabRollerMesh, meshExtent(slabRollerMesh), slabRollerWords, () => false, SLR_ZONES),
   lobsterpot: mkShape('lobster pot', LBP_DEF, LBP_PRESETS, LBP_TABS, lobsterPotMesh, meshExtent(lobsterPotMesh), lobsterPotWords, () => false, LBP_ZONES),
@@ -28033,6 +28099,7 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
+TAGS.flowerstand = 'flower stand florist flower stall flower bucket display stand tiered step stand zinc buckets cut flowers bouquet roses tulips sunflowers market';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -28194,8 +28261,8 @@ const CATS = [
     ['sacktruck', 'Sack truck', 'live'], ['palletjack', 'Pallet jack', 'live'], ['cartons', 'Cardboard boxes', 'live'], ['shelving', 'Shelving', 'live'], ['steeldrum', 'Steel drum', 'live'], ['pallets', 'Pallets', 'live'], ['conveyor', 'Roller conveyor', 'live']] },
   { id: 'village', grp: 'story', name: 'Village & smithy', note: 'An anvil on a stump, a stone well with a winch, a hand cart, a grindstone, an iron brazier and a cast-iron village pump.', props: [
     ['anvil', 'Anvil', 'live'], ['well', 'Stone well', 'live'], ['handcart', 'Hand cart', 'live'], ['grindstone', 'Grindstone', 'live'], ['brazier', 'Brazier', 'live'], ['villagepump', 'Village pump', 'live']] },
-  { id: 'market', grp: 'story', name: 'Market', note: 'A market stall with a striped awning, a crate of fruit, a hanging spring scale, a wicker basket, a sack of grain and a chalkboard A-board.', props: [
-    ['stall', 'Market stall', 'live'], ['fruitcrate', 'Fruit crate', 'live'], ['springscale', 'Hanging scale', 'live'], ['wicker', 'Wicker basket', 'live'], ['grainsack', 'Sack of grain', 'live'], ['aboard', 'Chalkboard A-board', 'live']] },
+  { id: 'market', grp: 'story', name: 'Market', note: 'A market stall with a striped awning, a crate of fruit, a hanging spring scale, a wicker basket, a sack of grain, a chalkboard A-board and a florist\'s tiered flower stand.', props: [
+    ['stall', 'Market stall', 'live'], ['fruitcrate', 'Fruit crate', 'live'], ['springscale', 'Hanging scale', 'live'], ['wicker', 'Wicker basket', 'live'], ['grainsack', 'Sack of grain', 'live'], ['aboard', 'Chalkboard A-board', 'live'], ['flowerstand', 'Flower stand', 'live']] },
   { id: 'school', grp: 'story', name: 'School', note: 'A globe, an abacus, a school desk, a lectern, a brass hand bell and a row of steel lockers.', props: [
     ['globe', 'Globe', 'live'], ['abacus', 'Abacus', 'live'], ['schooldesk', 'School desk', 'live'], ['lectern', 'Lectern', 'live'], ['handbell', 'Hand bell', 'live'], ['lockers', 'Lockers', 'live']] },
   { id: 'museum', grp: 'story', name: 'Museum', note: 'Velvet-rope stanchions, a glass display case, an amphora, a gallery bench, a sculpture on a plinth, a marble bust and a totem pole.', props: [
