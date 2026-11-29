@@ -15580,6 +15580,44 @@ function medBallMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// --- MOORING BOLLARD (11-29): a cast iron quay bollard (references: the mushroom / single bitt bollard about 0.5 m tall
+// with a 30 cm body narrowing to a neck under a flared head, and the double bitt: two shorter posts on one plate), bolted
+// down at its plate's corners. The mooring line: 44 mm three-strand rope, its eye round the neck pulled against the far
+// side (the line leaves toward +x), the standing part dropping to the ground and running off along it.
+const MBD_DEF = { kind: 'single', rope: 'yes' };
+const MBD_PRESETS = [['Mooring bollard', {}], ['Double bitt bollard', { kind: 'double' }], ['Mooring bollard, no rope', { rope: 'no' }]];
+const MBD_TABS = [{ id: 'shape', name: 'Bollard', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['single', 'Single (mushroom)'], ['double', 'Double bitt']] }, { k: 'rope', l: 'Mooring rope', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const MBD_ZONES = 'Zones colours: red = the bollard and its base plate, yellow = the bolts, green = the mooring rope.';
+const mooringBollardWords = P => `A cast iron ${P.kind === 'double' ? 'double bitt mooring bollard, two short posts with flared heads on one base plate,' : 'mushroom mooring bollard with a flared head'} bolted to the quay${P.rope === 'yes' ? ', a thick three-strand mooring rope looped over it and running off along the ground' : ''}.`;
+// three strands twisted round a curve (off = their distance from it, rs = their radius, pitch = one turn's length); a
+// closed curve gets a whole number of turns so the strands meet at the seam. yMin: the centreline is kept at or over it (a
+// Catmull-Rom curve overshoots between points: the line's run onto the ground dipped 9.5 mm into it and lifted the bollard)
+function mbdRope(out, curve, N, off, rs, pitch, closed, yMin = -1) {
+  const L = curve.getLength(), turns = closed ? Math.round(L / pitch) : L / pitch, fr = curve.computeFrenetFrames(N, closed);
+  for (let s = 0; s < 3; s++) { const pts = []; for (let i = 0; i < (closed ? N : N + 1); i++) { const t = i / N, p = curve.getPointAt(t), a = s * 2.0944 + t * turns * 6.2832, n = fr.normals[i], b = fr.binormals[i]; p.y = Math.max(p.y, yMin);
+      pts.push(p.clone().addScaledVector(n, off * Math.cos(a)).addScaledVector(b, off * Math.sin(a))); }
+    out.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed), N * 2, rs, 7, closed)); } }
+function mooringBollardMesh(P) {
+  const parts = { cap: [], label: [], foot: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), dbl = P.kind === 'double', s = dbl ? 0.75 : 1;
+  // the post: plate top (3 cm) out along the flange, up the body to the neck, out to the head's rim, over the domed top
+  const post = x => parts.cap.push(tpSmooth(new THREE.LatheGeometry([[0.0005, 0.03], [0.2, 0.03], [0.2, 0.05], [0.175, 0.065], [0.145, 0.085], [0.135, 0.2], [0.122, 0.34], [0.122, 0.37], [0.15, 0.395], [0.195, 0.41], [0.2, 0.425], [0.19, 0.44], [0.15, 0.46], [0.08, 0.472], [0.0005, 0.475]]
+    .map(([r, y]) => new THREE.Vector2(r * s, y < 0.031 ? y : 0.03 + (y - 0.03) * (dbl ? 0.85 : 1))), 56).toNonIndexed()).translate(x, 0, 0));
+  const bolt = (x, z) => parts.label.push(new THREE.CylinderGeometry(0.026, 0.026, 0.005, 20).translate(x, 0.0325, z), new THREE.CylinderGeometry(0.02, 0.02, 0.016, 6).translate(x, 0.043, z));
+  if (dbl) { parts.cap.push(sfBox(0.8, 0.03, 0.36, 0, 0, 0, 'cap', 0.006).geometry); for (const x of [-0.22, 0.22]) post(x); for (const x of [-0.34, 0, 0.34]) for (const z of [-0.13, 0.13]) bolt(x, z); }
+  else { parts.cap.push(sfBox(0.46, 0.03, 0.46, 0, 0, 0, 'cap', 0.006).geometry); post(0); for (const x of [-0.18, 0.18]) for (const z of [-0.18, 0.18]) bolt(x, z); }
+  if (P.rope === 'yes') {   // the eye round the (+x) post's neck, its inner edge on the neck's far side; the standing part
+    const px = dbl ? 0.22 : 0, rn = 0.122 * s, yn = 0.03 + 0.325 * (dbl ? 0.85 : 1), rr = 0.021, Rt = rn + rr + 0.01, cx = px + 0.01;
+    const loop = []; for (let i = 0; i < 48; i++) { const a = i / 48 * 6.2832; loop.push(V(cx + Rt * Math.cos(a), yn - 0.012 * Math.cos(a), Rt * Math.sin(a))); }
+    mbdRope(parts.foot, new THREE.CatmullRomCurve3(loop, true), 120, 0.009, 0.012, 0.09, true);
+    const x0 = cx + Rt - 0.01, line = new THREE.CatmullRomCurve3([V(x0, yn - 0.012, 0), V(x0 + 0.09, yn - 0.05, 0.005), V(x0 + 0.26, 0.13, 0.03), V(x0 + 0.45, rr + 0.002, 0.06), V(x0 + 0.8, rr, 0.03), V(x0 + 1.1, rr, 0.09)]);
+    mbdRope(parts.foot, line, 170, 0.009, 0.012, 0.09, false, rr);
+    // the end WHIPPED: a 4 cm band of twine round the last strands, its end face closing the cut (the open strand tubes showed)
+    const pe = line.getPointAt(1), te = line.getTangentAt(1).setY(0).normalize(), wc = pe.clone().addScaledVector(te, -0.012); wc.y = rr;
+    parts.foot.push(new THREE.CylinderGeometry(rr + 0.002, rr + 0.002, 0.04, 20).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), te)).translate(wc.x, wc.y + 0.002, wc.z));
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 // --- SHIP'S BELL (11-29): a cast brass ship's bell (references: the classic 8 inch / 20 cm and 10 inch / 25 cm bells, a
 // bell profile with a shoulder, a waist and a thick sound bow flaring to the lip, a crown boss bolted under a cast scroll
 // bracket, a clapper whose ball hangs just above the lip, a braided bell rope with a knot and a tassel): on a wooden desk
@@ -28756,6 +28794,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  mooringbollard: mkShape('mooring bollard', MBD_DEF, MBD_PRESETS, MBD_TABS, mooringBollardMesh, meshExtent(mooringBollardMesh), mooringBollardWords, () => false, MBD_ZONES),
   shipbell: mkShape('ship bell', SBL_DEF, SBL_PRESETS, SBL_TABS, shipBellMesh, meshExtent(shipBellMesh), shipBellWords, () => false, SBL_ZONES),
   fumehood: mkShape('fume hood', FMH_DEF, FMH_PRESETS, FMH_TABS, fumeHoodMesh, meshExtent(fumeHoodMesh), fumeHoodWords, () => false, FMH_ZONES),
   dryingrack: mkShape('drying rack', DRK_DEF, DRK_PRESETS, DRK_TABS, dryRackMesh, meshExtent(dryRackMesh), dryRackWords, () => false, CLEAN_ZONES),
@@ -29484,7 +29523,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.shipbell = 'ship bell ships bell brass bell nautical bell boat bell bell rope bracket maritime harbour bell';
+TAGS.mooringbollard = 'mooring bollard bollard bitt double bitt quay dock harbour pier cast iron mooring post mooring rope rope boat ship';
+TAGS.shipbell ='ship bell ships bell brass bell nautical bell boat bell bell rope bracket maritime harbour bell';
 TAGS.fumehood ='fume hood fume cupboard lab hood laboratory fume hood chemistry lab sash extraction hood lab cabinet science lab';
 TAGS.dryingrack ='drying rack clothes airer clothes horse laundry rack gullwing airer towel rack folding drying rack clothes dryer laundry towels';
 TAGS.medicineball ='medicine ball wall ball slam ball med ball gym fitness crossfit weighted ball leather medicine ball workout exercise';
@@ -29637,8 +29677,8 @@ const CATS = [
     ['piano', 'Piano', 'live'], ['pianobench', 'Piano bench', 'live'], ['violin', 'Violin', 'live'], ['harp', 'Harp', 'live'], ['musicstand', 'Music stand', 'live'], ['metronome', 'Metronome', 'live'], ['banjo', 'Banjo', 'live']] },
   { id: 'holiday', grp: 'story', name: 'Holidays', note: 'Christmas tree, snowman, pumpkin, wreath and Easter basket at real sizes.', props: [
     ['xmastree', 'Christmas tree', 'live'], ['snowman', 'Snowman', 'live'], ['pumpkin', 'Pumpkin', 'live'], ['skull', 'Skull', 'live'], ['wreath', 'Wreath', 'live'], ['easter', 'Easter basket', 'live'], ['candycane', 'Candy cane', 'live'], ['baubles', 'Baubles', 'live'], ['gingerbread', 'Gingerbread house', 'live']] },
-  { id: 'boats', grp: 'story', name: 'Boats & nautical', note: 'Rowing boat, canoe and kayak on trestles, sailing dinghy, submarine, life ring, anchor, ship wheel, a lighthouse, a brass diving helmet and a brass ship bell at real sizes.', props: [
-    ['boat', 'Boat', 'live'], ['sailboat', 'Sailing dinghy', 'live'], ['submarine', 'Submarine', 'live'], ['lifering', 'Life ring', 'live'], ['anchor', 'Anchor', 'live'], ['shipwheel', 'Ship wheel', 'live'], ['lighthouse', 'Lighthouse', 'live'], ['divinghelmet', 'Diving helmet', 'live'], ['shipbell', 'Ship bell', 'live']] },
+  { id: 'boats', grp: 'story', name: 'Boats & nautical', note: 'Rowing boat, canoe and kayak on trestles, sailing dinghy, submarine, life ring, anchor, ship wheel, a lighthouse, a brass diving helmet, a brass ship bell and a mooring bollard at real sizes.', props: [
+    ['boat', 'Boat', 'live'], ['sailboat', 'Sailing dinghy', 'live'], ['submarine', 'Submarine', 'live'], ['lifering', 'Life ring', 'live'], ['anchor', 'Anchor', 'live'], ['shipwheel', 'Ship wheel', 'live'], ['lighthouse', 'Lighthouse', 'live'], ['divinghelmet', 'Diving helmet', 'live'], ['shipbell', 'Ship bell', 'live'], ['mooringbollard', 'Mooring bollard', 'live']] },
   { id: 'lab', grp: 'story', name: 'Science lab', note: 'A microscope, test tubes in a rack, flasks and a beaker, a Bunsen burner under a tripod, a brass armillary sphere, a retort stand, a benchtop centrifuge and a fume hood.', props: [
     ['microscope', 'Microscope', 'live'], ['testtubes', 'Test tubes', 'live'], ['flasks', 'Lab glassware', 'live'], ['bunsen', 'Bunsen burner', 'live'], ['armillary', 'Armillary sphere', 'live'], ['brain', 'Brain', 'live'], ['retortstand', 'Retort stand', 'live'], ['centrifuge', 'Centrifuge', 'live'], ['fumehood', 'Fume hood', 'live']] },
   { id: 'games', grp: 'story', name: 'Games', note: 'A Staunton chess set, an 8-ft pool table, a regulation dartboard with darts, cards with poker chips, and dice.', props: [
