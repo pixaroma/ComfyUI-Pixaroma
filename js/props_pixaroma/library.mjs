@@ -13142,6 +13142,40 @@ function spinnerMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// VILLAGE PUMP (REAL size: a cast-iron parish pump, a turned column 1.4 m tall with a collar and a domed cap on a stone
+// plinth 25 cm high; a spout forward with a down-turned nozzle 95 cm up; a long curved handle on a pivot bracket at
+// the back, raised or resting; a stone basin of water under the spout, or none)
+const VPM_ZONES = 'Zones colours: red = the cast-iron column, blue = the spout, green = the handle and its bracket, yellow = the stone plinth and basin, purple = the water.';
+const VPM_DEF = { handle: 'down', basin: 'yes' };
+const VPM_PRESETS = [['Village pump', {}], ['Village pump, handle up', { handle: 'up' }], ['Village pump on its plinth', { basin: 'no' }]];
+const VPM_TABS = [{ id: 'shape', name: 'Village pump', rows: [{ k: 'handle', l: 'Handle', type: 'choice', opts: [['down', 'Resting down'], ['up', 'Raised']] }, { k: 'basin', l: 'Basin', type: 'choice', opts: [['yes', 'Stone basin of water'], ['no', 'None']] }] }];
+const villagePumpWords = P => `An old cast-iron village water pump on a stone plinth, its long curved handle ${P.handle === 'up' ? 'raised' : 'resting down'}${P.basin === 'no' ? '' : ', a stone basin of water under the spout'}.`;
+function villagePumpMesh(P) {
+  const parts = { cap: [], glass: [], foot: [], label: [], liquid: [] }, V2 = (a, b) => new THREE.Vector2(a, b), yb = 0.248;
+  parts.label.push(sfBox(0.34, 0.25, 0.34, 0, 0, 0, 'label', 0.01).geometry);   // the plinth
+  // the column, turned: a base flange, a slow taper, a collar, the neck, a flange and a dome
+  const prof = [[0, 0], [0.11, 0], [0.11, 0.035], [0.095, 0.045], [0.09, 0.07], [0.085, 0.1], [0.075, 1.12], [0.075, 1.15], [0.09, 1.16], [0.09, 1.22], [0.075, 1.23], [0.07, 1.24], [0.07, 1.3],
+    [0.085, 1.3], [0.085, 1.32], [0.08, 1.34], [0.065, 1.37], [0.04, 1.395], [0.015, 1.405], [0, 1.41]];
+  parts.cap.push(new THREE.LatheGeometry(prof.map(([r, y]) => V2(r * 1.25, y)), 64).translate(0, yb, 0), new THREE.SphereGeometry(0.027, 20, 12).translate(0, yb + 1.428, 0));   // + the finial (radii x 1.25: at x 1 it read as a post)
+  // the spout: a cone out of the column, a nozzle turned down at its end with a rolled lip
+  const ys = yb + 0.75;
+  parts.glass.push(new THREE.CylinderGeometry(0.028, 0.04, 0.3, 24).rotateX(Math.PI / 2).translate(0, ys, 0.18), new THREE.CylinderGeometry(0.03, 0.032, 0.09, 24).translate(0, ys - 0.012, 0.318),
+    new THREE.TorusGeometry(0.031, 0.005, 8, 24).rotateX(Math.PI / 2).translate(0, ys - 0.057, 0.318));
+  // the handle: a pivot bracket behind the collar, the lever's short arm into the column, its long arm curving out back
+  const yp = yb + 1.19, zp = -0.125, phi = P.handle === 'up' ? 0.35 : -0.25;
+  for (const s of [-1, 1]) parts.foot.push(sfBox(0.008, 0.07, 0.07, s * 0.025, yp - 0.035, zp + 0.01, 'foot', 0.002).geometry);
+  parts.foot.push(new THREE.CylinderGeometry(0.008, 0.008, 0.07, 16).rotateZ(Math.PI / 2).translate(0, yp, zp));
+  const lever = new THREE.CatmullRomCurve3([[0, 0, 0.12], [0, 0, 0], [0, -0.03, -0.25], [0, -0.12, -0.55], [0, -0.16, -0.75]].map(q => new THREE.Vector3(...q)));
+  parts.foot.push(new THREE.TubeGeometry(lever, 64, 0.016, 12, false).rotateX(phi).translate(0, yp, zp), new THREE.SphereGeometry(0.03, 20, 14).translate(0, -0.16, -0.75).rotateX(phi).translate(0, yp, zp));   // + the knob
+  if (P.basin !== 'no') {   // the basin: a hollow stone block on the ground in front, water 5 cm under its rim
+    const z0 = 0.185, bw = 0.5, bd = 0.4, bh = 0.32, t = 0.05;
+    parts.label.push(sfBox(bw, t, bd, 0, 0, z0 + bd / 2, 'label', 0.006).geometry);
+    for (const s of [-1, 1]) parts.label.push(sfBox(t, bh, bd, s * (bw - t) / 2, 0, z0 + bd / 2, 'label', 0.006).geometry, sfBox(bw - 2 * t + 0.002, bh, t, 0, 0, z0 + bd / 2 + s * (bd - t) / 2, 'label', 0.006).geometry);
+    parts.liquid.push(sfBox(bw - 2 * t + 0.004, bh - t - 0.05, bd - 2 * t + 0.004, 0, t - 0.001, z0 + bd / 2, 'liquid', 0.0005).geometry);
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26159,7 +26193,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  spinner: mkShape('playground roundabout', PGS_DEF, PGS_PRESETS, PGS_TABS, spinnerMesh, meshExtent(spinnerMesh), spinnerWords, () => false, PGS_ZONES),
+  villagepump: mkShape('village pump', VPM_DEF, VPM_PRESETS, VPM_TABS, villagePumpMesh, meshExtent(villagePumpMesh), villagePumpWords, () => false, VPM_ZONES),
+  spinner: mkShape('playground roundabout',PGS_DEF, PGS_PRESETS, PGS_TABS, spinnerMesh, meshExtent(spinnerMesh), spinnerWords, () => false, PGS_ZONES),
   canvasrack: mkShape('canvas rack',CRK_DEF, CRK_PRESETS, CRK_TABS, canvasRackMesh, meshExtent(canvasRackMesh), canvasRackWords, () => false, CRK_ZONES),
   aboard: mkShape('A-board',ASB_DEF, ASB_PRESETS, ASB_TABS, aboardMesh, meshExtent(aboardMesh), aboardWords, () => false, ASB_ZONES),
   showglobe: mkShape('show globe',SGL_DEF, SGL_PRESETS, SGL_TABS, showGlobeMesh, meshExtent(showGlobeMesh), showGlobeWords, () => false, SGL_ZONES),
@@ -26792,6 +26827,7 @@ TAGS.showglobe = 'show globe pharmacy globe apothecary chemist carboy glass flas
 TAGS.aboard = 'a-board a frame sign sandwich board chalkboard sign pavement sign sidewalk sign menu board cafe market';
 TAGS.canvasrack = 'canvas rack canvas storage painting rack stretched canvases art storage studio paintings artist';
 TAGS.spinner = 'playground roundabout spinner merry go round playground spinning platform park ride kids play equipment';
+TAGS.villagepump = 'village pump parish pump water pump hand pump cast iron pump old pump stone basin village square well';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26951,8 +26987,8 @@ const CATS = [
     ['clapper', 'Clapperboard', 'live'], ['dirchair', 'Director\'s chair', 'live'], ['filmcamera', 'Film camera', 'live'], ['spotlight', 'Spotlight', 'live'], ['popcorn', 'Popcorn', 'live'], ['filmreel', 'Film reel', 'live']] },
   { id: 'warehouse', grp: 'story', name: 'Warehouse', note: 'A sack truck, a pallet jack, cardboard boxes, boltless shelving, a 200 litre steel drum and a stack of pallets.', props: [
     ['sacktruck', 'Sack truck', 'live'], ['palletjack', 'Pallet jack', 'live'], ['cartons', 'Cardboard boxes', 'live'], ['shelving', 'Shelving', 'live'], ['steeldrum', 'Steel drum', 'live'], ['pallets', 'Pallets', 'live']] },
-  { id: 'village', grp: 'story', name: 'Village & smithy', note: 'An anvil on a stump, a stone well with a winch, a hand cart, a grindstone and an iron brazier.', props: [
-    ['anvil', 'Anvil', 'live'], ['well', 'Stone well', 'live'], ['handcart', 'Hand cart', 'live'], ['grindstone', 'Grindstone', 'live'], ['brazier', 'Brazier', 'live']] },
+  { id: 'village', grp: 'story', name: 'Village & smithy', note: 'An anvil on a stump, a stone well with a winch, a hand cart, a grindstone, an iron brazier and a cast-iron village pump.', props: [
+    ['anvil', 'Anvil', 'live'], ['well', 'Stone well', 'live'], ['handcart', 'Hand cart', 'live'], ['grindstone', 'Grindstone', 'live'], ['brazier', 'Brazier', 'live'], ['villagepump', 'Village pump', 'live']] },
   { id: 'market', grp: 'story', name: 'Market', note: 'A market stall with a striped awning, a crate of fruit, a hanging spring scale, a wicker basket, a sack of grain and a chalkboard A-board.', props: [
     ['stall', 'Market stall', 'live'], ['fruitcrate', 'Fruit crate', 'live'], ['springscale', 'Hanging scale', 'live'], ['wicker', 'Wicker basket', 'live'], ['grainsack', 'Sack of grain', 'live'], ['aboard', 'Chalkboard A-board', 'live']] },
   { id: 'school', grp: 'story', name: 'School', note: 'A globe, an abacus, a school desk, a lectern, a brass hand bell and a row of steel lockers.', props: [
