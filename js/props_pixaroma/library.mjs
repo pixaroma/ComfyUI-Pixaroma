@@ -13883,7 +13883,8 @@ function shapeSorterMesh(P) {
   const parts = { cap: [], label: [], foot: [], liquid: [] }, drum = P.box === 'drum', H = 0.15, y0 = 0.138;
   // a regular polygon (r = R) or a star (r < R: 2n points), first point straight up in shape space
   const poly = (n, R, r = R, a0 = Math.PI / 2) => { const m = r === R ? n : 2 * n; return Array.from({ length: m }, (_, i) => { const rr = r === R || i % 2 === 0 ? R : r, a = a0 + i * 2 * Math.PI / m; return [rr * Math.cos(a), rr * Math.sin(a)]; }); };
-  const lid = new THREE.Shape(); if (drum) lid.absarc(0, 0, 0.09, 0, Math.PI * 2, false); else { const h = 0.075; lid.moveTo(-h, -h); lid.lineTo(h, -h); lid.lineTo(h, h); lid.lineTo(-h, h); lid.lineTo(-h, -h); }
+  // the drum's lid 0.5 mm wider than its wall: at 90 the ring's corners poked through the lid's flat facets at its edge
+  const lid = new THREE.Shape(); if (drum) lid.absarc(0, 0, 0.0905, 0, Math.PI * 2, false); else { const h = 0.075; lid.moveTo(-h, -h); lid.lineTo(h, -h); lid.lineTo(h, h); lid.lineTo(-h, h); lid.lineTo(-h, -h); }
   const c = drum ? 0.035 : 0.037, addHole = (pts, x, y) => { const p = new THREE.Path(); p.moveTo(pts[0][0] + x, pts[0][1] + y); for (const q of pts.slice(1)) p.lineTo(q[0] + x, q[1] + y); p.lineTo(pts[0][0] + x, pts[0][1] + y); lid.holes.push(p); };
   { const p = new THREE.Path(); p.absarc(-c, c, 0.0215, 0, Math.PI * 2, true); lid.holes.push(p); }
   addHole(poly(4, 0.019 * Math.SQRT2, undefined, Math.PI / 4), c, c); addHole(poly(3, 0.0266), -c, -c); addHole(poly(5, 0.024, 0.011), c, -c);
