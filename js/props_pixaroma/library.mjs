@@ -15479,6 +15479,43 @@ function powerStripMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// RAILWAY HAND LAMP (REAL size, a British railway guard's three-aspect handlamp as the Science Museum lists them: the
+// standard flat-topped BR lamp 290 mm high x 110 mm across the base, the Western Region "helmet" lamp 310 x 140): a tin
+// body with rolled beads, a flat lid with a vent chimney and its cowl (or a domed helmet top), a strap handle looped
+// over front to back, a big bullseye lens in a collar on the front, the aspect knob on the lid; the red / green / white
+// aspect is in the words
+const RHL_ZONES = 'Zones colours: red = the tin body, its lid and the lens collar, yellow = the lens rim, the chimney cowl and the aspect knob, blue = the glass lens, green = the handle.';
+const RHL_DEF = { top: 'flat', aspect: 'red' };
+const RHL_PRESETS = [['Railway hand lamp', {}], ['Hand lamp showing green', { aspect: 'green' }], ['Hand lamp showing white', { aspect: 'white' }], ['Western helmet hand lamp', { top: 'helmet' }]];
+const RHL_TABS = [{ id: 'shape', name: 'Hand lamp', rows: [{ k: 'top', l: 'Top', type: 'choice', opts: [['flat', 'Flat (standard BR)'], ['helmet', 'Helmet (Western)']] }, { k: 'aspect', l: 'Showing', type: 'choice', opts: [['red', 'Red'], ['green', 'Green'], ['white', 'White']] }] }];
+const handLampWords = P => `An old British railway guard's hand lamp: ${P.top === 'helmet' ? 'a wide tin body with a rounded helmet top' : 'a tall tin body with a flat top and a vent chimney'}, a strap handle looped over the top, a big bullseye glass lens on the front showing a ${P.aspect === 'green' ? 'green' : P.aspect === 'white' ? 'white' : 'red'} light.`;
+function handLampMesh(P) {
+  const parts = { cap: [], glass: [], label: [], foot: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), hm = P.top === 'helmet';
+  // the body: a lathe (r, y), bottom bead, a slight taper, then the flat lid with its rolled edge and the chimney, or the
+  // helmet dome (a quarter ellipse) up to its chimney
+  const pr = hm ? [[0, 0], [0.069, 0], [0.0705, 0.002], [0.0705, 0.008], [0.0695, 0.01], [0.066, 0.15], ...Array.from({ length: 9 }, (_, i) => { const a = (i + 1) / 9 * 1.264; return [0.066 * Math.cos(a), 0.15 + 0.075 * Math.sin(a)]; }), [0.016, 0.2215], [0.016, 0.238], [0, 0.238]]
+    : [[0, 0], [0.054, 0], [0.0555, 0.002], [0.0555, 0.008], [0.0545, 0.01], [0.0525, 0.1], [0.05, 0.168], [0.0505, 0.172], [0.0495, 0.176], [0.045, 0.178], [0.0445, 0.19], [0.043, 0.194], [0.04, 0.1955], [0.014, 0.1955], [0.014, 0.215], [0, 0.215]];
+  parts.cap.push(tpSmooth(new THREE.LatheGeometry(pr.map(([r, y]) => new THREE.Vector2(r, y)), 56).toNonIndexed()));
+  const yc = hm ? 0.238 : 0.215;   // the chimney's cowl: a disc 2 mm down over its top
+  parts.label.push(new THREE.CylinderGeometry(0.021, 0.021, 0.004, 28).translate(0, yc, 0));
+  // the lens on the front (+z): a collar from inside the curved body (its back edge under the surface at the collar's
+  // rim, sqrt(R^2 - rc^2) - 2 mm) out 18 mm past the surface, a rim ring, a bullseye dome 7 mm high
+  const yl = hm ? 0.09 : 0.1, Rb = hm ? 0.0675 : 0.0525, rc = hm ? 0.048 : 0.04, zb = Math.sqrt(Rb * Rb - rc * rc) - 0.002, zf = Rb + 0.018, a = rc - 0.003, hd = 0.007, Rs = (a * a + hd * hd) / (2 * hd), th = Math.asin(a / Rs);
+  parts.cap.push(new THREE.CylinderGeometry(rc, rc, zf - zb, 48).rotateX(Math.PI / 2).translate(0, yl, (zb + zf) / 2));
+  parts.label.push(new THREE.TorusGeometry(rc, 0.0025, 8, 48).translate(0, yl, zf));
+  parts.glass.push(new THREE.SphereGeometry(Rs, 48, 10, 0, 2 * Math.PI, 0, th).rotateX(Math.PI / 2).translate(0, yl, zf - 0.0005 - Rs * Math.cos(th)));
+  // the strap handle: an arch front to back over the top, a 14 x 6 mm strap (a round tube squashed across x), its ends
+  // in the lid on little plates (flat) or into the dome under rivet heads (helmet)
+  const ha = hm ? [[0.203, -0.045], [0.25, -0.051], [0.295, -0.026], [0.31, 0], [0.295, 0.026], [0.25, 0.051], [0.203, 0.045]] : [[0.193, -0.032], [0.245, -0.034], [0.283, -0.014], [0.29, 0], [0.283, 0.014], [0.245, 0.034], [0.193, 0.032]];
+  parts.foot.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ha.map(([y, z]) => V(0, y, z))), 64, 0.003, 10).scale(2.3, 1, 1));
+  for (const s of [-1, 1]) { const [y, z] = ha[s < 0 ? 0 : ha.length - 1];
+    if (hm) parts.foot.push(new THREE.SphereGeometry(0.006, 14, 8).translate(0, y + 0.001, z * 1.01));
+    else parts.foot.push(sfBox(0.018, 0.004, 0.012, 0, 0.194, z, 'foot', 0.0012).geometry); }
+  // the aspect knob on the flat lid (beside the chimney, clear of the handle's feet): a knurled knob and its pointer
+  if (!hm) { parts.label.push(new THREE.CylinderGeometry(0.008, 0.008, 0.011, 18).translate(0.022, 0.1955 + 0.0045, -0.012), new THREE.BoxGeometry(0.012, 0.003, 0.003).translate(0.022, 0.1955 + 0.011, -0.012)); }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -28511,6 +28548,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  handlamp: mkShape('railway hand lamp', RHL_DEF, RHL_PRESETS, RHL_TABS, handLampMesh, meshExtent(handLampMesh), handLampWords, () => false, RHL_ZONES),
   powerstrip: mkShape('power strip', PWS_DEF, PWS_PRESETS, PWS_TABS, powerStripMesh, meshExtent(powerStripMesh), powerStripWords, () => false, PWS_ZONES),
   boommic: mkShape('boom mic', BOOM_DEF, BOOM_PRESETS, BOOM_TABS, boomMicMesh, meshExtent(boomMicMesh), boomMicWords, () => false, BOOM_ZONES),
   tyreswing: mkShape('tyre swing', TSW_DEF, TSW_PRESETS, TSW_TABS, tyreSwingMesh, meshExtent(tyreSwingMesh), tyreSwingWords, () => false, TSW_ZONES),
@@ -29234,7 +29272,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.powerstrip = 'power strip extension lead extension cord socket strip multi plug power bar surge protector schuko uk plug us outlet sockets plugs cable electric';
+TAGS.handlamp = 'railway hand lamp handlamp guard lamp signal lamp train lantern british rail red green light lens paraffin lamp station vintage';
+TAGS.powerstrip ='power strip extension lead extension cord socket strip multi plug power bar surge protector schuko uk plug us outlet sockets plugs cable electric';
 TAGS.boommic ='boom mic boom microphone boom pole shotgun mic windshield windscreen dead cat furry blimp c-stand grip head film set sound recordist audio movie set shot bag';
 TAGS.tyreswing ='tyre swing tire swing playground swing a-frame chains old tyre backyard garden kids play park';
 TAGS.pullduck ='pull along duck pull-along toy wooden duck toy on wheels pull toy push along toddler baby nursery duckling wooden toy';
@@ -29411,8 +29450,8 @@ const CATS = [
     ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live'], ['coral', 'Coral', 'live'], ['crab', 'Crab', 'live'], ['lobster', 'Lobster', 'live'], ['driftwood', 'Driftwood', 'live'], ['whale', 'Whale', 'live'], ['shark', 'Shark', 'live'], ['jellyfish', 'Jellyfish', 'live'], ['seahorse', 'Seahorse', 'live']] },
   { id: 'site', grp: 'story', name: 'Construction', note: 'A cement mixer, a mobile scaffold tower, a pallet of bricks, a concrete road barrier, a striped road barricade, a hard hat, traffic cones, a sawhorse and a tripod work light.', props: [
     ['mixer', 'Cement mixer', 'live'], ['scaffold', 'Scaffold tower', 'live'], ['brickpallet', 'Pallet of bricks', 'live'], ['barrier', 'Concrete barrier', 'live'], ['barricade', 'Road barricade', 'live'], ['hardhat', 'Hard hat', 'live'], ['trafficcone', 'Traffic cone', 'live'], ['sawhorse', 'Sawhorse', 'live'], ['worklight', 'Work light', 'live']] },
-  { id: 'rail', grp: 'story', name: 'Railway', note: 'A steam locomotive, a section of track, a semaphore signal, a buffer stop, a platform barrow, a level crossing barrier and a pump handcar.', props: [
-    ['loco', 'Steam locomotive', 'live'], ['track', 'Railway track', 'live'], ['semaphore', 'Semaphore signal', 'live'], ['bufferstop', 'Buffer stop', 'live'], ['platbarrow', 'Platform barrow', 'live'], ['crossbarrier', 'Crossing barrier', 'live'], ['handcar', 'Handcar', 'live']] },
+  { id: 'rail', grp: 'story', name: 'Railway', note: 'A steam locomotive, a section of track, a semaphore signal, a buffer stop, a platform barrow, a level crossing barrier, a pump handcar and a guard\'s hand lamp.', props: [
+    ['loco', 'Steam locomotive', 'live'], ['track', 'Railway track', 'live'], ['semaphore', 'Semaphore signal', 'live'], ['bufferstop', 'Buffer stop', 'live'], ['platbarrow', 'Platform barrow', 'live'], ['crossbarrier', 'Crossing barrier', 'live'], ['handcar', 'Handcar', 'live'], ['handlamp', 'Hand lamp', 'live']] },
   { id: 'cinema', grp: 'story', name: 'Film set', note: 'A clapperboard, a director\'s chair, a vintage film camera on a tripod, a fresnel spotlight, a box of popcorn, a 35 mm film reel, a director\'s megaphone and a boom mic on a C-stand.', props: [
     ['clapper', 'Clapperboard', 'live'], ['dirchair', 'Director\'s chair', 'live'], ['filmcamera', 'Film camera', 'live'], ['spotlight', 'Spotlight', 'live'], ['popcorn', 'Popcorn', 'live'], ['filmreel', 'Film reel', 'live'], ['megaphone', 'Megaphone', 'live'], ['boommic', 'Boom mic', 'live']] },
   { id: 'warehouse', grp: 'story', name: 'Warehouse', note: 'A sack truck, a pallet jack, cardboard boxes, boltless shelving, a 200 litre steel drum, a stack of pallets and a roller conveyor.', props: [
