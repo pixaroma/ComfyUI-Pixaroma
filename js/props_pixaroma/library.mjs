@@ -14290,6 +14290,31 @@ function slabRollerMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// ICE FREEZER (REAL size, a gas station's outdoor ice merchandiser 1.7 m tall, 0.8 m deep, 1.3 m wide with two solid
+// insulated doors or 0.75 m with one: the cabinet on a recessed plinth, the doors standing 27 mm proud with bar handles
+// on standoffs, a sign plate across the top with raised block letters ICE, a louvred vent low on the side)
+const ICM_ZONES = 'Zones colours: red = the cabinet, yellow = the doors and their handles, green = the plinth and the vent, purple = the ICE sign.';
+const ICM_DEF = { doors: 2 };
+const ICM_PRESETS = [['Ice freezer, two doors', {}], ['Ice freezer, one door', { doors: 1 }]];
+const ICM_TABS = [{ id: 'shape', name: 'Ice freezer', rows: [{ k: 'doors', l: 'Doors', type: 'choice', opts: [[2, 'Two'], [1, 'One']] }] }];
+const iceFreezerWords = P => `A gas station outdoor ice merchandiser: a big upright insulated freezer with ${P.doors === 1 ? 'one solid front door' : 'two solid front doors'}, a sign reading ICE across the top and a vent grille low on its side.`;
+function iceFreezerMesh(P) {
+  const parts = { cap: [], label: [], foot: [], liquid: [] }, one = P.doors === 1, W = one ? 0.75 : 1.3, zf = 0.4;
+  parts.foot.push(sfBox(W - 0.04, 0.1, 0.76, 0, 0, 0, 'foot', 0.005).geometry); parts.cap.push(sfBox(W, 1.6, 0.8, 0, 0.099, 0, 'cap', 0.02).geometry);
+  for (const xd of one ? [0] : [-0.31, 0.31]) {   // a door 1 mm into the front, its handle on standoffs by the meeting edge (or the right edge)
+    parts.label.push(sfBox(0.6, 1.2, 0.028, xd, 0.25, zf + 0.013, 'label', 0.01).geometry);
+    const xh = one ? 0.24 : xd - Math.sign(xd) * 0.24;
+    parts.label.push(new THREE.CylinderGeometry(0.012, 0.012, 0.32, 12).translate(xh, 0.85, zf + 0.06));
+    for (const y of [0.72, 0.98]) parts.label.push(new THREE.CylinderGeometry(0.008, 0.008, 0.04, 10).rotateX(Math.PI / 2).translate(xh, y, zf + 0.044));
+  }
+  // the sign plate 1 mm into the front and the letters I C E as raised bars (x0, y0 = bottom left, w, h), 1 mm into the plate
+  parts.liquid.push(sfBox(W - 0.1, 0.2, 0.01, 0, 1.48, zf + 0.004, 'liquid', 0.003).geometry);
+  const bars = [[-0.158, 1.52, 0.025, 0.12], [-0.083, 1.52, 0.025, 0.12], [-0.083, 1.615, 0.1, 0.025], [-0.083, 1.52, 0.1, 0.025], [0.067, 1.52, 0.025, 0.12], [0.067, 1.615, 0.09, 0.025], [0.067, 1.5675, 0.075, 0.025], [0.067, 1.52, 0.09, 0.025]];
+  for (const [x0, y0, w, h] of bars) parts.liquid.push(sfBox(w, h, 0.012, x0 + w / 2, y0, zf + 0.014, 'liquid', 0.002).geometry);
+  for (let k = 0; k < 8; k++) parts.foot.push(sfBox(0.012, 0.015, 0.5, W / 2 + 0.005, 0.2 + k * 0.035, 0, 'foot', 0.002).geometry);   // vent slats 1 mm into the side
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27307,6 +27332,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  icefreezer: mkShape('ice freezer', ICM_DEF, ICM_PRESETS, ICM_TABS, iceFreezerMesh, meshExtent(iceFreezerMesh), iceFreezerWords, () => false, ICM_ZONES),
   slabroller: mkShape('slab roller', SLR_DEF, SLR_PRESETS, SLR_TABS, slabRollerMesh, meshExtent(slabRollerMesh), slabRollerWords, () => false, SLR_ZONES),
   lobsterpot: mkShape('lobster pot', LBP_DEF, LBP_PRESETS, LBP_TABS, lobsterPotMesh, meshExtent(lobsterPotMesh), lobsterPotWords, () => false, LBP_ZONES),
   conveyor: mkShape('roller conveyor', RCV_DEF, RCV_PRESETS, RCV_TABS, conveyorMesh, meshExtent(conveyorMesh), conveyorWords, () => false, RCV_ZONES),
@@ -28004,6 +28030,7 @@ TAGS.walker = 'walking frame walker zimmer frame mobility aid rollator elderly c
 TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve warehouse logistics factory packing line boxes';
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
+TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -28185,8 +28212,8 @@ const CATS = [
     ['rollcab', 'Tool chest', 'live'], ['trolleyjack', 'Trolley jack', 'live'], ['tyrestack', 'Tyres', 'live'], ['creeper', 'Creeper', 'live'], ['jerrycan', 'Jerrycan', 'live'], ['carbattery', 'Car battery', 'live'], ['enginehoist', 'Engine hoist', 'live'], ['axlestands', 'Axle stands', 'live']] },
   { id: 'library', grp: 'story', name: 'Library', note: 'A card catalog, a book trolley, library steps, a book return box, a green library lamp and a newspaper rack.', props: [
     ['cardcatalog', 'Card catalog', 'live'], ['booktrolley', 'Book trolley', 'live'], ['libraryladder', 'Library steps', 'live'], ['bookreturn', 'Book return', 'live'], ['bankerslamp', 'Library lamp', 'live'], ['newsrack', 'Newspaper rack', 'live']] },
-  { id: 'fuel', grp: 'story', name: 'Gas station', note: 'A fuel pump, an air pump, an oil rack, a squeegee station, a price sign and a propane exchange cage.', props: [
-    ['fuelpump', 'Fuel pump', 'live'], ['airpump', 'Air pump', 'live'], ['oilrack', 'Oil rack', 'live'], ['squeegee', 'Squeegee station', 'live'], ['pricesign', 'Price sign', 'live'], ['propanecage', 'Propane cage', 'live']] },
+  { id: 'fuel', grp: 'story', name: 'Gas station', note: 'A fuel pump, an air pump, an oil rack, a squeegee station, a price sign, a propane exchange cage and an ice freezer.', props: [
+    ['fuelpump', 'Fuel pump', 'live'], ['airpump', 'Air pump', 'live'], ['oilrack', 'Oil rack', 'live'], ['squeegee', 'Squeegee station', 'live'], ['pricesign', 'Price sign', 'live'], ['propanecage', 'Propane cage', 'live'], ['icefreezer', 'Ice freezer', 'live']] },
   { id: 'barber', grp: 'story', name: 'Barber shop', note: 'A barber pole, a barber chair, a hood dryer, a shampoo sink, a styling station and hair clippers.', props: [
     ['barberpole', 'Barber pole', 'live'], ['barberchair', 'Barber chair', 'live'], ['hooddryer', 'Hood dryer', 'live'], ['shampoosink', 'Shampoo sink', 'live'], ['mirrorstation', 'Styling station', 'live'], ['clippers', 'Hair clippers', 'live']] },
   { id: 'fishing', grp: 'story', name: 'Fishing', note: 'A rod on a rod pod, a tackle box, a keepnet, a cool box, a fishing stool, a landing net and a lobster pot.', props: [
