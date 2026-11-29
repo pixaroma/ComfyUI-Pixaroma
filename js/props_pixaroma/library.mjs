@@ -12717,7 +12717,8 @@ function battleRopeMesh(P) {
     parts.glass.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp), N, R - 0.0095, 6, false)); }   // strands reach exactly R out: the rope lies on the floor
   // the grips are R thick too (21.5 mm grips lifted the whole rope and the plate 1 mm off the floor)
   for (const [t0, t1] of [[0, sg], [1 - sg, 1]]) { const seg = []; for (let i = 0; i <= 30; i++) seg.push(c.getPointAt(t0 + (t1 - t0) * i / 30));
-    parts.cap.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(seg), 30, R, 16, false)); const e = c.getPointAt(t0 === 0 ? 0 : 1); parts.cap.push(new THREE.SphereGeometry(R, 16, 10).translate(e.x, e.y, e.z)); }
+    // 48 sides (r114: with 16 the flats sat at R cos 11.25 = 20.1 mm and the 20.5 mm strands showed through in spirals)
+    parts.cap.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(seg), 30, R, 48, false)); const e = c.getPointAt(t0 === 0 ? 0 : 1); parts.cap.push(new THREE.SphereGeometry(R, 48, 24).translate(e.x, e.y, e.z)); }
   parts.foot.push(sfBox(0.2, 0.012, 0.2, 0, 0, 0, 'foot', 0.003).geometry);
   parts.label.push(new THREE.CylinderGeometry(rp, rp, 0.16, 24).translate(0, 0.012 + 0.08, 0), new THREE.CylinderGeometry(rp + 0.004, rp + 0.004, 0.008, 24).translate(0, 0.012 + 0.16, 0));
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
