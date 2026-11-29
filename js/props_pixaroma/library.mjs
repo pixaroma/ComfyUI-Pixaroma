@@ -4838,7 +4838,8 @@ const CHL_DEF = { kind: 'jewel', wine: 'no' };
 const CHL_PRESETS = [['Jewelled chalice', {}], ['Chalice with wine', { wine: 'yes' }], ['Plain goblet', { kind: 'plain' }], ['Tall goblet', { kind: 'tall' }]];
 const CHL_TABS = [{ id: 'shape', name: 'Chalice', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['jewel', 'Jewelled chalice'], ['plain', 'Plain goblet'], ['tall', 'Tall goblet']] }, { k: 'wine', l: 'Wine', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
 const chaliceWords = P => `${P.kind === 'jewel' ? 'A jewelled metal chalice: a domed foot, a stem with a round knop, a deep bell cup set with six oval gems between two raised bands' : P.kind === 'tall' ? 'A tall metal goblet: a domed foot, a long stem with a round knop, a deep bell cup' : 'A plain metal goblet: a domed foot, a short stem with a round knop, a deep bell cup'}${P.wine === 'yes' ? ', filled with red wine' : ''}.`;
-function chlSpline(pts, n) { return new THREE.CatmullRomCurve3(pts.map(([r, y]) => new THREE.Vector3(r, y, 0)), false, 'centripetal').getPoints(n).map(p => [Math.max(0.0002, p.x), p.y]); }
+// y >= 0: the curve between the two floor points dipped 0.6 mm under the floor and lifted the chalice off its foot (review)
+function chlSpline(pts, n) { return new THREE.CatmullRomCurve3(pts.map(([r, y]) => new THREE.Vector3(r, y, 0)), false, 'centripetal').getPoints(n).map(p => [Math.max(0.0002, p.x), Math.max(0, p.y)]); }
 function chaliceMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, dy = P.kind === 'tall' ? 0.05 : 0;
   const up = q => q.map(([r, y]) => [r, y > 0.08 ? y + dy : y]);
