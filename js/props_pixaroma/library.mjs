@@ -14229,6 +14229,40 @@ function conveyorMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// LOBSTER POT (REAL size, a traditional creel 0.75 x 0.45 m: two wooden runners and seven slats, four bent hoops of
+// radius 0.2 m sunk into the slats, netting over them (nine strands along it, nine thin arches between the hoops,
+// strands down both ends), a ring and a thin net funnel on each side; optionally its rope lying across the floor to a
+// float buoy)
+const LBP_ZONES = 'Zones colours: red = the wooden base, yellow = the hoops, green = the netting, purple = the entrance eyes and funnels, the rope and the buoy.';
+const LBP_DEF = { buoy: 'no' };
+const LBP_PRESETS = [['Lobster pot', {}], ['Lobster pot with its buoy', { buoy: 'yes' }]];
+const LBP_TABS = [{ id: 'shape', name: 'Lobster pot', rows: [{ k: 'buoy', l: 'Rope and buoy', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
+const lobsterPotWords = P => `A traditional lobster pot (a creel): netting over curved hoops on a slatted wooden base, a funnel entrance on each side${P.buoy === 'yes' ? ', and its rope running across the ground to a float buoy lying beside it' : ''}.`;
+function lobsterPotMesh(P) {
+  // the arches' centre 11 mm under the slat tops: the hoops' ends sink into the slats and the thin arches between
+  // slats into the runners' tops (35 mm)
+  const parts = { cap: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), R = 0.2, yb = 0.047, yc = yb - 0.011, xe = 0.33, ns = 0.0025;
+  for (const s of [-1, 1]) parts.cap.push(sfBox(0.75, 0.035, 0.045, 0, 0, s * 0.2, 'cap', 0.004).geometry);
+  for (let k = 0; k < 7; k++) parts.cap.push(sfBox(0.06, 0.013, 0.45, -xe + k * 0.11, 0.034, 0, 'cap', 0.002).geometry);   // a slat under every hoop and between
+  // the arches across it: the four hoops and the thin net arches between, their ends 8 mm into the slats
+  for (let k = 0; k <= 12; k++) { const hoop = k % 4 === 0; parts[hoop ? 'label' : 'foot'].push(new THREE.TorusGeometry(R, hoop ? 0.008 : ns, hoop ? 8 : 5, 28, Math.PI).rotateY(Math.PI / 2).translate(-xe + k * 0.055, yc, 0)); }
+  for (let j = 1; j <= 9; j++) { const t = j * Math.PI / 10; parts.foot.push(new THREE.CylinderGeometry(ns, ns, 2 * xe, 5).rotateZ(Math.PI / 2).translate(0, yc + R * Math.sin(t), R * Math.cos(t))); }
+  for (const x of [-xe, xe]) {   // the ends: strands up to the end hoop, two across
+    for (let z = -0.15; z < 0.16; z += 0.05) { const h = yc + Math.sqrt(R * R - z * z) - yb + 0.002; parts.foot.push(new THREE.CylinderGeometry(ns, ns, h, 5).translate(x, yb - 0.002 + h / 2, z)); }
+    for (const y of [yb + 0.07, yb + 0.14]) { const w = 2 * Math.sqrt(R * R - (y - yc) ** 2); parts.foot.push(new THREE.CylinderGeometry(ns, ns, w, 5).rotateX(Math.PI / 2).translate(x, y, 0)); }
+  }
+  // an entrance on each side 40 deg up: a ring on the net and a thin funnel (a closed 3 mm shell) going in
+  const t = 0.7, fun = new THREE.LatheGeometry([[0.06, 0], [0.063, 0], [0.038, 0.12], [0.035, 0.12], [0.06, 0]].map(([r, y]) => new THREE.Vector2(r, y)), 20);
+  for (const s of [-1, 1]) { const n = V(0, Math.sin(t), s * Math.cos(t)), c = V(0, yc, 0).addScaledVector(n, R);
+    parts.liquid.push(new THREE.TorusGeometry(0.06, 0.006, 8, 24).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), n)).translate(c.x, c.y, c.z));
+    parts.liquid.push(fun.clone().applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), n.clone().negate())).translate(c.x, c.y, c.z)); }
+  if (P.buoy === 'yes') {   // the rope from the end hoop's top over the end and along the floor (resting on it) into the buoy's end
+    const pts = [[xe, yc + R, 0], [0.42, 0.18, 0.02], [0.5, 0.05, 0.05], [0.6, 0.0065, 0.1], [0.75, 0.0065, 0.2], [0.84, 0.03, 0.28], [0.885, 0.085, 0.3]].map(q => V(...q));
+    parts.liquid.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.006, 8, false), new THREE.CapsuleGeometry(0.085, 0.16, 8, 20).rotateZ(Math.PI / 2).translate(1.04, 0.085, 0.3));
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -27246,6 +27280,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  lobsterpot: mkShape('lobster pot', LBP_DEF, LBP_PRESETS, LBP_TABS, lobsterPotMesh, meshExtent(lobsterPotMesh), lobsterPotWords, () => false, LBP_ZONES),
   conveyor: mkShape('roller conveyor', RCV_DEF, RCV_PRESETS, RCV_TABS, conveyorMesh, meshExtent(conveyorMesh), conveyorWords, () => false, RCV_ZONES),
   walker: mkShape('walking frame', WLK_DEF, WLK_PRESETS, WLK_TABS, walkerMesh, meshExtent(walkerMesh), walkerWords, () => false, WLK_ZONES),
   beamscale: mkShape('beam scale', BMS_DEF, BMS_PRESETS, BMS_TABS, beamScaleMesh, meshExtent(beamScaleMesh), beamScaleWords, () => false, BMS_ZONES),
@@ -27939,6 +27974,7 @@ TAGS.worklight = 'work light site light floodlight flood light halogen led tripo
 TAGS.beamscale = 'beam scale physician scale doctor scale balance scale weighing scale height rod clinic medical weight';
 TAGS.walker = 'walking frame walker zimmer frame mobility aid rollator elderly care hospital medical walking support';
 TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve warehouse logistics factory packing line boxes';
+TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -28124,8 +28160,8 @@ const CATS = [
     ['fuelpump', 'Fuel pump', 'live'], ['airpump', 'Air pump', 'live'], ['oilrack', 'Oil rack', 'live'], ['squeegee', 'Squeegee station', 'live'], ['pricesign', 'Price sign', 'live'], ['propanecage', 'Propane cage', 'live']] },
   { id: 'barber', grp: 'story', name: 'Barber shop', note: 'A barber pole, a barber chair, a hood dryer, a shampoo sink, a styling station and hair clippers.', props: [
     ['barberpole', 'Barber pole', 'live'], ['barberchair', 'Barber chair', 'live'], ['hooddryer', 'Hood dryer', 'live'], ['shampoosink', 'Shampoo sink', 'live'], ['mirrorstation', 'Styling station', 'live'], ['clippers', 'Hair clippers', 'live']] },
-  { id: 'fishing', grp: 'story', name: 'Fishing', note: 'A rod on a rod pod, a tackle box, a keepnet, a cool box, a fishing stool and a landing net.', props: [
-    ['fishingrod', 'Fishing rod', 'live'], ['tacklebox', 'Tackle box', 'live'], ['keepnet', 'Keepnet', 'live'], ['cooler', 'Cool box', 'live'], ['fishingstool', 'Fishing stool', 'live'], ['landingnet', 'Landing net', 'live']] },
+  { id: 'fishing', grp: 'story', name: 'Fishing', note: 'A rod on a rod pod, a tackle box, a keepnet, a cool box, a fishing stool, a landing net and a lobster pot.', props: [
+    ['fishingrod', 'Fishing rod', 'live'], ['tacklebox', 'Tackle box', 'live'], ['keepnet', 'Keepnet', 'live'], ['cooler', 'Cool box', 'live'], ['fishingstool', 'Fishing stool', 'live'], ['landingnet', 'Landing net', 'live'], ['lobsterpot', 'Lobster pot', 'live']] },
   { id: 'tailor', grp: 'story', name: 'Tailor shop', note: 'A sewing machine, a dress form, a thread rack, a clothes rail and a cutting table.', props: [
     ['sewingmachine', 'Sewing machine', 'live'], ['dressform', 'Dress form', 'live'], ['threadrack', 'Thread rack', 'live'], ['clothesrail', 'Clothes rail', 'live'], ['cuttingtable', 'Cutting table', 'live'], ['spinningwheel', 'Spinning wheel', 'live'], ['spool', 'Thread spool', 'live'], ['yarn', 'Yarn ball', 'live'], ['thimble', 'Thimble', 'live']] },
   { id: 'observatory', grp: 'story', name: 'Observatory', note: 'A telescope, an orrery, a celestial globe, an astrolabe, a meteorite and a landed flying saucer.', props: [
