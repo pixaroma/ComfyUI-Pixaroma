@@ -9861,20 +9861,40 @@ function stampMesh(P) {
     const lid = sfBox(0.07, 0.003, 0.05, 0, 0, 0, 'label', 0.0015); lid.geometry.translate(0, 0, 0.025); lid.geometry.rotateX(-1.9); lid.geometry.translate(x, 0.0095, 0.025); add(lid); }   // the lid, open on its hinge
   return centreGroup(new THREE.Group().add(g));
 }
-// WHISTLE (a coach's whistle 4 cm long lying on its side, as on a table: the barrel's round face DOWN, axis up): the
-// barrel, a 2 cm mouthpiece running flush with the barrel's -z edge (the whistle's top), the sound slot on that edge at
-// the joint, a ring at the back lying on the floor for the lanyard
-const WHISTLE_ZONES = 'Zones colours: yellow = the whistle, purple = the sound slot, green = the ring.';
+// WHISTLE (a referee's "pea" whistle 4.5 cm long lying on its flat side, as on a table): seen from above it is the
+// classic P: a round barrel 21 mm across and 16 mm wide, a mouthpiece 12.5 mm wide whose top runs flush with the
+// barrel's top (the +z edge, facing the default camera) and tapers from 8 to 6 mm thick; the sound slot cut into that
+// top edge at the joint (a sloped blade on the barrel side, side cheeks, a dark floor); the windway opening at the
+// mouthpiece's tip; an eye at the back with a split ring through it, its far side resting on the table. Every part is
+// an extruded outline (shape u = along the mouthpiece = x, v = the whistle's top = +z, the extrusion = the height)
+const WHISTLE_ZONES = 'Zones colours: yellow = the whistle, purple = the sound slot and the mouth opening, green = the ring.';
 const WHISTLE_DEF = {};
 const WHISTLE_PRESETS = [['Whistle', {}]];
 const WHISTLE_TABS = [{ id: 'shape', name: 'Whistle', rows: [] }];
-const whistleWords = () => "A coach's whistle lying on its side: a round barrel, a flat mouthpiece, the sound slot on top, a ring for the lanyard.";
+const whistleWords = () => "A referee's whistle lying on its side: a round barrel, a flat mouthpiece, the sound slot on top, a split ring for the lanyard.";
 function whistleMesh() {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.0095;
-  add(tagMesh(new THREE.CylinderGeometry(R, R, 0.016, 32).translate(0, 0.008, 0), 'label'));   // the barrel, standing on its round face
-  add(sfBox(0.024, 0.012, 0.0085, 0.017, 0.002, -R + 0.00425, 'label', 0.0022));   // the mouthpiece, flush with the -z edge
-  add(sfBox(0.006, 0.009, 0.0025, 0.0035, 0.0035, -R - 0.0002, 'liquid', 0.0008));   // the sound slot on that edge
-  add(tagMesh(new THREE.TorusGeometry(0.0055, 0.0012, 8, 24).rotateX(Math.PI / 2).translate(-0.0135, 0.0012, 0), 'foot'));   // the ring
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  const R = 0.0105, W = 0.016, Wm = 0.0125, L = 0.034, tT = 0.0062, vf = 0.0067, um = 0.0058, ub0 = -0.0012, ub1 = 0.0028, ym = (W - Wm) / 2, cw = 0.004;
+  // an outline in (u, v) extruded across the height y0..y1 with rounded edges (the bevel grows the outline by bev)
+  const ex = (sh, y0, y1, bev) => { const geo = new THREE.ExtrudeGeometry(sh, { depth: y1 - y0 - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 3, curveSegments: 64 });
+    return geo.rotateX(Math.PI / 2).translate(0, y1 - bev, 0); };
+  // the barrel = two full round walls (the flat sides, cw thick, rounded edges) + a sharp-edged core between them with
+  // the slot cut out of its top-front corner (the blade sloping down from the top, the floor); the core reaches b into
+  // each wall so the walls' inner bevels leave no groove round the barrel
+  const b = 0.0008, Rs = R - b, vb0 = Math.sqrt(R * R - ub0 * ub0), uc = Math.sqrt(R * R - vf * vf);
+  const disc = new THREE.Shape(); disc.absarc(0, 0, Rs, 0, Math.PI * 2, false);
+  for (const y0 of [0, W - cw]) add(tagMesh(ex(disc, y0, y0 + cw, b), 'label'));
+  const ch = new THREE.Shape(); ch.moveTo(ub1, vf); ch.lineTo(uc, vf); ch.absarc(0, 0, R, Math.atan2(vf, uc), Math.atan2(vb0, ub0), true); ch.lineTo(ub1, vf);
+  add(tagMesh(new THREE.ExtrudeGeometry(ch, { depth: W - 2 * cw + 2 * b, bevelEnabled: false, curveSegments: 64 }).rotateX(Math.PI / 2).translate(0, W - cw + b, 0), 'label'));
+  const mp = new THREE.Shape(); mp.moveTo(um + b, R - b); mp.lineTo(L - b, R - b); mp.lineTo(L - b, R - tT + b); mp.lineTo(um + b, 0.002); mp.lineTo(um + b, R - b);
+  add(tagMesh(ex(mp, ym, ym + Wm, b), 'label'));   // the mouthpiece, its lower edge running into the barrel
+  add(sfBox(um - ub1 + 0.0004, W - 2 * cw, 0.0008, (um + ub1) / 2, cw, vf - 0.0003, 'liquid', 0.0002));   // the slot's dark floor
+  add(sfBox(0.0008, Wm - 0.0035, 0.0013, L - 0.0002, ym + 0.00175, R - 0.00185, 'liquid', 0.0002));   // the windway opening at the tip
+  // the eye on the barrel's back (half sunk into it) and the split ring through it, sitting on the eye's inner bottom
+  const ye = W / 2, xe = -R - 0.0014, eR = 0.0022, eT = 0.0009, rr = 0.0085, rt = 0.0007;
+  add(tagMesh(new THREE.TorusGeometry(eR, eT, 10, 24).translate(xe, ye, 0), 'label'));
+  const yn = ye - (eR - eT - rt) - 0.0001, al = Math.asin((yn - rt) / (2 * rr));
+  add(tagMesh(new THREE.TorusGeometry(rr, rt, 8, 48).rotateX(Math.PI / 2).rotateZ(al).translate(xe - rr * Math.cos(al), yn - rr * Math.sin(al), 0), 'foot'));
   return centreGroup(new THREE.Group().add(g));
 }
 // BOWLING (REAL sizes: a pin 38 cm tall, 12.1 cm across its belly; a ball 21.8 cm across): the pin a closed lathe with
