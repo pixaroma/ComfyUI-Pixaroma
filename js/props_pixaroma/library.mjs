@@ -13051,6 +13051,29 @@ function showGlobeMesh(P) {
   const g = new THREE.Group(); for (const z in parts) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// A-BOARD (a chalkboard sandwich board on the pavement: two 600 x 1000 mm wooden frames hinged at the top and splayed
+// 12 degrees each way, a chalkboard panel in each, spreader chains between them; with or without a chalked menu)
+const ASB_ZONES = 'Zones colours: yellow = the wooden frames, blue = the chalkboards, green = the chalk writing, red = the hinges and chains.';
+const ASB_DEF = { menu: 'yes' };
+const ASB_PRESETS = [['Chalkboard A-board', {}], ['Blank chalkboard A-board', { menu: 'no' }]];
+const ASB_TABS = [{ id: 'shape', name: 'A-board', rows: [{ k: 'menu', l: 'Chalk', type: 'choice', opts: [['yes', 'A menu written on it'], ['no', 'Blank']] }] }];
+const aboardWords = P => `A wooden chalkboard sandwich board standing open on the pavement${P.menu === 'no' ? ', its boards blank' : ', a menu chalked on it'}.`;
+function aboardMesh(P) {
+  const parts = { label: [], glass: [], foot: [], cap: [] }, L = 1.0, al = 0.21, rnd = rng(5);
+  // one board, built hanging from its hinge (origin) down -y, face toward +z; the other is the same turned round
+  for (const back of [0, 1]) { const one = [], add = (zn, geo) => one.push([zn, geo]), bx = (zn, w, h, d, x, y, z) => add(zn, sfBox(w, h, d, x, y, z, zn, 0.003).geometry);
+    for (const s of [-1, 1]) bx('label', 0.035, L, 0.022, s * 0.2825, -L, 0.011);
+    bx('label', 0.6, 0.05, 0.022, 0, -0.05, 0.011); bx('label', 0.53, 0.04, 0.022, 0, -L + 0.12, 0.011);
+    bx('glass', 0.531, L - 0.21, 0.008, 0, -L + 0.16, 0.012);
+    if (P.menu !== 'no') for (let k = 0; k < 7; k++) { const w = k === 0 ? 0.3 : 0.12 + 0.28 * rnd(); bx('foot', w, k === 0 ? 0.016 : 0.009, 0.002, k === 0 ? 0 : -0.2 + w / 2 + 0.02 * rnd(), -0.15 - k * 0.095, 0.0165); }
+    for (const [zn, geo] of one) { geo.rotateX(-al).translate(0, L * Math.cos(al), 0); if (back) geo.rotateY(Math.PI); parts[zn].push(geo); } }
+  for (const s of [-1, 1]) parts.cap.push(new THREE.CylinderGeometry(0.008, 0.008, 0.07, 12).rotateZ(Math.PI / 2).translate(s * 0.2, L * Math.cos(al) - 0.004, 0));   // the hinges
+  // the chains between the boards' inner faces, 350 mm up
+  const h = 0.35, zi = (L * Math.cos(al) - h) / Math.cos(al) * Math.sin(al);
+  for (const s of [-1, 1]) parts.cap.push(new THREE.CylinderGeometry(0.003, 0.003, 2 * zi + 0.004, 6).rotateX(Math.PI / 2).translate(s * 0.25, h, 0));
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26068,7 +26091,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  showglobe: mkShape('show globe', SGL_DEF, SGL_PRESETS, SGL_TABS, showGlobeMesh, meshExtent(showGlobeMesh), showGlobeWords, () => false, SGL_ZONES),
+  aboard: mkShape('A-board', ASB_DEF, ASB_PRESETS, ASB_TABS, aboardMesh, meshExtent(aboardMesh), aboardWords, () => false, ASB_ZONES),
+  showglobe: mkShape('show globe',SGL_DEF, SGL_PRESETS, SGL_TABS, showGlobeMesh, meshExtent(showGlobeMesh), showGlobeWords, () => false, SGL_ZONES),
   bandingwheel: mkShape('banding wheel',BWH_DEF, BWH_PRESETS, BWH_TABS, bandingWheelMesh, meshExtent(bandingWheelMesh), bandingWheelWords, () => false, BWH_ZONES),
   hosereel: mkShape('hose reel cart',HRC_DEF, HRC_PRESETS, HRC_TABS, hoseReelMesh, meshExtent(hoseReelMesh), hoseReelWords, () => false, HRC_ZONES),
   propanecage: mkShape('propane cage',PRC_DEF, PRC_PRESETS, PRC_TABS, propaneMesh, meshExtent(propaneMesh), propaneWords, () => false, PRC_ZONES),
@@ -26695,6 +26719,7 @@ TAGS.propanecage = 'propane cage propane tanks gas bottles gas cylinders lpg exc
 TAGS.hosereel = 'hose reel cart hose reel trolley fire hose garden hose reel drum nozzle wheels firefighting';
 TAGS.bandingwheel = 'banding wheel turntable potter pottery ceramics clay vase thrown pot sculpting decorating wheel';
 TAGS.showglobe = 'show globe pharmacy globe apothecary chemist carboy glass flask potion victorian shop window';
+TAGS.aboard = 'a-board a frame sign sandwich board chalkboard sign pavement sign sidewalk sign menu board cafe market';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26856,8 +26881,8 @@ const CATS = [
     ['sacktruck', 'Sack truck', 'live'], ['palletjack', 'Pallet jack', 'live'], ['cartons', 'Cardboard boxes', 'live'], ['shelving', 'Shelving', 'live'], ['steeldrum', 'Steel drum', 'live'], ['pallets', 'Pallets', 'live']] },
   { id: 'village', grp: 'story', name: 'Village & smithy', note: 'An anvil on a stump, a stone well with a winch, a hand cart, a grindstone and an iron brazier.', props: [
     ['anvil', 'Anvil', 'live'], ['well', 'Stone well', 'live'], ['handcart', 'Hand cart', 'live'], ['grindstone', 'Grindstone', 'live'], ['brazier', 'Brazier', 'live']] },
-  { id: 'market', grp: 'story', name: 'Market', note: 'A market stall with a striped awning, a crate of fruit, a hanging spring scale, a wicker basket and a sack of grain.', props: [
-    ['stall', 'Market stall', 'live'], ['fruitcrate', 'Fruit crate', 'live'], ['springscale', 'Hanging scale', 'live'], ['wicker', 'Wicker basket', 'live'], ['grainsack', 'Sack of grain', 'live']] },
+  { id: 'market', grp: 'story', name: 'Market', note: 'A market stall with a striped awning, a crate of fruit, a hanging spring scale, a wicker basket, a sack of grain and a chalkboard A-board.', props: [
+    ['stall', 'Market stall', 'live'], ['fruitcrate', 'Fruit crate', 'live'], ['springscale', 'Hanging scale', 'live'], ['wicker', 'Wicker basket', 'live'], ['grainsack', 'Sack of grain', 'live'], ['aboard', 'Chalkboard A-board', 'live']] },
   { id: 'school', grp: 'story', name: 'School', note: 'A globe, an abacus, a school desk, a lectern, a brass hand bell and a row of steel lockers.', props: [
     ['globe', 'Globe', 'live'], ['abacus', 'Abacus', 'live'], ['schooldesk', 'School desk', 'live'], ['lectern', 'Lectern', 'live'], ['handbell', 'Hand bell', 'live'], ['lockers', 'Lockers', 'live']] },
   { id: 'museum', grp: 'story', name: 'Museum', note: 'Velvet-rope stanchions, a glass display case, an amphora, a gallery bench, a sculpture on a plinth, a marble bust and a totem pole.', props: [
