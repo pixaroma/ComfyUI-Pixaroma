@@ -12999,6 +12999,36 @@ function hoseReelMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// BANDING WHEEL (a potter's cast-iron turntable: a 230 mm wheelhead 18 mm thick with three guide rings, on a cast cone
+// base 105 mm tall; empty, with a freshly thrown vase showing its throwing lines, or a lump of clay)
+const BWH_ZONES = 'Zones colours: blue = the wheelhead, yellow = the cast base, red = the clay.';
+const BWH_DEF = { load: 'pot' };
+const BWH_PRESETS = [['Banding wheel with a pot', {}], ['Banding wheel with clay', { load: 'clay' }], ['Banding wheel', { load: 'none' }]];
+const BWH_TABS = [{ id: 'shape', name: 'Banding wheel', rows: [{ k: 'load', l: 'On it', type: 'choice', opts: [['pot', 'A thrown pot'], ['clay', 'A lump of clay'], ['none', 'Nothing']] }] }];
+const bandingWheelWords = P => `A potter's cast iron banding wheel${P.load === 'pot' ? ' with a freshly thrown clay vase on it, its throwing lines showing' : P.load === 'clay' ? ' with a lump of wet clay on it' : ''}.`;
+function bandingWheelMesh(P) {
+  const parts = { glass: [], label: [], cap: [] }, V2 = (a, b) => new THREE.Vector2(a, b), top = 0.103;
+  const strips = (pts, seg = 64) => pts.slice(0, -1).map((a, i) => [a, pts[i + 1]]).filter(([a, b]) => a[0] > 1e-6 || b[0] > 1e-6).map(([a, b]) => new THREE.LatheGeometry([V2(...a), V2(...b)], seg));
+  parts.label.push(...strips([[0, 0], [0.075, 0], [0.078, 0.004], [0.07, 0.012], [0.03, 0.05], [0.022, 0.075], [0.022, 0.086], [0, 0.086]]));
+  parts.glass.push(...strips([[0, 0.085], [0.11, 0.085], [0.115, 0.09], [0.115, 0.099], [0.111, top], [0, top]], 96));
+  for (const r of [0.04, 0.07, 0.1]) parts.glass.push(new THREE.TorusGeometry(r, 0.0009, 6, 96).rotateX(Math.PI / 2).translate(0, top, 0));   // the guide rings
+  if (P.load === 'pot') {
+    // a thrown vase, 6 mm wall: foot, belly, neck, a flared lip; fine ridges (throwing lines) on the outside
+    const ro = y => { const t = y / 0.2; return 0.045 + 0.035 * Math.sin(Math.PI * Math.min(1, t / 0.85)) ** 1.2 - 0.012 * sstep(0.6, 0.85, t) + 0.012 * sstep(0.88, 1, t) + 0.0004 * Math.sin(y * 2 * Math.PI / 0.009) * sstep(0.03, 0.08, t); };   // throwing lines are faint (1.1 mm read as a ribbed beehive)
+    const prof = [[0, 0]]; for (let i = 0; i <= 80; i++) { const y = 0.2 * i / 80; prof.push([ro(y), y]); }
+    prof.push([ro(0.2) - 0.006, 0.2]); for (let i = 78; i >= 4; i--) { const y = 0.2 * i / 80; prof.push([ro(y) - 0.006 - 0.0004 * Math.sin(y * 2 * Math.PI / 0.009) * sstep(0.03, 0.08, y / 0.2), y]); }
+    prof.push([0, 0.01]);
+    parts.cap.push(new THREE.LatheGeometry(prof.map(q => V2(...q)), 72).translate(0, top, 0));
+  } else if (P.load === 'clay') {
+    // a smooth spline profile, 96 round (8 straight points read as a faceted gem)
+    const lp = new THREE.SplineCurve([[0.068, 0], [0.074, 0.008], [0.072, 0.03], [0.062, 0.058], [0.04, 0.08], [0.016, 0.089], [0, 0.09]].map(q => V2(...q))).getPoints(40);
+    const lump = new THREE.LatheGeometry([V2(0, 0), ...lp], 96), p = lump.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), k = 1 + 0.06 * Math.sin(3 * a + y * 40) * sstep(0.004, 0.02, y); p.setXYZ(i, x * k, y, z * k); }
+    lump.computeVertexNormals(); parts.cap.push(lump.translate(0, top, 0));
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26016,7 +26046,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  hosereel: mkShape('hose reel cart', HRC_DEF, HRC_PRESETS, HRC_TABS, hoseReelMesh, meshExtent(hoseReelMesh), hoseReelWords, () => false, HRC_ZONES),
+  bandingwheel: mkShape('banding wheel', BWH_DEF, BWH_PRESETS, BWH_TABS, bandingWheelMesh, meshExtent(bandingWheelMesh), bandingWheelWords, () => false, BWH_ZONES),
+  hosereel: mkShape('hose reel cart',HRC_DEF, HRC_PRESETS, HRC_TABS, hoseReelMesh, meshExtent(hoseReelMesh), hoseReelWords, () => false, HRC_ZONES),
   propanecage: mkShape('propane cage',PRC_DEF, PRC_PRESETS, PRC_TABS, propaneMesh, meshExtent(propaneMesh), propaneWords, () => false, PRC_ZONES),
   newsrack: mkShape('newspaper rack',NPR_DEF, NPR_PRESETS, NPR_TABS, newsRackMesh, meshExtent(newsRackMesh), newsRackWords, () => false, NPR_ZONES),
   windsock: mkShape('windsock',WSK_DEF, WSK_PRESETS, WSK_TABS, windsockMesh, meshExtent(windsockMesh), windsockWords, () => false, WSK_ZONES),
@@ -26639,6 +26670,7 @@ TAGS.windsock = 'windsock wind sock wind cone airfield airport helipad wind dire
 TAGS.newsrack = 'newspaper rack newspapers news stand newspaper holder sticks cafe reading room library press';
 TAGS.propanecage = 'propane cage propane tanks gas bottles gas cylinders lpg exchange cage gas station bbq tank';
 TAGS.hosereel = 'hose reel cart hose reel trolley fire hose garden hose reel drum nozzle wheels firefighting';
+TAGS.bandingwheel = 'banding wheel turntable potter pottery ceramics clay vase thrown pot sculpting decorating wheel';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26830,8 +26862,8 @@ const CATS = [
     ['sewingmachine', 'Sewing machine', 'live'], ['dressform', 'Dress form', 'live'], ['threadrack', 'Thread rack', 'live'], ['clothesrail', 'Clothes rail', 'live'], ['cuttingtable', 'Cutting table', 'live'], ['spinningwheel', 'Spinning wheel', 'live'], ['spool', 'Thread spool', 'live'], ['yarn', 'Yarn ball', 'live'], ['thimble', 'Thimble', 'live']] },
   { id: 'observatory', grp: 'story', name: 'Observatory', note: 'A telescope, an orrery, a celestial globe, an astrolabe, a meteorite and a landed flying saucer.', props: [
     ['telescope', 'Telescope', 'live'], ['orrery', 'Orrery', 'live'], ['celestialglobe', 'Celestial globe', 'live'], ['astrolabe', 'Astrolabe', 'live'], ['meteorite', 'Meteorite', 'live'], ['binoculars', 'Binoculars', 'live'], ['satellite', 'Satellite', 'live'], ['ufo', 'Flying saucer', 'live']] },
-  { id: 'pottery', grp: 'story', name: 'Pottery studio', note: 'A pottery wheel, a kiln, clay pots, a wedging table and a ware rack.', props: [
-    ['potterswheel', 'Pottery wheel', 'live'], ['kiln', 'Kiln', 'live'], ['claypots', 'Clay pots', 'live'], ['wedgingtable', 'Wedging table', 'live'], ['warerack', 'Ware rack', 'live']] },
+  { id: 'pottery', grp: 'story', name: 'Pottery studio', note: 'A pottery wheel, a kiln, clay pots, a wedging table, a ware rack and a banding wheel.', props: [
+    ['potterswheel', 'Pottery wheel', 'live'], ['kiln', 'Kiln', 'live'], ['claypots', 'Clay pots', 'live'], ['wedgingtable', 'Wedging table', 'live'], ['warerack', 'Ware rack', 'live'], ['bandingwheel', 'Banding wheel', 'live']] },
   { id: 'bakery', grp: 'story', name: 'Bakery', note: 'A bread rack, a stand mixer, a dough table, a bread oven, flour sacks and a rattan proofing basket.', props: [
     ['breadrack', 'Bread rack', 'live'], ['standmixer', 'Stand mixer', 'live'], ['doughtable', 'Dough table', 'live'], ['breadoven', 'Bread oven', 'live'], ['floursacks', 'Flour sacks', 'live'], ['proofbasket', 'Proofing basket', 'live']] },
   { id: 'forge', grp: 'story', name: 'Blacksmith forge', note: 'A forge hearth, a quench barrel, a coal bin, great bellows and a hammer stump.', props: [
