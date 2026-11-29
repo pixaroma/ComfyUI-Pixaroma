@@ -84,7 +84,7 @@ export const PROPS_HELP = {
           + "you wire are drawn.",
         "The same props, camera and size make the same pictures, so ComfyUI does not run the rest of the graph "
           + "again when nothing changed.",
-        "Every prop is a few KB of code, so the library adds nothing to download.",
+        "Every prop is a few KB of code that comes with the pack: no model and no extra files to download.",
         "The clay is plain on purpose: the model takes the shape from it, your prompt gives the materials and the look.",
       ],
     },
