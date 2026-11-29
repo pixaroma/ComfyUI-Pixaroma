@@ -17738,7 +17738,9 @@ function barrierMesh(P) {
 }
 function barricadeMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, two = P.boards !== '1', zf = y => 0.3 * (1.05 - y) / 1.05;
-  for (const x of [-0.65, 0.65]) { for (const s of [-1, 1]) { bcStrut(add, fmV(x, 1.05, 0), fmV(x, 0.0, s * 0.3), 0.04, 'glass', 0.012); add(fsBox(0.06, 0.012, 0.08, x, 0, s * 0.3, 'foot')); }
+  // each splayed strut ends 6 mm up, INSIDE its 12 mm foot: ending at the floor its tilted end dipped 1.6 mm and lifted the
+  // feet off the ground (tip_audit.mjs 11-29)
+  for (const x of [-0.65, 0.65]) { for (const s of [-1, 1]) { bcStrut(add, fmV(x, 1.05, 0), fmV(x, 0.0, s * 0.3).lerp(fmV(x, 1.05, 0), 0.006 / 1.05), 0.04, 'glass', 0.012); add(fsBox(0.06, 0.012, 0.08, x, 0, s * 0.3, 'foot')); }
     cnZ(add, x, 1.05, -0.035, 0.035, 0.025, 'glass'); cnZ(add, x, 0.3, -zf(0.3), zf(0.3), 0.01, 'glass'); }
   for (const yb of two ? [0.95, 0.62] : [0.95]) { const zb = zf(yb) + 0.006 + 0.0125;
     add(tagMesh(new THREE.BoxGeometry(1.6, 0.2, 0.025).translate(0, yb, zb), 'label'));
