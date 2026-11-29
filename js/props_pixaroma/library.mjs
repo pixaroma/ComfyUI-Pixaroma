@@ -12838,6 +12838,40 @@ function palletMesh(P) {
   const g = new THREE.Group(); for (const z in parts) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// FILM REEL (a 35 mm projection reel lying flat: two 1.5 mm steel flanges 380 mm across with five windows each, a hub,
+// the wound film showing through the windows and a length of it trailing off on its edge; or the reel on a stack of
+// flat round film cans, or only the cans)
+const FRL_ZONES = 'Zones colours: blue = the reel flanges, yellow = the film, red = the film cans, green = the hub.';
+const FRL_DEF = { show: 'reel' };
+const FRL_PRESETS = [['Film reel', {}], ['Film reel on film cans', { show: 'cans' }], ['Stack of film cans', { show: 'tins' }]];
+const FRL_TABS = [{ id: 'shape', name: 'Film reel', rows: [{ k: 'show', l: 'Show', type: 'choice', opts: [['reel', 'A reel with loose film'], ['cans', 'A reel on film cans'], ['tins', 'Only the cans']] }] }];
+const filmReelWords = P => P.show === 'tins' ? 'A stack of flat round metal film cans.' : P.show === 'cans' ? 'A 35 mm film reel lying on a stack of round metal film cans.' : 'A 35 mm film reel lying flat, a length of film trailing off it on the table.';
+function filmReelMesh(P) {
+  const parts = { glass: [], label: [], cap: [], foot: [] }, V2 = (a, b) => new THREE.Vector2(a, b), Rf = 0.19, gap = 0.037, tf = 0.0015, rnd = rng(7);
+  const strips = pts => pts.map((a, i) => [a, pts[(i + 1) % pts.length]]).filter(([a, b]) => a[0] > 1e-6 || b[0] > 1e-6).map(([a, b]) => new THREE.LatheGeometry([V2(...a), V2(...b)], 72));
+  let y0 = 0;
+  if (P.show !== 'reel') for (let i = 0, n = P.show === 'tins' ? 4 : 3; i < n; i++) {   // a can: the tin, its lid a hair wider over the top
+    const dx = (rnd() - 0.5) * 0.008, dz = (rnd() - 0.5) * 0.008;
+    parts.cap.push(...strips([[0, 0], [0.198, 0], [0.2, 0.002], [0.2, 0.024], [0.203, 0.024], [0.204, 0.026], [0.204, 0.036], [0.202, 0.038], [0, 0.038]]).map(q => q.translate(dx, y0, dz))); y0 += 0.038; }
+  if (P.show !== 'tins') {
+    // the flanges: a disc with five windows between a 55 and a 165 mm radius, spokes between them
+    const fl = new THREE.Shape(); fl.absarc(0, 0, Rf, 0, 2 * Math.PI, false);
+    for (let k = 0; k < 5; k++) { const a0 = k * 2 * Math.PI / 5 + 0.14, a1 = a0 + 2 * Math.PI / 5 - 0.28, h = new THREE.Path(); h.absarc(0, 0, 0.165, a0, a1, false); h.absarc(0, 0, 0.055, a1, a0, true); h.closePath(); fl.holes.push(h); }
+    for (const yy of [y0, y0 + tf + gap]) parts.glass.push(new THREE.ExtrudeGeometry(fl, { depth: tf, bevelEnabled: false, curveSegments: 48 }).rotateX(-Math.PI / 2).translate(0, yy, 0));
+    parts.foot.push(new THREE.CylinderGeometry(0.032, 0.032, gap, 32).translate(0, y0 + tf + gap / 2, 0), new THREE.CylinderGeometry(0.02, 0.02, gap + 2 * tf + 0.004, 24).translate(0, y0 + (gap + 2 * tf + 0.004) / 2, 0));   // the hub, its boss proud of the TOP flange only (proud of both, the reel stood 4 mm up on it)
+    parts.label.push(...strips([[0.033, 0], [0.15, 0], [0.15, 0.035], [0.033, 0.035]]).map(q => q.translate(0, y0 + tf + 0.001, 0)));   // the wound film
+    if (P.show === 'reel') {
+      // the loose end: off the film's edge along its tangent, out between the flanges, in a loose S on its edge
+      const th = -0.3, p0 = [0.15 * Math.cos(th), 0.15 * Math.sin(th)], tg = [-Math.sin(th), Math.cos(th)];
+      const c = new THREE.SplineCurve([V2(...p0), V2(p0[0] + 0.08 * tg[0], p0[1] + 0.08 * tg[1]), V2(0.3, 0.2), V2(0.45, 0.06), V2(0.56, 0.2), V2(0.7, 0.13)]), s = c.getSpacedPoints(120);
+      const nrm = s.map((p, i) => { const q = s[Math.min(i + 1, s.length - 1)], r = s[Math.max(i - 1, 0)], dx = q.x - r.x, dy = q.y - r.y, l = Math.hypot(dx, dy); return [-dy / l, dx / l]; });
+      const band = new THREE.Shape([...s.map((p, i) => V2(p.x + nrm[i][0] * 0.00015, -(p.y + nrm[i][1] * 0.00015))), ...s.map((p, i) => V2(p.x - nrm[i][0] * 0.00015, -(p.y - nrm[i][1] * 0.00015))).reverse()]);
+      parts.label.push(new THREE.ExtrudeGeometry(band, { depth: 0.035, bevelEnabled: false }).rotateX(-Math.PI / 2));
+    }
+  }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -25855,7 +25889,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  pallets: mkShape('pallets', EPL_DEF, EPL_PRESETS, EPL_TABS, palletMesh, meshExtent(palletMesh), palletWords, () => false, EPL_ZONES),
+  filmreel: mkShape('film reel', FRL_DEF, FRL_PRESETS, FRL_TABS, filmReelMesh, meshExtent(filmReelMesh), filmReelWords, () => false, FRL_ZONES),
+  pallets: mkShape('pallets',EPL_DEF, EPL_PRESETS, EPL_TABS, palletMesh, meshExtent(palletMesh), palletWords, () => false, EPL_ZONES),
   lockers: mkShape('lockers',LKR_DEF, LKR_PRESETS, LKR_TABS, lockerMesh, meshExtent(lockerMesh), lockerWords, () => false, LKR_ZONES),
   carbattery: mkShape('car battery',CBT_DEF, CBT_PRESETS, CBT_TABS, carBatteryMesh, meshExtent(carBatteryMesh), carBatteryWords, () => false, CBT_ZONES),
   hardhat: mkShape('hard hat',HHT_DEF, HHT_PRESETS, HHT_TABS, hardHatMesh, meshExtent(hardHatMesh), hardHatWords, () => false, HHT_ZONES),
@@ -26468,6 +26503,7 @@ TAGS.hardhat = 'hard hat hardhat safety helmet construction builder worker site 
 TAGS.carbattery = 'car battery battery 12 volt lead acid accumulator terminals garage mechanic motorcycle battery';
 TAGS.lockers = 'lockers locker school locker gym locker steel cabinet changing room hallway student';
 TAGS.pallets = 'pallets pallet euro pallet wooden pallet skid stack shipping warehouse loading dock';
+TAGS.filmreel = 'film reel reel 35mm movie film cinema projector spool film can canister celluloid';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26623,8 +26659,8 @@ const CATS = [
     ['mixer', 'Cement mixer', 'live'], ['scaffold', 'Scaffold tower', 'live'], ['brickpallet', 'Pallet of bricks', 'live'], ['barrier', 'Concrete barrier', 'live'], ['barricade', 'Road barricade', 'live'], ['hardhat', 'Hard hat', 'live']] },
   { id: 'rail', grp: 'story', name: 'Railway', note: 'A steam locomotive, a section of track, a semaphore signal, a buffer stop, a platform barrow and a level crossing barrier.', props: [
     ['loco', 'Steam locomotive', 'live'], ['track', 'Railway track', 'live'], ['semaphore', 'Semaphore signal', 'live'], ['bufferstop', 'Buffer stop', 'live'], ['platbarrow', 'Platform barrow', 'live'], ['crossbarrier', 'Crossing barrier', 'live']] },
-  { id: 'cinema', grp: 'story', name: 'Film set', note: 'A clapperboard, a director\'s chair, a vintage film camera on a tripod, a fresnel spotlight and a box of popcorn.', props: [
-    ['clapper', 'Clapperboard', 'live'], ['dirchair', 'Director\'s chair', 'live'], ['filmcamera', 'Film camera', 'live'], ['spotlight', 'Spotlight', 'live'], ['popcorn', 'Popcorn', 'live']] },
+  { id: 'cinema', grp: 'story', name: 'Film set', note: 'A clapperboard, a director\'s chair, a vintage film camera on a tripod, a fresnel spotlight, a box of popcorn and a 35 mm film reel.', props: [
+    ['clapper', 'Clapperboard', 'live'], ['dirchair', 'Director\'s chair', 'live'], ['filmcamera', 'Film camera', 'live'], ['spotlight', 'Spotlight', 'live'], ['popcorn', 'Popcorn', 'live'], ['filmreel', 'Film reel', 'live']] },
   { id: 'warehouse', grp: 'story', name: 'Warehouse', note: 'A sack truck, a pallet jack, cardboard boxes, boltless shelving, a 200 litre steel drum and a stack of pallets.', props: [
     ['sacktruck', 'Sack truck', 'live'], ['palletjack', 'Pallet jack', 'live'], ['cartons', 'Cardboard boxes', 'live'], ['shelving', 'Shelving', 'live'], ['steeldrum', 'Steel drum', 'live'], ['pallets', 'Pallets', 'live']] },
   { id: 'village', grp: 'story', name: 'Village & smithy', note: 'An anvil on a stump, a stone well with a winch, a hand cart, a grindstone and an iron brazier.', props: [
