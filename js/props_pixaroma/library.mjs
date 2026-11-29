@@ -15516,6 +15516,41 @@ function handLampMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// MEDICINE BALL (REAL size, as gym makers list them: a rubber medicine ball 23-33 cm (2-10 kg) with a moulded equator
+// seam, a soft wall ball 35.5 cm (14 in) of 8 sewn vinyl panels that sags a little where it rests, or an old stitched
+// leather one of 12 panels; one ball, or three in a row from small to large). Prefix MBL_ (MDB_ is the medicine bottles)
+const MBL_ZONES = 'Zones colours: blue = the ball (the largest of three), red = the middle one, yellow = the smallest.';
+const MBL_DEF = { kind: 'rubber', d: 28, set: 'one' };
+const MBL_PRESETS = [['Medicine ball', {}], ['Wall ball', { kind: 'wall', d: 35 }], ['Leather medicine ball', { kind: 'leather', d: 32 }], ['Three medicine balls', { set: 'three' }]];
+const MBL_TABS = [{ id: 'shape', name: 'Medicine ball', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['rubber', 'Rubber'], ['wall', 'Soft wall ball'], ['leather', 'Old leather']] }, srow('d', 'Diameter (cm)', 20, 36, 1, { int: true }), { k: 'set', l: 'How many', type: 'choice', opts: [['one', 'One'], ['three', 'Three in a row']] }] }];
+const medBallWords = P => { const k = P.kind === 'wall' ? 'soft wall ball' : P.kind === 'leather' ? 'old stitched leather medicine ball' : 'rubber medicine ball', d = Math.round(P.d), w = P.kind === 'wall';
+  return P.set === 'three' ? `Three ${k}s in a row from small to large, the largest about ${d} cm across, resting on the floor${w ? ', a little flattened where they sit' : ''}.` : `A ${k} about ${d} cm across, resting on the floor${w ? ', a little flattened where it sits' : ''}.`; };
+function medBallMesh(P) {
+  const parts = { glass: [], cap: [], label: [] }, D = Math.max(0.2, Math.min(0.36, P.d / 100)), nz = sfValue(61), K = ['rubber', 'wall', 'leather'].includes(P.kind) ? P.kind : 'rubber';
+  // seams: great circles through the poles (wall 4 = 8 panels, leather 3 + the equator = 12, rubber the equator only),
+  // each a groove a few mm wide; the panels bulge between them (leather most), the rubber a faint grain (0.25 mm: at
+  // 0.6 mm in 15 mm cells it looked hammered); the pattern is
+  // tipped (no seam straight up), then the ball rests: flat where it sits (the wall ball sags 4 % and spreads), its
+  // bottom on the floor
+  const mer = K === 'wall' ? 4 : K === 'leather' ? 3 : 0, eq = K !== 'wall', gw = K === 'leather' ? 0.006 : 0.0045, gd = K === 'rubber' ? 0.0025 : 0.0035, bul = K === 'leather' ? 0.0025 : K === 'wall' ? 0.0015 : 0, sag = K === 'wall' ? 0.04 : 0.012;
+  const ball = (R, k, x, zone) => { const ws = 192, hs = 128, geo = new THREE.SphereGeometry(R, ws, hs), pp = geo.attributes.position, d = new THREE.Vector3();
+    for (let i = 0; i < pp.count; i++) { d.fromBufferAttribute(pp, i).normalize(); let dm = 9;
+      for (let m = 0; m < mer; m++) { const f = m * Math.PI / mer; dm = Math.min(dm, Math.asin(Math.min(1, Math.abs(d.x * Math.cos(f) + d.z * Math.sin(f))))); }
+      if (eq) dm = Math.min(dm, Math.asin(Math.min(1, Math.abs(d.y)))); const s = dm * R;
+      const r = R - gd * Math.exp(-((s / (gw / 2)) ** 2)) + bul * (1 - Math.exp(-((s / 0.02) ** 2))) + (K === 'rubber' ? 0.00025 * nz(d.x * 14 + k * 7, d.y * 14, d.z * 14) : K === 'leather' ? 0.0012 * nz(d.x * 3 + k * 7, d.y * 3, d.z * 3) : 0);
+      pp.setXYZ(i, d.x * r, d.y * r, d.z * r); }
+    geo.applyQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.55 + 0.4 * k, 0.9 * k + 0.3, 0.35)));
+    const yf = -R * (1 - sag);
+    for (let i = 0; i < pp.count; i++) { let px = pp.getX(i), py = pp.getY(i), pz = pp.getZ(i);
+      if (K === 'wall') { const t = Math.max(0, Math.min(1, (-py / R - 0.3) / 0.7)); px *= 1 + 0.025 * t * t; pz *= 1 + 0.025 * t * t; }
+      pp.setXYZ(i, px, Math.max(py, yf), pz); }
+    geo.computeVertexNormals(); tySeamFix(geo, ws, hs); parts[zone].push(geo.translate(x, -yf, 0)); };
+  if (P.set === 'three') { const sc = [0.82, 0.91, 1], zn = ['label', 'cap', 'glass']; let x = 0;
+    for (let k = 0; k < 3; k++) { const R = D * sc[k] / 2; x += R; ball(R, k, x, zn[k]); x += R + 0.03; } }
+  else ball(D / 2, 0, 0, 'glass');
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -28548,6 +28583,7 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
+  medicineball: mkShape('medicine ball', MBL_DEF, MBL_PRESETS, MBL_TABS, medBallMesh, meshExtent(medBallMesh), medBallWords, () => false, MBL_ZONES),
   handlamp: mkShape('railway hand lamp', RHL_DEF, RHL_PRESETS, RHL_TABS, handLampMesh, meshExtent(handLampMesh), handLampWords, () => false, RHL_ZONES),
   powerstrip: mkShape('power strip', PWS_DEF, PWS_PRESETS, PWS_TABS, powerStripMesh, meshExtent(powerStripMesh), powerStripWords, () => false, PWS_ZONES),
   boommic: mkShape('boom mic', BOOM_DEF, BOOM_PRESETS, BOOM_TABS, boomMicMesh, meshExtent(boomMicMesh), boomMicWords, () => false, BOOM_ZONES),
@@ -29272,7 +29308,8 @@ TAGS.conveyor = 'roller conveyor gravity conveyor rollers conveyor belt curve wa
 TAGS.lobsterpot = 'lobster pot creel crab pot lobster trap fishing trap net harbour fisherman buoy rope seaside';
 TAGS.slabroller = 'slab roller pottery clay slab ceramics studio roller hand wheel canvas potter workshop table';
 TAGS.icefreezer = 'ice freezer ice merchandiser ice chest bagged ice gas station convenience store outdoor freezer cooler';
-TAGS.handlamp = 'railway hand lamp handlamp guard lamp signal lamp train lantern british rail red green light lens paraffin lamp station vintage';
+TAGS.medicineball = 'medicine ball wall ball slam ball med ball gym fitness crossfit weighted ball leather medicine ball workout exercise';
+TAGS.handlamp ='railway hand lamp handlamp guard lamp signal lamp train lantern british rail red green light lens paraffin lamp station vintage';
 TAGS.powerstrip ='power strip extension lead extension cord socket strip multi plug power bar surge protector schuko uk plug us outlet sockets plugs cable electric';
 TAGS.boommic ='boom mic boom microphone boom pole shotgun mic windshield windscreen dead cat furry blimp c-stand grip head film set sound recordist audio movie set shot bag';
 TAGS.tyreswing ='tyre swing tire swing playground swing a-frame chains old tyre backyard garden kids play park';
@@ -29440,8 +29477,8 @@ const CATS = [
     ['extinguisher', 'Fire extinguisher', 'live'], ['hydrant', 'Fire hydrant', 'live'], ['firebuckets', 'Fire buckets', 'live'], ['wetfloor', 'Wet floor sign', 'live'], ['lifebuoy', 'Lifebuoy', 'live'], ['hosereel', 'Hose reel cart', 'live'], ['fireaxe', 'Fire axe', 'live'], ['firehelmet', 'Fire helmet', 'live']] },
   { id: 'farm', grp: 'story', name: 'Farm', note: 'Hay bales, milk churns, a water trough, a scarecrow, a five-bar field gate, a windmill, a silo and a wooden butter churn.', props: [
     ['haybale', 'Hay bales', 'live'], ['milkchurn', 'Milk churn', 'live'], ['trough', 'Water trough', 'live'], ['scarecrow', 'Scarecrow', 'live'], ['farmgate', 'Five-bar gate', 'live'], ['windmill', 'Windmill', 'live'], ['silo', 'Silo', 'live'], ['butterchurn', 'Butter churn', 'live']] },
-  { id: 'gym', grp: 'story', name: 'Gym', note: 'A half rack with a loaded barbell, an adjustable weight bench, a treadmill, an air rowing machine, a spin bike, battle ropes and a punching bag on its stand.', props: [
-    ['squatrack', 'Squat rack + barbell', 'live'], ['weightbench', 'Weight bench', 'live'], ['treadmill', 'Treadmill', 'live'], ['rower', 'Rowing machine', 'live'], ['spinbike', 'Spin bike', 'live'], ['battleropes', 'Battle ropes', 'live'], ['punchingbag', 'Punching bag', 'live']] },
+  { id: 'gym', grp: 'story', name: 'Gym', note: 'A half rack with a loaded barbell, an adjustable weight bench, a treadmill, an air rowing machine, a spin bike, battle ropes, a punching bag on its stand and medicine balls.', props: [
+    ['squatrack', 'Squat rack + barbell', 'live'], ['weightbench', 'Weight bench', 'live'], ['treadmill', 'Treadmill', 'live'], ['rower', 'Rowing machine', 'live'], ['spinbike', 'Spin bike', 'live'], ['battleropes', 'Battle ropes', 'live'], ['punchingbag', 'Punching bag', 'live'], ['medicineball', 'Medicine ball', 'live']] },
   { id: 'cafe', grp: 'story', name: 'Cafe', note: 'An espresso machine, a coffee grinder, a bistro table with bentwood chairs, a cake stand under a glass dome and an A-frame chalkboard.', props: [
     ['espresso', 'Espresso machine', 'live'], ['grinder', 'Coffee grinder', 'live'], ['mokapot', 'Moka pot', 'live'], ['frenchpress', 'French press', 'live'], ['bistro', 'Bistro table set', 'live'], ['cakestand', 'Cake stand', 'live'], ['chalkboard', 'Chalkboard sign', 'live']] },
   { id: 'playground', grp: 'story', name: 'Playground', note: 'A swing set on chains, a slide with a ladder, a seesaw, a sandbox with a castle, bucket and spade, a spring rider horse, a roundabout, monkey bars and a tyre swing.', props: [
