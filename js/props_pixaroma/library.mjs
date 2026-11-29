@@ -5703,9 +5703,11 @@ function shieldNewMesh(P) {
     const ed = (fn, n) => { const p = []; for (let k = 0; k <= n; k++) p.push(fn(k / n)); add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), n * 4, 0.0095, 10, false), 'cap')); };
     ed(t => S(t, 0, Rc - T / 2), 24); ed(t => S(t, 1, Rc - T / 2), 24); ed(t => S(0, t, Rc - T / 2), 8); ed(t => S(1, t, Rc - T / 2), 8);
     for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const q = S(u, v, Rc - T / 2); add(tagMesh(new THREE.SphereGeometry(0.0095, 12, 8).translate(q.x, q.y, q.z), 'cap')); }
-    add(chSheet((u, v) => { const a = (u - 0.5) * 0.22 / Rc, r = Rc + 0.006; return new THREE.Vector3(r * Math.sin(a), (v - 0.5) * 0.22, r * Math.cos(a) - Rc); }, 12, 12, 0.008, 'label', 1));
+    // the boss plate (22 cm) and boss (15 cm) shrink on a narrow scutum (at 34 cm the plate stood out past the rim, review)
+    const ps = Math.min(0.22, W * 0.7);
+    add(chSheet((u, v) => { const a = (u - 0.5) * ps / Rc, r = Rc + 0.006; return new THREE.Vector3(r * Math.sin(a), (v - 0.5) * ps, r * Math.cos(a) - Rc); }, 12, 12, 0.008, 'label', 1));
     add(tagMesh(new THREE.BoxGeometry(0.028, H * 0.9, 0.012, 1, 30, 1).translate(0, 0, 0.003), 'label'));
-    add(tagMesh(new THREE.SphereGeometry(0.075, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1).rotateX(Math.PI / 2).translate(0, 0, 0.004), 'label'));
+    add(tagMesh(new THREE.SphereGeometry(0.075 * ps / 0.22, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1).rotateX(Math.PI / 2).translate(0, 0, 0.004), 'label'));
     add(chBox(0.13, 0.03, 0.025, 0.008, 0, -0.015, -T - 0.011, 'foot', 2));
     hh = H / 2; ww = W / 2; backZ = x => Rc * Math.cos(x / Rc) - Rc - T; backN = x => new THREE.Vector3(-Math.sin(x / Rc), 0, -1).normalize();
   } else { const R = P.size / 2, bk = P.kind === 'buckler', t = bk ? 0.003 : 0.01, Rb = bk ? R : R * 0.86, dome = bk ? R * 0.12 : R * 0.2;
@@ -5715,8 +5717,10 @@ function shieldNewMesh(P) {
     const face = new THREE.LatheGeometry(back.concat(front), 96); face.rotateX(Math.PI / 2); add(tagMesh(face, 'glass'));
     add(tagMesh(new THREE.TorusGeometry(R * 0.985, bk ? 0.005 : 0.009, 10, 120).translate(0, 0, -t / 2), 'cap'));
     if (bk) { const br = R * 0.38;
-      add(tagMesh(new THREE.SphereGeometry(br, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.8, 1).rotateX(Math.PI / 2).translate(0, 0, dome - 0.004), 'label'));
-      add(tagMesh(new THREE.CylinderGeometry(br * 1.25, br * 1.25, 0.006, 48).rotateX(Math.PI / 2).translate(0, 0, dome - 0.004), 'label'));
+      // boss and flange no higher than the dome under their edge (a big buckler's flat flange stood 4.5-9 mm off the dome; the
+      // 34 cm preset keeps dome - 4 mm, review)
+      add(tagMesh(new THREE.SphereGeometry(br, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.8, 1).rotateX(Math.PI / 2).translate(0, 0, Math.min(dome - 0.004, yf(br) - 0.001)), 'label'));
+      add(tagMesh(new THREE.CylinderGeometry(br * 1.25, br * 1.25, 0.006, 48).rotateX(Math.PI / 2).translate(0, 0, Math.min(dome - 0.004, yf(br * 1.25) + 0.002)), 'label'));
       for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, r = R * 0.68; add(tagMesh(new THREE.SphereGeometry(0.0045, 10, 8).translate(r * Math.cos(a), r * Math.sin(a), yf(r) + 0.0008), 'label')); }
       // a U handle behind the boss: its ends go through the 3 mm face UNDER the boss (a bar behind the face showed through it)
       const zb = yf(0.03) - t, hp = [chV(-0.03, 0, zb + 0.002), chV(-0.026, 0, zb - 0.013), chV(0, 0, zb - 0.017), chV(0.026, 0, zb - 0.013), chV(0.03, 0, zb + 0.002)];
