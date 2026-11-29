@@ -13180,6 +13180,45 @@ function villagePumpMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// HEDGE SHEARS (REAL size, 655 mm: two 260 mm steel blades on a pivot bolt, each tang kinked out 9 degrees into a
+// 300 mm turned wooden handle with a steel ferrule, rubber bump stops that meet when the blades close; lying flat on
+// the two handle butts and the lower blade's tip, open or closed. Like scissors, both blades share one strip and the
+// cutting edges sit on opposite sides of it, so closed they lie one on the other)
+const HSH_ZONES = 'Zones colours: blue = the blades, yellow = the wooden handles, red = the ferrules and the pivot bolt, green = the rubber bump stops.';
+const HSH_DEF = { open: 'yes' };
+const HSH_PRESETS = [['Hedge shears', {}], ['Hedge shears, closed', { open: 'no' }]];
+const HSH_TABS = [{ id: 'shape', name: 'Hedge shears', rows: [{ k: 'open', l: 'Blades', type: 'choice', opts: [['yes', 'Open'], ['no', 'Closed']] }] }];
+const hedgeShearsWords = P => `Garden hedge shears with long steel blades and turned wooden handles, lying ${P.open === 'no' ? 'closed' : 'open'}.`;
+function hedgeShearsMesh(P) {
+  const parts = { glass: [], label: [], cap: [], foot: [] }, V2 = (a, b) => new THREE.Vector2(a, b), al = P.open === 'no' ? 0 : 0.6, ka = 0.157, h0 = 0.12;
+  const lathe = (pts, n) => new THREE.LatheGeometry(pts.map(q => V2(...q)), n).rotateZ(Math.PI / 2);   // its axis along -x
+  for (const sg of [1, -1]) {   // sg 1 = the upper half (its tip opens toward -z), -1 = the lower one
+    const yb = sg > 0 ? 0 : -0.003, ym = yb + 0.0015, one = [];
+    // the blade, in z: the straight cutting edge on the +sg side and the back both taper to a CENTRED point, so the
+    // two points meet when closed (a point on the edge side left a V notch between them) (shape y = -z)
+    const bz = [[-0.025, 0.02], [0.22, 0.008], [0.231, 0.0045], [0.236, 0], [0.231, -0.0045], [0.22, -0.008], [0.15, -0.015], [0.05, -0.022], [-0.025, -0.025]];
+    one.push(['glass', new THREE.ExtrudeGeometry(new THREE.Shape(bz.map(([x, z]) => V2(x, -sg * z))), { depth: 0.003, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, yb, 0)]);
+    // the tang, the ferrule and the handle along the kinked line, the bump stop 70 mm back
+    const kink = geo => geo.rotateY(sg * ka);
+    one.push(['glass', kink(sfBox(0.13, 0.003, 0.02, -0.065, yb, 0, 'glass', 0.0008).geometry)]);
+    one.push(['cap', kink(lathe([[0, 0], [0.0135, 0], [0.0135, 0.028], [0.0145, 0.03], [0.0145, 0.033], [0, 0.033]], 32).translate(-h0, ym, 0))]);
+    one.push(['label', kink(lathe([[0, 0.03], [0.015, 0.03], [0.017, 0.1], [0.0175, 0.18], [0.016, 0.26], [0.0175, 0.285], [0.017, 0.295], [0.012, 0.3], [0, 0.302]], 32).translate(-h0, ym, 0))]);
+    one.push(['foot', kink(new THREE.CylinderGeometry(0.011, 0.011, 0.012, 20).translate(-0.07, ym, 0))]);
+    one.push(['cap', kink(new THREE.CylinderGeometry(0.0025, 0.0025, 0.015, 12).translate(-0.07, ym, 0))]);   // the rivet through the stop and the tang, its heads on the stop's faces
+    for (const s of [-1, 1]) one.push(['cap', kink(new THREE.CylinderGeometry(0.004, 0.004, 0.0012, 16).translate(-0.07, ym + s * 0.0066, 0))]);
+    for (const [zn, geo] of one) parts[zn].push(geo.rotateY(sg * al / 2));
+  }
+  parts.cap.push(new THREE.CylinderGeometry(0.007, 0.007, 0.011, 16).translate(0, 0.0005, 0), new THREE.CylinderGeometry(0.01, 0.01, 0.003, 6).translate(0, 0.0045, 0), new THREE.CylinderGeometry(0.01, 0.01, 0.003, 20).translate(0, -0.0045, 0));   // the bolt, its nut and head
+  // how it rests: the steel blades put the weight forward of the handles, so it tips nose-down until the lower blade's
+  // tip touches, resting on that and the handles' NEAR ends (the butts lift). Solve the angle: the lowest point in
+  // front of the pivot level with the lowest point behind it.
+  const pts = []; for (const z in parts) for (const geo of parts[z]) { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) pts.push(p.getX(i), p.getY(i)); }
+  const gap = f => { let a = 1e9, b = 1e9; const s = Math.sin(f), c = Math.cos(f); for (let i = 0; i < pts.length; i += 2) { const y = pts[i] * s + pts[i + 1] * c; if (pts[i] > 0.05) a = Math.min(a, y); else if (pts[i] < -0.1) b = Math.min(b, y); } return a - b; };
+  let lo = -0.2, hi = 0; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (gap(m) > 0) hi = m; else lo = m; }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  g.rotation.z = (lo + hi) / 2;
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -26197,7 +26236,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  villagepump: mkShape('village pump', VPM_DEF, VPM_PRESETS, VPM_TABS, villagePumpMesh, meshExtent(villagePumpMesh), villagePumpWords, () => false, VPM_ZONES),
+  hedgeshears: Object.assign(mkShape('hedge shears', HSH_DEF, HSH_PRESETS, HSH_TABS, hedgeShearsMesh, meshExtent(hedgeShearsMesh), hedgeShearsWords, () => false, HSH_ZONES), { view: [30, 45] }),
+  villagepump: mkShape('village pump',VPM_DEF, VPM_PRESETS, VPM_TABS, villagePumpMesh, meshExtent(villagePumpMesh), villagePumpWords, () => false, VPM_ZONES),
   spinner: mkShape('playground roundabout',PGS_DEF, PGS_PRESETS, PGS_TABS, spinnerMesh, meshExtent(spinnerMesh), spinnerWords, () => false, PGS_ZONES),
   canvasrack: mkShape('canvas rack',CRK_DEF, CRK_PRESETS, CRK_TABS, canvasRackMesh, meshExtent(canvasRackMesh), canvasRackWords, () => false, CRK_ZONES),
   aboard: mkShape('A-board',ASB_DEF, ASB_PRESETS, ASB_TABS, aboardMesh, meshExtent(aboardMesh), aboardWords, () => false, ASB_ZONES),
@@ -26832,6 +26872,7 @@ TAGS.aboard = 'a-board a frame sign sandwich board chalkboard sign pavement sign
 TAGS.canvasrack = 'canvas rack canvas storage painting rack stretched canvases art storage studio paintings artist';
 TAGS.spinner = 'playground roundabout spinner merry go round playground spinning platform park ride kids play equipment';
 TAGS.villagepump = 'village pump parish pump water pump hand pump cast iron pump old pump stone basin village square well';
+TAGS.hedgeshears = 'hedge shears garden shears hedge clippers topiary shears pruning gardening tool blades';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26932,8 +26973,8 @@ const CATS = [
     ['window', 'Window', 'live'], ['room', 'Room', 'live'], ['tower', 'Tower', 'live'], ['bridge', 'Bridge', 'live'], ['obelisk', 'Obelisk', 'live']] },
   { id: 'street', grp: 'build', name: 'Street & garden', note: 'Outdoor things for a scene: benches, street lamps, fences, planters, signs.', props: [
     ['bench', 'Bench', 'live'], ['streetlamp', 'Street lamp', 'live'], ['fence', 'Fence', 'live'], ['planter', 'Planter', 'live'], ['sign', 'Signpost', 'live'], ['mailbox', 'Mailbox', 'live'], ['trashcan', 'Trash can', 'live'], ['birdhouse', 'Birdhouse', 'live'], ['gnome', 'Garden gnome', 'live'], ['trampoline', 'Trampoline', 'live'], ['hammock', 'Hammock', 'live'], ['fountain', 'Fountain', 'live'], ['birdbath', 'Birdbath', 'live'], ['gazebo', 'Gazebo', 'live'], ['trafficlight', 'Traffic light', 'live'], ['phonebooth', 'Phone booth', 'live'], ['vending', 'Vending machine', 'live'], ['parkingmeter', 'Parking meter', 'live'], ['busstop', 'Bus stop', 'live'], ['bbq', 'Kettle grill', 'live'], ['dumpster', 'Dumpster', 'live']] },
-  { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake and hose at real sizes.', props: [
-    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live']] },
+  { id: 'garden', grp: 'build', name: 'Garden tools', note: 'Watering can, wheelbarrow, spade, rake, hose and hedge shears at real sizes.', props: [
+    ['wateringcan', 'Watering can', 'live'], ['wheelbarrow', 'Wheelbarrow', 'live'], ['spade', 'Spade & fork', 'live'], ['rake', 'Rake', 'live'], ['hose', 'Garden hose', 'live'], ['hedgeshears', 'Hedge shears', 'live']] },
   // 11-28: the animals had all been appended to the Garden tools row since the first one (a garden frog figurine), so
   // 55 animals showed under "Garden tools" and a search for "garden" listed every one of them
   { id: 'animals', grp: 'nature', name: 'Animals', note: 'Animal figures: pets, farm and wild animals, birds, sea life, insects and a dragon.', props: [
