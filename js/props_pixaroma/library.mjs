@@ -12728,6 +12728,40 @@ function battleRopeMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// HARD HAT (a construction safety helmet: a 3 mm shell 24 x 20 cm at the base and 13 cm tall, a raised rib over the
+// crown front to back and two lower side ribs, a short peak at the front or a brim all round, sloping down so it rests
+// on the brim's edge; inside, a headband and four straps meeting under the crown, clipped to the shell)
+const HHT_ZONES = 'Zones colours: blue = the shell, yellow = the suspension inside.';
+const HHT_DEF = { brim: 'cap' };
+const HHT_PRESETS = [['Hard hat', {}], ['Full brim hard hat', { brim: 'full' }]];
+const HHT_TABS = [{ id: 'shape', name: 'Hard hat', rows: [{ k: 'brim', l: 'Brim', type: 'choice', opts: [['cap', 'A peak at the front'], ['full', 'All round']] }] }];
+const hardHatWords = P => `A construction safety hard hat resting upright on the ground, ribs over the crown${P.brim === 'full' ? ' and a brim all round' : ' and a short peak at the front'}.`;
+function hardHatMesh(P) {
+  const g = new THREE.Group(), M = 96, a = 0.12, b = 0.1, h = 0.13, y0 = 0.015, tk = 0.003, rows = [];
+  const rb = th => 1 / Math.sqrt((Math.cos(th) / a) ** 2 + (Math.sin(th) / b) ** 2), azs = [...Array(M)].map((_, j) => -2 * Math.PI * j / M);   // clockwise: anticlockwise rings lit the shell inside out
+  const bw = th => (P.brim === 'full' ? 0.03 + 0.006 * Math.cos(th) : 0.012 + 0.05 * Math.max(0, Math.cos(th)) ** 3 + 0.008 * Math.max(0, -Math.cos(th)) ** 2);
+  const dome = (ph, off, ribs) => azs.map(th => { const r = (rb(th) - off) * Math.sin(ph), p = [r * Math.cos(th), (h - off) * Math.cos(ph), r * Math.sin(th)];
+    if (ribs) { const z = p[2], d = 0.0045 * Math.exp(-((z / 0.009) ** 2)) * (1 - sstep(1.3, 1.55, ph)) + 0.003 * (Math.exp(-(((z - 0.045) / 0.007) ** 2)) + Math.exp(-(((z + 0.045) / 0.007) ** 2))) * (1 - sstep(0.9, 1.35, ph)), l = Math.hypot(...p) || 1;
+      p[0] *= 1 + d / l; p[1] *= 1 + d / l; p[2] *= 1 + d / l; }
+    return [p[0], p[1] + y0, p[2]]; });
+  const ring = (f, y) => azs.map(th => { const r = f(th); return [r * Math.cos(th), y(th), r * Math.sin(th)]; });
+  // one closed skin: the outer dome (with its ribs) down to the base, out over the brim, round its 3 mm edge, back under
+  // it, across the shell's bottom edge, then up the inside of the dome
+  for (let i = 1; i <= 28; i++) rows.push(dome(Math.PI / 2 * i / 28, 0, true));
+  for (let k = 1; k <= 6; k++) { const s = k / 6; rows.push(ring(th => rb(th) + bw(th) * s, () => y0 - 0.012 * s * s)); }
+  rows.push(ring(th => rb(th) + bw(th), () => y0 - 0.012 - tk));
+  for (let k = 5; k >= 0; k--) { const s = k / 6; rows.push(ring(th => rb(th) + bw(th) * s - tk * (1 - s), () => y0 - tk - 0.012 * s * s)); }
+  for (let i = 28; i >= 1; i--) rows.push(dome(Math.PI / 2 * i / 28, tk, false));
+  g.add(swLoops(rows, COL.glass, false));
+  // the suspension: an elliptical headband, four straps up to the crown (3 cm under the shell), four clips out to it
+  const sus = [new THREE.CylinderGeometry(1, 1, 0.025, 64, 1, true).scale(0.8 * a, 1, 0.8 * b).translate(0, y0 + 0.0325, 0)];
+  for (let k = 0; k < 4; k++) { const th = Math.PI / 4 + k * Math.PI / 2, c = Math.cos(th), s = Math.sin(th), r0 = 0.8 * rb(th);
+    sus.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(r0 * c, y0 + 0.044, r0 * s), new THREE.Vector3(r0 * 0.55 * c, y0 + h - 0.05, r0 * 0.55 * s), new THREE.Vector3(0, y0 + h - 0.035, 0)]), 24, 0.003, 8, false));
+    // the clip ends 0.3 mm into the wall: 1.5 mm in, its corners poked through the outside where the ellipse curves in
+    const r1 = r0 - 0.002, r2 = 0.972 * (rb(th) - tk) - 0.0002; sus.push(new THREE.BoxGeometry(r2 - r1, 0.012, 0.009).translate((r1 + r2) / 2, y0 + 0.0325, 0).rotateY(-th)); }
+  g.add(tagMesh(tcMerge(sus), 'label'));
+  return centreGroup(new THREE.Group().add(g));
+}
 function staplerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
   const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
@@ -25745,7 +25779,8 @@ const PROPS = {
   stethoscope: Object.assign(mkShape('stethoscope', STH_DEF, STH_PRESETS, STH_TABS, stethMesh, meshExtent(stethMesh), stethWords, () => false, STH_ZONES), { view: [30, 45] }),
   clippers: mkShape('hair clippers', HCL_DEF, HCL_PRESETS, HCL_TABS, clipperMesh, meshExtent(clipperMesh), clipperWords, () => false, HCL_ZONES),
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
-  battleropes: Object.assign(mkShape('battle ropes', BRP_DEF, BRP_PRESETS, BRP_TABS, battleRopeMesh, meshExtent(battleRopeMesh), battleRopeWords, () => false, BRP_ZONES), { view: [30, 40] }),
+  hardhat: mkShape('hard hat', HHT_DEF, HHT_PRESETS, HHT_TABS, hardHatMesh, meshExtent(hardHatMesh), hardHatWords, () => false, HHT_ZONES),
+  battleropes: Object.assign(mkShape('battle ropes',BRP_DEF, BRP_PRESETS, BRP_TABS, battleRopeMesh, meshExtent(battleRopeMesh), battleRopeWords, () => false, BRP_ZONES), { view: [30, 40] }),
   proofbasket: mkShape('proofing basket',PRF_DEF, PRF_PRESETS, PRF_TABS, proofBasketMesh, meshExtent(proofBasketMesh), proofBasketWords, () => false, PRF_ZONES),
   landingnet: Object.assign(mkShape('landing net',LNT_DEF, LNT_PRESETS, LNT_TABS, landingNetMesh, meshExtent(landingNetMesh), landingNetWords, () => false, LNT_ZONES), { view: [30, 45] }),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
@@ -26350,6 +26385,7 @@ TAGS.icebucket = 'ice bucket champagne bottle wine cooler chiller hotel room ser
 TAGS.landingnet = 'landing net fishing net angling angler fish catch hoop mesh trout carp river lake';
 TAGS.proofbasket = 'proofing basket banneton brotform proving basket sourdough bread dough rattan cane coiled baking bakery';
 TAGS.battleropes = 'battle ropes battle rope gym rope training rope fitness workout crossfit heavy rope anchor';
+TAGS.hardhat = 'hard hat hardhat safety helmet construction builder worker site helmet protective';
 for (const [id, t] of Object.entries(TAGS)) if (PROPS[id]) PROPS[id].tags = t;
 // REAL SIZE (2026-11-27, the node): the first props (vessels, basic shapes, gems, plants, leaves, mushroom, shell) were
 // built in made-up units (a bottle 1.76 tall, a cut gem 0.8 wide); everything from the stages on is in metres. Alone a
@@ -26501,8 +26537,8 @@ const CATS = [
     ['swingset', 'Swing set', 'live'], ['slide', 'Slide', 'live'], ['seesaw', 'Seesaw', 'live'], ['sandbox', 'Sandbox', 'live'], ['springrider', 'Spring rider', 'live']] },
   { id: 'beach', grp: 'story', name: 'Beach', note: 'A beach parasol in the sand, a striped deck chair, a surfboard, a sandcastle with a bucket and spade, and a lifeguard chair.', props: [
     ['parasol', 'Beach parasol', 'live'], ['deckchair', 'Deck chair', 'live'], ['surfboard', 'Surfboard', 'live'], ['sandcastle', 'Sandcastle', 'live'], ['lifeguard', 'Lifeguard chair', 'live'], ['starfish', 'Starfish', 'live'], ['octopus', 'Octopus', 'live'], ['coral', 'Coral', 'live'], ['crab', 'Crab', 'live'], ['lobster', 'Lobster', 'live'], ['driftwood', 'Driftwood', 'live'], ['whale', 'Whale', 'live'], ['shark', 'Shark', 'live'], ['jellyfish', 'Jellyfish', 'live'], ['seahorse', 'Seahorse', 'live']] },
-  { id: 'site', grp: 'story', name: 'Construction', note: 'A cement mixer, a mobile scaffold tower, a pallet of bricks, a concrete road barrier and a striped road barricade.', props: [
-    ['mixer', 'Cement mixer', 'live'], ['scaffold', 'Scaffold tower', 'live'], ['brickpallet', 'Pallet of bricks', 'live'], ['barrier', 'Concrete barrier', 'live'], ['barricade', 'Road barricade', 'live']] },
+  { id: 'site', grp: 'story', name: 'Construction', note: 'A cement mixer, a mobile scaffold tower, a pallet of bricks, a concrete road barrier, a striped road barricade and a hard hat.', props: [
+    ['mixer', 'Cement mixer', 'live'], ['scaffold', 'Scaffold tower', 'live'], ['brickpallet', 'Pallet of bricks', 'live'], ['barrier', 'Concrete barrier', 'live'], ['barricade', 'Road barricade', 'live'], ['hardhat', 'Hard hat', 'live']] },
   { id: 'rail', grp: 'story', name: 'Railway', note: 'A steam locomotive, a section of track, a semaphore signal, a buffer stop, a platform barrow and a level crossing barrier.', props: [
     ['loco', 'Steam locomotive', 'live'], ['track', 'Railway track', 'live'], ['semaphore', 'Semaphore signal', 'live'], ['bufferstop', 'Buffer stop', 'live'], ['platbarrow', 'Platform barrow', 'live'], ['crossbarrier', 'Crossing barrier', 'live']] },
   { id: 'cinema', grp: 'story', name: 'Film set', note: 'A clapperboard, a director\'s chair, a vintage film camera on a tripod, a fresnel spotlight and a box of popcorn.', props: [
