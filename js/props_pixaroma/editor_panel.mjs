@@ -74,7 +74,9 @@ export function glideTo(E, target, presetName = null) {
     _tween = 0; _glideEnd = null;
     const next = withP(E, { ...target }, presetName);   // from the glide's own state (a library preset pick changed the prop)
     if (E.glideBase) { E.st = E.glideBase; E.glideBase = null; }
-    E.commit(next, { refit: true });
+    // settled like every other change of a prop (11-29 review 13: a preset / Random / Reset that made it bigger left it
+    // standing INSIDE its neighbour; the prop card, the face's pickers and Turn / Size all settle)
+    E.commit(E.settle(next), { refit: true });
     renderPanel(E);
     litRows(E, changed);
   };
@@ -178,7 +180,8 @@ export function renderPanel(E) {
   const tab = pr.TABS.find((t) => t.id === tabId);
   const setK = (k, v, commit) => {
     const P2 = { ...propValues(selObj(E.st), E.mine), [k]: v };
-    if (commit) { liveDone(E); E.commit(withP(E, P2)); renderPanel(E); } else { liveFrom(E); E.live(withP(E, P2)); }
+    // a slider RELEASE settles (a table widened to 2.4 m stood with a bottle inside it, settle_probe.js); live frames do not
+    if (commit) { liveDone(E); E.commit(E.settle(withP(E, P2))); renderPanel(E); } else { liveFrom(E); E.live(withP(E, P2)); }
   };
   for (const r of tab.rows) {
     const changed = !near(P[r.k], pv[r.k]);
