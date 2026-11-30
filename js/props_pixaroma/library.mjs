@@ -5776,6 +5776,87 @@ function chochinMesh(P) {
   lt.position.set(ax, ly, 0); g.add(lt);
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= AVIATION (11-30) ======================= */
+// a wing (or tail plane) lofted through span stations [z, leading edge x, chord, y, thickness ratio] with a NACA 00xx
+// section, ends closed; list the stations from one tip to the other
+function avWing(st, zone, n = 12) {
+  const pos = [], idx = [], M = 2 * n, h = s => 5 * (0.2969 * Math.sqrt(s) - 0.126 * s - 0.3516 * s * s + 0.2843 * s ** 3 - 0.1036 * s ** 4);
+  for (const [z, xle, c, y, t] of st) { for (let j = 0; j < n; j++) { const s = (1 + Math.cos(Math.PI * j / n)) / 2; pos.push(xle - s * c, y + t * c * h(s), z); }
+    for (let j = 0; j < n; j++) { const s = (1 - Math.cos(Math.PI * j / n)) / 2; pos.push(xle - s * c, y - t * c * h(s), z); } }
+  const K = st.length;
+  for (let k = 0; k < K - 1; k++) for (let j = 0; j < M; j++) { const a = k * M + j, b = k * M + (j + 1) % M, c = a + M, d = b + M; idx.push(a, d, b, a, c, d); }
+  for (const [k, flip] of [[0, true], [K - 1, false]]) { const ci = pos.length / 3; let cx = 0, cy = 0; for (let j = 0; j < M; j++) { cx += pos[(k * M + j) * 3]; cy += pos[(k * M + j) * 3 + 1]; }
+    pos.push(cx / M, cy / M, st[k][0]); for (let j = 0; j < M; j++) { const a = k * M + j, b = k * M + (j + 1) % M; if (flip) idx.push(ci, a, b); else idx.push(ci, b, a); } }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); return tagMesh(geo, zone); }
+const avLerp = (K, x) => { let i = 0; while (i < K.length - 2 && x < K[i + 1][0]) i++; const a = K[i], b = K[i + 1], u = clamp((x - a[0]) / (b[0] - a[0]), 0, 1); return a.map((v, j) => v + (b[j] - v) * u); };
+// the three poses of a plane: parked on its wheels, flying (no floor contact: userData.air), a desk model on a stand
+const AV_POSE = { k: 'pose', l: 'Pose', type: 'choice', opts: [['ground', 'On the ground'], ['fly', 'Flying'], ['stand', 'Model on a stand']] };
+const avOff = (k, P) => k === 'air' && P.pose !== 'fly';
+// the height of the fuselage's underside at x, for the stand's rod: a ray straight up from below
+const avBelly = (plane, x) => { const rc = new THREE.Raycaster(new THREE.Vector3(x, -1000, 0), new THREE.Vector3(0, 1, 0)); plane.updateMatrixWorld(true); const hit = rc.intersectObject(plane, true)[0]; return hit ? hit.point.y : 0; };
+function avPlace(plane, P) {
+  const g = new THREE.Group(), s = clamp(+P.size || 1, 0.005, 1.5); plane.scale.setScalar(s); g.add(plane);
+  if (P.pose === 'stand') { plane.rotation.z = 0.12; const b = new THREE.Box3().setFromObject(plane, true), L = b.max.x - b.min.x, base = 0.03 * L;
+    plane.position.y = base + 0.22 * L - b.min.y; const cx = (b.min.x + b.max.x) / 2, top = avBelly(plane, cx) + 0.004 * L;
+    g.add(tagMesh(new THREE.CylinderGeometry(0.16 * L, 0.18 * L, base, 40).translate(cx, base / 2, 0), 'foot'));
+    g.add(tagMesh(new THREE.CylinderGeometry(0.012 * L, 0.012 * L, top - base, 12).translate(cx, (base + top) / 2, 0), 'foot')); }
+  const out = centreGroup(new THREE.Group().add(g));
+  if (P.pose === 'fly') { const air = clamp(+P.air || 0, 0, 300); out.children[0].position.y += air; out.userData.air = air; }
+  return out;
+}
+// LIGHT AIRCRAFT (an original four-seat high-wing propeller plane, 7.6 m long with a 10 m wing: struts, a two-blade
+// propeller, fixed tricycle wheels), parked, flying or as a desk model on a stand
+const LPL_ZONES = 'Zones colours: red = the body and the tail, yellow = the wing and the tail planes, blue = the windows, purple = the propeller, green = the wheels, the legs and the struts.';
+const LPL_DEF = { pose: 'ground', size: 1, air: 3 };
+const LPL_PRESETS = [['Light aircraft', {}], ['Light aircraft flying', { pose: 'fly', air: 4 }], ['Model airplane on a stand', { pose: 'stand', size: 0.06 }]];
+const LPL_TABS = [{ id: 'shape', name: 'Plane', rows: [AV_POSE, srow('size', 'Size', 0.005, 1.5, 0.005, { nice: [0.04, 1] }), srow('air', 'Height above the floor (m)', 0, 60, 0.1, { nice: [1, 10] })] }];
+const lightPlaneWords = P => `A small single-engine high-wing propeller plane with wing struts and fixed wheels, ${P.pose === 'fly' ? 'flying' : P.pose === 'stand' ? 'a desk model on a stand' : 'parked on the ground'}, about ${Math.round(7.6 * P.size * 100) / 100} m long.`;
+const LPL_KEYS = [[3.62, 0.02, 1.29, 1.31], [3.55, 0.38, 1.05, 1.55], [3.4, 0.42, 1.0, 1.6], [2.6, 0.5, 0.9, 1.75], [2.0, 0.55, 0.85, 2.12], [0.6, 0.55, 0.85, 2.15], [-1.0, 0.42, 1.0, 1.85], [-3.0, 0.16, 1.28, 1.6], [-4.0, 0.03, 1.48, 1.56]];
+function lightPlaneMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), gear = P.pose !== 'stand';
+  add(ofLoft(90, t => { const x = 3.62 - t * 7.62, [, hw, yb, yt] = avLerp(LPL_KEYS, x); return [x, hw, yb, yt, Math.min(0.24, 0.45 * hw, (yt - yb) * 0.45)]; }, COL.cap, 40));
+  add(avWing(Array.from({ length: 11 }, (_, i) => { const z = -5 + i, a = Math.abs(z); return [z, 1.9 - 0.05 * a / 5, 1.55 - 0.25 * (a / 5) ** 2, 2.24 + 0.02 * a, 0.12]; }), 'label'));
+  add(avWing(Array.from({ length: 7 }, (_, i) => { const z = -1.7 + i * 3.4 / 6; return [z, -2.75 - 0.15 * Math.abs(z) / 1.7, 0.85 - 0.25 * Math.abs(z) / 1.7, 1.52, 0.1]; }), 'label'));
+  add(jpBeam([[-3.15, 1.5], [-4.05, 1.5], [-4.1, 2.85], [-3.7, 2.9]], 0.09, 'cap', 0.02));
+  for (const s of [-1, 1]) { add(gaTube([V(1.0, 1.05, s * 0.5), V(1.15, 2.2, s * 2.7)], () => 0.045, 8, COL.foot, 8));
+    add(tagMesh(new THREE.BoxGeometry(1.15, 0.42, 0.04).translate(1.25, 1.72, s * 0.54), 'glass')); }
+  add(tagMesh(new THREE.BoxGeometry(0.72, 0.03, 0.88).rotateZ(-0.52).translate(2.3, 1.93, 0), 'glass'));
+  add(tagMesh(new THREE.ConeGeometry(0.2, 0.4, 24).rotateZ(-Math.PI / 2).translate(3.75, 1.3, 0), 'foot'));
+  for (const a of [0, Math.PI]) add(tagMesh(new THREE.BoxGeometry(0.05, 0.9, 0.13).translate(0, 0.45, 0).rotateY(0.35).rotateX(a + 0.3).translate(3.66, 1.3, 0), 'liquid'));
+  if (gear) { for (const s of [-1, 1]) { add(gaTube([V(0.85, 0.95, s * 0.4), V(0.65, 0.27, s * 1.2)], () => 0.04, 8, COL.foot, 8));
+      add(tagMesh(new THREE.CylinderGeometry(0.25, 0.25, 0.14, 24).rotateX(Math.PI / 2).translate(0.62, 0.25, s * 1.26), 'foot')); }
+    add(tagMesh(new THREE.CylinderGeometry(0.04, 0.04, 0.85, 10).translate(2.9, 0.62, 0), 'foot'));
+    add(tagMesh(new THREE.CylinderGeometry(0.2, 0.2, 0.12, 24).rotateX(Math.PI / 2).translate(2.9, 0.2, 0), 'foot')); }
+  return avPlace(g, P);
+}
+// JET AIRLINER (an original twin-engine passenger jet, 38 m long with a 36 m swept wing, an engine under each wing,
+// rows of windows, a swept tail; wheels down on the ground, folded away in flight), or a desk model on a stand
+const JET_ZONES = 'Zones colours: red = the body and the fin, yellow = the wing and the tail planes, blue = the windows, purple = the engines, green = the wheels and the legs.';
+const JET_DEF = { pose: 'ground', size: 1, air: 12 };
+const JET_PRESETS = [['Airliner on the ground', {}], ['Airliner flying', { pose: 'fly', air: 15 }], ['Airliner desk model', { pose: 'stand', size: 0.012 }]];
+const JET_TABS = [{ id: 'shape', name: 'Airliner', rows: [AV_POSE, srow('size', 'Size', 0.005, 1.5, 0.005, { nice: [0.01, 1] }), srow('air', 'Height above the floor (m)', 0, 300, 0.5, { nice: [5, 40] })] }];
+const jetWords = P => `A twin-engine passenger jet airliner with swept wings, an engine under each wing and rows of windows, ${P.pose === 'fly' ? 'flying with its wheels up' : P.pose === 'stand' ? 'a desk model on a stand' : 'parked on its wheels'}, about ${Math.round(38 * P.size * 100) / 100} m long.`;
+const JET_KEYS = [[19, 0.05, 3.7], [18.7, 0.9, 3.75], [18, 1.5, 3.85], [17, 1.85, 3.95], [15.5, 2.0, 4.0], [-9, 2.0, 4.0], [-13, 1.7, 4.3], [-16, 1.15, 4.8], [-18.5, 0.45, 5.4], [-19, 0.05, 5.5]];
+function jetMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, gear = P.pose === 'ground';
+  add(ofLoft(110, t => { const x = 19 - t * 38, [, R, yc] = avLerp(JET_KEYS, x); return [x, R, yc - R, yc + R, R * 0.999]; }, COL.cap, 40));
+  const wz = z => { const a = Math.max(0, Math.abs(z) - 1.5); return [3 - 0.466 * a, 7.5 - 5.7 * a / 16.5, 2.9 + 0.0875 * a]; };
+  add(avWing([-18, -14, -10, -6, -3, -1.5, 0, 1.5, 3, 6, 10, 14, 18].map(z => { const [xle, c, y] = wz(z); return [z, xle, c, y, 0.12]; }), 'label'));
+  add(avWing([-6.5, -4, -2, 0, 2, 4, 6.5].map(z => { const a = Math.abs(z); return [z, -14.5 - 0.5 * a, 4.5 - 2.9 * a / 6.5, 5.1 + 0.05 * a, 0.1]; }), 'label'));
+  add(jpBeam([[-12.6, 5.5], [-18.4, 5.5], [-19.3, 12.2], [-17.0, 12.2]], 0.45, 'cap', 0.1));
+  for (const s of [-1, 1]) { const [xle, , y] = wz(6);
+    add(tagMesh(fdLathe([[0, 0.3], [0.8, 0.3], [0.86, 0.02], [0.98, 0], [1.1, 0.3], [1.12, 1.2], [1.0, 3.6], [0.7, 4.5], [0.4, 4.6], [0, 4.6]], 36).rotateZ(Math.PI / 2).translate(xle + 1.7, y - 1.45, s * 6), 'liquid'));
+    add(sfBox(2.6, 0.7, 0.35, xle - 0.6, y - 0.5, s * 6, 'liquid', 0.08)); }
+  const win = [];
+  for (let x = -10; x <= 14; x += 0.8) for (const s of [-1, 1]) win.push(new THREE.BoxGeometry(0.26, 0.36, 0.12).translate(x, 4.6, s * 1.905));
+  for (const s of [-1, 1]) win.push(new THREE.BoxGeometry(0.7, 0.32, 0.12).rotateY(s * 0.5).translate(17.5, 4.95, s * 0.95));
+  add(tagMesh(pirMerge(win), 'glass'));
+  if (gear) { add(tagMesh(new THREE.CylinderGeometry(0.15, 0.15, 1.8, 12).translate(15, 1.45, 0), 'foot'));
+    for (const z of [-0.32, 0.32]) add(tagMesh(new THREE.CylinderGeometry(0.55, 0.55, 0.32, 24).rotateX(Math.PI / 2).translate(15, 0.55, z), 'foot'));
+    for (const s of [-1, 1]) { add(tagMesh(new THREE.CylinderGeometry(0.22, 0.22, 2.6, 12).translate(-1.5, 1.95, s * 3.5), 'foot')); add(sfBox(2.6, 0.25, 0.3, -1.5, 0.5, s * 3.5, 'foot', 0.05));
+      for (const x of [-2.4, -0.6]) for (const dz of [-0.35, 0.35]) add(tagMesh(new THREE.CylinderGeometry(0.62, 0.62, 0.4, 24).rotateX(Math.PI / 2).translate(x, 0.62, s * 3.5 + dz), 'foot')); } }
+  return avPlace(g, P);
+}
 /* ===== END FANTASY + SCI-FI 2 ===== */
 /* ======================= FOOD + CHESS 2 (11-29 night) ======================= */
 // A SLICE OF CAKE: one eighth of the 20 cm layer cake (45 degrees, the same 3 cm sponge layers, 8 mm cream, 5 mm frosting)
@@ -31460,6 +31541,8 @@ const PROPS = {
   katana: Object.assign(mkShape('katana', KAT_DEF, KAT_PRESETS, KAT_TABS, katanaMesh, meshExtent(katanaMesh), katanaWords, () => false, KAT_ZONES), { view: [15, 25] }),
   jteaset: Object.assign(mkShape('Japanese tea set', JTEA_DEF, JTEA_PRESETS, JTEA_TABS, jteaMesh, meshExtent(jteaMesh), jteaWords, () => false, JTEA_ZONES), { view: [25, 30] }),
   chochin: Object.assign(mkShape('paper lantern', CHO_DEF, CHO_PRESETS, CHO_TABS, chochinMesh, meshExtent(chochinMesh), chochinWords, () => false, CHO_ZONES), { view: [20, 10] }),
+  lightplane: Object.assign(mkShape('light aircraft', LPL_DEF, LPL_PRESETS, LPL_TABS, lightPlaneMesh, meshExtent(lightPlaneMesh), lightPlaneWords, avOff, LPL_ZONES), { view: [35, 20] }),
+  airliner: Object.assign(mkShape('airliner', JET_DEF, JET_PRESETS, JET_TABS, jetMesh, meshExtent(jetMesh), jetWords, avOff, JET_ZONES), { view: [35, 20] }),
   dagger: Object.assign(mkShape('dagger', DAG_DEF, DAG_PRESETS, DAG_TABS, daggerMesh, meshExtent(daggerMesh), daggerWords, () => false, DAG_ZONES), { view: [25, 35] }),
   cakeslice: mkShape('slice of cake', CKSL_DEF, CKSL_PRESETS, CKSL_TABS, cakeSliceMesh, meshExtent(cakeSliceMesh), cakeSliceWords, cakeSliceOff, CKSL_ZONES),
   pizzaslice: Object.assign(mkShape('pizza slice', PZSL_DEF, PZSL_PRESETS, PZSL_TABS, pizzaSliceMesh, meshExtent(pizzaSliceMesh), pizzaSliceWords, () => false, PZSL_ZONES), { view: [20, 40] }),
@@ -31821,6 +31904,8 @@ TAGS.torii = 'torii gate shrine gate japanese gate shinto japan red gate garden'
 TAGS.katana = 'katana samurai sword japanese sword sword stand scabbard saya blade japan';
 TAGS.jteaset = 'tea set japanese tea teapot kyusu cups yunomi green tea tray japan';
 TAGS.chochin = 'paper lantern chochin japanese lantern lantern hanging lantern festival japan';
+TAGS.lightplane = 'plane airplane aeroplane light aircraft propeller plane small plane prop plane single engine flying model airplane aviation pilot';
+TAGS.airliner = 'airliner jet passenger jet airplane aeroplane plane aircraft boeing airbus twin engine flying airport model airplane aviation travel';
 TAGS.runestone = 'rune runes rune stone runestone standing stone menhir monolith megalith waystone waymarker viking norse celtic druid stone circle carved stone ancient fantasy';
 TAGS.cakeslice = 'slice of cake cake slice piece of cake layer cake slice birthday cake slice drip cake chocolate cake cheesecake cheese cake dessert plate fork';
 TAGS.pizzaslice = 'pizza slice slice of pizza new york slice ny slice pepperoni pizza margherita cheese pizza fast food bite';
@@ -32075,6 +32160,8 @@ const CATS = [
     ['sarcophagus', 'Sarcophagus', 'live'], ['canopic', 'Canopic jar', 'live'], ['ankh', 'Ankh', 'live'], ['scarab', 'Scarab', 'live'], ['obelisk', 'Obelisk', 'live']] },
   { id: 'japan', grp: 'story', name: 'Japan', note: 'Props for Japanese scenes: a torii shrine gate (full size or a garden miniature), a katana on its stand, a tea set with a side-handled teapot, and a paper lantern.', props: [
     ['torii', 'Torii gate', 'live'], ['katana', 'Katana', 'live'], ['jteaset', 'Japanese tea set', 'live'], ['chochin', 'Paper lantern', 'live']] },
+  { id: 'aviation', grp: 'story', name: 'Aviation', note: 'Aircraft parked, flying or as desk models on a stand: a light propeller plane and a jet airliner, plus the helicopter, the hot air balloon and the paper plane.', props: [
+    ['lightplane', 'Light aircraft', 'live'], ['airliner', 'Airliner', 'live'], ['heli', 'Helicopter', 'live'], ['hotairballoon', 'Hot air balloon', 'live'], ['paperplane', 'Paper plane', 'live']] },
   { id: 'pottery', grp: 'story', name: 'Pottery studio', note: 'A pottery wheel, a kiln, clay pots, a wedging table, a ware rack, a banding wheel and a slab roller.', props: [
     ['potterswheel', 'Pottery wheel', 'live'], ['kiln', 'Kiln', 'live'], ['claypots', 'Clay pots', 'live'], ['wedgingtable', 'Wedging table', 'live'], ['warerack', 'Ware rack', 'live'], ['bandingwheel', 'Banding wheel', 'live'], ['slabroller', 'Slab roller', 'live']] },
   { id: 'bakery', grp: 'story', name: 'Bakery', note: 'A bread rack, a stand mixer, a dough table, a bread oven, flour sacks, a rattan proofing basket and a spiral dough mixer.', props: [
