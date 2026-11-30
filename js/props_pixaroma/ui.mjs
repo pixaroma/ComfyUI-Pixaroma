@@ -11,7 +11,7 @@ import { notifyGraphChanged } from "../shared/graph_changed.mjs";
 import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
 import { canvasBackingScale, isVueNodes } from "../shared/nodes2.mjs";
 import { PROP_KEY, SIZE_MIN, SIZE_MAX, stateOf, normalize } from "./state.mjs";
-import { LIB, loadEngine, engineReady, buildScene, drawInto, disposeTree, presetList, minEl, clayBall } from "./engine.mjs";
+import { LIB, loadEngine, engineReady, buildScene, drawInto, disposeTree, presetList, minEl, clayBall, propOf } from "./engine.mjs";
 import { listPopup, closePopup, showPopup, popupFor } from "./popups.mjs";
 import { openLibraryWindow, propInfo, liveCats, pushRecent } from "./browser.mjs";
 import { selObj, presetIndex, isEdited, withProp, withPreset, stepProp, stepCat, withCat } from "./actions.mjs";
@@ -145,7 +145,7 @@ function openProps(node, query = "") {
 }
 function openPresets(node, anchor) {
   const st = stateOf(node), o = selObj(st), mine = getMine(), list = presetList(o.id, mine);
-  const cur = presetIndex(st, mine), pr = LIB.PROPS[o.id];
+  const cur = presetIndex(st, mine), pr = propOf(o.id);
   const lib = { title: "Presets", items: [] }, my = { title: "My presets", items: [] };
   list.forEach((p, i) => {
     const it = { label: p.name, on: i === cur, onPick: () => pickState(node, withPreset(stateOf(node), i, getMine())) };
@@ -384,7 +384,9 @@ export function renderFace(node, force = false) {
     const idx = presetIndex(st, mine), list = presetList(o.id, mine);
     const name = (dd, text, title) => { dd.querySelector(".name").textContent = text; dd.title = title; };
     name(els.cat.dd, info?.cat.name || "", `Category: ${info?.cat.name}. Click for the list; the arrows step through it.`);
-    name(els.prop.dd, info?.name || o.id, `Prop: ${info?.name}. Click for the library with pictures; the arrows step through this category.`);
+    // a prop this install lacks (a workflow from a newer Pixaroma): say so in the same fixed-height control (UI#43)
+    if (LIB.PROPS[o.id]) name(els.prop.dd, info?.name || o.id, `Prop: ${info?.name}. Click for the library with pictures; the arrows step through this category.`);
+    else name(els.prop.dd, `${o.id} (update Pixaroma)`, `This prop comes from a newer Pixaroma: update it to see it. Until then it is drawn as a bottle.`);
     const pn = idx >= 0 ? list[idx].name : (o.preset || list[0]?.name || "");
     name(els.pre.dd, pn, `Preset: ${pn}. Click for the list (and your own presets); the arrows step through it.`);
     els.pre.ed.textContent = isEdited(st, mine) ? "edited" : "";

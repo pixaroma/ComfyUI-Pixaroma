@@ -1,7 +1,7 @@
 // Props Pixaroma - the editor's right column: the selected prop's sliders in tabs (full names; a choice of 5+ options
 // as picture tiles), the preset glide that lights up what it changed, Random / Save as preset / Reset, where the prop
 // stands (turn, size), and the prompt text it writes. The mock-up's renderPanel / goTo / layoutChips / fsTiles.
-import { LIB, presetList, propValues, thumb } from "./engine.mjs";
+import { LIB, presetList, propValues, thumb, propOf } from "./engine.mjs";
 import { selObj } from "./actions.mjs";
 import { propInfo } from "./browser.mjs";
 import { addMine } from "./mypresets.mjs";
@@ -32,7 +32,7 @@ function textsOpen(set) {
 /** The selected object's preset entry ({ name, v, mine? }), or the first. */
 export function currentPreset(E) {
   const o = selObj(E.st), list = presetList(o.id, E.mine);
-  return list.find((p) => p.name === o.preset) || list[0] || { name: "", v: LIB.PROPS[o.id].DEF };
+  return list.find((p) => p.name === o.preset) || list[0] || { name: "", v: propOf(o.id).DEF };
 }
 
 /** A new state with the selected object's P replaced (and optionally its preset name). */
@@ -153,11 +153,12 @@ export function renderPanel(E) {
   const host = E.rightEl;
   const keepScroll = host.scrollTop;
   host.textContent = "";
-  const st = E.st, o = selObj(st), pr = LIB.PROPS[o.id], info = propInfo(o.id);
+  const st = E.st, o = selObj(st), pr = propOf(o.id), info = propInfo(o.id);
   const P = propValues(o, E.mine), pv = currentPreset(E).v;
 
   const cap = el("div", "pix-ppe-cap");
-  cap.append(el("b", null, `Adjust the ${(info?.name || pr.noun).toLowerCase()}`), el("span", null, "double-click a name = the preset's value"));
+  cap.append(el("b", null, LIB.PROPS[o.id] ? `Adjust the ${(info?.name || pr.noun).toLowerCase()}` : `"${o.id}" is from a newer Pixaroma: update it to see this prop (drawn as a bottle)`),
+    el("span", null, "double-click a name = the preset's value"));
   host.appendChild(cap);
 
   // tabs (none when the prop has one: a lone tab read as a button, the user 11-26)

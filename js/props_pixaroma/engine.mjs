@@ -206,6 +206,10 @@ export function propValues(o, mine = null) {
   return P;
 }
 /** The presets of a prop: the library's, then "My presets" (from the user's settings, merged over the defaults). */
+/** A prop's library entry; a prop this install does not have (a workflow saved with a NEWER Pixaroma) falls back to the
+ *  bottle, as buildScene draws it, and keeps its stored id so an update shows it (review 11-30: the editor's panel and
+ *  the face's preset list threw on `LIB.PROPS[id].x`). */
+export const propOf = (id) => LIB.PROPS[id] || LIB.PROPS.bottle;
 export function presetList(id, mine = null) {
   const pr = LIB.PROPS[id]; if (!pr) return [];
   const my = (mine && Array.isArray(mine[id]) ? mine[id] : []).map((u) => ({ name: u.name, v: { ...pr.DEF, ...u.v }, mine: true }));
