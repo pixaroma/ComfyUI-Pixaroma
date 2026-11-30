@@ -5600,6 +5600,94 @@ function wantedMesh(P) {
   for (const [x, y] of [[-0.135, 1.545], [0.135, 1.545], [-0.135, 1.155], [0.135, 1.155]]) add(tagMesh(new THREE.CylinderGeometry(0.006, 0.006, 0.006, 10).rotateX(Math.PI / 2).translate(x, y, 0.069), 'foot'));
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= ANCIENT EGYPT (11-30) ======================= */
+// SARCOPHAGUS (a mummy-shaped coffin 1.9 m long: feet, knees, the wide shoulders of the wig, a gold face with eyes and a
+// false beard, a broad collar on the chest, crossed arms holding the crook and flail, bands of writing; lying or standing)
+const SARC_ZONES = 'Zones colours: red = the coffin, yellow = the face, the beard and the bands, purple = the collar, blue = the arms, the crook, the flail and the eyes.';
+const SARC_DEF = { pose: 'lying' };
+const SARC_PRESETS = [['Sarcophagus lying', {}], ['Sarcophagus standing', { pose: 'stand' }]];
+const SARC_TABS = [{ id: 'shape', name: 'Sarcophagus', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['lying', 'Lying'], ['stand', 'Standing']] }] }];
+const sarcWords = P => `An ancient Egyptian mummy sarcophagus shaped like a body, ${P.pose === 'stand' ? 'standing upright' : 'lying'}: a gold face with a false beard, a wide wig, a broad collar on the chest, crossed arms holding a crook and a flail, bands of hieroglyphs down the legs, about 1.9 m long.`;
+// (11-30 look: square sections and a flat-capped head end read as a box: now near-oval sections and a rounded wig top)
+const SARC_KEYS = [[0, 0.01, 0.02], [0.012, 0.165, 0.31], [0.25, 0.17, 0.3], [0.45, 0.19, 0.31], [0.75, 0.21, 0.33], [1.05, 0.25, 0.36], [1.32, 0.28, 0.4], [1.5, 0.3, 0.41], [1.6, 0.27, 0.39], [1.68, 0.26, 0.42], [1.8, 0.23, 0.43], [1.86, 0.2, 0.41], [1.9, 0.15, 0.38], [1.925, 0.08, 0.33], [1.935, 0.01, 0.27]];
+const sarcAt = x => { const K = SARC_KEYS; let i = 0; while (i < K.length - 2 && x > K[i + 1][0]) i++; const [x0, w0, y0] = K[i], [x1, w1, y1] = K[i + 1], u = clamp((x - x0) / (x1 - x0), 0, 1); return [w0 + (w1 - w0) * u, y0 + (y1 - y0) * u]; };
+const sarcR = (hw, yt) => 0.85 * Math.min(hw, yt / 2);
+const sarcTop = (x, z) => { const [hw, yt] = sarcAt(x), r = sarcR(hw, yt), e = Math.abs(z) - (hw - r); return e <= 0 ? yt : yt - r + Math.sqrt(Math.max(0, r * r - e * e)); };
+function sarcMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), ell = (rx, ry, rz, x, y, z, zone) => add(tagMesh(new THREE.SphereGeometry(1, 28, 18).scale(rx, ry, rz).translate(x, y, z), zone));
+  add(ofLoft(140, t => { const x = t * 1.935, [hw, yt] = sarcAt(x); return [x, hw, 0, yt, sarcR(hw, yt)]; }, COL.cap, 48));
+  ell(0.115, 0.04, 0.09, 1.76, sarcTop(1.76, 0) - 0.008, 0, 'label'); ell(0.03, 0.022, 0.014, 1.75, sarcTop(1.75, 0) + 0.026, 0, 'label');
+  for (const s of [-1, 1]) ell(0.014, 0.007, 0.024, 1.79, sarcTop(1.79, 0) + 0.024, s * 0.038, 'glass');
+  add(sfBox(0.11, 0.035, 0.034, 1.6, sarcTop(1.6, 0) - 0.01, 0, 'label', 0.008));
+  for (const [Rx, Rz] of [[0.1, 0.19], [0.13, 0.215], [0.16, 0.24]]) { const pts = [];
+    for (let k = 0; k <= 24; k++) { const a = -Math.PI / 2 + Math.PI * k / 24, x = 1.6 - Rx * Math.cos(a), z = Rz * Math.sin(a); pts.push(V(x, sarcTop(x, z) + 0.004, z)); }
+    add(gaTube(pts, () => 0.014, 8, COL.liquid, 60)); }
+  for (const s of [-1, 1]) {
+    add(gaTube([1.47, 1.38, 1.3, 1.26].map((x, i) => { const z = s * [0.25, 0.17, 0.05, -0.08][i]; return V(x, sarcTop(x, z) + 0.022, z); }), () => 0.032, 10, COL.glass, 40));
+    add(gaTube([V(1.2, sarcTop(1.2, s * 0.03) + 0.05, s * 0.03), V(1.55, sarcTop(1.55, s * 0.2) + 0.06, s * 0.2)], () => 0.011, 8, COL.glass, 12)); }
+  add(gaTube([0.12, 0.4, 0.7, 1.0].map(x => V(x, sarcTop(x, 0) + 0.003, 0)), () => 0.013, 8, COL.label, 40));
+  for (const x of [0.35, 0.65, 0.95]) { const [hw] = sarcAt(x), pts = []; for (let k = 0; k <= 16; k++) { const z = -hw * 0.98 + 2 * hw * 0.98 * k / 16; pts.push(V(x, sarcTop(x, z) + 0.002, z)); } add(gaTube(pts, () => 0.012, 8, COL.label, 40)); }
+  if (P.pose === 'stand') g.rotation.z = Math.PI / 2;
+  return centreGroup(new THREE.Group().add(g));
+}
+// CANOPIC JAR (a 37 cm alabaster jar with two painted rings, the lid carved as one of the four sons of Horus: a jackal,
+// a falcon, a baboon or a human head, each with the long wig lappets)
+const CNP_ZONES = 'Zones colours: red = the jar, purple = the painted rings, yellow = the lid and the head, blue = the snout, the beak, the ears and the nose.';
+const CNP_DEF = { head: 'jackal' };
+const CNP_PRESETS = [['Canopic jar, jackal head', {}], ['Canopic jar, falcon head', { head: 'falcon' }], ['Canopic jar, baboon head', { head: 'baboon' }], ['Canopic jar, human head', { head: 'human' }]];
+const CNP_TABS = [{ id: 'shape', name: 'Jar', rows: [{ k: 'head', l: 'Lid head', type: 'choice', opts: [['jackal', 'Jackal (Duamutef)'], ['falcon', 'Falcon (Qebehsenuef)'], ['baboon', 'Baboon (Hapi)'], ['human', 'Human (Imsety)']] }] }];
+const canopicWords = P => `An ancient Egyptian canopic jar of pale alabaster with painted rings, its lid carved as a ${({ jackal: 'jackal', falcon: 'falcon', baboon: 'baboon', human: 'human' })[P.head] || 'jackal'} head with a long wig, about 37 cm tall.`;
+function canopicMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, y0 = 0.332, hy = y0 + 0.062, ell = (rx, ry, rz, x, y, z, zone) => add(tagMesh(new THREE.SphereGeometry(1, 24, 16).scale(rx, ry, rz).translate(x, y, z), zone));
+  add(tagMesh(fdLathe([[0, 0], [0.065, 0], [0.072, 0.008], [0.09, 0.06], [0.102, 0.13], [0.104, 0.19], [0.096, 0.25], [0.08, 0.29], [0.066, 0.305], [0.066, 0.315], [0, 0.315]], 48), 'cap'));
+  for (const [y, r] of [[0.12, 0.1015], [0.24, 0.0985]]) add(tagMesh(new THREE.TorusGeometry(r, 0.004, 8, 48).rotateX(Math.PI / 2).translate(0, y, 0), 'liquid'));
+  add(tagMesh(fdLathe([[0, 0.312], [0.075, 0.312], [0.078, 0.322], [0.07, 0.334], [0, 0.334]], 48), 'label'));
+  // the head: one rounded WIG flaring down to the lid, the face (or the snout, the beak) coming out of its front (two
+  // separate lappet boxes beside a ball read as posts, 11-30 look)
+  add(tagMesh(fdLathe([[0, y0], [0.074, y0], [0.071, y0 + 0.03], [0.063, y0 + 0.07], [0.055, y0 + 0.098], [0.036, y0 + 0.118], [0, y0 + 0.124]], 40), 'label'));
+  const h = P.head;
+  if (h === 'falcon') { ell(0.042, 0.045, 0.035, 0, hy + 0.01, 0.035, 'label'); add(tagMesh(new THREE.ConeGeometry(0.016, 0.045, 16).rotateX(Math.PI / 2 + 0.55).translate(0, hy - 0.004, 0.08), 'glass')); }
+  else if (h === 'baboon') { ell(0.044, 0.044, 0.035, 0, hy + 0.008, 0.035, 'label'); ell(0.028, 0.024, 0.032, 0, hy - 0.012, 0.072, 'glass'); }
+  else if (h === 'human') { ell(0.04, 0.05, 0.035, 0, hy + 0.004, 0.038, 'label'); ell(0.008, 0.014, 0.01, 0, hy + 0.002, 0.072, 'glass'); }
+  else { ell(0.038, 0.04, 0.035, 0, hy + 0.012, 0.035, 'label'); add(tagMesh(new THREE.CylinderGeometry(0.011, 0.024, 0.07, 16).rotateX(Math.PI / 2).translate(0, hy, 0.09), 'glass'));
+    for (const s of [-1, 1]) add(tagMesh(new THREE.ConeGeometry(0.017, 0.065, 12).translate(0, 0.0325, 0).rotateZ(-s * 0.18).translate(s * 0.026, y0 + 0.1, 0.012), 'glass')); }
+  return centreGroup(new THREE.Group().add(g));
+}
+// ANKH (the Egyptian sign of life: a loop on a cross, a stem flaring to the foot; standing on a base or lying flat)
+const ANKH_ZONES = 'Zones colours: red = the ankh, green = the base.';
+const ANKH_DEF = { pose: 'stand', h: 0.3 };
+const ANKH_PRESETS = [['Ankh on a base', {}], ['Ankh amulet lying flat', { pose: 'flat', h: 0.06 }], ['Big ankh statue', { h: 1.2 }]];
+const ANKH_TABS = [{ id: 'shape', name: 'Ankh', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['stand', 'Standing on a base'], ['flat', 'Lying flat']] }, srow('h', 'Height (m)', 0.03, 1.6, 0.01, { nice: [0.1, 0.5] })] }];
+const ankhWords = P => `An Egyptian ankh, the sign of life (a loop on top of a cross), ${P.pose === 'flat' ? 'lying flat' : 'standing on a low base'}, about ${Math.round(P.h * 100)} cm tall.`;
+const ankhShape = (x, y) => Math.min(Math.abs((Math.hypot(x / 0.14, (y - 0.74) / 0.2) - 1) * 0.15) - 0.042,
+  ltSdPoly(x, y, [[-0.33, 0.43], [-0.04, 0.47], [0.04, 0.47], [0.33, 0.43], [0.33, 0.58], [0.04, 0.54], [-0.04, 0.54], [-0.33, 0.58]]), ltSdPoly(x, y, [[-0.13, 0], [0.13, 0], [0.055, 0.5], [-0.055, 0.5]]));
+function ankhMesh(P) {
+  const g = new THREE.Group(), h = clamp(+P.h || 0.3, 0.03, 1.6), m = tagMesh(ltSolid('ANKH', ankhShape, [-0.34, 0, 0.34, 0.96], 'block', 0, 0.1, 0.025).clone().scale(h, h, h), 'cap');
+  if (P.pose === 'flat') { m.geometry.rotateX(-Math.PI / 2); g.add(m); }
+  else { g.add(sfBox(0.44 * h, 0.06 * h, 0.2 * h, 0, 0, 0, 'foot', 0.012 * h)); m.geometry.translate(0, 0.055 * h, 0); g.add(m); }   // its foot sunk 0.5 % of the height into the base
+  return centreGroup(new THREE.Group().add(g));
+}
+// SCARAB (the sacred dung beetle carved in stone on an oval base: wing cases with a centre seam, the shield behind the
+// head, six legs; it can push a sun disc like the god Khepri), from a 4 cm amulet to a 1 m statue
+const SCRB_ZONES = 'Zones colours: green = the oval base, red = the wing cases, yellow = the head and the shield, blue = the legs, purple = the sun disc.';
+const SCRB_DEF = { sun: 'no', L: 0.12 };
+const SCRB_PRESETS = [['Scarab on an oval base', {}], ['Scarab amulet', { L: 0.04 }], ['Scarab pushing the sun (Khepri)', { sun: 'yes', L: 0.3 }]];
+const SCRB_TABS = [{ id: 'shape', name: 'Scarab', rows: [{ k: 'sun', l: 'Sun disc', type: 'choice', opts: [['no', 'No'], ['yes', 'Pushing the sun']] }, srow('L', 'Length (m)', 0.02, 1, 0.01, { nice: [0.04, 0.3] })] }];
+const scarabWords = P => `An ancient Egyptian scarab beetle carved in stone on an oval base${P.sun === 'yes' ? ', pushing a round sun disc in front of it' : ''}, about ${Math.round(P.L * 100)} cm long.`;
+function scarabMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), dome = (rx, ry, rz, x, y, z, zone) => add(tagMesh(new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(rx, ry, rz).translate(x, y, z), zone));
+  add(tagMesh(new THREE.CylinderGeometry(1, 1, 0.08, 48).scale(0.42, 1, 0.55).translate(0, 0.04, 0), 'foot'));
+  // ONE low dome for both wing cases with a seam down the middle (two domes read as two eggs, 11-30 look), the wide
+  // shield in front of it, the flat head, short legs tucked against the body
+  dome(0.32, 0.17, 0.3, 0, 0.08, -0.13, 'cap');
+  add(gaTube(Array.from({ length: 9 }, (_, i) => { const z = -0.42 + 0.56 * i / 8, u = (z + 0.13) / 0.3; return V(0, 0.08 + 0.17 * Math.sqrt(Math.max(0, 1 - u * u)) - 0.002, z); }), () => 0.007, 8, COL.label, 40));
+  dome(0.29, 0.14, 0.15, 0, 0.08, 0.16, 'label'); dome(0.18, 0.07, 0.11, 0, 0.08, 0.32, 'label');
+  for (const s of [-1, 1]) for (const [a, b, c] of [[[0.25, 0.12, -0.2], [0.34, 0.1, -0.28], [0.35, 0.082, -0.36]], [[0.27, 0.11, 0.04], [0.36, 0.1, 0.02], [0.38, 0.082, -0.05]], [[0.2, 0.11, 0.22], [0.3, 0.1, 0.3], [0.29, 0.082, 0.4]]])
+    add(gaTube([V(s * a[0], a[1], a[2]), V(s * b[0], b[1], b[2]), V(s * c[0], c[1], c[2])], () => 0.022, 8, COL.glass, 16));
+  if (P.sun === 'yes') add(tagMesh(new THREE.CylinderGeometry(0.17, 0.17, 0.045, 40).rotateX(Math.PI / 2).translate(0, 0.08 + 0.17, 0.5), 'liquid'));
+  g.scale.setScalar(clamp(+P.L || 0.12, 0.02, 1));
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ===== END FANTASY + SCI-FI 2 ===== */
 /* ======================= FOOD + CHESS 2 (11-29 night) ======================= */
 // A SLICE OF CAKE: one eighth of the 20 cm layer cake (45 degrees, the same 3 cm sponge layers, 8 mm cream, 5 mm frosting)
@@ -31276,6 +31364,10 @@ const PROPS = {
   horseshoe: Object.assign(mkShape('horseshoe', HRS_DEF, HRS_PRESETS, HRS_TABS, horseshoeMesh, meshExtent(horseshoeMesh), horseshoeWords, () => false, HRS_ZONES), { view: [20, 45] }),
   saloondoors: Object.assign(mkShape('saloon doors', SALD_DEF, SALD_PRESETS, SALD_TABS, saloonMesh, meshExtent(saloonMesh), saloonWords, () => false, SALD_ZONES), { view: [25, 10] }),
   wanted: Object.assign(mkShape('wanted poster', WTD_DEF, WTD_PRESETS, WTD_TABS, wantedMesh, meshExtent(wantedMesh), wantedWords, () => false, WTD_ZONES), { view: [20, 8] }),
+  sarcophagus: Object.assign(mkShape('sarcophagus', SARC_DEF, SARC_PRESETS, SARC_TABS, sarcMesh, meshExtent(sarcMesh), sarcWords, () => false, SARC_ZONES), { view: [35, 30] }),
+  canopic: Object.assign(mkShape('canopic jar', CNP_DEF, CNP_PRESETS, CNP_TABS, canopicMesh, meshExtent(canopicMesh), canopicWords, () => false, CNP_ZONES), { view: [25, 12] }),
+  ankh: Object.assign(mkShape('ankh', ANKH_DEF, ANKH_PRESETS, ANKH_TABS, ankhMesh, meshExtent(ankhMesh), ankhWords, () => false, ANKH_ZONES), { view: [20, 10] }),
+  scarab: Object.assign(mkShape('scarab', SCRB_DEF, SCRB_PRESETS, SCRB_TABS, scarabMesh, meshExtent(scarabMesh), scarabWords, () => false, SCRB_ZONES), { view: [30, 35] }),
   dagger: Object.assign(mkShape('dagger', DAG_DEF, DAG_PRESETS, DAG_TABS, daggerMesh, meshExtent(daggerMesh), daggerWords, () => false, DAG_ZONES), { view: [25, 35] }),
   cakeslice: mkShape('slice of cake', CKSL_DEF, CKSL_PRESETS, CKSL_TABS, cakeSliceMesh, meshExtent(cakeSliceMesh), cakeSliceWords, cakeSliceOff, CKSL_ZONES),
   pizzaslice: Object.assign(mkShape('pizza slice', PZSL_DEF, PZSL_PRESETS, PZSL_TABS, pizzaSliceMesh, meshExtent(pizzaSliceMesh), pizzaSliceWords, () => false, PZSL_ZONES), { view: [20, 40] }),
@@ -31629,6 +31721,10 @@ TAGS.cowboyhat = 'cowboy hat stetson western hat rancher cattleman felt hat wild
 TAGS.horseshoe = 'horseshoe horse shoe lucky horseshoe iron shoe farrier blacksmith luck wild west farm';
 TAGS.saloondoors = 'saloon doors swing doors batwing doors swinging doors cafe doors western bar wild west';
 TAGS.wanted = 'wanted poster wanted sign reward poster outlaw bounty notice board sheriff wild west';
+TAGS.sarcophagus = 'sarcophagus coffin mummy case mummy pharaoh tomb egyptian egypt ancient museum';
+TAGS.canopic = 'canopic jar egyptian jar urn vessel jackal head falcon head anubis tomb egypt ancient museum alabaster';
+TAGS.ankh = 'ankh egyptian cross symbol of life key of life amulet egypt ancient';
+TAGS.scarab = 'scarab beetle scarab amulet khepri sacred beetle egyptian egypt ancient stone carving';
 TAGS.runestone = 'rune runes rune stone runestone standing stone menhir monolith megalith waystone waymarker viking norse celtic druid stone circle carved stone ancient fantasy';
 TAGS.cakeslice = 'slice of cake cake slice piece of cake layer cake slice birthday cake slice drip cake chocolate cake cheesecake cheese cake dessert plate fork';
 TAGS.pizzaslice = 'pizza slice slice of pizza new york slice ny slice pepperoni pizza margherita cheese pizza fast food bite';
@@ -31879,6 +31975,8 @@ const CATS = [
     ['cannon', 'Ship cannon', 'live'], ['spyglass', 'Spyglass', 'live'], ['tricorn', 'Tricorn hat', 'live'], ['treasure', 'Treasure pile', 'live'], ['pirateflag', 'Pirate flag', 'live'], ['chest', 'Treasure chest', 'live']] },
   { id: 'wildwest', grp: 'story', name: 'Wild West', note: 'Props for western scenes and posters: a cowboy hat, a horseshoe, saloon swing doors, a wanted poster, and the covered wagon, a barrel and a cactus from the other categories.', props: [
     ['cowboyhat', 'Cowboy hat', 'live'], ['horseshoe', 'Horseshoe', 'live'], ['saloondoors', 'Saloon doors', 'live'], ['wanted', 'Wanted poster', 'live'], ['wagon', 'Covered wagon', 'live'], ['barrel', 'Barrel', 'live'], ['cactus', 'Cactus', 'live']] },
+  { id: 'egypt', grp: 'story', name: 'Ancient Egypt', note: 'Props for Egyptian scenes and museum shots: a mummy sarcophagus, a canopic jar with an animal or human head lid, an ankh, a scarab, and the obelisk.', props: [
+    ['sarcophagus', 'Sarcophagus', 'live'], ['canopic', 'Canopic jar', 'live'], ['ankh', 'Ankh', 'live'], ['scarab', 'Scarab', 'live'], ['obelisk', 'Obelisk', 'live']] },
   { id: 'pottery', grp: 'story', name: 'Pottery studio', note: 'A pottery wheel, a kiln, clay pots, a wedging table, a ware rack, a banding wheel and a slab roller.', props: [
     ['potterswheel', 'Pottery wheel', 'live'], ['kiln', 'Kiln', 'live'], ['claypots', 'Clay pots', 'live'], ['wedgingtable', 'Wedging table', 'live'], ['warerack', 'Ware rack', 'live'], ['bandingwheel', 'Banding wheel', 'live'], ['slabroller', 'Slab roller', 'live']] },
   { id: 'bakery', grp: 'story', name: 'Bakery', note: 'A bread rack, a stand mixer, a dough table, a bread oven, flour sacks, a rattan proofing basket and a spiral dough mixer.', props: [
