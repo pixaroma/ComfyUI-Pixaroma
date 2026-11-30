@@ -5459,7 +5459,9 @@ let TRI_BRIM = null;
 function tricornMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   if (!TRI_BRIM) TRI_BRIM = sdNets((x, y, z) => { const r = Math.hypot(x, z), [R, Hs] = triR(Math.atan2(z, x)), s = Math.max(0, (r - TRI_RC) / (R - TRI_RC)), dr = Hs * 2.4 * s ** 1.4 / (R - TRI_RC);
-    return Math.max(Math.abs((y - triH(s, Hs)) / Math.sqrt(1 + dr * dr)) - 0.0055, TRI_RC - 0.004 - r, y - triH(1, Hs)); }, [-0.23, -0.01, -0.23], [0.23, 0.125, 0.23], 0.003);
+    // the top edge is cut with a SMOOTH max (a rounded edge): a hard cut through a surface-nets sheet came out as a saw
+    // tooth all round the brim (11-30 close-up check; the plain hat showed it all along, the braid hid only part)
+    return wwSmax(Math.max(Math.abs((y - triH(s, Hs)) / Math.sqrt(1 + dr * dr)) - 0.0055, TRI_RC - 0.004 - r), y - triH(1, Hs), 0.006); }, [-0.23, -0.01, -0.23], [0.23, 0.125, 0.23], 0.003);
   add(tagMesh(TRI_BRIM.clone(), 'cap'));
   add(tagMesh(fdLathe([[0, 0.004], [0.088, 0.004], [0.09, 0.06], [0.088, 0.095], [0.081, 0.11], [0.06, 0.118], [0, 0.12]], 48), 'cap'));
   if (P.trim === 'gold') { const pts = [];
@@ -5551,7 +5553,7 @@ function cowboyHatMesh(P) {
     if (cr === 'cattleman') a -= 0.022 * wwS(0.01, 0.09, z) * wwS(0.05, 0.12, y);
     const top = cr === 'cattleman' ? 0.13 - 0.028 * Math.exp(-((x / 0.03) ** 2)) * (0.6 + 0.4 * wwS(-0.1, 0.05, z)) : 0.125;
     return wwSmax(wwSmax(wwEll(x, z, a, b), y - top, cr === 'cattleman' ? 0.02 : 0.045), -y, 0.002); }, [-0.095, -0.005, -0.11], [0.095, 0.135, 0.11], 0.003);
-  if (P.band === 'yes' && !CWH_GEO.band) CWH_GEO.band = sdNets((x, y, z) => { const [a, b] = cwhAB(y); return Math.max(wwEll(x, z, a, b) - 0.0035, Math.abs(y - 0.022) - 0.012); }, [-0.095, 0.006, -0.11], [0.095, 0.038, 0.11], 0.0025);
+  if (P.band === 'yes' && !CWH_GEO.band) CWH_GEO.band = sdNets((x, y, z) => { const [a, b] = cwhAB(y); return wwSmax(wwEll(x, z, a, b) - 0.0035, Math.abs(y - 0.022) - 0.012, 0.004); }, [-0.095, 0.006, -0.11], [0.095, 0.038, 0.11], 0.0025);   // smooth max: a hard cut left a dashed saw edge along the band's top and bottom (11-30)
   add(tagMesh(CWH_GEO.brim.clone(), 'cap')); add(tagMesh(CWH_GEO[cr].clone(), 'cap'));
   if (P.band === 'yes') add(tagMesh(CWH_GEO.band.clone(), 'label'));
   return centreGroup(new THREE.Group().add(g));
@@ -5664,9 +5666,11 @@ const CNP_TABS = [{ id: 'shape', name: 'Jar', rows: [{ k: 'head', l: 'Lid head',
 const canopicWords = P => `An ancient Egyptian canopic jar of pale alabaster with painted rings, its lid carved as a ${({ jackal: 'jackal', falcon: 'falcon', baboon: 'baboon', human: 'human' })[P.head] || 'jackal'} head with a long wig, about 37 cm tall.`;
 function canopicMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, y0 = 0.332, hy = y0 + 0.062, V3 = (x, y, z) => new THREE.Vector3(x, y, z), ell = (rx, ry, rz, x, y, z, zone) => add(tagMesh(new THREE.SphereGeometry(1, 32, 20).scale(rx, ry, rz).translate(x, y, z), zone));
-  add(tagMesh(fdLathe([[0, 0], [0.065, 0], [0.072, 0.008], [0.09, 0.06], [0.102, 0.13], [0.104, 0.19], [0.096, 0.25], [0.08, 0.29], [0.066, 0.305], [0.066, 0.315], [0, 0.315]], 48), 'cap'));
-  for (const [y, r] of [[0.12, 0.1015], [0.24, 0.0985]]) add(tagMesh(new THREE.TorusGeometry(r, 0.004, 8, 48).rotateX(Math.PI / 2).translate(0, y, 0), 'liquid'));
-  add(tagMesh(fdLathe([[0, 0.312], [0.075, 0.312], [0.078, 0.322], [0.07, 0.334], [0, 0.334]], 48), 'label'));
+  // the body's profile as a smooth curve (7 straight pieces showed corners on the outline close up) at 96 round (11-30)
+  const spl = (pts, n) => new THREE.SplineCurve(pts.map(p => new THREE.Vector2(p[0], p[1]))).getPoints(n).map(v => [v.x, v.y]);
+  add(tagMesh(fdLathe([[0, 0], [0.065, 0], ...spl([[0.072, 0.008], [0.09, 0.06], [0.102, 0.13], [0.104, 0.19], [0.096, 0.25], [0.08, 0.29], [0.066, 0.305]], 48), [0.066, 0.315], [0, 0.315]], 96), 'cap'));
+  for (const [y, r] of [[0.12, 0.1015], [0.24, 0.0985]]) add(tagMesh(new THREE.TorusGeometry(r, 0.004, 8, 96).rotateX(Math.PI / 2).translate(0, y, 0), 'liquid'));
+  add(tagMesh(fdLathe([[0, 0.312], [0.075, 0.312], [0.078, 0.322], [0.07, 0.334], [0, 0.334]], 96), 'label'));
   // the head: one rounded WIG flaring down to the lid, the face (or the snout, the beak) coming out of its front (two
   // separate lappet boxes beside a ball read as posts, 11-30 look)
   // the wig's dome: a rounded (superellipse) top in 12 steps; 3 points left visible corners on its outline (11-30 look)
@@ -5798,15 +5802,17 @@ const jteaWords = P => `A Japanese tea set: a round clay teapot with a straight 
 function jteaMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), ty = P.tray === 'yes' ? 0.015 : 0, n = clamp(Math.round(+P.cups || 0), 0, 4), kx = n ? -0.075 : 0;
   if (P.tray === 'yes') add(sfBox(n > 2 ? 0.4 : 0.36, 0.015, 0.25, 0, 0, 0, 'foot', 0.004, 0.02));
-  add(tagMesh(fdLathe([[0, 0], [0.04, 0], [0.045, 0.004], [0.055, 0.025], [0.058, 0.045], [0.052, 0.068], [0.04, 0.08], [0.036, 0.082], [0, 0.082]], 40).translate(kx, ty, 0), 'cap'));
-  add(tagMesh(fdLathe([[0, 0.08], [0.037, 0.08], [0.036, 0.088], [0.02, 0.094], [0.008, 0.096], [0.008, 0.104], [0.004, 0.108], [0, 0.108]], 32).translate(kx, ty, 0), 'foot'));
+  // the pot's profile as a smooth curve at 96 round (40 round and 6 straight pieces showed corners close up, 11-30)
+  const spl = (pts, m) => new THREE.SplineCurve(pts.map(p => new THREE.Vector2(p[0], p[1]))).getPoints(m).map(v => [v.x, v.y]);
+  add(tagMesh(fdLathe([[0, 0], [0.04, 0], ...spl([[0.045, 0.004], [0.055, 0.025], [0.058, 0.045], [0.052, 0.068], [0.04, 0.08], [0.036, 0.082]], 36), [0, 0.082]], 96).translate(kx, ty, 0), 'cap'));
+  add(tagMesh(fdLathe([[0, 0.08], [0.037, 0.08], [0.036, 0.088], [0.02, 0.094], [0.008, 0.096], [0.008, 0.104], [0.004, 0.108], [0, 0.108]], 64).translate(kx, ty, 0), 'foot'));
   add(gaTube([V(kx + 0.04, ty + 0.03, 0), V(kx + 0.072, ty + 0.045, 0), V(kx + 0.092, ty + 0.07, 0)], () => 0.008, 10, COL.liquid, 16));
   // the side handle: straight out at 90 degrees to the spout, rising toward its end
   add(tagMesh(new THREE.CylinderGeometry(0.011, 0.014, 0.1, 16).rotateX(Math.PI / 2 + 0.26).translate(kx, ty + 0.058, -0.095), 'cap'));
   const spots = [[0.075, -0.05], [0.075, 0.06], [0.15, 0.005], [0.0, 0.085]];
   for (let i = 0; i < n; i++) { const [x, z] = spots[i];
-    add(tagMesh(fdLathe([[0, 0], [0.026, 0], [0.028, 0.004], [0.032, 0.06], [0.029, 0.062], [0.027, 0.008], [0, 0.008]], 32).translate(x, ty, z), 'label'));
-    add(tagMesh(new THREE.CylinderGeometry(0.0305, 0.0305, 0.002, 28).translate(x, ty + 0.046, z), 'liquid')); }
+    add(tagMesh(fdLathe([[0, 0], [0.026, 0], [0.028, 0.004], [0.032, 0.06], [0.029, 0.062], [0.027, 0.008], [0, 0.008]], 64).translate(x, ty, z), 'label'));
+    add(tagMesh(new THREE.CylinderGeometry(0.0305, 0.0305, 0.002, 64).translate(x, ty + 0.046, z), 'liquid')); }
   return centreGroup(new THREE.Group().add(g));
 }
 // PAPER LANTERN (a Japanese chochin: ribbed paper between black wooden rims, round or long; hanging from a wooden
