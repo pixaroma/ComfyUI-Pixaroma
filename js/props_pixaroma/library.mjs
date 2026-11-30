@@ -5256,6 +5256,112 @@ function sciCaseMesh(P) {
   if (P.pose === 'stand') g.rotation.set(-Math.PI / 2, 0, Math.PI);
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= LETTERS & ICONS (11-30, the user: "do all" of the missing categories) ======================= */
+// 3D LETTERS: no font file is bundled for three.js, so a stroke font of our own (a rounded bold sans): each character
+// is strokes on a unit-high grid (x 0..0.8, y 0..1), made solid by a distance field: BLOCK = the strokes widened and
+// extruded with rounded edges, BALLOON = round tubes along the strokes (puffy foil-balloon letters). Meshed once per
+// character and style (surface nets on a 2D distance grid), cached, scaled to the Height row. Standing, facing +z.
+// 3D ICONS the same way from 2D shapes: star, heart, arrow, check mark, play button, speech bubble, thumbs up, lightning.
+const LT_ZONES = 'Zones colours: red = the letter or the icon.';
+// (n tripled inside: 16 points per half circle left facets that showed as bumps along the balloon tubes)
+const ltArc = (cx, cy, rx, ry, a0, a1, n0 = 16) => { const n = n0 * 3; return Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; }); };
+const LT_GLYPHS = (() => { const A = ltArc, P6 = [[...A(0.33, 0.5, 0.31, 0.5, 75, 185, 10), ...A(0.31, 0.31, 0.31, 0.31, 180, 540, 28)]];
+  const G = {
+    A: [[[0, 0], [0.32, 1], [0.64, 0]], [[0.13, 0.36], [0.51, 0.36]]],
+    B: [[[0.36, 0.53], [0, 0.53]], [[0, 0], [0, 1], [0.32, 1], ...A(0.32, 0.765, 0.235, 0.235, 90, -90, 14)], [[0, 0], [0.36, 0], ...A(0.36, 0.265, 0.265, 0.265, -90, 90, 14)]],
+    C: [A(0.34, 0.5, 0.34, 0.5, 50, 310, 28)],
+    D: [[[0, 0], [0, 1], [0.22, 1], ...A(0.22, 0.5, 0.4, 0.5, 90, -90, 20), [0, 0]]],
+    E: [[[0.56, 1], [0, 1], [0, 0], [0.56, 0]], [[0, 0.52], [0.46, 0.52]]],
+    F: [[[0.56, 1], [0, 1], [0, 0]], [[0, 0.52], [0.46, 0.52]]],
+    G: [A(0.34, 0.5, 0.34, 0.5, 50, 360, 28), [[0.68, 0.46], [0.68, 0.3]], [[0.68, 0.45], [0.38, 0.45]]],
+    H: [[[0, 0], [0, 1]], [[0.62, 0], [0.62, 1]], [[0, 0.52], [0.62, 0.52]]],
+    I: [[[0, 0], [0, 1]]],
+    J: [[[0.46, 1], [0.46, 0.3], ...A(0.23, 0.3, 0.23, 0.3, 0, -180, 14)]],
+    K: [[[0, 0], [0, 1]], [[0.58, 1], [0, 0.38]], [[0.2, 0.6], [0.62, 0]]],
+    L: [[[0, 1], [0, 0], [0.52, 0]]],
+    M: [[[0, 0], [0, 1], [0.37, 0.32], [0.74, 1], [0.74, 0]]],
+    N: [[[0, 0], [0, 1], [0.62, 0], [0.62, 1]]],
+    O: [A(0.36, 0.5, 0.36, 0.5, 0, 360, 32)],
+    P: [[[0, 0], [0, 1], [0.32, 1], ...A(0.32, 0.74, 0.26, 0.26, 90, -90, 14), [0, 0.48]]],
+    Q: [A(0.36, 0.5, 0.36, 0.5, 0, 360, 32), [[0.42, 0.22], [0.72, -0.06]]],
+    R: [[[0, 0], [0, 1], [0.32, 1], ...A(0.32, 0.74, 0.26, 0.26, 90, -90, 14), [0, 0.48]], [[0.28, 0.48], [0.62, 0]]],
+    S: [[...A(0.3, 0.75, 0.28, 0.25, 15, 270, 16), ...A(0.3, 0.25, 0.3, 0.25, 90, -165, 16)]],
+    T: [[[0, 1], [0.64, 1]], [[0.32, 1], [0.32, 0]]],
+    U: [[[0, 1], [0, 0.32], ...A(0.31, 0.32, 0.31, 0.32, 180, 360, 16), [0.62, 1]]],
+    V: [[[0, 1], [0.31, 0], [0.62, 1]]],
+    W: [[[0, 1], [0.19, 0], [0.39, 0.68], [0.59, 0], [0.78, 1]]],
+    X: [[[0, 1], [0.62, 0]], [[0, 0], [0.62, 1]]],
+    Y: [[[0, 1], [0.31, 0.5], [0.62, 1]], [[0.31, 0.5], [0.31, 0]]],
+    Z: [[[0.02, 1], [0.62, 1], [0, 0], [0.62, 0]]],
+    0: [A(0.31, 0.5, 0.31, 0.5, 0, 360, 32)],
+    1: [[[0.06, 0.78], [0.3, 1], [0.3, 0]], [[0.04, 0], [0.56, 0]]],
+    2: [[...A(0.3, 0.7, 0.29, 0.3, 165, -25, 16), [0, 0], [0.6, 0]]],
+    3: [[...A(0.28, 0.755, 0.27, 0.245, 150, -90, 14), ...A(0.28, 0.255, 0.31, 0.255, 90, -150, 14)]],
+    4: [[[0.46, 0], [0.46, 1], [0, 0.32], [0.64, 0.32]]],
+    5: [[[0.56, 1], [0.06, 1], [0.02, 0.56], ...A(0.3, 0.32, 0.3, 0.32, 140, -150, 18)]],
+    6: P6, 7: [[[0, 1], [0.62, 1], [0.2, 0]]],
+    8: [A(0.31, 0.76, 0.25, 0.24, 0, 360, 24), A(0.31, 0.27, 0.3, 0.27, 0, 360, 26)],
+    9: P6.map(s => s.map(([x, y]) => [0.62 - x, 1 - y])),
+    '!': [[[0.04, 1], [0.04, 0.32]], [[0.04, 0.03], [0.04, 0.04]]],
+    '?': [[...A(0.3, 0.72, 0.28, 0.28, 160, -60, 14), [0.3, 0.3]], [[0.3, 0.03], [0.3, 0.04]]] };
+  return G; })();
+// the signed 2D distance of a polygon (iq) and of a point to the strokes (unsigned), plus a rounded rectangle
+function ltSdPoly(x, y, poly) { let d = Infinity, s = 1;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [ax, ay] = poly[i], [bx, by] = poly[j], ex = bx - ax, ey = by - ay, wx = x - ax, wy = y - ay, t = clamp((wx * ex + wy * ey) / (ex * ex + ey * ey || 1e-12), 0, 1), dx = wx - ex * t, dy = wy - ey * t;
+    d = Math.min(d, dx * dx + dy * dy); const c1 = y >= ay, c2 = y < by, c3 = ex * wy > ey * wx; if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) s = -s; }
+  return s * Math.sqrt(d); }
+function ltSdStrokes(x, y, strokes) { let d = Infinity;
+  for (const s of strokes) for (let i = 0; i + 1 < s.length; i++) { const [ax, ay] = s[i], [bx, by] = s[i + 1], ex = bx - ax, ey = by - ay, t = clamp(((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1e-12), 0, 1); d = Math.min(d, Math.hypot(x - ax - ex * t, y - ay - ey * t)); }
+  return d; }
+const ltSdRR = (x, y, cx, cy, hx, hy, r) => { const qx = Math.abs(x - cx) - (hx - r), qy = Math.abs(y - cy) - (hy - r); return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r; };
+// a 2D distance sampled once on a grid (the 3D field asks it for every z), read back bilinearly
+function ltGrid(fn, x0, y0, x1, y1, hs) { const nx = Math.ceil((x1 - x0) / hs) + 1, ny = Math.ceil((y1 - y0) / hs) + 1, a = new Float32Array(nx * ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) a[j * nx + i] = fn(x0 + i * hs, y0 + j * hs);
+  return (x, y) => { const fx = clamp((x - x0) / hs, 0, nx - 1.001), fy = clamp((y - y0) / hs, 0, ny - 1.001), i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, k = j * nx + i;
+    return (a[k] * (1 - u) + a[k + 1] * u) * (1 - v) + (a[k + nx] * (1 - u) + a[k + nx + 1] * u) * v; }; }
+const LT_GEO = {};
+// d2: the 2D distance (strokes: unsigned to the skeleton; shapes: signed), box [x0, y0, x1, y1]; block = widened by w and
+// extruded T deep with edges rounded rr; balloon = tubes of radius w round the skeleton
+function ltSolid(key, d2, box, style, w, T = 0.22, rr = 0.04) {
+  if (LT_GEO[key]) return LT_GEO[key];
+  const [x0, y0, x1, y1] = box, m = w + 0.04, D = ltGrid(d2, x0 - m, y0 - m, x1 + m, y1 + m, 0.008), zt = style === 'balloon' ? w + 0.03 : T / 2 + 0.03;
+  const f = style === 'balloon' ? (x, y, z) => Math.hypot(D(x, y), z) - w
+    : (x, y, z) => { const q1 = D(x, y) - w + rr, q2 = Math.abs(z) - T / 2 + rr; return Math.hypot(Math.max(q1, 0), Math.max(q2, 0)) + Math.min(Math.max(q1, q2), 0) - rr; };
+  return (LT_GEO[key] = sdNets(f, [x0 - m, y0 - m, -zt], [x1 + m, y1 + m, zt], 0.014)); }
+const LT_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?'.split('');
+const LT_DEF = { ch: 'A', style: 'block', h: 0.3 };
+const LT_PRESETS = [['Letter A', {}], ['Letter P', { ch: 'P' }], ['Number 1', { ch: '1' }], ['Balloon letter B', { ch: 'B', style: 'balloon' }], ['Big letter M', { ch: 'M', h: 1 }], ['Question mark', { ch: '?' }]];
+const LT_TABS = [{ id: 'shape', name: 'Letter', rows: [{ k: 'ch', l: 'Character', type: 'choice', opts: LT_CHARS.map(c => [c, c]) },
+  { k: 'style', l: 'Style', type: 'choice', opts: [['block', 'Block letter'], ['balloon', 'Balloon (puffy)']] }, srow('h', 'Height (m)', 0.05, 2, 0.01, { nice: [0.15, 0.6] })] }];
+const letterWords = P => `A 3D ${/[0-9]/.test(P.ch) ? 'number' : /[A-Z]/.test(P.ch) ? 'letter' : 'symbol'} "${P.ch}" standing upright, ${P.style === 'balloon' ? 'a puffy foil balloon letter made of round tubes' : 'a thick block letter with rounded edges'}, about ${Math.round(P.h * 100)} cm tall.`;
+function letterMesh(P) {
+  const ch = LT_GLYPHS[String(P.ch)] ? String(P.ch) : 'A', st = P.style === 'balloon' ? 'balloon' : 'block', s = LT_GLYPHS[ch], xs = s.flat().map(p => p[0]), ys = s.flat().map(p => p[1]);
+  const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], w = st === 'balloon' ? 0.11 : 0.1;
+  const geo = ltSolid(`L${ch}${st}`, (x, y) => ltSdStrokes(x, y, s), box, st, w).clone(), h = clamp(+P.h || 0.3, 0.05, 2);
+  geo.scale(h / (1 + 2 * w), h / (1 + 2 * w), h / (1 + 2 * w));
+  const m = tagMesh(geo, 'cap'); m.userData.noSoft = true;
+  return centreGroup(new THREE.Group().add(m));
+}
+const ICN_SHAPES = {
+  star: (() => { const p = []; for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 0.2 : 0.5; p.push([r * Math.cos(a), r * Math.sin(a)]); } return (x, y) => ltSdPoly(x, y, p); })(),
+  heart: (() => { const p = []; for (let k = 0; k < 72; k++) { const t = 2 * Math.PI * k / 72; p.push([16 * Math.sin(t) ** 3 / 34, (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 34 + 0.05]); } return (x, y) => ltSdPoly(x, y, p); })(),
+  arrow: (x, y) => ltSdPoly(x, y, [[-0.5, -0.12], [0.08, -0.12], [0.08, -0.3], [0.5, 0], [0.08, 0.3], [0.08, 0.12], [-0.5, 0.12]]),
+  check: (x, y) => ltSdStrokes(x, y, [[[-0.38, 0.02], [-0.12, -0.26], [0.4, 0.32]]]) - 0.1,
+  play: (x, y) => Math.max(ltSdRR(x, y, 0, 0, 0.5, 0.36, 0.12), -ltSdPoly(x, y, [[-0.1, -0.17], [-0.1, 0.17], [0.19, 0]])),
+  speech: (x, y) => Math.min(ltSdRR(x, y, 0, 0.08, 0.5, 0.32, 0.15), ltSdPoly(x, y, [[-0.22, -0.18], [-0.32, -0.42], [0.02, -0.18]])),
+  thumbsup: (x, y) => { let d = Math.min(ltSdRR(x, y, 0.08, -0.1, 0.22, 0.25, 0.08), ltSdStrokes(x, y, [[[-0.05, 0.1], [0.0, 0.42]]]) - 0.085, ltSdRR(x, y, -0.25, -0.1, 0.07, 0.27, 0.03));
+    for (const gy of [-0.26, -0.13, 0.0]) d = Math.max(d, -(ltSdStrokes(x, y, [[[0.17, gy], [0.32, gy]]]) - 0.011)); return d; },
+  lightning: (x, y) => ltSdPoly(x, y, [[0.1, 0.5], [-0.25, -0.02], [0.0, -0.02], [-0.12, -0.5], [0.28, 0.08], [0.03, 0.08]]) };
+const ICN_NAMES = [['star', 'Star'], ['heart', 'Heart'], ['arrow', 'Arrow'], ['check', 'Check mark'], ['play', 'Play button'], ['speech', 'Speech bubble'], ['thumbsup', 'Thumbs up'], ['lightning', 'Lightning bolt']];
+const ICN_DEF = { kind: 'star', size: 0.3 };
+const ICN_PRESETS = [['Star', {}], ['Heart', { kind: 'heart' }], ['Arrow', { kind: 'arrow' }], ['Check mark', { kind: 'check' }], ['Play button', { kind: 'play' }], ['Speech bubble', { kind: 'speech' }], ['Thumbs up', { kind: 'thumbsup' }], ['Lightning bolt', { kind: 'lightning' }]];
+const ICN_TABS = [{ id: 'shape', name: 'Icon', rows: [{ k: 'kind', l: 'Icon', type: 'choice', opts: ICN_NAMES }, srow('size', 'Size (m)', 0.05, 2, 0.01, { nice: [0.15, 0.6] })] }];
+const iconWords = P => `A thick 3D ${(ICN_NAMES.find(n => n[0] === P.kind) || ICN_NAMES[0])[1].toLowerCase()} icon standing upright, solid with rounded edges, about ${Math.round(P.size * 100)} cm across.`;
+function iconMesh(P) {
+  const k = ICN_SHAPES[P.kind] ? P.kind : 'star', geo = ltSolid(`I${k}`, ICN_SHAPES[k], [-0.5, -0.5, 0.5, 0.5], 'block', 0, 0.16, 0.03).clone(), s = clamp(+P.size || 0.3, 0.05, 2);
+  geo.scale(s, s, s); const m = tagMesh(geo, 'cap'); m.userData.noSoft = true;
+  return centreGroup(new THREE.Group().add(m));
+}
 /* ===== END FANTASY + SCI-FI 2 ===== */
 /* ======================= FOOD + CHESS 2 (11-29 night) ======================= */
 // A SLICE OF CAKE: one eighth of the 20 cm layer cake (45 degrees, the same 3 cm sponge layers, 8 mm cream, 5 mm frosting)
@@ -30921,6 +31027,8 @@ const PROPS = {
   scanner: Object.assign(mkShape('handheld scanner', SCAN_DEF, SCAN_PRESETS, SCAN_TABS, scannerMesh, meshExtent(scannerMesh), scannerWords, () => false, SCAN_ZONES), { view: [25, 35] }),
   scoutdrone: mkShape('scout drone', SDRN_DEF, SDRN_PRESETS, SDRN_TABS, scoutDroneMesh, meshExtent(scoutDroneMesh), scoutDroneWords, () => false, SDRN_ZONES),
   scificase: mkShape('sci-fi tech case', SCAS_DEF, SCAS_PRESETS, SCAS_TABS, sciCaseMesh, meshExtent(sciCaseMesh), sciCaseWords, () => false, SCAS_ZONES),
+  letter3d: Object.assign(mkShape('3D letter', LT_DEF, LT_PRESETS, LT_TABS, letterMesh, meshExtent(letterMesh), letterWords, () => false, LT_ZONES), { view: [20, 12] }),
+  icon3d: Object.assign(mkShape('3D icon', ICN_DEF, ICN_PRESETS, ICN_TABS, iconMesh, meshExtent(iconMesh), iconWords, () => false, LT_ZONES), { view: [20, 12] }),
   dagger: Object.assign(mkShape('dagger', DAG_DEF, DAG_PRESETS, DAG_TABS, daggerMesh, meshExtent(daggerMesh), daggerWords, () => false, DAG_ZONES), { view: [25, 35] }),
   cakeslice: mkShape('slice of cake', CKSL_DEF, CKSL_PRESETS, CKSL_TABS, cakeSliceMesh, meshExtent(cakeSliceMesh), cakeSliceWords, cakeSliceOff, CKSL_ZONES),
   pizzaslice: Object.assign(mkShape('pizza slice', PZSL_DEF, PZSL_PRESETS, PZSL_TABS, pizzaSliceMesh, meshExtent(pizzaSliceMesh), pizzaSliceWords, () => false, PZSL_ZONES), { view: [20, 40] }),
@@ -31263,6 +31371,8 @@ TAGS.raygun = 'ray gun raygun blaster laser gun laser pistol phaser pistol weapo
 TAGS.scanner = 'scanner handheld scanner tricorder communicator device gadget sensor detector reader sci-fi scifi science fiction future';
 TAGS.scoutdrone = 'drone robot drone robot ball floating hovering flying eye probe sentry guard bot droid sci-fi scifi science fiction future surveillance';
 TAGS.scificase = 'case tech case hard case briefcase flight case suitcase container box loot box supply case sci-fi scifi science fiction future';
+TAGS.letter3d = 'letter letters number numbers digit alphabet abc 3d letter 3d text block letter balloon letter foil balloon initial monogram sign word title type typography character symbol question mark exclamation';
+TAGS.icon3d = 'icon icons symbol emoji star heart love arrow check mark tick play button youtube speech bubble chat comment thumbs up like lightning bolt flash 3d icon sign';
 TAGS.runestone = 'rune runes rune stone runestone standing stone menhir monolith megalith waystone waymarker viking norse celtic druid stone circle carved stone ancient fantasy';
 TAGS.cakeslice = 'slice of cake cake slice piece of cake layer cake slice birthday cake slice drip cake chocolate cake cheesecake cheese cake dessert plate fork';
 TAGS.pizzaslice = 'pizza slice slice of pizza new york slice ny slice pepperoni pizza margherita cheese pizza fast food bite';
@@ -31507,6 +31617,8 @@ const CATS = [
   { id: 'scifi', grp: 'story', name: 'Sci-fi', note: 'Props for space stories, games and posters: a flying saucer (landed, hovering or with a light beam), a spaceship (landed or flying), a hovering scout drone, a ray gun or blaster, a handheld scanner, a space helmet, an energy cell, a cargo crate and a tech case.', props: [
     ['ufo', 'Flying saucer', 'live'], ['spaceship', 'Spaceship', 'live'], ['scoutdrone', 'Scout drone', 'live'], ['raygun', 'Ray gun', 'live'], ['scanner', 'Handheld scanner', 'live'],
     ['spacehelmet', 'Space helmet', 'live'], ['energycell', 'Energy cell', 'live'], ['scificrate', 'Cargo crate', 'live'], ['scificase', 'Tech case', 'live']] },
+  { id: 'letters', grp: 'product', name: 'Letters & icons', note: 'Thick 3D letters, numbers and icons for titles, thumbnails and posters: any letter A to Z, 0 to 9, ! and ?, as a block letter or a puffy balloon letter; a star, heart, arrow, check mark, play button, speech bubble, thumbs up or lightning bolt.', props: [
+    ['letter3d', '3D letter or number', 'live'], ['icon3d', '3D icon', 'live']] },
   { id: 'pottery', grp: 'story', name: 'Pottery studio', note: 'A pottery wheel, a kiln, clay pots, a wedging table, a ware rack, a banding wheel and a slab roller.', props: [
     ['potterswheel', 'Pottery wheel', 'live'], ['kiln', 'Kiln', 'live'], ['claypots', 'Clay pots', 'live'], ['wedgingtable', 'Wedging table', 'live'], ['warerack', 'Ware rack', 'live'], ['bandingwheel', 'Banding wheel', 'live'], ['slabroller', 'Slab roller', 'live']] },
   { id: 'bakery', grp: 'story', name: 'Bakery', note: 'A bread rack, a stand mixer, a dough table, a bread oven, flour sacks, a rattan proofing basket and a spiral dough mixer.', props: [
