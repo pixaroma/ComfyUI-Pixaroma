@@ -9213,12 +9213,15 @@ function tapeMesh(P) {
 function stV(x, y, z) { return new THREE.Vector3(x, y, z); }
 // a light stand: returns { g, top } (top = the point where a head or bracket mounts)
 function stStand(H, feet = 0.5) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, hub = Math.min(0.6, H * 0.28), lo = hub - 0.26;
+  // (11-30) the lower collar (the braces' root, 4 cm tall) stays 2 cm up, its foot on the floor: on a stand under 1 m it
+  // sat UNDER the floor, centring then lifted the whole stand and the feet hung in the air (the desk ring light's by
+  // 20 cm, its legs splayed up); stands of 1 m and taller are unchanged to the vertex (max of the two)
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, hub = Math.min(0.6, H * 0.28), lo = Math.max(hub - 0.26, Math.min(0.02, hub * 0.4));
   for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + Math.PI / 2, c = Math.cos(a), s = Math.sin(a), foot = stV(c * feet, 0.012, s * feet);
     add(ppTube(stV(c * 0.02, hub, s * 0.02), foot, 0.008, 0, 'foot', false, false, 10)); const fb = new THREE.SphereGeometry(0.013, 12, 8); fb.translate(foot.x, 0.012, foot.z); add(tagMesh(fb, 'cap'));
     const mid = stV(c * 0.02, hub, s * 0.02).lerp(foot, 0.42); add(ppTube(stV(c * 0.016, lo, s * 0.016), mid, 0.005, 0, 'foot', false, false, 8)); }
   const col = (y0, y1, r) => add(ppTube(stV(0, y0, 0), stV(0, y1, 0), r, 0, 'cap', false, false, 18));
-  const s1 = Math.max(0.02, lo - 0.05), s2 = Math.min(H - 0.5, hub + (H - hub) * 0.45), s3 = Math.min(H - 0.15, s2 + (H - s2) * 0.6);   // s1 >= 2 cm: on a short stand the column end went UNDER the floor and the feet hovered 6.6 mm (the mic boom, balance check 11-27)
+  const s1 = Math.max(0.02, lo - 0.05), s2 = Math.max(Math.min(H - 0.5, hub + (H - hub) * 0.45), hub + 0.03), s3 = Math.min(H - 0.15, s2 + (H - s2) * 0.6);   // s2 >= hub + 3 cm: under 0.72 m, H - 0.5 put a column section and its clamp under the floor (11-30)   // s1 >= 2 cm: on a short stand the column end went UNDER the floor and the feet hovered 6.6 mm (the mic boom, balance check 11-27)
   col(s1, s2 + 0.03, 0.015); col(s2, s3 + 0.03, 0.0125); col(s3, H, 0.01);
   for (const y of [hub, lo, s2, s3]) { const cl = new THREE.CylinderGeometry(0.021, 0.021, 0.04, 20); cl.translate(0, y, 0); add(tagMesh(cl, 'label'));
     if (y === s2 || y === s3) add(ppTube(stV(0.02, y, 0), stV(0.05, y, 0), 0.004, 0, 'label', false, false, 8)); }
