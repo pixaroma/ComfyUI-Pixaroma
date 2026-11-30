@@ -17308,7 +17308,7 @@ function stockingMesh(P) {
 // (an oval section) with a belt and buttons, arms with gold epaulettes, a big head with a nose, eyes, brows, a moustache,
 // a white beard on the lower jaw, curls at the back, a shako with a visor and a plume (soldier) or a crown (king), a
 // sword or a sceptre in one hand. Jaw + beard + lever are ONE piece on a pin through the head: open = the lever lifted
-const NUTC_ZONES = 'Zones colours: red = the coat and the hat, blue = the face and hands, yellow = trousers, belt, collar, buttons, epaulettes, teeth, crown, sword or sceptre, purple = beard, moustache, brows, hair and plume, green = base, boots, eyes and the lever.';
+const NUTC_ZONES = 'Zones colours: red = the coat and the hat, blue = the face and hands, yellow = trousers, belt, collar, buttons, epaulettes, teeth, the hat band and cockade, crown, sword or sceptre, purple = beard, moustache, brows, hair and plume, green = base, boots, eyes, the mouth and the lever.';
 const NUTC_DEF = { kind: 'soldier', mouth: 'closed' };
 const NUTC_PRESETS = [['Nutcracker soldier', {}], ['Nutcracker king', { kind: 'king' }], ['Nutcracker, mouth open', { mouth: 'open' }]];
 const NUTC_TABS = [{ id: 'shape', name: 'Nutcracker', rows: [
@@ -17489,7 +17489,7 @@ function witchMesh(P) {
 // walmart.com): a stone with a round, serpentine, pointed or cross top, rounded edges, a polished face panel with a cross
 // and R.I.P. cut 4 mm deep (the letters are holes in the panel, the stone shows through), on a base; an old one sunk in a
 // grass mound, leaning; a foam Halloween one with big letters
-const GRAVE_ZONES = 'Zones colours: blue = the stone (and the carving), yellow = its face, red = the base, green = the ground.';
+const GRAVE_ZONES = 'Zones colours: blue = the stone (and the carving), yellow = the polished face panel of a granite one, red = the base, green = the ground.';
 const GRAVE_DEF = { kind: 'granite', shape: 'round', carve: 'rip', lean: 0 };
 const GRAVE_PRESETS = [['Headstone', {}], ['Pointed headstone', { shape: 'gothic' }], ['Serpentine headstone', { shape: 'serpentine', carve: 'cross' }], ['Cross gravestone', { shape: 'cross', carve: 'none' }], ['Old leaning headstone', { kind: 'old', lean: 0.12, carve: 'cross' }], ['Halloween tombstone', { kind: 'foam', lean: 0.05 }]];
 const GRAVE_TABS = [{ id: 'shape', name: 'Gravestone', rows: [
@@ -17539,7 +17539,10 @@ function graveMesh(P) {
     for (const isl of islands) sadd(ext(isl, [], pd, 0.0012, z0), kind === 'granite' ? 'label' : 'glass'); }
   // granite: on a base; old / foam: set into a small grassy mound (the stone's foot 2 cm up, inside the mound)
   const lean = clamp(+P.lean || 0, 0, 0.25);
-  if (kind === 'granite') { g.add(tagMesh(sfBox(W + 0.2, 0.15, D + 0.15, 0, 0, 0, 'cap', 0.012).geometry, 'cap')); S.position.y = 0.148; }
+  // leaning back about its bottom centre lifts the front edge by D/2 sin(lean): sink it that much into the base (review
+  // 11-30: a 6 mm slit at lean 0.12, 14.6 mm at 0.25, grave_lean_probe.mjs; the back edge goes at most 19 mm into the
+  // 150 mm base). Old / foam stand in a mound whose own height hides it
+  if (kind === 'granite') { g.add(tagMesh(sfBox(W + 0.2, 0.15, D + 0.15, 0, 0, 0, 'cap', 0.012).geometry, 'cap')); S.position.y = 0.148 - D / 2 * Math.sin(lean); }
   else { const rx = kind === 'foam' ? 0.3 : 0.42, rz = kind === 'foam' ? 0.2 : 0.32, hm = kind === 'foam' ? 0.05 : 0.075, NR = 24, M = 160, rows = [], cols = [];
     const put = (sv, top) => { const pos = new Float32Array(M * 3), col = new Float32Array(M * 3); for (let j = 0; j < M; j++) { const th = 2 * Math.PI * j / M, x = rx * sv * Math.cos(th), z = rz * sv * Math.sin(th), q = 1 - sv * sv;
         const y = top ? hm * Math.pow(Math.max(0, q), 1.2) + q * (0.007 * nz(x * 18, z * 18, 1) + 0.004 * nz(x * 55 + 3, z * 55, 2)) : 0; pos[j * 3] = x; pos[j * 3 + 1] = Math.max(0, y); pos[j * 3 + 2] = z; col[j * 3] = COL.foot.r; col[j * 3 + 1] = COL.foot.g; col[j * 3 + 2] = COL.foot.b; } rows.push(pos); cols.push(col); };
@@ -17673,7 +17676,7 @@ function nbatMesh(P) {
 // the front paws together, a round head with cheeks, two tall thick ears, a tail, a flat base. Plain chocolate shows the
 // moulded eyes and nose; foil-wrapped (gold) is crinkled, with a red ribbon and a bell at the neck; bitten = one ear's
 // tip gone in a bite with tooth marks. One field, meshed once per kind and cached
-const CBUN_ZONES = 'Zones colours: purple = the chocolate, yellow = the gold foil, red = the ribbon, blue = the bell.';
+const CBUN_ZONES = 'Zones colours: purple = the chocolate, yellow = the gold foil, red = the ribbon and the slot in the bell, blue = the bell.';
 const CBUN_DEF = { kind: 'foil', bite: 'no' };
 const CBUN_PRESETS = [['Gold foil chocolate bunny', {}], ['Chocolate bunny', { kind: 'plain' }], ['Bitten chocolate bunny', { kind: 'plain', bite: 'yes' }]];
 const CBUN_TABS = [{ id: 'shape', name: 'Chocolate bunny', rows: [
@@ -17719,7 +17722,7 @@ function cbunMesh(P) {
 // stands and a drying tray, hobbylobby.com / walmart.com; a hen's egg 56 x 43 mm, agris.fao.org): five plastic cups of dye
 // in a gentle arc, an egg in one held by the wire dipper whose handle leans out over the rim, dyed eggs standing on card
 // ring stands in front (striped, dotted, zig-zag, plain), dye tablets and the crayon
-const EGGD_ZONES = 'Zones colours: blue = the cups, purple = the dye, red / yellow / green = the eggs, yellow = the stands and the crayon, green = the wire dipper.';
+const EGGD_ZONES = 'Zones colours: blue = the cups and the egg stands, purple = the dye, red = the dye tablets, yellow = the crayon, green = the wire dipper; each egg is one colour of its own (red, yellow, green or purple).';
 const EGGD_DEF = { show: 'kit' };
 const EGGD_PRESETS = [['Egg dyeing set', {}], ['Dye cups and dipper', { show: 'cups' }], ['Dyed eggs on stands', { show: 'eggs' }]];
 const EGGD_TABS = [{ id: 'shape', name: 'Egg dyeing', rows: [{ k: 'show', l: 'Show', type: 'choice', opts: [['kit', 'Cups, dipper and dyed eggs'], ['cups', 'Cups and the dipper'], ['eggs', 'Dyed eggs on stands']] }] }];
@@ -17742,7 +17745,6 @@ function eggdMesh(P) {
     const zc = new Float32Array(e.geometry.attributes.color.count * 3).fill(0), cz = COL[zone]; for (let i = 0; i < zc.length; i += 3) { zc[i] = cz.r; zc[i + 1] = cz.g; zc[i + 2] = cz.b; } e.geometry.setAttribute('color', new THREE.BufferAttribute(zc, 3));
     e.position.set(x, yr - hc, z); return add(e); };
   if (show !== 'eggs') {
-    const zones = ['cap', 'liquid', 'glass', 'label', 'foot'];
     cupX.forEach((x, k) => { const z = cupZ(x);
       add(tagMesh(fdLathe([[0, 0], [0.031, 0], [0.0325, 0.002], [0.04, 0.074], [0.0408, 0.0755], [0.0402, 0.0768], [0.0388, 0.0765], [0.0385, 0.074], [0.0312, 0.0028], [0, 0.0028]], 64).translate(x, 0, z), 'glass'));
       const lv = k === 1 ? 0.04 : 0.048; add(tagMesh(fdLathe([[0, 0.0027], [rIn(0.0028) - 0.0003, 0.0027], [rIn(lv) - 0.0003, lv], [0, lv]], 48).translate(x, 0, z), 'liquid')); });
@@ -17752,7 +17754,7 @@ function eggdMesh(P) {
       add(gaTube(ring, () => 0.0012, 8, COL.foot, 96));
       add(gaTube([V(x + 0.0175, 0.0085, z), V(x + 0.028, 0.03, z + 0.004), V(x + 0.036, 0.072, z + 0.008), V(x + 0.05, 0.1, z + 0.012), V(x + 0.075, 0.135, z + 0.016)], t => 0.0012, 8, COL.foot, 60)); } }
   if (show !== 'cups') { const front = show === 'eggs' ? [[-0.075, 0, 1, 'cap'], [-0.025, 0.012, 2, 'label'], [0.025, -0.006, 3, 'foot'], [0.075, 0.008, 0, 'liquid']] : [[-0.1, 0.07, 1, 'label'], [-0.04, 0.078, 2, 'foot'], [0.02, 0.072, 3, 'liquid']];
-    for (const [x, z, deco, zone] of front) { add(tagMesh(fdLathe([[0.0145, 0], [0.0175, 0], [0.0175, 0.0035], [0.0165, 0.013], [0.0158, 0.013], [0.0145, 0.0045], [0.0145, 0]], 48).translate(x, 0, z), 'label')); eggOn(deco, x, z, 0.013, 0.0158, zone); }
+    for (const [x, z, deco, zone] of front) { add(tagMesh(fdLathe([[0.0145, 0], [0.0175, 0], [0.0175, 0.0035], [0.0165, 0.013], [0.0158, 0.013], [0.0145, 0.0045], [0.0145, 0]], 48).translate(x, 0, z), 'glass')); eggOn(deco, x, z, 0.013, 0.0158, zone); }
     if (show === 'kit') { for (const [x, z] of [[0.08, 0.085], [0.105, 0.07], [0.098, 0.098]]) add(tagMesh(fdLathe([[0, 0], [0.0075, 0], [0.008, 0.001], [0.008, 0.0038], [0.0075, 0.0045], [0, 0.0045]], 32).translate(x, 0, z), 'cap'));
       const cr = fdLathe([[0, 0], [0.0042, 0.006], [0.0042, 0.07], [0, 0.07]], 20); cr.rotateZ(-Math.PI / 2); cr.rotateY(0.5); cr.translate(0.14, 0.0042, 0.075); add(tagMesh(cr, 'label')); } }
   return centreGroup(new THREE.Group().add(g));
@@ -31219,7 +31221,7 @@ const CATS = [
     ['balloons', 'Balloons', 'live'], ['partyhat', 'Party hat', 'live'], ['bunting', 'Bunting', 'live'], ['present', 'Present', 'live'], ['confetti', 'Confetti cannon', 'live'], ['pinata', 'Star pinata', 'live'], ['discoball', 'Disco ball', 'live'], ['partypopper', 'Party popper', 'live']] },
   { id: 'piano', grp: 'story', name: 'Piano & strings', note: 'Upright and grand piano with 88 true keys, piano bench, violin / viola / cello with a bow, harp, music stand, metronome, banjo.', props: [
     ['piano', 'Piano', 'live'], ['pianobench', 'Piano bench', 'live'], ['violin', 'Violin', 'live'], ['harp', 'Harp', 'live'], ['musicstand', 'Music stand', 'live'], ['metronome', 'Metronome', 'live'], ['banjo', 'Banjo', 'live']] },
-  { id: 'holiday', grp: 'story', name: 'Holidays', note: 'Christmas tree, snowman, pumpkin, wreath and Easter basket at real sizes.', props: [
+  { id: 'holiday', grp: 'story', name: 'Holidays', note: 'Christmas (tree, snowman, wreath, candy cane, baubles, gingerbread house, stocking, nutcracker, Santa hat), Halloween (pumpkin, skull, witch hat, gravestone, sheet ghost, bat) and Easter (basket, chocolate bunny, egg dyeing set) at real sizes.', props: [
     ['xmastree', 'Christmas tree', 'live'], ['snowman', 'Snowman', 'live'], ['pumpkin', 'Pumpkin', 'live'], ['skull', 'Skull', 'live'], ['wreath', 'Wreath', 'live'], ['easter', 'Easter basket', 'live'], ['candycane', 'Candy cane', 'live'], ['baubles', 'Baubles', 'live'], ['gingerbread', 'Gingerbread house', 'live'],
     ['stocking', 'Christmas stocking', 'live'], ['nutcracker', 'Nutcracker', 'live'], ['santahat', 'Santa hat', 'live'],
     ['witchhat', 'Witch hat', 'live'], ['gravestone', 'Gravestone', 'live'], ['ghost', 'Sheet ghost', 'live'], ['nightbat', 'Bat', 'live'],
