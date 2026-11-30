@@ -31069,7 +31069,7 @@ function mdvLay(g) {
   const w = new THREE.Group().add(g); w.rotation.z = -best; return w; }
 // ---- KNIGHT'S HELMET: a great helm (flat top, eye slits, breaths, a cross of straps), a bascinet with a pointed
 // "pig-face" visor, or an Italian barbute (a T opening). Hollow 7.5 mm steel shells, open underneath; ~30 cm tall.
-const MDV_HELM_ZONES = 'Zones colours: blue = the steel helmet, yellow = the brass bosses and the straps on it, green = the wooden stand.';
+const MDV_HELM_ZONES = 'Zones colours: blue = the steel helmet with its bosses and straps, green = the wooden stand.';
 const KHELM_DEF = { kind: 'great', stand: 'none', size: 1 };
 const KHELM_PRESETS = [['Great helm', {}], ['Bascinet with visor', { kind: 'bascinet' }], ['Barbute', { kind: 'barbute' }], ['Great helm on a stand', { stand: 'stand' }], ['Bascinet on a stand', { kind: 'bascinet', stand: 'stand' }]];
 const KHELM_TABS = [{ id: 'shape', name: 'Helmet', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['great', 'Great helm'], ['bascinet', 'Bascinet with visor'], ['barbute', 'Barbute']] },
@@ -31349,7 +31349,13 @@ const WRACK_ZONES = 'Zones colours: green = the wooden rack, yellow = the weapon
 const WRACK_DEF = { fill: 'mixed', n: 6, size: 1 };
 const WRACK_PRESETS = [['Weapon rack', {}], ['Spear rack', { fill: 'spears' }], ['Sword rack', { fill: 'swords', n: 7 }], ['Small weapon rack', { n: 4 }]];
 const WRACK_TABS = [{ id: 'shape', name: 'Rack', rows: [{ k: 'fill', l: 'Weapons', type: 'choice', opts: [['mixed', 'Mixed'], ['spears', 'Spears and halberds'], ['swords', 'Swords']] }, srow('n', 'How many', 3, 8, 1, { int: true }), srow('size', 'Size', 0.5, 1.3, 0.01)] }];
-const wrackWords = P => `A medieval wooden weapon rack on two A-frame legs, ${Math.round(P.n)} ${({ mixed: 'weapons standing in it: spears, a halberd, a glaive, swords and an axe', spears: 'spears and halberds standing in it', swords: 'swords standing in it, hilts up' })[P.fill] || 'weapons standing in it'}.`;
+// the weapons named are the ones drawn: the same sequence as wrackMesh, counted
+const wrackWords = P => { const n = clamp(Math.round(P.n), 3, 8), seq = P.fill === 'swords' ? ['sword'] : P.fill === 'spears' ? ['spear', 'halberd', 'spear', 'glaive'] : ['spear', 'halberd', 'sword', 'axe', 'glaive', 'sword', 'spear', 'halberd'], cnt = {};
+  for (let i = 0; i < n; i++) { const k = seq[i % seq.length]; cnt[k] = (cnt[k] || 0) + 1; }
+  const nm = { spear: ['a spear', 'spears'], halberd: ['a halberd', 'halberds'], sword: ['a sword', 'swords'], axe: ['an axe', 'axes'], glaive: ['a glaive', 'glaives'] }, num = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+  const parts = Object.keys(cnt).map((k) => (cnt[k] > 1 ? `${num[cnt[k]]} ${nm[k][1]}` : nm[k][0]));
+  if (P.fill === 'swords') return `A medieval wooden weapon rack on two A-frame legs with ${num[n]} swords standing in it, hilts up.`;
+  return `A medieval wooden weapon rack on two A-frame legs with ${num[n]} weapons standing in it: ${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}.`; };
 function mdvSword(L = 0.95) {   // upright, the point on the floor (y = 0), the hilt up
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, bl = L * 0.76;
   add(mdvTaper(mdvEx([[-0.022, bl], [0.022, bl], [0.02, bl * 0.3], [0.006, 0.01], [0, 0], [-0.006, 0.01], [-0.02, bl * 0.3]], 0.007, 'cap', 0.0008), (x) => 1 - 0.7 * clamp(Math.abs(x) / 0.022, 0, 1)));
@@ -31409,7 +31415,7 @@ function mdvParapet(add, ro, ri, y0, y1, Rw, seed) {
       b.translate(0, y0 - o - h / 2 + 0.01, 0).rotateY(Math.PI / 2 - a); b.translate((Rw - 0.03 + d / 2) * Math.cos(a), 0, (Rw - 0.03 + d / 2) * Math.sin(a)); add(tagMesh(b, 'foot')); } } } }
 // ---- CASTLE TOWER: a round stone tower with a sloped foot, arrow slits, a door with an arch, a corbelled parapet with
 // battlements, and a flat top or a pointed slate roof
-const CTOW_ZONES = 'Zones colours: blue = the stone walls, green = the battlements and corbels, red = the roof, yellow = the wooden door.';
+const CTOW_ZONES = 'Zones colours: blue = the stone walls, green = the battlements and corbels, red = the pointed roof and the iron straps on the door, yellow = the wooden door.';
 const CTOW_DEF = { h: 14, d: 6, roof: 'flat', slits: 4, size: 1 };
 const CTOW_PRESETS = [['Castle tower', {}], ['Tower with a pointed roof', { roof: 'cone', h: 16 }], ['Short watchtower', { h: 8, d: 5, slits: 2 }], ['Tall round keep', { h: 22, d: 9, slits: 6 }]];
 const CTOW_TABS = [{ id: 'shape', name: 'Tower', rows: [{ k: 'roof', l: 'Top', type: 'choice', opts: [['flat', 'Flat with battlements'], ['cone', 'Pointed roof']] },
@@ -31451,8 +31457,9 @@ function gateMesh(P) {
     add(tagMesh(new THREE.ExtrudeGeometry(ar, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2, curveSegments: 20 }).translate(0, ay, z > 0 ? z - 0.08 : z - 0.08), 'foot'));
     const n = 5; for (let i = 0; i < n; i++) { const x = -W / 2 + 0.36 + (W - 0.72) * i / (n - 1); add(tagMesh(new THREE.BoxGeometry(0.72, 0.9, 0.55, 3, 4, 2).translate(x, HB + 0.43, z - Math.sign(z) * 0.3), 'foot')); } }
   // the portcullis: its spike tips 21 cm under its lowest bar (down = tips on the ground)
-  const pz = D / 2 - 0.7, drop = { up: ay + aw / 2 - 0.3, half: 2.0, down: 0.21 }[P.port] ?? 2.0, ph = ay + aw / 2 - 0.1;
-  for (let i = 0; i < 9; i++) { const x = -aw / 2 + 0.08 + (aw - 0.16) * i / 8, y0 = Math.max(drop, 0.02);
+  // raised, the bars stay inside the block (they ran 1 m out of the roof when the gate was up)
+  const pz = D / 2 - 0.7, drop = { up: ay + aw / 2 - 0.3, half: 2.0, down: 0.21 }[P.port] ?? 2.0, y0 = Math.max(drop, 0.02), ph = Math.min(ay + aw / 2 - 0.1, HB - 0.15 - y0);
+  for (let i = 0; i < 9; i++) { const x = -aw / 2 + 0.08 + (aw - 0.16) * i / 8;
     add(tagMesh(new THREE.BoxGeometry(0.09, ph, 0.09, 1, Math.ceil(ph / 0.3), 1).translate(x, y0 + ph / 2, pz), 'cap'));
     add(tagMesh(new THREE.ConeGeometry(0.06, 0.22, 4).rotateX(Math.PI).translate(x, y0 - 0.1, pz), 'cap')); }
   for (let j = 0; j < 7; j++) { const y = Math.max(drop, 0.02) + 0.3 + j * 0.55; if (y > ay + aw / 2) break; add(tagMesh(new THREE.BoxGeometry(aw - 0.02, 0.08, 0.06, 16, 1, 1).translate(0, y, pz + 0.075), 'cap')); }
@@ -31646,7 +31653,7 @@ function quillMesh(P) {
   g.scale.setScalar(clamp(+P.size || 1, 0.6, 1.6)); return centreGroup(new THREE.Group().add(g)); }
 // ---- TORCH: a cloth-wrapped wooden torch in an iron floor stand, a torch in an iron wall sconce on a piece of stone
 // wall, or a bamboo tiki torch in a sand mound; with or without a flame
-const TORCH_ZONES = 'Zones colours: yellow = the flame, blue = the wood or bamboo, red = the iron parts, green = the stone wall or the sand, purple = the cloth wrapping.';
+const TORCH_ZONES = 'Zones colours: yellow = the flame, blue = the wood or bamboo, red = the iron parts and the tiki torch\'s fuel can, green = the stone wall or the sand, purple = the cloth wrapping or the wick.';
 const TORCH_DEF = { kind: 'hand', flame: 'on', size: 1 };
 const TORCH_PRESETS = [['Torch on a stand', {}], ['Wall torch', { kind: 'wall' }], ['Tiki torch', { kind: 'tiki' }], ['Unlit torch', { flame: 'off' }]];
 const TORCH_TABS = [{ id: 'shape', name: 'Torch', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['hand', 'Torch in a floor stand'], ['wall', 'Wall torch'], ['tiki', 'Tiki torch']] },
@@ -32004,7 +32011,8 @@ function kavaMesh(P) {
   for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + 0.26; add(chBar(mdvV(0.16 * Math.cos(a), 0, 0.16 * Math.sin(a)), mdvV(0.15 * Math.cos(a), 0.085, 0.15 * Math.sin(a)), 0.032, 0.042, 14, 'glass', true)); }
   add(tagMesh(fdLathe([[0, 0.0955], [0.17, 0.1005], [0.2495, 0.1305], [0.2769, 0.19], [0, 0.19]], 72), 'liquid'));
   add(tagMesh(new THREE.TorusGeometry(0.022, 0.009, 8, 20).translate(0.31, 0.17, 0), 'glass'));
-  add(gaTube([mdvV(0.318, 0.151, 0), mdvV(0.345, 0.09, 0.02), mdvV(0.37, 0.03, 0.05), mdvV(0.4, 0.0075, 0.1), mdvV(0.44, 0.0075, 0.17), mdvV(0.47, 0.0075, 0.24)], () => 0.0075, 8, COL.label, 70));
+  { const cd = add(gaTube([mdvV(0.318, 0.151, 0), mdvV(0.345, 0.09, 0.02), mdvV(0.37, 0.03, 0.05), mdvV(0.4, 0.0075, 0.1), mdvV(0.44, 0.0075, 0.17), mdvV(0.47, 0.0075, 0.24)], () => 0.0075, 8, COL.label, 70));
+    cd.geometry.computeBoundingBox(); const lo = cd.geometry.boundingBox.min.y; if (lo < 0) cd.geometry.translate(0, -lo, 0); }   // the cord's curve dipped 2 mm under the floor
   add(tagMesh(new THREE.SphereGeometry(1, 20, 12).scale(0.028, 0.015, 0.018).translate(0.478, 0.015, 0.252), 'label'));   // tied on: the cord's end inside it
   if (P.cup === 'yes') add(tagMesh(fdLathe([[0, 0.16], [0.03, 0.163], [0.05, 0.175], [0.058, 0.198], [0.052, 0.199], [0.045, 0.18], [0, 0.17]], 32).translate(-0.08, 0, 0.05), 'cap'));
   g.scale.setScalar(clamp(+P.size || 1, 0.4, 1.6)); return centreGroup(new THREE.Group().add(g)); }
@@ -32297,7 +32305,7 @@ function codxMesh(P) {
     add(tagMesh(roundBoxGeo(W + 0.006, 0.008, H + 0.006, 0.002).translate(0, 0.008 + n * 0.003, 0), 'foot'));
     for (const z of [-0.03, 0.04]) add(tagMesh(roundBoxGeo(0.07, 0.0012, 0.004, 0.0004).translate(0, 0.016 + n * 0.003, z), 'cap')); }
   else { let p = mdvV(0, 0, 0); const ang = 0.6;
-    for (let k = 0; k < n; k++) { const ph = k % 2 ? -ang : ang, dir = mdvV(Math.cos(ph), 0, Math.sin(ph)), cover = k === 0 || k === n - 1, th = cover ? 0.008 : 0.0025, pg = new THREE.Group();
+    for (let k = 0; k < n + 2; k++) { const ph = k % 2 ? -ang : ang, dir = mdvV(Math.cos(ph), 0, Math.sin(ph)), cover = k === 0 || k === n + 1, th = cover ? 0.008 : 0.0025, pg = new THREE.Group();
       pg.add(tagMesh(roundBoxGeo(W, H, th, cover ? 0.002 : 0.0008), cover ? 'foot' : 'glass'));
       if (!cover) for (const s of [-1, 1]) { const zf = s * (th / 2 + 0.0005); for (const y of [H / 3, 2 * H / 3]) pg.add(tagMesh(roundBoxGeo(W - 0.02, 0.0025, 0.0012, 0.0004).translate(0, y, zf), 'cap'));
         for (const [x, y] of [[-0.03, 0.03], [0.025, 0.1], [-0.02, 0.165]]) pg.add(tagMesh(roundBoxGeo(0.02, 0.02, 0.0012, 0.0005).translate(x, y, zf), 'cap')); }
@@ -32496,7 +32504,7 @@ function hookMesh(P) {
   for (const [x, z] of [[0.012, 0.0], [-0.01, 0.012], [-0.006, -0.014]]) add(tagMesh(roundBoxGeo(0.02, 0.016, 0.02, 0.004).translate(x, 0.583, z), 'cap'));
   add(chBar(mdvV(0, 0.31, 0), mdvV(0.05, 0.3, 0), 0.008, 0.008, 12, 'glass', false));
   const hp = [mdvV(0.048, 0.3, 0), mdvV(0.12, 0.32, 0.02), mdvV(0.2, 0.25, 0.05), mdvV(0.25, 0.1, 0.1), mdvV(0.28, 0.0135, 0.16), mdvV(0.32, 0.0135, 0.25), mdvV(0.33, 0.0135, 0.33)];
-  add(gaTube(hp, () => 0.012, 12, COL.label, 120));
+  { const hs = add(gaTube(hp, () => 0.012, 12, COL.label, 120)); hs.geometry.computeBoundingBox(); const lo = hs.geometry.boundingBox.min.y; if (lo < 0) hs.geometry.translate(0, -lo, 0); }   // the curve overshoots under the floor where it lands: lift it back (else the whole hookah floated 4 mm)
   add(chBar(mdvV(0.33, 0.0135, 0.325), mdvV(0.335, 0.0135, 0.42), 0.009, 0.006, 12, 'label', false));
   g.scale.setScalar(clamp(+P.size || 1, 0.4, 1.5)); return centreGroup(new THREE.Group().add(g)); }
 /* ===== END WORLD 1 ===== */
@@ -32705,11 +32713,11 @@ function sphxF(x, y, z) {
   b = sdMax(b, -Math.min(sdEll(x, Y, az, hx + 0.046, hy + 0.012, 0.018, 0.009, 0.0045, 0.011), sdEll(x, Y, z, hx + 0.05, hy - 0.035, 0, 0.0055, 0.003, 0.016)), 0.004);
   b = sdMin(b, sdCap(x, Y, z, [-0.4, 0.04, 0.1], [-0.15, 0.015, 0.13], 0.014), 0.02);
   return Math.max(sdMin(f, b, 0.01), -y); }
-const SPHX_ZONES = 'Zones colours: blue = the sphinx, green = the plinth.';
+const SPHX_ZONES = 'Zones colours: blue = the sphinx and its plinth.';
 const SPHX_DEF = { size: 0.03 };
 const SPHX_PRESETS = [['Sphinx statue', {}], ['Great Sphinx of Giza', { size: 1 }], ['Sphinx figurine', { size: 0.004 }]];
 const SPHX_TABS = [{ id: 'shape', name: 'Sphinx', rows: [srow('size', 'Size', 0.003, 1, 0.001)] }];
-const sphxWords = P => `${P.size > 0.5 ? 'The Great Sphinx of Giza' : 'An Egyptian sphinx statue'} about ${myLen(73 * P.size)} long: a lion's body lying down with its front paws stretched out, a human head wearing a striped nemes headdress with its flaps falling on the chest, on a stone plinth.`;
+const sphxWords = P => `${P.size > 0.5 ? 'The Great Sphinx of Giza' : 'An Egyptian sphinx statue'} about ${myLen(73 * P.size)} long: a lion's body lying down with its front paws stretched out, a human head wearing a nemes headdress with its flaps falling on the chest, on a stone plinth.`;
 function sphxMesh(P) { const g = new THREE.Group(); g.add(tagMesh(mdvSd('sphinx', sphxF, [-0.56, -0.004, -0.22], [0.6, 0.39, 0.22], 0.007), 'glass'));
   g.scale.setScalar(66.4 * clamp(+P.size || 0.03, 0.003, 1)); return centreGroup(new THREE.Group().add(g)); }
 /* ===== END ANCIENT 1 ===== */
