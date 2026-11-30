@@ -5688,18 +5688,26 @@ const SCRB_ZONES = 'Zones colours: green = the oval base, red = the wing cases, 
 const SCRB_DEF = { sun: 'no', L: 0.12 };
 const SCRB_PRESETS = [['Scarab on an oval base', {}], ['Scarab amulet', { L: 0.04 }], ['Scarab pushing the sun (Khepri)', { sun: 'yes', L: 0.3 }]];
 const SCRB_TABS = [{ id: 'shape', name: 'Scarab', rows: [{ k: 'sun', l: 'Sun disc', type: 'choice', opts: [['no', 'No'], ['yes', 'Pushing the sun']] }, srow('L', 'Length (m)', 0.02, 1, 0.01, { nice: [0.04, 0.3] })] }];
-const scarabWords = P => `An ancient Egyptian scarab beetle carved in stone on an oval base${P.sun === 'yes' ? ', pushing a round sun disc in front of it' : ''}, about ${Math.round(P.L * 100)} cm long.`;
+const scarabWords = P => `An ancient Egyptian scarab beetle carved in stone on an oval base${P.sun === 'yes' ? ', pushing a round sun ball with its front legs' : ''}, about ${Math.round(P.L * 100)} cm long.`;
 function scarabMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), dome = (rx, ry, rz, x, y, z, zone) => add(tagMesh(new THREE.SphereGeometry(1, 64, 28, 0, Math.PI * 2, 0, Math.PI / 2).scale(rx, ry, rz).translate(x, y, z), zone));   // 64 x 28: 32 x 16 showed facets (the user)
-  add(tagMesh(new THREE.CylinderGeometry(1, 1, 0.08, 48).scale(0.42, 1, 0.55).translate(0, 0.04, 0), 'foot'));
+  // (11-30, the user: "the scarab's feet are disconnected and its sun looks strange": the legs were stubs lying flat on
+  // the base with cut ends, the seam ran off the back of the shell, the sun was a coin on its edge. Now each leg comes
+  // out of the body, rises to a knee and comes down to a round foot ON a base big enough for it; the sun is a ball the
+  // beetle pushes with its front legs, on a base that reaches under it)
+  const sun = P.sun === 'yes', R = 0.16, sz = 0.66;
+  add(tagMesh(new THREE.CylinderGeometry(1, 1, 0.08, 64).scale(0.52, 1, sun ? 0.84 : 0.64).translate(0, 0.04, sun ? 0.16 : 0), 'foot'));
   // ONE low dome for both wing cases with a seam down the middle (two domes read as two eggs, 11-30 look), the wide
-  // shield in front of it, the flat head, short legs tucked against the body
+  // shield in front of it, the flat head
   dome(0.32, 0.17, 0.3, 0, 0.08, -0.13, 'cap');
-  add(gaTube(Array.from({ length: 9 }, (_, i) => { const z = -0.42 + 0.56 * i / 8, u = (z + 0.13) / 0.3; return V(0, 0.08 + 0.17 * Math.sqrt(Math.max(0, 1 - u * u)) - 0.002, z); }), () => 0.007, 8, COL.label, 40));
+  add(gaTube(Array.from({ length: 21 }, (_, i) => { const u = -0.86 + 1.72 * i / 20; return V(0, 0.08 + 0.17 * Math.sqrt(1 - u * u) - 0.003, -0.13 + 0.3 * u); }), () => 0.005, 8, COL.label, 60));
   dome(0.29, 0.14, 0.15, 0, 0.08, 0.16, 'label'); dome(0.18, 0.07, 0.11, 0, 0.08, 0.32, 'label');
-  for (const s of [-1, 1]) for (const [a, b, c] of [[[0.25, 0.12, -0.2], [0.34, 0.1, -0.28], [0.35, 0.082, -0.36]], [[0.27, 0.11, 0.04], [0.36, 0.1, 0.02], [0.38, 0.082, -0.05]], [[0.2, 0.11, 0.22], [0.3, 0.1, 0.3], [0.29, 0.082, 0.4]]])
-    add(gaTube([V(s * a[0], a[1], a[2]), V(s * b[0], b[1], b[2]), V(s * c[0], c[1], c[2])], () => 0.022, 14, COL.glass, 28));
-  if (P.sun === 'yes') add(tagMesh(new THREE.CylinderGeometry(0.17, 0.17, 0.045, 40).rotateX(Math.PI / 2).translate(0, 0.08 + 0.17, 0.5), 'liquid'));
+  const legs = [[[0.2, 0.1, -0.18], [0.36, 0.17, -0.25], [0.38, 0.098, -0.38]], [[0.2, 0.1, 0.02], [0.38, 0.17, 0.04], [0.42, 0.098, -0.04]],
+    // with the sun the front feet press on the back of the ball (a point on its surface, the foot sunk 1 cm in)
+    sun ? [[0.14, 0.1, 0.26], [0.25, 0.2, 0.4], [0.093, 0.2825, 0.54]] : [[0.16, 0.1, 0.24], [0.3, 0.17, 0.32], [0.36, 0.098, 0.44]]];
+  for (const s of [-1, 1]) for (const [a, b, c] of legs) { const pts = [V(s * a[0], a[1], a[2]), V(s * b[0], b[1], b[2]), V(s * c[0], c[1], c[2])];
+    add(gaTube(pts, t => 0.03 - 0.012 * t, 14, COL.glass, 32)); add(tagMesh(new THREE.SphereGeometry(0.019, 16, 12).translate(pts[2].x, pts[2].y, pts[2].z), 'glass')); }
+  if (sun) add(tagMesh(new THREE.SphereGeometry(R, 48, 32).translate(0, 0.08 + R, sz), 'liquid'));
   g.scale.setScalar(clamp(+P.L || 0.12, 0.02, 1));
   return centreGroup(new THREE.Group().add(g));
 }
