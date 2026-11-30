@@ -5499,6 +5499,107 @@ function pirFlagMesh(P) {
   g.scale.setScalar(clamp(+P.size || 1, 0.2, 1.5));
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= WILD WEST (11-30) ======================= */
+const wwS = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const wwSmax = (a, b, k) => { const h = clamp(0.5 + 0.5 * (a - b) / k, 0, 1); return b * (1 - h) + a * h + k * h * (1 - h); };
+const wwEll = (x, z, a, b) => (Math.hypot(x / a, z / b) - 1) * Math.min(a, b);
+// COWBOY HAT (a felt hat at real size: an oval crown 13 cm tall with a cattleman crease along the top and two pinches at
+// the front, or a plain round top; a 10 cm brim curled up at the sides and dipping at the front and back; a hat band)
+const CWH_ZONES = 'Zones colours: red = the crown and the brim, yellow = the hat band.';
+const CWH_DEF = { crease: 'cattleman', band: 'yes' };
+const CWH_PRESETS = [['Cowboy hat', {}], ['Cowboy hat, round top', { crease: 'none' }], ['Cowboy hat, no band', { band: 'no' }]];
+const CWH_TABS = [{ id: 'shape', name: 'Hat', rows: [{ k: 'crease', l: 'Crown', type: 'choice', opts: [['cattleman', 'Crease and pinches'], ['none', 'Round top']] }, { k: 'band', l: 'Hat band', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const cowboyHatWords = P => `A cowboy hat: an oval felt crown ${P.crease === 'none' ? 'with a round top' : 'with a long crease along the top and two pinches at the front'}, a wide brim curled up at the sides${P.band === 'yes' ? ', a band round the crown' : ''}.`;
+const cwhAB = y => [0.084 - 0.012 * y / 0.13, 0.098 - 0.012 * y / 0.13];
+const CWH_GEO = {};
+function cowboyHatMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, cr = P.crease === 'none' ? 'none' : 'cattleman';
+  if (!CWH_GEO.brim) CWH_GEO.brim = sdNets((x, y, z) => { const ax = Math.abs(x), t = Math.max(0, (ax - 0.085) / 0.095), yb = 0.003 + 0.055 * t * t - 0.012 * Math.max(0, z / 0.19) ** 2 - 0.008 * Math.max(0, -z / 0.19) ** 2;
+    const dx = 0.11 * t / 0.095, dz = -0.024 * Math.max(0, z / 0.19) / 0.19 + 0.016 * Math.max(0, -z / 0.19) / 0.19;
+    return Math.max(Math.abs(y - yb) / Math.sqrt(1 + dx * dx + dz * dz) - 0.0035, wwEll(x, z, 0.185, 0.2), -wwEll(x, z, 0.07, 0.085)); }, [-0.2, -0.02, -0.215], [0.2, 0.075, 0.215], 0.0025);
+  // the bound edge: a cord round the brim (the cut edge of a thin curled sheet comes out ragged in surface nets)
+  if (!CWH_GEO.edge) { const pts = []; for (let k = 0; k <= 120; k++) { const f = 2 * Math.PI * k / 120, x = 0.1835 * Math.cos(f), z = 0.1985 * Math.sin(f), t = Math.max(0, (Math.abs(x) - 0.085) / 0.095);
+    pts.push(new THREE.Vector3(x, 0.003 + 0.055 * t * t - 0.012 * Math.max(0, z / 0.19) ** 2 - 0.008 * Math.max(0, -z / 0.19) ** 2, z)); }
+    CWH_GEO.edge = gaTube(pts, () => 0.0045, 8, COL.cap, 480).geometry; }
+  add(tagMesh(CWH_GEO.edge.clone(), 'cap'));
+  if (!CWH_GEO[cr]) CWH_GEO[cr] = sdNets((x, y, z) => { let [a, b] = cwhAB(y);
+    if (cr === 'cattleman') a -= 0.022 * wwS(0.01, 0.09, z) * wwS(0.05, 0.12, y);
+    const top = cr === 'cattleman' ? 0.13 - 0.028 * Math.exp(-((x / 0.03) ** 2)) * (0.6 + 0.4 * wwS(-0.1, 0.05, z)) : 0.125;
+    return wwSmax(wwSmax(wwEll(x, z, a, b), y - top, cr === 'cattleman' ? 0.02 : 0.045), -y, 0.002); }, [-0.095, -0.005, -0.11], [0.095, 0.135, 0.11], 0.003);
+  if (P.band === 'yes' && !CWH_GEO.band) CWH_GEO.band = sdNets((x, y, z) => { const [a, b] = cwhAB(y); return Math.max(wwEll(x, z, a, b) - 0.0035, Math.abs(y - 0.022) - 0.012); }, [-0.095, 0.006, -0.11], [0.095, 0.038, 0.11], 0.0025);
+  add(tagMesh(CWH_GEO.brim.clone(), 'cap')); add(tagMesh(CWH_GEO[cr].clone(), 'cap'));
+  if (P.band === 'yes') add(tagMesh(CWH_GEO.band.clone(), 'label'));
+  return centreGroup(new THREE.Group().add(g));
+}
+// HORSESHOE (an iron shoe 12.5 cm long and 1 cm thick with eight nail holes, lying flat; one or a pair)
+const HRS_ZONES = 'Zones colours: blue = the horseshoe.';
+const HRS_DEF = { count: 'one' };
+const HRS_PRESETS = [['Horseshoe', {}], ['Pair of horseshoes', { count: 'two' }]];
+const HRS_TABS = [{ id: 'shape', name: 'Horseshoe', rows: [{ k: 'count', l: 'How many', type: 'choice', opts: [['one', 'One'], ['two', 'A pair']] }] }];
+const horseshoeWords = P => `${P.count === 'two' ? 'Two iron horseshoes' : 'An iron horseshoe'} lying flat, a U shape about 12 cm long with eight nail holes.`;
+// (11-30 look: a near-circle with a narrow gap and the last holes cutting notches into the heel ends; now a taller U with
+// the heels wide apart, the holes kept clear of the ends)
+const hrsShape = (x, y) => { const ring = Math.abs(Math.hypot(x, y * 0.85) - 0.41) - 0.09, cut = Math.max(Math.abs(x) - 0.27, -0.1 - y);
+  // the nail holes: slots along the ring (u along it, v across it)
+  let d = Math.max(ring, -cut); for (const s of [-1, 1]) for (const a of [28, 52, 76, 98]) { const t = a * Math.PI / 180, dx = x - s * 0.41 * Math.sin(t), dy = y - 0.41 * Math.cos(t) / 0.85;
+    d = Math.max(d, -ltSdRR(dx * s * Math.cos(t) - dy * Math.sin(t), dx * s * Math.sin(t) + dy * Math.cos(t), 0, 0, 0.032, 0.018, 0.008)); } return d; };
+function horseshoeMesh(P) {
+  const g = new THREE.Group(), one = () => tagMesh(ltSolid('HS', hrsShape, [-0.52, -0.55, 0.52, 0.52], 'block', 0, 0.08, 0.02).clone().scale(0.125, 0.125, 0.125).rotateX(-Math.PI / 2), 'glass');
+  g.add(one()); if (P.count === 'two') { const m = one(); m.geometry.rotateY(Math.PI + 0.4).translate(0.165, 0, 0.02); g.add(m); }   // side by side, toe to heel, not overlapping
+  return centreGroup(new THREE.Group().add(g));
+}
+// SALOON SWING DOORS (batwing doors: a 2.4 m post-and-header frame on two feet, two louvered half doors 1.15 m tall hung
+// 42 cm above the floor, the top edge curving up to the hinges; closed or swinging open)
+const SALD_ZONES = 'Zones colours: green = the frame, red = the door leaves, yellow = the louvres, blue = the hinges.';
+const SALD_DEF = { open: 'closed' };
+const SALD_PRESETS = [['Saloon doors', {}], ['Saloon doors swinging open', { open: 'swing' }]];
+const SALD_TABS = [{ id: 'shape', name: 'Doors', rows: [{ k: 'open', l: 'Doors', type: 'choice', opts: [['closed', 'Closed'], ['swing', 'Swinging open']] }] }];
+const saloonWords = P => `Wild West saloon swing doors: two louvered wooden half doors (batwing doors) with curved tops in a tall wooden frame, ${P.open === 'swing' ? 'swinging open' : 'closed'}.`;
+function saloonMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, a = P.open === 'swing' ? 0.5 : 0, top = u => 1.0 + 0.16 * Math.cos(Math.PI / 2 * u / 0.47);
+  for (const s of [-1, 1]) {
+    add(sfBox(0.1, 2.3, 0.1, s * 0.55, 0.03, 0, 'foot', 0.006)); add(sfBox(0.16, 0.03, 0.42, s * 0.55, 0, 0, 'foot', 0.006));
+    const lg = new THREE.Group(), V2 = (u, v) => new THREE.Vector2(-s * u, v), out = [V2(0.005, 0), V2(0.47, 0)], hole = [V2(0.065, 0.1), V2(0.41, 0.1)];
+    for (let i = 0; i <= 16; i++) { const u = 0.47 - i * (0.465 / 16); out.push(V2(u, top(u))); }
+    for (let i = 0; i <= 12; i++) { const u = 0.41 - i * (0.345 / 12); hole.push(V2(u, top(u) - 0.09)); }
+    const sh = new THREE.Shape(out); sh.holes.push(new THREE.Path(hole));
+    lg.add(tagMesh(new THREE.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 1, curveSegments: 4 }).translate(0, 0, -0.015), 'cap'));
+    for (let v = 0.16; v < 0.9; v += 0.065) lg.add(tagMesh(new THREE.BoxGeometry(0.357, 0.055, 0.008).rotateX(0.6).translate(-s * 0.2375, v, 0), 'label'));
+    lg.position.set(s * 0.5, 0.42, 0); lg.rotation.y = s * a; g.add(lg);
+    for (const v of [0.15, 0.95]) add(tagMesh(new THREE.CylinderGeometry(0.013, 0.013, 0.1, 12).translate(s * 0.5, 0.42 + v, 0), 'glass'));
+  }
+  add(sfBox(1.3, 0.14, 0.12, 0, 2.33, 0, 'foot', 0.008));
+  return centreGroup(new THREE.Group().add(g));
+}
+// WANTED POSTER (a paper poster 30 x 42 cm: WANTED in raised letters, a framed portrait, REWARD and 500; nailed on a
+// notice board of three planks on two posts, or lying flat on the table)
+const WTD_ZONES = 'Zones colours: red = the poster paper, yellow = the printing (letters, the portrait), green = the board, the posts and the nails.';
+const WTD_DEF = { mount: 'board' };
+const WTD_PRESETS = [['Wanted poster on a board', {}], ['Wanted poster lying flat', { mount: 'flat' }]];
+const WTD_TABS = [{ id: 'shape', name: 'Poster', rows: [{ k: 'mount', l: 'Poster', type: 'choice', opts: [['board', 'On a notice board'], ['flat', 'Lying flat']] }] }];
+const wantedWords = P => `A Wild West WANTED poster with a framed portrait and REWARD 500 printed on old paper, ${P.mount === 'flat' ? 'lying flat on the table' : 'nailed to a wooden notice board of planks on two posts'}.`;
+function wwWord(str, hL, yc, zf) { const geos = [], adv = [...str].map(ch => { const p = LT_GLYPHS[ch].flat(), xs = p.map(q => q[0]); return [Math.min(...xs), Math.max(...xs)]; }), tot = adv.reduce((t, [a, b]) => t + b - a + 0.28, -0.08), s = hL / 1.2;
+  let cur = -tot / 2; [...str].forEach((ch, i) => { const st = LT_GLYPHS[ch], [x0, x1] = adv[i], b = [x0, Math.min(...st.flat().map(q => q[1])), x1, Math.max(...st.flat().map(q => q[1]))];
+    geos.push(ltSolid(`L${ch}block`, (x, y) => ltSdStrokes(x, y, st), b, 'block', 0.1).clone().translate(cur - x0 + 0.1, -0.5, 0).scale(s, s, s * 0.12).translate(0, yc, zf)); cur += x1 - x0 + 0.28; });
+  return pirMerge(geos); }
+function wantedMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, pg = new THREE.Group(), pa = m => { pg.add(m); return m; }, zf = 0.0016;
+  pa(sfBox(0.3, 0.42, 0.002, 0, -0.21, 0, 'cap', 0.0005));
+  pa(tagMesh(wwWord('WANTED', 0.05, 0.155, zf), 'label'));
+  const fr = [[0, 0.088, 0.2, 0.006], [0, -0.088, 0.2, 0.006], [-0.097, 0, 0.006, 0.17], [0.097, 0, 0.006, 0.17]];
+  for (const [x, y, w, h] of fr) pa(tagMesh(new THREE.BoxGeometry(w, h, 0.0012).translate(x, y + 0.015, zf), 'label'));
+  pa(tagMesh(new THREE.SphereGeometry(0.03, 20, 14).scale(1, 1.2, 0.04).translate(0, 0.03, zf), 'label'));
+  pa(tagMesh(new THREE.SphereGeometry(0.06, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.5, 0.02).translate(0, -0.07, zf), 'label'));
+  pa(tagMesh(wwWord('REWARD', 0.028, -0.115, zf), 'label')); pa(tagMesh(wwWord('500', 0.04, -0.165, zf), 'label'));
+  if (P.mount === 'flat') { pg.rotation.x = -Math.PI / 2; g.add(pg); return centreGroup(new THREE.Group().add(g)); }
+  for (const s of [-1, 1]) { add(sfBox(0.08, 1.75, 0.08, s * 0.42, 0.06, 0, 'foot', 0.006)); add(sfBox(0.08, 0.06, 0.5, s * 0.42, 0, 0, 'foot', 0.006)); }
+  // the planks end flush with the posts' outer faces and sit 1.5 mm into them (a plank whose corners hung past the
+  // posts touched them with no vertex: float_audit called the whole board loose)
+  for (const y of [1.0, 1.23, 1.46]) add(sfBox(0.92, 0.22, 0.0265, 0, y, 0.0518, 'foot', 0.004));
+  pg.position.set(0, 1.35, 0.066); g.add(pg);
+  for (const [x, y] of [[-0.135, 1.545], [0.135, 1.545], [-0.135, 1.155], [0.135, 1.155]]) add(tagMesh(new THREE.CylinderGeometry(0.006, 0.006, 0.006, 10).rotateX(Math.PI / 2).translate(x, y, 0.069), 'foot'));
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ===== END FANTASY + SCI-FI 2 ===== */
 /* ======================= FOOD + CHESS 2 (11-29 night) ======================= */
 // A SLICE OF CAKE: one eighth of the 20 cm layer cake (45 degrees, the same 3 cm sponge layers, 8 mm cream, 5 mm frosting)
@@ -31171,6 +31272,10 @@ const PROPS = {
   tricorn: Object.assign(mkShape('tricorn hat', TRI_DEF, TRI_PRESETS, TRI_TABS, tricornMesh, meshExtent(tricornMesh), tricornWords, () => false, TRI_ZONES), { view: [30, 25] }),
   treasure: Object.assign(mkShape('treasure pile', TRP_DEF, TRP_PRESETS, TRP_TABS, treasureMesh, meshExtent(treasureMesh), treasureWords, () => false, TRP_ZONES), { view: [25, 30] }),
   pirateflag: Object.assign(mkShape('pirate flag', PFL_DEF, PFL_PRESETS, PFL_TABS, pirFlagMesh, meshExtent(pirFlagMesh), pirFlagWords, () => false, PFL_ZONES), { view: [30, 10] }),
+  cowboyhat: Object.assign(mkShape('cowboy hat', CWH_DEF, CWH_PRESETS, CWH_TABS, cowboyHatMesh, meshExtent(cowboyHatMesh), cowboyHatWords, () => false, CWH_ZONES), { view: [30, 22] }),
+  horseshoe: Object.assign(mkShape('horseshoe', HRS_DEF, HRS_PRESETS, HRS_TABS, horseshoeMesh, meshExtent(horseshoeMesh), horseshoeWords, () => false, HRS_ZONES), { view: [20, 45] }),
+  saloondoors: Object.assign(mkShape('saloon doors', SALD_DEF, SALD_PRESETS, SALD_TABS, saloonMesh, meshExtent(saloonMesh), saloonWords, () => false, SALD_ZONES), { view: [25, 10] }),
+  wanted: Object.assign(mkShape('wanted poster', WTD_DEF, WTD_PRESETS, WTD_TABS, wantedMesh, meshExtent(wantedMesh), wantedWords, () => false, WTD_ZONES), { view: [20, 8] }),
   dagger: Object.assign(mkShape('dagger', DAG_DEF, DAG_PRESETS, DAG_TABS, daggerMesh, meshExtent(daggerMesh), daggerWords, () => false, DAG_ZONES), { view: [25, 35] }),
   cakeslice: mkShape('slice of cake', CKSL_DEF, CKSL_PRESETS, CKSL_TABS, cakeSliceMesh, meshExtent(cakeSliceMesh), cakeSliceWords, cakeSliceOff, CKSL_ZONES),
   pizzaslice: Object.assign(mkShape('pizza slice', PZSL_DEF, PZSL_PRESETS, PZSL_TABS, pizzaSliceMesh, meshExtent(pizzaSliceMesh), pizzaSliceWords, () => false, PZSL_ZONES), { view: [20, 40] }),
@@ -31520,6 +31625,10 @@ TAGS.spyglass = 'spyglass telescope brass telescope pirate captain sailor naviga
 TAGS.tricorn = 'tricorn hat tricorne three cornered hat pirate hat captain hat colonial hat costume';
 TAGS.treasure = 'treasure gold coins coin pile heap of gold loot hoard gems jewels pirate dragon hoard money';
 TAGS.pirateflag = 'pirate flag jolly roger skull and crossbones black flag banner pole pirate';
+TAGS.cowboyhat = 'cowboy hat stetson western hat rancher cattleman felt hat wild west country';
+TAGS.horseshoe = 'horseshoe horse shoe lucky horseshoe iron shoe farrier blacksmith luck wild west farm';
+TAGS.saloondoors = 'saloon doors swing doors batwing doors swinging doors cafe doors western bar wild west';
+TAGS.wanted = 'wanted poster wanted sign reward poster outlaw bounty notice board sheriff wild west';
 TAGS.runestone = 'rune runes rune stone runestone standing stone menhir monolith megalith waystone waymarker viking norse celtic druid stone circle carved stone ancient fantasy';
 TAGS.cakeslice = 'slice of cake cake slice piece of cake layer cake slice birthday cake slice drip cake chocolate cake cheesecake cheese cake dessert plate fork';
 TAGS.pizzaslice = 'pizza slice slice of pizza new york slice ny slice pepperoni pizza margherita cheese pizza fast food bite';
@@ -31768,6 +31877,8 @@ const CATS = [
     ['letter3d', '3D letter or number', 'live'], ['icon3d', '3D icon', 'live']] },
   { id: 'pirate', grp: 'story', name: 'Pirate', note: 'Props for pirate stories and posters: a ship cannon with cannonballs, a spyglass, a tricorn hat, a pile of gold coins and gems, a pirate flag and the treasure chest.', props: [
     ['cannon', 'Ship cannon', 'live'], ['spyglass', 'Spyglass', 'live'], ['tricorn', 'Tricorn hat', 'live'], ['treasure', 'Treasure pile', 'live'], ['pirateflag', 'Pirate flag', 'live'], ['chest', 'Treasure chest', 'live']] },
+  { id: 'wildwest', grp: 'story', name: 'Wild West', note: 'Props for western scenes and posters: a cowboy hat, a horseshoe, saloon swing doors, a wanted poster, and the covered wagon, a barrel and a cactus from the other categories.', props: [
+    ['cowboyhat', 'Cowboy hat', 'live'], ['horseshoe', 'Horseshoe', 'live'], ['saloondoors', 'Saloon doors', 'live'], ['wanted', 'Wanted poster', 'live'], ['wagon', 'Covered wagon', 'live'], ['barrel', 'Barrel', 'live'], ['cactus', 'Cactus', 'live']] },
   { id: 'pottery', grp: 'story', name: 'Pottery studio', note: 'A pottery wheel, a kiln, clay pots, a wedging table, a ware rack, a banding wheel and a slab roller.', props: [
     ['potterswheel', 'Pottery wheel', 'live'], ['kiln', 'Kiln', 'live'], ['claypots', 'Clay pots', 'live'], ['wedgingtable', 'Wedging table', 'live'], ['warerack', 'Ware rack', 'live'], ['bandingwheel', 'Banding wheel', 'live'], ['slabroller', 'Slab roller', 'live']] },
   { id: 'bakery', grp: 'story', name: 'Bakery', note: 'A bread rack, a stand mixer, a dough table, a bread oven, flour sacks, a rattan proofing basket and a spiral dough mixer.', props: [
