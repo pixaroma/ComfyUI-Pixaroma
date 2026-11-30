@@ -299,7 +299,7 @@ export function stackInfo(st, mine = null) {
  *  on another (object.on = its index) sits on that prop's top under its own centre (11-28: a perfume on a podium, a cup
  *  on a table); objs[i].on says which it really stands on (-1 when its centre is not over it: then it is on the floor). */
 export function buildScene(st, mine = null) {
-  const T = THREE, root = new T.Group(), pts = [], v = new T.Vector3(), objs = [], built = [];
+  const T = THREE, root = new T.Group(), pts = [], fpts = [], v = new T.Vector3(), objs = [], built = [];
   for (const o of st.objects) {
     const pr = LIB.PROPS[o.id] || LIB.PROPS.bottle, P = propValues(o, mine);
     let g;
@@ -333,6 +333,11 @@ export function buildScene(st, mine = null) {
       g.traverse((m) => { if (!m.isMesh || !m.geometry || !m.visible) return; const p = m.geometry.attributes.position, step = Math.max(1, Math.floor(p.count / 2500));
         for (let i = 0; i < p.count; i += step) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); pts.push(v.x, v.y, v.z); } });
     }
+    // (11-30) a FLYING prop (its mesh says userData.air): its SHADOW is framed too, the one thing that says it flies (a
+    // drone 15 cm up, framed alone, showed nothing under it). The box corners cast along the sun onto its floor, kept in
+    // their OWN list that only fitView reads (in pts they made the prop's footprint a rectangle, review 11-30)
+    if (g.userData?.air > 0) { const b = new T.Box3().setFromObject(holder, true), y0 = holder.position.y || 0, d = new T.Vector3(...SUN_DIR).normalize();
+      if (!b.isEmpty()) for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { const k = (y - y0) / d.y; fpts.push(x - d.x * k, y0, z - d.z * k); } }
   }
   root.updateMatrixWorld(true);
   const box = new T.Box3().setFromObject(root, true);
@@ -342,7 +347,7 @@ export function buildScene(st, mine = null) {
   const dims = box.isEmpty() ? null : box.getSize(new T.Vector3());
   const realMax = Math.max(...st.objects.map((o) => (o.scale || 1) * (LIB.PROPS[o.id]?.real || 1)));
   const unit = Math.max(1e-3, dims ? Math.min(realMax, 1.5 * Math.max(dims.x, dims.y, dims.z)) : realMax);
-  return { root, pts, box, objs, unit };
+  return { root, pts, fpts, box, objs, unit };
 }
 
 // ── the camera ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -357,7 +362,7 @@ function viewBasis(az, el) {
 }
 /** The mock-up's fit: project the scene's own points for this view, centre them, fill 86 % of the frame. */
 export function fitView(sc, az, el, aspect) {
-  const T = THREE, pts = sc.pts;
+  const T = THREE, pts = sc.fpts?.length ? sc.pts.concat(sc.fpts) : sc.pts;   // + a flying prop's shadow (buildScene)
   if (!pts.length) return { dist: 4, target: new T.Vector3(0, 0.5, 0) };
   const { d, rt, up } = viewBasis(az, el), tv = Math.tan(17 * D2R) * FILL, th = tv * aspect;
   let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;

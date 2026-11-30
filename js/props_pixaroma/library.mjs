@@ -5097,6 +5097,165 @@ function scifiCrateMesh(P) {
     t.rotation.y = 0.35; t.position.set(0.03 * L, H + 0.002, -0.01); g.add(t); }
   return centreGroup(g);
 }
+/* ======================= SCI-FI 3 (11-30, the user: "UFO, space ship, futuristic devices, sci-fi boxes") ======================= */
+// SPACESHIP (an original small starfighter, 12 m long, scaled by the Length row; REAL metres, nose toward +z): a lofted
+// fuselage (rounded sections, a pointed nose, a cockpit hump), a glass canopy, swept delta wings through the body with
+// fins standing on the tips, a tail fin, two engine pods along the back with glowing nozzles; landed on three legs with
+// pads, or flying (no legs, lifted: userData.air, as the flying bat)
+const SPSH_ZONES = 'Zones colours: red = the hull and the engine pods, blue = the cockpit canopy, yellow = the wings, wingtip fins, tail fin and the nozzle rims, purple = the glow inside the nozzles, green = the landing legs.';
+const SPSH_DEF = { pose: 'landed', len: 12, air: 2 };
+const SPSH_PRESETS = [['Spaceship, landed', {}], ['Spaceship, flying', { pose: 'fly' }], ['Big spaceship', { len: 24 }]];
+const SPSH_TABS = [{ id: 'shape', name: 'Spaceship', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['landed', 'Landed on its legs'], ['fly', 'Flying (in the air)']] },
+  srow('len', 'Length (m)', 6, 40, 0.5, { nice: [9, 16] }), srow('air', 'Height above the ground (m)', 0.5, 20, 0.1)] }];
+const spshOff = (k, P) => k === 'air' && P.pose !== 'fly';
+const spshWords = P => `A sleek sci-fi spaceship, a small starfighter about ${Math.round(P.len)} m long, ${P.pose === 'fly' ? 'flying in the air above the ground' : 'landed on three landing legs'}: a pointed nose, a glass cockpit canopy on top, swept-back wings with fins standing on the tips, a tail fin, two engine pods at the back with glowing nozzles.`;
+function spaceshipMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), fly = P.pose === 'fly';
+  // built along x (nose +x), the hull's axis at y 0, then turned so the nose faces +z
+  add(ofLoft(90, t => { const x = -6 + 12 * t, n = Math.max(0, (x + 1) / 7), taper = Math.pow(Math.max(0, 1 - n ** 1.7), 0.65), back = 0.88 + 0.12 * sstep(-6, -4.5, x);
+    const yt = 0.08 + 0.55 * taper + 0.42 * Math.exp(-(((x - 0.8) / 1.7) ** 2)) * sstep(6, 3.5, x), yb = -0.55 * Math.pow(Math.max(0, 1 - Math.max(0, x - 0.5) / 5.5), 0.8) - 0.02;
+    return [x, Math.max(0.012, taper * back), Math.min(yb, yt - 0.03), yt, 0.38]; }, COL.cap, 48));
+  add(tagMesh(new THREE.SphereGeometry(1, 48, 24).scale(1.8, 0.5, 0.55).translate(1.0, 0.7, 0), 'glass'));   // the canopy, its lower half in the hump
+  const ex = (pts, depth, bev) => { const s = new THREE.Shape(pts.map(([u, v]) => new THREE.Vector2(u, v))); return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 2, curveSegments: 4 }); };
+  add(grimEx([[0.6, 0], [-3.0, 4.6], [-4.4, 4.6], [-4.6, 0], [-4.4, -4.6], [-3.0, -4.6]], 0, 0.1, 0.05, 'label'));   // the wings, one plate through the body, 20 cm thick
+  for (const s of [-1, 1]) add(tagMesh(ex([[-4.4, -0.05], [-3.1, -0.05], [-3.75, 1.0], [-4.5, 1.1]], 0.08, 0.03).translate(0, 0, s * 4.45 - 0.04), 'label'));   // a fin on each wing tip
+  add(tagMesh(ex([[-6.1, 0.45], [-3.6, 0.45], [-5.3, 2.0], [-6.3, 2.0]], 0.08, 0.03).translate(0, 0, -0.04), 'label'));   // the tail fin, its foot in the hull
+  for (const s of [-1, 1]) {   // the engine pods: round, a rounded intake at the front, slightly narrower at the nozzle
+    const pod = ofLoft(60, t => { const x = -6.5 + 4.9 * t, r = x > -2.2 ? 0.5 * Math.sqrt(Math.max(0.0004, 1 - ((x + 2.2) / 0.6) ** 2)) : x < -6.0 ? 0.5 - 0.06 * (-6.0 - x) / 0.5 : 0.5; return [x, r, -r, r, r]; }, COL.cap, 32);
+    pod.geometry.translate(0, 0.02, s * 1.15); add(pod);
+    add(tagMesh(new THREE.TorusGeometry(0.4, 0.05, 10, 32).rotateY(Math.PI / 2).translate(-6.47, 0.02, s * 1.15), 'label'));   // the nozzle rim
+    add(tagMesh(new THREE.CylinderGeometry(0.4, 0.4, 0.05, 32).rotateZ(Math.PI / 2).translate(-6.49, 0.02, s * 1.15), 'liquid')); }   // its glow
+  if (!fly) {   // three legs: under the nose and under each wing, pads on the ground 1.6 m below the hull's axis
+    const leg = (A, B, r) => { const d = B.clone().sub(A); add(tagMesh(new THREE.CylinderGeometry(r, r, d.length(), 14).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2), 'foot'));
+      add(tagMesh(new THREE.CylinderGeometry(0.36, 0.42, 0.1, 24).translate(B.x, -1.65, B.z), 'foot')); };
+    leg(V(3.0, -0.2, 0), V(3.25, -1.62, 0), 0.12);
+    for (const s of [-1, 1]) leg(V(-3.2, -0.1, s * 2.2), V(-3.2, -1.62, s * 2.55), 0.15); }
+  g.rotation.y = -Math.PI / 2; g.scale.setScalar(clamp(+P.len || 12, 6, 40) / 12);
+  const out = centreGroup(new THREE.Group().add(g));
+  if (fly) { const air = clamp(+P.air || 2, 0.5, 20); out.children[0].position.y += air; out.userData.air = air; }
+  return out;
+}
+// RAY GUN (built standing: barrel +x, grip down, width along z; then laid on its side). A retro ray gun 26 cm long: a
+// turned bulb body, a thin barrel with three stacked rings, a glowing ball at the tip, a fin on top. A sci-fi blaster 28 cm
+// long: an angular body with vents, a barrel and muzzle, a sight, a glowing power cell under the barrel. Both: an angled
+// grip, a trigger in a guard
+const RGUN_ZONES = 'Zones colours: red = the body (and the retro barrel), yellow = the rings, the blaster\'s barrel and muzzle, the trigger and guard, blue = the glowing tip and power cell, green = the grip, purple = the fin, sight and vents.';
+const RGUN_DEF = { kind: 'retro' };
+const RGUN_PRESETS = [['Retro ray gun', {}], ['Sci-fi blaster', { kind: 'blaster' }]];
+const RGUN_TABS = [{ id: 'shape', name: 'Ray gun', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['retro', 'Retro ray gun (26 cm)'], ['blaster', 'Blaster pistol (28 cm)']] }] }];
+const raygunWords = P => P.kind === 'blaster' ? 'A sci-fi blaster pistol lying on its side: an angular body with cooling vents, a barrel with a muzzle, a sight on top, a glowing power cell under the barrel, an angled grip and a trigger.' : 'A retro ray gun lying on its side: a rounded bulb-shaped body, a thin barrel with three stacked rings, a glowing ball at the tip, a fin on top, an angled grip and a trigger.';
+function raygunMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), retro = P.kind !== 'blaster';
+  const xcyl = (r, x0, x1, y, zone, seg = 32) => add(tagMesh(new THREE.CylinderGeometry(r, r, x1 - x0, seg).rotateZ(Math.PI / 2).translate((x0 + x1) / 2, y, 0), zone));
+  const grip = (h, tilt, x, y) => { const m = sfBox(0.028, h, 0.025, 0, -h, 0, 'foot', 0.007); m.geometry.rotateZ(-tilt).translate(x, y, 0); return add(m); };
+  if (retro) {
+    add(tagMesh(fdLathe([[0, -0.1], [0.016, -0.099], [0.024, -0.094], [0.03, -0.084], [0.034, -0.068], [0.035, -0.05], [0.033, -0.032], [0.027, -0.016], [0.019, -0.004], [0.013, 0.004], [0.012, 0.02], [0.012, 0.1], [0.016, 0.103], [0.016, 0.11], [0.009, 0.114], [0, 0.115]], 48).rotateZ(-Math.PI / 2), 'cap'));
+    // the rings: turned washers whose hole hugs the barrel (r 12 mm; a solid disc through it showed no contact to float_audit)
+    [[0.035, 0.03], [0.057, 0.026], [0.079, 0.022]].forEach(([x, r]) => add(tagMesh(fdLathe([[0.0115, x - 0.002], [r - 0.001, x - 0.002], [r, x - 0.001], [r, x + 0.001], [r - 0.001, x + 0.002], [0.0115, x + 0.002]], 48).rotateZ(-Math.PI / 2), 'label')));
+    add(tagMesh(new THREE.SphereGeometry(0.009, 20, 14).translate(0.119, 0, 0), 'glass'));
+    add(tagMesh(new THREE.ExtrudeGeometry(new THREE.Shape([[-0.085, 0.024], [-0.02, 0.024], [-0.035, 0.046], [-0.078, 0.052]].map(([u, v]) => new THREE.Vector2(u, v))), { depth: 0.002, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0006, bevelSegments: 1 }).translate(0, 0, -0.001), 'liquid'));
+    grip(0.09, 0.3, -0.058, -0.012);
+    add(gaTube([V(-0.045, -0.03, 0), V(-0.02, -0.033, 0), V(-0.012, -0.046, 0), V(-0.024, -0.059, 0), V(-0.062, -0.06, 0)], () => 0.0025, 10, COL.label, 40));
+    add(sfBox(0.004, 0.015, 0.006, -0.036, -0.047, 0, 'label', 0.001));
+  } else {
+    add(sfBox(0.15, 0.05, 0.032, -0.005, -0.02, 0, 'cap', 0.006));
+    xcyl(0.012, 0.06, 0.14, 0.012, 'label'); xcyl(0.016, 0.135, 0.152, 0.012, 'label');
+    add(tagMesh(new THREE.CylinderGeometry(0.008, 0.008, 0.003, 24).rotateZ(Math.PI / 2).translate(0.1525, 0.012, 0), 'glass'));
+    xcyl(0.009, 0.055, 0.125, -0.008, 'glass');
+    add(sfBox(0.055, 0.012, 0.012, -0.005, 0.028, 0, 'liquid', 0.002)); xcyl(0.007, 0.02, 0.03, 0.036, 'liquid');
+    for (const s of [-1, 1]) for (const x of [-0.045, -0.025, -0.005]) add(sfBox(0.012, 0.022, 0.003, x, -0.004, s * 0.0175, 'liquid', 0.0008));
+    grip(0.095, 0.35, -0.05, -0.016);
+    add(gaTube([V(-0.035, -0.018, 0), V(-0.008, -0.022, 0), V(0.0, -0.036, 0), V(-0.012, -0.051, 0), V(-0.056, -0.054, 0)], () => 0.0025, 10, COL.label, 40));
+    add(sfBox(0.004, 0.015, 0.006, -0.024, -0.034, 0, 'label', 0.001));
+  }
+  g.rotation.x = Math.PI / 2;   // on its right side, the top toward the front
+  return centreGroup(new THREE.Group().add(g));
+}
+// HANDHELD SCANNER (a clamshell 7.5 x 12 cm, 1.8 cm base + 0.9 cm lid, lying on the table): the lower half with a small
+// screen, four round buttons, a dial and speaker slots, a sensor bar with two lenses along the front edge, a hinge along
+// the back edge, the lid open 110 degrees with a big screen on its inside and a raised panel on its outside
+const SCAN_ZONES = 'Zones colours: red = the case and the lid, blue = the screens, yellow = the buttons and the dial, green = the hinge, the sensor bar, the speaker slots and the dial mark, purple = the sensor lenses and the lid panel.';
+const SCAN_DEF = { open: 'open' };
+const SCAN_PRESETS = [['Handheld scanner, open', {}], ['Handheld scanner, closed', { open: 'closed' }]];
+const SCAN_TABS = [{ id: 'shape', name: 'Scanner', rows: [{ k: 'open', l: 'Lid', type: 'choice', opts: [['open', 'Open'], ['closed', 'Closed']] }] }];
+const scannerWords = P => P.open === 'closed' ? 'A sci-fi handheld scanner lying closed on the table: a rounded rectangular case with a hinged lid with a raised panel, a sensor bar with two glowing lenses along its front edge.' : 'A sci-fi handheld scanner lying open: a lower half with a small screen, round buttons, a dial and speaker slots, a hinged lid standing open with a big screen inside, a sensor bar with two glowing lenses along the front edge.';
+function scannerMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.075, D = 0.12, H = 0.018, HL = 0.009, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  add(sfBox(W, H, D, 0, 0, 0, 'cap', 0.004, 0.008));
+  // (11-30: a 3 x 4 keypad and an antenna read as a FLIP PHONE: now a row of round buttons, a dial, speaker slots and a
+  // sensor bar with two lenses along the front edge)
+  add(sfBox(0.055, 0.002, 0.034, 0, H - 0.0005, -0.024, 'glass', 0.0006));
+  for (const x of [-0.024, -0.008, 0.008, 0.024]) add(tagMesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.004, 24).translate(x, H + 0.0008, 0.012), 'label'));
+  add(tagMesh(new THREE.CylinderGeometry(0.012, 0.0125, 0.005, 40).translate(0.014, H + 0.0012, 0.035), 'label'));
+  add(sfBox(0.003, 0.002, 0.01, 0.014, H + 0.0035, 0.029, 'foot', 0.0005));
+  for (const x of [-0.03, -0.024, -0.018, -0.012]) add(sfBox(0.003, 0.0015, 0.02, x, H - 0.0005, 0.035, 'foot', 0.0005));
+  add(tagMesh(new THREE.CylinderGeometry(0.005, 0.005, W - 0.012, 20).rotateZ(Math.PI / 2).translate(0, H, -D / 2 + 0.004), 'foot'));
+  add(tagMesh(new THREE.CylinderGeometry(0.0075, 0.0075, 0.052, 24).rotateZ(Math.PI / 2).translate(0, H - 0.004, D / 2 - 0.002), 'foot'));
+  for (const s of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.0048, 16, 10).scale(1, 1, 0.55).translate(s * 0.013, H - 0.004, D / 2 + 0.005), 'liquid'));
+  // the lid on its hinge: built closed (lying on the base, from the hinge forward), then turned open about the hinge
+  const L = new THREE.Group(), DL = D - 0.006; L.position.set(0, H, -D / 2 + 0.004);
+  const lid = sfBox(W, HL, DL, 0, 0, DL / 2 - 0.004, 'cap', 0.003, 0.008); L.add(lid);
+  L.add(sfBox(0.05, 0.0018, 0.07, 0, HL - 0.0004, DL / 2 - 0.004, 'liquid', 0.0006, 0.012));   // a raised panel on the lid's outside
+  L.add(sfBox(W - 0.012, 0.0015, DL - 0.03, 0, -0.0011, DL / 2 + 0.002, 'glass', 0.0005));
+  if (P.open !== 'closed') L.rotation.x = -1.92;
+  g.add(L);
+  return centreGroup(new THREE.Group().add(g));
+}
+// SCOUT DRONE (a ball 24 cm across hovering above the floor: userData.air, as the flying bat): a round body with two
+// seam rings, one big eye at the front (a ring, a domed lens, a glowing centre), two thruster pods on the sides with a
+// glow underneath, a short antenna on top
+const SDRN_ZONES = 'Zones colours: red = the round body, yellow = the seam rings, the side pods and the antenna, blue = the eye lens, purple = the glowing eye centre and the thruster glow, green = the eye ring.';
+// (default 15 cm up: at 35 cm the shadow fell out of the picture and nothing said it was hovering)
+const SDRN_DEF = { size: 1, air: 0.15 };
+const SDRN_PRESETS = [['Scout drone', {}], ['Scout drone, low', { air: 0.07 }], ['Big guard drone', { size: 2.5, air: 0.35 }]];
+const SDRN_TABS = [{ id: 'shape', name: 'Drone', rows: [srow('air', 'Height above the floor (m)', 0.03, 2, 0.01), srow('size', 'Size (x real)', 0.5, 4, 0.05)] }];
+const scoutDroneWords = P => `${P.size > 1.6 ? 'A big round guard drone' : 'A small round scout drone'} hovering in the air above the floor, no stand: a ball-shaped body with seam rings, one big glowing eye lens in a ring at the front, two thruster pods on its sides glowing underneath, a short antenna on top.`;
+function scoutDroneMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.12, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  add(tagMesh(new THREE.SphereGeometry(R, 64, 48), 'cap'));
+  for (const y of [-0.075, 0.075]) add(tagMesh(new THREE.TorusGeometry(Math.sqrt(R * R - y * y), 0.0035, 10, 96).rotateX(Math.PI / 2).translate(0, y, 0), 'label'));
+  const ez = Math.sqrt(R * R - 0.048 * 0.048);
+  add(tagMesh(new THREE.TorusGeometry(0.048, 0.009, 14, 64).translate(0, 0, ez), 'foot'));
+  add(tagMesh(new THREE.SphereGeometry(0.046, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(1, 1, 0.45).translate(0, 0, ez - 0.006), 'glass'));
+  add(tagMesh(new THREE.SphereGeometry(0.016, 24, 14).scale(1, 1, 0.4).translate(0, 0, ez + 0.0145), 'liquid'));
+  for (const s of [-1, 1]) { const x = s * 0.143;
+    add(tagMesh(new THREE.CylinderGeometry(0.03, 0.026, 0.08, 32).translate(x, -0.015, 0), 'label'));
+    add(tagMesh(new THREE.SphereGeometry(0.03, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2).translate(x, 0.025, 0), 'label'));
+    add(tagMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.006, 24).translate(x, -0.057, 0), 'liquid')); }
+  add(gaTube([V(0, R - 0.006, -0.03), V(0.004, R + 0.035, -0.036), V(0.01, R + 0.07, -0.042)], t => 0.003 - 0.001 * t, 10, COL.label, 16));
+  add(tagMesh(new THREE.SphereGeometry(0.007, 14, 10).translate(0.01, R + 0.072, -0.042), 'label'));
+  g.scale.setScalar(clamp(+P.size || 1, 0.5, 4));
+  const out = centreGroup(new THREE.Group().add(g)), air = clamp(+P.air || 0.15, 0.03, 2);
+  out.children[0].position.y += air; out.userData.air = air;
+  return out;
+}
+// SCI-FI TECH CASE (56 x 40 x 19 cm, a hard case lying flat or standing on its back edge, handle up): a base shell and a
+// lid with chamfered corners, a glowing strip recessed in the seam between them, a raised panel and a small keypad with a
+// status light on the lid, two latches over the seam and a folded carry handle on the front, guards on the four corners
+const SCAS_ZONES = 'Zones colours: red = the shell, blue = the glowing seam strip and the status light, yellow = the latches, the handle, the corner guards and the keys, purple = the lid panel and the keypad plate.';
+const SCAS_DEF = { pose: 'flat' };
+const SCAS_PRESETS = [['Sci-fi tech case', {}], ['Tech case, standing', { pose: 'stand' }]];
+const SCAS_TABS = [{ id: 'shape', name: 'Case', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['flat', 'Lying flat'], ['stand', 'Standing, handle up']] }] }];
+const sciCaseWords = P => `A hard sci-fi tech case ${P.pose === 'stand' ? 'standing on its edge, the handle on top' : 'lying flat'}: a shell with chamfered corners, a glowing light strip in the seam between the lid and the base, two latches and a carry handle on the front, a raised panel with a small keypad and a status light on the lid, guards on the corners.`;
+function sciCaseMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = 0.56, D = 0.4, c = 0.04, hb = 0.11, hl = 0.07, top = hb + 0.006 + hl, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  add(grimEx(sfcrOutline(L, D, c), hb, hb - 0.008, 0.004, 'cap'));
+  add(grimEx(sfcrOutline(L, D, c), top, hl - 0.008, 0.004, 'cap'));
+  add(grimEx(sfcrOutline(L - 0.006, D - 0.006, c - 0.002), hb + 0.007, 0.006, 0.001, 'glass', [sfcrOutline(L - 0.04, D - 0.04, c - 0.01)]));
+  add(grimEx(sfcrOutline(L - 0.12, D - 0.12, c * 0.6), top + 0.004, 0.004, 0.001, 'liquid'));
+  add(sfBox(0.075, 0.004, 0.055, 0.14, top + 0.003, 0.06, 'liquid', 0.001));
+  for (const x of [0.118, 0.14, 0.162]) for (const z of [0.046, 0.06, 0.074]) add(sfBox(0.016, 0.003, 0.01, x, top + 0.0065, z, 'label', 0.0008));
+  add(tagMesh(new THREE.SphereGeometry(0.006, 14, 10).scale(1, 0.6, 1).translate(0.14, top + 0.007, 0.105), 'glass'));
+  for (const s of [-1, 1]) add(sfBox(0.05, 0.05, 0.014, s * 0.17, hb - 0.03, D / 2 + 0.004, 'label', 0.003));
+  const hy = hb - 0.025;
+  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-0.085, hy, D / 2), V(-0.08, hy, D / 2 + 0.03), V(-0.055, hy, D / 2 + 0.04), V(0.055, hy, D / 2 + 0.04), V(0.08, hy, D / 2 + 0.03), V(0.085, hy, D / 2)], false, 'centripetal'), 64, 0.008, 12, false), 'label'));
+  for (const s of [-1, 1]) add(sfBox(0.03, 0.03, 0.016, s * 0.085, hy - 0.015, D / 2 + 0.004, 'label', 0.003));
+  for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const nx = sx / Math.SQRT2, nz = sz / Math.SQRT2;
+    add(tagMesh(new THREE.BoxGeometry(0.03, top - 0.02, 0.012, 1, 6, 1).rotateY(Math.atan2(nx, nz)).translate(sx * (L / 2 - c / 2) + nx * 0.003, top / 2, sz * (D / 2 - c / 2) + nz * 0.003), 'label')); }
+  // standing: the handle side up and the LID toward the front (-90 about x alone showed the plain bottom to the camera)
+  if (P.pose === 'stand') g.rotation.set(-Math.PI / 2, 0, Math.PI);
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ===== END FANTASY + SCI-FI 2 ===== */
 /* ======================= FOOD + CHESS 2 (11-29 night) ======================= */
 // A SLICE OF CAKE: one eighth of the 20 cm layer cake (45 degrees, the same 3 cm sponge layers, 8 mm cream, 5 mm frosting)
@@ -11050,11 +11209,17 @@ function craneMesh(P) {
 // FLYING SAUCER (a landed UFO, built 10 m across and scaled by the Diameter slider): a lathed disc hull (the rim 5 m
 // out, the belly 0.6 m down, the top 0.62 m up), a glass dome 3.8 m across, 16 lights round the rim, a belly hub with a
 // glowing disc, three angled landing legs on round pads (it must stand: a hovering prop has nothing on the floor)
-const UFO_ZONES = 'Zones colours: red = the hull, blue = the glass dome, yellow = the landing legs, pads and the belly hub, purple = the lights and the glowing disc under it.';
-const UFO_DEF = { d: 10 };
-const UFO_PRESETS = [['Flying saucer', {}], ['Small saucer', { d: 4 }], ['Mothership', { d: 30 }]];
-const UFO_TABS = [{ id: 'shape', name: 'Saucer', rows: [srow('d', 'Diameter (m)', 3, 30, 0.5, { nice: [6, 14] })] }];
-const ufoWords = P => `A flying saucer (UFO) about ${P.d} m across, landed on three legs: a smooth disc-shaped hull, a glass dome on top, a ring of lights round its rim, a glowing hub underneath.`;
+// 11-30 (the user's sci-fi set): it can also HOVER (no legs, lifted: userData.air, as the flying bat), optionally with a
+// cone of light from its belly down to the ground (then it touches the floor again, so no userData.air)
+const UFO_ZONES = 'Zones colours: red = the hull, blue = the glass dome, yellow = the landing legs, pads and the belly hub, purple = the lights and the glowing disc under it, green = the light beam.';
+const UFO_DEF = { d: 10, pose: 'landed', beam: 'no', air: 3 };
+const UFO_PRESETS = [['Flying saucer', {}], ['Small saucer', { d: 4 }], ['Mothership', { d: 30 }], ['Hovering saucer', { pose: 'hover' }], ['Saucer with a light beam', { pose: 'hover', beam: 'yes', air: 4 }]];
+const UFO_TABS = [{ id: 'shape', name: 'Saucer', rows: [srow('d', 'Diameter (m)', 3, 30, 0.5, { nice: [6, 14] }),
+  { k: 'pose', l: 'Pose', type: 'choice', opts: [['landed', 'Landed on three legs'], ['hover', 'Hovering']] }, { k: 'beam', l: 'Light beam', type: 'choice', opts: [['no', 'No'], ['yes', 'Down to the ground']] },
+  srow('air', 'Height above the ground (m)', 0.5, 20, 0.1)] }];
+const ufoOff = (k, P) => (k === 'beam' || k === 'air') && P.pose !== 'hover';
+const ufoWords = P => P.pose === 'hover' ? `A flying saucer (UFO) about ${P.d} m across, hovering ${+(+P.air).toFixed(1)} m above the ground: a smooth disc-shaped hull, a glass dome on top, a ring of lights round its rim, a glowing hub underneath${P.beam === 'yes' ? ', a wide cone of light beaming down from its underside to the ground' : ''}.`
+  : `A flying saucer (UFO) about ${P.d} m across, landed on three legs: a smooth disc-shaped hull, a glass dome on top, a ring of lights round its rim, a glowing hub underneath.`;
 function ufoMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = 1.4, R = 5;   // the hull's middle 1.4 m up
   // the belly 0.75 m down, the top 0.85 m up (0.6 / 0.62 read as a thin plate)
@@ -11067,11 +11232,17 @@ function ufoMesh(P) {
   for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; add(tagMesh(new THREE.SphereGeometry(0.12, 14, 10).translate(4.8 * Math.cos(a), H + 0.12, 4.8 * Math.sin(a)), 'liquid')); }   // rim lights, half in the hull (its top 0.184 there)
   add(tagMesh(new THREE.CylinderGeometry(1.5, 1.2, 0.4, 40).translate(0, H - 0.85, 0), 'label'));   // the belly hub, its top 5 cm into the hull (-0.698 at r 1.5)
   add(tagMesh(new THREE.CylinderGeometry(1.0, 1.0, 0.05, 40).translate(0, H - 1.06, 0), 'liquid'));   // the glowing disc under it
-  for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3, c = Math.cos(a), s = Math.sin(a);
+  if (P.pose !== 'hover') for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3, c = Math.cos(a), s = Math.sin(a);
     const A = new THREE.Vector3(2.2 * c, H - 0.55, 2.2 * s), B = new THREE.Vector3(3.0 * c, 0.1, 3.0 * s), d = B.clone().sub(A);   // from inside the belly (its surface -0.632 there) to the pad's top face (ending at 0.06 the tilted end disc dipped 7 mm under the pad and lifted the pads off the floor)
     add(tagMesh(new THREE.CylinderGeometry(0.1, 0.1, d.length(), 14).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2), 'label'));   // a leg
     add(tagMesh(new THREE.CylinderGeometry(0.35, 0.4, 0.1, 24).translate(3.0 * c, 0.05, 3.0 * s), 'label')); }   // its pad on the floor
-  g.scale.setScalar(P.d / 10); return centreGroup(new THREE.Group().add(g));
+  const sc = P.d / 10; g.scale.setScalar(sc);
+  const out = centreGroup(new THREE.Group().add(g));
+  if (P.pose === 'hover') { const air = clamp(+P.air || 3, 0.5, 20); out.children[0].position.y += air;
+    // the beam: from 3 cm inside the glowing disc (its bottom is the saucer's lowest point) down to the ground, widening
+    if (P.beam === 'yes') { const h = air + 0.03 * sc; out.add(tagMesh(new THREE.CylinderGeometry(0.95 * sc, 0.95 * sc + 0.3 * air, h, 64, 1).translate(0, h / 2, 0), 'foot')); }
+    else out.userData.air = air; }
+  return out;
 }
 // SUBMARINE (REAL sizes, nose toward +x). A research submersible 5 m long: a round hull 1.6 m across standing on two
 // skids, a clear dome at the front behind a ring, a hatch tower on top, two side thrusters, cross tail fins and a ducted
@@ -30456,7 +30627,7 @@ const PROPS = {
   windmill: mkShape('windmill', WMILL_DEF, WMILL_PRESETS, WMILL_TABS, wmillMesh, meshExtent(wmillMesh), wmillWords, () => false, WMILL_ZONES),
   lighthouse: mkShape('lighthouse', LH_DEF, LH_PRESETS, LH_TABS, lhMesh, meshExtent(lhMesh), lhWords, () => false, LH_ZONES),
   crane: mkShape('tower crane', CRANE_DEF, CRANE_PRESETS, CRANE_TABS, craneMesh, meshExtent(craneMesh), craneWords, () => false, CRANE_ZONES),
-  ufo: mkShape('flying saucer', UFO_DEF, UFO_PRESETS, UFO_TABS, ufoMesh, meshExtent(ufoMesh), ufoWords, () => false, UFO_ZONES),
+  ufo: mkShape('flying saucer', UFO_DEF, UFO_PRESETS, UFO_TABS, ufoMesh, meshExtent(ufoMesh), ufoWords, ufoOff, UFO_ZONES),
   submarine: mkShape('submarine', SUB_DEF, SUB_PRESETS, SUB_TABS, subMesh, meshExtent(subMesh), subWords, () => false, SUB_ZONES),
   gnome: Object.assign(mkShape('garden gnome', GNOME_DEF, GNOME_PRESETS, GNOME_TABS, gnomeMesh, meshExtent(gnomeMesh), gnomeWords, () => false, GNOME_ZONES), { view: [35, 12] }),
   paperstack: mkShape('paper stack', PAP_DEF, PAP_PRESETS, PAP_TABS, paperStackMesh, meshExtent(paperStackMesh), paperStackWords, () => false, OFFICE_ZONES),
@@ -30745,6 +30916,11 @@ const PROPS = {
   spacehelmet: mkShape('space helmet', SHLM_DEF, SHLM_PRESETS, SHLM_TABS, spaceHelmetMesh, meshExtent(spaceHelmetMesh), spaceHelmetWords, () => false, SHLM_ZONES),
   energycell: mkShape('energy cell', ECL_DEF, ECL_PRESETS, ECL_TABS, energyCellMesh, meshExtent(energyCellMesh), energyCellWords, () => false, ECL_ZONES),
   scificrate: mkShape('sci-fi cargo crate', SFCR_DEF, SFCR_PRESETS, SFCR_TABS, scifiCrateMesh, meshExtent(scifiCrateMesh), scifiCrateWords, scifiCrateOff, SFCR_ZONES),
+  spaceship: mkShape('spaceship', SPSH_DEF, SPSH_PRESETS, SPSH_TABS, spaceshipMesh, meshExtent(spaceshipMesh), spshWords, spshOff, SPSH_ZONES),
+  raygun: Object.assign(mkShape('ray gun', RGUN_DEF, RGUN_PRESETS, RGUN_TABS, raygunMesh, meshExtent(raygunMesh), raygunWords, () => false, RGUN_ZONES), { view: [20, 50] }),
+  scanner: Object.assign(mkShape('handheld scanner', SCAN_DEF, SCAN_PRESETS, SCAN_TABS, scannerMesh, meshExtent(scannerMesh), scannerWords, () => false, SCAN_ZONES), { view: [25, 35] }),
+  scoutdrone: mkShape('scout drone', SDRN_DEF, SDRN_PRESETS, SDRN_TABS, scoutDroneMesh, meshExtent(scoutDroneMesh), scoutDroneWords, () => false, SDRN_ZONES),
+  scificase: mkShape('sci-fi tech case', SCAS_DEF, SCAS_PRESETS, SCAS_TABS, sciCaseMesh, meshExtent(sciCaseMesh), sciCaseWords, () => false, SCAS_ZONES),
   dagger: Object.assign(mkShape('dagger', DAG_DEF, DAG_PRESETS, DAG_TABS, daggerMesh, meshExtent(daggerMesh), daggerWords, () => false, DAG_ZONES), { view: [25, 35] }),
   cakeslice: mkShape('slice of cake', CKSL_DEF, CKSL_PRESETS, CKSL_TABS, cakeSliceMesh, meshExtent(cakeSliceMesh), cakeSliceWords, cakeSliceOff, CKSL_ZONES),
   pizzaslice: Object.assign(mkShape('pizza slice', PZSL_DEF, PZSL_PRESETS, PZSL_TABS, pizzaSliceMesh, meshExtent(pizzaSliceMesh), pizzaSliceWords, () => false, PZSL_ZONES), { view: [20, 40] }),
@@ -30946,7 +31122,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   windmill: 'windmill wind mill dutch mill sails tower mill farm countryside holland flour',
   lighthouse: 'lighthouse light house beacon coast sea tower lantern harbour harbor nautical lamp',
   crane: 'crane tower crane construction building site lifting hook jib lattice tall',
-  ufo: 'ufo flying saucer alien spaceship spacecraft space ship sci-fi science fiction disc landed extraterrestrial mothership',
+  ufo: 'ufo flying saucer alien spaceship spacecraft space ship sci-fi science fiction disc landed extraterrestrial mothership hover hovering floating beam light beam tractor beam abduction',
   submarine: 'submarine sub submersible underwater ocean sea deep sea navy military research vessel u-boat',
   sloth: 'sloth hanging branch upside down slow lazy rainforest jungle claws cute animal figurine stand',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
@@ -31082,6 +31258,11 @@ TAGS.spellbook = 'spellbook spell book grimoire magic book wizard witch tome lea
 TAGS.scificrate = 'sci-fi crate scifi crate cargo crate cargo container supply crate supply case loot crate loot box ammo crate space crate science fiction game spaceship hangar';
 TAGS.energycell = 'energy cell power cell battery fuel cell plasma core reactor core canister capsule sci-fi scifi science fiction game pickup ammo power core';
 TAGS.spacehelmet = 'space helmet astronaut helmet spacesuit space suit visor sci-fi scifi science fiction space pilot trooper armour armor future cosmonaut';
+TAGS.spaceship = 'spaceship space ship starship starfighter fighter spacecraft craft rocket ship jet shuttle sci-fi scifi science fiction future flying landed hangar vehicle';
+TAGS.raygun = 'ray gun raygun blaster laser gun laser pistol phaser pistol weapon sci-fi scifi science fiction retro future toy gun';
+TAGS.scanner = 'scanner handheld scanner tricorder communicator device gadget sensor detector reader sci-fi scifi science fiction future';
+TAGS.scoutdrone = 'drone robot drone robot ball floating hovering flying eye probe sentry guard bot droid sci-fi scifi science fiction future surveillance';
+TAGS.scificase = 'case tech case hard case briefcase flight case suitcase container box loot box supply case sci-fi scifi science fiction future';
 TAGS.runestone = 'rune runes rune stone runestone standing stone menhir monolith megalith waystone waymarker viking norse celtic druid stone circle carved stone ancient fantasy';
 TAGS.cakeslice = 'slice of cake cake slice piece of cake layer cake slice birthday cake slice drip cake chocolate cake cheesecake cheese cake dessert plate fork';
 TAGS.pizzaslice = 'pizza slice slice of pizza new york slice ny slice pepperoni pizza margherita cheese pizza fast food bite';
@@ -31321,10 +31502,11 @@ const CATS = [
     ['fishingrod', 'Fishing rod', 'live'], ['tacklebox', 'Tackle box', 'live'], ['keepnet', 'Keepnet', 'live'], ['cooler', 'Cool box', 'live'], ['fishingstool', 'Fishing stool', 'live'], ['landingnet', 'Landing net', 'live'], ['lobsterpot', 'Lobster pot', 'live']] },
   { id: 'tailor', grp: 'story', name: 'Tailor shop', note: 'A sewing machine, a dress form, a thread rack, a clothes rail and a cutting table.', props: [
     ['sewingmachine', 'Sewing machine', 'live'], ['dressform', 'Dress form', 'live'], ['threadrack', 'Thread rack', 'live'], ['clothesrail', 'Clothes rail', 'live'], ['cuttingtable', 'Cutting table', 'live'], ['spinningwheel', 'Spinning wheel', 'live'], ['spool', 'Thread spool', 'live'], ['yarn', 'Yarn ball', 'live'], ['thimble', 'Thimble', 'live']] },
-  { id: 'observatory', grp: 'story', name: 'Observatory', note: 'A telescope, an orrery, a celestial globe, an astrolabe, a meteorite and a landed flying saucer.', props: [
-    ['telescope', 'Telescope', 'live'], ['orrery', 'Orrery', 'live'], ['celestialglobe', 'Celestial globe', 'live'], ['astrolabe', 'Astrolabe', 'live'], ['meteorite', 'Meteorite', 'live'], ['binoculars', 'Binoculars', 'live'], ['satellite', 'Satellite', 'live'], ['ufo', 'Flying saucer', 'live']] },
-  { id: 'scifi', grp: 'story', name: 'Sci-fi', note: 'Props for space stories, games and posters: a space helmet, an energy cell and a cargo crate.', props: [
-    ['spacehelmet', 'Space helmet', 'live'], ['energycell', 'Energy cell', 'live'], ['scificrate', 'Cargo crate', 'live']] },
+  { id: 'observatory', grp: 'story', name: 'Observatory', note: 'A telescope, an orrery, a celestial globe, an astrolabe, a meteorite, binoculars and a satellite (the flying saucer is in Sci-fi).', props: [
+    ['telescope', 'Telescope', 'live'], ['orrery', 'Orrery', 'live'], ['celestialglobe', 'Celestial globe', 'live'], ['astrolabe', 'Astrolabe', 'live'], ['meteorite', 'Meteorite', 'live'], ['binoculars', 'Binoculars', 'live'], ['satellite', 'Satellite', 'live']] },
+  { id: 'scifi', grp: 'story', name: 'Sci-fi', note: 'Props for space stories, games and posters: a flying saucer (landed, hovering or with a light beam), a spaceship (landed or flying), a hovering scout drone, a ray gun or blaster, a handheld scanner, a space helmet, an energy cell, a cargo crate and a tech case.', props: [
+    ['ufo', 'Flying saucer', 'live'], ['spaceship', 'Spaceship', 'live'], ['scoutdrone', 'Scout drone', 'live'], ['raygun', 'Ray gun', 'live'], ['scanner', 'Handheld scanner', 'live'],
+    ['spacehelmet', 'Space helmet', 'live'], ['energycell', 'Energy cell', 'live'], ['scificrate', 'Cargo crate', 'live'], ['scificase', 'Tech case', 'live']] },
   { id: 'pottery', grp: 'story', name: 'Pottery studio', note: 'A pottery wheel, a kiln, clay pots, a wedging table, a ware rack, a banding wheel and a slab roller.', props: [
     ['potterswheel', 'Pottery wheel', 'live'], ['kiln', 'Kiln', 'live'], ['claypots', 'Clay pots', 'live'], ['wedgingtable', 'Wedging table', 'live'], ['warerack', 'Ware rack', 'live'], ['bandingwheel', 'Banding wheel', 'live'], ['slabroller', 'Slab roller', 'live']] },
   { id: 'bakery', grp: 'story', name: 'Bakery', note: 'A bread rack, a stand mixer, a dough table, a bread oven, flour sacks, a rattan proofing basket and a spiral dough mixer.', props: [
