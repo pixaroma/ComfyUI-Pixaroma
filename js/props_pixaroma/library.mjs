@@ -18255,15 +18255,14 @@ function hdOutline(pts, corners, per = 3) { const poly = []; let run = [0];
     if (corners.has(k)) { const vs = run.map(q => new THREE.Vector3(pts[q][0], pts[q][1], 0)), seg = vs.length > 2 ? new THREE.CatmullRomCurve3(vs, false, 'centripetal').getPoints((vs.length - 1) * per) : vs;
       for (let s = 0; s < seg.length - 1; s++) poly.push([seg[s].x, seg[s].y]); run = [k]; } }
   return poly; }
-// a polygon's signed 2D distance (negative inside) on a grid, read back bilinear
-function hdDist2D(poly, x0, y0, x1, y1, hs) { const NX = Math.ceil((x1 - x0) / hs) + 1, NY = Math.ceil((y1 - y0) / hs) + 1, D = new Float32Array(NX * NY), n = poly.length;
-  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const px = x0 + i * hs, py = y0 + j * hs; let best = Infinity, inside = false;
+// a polygon's signed 2D distance (negative inside) on a grid, read back BICUBIC through ltGrid (11-30: a bilinear read
+// rippled the stocking's rounded edge, the same cause as the "pixelated" heart)
+function hdDist2D(poly, x0, y0, x1, y1, hs) { const n = poly.length;
+  return ltGrid((px, py) => { let best = Infinity, inside = false;
     for (let k = 0, l = n - 1; k < n; l = k++) { const ax = poly[l][0], ay = poly[l][1], ex = poly[k][0] - ax, ey = poly[k][1] - ay, t = clamp(((px - ax) * ex + (py - ay) * ey) / (ex * ex + ey * ey || 1e-12), 0, 1), dx = px - ax - ex * t, dy = py - ay - ey * t, d2 = dx * dx + dy * dy;
       if (d2 < best) best = d2;
       if ((ay > py) !== (poly[k][1] > py) && px < ax + (py - ay) * ex / ey) inside = !inside; }
-    D[i + NX * j] = (inside ? -1 : 1) * Math.sqrt(best); }
-  return (x, y) => { const fx = clamp((x - x0) / hs, 0, NX - 1.001), fy = clamp((y - y0) / hs, 0, NY - 1.001), i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, q = i + NX * j;
-    return (D[q] * (1 - u) + D[q + 1] * u) * (1 - v) + (D[q + NX] * (1 - u) + D[q + NX + 1] * u) * v; }; }
+    return (inside ? -1 : 1) * Math.sqrt(best); }, x0, y0, x1, y1, hs); }
 // a 2D distance a inflated to half thickness t with round edges (radius 0.85 t): a soft pillow
 function hdSlab(a, z, t) { const r = 0.85 * t, wx = a + r, wy = Math.abs(z) - t + r; return Math.min(Math.max(wx, wy), 0) + Math.sqrt(Math.max(wx, 0) ** 2 + Math.max(wy, 0) ** 2) - r; }
 // CHRISTMAS STOCKING (felt, 50 cm: listings run 16-26 in; Pottery Barn Kids' woodland one is 20 in with a 5.5 in cuff,
@@ -18286,7 +18285,7 @@ function stockingGeo(fill, cuff) { const key = fill + '|' + cuff; if (STOCKING_G
   const D = STOCKING_GEO.D, full = fill === 'gifts', T = full ? 0.03 : 0.011, fur = cuff !== 'folded', nz = sfValue(77);
   // half thickness: thinner toward the edge (a pillow), a filled one fattest up the leg; the underside a little flatter
   const th = (a, y) => T * (0.55 + 0.45 * sstep(0, 0.05, -a)) * (full ? 0.85 + 0.3 * sstep(0.08, 0.3, y) : 1);
-  const tm = (full ? 1.15 : 1) * T + 0.006, body = sdNets((x, y, z) => { const a = D(x, y); return hdSlab(a, z < 0 ? z * 1.15 : z, th(a, y)); }, [-0.118, -0.012, -tm], [0.214, 0.512, tm], 0.0042);
+  const tm = (full ? 1.15 : 1) * T + 0.006, body = sdNets((x, y, z) => { const a = D(x, y); return hdSlab(a, z < 0 ? z * 1.15 : z, th(a, y)); }, [-0.118, -0.012, -tm], [0.214, 0.512, tm], 0.0025);   // (4.2 mm steps serrated the ~5 mm round rim, 11-30)
   // the cuff: the same outline grown 8 mm (fur) or 4 mm (felt), cut to a band 13.5 cm deep, thicker than the leg under it
   // on the TOP side only: underneath it ends 1.5 mm under the leg's lowest point (a thick cuff all round held the felt
   // 9 mm off the table, tip_audit 11-30), its fur pressed flat there
