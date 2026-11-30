@@ -3405,8 +3405,11 @@ const TREE_TABS = [{ id: 'shape', name: 'Tree', rows: [{ k: 'kind', l: 'Kind', t
 const treeWords = P => {
   const nm = { oak: 'a broad oak tree with a wide, rounded crown', birch: 'a slender birch tree with a light, airy crown', pine: 'a tall pine with a bare trunk and a flat umbrella crown', spruce: 'a conical spruce / fir tree with drooping tiers of branches',
     cypress: 'a tall, narrow Italian cypress shaped like a flame', willow: 'a weeping willow with long hanging curtains of leaves', palm: 'a palm tree with a ringed, gently curving trunk and arching fronds', baobab: 'a baobab tree with a huge bottle-shaped trunk and short branches on top',
-    cherry: P.fruit > 0.2 ? 'a small fruit tree full of round fruit' : 'a cherry blossom tree with a wide crown of round puffs', bare: 'a bare winter tree, every branch and twig visible', dead: 'an old dry dead tree with a gnarled, deeply furrowed trunk, twisting bare limbs, broken stubs and roots gripping the ground', bonsai: 'a bonsai tree with a thick S-curved trunk, surface roots and flat cloud pads of leaves', xmas: 'a decorated Christmas tree with round ornaments, a spiral garland and a star on top, in a stand' }[P.kind] || 'a tree';
-  return `${nm[0].toUpperCase() + nm.slice(1)}${P.style === 'low' ? ', in a low-poly faceted style' : ''}${P.lean > 0.1 ? ', bending to one side' : ''}${P.ground === 'earth' ? ', on a patch of earth' : P.ground === 'pot' ? ', in a shallow bonsai pot' : ''}.`;
+    cherry: P.fruit > 0.2 ? 'a small fruit tree full of round fruit' : 'a cherry blossom tree with a wide crown of round puffs', bare: 'a bare winter tree, every branch and twig visible', dead: 'an old dry dead tree with a gnarled, deeply furrowed trunk, twisting bare limbs, broken stubs and roots gripping the ground', bonsai: 'a bonsai tree with a thick S-curved trunk, surface roots and flat cloud pads of leaves', xmas: `a decorated Christmas tree with ${P.fruit > 0 ? 'round ornaments, ' : ''}a spiral garland and a star on top, in a stand` }[P.kind] || 'a tree';
+  // (11-30) the fruit the Fruit row adds to a leafy crown (or coconuts on a palm) was never said; a Christmas tree with
+  // the row at 0 has no ornaments
+  const fr = P.kind === 'palm' ? (Math.round(P.fruit * 6) > 0 ? ', coconuts under the fronds' : '') : !['cherry', 'xmas', 'bare', 'dead'].includes(P.kind) && Math.round(P.fruit * 40) > 0 ? ', with round fruit among the leaves' : '';
+  return `${nm[0].toUpperCase() + nm.slice(1)}${fr}${P.style === 'low' ? ', in a low-poly faceted style' : ''}${P.lean > 0.1 ? ', bending to one side' : ''}${P.ground === 'earth' ? ', on a patch of earth' : P.ground === 'pot' ? ', in a shallow bonsai pot' : ''}.`;
 };
 const treeOff = (k, P) => (k === 'tiers' && !['spruce', 'xmas'].includes(P.kind)) || (k === 'fronds' && P.kind !== 'palm') || (k === 'bend_dir' && P.lean < 0.02) || (['leaves', 'density'].includes(k) && ['bare', 'dead'].includes(P.kind));
 const TREE_ZONES = 'Zones colours: blue = the trunk and branches, green = the leaves (or needles, fronds, blossom), red = fruit or ornaments, yellow = the pot, the stand, the star and the garland, purple = the earth or soil. Your prompt names them ("the blue bark is rough grey-brown, the green leaves are autumn orange").';
@@ -3939,7 +3942,7 @@ const chairWords = P => { const s = { wood: `a wooden chair with ${P.back === 'n
   folding: 'a folding chair with a tube frame crossing under the seat', beach: 'a low beach chair, a fabric sling on a bent tube frame', three: 'a small three-legged chair with a round seat and a curved back band', milk: 'a solid wood milking stool: a thick round seat on three thick round legs that splay outward, the leg ends showing through the seat top',
   zchair: 'a modern Z-shaped chair made of four flat boards, the seat floating forward', canti: 'a cantilever chair: one bent steel tube, no back legs', mono: 'a classic plastic garden chair, molded in one piece: an arched back with vertical slots, a rolled rim that runs into the arm rests, wide splayed legs',
   throne: 'an ornate vintage throne with turned legs, acorn finials, a carved crest, scroll arms and a velvet cushion' }[P.style] || 'a chair';
-  return `${s[0].toUpperCase() + s.slice(1)}${P.arms === 'yes' && ['wood', 'office', 'mono', 'beach'].includes(P.style) ? ', with arm rests' : ''}${P.cushion > 0.1 && P.style === 'wood' ? ', a soft cushion on the seat' : ''}.`; };
+  return `${s[0].toUpperCase() + s.slice(1)}${P.style === 'wood' && P.stretchers === 'yes' ? ', the legs joined by stretchers' : ''}${P.arms === 'yes' && ['wood', 'office', 'mono', 'beach'].includes(P.style) ? ', with arm rests' : ''}${P.cushion > 0.1 && P.style === 'wood' ? ', a soft cushion on the seat' : ''}.`; };
 const CH_WOOD_ONLY = ['back', 'slats', 'legs', 'cushion', 'round', 'seat_t'];
 const chairOff = (k, P) => (P.style !== 'mono' && k === 'mback') || (P.style !== 'wood' && CH_WOOD_ONLY.includes(k) && !(P.style === 'milk' && k === 'seat_t')) || (!['wood', 'three', 'throne', 'milk'].includes(P.style) && k === 'leg_w')
   || (P.style === 'milk' && ['back_h', 'recline', 'seat_d'].includes(k))
@@ -4097,7 +4100,9 @@ const caseWords = P => { const cm = v => Math.round(v * 100), nm = { wardrobe: `
   // doors at the bottom were never said
   // a bookshelf has handles only on its bottom doors (it said "with round knobs" with no doors at all)
   const noDr = (P.kind === 'nightstand' || P.kind === 'dresser') && Math.round(P.drawers) < 1, nm2 = noDr && P.kind === 'dresser' ? 'an open cabinet' : nm;
-  const tail = noDr ? (P.kind === 'dresser' ? 'with no drawers' : 'open, with no drawers') : P.kind === 'bookshelf' ? (P.doors_low === 'yes' ? `closed doors at the bottom with ${hd}` : '') : `with ${hd}`;
+  // (11-30) a wardrobe's drawers under the doors were never said
+  const wdr = P.kind === 'wardrobe' && Math.round(P.drawers) > 0 ? `${Math.round(P.drawers) === 1 && P.w <= 1.25 ? 'a drawer' : 'drawers'} under the doors and ` : '';
+  const tail = noDr ? (P.kind === 'dresser' ? 'with no drawers' : 'open, with no drawers') : P.kind === 'bookshelf' ? (P.doors_low === 'yes' ? `closed doors at the bottom with ${hd}` : '') : `with ${wdr}${hd}`;
   return `${nm2[0].toUpperCase() + nm2.slice(1)}, ${cm(P.w)} cm wide and ${cm(P.h)} cm tall, ${base}${tail ? ', ' + tail : ''}${P.mirror && P.kind === 'wardrobe' ? ' and a mirror door' : ''}.`; };
 const CASE_ZONES = 'Zones colours: blue = the cabinet body (sides, top, shelves), red = the doors and drawer fronts, yellow = the handles, green = the legs or plinth, purple = books or a mirror.';
 /* ===== END CASE ===== */
@@ -6836,7 +6841,7 @@ const WIN_TABS = [{ id: 'shape', name: 'Window', rows: [{ k: 'style', l: 'Kind',
   srow('w', 'Width', 0.4, 2.6, 0.01), srow('h', 'Height', 0.4, 2.4, 0.01), srow('sashes', 'Sashes', 1, 2, 1, { int: true }), { k: 'grid', l: 'Glass grid', type: 'choice', opts: [['none', 'None'], ['2x1', '2 panes'], ['2x2', '4 panes'], ['3x2', '6 panes']] },
   srow('open', 'Open', 0, 100, 1, { int: true }), srow('raise', 'Lower sash raised', 0, 1, 0.01), { k: 'wall', l: 'Wall around it', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No (frame only)']] }, { k: 'sill', l: 'Sill', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
 const windowOff = (k, P) => (P.style !== 'casement' && ['sashes', 'open'].includes(k)) || (P.style !== 'hung' && k === 'raise') || (P.wall === 'no' && k === 'sill');
-const windowWords = P => `A ${P.style === 'hung' ? 'double-hung sliding' : P.style === 'fixed' ? 'fixed picture' : (Math.round(P.sashes) === 2 ? 'two-sash casement' : 'single casement')} window${P.grid !== 'none' ? ' with glazing bars' : ''}${P.style === 'casement' && P.open > 5 ? ', open' : P.style === 'hung' && P.raise > 0.05 ? ', the lower sash raised' : ''}${P.wall === 'yes' ? ', set in a wall' : ''}.`;
+const windowWords = P => `A ${P.style === 'hung' ? 'double-hung sliding' : P.style === 'fixed' ? 'fixed picture' : (Math.round(P.sashes) === 2 ? 'two-sash casement' : 'single casement')} window${P.grid !== 'none' ? ' with glazing bars' : ''}${P.style === 'casement' && P.open > 5 ? ', open' : P.style === 'hung' && P.raise > 0.05 ? ', the lower sash raised' : ''}${P.wall === 'yes' ? `, set in a wall${P.sill === 'yes' ? ' above a sill' : ''}` : ', on a sill board'}.`;
 const ARCH_ZONES = 'Zones colours: blue = the wall, the shaft and the door leaf, red = frames, sashes, capitals and casings, yellow = handles, hinges and the Ionic scrolls, green = the base, the panels, the sill and the threshold, purple = glass.';
 /* ===== END ARCH ===== */
 /* ======================= WEAPONS (11-26) ======================= */
@@ -20651,7 +20656,7 @@ const rowerWords = P => 'An air rowing machine: a long monorail with a sliding s
 const SPB_DEF = { console: 'yes' };
 const SPB_PRESETS = [['Spin bike', {}], ['Spin bike, no console', { console: 'no' }]];
 const SPB_TABS = [{ id: 'shape', name: 'Spin bike', rows: [{ k: 'console', l: 'Console', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
-const spinBikeWords = P => 'A spin bike with a heavy front flywheel, a belt guard, cranks and pedals, a narrow saddle and bull-horn handlebars on a steel frame with two stabiliser feet.';
+const spinBikeWords = P => `A spin bike with a heavy front flywheel, a belt guard, cranks and pedals, a narrow saddle and bull-horn handlebars${P.console !== 'no' ? ' with a small console' : ''} on a steel frame with two stabiliser feet.`;
 const GYM_ZONES = 'Zones colours: blue = steel frames, the barbell, the rail, struts, axles, purple = plates, the running belt, the flywheel, red = pads, the seat, consoles, the motor hood, the fan cage, the belt guard, yellow = hole rows, displays, buttons, foot plates, foot rails, green = feet, rubber caps, wheels, grips, collars, pedals.';
 /* ===== END GYM ===== */
 /* ======================= CAFE (11-27) ======================= */
@@ -21241,7 +21246,7 @@ const semaphoreWords = P => `A railway semaphore signal on a tall wooden post wi
 const BFS_DEF = { sleepers: 'wood', lamp: 'yes' };
 const BFS_PRESETS = [['Buffer stop', {}], ['Buffer stop, concrete track', { sleepers: 'concrete', lamp: 'no' }]];
 const BFS_TABS = [{ id: 'shape', name: 'Buffer stop', rows: [{ k: 'sleepers', l: 'Sleepers', type: 'choice', opts: [['wood', 'Wood'], ['concrete', 'Concrete']] }, { k: 'lamp', l: 'Lamp', type: 'choice', opts: [['yes', 'Red lamp'], ['no', 'None']] }] }];
-const bufferStopWords = P => `A railway buffer stop at the end of a track: a red beam with white chevrons and two sprung buffers on rail uprights and rakers${P.lamp === 'no' ? '' : ', a red lamp on top'}.`;
+const bufferStopWords = P => `A railway buffer stop at the end of a track on ${P.sleepers === 'wood' ? 'wooden' : 'concrete'} sleepers: a red beam with white chevrons and two sprung buffers on rail uprights and rakers${P.lamp === 'no' ? '' : ', a red lamp on top'}.`;
 const BRW_DEF = { load: 'empty' };
 const BRW_PRESETS = [['Platform barrow', {}], ['Barrow with luggage', { load: 'cases' }]];
 const BRW_TABS = [{ id: 'shape', name: 'Barrow', rows: [{ k: 'load', l: 'Load', type: 'choice', opts: [['empty', 'Empty'], ['cases', 'Trunk and suitcases']] }] }];
