@@ -5739,7 +5739,7 @@ const JTEA_ZONES = 'Zones colours: red = the teapot, yellow = the cups, purple =
 const JTEA_DEF = { cups: 2, tray: 'yes' };
 const JTEA_PRESETS = [['Japanese tea set on a tray', {}], ['Tea set with four cups', { cups: 4 }], ['Teapot and cups, no tray', { tray: 'no' }]];
 const JTEA_TABS = [{ id: 'shape', name: 'Tea set', rows: [srow('cups', 'Cups', 0, 4, 1, { int: true }), { k: 'tray', l: 'Tray', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
-const jteaWords = P => `A Japanese tea set: a round clay teapot with a straight side handle (kyusu)${+P.cups ? ` and ${P.cups} small handleless cups of green tea` : ''}${P.tray === 'yes' ? ' on a wooden tray' : ''}.`;
+const jteaWords = P => `A Japanese tea set: a round clay teapot with a straight side handle (kyusu)${+P.cups === 1 ? ' and a small handleless cup of green tea' : +P.cups ? ` and ${P.cups} small handleless cups of green tea` : ''}${P.tray === 'yes' ? ' on a wooden tray' : ''}.`;
 function jteaMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), ty = P.tray === 'yes' ? 0.015 : 0, n = clamp(Math.round(+P.cups || 0), 0, 4), kx = n ? -0.075 : 0;
   if (P.tray === 'yes') add(sfBox(n > 2 ? 0.4 : 0.36, 0.015, 0.25, 0, 0, 0, 'foot', 0.004, 0.02));
