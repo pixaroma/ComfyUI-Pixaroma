@@ -32035,7 +32035,7 @@ const myFrustum = (b0, b1, y0, y1, zone) => { const m = tagMesh(new THREE.Cylind
 // a flight of n steps from (z0, 0) up to (z1, H) toward -z (z0 > z1), w wide, its back reaching 2 m inside the pyramid
 function myStair(z0, z1, H, n, w, zone) { const r = H / n, t = (z0 - z1) / n, pts = [[z1 - 2, 0], [z0, 0]];
   for (let k = 0; k < n; k++) { const z = z0 - k * t, y = (k + 1) * r; pts.push([z, y], [z - t, y]); }
-  pts.push([z1 - 2, H]); const m = mdvEx(pts, w, zone, 0.02); m.geometry.rotateY(-Math.PI / 2); return m; }
+  pts.push([z1 - 2, H]); const m = mdvEx(pts, w, zone, 0.02); m.geometry.rotateY(-Math.PI / 2).translate(0, 0.02, 0); return m; }   // the bevel grows the outline: lift it back onto the floor
 // ---- MAYA PYRAMID: El Castillo (nine terraces, four staircases, feathered-serpent heads, a temple with three
 // doorways) or a tall Tikal temple (nine steep terraces, one staircase, a temple and a roof comb); real size in metres
 const MTEM_ZONES = 'Zones colours: blue = the stone terraces, green = the staircases and their side walls, red = the temple on top, yellow = the serpent heads and the roof comb.';
@@ -32051,7 +32051,7 @@ function mtemMesh(P) {
   for (let k = 0; k < n; k++) { const b0 = B / 2 - k * d; add(myFrustum(b0, b0 - sl, k * h, (k + 1) * h, 'glass')); add(myFrustum(b0 - sl + 0.12, b0 - sl + 0.12, (k + 1) * h - 0.5, (k + 1) * h - 0.05, 'glass')); }
   const sw = tik ? 7 : 8.8, z0 = B / 2 + (tik ? 0.6 : 1.2);
   for (const s of (tik ? [0] : [0, 1, 2, 3])) { const sg = new THREE.Group(); sg.add(myStair(z0, top, Ht, tik ? 70 : 91, sw, 'foot'));
-    for (const sx of [-1, 1]) { const bal = mdvEx([[z0 + 0.4, 0], [z0 + 0.4, 1.4], [top - 0.5, Ht + 1.0], [top - 0.5, Ht - 0.6], [z0 - 1.0, 0]], 0.9, 'foot', 0.04); bal.geometry.rotateY(-Math.PI / 2).translate(sx * (sw / 2 + 0.45), 0, 0); sg.add(bal);
+    for (const sx of [-1, 1]) { const bal = mdvEx([[z0 + 0.4, 0], [z0 + 0.4, 1.4], [top - 0.5, Ht + 1.0], [top - 0.5, Ht - 0.6], [z0 - 1.0, 0]], 0.9, 'foot', 0.04); bal.geometry.rotateY(-Math.PI / 2).translate(sx * (sw / 2 + 0.45), 0.04, 0); sg.add(bal);
       if (!tik && s === 0) sg.add(tagMesh(roundBoxGeo(1.4, 1.3, 2.2, 0.25).translate(sx * (sw / 2 + 0.45), 0, z0 + 1.2), 'label')); }
     sg.rotation.y = s * Math.PI / 2; add(sg); }
   if (!tik) { add(tagMesh(roundBoxGeo(12, 6, 9.5, 0.1).translate(0, Ht, -1.25), 'cap'));
@@ -32193,6 +32193,139 @@ const SERP_TABS = [{ id: 'shape', name: 'Head', rows: [srow('size', 'Size', 0.05
 const serpWords = P => { const l = 2.5 * P.size; return `A Maya feathered-serpent head of Kukulkan carved in stone, about ${l < 2 ? `${Math.round(l * 100)} cm` : `${Math.round(l * 10) / 10} m`} long: a big blocky head with round eyes under heavy brows, an open mouth with fangs, a forked tongue running out onto the ground and a fan of feathers behind it.`; };
 function serpMesh(P) { const g = new THREE.Group(); g.add(tagMesh(mdvSd('serpent', serpF, [-1.1, -0.04, -0.92], [1.1, 1.78, 1.78], 0.03), 'glass'));
   g.scale.setScalar(clamp(+P.size || 1, 0.05, 1.3)); return centreGroup(new THREE.Group().add(g)); }
+const myLen = (v) => (v < 2 ? `${Math.round(v * 100)} cm` : `${Math.round(v * 10) / 10} m`);
+// ---- BALL COURT RING: a wall of a Mesoamerican ball court (6.5 m): a sloped bench, a tall wall, a carved stone ring set
+// high up sticking out of it (its hole along the court), a rubber ball on the floor
+const BRING_ZONES = 'Zones colours: blue = the court wall and bench, red = the carved stone ring, yellow = the rubber ball.';
+const BRING_DEF = { ball: 'yes', size: 1 };
+const BRING_PRESETS = [['Ball court ring', {}], ['Ball court ring model', { size: 0.05 }]];
+const BRING_TABS = [{ id: 'shape', name: 'Court', rows: [{ k: 'ball', l: 'Ball', type: 'choice', opts: [['yes', 'A rubber ball on the floor'], ['no', 'None']] }, srow('size', 'Size', 0.03, 1.3, 0.01)] }];
+const bringWords = P => `A wall of a Mesoamerican ball court about ${myLen(6.5 * P.size)} tall: a sloped stone bench and a tall stone wall with a carved stone ring set high up, sticking out of the wall with its hole facing along the court${P.ball === 'yes' ? ', a heavy rubber ball on the court floor' : ''}.`;
+function bringMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 4;
+  const wall = mdvEx([[0, 0], [2.2, 0], [2.2, 0.25], [1.5, 1.2], [1.5, 6.5], [0, 6.5]], W, 'glass', 0.04); wall.geometry.rotateY(-Math.PI / 2).translate(0, 0.04, 0); add(wall);
+  add(rwBox(W, 0.14, 0.1, 0, 1.2, 1.53, 'glass')); add(rwBox(W, 0.2, 0.12, 0, 6.3, 1.54, 'glass'));
+  const rg = tagMesh(fdLathe([[0.24, -0.1], [0.6, -0.1], [0.63, -0.06], [0.63, 0.06], [0.6, 0.1], [0.24, 0.1], [0.22, 0], [0.24, -0.1]], 64).rotateZ(Math.PI / 2).translate(0, 5.6, 2.08), 'cap'); add(rg);
+  for (const s of [-1, 1]) add(tagMesh(new THREE.TorusGeometry(0.43, 0.035, 8, 64).rotateY(Math.PI / 2).translate(s * 0.1, 5.6, 2.08), 'cap'));
+  if (P.ball === 'yes') add(tagMesh(new THREE.SphereGeometry(0.11, 32, 20).translate(0.8, 0.11, 3.2), 'label'));
+  g.scale.setScalar(clamp(+P.size || 1, 0.03, 1.3)); return centreGroup(new THREE.Group().add(g)); }
+// ---- MAYA VASE: a painted Maya cylinder vase (a glyph band under the rim, two seated lords in relief), or a
+// Teotihuacan tripod vessel with slab legs and a lid with a bird knob
+const MVASE_ZONES = 'Zones colours: blue = the clay vessel, red = the lid and the legs.';
+const MVASE_DEF = { kind: 'cylinder', size: 1 };
+const MVASE_PRESETS = [['Maya cylinder vase', {}], ['Tripod vessel with a lid', { kind: 'tripod' }]];
+const MVASE_TABS = [{ id: 'shape', name: 'Vase', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['cylinder', 'Cylinder vase'], ['tripod', 'Tripod vessel with a lid']] }, srow('size', 'Size', 0.5, 2, 0.01)] }];
+const mvaseWords = P => (P.kind === 'tripod' ? `A Teotihuacan tripod vessel about ${Math.round(23 * P.size)} cm tall: a straight-sided clay pot with carved panels on three slab legs, a conical lid with a little bird knob.` : `A Maya cylinder vase about ${Math.round(22 * P.size)} cm tall: a tall straight clay cup with a band of glyphs under the rim and two seated lords in plumed headdresses in relief around it.`);
+function mvaseLord(u, y) { const box = (cx, cy, hx, hy) => Math.max(Math.abs(u - cx) - hx, Math.abs(y - cy) - hy);
+  let d = Math.min(Math.hypot(u, y - 0.14) - 0.016, box(0, 0.097, 0.021, 0.033), box(0, 0.055, 0.036, 0.012), tkSeg(u, y, 0.016, 0.11, 0.042, 0.09) - 0.006);
+  for (const a of [0.5, 1.0, 1.6, 2.2]) d = Math.min(d, tkSeg(u, y, 0, 0.155, 0.032 * Math.cos(a), 0.155 + 0.026 * Math.sin(a)) - 0.004);
+  return 0.0018 * sstep(0.0015, -0.0015, d); }
+function mvaseMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  if (P.kind === 'tripod') { const y0 = 0.045, Hv = 0.125, Ro = (y) => 0.085 + 0.006 * (y - y0) / Hv, n1 = 60;
+    add(swRev(n1 + 8, 96, (i, th) => { if (i === 0) return [0, y0]; if (i === 1) return [Ro(y0) - 0.004, y0]; if (i === 2) return [Ro(y0 + 0.004), y0 + 0.004];
+      if (i <= n1 + 2) { const y = y0 + 0.004 + (Hv - 0.008) * (i - 2) / n1, f = (((th * 4 / (2 * Math.PI)) % 1) + 1) % 1; return [Ro(y) + 0.0018 * sstep(0.08, 0.12, Math.min(f, 1 - f)) * sstep(0.012, 0.02, Math.min(y - y0, y0 + Hv - y)), y]; }
+      if (i === n1 + 3) return [Ro(y0 + Hv), y0 + Hv]; if (i === n1 + 4) return [Ro(y0 + Hv) - 0.006, y0 + Hv]; if (i < n1 + 8) { const y = y0 + Hv - (Hv - 0.008) * (i - n1 - 4) / 3; return [Ro(y) - 0.006, y]; } return [0, y0 + 0.008]; }, COL.glass));
+    for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3; add(tagMesh(roundBoxGeo(0.045, y0 + 0.004, 0.012, 0.003).rotateY(-(a + Math.PI / 2)).translate(0.068 * Math.cos(a), 0, 0.068 * Math.sin(a)), 'cap')); }
+    const yl = y0 + Hv - 0.002; add(tagMesh(fdLathe([[0, yl], [0.088, yl], [0.094, yl + 0.004], [0.07, yl + 0.032], [0.03, yl + 0.047], [0, yl + 0.05]], 64), 'cap'));
+    add(tagMesh(new THREE.SphereGeometry(0.016, 18, 12).scale(1, 0.85, 1.15).translate(0, yl + 0.062, 0), 'cap')); add(tagMesh(new THREE.ConeGeometry(0.006, 0.02, 10).rotateX(Math.PI / 2).translate(0, yl + 0.062, 0.026), 'cap')); }
+  else { const Hv = 0.22, Ro = (y) => 0.072 + 0.005 * y / Hv, n1 = 120;
+    add(swRev(n1 + 10, 160, (i, th) => { if (i === 0) return [0, 0]; if (i === 1) return [Ro(0) - 0.004, 0]; if (i === 2) return [Ro(0.004), 0.004];
+      if (i <= n1 + 2) { const y = 0.004 + (Hv - 0.008) * (i - 2) / n1; let a = th - Math.PI / 2; a = ((a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; const r0 = Ro(y);
+        let d = mvaseLord(r0 * a, y) + mvaseLord(r0 * (a > 0 ? a - Math.PI : a + Math.PI), y);
+        if (y > 0.185 && y < 0.205) { const f = (((th * 16 / (2 * Math.PI)) % 1) + 1) % 1; d += 0.0015 * sstep(0.08, 0.14, Math.min(f, 1 - f)) * sstep(0.001, 0.003, Math.min(y - 0.185, 0.205 - y)); }
+        for (const yg of [0.02, 0.18, 0.21]) d -= 0.0008 * Math.exp(-(((y - yg) / 0.0012) ** 2));
+        return [r0 + d, y]; }
+      if (i === n1 + 3) return [Ro(Hv), Hv]; if (i === n1 + 4) return [Ro(Hv) - 0.005, Hv]; if (i < n1 + 10) { const y = Hv - (Hv - 0.008) * (i - n1 - 4) / 5; return [Ro(y) - 0.005, y]; } return [0, 0.008]; }, COL.glass)); }
+  g.scale.setScalar(clamp(+P.size || 1, 0.5, 2)); return centreGroup(new THREE.Group().add(g)); }
+// ---- MACUAHUITL: the Aztec war club: a flat wooden blade edged both sides with obsidian blades, a wrapped handle and a
+// wrist cord; a long two-handed one or a short club; lying flat
+const MACU_ZONES = 'Zones colours: blue = the wooden blade and handle, red = the obsidian blades, yellow = the grip wrap and the wrist cord.';
+const MACU_DEF = { kind: 'sword', size: 1 };
+const MACU_PRESETS = [['Macuahuitl', {}], ['Short macuahuitl club', { kind: 'club' }]];
+const MACU_TABS = [{ id: 'shape', name: 'Club', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['sword', 'Long, two-handed'], ['club', 'Short club']] }, srow('size', 'Size', 0.6, 1.5, 0.01)] }];
+const macuWords = P => `An Aztec macuahuitl, a ${P.kind === 'club' ? 'short' : 'long two-handed'} flat wooden war club about ${Math.round((P.kind === 'club' ? 66 : 105) * P.size)} cm long, both edges set with a row of sharp black obsidian blades, a wrapped handle and a wrist cord, lying flat.`;
+function macuMesh(P) {
+  const w = new THREE.Group(), add = m => { w.add(m); return m; }, club = P.kind === 'club', L = club ? 0.42 : 0.7, Lh = club ? 0.2 : 0.28, hw = club ? 0.05 : 0.048;
+  add(mdvEx([[-Lh, -0.016], [0, -0.016], [0.05, -hw], [L - 0.06, -hw], [L - 0.015, -hw * 0.75], [L, 0], [L - 0.015, hw * 0.75], [L - 0.06, hw], [0.05, hw], [0, 0.016], [-Lh, 0.016]], 0.022, 'glass', 0.003));
+  for (const s of [-1, 1]) for (let x = 0.075; x <= L - 0.07; x += 0.045) { const o = mdvEx([[-0.02, 0], [0.02, 0], [0.012, 0.02], [0, 0.03], [-0.012, 0.02]], 0.006, 'cap', 0.0008); if (s < 0) o.geometry.rotateZ(Math.PI); o.geometry.translate(x, s * (hw - 0.006), 0); add(o); }
+  for (let x = -0.03; x > -Lh + 0.02; x -= 0.022) add(tagMesh(new THREE.TorusGeometry(0.0185, 0.004, 6, 16).rotateY(Math.PI / 2).translate(x, 0, 0), 'label'));
+  add(tagMesh(new THREE.TorusGeometry(0.035, 0.004, 6, 24).translate(-Lh - 0.028, 0, 0), 'label'));
+  const fl = new THREE.Group(); fl.add(w); fl.rotation.x = -Math.PI / 2; const g = new THREE.Group(); g.add(fl); g.rotation.y = 0.3;
+  const o = new THREE.Group(); o.add(g); o.scale.setScalar(clamp(+P.size || 1, 0.6, 1.5)); return centreGroup(new THREE.Group().add(o)); }
+// ---- AZTEC DRUM: a huehuetl (a tall drum carved with a zigzag band and a sun disc, a skin head, standing on three legs
+// cut from its body) or a teponaztli (a log drum with an H-shaped slit on top, on a cradle, two rubber-headed mallets)
+const AZDR_ZONES = 'Zones colours: blue = the carved wood, yellow = the skin head, red = the pegs, the mallet heads and the cradle.';
+const AZDR_DEF = { kind: 'huehuetl', size: 1 };
+const AZDR_PRESETS = [['Huehuetl drum', {}], ['Teponaztli log drum', { kind: 'teponaztli' }]];
+const AZDR_TABS = [{ id: 'shape', name: 'Drum', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['huehuetl', 'Huehuetl, upright'], ['teponaztli', 'Teponaztli, log drum']] }, srow('size', 'Size', 0.5, 1.5, 0.01)] }];
+const azdrWords = P => (P.kind === 'teponaztli' ? `An Aztec teponaztli log drum about ${Math.round(62 * P.size)} cm long: a carved wooden log with an H-shaped slit on top, lying on a wooden cradle, two mallets with rubber heads beside it.` : `An Aztec huehuetl drum about ${Math.round(93 * P.size)} cm tall: a tall wooden drum carved with a zigzag band and a sun disc, a skin head pegged on top, standing on three legs cut from its body.`);
+function teponF(x, y, z) { const r = 0.13 * (1 + 0.06 * Math.cos(Math.PI * x / 0.62)), cy = 0.185;
+  let f = sdMax(Math.hypot(y - cy, z) - r, Math.abs(x) - 0.31, 0.02);
+  const slot = Math.min(mdvRBox(x, y, z, 0, cy + 0.12, 0.035, 0.17, 0.06, 0.006, 0.003), mdvRBox(x, y, z, 0, cy + 0.12, -0.035, 0.17, 0.06, 0.006, 0.003), mdvRBox(x, y, z, 0, cy + 0.12, 0, 0.006, 0.06, 0.04, 0.003));
+  f = sdMax(f, -slot, 0.003);
+  for (const s of [-1, 1]) f = sdMin(f, sdMax(Math.abs(Math.hypot(y - cy, z) - r - 0.006) - 0.008, Math.abs(x - s * 0.27) - 0.012, 0.004), 0.004);
+  return f; }
+function azdrMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  if (P.kind === 'teponaztli') { add(tagMesh(mdvSd('tepon', teponF, [-0.33, 0.03, -0.16], [0.33, 0.34, 0.16], 0.006), 'glass'));
+    for (const x of [-0.2, 0.2]) add(tagMesh(roundBoxGeo(0.06, 0.07, 0.24, 0.01).translate(x, 0, 0), 'cap'));
+    for (const [x, z, a] of [[-0.12, 0.24, 0.2], [0.1, 0.27, -0.15]]) { const mg = new THREE.Group(); mg.add(chBar(mdvV(-0.13, 0.009, 0), mdvV(0.1, 0.009, 0), 0.0085, 0.0085, 10, 'glass', false));
+      mg.add(tagMesh(new THREE.SphereGeometry(0.022, 16, 12).translate(0.115, 0.022, 0), 'cap')); mg.rotation.y = a; mg.position.set(x, 0, z); add(mg); } }
+  else { const y0 = 0.24, Hb = 0.68, Rb = (y) => 0.19 + 0.012 * Math.sin(Math.PI * (y - y0) / Hb), n1 = 160;
+    add(swRev(n1 + 3, 192, (i, th) => { if (i === 0) return [0, y0]; if (i === 1) return [Rb(y0) - 0.006, y0]; if (i === n1 + 3) return [0, y0 + Hb + 0.005]; if (i === n1 + 2) return [Rb(y0 + Hb), y0 + Hb + 0.005];
+      const y = y0 + Hb * (i - 1) / n1; let a = th - Math.PI / 2; a = ((a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; const r0 = Rb(y), u = r0 * a; let d = 0;
+      if (y > 0.29 && y < 0.39) { const zz = Math.abs(((th * 10 / Math.PI) % 2 + 2) % 2 - 1) * 0.07 + 0.305; d += 0.006 * sstep(0.012, 0.006, Math.abs(y - zz)) - 0.003 * Math.exp(-(((y - 0.29) / 0.003) ** 2)) - 0.003 * Math.exp(-(((y - 0.39) / 0.003) ** 2)); }
+      const rr = Math.hypot(u, y - 0.62); if (rr < 0.13) { d += 0.005 * Math.exp(-(((rr - 0.12) / 0.006) ** 2)) + 0.005 * Math.exp(-(((rr - 0.07) / 0.005) ** 2)) + 0.006 * sstep(0.045, 0.035, rr);
+        const ra = Math.atan2(y - 0.62, u), f = (((ra * 8 / (2 * Math.PI)) % 1) + 1) % 1; if (rr > 0.075 && rr < 0.115) d += 0.005 * sstep(0.32, 0.2, Math.abs(f - 0.5) * 2 * (0.115 - rr) / 0.04 + 0.2 * (rr - 0.075) / 0.04); }
+      return [r0 + d, y]; }, COL.glass));
+    for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3; add(tagMesh(roundBoxGeo(0.17, y0 + 0.02, 0.05, 0.015).rotateY(-(a + Math.PI / 2)).translate(0.175 * Math.cos(a), 0, 0.175 * Math.sin(a)), 'glass')); }
+    add(tagMesh(new THREE.CylinderGeometry(Rb(y0 + Hb) + 0.003, Rb(y0 + Hb) + 0.003, 0.008, 64).translate(0, y0 + Hb + 0.008, 0), 'label'));
+    for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, r = Rb(y0 + Hb - 0.05); add(tagMesh(roundBoxGeo(0.022, 0.035, 0.014, 0.004).rotateY(-(a + Math.PI / 2)).translate(r * Math.cos(a), y0 + Hb - 0.07, r * Math.sin(a)), 'cap')); } }
+  g.scale.setScalar(clamp(+P.size || 1, 0.5, 1.5)); return centreGroup(new THREE.Group().add(g)); }
+// ---- CODEX: a Mesoamerican screenfold book of bark paper: standing open in a zigzag of painted pages between wooden
+// covers, or folded shut
+const CODX_ZONES = 'Zones colours: blue = the pages, red = the painted lines and glyphs, green = the wooden covers.';
+const CODX_DEF = { pose: 'open', pages: 8, size: 1 };
+const CODX_PRESETS = [['Codex standing open', {}], ['Codex folded shut', { pose: 'closed' }]];
+const CODX_TABS = [{ id: 'shape', name: 'Codex', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['open', 'Standing open in a zigzag'], ['closed', 'Folded shut']] }, srow('pages', 'Pages', 4, 14, 1, { int: true }), srow('size', 'Size', 0.6, 2, 0.01)] }];
+const codxWords = P => `A Mesoamerican codex, a screenfold book of bark paper with painted lines and glyphs, ${P.pose === 'closed' ? `folded shut between two wooden covers` : `standing open in a zigzag of ${Math.round(P.pages)} pages between two wooden covers`}.`;
+const codxOff = (k, P) => false;
+function codxMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.13, H = 0.2, n = clamp(Math.round(P.pages), 4, 14);
+  if (P.pose === 'closed') { add(tagMesh(roundBoxGeo(W + 0.006, 0.008, H + 0.006, 0.002), 'foot')); add(tagMesh(roundBoxGeo(W, n * 0.003, H, 0.001).translate(0, 0.008, 0), 'glass'));
+    add(tagMesh(roundBoxGeo(W + 0.006, 0.008, H + 0.006, 0.002).translate(0, 0.008 + n * 0.003, 0), 'foot'));
+    for (const z of [-0.03, 0.04]) add(tagMesh(roundBoxGeo(0.07, 0.0012, 0.004, 0.0004).translate(0, 0.016 + n * 0.003, z), 'cap')); }
+  else { let p = mdvV(0, 0, 0); const ang = 0.6;
+    for (let k = 0; k < n; k++) { const ph = k % 2 ? -ang : ang, dir = mdvV(Math.cos(ph), 0, Math.sin(ph)), cover = k === 0 || k === n - 1, th = cover ? 0.008 : 0.0025, pg = new THREE.Group();
+      pg.add(tagMesh(roundBoxGeo(W, H, th, cover ? 0.002 : 0.0008), cover ? 'foot' : 'glass'));
+      if (!cover) for (const s of [-1, 1]) { const zf = s * (th / 2 + 0.0005); for (const y of [H / 3, 2 * H / 3]) pg.add(tagMesh(roundBoxGeo(W - 0.02, 0.0025, 0.0012, 0.0004).translate(0, y, zf), 'cap'));
+        for (const [x, y] of [[-0.03, 0.03], [0.025, 0.1], [-0.02, 0.165]]) pg.add(tagMesh(roundBoxGeo(0.02, 0.02, 0.0012, 0.0005).translate(x, y, zf), 'cap')); }
+      pg.rotation.y = -ph; pg.position.copy(p.clone().addScaledVector(dir, W / 2)); add(pg); p = p.addScaledVector(dir, W); } }
+  g.scale.setScalar(clamp(+P.size || 1, 0.6, 2)); return centreGroup(new THREE.Group().add(g)); }
+// ---- CHAC MOOL: a reclining Maya-Toltec stone figure on its base (about 1.5 m): propped on its elbows, knees up, the
+// head turned to look sideways, an offering plate held on the belly; a shape field
+function chacF(x, y, z) {
+  const az = Math.abs(z), ax0 = -0.832, ay0 = 0.555, cx = -0.125, cy = 0.45, u = (x - cx) * ax0 + (y - cy) * ay0, v = -(x - cx) * ay0 + (y - cy) * ax0;
+  let f = mdvRBox(x, y, z, 0, 0.1, 0, 0.78, 0.1, 0.42, 0.03);
+  let b = mdvRBox(u, v, z, 0, 0, 0, 0.28, 0.12, 0.22, 0.08);
+  b = sdMin(b, mdvRBox(x, y, z, -0.48, 0.8, 0.02, 0.13, 0.15, 0.13, 0.06), 0.04);
+  b = sdMin(b, mdvRBox(x, y, z, -0.48, 0.93, 0.02, 0.15, 0.05, 0.15, 0.03), 0.02);
+  b = sdMin(b, Math.min(sdEll(x, y, z, -0.33, 0.8, 0.03, 0.03, 0.05, 0.05), sdEll(x, y, z, -0.63, 0.8, 0.03, 0.03, 0.05, 0.05)), 0.02);
+  b = sdMin(b, sdCap(x, y, z, [-0.4, 0.6, 0], [-0.47, 0.7, 0.01], 0.07), 0.04);
+  b = sdMin(b, Math.min(sdCap(x, y, az, [-0.38, 0.58, 0.21], [-0.36, 0.24, 0.27], 0.065), sdCap(x, y, az, [-0.36, 0.24, 0.27], [0.02, 0.45, 0.13], 0.055)), 0.04);
+  b = sdMin(b, Math.min(sdCap(x, y, az, [0.12, 0.3, 0.12], [0.36, 0.7, 0.14], 0.085), sdCap(x, y, az, [0.36, 0.7, 0.14], [0.58, 0.28, 0.14], 0.07), mdvRBox(x, y, az, 0.64, 0.26, 0.14, 0.09, 0.05, 0.065, 0.03)), 0.04);
+  b = sdMin(b, sdMax(Math.hypot(x, z) - 0.17, Math.abs(y - 0.53) - 0.025, 0.01), 0.02);
+  b = sdMax(b, -Math.min(sdEll(x, y, z, -0.53, 0.83, 0.15, 0.03, 0.015, 0.03), sdEll(x, y, z, -0.43, 0.83, 0.15, 0.03, 0.015, 0.03), sdEll(x, y, z, -0.48, 0.73, 0.15, 0.04, 0.008, 0.03)), 0.01);
+  b = sdMin(b, sdEll(x, y, z, -0.48, 0.79, 0.15, 0.022, 0.04, 0.03), 0.01);
+  return Math.max(sdMin(f, b, 0.03), -y); }
+const CHAC_ZONES = 'Zones colours: blue = the stone figure and its base.';
+const CHAC_DEF = { size: 1 };
+const CHAC_PRESETS = [['Chac Mool', {}], ['Chac Mool figurine', { size: 0.15 }]];
+const CHAC_TABS = [{ id: 'shape', name: 'Figure', rows: [srow('size', 'Size', 0.08, 1.3, 0.01)] }];
+const chacWords = P => `A Chac Mool, a Maya-Toltec stone figure about ${myLen(1.56 * P.size)} long reclining on a stone base: propped on its elbows with its knees drawn up, its head turned to look sideways, holding a round offering plate on its belly.`;
+function chacMesh(P) { const g = new THREE.Group(); g.add(tagMesh(mdvSd('chacmool', chacF, [-0.82, -0.02, -0.46], [0.82, 1.02, 0.46], 0.014), 'glass'));
+  g.scale.setScalar(clamp(+P.size || 1, 0.08, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 /* ===== END MAYA 1 ===== */
 const PROPS = {
   bottle: { noun: 'bottle', DEF: B_DEF, PRESETS: mkPresets(B_DEF, B_PRESETS), TABS: B_TABS, mesh: bottleMesh, extent: bottleExtent,
@@ -33105,6 +33238,12 @@ const PROPS = {
   stela: mkShape('Maya stela', STELA_DEF, STELA_PRESETS, STELA_TABS, stelaMesh, meshExtent(stelaMesh), stelaWords, () => false, STELA_ZONES),
   jademask: mkShape('jade mask', JADE_DEF, JADE_PRESETS, JADE_TABS, jadeMesh, meshExtent(jadeMesh), jadeWords, () => false, JADE_ZONES),
   serpenthead: mkShape('feathered serpent head', SERP_DEF, SERP_PRESETS, SERP_TABS, serpMesh, meshExtent(serpMesh), serpWords, () => false, SERP_ZONES),
+  ballring: mkShape('ball court ring', BRING_DEF, BRING_PRESETS, BRING_TABS, bringMesh, meshExtent(bringMesh), bringWords, () => false, BRING_ZONES),
+  mayavase: mkShape('Maya vase', MVASE_DEF, MVASE_PRESETS, MVASE_TABS, mvaseMesh, meshExtent(mvaseMesh), mvaseWords, () => false, MVASE_ZONES),
+  macuahuitl: Object.assign(mkShape('macuahuitl', MACU_DEF, MACU_PRESETS, MACU_TABS, macuMesh, meshExtent(macuMesh), macuWords, () => false, MACU_ZONES), { view: [30, 45] }),
+  huehuetl: mkShape('Aztec drum', AZDR_DEF, AZDR_PRESETS, AZDR_TABS, azdrMesh, meshExtent(azdrMesh), azdrWords, () => false, AZDR_ZONES),
+  codex: mkShape('codex', CODX_DEF, CODX_PRESETS, CODX_TABS, codxMesh, meshExtent(codxMesh), codxWords, codxOff, CODX_ZONES),
+  chacmool: mkShape('Chac Mool', CHAC_DEF, CHAC_PRESETS, CHAC_TABS, chacMesh, meshExtent(chacMesh), chacWords, () => false, CHAC_ZONES),
 };
 for (const id of ['leaf', 'monstera', 'tropical']) PROPS[id].view = [30, 50];   // [azimuth, elevation]: leaves lie flat, look from higher up
 // SEARCH TAGS (11-27): other words people type for a prop; the library window searches them with the name and noun.
@@ -33329,6 +33468,18 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   volcano: 'volcano eruption erupting lava crater mountain island science model smoke',
   kavabowl: 'kava bowl tanoa fiji fijian wooden bowl ceremony coconut cup',
   glassfloat: 'glass float fishing float japanese net buoy rope ball beach decor',
+  mayatemple: 'maya pyramid mayan temple el castillo chichen itza kukulkan tikal stepped pyramid mesoamerican aztec ruins jungle',
+  sunstone: 'aztec sun stone calendar stone aztec calendar disc mexico mesoamerican carving',
+  olmechead: 'olmec colossal head stone head mesoamerican helmet sculpture monument',
+  stela: 'maya stela mayan stone slab monument carved relief glyphs altar ruler',
+  jademask: 'jade mask maya mayan funerary mask pakal mosaic death mask artifact',
+  serpenthead: 'feathered serpent kukulkan quetzalcoatl serpent head snake stone sculpture maya aztec',
+  ballring: 'ball court ring mesoamerican ballgame pok ta pok hoop stone ring wall ball',
+  mayavase: 'maya vase mayan cylinder vase pottery tripod vessel teotihuacan lid clay',
+  macuahuitl: 'macuahuitl aztec sword club obsidian weapon warrior mesoamerican',
+  huehuetl: 'aztec drum huehuetl teponaztli log drum slit drum mesoamerican percussion mallets',
+  codex: 'codex aztec maya screenfold book bark paper manuscript folding pages',
+  chacmool: 'chac mool chacmool reclining figure statue maya toltec offering plate sculpture',
   sloth: 'sloth hanging branch upside down slow lazy rainforest jungle claws cute animal figurine stand',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
@@ -33759,6 +33910,9 @@ const CATS = [
   { id: 'tiki', grp: 'story', name: 'Tiki & islands', note: 'Polynesian and island props: a carved tiki statue, head or totem, a moai of Easter Island, a tiki mug, an outrigger canoe, a tiki bar hut, a pahu drum, a tropical drink, a volcano, a kava bowl, a glass fishing float, and the tiki torch.', props: [
     ['tiki', 'Tiki', 'live'], ['moai', 'Moai', 'live'], ['tikimug', 'Tiki mug', 'live'], ['outrigger', 'Outrigger canoe', 'live'], ['tikibar', 'Tiki bar', 'live'], ['pahu', 'Pahu drum', 'live'],
     ['tropicaldrink', 'Tropical drink', 'live'], ['volcano', 'Volcano', 'live'], ['kavabowl', 'Kava bowl', 'live'], ['glassfloat', 'Glass fishing float', 'live'], ['torch', 'Torch', 'live']] },
+  { id: 'maya', grp: 'story', name: 'Maya & Aztec', note: 'Mesoamerican props: a Maya pyramid (El Castillo or a Tikal temple), the Aztec Sun Stone, an Olmec colossal head, a Maya stela, a jade mask, a feathered-serpent head, a ball court ring, a Maya vase, a macuahuitl, an Aztec drum, a codex and a Chac Mool.', props: [
+    ['mayatemple', 'Maya pyramid', 'live'], ['sunstone', 'Aztec Sun Stone', 'live'], ['olmechead', 'Olmec head', 'live'], ['stela', 'Maya stela', 'live'], ['jademask', 'Jade mask', 'live'], ['serpenthead', 'Feathered serpent head', 'live'],
+    ['ballring', 'Ball court ring', 'live'], ['mayavase', 'Maya vase', 'live'], ['macuahuitl', 'Macuahuitl', 'live'], ['huehuetl', 'Aztec drum', 'live'], ['codex', 'Codex', 'live'], ['chacmool', 'Chac Mool', 'live']] },
   { id: 'egypt', grp: 'story', name: 'Ancient Egypt', note: 'Props for Egyptian scenes and museum shots: a mummy sarcophagus, a canopic jar with an animal or human head lid, an ankh, a scarab, and the obelisk.', props: [
     ['sarcophagus', 'Sarcophagus', 'live'], ['canopic', 'Canopic jar', 'live'], ['ankh', 'Ankh', 'live'], ['scarab', 'Scarab', 'live'], ['obelisk', 'Obelisk', 'live']] },
   { id: 'japan', grp: 'story', name: 'Japan', note: 'Props for Japanese scenes: a torii shrine gate (full size or a garden miniature), a katana on its stand, a tea set with a side-handled teapot, and a paper lantern.', props: [
