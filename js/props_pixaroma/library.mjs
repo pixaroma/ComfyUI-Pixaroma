@@ -5365,9 +5365,12 @@ function ltSdPoly(x, y, poly) { let d = Infinity, s = 1;
   return s * Math.sqrt(d); }
 // k > 0 joins SEPARATE strokes with a small fillet (a smooth min between strokes, never between the segments of one
 // stroke, which would dent every bend): a balloon letter's bar met its bowls in a sharp crease that meshed rough
+// (11-30) the nearest SQUARED distance per stroke, one square root at the end (Math.hypot per segment was a third of
+// the wanted poster's first build; the minimum is the same point, the grid stores float32)
 function ltSdStrokes(x, y, strokes, k = 0) { let d = Infinity;
   for (const s of strokes) { let ds = Infinity;
-    for (let i = 0; i + 1 < s.length; i++) { const [ax, ay] = s[i], [bx, by] = s[i + 1], ex = bx - ax, ey = by - ay, t = clamp(((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1e-12), 0, 1); ds = Math.min(ds, Math.hypot(x - ax - ex * t, y - ay - ey * t)); }
+    for (let i = 0; i + 1 < s.length; i++) { const [ax, ay] = s[i], [bx, by] = s[i + 1], ex = bx - ax, ey = by - ay, t = clamp(((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1e-12), 0, 1), qx = x - ax - ex * t, qy = y - ay - ey * t, q = qx * qx + qy * qy; if (q < ds) ds = q; }
+    ds = Math.sqrt(ds);
     const h = k > 0 ? Math.max(k - Math.abs(d - ds), 0) / k : 0; d = Math.min(d, ds) - h * h * k / 4; }
   return d; }
 // THE distance of a glyph: letterMesh and wwWord share its cache key. k 0.06 made B and A lumpy (strokes that overlap
