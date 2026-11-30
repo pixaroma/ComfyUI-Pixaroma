@@ -22527,18 +22527,20 @@ function luggageCartMesh(P) {
   if (P.load === 'bags') { htCase(add, 0.6, 0.22, 0.45, -0.18, 0.17, 0); htCase(add, 0.45, 0.2, 0.36, -0.18, 0.39, 0.02); htCase(add, 0.32, 0.6, 0.24, 0.3, 0.17, 0); }
   return centreGroup(new THREE.Group().add(g));
 }
+// (11-30) a dome profile as a smooth curve (a few straight pieces showed flat bands close up), never inside the axis
+const lbSpl = (pts, n) => new THREE.SplineCurve(pts.map(p => new THREE.Vector2(p[0], p[1]))).getPoints(n).map(v => [Math.max(0.0002, v.x), v.y]);
 function deskBellMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, y0 = P.base === 'block' ? 0.03 : 0;
   if (y0) add(lbAt(fmRoundBox(0.13, 0.03, 0.13, 0.006, 0.02, null, 'label'), 0, 0, 0));
   add(lbAt(lbRev([[0.0002, 0], [0.05, 0], [0.05, 0.01], [0.045, 0.014], [0.0002, 0.014]], COL.glass), 0, y0, 0));
   cnUp(add, 0, y0 + 0.012, y0 + 0.026, 0, 0.008, 'glass');
-  add(lbAt(lbRev([[0.0002, 0], [0.043, 0], [0.042, 0.01], [0.036, 0.026], [0.024, 0.037], [0.0002, 0.043]], COL.cap, null, 48), 0, y0 + 0.02, 0));
+  add(lbAt(lbRev([[0.0002, 0], ...lbSpl([[0.043, 0], [0.042, 0.01], [0.036, 0.026], [0.024, 0.037], [0.0002, 0.043]], 32)], COL.cap, null, 96), 0, y0 + 0.02, 0));
   cnUp(add, 0, y0 + 0.06, y0 + 0.074, 0, 0.0035, 'glass');
   add(tagMesh(new THREE.SphereGeometry(0.009, 14, 8).scale(1, 0.6, 1).translate(0, y0 + 0.076, 0), 'glass'));
   return centreGroup(new THREE.Group().add(g));
 }
 function htCloche(add, x, z) { add(fsCyl(0.15, 0.012, 'y', x, 0.761, z, 'glass', 40));
-  add(lbAt(lbRev([[0.0002, 0], [0.13, 0], [0.128, 0.02], [0.115, 0.06], [0.085, 0.095], [0.045, 0.115], [0.0002, 0.12]], COL.glass, null, 48), x, 0.765, z));
+  add(lbAt(lbRev([[0.0002, 0], ...lbSpl([[0.13, 0], [0.128, 0.02], [0.115, 0.06], [0.085, 0.095], [0.045, 0.115], [0.0002, 0.12]], 40)], COL.glass, null, 96), x, 0.765, z));
   add(tagMesh(new THREE.SphereGeometry(0.015, 14, 10).translate(x, 0.894, z), 'glass')); }
 function roomServiceMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
