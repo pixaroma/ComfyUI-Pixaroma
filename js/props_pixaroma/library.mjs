@@ -17232,6 +17232,531 @@ const EST_PRESETS = [['Easter basket', {}], ['Easter eggs', { kind: 'eggs' }]];
 const EST_TABS = [{ id: 'shape', name: 'Easter', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['basket', 'Basket with eggs'], ['eggs', 'Eggs on the ground']] }] }];
 const easterWords = P => P.kind === 'basket' ? 'A woven Easter basket with a handle, paper grass and decorated eggs.' : 'Decorated Easter eggs: stripes, dots and zigzags.';
 const HOLIDAY_ZONES = 'Zones colours: green = fir branches, needles, grass, coal, the stem, red = tree skirt, scarf, pumpkin, berries, flames, the bow, blue = snowballs, white pumpkin, yellow = lights, the star, trunk, twigs, candles, the basket, purple = tree stand, candle holders; ornaments and eggs in all four.';
+/* ======================= HOLIDAYS 2 (11-30) ======================= */
+// Nine more holiday things (the user, 11-30): a Christmas stocking, a nutcracker, a Santa hat; a witch hat, a gravestone,
+// a sheet ghost, a bat; a chocolate Easter bunny, an egg dyeing set. Real sizes from listings (sources in each header).
+// a smoothed outline: centripetal runs between the corner indices (index 0 must be a corner)
+function hdOutline(pts, corners, per = 3) { const poly = []; let run = [0];
+  for (let i = 1; i <= pts.length; i++) { const k = i % pts.length; run.push(k);
+    if (corners.has(k)) { const vs = run.map(q => new THREE.Vector3(pts[q][0], pts[q][1], 0)), seg = vs.length > 2 ? new THREE.CatmullRomCurve3(vs, false, 'centripetal').getPoints((vs.length - 1) * per) : vs;
+      for (let s = 0; s < seg.length - 1; s++) poly.push([seg[s].x, seg[s].y]); run = [k]; } }
+  return poly; }
+// a polygon's signed 2D distance (negative inside) on a grid, read back bilinear
+function hdDist2D(poly, x0, y0, x1, y1, hs) { const NX = Math.ceil((x1 - x0) / hs) + 1, NY = Math.ceil((y1 - y0) / hs) + 1, D = new Float32Array(NX * NY), n = poly.length;
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const px = x0 + i * hs, py = y0 + j * hs; let best = Infinity, inside = false;
+    for (let k = 0, l = n - 1; k < n; l = k++) { const ax = poly[l][0], ay = poly[l][1], ex = poly[k][0] - ax, ey = poly[k][1] - ay, t = clamp(((px - ax) * ex + (py - ay) * ey) / (ex * ex + ey * ey || 1e-12), 0, 1), dx = px - ax - ex * t, dy = py - ay - ey * t, d2 = dx * dx + dy * dy;
+      if (d2 < best) best = d2;
+      if ((ay > py) !== (poly[k][1] > py) && px < ax + (py - ay) * ex / ey) inside = !inside; }
+    D[i + NX * j] = (inside ? -1 : 1) * Math.sqrt(best); }
+  return (x, y) => { const fx = clamp((x - x0) / hs, 0, NX - 1.001), fy = clamp((y - y0) / hs, 0, NY - 1.001), i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, q = i + NX * j;
+    return (D[q] * (1 - u) + D[q + 1] * u) * (1 - v) + (D[q + NX] * (1 - u) + D[q + NX + 1] * u) * v; }; }
+// a 2D distance a inflated to half thickness t with round edges (radius 0.85 t): a soft pillow
+function hdSlab(a, z, t) { const r = 0.85 * t, wx = a + r, wy = Math.abs(z) - t + r; return Math.min(Math.max(wx, wy), 0) + Math.sqrt(Math.max(wx, 0) ** 2 + Math.max(wy, 0) ** 2) - r; }
+// CHRISTMAS STOCKING (felt, 50 cm: listings run 16-26 in; Pottery Barn Kids' woodland one is 20 in with a 5.5 in cuff,
+// L.L.Bean's 22 in with 4.5 in; bobvila.com, llbean.ca, potterybarnkids.com): a boot outline (an 18 cm leg, 30 cm heel
+// to toe) puffed into a soft pillow, a cuff 13.5 cm deep (white fur, or the felt folded over), a cord loop at the back
+// corner. Lying flat, or hanging from the hook of a stocking holder stand. Filled = fatter, with a candy cane and a
+// small present poking out of the top. Built in its own frame (x across, toe +x; y up the leg; z = the thickness)
+const STOCKING_ZONES = 'Zones colours: red = the stocking, blue = the cuff, yellow = the loop, purple = the candy cane and the present, green = the stand.';
+const STOCKING_DEF = { show: 'lying', fill: 'empty', cuff: 'fur' };
+const STOCKING_PRESETS = [['Christmas stocking', {}], ['Stocking filled with gifts', { fill: 'gifts' }], ['Stocking on a stand', { show: 'stand', fill: 'gifts' }], ['Stocking, folded felt cuff', { cuff: 'folded' }]];
+const STOCKING_TABS = [{ id: 'shape', name: 'Stocking', rows: [
+  { k: 'show', l: 'Show', type: 'choice', opts: [['lying', 'Lying flat'], ['stand', 'Hanging on a stand']] },
+  { k: 'fill', l: 'Inside', type: 'choice', opts: [['empty', 'Empty'], ['gifts', 'Filled with gifts']] },
+  { k: 'cuff', l: 'Cuff', type: 'choice', opts: [['fur', 'White fur'], ['folded', 'Folded felt']] }] }];
+const stockingWords = P => `A red felt Christmas stocking with ${P.cuff === 'folded' ? 'a folded felt' : 'a fluffy white fur'} cuff and a hanging loop${P.fill === 'gifts' ? ', filled, a candy cane and a small present poking out of the top' : ''}${P.show === 'stand' ? ', hanging from the hook of a stocking holder stand' : ', lying flat'}.`;
+const STOCKING_PTS = [[-0.088, 0.5], [0.088, 0.5], [0.087, 0.42], [0.084, 0.33], [0.081, 0.25], [0.084, 0.2], [0.1, 0.165], [0.135, 0.145], [0.168, 0.128], [0.192, 0.105], [0.202, 0.072], [0.197, 0.038], [0.178, 0.012], [0.148, 0.0], [0.08, -0.002], [0.01, 0], [-0.048, 0.008], [-0.085, 0.032], [-0.103, 0.07], [-0.104, 0.11], [-0.097, 0.16], [-0.092, 0.24], [-0.089, 0.33], [-0.088, 0.42]];
+const STOCKING_GEO = {};
+function stockingGeo(fill, cuff) { const key = fill + '|' + cuff; if (STOCKING_GEO[key]) return STOCKING_GEO[key];
+  if (!STOCKING_GEO.D) STOCKING_GEO.D = hdDist2D(hdOutline(STOCKING_PTS, new Set([0, 1])), -0.125, -0.02, 0.225, 0.535, 0.002);
+  const D = STOCKING_GEO.D, full = fill === 'gifts', T = full ? 0.03 : 0.011, fur = cuff !== 'folded', nz = sfValue(77);
+  // half thickness: thinner toward the edge (a pillow), a filled one fattest up the leg; the underside a little flatter
+  const th = (a, y) => T * (0.55 + 0.45 * sstep(0, 0.05, -a)) * (full ? 0.85 + 0.3 * sstep(0.08, 0.3, y) : 1);
+  const tm = (full ? 1.15 : 1) * T + 0.006, body = sdNets((x, y, z) => { const a = D(x, y); return hdSlab(a, z < 0 ? z * 1.15 : z, th(a, y)); }, [-0.118, -0.012, -tm], [0.214, 0.512, tm], 0.0042);
+  // the cuff: the same outline grown 8 mm (fur) or 4 mm (felt), cut to a band 13.5 cm deep, thicker than the leg under it
+  // on the TOP side only: underneath it ends 1.5 mm under the leg's lowest point (a thick cuff all round held the felt
+  // 9 mm off the table, tip_audit 11-30), its fur pressed flat there
+  const c0 = 0.372, c1 = 0.507, grow = fur ? 0.008 : 0.004, tc = (full ? 1.15 : 1) * T + grow, kb = tc / ((full ? T : T / 1.15) + 0.0006);
+  const cf = sdNets((x, y, z) => { const a = sdMax(sdMax(D(x, y) - grow, c0 - y, 0.012), y - c1, 0.008); let d = hdSlab(a, z < 0 ? z * kb : z, tc);
+    if (fur) d -= (0.0026 * nz(x * 110, y * 110, z * 110) + 0.001 * nz(x * 160 + 7, y * 160, z * 160)) * sstep(-0.004, 0.004, z);
+    return d; }, [-0.112, c0 - 0.018, -tc / kb - 0.01], [0.112, c1 + 0.014, tc + 0.01], 0.003);
+  return (STOCKING_GEO[key] = { body, cf }); }
+function stockingMesh(P) {
+  const S = new THREE.Group(), add = m => { S.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), stand = P.show === 'stand', full = P.fill === 'gifts', G = stockingGeo(P.fill, P.cuff);
+  for (const [geo, zone] of [[G.body, 'cap'], [G.cf, 'glass']]) { const m = add(tagMesh(geo.clone(), zone)); m.userData.noSoft = true; }
+  G.body.computeBoundingBox(); const wmin = G.body.boundingBox.min.z;
+  // the cord loop, sewn inside the cuff's back corner; lying, its free end rests on the table
+  const lw = stand ? 0 : wmin + 0.0035;
+  add(gaTube([V(-0.08, 0.488, 0), V(-0.083, 0.53, lw * 0.6), V(-0.075, 0.562, lw), V(-0.058, 0.565, lw), V(-0.048, 0.532, lw * 0.6), V(-0.05, 0.488, 0)], () => 0.0035, 10, COL.label, 60));
+  if (full) { const cane = candyCaneMesh({ size: 'small', count: 1 }), ci = new THREE.Group().add(cane), co = new THREE.Group().add(ci);
+    // the cane mesh lies with its underside at 0 (not centred): after the two turns its 10.4 mm thickness runs -z from
+    // the group's origin, so lying it starts 10.5 mm up (at + 5 mm it went 5 mm under the table and the stocking floated)
+    ci.rotation.z = Math.PI / 2; co.rotation.y = -Math.PI / 2; co.position.set(-0.03, 0.53, stand ? 0.0052 : wmin + 0.0105); S.add(co);
+    const pr = presentMesh({ kind: 'wrapped', shape: 'cube', bow: 'yes' }); pr.scale.setScalar(0.26); pr.rotation.z = 0.25; pr.position.set(0.04, 0.475, stand ? 0 : wmin + 0.028); S.add(pr);
+    co.traverse(o => { if (o.isMesh) o.userData.zone = 'liquid'; }); pr.traverse(o => { if (o.isMesh) o.userData.zone = 'liquid'; }); }
+  const g = new THREE.Group().add(S);
+  if (stand) { S.position.y = 0.06; const xp = -0.065, zp = -0.045;
+    g.add(tagMesh(fdLathe([[0, 0], [0.105, 0], [0.11, 0.005], [0.108, 0.012], [0.098, 0.018], [0.02, 0.022], [0, 0.022]], 64).translate(xp, 0, zp), 'foot'));
+    g.add(tagMesh(new THREE.CylinderGeometry(0.008, 0.009, 0.62, 16, 30).translate(xp, 0.33, zp), 'foot'));
+    g.add(tagMesh(new THREE.SphereGeometry(0.013, 20, 14).translate(xp, 0.645, zp), 'foot'));
+    g.add(gaTube([V(xp, 0.632, zp), V(xp, 0.632, zp + 0.02), V(xp, 0.6255, -0.004), V(xp, 0.632, 0.012), V(xp, 0.648, 0.014)], t => 0.004 - 0.001 * t, 10, COL.foot, 50)); }
+  else S.rotation.x = -Math.PI / 2;
+  return centreGroup(new THREE.Group().add(g));
+}
+// NUTCRACKER (a turned wooden Erzgebirge soldier or king, 36 cm: Kaethe Wohlfahrt's king is 14.2 in, Bronner's soldier
+// 14 in; the jaw opens by lifting a lever at the back, Wikipedia): a turned base, black boots, white trousers, a red coat
+// (an oval section) with a belt and buttons, arms with gold epaulettes, a big head with a nose, eyes, brows, a moustache,
+// a white beard on the lower jaw, curls at the back, a shako with a visor and a plume (soldier) or a crown (king), a
+// sword or a sceptre in one hand. Jaw + beard + lever are ONE piece on a pin through the head: open = the lever lifted
+const NUTC_ZONES = 'Zones colours: red = the coat and the hat, blue = the face and hands, yellow = trousers, belt, collar, buttons, epaulettes, teeth, crown, sword or sceptre, purple = beard, moustache, brows, hair and plume, green = base, boots, eyes and the lever.';
+const NUTC_DEF = { kind: 'soldier', mouth: 'closed' };
+const NUTC_PRESETS = [['Nutcracker soldier', {}], ['Nutcracker king', { kind: 'king' }], ['Nutcracker, mouth open', { mouth: 'open' }]];
+const NUTC_TABS = [{ id: 'shape', name: 'Nutcracker', rows: [
+  { k: 'kind', l: 'Kind', type: 'choice', opts: [['soldier', 'Soldier (tall hat, sword)'], ['king', 'King (crown, sceptre)']] },
+  { k: 'mouth', l: 'Mouth', type: 'choice', opts: [['closed', 'Closed'], ['open', 'Open']] }] }];
+const nutcrackerWords = P => `A wooden Christmas nutcracker ${P.kind === 'king' ? 'king with a crown and a sceptre' : 'soldier with a tall plumed hat and a sword'}: a red coat with a belt and gold epaulettes, black boots on a round base, a big nose, a moustache and a white beard${P.mouth === 'open' ? ', the mouth open' : ''}.`;
+function nutcrackerMesh(P) {
+  const g = new THREE.Group(), king = P.kind === 'king', V = (x, y, z) => new THREE.Vector3(x, y, z); let tgt = g;
+  const add = m => { tgt.add(m); return m; };
+  const lathe = (prof, zone, sz = 1, seg = 48, x = 0) => { const geo = fdLathe(prof, seg); if (sz !== 1) geo.scale(1, 1, sz); geo.translate(x, 0, 0); return add(tagMesh(geo, zone)); };
+  const ell = (a, b, c, x, y, z, zone, rz = 0, rx = 0) => add(tagMesh(new THREE.SphereGeometry(1, 24, 16).scale(a, b, c).rotateX(rx).rotateZ(rz).translate(x, y, z), zone));
+  lathe([[0, 0], [0.052, 0], [0.053, 0.004], [0.052, 0.008], [0.048, 0.011], [0.047, 0.016], [0.049, 0.019], [0.048, 0.022], [0, 0.022]], 'foot', 1, 64);
+  for (const s of [-1, 1]) { const x = s * 0.0165;
+    lathe([[0, 0.021], [0.0155, 0.021], [0.0158, 0.026], [0.0145, 0.03], [0.0135, 0.05], [0.014, 0.075], [0.0152, 0.078], [0.0152, 0.084], [0, 0.084]], 'foot', 1, 32, x);
+    ell(0.0115, 0.0065, 0.014, x, 0.0275, 0.009, 'foot');
+    lathe([[0, 0.083], [0.0125, 0.083], [0.0128, 0.1], [0.0135, 0.12], [0.0138, 0.13], [0, 0.13]], 'label', 1, 32, x); }
+  // the coat: an oval turned body (0.8 deep), a flared skirt, the waist, the chest, round shoulders
+  const CZ = 0.8, coatR = [[0, 0.118], [0.04, 0.118], [0.0445, 0.121], [0.0445, 0.126], [0.041, 0.135], [0.037, 0.15], [0.036, 0.158], [0.0375, 0.175], [0.04, 0.19], [0.041, 0.2], [0.04, 0.208], [0.036, 0.215], [0.028, 0.221], [0.02, 0.224], [0, 0.225]];
+  lathe(coatR, 'cap', CZ, 64);
+  const rAt = y => { for (let i = 2; i < coatR.length; i++) if (coatR[i][1] >= y) { const [r0, y0] = coatR[i - 1], [r1, y1] = coatR[i]; return r0 + (r1 - r0) * (y - y0) / (y1 - y0); } return 0; };
+  lathe([[0.03, 0.152], [0.0388, 0.152], [0.0393, 0.154], [0.0393, 0.162], [0.0388, 0.164], [0.03, 0.164]], 'label', CZ, 64);
+  add(sfBox(0.013, 0.014, 0.003, 0, 0.151, 0.0393 * CZ + 0.0008, 'label', 0.0008));
+  for (const y of [0.173, 0.185, 0.197]) for (const s of [-1, 1]) { const x = s * 0.009, r = rAt(y); add(tagMesh(new THREE.SphereGeometry(0.0021, 12, 8).translate(x, y, CZ * Math.sqrt(r * r - x * x) - 0.0006), 'label')); }
+  lathe([[0, 0.219], [0.0225, 0.219], [0.0235, 0.222], [0.0235, 0.229], [0.0215, 0.231], [0, 0.231]], 'label', 0.92, 48);
+  // the arms (sleeves hanging at the sides, the hands a little forward), the epaulettes on the shoulders
+  for (const s of [-1, 1]) { const hand = V(s * 0.047, 0.152, 0.012);
+    add(gaTube([V(s * 0.04, 0.207, 0), V(s * 0.046, 0.18, 0.004), hand], t => 0.0118 - 0.0022 * t, 20, COL.cap, 24));
+    ell(0.0092, 0.0092, 0.0092, hand.x, hand.y - 0.004, hand.z + 0.001, 'glass');
+    add(tagMesh(new THREE.CylinderGeometry(0.0122, 0.0128, 0.0045, 24).rotateZ(-s * 0.45).translate(s * 0.043, 0.2145, 0), 'label'));
+    add(tagMesh(new THREE.CylinderGeometry(0.0129, 0.0137, 0.006, 24).rotateZ(-s * 0.45).translate(s * 0.0447, 0.2105, 0), 'label')); }
+  if (king) { const hx = 0.047, hz = 0.016;
+    add(tagMesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.135, 12, 6).translate(hx, 0.1775, hz), 'label'));
+    add(tagMesh(new THREE.SphereGeometry(0.0055, 20, 14).translate(hx, 0.249, hz), 'label'));
+    add(sfBox(0.0018, 0.012, 0.0018, hx, 0.2535, hz, 'label', 0.0004)); add(sfBox(0.008, 0.0018, 0.0018, hx, 0.2585, hz, 'label', 0.0004)); }
+  else { const hx = 0.047, hz = 0.0135;
+    add(tagMesh(new THREE.CylinderGeometry(0.0026, 0.0026, 0.032, 12, 4).translate(hx, 0.15, hz), 'label'));
+    add(tagMesh(new THREE.SphereGeometry(0.0034, 14, 10).translate(hx, 0.1335, hz), 'label'));
+    add(sfBox(0.017, 0.0026, 0.0045, hx, 0.1655, hz, 'label', 0.0006));
+    const bl = new THREE.Shape([[-0.0024, 0], [0.0024, 0], [0.0022, 0.08], [0, 0.087], [-0.0022, 0.08]].map(([u, v]) => new THREE.Vector2(u, v)));
+    add(tagMesh(new THREE.ExtrudeGeometry(bl, { depth: 0.0008, bevelEnabled: true, bevelThickness: 0.0003, bevelSize: 0.0003, bevelSegments: 1 }).translate(hx, 0.1675, hz - 0.0004), 'label')); }
+  // the head: an oval turned head, nose, eyes, brows, a moustache, curls at the back and the sides. Head, jaw piece and hat
+  // are built at 1 then scaled 1.18 about the neck (a nutcracker's head is nearly as wide as its body; at 1 it read small)
+  const H = new THREE.Group(); tgt = H;
+  const HZ = 0.92, Rh = 0.0257;
+  lathe([[0, 0.229], [0.022, 0.229], [0.0245, 0.236], [0.0255, 0.25], [0.0258, 0.265], [0.0255, 0.278], [0.0245, 0.284], [0, 0.2855]], 'glass', HZ, 48);
+  const fz = (x, r = Rh) => HZ * Math.sqrt(Math.max(0, r * r - x * x));
+  ell(0.0052, 0.0062, 0.0058, 0, 0.2625, fz(0) + 0.0022, 'glass');
+  for (const s of [-1, 1]) { ell(0.0021, 0.0021, 0.0012, s * 0.0088, 0.2715, fz(0.0088) - 0.0003, 'foot');
+    ell(0.0065, 0.0022, 0.0028, s * 0.0095, 0.2768, fz(0.0095) - 0.0006, 'liquid', -s * 0.22);
+    add(gaTube([V(-s * 0.003, 0.2555, 0.0264), V(s * 0.009, 0.2545, 0.0245), V(s * 0.017, 0.2535, 0.0195), V(s * 0.0225, 0.2585, 0.0118)], t => 0.0042 * (1 - 0.7 * t) + 0.0006, 12, COL.liquid, 24)); }
+  ell(0.0052, 0.0047, 0.0046, 0, 0.2553, 0.027, 'liquid');
+  // the hair: a fluffy mass round the back and sides under the hat (two rows of balls read as beads, 11-30): a furred
+  // ellipsoid whose front half is pulled INSIDE the head, vertical clumps
+  { const fzr = sfValue(53), hg = new THREE.SphereGeometry(1, 56, 40), hp = hg.attributes.position;
+    for (let i = 0; i < hp.count; i++) { const x = hp.getX(i), y = hp.getY(i), z = hp.getZ(i), pull = 1 - 0.27 * sstep(-0.35, 0.05, z), k = pull * (1 + 0.07 * fzr(x * 7, y * 2.2, z * 7) + 0.04 * fzr(x * 16 + 3, y * 4, z * 16));
+      hp.setXYZ(i, x * 0.0288 * k, 0.262 + y * 0.022 * (y < 0 ? 1.15 : 1), z * 0.0288 * HZ * k - 0.0015); }
+    hg.computeVertexNormals(); add(tagMesh(hg, 'liquid')).userData.noSoft = true; }
+  // the upper teeth (fixed), then the jaw piece: the lower jaw block, lower teeth, the beard and the lever, pivoting on
+  // a pin through the head at (y 0.2455, z 0)
+  add(sfBox(0.021, 0.003, 0.003, 0, 0.2515, 0.0254, 'label', 0.0006));
+  add(sfBox(0.022, 0.006, 0.004, 0, 0.2445, 0.0225, 'foot', 0.0008));
+  const J = new THREE.Group(), piv = V(0, 0.2455, 0), jadd = (geo, zone) => { geo.translate(-piv.x, -piv.y, -piv.z); J.add(tagMesh(geo, zone)); };
+  jadd(sfBox(0.03, 0.0125, 0.012, 0, 0.237, 0.0205, 'glass', 0.002).geometry, 'glass');
+  jadd(sfBox(0.021, 0.003, 0.003, 0, 0.2485, 0.0255, 'label', 0.0006).geometry, 'label');
+  // the beard: fur hanging from the jaw, widest under the moustache, narrowing to a rounded end, in vertical clumps (a
+  // smooth ellipsoid read as a balloon, 11-30)
+  { const [bx, by, bz, cy] = king ? [0.021, 0.03, 0.0095, 0.221] : [0.019, 0.024, 0.009, 0.226], fzb = sfValue(57), b = new THREE.SphereGeometry(1, 56, 44), p = b.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), v = (y + 1) / 2, k = 1 + 0.09 * fzb(x * 6, y * 1.6, z * 6) + 0.06 * fzb(x * 15 + 4, y * 3.5, z * 15);
+      p.setXYZ(i, x * bx * (0.5 + 0.5 * Math.sqrt(v)) * k, y * by, z * bz * (0.7 + 0.3 * v) * k); }
+    b.computeVertexNormals(); b.rotateX(-0.3); b.translate(0, cy, 0.0315); const bm = tagMesh(b, 'liquid'); bm.geometry.translate(-piv.x, -piv.y, -piv.z); bm.userData.noSoft = true; J.add(bm); }
+  { const A = V(0, 0.243, -0.022), B = V(0, 0.172, -0.04), d = B.clone().sub(A), L = d.length(), bar = new THREE.BoxGeometry(0.011, L, 0.005, 1, 10, 1);
+    bar.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize())); bar.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2); jadd(bar, 'foot');
+    jadd(new THREE.CylinderGeometry(0.0055, 0.0055, 0.005, 16).rotateX(Math.PI / 2).rotateX(Math.atan2(d.z, d.y)).translate(B.x, B.y, B.z), 'foot'); }
+  J.position.copy(piv); J.rotation.x = P.mouth === 'open' ? 0.3 : 0; H.add(J);
+  // the hat: a shako with a gold band, a visor, a cockade and a plume; or a crown with eight points round a red cushion
+  if (king) { lathe([[0, 0.2815], [0.0262, 0.2815], [0.0288, 0.284], [0.0288, 0.296], [0.0278, 0.2975], [0, 0.2975]], 'label', HZ, 48);
+    add(tagMesh(new THREE.SphereGeometry(0.0255, 32, 16, 0, 2 * Math.PI, 0, Math.PI / 2).scale(1, 0.75, HZ).translate(0, 0.2955, 0), 'cap'));
+    for (let k = 0; k < 8; k++) { const a = 2 * Math.PI * k / 8 + Math.PI / 8, x = 0.0272 * Math.cos(a), z = 0.0272 * HZ * Math.sin(a);
+      add(tagMesh(new THREE.ConeGeometry(0.0055, 0.017, 4).rotateY(-a).translate(x, 0.297 + 0.0085, z), 'label')); add(tagMesh(new THREE.SphereGeometry(0.0021, 10, 8).translate(x, 0.3145, z), 'label')); }
+    add(tagMesh(new THREE.SphereGeometry(0.0052, 20, 14).translate(0, 0.3175, 0), 'label')); add(sfBox(0.0022, 0.011, 0.0022, 0, 0.3215, 0, 'label', 0.0005)); add(sfBox(0.008, 0.0022, 0.0022, 0, 0.327, 0, 'label', 0.0005)); }
+  else { lathe([[0, 0.2815], [0.0263, 0.2815], [0.0272, 0.2845], [0.0276, 0.29], [0.0289, 0.33], [0.0302, 0.3315], [0.0302, 0.3355], [0.029, 0.337], [0, 0.337]], 'cap', HZ, 48);
+    lathe([[0.025, 0.282], [0.0285, 0.282], [0.0287, 0.284], [0.0287, 0.2895], [0.0285, 0.2905], [0.025, 0.2905]], 'label', HZ, 48);
+    const vs = new THREE.Shape(); vs.moveTo(-0.025, 0); vs.absellipse(0, 0, 0.025, 0.017, Math.PI, 2 * Math.PI, false, 0);
+    const vg = new THREE.ExtrudeGeometry(vs, { depth: 0.0018, bevelEnabled: true, bevelThickness: 0.0004, bevelSize: 0.0004, bevelSegments: 1, curveSegments: 24 }); vg.rotateX(-Math.PI / 2); vg.rotateX(0.35); vg.translate(0, 0.2845, 0.0215); add(tagMesh(vg, 'cap'));
+    add(tagMesh(new THREE.CylinderGeometry(0.0075, 0.0075, 0.003, 24).rotateX(Math.PI / 2).translate(0, 0.316, 0.0286 * HZ + 0.0006), 'label'));
+    const pl = new THREE.SphereGeometry(1, 28, 20), pp = pl.attributes.position; for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), y = pp.getY(i), z = pp.getZ(i), k = 1 + 0.12 * Math.cos(Math.atan2(z, x) * 9 + y * 4) * Math.sqrt(Math.max(0, 1 - y * y)); pp.setXYZ(i, x * 0.0085 * k, y * 0.017, z * 0.0085 * k); }
+    pl.computeVertexNormals(); pl.translate(0, 0.351, 0.012); add(tagMesh(pl, 'liquid')); }
+  g.add(H); H.scale.setScalar(1.18); H.position.set(0, 0.229 * (1 - 1.18), 0);
+  return centreGroup(new THREE.Group().add(g));
+}
+// SANTA HAT (adult: 18 in tall, a 23 in head, a 3 in fur cuff, a 3.5 in pompom; walmart.com, villagehatshop.com,
+// christmascentral.com listings): a velvet cone swept along a curve that flops over to one side (soft wrinkles on the
+// inside of the bend), a fluffy fur cuff standing on the table as if on a head, a fur pompom on the tip. Long = the tip
+// draped down to the table; tip up = a short flop
+const SANTA_ZONES = 'Zones colours: red = the hat, blue = the fur cuff, yellow = the pompom.';
+const SANTA_DEF = { tip: 'flop' };
+const SANTA_PRESETS = [['Santa hat', {}], ['Long Santa hat', { tip: 'long' }], ['Santa hat, tip up', { tip: 'up' }]];
+const SANTA_TABS = [{ id: 'shape', name: 'Santa hat', rows: [{ k: 'tip', l: 'Tip', type: 'choice', opts: [['flop', 'Flopped over'], ['long', 'Long, down to the table'], ['up', 'Standing up']] }] }];
+const santaWords = P => `A red velvet Santa hat with a fluffy white fur cuff and a white pompom${P.tip === 'long' ? ', its long tip draped down to the table' : P.tip === 'up' ? ', standing up with the tip bent over' : ', its tip flopped over to one side'}.`;
+function santaMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), nz = sfValue(41), fz = sfValue(43);
+  const path = { long: [[0, 0.05], [0, 0.15], [0.03, 0.225], [0.09, 0.255], [0.16, 0.235], [0.21, 0.17], [0.235, 0.095], [0.25, 0.05]], up: [[0, 0.05], [0, 0.17], [0.012, 0.27], [0.04, 0.34], [0.075, 0.37], [0.1, 0.362]] }[P.tip] || [[0, 0.05], [0, 0.14], [0.02, 0.205], [0.065, 0.24], [0.115, 0.228], [0.148, 0.18], [0.158, 0.125]];
+  const c = new THREE.CatmullRomCurve3(path.map(([x, y], i) => V(x, y, 0.012 * Math.sin(i * 1.3))), false, 'centripetal'), N = 150, M = 80, L = c.getLength();
+  // frames carried along the curve (no flips), the bend's inner side from the tangent's change
+  const T0 = c.getTangentAt(0), Np = V(1, 0, 0).sub(T0.clone().multiplyScalar(T0.x)).normalize(), F = []; let Tp = T0.clone();
+  for (let i = 0; i <= N; i++) { const t = i / N, T = c.getTangentAt(t), ax = Tp.clone().cross(T); if (ax.lengthSq() > 1e-14) Np.applyAxisAngle(ax.normalize(), Math.acos(clamp(Tp.dot(T), -1, 1))); Tp = T;
+    const K = c.getTangentAt(Math.min(1, t + 0.02)).sub(c.getTangentAt(Math.max(0, t - 0.02))), kl = K.length(); F.push([c.getPointAt(t), T, Np.clone(), T.clone().cross(Np), kl > 1e-6 ? K.divideScalar(kl) : null, kl]); }
+  const rows = [];
+  for (let i = 0; i <= N; i++) { const t = i / N, [p, , Nn, B, K] = F[i], r0 = (0.086 * Math.pow(1 - t, 0.85) + 0.007) * (1 + 0.05 * Math.sin(Math.PI * t)), lp = [];
+    for (let j = 0; j < M; j++) { const a = 2 * Math.PI * j / M, d = Nn.clone().multiplyScalar(Math.cos(a)).addScaledVector(B, -Math.sin(a)), q = p.clone().addScaledVector(d, r0);
+      // folds only where the hat really bends (the curvature), uneven in spacing and depth round the ring
+      const inner = K ? Math.max(0, d.dot(K)) : 0, fold = 0.0038 * sstep(0.06, 0.2, F[i][5]) * sstep(1, 0.8, t) * inner * inner * (0.6 + 0.4 * nz(a * 2 + 3, t * 3, 1)) * Math.sin(2 * Math.PI * (t * L / 0.024 + 0.6 * nz(t * 6, a, 7)));
+      const rr = r0 + fold + 0.0022 * nz(q.x * 25, q.y * 25, q.z * 25) * sstep(0.05, 0.2, t); lp.push([p.x + d.x * rr, p.y + d.y * rr, p.z + d.z * rr]); }
+    rows.push(lp); }
+  add(swLoops(rows, COL.cap, false));
+  // the fur cuff: a rounded-rectangle ring (8.25-10.75 cm, 7.6 cm tall), fluffed along its own normal, flat underneath
+  const ri = 0.0825, ro = 0.1075, Hc = 0.076, cr = 0.01, prof = [];
+  const seg = (x0, y0, x1, y1, n) => { for (let k = 0; k < n; k++) { const u = k / n; prof.push([x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, y1 - y0, -(x1 - x0)]); } };
+  const arc = (cx, cy, a0, n) => { for (let k = 0; k < n; k++) { const a = a0 + Math.PI / 2 * k / n; prof.push([cx + cr * Math.cos(a), cy + cr * Math.sin(a), Math.cos(a), Math.sin(a)]); } };
+  seg(ri + cr, 0, ro - cr, 0, 6); arc(ro - cr, cr, -Math.PI / 2, 6); seg(ro, cr, ro, Hc - cr, 16); arc(ro - cr, Hc - cr, 0, 6); seg(ro - cr, Hc, ri + cr, Hc, 6); arc(ri + cr, Hc - cr, Math.PI / 2, 6); seg(ri, Hc - cr, ri, cr, 16); arc(ri + cr, cr, Math.PI, 6); prof.push(prof[0]);
+  add(swRev(prof.length - 1, 240, (i, th) => { const [r, y, nr, ny] = prof[i], ln = Math.hypot(nr, ny) || 1, x = r * Math.cos(th), z = r * Math.sin(th), d = (0.003 * fz(x * 90, y * 90, z * 90) + 0.0014 * fz(x * 170 + 3, y * 170, z * 170) + 0.0012) * sstep(0.0005, 0.006, y); return [r + nr / ln * d, y + ny / ln * d]; }, COL.glass));
+  // the pompom on the tip (resting on the table when the tip comes down that far, squashed flat where it touches)
+  const tipP = F[N][0], tipT = F[N][1], Rp = 0.042, cp = tipP.clone().addScaledVector(tipT, 0.026); cp.y = Math.max(cp.y, Rp - 0.002);
+  const pg = new THREE.SphereGeometry(1, 48, 36), pp = pg.attributes.position;
+  for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), y = pp.getY(i), z = pp.getZ(i), r = Rp * (1 + 0.09 * fz(x * 7 + 11, y * 7, z * 7) + 0.04 * fz(x * 14, y * 14 + 5, z * 14)); pp.setXYZ(i, cp.x + x * r, Math.max(0, cp.y + y * r), cp.z + z * r); }
+  pg.computeVertexNormals(); add(tagMesh(pg, 'label')).userData.noSoft = true;
+  return centreGroup(new THREE.Group().add(g));
+}
+// frames carried along a curve (no Frenet flips): [point, tangent, normal, binormal, bend direction or null, bend size]
+function hdFrames(c, N) { const T0 = c.getTangentAt(0), Np = new THREE.Vector3(1, 0, 0).sub(T0.clone().multiplyScalar(T0.x)).normalize(), F = []; let Tp = T0.clone();
+  for (let i = 0; i <= N; i++) { const t = i / N, T = c.getTangentAt(t), ax = Tp.clone().cross(T); if (ax.lengthSq() > 1e-14) Np.applyAxisAngle(ax.normalize(), Math.acos(clamp(Tp.dot(T), -1, 1))); Tp = T;
+    const K = c.getTangentAt(Math.min(1, t + 0.02)).sub(c.getTangentAt(Math.max(0, t - 0.02))), kl = K.length(); F.push([c.getPointAt(t), T, Np.clone(), T.clone().cross(Np), kl > 1e-6 ? K.divideScalar(kl) : null, kl]); }
+  return F; }
+// WITCH HAT (costume / decoration: a 15.35 in crown with a 16.93 in brim, or 14 in with 16 in; walmart.com,
+// halloweencostumes.com): a tall felt cone with a crooked tip (creases where it bends), a brim drooping unevenly toward its
+// edge (it rests on the table on three low waves of the edge), a band and a square buckle bent round the crown
+const WITCH_ZONES = 'Zones colours: purple = the hat, red = the band, yellow = the buckle.';
+const WITCH_DEF = { tip: 'crooked', brim: 'normal' };
+const WITCH_PRESETS = [['Witch hat', {}], ['Witch hat, straight tip', { tip: 'straight' }], ['Witch hat, wide brim', { brim: 'wide' }]];
+const WITCH_TABS = [{ id: 'shape', name: 'Witch hat', rows: [
+  { k: 'tip', l: 'Tip', type: 'choice', opts: [['crooked', 'Crooked'], ['straight', 'Straight']] },
+  { k: 'brim', l: 'Brim', type: 'choice', opts: [['normal', '43 cm'], ['wide', 'Wide (50 cm)']] }] }];
+const witchWords = P => `A black witch hat: a tall pointed felt crown${P.tip === 'crooked' ? ' with a crooked, bent-over tip' : ''}, a ${P.brim === 'wide' ? 'very wide' : 'wide'} floppy brim and a band with a square buckle.`;
+function witchMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), nz = sfValue(61), wide = P.brim === 'wide';
+  const ri = 0.095, ro = wide ? 0.25 : 0.215, tb = 0.004, Y0 = 0.035, dr = wide ? 0.034 : 0.026;
+  const yc = (r, th) => Y0 - dr * Math.pow((r - ri) / (ro - ri), 1.8) * (1 + 0.35 * Math.sin(3 * th + 0.7)) + 0.0015 * nz(r * 30 * Math.cos(th) + 9, r * 30 * Math.sin(th), 3) * (r - ri) / (ro - ri);
+  // the brim's section: bottom outward, round the outer edge, top inward, round the inner edge ([r, y side, r bulge])
+  const prof = [], NB = 30;
+  for (let k = 0; k <= NB; k++) prof.push([ri + (ro - ri) * k / NB, -1, 0]);
+  for (let k = 1; k < 6; k++) { const a = Math.PI * k / 6; prof.push([ro, -Math.cos(a), Math.sin(a)]); }
+  for (let k = NB; k >= 0; k--) prof.push([ri + (ro - ri) * k / NB, 1, 0]);
+  for (let k = 1; k < 6; k++) { const a = Math.PI * k / 6; prof.push([ri, Math.cos(a), -Math.sin(a)]); }
+  prof.push(prof[0]);
+  add(swRev(prof.length - 1, 240, (i, th) => { const [r, sy, br] = prof[i]; return [r + br * tb / 2, yc(r, th) + sy * tb / 2]; }, COL.liquid));
+  // the crown: a cone swept along its centre line (crooked: bent over toward +x), creased where it bends
+  const path = P.tip === 'straight' ? [[0, 0], [0, 0.2], [0.004, 0.33], [0.014, 0.39]] : [[0, 0], [0, 0.18], [0.008, 0.27], [0.04, 0.335], [0.085, 0.36], [0.115, 0.352]];
+  const c = new THREE.CatmullRomCurve3(path.map(([x, y], i) => V(x, Y0 + y, 0.006 * Math.sin(i * 1.7))), false, 'centripetal'), N = 150, M = 72, L = c.getLength(), F = hdFrames(c, N);
+  const rc = t => 0.097 * Math.pow(1 - t, 1.05) + 0.0015, rows = [];
+  for (let i = 0; i <= N; i++) { const t = i / N, [p, , Nn, B, K, kl] = F[i], r0 = rc(t), lp = [];
+    for (let j = 0; j < M; j++) { const a = 2 * Math.PI * j / M, d = Nn.clone().multiplyScalar(Math.cos(a)).addScaledVector(B, -Math.sin(a)), inner = K ? Math.max(0, d.dot(K)) : 0;
+      const fold = 0.0045 * sstep(0.06, 0.2, kl) * inner * inner * (0.6 + 0.4 * nz(a * 2, t * 3, 5)) * Math.sin(2 * Math.PI * (t * L / 0.03 + 0.5 * nz(t * 5, a, 8)));
+      const rr = r0 + fold + 0.001 * nz(p.x * 40 + d.x * 4, p.y * 40, p.z * 40 + d.z * 4) * sstep(0.02, 0.1, t); lp.push([p.x + d.x * rr, p.y + d.y * rr, p.z + d.z * rr]); }
+    rows.push(lp); }
+  add(swLoops(rows, COL.liquid, false));
+  // the band (2.5 mm proud over the felt's 1 mm texture) and the buckle, its outline sampled every 2 mm and bent round the band
+  const h0 = 0.008, h1 = 0.05, r0b = rc(h0 / L) + 0.0025, r1b = rc(h1 / L) + 0.0025;
+  add(tagMesh(fdLathe([[r0b - 0.005, Y0 + h0], [r0b, Y0 + h0], [r1b, Y0 + h1], [r1b - 0.005, Y0 + h1]], 96), 'cap'));
+  const rect = (w, h) => { const pts = [], n = Math.round(w / 0.002), m = Math.round(h / 0.002); for (let k = 0; k < n; k++) pts.push(new THREE.Vector2(-w / 2 + w * k / n, -h / 2)); for (let k = 0; k < m; k++) pts.push(new THREE.Vector2(w / 2, -h / 2 + h * k / m)); for (let k = 0; k < n; k++) pts.push(new THREE.Vector2(w / 2 - w * k / n, h / 2)); for (let k = 0; k < m; k++) pts.push(new THREE.Vector2(-w / 2, h / 2 - h * k / m)); return pts; };
+  const bs = new THREE.Shape(rect(0.046, 0.04)); bs.holes.push(new THREE.Path(rect(0.03, 0.024)));
+  const bg = new THREE.ExtrudeGeometry(bs, { depth: 0.003, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0008, bevelSegments: 2 }), bp = bg.attributes.position, ym = (h0 + h1) / 2, slope = Math.atan2(r0b - r1b, h1 - h0);
+  for (let i = 0; i < bp.count; i++) { const x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i), R = rc((ym + y) / L) + 0.0025 - 0.0006 + z, a = x / R; bp.setXYZ(i, R * Math.sin(a), y, R * Math.cos(a)); }
+  bg.computeVertexNormals(); bg.translate(0, Y0 + ym, 0); add(tagMesh(bg, 'label')).userData.noSoft = true;
+  return centreGroup(new THREE.Group().add(g));
+}
+// GRAVESTONE (a single upright granite headstone: 24-36 in tall, 18-30 in wide, 4-6 in thick, on a base 4-8 in tall that
+// reaches a few inches past it, memorials.com / citizenmemorials.com; Halloween foam tombstones 22-25 in, target.com /
+// walmart.com): a stone with a round, serpentine, pointed or cross top, rounded edges, a polished face panel with a cross
+// and R.I.P. cut 4 mm deep (the letters are holes in the panel, the stone shows through), on a base; an old one sunk in a
+// grass mound, leaning; a foam Halloween one with big letters
+const GRAVE_ZONES = 'Zones colours: blue = the stone (and the carving), yellow = its face, red = the base, green = the ground.';
+const GRAVE_DEF = { kind: 'granite', shape: 'round', carve: 'rip', lean: 0 };
+const GRAVE_PRESETS = [['Headstone', {}], ['Pointed headstone', { shape: 'gothic' }], ['Serpentine headstone', { shape: 'serpentine', carve: 'cross' }], ['Cross gravestone', { shape: 'cross', carve: 'none' }], ['Old leaning headstone', { kind: 'old', lean: 0.12, carve: 'cross' }], ['Halloween tombstone', { kind: 'foam', lean: 0.05 }]];
+const GRAVE_TABS = [{ id: 'shape', name: 'Gravestone', rows: [
+  { k: 'kind', l: 'Kind', type: 'choice', opts: [['granite', 'Granite on a base'], ['old', 'Old, in the ground'], ['foam', 'Halloween decoration']] },
+  { k: 'shape', l: 'Top', type: 'choice', opts: [['round', 'Round'], ['serpentine', 'Serpentine'], ['gothic', 'Pointed'], ['cross', 'Cross']] },
+  { k: 'carve', l: 'Carving', type: 'choice', opts: [['rip', 'Cross + R.I.P.'], ['cross', 'A cross'], ['none', 'None']] },
+  srow('lean', 'Lean back', 0, 0.25, 0.01)] }];
+const graveWords = P => `${P.kind === 'foam' ? 'A Halloween foam tombstone decoration stuck in a little grass mound' : P.kind === 'old' ? 'An old weathered headstone sunk in a grassy mound' : 'A grey granite headstone on a base'}, ${P.shape === 'cross' ? 'shaped as a cross' : `with a ${{ round: 'rounded', serpentine: 'serpentine', gothic: 'pointed' }[P.shape] || 'rounded'} top`}${P.shape !== 'cross' && P.carve === 'rip' ? ', carved with a cross and R.I.P.' : P.shape !== 'cross' && P.carve === 'cross' ? ', carved with a cross' : ''}${P.lean > 0.03 ? ', leaning back' : ''}.`;
+const graveOff = (k, P) => k === 'carve' && P.shape === 'cross';
+// block letters on a 1-tall grid: o = the outline, h = the counter (a separate island in the hole)
+const GRAVE_GLYPHS = {
+  R: { w: 0.76, o: [[0, 0], [0.18, 0], [0.18, 0.42], [0.33, 0.42], [0.55, 0], [0.76, 0], [0.51, 0.45], [0.6, 0.5], [0.68, 0.58], [0.7, 0.72], [0.68, 0.86], [0.6, 0.95], [0.48, 1], [0, 1]], h: [[0.18, 0.58], [0.45, 0.58], [0.52, 0.63], [0.535, 0.72], [0.52, 0.8], [0.45, 0.85], [0.18, 0.85]] },
+  I: { w: 0.18, o: [[0, 0], [0.18, 0], [0.18, 1], [0, 1]] },
+  P: { w: 0.7, o: [[0, 0], [0.18, 0], [0.18, 0.42], [0.48, 0.42], [0.6, 0.47], [0.68, 0.56], [0.7, 0.71], [0.68, 0.86], [0.6, 0.95], [0.48, 1], [0, 1]], h: [[0.18, 0.58], [0.45, 0.58], [0.52, 0.63], [0.535, 0.71], [0.52, 0.8], [0.45, 0.85], [0.18, 0.85]] },
+  '.': { w: 0.18, o: [[0, 0], [0.18, 0], [0.18, 0.18], [0, 0.18]] },
+  '+': { w: 0.7, o: [[0.28, 0], [0.42, 0], [0.42, 0.78], [0.7, 0.78], [0.7, 0.92], [0.42, 0.92], [0.42, 1.25], [0.28, 1.25], [0.28, 0.92], [0, 0.92], [0, 0.78], [0.28, 0.78]] } };
+function graveOutline(shape, W, H, n = 48) { const hw = W / 2;
+  if (shape === 'cross') { const sw = Math.min(0.11, W * 0.18), ay = H * 0.6, ah = Math.min(0.1, H * 0.15); return [[-sw, 0], [sw, 0], [sw, ay], [hw, ay], [hw, ay + ah], [sw, ay + ah], [sw, H], [-sw, H], [-sw, ay + ah], [-hw, ay + ah], [-hw, ay], [-sw, ay]]; }
+  let top;
+  // pointed: each half an arc centred on the far side (xc = hw - R), through the shoulder (hw, Hs) and the point (0, H)
+  if (shape === 'gothic') { const s = 0.42 * W, Hs = H - s, R = (hw * hw + s * s) / (2 * hw), xc = hw - R; top = x => Hs + Math.sqrt(Math.max(0, R * R - (Math.abs(x) - xc) ** 2)); }
+  else if (shape === 'serpentine') { const s = 0.14 * W, Hs = H - s; top = x => { const u = Math.abs(x) / hw; return Hs + s * (1 + Math.cos(Math.PI * u)) / 2 * 0.85 + 0.15 * s + 0.3 * s * Math.exp(-(((u - 0.8) / 0.11) ** 2)) - 0.15 * s * u ** 6; }; }
+  else { const s = 0.18 * W, Hs = H - s, R = (hw * hw + s * s) / (2 * s); top = x => H - R + Math.sqrt(Math.max(0, R * R - x * x)); }
+  const pts = [[-hw, 0], [hw, 0]]; for (let k = 0; k <= n; k++) { const x = hw - W * k / n; pts.push([x, top(x)]); } return pts; }
+function graveMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, kind = P.kind, shape = P.shape, nz = sfValue(71);
+  const [W, H, D, m, chf, b] = kind === 'foam' ? [0.4, 0.56, 0.06, 0.016, 0.13, 0.006] : kind === 'old' ? [0.5, 0.78, 0.07, 0.014, 0.075, 0.004] : [0.61, 0.76, 0.15, 0.045, 0.08, 0.008];
+  const S = new THREE.Group(), sadd = (geo, zone) => { const me = tagMesh(geo, zone); me.userData.noSoft = true; S.add(me); return me; };
+  const ext = (pts, holes, depth, bev, z0) => { const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))); for (const h of holes) sh.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
+    const geo = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 3, curveSegments: 4 }); geo.translate(0, 0, z0);
+    // a face with holes: flat shading (smoothing tilted the normals at the letters' edges and streaked the big face)
+    if (holes.length) { geo.computeVertexNormals(); return geo; }
+    // else smooth the bevel, then set the big front / back faces' normals exactly flat (their outline points shared the
+    // bevel's tilt, which shaded the whole face as a gradient)
+    const sm = tpSmooth(geo, 40), sp = sm.attributes.position, sn = sm.attributes.normal, zf = z0 + depth + bev, zb = z0 - bev;
+    for (let i = 0; i < sp.count; i++) { const z = sp.getZ(i); if (Math.abs(z - zf) < 1e-6 && sn.getZ(i) > 0.9) sn.setXYZ(i, 0, 0, 1); else if (Math.abs(z - zb) < 1e-6 && sn.getZ(i) < -0.9) sn.setXYZ(i, 0, 0, -1); }
+    return sm; };
+  // the stone: its outline inset by the bevel, so it ends up W x H with rounded edges
+  sadd(ext(graveOutline(shape, W - 2 * b, H - 2 * b).map(([x, y]) => [x, y + b]), [], D - 2 * b, b, -(D - 2 * b) / 2), 'glass');
+  if (shape !== 'cross') { const y0p = kind === 'granite' ? 0.06 : 0.03, ch = chf * H, holes = [], islands = [];
+    const glyph = (k, x0, yb, sc) => { const G = GRAVE_GLYPHS[k]; holes.push(G.o.map(([u, v]) => [x0 + u * sc, yb + v * sc])); if (G.h) islands.push(G.h.map(([u, v]) => [x0 + u * sc, yb + v * sc])); return G.w * sc; };
+    if (P.carve === 'rip') { const ccH = 0.17 * H, cs = ccH / 1.25; glyph('+', -0.35 * cs, 0.52 * H, cs);
+      const txt = 'R.I.P.', gap = 0.12 * ch; let wsum = 0; for (const k of txt) wsum += GRAVE_GLYPHS[k].w * ch + gap; let x = -(wsum - gap) / 2; for (const k of txt) x += glyph(k, x, 0.36 * H, ch) + gap; }
+    else if (P.carve === 'cross') { const cs = 0.25 * H / 1.25; glyph('+', -0.35 * cs, 0.4 * H, cs); }
+    const pan = graveOutline(shape, W - 2 * m, H - m - y0p).map(([x, y]) => [x, y + y0p]), z0 = D / 2 - 0.0028, pd = kind === 'granite' ? 0.0045 : 0.0035;
+    sadd(ext(pan, holes, pd, 0.0012, z0), kind === 'granite' ? 'label' : 'glass');
+    for (const isl of islands) sadd(ext(isl, [], pd, 0.0012, z0), kind === 'granite' ? 'label' : 'glass'); }
+  // granite: on a base; old / foam: set into a small grassy mound (the stone's foot 2 cm up, inside the mound)
+  const lean = clamp(+P.lean || 0, 0, 0.25);
+  if (kind === 'granite') { g.add(tagMesh(sfBox(W + 0.2, 0.15, D + 0.15, 0, 0, 0, 'cap', 0.012).geometry, 'cap')); S.position.y = 0.148; }
+  else { const rx = kind === 'foam' ? 0.3 : 0.42, rz = kind === 'foam' ? 0.2 : 0.32, hm = kind === 'foam' ? 0.05 : 0.075, NR = 24, M = 160, rows = [], cols = [];
+    const put = (sv, top) => { const pos = new Float32Array(M * 3), col = new Float32Array(M * 3); for (let j = 0; j < M; j++) { const th = 2 * Math.PI * j / M, x = rx * sv * Math.cos(th), z = rz * sv * Math.sin(th), q = 1 - sv * sv;
+        const y = top ? hm * Math.pow(Math.max(0, q), 1.2) + q * (0.007 * nz(x * 18, z * 18, 1) + 0.004 * nz(x * 55 + 3, z * 55, 2)) : 0; pos[j * 3] = x; pos[j * 3 + 1] = Math.max(0, y); pos[j * 3 + 2] = z; col[j * 3] = COL.foot.r; col[j * 3 + 1] = COL.foot.g; col[j * 3 + 2] = COL.foot.b; } rows.push(pos); cols.push(col); };
+    for (let k = 0; k <= NR; k++) put(k / NR, false); for (let k = NR; k >= 0; k--) put(k / NR, true);
+    g.add(gridMesh(rows, cols, M)); S.position.y = 0.02; }
+  S.rotation.x = -lean; if (kind === 'old') S.rotation.z = 0.035; g.add(S);
+  return centreGroup(new THREE.Group().add(g));
+}
+// SHEET GHOST (a Halloween decoration, 0.9 m by default: a hanging ghost prop is 3 ft, halloweencostumes.com): a white
+// sheet draped over a round head, falling in folds from the shoulders to a hem that spreads on the floor, two dark eye
+// holes (and an open mouth). One closed surface: the floor under it, the spread hem, then the sheet up to the head
+const GHOST_ZONES = 'Zones colours: blue = the sheet, purple = the eye holes and the mouth.';
+const GHOST_DEF = { size: 0.9, face: 'eyes' };
+const GHOST_PRESETS = [['Sheet ghost', {}], ['Ghost saying boo', { face: 'boo' }], ['Small ghost', { size: 0.3 }], ['Life-size ghost', { size: 1.7 }]];
+const GHOST_TABS = [{ id: 'shape', name: 'Ghost', rows: [{ k: 'face', l: 'Face', type: 'choice', opts: [['eyes', 'Two eye holes'], ['boo', 'Eyes + an open mouth']] }, srow('size', 'Height (m)', 0.25, 1.9, 0.01)] }];
+const ghostWords = P => `A ${P.size < 0.5 ? 'small ' : P.size > 1.4 ? 'life-size ' : ''}Halloween sheet ghost, about ${Math.round(P.size * 100)} cm tall: a white sheet draped over a round head, falling in folds to a hem that spreads on the floor, two dark eye holes${P.face === 'boo' ? ' and a round open mouth' : ''}.`;
+function ghostMesh(P) {
+  const s = clamp(+P.size || 0.9, 0.25, 1.9) / 0.9, nz = sfValue(91), boo = P.face === 'boo', M = 360;
+  const spc = new THREE.SplineCurve([[0.3, 0.006], [0.27, 0.025], [0.235, 0.1], [0.2, 0.25], [0.177, 0.4], [0.162, 0.52], [0.157, 0.6], [0.148, 0.655], [0.133, 0.69], [0.131, 0.72], [0.136, 0.78], [0.122, 0.84], [0.088, 0.882], [0.0, 0.9]].map(([r, y]) => new THREE.Vector2(r, y)));
+  // rows by arc length, 1.5 mm apart over the face (y 0.64-0.86) where the holes are cut, 4 mm elsewhere (at 3.7 mm the
+  // holes' walls came out stepped)
+  const fine = spc.getSpacedPoints(1000), uAt = y => { for (let i = 0; i <= 1000; i++) if (fine[i].y >= y) return i / 1000; return 1; }, u0 = uAt(0.64), u1 = uAt(0.86), us = [];
+  for (let k = 0; k < 170; k++) us.push(u0 * k / 170); for (let k = 0; k < 160; k++) us.push(u0 + (u1 - u0) * k / 160); for (let k = 0; k <= 30; k++) us.push(u1 + (1 - u1) * k / 30);
+  const sp = us.map(u => spc.getPointAt(Math.min(1, u)));
+  const fold = (y, th) => 0.032 * sstep(0.66, 0.1, y) * (0.5 * Math.sin(7 * th + 0.6) + 0.3 * Math.sin(11 * th + 2.3) + 0.2 * Math.sin(17 * th + 4.1 + 2 * y)) + 0.004 * nz(Math.cos(th) * 4, y * 6, Math.sin(th) * 4) * sstep(0.7, 0.4, y);
+  const holes = [[Math.PI / 2 - 0.36, 0.795, 0.03, 0.042, 0.04], [Math.PI / 2 + 0.36, 0.795, 0.03, 0.042, 0.04]]; if (boo) holes.push([Math.PI / 2, 0.705, 0.024, 0.034, 0.035]);
+  const face = (r, y, th) => { let dent = 0, dark = false; for (const [te, ye, wx, wy, dep] of holes) { let dt = th - te; dt -= 2 * Math.PI * Math.round(dt / (2 * Math.PI)); const e = Math.sqrt((dt * r / wx) ** 2 + ((y - ye) / wy) ** 2); if (e < 1) { dent = Math.max(dent, dep * (1 - sstep(0.66, 1, e))); if (e < 0.83) dark = true; } } return [dent, dark]; };
+  const rows = [], cols = [], ring = fn => { const pos = new Float32Array(M * 3), col = new Float32Array(M * 3); for (let j = 0; j < M; j++) { const th = 2 * Math.PI * j / M, [r, y, dk] = fn(th), c = dk ? COL.liquid : COL.glass; pos[j * 3] = r * Math.cos(th) * s; pos[j * 3 + 1] = y * s; pos[j * 3 + 2] = r * Math.sin(th) * s; col[j * 3] = c.r; col[j * 3 + 1] = c.g; col[j * 3 + 2] = c.b; } rows.push(pos); cols.push(col); };
+  const r0 = th => sp[0].x + fold(0, th), rE = th => r0(th) + 0.04 + 0.015 * Math.sin(5 * th + 1) + 0.01 * nz(Math.cos(th) * 3, Math.sin(th) * 3, 5);
+  for (let k = 0; k <= 5; k++) ring(th => [(rE(th) - 0.003) * k / 5, 0]);
+  for (let k = 1; k <= 4; k++) { const a = -Math.PI / 2 + Math.PI * k / 4; ring(th => [rE(th) - 0.003 + 0.003 * Math.cos(a), 0.003 + 0.003 * Math.sin(a)]); }
+  for (let k = 1; k <= 3; k++) ring(th => [rE(th) - 0.003 - (rE(th) - 0.003 - r0(th)) * k / 4, 0.006]);
+  for (const q of sp) ring(th => { const r = q.x > 0 ? q.x + fold(q.y, th) : 0, [dent, dark] = q.x > 0 ? face(r, q.y, th) : [0, false]; return [Math.max(0, r - dent), q.y, dark]; });
+  const m = gridMesh(rows, cols, M); m.userData.noSoft = true;
+  return centreGroup(new THREE.Group().add(new THREE.Group().add(m)));
+}
+// BAT (a big brown bat, Eptesicus fuscus: head and body with the tail 10-13 cm, wingspan 32.5-35 cm, forearm 42-52 mm;
+// mass.gov, animaldiversity.org, tpwd.texas.gov; the wing = skin over the arm and four long fingers down to the hind leg,
+// the thumb free at the front, Wikipedia): wings spread, mounted on a stand like a specimen (the body one field: head,
+// ears, snout, furred torso, legs, tail; each wing a thin membrane under raised finger bones, scalloped between the tips),
+// or hanging upside down from a twig, the wings folded round it
+const NBAT_ZONES = 'Zones colours: blue = the body, purple = the wings, red = the arm and finger bones, yellow = the eyes, green = the stand and the twig.';
+const NBAT_DEF = { pose: 'spread', size: 1 };
+const NBAT_PRESETS = [['Bat with spread wings', {}], ['Hanging bat', { pose: 'hang' }], ['Big bat decoration', { size: 2.5 }]];
+const NBAT_TABS = [{ id: 'shape', name: 'Bat', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['spread', 'Wings spread (on a stand)'], ['hang', 'Hanging from a twig']] }, srow('size', 'Size (x real)', 0.6, 3, 0.05)] }];
+const nbatWords = P => `${P.size > 1.6 ? 'A big model of a bat' : 'A bat'}${P.pose === 'hang' ? ' hanging upside down from a twig on a stand, its wings folded round its body' : ' with its wings spread wide, mounted on a stand'}: big pointed ears, a small snout, thin skin wings stretched over long finger bones.`;
+const NBAT_GEO = {};
+// walk from a point inside a field along d until it turns positive, then back in by `back` (a small part ON the skin)
+function hdOnSkin(f, p, d, back = 0.0004) { let a = 0, b = 0.05; for (let k = 0; k < 30; k++) { const m = (a + b) / 2; if (f(p[0] + d[0] * m, p[1] + d[1] * m, p[2] + d[2] * m) < 0) a = m; else b = m; } const t = a - back; return new THREE.Vector3(p[0] + d[0] * t, p[1] + d[1] * t, p[2] + d[2] * t); }
+function nbatBody() { if (NBAT_GEO.body) return NBAT_GEO.body; const nz = sfValue(81);
+  const f = (x, y, z) => { const ax = Math.abs(x);
+    let d = sdEllF(x, y, z, 0, 0, -0.004, 0.0145, 0.0115, 0.027);
+    d = sdMin(d, sdEllF(x, y, z, 0, 0.001, 0.019, 0.0155, 0.0105, 0.013), 0.006);
+    d = sdMin(d, sdEllF(x, y, z, 0, 0.003, 0.034, 0.0115, 0.0105, 0.0125), 0.006);
+    d = sdMin(d, sdEllF(x, y, z, 0, -0.0005, 0.046, 0.0062, 0.0055, 0.0085), 0.004);
+    // the ears: tapered cones flattened front to back (z stretched 1.8 x about their centre line, the result divided back)
+    { const zc = 0.035 - 0.005 * clamp((y - 0.009) / 0.021, 0, 1), zz = zc + (z - zc) * 1.8; d = sdMin(d, sdConeF(ax, y, zz, [0.006, 0.009, 0.035], [0.0155, 0.027, 0.031], 0.0066, 0.0027) / 1.8, 0.003); }
+    d = sdMin(d, sdCap(ax, y, z, [0.007, -0.004, -0.022], [0.029, -0.004, -0.049], 0.0017), 0.003);
+    d = sdMin(d, sdEllF(ax, y, z, 0.031, -0.004, -0.052, 0.0032, 0.0018, 0.0042), 0.002);
+    d = sdMin(d, sdCap(x, y, z, [0, -0.002, -0.028], [0, -0.003, -0.071], 0.0014), 0.003);
+    return d - 0.0005 * nz(x * 450, y * 450, z * 450) * sstep(-0.034, -0.026, z) * sstep(0.042, 0.032, z) * sstep(0.019, 0.014, ax) * sstep(0.016, 0.01, y); };
+  NBAT_GEO.f = f; return (NBAT_GEO.body = sdNets(f, [-0.038, -0.016, -0.078], [0.038, 0.036, 0.06], 0.0012)); }
+function nbatHang() { if (NBAT_GEO.hang) return NBAT_GEO.hang;
+  // hips at the top (y 0), the head at the bottom: the body wrapped in its folded wings, the forearms down the front
+  // sides with the wrists and thumbs by the head, the wing edges meeting in a soft groove down the front, legs up to the
+  // twig (centre y 0.0115, radius 5.5 mm) with the toes curled over it
+  const f = (x, y, z) => { const ax = Math.abs(x);
+    let d = sdConeF(x, y, z, [0, -0.012, 0], [0, -0.06, 0.002], 0.0165, 0.0175);
+    d = sdMin(d, sdEllF(x, y, z, 0, -0.036, 0.001, 0.021, 0.03, 0.017), 0.008);
+    d = sdMin(d, sdEllF(x, y, z, 0, -0.07, 0.003, 0.0135, 0.012, 0.012), 0.006);
+    d = sdMin(d, sdEllF(x, y, z, 0, -0.082, 0.005, 0.0105, 0.0115, 0.0105), 0.005);
+    d = sdMin(d, sdEllF(x, y, z, 0, -0.093, 0.009, 0.0055, 0.0075, 0.0055), 0.003);
+    { const zc = -0.004 * clamp((-0.084 - y) / 0.016, 0, 1), zz = zc + (z - zc) * 1.8; d = sdMin(d, sdConeF(ax, y, zz, [0.005, -0.084, 0], [0.013, -0.1, -0.004], 0.005, 0.0015) / 1.8, 0.0025); }
+    d = sdMin(d, sdCap(ax, y, z, [0.015, -0.018, 0.009], [0.012, -0.068, 0.012], 0.0028), 0.003);
+    d = sdMin(d, sdEllF(ax, y, z, 0.012, -0.07, 0.0125, 0.0035, 0.0035, 0.0035), 0.002);
+    d = sdMin(d, sdCap(ax, y, z, [0.012, -0.071, 0.013], [0.0095, -0.078, 0.0172], 0.0012), 0.0015);
+    if (z > 0) d += 0.0009 * Math.exp(-((x / 0.0016) ** 2)) * sstep(-0.012, -0.02, y) * sstep(-0.066, -0.058, y);
+    d = sdMin(d, sdCap(ax, y, z, [0.006, -0.012, -0.001], [0.0065, 0.004, 0], 0.0018), 0.003);
+    d = sdMin(d, sdCap(ax, y, z, [0.0065, 0.004, -0.001], [0.0065, 0.0095, 0.0063], 0.0011), 0.0012);
+    return sdMin(d, sdCap(ax, y, z, [0.0065, 0.0095, 0.0063], [0.0065, 0.0158, 0.0044], 0.001), 0.001); };
+  NBAT_GEO.fh = f; return (NBAT_GEO.hang = sdNets(f, [-0.032, -0.112, -0.026], [0.032, 0.022, 0.03], 0.0012)); }
+// one wing (s = 1 right, -1 left) as a thin sheet over a radial grid (centre -> the scalloped outline), top / bottom / rim
+// with their own vertices (a crisp edge), the top facing up (tested); and its bones
+function nbatWing(s) {
+  const S = [0.0105, 0.016], E = [0.042, 0.024], W = [0.086, 0.036], d2 = [0.135, 0.047], d3 = [0.168, 0.015], d4 = [0.142, -0.023], d5 = [0.098, -0.035], A = [0.03, -0.05], H = [0.0105, -0.02], c = [0.075, 0.004];
+  // a gliding arch: up from the shoulder, the outer wing curving down past the body's height at the tips
+  const wy = (x) => 0.003 + 0.16 * (x - 0.01) - 4 * Math.max(0, x - 0.06) ** 2, out = [];
+  const seg = (a, b, n, bow = 0, ctr = W) => { for (let k = 0; k < n; k++) { const t = k / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, pl = bow * 4 * t * (1 - t); out.push([x + (ctr[0] - x) * pl, z + (ctr[1] - z) * pl]); } };
+  const Ef = [E[0], E[1] + 0.006], Wf = [W[0], W[1] + 0.004];
+  seg(S, Ef, 10); seg(Ef, Wf, 14); seg(Wf, d2, 14); seg(d2, d3, 12); seg(d3, d4, 22, 0.3); seg(d4, d5, 20, 0.3); seg(d5, A, 24, 0.28); seg(A, H, 12, 0.18, [0.02, -0.02]); seg(H, S, 10);
+  const n = out.length, K = 14, tk = 0.0008, pos = [], idx = [];
+  const pt = (k, j) => { const f = Math.pow(k / K, 0.85), x = c[0] + (out[j][0] - c[0]) * f, z = c[1] + (out[j][1] - c[1]) * f; return [s * x, wy(x), z]; };
+  const face = dy => { const b0 = pos.length / 3; pos.push(s * c[0], wy(c[0]) + dy, c[1]); for (let k = 1; k <= K; k++) for (let j = 0; j < n; j++) { const p = pt(k, j); pos.push(p[0], p[1] + dy, p[2]); } return b0; };
+  const t0 = face(0), b0 = face(-tk), tri = [];
+  for (let j = 0; j < n; j++) tri.push(0, 1 + j, 1 + (j + 1) % n);
+  for (let k = 1; k < K; k++) for (let j = 0; j < n; j++) { const a = 1 + (k - 1) * n + j, bq = 1 + (k - 1) * n + (j + 1) % n; tri.push(a, a + n, bq + n, a, bq + n, bq); }
+  const P3 = q => new THREE.Vector3(pos[q * 3], pos[q * 3 + 1], pos[q * 3 + 2]), up = P3(t0 + tri[1]).sub(P3(t0 + tri[0])).cross(P3(t0 + tri[2]).sub(P3(t0 + tri[0]))).y > 0;
+  for (let q = 0; q < tri.length; q += 3) { const [a, bb, cc] = up ? [tri[q], tri[q + 1], tri[q + 2]] : [tri[q], tri[q + 2], tri[q + 1]]; idx.push(t0 + a, t0 + bb, t0 + cc, b0 + a, b0 + cc, b0 + bb); }
+  // the rim: its own copies of the outer ring, top and bottom, wound to face out from the centre
+  const r0 = pos.length / 3; for (let j = 0; j < n; j++) { const p = pt(K, j); pos.push(p[0], p[1], p[2], p[0], p[1] - tk, p[2]); }
+  const rim = []; for (let j = 0; j < n; j++) { const a = r0 + 2 * j, bq = r0 + 2 * ((j + 1) % n); rim.push(a, bq, bq + 1, a, bq + 1, a + 1); }
+  const rn = P3(rim[1]).sub(P3(rim[0])).cross(P3(rim[2]).sub(P3(rim[0]))), ro = P3(rim[0]).sub(new THREE.Vector3(s * c[0], P3(rim[0]).y, c[1]));
+  for (let q = 0; q < rim.length; q += 3) if (rn.dot(ro) > 0) idx.push(rim[q], rim[q + 1], rim[q + 2]); else idx.push(rim[q], rim[q + 2], rim[q + 1]);
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const on = (p, lift) => new THREE.Vector3(s * p[0], wy(p[0]) + lift, p[1]), line = (a, b, r0b, r1b) => { const pts = []; for (let k = 0; k <= 6; k++) { const t = k / 6; pts.push(on([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], 0.0009)); } return [pts, r0b, r1b]; };
+  const bones = [line(S, E, 0.0027, 0.0025), line(E, W, 0.0025, 0.002), line(W, d2, 0.0012, 0.0006), line(W, d3, 0.0013, 0.0005), line(W, d4, 0.0012, 0.0005), line(W, d5, 0.0012, 0.0005), line(W, [0.094, 0.048], 0.0011, 0.0007)];
+  return { geo, bones, knuckles: [on(E, 0.0009), on(W, 0.0009)], thumb: on([0.094, 0.048], 0.0009) }; }
+function nbatMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), sz = clamp(+P.size || 1, 0.6, 3), B = new THREE.Group(), badd = m => { B.add(m); return m; };
+  if (P.pose === 'hang') { const hb = nbatHang(), f = NBAT_GEO.fh; badd(tagMesh(hb.clone(), 'glass')).userData.noSoft = true;
+    for (const sx of [-1, 1]) { const e = hdOnSkin(f, [sx * 0.003, -0.084, 0.004], [sx * 0.55, 0.15, 0.82]); badd(tagMesh(new THREE.SphereGeometry(0.0014, 12, 8).translate(e.x, e.y, e.z), 'label')); }
+    const lift = 0.16; B.position.y = lift;
+    add(gaTube([V(-0.1, 0.0145, 0.002), V(-0.04, 0.0125, -0.001), V(0.02, 0.0115, 0.001), V(0.1, 0.0155, -0.002)].map(p => p.add(V(0, lift, 0))), t => 0.0058 - 0.0012 * t, 12, COL.foot, 60));
+    for (const sx of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.0045, 0.0055, lift + 0.016, 12, 20).translate(sx * 0.085, (lift + 0.016) / 2, 0), 'foot'));
+    add(sfBox(0.23, 0.014, 0.07, 0, 0, 0, 'foot', 0.003)); }
+  else { const bb = nbatBody(), f = NBAT_GEO.f; badd(tagMesh(bb.clone(), 'glass')).userData.noSoft = true;
+    for (const sx of [-1, 1]) { const e = hdOnSkin(f, [sx * 0.004, 0.005, 0.039], [sx * 0.55, 0.25, 0.8]); badd(tagMesh(new THREE.SphereGeometry(0.0013, 12, 8).translate(e.x, e.y, e.z), 'label'));
+      const w = nbatWing(sx); badd(tagMesh(w.geo, 'liquid')).userData.noSoft = true;
+      for (const [pts, r0b, r1b] of w.bones) badd(gaTube(pts, t => r0b + (r1b - r0b) * t, 8, COL.cap, 24));
+      for (const k of w.knuckles) badd(tagMesh(new THREE.SphereGeometry(0.0028, 14, 10).translate(k.x, k.y, k.z), 'cap'));
+      badd(tagMesh(new THREE.ConeGeometry(0.0011, 0.004, 8).rotateX(Math.PI / 2).translate(w.thumb.x, w.thumb.y, w.thumb.z + 0.0015), 'cap')); }
+    // nose up 30 degrees, so the wings' top faces the camera (level, they were a thin line from eye height)
+    B.rotation.x = -0.52; B.position.y = 0.155;
+    add(tagMesh(fdLathe([[0, 0], [0.045, 0], [0.046, 0.004], [0.044, 0.012], [0.038, 0.016], [0, 0.016]], 48), 'foot'));
+    add(tagMesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.135, 10, 20).translate(0, 0.0825, 0.002), 'foot')); }
+  g.add(B); g.scale.setScalar(sz);
+  return centreGroup(new THREE.Group().add(g));
+}
+// CHOCOLATE EASTER BUNNY (a moulded hollow bunny about 13 cm tall, the common 100 g size; the bunny's own size is not
+// published, so this is an estimate from photos next to the 16.6 cm box, galaxus.ch): sitting up, haunches at the sides,
+// the front paws together, a round head with cheeks, two tall thick ears, a tail, a flat base. Plain chocolate shows the
+// moulded eyes and nose; foil-wrapped (gold) is crinkled, with a red ribbon and a bell at the neck; bitten = one ear's
+// tip gone in a bite with tooth marks. One field, meshed once per kind and cached
+const CBUN_ZONES = 'Zones colours: purple = the chocolate, yellow = the gold foil, red = the ribbon, blue = the bell.';
+const CBUN_DEF = { kind: 'foil', bite: 'no' };
+const CBUN_PRESETS = [['Gold foil chocolate bunny', {}], ['Chocolate bunny', { kind: 'plain' }], ['Bitten chocolate bunny', { kind: 'plain', bite: 'yes' }]];
+const CBUN_TABS = [{ id: 'shape', name: 'Chocolate bunny', rows: [
+  { k: 'kind', l: 'Kind', type: 'choice', opts: [['foil', 'Wrapped in gold foil'], ['plain', 'Plain chocolate']] },
+  { k: 'bite', l: 'Bitten ear', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
+const cbunWords = P => `${P.kind === 'foil' ? 'A chocolate Easter bunny wrapped in crinkled gold foil, a red ribbon with a little bell round its neck' : 'A moulded milk chocolate Easter bunny'}, sitting up with tall ears and its front paws together${P.bite === 'yes' ? ', the tip of one ear bitten off' : ''}.`;
+const CBUN_GEO = {};
+function cbunField(foil, bite) { const nz = sfValue(101);
+  return (x, y, z) => { const ax = Math.abs(x);
+    let d = sdEllF(x, y, z, 0, 0.034, -0.003, 0.03, 0.034, 0.029);
+    d = sdMin(d, sdEllF(ax, y, z, 0.021, 0.022, -0.008, 0.016, 0.02, 0.024), 0.008);
+    d = sdMin(d, sdEllF(x, y, z, 0, 0.056, 0.008, 0.021, 0.024, 0.02), 0.008);
+    d = sdMin(d, sdConeF(ax, y, z, [0.0105, 0.05, 0.018], [0.009, 0.013, 0.027], 0.0066, 0.0074), 0.004);
+    d = sdMin(d, sdEllF(ax, y, z, 0.019, 0.0065, 0.02, 0.0095, 0.0065, 0.017), 0.004);
+    d = sdMin(d, sdEllF(x, y, z, 0, 0.084, 0.008, 0.02, 0.019, 0.021), 0.01);
+    d = sdMin(d, sdEllF(x, y, z, 0, 0.078, 0.024, 0.012, 0.0095, 0.009), 0.006);
+    d = sdMin(d, sdEllF(ax, y, z, 0.009, 0.077, 0.019, 0.0095, 0.0085, 0.0085), 0.004);
+    // the ears: tapered, flattened front to back (z stretched 1.6 x about their centre line, the result divided back)
+    { const t = clamp((y - 0.097) / 0.033, 0, 1), zc = 0.001 - 0.009 * t, zz = zc + (z - zc) * 1.6; d = sdMin(d, sdConeF(ax, y, zz, [0.008, 0.097, 0.001], [0.015, 0.13, -0.008], 0.0078, 0.0056) / 1.6, 0.004); }
+    d = sdMin(d, sdEllF(x, y, z, 0, 0.02, -0.032, 0.009, 0.009, 0.008), 0.004);
+    if (!foil) { d = sdMin(d, sdEllF(ax, y, z, 0.0105, 0.0885, 0.0238, 0.0032, 0.0034, 0.0022), 0.0015);
+      d = sdMin(d, sdEllF(x, y, z, 0, 0.0815, 0.0325, 0.0034, 0.0026, 0.0022), 0.0015);
+      // a soft groove round each foot's toes, and the line between the front paws
+      if (z > 0.015 && y < 0.05) d += 0.0006 * Math.exp(-(((ax - 0.0005) / 0.0012) ** 2)) * sstep(0.012, 0.016, y); }
+    // the bite: three overlapping round bites off the right ear's tip (tooth marks)
+    if (bite && x > 0.004 && y > 0.112) { let b = Infinity; for (const [bx, by, bz] of [[0.0125, 0.132, -0.006], [0.018, 0.1295, -0.007], [0.0085, 0.1305, -0.005]]) b = Math.min(b, Math.sqrt((x - bx) ** 2 + (y - by) ** 2 + ((z - bz) * 0.6) ** 2) - 0.0062); d = sdMax(d, -b, 0.0007); }
+    // crumpled foil: soft dents about 6 mm across, 0.3 mm deep (finer and deeper read as wool, 11-30)
+    if (foil) d += 0.0003 * nz(x * 160, y * 160, z * 160) + 0.00012 * nz(x * 260 + 5, y * 260, z * 260);
+    return sdMax(d, -y, 0.002); }; }
+function cbunMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, foil = P.kind !== 'plain', bite = P.bite === 'yes', key = foil + '|' + bite;
+  if (!CBUN_GEO[key]) { const f = cbunField(foil, bite); CBUN_GEO[key] = { f, geo: sdNets(f, [-0.042, -0.003, -0.046], [0.042, 0.14, 0.043], 0.0015) }; }
+  const { f, geo } = CBUN_GEO[key]; add(tagMesh(geo.clone(), foil ? 'label' : 'liquid')).userData.noSoft = true;
+  if (foil) { // the ribbon round the neck (on the skin, found by walking out from the neck's axis) and the bell at its front
+    const y = 0.07, pts = [], c0 = [0, y, 0.005]; for (let k = 0; k <= 96; k++) { const a = 2 * Math.PI * k / 96, p = hdOnSkin(f, c0, [Math.sin(a), 0, Math.cos(a)], -0.0003); pts.push(p); }
+    add(weBand(pts, 0.0055, 0.0012, new THREE.Vector3(0, 1, 0), COL.cap));
+    const bf = hdOnSkin(f, c0, [0, -0.05, 1], -0.004); add(tagMesh(new THREE.SphereGeometry(0.0052, 24, 16).translate(bf.x, bf.y - 0.004, bf.z), 'glass'));
+    add(tagMesh(new THREE.TorusGeometry(0.0018, 0.0006, 8, 16).translate(bf.x, bf.y + 0.0012, bf.z - 0.001), 'glass'));
+    add(sfBox(0.0062, 0.0011, 0.0024, bf.x, bf.y - 0.0052, bf.z + 0.0046, 'cap', 0.0003)); }
+  return centreGroup(new THREE.Group().add(g));
+}
+// EGG DYEING SET (a PAAS-style kit: 5 colour cups, 5 dye tablets, a wire egg dipper and a wax crayon; bigger kits add egg
+// stands and a drying tray, hobbylobby.com / walmart.com; a hen's egg 56 x 43 mm, agris.fao.org): five plastic cups of dye
+// in a gentle arc, an egg in one held by the wire dipper whose handle leans out over the rim, dyed eggs standing on card
+// ring stands in front (striped, dotted, zig-zag, plain), dye tablets and the crayon
+const EGGD_ZONES = 'Zones colours: blue = the cups, purple = the dye, red / yellow / green = the eggs, yellow = the stands and the crayon, green = the wire dipper.';
+const EGGD_DEF = { show: 'kit' };
+const EGGD_PRESETS = [['Egg dyeing set', {}], ['Dye cups and dipper', { show: 'cups' }], ['Dyed eggs on stands', { show: 'eggs' }]];
+const EGGD_TABS = [{ id: 'shape', name: 'Egg dyeing', rows: [{ k: 'show', l: 'Show', type: 'choice', opts: [['kit', 'Cups, dipper and dyed eggs'], ['cups', 'Cups and the dipper'], ['eggs', 'Dyed eggs on stands']] }] }];
+const eggdWords = P => P.show === 'eggs' ? 'Four dyed Easter eggs standing on little card ring stands: striped, dotted, zig-zag and plain.' : `An Easter egg dyeing set: five plastic cups of coloured dye, an egg dipping in one on a wire egg dipper${P.show === 'kit' ? ', dyed eggs drying on card ring stands in front, dye tablets and a wax crayon' : ''}.`;
+// an egg standing on its blunt end (an ellipse 0.76 x as wide as high, 12 % wider toward the bottom; rows spaced by
+// angle), with a painted-on pattern 0.7 mm proud: 0 plain, 1 stripes, 2 dots, 3 zig-zag
+function eggdEgg(h, deco) { const w = h * 0.38, pr = []; for (let i = 0; i <= 72; i++) { const s = -Math.cos(Math.PI * i / 72); pr.push([w * Math.sqrt(Math.max(0, 1 - s * s)) * (1 - 0.12 * s), h * (1 + s) / 2]); }
+  const m = swRev(72, 96, (i, a) => { const [rr, y] = pr[i], t = y / h; let bump = 0;
+    if (deco === 1) bump = sstep(0.3, 0.5, Math.sin(t * 22));
+    else if (deco === 2) { const u = a * 6 / (2 * Math.PI), dv = t * 8; bump = 1 - sstep(0.18, 0.3, Math.hypot(u - Math.round(u), (dv - Math.round(dv)) * 0.6)); }
+    else if (deco === 3) bump = sstep(0.85, 0.95, Math.cos(a * 12 + Math.abs(((t * 6) % 2) - 1) * 6)) * sstep(0.25, 0.3, t) * sstep(0.75, 0.7, t);
+    return [rr + 0.0007 * bump * Math.sin(Math.PI * t), y]; }, COL.cap);
+  m.userData.prof = pr; return m; }
+function eggdMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), show = P.show, H = 0.056;
+  const cupX = [-0.18, -0.09, 0, 0.09, 0.18], cupZ = x => -0.03 - 0.025 * (1 - (x / 0.18) ** 2);
+  const rIn = y => 0.0312 + (0.0385 - 0.0312) * (y - 0.0028) / (0.074 - 0.0028);
+  // an egg standing in a ring of inner radius ri whose top is at yr: its bottom sits where its width equals the ring
+  const eggOn = (deco, x, z, yr, ri, zone) => { const e = eggdEgg(H, deco), pr = e.userData.prof; let hc = 0; for (let i = 0; i < pr.length && pr[i][1] < H / 2; i++) if (pr[i][0] <= ri) hc = pr[i][1]; else break;
+    const zc = new Float32Array(e.geometry.attributes.color.count * 3).fill(0), cz = COL[zone]; for (let i = 0; i < zc.length; i += 3) { zc[i] = cz.r; zc[i + 1] = cz.g; zc[i + 2] = cz.b; } e.geometry.setAttribute('color', new THREE.BufferAttribute(zc, 3));
+    e.position.set(x, yr - hc, z); return add(e); };
+  if (show !== 'eggs') {
+    const zones = ['cap', 'liquid', 'glass', 'label', 'foot'];
+    cupX.forEach((x, k) => { const z = cupZ(x);
+      add(tagMesh(fdLathe([[0, 0], [0.031, 0], [0.0325, 0.002], [0.04, 0.074], [0.0408, 0.0755], [0.0402, 0.0768], [0.0388, 0.0765], [0.0385, 0.074], [0.0312, 0.0028], [0, 0.0028]], 64).translate(x, 0, z), 'glass'));
+      const lv = k === 1 ? 0.04 : 0.048; add(tagMesh(fdLathe([[0, 0.0027], [rIn(0.0028) - 0.0003, 0.0027], [rIn(lv) - 0.0003, lv], [0, lv]], 48).translate(x, 0, z), 'liquid')); });
+    // the egg in cup 2 on the dipper: a wire ring under it, the handle up the inside wall and out over the rim
+    { const x = cupX[1], z = cupZ(x), ring = []; eggOn(1, x, z, 0.0098, 0.0165, 'cap');
+      for (let k = 0; k <= 48; k++) { const a = 2 * Math.PI * k / 48; ring.push(V(x + 0.0175 * Math.cos(a), 0.0085, z + 0.0175 * Math.sin(a))); }
+      add(gaTube(ring, () => 0.0012, 8, COL.foot, 96));
+      add(gaTube([V(x + 0.0175, 0.0085, z), V(x + 0.028, 0.03, z + 0.004), V(x + 0.036, 0.072, z + 0.008), V(x + 0.05, 0.1, z + 0.012), V(x + 0.075, 0.135, z + 0.016)], t => 0.0012, 8, COL.foot, 60)); } }
+  if (show !== 'cups') { const front = show === 'eggs' ? [[-0.075, 0, 1, 'cap'], [-0.025, 0.012, 2, 'label'], [0.025, -0.006, 3, 'foot'], [0.075, 0.008, 0, 'liquid']] : [[-0.1, 0.07, 1, 'label'], [-0.04, 0.078, 2, 'foot'], [0.02, 0.072, 3, 'liquid']];
+    for (const [x, z, deco, zone] of front) { add(tagMesh(fdLathe([[0.0145, 0], [0.0175, 0], [0.0175, 0.0035], [0.0165, 0.013], [0.0158, 0.013], [0.0145, 0.0045], [0.0145, 0]], 48).translate(x, 0, z), 'label')); eggOn(deco, x, z, 0.013, 0.0158, zone); }
+    if (show === 'kit') { for (const [x, z] of [[0.08, 0.085], [0.105, 0.07], [0.098, 0.098]]) add(tagMesh(fdLathe([[0, 0], [0.0075, 0], [0.008, 0.001], [0.008, 0.0038], [0.0075, 0.0045], [0, 0.0045]], 32).translate(x, 0, z), 'cap'));
+      const cr = fdLathe([[0, 0], [0.0042, 0.006], [0.0042, 0.07], [0, 0.07]], 20); cr.rotateZ(-Math.PI / 2); cr.rotateY(0.5); cr.translate(0.14, 0.0042, 0.075); add(tagMesh(cr, 'label')); } }
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ===== END HOLIDAYS ===== */
 /* ======================= CLEANING & LAUNDRY (11-27) ======================= */
 // Cleaning things at real sizes. An upright broom (28 cm head, 180 bristle tufts, 1.35 m handle) with a dustpan, or a
@@ -29923,6 +30448,15 @@ const PROPS = {
   pumpkin: mkShape('pumpkin', PMK_DEF, PMK_PRESETS, PMK_TABS, pumpkinMesh, meshExtent(pumpkinMesh), pumpkinWords, () => false, HOLIDAY_ZONES),
   wreath: mkShape('wreath', WRT_DEF, WRT_PRESETS, WRT_TABS, wreathMesh, meshExtent(wreathMesh), wreathWords, () => false, HOLIDAY_ZONES),
   easter: mkShape('easter basket', EST_DEF, EST_PRESETS, EST_TABS, easterMesh, meshExtent(easterMesh), easterWords, () => false, HOLIDAY_ZONES),
+  stocking: Object.assign(mkShape('christmas stocking', STOCKING_DEF, STOCKING_PRESETS, STOCKING_TABS, stockingMesh, meshExtent(stockingMesh), stockingWords, () => false, STOCKING_ZONES), { view: [25, 45] }),
+  nutcracker: mkShape('nutcracker', NUTC_DEF, NUTC_PRESETS, NUTC_TABS, nutcrackerMesh, meshExtent(nutcrackerMesh), nutcrackerWords, () => false, NUTC_ZONES),
+  santahat: mkShape('santa hat', SANTA_DEF, SANTA_PRESETS, SANTA_TABS, santaMesh, meshExtent(santaMesh), santaWords, () => false, SANTA_ZONES),
+  witchhat: mkShape('witch hat', WITCH_DEF, WITCH_PRESETS, WITCH_TABS, witchMesh, meshExtent(witchMesh), witchWords, () => false, WITCH_ZONES),
+  gravestone: mkShape('gravestone', GRAVE_DEF, GRAVE_PRESETS, GRAVE_TABS, graveMesh, meshExtent(graveMesh), graveWords, graveOff, GRAVE_ZONES),
+  ghost: mkShape('sheet ghost', GHOST_DEF, GHOST_PRESETS, GHOST_TABS, ghostMesh, meshExtent(ghostMesh), ghostWords, () => false, GHOST_ZONES),
+  nightbat: mkShape('bat', NBAT_DEF, NBAT_PRESETS, NBAT_TABS, nbatMesh, meshExtent(nbatMesh), nbatWords, () => false, NBAT_ZONES),
+  chocobunny: mkShape('chocolate bunny', CBUN_DEF, CBUN_PRESETS, CBUN_TABS, cbunMesh, meshExtent(cbunMesh), cbunWords, () => false, CBUN_ZONES),
+  eggdye: Object.assign(mkShape('egg dyeing set', EGGD_DEF, EGGD_PRESETS, EGGD_TABS, eggdMesh, meshExtent(eggdMesh), eggdWords, () => false, EGGD_ZONES), { view: [25, 28] }),
   broom: mkShape('broom', BRM_DEF, BRM_PRESETS, BRM_TABS, broomMesh, meshExtent(broomMesh), broomWords, () => false, CLEAN_ZONES),
   mopbucket: mkShape('mop and bucket', MOP_DEF, MOP_PRESETS, MOP_TABS, mopBucketMesh, meshExtent(mopBucketMesh), mopWords, () => false, CLEAN_ZONES),
   laundry: mkShape('laundry basket', LDY_DEF, LDY_PRESETS, LDY_TABS, laundryMesh, meshExtent(laundryMesh), laundryWords, () => false, CLEAN_ZONES),
@@ -30519,6 +31053,15 @@ TAGS.spacehelmet = 'space helmet astronaut helmet spacesuit space suit visor sci
 TAGS.runestone = 'rune runes rune stone runestone standing stone menhir monolith megalith waystone waymarker viking norse celtic druid stone circle carved stone ancient fantasy';
 TAGS.cakeslice = 'slice of cake cake slice piece of cake layer cake slice birthday cake slice drip cake chocolate cake cheesecake cheese cake dessert plate fork';
 TAGS.pizzaslice = 'pizza slice slice of pizza new york slice ny slice pepperoni pizza margherita cheese pizza fast food bite';
+TAGS.stocking = 'christmas stocking stockings xmas stocking santa sock fireplace mantel stocking holder felt cuff gifts holiday';
+TAGS.nutcracker = 'nutcracker nut cracker wooden soldier toy soldier king christmas figure erzgebirge german ballet holiday';
+TAGS.santahat = 'santa hat father christmas hat christmas hat xmas hat red hat pompom bobble fur cuff holiday costume elf';
+TAGS.witchhat = 'witch hat witches hat wizard hat pointed hat halloween costume black hat buckle brim spooky magic';
+TAGS.gravestone = 'gravestone headstone tombstone grave tomb rip r.i.p. cemetery graveyard churchyard memorial halloween spooky cross granite';
+TAGS.ghost = 'ghost ghosts sheet ghost spook phantom spirit boo halloween decoration spooky haunted bedsheet';
+TAGS.nightbat = 'bat bats vampire bat fruit bat flying mammal halloween spooky night wings cave animal figurine';
+TAGS.chocobunny = 'chocolate bunny easter bunny chocolate rabbit gold bunny foil bunny easter chocolate candy sweets bell ribbon';
+TAGS.eggdye = 'egg dyeing kit egg dye easter egg decorating painting dyed eggs dipper cups colour color paas egg stand crayon';
 TAGS.fries = 'french fries fries chips fry carton fries box fast food ketchup potato';
 TAGS.sodacup = 'soda cup soft drink cup cola cup fountain drink takeaway cup to go cup paper cup lid straw fast food drink';
 TAGS.pancakes = 'pancakes pancake stack flapjacks hotcakes breakfast maple syrup butter blueberries';
@@ -30677,7 +31220,10 @@ const CATS = [
   { id: 'piano', grp: 'story', name: 'Piano & strings', note: 'Upright and grand piano with 88 true keys, piano bench, violin / viola / cello with a bow, harp, music stand, metronome, banjo.', props: [
     ['piano', 'Piano', 'live'], ['pianobench', 'Piano bench', 'live'], ['violin', 'Violin', 'live'], ['harp', 'Harp', 'live'], ['musicstand', 'Music stand', 'live'], ['metronome', 'Metronome', 'live'], ['banjo', 'Banjo', 'live']] },
   { id: 'holiday', grp: 'story', name: 'Holidays', note: 'Christmas tree, snowman, pumpkin, wreath and Easter basket at real sizes.', props: [
-    ['xmastree', 'Christmas tree', 'live'], ['snowman', 'Snowman', 'live'], ['pumpkin', 'Pumpkin', 'live'], ['skull', 'Skull', 'live'], ['wreath', 'Wreath', 'live'], ['easter', 'Easter basket', 'live'], ['candycane', 'Candy cane', 'live'], ['baubles', 'Baubles', 'live'], ['gingerbread', 'Gingerbread house', 'live']] },
+    ['xmastree', 'Christmas tree', 'live'], ['snowman', 'Snowman', 'live'], ['pumpkin', 'Pumpkin', 'live'], ['skull', 'Skull', 'live'], ['wreath', 'Wreath', 'live'], ['easter', 'Easter basket', 'live'], ['candycane', 'Candy cane', 'live'], ['baubles', 'Baubles', 'live'], ['gingerbread', 'Gingerbread house', 'live'],
+    ['stocking', 'Christmas stocking', 'live'], ['nutcracker', 'Nutcracker', 'live'], ['santahat', 'Santa hat', 'live'],
+    ['witchhat', 'Witch hat', 'live'], ['gravestone', 'Gravestone', 'live'], ['ghost', 'Sheet ghost', 'live'], ['nightbat', 'Bat', 'live'],
+    ['chocobunny', 'Chocolate bunny', 'live'], ['eggdye', 'Egg dyeing set', 'live']] },
   { id: 'boats', grp: 'story', name: 'Boats & nautical', note: 'Rowing boat, canoe and kayak on trestles, sailing dinghy, submarine, life ring, anchor, ship wheel, a lighthouse, a brass diving helmet, a brass ship bell and a mooring bollard at real sizes.', props: [
     ['boat', 'Boat', 'live'], ['sailboat', 'Sailing dinghy', 'live'], ['submarine', 'Submarine', 'live'], ['lifering', 'Life ring', 'live'], ['anchor', 'Anchor', 'live'], ['shipwheel', 'Ship wheel', 'live'], ['lighthouse', 'Lighthouse', 'live'], ['divinghelmet', 'Diving helmet', 'live'], ['shipbell', 'Ship bell', 'live'], ['mooringbollard', 'Mooring bollard', 'live']] },
   { id: 'lab', grp: 'story', name: 'Science lab', note: 'A microscope, test tubes in a rack, flasks and a beaker, a Bunsen burner under a tripod, a brass armillary sphere, a retort stand, a benchtop centrifuge and a fume hood.', props: [
