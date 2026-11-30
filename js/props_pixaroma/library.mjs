@@ -1325,7 +1325,9 @@ function teapotMesh(P) {
   g.add(lathe(L, 128));
   // 3. the spout (left of the default camera): a hollow tapering tube, its root inside the body wall
   // a kyusu turns 40 degrees so its stick handle (at right angles to the spout) is seen from the side, not end-on
-  const phS = M_AZ + Math.PI / 2 - (P.handle === 'side' ? 0.7 : 0), yr = y0 + P.s_pos * Hb, yt = y0 + P.s_rise * Hb, D = yt - yr, Ls = P.s_len, rR = wallR(phS, yr);
+  // (11-30 audit) the spout root's lowest edge stays 6 mm above the floor: a low spout on a short pot (Spout height 0.15,
+  // Height 0.35) sank its root up to 6 cm under the floor; the presets sit far higher and are unchanged
+  const phS = M_AZ + Math.PI / 2 - (P.handle === 'side' ? 0.7 : 0), yr = Math.max(y0 + P.s_pos * Hb, 1.3 * P.s_root + 0.006), yt = Math.max(y0 + P.s_rise * Hb, yr + 0.02), D = yt - yr, Ls = P.s_len, rR = wallR(phS, yr);
   const sp = P.spout === 'swan' ? [[-0.03, yr], [0.3 * Ls, yr + 0.22 * D], [0.5 * Ls, yr + 0.6 * D], [0.68 * Ls, yr + 0.9 * D], [Ls, yt]] : [[-0.03, yr], [0.5 * Ls, (yr + yt) / 2], [Ls, yt]];
   const rad = t => (P.s_tip + (P.s_root - P.s_tip) * (1 - t) ** 1.5) * (1 + 0.3 * (1 - sstep(0, 0.22, t)));
   g.add(wallSweep({ ph: phS, pts: sp, ru: rad, rv: rad, wallR, refR: () => rR, blend: 1.5 * P.s_root, rootFlat: 0.25, col: COL.glass, hollow: Math.min(0.008, P.s_tip * 0.35) }));
@@ -3038,7 +3040,7 @@ const MU_TABS = [{ id: 'shape', name: 'Mushroom', rows: [{ k: 'under', l: 'Under
   srow('uneven', 'Uneven (natural)', 0, 1, 0.01, { nice: [0.3, 0.8] }), srow('seed', 'New mushroom (seed)', 1, 99, 1, { int: true, nice: [1, 99] }),
   { k: 'ground', l: 'Ground', type: 'choice', opts: [['none', 'None'], ['soil', 'A mound of earth']] }] }];
 const mushroomWords = P => { const n = Math.round(P.count), kind = P.under === 'ridges' ? 'chanterelle mushroom' : P.under === 'pores' ? 'porcini (king bolete) mushroom' : P.spots === 'warts' ? 'fly agaric toadstool' : P.spots === 'flakes' && P.umbo > 0.3 ? 'parasol mushroom' : P.open < 0.2 ? 'button mushroom' : 'field mushroom';
-  return `${n > 1 ? `A group of ${n} ${kind}s of different ages` : `A ${kind}`}${P.spots === 'warts' ? ' with white warts on the cap' : P.spots === 'flakes' ? ' with flat scales on the cap' : ''}${P.ring !== 'none' && P.under !== 'ridges' ? ', a ring on the stem' : ''}${P.ground === 'soil' ? ', growing from a mound of earth' : ''}.`; };
+  return `${n > 1 ? `A group of ${n} ${kind}s of different ages` : `A ${kind}`}${P.spots === 'warts' && P.warts > 0.01 ? ' with white warts on the cap' : P.spots === 'flakes' && P.warts > 0.01 ? ' with flat scales on the cap' : ''}${P.ring !== 'none' && P.under !== 'ridges' ? ', a ring on the stem' : ''}${P.ground === 'soil' ? ', growing from a mound of earth' : ''}.`; };
 
 /* ===== SEASHELL (11-26): Raup's coiling model for snail shells (a growing oval swept round an axis: W = how much
    it grows per turn, D = how far from the axis, T = how far it slides down the axis per turn, S = the opening's
@@ -3931,7 +3933,7 @@ const CH_TABS = [{ id: 'shape', name: 'Chair', rows: [{ k: 'style', l: 'Style', 
   { id: 'more', name: 'Legs & details', rows: [{ k: 'legs', l: 'Legs', type: 'choice', opts: [['square', 'Square'], ['round', 'Round'], ['tapered', 'Tapered']] },
   srow('leg_w', 'Leg thickness', 0.015, 0.1, 0.001), srow('splay', 'Legs spread out', 0, 0.15, 0.005), srow('rake', 'Back legs slant back', 0, 0.3, 0.005), { k: 'stretchers', l: 'Stretchers', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] },
   srow('cushion', 'Seat cushion', 0, 1, 0.01), srow('round', 'Rounded edges', 0, 1, 0.01), srow('seat_t', 'Seat thickness', 0.015, 0.08, 0.001)] }];
-const chairWords = P => { const s = { wood: `a wooden chair with ${P.back === 'none' ? 'no back' : P.back === 'solid' ? 'a solid back panel' : `a back of ${Math.round(P.slats)} ${P.back === 'ladder' ? 'horizontal rails' : P.back}`}${P.legs === 'tapered' ? ' and tapered legs' : P.legs === 'round' ? ' and turned round legs' : ''}`,
+const chairWords = P => { const s = { wood: `a wooden chair with ${P.back === 'none' ? 'no back' : P.back === 'solid' ? 'a solid back panel' : `a back of ${Math.round(P.slats) === 1 ? `one ${P.back === 'ladder' ? 'horizontal rail' : P.back.replace(/s$/, '')}` : `${Math.round(P.slats)} ${P.back === 'ladder' ? 'horizontal rails' : P.back}`}`}${P.legs === 'tapered' ? ' and tapered legs' : P.legs === 'round' ? ' and turned round legs' : ''}`,
   shell: 'a modern molded shell chair, seat and back one smooth cupped piece, on thin splayed legs joined by a metal cross under the seat', office: 'an office chair on a five-star base with casters, padded seat and back',
   gaming: 'a gaming chair on a five-star base with casters, a tall back with side wings, a headrest pillow and a lumbar pillow', executive: 'an executive office chair on casters with a tall, thick padded back and a headrest',
   folding: 'a folding chair with a tube frame crossing under the seat', beach: 'a low beach chair, a fabric sling on a bent tube frame', three: 'a small three-legged chair with a round seat and a curved back band', milk: 'a solid wood milking stool: a thick round seat on three thick round legs that splay outward, the leg ends showing through the seat top',
@@ -4091,7 +4093,12 @@ const caseWords = P => { const cm = v => Math.round(v * 100), nm = { wardrobe: `
   nightstand: 'a bedside nightstand', dresser: 'a chest of drawers', bookshelf: P.books > 0.05 ? 'a bookshelf full of books' : 'an empty bookshelf' }[P.kind];
   const base = P.base === 'legs' ? (P.splay > 0.1 ? 'on splayed legs' : 'on legs') : P.base === 'plinth' ? 'on a plinth' : 'standing on the floor';
   const hd = { bar: 'bar handles', knob: 'round knobs', edge: 'slim edge pulls', none: 'no handles' }[P.handle];
-  return `${nm[0].toUpperCase() + nm.slice(1)}, ${cm(P.w)} cm wide and ${cm(P.h)} cm tall, ${base}, with ${hd}${P.mirror && P.kind === 'wardrobe' ? ' and a mirror door' : ''}.`; };
+  // (11-30 audit) a nightstand or chest with 0 drawers still had "with round knobs" (on nothing); the bookshelf's
+  // doors at the bottom were never said
+  // a bookshelf has handles only on its bottom doors (it said "with round knobs" with no doors at all)
+  const noDr = (P.kind === 'nightstand' || P.kind === 'dresser') && Math.round(P.drawers) < 1, nm2 = noDr && P.kind === 'dresser' ? 'an open cabinet' : nm;
+  const tail = noDr ? (P.kind === 'dresser' ? 'with no drawers' : 'open, with no drawers') : P.kind === 'bookshelf' ? (P.doors_low === 'yes' ? `closed doors at the bottom with ${hd}` : '') : `with ${hd}`;
+  return `${nm2[0].toUpperCase() + nm2.slice(1)}, ${cm(P.w)} cm wide and ${cm(P.h)} cm tall, ${base}${tail ? ', ' + tail : ''}${P.mirror && P.kind === 'wardrobe' ? ' and a mirror door' : ''}.`; };
 const CASE_ZONES = 'Zones colours: blue = the cabinet body (sides, top, shelves), red = the doors and drawer fronts, yellow = the handles, green = the legs or plinth, purple = books or a mirror.';
 /* ===== END CASE ===== */
 /* ======================= TABLE (11-26) ======================= */
@@ -4217,7 +4224,9 @@ const tableOff = (k, P) => (k === 'd' && P.shape === 'round') || (k === 'nlegs' 
   || (['leg_shape', 'taper'].includes(k) && P.legs !== 'four') || (k === 'splay' && !['four', 'hairpin'].includes(P.legs)) || (k === 'apron_h' && P.apron !== 'yes')
   || (['apron', 'shelf'].includes(k) && P.legs !== 'four') || (['ped', 'modesty', 'handle'].includes(k) && P.kind !== 'desk') || (k === 'drawer' && P.apron !== 'yes');
 const tableWords = P => { const cm = v => Math.round(v * 100), sh = P.shape === 'rect' ? 'rectangular' : P.shape;
-  const lg = { four: P.splay > 0.06 ? 'splayed legs' : P.leg_shape === 'round' ? 'turned round legs' : 'square legs', hairpin: 'black hairpin legs', pedestal: 'a single column on a round foot', trestle: 'trestle legs', aframe: 'A-frame legs', panel: 'solid side panels' }[P.legs];
+  // (11-30 audit) a stool with 3 legs was still "on splayed legs" with no count: the count is said for 3 (not with a
+  // rectangular top, which always gets 4 corner legs: the mesh's own test, review 11-30)
+  const lg = { four: (P.kind === 'stool' && Math.round(P.nlegs) === 3 && P.shape !== 'rect' ? 'three ' : '') + (P.splay > 0.06 ? 'splayed legs' : P.leg_shape === 'round' ? 'turned round legs' : 'square legs'), hairpin: 'black hairpin legs', pedestal: 'a single column on a round foot', trestle: 'trestle legs', aframe: 'A-frame legs', panel: 'solid side panels' }[P.legs];
   const nm = P.kind === 'stool' ? (P.h > 0.7 ? 'a bar stool' : P.h < 0.5 ? 'a low stool' : 'a stool') : P.kind === 'desk' ? 'a desk' : P.h < 0.5 ? 'a coffee table' : 'a table';
   const ex = [P.kind === 'desk' && P.ped !== 'none' ? (P.ped === 'both' ? 'drawer pedestals on both sides' : 'a drawer pedestal') : '', P.shelf === 'yes' && P.legs === 'four' ? 'a lower shelf' : '',
     P.stretch === 'ring' ? 'a footrest ring' : '', P.drawer === 'yes' && P.apron === 'yes' ? 'a small drawer' : ''].filter(Boolean);
@@ -4506,7 +4515,7 @@ const RT_TABS = [{ id: 'shape', name: 'Router', rows: [{ k: 'style', l: 'Kind', 
   srow('lights', 'Lights', 0, 8, 1, { int: true })] }];
 const routerOff = (k, P) => P.style !== 'antenna' && k !== 'style';
 const routerWords = P => P.style === 'puck' ? 'A round white mesh Wi-Fi unit with a thin light ring.' : P.style === 'tower' ? 'A tall square mesh Wi-Fi tower with vents and a light on top.'
-  : `A black Wi-Fi router with ${Math.round(P.antennas)} antennas${P.spread > 10 ? ' fanned out' : ' standing up'}, small lights on the front and ports at the back.`;
+  : `A black Wi-Fi router ${Math.round(P.antennas) < 1 ? 'with no antennas' : `with ${Math.round(P.antennas) === 1 ? 'one antenna' : `${Math.round(P.antennas)} antennas`}${P.spread > 10 && Math.round(P.antennas) > 1 ? ' fanned out' : ' standing up'}`}, ${Math.round(P.lights) > 0 ? 'small lights on the front and ' : ''}ports at the back.`;   // (11-30 audit) it said "0 antennas" and named lights at Lights 0
 const SV_DEF = { kind: 'cabinet', units: 42, w: 0.6, d: 1, door: 'mesh', door_open: 0, fill: 0.7, unit_u: 2, seed: 4 };
 const SV_PRESETS = [['Server rack, 42U', {}], ['Rack with the door open', { door_open: 100, fill: 0.85 }], ['Open frame rack', { kind: 'open', units: 24, fill: 0.8, d: 0.8 }],
   ['Small rack, 12U', { units: 12, d: 0.6, fill: 0.6, door_open: 0 }], ['Full rack, no door', { door: 'none', fill: 0.95 }], ['One 2U server', { kind: 'unit', unit_u: 2 }], ['One 1U server', { kind: 'unit', unit_u: 1, seed: 7 }]];
@@ -4516,7 +4525,7 @@ const SV_TABS = [{ id: 'shape', name: 'Rack', rows: [{ k: 'kind', l: 'Kind', typ
   srow('fill', 'Servers inside', 0, 1, 0.01), srow('unit_u', 'Server height (U)', 1, 4, 1, { int: true }), srow('seed', 'New mix (seed)', 1, 99, 1, { int: true })] }];
 const serverOff = (k, P) => (P.kind === 'unit' && ['units', 'w', 'd', 'door', 'door_open', 'fill'].includes(k)) || (P.kind !== 'unit' && k === 'unit_u') || (P.kind === 'open' && ['door', 'door_open'].includes(k)) || (P.door === 'none' && k === 'door_open');
 const serverWords = P => P.kind === 'unit' ? `A ${Math.round(P.unit_u)}U rack server lying flat, drive bays and small lights on its front.`
-  : `A ${Math.round(P.units)}U ${P.kind === 'open' ? 'open frame server rack' : 'server rack cabinet'} full of rack servers with blinking lights${P.kind === 'cabinet' && P.door !== 'none' ? (P.door_open > 20 ? ', the perforated front door open' : ', behind a perforated front door') : ''}${P.kind === 'cabinet' ? ', on castors' : ''}.`;
+  : `A ${Math.round(P.units)}U ${P.kind === 'open' ? 'open frame server rack' : 'server rack cabinet'}${Math.round(Math.round(P.units) * P.fill) < 1 ? ', empty' : P.fill < 0.5 ? ' partly filled with rack servers with blinking lights' : ' full of rack servers with blinking lights'}${P.kind === 'cabinet' && P.door !== 'none' ? (P.door_open > 20 ? ', the perforated front door open' : ', behind a perforated front door') : ''}${P.kind === 'cabinet' ? ', on castors' : ''}.`;
 const TECH2_ZONES = 'Zones colours: blue = the casing or frame, red = the lid, cassette, antennas or server fronts, yellow = paper, ports, drive bays and handles, green = trays, panels, rails and feet, purple = screens, lights and the door mesh.';
 /* ===== END TECH2 ===== */
 /* ======================= CABLE (11-26) ======================= */
@@ -4809,7 +4818,7 @@ const CRT_TABS = [{ id: 'shape', name: 'Crate', rows: [{ k: 'kind', l: 'Kind', t
   { k: 'lid', l: 'Lid', type: 'choice', opts: [['none', 'None'], ['closed', 'Closed'], ['ajar', 'Pushed aside']] }, { k: 'fill', l: 'Inside', type: 'choice', opts: [['none', 'Empty'], ['fruit', 'Fruit']] }] }];
 const crateOff = (k, P) => (k === 'gap' && P.kind === 'framed') || (k === 'fill' && P.lid !== 'none');
 const crateWords = P => P.kind === 'framed' ? `A wooden shipping crate braced with battens and a diagonal on every side${P.lid === 'closed' ? ', the lid nailed on' : P.lid === 'ajar' ? ', the lid pushed aside' : ', open'}.`
-  : `A wooden ${P.h < 0.22 ? 'slatted box' : 'fruit crate'} with gaps between the boards${P.fill === 'fruit' && P.lid === 'none' ? ', full of round fruit' : ''}.`;
+  : `A wooden ${P.h < 0.22 ? 'slatted box' : 'fruit crate'} with gaps between the boards${P.lid === 'closed' ? ', a slatted lid on top' : P.lid === 'ajar' ? ', its slatted lid lying askew on top' : ''}${P.fill === 'fruit' && P.lid === 'none' ? ', full of round fruit' : ''}.`;
 const TRS_DEF = { w: 0.6, d: 0.4, h: 0.32, lid: 'dome', dome: 0.7, open: 100, treasure: 'yes' };
 const TRS_PRESETS = [['Treasure chest, open', {}], ['Treasure chest, closed', { open: 0, treasure: 'no' }], ['Lid half open', { open: 45, treasure: 'no' }],
   ['Flat-lid trunk', { lid: 'flat', open: 0, w: 0.8, d: 0.45, h: 0.45, treasure: 'no' }], ['Small jewellery chest', { w: 0.3, d: 0.2, h: 0.15, open: 100 }]];
@@ -4824,7 +4833,7 @@ const LN_TABS = [{ id: 'shape', name: 'Lantern', rows: [{ k: 'kind', l: 'Kind', 
   srow('h', 'Height', 0.15, 0.6, 0.005), srow('w', 'Width', 0.08, 0.3, 0.005), { k: 'candle', l: 'Candle', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'glass', l: 'Glass panes', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No (open frame)']] },
   { k: 'bail', l: 'Handle', type: 'choice', opts: [['up', 'Up'], ['down', 'Folded down']] }] }];
 const lanternOff = (k, P) => (P.kind === 'square' && k === 'bail') || (P.kind !== 'square' && ['w', 'candle', 'glass'].includes(k));
-const lanternWords = P => P.kind === 'square' ? `A square metal lantern with four glass panes, a pyramid roof and a ring on top${P.candle === 'yes' ? ', a lit candle inside' : ''}.`
+const lanternWords = P => P.kind === 'square' ? `A square metal lantern ${P.glass === 'no' ? 'with open sides (no glass)' : 'with four glass panes'}, a pyramid roof and a ring on top${P.candle === 'yes' ? ', a lit candle inside' : ''}.`
   : `An old hurricane oil lantern: a round tank, a glass globe in a wire guard, two side tubes and a wire handle${P.bail === 'down' ? ' folded down' : ''}.`;
 const FANT_ZONES = 'Zones colours: blue = wood (staves, boards, the chest), red = metal frames, posts, battens, caps, yellow = iron hoops and straps, gold, the candle and handles, green = barrel heads, crate bottom and lid, purple = glass, gems and the lines between boards.';
 /* ===== END FANTASY ===== */
@@ -5502,7 +5511,8 @@ const pfSkull = (x, y) => { const L = ltSdStrokes, o = Math.min(Math.hypot(x, y 
   const holes = Math.min(Math.hypot(x + 0.085, y - 0.07) - 0.058, Math.hypot(x - 0.085, y - 0.07) - 0.058, ltSdPoly(x, y, [[0, -0.01], [-0.035, -0.075], [0.035, -0.075]]), L(x, y, [[[-0.05, -0.15], [-0.05, -0.2]], [[0, -0.15], [0, -0.2]], [[0.05, -0.15], [0.05, -0.2]]]) - 0.011);
   return Math.max(Math.min(o, bones), -holes); };
 function pirFlagMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = 2.3, fw = 0.9, fh = 0.6, yt = H - 0.06, A = P.wave === 'flat' ? 0 : 0.05;
+  // (11-30 look) A 0.05 made 'waving' and 'hanging flat' look the same from the front: 0.09 shows the folds
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = 2.3, fw = 0.9, fh = 0.6, yt = H - 0.06, A = P.wave === 'flat' ? 0 : 0.09;
   const wave = geo => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), u = clamp((x - 0.025) / fw, 0, 1); p.setZ(i, p.getZ(i) + A * Math.sin(u * 2 * Math.PI * 1.25) * u); } geo.computeVertexNormals(); return geo; };
   add(tagMesh(wave(new THREE.BoxGeometry(fw, fh, 0.004, 48, 2, 1).translate(0.025 + fw / 2, yt - fh / 2, 0)), 'cap'));
   const em = ltSolid('PF', pfSkull, [-0.44, -0.55, 0.44, 0.32], 'block', 0, 0.03, 0.008).clone().scale(fh, fh, fh).translate(0.025 + fw / 2, yt - fh / 2 + 0.02, 0);
@@ -5647,25 +5657,47 @@ function sarcMesh(P) {
 }
 // CANOPIC JAR (a 37 cm alabaster jar with two painted rings, the lid carved as one of the four sons of Horus: a jackal,
 // a falcon, a baboon or a human head, each with the long wig lappets)
-const CNP_ZONES = 'Zones colours: red = the jar, purple = the painted rings, yellow = the lid and the head, blue = the snout, the beak, the ears and the nose.';
+const CNP_ZONES = 'Zones colours: red = the jar, purple = the painted rings, yellow = the lid and the head, blue = the eyes, the snout, the beak, the ears, the nose, the brows and the lips.';
 const CNP_DEF = { head: 'jackal' };
 const CNP_PRESETS = [['Canopic jar, jackal head', {}], ['Canopic jar, falcon head', { head: 'falcon' }], ['Canopic jar, baboon head', { head: 'baboon' }], ['Canopic jar, human head', { head: 'human' }]];
 const CNP_TABS = [{ id: 'shape', name: 'Jar', rows: [{ k: 'head', l: 'Lid head', type: 'choice', opts: [['jackal', 'Jackal (Duamutef)'], ['falcon', 'Falcon (Qebehsenuef)'], ['baboon', 'Baboon (Hapi)'], ['human', 'Human (Imsety)']] }] }];
 const canopicWords = P => `An ancient Egyptian canopic jar of pale alabaster with painted rings, its lid carved as a ${({ jackal: 'jackal', falcon: 'falcon', baboon: 'baboon', human: 'human' })[P.head] || 'jackal'} head with a long wig, about 37 cm tall.`;
 function canopicMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, y0 = 0.332, hy = y0 + 0.062, ell = (rx, ry, rz, x, y, z, zone) => add(tagMesh(new THREE.SphereGeometry(1, 24, 16).scale(rx, ry, rz).translate(x, y, z), zone));
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, y0 = 0.332, hy = y0 + 0.062, V3 = (x, y, z) => new THREE.Vector3(x, y, z), ell = (rx, ry, rz, x, y, z, zone) => add(tagMesh(new THREE.SphereGeometry(1, 32, 20).scale(rx, ry, rz).translate(x, y, z), zone));
   add(tagMesh(fdLathe([[0, 0], [0.065, 0], [0.072, 0.008], [0.09, 0.06], [0.102, 0.13], [0.104, 0.19], [0.096, 0.25], [0.08, 0.29], [0.066, 0.305], [0.066, 0.315], [0, 0.315]], 48), 'cap'));
   for (const [y, r] of [[0.12, 0.1015], [0.24, 0.0985]]) add(tagMesh(new THREE.TorusGeometry(r, 0.004, 8, 48).rotateX(Math.PI / 2).translate(0, y, 0), 'liquid'));
   add(tagMesh(fdLathe([[0, 0.312], [0.075, 0.312], [0.078, 0.322], [0.07, 0.334], [0, 0.334]], 48), 'label'));
   // the head: one rounded WIG flaring down to the lid, the face (or the snout, the beak) coming out of its front (two
   // separate lappet boxes beside a ball read as posts, 11-30 look)
-  add(tagMesh(fdLathe([[0, y0], [0.074, y0], [0.071, y0 + 0.03], [0.063, y0 + 0.07], [0.055, y0 + 0.098], [0.036, y0 + 0.118], [0, y0 + 0.124]], 40), 'label'));
-  const h = P.head;
-  if (h === 'falcon') { ell(0.042, 0.045, 0.035, 0, hy + 0.01, 0.035, 'label'); add(tagMesh(new THREE.ConeGeometry(0.016, 0.045, 16).rotateX(Math.PI / 2 + 0.55).translate(0, hy - 0.004, 0.08), 'glass')); }
-  else if (h === 'baboon') { ell(0.044, 0.044, 0.035, 0, hy + 0.008, 0.035, 'label'); ell(0.028, 0.024, 0.032, 0, hy - 0.012, 0.072, 'glass'); }
-  else if (h === 'human') { ell(0.04, 0.05, 0.035, 0, hy + 0.004, 0.038, 'label'); ell(0.008, 0.014, 0.01, 0, hy + 0.002, 0.072, 'glass'); }
-  else { ell(0.038, 0.04, 0.035, 0, hy + 0.012, 0.035, 'label'); add(tagMesh(new THREE.CylinderGeometry(0.011, 0.024, 0.07, 16).rotateX(Math.PI / 2).translate(0, hy, 0.09), 'glass'));
-    for (const s of [-1, 1]) add(tagMesh(new THREE.ConeGeometry(0.017, 0.065, 12).translate(0, 0.0325, 0).rotateZ(-s * 0.18).translate(s * 0.026, y0 + 0.1, 0.012), 'glass')); }
+  // the wig's dome: a rounded (superellipse) top in 12 steps; 3 points left visible corners on its outline (11-30 look)
+  add(tagMesh(fdLathe([[0, y0], [0.074, y0], [0.071, y0 + 0.03], ...Array.from({ length: 12 }, (_, i) => { const a = (Math.PI / 2) * i / 11; return [Math.max(0, 0.063 * Math.cos(a) ** 0.8), y0 + 0.07 + 0.054 * Math.sin(a)]; })], 64), 'label'));
+  // (11-30 look, the user's "check the whole library": a ball on the dome with one cone or bump read as the same lump
+  // for the falcon, the baboon and the human) each head now has its eyes and the features that name it: the human a
+  // face with brows, nose and lips; the falcon a hooked beak and big round eyes; the baboon a long muzzle under a heavy
+  // brow; the jackal a nose on its snout and eyes. Features sit ON the head's surface (zOn), a little sunk in.
+  const h = P.head, head = (a, b, c, cy, cz) => { ell(a, b, c, 0, cy, cz, 'label'); return (x, y) => cz + c * Math.sqrt(Math.max(0, 1 - (x / a) ** 2 - ((y - cy) / b) ** 2)); };
+  const eyes = (zOn, dx, y, r, fy = 0.8, fz = 0.7) => { for (const s of [-1, 1]) ell(r, r * fy, r * fz, s * dx, y, zOn(s * dx, y) - r * fz * 0.35, 'glass'); };
+  if (h === 'falcon') {
+    // a SHORT hooked beak (a long one curled like a trunk, 11-30 look)
+    const zOn = head(0.045, 0.046, 0.042, hy + 0.008, 0.036); eyes(zOn, 0.022, hy + 0.016, 0.0095);
+    add(gaTube([V3(0, hy + 0.006, zOn(0, hy + 0.006) - 0.012), V3(0, hy + 0.003, 0.084), V3(0, hy - 0.005, 0.093), V3(0, hy - 0.014, 0.096), V3(0, hy - 0.02, 0.092)], t => 0.0145 * (1 - t) ** 0.8 + 0.0018, 14, COL.glass, 40));
+  } else if (h === 'baboon') {
+    const zOn = head(0.045, 0.043, 0.037, hy + 0.012, 0.034);
+    for (const s of [-1, 1]) ell(0.015, 0.0065, 0.009, s * 0.015, hy + 0.021, zOn(s * 0.015, hy + 0.021) - 0.003, 'glass');   // the heavy brows (one bar read as a cap's peak)
+    eyes(zOn, 0.015, hy + 0.012, 0.0065);
+    add(tagMesh(new THREE.SphereGeometry(1, 28, 18).scale(0.021, 0.019, 0.036).rotateX(0.25).translate(0, hy - 0.008, 0.078), 'glass'));   // the long muzzle
+    ell(0.013, 0.009, 0.007, 0, hy - 0.004, 0.11, 'glass');                                           // the nose pad
+  } else if (h === 'human') {
+    const fy = hy + 0.002, zOn = head(0.037, 0.048, 0.032, fy, 0.052);
+    eyes(zOn, 0.0145, fy + 0.011, 0.0085, 0.45, 0.4);                                                 // almond eyes, calm
+    for (const s of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(1, 16, 10).scale(0.012, 0.0025, 0.005).rotateZ(s * 0.08).translate(s * 0.0145, fy + 0.022, zOn(s * 0.0145, fy + 0.022) - 0.001), 'glass'));   // brows
+    add(tagMesh(new THREE.SphereGeometry(1, 16, 12).scale(0.0065, 0.014, 0.008).rotateX(-0.3).translate(0, fy - 0.004, zOn(0, fy - 0.004) + 0.002), 'glass'));   // the nose
+    ell(0.011, 0.0035, 0.0045, 0, fy - 0.024, zOn(0, fy - 0.024) - 0.0005, 'glass');                 // the lips
+  } else {
+    const zOn = head(0.038, 0.04, 0.035, hy + 0.012, 0.035); eyes(zOn, 0.02, hy + 0.02, 0.006);
+    add(tagMesh(new THREE.CylinderGeometry(0.011, 0.024, 0.07, 24).rotateX(Math.PI / 2).translate(0, hy, 0.09), 'glass'));
+    ell(0.012, 0.01, 0.009, 0, hy + 0.003, 0.124, 'glass');                                           // the nose
+    for (const s of [-1, 1]) add(tagMesh(new THREE.ConeGeometry(0.017, 0.065, 16).translate(0, 0.0325, 0).rotateZ(-s * 0.18).translate(s * 0.026, y0 + 0.1, 0.012), 'glass')); }
   return centreGroup(new THREE.Group().add(g));
 }
 // ANKH (the Egyptian sign of life: a loop on a cross, a stem flaring to the foot; standing on a base or lying flat)
@@ -9231,8 +9263,16 @@ function umbrellaMesh(P) {
   u.add(ppTube(stV(0, 0, -H0 - 0.03), stV(0, 0, 0.45), 0.004, 0, 'cap', false, false, 10));
   const head = new THREE.CylinderGeometry(0.055, 0.06, 0.17, 24); head.rotateX(Math.PI / 2); head.translate(0, -0.07, 0.4); u.add(tagMesh(head, 'cap'));
   u.add(arBox(0.04, 0.07, 0.05, 0, 0, -0.04, 0.44, 'label'));
-  u.position.set(0, top.y + 0.07, -0.44); u.rotation.x = P.tilt * Math.PI / 180; g.add(u);
-  g.add(arBox(0.05, 0.09, 0.05, 0, 0, top.y - 0.03, -0.0, 'label'));
+  // (11-30 audit) the umbrella turned about its own apex, so a tilt far from 10 deg swung its bracket off the stand top
+  // (at -20 or 50 the whole umbrella hung loose): now its bracket (local 0, -0.04, 0.44) stays where it sits at 10 deg
+  const t = P.tilt * Math.PI / 180, t0 = 10 * Math.PI / 180, rx = (a, y, z) => [y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)];
+  const [b0y, b0z] = rx(t0, -0.04, 0.44), [by, bz] = rx(t, -0.04, 0.44);
+  u.position.set(0, top.y + 0.07 + b0y - by, -0.44 + b0z - bz); u.rotation.x = t; g.add(u);
+  // a wide umbrella tipped up on a short stand would now dip its rim under the floor (the feet then hovered up to 9 cm
+  // after centring, review 11-30): the stand grows just enough for the rim to clear the floor by 1 cm
+  g.updateMatrixWorld(true); const uLow = new THREE.Box3().setFromObject(u, true).min.y; let tp = top;
+  if (uLow < 0.01) { g.remove(st.g); const st2 = stStand(P.stand + 0.01 - uLow); g.add(st2.g); u.position.y += st2.top.y - top.y; tp = st2.top; }
+  g.add(arBox(0.05, 0.09, 0.05, 0, 0, tp.y - 0.03, -0.0, 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
 function tripodMesh(P) {
@@ -10086,7 +10126,7 @@ const toolboxWords = P => `A ${P.kind === 'metal' ? 'steel' : 'plastic'} toolbox
 const LD_DEF = { h: 1.5, steps: 4 };
 const LD_PRESETS = [['Step ladder', {}], ['Small step ladder', { h: 0.9, steps: 2 }], ['Tall step ladder', { h: 2.2, steps: 6 }]];
 const LD_TABS = [{ id: 'shape', name: 'Ladder', rows: [srow('h', 'Height', 0.6, 2.8, 0.01), srow('steps', 'Steps', 1, 8, 1, { int: true })] }];
-const ladderWords = P => `An aluminium step ladder ${P.h.toFixed(1)} m high with ${Math.round(P.steps)} steps.`;
+const ladderWords = P => `An aluminium step ladder ${P.h.toFixed(1)} m high with ${Math.round(P.steps) === 1 ? 'one step' : `${Math.round(P.steps)} steps`}.`;
 const PAINT_DEF = { kind: 'can', open: 'no', bail: 'up' };
 const PAINT_PRESETS = [['Paint can', {}], ['Open paint can', { open: 'yes', bail: 'down' }], ['Small paint can', { kind: 'small', bail: 'down' }], ['Bucket', { kind: 'bucket' }], ['Open bucket', { kind: 'bucket', open: 'yes' }]];
 const PAINT_TABS = [{ id: 'shape', name: 'Paint', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['can', '1 gallon can'], ['small', 'Small can'], ['bucket', 'Bucket']] }, { k: 'open', l: 'Lid', type: 'choice', opts: [['no', 'On'], ['yes', 'Off']] }, { k: 'bail', l: 'Handle', type: 'choice', opts: [['up', 'Up'], ['down', 'Down']] }] }];
@@ -11460,7 +11500,7 @@ function backpackMesh(P) {
 const TENT_DEF = { kind: 'dome', len: 2.1, wid: 1.4, h: 1.1, door: 'yes' };
 const TENT_PRESETS = [['Dome tent', {}], ['Big dome tent', { len: 2.6, wid: 2.2, h: 1.4 }], ['Ridge tent', { kind: 'ridge', h: 1.05 }]];
 const TENT_TABS = [{ id: 'shape', name: 'Tent', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['dome', 'Dome'], ['ridge', 'Ridge']] }, srow('len', 'Length', 1.5, 3, 0.01), srow('wid', 'Width', 1, 2.5, 0.01), srow('h', 'Height', 0.8, 1.6, 0.01), { k: 'door', l: 'Door zip', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
-const tentWords = P => P.kind === 'dome' ? 'A dome tent with two crossing poles, a zipped door, guy lines and pegs.' : 'A ridge tent on two A-frame poles with a ridge pole, guy lines and pegs.';
+const tentWords = P => P.kind === 'dome' ? `A dome tent with two crossing poles, ${P.door === 'no' ? '' : 'a zipped door, '}guy lines and pegs.` : 'A ridge tent on two A-frame poles with a ridge pole, guy lines and pegs.';
 const FIRE_DEF = { stack: 'teepee', lit: 'yes' };
 const FIRE_PRESETS = [['Campfire', {}], ['Log cabin fire', { stack: 'cabin' }], ['Unlit campfire', { lit: 'no' }]];
 const FIRE_TABS = [{ id: 'shape', name: 'Campfire', rows: [{ k: 'stack', l: 'Logs', type: 'choice', opts: [['teepee', 'Teepee'], ['cabin', 'Log cabin']] }, { k: 'lit', l: 'Flames', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
@@ -13480,7 +13520,8 @@ const DOM_ZONES = 'Zones colours: red = the tiles, yellow = the pips and the mid
 const DOM_DEF = { set: 'row', n: 10 };
 const DOM_PRESETS = [['Domino row', {}], ['Falling dominoes', { set: 'fall' }], ['Domino tiles', { set: 'flat', n: 5 }]];
 const DOM_TABS = [{ id: 'shape', name: 'Dominoes', rows: [{ k: 'set', l: 'Set out', type: 'choice', opts: [['row', 'Standing row'], ['fall', 'Toppling'], ['flat', 'Lying face up']] }, srow('n', 'Tiles', 1, 20, 1, { int: true })] }];
-const dominoesWords = P => P.set === 'flat' ? `${Math.round(P.n)} domino tiles lying face up side by side, black pips on white.` : `A row of ${Math.round(P.n)} dominoes standing on end${P.set === 'fall' ? ', the first ones toppling onto the next' : ''}.`;
+const dominoesWords = P => Math.round(P.n) === 1 ? (P.set === 'flat' ? 'A domino tile lying face up, black pips on white.' : 'A single domino standing on end.')
+  : P.set === 'flat' ? `${Math.round(P.n)} domino tiles lying face up side by side, black pips on white.` : `A row of ${Math.round(P.n)} dominoes standing on end${P.set === 'fall' ? ', the first ones toppling onto the next' : ''}.`;
 function dominoesMesh(P) {
   const g = new THREE.Group(), n = Math.round(P.n), t = 0.0075, h = 0.048, w = 0.024, s = 0.03, body = [], pip = [], spin = [];
   const VALS = [[6, 6], [6, 3], [5, 2], [4, 4], [3, 1], [2, 0], [6, 5], [5, 5], [1, 1], [4, 2], [3, 3], [6, 1], [5, 4], [2, 2], [6, 4], [3, 0], [5, 1], [4, 3], [6, 2], [5, 3]];
@@ -32223,8 +32264,7 @@ const REAL = { bottle: 0.17, vase: 0.23, jar: 0.126, mug: 0.103, bowl: 0.11, can
   mushroom: 0.33, shell: 0.24, cactus: 0.36, aloe: 0.56, succulent: 0.47, snake: 0.6, pot: 0.47, leaf: 0.19, monstera: 0.44,
   gem: 0.025, crystal: 0.1, dcrystal: 0.075, ccluster: 0.17, rawgem: 0.06,
   cube: 0.3, sphere: 0.3, cylinder: 0.3, cone: 0.3, torus: 0.3, pyramid: 0.3, capsule: 0.3, gear: 0.3 };
-for (const [id, k] of Object.entries(REAL)) if (PROPS[id]) PROPS[id].real = k;
-for (const pr of Object.values(PROPS)) pr.ROWDEF = Object.fromEntries(pr.TABS.flatMap(t => t.rows.map(r => [r.k, { ...r, tab: t.id }])));
+for (const [id, k] of Object.entries(REAL)) if (PROPS[id]) PROPS[id].real = k;for (const pr of Object.values(PROPS)) pr.ROWDEF = Object.fromEntries(pr.TABS.flatMap(t => t.rows.map(r => [r.k, { ...r, tab: t.id }])));
 
 const GROUPS = [['home', 'Home & furniture'], ['tech', 'Tech & cables'], ['product', 'Products & display'], ['nature', 'Nature & plants'],
   ['build', 'Shapes & buildings'], ['story', 'Fantasy & game']];
