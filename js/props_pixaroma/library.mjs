@@ -178,7 +178,9 @@ function bProfile(z, P) {
   const u = clamp(z / zs, 0, 1);
   const rbody = Rb * (1 + P.taper * (0.5 - u)) + Rb * P.belly * Math.sin(Math.PI * u);
   const rtop = Rb * (1 - 0.5 * P.taper), s0 = -Rb * (P.taper + P.belly * Math.PI) / zs;
-  const t = clamp((z - zs) / (ze - zs), 0, 1);
+  // a shoulder of NO length (a jar with no neck pressed to the 4 cm top limit: ze === zs) made 0 / 0 at z = zs and the
+  // NaN ran through the whole body (sweep2 11-30): a step there instead; every other case is unchanged to the bit
+  const dz = ze - zs, t = dz === 0 ? (z > zs ? 1 : 0) : clamp((z - zs) / dz, 0, 1);
   const fs = 1 - t * t * (3 - 2 * t), fd = Math.sqrt(Math.max(0, 1 - t * t)), f = fs + (fd - fs) * P.sh_round;
   let R = z < zs ? rbody : Rn + (rtop - Rn) * f + t * (1 - t) * (1 - t) * (ze - zs) * s0;
   if (P.rings > 0 && z < zs) { const v = (u - 0.12) / 0.76 * P.rings; if (v > 0 && v < P.rings) R -= P.ring_depth * Math.exp(-((((v - Math.floor(v)) - 0.5) / 0.13) ** 2)); }
@@ -270,7 +272,9 @@ function bCaps(P) {
     g.translate(0, open ? Hb - 0.6 * P.lip : Hb - 1.3 * P.lip, 0); out.push(tagMesh(g, 'glass'));
   }
   if (P.top === 'screw') {
-    const h = 0.2 * ch, rad = (Rn + 0.025) * (0.85 + 0.15 * cw);
+    // a tall cap on a SHORT bottle (Cap height 2 on height 0.25) hung 5 cm under the floor (sweep2 corners, 11-30): the
+    // cap's bottom (Hb - 0.75 h) stays 0.005 above the floor; no preset comes near it
+    const h = Math.min(0.2 * ch, (Hb - 0.005) / 0.75), rad = (Rn + 0.025) * (0.85 + 0.15 * cw);
     const g = knurl(new THREE.CylinderGeometry(rad, rad, h, 120, 1), 0.004, 40); g.translate(0, Hb - 0.25 * h, 0); out.push(tagMesh(g));
   } else if (P.top === 'cork') {
     const h = 0.2 * ch, r0 = Rn * 0.82;
@@ -543,7 +547,8 @@ function vaseMesh(P) {
         const pos = new Float32Array(NS * 3), col = new Float32Array(NS * 3);
         for (let j = 0; j < NS; j++) {
           const th = -2 * Math.PI * j / NS, ca = aa * Math.cos(th), sb = bb * Math.sin(th);   // this way round the faces look out
-          let x = c.x + ca * Sx + sb * Nv.x, y = c.y + sb * Nv.y, z = c.z + ca * Sz + sb * Nv.z;
+          // a thick handle's bottom set low on a short vase went 4.5 cm under the floor (sweep2 corners, 11-30): held at y 0
+          let x = c.x + ca * Sx + sb * Nv.x, y = Math.max(0, c.y + sb * Nv.y), z = c.z + ca * Sz + sb * Nv.z;
           let rho = Math.hypot(x, z); const phv = Math.atan2(z, x);
           const rin = Math.max(0.004, vR(y, P, K) - P.wall) * vSide(phv, y, P)[0] + 0.0015;
           if (rho < rin) { x *= rin / rho; z *= rin / rho; }
@@ -1056,7 +1061,9 @@ function bowlMesh(P) {
   const wd = P.waves > 0 ? P.wave_depth : 0, zl = floorY + P.fill * Math.max(0, H - wd - 0.025 - floorY);
   const yw0 = Math.max(y0 + 0.5 * hb, (P.fill > 0.02 ? zl : 0) + 0.012);
   const wv = phi => P.waves > 0 ? P.wave_depth * (0.5 - 0.5 * Math.cos(P.waves * phi)) : 0;
-  const wy = (phi, y) => y - wv(phi) * (y >= H ? 1 : sstep(yw0, H, y) ** 2);   // a wavy rim dips; the liquid stays under it
+  // a wavy rim dips; the liquid stays under it. A full, very shallow bowl put yw0 ABOVE the rim, the reversed sstep then
+  // dipped EVERY row and the stand's foot went 8 cm under the floor (sweep2 corners, 11-30): no dip under the rim then
+  const wy = (phi, y) => y - wv(phi) * (y >= H ? 1 : yw0 >= H ? 0 : sstep(yw0, H, y) ** 2);
   const lo = Math.min(P.print_lo, P.print_hi), hi = Math.max(P.print_lo, P.print_hi), rimZ = P.print === 'rim' ? COL.label : COL.glass;
   const path = [], add = (r, y, c) => path.push({ r, y, c });
   // the bottom: flat, a foot ring, or a stand (a round base, a trumpet stem), green
@@ -2595,7 +2602,7 @@ const LF_TABS = [{ id: 'shape', name: 'Leaf', rows: [{ k: 'shape', l: 'Shape', t
   srow('arch', 'Arch', -0.6, 0.8, 0.01, { nice: [-0.1, 0.3] }), srow('wave', 'Wavy edge', 0, 1, 0.01, { nice: [0, 0.5] }), srow('seed', 'New wave (seed)', 1, 99, 1, { int: true, nice: [1, 99] })] }];
 const LF_PRESETS = [['Maple leaf', {}], ['Dry autumn maple', { curl: 0.85, arch: 0.25, wave: 0.45, fold: 0.3 }], ['Oak leaf', { shape: 'oak', ratio: 2.2, size: 0.9 }], ['Birch leaf', { shape: 'birch', ratio: 1.45, size: 0.6 }],
   ['Simple leaf', { shape: 'simple', ratio: 2.1, teeth: 0 }], ['Willow leaf', { shape: 'willow', ratio: 6, size: 0.9, teeth: 0.2 }], ['Heart-shaped leaf', { shape: 'heart', ratio: 1.15, teeth: 0.3 }],
-  ['Ginkgo leaf', { shape: 'ginkgo', size: 0.6, teeth: 0.3, stem: 0.9, curl: 0, fold: 0.08, wave: 0.1, arch: 0.05 }], ['Falling leaf', { pose: 'tilted', curl: 0.45, arch: 0.2 }], ['Leaf facing you', { pose: 'facing', curl: 0.1, shape: 'oak', ratio: 2.2 }]];
+  ['Ginkgo leaf', { shape: 'ginkgo', size: 0.6, teeth: 0.3, stem: 0.8, curl: 0, fold: 0.08, wave: 0.1, arch: 0.05 }], ['Falling leaf', { pose: 'tilted', curl: 0.45, arch: 0.2 }], ['Leaf facing you', { pose: 'facing', curl: 0.1, shape: 'oak', ratio: 2.2 }]];
 const leafOff = (k, P) => k === 'ratio' && (P.shape === 'maple' || P.shape === 'ginkgo');
 const LEAF_WORDS = { maple: 'a maple leaf with five pointed lobes', oak: 'an oak leaf with rounded lobes', birch: 'a small oval birch leaf with a finely toothed edge', simple: 'a simple smooth oval leaf with a pointed tip',
   willow: 'a long, narrow willow leaf', heart: 'a heart-shaped leaf', ginkgo: 'a fan-shaped ginkgo leaf' };
@@ -3953,7 +3960,7 @@ const CH_PRESETS = [['Dining chair', {}], ['Ladder-back chair', { back: 'ladder'
   ['Vintage throne', { style: 'throne', seat_w: 0.66, seat_d: 0.58, seat_h: 0.5, back_h: 1.0, leg_w: 0.085, recline: 4, arms: 'yes' }],
   ['Milking stool (3 legs)', { style: 'milk', seat_w: 0.3, seat_h: 0.3, seat_t: 0.05, leg_w: 0.04, splay: 0.03 }],
   ['Three-legged chair with back', { style: 'three', seat_w: 0.4, seat_h: 0.45, back_h: 0.3, leg_w: 0.03, splay: 0.04, recline: 10 }],
-  ['Beach chair', { style: 'beach', seat_w: 0.56, seat_d: 0.46, seat_h: 0.24, back_h: 0.62, recline: 32, arms: 'yes' }],
+  ['Beach chair', { style: 'beach', seat_w: 0.56, seat_d: 0.46, seat_h: 0.24, back_h: 0.62, recline: 30, arms: 'yes' }],
   ['Beach chair, no arms', { style: 'beach', seat_w: 0.54, seat_d: 0.44, seat_h: 0.22, back_h: 0.6, recline: 30, arms: 'no' }],
   ['Gaming chair', { style: 'gaming', seat_w: 0.52, seat_d: 0.5, seat_h: 0.5, back_h: 0.8, recline: 12, arms: 'yes' }],
   ['Executive chair', { style: 'executive', seat_w: 0.54, seat_d: 0.5, seat_h: 0.5, back_h: 0.6, recline: 10, arms: 'yes' }],
@@ -4287,8 +4294,11 @@ const TABLE_ZONES = 'Zones colours: red = the top or seat, blue = the legs and f
 // 31.26 x 22.12 x 1.55 cm, lid ~0.5 cm, keys 1.4-1.5 cm at a 1.9 cm pitch, trackpad ~12 x 8 cm, opens 110-120 deg;
 // a full keyboard 44 x 13 x 3 cm (tenkeyless 36), a mouse 11-12 x 6-7 x 3.5-4 cm.
 function tcMerge(geos) {      // many small parts as ONE mesh (keys): non-indexed position + normal
-  const pos = [], nor = [];
-  for (let gg of geos) { if (gg.index) gg = gg.toNonIndexed(); const p = gg.attributes.position.array, n = gg.attributes.normal.array; for (let i = 0; i < p.length; i++) { pos.push(p[i]); nor.push(n[i]); } }
+  // (11-30) straight into typed arrays, the same numbers in the same order: a big fruit crate (4000 balls, 2.9 M
+  // vertices) spent most of its 340 ms pushing 17 M numbers one by one into plain arrays (sweep2 corners)
+  let n = 0; for (const gg of geos) n += gg.index ? gg.index.count * 3 : gg.attributes.position.array.length;
+  const pos = new Float32Array(n), nor = new Float32Array(n); let o = 0;
+  for (let gg of geos) { if (gg.index) gg = gg.toNonIndexed(); const p = gg.attributes.position.array, q = gg.attributes.normal.array; pos.set(p, o); nor.set(q.length === p.length ? q : q.subarray(0, p.length), o); o += p.length; }
   const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return out;
 }
 // key rows in key units (1 = one key); a negative number is a gap. Laptop / compact = the main block; tkl adds the
@@ -5760,7 +5770,7 @@ const ANKH_ZONES = 'Zones colours: red = the ankh, green = the base.';
 const ANKH_DEF = { pose: 'stand', h: 0.3 };
 const ANKH_PRESETS = [['Ankh on a base', {}], ['Ankh amulet lying flat', { pose: 'flat', h: 0.06 }], ['Big ankh statue', { h: 1.2 }]];
 const ANKH_TABS = [{ id: 'shape', name: 'Ankh', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['stand', 'Standing on a base'], ['flat', 'Lying flat']] }, srow('h', 'Height (m)', 0.03, 1.6, 0.01, { nice: [0.1, 0.5] })] }];
-const ankhWords = P => `An Egyptian ankh, the sign of life (a loop on top of a cross), ${P.pose === 'flat' ? 'lying flat' : 'standing on a low base'}, about ${Math.round(P.h * 100)} cm tall.`;
+const ankhWords = P => `An Egyptian ankh, the sign of life (a loop on top of a cross), ${P.pose === 'flat' ? 'lying flat' : 'standing on a low base'}, about ${Math.round(P.h * 100)} cm ${P.pose === 'flat' ? 'long' : 'tall'}.`;
 const ankhShape = (x, y) => Math.min(Math.abs((Math.hypot(x / 0.14, (y - 0.74) / 0.2) - 1) * 0.15) - 0.042,
   ltSdPoly(x, y, [[-0.33, 0.43], [-0.04, 0.47], [0.04, 0.47], [0.33, 0.43], [0.33, 0.58], [0.04, 0.54], [-0.04, 0.54], [-0.33, 0.58]]), ltSdPoly(x, y, [[-0.13, 0], [0.13, 0], [0.055, 0.5], [-0.055, 0.5]]));
 function ankhMesh(P) {
@@ -6075,7 +6085,7 @@ const RARM_DEF = { pose: 'ready', tool: 'gripper', size: 1 };
 const RARM_PRESETS = [['Robot arm with a gripper', {}], ['Robot arm reaching down', { pose: 'reach' }], ['Welding robot arm', { tool: 'torch', pose: 'up' }], ['Desk robot arm', { tool: 'suction', size: 0.25 }]];
 const RARM_TABS = [{ id: 'shape', name: 'Robot arm', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['ready', 'Ready'], ['reach', 'Reaching down'], ['up', 'Raised']] },
   { k: 'tool', l: 'Tool', type: 'choice', opts: [['gripper', 'Gripper'], ['suction', 'Suction cup'], ['torch', 'Welding torch']] }, srow('size', 'Size', 0.1, 1.5, 0.01, { nice: [0.2, 1.2] })] }];
-const robotArmWords = P => `An industrial six-axis robot arm on a round base, ${({ ready: 'in its ready pose', reach: 'reaching down in front of it', up: 'raised up high' })[P.pose] || 'in its ready pose'}, with a ${({ gripper: 'two-finger gripper', suction: 'suction cup', torch: 'welding torch' })[P.tool] || 'gripper'} as its tool, about ${Math.round(1.8 * P.size * 100)} cm tall.`;
+const robotArmWords = P => `An industrial six-axis robot arm on a round base, ${({ ready: 'in its ready pose', reach: 'reaching down in front of it', up: 'raised up high' })[P.pose] || 'in its ready pose'}, with a ${({ gripper: 'two-finger gripper', suction: 'suction cup', torch: 'welding torch' })[P.tool] || 'gripper'} as its tool, about ${Math.round(({ ready: 1.515, reach: 1.329, up: 2.187 }[P.pose] || 1.515) * P.size * 100)} cm tall.`;   // the height of each pose as drawn (sweep2 sizes 11-30: it said 180 cm in every pose)
 function robotArmMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), dir = t => V(Math.sin(t), Math.cos(t), 0);
   const [a2, a3, a5] = ({ ready: [0.2, 1.5, 1.3], reach: [0.75, 1.25, 1.14], up: [-0.1, 0.55, 0.6] })[P.pose] || [0.2, 1.5, 1.3];
@@ -6155,7 +6165,8 @@ function coffinMesh(P) {
 }
 // SPIDER WEB (an orb web strung in a forked dead branch standing in a wooden slice: 14 spokes, a spiral of 11 sagging
 // rings, a silk bridge line between the branch tips, a dense hub with the spider sitting on it), about 90 cm tall
-const WEB_ZONES = 'Zones colours: yellow = the silk, green = the branch and its base, and the spider in its own colours (black body, red feet, purple eyes).';
+// (11-30 sweep2 zonenote) the zones picture has no black: the spider's body draws BLUE (its own body colours, snapped)
+const WEB_ZONES = 'Zones colours: yellow = the silk and the cross on the spider\'s back, green = the branch and its base, blue = the spider\'s body, red = its legs, purple = its eyes.';
 const WEB_DEF = { spider: 'yes', size: 1 };
 const WEB_PRESETS = [['Spider web with a spider', {}], ['Spider web', { spider: 'no' }], ['Small spider web', { size: 0.45 }]];
 const WEB_TABS = [{ id: 'shape', name: 'Web', rows: [{ k: 'spider', l: 'Spider', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, srow('size', 'Size', 0.2, 2, 0.01, { nice: [0.4, 1.3] })] }];
@@ -7738,7 +7749,7 @@ function deodorantMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 /* ======================= KITCHEN STAPLES (11-27, metres; sizes in refs_group1.md #9-11) ======================= */
-const KST_ZONES = 'Zones colours: blue = the main body (glass, wood, the bowl or the blade), red = caps, heads and handles, green = metal knobs, collars and necks, yellow = holes and slots.';
+const KST_ZONES = 'Zones colours: blue = the main body (glass, wood, the bowl or the blade), red = caps, heads and handles, green = metal knobs, collars and necks, yellow = holes and slots, purple = straws and dividers.';
 const SHAKE_DEF = { kind: 'pair' };
 const SHAKE_PRESETS = [['Salt and pepper shakers', {}], ['Pepper mill', { kind: 'mill' }], ['Pepper mill and shakers', { kind: 'set' }]];
 const SHAKE_TABS = [{ id: 'shape', name: 'Shakers', rows: [{ k: 'kind', l: 'Show', type: 'choice', opts: [['pair', 'Two glass shakers'], ['mill', 'Wooden pepper mill'], ['set', 'Mill + shakers']] }] }];
@@ -10315,7 +10326,7 @@ const guitarWords = P => 'An acoustic dreadnought guitar lying on its back: a ro
 const MC_DEF = { stand: 'round', h: 1.45, grille: 'light' };
 const MC_PRESETS = [['Microphone on a stand', {}], ['Microphone on a boom', { stand: 'boom', h: 1.5 }], ['Short stand', { h: 0.9 }], ['Dark grille', { grille: 'dark' }]];
 const MC_TABS = [{ id: 'shape', name: 'Microphone', rows: [{ k: 'stand', l: 'Stand', type: 'choice', opts: [['round', 'Round base'], ['boom', 'Tripod boom']] }, srow('h', 'Height', 0.6, 1.9, 0.01), { k: 'grille', l: 'Grille', type: 'choice', opts: [['light', 'Light'], ['dark', 'Dark']] }] }];
-const micWords = P => `A stage microphone with a ball grille in a clip on a ${P.stand === 'round' ? 'round-base stand' : 'tripod boom stand'}.`;
+const micWords = P => `A stage microphone with a ${P.grille === 'dark' ? 'dark ' : ''}ball grille in a clip on a ${P.stand === 'round' ? 'round-base stand' : 'tripod boom stand'}.`;
 const DR_DEF = { kind: 'snare' };
 const DR_PRESETS = [['Snare drum', {}], ['Floor tom', { kind: 'tom' }], ['Kick drum', { kind: 'kick' }]];
 const DR_TABS = [{ id: 'shape', name: 'Drum', rows: [{ k: 'kind', l: 'Drum', type: 'choice', opts: [['snare', 'Snare'], ['tom', 'Floor tom'], ['kick', 'Kick']] }] }];
@@ -12244,7 +12255,8 @@ const LH_ZONES = 'Zones colours: red = the stripes, the watch room and the roof,
 const LH_DEF = { h: 20, bands: 'yes' };
 const LH_PRESETS = [['Lighthouse', {}], ['Plain lighthouse', { bands: 'no' }], ['Small lighthouse', { h: 10 }]];
 const LH_TABS = [{ id: 'shape', name: 'Lighthouse', rows: [srow('h', 'Tower height (m)', 8, 40, 1, { nice: [14, 28] }), { k: 'bands', l: 'Stripes', type: 'choice', opts: [['yes', 'Wide stripes'], ['no', 'One colour']] }] }];
-const lhWords = P => `A lighthouse ${P.h} m tall: a tapered round tower${P.bands === 'yes' ? ' painted in wide stripes' : ''} with a door and small windows, a gallery with a railing, a glass lantern room, a cone roof with a vane.`;
+// (11-30 sweep2 sizes) the lantern room, gallery and roof add 7.3 m on top of the tower: "20 m tall" drew 27.3 m
+const lhWords = P => `A lighthouse about ${Math.round(P.h + 7.3)} m tall: a tapered round tower ${P.h} m high${P.bands === 'yes' ? ' painted in wide stripes' : ''} with a door and small windows, a gallery with a railing, a glass lantern room, a cone roof with a vane.`;
 function lhMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, T = 1 + P.h, r = y => 2.8 - (y - 1) * (1.0 / (T - 1)), N = 5, hb = (T - 1) / N;
   add(tagMesh(new THREE.CylinderGeometry(3.6, 3.8, 1.0, 48).translate(0, 0.5, 0), 'foot'));   // the plinth
@@ -18626,7 +18638,7 @@ const GRAVE_TABS = [{ id: 'shape', name: 'Gravestone', rows: [
   { k: 'shape', l: 'Top', type: 'choice', opts: [['round', 'Round'], ['serpentine', 'Serpentine'], ['gothic', 'Pointed'], ['cross', 'Cross']] },
   { k: 'carve', l: 'Carving', type: 'choice', opts: [['rip', 'Cross + R.I.P.'], ['cross', 'A cross'], ['none', 'None']] },
   srow('lean', 'Lean back', 0, 0.25, 0.01)] }];
-const graveWords = P => `${P.kind === 'foam' ? 'A Halloween foam tombstone decoration stuck in a little grass mound' : P.kind === 'old' ? 'An old weathered headstone sunk in a grassy mound' : 'A grey granite headstone on a base'}, ${P.shape === 'cross' ? 'shaped as a cross' : `with a ${{ round: 'rounded', serpentine: 'serpentine', gothic: 'pointed' }[P.shape] || 'rounded'} top`}${P.shape !== 'cross' && P.carve === 'rip' ? ', carved with a cross and R.I.P.' : P.shape !== 'cross' && P.carve === 'cross' ? ', carved with a cross' : ''}${P.lean > 0.03 ? ', leaning back' : ''}.`;
+const graveWords = P => `${P.kind === 'foam' ? 'A Halloween foam tombstone decoration stuck in a little grass mound' : P.kind === 'old' ? 'An old weathered headstone sunk in a grassy mound' : 'A grey granite headstone on a base'}, ${P.shape === 'cross' ? 'shaped as a cross' : `with a ${{ round: 'rounded', serpentine: 'serpentine', gothic: 'pointed' }[P.shape] || 'rounded'} top`}${P.shape !== 'cross' && P.carve === 'rip' ? ', carved with a cross and R.I.P.' : P.shape !== 'cross' && P.carve === 'cross' ? ', carved with a cross' : ''}${P.lean > 0.03 ? ', leaning back' : ''}.`.replace(/\.\.$/, '.');   // "R.I.P." then the end stop gave "R.I.P.."
 const graveOff = (k, P) => k === 'carve' && P.shape === 'cross';
 // block letters on a 1-tall grid: o = the outline, h = the counter (a separate island in the hole)
 const GRAVE_GLYPHS = {
@@ -22508,7 +22520,7 @@ const SNS_DEF = { blade: 'wide', pile: 'yes' };
 const SNS_PRESETS = [['Shovel in snow', {}], ['Scoop shovel in snow', { blade: 'scoop' }], ['Snow shovel', { pile: 'no' }]];
 const SNS_TABS = [{ id: 'shape', name: 'Shovel', rows: [{ k: 'blade', l: 'Blade', type: 'choice', opts: [['wide', 'Wide pusher'], ['scoop', 'Deep scoop']] }, { k: 'pile', l: 'Snow pile', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
 const shovelWords = P => `A ${P.blade === 'scoop' ? 'deep scoop' : 'wide'} snow shovel with a D-grip${P.pile === 'no' ? ' lying on its back' : ' stuck in a pile of snow'}.`;
-const WINTER_ZONES = 'Zones colours: red = sled boards, the saucer, skis, skate boots, the snowboard, the shovel blade, yellow = runners, legs, dowels, bindings, baskets, the shovel shaft, blue = metal: skate blades, poles, rope, straps, purple = snow.';
+const WINTER_ZONES = 'Zones colours: red = sled boards, the saucer, skis, skate boots, the snowboard, the shovel blade, yellow = runners, legs, dowels, bindings, baskets, the shovel shaft, blue = metal: skate blades, poles, rope, straps, green = the skate boots\' soles and heels, purple = snow.';
 /* ===== END WINTER ===== */
 /* ======================= HOTEL (11-27) ======================= */
 // Hotel things at real sizes. A brass bellhop luggage cart (1 x 0.6 m carpeted deck on four casters, two posts at each
@@ -32327,6 +32339,11 @@ const REAL = { bottle: 0.17, vase: 0.23, jar: 0.126, mug: 0.103, bowl: 0.11, can
   gem: 0.025, crystal: 0.1, dcrystal: 0.075, ccluster: 0.17, rawgem: 0.06,
   cube: 0.3, sphere: 0.3, cylinder: 0.3, cone: 0.3, torus: 0.3, pyramid: 0.3, capsule: 0.3, gear: 0.3 };
 for (const [id, k] of Object.entries(REAL)) if (PROPS[id]) PROPS[id].real = k;for (const pr of Object.values(PROPS)) pr.ROWDEF = Object.fromEntries(pr.TABS.flatMap(t => t.rows.map(r => [r.k, { ...r, tab: t.id }])));
+// "a" before a vowel -> "an", for EVERY prop's words (sweep2 11-30 found "a oval table", "A octagonal podium", "A orange",
+// "A aluminium bat", "A old medicine ball" in ten props). Only before a, e, i, o (a u- word is often "a unicorn", "a
+// used"); "a one-", "a once", "a eu-", "a ewe" keep "a". Applied once per prop entry (the flag stops a double wrap).
+const anFix = (s) => (typeof s === 'string' ? s.replace(/\b([Aa]) (?=[aeioAEIO])(?!one\b|once\b|eu|Eu|EU|ewe)/g, (m, a) => (a === 'A' ? 'An ' : 'an ')) : s);
+for (const pr of Object.values(PROPS)) if (pr.words && !pr.words.pixAn) { const w0 = pr.words; pr.words = (P) => anFix(w0(P)); pr.words.pixAn = true; }
 
 const GROUPS = [['home', 'Home & furniture'], ['tech', 'Tech & cables'], ['product', 'Products & display'], ['nature', 'Nature & plants'],
   ['build', 'Shapes & buildings'], ['story', 'Fantasy & game']];
