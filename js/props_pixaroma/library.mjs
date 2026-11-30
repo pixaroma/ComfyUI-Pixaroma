@@ -17307,8 +17307,8 @@ function stockingMesh(P) {
 // 14 in; the jaw opens by lifting a lever at the back, Wikipedia): a turned base, black boots, white trousers, a red coat
 // (an oval section) with a belt and buttons, arms with gold epaulettes, a big head with a nose, eyes, brows, a moustache,
 // a white beard on the lower jaw, curls at the back, a shako with a visor and a plume (soldier) or a crown (king), a
-// sword or a sceptre in one hand. Jaw + beard + lever are ONE piece on a pin through the head: open = the lever lifted
-const NUTC_ZONES = 'Zones colours: red = the coat and the hat, blue = the face and hands, yellow = trousers, belt, collar, buttons, epaulettes, teeth, the hat band and cockade, crown, sword or sceptre, purple = beard, moustache, brows, hair and plume, green = base, boots, eyes, the mouth and the lever.';
+// sword or a sceptre in one hand. Jaw + beard are ONE piece on a pin through the head (the back lever left out, 11-30)
+const NUTC_ZONES = 'Zones colours: red = the coat and the hat, blue = the face and hands, yellow = trousers, belt, collar, buttons, epaulettes, teeth, the hat band and cockade, crown, sword or sceptre, purple = beard, moustache, brows, hair and plume, green = base, boots, eyes and the mouth.';
 const NUTC_DEF = { kind: 'soldier', mouth: 'closed' };
 const NUTC_PRESETS = [['Nutcracker soldier', {}], ['Nutcracker king', { kind: 'king' }], ['Nutcracker, mouth open', { mouth: 'open' }]];
 const NUTC_TABS = [{ id: 'shape', name: 'Nutcracker', rows: [
@@ -17382,7 +17382,7 @@ function nutcrackerMesh(P) {
       const ux = rr > 1e-9 ? x / rr : 0, uz = rr > 1e-9 ? z / rr : 0, ext = y < 0 ? 0.0024 * (0.5 + 0.5 * fzr(ux * 6 + 1, 2.5, uz * 6)) * y * y : 0;
       hp.setXYZ(i, ux * R * k, 0.257 + y * 0.029 - ext, uz * R * HZ * k - 0.001); }
     hg.computeVertexNormals(); add(tagMesh(hg, 'liquid')).userData.noSoft = true; }
-  // the upper teeth (fixed), then the jaw piece: the lower jaw block, lower teeth, the beard and the lever, pivoting on
+  // the upper teeth (fixed), then the jaw piece: the lower jaw block, lower teeth and the beard, pivoting on
   // a pin through the head at (y 0.2455, z 0)
   add(sfBox(0.021, 0.003, 0.003, 0, 0.2515, 0.0254, 'label', 0.0006));
   add(sfBox(0.022, 0.006, 0.004, 0, 0.2445, 0.0225, 'foot', 0.0008));
@@ -17395,11 +17395,8 @@ function nutcrackerMesh(P) {
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), v = (y + 1) / 2, k = 1 + 0.09 * fzb(x * 6, y * 1.6, z * 6) + 0.06 * fzb(x * 15 + 4, y * 3.5, z * 15);
       p.setXYZ(i, x * bx * (0.5 + 0.5 * Math.sqrt(v)) * k, y * by, z * bz * (0.7 + 0.3 * v) * k); }
     b.computeVertexNormals(); b.rotateX(-0.3); b.translate(0, cy, 0.0315); const bm = tagMesh(b, 'liquid'); bm.geometry.translate(-piv.x, -piv.y, -piv.z); bm.userData.noSoft = true; J.add(bm); }
-  // the lever hangs against the back (11-30: its end stood 15 mm off the waist; now it rests on the back's widest point,
-  // about 8 mm off the waist below, as a straight lever on a rounded back does)
-  { const A = V(0, 0.243, -0.022), B = V(0, 0.172, -0.034), d = B.clone().sub(A), L = d.length(), bar = new THREE.BoxGeometry(0.011, L, 0.005, 1, 10, 1);
-    bar.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize())); bar.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2); jadd(bar, 'foot');
-    jadd(new THREE.CylinderGeometry(0.0055, 0.0055, 0.005, 16).rotateX(Math.PI / 2).rotateX(Math.atan2(d.z, d.y)).translate(B.x, B.y, B.z), 'foot'); }
+  // (no lever on the back: the user asked to remove it, 11-30; a real nutcracker has one, but it read as a stick
+  // poking out of the back of the head)
   J.position.copy(piv); J.rotation.x = P.mouth === 'open' ? 0.3 : 0; H.add(J);
   // the hat: a shako with a gold band, a visor, a cockade and a plume; or a crown with eight points round a red cushion
   if (king) { lathe([[0, 0.2815], [0.0262, 0.2815], [0.0288, 0.284], [0.0288, 0.296], [0.0278, 0.2975], [0, 0.2975]], 'label', HZ, 48);
