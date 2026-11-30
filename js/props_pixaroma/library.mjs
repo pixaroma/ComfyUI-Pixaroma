@@ -32327,6 +32327,179 @@ const chacWords = P => `A Chac Mool, a Maya-Toltec stone figure about ${myLen(1.
 function chacMesh(P) { const g = new THREE.Group(); g.add(tagMesh(mdvSd('chacmool', chacF, [-0.82, -0.02, -0.46], [0.82, 1.02, 0.46], 0.014), 'glass'));
   g.scale.setScalar(clamp(+P.size || 1, 0.08, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 /* ===== END MAYA 1 ===== */
+/* ===== WORLD (12-01 night, the 900 push) ===== */
+// straight segments drawn densely so a gaTube through them stays straight
+const wdDense = (pts, k = 6) => { const o = []; for (let i = 0; i < pts.length - 1; i++) for (let j = 0; j < k; j++) o.push(pts[i].clone().lerp(pts[i + 1], j / k)); o.push(pts[pts.length - 1].clone()); return o; };
+// ---- GENIE LAMP: a brass Arabian oil lamp: a squat oval body, a long curved spout, a curled handle, a domed lid
+const GENIE_ZONES = 'Zones colours: blue = the brass lamp, yellow = the magic smoke.';
+const GENIE_DEF = { smoke: 'no', size: 1 };
+const GENIE_PRESETS = [['Genie lamp', {}], ['Genie lamp with magic smoke', { smoke: 'yes' }]];
+const GENIE_TABS = [{ id: 'shape', name: 'Lamp', rows: [{ k: 'smoke', l: 'Smoke', type: 'choice', opts: [['no', 'None'], ['yes', 'Magic smoke from the spout']] }, srow('size', 'Size', 0.5, 3, 0.01)] }];
+const genieWords = P => `A brass genie lamp (an Arabian oil lamp) about ${Math.round(29 * P.size)} cm long: a squat oval body on a small foot, a long curved spout, a curled handle and a domed lid with a little finial${P.smoke === 'yes' ? ', a swirl of magic smoke rising from the spout' : ''}.`;
+function genieMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  const body = tagMesh(fdLathe([[0, 0], [0.028, 0], [0.03, 0.006], [0.018, 0.014], [0.03, 0.022], [0.06, 0.04], [0.064, 0.055], [0.052, 0.07], [0.03, 0.078], [0, 0.08]], 48), 'glass'); body.geometry.scale(1.3, 1, 1); add(body);
+  add(gaTube([mdvV(0.05, 0.05, 0), mdvV(0.095, 0.055, 0), mdvV(0.14, 0.07, 0), mdvV(0.17, 0.092, 0)], (t) => 0.016 * (1 - t) + 0.005, 16, COL.glass, 40));
+  add(gaTube([mdvV(-0.068, 0.065, 0), mdvV(-0.11, 0.075, 0), mdvV(-0.13, 0.05, 0), mdvV(-0.105, 0.03, 0), mdvV(-0.062, 0.035, 0)], () => 0.005, 10, COL.glass, 40));
+  add(tagMesh(fdLathe([[0, 0.074], [0.032, 0.074], [0.03, 0.085], [0.015, 0.098], [0.006, 0.1], [0.008, 0.11], [0, 0.118]], 32), 'glass'));
+  if (P.smoke === 'yes') for (let i = 0; i <= 40; i++) { const t = i / 40; add(tagMesh(new THREE.SphereGeometry(0.01 + 0.032 * t, 16, 12).translate(0.17 + 0.04 * t + 0.035 * t * Math.cos(9 * t), 0.092 + 0.32 * t, 0.035 * t * Math.sin(9 * t)), 'label')); }
+  g.scale.setScalar(clamp(+P.size || 1, 0.5, 3)); return centreGroup(new THREE.Group().add(g)); }
+// ---- MOROCCAN LANTERN: a pierced metal lantern (an onion-shaped one or a tall hexagonal one), rows of little pierced
+// holes, a domed top with a finial and a hanging ring
+const MLAN_ZONES = 'Zones colours: blue = the pierced metal lantern, yellow = the hanging ring.';
+const MLAN_DEF = { kind: 'onion', size: 1 };
+const MLAN_PRESETS = [['Moroccan lantern', {}], ['Tall Moroccan lantern', { kind: 'tall' }]];
+const MLAN_TABS = [{ id: 'shape', name: 'Lantern', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['onion', 'Round onion shape'], ['tall', 'Tall six-sided']] }, srow('size', 'Size', 0.5, 3, 0.01)] }];
+const mlanWords = P => `A Moroccan metal lantern about ${Math.round((P.kind === 'tall' ? 48 : 35) * P.size)} cm tall: ${P.kind === 'tall' ? 'a tall six-sided body' : 'a round onion-shaped body'} pierced all over with rows of little holes in a lacy pattern, a domed top with a finial and a ring to hang it by.`;
+function mlanMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, tall = P.kind === 'tall';
+  const PR = tall ? [[0, 0.075], [0.02, 0.078], [0.03, 0.07], [0.3, 0.07], [0.31, 0.08], [0.32, 0.075], [0.38, 0.04], [0.42, 0.015], [0.43, 0.02], [0.45, 0]] : [[0, 0.06], [0.01, 0.065], [0.025, 0.05], [0.08, 0.1], [0.13, 0.11], [0.18, 0.09], [0.22, 0.05], [0.25, 0.025], [0.27, 0.03], [0.3, 0.012], [0.31, 0]];
+  const y0 = tall ? 0.035 : 0.04, y1 = tall ? 0.295 : 0.21, Ht = PR[PR.length - 1][0], N = 220, M = tall ? 216 : 180;
+  add(swRev(N, M, (i, th) => { const y = Ht * i / N; if (i === 0) return [0, 0]; if (i === N) return [0, Ht];
+    let r = tkProf(PR, y); if (tall) { const s = Math.PI / 3, a = (((th % s) + s) % s) - s / 2; r = r / Math.cos(a) * Math.cos(s / 2); }
+    if (y > y0 && y < y1) { const sp = 0.016, u = r * th, row = Math.round(y / sp), du = ((u / sp + (row % 2) * 0.5) % 1 + 1) % 1 - 0.5, dd = Math.hypot(du * sp, y - row * sp);
+      r -= 0.003 * sstep(0.0048, 0.0032, dd) * sstep(y0, y0 + 0.006, y) * sstep(y1, y1 - 0.006, y); }
+    return [r, y]; }, COL.glass));
+  add(tagMesh(new THREE.TorusGeometry(0.016, 0.0035, 8, 24).translate(0, Ht + 0.014, 0), 'label'));
+  g.scale.setScalar(clamp(+P.size || 1, 0.5, 3)); return centreGroup(new THREE.Group().add(g)); }
+// ---- DREAMCATCHER: a leather-wrapped hoop with a spiral string web, beads, three feathers on strings; it hangs from
+// a little wooden stand
+const DCAT_ZONES = 'Zones colours: red = the leather-wrapped hoop, yellow = the strings, purple = the beads, blue = the feathers, green = the stand.';
+const DCAT_DEF = { size: 1 };
+const DCAT_PRESETS = [['Dreamcatcher on a stand', {}], ['Big dreamcatcher', { size: 2 }]];
+const DCAT_TABS = [{ id: 'shape', name: 'Dreamcatcher', rows: [srow('size', 'Size', 0.6, 3, 0.01)] }];
+const dcatWords = P => `A dreamcatcher about ${Math.round(15 * P.size)} cm across: a leather-wrapped hoop with a spiral web of string and beads, three feathers hanging on strings below it, hung from a little wooden stand.`;
+function dcatMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.075, cy = 0.255, n = 8;
+  add(tagMesh(new THREE.TorusGeometry(R, 0.0045, 10, 96).translate(0, cy, 0), 'cap'));
+  let cur = []; for (let k = 0; k < n; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / n; cur.push(mdvV((R - 0.003) * Math.cos(a), cy + (R - 0.003) * Math.sin(a), 0)); }
+  const path = [...cur], loops = [cur]; for (let L = 0; L < 5; L++) { cur = cur.map((p, k) => p.clone().lerp(cur[(k + 1) % n], 0.5).sub(mdvV(0, cy, 0)).multiplyScalar(0.96).add(mdvV(0, cy, 0))); loops.push(cur); path.push(...cur); }
+  add(gaTube(wdDense(path), () => 0.0007, 5, COL.label, 900));
+  for (const p of [loops[2][1], loops[3][5], loops[5][0]]) add(tagMesh(new THREE.SphereGeometry(0.004, 10, 8).translate(p.x, p.y, p.z), 'liquid'));
+  for (const [a, Ls] of [[-Math.PI / 2 - 0.55, 0.05], [-Math.PI / 2, 0.075], [-Math.PI / 2 + 0.55, 0.05]]) { const top = mdvV((R - 0.002) * Math.cos(a), cy + (R - 0.002) * Math.sin(a), 0), bead = top.clone().add(mdvV(0, -Ls, 0));
+    add(gaTube(wdDense([top, bead], 4), () => 0.0007, 5, COL.label, 20)); add(tagMesh(new THREE.SphereGeometry(0.0045, 10, 8).translate(bead.x, bead.y, bead.z), 'liquid'));
+    const rows = []; for (let i = 0; i <= 30; i++) { const s = i / 30, w = 0.009 * Math.pow(Math.sin(Math.PI * Math.min(1, s * 1.05)), 0.6) + 0.0006, y = bead.y - 0.003 - 0.065 * s, row = []; for (let j = 0; j <= 6; j++) { const f = j / 6 * 2 - 1; row.push([bead.x + w * f + 0.004 * s * s, y, 0.0015 * (1 - f * f)]); } rows.push(row); }
+    add(mdvSheet(rows, COL.glass)); }
+  add(tagMesh(roundBoxGeo(0.14, 0.015, 0.09, 0.004).translate(-0.06, 0, 0), 'foot'));
+  add(chBar(mdvV(-0.105, 0.012, 0), mdvV(-0.105, cy + R + 0.045, 0), 0.0055, 0.005, 12, 'foot', false));
+  add(chBar(mdvV(-0.105, cy + R + 0.042, 0), mdvV(0.004, cy + R + 0.042, 0), 0.004, 0.004, 10, 'foot', false));
+  add(gaTube(wdDense([mdvV(0, cy + R + 0.04, 0), mdvV(0, cy + R + 0.002, 0)], 4), () => 0.0008, 5, COL.label, 16));
+  g.scale.setScalar(clamp(+P.size || 1, 0.6, 3)); return centreGroup(new THREE.Group().add(g)); }
+// ---- DJEMBE: a West African goblet drum: a carved wooden body (a wide bowl, a narrow waist, a flared foot), a skin
+// head, rope rings and a zigzag of tension ropes
+const DJEM_ZONES = 'Zones colours: blue = the carved wooden body, yellow = the skin head, red = the ropes.';
+const DJEM_DEF = { size: 1 };
+const DJEM_PRESETS = [['Djembe', {}], ['Small djembe', { size: 0.6 }]];
+const DJEM_TABS = [{ id: 'shape', name: 'Drum', rows: [srow('size', 'Size', 0.3, 1.4, 0.01)] }];
+const djemWords = P => `A West African djembe drum about ${Math.round(61 * P.size)} cm tall: a carved wooden goblet body with a wide bowl, a narrow waist and a flared foot, a skin head on top, rope rings and a zigzag of tension ropes running down to the waist.`;
+function djemMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, BP = [[0, 0.12], [0.01, 0.125], [0.06, 0.1], [0.25, 0.065], [0.36, 0.09], [0.5, 0.15], [0.57, 0.16], [0.6, 0.162]], Rb = (y) => tkProf(BP, y);
+  const pr = [[0, 0]]; for (let i = 0; i <= 60; i++) { const y = 0.6 * i / 60; pr.push([Rb(y), y]); } pr.push([0, 0.6]); add(tagMesh(fdLathe(pr, 64), 'glass'));
+  add(tagMesh(new THREE.CylinderGeometry(0.167, 0.167, 0.008, 64).translate(0, 0.603, 0), 'label'));
+  add(tagMesh(new THREE.TorusGeometry(Rb(0.585) + 0.004, 0.006, 8, 64).rotateX(Math.PI / 2).translate(0, 0.585, 0), 'cap'));
+  add(tagMesh(new THREE.TorusGeometry(Rb(0.42) + 0.004, 0.006, 8, 64).rotateX(Math.PI / 2).translate(0, 0.42, 0), 'cap'));
+  const pts = []; for (let i = 0; i <= 48; i++) { const a = 2 * Math.PI * i / 48, y = i % 2 ? 0.425 : 0.58, r = Rb(y) + 0.003; pts.push(mdvV(r * Math.cos(a), y, r * Math.sin(a))); }
+  add(gaTube(pts, () => 0.0025, 6, COL.cap, 480));
+  g.scale.setScalar(clamp(+P.size || 1, 0.3, 1.4)); return centreGroup(new THREE.Group().add(g)); }
+// ---- CARVED MASK: an African carved wooden mask (about 46 cm): a long oval face, slit eyes cut through, a long narrow
+// nose, a pursed mouth, a brow line, cheek scars and a crest on top; on a little stand; a shape field
+function wmaskF(x, y, z) {
+  const E = sdEll(x, y, z, 0, 0.22, 0, 0.095, 0.2, 0.075);
+  let f = sdMax(Math.abs(E) - 0.007, 0.005 - z, 0.004);
+  f = sdMin(f, sdCap(x, y, z, [0, 0.27, 0.07], [0, 0.15, 0.092], 0.011), 0.01);
+  f = sdMin(f, sdEll(x, y, z, 0, 0.29, 0.068, 0.075, 0.012, 0.018), 0.01);
+  f = sdMin(f, sdEll(x, y, z, 0, 0.095, 0.072, 0.028, 0.016, 0.022), 0.008);
+  f = sdMin(f, mdvRBox(x, y, z, 0, 0.43, 0.03, 0.007, 0.05, 0.045, 0.004), 0.01);
+  for (const s of [-1, 1]) for (const dy of [-0.012, 0, 0.012]) f = sdMin(f, sdCap(x, y, z, [s * 0.05, 0.17 + dy, 0.064], [s * 0.07, 0.17 + dy, 0.055], 0.003), 0.002);
+  return sdMax(f, -Math.min(sdEll(Math.abs(x), y, z, 0.04, 0.245, 0.07, 0.026, 0.005, 0.05), sdEll(x, y, z, 0, 0.095, 0.095, 0.02, 0.003, 0.02)), 0.003); }
+const WMASK_ZONES = 'Zones colours: blue = the carved wooden mask, green = the stand.';
+const WMASK_DEF = { size: 1 };
+const WMASK_PRESETS = [['Carved African mask', {}], ['Big carved mask', { size: 1.6 }]];
+const WMASK_TABS = [{ id: 'shape', name: 'Mask', rows: [srow('size', 'Size', 0.5, 2.5, 0.01)] }];
+const wmaskWords = P => `A carved African wooden mask about ${Math.round(46 * P.size)} cm tall: a long oval face with narrow slit eyes cut through, a long thin nose, a small pursed mouth, a raised brow line, three scar marks on each cheek and a crest on top, on a little stand.`;
+function wmaskMesh(P) {
+  const g = new THREE.Group(), m = tagMesh(mdvSd('woodmask', wmaskF, [-0.11, 0.015, 0], [0.11, 0.49, 0.12], 0.004), 'glass'); m.position.y = 0.0105; g.add(m);
+  g.add(tagMesh(roundBoxGeo(0.14, 0.03, 0.1, 0.005).translate(0, 0, 0.04), 'foot')); g.add(chBar(mdvV(0, 0.02, 0.03), mdvV(0, 0.21, 0.066), 0.004, 0.004, 10, 'foot', false));
+  g.scale.setScalar(clamp(+P.size || 1, 0.5, 2.5)); return centreGroup(new THREE.Group().add(g)); }
+// ---- DIDGERIDOO: a long hollow eucalyptus tube (1.3 m) widening to a bell, a beeswax mouthpiece, bands of dots; lying
+const DIDG_ZONES = 'Zones colours: blue = the wooden tube, yellow = the beeswax mouthpiece.';
+const DIDG_DEF = { size: 1 };
+const DIDG_PRESETS = [['Didgeridoo', {}], ['Short didgeridoo', { size: 0.75 }]];
+const DIDG_TABS = [{ id: 'shape', name: 'Didgeridoo', rows: [srow('size', 'Size', 0.5, 1.3, 0.01)] }];
+const didgWords = P => `An Aboriginal didgeridoo about ${myLen(1.3 * P.size)} long: a long hollow eucalyptus wood tube widening to a flared bell, a beeswax mouthpiece and bands of painted dots, lying on the floor.`;
+function didgMesh(P) {
+  const w = new THREE.Group(), L = 1.3, nz = sfValue(31), Ro = (y) => 0.022 + 0.016 * (y / L) ** 1.5 + 0.02 * Math.max(0, (y - 1.15) / 0.15) ** 2, n1 = 200, N = n1 + 11;
+  w.add(swRev(N, 64, (i, th) => { if (i === 0) return [0, -0.002]; if (i === 1) return [0.011, 0];
+    if (i <= n1 + 1) { const y = L * (i - 2) / (n1 - 1); let r = Ro(y) * (1 + 0.06 * nz(Math.cos(th) * 2, y * 6, Math.sin(th) * 2));
+      const k = Math.round((y - 0.15) / 0.1); if (k >= 0 && k <= 10) { const yk = 0.15 + 0.1 * k, f = ((th * 14 / (2 * Math.PI)) % 1 + 1) % 1 - 0.5; r += 0.0025 * sstep(1, 0.5, Math.hypot(f * 2 * Math.PI / 14 * r / 0.004, (y - yk) / 0.004)); }
+      return [r, y]; }
+    if (i === n1 + 2) return [Ro(L) - 0.004, L + 0.003]; if (i < N) { const y = L - 0.12 * (i - n1 - 2) / 8; return [Ro(y) - 0.008, y]; } return [0, L - 0.12]; }, COL.glass));
+  w.add(tagMesh(new THREE.TorusGeometry(0.016, 0.004, 8, 24).rotateX(Math.PI / 2).translate(0, 0.003, 0), 'label'));
+  w.rotation.z = -Math.PI / 2; const o = new THREE.Group(); o.add(w); const g = new THREE.Group(), lay = mdvLay(o); lay.rotation.y = 0.35; g.add(lay);
+  g.scale.setScalar(clamp(+P.size || 1, 0.5, 1.3)); return centreGroup(new THREE.Group().add(g)); }
+// ---- SINGING BOWL: a Tibetan bronze bowl with etched rings on a round cushion, a wooden striker with a suede end
+const SBOWL_ZONES = 'Zones colours: blue = the bronze bowl and the wooden striker, red = the cushion, yellow = the striker\'s suede end.';
+const SBOWL_DEF = { size: 1 };
+const SBOWL_PRESETS = [['Singing bowl', {}], ['Big singing bowl', { size: 1.5 }]];
+const SBOWL_TABS = [{ id: 'shape', name: 'Bowl', rows: [srow('size', 'Size', 0.5, 2.5, 0.01)] }];
+const sbowlWords = P => `A Tibetan singing bowl about ${Math.round(20 * P.size)} cm across: a hammered bronze bowl with etched rings around it, sitting on a round red cushion, a wooden striker with a suede-wrapped end lying beside it.`;
+function sbowlMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, BO = [[0, 0.045], [0.01, 0.07], [0.03, 0.09], [0.055, 0.099], [0.07, 0.1]], Ro = (y) => tkProf(BO, y), yb = 0.0355;
+  add(tagMesh(fdLathe([[0, 0], [0.11, 0], [0.13, 0.012], [0.135, 0.03], [0.12, 0.045], [0.08, 0.042], [0.05, 0.037], [0, 0.036]], 64), 'cap'));
+  const bowl = swRev(94, 128, (i, th) => { if (i === 0) return [0, 0]; if (i === 1) return [0.045, 0];
+    if (i <= 61) { const y = 0.07 * (i - 2) / 59; let r = Ro(y); for (const yg of [0.04, 0.05, 0.062]) r -= 0.0006 * Math.exp(-(((y - yg) / 0.0008) ** 2)); return [r, y]; }
+    if (i === 62) return [Ro(0.07) - 0.0015, 0.0715]; if (i === 63) return [Ro(0.07) - 0.0055, 0.07];
+    if (i < 94) { const y = 0.07 - 0.064 * (i - 63) / 30; return [Math.max(0, Ro(y) - 0.005), y]; } return [0, 0.006]; }, COL.glass);
+  bowl.position.y = yb; add(bowl);
+  add(chBar(mdvV(-0.08, 0.0145, 0.17), mdvV(0.12, 0.0145, 0.15), 0.012, 0.012, 16, 'glass', false));
+  add(tagMesh(new THREE.CylinderGeometry(0.0145, 0.0145, 0.05, 20).rotateZ(Math.PI / 2).rotateY(0.1).translate(0.095, 0.0145, 0.1525), 'label'));
+  g.scale.setScalar(clamp(+P.size || 1, 0.5, 2.5)); return centreGroup(new THREE.Group().add(g)); }
+// ---- INCENSE BURNER: a backflow burner (a little ceramic mountain with smoke flowing down its side into a pool), an
+// incense stick in a wooden leaf tray with a curl of smoke, or a brass burner on three legs with smoke rising
+const INCB_ZONES = 'Zones colours: blue = the burner, yellow = the smoke, green = the dish or the tray, red = the incense.';
+const INCB_DEF = { kind: 'backflow', size: 1 };
+const INCB_PRESETS = [['Backflow incense burner', {}], ['Incense stick holder', { kind: 'stick' }], ['Brass incense burner', { kind: 'brass' }]];
+const INCB_TABS = [{ id: 'shape', name: 'Burner', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['backflow', 'Backflow mountain'], ['stick', 'Stick in a leaf tray'], ['brass', 'Brass burner on legs']] }, srow('size', 'Size', 0.5, 2.5, 0.01)] }];
+const incbWords = P => ({ backflow: 'A backflow incense burner: a little ceramic mountain on a round dish, thick white smoke flowing down its side like a waterfall into a pool at its foot.', stick: 'An incense stick leaning in a long wooden leaf-shaped tray, its glowing tip giving off a thin curl of smoke.', brass: 'A round brass incense burner on three little feet with a domed pierced lid and a knob, two curls of smoke rising from it.' })[P.kind] || 'An incense burner.';
+function incbMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, nz = sfValue(17);
+  if (P.kind === 'stick') { const tray = mdvEx([[-0.13, 0], [-0.08, 0.02], [0.05, 0.022], [0.13, 0.0], [0.05, -0.022], [-0.08, -0.02]], 0.008, 'foot', 0.002); tray.geometry.rotateX(-Math.PI / 2).translate(0, 0.004, 0); add(tray);
+    add(tagMesh(new THREE.SphereGeometry(0.008, 12, 8).translate(-0.1, 0.008, 0), 'foot'));
+    const tip = mdvV(-0.1 + 0.2 * Math.cos(0.6), 0.008 + 0.2 * Math.sin(0.6), 0); add(chBar(mdvV(-0.1, 0.008, 0), tip, 0.0013, 0.0013, 8, 'cap', false));
+    const sm = []; for (let i = 0; i <= 24; i++) { const t = i / 24; sm.push(mdvV(tip.x + 0.012 * t * Math.sin(11 * t), tip.y + 0.16 * t, 0.012 * t * Math.cos(11 * t) - 0.012 * t)); } add(gaTube(sm, (t) => 0.0015 + 0.0035 * t, 8, COL.label, 120)); }
+  else if (P.kind === 'brass') { add(swRev(60, 96, (i, th) => { if (i === 0) return [0, 0.018]; if (i === 60) return [0, 0.135]; const y = 0.018 + 0.117 * i / 60, r = y < 0.07 ? 0.06 * Math.sin(Math.PI / 2 * Math.min(1, (y - 0.016) / 0.05)) + 0.004 : 0.064 * Math.cos(Math.PI / 2 * (y - 0.07) / 0.068) + 0.006;
+      const u = r * th, row = Math.round(y / 0.012), du = ((u / 0.012 + (row % 2) * 0.5) % 1 + 1) % 1 - 0.5, dd = Math.hypot(du * 0.012, y - row * 0.012); return [r - (y > 0.08 && y < 0.125 ? 0.0018 * sstep(0.0032, 0.0022, dd) : 0) + (Math.abs(y - 0.07) < 0.004 ? 0.003 : 0), y]; }, COL.glass));
+    for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3; add(tagMesh(new THREE.SphereGeometry(0.013, 12, 10).translate(0.022 * Math.cos(a), 0.013, 0.022 * Math.sin(a)), 'glass')); }   // under the round belly, touching it
+    add(tagMesh(new THREE.SphereGeometry(0.01, 12, 10).translate(0, 0.142, 0), 'glass'));
+    for (const s of [-1, 1]) { const sm = []; for (let i = 0; i <= 20; i++) { const t = i / 20; sm.push(mdvV(s * 0.025 + s * 0.015 * Math.sin(8 * t) * t, 0.118 + 0.17 * t, 0.012 * Math.cos(8 * t + s) * t)); } add(gaTube(sm, (t) => 0.002 + 0.004 * t, 8, COL.label, 100)); } }
+  else { add(tagMesh(fdLathe([[0, 0], [0.13, 0], [0.135, 0.008], [0.125, 0.01], [0, 0.006]], 64), 'foot'));
+    const Rm = (y, th) => Math.max(0.004, 0.07 * Math.pow(Math.max(0, 1 - y / 0.112), 0.8) * (1 + 0.1 * nz(Math.cos(th) * 3, y * 30, Math.sin(th) * 3)));
+    const mt = swRev(70, 96, (i, th) => { if (i === 0) return [0, 0]; if (i === 70) return [0, 0.112]; const y = 0.112 * (i - 1) / 69; return [Rm(y, th), y]; }, COL.glass); mt.position.y = 0.005; add(mt);
+    add(tagMesh(new THREE.ConeGeometry(0.006, 0.016, 12).translate(0, 0.005 + 0.112 + 0.004, 0), 'cap'));
+    const sm = []; for (let i = 0; i <= 16; i++) { const t = i / 16, y = 0.1 * (1 - t) + 0.004, th = Math.PI / 2 + 0.25 * Math.sin(3 * t); const r = Rm(y, th) + 0.003; sm.push(mdvV(r * Math.cos(th), 0.005 + y, r * Math.sin(th))); }
+    for (let i = 1; i <= 5; i++) sm.push(mdvV(0, 0.01, sm[16].z + 0.012 * i)); add(gaTube(sm, (t) => 0.005 + 0.005 * t, 10, COL.label, 120));
+    add(tagMesh(new THREE.SphereGeometry(1, 24, 10).scale(0.04, 0.006, 0.032).translate(0, 0.012, sm[16].z + 0.075), 'label')); }
+  g.scale.setScalar(clamp(+P.size || 1, 0.5, 2.5)); return centreGroup(new THREE.Group().add(g)); }
+// ---- HOOKAH: a round glass water base, a tall decorated metal stem with a tray, a clay bowl with coals, a long hose
+// curving down to the floor with a mouthpiece
+const HOOK_ZONES = 'Zones colours: blue = the glass base and the metal stem, red = the clay bowl and the coals, yellow = the hose and the mouthpiece, green = the tray.';
+const HOOK_DEF = { size: 1 };
+const HOOK_PRESETS = [['Hookah', {}], ['Small hookah', { size: 0.6 }]];
+const HOOK_TABS = [{ id: 'shape', name: 'Hookah', rows: [srow('size', 'Size', 0.4, 1.5, 0.01)] }];
+const hookWords = P => `A hookah (shisha) about ${Math.round(61 * P.size)} cm tall: a round glass water base, a tall decorated metal stem with a tray, a clay bowl with coals on top, and a long hose curving down to the floor with a mouthpiece.`;
+function hookMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  add(tagMesh(fdLathe([[0, 0], [0.07, 0], [0.075, 0.01], [0.11, 0.06], [0.12, 0.11], [0.1, 0.16], [0.05, 0.2], [0.03, 0.23], [0.032, 0.25], [0, 0.25]], 64), 'glass'));
+  add(tagMesh(fdLathe([[0, 0.245], [0.03, 0.245], [0.034, 0.26], [0.018, 0.28], [0.018, 0.32], [0.03, 0.335], [0.018, 0.35], [0.015, 0.4], [0.025, 0.41], [0.015, 0.425], [0.014, 0.46], [0.025, 0.48], [0.014, 0.5], [0.014, 0.535], [0, 0.535]], 32), 'glass'));
+  add(tagMesh(fdLathe([[0, 0.42], [0.1, 0.42], [0.105, 0.428], [0.09, 0.432], [0, 0.432]], 64), 'foot'));
+  add(tagMesh(fdLathe([[0, 0.53], [0.025, 0.535], [0.045, 0.565], [0.048, 0.59], [0.04, 0.59], [0.035, 0.585], [0, 0.585]], 32), 'cap'));
+  for (const [x, z] of [[0.012, 0.0], [-0.01, 0.012], [-0.006, -0.014]]) add(tagMesh(roundBoxGeo(0.02, 0.016, 0.02, 0.004).translate(x, 0.583, z), 'cap'));
+  add(chBar(mdvV(0, 0.31, 0), mdvV(0.05, 0.3, 0), 0.008, 0.008, 12, 'glass', false));
+  const hp = [mdvV(0.048, 0.3, 0), mdvV(0.12, 0.32, 0.02), mdvV(0.2, 0.25, 0.05), mdvV(0.25, 0.1, 0.1), mdvV(0.28, 0.0135, 0.16), mdvV(0.32, 0.0135, 0.25), mdvV(0.33, 0.0135, 0.33)];
+  add(gaTube(hp, () => 0.012, 12, COL.label, 120));
+  add(chBar(mdvV(0.33, 0.0135, 0.325), mdvV(0.335, 0.0135, 0.42), 0.009, 0.006, 12, 'label', false));
+  g.scale.setScalar(clamp(+P.size || 1, 0.4, 1.5)); return centreGroup(new THREE.Group().add(g)); }
+/* ===== END WORLD 1 ===== */
 const PROPS = {
   bottle: { noun: 'bottle', DEF: B_DEF, PRESETS: mkPresets(B_DEF, B_PRESETS), TABS: B_TABS, mesh: bottleMesh, extent: bottleExtent,
     words: bottleWords, off: bottleOff, random: bottleRandom, note: (k, P) => k === 'fill' && P.top !== 'none' ? 'The bottle is closed, so the grey view cannot show the liquid. The level still goes into the prompt text and the zones picture.' : '',
@@ -33244,6 +33417,16 @@ const PROPS = {
   huehuetl: mkShape('Aztec drum', AZDR_DEF, AZDR_PRESETS, AZDR_TABS, azdrMesh, meshExtent(azdrMesh), azdrWords, () => false, AZDR_ZONES),
   codex: mkShape('codex', CODX_DEF, CODX_PRESETS, CODX_TABS, codxMesh, meshExtent(codxMesh), codxWords, codxOff, CODX_ZONES),
   chacmool: mkShape('Chac Mool', CHAC_DEF, CHAC_PRESETS, CHAC_TABS, chacMesh, meshExtent(chacMesh), chacWords, () => false, CHAC_ZONES),
+  // 12-01 night: WORLD
+  genielamp: mkShape('genie lamp', GENIE_DEF, GENIE_PRESETS, GENIE_TABS, genieMesh, meshExtent(genieMesh), genieWords, () => false, GENIE_ZONES),
+  moroccanlantern: mkShape('Moroccan lantern', MLAN_DEF, MLAN_PRESETS, MLAN_TABS, mlanMesh, meshExtent(mlanMesh), mlanWords, () => false, MLAN_ZONES),
+  dreamcatcher: mkShape('dreamcatcher', DCAT_DEF, DCAT_PRESETS, DCAT_TABS, dcatMesh, meshExtent(dcatMesh), dcatWords, () => false, DCAT_ZONES),
+  djembe: mkShape('djembe', DJEM_DEF, DJEM_PRESETS, DJEM_TABS, djemMesh, meshExtent(djemMesh), djemWords, () => false, DJEM_ZONES),
+  woodmask: mkShape('carved mask', WMASK_DEF, WMASK_PRESETS, WMASK_TABS, wmaskMesh, meshExtent(wmaskMesh), wmaskWords, () => false, WMASK_ZONES),
+  didgeridoo: Object.assign(mkShape('didgeridoo', DIDG_DEF, DIDG_PRESETS, DIDG_TABS, didgMesh, meshExtent(didgMesh), didgWords, () => false, DIDG_ZONES), { view: [30, 30] }),
+  singingbowl: mkShape('singing bowl', SBOWL_DEF, SBOWL_PRESETS, SBOWL_TABS, sbowlMesh, meshExtent(sbowlMesh), sbowlWords, () => false, SBOWL_ZONES),
+  incenseburner: mkShape('incense burner', INCB_DEF, INCB_PRESETS, INCB_TABS, incbMesh, meshExtent(incbMesh), incbWords, () => false, INCB_ZONES),
+  hookah: mkShape('hookah', HOOK_DEF, HOOK_PRESETS, HOOK_TABS, hookMesh, meshExtent(hookMesh), hookWords, () => false, HOOK_ZONES),
 };
 for (const id of ['leaf', 'monstera', 'tropical']) PROPS[id].view = [30, 50];   // [azimuth, elevation]: leaves lie flat, look from higher up
 // SEARCH TAGS (11-27): other words people type for a prop; the library window searches them with the name and noun.
@@ -33480,6 +33663,15 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   huehuetl: 'aztec drum huehuetl teponaztli log drum slit drum mesoamerican percussion mallets',
   codex: 'codex aztec maya screenfold book bark paper manuscript folding pages',
   chacmool: 'chac mool chacmool reclining figure statue maya toltec offering plate sculpture',
+  genielamp: 'genie lamp aladdin magic lamp oil lamp arabian brass wish smoke',
+  moroccanlantern: 'moroccan lantern arabic lantern pierced metal lamp ramadan lantern hanging lamp',
+  dreamcatcher: 'dreamcatcher dream catcher native american hoop web feathers beads boho',
+  djembe: 'djembe drum african drum goblet drum percussion hand drum',
+  woodmask: 'african mask carved wooden mask tribal mask wood carving face mask',
+  didgeridoo: 'didgeridoo aboriginal australian instrument wind instrument wooden tube',
+  singingbowl: 'singing bowl tibetan bowl meditation bowl bronze bowl cushion striker sound healing',
+  incenseburner: 'incense burner backflow incense cone incense stick holder censer smoke meditation',
+  hookah: 'hookah shisha water pipe narghile hose',
   sloth: 'sloth hanging branch upside down slow lazy rainforest jungle claws cute animal figurine stand',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
@@ -33913,6 +34105,9 @@ const CATS = [
   { id: 'maya', grp: 'story', name: 'Maya & Aztec', note: 'Mesoamerican props: a Maya pyramid (El Castillo or a Tikal temple), the Aztec Sun Stone, an Olmec colossal head, a Maya stela, a jade mask, a feathered-serpent head, a ball court ring, a Maya vase, a macuahuitl, an Aztec drum, a codex and a Chac Mool.', props: [
     ['mayatemple', 'Maya pyramid', 'live'], ['sunstone', 'Aztec Sun Stone', 'live'], ['olmechead', 'Olmec head', 'live'], ['stela', 'Maya stela', 'live'], ['jademask', 'Jade mask', 'live'], ['serpenthead', 'Feathered serpent head', 'live'],
     ['ballring', 'Ball court ring', 'live'], ['mayavase', 'Maya vase', 'live'], ['macuahuitl', 'Macuahuitl', 'live'], ['huehuetl', 'Aztec drum', 'live'], ['codex', 'Codex', 'live'], ['chacmool', 'Chac Mool', 'live']] },
+  { id: 'world', grp: 'story', name: 'Around the world', note: 'Props from cultures around the world: a genie lamp, a Moroccan lantern, a dreamcatcher, a djembe drum, a carved African mask, a didgeridoo, a Tibetan singing bowl, an incense burner and a hookah.', props: [
+    ['genielamp', 'Genie lamp', 'live'], ['moroccanlantern', 'Moroccan lantern', 'live'], ['dreamcatcher', 'Dreamcatcher', 'live'], ['djembe', 'Djembe', 'live'], ['woodmask', 'Carved mask', 'live'],
+    ['didgeridoo', 'Didgeridoo', 'live'], ['singingbowl', 'Singing bowl', 'live'], ['incenseburner', 'Incense burner', 'live'], ['hookah', 'Hookah', 'live']] },
   { id: 'egypt', grp: 'story', name: 'Ancient Egypt', note: 'Props for Egyptian scenes and museum shots: a mummy sarcophagus, a canopic jar with an animal or human head lid, an ankh, a scarab, and the obelisk.', props: [
     ['sarcophagus', 'Sarcophagus', 'live'], ['canopic', 'Canopic jar', 'live'], ['ankh', 'Ankh', 'live'], ['scarab', 'Scarab', 'live'], ['obelisk', 'Obelisk', 'live']] },
   { id: 'japan', grp: 'story', name: 'Japan', note: 'Props for Japanese scenes: a torii shrine gate (full size or a garden miniature), a katana on its stand, a tea set with a side-handled teapot, and a paper lantern.', props: [
