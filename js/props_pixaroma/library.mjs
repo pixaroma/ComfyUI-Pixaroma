@@ -32500,6 +32500,219 @@ function hookMesh(P) {
   add(chBar(mdvV(0.33, 0.0135, 0.325), mdvV(0.335, 0.0135, 0.42), 0.009, 0.006, 12, 'label', false));
   g.scale.setScalar(clamp(+P.size || 1, 0.4, 1.5)); return centreGroup(new THREE.Group().add(g)); }
 /* ===== END WORLD 1 ===== */
+/* ===== ANCIENT WORLD (12-01 night, the 900 push) ===== */
+// ---- ANCIENT HELMET: a Greek Corinthian helmet with a horsehair crest, a Roman legionary galea, or a Viking helmet
+// (no horns), each a thin shell field on a wooden head stand
+const AHELM_C = { corinthian: [0, 0.13, 0.005, 0.105, 0.17, 0.125], roman: [0, 0.1, 0, 0.1, 0.13, 0.12], viking: [0, 0.09, 0, 0.1, 0.16, 0.12] };
+function ahelmF(kind) { const [cx, cy, cz, rx, ry, rz] = AHELM_C[kind];
+  return (x, y, z) => { const ax = Math.abs(x), fl = kind === 'corinthian' ? 1 + 0.18 * clamp((0.07 - y) / 0.07, 0, 1) ** 1.5 : 1, E = sdEll(x, y, z, cx, cy, cz, rx * fl, ry, rz * fl); let f = sdMax(E, -E - 0.006, 0.001);   // a Corinthian flares at its lower edge
+    if (kind === 'corinthian') {
+      f = sdMax(f, -Math.min(sdMax(sdEll(ax, y, z, 0.045, 0.17, 0.12, 0.033, 0.018, 0.08), 0.04 - z, 0.002), mdvRBox(x, y, z, 0, 0.045, 0.12, 0.016, 0.105, 0.08, 0.008)), 0.003);
+      f = sdMin(f, Math.max(ax - 0.012, Math.abs(Math.hypot(y - 0.12, z) - 0.215) - 0.045, 0.2 - y), 0.01); }
+    else if (kind === 'roman') { const yc = 0.065 + 0.035 * clamp(z / 0.08, -1, 1);
+      f = sdMax(f, yc - y, 0.002);
+      f = sdMin(f, sdMax(sdMax(Math.abs(E) - 0.008, Math.abs(y - 0.105) - 0.008, 0.002), -z, 0.002), 0.003);
+      f = sdMin(f, mdvRBox(x, y, z, 0, 0.036, -0.13, 0.085, 0.004, 0.04, 0.003), 0.008);
+      f = sdMin(f, mdvRBox(ax, y, z, 0.096, 0.05, 0.03, 0.005, 0.05, 0.04, 0.004), 0.006);
+      f = sdMin(f, Math.min(mdvRBox(x, y, z, 0, 0.255, 0, 0.012, 0.03, 0.11, 0.012), sdEll(x, y, z, 0, 0.232, 0, 0.015, 0.012, 0.03)), 0.006); }
+    else { f = sdMax(f, 0.085 - y, 0.002);
+      f = sdMin(f, sdMax(Math.abs(E) - 0.008, Math.abs(y - 0.095) - 0.012, 0.002), 0.003);
+      f = sdMin(f, mdvRBox(x, y, z, 0, 0.06, 0.12, 0.012, 0.045, 0.006, 0.004), 0.004);
+      f = sdMin(f, Math.hypot(Math.hypot(ax - 0.035, y - 0.065) - 0.025, z - 0.118) - 0.005, 0.004);
+      f = sdMin(f, sdMax(sdMax(ax - 0.007, E - 0.004, 0.002), 0.09 - y, 0.002), 0.003); }
+    return Math.max(f, -y); }; }
+const AHELM_ZONES = 'Zones colours: blue = the helmet, green = the wooden stand.';
+const AHELM_DEF = { kind: 'corinthian', size: 1 };
+const AHELM_PRESETS = [['Greek Corinthian helmet', {}], ['Roman legionary helmet', { kind: 'roman' }], ['Viking helmet', { kind: 'viking' }]];
+const AHELM_TABS = [{ id: 'shape', name: 'Helmet', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['corinthian', 'Greek Corinthian'], ['roman', 'Roman legionary'], ['viking', 'Viking']] }, srow('size', 'Size', 0.6, 2, 0.01)] }];
+const ahelmWords = P => ({ corinthian: 'An ancient Greek Corinthian bronze helmet covering the whole face, with almond eye openings, a nose guard, long cheek guards and a tall horsehair crest arching over the top', roman: 'A Roman legionary helmet (galea): a rounded metal bowl with a brow ridge, a wide neck guard at the back, cheek pieces and a red crest along the top', viking: 'A Viking helmet: a rounded iron cap with a brow band, a ridge over the top, a nose guard and spectacle rings around the eyes, with no horns' })[P.kind in AHELM_C ? P.kind : 'corinthian'] + ', on a wooden head stand.';
+function ahelmMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = P.kind in AHELM_C ? P.kind : 'corinthian', [cx, cy, cz, rx, ry, rz] = AHELM_C[k], H0 = 0.3;
+  const hm = tagMesh(mdvSd('ahelm-' + k, ahelmF(k), [-0.13, -0.004, -0.18], [0.13, k === 'corinthian' ? 0.385 : 0.3, 0.17], 0.0035), 'glass'); hm.position.y = H0; add(hm);
+  // the stand's head form is only a cap high inside the helmet (a whole egg under it made every helmet read as an egg)
+  add(tagMesh(new THREE.SphereGeometry(1, 40, 12, 0, Math.PI * 2, 0, Math.PI * 0.42).scale(rx - 0.008, ry - 0.008, rz - 0.008).translate(cx, H0 + cy, cz), 'foot'));
+  add(chBar(mdvV(0, 0.02, 0), mdvV(0, H0 + cy + ry - 0.0095, 0), 0.014, 0.012, 14, 'foot', false));
+  add(tagMesh(fdLathe([[0, 0], [0.085, 0], [0.09, 0.008], [0.08, 0.022], [0.025, 0.028], [0, 0.03]], 48), 'foot'));
+  g.scale.setScalar(clamp(+P.size || 1, 0.6, 2)); return centreGroup(new THREE.Group().add(g)); }
+// ---- LAUREL WREATH: two branches of laurel leaves in pairs bent into a ring, open at the front, tied with a ribbon bow
+// at the back; green laurel or a gold wreath; lying flat
+const LAUR_ZONES = 'Zones colours: blue = the green laurel leaves and stems, yellow = the gold leaves, red = the ribbon.';
+const LAUR_DEF = { kind: 'laurel', size: 1 };
+const LAUR_PRESETS = [['Laurel wreath', {}], ['Gold laurel wreath', { kind: 'gold' }]];
+const LAUR_TABS = [{ id: 'shape', name: 'Wreath', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['laurel', 'Green laurel'], ['gold', 'Gold']] }, srow('size', 'Size', 0.6, 2, 0.01)] }];
+const laurWords = P => `A ${P.kind === 'gold' ? 'golden ' : 'green '}laurel wreath about ${Math.round(24 * P.size)} cm across: two branches of pointed leaves in pairs bent into a ring, open at the front, tied with a ribbon bow at the back, lying flat.`;
+function laurMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.1, y = 0.0018, zl = P.kind === 'gold' ? 'label' : 'glass';
+  for (const s of [-1, 1]) { const a0 = -Math.PI / 2 + s * 0.03, a1 = -Math.PI / 2 + s * (Math.PI - 0.2), st = []; for (let i = 0; i <= 24; i++) { const a = a0 + (a1 - a0) * i / 24; st.push(mdvV(R * Math.cos(a), y, R * Math.sin(a))); }
+    add(gaTube(st, () => 0.0018, 6, zl === 'label' ? COL.label : COL.glass, 120));
+    for (let i = 1; i <= 26; i++) { const t = i / 27, a = a0 + (a1 - a0) * t, base = mdvV(R * Math.cos(a), y, R * Math.sin(a)), tan = mdvV(-Math.sin(a), 0, Math.cos(a)).multiplyScalar(s), out = mdvV(Math.cos(a), 0, Math.sin(a)), L = 0.032 * (1 - 0.35 * t);
+      for (const side of [-1, 1]) { const dir = tan.clone().multiplyScalar(Math.cos(0.6)).addScaledVector(out, side * Math.sin(0.6)).normalize(), c = base.clone().addScaledVector(dir, L * 0.45);
+        const lf = new THREE.SphereGeometry(1, 12, 6).scale(L / 2, 0.0018, L * 0.17); lf.rotateY(-Math.atan2(dir.z, dir.x)); lf.translate(c.x, y + (side > 0 ? 0.0004 : 0), c.z); add(tagMesh(lf, zl)); } } }
+  add(tagMesh(new THREE.SphereGeometry(0.005, 12, 8).translate(0, 0.004, -R), 'cap'));
+  for (const s of [-1, 1]) { add(tagMesh(new THREE.TorusGeometry(0.011, 0.0025, 6, 20).scale(1, 1, 0.4).rotateX(Math.PI / 2).translate(s * 0.013, 0.0035, -R - 0.004), 'cap'));
+    const rows = []; for (let i = 0; i <= 10; i++) { const t = i / 10, cxp = s * (0.004 + 0.02 * t), cz = -R - 0.004 - 0.05 * t, row = []; for (let j = 0; j <= 3; j++) { const f = j / 3 - 0.5; row.push([cxp + f * 0.008, 0.0006, cz + f * 0.003 * s]); } rows.push(row); }
+    add(mdvSheet(rows, COL.cap)); }
+  g.scale.setScalar(clamp(+P.size || 1, 0.6, 2)); return centreGroup(new THREE.Group().add(g)); }
+// ---- LYRE: an ancient Greek lyre (about 50 cm): a tortoise-shell sound box with a soundboard, two curved arms, a
+// crossbar and seven strings over a bridge; lying on its back
+const LYRE_ZONES = 'Zones colours: blue = the shell sound box and the arms, yellow = the soundboard, red = the strings, the bridge and the crossbar.';
+const LYRE_DEF = { size: 1 };
+const LYRE_PRESETS = [['Greek lyre', {}], ['Big lyre', { size: 1.4 }]];
+const LYRE_TABS = [{ id: 'shape', name: 'Lyre', rows: [srow('size', 'Size', 0.6, 2, 0.01)] }];
+const lyreWords = P => `An ancient Greek lyre about ${Math.round(48 * P.size)} cm long: a tortoise-shell sound box with a flat soundboard, two curved arms joined by a crossbar, seven strings running from the tailpiece over a bridge to the crossbar, lying on its back.`;
+function lyreMesh(P) {
+  const L = new THREE.Group(), add = m => { L.add(m); return m; };
+  add(tagMesh(new THREE.SphereGeometry(1, 40, 20, Math.PI, Math.PI).scale(0.11, 0.12, 0.05).translate(0, 0.12, 0), 'glass'));
+  add(tagMesh(new THREE.CylinderGeometry(1, 1, 0.004, 48).rotateX(Math.PI / 2).scale(0.11, 0.12, 1).translate(0, 0.12, 0.001), 'label'));
+  for (const s of [-1, 1]) add(gaTube([mdvV(s * 0.07, 0.2, 0), mdvV(s * 0.11, 0.3, 0.005), mdvV(s * 0.1, 0.4, 0.01), mdvV(s * 0.07, 0.46, 0.01)], (t) => 0.009 - 0.002 * t, 12, COL.glass, 60));
+  add(chBar(mdvV(-0.09, 0.44, 0.01), mdvV(0.09, 0.44, 0.01), 0.007, 0.007, 12, 'cap', false));
+  add(tagMesh(roundBoxGeo(0.09, 0.008, 0.006, 0.002).translate(0, 0.066, 0.004), 'cap')); add(tagMesh(roundBoxGeo(0.06, 0.012, 0.006, 0.002).translate(0, 0.026, 0.003), 'cap'));
+  for (let i = 0; i < 7; i++) { const x = (i - 3) * 0.009; add(chBar(mdvV(x, 0.032, 0.005), mdvV(x * 1.5, 0.44, 0.012), 0.0007, 0.0007, 6, 'cap', false)); }
+  L.rotation.x = -Math.PI / 2; const a = new THREE.Group(); a.add(L); a.rotation.y = Math.PI / 2; const o = new THREE.Group(); o.add(a);
+  const g = new THREE.Group(), lay = mdvLay(o); lay.rotation.y = 0.5; g.add(lay); g.scale.setScalar(clamp(+P.size || 1, 0.6, 2)); return centreGroup(new THREE.Group().add(g)); }
+// ---- CHARIOT: an ancient two-wheeled chariot (about 2.7 m): an open car with a curved front wall and a rail on an
+// axle between two big spoked wheels, a long pole forward to a yoke resting on the ground
+const CHAR_ZONES = 'Zones colours: blue = the car and its axle, red = the wheels, green = the pole and the yoke.';
+const CHAR_DEF = { size: 1 };
+const CHAR_PRESETS = [['Chariot', {}], ['Chariot model', { size: 0.1 }]];
+const CHAR_TABS = [{ id: 'shape', name: 'Chariot', rows: [srow('size', 'Size', 0.05, 1.3, 0.01)] }];
+const charWords = P => `An ancient two-wheeled chariot about ${myLen(2.7 * P.size)} long: a small open car with a curved front wall and a rail, standing on an axle between two big spoked wheels, a long pole running forward to a yoke resting on the ground.`;
+function charMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, Rw = 0.45, tw = 0.03, ay = Rw + tw, zW = 0.55;
+  for (const s of [-1, 1]) { const wg = new THREE.Group(); wg.add(tagMesh(new THREE.TorusGeometry(Rw, tw, 10, 72), 'cap'));
+    wg.add(tagMesh(fdLathe([[0, -0.07], [0.05, -0.06], [0.06, 0], [0.05, 0.06], [0, 0.07]], 24).rotateX(Math.PI / 2), 'cap'));
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; wg.add(chBar(mdvV(0.04 * Math.cos(a), 0.04 * Math.sin(a), 0), mdvV((Rw - 0.01) * Math.cos(a), (Rw - 0.01) * Math.sin(a), 0), 0.014, 0.011, 8, 'cap', false)); }
+    wg.position.set(0, ay, s * zW); add(wg); }
+  add(chBar(mdvV(0, ay, -0.64), mdvV(0, ay, 0.64), 0.03, 0.03, 12, 'glass', false));
+  add(tagMesh(roundBoxGeo(0.9, 0.05, 0.75, 0.01).translate(0.05, ay + 0.01, 0), 'glass'));
+  const ol = [[-0.4, -0.375]]; for (let i = 0; i <= 16; i++) { const t = -Math.PI / 2 + Math.PI * i / 16; ol.push([0.15 + 0.375 * Math.cos(t), 0.375 * Math.sin(t)]); }
+  ol.push([-0.4, 0.375], [-0.4, 0.345]); for (let i = 16; i >= 0; i--) { const t = -Math.PI / 2 + Math.PI * i / 16; ol.push([0.15 + 0.345 * Math.cos(t), 0.345 * Math.sin(t)]); } ol.push([-0.4, -0.345]);
+  const wall = mdvEx(ol, 0.6, 'glass', 0.006); wall.geometry.rotateX(-Math.PI / 2).translate(0, ay + 0.06 + 0.3 - 0.003, 0); add(wall);
+  const rp = [mdvV(-0.4, 0, -0.36)]; for (let i = 0; i <= 16; i++) { const t = -Math.PI / 2 + Math.PI * i / 16; rp.push(mdvV(0.15 + 0.36 * Math.cos(t), 0, -0.36 * Math.sin(t))); } rp.push(mdvV(-0.4, 0, 0.36));
+  add(gaTube(wdDense(rp.map((p) => p.add(mdvV(0, ay + 0.06 + 0.6 - 0.003, 0))), 3), () => 0.022, 10, COL.glass, 300));
+  add(chBar(mdvV(0.4, ay + 0.03, 0), mdvV(2.2, 0.035, 0), 0.035, 0.03, 12, 'foot', false)); add(chBar(mdvV(2.2, 0.035, -0.45), mdvV(2.2, 0.035, 0.45), 0.035, 0.035, 12, 'foot', false));
+  g.scale.setScalar(clamp(+P.size || 1, 0.05, 1.3)); return centreGroup(new THREE.Group().add(g)); }
+// ---- OIL LAMP: a Roman clay oil lamp (about 13 cm): a round flat body with a dished top and a little rosette, a filling
+// hole, a nozzle with a wick hole, a ring handle; unlit or with a flame; a shape field
+function olampF(x, y, z) {
+  let f = sdEll(x, y, z, 0, 0.018, 0, 0.042, 0.018, 0.042);
+  f = sdMin(f, sdCap(x, y, z, [0.02, 0.02, 0], [0.066, 0.022, 0], 0.012), 0.012);
+  f = sdMin(f, mdvRBox(x, y, z, 0, 0.004, 0, 0.026, 0.004, 0.026, 0.003), 0.006);
+  f = sdMin(f, Math.hypot(Math.hypot(x + 0.048, y - 0.026) - 0.011, z) - 0.0042, 0.004);
+  f = sdMax(f, -sdEll(x, y, z, 0, 0.05, 0, 0.03, 0.017, 0.03), 0.004);
+  f = sdMax(f, -Math.min(sdCap(x, y, z, [0, 0.015, 0], [0, 0.05, 0], 0.004), sdCap(x, y, z, [0.068, 0.012, 0], [0.068, 0.05, 0], 0.0045)), 0.0015);
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; f = sdMin(f, sdEll(x, y, z, 0.015 * Math.cos(a), 0.0345, 0.015 * Math.sin(a), 0.004, 0.0015, 0.004), 0.0015); }
+  return Math.max(f, -y); }
+const OLAMP_ZONES = 'Zones colours: blue = the clay lamp, yellow = the flame.';
+const OLAMP_DEF = { flame: 'on', size: 1 };
+const OLAMP_PRESETS = [['Roman oil lamp, lit', {}], ['Roman oil lamp', { flame: 'off' }]];
+const OLAMP_TABS = [{ id: 'shape', name: 'Lamp', rows: [{ k: 'flame', l: 'Flame', type: 'choice', opts: [['on', 'Burning'], ['off', 'Unlit']] }, srow('size', 'Size', 0.6, 2.5, 0.01)] }];
+const olampWords = P => `A Roman clay oil lamp about ${Math.round(13 * P.size)} cm long: a round flat body with a dished top decorated with a little rosette, a filling hole, a nozzle with a wick hole and a ring handle at the back${P.flame === 'on' ? ', a small flame burning at the wick' : ''}.`;
+function olampMesh(P) { const g = new THREE.Group(); g.add(tagMesh(mdvSd('oillamp', olampF, [-0.068, -0.002, -0.048], [0.085, 0.05, 0.048], 0.0012), 'glass'));
+  if (P.flame === 'on') { const f = mdvFlame(0.038, 0.009); f.position.set(0.068, 0.029, 0); g.add(f); }
+  g.scale.setScalar(clamp(+P.size || 1, 0.6, 2.5)); return centreGroup(new THREE.Group().add(g)); }
+// ---- LONGSHIP: a Viking longship (about 22 m): a clinker-built hull with a dragon head on its tall curved prow and a
+// scroll on the stern, round shields along both sides, a mast with a striped square sail or bare; resting on its keel
+const LSHIP_ZONES = 'Zones colours: blue = the hull and the prow and stern posts, red = the shields and the sail stripes, yellow = the mast, the yard, the shield bosses and the sail.';
+const LSHIP_DEF = { sail: 'yes', size: 1 };
+const LSHIP_PRESETS = [['Viking longship', {}], ['Viking longship, no sail', { sail: 'no' }], ['Viking longship model', { size: 0.02 }]];
+const LSHIP_TABS = [{ id: 'shape', name: 'Ship', rows: [{ k: 'sail', l: 'Sail', type: 'choice', opts: [['yes', 'A striped square sail'], ['no', 'A bare mast']] }, srow('size', 'Size', 0.01, 1.2, 0.001)] }];
+const lshipWords = P => `A Viking longship about ${myLen(23.5 * P.size)} long: a long clinker-built wooden hull with a carved dragon head on its tall curved prow and a scroll on the stern, a row of round shields along each side, ${P.sail === 'no' ? 'a bare mast' : 'a mast with a big striped square sail'}, resting on its keel.`;
+function lshipMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = 22, NS = 160, NP = 36, rows = [];
+  const keel = (as) => 2.6 * Math.max(0, (as - 0.7) / 0.3) ** 2, depth = (as) => 1.6 * Math.pow(Math.max(0, 1 - as ** 6), 0.4) + 0.03, half = (as) => 2.5 * Math.pow(Math.max(0, 1 - as ** 2.4), 0.7) + 0.02, yR = (as) => keel(as) + depth(as);
+  for (let i = 0; i <= NS; i++) { const s = i / NS * 2 - 1, as = Math.abs(s), x = s * L / 2, w = half(as), D = depth(as), y0 = yR(as), row = [];
+    if (i === 0 || i === NS) { for (let j = 0; j < 2 * NP + 2; j++) row.push([x, y0, 0]); rows.push(row); continue; }
+    for (let j = 0; j <= NP; j++) { const f = Math.PI * j / NP, k = f / Math.PI * 18, st = 0.035 * (k - Math.floor(k)) * Math.min(1, w / 0.3); row.push([x, y0 - D * Math.sin(f) - st * Math.sin(f), (w + st) * Math.cos(f)]); }
+    for (let j = 0; j <= NP; j++) { const f = Math.PI * (1 - j / NP); row.push([x, y0 - Math.max(0, D - 0.06) * Math.sin(f), Math.max(0, w - 0.06) * Math.cos(f)]); }
+    rows.push(row); }
+  add(swLoops(rows, COL.glass, true));
+  add(gaTube([mdvV(L / 2 - 0.6, yR(0.945), 0), mdvV(L / 2, yR(1) + 0.3, 0), mdvV(L / 2 + 0.5, 4.0, 0), mdvV(L / 2 + 0.45, 4.6, 0)], (t) => 0.2 - 0.06 * t, 12, COL.glass, 60));
+  add(tagMesh(new THREE.SphereGeometry(1, 20, 14).scale(0.45, 0.32, 0.26).translate(L / 2 + 0.65, 4.7, 0), 'glass')); add(tagMesh(new THREE.ConeGeometry(0.16, 0.5, 12).rotateZ(-Math.PI / 2).translate(L / 2 + 1.25, 4.62, 0), 'glass'));
+  for (const s of [-1, 1]) add(tagMesh(new THREE.ConeGeometry(0.07, 0.35, 8).rotateX(s * 0.4).translate(L / 2 + 0.5, 5.05, s * 0.1), 'glass'));
+  const sp = [mdvV(-L / 2 + 0.6, yR(0.945), 0), mdvV(-L / 2, yR(1) + 0.3, 0), mdvV(-L / 2 - 0.45, 3.9, 0)]; for (let i = 0; i <= 14; i++) { const t = i / 14, a = Math.PI * 0.9 + t * Math.PI * 1.6, r = 0.55 * (1 - 0.7 * t); sp.push(mdvV(-L / 2 - 0.05 + r * Math.cos(a), 4.2 + r * Math.sin(a), 0)); }
+  add(gaTube(sp, (t) => 0.2 - 0.12 * t, 12, COL.glass, 120));
+  for (let i = 0; i < 16; i++) { const x = -7 + i * 14 / 15, as = Math.abs(2 * x / L), w = half(as), D = depth(as), yc = yR(as) - 0.32, zc = w * Math.cos(Math.asin(Math.min(1, 0.32 / D)));
+    for (const s of [-1, 1]) { add(tagMesh(new THREE.CylinderGeometry(0.45, 0.45, 0.04, 28).rotateX(Math.PI / 2).translate(x, yc, s * (zc + 0.01)), 'cap')); add(tagMesh(new THREE.SphereGeometry(0.1, 12, 8).translate(x, yc, s * (zc + 0.03)), 'label')); } }
+  add(chBar(mdvV(0, 0.02, 0), mdvV(0, 11, 0), 0.15, 0.1, 14, 'label', false));
+  if (P.sail !== 'no') { add(chBar(mdvV(0.15, 10.5, -5), mdvV(0.15, 10.5, 5), 0.08, 0.08, 12, 'label', false)); add(tagMesh(new THREE.SphereGeometry(0.13, 14, 10).translate(0.08, 10.5, 0), 'label'));   // the parrel holding the yard to the mast
+    const sr = []; for (let i = 0; i <= 30; i++) { const v = i / 30, row = []; for (let j = 0; j <= 30; j++) { const u = j / 30; row.push([0.15 + 0.9 * Math.sin(Math.PI * u) * Math.sin(Math.PI * Math.min(1, v * 1.15)), 10.48 - 6.4 * v, -4.8 + 9.6 * u]); } sr.push(row); }
+    add(mdvSheet(sr, (i, j) => (Math.floor(j / 4) % 2 ? COL.cap : COL.label))); }
+  g.scale.setScalar(clamp(+P.size || 1, 0.01, 1.2)); return centreGroup(new THREE.Group().add(g)); }
+// ---- AQUILA: a Roman legion eagle standard (about 2.4 m): a golden eagle with raised wings on a thunderbolt atop a
+// pole hung with a plaque, a wreath and round medals, on a cross stand; the eagle is a shape field
+function aquiF(x, y, z) {
+  const ax = Math.abs(x), th = 0.71, c = Math.cos(th), s = Math.sin(th), u = (ax - 0.04) * c + (y - 0.15) * s, v = -(ax - 0.04) * s + (y - 0.15) * c;
+  let f = sdEll(x, y, z, 0, 0.1, 0, 0.05, 0.09, 0.06);
+  f = sdMin(f, sdEll(x, y, z, 0, 0.21, 0.03, 0.035, 0.035, 0.04), 0.02);
+  f = sdMin(f, sdCap(x, y, z, [0, 0.2, 0.065], [0, 0.185, 0.085], 0.012), 0.008);
+  let w = mdvRBox(u, v, z, 0.14, 0, -0.01, 0.15, 0.055, 0.012, 0.01);
+  for (let k = 0; k < 5; k++) w = sdMax(w, -sdCap(u, v, z, [0.05 + 0.05 * k, -0.075, -0.01], [0.07 + 0.05 * k, -0.025, -0.01], 0.008), 0.004);
+  f = sdMin(f, w, 0.02);
+  f = sdMin(f, mdvRBox(x, y, z, 0, 0.03, -0.05, 0.035, 0.035, 0.01, 0.008), 0.015);
+  f = sdMin(f, sdCap(x, y, z, [0, 0.012, -0.07], [0, 0.012, 0.07], 0.012), 0.01);
+  return f; }
+const AQUI_ZONES = 'Zones colours: yellow = the golden eagle, the medals and the wreath, blue = the pole and the plaque, green = the stand.';
+const AQUI_DEF = { size: 1 };
+const AQUI_PRESETS = [['Roman eagle standard', {}], ['Small eagle standard', { size: 0.4 }]];
+const AQUI_TABS = [{ id: 'shape', name: 'Standard', rows: [srow('size', 'Size', 0.2, 1.3, 0.01)] }];
+const aquiWords = P => `A Roman legion eagle standard (aquila) about ${myLen(2.4 * P.size)} tall: a golden eagle with its wings raised standing on a thunderbolt on top of a pole, a plaque, a laurel wreath and three round medals hung on the pole below it, on a cross-footed stand.`;
+function aquiMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, top = 2.03;
+  for (const a of [0, Math.PI / 2]) add(tagMesh(roundBoxGeo(0.56, 0.05, 0.07, 0.008).rotateY(a), 'foot'));
+  add(tagMesh(roundBoxGeo(0.1, 0.12, 0.1, 0.01).translate(0, 0.04, 0), 'foot'));
+  add(chBar(mdvV(0, 0.1, 0), mdvV(0, top + 0.005, 0), 0.02, 0.018, 14, 'glass', false));
+  const e = tagMesh(mdvSd('aquila', aquiF, [-0.3, -0.004, -0.09], [0.3, 0.4, 0.11], 0.004), 'label'); e.position.y = top - 0.002; add(e);
+  add(tagMesh(roundBoxGeo(0.24, 0.12, 0.015, 0.006).translate(0, 1.7, 0.026), 'glass')); add(tagMesh(roundBoxGeo(0.2, 0.08, 0.008, 0.003).translate(0, 1.72, 0.036), 'glass'));
+  add(tagMesh(new THREE.TorusGeometry(0.07, 0.01, 8, 32).translate(0, 1.55, 0.028), 'label'));
+  for (const y of [1.38, 1.22, 1.06]) add(tagMesh(new THREE.CylinderGeometry(0.06, 0.06, 0.012, 32).rotateX(Math.PI / 2).translate(0, y, 0.022), 'label'));
+  g.scale.setScalar(clamp(+P.size || 1, 0.2, 1.3)); return centreGroup(new THREE.Group().add(g)); }
+// ---- TRILITHON: Stonehenge: two huge rough sarsen uprights with a stone lintel across their tops, or a piece of the
+// sarsen circle (three uprights, two lintels, a fallen stone); rough stones as shape fields
+function trilStone(key, w, h, d, seed) { const nz = sfValue(seed);
+  // cut flat at y 0 so every stone stands on the ground (the noise left some bottoms a few cm up)
+  return mdvSd(key, (x, y, z) => { const t = 1 - 0.08 * clamp(y / h, 0, 1); return Math.max(mdvRBox(x / t, y, z, 0, h / 2, 0, w / 2, h / 2, d / 2, Math.min(w, d) * 0.15) * t + 0.07 * nz(x * 1.3, y * 1.3, z * 1.3) + 0.025 * nz(x * 4, y * 4, z * 4), -y); },
+    [-w / 2 - 0.2, -0.2, -d / 2 - 0.2], [w / 2 + 0.2, h + 0.2, d / 2 + 0.2], 0.06); }
+const TRIL_ZONES = 'Zones colours: blue = the standing stones, green = the lintels and the fallen stone.';
+const TRIL_DEF = { kind: 'trilithon', size: 1 };
+const TRIL_PRESETS = [['Stonehenge trilithon', {}], ['Stonehenge circle stones', { kind: 'circle' }], ['Stonehenge model', { size: 0.03 }]];
+const TRIL_TABS = [{ id: 'shape', name: 'Stones', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['trilithon', 'One great trilithon'], ['circle', 'Part of the sarsen circle']] }, srow('size', 'Size', 0.02, 1.3, 0.01)] }];
+const trilWords = P => (P.kind === 'circle' ? `Part of the Stonehenge sarsen circle: three rough standing stones about ${myLen(4.6 * P.size)} tall joined by two stone lintels across their tops, a fallen stone lying in front.` : `A Stonehenge trilithon about ${myLen(7.9 * P.size)} tall: two huge rough sarsen standing stones with a great stone lintel laid across their tops.`);
+function trilMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, cut = (m) => { m.geometry = m.geometry.clone(); return m; };
+  if (P.kind === 'circle') { const R = 16, hU = 4.1;
+    for (let k = 0; k < 3; k++) { const a = (k - 1) * 0.2, m = tagMesh(trilStone('tril-up' + k, 2.0, hU, 1.1, 40 + k), 'glass'); m.rotation.y = -a; m.position.set(R * Math.sin(a), 0, R * (1 - Math.cos(a))); add(m); }
+    for (let k = 0; k < 2; k++) { const a = (k - 0.5) * 0.2, m = tagMesh(trilStone('tril-li' + k, 3.4, 0.85, 1.0, 50 + k), 'label'); m.rotation.y = -a; m.position.set(R * Math.sin(a), hU - 0.12, R * (1 - Math.cos(a))); m.userData.zone = 'foot'; add(m); }
+    const fl = tagMesh(trilStone('tril-fall', 2.0, 4.0, 1.0, 60), 'foot'); fl.rotation.set(0, 0.4, -Math.PI / 2); fl.position.set(1.5, 1.0, 4.0); fl.updateMatrixWorld(true); fl.position.y -= new THREE.Box3().setFromObject(fl, true).min.y; add(fl); }   // its rough side on the ground   // lying on its 2 m side: half of that up
+  else { for (const s of [-1, 1]) { const m = tagMesh(trilStone('tril-big' + s, 2.1, 6.9, 1.15, s > 0 ? 70 : 71), 'glass'); m.position.x = s * 1.2; add(m); }
+    const li = tagMesh(trilStone('tril-lintel', 4.9, 1.0, 1.15, 72), 'foot'); li.position.y = 6.9 - 0.15; add(li); }
+  g.scale.setScalar(clamp(+P.size || 1, 0.02, 1.3)); return centreGroup(new THREE.Group().add(g)); }
+// ---- SPHINX: the Great Sphinx of Giza (73 m) or a temple sphinx statue: a lion body lying with its front paws stretched
+// out, a human head in a nemes headdress, on a plinth; a shape field at unit length scaled
+function sphxF(x, y, z) {
+  const az = Math.abs(z), Y = y - 0.022, hx = 0.3, hy = 0.29;
+  let f = mdvRBox(x, y, z, 0.02, 0.011, 0, 0.53, 0.011, 0.19, 0.004);
+  let b = mdvRBox(x, Y, z, -0.08, 0.12, 0, 0.32, 0.085, 0.12, 0.07);
+  b = sdMin(b, sdEll(x, Y, az, -0.32, 0.11, 0.075, 0.13, 0.1, 0.075), 0.04);
+  b = sdMin(b, mdvRBox(x, Y, az, -0.27, 0.025, 0.12, 0.13, 0.025, 0.035, 0.02), 0.03);
+  b = sdMin(b, sdEll(x, Y, z, 0.18, 0.14, 0, 0.12, 0.12, 0.115), 0.05);
+  b = sdMin(b, mdvRBox(x, Y, az, 0.36, 0.03, 0.055, 0.19, 0.03, 0.04, 0.02), 0.04);
+  b = sdMin(b, sdCap(x, Y, z, [0.24, 0.17, 0], [0.285, 0.24, 0], 0.06), 0.04);
+  b = sdMin(b, sdEll(x, Y, z, hx, hy, 0, 0.05, 0.058, 0.045), 0.02);
+  b = sdMin(b, sdMax(mdvRBox(x, Y, z, hx - 0.03, hy + 0.005, 0, 0.06, 0.062, 0.078, 0.032), -sdEll(x, Y, z, hx + 0.055, hy - 0.015, 0, 0.055, 0.07, 0.05), 0.01), 0.015);
+  b = sdMin(b, mdvRBox(x, Y, az, hx + 0.01, hy - 0.08, 0.062, 0.026, 0.055, 0.013, 0.01), 0.02);
+  b = sdMin(b, sdEll(x, Y, z, hx + 0.052, hy - 0.01, 0, 0.011, 0.016, 0.011), 0.008);
+  b = sdMax(b, -Math.min(sdEll(x, Y, az, hx + 0.046, hy + 0.012, 0.018, 0.009, 0.0045, 0.011), sdEll(x, Y, z, hx + 0.05, hy - 0.035, 0, 0.0055, 0.003, 0.016)), 0.004);
+  b = sdMin(b, sdCap(x, Y, z, [-0.4, 0.04, 0.1], [-0.15, 0.015, 0.13], 0.014), 0.02);
+  return Math.max(sdMin(f, b, 0.01), -y); }
+const SPHX_ZONES = 'Zones colours: blue = the sphinx, green = the plinth.';
+const SPHX_DEF = { size: 0.03 };
+const SPHX_PRESETS = [['Sphinx statue', {}], ['Great Sphinx of Giza', { size: 1 }], ['Sphinx figurine', { size: 0.004 }]];
+const SPHX_TABS = [{ id: 'shape', name: 'Sphinx', rows: [srow('size', 'Size', 0.003, 1, 0.001)] }];
+const sphxWords = P => `${P.size > 0.5 ? 'The Great Sphinx of Giza' : 'An Egyptian sphinx statue'} about ${myLen(73 * P.size)} long: a lion's body lying down with its front paws stretched out, a human head wearing a striped nemes headdress with its flaps falling on the chest, on a stone plinth.`;
+function sphxMesh(P) { const g = new THREE.Group(); g.add(tagMesh(mdvSd('sphinx', sphxF, [-0.56, -0.004, -0.22], [0.6, 0.39, 0.22], 0.007), 'glass'));
+  g.scale.setScalar(66.4 * clamp(+P.size || 0.03, 0.003, 1)); return centreGroup(new THREE.Group().add(g)); }
+/* ===== END ANCIENT 1 ===== */
 const PROPS = {
   bottle: { noun: 'bottle', DEF: B_DEF, PRESETS: mkPresets(B_DEF, B_PRESETS), TABS: B_TABS, mesh: bottleMesh, extent: bottleExtent,
     words: bottleWords, off: bottleOff, random: bottleRandom, note: (k, P) => k === 'fill' && P.top !== 'none' ? 'The bottle is closed, so the grey view cannot show the liquid. The level still goes into the prompt text and the zones picture.' : '',
@@ -33427,6 +33640,16 @@ const PROPS = {
   singingbowl: mkShape('singing bowl', SBOWL_DEF, SBOWL_PRESETS, SBOWL_TABS, sbowlMesh, meshExtent(sbowlMesh), sbowlWords, () => false, SBOWL_ZONES),
   incenseburner: mkShape('incense burner', INCB_DEF, INCB_PRESETS, INCB_TABS, incbMesh, meshExtent(incbMesh), incbWords, () => false, INCB_ZONES),
   hookah: mkShape('hookah', HOOK_DEF, HOOK_PRESETS, HOOK_TABS, hookMesh, meshExtent(hookMesh), hookWords, () => false, HOOK_ZONES),
+  // 12-01 night: ANCIENT WORLD
+  ancienthelmet: mkShape('ancient helmet', AHELM_DEF, AHELM_PRESETS, AHELM_TABS, ahelmMesh, meshExtent(ahelmMesh), ahelmWords, () => false, AHELM_ZONES),
+  laurel: Object.assign(mkShape('laurel wreath', LAUR_DEF, LAUR_PRESETS, LAUR_TABS, laurMesh, meshExtent(laurMesh), laurWords, () => false, LAUR_ZONES), { view: [30, 50] }),
+  lyre: Object.assign(mkShape('lyre', LYRE_DEF, LYRE_PRESETS, LYRE_TABS, lyreMesh, meshExtent(lyreMesh), lyreWords, () => false, LYRE_ZONES), { view: [30, 45] }),
+  chariot: mkShape('chariot', CHAR_DEF, CHAR_PRESETS, CHAR_TABS, charMesh, meshExtent(charMesh), charWords, () => false, CHAR_ZONES),
+  oillamp: mkShape('oil lamp', OLAMP_DEF, OLAMP_PRESETS, OLAMP_TABS, olampMesh, meshExtent(olampMesh), olampWords, () => false, OLAMP_ZONES),
+  longship: Object.assign(mkShape('Viking longship', LSHIP_DEF, LSHIP_PRESETS, LSHIP_TABS, lshipMesh, meshExtent(lshipMesh), lshipWords, () => false, LSHIP_ZONES), { view: [35, 18] }),
+  aquila: mkShape('Roman eagle standard', AQUI_DEF, AQUI_PRESETS, AQUI_TABS, aquiMesh, meshExtent(aquiMesh), aquiWords, () => false, AQUI_ZONES),
+  trilithon: Object.assign(mkShape('Stonehenge', TRIL_DEF, TRIL_PRESETS, TRIL_TABS, trilMesh, meshExtent(trilMesh), trilWords, () => false, TRIL_ZONES), { view: [30, 15] }),
+  sphinx: Object.assign(mkShape('sphinx', SPHX_DEF, SPHX_PRESETS, SPHX_TABS, sphxMesh, meshExtent(sphxMesh), sphxWords, () => false, SPHX_ZONES), { view: [40, 18] }),
 };
 for (const id of ['leaf', 'monstera', 'tropical']) PROPS[id].view = [30, 50];   // [azimuth, elevation]: leaves lie flat, look from higher up
 // SEARCH TAGS (11-27): other words people type for a prop; the library window searches them with the name and noun.
@@ -33672,6 +33895,15 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   singingbowl: 'singing bowl tibetan bowl meditation bowl bronze bowl cushion striker sound healing',
   incenseburner: 'incense burner backflow incense cone incense stick holder censer smoke meditation',
   hookah: 'hookah shisha water pipe narghile hose',
+  ancienthelmet: 'ancient helmet greek helmet corinthian spartan hoplite roman helmet galea legionary viking helmet crest stand',
+  laurel: 'laurel wreath olive wreath crown of leaves greek roman victory gold wreath caesar',
+  lyre: 'lyre harp greek instrument ancient music apollo kithara strings',
+  chariot: 'chariot roman chariot greek chariot two wheeled cart racing ancient war chariot',
+  oillamp: 'oil lamp roman lamp clay lamp ancient lamp terracotta flame',
+  longship: 'viking longship viking ship drakkar dragon ship norse boat shields sail',
+  aquila: 'aquila roman eagle standard legion standard banner spqr eagle',
+  trilithon: 'stonehenge trilithon standing stones megalith stone circle sarsen ancient monument druid',
+  sphinx: 'sphinx great sphinx giza egypt egyptian lion statue pharaoh monument',
   sloth: 'sloth hanging branch upside down slow lazy rainforest jungle claws cute animal figurine stand',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
@@ -34108,8 +34340,11 @@ const CATS = [
   { id: 'world', grp: 'story', name: 'Around the world', note: 'Props from cultures around the world: a genie lamp, a Moroccan lantern, a dreamcatcher, a djembe drum, a carved African mask, a didgeridoo, a Tibetan singing bowl, an incense burner and a hookah.', props: [
     ['genielamp', 'Genie lamp', 'live'], ['moroccanlantern', 'Moroccan lantern', 'live'], ['dreamcatcher', 'Dreamcatcher', 'live'], ['djembe', 'Djembe', 'live'], ['woodmask', 'Carved mask', 'live'],
     ['didgeridoo', 'Didgeridoo', 'live'], ['singingbowl', 'Singing bowl', 'live'], ['incenseburner', 'Incense burner', 'live'], ['hookah', 'Hookah', 'live']] },
-  { id: 'egypt', grp: 'story', name: 'Ancient Egypt', note: 'Props for Egyptian scenes and museum shots: a mummy sarcophagus, a canopic jar with an animal or human head lid, an ankh, a scarab, and the obelisk.', props: [
-    ['sarcophagus', 'Sarcophagus', 'live'], ['canopic', 'Canopic jar', 'live'], ['ankh', 'Ankh', 'live'], ['scarab', 'Scarab', 'live'], ['obelisk', 'Obelisk', 'live']] },
+  { id: 'ancient', grp: 'story', name: 'Greece, Rome & Vikings', note: 'The ancient world: a Greek, Roman or Viking helmet, a laurel wreath, a lyre, a chariot, a Roman oil lamp, a Viking longship, a Roman eagle standard, Stonehenge, and the amphora, column and bust.', props: [
+    ['ancienthelmet', 'Ancient helmet', 'live'], ['laurel', 'Laurel wreath', 'live'], ['lyre', 'Lyre', 'live'], ['chariot', 'Chariot', 'live'], ['oillamp', 'Oil lamp', 'live'], ['longship', 'Viking longship', 'live'],
+    ['aquila', 'Roman eagle standard', 'live'], ['trilithon', 'Stonehenge', 'live'], ['amphora', 'Amphora', 'live'], ['column', 'Column', 'live'], ['bust', 'Bust', 'live']] },
+  { id: 'egypt', grp: 'story', name: 'Ancient Egypt', note: 'Props for Egyptian scenes and museum shots: a mummy sarcophagus, a canopic jar with an animal or human head lid, an ankh, a scarab, a sphinx, and the obelisk.', props: [
+    ['sarcophagus', 'Sarcophagus', 'live'], ['canopic', 'Canopic jar', 'live'], ['ankh', 'Ankh', 'live'], ['scarab', 'Scarab', 'live'], ['sphinx', 'Sphinx', 'live'], ['obelisk', 'Obelisk', 'live']] },
   { id: 'japan', grp: 'story', name: 'Japan', note: 'Props for Japanese scenes: a torii shrine gate (full size or a garden miniature), a katana on its stand, a tea set with a side-handled teapot, and a paper lantern.', props: [
     ['torii', 'Torii gate', 'live'], ['katana', 'Katana', 'live'], ['jteaset', 'Japanese tea set', 'live'], ['chochin', 'Paper lantern', 'live']] },
   { id: 'aviation', grp: 'story', name: 'Aviation', note: 'Aircraft parked, flying or as desk models on a stand: a light propeller plane and a jet airliner, plus the helicopter, the hot air balloon and the paper plane.', props: [
