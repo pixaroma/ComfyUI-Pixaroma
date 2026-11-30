@@ -17540,7 +17540,7 @@ function graveMesh(P) {
   // granite: on a base; old / foam: set into a small grassy mound (the stone's foot 2 cm up, inside the mound)
   const lean = clamp(+P.lean || 0, 0, 0.25);
   // leaning back about its bottom centre lifts the front edge by D/2 sin(lean): sink it that much into the base (review
-  // 11-30: a 6 mm slit at lean 0.12, 14.6 mm at 0.25, grave_lean_probe.mjs; the back edge goes at most 19 mm into the
+  // 11-30: a 6 mm slit at lean 0.12, 14.6 mm at 0.25, grave_lean_probe.mjs; the back edge goes at most 39 mm into the
   // 150 mm base). Old / foam stand in a mound whose own height hides it
   if (kind === 'granite') { g.add(tagMesh(sfBox(W + 0.2, 0.15, D + 0.15, 0, 0, 0, 'cap', 0.012).geometry, 'cap')); S.position.y = 0.148 - D / 2 * Math.sin(lean); }
   else { const rx = kind === 'foam' ? 0.3 : 0.42, rz = kind === 'foam' ? 0.2 : 0.32, hm = kind === 'foam' ? 0.05 : 0.075, NR = 24, M = 160, rows = [], cols = [];
