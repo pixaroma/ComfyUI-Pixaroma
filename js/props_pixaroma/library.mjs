@@ -31743,6 +31743,292 @@ function purseMesh(P) {
     for (let i = 0; i < 4; i++) add(tagMesh(new THREE.CylinderGeometry(0.0115, 0.0115, 0.0022, 28).translate(-0.09 + 0.001 * i, 0.0011 + 0.0023 * i, 0.03 - 0.0007 * i), 'cap')); }
   g.scale.setScalar(clamp(+P.size || 1, 0.6, 2)); return centreGroup(new THREE.Group().add(g)); }
 /* ===== END MEDIEVAL 1 ===== */
+/* ===== TIKI & ISLANDS (11-30 night, the 900 push) ===== */
+// a radius profile [[y, r], ...] eased between its keys
+const tkProf = (pr, y) => { if (y <= pr[0][0]) return pr[0][1]; for (let k = 1; k < pr.length; k++) if (y <= pr[k][0]) { const [y0, r0] = pr[k - 1], [y1, r1] = pr[k], t = (y - y0) / Math.max(1e-9, y1 - y0); return r0 + (r1 - r0) * t * t * (3 - 2 * t); } return pr[pr.length - 1][1]; };
+const tkSeg = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, t = clamp(((px - ax) * dx + (py - ay) * dy) / Math.max(1e-12, dx * dx + dy * dy), 0, 1); return Math.hypot(px - ax - dx * t, py - ay - dy * t); };
+const tkLine = (px, py, pts) => { let m = Infinity; for (let k = 0; k < pts.length - 1; k++) m = Math.min(m, tkSeg(px, py, pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1])); return m; };
+// signed distance to a 2D polygon (negative inside; after Inigo Quilez's sdPolygon)
+function mdvPolySd(V) { return (px, py) => { let d = (px - V[0][0]) ** 2 + (py - V[0][1]) ** 2, s = 1;
+  for (let i = 0, j = V.length - 1; i < V.length; j = i, i++) { const ex = V[j][0] - V[i][0], ey = V[j][1] - V[i][1], wx = px - V[i][0], wy = py - V[i][1], t = clamp((wx * ex + wy * ey) / (ex * ex + ey * ey), 0, 1), bx = wx - ex * t, by = wy - ey * t;
+    d = Math.min(d, bx * bx + by * by); const c1 = py >= V[i][1], c2 = py < V[j][1], c3 = ex * wy > ey * wx; if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) s = -s; }
+  return s * Math.sqrt(d); }; }
+// a carved Polynesian tiki face as a displacement (m) of a round post: u = arc length from the front centre, y up;
+// the face is 2 W wide and Hh tall, centred on yc; style 1 = smaller eyes, a narrower grimace and no tongue
+function tkFace(u, y, yc, W, Hh, style = 0) {
+  const X = u / W, Y = (y - yc) / Hh, au = Math.abs(X), D = 0.16 * W;
+  if (au > 1.3 || Math.abs(Y) > 0.72) return 0;
+  let d = 0;
+  d += 0.5 * D * sstep(0.08, 0.035, Math.abs(Y - (0.34 - 0.07 * X * X))) * sstep(1.08, 0.92, au);
+  const eR = Math.hypot((au - 0.42) / (style ? 0.24 : 0.29), (Y - 0.17) / 0.13);
+  d += -0.75 * D * sstep(1, 0.88, eR) + 0.32 * D * Math.exp(-(((eR - 1.1) / 0.1) ** 2)) + 0.6 * D * sstep(0.45, 0.33, eR);
+  const ny = (0.12 - Y) / 0.3;
+  if (ny > -0.15 && ny < 1.15) { const c = clamp(ny, 0, 1), hw = 0.09 + 0.21 * c ** 1.5;
+    d += (0.35 + 0.35 * c) * D * sstep(hw + 0.05, hw - 0.02, au) * sstep(-0.12, 0.08, ny) * sstep(1.12, 0.97, ny);
+    d -= 0.3 * D * Math.exp(-(((au - 0.17) / 0.055) ** 2) - (((ny - 0.93) / 0.07) ** 2)); }
+  const my = -0.37, mx = style ? 0.62 : 0.8, mh = style ? 0.11 : 0.15, mr = Math.pow((au / mx) ** 4 + ((Y - my) / mh) ** 4, 0.25), inM = sstep(1, 0.93, mr);
+  const tb = Math.min(Math.abs(Y - (my + mh - 0.045)), Math.abs(Y - (my - mh + 0.045))), fr = ((X / 0.15) % 1 + 1) % 1, tooth = sstep(0.05, 0.14, Math.min(fr, 1 - fr));
+  d += inM * (-0.85 * D + 0.62 * D * sstep(0.042, 0.026, tb) * tooth) + 0.38 * D * Math.exp(-(((mr - 1.08) / 0.07) ** 2));
+  if (!style) { const tE = Math.hypot(X / 0.2, (Y - (my - mh * 0.6)) / 0.17), inT = sstep(1, 0.85, tE); d += inT * (0.95 * D - 0.15 * D * Math.exp(-((X / 0.03) ** 2))); }
+  return d; }
+// ---- TIKI: a carved wooden Polynesian tiki statue (a huge head, arms around the belly, bent legs), a big tiki head, or
+// a totem of three faces; on a square plinth
+const TIKI_ZONES = 'Zones colours: blue = the carved wood, green = the plinth.';
+const TIKI_DEF = { kind: 'statue', size: 1 };
+const TIKI_PRESETS = [['Tiki statue', {}], ['Big tiki head', { kind: 'head' }], ['Tiki totem', { kind: 'totem' }], ['Small tiki statue', { size: 0.35 }]];
+const TIKI_TABS = [{ id: 'shape', name: 'Tiki', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['statue', 'Tiki statue'], ['head', 'Big tiki head'], ['totem', 'Totem of three faces']] }, srow('size', 'Size', 0.2, 2, 0.01)] }];
+const TIKI_H = { statue: 1.31, head: 0.72, totem: 2.0 };
+const tikiWords = P => { const k = TIKI_H[P.kind] ? P.kind : 'statue', h = (TIKI_H[k] + 0.08) * P.size;
+  return `A carved wooden Polynesian tiki ${({ statue: 'statue: a huge head with a heavy brow, big oval eyes, a broad flat nose and a wide mouth full of teeth with the tongue out, arms carved around a round belly and short bent legs', head: 'head: a big carved face with a heavy brow, big oval eyes, a broad flat nose and a wide mouth full of teeth with the tongue out', totem: 'totem: three carved faces stacked one above the other, each with big oval eyes and a wide mouth full of teeth' })[k]}, on a square plinth, about ${h < 1 ? `${Math.round(h * 100)} cm` : `${Math.round(h * 10) / 10} m`} tall.`; };
+function tikiMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = TIKI_H[P.kind] ? P.kind : 'statue', Ht = TIKI_H[k], pl = 0.08;
+  const PR = { statue: [[0, 0.17], [0.03, 0.19], [0.28, 0.19], [0.34, 0.205], [0.46, 0.216], [0.58, 0.205], [0.62, 0.2], [0.66, 0.235], [0.92, 0.246], [1.12, 0.24], [1.18, 0.222], [1.26, 0.15], [1.31, 0.0]],
+    head: [[0, 0.24], [0.05, 0.22], [0.1, 0.205], [0.14, 0.25], [0.5, 0.262], [0.62, 0.24], [0.69, 0.16], [0.72, 0]],
+    totem: [[0, 0.2], [1.92, 0.2], [1.95, 0.22], [1.99, 0.2], [2.0, 0]] }[k];
+  const faces = { statue: [[0.89, 0.5, 0.27, 0]], head: [[0.38, 0.52, 0.3, 0]], totem: [[0.33, 0.5, 0.24, 1], [0.95, 0.52, 0.24, 0], [1.55, 0.5, 0.24, 1]] }[k];
+  const N = Math.round(Ht * 220), M = 168;
+  const body = swRev(N, M, (i, th) => { const y = Ht * i / N; if (i === 0) return [0, 0]; if (i === N) return [0, Ht];
+    const r0 = tkProf(PR, y); let a = th - Math.PI / 2; if (a > Math.PI) a -= 2 * Math.PI; const u = r0 * a; let d = 0;
+    for (const [yc, Hh, W, st] of faces) d += tkFace(u, y, yc, W, Hh, st);
+    if (k !== 'totem') { const [yc, Hh] = faces[0], dt = Math.abs(Math.abs(a) - Math.PI / 2);
+      d += 0.045 * Math.exp(-((dt / 0.16) ** 2)) * sstep(0.24 * Hh, 0.17 * Hh, Math.abs(y - yc - 0.03 * Hh)) - 0.02 * Math.exp(-((dt / 0.06) ** 2) - (((y - yc) / (0.07 * Hh)) ** 2));
+      d += 0.014 * Math.exp(-(((y - (yc + 0.56 * Hh)) / 0.014) ** 2)); }
+    else for (const yb of [0.645, 1.255]) d -= 0.012 * Math.exp(-(((y - yb) / 0.012) ** 2));
+    if (k === 'statue') {
+      for (const s of [-1, 1]) { d += 0.03 * sstep(0.05, 0.03, tkLine(u, y, [[s * 0.3, 0.62], [s * 0.33, 0.5], [s * 0.25, 0.41], [s * 0.12, 0.39]]));
+        d += 0.034 * sstep(1, 0.8, Math.hypot((u - s * 0.09) / 0.065, (y - 0.39) / 0.05));
+        d += 0.025 * sstep(0.075, 0.05, tkLine(u, y, [[s * 0.1, 0.03], [s * 0.125, 0.2], [s * 0.1, 0.3]])); }
+      d -= 0.012 * Math.exp(-((Math.hypot(u, y - 0.48) / 0.018) ** 2));
+      d -= 0.035 * sstep(0.032, 0.012, Math.abs(u)) * sstep(0.31, 0.27, y) * sstep(0.01, 0.04, y); }
+    return [Math.max(0.02, r0 + d), y]; }, COL.glass);
+  body.position.y = pl - 0.004; add(body);
+  const pw = { statue: 0.56, head: 0.64, totem: 0.52 }[k]; add(tagMesh(roundBoxGeo(pw, pl, pw, 0.012), 'foot'));
+  g.scale.setScalar(clamp(+P.size || 1, 0.2, 2)); return centreGroup(new THREE.Group().add(g)); }
+// ---- MOAI: the giant stone head figure of Rapa Nui (Easter Island), a shape field in metres: a long face with a
+// heavy brow, deep eye sockets, a long straight nose, thin pursed lips, a jutting chin, long ears; thin arms with long
+// fingers on the belly. Buried to the shoulders in a mound, or the whole figure on a stone platform (ahu), with or
+// without its red stone topknot (pukao)
+const MOAI_S = mdvPolySd([[-0.6, 0], [0.6, 0], [0.68, 0.9], [0.62, 1.7], [0.5, 2.02], [0.84, 2.22], [0.86, 2.38], [0.76, 2.58], [0.78, 2.72], [0.74, 2.86], [0.58, 2.96], [0.5, 3.5], [0.52, 3.78], [0.74, 3.9], [0.74, 4.02], [0.58, 4.2], [0.42, 4.62], [0.22, 4.86], [-0.3, 4.9], [-0.5, 4.6], [-0.52, 3.4], [-0.6, 2.2]]);
+const MOAI_N = mdvPolySd([[0.45, 3.92], [0.62, 3.9], [1.02, 3.02], [0.98, 2.94], [0.85, 2.9], [0.5, 2.93]]);
+const MOAI_W = [[0, 0.82], [1.5, 0.92], [1.85, 0.9], [2.1, 0.74], [2.5, 0.72], [3.3, 0.8], [4.3, 0.76], [4.9, 0.56]], MOAI_CUT = 1.9;
+const mdvRBox = (x, y, z, cx, cy, cz, hx, hy, hz, r) => { const qx = Math.abs(x - cx) - hx + r, qy = Math.abs(y - cy) - hy + r, qz = Math.abs(z - cz) - hz + r; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - r; };
+function moaiF(x, y, z) {
+  const W = tkProf(MOAI_W, y), ax = Math.abs(x);
+  let f = sdMax(MOAI_S(z + 0.32 * (ax / W) ** 2, y), ax - W, 0.1);
+  f = sdMin(f, sdMax(MOAI_N(z, y), ax - (0.11 + 0.2 * clamp((3.9 - y) / 0.95, 0, 1) ** 1.4), 0.05), 0.06);
+  f = sdMin(f, mdvRBox(ax, y, z, 0.78, 3.25, -0.02, 0.09, 0.62, 0.17, 0.06), 0.05);
+  f = sdMin(f, sdEll(x, y, z, 0, 2.8, 0.72, 0.33, 0.07, 0.1), 0.03);
+  let a = Math.min(sdCap(ax, y, z, [0.88, 1.75, -0.05], [0.9, 0.75, 0.2], 0.1), sdCap(ax, y, z, [0.9, 0.75, 0.2], [0.35, 0.5, 0.6], 0.08), sdCap(ax, y, z, [0.35, 0.5, 0.61], [0.1, 0.42, 0.66], 0.06));
+  f = sdMin(f, a, 0.05);
+  a = Math.min(sdEll(ax, y, z, 0.3, 3.72, 0.66, 0.26, 0.12, 0.2), sdEll(ax, y, z, 0.17, 2.96, 0.9, 0.06, 0.04, 0.08), sdEll(x, y, z, 0, 2.72, 0.8, 0.34, 0.025, 0.12), sdEll(ax, y, z, 0.85, 3.3, 0, 0.05, 0.45, 0.09));
+  return sdMax(f, -a, 0.04); }
+const MOAI_ZONES = 'Zones colours: blue = the stone figure, green = the ground mound or the stone platform, red = the red stone topknot.';
+const MOAI_DEF = { kind: 'buried', size: 1 };
+const MOAI_PRESETS = [['Moai head', {}], ['Moai on its platform', { kind: 'ahu' }], ['Moai with a topknot', { kind: 'pukao' }], ['Moai souvenir', { size: 0.06 }]];
+const MOAI_TABS = [{ id: 'shape', name: 'Moai', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['buried', 'Head, buried to the shoulders'], ['ahu', 'Whole figure on a platform'], ['pukao', 'On a platform with a topknot']] }, srow('size', 'Size', 0.04, 1.5, 0.01)] }];
+const moaiWords = P => { const k = ['ahu', 'pukao'].includes(P.kind) ? P.kind : 'buried', h = ({ buried: 3.0, ahu: 5.9, pukao: 6.68 })[k] * P.size;
+  return `A moai, the giant stone figure of Easter Island (Rapa Nui): a long face with a heavy brow, deep eye sockets, a long straight nose, thin pursed lips, a jutting chin and long ears, ${k === 'buried' ? 'buried to the shoulders in a grassy mound' : `its whole body with thin arms and long fingers on the belly, standing on a stone platform${k === 'pukao' ? ', a red stone topknot on its head' : ''}`}, about ${h < 1 ? `${Math.round(h * 100)} cm` : `${Math.round(h * 10) / 10} m`} tall.`; };
+function moaiMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = ['ahu', 'pukao'].includes(P.kind) ? P.kind : 'buried';
+  if (k === 'buried') { const fig = tagMesh(mdvSd('moai-b', (x, y, z) => Math.max(moaiF(x, y, z), MOAI_CUT - y), [-1.15, MOAI_CUT - 0.06, -0.8], [1.15, 5.0, 1.2], 0.045), 'glass'); fig.geometry.translate(0, -MOAI_CUT, 0); add(fig);
+    add(tagMesh(new THREE.SphereGeometry(4, 72, 8, 0, Math.PI * 2, 0, 0.35).translate(0, -4 * Math.cos(0.35), 0.1), 'foot')); }
+  else { for (let r = 0; r < 2; r++) { const n = r ? 4 : 3, bw = 3.2 / n; for (let c = 0; c < n; c++) add(tagMesh(roundBoxGeo(bw - 0.002, 0.498, 2.0, 0.05, 6).translate(-1.6 + bw * (c + 0.5), r * 0.5, 0), 'foot')); }
+    const fig = tagMesh(mdvSd('moai-f', moaiF, [-1.15, -0.05, -0.8], [1.15, 5.0, 1.2], 0.045), 'glass'); fig.position.y = 0.996; add(fig);
+    if (k === 'pukao') add(tagMesh(fdLathe([[0, 0], [0.6, 0], [0.66, 0.08], [0.68, 0.6], [0.62, 0.72], [0.3, 0.74], [0.28, 0.84], [0, 0.86]], 48).translate(0, 0.996 + 4.8, 0.02), 'cap')); }
+  g.scale.setScalar(clamp(+P.size || 1, 0.04, 1.5)); return centreGroup(new THREE.Group().add(g)); }
+// ---- TIKI MUG: a ceramic tiki mug (straight or barrel-shaped) with a carved face, empty or with a tropical drink, a
+// paper cocktail umbrella and a straw
+const TMUG_ZONES = 'Zones colours: blue = the ceramic mug, purple = the drink, yellow = the paper umbrella and the straw.';
+const TMUG_DEF = { shape: 'straight', drink: 'yes', size: 1 };
+const TMUG_PRESETS = [['Tiki mug with a drink', {}], ['Barrel tiki mug', { shape: 'barrel' }], ['Empty tiki mug', { drink: 'no' }]];
+const TMUG_TABS = [{ id: 'shape', name: 'Mug', rows: [{ k: 'shape', l: 'Shape', type: 'choice', opts: [['straight', 'Straight'], ['barrel', 'Barrel']] },
+  { k: 'drink', l: 'Drink', type: 'choice', opts: [['yes', 'A drink with an umbrella'], ['no', 'Empty']] }, srow('size', 'Size', 0.6, 1.6, 0.01)] }];
+const tmugWords = P => `A ${P.shape === 'barrel' ? 'barrel-shaped' : 'tall'} ceramic tiki mug with a carved tiki face (big eyes, a broad nose, a wide grinning mouth with teeth)${P.drink === 'yes' ? ', filled with a tropical drink, a paper cocktail umbrella and a straw' : ''}, about ${Math.round(15 * P.size)} cm tall.`;
+function tmugMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = 0.15, bar = P.shape === 'barrel', yb = 0.008;
+  const Ro = (y) => (bar ? 0.04 + 0.011 * Math.sin(Math.PI * y / H) : 0.041 + 0.005 * y / H), wt = 0.0055, n1 = 110, n2 = 40, N = n1 + n2 + 6;
+  const mug = swRev(N, 128, (i, th) => { if (i === 0) return [0, 0]; if (i === 1) return [Ro(0) - 0.004, 0]; if (i === 2) return [Ro(0.004), 0.004];
+    let a = th - Math.PI / 2; if (a > Math.PI) a -= 2 * Math.PI;
+    if (i <= n1 + 2) { const y = 0.004 + (H - 0.008) * (i - 2) / n1, r = Ro(y); return [r + tkFace(r * a, y, 0.078, 0.052, 0.12, 0) * 0.85, y]; }
+    if (i === n1 + 3) return [Ro(H) - 0.0015, H]; if (i === n1 + 4) return [Ro(H) - wt + 0.0015, H];
+    if (i <= n1 + 4 + n2) { const y = H - 0.002 - (H - 0.002 - yb) * (i - n1 - 4) / n2; return [Ro(y) - wt, y]; }
+    return [0, yb]; }, COL.glass);
+  add(mug);
+  if (P.drink === 'yes') { const yl = H - 0.018, pr = []; for (let i = 0; i <= 16; i++) { const y = yb + (yl - yb) * i / 16; pr.push([Ro(y) - wt + 0.0004, y]); }
+    add(tagMesh(fdLathe([[0, yb], ...pr, [0, yl]], 48), 'liquid'));
+    const st = mdvV(0.012, yb + 0.004, -0.008), top = mdvV(0.03, H + 0.09, -0.02); add(chBar(st, top, 0.0012, 0.0012, 8, 'label', false));
+    add(tagMesh(new THREE.ConeGeometry(0.048, 0.02, 10, 1, true).translate(top.x, top.y - 0.01, top.z), 'label'));
+    add(chBar(mdvV(-0.012, yb + 0.004, 0.008), mdvV(-0.03, H + 0.06, 0.02), 0.003, 0.003, 12, 'label', false)); }
+  g.scale.setScalar(clamp(+P.size || 1, 0.6, 1.6)); return centreGroup(new THREE.Group().add(g)); }
+// a paper cocktail umbrella (its stick from `foot` to the canopy's tip at `top`) and a straw: both stand in a drink
+function tkUmbrella(add, foot, top, rc = 0.048) { add(chBar(foot, top, 0.0012, 0.0012, 8, 'label', false));
+  add(tagMesh(new THREE.ConeGeometry(rc, rc * 0.42, 10, 1, true).translate(top.x, top.y - rc * 0.21, top.z), 'label')); }
+// ---- OUTRIGGER CANOE (about 6 m): a slim dugout hull with upswept ends, a float log (ama) on one side joined by two
+// booms on posts; two paddles on the sand beside it, or a mast with a crab-claw sail
+const OUTR_ZONES = 'Zones colours: blue = the hull, green = the float log and its booms, yellow = the paddles, the mast and the sail.';
+const OUTR_DEF = { rig: 'paddles', size: 1 };
+const OUTR_PRESETS = [['Outrigger canoe', {}], ['Outrigger canoe with a sail', { rig: 'sail' }], ['Outrigger canoe model', { size: 0.1 }]];
+const OUTR_TABS = [{ id: 'shape', name: 'Canoe', rows: [{ k: 'rig', l: 'With', type: 'choice', opts: [['paddles', 'Two paddles beside it'], ['sail', 'A mast and a crab-claw sail'], ['none', 'Nothing']] }, srow('size', 'Size', 0.06, 1.3, 0.01)] }];
+const outrWords = P => `A Polynesian outrigger canoe about ${P.size < 0.3 ? `${Math.round(600 * P.size)} cm` : `${Math.round(60 * P.size) / 10} m`} long: a slim wooden hull with upswept ends and a float log on one side joined by two cross booms${P.rig === 'sail' ? ', a mast with a curved crab-claw sail' : ''}, resting on the sand${P.rig === 'paddles' ? ', two wooden paddles beside it' : ''}.`;
+function outrMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = 6.0, NS = 96, NP = 20, rows = [];
+  const yRim = (as) => 0.42 + 0.33 * as ** 3, half = (as) => 0.3 * Math.pow(Math.max(0, 1 - as ** 2.2), 0.6) + 0.004, depth = (as) => 0.42 * Math.pow(Math.max(0, 1 - as ** 3), 0.5) + 0.004;
+  for (let i = 0; i <= NS; i++) { const s = i / NS * 2 - 1, as = Math.abs(s), x = s * L / 2, yR = yRim(as), w = half(as), D = depth(as), wi = Math.max(0, w - 0.03), Di = Math.max(0, D - 0.03), row = [];
+    if (i === 0 || i === NS) { for (let j = 0; j < 2 * NP + 2; j++) row.push([x, yR, 0]); rows.push(row); continue; }
+    for (let j = 0; j <= NP; j++) { const f = Math.PI * j / NP; row.push([x, yR - D * Math.sin(f), w * Math.cos(f)]); }
+    for (let j = 0; j <= NP; j++) { const f = Math.PI * (1 - j / NP); row.push([x, yR - Di * Math.sin(f), wi * Math.cos(f)]); }
+    rows.push(row); }
+  add(swLoops(rows, COL.glass, true));
+  const zA = -1.7, rA = 0.09; add(tagMesh(fdLathe([[0, -1.7], [0.05, -1.55], [rA, -1.2], [rA, 1.2], [0.06, 1.55], [0, 1.7]], 24).rotateZ(-Math.PI / 2).translate(0, rA, zA), 'foot'));
+  for (const xb of [-0.9, 0.9]) { const yb = yRim(0.3) + 0.04 - 0.004; add(chBar(mdvV(xb, yb, 0.27), mdvV(xb, yb, zA - 0.06), 0.04, 0.04, 12, 'foot', false));
+    for (const dz of [-0.07, 0.07]) add(chBar(mdvV(xb, yb, zA + dz), mdvV(xb, 0.13, zA + dz * 0.4), 0.022, 0.022, 10, 'foot', false)); }
+  if (P.rig === 'sail') { const floorY = (s) => yRim(s) - Math.max(0, depth(s) - 0.03);
+    add(chBar(mdvV(0.3, floorY(0.1) - 0.012, 0), mdvV(0.3, 3.3, 0), 0.05, 0.04, 14, 'label', false));
+    const tack = mdvV(1.8, floorY(0.6) - 0.012, 0), A = (u) => mdvV(1.8 - 3.2 * u, tack.y + 3.6 * u - 0.5 * u * u, 0.0), B = (u) => mdvV(1.8 - 3.9 * u, tack.y + 1.5 * u + 0.25 * u * u, 0.0);
+    const sp = (F) => { const p = []; for (let i = 0; i <= 12; i++) p.push(F(i / 12)); return p; };
+    add(gaTube(sp(A), () => 0.03, 10, COL.label, 60)); add(gaTube(sp(B), () => 0.03, 10, COL.label, 60));
+    const sr = []; for (let i = 0; i <= 40; i++) { const u = i / 40, row = []; for (let j = 0; j <= 30; j++) { const v = j / 30, uc = u * (1 - 0.32 * Math.sin(Math.PI * v) * u ** 3), p = A(uc).lerp(B(uc), v); p.z += 0.35 * Math.sin(Math.PI * v) * Math.sin(Math.PI * Math.min(1, uc * 1.2)); row.push([p.x, p.y, p.z]); } sr.push(row); }
+    add(mdvSheet(sr, COL.label)); }
+  else if (P.rig === 'paddles') { for (const [x, z, a] of [[-0.5, 0.75, 0.25], [0.7, 0.62, -0.18]]) { const pg = new THREE.Group();
+      pg.add(chBar(mdvV(-0.85, 0.018, 0), mdvV(0.42, 0.018, 0), 0.018, 0.018, 12, 'label', false));
+      const bl = mdvEx([[0.36, 0.04], [0.55, 0.11], [0.85, 0.1], [1.0, 0.0], [0.85, -0.1], [0.55, -0.11], [0.36, -0.04]], 0.016, 'label', 0.004); bl.rotation.x = -Math.PI / 2; bl.position.y = 0.008; pg.add(bl);
+      pg.rotation.y = a; pg.position.set(x, yRim(0) - depth(0), z); add(pg); } }   // on the sand: level with the keel's lowest point
+  g.scale.setScalar(clamp(+P.size || 1, 0.06, 1.3)); return centreGroup(new THREE.Group().add(g)); }
+// ---- TIKI BAR: a bamboo bar hut: a counter faced with bamboo poles, a wooden top, four bamboo posts, a layered
+// thatched roof with a ragged fringe, three bamboo bar stools and two tiki mugs on the counter
+const TBAR_ZONES = 'Zones colours: blue = the bamboo and the tiki mugs, yellow = the thatched roof and the paper umbrellas, green = the counter top and the stool seats, purple = the drinks.';
+const TBAR_DEF = { stools: 3, mugs: 'yes', size: 1 };
+const TBAR_PRESETS = [['Tiki bar', {}], ['Tiki bar, no stools', { stools: 0, mugs: 'no' }], ['Tiki bar model', { size: 0.08 }]];
+const TBAR_TABS = [{ id: 'shape', name: 'Bar', rows: [srow('stools', 'Stools', 0, 4, 1, { int: true }), { k: 'mugs', l: 'Mugs', type: 'choice', opts: [['yes', 'Two tiki mugs on it'], ['no', 'None']] }, srow('size', 'Size', 0.05, 1.3, 0.01)] }];
+const tbarWords = P => { const n = Math.round(P.stools); return `A tiki bar hut about ${P.size < 0.3 ? `${Math.round(345 * P.size)} cm` : `${Math.round(34.5 * P.size) / 10} m`} tall: a bar counter faced with bamboo poles under a wooden top, four bamboo posts holding a layered thatched roof with a ragged fringe${n ? `, ${n} bamboo bar stool${n > 1 ? 's' : ''} in front` : ''}${P.mugs === 'yes' ? ', two tiki mugs on the counter' : ''}.`; };
+function tkBamboo(h, r, seg = 12) { const pr = [[0, 0]]; for (let i = 0; i <= 40; i++) { const y = h * i / 40, k = (y % 0.3) / 0.3; pr.push([r + 0.12 * r * (Math.exp(-(((k - 0.985) / 0.03) ** 2)) + Math.exp(-((k / 0.03) ** 2))), y]); } pr.push([0, h]); return fdLathe(pr, seg); }
+function tkThatch(ax, az, bx, bz, y0, y1, seed) {   // a solid frustum of thatch, squarish rings, a ragged bottom edge
+  const rnd = rng(seed), M = 120, jag = [], rows = []; for (let j = 0; j < M; j++) jag.push(0.02 + 0.05 * rnd());
+  const ring = (hx, hz, y, jg) => { const o = []; for (let j = 0; j < M; j++) { const f = 2 * Math.PI * j / M, c = Math.cos(f), s = Math.sin(f), st = 1 + 0.012 * Math.sin(53 * f);
+    o.push([hx * st * Math.sign(c) * Math.abs(c) ** 0.25, y - (jg ? jag[j] : 0), hz * st * Math.sign(s) * Math.abs(s) ** 0.25]); } return o; };
+  rows.push(ring(ax, az, y0, true)); rows.push(ring(ax * 0.99, az * 0.99, y0 + 0.03, false));
+  for (let k = 1; k <= 6; k++) { const t = k / 6; rows.push(ring(ax + (bx - ax) * t, az + (bz - az) * t, y0 + 0.03 + (y1 - y0 - 0.03) * t, false)); }
+  return swLoops(rows, COL.label, false); }
+function tbarMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 2.4, zf = 0.32, Hc = 1.05;
+  add(tagMesh(roundBoxGeo(W, Hc, 0.58, 0.02).translate(0, 0, zf - 0.06 - 0.29), 'glass'));
+  for (let x = -W / 2 + 0.03; x <= W / 2 - 0.02; x += 0.06) add(tagMesh(tkBamboo(Hc, 0.028).translate(x, 0, zf - 0.03), 'glass'));
+  add(tagMesh(roundBoxGeo(W + 0.2, 0.06, 0.72, 0.015).translate(0, Hc, zf - 0.3), 'foot'));
+  const px = 1.35, pz = 0.75, Hp = 2.35;
+  for (const [x, z] of [[-px, zf + 0.25], [px, zf + 0.25], [-px, -pz], [px, -pz]]) add(tagMesh(tkBamboo(Hp + 0.06, 0.05, 14).translate(x, 0, z), 'glass'));
+  add(tkThatch(2.05, 1.45, 1.3, 0.85, Hp, 2.8, 3)); add(tkThatch(1.5, 1.0, 0.8, 0.45, 2.7, 3.15, 5)); add(tkThatch(0.92, 0.58, 0.04, 0.03, 3.05, 3.45, 8));
+  const n = clamp(Math.round(P.stools), 0, 4);
+  for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 0.7, z = zf + 0.55;
+    add(tagMesh(fdLathe([[0, 0.71], [0.17, 0.71], [0.18, 0.73], [0.175, 0.76], [0, 0.765]], 32).translate(x, 0, z), 'foot'));
+    for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2; add(chBar(mdvV(x + 0.17 * Math.cos(a), 0, z + 0.17 * Math.sin(a)), mdvV(x + 0.12 * Math.cos(a), 0.712, z + 0.12 * Math.sin(a)), 0.02, 0.018, 10, 'glass', false)); }
+    add(tagMesh(new THREE.TorusGeometry(0.17 - 0.05 * 0.3 / 0.712, 0.011, 8, 32).rotateX(Math.PI / 2).translate(x, 0.3, z), 'glass')); }
+  if (P.mugs === 'yes') for (const [x, sh] of [[-0.5, 'straight'], [0.55, 'barrel']]) { const m = tmugMesh({ shape: sh, drink: 'yes', size: 1 }); m.position.set(x, Hc + 0.06, zf - 0.2); add(m); }
+  g.scale.setScalar(clamp(+P.size || 1, 0.05, 1.3)); return centreGroup(new THREE.Group().add(g)); }
+// ---- PAHU: a tall Polynesian drum (about 90 cm): a carved wooden body, a skin head laced with cords down to a band,
+// standing on carved columns over a round foot ring
+const PAHU_ZONES = 'Zones colours: blue = the carved wood, yellow = the skin head, red = the cords and the band.';
+const PAHU_DEF = { size: 1 };
+const PAHU_PRESETS = [['Pahu drum', {}], ['Small pahu drum', { size: 0.6 }]];
+const PAHU_TABS = [{ id: 'shape', name: 'Drum', rows: [srow('size', 'Size', 0.4, 1.5, 0.01)] }];
+const pahuWords = P => `A tall Polynesian pahu drum about ${Math.round(89 * P.size)} cm tall: a carved wooden body with a skin head laced with cords down to a band, standing on carved columns over a round foot ring.`;
+function pahuMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, BP = [[0.33, 0.13], [0.36, 0.14], [0.45, 0.12], [0.55, 0.125], [0.75, 0.15], [0.86, 0.158], [0.88, 0.155]], Rb = (y) => tkProf(BP, y);
+  add(tagMesh(fdLathe([[0.13, 0], [0.175, 0], [0.175, 0.05], [0.13, 0.05], [0.13, 0]], 48), 'glass'));
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; add(chBar(mdvV(0.152 * Math.cos(a), 0.03, 0.152 * Math.sin(a)), mdvV(0.11 * Math.cos(a), 0.37, 0.11 * Math.sin(a)), 0.022, 0.02, 12, 'glass', false)); }
+  add(tagMesh(fdLathe([[0, 0.33], [0.13, 0.33], [0.14, 0.36], [0.12, 0.45], [0.125, 0.55], [0.15, 0.75], [0.158, 0.86], [0.155, 0.88], [0, 0.88]], 48), 'glass'));
+  add(tagMesh(new THREE.CylinderGeometry(0.168, 0.168, 0.008, 48).translate(0, 0.884, 0), 'label'));
+  for (const y of [0.42, 0.52]) add(tagMesh(new THREE.TorusGeometry(Rb(y) + 0.001, 0.005, 8, 48).rotateX(Math.PI / 2).translate(0, y, 0), 'glass'));
+  add(tagMesh(new THREE.TorusGeometry(Rb(0.7) + 0.002, 0.007, 8, 48).rotateX(Math.PI / 2).translate(0, 0.7, 0), 'cap'));
+  const pts = []; for (let i = 0; i <= 32; i++) { const a = 2 * Math.PI * i / 32, y = i % 2 ? 0.705 : 0.872, r = (i % 2 ? Rb(0.705) : 0.166) + 0.002; pts.push(mdvV(r * Math.cos(a), y, r * Math.sin(a))); }
+  add(gaTube(pts, () => 0.0035, 6, COL.cap, 320));
+  g.scale.setScalar(clamp(+P.size || 1, 0.4, 1.5)); return centreGroup(new THREE.Group().add(g)); }
+// ---- TROPICAL DRINK: a hurricane glass or a coconut cup with a drink, a paper umbrella, a straw and a pineapple wedge
+const TDRK_ZONES = 'Zones colours: blue = the glass or the coconut, purple = the drink, yellow = the umbrella and the straw, red = the pineapple wedge.';
+const TDRK_DEF = { cup: 'hurricane', size: 1 };
+const TDRK_PRESETS = [['Tropical drink', {}], ['Coconut drink', { cup: 'coconut' }]];
+const TDRK_TABS = [{ id: 'shape', name: 'Drink', rows: [{ k: 'cup', l: 'Cup', type: 'choice', opts: [['hurricane', 'Hurricane glass'], ['coconut', 'Coconut shell']] }, srow('size', 'Size', 0.6, 1.6, 0.01)] }];
+const tdrkWords = P => `A tropical cocktail in ${P.cup === 'coconut' ? 'a halved coconut shell' : 'a tall curvy hurricane glass'} with a paper cocktail umbrella, a straw and a pineapple wedge on the rim.`;
+function tdrkMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, coco = P.cup === 'coconut';
+  const OP = coco ? [[0, 0.03], [0.012, 0.052], [0.03, 0.062], [0.05, 0.064], [0.075, 0.062]] : [[0.03, 0.012], [0.05, 0.035], [0.08, 0.043], [0.12, 0.033], [0.15, 0.032], [0.19, 0.044], [0.2, 0.045]];
+  const yTop = coco ? 0.075 : 0.2, yIn = coco ? 0.012 : 0.04, wt = coco ? 0.006 : 0.002, Ro = (y) => tkProf(OP, y), nz = sfValue(21);
+  const cup = swRev(110, 96, (i, th) => { if (i === 0) return [0, 0];
+    if (coco) { if (i <= 60) { const f = i / 60, y = yTop * f, r = Math.max(0.026 * (i > 0 ? 1 : 0), Ro(y)) * (1 + 0.006 * nz(Math.cos(th) * 40, y * 500, Math.sin(th) * 40)); return [i === 1 ? 0.026 : r, i === 1 ? 0 : y]; }
+      if (i === 61) return [Ro(yTop) - wt / 2, yTop + 0.003 * Math.sin(7 * th)]; if (i < 110) { const y = yTop - (yTop - yIn) * (i - 61) / 48; return [Math.max(0, Ro(y) - wt) * Math.min(1, (y - yIn) / 0.004 + 0.02), y]; } return [0, yIn]; }
+    if (i === 1) return [0.036, 0]; if (i === 2) return [0.037, 0.004]; if (i === 3) return [0.01, 0.008]; if (i === 4) return [0.006, 0.012]; if (i === 5) return [0.006, 0.028];
+    if (i <= 60) { const y = 0.028 + (yTop - 0.028) * (i - 5) / 55; return [Ro(y), y]; } if (i === 61) return [Ro(yTop) - wt / 2, yTop + 0.0008];
+    if (i < 110) { const y = yTop - (yTop - yIn) * (i - 61) / 48; return [Math.max(0, Ro(y) - wt) * Math.min(1, (y - yIn) / 0.01 + 0.05), y]; } return [0, yIn]; }, COL.glass);
+  add(cup);
+  const yl = coco ? 0.066 : 0.17, lp = []; for (let i = 0; i <= 20; i++) { const y = yIn + 0.0015 + (yl - yIn - 0.0015) * i / 20; lp.push([Math.max(0, Ro(y) - wt - 0.0004) * Math.min(1, (y - yIn) / (coco ? 0.004 : 0.01) + 0.05), y]); }
+  add(tagMesh(fdLathe([[0, yIn + 0.0015], ...lp, [0, yl]], 48), 'liquid'));
+  tkUmbrella(add, mdvV(0.008, yIn + 0.006, -0.006), mdvV(0.03, yTop + 0.085, -0.02));
+  add(chBar(mdvV(-0.008, yIn + 0.006, 0.006), mdvV(-0.03, yTop + 0.06, 0.025), 0.003, 0.003, 12, 'label', false));
+  const wr = Ro(yTop - 0.01), wd = mdvEx([[-0.028, -0.014], [0.028, -0.014], [0.022, 0.006], [0, 0.03], [-0.022, 0.006]], 0.012, 'cap', 0.002); wd.position.set(0, yTop - 0.004, wr + 0.002); add(wd);
+  g.scale.setScalar(clamp(+P.size || 1, 0.6, 1.6)); return centreGroup(new THREE.Group().add(g)); }
+// ---- VOLCANO: a volcano model: a gullied cone with a crater and lava flows down its flanks, on a base board, erupting
+// (a lava fountain and a smoke column), or as an island in a disc of sea with a beach
+const VOLC_ZONES = 'Zones colours: blue = the mountain, red = the lava, yellow = the smoke, green = the base board or the sea, purple = the beach.';
+const VOLC_DEF = { kind: 'model', flows: 4, size: 1 };
+const VOLC_PRESETS = [['Volcano model', {}], ['Erupting volcano', { kind: 'erupting' }], ['Volcano island', { kind: 'island', flows: 2 }]];
+const VOLC_TABS = [{ id: 'shape', name: 'Volcano', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['model', 'On a base board'], ['erupting', 'Erupting'], ['island', 'An island in the sea']] }, srow('flows', 'Lava flows', 0, 6, 1, { int: true }), srow('size', 'Size', 0.5, 3, 0.01)] }];
+const volcWords = P => { const n = Math.round(P.flows); return `A volcano model about ${Math.round(({ model: 29, erupting: 78, island: 27 })[P.kind] * P.size || 29 * P.size)} cm tall: a steep cone with deep gullies and a crater on top${n ? `, ${n} lava flow${n > 1 ? 's' : ''} running down its sides` : ''}${P.kind === 'erupting' ? ', a lava fountain bursting from the crater under a tall smoke column' : ''}${P.kind === 'island' ? ', rising as an island from a round sea with a beach around it' : ', on a square base board'}.`; };
+function volcMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = 0.26, R = 0.24, Rc = 0.07, nz = sfValue(5), isl = P.kind === 'island', y0 = isl ? 0.012 : 0.028;
+  const flank = (y, th) => { const t = clamp(y / H, 0, 1), base = Rc + (R - Rc) * Math.pow(1 - t, 1.35); return base * (1 + (0.045 * Math.sin(13 * th + 2 * nz(Math.cos(th) * 2, t * 3, Math.sin(th) * 2)) + 0.035 * nz(Math.cos(th) * 6, t * 8, Math.sin(th) * 6)) * (0.3 + 0.7 * (1 - t)) * Math.min(1, t * 12 + 0.2)); };
+  const NR = 90;
+  add(swRev(NR + 8, 160, (i, th) => { if (i === 0) return [0, 0]; if (i <= NR) { const y = H * (i - 1) / (NR - 1); return [flank(y, th), y]; }
+    if (i === NR + 1) return [Rc * 0.92, H + 0.004]; if (i === NR + 2) return [Rc * 0.8, H - 0.006]; if (i === NR + 3) return [Rc * 0.66, H - 0.028]; if (i < NR + 8) return [Rc * 0.62 * (NR + 7 - i) / 4, H - 0.034]; return [0, H - 0.034]; }, COL.glass)).position.y = y0 - 0.002;
+  add(tagMesh(new THREE.CylinderGeometry(Rc * 0.66, Rc * 0.62, 0.006, 24).translate(0, y0 + H - 0.033, 0), 'cap'));
+  const nf = clamp(Math.round(P.flows), 0, 6);
+  for (let k = 0; k < nf; k++) { const a0 = 0.7 + k * 2 * Math.PI / Math.max(1, nf) + 0.4 * Math.sin(k * 7.1), pts = [];
+    for (let i = 0; i <= 14; i++) { const t = i / 14, y = (H - 0.004) * (1 - t) * (k % 2 ? 0.95 : 1) - (k % 2 ? 0.0 : 0), th = a0 + 0.18 * Math.sin(5 * t + k), r = flank(y, th); pts.push(mdvV(r * Math.cos(th), y0 + y, r * Math.sin(th))); }
+    add(gaTube(pts.slice(0, k % 2 ? 11 : 15), (t) => 0.006 + 0.008 * t, 10, COL.cap, 80)); }
+  if (P.kind === 'erupting') { const rnd = rng(13);
+    for (let i = 0; i < 9; i++) { const a = rnd() * 6.28, d = 0.018 * rnd(); add(tagMesh(new THREE.SphereGeometry(0.018 + 0.014 * rnd(), 14, 10).translate(d * Math.cos(a), y0 + H - 0.01 + 0.012 * i, d * Math.sin(a)), 'cap')); }
+    // the smoke: a billowing plume, three puffs a level, wider and bigger as it rises
+    for (let i = 0; i < 8; i++) for (let k = 0; k < 3; k++) { const a = k * 2.094 + i * 0.9, d = 0.012 + 0.013 * i, r = 0.032 + 0.011 * i; add(tagMesh(new THREE.SphereGeometry(r, 18, 12).translate(d * Math.cos(a) + 0.006 * i, y0 + H + 0.07 + i * 0.045, d * Math.sin(a)), 'label')); } }
+  if (isl) { add(tagMesh(new THREE.CylinderGeometry(0.42, 0.42, 0.012, 72).translate(0, 0.006, 0), 'foot'));
+    add(tagMesh(fdLathe([[0.2, 0.008], [0.31, 0.008], [0.3, 0.014], [0.26, 0.022], [0.2, 0.027], [0.2, 0.008]], 72), 'liquid')); }
+  else add(tagMesh(roundBoxGeo(0.62, y0, 0.62, 0.008), 'foot'));
+  g.scale.setScalar(clamp(+P.size || 1, 0.5, 3)); return centreGroup(new THREE.Group().add(g)); }
+// ---- KAVA BOWL (tanoa): a wide carved wooden bowl on six short legs, full of kava, a coconut cup floating in it, a
+// braided cord with a cowrie shell tied to a lug on its side
+const KAVA_ZONES = 'Zones colours: blue = the wooden bowl, purple = the kava, yellow = the braided cord and the cowrie shell, red = the coconut cup.';
+const KAVA_DEF = { cup: 'yes', size: 1 };
+const KAVA_PRESETS = [['Kava bowl', {}], ['Kava bowl, no cup', { cup: 'no' }]];
+const KAVA_TABS = [{ id: 'shape', name: 'Bowl', rows: [{ k: 'cup', l: 'Coconut cup', type: 'choice', opts: [['yes', 'Floating in it'], ['no', 'None']] }, srow('size', 'Size', 0.4, 1.6, 0.01)] }];
+const kavaWords = P => `A Fijian kava bowl (tanoa) about ${Math.round(63 * P.size)} cm wide: a wide carved wooden bowl on six short legs, full of muddy kava${P.cup === 'yes' ? ' with a coconut shell cup floating in it' : ''}, a braided cord with a cowrie shell tied to a lug on its side.`;
+function kavaMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  add(tagMesh(fdLathe([[0, 0.07], [0.17, 0.07], [0.25, 0.1], [0.295, 0.16], [0.31, 0.21], [0.312, 0.225], [0.29, 0.23], [0.282, 0.2], [0.25, 0.13], [0.17, 0.1], [0, 0.095]], 72), 'glass'));
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + 0.26; add(chBar(mdvV(0.16 * Math.cos(a), 0, 0.16 * Math.sin(a)), mdvV(0.15 * Math.cos(a), 0.085, 0.15 * Math.sin(a)), 0.032, 0.042, 14, 'glass', true)); }
+  add(tagMesh(fdLathe([[0, 0.0955], [0.17, 0.1005], [0.2495, 0.1305], [0.2769, 0.19], [0, 0.19]], 72), 'liquid'));
+  add(tagMesh(new THREE.TorusGeometry(0.022, 0.009, 8, 20).translate(0.31, 0.17, 0), 'glass'));
+  add(gaTube([mdvV(0.318, 0.151, 0), mdvV(0.345, 0.09, 0.02), mdvV(0.37, 0.03, 0.05), mdvV(0.4, 0.0075, 0.1), mdvV(0.44, 0.0075, 0.17), mdvV(0.47, 0.0075, 0.24)], () => 0.0075, 8, COL.label, 70));
+  add(tagMesh(new THREE.SphereGeometry(1, 20, 12).scale(0.028, 0.015, 0.018).translate(0.478, 0.015, 0.252), 'label'));   // tied on: the cord's end inside it
+  if (P.cup === 'yes') add(tagMesh(fdLathe([[0, 0.16], [0.03, 0.163], [0.05, 0.175], [0.058, 0.198], [0.052, 0.199], [0.045, 0.18], [0, 0.17]], 32).translate(-0.08, 0, 0.05), 'cap'));
+  g.scale.setScalar(clamp(+P.size || 1, 0.4, 1.6)); return centreGroup(new THREE.Group().add(g)); }
+// ---- GLASS FLOAT: a Japanese glass fishing float in a knotted rope net with a loop on top; one or a trio
+const GFLT_ZONES = 'Zones colours: blue = the glass balls, yellow = the rope nets.';
+const GFLT_DEF = { n: 'one', size: 1 };
+const GFLT_PRESETS = [['Glass fishing float', {}], ['Three glass floats', { n: 'three' }]];
+const GFLT_TABS = [{ id: 'shape', name: 'Float', rows: [{ k: 'n', l: 'How many', type: 'choice', opts: [['one', 'One'], ['three', 'Three of different sizes']] }, srow('size', 'Size', 0.4, 2, 0.01)] }];
+const gfltWords = P => `${P.n === 'three' ? 'Three Japanese glass fishing floats of different sizes, each' : `A Japanese glass fishing float about ${Math.round(25 * P.size)} cm across,`} a glass ball held in a knotted rope net with a loop on top.`;
+function gfltOne(R) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, rr = 0.0042, Rr = R + rr * 0.9, cy = R + 0.0085;
+  add(tagMesh(new THREE.SphereGeometry(R, 40, 28).translate(0, cy, 0), 'glass'));
+  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 6, pts = []; for (let i = 0; i <= 48; i++) { const f = -Math.PI / 2 + 2 * Math.PI * i / 48; pts.push(mdvV(Rr * Math.cos(f) * Math.cos(a), cy + Rr * Math.sin(f), Rr * Math.cos(f) * Math.sin(a))); } add(gaTube(pts, () => rr, 6, COL.label, 160)); }
+  for (const f of [-Math.PI / 5, Math.PI / 5]) { add(tagMesh(new THREE.TorusGeometry(Rr * Math.cos(f), rr, 6, 96).rotateX(Math.PI / 2).translate(0, cy + Rr * Math.sin(f), 0), 'label'));
+    for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; add(tagMesh(new THREE.SphereGeometry(0.0068, 8, 6).translate(Rr * Math.cos(f) * Math.cos(a), cy + Rr * Math.sin(f), Rr * Math.cos(f) * Math.sin(a)), 'label')); } }
+  for (const s of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.011, 12, 8).translate(0, cy + s * Rr, 0), 'label'));
+  add(tagMesh(new THREE.TorusGeometry(0.02, rr, 6, 24).translate(0, cy + Rr + 0.026, 0), 'label'));
+  return g; }
+function gfltMesh(P) {
+  const g = new THREE.Group();
+  if (P.n === 'three') for (const [R, x, z] of [[0.125, 0, 0], [0.09, 0.232, 0.02], [0.07, 0.08, 0.205]]) { const f = gfltOne(R); f.position.set(x, 0, z); g.add(f); }
+  else g.add(gfltOne(0.125));
+  g.scale.setScalar(clamp(+P.size || 1, 0.4, 2)); return centreGroup(new THREE.Group().add(g)); }
+/* ===== END TIKI 1 ===== */
 const PROPS = {
   bottle: { noun: 'bottle', DEF: B_DEF, PRESETS: mkPresets(B_DEF, B_PRESETS), TABS: B_TABS, mesh: bottleMesh, extent: bottleExtent,
     words: bottleWords, off: bottleOff, random: bottleRandom, note: (k, P) => k === 'fill' && P.top !== 'none' ? 'The bottle is closed, so the grey view cannot show the liquid. The level still goes into the prompt text and the zones picture.' : '',
@@ -32636,6 +32922,17 @@ const PROPS = {
   torch: mkShape('torch', TORCH_DEF, TORCH_PRESETS, TORCH_TABS, torchMesh, meshExtent(torchMesh), torchWords, () => false, TORCH_ZONES),
   lute: Object.assign(mkShape('lute', LUTE_DEF, LUTE_PRESETS, LUTE_TABS, luteMesh, meshExtent(luteMesh), luteWords, () => false, LUTE_ZONES), { view: [30, 45] }),
   coinpurse: mkShape('coin purse', PURSE_DEF, PURSE_PRESETS, PURSE_TABS, purseMesh, meshExtent(purseMesh), purseWords, () => false, PURSE_ZONES),
+  // 11-30 night: TIKI & ISLANDS
+  tiki: mkShape('tiki', TIKI_DEF, TIKI_PRESETS, TIKI_TABS, tikiMesh, meshExtent(tikiMesh), tikiWords, () => false, TIKI_ZONES),
+  moai: Object.assign(mkShape('moai', MOAI_DEF, MOAI_PRESETS, MOAI_TABS, moaiMesh, meshExtent(moaiMesh), moaiWords, () => false, MOAI_ZONES), { view: [35, 12] }),
+  tikimug: mkShape('tiki mug', TMUG_DEF, TMUG_PRESETS, TMUG_TABS, tmugMesh, meshExtent(tmugMesh), tmugWords, () => false, TMUG_ZONES),
+  outrigger: Object.assign(mkShape('outrigger canoe', OUTR_DEF, OUTR_PRESETS, OUTR_TABS, outrMesh, meshExtent(outrMesh), outrWords, () => false, OUTR_ZONES), { view: [30, 25] }),
+  tikibar: mkShape('tiki bar', TBAR_DEF, TBAR_PRESETS, TBAR_TABS, tbarMesh, meshExtent(tbarMesh), tbarWords, () => false, TBAR_ZONES),
+  pahu: mkShape('pahu drum', PAHU_DEF, PAHU_PRESETS, PAHU_TABS, pahuMesh, meshExtent(pahuMesh), pahuWords, () => false, PAHU_ZONES),
+  tropicaldrink: mkShape('tropical drink', TDRK_DEF, TDRK_PRESETS, TDRK_TABS, tdrkMesh, meshExtent(tdrkMesh), tdrkWords, () => false, TDRK_ZONES),
+  volcano: mkShape('volcano', VOLC_DEF, VOLC_PRESETS, VOLC_TABS, volcMesh, meshExtent(volcMesh), volcWords, () => false, VOLC_ZONES),
+  kavabowl: mkShape('kava bowl', KAVA_DEF, KAVA_PRESETS, KAVA_TABS, kavaMesh, meshExtent(kavaMesh), kavaWords, () => false, KAVA_ZONES),
+  glassfloat: mkShape('glass fishing float', GFLT_DEF, GFLT_PRESETS, GFLT_TABS, gfltMesh, meshExtent(gfltMesh), gfltWords, () => false, GFLT_ZONES),
 };
 for (const id of ['leaf', 'monstera', 'tropical']) PROPS[id].view = [30, 50];   // [azimuth, elevation]: leaves lie flat, look from higher up
 // SEARCH TAGS (11-27): other words people type for a prop; the library window searches them with the name and noun.
@@ -32850,6 +33147,16 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   torch: 'torch flame fire wall torch sconce tiki torch burning medieval dungeon',
   lute: 'lute instrument string medieval music renaissance bard',
   coinpurse: 'coin purse pouch money bag gold coins drawstring leather medieval',
+  tiki: 'tiki statue tiki head totem pole carved idol polynesian hawaiian tropical wood carving',
+  moai: 'moai easter island rapa nui stone head statue giant head monolith ahu pukao',
+  tikimug: 'tiki mug cocktail mug ceramic tropical drink umbrella straw hawaiian',
+  outrigger: 'outrigger canoe boat polynesian hawaiian dugout paddle sail crab claw beach',
+  tikibar: 'tiki bar hut beach bar thatch thatched roof bamboo stools tropical cocktail bar',
+  pahu: 'pahu drum polynesian hawaiian drum sharkskin tall drum percussion',
+  tropicaldrink: 'tropical drink cocktail hurricane glass coconut umbrella pina colada mai tai straw pineapple',
+  volcano: 'volcano eruption erupting lava crater mountain island science model smoke',
+  kavabowl: 'kava bowl tanoa fiji fijian wooden bowl ceremony coconut cup',
+  glassfloat: 'glass float fishing float japanese net buoy rope ball beach decor',
   sloth: 'sloth hanging branch upside down slow lazy rainforest jungle claws cute animal figurine stand',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
@@ -33277,6 +33584,9 @@ const CATS = [
     ['polearm', 'Polearm', 'live'], ['weaponrack', 'Weapon rack', 'live'], ['castletower', 'Castle tower', 'live'], ['gatehouse', 'Gatehouse', 'live'], ['trebuchet', 'Trebuchet', 'live'], ['banner', 'Banner', 'live'],
     ['drinkinghorn', 'Drinking horn', 'live'], ['crown', 'Crown', 'live'], ['quill', 'Quill and inkwell', 'live'], ['torch', 'Torch', 'live'], ['lute', 'Lute', 'live'], ['coinpurse', 'Coin purse', 'live'],
     ['sword', 'Sword', 'live'], ['shield', 'Shield', 'live'], ['chalice', 'Chalice', 'live']] },
+  { id: 'tiki', grp: 'story', name: 'Tiki & islands', note: 'Polynesian and island props: a carved tiki statue, head or totem, a moai of Easter Island, a tiki mug, an outrigger canoe, a tiki bar hut, a pahu drum, a tropical drink, a volcano, a kava bowl, a glass fishing float, and the tiki torch.', props: [
+    ['tiki', 'Tiki', 'live'], ['moai', 'Moai', 'live'], ['tikimug', 'Tiki mug', 'live'], ['outrigger', 'Outrigger canoe', 'live'], ['tikibar', 'Tiki bar', 'live'], ['pahu', 'Pahu drum', 'live'],
+    ['tropicaldrink', 'Tropical drink', 'live'], ['volcano', 'Volcano', 'live'], ['kavabowl', 'Kava bowl', 'live'], ['glassfloat', 'Glass fishing float', 'live'], ['torch', 'Torch', 'live']] },
   { id: 'egypt', grp: 'story', name: 'Ancient Egypt', note: 'Props for Egyptian scenes and museum shots: a mummy sarcophagus, a canopic jar with an animal or human head lid, an ankh, a scarab, and the obelisk.', props: [
     ['sarcophagus', 'Sarcophagus', 'live'], ['canopic', 'Canopic jar', 'live'], ['ankh', 'Ankh', 'live'], ['scarab', 'Scarab', 'live'], ['obelisk', 'Obelisk', 'live']] },
   { id: 'japan', grp: 'story', name: 'Japan', note: 'Props for Japanese scenes: a torii shrine gate (full size or a garden miniature), a katana on its stand, a tea set with a side-handled teapot, and a paper lantern.', props: [
