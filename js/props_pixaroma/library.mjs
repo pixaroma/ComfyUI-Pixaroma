@@ -31414,7 +31414,7 @@ const CTOW_DEF = { h: 14, d: 6, roof: 'flat', slits: 4, size: 1 };
 const CTOW_PRESETS = [['Castle tower', {}], ['Tower with a pointed roof', { roof: 'cone', h: 16 }], ['Short watchtower', { h: 8, d: 5, slits: 2 }], ['Tall round keep', { h: 22, d: 9, slits: 6 }]];
 const CTOW_TABS = [{ id: 'shape', name: 'Tower', rows: [{ k: 'roof', l: 'Top', type: 'choice', opts: [['flat', 'Flat with battlements'], ['cone', 'Pointed roof']] },
   srow('h', 'Height (m)', 6, 26, 0.5), srow('d', 'Width (m)', 4, 10, 0.1), srow('slits', 'Arrow slits', 0, 8, 1, { int: true })] }];
-const ctowWords = P => `A medieval round stone castle tower about ${Math.round(P.h + 1)} m tall and ${Math.round(P.d)} m wide, built of stone blocks with a sloped foot, a wooden door under a stone arch${Math.round(P.slits) ? `, ${Math.round(P.slits)} narrow arrow slit${Math.round(P.slits) > 1 ? 's' : ''}` : ''}, a corbelled parapet with battlements${P.roof === 'cone' ? ' and a tall pointed slate roof' : ' and a flat top'}.`;
+const ctowWords = P => `A medieval round stone castle tower about ${Math.round(P.roof === 'cone' ? P.h + 1.7 + 1.05 * P.d : P.h + 1)} m tall and ${Math.round(P.d)} m wide, built of stone blocks with a sloped foot, a wooden door under a stone arch${Math.round(P.slits) ? `, ${Math.round(P.slits)} narrow arrow slit${Math.round(P.slits) > 1 ? 's' : ''}` : ''}, a corbelled parapet with battlements${P.roof === 'cone' ? ' and a tall pointed slate roof' : ' and a flat top'}.`;
 function mdvDoor(add, R, a, w, h) {   // a plank door set back in its recess and a ring of arch stones over it
   const c = Math.cos(a), s = Math.sin(a), d = new THREE.BoxGeometry(w - 0.02, h - 0.02, 0.08, 6, 8, 1); d.translate(0, h / 2, 0).rotateY(Math.PI / 2 - a).translate((R - 0.26) * c, 0, (R - 0.26) * s); add(tagMesh(d, 'label'));
   for (const y of [0.45, h - 0.5]) { const b = new THREE.BoxGeometry(w - 0.06, 0.07, 0.03, 4, 1, 1); b.translate(0, y, 0.05).rotateY(Math.PI / 2 - a).translate((R - 0.26) * c, 0, (R - 0.26) * s); add(tagMesh(b, 'cap')); }
@@ -31843,7 +31843,7 @@ const TMUG_DEF = { shape: 'straight', drink: 'yes', size: 1 };
 const TMUG_PRESETS = [['Tiki mug with a drink', {}], ['Barrel tiki mug', { shape: 'barrel' }], ['Empty tiki mug', { drink: 'no' }]];
 const TMUG_TABS = [{ id: 'shape', name: 'Mug', rows: [{ k: 'shape', l: 'Shape', type: 'choice', opts: [['straight', 'Straight'], ['barrel', 'Barrel']] },
   { k: 'drink', l: 'Drink', type: 'choice', opts: [['yes', 'A drink with an umbrella'], ['no', 'Empty']] }, srow('size', 'Size', 0.6, 1.6, 0.01)] }];
-const tmugWords = P => `A ${P.shape === 'barrel' ? 'barrel-shaped' : 'tall'} ceramic tiki mug with a carved tiki face (big eyes, a broad nose, a wide grinning mouth with teeth)${P.drink === 'yes' ? ', filled with a tropical drink, a paper cocktail umbrella and a straw' : ''}, about ${Math.round(15 * P.size)} cm tall.`;
+const tmugWords = P => `A ${P.shape === 'barrel' ? 'barrel-shaped' : 'tall'} ceramic tiki mug with a carved tiki face (big eyes, a broad nose, a wide grinning mouth with teeth), about ${Math.round(15 * P.size)} cm tall${P.drink === 'yes' ? `, filled with a tropical drink, a straw and a paper cocktail umbrella standing about ${Math.round(9 * P.size)} cm above the rim` : ''}.`;
 function tmugMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = 0.15, bar = P.shape === 'barrel', yb = 0.008;
   const Ro = (y) => (bar ? 0.04 + 0.011 * Math.sin(Math.PI * y / H) : 0.041 + 0.005 * y / H), wt = 0.0055, n1 = 110, n2 = 40, N = n1 + n2 + 6;
@@ -32144,7 +32144,7 @@ const JADE_ZONES = 'Zones colours: blue = the jade mosaic face and ear spools, y
 const JADE_DEF = { pose: 'stand', size: 1 };
 const JADE_PRESETS = [['Jade mask on a stand', {}], ['Jade mask lying', { pose: 'flat' }]];
 const JADE_TABS = [{ id: 'shape', name: 'Mask', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['stand', 'On a display stand'], ['flat', 'Lying face up']] }, srow('size', 'Size', 0.5, 2, 0.01)] }];
-const jadeWords = P => `A Maya jade mosaic funerary mask like King Pakal's, about ${Math.round(25 * P.size)} cm tall: a face made of small fitted jade tiles, white shell eyes with dark pupils, a long nose, full lips and round jade ear spools, ${P.pose === 'flat' ? 'lying face up' : 'on a small display stand'}.`;
+const jadeWords = P => `A Maya jade mosaic funerary mask like King Pakal's, about ${Math.round(25 * P.size)} cm ${P.pose === 'flat' ? 'long' : 'tall'}: a face made of small fitted jade tiles, white shell eyes with dark pupils, a long nose, full lips and round jade ear spools, ${P.pose === 'flat' ? 'lying face up' : 'on a small display stand'}.`;
 function jadeFace(x, y) {
   const a = 0.09, b = 0.125, cell = 0.016, jit = (i, j, k) => { const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
   let d1 = 9, d2 = 9; const ci = Math.floor(x / cell), cj = Math.floor(y / cell);
@@ -32335,7 +32335,7 @@ const GENIE_ZONES = 'Zones colours: blue = the brass lamp, yellow = the magic sm
 const GENIE_DEF = { smoke: 'no', size: 1 };
 const GENIE_PRESETS = [['Genie lamp', {}], ['Genie lamp with magic smoke', { smoke: 'yes' }]];
 const GENIE_TABS = [{ id: 'shape', name: 'Lamp', rows: [{ k: 'smoke', l: 'Smoke', type: 'choice', opts: [['no', 'None'], ['yes', 'Magic smoke from the spout']] }, srow('size', 'Size', 0.5, 3, 0.01)] }];
-const genieWords = P => `A brass genie lamp (an Arabian oil lamp) about ${Math.round(29 * P.size)} cm long: a squat oval body on a small foot, a long curved spout, a curled handle and a domed lid with a little finial${P.smoke === 'yes' ? ', a swirl of magic smoke rising from the spout' : ''}.`;
+const genieWords = P => `A brass genie lamp (an Arabian oil lamp) about ${Math.round(29 * P.size)} cm long: a squat oval body on a small foot, a long curved spout, a curled handle and a domed lid with a little finial${P.smoke === 'yes' ? `, a swirl of magic smoke rising about ${Math.round(35 * P.size)} cm from the spout` : ''}.`;
 function genieMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   const body = tagMesh(fdLathe([[0, 0], [0.028, 0], [0.03, 0.006], [0.018, 0.014], [0.03, 0.022], [0.06, 0.04], [0.064, 0.055], [0.052, 0.07], [0.03, 0.078], [0, 0.08]], 48), 'glass'); body.geometry.scale(1.3, 1, 1); add(body);
@@ -32368,7 +32368,7 @@ const DCAT_ZONES = 'Zones colours: red = the leather-wrapped hoop, yellow = the 
 const DCAT_DEF = { size: 1 };
 const DCAT_PRESETS = [['Dreamcatcher on a stand', {}], ['Big dreamcatcher', { size: 2 }]];
 const DCAT_TABS = [{ id: 'shape', name: 'Dreamcatcher', rows: [srow('size', 'Size', 0.6, 3, 0.01)] }];
-const dcatWords = P => `A dreamcatcher about ${Math.round(15 * P.size)} cm across: a leather-wrapped hoop with a spiral web of string and beads, three feathers hanging on strings below it, hung from a little wooden stand.`;
+const dcatWords = P => `A dreamcatcher about ${Math.round(15 * P.size)} cm across: a leather-wrapped hoop with a spiral web of string and beads, three feathers hanging on strings below it, hung from a little wooden stand about ${Math.round(38 * P.size)} cm tall.`;
 function dcatMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.075, cy = 0.255, n = 8;
   add(tagMesh(new THREE.TorusGeometry(R, 0.0045, 10, 96).translate(0, cy, 0), 'cap'));
@@ -32442,7 +32442,7 @@ const SBOWL_ZONES = 'Zones colours: blue = the bronze bowl and the wooden strike
 const SBOWL_DEF = { size: 1 };
 const SBOWL_PRESETS = [['Singing bowl', {}], ['Big singing bowl', { size: 1.5 }]];
 const SBOWL_TABS = [{ id: 'shape', name: 'Bowl', rows: [srow('size', 'Size', 0.5, 2.5, 0.01)] }];
-const sbowlWords = P => `A Tibetan singing bowl about ${Math.round(20 * P.size)} cm across: a hammered bronze bowl with etched rings around it, sitting on a round red cushion, a wooden striker with a suede-wrapped end lying beside it.`;
+const sbowlWords = P => `A Tibetan singing bowl about ${Math.round(20 * P.size)} cm across: a hammered bronze bowl with etched rings around it, sitting on a round red cushion about ${Math.round(27 * P.size)} cm wide, a wooden striker with a suede-wrapped end lying beside it.`;
 function sbowlMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, BO = [[0, 0.045], [0.01, 0.07], [0.03, 0.09], [0.055, 0.099], [0.07, 0.1]], Ro = (y) => tkProf(BO, y), yb = 0.0355;
   add(tagMesh(fdLathe([[0, 0], [0.11, 0], [0.13, 0.012], [0.135, 0.03], [0.12, 0.045], [0.08, 0.042], [0.05, 0.037], [0, 0.036]], 64), 'cap'));
