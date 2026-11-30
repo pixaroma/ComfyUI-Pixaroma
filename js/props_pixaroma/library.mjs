@@ -32029,6 +32029,171 @@ function gfltMesh(P) {
   else g.add(gfltOne(0.125));
   g.scale.setScalar(clamp(+P.size || 1, 0.4, 2)); return centreGroup(new THREE.Group().add(g)); }
 /* ===== END TIKI 1 ===== */
+/* ===== MAYA & AZTEC (12-01 night, the 900 push) ===== */
+// a square frustum (a pyramid terrace): bottom half-size b0, top half-size b1, from y0 to y1
+const myFrustum = (b0, b1, y0, y1, zone) => { const m = tagMesh(new THREE.CylinderGeometry(b1 * Math.SQRT2, b0 * Math.SQRT2, y1 - y0, 4, 3).rotateY(Math.PI / 4).translate(0, (y0 + y1) / 2, 0), zone); m.userData.noSoft = true; return m; };
+// a flight of n steps from (z0, 0) up to (z1, H) toward -z (z0 > z1), w wide, its back reaching 2 m inside the pyramid
+function myStair(z0, z1, H, n, w, zone) { const r = H / n, t = (z0 - z1) / n, pts = [[z1 - 2, 0], [z0, 0]];
+  for (let k = 0; k < n; k++) { const z = z0 - k * t, y = (k + 1) * r; pts.push([z, y], [z - t, y]); }
+  pts.push([z1 - 2, H]); const m = mdvEx(pts, w, zone, 0.02); m.geometry.rotateY(-Math.PI / 2); return m; }
+// ---- MAYA PYRAMID: El Castillo (nine terraces, four staircases, feathered-serpent heads, a temple with three
+// doorways) or a tall Tikal temple (nine steep terraces, one staircase, a temple and a roof comb); real size in metres
+const MTEM_ZONES = 'Zones colours: blue = the stone terraces, green = the staircases and their side walls, red = the temple on top, yellow = the serpent heads and the roof comb.';
+const MTEM_DEF = { kind: 'castillo', size: 1 };
+const MTEM_PRESETS = [['Maya pyramid, El Castillo', {}], ['Maya temple, Tikal', { kind: 'tikal' }], ['Maya pyramid model', { size: 0.006 }]];
+const MTEM_TABS = [{ id: 'shape', name: 'Pyramid', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['castillo', 'Stepped pyramid, four staircases'], ['tikal', 'Tall temple, roof comb']] }, srow('size', 'Size', 0.004, 1, 0.001)] }];
+const mtemWords = P => { const tik = P.kind === 'tikal', h = (tik ? 48 : 30.3) * P.size, w = (tik ? 30 : 55) * P.size, f = (v) => (v < 2 ? `${Math.round(v * 100)} cm` : `${Math.round(v)} m`);
+  return tik ? `A tall Maya temple pyramid like Temple I at Tikal${P.size < 0.1 ? ', a model' : ''}, about ${f(h)} tall: nine steep stone terraces, one steep staircase up the front, a temple with a single doorway on top and a tall stepped roof comb above it.`
+    : `A Maya stepped pyramid like El Castillo at Chichen Itza${P.size < 0.1 ? ', a model' : ''}, about ${f(h)} tall and ${f(w)} wide: nine stepped stone terraces, a steep staircase up each of its four sides with feathered-serpent heads at the foot of the front one, and a square temple on top with three doorways.`; };
+function mtemMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, tik = P.kind === 'tikal';
+  const B = tik ? 30 : 55, n = 9, h = tik ? 3.5 : 2.55, d = tik ? 0.9 : 2.2, sl = tik ? 0.35 : 0.3, Ht = n * h, top = B / 2 - n * d;
+  for (let k = 0; k < n; k++) { const b0 = B / 2 - k * d; add(myFrustum(b0, b0 - sl, k * h, (k + 1) * h, 'glass')); add(myFrustum(b0 - sl + 0.12, b0 - sl + 0.12, (k + 1) * h - 0.5, (k + 1) * h - 0.05, 'glass')); }
+  const sw = tik ? 7 : 8.8, z0 = B / 2 + (tik ? 0.6 : 1.2);
+  for (const s of (tik ? [0] : [0, 1, 2, 3])) { const sg = new THREE.Group(); sg.add(myStair(z0, top, Ht, tik ? 70 : 91, sw, 'foot'));
+    for (const sx of [-1, 1]) { const bal = mdvEx([[z0 + 0.4, 0], [z0 + 0.4, 1.4], [top - 0.5, Ht + 1.0], [top - 0.5, Ht - 0.6], [z0 - 1.0, 0]], 0.9, 'foot', 0.04); bal.geometry.rotateY(-Math.PI / 2).translate(sx * (sw / 2 + 0.45), 0, 0); sg.add(bal);
+      if (!tik && s === 0) sg.add(tagMesh(roundBoxGeo(1.4, 1.3, 2.2, 0.25).translate(sx * (sw / 2 + 0.45), 0, z0 + 1.2), 'label')); }
+    sg.rotation.y = s * Math.PI / 2; add(sg); }
+  if (!tik) { add(tagMesh(roundBoxGeo(12, 6, 9.5, 0.1).translate(0, Ht, -1.25), 'cap'));
+    for (const x of [-5.4, -1.8, 1.8, 5.4]) add(tagMesh(roundBoxGeo(1.2, 4.2, 2.5, 0.06).translate(x, Ht, 4.75), 'cap'));
+    add(tagMesh(roundBoxGeo(12, 1.8, 2.5, 0.06).translate(0, Ht + 4.2, 4.75), 'cap')); add(tagMesh(roundBoxGeo(12.8, 0.6, 12.8, 0.06).translate(0, Ht + 6, 0), 'cap'));
+    for (let i = 0; i < 11; i++) for (const z of [-6.1, 6.1]) add(tagMesh(roundBoxGeo(0.55, 0.7, 0.5, 0.05).translate(-5.5 + i * 1.1, Ht + 6.6, z), 'cap')); }
+  else { add(tagMesh(roundBoxGeo(11, 7.5, 8, 0.08).translate(0, Ht, -0.5), 'cap'));
+    for (const x of [-3.5, 3.5]) add(tagMesh(roundBoxGeo(4, 3.2, 2, 0.05).translate(x, Ht, 4.5), 'cap'));
+    add(tagMesh(roundBoxGeo(11, 4.3, 2, 0.05).translate(0, Ht + 3.2, 4.5), 'cap'));
+    add(tagMesh(roundBoxGeo(9, 5, 2.4, 0.06).translate(0, Ht + 7.5, -2.5), 'label')); add(tagMesh(roundBoxGeo(7, 4, 2.0, 0.06).translate(0, Ht + 12.5, -2.6), 'label')); }
+  g.scale.setScalar(clamp(+P.size || 1, 0.004, 1)); return centreGroup(new THREE.Group().add(g)); }
+// ---- SUN STONE: the Aztec calendar stone (3.6 m across): the sun god's face, four square glyphs, twenty day signs,
+// a ring of dots, eight great sun rays and two fire serpents round the edge, carved as a relief on a thick disc
+const SUNS_ZONES = 'Zones colours: blue = the carved stone disc, green = the stone base.';
+const SUNS_DEF = { pose: 'standing', size: 1 };
+const SUNS_PRESETS = [['Aztec Sun Stone', {}], ['Sun Stone lying flat', { pose: 'flat' }], ['Sun Stone plaque', { size: 0.12 }]];
+const SUNS_TABS = [{ id: 'shape', name: 'Stone', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['standing', 'Standing on a base'], ['flat', 'Lying flat']] }, srow('size', 'Size', 0.05, 1.3, 0.01)] }];
+const sunsWords = P => { const w = 3.6 * P.size; return `The Aztec Sun Stone (calendar stone), a round stone disc about ${w < 2 ? `${Math.round(w * 100)} cm` : `${Math.round(w * 10) / 10} m`} across carved in rings: the sun god's face in the centre with its tongue out, four square glyphs around it, a ring of twenty day signs, a ring of dots, eight great sun rays and two fire serpents round the edge, ${P.pose === 'flat' ? 'lying flat' : 'standing upright on a stone base'}.`; };
+function sunsRelief(rho, X, Y) {   // X right, Y up on the face, in units of the radius; the height in units of the radius
+  let h = 0; const th = Math.atan2(Y, X);
+  for (const rk of [0.14, 0.31, 0.47, 0.53, 0.72, 0.76, 0.975]) h += 0.009 * Math.exp(-(((rho - rk) / 0.005) ** 2));
+  if (rho < 0.135) { h += 0.022 * Math.sqrt(Math.max(0, 1 - (rho / 0.135) ** 2));
+    for (const s of [-1, 1]) h -= 0.009 * sstep(1, 0.7, Math.hypot((X - s * 0.045) / 0.026, (Y - 0.03) / 0.016));
+    h -= 0.008 * sstep(1, 0.7, Math.hypot(X / 0.045, (Y + 0.04) / 0.014)); }
+  if (Y < -0.035 && Y > -0.1) h += 0.012 * sstep(0.014, 0.008, Math.abs(X));
+  if (rho > 0.15 && rho < 0.3) for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2, q = Math.max(Math.abs(X - 0.225 * Math.cos(a)), Math.abs(Y - 0.225 * Math.sin(a))); h += 0.014 * sstep(0.058, 0.05, q) - 0.006 * sstep(0.03, 0.022, q); }
+  if (rho > 0.33 && rho < 0.45) { const c = 2 * Math.PI / 20, f = (((th % c) + c) % c) / c; h += 0.012 * sstep(0.06, 0.1, Math.min(f, 1 - f)) * sstep(0.008, 0.016, Math.min(rho - 0.33, 0.45 - rho)) - 0.004 * sstep(0.02, 0.012, Math.hypot((f - 0.5) * c * rho, rho - 0.39)); }
+  if (rho > 0.475 && rho < 0.525) { const c = 2 * Math.PI / 40, f = (((th % c) + c) % c) / c - 0.5; h += 0.012 * Math.sqrt(Math.max(0, 1 - (Math.hypot(f * c * 0.5, rho - 0.5) / 0.017) ** 2)); }
+  if (rho > 0.53 && rho < 0.72) for (const [n, off, len, w0] of [[8, 0, 0.19, 0.17], [8, Math.PI / 8, 0.12, 0.1]]) { const c = 2 * Math.PI / n, f = (((th - off) % c) + c) % c, a = Math.min(f, c - f), t = (rho - 0.53) / len, hw = w0 * (1 - t); if (t < 1 && a < hw) h += 0.016 * sstep(0, 0.01, hw - a); }
+  if (rho > 0.765 && rho < 0.965) { const c = 2 * Math.PI / 36, f = (((th % c) + c) % c) / c; h += 0.014 * sstep(0.03, 0.07, Math.min(f, 1 - f)) * sstep(0.004, 0.012, Math.min(rho - 0.765, 0.965 - rho));
+    for (const s of [-1, 1]) h += 0.012 * sstep(1, 0.6, Math.hypot((X - s * 0.12) / 0.11, (Y + 0.86) / 0.08)); }
+  return h; }
+function sunsMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 1.8, T = 0.55, NR = 240;
+  const disc = swRev(NR + 3, 420, (i, th) => { if (i === 0) return [0, 0]; if (i === 1) return [R, 0]; if (i === 2) return [R, T];
+    const rho = Math.max(0, 0.995 * (1 - (i - 3) / NR)); return [rho * R, T + R * sunsRelief(rho, rho * Math.cos(th), -rho * Math.sin(th))]; }, COL.glass);
+  if (P.pose === 'flat') add(disc);
+  else { disc.rotation.x = Math.PI / 2; disc.position.set(0, R + 0.29, -T / 2); add(disc); add(tagMesh(roundBoxGeo(2.6, 0.35, 1.1, 0.04), 'foot')); }
+  g.scale.setScalar(clamp(+P.size || 1, 0.05, 1.3)); return centreGroup(new THREE.Group().add(g)); }
+// ---- OLMEC HEAD: a colossal stone head (2.9 m): a close helmet with a band and ear flaps, almond eyes, a broad flat
+// nose, full cheeks and thick lips, its back flat, a shape field in metres
+function olmcF(x, y, z) {
+  const ax = Math.abs(x);
+  let f = sdMin(sdEll(x, y, z, 0, 1.2, 0, 1.0, 1.32, 0.95), mdvRBox(x, y, z, 0, 0.32, -0.02, 0.86, 0.34, 0.76, 0.26), 0.25);
+  f = sdMin(f, sdMax(sdEll(x, y, z, 0, 1.55, -0.05, 1.08, 1.25, 1.03), 1.72 - y, 0.04), 0.05);
+  f = sdMin(f, sdMax(sdEll(x, y, z, 0, 1.55, -0.05, 1.13, 1.3, 1.08), Math.abs(y - 1.8) - 0.08, 0.03), 0.03);
+  f = sdMin(f, mdvRBox(ax, y, z, 0.98, 1.2, 0.0, 0.1, 0.44, 0.3, 0.06), 0.06);
+  f = sdMin(f, sdEll(ax, y, z, 0.55, 0.95, 0.62, 0.36, 0.36, 0.32), 0.12);
+  f = sdMin(f, sdEll(x, y, z, 0, 1.56, 0.8, 0.82, 0.09, 0.16), 0.08);
+  f = sdMin(f, sdEll(x, y, z, 0, 1.06, 0.92, 0.34, 0.3, 0.22), 0.06);
+  f = sdMin(f, Math.min(sdEll(x, y, z, 0, 0.73, 0.86, 0.42, 0.11, 0.17), sdEll(x, y, z, 0, 0.55, 0.84, 0.37, 0.12, 0.16)), 0.04);
+  f = sdMax(f, -Math.min(sdEll(ax, y, z, 0.36, 1.39, 0.9, 0.26, 0.14, 0.14), sdEll(x, y, z, 0, 0.64, 1.0, 0.4, 0.022, 0.2), sdEll(ax, y, z, 0.16, 0.92, 1.1, 0.07, 0.05, 0.1)), 0.03);
+  f = sdMin(f, sdEll(ax, y, z, 0.36, 1.38, 0.82, 0.19, 0.075, 0.12), 0.02);
+  f = sdMax(f, -z - 0.78, 0.15);
+  return Math.max(f, -y); }
+const OLMC_ZONES = 'Zones colours: blue = the stone head.';
+const OLMC_DEF = { size: 1 };
+const OLMC_PRESETS = [['Olmec colossal head', {}], ['Olmec head figurine', { size: 0.08 }]];
+const OLMC_TABS = [{ id: 'shape', name: 'Head', rows: [srow('size', 'Size', 0.04, 1.3, 0.01)] }];
+const olmcWords = P => { const h = 2.9 * P.size; return `An Olmec colossal head about ${h < 2 ? `${Math.round(h * 100)} cm` : `${Math.round(h * 10) / 10} m`} tall: a huge rounded stone head wearing a close-fitting helmet with a band and ear flaps, heavy-lidded almond eyes, a broad flat nose, full cheeks and thick lips, its back flat, standing on the ground.`; };
+function olmcMesh(P) { const g = new THREE.Group(); g.add(tagMesh(mdvSd('olmec', olmcF, [-1.25, -0.04, -0.85], [1.25, 2.95, 1.3], 0.035), 'glass'));
+  g.scale.setScalar(clamp(+P.size || 1, 0.04, 1.3)); return centreGroup(new THREE.Group().add(g)); }
+// ---- STELA: a tall Maya stone slab: a ruler in a plumed headdress holding a ceremonial bar, in relief inside a raised
+// frame, glyph blocks above, glyph columns on the sides; a round stone altar in front
+const STELA_ZONES = 'Zones colours: blue = the stone slab and its relief, green = the round altar.';
+const STELA_DEF = { altar: 'yes', size: 1 };
+const STELA_PRESETS = [['Maya stela with an altar', {}], ['Maya stela', { altar: 'no' }]];
+const STELA_TABS = [{ id: 'shape', name: 'Stela', rows: [{ k: 'altar', l: 'Altar', type: 'choice', opts: [['yes', 'A round altar in front'], ['no', 'None']] }, srow('size', 'Size', 0.05, 1.3, 0.01)] }];
+const stelaWords = P => { const h = 3.2 * P.size; return `A Maya stela, a tall carved stone slab about ${h < 2 ? `${Math.round(h * 100)} cm` : `${Math.round(h * 10) / 10} m`} tall: a ruler in a great plumed headdress holding a ceremonial bar carved in relief on the front inside a raised frame, a panel of glyph blocks above, columns of glyphs on its sides${P.altar === 'yes' ? ', a round stone altar in front' : ''}.`; };
+function stelaRel(x, y) {
+  const box = (cx, cy, hx, hy, r) => { const qx = Math.abs(x - cx) - hx + r, qy = Math.abs(y - cy) - hy + r; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r; };
+  let d = Math.min(box(-0.1, 0.52, 0.07, 0.34, 0.03), box(0.1, 0.52, 0.07, 0.34, 0.03), box(-0.12, 0.17, 0.11, 0.05, 0.02), box(0.12, 0.17, 0.11, 0.05, 0.02), box(0, 0.98, 0.26, 0.17, 0.04), box(0, 1.45, 0.21, 0.3, 0.05), (Math.hypot(x / 0.13, (y - 1.95) / 0.17) - 1) * 0.13);
+  d = Math.min(d, tkSeg(x, y, -0.4, 1.45, 0.4, 1.45) - 0.05, Math.hypot(Math.abs(x) - 0.43, y - 1.45) - 0.075);
+  for (let k = 0; k < 6; k++) { const a = 0.45 + k * 0.45; d = Math.min(d, tkSeg(x, y, 0, 2.08, 0.42 * Math.cos(a), 2.08 + 0.62 * Math.sin(a)) - 0.045); }
+  let r = 0.04 * sstep(0.006, -0.006, d) - 0.008 * sstep(0.012, 0.004, Math.abs(y - 1.16)) * sstep(0.27, 0.25, Math.abs(x));
+  r += 0.03 * sstep(0.006, -0.006, Math.abs(box(0, 1.6, 0.53, 1.53, 0)) - 0.025);
+  for (const gx of [-0.2, 0.2]) { const q = box(gx, 2.95, 0.11, 0.11, 0.02); r += 0.03 * sstep(0.006, -0.006, q) - 0.012 * sstep(0.004, -0.004, q + 0.04); }
+  return r; }
+function stelaMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 1.2, H = 3.2, D = 0.5, NX = 120, NY = 320, rows = [];
+  add(tagMesh(roundBoxGeo(W, H, D - 0.004, 0.02), 'glass'));
+  for (let i = 0; i <= NY; i++) { const y = H - 0.02 - (H - 0.04) * i / NY, row = []; for (let j = 0; j <= NX; j++) { const x = -W / 2 + 0.02 + (W - 0.04) * j / NX; row.push([x, y, D / 2 + stelaRel(x, y)]); } rows.push(row); }
+  add(mdvSheet(rows, COL.glass));
+  for (const s of [-1, 1]) for (let y = 0.3; y < 3.0; y += 0.22) for (const z of [-0.11, 0.11]) add(tagMesh(roundBoxGeo(0.024, 0.17, 0.17, 0.006).translate(s * (W / 2 + 0.009), y, z), 'glass'));
+  if (P.altar === 'yes') add(tagMesh(fdLathe([[0, 0], [0.45, 0], [0.46, 0.03], [0.46, 0.42], [0.44, 0.45], [0, 0.45]], 48).translate(0, 0, 1.0), 'foot'));
+  g.scale.setScalar(clamp(+P.size || 1, 0.05, 1.3)); return centreGroup(new THREE.Group().add(g)); }
+// ---- JADE MASK: a Maya jade mosaic funerary mask (about 24 cm): a face of small fitted jade tiles, white shell eyes
+// with dark pupils, a long nose, full lips and jade ear spools; on a small display stand or lying face up
+const JADE_ZONES = 'Zones colours: blue = the jade mosaic face and ear spools, yellow = the white shell eyes, red = the dark pupils, green = the stand.';
+const JADE_DEF = { pose: 'stand', size: 1 };
+const JADE_PRESETS = [['Jade mask on a stand', {}], ['Jade mask lying', { pose: 'flat' }]];
+const JADE_TABS = [{ id: 'shape', name: 'Mask', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['stand', 'On a display stand'], ['flat', 'Lying face up']] }, srow('size', 'Size', 0.5, 2, 0.01)] }];
+const jadeWords = P => `A Maya jade mosaic funerary mask like King Pakal's, about ${Math.round(25 * P.size)} cm tall: a face made of small fitted jade tiles, white shell eyes with dark pupils, a long nose, full lips and round jade ear spools, ${P.pose === 'flat' ? 'lying face up' : 'on a small display stand'}.`;
+function jadeFace(x, y) {
+  const a = 0.09, b = 0.125, cell = 0.016, jit = (i, j, k) => { const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
+  let d1 = 9, d2 = 9; const ci = Math.floor(x / cell), cj = Math.floor(y / cell);
+  for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const i = ci + di, j = cj + dj, dd = Math.hypot(x - (i + 0.2 + 0.6 * jit(i, j, 1)) * cell, y - (j + 0.2 + 0.6 * jit(i, j, 2)) * cell); if (dd < d1) { d2 = d1; d1 = dd; } else if (dd < d2) d2 = dd; }
+  let z = 0.05 * Math.pow(Math.max(0, 1 - (x / a) ** 2 - (y / b) ** 2), 0.45);
+  const ny = clamp((0.045 - y) / 0.075, 0, 1);
+  if (y < 0.05) z += (0.008 + 0.018 * ny) * sstep(0.012 + 0.012 * ny, 0.004 + 0.008 * ny, Math.abs(x)) * sstep(-0.04, -0.03, y);
+  for (const s of [-1, 1]) { z -= 0.005 * sstep(1.1, 0.85, Math.hypot((x - s * 0.036) / 0.022, (y - 0.022) / 0.011)); if (y > 0.03) z += 0.005 * Math.exp(-(((Math.hypot((x - s * 0.036) / 0.026, (y - 0.04) / 0.02) - 1) / 0.25) ** 2)); }
+  z += 0.006 * Math.exp(-((x / 0.03) ** 2) - (((y + 0.058) / 0.009) ** 2)) + 0.006 * Math.exp(-((x / 0.026) ** 2) - (((y + 0.078) / 0.009) ** 2)) - 0.003 * Math.exp(-((x / 0.028) ** 2) - (((y + 0.068) / 0.0025) ** 2));
+  return z - 0.0012 * sstep(0.0011, 0.0004, (d2 - d1) / 2); }
+function jadeMesh(P) {
+  const g = new THREE.Group(), m = new THREE.Group(), add = (o) => { m.add(o); return o; }, a = 0.09, b = 0.125, NU = 110, NV = 140, fr = [], bk = [];
+  for (let i = 0; i <= NV; i++) { const v = 1 - 2 * i / NV, rf = [], rb = []; for (let j = 0; j <= NU; j++) { const u = -1 + 2 * j / NU, x = a * u * Math.sqrt(1 - v * v / 2), y = b * v * Math.sqrt(1 - u * u / 2), z = jadeFace(x, y), t = 0.006 * Math.min(1, (1 - Math.max(Math.abs(u), Math.abs(v))) * 25);
+    rf.push([x, y, z]); rb.push([x, y, z - t]); } fr.push(rf); bk.push(rb.reverse()); }
+  add(mdvSheet(fr, COL.glass)); add(mdvSheet(bk, COL.glass));
+  for (const s of [-1, 1]) { const ez = jadeFace(s * 0.036, 0.022); add(tagMesh(new THREE.SphereGeometry(1, 20, 12).scale(0.02, 0.009, 0.004).translate(s * 0.036, 0.022, ez + 0.001), 'label'));
+    add(tagMesh(new THREE.SphereGeometry(1, 14, 10).scale(0.006, 0.006, 0.0035).translate(s * 0.036, 0.022, ez + 0.004), 'cap'));
+    add(tagMesh(new THREE.CylinderGeometry(0.018, 0.018, 0.008, 24).rotateX(Math.PI / 2).translate(s * 0.097, -0.005, 0.004), 'glass')); }
+  if (P.pose === 'flat') { m.rotation.x = -Math.PI / 2; g.add(m); }
+  else { const tilt = 0.26; m.rotation.x = -tilt; m.position.set(0, 0.03 + b * Math.cos(tilt) + 0.0005, 0); g.add(m); g.add(tagMesh(roundBoxGeo(0.16, 0.03, 0.1, 0.006), 'foot'));
+    g.add(chBar(mdvV(0, 0.02, 0.0), mdvV(0, 0.112, 0.052), 0.004, 0.004, 10, 'foot', false)); }   // up into the hollow behind the face
+  g.scale.setScalar(clamp(+P.size || 1, 0.5, 2)); return centreGroup(new THREE.Group().add(g)); }
+// ---- FEATHERED SERPENT HEAD: a Maya stone head of Kukulkan (about 2.5 m long): a blocky head with round eyes under
+// heavy brows, an open mouth with fangs, a forked tongue out onto the ground, a fan of feathers behind; a shape field
+function serpF(x, y, z) {
+  const ax = Math.abs(x);
+  let f = mdvRBox(x, y, z, 0, 0.88, -0.05, 0.55, 0.36, 0.7, 0.22);
+  f = sdMin(f, mdvRBox(x, y, z, 0, 0.74, 0.62, 0.45, 0.2, 0.55, 0.14), 0.12);
+  f = sdMin(f, sdEll(x, y, z, 0, 0.97, 1.0, 0.26, 0.14, 0.2), 0.08);
+  f = sdMin(f, mdvRBox(x, y, z, 0, 0.2, 0.45, 0.42, 0.2, 0.62, 0.12), 0.1);
+  f = sdMax(f, -mdvRBox(x, y, z, 0, 0.47, 0.72, 0.36, 0.1, 0.65, 0.05), 0.04);
+  let a = Math.min(sdCap(ax, y, z, [0.28, 0.6, 0.98], [0.28, 0.4, 1.0], 0.045), sdCap(ax, y, z, [0.3, 0.34, 0.95], [0.3, 0.5, 0.97], 0.04));
+  a = Math.min(a, sdCap(x, y, z, [0, 0.38, 0.5], [0, 0.4, 1.05], 0.075), sdCap(x, y, z, [0, 0.4, 1.05], [0, 0.07, 1.4], 0.075), sdCap(ax, y, z, [0, 0.07, 1.4], [0.12, 0.06, 1.62], 0.06));
+  f = sdMin(f, a, 0.03);
+  f = sdMax(f, -Math.min(sdEll(ax, y, z, 0.38, 1.08, 0.3, 0.17, 0.15, 0.16), sdEll(ax, y, z, 0.17, 0.92, 1.12, 0.05, 0.04, 0.08)), 0.03);
+  f = sdMin(f, sdEll(ax, y, z, 0.38, 1.07, 0.27, 0.12, 0.11, 0.12), 0.02);
+  f = sdMin(f, sdEll(ax, y, z, 0.38, 1.24, 0.28, 0.2, 0.06, 0.16), 0.05);
+  let r = mdvRBox(x, y, z, 0, 0.72, -0.72, 0.78, 0.66, 0.1, 0.1);
+  for (let k = 0; k < 9; k++) { const t = -1.75 + k * 3.5 / 8 + Math.PI / 2, ey = 0.72 + 0.9 * Math.sin(t); r = Math.min(r, sdCap(x, y, z, [0, 0.72, -0.72], [0.92 * Math.cos(t), ey, -0.74], 0.11)); }
+  f = sdMin(f, r, 0.08);
+  return Math.max(f, -y); }
+const SERP_ZONES = 'Zones colours: blue = the carved stone head.';
+const SERP_DEF = { size: 1 };
+const SERP_PRESETS = [['Feathered serpent head', {}], ['Feathered serpent head figurine', { size: 0.1 }]];
+const SERP_TABS = [{ id: 'shape', name: 'Head', rows: [srow('size', 'Size', 0.05, 1.3, 0.01)] }];
+const serpWords = P => { const l = 2.5 * P.size; return `A Maya feathered-serpent head of Kukulkan carved in stone, about ${l < 2 ? `${Math.round(l * 100)} cm` : `${Math.round(l * 10) / 10} m`} long: a big blocky head with round eyes under heavy brows, an open mouth with fangs, a forked tongue running out onto the ground and a fan of feathers behind it.`; };
+function serpMesh(P) { const g = new THREE.Group(); g.add(tagMesh(mdvSd('serpent', serpF, [-1.1, -0.04, -0.92], [1.1, 1.78, 1.78], 0.03), 'glass'));
+  g.scale.setScalar(clamp(+P.size || 1, 0.05, 1.3)); return centreGroup(new THREE.Group().add(g)); }
+/* ===== END MAYA 1 ===== */
 const PROPS = {
   bottle: { noun: 'bottle', DEF: B_DEF, PRESETS: mkPresets(B_DEF, B_PRESETS), TABS: B_TABS, mesh: bottleMesh, extent: bottleExtent,
     words: bottleWords, off: bottleOff, random: bottleRandom, note: (k, P) => k === 'fill' && P.top !== 'none' ? 'The bottle is closed, so the grey view cannot show the liquid. The level still goes into the prompt text and the zones picture.' : '',
@@ -32933,6 +33098,13 @@ const PROPS = {
   volcano: mkShape('volcano', VOLC_DEF, VOLC_PRESETS, VOLC_TABS, volcMesh, meshExtent(volcMesh), volcWords, () => false, VOLC_ZONES),
   kavabowl: mkShape('kava bowl', KAVA_DEF, KAVA_PRESETS, KAVA_TABS, kavaMesh, meshExtent(kavaMesh), kavaWords, () => false, KAVA_ZONES),
   glassfloat: mkShape('glass fishing float', GFLT_DEF, GFLT_PRESETS, GFLT_TABS, gfltMesh, meshExtent(gfltMesh), gfltWords, () => false, GFLT_ZONES),
+  // 12-01 night: MAYA & AZTEC
+  mayatemple: Object.assign(mkShape('Maya pyramid', MTEM_DEF, MTEM_PRESETS, MTEM_TABS, mtemMesh, meshExtent(mtemMesh), mtemWords, () => false, MTEM_ZONES), { view: [35, 22] }),
+  sunstone: mkShape('Aztec Sun Stone', SUNS_DEF, SUNS_PRESETS, SUNS_TABS, sunsMesh, meshExtent(sunsMesh), sunsWords, () => false, SUNS_ZONES),
+  olmechead: mkShape('Olmec head', OLMC_DEF, OLMC_PRESETS, OLMC_TABS, olmcMesh, meshExtent(olmcMesh), olmcWords, () => false, OLMC_ZONES),
+  stela: mkShape('Maya stela', STELA_DEF, STELA_PRESETS, STELA_TABS, stelaMesh, meshExtent(stelaMesh), stelaWords, () => false, STELA_ZONES),
+  jademask: mkShape('jade mask', JADE_DEF, JADE_PRESETS, JADE_TABS, jadeMesh, meshExtent(jadeMesh), jadeWords, () => false, JADE_ZONES),
+  serpenthead: mkShape('feathered serpent head', SERP_DEF, SERP_PRESETS, SERP_TABS, serpMesh, meshExtent(serpMesh), serpWords, () => false, SERP_ZONES),
 };
 for (const id of ['leaf', 'monstera', 'tropical']) PROPS[id].view = [30, 50];   // [azimuth, elevation]: leaves lie flat, look from higher up
 // SEARCH TAGS (11-27): other words people type for a prop; the library window searches them with the name and noun.
