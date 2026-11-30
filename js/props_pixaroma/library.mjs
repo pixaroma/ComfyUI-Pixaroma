@@ -6012,6 +6012,66 @@ function consoleMesh(P) {
       add(tagMesh(new THREE.BoxGeometry(0.005, 0.055, 0.004).translate(0, 0.022, 0).rotateZ(0.6 - x).translate(x, 1.3, -0.172), 'liquid')); } }
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= HALLOWEEN 2 (11-30) ======================= */
+// COFFIN (a six-sided wooden coffin 1.9 m long, widest at the shoulders: a lid with a raised panel and a cross, three bar
+// handles a side, satin lining and a pillow inside; closed, the lid slid aside, or standing up)
+const COF_ZONES = 'Zones colours: red = the coffin and the lid, yellow = the cross and the handles, purple = the satin lining and the pillow.';
+const COF_DEF = { lid: 'ajar' };
+const COF_PRESETS = [['Coffin, lid slid open', {}], ['Coffin, closed', { lid: 'closed' }], ['Coffin standing up', { lid: 'stand' }]];
+const COF_TABS = [{ id: 'shape', name: 'Coffin', rows: [{ k: 'lid', l: 'Lid', type: 'choice', opts: [['ajar', 'Slid open'], ['closed', 'Closed'], ['stand', 'Closed, standing up']] }] }];
+const coffinWords = P => `A six-sided wooden coffin, widest at the shoulders, with a cross on the lid and bar handles, ${P.lid === 'ajar' ? 'the lid slid open showing the satin lining and a pillow' : P.lid === 'stand' ? 'closed and standing upright' : 'closed'}, about 1.9 m long.`;
+const COF_OUT = [[0.95, -0.17], [0.95, 0.17], [0.5, 0.3], [-0.95, 0.18], [-0.95, -0.18], [0.5, -0.3]];
+const cofInset = (d) => COF_OUT.map(([x, z]) => [x - Math.sign(x) * d * (Math.abs(x) > 0.9 ? 1 : 0), z - Math.sign(z) * d]);
+function coffinMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), H = 0.42, open = P.lid === 'ajar';
+  add(grimEx(COF_OUT, H, H - 0.02, 0.01, 'cap', [cofInset(0.03).reverse()]));
+  add(grimEx(cofInset(0.03), 0.05, 0.03, 0.005, 'cap'));
+  if (open) { add(grimEx(cofInset(0.035), 0.065, 0.006, 0.004, 'liquid')); add(tagMesh(new THREE.SphereGeometry(1, 24, 12).scale(0.13, 0.05, 0.17).translate(0.72, 0.1, 0), 'liquid')); }
+  const lid = new THREE.Group(), la = m => { lid.add(m); return m; };
+  la(grimEx(cofInset(-0.015), H + 0.05, 0.03, 0.01, 'cap')); la(grimEx(cofInset(0.06), H + 0.065, 0.006, 0.006, 'cap'));
+  la(sfBox(0.42, 0.016, 0.05, 0.42, H + 0.065, 0, 'label', 0.004)); la(sfBox(0.05, 0.016, 0.26, 0.52, H + 0.065, 0, 'label', 0.004));
+  if (open) { lid.children.forEach(m => m.geometry.translate(0.95, 0, 0)); lid.position.x = -0.95; lid.rotation.y = 0.32; }
+  g.add(lid);
+  for (const s of [-1, 1]) for (const x of [-0.55, -0.05, 0.4]) { const z = s * (x > 0.5 ? 0.3 : 0.18 + (x + 0.95) * 0.12 / 1.45) ;
+    add(gaTube([V(x - 0.08, 0.24, z), V(x - 0.07, 0.22, z + s * 0.035), V(x + 0.07, 0.22, z + s * 0.035), V(x + 0.08, 0.24, z)], () => 0.009, 8, COL.label, 20)); }
+  if (P.lid === 'stand') g.rotation.z = Math.PI / 2;
+  return centreGroup(new THREE.Group().add(g));
+}
+// SPIDER WEB (an orb web strung in a forked dead branch standing in a wooden slice: 14 spokes, a spiral of 11 sagging
+// rings, a silk bridge line between the branch tips, a dense hub with the spider sitting on it), about 90 cm tall
+const WEB_ZONES = 'Zones colours: yellow = the silk, green = the branch and its base, and the spider in its own colours (black body, red feet, purple eyes).';
+const WEB_DEF = { spider: 'yes', size: 1 };
+const WEB_PRESETS = [['Spider web with a spider', {}], ['Spider web', { spider: 'no' }], ['Small spider web', { size: 0.45 }]];
+const WEB_TABS = [{ id: 'shape', name: 'Web', rows: [{ k: 'spider', l: 'Spider', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, srow('size', 'Size', 0.2, 2, 0.01, { nice: [0.4, 1.3] })] }];
+const spiderWebWords = P => `A spider web strung in a forked dead branch standing in a wooden slice${P.spider === 'yes' ? ', a black spider sitting in the middle of the web' : ''}, about ${Math.round(0.95 * P.size * 100)} cm tall, a Halloween decoration.`;
+function spiderWebMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), F = V(0, 0.27, 0), Lt = V(-0.33, 0.88, 0), Rt = V(0.31, 0.92, 0), C = V(-0.005, 0.62, 0);
+  add(tagMesh(new THREE.CylinderGeometry(0.16, 0.17, 0.04, 32).translate(0, 0.02, 0), 'foot'));
+  add(gaTube([V(0, 0.03, 0), V(0.01, 0.15, 0), F], t => 0.03 - 0.008 * t, 10, COL.foot, 16));
+  add(gaTube([F, V(-0.14, 0.52, 0.01), Lt], t => 0.022 - 0.014 * t, 10, COL.foot, 24)); add(gaTube([F, V(0.13, 0.55, -0.01), Rt], t => 0.022 - 0.014 * t, 10, COL.foot, 24));
+  add(gaTube([V(-0.2, 0.67, 0), V(-0.29, 0.72, 0.01), V(-0.36, 0.73, 0)], t => 0.008 - 0.005 * t, 8, COL.foot, 10));
+  // where a spoke from the centre meets the frame (the two branches and the bridge line)
+  const hit = a => { const d = V(Math.cos(a), Math.sin(a), 0); let best = null;
+    for (const [p, q] of [[F, Lt], [F, Rt], [Lt, Rt]]) { const e = q.clone().sub(p), w = p.clone().sub(C), den = d.x * e.y - d.y * e.x; if (Math.abs(den) < 1e-9) continue;
+      const t = (w.x * e.y - w.y * e.x) / den, u = (w.x * d.y - w.y * d.x) / den; if (t > 0 && u >= 0 && u <= 1 && (!best || t < best)) best = t; }
+    return C.clone().addScaledVector(d, best || 0.2); };
+  const silk = [], thread = (p, q, r = 0.0014) => silk.push(new THREE.TubeGeometry(new THREE.LineCurve3(p, q), 1, r, 4, false)), K = 14, A = Array.from({ length: K }, (_, k) => hit(2 * Math.PI * k / K + 0.1));
+  thread(Lt, Rt, 0.0017); A.forEach(a => thread(C, a));
+  for (let j = 0; j < 11; j++) { const f = 0.14 + 0.8 * j / 10, ring = A.map(a => C.clone().lerp(a, f));
+    for (let k = 0; k < K; k++) { const p = ring[k], q = ring[(k + 1) % K], m = p.clone().add(q).multiplyScalar(0.5).lerp(C, 0.05); thread(p, m); thread(m, q); } }
+  silk.push(new THREE.CylinderGeometry(0.03, 0.03, 0.003, 24).rotateX(Math.PI / 2).translate(C.x, C.y, 0));
+  add(tagMesh(pirMerge(silk), 'label'));
+  if (P.spider === 'yes') { const G = spiderGeo('spider'), sp = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+    sp.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.feet.clone(), 'cap')); for (const pts of G.legs) sp.add(gaTube(pts, t => G.r0 * (1 - 0.55 * t), 8, COL.cap, 40));
+    const bb = new THREE.Box3().setFromObject(sp, true), s = 0.13 / Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z);
+    // its back toward us (its up turned to +z), its BODY on the small hub, the legs reaching into the web (an 8.5 cm
+    // spider standing on a hub as wide as its legs was a dot on a disc, 11-30 look)
+    sp.scale.setScalar(s); sp.rotation.set(Math.PI / 2, 0, 0); const w = new THREE.Group().add(sp); w.updateMatrixWorld(true);
+    const b2 = new THREE.Box3().setFromObject(w, true), bb3 = new THREE.Box3().setFromObject(b, true);
+    w.position.set(C.x - (b2.min.x + b2.max.x) / 2, C.y - (b2.min.y + b2.max.y) / 2, 0.0015 - bb3.min.z); g.add(w); }
+  g.scale.setScalar(clamp(+P.size || 1, 0.2, 2));
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ===== END FANTASY + SCI-FI 2 ===== */
 /* ======================= FOOD + CHESS 2 (11-29 night) ======================= */
 // A SLICE OF CAKE: one eighth of the 20 cm layer cake (45 degrees, the same 3 cm sponge layers, 8 mm cream, 5 mm frosting)
@@ -31704,6 +31764,8 @@ const PROPS = {
   bouquet: Object.assign(mkShape('bridal bouquet', BQT_DEF, BQT_PRESETS, BQT_TABS, bouquetMesh, meshExtent(bouquetMesh), bouquetWords, () => false, BQT_ZONES), { view: [-60, 30] }),
   robotarm: Object.assign(mkShape('robot arm', RARM_DEF, RARM_PRESETS, RARM_TABS, robotArmMesh, meshExtent(robotArmMesh), robotArmWords, () => false, RARM_ZONES), { view: [-35, 15] }),
   controlconsole: Object.assign(mkShape('control console', CPN_DEF, CPN_PRESETS, CPN_TABS, consoleMesh, meshExtent(consoleMesh), consoleWords, () => false, CPN_ZONES), { view: [20, 25] }),
+  coffin: Object.assign(mkShape('coffin', COF_DEF, COF_PRESETS, COF_TABS, coffinMesh, meshExtent(coffinMesh), coffinWords, () => false, COF_ZONES), { view: [35, 35] }),
+  spiderweb: Object.assign(mkShape('spider web', WEB_DEF, WEB_PRESETS, WEB_TABS, spiderWebMesh, meshExtent(spiderWebMesh), spiderWebWords, () => false, WEB_ZONES), { view: [15, 8] }),
   dagger: Object.assign(mkShape('dagger', DAG_DEF, DAG_PRESETS, DAG_TABS, daggerMesh, meshExtent(daggerMesh), daggerWords, () => false, DAG_ZONES), { view: [25, 35] }),
   cakeslice: mkShape('slice of cake', CKSL_DEF, CKSL_PRESETS, CKSL_TABS, cakeSliceMesh, meshExtent(cakeSliceMesh), cakeSliceWords, cakeSliceOff, CKSL_ZONES),
   pizzaslice: Object.assign(mkShape('pizza slice', PZSL_DEF, PZSL_PRESETS, PZSL_TABS, pizzaSliceMesh, meshExtent(pizzaSliceMesh), pizzaSliceWords, () => false, PZSL_ZONES), { view: [20, 40] }),
@@ -32073,6 +32135,8 @@ TAGS.flutes = 'champagne flute flutes champagne glass glasses toast cheers celeb
 TAGS.bouquet = 'bouquet bridal bouquet flowers roses posy wedding bride ribbon';
 TAGS.robotarm = 'robot arm industrial robot robotic arm factory automation manipulator gripper welding robot six axis machine';
 TAGS.controlconsole = 'control panel control console control desk buttons switches gauges emergency stop dashboard factory control room machine';
+TAGS.coffin = 'coffin casket vampire dracula funeral halloween spooky gothic horror grave';
+TAGS.spiderweb = 'spider web cobweb web spider halloween spooky decoration creepy branch';
 TAGS.runestone = 'rune runes rune stone runestone standing stone menhir monolith megalith waystone waymarker viking norse celtic druid stone circle carved stone ancient fantasy';
 TAGS.cakeslice = 'slice of cake cake slice piece of cake layer cake slice birthday cake slice drip cake chocolate cake cheesecake cheese cake dessert plate fork';
 TAGS.pizzaslice = 'pizza slice slice of pizza new york slice ny slice pepperoni pizza margherita cheese pizza fast food bite';
@@ -32242,10 +32306,10 @@ const CATS = [
     ['balloons', 'Balloons', 'live'], ['partyhat', 'Party hat', 'live'], ['bunting', 'Bunting', 'live'], ['present', 'Present', 'live'], ['confetti', 'Confetti cannon', 'live'], ['pinata', 'Star pinata', 'live'], ['discoball', 'Disco ball', 'live'], ['partypopper', 'Party popper', 'live']] },
   { id: 'piano', grp: 'story', name: 'Piano & strings', note: 'Upright and grand piano with 88 true keys, piano bench, violin / viola / cello with a bow, harp, music stand, metronome, banjo.', props: [
     ['piano', 'Piano', 'live'], ['pianobench', 'Piano bench', 'live'], ['violin', 'Violin', 'live'], ['harp', 'Harp', 'live'], ['musicstand', 'Music stand', 'live'], ['metronome', 'Metronome', 'live'], ['banjo', 'Banjo', 'live']] },
-  { id: 'holiday', grp: 'story', name: 'Holidays', note: 'Christmas (tree, snowman, wreath, candy cane, baubles, gingerbread house, stocking, nutcracker, Santa hat), Halloween (pumpkin, skull, witch hat, gravestone, sheet ghost, bat) and Easter (basket, chocolate bunny, egg dyeing set) at real sizes.', props: [
+  { id: 'holiday', grp: 'story', name: 'Holidays', note: 'Christmas (tree, snowman, wreath, candy cane, baubles, gingerbread house, stocking, nutcracker, Santa hat), Halloween (pumpkin, skull, witch hat, gravestone, sheet ghost, bat, coffin, spider web) and Easter (basket, chocolate bunny, egg dyeing set) at real sizes.', props: [
     ['xmastree', 'Christmas tree', 'live'], ['snowman', 'Snowman', 'live'], ['pumpkin', 'Pumpkin', 'live'], ['skull', 'Skull', 'live'], ['wreath', 'Wreath', 'live'], ['easter', 'Easter basket', 'live'], ['candycane', 'Candy cane', 'live'], ['baubles', 'Baubles', 'live'], ['gingerbread', 'Gingerbread house', 'live'],
     ['stocking', 'Christmas stocking', 'live'], ['nutcracker', 'Nutcracker', 'live'], ['santahat', 'Santa hat', 'live'],
-    ['witchhat', 'Witch hat', 'live'], ['gravestone', 'Gravestone', 'live'], ['ghost', 'Sheet ghost', 'live'], ['nightbat', 'Bat', 'live'],
+    ['witchhat', 'Witch hat', 'live'], ['gravestone', 'Gravestone', 'live'], ['ghost', 'Sheet ghost', 'live'], ['nightbat', 'Bat', 'live'], ['coffin', 'Coffin', 'live'], ['spiderweb', 'Spider web', 'live'],
     ['chocobunny', 'Chocolate bunny', 'live'], ['eggdye', 'Egg dyeing set', 'live']] },
   { id: 'boats', grp: 'story', name: 'Boats & nautical', note: 'Rowing boat, canoe and kayak on trestles, sailing dinghy, submarine, life ring, anchor, ship wheel, a lighthouse, a brass diving helmet, a brass ship bell and a mooring bollard at real sizes.', props: [
     ['boat', 'Boat', 'live'], ['sailboat', 'Sailing dinghy', 'live'], ['submarine', 'Submarine', 'live'], ['lifering', 'Life ring', 'live'], ['anchor', 'Anchor', 'live'], ['shipwheel', 'Ship wheel', 'live'], ['lighthouse', 'Lighthouse', 'live'], ['divinghelmet', 'Diving helmet', 'live'], ['shipbell', 'Ship bell', 'live'], ['mooringbollard', 'Mooring bollard', 'live']] },
