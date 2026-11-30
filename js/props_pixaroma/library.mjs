@@ -5310,15 +5310,26 @@ function ltSdPoly(x, y, poly) { let d = Infinity, s = 1;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [ax, ay] = poly[i], [bx, by] = poly[j], ex = bx - ax, ey = by - ay, wx = x - ax, wy = y - ay, t = clamp((wx * ex + wy * ey) / (ex * ex + ey * ey || 1e-12), 0, 1), dx = wx - ex * t, dy = wy - ey * t;
     d = Math.min(d, dx * dx + dy * dy); const c1 = y >= ay, c2 = y < by, c3 = ex * wy > ey * wx; if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) s = -s; }
   return s * Math.sqrt(d); }
-function ltSdStrokes(x, y, strokes) { let d = Infinity;
-  for (const s of strokes) for (let i = 0; i + 1 < s.length; i++) { const [ax, ay] = s[i], [bx, by] = s[i + 1], ex = bx - ax, ey = by - ay, t = clamp(((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1e-12), 0, 1); d = Math.min(d, Math.hypot(x - ax - ex * t, y - ay - ey * t)); }
+// k > 0 joins SEPARATE strokes with a small fillet (a smooth min between strokes, never between the segments of one
+// stroke, which would dent every bend): a balloon letter's bar met its bowls in a sharp crease that meshed rough
+function ltSdStrokes(x, y, strokes, k = 0) { let d = Infinity;
+  for (const s of strokes) { let ds = Infinity;
+    for (let i = 0; i + 1 < s.length; i++) { const [ax, ay] = s[i], [bx, by] = s[i + 1], ex = bx - ax, ey = by - ay, t = clamp(((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1e-12), 0, 1); ds = Math.min(ds, Math.hypot(x - ax - ex * t, y - ay - ey * t)); }
+    const h = k > 0 ? Math.max(k - Math.abs(d - ds), 0) / k : 0; d = Math.min(d, ds) - h * h * k / 4; }
   return d; }
+// THE distance of a glyph: letterMesh and wwWord share its cache key. k 0.06 made B and A lumpy (strokes that overlap
+// along the stem fattened by k/4 and the counters shrank): 0.02 only rounds the crease
+const ltGlyphD = st => (x, y) => ltSdStrokes(x, y, st, 0.02);
 const ltSdRR = (x, y, cx, cy, hx, hy, r) => { const qx = Math.abs(x - cx) - (hx - r), qy = Math.abs(y - cy) - (hy - r); return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r; };
-// a 2D distance sampled once on a grid (the 3D field asks it for every z), read back bilinearly
+// a 2D distance sampled once on a grid (the 3D field asks it for every z), read back BICUBIC (Catmull-Rom): sdNets
+// takes the surface normals from this field's slope, and a bilinear read has a slope that jumps at every grid cell =
+// a pixel pattern in the shading (the user, 11-30: "some look pixelated, like the heart")
 function ltGrid(fn, x0, y0, x1, y1, hs) { const nx = Math.ceil((x1 - x0) / hs) + 1, ny = Math.ceil((y1 - y0) / hs) + 1, a = new Float32Array(nx * ny);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) a[j * nx + i] = fn(x0 + i * hs, y0 + j * hs);
-  return (x, y) => { const fx = clamp((x - x0) / hs, 0, nx - 1.001), fy = clamp((y - y0) / hs, 0, ny - 1.001), i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, k = j * nx + i;
-    return (a[k] * (1 - u) + a[k + 1] * u) * (1 - v) + (a[k + nx] * (1 - u) + a[k + nx + 1] * u) * v; }; }
+  const row = (j, i, w0, w1, w2, w3) => { const r = clamp(j, 0, ny - 1) * nx; return w0 * a[r + Math.max(i - 1, 0)] + w1 * a[r + i] + w2 * a[r + Math.min(i + 1, nx - 1)] + w3 * a[r + Math.min(i + 2, nx - 1)]; };
+  return (x, y) => { const fx = clamp((x - x0) / hs, 0, nx - 1.001), fy = clamp((y - y0) / hs, 0, ny - 1.001), i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j;
+    const u2 = u * u, u3 = u2 * u, v2 = v * v, v3 = v2 * v, a0 = (-u3 + 2 * u2 - u) / 2, a1 = (3 * u3 - 5 * u2 + 2) / 2, a2 = (-3 * u3 + 4 * u2 + u) / 2, a3 = (u3 - u2) / 2;
+    return (-v3 + 2 * v2 - v) / 2 * row(j - 1, i, a0, a1, a2, a3) + (3 * v3 - 5 * v2 + 2) / 2 * row(j, i, a0, a1, a2, a3) + (-3 * v3 + 4 * v2 + v) / 2 * row(j + 1, i, a0, a1, a2, a3) + (v3 - v2) / 2 * row(j + 2, i, a0, a1, a2, a3); }; }
 const LT_GEO = {};
 // d2: the 2D distance (strokes: unsigned to the skeleton; shapes: signed), box [x0, y0, x1, y1]; block = widened by w and
 // extruded T deep with edges rounded rr; balloon = tubes of radius w round the skeleton
@@ -5337,14 +5348,18 @@ const letterWords = P => `A 3D ${/[0-9]/.test(P.ch) ? 'number' : /[A-Z]/.test(P.
 function letterMesh(P) {
   const ch = LT_GLYPHS[String(P.ch)] ? String(P.ch) : 'A', st = P.style === 'balloon' ? 'balloon' : 'block', s = LT_GLYPHS[ch], xs = s.flat().map(p => p[0]), ys = s.flat().map(p => p[1]);
   const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], w = st === 'balloon' ? 0.11 : 0.1;
-  const geo = ltSolid(`L${ch}${st}`, (x, y) => ltSdStrokes(x, y, s), box, st, w).clone(), h = clamp(+P.h || 0.3, 0.05, 2);
+  const geo = ltSolid(`L${ch}${st}`, ltGlyphD(s), box, st, w).clone(), h = clamp(+P.h || 0.3, 0.05, 2);
   geo.scale(h / (1 + 2 * w), h / (1 + 2 * w), h / (1 + 2 * w));
   const m = tagMesh(geo, 'cap'); m.userData.noSoft = true;
   return centreGroup(new THREE.Group().add(m));
 }
 const ICN_SHAPES = {
   star: (() => { const p = []; for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 0.2 : 0.5; p.push([r * Math.cos(a), r * Math.sin(a)]); } return (x, y) => ltSdPoly(x, y, p); })(),
-  heart: (() => { const p = []; for (let k = 0; k < 72; k++) { const t = 2 * Math.PI * k / 72; p.push([16 * Math.sin(t) ** 3 / 34, (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 34 + 0.05]); } return (x, y) => ltSdPoly(x, y, p); })(),
+  // the exact heart of two round lobes and a clean V cleft (iq), scaled into the unit box (the parametric heart's
+  // cusp is a needle-thin notch that came out as a step at the top)
+  heart: (x, y) => { const s = 0.82, px = Math.abs(x) / s, py = (y + 0.45) / s, d2 = (ax, ay) => ax * ax + ay * ay;
+    if (px + py > 1) return (Math.sqrt(d2(px - 0.25, py - 0.75)) - Math.SQRT2 / 4) * s;
+    const m = 0.5 * Math.max(px + py, 0); return Math.sqrt(Math.min(d2(px, py - 1), d2(px - m, py - m))) * Math.sign(px - py) * s; },
   arrow: (x, y) => ltSdPoly(x, y, [[-0.5, -0.12], [0.08, -0.12], [0.08, -0.3], [0.5, 0], [0.08, 0.3], [0.08, 0.12], [-0.5, 0.12]]),
   check: (x, y) => ltSdStrokes(x, y, [[[-0.38, 0.02], [-0.12, -0.26], [0.4, 0.32]]]) - 0.1,
   play: (x, y) => Math.max(ltSdRR(x, y, 0, 0, 0.5, 0.36, 0.12), -ltSdPoly(x, y, [[-0.1, -0.17], [-0.1, 0.17], [0.19, 0]])),
@@ -5580,7 +5595,7 @@ const WTD_TABS = [{ id: 'shape', name: 'Poster', rows: [{ k: 'mount', l: 'Poster
 const wantedWords = P => `A Wild West WANTED poster with a framed portrait and REWARD 500 printed on old paper, ${P.mount === 'flat' ? 'lying flat on the table' : 'nailed to a wooden notice board of planks on two posts'}.`;
 function wwWord(str, hL, yc, zf) { const geos = [], adv = [...str].map(ch => { const p = LT_GLYPHS[ch].flat(), xs = p.map(q => q[0]); return [Math.min(...xs), Math.max(...xs)]; }), tot = adv.reduce((t, [a, b]) => t + b - a + 0.28, -0.08), s = hL / 1.2;
   let cur = -tot / 2; [...str].forEach((ch, i) => { const st = LT_GLYPHS[ch], [x0, x1] = adv[i], b = [x0, Math.min(...st.flat().map(q => q[1])), x1, Math.max(...st.flat().map(q => q[1]))];
-    geos.push(ltSolid(`L${ch}block`, (x, y) => ltSdStrokes(x, y, st), b, 'block', 0.1).clone().translate(cur - x0 + 0.1, -0.5, 0).scale(s, s, s * 0.12).translate(0, yc, zf)); cur += x1 - x0 + 0.28; });
+    geos.push(ltSolid(`L${ch}block`, ltGlyphD(st), b, 'block', 0.1).clone().translate(cur - x0 + 0.1, -0.5, 0).scale(s, s, s * 0.12).translate(0, yc, zf)); cur += x1 - x0 + 0.28; });
   return pirMerge(geos); }
 function wantedMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, pg = new THREE.Group(), pa = m => { pg.add(m); return m; }, zf = 0.0016;
@@ -5675,7 +5690,7 @@ const SCRB_PRESETS = [['Scarab on an oval base', {}], ['Scarab amulet', { L: 0.0
 const SCRB_TABS = [{ id: 'shape', name: 'Scarab', rows: [{ k: 'sun', l: 'Sun disc', type: 'choice', opts: [['no', 'No'], ['yes', 'Pushing the sun']] }, srow('L', 'Length (m)', 0.02, 1, 0.01, { nice: [0.04, 0.3] })] }];
 const scarabWords = P => `An ancient Egyptian scarab beetle carved in stone on an oval base${P.sun === 'yes' ? ', pushing a round sun disc in front of it' : ''}, about ${Math.round(P.L * 100)} cm long.`;
 function scarabMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), dome = (rx, ry, rz, x, y, z, zone) => add(tagMesh(new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(rx, ry, rz).translate(x, y, z), zone));
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), dome = (rx, ry, rz, x, y, z, zone) => add(tagMesh(new THREE.SphereGeometry(1, 64, 28, 0, Math.PI * 2, 0, Math.PI / 2).scale(rx, ry, rz).translate(x, y, z), zone));   // 64 x 28: 32 x 16 showed facets (the user)
   add(tagMesh(new THREE.CylinderGeometry(1, 1, 0.08, 48).scale(0.42, 1, 0.55).translate(0, 0.04, 0), 'foot'));
   // ONE low dome for both wing cases with a seam down the middle (two domes read as two eggs, 11-30 look), the wide
   // shield in front of it, the flat head, short legs tucked against the body
@@ -5683,7 +5698,7 @@ function scarabMesh(P) {
   add(gaTube(Array.from({ length: 9 }, (_, i) => { const z = -0.42 + 0.56 * i / 8, u = (z + 0.13) / 0.3; return V(0, 0.08 + 0.17 * Math.sqrt(Math.max(0, 1 - u * u)) - 0.002, z); }), () => 0.007, 8, COL.label, 40));
   dome(0.29, 0.14, 0.15, 0, 0.08, 0.16, 'label'); dome(0.18, 0.07, 0.11, 0, 0.08, 0.32, 'label');
   for (const s of [-1, 1]) for (const [a, b, c] of [[[0.25, 0.12, -0.2], [0.34, 0.1, -0.28], [0.35, 0.082, -0.36]], [[0.27, 0.11, 0.04], [0.36, 0.1, 0.02], [0.38, 0.082, -0.05]], [[0.2, 0.11, 0.22], [0.3, 0.1, 0.3], [0.29, 0.082, 0.4]]])
-    add(gaTube([V(s * a[0], a[1], a[2]), V(s * b[0], b[1], b[2]), V(s * c[0], c[1], c[2])], () => 0.022, 8, COL.glass, 16));
+    add(gaTube([V(s * a[0], a[1], a[2]), V(s * b[0], b[1], b[2]), V(s * c[0], c[1], c[2])], () => 0.022, 14, COL.glass, 28));
   if (P.sun === 'yes') add(tagMesh(new THREE.CylinderGeometry(0.17, 0.17, 0.045, 40).rotateX(Math.PI / 2).translate(0, 0.08 + 0.17, 0.5), 'liquid'));
   g.scale.setScalar(clamp(+P.L || 0.12, 0.02, 1));
   return centreGroup(new THREE.Group().add(g));
@@ -5919,11 +5934,15 @@ const CHF_PRESETS = [['Two champagne flutes', {}], ['A champagne flute', { count
 const CHF_TABS = [{ id: 'shape', name: 'Flutes', rows: [srow('count', 'Glasses', 1, 4, 1, { int: true }), { k: 'fill', l: 'Champagne', type: 'choice', opts: [['full', 'Full'], ['empty', 'Empty']] }] }];
 const fluteWords = P => `${+P.count === 1 ? 'A tall champagne flute' : `${P.count} tall champagne flutes`} ${P.fill === 'empty' ? '(empty)' : 'full of sparkling champagne'}, about 23 cm tall.`;
 function fluteMesh(P) {
-  const g = new THREE.Group(), n = clamp(Math.round(+P.count || 2), 1, 4);
-  const prof = [[0, 0], [0.035, 0], [0.036, 0.003], [0.008, 0.008], [0.0035, 0.015], [0.0035, 0.095], [0.008, 0.105], [0.02, 0.13], [0.026, 0.18], [0.027, 0.23], [0.0255, 0.23], [0.0245, 0.18], [0.0185, 0.132], [0.006, 0.108], [0, 0.106]];
+  // the bowl is a smooth curve sampled finely (four straight pieces showed as creases, the user: "the glasses look
+  // pixelated"), 64 sides round
+  const g = new THREE.Group(), n = clamp(Math.round(+P.count || 2), 1, 4), ro = y => 0.0035 + 0.0235 * Math.sin(Math.PI / 2 * Math.min(1, (y - 0.1) / 0.11)) ** 0.75, N = 28;
+  const outer = Array.from({ length: N + 1 }, (_, i) => { const y = 0.1 + 0.13 * i / N; return [ro(y), y]; }), inner = outer.slice(1).reverse().map(([r, y]) => [Math.max(0.0005, r - 0.0012), y]);
+  const prof = [[0, 0], [0.035, 0], [0.036, 0.002], [0.034, 0.0035], [0.02, 0.005], [0.008, 0.008], [0.005, 0.012], [0.0035, 0.018], [0.0035, 0.096], ...outer, ...inner.slice(0, -1), [0, inner[inner.length - 2][1] - 0.001]];
+  const liq = [[0, inner[inner.length - 2][1] - 0.0005], ...inner.slice(0, -1).reverse().filter(([, y]) => y <= 0.2).map(([r, y]) => [r - 0.0003, y]), [0, 0.2]];
   for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 0.075;
-    g.add(tagMesh(fdLathe(prof, 40).translate(x, 0, 0), 'glass'));
-    if (P.fill !== 'empty') g.add(tagMesh(fdLathe([[0, 0.1065], [0.006, 0.1085], [0.0183, 0.1325], [0.0243, 0.18], [0.0247, 0.2], [0, 0.2]], 40).translate(x, 0, 0), 'liquid')); }
+    g.add(tagMesh(fdLathe(prof, 64).translate(x, 0, 0), 'glass'));
+    if (P.fill !== 'empty') g.add(tagMesh(fdLathe(liq, 64).translate(x, 0, 0), 'liquid')); }
   return centreGroup(new THREE.Group().add(g));
 }
 // BRIDAL BOUQUET (a round dome of roses on bundled stems wrapped in ribbon with a bow, lying on its side on the table)
