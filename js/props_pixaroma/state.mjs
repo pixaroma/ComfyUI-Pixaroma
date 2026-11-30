@@ -15,7 +15,7 @@ export const PROP_KEY = "pixPropsState";
 // Bump when the picture for the SAME state changes: always for the engine (lights, shadow, camera fit, passes), and for
 // library shape changes made BETWEEN releases (the pack version in the key covers them only at a release; until then a
 // running ComfyUI keeps a cached Run of the same file names and shows the old picture).
-export const ENGINE_VERSION = 19;   // 2 (11-27): the scene unit is capped by its real size (small props' depth + shadow)
+export const ENGINE_VERSION = 20;   // 2 (11-27): the scene unit is capped by its real size (small props' depth + shadow)
 // 3 (11-28): zones by prop (one colour per prop) for scenes of several props
 // 4 (11-28): library shape fixes (banana, skates, gloves, dice cup, the parts that drew dark inside out)
 // 5 (11-29): the 11-29 shape changes to existing props (the chess knight's smooth outline, the day's fixes)
@@ -35,6 +35,7 @@ export const ENGINE_VERSION = 19;   // 2 (11-27): the scene unit is capped by it
 //     stop sleepers, tree fruit / coconuts; a Christmas tree with no ornaments no longer says it has them)
 // 18 (11-30): a standing crystal point with a broken base rests on its fracture (it stood on one sharp corner)
 // 19 (11-30): review fixes to the words: no fruit on spruce / willow, ornaments only when drawn, cherry fruit, shell chair wires
+// 20 (11-30): lying crystal points rest flat on a face of their hull (they balanced on one corner)
 
 export const SIZE_MIN = 256, SIZE_MAX = 2048, SIZE_STEP = 8;
 export const MAX_OBJECTS = 8;

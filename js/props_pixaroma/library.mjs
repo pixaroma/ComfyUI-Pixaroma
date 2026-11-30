@@ -2141,10 +2141,41 @@ function crystalParts(P, rand, double) {
   }
   return { F, RB };
 }
+// (11-30) a LYING crystal rests on a face of its hull: the fixed quarter turn left a tapered or uneven point balanced on
+// one corner (its centre up to 46 % of its width outside what touched the floor). Of the hull faces within 40 degrees
+// of straight down whose footprint holds the centre, the one nearest to down is turned to face the floor.
+function crRestOnFace(g) {
+  g.updateMatrixWorld(true); const pts = [], v = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(); let cx = 0, cy = 0, cz = 0, sw = 0;
+  g.children.forEach(o => { const p = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : p.count, ix = j => I ? I.getX(j) : j;
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (!pts.some(q => q.distanceToSquared(v) < 1e-12)) pts.push(v.clone()); }
+    for (let i = 0; i + 2 < n; i += 3) { A.fromBufferAttribute(p, ix(i)).applyMatrix4(o.matrixWorld); B.fromBufferAttribute(p, ix(i + 1)).applyMatrix4(o.matrixWorld); C.fromBufferAttribute(p, ix(i + 2)).applyMatrix4(o.matrixWorld);
+      const w = new THREE.Vector3().subVectors(B, A).cross(new THREE.Vector3().subVectors(C, A)).length(); cx += w * (A.x + B.x + C.x); cy += w * (A.y + B.y + C.y); cz += w * (A.z + B.z + C.z); sw += 3 * w; } });
+  if (!sw) return;
+  const ctr = new THREE.Vector3(cx / sw, cy / sw, cz / sw), down = new THREE.Vector3(0, -1, 0); let best = null, bestDot = Math.cos(40 * Math.PI / 180);
+  for (let a = 0; a < pts.length; a++) for (let b = a + 1; b < pts.length; b++) for (let c = b + 1; c < pts.length; c++) {
+    const nrm = new THREE.Vector3().subVectors(pts[b], pts[a]).cross(new THREE.Vector3().subVectors(pts[c], pts[a])); if (nrm.lengthSq() < 1e-14) continue; nrm.normalize();
+    let side = 0, ok = true; const d0 = nrm.dot(pts[a]);
+    for (const q of pts) { const s = nrm.dot(q) - d0; if (Math.abs(s) < 1e-7) continue; const sg = Math.sign(s); if (!side) side = sg; else if (sg !== side) { ok = false; break; } }
+    if (!ok || !side) continue; if (side > 0) nrm.negate();
+    const dot = nrm.dot(down); if (dot <= bestDot) continue;
+    // the centre must fall inside this face (else the crystal would roll on to the next one)
+    const d = nrm.dot(pts[a]), on = pts.filter(q => Math.abs(nrm.dot(q) - d) < 1e-7), u = new THREE.Vector3(), w2 = new THREE.Vector3();
+    u.subVectors(on[1], on[0]).normalize(); w2.crossVectors(nrm, u);
+    const P2 = on.map(q => [q.dot(u), q.dot(w2)]), c2 = [ctr.dot(u), ctr.dot(w2)];
+    P2.sort((p, q) => p[0] - q[0] || p[1] - q[1]); const cr = (o, p, q) => (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]), lo = [], up = [];
+    for (const p of P2) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for (const p of [...P2].reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+    const H = lo.slice(0, -1).concat(up.slice(0, -1)); if (H.length < 3) continue;
+    let sgn = 0, inside = true; for (let i = 0; i < H.length && inside; i++) { const k = Math.sign(cr(H[i], H[(i + 1) % H.length], c2)); if (!k) continue; if (!sgn) sgn = k; else if (k !== sgn) inside = false; }
+    if (!inside) continue; best = nrm.clone(); bestDot = dot;
+  }
+  if (!best) return; const q = new THREE.Quaternion().setFromUnitVectors(best, down);
+  g.children.forEach(o => { o.quaternion.premultiply(q); o.position.applyQuaternion(q); });
+}
 function crystalMesh(P, double = false) {
   const { F, RB } = crystalParts(P, rng(P.seed), double), g = new THREE.Group();
   g.add(tagMesh(facetGeo(F), 'glass')); if (RB.length) g.add(tagMesh(facetGeo(RB), 'cap'));
-  if (P.pose === 'lying') g.children.forEach(o => { o.rotation.z = -Math.PI / 2; o.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), 0.3); });
+  if (P.pose === 'lying') { g.children.forEach(o => { o.rotation.z = -Math.PI / 2; o.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), 0.3); }); crRestOnFace(g); }
   return centreGroup(g);
 }
 const NUMW = { 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight' };
