@@ -5362,6 +5362,143 @@ function iconMesh(P) {
   geo.scale(s, s, s); const m = tagMesh(geo, 'cap'); m.userData.noSoft = true;
   return centreGroup(new THREE.Group().add(m));
 }
+/* ======================= PIRATE (11-30) ======================= */
+// many small pieces (coins) as ONE mesh: join non-indexed copies of the geometries
+function pirMerge(geos) { const ps = [], ns = [];
+  for (const g0 of geos) { const g = g0.index ? g0.toNonIndexed() : g0; if (!g.attributes.normal) g.computeVertexNormals(); ps.push(g.attributes.position.array); ns.push(g.attributes.normal.array); }
+  const n = ps.reduce((a, b) => a + b.length, 0), Pa = new Float32Array(n), Na = new Float32Array(n); let o = 0;
+  ps.forEach((p, i) => { Pa.set(p, o); Na.set(ns[i], o); o += p.length; });
+  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(Pa, 3)); out.setAttribute('normal', new THREE.BufferAttribute(Na, 3)); return out; }
+const pirRand = seed => { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
+// SHIP'S CANNON on a naval carriage (a 1.4 m iron barrel with reinforcing rings, a knob at the breech and trunnions
+// resting on two stepped wooden cheeks, four small solid wooden wheels, a wedge under the breech), cannonballs beside it
+const CAN_ZONES = 'Zones colours: red = the barrel, yellow = the carriage and the wheels, green = the trunnions, axles and iron fittings, blue = the cannonballs.';
+const CAN_DEF = { balls: 'stack', size: 1 };
+const CAN_PRESETS = [['Ship cannon with cannonballs', {}], ['Ship cannon', { balls: 'none' }], ['Small deck cannon', { size: 0.6 }]];
+const CAN_TABS = [{ id: 'shape', name: 'Cannon', rows: [{ k: 'balls', l: 'Cannonballs', type: 'choice', opts: [['stack', 'A stack beside it'], ['none', 'None']] }, srow('size', 'Size', 0.3, 1.5, 0.01, { nice: [0.6, 1.1] })] }];
+const cannonWords = P => `An old pirate ship cannon: a black cast iron barrel with rings and a round knob at the back, resting on a wooden carriage with stepped sides and four small wooden wheels${P.balls === 'stack' ? ', a small pyramid of iron cannonballs beside it' : ''}, about ${Math.round(1.6 * P.size * 100)} cm long.`;
+const CAN_PROF = [[0, -0.66], [0.035, -0.655], [0.05, -0.63], [0.045, -0.6], [0.028, -0.585], [0.028, -0.56], [0.12, -0.545], [0.165, -0.515], [0.175, -0.49], [0.175, -0.46], [0.17, -0.44],
+  [0.165, -0.2], [0.172, -0.19], [0.172, -0.16], [0.16, -0.15], [0.145, 0.25], [0.152, 0.26], [0.152, 0.29], [0.14, 0.3], [0.12, 0.72], [0.118, 0.74], [0.135, 0.78], [0.14, 0.84], [0.135, 0.86], [0.06, 0.865], [0.06, 0.55], [0, 0.55]];
+function cannonMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, Yb = 0.525, rw = 0.14;
+  add(tagMesh(fdLathe(CAN_PROF, 48).rotateZ(-Math.PI / 2).translate(0, Yb, 0), 'cap'));
+  add(tagMesh(new THREE.CylinderGeometry(0.045, 0.045, 0.56, 24, 8).rotateX(Math.PI / 2).translate(0.1, Yb, 0), 'foot'));
+  const ch = [[-0.48, 0.196], [0.36, 0.196], [0.36, 0.474], [-0.02, 0.474], [-0.02, 0.394], [-0.22, 0.394], [-0.22, 0.314], [-0.48, 0.314]];
+  for (const s of [-1, 1]) {
+    add(tagMesh(new THREE.ExtrudeGeometry(new THREE.Shape(ch.map(([u, v]) => new THREE.Vector2(u, v))), { depth: 0.08, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2 }).translate(0, 0, s > 0 ? 0.186 : -0.266), 'label'));
+    add(sfBox(0.12, 0.018, 0.09, 0.1, Yb + 0.044, s * 0.226, 'foot', 0.004));
+    add(tagMesh(new THREE.TorusGeometry(0.03, 0.006, 8, 20).translate(-0.12, 0.29, s * 0.276), 'foot'));
+  }
+  for (const x of [0.22, -0.32]) {
+    add(sfBox(0.11, 0.1, 0.62, x, rw - 0.05, 0, 'foot', 0.008));
+    for (const s of [-1, 1]) { add(tagMesh(new THREE.CylinderGeometry(rw, rw, 0.06, 32).rotateX(Math.PI / 2).translate(x, rw, s * 0.3), 'label'));
+      add(tagMesh(new THREE.CylinderGeometry(0.028, 0.028, 0.05, 16).rotateX(Math.PI / 2).translate(x, rw, s * 0.345), 'foot')); }
+  }
+  // the bed: a block across the rear axletree; the wedge (quoin) on it under the breech
+  add(sfBox(0.1, 0.04, 0.32, -0.32, 0.19, 0, 'label', 0.005));
+  add(sfBox(0.22, 0.127, 0.35, -0.33, 0.23, 0, 'label', 0.005));
+  if (P.balls === 'stack') { const rb = 0.058, z0 = 0.52;
+    for (const [x, y, z] of [[0, rb, z0], [2 * rb, rb, z0], [rb, rb, z0 + rb * Math.sqrt(3)], [rb, rb + 2 * rb * Math.sqrt(2 / 3), z0 + rb / Math.sqrt(3)]]) add(tagMesh(new THREE.SphereGeometry(rb, 24, 16).translate(x - 0.05, y, z), 'glass')); }
+  g.scale.setScalar(clamp(+P.size || 1, 0.3, 1.5));
+  return centreGroup(new THREE.Group().add(g));
+}
+// SPYGLASS (a brass telescope with a leather-wrapped barrel and three draw tubes, 46 cm pulled out or 24 cm closed),
+// lying on the table on its two widest collars
+const SPY_ZONES = 'Zones colours: yellow = the brass tubes and collars, red = the leather wrap on the barrel.';
+const SPY_DEF = { open: 'open' };
+const SPY_PRESETS = [['Spyglass, pulled out', {}], ['Spyglass, closed', { open: 'closed' }]];
+const SPY_TABS = [{ id: 'shape', name: 'Spyglass', rows: [{ k: 'open', l: 'Draw tubes', type: 'choice', opts: [['open', 'Pulled out'], ['closed', 'Closed']] }] }];
+const spyWords = P => `An old brass pirate spyglass lying on its side, a leather-wrapped barrel${P.open === 'closed' ? ', the draw tubes pushed in (closed), about 24 cm long' : ' and three brass draw tubes pulled out, about 46 cm long'}.`;
+function spyglassMesh(P) {
+  const g = new THREE.Group(), open = P.open !== 'closed';
+  const prof = [[0, 0], [0.022, 0], [0.026, 0.002], [0.026, 0.03], [0.0235, 0.032], [0.0235, 0.2], [0.025, 0.2], [0.025, 0.215], [0.019, 0.217]];
+  if (open) prof.push([0.019, 0.3], [0.0205, 0.3], [0.0205, 0.31], [0.016, 0.312], [0.016, 0.385], [0.0175, 0.385], [0.0175, 0.395], [0.013, 0.397], [0.013, 0.45], [0.015, 0.45], [0.015, 0.462], [0.008, 0.465], [0, 0.465]);
+  else prof.push([0.019, 0.222], [0.015, 0.222], [0.015, 0.234], [0.008, 0.237], [0, 0.237]);
+  g.add(tagMesh(fdLathe(prof, 40), 'label'));
+  g.add(tagMesh(fdLathe([[0.0236, 0.036], [0.0242, 0.04], [0.0242, 0.192], [0.0236, 0.196]], 40), 'cap'));
+  g.children.forEach(m => m.geometry.rotateZ(-Math.PI / 2));
+  g.rotation.z = -Math.atan2(open ? 0.026 - 0.0205 : 0.001, open ? 0.305 : 0.21);
+  return centreGroup(new THREE.Group().add(g));
+}
+// TRICORN HAT (a pirate captain's hat: a round crown, the brim turned up on three sides into a triangle with corners at
+// the front and the two back sides; a gold braid along the edge and a cockade on the left), real size
+const TRI_ZONES = 'Zones colours: red = the crown and the brim, yellow = the gold braid and the cockade button, purple = the cockade.';
+const TRI_DEF = { trim: 'gold', cockade: 'yes' };
+const TRI_PRESETS = [['Tricorn hat with gold braid', {}], ['Plain tricorn hat', { trim: 'none', cockade: 'no' }]];
+const TRI_TABS = [{ id: 'shape', name: 'Hat', rows: [{ k: 'trim', l: 'Brim edge', type: 'choice', opts: [['gold', 'Gold braid'], ['none', 'Plain']] }, { k: 'cockade', l: 'Cockade', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const tricornWords = P => `A pirate captain's tricorn hat: a round crown, the wide brim turned up on three sides into a triangle with a point at the front${P.trim === 'gold' ? ', a gold braid along the edge' : ''}${P.cockade === 'yes' ? ', a round ribbon cockade on the side' : ''}.`;
+// (11-30 look: a brim cut by a PLAN outline grazed the steep wall and left a spiky fringe all round the edge; the wall now
+// keeps rising past the outline and is cut by HEIGHT, a clean top edge. The crown was a tall ball: now low and flat-topped)
+const TRI_RC = 0.084, triR = th => { const c3 = Math.cos(3 * (th - Math.PI / 2)); return [0.126 + 0.082 * Math.max(0, c3) ** 2, 0.105 - 0.035 * Math.max(0, c3)]; };
+const triH = (s, Hs) => 0.008 + Hs * s ** 2.4;
+let TRI_BRIM = null;
+function tricornMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  if (!TRI_BRIM) TRI_BRIM = sdNets((x, y, z) => { const r = Math.hypot(x, z), [R, Hs] = triR(Math.atan2(z, x)), s = Math.max(0, (r - TRI_RC) / (R - TRI_RC)), dr = Hs * 2.4 * s ** 1.4 / (R - TRI_RC);
+    return Math.max(Math.abs((y - triH(s, Hs)) / Math.sqrt(1 + dr * dr)) - 0.0055, TRI_RC - 0.004 - r, y - triH(1, Hs)); }, [-0.23, -0.01, -0.23], [0.23, 0.125, 0.23], 0.003);
+  add(tagMesh(TRI_BRIM.clone(), 'cap'));
+  add(tagMesh(fdLathe([[0, 0.004], [0.088, 0.004], [0.09, 0.06], [0.088, 0.095], [0.081, 0.11], [0.06, 0.118], [0, 0.12]], 48), 'cap'));
+  if (P.trim === 'gold') { const pts = [];
+    for (let k = 0; k <= 96; k++) { const th = 2 * Math.PI * k / 96, [R, Hs] = triR(th); pts.push(new THREE.Vector3(R * Math.cos(th), triH(1, Hs) - 0.001, R * Math.sin(th))); }
+    add(gaTube(pts, () => 0.004, 8, COL.label, 400)); }
+  // the cockade lies flat on the OUTSIDE of the wall, along the wall's own normal (along the plan radius it cut through
+  // the sloped wall and showed as a grid of specks)
+  if (P.cockade === 'yes') { const th = Math.PI * 150 / 180, [R, Hs] = triR(th), s = 0.85, r = TRI_RC + s * (R - TRI_RC), y = triH(s, Hs), hp = Hs * 2.4 * s ** 1.4 / (R - TRI_RC);
+    const n = new THREE.Vector3(Math.cos(th) * hp, -1, Math.sin(th) * hp).normalize(), c = new THREE.Vector3(r * Math.cos(th), y, r * Math.sin(th)).addScaledVector(n, 0.0095);
+    add(tagMesh(new THREE.CylinderGeometry(0.028, 0.028, 0.008, 28).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n)).translate(c.x, c.y, c.z), 'liquid'));
+    add(tagMesh(new THREE.SphereGeometry(0.008, 14, 10).translate(c.x + n.x * 0.005, c.y + n.y * 0.005, c.z + n.z * 0.005), 'label')); }
+  return centreGroup(new THREE.Group().add(g));
+}
+// TREASURE PILE (a heap of gold coins on the floor, coins spilled round its foot, a few gems in it), 15 cm to 1.2 m across
+const TRP_ZONES = 'Zones colours: yellow = the gold coins, blue and purple = the gems.';
+const TRP_DEF = { d: 0.4, gems: 'yes' };
+const TRP_PRESETS = [['Pile of gold coins with gems', {}], ['Small coin heap', { d: 0.18, gems: 'no' }], ['Big treasure heap', { d: 1 }]];
+const TRP_TABS = [{ id: 'shape', name: 'Treasure', rows: [srow('d', 'Across (m)', 0.12, 1.2, 0.01, { nice: [0.2, 0.7] }), { k: 'gems', l: 'Gems', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const treasureWords = P => `A pirate treasure heap of gold coins about ${Math.round(P.d * 100)} cm across, coins spilled around its foot${P.gems === 'yes' ? ', a few cut gems among the coins' : ''}.`;
+function treasureMesh(P) {
+  const g = new THREE.Group(), R = clamp(+P.d || 0.4, 0.12, 1.2) / 2, Hm = 0.4 * R, rnd = pirRand(7), up = new THREE.Vector3(0, 1, 0);
+  const yAt = r => Hm * Math.max(0, 1 - (r / R) ** 2) ** 0.7, prof = [[0, 0], [R * 0.96, 0]];
+  for (let i = 0; i <= 14; i++) { const r = R * 0.96 * (1 - i / 14); prof.push([r, yAt(r) - 0.002]); }
+  g.add(tagMesh(fdLathe(prof, 40), 'label'));
+  const coin = new THREE.CylinderGeometry(0.0145, 0.0145, 0.0022, 14), coins = [], nOn = Math.round(clamp(420 * (R / 0.2) ** 2, 120, 1800));   // (170 left the smooth mound showing between the coins)
+  for (let i = 0; i < nOn + nOn / 4; i++) { const onHeap = i < nOn, a = rnd() * Math.PI * 2, r = onHeap ? R * 0.93 * Math.sqrt(rnd()) : R * (0.96 + 0.3 * rnd());
+    let n = up.clone(), y = 0.0011;
+    if (onHeap) { const dy = Hm * 0.7 * Math.max(1e-3, 1 - (r / R) ** 2) ** -0.3 * (-2 * r / (R * R)); n = new THREE.Vector3(-dy * Math.cos(a), 1, -dy * Math.sin(a)).normalize(); y = yAt(r) + 0.0004; }
+    n.add(new THREE.Vector3(rnd() - 0.5, 0, rnd() - 0.5).multiplyScalar(onHeap ? 0.6 : 0.08)).normalize();
+    // (a tilted coin near the foot dipped below the floor and lifted the whole heap 2 mm: none goes under it now)
+    coins.push(coin.clone().applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, n)).translate(r * Math.cos(a), Math.max(onHeap ? y : 0, 0.0011 + 0.0145 * Math.sin(Math.acos(Math.min(1, n.y)))), r * Math.sin(a))); }
+  g.add(tagMesh(pirMerge(coins), 'label'));
+  if (P.gems === 'yes') for (const zone of ['glass', 'liquid']) { const gems = [];
+    for (let i = 0; i < Math.round(clamp(5 * R / 0.2, 3, 14)); i++) { const a = rnd() * Math.PI * 2, r = R * 0.8 * Math.sqrt(rnd()), s = 0.014 + 0.01 * rnd();
+      gems.push(new THREE.OctahedronGeometry(s).scale(1, 0.75, 1).rotateY(rnd() * 3).rotateX(0.4 * (rnd() - 0.5)).translate(r * Math.cos(a), yAt(r) + s * 0.3, r * Math.sin(a))); }
+    g.add(tagMesh(pirMerge(gems), zone)); }
+  return centreGroup(new THREE.Group().add(g));
+}
+// PIRATE FLAG on a pole (a black flag 90 x 60 cm with a skull and crossbones on both sides, waving or hanging flat, on
+// a 2.2 m wooden pole in a weighted foot)
+const PFL_ZONES = 'Zones colours: red = the flag, yellow = the skull and crossbones, green = the pole and its foot.';
+const PFL_DEF = { wave: 'wave', size: 1 };
+const PFL_PRESETS = [['Pirate flag on a pole', {}], ['Pirate flag, hanging flat', { wave: 'flat' }], ['Small table pirate flag', { size: 0.3 }]];
+const PFL_TABS = [{ id: 'shape', name: 'Flag', rows: [{ k: 'wave', l: 'Flag', type: 'choice', opts: [['wave', 'Waving'], ['flat', 'Flat']] }, srow('size', 'Size', 0.2, 1.5, 0.01, { nice: [0.5, 1.2] })] }];
+const pirFlagWords = P => `A black pirate flag with a white skull and crossbones, ${P.wave === 'flat' ? 'hanging flat' : 'waving'}, on a wooden pole about ${Math.round(2.3 * P.size * 100)} cm tall standing in a square foot.`;
+const pfSkull = (x, y) => { const L = ltSdStrokes, o = Math.min(Math.hypot(x, y - 0.1) - 0.2, ltSdRR(x, y, 0, -0.1, 0.12, 0.1, 0.045));
+  const bones = Math.min(L(x, y, [[[-0.34, -0.44], [0.34, -0.14]], [[-0.34, -0.14], [0.34, -0.44]]]) - 0.045,
+    ...[[-0.34, -0.44, -1], [0.34, -0.14, 1], [-0.34, -0.14, -1], [0.34, -0.44, 1]].flatMap(([ex, ey]) => { const dx = ex > 0 ? 1 : -1, dy = ey > -0.3 ? 1 : -1; return [Math.hypot(x - ex - dx * 0.01, y - ey + dy * 0.04) - 0.048, Math.hypot(x - ex + dx * 0.035, y - ey - dy * 0.025) - 0.048]; }));
+  const holes = Math.min(Math.hypot(x + 0.085, y - 0.07) - 0.058, Math.hypot(x - 0.085, y - 0.07) - 0.058, ltSdPoly(x, y, [[0, -0.01], [-0.035, -0.075], [0.035, -0.075]]), L(x, y, [[[-0.05, -0.15], [-0.05, -0.2]], [[0, -0.15], [0, -0.2]], [[0.05, -0.15], [0.05, -0.2]]]) - 0.011);
+  return Math.max(Math.min(o, bones), -holes); };
+function pirFlagMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = 2.3, fw = 0.9, fh = 0.6, yt = H - 0.06, A = P.wave === 'flat' ? 0 : 0.05;
+  const wave = geo => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), u = clamp((x - 0.025) / fw, 0, 1); p.setZ(i, p.getZ(i) + A * Math.sin(u * 2 * Math.PI * 1.25) * u); } geo.computeVertexNormals(); return geo; };
+  add(tagMesh(wave(new THREE.BoxGeometry(fw, fh, 0.004, 48, 2, 1).translate(0.025 + fw / 2, yt - fh / 2, 0)), 'cap'));
+  const em = ltSolid('PF', pfSkull, [-0.44, -0.55, 0.44, 0.32], 'block', 0, 0.03, 0.008).clone().scale(fh, fh, fh).translate(0.025 + fw / 2, yt - fh / 2 + 0.02, 0);
+  add(tagMesh(wave(em), 'label'));
+  add(tagMesh(new THREE.CylinderGeometry(0.022, 0.025, H - 0.1, 20).translate(0, 0.1 + (H - 0.1) / 2, 0), 'foot'));
+  add(tagMesh(new THREE.SphereGeometry(0.035, 18, 12).translate(0, H + 0.025, 0), 'foot'));
+  for (const y of [yt - 0.03, yt - fh + 0.03]) add(tagMesh(new THREE.TorusGeometry(0.026, 0.005, 8, 18).rotateX(Math.PI / 2).translate(0, y, 0), 'foot'));
+  add(sfBox(0.36, 0.1, 0.36, 0, 0, 0, 'foot', 0.012));
+  g.scale.setScalar(clamp(+P.size || 1, 0.2, 1.5));
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ===== END FANTASY + SCI-FI 2 ===== */
 /* ======================= FOOD + CHESS 2 (11-29 night) ======================= */
 // A SLICE OF CAKE: one eighth of the 20 cm layer cake (45 degrees, the same 3 cm sponge layers, 8 mm cream, 5 mm frosting)
@@ -31029,6 +31166,11 @@ const PROPS = {
   scificase: mkShape('sci-fi tech case', SCAS_DEF, SCAS_PRESETS, SCAS_TABS, sciCaseMesh, meshExtent(sciCaseMesh), sciCaseWords, () => false, SCAS_ZONES),
   letter3d: Object.assign(mkShape('3D letter', LT_DEF, LT_PRESETS, LT_TABS, letterMesh, meshExtent(letterMesh), letterWords, () => false, LT_ZONES), { view: [20, 12] }),
   icon3d: Object.assign(mkShape('3D icon', ICN_DEF, ICN_PRESETS, ICN_TABS, iconMesh, meshExtent(iconMesh), iconWords, () => false, LT_ZONES), { view: [20, 12] }),
+  cannon: Object.assign(mkShape('ship cannon', CAN_DEF, CAN_PRESETS, CAN_TABS, cannonMesh, meshExtent(cannonMesh), cannonWords, () => false, CAN_ZONES), { view: [35, 20] }),
+  spyglass: Object.assign(mkShape('spyglass', SPY_DEF, SPY_PRESETS, SPY_TABS, spyglassMesh, meshExtent(spyglassMesh), spyWords, () => false, SPY_ZONES), { view: [25, 30] }),
+  tricorn: Object.assign(mkShape('tricorn hat', TRI_DEF, TRI_PRESETS, TRI_TABS, tricornMesh, meshExtent(tricornMesh), tricornWords, () => false, TRI_ZONES), { view: [30, 25] }),
+  treasure: Object.assign(mkShape('treasure pile', TRP_DEF, TRP_PRESETS, TRP_TABS, treasureMesh, meshExtent(treasureMesh), treasureWords, () => false, TRP_ZONES), { view: [25, 30] }),
+  pirateflag: Object.assign(mkShape('pirate flag', PFL_DEF, PFL_PRESETS, PFL_TABS, pirFlagMesh, meshExtent(pirFlagMesh), pirFlagWords, () => false, PFL_ZONES), { view: [30, 10] }),
   dagger: Object.assign(mkShape('dagger', DAG_DEF, DAG_PRESETS, DAG_TABS, daggerMesh, meshExtent(daggerMesh), daggerWords, () => false, DAG_ZONES), { view: [25, 35] }),
   cakeslice: mkShape('slice of cake', CKSL_DEF, CKSL_PRESETS, CKSL_TABS, cakeSliceMesh, meshExtent(cakeSliceMesh), cakeSliceWords, cakeSliceOff, CKSL_ZONES),
   pizzaslice: Object.assign(mkShape('pizza slice', PZSL_DEF, PZSL_PRESETS, PZSL_TABS, pizzaSliceMesh, meshExtent(pizzaSliceMesh), pizzaSliceWords, () => false, PZSL_ZONES), { view: [20, 40] }),
@@ -31373,6 +31515,11 @@ TAGS.scoutdrone = 'drone robot drone robot ball floating hovering flying eye pro
 TAGS.scificase = 'case tech case hard case briefcase flight case suitcase container box loot box supply case sci-fi scifi science fiction future';
 TAGS.letter3d = 'letter letters number numbers digit alphabet abc 3d letter 3d text block letter balloon letter foil balloon initial monogram sign word title type typography character symbol question mark exclamation';
 TAGS.icon3d = 'icon icons symbol emoji star heart love arrow check mark tick play button youtube speech bubble chat comment thumbs up like lightning bolt flash 3d icon sign';
+TAGS.cannon = 'cannon ship cannon naval gun artillery pirate cannonball cannonballs carriage gun deck battle fort';
+TAGS.spyglass = 'spyglass telescope brass telescope pirate captain sailor navigator lookout';
+TAGS.tricorn = 'tricorn hat tricorne three cornered hat pirate hat captain hat colonial hat costume';
+TAGS.treasure = 'treasure gold coins coin pile heap of gold loot hoard gems jewels pirate dragon hoard money';
+TAGS.pirateflag = 'pirate flag jolly roger skull and crossbones black flag banner pole pirate';
 TAGS.runestone = 'rune runes rune stone runestone standing stone menhir monolith megalith waystone waymarker viking norse celtic druid stone circle carved stone ancient fantasy';
 TAGS.cakeslice = 'slice of cake cake slice piece of cake layer cake slice birthday cake slice drip cake chocolate cake cheesecake cheese cake dessert plate fork';
 TAGS.pizzaslice = 'pizza slice slice of pizza new york slice ny slice pepperoni pizza margherita cheese pizza fast food bite';
@@ -31619,6 +31766,8 @@ const CATS = [
     ['spacehelmet', 'Space helmet', 'live'], ['energycell', 'Energy cell', 'live'], ['scificrate', 'Cargo crate', 'live'], ['scificase', 'Tech case', 'live']] },
   { id: 'letters', grp: 'product', name: 'Letters & icons', note: 'Thick 3D letters, numbers and icons for titles, thumbnails and posters: any letter A to Z, 0 to 9, ! and ?, as a block letter or a puffy balloon letter; a star, heart, arrow, check mark, play button, speech bubble, thumbs up or lightning bolt.', props: [
     ['letter3d', '3D letter or number', 'live'], ['icon3d', '3D icon', 'live']] },
+  { id: 'pirate', grp: 'story', name: 'Pirate', note: 'Props for pirate stories and posters: a ship cannon with cannonballs, a spyglass, a tricorn hat, a pile of gold coins and gems, a pirate flag and the treasure chest.', props: [
+    ['cannon', 'Ship cannon', 'live'], ['spyglass', 'Spyglass', 'live'], ['tricorn', 'Tricorn hat', 'live'], ['treasure', 'Treasure pile', 'live'], ['pirateflag', 'Pirate flag', 'live'], ['chest', 'Treasure chest', 'live']] },
   { id: 'pottery', grp: 'story', name: 'Pottery studio', note: 'A pottery wheel, a kiln, clay pots, a wedging table, a ware rack, a banding wheel and a slab roller.', props: [
     ['potterswheel', 'Pottery wheel', 'live'], ['kiln', 'Kiln', 'live'], ['claypots', 'Clay pots', 'live'], ['wedgingtable', 'Wedging table', 'live'], ['warerack', 'Ware rack', 'live'], ['bandingwheel', 'Banding wheel', 'live'], ['slabroller', 'Slab roller', 'live']] },
   { id: 'bakery', grp: 'story', name: 'Bakery', note: 'A bread rack, a stand mixer, a dough table, a bread oven, flour sacks, a rattan proofing basket and a spiral dough mixer.', props: [
