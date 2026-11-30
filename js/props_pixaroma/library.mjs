@@ -5951,6 +5951,67 @@ function bouquetMesh(P) {
   g.rotation.z = Math.PI / 2 - 0.12;
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= ROBOTS & INDUSTRY (11-30) ======================= */
+// INDUSTRIAL ROBOT ARM (an original six-axis arm 1.8 m tall: a round base, a turning shoulder, the lower arm, the
+// elbow, the forearm, the wrist and a tool: a two-finger gripper, a suction cup or a welding torch; three poses)
+const RARM_ZONES = 'Zones colours: green = the base, red = the arm links, yellow = the joints and motors, blue = the tool.';
+const RARM_DEF = { pose: 'ready', tool: 'gripper', size: 1 };
+const RARM_PRESETS = [['Robot arm with a gripper', {}], ['Robot arm reaching down', { pose: 'reach' }], ['Welding robot arm', { tool: 'torch', pose: 'up' }], ['Desk robot arm', { tool: 'suction', size: 0.25 }]];
+const RARM_TABS = [{ id: 'shape', name: 'Robot arm', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['ready', 'Ready'], ['reach', 'Reaching down'], ['up', 'Raised']] },
+  { k: 'tool', l: 'Tool', type: 'choice', opts: [['gripper', 'Gripper'], ['suction', 'Suction cup'], ['torch', 'Welding torch']] }, srow('size', 'Size', 0.1, 1.5, 0.01, { nice: [0.2, 1.2] })] }];
+const robotArmWords = P => `An industrial six-axis robot arm on a round base, ${({ ready: 'in its ready pose', reach: 'reaching down in front of it', up: 'raised up high' })[P.pose] || 'in its ready pose'}, with a ${({ gripper: 'two-finger gripper', suction: 'suction cup', torch: 'welding torch' })[P.tool] || 'gripper'} as its tool, about ${Math.round(1.8 * P.size * 100)} cm tall.`;
+function robotArmMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), dir = t => V(Math.sin(t), Math.cos(t), 0);
+  const [a2, a3, a5] = ({ ready: [0.2, 1.5, 1.3], reach: [0.75, 1.25, 1.14], up: [-0.1, 0.55, 0.6] })[P.pose] || [0.2, 1.5, 1.3];
+  const link = (p, q, w, d, zone) => { const L = p.distanceTo(q), t = Math.atan2(q.x - p.x, q.y - p.y); return add(tagMesh(new THREE.BoxGeometry(w, L, d).rotateZ(-t).translate((p.x + q.x) / 2, (p.y + q.y) / 2, 0), zone)); };
+  const joint = (p, r, len, zone = 'label') => add(tagMesh(new THREE.CylinderGeometry(r, r, len, 32).rotateX(Math.PI / 2).translate(p.x, p.y, p.z), zone));
+  add(tagMesh(fdLathe([[0, 0], [0.32, 0], [0.32, 0.06], [0.27, 0.09], [0.26, 0.15], [0, 0.15]], 48), 'foot'));
+  add(tagMesh(fdLathe([[0, 0.15], [0.24, 0.15], [0.23, 0.4], [0.2, 0.45], [0, 0.45]], 40), 'cap'));
+  add(sfBox(0.36, 0.3, 0.36, 0.08, 0.42, 0, 'cap', 0.04, 0.06));
+  const P2 = V(0.12, 0.66, 0), P3 = P2.clone().addScaledVector(dir(a2), 0.75), t3 = a2 + a3, P5 = P3.clone().addScaledVector(dir(t3), 0.68), t5 = t3 + a5, d5 = dir(t5);
+  joint(P2, 0.15, 0.42); add(tagMesh(new THREE.CylinderGeometry(0.1, 0.1, 0.14, 24).rotateX(Math.PI / 2).translate(P2.x, P2.y, 0.27), 'label'));
+  link(P2, P3, 0.2, 0.18, 'cap'); joint(P3, 0.12, 0.3);
+  add(tagMesh(new THREE.CylinderGeometry(0.075, 0.075, 0.16, 24).rotateX(Math.PI / 2).translate(P3.x, P3.y, -0.22), 'label'));
+  const Pf = P3.clone().addScaledVector(dir(t3), 0.28); link(P3, Pf, 0.17, 0.17, 'cap');
+  add(tagMesh(new THREE.CylinderGeometry(0.065, 0.075, 0.4, 24).rotateZ(-t3).translate((Pf.x + P5.x) / 2, (Pf.y + P5.y) / 2, 0), 'cap'));
+  joint(P5, 0.07, 0.16);
+  const Pf2 = P5.clone().addScaledVector(d5, 0.1); add(tagMesh(new THREE.CylinderGeometry(0.055, 0.06, 0.1, 24).rotateZ(-t5).translate((P5.x + Pf2.x) / 2, (P5.y + Pf2.y) / 2, 0), 'label'));
+  const tool = new THREE.Group(), ta = m => { tool.add(m); return m; };
+  if (P.tool === 'suction') { ta(tagMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.12, 16).translate(0, 0.06, 0), 'glass')); ta(tagMesh(fdLathe([[0, 0.11], [0.02, 0.11], [0.05, 0.155], [0.048, 0.16], [0, 0.15]], 24), 'glass')); }
+  else if (P.tool === 'torch') { ta(tagMesh(new THREE.CylinderGeometry(0.035, 0.035, 0.06, 16).translate(0, 0.03, 0), 'glass')); ta(gaTube([V(0, 0.05, 0), V(0, 0.16, 0), V(0.04, 0.24, 0), V(0.1, 0.27, 0)], () => 0.018, 10, COL.glass, 24));
+    ta(tagMesh(new THREE.CylinderGeometry(0.012, 0.022, 0.06, 16).rotateZ(-Math.PI / 2).translate(0.125, 0.27, 0), 'glass')); }
+  else { ta(sfBox(0.14, 0.05, 0.08, 0, 0, 0, 'glass', 0.01)); for (const s of [-1, 1]) ta(sfBox(0.022, 0.1, 0.05, s * 0.045, 0.045, 0, 'glass', 0.005)); }
+  tool.rotation.z = -t5; tool.position.copy(Pf2); g.add(tool);
+  g.scale.setScalar(clamp(+P.size || 1, 0.1, 1.5));
+  return centreGroup(new THREE.Group().add(g));
+}
+// CONTROL CONSOLE (a floor-standing control desk 1.2 m wide: the panel sloping up toward you with a screen, a grid of
+// push buttons, toggle switches and a red emergency stop; three round gauges in a hood at the back)
+const CPN_ZONES = 'Zones colours: green = the console, blue = the screen and the gauge faces, yellow = the buttons, the switches and the e-stop ring, red = the emergency stop, purple = the second buttons and the gauge needles.';
+const CPN_DEF = { screen: 'yes', gauges: 'yes' };
+const CPN_PRESETS = [['Control console', {}], ['Control console, buttons only', { screen: 'no', gauges: 'no' }]];
+const CPN_TABS = [{ id: 'shape', name: 'Console', rows: [{ k: 'screen', l: 'Screen', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'gauges', l: 'Gauges', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const consoleWords = P => `An industrial control console: a sloped desk panel with ${P.screen === 'yes' ? 'a screen, ' : ''}rows of push buttons, toggle switches and a red emergency stop button${P.gauges === 'yes' ? ', three round dial gauges in a hood at the back' : ''}.`;
+function consoleMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 1.2, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const prof = [[0.3, 0], [-0.3, 0], [-0.3, 1.15], [-0.15, 1.15], [0.3, 0.9]];
+  add(tagMesh(new THREE.ExtrudeGeometry(new THREE.Shape(prof.map(([u, v]) => new THREE.Vector2(u, v))), { depth: W, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 2 }).rotateY(-Math.PI / 2).translate(W / 2, 0, 0), 'foot'));
+  const A = V(0, 0.9 + 0.01, 0.3), S = V(0, 0.25, -0.45).normalize(), N = V(0, 0.45, 0.25).normalize(), q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), N);
+  // a part built standing on +y, laid on the sloped panel at u across it and v up the slope
+  const put = (geo, u, v, zone) => add(tagMesh(geo.applyQuaternion(q).translate(u, A.y + v * S.y, A.z + v * S.z), zone));
+  if (P.screen === 'yes') { put(new THREE.BoxGeometry(0.46, 0.02, 0.3).translate(0, 0.01, 0), -0.3, 0.27, 'foot'); put(new THREE.BoxGeometry(0.4, 0.012, 0.24).translate(0, 0.02, 0), -0.3, 0.27, 'glass'); }
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) put(new THREE.CylinderGeometry(0.018, 0.018, 0.018, 20).translate(0, 0.009, 0), 0.12 + i * 0.075, 0.1 + j * 0.075, (i + j) % 2 ? 'label' : 'liquid');
+  for (let i = 0; i < 5; i++) { put(new THREE.BoxGeometry(0.03, 0.012, 0.04).translate(0, 0.006, 0), -0.5 + i * 0.07, 0.06, 'label');
+    put(new THREE.CylinderGeometry(0.004, 0.005, 0.045, 8).translate(0, 0.0225, 0).rotateX(i % 2 ? 0.4 : -0.4), -0.5 + i * 0.07, 0.06, 'label'); }
+  put(new THREE.CylinderGeometry(0.055, 0.055, 0.006, 32).translate(0, 0.003, 0), 0.47, 0.36, 'label');
+  put(new THREE.CylinderGeometry(0.018, 0.018, 0.03, 16).translate(0, 0.015, 0), 0.47, 0.36, 'cap');
+  put(new THREE.SphereGeometry(0.038, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.6, 1).translate(0, 0.028, 0), 0.47, 0.36, 'cap');
+  if (P.gauges === 'yes') { add(sfBox(W, 0.3, 0.1, 0, 1.15, -0.25, 'foot', 0.01));
+    for (const x of [-0.35, 0, 0.35]) { add(tagMesh(new THREE.CylinderGeometry(0.075, 0.075, 0.02, 32).rotateX(Math.PI / 2).translate(x, 1.3, -0.19), 'label'));
+      add(tagMesh(new THREE.CylinderGeometry(0.065, 0.065, 0.006, 32).rotateX(Math.PI / 2).translate(x, 1.3, -0.177), 'glass'));
+      add(tagMesh(new THREE.BoxGeometry(0.005, 0.055, 0.004).translate(0, 0.022, 0).rotateZ(0.6 - x).translate(x, 1.3, -0.172), 'liquid')); } }
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ===== END FANTASY + SCI-FI 2 ===== */
 /* ======================= FOOD + CHESS 2 (11-29 night) ======================= */
 // A SLICE OF CAKE: one eighth of the 20 cm layer cake (45 degrees, the same 3 cm sponge layers, 8 mm cream, 5 mm frosting)
@@ -31641,6 +31702,8 @@ const PROPS = {
   ringbox: Object.assign(mkShape('ring box', RBX_DEF, RBX_PRESETS, RBX_TABS, ringBoxMesh, meshExtent(ringBoxMesh), ringBoxWords, () => false, RBX_ZONES), { view: [20, 30] }),
   flutes: Object.assign(mkShape('champagne flutes', CHF_DEF, CHF_PRESETS, CHF_TABS, fluteMesh, meshExtent(fluteMesh), fluteWords, () => false, CHF_ZONES), { view: [20, 10] }),
   bouquet: Object.assign(mkShape('bridal bouquet', BQT_DEF, BQT_PRESETS, BQT_TABS, bouquetMesh, meshExtent(bouquetMesh), bouquetWords, () => false, BQT_ZONES), { view: [-60, 30] }),
+  robotarm: Object.assign(mkShape('robot arm', RARM_DEF, RARM_PRESETS, RARM_TABS, robotArmMesh, meshExtent(robotArmMesh), robotArmWords, () => false, RARM_ZONES), { view: [-35, 15] }),
+  controlconsole: Object.assign(mkShape('control console', CPN_DEF, CPN_PRESETS, CPN_TABS, consoleMesh, meshExtent(consoleMesh), consoleWords, () => false, CPN_ZONES), { view: [20, 25] }),
   dagger: Object.assign(mkShape('dagger', DAG_DEF, DAG_PRESETS, DAG_TABS, daggerMesh, meshExtent(daggerMesh), daggerWords, () => false, DAG_ZONES), { view: [25, 35] }),
   cakeslice: mkShape('slice of cake', CKSL_DEF, CKSL_PRESETS, CKSL_TABS, cakeSliceMesh, meshExtent(cakeSliceMesh), cakeSliceWords, cakeSliceOff, CKSL_ZONES),
   pizzaslice: Object.assign(mkShape('pizza slice', PZSL_DEF, PZSL_PRESETS, PZSL_TABS, pizzaSliceMesh, meshExtent(pizzaSliceMesh), pizzaSliceWords, () => false, PZSL_ZONES), { view: [20, 40] }),
@@ -32008,6 +32071,8 @@ TAGS.weddingcake = 'wedding cake tiered cake layered cake white cake roses pearl
 TAGS.ringbox = 'ring box engagement ring wedding ring diamond ring jewelry box proposal velvet box';
 TAGS.flutes = 'champagne flute flutes champagne glass glasses toast cheers celebration wine glass bubbly new year wedding';
 TAGS.bouquet = 'bouquet bridal bouquet flowers roses posy wedding bride ribbon';
+TAGS.robotarm = 'robot arm industrial robot robotic arm factory automation manipulator gripper welding robot six axis machine';
+TAGS.controlconsole = 'control panel control console control desk buttons switches gauges emergency stop dashboard factory control room machine';
 TAGS.runestone = 'rune runes rune stone runestone standing stone menhir monolith megalith waystone waymarker viking norse celtic druid stone circle carved stone ancient fantasy';
 TAGS.cakeslice = 'slice of cake cake slice piece of cake layer cake slice birthday cake slice drip cake chocolate cake cheesecake cheese cake dessert plate fork';
 TAGS.pizzaslice = 'pizza slice slice of pizza new york slice ny slice pepperoni pizza margherita cheese pizza fast food bite';
@@ -32266,6 +32331,8 @@ const CATS = [
     ['lightplane', 'Light aircraft', 'live'], ['airliner', 'Airliner', 'live'], ['heli', 'Helicopter', 'live'], ['hotairballoon', 'Hot air balloon', 'live'], ['paperplane', 'Paper plane', 'live']] },
   { id: 'wedding', grp: 'story', name: 'Wedding', note: 'Props for wedding shots and invitations: a tiered wedding cake with roses, a ring box with an engagement ring, champagne flutes, a bridal bouquet, and the roses in a vase.', props: [
     ['weddingcake', 'Wedding cake', 'live'], ['ringbox', 'Ring box', 'live'], ['flutes', 'Champagne flutes', 'live'], ['bouquet', 'Bridal bouquet', 'live'], ['roses', 'Roses in a vase', 'live']] },
+  { id: 'industry', grp: 'tech', name: 'Robots & industry', note: 'Props for factories and tech scenes: an industrial robot arm with a gripper, suction cup or welding torch, a control console, and the roller conveyor, pallets, pallet jack, crates and gears.', props: [
+    ['robotarm', 'Robot arm', 'live'], ['controlconsole', 'Control console', 'live'], ['conveyor', 'Roller conveyor', 'live'], ['pallets', 'Pallets', 'live'], ['palletjack', 'Pallet jack', 'live'], ['crate', 'Crate', 'live'], ['gear', 'Gear', 'live']] },
   { id: 'pottery', grp: 'story', name: 'Pottery studio', note: 'A pottery wheel, a kiln, clay pots, a wedging table, a ware rack, a banding wheel and a slab roller.', props: [
     ['potterswheel', 'Pottery wheel', 'live'], ['kiln', 'Kiln', 'live'], ['claypots', 'Clay pots', 'live'], ['wedgingtable', 'Wedging table', 'live'], ['warerack', 'Ware rack', 'live'], ['bandingwheel', 'Banding wheel', 'live'], ['slabroller', 'Slab roller', 'live']] },
   { id: 'bakery', grp: 'story', name: 'Bakery', note: 'A bread rack, a stand mixer, a dough table, a bread oven, flour sacks, a rattan proofing basket and a spiral dough mixer.', props: [
