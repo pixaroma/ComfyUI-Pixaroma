@@ -17333,24 +17333,30 @@ function nutcrackerMesh(P) {
   add(sfBox(0.013, 0.014, 0.003, 0, 0.151, 0.0393 * CZ + 0.0008, 'label', 0.0008));
   for (const y of [0.173, 0.185, 0.197]) for (const s of [-1, 1]) { const x = s * 0.009, r = rAt(y); add(tagMesh(new THREE.SphereGeometry(0.0021, 12, 8).translate(x, y, CZ * Math.sqrt(r * r - x * x) - 0.0006), 'label')); }
   lathe([[0, 0.219], [0.0225, 0.219], [0.0235, 0.222], [0.0235, 0.229], [0.0215, 0.231], [0, 0.231]], 'label', 0.92, 48);
-  // the arms (sleeves hanging at the sides, the hands a little forward), the epaulettes on the shoulders. The right hand
-  // (sword or sceptre) 1 cm further forward: held at the side, the blade ran up through the sleeve and the epaulette
-  // (the user, 11-30); now the blade is 5 mm in front of the sleeve and 9 mm in front of the epaulette
-  for (const s of [-1, 1]) { const fw = s > 0 ? 0.01 : 0, hand = V(s * 0.047, 0.152, 0.012 + fw);
-    add(gaTube([V(s * 0.04, 0.207, 0), V(s * 0.046, 0.18, 0.004 + 0.3 * fw), hand], t => 0.0118 - 0.0022 * t, 20, COL.cap, 24));
-    ell(0.0092, 0.0092, 0.0092, hand.x, hand.y - 0.004, hand.z + 0.001, 'glass');
+  // the arms (sleeves hanging at the sides, the hands a little forward), the epaulettes on the shoulders. The right arm
+  // holds the sword or sceptre: its forearm bends forward so the fist sits OUT IN FRONT of the cuff (a real wooden
+  // nutcracker's fist is drilled and the sword pushed through it, the guard resting on top of the fist). 11-30, the
+  // user: held at the side the blade ran up through the sleeve and the epaulette; then the guard floated 7 mm above the
+  // fist with the bare grip showing (the fist's top was inside the cuff)
+  let fist = null;
+  for (const s of [-1, 1]) { const hold = s > 0, hand = hold ? V(0.047, 0.158, 0.028) : V(-0.047, 0.152, 0.012), elbow = hold ? V(0.046, 0.181, 0.006) : V(-0.046, 0.18, 0.004);
+    add(gaTube([V(s * 0.04, 0.207, 0), elbow, hand], t => 0.0118 - 0.0022 * t, 20, COL.cap, 24));
+    const fc = hold ? hand.clone().addScaledVector(hand.clone().sub(elbow).normalize(), 0.005) : V(hand.x, hand.y - 0.004, hand.z + 0.001);
+    if (hold) fist = fc;
+    ell(0.0092, 0.0092, 0.0092, fc.x, fc.y, fc.z, 'glass');
     add(tagMesh(new THREE.CylinderGeometry(0.0122, 0.0128, 0.0045, 24).rotateZ(-s * 0.45).translate(s * 0.043, 0.2145, 0), 'label'));
     add(tagMesh(new THREE.CylinderGeometry(0.0129, 0.0137, 0.006, 24).rotateZ(-s * 0.45).translate(s * 0.0447, 0.2105, 0), 'label')); }
-  if (king) { const hx = 0.047, hz = 0.026;
+  // the sword's / sceptre's line runs through the front half of the fist (5.5 / 2.5 mm in front of its centre)
+  if (king) { const hx = fist.x, hz = fist.z + 0.0025;
     add(tagMesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.135, 12, 6).translate(hx, 0.1775, hz), 'label'));
     add(tagMesh(new THREE.SphereGeometry(0.0055, 20, 14).translate(hx, 0.249, hz), 'label'));
     add(sfBox(0.0018, 0.012, 0.0018, hx, 0.2535, hz, 'label', 0.0004)); add(sfBox(0.008, 0.0018, 0.0018, hx, 0.2585, hz, 'label', 0.0004)); }
-  else { const hx = 0.047, hz = 0.0235;
-    add(tagMesh(new THREE.CylinderGeometry(0.0026, 0.0026, 0.032, 12, 4).translate(hx, 0.15, hz), 'label'));
-    add(tagMesh(new THREE.SphereGeometry(0.0034, 14, 10).translate(hx, 0.1335, hz), 'label'));
-    add(sfBox(0.017, 0.0026, 0.0045, hx, 0.1655, hz, 'label', 0.0006));
+  else { const hx = fist.x, hz = fist.z + 0.0055, gb = fist.y + Math.sqrt(0.0092 ** 2 - 0.0055 ** 2) - 0.0003;   // the guard's bottom ON the fist
+    add(tagMesh(new THREE.CylinderGeometry(0.0026, 0.0026, 0.022, 12, 4).translate(hx, gb - 0.011, hz), 'label'));
+    add(tagMesh(new THREE.SphereGeometry(0.0034, 14, 10).translate(hx, gb - 0.022, hz), 'label'));
+    add(sfBox(0.017, 0.0026, 0.0045, hx, gb, hz, 'label', 0.0006));
     const bl = new THREE.Shape([[-0.0024, 0], [0.0024, 0], [0.0022, 0.08], [0, 0.087], [-0.0022, 0.08]].map(([u, v]) => new THREE.Vector2(u, v)));
-    add(tagMesh(new THREE.ExtrudeGeometry(bl, { depth: 0.0008, bevelEnabled: true, bevelThickness: 0.0003, bevelSize: 0.0003, bevelSegments: 1 }).translate(hx, 0.1675, hz - 0.0004), 'label')); }
+    add(tagMesh(new THREE.ExtrudeGeometry(bl, { depth: 0.0008, bevelEnabled: true, bevelThickness: 0.0003, bevelSize: 0.0003, bevelSegments: 1 }).translate(hx, gb + 0.002, hz - 0.0004), 'label')); }
   // the head: an oval turned head, nose, eyes, brows, a moustache, curls at the back and the sides. Head, jaw piece and hat
   // are built at 1 then scaled 1.18 about the neck (a nutcracker's head is nearly as wide as its body; at 1 it read small)
   const H = new THREE.Group(); tgt = H;
@@ -17364,9 +17370,17 @@ function nutcrackerMesh(P) {
   ell(0.0052, 0.0047, 0.0046, 0, 0.2553, 0.027, 'liquid');
   // the hair: a fluffy mass round the back and sides under the hat (two rows of balls read as beads, 11-30): a furred
   // ellipsoid whose front half is pulled INSIDE the head, vertical clumps
-  { const fzr = sfValue(53), hg = new THREE.SphereGeometry(1, 56, 40), hp = hg.attributes.position;
-    for (let i = 0; i < hp.count; i++) { const x = hp.getX(i), y = hp.getY(i), z = hp.getZ(i), pull = 1 - 0.27 * sstep(-0.35, 0.05, z), k = pull * (1 + 0.07 * fzr(x * 7, y * 2.2, z * 7) + 0.04 * fzr(x * 16 + 3, y * 4, z * 16));
-      hp.setXYZ(i, x * 0.0288 * k, 0.262 + y * 0.022 * (y < 0 ? 1.15 : 1), z * 0.0288 * HZ * k - 0.0015); }
+  // 11-30, the user asked what the lump on the back of the head was: the puff read as a lump. Now the hair HANGS: from
+  // under the hat down to the collar (a boxy profile, radius (1 - |v|^6)^(1/6), so it is as wide low as high), 2 mm
+  // proud of the head, a little fuller at the bottom, in vertical strands
+  { const fzr = sfValue(53), hg = new THREE.SphereGeometry(1, 56, 48), hp = hg.attributes.position;
+    for (let i = 0; i < hp.count; i++) { const x = hp.getX(i), y = hp.getY(i), z = hp.getZ(i), rr = Math.hypot(x, z), T = Math.pow(Math.max(0, 1 - Math.abs(y) ** 6), 1 / 6);
+      // the side edge (where the hair goes under the head's skin) wavy and further forward near the hat, not a straight
+      // vertical line (that read as a hood); the bottom edge in longer and shorter clumps, not cut straight
+      const e = 0.16 * fzr(y * 3, x > 0 ? 7.3 : 1.9, 2.1) + 0.07 * fzr(y * 11, x > 0 ? 1.7 : 4.4, 5.3) + 0.12 * y;
+      const R = (0.0278 + 0.002 * Math.max(0, -y)) * T, pull = 1 - 0.27 * sstep(-0.35 + e, 0.05 + e, z), k = pull * (1 + 0.05 * fzr(x * 8, y * 1.4, z * 8) + 0.03 * fzr(x * 18 + 3, y * 3, z * 18));
+      const ux = rr > 1e-9 ? x / rr : 0, uz = rr > 1e-9 ? z / rr : 0, ext = y < 0 ? 0.0024 * (0.5 + 0.5 * fzr(ux * 6 + 1, 2.5, uz * 6)) * y * y : 0;
+      hp.setXYZ(i, ux * R * k, 0.257 + y * 0.029 - ext, uz * R * HZ * k - 0.001); }
     hg.computeVertexNormals(); add(tagMesh(hg, 'liquid')).userData.noSoft = true; }
   // the upper teeth (fixed), then the jaw piece: the lower jaw block, lower teeth, the beard and the lever, pivoting on
   // a pin through the head at (y 0.2455, z 0)
@@ -17381,7 +17395,9 @@ function nutcrackerMesh(P) {
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), v = (y + 1) / 2, k = 1 + 0.09 * fzb(x * 6, y * 1.6, z * 6) + 0.06 * fzb(x * 15 + 4, y * 3.5, z * 15);
       p.setXYZ(i, x * bx * (0.5 + 0.5 * Math.sqrt(v)) * k, y * by, z * bz * (0.7 + 0.3 * v) * k); }
     b.computeVertexNormals(); b.rotateX(-0.3); b.translate(0, cy, 0.0315); const bm = tagMesh(b, 'liquid'); bm.geometry.translate(-piv.x, -piv.y, -piv.z); bm.userData.noSoft = true; J.add(bm); }
-  { const A = V(0, 0.243, -0.022), B = V(0, 0.172, -0.04), d = B.clone().sub(A), L = d.length(), bar = new THREE.BoxGeometry(0.011, L, 0.005, 1, 10, 1);
+  // the lever hangs against the back (11-30: its end stood 15 mm off the waist; now it rests on the back's widest point,
+  // about 8 mm off the waist below, as a straight lever on a rounded back does)
+  { const A = V(0, 0.243, -0.022), B = V(0, 0.172, -0.034), d = B.clone().sub(A), L = d.length(), bar = new THREE.BoxGeometry(0.011, L, 0.005, 1, 10, 1);
     bar.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize())); bar.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2); jadd(bar, 'foot');
     jadd(new THREE.CylinderGeometry(0.0055, 0.0055, 0.005, 16).rotateX(Math.PI / 2).rotateX(Math.atan2(d.z, d.y)).translate(B.x, B.y, B.z), 'foot'); }
   J.position.copy(piv); J.rotation.x = P.mouth === 'open' ? 0.3 : 0; H.add(J);
