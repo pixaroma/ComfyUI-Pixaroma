@@ -5688,6 +5688,94 @@ function scarabMesh(P) {
   g.scale.setScalar(clamp(+P.L || 0.12, 0.02, 1));
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= JAPAN (11-30) ======================= */
+// a beam drawn from its side outline (x along it, y up) and extruded d deep along z, centred on z = 0
+const jpBeam = (pts, d, zone, bev = 0.01) => tagMesh(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([u, v]) => new THREE.Vector2(u, v))), { depth: d - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 2, curveSegments: 6 }).translate(0, 0, -(d - 2 * bev) / 2), zone);
+// TORII GATE (a shrine gate: two round pillars on black foot rings, the tie beam through them, the doubled top beam with
+// its ends swept up, a name plaque in the middle; 4.6 m wide at full size, down to a garden miniature)
+const TOR_ZONES = 'Zones colours: red = the pillars and the beams, green = the black top beam and the foot rings, yellow = the name plaque.';
+const TOR_DEF = { size: 1 };
+const TOR_PRESETS = [['Torii gate', {}], ['Garden torii', { size: 0.35 }]];
+const TOR_TABS = [{ id: 'shape', name: 'Gate', rows: [srow('size', 'Size', 0.1, 1.5, 0.01, { nice: [0.3, 1.1] })] }];
+const toriiWords = P => `A Japanese torii shrine gate painted vermilion: two round pillars on black feet, a tie beam through them, a black top beam with its ends swept up, a name plaque in the middle, about ${Math.round(4.6 * P.size * 10) / 10} m wide.`;
+function toriiMesh(P) {
+  // both top beams follow ONE sweep c(x), so the black top beam lies on the lower one all along; past the lower beam's
+  // ends the top beam sweeps up further (up) and thins toward its tips (taper)
+  const c = x => 0.12 * (Math.abs(x) / 2.1) ** 2.5, g = new THREE.Group(), add = m => { g.add(m); return m; }, curve = (L2, h, y0, up, taper) => { const out = [], bot = x => y0 + c(x) + up * Math.max(0, Math.abs(x) - 2.1) ** 2 / 0.0625;
+    for (let i = 0; i <= 40; i++) { const x = -L2 + 2 * L2 * i / 40; out.push([x, bot(x)]); }
+    for (let i = 40; i >= 0; i--) { const x = -L2 + 2 * L2 * i / 40; out.push([x, bot(x) + h * (1 - taper * (x / L2) ** 2)]); } return out; };
+  for (const s of [-1, 1]) { add(tagMesh(new THREE.CylinderGeometry(0.17, 0.19, 3.06, 32).translate(s * 1.4, 0.2 + 1.53, 0), 'cap'));
+    add(tagMesh(new THREE.CylinderGeometry(0.22, 0.23, 0.2, 32).translate(s * 1.4, 0.1, 0), 'foot')); }
+  add(sfBox(3.9, 0.22, 0.13, 0, 2.45, 0, 'cap', 0.01));
+  add(sfBox(0.16, 0.42, 0.11, 0, 2.67, 0, 'cap', 0.008)); add(sfBox(0.5, 0.42, 0.05, 0, 2.67, 0.07, 'label', 0.01));   // the plaque fills the gap between the beams (it floated on the strut's face)
+  add(jpBeam(curve(2.1, 0.2, 3.09, 0, 0), 0.3, 'cap'));
+  add(jpBeam(curve(2.35, 0.24, 3.29, 0.1, 0.2), 0.38, 'foot'));
+  g.scale.setScalar(clamp(+P.size || 1, 0.1, 1.5));
+  return centreGroup(new THREE.Group().add(g));
+}
+// KATANA (a Japanese sword 1 m long with its gentle curve: wrapped grip, round guard, the black scabbard, or the bare
+// blade drawn; resting on a two-arm wooden stand or lying on the table)
+const KAT_ZONES = 'Zones colours: red = the scabbard, yellow = the grip, green = the guard, the pommel and the stand, blue = the bare blade.';
+const KAT_DEF = { blade: 'sheathed', stand: 'yes' };
+const KAT_PRESETS = [['Katana on a stand', {}], ['Drawn katana on a stand', { blade: 'drawn' }], ['Katana lying', { stand: 'no' }]];
+const KAT_TABS = [{ id: 'shape', name: 'Katana', rows: [{ k: 'blade', l: 'Blade', type: 'choice', opts: [['sheathed', 'In its scabbard'], ['drawn', 'Drawn (bare blade)']] }, { k: 'stand', l: 'Stand', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const katanaWords = P => `A Japanese katana with a wrapped grip and a round guard, ${P.blade === 'drawn' ? 'the bare curved steel blade drawn' : 'in its black lacquered scabbard'}, ${P.stand === 'no' ? 'lying on the table' : 'resting on a wooden sword stand'}, about 1 m long.`;
+function katanaMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), Yc = 0.2303, cy = x => Yc + 0.02 * (1 - (x / 0.52) ** 2), arc = (x0, x1, n = 16) => Array.from({ length: n + 1 }, (_, i) => { const x = x0 + (x1 - x0) * i / n; return V(x, cy(x), 0); });
+  add(gaTube(arc(-0.5, -0.215, 10), () => 0.0155, 12, COL.label, 40));
+  add(tagMesh(new THREE.SphereGeometry(0.017, 16, 10).scale(0.7, 1, 1).translate(-0.5, cy(-0.5), 0), 'foot'));
+  add(tagMesh(new THREE.CylinderGeometry(0.038, 0.038, 0.007, 32).rotateZ(Math.PI / 2).translate(-0.21, cy(-0.21), 0), 'foot'));
+  if (P.blade === 'drawn') { const back = [], edge = [];
+    for (let i = 0; i <= 30; i++) { const x = -0.206 + (0.52 + 0.206) * i / 30, w = x > 0.46 ? 0.015 * Math.sqrt(Math.max(0, 1 - ((x - 0.46) / 0.06) ** 2)) : 0.015; back.push([x, cy(x) + 0.015]); edge.push([x, cy(x) + 0.015 - 2 * w]); }
+    add(jpBeam([...edge, ...back.reverse()], 0.007, 'glass', 0.0012)); add(sfBox(0.02, 0.034, 0.012, -0.196, cy(-0.196) - 0.017, 0, 'label', 0.002)); }
+  else { add(gaTube(arc(-0.205, 0.55, 20), () => 0.0165, 12, COL.cap, 60)); add(tagMesh(new THREE.SphereGeometry(0.0168, 16, 10).scale(0.8, 1, 1).translate(0.55, cy(0.55), 0), 'foot')); }
+  if (P.stand === 'yes') { add(sfBox(0.62, 0.03, 0.2, 0, 0, 0, 'foot', 0.005));
+    const arm = [[-0.07, 0], [0.07, 0], [0.04, 0.12], [0.034, 0.19], [0.046, 0.232], [0.026, 0.242], [0.018, 0.2], [-0.018, 0.2], [-0.026, 0.242], [-0.046, 0.232], [-0.034, 0.19], [-0.04, 0.12]];
+    for (const s of [-1, 1]) { const m = tagMesh(new THREE.ExtrudeGeometry(new THREE.Shape(arm.map(([u, v]) => new THREE.Vector2(u, v))), { depth: 0.022, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 1 }).rotateY(Math.PI / 2).translate(s * 0.24 - 0.011, 0.03, 0), 'foot'); add(m); } }
+  return centreGroup(new THREE.Group().add(g));
+}
+// JAPANESE TEA SET (a side-handled clay teapot, kyusu, and small handleless cups, yunomi, with tea, on a wooden tray)
+const JTEA_ZONES = 'Zones colours: red = the teapot, yellow = the cups, purple = the tea and the spout, green = the tray and the lid knob.';
+const JTEA_DEF = { cups: 2, tray: 'yes' };
+const JTEA_PRESETS = [['Japanese tea set on a tray', {}], ['Tea set with four cups', { cups: 4 }], ['Teapot and cups, no tray', { tray: 'no' }]];
+const JTEA_TABS = [{ id: 'shape', name: 'Tea set', rows: [srow('cups', 'Cups', 0, 4, 1, { int: true }), { k: 'tray', l: 'Tray', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const jteaWords = P => `A Japanese tea set: a round clay teapot with a straight side handle (kyusu)${+P.cups ? ` and ${P.cups} small handleless cups of green tea` : ''}${P.tray === 'yes' ? ' on a wooden tray' : ''}.`;
+function jteaMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), ty = P.tray === 'yes' ? 0.015 : 0, n = clamp(Math.round(+P.cups || 0), 0, 4), kx = n ? -0.075 : 0;
+  if (P.tray === 'yes') add(sfBox(n > 2 ? 0.4 : 0.36, 0.015, 0.25, 0, 0, 0, 'foot', 0.004, 0.02));
+  add(tagMesh(fdLathe([[0, 0], [0.04, 0], [0.045, 0.004], [0.055, 0.025], [0.058, 0.045], [0.052, 0.068], [0.04, 0.08], [0.036, 0.082], [0, 0.082]], 40).translate(kx, ty, 0), 'cap'));
+  add(tagMesh(fdLathe([[0, 0.08], [0.037, 0.08], [0.036, 0.088], [0.02, 0.094], [0.008, 0.096], [0.008, 0.104], [0.004, 0.108], [0, 0.108]], 32).translate(kx, ty, 0), 'foot'));
+  add(gaTube([V(kx + 0.04, ty + 0.03, 0), V(kx + 0.072, ty + 0.045, 0), V(kx + 0.092, ty + 0.07, 0)], () => 0.008, 10, COL.liquid, 16));
+  // the side handle: straight out at 90 degrees to the spout, rising toward its end
+  add(tagMesh(new THREE.CylinderGeometry(0.011, 0.014, 0.1, 16).rotateX(Math.PI / 2 + 0.26).translate(kx, ty + 0.058, -0.095), 'cap'));
+  const spots = [[0.075, -0.05], [0.075, 0.06], [0.15, 0.005], [0.0, 0.085]];
+  for (let i = 0; i < n; i++) { const [x, z] = spots[i];
+    add(tagMesh(fdLathe([[0, 0], [0.026, 0], [0.028, 0.004], [0.032, 0.06], [0.029, 0.062], [0.027, 0.008], [0, 0.008]], 32).translate(x, ty, z), 'label'));
+    add(tagMesh(new THREE.CylinderGeometry(0.0305, 0.0305, 0.002, 28).translate(x, ty + 0.046, z), 'liquid')); }
+  return centreGroup(new THREE.Group().add(g));
+}
+// PAPER LANTERN (a Japanese chochin: ribbed paper between black wooden rims, round or long; hanging from a wooden
+// stand by a cord, or standing on the floor)
+const CHO_ZONES = 'Zones colours: red = the paper, green = the rims, the cord and the stand.';
+const CHO_DEF = { shape: 'round', mount: 'hang' };
+const CHO_PRESETS = [['Paper lantern on a stand', {}], ['Long paper lantern on a stand', { shape: 'long' }], ['Paper lantern on the floor', { mount: 'floor' }]];
+const CHO_TABS = [{ id: 'shape', name: 'Lantern', rows: [{ k: 'shape', l: 'Shape', type: 'choice', opts: [['round', 'Round'], ['long', 'Long']] }, { k: 'mount', l: 'Lantern', type: 'choice', opts: [['hang', 'Hanging from a stand'], ['floor', 'On the floor']] }] }];
+const chochinWords = P => `A Japanese paper lantern (chochin), ${P.shape === 'long' ? 'long and tall' : 'round'}, ribbed paper between black wooden rims, ${P.mount === 'floor' ? 'standing on the floor' : 'hanging by a cord from a wooden stand'}.`;
+function chochinMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, long = P.shape === 'long', H = long ? 0.6 : 0.45, R = long ? 0.14 : 0.185, prof = [[0, 0.035]];
+  for (let i = 0; i <= 120; i++) { const y = 0.035 + (H - 0.07) * i / 120, u = (y - H / 2) / (H / 2 + 0.02), base = long ? R * Math.sqrt(Math.max(0, 1 - u ** 6)) : R * Math.sqrt(Math.max(0, 1 - u * u));
+    prof.push([Math.max(0.072, base) * (1 + 0.014 * Math.cos(2 * Math.PI * i / (long ? 8 : 6))), y]); }
+  prof.push([0, H - 0.035]);
+  const lt = new THREE.Group(); lt.add(tagMesh(fdLathe(prof, 48), 'cap'));
+  for (const y of [0, H - 0.04]) lt.add(tagMesh(new THREE.CylinderGeometry(0.08, 0.08, 0.04, 32).translate(0, y + 0.02, 0), 'foot'));
+  if (P.mount === 'floor') { g.add(lt); return centreGroup(new THREE.Group().add(g)); }
+  const top = 1.75, ax = 0.42, ly = top - 0.25 - H;
+  add(sfBox(0.36, 0.05, 0.36, 0, 0, 0, 'foot', 0.01)); add(tagMesh(new THREE.CylinderGeometry(0.022, 0.026, top - 0.05, 16).translate(0, 0.05 + (top - 0.05) / 2, 0), 'foot'));
+  add(sfBox(ax + 0.06, 0.035, 0.035, ax / 2, top - 0.02, 0, 'foot', 0.006));
+  add(tagMesh(new THREE.CylinderGeometry(0.003, 0.003, top - 0.02 - (ly + H), 8).translate(ax, (top - 0.02 + ly + H) / 2, 0), 'foot'));
+  lt.position.set(ax, ly, 0); g.add(lt);
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ===== END FANTASY + SCI-FI 2 ===== */
 /* ======================= FOOD + CHESS 2 (11-29 night) ======================= */
 // A SLICE OF CAKE: one eighth of the 20 cm layer cake (45 degrees, the same 3 cm sponge layers, 8 mm cream, 5 mm frosting)
@@ -31368,6 +31456,10 @@ const PROPS = {
   canopic: Object.assign(mkShape('canopic jar', CNP_DEF, CNP_PRESETS, CNP_TABS, canopicMesh, meshExtent(canopicMesh), canopicWords, () => false, CNP_ZONES), { view: [25, 12] }),
   ankh: Object.assign(mkShape('ankh', ANKH_DEF, ANKH_PRESETS, ANKH_TABS, ankhMesh, meshExtent(ankhMesh), ankhWords, () => false, ANKH_ZONES), { view: [20, 10] }),
   scarab: Object.assign(mkShape('scarab', SCRB_DEF, SCRB_PRESETS, SCRB_TABS, scarabMesh, meshExtent(scarabMesh), scarabWords, () => false, SCRB_ZONES), { view: [30, 35] }),
+  torii: Object.assign(mkShape('torii gate', TOR_DEF, TOR_PRESETS, TOR_TABS, toriiMesh, meshExtent(toriiMesh), toriiWords, () => false, TOR_ZONES), { view: [20, 8] }),
+  katana: Object.assign(mkShape('katana', KAT_DEF, KAT_PRESETS, KAT_TABS, katanaMesh, meshExtent(katanaMesh), katanaWords, () => false, KAT_ZONES), { view: [15, 25] }),
+  jteaset: Object.assign(mkShape('Japanese tea set', JTEA_DEF, JTEA_PRESETS, JTEA_TABS, jteaMesh, meshExtent(jteaMesh), jteaWords, () => false, JTEA_ZONES), { view: [25, 30] }),
+  chochin: Object.assign(mkShape('paper lantern', CHO_DEF, CHO_PRESETS, CHO_TABS, chochinMesh, meshExtent(chochinMesh), chochinWords, () => false, CHO_ZONES), { view: [20, 10] }),
   dagger: Object.assign(mkShape('dagger', DAG_DEF, DAG_PRESETS, DAG_TABS, daggerMesh, meshExtent(daggerMesh), daggerWords, () => false, DAG_ZONES), { view: [25, 35] }),
   cakeslice: mkShape('slice of cake', CKSL_DEF, CKSL_PRESETS, CKSL_TABS, cakeSliceMesh, meshExtent(cakeSliceMesh), cakeSliceWords, cakeSliceOff, CKSL_ZONES),
   pizzaslice: Object.assign(mkShape('pizza slice', PZSL_DEF, PZSL_PRESETS, PZSL_TABS, pizzaSliceMesh, meshExtent(pizzaSliceMesh), pizzaSliceWords, () => false, PZSL_ZONES), { view: [20, 40] }),
@@ -31725,6 +31817,10 @@ TAGS.sarcophagus = 'sarcophagus coffin mummy case mummy pharaoh tomb egyptian eg
 TAGS.canopic = 'canopic jar egyptian jar urn vessel jackal head falcon head anubis tomb egypt ancient museum alabaster';
 TAGS.ankh = 'ankh egyptian cross symbol of life key of life amulet egypt ancient';
 TAGS.scarab = 'scarab beetle scarab amulet khepri sacred beetle egyptian egypt ancient stone carving';
+TAGS.torii = 'torii gate shrine gate japanese gate shinto japan red gate garden';
+TAGS.katana = 'katana samurai sword japanese sword sword stand scabbard saya blade japan';
+TAGS.jteaset = 'tea set japanese tea teapot kyusu cups yunomi green tea tray japan';
+TAGS.chochin = 'paper lantern chochin japanese lantern lantern hanging lantern festival japan';
 TAGS.runestone = 'rune runes rune stone runestone standing stone menhir monolith megalith waystone waymarker viking norse celtic druid stone circle carved stone ancient fantasy';
 TAGS.cakeslice = 'slice of cake cake slice piece of cake layer cake slice birthday cake slice drip cake chocolate cake cheesecake cheese cake dessert plate fork';
 TAGS.pizzaslice = 'pizza slice slice of pizza new york slice ny slice pepperoni pizza margherita cheese pizza fast food bite';
@@ -31977,6 +32073,8 @@ const CATS = [
     ['cowboyhat', 'Cowboy hat', 'live'], ['horseshoe', 'Horseshoe', 'live'], ['saloondoors', 'Saloon doors', 'live'], ['wanted', 'Wanted poster', 'live'], ['wagon', 'Covered wagon', 'live'], ['barrel', 'Barrel', 'live'], ['cactus', 'Cactus', 'live']] },
   { id: 'egypt', grp: 'story', name: 'Ancient Egypt', note: 'Props for Egyptian scenes and museum shots: a mummy sarcophagus, a canopic jar with an animal or human head lid, an ankh, a scarab, and the obelisk.', props: [
     ['sarcophagus', 'Sarcophagus', 'live'], ['canopic', 'Canopic jar', 'live'], ['ankh', 'Ankh', 'live'], ['scarab', 'Scarab', 'live'], ['obelisk', 'Obelisk', 'live']] },
+  { id: 'japan', grp: 'story', name: 'Japan', note: 'Props for Japanese scenes: a torii shrine gate (full size or a garden miniature), a katana on its stand, a tea set with a side-handled teapot, and a paper lantern.', props: [
+    ['torii', 'Torii gate', 'live'], ['katana', 'Katana', 'live'], ['jteaset', 'Japanese tea set', 'live'], ['chochin', 'Paper lantern', 'live']] },
   { id: 'pottery', grp: 'story', name: 'Pottery studio', note: 'A pottery wheel, a kiln, clay pots, a wedging table, a ware rack, a banding wheel and a slab roller.', props: [
     ['potterswheel', 'Pottery wheel', 'live'], ['kiln', 'Kiln', 'live'], ['claypots', 'Clay pots', 'live'], ['wedgingtable', 'Wedging table', 'live'], ['warerack', 'Ware rack', 'live'], ['bandingwheel', 'Banding wheel', 'live'], ['slabroller', 'Slab roller', 'live']] },
   { id: 'bakery', grp: 'story', name: 'Bakery', note: 'A bread rack, a stand mixer, a dough table, a bread oven, flour sacks, a rattan proofing basket and a spiral dough mixer.', props: [
