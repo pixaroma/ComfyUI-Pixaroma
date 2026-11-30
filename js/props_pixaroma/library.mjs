@@ -17333,17 +17333,19 @@ function nutcrackerMesh(P) {
   add(sfBox(0.013, 0.014, 0.003, 0, 0.151, 0.0393 * CZ + 0.0008, 'label', 0.0008));
   for (const y of [0.173, 0.185, 0.197]) for (const s of [-1, 1]) { const x = s * 0.009, r = rAt(y); add(tagMesh(new THREE.SphereGeometry(0.0021, 12, 8).translate(x, y, CZ * Math.sqrt(r * r - x * x) - 0.0006), 'label')); }
   lathe([[0, 0.219], [0.0225, 0.219], [0.0235, 0.222], [0.0235, 0.229], [0.0215, 0.231], [0, 0.231]], 'label', 0.92, 48);
-  // the arms (sleeves hanging at the sides, the hands a little forward), the epaulettes on the shoulders
-  for (const s of [-1, 1]) { const hand = V(s * 0.047, 0.152, 0.012);
-    add(gaTube([V(s * 0.04, 0.207, 0), V(s * 0.046, 0.18, 0.004), hand], t => 0.0118 - 0.0022 * t, 20, COL.cap, 24));
+  // the arms (sleeves hanging at the sides, the hands a little forward), the epaulettes on the shoulders. The right hand
+  // (sword or sceptre) 1 cm further forward: held at the side, the blade ran up through the sleeve and the epaulette
+  // (the user, 11-30); now the blade is 5 mm in front of the sleeve and 9 mm in front of the epaulette
+  for (const s of [-1, 1]) { const fw = s > 0 ? 0.01 : 0, hand = V(s * 0.047, 0.152, 0.012 + fw);
+    add(gaTube([V(s * 0.04, 0.207, 0), V(s * 0.046, 0.18, 0.004 + 0.3 * fw), hand], t => 0.0118 - 0.0022 * t, 20, COL.cap, 24));
     ell(0.0092, 0.0092, 0.0092, hand.x, hand.y - 0.004, hand.z + 0.001, 'glass');
     add(tagMesh(new THREE.CylinderGeometry(0.0122, 0.0128, 0.0045, 24).rotateZ(-s * 0.45).translate(s * 0.043, 0.2145, 0), 'label'));
     add(tagMesh(new THREE.CylinderGeometry(0.0129, 0.0137, 0.006, 24).rotateZ(-s * 0.45).translate(s * 0.0447, 0.2105, 0), 'label')); }
-  if (king) { const hx = 0.047, hz = 0.016;
+  if (king) { const hx = 0.047, hz = 0.026;
     add(tagMesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.135, 12, 6).translate(hx, 0.1775, hz), 'label'));
     add(tagMesh(new THREE.SphereGeometry(0.0055, 20, 14).translate(hx, 0.249, hz), 'label'));
     add(sfBox(0.0018, 0.012, 0.0018, hx, 0.2535, hz, 'label', 0.0004)); add(sfBox(0.008, 0.0018, 0.0018, hx, 0.2585, hz, 'label', 0.0004)); }
-  else { const hx = 0.047, hz = 0.0135;
+  else { const hx = 0.047, hz = 0.0235;
     add(tagMesh(new THREE.CylinderGeometry(0.0026, 0.0026, 0.032, 12, 4).translate(hx, 0.15, hz), 'label'));
     add(tagMesh(new THREE.SphereGeometry(0.0034, 14, 10).translate(hx, 0.1335, hz), 'label'));
     add(sfBox(0.017, 0.0026, 0.0045, hx, 0.1655, hz, 'label', 0.0006));
@@ -17583,12 +17585,18 @@ function ghostMesh(P) {
 // mass.gov, animaldiversity.org, tpwd.texas.gov; the wing = skin over the arm and four long fingers down to the hind leg,
 // the thumb free at the front, Wikipedia): wings spread, mounted on a stand like a specimen (the body one field: head,
 // ears, snout, furred torso, legs, tail; each wing a thin membrane under raised finger bones, scalloped between the tips),
-// or hanging upside down from a twig, the wings folded round it
+// or hanging upside down from a twig, the wings folded round it, or FLYING: no stand, the bat in the air above the floor
+// (its shadow on the floor below), the wings raised, level or lowered (11-30, the user: "bat flying not on a piedistal").
+// The only prop that does not stand on the floor: its group carries userData.air (the height of its lowest point), which
+// lib_check reads instead of 0; the engine places a mesh as it comes, so nothing else changes
 const NBAT_ZONES = 'Zones colours: blue = the body, purple = the wings, red = the arm and finger bones, yellow = the eyes, green = the stand and the twig.';
-const NBAT_DEF = { pose: 'spread', size: 1 };
-const NBAT_PRESETS = [['Bat with spread wings', {}], ['Hanging bat', { pose: 'hang' }], ['Big bat decoration', { size: 2.5 }]];
-const NBAT_TABS = [{ id: 'shape', name: 'Bat', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['spread', 'Wings spread (on a stand)'], ['hang', 'Hanging from a twig']] }, srow('size', 'Size (x real)', 0.6, 3, 0.05)] }];
-const nbatWords = P => `${P.size > 1.6 ? 'A big model of a bat' : 'A bat'}${P.pose === 'hang' ? ' hanging upside down from a twig on a stand, its wings folded round its body' : ' with its wings spread wide, mounted on a stand'}: big pointed ears, a small snout, thin skin wings stretched over long finger bones.`;
+const NBAT_DEF = { pose: 'spread', size: 1, wings: 'up', air: 0.15 };
+const NBAT_PRESETS = [['Bat with spread wings', {}], ['Flying bat', { pose: 'fly' }], ['Flying bat, wings down', { pose: 'fly', wings: 'down', air: 0.2 }], ['Hanging bat', { pose: 'hang' }], ['Big bat decoration', { size: 2.5 }]];
+const NBAT_TABS = [{ id: 'shape', name: 'Bat', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['spread', 'Wings spread (on a stand)'], ['fly', 'Flying (no stand)'], ['hang', 'Hanging from a twig']] },
+  { k: 'wings', l: 'Wings', type: 'choice', opts: [['up', 'Raised'], ['level', 'Level (gliding)'], ['down', 'Lowered']] }, srow('air', 'Height above the floor (m)', 0.02, 1, 0.01),
+  srow('size', 'Size (x real)', 0.6, 3, 0.05)] }];
+const nbatOff = (k, P) => (k === 'wings' || k === 'air') && P.pose !== 'fly';
+const nbatWords = P => `${P.size > 1.6 ? 'A big model of a bat' : 'A bat'}${P.pose === 'hang' ? ' hanging upside down from a twig on a stand, its wings folded round its body' : P.pose === 'fly' ? ` flying in mid-air above the floor, ${P.wings === 'down' ? 'its wings beating down' : P.wings === 'level' ? 'gliding on wide spread wings' : 'its wings raised high'}, no stand` : ' with its wings spread wide, mounted on a stand'}: big pointed ears, a small snout, thin skin wings stretched over long finger bones.`;
 const NBAT_GEO = {};
 // walk from a point inside a field along d until it turns positive, then back in by `back` (a small part ON the skin)
 function hdOnSkin(f, p, d, back = 0.0004) { let a = 0, b = 0.05; for (let k = 0; k < 30; k++) { const m = (a + b) / 2; if (f(p[0] + d[0] * m, p[1] + d[1] * m, p[2] + d[2] * m) < 0) a = m; else b = m; } const t = a - back; return new THREE.Vector3(p[0] + d[0] * t, p[1] + d[1] * t, p[2] + d[2] * t); }
@@ -17658,18 +17666,27 @@ function nbatMesh(P) {
     add(gaTube([V(-0.1, 0.0145, 0.002), V(-0.04, 0.0125, -0.001), V(0.02, 0.0115, 0.001), V(0.1, 0.0155, -0.002)].map(p => p.add(V(0, lift, 0))), t => 0.0058 - 0.0012 * t, 12, COL.foot, 60));
     for (const sx of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.0045, 0.0055, lift + 0.016, 12, 20).translate(sx * 0.085, (lift + 0.016) / 2, 0), 'foot'));
     add(sfBox(0.23, 0.014, 0.07, 0, 0, 0, 'foot', 0.003)); }
-  else { const bb = nbatBody(), f = NBAT_GEO.f; badd(tagMesh(bb.clone(), 'glass')).userData.noSoft = true;
+  else { const bb = nbatBody(), f = NBAT_GEO.f, fly = P.pose === 'fly', ang = fly ? ({ up: 0.55, level: 0, down: -0.4 }[P.wings] ?? 0.55) : 0;
+    badd(tagMesh(bb.clone(), 'glass')).userData.noSoft = true;
     for (const sx of [-1, 1]) { const e = hdOnSkin(f, [sx * 0.004, 0.005, 0.039], [sx * 0.55, 0.25, 0.8]); badd(tagMesh(new THREE.SphereGeometry(0.0013, 12, 8).translate(e.x, e.y, e.z), 'label'));
-      const w = nbatWing(sx); badd(tagMesh(w.geo, 'liquid')).userData.noSoft = true;
-      for (const [pts, r0b, r1b] of w.bones) badd(gaTube(pts, t => r0b + (r1b - r0b) * t, 8, COL.cap, 24));
-      for (const k of w.knuckles) badd(tagMesh(new THREE.SphereGeometry(0.0028, 14, 10).translate(k.x, k.y, k.z), 'cap'));
-      badd(tagMesh(new THREE.ConeGeometry(0.0011, 0.004, 8).rotateX(Math.PI / 2).translate(w.thumb.x, w.thumb.y, w.thumb.z + 0.0015), 'cap')); }
-    // nose up 30 degrees, so the wings' top faces the camera (level, they were a thin line from eye height)
-    B.rotation.x = -0.52; B.position.y = 0.155;
-    add(tagMesh(fdLathe([[0, 0], [0.045, 0], [0.046, 0.004], [0.044, 0.012], [0.038, 0.016], [0, 0.016]], 48), 'foot'));
-    add(tagMesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.135, 10, 20).translate(0, 0.0825, 0.002), 'foot')); }
+      // each wing turns about its root (a line along the body at x 0.0105, inside the body): raised or lowered in flight
+      const Wp = new THREE.Group(), Wi = new THREE.Group(), wadd = m => { Wi.add(m); return m; };
+      Wp.position.set(sx * 0.0105, 0.003, 0); Wi.position.set(-sx * 0.0105, -0.003, 0); Wp.rotation.z = sx * ang; Wp.add(Wi); B.add(Wp);
+      const w = nbatWing(sx); wadd(tagMesh(w.geo, 'liquid')).userData.noSoft = true;
+      for (const [pts, r0b, r1b] of w.bones) wadd(gaTube(pts, t => r0b + (r1b - r0b) * t, 8, COL.cap, 24));
+      for (const k of w.knuckles) wadd(tagMesh(new THREE.SphereGeometry(0.0028, 14, 10).translate(k.x, k.y, k.z), 'cap'));
+      wadd(tagMesh(new THREE.ConeGeometry(0.0011, 0.004, 8).rotateX(Math.PI / 2).translate(w.thumb.x, w.thumb.y, w.thumb.z + 0.0015), 'cap')); }
+    // nose up 30 degrees on the stand, so the wings' top faces the camera (level, they were a thin line from eye height);
+    // in flight 29 degrees too (at 17 the default camera saw the wings edge on, thin lines)
+    if (fly) B.rotation.x = -0.5;
+    else { B.rotation.x = -0.52; B.position.y = 0.155;
+      add(tagMesh(fdLathe([[0, 0], [0.045, 0], [0.046, 0.004], [0.044, 0.012], [0.038, 0.016], [0, 0.016]], 48), 'foot'));
+      add(tagMesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.135, 10, 20).translate(0, 0.0825, 0.002), 'foot')); } }
   g.add(B); g.scale.setScalar(sz);
-  return centreGroup(new THREE.Group().add(g));
+  const out = centreGroup(new THREE.Group().add(g));
+  // flying: the whole bat lifted off the floor, in metres (not scaled by the size row), and said on the group for the checks
+  if (P.pose === 'fly') { const air = clamp(+P.air || 0.15, 0.02, 1); out.children[0].position.y += air; out.userData.air = air; }
+  return out;
 }
 // CHOCOLATE EASTER BUNNY (a moulded hollow bunny about 13 cm tall, the common 100 g size; the bunny's own size is not
 // published, so this is an estimate from photos next to the 16.6 cm box, galaxus.ch): sitting up, haunches at the sides,
@@ -30456,7 +30473,7 @@ const PROPS = {
   witchhat: mkShape('witch hat', WITCH_DEF, WITCH_PRESETS, WITCH_TABS, witchMesh, meshExtent(witchMesh), witchWords, () => false, WITCH_ZONES),
   gravestone: mkShape('gravestone', GRAVE_DEF, GRAVE_PRESETS, GRAVE_TABS, graveMesh, meshExtent(graveMesh), graveWords, graveOff, GRAVE_ZONES),
   ghost: mkShape('sheet ghost', GHOST_DEF, GHOST_PRESETS, GHOST_TABS, ghostMesh, meshExtent(ghostMesh), ghostWords, () => false, GHOST_ZONES),
-  nightbat: mkShape('bat', NBAT_DEF, NBAT_PRESETS, NBAT_TABS, nbatMesh, meshExtent(nbatMesh), nbatWords, () => false, NBAT_ZONES),
+  nightbat: mkShape('bat', NBAT_DEF, NBAT_PRESETS, NBAT_TABS, nbatMesh, meshExtent(nbatMesh), nbatWords, nbatOff, NBAT_ZONES),
   chocobunny: mkShape('chocolate bunny', CBUN_DEF, CBUN_PRESETS, CBUN_TABS, cbunMesh, meshExtent(cbunMesh), cbunWords, () => false, CBUN_ZONES),
   eggdye: Object.assign(mkShape('egg dyeing set', EGGD_DEF, EGGD_PRESETS, EGGD_TABS, eggdMesh, meshExtent(eggdMesh), eggdWords, () => false, EGGD_ZONES), { view: [25, 28] }),
   broom: mkShape('broom', BRM_DEF, BRM_PRESETS, BRM_TABS, broomMesh, meshExtent(broomMesh), broomWords, () => false, CLEAN_ZONES),

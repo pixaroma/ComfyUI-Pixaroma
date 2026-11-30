@@ -408,11 +408,14 @@ function installView() {
     if (e.button === 0 && !e.shiftKey && !e.altKey && (turnKey || st.objects.length > 1) && E.cam && E.sc) {
       const i = pickObject(E.sc, E.cam.camera, ndcOf(e));
       // the grab point on the level the prop stands on (the floor, or a podium's top), so the hold keeps the offset
-      const baseY = i >= 0 ? (E.sc.root.children[i]?.position.y || 0) : 0;
-      const p0 = i >= 0 ? planePoint(E.cam.camera, ndcOf(e), baseY) : null;
+      // A FLYING prop (the bat, its mesh says userData.air) is grabbed and moved on the level of its lowest point: on the
+      // floor's level it ran 1.5-4.8x faster than the pointer, and with a low camera the press orbited (11-30, fly_drag.js)
+      const hd = i >= 0 ? E.sc.root.children[i] : null, airY = hd ? (hd.children[0]?.userData.air || 0) * hd.scale.y : 0;
+      const baseY = hd ? (hd.position.y || 0) : 0;
+      const p0 = i >= 0 ? planePoint(E.cam.camera, ndcOf(e), baseY + airY) : null;
       if (i >= 0 && (turnKey || p0)) {
         const hold = cameraFor(E.sc, st.cam, st.w / st.h, st.shadow);
-        drag = { ...drag, mode: turnKey ? "turn" : "move", i, p0, o0: { x: st.objects[i].x, z: st.objects[i].z, turn: st.objects[i].turn || 0 }, before: JSON.stringify(st), hold };
+        drag = { ...drag, mode: turnKey ? "turn" : "move", i, p0, airY, o0: { x: st.objects[i].x, z: st.objects[i].z, turn: st.objects[i].turn || 0 }, before: JSON.stringify(st), hold };
         E.hold = hold;
         if (st.sel !== i) E.st = { ...E.st, sel: i };
         view.classList.add(turnKey ? "turning" : "moving");
@@ -436,7 +439,7 @@ function installView() {
       if (top && footprintArea(st.objects[drag.i], E.mine) > 0.9 * footprintArea(st.objects[top.j], E.mine)) top = null;
       if (top) placeObject(st, drag.i, { x: Math.round(top.point.x * 1e4) / 1e4, z: Math.round(top.point.z * 1e4) / 1e4, on: top.j }, E.mine);
       else {
-        const p = planePoint(drag.hold.camera, ndc, 0);
+        const p = planePoint(drag.hold.camera, ndc, drag.airY || 0);
         if (!p) return;
         placeObject(st, drag.i, { x: Math.round((drag.o0.x + p.x - drag.p0.x) * 1e4) / 1e4, z: Math.round((drag.o0.z + p.z - drag.p0.z) * 1e4) / 1e4, on: -1 }, E.mine);
       }

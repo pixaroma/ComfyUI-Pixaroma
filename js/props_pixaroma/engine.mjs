@@ -408,7 +408,9 @@ function depthCamera(sc, c) {
   const dc = c.camera.clone(), pos = c.camera.position, d = pos.distanceTo(c.target);
   // the mock-up's 0.6 floor was in the prop's own units: scaled by the scene's unit (library REAL), the depth range of
   // a real-size mug keeps the contrast it had in the mock-up
-  const u = sc.unit || 1, Ht = Math.max(0.05 * u, sc.box.isEmpty() ? u : sc.box.max.y), rad = Math.max(Ht, 0.6 * u) * 0.62;
+  // (11-30) the props' own height, not the top's height above the floor: a flying prop (the bat at 0.5-1 m) counted its
+  // height in the air and its depth came out almost black (greys 7-9 of 255)
+  const u = sc.unit || 1, Ht = Math.max(0.05 * u, sc.box.isEmpty() ? u : sc.box.max.y - Math.max(0, sc.box.min.y)), rad = Math.max(Ht, 0.6 * u) * 0.62;
   let near = d - rad * 1.3, far = d + rad * 3.2;
   const s = viewSpan(sc, pos, c.camera.getWorldDirection(new THREE.Vector3()));
   if (s) { const m = 0.04 * Math.max(0.05, s[1] - s[0]); near = Math.min(near, s[0] - m); far = Math.max(far, s[1] + m); }
