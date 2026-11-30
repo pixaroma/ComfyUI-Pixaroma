@@ -4137,7 +4137,7 @@ const caseWords = P => { const cm = v => Math.round(v * 100), nm = { wardrobe: `
   const noDr = (P.kind === 'nightstand' || P.kind === 'dresser') && Math.round(P.drawers) < 1, nm2 = noDr && P.kind === 'dresser' ? 'an open cabinet' : nm;
   // (11-30) a wardrobe's drawers under the doors were never said
   const wdr = P.kind === 'wardrobe' && Math.round(P.drawers) > 0 ? `${Math.round(P.drawers) === 1 && P.w <= 1.25 ? 'a drawer' : 'drawers'} under the doors and ` : '';
-  const tail = noDr ? (P.kind === 'dresser' ? 'with no drawers' : 'open, with no drawers') : P.kind === 'bookshelf' ? (P.doors_low === 'yes' ? 'closed doors at the bottom with round knobs' : '') : `with ${wdr}${hd}`;
+  const tail = noDr ? (P.kind === 'dresser' ? 'with no drawers' : 'open, with no drawers') : P.kind === 'bookshelf' ? (P.doors_low === 'yes' ? `closed doors at the bottom with ${P.handle === 'none' ? 'no handles' : 'round knobs'}` : '') : `with ${wdr}${hd}`;
   return `${nm2[0].toUpperCase() + nm2.slice(1)}, ${cm(P.w)} cm wide and ${cm(P.h)} cm tall, ${base}${tail ? ', ' + tail : ''}${P.mirror && P.kind === 'wardrobe' ? ' and a mirror door' : ''}${P.shelf === 'yes' && P.kind === 'nightstand' ? ', an open shelf below' : ''}${P.kind === 'bookshelf' ? (Math.round(P.shelves) ? `, with ${Math.round(P.shelves)} ${Math.round(P.shelves) > 1 ? 'shelves' : 'shelf'}` : ', with no shelves inside') : ''}${P.top === 'cornice' ? ', a cornice along the top' : ''}.`; };
 const CASE_ZONES = 'Zones colours: blue = the cabinet body (sides, top, shelves), red = the doors and drawer fronts, yellow = the handles, green = the legs or plinth, purple = books or a mirror.';
 /* ===== END CASE ===== */
@@ -4271,7 +4271,7 @@ const tableWords = P => { const cm = v => Math.round(v * 100), sh = P.shape === 
   const nm = P.kind === 'stool' ? (P.h > 0.7 ? 'a bar stool' : P.h < 0.5 ? 'a low stool' : 'a stool') : P.kind === 'desk' ? 'a desk' : P.h < 0.5 ? 'a coffee table' : 'a table';
   // the legs the mesh really draws on 'four' (a round stool: its count; a desk pedestal takes the two on its side)
   const nL = P.legs !== 'four' ? 0 : (P.shape !== 'rect' && P.kind === 'stool' ? Math.round(P.nlegs) : 4) - (P.kind === 'desk' ? (P.ped === 'both' ? 4 : P.ped === 'left' || P.ped === 'right' ? 2 : 0) : 0);
-  const ex = [P.kind === 'desk' && P.ped !== 'none' ? (P.ped === 'both' ? 'drawer pedestals on both sides' : 'a drawer pedestal') : '', P.shelf === 'yes' && P.legs === 'four' ? 'a lower shelf' : '',
+  const ex = [P.kind === 'desk' && P.ped !== 'none' ? (P.ped === 'both' ? 'drawer pedestals on both sides' : 'a drawer pedestal') : '', P.shelf === 'yes' && nL === 4 ? 'a lower shelf' : '',
     P.stretch === 'ring' && ((P.legs === 'four' && nL >= 3) || P.legs === 'pedestal') ? 'a footrest ring' : '', P.drawer === 'yes' && P.apron === 'yes' && P.legs === 'four' ? 'a small drawer' : '',
     // (11-30 words sweep + review) the rail under the top, the stretchers and a desk's back panel, each on the mesh's own
     // gate: the H needs four legs actually drawn (a pedestal takes the legs on its side), a trestle / A-frame gets one bar
