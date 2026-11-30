@@ -2662,7 +2662,7 @@ const MO_TABS = [{ id: 'leaf', name: 'Monstera leaf', rows: [srow('size', 'Size'
 const MO_PRESETS = [['Monstera leaf', {}], ['Young leaf (no splits)', { slits: 0, holes: 0, size: 0.7 }], ['Deeply split', { slits: 9, depth: 0.9, holes: 0.8 }], ['Splits, no holes', { holes: 0 }],
   ['Neat (mirrored)', { uneven: 0 }],
   ['Upright, facing you', { pose: 'facing', arch: 0.1 }], ['Curled', { fold: 0.5, arch: 0.45, wave: 0.3 }]];
-const monsteraWords = P => `A large glossy monstera (Swiss cheese plant) leaf${Math.round(P.slits) && P.depth > 0.05 ? ` with ${Math.round(P.slits)} ${P.depth > 0.7 ? 'deep ' : ''}splits on each side` : ', whole, without splits'}${P.holes > 0 ? ', oval holes between the veins' : ''}${P.stem > 0.05 ? ', on its long stem' : ''}, ${{ lying: 'lying on the ground', tilted: 'tilted in the air', facing: 'upright, facing the camera' }[P.pose]}.`;
+const monsteraWords = P => `A large glossy monstera (Swiss cheese plant) leaf${Math.round(P.slits) && P.depth > 0.05 ? ` with ${Math.round(P.slits)} ${P.depth > 0.7 ? 'deep ' : ''}${Math.round(P.slits) > 1 ? 'splits' : 'split'} on each side` : ', whole, without splits'}${P.holes > 0 && Math.round(P.slits) >= 2 && P.depth >= 0.02 ? ', oval holes between the veins' : ''}${P.stem > 0.05 ? ', on its long stem' : ''}, ${{ lying: 'lying on the ground', tilted: 'tilted in the air', facing: 'upright, facing the camera' }[P.pose]}.`;
 
 // --- TROPICAL: banana (long, torn into strips), feather palm frond, fan palm, fern frond
 function tropicalMesh(P) {
@@ -4137,7 +4137,7 @@ const caseWords = P => { const cm = v => Math.round(v * 100), nm = { wardrobe: `
   const noDr = (P.kind === 'nightstand' || P.kind === 'dresser') && Math.round(P.drawers) < 1, nm2 = noDr && P.kind === 'dresser' ? 'an open cabinet' : nm;
   // (11-30) a wardrobe's drawers under the doors were never said
   const wdr = P.kind === 'wardrobe' && Math.round(P.drawers) > 0 ? `${Math.round(P.drawers) === 1 && P.w <= 1.25 ? 'a drawer' : 'drawers'} under the doors and ` : '';
-  const tail = noDr ? (P.kind === 'dresser' ? 'with no drawers' : 'open, with no drawers') : P.kind === 'bookshelf' ? (P.doors_low === 'yes' ? `closed doors at the bottom with ${hd}` : '') : `with ${wdr}${hd}`;
+  const tail = noDr ? (P.kind === 'dresser' ? 'with no drawers' : 'open, with no drawers') : P.kind === 'bookshelf' ? (P.doors_low === 'yes' ? 'closed doors at the bottom with round knobs' : '') : `with ${wdr}${hd}`;
   return `${nm2[0].toUpperCase() + nm2.slice(1)}, ${cm(P.w)} cm wide and ${cm(P.h)} cm tall, ${base}${tail ? ', ' + tail : ''}${P.mirror && P.kind === 'wardrobe' ? ' and a mirror door' : ''}${P.shelf === 'yes' && P.kind === 'nightstand' ? ', an open shelf below' : ''}${P.kind === 'bookshelf' ? (Math.round(P.shelves) ? `, with ${Math.round(P.shelves)} ${Math.round(P.shelves) > 1 ? 'shelves' : 'shelf'}` : ', with no shelves inside') : ''}${P.top === 'cornice' ? ', a cornice along the top' : ''}.`; };
 const CASE_ZONES = 'Zones colours: blue = the cabinet body (sides, top, shelves), red = the doors and drawer fronts, yellow = the handles, green = the legs or plinth, purple = books or a mirror.';
 /* ===== END CASE ===== */
@@ -4198,7 +4198,8 @@ function tableMesh(P) {
   }
   // aprons (rect / round tops with four legs), stretchers, a lower shelf
   if (P.apron === 'yes' && legs === 'four') {
-    for (let i = 0; i < 4; i++) { const [x0, z0] = corners[i], [x1, z1] = corners[(i + 1) % 4];
+    // (11-30 review) as many sides as legs: a round three-legged stool with an apron read corners[3] and the build threw
+    for (let i = 0, nc = corners.length; i < nc; i++) { const [x0, z0] = corners[i], [x1, z1] = corners[(i + 1) % nc];
       if ((pedL && (x0 < 0 || x1 < 0)) || (pedR && (x0 > 0 || x1 > 0))) continue;
       const a = chV(x0, yT, z0), b = chV(x1, yT, z1), dir = b.clone().sub(a).normalize(), inset = lw * 0.15;
       const nrm = chV(-dir.z, 0, dir.x), shrink = dir.clone().multiplyScalar(lw / 2);
@@ -4268,11 +4269,14 @@ const tableWords = P => { const cm = v => Math.round(v * 100), sh = P.shape === 
   // rectangular top, which always gets 4 corner legs: the mesh's own test, review 11-30)
   const lg = { four: (P.kind === 'stool' && Math.round(P.nlegs) === 3 && P.shape !== 'rect' ? 'three ' : '') + (P.splay > 0.06 ? `splayed ${P.leg_shape === 'round' ? 'round' : 'square'} legs` : P.leg_shape === 'round' ? 'turned round legs' : 'square legs'), hairpin: 'black hairpin legs', pedestal: 'a single column on a round foot', trestle: 'trestle legs', aframe: 'A-frame legs', panel: 'solid side panels' }[P.legs];
   const nm = P.kind === 'stool' ? (P.h > 0.7 ? 'a bar stool' : P.h < 0.5 ? 'a low stool' : 'a stool') : P.kind === 'desk' ? 'a desk' : P.h < 0.5 ? 'a coffee table' : 'a table';
+  // the legs the mesh really draws on 'four' (a round stool: its count; a desk pedestal takes the two on its side)
+  const nL = P.legs !== 'four' ? 0 : (P.shape !== 'rect' && P.kind === 'stool' ? Math.round(P.nlegs) : 4) - (P.kind === 'desk' ? (P.ped === 'both' ? 4 : P.ped === 'left' || P.ped === 'right' ? 2 : 0) : 0);
   const ex = [P.kind === 'desk' && P.ped !== 'none' ? (P.ped === 'both' ? 'drawer pedestals on both sides' : 'a drawer pedestal') : '', P.shelf === 'yes' && P.legs === 'four' ? 'a lower shelf' : '',
-    P.stretch === 'ring' ? 'a footrest ring' : '', P.drawer === 'yes' && P.apron === 'yes' ? 'a small drawer' : '',
-    // (11-30 words sweep) the rail under the top, the stretchers and a desk's back panel were never said (the mesh's gates)
-    P.apron === 'yes' && P.legs === 'four' && !(P.drawer === 'yes') ? 'a rail under the top' : '',
-    P.legs !== 'panel' && (P.stretch === 'h' || P.stretch === 'yes') ? (P.stretch === 'h' && P.legs === 'four' ? 'an H-shaped stretcher between the legs' : 'stretchers between the legs') : '',
+    P.stretch === 'ring' && ((P.legs === 'four' && nL >= 3) || P.legs === 'pedestal') ? 'a footrest ring' : '', P.drawer === 'yes' && P.apron === 'yes' && P.legs === 'four' ? 'a small drawer' : '',
+    // (11-30 words sweep + review) the rail under the top, the stretchers and a desk's back panel, each on the mesh's own
+    // gate: the H needs four legs actually drawn (a pedestal takes the legs on its side), a trestle / A-frame gets one bar
+    P.apron === 'yes' && P.legs === 'four' && P.drawer !== 'yes' && !(P.kind === 'desk' && P.ped === 'both') ? 'a rail under the top' : '',
+    P.stretch === 'h' && nL === 4 ? 'an H-shaped stretcher between the legs' : (P.legs === 'trestle' || P.legs === 'aframe') && P.stretch !== 'none' ? 'a stretcher bar between the legs' : '',
     P.modesty === 'yes' ? 'a modesty panel at the back' : ''].filter(Boolean);
   return `${nm[0].toUpperCase() + nm.slice(1)} with a ${sh} top, ${cm(P.w)} cm wide and ${cm(P.h)} cm tall, on ${lg}${ex.length ? ', with ' + ex.join(' and ') : ''}.`; };
 const TABLE_ZONES = 'Zones colours: red = the top or seat, blue = the legs and frame, green = aprons, stretchers and shelves, yellow = drawers and handles.';
@@ -9919,7 +9923,7 @@ const BREAD_TABS = [{ id: 'shape', name: 'Bread', rows: [{ k: 'bread', l: 'Bread
 const fruitOff = (k, P) => (k === 'lobes' && P.kind !== 'apple') || (k === 'd' && P.kind === 'bread' && P.bread !== 'boule');
 const fruitWords = P => P.kind === 'bread' ? ({ loaf: 'A tin loaf of bread with a split, golden top.', boule: 'A round crusty loaf with a cross cut on top.', baguette: 'A long French baguette with five diagonal cuts.' })[P.bread]
   : P.kind === 'banana' ? 'A ripe banana lying on its side.' : P.kind === 'citrus' ? `A${P.cut === 'half' ? ' ' + P.citrus + ' cut in half, its segments showing' : (P.citrus === 'orange' ? 'n orange' : ' ' + P.citrus) + ' with a dimpled peel'}.`
-  : `A${P.kind === 'apple' ? 'n apple' : ' pear'}${P.cut === 'half' ? ` cut in half through the stem, the core and pips showing${P.leaf === 'yes' ? ', a leaf on its stem' : ''}` : P.leaf === 'yes' ? ' with a leaf on its stem' : ''}.`;
+  : `A${P.kind === 'apple' ? 'n apple' : ' pear'}${P.cut === 'half' ? ` cut in half through the stem, the core and pips showing${P.leaf === 'yes' && P.stem > 0.001 ? ', a leaf on its stem' : ''}` : P.leaf === 'yes' && P.stem > 0.001 ? ' with a leaf on its stem' : ''}.`;
 const FOOD_ZONES = 'Zones colours: blue = skin, peel and crust, red = the leaf, the core and the white pith, yellow = pips, green = stems, the calyx and the banana ends, purple = flesh and citrus segments.';
 /* ===== END FOOD ===== */
 /* ======================= TOYS (11-26) ======================= */
