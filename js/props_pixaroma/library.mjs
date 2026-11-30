@@ -2121,7 +2121,10 @@ function crystalParts(P, rand, double) {
   const zig = i => (i % 2 ? 1 : -1) * (0.08 + 0.22 * u) * tipH + (rand() - 0.5) * u * 0.3 * tipH;
   const top = th.map((_, i) => edge(i, y1 + zig(i))), apex = [(2 * rand() - 1) * u * 0.4 * r, H, (2 * rand() - 1) * u * 0.4 * r];
   const broken = !double && P.base === 'broken';
-  const bot = th.map((_, i) => edge(i, double ? y0 - zig(i) : broken ? (rand() - 0.35) * 0.45 * r : 0));
+  // (11-30) a STANDING broken point rests on its fracture: the parts of it that dipped under the lowest level are
+  // levelled there (it stood on one sharp corner, which no real crystal can); lying points keep the full fracture
+  const lv = broken && P.pose !== 'lying' ? y => Math.max(0, y) : y => y;
+  const bot = th.map((_, i) => edge(i, double ? y0 - zig(i) : broken ? lv((rand() - 0.35) * 0.45 * r) : 0));
   const apex2 = double ? [(2 * rand() - 1) * u * 0.4 * r, 0, (2 * rand() - 1) * u * 0.4 * r] : null, F = [], RB = [];
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n, mid = (th[i] + (j ? th[j] : th[0] + 2 * Math.PI)) / 2, o = [Math.cos(mid), 0, Math.sin(mid)];
@@ -2131,8 +2134,8 @@ function crystalParts(P, rand, double) {
   }
   if (!double && !broken) RB.push({ v: [...bot].reverse(), h: [0, -1, 0] });
   if (broken) {   // snapped off a cluster: an uneven fracture of small tilted facets, scooped in a little
-    const inn = th.map((t0, i) => { const t1 = i + 1 < n ? th[i + 1] : th[0] + 2 * Math.PI, m = (t0 + t1) / 2, rr = rb * (0.42 + 0.25 * rand()); return [rr * Math.cos(m), (rand() - 0.3) * 0.5 * r, rr * Math.sin(m)]; });
-    const ctr = [0, (rand() - 0.2) * 0.4 * r, 0];
+    const inn = th.map((t0, i) => { const t1 = i + 1 < n ? th[i + 1] : th[0] + 2 * Math.PI, m = (t0 + t1) / 2, rr = rb * (0.42 + 0.25 * rand()); return [rr * Math.cos(m), lv((rand() - 0.3) * 0.5 * r), rr * Math.sin(m)]; });
+    const ctr = [0, lv((rand() - 0.2) * 0.4 * r), 0];
     for (let i = 0; i < n; i++) { const j = (i + 1) % n, D = [0, -1, 0];
       RB.push({ v: [bot[i], bot[j], inn[i]], h: D }); RB.push({ v: [bot[j], inn[j], inn[i]], h: D }); RB.push({ v: [inn[i], inn[j], ctr], h: D }); }
   }
