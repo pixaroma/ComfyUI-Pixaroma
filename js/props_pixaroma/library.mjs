@@ -31040,6 +31040,709 @@ function sandwichMesh(P) {
   }
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= MEDIEVAL (11-30 night, the user: "do some medieval stuff") ======================= */
+// Shared: mdvEx (a flat bevelled part from an outline in x-y), mdvSd (an sdNets solid cached by key), mdvB2 (2D box
+// distance), mdvLay (a long prop built along x lies on the edge of its side-view hull that holds its centre).
+// Long weapons are built along +x (the head at the +x end) so mdvLay can rest them; real sizes in metres.
+const mdvV = (x, y, z) => new THREE.Vector3(x, y, z);
+function mdvEx(pts, d, zone, b = 0.0012, curve = 4) {
+  const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), bb = Math.min(b, d * 0.4), dep = Math.max(0.0002, d - 2 * bb);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: dep, bevelEnabled: bb > 0, bevelThickness: bb, bevelSize: bb, bevelSegments: 2, curveSegments: curve });
+  g.translate(0, 0, -dep / 2); return tagMesh(g, zone); }
+// thickness tapering with x (a blade thin at its edge): z scaled by f(x, y), flat faces kept (non-indexed normals)
+function mdvTaper(m, f) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * f(p.getX(i), p.getY(i))); m.geometry.computeVertexNormals(); m.userData.noSoft = true; return m; }
+const MDV_SD = new Map();
+function mdvSd(key, f, lo, hi, h) { let g = MDV_SD.get(key); if (!g) { g = sdNets(f, lo, hi, h); MDV_SD.set(key, g); } return g.clone(); }
+const mdvB2 = (x, y, hx, hy) => { const qx = Math.abs(x) - hx, qy = Math.abs(y) - hy; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0); };
+function mdvLay(g) {
+  g.updateMatrixWorld(true); const pts = [], v = new THREE.Vector3(); let cx = 0;
+  g.traverse((o) => { if (!o.isMesh) return; const p = o.geometry.attributes.position, st = Math.max(1, Math.floor(p.count / 2500));
+    for (let i = 0; i < p.count; i += st) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pts.push([v.x, v.y]); cx += v.x; } });
+  if (pts.length < 3) return g; cx /= pts.length; let cy = 0; for (const p of pts) cy += p[1]; cy /= pts.length;
+  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const lo = [], cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  // of the hull edges the centre stands over, the one needing the SMALLEST turn (the first one found could be a thin
+  // prop's END: an arrow stood up on its nock, 11-30)
+  let best = 0, bestAbs = Infinity;
+  for (let i = 0; i < lo.length - 1; i++) { const a = lo[i], b = lo[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 1e-12) continue;
+    const t = ((cx - a[0]) * dx + (cy - a[1]) * dy) / L2, an = Math.atan2(dy, dx); if (t >= 0 && t <= 1 && Math.abs(an) < bestAbs) { best = an; bestAbs = Math.abs(an); } }
+  const w = new THREE.Group().add(g); w.rotation.z = -best; return w; }
+// ---- KNIGHT'S HELMET: a great helm (flat top, eye slits, breaths, a cross of straps), a bascinet with a pointed
+// "pig-face" visor, or an Italian barbute (a T opening). Hollow 7.5 mm steel shells, open underneath; ~30 cm tall.
+const MDV_HELM_ZONES = 'Zones colours: blue = the steel helmet, yellow = the brass bosses and the straps on it, green = the wooden stand.';
+const KHELM_DEF = { kind: 'great', stand: 'none', size: 1 };
+const KHELM_PRESETS = [['Great helm', {}], ['Bascinet with visor', { kind: 'bascinet' }], ['Barbute', { kind: 'barbute' }], ['Great helm on a stand', { stand: 'stand' }], ['Bascinet on a stand', { kind: 'bascinet', stand: 'stand' }]];
+const KHELM_TABS = [{ id: 'shape', name: 'Helmet', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['great', 'Great helm'], ['bascinet', 'Bascinet with visor'], ['barbute', 'Barbute']] },
+  { k: 'stand', l: 'Stand', type: 'choice', opts: [['none', 'On the table'], ['stand', 'On a wooden stand']] }, srow('size', 'Size', 0.5, 1.5, 0.01)] }];
+const khelmWords = P => `${({ great: 'A medieval great helm: a flat-topped steel helmet with two narrow eye slits, breathing holes and a cross of straps on the face', bascinet: 'A medieval bascinet: a pointed steel helmet with a pointed "pig-face" visor, eye slits and breathing holes', barbute: 'A medieval Italian barbute: a rounded steel helmet with a T-shaped face opening and a ridge over the top' })[P.kind] || 'A medieval great helm'}${P.stand === 'stand' ? ', on a turned wooden stand' : ''}.`;
+function mdvHelmF(kind) {
+  const T = 0.0075;
+  if (kind === 'bascinet') { const a = 0.104, b = 0.122, sc = (y) => (y < 0.1 ? 1 : Math.pow(Math.max(0, 1 - Math.pow((y - 0.1) / 0.225, 1.6)), 0.62));
+    const out = (x, y, z) => { const sk = sdMax((Math.hypot(x / a, (z + 0.01) / b) - sc(y)) * 0.1, y - 0.326, 0.004);
+      const t = clamp((z - 0.03) / 0.21, 0, 1), s = Math.pow(1 - t, 0.8), vi = sdMax(sdMax((Math.hypot(x / 0.1, (y - 0.135) / 0.118) - s) * 0.09, z - 0.245, 0.006), -(z + 0.02), 0.004);
+      return sdMin(sk, vi, 0.015); };
+    return (x, y, z) => { const o = out(x, y, z); let f = sdMax(Math.max(o, -o - T), -y, 0.002);
+      const slot = Math.max(Math.abs(y - 0.168) - 0.0055, Math.abs(x) - 0.074, 0.011 - Math.abs(x), 0.07 - z); f = sdMax(f, -slot, 0.0015);
+      let hole = 1; for (let i = -2; i <= 2; i++) for (const yy of [0.095, 0.116]) hole = Math.min(hole, Math.hypot(x - i * 0.016, y - yy) - 0.0036);
+      f = Math.max(f, -Math.max(hole, 0.12 - z));
+      for (const s of [-1, 1]) f = Math.min(f, sdEll(x, y, z, s * 0.104, 0.166, 0.035, 0.012, 0.012, 0.012));
+      return f; }; }
+  if (kind === 'barbute') { const a = 0.104, b = 0.124, sc = (y) => (y < 0.12 ? 1 + 0.035 * Math.max(0, (0.06 - y) / 0.06) : Math.sqrt(Math.max(0, 1 - ((y - 0.12) / 0.155) ** 2)));
+    const out = (x, y, z) => sdMax((Math.hypot(x / a, z / b) - sc(y)) * 0.1, y - 0.276, 0.003);
+    return (x, y, z) => { const o = out(x, y, z); let f = sdMax(Math.max(o, -o - T), -y, 0.002);
+      f = Math.min(f, Math.max(o - 0.007, -o - T, Math.abs(x) - 0.0045, 0.15 - y));
+      const open = sdMin(Math.max(Math.abs(x) - 0.03, y - 0.17, 0.02 - z), Math.max(Math.abs(x) - 0.072, Math.abs(y - 0.155) - 0.022, 0.02 - z), 0.012);
+      return sdMax(f, -open, 0.003); }; }
+  const a = 0.112, b = 0.13, H = 0.29;
+  const out = (x, y, z) => { const q = Math.pow(Math.pow(Math.abs(x) / a, 2.4) + Math.pow(Math.abs(z) / b, 2.4), 1 / 2.4);
+    return sdMax((q - 1) * 0.115, y - (H + 0.022 * Math.max(0, 1 - (x / a) ** 2 - (z / b) ** 2)), 0.025); };
+  return (x, y, z) => { const o = out(x, y, z); let f = sdMax(Math.max(o, -o - T), -y, 0.002);
+    f = Math.min(f, Math.max(o - 0.0038, -o - T, Math.abs(x) - 0.0095, y - 0.278, 0.015 - y, -z));
+    f = Math.min(f, Math.max(o - 0.0038, -o - T, Math.abs(y - 0.219) - 0.0075, -z - 0.03));
+    f = Math.min(f, Math.max(o - 0.003, -o - T, y - 0.013));
+    f = sdMax(f, -Math.max(mdvB2(Math.abs(x) - 0.054, y - 0.192, 0.043, 0.0068), 0.02 - z), 0.0015);
+    let hole = 1; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) hole = Math.min(hole, Math.hypot(x - 0.034 - i * 0.018, y - 0.07 - j * 0.022) - 0.0042);
+    return Math.max(f, -Math.max(hole, 0.02 - z)); }; }
+// half width of each helmet at its rim (the armour's gorget is fitted inside the steel there)
+const MDV_HELM_A = { great: 0.112, bascinet: 0.104, barbute: 0.1076 };
+function mdvHelm(kind) { const k = MDV_HELM_A[kind] ? kind : 'great';
+  return tagMesh(mdvSd('helm|' + k, mdvHelmF(k), [-0.136, -0.004, -0.152], [0.136, 0.34, k === 'bascinet' ? 0.262 : 0.16], 0.0038), 'glass'); }
+// how high a helmet sits on a stand's ball (centre cy, radius rb, y scale sy): lowered from above until the inside
+// first meets the ball, then 1.5 mm into it (so it rests, and the float check sees the contact); cached per kind
+const MDV_HELM_REST = new Map();
+function mdvHelmRest(k, geo, cy, rb, sy) { const key = k + '|' + cy + '|' + rb; if (MDV_HELM_REST.has(key)) return MDV_HELM_REST.get(key);
+  const p = geo.attributes.position, xs = [], ys = [], zs = [];
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (Math.hypot(x, z) < rb * 1.3) { xs.push(x); ys.push(y); zs.push(z); } }
+  const clear = (oy) => { for (let i = 0; i < xs.length; i++) { const dy = (ys[i] + oy - cy) / sy; if (xs[i] * xs[i] + dy * dy + zs[i] * zs[i] < rb * rb) return false; } return true; };
+  let oy = cy + rb * sy + 0.01; while (oy > cy - 0.4 && clear(oy - 0.002)) oy -= 0.002;
+  let a = oy - 0.002, b = oy; for (let i = 0; i < 12; i++) { const m = (a + b) / 2; if (clear(m)) b = m; else a = m; }
+  const r = b - 0.0015; MDV_HELM_REST.set(key, r); return r; }
+function khelmMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = MDV_HELM_A[P.kind] ? P.kind : 'great', h = mdvHelm(k);
+  if (P.stand === 'stand') { const top = 0.47, rb = 0.058, sy = 1.15, cy = top - rb * sy;
+    add(tagMesh(fdLathe([[0, 0], [0.085, 0], [0.09, 0.006], [0.088, 0.018], [0.07, 0.026], [0.03, 0.034], [0.02, 0.05], [0.018, cy - 0.05], [0.026, cy - rb * sy + 0.01], [0, cy - rb * sy + 0.02]], 40), 'foot'));
+    add(tagMesh(new THREE.SphereGeometry(rb, 32, 20).scale(1, sy, 1).translate(0, cy, 0), 'foot'));
+    h.position.y = mdvHelmRest(k, h.geometry, cy, rb, sy); }
+  add(h); g.scale.setScalar(clamp(+P.size || 1, 0.5, 1.5)); return centreGroup(new THREE.Group().add(g)); }
+// ---- SUIT OF ARMOUR on a wooden plinth (about 1.8 m): sabatons, greaves, knees, cuisses, a stepped fauld, a ridged
+// breastplate, a gorget, big pauldrons, arms with elbow cops and gauntlets, and one of the three helmets above;
+// optionally a halberd held upright in the right hand.
+const SOA_ZONES = 'Zones colours: blue = the steel plates, yellow = the belt and the halberd shaft, green = the wooden plinth, red = the halberd head.';
+const SOA_DEF = { helm: 'great', weapon: 'none', size: 1 };
+const SOA_PRESETS = [['Suit of armour', {}], ['Armour with a halberd', { weapon: 'halberd' }], ['Armour with a bascinet', { helm: 'bascinet' }], ['Armour with a barbute and halberd', { helm: 'barbute', weapon: 'halberd' }]];
+const SOA_TABS = [{ id: 'shape', name: 'Armour', rows: [{ k: 'helm', l: 'Helmet', type: 'choice', opts: [['great', 'Great helm'], ['bascinet', 'Bascinet'], ['barbute', 'Barbute']] },
+  { k: 'weapon', l: 'In the hand', type: 'choice', opts: [['none', 'Nothing'], ['halberd', 'A halberd']] }, srow('size', 'Size', 0.3, 1.2, 0.01)] }];
+const armourWords = P => `A full suit of medieval plate armour standing on a wooden plinth, about ${Math.round(1.85 * P.size * 100)} cm tall: a ${({ great: 'great helm', bascinet: 'bascinet with a pointed visor', barbute: 'barbute' })[P.helm] || 'great helm'}, a ridged breastplate, big shoulder plates, a skirt of steel bands, plated arms, legs and pointed shoes${P.weapon === 'halberd' ? ', a halberd held upright in the right hand' : ''}.`;
+function mdvLat(prof, zone, x, z, sz = 1, seg = 32) { return tagMesh(fdLathe(prof, seg).scale(1, 1, sz).translate(x, 0, z), zone); }
+function armourMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, Y = 0.06;
+  add(rwBox(0.64, Y, 0.5, 0, 0, 0.02, 'foot'));
+  for (const s of [-1, 1]) { const x = s * 0.105;
+    add(tagMesh(new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.052, 0.062, 0.135).translate(x, Y - 0.002, 0.05), 'glass'));
+    add(mdvLat([[0, Y + 0.02], [0.04, Y + 0.03], [0.047, Y + 0.08], [0.06, Y + 0.25], [0.052, Y + 0.4], [0.05, Y + 0.45], [0, Y + 0.45]], 'glass', x, 0, 1.15));
+    add(tagMesh(new THREE.SphereGeometry(0.058, 28, 18).translate(x, Y + 0.465, 0.012), 'glass'));
+    add(tagMesh(new THREE.SphereGeometry(1, 24, 16).scale(0.012, 0.052, 0.046).translate(x + s * 0.054, Y + 0.465, 0.004), 'glass'));
+    add(mdvLat([[0, Y + 0.475], [0.058, Y + 0.48], [0.068, Y + 0.62], [0.08, Y + 0.8], [0, Y + 0.82]], 'glass', x, 0, 1.12));
+    // arms hanging a little out from the body: upper arm, elbow cop, forearm, gauntlet
+    const xa = s * 0.25;
+    add(mdvLat([[0, 1.11], [0.046, 1.12], [0.05, 1.25], [0.052, 1.37], [0, 1.39]], 'glass', xa, 0));
+    add(tagMesh(new THREE.SphereGeometry(0.054, 24, 16).translate(xa, 1.1, -0.006), 'glass'));
+    add(tagMesh(new THREE.SphereGeometry(1, 24, 16).scale(0.01, 0.045, 0.045).translate(xa + s * 0.05, 1.1, -0.006), 'glass'));
+    add(mdvLat([[0, 0.84], [0.04, 0.85], [0.046, 0.97], [0.05, 1.08], [0, 1.1]], 'glass', xa, 0));
+    add(mdvLat([[0, 0.79], [0.05, 0.8], [0.054, 0.815], [0.043, 0.86], [0, 0.87]], 'glass', xa, 0));
+    add(tagMesh(new THREE.SphereGeometry(1, 24, 16).scale(0.042, 0.075, 0.056).translate(xa + (s > 0 && P.weapon === 'halberd' ? 0.018 : 0), 0.74, 0.012), 'glass'));
+    // the pauldron: a tilted dome and two lames under it
+    for (let i = 0; i < 3; i++) { const d = new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.55).scale(0.11 - i * 0.012, 0.085 - i * 0.012, 0.118 - i * 0.012);
+      d.rotateZ(-s * (0.35 + i * 0.12)); d.translate(s * (0.205 + i * 0.03), 1.405 - i * 0.045, 0); add(tagMesh(d, 'glass')); } }
+  // the fauld: steel bands stepping out as they go down (one open revolve), flattened front to back
+  const fp = [], y0 = 0.82; for (let i = 0; i < 4; i++) { const yb = y0 + i * 0.045, r = 0.205 - i * 0.012; fp.push([r + 0.006, yb], [r, yb + 0.005], [r - 0.002, yb + 0.044]); }
+  fp.push([0.15, 1.0]); add(tagMesh(fdLathe(fp, 48).scale(1, 1, 0.78), 'glass'));
+  const bp = fdLathe([[0, 0.97], [0.15, 0.97], [0.162, 1.05], [0.186, 1.2], [0.19, 1.3], [0.17, 1.4], [0.105, 1.455], [0, 1.47]], 64).scale(1, 1, 0.74), pa = bp.attributes.position;
+  for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), z = pa.getZ(i); if (z > 0) pa.setZ(i, z * (1 + 0.13 * Math.exp(-((x / 0.05) ** 2)))); }
+  bp.computeVertexNormals(); add(tagMesh(bp, 'glass'));
+  add(tagMesh(new THREE.TorusGeometry(0.152, 0.011, 10, 64).rotateX(Math.PI / 2).scale(1, 1, 0.76).translate(0, 0.99, 0), 'label'));
+  // the gorget is fitted INSIDE the helmet's steel at its rim (x radius = the shell's middle), so the helmet sits on it
+  const hk = MDV_HELM_A[P.helm] ? P.helm : 'great', gs = (MDV_HELM_A[hk] - 0.0037) / 0.1145;
+  add(tagMesh(fdLathe([[0, 1.41], [0.125, 1.41], [0.118, 1.45], [0.112, 1.48], [0.08, 1.53], [0, 1.535]], 32).scale(gs, 1, 1), 'glass'));
+  const h = mdvHelm(hk); h.position.y = 1.465; add(h);
+  if (P.weapon === 'halberd') { const xs = 0.268, zs = 0.012;
+    add(chBar(mdvV(xs, Y - 0.002, zs), mdvV(xs, 2.05, zs), 0.016, 0.017, 16, 'label', false));
+    const hd = mdvPoleHead('halberd'); hd.rotation.z = Math.PI / 2; hd.position.set(xs, 2.05, zs); add(hd); }
+  g.scale.setScalar(clamp(+P.size || 1, 0.3, 1.2)); return centreGroup(new THREE.Group().add(g)); }
+// ---- POLEARM HEADS (the halberd, a leaf spear, a glaive, a trident), built along +x from the shaft top at x = 0
+function mdvPoleHead(kind) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  add(tagMesh(fdLathe([[0.0175, -0.12], [0.02, -0.12], [0.019, 0.0], [0.016, 0.02], [0, 0.022]], 24).rotateZ(-Math.PI / 2), 'cap'));
+  if (kind === 'spear') {
+    add(mdvTaper(mdvEx([[0.01, 0.012], [0.06, 0.032], [0.13, 0.03], [0.21, 0.012], [0.27, 0], [0.21, -0.012], [0.13, -0.03], [0.06, -0.032], [0.01, -0.012]], 0.012, 'cap', 0.001), (x, y) => 1 - 0.75 * clamp(Math.abs(y) / 0.032, 0, 1)));
+  } else if (kind === 'glaive') {
+    add(mdvTaper(mdvEx(hdOutline([[0.005, -0.018], [0.15, -0.026], [0.32, -0.02], [0.46, 0.02], [0.4, 0.05], [0.22, 0.05], [0.08, 0.035], [0.06, 0.06], [0.03, 0.05], [0.005, 0.02]], new Set([0, 3, 6, 7, 9]), 4), 0.01, 'cap', 0.001), (x, y) => (y < 0 ? 1 - 0.7 * clamp(-y / 0.026, 0, 1) : 1)));
+  } else if (kind === 'trident') {
+    add(tagMesh(new THREE.BoxGeometry(0.03, 0.17, 0.016).translate(0.03, 0, 0), 'cap'));
+    for (const y of [-0.075, 0, 0.075]) { const L = y === 0 ? 0.26 : 0.21;
+      add(chBar(mdvV(0.03, y, 0), mdvV(0.03 + L, y, 0), 0.008, 0.005, 12, 'cap', false));
+      add(mdvEx([[0.03 + L, y + 0.004], [0.03 + L + 0.045, y], [0.03 + L, y - 0.004], [0.03 + L - 0.01, y - 0.016], [0.03 + L - 0.015, y + 0.016]].map(([u, v]) => [u, v]), 0.006, 'cap', 0.0008)); }
+  } else {   // halberd: an axe blade one side, a curved beak the other, a long top spike, langets down the shaft
+    add(mdvTaper(mdvEx([[-0.02, 0.012], [0.11, 0.012], [0.15, 0.06], [0.16, 0.135], [0.13, 0.15], [0.08, 0.14], [0.03, 0.15], [-0.02, 0.16], [-0.04, 0.13], [-0.03, 0.06]], 0.009, 'cap', 0.001), (x, y) => 1 - 0.72 * clamp((y - 0.04) / 0.12, 0, 1)));
+    add(mdvTaper(mdvEx([[0.0, -0.012], [0.09, -0.012], [0.07, -0.05], [0.04, -0.1], [0.07, -0.15], [0.02, -0.11], [0.0, -0.05]], 0.009, 'cap', 0.001), (x, y) => 1 - 0.6 * clamp((-y - 0.03) / 0.12, 0, 1)));
+    add(tagMesh(new THREE.ConeGeometry(0.014, 0.42, 4).rotateZ(-Math.PI / 2).translate(0.21, 0, 0), 'cap'));   // its base inside the shaft end
+    for (const z of [-1, 1]) add(tagMesh(new THREE.BoxGeometry(0.34, 0.012, 0.003).translate(-0.17, 0, z * 0.0182), 'cap'));
+  }
+  return g; }
+// ---- BATTLE AXE: a bearded axe, a double-bitted axe or a broad axe on an ash haft; lying on the table or stuck in a
+// chopping block. Built along +x (the head at x = 0, the haft toward -x), the blade toward +y.
+const BAXE_ZONES = 'Zones colours: red = the steel axe head, yellow = the wooden haft, green = the leather grip and the chopping block.';
+const BAXE_DEF = { kind: 'bearded', pose: 'lying', size: 1 };
+const BAXE_PRESETS = [['Bearded axe', {}], ['Double-bitted axe', { kind: 'double' }], ['Broad axe', { kind: 'broad' }], ['Axe in a chopping block', { pose: 'stump' }], ['Broad axe in a block', { kind: 'broad', pose: 'stump' }]];
+const BAXE_TABS = [{ id: 'shape', name: 'Axe', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['bearded', 'Bearded axe'], ['double', 'Double-bitted'], ['broad', 'Broad axe']] },
+  { k: 'pose', l: 'Pose', type: 'choice', opts: [['lying', 'Lying on the table'], ['stump', 'Stuck in a chopping block']] }, srow('size', 'Size', 0.5, 1.5, 0.01)] }];
+const baxeWords = P => `A medieval ${({ bearded: 'bearded battle axe with a long hooked blade', double: 'double-bitted battle axe with a crescent blade on each side', broad: 'broad axe with a wide curved blade' })[P.kind] || 'battle axe'} on a wooden haft with a leather grip, ${P.pose === 'stump' ? 'its blade stuck in a round wooden chopping block' : 'lying on the table'}.`;
+const MDV_AXE = { bearded: { L: 0.78, o: [[0.03, -0.03], [0.032, 0.035], [0.022, 0.075], [0.048, 0.118], [0.0, 0.138], [-0.05, 0.14], [-0.095, 0.13], [-0.13, 0.108], [-0.11, 0.08], [-0.075, 0.055], [-0.045, 0.035], [-0.035, -0.03], [0, -0.038]], c: [3, 7] },
+  broad: { L: 0.72, o: [[0.05, -0.035], [0.06, 0.09], [0.1, 0.16], [0.03, 0.175], [-0.04, 0.18], [-0.11, 0.17], [-0.17, 0.15], [-0.12, 0.11], [-0.07, 0.07], [-0.05, 0.035], [-0.035, -0.045], [0, -0.05]], c: [2, 6] } };
+function mdvAxe(kind) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, A = MDV_AXE[kind] || MDV_AXE.bearded, L = kind === 'double' ? 0.9 : A.L;
+  add(chBar(mdvV(-L, 0, 0), mdvV(0.035, 0, 0), 0.0165, 0.0175, 18, 'label', false));
+  add(tagMesh(new THREE.CylinderGeometry(0.0182, 0.0182, 0.15, 20, 4).rotateZ(Math.PI / 2).translate(-L + 0.11, 0, 0), 'foot'));
+  add(tagMesh(roundBoxGeo(0.072, 0.034, 0.068, 0.009).translate(0, -0.017, 0).rotateX(Math.PI / 2), 'cap'));
+  // hdOutline closes its last run only when point 0 is a corner: always list 0
+  const blade = (o, c) => mdvTaper(mdvEx(hdOutline(o.map(([x, y]) => [x, y]), new Set([0, ...c]), 4), 0.01, 'cap', 0.001), (x, y) => 1 - 0.75 * clamp((Math.abs(y) - 0.03) / 0.11, 0, 1));
+  if (kind === 'double') { const o = [[0.04, 0.03], [0.07, 0.07], [0.1, 0.115], [0.04, 0.13], [0, 0.135], [-0.04, 0.13], [-0.1, 0.115], [-0.07, 0.07], [-0.04, 0.03]];
+    add(blade(o, [2, 6])); add(blade(o.map(([x, y]) => [x, -y]), [2, 6])); }
+  else add(blade(A.o, A.c));
+  return g; }
+function baxeMesh(P) {
+  const g = new THREE.Group(), k = P.kind === 'double' || P.kind === 'broad' ? P.kind : 'bearded', axe = mdvAxe(k);
+  if (P.pose === 'stump') { const R = 0.22, H = 0.34, nz = sfValue(5);
+    const log = swRev(30, 96, (i, th) => { if (i === 0) return [0, 0]; if (i === 30) return [0, H];
+      if (i >= 27) { const r = (30 - i) / 3 * (R - 0.012); return [r * (1 + 0.004 * Math.sin(r * 160)), H]; }
+      const y = Math.min(H - 0.012, (i - 1) / 24 * H), e = i === 26 ? -0.01 : 0, c = Math.cos(th), s = Math.sin(th);
+      return [R + e + 0.007 * nz(c * 9, y * 14, s * 9) + 0.004 * Math.abs(Math.sin(th * 23 + y * 3)), i === 26 ? H - 0.004 : y]; }, COL.foot);
+    g.add(log);
+    // the blade points down into the top, the haft rises at ~35 deg; the lowest blade point lands near the centre, 2.8 cm in
+    axe.rotation.z = -Math.PI / 2 - 0.6; const w = new THREE.Group().add(axe); w.rotation.y = 0.5; w.updateMatrixWorld(true);
+    let lo = null; const v = new THREE.Vector3();
+    w.traverse((o) => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (!lo || v.y < lo.y) lo = v.clone(); } });
+    w.position.set(0.03 - lo.x, H - 0.028 - lo.y, -lo.z); g.add(w); }
+  else { axe.rotation.x = Math.PI / 2; const w = mdvLay(axe); w.rotation.y = 0.35; g.add(w); }
+  g.scale.setScalar(clamp(+P.size || 1, 0.5, 1.5)); return centreGroup(new THREE.Group().add(g)); }
+// ---- MACE: a flanged mace, a morning star, a flail (handle, chain and spiked ball) or a war hammer, lying on the table
+const MACE_ZONES = 'Zones colours: red = the steel head, flanges, spikes and chain, yellow = the wooden shaft, green = the leather grip.';
+const MACE_DEF = { kind: 'flanged', size: 1 };
+const MACE_PRESETS = [['Flanged mace', {}], ['Morning star', { kind: 'morningstar' }], ['Flail', { kind: 'flail' }], ['War hammer', { kind: 'warhammer' }]];
+const MACE_TABS = [{ id: 'shape', name: 'Mace', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['flanged', 'Flanged mace'], ['morningstar', 'Morning star'], ['flail', 'Flail'], ['warhammer', 'War hammer']] }, srow('size', 'Size', 0.5, 1.5, 0.01)] }];
+const maceWords = P => `${({ flanged: 'A medieval flanged mace: a steel head of seven pointed flanges on a wooden shaft', morningstar: 'A medieval morning star: a steel ball covered in spikes on a wooden shaft', flail: 'A medieval flail: a wooden handle, an iron chain and a spiked iron ball', warhammer: 'A medieval war hammer: a square hammer face, a curved spike on the back and a spike on top, on a long wooden shaft' })[P.kind] || 'A medieval flanged mace'}, with a leather grip, lying on the table.`;
+function mdvSpikeBall(R, n, L, cx) { const g = new THREE.Group(), ga = Math.PI * (3 - Math.sqrt(5));
+  g.add(tagMesh(new THREE.SphereGeometry(R, 32, 20).translate(cx, 0, 0), 'cap'));
+  for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + 0.5) / n, r = Math.sqrt(1 - y * y), d = mdvV(y, r * Math.cos(i * ga), r * Math.sin(i * ga));
+    if (d.x < -0.55) continue; const c = new THREE.ConeGeometry(R * 0.2, L, 8).translate(0, R + L / 2 - 0.003, 0); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(mdvV(0, 1, 0), d)); c.translate(cx, 0, 0); g.add(tagMesh(c, 'cap')); }
+  return g; }
+function maceMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = P.kind;
+  if (k === 'flail') {   // built lying: the handle along x on the table, the chain on the table, the ball resting on its spikes
+    const L = 0.42, rh = 0.016; add(chBar(mdvV(-L, rh, 0), mdvV(0, rh, 0), rh, rh * 1.08, 18, 'label', false));
+    add(tagMesh(new THREE.CylinderGeometry(0.0175, 0.0175, 0.13, 20, 4).rotateZ(Math.PI / 2).translate(-L + 0.09, rh, 0), 'foot'));
+    add(tagMesh(new THREE.SphereGeometry(0.02, 20, 14).translate(-L - 0.008, 0.02, 0), 'cap'));
+    add(tagMesh(new THREE.CylinderGeometry(0.019, 0.019, 0.03, 20, 2).rotateZ(Math.PI / 2).translate(0.005, rh, 0), 'cap'));
+    // the ball rests on its lowest spikes; an eye on its side takes the chain, which lies on the table and rises to it
+    const n = 8, R = 0.045, sL = 0.026, b = mdvSpikeBall(R, 30, sL, 0), bb = new THREE.Box3().setFromObject(b, true), bx = 0.03 + n * 0.024 + R;
+    b.position.set(bx, -bb.min.y, 0.01); add(b);
+    const ex = bx - R - 0.006, ey = -bb.min.y, eye = new THREE.TorusGeometry(0.009, 0.003, 8, 16).translate(ex, ey, 0.01); add(tagMesh(eye, 'cap'));
+    const P0 = mdvV(0.026, 0.015, 0), P1 = mdvV(ex - 0.012, ey, 0.01);
+    for (let i = 0; i < n; i++) { const t = i / (n - 1), x = P0.x + (P1.x - P0.x) * t, y = P0.y + (P1.y - P0.y) * t ** 3, z = P0.z + (P1.z - P0.z) * t;
+      const sl = Math.atan2(3 * t * t * (P1.y - P0.y), P1.x - P0.x), tor = new THREE.TorusGeometry(0.0115, 0.0032, 8, 18).scale(1.35, 1, 1);
+      if (i % 2) tor.rotateX(Math.PI / 2); tor.rotateZ(sl); tor.translate(x, i % 2 ? Math.max(y, 0.0032) : Math.max(y, 0.0147), z); add(tagMesh(tor, 'cap')); }
+    g.rotation.y = 0.4; g.scale.setScalar(clamp(+P.size || 1, 0.5, 1.5)); return centreGroup(new THREE.Group().add(g)); }
+  const L = k === 'warhammer' ? 0.72 : 0.56, w = new THREE.Group(), a2 = m => { w.add(m); return m; };
+  a2(chBar(mdvV(-L, 0, 0), mdvV(0.02, 0, 0), 0.0135, 0.0155, 18, 'label', false));
+  a2(tagMesh(new THREE.CylinderGeometry(0.017, 0.017, 0.14, 20, 4).rotateZ(Math.PI / 2).translate(-L + 0.095, 0, 0), 'foot'));
+  a2(tagMesh(new THREE.SphereGeometry(0.022, 20, 14).translate(-L - 0.005, 0, 0), 'cap'));
+  if (k === 'morningstar') { const b = mdvSpikeBall(0.05, 34, 0.03, 0.06); w.add(b); a2(tagMesh(new THREE.ConeGeometry(0.01, 0.045, 8).rotateZ(-Math.PI / 2).translate(0.13, 0, 0), 'cap')); }
+  else if (k === 'warhammer') {
+    a2(tagMesh(roundBoxGeo(0.05, 0.1, 0.04, 0.006).translate(0, -0.03, 0), 'cap'));
+    a2(tagMesh(roundBoxGeo(0.044, 0.05, 0.044, 0.004).translate(0, 0.065, 0), 'cap'));
+    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) a2(tagMesh(new THREE.ConeGeometry(0.011, 0.012, 4).rotateY(Math.PI / 4).translate(dx * 0.011, 0.12, dz * 0.011), 'cap'));
+    a2(gaTube([mdvV(0, -0.025, 0), mdvV(0.005, -0.08, 0), mdvV(-0.01, -0.13, 0), mdvV(-0.04, -0.165, 0)], (t) => 0.016 * (1 - t) + 0.0015, 10, COL.cap, 40));
+    a2(tagMesh(new THREE.ConeGeometry(0.012, 0.09, 4).rotateZ(-Math.PI / 2).translate(0.065, 0, 0), 'cap'));
+    for (const z of [-1, 1]) a2(tagMesh(new THREE.BoxGeometry(0.2, 0.012, 0.003).translate(-0.1, 0, z * 0.0156), 'cap'));
+  } else {
+    a2(tagMesh(fdLathe([[0, 0], [0.022, 0.004], [0.024, 0.02], [0.024, 0.1], [0.014, 0.125], [0, 0.13]], 28).rotateZ(-Math.PI / 2).translate(-0.02, 0, 0), 'cap'));
+    for (let i = 0; i < 7; i++) { const f = mdvEx([[-0.015, 0.012], [0.005, 0.045], [0.04, 0.06], [0.07, 0.056], [0.095, 0.038], [0.106, 0.012]], 0.0065, 'cap', 0.0008); f.rotation.x = i * 2 * Math.PI / 7; a2(f); } }
+  if (k === 'warhammer') w.rotation.x = Math.PI / 2;
+  const lay = mdvLay(w); lay.rotation.y = 0.35; add(lay);
+  g.scale.setScalar(clamp(+P.size || 1, 0.5, 1.5)); return centreGroup(new THREE.Group().add(g)); }
+// ---- CROSSBOW (about 80 cm): a wooden stock with a butt, a steel prod lashed across the front, the string drawn
+// back to the nut, a stirrup at the nose, a long trigger lever underneath and a bolt in the groove; lying on the table.
+const XBOW_ZONES = 'Zones colours: yellow = the wooden stock, red = the steel prod, stirrup, trigger lever and bolt head, blue = the string and the bolt shaft, green = the lashing.';
+const XBOW_DEF = { bolt: 'yes', size: 1 };
+const XBOW_PRESETS = [['Crossbow', {}], ['Crossbow, no bolt', { bolt: 'no' }], ['Small crossbow', { size: 0.7 }]];
+const XBOW_TABS = [{ id: 'shape', name: 'Crossbow', rows: [{ k: 'bolt', l: 'Bolt', type: 'choice', opts: [['yes', 'Loaded'], ['no', 'None']] }, srow('size', 'Size', 0.5, 1.4, 0.01)] }];
+const xbowWords = P => `A medieval crossbow lying on the table: a wooden stock with a shoulder butt, a curved steel prod lashed across the front, the string drawn back, an iron stirrup at the nose and a long trigger lever underneath${P.bolt === 'yes' ? ', a bolt loaded in the groove' : ''}.`;
+function xbowMesh(P) {
+  const w = new THREE.Group(), add = m => { w.add(m); return m; }, yT = 0.03;
+  add(mdvEx([[-0.12, yT], [0.35, yT], [0.362, 0.018], [0.36, -0.012], [0.3, -0.022], [0.05, -0.028], [-0.08, -0.034], [-0.2, -0.04], [-0.32, -0.07], [-0.41, -0.088], [-0.415, -0.06], [-0.405, -0.012], [-0.25, 0.012]], 0.046, 'label', 0.004));
+  const pc = []; for (let i = 0; i <= 24; i++) { const z = -0.36 + 0.72 * i / 24; pc.push(mdvV(0.322 - 0.075 * (z / 0.36) ** 2, 0, z)); }
+  const prod = gaTube(pc, (t) => 0.0075 * (1 - 0.35 * Math.abs(2 * t - 1)), 14, COL.cap, 72); prod.geometry.scale(1, 2.3, 1); prod.geometry.translate(0, yT - 0.004, 0); add(prod);
+  const tipA = mdvV(0.322 - 0.075, yT - 0.004, -0.355), tipB = mdvV(0.322 - 0.075, yT - 0.004, 0.355), nut = mdvV(0.0, yT + 0.004, 0);
+  add(chBar(tipA, nut, 0.0022, 0.0022, 8, 'glass', false)); add(chBar(tipB, nut, 0.0022, 0.0022, 8, 'glass', false));
+  add(tagMesh(new THREE.CylinderGeometry(0.012, 0.012, 0.034, 20, 2).rotateX(Math.PI / 2).translate(0.0, yT - 0.002, 0), 'cap'));
+  add(tagMesh(roundBoxGeo(0.045, 0.07, 0.06, 0.008).translate(0.318, yT - 0.05, 0), 'foot'));
+  add(gaTube([mdvV(0.355, -0.004, -0.03), mdvV(0.43, -0.004, -0.05), mdvV(0.475, -0.004, 0), mdvV(0.43, -0.004, 0.05), mdvV(0.355, -0.004, 0.03)], () => 0.006, 10, COL.cap, 40));
+  add(chBar(mdvV(-0.01, -0.03, 0), mdvV(-0.29, -0.052, 0), 0.0055, 0.005, 10, 'cap', false));
+  add(tagMesh(new THREE.CylinderGeometry(0.006, 0.006, 0.05, 12).rotateX(Math.PI / 2).translate(-0.01, -0.026, 0), 'cap'));
+  if (P.bolt === 'yes') { const yb = yT + 0.0065;
+    add(chBar(mdvV(0.004, yb, 0), mdvV(0.33, yb, 0), 0.0058, 0.0058, 12, 'glass', false));
+    add(tagMesh(new THREE.ConeGeometry(0.0095, 0.045, 4).rotateZ(-Math.PI / 2).translate(0.35, yb, 0), 'cap'));
+    for (const s of [-1, 1]) add(mdvEx([[0.015, 0], [0.075, 0], [0.065, 0.016], [0.03, 0.016]], 0.0016, 'glass', 0.0004)).applyMatrix4(new THREE.Matrix4().makeRotationX(s * Math.PI / 2).setPosition(0, yb, 0)); }
+  const g = mdvLay(w); g.rotation.y = 0.5; g.scale.setScalar(clamp(+P.size || 1, 0.5, 1.4)); return centreGroup(new THREE.Group().add(g)); }
+// ---- LONGBOW (1.8 m) strung and lying flat, with a leather quiver of arrows and loose arrows beside it
+const LBOW_ZONES = 'Zones colours: yellow = the wooden bow and the arrow shafts, green = the leather grip and the quiver, blue = the string, red = the arrowheads and the fletching.';
+const LBOW_DEF = { quiver: 'yes', arrows: 2, size: 1 };
+const LBOW_PRESETS = [['Longbow and quiver', {}], ['Longbow', { quiver: 'no', arrows: 0 }], ['Longbow with arrows', { quiver: 'no', arrows: 4 }]];
+const LBOW_TABS = [{ id: 'shape', name: 'Longbow', rows: [{ k: 'quiver', l: 'Quiver', type: 'choice', opts: [['yes', 'With a quiver of arrows'], ['no', 'None']] }, srow('arrows', 'Loose arrows', 0, 5, 1, { int: true }), srow('size', 'Size', 0.5, 1.3, 0.01)] }];
+const lbowWords = P => `A medieval wooden longbow, strung, lying flat on the floor with a leather grip${P.quiver === 'yes' ? ', a leather quiver full of feathered arrows beside it' : ''}${Math.round(P.arrows) ? `, ${Math.round(P.arrows) === 1 ? 'a loose arrow' : `${Math.round(P.arrows)} loose arrows`} in front` : ''}.`;
+function mdvArrow(L = 0.76) {   // along +x from the nock (x = 0) to the tip
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, r = 0.0045;
+  add(chBar(mdvV(0, 0, 0), mdvV(L - 0.05, 0, 0), r, r, 10, 'label', false));
+  add(mdvEx([[L - 0.065, 0.0045], [L - 0.06, 0.016], [L, 0], [L - 0.06, -0.016], [L - 0.065, -0.0045]], 0.003, 'cap', 0.0006));
+  for (let k = 0; k < 3; k++) { const v = mdvEx([[0.03, 0], [0.13, 0], [0.12, 0.014], [0.05, 0.016]], 0.0012, 'cap', 0.0003); v.geometry.translate(0, r - 0.001, 0); v.rotation.x = k * 2 * Math.PI / 3 + Math.PI / 3; add(v); }
+  return g; }
+function lbowMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = 0.9, B = 0.16, zb = (x) => B * (1 - (x / H) ** 2), pc = [];
+  for (let i = 0; i <= 40; i++) { const x = -H + 2 * H * i / 40; pc.push(mdvV(x, 0, zb(x))); }
+  const rr = (t) => 0.0062 + 0.0075 * Math.pow(Math.cos((t - 0.5) * Math.PI), 0.8);
+  const stave = gaTube(pc, rr, 12, COL.label, 120); stave.geometry.scale(1, 1.15, 1); add(stave);
+  const gp = []; for (let i = 0; i <= 6; i++) { const x = -0.065 + 0.13 * i / 6; gp.push(mdvV(x, 0, zb(x))); }
+  const grip = gaTube(gp, () => 0.0155, 12, COL.foot, 12); grip.geometry.scale(1, 1.1, 1); add(grip);
+  for (const s of [-1, 1]) { const c = new THREE.ConeGeometry(0.0068, 0.045, 10).translate(0, 0.0225, 0); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(mdvV(0, 1, 0), mdvV(s, 0, -0.35).normalize())); c.translate(s * H - s * 0.006, 0, 0.002); add(tagMesh(c, 'glass')); }
+  add(chBar(mdvV(-H + 0.012, 0, 0.0035), mdvV(H - 0.012, 0, 0.0035), 0.0016, 0.0016, 8, 'glass', false));
+  const lie = (grp, x, z, ry) => { const w = mdvLay(grp), o = new THREE.Group().add(w); o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o, true); w.position.y -= b.min.y; o.rotation.y = ry; o.position.set(x, 0, z); return o; };
+  const bowY = 0.0155 * 1.1;   // the bow lies on its side: its lowest point (the leather grip) is this far under its axis
+  g.children.forEach((c) => { c.position.y += bowY; });
+  if (P.quiver === 'yes') { const q = new THREE.Group(), qL = 0.58;
+    q.add(tagMesh(fdLathe([[0, 0], [0.03, 0.004], [0.043, 0.02], [0.046, 0.08], [0.05, qL - 0.02], [0.054, qL - 0.01], [0.054, qL], [0.047, qL], [0.046, qL - 0.03]], 40).rotateZ(-Math.PI / 2), 'foot'));
+    // the arrows point DOWN into the quiver (tips near its bottom), the fletched ends 20 cm out of the mouth, fanned a little
+    for (let i = 0; i < 9; i++) { const a = i * 2.4, rr2 = 0.025 * Math.sqrt((i + 0.5) / 9), ar = mdvArrow(0.76), w2 = new THREE.Group().add(ar); ar.rotation.x = a;
+      w2.rotation.set(0, Math.PI + 0.014 * Math.sin(i * 1.7), 0.014 * Math.cos(i * 1.3)); w2.position.set(qL + 0.2, rr2 * Math.cos(a), rr2 * Math.sin(a)); q.add(w2); }
+    q.add(tagMesh(new THREE.TorusGeometry(0.05, 0.005, 8, 32).rotateY(Math.PI / 2).translate(qL * 0.35, 0, 0), 'foot'));
+    add(lie(q, -0.25, -0.2, 0.08)); }
+  for (let i = 0; i < Math.round(P.arrows); i++) add(lie(mdvArrow(0.76), -0.38 + 0.03 * i, 0.26 + 0.05 * i, -0.05 + 0.04 * i));
+  g.scale.setScalar(clamp(+P.size || 1, 0.5, 1.3)); return centreGroup(new THREE.Group().add(g)); }
+// ---- POLEARM: a halberd, a spear, a glaive or a trident, upright in a cross-foot stand or lying on the floor
+const POLE_ZONES = 'Zones colours: red = the steel head, yellow = the wooden shaft, green = the wooden stand.';
+const POLE_DEF = { kind: 'halberd', stand: 'stand', size: 1 };
+const POLE_PRESETS = [['Halberd on a stand', {}], ['Spear on a stand', { kind: 'spear' }], ['Glaive on a stand', { kind: 'glaive' }], ['Trident on a stand', { kind: 'trident' }], ['Halberd lying', { stand: 'lying' }]];
+const POLE_TABS = [{ id: 'shape', name: 'Polearm', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['halberd', 'Halberd'], ['spear', 'Spear'], ['glaive', 'Glaive'], ['trident', 'Trident']] },
+  { k: 'stand', l: 'Pose', type: 'choice', opts: [['stand', 'Upright on a stand'], ['lying', 'Lying on the floor']] }, srow('size', 'Size', 0.5, 1.3, 0.01)] }];
+const poleWords = P => `A medieval ${({ halberd: 'halberd: an axe blade, a back hook and a long spike', spear: 'spear with a leaf-shaped steel blade', glaive: 'glaive with a long curved single-edged blade', trident: 'trident with three barbed prongs' })[P.kind] || 'halberd'} on a long wooden shaft, ${P.stand === 'lying' ? 'lying on the floor' : 'standing upright in a wooden cross-foot stand'}.`;
+const MDV_POLE_L = { halberd: 1.9, spear: 2.0, glaive: 1.8, trident: 1.7 };
+function mdvPole(kind, L) { const w = new THREE.Group(); w.add(chBar(mdvV(-L, 0, 0), mdvV(0.02, 0, 0), 0.0165, 0.017, 16, 'label', false));
+  w.add(tagMesh(new THREE.SphereGeometry(0.019, 16, 12).translate(-L, 0, 0), 'cap')); w.add(mdvPoleHead(kind)); return w; }
+function poleMesh(P) {
+  const g = new THREE.Group(), k = MDV_POLE_L[P.kind] ? P.kind : 'halberd', L = MDV_POLE_L[k], w = mdvPole(k, L);
+  if (P.stand === 'lying') { const lay = mdvLay(w); lay.rotation.y = 0.4; g.add(lay); }
+  else { for (const a of [0, Math.PI / 2]) g.add(tagMesh(roundBoxGeo(0.52, 0.05, 0.07, 0.008).rotateY(a), 'foot'));
+    g.add(tagMesh(roundBoxGeo(0.1, 0.14, 0.1, 0.01).translate(0, 0.04, 0), 'foot'));
+    w.rotation.z = Math.PI / 2; w.position.y = L + 0.06; g.add(w); }
+  g.scale.setScalar(clamp(+P.size || 1, 0.5, 1.3)); return centreGroup(new THREE.Group().add(g)); }
+// ---- WEAPON RACK: a wooden A-frame rack with spears, halberds, a glaive, swords and an axe standing in it
+const WRACK_ZONES = 'Zones colours: green = the wooden rack, yellow = the weapon shafts and grips, red = the steel blades and heads.';
+const WRACK_DEF = { fill: 'mixed', n: 6, size: 1 };
+const WRACK_PRESETS = [['Weapon rack', {}], ['Spear rack', { fill: 'spears' }], ['Sword rack', { fill: 'swords', n: 7 }], ['Small weapon rack', { n: 4 }]];
+const WRACK_TABS = [{ id: 'shape', name: 'Rack', rows: [{ k: 'fill', l: 'Weapons', type: 'choice', opts: [['mixed', 'Mixed'], ['spears', 'Spears and halberds'], ['swords', 'Swords']] }, srow('n', 'How many', 3, 8, 1, { int: true }), srow('size', 'Size', 0.5, 1.3, 0.01)] }];
+const wrackWords = P => `A medieval wooden weapon rack on two A-frame legs, ${Math.round(P.n)} ${({ mixed: 'weapons standing in it: spears, a halberd, a glaive, swords and an axe', spears: 'spears and halberds standing in it', swords: 'swords standing in it, hilts up' })[P.fill] || 'weapons standing in it'}.`;
+function mdvSword(L = 0.95) {   // upright, the point on the floor (y = 0), the hilt up
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, bl = L * 0.76;
+  add(mdvTaper(mdvEx([[-0.022, bl], [0.022, bl], [0.02, bl * 0.3], [0.006, 0.01], [0, 0], [-0.006, 0.01], [-0.02, bl * 0.3]], 0.007, 'cap', 0.0008), (x) => 1 - 0.7 * clamp(Math.abs(x) / 0.022, 0, 1)));
+  add(tagMesh(roundBoxGeo(0.19, 0.018, 0.024, 0.006).translate(0, bl - 0.004, 0), 'cap'));
+  add(chBar(mdvV(0, bl + 0.01, 0), mdvV(0, bl + 0.15, 0), 0.0135, 0.0125, 14, 'label', true));
+  add(tagMesh(new THREE.SphereGeometry(0.022, 18, 12).scale(1, 0.85, 0.7).translate(0, bl + 0.165, 0), 'cap'));
+  return g; }
+function wrackMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, n = clamp(Math.round(P.n), 3, 8), W = 0.22 * n + 0.3, hx = W / 2, Ht = 1.45;
+  for (const s of [-1, 1]) { const x = s * hx;
+    add(chBar(mdvV(x, 0, 0.28), mdvV(x, Ht, 0.02), 0.028, 0.026, 4, 'foot', true, 0.02)); add(chBar(mdvV(x, 0, -0.28), mdvV(x, Ht, -0.02), 0.028, 0.026, 4, 'foot', true, 0.02));
+    add(tagMesh(new THREE.BoxGeometry(0.05, 0.06, 0.44, 1, 1, 8).translate(x, 0.32, 0), 'foot')); }
+  add(tagMesh(new THREE.BoxGeometry(W + 0.12, 0.08, 0.1, Math.ceil(W / 0.05), 2, 2).translate(0, Ht - 0.02, 0), 'foot'));
+  add(tagMesh(new THREE.BoxGeometry(W + 0.06, 0.06, 0.07, Math.ceil(W / 0.05), 2, 2).translate(0, 0.32, -0.1), 'foot'));
+  const seq = P.fill === 'swords' ? ['sword'] : P.fill === 'spears' ? ['spear', 'halberd', 'spear', 'glaive'] : ['spear', 'halberd', 'sword', 'axe', 'glaive', 'sword', 'spear', 'halberd'];
+  for (let i = 0; i < n; i++) { const x = -hx + 0.15 + (W - 0.3) * (i + 0.5) / n, k = seq[i % seq.length], zf = 0.05 + 0.017;
+    let w;
+    if (k === 'sword') { w = mdvSword(0.98); w.position.set(x, 0, zf + 0.002); }
+    else if (k === 'axe') { w = mdvAxe('bearded'); w.rotation.z = Math.PI / 2; w.position.set(x, 0.78, zf + 0.002); }
+    else { const L = MDV_POLE_L[k]; w = mdvPole(k, L); w.rotation.z = Math.PI / 2; w.position.set(x, L + 0.019, zf); }
+    add(w);
+    for (const sx of [-1, 1]) add(chBar(mdvV(x + sx * 0.03, Ht - 0.01, 0.04), mdvV(x + sx * 0.03, Ht - 0.01, 0.1), 0.008, 0.008, 12, 'foot', false)); }
+  g.scale.setScalar(clamp(+P.size || 1, 0.5, 1.3)); return centreGroup(new THREE.Group().add(g)); }
+// ---- CASTLE STONE: a round wall of stone courses whose blocks bulge a little each (they read as masonry in clay),
+// with rectangular openings recessed behind sharp jambs (double columns / rows at every edge, like bZoneEdges)
+// ops: [{ a (centre angle; pi/2 = +z, the front), w (m), y0, y1, d (depth m) }]
+function mdvStoneRing(R, H, ops, seed, batter = 0.35, col = COL.glass) {
+  const nC = Math.max(3, Math.round(H / 0.45)), chh = H / nC, rnd = rng(seed), e = 1e-4, ys = new Set();
+  for (let c = 0; c < nC; c++) for (const f of [0, 0.12, 0.35, 0.65, 0.88]) ys.add(+(c * chh + f * chh).toFixed(5));
+  ys.add(+H.toFixed(5)); for (const o of ops) for (const y of [o.y0, o.y1]) { ys.add(+(y - e).toFixed(5)); ys.add(+(y + e).toFixed(5)); }
+  const Y = [...ys].filter((y) => y >= 0 && y <= H).sort((a, b) => a - b), M0 = Math.max(96, Math.round(2 * Math.PI * R / 0.08)), A = [];
+  for (let j = 0; j < M0; j++) A.push(2 * Math.PI * j / M0);
+  for (const o of ops) { const ha = o.w / 2 / R; for (const a of [o.a - ha, o.a + ha]) { const q = ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); A.push(q - e / R, q + e / R); } }
+  A.sort((a, b) => a - b);
+  // per course: block edges (angles) and a bulge each
+  const crs = []; for (let c = 0; c < nC; c++) { const ed = [], off = rnd() * 0.8; let s = off; while (s < 2 * Math.PI * R + off) { ed.push(s / R); s += 0.55 + rnd() * 0.5; } crs.push({ ed, b: ed.map(() => 0.008 + rnd() * 0.014) }); }
+  const inOp = (a, y) => { for (const o of ops) { const ha = o.w / 2 / R; let d = a - o.a; d = ((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; if (Math.abs(d) < ha && y > o.y0 && y < o.y1) return o.d; } return 0; };
+  const rows = [], cols = [], M = A.length;
+  for (const y of Y) { const pos = new Float32Array(M * 3), cc = new Float32Array(M * 3), c = Math.min(nC - 1, Math.floor(y / chh)), v = clamp(y / chh - c, 0, 1), cr = crs[c], bat = batter * Math.max(0, 1 - y / 1.6) ** 2;
+    for (let j = 0; j < M; j++) { const a = A[j], dd = inOp(a, y); let r = R + bat;
+      // an opening's back is measured from R (not the sloped foot), so a door stays the same depth down to the ground
+      if (dd) r = R - dd; else { const aa = a < cr.ed[0] ? a + 2 * Math.PI : a; let k = 0; while (k < cr.ed.length - 1 && cr.ed[k + 1] <= aa) k++;
+        const s = aa * R, s0 = cr.ed[k] * R, s1 = (k + 1 < cr.ed.length ? cr.ed[k + 1] : cr.ed[0] + 2 * Math.PI) * R, u = clamp((s - s0) / Math.max(1e-6, s1 - s0), 0, 1);
+        r += cr.b[k] * Math.pow(Math.sin(Math.PI * u), 0.35) * Math.pow(Math.sin(Math.PI * v), 0.35) - 0.012 * (1 - Math.pow(Math.sin(Math.PI * v), 0.2)); }
+      pos[j * 3] = r * Math.cos(a); pos[j * 3 + 1] = y; pos[j * 3 + 2] = r * Math.sin(a); cc[j * 3] = col.r; cc[j * 3 + 1] = col.g; cc[j * 3 + 2] = col.b; }
+    rows.push(pos); cols.push(cc); }
+  return gridMesh(rows, cols, M); }
+// a parapet ring (outer radius ro, inner ri, from y0 to y1) with merlons on top and corbels under its overhang
+function mdvParapet(add, ro, ri, y0, y1, Rw, seed) {
+  const outer = mdvStoneRing(ro, y1 - y0, [], seed, 0); outer.position.y = y0; add(outer);
+  add(tagMesh(fdLathe([[ro - 0.004, y1], [ri, y1], [ri, y0], [ro - 0.004, y0]], Math.max(64, Math.round(ro * 24))), 'glass'));
+  const rm = (ro + ri) / 2, n = Math.max(6, Math.floor(2 * Math.PI * rm / 1.3));
+  for (let i = 0; i < n; i++) { const a = 2 * Math.PI * (i + 0.5) / n, b = new THREE.BoxGeometry(0.72, 0.95, ro - ri - 0.04, 3, 4, 2);
+    b.translate(0, y1 + 0.95 / 2 - 0.002, 0).rotateY(Math.PI / 2 - a); b.translate(rm * Math.cos(a), 0, rm * Math.sin(a)); add(tagMesh(b, 'foot')); }
+  if (ro > Rw + 0.1) { const nc = Math.max(8, Math.floor(2 * Math.PI * Rw / 0.9));
+    for (let i = 0; i < nc; i++) { const a = 2 * Math.PI * i / nc; for (const [d, h, o] of [[ro - Rw + 0.05, 0.22, 0], [(ro - Rw) * 0.6, 0.22, 0.2]]) { const b = new THREE.BoxGeometry(0.28, h, d, 2, 2, 3);
+      b.translate(0, y0 - o - h / 2 + 0.01, 0).rotateY(Math.PI / 2 - a); b.translate((Rw - 0.03 + d / 2) * Math.cos(a), 0, (Rw - 0.03 + d / 2) * Math.sin(a)); add(tagMesh(b, 'foot')); } } } }
+// ---- CASTLE TOWER: a round stone tower with a sloped foot, arrow slits, a door with an arch, a corbelled parapet with
+// battlements, and a flat top or a pointed slate roof
+const CTOW_ZONES = 'Zones colours: blue = the stone walls, green = the battlements and corbels, red = the roof, yellow = the wooden door.';
+const CTOW_DEF = { h: 14, d: 6, roof: 'flat', slits: 4, size: 1 };
+const CTOW_PRESETS = [['Castle tower', {}], ['Tower with a pointed roof', { roof: 'cone', h: 16 }], ['Short watchtower', { h: 8, d: 5, slits: 2 }], ['Tall round keep', { h: 22, d: 9, slits: 6 }]];
+const CTOW_TABS = [{ id: 'shape', name: 'Tower', rows: [{ k: 'roof', l: 'Top', type: 'choice', opts: [['flat', 'Flat with battlements'], ['cone', 'Pointed roof']] },
+  srow('h', 'Height (m)', 6, 26, 0.5), srow('d', 'Width (m)', 4, 10, 0.1), srow('slits', 'Arrow slits', 0, 8, 1, { int: true })] }];
+const ctowWords = P => `A medieval round stone castle tower about ${Math.round(P.h + 1)} m tall and ${Math.round(P.d)} m wide, built of stone blocks with a sloped foot, a wooden door under a stone arch${Math.round(P.slits) ? `, ${Math.round(P.slits)} narrow arrow slit${Math.round(P.slits) > 1 ? 's' : ''}` : ''}, a corbelled parapet with battlements${P.roof === 'cone' ? ' and a tall pointed slate roof' : ' and a flat top'}.`;
+function mdvDoor(add, R, a, w, h) {   // a plank door set back in its recess and a ring of arch stones over it
+  const c = Math.cos(a), s = Math.sin(a), d = new THREE.BoxGeometry(w - 0.02, h - 0.02, 0.08, 6, 8, 1); d.translate(0, h / 2, 0).rotateY(Math.PI / 2 - a).translate((R - 0.26) * c, 0, (R - 0.26) * s); add(tagMesh(d, 'label'));
+  for (const y of [0.45, h - 0.5]) { const b = new THREE.BoxGeometry(w - 0.06, 0.07, 0.03, 4, 1, 1); b.translate(0, y, 0.05).rotateY(Math.PI / 2 - a).translate((R - 0.26) * c, 0, (R - 0.26) * s); add(tagMesh(b, 'cap')); }
+  const sh = new THREE.Shape(); sh.absarc(0, 0, w / 2 + 0.32, 0, Math.PI, false); sh.lineTo(-w / 2, 0); sh.absarc(0, 0, w / 2, Math.PI, 0, true); sh.lineTo(w / 2 + 0.32, 0);
+  const ar = new THREE.ExtrudeGeometry(sh, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2, curveSegments: 18 });
+  ar.translate(0, h, -0.1).rotateY(Math.PI / 2 - a).translate(R * c, 0, R * s); add(tagMesh(ar, 'foot')); }
+function ctowMesh(P) {
+  const g = new THREE.Group(), add = m => { if (m) g.add(m); return m; }, H = clamp(+P.h || 14, 6, 26), R = clamp(+P.d || 6, 4, 10) / 2, ns = clamp(Math.round(P.slits), 0, 8), F = Math.PI / 2;
+  const ops = [{ a: F, w: 1.3, y0: -1, y1: 2.4, d: 0.3 }];
+  for (let i = 0; i < ns; i++) { const y = 2.6 + (H - 5.2) * (ns > 1 ? i / (ns - 1) : 0.5); ops.push({ a: F + 0.6 + i * 2.1, w: 0.12, y0: y, y1: y + 1.25, d: 0.32 }); }
+  ops.push({ a: F - 0.5, w: 0.55, y0: H - 2.2, y1: H - 1.3, d: 0.3 }, { a: F + 2.3, w: 0.55, y0: H - 2.2, y1: H - 1.3, d: 0.3 });
+  add(mdvStoneRing(R, H, ops, 17));
+  mdvDoor(add, R, F, 1.3, 2.4);
+  mdvParapet(add, R + 0.4, R - 0.35, H - 0.5, H + 0.6, R, 23);
+  add(tagMesh(fdLathe([[R - 0.33, H + 0.35], [0, H + 0.35]], 64), 'glass'));
+  if (P.roof === 'cone') { const top = H + 0.6 + R * 2.1, pr = []; for (let i = 0; i <= 12; i++) { const t = i / 12; pr.push([(R - 0.15) * (1 - t) ** 1.08 + 0.08 * Math.max(0, 0.15 - t), H + 0.3 + (top - H - 0.3) * t]); }
+    pr.push([0, top]); add(tagMesh(fdLathe(pr, 64), 'cap'));
+    add(chBar(mdvV(0, top - 0.2, 0), mdvV(0, top + 1.1, 0), 0.05, 0.02, 12, 'cap', false)); add(tagMesh(new THREE.SphereGeometry(0.11, 16, 12).translate(0, top + 0.25, 0), 'cap')); }
+  g.scale.setScalar(clamp(+P.size || 1, 0.2, 2)); return centreGroup(new THREE.Group().add(g)); }
+// ---- GATEHOUSE: two round towers and a gate block with an arched gateway, a half-raised portcullis, battlements
+const GATE_ZONES = 'Zones colours: blue = the stone walls, green = the battlements, corbels and arch stones, red = the iron portcullis, yellow = the wooden gates.';
+const GATE_DEF = { port: 'half', gates: 'open', size: 1 };
+const GATE_PRESETS = [['Castle gatehouse', {}], ['Gatehouse, portcullis down', { port: 'down' }], ['Gatehouse, gate up', { port: 'up', gates: 'none' }]];
+const GATE_TABS = [{ id: 'shape', name: 'Gatehouse', rows: [{ k: 'port', l: 'Portcullis', type: 'choice', opts: [['up', 'Raised'], ['half', 'Half way'], ['down', 'Down']] },
+  { k: 'gates', l: 'Wooden gates', type: 'choice', opts: [['open', 'Open'], ['none', 'None']] }, srow('size', 'Size', 0.2, 1.5, 0.01)] }];
+const gateWords = P => `A medieval castle gatehouse: two round stone towers with battlements on each side of a tall stone gate block, an arched gateway with ${({ up: 'its iron portcullis raised', half: 'its iron portcullis half way down', down: 'its iron portcullis down' })[P.port] || 'an iron portcullis'}${P.gates === 'open' ? ' and wooden gates standing open behind it' : ''}.`;
+function gateMesh(P) {
+  const g = new THREE.Group(), add = m => { if (m) g.add(m); return m; }, W = 6.4, HB = 9, D = 5, aw = 3.2, ay = 3.6;
+  const sh = new THREE.Shape([new THREE.Vector2(-W / 2, 0), new THREE.Vector2(W / 2, 0), new THREE.Vector2(W / 2, HB), new THREE.Vector2(-W / 2, HB)]);
+  const hole = new THREE.Path(); hole.moveTo(aw / 2, 0); hole.lineTo(aw / 2, ay); hole.absarc(0, ay, aw / 2, 0, Math.PI, false); hole.lineTo(-aw / 2, 0); hole.lineTo(aw / 2, 0); sh.holes.push(hole);
+  add(tagMesh(new THREE.ExtrudeGeometry(sh, { depth: D, bevelEnabled: false, curveSegments: 24 }).translate(0, 0, -D / 2), 'glass'));
+  for (const z of [D / 2, -D / 2]) { for (const y of [2.2, 6.6]) add(tagMesh(new THREE.BoxGeometry(W, 0.16, 0.12, 64, 1, 1).translate(0, y, z + Math.sign(z) * 0.05), 'foot'));
+    const ar = new THREE.Shape(); ar.absarc(0, 0, aw / 2 + 0.45, 0, Math.PI, false); ar.lineTo(-aw / 2, 0); ar.absarc(0, 0, aw / 2, Math.PI, 0, true); ar.lineTo(aw / 2 + 0.45, 0);
+    add(tagMesh(new THREE.ExtrudeGeometry(ar, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2, curveSegments: 20 }).translate(0, ay, z > 0 ? z - 0.08 : z - 0.08), 'foot'));
+    const n = 5; for (let i = 0; i < n; i++) { const x = -W / 2 + 0.36 + (W - 0.72) * i / (n - 1); add(tagMesh(new THREE.BoxGeometry(0.72, 0.9, 0.55, 3, 4, 2).translate(x, HB + 0.43, z - Math.sign(z) * 0.3), 'foot')); } }
+  // the portcullis: its spike tips 21 cm under its lowest bar (down = tips on the ground)
+  const pz = D / 2 - 0.7, drop = { up: ay + aw / 2 - 0.3, half: 2.0, down: 0.21 }[P.port] ?? 2.0, ph = ay + aw / 2 - 0.1;
+  for (let i = 0; i < 9; i++) { const x = -aw / 2 + 0.08 + (aw - 0.16) * i / 8, y0 = Math.max(drop, 0.02);
+    add(tagMesh(new THREE.BoxGeometry(0.09, ph, 0.09, 1, Math.ceil(ph / 0.3), 1).translate(x, y0 + ph / 2, pz), 'cap'));
+    add(tagMesh(new THREE.ConeGeometry(0.06, 0.22, 4).rotateX(Math.PI).translate(x, y0 - 0.1, pz), 'cap')); }
+  for (let j = 0; j < 7; j++) { const y = Math.max(drop, 0.02) + 0.3 + j * 0.55; if (y > ay + aw / 2) break; add(tagMesh(new THREE.BoxGeometry(aw - 0.02, 0.08, 0.06, 16, 1, 1).translate(0, y, pz + 0.075), 'cap')); }
+  // the two gate leaves swung open flat against the passage walls, behind the portcullis
+  if (P.gates === 'open') for (const s of [-1, 1]) { const lw = aw / 2 - 0.05; add(tagMesh(new THREE.BoxGeometry(0.12, ay + 0.9, lw, 1, 8, 4).translate(s * (aw / 2 - 0.06), (ay + 0.9) / 2, -0.4 + lw / 2), 'label')); }
+  for (const s of [-1, 1]) { const tw = new THREE.Group(), ta = m => { if (m) tw.add(m); return m; }, R = 2.4, H = 11.5;
+    ta(mdvStoneRing(R, H, [{ a: Math.PI / 2, w: 0.12, y0: 4, y1: 5.2, d: 0.3 }, { a: Math.PI / 2 + s * 0.7, w: 0.12, y0: 7.2, y1: 8.4, d: 0.3 }], s > 0 ? 31 : 37));
+    mdvParapet(ta, R + 0.35, R - 0.3, H - 0.45, H + 0.55, R, s > 0 ? 41 : 43);
+    ta(tagMesh(fdLathe([[R - 0.28, H + 0.3], [0, H + 0.3]], 48), 'glass'));
+    tw.position.set(s * (W / 2 + 1.5), 0, 0.6); add(tw); }
+  g.scale.setScalar(clamp(+P.size || 1, 0.2, 1.5)); return centreGroup(new THREE.Group().add(g)); }
+// an OPEN grid surface (rows of points, no wrap; gridMesh always closes its ring), coloured per vertex (cols(i, j)) or
+// one colour; rows running "down" and columns "right" face toward the viewer (a, c, b winding like gridMesh)
+function mdvSheet(rows, cols) {
+  const N = rows.length, M = rows[0].length, pos = new Float32Array(N * M * 3), col = new Float32Array(N * M * 3);
+  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const p = rows[i][j], k = (i * M + j) * 3, c = typeof cols === 'function' ? cols(i, j) : cols;
+    pos[k] = p[0]; pos[k + 1] = p[1]; pos[k + 2] = p[2]; col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b; }
+  const idx = new Uint32Array((N - 1) * (M - 1) * 6); let q = 0;
+  for (let i = 0; i < N - 1; i++) for (let j = 0; j < M - 1; j++) { const a = i * M + j, b = a + 1, c = a + M, d = c + 1; idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = b; idx[q++] = c; idx[q++] = d; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, MAT.clay); m.userData.zone = 'body'; return m; }
+// ---- TREBUCHET: a counterweight trebuchet (a 9 m throwing arm on a 5 m A-frame, a hanging counterweight box, a sling
+// with a stone), cocked (the arm pulled down, the stone in the sling on the ground) or released; also a desk model.
+const TREB_ZONES = 'Zones colours: green = the wooden frame, red = the throwing arm, yellow = the counterweight box, blue = the sling, ropes and the stone.';
+const TREB_DEF = { state: 'cocked', size: 1 };
+const TREB_PRESETS = [['Trebuchet, cocked', {}], ['Trebuchet, released', { state: 'released' }], ['Trebuchet desk model', { size: 0.12 }]];
+const TREB_TABS = [{ id: 'shape', name: 'Trebuchet', rows: [{ k: 'state', l: 'Arm', type: 'choice', opts: [['cocked', 'Cocked (pulled down)'], ['released', 'Released']] }, srow('size', 'Size', 0.08, 1.2, 0.01)] }];
+const trebWords = P => `A medieval counterweight trebuchet${P.size < 0.3 ? ' model' : ''} about ${P.size < 0.3 ? `${Math.round(9 * P.size * 100)} cm` : `${Math.round(9 * P.size)} m`} long: a heavy wooden A-frame, a long throwing arm with a big counterweight box hanging from its short end and a rope sling, ${P.state === 'released' ? 'released, the arm pointing up and the sling hanging from its tip' : 'cocked, the arm pulled down and a stone lying in the sling on the ground'}.`;
+function trebMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, Ya = 5.0, ax = mdvV(0, Ya, 0), Z = 0.9;
+  for (const z of [-Z, Z]) { add(rwBox(7.2, 0.3, 0.3, 0, 0, z, 'foot'));
+    add(chBar(mdvV(-2.5, 0.25, z), mdvV(-0.12, Ya - 0.1, z), 0.14, 0.13, 4, 'foot', false)); add(chBar(mdvV(2.5, 0.25, z), mdvV(0.12, Ya - 0.1, z), 0.14, 0.13, 4, 'foot', false));
+    add(chBar(mdvV(0, 0.25, z), mdvV(0, Ya + 0.25, z), 0.15, 0.15, 4, 'foot', false));
+    add(chBar(mdvV(-1.6, 2.0, z), mdvV(1.6, 2.0, z), 0.1, 0.1, 4, 'foot', false)); }
+  for (const x of [-3.3, 0, 3.3]) add(rwBox(0.3, 0.3, 2.4, x, 0.28, 0, 'foot'));
+  add(tagMesh(new THREE.CylinderGeometry(0.16, 0.16, 2.3, 20, 4).rotateX(Math.PI / 2).translate(0, Ya, 0), 'cap'));
+  const phi = P.state === 'released' ? 80 * Math.PI / 180 : Math.PI + 34.8 * Math.PI / 180, d = mdvV(Math.cos(phi), Math.sin(phi), 0);
+  const tip = ax.clone().addScaledVector(d, 7.0), sh = ax.clone().addScaledVector(d, -2.0);
+  add(chBar(sh, ax, 0.19, 0.17, 4, 'cap', false)); add(chBar(ax, tip, 0.17, 0.1, 4, 'cap', false));
+  add(tagMesh(new THREE.CylinderGeometry(0.24, 0.24, 0.5, 20, 2).rotateX(Math.PI / 2).translate(0, Ya, 0), 'cap'));
+  // the counterweight box hangs from a pin at the short end on two iron straps
+  const boxTop = sh.y - 0.45; add(rwBox(1.6, 1.5, 1.3, sh.x, boxTop - 1.5, 0, 'label'));
+  for (const z of [-0.45, 0.45]) add(chBar(mdvV(sh.x, sh.y + 0.05, z), mdvV(sh.x, boxTop - 0.1, z), 0.04, 0.04, 4, 'cap', false));
+  add(tagMesh(new THREE.CylinderGeometry(0.07, 0.07, 1.2, 12, 2).rotateX(Math.PI / 2).translate(sh.x, sh.y, 0), 'cap'));
+  // the sling: two ropes from the tip to a pouch with a stone
+  const st = P.state === 'released' ? tip.clone().add(mdvV(0.4, -2.6, 0)) : mdvV(-2.4, 0.262, 0);
+  add(tagMesh(new THREE.SphereGeometry(0.26, 24, 16).translate(st.x, st.y, st.z), 'glass'));
+  for (const z of [-0.18, 0.18]) { const mid = tip.clone().lerp(st, 0.5); if (P.state !== 'released') mid.y = Math.max(0.12, Math.min(tip.y, st.y) - 0.15);
+    add(gaTube([tip.clone().add(mdvV(0, 0, z * 0.3)), mid.add(mdvV(0, 0, z * 0.8)), st.clone().add(mdvV(0, 0.05, z))], () => 0.02, 6, COL.glass, 30)); }
+  add(tagMesh(new THREE.SphereGeometry(0.262, 20, 12, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55).translate(st.x, st.y, st.z), 'glass'));
+  g.scale.setScalar(clamp(+P.size || 1, 0.08, 1.2)); return centreGroup(new THREE.Group().add(g)); }
+// ---- BANNER: a heraldic banner hanging from a crossbar, a waving flag or a long pennant, on a pole in a round base;
+// a raised cross, chevron or stripes on the cloth
+const BAN_ZONES = 'Zones colours: red = the cloth, yellow = the emblem on it, green = the pole, crossbar and base, blue = the finial.';
+const BAN_DEF = { kind: 'hanging', emblem: 'cross', tail: 'tails', size: 1 };
+const BAN_PRESETS = [['Hanging banner', {}], ['Banner with a chevron', { emblem: 'chevron', tail: 'points' }], ['Waving flag', { kind: 'flag', emblem: 'stripes' }], ['Pennant', { kind: 'pennant', emblem: 'none' }]];
+const BAN_TABS = [{ id: 'shape', name: 'Banner', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['hanging', 'Hanging banner'], ['flag', 'Waving flag'], ['pennant', 'Long pennant']] },
+  { k: 'emblem', l: 'Emblem', type: 'choice', opts: [['cross', 'A cross'], ['chevron', 'A chevron'], ['stripes', 'Two stripes'], ['none', 'Plain']] },
+  { k: 'tail', l: 'Bottom', type: 'choice', opts: [['tails', 'Swallowtail'], ['points', 'Three points'], ['straight', 'Straight']] }, srow('size', 'Size', 0.3, 1.5, 0.01)] }];
+const banWords = P => `A medieval heraldic ${({ hanging: `banner hanging from a crossbar${P.tail === 'tails' ? ' with a swallowtail bottom' : P.tail === 'points' ? ' with a pointed bottom' : ''}`, flag: 'flag waving', pennant: 'long tapering pennant flying' })[P.kind] || 'banner'} on a tall wooden pole in a round base${P.emblem !== 'none' && P.kind !== 'pennant' ? `, a ${({ cross: 'cross', chevron: 'chevron', stripes: 'pair of stripes' })[P.emblem]} on the cloth` : ''}.`;
+const banOff = (k, P) => (k === 'tail' && P.kind !== 'hanging') || (k === 'emblem' && P.kind === 'pennant');
+function banMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, Hp = 2.6, rP = 0.024;
+  add(tagMesh(fdLathe([[0, 0], [0.26, 0], [0.27, 0.02], [0.24, 0.08], [0.1, 0.11], [0.05, 0.13], [0, 0.135]], 48), 'foot'));
+  add(chBar(mdvV(0, 0.1, 0), mdvV(0, Hp, 0), rP * 1.1, rP, 16, 'foot', false));
+  add(tagMesh(new THREE.SphereGeometry(0.04, 16, 12).translate(0, Hp + 0.03, 0), 'glass')); add(tagMesh(new THREE.ConeGeometry(0.03, 0.12, 12).translate(0, Hp + 0.11, 0), 'glass'));
+  const em = (u, v) => { if (P.emblem === 'cross') return Math.min(Math.abs(u - 0.5) - 0.075, Math.abs(v - 0.4) - 0.065);
+    if (P.emblem === 'chevron') return Math.abs(v - (0.62 - 0.55 * Math.abs(u - 0.5))) - 0.07; if (P.emblem === 'stripes') return Math.min(Math.abs(u - 0.3), Math.abs(u - 0.7)) - 0.07; return 1; };
+  const NU = 90, NV = 120, rows = [], isE = [];
+  if (P.kind === 'pennant') { const Lp = 1.5, ho = 0.34, y0 = Hp - 0.06;
+    for (let i = 0; i <= NV; i++) { const v = i / NV, row = []; for (let j = 0; j <= NU; j++) { const u = j / NU, hh = ho / 2 * (1 - 0.94 * u), yc = y0 - ho / 2 - 0.12 * u * u;
+      row.push([rP * 0.8 + u * Lp, yc + hh * (1 - 2 * v), 0.09 * u * Math.sin(2 * Math.PI * 1.4 * u - 0.6) + 0.01 * Math.sin(9 * u)]); } rows.push(row); }
+    add(mdvSheet(rows, COL.cap)); }
+  else if (P.kind === 'flag') { const Wf = 0.95, Hf = 0.62, y0 = Hp - 0.04;
+    for (let i = 0; i <= NV; i++) { const v = i / NV, row = [], ri = []; for (let j = 0; j <= NU; j++) { const u = j / NU, e = em(u, v), dz = 0.0035 * sstep(0.012, -0.004, e);
+      row.push([rP * 0.8 + u * Wf, y0 - v * Hf - 0.05 * u * u, 0.07 * u * Math.sin(2 * Math.PI * 1.2 * u + 0.3 * v - 0.5) + dz]); ri.push(e < 0.004); } rows.push(row); isE.push(ri); }
+    add(mdvSheet(rows, (i, j) => (isE[i][j] ? COL.label : COL.cap))); }
+  else { const W = 0.62, L = 1.05, yT = Hp - 0.16, D = 0.26;
+    add(chBar(mdvV(-0.38, yT + 0.004, 0.035), mdvV(0.38, yT + 0.004, 0.035), 0.012, 0.012, 12, 'foot', false));
+    add(chBar(mdvV(0, yT + 0.004, 0), mdvV(0, yT + 0.004, 0.04), 0.009, 0.009, 12, 'foot', false));
+    for (const s of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.022, 12, 10).translate(s * 0.39, yT + 0.004, 0.035), 'glass'));
+    const Lu = (u) => (P.tail === 'tails' ? L - D * Math.max(0, 1 - Math.abs(2 * u - 1) * 1.15) : P.tail === 'points' ? L - D * 0.8 * Math.abs(Math.sin(3 * Math.PI * u)) : L);
+    for (let i = 0; i <= NV; i++) { const v = i / NV, row = [], ri = []; for (let j = 0; j <= NU; j++) { const u = j / NU, y = yT - v * Lu(u), vv = (yT - y) / L, e = em(u, vv), dz = 0.0035 * sstep(0.012, -0.004, e);
+      row.push([-W / 2 + u * W, y, 0.035 + 0.02 * Math.sin(2 * Math.PI * 2.5 * u + 0.6) * (0.25 + vv) + dz]); ri.push(e < 0.004); } rows.push(row); isE.push(ri); }
+    add(mdvSheet(rows, (i, j) => (isE[i][j] ? COL.label : COL.cap))); }
+  g.scale.setScalar(clamp(+P.size || 1, 0.3, 1.5)); return centreGroup(new THREE.Group().add(g)); }
+// ---- DRINKING HORN: a curved cow horn with a metal rim and tip, lying on the table or on a wooden stand
+const HORN_ZONES = 'Zones colours: blue = the horn, yellow = the metal rim and tip, green = the wooden stand.';
+const HORN_DEF = { stand: 'stand', size: 1 };
+const HORN_PRESETS = [['Drinking horn on a stand', {}], ['Drinking horn', { stand: 'none' }], ['Big drinking horn', { size: 1.35 }]];
+const HORN_TABS = [{ id: 'shape', name: 'Horn', rows: [{ k: 'stand', l: 'Stand', type: 'choice', opts: [['stand', 'On a wooden stand'], ['none', 'Lying on the table']] }, srow('size', 'Size', 0.6, 1.6, 0.01)] }];
+const hornWords = P => `A Viking drinking horn: a curved polished cow horn with a decorated metal rim and a metal tip, ${P.stand === 'stand' ? 'resting on a small wooden stand' : 'lying on the table'}, about ${Math.round(36 * P.size)} cm long.`;
+function mdvHorn() {   // in the x-y plane: the mouth up-left, the belly down, the tip curling up-right
+  const c = new THREE.CatmullRomCurve3([mdvV(-0.13, 0.13, 0), mdvV(-0.1, 0.05, 0), mdvV(-0.03, 0.0, 0), mdvV(0.06, 0.015, 0), mdvV(0.12, 0.06, 0), mdvV(0.14, 0.11, 0)], false, 'centripetal');
+  const N = 90, F = c.computeFrenetFrames(N, false), M = 40, r = (t) => 0.041 * Math.pow(1 - t, 0.85) + 0.0035, wall = 0.0035, rows = [];
+  const ring = (i, rad, cx = 0) => { const p = c.getPointAt(i / N), n = F.normals[i], b = F.binormals[i], o = [];
+    for (let j = 0; j < M; j++) { const a = 2 * Math.PI * j / M, cs = Math.cos(a) * rad, sn = -Math.sin(a) * rad; o.push([p.x + n.x * cs + b.x * sn + cx, p.y + n.y * cs + b.y * sn, p.z + n.z * cs + b.z * sn]); } return o; };
+  for (let i = 22; i >= 0; i--) rows.push(ring(i, r(i / N) - wall));
+  rows.push(ring(0, r(0) - wall * 0.3)); for (let i = 0; i <= N; i++) rows.push(ring(i, r(i / N)));
+  const g = new THREE.Group(); g.add(swLoops(rows, COL.glass, false));
+  const p0 = c.getPointAt(0), t0 = c.getTangentAt(0), q = new THREE.Quaternion().setFromUnitVectors(mdvV(0, 1, 0), t0.clone().negate());
+  for (const [dy, rr, h] of [[0.006, r(0) + 0.003, 0.02]]) { const band = new THREE.CylinderGeometry(rr, rr, h, 48, 2, true); band.translate(0, -dy, 0); band.applyQuaternion(q); band.translate(p0.x, p0.y, p0.z); g.add(tagMesh(band, 'label')); }
+  const tor = new THREE.TorusGeometry(r(0) + 0.001, 0.003, 8, 48).rotateX(Math.PI / 2); tor.applyQuaternion(q); tor.translate(p0.x, p0.y, p0.z); g.add(tagMesh(tor, 'label'));
+  const p1 = c.getPointAt(1), t1 = c.getTangentAt(1), tip = new THREE.SphereGeometry(0.009, 14, 10); tip.translate(p1.x + t1.x * 0.004, p1.y + t1.y * 0.004, p1.z); g.add(tagMesh(tip, 'label'));
+  return { g, c }; }
+function hornMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = mdvHorn();
+  if (P.stand === 'stand') { const hb = new THREE.Box3().setFromObject(H.g, true), lift = 0.05 - hb.min.y + 0.012; H.g.position.y = lift; add(H.g); H.g.updateMatrixWorld(true);
+    add(sfBox(0.26, 0.02, 0.09, 0, 0, 0, 'foot', 0.004));
+    for (const x of [-0.06, 0.07]) { let yb = Infinity; const v = new THREE.Vector3(); H.g.traverse((o) => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (Math.abs(v.x - x) < 0.006 && Math.abs(v.z) < 0.01) yb = Math.min(yb, v.y); } });
+      add(chBar(mdvV(x, 0.018, 0), mdvV(x, yb + 0.002, 0), 0.007, 0.006, 12, 'foot', false));
+      add(tagMesh(new THREE.TorusGeometry(0.012, 0.0035, 8, 20, Math.PI).rotateZ(Math.PI).translate(x, yb + 0.008, 0).rotateX(0), 'foot')); } }
+  else { const w = mdvLay(H.g); w.rotation.y = 0.3; add(w); }
+  g.scale.setScalar(clamp(+P.size || 1, 0.6, 1.6)); return centreGroup(new THREE.Group().add(g)); }
+// ---- CROWN: a royal crown (a jewelled gold band, crosses and fleurs-de-lis, arches over a velvet cap, an orb and cross
+// on top, an ermine rim) or an open crown with points; on a velvet cushion with tassels, alone, or with an orb and sceptre
+const CROWN_ZONES = 'Zones colours: yellow = the gold, blue = the gems and pearls, red = the velvet cap and cushion, green = the ermine rim and tassels.';
+const CROWN_DEF = { kind: 'royal', cushion: 'cushion', size: 1 };
+const CROWN_PRESETS = [['Royal crown on a cushion', {}], ['Royal crown', { cushion: 'none' }], ['Open crown', { kind: 'open', cushion: 'none' }], ['Crown, orb and sceptre', { cushion: 'regalia' }]];
+const CROWN_TABS = [{ id: 'shape', name: 'Crown', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['royal', 'Royal crown with arches'], ['open', 'Open crown with points']] },
+  { k: 'cushion', l: 'Under it', type: 'choice', opts: [['cushion', 'A velvet cushion'], ['regalia', 'Cushion, orb and sceptre'], ['none', 'Nothing']] }, srow('size', 'Size', 0.6, 1.5, 0.01)] }];
+const crownWords = P => `${P.kind === 'open' ? 'An open golden crown: a jewelled gold band with tall points tipped with pearls' : 'A royal golden crown: a jewelled gold band with crosses and fleurs-de-lis, two jewelled arches over a red velvet cap, a small orb and cross on top and an ermine rim'}${P.cushion === 'cushion' ? ', resting on a red velvet cushion with gold tassels' : P.cushion === 'regalia' ? ', resting on a red velvet cushion with gold tassels beside a golden orb and a sceptre' : ''}.`;
+const MDV_FLEUR = (() => { const h = [[0.0, 0], [0.007, 0], [0.007, 0.008], [0.016, 0.009], [0.016, 0.014], [0.008, 0.015], [0.013, 0.02], [0.021, 0.027], [0.025, 0.035], [0.021, 0.041], [0.015, 0.036], [0.012, 0.029], [0.006, 0.025], [0.008, 0.033], [0.007, 0.043], [0.003, 0.05], [0, 0.055]];
+  return [...h, ...h.slice(1, -1).reverse().map(([x, y]) => [-x, y])]; })();
+// a Latin cross in one piece (bar w, height h, arm aw wide at ay..ay + at), bottom at y 0, depth d
+const mdvCross = (w, h, aw, ay, at, d) => mdvEx([[-w / 2, 0], [w / 2, 0], [w / 2, ay], [aw / 2, ay], [aw / 2, ay + at], [w / 2, ay + at], [w / 2, h], [-w / 2, h], [-w / 2, ay + at], [-aw / 2, ay + at], [-aw / 2, ay], [-w / 2, ay]], d, 'label', 0.0005);
+const MDV_CROSSP = [[0.003, 0], [0.003, 0.014], [0.01, 0.011], [0.01, 0.027], [0.003, 0.024], [0.003, 0.03], [0.008, 0.036], [-0.008, 0.036], [-0.003, 0.03], [-0.003, 0.024], [-0.01, 0.027], [-0.01, 0.011], [-0.003, 0.014], [-0.003, 0]];
+function mdvCrown(kind) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.1, hB = 0.05, onBand = (m, a, y) => { m.geometry.translate(0, y, 0); m.rotation.y = Math.PI / 2 - a; m.position.set(R * Math.cos(a), 0, R * Math.sin(a)); return add(m); };
+  add(tagMesh(fdLathe([[R - 0.004, 0], [R + 0.002, 0], [R + 0.004, 0.006], [R + 0.004, hB - 0.004], [R + 0.002, hB], [R - 0.004, hB]], 96), 'label'));
+  add(tagMesh(new THREE.TorusGeometry(R + 0.007, 0.012, 12, 72).rotateX(Math.PI / 2).translate(0, 0.008, 0), 'foot'));
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, c = Math.cos(a), s = Math.sin(a), big = i % 2 === 0, gm = big ? new THREE.SphereGeometry(0.009, 16, 12).scale(0.7, 1, 0.45) : new THREE.OctahedronGeometry(0.0075, 0).scale(1, 1, 0.5);
+    gm.rotateY(Math.PI / 2 - a); gm.translate((R + 0.004) * c, hB * 0.55, (R + 0.004) * s); add(tagMesh(gm, 'glass')); }
+  if (kind === 'open') {
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8, sp = mdvEx([[-0.02, 0], [0.02, 0], [0.003, 0.055], [-0.003, 0.055]], 0.005, 'label', 0.001);
+      onBand(sp, a, hB - 0.004); add(tagMesh(new THREE.SphereGeometry(0.006, 12, 8).translate(R * Math.cos(a), hB + 0.057, R * Math.sin(a)), 'glass')); }
+    return g; }
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8, isX = i % 2 === 0, m = mdvEx(isX ? MDV_CROSSP : MDV_FLEUR, 0.004, 'label', 0.0008);
+    onBand(m, a, hB - 0.003); }
+  add(tagMesh(new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2).scale(R - 0.006, 0.085, R - 0.006).translate(0, hB - 0.01, 0), 'cap'));
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 8, c = Math.cos(a), s = Math.sin(a), pts = [mdvV(R * c, hB + 0.03, R * s), mdvV(0.85 * R * c, hB + 0.085, 0.85 * R * s), mdvV(0.45 * R * c, hB + 0.112, 0.45 * R * s), mdvV(0, hB + 0.104, 0)];
+    add(gaTube(pts, () => 0.0042, 10, COL.label, 40)); const cv = new THREE.CatmullRomCurve3(pts);
+    for (let k = 1; k < 10; k++) { const p = cv.getPointAt(k / 10); add(tagMesh(new THREE.SphereGeometry(0.0034, 10, 8).translate(p.x, p.y + 0.0035, p.z), 'glass')); } }
+  add(tagMesh(new THREE.SphereGeometry(0.016, 24, 16).translate(0, hB + 0.118, 0), 'label'));
+  const cx = add(mdvCross(0.005, 0.029, 0.016, 0.0175, 0.005, 0.005)); cx.geometry.translate(0, hB + 0.128, 0);
+  return g; }
+function mdvCushion(w) { const geo = roundBoxGeo(w, 0.085, w, 0.035, 24), p = geo.attributes.position, h = w / 2;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i) / h, z = p.getZ(i) / h, y = p.getY(i); p.setY(i, y * (1 + 0.38 * Math.max(0, 1 - x * x) * Math.max(0, 1 - z * z))); }
+  geo.computeVertexNormals(); const m = tagMesh(geo, 'cap'); m.userData.noSoft = true; return m; }
+function crownMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, cr = mdvCrown(P.kind === 'open' ? 'open' : 'royal');
+  if (P.cushion === 'none') { add(cr); }
+  else { const reg = P.cushion === 'regalia', w = reg ? 0.46 : 0.34, h = w / 2, topAt = (x, z) => 0.085 * (1 + 0.38 * Math.max(0, 1 - (x / h) ** 2) * Math.max(0, 1 - (z / h) ** 2));
+    add(mdvCushion(w));
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x = sx * (h - 0.01), z = sz * (h - 0.01);
+      add(tagMesh(fdLathe([[0, 0], [0.012, 0.003], [0.016, 0.02], [0.012, 0.045], [0.005, 0.052], [0.006, 0.058], [0, 0.062]], 16).translate(x + sx * 0.012, 0, z + sz * 0.012), 'foot')); }
+    const cz = reg ? -0.07 : 0, cx = reg ? 0.06 : 0; cr.position.set(cx, topAt(cx + 0.1, cz) - 0.004, cz); add(cr);
+    if (reg) { const ox = -0.13, oz = 0.08, oy = topAt(ox, oz) + 0.042;
+      add(tagMesh(new THREE.SphereGeometry(0.045, 32, 20).translate(ox, oy, oz), 'label'));
+      add(tagMesh(new THREE.TorusGeometry(0.0455, 0.004, 8, 40).rotateX(Math.PI / 2).translate(ox, oy, oz), 'glass'));
+      add(tagMesh(new THREE.TorusGeometry(0.0455, 0.004, 8, 40).translate(ox, oy, oz), 'glass'));
+      const ocx = add(mdvCross(0.007, 0.042, 0.024, 0.0245, 0.007, 0.007)); ocx.geometry.translate(ox, oy + 0.04, oz);
+      const sy = topAt(0.05, 0.15) + 0.009; add(chBar(mdvV(-0.2, sy, 0.16), mdvV(0.2, sy, 0.13), 0.008, 0.008, 14, 'label', false));
+      add(tagMesh(new THREE.SphereGeometry(0.02, 20, 14).translate(0.21, sy + 0.008, 0.129), 'label')); add(tagMesh(new THREE.OctahedronGeometry(0.014, 0).translate(0.236, sy + 0.01, 0.127), 'glass')); } }
+  g.scale.setScalar(clamp(+P.size || 1, 0.6, 1.5)); return centreGroup(new THREE.Group().add(g)); }
+// ---- QUILL AND INKWELL: a glass inkwell with ink, a goose feather quill standing in it, a sheet of parchment under it
+const QUILL_ZONES = 'Zones colours: blue = the glass inkwell, purple = the ink, yellow = the feather quill, green = the parchment.';
+const QUILL_DEF = { paper: 'yes', size: 1 };
+const QUILL_PRESETS = [['Quill and inkwell', {}], ['Quill and inkwell, no paper', { paper: 'no' }]];
+const QUILL_TABS = [{ id: 'shape', name: 'Quill', rows: [{ k: 'paper', l: 'Parchment', type: 'choice', opts: [['yes', 'A sheet under it'], ['no', 'None']] }, srow('size', 'Size', 0.6, 1.6, 0.01)] }];
+const quillWords = P => `A white goose-feather quill pen standing in a small round glass inkwell full of black ink${P.paper === 'yes' ? ', on a sheet of old parchment with curled edges' : ''}.`;
+function quillMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, y0 = P.paper === 'yes' ? 0.0012 : 0;
+  if (P.paper === 'yes') { const pg = new THREE.BoxGeometry(0.21, 0.0012, 0.28, 24, 1, 32), p = pg.attributes.position;
+    for (let i = 0; i < p.count; i++) { const z = p.getZ(i), x = p.getX(i), c = Math.max(0, (Math.abs(z) / 0.14 - 0.72) / 0.28); p.setY(i, p.getY(i) + 0.0006 + 0.016 * c * c + 0.002 * Math.max(0, Math.abs(x) / 0.105 - 0.8)); }
+    pg.computeVertexNormals(); const pm = tagMesh(pg, 'foot'); pm.userData.noSoft = true; pm.position.set(0.05, 0, 0.02); pm.rotation.y = 0.25; add(pm); }
+  add(tagMesh(fdLathe([[0, y0], [0.031, y0], [0.035, y0 + 0.004], [0.036, y0 + 0.03], [0.03, y0 + 0.04], [0.016, y0 + 0.045], [0.0135, y0 + 0.05], [0.016, y0 + 0.052], [0.016, y0 + 0.056], [0.011, y0 + 0.056], [0.0105, y0 + 0.046]], 48), 'glass'));
+  add(tagMesh(new THREE.CircleGeometry(0.0106, 24).rotateX(-Math.PI / 2).translate(0, y0 + 0.0465, 0), 'liquid'));
+  // the feather: a rachis curving up and out from the ink, a narrow and a wide vane with a few splits, the bare quill end
+  const base = mdvV(0, y0 + 0.02, 0), dir = mdvV(Math.sin(0.38), Math.cos(0.38), 0.12).normalize(), side = mdvV(0, 0, 1).cross(dir).normalize(), Lq = 0.31, pts = [];
+  for (let i = 0; i <= 8; i++) { const s = i / 8; pts.push(base.clone().addScaledVector(dir, Lq * s).addScaledVector(side, -0.03 * s * s)); }
+  const cv = new THREE.CatmullRomCurve3(pts); add(gaTube(pts, (t) => 0.0024 * (1 - t) + 0.0006, 10, COL.label, 60));
+  const nrm = side.clone().cross(dir).normalize();
+  for (const [sg, Wv, seed] of [[1, 0.03, 3], [-1, 0.012, 7]]) { const rnd = rng(seed), splits = [0.35 + 0.2 * rnd(), 0.6 + 0.2 * rnd()], rows = [];
+    for (let i = 0; i <= 70; i++) { const s = 0.28 + 0.72 * i / 70, p = cv.getPointAt(s), t = cv.getTangentAt(s), sd = side.clone().cross(t).cross(t).negate().normalize().multiplyScalar(sg);
+      let w = Wv * Math.pow(Math.sin(Math.PI * Math.min(1, (s - 0.28) / 0.72)), 0.55) * (s > 0.95 ? (1 - s) / 0.05 * 0.6 + 0.4 : 1);
+      for (const sp of splits) w *= 1 - 0.75 * Math.exp(-(((s - sp) / 0.012) ** 2));
+      const row = []; for (let j = 0; j <= 8; j++) { const f = j / 8, q = p.clone().addScaledVector(sd, w * f).addScaledVector(t, -0.012 * f * w / Wv).addScaledVector(nrm, 0.004 * f * f * sg); row.push([q.x, q.y, q.z]); }
+      rows.push(sg > 0 ? row : row.slice().reverse()); }
+    add(mdvSheet(rows, COL.label)); }
+  g.scale.setScalar(clamp(+P.size || 1, 0.6, 1.6)); return centreGroup(new THREE.Group().add(g)); }
+// ---- TORCH: a cloth-wrapped wooden torch in an iron floor stand, a torch in an iron wall sconce on a piece of stone
+// wall, or a bamboo tiki torch in a sand mound; with or without a flame
+const TORCH_ZONES = 'Zones colours: yellow = the flame, blue = the wood or bamboo, red = the iron parts, green = the stone wall or the sand, purple = the cloth wrapping.';
+const TORCH_DEF = { kind: 'hand', flame: 'on', size: 1 };
+const TORCH_PRESETS = [['Torch on a stand', {}], ['Wall torch', { kind: 'wall' }], ['Tiki torch', { kind: 'tiki' }], ['Unlit torch', { flame: 'off' }]];
+const TORCH_TABS = [{ id: 'shape', name: 'Torch', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['hand', 'Torch in a floor stand'], ['wall', 'Wall torch'], ['tiki', 'Tiki torch']] },
+  { k: 'flame', l: 'Flame', type: 'choice', opts: [['on', 'Burning'], ['off', 'Unlit']] }, srow('size', 'Size', 0.5, 1.5, 0.01)] }];
+const torchWords = P => `${({ hand: 'A medieval wooden torch wrapped in cloth, standing in a tall iron tripod stand', wall: 'A medieval wooden torch wrapped in cloth, held in an iron wall sconce on a piece of stone wall', tiki: 'A bamboo tiki torch with a metal fuel can in a woven cup, standing in a mound of sand' })[P.kind] || 'A medieval torch'}${P.flame === 'on' ? ', a flame burning on top' : ', unlit'}.`;
+function mdvFlame(h, r) { const nz = sfValue(11);
+  return swRev(30, 48, (i, th) => { const t = i / 30; if (i === 0) return [0, 0]; if (i === 30) return [0, h];
+    const base = r * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.6)), 0.6) * Math.pow(1 - t, 0.55), k = 1 + 0.28 * t * Math.sin(3 * th + 5 * t) + 0.12 * nz(Math.cos(th) * 3, t * 4, Math.sin(th) * 3);
+    return [base * k, h * t + 0.01 * t * Math.sin(2 * th)]; }, COL.label); }
+function mdvTorchHead(add, top, lit) {   // a stick end wrapped in cloth from top - 0.12 to top, the flame above it
+  add(swRev(24, 40, (i, th) => { const t = i / 24; if (i === 0) return [0, top - 0.125]; if (i === 24) return [0, top + 0.005];
+    const y = top - 0.12 + 0.12 * t; return [0.03 + 0.0045 * Math.max(0, Math.sin(th + y * 2 * Math.PI / 0.016)) - 0.008 * Math.max(0, (t - 0.85) / 0.15), y]; }, COL.liquid));
+  if (lit) { const f = mdvFlame(0.3, 0.068); f.position.y = top - 0.03; add(f); } }
+function torchMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, lit = P.flame !== 'off';
+  if (P.kind === 'tiki') { const Hp = 1.45;
+    add(tagMesh(new THREE.SphereGeometry(0.2, 32, 12, 0, Math.PI * 2, 0, Math.PI * 0.3).scale(1, 0.35, 1).translate(0, -0.2 * 0.35 * Math.cos(Math.PI * 0.3), 0), 'foot'));
+    const pr = []; for (let i = 0; i <= 50; i++) { const y = Hp * i / 50, k = (y % 0.33) / 0.33; pr.push([0.022 + 0.003 * Math.exp(-(((k - 0.98) / 0.03) ** 2)) + 0.003 * Math.exp(-((k / 0.03) ** 2)), y]); }
+    pr.unshift([0, 0]); pr.push([0, Hp]); add(tagMesh(fdLathe(pr, 24), 'glass'));
+    add(tagMesh(fdLathe([[0, Hp - 0.02], [0.03, Hp - 0.02], [0.06, Hp + 0.08], [0.065, Hp + 0.13], [0.058, Hp + 0.13], [0.052, Hp + 0.08], [0.0, Hp + 0.06]], 32), 'glass'));
+    add(tagMesh(fdLathe([[0, Hp + 0.05], [0.042, Hp + 0.05], [0.044, Hp + 0.14], [0.03, Hp + 0.155], [0.008, Hp + 0.16], [0, Hp + 0.16]], 32), 'cap'));
+    add(tagMesh(new THREE.CylinderGeometry(0.006, 0.006, 0.04, 10).translate(0, Hp + 0.175, 0), 'liquid'));
+    if (lit) { const f = mdvFlame(0.3, 0.06); f.position.y = Hp + 0.18; add(f); } }
+  else if (P.kind === 'wall') { const rnd = rng(9);
+    // blocks 2 mm apart (their rounded edges make the mortar lines), so the wall holds together as one piece
+    for (let r = 0; r < 5; r++) { let x = -0.42 + (r % 2) * 0.12; while (x < 0.42) { const w = Math.min(0.42 - x, 0.22 + 0.12 * rnd()); if (w > 0.06) add(tagMesh(roundBoxGeo(w - 0.002, 0.21, 0.3 + 0.02 * rnd(), 0.018, 6).translate(x + w / 2, r * 0.212, -0.15), 'foot')); x += w; } }
+    const pz = 0.0, ys = 0.62; add(tagMesh(roundBoxGeo(0.1, 0.16, 0.014, 0.004).translate(0, ys - 0.08, pz - 0.003), 'cap'));
+    const ang = 0.35, d = mdvV(0, Math.cos(ang), Math.sin(ang)), hold = mdvV(0, ys + 0.03, 0.11), c1 = hold.clone().addScaledVector(d, -0.03);
+    add(chBar(mdvV(0, ys - 0.05, 0), c1.clone().add(mdvV(0, 0.012 * Math.sin(ang), -0.012 * Math.cos(ang))), 0.008, 0.008, 4, 'cap', false));
+    for (const k of [-0.03, 0.06]) { const tor = new THREE.TorusGeometry(0.025, 0.005, 8, 24).rotateX(Math.PI / 2 - ang); const c = hold.clone().addScaledVector(d, k); tor.translate(c.x, c.y, c.z); add(tagMesh(tor, 'cap')); }
+    const s0 = hold.clone().addScaledVector(d, -0.12), s1 = hold.clone().addScaledVector(d, 0.3); add(chBar(s0, s1, 0.019, 0.024, 16, 'glass', false));
+    const w = new THREE.Group(); mdvTorchHead((m) => w.add(m), 0, lit); w.quaternion.setFromUnitVectors(mdvV(0, 1, 0), d); w.position.copy(s1); add(w); }
+  else { const Hs = 0.95;
+    for (let i = 0; i < 3; i++) { const a = i * 2 * Math.PI / 3 + 0.3; add(chBar(mdvV(0.3 * Math.cos(a), 0, 0.3 * Math.sin(a)), mdvV(0.035 * Math.cos(a), Hs * 0.55, 0.035 * Math.sin(a)), 0.018, 0.016, 4, 'cap', true)); }
+    add(chBar(mdvV(0, Hs * 0.5, 0), mdvV(0, Hs, 0), 0.021, 0.021, 12, 'cap', false));
+    add(tagMesh(new THREE.TorusGeometry(0.05, 0.006, 8, 24).rotateX(Math.PI / 2).translate(0, Hs * 0.55, 0), 'cap'));
+    add(tagMesh(fdLathe([[0.012, Hs - 0.01], [0.032, Hs], [0.04, Hs + 0.1], [0.034, Hs + 0.1], [0.026, Hs + 0.012], [0.01, Hs + 0.012]], 24), 'cap'));
+    add(chBar(mdvV(0, Hs + 0.012, 0), mdvV(0, Hs + 0.42, 0), 0.02, 0.025, 16, 'glass', false));
+    mdvTorchHead(add, Hs + 0.53, lit); }
+  g.scale.setScalar(clamp(+P.size || 1, 0.5, 1.5)); return centreGroup(new THREE.Group().add(g)); }
+// ---- LUTE (about 80 cm): a pear-shaped bowl back of eleven flat staves, a flat soundboard with a carved rose, a
+// bridge, a fretted neck and a pegbox bent back with its pegs; lying face up on the table
+const LUTE_ZONES = 'Zones colours: blue = the bowl back, yellow = the soundboard, green = the neck, pegbox and pegs, red = the rose, bridge and strings.';
+const LUTE_DEF = { size: 1 };
+const LUTE_PRESETS = [['Lute', {}], ['Small lute', { size: 0.8 }]];
+const LUTE_TABS = [{ id: 'shape', name: 'Lute', rows: [srow('size', 'Size', 0.6, 1.3, 0.01)] }];
+const luteWords = () => 'A medieval lute lying face up: a pear-shaped bowl back made of curved wooden staves, a flat soundboard with a carved round rose, a bridge, a short fretted neck and a pegbox bent sharply back with tuning pegs.';
+function luteMesh(P) {
+  const w = new THREE.Group(), add = m => { w.add(m); return m; }, x0 = -0.27, x1 = 0.19, Wm = 0.165, Dm = 0.15;
+  const f = (s) => (s < 0.38 ? Math.sqrt(Math.max(0, 1 - ((s - 0.38) / 0.38) ** 2)) : 0.21 + 0.79 * Math.pow(Math.cos(Math.PI / 2 * (s - 0.38) / 0.62), 1.3));
+  const NS = 11, th = []; for (let k = 0; k < NS; k++) for (let q = 0; q <= 4; q++) th.push(Math.PI * (k + q / 4) / NS);
+  const rows = []; for (let i = 0; i <= 80; i++) { const s = i / 80, x = x0 + (x1 - x0) * s, wd = Wm * f(s), dp = Dm * Math.pow(f(s), 0.9) * (s > 0.9 ? 0.85 + 0.15 * (1 - s) / 0.1 : 1), row = [];
+    for (const a of th) { const k = Math.min(NS - 1, Math.floor(a / Math.PI * NS - 1e-9)), ac = Math.PI * (k + 0.5) / NS, fac = Math.cos(Math.PI / (2 * NS)) / Math.cos(a - ac); row.push([x, -dp * Math.sin(a) * fac, wd * Math.cos(a) * fac]); }
+    rows.push(row); }
+  add(mdvSheet(rows, COL.glass));
+  const ol = []; for (let i = 0; i <= 60; i++) { const s = i / 60; ol.push(new THREE.Vector2(x0 + (x1 - x0) * s, Wm * f(s))); } for (let i = 60; i >= 0; i--) { const s = i / 60; ol.push(new THREE.Vector2(x0 + (x1 - x0) * s, -Wm * f(s))); }
+  const sh = new THREE.Shape(ol), rose = new THREE.Path(); rose.absarc(0.02, 0, 0.042, 0, Math.PI * 2, true); sh.holes.push(rose);
+  add(tagMesh(new THREE.ExtrudeGeometry(sh, { depth: 0.003, bevelEnabled: false, curveSegments: 32 }).rotateX(Math.PI / 2).translate(0, 0.003, 0), 'label'));
+  const star = []; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, r = i % 2 ? 0.016 : 0.041; star.push([0.02 + r * Math.cos(a), r * Math.sin(a)]); }
+  const rs = mdvEx(star, 0.002, 'cap', 0.0004); rs.rotation.x = Math.PI / 2; rs.position.y = -0.004; add(rs);
+  add(tagMesh(new THREE.TorusGeometry(0.043, 0.0022, 8, 48).rotateX(Math.PI / 2).translate(0.02, 0.003, 0), 'cap'));
+  add(tagMesh(roundBoxGeo(0.012, 0.008, 0.13, 0.003).translate(-0.19, 0.003, 0), 'cap'));
+  const nk = mdvEx([[0.17, 0.036], [0.5, 0.028], [0.5, -0.028], [0.17, -0.036]], 0.024, 'foot', 0.002); nk.rotation.x = Math.PI / 2; nk.position.y = -0.009; add(nk);
+  for (let i = 0; i < 8; i++) { const x = x1 + 0.02 + i * 0.034 * (1 - i * 0.035); add(tagMesh(new THREE.CylinderGeometry(0.0012, 0.0012, 0.066 - i * 0.002, 8).rotateX(Math.PI / 2).translate(x, 0.0035, 0), 'cap')); }
+  const pb = new THREE.Group(); pb.add(tagMesh(roundBoxGeo(0.034, 0.17, 0.05, 0.006).translate(0, -0.17, 0), 'foot'));
+  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const y = -0.03 - i * 0.024; pb.add(tagMesh(new THREE.CylinderGeometry(0.0035, 0.0045, 0.035, 10).rotateX(Math.PI / 2).translate(0, y, s * 0.04), 'foot')); pb.add(tagMesh(new THREE.SphereGeometry(0.007, 10, 8).scale(1, 0.6, 0.6).translate(0, y, s * 0.06), 'foot')); }
+  pb.rotation.z = 0.3; pb.position.set(0.505, 0.0, 0); add(pb);
+  for (let i = 0; i < 6; i++) { const z = -0.024 + 0.0096 * i, zb = -0.05 + 0.02 * i; add(chBar(mdvV(-0.19, 0.008, zb), mdvV(0.5, 0.0045, z), 0.0007, 0.0007, 6, 'cap', false)); }
+  const g = new THREE.Group(), lay = mdvLay(w); lay.rotation.y = 0.4; g.add(lay);
+  g.scale.setScalar(clamp(+P.size || 1, 0.6, 1.3)); return centreGroup(new THREE.Group().add(g)); }
+// ---- COIN PURSE: a soft leather pouch bulging with coins, cinched with a cord at the neck under a ruffled top, a few
+// gold coins spilled beside it
+const PURSE_ZONES = 'Zones colours: blue = the leather pouch, yellow = the cord, red = the gold coins.';
+const PURSE_DEF = { coins: 'spilled', size: 1 };
+const PURSE_PRESETS = [['Coin purse with coins', {}], ['Coin purse', { coins: 'none' }], ['Big coin purse', { size: 1.5 }]];
+const PURSE_TABS = [{ id: 'shape', name: 'Purse', rows: [{ k: 'coins', l: 'Coins', type: 'choice', opts: [['spilled', 'Spilled beside it'], ['none', 'None']] }, srow('size', 'Size', 0.6, 2, 0.01)] }];
+const purseWords = P => `A soft leather drawstring coin purse bulging with coins, tied at the neck with a cord under a ruffled top${P.coins === 'spilled' ? ', a few gold coins spilled beside it and a little stack of them' : ''}.`;
+function purseMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  const f = (x, y, z) => { const th = Math.atan2(z, x), r = Math.hypot(x, z);
+    let b = sdEll(x, y, z, 0, 0.048, 0, 0.062, 0.05, 0.058) + 0.0025 * Math.sin(9 * th) * clamp((y - 0.055) / 0.035, 0, 1);
+    b = sdMax(b, 0.0015 - y, 0.01);
+    const rn = 0.019 + 0.012 * Math.max(0, (0.1 - y) / 0.03) ** 2, neck = Math.max(r - rn - 0.0015 * Math.sin(9 * th), y - 0.108, 0.07 - y);
+    const rr = 0.019 + (y - 0.103) * 0.48, fr = Math.max(Math.abs(r - rr * (1 + 0.1 * Math.sin(13 * th + 0.4))) - 0.0026, y - 0.134 - 0.003 * Math.sin(13 * th), 0.103 - y);
+    return Math.min(sdMin(b, neck, 0.014), fr); };
+  // the pouch's flattened bottom is 3 mm above y 0: the pouch parts go 2.8 mm down so it sits on the floor beside the coins
+  const pg = new THREE.Group(), toBag = (m) => { pg.add(m); return m; }; pg.position.y = -0.0028; add(pg);
+  toBag(tagMesh(mdvSd('purse', f, [-0.078, -0.002, -0.074], [0.078, 0.156, 0.074], 0.0019), 'glass'));
+  toBag(tagMesh(new THREE.TorusGeometry(0.0205, 0.0032, 8, 32).rotateX(Math.PI / 2).translate(0, 0.1, 0), 'label'));
+  for (const s of [-1, 1]) { const pts = [mdvV(0.012 * s, 0.1, 0.018), mdvV(0.018 * s, 0.09, 0.036), mdvV(0.025 * s, 0.075, 0.05), mdvV(0.03 * s, 0.062, 0.058)];
+    toBag(gaTube(pts, () => 0.0028, 8, COL.label, 24)); toBag(tagMesh(new THREE.SphereGeometry(0.0055, 10, 8).translate(pts[3].x, pts[3].y, pts[3].z), 'label')); }
+  if (P.coins === 'spilled') { const rnd = rng(4);
+    for (let i = 0; i < 5; i++) { const a = 0.4 + i * 0.5 + rnd() * 0.2, d = 0.085 + rnd() * 0.05; add(tagMesh(new THREE.CylinderGeometry(0.0115, 0.0115, 0.0022, 28).translate(d * Math.cos(a), 0.0011, d * Math.sin(a)), 'cap')); }
+    for (let i = 0; i < 4; i++) add(tagMesh(new THREE.CylinderGeometry(0.0115, 0.0115, 0.0022, 28).translate(-0.09 + 0.001 * i, 0.0011 + 0.0023 * i, 0.03 - 0.0007 * i), 'cap')); }
+  g.scale.setScalar(clamp(+P.size || 1, 0.6, 2)); return centreGroup(new THREE.Group().add(g)); }
+/* ===== END MEDIEVAL 1 ===== */
 const PROPS = {
   bottle: { noun: 'bottle', DEF: B_DEF, PRESETS: mkPresets(B_DEF, B_PRESETS), TABS: B_TABS, mesh: bottleMesh, extent: bottleExtent,
     words: bottleWords, off: bottleOff, random: bottleRandom, note: (k, P) => k === 'fill' && P.top !== 'none' ? 'The bottle is closed, so the grey view cannot show the liquid. The level still goes into the prompt text and the zones picture.' : '',
@@ -31914,6 +32617,25 @@ const PROPS = {
   sodacup: mkShape('soda cup', SODA_DEF, SODA_PRESETS, SODA_TABS, sodaCupMesh, meshExtent(sodaCupMesh), sodaCupWords, () => false, SODA_ZONES),
   pancakes: mkShape('pancakes', PNCK_DEF, PNCK_PRESETS, PNCK_TABS, pancakesMesh, meshExtent(pancakesMesh), pancakesWords, () => false, PNCK_ZONES),
   chesspieces: mkShape('chess pieces', CHPC_DEF, CHPC_PRESETS, CHPC_TABS, chessPiecesMesh, meshExtent(chessPiecesMesh), chessPiecesWords, chessPiecesOff, CHPC_ZONES),
+  // 11-30 night: MEDIEVAL
+  knighthelm: mkShape('knight helmet', KHELM_DEF, KHELM_PRESETS, KHELM_TABS, khelmMesh, meshExtent(khelmMesh), khelmWords, (k, P) => false, MDV_HELM_ZONES),
+  armour: mkShape('suit of armour', SOA_DEF, SOA_PRESETS, SOA_TABS, armourMesh, meshExtent(armourMesh), armourWords, () => false, SOA_ZONES),
+  battleaxe: Object.assign(mkShape('battle axe', BAXE_DEF, BAXE_PRESETS, BAXE_TABS, baxeMesh, meshExtent(baxeMesh), baxeWords, () => false, BAXE_ZONES), { view: [30, 30] }),
+  mace: Object.assign(mkShape('mace', MACE_DEF, MACE_PRESETS, MACE_TABS, maceMesh, meshExtent(maceMesh), maceWords, () => false, MACE_ZONES), { view: [30, 35] }),
+  crossbow: Object.assign(mkShape('crossbow', XBOW_DEF, XBOW_PRESETS, XBOW_TABS, xbowMesh, meshExtent(xbowMesh), xbowWords, () => false, XBOW_ZONES), { view: [30, 30] }),
+  longbow: Object.assign(mkShape('longbow', LBOW_DEF, LBOW_PRESETS, LBOW_TABS, lbowMesh, meshExtent(lbowMesh), lbowWords, () => false, LBOW_ZONES), { view: [25, 40] }),
+  polearm: mkShape('polearm', POLE_DEF, POLE_PRESETS, POLE_TABS, poleMesh, meshExtent(poleMesh), poleWords, () => false, POLE_ZONES),
+  weaponrack: mkShape('weapon rack', WRACK_DEF, WRACK_PRESETS, WRACK_TABS, wrackMesh, meshExtent(wrackMesh), wrackWords, () => false, WRACK_ZONES),
+  castletower: mkShape('castle tower', CTOW_DEF, CTOW_PRESETS, CTOW_TABS, ctowMesh, meshExtent(ctowMesh), ctowWords, () => false, CTOW_ZONES),
+  gatehouse: mkShape('castle gatehouse', GATE_DEF, GATE_PRESETS, GATE_TABS, gateMesh, meshExtent(gateMesh), gateWords, () => false, GATE_ZONES),
+  trebuchet: Object.assign(mkShape('trebuchet', TREB_DEF, TREB_PRESETS, TREB_TABS, trebMesh, meshExtent(trebMesh), trebWords, () => false, TREB_ZONES), { view: [35, 20] }),
+  banner: mkShape('banner', BAN_DEF, BAN_PRESETS, BAN_TABS, banMesh, meshExtent(banMesh), banWords, banOff, BAN_ZONES),
+  drinkinghorn: mkShape('drinking horn', HORN_DEF, HORN_PRESETS, HORN_TABS, hornMesh, meshExtent(hornMesh), hornWords, () => false, HORN_ZONES),
+  crown: mkShape('crown', CROWN_DEF, CROWN_PRESETS, CROWN_TABS, crownMesh, meshExtent(crownMesh), crownWords, () => false, CROWN_ZONES),
+  quill: mkShape('quill and inkwell', QUILL_DEF, QUILL_PRESETS, QUILL_TABS, quillMesh, meshExtent(quillMesh), quillWords, () => false, QUILL_ZONES),
+  torch: mkShape('torch', TORCH_DEF, TORCH_PRESETS, TORCH_TABS, torchMesh, meshExtent(torchMesh), torchWords, () => false, TORCH_ZONES),
+  lute: Object.assign(mkShape('lute', LUTE_DEF, LUTE_PRESETS, LUTE_TABS, luteMesh, meshExtent(luteMesh), luteWords, () => false, LUTE_ZONES), { view: [30, 45] }),
+  coinpurse: mkShape('coin purse', PURSE_DEF, PURSE_PRESETS, PURSE_TABS, purseMesh, meshExtent(purseMesh), purseWords, () => false, PURSE_ZONES),
 };
 for (const id of ['leaf', 'monstera', 'tropical']) PROPS[id].view = [30, 50];   // [azimuth, elevation]: leaves lie flat, look from higher up
 // SEARCH TAGS (11-27): other words people type for a prop; the library window searches them with the name and noun.
