@@ -5857,6 +5857,100 @@ function jetMesh(P) {
       for (const x of [-2.4, -0.6]) for (const dz of [-0.35, 0.35]) add(tagMesh(new THREE.CylinderGeometry(0.62, 0.62, 0.4, 24).rotateX(Math.PI / 2).translate(x, 0.62, s * 3.5 + dz), 'foot')); } }
   return avPlace(g, P);
 }
+/* ======================= WEDDING (11-30) ======================= */
+// a rose head (the roses-in-a-vase build) turned to face along n and set at p: pushed into the petal and green lists
+const wedRose = (H, p, n, petals, greens, sc = 1) => { const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n.clone().normalize());
+  petals.push(H.petals.clone().scale(sc, sc, sc).applyQuaternion(q).translate(p.x, p.y, p.z)); greens.push(H.green.clone().scale(sc, sc, sc).applyQuaternion(q).translate(p.x, p.y, p.z)); };
+// WEDDING CAKE (2 to 5 white tiers, round or square, a pearl border at the foot of each tier, roses cascading down the
+// ledges, roses or two hearts on top, on a silver cake stand)
+const WCK_ZONES = 'Zones colours: yellow = the tiers, blue = the pearl borders, red = the roses and the hearts, green = the rose leaves and the stand.';
+const WCK_DEF = { tiers: 3, shape: 'round', topper: 'roses', stand: 'yes' };
+const WCK_PRESETS = [['Three-tier wedding cake', {}], ['Five-tier wedding cake', { tiers: 5 }], ['Square wedding cake with hearts', { shape: 'square', topper: 'hearts' }], ['Two-tier wedding cake', { tiers: 2, stand: 'no' }]];
+const WCK_TABS = [{ id: 'shape', name: 'Cake', rows: [srow('tiers', 'Tiers', 2, 5, 1, { int: true }), { k: 'shape', l: 'Tiers', type: 'choice', opts: [['round', 'Round'], ['square', 'Square']] },
+  { k: 'topper', l: 'On top', type: 'choice', opts: [['roses', 'Roses'], ['hearts', 'Two hearts'], ['none', 'Nothing']] }, { k: 'stand', l: 'Cake stand', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const weddingCakeWords = P => `A white ${P.tiers}-tier ${P.shape === 'square' ? 'square ' : ''}wedding cake with pearl borders and roses cascading down the tiers${P.topper === 'hearts' ? ', two hearts on top' : P.topper === 'roses' ? ', roses on top' : ''}${P.stand === 'yes' ? ', on a silver cake stand' : ''}.`;
+function weddingCakeMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = (x, y, z) => new THREE.Vector3(x, y, z), n = clamp(Math.round(+P.tiers || 3), 2, 5), sq = P.shape === 'square', H = roseHead(0.7);
+  const petals = [], greens = [], pearls = [], pearl = new THREE.SphereGeometry(0.0055, 10, 8), r0 = 0.1 + 0.03 * n, th = 0.12;
+  let y = 0;
+  if (P.stand === 'yes') { add(tagMesh(fdLathe([[0, 0], [0.09, 0], [0.09, 0.008], [0.03, 0.02], [0.022, 0.08], [r0 + 0.035, 0.088], [r0 + 0.035, 0.1], [0, 0.1]], 48), 'foot')); y = 0.1; }
+  for (let i = 0; i < n; i++) { const r = r0 - 0.035 * i;
+    add(sq ? sfBox(2 * r, th, 2 * r, 0, y, 0, 'label', 0.008, 0.012) : tagMesh(fdLathe([[0, y], [r, y], [r, y + th - 0.007], [r - 0.007, y + th], [0, y + th]], 64), 'label'));
+    const per = Math.round(8 * r / 0.011);
+    for (let k = 0; k < per; k++) { const t = k / per; let px, pz;
+      if (sq) { const s = t * 8, side = Math.floor(s / 2), u = (s % 2) - 1; [px, pz] = [[u * r, r], [r, -u * r], [-u * r, -r], [-r, u * r]][side]; } else { px = r * Math.cos(t * 2 * Math.PI); pz = r * Math.sin(t * 2 * Math.PI); }
+      pearls.push(pearl.clone().translate(px, y + 0.0055, pz)); }
+    // (a square tier's ledge is only along the sides: its roses snap to the nearest side's middle, not a corner)
+    if (i < n - 1) for (const da of [0, 0.42]) { const a0 = 0.6 + 0.75 * i + da, a = sq ? Math.round(a0 / (Math.PI / 2)) * Math.PI / 2 + (da ? 0.22 : -0.22) : a0, rr = r - 0.0175; wedRose(H, V3(rr * Math.cos(a), y + th + 0.006, rr * Math.sin(a)), V3(0.3 * Math.cos(a), 1, 0.3 * Math.sin(a)), petals, greens); }
+    y += th; }
+  if (P.topper === 'roses') for (const [dx, dz] of [[0, 0], [0.028, 0.012], [-0.025, 0.018], [0.004, -0.028]]) wedRose(H, V3(dx, y + 0.007, dz), V3(dx * 6, 1, dz * 6), petals, greens);
+  else if (P.topper === 'hearts') for (const [dx, a] of [[-0.022, 0.25], [0.022, -0.25]]) add(tagMesh(ltSolid('Iheart', ICN_SHAPES.heart, [-0.5, -0.5, 0.5, 0.5], 'block', 0, 0.16, 0.03).clone().scale(0.07, 0.07, 0.07).rotateZ(a).translate(dx, y + 0.028, 0), 'cap'));   // tips 1 mm into the top (they stood 3 mm above it)
+  add(tagMesh(pirMerge(pearls), 'glass'));
+  if (petals.length) { add(tagMesh(tcMerge(petals), 'cap')); add(tagMesh(tcMerge(greens), 'foot')); }
+  return centreGroup(new THREE.Group().add(g));
+}
+// RING BOX (a small velvet box 6.5 cm square, the lid on a hinge at the back, open or closed; a satin-lined lid, a
+// cushion with a slit holding an engagement ring with a cut stone)
+const RBX_ZONES = 'Zones colours: red = the velvet box and lid, yellow = the ring, blue = the stone, purple = the cushion and the satin lining.';
+const RBX_DEF = { open: 'yes' };
+const RBX_PRESETS = [['Ring box, open', {}], ['Ring box, closed', { open: 'no' }]];
+const RBX_TABS = [{ id: 'shape', name: 'Ring box', rows: [{ k: 'open', l: 'Lid', type: 'choice', opts: [['yes', 'Open'], ['no', 'Closed']] }] }];
+const ringBoxWords = P => P.open === 'no' ? 'A small closed velvet ring box with a rounded lid.' : 'A small open velvet ring box: a satin-lined lid standing open, an engagement ring with a sparkling cut stone held upright in the cushion.';
+function ringBoxMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.065, HB = 0.026, HL = 0.016;
+  add(sfBox(W, HB, W, 0, 0, 0, 'cap', 0.006, 0.01));
+  const lid = new THREE.Group(); lid.add(sfBox(W, HL, W, 0, 0, W / 2, 'cap', 0.007, 0.01));
+  if (P.open !== 'no') { lid.add(sfBox(W - 0.01, 0.002, W - 0.01, 0, -0.0005, W / 2, 'liquid', 0.0008, 0.006));
+    add(sfBox(W - 0.008, 0.012, W - 0.008, 0, HB - 0.006, 0, 'liquid', 0.004, 0.006));
+    const ry = HB + 0.006 + 0.0105 - 0.004;
+    add(tagMesh(new THREE.TorusGeometry(0.0105, 0.0019, 12, 40).translate(0, ry, 0.004), 'label'));
+    add(tagMesh(fdLathe([[0, -0.0035], [0.0035, 0], [0.0042, 0.0006], [0.003, 0.0022], [0, 0.0026]], 16).translate(0, ry + 0.0105 + 0.0034, 0.004), 'glass'));
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; add(tagMesh(new THREE.CylinderGeometry(0.0005, 0.0005, 0.005, 6).translate(0.0028 * Math.cos(a), ry + 0.0105 + 0.0022, 0.004 + 0.0028 * Math.sin(a)), 'label')); }
+    lid.rotation.x = -1.85; }
+  lid.position.set(0, HB, -W / 2); g.add(lid);
+  // the hinge along the back edge (without it the open lid met the box only on the pivot line, between two rounded edges)
+  add(tagMesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.045, 12).rotateZ(Math.PI / 2).translate(0, HB, -W / 2), 'label'));
+  return centreGroup(new THREE.Group().add(g));
+}
+// CHAMPAGNE FLUTES (tall stemmed glasses 23 cm, one or a pair, full of champagne or empty)
+const CHF_ZONES = 'Zones colours: blue = the glass, purple = the champagne.';
+const CHF_DEF = { count: 2, fill: 'full' };
+const CHF_PRESETS = [['Two champagne flutes', {}], ['A champagne flute', { count: 1 }], ['Empty champagne flutes', { fill: 'empty' }]];
+const CHF_TABS = [{ id: 'shape', name: 'Flutes', rows: [srow('count', 'Glasses', 1, 4, 1, { int: true }), { k: 'fill', l: 'Champagne', type: 'choice', opts: [['full', 'Full'], ['empty', 'Empty']] }] }];
+const fluteWords = P => `${+P.count === 1 ? 'A tall champagne flute' : `${P.count} tall champagne flutes`} ${P.fill === 'empty' ? '(empty)' : 'full of sparkling champagne'}, about 23 cm tall.`;
+function fluteMesh(P) {
+  const g = new THREE.Group(), n = clamp(Math.round(+P.count || 2), 1, 4);
+  const prof = [[0, 0], [0.035, 0], [0.036, 0.003], [0.008, 0.008], [0.0035, 0.015], [0.0035, 0.095], [0.008, 0.105], [0.02, 0.13], [0.026, 0.18], [0.027, 0.23], [0.0255, 0.23], [0.0245, 0.18], [0.0185, 0.132], [0.006, 0.108], [0, 0.106]];
+  for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 0.075;
+    g.add(tagMesh(fdLathe(prof, 40).translate(x, 0, 0), 'glass'));
+    if (P.fill !== 'empty') g.add(tagMesh(fdLathe([[0, 0.1065], [0.006, 0.1085], [0.0183, 0.1325], [0.0243, 0.18], [0.0247, 0.2], [0, 0.2]], 40).translate(x, 0, 0), 'liquid')); }
+  return centreGroup(new THREE.Group().add(g));
+}
+// BRIDAL BOUQUET (a round dome of roses on bundled stems wrapped in ribbon with a bow, lying on its side on the table)
+const BQT_ZONES = 'Zones colours: red = the roses, green = the leaves and the stems, yellow = the ribbon and the bow.';
+const BQT_DEF = { roses: 19 };
+const BQT_PRESETS = [['Bridal bouquet', {}], ['Small posy', { roses: 9 }], ['Big bridal bouquet', { roses: 31 }]];
+const BQT_TABS = [{ id: 'shape', name: 'Bouquet', rows: [srow('roses', 'Roses', 5, 40, 1, { int: true })] }];
+const bouquetWords = P => `A round bridal bouquet of ${P.roses} roses on bundled stems wrapped in a satin ribbon with a bow, lying on its side.`;
+function bouquetMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = (x, y, z) => new THREE.Vector3(x, y, z), // (11-30 look: a dome 2x too big left the roses as dots on a green ball; the dome now fits the rose count, roses 1.35x)
+  // the roses cover the dome down past its equator, a collar of leaves below them (the back was a bare green ball)
+  n = clamp(Math.round(+P.roses || 19), 5, 40), H = roseHead(0.75), sc = 1.35, Rb = 0.0135 * sc * Math.sqrt(n), petals = [], greens = [];   // about 21 cm2 of dome per rose: they touch
+  for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, pol = Math.acos(1 - k * (1 - Math.cos(1.6))), az = i * 2.39996, nrm = V3(Math.sin(pol) * Math.cos(az), Math.cos(pol), Math.sin(pol) * Math.sin(az));
+    wedRose(H, nrm.clone().multiplyScalar(Rb), nrm, petals, greens, sc); }
+  for (let i = 0; i < 14; i++) { const az = i * 2 * Math.PI / 14 + 0.2, d = V3(Math.cos(az), 0, Math.sin(az)), at = (pol, r) => d.clone().multiplyScalar(r * Math.sin(pol)).add(V3(0, r * Math.cos(pol), 0));
+    greens.push(leafStrip(new THREE.CatmullRomCurve3([at(1.72, Rb - 0.006), at(1.95, Rb + 0.012), at(2.2, Rb + 0.03)]), 0.016, 10)); }
+  add(tagMesh(tcMerge(petals), 'cap')); add(tagMesh(tcMerge(greens), 'foot'));
+  add(tagMesh(new THREE.SphereGeometry(Rb - 0.004, 32, 16), 'foot'));
+  const sb = Rb * 0.35, L = 0.2;
+  add(tagMesh(new THREE.CylinderGeometry(sb, sb * 0.85, L, 24).translate(0, -Rb * 0.7 - L / 2, 0), 'foot'));
+  add(tagMesh(new THREE.CylinderGeometry(sb + 0.003, sb * 0.92 + 0.003, L * 0.55, 24).translate(0, -Rb * 0.7 - L * 0.4, 0), 'label'));
+  const by = -Rb * 0.7 - L * 0.15, bz = sb + 0.004;
+  for (const s of [-1, 1]) { add(gaTube([V3(0, by, bz), V3(s * 0.03, by + 0.018, bz + 0.012), V3(s * 0.045, by, bz + 0.008), V3(s * 0.028, by - 0.012, bz + 0.01), V3(0, by, bz)], () => 0.004, 8, COL.label, 30));
+    add(gaTube([V3(0, by, bz), V3(s * 0.012, by - 0.04, bz + 0.01), V3(s * 0.02, by - 0.08, bz + 0.004)], () => 0.0035, 8, COL.label, 16)); }
+  g.rotation.z = Math.PI / 2 - 0.12;
+  return centreGroup(new THREE.Group().add(g));
+}
 /* ===== END FANTASY + SCI-FI 2 ===== */
 /* ======================= FOOD + CHESS 2 (11-29 night) ======================= */
 // A SLICE OF CAKE: one eighth of the 20 cm layer cake (45 degrees, the same 3 cm sponge layers, 8 mm cream, 5 mm frosting)
@@ -31543,6 +31637,10 @@ const PROPS = {
   chochin: Object.assign(mkShape('paper lantern', CHO_DEF, CHO_PRESETS, CHO_TABS, chochinMesh, meshExtent(chochinMesh), chochinWords, () => false, CHO_ZONES), { view: [20, 10] }),
   lightplane: Object.assign(mkShape('light aircraft', LPL_DEF, LPL_PRESETS, LPL_TABS, lightPlaneMesh, meshExtent(lightPlaneMesh), lightPlaneWords, avOff, LPL_ZONES), { view: [35, 20] }),
   airliner: Object.assign(mkShape('airliner', JET_DEF, JET_PRESETS, JET_TABS, jetMesh, meshExtent(jetMesh), jetWords, avOff, JET_ZONES), { view: [35, 20] }),
+  weddingcake: Object.assign(mkShape('wedding cake', WCK_DEF, WCK_PRESETS, WCK_TABS, weddingCakeMesh, meshExtent(weddingCakeMesh), weddingCakeWords, () => false, WCK_ZONES), { view: [25, 15] }),
+  ringbox: Object.assign(mkShape('ring box', RBX_DEF, RBX_PRESETS, RBX_TABS, ringBoxMesh, meshExtent(ringBoxMesh), ringBoxWords, () => false, RBX_ZONES), { view: [20, 30] }),
+  flutes: Object.assign(mkShape('champagne flutes', CHF_DEF, CHF_PRESETS, CHF_TABS, fluteMesh, meshExtent(fluteMesh), fluteWords, () => false, CHF_ZONES), { view: [20, 10] }),
+  bouquet: Object.assign(mkShape('bridal bouquet', BQT_DEF, BQT_PRESETS, BQT_TABS, bouquetMesh, meshExtent(bouquetMesh), bouquetWords, () => false, BQT_ZONES), { view: [-60, 30] }),
   dagger: Object.assign(mkShape('dagger', DAG_DEF, DAG_PRESETS, DAG_TABS, daggerMesh, meshExtent(daggerMesh), daggerWords, () => false, DAG_ZONES), { view: [25, 35] }),
   cakeslice: mkShape('slice of cake', CKSL_DEF, CKSL_PRESETS, CKSL_TABS, cakeSliceMesh, meshExtent(cakeSliceMesh), cakeSliceWords, cakeSliceOff, CKSL_ZONES),
   pizzaslice: Object.assign(mkShape('pizza slice', PZSL_DEF, PZSL_PRESETS, PZSL_TABS, pizzaSliceMesh, meshExtent(pizzaSliceMesh), pizzaSliceWords, () => false, PZSL_ZONES), { view: [20, 40] }),
@@ -31906,6 +32004,10 @@ TAGS.jteaset = 'tea set japanese tea teapot kyusu cups yunomi green tea tray jap
 TAGS.chochin = 'paper lantern chochin japanese lantern lantern hanging lantern festival japan';
 TAGS.lightplane = 'plane airplane aeroplane light aircraft propeller plane small plane prop plane single engine flying model airplane aviation pilot';
 TAGS.airliner = 'airliner jet passenger jet airplane aeroplane plane aircraft boeing airbus twin engine flying airport model airplane aviation travel';
+TAGS.weddingcake = 'wedding cake tiered cake layered cake white cake roses pearls celebration dessert bride groom';
+TAGS.ringbox = 'ring box engagement ring wedding ring diamond ring jewelry box proposal velvet box';
+TAGS.flutes = 'champagne flute flutes champagne glass glasses toast cheers celebration wine glass bubbly new year wedding';
+TAGS.bouquet = 'bouquet bridal bouquet flowers roses posy wedding bride ribbon';
 TAGS.runestone = 'rune runes rune stone runestone standing stone menhir monolith megalith waystone waymarker viking norse celtic druid stone circle carved stone ancient fantasy';
 TAGS.cakeslice = 'slice of cake cake slice piece of cake layer cake slice birthday cake slice drip cake chocolate cake cheesecake cheese cake dessert plate fork';
 TAGS.pizzaslice = 'pizza slice slice of pizza new york slice ny slice pepperoni pizza margherita cheese pizza fast food bite';
@@ -32162,6 +32264,8 @@ const CATS = [
     ['torii', 'Torii gate', 'live'], ['katana', 'Katana', 'live'], ['jteaset', 'Japanese tea set', 'live'], ['chochin', 'Paper lantern', 'live']] },
   { id: 'aviation', grp: 'story', name: 'Aviation', note: 'Aircraft parked, flying or as desk models on a stand: a light propeller plane and a jet airliner, plus the helicopter, the hot air balloon and the paper plane.', props: [
     ['lightplane', 'Light aircraft', 'live'], ['airliner', 'Airliner', 'live'], ['heli', 'Helicopter', 'live'], ['hotairballoon', 'Hot air balloon', 'live'], ['paperplane', 'Paper plane', 'live']] },
+  { id: 'wedding', grp: 'story', name: 'Wedding', note: 'Props for wedding shots and invitations: a tiered wedding cake with roses, a ring box with an engagement ring, champagne flutes, a bridal bouquet, and the roses in a vase.', props: [
+    ['weddingcake', 'Wedding cake', 'live'], ['ringbox', 'Ring box', 'live'], ['flutes', 'Champagne flutes', 'live'], ['bouquet', 'Bridal bouquet', 'live'], ['roses', 'Roses in a vase', 'live']] },
   { id: 'pottery', grp: 'story', name: 'Pottery studio', note: 'A pottery wheel, a kiln, clay pots, a wedging table, a ware rack, a banding wheel and a slab roller.', props: [
     ['potterswheel', 'Pottery wheel', 'live'], ['kiln', 'Kiln', 'live'], ['claypots', 'Clay pots', 'live'], ['wedgingtable', 'Wedging table', 'live'], ['warerack', 'Ware rack', 'live'], ['bandingwheel', 'Banding wheel', 'live'], ['slabroller', 'Slab roller', 'live']] },
   { id: 'bakery', grp: 'story', name: 'Bakery', note: 'A bread rack, a stand mixer, a dough table, a bread oven, flour sacks, a rattan proofing basket and a spiral dough mixer.', props: [
