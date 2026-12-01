@@ -32826,7 +32826,7 @@ const sphxSpl = (T, v) => { const n = T.length; if (v <= T[0][0]) return T[0][1]
   const p0 = T[Math.max(0, i - 2)], p1 = T[i - 1], p2 = T[i], p3 = T[Math.min(n - 1, i + 1)], dk = p2[0] - p1[0], t = (v - p1[0]) / dk, t2 = t * t, t3 = t2 * t;
   const m1 = (p2[1] - p0[1]) / (p2[0] - p0[0]) * dk, m2 = (p3[1] - p1[1]) / (p3[0] - p1[0]) * dk;
   return (2 * t3 - 3 * t2 + 1) * p1[1] + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * p2[1] + (t3 - t2) * m2; };
-const SPHX_TAIL = [[-0.55, 0.42, 0.05], [-0.615, 0.31, 0.15], [-0.572, 0.2, 0.235], [-0.545, 0.145, 0.275], [-0.47, 0.136, 0.288], [-0.35, 0.136, 0.288], [-0.28, 0.14, 0.284]];   // down the back of the rump, then forward on the plinth
+const SPHX_TAIL = [[-0.56, 0.42, 0.04], [-0.625, 0.33, 0.1], [-0.648, 0.24, 0.15], [-0.635, 0.165, 0.19], [-0.57, 0.138, 0.27], [-0.47, 0.136, 0.288], [-0.35, 0.136, 0.288], [-0.28, 0.14, 0.284]];   // down the back of the rump, then forward on the plinth
 // a closed outline with its smooth runs made round (Catmull-Rom, 8 points a span); a point marked 1 stays a corner
 function sphxRound(P) { const n = P.length, out = [];
   for (let i = 0; i < n; i++) { const p0 = P[(i - 1 + n) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = P[(i + 2) % n];
@@ -32836,18 +32836,18 @@ function sphxRound(P) { const n = P.length, out = [];
 function sphxBody(x, y, z) {
   const az = Math.abs(z);
   const pl = mdvRBox(x, y, z, 0, 0.059, 0, 0.681, 0.059, 0.325, 0.012);   // the plinth
-  let b = mdvRBox(x, y, z, -0.1, 0.335, 0, 0.44, 0.215, 0.185, 0.17);   // the torso, a flat back
-  b = sdMin(b, mdvRBox(x, y, z, -0.5, 0.29, 0, 0.14, 0.17, 0.2, 0.13), 0.05);   // the rump, as far back as the sheet's
-  b = sdMin(b, sdEll(x, y, az, -0.42, 0.33, 0.16, 0.215, 0.2, 0.15), 0.014);   // the haunches: a clear oval on each side, as on the sheet
-  b = sdMin(b, sdEll(x, y, az, 0.19, 0.41, 0.1, 0.17, 0.15, 0.12), 0.06);   // the shoulders
-  b = sdMin(b, sdEll(x, y, z, 0.34, 0.36, 0, 0.105, 0.17, 0.13), 0.06);   // the chest
+  let b = mdvRBox(x, y, z, -0.1, 0.328, 0, 0.44, 0.215, 0.185, 0.17);   // the torso, a flat back
+  b = sdMin(b, mdvRBox(x, y, z, -0.52, 0.24, 0, 0.13, 0.12, 0.2, 0.06), 0.05);   // the rump, low and as far back as the sheet's
+  b = sdMin(b, sdEll(x, y, az, -0.385, 0.33, 0.152, 0.215, 0.2, 0.15), 0.014);   // the haunches: a clear oval on each side, as on the sheet
+  b = sdMin(b, sdEll(x, y, az, 0.19, 0.41, 0.125, 0.17, 0.17, 0.145), 0.06);   // the shoulders
+  b = sdMin(b, sdEll(x, y, z, 0.30, 0.36, 0, 0.105, 0.17, 0.13), 0.06);   // the chest
   b = sdMin(b, sdCap(x, y, z, [0.22, 0.48, 0], [0.37, 0.67, 0], 0.085), 0.05);   // the neck, under the headdress
   if (y < 0.36) for (const s of [-1, 1]) {   // (legs, paws and tail only low down: the sums are skipped above, for speed)
     const zc = s * 0.124, zz = zc + (z - zc) / 1.2;
-    let leg = sdMin(sdCap(x, y, zz, [0.16, 0.2, zc], [0.56, 0.19, zc], 0.077), mdvRBox(x, y, z, 0.625, 0.18, zc, 0.075, 0.062, 0.092, 0.055), 0.03);   // a front leg, its paw
+    let leg = sdMin(sdCap(x, y, zz, [0.16, 0.2, zc], [0.56, 0.19, zc], 0.077), sdMax(mdvRBox(x, y, z, 0.625, 0.18, zc, 0.075, 0.062, 0.092, 0.055), (x + y / 3 - 0.73) / 1.054, 0.015), 0.03);   // a front leg, its paw (the nose slopes down, as the sheet's)
     for (const t of [-0.046, 0, 0.046]) leg = sdMax(leg, -Math.max(Math.abs(z - zc - t) - 0.004, 0.6 - x, 0.15 - y), 0.004);   // the toes
     b = sdMin(b, leg, 0.03);
-    const zh = s * 0.235;
+    const zh = s * 0.255;
     let hp = sdMin(sdCap(x, y, zh + (z - zh) * 1.4, [-0.36, 0.2, zh], [-0.15, 0.185, zh], 0.072), mdvRBox(x, y, z, -0.12, 0.18, zh, 0.068, 0.062, 0.055, 0.05), 0.02);   // a big hind foot out from under the haunch
     for (const t of [-0.027, 0, 0.027]) hp = sdMax(hp, -Math.max(Math.abs(z - zh - t) - 0.0035, -0.11 - x, 0.15 - y), 0.003);   // its toes
     b = sdMin(b, hp, 0.015); }
@@ -32858,13 +32858,14 @@ function sphxBody(x, y, z) {
 // the headdress outlines: side (x, y) and front (|z| -> half-width by height), lappets, beard
 // the side outline: the bottom edge, the front left open (the wing's front plane and the cap wrapped on the face give
 // it), the front of the cap's top, the top, the back falling to the shoulders
-const SPHX_CSIDE = sphxRound([[-0.035, 0.555, 1], [0.0, 0.565, 1], [0.16, 0.59, 1], [0.27, 0.64, 1], [0.53, 0.66, 1], [0.53, 0.88, 1], [0.49, 0.905], [0.465, 0.955], [0.43, 0.99],
-  [0.38, 0.997], [0.269, 0.993], [0.219, 0.982], [0.169, 0.955], [0.119, 0.905], [0.069, 0.825], [0.019, 0.725], [-0.021, 0.625]]);
+const SPHX_CSIDE = sphxRound([[-0.042, 0.548, 1], [0.0, 0.547, 1], [0.17, 0.548, 1], [0.27, 0.64, 1], [0.53, 0.66, 1], [0.53, 0.88, 1], [0.49, 0.905], [0.465, 0.955], [0.43, 0.99],
+  [0.38, 0.997], [0.262, 0.993], [0.21, 0.982], [0.159, 0.955], [0.109, 0.905], [0.057, 0.825], [0.009, 0.725], [-0.008, 0.66], [-0.028, 0.6]]);
+const SPHX_RX = [[0.87, 0.463], [0.9, 0.46], [0.93, 0.456], [0.95, 0.45], [0.969, 0.44], [0.985, 0.43], [0.996, 0.42], [1.006, 0.405], [1.016, 0.39], [1.025, 0.36]];
 const sphxCapEdge = (az) => 0.868 - 0.035 * Math.min(1, az / 0.11) ** 2;   // the cap's lower edge on the head (the headband just under it)
-const SPHX_WING = [[0.556, 0.215], [0.635, 0.293], [0.675, 0.288], [0.77, 0.262], [0.875, 0.222], [0.952, 0.168], [0.987, 0.107], [1.0, 0.0]];
+const SPHX_WING = [[0.556, 0.215], [0.635, 0.293], [0.675, 0.287], [0.77, 0.252], [0.875, 0.207], [0.952, 0.162], [0.987, 0.097], [1.0, 0.0]];
 const SPHX_LSIDE = [[0.16, 0.585], [0.2, 0.66], [0.274, 0.705], [0.319, 0.64], [0.369, 0.575], [0.432, 0.43], [0.428, 0.402], [0.41, 0.39], [0.398, 0.392]];
 const SPHX_LFRONT = [[0.055, 0.70], [0.26, 0.70], [0.215, 0.556], [0.15, 0.395], [0.055, 0.395]];
-const SPHX_BSIDE = [[0.42, 0.645], [0.482, 0.645], [0.5, 0.492], [0.495, 0.484], [0.428, 0.464], [0.42, 0.47]];
+const SPHX_BSIDE = [[0.395, 0.645], [0.478, 0.645], [0.499, 0.486], [0.493, 0.478], [0.405, 0.462], [0.395, 0.47]];
 // an outline's distance kept on a 2 mm grid (bilinear), exact outside it: the rounded outline has ~100 edges, too slow
 // to walk for each of ~3M points
 function sphxGridSd(poly, x0, y0, x1, y1, st) { const sd = mdvPolySd(poly), nx = Math.ceil((x1 - x0) / st) + 1, ny = Math.ceil((y1 - y0) / st) + 1, a = new Float32Array(nx * ny);
@@ -32883,14 +32884,14 @@ function sphxCloth(x, y, z) {
 function sphxCap(x, y, az, cs) {
   const wW = y < 0.635 ? sphxLin(SPHX_WING, y) : sphxSpl(SPHX_WING, y), yf = Math.min(y, 0.92), hw = sphxSpl(SPHX_HW, yf), ye = sphxCapEdge(az) - 0.006;
   const E = sphxFG().E, fz = Math.min(E.length - 1.001, az / 0.001), iz = Math.floor(fz), em = E[iz] + (E[iz + 1] - E[iz]) * (fz - iz);
-  const xf = sphxSpl(SPHX_X0, yf) - sphxSpl(SPHX_CV, yf) * Math.pow(az / hw, 2.4) + 0.005 + (y > ye - 0.02 ? em : 0);   // over the face's top edge, never behind it
+  const xf = 0.44 - Math.max(0, y - 0.885) * 0.238 - sphxSpl(SPHX_CV, yf) * Math.pow(az / hw, 2.4) + 0 * (ye + em);   // the sheet's cap line, set back from the forehead
   return sdMax(sdMax(cs(x, y), az - wW, 0.008), sdMin(x - 0.28, sdMax(sphxCapEdge(az) - y, x - xf, 0.004), 0.008), 0.006); }   // soft edges: a sharp one comes out sawtoothed
 // the trim, at the face's fine detail (at 5 mm its thin edge came out sawtoothed): the cap where it wraps the head, and
 // the raised ridge up the front of the cap and over its top
 function sphxTrim(x, y, z) {
   if (!SPHX_PS) sphxCloth(0, 0, 0);
   const az = Math.abs(z), cap = sphxCap(x, y, az, SPHX_PS[0]);
-  const rg = sdMax(sdMax(cap - 0.014, az - (0.033 + 0.13 * Math.max(0, y - 0.885)), 0.004), Math.max(0.37 - x, sphxCapEdge(0) + 0.012 - y), 0.004);
+  const rg = sdMax(sdMax(sdMax(x - sphxSpl(SPHX_RX, y), az - (0.033 + 0.13 * Math.max(0, y - 0.885)), 0.004), y - (1.028 - 0.8 * Math.max(0, 0.36 - x)), 0.006), Math.max(0.36 - x, sphxCapEdge(0) + 0.003 - y), 0.004);   // the sheet's outline
   return Math.min(Math.max(cap, 0.295 - x, 0.795 - y), rg); }
 // the face as a height field: x = how far forward the face is at (y, |z|): a profile at the middle (forehead, brow, the
 // eye line set back, cheeks, mouth, chin), curving back to the temples, plus nose, lips, eyes, brows, cheeks, chin
@@ -32942,7 +32943,7 @@ function sphxFace(x, y, z) {
   const az = Math.abs(z);
   if (x < 0.255 || az > 0.17) return Math.max(0.26 - x, az - 0.165);   // far from the face and ears: skip the sums
   const G = sphxFG();
-  let f = Math.max((x - sphxFGat(G.X, y, az)) / sphxFGat(G.S, y, az), az - 1.12 * sphxSpl(SPHX_HW, y), 0.26 - x, 0.612 - y, y - 0.925);
+  let f = sdMax(Math.max((x - sphxFGat(G.X, y, az)) / sphxFGat(G.S, y, az), az - 1.12 * sphxSpl(SPHX_HW, y), 0.26 - x, 0.612 - y), y - sphxCapEdge(az) - 0.004, 0.003);   // up to the cap's edge
   const px = x - 0.3075, py = y - 0.772, pz = az - 0.1325;   // an EAR as on the sheet: 13 cm tall, its plane facing forward and out
   if (px * px + py * py + pz * pz > 0.0064) return f;
   const ln = px * 0.776 + pz * 0.632, lw = -px * 0.632 + pz * 0.776;   // across its plane (out) / along it (lw < 0 = the front edge, on the head)
