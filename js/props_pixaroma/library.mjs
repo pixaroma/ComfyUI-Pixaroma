@@ -32131,19 +32131,26 @@ function sunsMesh(P) {
   else { disc.rotation.x = Math.PI / 2; disc.position.set(0, R + 0.29, -T / 2); add(disc); add(tagMesh(roundBoxGeo(2.6, 0.35, 1.1, 0.04), 'foot')); }
   g.scale.setScalar(clamp(+P.size || 1, 0.05, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- OLMEC HEAD: a colossal stone head (2.9 m): a close helmet with a band and ear flaps, almond eyes, a broad flat
-// nose, full cheeks and thick lips, its back flat, a shape field in metres
+// nose, full cheeks and thick lips, its back flat, a shape field in metres. Rebuilt 12-01 from a front-view reference
+// (Flow, organic_refs\org_04; the old one read as a cartoon: a pig nose, ball cheeks, a beanie dome): measured off the
+// picture at 2.9 mm a pixel, a big rounded block nearly as wide as tall, a close cap with a wide flat band over the brow,
+// ear flaps beside the face, deep-set heavy-lidded almond eyes under the brow, a broad nose with wide wings, heavy
+// cheeks, full lips with a deep mouth line, a rounded chin
 function olmcF(x, y, z) {
   const ax = Math.abs(x);
-  let f = sdMin(sdEll(x, y, z, 0, 1.2, 0, 1.0, 1.32, 0.95), mdvRBox(x, y, z, 0, 0.32, -0.02, 0.86, 0.34, 0.76, 0.26), 0.25);
-  f = sdMin(f, sdMax(sdEll(x, y, z, 0, 1.55, -0.05, 1.08, 1.25, 1.03), 1.72 - y, 0.04), 0.05);
-  f = sdMin(f, sdMax(sdEll(x, y, z, 0, 1.55, -0.05, 1.13, 1.3, 1.08), Math.abs(y - 1.8) - 0.08, 0.03), 0.03);
-  f = sdMin(f, mdvRBox(ax, y, z, 0.98, 1.2, 0.0, 0.1, 0.44, 0.3, 0.06), 0.06);
-  f = sdMin(f, sdEll(ax, y, z, 0.55, 0.95, 0.62, 0.36, 0.36, 0.32), 0.12);
-  f = sdMin(f, sdEll(x, y, z, 0, 1.56, 0.8, 0.82, 0.09, 0.16), 0.08);
-  f = sdMin(f, sdEll(x, y, z, 0, 1.06, 0.92, 0.34, 0.3, 0.22), 0.06);
-  f = sdMin(f, Math.min(sdEll(x, y, z, 0, 0.73, 0.86, 0.42, 0.11, 0.17), sdEll(x, y, z, 0, 0.55, 0.84, 0.37, 0.12, 0.16)), 0.04);
-  f = sdMax(f, -Math.min(sdEll(ax, y, z, 0.36, 1.39, 0.9, 0.26, 0.14, 0.14), sdEll(x, y, z, 0, 0.64, 1.0, 0.4, 0.022, 0.2), sdEll(ax, y, z, 0.16, 0.92, 1.1, 0.07, 0.05, 0.1)), 0.03);
-  f = sdMin(f, sdEll(ax, y, z, 0.36, 1.38, 0.82, 0.19, 0.075, 0.12), 0.02);
+  let f = sdMin(sdEll(x, y, z, 0, 1.75, 0.05, 1.13, 1.15, 0.92), mdvRBox(x, y, z, 0, 0.95, 0.03, 1.0, 0.95, 0.85, 0.45), 0.3);
+  f = sdMin(f, sdMax(sdEll(x, y, z, 0, 1.75, 0.05, 1.19, 1.21, 0.98), Math.abs(y - 2.045) - 0.215, 0.03), 0.03);
+  f = sdMin(f, mdvRBox(ax, y, z, 1.02, 1.3, 0.25, 0.12, 0.5, 0.35, 0.08), 0.06);
+  if (z > 0.3 && y < 1.95) {   // the face (front only, for speed)
+    f = sdMin(f, sdEll(ax, y, z, 0.55, 1.05, 0.68, 0.42, 0.45, 0.32), 0.2);
+    f = sdMin(f, sdEll(x, y, z, 0, 1.77, 0.9, 0.75, 0.1, 0.12), 0.08);
+    f = sdMax(f, -sdEll(ax, y, z, 0.49, 1.575, 1.0, 0.3, 0.17, 0.16), 0.05);
+    f = sdMin(f, sdEll(ax, y, z, 0.49, 1.565, 0.81, 0.23, 0.11, 0.11), 0.03);
+    f = sdMin(f, sdMin(sdCap(x, y, z, [0, 1.5, 0.98], [0, 1.17, 1.2], 0.13), Math.min(sdEll(x, y, z, 0, 1.12, 1.17, 0.2, 0.13, 0.13), sdEll(ax, y, z, 0.24, 1.1, 1.02, 0.13, 0.11, 0.12)), 0.06), 0.08);
+    f = sdMax(f, -sdEll(ax, y, z, 0.14, 1.04, 1.12, 0.06, 0.035, 0.06), 0.02);
+    f = sdMin(f, Math.min(sdEll(x, y, z, 0, 0.89, 1.05, 0.36, 0.1, 0.14), sdEll(x, y, z, 0, 0.7, 1.02, 0.3, 0.1, 0.13)), 0.05);
+    f = sdMax(f, -Math.min(mdvRBox(x, y, z, 0, 0.79, 1.12, 0.32, 0.02, 0.1, 0.01), sdEll(x, y, z, 0, 0.98, 1.14, 0.05, 0.04, 0.05), sdEll(ax, y, z, 0.38, 0.79, 1.0, 0.05, 0.05, 0.08)), 0.02);
+    f = sdMin(f, sdEll(x, y, z, 0, 0.36, 0.86, 0.4, 0.22, 0.18), 0.12); }
   f = sdMax(f, -z - 0.78, 0.15);
   return Math.max(f, -y); }
 const OLMC_ZONES = 'Zones colours: blue = the stone head.';
@@ -32151,7 +32158,7 @@ const OLMC_DEF = { size: 1 };
 const OLMC_PRESETS = [['Olmec colossal head', {}], ['Olmec head figurine', { size: 0.08 }]];
 const OLMC_TABS = [{ id: 'shape', name: 'Head', rows: [srow('size', 'Size', 0.04, 1.3, 0.01)] }];
 const olmcWords = P => { const h = 2.9 * P.size; return `An Olmec colossal head about ${h < 2 ? `${Math.round(h * 100)} cm` : `${Math.round(h * 10) / 10} m`} tall: a huge rounded stone head wearing a close-fitting helmet with a band and ear flaps, heavy-lidded almond eyes, a broad flat nose, full cheeks and thick lips, its back flat, standing on the ground.`; };
-function olmcMesh(P) { const g = new THREE.Group(); g.add(tagMesh(mdvSd('olmec', olmcF, [-1.25, -0.04, -0.85], [1.25, 2.95, 1.3], 0.035), 'glass'));
+function olmcMesh(P) { const g = new THREE.Group(); g.add(tagMesh(mdvSd('olmec', olmcF, [-1.25, -0.04, -0.85], [1.25, 2.95, 1.38], 0.025), 'glass'));
   g.scale.setScalar(clamp(+P.size || 1, 0.04, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- STELA: a tall Maya stone slab: a ruler in a plumed headdress holding a ceremonial bar, in relief inside a raised
 // frame, glyph blocks above, glyph columns on the sides; a round stone altar in front
