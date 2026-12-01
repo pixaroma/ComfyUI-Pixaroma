@@ -32792,59 +32792,66 @@ function trilMesh(P) {
     const li = tagMesh(trilStone('tril-lintel', 4.9, 1.0, 1.15, 72), 'foot'); li.position.y = 6.9 - 0.15; add(li); }
   g.scale.setScalar(clamp(+P.size || 1, 0.02, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- SPHINX: the Great Sphinx of Giza (73 m) or a temple sphinx statue: a lion body lying with its front paws stretched
-// out, a human head in a nemes headdress, on a plinth. Rebuilt 12-01 from a traced SIDE VIEW of a temple sphinx (a Flow
-// reference, organic_refs\org_x1 + org_02 for the widths; the old one was a few boxes and balls and read as a blob): the
-// side outline is a polygon in the traced box (U along the length from the paws, V up from the floor), pushed out to a
-// width that changes along the body (narrow face, wide nemes, chest, body, haunch), plus the parts a side view hides
-// (two front paws with toes, the haunches, the hind paws, the tail curled on the plinth, ears, eyes, mouth).
-const SPHX_X = U => (0.47 - U) * 1.19, SPHX_Y = V => V * 0.599;
-const SPHX_SIDE = mdvPolySd([[0.30, 0.12], [0.30, 0.30], [0.31, 0.42], [0.325, 0.52], [0.345, 0.6], [0.345, 0.88], [0.325, 0.935], [0.34, 0.985], [0.38, 1.0], [0.43, 0.985], [0.475, 0.93], [0.495, 0.85], [0.51, 0.75], [0.525, 0.685], [0.55, 0.66], [0.578, 0.625], [0.6, 0.60], [0.65, 0.59], [0.70, 0.58], [0.75, 0.59], [0.80, 0.57], [0.825, 0.56], [0.85, 0.54], [0.875, 0.49], [0.9, 0.43], [0.925, 0.33], [0.935, 0.22], [0.935, 0.12]].map(([u, v]) => [SPHX_X(u), SPHX_Y(v)]));
-const SPHX_WB = [[0.30, 0.075], [0.36, 0.095], [0.55, 0.095], [0.7, 0.105], [0.82, 0.125], [0.9, 0.115], [0.94, 0.07]];
-// the top of the back along U (the body's cross-section rounds over from 30 % of its height up to this line)
-const SPHX_TOPV = [[0.30, 0.6], [0.5, 0.62], [0.525, 0.66], [0.55, 0.66], [0.578, 0.625], [0.6, 0.6], [0.65, 0.59], [0.7, 0.58], [0.75, 0.59], [0.8, 0.57], [0.825, 0.56], [0.85, 0.54], [0.875, 0.49], [0.9, 0.43], [0.925, 0.33], [0.935, 0.22]];
-const SPHX_TAIL = [[0.935, 0.21, 0.04], [0.945, 0.175, 0.095], [0.91, 0.165, 0.13], [0.84, 0.165, 0.137], [0.8, 0.17, 0.15]].map(([u, v, w]) => [SPHX_X(u), SPHX_Y(v), w]);
+// out, a human head in a nemes headdress, on a plinth. Rebuilt 12-01 from a traced photo, then AGAIN (round 2, the user:
+// "use ChatGPT and Nano Banana to create some easy to sculpt forms") from a model sheet made for it (Flow,
+// sculpt_refs\sculpt_x2: side + front, measured on a grid in 1/1000 of its height, sil_grid.py). The side outline IS the
+// traced silhouette (2-row steps), pushed out to a width per part: the body along its length rounded over the back, the
+// nemes per height from the front view (narrower at its back), a narrow face rounded at its front, the beard; plus what
+// a side view hides: two wide front paws with toes, the round haunches, the hind paws, the tail curled round a haunch,
+// eyes, mouth, ears, the cobra on the headband
+const SPHX_S = 0.000811;   // one unit of the sheet (1/1000 of its height) in model units; sheet x 684.5 = model x 0
+const SPHX_POLY = [[-0.5223,0.0912],[-0.5246,0.0993],[-0.5274,0.1075],[-0.5305,0.1156],[-0.532,0.1237],[-0.5324,0.1318],[-0.532,0.1399],[-0.5307,0.148],[-0.5289,0.1561],[-0.5267,0.1642],[-0.5242,0.1723],[-0.5214,0.1804],[-0.5184,0.1886],[-0.5155,0.1967],[-0.5123,0.2048],[-0.5093,0.2129],[-0.5059,0.221],[-0.5028,0.2291],[-0.4996,0.2372],[-0.4963,0.2453],[-0.4933,0.2534],[-0.4898,0.2615],[-0.4863,0.2697],[-0.4825,0.2778],[-0.4785,0.2859],[-0.4743,0.294],[-0.4697,0.3021],[-0.4649,0.3102],[-0.4595,0.3183],[-0.454,0.3264],[-0.448,0.3345],[-0.4415,0.3426],[-0.4345,0.3508],[-0.4266,0.3589],[-0.418,0.367],[-0.4079,0.3751],[-0.3959,0.3832],[-0.381,0.3913],[-0.3611,0.3994],[-0.3297,0.4075],[-0.2839,0.4156],[-0.2312,0.4237],[-0.1855,0.4319],[-0.1589,0.44],[-0.1486,0.4481],[-0.1451,0.4562],[-0.1386,0.4643],[-0.1282,0.4724],[-0.1145,0.4805],[-0.1,0.4886],[-0.0865,0.4967],[-0.0765,0.5048],[-0.0711,0.513],[-0.0695,0.5211],[-0.0704,0.5292],[-0.0713,0.5373],[-0.0719,0.5454],[-0.0724,0.5535],[-0.0726,0.5616],[-0.0726,0.5697],[-0.0726,0.5778],[-0.0724,0.5859],[-0.072,0.5941],[-0.0715,0.6022],[-0.071,0.6103],[-0.0702,0.6184],[-0.0691,0.6265],[-0.0677,0.6346],[-0.0661,0.6427],[-0.0647,0.6508],[-0.0631,0.6589],[-0.0613,0.667],[-0.0593,0.6752],[-0.0569,0.6833],[-0.0544,0.6914],[-0.0515,0.6995],[-0.0483,0.7076],[-0.0447,0.7157],[-0.0407,0.7238],[-0.0361,0.7319],[-0.031,0.74],[-0.025,0.7481],[-0.0184,0.7563],[-0.0108,0.7644],[-0.0019,0.7725],[0.0097,0.7806],[0.0251,0.7887],[0.0489,0.7968],[0.0612,0.8049],[0.1926,0.8049],[0.2043,0.7968],[0.2269,0.7887],[0.241,0.7806],[0.2512,0.7725],[0.2588,0.7644],[0.2647,0.7563],[0.2691,0.7481],[0.2727,0.74],[0.2758,0.7319],[0.2785,0.7238],[0.2803,0.7157],[0.2797,0.7076],[0.2788,0.6995],[0.2783,0.6914],[0.2792,0.6833],[0.2808,0.6752],[0.2819,0.667],[0.2829,0.6589],[0.2848,0.6508],[0.2882,0.6427],[0.2926,0.6346],[0.2975,0.6265],[0.3023,0.6184],[0.3066,0.6103],[0.3095,0.6022],[0.3097,0.5941],[0.3059,0.5859],[0.3015,0.5778],[0.2984,0.5697],[0.2967,0.5616],[0.2965,0.5535],[0.2957,0.5454],[0.2934,0.5373],[0.2918,0.5292],[0.2899,0.5211],[0.2891,0.513],[0.2903,0.5048],[0.2921,0.4967],[0.2943,0.4886],[0.2963,0.4805],[0.2983,0.4724],[0.3004,0.4643],[0.3024,0.4562],[0.3046,0.4481],[0.307,0.44],[0.3093,0.4319],[0.3117,0.4237],[0.3143,0.4156],[0.3167,0.4075],[0.3188,0.3994],[0.3183,0.3913],[0.3102,0.3832],[0.2928,0.3751],[0.2695,0.367],[0.2505,0.3589],[0.2422,0.3508],[0.2428,0.3426],[0.2465,0.3345],[0.2498,0.3264],[0.2518,0.3183],[0.249,0.3102],[0.2454,0.3021],[0.2422,0.294],[0.242,0.2859],[0.2447,0.2778],[0.2475,0.2697],[0.25,0.2615],[0.2524,0.2534],[0.2548,0.2453],[0.2573,0.2372],[0.2629,0.2291],[0.2817,0.221],[0.3182,0.2129],[0.3699,0.2048],[0.4219,0.1967],[0.4646,0.1886],[0.4908,0.1804],[0.506,0.1723],[0.5139,0.1642],[0.5176,0.1561],[0.5198,0.148],[0.5212,0.1399],[0.522,0.1318],[0.5225,0.1237],[0.5226,0.1156],[0.5219,0.1075],[0.5207,0.0993],[0.5196,0.0912]];
+let SPHX_PG = null;   // the outline's distance on a 3 mm grid, built on first use (180 edges for each of 2.7M points is too slow)
+function sphxSide(x, y) {
+  if (!SPHX_PG) { const st = 0.003, x0 = -0.6, y0 = 0.06, nx = 401, ny = 256, sd = mdvPolySd(SPHX_POLY), a = new Float32Array(nx * ny);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) a[j * nx + i] = sd(x0 + i * st, y0 + j * st);
+    SPHX_PG = { st, x0, y0, nx, ny, a, sd }; }
+  const g = SPHX_PG, fx = (x - g.x0) / g.st, fy = (y - g.y0) / g.st, i = Math.floor(fx), j = Math.floor(fy);
+  if (i < 0 || j < 0 || i >= g.nx - 1 || j >= g.ny - 1) return g.sd(x, y);
+  const tx = fx - i, ty = fy - j, a = g.a, k = j * g.nx + i;
+  return (a[k] * (1 - tx) + a[k + 1] * tx) * (1 - ty) + (a[k + g.nx] * (1 - tx) + a[k + g.nx + 1] * tx) * ty; }
+const SPHX_WB = [[30, 0.16], [150, 0.23], [300, 0.247], [500, 0.2], [700, 0.17], [950, 0.15], [1010, 0.12], [1030, 0]];   // the body's half-width along its length (sheet x)
+const SPHX_TOP = [[30, 40], [60, 70], [100, 85], [200, 100], [300, 103], [400, 106], [500, 110], [600, 113], [800, 115], [900, 110], [1000, 85]];   // the top of the back (sheet rows of 200)
+const SPHX_NW = [[75, 0.23], [125, 0.241], [150, 0.227], [170, 0.199], [190, 0.166], [200, 0.097]];   // the nemes' half-width by row (front view)
+const SPHX_TAIL = [[40, 40, 0.15], [60, 30, 0.19], [300, 29, 0.212], [430, 34, 0.212], [475, 52, 0.205]].map(([u, r, w]) => [(u - 684.5) * SPHX_S, r / 200 * 0.811, w]);
 function sphxF(x, y, z) {
-  const az = Math.abs(z), U = 0.47 - x / 1.19, V = y / 0.599;
-  const px = Math.abs(x) - 0.555 + 0.07, pz = az - 0.19 + 0.07;
-  const pl = sdMax(Math.hypot(Math.max(px, 0), Math.max(pz, 0)) + Math.min(Math.max(px, pz), 0) - 0.07, Math.abs(y - 0.045) - 0.045, 0.012);
-  const vt = 0.42 + 0.18 * sstep(0.34, 0.4, U), hw = sstep(vt, vt + 0.07, V) * (1 - sstep(0.52, 0.56, U));
-  const dome = V > 0.84 ? Math.sqrt(clamp(1 - ((V - 0.84) / 0.18) ** 2, 0, 1)) : 1;
-  // the nemes flares from the forehead down to the lappets on the shoulders, and narrows at the back into its tail
-  const nw = (0.07 + 0.045 * clamp((0.92 - V) / 0.4, 0, 1)) * (1 - 0.35 * sstep(0.36, 0.48, U));
-  const wh = nw * dome - 0.003 * (0.5 + 0.5 * Math.cos(2 * Math.PI * y / 0.024));
-  const e = clamp((V - 0.15) / Math.max(0.05, tkProf(SPHX_TOPV, U) - 0.15), 0, 2), rnd = e > 0.3 ? Math.sqrt(Math.max(0, 1 - ((e - 0.3) / 0.72) ** 2)) : 1;
-  const w = tkProf(SPHX_WB, U) * rnd * (1 - hw) + wh * hw;
-  let b = sdMax(SPHX_SIDE(x, y), az - w, 0.02);
-  b = sdMin(b, sdEll(x, y, az, SPHX_X(0.81), 0.222, 0.07, 0.1, 0.12, 0.065), 0.035);
-  if (y < 0.21) for (const s of [-1, 1]) {   // (the paws, hind paws and tail lie below 0.21: skipped above it, for speed)
-    let paw = sdCap(x, y, z, [SPHX_X(0.33), 0.135, s * 0.072], [SPHX_X(0.085), 0.13, s * 0.072], 0.046);
-    const dz = z - s * 0.072, g = Math.max(Math.min(Math.abs(dz + 0.023), Math.abs(dz), Math.abs(dz - 0.023)) - 0.0035, 0.455 - x, 0.1 - y);
-    paw = sdMax(paw, -g, 0.003);
-    b = sdMin(b, paw, 0.025);
-    b = sdMin(b, sdCap(x, y, z, [SPHX_X(0.79), 0.125, s * 0.115], [SPHX_X(0.675), 0.122, s * 0.12], 0.035), 0.025); }
-  if (y < 0.21) { let tl = 1; for (let k = 0; k < SPHX_TAIL.length - 1; k++) tl = Math.min(tl, sdCap(x, y, z, SPHX_TAIL[k], SPHX_TAIL[k + 1], 0.011));
+  const az = Math.abs(z), xu = x / SPHX_S + 684.5, row = y / 0.811 * 200;
+  const px = Math.abs(x) - 0.525, pz = az - 0.249;
+  const pl = sdMax(Math.hypot(Math.max(px, 0), Math.max(pz, 0)) + Math.min(Math.max(px, pz), 0) - 0.03, Math.abs(y - 0.0465) - 0.0465, 0.01);   // the plinth
+  const hw = sstep(112, 120, row) * sstep(500, 530, xu) * (1 - sstep(1080, 1090, xu));   // the nemes and the face, above the shoulders
+  const lw = sstep(940, 952, xu) * sstep(72, 78, row) * (1 - sstep(112, 120, row));   // in front of the chest: the two flaps and the beard
+  const e = clamp((row - 23) / Math.max(5, tkProf(SPHX_TOP, xu) - 23), 0, 2), rnd = e > 0.35 ? Math.sqrt(Math.max(0, 1 - ((e - 0.35) / 0.67) ** 2)) : 1;
+  let wh = tkProf(SPHX_NW, row) * (0.45 + 0.55 * sstep(520, 780, xu)) - 0.004 * (0.5 + 0.5 * Math.cos(2 * Math.PI * y / 0.022)) * (1 - sstep(945, 960, xu));   // the striped nemes
+  if (row > 115) wh += (0.093 * Math.sqrt(clamp((1075 - xu) / 90, 0, 1)) - wh) * sstep(950, 968, xu);   // the face, narrower, rounded at its front
+  wh += (0.022 - wh) * sstep(992, 1002, xu) * (1 - sstep(118, 124, row));   // the beard
+  const dzLap = Math.min(Math.max(az - tkProf(SPHX_NW, row), 0.085 - az, (xu - 1000) * SPHX_S), az - 0.022);   // a flap either side, the beard between (a side view cannot tell them from the chest: it made one slab)
+  const dz = (az - tkProf(SPHX_WB, xu) * rnd) * (1 - hw - lw) + (az - wh) * hw + dzLap * lw;
+  let b = sdMax(sphxSide(x, y), dz, 0.02);
+  if (y < 0.36) {   // what the side view hides, low down (skipped above it, for speed)
+    b = sdMin(b, sdEll(x, y, az, (250 - 684.5) * SPHX_S, 0.243, 0.15, 0.17, 0.15, 0.1), 0.04);   // the haunches
+    for (const s of [-1, 1]) {
+      const zc = s * 0.15; let paw = sdCap(x, y, zc + (z - zc) / 1.45, [0.256, 0.154, zc], [0.455, 0.146, zc], 0.066);   // a wide front paw
+      const dz = z - zc, g = Math.max(Math.min(Math.abs(dz + 0.048), Math.abs(dz), Math.abs(dz - 0.048)) - 0.005, 0.44 - x, 0.12 - y);
+      b = sdMin(b, sdMax(paw, -g, 0.004), 0.03);
+      b = sdMin(b, sdCap(x, y, z, [(330 - 684.5) * SPHX_S, 0.134, s * 0.2], [(520 - 684.5) * SPHX_S, 0.134, s * 0.2], 0.045), 0.03); }   // the hind paws
+    let tl = 1; for (let k = 0; k < SPHX_TAIL.length - 1; k++) tl = Math.min(tl, sdCap(x, y, z, SPHX_TAIL[k], SPHX_TAIL[k + 1], 0.016));
     b = sdMin(b, tl, 0.012); }
-  if (x < 0.078 || y < 0.284 || y > 0.57 || az > 0.081) return Math.max(sdMin(pl, b, 0.012), -y);   // far from the face (2 cm margin)
-  // the face, set in the nemes frame: a rounded mask, eyes in almond sockets, a nose with nostril wings, full lips, a
-  // chin, the false beard hanging to the chest, ears in front of the lappets, the cobra (uraeus) on the headband
-  let fc = sdMin(sdEll(x, y, z, 0.15, 0.47, 0, 0.052, 0.08, 0.05), sdEll(x, y, z, 0.168, 0.42, 0, 0.03, 0.042, 0.04), 0.02);
-  fc = sdMin(fc, sdCap(x, y, z, [0.188, 0.502, -0.032], [0.192, 0.505, 0.032], 0.006), 0.008);
-  fc = sdMax(fc, -sdEll(x, y, az, 0.199, 0.488, 0.021, 0.012, 0.008, 0.016), 0.004);
-  fc = sdMin(fc, sdEll(x, y, az, 0.188, 0.488, 0.021, 0.007, 0.0055, 0.011), 0.002);
-  fc = sdMin(fc, sdMin(sdCap(x, y, z, [0.195, 0.495, 0], [0.208, 0.457, 0], 0.0075), sdEll(x, y, z, 0.2, 0.453, 0, 0.01, 0.008, 0.017), 0.005), 0.006);
-  fc = sdMin(fc, Math.min(sdEll(x, y, z, 0.196, 0.43, 0, 0.007, 0.0065, 0.024), sdEll(x, y, z, 0.194, 0.416, 0, 0.0065, 0.006, 0.02)), 0.006);
-  fc = sdMin(fc, sdEll(x, y, z, 0.186, 0.398, 0, 0.012, 0.013, 0.022), 0.01);
-  fc = sdMin(fc, mdvRBox(x, y, z, 0.187, 0.35, 0, 0.011, 0.04, 0.016, 0.006), 0.008);
-  fc = sdMin(fc, sdEll(x, y, az, 0.15, 0.462, 0.052, 0.011, 0.02, 0.009), 0.005);
-  b = sdMin(b, fc, 0.01);
-  b = sdMin(b, sdCap(x, y, z, [0.176, 0.535, 0], [0.176, 0.566, 0], 0.0055), 0.004);
-  return Math.max(sdMin(pl, b, 0.012), -y); }
+  if (x > 0.17 && y > 0.45 && y < 0.8 && az < 0.13) {   // the face's parts (a 2 cm margin)
+    b = sdMin(b, sdCap(x, y, z, [0.291, 0.65, -0.068], [0.293, 0.652, 0.068], 0.006), 0.008);   // the brow
+    b = sdMax(b, -sdEll(x, y, az, 0.296, 0.632, 0.047, 0.016, 0.01, 0.026), 0.004);   // eye sockets
+    b = sdMin(b, sdEll(x, y, az, 0.284, 0.632, 0.047, 0.01, 0.0075, 0.017), 0.002);   // eyeballs
+    b = sdMin(b, sdMin(sdCap(x, y, z, [0.293, 0.645, 0], [0.307, 0.6, 0], 0.011), sdEll(x, y, az, 0.298, 0.593, 0.014, 0.01, 0.01, 0.012), 0.005), 0.006);   // the nose, its wings
+    b = sdMin(b, Math.min(sdEll(x, y, z, 0.3, 0.556, 0, 0.008, 0.006, 0.028), sdEll(x, y, z, 0.298, 0.541, 0, 0.008, 0.006, 0.024)), 0.004);   // the lips
+    b = sdMax(b, -mdvRBox(x, y, z, 0.296, 0.548, 0, 0.008, 0.0018, 0.03, 0.001), 0.003);   // the mouth
+    b = sdMin(b, sdEll(x, y, az, 0.215, 0.608, 0.098, 0.012, 0.025, 0.012), 0.006);   // ears
+    b = sdMin(b, sdCap(x, y, z, [0.225, 0.72, 0], [0.228, 0.765, 0], 0.008), 0.004); }   // the cobra on the headband
+  return Math.max(sdMin(pl, b, 0.01), -y); }
 const SPHX_ZONES = 'Zones colours: blue = the sphinx and its plinth.';
 const SPHX_DEF = { size: 0.03 };
 const SPHX_PRESETS = [['Sphinx statue', {}], ['Great Sphinx of Giza', { size: 1 }], ['Sphinx figurine', { size: 0.004 }]];
 const SPHX_TABS = [{ id: 'shape', name: 'Sphinx', rows: [srow('size', 'Size', 0.003, 1, 0.001)] }];
-const sphxWords = P => `${P.size > 0.5 ? 'The Great Sphinx of Giza' : 'An Egyptian sphinx statue'} about ${myLen(73 * P.size)} long: a lion's body lying down with its front paws stretched out and its tail curled round a hind leg, a human head with a short beard wearing a striped nemes headdress with its flaps falling on the chest, on a thick stone plinth.`;
-function sphxMesh(P) { const g = new THREE.Group(); g.add(tagMesh(mdvSd('sphinx', sphxF, [-0.58, -0.004, -0.21], [0.58, 0.62, 0.21], 0.005), 'glass'));
+const sphxWords = P => `${P.size > 0.5 ? 'The Great Sphinx of Giza' : 'An Egyptian sphinx statue'} about ${myLen(73 * P.size)} long: a lion's body lying down with two wide front paws stretched out and its tail curled round a haunch, a human head with a long false beard wearing a striped nemes headdress whose flaps fall on the chest, on a thick stone plinth.`;
+function sphxMesh(P) { const g = new THREE.Group(); g.add(tagMesh(mdvSd('sphinx', sphxF, [-0.58, -0.004, -0.3], [0.58, 0.83, 0.3], 0.006), 'glass'));
   g.scale.setScalar(65.8 * clamp(+P.size || 0.03, 0.003, 1)); return centreGroup(new THREE.Group().add(g)); }
 /* ===== END ANCIENT 1 ===== */
 const PROPS = {
