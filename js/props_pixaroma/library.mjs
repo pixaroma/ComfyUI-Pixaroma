@@ -32855,7 +32855,7 @@ function crfFlailHandle() {   // lying along +x; returns the group and where the
   g.add(tagMesh(new THREE.CylinderGeometry(0.0105, 0.0105, 0.014, 32).rotateZ(Math.PI / 2).translate(0.331, 0, 0), 'label'));   // the swivel the strands hang from
   return g;
 }
-const CRF_POD = Array.from({ length: 11 }, (_, i) => new THREE.Vector2(0.0022 + (CRF_BEAD - 0.0022) * Math.sin(Math.PI * i / 10) ** 0.7, CRF_BL * i / 10));   // a long slim bead
+const CRF_POD = [new THREE.Vector2(0, 0), ...Array.from({ length: 11 }, (_, i) => new THREE.Vector2(0.0022 + (CRF_BEAD - 0.0022) * Math.sin(Math.PI * i / 10) ** 0.7, CRF_BL * i / 10)), new THREE.Vector2(0, CRF_BL)];   // a long slim bead, closed at both tips
 // one strand of 9 long beads from p (world), heading along the floor direction d, dropping from p.y to the floor bead height fy
 function crfStrand(g, p, d, fy) {
   const D = Math.max(0.02, (p.y - fy) * 1.8), Y = (s) => fy + (p.y - fy) * Math.max(0, 1 - s / D) ** 2;
