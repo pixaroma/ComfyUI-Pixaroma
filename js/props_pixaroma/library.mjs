@@ -23791,16 +23791,48 @@ function grandfatherClockMesh(P) {
   else { add(fsCyl(0.24, 0.3, 'z', 0, 1.88, 0, 'label', 40)); for (const [x, y] of [[0, 2.14], [-0.22, 1.905], [0.22, 1.905]]) add(tagMesh(new THREE.SphereGeometry(0.025, 14, 10).translate(x, y, 0), 'glass')); }
   return centreGroup(new THREE.Group().add(g));
 }
+// (12-01 audit: a 41 cm house on a 1.9 m board read as a tall board) rebuilt to real cuckoo clocks (Hekas / Schwer /
+// Rombach & Haas: case about 28 x 26 x 16 cm): a 45 degree roof with a 4.5 cm overhang, a carved bird on the ridge
+// with leaves fanning from it, carved leaves framing a 11 cm dial, an arched bird door in the gable, a leaf pendulum,
+// two pine cone weights (9 x 5 cm) on link chains at staggered heights; on a 1.15 m wall board with a floor foot
+function ckcLeaf(add, L, W, x, y, z, a) { const lf = fdLeaf(L, W, 'label'); lf.geometry.rotateX(Math.PI / 2).rotateZ(a).translate(x, y, z); return add(lf); }
+function ckcCone(add, x, y, z) {   // a pine cone weight hanging from y (its top) with a ring
+  const pts = []; for (let i = 0; i <= 30; i++) { const t = i / 30, yy = 0.09 * t; pts.push([Math.max(0.0002, 0.026 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.8)), 0.75) * (t < 0.04 ? t / 0.04 : 1)), yy]); }
+  const warp = (r, yy, th) => [r > 0.001 ? r * (1 + 0.2 * Math.max(0, Math.sin(7 * th + yy * 140)) * Math.max(0, Math.sin(7 * th - yy * 140))) : r, yy];
+  add(tagMesh(lbRev(pts, COL.cap, warp, 72).geometry.translate(x, y - 0.09, z), 'cap'));
+  add(tagMesh(new THREE.TorusGeometry(0.006, 0.0015, 6, 16).translate(x, y + 0.004, z), 'glass')); }
+function ckcChain(x, y0, y1, z) { const links = []; for (let y = y0, k = 0; y > y1 + 0.006; y -= 0.011, k++) { const t = new THREE.TorusGeometry(0.0045, 0.0012, 5, 10); if (k % 2) t.rotateY(Math.PI / 2); links.push(t.translate(x, y - 0.006, z)); } return tagMesh(tcMerge(links), 'glass'); }
 function cuckooClockMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  add(rwBox(0.7, 1.9, 0.04, 0, 0, -0.04, 'label')); add(rwBox(0.7, 0.04, 0.3, 0, 0, -0.04, 'label'));
-  add(rwBox(0.28, 0.3, 0.145, 0, 1.45, 0.0475, 'label')); add(wnExtrude([[-0.14, 0], [0.14, 0], [0, 0.11]], 0.14, 'label')).geometry.translate(0, 1.745, 0.0475);
-  for (const s of [-1, 1]) add(tagMesh(new THREE.BoxGeometry(0.2, 0.02, 0.18).rotateZ(-s * 0.6).translate(s * 0.075, 1.79, 0.0475), 'cap'));
-  add(fsCyl(0.08, 0.012, 'z', 0, 1.56, 0.124, 'cap', 32)); qkHands(add, 0, 1.56, 0.1305, 0.08); add(rwBox(0.06, 0.06, 0.01, 0, 1.66, 0.123, 'liquid'));
-  if (P.bird !== 'in') { add(rwBox(0.006, 0.006, 0.04, 0, 1.685, 0.14, 'glass')); add(tagMesh(new THREE.SphereGeometry(0.02, 14, 10).scale(1, 1, 1.4).translate(0, 1.69, 0.165), 'liquid')); add(tagMesh(new THREE.ConeGeometry(0.006, 0.02, 8).rotateX(Math.PI / 2).translate(0, 1.69, 0.199), 'cap')); }
-  add(rwBox(0.006, 0.3, 0.004, 0, 1.17, 0.03, 'glass')); add(fsCyl(0.035, 0.008, 'z', 0, 1.18, 0.03, 'glass', 20));
-  for (const s of [-1, 1]) { add(gaTube([fmV(s * 0.06, 1.46, 0.06), fmV(s * 0.06, 1.0, 0.06)], () => 0.003, 6, COL.glass, 30));
-    add(tagMesh(lbRev(apSm([[0.0002, 0], [0.015, 0.005], [0.025, 0.04], [0.026, 0.12], [0.02, 0.17], [0.006, 0.19], [0.0002, 0.19]]), COL.cap, null, 16).geometry.translate(s * 0.06, 0.82, 0.06), 'cap')); }
+  const W = 0.26, H = 0.28, D = 0.16, yb = 0.62, zf = D / 2, yd = yb + 0.5 * H, yr = yb + H + W / 2;
+  add(rwBox(0.46, 1.15, 0.03, 0, 0, -zf - 0.015, 'label')); add(rwBox(0.46, 0.03, 0.3, 0, 0, -zf + 0.12, 'label'));   // the wall board on its foot
+  add(sfBox(W, H, D, 0, yb, 0, 'label', 0.004));   // the case
+  add(wnExtrude([[-W / 2, 0], [W / 2, 0], [0, W / 2]], D, 'label')).geometry.translate(0, yb + H, 0);   // the gable
+  const ov = 0.045, run = W / 2 + ov, rt = 0.014, sl = run * Math.SQRT2 + rt, k = rt / 2 / Math.SQRT2;
+  for (const s of [-1, 1]) { const b = new THREE.BoxGeometry(sl, rt, D + 0.08); b.rotateZ(-s * Math.PI / 4).translate(s * (run / 2 + k) - s * rt * 0.35, yr - run / 2 + k + rt * 0.35, 0); add(tagMesh(b, 'cap'));
+    for (const f of [0.3, 0.55, 0.8]) { const sh = new THREE.BoxGeometry(0.006, 0.004, D + 0.08); sh.rotateZ(-s * Math.PI / 4).translate(s * run * f + s * 0.009, yr - run * f + 0.009 + 0.002, 0); add(tagMesh(sh, 'cap')); } }   // shingle steps
+  // the dial: a disc with 12 marks and hands, carved leaves round it
+  add(fsCyl(0.055, 0.01, 'z', 0, yd, zf + 0.005, 'cap', 48));
+  const mk = []; for (let i = 0; i < 12; i++) mk.push(new THREE.BoxGeometry(i % 3 ? 0.003 : 0.005, 0.011, 0.003).translate(0, 0.043, 0).rotateZ(i * Math.PI / 6).translate(0, yd, zf + 0.011)); add(tagMesh(tcMerge(mk), 'glass'));
+  qkHands(add, 0, yd, zf + 0.013, 0.055);
+  for (const [a, L] of [[0.35, 0.075], [-0.35, 0.075], [Math.PI - 0.35, 0.075], [Math.PI + 0.35, 0.075], [-Math.PI / 2 - 0.5, 0.07], [-Math.PI / 2 + 0.5, 0.07], [-Math.PI / 2, 0.06]])
+    ckcLeaf(add, L, 0.03, 0.058 * Math.cos(a), yd + 0.058 * Math.sin(a), zf + 0.01, a);
+  // the bird door in the gable (arched), the cuckoo out on its little perch or shut in
+  const ydr = yb + H + 0.025; add(rwBox(0.05, 0.035, 0.008, 0, ydr, zf + 0.004, 'liquid')); add(fsCyl(0.025, 0.008, 'z', 0, ydr + 0.035, zf + 0.004, 'liquid', 24));
+  if (P.bird !== 'in') { add(rwBox(0.03, 0.005, 0.05, 0, ydr, zf + 0.025, 'glass'));
+    add(tagMesh(new THREE.SphereGeometry(0.016, 16, 12).scale(1, 0.9, 1.4).translate(0, ydr + 0.02, zf + 0.035), 'liquid')); add(tagMesh(new THREE.SphereGeometry(0.011, 14, 10).translate(0, ydr + 0.038, zf + 0.05), 'liquid'));
+    add(tagMesh(new THREE.ConeGeometry(0.004, 0.014, 8).rotateX(Math.PI / 2).translate(0, ydr + 0.037, zf + 0.066), 'cap')); }
+  // the carved bird on the ridge (8 cm) with three leaves fanning down each side of the roof front
+  const yt = yr + rt * 0.9, zb = zf + 0.02;
+  add(tagMesh(new THREE.SphereGeometry(0.022, 16, 12).scale(1.5, 1, 0.9).translate(0, yt + 0.024, zb), 'label'));   // body
+  add(tagMesh(new THREE.SphereGeometry(0.014, 14, 10).translate(0.03, yt + 0.045, zb), 'label')); add(tagMesh(new THREE.ConeGeometry(0.005, 0.016, 8).rotateZ(-Math.PI / 2).translate(0.049, yt + 0.044, zb), 'label'));   // head, beak
+  add(tagMesh(new THREE.BoxGeometry(0.04, 0.006, 0.022).rotateZ(-0.5).translate(-0.04, yt + 0.035, zb), 'label'));   // tail
+  for (const sz of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.02, 12, 8).scale(1.3, 0.7, 0.3).rotateZ(0.3).translate(-0.004, yt + 0.03, zb + sz * 0.018), 'label'));   // folded wings
+  add(sfBox(0.03, 0.006, 0.02, 0, yt - 0.002, zb, 'label', 0.002));   // its perch
+  for (const s of [-1, 1]) for (const [f, a] of [[0.12, 0.6], [0.42, 0.25], [0.72, -0.1]]) ckcLeaf(add, 0.065, 0.028, s * run * f, yr - run * f + 0.016, zf + 0.036, s > 0 ? a - 0.2 : Math.PI - a + 0.2);   // roots 4 mm into the roof's front edge (at +5 mm they floated)
+  // the pendulum (a rod and a carved leaf bob) and the two weights on their chains
+  add(rwBox(0.004, 0.22, 0.003, 0, yb - 0.22, zf - 0.03, 'glass')); ckcLeaf(add, 0.07, 0.045, 0, yb - 0.21, zf - 0.0285, -Math.PI / 2);
+  for (const [x, L] of [[-0.055, 0.3], [0.055, 0.42]]) { add(ckcChain(x, yb, yb - L, zf - 0.05)); ckcCone(add, x, yb - L, zf - 0.05); }
   return centreGroup(new THREE.Group().add(g));
 }
 function mantelClockMesh(P) {
