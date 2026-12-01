@@ -22873,8 +22873,22 @@ function oilRackMesh(P) {
     add(lbAt(fmRoundBox(0.1, 0.22, 0.06, 0.015, 0.03, null, 'cap'), x, y, 0)); add(fsCyl(0.015, 0.03, 'y', x + 0.025, y + 0.23, 0, 'cap', 14)); add(fsCyl(0.018, 0.02, 'y', x + 0.025, y + 0.25, 0, 'label', 14)); }
   return centreGroup(new THREE.Group().add(g));
 }
+// (12-01 audit: the post station alone read as a pole with a bucket) a WINDOW SQUEEGEE first, at a pro tool's size
+// (Karcher / Ettore: a 35 cm channel, the rubber a little longer, an 18 cm handle 3.5 cm thick), standing on its rubber
+// blade with the handle straight up from a clamp at the middle: the upside-down T everybody knows
+function sqgWindow() {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  add(sfBox(0.356, 0.012, 0.004, 0, 0, 0, 'cap', 0.0008));   // the rubber blade
+  add(sfBox(0.35, 0.02, 0.01, 0, 0.008, 0, 'glass', 0.002));   // the metal channel
+  for (const sx of [-1, 1]) add(sfBox(0.006, 0.022, 0.012, sx * 0.172, 0.007, 0, 'glass', 0.0015));   // its end clips
+  add(sfBox(0.05, 0.03, 0.024, 0, 0.026, 0, 'glass', 0.004)); add(fsCyl(0.0065, 0.006, 'z', 0, 0.041, 0.015, 'glass', 18));   // the clamp and its screw
+  add(tagMesh(lbRev(apSm([[0.0002, 0], [0.012, 0], [0.0145, 0.012], [0.017, 0.05], [0.0178, 0.095], [0.017, 0.15], [0.015, 0.172], [0.01, 0.181], [0.0002, 0.184]]), COL.label, null, 36).geometry.translate(0, 0.054, 0), 'label'));
+  for (const y of [0.115, 0.135, 0.155]) add(tagMesh(new THREE.TorusGeometry(0.0176, 0.0013, 6, 36).rotateX(Math.PI / 2).translate(0, y, 0), 'label'));   // grip rings
+  return g;
+}
 function squeegeeMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  if (P.kind === 'window') { g.add(sqgWindow()); return centreGroup(new THREE.Group().add(g)); }
   add(rwBox(0.35, 0.03, 0.35, 0, 0, 0, 'glass')); cnUp(add, 0, 0.03, 1.05, 0, 0.03, 'glass');
   const [b] = lbVessel([[0.0002, 0], [0.1, 0], [0.12, 0.22]], 0.004); add(tagMesh(b.geometry.translate(0.15, 0.82, 0), 'cap'));
   add(rwBox(0.15, 0.03, 0.04, 0.075, 0.9, 0, 'glass')); add(tagMesh(new THREE.CylinderGeometry(0.105, 0.105, 0.01, 32).translate(0.15, 0.95, 0), 'liquid'));
@@ -22882,13 +22896,34 @@ function squeegeeMesh(P) {
   if (P.towels !== 'no') { add(rwBox(0.28, 0.32, 0.12, 0, 0.45, 0.09, 'cap')); add(rwBox(0.2, 0.08, 0.002, 0, 0.375, 0.1, 'label')); }
   return centreGroup(new THREE.Group().add(g));
 }
+// a raised seven-segment digit (or '.'), W x H, bars t thick, standing d out of the face at z, its bottom-left at (x, y)
+const PSN_SEG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
+function psnDigit(add, ch, x, y, z, W, H, t, d, zone) {
+  if (ch === '.') { add(rwBox(t * 1.2, t * 1.2, d, x + t * 0.6, y, z + d / 2, zone)); return t * 2.4; }
+  const h2 = H / 2, gap = t * 0.18;
+  for (const s of PSN_SEG[ch] || '') {
+    if ('adg'.includes(s)) add(rwBox(W - 2 * t - 2 * gap, t, d, x + W / 2, y + { a: H - t, g: h2 - t / 2, d: 0 }[s], z + d / 2, zone));
+    else { const right = 'bc'.includes(s), up = 'bf'.includes(s); add(rwBox(t, h2 - t / 2 - gap, d, x + (right ? W - t / 2 : t / 2), y + (up ? h2 + gap : t / 2 + gap), z + d / 2, zone)); } }
+  return W + t * 0.9; }
+// (12-01 audit: the 4 small boxes per panel read as a tall box) each panel shows a real price in raised 7-segment
+// digits (17 cm tall), a grade label plate above it and a raised 9 (the tenth of a cent) after it
+const PSN_PRICES = ['3.49', '3.79', '4.19'];
 function priceSignMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, posts = P.kind === 'posts';
-  const panels = (y0, zf) => { for (let k = 0; k < 3; k++) { const y = y0 + k * 0.35; add(rwBox(0.75, 0.28, 0.015, 0, y, zf, 'liquid')); for (let d = 0; d < 4; d++) add(rwBox(0.12, 0.2, 0.008, -0.24 + d * 0.16, y + 0.04, zf + 0.008, 'glass')); } };
-  if (posts) { for (const sx of [-1, 1]) { add(fsCyl(0.12, 0.15, 'y', sx * 0.5, 0.075, 0, 'cap', 20)); cnUp(add, sx * 0.5, 0.15, 3.2, 0, 0.06, 'glass'); }
-    add(rwBox(1.3, 1.5, 0.2, 0, 1.7, 0, 'cap')); panels(1.78, 0.105); add(fsCyl(0.18, 0.03, 'z', 0, 2.97, 0.11, 'label', 40)); add(rwBox(0.06, 0.06, 0.06, 0, 3.2, 0, 'glass'));
-    add(rwBox(1.06, 0.04, 0.06, 0, 3.2, 0, 'glass')); }
-  else { add(rwBox(1.1, 0.25, 0.4, 0, 0, 0, 'cap')); add(rwBox(0.9, 2.4, 0.25, 0, 0.25, 0, 'glass')); panels(0.5, 0.13); add(fsCyl(0.3, 0.03, 'z', 0, 2.3, 0.14, 'label', 48)); add(rwBox(0.95, 0.06, 0.3, 0, 2.65, 0, 'cap')); }
+  // three price rows 1.04 x 0.44 m, digits 28 cm tall in 3.5 cm bars standing 2 cm out, a grade plate above each
+  const panels = (y0, zf) => { for (let k = 0; k < 3; k++) { const y = y0 + (2 - k) * 0.47; add(rwBox(1.04, 0.44, 0.02, 0, y, zf, 'liquid'));
+    add(rwBox(0.42, 0.05, 0.012, -0.25, y + 0.365, zf + 0.012, 'label'));
+    let x = -0.42; for (const ch of PSN_PRICES[k]) x += psnDigit(add, ch, x, y + 0.05, zf + 0.01, 0.17, 0.28, 0.035, 0.02, 'glass');
+    psnDigit(add, '9', x + 0.015, y + 0.19, zf + 0.01, 0.08, 0.14, 0.02, 0.016, 'glass'); } };
+  // the top cabinet: a raised frame with a fuel pump symbol (body with a window, a nozzle on a curved hose), so it reads as fuel
+  const logo = (y0, zf) => { add(rwBox(1.04, 0.62, 0.03, 0, y0, zf, 'label')); add(rwBox(0.96, 0.54, 0.02, 0, y0 + 0.04, zf + 0.012, 'cap'));
+    const px = -0.06, z1 = zf + 0.03; add(rwBox(0.2, 0.38, 0.03, px, y0 + 0.1, z1, 'glass')); add(rwBox(0.13, 0.1, 0.012, px, y0 + 0.34, z1 + 0.02, 'cap'));
+    add(rwBox(0.26, 0.035, 0.03, px, y0 + 0.08, z1, 'glass'));
+    add(gaTube([fmV(px + 0.1, y0 + 0.4, z1), fmV(px + 0.2, y0 + 0.38, z1), fmV(px + 0.21, y0 + 0.22, z1), fmV(px + 0.25, y0 + 0.17, z1), fmV(px + 0.3, y0 + 0.21, z1), fmV(px + 0.3, y0 + 0.36, z1)], () => 0.014, 8, COL.glass, 30));
+    add(rwBox(0.05, 0.09, 0.03, px + 0.3, y0 + 0.36, z1, 'glass')); };
+  if (posts) { for (const sx of [-1, 1]) { add(fsCyl(0.12, 0.15, 'y', sx * 0.6, 0.075, 0, 'cap', 20)); cnUp(add, sx * 0.6, 0.15, 3.85, 0, 0.06, 'glass'); }
+    add(rwBox(1.14, 1.5, 0.2, 0, 1.6, 0, 'cap')); panels(1.63, 0.105); logo(3.2, 0.1); add(rwBox(1.26, 0.05, 0.08, 0, 3.85, 0, 'glass')); }
+  else { add(rwBox(1.4, 0.25, 0.45, 0, 0, 0, 'cap')); add(rwBox(1.2, 2.55, 0.3, 0, 0.25, 0, 'glass')); panels(0.36, 0.155); logo(1.86, 0.155); add(rwBox(1.26, 0.07, 0.36, 0, 2.8, 0, 'cap')); }
   return centreGroup(new THREE.Group().add(g));
 }
 const FPM_DEF = { kind: 'modern' };
@@ -22903,15 +22938,15 @@ const ORK_DEF = { load: 'full' };
 const ORK_PRESETS = [['Oil rack', {}], ['Half-empty oil rack', { load: 'half' }]];
 const ORK_TABS = [{ id: 'shape', name: 'Rack', rows: [{ k: 'load', l: 'Bottles', type: 'choice', opts: [['full', 'Full'], ['half', 'Half sold']] }] }];
 const oilRackWords = P => `A wire display rack of motor oil bottles on three shelves under a header board${P.load === 'half' ? ', some bottles sold' : ''}.`;
-const SQG_DEF = { towels: 'yes' };
-const SQG_PRESETS = [['Squeegee station', {}], ['Squeegee bucket', { towels: 'no' }]];
-const SQG_TABS = [{ id: 'shape', name: 'Station', rows: [{ k: 'towels', l: 'Towel box', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
-const squeegeeWords = P => `A windshield squeegee standing in a washer fluid bucket on a post${P.towels === 'no' ? '' : ', a paper towel box below'}.`;
+const SQG_DEF = { kind: 'station', towels: 'yes' };
+const SQG_PRESETS = [['Window squeegee', { kind: 'window' }], ['Squeegee station', {}], ['Squeegee bucket', { towels: 'no' }]];
+const SQG_TABS = [{ id: 'shape', name: 'Squeegee', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['window', 'Window squeegee'], ['station', 'Station on a post']] }, { k: 'towels', l: 'Towel box', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const squeegeeWords = P => P.kind === 'window' ? `A window cleaner's squeegee standing on its rubber blade: a 35 cm metal channel with a short ribbed handle straight up from its middle.` : `A windshield squeegee standing in a washer fluid bucket on a post${P.towels === 'no' ? '' : ', a paper towel box below'}.`;
 const PSG_DEF = { kind: 'monolith' };
 const PSG_PRESETS = [['Price sign', {}], ['Price sign on posts', { kind: 'posts' }]];
 const PSG_TABS = [{ id: 'shape', name: 'Sign', rows: [{ k: 'kind', l: 'Sign', type: 'choice', opts: [['monolith', 'Monolith'], ['posts', 'On two posts']] }] }];
 const priceSignWords = P => `A gas station price sign ${P.kind === 'posts' ? 'box on two tall posts' : 'monolith'} with three blank price panels and a round logo.`;
-const FUEL_ZONES = 'Zones colours: red = pump bodies, hoses, the air post, bottles, the bucket, the sign box, yellow = the pump head, nozzle grips, the logo disc, bottle caps, the squeegee handle, blue = metal: the island, holsters, gauges, wire, posts, price digits, purple = displays, the globe, the header, the price panels, the fluid.';
+const FUEL_ZONES = 'Zones colours: red = pump bodies, hoses, the air post, bottles, the bucket, the sign box, the squeegee rubber, yellow = the pump head, nozzle grips, the logo disc, bottle caps, the squeegee handle, blue = metal: the island, holsters, gauges, wire, posts, price digits, purple = displays, the globe, the header, the price panels, the fluid.';
 /* ===== END GAS STATION ===== */
 /* ======================= BARBER SHOP (11-27) ======================= */
 // Barber shop things at real sizes. A barber pole (18 cm glass cylinder, two raised helical stripes so they show in
@@ -23554,10 +23589,61 @@ function coalBinMesh(P) {
   else for (let k = 0; k < 8; k++) add(tagMesh(new THREE.DodecahedronGeometry(0.02 + 0.01 * R()).translate(-0.3 + 0.6 * R(), 0.04, -0.2 + 0.4 * R()), 'glass'));
   return centreGroup(new THREE.Group().add(g));
 }
+// PLEATED LEATHER between two boards (12-01 audit: a solid slab read as a table top): rings round the board outline
+// from the bottom ring to the top ring, every other ring pushed out amp (fading where the gap closes), each crease ring
+// twice so every pleat face keeps its own normal. bot / top (i) -> [x, y, z]; nrm (i) -> [nx, nz] outward; gap (i) -> m
+function blwLeather(M, bot, top, nrm, gap, folds, amp, col) {
+  const rows = [], cols = [];
+  for (let k = 0; k <= 2 * folds; k++) { const t = k / (2 * folds), pos = new Float32Array(M * 3), c = new Float32Array(M * 3);
+    for (let i = 0; i < M; i++) { const a = bot(i), b = top(i), n = nrm(i), o = (k % 2 ? amp : 0) * clamp(gap(i) / 0.05, 0, 1) - 0.003;
+      pos[i * 3] = a[0] + (b[0] - a[0]) * t + n[0] * o; pos[i * 3 + 1] = a[1] + (b[1] - a[1]) * t; pos[i * 3 + 2] = a[2] + (b[2] - a[2]) * t + n[1] * o;
+      c[i * 3] = col.r; c[i * 3 + 1] = col.g; c[i * 3 + 2] = col.b; }
+    rows.push(pos); cols.push(c); if (k > 0 && k < 2 * folds) { rows.push(pos.slice()); cols.push(c.slice()); } }
+  return gridMesh(rows, cols, M);
+}
+// an outline resampled to M points by arc length, with outward normals (the outline counter-clockwise in (x, w))
+function blwRing(poly, M) {
+  const L = [0]; for (let i = 1; i <= poly.length; i++) { const a = poly[i - 1], b = poly[i % poly.length]; L.push(L[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+  const pts = []; let s = 0; for (let j = 0; j < M; j++) { const d = L[poly.length] * j / M; while (L[s + 1] < d) s++; const a = poly[s], b = poly[(s + 1) % poly.length], f = (d - L[s]) / (L[s + 1] - L[s]); pts.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); }
+  const nrm = pts.map((p, j) => { const a = pts[(j + M - 1) % M], b = pts[(j + 1) % M], tx = b[0] - a[0], tw = b[1] - a[1], l = Math.hypot(tx, tw) || 1; return [tw / l, -tx / l]; });
+  return { pts, nrm };
+}
+// HAND BELLOWS (the fireplace kind, at a real 48 cm: two pear boards 19 cm wide, 1.5 cm thick, each running on into a
+// paddle handle; the top board hinged at the nozzle end and opened 7.5 cm at the back; three leather pleats; a brass
+// nozzle 11 cm tapering 2.5 -> 1 cm; brass studs round both board edges). Lying on the floor, nozzle toward +x.
+function blwHandOutline(withHandle) {
+  const hw = x => 0.025 + 0.07 * Math.pow(1 - x / 0.25, 1.15), p = [], an = Math.PI - Math.asin(0.018 / 0.095);
+  for (let i = 0; i <= 16; i++) { const x = 0.25 * (1 - i / 16); p.push([x, hw(x)]); }
+  const arc = (a0, a1, n) => { for (let i = 1; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; p.push([0.095 * Math.cos(a), 0.095 * Math.sin(a)]); } };
+  if (withHandle) { arc(Math.PI / 2, an, 10); p.push([-0.17, 0.026]); for (let i = 0; i <= 12; i++) { const a = Math.PI / 2 + Math.PI * i / 12; p.push([-0.185 + 0.026 * Math.cos(a), 0.026 * Math.sin(a)]); } p.push([-0.17, -0.026]); p.push([0.095 * Math.cos(an), -0.018]); arc(2 * Math.PI - an, 1.5 * Math.PI, 10); }
+  else arc(Math.PI / 2, 1.5 * Math.PI, 24);
+  for (let i = 1; i < 16; i++) { const x = 0.25 * i / 16; p.push([x, -hw(x)]); }
+  return p;
+}
+function blwHand(pressed) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, T = 0.015, th = Math.atan((pressed ? 0.025 : 0.075) / 0.25), cs = Math.cos(th), sn = Math.sin(th);
+  const board = () => { const m = wnExtrude(blwHandOutline(true), T, 'label'); m.geometry.rotateX(Math.PI / 2).translate(0, T / 2, 0); return m; };
+  add(board());
+  const hinge = new THREE.Group(); hinge.position.set(0.25, T, 0); hinge.rotation.z = -th; const tb = board(); tb.position.set(-0.25, 0, 0); hinge.add(tb); g.add(hinge);
+  const up = (x, y, z) => [0.25 + (x - 0.25) * cs + y * sn, T + (0.25 - x) * sn + y * cs, z];   // a point y above the top board's lower face
+  const { pts, nrm } = blwRing(blwHandOutline(false), 160), M = pts.length;
+  add(blwLeather(M, i => [pts[i][0], T, -pts[i][1]], i => up(pts[i][0], 0, -pts[i][1]), i => [nrm[i][0], -nrm[i][1]], i => (0.25 - pts[i][0]) * sn, 3, 0.013, COL.liquid));
+  add(tagMesh(new THREE.CylinderGeometry(0.005, 0.0125, 0.11, 20).rotateZ(-Math.PI / 2).translate(0.3, T + 0.004, 0), 'glass'));   // the nozzle
+  add(sfBox(0.035, 0.03, 0.05, 0.245, 0.002, 0, 'glass', 0.004));   // the brass collar holding the board tips
+  const studs = [];
+  for (let j = 0; j < M; j += 5) { const [x, w] = pts[j], [nx, nw] = nrm[j]; if (x > 0.22) continue;
+    studs.push(new THREE.SphereGeometry(0.0035, 10, 6).translate(x + nx * 0.001, T * 0.5, -(w + nw * 0.001)));
+    const q = up(x + nx * 0.001, T * 0.5, -(w + nw * 0.001)); studs.push(new THREE.SphereGeometry(0.0035, 10, 6).translate(q[0], q[1], q[2])); }
+  add(tagMesh(tcMerge(studs), 'glass'));
+  return g;
+}
 function bellowsMesh(P) {
+  if (P.kind === 'hand') return centreGroup(new THREE.Group().add(blwHand(P.state === 'pressed')));
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, gap = P.state === 'pressed' ? 0.08 : 0.25, y0 = 0.6, yt = y0 + 0.03 + gap;
   const plate = (s, d, y, zone) => { const m = wnExtrude(fgTear(s), d, zone); m.geometry.rotateX(-Math.PI / 2).translate(0, y + d / 2, 0); return add(m); };
-  plate(1, 0.03, y0, 'label'); plate(1, 0.03, yt, 'label'); plate(0.95, gap + 0.012, y0 + 0.024, 'liquid');
+  plate(1, 0.03, y0, 'label'); plate(1, 0.03, yt, 'label');
+  { const { pts, nrm } = blwRing(fgTear(0.97), 200), M = pts.length;   // pleated leather (it was one solid slab)
+    add(blwLeather(M, i => [pts[i][0], y0 + 0.03, -pts[i][1]], i => [pts[i][0], yt, -pts[i][1]], i => [nrm[i][0], -nrm[i][1]], () => gap, 4, 0.035, COL.liquid)); }
   add(tagMesh(new THREE.CylinderGeometry(0.02, 0.035, 0.22, 12, 2).rotateZ(-Math.PI / 2).translate(0.86, y0 + 0.015, 0), 'glass'));
   for (const [x, z] of [[-0.1, 0.15], [-0.1, -0.15], [0.5, 0.06], [0.5, -0.06]]) add(rwBox(0.05, 0.61, 0.05, x, 0, z, 'label'));
   add(rwBox(0.06, 1.5, 0.06, -0.42, 0, 0, 'label')); bcStrut(add, fmV(-0.62, 1.4, 0), fmV(0.2, 1.48, 0), 0.04, 'label', 0.04);
@@ -23595,10 +23681,10 @@ const COB_DEF = { load: 'full' };
 const COB_PRESETS = [['Coal bin', {}], ['Empty coal bin', { load: 'empty' }]];
 const COB_TABS = [{ id: 'shape', name: 'Bin', rows: [{ k: 'load', l: 'Coal', type: 'choice', opts: [['full', 'Full + shovel'], ['empty', 'Nearly empty']] }] }];
 const coalBinWords = P => P.load === 'empty' ? 'A wooden coal bin, nearly empty, a few lumps of coal on its floor.' : 'A wooden coal bin heaped with coal, a shovel stuck in the heap.';
-const BLW_DEF = { state: 'open' };
-const BLW_PRESETS = [['Great bellows', {}], ['Pressed bellows', { state: 'pressed' }]];
-const BLW_TABS = [{ id: 'shape', name: 'Bellows', rows: [{ k: 'state', l: 'Bellows', type: 'choice', opts: [['open', 'Open'], ['pressed', 'Pressed']] }] }];
-const bellowsWords = P => `Blacksmith's great bellows: two teardrop wooden boards with leather between, a nozzle, on a stand, worked by a lever from a post${P.state === 'pressed' ? ', pressed down' : ', open'}.`;
+const BLW_DEF = { kind: 'great', state: 'open' };
+const BLW_PRESETS = [['Hand bellows', { kind: 'hand' }], ['Hand bellows, pressed', { kind: 'hand', state: 'pressed' }], ['Great bellows', {}], ['Pressed great bellows', { state: 'pressed' }]];
+const BLW_TABS = [{ id: 'shape', name: 'Bellows', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['hand', 'Hand bellows'], ['great', "Blacksmith's great bellows"]] }, { k: 'state', l: 'Bellows', type: 'choice', opts: [['open', 'Open'], ['pressed', 'Pressed']] }] }];
+const bellowsWords = P => P.kind === 'hand' ? `A wooden fireplace hand bellows lying on the floor: two pear-shaped boards with paddle handles, pleated leather sides held by brass studs, a brass nozzle${P.state === 'pressed' ? ', squeezed shut' : ', open'}.` : `Blacksmith's great bellows: two teardrop wooden boards with pleated leather between, a nozzle, on a stand, worked by a lever from a post${P.state === 'pressed' ? ', pressed down' : ', open'}.`;
 const HMS_DEF = { tools: 'hammers' };
 const HMS_PRESETS = [['Hammer stump', {}], ['Bare stump', { tools: 'bare' }]];
 const HMS_TABS = [{ id: 'shape', name: 'Stump', rows: [{ k: 'tools', l: 'On top', type: 'choice', opts: [['hammers', 'Hammers'], ['bare', 'Nothing']] }] }];
@@ -33338,7 +33424,7 @@ const PROPS = {
   fuelpump: mkShape('fuel pump', FPM_DEF, FPM_PRESETS, FPM_TABS, fuelPumpMesh, meshExtent(fuelPumpMesh), fuelPumpWords, () => false, FUEL_ZONES),
   airpump: mkShape('air pump', APM_DEF, APM_PRESETS, APM_TABS, airPumpMesh, meshExtent(airPumpMesh), airPumpWords, () => false, FUEL_ZONES),
   oilrack: mkShape('oil rack', ORK_DEF, ORK_PRESETS, ORK_TABS, oilRackMesh, meshExtent(oilRackMesh), oilRackWords, () => false, FUEL_ZONES),
-  squeegee: mkShape('squeegee station', SQG_DEF, SQG_PRESETS, SQG_TABS, squeegeeMesh, meshExtent(squeegeeMesh), squeegeeWords, () => false, FUEL_ZONES),
+  squeegee: mkShape('squeegee', SQG_DEF, SQG_PRESETS, SQG_TABS, squeegeeMesh, meshExtent(squeegeeMesh), squeegeeWords, (k, P) => k === 'towels' && P.kind === 'window', FUEL_ZONES),
   pricesign: mkShape('price sign', PSG_DEF, PSG_PRESETS, PSG_TABS, priceSignMesh, meshExtent(priceSignMesh), priceSignWords, () => false, FUEL_ZONES),
   barberpole: mkShape('barber pole', BPL_DEF, BPL_PRESETS, BPL_TABS, barberPoleMesh, meshExtent(barberPoleMesh), barberPoleWords, () => false, BARBER_ZONES),
   barberchair: mkShape('barber chair', BCH_DEF, BCH_PRESETS, BCH_TABS, barberChairMesh, meshExtent(barberChairMesh), barberChairWords, () => false, BARBER_ZONES),
@@ -33373,7 +33459,7 @@ const PROPS = {
   forgehearth: mkShape('forge hearth', FRH_DEF, FRH_PRESETS, FRH_TABS, forgeHearthMesh, meshExtent(forgeHearthMesh), forgeHearthWords, () => false, FORGE_ZONES),
   quenchbarrel: mkShape('quench barrel', QBR_DEF, QBR_PRESETS, QBR_TABS, quenchBarrelMesh, meshExtent(quenchBarrelMesh), quenchBarrelWords, () => false, FORGE_ZONES),
   coalbin: mkShape('coal bin', COB_DEF, COB_PRESETS, COB_TABS, coalBinMesh, meshExtent(coalBinMesh), coalBinWords, () => false, FORGE_ZONES),
-  bellows: mkShape('bellows', BLW_DEF, BLW_PRESETS, BLW_TABS, bellowsMesh, meshExtent(bellowsMesh), bellowsWords, () => false, FORGE_ZONES),
+  bellows: Object.assign(mkShape('bellows', BLW_DEF, BLW_PRESETS, BLW_TABS, bellowsMesh, meshExtent(bellowsMesh), bellowsWords, () => false, FORGE_ZONES), { view: [140, 26] }),
   hammerstump: Object.assign(mkShape('hammer stump', HMS_DEF, HMS_PRESETS, HMS_TABS, hammerStumpMesh, meshExtent(hammerStumpMesh), hammerStumpWords, () => false, FORGE_ZONES), { view: [30, 32] }),
   apothecarycab: mkShape('drawer cabinet', APC_DEF, APC_PRESETS, APC_TABS, apothecaryMesh, meshExtent(apothecaryMesh), apothecaryWords, () => false, APOTHECARY_ZONES),
   mortarpestle: mkShape('mortar and pestle', MPS_DEF, MPS_PRESETS, MPS_TABS, mortarPestleMesh, meshExtent(mortarPestleMesh), mortarPestleWords, () => false, APOTHECARY_ZONES),
