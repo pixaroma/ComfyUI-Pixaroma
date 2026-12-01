@@ -32166,18 +32166,45 @@ const STELA_ZONES = 'Zones colours: blue = the stone slab and its relief, green 
 const STELA_DEF = { altar: 'yes', size: 1 };
 const STELA_PRESETS = [['Maya stela with an altar', {}], ['Maya stela', { altar: 'no' }]];
 const STELA_TABS = [{ id: 'shape', name: 'Stela', rows: [{ k: 'altar', l: 'Altar', type: 'choice', opts: [['yes', 'A round altar in front'], ['no', 'None']] }, srow('size', 'Size', 0.05, 1.3, 0.01)] }];
-const stelaWords = P => { const h = 3.2 * P.size; return `A Maya stela, a tall carved stone slab about ${h < 2 ? `${Math.round(h * 100)} cm` : `${Math.round(h * 10) / 10} m`} tall: a ruler in a great plumed headdress holding a ceremonial bar carved in relief on the front inside a raised frame, a panel of glyph blocks above, columns of glyphs on its sides${P.altar === 'yes' ? ', a round stone altar in front' : ''}.`; };
+const stelaWords = P => { const h = 3.2 * P.size; return `A Maya stela, a tall carved stone slab about ${h < 2 ? `${Math.round(h * 100)} cm` : `${Math.round(h * 10) / 10} m`} tall: a ruler standing face forward carved in relief on the front inside a raised frame, in a great plumed headdress with a jaguar mask, ear spools and a jade collar, holding a serpent bar across the chest, a belt and a banded apron, between two columns of glyph blocks, more glyphs on its sides${P.altar === 'yes' ? ', a round stone altar in front' : ''}.`; };
+// Rebuilt 12-01 after a front-view reference (Flow, organic_refs\org_06; the old relief was a stick figure with a fan):
+// laid out off the picture (x at 3.7 mm a pixel, y at 3.1 mm), carved with the tiki's set-height painter: each part sets
+// the relief height inside its outline with a 12 mm chisel bevel, later parts over earlier ones
 function stelaRel(x, y) {
-  const box = (cx, cy, hx, hy, r) => { const qx = Math.abs(x - cx) - hx + r, qy = Math.abs(y - cy) - hy + r; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r; };
-  let d = Math.min(box(-0.1, 0.52, 0.07, 0.34, 0.03), box(0.1, 0.52, 0.07, 0.34, 0.03), box(-0.12, 0.17, 0.11, 0.05, 0.02), box(0.12, 0.17, 0.11, 0.05, 0.02), box(0, 0.98, 0.26, 0.17, 0.04), box(0, 1.45, 0.21, 0.3, 0.05), (Math.hypot(x / 0.13, (y - 1.95) / 0.17) - 1) * 0.13);
-  d = Math.min(d, tkSeg(x, y, -0.4, 1.45, 0.4, 1.45) - 0.05, Math.hypot(Math.abs(x) - 0.43, y - 1.45) - 0.075);
-  for (let k = 0; k < 6; k++) { const a = 0.45 + k * 0.45; d = Math.min(d, tkSeg(x, y, 0, 2.08, 0.42 * Math.cos(a), 2.08 + 0.62 * Math.sin(a)) - 0.045); }
-  let r = 0.04 * sstep(0.006, -0.006, d) - 0.008 * sstep(0.012, 0.004, Math.abs(y - 1.16)) * sstep(0.27, 0.25, Math.abs(x));
-  r += 0.03 * sstep(0.006, -0.006, Math.abs(box(0, 1.6, 0.53, 1.53, 0)) - 0.025);
-  for (const gx of [-0.2, 0.2]) { const q = box(gx, 2.95, 0.11, 0.11, 0.02); r += 0.03 * sstep(0.006, -0.006, q) - 0.012 * sstep(0.004, -0.004, q + 0.04); }
-  return r; }
+  const ax = Math.abs(x), box = (cx, cy, hx, hy, r) => { const qx = Math.abs(x - cx) - hx + r, qy = Math.abs(y - cy) - hy + r; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r; };
+  const abox = (cx, cy, hx, hy, r) => { const qx = Math.abs(ax - cx) - hx + r, qy = Math.abs(y - cy) - hy + r; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r; };
+  const fr = v => v - Math.floor(v);
+  let h = 0; const set = (sd, t, b = 0.012) => { h += (t - h) * sstep(b / 2, -b / 2, sd); };
+  set(-box(0, 1.68, 0.53, 1.42, 0.03), 0.035);   // the raised frame and the ground ledge
+  const k = Math.floor((y - 0.3) / 0.155), yc = 0.3 + (k + 0.5) * 0.155;   // the glyph columns (a gap for the serpent bar)
+  if (k >= 0 && k <= 17 && (yc < 1.48 || yc > 1.9)) { const q = abox(0.465, yc, 0.06, 0.068, 0.015), t = (k * 7 + (x > 0 ? 3 : 0)) % 4;
+    set(q, 0.03);
+    if (t === 0) set(Math.abs(abox(0.465, yc, 0.034, 0.04, 0.012)) - 0.006, 0.016);
+    else if (t === 1) set(Math.min(tkEll(ax - 0.445, y - yc - 0.015, 0.014, 0.014), tkEll(ax - 0.485, y - yc - 0.015, 0.014, 0.014), abox(0.465, yc - 0.025, 0.035, 0.007, 0.004)), 0.016);
+    else if (t === 2) set(Math.min(abox(0.465, yc + 0.02, 0.04, 0.008, 0.004), abox(0.465, yc - 0.01, 0.025, 0.018, 0.008)), 0.016);
+    else set(Math.abs(tkEll(ax - 0.465, y - yc, 0.036, 0.04)) - 0.007, 0.016); }
+  for (let f = 0; f < 9; f++) { const a = (f - 4) * 0.15, L = 0.7 - 0.04 * Math.abs(f - 4), p1 = [0.55 * L * Math.sin(a), 2.36 + 0.55 * L * Math.cos(a)], p2 = [p1[0] + 0.45 * L * Math.sin(a * 1.5), p1[1] + 0.45 * L * Math.cos(a * 1.5)];   // the plumes
+    const d = tkLine(x, y, [[0, 2.36], p1, p2]); if (d < 0.06) { set(d - 0.036, 0.035); set(d - 0.005, 0.022); } }
+  for (const [p, q, r] of [[[0.14, 2.32], [0.3, 2.22], [0.36, 2.06]], [[0.14, 2.26], [0.25, 2.13], [0.28, 1.99]]]) { const d = tkLine(ax, y, [p, q, r]); if (d < 0.06) { set(d - 0.03, 0.035); set(d - 0.005, 0.022); } }   // side plumes drooping
+  set(box(0, 2.28, 0.15, 0.09, 0.03), 0.05);   // the headdress band with three jade beads
+  set(Math.min(tkEll(x + 0.09, y - 2.28, 0.026, 0.026), tkEll(x, y - 2.28, 0.03, 0.03), tkEll(x - 0.09, y - 2.28, 0.026, 0.026)), 0.035);
+  set(tkEll(ax, y - 1.79, 0.36, 0.075), 0.045); set(box(0, 1.58, 0.19, 0.2, 0.06), 0.045);   // shoulders, chest, arms
+  set(tkSeg(ax, y, 0.32, 1.78, 0.36, 1.52) - 0.055, 0.045); set(tkSeg(ax, y, 0.36, 1.52, 0.29, 1.66) - 0.05, 0.05);
+  set(Math.max(tkEll(x, y - 1.9, 0.24, 0.1), y - 1.93), 0.065);   // the jade collar with its beads
+  for (let i = 0; i < 9; i++) { const t = -1.2 + 0.3 * i; set(tkEll(x - 0.2 * Math.sin(t), y - 1.9 + 0.085 * Math.cos(t), 0.016, 0.016), 0.05); }
+  set(tkEll(x, y - 2.06, 0.1, 0.125), 0.06);   // the face and ear spools
+  set(tkEll(ax - 0.04, y - 2.09, 0.026, 0.01), 0.045); set(tkSeg(x, y, 0, 2.085, 0, 2.02) - 0.016, 0.072); set(tkEll(x, y - 1.985, 0.035, 0.007), 0.045);
+  set(tkEll(ax - 0.145, y - 2.05, 0.042, 0.042), 0.055); set(tkEll(ax - 0.145, y - 2.05, 0.016, 0.016), 0.035);
+  set(box(0, 1.06, 0.27, 0.33, 0.04), 0.045); set(Math.max(Math.abs(ax - 0.13) - 0.005, box(0, 1.06, 0.26, 0.3, 0.02)), 0.035);   // skirt, apron
+  set(box(0, 1.0, 0.085, 0.39, 0.02), 0.06); set(Math.max((0.5 - Math.abs(fr((y - 0.76) / 0.12) - 0.5)) * 0.12 - 0.006, box(0, 1.0, 0.075, 0.37, 0.01)), 0.05);
+  set(box(0, 1.43, 0.3, 0.035, 0.01), 0.06); set(Math.max(Math.abs(fr(x / 0.1) - 0.5) * 0.1 - 0.035, box(0, 1.43, 0.28, 0.02, 0.005)), 0.05);   // the belt
+  set(abox(0.13, 0.61, 0.06, 0.12, 0.03), 0.045); set(abox(0.13, 0.47, 0.072, 0.03, 0.01), 0.055); set(tkEll(ax - 0.17, y - 0.375, 0.11, 0.045), 0.05);   // legs, anklets, feet
+  set(box(0, 1.7, 0.46, 0.035, 0.03), 0.06); set(Math.max((Math.abs(fr(x * 12 + (y - 1.7) * 8) - 0.5) - 0.1) / 12, box(0, 1.7, 0.44, 0.03, 0.02)), 0.048);   // the serpent bar
+  set(tkEll(ax - 0.5, y - 1.71, 0.07, 0.055), 0.065); set(Math.max(tkEll(ax - 0.55, y - 1.7, 0.04, 0.012), 0.5 - ax), 0.04); set(tkEll(ax - 0.49, y - 1.73, 0.012, 0.012), 0.05);
+  set(tkEll(ax - 0.29, y - 1.69, 0.05, 0.065), 0.075);   // the hands holding it
+  return h; }
 function stelaMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 1.2, H = 3.2, D = 0.5, NX = 120, NY = 320, rows = [];
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 1.2, H = 3.2, D = 0.5, NX = 170, NY = 450, rows = [];
   add(tagMesh(roundBoxGeo(W, H, D - 0.004, 0.02), 'glass'));
   for (let i = 0; i <= NY; i++) { const y = H - 0.02 - (H - 0.04) * i / NY, row = []; for (let j = 0; j <= NX; j++) { const x = -W / 2 + 0.02 + (W - 0.04) * j / NX; row.push([x, y, D / 2 + stelaRel(x, y)]); } rows.push(row); }
   add(mdvSheet(rows, COL.glass));
@@ -32261,11 +32288,33 @@ const MVASE_ZONES = 'Zones colours: blue = the clay vessel, red = the lid and th
 const MVASE_DEF = { kind: 'cylinder', size: 1 };
 const MVASE_PRESETS = [['Maya cylinder vase', {}], ['Tripod vessel with a lid', { kind: 'tripod' }]];
 const MVASE_TABS = [{ id: 'shape', name: 'Vase', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['cylinder', 'Cylinder vase'], ['tripod', 'Tripod vessel with a lid']] }, srow('size', 'Size', 0.5, 2, 0.01)] }];
-const mvaseWords = P => (P.kind === 'tripod' ? `A Teotihuacan tripod vessel about ${Math.round(23 * P.size)} cm tall: a straight-sided clay pot with carved panels on three slab legs, a conical lid with a little bird knob.` : `A Maya cylinder vase about ${Math.round(22 * P.size)} cm tall: a tall straight clay cup with a band of glyphs under the rim and two seated lords in plumed headdresses in relief around it.`);
-function mvaseLord(u, y) { const box = (cx, cy, hx, hy) => Math.max(Math.abs(u - cx) - hx, Math.abs(y - cy) - hy);
-  let d = Math.min(Math.hypot(u, y - 0.14) - 0.016, box(0, 0.097, 0.021, 0.033), box(0, 0.055, 0.036, 0.012), tkSeg(u, y, 0.016, 0.11, 0.042, 0.09) - 0.006);
-  for (const a of [0.5, 1.0, 1.6, 2.2]) d = Math.min(d, tkSeg(u, y, 0, 0.155, 0.032 * Math.cos(a), 0.155 + 0.026 * Math.sin(a)) - 0.004);
-  return 0.0018 * sstep(0.0015, -0.0015, d); }
+const mvaseWords = P => (P.kind === 'tripod' ? `A Teotihuacan tripod vessel about ${Math.round(23 * P.size)} cm tall: a straight-sided clay pot with carved panels on three slab legs, a conical lid with a little bird knob.` : `A Maya cylinder vase about ${Math.round(22 * P.size)} cm tall: a tall straight clay cup with a band of glyphs under the rim and two lords in relief around it, each seated cross-legged on a throne with one hand raised, wearing a bead necklace and a headdress with long plumes sweeping back.`);
+// a seated Maya lord in relief (u = arc length round the cup from his centre, y up). Rebuilt 12-01 after a front-view
+// reference (Flow, organic_refs\org_05; the old one was a stick figure with a fan): laid out off the picture at 0.24 mm
+// a pixel and carved with the set-height painter (a 1.6 mm bevel): a throne with a scroll panel, scroll feet and a
+// curled backrest, crossed legs with a foot hanging, the torso, one arm stretched forward with the hand raised, the
+// other resting on the knee, a bead necklace, a head in profile facing the way he points (nose, lips, eye, ear spool),
+// a headdress with a front ornament and long plumes sweeping back and falling behind him
+function mvaseLord(u, y) {
+  if (Math.abs(u) > 0.075 || y > 0.183 || y < 0.003) return 0;
+  const box = (cx, cy, hx, hy, r) => { const qx = Math.abs(u - cx) - hx + r, qy = Math.abs(y - cy) - hy + r; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r; };
+  let h = 0; const set = (sd, t, b = 0.0016) => { h += (t - h) * sstep(b / 2, -b / 2, sd); };
+  set(box(-0.016, 0.044, 0.036, 0.013, 0.002), 0.0012); set(box(-0.016, 0.06, 0.04, 0.0035, 0.001), 0.0016);   // the throne
+  for (const c of [-0.03, -0.002]) set(Math.abs(tkEll(u - c, y - 0.045, 0.008, 0.006)) - 0.0008, 0.0017);
+  for (const c of [-0.048, 0.016]) { set(box(c, 0.021, 0.0045, 0.0145, 0.002), 0.0014); set(tkEll(u - c - (c < 0 ? -0.004 : 0.004), y - 0.009, 0.0065, 0.0045), 0.0014); }
+  set(tkLine(u, y, [[0.019, 0.062], [0.021, 0.085], [0.017, 0.093], [0.012, 0.089]]) - 0.0022, 0.0015);
+  { const pd = tkLine(u, y, [[-0.01, 0.162], [0.014, 0.172], [0.032, 0.162], [0.042, 0.13], [0.044, 0.105]]), w = 0.0105 - 0.004 * clamp((0.13 - y) / 0.03, 0, 1);   // the plumes: a wide band of strands
+    set(pd - w, 0.0014); set(Math.min(Math.abs(pd - 0.0035), Math.abs(pd - 0.007)) - 0.0005, 0.0008); }
+  set(box(-0.022, 0.076, 0.026, 0.011, 0.006), 0.0017); set(tkSeg(u, y, -0.042, 0.07, -0.046, 0.054) - 0.0035, 0.0016);   // legs
+  set(box(-0.013, 0.1, 0.012, 0.019, 0.006), 0.0016);   // torso, the arm on the knee, the necklace
+  set(tkSeg(u, y, -0.004, 0.108, -0.008, 0.087) - 0.003, 0.0018); set(tkEll(u + 0.016, y - 0.084, 0.006, 0.003), 0.0019);
+  for (let i = 0; i < 7; i++) { const t = -1.3 + i * 0.433; set(tkEll(u + 0.016 - 0.009 * Math.sin(t), y - 0.118 + 0.011 * Math.cos(t), 0.0014, 0.0014), 0.0021); }
+  set(tkEll(u + 0.014, y - 0.134, 0.006, 0.009), 0.0015);   // the head in profile
+  set(tkEll(u + 0.024, y - 0.132, 0.008, 0.0105), 0.0017); set(tkEll(u + 0.0315, y - 0.131, 0.0032, 0.0035), 0.0017); set(tkEll(u + 0.029, y - 0.1225, 0.0035, 0.004), 0.0017);
+  set(tkEll(u + 0.027, y - 0.136, 0.0018, 0.0009), 0.0011); set(tkEll(u + 0.017, y - 0.131, 0.0025, 0.0025), 0.0021);
+  set(box(-0.017, 0.15, 0.011, 0.008, 0.002), 0.0018); set(tkEll(u + 0.031, y - 0.154, 0.005, 0.007), 0.0016);   // headdress
+  set(tkSeg(u, y, -0.02, 0.11, -0.03, 0.094) - 0.003, 0.0019); set(tkSeg(u, y, -0.03, 0.094, -0.042, 0.112) - 0.0026, 0.002); set(tkEll(u + 0.045, y - 0.116, 0.003, 0.004), 0.002);   // the arm pointing
+  return h; }
 function mvaseMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   if (P.kind === 'tripod') { const y0 = 0.045, Hv = 0.125, Ro = (y) => 0.085 + 0.006 * (y - y0) / Hv, n1 = 60;
@@ -32275,8 +32324,8 @@ function mvaseMesh(P) {
     for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3; add(tagMesh(roundBoxGeo(0.045, y0 + 0.004, 0.012, 0.003).rotateY(-(a + Math.PI / 2)).translate(0.068 * Math.cos(a), 0, 0.068 * Math.sin(a)), 'cap')); }
     const yl = y0 + Hv - 0.002; add(tagMesh(fdLathe([[0, yl], [0.088, yl], [0.094, yl + 0.004], [0.07, yl + 0.032], [0.03, yl + 0.047], [0, yl + 0.05]], 64), 'cap'));
     add(tagMesh(new THREE.SphereGeometry(0.016, 18, 12).scale(1, 0.85, 1.15).translate(0, yl + 0.062, 0), 'cap')); add(tagMesh(new THREE.ConeGeometry(0.006, 0.02, 10).rotateX(Math.PI / 2).translate(0, yl + 0.062, 0.026), 'cap')); }
-  else { const Hv = 0.22, Ro = (y) => 0.072 + 0.005 * y / Hv, n1 = 120;
-    add(swRev(n1 + 10, 160, (i, th) => { if (i === 0) return [0, 0]; if (i === 1) return [Ro(0) - 0.004, 0]; if (i === 2) return [Ro(0.004), 0.004];
+  else { const Hv = 0.22, Ro = (y) => 0.072 + 0.005 * y / Hv, n1 = 240;
+    add(swRev(n1 + 10, 400, (i, th) => { if (i === 0) return [0, 0]; if (i === 1) return [Ro(0) - 0.004, 0]; if (i === 2) return [Ro(0.004), 0.004];
       if (i <= n1 + 2) { const y = 0.004 + (Hv - 0.008) * (i - 2) / n1; let a = th - Math.PI / 2; a = ((a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; const r0 = Ro(y);
         let d = mvaseLord(r0 * a, y) + mvaseLord(r0 * (a > 0 ? a - Math.PI : a + Math.PI), y);
         if (y > 0.185 && y < 0.205) { const f = (((th * 16 / (2 * Math.PI)) % 1) + 1) % 1; d += 0.0015 * sstep(0.08, 0.14, Math.min(f, 1 - f)) * sstep(0.001, 0.003, Math.min(y - 0.185, 0.205 - y)); }
