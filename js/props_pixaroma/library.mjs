@@ -22922,7 +22922,7 @@ function priceSignMesh(P) {
     add(gaTube([fmV(px + 0.1, y0 + 0.4, z1), fmV(px + 0.2, y0 + 0.38, z1), fmV(px + 0.21, y0 + 0.22, z1), fmV(px + 0.25, y0 + 0.17, z1), fmV(px + 0.3, y0 + 0.21, z1), fmV(px + 0.3, y0 + 0.36, z1)], () => 0.014, 8, COL.glass, 30));
     add(rwBox(0.05, 0.09, 0.03, px + 0.3, y0 + 0.36, z1, 'glass')); };
   if (posts) { for (const sx of [-1, 1]) { add(fsCyl(0.12, 0.15, 'y', sx * 0.6, 0.075, 0, 'cap', 20)); cnUp(add, sx * 0.6, 0.15, 3.85, 0, 0.06, 'glass'); }
-    add(rwBox(1.14, 1.5, 0.2, 0, 1.6, 0, 'cap')); panels(1.63, 0.105); logo(3.2, 0.1); add(rwBox(1.26, 0.05, 0.08, 0, 3.85, 0, 'glass')); }
+    add(rwBox(1.14, 1.5, 0.2, 0, 1.6, 0, 'cap')); panels(1.63, 0.105); logo(3.1, 0.1); add(rwBox(1.26, 0.05, 0.08, 0, 3.85, 0, 'glass')); }
   else { add(rwBox(1.4, 0.25, 0.45, 0, 0, 0, 'cap')); add(rwBox(1.2, 2.55, 0.3, 0, 0.25, 0, 'glass')); panels(0.36, 0.155); logo(1.86, 0.155); add(rwBox(1.26, 0.07, 0.36, 0, 2.8, 0, 'cap')); }
   return centreGroup(new THREE.Group().add(g));
 }
