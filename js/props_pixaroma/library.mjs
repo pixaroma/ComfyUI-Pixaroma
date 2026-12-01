@@ -26251,7 +26251,9 @@ function stfOne(K, seed, half, leaf) {
     g.add(fdStem(fdV(0, top, 0), 0.008, 0.002, 0.0016, 'foot'));
     // the leaf leaves the stem a little below level and arches out over the shoulder, 3-4 mm clear of the skin (drooped
     // 0.55 rad it ran into the fruit; level and long and narrow it read as a blade)
-    if (leaf) { const lf = fdLeaf(K === 'peach' ? 0.065 : 0.052, K === 'peach' ? 0.028 : 0.022, 'foot'); lf.rotation.set(0, -0.7, -0.15); lf.position.set(0.0012, top + 0.006, 0); g.add(lf); }
+    // (12-01 audit) 6.5 cm long lying along the shoulder toward the camera it read as a flat slab through the ball: now
+    // 5 cm, rising 0.45 rad and pointing away, so it stands up behind the fruit as a leaf outline
+    if (leaf) { const lf = fdLeaf(K === 'peach' ? 0.05 : 0.042, K === 'peach' ? 0.021 : 0.018, 'foot'); lf.rotation.set(0, 2.44, 0.45); lf.position.set(-0.0012, top + 0.005, 0); g.add(lf); }
     return g;
   }
   const body = new THREE.Group(); body.add(tagMesh(fdLathe(pts, 96, 0, Math.PI), 'glass'));
@@ -26273,10 +26275,40 @@ function stoneFruitMesh(P) {
 // it), and two faint creases where the sleeves fold behind. One, or a stack of three a little askew.
 const TSH_ZONES = 'Zones colours: blue = the T-shirt, red = the collar rib.';
 const TSH_DEF = { set: 'one', seed: 2 };
-const TSH_PRESETS = [['Folded T-shirt', {}], ['Stack of T-shirts', { set: 'stack' }]];
+const TSH_PRESETS = [['T-shirt laid flat', { set: 'flat' }], ['Folded T-shirt', {}], ['Stack of T-shirts', { set: 'stack' }]];
 const TSH_TABS = [{ id: 'shape', name: 'T-shirt', rows: [
-  { k: 'set', l: 'How many', type: 'choice', opts: [['one', 'One folded'], ['stack', 'A stack of three']] }, srow('seed', 'Stack (seed)', 1, 20, 1, { int: true })] }];
-const tshWords = P => P.set === 'stack' ? 'A stack of three neatly folded T-shirts, the crew neck collars on top.' : 'A neatly folded T-shirt lying flat, the crew neck collar on top.';
+  { k: 'set', l: 'Shape', type: 'choice', opts: [['flat', 'Laid flat'], ['one', 'One folded'], ['stack', 'A stack of three folded']] }, srow('seed', 'Stack (seed)', 1, 20, 1, { int: true })] }];
+const tshWords = P => P.set === 'flat' ? 'A crew neck T-shirt laid flat with its short sleeves spread out.' : P.set === 'stack' ? 'A stack of three neatly folded T-shirts, the crew neck collars on top.' : 'A neatly folded T-shirt lying flat, the crew neck collar on top.';
+// (12-01 audit: the folded shirt read as a cutting board on its card) a T-shirt LAID FLAT, 52 x 71 cm: the body and two
+// short sleeves angled down and out (smooth union), the shoulders sloping from the neck, the crew neck scooped out of the
+// top edge; 1.4 cm thick with rounded edges (surface nets, built once, cached); the collar rib a flattened half torus
+// round the neckline, its ends closed with flattened balls
+function tshFlat() {
+  const g = new THREE.Group(), t = 0.007, rr = 0.006, ncz = -0.345, nr = 0.09;
+  const box = (x, z, cx, cz, hx, hz, a, r) => { const dx = x - cx, dz = z - cz, c = Math.cos(a), s = Math.sin(a); return mdvB2(dx * c + dz * s, -dx * s + dz * c, hx - r, hz - r) - r; };
+  const smin = (a, b, k) => { const h = clamp(0.5 + 0.5 * (b - a) / k, 0, 1); return b * (1 - h) + a * h - k * h * (1 - h); };
+  const SC = Math.cos(0.5), SS = Math.sin(0.5);
+  const d2 = (x, z, nc) => { const ax = Math.abs(x);
+    let d = smin(box(ax, z, 0, 0.025, 0.25, 0.355, 0, 0.025), box(ax, z, 0.315, -0.198, 0.12, 0.075, 0.5, 0.02), 0.025);
+    d = Math.max(d, (-0.335 + 0.2 * Math.max(ax - 0.09, 0) - z) / Math.hypot(1, 0.2));   // the shoulders slope down from the neck
+    return Math.max(d, nr - Math.hypot(x, z - nc)); };
+  // the cloth: a soft puff away from the edges, two slow diagonal wrinkle waves, a stitched hem 2 cm in from the bottom
+  // and from each sleeve end (all slopes under 0.6: the surface-nets band needs under 1.5)
+  const H = (x, z, d, th) => { const ax = Math.abs(x), u = (ax - 0.315) * SC + (z + 0.198) * SS, v = -(ax - 0.315) * SS + (z + 0.198) * SC;
+    const sl = ax > 0.24 && Math.abs(v) < 0.075 ? 0.12 - u : 1, hem = Math.min(0.38 - z, sl);
+    return th + 0.0025 * sstep(0, 0.1, -d) + 0.0012 * Math.sin(x * 21 + z * 8) + 0.0009 * Math.sin(-x * 9 + z * 26 + 1) - 0.0008 * Math.exp(-(((hem - 0.02) / 0.0016) ** 2)); };
+  const slab = (x, y, z, nc, th) => { const d = d2(x, z, nc), a = d + rr, b = Math.max(-y, y - H(x, z, d, th)) + rr; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - rr; };
+  // the front layer with the deep scoop, and the back layer (half as thick) whose shallow neckline shows through it
+  const f = (x, y, z) => Math.min(slab(x, y, z, ncz, 2 * t), slab(x, y, z, ncz - 0.05, t));
+  g.add(tagMesh(mdvSd('tshflat3', f, [-0.48, -0.008, -0.36], [0.48, 0.03, 0.42], 0.0035), 'glass'));
+  // the collar ribs: the front one on the top layer, the back one on the back layer (hidden under the front except in the scoop)
+  for (const [nc, y] of [[ncz, 2 * t + 0.003], [ncz - 0.05, t + 0.0035]]) {
+    const R = nr + 0.008, a0 = Math.asin(clamp((-0.333 - nc) / R, -1, 1)) + 0.02;
+    g.add(tagMesh(new THREE.TorusGeometry(R, 0.009, 12, 72, Math.PI - 2 * a0).rotateZ(a0).rotateX(Math.PI / 2).scale(1, 0.45, 1).translate(0, y, nc), 'cap'));
+    for (const a of [a0, Math.PI - a0]) g.add(tagMesh(new THREE.SphereGeometry(0.009, 16, 10).scale(1, 0.45, 1).translate(R * Math.cos(a), y, nc + R * Math.sin(a)), 'cap'));
+  }
+  return g;
+}
 const tshOff = (k, P) => k === 'seed' && P.set !== 'stack';
 function tshOne() {
   const W = 0.25, D = 0.32, T = 0.03, r = 0.025, poly = [], N = 200;
@@ -26300,6 +26332,7 @@ function tshirtMesh(P) {
   const g = new THREE.Group();
   if (P.set === 'stack') { const rnd = rng(Math.round(P.seed) * 7 + 5); let y = 0;
     for (let i = 0; i < 3; i++) { const m = tshOne(); m.position.set((rnd() - 0.5) * 0.012, y, (rnd() - 0.5) * 0.012); m.rotation.y = (rnd() - 0.5) * 0.1; g.add(m); y += 0.0285; } }
+  else if (P.set === 'flat') g.add(tshFlat());
   else g.add(tshOne());
   g.rotation.y = 0.2;
   return centreGroup(new THREE.Group().add(g));
