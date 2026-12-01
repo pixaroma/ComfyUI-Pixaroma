@@ -15,12 +15,12 @@ export const PROP_KEY = "pixPropsState";
 // Bump when the picture for the SAME state changes: always for the engine (lights, shadow, camera fit, passes), and for
 // library shape changes made BETWEEN releases (the pack version in the key covers them only at a release; until then a
 // running ComfyUI keeps a cached Run of the same file names and shows the old picture).
-export const ENGINE_VERSION = 43;   // 29 (12-01): the sphinx rebuilt from a traced side view (face, paws, tail); 30: the Chac Mool rebuilt; 31: the Olmec head;
+export const ENGINE_VERSION = 44;   // 29 (12-01): the sphinx rebuilt from a traced side view (face, paws, tail); 30: the Chac Mool rebuilt; 31: the Olmec head;
 // 32: the Maya stela and the Maya cylinder vase reliefs carved after reference pictures; 33: the tiki face polish + the
 // statue's real legs, feet and held belly; 34: the stela + vase reliefs from black-and-white stencils (sculpt_refs);
 // 35: the tiki statue's body from its model sheet (sculpt_x1); 36: the Olmec head from its model sheet (sculpt_04);
 // 37: the sphinx from its model sheet (sculpt_x2); 38: the Chac Mool from its model sheet (sculpt_03); 39 (12-02): the
-// sphinx from the user's ChatGPT sheet, the stela + vase carved from clean shapes, the molcajete in place of the Chac Mool; 40: the sphinx face from the sheet's depth detail, real ears; 41: the sphinx outline matched to the sheet by overlay; 42: the sphinx's forms (thigh, nemes arch, ear) from a depth comparison; 43: the sphinx compared big with the sheet on a grid (lappets, hood hem, legs, thigh, tail, toes)   // 2 (11-27): the scene unit is capped by its real size (small props' depth + shadow)
+// sphinx from the user's ChatGPT sheet, the stela + vase carved from clean shapes, the molcajete in place of the Chac Mool; 40: the sphinx face from the sheet's depth detail, real ears; 41: the sphinx outline matched to the sheet by overlay; 42: the sphinx's forms (thigh, nemes arch, ear) from a depth comparison; 43: the sphinx compared big with the sheet on a grid (lappets, hood hem, legs, thigh, tail, toes); 44: from line art + depth contours (the hood's bevelled front edge, the bell chest, the cheek turning round)   // 2 (11-27): the scene unit is capped by its real size (small props' depth + shadow)
 // 3 (11-28): zones by prop (one colour per prop) for scenes of several props
 // 4 (11-28): library shape fixes (banana, skates, gloves, dice cup, the parts that drew dark inside out)
 // 5 (11-29): the 11-29 shape changes to existing props (the chess knight's smooth outline, the day's fixes)
