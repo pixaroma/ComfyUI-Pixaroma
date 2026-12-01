@@ -32181,41 +32181,70 @@ const OLMC_TABS = [{ id: 'shape', name: 'Head', rows: [srow('size', 'Size', 0.04
 const olmcWords = P => { const h = 2.9 * P.size; return `An Olmec colossal head about ${h < 2 ? `${Math.round(h * 100)} cm` : `${Math.round(h * 10) / 10} m`} tall: a huge boxy stone head with rounded top corners wearing a close-fitting cap with two seams down its front, a wide band and flat ear flaps, heavy-lidded almond eyes, a broad flat nose, full cheeks and thick lips, its back flat, standing on the ground.`; };
 function olmcMesh(P) { const g = new THREE.Group(); g.add(tagMesh(mdvSd('olmec', olmcF, [-1.22, -0.04, -1.17], [1.22, 2.95, 1.2], 0.025), 'glass'));
   g.scale.setScalar(clamp(+P.size || 1, 0.04, 1.3)); return centreGroup(new THREE.Group().add(g)); }
-// ---- STELA: a tall Maya stone slab: a ruler in a plumed headdress holding a ceremonial bar, in relief inside a raised
-// frame, glyph blocks above, glyph columns on the sides; a round stone altar in front
+// ---- STELA: a tall Maya stone slab carved in simple relief inside a raised frame (12-02): numbers at the top, a big
+// god mask, a bead collar, day signs at the bottom; a round stone altar in front
 const STELA_ZONES = 'Zones colours: blue = the stone slab and its relief, green = the round altar.';
 const STELA_DEF = { altar: 'yes', size: 1 };
 const STELA_PRESETS = [['Maya stela with an altar', {}], ['Maya stela', { altar: 'no' }]];
 const STELA_TABS = [{ id: 'shape', name: 'Stela', rows: [{ k: 'altar', l: 'Altar', type: 'choice', opts: [['yes', 'A round altar in front'], ['no', 'None']] }, srow('size', 'Size', 0.05, 1.3, 0.01)] }];
-const stelaWords = P => { const h = 3.2 * P.size; return `A Maya stela, a tall carved stone slab about ${h < 2 ? `${Math.round(h * 100)} cm` : `${Math.round(h * 10) / 10} m`} tall: a ruler standing face forward carved in relief on the front inside a raised frame, in a great plumed headdress, ear spools and a bead collar, holding a ceremonial serpent bar across the chest with both hands, a belt and a long apron, with a band of glyph blocks above him and one below, more glyphs on its sides${P.altar === 'yes' ? ', a round stone altar in front' : ''}.`; };
-// RELIEF STENCILS (12-01, the user: "use ChatGPT and Nano Banana to create some easy to sculpt forms"): black-and-white
-// relief designs made for these props in Google Flow (output\claude_output\props_node_2026_11\sculpt_refs, sculpt_07 /
-// sculpt_08), resized and packed 1 bit a pixel by stencil_bits.py (rows bottom -> top, white = raised). The hand-placed
-// boxes and ellipses before them read as stick figures twice.
-const ST_STELA_TOP = { w: 177, h: 90, b: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAABNg+H8Pgf4Pw+H4NuH4/h8H/h/H4fgA23H8/5/H/x/n8/x24/n/P8/+P+/j/AHP8/z/n+eAOOYznvbn+cd/wAA57ne8AeADjMOc7n46ZLcu9ucZk3HP/nJsNg4B/gPk3Zrs/z9mt37259m7bu//d2227gH/8/bdm+3AH2ADfvbn6TtvwAA/bbb+A//x9AAb/Z4MB+A99uPAAA/P/z9ttvwD//DAfgPdvwD//wH24AP/w4//HgAAfAP4AA//+B2/h///wPbgP//4AAAAf/wQA/nwf//+Hb+P+A/w9uD///4H/gf//8AD+/D/AD8Nv5+D4fh24fgAPx//D///8AP8AfBPh42/nj/+eAbj5//Pn/8ff/v4A//x7t/zzb+8v/48BuPf//Of/z8f+PwD/5PfX/nNv72//rz257//89+PP////AP+Y58f5eW/vH/+HPbnvwft3+8z///8A/3zv5/c4K+5+98f9uc5/93/5wH//4AD/dO//57/N7n739/25z5z3OBvPv//vgP9M7//nv+3ufvP3/bnP4fc728/f/++A/2zv//e/7Y9///f9uc//87vLz7n474D3TO+H+7/tx3//9/297//5v+vPpvoPAPc84H3/v+1nI/8Pfb3g4/4/6gee++8A98D3xn+77Qeb/099vOY8/3/ux/53/gD3/HP5f3ntg8P/H3289/5/d+/B/4/8APv8eP2+e+1h8AA+fbx5/7zz78R///AA+/w+Mrjx72D/7/w9vHwfgfHvDwAEBwD8jB/AB+Dvgn//+D28P8AP4+/PeABPAHwwB///wg/nh//iDbxP///B3s99+eeAHpxx//8Tb+ewAA8BvOP//wAeDn7794APZHgHwHdv7z6L7528+A+Adx7OfnnHgG94deAFf2/vfqv3vb3/gAf/Xs5hvLeAb/719/6/b+9+q/e9vf/vf/9eDm/+d4BP/vX1vr93z36r9/29//9//1/Pbv/3gE/+9uS9u3gPfKn3/b3/73//b89kH/eAb/53DYM7P+e8rfe9vP9Pn/9gDzmv54Bn/nv8/3uf552t5728/xnP/3wHjb/PgHD8eP/8+8AHwSYPvbz8QpPzv8fgAB8APgA+AAHx/8P8AH89vH/nP/PAA/wA/wA9/B/8/+D/4f///h28P///4fgB///+AA34B///wH/Af//8DbgP///A/4B///gAAOAA//wAD4AP/+AAAAH//AA/AAf/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwweD4Ph/AfA+DwBMHwfg8D/A+DwfAA7nj+f5/P/D+H8fx24/j/H8f+H+fj+AHu+c5zvf/+f8/z/vbn/f+/7/8/5/f8Ae7512G4//5xznuO9ucdw7jv/zjn9xwD7vn3bbv//nbNuy/2583bsu8PPmX2/APu+fAAE//+fs2bf/bn7d23/vc/dPb8A+74YD8B3/5+yZt/9ufsADf+9x9ABvwD7ugP//wf/j4AAH/248AAA973DAAAeAPuwD///x/+AD/8GfYwD//gHvcB//8AAe7YfAAfn+4D///A5kB///we8Af//8AB7rjx7eff9gf//+D24P8A/x/+D///8ADOueft+d/4D+AH8Cbh8H4fH/8fwAfwAA65z+393/4fBsD4BuPvPv+f/x8e+PgA7vnf7fz//j523nxm4/+9/8AAPv7+fAHu2cHz5P/+PfbfvPbn/9n/w/w9/P+8A+7Z3fvu//459t+d9uf/2//v/z3z/7wD7gHG/8j/znjy3h/25//Z////OfMfnAPuAZL/3v+2e3ve3/YH/73///87/8/cA+75mv/e/7Z7ub2f9uc/vP///3n/394D7vnG/8j/tnm+fY/29w5+f///eHw/3gPuAd3/7v++d7/97/YHYf+G//97GP/eA+4Bwf/w/753v/3v9ge7/87//3vm/94D7tnfwP7/3nO//e/297P/7f//e/9/ngPu2d++fu/gc7/9r/bzs//p7/97/z8OAe653zt87/pxv36O9vPb/+3n/nv/jm4A7rnvbb3v/nM8Pu7288P/48AAe//g7gAOuOdeucf+envfbibx4f/nz/57gf/uAA64+E6Hw/9488+OBvD4fw+P/3p+f+4A7rh+AB+P/3v37+528H+A/x//efef7gHu2D///w+De/Z/zvaBP//+Hgc5gN/OAe7YD//8Hzl79/fO9mPH//He9zl+b84D7sDwHgOffDn3z9/2Y7AAAf73OX833gPu4PqAF95+PfPf3/Z3v8D87vM8/7feA+75+vrX/348+t+f9ve/d/7u9zx/t54D7vnG0tj/Bx463z329702/O9nHj/3PAHu+d3ezu/nH4BAfPbzn/b9748fgAB8Ae75w8Dg7/cP8Af49vPD58PH/w/4B/gA7vj////n9wf///B28fgAD8f/B///+ABu+P9//8PmAf//4Dbg////g/4D///gAAQwPj8fgOIAP/8ABuAf//wA/AB//4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' }, ST_STELA_FIG = { w: 167, h: 244, b: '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' },
-  ST_STELA_BOT = { w: 177, h: 91, b: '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' }, ST_VASE_LORD = { w: 131, h: 140, b: 'AP//gAAAAAAAAAB//8AAAAAA//+AAAAAAAAAAP//wAAAAAD//8AAAAAAAAAA///AAAAAAAAHwAAAAAAAAAD4AAAAAAAAfHPAAAfP4AAAAPOcgAAAAAD++8AAB//vgAAA973AAAAAAP/5wAAD/8+AAADnucAAAAAAA+HAAAP/z4AAAOc/wAAAAAD5wcAAA//PAAAA4H/AAAAAAPz5wAAD/98AAADnw8AAAAAA7sHAAAH/3wAAAOeZwAAAAAD++cAAAAAAAAAA57zAAAAAAH75gAAB/94AAABnvIAAAAAAAAAAAAHwBgAAAAAAAAAAAAD//////A/Y///////AAAAAAP/////9/97//////8AAAAAA//////z/3v/f////wAAAAAAAAAAAAP/eAAAAAAAAAAAAB2b5Pxn8/978Wf839zgAAAAPb/u+bH7/3PH2/zf3uAAAAA9m2z2/Bv/cB/x/sPA4AAAAD3TTOP/w/ED/93+z/jgAAAAPeAc7v/ABB//8P7f/OAAAAA9//3D/4f0///m/twe4AAAADz/+dn/L8X///b82d7gAAAAPgAD3+AAdP///gAByOAAAAAf///MD7OG///wAAAD4AAAAB///8H/tnb//+cP///gAAAAH///D//F8v/wH+OP/+AAAAAAAAB//9aLX8f/+CAAAAAAAAAAA///03MGP///UAAAAAAAAAAP///DzQA///94AAAAAAAAAD///+x4cT///6iAAAAAAAAAf///7eM4f//+voAAAAAAAAD////hzwJ///w/gAAAAAAAAf////Y/QD///T+AAAAAAAAB////4P9Nj//5P4AAAAAAAAH///+Y/0/n//s/gAAAAAAAAf///j7/b/n/+3+AAAAAAAAB///4/v/v/j/7fwAAAAAAAAH//8P4f+A/h/v/AAAAAAAAAf/gH8N/7wf4O/4AAAAAAAAA////Hnvh+f/5/AAAAAAAAAB///5xe+c+f/38AIAAAAAAAD///P+/8f8//PgBgAAAAAAAB//x/7XzP4AAeAMAAAAAAAAAAAPPmPv/wAGABgAAAAAAAAAAAT4MeP2AAHgOAAAAAAAAAAAAceADHgACABwAgAAAAAAAAADn///PAAX4OAMAAAAAAAAwAd////MABfg4BgAAAAAAAHwAn///+wAL+HAcAAAAAAAA/gCf///7AAK4cDgAAAAAAAH/AB////sAEKjweAAAAAAAA/8AP///+AAUAODwAAAAAAAH/4A////4AAWo4OAAAAAAAAf/wD////gAGCHh4AAAAAAAD//gP///+AAfweHADwAAAAAP/+B////4AB/hw8A8AAAAAB//8H////gAP+HDgPgAAAAAH/fwAH///AA/48eB4AAAAAA/9/g//+AcAD/jx4PAAAAAAI/n+G///8QAP+PPB4AAAAAAs+/87///8AB/w88HgAAAAAAMz/3/4H+4AP/Dzw8AAAAAAYEP/f/vP/wB/8PPHgAAAAABaQ/9/g+//Af/g94eAAAAAAFQx/v8H4f8D/+D3jwAAAAAAdQH+/vfg/4f/wPePAAAAAAA7QP3+885/j/+A948AfgAAAA6A//7xn3+f/4D3ngH4AAAA5QB/+HQff7//APeeB+AAAAAZAH/zD84/3/4A954PgAAAAOwAP/ef4J///AD3vh8AAAAH9AA/97/5z//4APe8PgAAAD/wAD/zP/vv//AA97w8AAAAf/AAH+R/+c//4AD3PHgAAAD/cAAf7n/8D//AAPM8+AAAAMDwAA/uf/5v/4AA8zzwAAABv+AAB+bf/vf/AHBzPfAAAAe7wAAD4L/+9/4D/zu94B/gDoOAAADuf/7v/gf/w73gfwAuhwAAAA5//w/8D5/jvcH4AOuOAAAAAP/+5/gMA/u9w+AAGwwAAAB88f738BgA/b3DwAATCAAAAP82/mfAEAB+PceAABAAAAAAf87+DgAQAD89jwAAAAAAAAH/5PzgAAAAXzmfAAAAAAAAAf/k/OAAAABvuZ4AAAAAAAAAf+R6QAAAAGfZvAAAAAAAAAP/1bMAAAAA98m8AAAAAAAAA/+VsAAAAADz67wAAAAAAAAA/7CAA4AAAPPrOAAAAAAAAA//sYAHwAAA8+M4AAAAAAAAD/+fsAeAAADx83gAAAAAAAAP/98wAwAAAPWzcAAAAAAAAA//4DgCwAAB5bNwAAAAAAAAB//xWALAAAHts3AAAAAAAAAH/8fYAsAAAe2zcAAAAAAAAAOX2lwCwAAD7bJwAAAAAAAAAZHJmcKAAAPdsuAAAAAAAAABv+wz4rAAB9my4AAAAAAAAAD/7+Q1sAAPmbbgAAAAAAAAAP/fCbVwAB+7tuAAAAAAAAAA/75HI3AAPzu14AAAAAAAAAB/vWTE8AB+c3XAAAAAAAAAAB+ZoANgAP73YcAAAAAAAAAAD8DHHsAB/eZjwAAAAAAAAAAHiDOBgAf5zuOAAAAAAAAAAAI5G5gAPvPdx4AAAAAAAAAADeWNj//577nPAAAAAAAAAAAPhqOAHweee48AAAAAAAAAAAAhv4Pw/jz3ngAAAAAAAAAAAQMfTH/w8c8+AAAAAAAAAAKA3MRjgAeHnjwAAAAAAAAAAsAv+aD4AB48OAAAAAAAAAADfd/7vh//+Pl4AAAAAAAAAAGD0MN/Y//D83AAAAAAAAAAAf9HPc88AD/O4AAAAAAAAAAA/6psJ4///w7AAAAAAAAAAAAf72y7of/4XQAAAAAAAAAAAD+A4F28AAO4AAAAAAAAAAAAHj/JPR/gZ3gAfwAAAAAAAAAAP5ScR/+O8Af/4AAAAAAAAAA4Uszw/D3gP//4AAAAAAAAAAGr4P4B88D/4AAAAAAAAAAABq3vP//Pg/4AAAAAAAAAAAAC1ufP/z8P8AAAAAAAAAAAAAPeY/AA/D/AAAAAAAAAAAAAA24Z///w/AAAAAAAAAAAAAADbz5//8Ph/gAAAAAAAAAAAANmXw/+D4//wAAAAAAAAAABh2Dv4AB+f//wAAAAAAAAAAD+YPP+D/n/h/gAAAAAAAAAAHxgfP//x/AAfAAAAAAAAAAAAMA+H/4/gAAeAAAAAAAAAAAAAB/AAfwAAAYAAAAAAAAAAAAAB///4AAAAwAAAAAAAAAAAAAB//8AAAAAAAAAAAAAAAAAAAA/+AAAAAAAAA==' };
-function stBits(s) { if (s.a) return s; const raw = atob(s.b), rb = Math.ceil(s.w / 8), a = new Uint8Array(s.w * s.h);
-  for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) a[y * s.w + x] = (raw.charCodeAt(y * rb + (x >> 3)) >> (7 - (x & 7))) & 1;
-  s.a = a; return s; }
-// the stencil's value 0..1 at (u, v), both 0..1 across the picture (v up), bilinear: a soft one-pixel chisel bevel
-function stSample(s, u, v) { if (u < 0 || u > 1 || v < 0 || v > 1) return 0; stBits(s);
-  const fx = u * s.w - 0.5, fy = v * s.h - 0.5, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0, at = (x, y) => (x < 0 || y < 0 || x >= s.w || y >= s.h ? 0 : s.a[y * s.w + x]);
-  return (at(x0, y0) * (1 - tx) + at(x0 + 1, y0) * tx) * (1 - ty) + (at(x0, y0 + 1) * (1 - tx) + at(x0 + 1, y0 + 1) * tx) * ty; }
-// The stela's front (rebuilt again 12-01 from the stencil): a raised frame and ground ledge; inside it, from the
-// bottom, a band of glyph blocks (two rows of four), the ruler at the stencil's own proportions (1 m wide), and a
-// second band of glyph blocks on top; white parts of the stencil raised 4 cm
+const stelaWords = P => { const h = 3.2 * P.size; return `A Maya stela, a tall carved stone slab about ${h < 2 ? `${Math.round(h * 100)} cm` : `${Math.round(h * 10) / 10} m`} tall, carved in shallow relief on the front inside a raised frame: three square glyph blocks with bar-and-dot numbers at the top, a big god mask in the middle like the rain god's, with a headband of three round jade discs, round goggle eyes, a broad nose, a wide open mouth with two fangs and round ear spools, a collar of five round beads under it, and three glyph blocks with simple day signs at the bottom${P.altar === 'yes' ? ', a round stone altar in front' : ''}.`; };
+// CARVED DESIGNS (12-02, the user: "some are too pixelated, I prefer a simple design ... not so complex"): the stela and
+// the Maya vase are carved from a few clean shapes drawn here (2D distances, negative inside), never from pictures, so
+// the edges stay crisp at any size. The 12-01 stencils (AI pictures packed 1 bit a pixel) were too busy and
+// stair-stepped close up.
+const c2Box = (x, y, cx, cy, hx, hy, r) => { const qx = Math.abs(x - cx) - hx + r, qy = Math.abs(y - cy) - hy + r; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r; };
+const c2Circ = (x, y, cx, cy, r) => Math.hypot(x - cx, y - cy) - r;
+const c2Ring = (x, y, cx, cy, r, w) => Math.abs(Math.hypot(x - cx, y - cy) - r) - w;
+const c2Frame = (x, y, cx, cy, hx, hy, r, w) => Math.abs(c2Box(x, y, cx, cy, hx - w, hy - w, Math.max(r - w, 1e-4))) - w;   // a rounded outline 2w wide, its outer edge at hx, hy
+// a Maya day sign drawn inside a cartouche of half-height s (centre cx, cy): 0 Lamat (a cross with four dots; Ahau's
+// face read as a surprised emoji), 1 Kin (the sun: a four-petal flower), 2 Ik (the wind: a T)
+function c2DaySign(x, y, cx, cy, s, k) {
+  const u = (x - cx) / s, v = (y - cy) / s;
+  let d;
+  if (k === 0) { d = Math.min(c2Box(u, v, 0, 0, 0.46, 0.1, 0.08), c2Box(u, v, 0, 0, 0.1, 0.46, 0.08)); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) d = Math.min(d, c2Circ(u, v, a * 0.3, b * 0.3, 0.1)); }
+  else if (k === 1) d = Math.max(Math.min(c2Circ(u, v, 0.3, 0, 0.21), c2Circ(u, v, -0.3, 0, 0.21), c2Circ(u, v, 0, 0.3, 0.21), c2Circ(u, v, 0, -0.3, 0.21), c2Circ(u, v, 0, 0, 0.2)), -c2Circ(u, v, 0, 0, 0.09));
+  else d = Math.min(c2Box(u, v, 0, 0.3, 0.42, 0.12, 0.06), c2Box(u, v, 0, -0.08, 0.12, 0.36, 0.06));
+  return d * s; }
+// a Maya bar-and-dot number (the dots above the bars) centred at cx, cy; bw = half the length of a bar
+function c2Number(x, y, cx, cy, dots, bars, bw) {
+  const dr = bw * 0.28, bh = bw * 0.22, gap = bw * 0.22, dz = dots ? 2 * dr + gap : 0, top = cy + (dz + bars * 2 * bh + (bars - 1) * gap) / 2;
+  let d = 9;
+  for (let i = 0; i < dots; i++) d = Math.min(d, c2Circ(x, y, cx + (i - (dots - 1) / 2) * dr * 2.7, top - dr, dr));
+  for (let j = 0; j < bars; j++) d = Math.min(d, c2Box(x, y, cx, top - dz - bh - j * (2 * bh + gap), bw, bh, bh * 0.8));
+  return d; }
+const c2Lift = (h, level, d, e) => h + (level - h) * sstep(e, -e, d);   // carve a shape (d < 0 inside) to a height, with a chisel bevel 2e wide
+// The stela's front (12-02, simple, from clean shapes): a raised frame; inside it three cartouches with bar-and-dot
+// numbers at the top, a big god mask like the rain god's (a headband with three jade discs, round goggle eyes, a broad
+// nose, a wide sunk mouth with two fangs, round ear spools), a collar of five beads, and three cartouches with day signs
+// (wind, cross, sun) at the bottom. Everything carved 3 cm deep, the discs and the nose a little higher.
 function stelaRel(x, y) {
-  const box = (cx, cy, hx, hy, r) => { const qx = Math.abs(x - cx) - hx + r, qy = Math.abs(y - cy) - hy + r; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r; };
-  let h = 0.035 * sstep(0.006, -0.006, -box(0, 1.68, 0.53, 1.42, 0.03));
-  const band = (s, yb, ww) => { const hh = ww * s.h / s.w; return stSample(s, (x + ww / 2) / ww, (y - yb) / hh); };
-  const v = y < 0.9 ? band(ST_STELA_BOT, 0.32, 1.062) : y < 2.43 ? band(ST_STELA_FIG, 0.93, 1.002) : band(ST_STELA_TOP, 2.47, 1.062);
-  return h + (0.04 - h) * sstep(0.25, 0.75, v); }
+  let h = 0.035 * sstep(0.006, -0.006, -c2Box(x, y, 0, 1.68, 0.53, 1.42, 0.03));
+  if (Math.abs(x) > 0.535 || y < 0.25 || y > 3.11) return h;
+  const e = 0.005, L = 0.03;
+  for (let k = -1; k <= 1; k++) { const cx = k * 0.345;
+    h = c2Lift(h, L, c2Frame(x, y, cx, 2.82, 0.155, 0.2, 0.05, 0.011), e);
+    h = c2Lift(h, L, c2Number(x, y, cx, 2.82, [2, 3, 1][k + 1], [1, 2, 3][k + 1], 0.095), e);
+    h = c2Lift(h, L, c2Frame(x, y, cx, 0.54, 0.155, 0.2, 0.05, 0.011), e);
+    h = c2Lift(h, L, c2DaySign(x, y, cx, 0.54, 0.2, [2, 0, 1][k + 1]), e); }
+  h = c2Lift(h, L, c2Box(x, y, 0, 2.44, 0.45, 0.08, 0.035), e);   // the headband
+  for (let k = -1; k <= 1; k++) { h = c2Lift(h, 0.046, c2Circ(x, y, k * 0.27, 2.44, 0.055), e); h = c2Lift(h, L, c2Circ(x, y, k * 0.27, 2.44, 0.018), e); }   // its jade discs
+  h = c2Lift(h, 0.022, c2Box(x, y, 0, 1.72, 0.34, 0.64, 0.17), e);   // the face
+  for (const s of [-1, 1]) {
+    h = c2Lift(h, L, c2Ring(x, y, s * 0.43, 1.86, 0.06, 0.022), e);   // an ear spool
+    h = c2Lift(h, 0.006, c2Circ(x, y, s * 0.165, 2.06, 0.085), e);   // a round goggle eye, sunk
+    h = c2Lift(h, 0.034, c2Ring(x, y, s * 0.165, 2.06, 0.085, 0.016), e);   // its raised rim
+    h = c2Lift(h, 0.034, c2Circ(x, y, s * 0.165, 2.06, 0.032), e); }   // the round pupil
+  h = c2Lift(h, 0.042, Math.min(c2Box(x, y, 0, 1.88, 0.038, 0.15, 0.03), c2Box(x, y, 0, 1.72, 0.1, 0.05, 0.05)), e);   // a broad nose
+  for (const s of [-1, 1]) h = c2Lift(h, 0.028, c2Circ(x, y, s * 0.05, 1.705, 0.017), e);   // its nostrils
+  h = c2Lift(h, 0.006, c2Box(x, y, 0, 1.46, 0.21, 0.08, 0.05), e);   // the mouth, sunk
+  for (const s of [-1, 1]) h = c2Lift(h, 0.022, c2Box(x, y, s * 0.11, 1.47, 0.03, 0.065, 0.03), e);   // two fangs
+  for (let k = -2; k <= 2; k++) h = c2Lift(h, L, c2Circ(x, y, k * 0.15, 0.93, 0.055), e);   // the bead collar
+  return h; }
 function stelaMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 1.2, H = 3.2, D = 0.5, NX = 200, NY = 520, rows = [];
   add(tagMesh(roundBoxGeo(W, H, D - 0.004, 0.02), 'glass'));
   for (let i = 0; i <= NY; i++) { const y = H - 0.02 - (H - 0.04) * i / NY, row = []; for (let j = 0; j <= NX; j++) { const x = -W / 2 + 0.02 + (W - 0.04) * j / NX; row.push([x, y, D / 2 + stelaRel(x, y)]); } rows.push(row); }
   add(mdvSheet(rows, COL.glass));
-  for (const s of [-1, 1]) for (let y = 0.3; y < 3.0; y += 0.22) for (const z of [-0.11, 0.11]) add(tagMesh(roundBoxGeo(0.024, 0.17, 0.17, 0.006).translate(s * (W / 2 + 0.009), y, z), 'glass'));
   if (P.altar === 'yes') add(tagMesh(fdLathe([[0, 0], [0.45, 0], [0.46, 0.03], [0.46, 0.42], [0.44, 0.45], [0, 0.45]], 48).translate(0, 0, 1.0), 'foot'));
   g.scale.setScalar(clamp(+P.size || 1, 0.05, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- JADE MASK: a Maya jade mosaic funerary mask (about 24 cm): a face of small fitted jade tiles, white shell eyes
@@ -32289,19 +32318,20 @@ function bringMesh(P) {
   for (const s of [-1, 1]) add(tagMesh(new THREE.TorusGeometry(0.43, 0.035, 8, 64).rotateY(Math.PI / 2).translate(s * 0.1, 5.6, 2.08), 'cap'));
   if (P.ball === 'yes') add(tagMesh(new THREE.SphereGeometry(0.11, 32, 20).translate(0.8, 0.11, 3.2), 'label'));
   g.scale.setScalar(clamp(+P.size || 1, 0.03, 1.3)); return centreGroup(new THREE.Group().add(g)); }
-// ---- MAYA VASE: a painted Maya cylinder vase (a glyph band under the rim, two seated lords in relief), or a
+// ---- MAYA VASE: a Maya cylinder vase (a glyph band under the rim, six carved cartouches round its middle), or a
 // Teotihuacan tripod vessel with slab legs and a lid with a bird knob
 const MVASE_ZONES = 'Zones colours: blue = the clay vessel, red = the lid and the legs.';
 const MVASE_DEF = { kind: 'cylinder', size: 1 };
 const MVASE_PRESETS = [['Maya cylinder vase', {}], ['Tripod vessel with a lid', { kind: 'tripod' }]];
 const MVASE_TABS = [{ id: 'shape', name: 'Vase', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['cylinder', 'Cylinder vase'], ['tripod', 'Tripod vessel with a lid']] }, srow('size', 'Size', 0.5, 2, 0.01)] }];
-const mvaseWords = P => (P.kind === 'tripod' ? `A Teotihuacan tripod vessel about ${Math.round(23 * P.size)} cm tall: a straight-sided clay pot with carved panels on three slab legs, a conical lid with a little bird knob.` : `A Maya cylinder vase about ${Math.round(22 * P.size)} cm tall: a tall straight clay cup with a band of glyphs under the rim and two lords in relief around it, each seated cross-legged on a throne with one hand raised, wearing a bead necklace and a headdress with long plumes sweeping back.`);
-// a seated Maya lord in relief (u = arc length round the cup from his centre, y up), 1.8 mm high. Rebuilt again 12-01
-// from the stencil ST_VASE_LORD (a lord seated cross-legged on a throne, one hand raised, a bead necklace, long plumes
-// sweeping back), 13 cm wide on the cup between its foot band and the glyph band
-function mvaseLord(u, y) {
-  if (Math.abs(u) > 0.066 || y < 0.031 || y > 0.173) return 0;
-  return 0.0018 * sstep(0.25, 0.75, stSample(ST_VASE_LORD, (u + 0.0655) / 0.131, (y - 0.032) / 0.14)); }
+const mvaseWords = P => (P.kind === 'tripod' ? `A Teotihuacan tripod vessel about ${Math.round(23 * P.size)} cm tall: a straight-sided clay pot with carved panels on three slab legs, a conical lid with a little bird knob.` : `A Maya cylinder vase about ${Math.round(22 * P.size)} cm tall: a tall straight clay cup with a band of small glyph blocks under the rim and a band of six carved square cartouches round its middle, each with a simple day sign: a cross with four dots, a four-petal sun or a T-shaped wind sign.`);
+// the band of six carved cartouches round the Maya vase (12-02, simple, from clean shapes): u = arc length round the cup
+// from its front, y up; each a rounded frame with a day sign in turn (cross, sun, wind), 1.5 mm high
+function mvaseBand(u, y, r0) {
+  if (y < 0.055 || y > 0.155) return 0;
+  const step = 2 * Math.PI * r0 / 6, k = Math.round(u / step), cu = k * step, e = 0.0007;
+  const h = c2Lift(0, 0.0015, c2Frame(u, y, cu, 0.105, 0.031, 0.045, 0.01, 0.0022), e);
+  return c2Lift(h, 0.0015, c2DaySign(u, y, cu, 0.105, 0.04, ((k % 3) + 3) % 3), e); }
 function mvaseMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   if (P.kind === 'tripod') { const y0 = 0.045, Hv = 0.125, Ro = (y) => 0.085 + 0.006 * (y - y0) / Hv, n1 = 60;
@@ -32312,9 +32342,9 @@ function mvaseMesh(P) {
     const yl = y0 + Hv - 0.002; add(tagMesh(fdLathe([[0, yl], [0.088, yl], [0.094, yl + 0.004], [0.07, yl + 0.032], [0.03, yl + 0.047], [0, yl + 0.05]], 64), 'cap'));
     add(tagMesh(new THREE.SphereGeometry(0.016, 18, 12).scale(1, 0.85, 1.15).translate(0, yl + 0.062, 0), 'cap')); add(tagMesh(new THREE.ConeGeometry(0.006, 0.02, 10).rotateX(Math.PI / 2).translate(0, yl + 0.062, 0.026), 'cap')); }
   else { const Hv = 0.22, Ro = (y) => 0.072 + 0.005 * y / Hv, n1 = 240;
-    add(swRev(n1 + 10, 400, (i, th) => { if (i === 0) return [0, 0]; if (i === 1) return [Ro(0) - 0.004, 0]; if (i === 2) return [Ro(0.004), 0.004];
+    add(swRev(n1 + 10, 560, (i, th) => { if (i === 0) return [0, 0]; if (i === 1) return [Ro(0) - 0.004, 0]; if (i === 2) return [Ro(0.004), 0.004];
       if (i <= n1 + 2) { const y = 0.004 + (Hv - 0.008) * (i - 2) / n1; let a = th - Math.PI / 2; a = ((a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; const r0 = Ro(y);
-        let d = mvaseLord(r0 * a, y) + mvaseLord(r0 * (a > 0 ? a - Math.PI : a + Math.PI), y);
+        let d = mvaseBand(r0 * a, y, r0);
         if (y > 0.185 && y < 0.205) { const f = (((th * 16 / (2 * Math.PI)) % 1) + 1) % 1; d += 0.0015 * sstep(0.08, 0.14, Math.min(f, 1 - f)) * sstep(0.001, 0.003, Math.min(y - 0.185, 0.205 - y)); }
         for (const yg of [0.02, 0.18, 0.21]) d -= 0.0008 * Math.exp(-(((y - yg) / 0.0012) ** 2));
         return [r0 + d, y]; }
@@ -32385,50 +32415,42 @@ function codxMesh(P) {
         for (const [x, y] of [[-0.03, 0.03], [0.025, 0.1], [-0.02, 0.165]]) pg.add(tagMesh(roundBoxGeo(0.02, 0.02, 0.0012, 0.0005).translate(x, y, zf), 'cap')); }
       pg.rotation.y = -ph; pg.position.copy(p.clone().addScaledVector(dir, W / 2)); add(pg); p = p.addScaledVector(dir, W); } }
   g.scale.setScalar(clamp(+P.size || 1, 0.6, 2)); return centreGroup(new THREE.Group().add(g)); }
-// ---- CHAC MOOL: a reclining Maya-Toltec stone figure on its base (about 1.5 m): propped on its elbows, knees up, the
-// head turned to look sideways, an offering plate held on the belly; a shape field. Rebuilt 12-01 after a side-view
-// reference of the Chichen Itza figure (Flow, organic_refs\org_03, traced chac_side.json): the old one was a stick
-// figure of thin tubes with a box head. Now solid stone masses in the reference's proportions: thick thighs and shins
-// with sandalled feet, a reclining torso, the arms resting on the elbows with the hands at the plate, a broad head
-// with a headband, ear spools and a face looking out to the side (+z).
-// Round 2 (12-01, the user: "use ChatGPT and Nano Banana to create some easy to sculpt forms"): laid out off a model
-// sheet made for it (Flow, sculpt_refs\sculpt_03, side + feet-first views measured on a grid in 1/1000 of its 1.2 m
-// height, sil_grid.py): a thick base; an upright head turned to look out to the side (+z) with a headband, flat ear
-// flaps and a face; neck, broad shoulders, the torso reclining to the hips; the arms down to the elbows and up to the
-// hands holding an oval plate above the belly; thick thighs up to the knees, shins down to flat feet
-function chacF(x, y, z) {
-  const az = Math.abs(z);
-  const f = mdvRBox(x, y, z, 0, 0.069, 0, 0.696, 0.069, 0.318, 0.03);   // the base
-  let b = sdCap(x, y, z / 1.3, [-0.52, 0.7, 0], [-0.2, 0.3, 0], 0.17);   // the torso
-  b = sdMin(b, sdEll(x, y, z, -0.56, 0.74, 0, 0.1, 0.09, 0.28), 0.06);   // the shoulders
-  b = sdMin(b, sdEll(x, y, z, -0.168, 0.24, 0, 0.2, 0.13, 0.25), 0.06);   // the hips
-  b = sdMin(b, sdCap(x, y, z, [-0.56, 0.78, 0], [-0.58, 0.9, -0.02], 0.07), 0.04);   // the neck
-  for (const s of [-1, 1]) {
-    b = sdMin(b, sdMin(sdCap(x, y, z, [-0.072, 0.33, s * 0.135], [0.3, 0.57, s * 0.135], 0.115), sdCap(x, y, z, [0.3, 0.57, s * 0.135], [0.516, 0.21, s * 0.135], 0.085), 0.04), 0.05);   // thigh, shin
-    b = sdMin(b, mdvRBox(x, y, z, 0.564, 0.174, s * 0.135, 0.1, 0.04, 0.06, 0.025), 0.03);   // the foot
-    b = sdMin(b, sdMin(sdCap(x, y, z, [-0.56, 0.72, s * 0.27], [-0.534, 0.36, s * 0.29], 0.06), sdCap(x, y, z, [-0.534, 0.36, s * 0.29], [-0.288, 0.6, s * 0.24], 0.05), 0.03), 0.04);   // the arm
-    b = sdMin(b, sdEll(x, y, z, -0.28, 0.625, s * 0.235, 0.06, 0.03, 0.04), 0.02); }   // the hand under the plate
-  let pl = sdMax((Math.hypot((x + 0.306) / 0.126, z / 0.246) - 1) * 0.126, Math.abs(y - 0.68) - 0.021, 0.006);   // the oval plate
-  pl = sdMax(pl, -sdEll(x, y, z, -0.306, 0.712, 0, 0.1, 0.02, 0.2), 0.004);
-  b = sdMin(b, pl, 0.012);
-  if (x < -0.4 && y > 0.82) {   // the head and its face (only here, for speed)
-    let h = mdvRBox(x, y, z, -0.58, 1.03, -0.035, 0.085, 0.165, 0.125, 0.05);
-    h = sdMin(h, mdvRBox(x, y, z, -0.58, 1.08, -0.035, 0.092, 0.03, 0.132, 0.015), 0.006);   // the headband
-    h = sdMin(h, mdvRBox(Math.abs(x + 0.58), y, z, 0.1, 1.0, -0.04, 0.018, 0.1, 0.03, 0.012), 0.01);   // ear flaps
-    h = sdMin(h, sdCap(x, y, z, [-0.625, 1.055, 0.093], [-0.535, 1.055, 0.093], 0.01), 0.01);   // the brow
-    h = sdMax(h, -sdEll(Math.abs(x + 0.58), y, z, 0.035, 1.032, 0.095, 0.022, 0.012, 0.015), 0.005);   // eye sockets
-    h = sdMin(h, sdEll(Math.abs(x + 0.58), y, z, 0.035, 1.032, 0.083, 0.016, 0.008, 0.01), 0.002);   // eyeballs
-    h = sdMin(h, sdMin(sdCap(x, y, z, [-0.58, 1.04, 0.095], [-0.58, 0.965, 0.125], 0.015), sdEll(x, y, z, -0.58, 0.96, 0.105, 0.028, 0.014, 0.018), 0.006), 0.008);   // the nose
-    h = sdMin(h, sdEll(x, y, z, -0.58, 0.93, 0.098, 0.032, 0.012, 0.012), 0.006);   // the lips
-    b = sdMin(b, h, 0.03); }
-  return Math.max(sdMin(f, b, 0.03), -y); }
-const CHAC_ZONES = 'Zones colours: blue = the stone figure and its base.';
-const CHAC_DEF = { size: 1 };
-const CHAC_PRESETS = [['Chac Mool', {}], ['Chac Mool figurine', { size: 0.15 }]];
-const CHAC_TABS = [{ id: 'shape', name: 'Figure', rows: [srow('size', 'Size', 0.08, 1.3, 0.01)] }];
-const chacWords = P => `A Chac Mool, a Maya-Toltec stone figure about ${myLen(1.39 * P.size)} long reclining on a stone base: propped on its elbows with its knees drawn up, its head turned to look sideways, holding a round offering plate on its belly.`;
-function chacMesh(P) { const g = new THREE.Group(); g.add(tagMesh(mdvSd('chacmool', chacF, [-0.72, -0.004, -0.34], [0.72, 1.23, 0.34], 0.008), 'glass'));
-  g.scale.setScalar(clamp(+P.size || 1, 0.08, 1.3)); return centreGroup(new THREE.Group().add(g)); }
+// ---- MOLCAJETE (12-02, in place of the Chac Mool; the user: "do a different object instead of the Chac Mool statue ...
+// a simple design that looks good and is useful"): the Mexican stone mortar, about 22 cm across: a round bowl of rough
+// basalt on three short stubby legs; its stubby pestle (tejolote) leaning in it or lying beside it; empty, or heaped
+// with chunky guacamole or salsa, tortilla chips stuck in. Built in metres.
+const MOLC_ZONES = 'Zones colours: blue = the stone bowl, red = the stone pestle, green = the guacamole or salsa, yellow = the tortilla chips.';
+const MOLC_DEF = { fill: 'none', chips: 'yes', pestle: 'in', size: 1 };
+const MOLC_PRESETS = [['Molcajete', {}], ['Molcajete with guacamole', { fill: 'guac', pestle: 'side' }], ['Molcajete with salsa', { fill: 'salsa', pestle: 'side', chips: 'no' }]];
+const MOLC_TABS = [{ id: 'shape', name: 'Molcajete', rows: [{ k: 'fill', l: 'Filled with', type: 'choice', opts: [['none', 'Nothing'], ['guac', 'Guacamole'], ['salsa', 'Salsa']] },
+  { k: 'chips', l: 'Chips', type: 'choice', opts: [['yes', 'Tortilla chips stuck in'], ['no', 'None']] },
+  { k: 'pestle', l: 'Pestle', type: 'choice', opts: [['in', 'Leaning in the bowl'], ['side', 'Lying beside it'], ['none', 'None']] }, srow('size', 'Size', 0.5, 2, 0.01)] }];
+const molcWords = P => `A Mexican molcajete about ${Math.round(22 * P.size)} cm across: a round bowl of rough black volcanic stone on three short stubby legs${P.fill === 'guac' ? ', heaped with chunky green guacamole' : P.fill === 'salsa' ? ', filled with chunky red salsa' : ''}${P.fill !== 'none' && P.chips === 'yes' ? ', three tortilla chips stuck in it' : ''}${P.pestle === 'in' ? ', its stubby stone pestle leaning in the bowl' : P.pestle === 'side' ? ', its stubby stone pestle lying beside it' : ''}.`;
+// the stone's rough skin: small bumps and pores (noise at 6 mm and 2.5 mm) moved along the radius, none near the axis
+const molcRough = (r, y, th) => { const x = r * Math.cos(th), z = r * Math.sin(th), f = Math.min(1, r / 0.01);
+  return [Math.max(0.0002, r + f * (0.0005 * rsNoise(x / 0.006, y / 0.006, z / 0.006) - 0.0008 * sstep(0.18, 0.3, rsNoise(x / 0.0025 + 7, y / 0.0025, z / 0.0025)))), y]; };
+const molcProf = (pts, n) => new THREE.SplineCurve(pts.map(([r, y]) => new THREE.Vector2(r, y))).getPoints((pts.length - 1) * n).map(v => [v.x, v.y]);
+function molcMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, fill = P.fill, guac = fill === 'guac';
+  const prof = [[0.0002, 0.032]].concat(molcProf([[0.05, 0.032], [0.082, 0.04], [0.103, 0.06], [0.111, 0.085], [0.11, 0.105], [0.105, 0.12]], 10), [[0.1, 0.126], [0.094, 0.127]],
+    molcProf([[0.088, 0.122], [0.087, 0.1], [0.078, 0.078], [0.055, 0.06], [0.025, 0.054], [0.0002, 0.053]], 10));   // outside up, the rim, inside down
+  add(tagMesh(lbRev(prof, COL.glass, molcRough, 220).geometry, 'glass'));
+  for (let k = 0; k < 3; k++) add(tagMesh(lbRev(molcProf([[0.0002, 0], [0.014, 0.001], [0.019, 0.008], [0.024, 0.03], [0.028, 0.048], [0.0002, 0.048]], 4), COL.glass, molcRough, 40).geometry.rotateZ(0.12).translate(0.062, 0, 0).rotateY(-(Math.PI / 2 + k * 2 * Math.PI / 3)), 'glass'));   // three rough stubby cones, splayed a little
+  if (fill !== 'none') {   // the filling: a mound of guacamole or a flat pool of salsa, chunky on top
+    const fp = [[0.0002, 0.06], [0.06, 0.062], [0.08, 0.08], [0.0885, 0.1]];
+    for (let k = 0; k <= 40; k++) { const r = 0.0885 * (1 - k / 40); fp.push([Math.max(0.0002, r), guac ? 0.118 + 0.016 * Math.sqrt(Math.max(0, 1 - (r / 0.0885) ** 2)) : 0.113]); }
+    add(tagMesh(lbRev(fp, COL.foot, (r, y, th) => { if (y < 0.11) return [r, y]; const x = r * Math.cos(th), z = r * Math.sin(th), f = sstep(0.088, 0.078, r);
+      return [r, y + f * (guac ? 0.0035 * rsNoise(x / 0.008, 0.5, z / 0.008) + 0.002 * rsNoise(x / 0.004 + 3, 1.5, z / 0.004) : 0.0025 * sstep(0.1, 0.3, rsNoise(x / 0.005, 2.5, z / 0.005)))]; }, 160).geometry, 'foot'));
+    if (P.chips === 'yes') {   // three tortilla chips stuck in, point down, leaning out
+      const cg = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(0, -0.032), new THREE.Vector2(0.029, 0.018), new THREE.Vector2(-0.029, 0.018)]), { depth: 0.0016, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0025, bevelSegments: 2, curveSegments: 4 }).translate(0, 0, -0.0008);
+      for (let k = 0; k < 3; k++) { const a = 0.4 + k * 2 * Math.PI / 3, c = tagMesh(cg.clone(), 'label'), rr = 0.03 + 0.008 * k;
+        c.rotation.order = 'YXZ'; c.rotation.y = a; c.rotation.x = 0.35 + 0.1 * k; c.position.set(rr * Math.sin(a), guac ? 0.142 : 0.126, rr * Math.cos(a)); add(c); } } }
+  if (P.pestle !== 'none') {   // the pestle: a stubby stone cylinder, its wide end down
+    const pe = tagMesh(lbRev(molcProf([[0.0002, 0], [0.015, 0.002], [0.021, 0.014], [0.02, 0.06], [0.016, 0.092], [0.009, 0.1], [0.0002, 0.101]], 6), COL.cap, molcRough, 64).geometry, 'cap');
+    if (P.pestle === 'in') { pe.rotation.z = -0.97; pe.position.set(-0.03, 0.058, 0.01); }   // its foot on the bottom, its side on the rim
+    else { pe.rotation.z = Math.PI / 2 - 0.04; pe.position.set(0.17, 0.02, 0.06); }   // lying on its side
+    add(pe); }
+  g.scale.setScalar(clamp(+P.size || 1, 0.5, 2)); return centreGroup(new THREE.Group().add(g)); }
 /* ===== END MAYA 1 ===== */
 /* ===== WORLD (12-01 night, the 900 push) ===== */
 // straight segments drawn densely so a gaTube through them stays straight
@@ -32790,68 +32812,132 @@ function trilMesh(P) {
   else { for (const s of [-1, 1]) { const m = tagMesh(trilStone('tril-big' + s, 2.1, 6.9, 1.15, s > 0 ? 70 : 71), 'glass'); m.position.x = s * 1.2; add(m); }
     const li = tagMesh(trilStone('tril-lintel', 4.9, 1.0, 1.15, 72), 'foot'); li.position.y = 6.9 - 0.15; add(li); }
   g.scale.setScalar(clamp(+P.size || 1, 0.02, 1.3)); return centreGroup(new THREE.Group().add(g)); }
-// ---- SPHINX: the Great Sphinx of Giza (73 m) or a temple sphinx statue: a lion body lying with its front paws stretched
-// out, a human head in a nemes headdress, on a plinth. Rebuilt 12-01 from a traced photo, then AGAIN (round 2, the user:
-// "use ChatGPT and Nano Banana to create some easy to sculpt forms") from a model sheet made for it (Flow,
-// sculpt_refs\sculpt_x2: side + front, measured on a grid in 1/1000 of its height, sil_grid.py). The side outline IS the
-// traced silhouette (2-row steps), pushed out to a width per part: the body along its length rounded over the back, the
-// nemes per height from the front view (narrower at its back), a narrow face rounded at its front, the beard; plus what
-// a side view hides: two wide front paws with toes, the round haunches, the hind paws, the tail curled round a haunch,
-// eyes, mouth, ears, the cobra on the headband
-const SPHX_S = 0.000811;   // one unit of the sheet (1/1000 of its height) in model units; sheet x 684.5 = model x 0
-const SPHX_POLY = [[-0.5223,0.0912],[-0.5246,0.0993],[-0.5274,0.1075],[-0.5305,0.1156],[-0.532,0.1237],[-0.5324,0.1318],[-0.532,0.1399],[-0.5307,0.148],[-0.5289,0.1561],[-0.5267,0.1642],[-0.5242,0.1723],[-0.5214,0.1804],[-0.5184,0.1886],[-0.5155,0.1967],[-0.5123,0.2048],[-0.5093,0.2129],[-0.5059,0.221],[-0.5028,0.2291],[-0.4996,0.2372],[-0.4963,0.2453],[-0.4933,0.2534],[-0.4898,0.2615],[-0.4863,0.2697],[-0.4825,0.2778],[-0.4785,0.2859],[-0.4743,0.294],[-0.4697,0.3021],[-0.4649,0.3102],[-0.4595,0.3183],[-0.454,0.3264],[-0.448,0.3345],[-0.4415,0.3426],[-0.4345,0.3508],[-0.4266,0.3589],[-0.418,0.367],[-0.4079,0.3751],[-0.3959,0.3832],[-0.381,0.3913],[-0.3611,0.3994],[-0.3297,0.4075],[-0.2839,0.4156],[-0.2312,0.4237],[-0.1855,0.4319],[-0.1589,0.44],[-0.1486,0.4481],[-0.1451,0.4562],[-0.1386,0.4643],[-0.1282,0.4724],[-0.1145,0.4805],[-0.1,0.4886],[-0.0865,0.4967],[-0.0765,0.5048],[-0.0711,0.513],[-0.0695,0.5211],[-0.0704,0.5292],[-0.0713,0.5373],[-0.0719,0.5454],[-0.0724,0.5535],[-0.0726,0.5616],[-0.0726,0.5697],[-0.0726,0.5778],[-0.0724,0.5859],[-0.072,0.5941],[-0.0715,0.6022],[-0.071,0.6103],[-0.0702,0.6184],[-0.0691,0.6265],[-0.0677,0.6346],[-0.0661,0.6427],[-0.0647,0.6508],[-0.0631,0.6589],[-0.0613,0.667],[-0.0593,0.6752],[-0.0569,0.6833],[-0.0544,0.6914],[-0.0515,0.6995],[-0.0483,0.7076],[-0.0447,0.7157],[-0.0407,0.7238],[-0.0361,0.7319],[-0.031,0.74],[-0.025,0.7481],[-0.0184,0.7563],[-0.0108,0.7644],[-0.0019,0.7725],[0.0097,0.7806],[0.0251,0.7887],[0.0489,0.7968],[0.0612,0.8049],[0.1926,0.8049],[0.2043,0.7968],[0.2269,0.7887],[0.241,0.7806],[0.2512,0.7725],[0.2588,0.7644],[0.2647,0.7563],[0.2691,0.7481],[0.2727,0.74],[0.2758,0.7319],[0.2785,0.7238],[0.2803,0.7157],[0.2797,0.7076],[0.2788,0.6995],[0.2783,0.6914],[0.2792,0.6833],[0.2808,0.6752],[0.2819,0.667],[0.2829,0.6589],[0.2848,0.6508],[0.2882,0.6427],[0.2926,0.6346],[0.2975,0.6265],[0.3023,0.6184],[0.3066,0.6103],[0.3095,0.6022],[0.3097,0.5941],[0.3059,0.5859],[0.3015,0.5778],[0.2984,0.5697],[0.2967,0.5616],[0.2965,0.5535],[0.2957,0.5454],[0.2934,0.5373],[0.2918,0.5292],[0.2899,0.5211],[0.2891,0.513],[0.2903,0.5048],[0.2921,0.4967],[0.2943,0.4886],[0.2963,0.4805],[0.2983,0.4724],[0.3004,0.4643],[0.3024,0.4562],[0.3046,0.4481],[0.307,0.44],[0.3093,0.4319],[0.3117,0.4237],[0.3143,0.4156],[0.3167,0.4075],[0.3188,0.3994],[0.3183,0.3913],[0.3102,0.3832],[0.2928,0.3751],[0.2695,0.367],[0.2505,0.3589],[0.2422,0.3508],[0.2428,0.3426],[0.2465,0.3345],[0.2498,0.3264],[0.2518,0.3183],[0.249,0.3102],[0.2454,0.3021],[0.2422,0.294],[0.242,0.2859],[0.2447,0.2778],[0.2475,0.2697],[0.25,0.2615],[0.2524,0.2534],[0.2548,0.2453],[0.2573,0.2372],[0.2629,0.2291],[0.2817,0.221],[0.3182,0.2129],[0.3699,0.2048],[0.4219,0.1967],[0.4646,0.1886],[0.4908,0.1804],[0.506,0.1723],[0.5139,0.1642],[0.5176,0.1561],[0.5198,0.148],[0.5212,0.1399],[0.522,0.1318],[0.5225,0.1237],[0.5226,0.1156],[0.5219,0.1075],[0.5207,0.0993],[0.5196,0.0912]];
-let SPHX_PG = null;   // the outline's distance on a 3 mm grid, built on first use (180 edges for each of 2.7M points is too slow)
-function sphxSide(x, y) {
-  if (!SPHX_PG) { const st = 0.003, x0 = -0.6, y0 = 0.06, nx = 401, ny = 256, sd = mdvPolySd(SPHX_POLY), a = new Float32Array(nx * ny);
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) a[j * nx + i] = sd(x0 + i * st, y0 + j * st);
-    SPHX_PG = { st, x0, y0, nx, ny, a, sd }; }
-  const g = SPHX_PG, fx = (x - g.x0) / g.st, fy = (y - g.y0) / g.st, i = Math.floor(fx), j = Math.floor(fy);
-  if (i < 0 || j < 0 || i >= g.nx - 1 || j >= g.ny - 1) return g.sd(x, y);
-  const tx = fx - i, ty = fy - j, a = g.a, k = j * g.nx + i;
-  return (a[k] * (1 - tx) + a[k + 1] * tx) * (1 - ty) + (a[k + g.nx] * (1 - tx) + a[k + g.nx + 1] * tx) * ty; }
-const SPHX_WB = [[30, 0.16], [150, 0.23], [300, 0.247], [500, 0.2], [700, 0.17], [950, 0.15], [1010, 0.12], [1030, 0]];   // the body's half-width along its length (sheet x)
-const SPHX_TOP = [[30, 40], [60, 70], [100, 85], [200, 100], [300, 103], [400, 106], [500, 110], [600, 113], [800, 115], [900, 110], [1000, 85]];   // the top of the back (sheet rows of 200)
-const SPHX_NW = [[75, 0.23], [125, 0.241], [150, 0.227], [170, 0.199], [190, 0.166], [200, 0.097]];   // the nemes' half-width by row (front view)
-const SPHX_TAIL = [[40, 40, 0.15], [60, 30, 0.19], [300, 29, 0.212], [430, 34, 0.212], [475, 52, 0.205]].map(([u, r, w]) => [(u - 684.5) * SPHX_S, r / 200 * 0.811, w]);
-function sphxF(x, y, z) {
-  const az = Math.abs(z), xu = x / SPHX_S + 684.5, row = y / 0.811 * 200;
-  const px = Math.abs(x) - 0.525, pz = az - 0.249;
-  const pl = sdMax(Math.hypot(Math.max(px, 0), Math.max(pz, 0)) + Math.min(Math.max(px, pz), 0) - 0.03, Math.abs(y - 0.0465) - 0.0465, 0.01);   // the plinth
-  const hw = sstep(112, 120, row) * sstep(500, 530, xu) * (1 - sstep(1080, 1090, xu));   // the nemes and the face, above the shoulders
-  const lw = sstep(940, 952, xu) * sstep(72, 78, row) * (1 - sstep(112, 120, row));   // in front of the chest: the two flaps and the beard
-  const e = clamp((row - 23) / Math.max(5, tkProf(SPHX_TOP, xu) - 23), 0, 2), rnd = e > 0.35 ? Math.sqrt(Math.max(0, 1 - ((e - 0.35) / 0.67) ** 2)) : 1;
-  let wh = tkProf(SPHX_NW, row) * (0.45 + 0.55 * sstep(520, 780, xu)) - 0.004 * (0.5 + 0.5 * Math.cos(2 * Math.PI * y / 0.022)) * (1 - sstep(945, 960, xu));   // the striped nemes
-  if (row > 115) wh += (0.093 * Math.sqrt(clamp((1075 - xu) / 90, 0, 1)) - wh) * sstep(950, 968, xu);   // the face, narrower, rounded at its front
-  wh += (0.022 - wh) * sstep(992, 1002, xu) * (1 - sstep(118, 124, row));   // the beard
-  const dzLap = Math.min(Math.max(az - tkProf(SPHX_NW, row), 0.085 - az, (xu - 1000) * SPHX_S), az - 0.022);   // a flap either side, the beard between (a side view cannot tell them from the chest: it made one slab)
-  const dz = (az - tkProf(SPHX_WB, xu) * rnd) * (1 - hw - lw) + (az - wh) * hw + dzLap * lw;
-  let b = sdMax(sphxSide(x, y), dz, 0.02);
-  if (y < 0.36) {   // what the side view hides, low down (skipped above it, for speed)
-    b = sdMin(b, sdEll(x, y, az, (250 - 684.5) * SPHX_S, 0.243, 0.15, 0.17, 0.15, 0.1), 0.04);   // the haunches
-    for (const s of [-1, 1]) {
-      const zc = s * 0.15; let paw = sdCap(x, y, zc + (z - zc) / 1.45, [0.256, 0.154, zc], [0.455, 0.146, zc], 0.066);   // a wide front paw
-      const dz = z - zc, g = Math.max(Math.min(Math.abs(dz + 0.048), Math.abs(dz), Math.abs(dz - 0.048)) - 0.005, 0.44 - x, 0.12 - y);
-      b = sdMin(b, sdMax(paw, -g, 0.004), 0.03);
-      b = sdMin(b, sdCap(x, y, z, [(330 - 684.5) * SPHX_S, 0.134, s * 0.2], [(520 - 684.5) * SPHX_S, 0.134, s * 0.2], 0.045), 0.03); }   // the hind paws
-    let tl = 1; for (let k = 0; k < SPHX_TAIL.length - 1; k++) tl = Math.min(tl, sdCap(x, y, z, SPHX_TAIL[k], SPHX_TAIL[k + 1], 0.016));
+// ---- SPHINX (rebuilt 12-02 a third time, after a front + side model sheet the user made in ChatGPT: "use it as guide
+// and do it like that"; output\claude_output\props_node_2026_11\sculpt_refs\sphinx_gpt.png, measured on grids in 1/1000
+// of its height, sil_zoom.py): a lion lying on a thick plinth, the front legs stretched out to four-toed paws, the hind
+// legs folded under big round haunches, the tail curled forward on the plinth to a tufted tip; a pharaoh's head: a calm
+// face in a plain nemes headdress (a cap with a headband and a raised ridge, wide wings flaring to the shoulders, two
+// flat lappets on the chest), large ears, a long flat false beard. Model units: the sheet's height = 1, y up, the face
+// looks along +x. Three meshes, each at the detail it needs: the body (7 mm), the headdress and beard (5 mm), the face
+// and ears (2.5 mm; the earlier builds made the face from a few blobs at 6 mm and it read as a mask).
+const sphxLin = (T, v) => { if (v <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (v <= T[i][0]) { const [a, p] = T[i - 1], [b, q] = T[i]; return p + (q - p) * (v - a) / (b - a); } return T[T.length - 1][1]; };
+// a smooth curve through a table of [key, value] (Catmull-Rom, keys need not be evenly spaced)
+const sphxSpl = (T, v) => { const n = T.length; if (v <= T[0][0]) return T[0][1]; if (v >= T[n - 1][0]) return T[n - 1][1]; let i = 1; while (T[i][0] < v) i++;
+  const p0 = T[Math.max(0, i - 2)], p1 = T[i - 1], p2 = T[i], p3 = T[Math.min(n - 1, i + 1)], dk = p2[0] - p1[0], t = (v - p1[0]) / dk, t2 = t * t, t3 = t2 * t;
+  const m1 = (p2[1] - p0[1]) / (p2[0] - p0[0]) * dk, m2 = (p3[1] - p1[1]) / (p3[0] - p1[0]) * dk;
+  return (2 * t3 - 3 * t2 + 1) * p1[1] + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * p2[1] + (t3 - t2) * m2; };
+const SPHX_TAIL = [[-0.55, 0.42, 0.05], [-0.615, 0.31, 0.15], [-0.572, 0.2, 0.235], [-0.545, 0.145, 0.275], [-0.47, 0.136, 0.288], [-0.35, 0.136, 0.288], [-0.28, 0.14, 0.284]];   // down the back of the rump, then forward on the plinth
+// a closed outline with its smooth runs made round (Catmull-Rom, 8 points a span); a point marked 1 stays a corner
+function sphxRound(P) { const n = P.length, out = [];
+  for (let i = 0; i < n; i++) { const p0 = P[(i - 1 + n) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = P[(i + 2) % n];
+    if (p1[2] || p2[2]) { out.push([p1[0], p1[1]]); continue; }
+    for (let k = 0; k < 8; k++) { const t = k / 8, t2 = t * t, t3 = t2 * t, f = (a, b, c, d) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (3 * b - a - 3 * c + d) * t3); out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]); } }
+  return out; }
+function sphxBody(x, y, z) {
+  const az = Math.abs(z);
+  const pl = mdvRBox(x, y, z, 0, 0.059, 0, 0.681, 0.059, 0.325, 0.012);   // the plinth
+  let b = mdvRBox(x, y, z, -0.1, 0.335, 0, 0.44, 0.215, 0.185, 0.17);   // the torso, a flat back
+  b = sdMin(b, mdvRBox(x, y, z, -0.5, 0.29, 0, 0.14, 0.17, 0.2, 0.13), 0.05);   // the rump, as far back as the sheet's
+  b = sdMin(b, sdEll(x, y, az, -0.42, 0.33, 0.16, 0.215, 0.2, 0.15), 0.014);   // the haunches: a clear oval on each side, as on the sheet
+  b = sdMin(b, sdEll(x, y, az, 0.19, 0.41, 0.1, 0.17, 0.15, 0.12), 0.06);   // the shoulders
+  b = sdMin(b, sdEll(x, y, z, 0.34, 0.36, 0, 0.105, 0.17, 0.13), 0.06);   // the chest
+  b = sdMin(b, sdCap(x, y, z, [0.22, 0.48, 0], [0.37, 0.67, 0], 0.085), 0.05);   // the neck, under the headdress
+  if (y < 0.36) for (const s of [-1, 1]) {   // (legs, paws and tail only low down: the sums are skipped above, for speed)
+    const zc = s * 0.124, zz = zc + (z - zc) / 1.2;
+    let leg = sdMin(sdCap(x, y, zz, [0.16, 0.2, zc], [0.56, 0.19, zc], 0.077), mdvRBox(x, y, z, 0.625, 0.18, zc, 0.075, 0.062, 0.092, 0.055), 0.03);   // a front leg, its paw
+    for (const t of [-0.046, 0, 0.046]) leg = sdMax(leg, -Math.max(Math.abs(z - zc - t) - 0.004, 0.6 - x, 0.15 - y), 0.004);   // the toes
+    b = sdMin(b, leg, 0.03);
+    const zh = s * 0.235;
+    let hp = sdMin(sdCap(x, y, zh + (z - zh) * 1.4, [-0.36, 0.2, zh], [-0.15, 0.185, zh], 0.072), mdvRBox(x, y, z, -0.12, 0.18, zh, 0.068, 0.062, 0.055, 0.05), 0.02);   // a big hind foot out from under the haunch
+    for (const t of [-0.027, 0, 0.027]) hp = sdMax(hp, -Math.max(Math.abs(z - zh - t) - 0.0035, -0.11 - x, 0.15 - y), 0.003);   // its toes
+    b = sdMin(b, hp, 0.015); }
+  if (x < -0.12 && y < 0.5 && z > -0.05) { let tl = 1; for (let k = 0; k < SPHX_TAIL.length - 1; k++) tl = Math.min(tl, sdCap(x, y, z, SPHX_TAIL[k], SPHX_TAIL[k + 1], 0.02));
+    tl = sdMin(tl, sdMax(sdEll(x, y, z, -0.23, 0.146, 0.282, 0.07, 0.024, 0.036), -Math.max(Math.abs(z - 0.282) - 0.0025, 0.156 - y, -0.27 - x), 0.003), 0.01);   // the tail, its tuft
     b = sdMin(b, tl, 0.012); }
-  if (x > 0.17 && y > 0.45 && y < 0.8 && az < 0.13) {   // the face's parts (a 2 cm margin)
-    b = sdMin(b, sdCap(x, y, z, [0.291, 0.65, -0.068], [0.293, 0.652, 0.068], 0.006), 0.008);   // the brow
-    b = sdMax(b, -sdEll(x, y, az, 0.296, 0.632, 0.047, 0.016, 0.01, 0.026), 0.004);   // eye sockets
-    b = sdMin(b, sdEll(x, y, az, 0.284, 0.632, 0.047, 0.01, 0.0075, 0.017), 0.002);   // eyeballs
-    b = sdMin(b, sdMin(sdCap(x, y, z, [0.293, 0.645, 0], [0.307, 0.6, 0], 0.011), sdEll(x, y, az, 0.298, 0.593, 0.014, 0.01, 0.01, 0.012), 0.005), 0.006);   // the nose, its wings
-    b = sdMin(b, Math.min(sdEll(x, y, z, 0.3, 0.556, 0, 0.008, 0.006, 0.028), sdEll(x, y, z, 0.298, 0.541, 0, 0.008, 0.006, 0.024)), 0.004);   // the lips
-    b = sdMax(b, -mdvRBox(x, y, z, 0.296, 0.548, 0, 0.008, 0.0018, 0.03, 0.001), 0.003);   // the mouth
-    b = sdMin(b, sdEll(x, y, az, 0.215, 0.608, 0.098, 0.012, 0.025, 0.012), 0.006);   // ears
-    b = sdMin(b, sdCap(x, y, z, [0.225, 0.72, 0], [0.228, 0.765, 0], 0.008), 0.004); }   // the cobra on the headband
-  return Math.max(sdMin(pl, b, 0.01), -y); }
+  return Math.max(sdMin(pl, b, 0.012), -y); }
+// the headdress outlines: side (x, y) and front (|z| -> half-width by height), lappets, beard
+// the side outline: the bottom edge, the front left open (the wing's front plane and the cap wrapped on the face give
+// it), the front of the cap's top, the top, the back falling to the shoulders
+const SPHX_CSIDE = sphxRound([[-0.035, 0.555, 1], [0.0, 0.565, 1], [0.16, 0.59, 1], [0.27, 0.64, 1], [0.53, 0.66, 1], [0.53, 0.88, 1], [0.49, 0.905], [0.465, 0.955], [0.43, 0.99],
+  [0.38, 0.997], [0.269, 0.993], [0.219, 0.982], [0.169, 0.955], [0.119, 0.905], [0.069, 0.825], [0.019, 0.725], [-0.021, 0.625]]);
+const sphxCapEdge = (az) => 0.868 - 0.035 * Math.min(1, az / 0.11) ** 2;   // the cap's lower edge on the head (the headband just under it)
+const SPHX_WING = [[0.556, 0.215], [0.635, 0.293], [0.675, 0.288], [0.77, 0.262], [0.875, 0.222], [0.952, 0.168], [0.987, 0.107], [1.0, 0.0]];
+const SPHX_LSIDE = [[0.16, 0.585], [0.2, 0.66], [0.274, 0.705], [0.319, 0.64], [0.369, 0.575], [0.432, 0.43], [0.428, 0.402], [0.41, 0.39], [0.398, 0.392]];
+const SPHX_LFRONT = [[0.055, 0.70], [0.26, 0.70], [0.215, 0.556], [0.15, 0.395], [0.055, 0.395]];
+const SPHX_BSIDE = [[0.42, 0.645], [0.482, 0.645], [0.5, 0.492], [0.495, 0.484], [0.428, 0.464], [0.42, 0.47]];
+// an outline's distance kept on a 2 mm grid (bilinear), exact outside it: the rounded outline has ~100 edges, too slow
+// to walk for each of ~3M points
+function sphxGridSd(poly, x0, y0, x1, y1, st) { const sd = mdvPolySd(poly), nx = Math.ceil((x1 - x0) / st) + 1, ny = Math.ceil((y1 - y0) / st) + 1, a = new Float32Array(nx * ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) a[j * nx + i] = sd(x0 + i * st, y0 + j * st);
+  return (x, y) => { const fx = (x - x0) / st, fy = (y - y0) / st, i = Math.floor(fx), j = Math.floor(fy); if (i < 0 || j < 0 || i >= nx - 1 || j >= ny - 1) return sd(x, y);
+    const tx = fx - i, ty = fy - j, k = j * nx + i; return (a[k] * (1 - tx) + a[k + 1] * tx) * (1 - ty) + (a[k + nx] * (1 - tx) + a[k + nx + 1] * tx) * ty; }; }
+let SPHX_PS = null;   // the outlines' distance functions, made on first use
+function sphxCloth(x, y, z) {
+  if (!SPHX_PS) SPHX_PS = [sphxGridSd(SPHX_CSIDE, -0.07, 0.36, 0.54, 1.05, 0.002), sphxGridSd(SPHX_LSIDE, 0.1, 0.36, 0.5, 0.75, 0.002), sphxGridSd(SPHX_LFRONT, 0, 0.36, 0.32, 0.75, 0.002), sphxGridSd(SPHX_BSIDE, 0.38, 0.43, 0.53, 0.68, 0.002)];
+  const az = Math.abs(z), [cs, ls, lf, bs] = SPHX_PS;
+  const c0 = Math.max(sphxCap(x, y, az, cs), Math.min(x - 0.3, y - 0.8));   // the cap over the face is in the fine trim mesh
+  const c = sdMin(c0, sdMax(ls(x, y), lf(az, y), 0.006), 0.01);   // the lappets
+  return Math.min(c, sdMax(bs(x, y), az - 0.04, 0.006)); }   // the false beard
+// the cap and wings: the side outline, the wings' width by height (front view), and the front: the wings' front plane
+// (x 0.28) below the cap's edge, above it the cloth wrapped 5 mm over the head (the face's own shape), never a visor
+function sphxCap(x, y, az, cs) {
+  const wW = y < 0.635 ? sphxLin(SPHX_WING, y) : sphxSpl(SPHX_WING, y), yf = Math.min(y, 0.92), hw = sphxSpl(SPHX_HW, yf);
+  const xf = sphxSpl(SPHX_X0, yf) - sphxSpl(SPHX_CV, yf) * Math.pow(az / hw, 2.4) + 0.005;
+  return sdMax(sdMax(cs(x, y), az - wW, 0.008), sdMin(x - 0.28, sdMax(sphxCapEdge(az) - y, x - xf, 0.004), 0.008), 0.006); }   // soft edges: a sharp one comes out sawtoothed
+// the trim, at the face's fine detail (at 5 mm its thin edge came out sawtoothed): the cap where it wraps the head, and
+// the raised ridge up the front of the cap and over its top
+function sphxTrim(x, y, z) {
+  if (!SPHX_PS) sphxCloth(0, 0, 0);
+  const az = Math.abs(z), cap = sphxCap(x, y, az, SPHX_PS[0]);
+  const rg = sdMax(sdMax(cap - 0.014, az - (0.033 + 0.13 * Math.max(0, y - 0.885)), 0.004), Math.max(0.37 - x, sphxCapEdge(0) + 0.012 - y), 0.004);
+  return Math.min(Math.max(cap, 0.295 - x, 0.795 - y), rg); }
+// the face as a height field: x = how far forward the face is at (y, |z|): a profile at the middle (forehead, brow, the
+// eye line set back, cheeks, mouth, chin), curving back to the temples, plus nose, lips, eyes, brows, cheeks, chin
+const SPHX_X0 = [[0.612, 0.39], [0.632, 0.44], [0.645, 0.474], [0.66, 0.484], [0.68, 0.481], [0.70, 0.481], [0.72, 0.478], [0.745, 0.466], [0.77, 0.463], [0.80, 0.455], [0.825, 0.473], [0.85, 0.47], [0.88, 0.462], [0.92, 0.448]];
+const SPHX_HW = [[0.612, 0.015], [0.635, 0.04], [0.65, 0.06], [0.675, 0.082], [0.70, 0.095], [0.75, 0.11], [0.80, 0.114], [0.85, 0.108], [0.92, 0.1]];
+const SPHX_CV = [[0.62, 0.06], [0.68, 0.09], [0.75, 0.13], [0.80, 0.14], [0.92, 0.13]];
+const SPHX_NP = [[0.70, 0], [0.728, 0], [0.735, 0.012], [0.745, 0.033], [0.753, 0.043], [0.765, 0.035], [0.79, 0.016], [0.815, 0.004], [0.83, 0]];
+const SPHX_NWD = [[0.728, 0.022], [0.745, 0.024], [0.76, 0.018], [0.79, 0.013], [0.82, 0.014]];
+const sphxBell = (t) => Math.exp(-t * t);
+function sphxFaceX(y, az) {
+  const hw = sphxSpl(SPHX_HW, y), C = sphxSpl(SPHX_CV, y), q = az / hw;
+  let X = sphxSpl(SPHX_X0, y) - C * Math.pow(q, 2.4);
+  const wn = sphxSpl(SPHX_NWD, y), nz = az / wn;   // the nose: a ridge to the tip, the nostril wings beside it
+  X += Math.max(nz < 1 ? sphxSpl(SPHX_NP, y) * Math.pow(1 - nz * nz, 0.7) : 0, 0.02 * sphxBell(Math.hypot((az - 0.02) / 0.012, (y - 0.741) / 0.011)));
+  if (y > 0.665 && y < 0.725 && az < 0.06) {   // the lips and the mouth line
+    X += 0.015 * sphxBell((y - 0.707) / 0.0105) * Math.pow(Math.max(0, 1 - (az / 0.04) ** 2), 0.6) - 0.002 * sphxBell(az / 0.006) * sphxBell((y - 0.716) / 0.004);
+    X += 0.01 * sphxBell((y - 0.684) / 0.0105) * Math.pow(Math.max(0, 1 - (az / 0.034) ** 2), 0.6);
+    X -= 0.006 * sphxBell((y - 0.6955) / 0.0035) * sstep(0.045, 0.036, az) + 0.004 * sphxBell(Math.hypot((az - 0.041) / 0.006, (y - 0.696) / 0.006)); }
+  X += 0.006 * sphxBell((y - 0.66) / 0.013) * sphxBell(az / 0.03);   // the chin
+  X += 0.008 * sphxBell(Math.hypot((az - 0.075) / 0.03, (y - 0.76) / 0.03));   // the cheekbones
+  X += 0.005 * sphxBell((y - 0.826) / 0.009) * sstep(0.01, 0.03, az) * sstep(0.115, 0.09, az);   // the brows
+  X -= 0.007 * Math.exp(-1.5 * (((az - 0.062) / 0.045) ** 2 + ((y - 0.803) / 0.026) ** 2));   // the eye sockets
+  const u = (az - 0.061) / 0.031, v = (y - 0.8) / (y > 0.8 ? 0.012 : 0.0095), m = Math.hypot(u, v / Math.max(0.2, 1 - 0.38 * u * u));   // an almond eye: m < 1 inside
+  if (m < 1.8) X += 0.0035 * sstep(1.75, 1.05, m) - 0.003 * sstep(1.05, 0.75, m) + 0.0018 * Math.max(0, 1 - m * m);   // the lids round a smooth eyeball (gentle slopes: steep ones come out jagged at 2.5 mm)
+  const yb = sphxCapEdge(az) - 0.008;   // the headband: a thin raised band round the head, just under the cap
+  if (Math.abs(y - yb) < 0.012) X += 0.003 * sstep(0.0085, 0.003, Math.abs(y - yb));
+  return [X, 2 * C * Math.pow(q, 1.4) / hw]; }
+function sphxFace(x, y, z) {
+  const az = Math.abs(z);
+  if (x < 0.255 || az > 0.17) return Math.max(0.26 - x, az - 0.165);   // far from the face and ears: skip the sums
+  const [X, g] = sphxFaceX(y, az);
+  let f = Math.max((x - X) / Math.sqrt(1 + g * g), az - 1.12 * sphxSpl(SPHX_HW, y), 0.26 - x, 0.612 - y, y - 0.925);
+  const px = x - 0.305, py = y - 0.772, pz = az - 0.135;   // an ear, facing forward and out, its hollow in front
+  const ln = px * 0.82 + pz * 0.57, lw = -px * 0.57 + pz * 0.82;
+  const e = Math.hypot(py / 0.06, lw / 0.019) - 1;   // a thin plate with a rolled rim round it: the rim stands out, the hollow inside
+  const ear = sdMin(sdEll(ln, py, lw, 0, 0, 0, 0.005, 0.062, 0.02), Math.hypot(e * 0.02, ln - 0.002) - 0.0065, 0.003);
+  return sdMin(f, ear, 0.006); }
 const SPHX_ZONES = 'Zones colours: blue = the sphinx and its plinth.';
 const SPHX_DEF = { size: 0.03 };
-const SPHX_PRESETS = [['Sphinx statue', {}], ['Great Sphinx of Giza', { size: 1 }], ['Sphinx figurine', { size: 0.004 }]];
+const SPHX_PRESETS = [['Sphinx statue', {}], ['Colossal sphinx', { size: 0.25 }], ['Sphinx figurine', { size: 0.004 }]];
 const SPHX_TABS = [{ id: 'shape', name: 'Sphinx', rows: [srow('size', 'Size', 0.003, 1, 0.001)] }];
-const sphxWords = P => `${P.size > 0.5 ? 'The Great Sphinx of Giza' : 'An Egyptian sphinx statue'} about ${myLen(73 * P.size)} long: a lion's body lying down with two wide front paws stretched out and its tail curled round a haunch, a human head with a long false beard wearing a striped nemes headdress whose flaps fall on the chest, on a thick stone plinth.`;
-function sphxMesh(P) { const g = new THREE.Group(); g.add(tagMesh(mdvSd('sphinx', sphxF, [-0.58, -0.004, -0.3], [0.58, 0.83, 0.3], 0.006), 'glass'));
-  g.scale.setScalar(65.8 * clamp(+P.size || 0.03, 0.003, 1)); return centreGroup(new THREE.Group().add(g)); }
+const sphxWords = P => `${P.size > 0.15 ? 'A colossal Egyptian sphinx monument' : 'An Egyptian sphinx statue'} about ${myLen(73 * P.size)} long: a lion's body lying on a thick stone plinth with its front legs stretched out to big paws with toes, its hind legs folded under big round haunches and its tail curled forward on the plinth to a tufted tip; a pharaoh's head with a calm idealised face (almond eyes, a straight nose, full lips), large ears, a plain nemes headdress with a headband and a raised ridge on top, its wide wings flaring out to the shoulders, two flat lappets falling on the chest, and a long flat rectangular false beard.`;
+function sphxMesh(P) { const g = new THREE.Group();
+  g.add(tagMesh(mdvSd('sphinx-body', sphxBody, [-0.7, -0.004, -0.34], [0.72, 0.71, 0.34], 0.008), 'glass'));
+  g.add(tagMesh(mdvSd('sphinx-cloth', sphxCloth, [-0.06, 0.37, -0.31], [0.52, 1.04, 0.31], 0.005), 'glass'));
+  g.add(tagMesh(mdvSd('sphinx-face', sphxFace, [0.25, 0.6, -0.172], [0.53, 0.905, 0.172], 0.0025), 'glass'));
+  g.add(tagMesh(mdvSd('sphinx-trim', sphxTrim, [0.29, 0.79, -0.165], [0.52, 1.035, 0.165], 0.0025), 'glass'));
+  g.scale.setScalar(53.6 * clamp(+P.size || 0.03, 0.003, 1)); return centreGroup(new THREE.Group().add(g)); }
 /* ===== END ANCIENT 1 ===== */
 const PROPS = {
   bottle: { noun: 'bottle', DEF: B_DEF, PRESETS: mkPresets(B_DEF, B_PRESETS), TABS: B_TABS, mesh: bottleMesh, extent: bottleExtent,
@@ -33769,7 +33855,7 @@ const PROPS = {
   macuahuitl: Object.assign(mkShape('macuahuitl', MACU_DEF, MACU_PRESETS, MACU_TABS, macuMesh, meshExtent(macuMesh), macuWords, () => false, MACU_ZONES), { view: [30, 45] }),
   huehuetl: mkShape('Aztec drum', AZDR_DEF, AZDR_PRESETS, AZDR_TABS, azdrMesh, meshExtent(azdrMesh), azdrWords, () => false, AZDR_ZONES),
   codex: mkShape('codex', CODX_DEF, CODX_PRESETS, CODX_TABS, codxMesh, meshExtent(codxMesh), codxWords, codxOff, CODX_ZONES),
-  chacmool: mkShape('Chac Mool', CHAC_DEF, CHAC_PRESETS, CHAC_TABS, chacMesh, meshExtent(chacMesh), chacWords, () => false, CHAC_ZONES),
+  molcajete: Object.assign(mkShape('molcajete', MOLC_DEF, MOLC_PRESETS, MOLC_TABS, molcMesh, meshExtent(molcMesh), molcWords, () => false, MOLC_ZONES), { view: [30, 28] }),
   // 12-01 night: WORLD
   genielamp: mkShape('genie lamp', GENIE_DEF, GENIE_PRESETS, GENIE_TABS, genieMesh, meshExtent(genieMesh), genieWords, () => false, GENIE_ZONES),
   moroccanlantern: mkShape('Moroccan lantern', MLAN_DEF, MLAN_PRESETS, MLAN_TABS, mlanMesh, meshExtent(mlanMesh), mlanWords, () => false, MLAN_ZONES),
@@ -34025,7 +34111,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   macuahuitl: 'macuahuitl aztec sword club obsidian weapon warrior mesoamerican',
   huehuetl: 'aztec drum huehuetl teponaztli log drum slit drum mesoamerican percussion mallets',
   codex: 'codex aztec maya screenfold book bark paper manuscript folding pages',
-  chacmool: 'chac mool chacmool reclining figure statue maya toltec offering plate sculpture',
+  molcajete: 'molcajete mortar pestle tejolote mexican stone bowl basalt volcanic guacamole salsa chips aztec kitchen food',
   genielamp: 'genie lamp aladdin magic lamp oil lamp arabian brass wish smoke',
   moroccanlantern: 'moroccan lantern arabic lantern pierced metal lamp ramadan lantern hanging lamp',
   dreamcatcher: 'dreamcatcher dream catcher native american hoop web feathers beads boho',
@@ -34474,9 +34560,9 @@ const CATS = [
   { id: 'tiki', grp: 'story', name: 'Tiki & islands', note: 'Polynesian and island props: a carved tiki statue, head or totem, a moai of Easter Island, a tiki mug, an outrigger canoe, a tiki bar hut, a pahu drum, a tropical drink, a volcano, a kava bowl, a glass fishing float, and the tiki torch.', props: [
     ['tiki', 'Tiki', 'live'], ['moai', 'Moai', 'live'], ['tikimug', 'Tiki mug', 'live'], ['outrigger', 'Outrigger canoe', 'live'], ['tikibar', 'Tiki bar', 'live'], ['pahu', 'Pahu drum', 'live'],
     ['tropicaldrink', 'Tropical drink', 'live'], ['volcano', 'Volcano', 'live'], ['kavabowl', 'Kava bowl', 'live'], ['glassfloat', 'Glass fishing float', 'live'], ['torch', 'Torch', 'live']] },
-  { id: 'maya', grp: 'story', name: 'Maya & Aztec', note: 'Mesoamerican props: a Maya pyramid (El Castillo or a Tikal temple), the Aztec Sun Stone, an Olmec colossal head, a Maya stela, a jade mask, a feathered-serpent head, a ball court ring, a Maya vase, a macuahuitl, an Aztec drum, a codex and a Chac Mool.', props: [
+  { id: 'maya', grp: 'story', name: 'Maya & Aztec', note: 'Mesoamerican props: a Maya pyramid (El Castillo or a Tikal temple), the Aztec Sun Stone, an Olmec colossal head, a Maya stela, a jade mask, a feathered-serpent head, a ball court ring, a Maya vase, a macuahuitl, an Aztec drum, a codex and a molcajete.', props: [
     ['mayatemple', 'Maya pyramid', 'live'], ['sunstone', 'Aztec Sun Stone', 'live'], ['olmechead', 'Olmec head', 'live'], ['stela', 'Maya stela', 'live'], ['jademask', 'Jade mask', 'live'], ['serpenthead', 'Feathered serpent head', 'live'],
-    ['ballring', 'Ball court ring', 'live'], ['mayavase', 'Maya vase', 'live'], ['macuahuitl', 'Macuahuitl', 'live'], ['huehuetl', 'Aztec drum', 'live'], ['codex', 'Codex', 'live'], ['chacmool', 'Chac Mool', 'live']] },
+    ['ballring', 'Ball court ring', 'live'], ['mayavase', 'Maya vase', 'live'], ['macuahuitl', 'Macuahuitl', 'live'], ['huehuetl', 'Aztec drum', 'live'], ['codex', 'Codex', 'live'], ['molcajete', 'Molcajete', 'live']] },
   { id: 'world', grp: 'story', name: 'Around the world', note: 'Props from cultures around the world: a genie lamp, a Moroccan lantern, a dreamcatcher, a djembe drum, a carved African mask, a didgeridoo, a Tibetan singing bowl, an incense burner and a hookah.', props: [
     ['genielamp', 'Genie lamp', 'live'], ['moroccanlantern', 'Moroccan lantern', 'live'], ['dreamcatcher', 'Dreamcatcher', 'live'], ['djembe', 'Djembe', 'live'], ['woodmask', 'Carved mask', 'live'],
     ['didgeridoo', 'Didgeridoo', 'live'], ['singingbowl', 'Singing bowl', 'live'], ['incenseburner', 'Incense burner', 'live'], ['hookah', 'Hookah', 'live']] },
