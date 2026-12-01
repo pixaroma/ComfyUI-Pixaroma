@@ -23560,13 +23560,49 @@ const BAKERY_ZONES = 'Zones colours: red = bread, the mixer, the brick dome, dou
 // (two teardrop boards with leather between, a nozzle, on a stand, worked by a lever from a post) open or pressed.
 // A hammer stump (a tree stump with bark, 56 cm) with three hammers on it or bare.
 function fgTear(s) { const p = []; for (let k = 0; k <= 20; k++) { const a = Math.PI / 2 + 0.25 + k * (Math.PI - 0.5) / 20; p.push([0.3 * s * Math.cos(a), 0.3 * s * Math.sin(a)]); } p.push([0.8 * s, -0.04 * s], [0.8 * s, 0.04 * s]); return p; }
+// BRICKWORK on the faces of a box (12-01): 21.5 x 6.5 cm bricks, 1 cm mortar, running bond, as 2 cm tiles round a core
+// set 1 cm in, so every mortar joint is a shadow line; faces: 'f' front (+z), 'b' back, 'l' / 'r' the x sides
+function frhBricks(w, h, d, x0, y0, z0, faces) {
+  const geos = [], P = 0.225, C = 0.075;
+  const row = (len, c, put) => { const off = (c % 2) * P / 2; for (let s = -len / 2 - off; s < len / 2; s += P) { const a = Math.max(s + 0.005, -len / 2), b = Math.min(s + P - 0.005, len / 2); if (b - a > 0.02) put((a + b) / 2, b - a); } };
+  const nc = Math.floor(h / C);
+  for (let c = 0; c < nc; c++) { const y = y0 + c * C + 0.005 + 0.0325, hh = Math.min(0.065, h - c * C - 0.01); if (hh < 0.02) continue;
+    if (faces.includes('f')) row(w, c, (m, L) => geos.push(new THREE.BoxGeometry(L, hh, 0.02).translate(x0 + m, y, z0 + d / 2 - 0.01)));
+    if (faces.includes('b')) row(w, c + 1, (m, L) => geos.push(new THREE.BoxGeometry(L, hh, 0.02).translate(x0 + m, y, z0 - d / 2 + 0.01)));
+    for (const [f, sx] of [['l', -1], ['r', 1]]) if (faces.includes(f)) row(d, c + 1, (m, L) => geos.push(new THREE.BoxGeometry(0.02, hh, L).translate(x0 + sx * (w / 2 - 0.01), y, z0 + m))); }
+  const core = new THREE.BoxGeometry(w - 0.02, h, d - 0.02).translate(x0, y0 + h / 2, z0); geos.push(core);
+  return tagMesh(tcMerge(geos), 'cap');
+}
+// FORGE HEARTH (12-01 audit: a box, a tall flat wall and a small high hood read as a lamp on a box). Rebuilt to a real
+// coal forge (beautifuliron.com, iforgeiron: a hearth table 80 cm high, a hood just above the fire, a 30 cm chimney):
+// a brick hearth 1 x 0.8 m with a raised brick rim holding a coal bed and the fire heap; a sheet metal hood 85 x 65 cm
+// 32 cm above the rim on two iron legs, its round chimney pipe going up; a wooden water trough (slack tub) on the left
+// and a hand crank blower piped into the hearth on the right
 function forgeHearthMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, lit = P.fire !== 'cold', R = lrRand(5);
-  add(rwBox(1.2, 0.8, 0.8, 0, 0, 0, 'cap')); add(rwBox(1.2, 1.6, 0.15, 0, 0.8, -0.325, 'cap'));
-  add(tagMesh(new THREE.CylinderGeometry(0.15, 0.45, 0.5, 4, 1).rotateY(Math.PI / 4).translate(0, 1.8, -0.05), 'glass')); add(rwBox(0.2, 0.6, 0.2, 0, 1.95, -0.05, 'glass'));
-  add(fsCyl(0.2, 0.01, 'y', 0, 0.797, 0.05, 'liquid', 32));
-  if (lit) add(tagMesh(new THREE.SphereGeometry(0.17, 28, 12).scale(1, 0.35, 1).translate(0, 0.8, 0.05), 'liquid'));
-  for (let k = 0; k < 34; k++) { const a = R() * 6.283, r = 0.2 * Math.sqrt(R()); add(tagMesh(new THREE.DodecahedronGeometry(0.018 + 0.012 * R()).translate(r * Math.cos(a), 0.81 + (lit ? 0.05 * (1 - r / 0.2) : 0), 0.05 + r * Math.sin(a)), lit ? 'cap' : 'glass')); }
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, lit = P.fire !== 'cold', R = lrRand(5), W = 1.0, D = 0.8, yt = 0.875;
+  add(frhBricks(W, 0.75, D, 0, 0, 0, 'flrb')); add(rwBox(W, 0.05, D, 0, 0.75, 0, 'cap'));   // the hearth and its top slab
+  add(frhBricks(W, 0.075, 0.1, 0, 0.8, D / 2 - 0.05, 'f')); add(frhBricks(W, 0.075, 0.1, 0, 0.8, -D / 2 + 0.05, 'b'));   // the rim, one course
+  for (const sx of [-1, 1]) add(frhBricks(0.1, 0.075, D - 0.2, sx * (W / 2 - 0.05), 0.8, 0, sx < 0 ? 'l' : 'r'));
+  add(tagMesh(new THREE.SphereGeometry(1, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.38, 0.06, 0.28).translate(0, 0.8, 0), 'glass'));   // the coal bed
+  if (lit) add(tagMesh(new THREE.SphereGeometry(0.15, 28, 12).scale(1, 0.45, 1).translate(0, 0.84, 0.02), 'liquid'));   // the fire glow
+  for (let k = 0; k < 40; k++) { const a = R() * 6.283, r = 0.17 * Math.sqrt(R()); add(tagMesh(new THREE.DodecahedronGeometry(0.018 + 0.012 * R()).translate(r * Math.cos(a), 0.845 + (lit ? 0.06 : 0.02) * (1 - r / 0.17), 0.02 + r * Math.sin(a)), lit ? 'cap' : 'glass')); }   // cold: no glow to rest on, a lower heap
+  // the hood: a square frustum (open), a stiff rim round its mouth, two iron legs at the back, the chimney pipe and its hat
+  const hy = 1.2, hh = 0.4, hz = -0.05, sz = 0.33 / 0.43;
+  add(tagMesh(new THREE.CylinderGeometry(0.15 / sz * Math.SQRT2, 0.43 * Math.SQRT2, hh, 4, 1, true).rotateY(Math.PI / 4).scale(1, 1, sz).translate(0, hy + hh / 2, hz), 'glass'));
+  for (const [w2, d2, x, z] of [[0.88, 0.025, 0, hz + 0.33], [0.88, 0.025, 0, hz - 0.33], [0.025, 0.68, 0.43, hz], [0.025, 0.68, -0.43, hz]]) add(rwBox(w2, 0.04, d2, x, hy - 0.01, z, 'glass'));
+  for (const sx of [-1, 1]) add(rwBox(0.035, hy - yt + 0.03, 0.035, sx * 0.43, yt, hz - 0.33, 'glass'));
+  add(fsCyl(0.15, 1.15, 'y', 0, hy + hh + 0.575, hz, 'glass', 32)); add(fsCyl(0.17, 0.04, 'y', 0, hy + hh + 0.02, hz, 'glass', 32));
+  add(tagMesh(new THREE.ConeGeometry(0.26, 0.12, 32).translate(0, hy + hh + 1.15 + 0.12, hz), 'glass')); for (const a of [0, 2.1, 4.2]) add(rwBox(0.015, 0.09, 0.015, 0.14 * Math.cos(a), hy + hh + 1.13, hz + 0.14 * Math.sin(a), 'glass'));   // the hat's legs reach into it
+  // the slack tub (water trough) on the left, standing on the floor
+  const tx = -W / 2 - 0.24; add(rwBox(0.36, 0.03, 0.62, tx, 0, 0.05, 'label'));
+  for (const [w2, d2, x, z] of [[0.36, 0.03, tx, 0.05 + 0.295], [0.36, 0.03, tx, 0.05 - 0.295], [0.03, 0.62, tx - 0.165, 0.05], [0.03, 0.62, tx + 0.165, 0.05]]) add(rwBox(w2, 0.4, d2, x, 0, z, 'label'));
+  add(rwBox(0.3, 0.02, 0.56, tx, 0.33, 0.05, 'liquid'));
+  for (const y of [0.08, 0.3]) for (const sx of [-1, 1]) add(rwBox(0.02, 0.03, 0.66, tx + sx * 0.183, y, 0.05, 'glass'));   // iron straps
+  // the hand crank blower on the right: a drum on a two-leg stand, a crank, its pipe into the hearth's side
+  const bx = W / 2 + 0.28, by = 0.62; add(fsCyl(0.17, 0.13, 'x', bx, by, 0.05, 'glass', 40)); add(fsCyl(0.05, 0.03, 'x', bx + 0.075, by, 0.05, 'glass', 20));
+  add(tagMesh(new THREE.BoxGeometry(0.02, 0.2, 0.03).translate(bx + 0.1, by + 0.09, 0.05), 'glass')); add(fsCyl(0.015, 0.1, 'x', bx + 0.15, by + 0.18, 0.05, 'label', 14));
+  for (const sz2 of [-1, 1]) add(rwBox(0.04, by - 0.1, 0.04, bx, 0, 0.05 + sz2 * 0.12, 'glass'));
+  add(gaTube([fmV(bx, by - 0.15, 0.05), fmV(bx - 0.04, 0.3, 0.05), fmV(bx - 0.14, 0.26, 0.05), fmV(W / 2 - 0.02, 0.26, 0.05)], () => 0.045, 16, COL.glass, 24));
   return centreGroup(new THREE.Group().add(g));
 }
 function quenchBarrelMesh(P) {
