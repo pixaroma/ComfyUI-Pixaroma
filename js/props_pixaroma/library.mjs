@@ -32826,7 +32826,15 @@ const sphxSpl = (T, v) => { const n = T.length; if (v <= T[0][0]) return T[0][1]
   const p0 = T[Math.max(0, i - 2)], p1 = T[i - 1], p2 = T[i], p3 = T[Math.min(n - 1, i + 1)], dk = p2[0] - p1[0], t = (v - p1[0]) / dk, t2 = t * t, t3 = t2 * t;
   const m1 = (p2[1] - p0[1]) / (p2[0] - p0[0]) * dk, m2 = (p3[1] - p1[1]) / (p3[0] - p1[0]) * dk;
   return (2 * t3 - 3 * t2 + 1) * p1[1] + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * p2[1] + (t3 - t2) * m2; };
-const SPHX_TAIL = [[-0.56, 0.42, 0.04], [-0.625, 0.33, 0.1], [-0.648, 0.24, 0.15], [-0.635, 0.165, 0.19], [-0.57, 0.138, 0.27], [-0.47, 0.136, 0.288], [-0.35, 0.136, 0.288], [-0.28, 0.14, 0.284]];   // down the back of the rump, then forward on the plinth
+const SPHX_TAIL = [[-0.56, 0.2, 0.08], [-0.625, 0.17, 0.16], [-0.61, 0.165, 0.235], [-0.55, 0.165, 0.27], [-0.47, 0.165, 0.278], [-0.40, 0.165, 0.278]];   // out from under the rump, round its base and forward on the plinth, right under the thigh
+// toe lobes: how far the paw's surface is pushed in at |z - zc| across n toes of width sp (0 on a toe's middle, depth at a groove)
+const sphxToes = (z, zc, sp, n, depth) => { const v = (z - zc) / sp + n / 2, i = Math.max(0, Math.min(n - 1, Math.floor(v))), u = (v - i - 0.5) * 2; return depth * Math.min(1, u * u); };
+// V-grooves between n toes of width sp: depth at each groove, 0 beyond hw of it
+const sphxGroove = (z, zc, sp, n, depth, hw) => { let m = 1; for (let k = 1; k < n; k++) m = Math.min(m, Math.abs(z - zc - (k - n / 2) * sp)); return depth * Math.max(0, 1 - m / hw); };
+// the thigh's outline on the sheet (side view, read on a grid)
+const SPHX_THIGH = [[-0.35, 0.515], [-0.29, 0.508], [-0.25, 0.49], [-0.225, 0.455], [-0.214, 0.40], [-0.22, 0.35], [-0.243, 0.30], [-0.265, 0.27], [-0.33, 0.24], [-0.42, 0.215],
+  [-0.52, 0.208], [-0.575, 0.215], [-0.59, 0.25], [-0.588, 0.30], [-0.57, 0.36], [-0.555, 0.40], [-0.526, 0.45], [-0.475, 0.50], [-0.41, 0.515]];
+let SPHX_THSD = null;   // down the back of the rump, then forward on the plinth
 // a closed outline with its smooth runs made round (Catmull-Rom, 8 points a span); a point marked 1 stays a corner
 function sphxRound(P) { const n = P.length, out = [];
   for (let i = 0; i < n; i++) { const p0 = P[(i - 1 + n) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = P[(i + 2) % n];
@@ -32837,29 +32845,38 @@ function sphxBody(x, y, z) {
   const az = Math.abs(z);
   const pl = mdvRBox(x, y, z, 0, 0.059, 0, 0.681, 0.059, 0.325, 0.012);   // the plinth
   let b = mdvRBox(x, y, z, -0.13, 0.328, 0, 0.41, 0.215, 0.185, 0.17);   // the torso, a flat back
-  b = sdMin(b, mdvRBox(x, y, z, -0.52, 0.24, 0, 0.13, 0.12, 0.2, 0.06), 0.05);   // the rump, low and as far back as the sheet's
-  b = sdMin(b, sdMin(sdEll(x, y, az, -0.375, 0.325, 0.15, 0.23, 0.205, 0.15), sdCap(x, y, az, [-0.37, 0.3, 0.16], [-0.2, 0.22, 0.2], 0.085), 0.06), 0.035);   // the haunches: a long thigh flowing into the back and down to the hind foot (as the sheet's, not a ball)
+  b = sdMin(b, sdEll(x, y, z, -0.5, 0.26, 0, 0.165, 0.15, 0.21), 0.05);   // the rump, round (the sheet's back arc), low and as far back as the sheet's
+  b = sdMin(b, sdEll(x, y, az, -0.375, 0.325, 0.12, 0.23, 0.205, 0.12), 0.035);   // the haunch mass under the thigh (keeps the sheet's rump outline)
+  if (x < -0.12 && y > 0.15 && y < 0.58 && az > 0.06) {   // the THIGH: the sheet's teardrop standing out with a crisp rounded rim, its face gently domed
+    if (!SPHX_THSD) SPHX_THSD = sphxGridSd(sphxRound(SPHX_THIGH), -0.68, 0.14, -0.12, 0.6, 0.002);
+    const p = SPHX_THSD(x, y) + 0.03, wy = Math.abs(az - 0.19) - Math.max(0.025, 0.07 - 1.2 * ((x + 0.4) ** 2 + (y - 0.36) ** 2));
+    b = sdMin(b, Math.min(Math.max(p, wy), 0) + Math.hypot(Math.max(p, 0), Math.max(wy, 0)) - 0.03, 0.012); }
   b = sdMin(b, sdEll(x, y, az, 0.03, 0.41, 0.125, 0.17, 0.17, 0.145), 0.06);   // the shoulders, well behind the chest (the sheet's chest stands out alone)
-  b = sdMin(b, sdEll(x, y, z, 0.30, 0.30, 0, 0.105, 0.23, 0.11), 0.06);   // the chest: a column down between the front legs
-  b = sdMin(b, sdCap(x, y, z, [0.22, 0.48, 0], [0.37, 0.67, 0], 0.085), 0.05);   // the neck, under the headdress
-  if (y < 0.36) for (const s of [-1, 1]) {   // (legs, paws and tail only low down: the sums are skipped above, for speed)
-    const zc = s * 0.124, zz = zc + (z - zc) / 1.2;
-    let leg = sdMin(sdCap(x, y, zz, [0.16, 0.2, zc], [0.56, 0.19, zc], 0.077), sdMax(mdvRBox(x, y, z, 0.625, 0.18, zc, 0.075, 0.062, 0.092, 0.055), (x + y / 3 - 0.73) / 1.054, 0.015), 0.03);   // a front leg, its paw (the nose slopes down, as the sheet's)
-    for (const t of [-0.046, 0, 0.046]) leg = sdMax(leg, -Math.max(Math.abs(z - zc - t) - 0.004, 0.6 - x, 0.15 - y), 0.004);   // the toes
-    b = sdMin(b, leg, 0.03);
+  b = sdMin(b, sdEll(x, y, z, 0.29, 0.38, 0, 0.095, 0.16, 0.06), 0.04);   // the chest: a narrow column down between the front legs (the sheet's legs stand apart)
+  b = sdMin(b, mdvRBox(x, y, z, 0.22, 0.27, 0, 0.1, 0.15, 0.06, 0.05), 0.04);   // its lower part square down to the plinth, set back between the legs (a round end hung between the paws like a drip)
+  b = sdMin(b, sdCap(x, y, z, [0.2, 0.46, 0], [0.31, 0.64, 0], 0.08), 0.05);   // the neck, its front under the jaw (behind the beard)
+  b = sdMin(b, mdvRBox(x, y, z, 0.13, 0.545, 0, 0.16, 0.09, 0.17, 0.04), 0.03);   // the withers, up into the hood (the shadow under its rolled hem)
+  b = sdMin(b, sdEll(x, y, z, 0.33, 0.55, 0, 0.08, 0.1, 0.075), 0.03);   // the throat, right behind the beard
+  if (y < 0.62) for (const s of [-1, 1]) {   // (legs, paws and tail only low down: the sums are skipped above, for speed)
+    const zc = s * 0.142, zz = zc + (z - zc) / 1.2;
+    if (x > 0.04) { let leg = sdMin(sdCap(x, y, zz, [0.16, 0.2, zc], [0.56, 0.19, zc], 0.077), sdMax(sdMax(mdvRBox(x, y, z, 0.625, 0.18, zc, 0.075, 0.062, 0.1, 0.04), (x + y / 3 - 0.73) / 1.054, 0.015), x - 0.695 + 6 * (z - zc) ** 2, 0.01), 0.03);   // a front leg, its paw (the nose slopes down and is round seen from above, as the sheet's)
+    leg = sdMin(leg, sdMax(mdvRBox(x, y, z, 0.26, 0.33, zc, 0.15, 0.19, 0.1, 0.08), x - 0.41 + Math.max(0, y - 0.36) * 0.55, 0.05), 0.02);   // the upper arm: the sheet's pillar, a crisp back edge at x 0.105, up into the shoulder, its front sloping back behind the lappet
+    leg += (sphxToes(z, zc, 0.05, 4, 0.003) + sphxGroove(z, zc, 0.05, 4, 0.007, 0.009)) * sstep(0.585, 0.615, x) * sstep(0.13, 0.15, y);   // four toes: round fronts, V-grooves between
+    b = sdMin(b, leg, 0.03); }   // (each part only near itself: the build took 1.9 s)
     const zh = s * 0.255;
-    let hp = sdMin(sdCap(x, y, zh + (z - zh) * 1.4, [-0.36, 0.2, zh], [-0.15, 0.185, zh], 0.072), mdvRBox(x, y, z, -0.12, 0.18, zh, 0.068, 0.062, 0.055, 0.05), 0.02);   // a big hind foot out from under the haunch
-    for (const t of [-0.027, 0, 0.027]) hp = sdMax(hp, -Math.max(Math.abs(z - zh - t) - 0.0035, -0.11 - x, 0.15 - y), 0.003);   // its toes
-    b = sdMin(b, hp, 0.015); }
-  if (x < -0.12 && y < 0.5 && z > -0.05) { let tl = 1; for (let k = 0; k < SPHX_TAIL.length - 1; k++) tl = Math.min(tl, sdCap(x, y, z, SPHX_TAIL[k], SPHX_TAIL[k + 1], 0.02));
-    tl = sdMin(tl, sdMax(sdEll(x, y, z, -0.23, 0.146, 0.282, 0.07, 0.024, 0.036), -Math.max(Math.abs(z - 0.282) - 0.0025, 0.156 - y, -0.27 - x), 0.003), 0.01);   // the tail, its tuft
+    if (x < -0.07 && y < 0.3) { let hp = sdMin(sdCap(x, y, zh + (z - zh) * 1.4, [-0.38, 0.2, zh], [-0.2, 0.19, zh], 0.07), mdvRBox(x, y, z, -0.16, 0.18, zh, 0.055, 0.06, 0.055, 0.05), 0.02);
+    hp = sdMax(hp, x + 0.1 + 10 * (z - zh) ** 2, 0.008);   // a big hind foot out from under the thigh, its toes at x -0.105 as the sheet's
+    hp += (sphxToes(z, zh, 0.027, 4, 0.002) + sphxGroove(z, zh, 0.027, 4, 0.0045, 0.0065)) * sstep(-0.175, -0.15, x) * sstep(0.13, 0.15, y);   // its four toes
+    b = sdMin(b, hp, 0.015); } }
+  if (x < -0.12 && y < 0.5 && z > -0.05) { let tl = 1; for (let k = 0; k < SPHX_TAIL.length - 1; k++) tl = Math.min(tl, sdCap(x, y, z, SPHX_TAIL[k], SPHX_TAIL[k + 1], 0.042));
+    tl = sdMin(tl, sdMax(sdEll(x, y, z, -0.31, 0.158, 0.278, 0.075, 0.036, 0.04), -Math.max(Math.abs(z - 0.28) - 0.0025, 0.17 - y, -0.37 - x), 0.003), 0.012);   // the tail, its leaf tuft (a groove along it)
     b = sdMin(b, tl, 0.012); }
   return Math.max(sdMin(pl, b, 0.012), -y); }
 // the headdress outlines: side (x, y) and front (|z| -> half-width by height), lappets, beard
 // the side outline: the bottom edge, the front left open (the wing's front plane and the cap wrapped on the face give
 // it), the front of the cap's top, the top, the back falling to the shoulders
-const SPHX_CSIDE = sphxRound([[-0.042, 0.548, 1], [0.0, 0.547, 1], [0.17, 0.548, 1], [0.27, 0.64, 1], [0.53, 0.66, 1], [0.53, 0.88, 1], [0.49, 0.905], [0.465, 0.955], [0.43, 0.99],
-  [0.38, 0.997], [0.262, 0.993], [0.21, 0.982], [0.159, 0.955], [0.109, 0.905], [0.057, 0.825], [0.009, 0.725], [-0.008, 0.66], [-0.028, 0.6]]);
+const SPHX_CSIDE = sphxRound([[-0.048, 0.596, 1], [0.05, 0.609, 1], [0.12, 0.622, 1], [0.18, 0.635, 1], [0.24, 0.645, 1], [0.27, 0.645, 1], [0.53, 0.66, 1], [0.53, 0.88, 1], [0.49, 0.905], [0.465, 0.955], [0.43, 0.99],
+  [0.38, 0.997], [0.262, 0.993], [0.21, 0.982], [0.159, 0.955], [0.109, 0.905], [0.057, 0.825], [0.009, 0.725], [-0.008, 0.66], [-0.032, 0.625]]);
 const SPHX_RX = [[0.87, 0.463], [0.9, 0.46], [0.93, 0.456], [0.95, 0.45], [0.969, 0.44], [0.985, 0.43], [0.996, 0.42], [1.006, 0.405], [1.016, 0.39], [1.025, 0.36]];
 const SPHX_ARCH = [[0.245, 0.62], [0.247, 0.75], [0.252, 0.82], [0.265, 0.88], [0.28, 0.93], [0.30, 0.955], [0.33, 0.95], [0.36, 0.925], [0.385, 0.897]];   // the nemes' front edge (side view)
 const sphxArchX = (y) => { if (y >= 0.955) return 0.30; const A = SPHX_ARCH; let i = 1; while (i < 5 && A[i][1] < y) i++; const t = Math.max(0, Math.min(1, (y - A[i - 1][1]) / (A[i][1] - A[i - 1][1]))); return A[i - 1][0] + (A[i][0] - A[i - 1][0]) * t; };
@@ -32868,8 +32885,7 @@ let SPHX_ARCHSD = null;
 function sphxArchD(x, y) { let d = 1; for (let i = 0; i < SPHX_ARCH.length - 1; i++) { const [ax, ay] = SPHX_ARCH[i], [bx, by] = SPHX_ARCH[i + 1], ex = bx - ax, ey = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey))); d = Math.min(d, Math.hypot(x - ax - ex * t, y - ay - ey * t)); } return d; }
 const sphxCapEdge = (az) => 0.868 - 0.035 * Math.min(1, az / 0.11) ** 2;   // the cap's lower edge on the head (the headband just under it)
 const SPHX_WING = [[0.556, 0.215], [0.635, 0.293], [0.675, 0.287], [0.77, 0.252], [0.875, 0.207], [0.952, 0.162], [0.987, 0.097], [1.0, 0.0]];
-const SPHX_LSIDE = [[0.16, 0.585], [0.2, 0.66], [0.274, 0.705], [0.319, 0.64], [0.369, 0.575], [0.432, 0.43], [0.428, 0.402], [0.41, 0.39], [0.398, 0.392]];
-const SPHX_LFRONT = [[0.055, 0.70], [0.26, 0.70], [0.215, 0.556], [0.15, 0.395], [0.055, 0.395]];
+const SPHX_LFRONT = [[0.053, 0.395], [0.148, 0.395], [0.21, 0.555], [0.30, 0.645], [0.16, 0.725], [0.09, 0.725], [0.09, 0.64]];   // the lappet from the front (|z|, y): flaring into the wing's corner
 const SPHX_BSIDE = [[0.395, 0.645], [0.478, 0.645], [0.499, 0.486], [0.493, 0.478], [0.405, 0.462], [0.395, 0.47]];
 // an outline's distance kept on a 2 mm grid (bilinear), exact outside it: the rounded outline has ~100 edges, too slow
 // to walk for each of ~3M points
@@ -32879,18 +32895,21 @@ function sphxGridSd(poly, x0, y0, x1, y1, st) { const sd = mdvPolySd(poly), nx =
     const tx = fx - i, ty = fy - j, k = j * nx + i; return (a[k] * (1 - tx) + a[k + 1] * tx) * (1 - ty) + (a[k + nx] * (1 - tx) + a[k + nx + 1] * tx) * ty; }; }
 let SPHX_PS = null;   // the outlines' distance functions, made on first use
 function sphxCloth(x, y, z) {
-  if (!SPHX_PS) SPHX_PS = [sphxGridSd(SPHX_CSIDE, -0.07, 0.36, 0.54, 1.05, 0.002), sphxGridSd(SPHX_LSIDE, 0.1, 0.36, 0.5, 0.75, 0.002), sphxGridSd(SPHX_LFRONT, 0, 0.36, 0.32, 0.75, 0.002), sphxGridSd(SPHX_BSIDE, 0.38, 0.43, 0.53, 0.68, 0.002)];
-  const az = Math.abs(z), [cs, ls, lf, bs] = SPHX_PS;
+  if (!SPHX_PS) SPHX_PS = [sphxGridSd(SPHX_CSIDE, -0.07, 0.36, 0.54, 1.05, 0.002), sphxGridSd(SPHX_LFRONT, 0, 0.36, 0.34, 0.75, 0.002), sphxGridSd(SPHX_BSIDE, 0.38, 0.43, 0.53, 0.68, 0.002)];
+  const az = Math.abs(z), [cs, lf, bs] = SPHX_PS;
   const c0 = Math.max(sphxCap(x, y, az, cs), Math.min(x - sphxArchX(y) + 0.006, y - 0.8));   // the cap in front of the arch is in the fine trim mesh (the split hides under the rim)
-  const c = sdMin(c0, sdMax(ls(x, y), lf(az, y), 0.006), 0.01);   // the lappets
+  const lb = 0.25 + (0.65 - y) * 0.56, lp = Math.max(lb - x, x - lb - 0.05) * 0.873;   // the lappet: a 4.5 cm plate sloping forward down the chest (0.881 = its slope's cosine)
+  const c = sdMin(c0, sdMax(sdMax(lp, lf(az, y), 0.01), y - 0.73, 0.01), 0.012);   // the lappets
   return Math.min(c, sdMax(bs(x, y), az - 0.04, 0.006)); }   // the false beard
 // the cap and wings: the side outline, the wings' width by height (front view), and the front: the wings' front plane
 // (x 0.28) below the cap's edge, above it the cloth wrapped 5 mm over the head (the face's own shape), never a visor
 function sphxCap(x, y, az, cs) {
-  const wW = y < 0.635 ? sphxLin(SPHX_WING, y) : sphxSpl(SPHX_WING, y), yf = Math.min(y, 0.92), hw = sphxSpl(SPHX_HW, yf), ye = sphxCapEdge(az) - 0.006;
+  const yb = 0.596 + Math.max(0, Math.min(1, (x + 0.048) / 0.288)) * 0.049;   // the hood's lower edge here (side view)
+  const wW = (y < 0.635 ? sphxLin(SPHX_WING, y) : sphxSpl(SPHX_WING, y)) + 0.012 * Math.exp(-(((y - yb - 0.022) / 0.014) ** 2)) * sstep(0.2, 0.1, x),   // (+ the rolled hem)
+    yf = Math.min(y, 0.92), hw = sphxSpl(SPHX_HW, yf) * (1 + 0.45 * sstep(0.87, 0.955, y)), ye = sphxCapEdge(az) - 0.006;   // (12-01) the cap's front widens upward to the hood's top corners, as the sheet's (it stopped at |z| 0.10 and left a box with a dark ledge beside it)
   const E = sphxFG().E, fz = Math.min(E.length - 1.001, az / 0.001), iz = Math.floor(fz), em = E[iz] + (E[iz + 1] - E[iz]) * (fz - iz);
   const xf = 0.44 - Math.max(0, y - 0.885) * 0.238 - sphxSpl(SPHX_CV, yf) * Math.pow(az / hw, 2.4) + 0 * (ye + em);   // the sheet's cap line, set back from the forehead
-  return sdMax(sdMax(cs(x, y), az - wW, 0.008), sdMin(x - sphxArchX(y), sdMax(sphxCapEdge(az) - y, x - xf, 0.004), 0.008), 0.006); }   // soft edges: a sharp one comes out sawtoothed
+  return sdMax(sdMax(cs(x, y), az - wW, 0.018), sdMin(x - sphxArchX(y), sdMax(sphxCapEdge(az) - y, x - xf, 0.004), 0.008), 0.006); }   // soft edges: a sharp one comes out sawtoothed
 // the trim, at the face's fine detail (at 5 mm its thin edge came out sawtoothed): the cap where it wraps the head, and
 // the raised ridge up the front of the cap and over its top
 function sphxTrim(x, y, z) {
@@ -32898,8 +32917,15 @@ function sphxTrim(x, y, z) {
   const az = Math.abs(z), cap = sphxCap(x, y, az, SPHX_PS[0]);
   const rg = sdMax(sdMax(sdMax(x - sphxSpl(SPHX_RX, y), az - (0.033 + 0.13 * Math.max(0, y - 0.885)), 0.004), y - (1.028 - 0.8 * Math.max(0, 0.36 - x)), 0.006), Math.max(0.36 - x, sphxCapEdge(0) + 0.003 - y), 0.004);   // the sheet's outline
   if (!SPHX_ARCHSD) SPHX_ARCHSD = sphxGridSd(SPHX_ARCHP, 0.2, 0.58, 0.46, 1.0, 0.001);
-  const capR = cap - 0.0004 + 0.004 * sstep(0.0005, -0.0025, SPHX_ARCHSD(x, y)) * sstep(0.8, 0.815, y);   // the panel inside the arch set back (a step at the arch), the trim 0.4 mm proud of the cloth
-  return Math.min(Math.max(sdMax(capR, sphxArchX(y) - 0.0085 - x, 0.003), 0.795 - y), rg); }
+  // (12-01, the sheet compared big) the panel inside the arch is set back 4 mm only on the SIDES of the head: over the
+  // forehead and the top the cap is one smooth surface with the hood (the step across the whole head read as a box).
+  // The step's front line runs from the temple (|z| 0.12 at y 0.88) to the arch's peak (0.17 at 0.955), as the sheet's
+  // crease seen from the front. Where there is no step, the fine trim starts 1 mm UNDER the cloth and rises to 0.4 mm
+  // over it within 6 mm, so the two meshes cross with no visible edge (a 0.4 mm lip there drew a sawtooth line).
+  const azt = 0.12 + 0.05 * Math.max(0, Math.min(1, (y - 0.88) / 0.075)), ax = sphxArchX(y);
+  const pan = sstep(0.0005, -0.0025, SPHX_ARCHSD(x, y)) * sstep(0.8, 0.815, y) * sstep(azt - 0.012, azt + 0.004, az);
+  const capR = cap - 0.0004 + 0.004 * pan + (1 - pan) * 0.0014 * sstep(ax - 0.0025, ax - 0.0085, x);
+  return Math.min(Math.max(sdMax(capR, ax - 0.0085 - x, 0.003), 0.795 - y), rg); }
 // the face as a height field: x = how far forward the face is at (y, |z|): a profile at the middle (forehead, brow, the
 // eye line set back, cheeks, mouth, chin), curving back to the temples, plus nose, lips, eyes, brows, cheeks, chin
 // (12-01 evening, the user: "ears are wrong, the face is not good, ears, mouth and nose don't look good") the face is now
