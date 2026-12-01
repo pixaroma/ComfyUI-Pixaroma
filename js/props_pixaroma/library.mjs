@@ -3152,7 +3152,7 @@ function seashellMesh(P) {
 // turritella 16-20 whorls, ~3 : 1, 3-6 strong spiral cords; moon snail = very low spire, a huge last whorl, an open
 // centre; scallop 12-17 broad ribs, ears along a straight hinge, one valve convex, one FLAT; cockle ~22-28 ribs, deep);
 // Raup W / D / T per species are ESTIMATES (no published table reachable), checked by eye
-const SE_PRESETS = [['Conch', { W: 2.4, T: 0.45, turns: 9, S: 1.6, knobs: 10, knob_d: 0.32, lip: 1.1, canal: 0.3, thick: 0.15, pose: 'up' }], ['Nautilus', { W: 3.0, D: 0.08, T: 0, turns: 3, S: 0.75, pose: 'side' }],
+const SE_PRESETS = [['Nautilus', { W: 3.0, D: 0.08, T: 0, turns: 3, S: 0.75, pose: 'side' }], ['Conch', { W: 2.4, T: 0.45, turns: 9, S: 1.6, knobs: 10, knob_d: 0.32, lip: 1.1, canal: 0.3, thick: 0.15, pose: 'up' }],   // (12-01 audit) the nautilus spiral first: the conch's big lip read as an odd open shape on the card
   ['Turritella (auger)', { W: 1.22, D: 0.2, T: 0.85, turns: 14, S: 1.0, cords: 5, cord_d: 0.07, pose: 'up' }], ['Moon snail', { W: 3.4, D: 0.15, T: 0.12, turns: 4, S: 1.1 }],
   ['Whelk', { W: 2.1, T: 0.55, turns: 7, S: 1.5, canal: 1.0, cords: 14, cord_d: 0.035, knobs: 8, knob_d: 0.18 }], ['Garden snail', { W: 2.6, D: 0.06, T: 0.5, turns: 4.5, S: 0.95, pose: 'up' }],
   ['Scallop', { kind: 'scallop', size: 0.5, vribs: 15 }], ['Scallop, flat lid', { kind: 'scallop', size: 0.5, vribs: 15, convex: 0 }], ['Cockle', { kind: 'cockle', size: 0.45, vribs: 26, rib_h: 0.03 }]];
@@ -14125,7 +14125,7 @@ function workbenchMesh(P) {
 // (smooth) with strips for the rim (a crisp edge), scaled to an oval
 const CNT_ZONES = 'Zones colours: yellow = the shells, red = the cord.';
 const CNT_DEF = { pose: 'closed' };
-const CNT_PRESETS = [['Castanets', {}], ['Castanets, open', { pose: 'open' }]];
+const CNT_PRESETS = [['Castanets, open', { pose: 'open' }], ['Castanets', {}]];   // (12-01 audit) open first: shut, the pair read as a macaron on a cord
 const CNT_TABS = [{ id: 'shape', name: 'Castanets', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['closed', 'Closed pair'], ['open', 'Side by side']] }] }];
 const castanetsWords = P => `A pair of wooden castanets${P.pose === 'open' ? ' lying side by side, joined by their cord' : ', closed together, tied with their cord'}.`;
 function castanetsMesh(P) {
@@ -26353,7 +26353,7 @@ function tshirtMesh(P) {
 // the treble box's front (+z), six slanted rows of bass buttons on the bass box's front.
 const ACC_ZONES = 'Zones colours: blue = the two end boxes, green = the bellows, yellow = the white keys, red = the black keys, the grille and the straps, purple = the bass buttons.';
 const ACC_DEF = { bellows: 'shut' };
-const ACC_PRESETS = [['Accordion', {}], ['Accordion, bellows open', { bellows: 'open' }]];
+const ACC_PRESETS = [['Accordion, bellows open', { bellows: 'open' }], ['Accordion', {}]];   // (12-01 audit) open first: shut, the card showed two tall panels
 const ACC_TABS = [{ id: 'shape', name: 'Accordion', rows: [{ k: 'bellows', l: 'Bellows', type: 'choice', opts: [['shut', 'Shut'], ['open', 'Pulled open']] }] }];
 const accWords = P => `A piano accordion standing upright: a vertical piano keyboard on the right box, rows of round bass buttons on the left box and folded bellows between${P.bellows === 'open' ? ', pulled open' : ''}.`;
 function accordionMesh(P) {
@@ -32293,7 +32293,7 @@ function sbowlMesh(P) {
 // incense stick in a wooden leaf tray with a curl of smoke, or a brass burner on three legs with smoke rising
 const INCB_ZONES = 'Zones colours: blue = the burner, yellow = the smoke, green = the dish or the tray, red = the incense.';
 const INCB_DEF = { kind: 'backflow', size: 1 };
-const INCB_PRESETS = [['Backflow incense burner', {}], ['Incense stick holder', { kind: 'stick' }], ['Brass incense burner', { kind: 'brass' }]];
+const INCB_PRESETS = [['Incense stick holder', { kind: 'stick' }], ['Backflow incense burner', {}], ['Brass incense burner', { kind: 'brass' }]];   // (12-01 audit) the stick and its smoke first: the backflow cone read as a lemon squeezer
 const INCB_TABS = [{ id: 'shape', name: 'Burner', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['backflow', 'Backflow mountain'], ['stick', 'Stick in a leaf tray'], ['brass', 'Brass burner on legs']] }, srow('size', 'Size', 0.5, 2.5, 0.01)] }];
 const incbWords = P => ({ backflow: 'A backflow incense burner: a little ceramic mountain on a round dish, thick white smoke flowing down its side like a waterfall into a pool at its foot.', stick: 'An incense stick leaning in a long wooden leaf-shaped tray, its glowing tip giving off a thin curl of smoke.', brass: 'A round brass incense burner on three little feet with a domed pierced lid and a knob, two curls of smoke rising from it.' })[P.kind] || 'An incense burner.';
 function incbMesh(P) {
@@ -33374,7 +33374,7 @@ const PROPS = {
   quenchbarrel: mkShape('quench barrel', QBR_DEF, QBR_PRESETS, QBR_TABS, quenchBarrelMesh, meshExtent(quenchBarrelMesh), quenchBarrelWords, () => false, FORGE_ZONES),
   coalbin: mkShape('coal bin', COB_DEF, COB_PRESETS, COB_TABS, coalBinMesh, meshExtent(coalBinMesh), coalBinWords, () => false, FORGE_ZONES),
   bellows: mkShape('bellows', BLW_DEF, BLW_PRESETS, BLW_TABS, bellowsMesh, meshExtent(bellowsMesh), bellowsWords, () => false, FORGE_ZONES),
-  hammerstump: mkShape('hammer stump', HMS_DEF, HMS_PRESETS, HMS_TABS, hammerStumpMesh, meshExtent(hammerStumpMesh), hammerStumpWords, () => false, FORGE_ZONES),
+  hammerstump: Object.assign(mkShape('hammer stump', HMS_DEF, HMS_PRESETS, HMS_TABS, hammerStumpMesh, meshExtent(hammerStumpMesh), hammerStumpWords, () => false, FORGE_ZONES), { view: [30, 32] }),
   apothecarycab: mkShape('drawer cabinet', APC_DEF, APC_PRESETS, APC_TABS, apothecaryMesh, meshExtent(apothecaryMesh), apothecaryWords, () => false, APOTHECARY_ZONES),
   mortarpestle: mkShape('mortar and pestle', MPS_DEF, MPS_PRESETS, MPS_TABS, mortarPestleMesh, meshExtent(mortarPestleMesh), mortarPestleWords, () => false, APOTHECARY_ZONES),
   balancescale: mkShape('balance scale', BSC_DEF, BSC_PRESETS, BSC_TABS, balanceScaleMesh, meshExtent(balanceScaleMesh), balanceScaleWords, () => false, APOTHECARY_ZONES),
@@ -33528,7 +33528,7 @@ const PROPS = {
   // 12-01 night: ANCIENT WORLD
   ancienthelmet: mkShape('ancient helmet', AHELM_DEF, AHELM_PRESETS, AHELM_TABS, ahelmMesh, meshExtent(ahelmMesh), ahelmWords, () => false, AHELM_ZONES),
   laurel: Object.assign(mkShape('laurel wreath', LAUR_DEF, LAUR_PRESETS, LAUR_TABS, laurMesh, meshExtent(laurMesh), laurWords, () => false, LAUR_ZONES), { view: [30, 50] }),
-  lyre: Object.assign(mkShape('lyre', LYRE_DEF, LYRE_PRESETS, LYRE_TABS, lyreMesh, meshExtent(lyreMesh), lyreWords, () => false, LYRE_ZONES), { view: [30, 45] }),
+  lyre: Object.assign(mkShape('lyre', LYRE_DEF, LYRE_PRESETS, LYRE_TABS, lyreMesh, meshExtent(lyreMesh), lyreWords, () => false, LYRE_ZONES), { view: [20, 68] }),
   chariot: mkShape('chariot', CHAR_DEF, CHAR_PRESETS, CHAR_TABS, charMesh, meshExtent(charMesh), charWords, () => false, CHAR_ZONES),
   oillamp: mkShape('oil lamp', OLAMP_DEF, OLAMP_PRESETS, OLAMP_TABS, olampMesh, meshExtent(olampMesh), olampWords, () => false, OLAMP_ZONES),
   longship: Object.assign(mkShape('Viking longship', LSHIP_DEF, LSHIP_PRESETS, LSHIP_TABS, lshipMesh, meshExtent(lshipMesh), lshipWords, () => false, LSHIP_ZONES), { view: [35, 18] }),
