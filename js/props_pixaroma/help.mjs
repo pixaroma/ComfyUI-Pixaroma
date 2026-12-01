@@ -15,8 +15,8 @@ export const PROPS_HELP = {
     {
       heading: "What it does",
       body:
-        "Shows a 3D prop built from code, in smooth clay, with a soft ground shadow. There are hundreds of them in "
-        + "nearly 80 categories, from bottles, lipsticks and chairs to rocks, plants, food, tools and toys, each with its own sliders "
+        "Shows a 3D prop built from code, in smooth clay, with a soft ground shadow. There are nearly 900 of them in "
+        + "93 categories, from bottles, lipsticks and chairs to rocks, plants, food, tools and toys, each with its own sliders "
         + "and presets. When you press Run it gives you the clay picture, a mask, a depth picture, a normal "
         + "picture, a zones picture with one flat colour per part, the prop and the camera in words, and the "
         + "picture's width and height.\n\n"

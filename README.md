@@ -201,6 +201,7 @@ The groups are in order of how much they are used in real workflows, and inside 
 |---|---|
 | [Paint&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/paint/) | A painting editor with layers, brushes and a smudge&nbsp;tool. |
 | [3D&nbsp;Builder&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/3d-builder/) | Build, light and render a 3D scene inside&nbsp;ComfyUI. |
+| [Props&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/props/) | Nearly 900 ready 3D props in clay, with sliders and presets, to guide AI&nbsp;pictures. |
 | [Image&nbsp;Composer&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/image-composer/) | Arrange, blend and adjust many images on one canvas, in&nbsp;layers. |
 | [Sketch&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/sketch/) | Mark what to change on a picture and write the change beside it, for edit&nbsp;models. |
 | [AudioReact&nbsp;Pixaroma](https://workflows.pixaroma.com/help/nodes/audioreact/) | Turns a still image into a video that moves with the&nbsp;music. |
@@ -255,6 +256,10 @@ The two editors can also use **rembg** (`pip install rembg`, then restart ComfyU
 ---
 
 ## 🛠 Changelog
+
+### **December 1, 2026 · v1.4.266**
+- **Props Pixaroma (new):** nearly 900 3D props in 93 categories. Shape them with sliders, put several on one floor, turn the camera, and get clay, mask, depth and zone pictures to guide AI pictures.
+- **Load Images from Folder:** the help now says that typing or pasting a folder path works after you pick that folder, or a folder above it, once with Browse.
 
 ### **November 26, 2026 · v1.4.264-v1.4.265**
 - **Seamless Border Prep and Kit (new):** turn a Seamless Tile border strip into a whole frame with matching corners, plus a 9-slice picture and CSS for websites. Thanks to the Pixaroma user who built them and sent them to the pack.
