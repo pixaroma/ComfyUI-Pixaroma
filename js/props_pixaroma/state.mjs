@@ -15,11 +15,11 @@ export const PROP_KEY = "pixPropsState";
 // Bump when the picture for the SAME state changes: always for the engine (lights, shadow, camera fit, passes), and for
 // library shape changes made BETWEEN releases (the pack version in the key covers them only at a release; until then a
 // running ComfyUI keeps a cached Run of the same file names and shows the old picture).
-export const ENGINE_VERSION = 37;   // 29 (12-01): the sphinx rebuilt from a traced side view (face, paws, tail); 30: the Chac Mool rebuilt; 31: the Olmec head;
+export const ENGINE_VERSION = 38;   // 29 (12-01): the sphinx rebuilt from a traced side view (face, paws, tail); 30: the Chac Mool rebuilt; 31: the Olmec head;
 // 32: the Maya stela and the Maya cylinder vase reliefs carved after reference pictures; 33: the tiki face polish + the
 // statue's real legs, feet and held belly; 34: the stela + vase reliefs from black-and-white stencils (sculpt_refs);
 // 35: the tiki statue's body from its model sheet (sculpt_x1); 36: the Olmec head from its model sheet (sculpt_04);
-// 37: the sphinx from its model sheet (sculpt_x2)   // 2 (11-27): the scene unit is capped by its real size (small props' depth + shadow)
+// 37: the sphinx from its model sheet (sculpt_x2); 38: the Chac Mool from its model sheet (sculpt_03)   // 2 (11-27): the scene unit is capped by its real size (small props' depth + shadow)
 // 3 (11-28): zones by prop (one colour per prop) for scenes of several props
 // 4 (11-28): library shape fixes (banana, skates, gloves, dice cup, the parts that drew dark inside out)
 // 5 (11-29): the 11-29 shape changes to existing props (the chess knight's smooth outline, the day's fixes)

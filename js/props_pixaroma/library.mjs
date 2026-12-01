@@ -32391,44 +32391,43 @@ function codxMesh(P) {
 // figure of thin tubes with a box head. Now solid stone masses in the reference's proportions: thick thighs and shins
 // with sandalled feet, a reclining torso, the arms resting on the elbows with the hands at the plate, a broad head
 // with a headband, ear spools and a face looking out to the side (+z).
+// Round 2 (12-01, the user: "use ChatGPT and Nano Banana to create some easy to sculpt forms"): laid out off a model
+// sheet made for it (Flow, sculpt_refs\sculpt_03, side + feet-first views measured on a grid in 1/1000 of its 1.2 m
+// height, sil_grid.py): a thick base; an upright head turned to look out to the side (+z) with a headband, flat ear
+// flaps and a face; neck, broad shoulders, the torso reclining to the hips; the arms down to the elbows and up to the
+// hands holding an oval plate above the belly; thick thighs up to the knees, shins down to flat feet
 function chacF(x, y, z) {
-  const az = Math.abs(z), ax = x + 0.6;
-  const f = mdvRBox(x, y, z, 0, 0.074, 0, 0.78, 0.074, 0.36, 0.025);
-  let b = sdCap(x, y, z / 1.4, [-0.01, 0.27, 0], [-0.5, 0.46, 0], 0.17);
-  b = sdMin(b, sdEll(x, y, z, -0.45, 0.45, 0, 0.14, 0.17, 0.25), 0.06);
-  b = sdMin(b, sdEll(x, y, z, 0.0, 0.21, 0, 0.21, 0.13, 0.22), 0.06);
-  b = sdMin(b, sdEll(x, y, az, -0.52, 0.47, 0.2, 0.1, 0.095, 0.095), 0.05);
-  b = sdMin(b, sdCap(x, y, z, [-0.55, 0.5, 0], [-0.6, 0.66, 0], 0.095), 0.04);
+  const az = Math.abs(z);
+  const f = mdvRBox(x, y, z, 0, 0.069, 0, 0.696, 0.069, 0.318, 0.03);   // the base
+  let b = sdCap(x, y, z / 1.3, [-0.52, 0.7, 0], [-0.2, 0.3, 0], 0.17);   // the torso
+  b = sdMin(b, sdEll(x, y, z, -0.56, 0.74, 0, 0.1, 0.09, 0.28), 0.06);   // the shoulders
+  b = sdMin(b, sdEll(x, y, z, -0.168, 0.24, 0, 0.2, 0.13, 0.25), 0.06);   // the hips
+  b = sdMin(b, sdCap(x, y, z, [-0.56, 0.78, 0], [-0.58, 0.9, -0.02], 0.07), 0.04);   // the neck
   for (const s of [-1, 1]) {
-    const leg = Math.min(sdCap(x, y, z, [0.02, 0.26, s * 0.12], [0.462, 0.69, s * 0.12], 0.115), sdCap(x, y, z, [0.462, 0.69, s * 0.12], [0.565, 0.3, s * 0.11], 0.085));
-    b = sdMin(b, sdMin(leg, mdvRBox(x, y, z, 0.625, 0.205, s * 0.11, 0.09, 0.055, 0.065, 0.03), 0.04), 0.04);
-    b = sdMin(b, mdvRBox(x, y, z, 0.6, 0.27, s * 0.11, 0.02, 0.022, 0.075, 0.01), 0.008);
-    const arm = Math.min(sdCap(x, y, z, [-0.53, 0.47, s * 0.24], [-0.43, 0.2, s * 0.27], 0.075), sdCap(x, y, z, [-0.43, 0.2, s * 0.27], [-0.2, 0.41, s * 0.17], 0.06));
-    b = sdMin(b, sdMin(arm, sdEll(x, y, z, -0.17, 0.43, s * 0.15, 0.055, 0.028, 0.045), 0.02), 0.03);
-    b = sdMin(b, sdCap(x, y, z, [-0.27, 0.355, s * 0.193], [-0.235, 0.383, s * 0.181], 0.064), 0.006); }
-  b = sdMin(b, mdvRBox(x, y, z, 0.05, 0.27, 0, 0.11, 0.1, 0.21, 0.04), 0.03);
-  let pl = sdMax(Math.hypot(x + 0.15, z) - 0.17, Math.abs(y - 0.475) - 0.03, 0.01);
-  pl = sdMax(pl, -sdEll(x, y, z, -0.15, 0.52, 0, 0.135, 0.03, 0.135), 0.006);
+    b = sdMin(b, sdMin(sdCap(x, y, z, [-0.072, 0.33, s * 0.135], [0.3, 0.57, s * 0.135], 0.115), sdCap(x, y, z, [0.3, 0.57, s * 0.135], [0.516, 0.21, s * 0.135], 0.085), 0.04), 0.05);   // thigh, shin
+    b = sdMin(b, mdvRBox(x, y, z, 0.564, 0.174, s * 0.135, 0.1, 0.04, 0.06, 0.025), 0.03);   // the foot
+    b = sdMin(b, sdMin(sdCap(x, y, z, [-0.56, 0.72, s * 0.27], [-0.534, 0.36, s * 0.29], 0.06), sdCap(x, y, z, [-0.534, 0.36, s * 0.29], [-0.288, 0.6, s * 0.24], 0.05), 0.03), 0.04);   // the arm
+    b = sdMin(b, sdEll(x, y, z, -0.28, 0.625, s * 0.235, 0.06, 0.03, 0.04), 0.02); }   // the hand under the plate
+  let pl = sdMax((Math.hypot((x + 0.306) / 0.126, z / 0.246) - 1) * 0.126, Math.abs(y - 0.68) - 0.021, 0.006);   // the oval plate
+  pl = sdMax(pl, -sdEll(x, y, z, -0.306, 0.712, 0, 0.1, 0.02, 0.2), 0.004);
   b = sdMin(b, pl, 0.012);
-  if (x < -0.34 && y > 0.5) {   // the head (its features only here, for speed), raised 6 cm above the near shoulder
-    const yy = y - 0.06;
-    let h = sdMin(mdvRBox(x, yy, z, -0.6, 0.67, 0, 0.13, 0.12, 0.12, 0.07), sdEll(x, yy, z, -0.6, 0.77, 0, 0.125, 0.075, 0.115), 0.03);
-    h = sdMin(h, mdvRBox(x, yy, z, -0.6, 0.775, 0, 0.138, 0.03, 0.128, 0.015), 0.006);
-    h = sdMin(h, Math.min(mdvRBox(Math.abs(ax), yy, z, 0.14, 0.69, 0, 0.022, 0.07, 0.05, 0.015), sdEll(Math.abs(ax), yy, z, 0.16, 0.69, 0.02, 0.025, 0.035, 0.035)), 0.008);
-    h = sdMin(h, sdCap(x, yy, z, [-0.675, 0.735, 0.12], [-0.525, 0.735, 0.12], 0.013), 0.012);
-    h = sdMax(h, -sdEll(Math.abs(ax), yy, z, 0.05, 0.705, 0.128, 0.028, 0.013, 0.016), 0.006);
-    h = sdMin(h, sdEll(Math.abs(ax), yy, z, 0.05, 0.705, 0.112, 0.018, 0.009, 0.01), 0.003);
-    h = sdMin(h, sdMin(sdCap(x, yy, z, [-0.6, 0.72, 0.123], [-0.6, 0.645, 0.15], 0.017), sdEll(x, yy, z, -0.6, 0.64, 0.133, 0.032, 0.016, 0.02), 0.008), 0.01);
-    h = sdMin(h, sdEll(x, yy, z, -0.6, 0.6, 0.124, 0.045, 0.014, 0.016), 0.008);
-    h = sdMax(h, -mdvRBox(x, yy, z, -0.6, 0.6, 0.14, 0.038, 0.0025, 0.02, 0.001), 0.003);
+  if (x < -0.4 && y > 0.82) {   // the head and its face (only here, for speed)
+    let h = mdvRBox(x, y, z, -0.58, 1.03, -0.035, 0.085, 0.165, 0.125, 0.05);
+    h = sdMin(h, mdvRBox(x, y, z, -0.58, 1.08, -0.035, 0.092, 0.03, 0.132, 0.015), 0.006);   // the headband
+    h = sdMin(h, mdvRBox(Math.abs(x + 0.58), y, z, 0.1, 1.0, -0.04, 0.018, 0.1, 0.03, 0.012), 0.01);   // ear flaps
+    h = sdMin(h, sdCap(x, y, z, [-0.625, 1.055, 0.093], [-0.535, 1.055, 0.093], 0.01), 0.01);   // the brow
+    h = sdMax(h, -sdEll(Math.abs(x + 0.58), y, z, 0.035, 1.032, 0.095, 0.022, 0.012, 0.015), 0.005);   // eye sockets
+    h = sdMin(h, sdEll(Math.abs(x + 0.58), y, z, 0.035, 1.032, 0.083, 0.016, 0.008, 0.01), 0.002);   // eyeballs
+    h = sdMin(h, sdMin(sdCap(x, y, z, [-0.58, 1.04, 0.095], [-0.58, 0.965, 0.125], 0.015), sdEll(x, y, z, -0.58, 0.96, 0.105, 0.028, 0.014, 0.018), 0.006), 0.008);   // the nose
+    h = sdMin(h, sdEll(x, y, z, -0.58, 0.93, 0.098, 0.032, 0.012, 0.012), 0.006);   // the lips
     b = sdMin(b, h, 0.03); }
   return Math.max(sdMin(f, b, 0.03), -y); }
 const CHAC_ZONES = 'Zones colours: blue = the stone figure and its base.';
 const CHAC_DEF = { size: 1 };
 const CHAC_PRESETS = [['Chac Mool', {}], ['Chac Mool figurine', { size: 0.15 }]];
 const CHAC_TABS = [{ id: 'shape', name: 'Figure', rows: [srow('size', 'Size', 0.08, 1.3, 0.01)] }];
-const chacWords = P => `A Chac Mool, a Maya-Toltec stone figure about ${myLen(1.56 * P.size)} long reclining on a stone base: propped on its elbows with its knees drawn up, its head turned to look sideways, holding a round offering plate on its belly.`;
-function chacMesh(P) { const g = new THREE.Group(); g.add(tagMesh(mdvSd('chacmool', chacF, [-0.81, -0.02, -0.39], [0.81, 0.97, 0.39], 0.008), 'glass'));
+const chacWords = P => `A Chac Mool, a Maya-Toltec stone figure about ${myLen(1.39 * P.size)} long reclining on a stone base: propped on its elbows with its knees drawn up, its head turned to look sideways, holding a round offering plate on its belly.`;
+function chacMesh(P) { const g = new THREE.Group(); g.add(tagMesh(mdvSd('chacmool', chacF, [-0.72, -0.004, -0.34], [0.72, 1.23, 0.34], 0.008), 'glass'));
   g.scale.setScalar(clamp(+P.size || 1, 0.08, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 /* ===== END MAYA 1 ===== */
 /* ===== WORLD (12-01 night, the 900 push) ===== */
