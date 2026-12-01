@@ -8001,7 +8001,7 @@ function cdMesh(P) {
 /* ======================= WEARABLE TECH (11-27, metres; gadgets) ======================= */
 // EARBUDS: a pebble case ~54 wide, 45 tall, 21 deep, the lid split at 70 %; buds = a round head + a 30 mm stem.
 const EARB_DEF = { show: 'buds' };
-const EARB_PRESETS = [['Earbuds and their case', {}], ['Earbuds case', { show: 'case' }], ['Earbuds case, open', { show: 'open' }]];
+const EARB_PRESETS = [['Earbuds case, open', { show: 'open' }], ['Earbuds and their case', {}], ['Earbuds case', { show: 'case' }]];   // (12-01 audit) open first: the loose buds read as dumbbells on the card
 const EARB_TABS = [{ id: 'shape', name: 'Earbuds', rows: [{ k: 'show', l: 'Show', type: 'choice', opts: [['buds', 'Case + two earbuds'], ['case', 'Closed case'], ['open', 'Open case, buds inside']] }] }];
 const earbudsWords = P => P.show === 'case' ? 'A small rounded white earbuds charging case, closed.' : P.show === 'open' ? 'An open rounded earbuds charging case, the lid tipped back and two earbuds sitting inside.' : 'A small rounded earbuds charging case with two stem earbuds lying in front of it.';
 function earbudsMesh(P) {
@@ -11075,7 +11075,7 @@ const SUN_PRESETS = [['Wayfarer sunglasses', {}], ['Round sunglasses', { kind: '
 const SUN_TABS = [{ id: 'shape', name: 'Sunglasses', rows: [{ k: 'kind', l: 'Style', type: 'choice', opts: [['wayfarer', 'Wayfarer'], ['round', 'Round'], ['aviator', 'Aviator']] }, { k: 'pose', l: 'Temples', type: 'choice', opts: [['open', 'Open'], ['folded', 'Folded']] }] }];
 const glassesWords = P => `${{ wayfarer: 'Wayfarer sunglasses with thick acetate rims', round: 'Round sunglasses with acetate rims', aviator: 'Wire aviator sunglasses with a double bridge and nose pads' }[P.kind]}, ${P.pose === 'open' ? 'open, resting on the rims and the temple tips' : 'folded, lying lenses down'}.`;
 const WCH_DEF = { pose: 'cushion', strap: 'leather', hour: 10, min: 10 };
-const WCH_PRESETS = [['Watch on a cushion', {}], ['Watch with a bracelet', { strap: 'metal' }], ['Watch lying flat', { pose: 'flat' }], ['Bracelet watch, flat', { pose: 'flat', strap: 'metal' }]];
+const WCH_PRESETS = [['Watch lying flat', { pose: 'flat' }], ['Bracelet watch, flat', { pose: 'flat', strap: 'metal' }], ['Watch on a cushion', {}], ['Watch with a bracelet', { strap: 'metal' }]];   // (12-01 audit) flat first: on its cushion the card read as a pumpkin with a strap
 const WCH_TABS = [{ id: 'shape', name: 'Watch', rows: [{ k: 'pose', l: 'Shown', type: 'choice', opts: [['cushion', 'On a cushion'], ['flat', 'Lying flat']] }, { k: 'strap', l: 'Strap', type: 'choice', opts: [['leather', 'Leather'], ['metal', 'Bracelet']] }, srow('hour', 'Hour', 0, 11, 1, { int: true }), srow('min', 'Minutes', 0, 59, 1, { int: true })] }];
 const watchWords = P => `A wristwatch with a 40 mm case and ${P.strap === 'metal' ? 'a link bracelet' : 'a leather strap'}, ${P.pose === 'cushion' ? 'wrapped round a watch cushion' : 'lying flat with the strap laid out and its buckle'}.`;
 const RAIN_DEF = { kind: 'open', r: 0.5 };
@@ -13514,7 +13514,7 @@ function dumpsterMesh(P) {
 // a used hexagonal pencil pushed in (its corners 0.1 mm into the hole's wall)
 const SHRP_ZONES = 'Zones colours: red = the body, blue = the blade and screw, yellow = the pencil, green = its ferrule and eraser.';
 const SHRP_DEF = { holes: '1', pencil: 'no' };
-const SHRP_PRESETS = [['Pencil sharpener', {}], ['Sharpener with a pencil', { pencil: 'yes' }], ['Double sharpener', { holes: '2' }]];
+const SHRP_PRESETS = [['Sharpener with a pencil', { pencil: 'yes' }], ['Pencil sharpener', {}], ['Double sharpener', { holes: '2' }]];   // (12-01 audit) the pencil first: alone the small block read as a radiator
 const SHRP_TABS = [{ id: 'shape', name: 'Sharpener', rows: [{ k: 'holes', l: 'Holes', type: 'choice', opts: [['1', 'One'], ['2', 'Two']] }, { k: 'pencil', l: 'Pencil', type: 'choice', opts: [['no', 'None'], ['yes', 'In the hole']] }] }];
 const sharpenerWords = P => `A small metal pencil sharpener${P.holes === '2' ? ' with two holes, a small and a large one' : ''}, a steel blade screwed on top${P.pencil === 'yes' ? ', a used yellow pencil pushed into it' : ''}.`;
 function sharpenerMesh(P) {
@@ -23566,8 +23566,18 @@ function bellowsMesh(P) {
 }
 function hammerStumpMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  const bark = (r, y, th) => [r > 0.001 && y < 0.55 ? r * (1 + 0.04 * Math.sin(7 * th) + 0.02 * Math.sin(13 * th + y * 20)) : r, y];
-  add(tagMesh(lbRev([[0.0002, 0], [0.3, 0], [0.28, 0.05], [0.25, 0.15], [0.24, 0.545], [0.235, 0.56], [0.0002, 0.56]], COL.label, bark, 64).geometry, 'label'));
+  // (12-01 audit: smooth sine waves round it read as a draped tablecloth) irregular bark ridges broken up along the
+  // height, and the sawn top with growth rings 2 mm deep and one drying crack from the edge, so it reads as a log
+  const bark = (r, y, th) => { if (r < 0.001) return [r, y];
+    const fur = Math.pow(Math.abs(Math.sin(15 * th + 1.3 * Math.sin(3 * th + y * 7) + 0.8 * trNoise3(Math.cos(th) * 2, y * 5, Math.sin(th) * 2, 9))), 0.35);   // sharp bark furrows
+    const k = 1 + 0.03 * Math.sin(9 * th + 1.5 * Math.sin(3 * th + y * 4)) + 0.022 * trNoise3(Math.cos(th) * 3, y * 9, Math.sin(th) * 3, 5) + 0.024 * (fur - 1) * sstep(0.03, 0.12, y);
+    if (y < 0.5595) return [r * k, y];
+    const rr = r / 0.235, ring = Math.pow(Math.abs(Math.sin(rr * 26 + 0.25 * Math.sin(th * 3))), 8), crack = Math.exp(-((angDist(th, 1.1) / 0.025) ** 2)) * sstep(0.35, 0.9, rr);
+    return [r * k, y - 0.002 * ring * sstep(0.04, 0.12, rr) - 0.008 * crack]; };
+  const prof = [[0.0002, 0], [0.3, 0], [0.28, 0.05], [0.25, 0.15]];
+  for (let i = 1; i <= 20; i++) prof.push([0.25 - 0.01 * i / 20, 0.15 + 0.395 * i / 20]);
+  prof.push([0.235, 0.56]); for (let i = 1; i <= 48; i++) prof.push([Math.max(0.0002, 0.235 * (1 - i / 48)), 0.56]);
+  add(tagMesh(lbRev(prof, COL.label, bark, 160).geometry, 'label'));
   if (P.tools !== 'bare') for (const [x, z, a, L] of [[-0.08, -0.1, 0.4, 0.32], [0.06, 0.06, -0.3, 0.36], [-0.05, 0.12, 2.6, 0.3]]) { const h = new THREE.Group();
     h.add(rwBox(0.1, 0.04, 0.04, 0, 0, 0, 'glass')); h.add(tagMesh(new THREE.CylinderGeometry(0.013, 0.013, L, 10, 6).rotateZ(Math.PI / 2).translate(0.03 + L / 2, 0.012, 0), 'label'));
     h.rotation.y = a; h.position.set(x, 0.557, z); g.add(h); }
@@ -25685,7 +25695,7 @@ function vegMesh(P) {
 // a wedge slice lying flat, or three fanned out. The striped skin is colour only on a real melon: it lives in the words.
 const WM_ZONES = 'Zones colours: blue = the green skin, green = the pale inner rind, purple = the red flesh, yellow = the seeds, red = the stem.';
 const WM_DEF = { kind: 'whole', shape: 'oval', seed: 4 };
-const WM_PRESETS = [['Watermelon', {}], ['Watermelon half', { kind: 'half' }], ['Watermelon slice', { kind: 'slice' }], ['Watermelon slices', { kind: 'slices' }], ['Round watermelon', { shape: 'round' }]];
+const WM_PRESETS = [['Watermelon half', { kind: 'half' }], ['Watermelon', {}], ['Watermelon slice', { kind: 'slice' }], ['Watermelon slices', { kind: 'slices' }], ['Round watermelon', { shape: 'round' }]];
 const WM_TABS = [{ id: 'shape', name: 'Watermelon', rows: [
   { k: 'kind', l: 'Cut', type: 'choice', opts: [['whole', 'Whole'], ['half', 'Cut in half'], ['slice', 'A slice'], ['slices', 'Three slices']] },
   { k: 'shape', l: 'Shape', type: 'choice', opts: [['oval', 'Oval (picnic)'], ['round', 'Round']] },
