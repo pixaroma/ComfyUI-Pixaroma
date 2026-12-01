@@ -7587,10 +7587,18 @@ function cameraMesh(P) {
   add(arBox(W * 0.62, H * 0.62, 0.002, 0, compact ? 0 : 0.012, H * 0.18, -D / 2 - 0.0005, 'liquid'));
   // the lens: mount, barrel with a grip ring, the front glass (+ a hood on the long lens)
   const LR = P.lens_d / 2, LL = compact ? 0.012 : P.lens_l, lx = compact ? -0.005 : 0.008, ly = H * (compact ? 0.48 : 0.45);
-  const lp = [V(0, 0), V(LR * 0.95, 0), V(LR * 0.95, 0.004), V(LR, 0.006), V(LR, LL * 0.3), V(LR * 1.04, LL * 0.32), V(LR * 1.04, LL * 0.7), V(LR, LL * 0.72), V(LR, LL - 0.002), V(LR * 0.92, LL), V(LR * 0.7, LL), V(LR * 0.68, LL - 0.004), V(0, LL - 0.004)];
-  const lg = new THREE.LatheGeometry(lp, 56); lg.rotateX(Math.PI / 2); lg.translate(lx, ly, D / 2 - 0.001); add(tagMesh(lg, 'cap'));
+  // 12-01 the lens front rebuilt from a real kit lens (Sony FE 28-70: 72.5 mm barrel, 55 mm filter): a flat front edge,
+  // the filter thread step, a name ring sloping in, a convex front element recessed behind the edge. Each face is its
+  // OWN lathe so the machined edges stay crisp (one lathe averaged them into a fat torus), and nothing is coplanar (the
+  // old glass disc sat in the same plane as the lens face and z-fought into a fan of spikes)
+  const lens = (pts, zone, seg = 72) => { const lg = new THREE.LatheGeometry(pts, seg); lg.rotateX(Math.PI / 2); lg.translate(lx, ly, D / 2 - 0.001); return add(tagMesh(lg, zone)); };
+  const zf = Math.max(0.0075, LL), rf = LR * 0.76, rn = LR * 0.6, gz = zf - 0.0075, gR = rn * 2.1, sag = gR - Math.sqrt(gR * gR - rn * rn);
+  const z1 = Math.min(0.006, zf * 0.4), lip = [];
+  for (let i = 0; i <= 4; i++) { const a = Math.PI / 2 * i / 4; lip.push(V(LR - 0.0012 + 0.0012 * Math.cos(a), zf - 0.0012 + 0.0012 * Math.sin(a))); }
+  lens([V(0, 0), V(LR * 0.95, 0), V(LR * 0.95, z1 * 0.66), V(LR, z1)].concat(compact ? [] : [V(LR, LL * 0.3), V(LR * 1.04, LL * 0.32), V(LR * 1.04, LL * 0.7), V(LR, LL * 0.72)], lip), 'cap');
+  lens([V(LR - 0.0012, zf), V(rf, zf)], 'cap'); lens([V(rf, zf), V(rf, zf - 0.0025)], 'cap'); lens([V(rf, zf - 0.0025), V(rn + 0.0006, gz + 0.0012), V(rn, gz)], 'cap');
+  { const cap = new THREE.SphereGeometry(gR, 72, 14, 0, Math.PI * 2, 0, Math.asin(rn / gR)); cap.translate(0, gz + sag - gR, 0); cap.rotateX(Math.PI / 2); cap.translate(lx, ly, D / 2 - 0.001); add(tagMesh(cap, 'liquid')); }   // the glass as a sphere cap: a lathe closing at r = 0 left a dark dot
   if (!compact) { const rg = []; for (let i = 0; i < 14; i++) { const t = new THREE.TorusGeometry(LR * 1.04, 0.0009, 4, 56); t.translate(0, 0, LL * 0.34 + i * LL * 0.34 / 13); rg.push(t); } const rgm = tcMerge(rg); rgm.translate(lx, ly, D / 2 - 0.001); add(tagMesh(rgm, 'foot')); }
-  const gl = new THREE.CylinderGeometry(LR * 0.68, LR * 0.68, 0.002, 40); gl.rotateX(Math.PI / 2); gl.translate(lx, ly, D / 2 - 0.001 + LL - 0.005); add(tagMesh(gl, 'liquid'));
   for (const s of [-1, 1]) { const lug = new THREE.TorusGeometry(0.004, 0.0012, 6, 16); lug.rotateY(Math.PI / 2); lug.translate(s * (W / 2 + 0.002), H - 0.012, 0); add(tagMesh(lug, 'foot')); }
   return centreGroup(new THREE.Group().add(g));
 }
@@ -31760,54 +31768,72 @@ function mdvPolySd(V) { return (px, py) => { let d = (px - V[0][0]) ** 2 + (py -
   for (let i = 0, j = V.length - 1; i < V.length; j = i, i++) { const ex = V[j][0] - V[i][0], ey = V[j][1] - V[i][1], wx = px - V[i][0], wy = py - V[i][1], t = clamp((wx * ex + wy * ey) / (ex * ex + ey * ey), 0, 1), bx = wx - ex * t, by = wy - ey * t;
     d = Math.min(d, bx * bx + by * by); const c1 = py >= V[i][1], c2 = py < V[j][1], c3 = ex * wy > ey * wx; if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) s = -s; }
   return s * Math.sqrt(d); }; }
-// a carved Polynesian tiki face as a displacement (m) of a round post: u = arc length from the front centre, y up;
-// the face is 2 W wide and Hh tall, centred on yc; style 1 = smaller eyes, a narrower grimace and no tongue
-function tkFace(u, y, yc, W, Hh, style = 0) {
-  const X = u / W, Y = (y - yc) / Hh, au = Math.abs(X), D = 0.16 * W;
-  if (au > 1.3 || Math.abs(Y) > 0.72) return 0;
-  let d = 0;
-  d += 0.5 * D * sstep(0.08, 0.035, Math.abs(Y - (0.34 - 0.07 * X * X))) * sstep(1.08, 0.92, au);
-  const eR = Math.hypot((au - 0.42) / (style ? 0.24 : 0.29), (Y - 0.17) / 0.13);
-  d += -0.75 * D * sstep(1, 0.88, eR) + 0.32 * D * Math.exp(-(((eR - 1.1) / 0.1) ** 2)) + 0.6 * D * sstep(0.45, 0.33, eR);
-  const ny = (0.12 - Y) / 0.3;
-  if (ny > -0.15 && ny < 1.15) { const c = clamp(ny, 0, 1), hw = 0.09 + 0.21 * c ** 1.5;
-    d += (0.35 + 0.35 * c) * D * sstep(hw + 0.05, hw - 0.02, au) * sstep(-0.12, 0.08, ny) * sstep(1.12, 0.97, ny);
-    d -= 0.3 * D * Math.exp(-(((au - 0.17) / 0.055) ** 2) - (((ny - 0.93) / 0.07) ** 2)); }
-  const my = -0.37, mx = style ? 0.62 : 0.8, mh = style ? 0.11 : 0.15, mr = Math.pow((au / mx) ** 4 + ((Y - my) / mh) ** 4, 0.25), inM = sstep(1, 0.93, mr);
-  const tb = Math.min(Math.abs(Y - (my + mh - 0.045)), Math.abs(Y - (my - mh + 0.045))), fr = ((X / 0.15) % 1 + 1) % 1, tooth = sstep(0.05, 0.14, Math.min(fr, 1 - fr));
-  d += inM * (-0.85 * D + 0.62 * D * sstep(0.042, 0.026, tb) * tooth) + 0.38 * D * Math.exp(-(((mr - 1.08) / 0.07) ** 2));
-  if (!style) { const tE = Math.hypot(X / 0.2, (Y - (my - mh * 0.6)) / 0.17), inT = sstep(1, 0.85, tE); d += inT * (0.95 * D - 0.15 * D * Math.exp(-((X / 0.03) ** 2))); }
-  return d; }
+// a carved Polynesian tiki face (tiki-bar style) as a displacement (m) of a round post: u = arc length from the front
+// centre, y up, the face centred on yc, S = half the face's width (m), D = the relief unit (m). Rebuilt 12-01 (the user:
+// "really ugly"): one heavy arched brow, almond eye sockets with a flat pupil disc (the old ringed eyes read as goggles),
+// a broad nose widening to flared nostrils, a wide figure-eight mouth with block teeth, the tongue out (st 0), C-shaped
+// ears. Each feature SETS the height inside its outline with a fixed chisel bevel (tkSet), so the edges are crisp planes,
+// not the old stair-stepped smooth steps. st 1 = no tongue and no ears (the totem's middle face); st 2 = no ears
+const tkRR = (px, py, hx, hy, r) => { const qx = Math.abs(px) - hx + r, qy = Math.abs(py) - hy + r; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r; };
+const tkVes = (px, py, hw, hh) => { const R = (hw * hw + hh * hh) / (2 * hh), d = R - hh, x = Math.abs(py), y = Math.abs(px);   // an almond lens, tips at (+-hw, 0)
+  return (y - hw) * d > x * hw ? Math.hypot(x, y - hw) : Math.hypot(x + d, y) - R; };
+const TK_NOSE = mdvPolySd([[-0.08, 0.34], [0.08, 0.34], [0.29, -0.1], [-0.29, -0.1]]);   // inset by 0.045, rounded back out below
+function tkFace(u, y, yc, S, D, st = 0) {
+  const x = u / S, f = (y - yc) / S, ax = Math.abs(x);
+  if (ax > 1.75 || f > 0.75 || f < -0.95) return 0;
+  const B = 0.05, bMin = 0.0026 / S;   // the chisel bevel, in face units; never under 2.6 mm (the 15 cm mug's nostrils were rough at 1.5 mm)
+  let h = 0; const set = (sd, t, b = B) => { b = Math.max(b, bMin); const w = sstep(b * 0.5, -b * 0.5, sd); h += (t - h) * w; };
+  // the brow: an arch over each eye, both meeting at the bridge of the nose (a full-width bar read as a hat's brim)
+  const ex0 = ax - 0.43, ey0 = f - 0.24, rb = Math.hypot(ex0 / 1.2, ey0);
+  set(Math.max(Math.abs(rb - 0.27) - 0.06, -(ey0 + 0.02), ax - 0.86), 0.5);
+  const hn = 0.55 + 0.5 * clamp((0.36 - f) / 0.5, 0, 1);
+  set(TK_NOSE(x, f) - 0.045, hn);   // one broad nose standing well out, narrow between the eyes, wide and round at the bottom
+  set(Math.hypot(ax - 0.165, (f + 0.105) / 0.8) - 0.05, hn - 0.35, 0.03);   // the nostrils
+  for (const s of [-1, 1]) { const dx = x - s * 0.43, dy = f - 0.22, c = Math.cos(0.12), sn = s * Math.sin(0.12);
+    set(tkVes(dx * c + dy * sn, dy * c - dx * sn, 0.29, 0.14), -0.7);   // the socket, its inner corner a little lower
+    set(Math.hypot(dx, dy) - 0.095, -0.1); }   // the pupil: a flat disc standing up in the socket
+  const lips = Math.min(tkRR(x, f + 0.46, 0.66, 0.2, 0.16), Math.hypot(ax - 0.62, f + 0.46) - 0.23);
+  set(lips, 0.3); const cav = lips + 0.075; set(cav, -0.85);   // the lips' rim, then the open mouth inside it
+  const k = Math.round(x / 0.12), tx = x - k * 0.12;
+  if (Math.abs(k) <= 6) for (const ty of [-0.38, -0.54]) set(Math.max(tkRR(tx, f - ty, 0.048, 0.048, 0.014), cav + 0.01), -0.18, 0.025);   // block teeth, top and bottom row (no tongue: a short one read as a ball in the mouth)
+  if (st !== 1 && st !== 2 && ax > 1.1) { const ex = ax - 1.45, ey = f - 0.12;   // the ear: a C-shaped ridge open to the face
+    if (ex > -0.06) set(Math.abs(Math.hypot(ex / 0.7, ey) - 0.17) - 0.04, 0.26); }
+  return h * D; }
 // ---- TIKI: a carved wooden Polynesian tiki statue (a huge head, arms around the belly, bent legs), a big tiki head, or
 // a totem of three faces; on a square plinth
 const TIKI_ZONES = 'Zones colours: blue = the carved wood, green = the plinth.';
 const TIKI_DEF = { kind: 'statue', size: 1 };
 const TIKI_PRESETS = [['Tiki statue', {}], ['Big tiki head', { kind: 'head' }], ['Tiki totem', { kind: 'totem' }], ['Small tiki statue', { size: 0.35 }]];
 const TIKI_TABS = [{ id: 'shape', name: 'Tiki', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['statue', 'Tiki statue'], ['head', 'Big tiki head'], ['totem', 'Totem of three faces']] }, srow('size', 'Size', 0.2, 2, 0.01)] }];
-const TIKI_H = { statue: 1.31, head: 0.72, totem: 2.0 };
+const TIKI_H = { statue: 1.25, head: 0.72, totem: 2.0 };
 const tikiWords = P => { const k = TIKI_H[P.kind] ? P.kind : 'statue', h = (TIKI_H[k] + 0.08) * P.size;
-  return `A carved wooden Polynesian tiki ${({ statue: 'statue: a huge head with a heavy brow, big oval eyes, a broad flat nose and a wide mouth full of teeth with the tongue out, arms carved around a round belly and short bent legs', head: 'head: a big carved face with a heavy brow, big oval eyes, a broad flat nose and a wide mouth full of teeth with the tongue out', totem: 'totem: three carved faces stacked one above the other, each with big oval eyes and a wide mouth full of teeth' })[k]}, on a square plinth, about ${h < 1 ? `${Math.round(h * 100)} cm` : `${Math.round(h * 10) / 10} m`} tall.`; };
+  return `A carved wooden Polynesian tiki ${({ statue: 'statue: a huge head with arched brows, big almond eyes, a broad nose and a wide open mouth with a row of square teeth, arms carved around a round belly and short bent legs', head: 'head: a big carved face with arched brows, big almond eyes, a broad nose and a wide open mouth with a row of square teeth', totem: 'totem: three carved faces stacked one above the other, each with big almond eyes, a broad nose and a wide mouth with square teeth' })[k]}, on a square plinth, about ${h < 1 ? `${Math.round(h * 100)} cm` : `${Math.round(h * 10) / 10} m`} tall.`; };
+const TK_BODY = new Map();   // the carved body per kind (the size only scales it): ~200k points, so built once and cloned
 function tikiMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = TIKI_H[P.kind] ? P.kind : 'statue', Ht = TIKI_H[k], pl = 0.08;
-  const PR = { statue: [[0, 0.17], [0.03, 0.19], [0.28, 0.19], [0.34, 0.205], [0.46, 0.216], [0.58, 0.205], [0.62, 0.2], [0.66, 0.235], [0.92, 0.246], [1.12, 0.24], [1.18, 0.222], [1.26, 0.15], [1.31, 0.0]],
-    head: [[0, 0.24], [0.05, 0.22], [0.1, 0.205], [0.14, 0.25], [0.5, 0.262], [0.62, 0.24], [0.69, 0.16], [0.72, 0]],
-    totem: [[0, 0.2], [1.92, 0.2], [1.95, 0.22], [1.99, 0.2], [2.0, 0]] }[k];
-  const faces = { statue: [[0.89, 0.5, 0.27, 0]], head: [[0.38, 0.52, 0.3, 0]], totem: [[0.33, 0.5, 0.24, 1], [0.95, 0.52, 0.24, 0], [1.55, 0.5, 0.24, 1]] }[k];
-  const N = Math.round(Ht * 220), M = 168;
-  const body = swRev(N, M, (i, th) => { const y = Ht * i / N; if (i === 0) return [0, 0]; if (i === N) return [0, Ht];
-    const r0 = tkProf(PR, y); let a = th - Math.PI / 2; if (a > Math.PI) a -= 2 * Math.PI; const u = r0 * a; let d = 0;
-    for (const [yc, Hh, W, st] of faces) d += tkFace(u, y, yc, W, Hh, st);
-    if (k !== 'totem') { const [yc, Hh] = faces[0], dt = Math.abs(Math.abs(a) - Math.PI / 2);
-      d += 0.045 * Math.exp(-((dt / 0.16) ** 2)) * sstep(0.24 * Hh, 0.17 * Hh, Math.abs(y - yc - 0.03 * Hh)) - 0.02 * Math.exp(-((dt / 0.06) ** 2) - (((y - yc) / (0.07 * Hh)) ** 2));
-      d += 0.014 * Math.exp(-(((y - (yc + 0.56 * Hh)) / 0.014) ** 2)); }
-    else for (const yb of [0.645, 1.255]) d -= 0.012 * Math.exp(-(((y - yb) / 0.012) ** 2));
-    if (k === 'statue') {
-      for (const s of [-1, 1]) { d += 0.03 * sstep(0.05, 0.03, tkLine(u, y, [[s * 0.3, 0.62], [s * 0.33, 0.5], [s * 0.25, 0.41], [s * 0.12, 0.39]]));
-        d += 0.034 * sstep(1, 0.8, Math.hypot((u - s * 0.09) / 0.065, (y - 0.39) / 0.05));
-        d += 0.025 * sstep(0.075, 0.05, tkLine(u, y, [[s * 0.1, 0.03], [s * 0.125, 0.2], [s * 0.1, 0.3]])); }
-      d -= 0.012 * Math.exp(-((Math.hypot(u, y - 0.48) / 0.018) ** 2));
-      d -= 0.035 * sstep(0.032, 0.012, Math.abs(u)) * sstep(0.31, 0.27, y) * sstep(0.01, 0.04, y); }
-    return [Math.max(0.02, r0 + d), y]; }, COL.glass);
+  let base = TK_BODY.get(k);
+  if (!base) {
+    // 12-01 rebuilt: a flat top with a rounded edge and a carved headband (the old stacked dome read as a beanie)
+    const PR = { statue: [[0, 0.17], [0.03, 0.19], [0.28, 0.19], [0.34, 0.205], [0.46, 0.216], [0.58, 0.205], [0.62, 0.2], [0.66, 0.235], [0.92, 0.246], [1.16, 0.244], [1.215, 0.236], [1.238, 0.205], [1.247, 0.13], [1.25, 0.0]],
+      head: [[0, 0.24], [0.05, 0.22], [0.1, 0.205], [0.14, 0.25], [0.5, 0.262], [0.64, 0.258], [0.69, 0.245], [0.708, 0.2], [0.717, 0.12], [0.72, 0]],
+      totem: [[0, 0.2], [1.92, 0.2], [1.95, 0.22], [1.99, 0.2], [2.0, 0]] }[k];
+    const faces = { statue: [[0.915, 0.28, 0.033, 0]], head: [[0.42, 0.3, 0.035, 0]], totem: [[0.34, 0.22, 0.026, 1], [0.96, 0.22, 0.026, 2], [1.56, 0.22, 0.026, 1]] }[k];
+    const rMax = Math.max(...PR.map((p) => p[1])), N = Math.round(Ht * 300), M = Math.round(2 * Math.PI * rMax / 0.0042);   // ~3.5-4 mm a step: the chisel bevels (13 mm) stay smooth
+    base = swRev(N, M, (i, th) => { const y = Ht * i / N; if (i === 0) return [0, 0]; if (i === N) return [0, Ht];
+      const r0 = tkProf(PR, y); let a = th - Math.PI / 2; if (a > Math.PI) a -= 2 * Math.PI; const u = r0 * a; let d = 0;
+      for (const [yc, S, D, st] of faces) d += tkFace(u, y, yc, S, D, st);
+      if (k === 'totem') for (const yb of [0.645, 1.255]) d -= 0.012 * sstep(0.014, 0.008, Math.abs(y - yb));
+      if (k === 'statue') { let hb = 0; const setb = (sd, t, b = 0.012) => { hb += (t - hb) * sstep(b * 0.5, -b * 0.5, sd); };
+        for (const s of [-1, 1]) {
+          setb(tkLine(u, y, [[s * 0.3, 0.63], [s * 0.33, 0.52], [s * 0.27, 0.43], [s * 0.13, 0.395]]) - 0.042, 0.032);   // the arm: down the side, the forearm across the belly
+          setb(Math.hypot((u - s * 0.085) / 1.3, y - 0.395) - 0.052, 0.04);   // the hand (finger grooves read as a radiator: none)
+          setb(tkLine(u, y, [[s * 0.12, 0.33], [s * 0.132, 0.25], [s * 0.11, 0.05]]) - 0.066, 0.03); }   // the bent leg: thigh to knee to shin, one carved column
+        setb(Math.hypot(u, y - 0.48) - 0.016, -0.012, 0.01);   // the navel
+        setb(tkRR(u, y - 0.16, 0.03, 0.15, 0.02), -0.035);   // the gap between the legs
+        d += hb; }
+      return [Math.max(0.02, r0 + d), y]; }, COL.glass);
+    TK_BODY.set(k, base); }
+  const body = base.clone(); body.geometry = base.geometry.clone(); body.material = Array.isArray(base.material) ? base.material.map((m) => m.clone()) : base.material.clone();
   body.position.y = pl - 0.004; add(body);
   const pw = { statue: 0.56, head: 0.64, totem: 0.52 }[k]; add(tagMesh(roundBoxGeo(pw, pl, pw, 0.012), 'foot'));
   g.scale.setScalar(clamp(+P.size || 1, 0.2, 2)); return centreGroup(new THREE.Group().add(g)); }
@@ -31853,10 +31879,10 @@ const TMUG_TABS = [{ id: 'shape', name: 'Mug', rows: [{ k: 'shape', l: 'Shape', 
 const tmugWords = P => `A ${P.shape === 'barrel' ? 'barrel-shaped' : 'tall'} ceramic tiki mug with a carved tiki face (big eyes, a broad nose, a wide grinning mouth with teeth), about ${Math.round(15 * P.size)} cm tall${P.drink === 'yes' ? `, filled with a tropical drink, a straw and a paper cocktail umbrella standing about ${Math.round(9 * P.size)} cm above the rim` : ''}.`;
 function tmugMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = 0.15, bar = P.shape === 'barrel', yb = 0.008;
-  const Ro = (y) => (bar ? 0.04 + 0.011 * Math.sin(Math.PI * y / H) : 0.041 + 0.005 * y / H), wt = 0.0055, n1 = 110, n2 = 40, N = n1 + n2 + 6;
-  const mug = swRev(N, 128, (i, th) => { if (i === 0) return [0, 0]; if (i === 1) return [Ro(0) - 0.004, 0]; if (i === 2) return [Ro(0.004), 0.004];
+  const Ro = (y) => (bar ? 0.04 + 0.011 * Math.sin(Math.PI * y / H) : 0.041 + 0.005 * y / H), wt = 0.0055, n1 = 210, n2 = 40, N = n1 + n2 + 6;
+  const mug = swRev(N, 380, (i, th) => {   // 0.7 mm rows and columns: the small carved face zig-zagged at 1.3 mm if (i === 0) return [0, 0]; if (i === 1) return [Ro(0) - 0.004, 0]; if (i === 2) return [Ro(0.004), 0.004];
     let a = th - Math.PI / 2; if (a > Math.PI) a -= 2 * Math.PI;
-    if (i <= n1 + 2) { const y = 0.004 + (H - 0.008) * (i - 2) / n1, r = Ro(y); return [r + tkFace(r * a, y, 0.078, 0.052, 0.12, 0) * 0.85, y]; }
+    if (i <= n1 + 2) { const y = 0.004 + (H - 0.008) * (i - 2) / n1, r = Ro(y); return [r + tkFace(r * a, y, 0.08, 0.05, 0.0041, 2), y]; }   // the deepest cut (the mouth, 3.5 mm) leaves 2 mm of the 5.5 mm wall
     if (i === n1 + 3) return [Ro(H) - 0.0015, H]; if (i === n1 + 4) return [Ro(H) - wt + 0.0015, H];
     if (i <= n1 + 4 + n2) { const y = H - 0.002 - (H - 0.002 - yb) * (i - n1 - 4) / n2; return [Ro(y) - wt, y]; }
     return [0, yb]; }, COL.glass);
