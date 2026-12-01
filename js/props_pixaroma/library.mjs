@@ -29714,62 +29714,6 @@ function kangarooMesh(P) {
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
   g.rotation.y = -0.6; return centreGroup(new THREE.Group().add(g));
 }
-// DUCK (a mallard figurine 17 cm long resting on the ground, facing +x: a DRAKE, a HEN, or a DUCKLING): one field: a
-// boat-shaped body, a full chest, an upturned pointed tail, folded wings on the sides crossing over the tail, a neck,
-// a round head, a flat bill (a round cone squashed 2 x in height, distance / 2). The duckling: the head 1.35 x about
-// its centre, then 0.45 x. Eyes by bisection. Coloured per vertex by kind: the drake's green head, brown chest, grey
-// body, yellow bill; the hen's brown; the duckling's yellow with an orange bill
-// (id 'mallard', MALLARD_*: 'duck' and DUCK_* are the RUBBER DUCK's, the gg lesson)
-const MALLARD_ZONES = 'Zones colours: blue = the body (grey drake, brown hen), green = the drake\'s head, red = the drake\'s brown chest (the duckling\'s bill), yellow = the bill (the duckling\'s down), purple = the eyes.';
-const MALLARD_DEF = { kind: 'drake' };
-const MALLARD_PRESETS = [['Mallard drake', {}], ['Mallard hen', { kind: 'hen' }], ['Duckling', { kind: 'duckling' }]];
-const MALLARD_TABS = [{ id: 'shape', name: 'Duck', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['drake', 'Drake (green head)'], ['hen', 'Hen (brown)'], ['duckling', 'Duckling']] }] }];
-const mallardWords = P => P.kind === 'duckling' ? 'A fluffy yellow duckling figurine sitting on the ground: a round body, a big round head and a small orange bill.'
-  : P.kind === 'hen' ? 'A mallard hen duck figurine resting on the ground: mottled brown feathers, folded wings, an upturned tail and an orange bill.'
-  : 'A mallard drake duck figurine resting on the ground: a glossy green head, a brown chest, a grey body with folded wings, an upturned tail and a yellow bill.';
-const MALLARD_GEO = {};
-function mallardGeo(kind) {
-  const K = kind === 'hen' || kind === 'duckling' ? kind : 'drake', baby = K === 'duckling'; if (MALLARD_GEO[K]) return MALLARD_GEO[K];
-  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), HS = baby ? 1.35 : 1, HC = [0.052, 0.086], SQ = 2;
-  // the bill: broad and flat, about as long as the head (a 24 mm x 15 mm one read as a stick), its own part so its
-  // colour stays on it; the duckling's shorter
-  const BE = baby ? 0.077 : 0.084, BR = baby ? [0.0075, 0.0068] : [0.0086, 0.0079];
-  const parts = (x, y, z, z0) => {
-    let body;
-    if (baby) body = sdMin(sdMin(sdEllF(x, y, z, 0, 0.034, 0, 0.042, 0.032, 0.034), sdEllF(x, y, z, 0.03, 0.04, 0, 0.022, 0.026, 0.026), 0.012),
-      sdRConeF(x, y, z, [-0.036, 0.042, 0], [-0.054, 0.05, 0], 0.01, 0.0045), 0.008);   // the duckling: a round body, a stub of a tail
-    else { body = sdMin(sdEllF(x, y, z, 0, 0.032, 0, 0.055, 0.03, 0.034), sdEllF(x, y, z, 0.035, 0.038, 0, 0.026, 0.028, 0.03), 0.014);   // the body + chest
-      body = sdMin(body, sdRConeF(x, 0.046 + (y - 0.046) * 1.8, z, [-0.042, 0.046, 0], [-0.073, 0.046 + 0.009 * 1.8, 0], 0.014, 0.003) / 1.8, 0.008); }   // the upturned pointed tail (flat)
-    const wing = baby ? 1 : sdEllF(x, y, z, -0.006, 0.044, 0.022, 0.042, 0.0165, 0.0125);
-    body = sdMin(body, wing, 0.004);   // a folded wing
-    body = sdMin(body, sdRConeF(x, y, z, [0.04, 0.052, 0], [0.048, 0.077, 0], 0.0145, 0.011), 0.008);   // the neck
-    const hx = HC[0] + (x - HC[0]) / HS, hy = HC[1] + (y - HC[1]) / HS, hz = z / HS;   // the head's own frame
-    const head = sdEllF(hx, hy, hz, 0.052, 0.088, 0, 0.017, 0.014, 0.0135) * HS;
-    const bill = sdRConeF(hx, 0.083 + (hy - 0.083) * SQ, hz, [0.064, 0.083 + 0.0015 * SQ, 0], [BE, 0.083 - 0.0025 * SQ, 0], BR[0], BR[1]) / SQ * HS;
-    return { body, head: sdMin(head, bill, 0.004 * HS), bill, wing }; };
-  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(q.body, q.head, 0.007), -y, 0.0012); };
-  // (the box past the bill's TIP: at HC + 42 mm x HS it cut the duckling's bill tip open)
-  const top = HC[1] + 0.02 * HS, xe = HC[0] + (BE + BR[1] - HC[0]) * HS + 0.004;
-  const body = sdNets(f, [-0.08, -0.003, -0.04], [xe, top, 0.04], 0.0016), p = body.attributes.position, col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = Math.abs(p.getZ(i)), q = parts(x, y, z, p.getZ(i)), m = Math.min(q.body, q.head);
-    const bill = q.head <= m + 1e-9 && q.bill < 0.0008 * HS;
-    let k;
-    if (baby) k = bill ? COL.cap : COL.label;   // yellow down, an orange bill
-    else if (bill) k = COL.label;   // the bill
-    else if (K === 'hen') k = COL.glass;   // brown all over
-    else k = y > 0.07 ? COL.foot : x > 0.022 && y > 0.018 && q.wing > 0.001 ? COL.cap : COL.glass;   // the drake: green head + neck, brown chest, grey
-    col.set([k.r, k.g, k.b], i * 3); }
-  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const hc = V3(HC[0] + 0.002 * HS, HC[1] + 0.003 * HS, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.35, 0.3, 0.89 * s).normalize(); let a = 0, b = 0.03;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
-    const c = hc.clone().addScaledVector(e, a - 0.0009 * HS); return new THREE.SphereGeometry(0.0024 * HS, 12, 9).translate(c.x, c.y, c.z); }));
-  return (MALLARD_GEO[K] = { body, eyes });
-}
-function mallardMesh(P) {
-  const G = mallardGeo(P.kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
-  g.rotation.y = -0.5; if (P.kind === 'duckling') g.scale.setScalar(0.45); return centreGroup(new THREE.Group().add(g));
-}
 // LIZARD (a gecko figurine 15 cm long lying flat on the ground, facing +x; spotted, or a plain green lizard): one
 // field: a flat body, a blunt round head, four splayed legs (upper leg + lower leg, round cones), five toes per foot
 // fanned out with round flat pads at their tips, a long tail lying on the floor curving to one side (round cones by
@@ -29885,81 +29829,6 @@ function eagleGeo(kind) {
 }
 function eagleMesh(P) {
   const G = eagleGeo(P.kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
-  g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
-}
-// DRAGON (a baby dragon figurine 14 cm tall sitting, facing +x; wings folded or spread): one field: haunches and a
-// round belly, a neck, a big cute head with a snout and two horns curving back, front legs with paws, hind feet
-// along the floor, a tail curling round on the floor ending in a spade, spikes down the back (each set ON the body
-// by bisection), two bat wings = membranes in their own plane (a scalloped ellipse, a stadium cross-section 3 mm
-// thick) with a leading bone and two finger bones (round cones). Eyes by bisection. Coloured per vertex: the scales,
-// the pale belly plates, the horns and spikes, the wing membranes
-const DRAGON_ZONES = 'Zones colours: blue = the scales, yellow = the belly plates, horns and spikes, red = the wing membranes, purple = the eyes.';
-const DRAGON_DEF = { wings: 'folded' };
-const DRAGON_PRESETS = [['Baby dragon', {}], ['Baby dragon, wings spread', { wings: 'spread' }]];
-const DRAGON_TABS = [{ id: 'shape', name: 'Dragon', rows: [{ k: 'wings', l: 'Wings', type: 'choice', opts: [['folded', 'Folded up'], ['spread', 'Spread out']] }] }];
-const dragonWords = P => `A cute baby dragon figurine sitting on the ground: a big round head with two horns curving back, a pale ridged belly, spikes down its back, ${P.wings === 'spread' ? 'small bat wings spread wide' : 'small bat wings folded up behind it'}, a tail curled round on the ground ending in a spade.`;
-const DRAGON_GEO = {};
-function dragonGeo(wings) {
-  const spread = wings === 'spread', key = spread ? 'spread' : 'folded'; if (DRAGON_GEO[key]) return DRAGON_GEO[key];
-  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-  // (339 ms at first: every part was evaluated everywhere; now the chains, spikes and wings skip outside their boxes /
-  // spheres, the build box is cut to the parts, and the grid is 1.7 mm with 1.6 mm membranes)
-  const chain = (P0, N) => { const cv = new THREE.CatmullRomCurve3(P0.map(q => V3(q[0], q[1], q[2]))), R = [], lo = [1, 1, 1], hi = [-1, -1, -1];
-    for (let i = 0; i <= N; i++) { const u = i / N, s = cv.getUtoTmapping(u) * (P0.length - 1), i0 = Math.min(P0.length - 2, Math.floor(s)), c = cv.getPointAt(u), r = P0[i0][3] + (P0[i0 + 1][3] - P0[i0][3]) * (s - i0);
-      R.push([c.x, c.y, c.z, r]); [c.x, c.y, c.z].forEach((v, a) => { lo[a] = Math.min(lo[a], v - r); hi[a] = Math.max(hi[a], v + r); }); }
-    return (x, y, z) => { const dx = Math.max(lo[0] - x, 0, x - hi[0]), dy = Math.max(lo[1] - y, 0, y - hi[1]), dz = Math.max(lo[2] - z, 0, z - hi[2]), out = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (out > 0.008) return out; let d = Infinity; for (let i = 1; i < R.length; i++) d = Math.min(d, sdRConeF(x, y, z, R[i - 1], R[i], R[i - 1][3], R[i][3])); return d; }; };
-  const tail = chain([[-0.03, 0.012, 0, 0.0092], [-0.047, 0.0066, 0.016, 0.0066], [-0.041, 0.0046, 0.036, 0.0046], [-0.021, 0.0032, 0.045, 0.0032]], 12);
-  const horn = chain([[0.017, 0.123, 0.009, 0.0036], [0.009, 0.133, 0.0115, 0.0026], [0.002, 0.137, 0.0125, 0.0017]], 6);
-  // a wing's plane: e1 along the leading edge (up, back, out), e2 across it (back), n its normal
-  const R0 = V3(-0.006, 0.07, 0.013), e1 = (spread ? V3(-0.15, 0.55, 0.85) : V3(-0.45, 0.8, 0.4)).normalize(), e2 = V3(-1, -0.3, 0.15); e2.addScaledVector(e1, -e2.dot(e1)).normalize(); const nn = e1.clone().cross(e2);
-  const W2 = (u, v) => { let d = (Math.sqrt(((u - 0.02) / 0.022) ** 2 + ((v - 0.014) / 0.016) ** 2) - 1) * 0.016;   // the membrane's outline in its plane
-    for (const [cu, cv2, cr] of [[0.012, 0.034, 0.009], [0.03, 0.032, 0.008]]) d = Math.max(d, cr - Math.sqrt((u - cu) ** 2 + (v - cv2) ** 2));   // the scalloped trailing edge
-    return d; };
-  const bone = (a, b, ra, rb) => [R0.clone().addScaledVector(e1, a[0]).addScaledVector(e2, a[1]).toArray(), R0.clone().addScaledVector(e1, b[0]).addScaledVector(e2, b[1]).toArray(), ra, rb];
-  const BONES = [bone([0, 0], [0.042, 0.004], 0.003, 0.0016), bone([0.004, 0.002], [0.021, 0.0305], 0.0019, 0.0014), bone([0.002, 0.002], [0.0035, 0.029], 0.0019, 0.0014)];
-  const WC = R0.clone().addScaledVector(e1, 0.02).addScaledVector(e2, 0.014);   // the wing's centre (a sphere of 32 mm holds it)
-  const wing = (x, y, z) => { const o = Math.sqrt((x - WC.x) ** 2 + (y - WC.y) ** 2 + (z - WC.z) ** 2) - 0.032; if (o > 0.006) return { m: o, b: o };
-    const px = x - R0.x, py = y - R0.y, pz = z - R0.z, u = px * e1.x + py * e1.y + pz * e1.z, v = px * e2.x + py * e2.y + pz * e2.z, n = px * nn.x + py * nn.y + pz * nn.z, T = 0.0016;
-    const q = Math.max(W2(u, v) + T, 0), m = Math.sqrt(q * q + n * n) - T;   // (T 1.6 mm: half the 3.2 mm membrane >= the 1.7 mm grid x 0.87)
-    let b = Infinity; for (const B of BONES) b = Math.min(b, sdRConeF(x, y, z, B[0], B[1], B[2], B[3])); return { m, b }; };
-  const base = (x, y, z, z0) => {
-    let body = sdMin(sdEllF(x, y, z, -0.008, 0.026, 0, 0.03, 0.026, 0.028), sdEllF(x, y, z, 0.01, 0.055, 0, 0.022, 0.034, 0.022), 0.016);   // haunches + the round belly
-    body = sdMin(body, sdRConeF(x, y, z, [0.014, 0.074, 0], [0.021, 0.098, 0], 0.013, 0.011), 0.008);   // the neck
-    body = sdMin(body, sdMin(sdRConeF(x, y, z, [0.016, 0.05, 0.013], [0.022, 0.007, 0.014], 0.0066, 0.0056), sdEllF(x, y, z, 0.026, 0.0045, 0.014, 0.0088, 0.0045, 0.0066), 0.003), 0.005);   // a front leg + paw
-    body = sdMin(body, sdEllF(x, y, z, 0.006, 0.005, 0.026, 0.017, 0.005, 0.0075), 0.006);   // a hind foot along the floor
-    body = sdMin(body, sdMin(tail(x, y, z0), sdEllF(x, y, z0, -0.01, 0.0026, 0.046, 0.0095, 0.0026, 0.0068), 0.002), 0.004);   // the tail + its spade (r62: at x -0.007 it floated 1.4 mm off the tail's tip)
-    const head = sdMin(sdEllF(x, y, z, 0.026, 0.112, 0, 0.019, 0.017, 0.0172), sdEllF(x, y, z, 0.044, 0.105, 0, 0.0125, 0.0092, 0.011), 0.006);   // the big head + snout
-    return { body, head, horn: horn(x, y, z) }; };
-  const f0 = (x, y, z0) => { const q = base(x, y, Math.abs(z0), z0); return sdMin(sdMin(q.body, q.head, 0.007), q.horn, 0.002); };
-  // spikes down the back: each ON the surface (bisection out from inside along the back's normal), its base 1 mm in
-  const SP = []; for (const [sx, sy, dx, dy, h, r] of [[0.016, 0.1, -0.85, 0.5, 0.006, 0.0032], [0.008, 0.084, -0.9, 0.35, 0.007, 0.0036], [0.0, 0.068, -0.9, 0.4, 0.0075, 0.0038], [-0.01, 0.052, -0.85, 0.5, 0.007, 0.0036], [-0.02, 0.038, -0.8, 0.6, 0.006, 0.0032]]) {
-    const d = V3(dx, dy, 0).normalize(); let a = 0, b = 0.05; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f0(sx + d.x * m, sy + d.y * m, 0) < 0) a = m; else b = m; }
-    const p0 = V3(sx, sy, 0).addScaledVector(d, a - 0.001); SP.push([p0.toArray(), p0.clone().addScaledVector(d, h + 0.001).toArray(), r, 0.0013]); }
-  const SB = [1, 1, 1, -1, -1, -1]; for (const S of SP) for (const P of [S[0], S[1]]) for (let a = 0; a < 3; a++) { SB[a] = Math.min(SB[a], P[a] - S[2]); SB[a + 3] = Math.max(SB[a + 3], P[a] + S[2]); }   // the spikes' box
-  const parts = (x, y, z, z0) => { const q = base(x, y, z, z0);
-    const bx = Math.max(SB[0] - x, 0, x - SB[3]), by = Math.max(SB[1] - y, 0, y - SB[4]), bz = Math.max(SB[2] - z, 0, z - SB[5]), sb = Math.sqrt(bx * bx + by * by + bz * bz);
-    let sp = sb; if (sb < 0.006) { sp = Infinity; for (const S of SP) sp = Math.min(sp, sdRConeF(x, y, z, S[0], S[1], S[2], S[3])); }
-    const w = wing(x, y, z); return { body: q.body, head: q.head, horn: q.horn, sp, wm: w.m, wb: w.b }; };   // (no object spread: it ran per sample)
-  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(sdMin(sdMin(sdMin(q.body, q.head, 0.007), q.horn, 0.002), q.sp, 0.002), q.wb, 0.003), q.wm, 0.0015), -y, 0.001); };
-  // the build box cut to the parts (snout 56.5 mm ahead, horns 139 mm up, the spread wings 50 mm out, the tail's
-  // spade 52.8 mm out: a box at 50 cut it open)
-  const body = sdNets(f, [-0.059, -0.003, -0.057], [0.061, 0.143, 0.057], 0.0017), p = body.attributes.position, col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), z = Math.abs(z0), q = parts(x, y, z, z0), m = Math.min(q.body, q.head, q.horn, q.sp, q.wm, q.wb);
-    let k = COL.glass;
-    if (q.wm <= m + 1e-9) k = COL.cap;   // the membranes
-    else if (q.horn <= m + 1e-9 || q.sp <= m + 1e-9) k = COL.label;   // the horns and spikes
-    else if (q.body <= m + 1e-9 && x > 0.016 && z < 0.012 && y > 0.024 && y < 0.088 && Math.sin(y * 700) > -0.75) k = COL.label;   // the belly plates (thin dark lines between them)
-    col.set([k.r, k.g, k.b], i * 3); }
-  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const hc = V3(0.03, 0.115, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.6, 0.25, 0.76 * s).normalize(); let a = 0, b = 0.03;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
-    const c = hc.clone().addScaledVector(e, a - 0.0012); return new THREE.SphereGeometry(0.0032, 12, 9).translate(c.x, c.y, c.z); }));
-  return (DRAGON_GEO[key] = { body, eyes });
-}
-function dragonMesh(P) {
-  const G = dragonGeo(P.wings), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
@@ -30287,54 +30156,6 @@ function peacockMesh() {
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
-// PELICAN (a figurine 15 cm tall standing, facing +x): one field: a heavy egg body, folded wings with long tips past a
-// short tail, an S-curved neck (round cones along a curve), the head, a long FLAT upper bill (a round cone squashed
-// 1.6 x in height) with a little hook, the throat pouch hanging under it, short legs on flat webbed feet. Eyes by
-// bisection. Coloured per vertex: the white plumage, the dark wing tips, the bill + pouch, the legs + feet
-let PELICAN_GEO = null;
-const PELICAN_ZONES = 'Zones colours: blue = the white plumage, red = the dark wing tips, yellow = the bill and throat pouch, green = the legs and webbed feet, purple = the eyes.';
-const PELICAN_DEF = {};
-const PELICAN_PRESETS = [['Pelican', {}]];
-const PELICAN_TABS = [{ id: 'shape', name: 'Pelican', rows: [] }];
-const pelicanWords = () => 'A pelican figurine standing: a white body, folded wings with dark tips, an S-curved neck, a long flat bill with a big throat pouch underneath, short legs and webbed feet.';
-function pelicanGeo() {
-  if (PELICAN_GEO) return PELICAN_GEO;
-  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), SQ = 1.6, BY = 0.1255, LOW = 0.016;
-  const NP = [[0.022, 0.082, 0, 0.012], [0.03, 0.1, 0, 0.0095], [0.028, 0.116, 0, 0.0085], [0.04, 0.13, 0, 0.0085]];
-  const cv = new THREE.CatmullRomCurve3(NP.map(q => V3(q[0], q[1], q[2]))), NR = [];
-  for (let i = 0; i <= 10; i++) { const u = i / 10, c = cv.getPointAt(u), s = cv.getUtoTmapping(u) * (NP.length - 1), i0 = Math.min(NP.length - 2, Math.floor(s)); NR.push([c.x, c.y, c.z, NP[i0][3] + (NP[i0 + 1][3] - NP[i0][3]) * (s - i0)]); }
-  const sq = y => BY + (y - BY) * SQ;
-  const parts = (x, y0, z) => {
-    const y = y0 + LOW;   // everything above the legs, 16 mm lower (on 46 mm legs it stood like a heron)
-    let body = sdMin(sdEllF(x, y, z, -0.005, 0.07, 0, 0.038, 0.026, 0.024), sdEllF(x, y, z, -0.045, 0.068, 0, 0.013, 0.006, 0.012), 0.008);   // the body + a short tail
-    for (let i = 1; i < NR.length; i++) body = sdMin(body, sdRConeF(x, y, z, NR[i - 1], NR[i], NR[i - 1][3], NR[i][3]), 0.004);   // the S neck
-    body = sdMin(body, sdEllF(x, y, z, 0.048, 0.132, 0, 0.0125, 0.0105, 0.0095), 0.006);   // the head
-    // the folded wings hug the body (at z 17 mm they stood off like plates)
-    const wing = sdMin(sdEllF(x, y, z, -0.01, 0.075, 0.014, 0.04, 0.018, 0.0075), sdRConeF(x, y, z, [-0.038, 0.072, 0.014], [-0.064, 0.064, 0.01], 0.0075, 0.0035), 0.006);
-    let bill = sdRConeF(x, sq(y), z, [0.056, sq(0.1305), 0], [0.112, sq(0.1185), 0], 0.0058, 0.0032) / SQ;   // the flat upper bill
-    bill = sdMin(bill, Math.sqrt((x - 0.1125) ** 2 + (y - 0.1163) ** 2 + z * z) - 0.0028, 0.002);   // its hook
-    // the throat pouch, long and slim; its top up AT the bill, its bottom where it was (r65: only its front touched the
-    // bill, a 2-5.6 mm slot ran under the bill's rear half and the head)
-    bill = sdMin(bill, sdMin(sdEllF(x, y, z, 0.082, 0.1175, 0, 0.03, 0.0098, 0.0052), sdEllF(x, y, z, 0.06, 0.117, 0, 0.012, 0.0125, 0.006), 0.006), 0.004);
-    let legs = sdRConeF(x, y0, z, [0, 0.038, 0.01], [0.004, 0.006, 0.012], 0.0038, 0.003);
-    if (y0 < 0.01) legs = sdMin(legs, sdEllF(x, y0, z, 0.014, 0.0025, 0.013, 0.012, 0.0025, 0.009), 0.003);   // a webbed foot
-    return { body, wing, bill, legs }; };
-  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0)); return sdMax(sdMin(sdMin(sdMin(q.body, q.wing, 0.004), q.bill, 0.004), q.legs, 0.005), -y, 0.0012); };
-  const body = sdNets(f, [-0.072, -0.003, -0.033], [0.12, 0.148 - LOW, 0.033], 0.0016), p = body.attributes.position, col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0)), m = Math.min(q.body, q.wing, q.bill, q.legs);
-    const k = q.bill <= m + 1e-9 ? COL.label : q.legs <= m + 1e-9 ? COL.foot : q.wing <= m + 1e-9 && x < -0.03 ? COL.cap : COL.glass;
-    col.set([k.r, k.g, k.b], i * 3); }
-  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const hc = V3(0.049, 0.133 - LOW, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.3, 0.35, 0.89 * s).normalize(); let a = 0, b = 0.02;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
-    const c = hc.clone().addScaledVector(e, a - 0.0009); return new THREE.SphereGeometry(0.0022, 10, 8).translate(c.x, c.y, c.z); }));
-  return (PELICAN_GEO = { body, eyes });
-}
-function pelicanMesh() {
-  const G = pelicanGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
-  g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
-}
 // TOUCAN (a figurine 11 cm tall perched on a short branch lying on the ground, facing +x): one field: the branch
 // (a round cone along z), an upright body, folded wings, the head, a HUGE bill (round cones along a slight down curve,
 // narrowed 1.5 x across), a long tail hanging down behind the branch, short legs, toes curled over the branch. Eyes by
@@ -30373,47 +30194,6 @@ function toucanGeo() {
 }
 function toucanMesh() {
   const G = toucanGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
-  g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
-}
-// OTTER (a sea otter figurine 17 cm long lying on its back, head toward +x): one field: a long low body (the floor cut
-// flattens its back), the head tilted up with a pale face, a whiskered muzzle + nose, tiny ears, short arms bringing
-// the paws to the chest where they hold a SCALLOP SHELL (a flat ellipsoid with radial ribs, its own part), the hind
-// legs raised with flat webbed feet, a flat tail (a round cone squashed 1.6 x in height). Eyes by bisection. Coloured
-// per vertex: the brown fur, the pale face, the shell, the nose + paws + feet
-let OTTER_GEO = null;
-const OTTER_ZONES = 'Zones colours: blue = the brown fur, red = the pale face, yellow = the scallop shell, green = the nose, paws and webbed feet, purple = the eyes.';
-const OTTER_DEF = {};
-const OTTER_PRESETS = [['Sea otter', {}]];
-const OTTER_TABS = [{ id: 'shape', name: 'Otter', rows: [] }];
-const otterWords = () => 'A sea otter figurine lying on its back: a long furry body, a round head with a pale face and a whiskered muzzle, small paws holding a scallop shell on its chest, webbed hind feet up and a flat tail.';
-function otterGeo() {
-  if (OTTER_GEO) return OTTER_GEO;
-  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), SQ = 1.6;
-  const parts = (x, y, z) => {
-    let fur = sdMin(sdEllF(x, y, z, 0, 0.018, 0, 0.05, 0.02, 0.025), sdRConeF(x, 0.008 + (y - 0.008) * SQ, z, [-0.048, 0.008 + 0.004 * SQ, 0], [-0.086, 0.008 - 0.002 * SQ, 0], 0.0085, 0.0055) / SQ, 0.01);   // the body + a flat tail
-    // (the shell 10 mm over the chest on upright arms read as a little table: it rests ON the chest now)
-    fur = sdMin(fur, sdRConeF(x, y, z, [-0.038, 0.022, 0.013], [-0.058, 0.033, 0.012], 0.0068, 0.0055), 0.006);   // a raised hind leg
-    fur = sdMin(fur, sdRConeF(x, y, z, [0.034, 0.03, 0.017], [0.027, 0.039, 0.0085], 0.0058, 0.0046), 0.005);   // an arm to the chest
-    let head = sdMin(sdEllF(x, y, z, 0.055, 0.028, 0, 0.018, 0.016, 0.019), sdEllF(x, y, z, 0.05, 0.035, 0.0155, 0.0032, 0.0032, 0.0024), 0.0015);   // the head + a tiny ear
-    head = sdMin(head, sdMin(sdEllF(x, y, z, 0.066, 0.04, 0, 0.009, 0.008, 0.0105), sdEllF(x, y, z, 0.069, 0.042, 0.005, 0.006, 0.005, 0.0055), 0.003), 0.005);   // the muzzle + a whisker pad
-    const paws = Math.min(sdEllF(x, y, z, 0.026, 0.0415, 0.0078, 0.0045, 0.0035, 0.004), sdEllF(x, y, z, 0.072, 0.0465, 0, 0.0038, 0.003, 0.0048),
-      sdEllF(x, y, z, -0.063, 0.036, 0.012, 0.0065, 0.0035, 0.0085));   // a front paw, the nose, a webbed foot
-    const sr = Math.sqrt((x - 0.012) ** 2 + z * z), shell = sdEllF(x, y, z, 0.021, 0.038, 0, 0.012, 0.0028 + 0.0005 * Math.cos(Math.atan2(z, x - 0.012) * 14) * Math.min(sr / 0.008, 1), 0.012);   // the scallop: ribs fanning from its hinge
-    return { fur, head, paws, shell }; };
-  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0)); return sdMax(sdMin(sdMin(sdMin(q.fur, q.head, 0.008), q.paws, 0.002), q.shell, 0.002), -y, 0.0012); };
-  const body = sdNets(f, [-0.096, -0.003, -0.034], [0.082, 0.064, 0.034], 0.0015), p = body.attributes.position, col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0)), m = Math.min(q.fur, q.head, q.paws, q.shell);
-    const k = q.shell <= m + 1e-9 ? COL.label : q.paws <= m + 1e-9 ? COL.foot : q.head <= m + 1e-9 && x > 0.05 ? COL.cap : COL.glass;
-    col.set([k.r, k.g, k.b], i * 3); }
-  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const hc = V3(0.058, 0.031, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.45, 0.6, 0.66 * s).normalize(); let a = 0, b = 0.03;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
-    const c = hc.clone().addScaledVector(e, a - 0.001); return new THREE.SphereGeometry(0.0026, 10, 8).translate(c.x, c.y, c.z); }));
-  return (OTTER_GEO = { body, eyes });
-}
-function otterMesh() {
-  const G = otterGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
@@ -30672,46 +30452,6 @@ function chamMesh(P) {
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
   g.rotation.y = -0.4; return centreGroup(new THREE.Group().add(g));
 }
-// MOLE (a figurine 12 cm long facing +x, walking, or crawling out of its MOLEHILL): one field: a round velvet body with
-// the head merged in, a long pointed snout with a pink nose, big pink digging paddles turned outward (each with five
-// claws), small hind feet on short legs, a short tail; the molehill (lumpy, signed z) swallows the rear half. Tiny eyes
-const MOLE_ZONES = 'Zones colours: blue = the fur, green = the nose, paws and claws, yellow = the soil of the molehill, purple = the eyes.';
-const MOLE_DEF = { kind: 'walk' };
-const MOLE_PRESETS = [['Mole', {}], ['Mole and molehill', { kind: 'hill' }]];
-const MOLE_TABS = [{ id: 'shape', name: 'Mole', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['walk', 'Walking'], ['hill', 'Crawling out of a molehill']] }] }];
-const moleWords = P => `A mole figurine ${P.kind === 'hill' ? 'crawling out of a lumpy molehill of soil' : 'walking on the ground'}: a round velvet body, a long pointed snout with a pink nose, big pink digging paws turned outward with long claws, tiny eyes.`;
-const MOLE_GEO = {};
-function moleGeo(kind) {
-  const hill = kind === 'hill', K = hill ? 'hill' : 'walk'; if (MOLE_GEO[K]) return MOLE_GEO[K];
-  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-  const parts = (x, y, z, z0) => {
-    let fur = sdMin(sdEllF(x, y, z, 0, 0.024, 0, 0.042, 0.022, 0.026), sdEllF(x, y, z, 0.04, 0.02, 0, 0.016, 0.013, 0.014), 0.012);   // the body + head
-    fur = sdMin(fur, sdRConeF(x, y, z, [0.05, 0.018, 0], [0.07, 0.0145, 0], 0.0065, 0.0028), 0.004);   // the snout
-    fur = sdMin(fur, sdRConeF(x, y, z, [0.028, 0.014, 0.016], [0.037, 0.008, 0.026], 0.0052, 0.0036), 0.003);   // an arm to its paddle
-    fur = sdMin(fur, sdRConeF(x, y, z, [-0.022, 0.012, 0.012], [-0.02, 0.005, 0.015], 0.004, 0.0032), 0.003);   // a hind leg
-    fur = sdMin(fur, sdRConeF(x, y, z, [-0.04, 0.02, 0], [-0.056, 0.022, 0], 0.003, 0.0016), 0.002);   // the tail
-    let pink = Math.min(sdEllF(x, y, z, 0.0715, 0.0145, 0, 0.003, 0.0028, 0.0034), sdEllF(x, y, z, 0.039, 0.0075, 0.029, 0.009, 0.0075, 0.0028), sdEllF(x, y, z, -0.02, 0.004, 0.016, 0.01, 0.004, 0.0055));   // the nose, a paddle, a hind foot
-    if (x > 0.04 && z > 0.024) for (let c = 0; c < 5; c++) pink = Math.min(pink, sdRConeF(x, y, z, [0.045, 0.0025 + c * 0.002, 0.0295], [0.0535, 0.0016 + c * 0.0018, 0.0303], 0.0014, 0.0008));   // the claws
-    // the molehill: broad clods (low frequency) + a little crumb; at x 300 alone it read as coral
-    const e = hill && x < 0 ? sdEllF(x, y, z, -0.05, 0, 0, 0.04, 0.03, 0.04) : 1;   // the noise only near the mound (it moves the surface <= 3.6 mm)
-    return { fur, pink, soil: e > 0.006 ? e : e - 0.003 * trNoise3(x * 110, y * 110, z0 * 110, 5) - 0.0006 * trNoise3(x * 420, y * 420, z0 * 420, 9) }; };
-  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(q.fur, q.pink, 0.0015), q.soil, 0.003), -y, 0.0008); };
-  // the box ends past the nose tip (x 0.0745)
-  const body = hill ? sdNets(f, [-0.096, -0.003, -0.046], [0.078, 0.05, 0.046], 0.0012) : sdNets(f, [-0.061, -0.003, -0.036], [0.078, 0.05, 0.036], 0.0011);
-  const p = body.attributes.position, col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0), z0), m = Math.min(q.fur, q.pink, q.soil);
-    const k = q.soil <= m + 1e-9 ? COL.label : q.pink <= m + 1e-9 ? COL.foot : COL.glass; col.set([k.r, k.g, k.b], i * 3); }
-  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const hc = V3(0.045, 0.022, 0.006), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.3, 0.35, 1).normalize(); let a = 0, b = 0.02;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, s * (hc.z + e.z * m)) < 0) a = m; else b = m; }
-    const c = hc.clone().addScaledVector(e, a - 0.0004); return new THREE.SphereGeometry(0.0013, 8, 6).translate(c.x, c.y, s * c.z); }));
-  return (MOLE_GEO[K] = { body, eyes });
-}
-function moleMesh(P) {
-  const G = moleGeo(P.kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
-  g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
-}
 // DRAGONFLY (a figurine 9 cm long resting on a lily pad that lies on the ground, facing +x; a DRAGONFLY with its four
 // wings spread flat, or a DAMSELFLY with them folded together above its back): one field: a thorax, a head, a long
 // segmented abdomen (round cones whose radius alternates), six thin legs standing on the pad, the wings as THIN SHEETS
@@ -30794,53 +30534,6 @@ function gorillaGeo(kind) {
 }
 function gorillaMesh(P) {
   const G = gorillaGeo(P.kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
-  g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
-}
-// SLOTH (a figurine hanging upside down under a branch, 13 cm tall with its stand, facing +x): one field: a display
-// stand (two posts on round foot discs) holding a horizontal branch, the sloth hanging under it: a long shaggy body, a
-// round head with a pale face mask and dark eye stripes, four long limbs reaching up to hands that wrap the branch, with
-// hooked claws over its top. Eyes by bisection inside the stripes. Grid 1.6 mm (the claws are r 1.8 mm)
-const SLOTH_ZONES = 'Zones colours: blue = the fur, yellow = the pale face, red = the dark eye stripes, green = the branch and stand, purple = the eyes.';
-const SLOTH_DEF = {};
-const SLOTH_PRESETS = [['Sloth hanging from a branch', {}]];
-const SLOTH_TABS = [{ id: 'shape', name: 'Sloth', rows: [] }];
-const slothWords = () => 'A sloth figurine hanging upside down under a branch growing from a tree stump: a long shaggy body, a round head with a pale smiling face and dark eye stripes, long arms and legs hooked over the branch with curved claws.';
-let SLOTH_GEO = null;
-function slothGeo() {
-  if (SLOTH_GEO) return SLOTH_GEO;
-  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), BY = 0.12;
-  // a limb from the body up to a hand wrapping the branch's side, two claws over its top
-  const LIMBS = [[[0.025, 0.093, 0.015], [0.035, BY, 0.0075]], [[-0.025, 0.088, 0.015], [-0.035, BY, 0.0075]]];
-  const limbD = (x, y, z) => { if (y < 0.08) return 1; let d = 1;
-    for (const [S, H] of LIMBS) { if (Math.abs(x - H[0]) > 0.02) continue;
-      d = Math.min(d, sdRConeF(x, y, z, S, H, 0.0058, 0.0046), sdEllF(x, y, z, H[0], H[1], H[2], 0.0062, 0.0085, 0.0045));
-      for (const dx of [-0.0028, 0.0028]) d = Math.min(d, sdRConeF(x, y, z, [H[0] + dx, BY + 0.004, 0.0075], [H[0] + dx, BY + 0.0082, 0.0012], 0.0019, 0.0016)); }
-    return d; };
-  // the sloth is drawn in its own frame (the branch at BY = 0.12) and evaluated DY = 0.035 lower: the world's branch is
-  // at 0.085, growing from the side of a tree stump with a root flare (a two-post stand dwarfed it and read as a gym bar)
-  const DY = 0.035, WB = BY - DY;
-  const parts = (x, y, z) => { const ys = y + DY;
-    let fur = sdEllF(x, ys, z, 0, 0.087, 0, 0.036, 0.017, 0.02);   // the long body
-    fur = sdMin(fur, sdEllF(x, ys, z, 0.045, 0.094, 0, 0.0145, 0.0135, 0.0135), 0.008);   // the head
-    fur = sdMin(fur, limbD(x, ys, z), 0.004);
-    let wood = sdMin(sdRConeF(x, y, z, [-0.075, 0, 0], [-0.075, WB + 0.012, 0], 0.019, 0.012), sdEllF(x, y, z, -0.075, 0.004, 0, 0.03, 0.009, 0.03), 0.01);   // the stump + its root flare
-    wood = sdMin(wood, sdRConeF(x, y, z, [-0.075, WB, 0], [0.075, WB, 0], 0.0085, 0.006), 0.006);   // the branch from its side
-    return { fur, wood }; };
-  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0)); return sdMax(sdMin(q.fur, q.wood, 0.002), -y, 0.001); };
-  const body = sdNets(f, [-0.109, -0.003, -0.034], [0.085, 0.112, 0.034], 0.0016), p = body.attributes.position, col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), ys = y + DY, z = Math.abs(p.getZ(i)), q = parts(x, y, z);
-    let k = q.wood < q.fur ? COL.foot : COL.glass;
-    if (k === COL.glass && x > 0.05 && ys > 0.084 && ys < 0.106) k = Math.abs(ys - 0.0975) < 0.003 && z > 0.002 && z < 0.011 ? COL.cap : COL.label;   // the eye stripes / the pale face
-    col.set([k.r, k.g, k.b], i * 3); }
-  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const hc = V3(0.045, 0.0975 - DY, 0.005), eyes = tcMerge([-1, 1].map(s => { const e = V3(1, 0, 0.35).normalize(); let a = 0, b = 0.03;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, s * (hc.z + e.z * m)) < 0) a = m; else b = m; }
-    const c = hc.clone().addScaledVector(e, a - 0.0007); return new THREE.SphereGeometry(0.0022, 10, 8).translate(c.x, c.y, s * c.z); }));
-  return (SLOTH_GEO = { body, eyes });
-}
-function slothMesh() {
-  const G = slothGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
@@ -32276,32 +31969,6 @@ function jadeMesh(P) {
   else { const tilt = 0.26; m.rotation.x = -tilt; m.position.set(0, 0.03 + b * Math.cos(tilt) + 0.0005, 0); g.add(m); g.add(tagMesh(roundBoxGeo(0.16, 0.03, 0.1, 0.006), 'foot'));
     g.add(chBar(mdvV(0, 0.02, 0.0), mdvV(0, 0.112, 0.052), 0.004, 0.004, 10, 'foot', false)); }   // up into the hollow behind the face
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 2)); return centreGroup(new THREE.Group().add(g)); }
-// ---- FEATHERED SERPENT HEAD: a Maya stone head of Kukulkan (about 2.5 m long): a blocky head with round eyes under
-// heavy brows, an open mouth with fangs, a forked tongue out onto the ground, a fan of feathers behind; a shape field
-function serpF(x, y, z) {
-  const ax = Math.abs(x);
-  let f = mdvRBox(x, y, z, 0, 0.88, -0.05, 0.55, 0.36, 0.7, 0.22);
-  f = sdMin(f, mdvRBox(x, y, z, 0, 0.74, 0.62, 0.45, 0.2, 0.55, 0.14), 0.12);
-  f = sdMin(f, sdEll(x, y, z, 0, 0.97, 1.0, 0.26, 0.14, 0.2), 0.08);
-  f = sdMin(f, mdvRBox(x, y, z, 0, 0.2, 0.45, 0.42, 0.2, 0.62, 0.12), 0.1);
-  f = sdMax(f, -mdvRBox(x, y, z, 0, 0.47, 0.72, 0.36, 0.1, 0.65, 0.05), 0.04);
-  let a = Math.min(sdCap(ax, y, z, [0.28, 0.6, 0.98], [0.28, 0.4, 1.0], 0.045), sdCap(ax, y, z, [0.3, 0.34, 0.95], [0.3, 0.5, 0.97], 0.04));
-  a = Math.min(a, sdCap(x, y, z, [0, 0.38, 0.5], [0, 0.4, 1.05], 0.075), sdCap(x, y, z, [0, 0.4, 1.05], [0, 0.07, 1.4], 0.075), sdCap(ax, y, z, [0, 0.07, 1.4], [0.12, 0.06, 1.62], 0.06));
-  f = sdMin(f, a, 0.03);
-  f = sdMax(f, -Math.min(sdEll(ax, y, z, 0.38, 1.08, 0.3, 0.17, 0.15, 0.16), sdEll(ax, y, z, 0.17, 0.92, 1.12, 0.05, 0.04, 0.08)), 0.03);
-  f = sdMin(f, sdEll(ax, y, z, 0.38, 1.07, 0.27, 0.12, 0.11, 0.12), 0.02);
-  f = sdMin(f, sdEll(ax, y, z, 0.38, 1.24, 0.28, 0.2, 0.06, 0.16), 0.05);
-  let r = mdvRBox(x, y, z, 0, 0.72, -0.72, 0.78, 0.66, 0.1, 0.1);
-  for (let k = 0; k < 9; k++) { const t = -1.75 + k * 3.5 / 8 + Math.PI / 2, ey = 0.72 + 0.9 * Math.sin(t); r = Math.min(r, sdCap(x, y, z, [0, 0.72, -0.72], [0.92 * Math.cos(t), ey, -0.74], 0.11)); }
-  f = sdMin(f, r, 0.08);
-  return Math.max(f, -y); }
-const SERP_ZONES = 'Zones colours: blue = the carved stone head.';
-const SERP_DEF = { size: 1 };
-const SERP_PRESETS = [['Feathered serpent head', {}], ['Feathered serpent head figurine', { size: 0.1 }]];
-const SERP_TABS = [{ id: 'shape', name: 'Head', rows: [srow('size', 'Size', 0.05, 1.3, 0.01)] }];
-const serpWords = P => { const l = 2.5 * P.size; return `A Maya feathered-serpent head of Kukulkan carved in stone, about ${l < 2 ? `${Math.round(l * 100)} cm` : `${Math.round(l * 10) / 10} m`} long: a big blocky head with round eyes under heavy brows, an open mouth with fangs, a forked tongue running out onto the ground and a fan of feathers behind it.`; };
-function serpMesh(P) { const g = new THREE.Group(); g.add(tagMesh(mdvSd('serpent', serpF, [-1.1, -0.04, -0.92], [1.1, 1.78, 1.78], 0.03), 'glass'));
-  g.scale.setScalar(clamp(+P.size || 1, 0.05, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 const myLen = (v) => (v < 2 ? `${Math.round(v * 100)} cm` : `${Math.round(v * 10) / 10} m`);
 // ---- BALL COURT RING: a wall of a Mesoamerican ball court (6.5 m): a sloped bench, a tall wall, a carved stone ring set
 // high up sticking out of it (its hole along the court), a rubber ball on the floor
@@ -33163,27 +32830,21 @@ const PROPS = {
   squirrel: Object.assign(mkShape('squirrel', SQUIRREL_DEF, SQUIRREL_PRESETS, SQUIRREL_TABS, squirrelMesh, meshExtent(squirrelMesh), squirrelWords, () => false, SQUIRREL_ZONES), { view: [40, 12] }),
   koala: Object.assign(mkShape('koala', KOALA_DEF, KOALA_PRESETS, KOALA_TABS, koalaMesh, meshExtent(koalaMesh), koalaWords, () => false, KOALA_ZONES), { view: [35, 12] }),
   kangaroo: Object.assign(mkShape('kangaroo', KANGAROO_DEF, KANGAROO_PRESETS, KANGAROO_TABS, kangarooMesh, meshExtent(kangarooMesh), kangarooWords, () => false, KANGAROO_ZONES), { view: [40, 10] }),
-  mallard: Object.assign(mkShape('mallard', MALLARD_DEF, MALLARD_PRESETS, MALLARD_TABS, mallardMesh, meshExtent(mallardMesh), mallardWords, () => false, MALLARD_ZONES), { view: [35, 15] }),
   lizard: Object.assign(mkShape('lizard', LIZARD_DEF, LIZARD_PRESETS, LIZARD_TABS, lizardMesh, meshExtent(lizardMesh), lizardWords, () => false, LIZARD_ZONES), { view: [30, 35] }),
   eagle: Object.assign(mkShape('eagle', EAGLE_DEF, EAGLE_PRESETS, EAGLE_TABS, eagleMesh, meshExtent(eagleMesh), eagleWords, () => false, EAGLE_ZONES), { view: [35, 10] }),
-  dragon: Object.assign(mkShape('dragon', DRAGON_DEF, DRAGON_PRESETS, DRAGON_TABS, dragonMesh, meshExtent(dragonMesh), dragonWords, () => false, DRAGON_ZONES), { view: [35, 15] }),
   fish: Object.assign(mkShape('fish', FISH_DEF, FISH_PRESETS, FISH_TABS, fishMesh, meshExtent(fishMesh), fishWords, () => false, FISH_ZONES), { view: [35, 15] }),
   seal: Object.assign(mkShape('seal', SEAL_DEF, SEAL_PRESETS, SEAL_TABS, sealMesh, meshExtent(sealMesh), sealWords, () => false, SEAL_ZONES), { view: [35, 15] }),
   llama: Object.assign(mkShape('llama', LLAMA_DEF, LLAMA_PRESETS, LLAMA_TABS, llamaMesh, meshExtent(llamaMesh), llamaWords, () => false, LLAMA_ZONES), { view: [35, 15] }),
   raccoon: Object.assign(mkShape('raccoon', RACCOON_DEF, RACCOON_PRESETS, RACCOON_TABS, raccoonMesh, meshExtent(raccoonMesh), raccoonWords, () => false, RACCOON_ZONES), { view: [35, 15] }),
   peacock: Object.assign(mkShape('peacock', PEACOCK_DEF, PEACOCK_PRESETS, PEACOCK_TABS, peacockMesh, meshExtent(peacockMesh), peacockWords, () => false, PEACOCK_ZONES), { view: [35, 15] }),
-  pelican: Object.assign(mkShape('pelican', PELICAN_DEF, PELICAN_PRESETS, PELICAN_TABS, pelicanMesh, meshExtent(pelicanMesh), pelicanWords, () => false, PELICAN_ZONES), { view: [35, 15] }),
   toucan: Object.assign(mkShape('toucan', TOUCAN_DEF, TOUCAN_PRESETS, TOUCAN_TABS, toucanMesh, meshExtent(toucanMesh), toucanWords, () => false, TOUCAN_ZONES), { view: [35, 15] }),
-  otter: Object.assign(mkShape('otter', OTTER_DEF, OTTER_PRESETS, OTTER_TABS, otterMesh, meshExtent(otterMesh), otterWords, () => false, OTTER_ZONES), { view: [35, 30] }),
   beaver: Object.assign(mkShape('beaver', BEAVER_DEF, BEAVER_PRESETS, BEAVER_TABS, beaverMesh, meshExtent(beaverMesh), beaverWords, () => false, BEAVER_ZONES), { view: [35, 15] }),
   moose: Object.assign(mkShape('moose', MOOSE_DEF, MOOSE_PRESETS, MOOSE_TABS, mooseMesh, meshExtent(mooseMesh), mooseWords, () => false, MOOSE_ZONES), { view: [35, 15] }),
   bison: Object.assign(mkShape('bison', BISON_DEF, BISON_PRESETS, BISON_TABS, bisonMesh, meshExtent(bisonMesh), bisonWords, () => false, BISON_ZONES), { view: [35, 15] }),
   hamster: Object.assign(mkShape('hamster', HAMSTER_DEF, HAMSTER_PRESETS, HAMSTER_TABS, hamsterMesh, meshExtent(hamsterMesh), hamsterWords, () => false, HAMSTER_ZONES), { view: [35, 15] }),
   chameleon: Object.assign(mkShape('chameleon', CHAM_DEF, CHAM_PRESETS, CHAM_TABS, chamMesh, meshExtent(chamMesh), chamWords, () => false, CHAM_ZONES), { view: [35, 15] }),
-  mole: Object.assign(mkShape('mole', MOLE_DEF, MOLE_PRESETS, MOLE_TABS, moleMesh, meshExtent(moleMesh), moleWords, () => false, MOLE_ZONES), { view: [35, 15] }),
   dragonfly: Object.assign(mkShape('dragonfly', DFLY_DEF, DFLY_PRESETS, DFLY_TABS, dflyMesh, meshExtent(dflyMesh), dflyWords, () => false, DFLY_ZONES), { view: [30, 35] }),
   gorilla: Object.assign(mkShape('gorilla', GORILLA_DEF, GORILLA_PRESETS, GORILLA_TABS, gorillaMesh, meshExtent(gorillaMesh), gorillaWords, () => false, GORILLA_ZONES), { view: [35, 15] }),
-  sloth: Object.assign(mkShape('sloth', SLOTH_DEF, SLOTH_PRESETS, SLOTH_TABS, slothMesh, meshExtent(slothMesh), slothWords, () => false, SLOTH_ZONES), { view: [35, 10] }),
   seahorse: Object.assign(mkShape('seahorse', HORSE_DEF, HORSE_PRESETS, HORSE_TABS, seahorseMesh, meshExtent(seahorseMesh), horseWords, () => false, HORSE_ZONES), { view: [25, 10] }),
   jellyfish: Object.assign(mkShape('jellyfish', JELLY_DEF, JELLY_PRESETS, JELLY_TABS, jellyMesh, meshExtent(jellyMesh), jellyWords, () => false, JELLY_ZONES), { view: [20, 15] }),
   shark: Object.assign(mkShape('shark', SHARK_DEF, SHARK_PRESETS, SHARK_TABS, sharkMesh, meshExtent(sharkMesh), sharkWords, () => false, SHARK_ZONES), { view: [30, 25] }),
@@ -33805,7 +33466,6 @@ const PROPS = {
   olmechead: mkShape('Olmec head', OLMC_DEF, OLMC_PRESETS, OLMC_TABS, olmcMesh, meshExtent(olmcMesh), olmcWords, () => false, OLMC_ZONES),
   stela: mkShape('Maya stela', STELA_DEF, STELA_PRESETS, STELA_TABS, stelaMesh, meshExtent(stelaMesh), stelaWords, () => false, STELA_ZONES),
   jademask: mkShape('jade mask', JADE_DEF, JADE_PRESETS, JADE_TABS, jadeMesh, meshExtent(jadeMesh), jadeWords, () => false, JADE_ZONES),
-  serpenthead: mkShape('feathered serpent head', SERP_DEF, SERP_PRESETS, SERP_TABS, serpMesh, meshExtent(serpMesh), serpWords, () => false, SERP_ZONES),
   ballring: mkShape('ball court ring', BRING_DEF, BRING_PRESETS, BRING_TABS, bringMesh, meshExtent(bringMesh), bringWords, () => false, BRING_ZONES),
   mayavase: mkShape('Maya vase', MVASE_DEF, MVASE_PRESETS, MVASE_TABS, mvaseMesh, meshExtent(mvaseMesh), mvaseWords, () => false, MVASE_ZONES),
   macuahuitl: Object.assign(mkShape('macuahuitl', MACU_DEF, MACU_PRESETS, MACU_TABS, macuMesh, meshExtent(macuMesh), macuWords, () => false, MACU_ZONES), { view: [30, 45] }),
@@ -33940,18 +33600,14 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   squirrel: 'squirrel squirrels chipmunk nut acorn bushy tail forest woodland garden autumn cute animal figurine',
   koala: 'koala koalas koala bear australia eucalyptus fluffy ears cute sitting animal figurine statue garden',
   kangaroo: 'kangaroo kangaroos roo wallaby joey pouch australia outback tail jumping animal figurine',
-  mallard: 'duck ducks mallard drake hen duckling pond bird farm green head bill animal figurine',
   lizard: 'lizard lizards gecko spotted reptile toes tail terrarium desert green animal figurine iguana crest spikes dewlap',
   eagle: 'eagle eagles bald eagle golden eagle bird of prey raptor hawk falcon perched rock talons beak america animal figurine',
-  dragon: 'dragon dragons baby dragon wings horns fantasy fairy tale mythical creature spikes cute figurine',
   fish: 'fish goldfish gold fish koi carp clownfish clown fish pond aquarium tropical reef sea ocean marine fins tail figurine statue stand',
   seal: 'seal harbour seal harbor seal walrus tusks pinniped sea lion ocean arctic beach marine animal flippers whiskers figurine',
   llama: 'llama alpaca lama camelid wool woolly fluffy farm animal andes peru south america pet figurine',
   raccoon: 'raccoon racoon trash panda masked bandit ringed tail woodland forest animal night wildlife figurine',
   peacock: 'peacock peafowl peahen bird fan tail train feathers eye spots crest proud display garden figurine',
-  pelican: 'pelican bird beak bill throat pouch seabird coast harbour harbor pier sea ocean fish webbed feet figurine',
   toucan: 'toucan bird big beak bill colourful colorful tropical jungle rainforest perched branch exotic figurine',
-  otter: 'otter sea otter river otter floating on its back shell scallop cute marine animal ocean whiskers figurine',
   beaver: 'beaver rodent flat tail paddle teeth gnawed stick dam river lake woodland forest animal canada figurine',
   moose: 'moose elk bull palm antlers palmate hump bell dewlap forest north canada alaska wildlife deer figurine',
   bison: 'bison buffalo american bison hump shaggy horns beard prairie plains wild west wildlife cattle figurine',
@@ -33962,7 +33618,6 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   lilies: 'lily lilies flower flowers stargazer easter lily petals stamens vase bouquet elegant white lily',
   hamster: 'hamster guinea pig cavy rodent pet cute fluffy cheeks seed small animal figurine',
   chameleon: 'chameleon veiled panther reptile lizard branch casque curled tail turret eyes terrarium figurine',
-  mole: 'mole molehill digging claws snout velvet underground garden soil burrow small animal figurine',
   dragonfly: 'dragonfly damselfly insect bug wings lily pad pond water garden figurine',
   gorilla: 'gorilla silverback ape primate great ape jungle zoo knuckle walking strong animal figurine',
   flashlight: 'flashlight torch light lamp beam metal camping emergency battery',
@@ -34061,7 +33716,6 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   olmechead: 'olmec colossal head stone head mesoamerican helmet sculpture monument',
   stela: 'maya stela mayan stone slab monument carved relief glyphs altar ruler',
   jademask: 'jade mask maya mayan funerary mask pakal mosaic death mask artifact',
-  serpenthead: 'feathered serpent kukulkan quetzalcoatl serpent head snake stone sculpture maya aztec',
   ballring: 'ball court ring mesoamerican ballgame pok ta pok hoop stone ring wall ball',
   mayavase: 'maya vase mayan cylinder vase pottery tripod vessel teotihuacan lid clay',
   macuahuitl: 'macuahuitl aztec sword club obsidian weapon warrior mesoamerican',
@@ -34086,7 +33740,6 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   aquila: 'aquila roman eagle standard legion standard banner spqr eagle',
   trilithon: 'stonehenge trilithon standing stones megalith stone circle sarsen ancient monument druid',
   crookflail: 'crook flail sceptre scepter pharaoh egypt egyptian tutankhamun heka nekhakha royal regalia staff hook beads ancient',
-  sloth: 'sloth hanging branch upside down slow lazy rainforest jungle claws cute animal figurine stand',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
   shark: 'shark sharks hammerhead great white jaws fin fish sea ocean toy figurine bath toy marine predator',
@@ -34410,7 +34063,7 @@ const CATS = [
   // 11-28: the animals had all been appended to the Garden tools row since the first one (a garden frog figurine), so
   // 55 animals showed under "Garden tools" and a search for "garden" listed every one of them
   { id: 'animals', grp: 'nature', name: 'Animals', note: 'Animal figures: pets, farm and wild animals, birds, sea life, insects and a dragon.', props: [
-    ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live'], ['kangaroo', 'Kangaroo', 'live'], ['mallard', 'Duck', 'live'], ['lizard', 'Lizard', 'live'], ['eagle', 'Eagle', 'live'], ['dragon', 'Dragon', 'live'], ['fish', 'Fish', 'live'], ['seal', 'Seal', 'live'], ['llama', 'Llama', 'live'], ['raccoon', 'Raccoon', 'live'], ['peacock', 'Peacock', 'live'], ['pelican', 'Pelican', 'live'], ['toucan', 'Toucan', 'live'], ['otter', 'Otter', 'live'], ['beaver', 'Beaver', 'live'], ['moose', 'Moose', 'live'], ['bison', 'Bison', 'live'], ['hamster', 'Hamster', 'live'], ['chameleon', 'Chameleon', 'live'], ['mole', 'Mole', 'live'], ['dragonfly', 'Dragonfly', 'live'], ['gorilla', 'Gorilla', 'live'], ['sloth', 'Sloth', 'live'],
+    ['frog', 'Frog', 'live'], ['rabbit', 'Rabbit', 'live'], ['turtle', 'Turtle', 'live'], ['ladybug', 'Ladybug', 'live'], ['hedgehog', 'Hedgehog', 'live'], ['pig', 'Pig', 'live'], ['sheep', 'Sheep', 'live'], ['hen', 'Chicken', 'live'], ['fox', 'Fox', 'live'], ['elephant', 'Elephant', 'live'], ['swan', 'Swan', 'live'], ['parrot', 'Parrot', 'live'], ['lion', 'Lion', 'live'], ['deer', 'Deer', 'live'], ['cat', 'Cat', 'live'], ['dog', 'Dog', 'live'], ['horse', 'Horse', 'live'], ['owl', 'Owl', 'live'], ['cow', 'Cow', 'live'], ['panda', 'Panda / bear', 'live'], ['butterfly', 'Butterfly', 'live'], ['mouse', 'Mouse', 'live'], ['crocodile', 'Crocodile', 'live'], ['spider', 'Spider', 'live'], ['camel', 'Camel', 'live'], ['monkey', 'Monkey', 'live'], ['giraffe', 'Giraffe', 'live'], ['hippo', 'Hippo', 'live'], ['rhino', 'Rhino', 'live'], ['flamingo', 'Flamingo', 'live'], ['serpent', 'Snake', 'live'], ['squirrel', 'Squirrel', 'live'], ['koala', 'Koala', 'live'], ['kangaroo', 'Kangaroo', 'live'], ['lizard', 'Lizard', 'live'], ['eagle', 'Eagle', 'live'], ['fish', 'Fish', 'live'], ['seal', 'Seal', 'live'], ['llama', 'Llama', 'live'], ['raccoon', 'Raccoon', 'live'], ['peacock', 'Peacock', 'live'], ['toucan', 'Toucan', 'live'], ['beaver', 'Beaver', 'live'], ['moose', 'Moose', 'live'], ['bison', 'Bison', 'live'], ['hamster', 'Hamster', 'live'], ['chameleon', 'Chameleon', 'live'], ['dragonfly', 'Dragonfly', 'live'], ['gorilla', 'Gorilla', 'live'], 
     ['penguin', 'Penguin', 'live'], ['whale', 'Whale', 'live'], ['shark', 'Shark', 'live'], ['octopus', 'Octopus', 'live'], ['jellyfish', 'Jellyfish', 'live'], ['seahorse', 'Seahorse', 'live'], ['crab', 'Crab', 'live'], ['lobster', 'Lobster', 'live'], ['starfish', 'Starfish', 'live']] },   // the sea animals and the penguin stay in Beach / Toys too (a prop may be in two categories)
   { id: 'tools', grp: 'build', name: 'Tools & workshop', note: 'Hand tools at real sizes, a toolbox, a step ladder and paint cans.', props: [
     ['hammer', 'Hammer', 'live'], ['wrench', 'Spanner', 'live'], ['screwdriver', 'Screwdriver', 'live'], ['toolbox', 'Toolbox', 'live'], ['workbench', 'Workbench', 'live'], ['ladder', 'Step ladder', 'live'], ['paint', 'Paint can', 'live'], ['drill', 'Cordless drill', 'live'], ['pliers', 'Pliers', 'live'], ['scissors', 'Scissors', 'live'], ['tapemeasure', 'Tape measure', 'live']] },
@@ -34517,7 +34170,7 @@ const CATS = [
     ['tiki', 'Tiki', 'live'], ['moai', 'Moai', 'live'], ['tikimug', 'Tiki mug', 'live'], ['outrigger', 'Outrigger canoe', 'live'], ['tikibar', 'Tiki bar', 'live'], ['pahu', 'Pahu drum', 'live'],
     ['tropicaldrink', 'Tropical drink', 'live'], ['volcano', 'Volcano', 'live'], ['kavabowl', 'Kava bowl', 'live'], ['glassfloat', 'Glass fishing float', 'live'], ['torch', 'Torch', 'live']] },
   { id: 'maya', grp: 'story', name: 'Maya & Aztec', note: 'Mesoamerican props: a Maya pyramid (El Castillo or a Tikal temple), the Aztec Sun Stone, an Olmec colossal head, a Maya stela, a jade mask, a feathered-serpent head, a ball court ring, a Maya vase, a macuahuitl, an Aztec drum, a codex and a molcajete.', props: [
-    ['mayatemple', 'Maya pyramid', 'live'], ['sunstone', 'Aztec Sun Stone', 'live'], ['olmechead', 'Olmec head', 'live'], ['stela', 'Maya stela', 'live'], ['jademask', 'Jade mask', 'live'], ['serpenthead', 'Feathered serpent head', 'live'],
+    ['mayatemple', 'Maya pyramid', 'live'], ['sunstone', 'Aztec Sun Stone', 'live'], ['olmechead', 'Olmec head', 'live'], ['stela', 'Maya stela', 'live'], ['jademask', 'Jade mask', 'live'], 
     ['ballring', 'Ball court ring', 'live'], ['mayavase', 'Maya vase', 'live'], ['macuahuitl', 'Macuahuitl', 'live'], ['huehuetl', 'Aztec drum', 'live'], ['codex', 'Codex', 'live'], ['molcajete', 'Molcajete', 'live']] },
   { id: 'world', grp: 'story', name: 'Around the world', note: 'Props from cultures around the world: a genie lamp, a Moroccan lantern, a dreamcatcher, a djembe drum, a carved African mask, a didgeridoo, a Tibetan singing bowl, an incense burner and a hookah.', props: [
     ['genielamp', 'Genie lamp', 'live'], ['moroccanlantern', 'Moroccan lantern', 'live'], ['dreamcatcher', 'Dreamcatcher', 'live'], ['djembe', 'Djembe', 'live'], ['woodmask', 'Carved mask', 'live'],
