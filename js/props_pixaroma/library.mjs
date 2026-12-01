@@ -4655,9 +4655,9 @@ function cableMesh(P) {
 }
 const CB_ENDS = [['usbc', 'USB-C'], ['usba', 'USB-A'], ['hdmi', 'HDMI'], ['rj45', 'Network (RJ45)'], ['iec', 'Power, device end (IEC)'], ['schuko', 'Wall plug (EU)']];
 const CB_DEF = { end1: 'usbc', end2: 'usbc', shape: 'loose', length: 1, thick: 0.0038, wiggle: 0.6, turns: 4, coil: 0.09, seed: 3 };
-const CB_PRESETS = [['USB-C cable', {}], ['USB-C to USB-A', { end2: 'usba', seed: 5 }], ['HDMI cable', { end1: 'hdmi', end2: 'hdmi', thick: 0.0065, length: 1.5, seed: 8 }],
+const CB_PRESETS = [['Coiled HDMI cable', { end1: 'hdmi', end2: 'hdmi', thick: 0.0065, shape: 'coil', turns: 4, coil: 0.1 }], ['USB-C cable', {}], ['USB-C to USB-A', { end2: 'usba', seed: 5 }], ['HDMI cable', { end1: 'hdmi', end2: 'hdmi', thick: 0.0065, length: 1.5, seed: 8 }],
   ['Power cable', { end1: 'iec', end2: 'schuko', thick: 0.0075, length: 1.5, seed: 11 }], ['Network cable', { end1: 'rj45', end2: 'rj45', thick: 0.006, length: 2, seed: 2 }],
-  ['Coiled HDMI cable', { end1: 'hdmi', end2: 'hdmi', thick: 0.0065, shape: 'coil', turns: 4, coil: 0.1 }], ['Coiled power cable', { end1: 'iec', end2: 'schuko', thick: 0.0075, shape: 'coil', turns: 5, coil: 0.12, seed: 6 }],
+  ['Coiled power cable', { end1: 'iec', end2: 'schuko', thick: 0.0075, shape: 'coil', turns: 5, coil: 0.12, seed: 6 }],
   ['Straight USB cable', { end2: 'usba', shape: 'straight', length: 0.5 }]];
 const CB_TABS = [{ id: 'shape', name: 'Cable', rows: [{ k: 'end1', l: 'First end', type: 'choice', opts: CB_ENDS }, { k: 'end2', l: 'Second end', type: 'choice', opts: CB_ENDS },
   { k: 'shape', l: 'Lies', type: 'choice', opts: [['loose', 'Loose on the floor'], ['coil', 'Coiled with a strap'], ['straight', 'Straight']] },
@@ -32937,7 +32937,7 @@ const PROPS = {
   puzzlecube: mkShape('puzzle cube', PZC_DEF, PZC_PRESETS, PZC_TABS, puzzleCubeMesh, meshExtent(puzzleCubeMesh), puzzleCubeWords, () => false, PZC_ZONES),
   kaleidoscope: mkShape('kaleidoscope', KAL_DEF, KAL_PRESETS, KAL_TABS, kaleidoscopeMesh, meshExtent(kaleidoscopeMesh), kaleidoscopeWords, () => false, KAL_ZONES),
   cassette: mkShape('cassette tape', CST_DEF, CST_PRESETS, CST_TABS, cassetteMesh, meshExtent(cassetteMesh), cassetteWords, () => false, CST_ZONES),
-  deskclips: mkShape('paper clips and push pins', PCL_DEF, PCL_PRESETS, PCL_TABS, deskClipsMesh, meshExtent(deskClipsMesh), deskClipsWords, () => false, PCL_ZONES),
+  deskclips: Object.assign(mkShape('paper clips and push pins', PCL_DEF, PCL_PRESETS, PCL_TABS, deskClipsMesh, meshExtent(deskClipsMesh), deskClipsWords, () => false, PCL_ZONES), { view: [30, 50] }),
   calendar: mkShape('desk calendar', CAL_DEF, CAL_PRESETS, CAL_TABS, calendarMesh, meshExtent(calendarMesh), calendarWords, () => false, CAL_ZONES),
   stopwatch: mkShape('stopwatch', STW_DEF, STW_PRESETS, STW_TABS, stopwatchMesh, meshExtent(stopwatchMesh), stopwatchWords, () => false, STW_ZONES),
   roulette: mkShape('roulette wheel', RLT_DEF, RLT_PRESETS, RLT_TABS, rouletteMesh, meshExtent(rouletteMesh), rouletteWords, () => false, RLT_ZONES),
@@ -33035,7 +33035,7 @@ const PROPS = {
   propanecage: mkShape('propane cage',PRC_DEF, PRC_PRESETS, PRC_TABS, propaneMesh, meshExtent(propaneMesh), propaneWords, () => false, PRC_ZONES),
   newsrack: mkShape('newspaper rack',NPR_DEF, NPR_PRESETS, NPR_TABS, newsRackMesh, meshExtent(newsRackMesh), newsRackWords, () => false, NPR_ZONES),
   windsock: mkShape('windsock',WSK_DEF, WSK_PRESETS, WSK_TABS, windsockMesh, meshExtent(windsockMesh), windsockWords, () => false, WSK_ZONES),
-  filmreel: mkShape('film reel',FRL_DEF, FRL_PRESETS, FRL_TABS, filmReelMesh, meshExtent(filmReelMesh), filmReelWords, () => false, FRL_ZONES),
+  filmreel: Object.assign(mkShape('film reel',FRL_DEF, FRL_PRESETS, FRL_TABS, filmReelMesh, meshExtent(filmReelMesh), filmReelWords, () => false, FRL_ZONES), { view: [30, 45] }),
   pallets: mkShape('pallets',EPL_DEF, EPL_PRESETS, EPL_TABS, palletMesh, meshExtent(palletMesh), palletWords, () => false, EPL_ZONES),
   lockers: mkShape('lockers',LKR_DEF, LKR_PRESETS, LKR_TABS, lockerMesh, meshExtent(lockerMesh), lockerWords, () => false, LKR_ZONES),
   carbattery: mkShape('car battery',CBT_DEF, CBT_PRESETS, CBT_TABS, carBatteryMesh, meshExtent(carBatteryMesh), carBatteryWords, () => false, CBT_ZONES),
@@ -33045,7 +33045,7 @@ const PROPS = {
   landingnet: Object.assign(mkShape('landing net',LNT_DEF, LNT_PRESETS, LNT_TABS, landingNetMesh, meshExtent(landingNetMesh), landingNetWords, () => false, LNT_ZONES), { view: [30, 45] }),
   flashlight: mkShape('flashlight', FLASH_DEF, FLASH_PRESETS, FLASH_TABS, flashMesh, meshExtent(flashMesh), flashWords, () => false, FLASH_ZONES),
   remote: mkShape('remote', REMOTE_DEF, REMOTE_PRESETS, REMOTE_TABS, remoteMesh, meshExtent(remoteMesh), remoteWords, () => false, REMOTE_ZONES),
-  clipboard: mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES),
+  clipboard: Object.assign(mkShape('clipboard', CLIPB_DEF, CLIPB_PRESETS, CLIPB_TABS, clipbMesh, meshExtent(clipbMesh), clipbWords, () => false, CLIPB_ZONES), { view: [30, 50] }),
   stamp: mkShape('stamp', STAMP_DEF, STAMP_PRESETS, STAMP_TABS, stampMesh, meshExtent(stampMesh), stampWords, () => false, STAMP_ZONES),
   whistle: mkShape('whistle', WHISTLE_DEF, WHISTLE_PRESETS, WHISTLE_TABS, whistleMesh, meshExtent(whistleMesh), whistleWords, () => false, WHISTLE_ZONES),
   bowling: mkShape('bowling', BOWLING_DEF, BOWLING_PRESETS, BOWLING_TABS, bowlingMesh, meshExtent(bowlingMesh), bowlingWords, () => false, BOWLING_ZONES),
@@ -33166,7 +33166,7 @@ const PROPS = {
   easel: mkShape('easel', ESL_DEF, ESL_PRESETS, ESL_TABS, easelMesh, meshExtent(easelMesh), easelWords, () => false, ART_ZONES),
   palette: mkShape('palette', PAL_DEF, PAL_PRESETS, PAL_TABS, paletteMesh, meshExtent(paletteMesh), paletteWords, () => false, ART_ZONES),
   brushjar: mkShape('brush jar', BRJ_DEF, BRJ_PRESETS, BRJ_TABS, brushJarMesh, meshExtent(brushJarMesh), brushJarWords, () => false, ART_ZONES),
-  painttubes: mkShape('paint tubes', PTU_DEF, PTU_PRESETS, PTU_TABS, paintTubesMesh, meshExtent(paintTubesMesh), paintTubesWords, () => false, ART_ZONES),
+  painttubes: Object.assign(mkShape('paint tubes', PTU_DEF, PTU_PRESETS, PTU_TABS, paintTubesMesh, meshExtent(paintTubesMesh), paintTubesWords, () => false, ART_ZONES), { view: [30, 40] }),
   manikin: mkShape('drawing manikin', MNK_DEF, MNK_PRESETS, MNK_TABS, manikinMesh, meshExtent(manikinMesh), manikinWords, () => false, ART_ZONES),
   typewriter: mkShape('typewriter', TYW_DEF, TYW_PRESETS, TYW_TABS, typewriterMesh, meshExtent(typewriterMesh), typewriterWords, () => false, RETRO_ZONES),
   rotaryphone: mkShape('rotary phone', RPH_DEF, RPH_PRESETS, RPH_TABS, rotaryPhoneMesh, meshExtent(rotaryPhoneMesh), rotaryPhoneWords, () => false, RETRO_ZONES),
