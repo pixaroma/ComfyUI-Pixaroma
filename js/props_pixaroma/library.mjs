@@ -32152,30 +32152,34 @@ function sunsMesh(P) {
 // (Flow, organic_refs\org_04; the old one read as a cartoon: a pig nose, ball cheeks, a beanie dome): measured off the
 // picture at 2.9 mm a pixel, a big rounded block nearly as wide as tall, a close cap with a wide flat band over the brow,
 // ear flaps beside the face, deep-set heavy-lidded almond eyes under the brow, a broad nose with wide wings, heavy
-// cheeks, full lips with a deep mouth line, a rounded chin
+// cheeks, full lips with a deep mouth line, a rounded chin. Rebuilt AGAIN 12-01 (round 2) from a model sheet made for
+// it (Flow, sculpt_refs\sculpt_04, front + side measured on a grid in 1/1000 of the 2.9 m height, sil_grid.py): a boxy
+// head with round top corners, the band sticking out all round, the cap wider than the face with two seams down its
+// front, flat ear-flap plates on the sides, then the face parts at the sheet's places and sizes
 function olmcF(x, y, z) {
   const ax = Math.abs(x);
-  let f = sdMin(sdEll(x, y, z, 0, 1.75, 0.05, 1.13, 1.15, 0.92), mdvRBox(x, y, z, 0, 0.95, 0.03, 1.0, 0.95, 0.85, 0.45), 0.3);
-  f = sdMin(f, sdMax(sdEll(x, y, z, 0, 1.75, 0.05, 1.19, 1.21, 0.98), Math.abs(y - 2.045) - 0.215, 0.03), 0.03);
-  f = sdMin(f, mdvRBox(ax, y, z, 1.02, 1.3, 0.25, 0.12, 0.5, 0.35, 0.08), 0.06);
-  if (z > 0.3 && y < 1.95) {   // the face (front only, for speed)
-    f = sdMin(f, sdEll(ax, y, z, 0.55, 1.05, 0.68, 0.42, 0.45, 0.32), 0.2);
-    f = sdMin(f, sdEll(x, y, z, 0, 1.77, 0.9, 0.75, 0.1, 0.12), 0.08);
-    f = sdMax(f, -sdEll(ax, y, z, 0.49, 1.575, 1.0, 0.3, 0.17, 0.16), 0.05);
-    f = sdMin(f, sdEll(ax, y, z, 0.49, 1.565, 0.81, 0.23, 0.11, 0.11), 0.03);
-    f = sdMin(f, sdMin(sdCap(x, y, z, [0, 1.5, 0.98], [0, 1.17, 1.2], 0.13), Math.min(sdEll(x, y, z, 0, 1.12, 1.17, 0.2, 0.13, 0.13), sdEll(ax, y, z, 0.24, 1.1, 1.02, 0.13, 0.11, 0.12)), 0.06), 0.08);
-    f = sdMax(f, -sdEll(ax, y, z, 0.14, 1.04, 1.12, 0.06, 0.035, 0.06), 0.02);
-    f = sdMin(f, Math.min(sdEll(x, y, z, 0, 0.89, 1.05, 0.36, 0.1, 0.14), sdEll(x, y, z, 0, 0.7, 1.02, 0.3, 0.1, 0.13)), 0.05);
-    f = sdMax(f, -Math.min(mdvRBox(x, y, z, 0, 0.79, 1.12, 0.32, 0.02, 0.1, 0.01), sdEll(x, y, z, 0, 0.98, 1.14, 0.05, 0.04, 0.05), sdEll(ax, y, z, 0.38, 0.79, 1.0, 0.05, 0.05, 0.08)), 0.02);
-    f = sdMin(f, sdEll(x, y, z, 0, 0.36, 0.86, 0.4, 0.22, 0.18), 0.12); }
-  f = sdMax(f, -z - 0.78, 0.15);
+  let f = mdvRBox(x, y, z, 0, 1.45, -0.145, 0.914, 1.45, 0.957, 0.45);
+  f = sdMin(f, sdMax(mdvRBox(x, y, z, 0, 2.25, -0.145, 0.986, 0.65, 0.98, 0.45), 2.2 - y, 0.05), 0.05);   // the cap
+  f = sdMax(f, -Math.max(Math.abs(ax - 0.4) - 0.016, 2.24 - y, -0.4 - z), 0.008);   // its two seams
+  f = sdMin(f, mdvRBox(x, y, z, 0, 1.972, -0.1, 1.079, 0.232, 1.03, 0.12), 0.03);   // the band
+  f = sdMin(f, mdvRBox(ax, y, z, 1.02, 1.247, -0.044, 0.11, 0.493, 0.333, 0.06), 0.04);   // the ear flaps
+  if (z > 0.3 && y < 1.9) {   // the face (front only, for speed)
+    f = sdMin(f, sdEll(ax, y, z, 0.5, 0.95, 0.62, 0.4, 0.42, 0.25), 0.15);   // heavy cheeks
+    f = sdMin(f, sdEll(x, y, z, 0, 1.66, 0.8, 0.75, 0.08, 0.12), 0.08);   // the brow
+    f = sdMax(f, -sdEll(ax, y, z, 0.53, 1.5, 0.86, 0.27, 0.14, 0.14), 0.05);   // eyes: a socket, a recessed eyeball
+    f = sdMin(f, sdEll(ax, y, z, 0.53, 1.495, 0.73, 0.22, 0.11, 0.1), 0.03);
+    f = sdMin(f, sdMin(sdCap(x, y, z, [0, 1.62, 0.85], [0, 1.12, 1.0], 0.16), Math.min(sdEll(x, y, z, 0, 1.03, 1.0, 0.2, 0.14, 0.14), sdEll(ax, y, z, 0.22, 1.0, 0.88, 0.13, 0.12, 0.13)), 0.06), 0.08);   // the nose
+    f = sdMax(f, -sdEll(ax, y, z, 0.13, 0.95, 1.03, 0.06, 0.035, 0.06), 0.02);
+    f = sdMin(f, Math.min(sdEll(x, y, z, 0, 0.76, 0.93, 0.42, 0.11, 0.15), sdEll(x, y, z, 0, 0.58, 0.9, 0.36, 0.1, 0.14)), 0.05);   // the lips
+    f = sdMax(f, -Math.min(mdvRBox(x, y, z, 0, 0.68, 1.0, 0.4, 0.015, 0.12, 0.01), sdEll(x, y, z, 0, 0.86, 1.05, 0.05, 0.04, 0.05), sdEll(ax, y, z, 0.44, 0.68, 0.9, 0.05, 0.05, 0.08)), 0.02);
+    f = sdMin(f, sdEll(x, y, z, 0, 0.33, 0.78, 0.42, 0.22, 0.18), 0.12); }   // the chin
   return Math.max(f, -y); }
 const OLMC_ZONES = 'Zones colours: blue = the stone head.';
 const OLMC_DEF = { size: 1 };
 const OLMC_PRESETS = [['Olmec colossal head', {}], ['Olmec head figurine', { size: 0.08 }]];
 const OLMC_TABS = [{ id: 'shape', name: 'Head', rows: [srow('size', 'Size', 0.04, 1.3, 0.01)] }];
-const olmcWords = P => { const h = 2.9 * P.size; return `An Olmec colossal head about ${h < 2 ? `${Math.round(h * 100)} cm` : `${Math.round(h * 10) / 10} m`} tall: a huge rounded stone head wearing a close-fitting helmet with a band and ear flaps, heavy-lidded almond eyes, a broad flat nose, full cheeks and thick lips, its back flat, standing on the ground.`; };
-function olmcMesh(P) { const g = new THREE.Group(); g.add(tagMesh(mdvSd('olmec', olmcF, [-1.25, -0.04, -0.85], [1.25, 2.95, 1.38], 0.025), 'glass'));
+const olmcWords = P => { const h = 2.9 * P.size; return `An Olmec colossal head about ${h < 2 ? `${Math.round(h * 100)} cm` : `${Math.round(h * 10) / 10} m`} tall: a huge boxy stone head with rounded top corners wearing a close-fitting cap with two seams down its front, a wide band and flat ear flaps, heavy-lidded almond eyes, a broad flat nose, full cheeks and thick lips, its back flat, standing on the ground.`; };
+function olmcMesh(P) { const g = new THREE.Group(); g.add(tagMesh(mdvSd('olmec', olmcF, [-1.22, -0.04, -1.17], [1.22, 2.95, 1.2], 0.025), 'glass'));
   g.scale.setScalar(clamp(+P.size || 1, 0.04, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- STELA: a tall Maya stone slab: a ruler in a plumed headdress holding a ceremonial bar, in relief inside a raised
 // frame, glyph blocks above, glyph columns on the sides; a round stone altar in front
