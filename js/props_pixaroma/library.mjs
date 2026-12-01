@@ -32727,30 +32727,60 @@ function trilMesh(P) {
     const li = tagMesh(trilStone('tril-lintel', 4.9, 1.0, 1.15, 72), 'foot'); li.position.y = 6.9 - 0.15; add(li); }
   g.scale.setScalar(clamp(+P.size || 1, 0.02, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- SPHINX: the Great Sphinx of Giza (73 m) or a temple sphinx statue: a lion body lying with its front paws stretched
-// out, a human head in a nemes headdress, on a plinth; a shape field at unit length scaled
+// out, a human head in a nemes headdress, on a plinth. Rebuilt 12-01 from a traced SIDE VIEW of a temple sphinx (a Flow
+// reference, organic_refs\org_x1 + org_02 for the widths; the old one was a few boxes and balls and read as a blob): the
+// side outline is a polygon in the traced box (U along the length from the paws, V up from the floor), pushed out to a
+// width that changes along the body (narrow face, wide nemes, chest, body, haunch), plus the parts a side view hides
+// (two front paws with toes, the haunches, the hind paws, the tail curled on the plinth, ears, eyes, mouth).
+const SPHX_X = U => (0.47 - U) * 1.19, SPHX_Y = V => V * 0.599;
+const SPHX_SIDE = mdvPolySd([[0.30, 0.12], [0.30, 0.30], [0.31, 0.42], [0.325, 0.52], [0.345, 0.6], [0.345, 0.88], [0.325, 0.935], [0.34, 0.985], [0.38, 1.0], [0.43, 0.985], [0.475, 0.93], [0.495, 0.85], [0.51, 0.75], [0.525, 0.685], [0.55, 0.66], [0.578, 0.625], [0.6, 0.60], [0.65, 0.59], [0.70, 0.58], [0.75, 0.59], [0.80, 0.57], [0.825, 0.56], [0.85, 0.54], [0.875, 0.49], [0.9, 0.43], [0.925, 0.33], [0.935, 0.22], [0.935, 0.12]].map(([u, v]) => [SPHX_X(u), SPHX_Y(v)]));
+const SPHX_WB = [[0.30, 0.075], [0.36, 0.095], [0.55, 0.095], [0.7, 0.105], [0.82, 0.125], [0.9, 0.115], [0.94, 0.07]];
+// the top of the back along U (the body's cross-section rounds over from 30 % of its height up to this line)
+const SPHX_TOPV = [[0.30, 0.6], [0.5, 0.62], [0.525, 0.66], [0.55, 0.66], [0.578, 0.625], [0.6, 0.6], [0.65, 0.59], [0.7, 0.58], [0.75, 0.59], [0.8, 0.57], [0.825, 0.56], [0.85, 0.54], [0.875, 0.49], [0.9, 0.43], [0.925, 0.33], [0.935, 0.22]];
+const SPHX_TAIL = [[0.935, 0.21, 0.04], [0.945, 0.175, 0.095], [0.91, 0.165, 0.13], [0.84, 0.165, 0.137], [0.8, 0.17, 0.15]].map(([u, v, w]) => [SPHX_X(u), SPHX_Y(v), w]);
 function sphxF(x, y, z) {
-  const az = Math.abs(z), Y = y - 0.022, hx = 0.3, hy = 0.29;
-  let f = mdvRBox(x, y, z, 0.02, 0.011, 0, 0.53, 0.011, 0.19, 0.004);
-  let b = mdvRBox(x, Y, z, -0.08, 0.12, 0, 0.32, 0.085, 0.12, 0.07);
-  b = sdMin(b, sdEll(x, Y, az, -0.32, 0.11, 0.075, 0.13, 0.1, 0.075), 0.04);
-  b = sdMin(b, mdvRBox(x, Y, az, -0.27, 0.025, 0.12, 0.13, 0.025, 0.035, 0.02), 0.03);
-  b = sdMin(b, sdEll(x, Y, z, 0.18, 0.14, 0, 0.12, 0.12, 0.115), 0.05);
-  b = sdMin(b, mdvRBox(x, Y, az, 0.36, 0.03, 0.055, 0.19, 0.03, 0.04, 0.02), 0.04);
-  b = sdMin(b, sdCap(x, Y, z, [0.24, 0.17, 0], [0.285, 0.24, 0], 0.06), 0.04);
-  b = sdMin(b, sdEll(x, Y, z, hx, hy, 0, 0.05, 0.058, 0.045), 0.02);
-  b = sdMin(b, sdMax(mdvRBox(x, Y, z, hx - 0.03, hy + 0.005, 0, 0.06, 0.062, 0.078, 0.032), -sdEll(x, Y, z, hx + 0.055, hy - 0.015, 0, 0.055, 0.07, 0.05), 0.01), 0.015);
-  b = sdMin(b, mdvRBox(x, Y, az, hx + 0.01, hy - 0.08, 0.062, 0.026, 0.055, 0.013, 0.01), 0.02);
-  b = sdMin(b, sdEll(x, Y, z, hx + 0.052, hy - 0.01, 0, 0.011, 0.016, 0.011), 0.008);
-  b = sdMax(b, -Math.min(sdEll(x, Y, az, hx + 0.046, hy + 0.012, 0.018, 0.009, 0.0045, 0.011), sdEll(x, Y, z, hx + 0.05, hy - 0.035, 0, 0.0055, 0.003, 0.016)), 0.004);
-  b = sdMin(b, sdCap(x, Y, z, [-0.4, 0.04, 0.1], [-0.15, 0.015, 0.13], 0.014), 0.02);
-  return Math.max(sdMin(f, b, 0.01), -y); }
+  const az = Math.abs(z), U = 0.47 - x / 1.19, V = y / 0.599;
+  const px = Math.abs(x) - 0.555 + 0.07, pz = az - 0.19 + 0.07;
+  const pl = sdMax(Math.hypot(Math.max(px, 0), Math.max(pz, 0)) + Math.min(Math.max(px, pz), 0) - 0.07, Math.abs(y - 0.045) - 0.045, 0.012);
+  const vt = 0.42 + 0.18 * sstep(0.34, 0.4, U), hw = sstep(vt, vt + 0.07, V) * (1 - sstep(0.52, 0.56, U));
+  const dome = V > 0.84 ? Math.sqrt(clamp(1 - ((V - 0.84) / 0.18) ** 2, 0, 1)) : 1;
+  // the nemes flares from the forehead down to the lappets on the shoulders, and narrows at the back into its tail
+  const nw = (0.07 + 0.045 * clamp((0.92 - V) / 0.4, 0, 1)) * (1 - 0.35 * sstep(0.36, 0.48, U));
+  const wh = nw * dome - 0.003 * (0.5 + 0.5 * Math.cos(2 * Math.PI * y / 0.024));
+  const e = clamp((V - 0.15) / Math.max(0.05, tkProf(SPHX_TOPV, U) - 0.15), 0, 2), rnd = e > 0.3 ? Math.sqrt(Math.max(0, 1 - ((e - 0.3) / 0.72) ** 2)) : 1;
+  const w = tkProf(SPHX_WB, U) * rnd * (1 - hw) + wh * hw;
+  let b = sdMax(SPHX_SIDE(x, y), az - w, 0.02);
+  b = sdMin(b, sdEll(x, y, az, SPHX_X(0.81), 0.222, 0.07, 0.1, 0.12, 0.065), 0.035);
+  if (y < 0.21) for (const s of [-1, 1]) {   // (the paws, hind paws and tail lie below 0.21: skipped above it, for speed)
+    let paw = sdCap(x, y, z, [SPHX_X(0.33), 0.135, s * 0.072], [SPHX_X(0.085), 0.13, s * 0.072], 0.046);
+    const dz = z - s * 0.072, g = Math.max(Math.min(Math.abs(dz + 0.023), Math.abs(dz), Math.abs(dz - 0.023)) - 0.0035, 0.455 - x, 0.1 - y);
+    paw = sdMax(paw, -g, 0.003);
+    b = sdMin(b, paw, 0.025);
+    b = sdMin(b, sdCap(x, y, z, [SPHX_X(0.79), 0.125, s * 0.115], [SPHX_X(0.675), 0.122, s * 0.12], 0.035), 0.025); }
+  if (y < 0.21) { let tl = 1; for (let k = 0; k < SPHX_TAIL.length - 1; k++) tl = Math.min(tl, sdCap(x, y, z, SPHX_TAIL[k], SPHX_TAIL[k + 1], 0.011));
+    b = sdMin(b, tl, 0.012); }
+  if (x < 0.078 || y < 0.284 || y > 0.57 || az > 0.081) return Math.max(sdMin(pl, b, 0.012), -y);   // far from the face (2 cm margin)
+  // the face, set in the nemes frame: a rounded mask, eyes in almond sockets, a nose with nostril wings, full lips, a
+  // chin, the false beard hanging to the chest, ears in front of the lappets, the cobra (uraeus) on the headband
+  let fc = sdMin(sdEll(x, y, z, 0.15, 0.47, 0, 0.052, 0.08, 0.05), sdEll(x, y, z, 0.168, 0.42, 0, 0.03, 0.042, 0.04), 0.02);
+  fc = sdMin(fc, sdCap(x, y, z, [0.188, 0.502, -0.032], [0.192, 0.505, 0.032], 0.006), 0.008);
+  fc = sdMax(fc, -sdEll(x, y, az, 0.199, 0.488, 0.021, 0.012, 0.008, 0.016), 0.004);
+  fc = sdMin(fc, sdEll(x, y, az, 0.188, 0.488, 0.021, 0.007, 0.0055, 0.011), 0.002);
+  fc = sdMin(fc, sdMin(sdCap(x, y, z, [0.195, 0.495, 0], [0.208, 0.457, 0], 0.0075), sdEll(x, y, z, 0.2, 0.453, 0, 0.01, 0.008, 0.017), 0.005), 0.006);
+  fc = sdMin(fc, Math.min(sdEll(x, y, z, 0.196, 0.43, 0, 0.007, 0.0065, 0.024), sdEll(x, y, z, 0.194, 0.416, 0, 0.0065, 0.006, 0.02)), 0.006);
+  fc = sdMin(fc, sdEll(x, y, z, 0.186, 0.398, 0, 0.012, 0.013, 0.022), 0.01);
+  fc = sdMin(fc, mdvRBox(x, y, z, 0.187, 0.35, 0, 0.011, 0.04, 0.016, 0.006), 0.008);
+  fc = sdMin(fc, sdEll(x, y, az, 0.15, 0.462, 0.052, 0.011, 0.02, 0.009), 0.005);
+  b = sdMin(b, fc, 0.01);
+  b = sdMin(b, sdCap(x, y, z, [0.176, 0.535, 0], [0.176, 0.566, 0], 0.0055), 0.004);
+  return Math.max(sdMin(pl, b, 0.012), -y); }
 const SPHX_ZONES = 'Zones colours: blue = the sphinx and its plinth.';
 const SPHX_DEF = { size: 0.03 };
 const SPHX_PRESETS = [['Sphinx statue', {}], ['Great Sphinx of Giza', { size: 1 }], ['Sphinx figurine', { size: 0.004 }]];
 const SPHX_TABS = [{ id: 'shape', name: 'Sphinx', rows: [srow('size', 'Size', 0.003, 1, 0.001)] }];
-const sphxWords = P => `${P.size > 0.5 ? 'The Great Sphinx of Giza' : 'An Egyptian sphinx statue'} about ${myLen(73 * P.size)} long: a lion's body lying down with its front paws stretched out, a human head wearing a nemes headdress with its flaps falling on the chest, on a stone plinth.`;
-function sphxMesh(P) { const g = new THREE.Group(); g.add(tagMesh(mdvSd('sphinx', sphxF, [-0.56, -0.004, -0.22], [0.6, 0.39, 0.22], 0.007), 'glass'));
-  g.scale.setScalar(66.4 * clamp(+P.size || 0.03, 0.003, 1)); return centreGroup(new THREE.Group().add(g)); }
+const sphxWords = P => `${P.size > 0.5 ? 'The Great Sphinx of Giza' : 'An Egyptian sphinx statue'} about ${myLen(73 * P.size)} long: a lion's body lying down with its front paws stretched out and its tail curled round a hind leg, a human head with a short beard wearing a striped nemes headdress with its flaps falling on the chest, on a thick stone plinth.`;
+function sphxMesh(P) { const g = new THREE.Group(); g.add(tagMesh(mdvSd('sphinx', sphxF, [-0.58, -0.004, -0.21], [0.58, 0.62, 0.21], 0.005), 'glass'));
+  g.scale.setScalar(65.8 * clamp(+P.size || 0.03, 0.003, 1)); return centreGroup(new THREE.Group().add(g)); }
 /* ===== END ANCIENT 1 ===== */
 const PROPS = {
   bottle: { noun: 'bottle', DEF: B_DEF, PRESETS: mkPresets(B_DEF, B_PRESETS), TABS: B_TABS, mesh: bottleMesh, extent: bottleExtent,
