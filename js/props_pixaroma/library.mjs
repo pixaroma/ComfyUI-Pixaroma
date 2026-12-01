@@ -32812,196 +32812,88 @@ function trilMesh(P) {
   else { for (const s of [-1, 1]) { const m = tagMesh(trilStone('tril-big' + s, 2.1, 6.9, 1.15, s > 0 ? 70 : 71), 'glass'); m.position.x = s * 1.2; add(m); }
     const li = tagMesh(trilStone('tril-lintel', 4.9, 1.0, 1.15, 72), 'foot'); li.position.y = 6.9 - 0.15; add(li); }
   g.scale.setScalar(clamp(+P.size || 1, 0.02, 1.3)); return centreGroup(new THREE.Group().add(g)); }
-// ---- SPHINX (rebuilt 12-02 a third time, after a front + side model sheet the user made in ChatGPT: "use it as guide
-// and do it like that"; output\claude_output\props_node_2026_11\sculpt_refs\sphinx_gpt.png, measured on grids in 1/1000
-// of its height, sil_zoom.py): a lion lying on a thick plinth, the front legs stretched out to four-toed paws, the hind
-// legs folded under big round haunches, the tail curled forward on the plinth to a tufted tip; a pharaoh's head: a calm
-// face in a plain nemes headdress (a cap with a headband and a raised ridge, wide wings flaring to the shoulders, two
-// flat lappets on the chest), large ears, a long flat false beard. Model units: the sheet's height = 1, y up, the face
-// looks along +x. Three meshes, each at the detail it needs: the body (7 mm), the headdress and beard (5 mm), the face
-// and ears (2.5 mm; the earlier builds made the face from a few blobs at 6 mm and it read as a mask).
-const sphxLin = (T, v) => { if (v <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (v <= T[i][0]) { const [a, p] = T[i - 1], [b, q] = T[i]; return p + (q - p) * (v - a) / (b - a); } return T[T.length - 1][1]; };
-// a smooth curve through a table of [key, value] (Catmull-Rom, keys need not be evenly spaced)
-const sphxSpl = (T, v) => { const n = T.length; if (v <= T[0][0]) return T[0][1]; if (v >= T[n - 1][0]) return T[n - 1][1]; let i = 1; while (T[i][0] < v) i++;
-  const p0 = T[Math.max(0, i - 2)], p1 = T[i - 1], p2 = T[i], p3 = T[Math.min(n - 1, i + 1)], dk = p2[0] - p1[0], t = (v - p1[0]) / dk, t2 = t * t, t3 = t2 * t;
-  const m1 = (p2[1] - p0[1]) / (p2[0] - p0[0]) * dk, m2 = (p3[1] - p1[1]) / (p3[0] - p1[0]) * dk;
-  return (2 * t3 - 3 * t2 + 1) * p1[1] + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * p2[1] + (t3 - t2) * m2; };
-const SPHX_TAIL = [[-0.56, 0.2, 0.08], [-0.625, 0.17, 0.16], [-0.61, 0.165, 0.235], [-0.55, 0.165, 0.27], [-0.47, 0.165, 0.278], [-0.40, 0.165, 0.278]];   // out from under the rump, round its base and forward on the plinth, right under the thigh
-// toe lobes: how far the paw's surface is pushed in at |z - zc| across n toes of width sp (0 on a toe's middle, depth at a groove)
-const sphxToes = (z, zc, sp, n, depth) => { const v = (z - zc) / sp + n / 2, i = Math.max(0, Math.min(n - 1, Math.floor(v))), u = (v - i - 0.5) * 2; return depth * Math.min(1, u * u); };
-// V-grooves between n toes of width sp: depth at each groove, 0 beyond hw of it
-const sphxGroove = (z, zc, sp, n, depth, hw) => { let m = 1; for (let k = 1; k < n; k++) m = Math.min(m, Math.abs(z - zc - (k - n / 2) * sp)); return depth * Math.max(0, 1 - m / hw); };
-// the thigh's outline on the sheet (side view, read on a grid)
-const SPHX_THIGH = [[-0.35, 0.515], [-0.29, 0.508], [-0.25, 0.49], [-0.225, 0.455], [-0.214, 0.40], [-0.22, 0.35], [-0.243, 0.30], [-0.265, 0.27], [-0.33, 0.24], [-0.42, 0.215],
-  [-0.52, 0.208], [-0.575, 0.215], [-0.59, 0.25], [-0.588, 0.30], [-0.57, 0.36], [-0.555, 0.40], [-0.526, 0.45], [-0.475, 0.50], [-0.41, 0.515]];
-let SPHX_THSD = null;   // down the back of the rump, then forward on the plinth
-// a closed outline with its smooth runs made round (Catmull-Rom, 8 points a span); a point marked 1 stays a corner
-function sphxRound(P) { const n = P.length, out = [];
-  for (let i = 0; i < n; i++) { const p0 = P[(i - 1 + n) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = P[(i + 2) % n];
-    if (p1[2] || p2[2]) { out.push([p1[0], p1[1]]); continue; }
-    for (let k = 0; k < 8; k++) { const t = k / 8, t2 = t * t, t3 = t2 * t, f = (a, b, c, d) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (3 * b - a - 3 * c + d) * t3); out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]); } }
-  return out; }
-function sphxBody(x, y, z) {
-  const az = Math.abs(z);
-  const pl = mdvRBox(x, y, z, 0, 0.059, 0, 0.681, 0.059, 0.325, 0.012);   // the plinth
-  let b = mdvRBox(x, y, z, -0.13, 0.328, 0, 0.41, 0.215, 0.185, 0.17);   // the torso, a flat back
-  b = sdMin(b, sdEll(x, y, z, -0.5, 0.26, 0, 0.165, 0.15, 0.21), 0.05);   // the rump, round (the sheet's back arc), low and as far back as the sheet's
-  b = sdMin(b, sdEll(x, y, az, -0.375, 0.325, 0.12, 0.23, 0.205, 0.12), 0.035);   // the haunch mass under the thigh (keeps the sheet's rump outline)
-  if (x < -0.12 && y > 0.15 && y < 0.58 && az > 0.06) {   // the THIGH: the sheet's teardrop standing out with a crisp rounded rim, its face gently domed
-    if (!SPHX_THSD) SPHX_THSD = sphxGridSd(sphxRound(SPHX_THIGH), -0.68, 0.14, -0.12, 0.6, 0.002);
-    const p = SPHX_THSD(x, y) + 0.03, wy = Math.abs(az - 0.19) - Math.max(0.025, 0.07 - 1.2 * ((x + 0.4) ** 2 + (y - 0.36) ** 2));
-    b = sdMin(b, Math.min(Math.max(p, wy), 0) + Math.hypot(Math.max(p, 0), Math.max(wy, 0)) - 0.03, 0.012); }
-  b = sdMin(b, sdEll(x, y, az, 0.03, 0.41, 0.125, 0.17, 0.17, 0.145), 0.06);   // the shoulders, well behind the chest (the sheet's chest stands out alone)
-  if (x > 0.12 && y < 0.55 && az < 0.2) {   // the chest: the sheet's BELL between the front legs, narrow at the paws, widening up to the lappets, 1 cm proud of the legs
-    const hz = 0.035 + Math.max(0, y - 0.18) * 0.33, fx = 0.405 - Math.max(0, y - 0.36) * 0.55 - Math.max(0, 0.25 - y) * 0.3;
-    b = sdMin(b, sdMax(sdMax(az - hz, x - fx, 0.03), Math.max(0.15 - x, 0.12 - y, y - 0.52), 0.02) * 0.9, 0.04); }
-  b = sdMin(b, mdvRBox(x, y, z, 0.22, 0.27, 0, 0.1, 0.15, 0.06, 0.05), 0.04);   // its lower part square down to the plinth, set back between the legs (a round end hung between the paws like a drip)
-  b = sdMin(b, sdCap(x, y, z, [0.2, 0.46, 0], [0.31, 0.64, 0], 0.08), 0.05);   // the neck, its front under the jaw (behind the beard)
-  b = sdMin(b, mdvRBox(x, y, z, 0.13, 0.545, 0, 0.16, 0.09, 0.17, 0.04), 0.03);   // the withers, up into the hood (the shadow under its rolled hem)
-  b = sdMin(b, sdEll(x, y, z, 0.33, 0.55, 0, 0.08, 0.1, 0.075), 0.03);   // the throat, right behind the beard
-  if (y < 0.62) for (const s of [-1, 1]) {   // (legs, paws and tail only low down: the sums are skipped above, for speed)
-    const zc = s * 0.142, zz = zc + (z - zc) / 1.2;
-    if (x > 0.04) { let leg = sdMin(sdCap(x, y, zz, [0.16, 0.2, zc], [0.56, 0.19, zc], 0.077), sdMax(sdMax(mdvRBox(x, y, z, 0.625, 0.18, zc, 0.075, 0.062, 0.1, 0.04), (x + y / 3 - 0.73) / 1.054, 0.015), x - 0.695 + 6 * (z - zc) ** 2, 0.01), 0.03);   // a front leg, its paw (the nose slopes down and is round seen from above, as the sheet's)
-    leg = sdMin(leg, sdMax(mdvRBox(x, y, z, 0.26, 0.33, zc, 0.15, 0.19, 0.1, 0.08), x - 0.395 + Math.max(0, y - 0.36) * 0.55, 0.05), 0.02);   // the upper arm: the sheet's pillar, a crisp back edge at x 0.105, up into the shoulder, its front sloping back behind the lappet
-    leg += (sphxToes(z, zc, 0.05, 4, 0.003) + sphxGroove(z, zc, 0.05, 4, 0.007, 0.009)) * sstep(0.585, 0.615, x) * sstep(0.13, 0.15, y);   // four toes: round fronts, V-grooves between
-    b = sdMin(b, leg, 0.03); }   // (each part only near itself: the build took 1.9 s)
-    const zh = s * 0.255;
-    if (x < -0.07 && y < 0.3) { let hp = sdMin(sdCap(x, y, zh + (z - zh) * 1.4, [-0.38, 0.2, zh], [-0.2, 0.19, zh], 0.07), mdvRBox(x, y, z, -0.16, 0.18, zh, 0.055, 0.06, 0.055, 0.05), 0.02);
-    hp = sdMax(hp, x + 0.1 + 10 * (z - zh) ** 2, 0.008);   // a big hind foot out from under the thigh, its toes at x -0.105 as the sheet's
-    hp += (sphxToes(z, zh, 0.027, 4, 0.002) + sphxGroove(z, zh, 0.027, 4, 0.0045, 0.0065)) * sstep(-0.175, -0.15, x) * sstep(0.13, 0.15, y);   // its four toes
-    b = sdMin(b, hp, 0.015); } }
-  if (x < -0.12 && y < 0.5 && z > -0.05) { let tl = 1; for (let k = 0; k < SPHX_TAIL.length - 1; k++) tl = Math.min(tl, sdCap(x, y, z, SPHX_TAIL[k], SPHX_TAIL[k + 1], 0.042));
-    tl = sdMin(tl, sdMax(sdEll(x, y, z, -0.31, 0.158, 0.278, 0.075, 0.036, 0.04), -Math.max(Math.abs(z - 0.28) - 0.0025, 0.17 - y, -0.37 - x), 0.003), 0.012);   // the tail, its leaf tuft (a groove along it)
-    b = sdMin(b, tl, 0.012); }
-  return Math.max(sdMin(pl, b, 0.012), -y); }
-// the headdress outlines: side (x, y) and front (|z| -> half-width by height), lappets, beard
-// the side outline: the bottom edge, the front left open (the wing's front plane and the cap wrapped on the face give
-// it), the front of the cap's top, the top, the back falling to the shoulders
-const SPHX_CSIDE = sphxRound([[-0.048, 0.596, 1], [0.05, 0.609, 1], [0.12, 0.622, 1], [0.18, 0.635, 1], [0.24, 0.645, 1], [0.27, 0.645, 1], [0.53, 0.66, 1], [0.53, 0.88, 1], [0.49, 0.905], [0.465, 0.955], [0.43, 0.99],
-  [0.38, 0.997], [0.262, 0.993], [0.21, 0.982], [0.159, 0.955], [0.109, 0.905], [0.057, 0.825], [0.009, 0.725], [-0.008, 0.66], [-0.032, 0.625]]);
-const SPHX_RX = [[0.87, 0.463], [0.9, 0.46], [0.93, 0.456], [0.95, 0.45], [0.969, 0.44], [0.985, 0.43], [0.996, 0.42], [1.006, 0.405], [1.016, 0.39], [1.025, 0.36]];
-const SPHX_ARCH = [[0.245, 0.62], [0.247, 0.75], [0.252, 0.82], [0.265, 0.88], [0.28, 0.93], [0.30, 0.955], [0.33, 0.95], [0.36, 0.925], [0.385, 0.897]];   // the nemes' front edge (side view)
-const SPHX_BEV = [[0.6, 0.06], [0.66, 0.058], [0.8, 0.04], [0.9, 0.02], [0.955, 0.008]];   // the hood front's bevel width (side view), read off the sheet's line art
-const sphxArchX = (y) => { if (y >= 0.955) return 0.30; const A = SPHX_ARCH; let i = 1; while (i < 5 && A[i][1] < y) i++; const t = Math.max(0, Math.min(1, (y - A[i - 1][1]) / (A[i][1] - A[i - 1][1]))); return A[i - 1][0] + (A[i][0] - A[i - 1][0]) * t; };
-const SPHX_ARCHP = SPHX_ARCH.concat([[0.42, 0.86], [0.42, 0.6]]);   // the panel inside the arch (closed in front)
-let SPHX_ARCHSD = null;
-function sphxArchD(x, y) { let d = 1; for (let i = 0; i < SPHX_ARCH.length - 1; i++) { const [ax, ay] = SPHX_ARCH[i], [bx, by] = SPHX_ARCH[i + 1], ex = bx - ax, ey = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey))); d = Math.min(d, Math.hypot(x - ax - ex * t, y - ay - ey * t)); } return d; }
-const sphxCapEdge = (az) => 0.868 - 0.035 * Math.min(1, az / 0.11) ** 2;   // the cap's lower edge on the head (the headband just under it)
-const SPHX_WING = [[0.556, 0.215], [0.635, 0.293], [0.675, 0.287], [0.77, 0.252], [0.875, 0.207], [0.952, 0.162], [0.987, 0.097], [1.0, 0.0]];
-const SPHX_LFRONT = [[0.053, 0.395], [0.148, 0.395], [0.21, 0.555], [0.30, 0.645], [0.16, 0.725], [0.09, 0.725], [0.09, 0.64]];   // the lappet from the front (|z|, y): flaring into the wing's corner
-const SPHX_BSIDE = [[0.395, 0.645], [0.478, 0.645], [0.499, 0.486], [0.493, 0.478], [0.405, 0.462], [0.395, 0.47]];
-// an outline's distance kept on a 2 mm grid (bilinear), exact outside it: the rounded outline has ~100 edges, too slow
-// to walk for each of ~3M points
-function sphxGridSd(poly, x0, y0, x1, y1, st) { const sd = mdvPolySd(poly), nx = Math.ceil((x1 - x0) / st) + 1, ny = Math.ceil((y1 - y0) / st) + 1, a = new Float32Array(nx * ny);
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) a[j * nx + i] = sd(x0 + i * st, y0 + j * st);
-  return (x, y) => { const fx = (x - x0) / st, fy = (y - y0) / st, i = Math.floor(fx), j = Math.floor(fy); if (i < 0 || j < 0 || i >= nx - 1 || j >= ny - 1) return sd(x, y);
-    const tx = fx - i, ty = fy - j, k = j * nx + i; return (a[k] * (1 - tx) + a[k + 1] * tx) * (1 - ty) + (a[k + nx] * (1 - tx) + a[k + nx + 1] * tx) * ty; }; }
-let SPHX_PS = null;   // the outlines' distance functions, made on first use
-function sphxCloth(x, y, z) {
-  if (!SPHX_PS) SPHX_PS = [sphxGridSd(SPHX_CSIDE, -0.07, 0.36, 0.54, 1.05, 0.002), sphxGridSd(SPHX_LFRONT, 0, 0.36, 0.34, 0.75, 0.002), sphxGridSd(SPHX_BSIDE, 0.38, 0.43, 0.53, 0.68, 0.002)];
-  const az = Math.abs(z), [cs, lf, bs] = SPHX_PS;
-  const c0 = Math.max(sphxCap(x, y, az, cs), Math.min(x - sphxArchX(y) + 0.006, y - 0.8));   // the cap in front of the arch is in the fine trim mesh (the split hides under the rim)
-  const lb = 0.25 + (0.65 - y) * 0.56, lp = Math.max(lb - x, x - lb - 0.05) * 0.873;   // the lappet: a 4.5 cm plate sloping forward down the chest (0.881 = its slope's cosine)
-  const c = sdMin(c0, sdMax(sdMax(lp, lf(az, y), 0.01), y - 0.73, 0.01), 0.012);   // the lappets
-  return Math.min(c, sdMax(bs(x, y), az - 0.04, 0.006)); }   // the false beard
-// the cap and wings: the side outline, the wings' width by height (front view), and the front: the wings' front plane
-// (x 0.28) below the cap's edge, above it the cloth wrapped 5 mm over the head (the face's own shape), never a visor
-function sphxCap(x, y, az, cs) {
-  const yb = 0.596 + Math.max(0, Math.min(1, (x + 0.048) / 0.288)) * 0.049;   // the hood's lower edge here (side view)
-  const wW = (y < 0.635 ? sphxLin(SPHX_WING, y) : sphxSpl(SPHX_WING, y)) + 0.012 * Math.exp(-(((y - yb - 0.022) / 0.014) ** 2)) * sstep(0.2, 0.1, x),   // (+ the rolled hem)
-    yf = Math.min(y, 0.92), hw = sphxSpl(SPHX_HW, yf) * (1 + 0.45 * sstep(0.87, 0.955, y)), ye = sphxCapEdge(az) - 0.006;   // (12-01) the cap's front widens upward to the hood's top corners, as the sheet's (it stopped at |z| 0.10 and left a box with a dark ledge beside it)
-  const E = sphxFG().E, fz = Math.min(E.length - 1.001, az / 0.001), iz = Math.floor(fz), em = E[iz] + (E[iz + 1] - E[iz]) * (fz - iz);
-  const xf = 0.44 - Math.max(0, y - 0.885) * 0.238 - sphxSpl(SPHX_CV, yf) * Math.pow(az / hw, 2.4) + 0 * (ye + em);   // the sheet's cap line, set back from the forehead
-  const fr = (x - sphxArchX(y) + sphxLin(SPHX_BEV, y) * Math.max(0, Math.min(1, (az - 0.13) / Math.max(0.03, wW - 0.13)))) * 0.88;   // the front edge bevelled: back by the bevel at the hood's surface, at the arch line on the head's side
-  return sdMax(sdMax(cs(x, y), az - wW, 0.018), sdMin(fr, sdMax(sphxCapEdge(az) - y, x - xf, 0.004), 0.008), 0.006); }   // soft edges: a sharp one comes out sawtoothed
-// the trim, at the face's fine detail (at 5 mm its thin edge came out sawtoothed): the cap where it wraps the head, and
-// the raised ridge up the front of the cap and over its top
-function sphxTrim(x, y, z) {
-  if (!SPHX_PS) sphxCloth(0, 0, 0);
-  const az = Math.abs(z), cap = sphxCap(x, y, az, SPHX_PS[0]);
-  const rg = sdMax(sdMax(sdMax(x - sphxSpl(SPHX_RX, y), az - (0.033 + 0.13 * Math.max(0, y - 0.885)), 0.004), y - (1.028 - 0.8 * Math.max(0, 0.36 - x)), 0.006), Math.max(0.36 - x, sphxCapEdge(0) + 0.003 - y), 0.004);   // the sheet's outline
-  if (!SPHX_ARCHSD) SPHX_ARCHSD = sphxGridSd(SPHX_ARCHP, 0.2, 0.58, 0.46, 1.0, 0.001);
-  // (12-01, the sheet compared big) the panel inside the arch is set back 4 mm only on the SIDES of the head: over the
-  // forehead and the top the cap is one smooth surface with the hood (the step across the whole head read as a box).
-  // The step's front line runs from the temple (|z| 0.12 at y 0.88) to the arch's peak (0.17 at 0.955), as the sheet's
-  // crease seen from the front. Where there is no step, the fine trim starts 1 mm UNDER the cloth and rises to 0.4 mm
-  // over it within 6 mm, so the two meshes cross with no visible edge (a 0.4 mm lip there drew a sawtooth line).
-  const azt = 0.12 + 0.05 * Math.max(0, Math.min(1, (y - 0.88) / 0.075)), ax = sphxArchX(y);
-  const pan = sstep(0.0005, -0.0025, SPHX_ARCHSD(x, y)) * sstep(0.8, 0.815, y) * sstep(azt - 0.012, azt + 0.004, az);
-  const capR = cap - 0.0004 + 0.004 * pan + (1 - pan) * 0.0014 * sstep(ax - 0.0025, ax - 0.0085, x);
-  return Math.min(Math.max(sdMax(capR, ax - 0.0085 - x, 0.003), 0.795 - y), rg); }
-// the face as a height field: x = how far forward the face is at (y, |z|): a profile at the middle (forehead, brow, the
-// eye line set back, cheeks, mouth, chin), curving back to the temples, plus nose, lips, eyes, brows, cheeks, chin
-// (12-01 evening, the user: "ears are wrong, the face is not good, ears, mouth and nose don't look good") the face is now
-// the measured smooth face + the DETAIL of the user's own sheet: face_depth.py ran Depth Anything V2 on its front view,
-// face_detail.py kept only depth minus its 2 cm blur (nose, lips, eyes, brows, cheeks; its overall depth is distorted),
-// scaled so the nose tip stands 4.2 cm proud. SPHX_X0 = the side view's profile minus that detail down the middle, so the
-// middle of the face IS the sheet's profile. Hand-placed bumps for nose / lips / eyes read as a crude mask.
-const SPHX_FD = { y0: 0.6, st: 0.0025, nz: 55, ny: 121, sc: 0.0000013, b: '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' };
-let SPHX_FDA = null;
-function sphxDet(y, az) {   // the detail at (y, |z|), Catmull-Rom between the 2.5 mm samples (bilinear showed the grid)
-  const F = SPHX_FD;
-  if (!SPHX_FDA) { const raw = atob(F.b); SPHX_FDA = new Float32Array(raw.length / 2); for (let i = 0; i < SPHX_FDA.length; i++) { const v = raw.charCodeAt(2 * i) | (raw.charCodeAt(2 * i + 1) << 8); SPHX_FDA[i] = (v > 32767 ? v - 65536 : v) * F.sc; } }   // 16-bit little-endian
-  const fy = (y - F.y0) / F.st, fz = az / F.st; if (fy < 0 || fy > F.ny - 1 || fz > F.nz - 1) return 0;
-  const iy = Math.floor(fy), iz = Math.floor(fz), ty = fy - iy, tz = fz - iz, a = SPHX_FDA;
-  const at = (r, c) => a[Math.min(F.ny - 1, Math.max(0, r)) * F.nz + Math.min(F.nz - 1, Math.abs(c))];
-  const cr = (p0, p1, p2, p3, t) => p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
-  const row = (r) => cr(at(r, iz - 1), at(r, iz), at(r, iz + 1), at(r, iz + 2), tz);
-  return cr(row(iy - 1), row(iy), row(iy + 1), row(iy + 2), ty); }
-const SPHX_X0 = [[0.612, 0.39], [0.632, 0.44], [0.645, 0.4807], [0.655, 0.4794], [0.665, 0.4797], [0.675, 0.4818], [0.685, 0.4847], [0.695, 0.4873], [0.705, 0.4893], [0.715, 0.4906], [0.725, 0.4912], [0.735, 0.4891], [0.745, 0.4825], [0.755, 0.4750], [0.765, 0.4705], [0.775, 0.4685], [0.785, 0.4672], [0.795, 0.4665], [0.805, 0.4670], [0.815, 0.4686], [0.825, 0.4701], [0.835, 0.4701], [0.845, 0.4685], [0.855, 0.4665], [0.865, 0.4654], [0.875, 0.4654], [0.90, 0.46], [0.92, 0.45]];
-const SPHX_HW = [[0.612, 0.015], [0.635, 0.04], [0.65, 0.06], [0.675, 0.082], [0.70, 0.095], [0.75, 0.11], [0.80, 0.114], [0.85, 0.108], [0.92, 0.1]];
-const SPHX_CV = [[0.62, 0.06], [0.68, 0.09], [0.75, 0.13], [0.80, 0.14], [0.92, 0.13]];
-// the smooth face (the middle line, curving back to the temples) and the sheet's detail, faded out at the face's edge,
-// under the chin and under the cap (the cap and the face's edge come from the shapes, not from the blurred depth)
-const sphxDetM = (y, az, q) => sphxDet(y, az) * sstep(1.0, 0.72, q) * sstep(0.636, 0.652, y) * sstep(sphxCapEdge(az) + 0.004, sphxCapEdge(az) - 0.006, y);
-function sphxFaceX(y, az) {
-  const hw = sphxSpl(SPHX_HW, y), C = sphxSpl(SPHX_CV, y), q = az / hw;
-  let X = sphxSpl(SPHX_X0, y) - C * Math.pow(q, 2.4) + sphxDetM(y, az, q);
-  const yb = sphxCapEdge(az) - 0.008;   // the headband: a thin raised band round the head, just under the cap
-  if (Math.abs(y - yb) < 0.012) X += 0.003 * sstep(0.0085, 0.003, Math.abs(y - yb));
-  return [X, 2 * C * Math.pow(q, 1.4) / hw]; }
-// the face's height field and its true slope on a 1 mm grid, made once: the distance divided by the WHOLE slope (the
-// detail's too; the base curve's alone left stair streaks on the steep cheeks), and a bilinear look-up instead of sums.
-// E = the cap's front margin along its edge: the highest detail within 15 mm, smoothed (the raw edge row streaked the cap)
-let SPHX_FG = null;
-function sphxFG() {
-  if (SPHX_FG) return SPHX_FG;
-  const st = 0.001, nz = 171, ny = 331, y0 = 0.6, X = new Float32Array(nz * ny), S = new Float32Array(nz * ny), E = new Float32Array(nz), e0 = new Float32Array(nz);
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nz; i++) X[j * nz + i] = sphxFaceX(y0 + j * st, i * st)[0];
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nz; i++) { const k = j * nz + i, iz0 = i > 0 ? i - 1 : 1, iz1 = Math.min(nz - 1, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(ny - 1, j + 1);
-    const gz = (X[j * nz + iz1] - X[j * nz + iz0]) / ((iz1 - (i > 0 ? i - 1 : -1)) * st), gy = (X[j1 * nz + i] - X[j0 * nz + i]) / ((j1 - j0) * st); S[k] = Math.sqrt(1 + gz * gz + gy * gy); }
-  for (let i = 0; i < nz; i++) { const z = i * st, ye = sphxCapEdge(z) - 0.006; e0[i] = Math.max(0, sphxDetM(ye, z, z / sphxSpl(SPHX_HW, ye))); }
-  for (let i = 0; i < nz; i++) { let m = 0; for (let k = Math.max(0, i - 15); k <= Math.min(nz - 1, i + 15); k++) m = Math.max(m, e0[k]); E[i] = m; }
-  for (let p = 0; p < 3; p++) for (let i = 1; i < nz - 1; i++) E[i] = Math.max(E[i], (E[i - 1] + E[i] + E[i + 1]) / 3);
-  return (SPHX_FG = { st, nz, ny, y0, X, S, E }); }
-function sphxFGat(A, y, az) { const G = SPHX_FG, fy = Math.min(G.ny - 1.001, Math.max(0, (y - G.y0) / G.st)), fz = Math.min(G.nz - 1.001, az / G.st), j = Math.floor(fy), i = Math.floor(fz), ty = fy - j, tz = fz - i, k = j * G.nz + i;
-  return (A[k] * (1 - tz) + A[k + 1] * tz) * (1 - ty) + (A[k + G.nz] * (1 - tz) + A[k + G.nz + 1] * tz) * ty; }
-function sphxFace(x, y, z) {
-  const az = Math.abs(z);
-  if (x < 0.23 || az > 0.17) return Math.max(0.235 - x, az - 0.165);   // far from the face and ears: skip the sums
-  const G = sphxFG();
-  let f = sdMax(Math.max(sdMax((x - sphxFGat(G.X, y, az)) / sphxFGat(G.S, y, az), az - 1.12 * sphxSpl(SPHX_HW, y), 0.015), 0.235 - x, 0.612 - y), y - sphxCapEdge(az) - 0.004, 0.003);   // (the cheek turns round into the side of the head)   // up to the cap's edge
-  const px = x - 0.297, py = y - 0.79, pz = az - 0.1325;   // an EAR as on the sheet: 13 cm tall, its plane facing forward and out
-  if (px * px + py * py + pz * pz > 0.0064) return f;
-  const ln = px * 0.423 + pz * 0.906, lw = -px * 0.906 + pz * 0.423;   // across its plane (out) / along it (lw < 0 = the front edge, on the head)
-  const a = lw / 0.029, b = py / 0.06, e = Math.hypot(a / (b < 0 ? 1 - 0.3 * b * b : 1), b) - 1;   // the outline: round on top, the lobe narrower
-  let ear = Math.max(e * 0.022, Math.abs(ln + 0.002) - 0.005);   // the plate (thick and fleshy, as on the sheet)
-  ear = sdMin(ear, Math.hypot(e * 0.022 + 0.006, ln - 0.003) - 0.0075 + 0.03 * sstep(-0.35, -0.75, a), 0.003);   // the rolled rim (helix), open at the front
-  ear = sdMin(ear, sdEll(ln, py, lw, 0.001, -0.05, 0.002, 0.007, 0.018, 0.013), 0.004);   // the lobe
-  ear = sdMax(ear, -sdEll(ln, py, lw, 0.005, -0.008, -0.003, 0.0065, 0.026, 0.012), 0.003);   // the bowl (concha)
-  ear = sdMin(ear, sdEll(ln, py, lw, 0.003, -0.01, -0.018, 0.004, 0.009, 0.005), 0.002);   // the little flap in front of it (tragus)
-  return sdMin(f, ear, 0.005); }
-const SPHX_ZONES = 'Zones colours: blue = the sphinx and its plinth.';
-const SPHX_DEF = { size: 0.03 };
-const SPHX_PRESETS = [['Sphinx statue', {}], ['Colossal sphinx', { size: 0.25 }], ['Sphinx figurine', { size: 0.004 }]];
-const SPHX_TABS = [{ id: 'shape', name: 'Sphinx', rows: [srow('size', 'Size', 0.003, 1, 0.001)] }];
-const sphxWords = P => `${P.size > 0.15 ? 'A colossal Egyptian sphinx monument' : 'An Egyptian sphinx statue'} about ${myLen(73 * P.size)} long: a lion's body lying on a thick stone plinth with its front legs stretched out to big paws with toes, its hind legs folded under big round haunches and its tail curled forward on the plinth to a tufted tip; a pharaoh's head with a calm idealised face (almond eyes, a straight nose, full lips), large ears, a plain nemes headdress with a headband and a raised ridge on top, its wide wings flaring out to the shoulders, two flat lappets falling on the chest, and a long flat rectangular false beard.`;
-function sphxMesh(P) { const g = new THREE.Group();
-  g.add(tagMesh(mdvSd('sphinx-body', sphxBody, [-0.7, -0.004, -0.34], [0.72, 0.71, 0.34], 0.008), 'glass'));
-  g.add(tagMesh(mdvSd('sphinx-cloth', sphxCloth, [-0.06, 0.37, -0.31], [0.52, 1.04, 0.31], 0.005), 'glass'));
-  g.add(tagMesh(mdvSd('sphinx-face', sphxFace, [0.225, 0.6, -0.172], [0.53, 0.905, 0.172], 0.0025), 'glass'));
-  g.add(tagMesh(mdvSd('sphinx-trim', sphxTrim, [0.23, 0.79, -0.255], [0.52, 1.035, 0.255], 0.0025), 'glass'));
-  g.scale.setScalar(53.6 * clamp(+P.size || 0.03, 0.003, 1)); return centreGroup(new THREE.Group().add(g)); }
+// ---- CROOK AND FLAIL (12-01, in place of the sphinx: the user, "you can not do so complex one ... replace it with
+// something simple"): the pharaoh's two sceptres as found in Tutankhamun's tomb, the crook (heka) 34 cm, a staff ending
+// in a curled hook, and the flail (nekhakha), a 33 cm handle with three strands of long beads; both banded all along
+// with raised rings (gold and blue glass on the real ones). Lying crossed (the flail resting over the crook), side by
+// side, or on a museum display stand. Built at the real size, scaled by the crook's length.
+const CRF_ZONES = 'Zones colours: red = the crook, blue = the flail, yellow = their banded rings, green = the stand.';
+const CRF_DEF = { pose: 'crossed', parts: 'both', L: 0.34 };
+const CRF_PRESETS = [['Crook and flail crossed', {}], ['On a museum stand', { pose: 'stand' }], ['Side by side', { pose: 'side' }], ['Crook alone', { parts: 'crook', pose: 'side' }],
+  ['Flail alone', { parts: 'flail', pose: 'side' }], ['Big temple sceptres', { L: 1.2 }]];
+const CRF_TABS = [{ id: 'shape', name: 'Crook and flail', rows: [
+  { k: 'pose', l: 'Pose', type: 'choice', opts: [['crossed', 'Lying crossed'], ['side', 'Side by side'], ['stand', 'On a stand']] },
+  { k: 'parts', l: 'Show', type: 'choice', opts: [['both', 'Crook and flail'], ['crook', 'Crook only'], ['flail', 'Flail only']] },
+  srow('L', 'Crook length (m)', 0.1, 2, 0.01, { nice: [0.34, 1] })] }];
+const crfWords = P => {
+  const w = P.parts === 'crook' ? "An ancient Egyptian pharaoh's crook sceptre (a staff ending in a curled hook)" : P.parts === 'flail' ? "An ancient Egyptian pharaoh's flail sceptre (a handle with three strands of long beads)"
+    : "The ancient Egyptian pharaoh's crook and flail (a staff ending in a curled hook and a handle with three strands of long beads)";
+  return `${w}, banded all along with raised gold rings, ${P.pose === 'stand' ? 'resting on a museum display stand' : P.pose === 'crossed' && P.parts === 'both' ? 'lying crossed on the ground' : 'lying on the ground'}, about ${Math.round((+P.L || 0.34) * 100)} cm long.`; };
+const CRF_R = 0.012, CRF_RF = 0.011, CRF_RING = 0.0018, CRF_BEAD = 0.0065, CRF_BL = 0.022;
+// a raised ring round a staff at p, its axis along the unit tangent t
+function crfRing(g, p, t, r) { const m = tagMesh(new THREE.TorusGeometry(r, CRF_RING, 8, 36), 'label'); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), t); m.position.copy(p); g.add(m); }
+function crfStaff(g, x0, x1, r, zone) {   // a straight staff along +x (axis y = z = 0) with rings every 2 cm
+  const c = tagMesh(new THREE.CylinderGeometry(r, r, x1 - x0, 32).rotateZ(Math.PI / 2).translate((x0 + x1) / 2, 0, 0), zone); g.add(c);
+  for (let x = x0 + 0.02; x < x1 - 0.008; x += 0.02) crfRing(g, new THREE.Vector3(x, 0, 0), new THREE.Vector3(1, 0, 0), r);
+}
+function crfCrook() {   // lying along +x, the hook curling round in the floor plane (toward -z)
+  const g = new THREE.Group(), r = CRF_R, R = 0.042, C = new THREE.Vector3(0.25, 0, -R), A = 3.6;
+  crfStaff(g, 0.012, 0.25, r, 'cap');
+  g.add(tagMesh(new THREE.CylinderGeometry(r * 1.2, r * 1.2, 0.022, 32).rotateZ(Math.PI / 2).translate(0.011, 0, 0), 'label'));   // the butt cap
+  g.add(tagMesh(new THREE.SphereGeometry(r * 1.2, 32, 16).scale(0.5, 1, 1), 'label'));   // its rounded end
+  const pts = []; for (let i = 0; i <= 40; i++) { const t = A * i / 40; pts.push(new THREE.Vector3(C.x + R * Math.sin(t), 0, C.z + R * Math.cos(t))); }
+  g.add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 64, r, 32, false), 'cap'));
+  const e = pts[40]; g.add(tagMesh(new THREE.SphereGeometry(r, 32, 16).translate(e.x, e.y, e.z), 'cap'));   // the hook's rounded tip
+  for (let t = 0.25; t < A - 0.1; t += 0.5) crfRing(g, new THREE.Vector3(C.x + R * Math.sin(t), 0, C.z + R * Math.cos(t)), new THREE.Vector3(Math.cos(t), 0, -Math.sin(t)), r);
+  return g;
+}
+function crfFlailHandle() {   // lying along +x; returns the group and where the strands start (the end of the top cap)
+  const g = new THREE.Group(), r = CRF_RF;
+  crfStaff(g, 0.01, 0.3, r, 'glass');
+  g.add(tagMesh(new THREE.SphereGeometry(r * 1.25, 32, 16).translate(0.01, 0, 0), 'label'));   // the knob at its foot
+  g.add(tagMesh(new THREE.CylinderGeometry(r * 1.3, r * 1.15, 0.026, 32).rotateZ(Math.PI / 2).translate(0.313, 0, 0), 'label'));   // the top cap
+  g.add(tagMesh(new THREE.CylinderGeometry(0.0105, 0.0105, 0.014, 32).rotateZ(Math.PI / 2).translate(0.331, 0, 0), 'label'));   // the swivel the strands hang from
+  return g;
+}
+const CRF_POD = Array.from({ length: 11 }, (_, i) => new THREE.Vector2(0.0022 + (CRF_BEAD - 0.0022) * Math.sin(Math.PI * i / 10) ** 0.7, CRF_BL * i / 10));   // a long slim bead
+// one strand of 9 long beads from p (world), heading along the floor direction d, dropping from p.y to the floor bead height fy
+function crfStrand(g, p, d, fy) {
+  const D = Math.max(0.02, (p.y - fy) * 1.8), Y = (s) => fy + (p.y - fy) * Math.max(0, 1 - s / D) ** 2;
+  let s = -0.002;   // the first bead starts inside the swivel (at 0.004 a 3 mm gap left the strands loose at big sizes)
+  for (let i = 0; i < 9; i++) {
+    const a = new THREE.Vector3(p.x + d.x * s, Y(s), p.z + d.z * s), s2 = s + CRF_BL, b = new THREE.Vector3(p.x + d.x * s2, Y(s2), p.z + d.z * s2);
+    const t = b.clone().sub(a).normalize(), m = tagMesh(new THREE.LatheGeometry(CRF_POD, 24), 'glass');
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), t); m.position.copy(a); g.add(m);
+    s += (CRF_BL - 0.0015) * CRF_BL / b.clone().sub(a).length();   // the next bead starts 1.5 mm inside this one's end (in 3D)
+  }
+}
+function crfMesh(P) {
+  const out = new THREE.Group(), g = new THREE.Group(), pose = P.pose || 'crossed', parts = P.parts || 'both';
+  const hasC = parts !== 'flail', hasF = parts !== 'crook', yC = CRF_R + CRF_RING, yF = CRF_RF + CRF_RING, fyB = CRF_BEAD;
+  const place = (o, x, y, z, yaw, pitch = 0) => { o.rotation.set(0, yaw, pitch, 'YXZ'); o.position.set(x, y, z); o.updateMatrixWorld(true); g.add(o); return o; };
+  const strands = (fl, fy) => { const yaw = fl.rotation.y;   // three strands side by side out of the swivel, fanning a little
+    for (const k of [-1, 0, 1]) crfStrand(g, new THREE.Vector3(0.334, 0, k * 0.0072).applyMatrix4(fl.matrixWorld), new THREE.Vector3(Math.cos(yaw - k * 0.07), 0, -Math.sin(yaw - k * 0.07)), fy); };
+  if (pose === 'stand') {   // a museum stand: a slab with two cradles under each sceptre
+    const base = 0.025, top = base + 0.02, zc = hasC && hasF ? -0.05 : 0, zf = hasC && hasF ? 0.05 : 0;
+    g.add(sfBox(0.56, base, hasC && hasF ? 0.3 : 0.22, 0.24, 0, hasC ? -0.02 : 0.02, 'foot', 0.004));
+    for (const [on, z] of [[hasC, zc], [hasF, zf]]) if (on) for (const x of [0.06, 0.22]) {
+      g.add(sfBox(0.03, 0.02, 0.026, x, base, z, 'foot', 0.002));
+      for (const sz of [-1, 1]) g.add(sfBox(0.03, 0.03, 0.006, x, base, z + sz * 0.018, 'foot', 0.0015));   // the pegs either side
+    }
+    if (hasC) place(crfCrook(), 0, top + yC, zc, 0);
+    if (hasF) strands(place(crfFlailHandle(), 0, top + yF, zf, 0), base + fyB);
+  } else if (pose === 'crossed' && hasC && hasF) {   // the crook on the floor, the flail resting over it across the middle
+    const a = 0.38, cr = place(crfCrook(), 0, yC, 0, a), xc = 0.15, rise = 2 * yC, slope = Math.atan(rise / xc);
+    const mid = new THREE.Vector3(0.13, 0, 0).applyMatrix4(cr.matrixWorld), fl = crfFlailHandle();
+    const dir = new THREE.Vector3(Math.cos(-a), 0, -Math.sin(-a)), foot = mid.clone().sub(dir.clone().multiplyScalar(xc * Math.cos(slope)));
+    strands(place(fl, foot.x, yF, foot.z, -a, slope), fyB);
+  } else {   // side by side on the floor (or one alone)
+    if (hasC) place(crfCrook(), 0, yC, hasF ? -0.03 : 0, 0);
+    if (hasF) strands(place(crfFlailHandle(), 0, yF, hasC ? 0.05 : 0, 0), fyB);
+  }
+  g.scale.setScalar(clamp(+P.L || 0.34, 0.1, 2) / 0.34);
+  return centreGroup(out.add(g));
+}
 /* ===== END ANCIENT 1 ===== */
 const PROPS = {
   bottle: { noun: 'bottle', DEF: B_DEF, PRESETS: mkPresets(B_DEF, B_PRESETS), TABS: B_TABS, mesh: bottleMesh, extent: bottleExtent,
@@ -33939,7 +33831,7 @@ const PROPS = {
   longship: Object.assign(mkShape('Viking longship', LSHIP_DEF, LSHIP_PRESETS, LSHIP_TABS, lshipMesh, meshExtent(lshipMesh), lshipWords, () => false, LSHIP_ZONES), { view: [35, 18] }),
   aquila: mkShape('Roman eagle standard', AQUI_DEF, AQUI_PRESETS, AQUI_TABS, aquiMesh, meshExtent(aquiMesh), aquiWords, () => false, AQUI_ZONES),
   trilithon: Object.assign(mkShape('Stonehenge', TRIL_DEF, TRIL_PRESETS, TRIL_TABS, trilMesh, meshExtent(trilMesh), trilWords, () => false, TRIL_ZONES), { view: [30, 15] }),
-  sphinx: Object.assign(mkShape('sphinx', SPHX_DEF, SPHX_PRESETS, SPHX_TABS, sphxMesh, meshExtent(sphxMesh), sphxWords, () => false, SPHX_ZONES), { view: [40, 18] }),
+  crookflail: Object.assign(mkShape('crook and flail', CRF_DEF, CRF_PRESETS, CRF_TABS, crfMesh, meshExtent(crfMesh), crfWords, () => false, CRF_ZONES), { view: [30, 42] }),
 };
 for (const id of ['leaf', 'monstera', 'tropical']) PROPS[id].view = [30, 50];   // [azimuth, elevation]: leaves lie flat, look from higher up
 // SEARCH TAGS (11-27): other words people type for a prop; the library window searches them with the name and noun.
@@ -34193,7 +34085,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   longship: 'viking longship viking ship drakkar dragon ship norse boat shields sail',
   aquila: 'aquila roman eagle standard legion standard banner spqr eagle',
   trilithon: 'stonehenge trilithon standing stones megalith stone circle sarsen ancient monument druid',
-  sphinx: 'sphinx great sphinx giza egypt egyptian lion statue pharaoh monument',
+  crookflail: 'crook flail sceptre scepter pharaoh egypt egyptian tutankhamun heka nekhakha royal regalia staff hook beads ancient',
   sloth: 'sloth hanging branch upside down slow lazy rainforest jungle claws cute animal figurine stand',
   seahorse: 'seahorse seahorses sea horse ocean marine aquarium figurine curled tail nautical decoration',
   jellyfish: 'jellyfish jelly fish medusa sea ocean aquarium tentacles marine glow decoration',
@@ -34633,8 +34525,8 @@ const CATS = [
   { id: 'ancient', grp: 'story', name: 'Greece, Rome & Vikings', note: 'The ancient world: a Greek, Roman or Viking helmet, a laurel wreath, a lyre, a chariot, a Roman oil lamp, a Viking longship, a Roman eagle standard, Stonehenge, and the amphora, column and bust.', props: [
     ['ancienthelmet', 'Ancient helmet', 'live'], ['laurel', 'Laurel wreath', 'live'], ['lyre', 'Lyre', 'live'], ['chariot', 'Chariot', 'live'], ['oillamp', 'Oil lamp', 'live'], ['longship', 'Viking longship', 'live'],
     ['aquila', 'Roman eagle standard', 'live'], ['trilithon', 'Stonehenge', 'live'], ['amphora', 'Amphora', 'live'], ['column', 'Column', 'live'], ['bust', 'Bust', 'live']] },
-  { id: 'egypt', grp: 'story', name: 'Ancient Egypt', note: 'Props for Egyptian scenes and museum shots: a mummy sarcophagus, a canopic jar with an animal or human head lid, an ankh, a scarab, a sphinx, and the obelisk.', props: [
-    ['sarcophagus', 'Sarcophagus', 'live'], ['canopic', 'Canopic jar', 'live'], ['ankh', 'Ankh', 'live'], ['scarab', 'Scarab', 'live'], ['sphinx', 'Sphinx', 'live'], ['obelisk', 'Obelisk', 'live']] },
+  { id: 'egypt', grp: 'story', name: 'Ancient Egypt', note: 'Props for Egyptian scenes and museum shots: a mummy sarcophagus, a canopic jar with an animal or human head lid, an ankh, a scarab, the crook and flail of a pharaoh, and the obelisk.', props: [
+    ['sarcophagus', 'Sarcophagus', 'live'], ['canopic', 'Canopic jar', 'live'], ['ankh', 'Ankh', 'live'], ['scarab', 'Scarab', 'live'], ['crookflail', 'Crook and flail', 'live'], ['obelisk', 'Obelisk', 'live']] },
   { id: 'japan', grp: 'story', name: 'Japan', note: 'Props for Japanese scenes: a torii shrine gate (full size or a garden miniature), a katana on its stand, a tea set with a side-handled teapot, and a paper lantern.', props: [
     ['torii', 'Torii gate', 'live'], ['katana', 'Katana', 'live'], ['jteaset', 'Japanese tea set', 'live'], ['chochin', 'Paper lantern', 'live']] },
   { id: 'aviation', grp: 'story', name: 'Aviation', note: 'Aircraft parked, flying or as desk models on a stand: a light propeller plane and a jet airliner, plus the helicopter, the hot air balloon and the paper plane.', props: [
