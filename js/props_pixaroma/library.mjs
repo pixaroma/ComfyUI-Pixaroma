@@ -32343,27 +32343,49 @@ function codxMesh(P) {
       pg.rotation.y = -ph; pg.position.copy(p.clone().addScaledVector(dir, W / 2)); add(pg); p = p.addScaledVector(dir, W); } }
   g.scale.setScalar(clamp(+P.size || 1, 0.6, 2)); return centreGroup(new THREE.Group().add(g)); }
 // ---- CHAC MOOL: a reclining Maya-Toltec stone figure on its base (about 1.5 m): propped on its elbows, knees up, the
-// head turned to look sideways, an offering plate held on the belly; a shape field
+// head turned to look sideways, an offering plate held on the belly; a shape field. Rebuilt 12-01 after a side-view
+// reference of the Chichen Itza figure (Flow, organic_refs\org_03, traced chac_side.json): the old one was a stick
+// figure of thin tubes with a box head. Now solid stone masses in the reference's proportions: thick thighs and shins
+// with sandalled feet, a reclining torso, the arms resting on the elbows with the hands at the plate, a broad head
+// with a headband, ear spools and a face looking out to the side (+z).
 function chacF(x, y, z) {
-  const az = Math.abs(z), ax0 = -0.832, ay0 = 0.555, cx = -0.125, cy = 0.45, u = (x - cx) * ax0 + (y - cy) * ay0, v = -(x - cx) * ay0 + (y - cy) * ax0;
-  let f = mdvRBox(x, y, z, 0, 0.1, 0, 0.78, 0.1, 0.42, 0.03);
-  let b = mdvRBox(u, v, z, 0, 0, 0, 0.28, 0.12, 0.22, 0.08);
-  b = sdMin(b, mdvRBox(x, y, z, -0.48, 0.8, 0.02, 0.13, 0.15, 0.13, 0.06), 0.04);
-  b = sdMin(b, mdvRBox(x, y, z, -0.48, 0.93, 0.02, 0.15, 0.05, 0.15, 0.03), 0.02);
-  b = sdMin(b, Math.min(sdEll(x, y, z, -0.33, 0.8, 0.03, 0.03, 0.05, 0.05), sdEll(x, y, z, -0.63, 0.8, 0.03, 0.03, 0.05, 0.05)), 0.02);
-  b = sdMin(b, sdCap(x, y, z, [-0.4, 0.6, 0], [-0.47, 0.7, 0.01], 0.07), 0.04);
-  b = sdMin(b, Math.min(sdCap(x, y, az, [-0.38, 0.58, 0.21], [-0.36, 0.24, 0.27], 0.065), sdCap(x, y, az, [-0.36, 0.24, 0.27], [0.02, 0.45, 0.13], 0.055)), 0.04);
-  b = sdMin(b, Math.min(sdCap(x, y, az, [0.12, 0.3, 0.12], [0.36, 0.7, 0.14], 0.085), sdCap(x, y, az, [0.36, 0.7, 0.14], [0.58, 0.28, 0.14], 0.07), mdvRBox(x, y, az, 0.64, 0.26, 0.14, 0.09, 0.05, 0.065, 0.03)), 0.04);
-  b = sdMin(b, sdMax(Math.hypot(x, z) - 0.17, Math.abs(y - 0.53) - 0.025, 0.01), 0.02);
-  b = sdMax(b, -Math.min(sdEll(x, y, z, -0.53, 0.83, 0.15, 0.03, 0.015, 0.03), sdEll(x, y, z, -0.43, 0.83, 0.15, 0.03, 0.015, 0.03), sdEll(x, y, z, -0.48, 0.73, 0.15, 0.04, 0.008, 0.03)), 0.01);
-  b = sdMin(b, sdEll(x, y, z, -0.48, 0.79, 0.15, 0.022, 0.04, 0.03), 0.01);
+  const az = Math.abs(z), ax = x + 0.6;
+  const f = mdvRBox(x, y, z, 0, 0.074, 0, 0.78, 0.074, 0.36, 0.025);
+  let b = sdCap(x, y, z / 1.4, [-0.01, 0.27, 0], [-0.5, 0.46, 0], 0.17);
+  b = sdMin(b, sdEll(x, y, z, -0.45, 0.45, 0, 0.14, 0.17, 0.25), 0.06);
+  b = sdMin(b, sdEll(x, y, z, 0.0, 0.21, 0, 0.21, 0.13, 0.22), 0.06);
+  b = sdMin(b, sdEll(x, y, az, -0.52, 0.47, 0.2, 0.1, 0.095, 0.095), 0.05);
+  b = sdMin(b, sdCap(x, y, z, [-0.55, 0.5, 0], [-0.6, 0.66, 0], 0.095), 0.04);
+  for (const s of [-1, 1]) {
+    const leg = Math.min(sdCap(x, y, z, [0.02, 0.26, s * 0.12], [0.462, 0.69, s * 0.12], 0.115), sdCap(x, y, z, [0.462, 0.69, s * 0.12], [0.565, 0.3, s * 0.11], 0.085));
+    b = sdMin(b, sdMin(leg, mdvRBox(x, y, z, 0.625, 0.205, s * 0.11, 0.09, 0.055, 0.065, 0.03), 0.04), 0.04);
+    b = sdMin(b, mdvRBox(x, y, z, 0.6, 0.27, s * 0.11, 0.02, 0.022, 0.075, 0.01), 0.008);
+    const arm = Math.min(sdCap(x, y, z, [-0.53, 0.47, s * 0.24], [-0.43, 0.2, s * 0.27], 0.075), sdCap(x, y, z, [-0.43, 0.2, s * 0.27], [-0.2, 0.41, s * 0.17], 0.06));
+    b = sdMin(b, sdMin(arm, sdEll(x, y, z, -0.17, 0.43, s * 0.15, 0.055, 0.028, 0.045), 0.02), 0.03);
+    b = sdMin(b, sdCap(x, y, z, [-0.27, 0.355, s * 0.193], [-0.235, 0.383, s * 0.181], 0.064), 0.006); }
+  b = sdMin(b, mdvRBox(x, y, z, 0.05, 0.27, 0, 0.11, 0.1, 0.21, 0.04), 0.03);
+  let pl = sdMax(Math.hypot(x + 0.15, z) - 0.17, Math.abs(y - 0.475) - 0.03, 0.01);
+  pl = sdMax(pl, -sdEll(x, y, z, -0.15, 0.52, 0, 0.135, 0.03, 0.135), 0.006);
+  b = sdMin(b, pl, 0.012);
+  if (x < -0.34 && y > 0.5) {   // the head (its features only here, for speed), raised 6 cm above the near shoulder
+    const yy = y - 0.06;
+    let h = sdMin(mdvRBox(x, yy, z, -0.6, 0.67, 0, 0.13, 0.12, 0.12, 0.07), sdEll(x, yy, z, -0.6, 0.77, 0, 0.125, 0.075, 0.115), 0.03);
+    h = sdMin(h, mdvRBox(x, yy, z, -0.6, 0.775, 0, 0.138, 0.03, 0.128, 0.015), 0.006);
+    h = sdMin(h, Math.min(mdvRBox(Math.abs(ax), yy, z, 0.14, 0.69, 0, 0.022, 0.07, 0.05, 0.015), sdEll(Math.abs(ax), yy, z, 0.16, 0.69, 0.02, 0.025, 0.035, 0.035)), 0.008);
+    h = sdMin(h, sdCap(x, yy, z, [-0.675, 0.735, 0.12], [-0.525, 0.735, 0.12], 0.013), 0.012);
+    h = sdMax(h, -sdEll(Math.abs(ax), yy, z, 0.05, 0.705, 0.128, 0.028, 0.013, 0.016), 0.006);
+    h = sdMin(h, sdEll(Math.abs(ax), yy, z, 0.05, 0.705, 0.112, 0.018, 0.009, 0.01), 0.003);
+    h = sdMin(h, sdMin(sdCap(x, yy, z, [-0.6, 0.72, 0.123], [-0.6, 0.645, 0.15], 0.017), sdEll(x, yy, z, -0.6, 0.64, 0.133, 0.032, 0.016, 0.02), 0.008), 0.01);
+    h = sdMin(h, sdEll(x, yy, z, -0.6, 0.6, 0.124, 0.045, 0.014, 0.016), 0.008);
+    h = sdMax(h, -mdvRBox(x, yy, z, -0.6, 0.6, 0.14, 0.038, 0.0025, 0.02, 0.001), 0.003);
+    b = sdMin(b, h, 0.03); }
   return Math.max(sdMin(f, b, 0.03), -y); }
 const CHAC_ZONES = 'Zones colours: blue = the stone figure and its base.';
 const CHAC_DEF = { size: 1 };
 const CHAC_PRESETS = [['Chac Mool', {}], ['Chac Mool figurine', { size: 0.15 }]];
 const CHAC_TABS = [{ id: 'shape', name: 'Figure', rows: [srow('size', 'Size', 0.08, 1.3, 0.01)] }];
 const chacWords = P => `A Chac Mool, a Maya-Toltec stone figure about ${myLen(1.56 * P.size)} long reclining on a stone base: propped on its elbows with its knees drawn up, its head turned to look sideways, holding a round offering plate on its belly.`;
-function chacMesh(P) { const g = new THREE.Group(); g.add(tagMesh(mdvSd('chacmool', chacF, [-0.82, -0.02, -0.46], [0.82, 1.02, 0.46], 0.014), 'glass'));
+function chacMesh(P) { const g = new THREE.Group(); g.add(tagMesh(mdvSd('chacmool', chacF, [-0.81, -0.02, -0.39], [0.81, 0.97, 0.39], 0.008), 'glass'));
   g.scale.setScalar(clamp(+P.size || 1, 0.08, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 /* ===== END MAYA 1 ===== */
 /* ===== WORLD (12-01 night, the 900 push) ===== */
