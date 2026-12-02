@@ -222,9 +222,12 @@ function cardEl(node, card, i, n, wired) {
   img.draggable = false;
   img.decoding = "async";
   img.addEventListener("error", () => {
-    img.remove();
+    // IN the picture's place, BEFORE the buttons: the error comes after they
+    // were added, and a full-size message appended last sat on top of x / ◀ ▶,
+    // so x opened the file picker instead of removing the card (Discord
+    // 2026-12-02, reference-images.md #15).
     const miss = el("div", "miss", "Not in ComfyUI's input folder. Click to add it again.");
-    thumb.appendChild(miss);
+    img.replaceWith(miss);
   });
   img.src = thumbUrl(card);
   thumb.appendChild(img);
