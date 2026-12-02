@@ -257,6 +257,11 @@ The two editors can also use **rembg** (`pip install rembg`, then restart ComfyU
 
 ## 🛠 Changelog
 
+### **December 2, 2026 · v1.4.267**
+- **Save Video and Save Mp4:** the sound no longer drifts behind the picture on 29.97, 23.976 or phone videos. They now save at the exact frame rate.
+- **Control Panel:** long dropdown lists get a search box, and models in sub-folders show as folders. Thanks to the Pixaroma user who suggested it and sent a first version.
+- **Reference Images:** the x now removes a picture whose file was deleted or moved, instead of opening the file picker.
+
 ### **December 1, 2026 · v1.4.266**
 - **Props Pixaroma (new):** nearly 900 3D props in 93 categories. Shape them with sliders, put several on one floor, turn the camera, and get clay, mask, depth and zone pictures to guide AI pictures.
 - **Load Images from Folder:** the help now says that typing or pasting a folder path works after you pick that folder, or a folder above it, once with Browse.
