@@ -139,8 +139,8 @@ function openProps(node, query = "") {
     clay: () => stateOf(node).clay,
     startCat: catOf(selObj(st))?.id,
     query,
-    onPick: (id) => pickState(node, withProp(stateOf(node), id)),
-    onPickPreset: (id, i) => pickState(node, withPreset(withProp(stateOf(node), id), i, getMine())),
+    onPick: (id, cat) => pickState(node, withProp(stateOf(node), id, cat)),
+    onPickPreset: (id, i, cat) => pickState(node, withPreset(withProp(stateOf(node), id, cat), i, getMine())),
   });
   void st;
 }

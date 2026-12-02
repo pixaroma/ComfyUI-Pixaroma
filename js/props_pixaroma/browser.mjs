@@ -155,7 +155,8 @@ function matcher(term, corpus) {
 }
 
 /**
- * The browser. opts: { current(): propId, onPick(id), onPickPreset(id, presetIndex), clay(): clayId, startCat, narrow }
+ * The browser. opts: { current(): propId, onPick(id, catId), onPickPreset(id, presetIndex, catId), clay(): clayId, startCat, narrow }
+ * (catId = the category the card was listed under, undefined in Recently used)
  * Returns { el, input, redraw(), setCat(id) }.
  */
 export function createLibraryBrowser(opts) {
@@ -221,11 +222,13 @@ export function createLibraryBrowser(opts) {
       : cats.filter((c) => term || cat === "all" || c.id === cat);
     const seen = new Set(), seenPre = new Set(), later = [];
     const head = (text) => { const h = document.createElement("div"); h.className = "gh"; h.textContent = text; cardEl.appendChild(h); };
-    const propCards = (list) => {
+    // a pick says the category its card was listed under (the face's arrows stay there, 12-02); "Recently used" none
+    const catArg = (c) => (c.id === "recent" ? undefined : c.id);
+    const propCards = (list, catId) => {
       for (const [id, name] of list) {
         seen.add(id);
         const np = LIB.PROPS[id].PRESETS.length;
-        cardEl.appendChild(card(id, name, np > 1 ? `${np} presets` : "", null, () => opts.onPick(id)));
+        cardEl.appendChild(card(id, name, np > 1 ? `${np} presets` : "", null, () => opts.onPick(id, catId)));
         shown++;
       }
     };
@@ -250,12 +253,12 @@ export function createLibraryBrowser(opts) {
       // a search's named props fill ONE grid (a header per category left one card per row); "All props" keeps them
       if (!term && cat === "all") head(c.name);
       if (list.length) namedCats.add(c.id);
-      propCards(list);
+      propCards(list, catArg(c));
       // a prop in two categories (the Jar: vessels + packaging) offers its presets in both: show each preset once
       for (const x of pres.slice(0, 24)) {
         if (seenPre.has(`${x.id}:${x.i}`)) continue;
         seenPre.add(`${x.id}:${x.i}`);
-        cardEl.appendChild(card(x.id, x.pr.name, `${x.name} preset`, x.pr.v, () => opts.onPickPreset(x.id, x.i)));
+        cardEl.appendChild(card(x.id, x.pr.name, `${x.name} preset`, x.pr.v, () => opts.onPickPreset(x.id, x.i, catArg(c))));
         shown++;
       }
     }
@@ -263,7 +266,7 @@ export function createLibraryBrowser(opts) {
       const rest = more.filter((p) => !seen.has(p[0]));
       if (!rest.length) continue;
       head(namedCats.has(c.id) ? `More in ${c.name}` : c.name);
-      propCards(rest);
+      propCards(rest, catArg(c));
     }
     found.textContent = term ? `${shown} found` : "";
     if (!cardEl.children.length) { const n = document.createElement("div"); n.className = "none"; n.textContent = "Nothing found. Try another word (bottle, chair, rock, lamp)."; cardEl.appendChild(n); }
@@ -307,8 +310,8 @@ export function openLibraryWindow(opts) {
   hd.append(t, n, x);
   const br = createLibraryBrowser({
     ...opts,
-    onPick: (id) => { closeLibraryWindow(); opts.onPick(id); },
-    onPickPreset: (id, i) => { closeLibraryWindow(); opts.onPickPreset(id, i); },
+    onPick: (id, cat) => { closeLibraryWindow(); opts.onPick(id, cat); },
+    onPickPreset: (id, i, cat) => { closeLibraryWindow(); opts.onPickPreset(id, i, cat); },
   });
   n.textContent = `${liveCats().reduce((k, c) => k + c.props.length, 0)} props in ${liveCats().length} categories`;
   box.append(hd, br.el);
