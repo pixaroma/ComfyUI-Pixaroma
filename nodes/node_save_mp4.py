@@ -13,6 +13,7 @@ from ._video_encode_helpers import (
     claim_counter_path,
     color_args,
     encode_frames,
+    frame_rate_arg,
     validate_rgb_frames,
     metadata_movflags,
     write_ffmetadata_tags,
@@ -206,7 +207,10 @@ class PixaromaSaveMp4:
         run_time = run_time_text()
         crf = self._CRF
         pix_fmt = self._PIX_FMT
-        fps_int = max(1, int(round(float(fps))))
+        # The encode gets the EXACT rate (29.97 -> 30000/1001), or the picture
+        # runs fast against its sound (#34). A wired video's own rate replaces
+        # it below.
+        rate_arg = frame_rate_arg(fps)
 
         # Two inputs, because ComfyUI has two unrelated things called a video on
         # the wire and a node offering only one of them cannot be connected by
@@ -235,7 +239,7 @@ class PixaromaSaveMp4:
                 print("[Pixaroma] Save Mp4 - using the video's own %g fps "
                       "instead of the fps widget's %g, so it keeps its "
                       "timing." % (float(video_fps), float(fps)))
-            fps_int = max(1, int(round(float(video_fps))))
+            rate_arg = frame_rate_arg(video_fps)
         # A wired `audio` input wins over the sound that came in with a video:
         # it is the more specific thing the user asked for, and it is how they
         # replace a clip's sound track.
@@ -388,7 +392,7 @@ class PixaromaSaveMp4:
             "-vcodec", "rawvideo",
             "-pix_fmt", "rgb24",
             "-s", f"{W}x{H}",
-            "-r", str(fps_int),
+            "-r", rate_arg,
             "-i", "-",
         ]
         if temp_audio_path is not None:
@@ -419,7 +423,7 @@ class PixaromaSaveMp4:
             cmd += metadata_movflags()
         cmd += [out_path]
 
-        print(f"[Pixaroma] Save Mp4 [{save_mode}] — writing {n_frames} frames @ {fps_int}fps "
+        print(f"[Pixaroma] Save Mp4 [{save_mode}] - writing {n_frames} frames @ {rate_arg}fps "
               f"({W}x{H}, crf={crf}, {pix_fmt}"
               f"{', +audio' if temp_audio_path else ''}) -> {out_filename}")
 

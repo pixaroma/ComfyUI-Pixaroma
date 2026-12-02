@@ -20,6 +20,8 @@ What lives here:
                          depend on. NOTHING calls it; do not reach for it.
   color_args             the bt709 conversion + the four colour tags, so a file
                          shows the colours it was given in every player
+  frame_rate_arg         the EXACT frame rate for -r (29.97 stays 30000/1001),
+                         so the picture keeps the length of its sound
   validate_rgb_frames    refuse a shape rgb24 cannot carry, BEFORE any file is
                          claimed
   claim_counter_path     atomic O_EXCL name claim with a re-claiming loop
@@ -27,10 +29,12 @@ What lives here:
                          tolerance, success gate and cleanup on every path
 """
 
+import math
 import os
 import shutil
 import subprocess
 import threading
+from fractions import Fraction
 
 import numpy as np
 
@@ -301,6 +305,34 @@ def color_args():
     return ["-vf", "scale=out_color_matrix=bt709:out_range=tv,"
                    "setparams=color_primaries=bt709:color_trc=bt709:"
                    "colorspace=bt709:range=tv"]
+
+
+def frame_rate_arg(fps):
+    """The frame rate for ffmpeg's -r, EXACT, so the picture keeps the length
+    of its sound (save-mp4.md #34).
+
+    Both save nodes used to send int(round(fps)), so a clip from Load Video at
+    29.97 or 23.976 fps (or a phone clip whose average is 29.88) was saved at
+    30 or 24 and played a little fast, while its sound, which is never
+    resampled, kept its length. MEASURED on a 60 s clip: the sound came 59 ms
+    late at 29.97 and 23.976, 236 ms late at 29.88, and 12.5 (rounded DOWN to
+    12) came 2.5 s early. Reported on YouTube 2026-12-02 (EP45 RelayVSR).
+
+    A whole rate stays the plain integer text ("24"), the same argument as
+    before, so every whole-rate encode is unchanged. Anything else goes as a
+    fraction: limit_denominator(1001) gives the NTSC rates exactly
+    (30000/1001, 24000/1001) and any other rate within a thousandth of a frame
+    per second. Under 1 fps is held at 1, as before (the widgets' minimum).
+    A NaN / infinite rate raises, as the old int(round()) did, instead of
+    max() quietly turning NaN into 1 fps.
+    """
+    f = float(fps)
+    if not math.isfinite(f):
+        raise ValueError("[Pixaroma] the fps is not a usable number (%r)." % (fps,))
+    rate = Fraction(max(1.0, f)).limit_denominator(1001)
+    if rate.denominator == 1:
+        return str(rate.numerator)
+    return "%d/%d" % (rate.numerator, rate.denominator)
 
 
 def validate_rgb_frames(frames, label="Save Mp4", pix_fmt="yuv420p"):

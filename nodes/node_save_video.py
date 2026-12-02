@@ -19,6 +19,7 @@ import os
 import re
 import time
 import uuid
+from fractions import Fraction
 from collections import OrderedDict
 
 import folder_paths
@@ -46,6 +47,7 @@ from ._video_encode_helpers import (
     claim_counter_path,
     color_args,
     encode_frames,
+    frame_rate_arg,
     validate_rgb_frames,
     metadata_movflags,
     write_ffmetadata_tags,
@@ -407,6 +409,11 @@ class PixaromaSaveVideo:
             digits = 3
 
         fps_int = max(1, int(round(float(fps))))
+        # The ENCODE gets the exact rate (29.97 -> 30000/1001), or the picture
+        # runs fast against its sound (save-mp4.md #34). fps_int stays for the
+        # %fps% / %duration% name tokens, which the JS "Will save as" line
+        # mirrors with a rounded widget value.
+        rate_arg = frame_rate_arg(fps)
 
         frames = video_frames
         # Shape and even-dimension refusal FIRST, before anything claims a file,
@@ -588,7 +595,7 @@ class PixaromaSaveVideo:
             "-vcodec", "rawvideo",
             "-pix_fmt", "rgb24",
             "-s", f"{W}x{H}",
-            "-r", str(fps_int),
+            "-r", rate_arg,
             "-i", "-",
         ]
         if temp_audio_path is not None:
@@ -624,7 +631,7 @@ class PixaromaSaveVideo:
             else:
                 rate = f"crf={crf}"
             print(f"[Pixaroma] {LABEL} [{'preview' if not save_on else 'save'}] — "
-                  f"{n_frames} frames @ {fps_int}fps ({W}x{H}, {vcodec}, {depth}, "
+                  f"{n_frames} frames @ {rate_arg}fps ({W}x{H}, {vcodec}, {depth}, "
                   f"{rate}{', +audio' if temp_audio_path else ''}) -> {filename}")
             # The temp files stay until the finally below: the CPU encode after a
             # failed NVIDIA one still needs them.
@@ -679,7 +686,8 @@ class PixaromaSaveVideo:
             "h": H,
             "frames": n_frames,
             "fps": fps_int,
-            "duration": round(n_frames / float(fps_int), 2),
+            # the length of the file as written, so the exact rate (#34)
+            "duration": round(n_frames / float(Fraction(rate_arg)), 2),
             "format": fmt_id,
             "depth": depth,
             "crf": crf,
