@@ -102,7 +102,10 @@ function cleanP(p) {
 function cleanObject(o) {
   const s = o && typeof o === "object" ? o : {};
   const turn = ((num(s.turn, 0) % 360) + 360) % 360;
+  // the category it was picked from (12-02, browser.mjs catOf): only when present, so an older state saves unchanged
+  const cat = typeof s.cat === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(s.cat) ? { cat: s.cat } : {};
   return {
+    ...cat,
     id: typeof s.id === "string" && ID_RE.test(s.id) ? s.id : DEFAULT_PROP,
     preset: typeof s.preset === "string" ? s.preset.slice(0, 80) : "",
     P: cleanP(s.P),
@@ -175,8 +178,9 @@ function fnv(str, seed) {
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
   return h.toString(16).padStart(8, "0");
 }
-/** Everything that changes a Run's pictures or texts (NOT `look` or `sel`: they only change the face). */
+/** Everything that changes a Run's pictures or texts (NOT `look`, `sel` or an object's `cat`: they only change the face). */
 export function renderKey(st) {
-  const s = JSON.stringify([ENGINE_VERSION, SHARED.PIXAROMA_JS_VERSION || "", st.objects, st.cam, st.w, st.h, st.shadow, st.clay, zoneByOf(st)]);
+  const objects = st.objects.map(({ cat: _c, ...o }) => o);
+  const s = JSON.stringify([ENGINE_VERSION, SHARED.PIXAROMA_JS_VERSION || "", objects, st.cam, st.w, st.h, st.shadow, st.clay, zoneByOf(st)]);
   return fnv(s, 0x811c9dc5) + fnv(s, 0x01000193);
 }

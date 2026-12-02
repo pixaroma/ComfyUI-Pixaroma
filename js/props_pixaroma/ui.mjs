@@ -13,7 +13,7 @@ import { canvasBackingScale, isVueNodes } from "../shared/nodes2.mjs";
 import { PROP_KEY, SIZE_MIN, SIZE_MAX, stateOf, normalize } from "./state.mjs";
 import { LIB, loadEngine, engineReady, buildScene, drawInto, disposeTree, presetList, minEl, clayBall, propOf } from "./engine.mjs";
 import { listPopup, closePopup, showPopup, popupFor } from "./popups.mjs";
-import { openLibraryWindow, propInfo, liveCats, pushRecent } from "./browser.mjs";
+import { openLibraryWindow, propInfo, liveCats, catOf, pushRecent } from "./browser.mjs";
 import { selObj, presetIndex, isEdited, withProp, withPreset, stepProp, stepCat, withCat } from "./actions.mjs";
 import { getMine, addMine, deleteMine } from "./mypresets.mjs";
 import { settleObject } from "./scene.mjs";
@@ -123,7 +123,7 @@ function withLib(node, fn) {
 }
 
 function openCats(node, anchor) {
-  const st = stateOf(node), cur = propInfo(selObj(st).id)?.cat.id, cats = liveCats();
+  const st = stateOf(node), cur = catOf(selObj(st))?.id, cats = liveCats();
   const groups = LIB.GROUPS.map(([gid, gname]) => ({
     title: gname,
     items: cats.filter((c) => c.grp === gid).map((c) => ({ label: c.name, count: c.props.length, on: c.id === cur,
@@ -137,6 +137,7 @@ function openProps(node, query = "") {
   openLibraryWindow({
     current: () => selObj(stateOf(node)).id,
     clay: () => stateOf(node).clay,
+    startCat: catOf(selObj(st))?.id,
     query,
     onPick: (id) => pickState(node, withProp(stateOf(node), id)),
     onPickPreset: (id, i) => pickState(node, withPreset(withProp(stateOf(node), id), i, getMine())),
@@ -380,10 +381,10 @@ export function renderFace(node, force = false) {
   els.shadow.classList.toggle("on", st.shadow);
   els.shadow.setAttribute("aria-pressed", String(st.shadow));
   if (engineReady()) {
-    const o = selObj(st), info = propInfo(o.id), mine = getMine();
+    const o = selObj(st), info = propInfo(o.id), cat = catOf(o) || info?.cat, mine = getMine();
     const idx = presetIndex(st, mine), list = presetList(o.id, mine);
     const name = (dd, text, title) => { dd.querySelector(".name").textContent = text; dd.title = title; };
-    name(els.cat.dd, info?.cat.name || "", `Category: ${info?.cat.name}. Click for the list; the arrows step through it.`);
+    name(els.cat.dd, cat?.name || "", `Category: ${cat?.name}. Click for the list; the arrows step through it.`);
     // a prop this install lacks (a workflow from a newer Pixaroma): say so in the same fixed-height control (UI#43)
     if (LIB.PROPS[o.id]) name(els.prop.dd, info?.name || o.id, `Prop: ${info?.name}. Click for the library with pictures; the arrows step through this category.`);
     else name(els.prop.dd, `${o.id} (update Pixaroma)`, `This prop comes from a newer Pixaroma: update it to see it. Until then it is drawn as a bottle.`);

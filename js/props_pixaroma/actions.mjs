@@ -3,7 +3,7 @@
 // again (zoom 1, no pan), a prop that asks for its own view (a leaf lying flat) gets it, and leaving such a prop goes
 // back to 3/4.
 import { LIB, presetList, propValues } from "./engine.mjs";
-import { liveCats, propInfo } from "./browser.mjs";
+import { catOf, liveCats } from "./browser.mjs";
 import { clone, VIEWS } from "./state.mjs";
 
 const Q = VIEWS.find((v) => v.id === "q");
@@ -26,13 +26,15 @@ export function isEdited(st, mine) {
 
 function refit(cam) { return { ...cam, zoom: 1, px: 0, py: 0 }; }
 
-/** Put prop `id` in place of the selected object (same spot on the floor), at its first preset. */
-export function withProp(st0, id) {
+/** Put prop `id` in place of the selected object (same spot on the floor), at its first preset. `cat` = the category
+ *  it was picked from (the arrows and the Category list); without one, the prop's first category counts. */
+export function withProp(st0, id, cat) {
   const st = clone(st0), pr = LIB.PROPS[id];
   if (!pr) return st;
   const old = selObj(st), prevView = LIB.PROPS[old.id]?.view;
   const p0 = pr.PRESETS[0] || { name: "", v: pr.DEF };
-  st.objects[st.sel] = { ...old, id, preset: p0.name, P: { ...p0.v } };
+  const { cat: _was, ...base } = old;   // `cat` first, in normalize's key order (editor.mjs compares JSON strings)
+  st.objects[st.sel] = { ...(cat ? { cat } : {}), ...base, id, preset: p0.name, P: { ...p0.v } };
   let cam = refit(st.cam);
   if (pr.view) cam = { ...cam, az: pr.view[0], el: pr.view[1] };
   else if (prevView) cam = { ...cam, az: Q.az, el: Q.el };
@@ -53,21 +55,21 @@ export function withPreset(st0, i, mine) {
 
 /** The next / previous prop in the selected object's category. */
 export function stepProp(st, dir) {
-  const info = propInfo(selObj(st).id), cats = liveCats();
-  const c = cats.find((x) => x.id === info?.cat.id) || cats[0];
+  const c = catOf(selObj(st)) || liveCats()[0];
   const i = Math.max(0, c.props.findIndex((p) => p[0] === selObj(st).id));
-  return withProp(st, c.props[(i + dir + c.props.length) % c.props.length][0]);
+  return withProp(st, c.props[(i + dir + c.props.length) % c.props.length][0], c.id);
 }
 /** The first prop of the next / previous category. */
 export function stepCat(st, dir) {
-  const info = propInfo(selObj(st).id), cats = liveCats();
-  const i = Math.max(0, cats.findIndex((x) => x.id === info?.cat.id));
-  return withProp(st, cats[(i + dir + cats.length) % cats.length].props[0][0]);
+  const cats = liveCats(), cur = catOf(selObj(st));
+  const i = Math.max(0, cats.findIndex((x) => x.id === cur?.id));
+  const c = cats[(i + dir + cats.length) % cats.length];
+  return withProp(st, c.props[0][0], c.id);
 }
 /** The first prop of category `catId`. */
 export function withCat(st, catId) {
   const c = liveCats().find((x) => x.id === catId);
-  return c ? withProp(st, c.props[0][0]) : st;
+  return c ? withProp(st, c.props[0][0], c.id) : st;
 }
 
 /** A view button: its angle, framed again. */

@@ -70,6 +70,16 @@ export function propInfo(id) {
 export function liveCats() {
   return LIB.CATS.map((c) => ({ ...c, props: c.props.filter((p) => p[2] === "live" && LIB.PROPS[p[0]]) })).filter((c) => c.props.length);
 }
+/** The category object `o` is browsed in: the one it was picked from (`o.cat`) while that still holds it, else the
+ *  first live one that does. A prop can sit in two categories (the chest is in Pirate AND Fantasy & game), so the
+ *  prop alone cannot say which one the arrows are in (12-02: Next looped Music -> Pirate). */
+export function catOf(o) {
+  const cats = liveCats(), id = o?.id;
+  const held = (c) => c && c.props.some((p) => p[0] === id);
+  const mine = o?.cat ? cats.find((c) => c.id === o.cat) : null;
+  if (held(mine)) return mine;
+  return cats.find(held) || null;
+}
 
 // ── the lazy picture queue ──
 const _queue = [];
