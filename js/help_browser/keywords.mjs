@@ -100,7 +100,7 @@ export const KEYWORDS = {
   // ── Values ──
   PixaromaResolution: "size width height ratio dimensions aspect latent empty latent image batch batch size megapixel mp 16mp large big 4k 2k uhd h3 image",
   PixaromaSizes: "preset list dimensions size resolution star starred recommended favourite favorite mark best supported latent empty latent image batch batch size tag tags label labels hd full hd fullhd 720p 1080p 1k 2k 4k 8k uhd",
-  PixaromaSliders: "slider knob dashboard remote control panel dropdown checkpoint list filter refresh new model",
+  PixaromaSliders: "slider knob dashboard remote control panel dropdown checkpoint list filter refresh new model search find folder subfolder lora",
   PixaromaSeed: "random fixed number sampler noise",
   PixaromaNumber: "int float value amount",
   PixaromaNumberPick: "number pick picker buttons chips presets preset whole number int integer decimal float value steps batch size cfg denoise strength fps frame rate quick set favourite numbers click instead of typing one number switch between values control knob set get reroute megapixels",

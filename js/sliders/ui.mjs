@@ -141,12 +141,31 @@ export function injectCSS() {
 
     .pix-sld-cpop {
       position:fixed; z-index:10030; background:#1d1d1d; border:1px solid #3a3a3a; border-radius:7px;
-      box-shadow:0 14px 40px rgba(0,0,0,0.55); padding:4px; max-height:280px; overflow-y:auto;
-      min-width:150px; font:12px 'Segoe UI',sans-serif;
+      box-shadow:0 14px 40px rgba(0,0,0,0.55); padding:4px; max-height:280px; box-sizing:border-box;
+      min-width:150px; max-width:min(720px, calc(100vw - 16px)); font:12px 'Segoe UI',sans-serif;
+      display:flex; flex-direction:column;
     }
-    .pix-sld-copt { padding:5px 10px; border-radius:4px; color:#d8d8d8; cursor:pointer; white-space:nowrap; }
+    .pix-sld-clist { flex:1 1 auto; min-height:0; overflow-y:auto; }
+    .pix-sld-copt { padding:5px 10px; border-radius:4px; color:#d8d8d8; cursor:pointer; white-space:nowrap;
+      overflow:hidden; text-overflow:ellipsis; }
     .pix-sld-copt:hover { background:#2a2a2a; }
     .pix-sld-copt.on { color:#fff; background:var(--acc,#f66744); }
+    /* search box: only on a long list (SEARCH_MIN) */
+    .pix-sld-csrch { flex:none; display:block; width:100%; height:24px; box-sizing:border-box; margin:0 0 4px;
+      padding:0 8px; background:#141414; border:1px solid #444; border-radius:4px; color:#e0e0e0;
+      font:12px 'Segoe UI',sans-serif; outline:none; }
+    .pix-sld-csrch::placeholder { color:#8a8a8a; }
+    .pix-sld-csrch:focus { border-color:var(--acc,#f66744); }
+    /* names in sub-folders: a folder row + its items, indented under a hairline */
+    .pix-sld-cfold { display:flex; align-items:center; gap:6px; padding:5px 10px 5px 8px; border-radius:4px;
+      color:#bdbdbd; cursor:pointer; white-space:nowrap; user-select:none; }
+    .pix-sld-cfold:hover { background:#2a2a2a; color:#fff; }
+    .pix-sld-cfold .car { flex:none; width:9px; font-size:9px; color:var(--acc,#f66744); }
+    .pix-sld-cfold .fnm { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+    .pix-sld-cfold .fct { flex:none; font-size:10.5px; color:#8a8a8a; }
+    .pix-sld-ckids { margin-left:12px; padding-left:4px; border-left:1px solid rgba(255,255,255,0.12); }
+    .pix-sld-ckids.shut { display:none; }
+    .pix-sld-cempty { padding:6px 10px; color:#8a8a8a; font-style:italic; white-space:nowrap; }
 
     /* ── Seed row - a number with Randomize (R) + New-seed (N) buttons ─────── */
     .pix-sld-seed {
@@ -494,6 +513,42 @@ export function closeComboPopup() {
   document.removeEventListener("keydown", _comboEsc, true);
 }
 
+// A list longer than this gets a search box at the top (a sampler list does, a
+// scheduler list does not).
+const SEARCH_MIN = 12;
+
+// Names in sub-folders. ComfyUI lists a file in a sub-folder with the OS separator:
+// Windows gives "flux\style.safetensors", Linux / Mac "flux/style.safetensors", so
+// split on BOTH (the LoRA Loader learned this the hard way, lora_loader/dropdown.mjs).
+// Every item keeps its FULL string, so a pick is always the exact value ComfyUI
+// expects. `count` = the names inside a folder, sub-folders included.
+// Idea and first version: kajan.988 (Discord, 2026-11-28).
+const OPT_SEP = /[\\/]/;
+function optionTree(options) {
+  const mk = () => ({ folders: new Map(), items: [], count: 0 });
+  const root = mk();
+  for (const o of options) {
+    const full = String(o);
+    const parts = full.split(OPT_SEP).filter(Boolean);
+    let at = root;
+    for (const part of parts.slice(0, -1)) {
+      if (!at.folders.has(part)) at.folders.set(part, mk());
+      at = at.folders.get(part);
+      at.count++;
+    }
+    at.items.push({ full, leaf: parts.length ? parts[parts.length - 1] : full });
+  }
+  return root;
+}
+// "flux\style\a.safetensors" -> ["flux", "flux/style"]: the folders that hold it.
+function folderChain(value) {
+  const parts = String(value ?? "").split(OPT_SEP).filter(Boolean);
+  const out = [];
+  for (let i = 1; i < parts.length; i++) out.push(parts.slice(0, i).join("/"));
+  return out;
+}
+const normName = (x) => String(x).replace(/\\/g, "/").toLowerCase();
+
 function openComboPopup(node, index, anchorEl) {
   closeComboPopup();
   const s = readState(node).sliders[index];
@@ -504,29 +559,139 @@ function openComboPopup(node, index, anchorEl) {
   const pop = document.createElement("div");
   pop.className = "pix-sld-cpop";
   pop.style.setProperty("--acc", accentOf(node));
-  vis.forEach((opt) => {
-    const item = document.createElement("div");
-    item.className = "pix-sld-copt" + (opt === s.value ? " on" : "");
-    item.textContent = opt;
-    item.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const ss = readState(node).sliders[index];
-      // Guard the type: a sibling row may have been deleted while this popup was
-      // open, shifting a different row into `index` - never stamp an option string
-      // into a non-combo row (it would break that row's Number() math).
-      if (ss && ss.type === "combo") { ss.value = opt; paintRow(node, index); node.graph?.setDirtyCanvas?.(true, true); }
-      closeComboPopup();
-    });
-    pop.appendChild(item);
-  });
-  document.body.appendChild(pop);
 
+  const pick = (opt) => {
+    const ss = readState(node).sliders[index];
+    // Guard the type: a sibling row may have been deleted while this popup was
+    // open, shifting a different row into `index` - never stamp an option string
+    // into a non-combo row (it would break that row's Number() math).
+    if (ss && ss.type === "combo") { ss.value = opt; paintRow(node, index); node.graph?.setDirtyCanvas?.(true, true); }
+    closeComboPopup();
+  };
+
+  const hasFolders = vis.some((o) => OPT_SEP.test(String(o)));
+  let input = null;
+  if (vis.length > SEARCH_MIN) {
+    input = document.createElement("input");
+    input.className = "pix-sld-csrch";
+    input.type = "text";
+    input.placeholder = "Search…";
+    input.title = "Type part of a name (any words, any order). Enter picks the first match.";
+    input.setAttribute("aria-label", "Search the options");
+    input.spellcheck = false;
+    input.autocomplete = "off";
+    pop.appendChild(input);
+  }
+  const list = document.createElement("div");
+  list.className = "pix-sld-clist";
+  pop.appendChild(list);
+
+  // Open folders: the ones holding the current pick. A folder you click stays as
+  // you left it while the popup is open; a search opens every folder with a match.
+  const open = new Set(folderChain(s.value));
+  const words = () => (input ? normName(input.value).split(/\s+/).filter(Boolean) : []);
+
+  // Folders by NAME (qwen before qwen2.1, wan2.1 before wan2.2). ComfyUI's own
+  // order compares the raw strings, where "\" sorts after the digits, so
+  // "qwen2.1\..." came before "qwen\...". Names keep ComfyUI's order.
+  const byName = (a, b) => a[0].localeCompare(b[0], undefined, { numeric: true, sensitivity: "base" });
+  const render = (host, tree, path, allOpen) => {
+    for (const [name, child] of [...tree.folders].sort(byName)) {
+      const fp = path ? path + "/" + name : name;
+      const head = document.createElement("div");
+      head.className = "pix-sld-cfold";
+      head.title = name;
+      const car = document.createElement("span"); car.className = "car";
+      const nm = document.createElement("span"); nm.className = "fnm"; nm.textContent = name;
+      const ct = document.createElement("span"); ct.className = "fct"; ct.textContent = String(child.count);
+      head.append(car, nm, ct);
+      const kids = document.createElement("div");
+      kids.className = "pix-sld-ckids";
+      const setOpen = (on) => { kids.classList.toggle("shut", !on); car.textContent = on ? "▾" : "▸"; };
+      setOpen(allOpen || open.has(fp));
+      // Keep the cursor in the search box: a folder click that took the focus
+      // sent the next letters to ComfyUI's one-key shortcuts (R, W, N, M...).
+      // Same as the settings popup's All / None (sliders.md #30).
+      head.addEventListener("mousedown", (e) => e.preventDefault());
+      head.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const on = kids.classList.contains("shut");
+        setOpen(on);
+        if (!words().length) { if (on) open.add(fp); else open.delete(fp); }
+      });
+      host.append(head, kids);
+      render(kids, child, fp, allOpen);
+    }
+    for (const it of tree.items) {
+      const item = document.createElement("div");
+      item.className = "pix-sld-copt" + (it.full === s.value ? " on" : "");
+      item.textContent = it.leaf;
+      item.title = it.full;
+      item.addEventListener("click", (e) => { e.stopPropagation(); pick(it.full); });
+      host.appendChild(item);
+    }
+  };
+  const rebuild = (forceAllOpen = false) => {
+    list.innerHTML = "";
+    const w = words();
+    const inView = w.length ? vis.filter((o) => { const n = normName(o); return w.every((q) => n.includes(q)); }) : vis;
+    if (!inView.length) {
+      const empty = document.createElement("div");
+      empty.className = "pix-sld-cempty";
+      empty.textContent = "No name matches";
+      list.appendChild(empty);
+      return;
+    }
+    render(list, optionTree(inView), "", forceAllOpen || w.length > 0);
+  };
+
+  document.body.appendChild(pop);
+  // Measure with EVERY folder open, then freeze that width (and remember that
+  // height), so opening a folder or typing a search never resizes or moves the
+  // popup. +1 because a rounded-down width cuts the longest name (sliders.md #30).
+  let tallest = 0;
+  if (input || hasFolders) {
+    rebuild(true);
+    pop.style.width = Math.ceil(pop.getBoundingClientRect().width) + 1 + "px";
+    tallest = pop.offsetHeight;
+  }
+  rebuild();
+  tallest = Math.max(tallest, pop.offsetHeight);
+
+  // Below the value when its tallest form fits there, else above it. Above is
+  // anchored by its BOTTOM edge, so a list that shrinks while you type stays
+  // against the value instead of leaving a gap.
   const r = anchorEl.getBoundingClientRect();
   pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - pop.offsetWidth - 8)) + "px";
-  let top = r.bottom + 4;
-  if (top + pop.offsetHeight > window.innerHeight - 8) top = r.top - pop.offsetHeight - 4;
-  pop.style.top = Math.max(8, top) + "px";
-  pop.querySelector(".pix-sld-copt.on")?.scrollIntoView({ block: "nearest" });
+  const roomBelow = window.innerHeight - 8 - (r.bottom + 4);
+  const roomAbove = r.top - 4 - 8;
+  if (tallest <= roomBelow || roomBelow >= roomAbove) {
+    pop.style.top = (r.bottom + 4) + "px";
+    pop.style.maxHeight = Math.max(80, Math.min(280, roomBelow)) + "px";
+  } else {
+    pop.style.bottom = (window.innerHeight - r.top + 4) + "px";
+    pop.style.maxHeight = Math.max(80, Math.min(280, roomAbove)) + "px";
+  }
+  list.querySelector(".pix-sld-copt.on")?.scrollIntoView({ block: "nearest" });
+
+  if (input) {
+    // New results start at the top: the list had scrolled to the current pick,
+    // which left the first matches hidden above.
+    input.addEventListener("input", () => { rebuild(); list.scrollTop = 0; });
+    input.addEventListener("keydown", (e) => {
+      if (passComfyShortcut(e, input)) return;   // ComfyUI's save / run go on (UI#44)
+      e.stopPropagation();                        // typing never reaches the canvas
+      if (e.key === "Enter") {
+        e.preventDefault();
+        // The first name you can SEE: one inside a folder you closed has no box.
+        const first = words().length
+          ? [...list.querySelectorAll(".pix-sld-copt")].find((el) => el.getClientRects().length > 0)
+          : null;
+        if (first) first.click();
+      }
+    });
+    try { input.focus({ preventScroll: true }); } catch {}
+  }
 
   _comboPopup = pop;
   // wheel handler gates on !contains, so scrolling INSIDE the list never closes it.
