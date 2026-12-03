@@ -10887,7 +10887,7 @@ function clockMesh(P) {
     // two bells on stalks, a hammer between them, a carry loop, two splayed legs
     for (const s of [-1, 1]) { const a = s * 0.62, bx = Math.sin(a) * (R + 0.022), by = Math.cos(a) * (R + 0.022);
       face.add(tagMesh(new THREE.CylinderGeometry(0.004, 0.004, 0.045, 10, 6).rotateZ(-a).translate(Math.sin(a) * (R + 0.02), Math.cos(a) * (R + 0.02), -0.004), 'label'));
-      const bell = fdLathe([[0.0005, 0.03], [0.008, 0.0295], [0.02, 0.025], [0.029, 0.014], [0.033, 0.002], [0.034, -0.002], [0.031, -0.002], [0.03, 0.002], [0.026, 0.013], [0.018, 0.022], [0.006, 0.026], [0.0005, 0.026]], 64); bell.translate(0, -0.006, 0); bell.rotateZ(-a); bell.translate(bx, by, -0.004); face.add(tagMesh(bell, 'label'));
+      const bell = fdLathe([...chlSpline([[0.0005, 0.03], [0.008, 0.0295], [0.02, 0.025], [0.029, 0.014], [0.033, 0.002]], 28), [0.034, -0.002], [0.031, -0.002], ...chlSpline([[0.03, 0.002], [0.026, 0.013], [0.018, 0.022], [0.006, 0.026], [0.0005, 0.026]], 20)].reverse(), 64); bell.translate   /* reversed (12-03): drawn top-down it faced INWARD and rendered dark */(0, -0.006, 0); bell.rotateZ(-a); bell.translate(bx, by, -0.004); face.add(tagMesh(bell, 'label'));
       const leg = new THREE.CylinderGeometry(0.004, 0.005, 0.04, 10); leg.translate(0, -0.02, 0); leg.rotateZ(s * 0.5); leg.translate(s * 0.026, -R + 0.006, -0.004); face.add(tagMesh(leg, 'label'));
       const foot = new THREE.SphereGeometry(0.0075, 14, 10); foot.scale(1, 0.6, 2.4); foot.translate(s * (0.026 + Math.sin(0.5) * 0.04), -R + 0.006 - Math.cos(0.5) * 0.04, -0.004); face.add(tagMesh(foot, 'label')); }
     face.add(tagMesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.035, 8, 4).translate(0, R + 0.016, -0.004), 'label')); face.add(tagMesh(new THREE.SphereGeometry(0.006, 12, 8).translate(0, R + 0.034, -0.004), 'label')); }
@@ -11764,7 +11764,7 @@ function stampMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   add(sfBox(0.048, 0.004, 0.032, 0, 0, 0, 'liquid', 0.001));   // the rubber
   add(sfBox(0.05, 0.022, 0.035, 0, 0.0035, 0, 'cap', 0.003));   // the block
-  add(tagMesh(new THREE.LatheGeometry([[0, 0.024], [0.008, 0.024], [0.0065, 0.035], [0.0055, 0.05], [0.0085, 0.062], [0.0125, 0.072], [0.011, 0.081], [0, 0.083]].map(q => new THREE.Vector2(q[0], q[1])), 32), 'cap'));   // the handle
+  add(tagMesh(new THREE.LatheGeometry([[0, 0.024], [0.008, 0.024], ...chlSpline([[0.0075, 0.026], [0.0065, 0.035], [0.0055, 0.05], [0.0085, 0.062], [0.0125, 0.072], [0.0118, 0.079], [0.008, 0.0826], [0.0035, 0.0838], [0.0003, 0.084]], 40)].map(q => new THREE.Vector2(q[0], q[1])), 48), 'cap'));   // the handle
   if (P.pad === 'yes') { const x = 0.075;
     add(sfBox(0.07, 0.01, 0.05, x, 0, 0, 'label', 0.003)); add(sfBox(0.062, 0.0015, 0.042, x, 0.0092, 0, 'liquid', 0.001));   // the tin + the inked felt
     const lid = sfBox(0.07, 0.003, 0.05, 0, 0, 0, 'label', 0.0015); lid.geometry.translate(0, 0, 0.025); lid.geometry.rotateX(-1.9); lid.geometry.translate(x, 0.0095, 0.025); add(lid); }   // the lid, open on its hinge
@@ -20165,7 +20165,7 @@ function pocketWatchMesh(P) {
 }
 function sundialMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, ped = P.mount === 'pedestal', lat = P.lat * Math.PI / 180;
-  let yp; if (ped) { add(ckBox(0.36, 0.06, 0.36, 0, 0, 0, 'cap')); add(lbAt(lbRev([[0.0002, 0], [0.16, 0], [0.16, 0.05], [0.13, 0.07], [0.1, 0.09], [0.08, 0.15], [0.1, 0.3], [0.105, 0.42], [0.07, 0.6], [0.075, 0.68], [0.13, 0.7], [0.14, 0.75], [0.0002, 0.75]], COL.cap, null, 48), 0, 0.058, 0)); yp = 0.808; }
+  let yp; if (ped) { add(ckBox(0.36, 0.06, 0.36, 0, 0, 0, 'cap')); add(lbAt(lbRev([[0.0002, 0], [0.16, 0], [0.16, 0.05], [0.13, 0.07], ...chlSpline([[0.1, 0.09], [0.08, 0.15], [0.1, 0.3], [0.105, 0.42], [0.07, 0.6], [0.075, 0.68]], 48), [0.13, 0.7], [0.14, 0.75], [0.0002, 0.75]], COL.cap, null, 64), 0, 0.058, 0)); yp = 0.808; }
   else { add(sfBox(0.42, 0.2, 0.42, 0, 0, 0, 'cap', 0.03)); yp = 0.2; }
   add(tagMesh(new THREE.CylinderGeometry(0.15, 0.15, 0.008, 72).translate(0, yp + 0.004, 0), 'label')); const yt = yp + 0.008; add(tagMesh(new THREE.TorusGeometry(0.135, 0.0015, 6, 72).rotateX(Math.PI / 2).translate(0, yt, 0), 'liquid'));
   const ln = [], dt = []; for (let h = -6; h <= 6; h++) { const th = Math.atan(Math.sin(lat) * Math.tan(h * Math.PI / 12 * 0.9999)), dx = Math.sin(th), dz = -Math.cos(th), sgn = Math.abs(h) === 6 ? 1 : 1, q = new THREE.Quaternion().setFromUnitVectors(ckV(1, 0, 0), ckV(dx * sgn, 0, dz * sgn));
