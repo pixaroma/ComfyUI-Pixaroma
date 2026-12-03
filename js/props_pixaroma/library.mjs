@@ -34565,17 +34565,22 @@ function softSeam(g) {
 // least 1 % of the part across) is rebuilt unindexed with each corner's normal = the faces round it that turn less than
 // CR_DEG (a real corner stays crisp; a rounded edge (2+ rows), a curved wall and an 8-sided round knob stay smooth). Positions never change.
 const CR_DEG = 46, CR_FIND = 25, CREASED = new WeakMap();   // find: a corner normal 25+ deg off a wide triangle; split: faces 46+ deg apart (an 8-sided round part, 45 deg, stays smooth)
-function creaseGeo(g) {
+// (12-03, step 2) an ExtrudeGeometry is FLAT-shaded (each side face its own normal), so an extruded CURVE shows steps (the
+// mantel clock's arch, the banker's lamp shade): every extrude goes through the same rebuild with force = true and a
+// 31 deg split (a sampled curve turns 15 deg or less per step and goes smooth; a 45 deg bevel step, an octagon and a real
+// corner stay crisp)
+const CR_EXT = 31;
+function creaseGeo(g, force = false, deg = CR_DEG) {
   const p = g.attributes.position, nn = g.attributes.normal; if (!p || !nn || p.count < 3) return null;
   if (g.morphAttributes && Object.keys(g.morphAttributes).length) return null;
   const ix = g.index, nt = Math.floor((ix ? ix.count : p.count) / 3); if (!nt || nt > 400000) return null;
-  const vi = k => ix ? ix.getX(k) : k, cosT = Math.cos(CR_DEG * Math.PI / 180), cosF = Math.cos(CR_FIND * Math.PI / 180);
+  const vi = k => ix ? ix.getX(k) : k, cosT = Math.cos(deg * Math.PI / 180), cosF = Math.cos(CR_FIND * Math.PI / 180);
   if (!g.boundingBox) g.computeBoundingBox();
   const bs = g.boundingBox, S = Math.max(bs.max.x - bs.min.x, bs.max.y - bs.min.y, bs.max.z - bs.min.z) || 1;
   const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), N = new THREE.Vector3(), E = new THREE.Vector3();
   const face = (t, out) => { A.fromBufferAttribute(p, vi(3 * t)); B.fromBufferAttribute(p, vi(3 * t + 1)); C.fromBufferAttribute(p, vi(3 * t + 2));
     E.subVectors(B, A); out.subVectors(C, A).cross(E).negate(); return out; };   // (B - A) x (C - A), length = 2 x area
-  let bad = false;
+  let bad = force;
   for (let t = 0; t < nt && !bad; t++) {
     face(t, N); const a2 = N.length(); if (a2 < 1e-14) continue;
     const longest = Math.max(A.distanceTo(B), B.distanceTo(C), C.distanceTo(A)); if (a2 / longest < 0.01 * S) continue;
@@ -34603,7 +34608,7 @@ function softenEdges(root) {
   root.traverse(o => { if (!o.isMesh || !o.geometry || o.userData.noSoft) return;
     const g = o.geometry; if (!SOFT.has(g)) { let s = null; try { s = softGeo(g); } catch (e) { s = null; } SOFT.set(g, s); }
     const s = SOFT.get(g); if (s) { o.geometry = s; n++; } softSeam(o.geometry);
-    if (SOFT_TUNE.crease !== false && !o.isInstancedMesh) { const h = o.geometry; if (!CREASED.has(h)) { let c = null; try { c = creaseGeo(h); } catch (e) { c = null; } CREASED.set(h, c); }
+    if (SOFT_TUNE.crease !== false && !o.isInstancedMesh) { const h = o.geometry; if (!CREASED.has(h)) { let c = null; try { c = h.type === 'ExtrudeGeometry' ? creaseGeo(h, true, CR_EXT) : creaseGeo(h); } catch (e) { c = null; } CREASED.set(h, c); }
       const c = CREASED.get(h); if (c) o.geometry = c; } });
   // back on the floor: a rounded lowest corner lifted a few props 1-1.5 mm (cups, a film camera's tripod feet, 11-27)
   if (n && root.children.length) { const b = new THREE.Box3().setFromObject(root, true);
