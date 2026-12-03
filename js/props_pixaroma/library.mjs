@@ -17709,8 +17709,10 @@ function fireHelmetMesh(P) {
   // front shield they stop 2 mm behind its back face (its plane: z = b + 4 mm at its foot, tipped back 8 deg), or the comb's
   // end showed through it
   const SR = 0.12, bendZ = x => SR * (1 - Math.cos(x / SR)), shieldZ = (y, x = 0) => P.front === 'none' ? Infinity : b + 0.004 - (y - 0.012) * Math.tan(0.14) - bendZ(x);   // (12-03) the shield is curved round a 12 cm radius
-  for (const [xr, rr] of [[0, 0.008], [-0.6 * a, 0.005], [-0.3 * a, 0.005], [0.3 * a, 0.005], [0.6 * a, 0.005]]) { const pts = [];
-    for (let k = 0; k <= 120; k++) { const z = -b + 2 * b * k / 120; if (Math.hypot(xr / a, z / b) > 0.993) continue; const y = Y(xr, z), h = 1e-4;
+  // (12-04, against a model sheet: four parallel arches read as a bike helmet) the comb front to back (ph 90 deg) and six
+  // ribs RADIATING from the crown's top down its sides (ph 0 / 45 / 135 / 180 / -45 / -135 deg), as on the sheet's top view
+  for (const [ph, rr] of [[Math.PI / 2, 0.008], [0, 0.005], [Math.PI, 0.005], [Math.PI / 4, 0.005], [3 * Math.PI / 4, 0.005], [-Math.PI / 4, 0.005], [-3 * Math.PI / 4, 0.005]]) { const pts = [], comb = rr > 0.006;
+    for (let k = 0; k <= 120; k++) { const rho = comb ? -1 + 2 * k / 120 : 0.2 + 0.8 * k / 120; if (Math.abs(rho) > 0.993) continue; const xr = a * rho * Math.cos(ph), z = b * rho * Math.sin(ph), y = Y(xr, z), h = 1e-4;
       const n = V(-(Y(xr + h, z) - Y(xr - h, z)) / (2 * h), 1, -(Y(xr, z + h) - Y(xr, z - h)) / (2 * h)).normalize(), p = V(xr, y, z).addScaledVector(n, rr * 0.5);
       if (Math.abs(xr) < 0.062 && p.z + rr > shieldZ(p.y, p.x) - 0.002) continue; pts.push(p); }
     parts.cap.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, rr, 10), ...[pts[0], pts[pts.length - 1]].map(p => new THREE.SphereGeometry(rr, 10, 8).translate(p.x, p.y, p.z))); }
@@ -17726,12 +17728,15 @@ function fireHelmetMesh(P) {
     const bar = (p, q, r) => { const dd = q.clone().sub(p); parts.label.push(new THREE.CylinderGeometry(r, r, dd.length(), 10).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dd.clone().normalize())).translate((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2)); };
     bar(st.clone().add(V(0, -0.006, 0.003)), V(0, cy - 0.004, cz), 0.005);   // the holder's stem from the shield's top back to the crown, into both
     if (P.front === 'eagle') {   // a stylised brass eagle on the shield's top: body, head and beak looking forward, wings spread up and out
+      const E0 = parts.label.length;
       parts.label.push(new THREE.SphereGeometry(1, 16, 12).scale(0.014, 0.02, 0.016).translate(0, st.y + 0.012, st.z + 0.004), new THREE.SphereGeometry(0.008, 12, 10).translate(0, st.y + 0.034, st.z + 0.008), new THREE.ConeGeometry(0.004, 0.012, 8).rotateX(Math.PI / 2).translate(0, st.y + 0.032, st.z + 0.019));
       // a wing: the leading edge on top up to the tip, the feathered trailing edge back below it (every notch under the edge)
       // (12-03, 'saw-tooth wings read as spikes or flames') a smooth leading edge and soft rounded feather tips
       const wg = new THREE.Shape(); wg.moveTo(0, 0.012); wg.splineThru([new THREE.Vector2(0.02, 0.028), new THREE.Vector2(0.042, 0.044), new THREE.Vector2(0.06, 0.052)]);
       wg.quadraticCurveTo(0.065, 0.046, 0.057, 0.04); wg.quadraticCurveTo(0.053, 0.03, 0.045, 0.03); wg.quadraticCurveTo(0.041, 0.02, 0.033, 0.02); wg.quadraticCurveTo(0.027, 0.009, 0.019, 0.009); wg.quadraticCurveTo(0.011, -0.003, 0, -0.006); wg.closePath();
       for (const s of [-1, 1]) { const w = new THREE.ExtrudeGeometry(wg, { depth: 0.0024, bevelEnabled: true, bevelThickness: 0.0003, bevelSize: 0.0006, bevelSegments: 2, curveSegments: 10 }).translate(0, 0, -0.0015).rotateY(s > 0 ? -0.35 : Math.PI + 0.35); parts.label.push(w.translate(s * 0.006, st.y + 0.012, st.z + 0.003)); }
+      // (12-04, the sheet: a SMALL ornament on the shield's top; full size its wings spanned the whole crown) 0.55 x
+      for (let k = E0; k < parts.label.length; k++) parts.label[k].translate(0, -st.y, -st.z).scale(0.55, 0.55, 0.55).translate(0, st.y, st.z);
     // a plain clip OVER the shield's top: it rises 5 mm above the top edge (about st.y + 11 mm) and stands 2-4 mm proud of
     // the leather in front (once it stopped 6 mm under the edge, 0.8 mm proud: it read as a smudge; r142, fhm_clip.mjs)
     } else parts.label.push(sfBox(0.03, 0.022, 0.0145, 0, st.y - 0.006, st.z + 0.00225, 'label', 0.002).geometry);
