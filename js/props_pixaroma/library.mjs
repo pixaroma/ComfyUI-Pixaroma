@@ -8794,7 +8794,10 @@ function shoeBuild(P) {
   // ---- the rim: a sneaker's padded collar (4.5 mm, rising out from under the tongue), a boot's 1.6 mm binding all round
   { const uc = X((uo0 + 1) / 2), pts = [], rad = [], rC = (boot ? 0.0016 : high ? 0.006 : 0.0058) * k, us = laced ? uo0 + 0.02 : uo0 + 0.002, N = 48;
     const rf = u => laced ? rC * sm((u - us) / 0.06) : rC;
-    const put = (u, sd) => { const p = rimAt(u, sd), r = rf(u), inw = V(uc - p.x, 0, -p.z).normalize(); pts.push(p.addScaledVector(inw, (boot ? 0.3 : 0.85) * r).add(V(0, -0.25 * r, 0))); rad.push(r); };   // (12-03) a sneaker's padded collar sits IN the rim, flush with the side (0.3 r stood out like a hose, the 3/4 view)
+    // (12-03, the user's phone close-up 'something looks strange there') where a laced shoe's collar thins toward the throat
+    // it SINKS into the leather (0.9 x the lost radius, down), so the padding grows out of the rim; thinning on the rim's
+    // edge it ended in a sharp horn with the bare edge dark beside it
+    const put = (u, sd) => { const p = rimAt(u, sd), r = rf(u), inw = V(uc - p.x, 0, -p.z).normalize(); pts.push(p.addScaledVector(inw, (boot ? 0.3 : 0.85) * r).add(V(0, -0.25 * r - (laced ? 0.9 * (rC - r) : 0), 0))); rad.push(r); };   // (12-03) a sneaker's padded collar sits IN the rim, flush with the side (0.3 r stood out like a hose, the 3/4 view)
     for (let i = 0; i <= N; i++) put(us + (1 - us) * i / N, 1);
     for (let i = N - 1; i >= 0; i--) put(us + (1 - us) * i / N, -1);
     if (!laced) { pts.push(pts[0].clone()); rad.push(rad[0]); }
@@ -8817,7 +8820,11 @@ function shoeBuild(P) {
     const tl = (boot ? 0.02 : high ? 0.026 : useT ? 0.016 : 0.024) * k, tdir = V(useT && !boot ? -0.93 : -0.35, 1, 0).normalize(), bth = 0.72;   /* (12-03) the tongue LEANS BACK 43 deg from vertical, measured on the reference side view (40-46); a TRELLIS cut had put it upright, a guess for a part the 3/4 picture hides */   // (12-03 measured) the sneaker's tongue leans back over the collar's front, a broad hump
     add(chSheet((a, b) => { const c = 1 - 2 * a, wv = de + 0.008 * k, lf = (0.0003 + 0.0006 * (1 - c * c)) * k;
       if (b <= bth) { const u = ua - 0.015 + (uo0 - 0.004 - ua + 0.015) * b / bth; return surf(u, c * wv, lf).p; }
-      const tau = (b - bth) / (1 - bth) * (1 - 0.45 * c ** 4), p0 = surf(uo0 - 0.004, c * wv * (useT && !boot ? 1 + 0.15 * tau : 1 - 0.1 * tau), lf + 0.003 * k * tau * (1 - c * c)).p; return p0.addScaledVector(tdir, tl * tau); }, 20, 40, 0.016 * k, 'glass', useT && !boot ? 1 : 0));   // (12-03) a sneaker's tongue is a PAD: half-round edges (the 16 mm slab's square top read as a board)
+      // (12-03, the user's phone close-up: 'something looks strange there') the rise is a BEND, not a corner: a quadratic
+      // Bezier that leaves the vamp along its own surface (tu) and ends at the same tip (the 43 deg base-to-tip lean kept).
+      // At the corner the 16 mm pad's half-round edge folded into a point with its dark inside showing.
+      const tau = (b - bth) / (1 - bth) * (1 - 0.45 * c ** 4), d = c * wv * (useT && !boot ? 1 + 0.15 * tau : 1 - 0.1 * tau), l = lf + 0.003 * k * tau * (1 - c * c), p0 = surf(uo0 - 0.004, d, l).p;
+      const tu = surf(uo0 - 0.003, d, l).p.sub(surf(uo0 - 0.005, d, l).p).normalize(); return p0.addScaledVector(tu, 0.7 * tl * tau * (1 - tau)).addScaledVector(tdir, tl * tau * tau); }, 20, 40, 0.016 * k, 'glass', useT && !boot ? 1 : 0));   // (12-03) a sneaker's tongue is a PAD: half-round edges (the 16 mm slab's square top read as a board)
     // eyelets every equal length along the top centre line
     const cl_ = []; for (let i = 0; i <= 60; i++) { const u = ua + (ub - ua) * i / 60; cl_.push([u, P3(u, 0)]); } const ln = [0]; for (let i = 1; i <= 60; i++) ln.push(ln[i - 1] + cl_[i][1].distanceTo(cl_[i - 1][1]));
     const uAt = n => { const want = ln[60] * n / (NE - 1); let i = 1; while (i < 60 && ln[i] < want) i++; const t = (want - ln[i - 1]) / ((ln[i] - ln[i - 1]) || 1e-9); return cl_[i - 1][0] + (cl_[i][0] - cl_[i - 1][0]) * t; };
