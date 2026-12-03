@@ -8425,11 +8425,11 @@ const LUNCH_TABS = [{ id: 'shape', name: 'Lunch box', rows: [{ k: 'open', l: 'Li
 const lunchboxWords = P => `A rectangular plastic bento lunch box${P.open === 'yes' ? ' standing open, two compartments inside, its clip lid beside it' : ' with its lid clipped shut'}.`;
 function lunchboxMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.19, D = 0.125, H = 0.05, LH = 0.015, open = P.open === 'yes';
-  if (!open) add(chBox(W, H, D, 0.012, 0, 0, 0, 'glass', 4));
+  if (!open) add(apBox(W, H, D, 0.018, 0.003, 0, 0, 0, 'glass'));   // (12-03, the user: 'too rounded') round corners from above, a small edge round, flat sides
   else { const t = 0.0025; add(chBox(W, t, D, 0.006, 0, 0, 0, 'glass', 3)); for (const s of [-1, 1]) { add(chBox(W, H, t, 0.0012, 0, 0, s * (D / 2 - t / 2), 'glass', 2)); add(chBox(t, H, D, 0.0012, s * (W / 2 - t / 2), 0, 0, 'glass', 2)); }
     add(chBox(t, H * 0.85, D - 2 * t, 0.001, W * 0.12, 0, 0, 'liquid', 2)); }
   const lidX = open ? 0 : 0, lidZ = open ? D + 0.02 : 0, lidY = open ? 0 : H;
-  add(chBox(W + 0.004, LH, D + 0.004, 0.012, lidX, lidY, lidZ, 'cap', 4));
+  add(apBox(W + 0.004, LH, D + 0.004, 0.019, 0.003, lidX, lidY, lidZ, 'cap'));
   for (const s of [-1, 1]) add(chBox(0.04, 0.022, 0.004, 0.0015, lidX, lidY + (open ? 0 : -0.012), lidZ + s * (D / 2 + 0.003), 'foot', 2));
   return centreGroup(new THREE.Group().add(g));
 }
@@ -10414,11 +10414,11 @@ function microwaveMesh(P) {
   g.scale.setScalar(P.size); return centreGroup(new THREE.Group().add(g));
 }
 function fridgeMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = P.w, H = P.h, D = 0.62, kb = 0.08, zf = D / 2, gap = 0.004, K = P.kind;
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = P.w, H = P.h, D = 0.62, kb = 0.035, zf = D / 2, gap = 0.004, K = P.kind;   // kb 0.08 -> 0.035 (12-03, the user: 'the feet are too big'): a real fridge stands ~3 cm off the floor
   add(apBox(W, H - kb, D - 0.05, 0.012, 0.006, 0, kb, -0.025, 'glass'));
   add(sfBox(W - 0.01, kb + 0.002, 0.03, 0, 0, zf - 0.08, 'foot', 0.003));
-  for (const sx of [-1, 1]) add(sfBox(0.05, kb + 0.002, 0.05, sx * (W / 2 - 0.06), 0, -D / 2 + 0.03, 'foot', 0.003));   /* rear feet: on the front kick plate alone the fridge tipped back (balance check 11-27) */
-  const gr = []; for (let i = 0; i < 14; i++) gr.push(new THREE.BoxGeometry(0.02, 0.03, 0.006).translate(-0.18 + i * 0.0277, kb / 2, zf - 0.064)); add(tagMesh(tcMerge(gr), 'foot'));
+  for (const sx of [-1, 1]) add(sfBox(0.035, kb + 0.002, 0.035, sx * (W / 2 - 0.06), 0, -D / 2 + 0.03, 'foot', 0.003));   /* rear feet: on the front kick plate alone the fridge tipped back (balance check 11-27) */
+  const gr = []; for (let i = 0; i < 14; i++) gr.push(new THREE.BoxGeometry(0.02, Math.min(0.03, kb - 0.006), 0.006).translate(-0.18 + i * 0.0277, kb / 2, zf - 0.064)); add(tagMesh(tcMerge(gr), 'foot'));
   const doors = K === 'single' ? [[kb, H]] : K === 'top' ? [[kb, kb + (H - kb) * 0.7], [kb + (H - kb) * 0.7, H]] : [[kb, kb + (H - kb) * 0.33], [kb + (H - kb) * 0.33, H]];
   doors.forEach(([y0, y1], i) => { add(apBox(W, y1 - y0 - gap, 0.05, 0.012, 0.012, 0, y0 + gap / 2, zf - 0.03, 'cap'));
     const long = (y1 - y0) > 0.6, hx = W / 2 - 0.045, hy0 = long ? (K === 'top' && i === 0 ? y1 - 0.42 : y0 + 0.25) : y0 + 0.06, hy1 = long ? hy0 + 0.35 : y1 - 0.06;
