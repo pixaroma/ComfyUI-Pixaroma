@@ -8757,9 +8757,18 @@ function shoeBuild(P) {
     for (let i = 0; i <= 5; i++) { const f = -Math.PI / 2 + i / 5 * Math.PI / 2; prof.push([-rb + rb * Math.cos(f), y0 + rb + rb * Math.sin(f)]); }
     for (let i = 0; i <= 5; i++) { const f = i / 5 * Math.PI / 2; prof.push([-rt + rt * Math.cos(f), y1 - rt + rt * Math.sin(f)]); }
     add(grid(prof.map(([o, y]) => SOL.map(q => V(q.x + q.nx * o, y, q.z + q.nz * o))), true, zone)).userData.sole = true;
-    // flat caps: ShapeGeometry faces +z in shape space; turned down / up, the shape's y carries +z / -z
-    for (const [o, y, dn] of [[-rb, y0, true], [-rt, y1, false]]) { const cg = new THREE.ShapeGeometry(new THREE.Shape(SOL.map(q => new THREE.Vector2(q.x + q.nx * o, (dn ? 1 : -1) * (q.z + q.nz * o)))));
-      cg.rotateX(dn ? Math.PI / 2 : -Math.PI / 2); cg.translate(0, y, 0); add(tagMesh(cg, zone)).userData.sole = true; } };
+    // the caps: rings of the outline drawn in to the centre line (z x (1 - j / K)), so every x along the sole has
+    // vertices and the toe-spring / heel-seat shear BENDS them. (12-03, fixed the same day) one flat ShapeGeometry was long
+    // triangles from toe to heel: the shear left their insides as straight chords (the boot's bottom cut straight across
+    // its 20 mm heel seat; found by mesh3d_compare.py's cuts against a TRELLIS.2 reference, the outline checks passed)
+    for (const [o, y, dn] of [[-rb, y0, true], [-rt, y1, false]]) { const K = 10, C = SOL.length, pos = [], idx = [], nrm = [];
+      for (let j = 0; j <= K; j++) SOL.forEach(q => { pos.push(q.x + q.nx * o, y, (q.z + q.nz * o) * (1 - j / K)); nrm.push(0, dn ? -1 : 1, 0); });
+      for (let j = 0; j < K; j++) for (let i = 0; i < C; i++) { const a = j * C + i, b = j * C + (i + 1) % C, c = a + C, d = b + C; idx.push(a, b, c, c, b, d); }
+      let sy = 0; for (let q = 0; q < idx.length; q += 3) { const [A, B, D] = [idx[q], idx[q + 1], idx[q + 2]].map(v => v * 3);   // which way the triangles face
+        sy += (pos[B + 2] - pos[A + 2]) * (pos[D] - pos[A]) - (pos[B] - pos[A]) * (pos[D + 2] - pos[A + 2]); }
+      if ((sy < 0) !== dn) for (let q = 0; q < idx.length; q += 3) { const t = idx[q + 1]; idx[q + 1] = idx[q + 2]; idx[q + 2] = t; }
+      const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); cg.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); cg.setIndex(idx);
+      add(tagMesh(cg, zone)).userData.sole = true; } };
   if (boot) soleSlab(0, S, 0.0015 * k, 0.0012 * k, 'foot');
   else { soleSlab(0, 0.0065 * k, 0.003 * k, 0.0008 * k, 'foot'); soleSlab(0.0068 * k, S, 0.0008 * k, 0.0045 * k, 'label'); }   // (12-03) the cup's top edge a soft 4.5 mm round (the reference's front view; 1.6 mm read as a sharp ledge)
   // the insole seen through the opening
