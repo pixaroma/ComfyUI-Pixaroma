@@ -33768,20 +33768,46 @@ function lshipMesh(P) {
     add(mdvSheet(sr, (i, j) => (Math.floor(j / 4) % 2 ? COL.cap : COL.label))); }
   g.scale.setScalar(clamp(+P.size || 1, 0.01, 1.2)); return centreGroup(new THREE.Group().add(g)); }
 // ---- AQUILA: a Roman legion eagle standard (about 2.4 m): a golden eagle with raised wings on a thunderbolt atop a
-// pole hung with a plaque, a wreath and round medals, on a cross stand; the eagle is a shape field
-function aquiF(x, y, z) {
-  const ax = Math.abs(x), th = 0.71, c = Math.cos(th), s = Math.sin(th), u = (ax - 0.04) * c + (y - 0.15) * s, v = -(ax - 0.04) * s + (y - 0.15) * c;
-  let f = sdEll(x, y, z, 0, 0.1, 0, 0.05, 0.09, 0.06);
-  f = sdMin(f, sdEll(x, y, z, 0, 0.21, 0.03, 0.035, 0.035, 0.04), 0.02);
-  f = sdMin(f, sdCap(x, y, z, [0, 0.2, 0.065], [0, 0.185, 0.085], 0.012), 0.008);
-  // (12-03, ChatGPT: 'two straight rectangular slabs for wings') a raised EAGLE wing: an arched leading edge, the trailing
-  // edge cut into feather lobes that lengthen toward the tip, the tip itself in lobes (the primaries)
-  const fe = Math.abs(Math.sin(Math.PI * u / 0.055)), top = 0.03 + 0.04 * Math.sin(Math.PI * Math.min(1, Math.max(0, u) / 0.3)), bot = -0.045 - 0.065 * Math.max(0, u) / 0.3 - 0.024 * fe;
-  let w = Math.max(Math.max(v - top, bot - v, u - 0.3 - 0.025 * fe, -u - 0.02) * 0.7, Math.abs(z + 0.01) - 0.011) - 0.002;
-  f = sdMin(f, w, 0.02);
-  f = sdMin(f, mdvRBox(x, y, z, 0, 0.03, -0.05, 0.035, 0.035, 0.01, 0.008), 0.015);
-  f = sdMin(f, sdCap(x, y, z, [0, 0.012, -0.07], [0, 0.012, 0.07], 0.012), 0.01);
-  return f; }
+// pole hung with a plaque, a wreath and round medals, on a cross stand
+// (12-04 night, sheet 7 looked over: the wings read as stepped pixel blocks) the eagle REBUILT from a model sheet
+// (output\claude_output\props_node_2026_11\props_refs_1204\aquila_views.png, Codex), its front view measured: the wings
+// RAISED high (the tips 0.52 m up, above the head, 0.3 m out), each a FAN of 14 separate feathers (egg outlines, long
+// primaries up-and-out at the top, short secondaries hanging down-and-out by the body) over a covert patch and an arm,
+// leaning back 15 deg; the body an upright egg with a full chest, the head turned to its right with a hooked beak, a
+// tail fanned down behind, feathered legs with talons round a thunderbolt bundle. The body is a 3.5 mm shape field, the
+// wings meshes (in a field the feather lobes came out as steps)
+function aquiF2(x, y, z) {
+  const ax = Math.abs(x), hc = [0.008, 0.228, 0.02], d = [0.78, -0.12, 0.61];
+  let f = sdEll(x, y, z, 0, 0.12, 0.005, 0.05, 0.085, 0.055);   // the body
+  f = sdMin(f, sdEll(x, y, z, 0, 0.07, 0.016, 0.045, 0.045, 0.045), 0.02);   // the belly over the legs
+  f = sdMin(f, sdEll(x, y, z, hc[0], hc[1], hc[2], 0.033, 0.032, 0.037), 0.025);   // the head on its neck
+  f = sdMin(f, sdCap(x, y, z, [hc[0] + 0.018 * d[0], hc[1] + 0.018 * d[1], hc[2] + 0.018 * d[2]], [hc[0] + 0.052 * d[0], hc[1] + 0.052 * d[1], hc[2] + 0.052 * d[2]], 0.012), 0.006);   // the beak
+  f = sdMin(f, sdCap(x, y, z, [hc[0] + 0.054 * d[0], hc[1] + 0.054 * d[1] + 0.002, hc[2] + 0.054 * d[2]], [hc[0] + 0.062 * d[0], hc[1] + 0.062 * d[1] - 0.018, hc[2] + 0.062 * d[2]], 0.006), 0.005);   // its hook
+  f = sdMin(f, sdEll(x, y, z, 0, 0.035, -0.055, 0.034, 0.055, 0.011), 0.012);   // the tail, fanned down behind
+  f = sdMin(f, sdCap(ax, y, z, [0.024, 0.065, 0.018], [0.026, 0.024, 0.028], 0.012), 0.01);   // the feathered legs
+  for (const [dz, dy] of [[0.018, -0.012], [0.012, -0.014], [-0.012, -0.008]]) f = sdMin(f, sdCap(ax, y, z, [0.026, 0.022, 0.028], [0.026 + 0.004, 0.022 + dy, 0.028 + dz], 0.0042), 0.003);   // the talons round the bolt
+  f = sdMin(f, sdCap(x, y, z, [-0.085, 0.012, 0.024], [0.085, 0.012, 0.024], 0.013), 0.004);   // the thunderbolt bundle
+  for (const s of [-1, 1]) { const zig = [[0.085, 0.012], [0.1, 0.03], [0.108, 0.006], [0.125, 0.024]];   // a zigzag bolt off each end
+    for (let i = 1; i < zig.length; i++) f = Math.min(f, sdCap(x, y, z, [s * zig[i - 1][0], zig[i - 1][1], 0.024], [s * zig[i][0], zig[i][1], 0.024], 0.0045)); }
+  return Math.max(f, -y); }
+const AQUI_WING = {};
+function aquiWingGeo() {
+  if (AQUI_WING.g) return AQUI_WING.g;
+  const feather = (L, b, fr) => { const pts = []; for (let i = 0; i < 40; i++) { const t = 2 * Math.PI * i / 40, c = Math.cos(t), a = c < 0 ? fr * L : (1 - fr) * L; pts.push(new THREE.Vector2(fr * L + a * c, b * Math.sin(t))); }
+    return new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: 0.002, bevelEnabled: true, bevelThickness: 0.0015, bevelSize: 0.0012, bevelSegments: 1, curveSegments: 4 }); };
+  const parts = [], C = [0.1, 0.27], N = 14;
+  for (const s of [1, -1]) {
+    for (let k = 0; k < N; k++) { const th = (62 - 132 * k / (N - 1)) * Math.PI / 180, L = th > 0.26 ? 0.17 + 0.07 * (th - 0.26) / 0.82 : 0.12 + 0.05 * (th + 1.22) / 1.48, b = th > 0.6 ? 0.016 : 0.019;
+      const bx = C[0] + 0.05 * Math.cos(th), by = C[1] + 0.05 * Math.sin(th), a = s > 0 ? th : Math.PI - th;
+      parts.push(feather(L, b, 0.58).rotateZ(a).translate(s * bx, by, -0.014 - 0.0026 * k));   // each a little behind the one before: shingled
+      const cx = C[0] + 0.022 * Math.cos(th), cy = C[1] + 0.022 * Math.sin(th);   // the coverts: a second, shorter fan in front (a disc read as a plate)
+      parts.push(feather(0.46 * L, 0.019, 0.55).rotateZ(a).translate(s * cx, cy, -0.006 - 0.0016 * k)); }
+    // the wing root: a FLAT oval (thin front to back) from inside the body to under the coverts, behind them (a round
+    // limb in front read as an arm holding up a fan; a round stub as a raised arm)
+    const A = new THREE.Vector3(s * 0.035, 0.175, -0.02), B = new THREE.Vector3(s * 0.09, 0.25, -0.028), dv = B.clone().sub(A);
+    parts.push(new THREE.SphereGeometry(1, 18, 12).scale(0.034, dv.length() / 2 + 0.018, 0.016).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dv.clone().normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2)); }
+  return (AQUI_WING.g = tcMerge(parts).translate(0, -0.18, 0).rotateX(-0.26).translate(0, 0.18, 0));   // leaning back 15 deg from the shoulders
+}
 const AQUI_ZONES = 'Zones colours: yellow = the golden eagle, the medals and the wreath, blue = the pole and the plaque, green = the stand.';
 const AQUI_DEF = { size: 1 };
 const AQUI_PRESETS = [['Roman eagle standard', {}], ['Small eagle standard', { size: 0.4 }]];
@@ -33792,7 +33818,9 @@ function aquiMesh(P) {
   for (const a of [0, Math.PI / 2]) add(tagMesh(roundBoxGeo(0.56, 0.05, 0.07, 0.008).rotateY(a), 'foot'));
   add(tagMesh(roundBoxGeo(0.1, 0.12, 0.1, 0.01).translate(0, 0.04, 0), 'foot'));
   add(chBar(mdvV(0, 0.1, 0), mdvV(0, top + 0.005, 0), 0.02, 0.018, 14, 'glass', false));
-  const e = tagMesh(mdvSd('aquila', aquiF, [-0.3, -0.004, -0.09], [0.3, 0.4, 0.11], 0.004), 'label'); e.position.y = top - 0.002; add(e);
+  add(tagMesh(new THREE.CylinderGeometry(0.045, 0.05, 0.03, 32).translate(0, top + 0.01, 0), 'label'));   // the round plinth on the pole top
+  const e = tagMesh(mdvSd('aquila2', aquiF2, [-0.15, -0.004, -0.08], [0.15, 0.27, 0.09], 0.0035), 'label'); e.position.y = top + 0.022; add(e);
+  const w = tagMesh(aquiWingGeo().clone(), 'label'); w.position.y = top + 0.022; add(w);
   add(tagMesh(roundBoxGeo(0.24, 0.12, 0.015, 0.006).translate(0, 1.7, 0.026), 'glass')); add(tagMesh(roundBoxGeo(0.2, 0.08, 0.008, 0.003).translate(0, 1.72, 0.036), 'glass'));
   add(tagMesh(new THREE.TorusGeometry(0.07, 0.01, 8, 32).translate(0, 1.55, 0.028), 'label'));
   for (const y of [1.38, 1.22, 1.06]) add(tagMesh(new THREE.CylinderGeometry(0.06, 0.06, 0.012, 32).rotateX(Math.PI / 2).translate(0, y, 0.022), 'label'));
