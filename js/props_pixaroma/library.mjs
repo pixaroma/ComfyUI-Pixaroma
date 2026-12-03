@@ -8699,8 +8699,8 @@ function shoeBuild(P) {
   // y = H sin^ey): its curvature is continuous, so the toe shades as one dome (a wall + round + flat roof showed two
   // highlights with a valley between, 'toes' on the toe box). Behind the throat the section is cut at th_c and its virtual
   // top H is set so the cut lands exactly at Rm: the rim runs level instead of dipping down the sides in a U.
-  const ex = u => boot ? 0.6 + (0.8 - 0.6) * sm((u - 0.3) / 0.2) : 0.75 - 0.15 * sm((u - 0.1) / 0.2);
-  const ey = u => { const c = boot ? 0.7 + (0.6 - 0.7) * sm((u - 0.3) / 0.25) : 0.9 - 0.2 * sm((u - 0.1) / 0.2), w = boot ? 0.35 : 0.4; return c + (w - c) * sm((u - uo0) / 0.08); };
+  const ex = u => boot ? 0.6 + (0.8 - 0.6) * sm((u - 0.3) / 0.2) : 0.75 - 0.15 * sm((u - 0.1) / 0.2) - (useT ? 0.15 * sm((u - 0.3) / 0.15) : 0);
+  const ey = u => { const c = boot ? 0.7 + (0.6 - 0.7) * sm((u - 0.3) / 0.25) : useT ? 0.9 - 0.2 * sm((u - 0.1) / 0.2) - 0.15 * sm((u - 0.3) / 0.15) : 0.9 - 0.2 * sm((u - 0.1) / 0.2), w = boot ? 0.35 : 0.4; return c + (w - c) * sm((u - uo0) / 0.08); };
   const th0 = boot ? 0.5 : 0.6, NSEC = 160;
   const SEC = new Map(), sec = u => { const key = Math.round(u * 1e6); if (SEC.has(key)) return SEC.get(key);
     const wb = Wb(u), wt = Wt(u), open = u > uo0, q = open ? qe(u) : 0, thc = Math.PI / 2 - (Math.PI / 2 - th0) * q, e1 = ex(u), e2 = ey(u);
@@ -8796,10 +8796,10 @@ function shoeBuild(P) {
     const band = sd => chSheet((a, b) => { const u = ua0 + (uo0 - 0.006 - ua0) * b, d = sd * (di + (dOut(u) - di) * (sd > 0 ? 1 - a : a)); return surf(u, d, (0.0011 + 0.0003 * Math.sin(Math.PI * a)) * k).p; }, boot ? 10 : 24, 34, 0.0011 * k, 'glass');
     add(band(1)); add(band(-1));
     add(chSheet((a, b) => { const u = (boot ? ua - 0.04 : ua0 - 0.014) + (boot ? 0.032 : 0.016) * b, w = boot ? dOut(ua) * (0.92 + 0.08 * b) : di + 0.002 * k; return surf(u, (1 - 2 * a) * w, (boot ? 0.0011 : 0.0008) * k).p; }, 24, 6, 0.0011 * k, 'glass'));
-    const tl = (boot ? 0.02 : high ? 0.026 : useT ? 0.017 : 0.024) * k, tdir = V(useT && !boot ? -1.05 : -0.35, 1, 0).normalize(), bth = 0.72;   // (12-03 measured) the sneaker's tongue leans back over the collar's front, a broad hump
+    const tl = (boot ? 0.02 : high ? 0.026 : useT ? 0.022 : 0.024) * k, tdir = V(useT && !boot ? -0.7 : -0.35, 1, 0).normalize(), bth = 0.72;   // (12-03 measured) the sneaker's tongue leans back over the collar's front, a broad hump
     add(chSheet((a, b) => { const c = 1 - 2 * a, wv = de + 0.008 * k, lf = (0.0003 + 0.0006 * (1 - c * c)) * k;
       if (b <= bth) { const u = ua - 0.015 + (uo0 - 0.004 - ua + 0.015) * b / bth; return surf(u, c * wv, lf).p; }
-      const tau = (b - bth) / (1 - bth) * (1 - 0.45 * c ** 4), p0 = surf(uo0 - 0.004, c * wv * (useT && !boot ? 1 + 0.12 * tau : 1 - 0.1 * tau), lf + 0.003 * k * tau * (1 - c * c)).p; return p0.addScaledVector(tdir, tl * tau); }, 20, 40, 0.016 * k, 'glass', useT && !boot ? 1 : 0));   // (12-03) a sneaker's tongue is a PAD: half-round edges (the 16 mm slab's square top read as a board)
+      const tau = (b - bth) / (1 - bth) * (1 - 0.45 * c ** 4), p0 = surf(uo0 - 0.004, c * wv * (useT && !boot ? 1 + 0.35 * tau : 1 - 0.1 * tau), lf + 0.003 * k * tau * (1 - c * c)).p; return p0.addScaledVector(tdir, tl * tau); }, 20, 40, 0.016 * k, 'glass', useT && !boot ? 1 : 0));   // (12-03) a sneaker's tongue is a PAD: half-round edges (the 16 mm slab's square top read as a board)
     // eyelets every equal length along the top centre line
     const cl_ = []; for (let i = 0; i <= 60; i++) { const u = ua + (ub - ua) * i / 60; cl_.push([u, P3(u, 0)]); } const ln = [0]; for (let i = 1; i <= 60; i++) ln.push(ln[i - 1] + cl_[i][1].distanceTo(cl_[i - 1][1]));
     const uAt = n => { const want = ln[60] * n / (NE - 1); let i = 1; while (i < 60 && ln[i] < want) i++; const t = (want - ln[i - 1]) / ((ln[i] - ln[i - 1]) || 1e-9); return cl_[i - 1][0] + (cl_[i][0] - cl_[i - 1][0]) * t; };
@@ -8825,17 +8825,36 @@ function shoeBuild(P) {
   const BW = !useT ? null : boot ? [[30, -2.5], [45, -2.1], [55, -3.3], [65, -3.5], [75, -2.1], [85, 0.3], [95, 3.3], [105, 6.9], [115, 9.5], [125, 11.6], [135, 12.8], [145, 13.1], [155, 12.6], [165, 11.6], [175, 10.2], [185, 9]]
     : [[30, 0], [45, 0], [55, 1], [65, 3.5], [75, 6.6], [85, 4.6], [95, 4.8], [105, 4.4], [115, 4.4]];
   const bwU0 = boot ? 0.55 : 0.7, bwAt = (x, y) => tab(BW, y / MS) * MS * sm((0.5 - x / L - bwU0) / (0.95 - bwU0));
+  // (12-03, measured against a TRELLIS.2 3D reference, confirmed by ChatGPT's top view: ours 2-9 mm narrower per side
+  // there) a Chelsea's shaft is a VASE across: the heel counter bulges to ~74 mm wide 50-60 mm up, the ankle pinches to
+  // ~48-54 mm at 100-150, the collar flares a little at the back. g = the reference's outer width / ours, per cut
+  // (u 0.6 / 0.75 / 0.9) and every 10 mm of height, Hermite in height, smoothstep between cuts, nothing ahead of u 0.5.
+  // The sole and the heel block take the bottom rows (constant to 20 mm), so they stay flush under the upper.
+  const GZ = !(useT && boot) ? null : { u: [0.5, 0.6, 0.75, 0.9, 1.01], rows: [
+      Array(19).fill(1),
+      [1.04, 1.04, 1.04, 1.07, 1.16, 1.18, 1.19, 1.15, 1.07, 1.0, 0.94, 0.9, 0.88, 0.87, 0.86, 0.86, 0.88, 0.91, 0.94],
+      [1.05, 1.05, 1.05, 1.05, 1.11, 1.2, 1.21, 1.15, 1.02, 0.92, 0.89, 0.87, 0.86, 0.87, 0.88, 0.91, 0.95, 1.01, 1.04],
+      [1.12, 1.12, 1.12, 1.17, 1.26, 1.33, 1.33, 1.27, 1.18, 1.1, 1.06, 1.03, 1.0, 1.0, 1.0, 1.03, 1.09, 1.16, 1.2],
+      [1.12, 1.12, 1.12, 1.17, 1.26, 1.33, 1.33, 1.27, 1.18, 1.1, 1.06, 1.03, 1.0, 1.0, 1.0, 1.03, 1.09, 1.16, 1.2]].map(r => r.map((g, j) => [j * 10, g])) };
+  const gzAt = (x, y) => { const u = cl(0.5 - x / L), h = y / MS; let i = 0; while (i < 3 && GZ.u[i + 1] < u) i++;
+    const a = tab(GZ.rows[i], h), b = tab(GZ.rows[i + 1], h); return a + (b - a) * sm((u - GZ.u[i]) / (GZ.u[i + 1] - GZ.u[i])); };
+  // z' = z g(x, y): normals n' = (nx - z gx nz / g, ny - z gy nz / g, nz / g), then normalised
+  const zWarp = (ps, ns, i, n) => { const x = ps.getX(i), y = ps.getY(i), z = ps.getZ(i), g = gzAt(x, y), gx = (gzAt(x + 1e-4, y) - gzAt(x - 1e-4, y)) / 2e-4, gy = (gzAt(x, y + 1e-4) - gzAt(x, y - 1e-4)) / 2e-4;
+    ps.setZ(i, z * g); if (n) { const nz = n[2]; n[0] -= z * gx * nz / g; n[1] -= z * gy * nz / g; n[2] = nz / g; } };
   g.traverse(o => { if (!o.isMesh) return; const ge = o.geometry, ps = ge.attributes.position, ns = ge.attributes.normal, wb = BW && !o.userData.sole;
     for (let i = 0; i < ps.count; i++) { const x = ps.getX(i), u = 0.5 - x / L, f = lift(u), fp = (lift(0.5 - (x + 1e-4) / L) - lift(0.5 - (x - 1e-4) / L)) / 2e-4, y = ps.getY(i) + f; ps.setY(i, y);
       let nx = 0, ny = 0, nz = 0; if (ns) { nx = ns.getX(i) - fp * ns.getY(i); ny = ns.getY(i); nz = ns.getZ(i); }
       // x' = x + G(x, y): normals by the inverse transpose, n' = (nx / (1 + Gx), ny - Gy nx / (1 + Gx), nz)
       if (wb) { const G = bwAt(x, y), Gx = (bwAt(x + 1e-4, y) - bwAt(x - 1e-4, y)) / 2e-4, Gy = (bwAt(x, y + 1e-4) - bwAt(x, y - 1e-4)) / 2e-4; ps.setX(i, x + G);
         if (ns) { nx /= 1 + Gx; ny -= Gy * nx; } }
+      if (GZ) { const n = [nx, ny, nz]; zWarp(ps, ns, i, ns ? n : null); [nx, ny, nz] = n; }
       if (ns) { const l = Math.hypot(nx, ny, nz) || 1; ns.setXYZ(i, nx / l, ny / l, nz / l); } }
     ps.needsUpdate = true; if (ns) ns.needsUpdate = true; ge.computeBoundingBox(); ge.computeBoundingSphere(); });
   if (boot) { const i0 = SOL.findIndex(q => q.x <= X(0.74)), hp = []; for (let i = 0; i < SOL.length; i++) { const q = SOL[(i0 + i) % SOL.length]; if (q.x > X(0.74)) break; hp.push(new THREE.Vector2(q.x, q.z)); }
     const bt = 0.001 * k, he = new THREE.ExtrudeGeometry(new THREE.Shape(hp), { depth: hb - 2 * bt + 0.0005 * k, bevelEnabled: true, bevelThickness: bt, bevelSize: bt * 0.6, bevelSegments: 2, curveSegments: 4 });
-    he.rotateX(-Math.PI / 2); he.translate(0, bt, 0); add(tagMesh(he, 'foot')); }
+    he.rotateX(-Math.PI / 2); he.translate(0, bt, 0);
+    if (GZ) { const ps = he.attributes.position, ns = he.attributes.normal; for (let i = 0; i < ps.count; i++) { const n = [ns.getX(i), ns.getY(i), ns.getZ(i)]; zWarp(ps, ns, i, n); const l = Math.hypot(...n) || 1; ns.setXYZ(i, n[0] / l, n[1] / l, n[2] / l); } }
+    add(tagMesh(he, 'foot')); }
   return g;
 }
 // BOOTS: the same shoe builder with a 165 mm shaft and a heel block (Chelsea: no laces, elastic sides; lace-up).
