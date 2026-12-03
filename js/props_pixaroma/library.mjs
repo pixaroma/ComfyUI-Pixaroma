@@ -5996,7 +5996,10 @@ function jetMesh(P) {
     add(sfBox(2.6, 0.7, 0.35, xle - 0.6, y - 0.5, s * 6, 'liquid', 0.08)); }
   const win = [];
   for (let x = -10; x <= 14; x += 0.8) for (const s of [-1, 1]) win.push(new THREE.BoxGeometry(0.26, 0.36, 0.12).translate(x, 4.6, s * 1.905));
-  for (const s of [-1, 1]) win.push(new THREE.BoxGeometry(0.7, 0.32, 0.12).rotateY(s * 0.5).translate(17.5, 4.95, s * 0.95));
+  // (12-03, ChatGPT: 'no cockpit windows') the WINDSCREEN band: three panes a side on the nose, each set on the fuselage's own
+  // section (circle R round yc) at 32-50 deg up, facing out along its radius (two small side panes vanished at card size)
+  for (const [x, w, ph] of [[16.75, 0.62, 0.56], [17.45, 0.62, 0.66], [18.05, 0.5, 0.86]]) for (const s of [-1, 1]) { const [, R, yc] = avLerp(JET_KEYS, x), n = new THREE.Vector3(0, Math.sin(ph), s * Math.cos(ph));
+    win.push(new THREE.BoxGeometry(w, 0.38, 0.12).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n)).translate(x, yc + R * Math.sin(ph), s * R * Math.cos(ph))); }
   add(tagMesh(pirMerge(win), 'glass'));
   if (gear) { add(tagMesh(new THREE.CylinderGeometry(0.15, 0.15, 1.8, 12).translate(15, 1.45, 0), 'foot'));
     for (const z of [-0.32, 0.32]) add(tagMesh(new THREE.CylinderGeometry(0.55, 0.55, 0.32, 24).rotateX(Math.PI / 2).translate(15, 0.55, z), 'foot'));
@@ -6071,7 +6074,7 @@ function fluteMesh(P) {
   const g = new THREE.Group(), n = clamp(Math.round(+P.count || 2), 1, 4), ro = y => 0.0035 + 0.0235 * Math.sin(Math.PI / 2 * Math.min(1, (y - 0.1) / 0.11)) ** 0.75, N = 28;
   const outer = Array.from({ length: N + 1 }, (_, i) => { const y = 0.1 + 0.13 * i / N; return [ro(y), y]; }), inner = outer.slice(1).reverse().map(([r, y]) => [Math.max(0.0005, r - 0.0012), y]);
   const prof = [[0, 0], [0.035, 0], [0.036, 0.002], [0.034, 0.0035], [0.02, 0.005], [0.008, 0.008], [0.005, 0.012], [0.0035, 0.018], [0.0035, 0.096], ...outer, ...inner.slice(0, -1), [0, inner[inner.length - 2][1] - 0.001]];
-  const liq = [[0, inner[inner.length - 2][1] - 0.0005], ...inner.slice(0, -1).reverse().filter(([, y]) => y <= 0.2).map(([r, y]) => [r - 0.0003, y]), [0, 0.2]];
+  const liq = [[0, inner[inner.length - 2][1] - 0.0005], ...inner.slice(0, -1).reverse().filter(([, y]) => y <= 0.185).map(([r, y]) => [r - 0.0003, y]), [0, 0.185]];   // (12-03) filled to 2/3 so the open rim shows
   for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 0.075;
     g.add(tagMesh(fdLathe(prof, 64).translate(x, 0, 0), 'glass'));
     if (P.fill !== 'empty') g.add(tagMesh(fdLathe(liq, 64).translate(x, 0, 0), 'liquid')); }
@@ -6285,7 +6288,7 @@ function cakeSliceMesh(P) {
     add(ckslPart([[0.0005, 0], [R, 0], [R, Hc], [0.0005, Hc]], 'glass', a0, w));
     add(ckslPart([[R - 0.001, 0], [Ro, 0], [Ro, yt - 0.007], [Ro - 0.002, yt - 0.002], [Ro - 0.007, yt], [0.0005, yt], [0.0005, Hc - 0.001], [R - 0.001, Hc - 0.001], [R - 0.001, 0]], 'cap', a0, w));
     // the cream between the layers bulges 2.2 mm out of each cut face as a rounded bead (a flat raised band read as thin lines)
-    for (let k = 0; k < L - 1; k++) { const yc = (k + 1) * ls + k * lc; for (const f of [a0, a0 + w]) { const c = new THREE.CylinderGeometry(lc / 2, lc / 2, R - 0.007, 16, 1); c.rotateZ(Math.PI / 2); c.scale(1, 1, 0.55); c.translate(0.0025 + R / 2, yc + lc / 2, 0); c.rotateY(f - Math.PI / 2); (stripes.cap = stripes.cap || []).push(c); } }
+    for (let k = 0; k < L - 1; k++) { const yc = (k + 1) * ls + k * lc; for (const f of [a0, a0 + w]) { const c = new THREE.CylinderGeometry(lc / 2, lc / 2, R - 0.007, 24, 1); c.rotateZ(Math.PI / 2); c.scale(1, 1, 0.25); /* (12-03, ChatGPT: 'raised rods stuck onto the side') a 1 mm soft swell, flush-looking (a 2.2 mm round bead read as a rod) */ c.translate(0.0025 + R / 2, yc + lc / 2, 0); c.rotateY(f - Math.PI / 2); (stripes.cap = stripes.cap || []).push(c); } }
     stripe(0.005, R, Hc, yt - 0.001); stripe(R, Ro - 0.0005, 0.0005, yt - 0.007);
     let yTop = yt;
     // the ganache: the profile runs OUT along its underside, round the lip, back along the top (the lathe rule)
@@ -6400,12 +6403,12 @@ function frycCarton() { const NM = 48, NR = 22, rows = [];
   for (let j = NR; j >= 0; j--) rows.push(ring((q, f) => pt(q, f, FRYC_T + (frycRim(q, f) - FRYC_T) * j / NR, FRYC_T)));
   return swLoops(rows, COL.cap, false); }
 // one fry along y (8 mm square with rounded edges, rounded ends, 8 cm), optionally bent; rows bottom -> top = faces out
-function frycTpl(bend) { const sq = 0.0041, h = 0.04, rc = 0.0022, prof = [[-h, 0]];
-  for (let c = 1; c <= 3; c++) { const a = Math.PI / 2 * c / 3; prof.push([-h + rc * (1 - Math.cos(a)), Math.sin(a)]); }
-  for (let b = 1; b < 14; b++) prof.push([-h + rc + (2 * h - 2 * rc) * b / 14, 1]);
-  for (let c = 3; c >= 1; c--) { const a = Math.PI / 2 * c / 3; prof.push([h - rc * (1 - Math.cos(a)), Math.sin(a)]); }
-  prof.push([h, 0]);
-  return swRows(prof.length - 1, 20, (i, th) => { const [y, k] = prof[i], r = sq * k / Math.pow(Math.pow(Math.abs(Math.cos(th)), 5) + Math.pow(Math.abs(Math.sin(th)), 5), 0.2), u = y / h; return [r * Math.cos(th) + bend * u * u, y, r * Math.sin(th)]; }, COL.label).geometry; }
+// (12-03, ChatGPT: 'long round rods with circular ends, like sticks') a SQUARE-cut stick (superellipse power 9) with FLAT cut
+// ends and only a 1.4 mm bevel round them (the ends used to shrink to a dome over 2.2 mm)
+function frycTpl(bend) { const sq = 0.0041, h = 0.04, prof = [[-h, 0], [-h, 0.8], [-h + 0.0005, 0.94], [-h + 0.0014, 1]];
+  for (let b = 1; b < 14; b++) prof.push([-h + 0.0014 + (2 * h - 0.0028) * b / 14, 1]);
+  prof.push([h - 0.0014, 1], [h - 0.0005, 0.94], [h, 0.8], [h, 0]);
+  return swRows(prof.length - 1, 24, (i, th) => { const [y, k] = prof[i], r = sq * k / Math.pow(Math.pow(Math.abs(Math.cos(th)), 9) + Math.pow(Math.abs(Math.sin(th)), 9), 1 / 9), u = y / h; return [r * Math.cos(th) + bend * u * u, y, r * Math.sin(th)]; }, COL.label).geometry; }
 function friesMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, key = P.amount === 'some' ? 'some' : 'full';
   if (!FRYC_GEO.carton) FRYC_GEO.carton = frycCarton().geometry;
@@ -8310,7 +8313,10 @@ function brushGeo() {   // one toothbrush along +x, lying on its back (y up), it
     for (let i = 0; i < p.count; i++) p.setXYZ(i, f(p.getX(i), e) * L / 2 + x, f(p.getY(i), 0.6) * H / 2 + y, f(p.getZ(i), 0.6) * D / 2); s.computeVertexNormals(); return s; };
   parts.push([bar(0.13, 0.01, 0.013, 0.065, 0.005), 'glass'], [bar(0.03, 0.006, 0.007, 0.142, 0.0045), 'glass'], [bar(0.032, 0.006, 0.012, 0.172, 0.004, 0.35), 'glass'],
     [bar(0.05, 0.0024, 0.009, 0.06, 0.0096), 'cap']);
-  const tuft = new THREE.BoxGeometry(0.026, 0.011, 0.0105); tuft.translate(0.172, 0.0125, 0); parts.push([tuft, 'foot']);
+  // (12-03, ChatGPT: 'one solid rectangular block instead of bristles') 3 rows of 8 round bristle TUFTS, a little taller at
+  // the tip end and in the middle row, the way a real head is trimmed
+  const tf = []; for (let i = 0; i < 8; i++) for (const z of [-0.0034, 0, 0.0034]) { const x = 0.1605 + 0.0033 * i, h = 0.0098 + 0.0012 * (i / 7) + (z === 0 ? 0.0008 : 0), c = new THREE.CylinderGeometry(0.00158, 0.0015, h, 10, 1); c.translate(x, 0.0068 + h / 2, z); tf.push(c); }
+  parts.push([tcMerge(tf), 'foot']);
   return parts;
 }
 function toothbrushMesh(P) {
@@ -8903,6 +8909,9 @@ function fpressMesh(P) {
   // the D handle on -x, from the top band down to the bottom band
   const hc = new THREE.CatmullRomCurve3([at(-51, 167, 0), at(-80, 163, 0), at(-94, 132, 0), at(-92, 72, 0), at(-80, 36, 0), at(-51, 14, 0)]);
   add(tagMesh(new THREE.TubeGeometry(hc, 60, 8 * sr * mm, 14, false), 'foot'));
+  // (12-03, ChatGPT: 'no pouring lip') the SPOUT on +x, opposite the handle: a pinched trough from inside the rim out 9 mm
+  // past the lid's edge, tipping up at its mouth, its middle lower than its sides
+  add(chSheet((u, v) => { const r = 46 + 18 * u, th = (v - 0.5) * 0.5 * (1 - 0.45 * u), w = 2 * v - 1; return at(r * Math.cos(th), 197.5 + 2.5 * u * u + 3.2 * (w * w - 1) * (0.35 + 0.65 * u), r * Math.sin(th)); }, 16, 10, 0.0016 * sx, 'glass'));
   // the lid sits on the rim, a low dome; the rod through it, the round knob on top
   add(tagMesh(new THREE.LatheGeometry([V2(0, 198.6), V2(47.5, 198.6), V2(53.5, 200), V2(54.5, 203), V2(53, 206), V2(40, 210), V2(20, 213.5), V2(9, 214.5), V2(0, 214.8)], 64), 'cap'));
   const rodH = P.plunger === 'up' ? 150 : 18, rod = new THREE.CylinderGeometry(3 * sr * mm, 3 * sr * mm, (rodH + 4) * sy * mm, 12, 4); rod.translate(0, (212 + (rodH + 4) / 2) * sy * mm, 0); add(tagMesh(rod, 'cap'));
@@ -9294,7 +9303,8 @@ function lcTube(top, foot, r, yCut, N = 20) {
 }
 const TAPE_ZONES = 'Zones colours: blue = the case, green = the rubber grip on its sides, yellow = the steel blade and its hook, red = the lock button and the belt clip.';
 const TAPE_DEF = { size: '5', out: 0 };
-const TAPE_PRESETS = [['Tape measure', {}], ['Tape measure, pulled out', { out: 150 }], ['Small tape measure', { size: '3' }]];
+const TAPE_PRESETS = [['Tape measure', { out: 30 }],   // (12-03, ChatGPT: 'the hook beside the case, no tape') 3 cm of blade out so the card reads as a tape
+  ['Tape measure, pulled out', { out: 150 }], ['Small tape measure', { size: '3' }]];
 const TAPE_TABS = [{ id: 'shape', name: 'Tape measure', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['5', '5 m (25 mm blade)'], ['3', '3 m (16 mm blade)']] }, srow('out', 'Pulled out (mm)', 0, 300, 5, { int: true })] }];
 const tapeWords = P => `A ${P.size === '3' ? '3' : '5'} m tape measure: a rounded case with rubber grips on its sides, a lock button and a belt clip, ${P.out > 10 ? `the steel blade pulled out about ${Math.round(P.out / 10)} cm, its hook at the end` : 'the steel blade in, its hook at the mouth'}.`;
 function tapeMesh(P) {
@@ -14058,7 +14068,7 @@ const XYL_PRESETS = [['Toy xylophone', {}], ['Xylophone, 12 bars', { n: 12 }], [
 const XYL_TABS = [{ id: 'shape', name: 'Xylophone', rows: [srow('n', 'Bars', 5, 15, 1, { int: true }), { k: 'mallets', l: 'Mallets', type: 'choice', opts: [['yes', 'In front'], ['no', 'None']] }] }];
 const xylophoneWords = P => `A wooden toy xylophone with ${Math.round(P.n)} graduated bars on a frame${P.mallets === 'yes' ? ', two ball-headed mallets lying in front' : ''}.`;
 function xylophoneMesh(P) {
-  const n = Math.round(P.n), pitch = 0.04, x0 = -(n - 1) / 2 * pitch, len = i => 0.13 - 0.05 * i / Math.max(1, n - 1), node = i => 0.276 * len(i), parts = { label: [], cap: [], liquid: [], glass: [], foot: [] };
+  const n = Math.round(P.n), pitch = 0.04, x0 = -(n - 1) / 2 * pitch, len = i => 0.15 - 0.075 * i / Math.max(1, n - 1), node = i => 0.276 * len(i)   /* (12-03, ChatGPT: 'the bars all one length') 15 down to 7.5 cm (13 to 8 did not show) */, parts = { label: [], cap: [], liquid: [], glass: [], foot: [] };
   const hr = 0.025, yf = hr + 0.002;   // the rails' top, the felt's top (the bars' underside)
   const along = (xa, za, xb, zb, w, h, y0, zone) => { const L = Math.hypot(xb - xa, zb - za); parts[zone].push(new THREE.BoxGeometry(L, h, w).rotateY(-Math.atan2(zb - za, xb - xa)).translate((xa + xb) / 2, y0 + h / 2, (za + zb) / 2)); };
   const xa = x0 - 0.03, xb = -x0 + 0.03, za = node(0) + (node(0) - node(n - 1)) * 0.03 / ((n - 1) * pitch || 1), zb = node(n - 1) - (node(0) - node(n - 1)) * 0.03 / ((n - 1) * pitch || 1);   // the rail lines run 3 cm past the end bars
@@ -21141,7 +21151,7 @@ const PLAYGROUND_ZONES = 'Zones colours: blue = steel frames, chains, hangers, p
 // sandcastle (a keep with battlements, four corner towers with cone roofs, walls, shells, a flag) with a bucket and spade.
 // A lifeguard chair (1.6 m platform on four splayed legs, X braces, a front ladder, a seat with back and arms, a shade
 // parasol, a red rescue tube, a flag).
-function bcMound(add, R, H, x = 0, z = 0) { add(lbAt(lbRev([[0.0002, 0]].concat(fsSpline([[R, 0], [R * 0.85, H * 0.12], [R * 0.6, H * 0.5], [R * 0.3, H * 0.92], [0.0002, H]], 16)), COL.liquid, (r, y, th) => [r, y + (y > 0.005 ? 0.006 * Math.sin(5 * th + r * 20) * Math.min(1, r / 0.05) : 0)], 48), x, 0, z)); }
+function bcMound(add, R, H, x = 0, z = 0) { add(lbAt(lbRev([[0.0002, 0]].concat(fsSpline([[R, 0], [R * 0.85, H * 0.12], [R * 0.6, H * 0.5], [R * 0.3, H * 0.92], [0.0002, H]], 16)), COL.liquid, (r, y, th) => [r * (1 + 0.035 * Math.sin(3 * th + 1) + 0.015 * Math.sin(7 * th + 2)), y + 0.006 * Math.sin(5 * th + r * 20) * Math.min(1, r / 0.05) * sstep(0, 0.03, y)], 120), x, 0, z)); }   // (12-03, ChatGPT: 'a serrated sawtooth edge') the ripple fades in from the edge (a 6 mm jump right above it shaded as teeth), a soft uneven outline
 function bcStrut(add, a, b, w, zone, d = w) { const v = b.clone().sub(a), L = v.length(); add(tagMesh(lbAlong(new THREE.BoxGeometry(w, L, d, 1, Math.max(1, Math.round(L / 0.05)), 1).translate(0, L / 2, 0), a, v), zone)); }
 // a flat-paneled canopy, apex at (0, yA, 0), panel colours alternating, a scalloped valance, ribs under it, stretchers to a runner on the pole
 function bcCanopy(add, R, yA, drop, P = 8) { const sec = 2 * Math.PI / P, N = 12, M = 10, th = 0.004, hm = Math.cos(sec / 2), rimY = yA - drop;
@@ -21200,7 +21210,7 @@ function surfboardMesh(P) {
 function sandcastleMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, flag = P.flag !== 'no', toys = P.toys !== 'no', S = COL.liquid;
   const sand = (r, y, th) => [r * (1 + 0.025 * Math.sin(7 * th + y * 40)), y];
-  add(lbRev([[0.0002, 0]].concat(fsSpline([[0.5, 0], [0.42, 0.03], [0.25, 0.048], [0.0002, 0.05]], 12)), S, sand, 56));
+  add(lbRev([[0.0002, 0]].concat(fsSpline([[0.5, 0], [0.42, 0.03], [0.25, 0.048], [0.0002, 0.05]], 12)), S, (r, y, th) => [r * (1 + 0.03 * Math.sin(3 * th + 0.5) + 0.02 * Math.sin(5 * th + 2) + 0.008 * Math.sin(11 * th + 1)), y], 180));   // (12-03, ChatGPT: 'a saw-blade edge') a soft uneven outline: the shared warp's height phase twisted the thin edge into teeth over 56 segments
   const merlons = (x, z, r, y, n, h = 0.03) => { for (let k = 0; k < n; k++) { const a = 2 * Math.PI * k / n; add(tagMesh(new THREE.BoxGeometry(r * 0.55, h, 0.035).rotateY(-a + Math.PI / 2).translate(x + (r - 0.015) * Math.cos(a), y + h / 2 - 0.002, z + (r - 0.015) * Math.sin(a)), 'liquid')); } };
   add(lbRev([[0.0002, 0.04], [0.16, 0.04], [0.13, 0.3], [0.0002, 0.3]], S, sand, 48)); merlons(0, 0, 0.13, 0.3, 8);
   add(lbRev([[0.0002, 0.29], [0.07, 0.29], [0.06, 0.4], [0.0002, 0.4]], S, sand, 32)); merlons(0, 0, 0.06, 0.4, 6, 0.025);
@@ -21677,7 +21687,7 @@ function palletJackMesh(P) {
     add(rwBox(0.16, 0.075, 1.15, x, 0.01 + lift, 0.575, 'glass'));
     add(rwBox(0.02, 0.05 + lift, 0.08, x, 0.035, 1.02, 'glass')); gyBar(add, x - 0.07, x + 0.07, 0.04, 1.02, 0.008, 'glass', 10);
     for (const dx of [-0.045, 0.045]) add(lbAt(wrWheel(0.04, 0.035), x + dx, 0.04, 1.02));
-    add(lbAt(wrWheel(0.022, 0.06), x, 0.03 + lift, 1.16)); }
+    add(lbAt(wrWheel(0.022, 0.06), x, 0.022 + lift, 1.11)); }   // (12-03, ChatGPT: 'rollers protrude from the fork ends') the entry roller UNDER the tip, on the floor (it stood out of the end face)
   for (const s of [-1, 1]) add(rwBox(0.03, 0.19, 0.22, s * 0.255, 0.01 + lift, -0.1, 'glass'));
   add(rwBox(0.54, 0.02, 0.22, 0, 0.18 + lift, -0.1, 'glass'));
   for (const s of [-1, 1]) { add(lbAt(wrWheel(0.09, 0.05), s * 0.055, 0.09, -0.12)); add(rwBox(0.012, 0.105 + lift, 0.06, s * 0.1, 0.085, -0.12, 'glass')); }
@@ -22288,7 +22298,9 @@ function smokerMesh(P) {
   add(lbRev([[0.0002, 0], [0.047, 0], [0.05, 0.004], [0.05, H], [0.0002, H]], COL.glass));
   add(tagMesh(new THREE.TorusGeometry(0.0505, 0.003, 6, 48).rotateX(Math.PI / 2).translate(0, 0.012, 0), 'glass'));
   add(lbAt(lbRev([[0.0002, 0], [0.053, 0], [0.053, 0.016], [0.046, 0.03], [0.022, 0.052], [0.0002, 0.056]], COL.glass), 0, H - 0.008, 0));
-  add(gaTube([fmV(0, H + 0.03, 0.006), fmV(0, H + 0.05, 0.022), fmV(0, H + 0.066, 0.045)], () => 0.011, 14, COL.glass, 16));
+  { const A = fmV(0, H + 0.022, 0.002), B = fmV(0, H + 0.066, 0.045), d = B.clone().sub(A), L = d.length();   // (12-03, ChatGPT: 'the outlet ends in a solid flat cap') a HOLLOW nozzle: wall 1.6 mm, an open mouth
+    const nz = lbRev([[0.0112, 0], [0.0092, L], [0.0076, L + 0.0004], [0.0076, L - 0.001], [0.0094, 0.004], [0.0094, 0]], COL.glass, null, 40);
+    nz.geometry.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(fmV(0, 1, 0), d.normalize())).translate(A.x, A.y, A.z); add(nz); }
   add(fsCyl(0.005, 0.03, 'x', 0, H - 0.004, -0.053, 'glass', 10));
   if (P.guard !== 'no') { const Rg = 0.063;
     for (const yy of [0.03, H - 0.03]) { add(tagMesh(new THREE.TorusGeometry(Rg, 0.0025, 6, 60, 1.5 * Math.PI).rotateX(Math.PI / 2).rotateY(Math.PI / 4).translate(0, yy, 0), 'glass'));
@@ -27174,13 +27186,13 @@ function pineGeos() {   // [scales, ends, core + stalk] geometries, axis along +
     // (12-03, both reviewers: 'thick faceted discs on pegs, like buttons') a woody WEDGE: widening steadily to its broad
     // rhombic tip at 80 % (a narrow stem under a round end read as a button), thicker toward the tip, a finer outline
     const w = x => x <= 0.8 * L ? 0.0024 + 0.0064 * x / (0.8 * L) : 0.0088 * (1 - 0.62 * Math.pow((x - 0.8 * L) / (0.2 * L), 1.3)), s = new THREE.Shape(), M = 18;
-    const V2 = (x, y) => new THREE.Vector2(x, y); s.moveTo(0, -0.0024); s.splineThru([V2(0.4 * L, -0.0056), V2(0.8 * L, -0.0088), V2(0.95 * L, -0.0058), V2(L, 0), V2(0.95 * L, 0.0058), V2(0.8 * L, 0.0088), V2(0.4 * L, 0.0056), V2(0, 0.0024)]); s.closePath();   // a smooth outline (straight pieces left corners on the tip)
-    const plate = new THREE.ExtrudeGeometry(s, { depth: 0.0016, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0008, bevelSegments: 2, curveSegments: 4 });   // a ROUNDED edge (1 bevel step = 45 degree chamfer bands the crease pass kept: coins)
+    s.moveTo(0, -0.0024); s.lineTo(0.86 * L, -0.0094); s.quadraticCurveTo(L, -0.0096, L, -0.0035); s.lineTo(L, 0.0035); s.quadraticCurveTo(L, 0.0096, 0.86 * L, 0.0094); s.lineTo(0, 0.0024); s.closePath();   // (12-03 2nd pass: an oval outline read as a COIN) a wedge: straight sides fanning out to a nearly straight cut end, rounded corners
+    const plate = new THREE.ExtrudeGeometry(s, { depth: 0.0016, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0008, bevelSegments: 2, curveSegments: 6 });   // a ROUNDED edge (1 bevel step = 45 degree chamfer bands the crease pass kept: coins)
     plate.rotateX(Math.PI / 2);   // shape (x, y) -> (x, z): the width runs across; the depth (thickness) runs along -y
     { const pp = plate.attributes.position; for (let k = 0; k < pp.count; k++) pp.setY(k, pp.getY(k) * (0.5 + 0.65 * Math.max(0, pp.getX(k)) / L)); plate.computeVertexNormals(); }   // thin at the base, thick at the tip
     const m = new THREE.Matrix4().makeBasis(d, nY, tg).setPosition(0.005 * Math.cos(ph), y, 0.005 * Math.sin(ph));
     pl.push(plate.applyMatrix4(m));
-    ends.push(new THREE.SphereGeometry(1, 16, 10).scale(0.0026, 0.0027, 0.0068).translate(L * 0.88, -0.0016, 0).applyMatrix4(m));   // the shield = a thick woody ridge ACROSS the tip end (a boss mid-face read as a coin)   // the shield (apophysis) across the broad tip
+    ends.push(new THREE.SphereGeometry(1, 16, 10).scale(0.0034, 0.0036, 0.0092).translate(L * 0.9, 0.0012, 0).applyMatrix4(m));   // (2nd pass) the thick woody LIP across the cut end, on its outer side (centred in the plate it showed as a ring mid-face = a coin)   // the shield = a thick woody ridge ACROSS the tip end (a boss mid-face read as a coin)   // the shield (apophysis) across the broad tip
   }
   // the stalk's end at y 0.004, above the lowest scales (2 mm): from y 0.001 the standing cone rested on it (review r32)
   const core = lbRev([[0.0002, 0.004], [0.0025, 0.004], [0.0025, 0.0055], [0.006, 0.0075], [0.0072, 0.022], [0.0068, 0.048], [0.0045, 0.072], [0.0025, 0.08], [0.0002, 0.084]], COL.label, null, 20);
@@ -30622,6 +30634,8 @@ function toucanGeo() {
     body = sdMin(body, sdRConeF(x, y, z, [-0.018, 0.042, 0], [-0.031, 0.01, 0], 0.0085, 0.006), 0.005);   // the tail hanging down
     const wing = sdEllF(x, y, z, -0.008, 0.06, 0.014, 0.02, 0.022, 0.0068);
     let bill = 1; for (let i = 1; i < BILL.length; i++) bill = sdMin(bill, sdRConeF(x, y, z * BZ, BILL[i - 1], BILL[i], BILL[i - 1][3], BILL[i][3]) / BZ, 0.004);   // the big bill, narrow across
+    { const a = x < 0.042, ay = a ? 0.099 - 0.002 * (x - 0.014) / 0.028 : 0.097 - 0.0105 * (x - 0.042) / 0.028, rr = a ? 0.0122 - 0.0026 * (x - 0.014) / 0.028 : 0.0096 - 0.006 * (x - 0.042) / 0.028;
+      const ys = ay - 0.35 * Math.max(0, rr); if (x > 0.017) bill = Math.min(sdMax(bill, ys - y, 0.0006), sdMax(bill + 0.002, y - ys, 0.0006)); }   // (12-03, ChatGPT: 'one solid wedge, no mouth') the MOUTH LINE: the upper mandible overhangs a lower one 2 mm smaller (a 1 mm slot is under the 1.6 mm grid and broke into holes)
     let feet = sdRConeF(x, y, z, [0, 0.036, 0.007], [0.002, 0.027, 0.007], 0.0028, 0.0026);   // a short leg
     for (const t of [[0.009, 0.0205], [-0.007, 0.0215]]) feet = sdMin(feet, sdRConeF(x, y, z, [0.002, 0.027, 0.007], [t[0], t[1], 0.007], 0.0024, 0.0021), 0.002);   // toes over the branch
     // the branch: sawn ends (a capsule read as a plastic tube) and bark ridges along it
@@ -30939,7 +30953,7 @@ function dflyGeo(kind) {
 function dflyMesh(P) {
   const G = dflyGeo(P.kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
-  g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
+  g.rotation.y = 0.45; return centreGroup(new THREE.Group().add(g));   // (12-03, ChatGPT: 'no long abdomen') turned side-on: at -0.5 the abdomen pointed away from the card camera, hidden behind the head
 }
 // GORILLA (a figurine 15 cm long, 12 cm tall, knuckle-walking on all fours, facing +x; a SILVERBACK with a tall crest
 // and a silver saddle, or a FEMALE): one field: a massive shoulder hump over a barrel torso, lower hips, a head with a
@@ -31437,7 +31451,7 @@ function xbowMesh(P) {
   add(tagMesh(new THREE.CylinderGeometry(0.012, 0.012, 0.034, 20, 2).rotateX(Math.PI / 2).translate(0.0, yT - 0.002, 0), 'cap'));
   add(tagMesh(roundBoxGeo(0.045, 0.07, 0.06, 0.008).translate(0.318, yT - 0.05, 0), 'foot'));
   add(gaTube([mdvV(0.355, -0.004, -0.03), mdvV(0.43, -0.004, -0.05), mdvV(0.475, -0.004, 0), mdvV(0.43, -0.004, 0.05), mdvV(0.355, -0.004, 0.03)], () => 0.006, 10, COL.cap, 40));
-  add(chBar(mdvV(-0.01, -0.03, 0), mdvV(-0.29, -0.052, 0), 0.0055, 0.005, 10, 'cap', false));
+  add(chBar(mdvV(-0.01, -0.03, 0), mdvV(-0.25, -0.088, 0), 0.0055, 0.005, 10, 'cap', false));   // (12-03, ChatGPT: 'no trigger') the long trigger LEVER hangs 3 cm under the stock (it ran inside it)
   add(tagMesh(new THREE.CylinderGeometry(0.006, 0.006, 0.05, 12).rotateX(Math.PI / 2).translate(-0.01, -0.026, 0), 'cap'));
   if (P.bolt === 'yes') { const yb = yT + 0.0065;
     add(chBar(mdvV(0.004, yb, 0), mdvV(0.33, yb, 0), 0.0058, 0.0058, 12, 'glass', false));
@@ -33461,7 +33475,7 @@ const PROPS = {
   punchingbag: mkShape('punching bag', PBG_DEF, PBG_PRESETS, PBG_TABS, punchingBagMesh, meshExtent(punchingBagMesh), punchingBagWords, () => false, PBG_ZONES),
   monkeybars: Object.assign(mkShape('monkey bars', MBR_DEF, MBR_PRESETS, MBR_TABS, monkeyBarsMesh, meshExtent(monkeyBarsMesh), monkeyBarsWords, () => false, MBR_ZONES), { view: [30, 35] }),
   gemtray: Object.assign(mkShape('gem tray', GTR_DEF, GTR_PRESETS, GTR_TABS, gemTrayMesh, meshExtent(gemTrayMesh), gemTrayWords, () => false, GTR_ZONES), { view: [-20, 55] }),   // a tray is seen from above: the stones are 5-14 mm
-  shapesorter: mkShape('shape sorter', SSO_DEF, SSO_PRESETS, SSO_TABS, shapeSorterMesh, meshExtent(shapeSorterMesh), shapeSorterWords, () => false, SSO_ZONES),
+  shapesorter: Object.assign(mkShape('shape sorter', SSO_DEF, SSO_PRESETS, SSO_TABS, shapeSorterMesh, meshExtent(shapeSorterMesh), shapeSorterWords, () => false, SSO_ZONES), { view: [34, 35] }),   // (12-03) seen from higher so what is on top reads
   draftingtable: mkShape('drafting table', DFT_DEF, DFT_PRESETS, DFT_TABS, draftingTableMesh, meshExtent(draftingTableMesh), draftingTableWords, () => false, DFT_ZONES),
   chessclock: mkShape('chess clock', CHC_DEF, CHC_PRESETS, CHC_TABS, chessClockMesh, meshExtent(chessClockMesh), chessClockWords, () => false, CHC_ZONES),
   reelmower: mkShape('reel mower', RLM_DEF, RLM_PRESETS, RLM_TABS, reelMowerMesh, meshExtent(reelMowerMesh), reelMowerWords, () => false, RLM_ZONES),
@@ -33613,7 +33627,7 @@ const PROPS = {
   bunsen: mkShape('bunsen burner', BUN_DEF, BUN_PRESETS, BUN_TABS, bunsenMesh, meshExtent(bunsenMesh), bunsenWords, () => false, LAB_ZONES),
   armillary: mkShape('armillary sphere', ARM_DEF, ARM_PRESETS, ARM_TABS, armillaryMesh, meshExtent(armillaryMesh), armillaryWords, () => false, LAB_ZONES),
   chess: mkShape('chess set', CHS_DEF, CHS_PRESETS, CHS_TABS, chessMesh, meshExtent(chessMesh), chessWords, () => false, GAMES_ZONES),
-  pooltable: mkShape('pool table', PTB_DEF, PTB_PRESETS, PTB_TABS, poolTableMesh, meshExtent(poolTableMesh), poolTableWords, () => false, GAMES_ZONES),
+  pooltable: Object.assign(mkShape('pool table', PTB_DEF, PTB_PRESETS, PTB_TABS, poolTableMesh, meshExtent(poolTableMesh), poolTableWords, () => false, GAMES_ZONES), { view: [34, 30] }),   // (12-03) seen from higher so what is on top reads
   dartboard: mkShape('dartboard', DRT_DEF, DRT_PRESETS, DRT_TABS, dartboardMesh, meshExtent(dartboardMesh), dartboardWords, () => false, GAMES_ZONES),
   cards: Object.assign(mkShape('playing cards', CRD_DEF, CRD_PRESETS, CRD_TABS, cardsMesh, meshExtent(cardsMesh), cardsWords, () => false, GAMES_ZONES), { view: [20, 55] }),
   dice: mkShape('dice', DIC_DEF, DIC_PRESETS, DIC_TABS, diceMesh, meshExtent(diceMesh), diceWords, () => false, GAMES_ZONES),
@@ -33738,7 +33752,7 @@ const PROPS = {
   safe: mkShape('safe', SAF_DEF, SAF_PRESETS, SAF_TABS, safeMesh, meshExtent(safeMesh), safeWords, () => false, HOTEL_ZONES),
   rollcab: mkShape('tool chest', RCB_DEF, RCB_PRESETS, RCB_TABS, rollCabMesh, meshExtent(rollCabMesh), rollCabWords, () => false, GARAGE_ZONES),
   trolleyjack: mkShape('trolley jack', TJK_DEF, TJK_PRESETS, TJK_TABS, trolleyJackMesh, meshExtent(trolleyJackMesh), trolleyJackWords, () => false, GARAGE_ZONES),
-  tyrestack: mkShape('tyres', TYS_DEF, TYS_PRESETS, TYS_TABS, tyreStackMesh, meshExtent(tyreStackMesh), tyreStackWords, () => false, TIR_ZONES),
+  tyrestack: Object.assign(mkShape('tyres', TYS_DEF, TYS_PRESETS, TYS_TABS, tyreStackMesh, meshExtent(tyreStackMesh), tyreStackWords, () => false, TIR_ZONES), { view: [34, 32] }),   // (12-03) seen from higher so what is on top reads
   creeper: mkShape('creeper', CRP_DEF, CRP_PRESETS, CRP_TABS, creeperMesh, meshExtent(creeperMesh), creeperWords, () => false, GARAGE_ZONES),
   jerrycan: mkShape('jerrycan', JRC_DEF, JRC_PRESETS, JRC_TABS, jerrycanMesh, meshExtent(jerrycanMesh), jerrycanWords, () => false, GARAGE_ZONES),
   cardcatalog: mkShape('card catalog', CCT_DEF, CCT_PRESETS, CCT_TABS, cardCatalogMesh, meshExtent(cardCatalogMesh), cardCatalogWords, () => false, LIBRARY_ZONES),
@@ -33760,7 +33774,7 @@ const PROPS = {
   tacklebox: mkShape('tackle box', TBX_DEF, TBX_PRESETS, TBX_TABS, tackleBoxMesh, meshExtent(tackleBoxMesh), tackleBoxWords, () => false, FISHING_ZONES),
   keepnet: mkShape('keepnet', KNT_DEF, KNT_PRESETS, KNT_TABS, keepnetMesh, meshExtent(keepnetMesh), keepnetWords, () => false, FISHING_ZONES),
   cooler: mkShape('cool box', CBX_DEF, CBX_PRESETS, CBX_TABS, coolBoxMesh, meshExtent(coolBoxMesh), coolBoxWords, () => false, FISHING_ZONES),
-  fishingstool: mkShape('fishing stool', FST_DEF, FST_PRESETS, FST_TABS, fishingStoolMesh, meshExtent(fishingStoolMesh), fishingStoolWords, () => false, FISHING_ZONES),
+  fishingstool: Object.assign(mkShape('fishing stool', FST_DEF, FST_PRESETS, FST_TABS, fishingStoolMesh, meshExtent(fishingStoolMesh), fishingStoolWords, () => false, FISHING_ZONES), { view: [34, 28] }),   // (12-03) seen from higher so what is on top reads
   sewingmachine: mkShape('sewing machine', SWM_DEF, SWM_PRESETS, SWM_TABS, sewingMachineMesh, meshExtent(sewingMachineMesh), sewingMachineWords, () => false, TAILOR_ZONES),
   dressform: mkShape('dress form', DFM_DEF, DFM_PRESETS, DFM_TABS, dressFormMesh, meshExtent(dressFormMesh), dressFormWords, () => false, TAILOR_ZONES),
   threadrack: mkShape('thread rack', THR_DEF, THR_PRESETS, THR_TABS, threadRackMesh, meshExtent(threadRackMesh), threadRackWords, () => false, TAILOR_ZONES),
