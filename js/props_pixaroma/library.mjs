@@ -29734,6 +29734,53 @@ function lfOnSkin(f, c, dir, back = 0.6) {
   let a = 0, b = 60; for (let i = 0; i < 32; i++) { const m = (a + b) / 2; if (f(c[0] + dir[0] * m, c[1] + dir[1] * m, c[2] + dir[2] * m) < 0) a = m; else b = m; }
   const t = a - back; return [c[0] + dir[0] * t, c[1] + dir[1] * t, c[2] + dir[2] * t];
 }
+// (12-04) THIN PARTS AS THEIR OWN MESHES: an ear 7 mm wide or a tail lying 2 mm off the buttock is finer than the
+// figure's grid (1.8 mm) and its blur: in the field the ears came out as bumps and the tail grew a web to the leg.
+// A TUBE along a centreline in the x-y plane (mm): an elliptic section, half-width w[i] across the line (in the plane)
+// and half-depth d[i] along z; Catmull-Rom between the points, the start closed flat (it sits inside the body), the end
+// a round tip. Returns a geometry in mm.
+function lfSweep(pts, w, d, z0 = 0, N = 8, M = 22) {
+  const C = [], W = [], Dd = [], n = pts.length, cr = (a, b, c, e, t) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - e) * t * t + (-a + 3 * b - 3 * c + e) * t * t * t);
+  for (let i = 0; i < n - 1; i++) for (let k = 0; k < N; k++) { const t = k / N, i0 = Math.max(0, i - 1), i3 = Math.min(n - 1, i + 2);
+    C.push([cr(pts[i0][0], pts[i][0], pts[i + 1][0], pts[i3][0], t), cr(pts[i0][1], pts[i][1], pts[i + 1][1], pts[i3][1], t)]); W.push(w[i] + (w[i + 1] - w[i]) * t); Dd.push(d[i] + (d[i + 1] - d[i]) * t); }
+  C.push(pts[n - 1]); W.push(w[n - 1]); Dd.push(d[n - 1]);
+  const tan = k => { const a = C[Math.max(0, k - 1)], b = C[Math.min(C.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+  // the round tip: rings past the last point along its tangent, the section shrinking as a quarter circle
+  const te = tan(C.length - 1), wl = W[W.length - 1], dl = Dd[Dd.length - 1], cl = C[C.length - 1];
+  for (let k = 1; k <= 4; k++) { const u = k / 5, s = Math.sqrt(1 - u * u); C.push([cl[0] + te[0] * wl * u, cl[1] + te[1] * wl * u]); W.push(wl * s); Dd.push(dl * s); }
+  const pos = [], idx = [], R = C.length;
+  for (let k = 0; k < R; k++) { const T = tan(k), nx = -T[1], ny = T[0];
+    for (let j = 0; j < M; j++) { const f = j / M * Math.PI * 2, c = Math.cos(f), sn = Math.sin(f); pos.push(C[k][0] + W[k] * c * nx, C[k][1] + W[k] * c * ny, z0 + Dd[k] * sn); } }
+  const a0 = pos.length / 3; pos.push(C[0][0], C[0][1], z0); const a1 = pos.length / 3; pos.push(cl[0] + te[0] * wl, cl[1] + te[1] * wl, z0);
+  for (let k = 0; k < R - 1; k++) for (let j = 0; j < M; j++) { const A = k * M + j, B = k * M + (j + 1) % M, Cc = A + M, D = B + M; idx.push(A, B, Cc, B, D, Cc); }
+  for (let j = 0; j < M; j++) { idx.push(a0, (j + 1) % M, j); idx.push(a1, (R - 1) * M + j, (R - 1) * M + (j + 1) % M); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  return lfOutward(g);
+}
+// an EAR: a pointed leaf from base to tip (mm), its section an ellipse a (toward `front`) x b (across), widest a third of
+// the way up, the front face hollowed (cup 0..1); it starts 30 % of its length below the base (inside the head)
+function lfEar(base, tip, front, a, b, cup = 0.6) {
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), B0 = V(...base), u = V(...tip).sub(B0), Ln = u.length(); u.normalize();
+  const f = V(...front); f.addScaledVector(u, -f.dot(u)).normalize(); const w = u.clone().cross(f);
+  const NL = 16, NA = 18, pos = [], idx = [];
+  for (let i = 0; i <= NL; i++) { const t = -0.3 + 1.27 * i / NL, tt = Math.max(0, t), fac = (1 - tt) ** 0.85 * (1 + 1.2 * tt), S = Math.sin(Math.PI * Math.min(1, tt)) ** 0.7;
+    for (let j = 0; j < NA; j++) { const ph = j / NA * Math.PI * 2, c = Math.cos(ph), sn = Math.sin(ph), xf = a * fac * c * (c > 0 ? 1 - 1.8 * cup * S : 1), xw = b * fac * sn;
+      const P = B0.clone().addScaledVector(u, t * Ln).addScaledVector(f, xf).addScaledVector(w, xw); pos.push(P.x, P.y, P.z); } }
+  const bot = pos.length / 3, Pb = B0.clone().addScaledVector(u, -0.3 * Ln); pos.push(Pb.x, Pb.y, Pb.z);
+  const top = pos.length / 3, Pt = B0.clone().addScaledVector(u, Ln); pos.push(Pt.x, Pt.y, Pt.z);
+  for (let i = 0; i < NL; i++) for (let j = 0; j < NA; j++) { const A = i * NA + j, Bq = i * NA + (j + 1) % NA; idx.push(A, Bq, A + NA, Bq, Bq + NA, A + NA); }
+  for (let j = 0; j < NA; j++) { idx.push(bot, (j + 1) % NA, j); idx.push(top, NL * NA + j, NL * NA + (j + 1) % NA); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  return lfOutward(g);
+}
+// flip a closed mesh's winding when its signed volume says it points inward (so either ring order is safe)
+function lfOutward(g) {
+  const p = g.attributes.position, ix = g.index.array; let v = 0;
+  for (let i = 0; i < ix.length; i += 3) { const a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3, A = p.array, ax = A[a], ay = A[a + 1], az = A[a + 2], bx = A[b], by = A[b + 1], bz = A[b + 2], cx = A[c], cy = A[c + 1], cz = A[c + 2];
+    v += ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx); }
+  if (v < 0) for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; }
+  g.computeVertexNormals(); return g;
+}
 // HORSE (standing, facing +x; a 21 cm figurine, a PONY or a UNICORN): one field: barrel + chest + rump, an arched
 // neck, a long head (cheek + face + muzzle), small pointed ears (flat stadium triangles), a MANE crest along the neck
 // (a stadium cross-section round a polyline in the neck's plane, hair locks = |noise| stretched down) and a hanging
@@ -29761,19 +29808,26 @@ function horseGeo(kind) {
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z), R = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]];   // a rectangle a..c x b..d
   // part clips in the views' mm (read off horse_side_grid.png / horse_front_grid.png): the body above the legs, without
   // the tail and the ears; the legs below the belly, the tail hidden between them in the front view cut out (|z| < 9)
+  const NECK = [[148, 25.6], [155, 23], [160, 20.3], [165, 17.3], [170, 14.5], [175, 12.4], [180, 11], [186, 10], [193, 9.4], [196, 9.8]];
+  const T0 = EQUINE_VIEWS.top[0], half = T0.findIndex((q, i) => i > 0 && q[1] < 0), keep = q => q[0] <= 147 || q[0] >= 197;
+  const up = T0.slice(1, half).filter(keep).concat(NECK).sort((a, b) => a[0] - b[0]), dn = T0.slice(half).filter(keep).concat(NECK.map(([x, z]) => [x, -z])).sort((a, b) => b[0] - a[0]);
+  const TOP = [[T0[0], ...up, ...dn]];
   const parts = [
     // the body ends at the belly (84 / 86 mm over the legs); the legs reach UP inside it as thighs / upper arms (to 102 /
     // 100 mm, where the body is as wide as they are). (A body lobe reaching down the leg sat in the middle, the leg further
     // out: a cuff at the join; a leg's flat top wider than the body's round bottom: a ring.)
-    { id: 'body', ax: 'x', S: [[[23, 84], [62, 86], [66, 50], [128, 50], [130, 86], [166, 88], [240, 88], [240, 200], [216, 200], [215, 187], [194, 188], [192, 200], [30, 200], [30, 142], [23, 134]]] },
-    { id: 'legs', ax: 'y', S: [[[24, -5], [66, -5], [68, 112], [22, 112], [21, 40]], [[126, -5], [168, -5], [168, 112], [128, 112]]], F: [R(9, -5, 40, 120), R(-40, -5, -9, 120)], k: 6, taper: [86, 112] },
-    { id: 'tail', ax: 'y', S: [[[-5, 15], [23, 15], [23, 134], [34, 146], [28, 152], [-5, 152]]], F: [R(-10.5, 10, 10.5, 160)], ownF: true, k: 4 },
-    { id: 'ears', ax: 'y', S: [R(194, 183, 217, 200)], F: [R(4, 180, 14, 200), R(-14, 180, -4, 200)], noT: true, k: 2 }];
+    // (12-04, the user: 'ears, tail and head are wrong'; measured against the sheet with refmatch + crop_pair.py) the
+    // body's and the hind legs' back edge = the buttock line read off the sheet (the trace's mask closing had filled the
+    // thin gap between the tail and the leg down to 52 mm: a web); the tail and the ears are their own meshes now
+    { id: 'body', ax: 'x', T: TOP, ownT: true, noF: true, S: [[[27, 84], [62, 86], [66, 50], [128, 50], [130, 86], [166, 88], [240, 88], [240, 200], [216, 200], [215, 187], [194, 188], [192, 200], [30, 200], [30, 142], [24, 134], [23.2, 124], [23.5, 112], [24.5, 100], [26, 90]]] },
+    { id: 'legs', ax: 'y', S: [[[18, -5], [66, -5], [68, 112], [23.5, 112], [24.5, 100], [26, 90], [27.2, 80], [26, 70], [23.2, 60], [21.8, 53], [18, 50]], [[126, -5], [168, -5], [168, 112], [128, 112]]], F: [R(9, -5, 40, 120), R(-40, -5, -9, 120)], k: 6, taper: [86, 112] },
+    // the jowl: the round cheek at the back of the head (a section ellipse had none: a tube), centred inside the head
+    { id: 'jowl', fn: (x, y, z) => sdMin(sdEllF(x, y, z, 199, 159.5, 4.5, 9.5, 9, 7), sdEllF(x, y, z, 199, 159.5, -4.5, 9.5, 9, 7), 6), k: 5, box: [186, 212, 147, 172, 20] }];
   const LF = lfFigure(EQUINE_VIEWS, parts, { h: 1.8, blur: 2 }), body = LF.geo, p = body.attributes.position, col = new Float32Array(p.count * 3);
   // the mane: a band along the neck's top line (its top edge above the outline), near the middle (|z| < 10 mm)
   const MANE = [[110, 138], [140, 151], [160, 167], [180, 177], [197, 183], [200, 197], [180, 197], [160, 190], [140, 176], [110, 153]], inPoly = (P, x, y) => { let c = false; for (let a = 0, b = P.length - 1; a < P.length; b = a++) if ((P[a][1] > y) !== (P[b][1] > y) && x < P[a][0] + (y - P[a][1]) / (P[b][1] - P[a][1]) * (P[b][0] - P[a][0])) c = !c; return c; };
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), X = x * 1000, Y = y * 1000, Z = z0 * 1000, who = LF.part(X, Y, Z);
-    let k = who === 'tail' || (inPoly(MANE, X, Y) && Math.abs(Z) < 10) ? COL.cap : who === 'legs' && Y < 8 ? COL.label : COL.glass;
+    let k = inPoly(MANE, X, Y) && Math.abs(Z) < 10 ? COL.cap : who === 'legs' && Y < 8 ? COL.label : COL.glass;
     if (donkey && k === COL.glass && (X > 213 || (who === 'body' && Y < 96 && X > 60 && X < 135))) k = COL.label;   // the pale muzzle and belly
     if (zebra && k === COL.glass) { const nz = 1.6 * trNoise3(x * 60, y * 60, z0 * 60, 23);
       // stripes across each part's own length: rings round the legs, bands across the face and neck, upright on the
@@ -29783,15 +29837,27 @@ function horseGeo(kind) {
     col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const sk = (c, d, back) => { const l = Math.hypot(...d); return lfOnSkin(LF.f, c, d.map(v => v / l), back); };
-  const eyeC = [-1, 1].map(s => sk([204, 171, 0], [0.25, 0.1, s], 1.1));
+  // the eyes: almond lenses lying ON the skin under the brow (spheres 5.6 mm across stood out like beads), their flat
+  // axis along the skin's normal there
+  const eyeN = [-1, 1].map(s => { const l = Math.hypot(0.25, 0.1, 1); return [0.25 / l, 0.1 / l, s / l]; }), eyeC = eyeN.map(n => sk([204, 171, 0], n, 0.55));
   const hornC = sk([201, 176, 0], [0.5, 0.86, 0], 3.2);
   // shorter legs (pony 17 mm, donkey 10 mm): squashed smoothly below the belly (85 mm), everything above moves down
   const D = pony ? 17 : donkey ? 10 : 0, sq = Y => Y - D * Math.min(1, Math.max(0, Y / 85)) ** 2 * (3 - 2 * Math.min(1, Math.max(0, Y / 85)));
-  const ear = (X, Y) => donkey && X > 192 && Y > 182 ? Y + (Y - 183) * 1.2 * Math.min(1, (Y - 182) / 4) : Y;   // the donkey's long ears
-  if (D || donkey) { for (let i = 0; i < p.count; i++) { const X = p.getX(i) * 1000; p.setY(i, sq(ear(X, p.getY(i) * 1000)) / 1000); } body.computeVertexNormals(); }
-  const SC = 215 / 230; body.scale(SC, SC, SC);   // traced at 230 mm; the figurine stays 215 mm long, as before
-  const eyes = tcMerge(eyeC.map(c => new THREE.SphereGeometry(0.0028, 12, 9).translate(c[0] * SC / 1000, sq(c[1]) * SC / 1000, c[2] * SC / 1000)));
-  return (EQUINE_GEO[key] = { body, eyes, hornAt: V3(hornC[0] * SC / 1000, sq(hornC[1]) * SC / 1000, 0), hornDir: V3(0.5, 0.86, 0).normalize() });
+  // the ears (read off the sheet: from the poll at 203.5 / 185.5 mm, 6 mm out, to tips at 206 / 197.5, 9.5 mm out;
+  // 6.4 mm across, 5 mm deep, the hollow facing forward and a little out); the donkey's 2.1 x as long and broader
+  const eL = donkey ? 2.1 : 1, eW = donkey ? 1.3 : 1;
+  const ears = tcMerge([-1, 1].map(s => lfEar([203.5, 185.5, 6 * s], [203.5 + 2.5 * eL, 185.5 + 12 * eL, (6 + 3.5 * eL) * s], [1, 0, 0.35 * s], 2.5 * eW, 3.2 * eW, 0.6)));
+  // the tail (the sheet's centreline + widths every ~14 mm): from inside the croup over the dock, hanging free behind
+  // the buttock (a 2 mm gap) to a round tip 29 mm off the floor; 23 mm wide from the side, 15 from behind
+  const TUFT = [1, 0.9, 0.7, 0.5, 0.4, 0.38, 0.38, 0.5, 0.75, 0.95, 1, 1];   // the donkey's: a thin rope ending in a tuft
+  const tail = lfSweep([[42, 134], [31, 138.5], [24, 135.5], [18.5, 128], [13.5, 116], [11.9, 102], [11, 88], [10.5, 73], [10.25, 58], [9.6, 44], [9.1, 35], [8.8, 29.5]],
+    ...[[4.5, 5.5, 6, 6.8, 9.6, 11.7, 11.2, 10.6, 9.6, 7.4, 4.6, 2], [4.5, 5.5, 5.5, 6, 6.8, 7.3, 7.5, 7.5, 7.2, 6, 4, 1.8]].map(a => donkey ? a.map((v, i) => v * TUFT[i]) : a));
+  const squash = g => { const q = g.attributes.position; for (let i = 0; i < q.count; i++) q.setY(i, sq(q.getY(i) * (g === body ? 1000 : 1)) / (g === body ? 1000 : 1)); g.computeVertexNormals(); };
+  if (D) [body, ears, tail].forEach(squash);
+  const SC = 215 / 230; body.scale(SC, SC, SC); ears.scale(SC / 1000, SC / 1000, SC / 1000); tail.scale(SC / 1000, SC / 1000, SC / 1000);   // traced at 230 mm; the figurine stays 215 mm long, as before
+  const eyes = tcMerge(eyeC.map((c, i) => new THREE.SphereGeometry(1, 16, 10).scale(2.7, 1.8, 1.15).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), V3(...eyeN[i])))
+    .translate(c[0], sq(c[1]), c[2]).scale(SC / 1000, SC / 1000, SC / 1000)));
+  return (EQUINE_GEO[key] = { body, eyes, ears, tail, hornAt: V3(hornC[0] * SC / 1000, sq(hornC[1]) * SC / 1000, 0), hornDir: V3(0.5, 0.86, 0).normalize() });
 }
 // the unicorn's horn: a lathe 30 mm long, r 3.8 mm at the base to a point, with a two-start spiral ridge
 function unicornHorn(base, dir) {
@@ -29807,7 +29873,7 @@ function unicornHorn(base, dir) {
 }
 function horseMesh(P) {
   const kind = ['pony', 'unicorn', 'zebra', 'donkey'].includes(P.kind) ? P.kind : 'horse', G = horseGeo(kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.ears.clone(), 'glass'), tagMesh(G.tail.clone(), 'cap'));
   if (kind === 'unicorn') g.add(tagMesh(unicornHorn(G.hornAt, G.hornDir).clone(), 'label'));
   g.rotation.y = 0.2; if (kind === 'pony' || kind === 'donkey') g.scale.setScalar(kind === 'pony' ? 0.8 : 0.85);   // (12-03) a three-quarter SIDE view: facing the camera (-0.5) the mane and the back hid behind the head
   return centreGroup(new THREE.Group().add(g));
