@@ -8715,6 +8715,12 @@ function shoeBuild(P) {
   const P3 = (u, d) => { const s = sec(u), q = at(s, s.tot - Math.abs(d)); return V(X(u), q[1], Math.sign(d || 1) * q[0]); };
   const surf = (u, d, lift = 0) => { const p = P3(u, d), n = P3(u + 1e-3, d).sub(p).cross(P3(u, d + 1e-3 * Math.sign(d || 1)).sub(p)).normalize();
     if (n.y + n.z * Math.sign(p.z) < 0) n.negate(); return { p: p.clone().addScaledVector(n, lift), n }; };
+  // (12-03) a point after the shoe's warps (the traverse near the end: toe spring / heel seat lift, back warp, vase warp)
+  // and surfW = surf on that FINAL surface, its normal from the warped tangents: for parts built AFTER the warps (`late`)
+  const warpPt = v => { const y = v.y + lift(0.5 - v.x / L), x = BW ? v.x + bwAt(v.x, y) : v.x; return V(x, y, GZ ? v.z * gzAt(x, y) : v.z); };
+  const surfW = (u, d, lf = 0) => { const s = surf(u, d), p = warpPt(s.p), e = 5e-4, a = warpPt(surf(u + e, d).p).sub(warpPt(surf(u - e, d).p)), b = warpPt(surf(u, d + e).p).sub(warpPt(surf(u, d - e).p)), n = a.cross(b).normalize();
+    if (n.dot(warpPt(s.p.clone().addScaledVector(s.n, 1e-3)).sub(p)) < 0) n.negate(); return { p: p.clone().addScaledVector(n, lf), n }; };
+  const late = [];
   // a point on the side WALL at floor height y (the wall is the first nw samples of the section)
   const wallAt = (u, y, sd) => { const { pts } = sec(u); let i = 1; while (i < pts.length - 1 && pts[i][1] < y) i++; const t = (y - pts[i - 1][1]) / ((pts[i][1] - pts[i - 1][1]) || 1e-9); return V(X(u), y, sd * (pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t)); };
   const rimAt = (u, sd) => { const s = sec(u), q = at(s, s.cut); return V(X(u), q[1], sd * q[0]); };
@@ -8815,10 +8821,77 @@ function shoeBuild(P) {
     // eyelets every equal length along the top centre line
     const cl_ = []; for (let i = 0; i <= 60; i++) { const u = ua + (ub - ua) * i / 60; cl_.push([u, P3(u, 0)]); } const ln = [0]; for (let i = 1; i <= 60; i++) ln.push(ln[i - 1] + cl_[i][1].distanceTo(cl_[i - 1][1]));
     const uAt = n => { const want = ln[60] * n / (NE - 1); let i = 1; while (i < 60 && ln[i] < want) i++; const t = (want - ln[i - 1]) / ((ln[i] - ln[i - 1]) || 1e-9); return cl_[i - 1][0] + (cl_[i][0] - cl_[i - 1][0]) * t; };
-    for (let n = 0; n < NE; n++) for (const sd of [-1, 1]) { const { p, n: nn } = surf(uAt(n), sd * de, 0.0014 * k), ey = new THREE.TorusGeometry(0.0038 * k, 0.0014 * k, 8, 20); ey.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Vv(0, 0, 1), nn)).translate(p.x, p.y, p.z); add(tagMesh(ey, 'cap')); }
-    const lace = (u0_, s0, u1_, s1, hi) => { const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(surf(u0_ + (u1_ - u0_) * t, (s0 + (s1 - s0) * t) * de, (0.0022 + hi * Math.sin(Math.PI * t)) * k).p); } add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.0026 * k, 8, false), 'cap')); };
-    lace(uAt(0), -1, uAt(0), 1, 0.0025);
-    for (let n = 0; n < NE - 1; n++) { lace(uAt(n), 1, uAt(n + 1), -1, 0.0026); lace(uAt(n), -1, uAt(n + 1), 1, 0.0042); } }
+    // (12-03, the user's phone close-up: 'I see the lace ENDS, and one lace passes THROUGH another; one should go over the
+    // other') every lace starts and ends HIDDEN, the usual criss-cross: it comes UP out of an eyelet hugging the ring's inner
+    // edge, crosses the tongue and slips UNDER the far eyestay's inner edge (to come up through the next eyelet); the bottom
+    // bar and the top pair dive INTO their eyelets. At each crossing the lace from the -z side lies ON the other (2 r + 0.3 mm
+    // higher, a 9 mm hump), the lower one rests on the tongue. The lace (r 2.1 mm) fits the eyelet's hole (2.5 mm).
+    // Measured by D:\Claude Tests\_props_node\lace_check.mjs (ends shown, laces through laces, laces through rings).
+    // Eyelets and laces are built AFTER the warps, on the FINAL surface (surfW): warped afterwards, the heel seat's shear
+    // squeezed each crossing's gap (the lace-up boot's laces cut 1.4 mm into each other) and bent rings and laces oval.
+    const rl = 0.0021 * k, eR = 0.0038 * k, eT = 0.0013 * k, eH = 0.0014 * k, mm = 0.001 * k;
+    for (let n = 0; n < NE; n++) for (const sd of [-1, 1]) late.push(() => { const { p, n: nn } = surfW(uAt(n), sd * de, eH), ey = new THREE.TorusGeometry(eR, eT, 8, 20); ey.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Vv(0, 0, 1), nn)).translate(p.x, p.y, p.z); add(tagMesh(ey, 'cap')).userData.eyelet = 1; });
+    const tR = d => (0.0003 + 0.0006 * Math.max(0, 1 - (d / (de + 0.008 * k)) ** 2)) * k + rl + 0.1 * mm;   // resting on the tongue (its top lift at d)
+    const Rw = eT + rl + 0.5 * mm;   // the lace's centre round the rim's tube: 0.5 mm clear
+    // Every visible lace goes DOWN INTO an eyelet over the eyestay (ChatGPT's reference: a lace into each hole), and the
+    // next one comes out from under the eyestay's inner edge right BENEATH it, so where it starts is covered (12-03: a lace
+    // slipping under the thin eyestay on its own showed as a cut end). The first pair comes UP out of the bottom eyelets:
+    // the straight piece across the bottom runs inside (the usual factory lacing; a bar on top sat right where the first
+    // laces came out and cut into them). Plan points [u, d]:
+    const lp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], pl = (a, b) => Math.hypot(P3(b[0], 0).distanceTo(P3(a[0], 0)), b[1] - a[1]);
+    const Xr = n => [(uAt(n) + uAt(n + 1)) / 2, 0], hole = (n, s) => [uAt(n), s * de];
+    // (at the eyestay's edge, but at least 1.5 mm clear of the ring beside it: a boot's eyestay is narrow)
+    const under = (n, s) => lp(Xr(n - 1), hole(n, s), Math.min(di, de - eR - eT - rl - 1.5 * mm) / de);
+    // a HOLE end, in the eyelet's own frame (its centre, its axis): the lace stands in the hole at its inner side, wraps
+    // over the rim on a circle Rw round the rim's tube, and leaves it along the TANGENT to its next point; points inside
+    // that circle are dropped. (Stations laid out on the surface cut 0.6 mm into the boot's top ring: the shaft curves
+    // away there, so the lace came at the ring from below its plane.)
+    const wrap = (H, near, far) => { const h = surfW(H[0], H[1], 0); let q = null, t = null, drop = 0;
+      for (const Q of near) { const v = Q.clone().sub(h.p), ax = v.dot(h.n); t = v.addScaledVector(h.n, -ax); const r = t.length(); t.divideScalar(r || 1);
+        if (Math.hypot(r - eR, ax - eH) > Rw + 0.5 * mm) { q = [r, ax, Q]; break; } drop++; }
+      if (!q) { t = far.clone().sub(h.p); t.addScaledVector(h.n, -t.dot(h.n)).normalize(); }
+      const at = (r, y) => h.p.clone().addScaledVector(t, r).addScaledVector(h.n, y), out = [at(eR - Rw, -3.5 * mm)];
+      const ft = q ? Math.atan2(q[1] - eH, q[0] - eR) + Math.acos(Math.min(1, Rw / Math.hypot(q[0] - eR, q[1] - eH))) : Math.PI / 2;
+      for (let f = Math.PI; f > ft + 0.05; f -= Math.PI / 8) out.push(at(eR + Rw * Math.cos(f), eH + Rw * Math.sin(f)));
+      out.push(at(eR + Rw * Math.cos(ft), eH + Rw * Math.sin(ft))); if (q) out.push(out[out.length - 1].clone().lerp(q[2], 0.5));
+      return { out, drop }; };
+    const dedupe = all => { const pts = [], free = []; for (const [p, f] of all) if (!pts.length || p.distanceTo(pts[pts.length - 1]) > 0.6 * mm) { pts.push(p); free.push(f); } return { pts, free }; };   // free = the surface normal there (it may move along it) or false
+    // a crossing lace of row n from side s: out from under the eyestay at under(n, s) (row 0: up out of eyelet (0, s)), over
+    // the crossing Xr(n) (the -z side's lies ON the other: a 9 mm hump of 2 r + 0.3 mm), down into eyelet (n + 1, -s)
+    const crossPts = (n, s, over) => { const E0 = n === 0 ? hole(0, s) : under(n, s), Xc = Xr(n), B = hole(n + 1, -s), L1 = pl(E0, Xc), L2 = pl(Xc, B);
+      const pX = g => g <= 0 ? lp(E0, Xc, 1 + g / L1) : lp(Xc, B, g / L2);   // g = metres from the crossing along the lace
+      const hump = g => over ? (2 * rl + 0.3 * mm) * Math.exp(-((g / mm / 9) ** 2)) : 0, st = [];
+      // under the eyestay at E0 (its top under the eyestay's), rising as it leaves the lace above (more handles for clear())
+      if (n > 0) for (const [r, h] of [[-3.5, -3.8], [-2, -3], [0, -2], [1.5, -1], [3, 0.2], [4.5, 1.3]]) st.push([pX(r * mm - L1), h * mm, r > 0]);
+      for (const g of over ? [-8, -4, 0, 4, 8] : [-8, 0, 8]) { const gm = g * mm; if (gm > (n > 0 ? 6 * mm : eR + mm) - L1 && gm < L2 - eR - mm) { const q = pX(gm); st.push([q, tR(q[1]) + hump(gm), true]); } }
+      const sw = st.map(([q, h]) => surfW(q[0], q[1], h)), mid = sw.map(o => o.p), w = wrap(B, mid.slice().reverse(), surfW(E0[0], E0[1], 0).p);
+      const wA = n === 0 ? wrap(E0, mid, surfW(B[0], B[1], 0).p) : { out: [], drop: 0 };
+      return dedupe([...wA.out.map(p => [p, false]), ...mid.map((p, i) => [p, st[i][2] && sw[i].n]).slice(wA.drop, mid.length - w.drop), ...w.out.reverse().map(p => [p, false])]); };
+    // a lace is checked against another IN 3D and its free points (the crossing's own and the first one out from under the
+    // eyestay, never an eyelet wrap) pushed away wherever the two come closer than 2 r + 0.35 mm: the upper one of each
+    // crossing off the lower (on the boot's top rows the shaft curves so fast that the lower lace climbs to its ring right
+    // where the upper one passes, 1.1 mm into it), and each lace coming out from under the eyestay off the one above it
+    const curve = pts => new THREE.CatmullRomCurve3(pts, false, 'centripetal'), need = 2 * rl + 0.35 * mm;
+    const box = (pts, e) => new THREE.Box3().setFromPoints(pts).expandByScalar(e);   // a pair whose boxes do not meet is skipped (build time)
+    const clear = (mv, fixPts, nd = need, dir = 0) => { if (!box(mv.pts, nd + 2 * mm).intersectsBox(box(fixPts, 0))) return; const cu = fixPts.length > 40 ? fixPts : curve(fixPts).getSpacedPoints(96);
+      for (let it = 0; it < 10; it++) { const push = mv.pts.map(() => null);
+        for (const p of curve(mv.pts).getSpacedPoints(96)) { let dm = Infinity, qm = null; for (const q of cu) { const d = p.distanceTo(q); if (d < dm) { dm = d; qm = q; } }
+          if (dm >= nd) continue; let im = -1, dd = Infinity; mv.pts.forEach((c, i) => { const d = c.distanceTo(p); if (mv.free[i] && d < dd) { dd = d; im = i; } });
+          // along that point's surface normal only (up if it is the upper one there, else down under the eyestay), <= 1 mm a step
+          if (im < 0) continue; const nn = mv.free[im], v = nn.clone().multiplyScalar((dir || (p.clone().sub(qm).dot(nn) >= 0 ? 1 : -1)) * Math.min(mm, nd - dm + 0.1 * mm)); if (!push[im] || v.length() > push[im].length()) push[im] = v; }
+        if (!push.some(Boolean)) break; push.forEach((v, i) => { if (v) mv.pts[i].add(v); }); } };
+    const tube = pts => { add(tagMesh(new THREE.TubeGeometry(curve(pts), 72, rl, 10, false), 'cap')).userData.lace = rl; };
+    late.push(() => { const rows = []; for (let n = 0; n < NE - 1; n++) rows.push([crossPts(n, -1, true), crossPts(n, 1, false)]);
+      // the eyelet rings as obstacles too (their tube's centre circle, 48 points each): the lace coming out from under a
+      // boot's narrow eyestay passed 0.2-0.4 mm into the ring beside it
+      const rings = []; for (let n = 0; n < NE; n++) for (const sd of [-1, 1]) { const h = surfW(uAt(n), sd * de, eH), a = new THREE.Vector3(1, 0, 0).cross(h.n).normalize(), b = h.n.clone().cross(a);
+        rings.push(Array.from({ length: 48 }, (_, i) => h.p.clone().addScaledVector(a, eR * Math.cos(i / 48 * 2 * Math.PI)).addScaledVector(b, eR * Math.sin(i / 48 * 2 * Math.PI)))); }
+      // every pair once a round, 2 rounds: a crossing's upper lace moves off its lower one, else the later row's lace moves
+      // (a boot's top rows sit so close at the throat that neighbouring rows' laces meet too); then each lace off the rings
+      const all = rows.flat();
+      for (let pass = 0; pass < 2; pass++) { for (let j = 1; j < all.length; j++) for (let i = 0; i < j; i++) if ((i >> 1) === (j >> 1)) clear(all[i], all[j].pts, need, 1); else clear(all[j], all[i].pts);
+        for (const l of all) for (const r of rings) clear(l, r, rl + eT + 0.3 * mm); }
+      for (const l of all) tube(l.pts); }); }
   // ---- a Chelsea boot's elastic side panels: a U set into each side of the shaft just under the rim (ChatGPT's picture:
   // ~52 mm wide, 72 mm deep), 0.6 mm proud with fine vertical ribs
   if (st === 'chelsea') { const ug = 0.76, hwm = 0.028 * k, yTop = Rm(ug) - 0.004 * k, yBot = Rm(ug) - 0.092 * k;
@@ -8862,6 +8935,7 @@ function shoeBuild(P) {
       if (GZ) { const n = [nx, ny, nz]; zWarp(ps, ns, i, ns ? n : null); [nx, ny, nz] = n; }
       if (ns) { const l = Math.hypot(nx, ny, nz) || 1; ns.setXYZ(i, nx / l, ny / l, nz / l); } }
     ps.needsUpdate = true; if (ns) ns.needsUpdate = true; ge.computeBoundingBox(); ge.computeBoundingSphere(); });
+  for (const f of late) f();   // eyelets + laces, on the final surface
   if (boot) { const i0 = SOL.findIndex(q => q.x <= X(0.74)), hp = []; for (let i = 0; i < SOL.length; i++) { const q = SOL[(i0 + i) % SOL.length]; if (q.x > X(0.74)) break; hp.push(new THREE.Vector2(q.x, q.z)); }
     const bt = 0.001 * k, he = new THREE.ExtrudeGeometry(new THREE.Shape(hp), { depth: hb - 2 * bt + 0.0005 * k, bevelEnabled: true, bevelThickness: bt, bevelSize: bt * 0.6, bevelSegments: 2, curveSegments: 4 });
     he.rotateX(-Math.PI / 2); he.translate(0, bt, 0);
