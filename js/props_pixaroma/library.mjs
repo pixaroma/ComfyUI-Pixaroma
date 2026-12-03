@@ -27722,7 +27722,9 @@ function pineGeos() {   // [body (vertex colours), stalk] geometries, axis along
   const LEN = 0.08, R = 0.0178, M = 4000;   // R: with the scales on, 4 cm across
   // the egg's radius along its length (t 0 base .. 1 tip): widest at a third (t^0.627 = 0.5), round blunt ends; traced
   // proportions of the sheet: 0.5 wide for its length, 0.46 of the widest just before the tip, 0.45 just above the base
-  const rad = t => R * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(Math.min(1, Math.max(0, t)), 0.627))), 0.45);
+  // (12-04, measured on the sheet with refmatch: the base narrows to the stalk, the widest at 40 %; exponents 0.627 / 0.45 made a
+  // blunt base that hid the stalk)
+  const rad = t => R * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(Math.min(1, Math.max(0, t)), 0.756))), 0.6);
   // a table along the meridian: the conformal coordinate G (integral of arc length / r) at t = i / M
   const G = new Float64Array(M + 1);
   for (let i = 1; i <= M; i++) { const ds = Math.hypot(LEN / M, rad(i / M) - rad((i - 1) / M)); G[i] = G[i - 1] + ds / Math.max(1e-4, (rad(i / M) + rad((i - 1) / M)) / 2); }
@@ -27733,7 +27735,9 @@ function pineGeos() {   // [body (vertex colours), stalk] geometries, axis along
   // The MESH follows the lattice (look 2: a mesh in angle x length cut every diagonal groove into saw-teeth): ring d at
   // sg = d dS, vertex i at A = i / K, B = (i - d) / K, so the grooves run exactly along mesh edges (A fixed = along d,
   // B fixed = the diagonal i, d -> i + 1, d + 1, which is the diagonal every quad is split on).
-  const K = 16, NA = 8 * K, P2 = Math.PI * 2, dS = P2 / (20.8 * K), gMid = G[M >> 1];
+  // (12-04, measured against the sheet: 14 rows of small diamonds read as a quilt; the sheet has ~10 rows of big
+  // shingles) 6 diamonds round each row, A = (6 th + 9 sg) / 2pi, B = (6 th - 7.2 sg) / 2pi
+  const MM = 6, CA = 9, CB = 7.2, CS = CA + CB, K = 18, NA = MM * K, P2 = Math.PI * 2, dS = P2 / (CS * K), gMid = G[M >> 1];
   let m0 = 0; while (rad(m0 / M) < 0.1 * R) m0++; let m1 = M; while (rad(m1 / M) < 0.1 * R) m1--;   // the rings stop at 1.8 mm radius; a pole closes each end
   const d0 = Math.ceil((G[m0] - gMid) / dS), d1 = Math.floor((G[m1] - gMid) / dS), NR = d1 - d0 + 1;
   const pos = [], col = [], idx = [];
@@ -27742,13 +27746,13 @@ function pineGeos() {   // [body (vertex colours), stalk] geometries, axis along
     const sg = d * dS, t = tOf(sg + gMid), r = rad(t), y = t * LEN;
     const e = 1e-4, dr = (rad(t + e) - rad(t - e)) / (2 * e * LEN), nl = Math.hypot(1, dr), nr = 1 / nl, ny = -dr / nl;   // the meridian's outward normal
     // the scales fade out where they get small (round knobs at both ends, as on the sheet's tip)
-    const fade = Math.min(1, Math.max(0, (r / R - 0.16) / 0.3)), H = 0.17 * r * fade * fade * (3 - 2 * fade);
+    const fade = Math.min(1, Math.max(0, (r / R - 0.16) / 0.3)), H = 0.19 * r * fade * fade * (3 - 2 * fade);
     for (let i = 0; i < NA; i++) {
-      const th = P2 * (20.8 * i - 11.6 * d) / (166.4 * K), a = (((i % K) + K) % K) / K, b = ((((i - d) % K) + K) % K) / K;
+      const th = P2 * (CS * i - CA * d) / (MM * CS * K), a = (((i % K) + K) % K) / K, b = ((((i - d) % K) + K) % K) / K;
       // a puffy pillow (the product of two parabolas: round corners, no ridges), its edge rising LINEARLY from the groove
       // (a plateau read as flat tiles); the lower lip (toward the stalk) a little thicker, the upper part tucked under
       // the scale above
-      const p = 16 * a * (1 - a) * b * (1 - b), q = 1 - Math.min(1, p / 0.85), tl = a - b, h = H * (1 - q * q) * (0.9 - 0.2 * tl);
+      const p = 16 * a * (1 - a) * b * (1 - b), q = 1 - Math.min(1, p / 0.85), tl = a - b, h = H * (1 - q * q) * (0.74 - 0.48 * tl);   // a thicker lower lip: shingles, each scale's edge over the next one's tucked top
       const rr = r + h * nr, yy = y + h * ny;
       pos.push(rr * Math.cos(th), yy, rr * Math.sin(th));
       const k = fade > 0.5 && p < 0.07 ? COL.cap : COL.glass;   // the gaps between the scales
