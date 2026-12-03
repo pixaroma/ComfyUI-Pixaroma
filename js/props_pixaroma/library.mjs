@@ -22207,22 +22207,36 @@ function sackTruckMesh(P) {
   if (P.load === 'boxes') { const a = wrCarton(0.4, 0.3, 0.34); a.position.set(0, 0.004, 0.185); g.add(a); const b = wrCarton(0.36, 0.26, 0.3); b.position.set(0.01, 0.302, 0.18); b.rotation.y = 0.05; g.add(b); }
   return centreGroup(new THREE.Group().add(g));
 }
+// (12-04 night, sheet 6 looked over: two flat planks with square ends, a low wire cage, a leaning stick) REBUILT from a
+// model sheet (output\claude_output\props_node_2026_11\props_refs_1204\pallet_jack_views.png, Codex), its side view
+// measured in px (2.03 mm a px at 1.15 m of fork): each fork round-tipped in plan and thinning over its last 23 cm, the
+// fork frame a solid block across both, on it the pump housing as an UPRIGHT (0.19 m wide, its front leaning from the
+// fork top up to 0.49 m), the two steer wheels (r 9.5 cm) under its back, the pump, the tiller standing upright from a
+// yoke with a D loop (0.3 m wide at the top, the sides running in to the shaft)
 function palletJackMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, load = P.load === 'pallet', lift = load ? 0.075 : 0;
   for (const x of [-0.19, 0.19]) {
-    add(rwBox(0.16, 0.075, 1.15, x, 0.01 + lift, 0.575, 'glass'));
-    add(rwBox(0.02, 0.05 + lift, 0.08, x, 0.035, 1.02, 'glass')); gyBar(add, x - 0.07, x + 0.07, 0.04, 1.02, 0.008, 'glass', 10);
-    for (const dx of [-0.045, 0.045]) add(lbAt(wrWheel(0.04, 0.035), x + dx, 0.04, 1.02));
-    add(lbAt(wrWheel(0.022, 0.06), x, 0.022 + lift, 1.11)); }   // (12-03, ChatGPT: 'rollers protrude from the fork ends') the entry roller UNDER the tip, on the floor (it stood out of the end face)
-  for (const s of [-1, 1]) add(rwBox(0.03, 0.19, 0.22, s * 0.255, 0.01 + lift, -0.1, 'glass'));
-  add(rwBox(0.54, 0.02, 0.22, 0, 0.18 + lift, -0.1, 'glass'));
-  for (const s of [-1, 1]) { add(lbAt(wrWheel(0.09, 0.05), s * 0.055, 0.09, -0.12)); add(rwBox(0.012, 0.105 + lift, 0.06, s * 0.1, 0.085, -0.12, 'glass')); }
-  gyBar(add, -0.11, 0.11, 0.09, -0.12, 0.01, 'glass', 10);
-  add(fsCyl(0.055, 0.3, 'y', 0, 0.35 + lift, -0.12, 'glass', 24)); add(rwBox(0.08, 0.06, 0.08, 0, 0.48 + lift, -0.12, 'glass'));
-  const t0 = fmV(0, 0.51 + lift, -0.12), t1 = fmV(0, 1.15, -0.29);
-  add(gaTube([t0, fmV(0, 0.85, -0.21), t1], () => 0.016, 10, COL.glass, 40));
-  add(gaTube([t1, fmV(-0.13, 1.2, -0.3), fmV(-0.15, 1.3, -0.33), fmV(0, 1.34, -0.34), fmV(0.15, 1.3, -0.33), fmV(0.13, 1.2, -0.3), fmV(0, 1.15, -0.29)], () => 0.014, 10, COL.foot, 90));
-  if (load) { const yb = 0.085 + lift - 0.122, z0 = 0.62;
+    const y0 = 0.012 + lift, pts = [], b = 0.006;   // 85 mm thick, its top 97 mm up (the sheet's 128 mm is chunkier than a real one)
+    for (const z of [-0.06, 0.6, 0.92, 0.97, 1.02]) pts.push([x - 0.08 + b, -z]);
+    for (let i = 0; i <= 12; i++) { const a = Math.PI - Math.PI * i / 12; pts.push([x + (0.08 - b) * Math.cos(a), -(1.07 + (0.08 - b) * Math.sin(a))]); }
+    for (const z of [1.02, 0.97, 0.92, 0.6, -0.06]) pts.push([x + 0.08 - b, -z]);
+    const fk = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([a, c]) => new THREE.Vector2(a, c))), { depth: 0.085 - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 4 }).rotateX(-Math.PI / 2).translate(0, y0 + b, 0);
+    const fp = fk.attributes.position; for (let i = 0; i < fp.count; i++) { let s = Math.min(1, Math.max(0, (fp.getZ(i) - 0.92) / 0.23)); s = s * s * (3 - 2 * s); fp.setY(i, y0 + (fp.getY(i) - y0) * (1 - 0.45 * s)); }
+    fk.computeVertexNormals(); add(tagMesh(fk, 'glass'));   // the fork: thinning over its last 23 cm to the rounded tip
+    add(rwBox(0.02, 0.035 + lift, 0.08, x, 0.03, 1.0, 'glass'));   // the roller bracket, under the thinning top gyBar(add, x - 0.07, x + 0.07, 0.04, 1.0, 0.008, 'glass', 10);
+    for (const dx of [-0.045, 0.045]) add(lbAt(wrWheel(0.04, 0.035), x + dx, 0.04, 1.0));
+    add(lbAt(wrWheel(0.02, 0.06), x, 0.02 + lift, 1.1)); }   // (12-03, ChatGPT: 'rollers protrude from the fork ends') the entry roller UNDER the tip, on the floor (it stood out of the end face)
+  add(sfBox(0.55, 0.14, 0.2, 0, 0.012 + lift, -0.1, 'glass', 0.015));   // the fork frame across both forks
+  { const sh = new THREE.Shape([[0.01, 0.1], [-0.1, 0.49], [-0.3, 0.49], [-0.33, 0.2], [-0.15, 0.1]].map(([z, y]) => new THREE.Vector2(z, y)));   // the upright, side profile (z, y)
+    add(tagMesh(new THREE.ExtrudeGeometry(sh, { depth: 0.19 - 0.024, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2, curveSegments: 4 }).rotateY(-Math.PI / 2).translate(0.19 / 2 - 0.012, 0, 0), 'glass')); }
+  for (const s of [-1, 1]) { add(lbAt(wrWheel(0.095, 0.05), s * 0.05, 0.095, -0.31)); add(rwBox(0.012, 0.2, 0.08, s * 0.088, 0.09, -0.31, 'glass')); }   // the steer wheels + their fork plates
+  gyBar(add, -0.1, 0.1, 0.095, -0.31, 0.012, 'glass', 10);
+  add(fsCyl(0.05, 0.24, 'y', 0, 0.38, -0.25, 'glass', 24));   // the pump, its top level with the upright's
+  add(sfBox(0.1, 0.16, 0.1, 0, 0.3, -0.36, 'glass', 0.01));   // the tiller's yoke
+  const t1 = fmV(0, 1.0, -0.385);
+  add(gaTube([fmV(0, 0.42, -0.37), fmV(0, 0.72, -0.378), t1], () => 0.017, 10, COL.glass, 30));   // the tiller, upright
+  add(gaTube([t1, fmV(-0.06, 1.06, -0.385), fmV(-0.13, 1.19, -0.385), fmV(-0.15, 1.26, -0.385), fmV(-0.1, 1.29, -0.385), fmV(0, 1.295, -0.385), fmV(0.1, 1.29, -0.385), fmV(0.15, 1.26, -0.385), fmV(0.13, 1.19, -0.385), fmV(0.06, 1.06, -0.385), t1], () => 0.015, 10, COL.foot, 110));   // the D loop
+  if (load) { const yb = 0.097 + lift - 0.1, z0 = 0.62;   // the pallet's stringer boards ON the raised forks
     for (const [x, w] of [[-0.35, 0.1], [0, 0.145], [0.35, 0.1]]) add(rwBox(w, 0.022, 1.2, x, yb, z0, 'label'));
     for (const x of [-0.3525, 0, 0.3525]) { for (const z of [-0.5275, 0, 0.5275]) add(rwBox(0.145, 0.078, 0.1, x, yb + 0.022, z0 + z, 'label')); add(rwBox(0.145, 0.022, 1.2, x, yb + 0.1, z0, 'label')); }
     for (const [z, w] of [[-0.5275, 0.145], [-0.26, 0.1], [0, 0.145], [0.26, 0.1], [0.5275, 0.145]]) add(rwBox(0.8, 0.022, w, 0, yb + 0.122, z0 + z, 'label'));
