@@ -7941,14 +7941,17 @@ const croissantWords = P => `A golden ${P.size < 0.8 ? 'mini ' : ''}croissant${P
 function croissantMesh(P) {
   // the spine is an arc of angle +-bend through the tips (bend > 0 always: a tiny bend IS straight, numerically fine);
   // the section is an ellipse across the arc, flat underneath, closing to a point at both tips (no open ends)
-  const S = P.size, NU = 72, NV = 32, pos = [], idx = [], half = 0.068 * S, bend = 0.08 + 1.5 * P.curve, Rc = half / Math.sin(bend);
+  const S = P.size, NU = 180, NV = 56, pos = [], idx = [], half = 0.068 * S, bend = 0.08 + 1.5 * P.curve, Rc = half / Math.sin(bend);
   for (let i = 0; i <= NU; i++) { const t = i / NU * 2 - 1, a = t * bend;
     const cx = Math.sin(a) * Rc, cz = Rc - Math.cos(a) * Rc, nx = Math.sin(a), nz = -Math.cos(a), end = Math.sqrt(1 - Math.pow(Math.abs(t), 6));
     // the body thins steadily toward long slim tips (a fat body hid the crescent: curved and straight looked the same)
     // the rolled segments: deep valleys between round swells (11-28 look pass: at 10 % it read as a smooth dumpling)
-    const sw = Math.pow(Math.cos(t * Math.PI / 2), 1.5), band = 0.74 + 0.26 * Math.pow(Math.abs(Math.cos(Math.PI * 3.5 * t)), 0.45);
-    const aw = (0.005 + 0.027 * sw) * S * band * end, ah = (0.004 + 0.02 * sw) * S * band * end;
-    for (let j = 0; j <= NV; j++) { const v = j / NV * Math.PI * 2, c = Math.cos(v), s = Math.sin(v);
+    // (12-03, 'separate swollen rings between two needle cones') the tips end ROUND, about 1.6 cm thick (5 mm made needles),
+    // and the wraps are one rolled sheet: shallower valleys that run ACROSS ON A SLANT (the groove's phase moves with the
+    // position across the section), not rings
+    const sw = Math.pow(Math.cos(t * Math.PI / 2), 1.1), endR = Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(t), 5)));
+    for (let j = 0; j <= NV; j++) { const v = j / NV * Math.PI * 2, c = Math.cos(v), s = Math.sin(v), cg = Math.cos(Math.PI * 3.5 * t + 0.55 * c), band = 0.84 + 0.16 * (Math.sqrt(cg * cg + 0.02) - 0.1414) / 0.8686;   // a rounded valley bottom (|cos|^.5 is a cusp: on the slant it drew a saw-tooth)
+      const aw = (0.008 + 0.024 * sw) * S * band * endR, ah = (0.0065 + 0.0175 * sw) * S * band * endR;
       pos.push(cx + nx * aw * c, Math.max(ah * s, -ah * 0.55) + ah * 0.55, cz + nz * aw * c); } }
   // wound so the normals point OUT (the other way round 3 % faced out and the shadow pass drew it dark: 11-28 scan)
   for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) { const a = i * (NV + 1) + j, b = a + NV + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
@@ -21429,9 +21432,12 @@ function ciHex(c) {   // a slab from 8 corners c[u][v][w] (u along, v up, w out,
     P.setXYZ(i, q.x, q.y, q.z); }
   g.computeVertexNormals(); return g;
 }
-function ciKernel() { const t = new THREE.IcosahedronGeometry(1, 1), P = t.attributes.position;
-  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), f = 0.009 * (1 + 0.35 * Math.sin(5 * x + 1.3) * Math.sin(4 * y + 0.7) * Math.sin(6 * z + 2.1) + 0.2 * Math.sin(9 * x * y + 3 * z)); P.setXYZ(i, x * f, y * f, z * f); }
-  t.computeVertexNormals(); return t; }
+// (12-03, both reviewers: 'angular polyhedral rocks, gravel or ice') a popped kernel is PUFFY: a small core with five
+// rounded lobes bursting out of it, smooth normals (the flat-shaded 80-face icosahedron read as crystals)
+function ciKernel() { const t = new THREE.IcosahedronGeometry(1, 2), P = t.attributes.position, L = [[1, 0.2, 0.1], [-0.6, 0.7, 0.3], [-0.3, -0.5, 0.8], [0.2, -0.6, -0.8], [-0.5, 0.1, -0.85]].map(d => new THREE.Vector3(...d).normalize()), v = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) { v.set(P.getX(i), P.getY(i), P.getZ(i)).normalize(); let lobe = 0; for (const d of L) lobe = Math.max(lobe, Math.pow(Math.max(0, v.dot(d)), 2.2));
+    const f = 0.0064 * (0.62 + 0.95 * lobe + 0.08 * Math.sin(9 * v.x + 2) * Math.sin(8 * v.y + 1) * Math.sin(10 * v.z)); P.setXYZ(i, v.x * f, v.y * f, v.z * f); }
+  return tpSmooth(t); }
 function clapperMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = P.size === 'mini' ? 0.72 : 1, W = 0.28 * k, Dp = 0.24 * k, T = 0.012, sh = 0.04 * k, ws = 0.022 * k;
   add(rwBox(W, T, Dp, 0, 0, 0, 'glass'));
@@ -23720,9 +23726,14 @@ function coalBinMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = lrRand(9), full = P.load !== 'empty';
   add(rwBox(0.8, 0.03, 0.6, 0, 0, 0, 'label')); for (const sx of [-1, 1]) add(rwBox(0.03, 0.5, 0.6, sx * 0.385, 0.02, 0, 'label'));
   add(rwBox(0.8, 0.5, 0.03, 0, 0.02, -0.285, 'label')); add(rwBox(0.8, 0.3, 0.03, 0, 0.02, 0.285, 'label'));
-  if (full) { add(tagMesh(new THREE.SphereGeometry(1, 32, 16).scale(0.36, 0.25, 0.27).translate(0, 0.25, -0.01), 'glass'));
-    for (let k = 0; k < 40; k++) { const a = R() * 6.283, r = 0.85 * Math.sqrt(R()), x = 0.36 * r * Math.cos(a), z = 0.27 * r * Math.sin(a), y = 0.25 + 0.25 * Math.sqrt(Math.max(0, 1 - r * r)) - 0.008;
-      add(tagMesh(new THREE.DodecahedronGeometry(0.02 + 0.015 * R()).translate(x, y, z - 0.01), 'glass')); }
+  // (12-03, both reviewers: 'a smooth ball with a few small cubes sprinkled on it') a heap of ~320 irregular angular lumps
+  // (each a dodecahedron stretched at random) over a mound kept 2 cm under them
+  if (full) { add(tagMesh(new THREE.SphereGeometry(1, 32, 16).scale(0.345, 0.23, 0.255).translate(0, 0.25, -0.01), 'glass'));
+    const lumps = [], q = new THREE.Quaternion(), eu = new THREE.Euler();
+    for (let k = 0; k < 470; k++) { const side = k >= 320, a = R() * 6.283, r = side ? 0.9 + 0.1 * R() : 0.97 * Math.sqrt(R()), x = 0.36 * r * Math.cos(a), z = 0.27 * r * Math.sin(a), top = 0.25 + 0.25 * Math.sqrt(Math.max(0, 1 - r * r)) - 0.012, y = side ? 0.25 + (top - 0.25) * R() : top, s = 0.018 + 0.02 * R();   // the last 150 down the mound's sides
+      const lg = new THREE.DodecahedronGeometry(1, 0), lp = lg.attributes.position; for (let i = 0; i < lp.count; i++) { const f = 0.8 + 0.4 * Math.abs(Math.sin(lp.getX(i) * 3.1 + k) * Math.cos(lp.getY(i) * 2.3 + k * 0.7)); lp.setXYZ(i, lp.getX(i) * f, lp.getY(i) * f, lp.getZ(i) * f); }
+      eu.set(R() * 6.3, R() * 6.3, R() * 6.3); lumps.push(lg.scale(s * (0.8 + 0.5 * R()), s * (0.6 + 0.4 * R()), s * (0.8 + 0.5 * R())).applyQuaternion(q.setFromEuler(eu)).translate(x, y, z - 0.01).toNonIndexed()); }
+    lumps.forEach(l => l.computeVertexNormals()); add(tagMesh(tcMerge(lumps), 'glass'));
     const sh = new THREE.Group(); sh.add(tagMesh(new THREE.BoxGeometry(0.22, 0.25, 0.012).translate(0, 0.125, 0), 'glass')); sh.add(tagMesh(new THREE.CylinderGeometry(0.016, 0.016, 0.8, 10, 8).translate(0, 0.64, 0), 'label'));
     sh.add(tagMesh(new THREE.BoxGeometry(0.12, 0.03, 0.03).translate(0, 1.04, 0), 'label')); sh.rotation.x = 0.6; sh.position.set(0.1, 0.3, -0.05); g.add(sh); }
   else for (let k = 0; k < 8; k++) add(tagMesh(new THREE.DodecahedronGeometry(0.02 + 0.01 * R()).translate(-0.3 + 0.6 * R(), 0.04, -0.2 + 0.4 * R()), 'glass'));
@@ -27052,13 +27063,16 @@ function pineGeos() {   // [scales, ends, core + stalk] geometries, axis along +
     // round the core's point (at 65 deg they left an open crater on top, sheet new_pine_v2)
     const al = deg(18 + 62 * Math.pow(t, 1.6) - 30 * Math.pow(1 - t, 4)), d = V(Math.cos(al) * Math.cos(ph), Math.sin(al), Math.cos(al) * Math.sin(ph)), tg = V(-Math.sin(ph), 0, Math.cos(ph)), nY = tg.clone().cross(d);
     // the outline rounds off over its last 35 % (square-ended plates read as planks)
-    const w = x => (0.002 + 0.0062 * Math.pow(x / L, 0.8)) * (x > 0.65 * L ? Math.sqrt(Math.max(0.08, 1 - ((x - 0.65 * L) / (0.35 * L)) ** 2)) : 1), s = new THREE.Shape(), M = 12;
-    s.moveTo(0, -w(0)); for (let k = 1; k <= M; k++) s.lineTo(L * k / M, -w(L * k / M)); for (let k = M; k >= 0; k--) s.lineTo(L * k / M, w(L * k / M));
-    const plate = new THREE.ExtrudeGeometry(s, { depth: 0.0022, bevelEnabled: true, bevelThickness: 0.0007, bevelSize: 0.0007, bevelSegments: 1, curveSegments: 1 });
+    // (12-03, both reviewers: 'thick faceted discs on pegs, like buttons') a woody WEDGE: widening steadily to its broad
+    // rhombic tip at 80 % (a narrow stem under a round end read as a button), thicker toward the tip, a finer outline
+    const w = x => x <= 0.8 * L ? 0.0024 + 0.0064 * x / (0.8 * L) : 0.0088 * (1 - 0.62 * Math.pow((x - 0.8 * L) / (0.2 * L), 1.3)), s = new THREE.Shape(), M = 18;
+    const V2 = (x, y) => new THREE.Vector2(x, y); s.moveTo(0, -0.0024); s.splineThru([V2(0.4 * L, -0.0056), V2(0.8 * L, -0.0088), V2(0.95 * L, -0.0058), V2(L, 0), V2(0.95 * L, 0.0058), V2(0.8 * L, 0.0088), V2(0.4 * L, 0.0056), V2(0, 0.0024)]); s.closePath();   // a smooth outline (straight pieces left corners on the tip)
+    const plate = new THREE.ExtrudeGeometry(s, { depth: 0.0016, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0008, bevelSegments: 2, curveSegments: 4 });   // a ROUNDED edge (1 bevel step = 45 degree chamfer bands the crease pass kept: coins)
     plate.rotateX(Math.PI / 2);   // shape (x, y) -> (x, z): the width runs across; the depth (thickness) runs along -y
+    { const pp = plate.attributes.position; for (let k = 0; k < pp.count; k++) pp.setY(k, pp.getY(k) * (0.5 + 0.65 * Math.max(0, pp.getX(k)) / L)); plate.computeVertexNormals(); }   // thin at the base, thick at the tip
     const m = new THREE.Matrix4().makeBasis(d, nY, tg).setPosition(0.005 * Math.cos(ph), y, 0.005 * Math.sin(ph));
     pl.push(plate.applyMatrix4(m));
-    ends.push(new THREE.SphereGeometry(1, 10, 6).scale(0.0042, 0.0028, w(L) * 0.98).translate(L - 0.0032, -0.0012, 0).applyMatrix4(m));   // a flat shield, not a bean
+    ends.push(new THREE.SphereGeometry(1, 16, 10).scale(0.0026, 0.0027, 0.0068).translate(L * 0.88, -0.0016, 0).applyMatrix4(m));   // the shield = a thick woody ridge ACROSS the tip end (a boss mid-face read as a coin)   // the shield (apophysis) across the broad tip
   }
   // the stalk's end at y 0.004, above the lowest scales (2 mm): from y 0.001 the standing cone rested on it (review r32)
   const core = lbRev([[0.0002, 0.004], [0.0025, 0.004], [0.0025, 0.0055], [0.006, 0.0075], [0.0072, 0.022], [0.0068, 0.048], [0.0045, 0.072], [0.0025, 0.08], [0.0002, 0.084]], COL.label, null, 20);
@@ -30971,8 +30985,11 @@ function tacoGeo() {
     const shell = Math.sqrt(Math.max(Math.hypot(x, s) - R + T, 0) ** 2 + n * n) - T;
     // the meat stays inside the walls' inner face (0.0232 at y 0.045; wider, its bumps came through the shell as dots),
     // the lettuce noise smaller and broader (3.5 mm at x220 left 4 crumbs floating)
-    let meat = sdEllF(x, y, z, 0, 0.045, 0, 0.058, 0.024, 0.0232); if (meat < 0.005) meat -= 0.002 * trNoise3(x * 150, y * 150, z0 * 150, 4);
-    let let_ = sdEllF(x, y, z, 0, 0.068, 0, 0.06, 0.007, 0.03); if (let_ < 0.006) let_ -= 0.0025 * trNoise3(x * 170, y * 170, z0 * 170, 8);
+    // (12-03, both reviewers: 'the lettuce is a lid on top, the meat a blob floating in the middle') the meat fills the fold
+    // from near its bottom up to two thirds of the walls; the lettuce sits ON it inside the walls, frilly, standing ~1 cm
+    // above the rims and only spilling a little over them
+    let meat = sdEllF(x, y, z, 0, 0.034, 0, 0.06, 0.028, 0.0218); if (meat < 0.005) meat -= 0.0022 * trNoise3(x * 150, y * 150, z0 * 150, 4);
+    let let_ = sdEllF(x, y, z, 0, 0.061, 0, 0.062, 0.013, 0.025); if (let_ < 0.007) let_ -= 0.0034 * trNoise3(x * 190, y * 190, z0 * 190, 8);
     let tom = 1; if (y > 0.06) for (const c of TOM) tom = Math.min(tom, Math.hypot(x - c[0], y - c[1], z0 - c[2]) - 0.0055);
     return { shell, meat, let_, tom }; };
   const f = (x, y, z0) => { const q = parts(x, y, z0); return sdMax(sdMin(sdMin(q.shell, sdMin(q.meat, q.let_, 0.002), 0.001), q.tom, 0.001), -y, 0.0008); };
@@ -31668,10 +31685,12 @@ function quillMesh(P) {
   for (let i = 0; i <= 8; i++) { const s = i / 8; pts.push(base.clone().addScaledVector(dir, Lq * s).addScaledVector(side, -0.03 * s * s)); }
   const cv = new THREE.CatmullRomCurve3(pts); add(gaTube(pts, (t) => 0.0024 * (1 - t) + 0.0006, 10, COL.label, 60));
   const nrm = side.clone().cross(dir).normalize();
-  for (const [sg, Wv, seed] of [[1, 0.03, 3], [-1, 0.012, 7]]) { const rnd = rng(seed), splits = [0.35 + 0.2 * rnd(), 0.6 + 0.2 * rnd()], rows = [];
-    for (let i = 0; i <= 70; i++) { const s = 0.28 + 0.72 * i / 70, p = cv.getPointAt(s), t = cv.getTangentAt(s), sd = side.clone().cross(t).cross(t).negate().normalize().multiplyScalar(sg);
-      let w = Wv * Math.pow(Math.sin(Math.PI * Math.min(1, (s - 0.28) / 0.72)), 0.55) * (s > 0.95 ? (1 - s) / 0.05 * 0.6 + 0.4 : 1);
-      for (const sp of splits) w *= 1 - 0.75 * Math.exp(-(((s - sp) / 0.012) ** 2));
+  // (12-03, both reviewers: 'three or four separate plates with gaps, a saw blade') ONE continuous vane: a single shallow
+  // split on the wide side (75 % deep notches cut it into plates), a fine barb ripple along the edge, more rows
+  for (const [sg, Wv, seed] of [[1, 0.03, 3], [-1, 0.012, 7]]) { const rnd = rng(seed), splits = sg > 0 ? [0.55 + 0.15 * rnd()] : [], rows = [];
+    for (let i = 0; i <= 180; i++) { const s = 0.28 + 0.72 * i / 180, p = cv.getPointAt(s), t = cv.getTangentAt(s), sd = side.clone().cross(t).cross(t).negate().normalize().multiplyScalar(sg);
+      let w = Wv * Math.pow(Math.sin(Math.PI * Math.min(1, (s - 0.28) / 0.72)), 0.55) * (s > 0.95 ? (1 - s) / 0.05 * 0.6 + 0.4 : 1) * (1 - 0.05 * Math.abs(Math.sin(s * 140 + seed)));
+      for (const sp of splits) w *= 1 - 0.3 * Math.exp(-(((s - sp) / 0.007) ** 2));
       const row = []; for (let j = 0; j <= 8; j++) { const f = j / 8, q = p.clone().addScaledVector(sd, w * f).addScaledVector(t, -0.012 * f * w / Wv).addScaledVector(nrm, 0.004 * f * f * sg); row.push([q.x, q.y, q.z]); }
       rows.push(sg > 0 ? row : row.slice().reverse()); }
     add(mdvSheet(rows, COL.label)); }
@@ -32582,7 +32601,10 @@ function incbMesh(P) {
   if (P.kind === 'stick') { const tray = mdvEx([[-0.13, 0], [-0.08, 0.02], [0.05, 0.022], [0.13, 0.0], [0.05, -0.022], [-0.08, -0.02]], 0.008, 'foot', 0.002); tray.geometry.rotateX(-Math.PI / 2).translate(0, 0.004, 0); add(tray);
     add(tagMesh(new THREE.SphereGeometry(0.008, 12, 8).translate(-0.1, 0.008, 0), 'foot'));
     const tip = mdvV(-0.1 + 0.2 * Math.cos(0.6), 0.008 + 0.2 * Math.sin(0.6), 0); add(chBar(mdvV(-0.1, 0.008, 0), tip, 0.0013, 0.0013, 8, 'cap', false));
-    const sm = []; for (let i = 0; i <= 24; i++) { const t = i / 24; sm.push(mdvV(tip.x + 0.012 * t * Math.sin(11 * t), tip.y + 0.16 * t, 0.012 * t * Math.cos(11 * t) - 0.012 * t)); } add(gaTube(sm, (t) => 0.0015 + 0.0035 * t, 8, COL.label, 120)); }
+    // (12-03, both reviewers: 'the smoke is a rigid wire with a sharp elbow', 'leave it out or a faint wisp') NO solid smoke
+    // on the stick: a clay tube that thin always reads as a wire; the words still ask for the curl and the image model
+    // draws real smoke from them
+  }
   else if (P.kind === 'brass') { add(swRev(60, 96, (i, th) => { if (i === 0) return [0, 0.018]; if (i === 60) return [0, 0.135]; const y = 0.018 + 0.117 * i / 60, r = y < 0.07 ? 0.06 * Math.sin(Math.PI / 2 * Math.min(1, (y - 0.016) / 0.05)) + 0.004 : 0.064 * Math.cos(Math.PI / 2 * (y - 0.07) / 0.068) + 0.006;
       const u = r * th, row = Math.round(y / 0.012), du = ((u / 0.012 + (row % 2) * 0.5) % 1 + 1) % 1 - 0.5, dd = Math.hypot(du * 0.012, y - row * 0.012); return [r - (y > 0.08 && y < 0.125 ? 0.0018 * sstep(0.0032, 0.0022, dd) : 0) + (Math.abs(y - 0.07) < 0.004 ? 0.003 : 0), y]; }, COL.glass));
     for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3; add(tagMesh(new THREE.SphereGeometry(0.013, 12, 10).translate(0.022 * Math.cos(a), 0.013, 0.022 * Math.sin(a)), 'glass')); }   // under the round belly, touching it
@@ -33379,7 +33401,7 @@ const PROPS = {
   trampoline: mkShape('trampoline', TRAMP_DEF, TRAMP_PRESETS, TRAMP_TABS, trampMesh, meshExtent(trampMesh), trampWords, () => false, TRAMP_ZONES),
   car: mkShape('car', CAR_DEF, CAR_PRESETS, CAR_TABS, carMesh, meshExtent(carMesh), carWords, () => false, CAR_ZONES),
   broccoli: mkShape('broccoli', BROC_DEF, BROC_PRESETS, BROC_TABS, brocMesh, meshExtent(brocMesh), brocWords, () => false, BROC_ZONES),
-  pretzel: mkShape('pretzel', PRETZ_DEF, PRETZ_PRESETS, PRETZ_TABS, pretzMesh, meshExtent(pretzMesh), pretzWords, () => false, PRETZ_ZONES),
+  pretzel: Object.assign(mkShape('pretzel', PRETZ_DEF, PRETZ_PRESETS, PRETZ_TABS, pretzMesh, meshExtent(pretzMesh), pretzWords, () => false, PRETZ_ZONES), { view: [15, 58] }),   // (12-03) lying flat: from 13 degrees the knot read as a plain ring
   popsicle: mkShape('ice lolly', LOLLY_DEF, LOLLY_PRESETS, LOLLY_TABS, lollyMesh, meshExtent(lollyMesh), lollyWords, () => false, LOLLY_ZONES),
   taco: mkShape('taco', TACO_DEF, TACO_PRESETS, TACO_TABS, tacoMesh, meshExtent(tacoMesh), tacoWords, () => false, TACO_ZONES),
   bacon: mkShape('bacon', BACON_DEF, BACON_PRESETS, BACON_TABS, baconMesh, meshExtent(baconMesh), baconWords, () => false, BACON_ZONES),
