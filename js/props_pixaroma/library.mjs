@@ -8729,7 +8729,7 @@ function shoeBuild(P) {
     if (laced) { rad[0] = 0; rad[rad.length - 1] = 0; }
     add(grid(vTube(pts, rad, 12), false, 'glass')); }
   // ---- the heel pull loop: a strap standing over the rim at the back seam, its hole seen from the side
-  { const yr = Rm(1), xb = X(1), hL = (boot ? 0.03 : 0.02) * k, sp = (boot ? 0.012 : 0.009) * k, r0 = 0.0021 * k;
+  { const yr = Rm(1), xb = X(1) + ((boot ? 0.012 : 0.009) - 0.002) * k,   /* (12-03 measured) on the back seam, not sticking out behind */ hL = (boot ? 0.03 : 0.02) * k, sp = (boot ? 0.012 : 0.009) * k, r0 = 0.0021 * k;
     const lp = new THREE.CatmullRomCurve3([V(xb + 0.004 * k, yr - 0.012 * k, 0), V(xb + 0.005 * k, yr + hL * 0.45, 0), V(xb + 0.001 * k - sp * 0.3, yr + hL, 0), V(xb - sp, yr + hL * 0.45, 0), V(xb - 0.0025 * k, yr - 0.004 * k, 0), V(xb - 0.0018 * k, yr - 0.016 * k, 0)]);
     const tg = new THREE.TubeGeometry(lp, 32, r0, 8, false); tg.scale(1, 1, (boot ? 0.008 : 0.0075) * k / r0); add(tagMesh(tg, 'cap')); }
   // ---- lacing: eyestay overlays (their outer edge runs down the side toward the throat, the sneaker's diagonal panel),
@@ -8742,10 +8742,10 @@ function shoeBuild(P) {
     const band = sd => chSheet((a, b) => { const u = ua0 + (uo0 - 0.006 - ua0) * b, d = sd * (di + (dOut(u) - di) * (sd > 0 ? 1 - a : a)); return surf(u, d, (0.0011 + 0.0003 * Math.sin(Math.PI * a)) * k).p; }, boot ? 10 : 24, 34, 0.0011 * k, 'glass');
     add(band(1)); add(band(-1));
     add(chSheet((a, b) => { const u = (boot ? ua - 0.04 : ua0 - 0.014) + (boot ? 0.032 : 0.016) * b, w = boot ? dOut(ua) * (0.92 + 0.08 * b) : di + 0.002 * k; return surf(u, (1 - 2 * a) * w, (boot ? 0.0011 : 0.0008) * k).p; }, 24, 6, 0.0011 * k, 'glass'));
-    const tl = (boot ? 0.02 : high ? 0.026 : 0.022) * k, tdir = V(useT && !boot ? -0.5 : -0.35, 1, 0).normalize(), bth = 0.72;   // (12-03 measured) the sneaker's tongue leans back over the collar's front, a broad hump
+    const tl = (boot ? 0.02 : high ? 0.026 : 0.024) * k, tdir = V(useT && !boot ? -1.05 : -0.35, 1, 0).normalize(), bth = 0.72;   // (12-03 measured) the sneaker's tongue leans back over the collar's front, a broad hump
     add(chSheet((a, b) => { const c = 1 - 2 * a, wv = de + 0.008 * k, lf = (0.0003 + 0.0006 * (1 - c * c)) * k;
       if (b <= bth) { const u = ua - 0.015 + (uo0 - 0.004 - ua + 0.015) * b / bth; return surf(u, c * wv, lf).p; }
-      const tau = (b - bth) / (1 - bth) * (1 - 0.45 * c ** 4), p0 = surf(uo0 - 0.004, c * wv * (1 - 0.1 * tau), lf + 0.003 * k * tau * (1 - c * c)).p; return p0.addScaledVector(tdir, tl * tau); }, 20, 40, 0.009 * k, 'glass'));
+      const tau = (b - bth) / (1 - bth) * (1 - 0.45 * c ** 4), p0 = surf(uo0 - 0.004, c * wv * (1 - 0.1 * tau), lf + 0.003 * k * tau * (1 - c * c)).p; return p0.addScaledVector(tdir, tl * tau); }, 20, 40, 0.016 * k, 'glass'));
     // eyelets every equal length along the top centre line
     const cl_ = []; for (let i = 0; i <= 60; i++) { const u = ua + (ub - ua) * i / 60; cl_.push([u, P3(u, 0)]); } const ln = [0]; for (let i = 1; i <= 60; i++) ln.push(ln[i - 1] + cl_[i][1].distanceTo(cl_[i - 1][1]));
     const uAt = n => { const want = ln[60] * n / (NE - 1); let i = 1; while (i < 60 && ln[i] < want) i++; const t = (want - ln[i - 1]) / ((ln[i] - ln[i - 1]) || 1e-9); return cl_[i - 1][0] + (cl_[i][0] - cl_[i - 1][0]) * t; };
@@ -8756,8 +8756,12 @@ function shoeBuild(P) {
   // ---- a Chelsea boot's elastic side panels: a U set into each side of the shaft just under the rim (ChatGPT's picture:
   // ~52 mm wide, 72 mm deep), 0.6 mm proud with fine vertical ribs
   if (st === 'chelsea') { const ug = 0.76, hwm = 0.028 * k, yTop = Rm(ug) - 0.004 * k, yBot = Rm(ug) - 0.092 * k;
-    for (const sd of [-1, 1]) add(chSheet((a, b) => { const w = hwm * Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, b / 0.4)) ** 2)) / L, u = ug + (sd > 0 ? 1 - 2 * a : 2 * a - 1) * w, y = yBot + (yTop - yBot) * b;
-      const p = wallAt(u, y, sd); p.z += sd * (0.0006 + 0.00025 * (0.5 + 0.5 * Math.cos(a * Math.PI * 20))) * k; return p; }, 40, 14, 0.0012 * k, 'cap')); }
+    const gf = sd => (a, b) => { const w = hwm * Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, b / 0.4)) ** 2)) / L, u = ug + (sd > 0 ? 1 - 2 * a : 2 * a - 1) * w, y = yBot + (yTop - yBot) * b;
+      const p = wallAt(u, y, sd); p.z += sd * (0.0009 + 0.00025 * (0.5 + 0.5 * Math.cos(a * Math.PI * 20))) * k; return p; };
+    for (const sd of [-1, 1]) { add(chSheet(gf(sd), 40, 14, 0.0012 * k, 'cap'));
+      // (12-03 measured: the panel barely showed) a 1.1 mm bead round the U, like the leather edge over the elastic
+      const pts = []; for (let i = 24; i >= 0; i--) pts.push(gf(sd)(0, i / 24)); for (let i = 1; i <= 24; i++) pts.push(gf(sd)(1, i / 24));
+      pts.forEach(p => { p.z += sd * 0.0004 * k; }); add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 96, 0.0011 * k, 8, false), 'glass')); } }
   // ---- the last's bottom as one vertical shear: toe spring (a sneaker 12 mm, a boot 8 mm) and a boot's heel seat on its
   // 26 mm block; normals by the shear's inverse transpose (n' = (nx - f' ny, ny, nz))
   g.traverse(o => { if (!o.isMesh) return; const ge = o.geometry, ps = ge.attributes.position, ns = ge.attributes.normal;
