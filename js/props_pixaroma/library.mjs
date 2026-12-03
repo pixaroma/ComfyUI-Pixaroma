@@ -2374,7 +2374,7 @@ function potParts(P, soil = true) {
   if (P.pot === 'terracotta') { const Rb = R * 0.74, rimH = Math.min(0.17 * H, 0.09), Rw = R * 0.985, Ro = R + 0.028, at = y => Rb + (Rw - Rb) * y / (H - rimH);
     out = [[0, 0], [Rb, 0], [Rw, H - rimH], [Ro, H - rimH], [Ro, H], [Ro - wall - 0.012, H]]; inner = at(soilY) - wall; out.push([inner, soilY - 0.01]); }
   else if (P.pot === 'cylinder') { out = [[0, 0], [R, 0], [R, H], [R - wall, H]]; inner = R - wall; out.push([inner, soilY - 0.01]); }
-  else { out = [[0, 0]]; for (let i = 0; i <= 10; i++) { const y = H * i / 10; out.push([R * (0.58 + 0.42 * Math.sin(Math.PI / 2 * i / 10)), y]); }
+  else { out = [[0, 0]]; for (let i = 0; i <= 40; i++) { const y = H * i / 40; out.push([R * (0.58 + 0.42 * Math.sin(Math.PI / 2 * i / 40)), y]); }   // 40 rows (12-03, both: 'horizontal polygon bands' on the bowl pot), were 10
     out.push([R - wall, H]); inner = R * (0.58 + 0.42 * Math.sin(Math.PI / 2 * 0.88)) - wall; out.push([inner, soilY - 0.01]); }
   const pot = lathe(filletPath(out, Math.min(0.014, wall * 0.6), 6).map(([r, y]) => ({ r, y: y + lift, c: COL.cap })), 120);
   g.add(pot);
@@ -11817,10 +11817,13 @@ const bowlingWords = P => P.kind === 'ball' ? 'A bowling ball with three finger 
 function bowlingMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.109, V2 = (r, y) => new THREE.Vector2(r, y);
   const PIN = [[0, 0], [0.0255, 0], [0.03, 0.01], [0.045, 0.04], [0.0565, 0.08], [0.0605, 0.114], [0.057, 0.15], [0.045, 0.19], [0.03, 0.22], [0.0225, 0.24], [0.0235, 0.26], [0.03, 0.29], [0.032, 0.31], [0.03, 0.335], [0.022, 0.36], [0.012, 0.375], [0, 0.38]];
-  const pin = (x, z) => { add(tagMesh(new THREE.LatheGeometry(PIN.map(q => V2(q[0], q[1])), 40).translate(x, 0, z), 'label'));
+  // (12-03, both reviewers: 'polygonal outline') a smooth turned profile through the same points, 72 sides; the stripes are
+  // measured ON it (rAt), as before
+  const PS = [[0, 0], ...chlSpline(PIN.slice(1, -1), 120), [0, 0.38]], rAt = y => { for (let i = 1; i < PS.length; i++) if (PS[i][1] >= y && PS[i - 1][1] <= y) { const f = (y - PS[i - 1][1]) / Math.max(1e-9, PS[i][1] - PS[i - 1][1]); return PS[i - 1][0] + (PS[i][0] - PS[i - 1][0]) * f; } return 0.02; };
+  const pin = (x, z) => { add(tagMesh(new THREE.LatheGeometry(PS.map(q => V2(q[0], q[1])), 72).translate(x, 0, z), 'label'));
     // the stripes: each edge ON the pin's own radius there (the profile is straight segments: one radius per band left
     // its edges 0.3-0.65 mm off the surface, r70), the middle 0.6 mm proud
-    for (const B of [[[0.02235, 0.243], [0.0233, 0.244], [0.02355, 0.249], [0.0227, 0.25]], [[0.023, 0.256], [0.02395, 0.257], [0.02453, 0.262], [0.02385, 0.263]]]) add(tagMesh(new THREE.LatheGeometry(B.map(q => V2(q[0], q[1])), 40).translate(x, 0, z), 'cap')); };
+    for (const [y0, y1] of [[0.243, 0.25], [0.256, 0.263]]) add(tagMesh(new THREE.LatheGeometry([[rAt(y0) - 0.0002, y0], [rAt(y0 + 0.001) + 0.0006, y0 + 0.001], [rAt(y1 - 0.001) + 0.0006, y1 - 0.001], [rAt(y1) - 0.0002, y1]].map(q => V2(q[0], q[1])), 72).translate(x, 0, z), 'cap')); };
   const ball = (x, z) => { add(tagMesh(new THREE.SphereGeometry(R, 48, 32).translate(x, R, z), 'glass'));
     for (const [a, b, r] of [[0.35, -0.5, 0.0125], [-0.25, -0.2, 0.0105], [-0.25, 0.2, 0.0105]]) { const d = new THREE.Vector3(Math.sin(a), Math.cos(a), 0).applyAxisAngle(new THREE.Vector3(1, 0, 0), b).applyAxisAngle(new THREE.Vector3(0, 0, 1), -0.6).applyAxisAngle(new THREE.Vector3(1, 0, 0), 0.45).normalize();   // a thumb hole, two finger holes, the group tilted toward the viewer (on the very top they hid)
       const h = new THREE.CylinderGeometry(r, r, 0.004, 24); h.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)); h.translate(x + d.x * (R - 0.0015), R + d.y * (R - 0.0015), z + d.z * (R - 0.0015)); add(tagMesh(h, 'liquid')); } };
@@ -21925,7 +21928,7 @@ function handbellMesh(P) {
   const [bell] = lbVessel([[0.0002, 0], [0.025, 0], [0.034, 0.02], [0.038, 0.05], [0.046, 0.08], [0.054, 0.094], [0.056, 0.1]], 0.004);
   ba(tagMesh(bell.geometry.rotateX(Math.PI).translate(0, 0.1, 0), 'label'));
   ba(tagMesh(new THREE.TorusGeometry(0.0555, 0.003, 6, 48).rotateX(Math.PI / 2).translate(0, 0.003, 0), 'label'));
-  ba(lbAt(lbRev([[0.0002, 0], [0.014, 0], [0.011, 0.018], [0.016, 0.05], [0.02, 0.09], [0.014, 0.115], [0.0002, 0.125]], COL.cap, null, 24), 0, 0.097, 0));
+  ba(lbAt(lbRev([[0.0002, 0], ...chlSpline([[0.014, 0], [0.011, 0.018], [0.016, 0.05], [0.02, 0.09], [0.017, 0.11], [0.009, 0.121], [0.0003, 0.125]], 40)], COL.cap, null, 48), 0, 0.097, 0));   // (12-03, both: 'faceted, pointed top') smooth turned handle
   ba(tagMesh(new THREE.TorusGeometry(0.0145, 0.004, 6, 24).rotateX(Math.PI / 2).translate(0, 0.101, 0), 'label'));
   ba(tagMesh(new THREE.CylinderGeometry(0.003, 0.003, 0.06, 8, 4).translate(0, 0.0655, 0), 'glass')); ba(tagMesh(new THREE.SphereGeometry(0.011, 14, 10).translate(0, 0.03, 0), 'glass'));
   if (P.pose === 'side') B.rotation.z = -(Math.PI / 2 + 0.18);
@@ -23793,13 +23796,13 @@ function medicineBottlesMesh(P) {
 }
 function alembicMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  add(tagMesh(new THREE.TorusGeometry(0.09, 0.008, 6, 40).rotateX(Math.PI / 2).translate(0, 0.22, 0), 'glass'));
+  add(tagMesh(new THREE.TorusGeometry(0.09, 0.008, 12, 72).rotateX(Math.PI / 2).translate(0, 0.22, 0), 'glass'));   // (12-03, both: 'facets, polygon rims') more sides on the head, flask and ring
   for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + 0.4, c = Math.cos(a), s = Math.sin(a); bcStrut(add, fmV(0.09 * c, 0.225, 0.09 * s), fmV(0.17 * c, 0.008, 0.17 * s), 0.012, 'glass', 0.012); }
   add(fsCyl(0.04, 0.06, 'y', 0, 0.03, 0, 'glass', 20)); if (P.fire !== 'cold') add(tagMesh(new THREE.ConeGeometry(0.025, 0.08, 14, 2).translate(0, 0.1, 0), 'liquid'));
-  add(tagMesh(lbRev(apSm([[0.0002, 0.2], [0.07, 0.2], [0.12, 0.26], [0.13, 0.33], [0.1, 0.4], [0.05, 0.43], [0.05, 0.45], [0.0002, 0.45]]), COL.cap, null, 40).geometry, 'cap'));
-  add(tagMesh(lbRev(apSm([[0.0002, 0.44], [0.06, 0.44], [0.075, 0.5], [0.06, 0.56], [0.0002, 0.58]]), COL.cap, null, 40).geometry, 'cap'));
+  add(tagMesh(lbRev(apSm([[0.0002, 0.2], [0.07, 0.2], [0.12, 0.26], [0.13, 0.33], [0.1, 0.4], [0.05, 0.43], [0.05, 0.45], [0.0002, 0.45]]), COL.cap, null, 72).geometry, 'cap'));
+  add(tagMesh(lbRev(apSm([[0.0002, 0.44], [0.06, 0.44], [0.075, 0.5], [0.06, 0.56], [0.0002, 0.58]]), COL.cap, null, 72).geometry, 'cap'));
   add(gaTube([fmV(0.04, 0.52, 0), fmV(0.18, 0.53, 0), fmV(0.33, 0.42, 0), fmV(0.44, 0.24, 0)], () => 0.011, 8, COL.cap, 40));
-  add(tagMesh(lbRev(apSm([[0.0002, 0], [0.05, 0], [0.08, 0.06], [0.07, 0.13], [0.025, 0.17], [0.022, 0.25], [0.0002, 0.25]]), COL.cap, null, 32).geometry.translate(0.45, 0, 0), 'glass'));
+  add(tagMesh(lbRev(apSm([[0.0002, 0], [0.05, 0], [0.08, 0.06], [0.07, 0.13], [0.025, 0.17], [0.022, 0.25], [0.0002, 0.25]]), COL.cap, null, 64).geometry.translate(0.45, 0, 0), 'glass'));
   return centreGroup(new THREE.Group().add(g));
 }
 const APC_DEF = { shelves: 'jars' };
@@ -27053,11 +27056,11 @@ function cocoWarp(yRim) {   // ridges + fibres + eyes; faded to nothing over the
     if (y < 0.006) for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + 0.5, d = Math.hypot(x - 0.009 * Math.cos(a), z - 0.009 * Math.sin(a)); if (d < 0.004) y2 += 0.0025 * Math.pow(1 - d / 0.004, 2); }
     return [r2, y2]; };
 }
-function cocoWhole() { const m = lbRev(acornDense(COCO_PROF, 4), COL.glass, cocoWarp(0), 120); m.geometry.rotateZ(Math.PI / 2); return m; }   // lying, its axis along x
+function cocoWhole() { const m = lbRev(chlSpline(COCO_PROF, COCO_PROF.length * 8), COL.glass, cocoWarp(0), 120); /* (12-03, both: 'polygonal sections') a smooth outline, it was straight steps */ m.geometry.rotateZ(Math.PI / 2); return m; }   // lying, its axis along x
 function cocoHalf() {
   const yc = 0.06, ro = 0.0497, out = COCO_PROF.filter(p => p[1] < yc - 1e-6);
   const g = new THREE.Group();
-  g.add(lbRev(acornDense([...out, [ro, yc], [ro - 0.004, yc]], 4), COL.glass, cocoWarp(yc), 120));
+  g.add(lbRev([...chlSpline(out, out.length * 8), [ro, yc], [ro - 0.004, yc]], COL.glass, cocoWarp(yc), 120));
   g.add(lbRev([[ro - 0.004, yc], [ro - 0.014, yc], [0.0352, 0.05], [0.032, 0.035], [0.025, 0.024], [0.014, 0.017], [0.0002, 0.015]], COL.cap, null, 120));
   return g;
 }
@@ -32346,10 +32349,10 @@ const GENIE_TABS = [{ id: 'shape', name: 'Lamp', rows: [{ k: 'smoke', l: 'Smoke'
 const genieWords = P => `A brass genie lamp (an Arabian oil lamp) about ${Math.round(29 * P.size)} cm long: a squat oval body on a small foot, a long curved spout, a curled handle and a domed lid with a little finial${P.smoke === 'yes' ? `, a swirl of magic smoke rising about ${Math.round(35 * P.size)} cm from the spout` : ''}.`;
 function genieMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  const body = tagMesh(fdLathe([[0, 0], [0.028, 0], [0.03, 0.006], [0.018, 0.014], [0.03, 0.022], [0.06, 0.04], [0.064, 0.055], [0.052, 0.07], [0.03, 0.078], [0, 0.08]], 48), 'glass'); body.geometry.scale(1.3, 1, 1); add(body);
+  const body = tagMesh(fdLathe([[0, 0], ...chlSpline([[0.028, 0], [0.03, 0.006], [0.018, 0.014], [0.03, 0.022], [0.06, 0.04], [0.064, 0.055], [0.052, 0.07], [0.03, 0.078], [0.0003, 0.08]], 70)], 72), 'glass'); body.geometry.scale(1.3, 1, 1); add(body);
   add(gaTube([mdvV(0.05, 0.05, 0), mdvV(0.095, 0.055, 0), mdvV(0.14, 0.07, 0), mdvV(0.17, 0.092, 0)], (t) => 0.016 * (1 - t) + 0.005, 16, COL.glass, 40));
   add(gaTube([mdvV(-0.068, 0.065, 0), mdvV(-0.11, 0.075, 0), mdvV(-0.13, 0.05, 0), mdvV(-0.105, 0.03, 0), mdvV(-0.062, 0.035, 0)], () => 0.005, 10, COL.glass, 40));
-  add(tagMesh(fdLathe([[0, 0.074], [0.032, 0.074], [0.03, 0.085], [0.015, 0.098], [0.006, 0.1], [0.008, 0.11], [0, 0.118]], 32), 'glass'));
+  add(tagMesh(fdLathe([[0, 0.074], ...chlSpline([[0.032, 0.074], [0.03, 0.085], [0.015, 0.098], [0.006, 0.1], [0.008, 0.11], [0.0003, 0.118]], 40)], 64), 'glass'));
   if (P.smoke === 'yes') for (let i = 0; i <= 40; i++) { const t = i / 40; add(tagMesh(new THREE.SphereGeometry(0.01 + 0.032 * t, 16, 12).translate(0.17 + 0.04 * t + 0.035 * t * Math.cos(9 * t), 0.092 + 0.32 * t, 0.035 * t * Math.sin(9 * t)), 'label')); }
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- MOROCCAN LANTERN: a pierced metal lantern (an onion-shaped one or a tall hexagonal one), rows of little pierced
