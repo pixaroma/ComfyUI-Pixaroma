@@ -30761,7 +30761,8 @@ function peacockGeo() {
     for (let i = 0; i < n; i++) { const th0 = -FMAX + 0.06 + st * i;
       // the shaft a thin strip up to the eye's middle; the eye paddle a flattened ellipsoid (smooth all round: as one sheet
       // with the paddle in it, its rim drew an octagon)
-      fea.push(chSheet((u, v) => { const r = r0 + (rc - r0) * u, w = 0.0012 + 0.0016 * u; return fp(r, th0 + (2 * v - 1) * w / r, dx); }, 12, 3, 0.0008, 'cap').geometry);
+      // (R2, ChatGPT: 'discs on BARE shafts; real feathers have vanes along the shaft') the vane widens toward the eye
+      fea.push(chSheet((u, v) => { const r = r0 + (rc - r0) * u, w = 0.0016 + (ew * 0.62 - 0.0016) * Math.pow(u, 1.4); return fp(r, th0 + (2 * v - 1) * w / r, dx); }, 16, 3, 0.0008, 'cap').geometry);
       const N = V3(1, -2 * CUP * rc * Math.cos(th0), -2 * CUP * rc * Math.sin(th0)).normalize(), R = V3(2 * CUP * rc, Math.cos(th0), Math.sin(th0)).normalize(), B = new THREE.Vector3().crossVectors(N, R), M = new THREE.Matrix4().makeBasis(R, B, N);
       const c = fp(rc, th0, dx - 0.0004), cs = fp(rc - le * 0.04, th0, dx + 0.0004);
       fea.push(new THREE.SphereGeometry(1, 28, 10).scale(le / 2, ew, 0.0007).applyMatrix4(M).translate(c.x, c.y, c.z));
