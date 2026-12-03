@@ -26008,51 +26008,49 @@ const BXGL_DEF = { kind: 'pair', size: '12' };
 const BXGL_PRESETS = [['Pair of boxing gloves', {}], ['One boxing glove', { kind: 'one' }], ['Big 16 oz gloves', { size: '16' }]];
 const BXGL_TABS = [{ id: 'shape', name: 'Gloves', rows: [{ k: 'kind', l: 'How many', type: 'choice', opts: [['pair', 'A pair'], ['one', 'One glove']] }, { k: 'size', l: 'Size', type: 'choice', opts: [['12', '12 oz'], ['16', '16 oz (bigger)']] }] }];
 const boxingWords = P => `${P.kind === 'one' ? 'A boxing glove' : 'A pair of boxing gloves'} lying on ${P.kind === 'one' ? 'its side' : 'their sides'}: a big padded fist, the thumb along its side, a cuff with a velcro strap${P.size === '16' ? ', big 16 oz' : ''}.`;
-// one glove, palm down, the cuff opening toward -x. The cuff and the fist are ONE smooth lathe (an egg on a tube read
-// as a sock and a balloon): the cuff swells into the fist, the fist is wider across than it is tall, flatter on the
-// palm, and its front curls down toward the palm like a closed hand. The thumb lies along the +z side.
-function bxGlove(zone) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, yc = 0.06;
-  const open = [[0.0002, 0.014], [0.034, 0.006], [0.036, 0.002], [0.04, 0], [0.047, 0], [0.05, 0.004]];
-  const body = new THREE.SplineCurve([[0.05, 0.004], [0.052, 0.06], [0.053, 0.11], [0.058, 0.135], [0.07, 0.16], [0.078, 0.19], [0.08, 0.215], [0.076, 0.245], [0.064, 0.27], [0.042, 0.292], [0.0002, 0.303]]   /* (12-03, 'soft socks, no padded fist') the fist swells out of the cuff */
-    .map(([r, s]) => new THREE.Vector2(r, s))).getSpacedPoints(34).map(q => [Math.max(0.0002, q.x), q.y]);
-  body[body.length - 1] = [0.0002, 0.303];
-  const geo = lbRev(open.concat(body.slice(1)), COL.glass, null, 56).geometry, p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    let x = p.getX(i); const s = p.getY(i); let z = p.getZ(i);
-    const t = sstep(0.12, 0.3, s);
-    z *= 1 + 0.1 * t; x *= 1 - 0.08 * t;             // wider across the knuckles than palm-to-back
-    if (x > 0) x *= 1 - 0.18 * t;                       // local +x becomes the palm (down): flatter there
-    // (11-29 look pass: the pair read as two sausages) a CLOSED FIST: a knuckle hump on the back of the hand, a soft
-    // hollow across the palm where the fingers fold, and a stronger curl of the front down toward the palm
-    const kn = Math.exp(-(((s - 0.225) / 0.035) ** 2));
-    if (x < 0) x -= 0.011 * kn * Math.exp(-((z / 0.05) ** 2));
-    else x -= 0.008 * Math.exp(-(((s - 0.215) / 0.03) ** 2)) * Math.exp(-((z / 0.035) ** 2));
-    x += 0.04 * sstep(0.18, 0.303, s) ** 2;             // the front curls down toward the palm
-    p.setXYZ(i, x, s, z);
-  }
-  const bg = tpSmooth(geo.toNonIndexed()); bg.rotateZ(-Math.PI / 2).translate(-0.17, yc, 0); add(tagMesh(bg, zone));
-  const strap = lbRev([[0.05, 0.04], [0.0565, 0.042], [0.0575, 0.1], [0.052, 0.102]], COL.cap, null, 48).geometry; strap.rotateZ(-Math.PI / 2).translate(-0.17, yc, 0); add(tagMesh(strap, 'cap'));
-  add(tagMesh(new THREE.TorusGeometry(0.0445, 0.004, 8, 40).rotateY(Math.PI / 2).translate(-0.169, yc, 0), 'label'));
-  // the thumb (11-29: an egg stuck on the side read as a pill): a padded tube ~42 mm thick joined ALONG the side of the
-  // fist, from inside the fist by the strap, forward a little toward the palm, its rounded tip turned in to the fist
-  // (r111 item 4) the open start ring reached 56.3 mm from the axis under the strap's 55.85 mm end face: started 2 mm
-  // nearer the axis at half radius it reaches 54.6, inside the fist (54.9) and the strap
-  const tc = new THREE.CatmullRomCurve3([[-0.062, yc - 0.01, 0.043],[-0.02, yc - 0.016, 0.075], [0.03, yc - 0.014, 0.088], [0.07, yc - 0.006, 0.083], [0.09, yc - 0.002, 0.07]].map(q => new THREE.Vector3(...q)));
-  const tb = new THREE.TubeGeometry(tc, 48, 0.024, 20, false), tp = tb.attributes.position, cen = new THREE.Vector3();
-  for (let i = 0; i <= 48; i++) { const t = i / 48, f = t < 0.25 ? 0.5 + 0.5 * sstep(0, 0.25, t) : t > 0.78 ? Math.sqrt(Math.max(0, 1 - ((t - 0.78) / 0.22) ** 2)) : 1; tc.getPointAt(t, cen);
-    for (let j = 0; j <= 20; j++) { const k = i * 21 + j; tp.setXYZ(k, cen.x + (tp.getX(k) - cen.x) * f, cen.y + (tp.getY(k) - cen.y) * f, cen.z + (tp.getZ(k) - cen.z) * f); } }
-  add(tagMesh(tpSmooth(tb.toNonIndexed()), zone));
-  return g;
+// (12-04 night, sheet 5 looked over: the gloves read as two bottles / light bulbs, a long tube cuff under a round bulb)
+// TRACED from a model sheet (output\claude_output\props_node_2026_11\props_refs_1204\boxing_glove_views.png, Codex;
+// views_trace.py --len 300): ONE glove lying on its side, little finger down, the thumb on top, the fist toward +x, the
+// cuff's opening toward -x. lfFigure: the cuff (a round x-loft) and the fist (a FULL section, n 2.6: the sheet's fist is
+// a rounded box) clipped under the thumb's line; the thumb its own tube lying along the top (the sheet's thumb sits off
+// to one side: made symmetric it would be two); the cuff's opening a hollow cut 38 mm in (lfFigure post). mm, 300 long.
+const GLOVE_VIEWS = { side: [[[292.0,139.9],[288.1,148.2],[283.8,154.8],[276.8,162.1],[271.1,166.1],[262.7,170.1],[254.8,172.3],[244.3,173.7],[230.8,174.4],[229.5,175.9],[229.0,181.1],[227.6,185.1],[224.9,189.0],[221.9,191.7],[218.0,194.2],[211.8,196.6],[205.7,198.0],[199.6,198.7],[184.6,198.3],[170.6,196.0],[154.8,191.1],[139.0,183.9],[126.8,176.4],[116.2,168.1],[106.3,157.9],[101.9,152.2],[99.6,148.3],[97.7,146.7],[96.1,146.7],[92.1,149.1],[89.5,149.6],[74.1,149.6],[35.5,146.9],[32.5,145.7],[29.9,142.4],[28.5,141.4],[21.9,140.2],[18.0,140.0],[12.3,141.4],[9.6,141.0],[7.6,139.7],[6.0,137.7],[3.5,130.7],[1.6,118.4],[0.4,103.1],[0.0,79.8],[0.9,55.7],[2.4,39.5],[3.5,33.3],[5.2,27.6],[7.5,24.4],[11.0,22.6],[20.2,23.7],[28.9,22.3],[30.5,21.3],[33.0,17.9],[36.8,16.4],[57.0,15.4],[84.2,15.4],[89.9,16.0],[95.6,17.9],[100.9,18.0],[118.0,16.3],[129.8,14.6],[175.4,5.1],[201.8,1.8],[225.0,0.4],[237.3,0.9],[252.6,2.8],[264.0,5.8],[270.6,8.8],[275.9,12.3],[281.1,17.1],[284.2,20.6],[288.2,26.8],[290.7,32.0],[293.6,39.9],[295.5,47.4],[297.5,58.3],[299.6,78.5],[299.6,99.6],[298.4,112.7],[296.8,122.8],[294.8,131.6]]], front: [[[-50.2,182.4],[-56.6,178.2],[-63.0,172.2],[-68.4,165.4],[-72.5,158.1],[-74.8,152.5],[-77.7,141.4],[-80.5,135.0],[-83.9,124.3],[-85.9,114.5],[-87.6,102.5],[-87.8,84.2],[-86.3,67.5],[-83.5,50.4],[-81.0,41.0],[-78.3,33.3],[-75.7,27.3],[-71.7,20.5],[-67.5,15.0],[-65.2,12.6],[-61.3,9.6],[-57.0,7.1],[-51.5,5.0],[-45.9,3.5],[-31.4,1.7],[-4.9,0.4],[18.2,0.9],[31.4,1.7],[42.1,2.8],[47.6,3.9],[55.3,6.4],[61.3,9.6],[67.5,15.0],[71.7,20.5],[76.1,28.2],[80.4,38.9],[83.1,48.7],[85.0,59.0],[86.6,70.5],[87.8,84.2],[87.8,100.4],[84.3,122.6],[81.6,132.0],[77.7,141.4],[74.1,154.7],[68.4,165.4],[64.6,170.5],[59.6,175.6],[55.8,178.8],[50.2,182.4],[40.4,187.0],[31.8,189.8],[23.7,191.6],[17.3,194.6],[13.0,194.6],[2.8,196.1],[-2.8,196.1],[-13.0,194.6],[-17.3,194.6],[-23.7,191.6],[-31.8,189.8],[-40.4,187.0]]], top: [[[294.6,-38.7],[292.0,-46.3],[287.0,-55.6],[280.5,-63.4],[272.5,-69.6],[265.7,-72.9],[257.7,-75.5],[245.4,-77.3],[234.4,-77.8],[228.9,-79.4],[224.3,-77.7],[221.7,-77.4],[206.5,-79.9],[191.3,-81.0],[181.9,-81.0],[176.4,-82.6],[169.3,-82.7],[163.3,-79.8],[147.2,-76.4],[132.0,-71.9],[111.3,-64.0],[96.5,-57.1],[93.9,-57.1],[84.2,-59.5],[57.5,-59.4],[36.4,-58.2],[20.7,-50.4],[18.6,-50.0],[12.3,-50.4],[10.2,-49.8],[6.3,-46.3],[3.3,-40.8],[1.9,-34.1],[1.0,-24.8],[0.0,-19.3],[0.0,19.3],[2.8,39.1],[5.3,45.1],[9.7,49.6],[12.3,50.4],[18.6,50.0],[20.7,50.4],[36.4,58.2],[57.5,59.4],[84.2,59.5],[93.9,57.1],[96.5,57.1],[111.3,64.0],[132.0,71.9],[147.2,76.4],[163.3,79.8],[169.3,82.7],[176.4,82.6],[181.9,81.0],[191.3,81.0],[206.5,79.9],[221.7,77.4],[223.8,77.6],[228.9,79.4],[234.4,77.8],[245.4,77.3],[257.7,75.5],[265.7,72.9],[270.0,71.0],[274.2,68.5],[280.5,63.4],[284.2,59.4],[288.1,53.9],[292.0,46.3],[293.9,40.8],[297.2,26.9],[299.6,8.3],[299.5,-9.1],[297.2,-26.9]]] };
+const BXGL_GEO = {};
+function bxGloveGeo() {
+  if (BXGL_GEO.g) return BXGL_GEO.g;
+  // their OWN smooth widths from above (the sheet's top view: the cuff 57 mm each side, the fist 58 -> 80 at 205 mm ->
+  // a round front): the traced top outline's kinks (and its one-sided thumb) made upright ribs round the fist
+  const wTop = (x0, x1, w) => { const up = []; for (let x = x0; x <= x1 + 1e-6; x += 2) up.push([x, w(x)]); return [[...up, ...up.slice().reverse().map(([x, z]) => [x, -z])]]; };
+  const TC = wTop(-1, 106, x => 57 - 18 * (1 - Math.min(1, Math.max(0, x) / 14)) ** 2), TF = wTop(96, 301, x => x < 205 ? 58 + 22 * Math.sin(Math.PI / 2 * (x - 96) / 109) : 80 * Math.max(0, 1 - ((x - 205) / 96.5) ** 4) ** 0.25);
+  const parts = [
+    { id: 'cuff', ax: 'x', T: TC, ownT: true, S: [[[-5, -5], [104, -5], [104, 160], [-5, 166]]], k: 4 },
+    { id: 'fist', ax: 'x', n: 2.6, T: TF, ownT: true, S: [[[98, -5], [305, -5], [305, 180], [262, 179], [232, 179], [200, 181], [160, 176], [130, 167], [98, 152]]], k: 6 }];   // the fist's top rises under the thumb (lower, the thumb floated over a gap)
+  // the opening: an oval hollow 104 x 84 mm, 38 mm deep, its bottom rounded
+  const hole = (x, y, z) => Math.max((Math.hypot((y - 83) / 52, z / 42) - 1) * 42, x - 38);
+  const LF = lfFigure(GLOVE_VIEWS, parts, { h: 2, blur: 3, post: (x, y, z, d) => Math.max(d, -hole(x, y, z)) });
+  const body = LF.geo, p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const X = p.getX(i) * 1000;   // the strap round the cuff, the piping round the opening
+    const k = X < 11 ? COL.label : X > 28 && X < 99 ? COL.cap : COL.glass; col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  // the thumb: a padded tube from inside the fist up along its top to a round tip turned down into the fist (the sheet:
+  // 33 mm tall, 40 wide, from x 100 to 232, its middle 34 mm off to the side)
+  const thumb = lfSweep([[95, 134], [120, 158], [160, 173], [200, 179], [226, 176], [236, 165]], [10, 15, 16.5, 16, 13, 8], [12, 18, 20, 19, 16, 10], -34).scale(0.001, 0.001, 0.001);
+  return (BXGL_GEO.g = { body, thumb });
+}
+// one glove as a group: the second of a pair is the MIRROR (a left glove), in its own colour
+function bxGlove(second) {
+  const G = bxGloveGeo(), g = new THREE.Group(), b = G.body.clone(), t = G.thumb.clone();
+  if (second) { for (const geo of [b, t]) { geo.scale(1, 1, -1); const ix = geo.index.array; for (let k = 0; k < ix.length; k += 3) { const q = ix[k + 1]; ix[k + 1] = ix[k + 2]; ix[k + 2] = q; } geo.computeVertexNormals(); }
+    const c = b.attributes.color; for (let i = 0; i < c.count; i++) if (Math.abs(c.getX(i) - COL.glass.r) < 1e-3 && Math.abs(c.getZ(i) - COL.glass.b) < 1e-3) c.setXYZ(i, COL.liquid.r, COL.liquid.g, COL.liquid.b); }
+  const bm = tagMesh(b, 'body'); bm.userData.noSoft = true;
+  g.add(bm, tagMesh(t, second ? 'liquid' : 'glass')); return g;
 }
 function boxingMesh(P) {
   const g = new THREE.Group();
-  g.add(msRest(bxGlove('glass')));
+  g.add(msRest(bxGlove(false)));
   if (P.kind !== 'one') {
-    // the second glove turned over onto its back (thumb toward the first one), resting on its fist and cuff
-    const b = bxGlove('liquid'); b.rotation.x = Math.PI;
-    // 0.24 apart: at 0.19 the two thumbs (both on the inner sides) went through each other (review r14: 638 points)
-    const t = new THREE.Group().add(msRest(b)); t.position.set(0.03, 0, 0.24); t.rotation.y = 0.35; g.add(t);
+    // the left glove beside it, turned a little (both thumbs up, as a pair is put down)
+    const t = new THREE.Group().add(msRest(bxGlove(true))); t.position.set(0.025, 0, -0.2); t.rotation.y = -0.3; g.add(t);
   }
   if (P.size === '16') g.scale.setScalar(1.1);
   return centreGroup(new THREE.Group().add(g));
