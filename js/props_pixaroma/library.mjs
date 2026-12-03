@@ -4042,6 +4042,23 @@ function csHandle(kind, x, y, z, vertical, len, zone) {
   return g;
 }
 const csFront = (x0, x1, y0, y1, zf, zone) => chBox(x1 - x0 - CS_GAP, y1 - y0 - CS_GAP, CS_FT, 0.0025, (x0 + x1) / 2, y0 + CS_GAP / 2, zf + CS_FT / 2, zone, 4);
+// (12-03, the user: yes to the wardrobe redesign; flat rounded doors + bar handles read as a two-door FRIDGE) a PANELLED
+// door the way a joiner builds it: a frame of stiles (full height) and rails between them (the bottom rail wider, a mid
+// rail on a tall door so it has a tall upper and a short lower panel), 19 mm like the flat front; each panel recessed 7 mm
+// with a raised field on it. Returns the stile width so a knob can sit on the stile.
+function csPanelFront(x0, x1, y0, y1, zf, zone) {
+  const g = new THREE.Group(), w = x1 - x0 - CS_GAP, h = y1 - y0 - CS_GAP, cx = (x0 + x1) / 2, yb = y0 + CS_GAP / 2, sw = Math.min(0.07, w * 0.17), rt = Math.min(0.07, h * 0.12), rb = Math.min(0.09, h * 0.15);
+  const add = m => g.add(m), xl = cx - w / 2, xr = cx + w / 2;
+  for (const xs of [xl + sw / 2, xr - sw / 2]) add(chBox(sw, h, CS_FT, 0.0025, xs, yb, zf + CS_FT / 2, zone, 4));   // the stiles
+  const rails = [[yb, rb], [yb + h - rt, rt]], tall = h > 1.1, ym = yb + h * 0.33;
+  if (tall) rails.push([ym - rt / 2, rt]);
+  for (const [ry, rh] of rails) add(chBox(w - 2 * sw + 0.002, rh, CS_FT - 0.001, 0.002, cx, ry, zf + CS_FT / 2, zone, 4));   // the rails, between the stiles
+  const spans = tall ? [[yb + rb, ym - rt / 2], [ym + rt / 2, yb + h - rt]] : [[yb + rb, yb + h - rt]], pw = w - 2 * sw;
+  for (const [a, b] of spans) { const ph = b - a;
+    add(chBox(pw + 0.01, ph + 0.01, 0.012, 0.001, cx, a - 0.005, zf + 0.006, zone, 4));   // the panel, 7 mm behind the frame face
+    add(chBox(pw - 0.05, ph - 0.05, 0.006, 0.0045, cx, a + 0.025, zf + 0.012 + 0.003, zone, 6)); }   // its raised field, soft-edged
+  g.userData.stile = sw; return g;
+}
 function caseMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, T = CS_T, W = P.w, D = P.d, H = P.h, kind = P.kind;
   const rand = rng(P.seed || 1), legs = P.base === 'legs', plinth = P.base === 'plinth', bh = P.base === 'none' ? 0 : P.base_h;
@@ -4060,7 +4077,10 @@ function caseMesh(P) {
   // 11-27 review: a cyan-to-purple back in Normal, a gradient in Clay)
   if (P.back !== 'no') add(chBox(W - 2 * T + 0.008, yi1 - yi0 + 0.008, 0.004, 0.001, 0, yi0 - 0.004, -D / 2 + 0.012, 'glass', 4));
   // base: plinth board set 3 cm back, or 4 legs (tapered, splayed for the mid-century look)
-  if (plinth) add(chBox(W - 2 * T, bh, T, 0.0015, 0, 0, zFront - 0.03 - T / 2, 'foot', 4));
+  // a PANELLED wardrobe stands on a skirting box that juts past the doors (a classic base; the 3 cm set-back plinth is the
+  // modern flat-pack one), a small moulding along its top
+  if (plinth && P.fronts === 'panel' && kind === 'wardrobe') { add(chBox(W + 0.024, bh - 0.012, D + 0.044, 0.003, 0, 0, 0.022, 'foot', 4)); add(chBox(W + 0.012, 0.012, D + 0.032, 0.005, 0, bh - 0.012, 0.016, 'foot', 4)); }
+  else if (plinth) add(chBox(W - 2 * T, bh, T, 0.0015, 0, 0, zFront - 0.03 - T / 2, 'foot', 4));
   if (legs) { const ix = W / 2 - 0.035, iz = D / 2 - 0.035, sp = P.splay * bh;
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
       const top = chV(sx * ix, yB + 0.002, sz * iz), foot = chV(sx * (ix + sp), 0, sz * (iz + sp));
@@ -4088,9 +4108,10 @@ function caseMesh(P) {
         if (hk !== 'none') add(chBox(0.014, 0.4, 0.008, 0.002, ex, Math.min(1.05, (dy0 + dy1b) / 2) - 0.2, zf + CS_FT, 'label', 2)); }
     } else {
       for (let i = 0; i < n; i++) { const x0 = fx0 + (fx1 - fx0) * i / n, x1 = fx0 + (fx1 - fx0) * (i + 1) / n;
-        add(csFront(x0, x1, y0, y1, zFront, P.mirror && i === n - 1 && n > 1 ? 'liquid' : 'cap'));
+        const mir = P.mirror && i === n - 1 && n > 1, pan = P.fronts === 'panel' && !mir, fr = pan ? csPanelFront(x0, x1, y0, y1, zFront, 'cap') : csFront(x0, x1, y0, y1, zFront, mir ? 'liquid' : 'cap'); add(fr);
         // pairs open from the middle: the left door of a pair has its handle on its right edge; an odd last door hinges right
-        const handleRight = (i % 2 === 0) && !(i === n - 1 && n % 2 === 1), hx = handleRight ? x1 - 0.045 : x0 + 0.045;
+        // (a panelled door: the knob on the middle of its stile)
+        const hin = pan ? CS_GAP / 2 + fr.userData.stile / 2 : 0.045, handleRight = (i % 2 === 0) && !(i === n - 1 && n % 2 === 1), hx = handleRight ? x1 - hin : x0 + hin;
         const hy = clamp(1.05, y0 + 0.25, y1 - 0.25);
         if (hk === 'knob') add(csHandle('knob', hx, hy, hz, true, 0, 'label'));
         else add(csHandle(hk === 'edge' ? 'edge' : hk, hx, hy, hz, true, hk === 'edge' ? 0.5 : 0.34, 'label')); }
@@ -4126,15 +4147,15 @@ function caseMesh(P) {
   }
   return centreGroup(new THREE.Group().add(g));
 }
-const CS_BASE = { w: 1, d: 0.58, h: 2.01, base: 'plinth', base_h: 0.08, legs: 'round', leg_r: 0.018, splay: 0, top: 'flush', back: 'yes', handle: 'bar',
+const CS_BASE = { w: 1, d: 0.58, h: 2.01, base: 'plinth', base_h: 0.08, legs: 'round', leg_r: 0.018, splay: 0, top: 'flush', back: 'yes', handle: 'bar', fronts: 'flat',
   doors: 2, door_type: 'hinged', drawers: 0, mirror: false, cols: 1, grad: 0, shelf: 'no', shelves: 5, books: 0, doors_low: 'no', seed: 3 };
 const CS_DEF_WARD = { ...CS_BASE, kind: 'wardrobe' };
 const CS_DEF_NIGHT = { ...CS_BASE, kind: 'nightstand', w: 0.45, d: 0.38, h: 0.55, base: 'legs', base_h: 0.16, splay: 0.08, top: 'over', handle: 'knob', drawers: 1, shelf: 'yes' };
 const CS_DEF_DRESS = { ...CS_BASE, kind: 'dresser', w: 0.8, d: 0.48, h: 0.78, base: 'plinth', base_h: 0.06, top: 'over', handle: 'bar', drawers: 4, cols: 1, grad: 0.12 };
 const CS_DEF_BOOK = { ...CS_BASE, kind: 'bookshelf', w: 0.8, d: 0.28, h: 2.02, base: 'plinth', base_h: 0.05, handle: 'knob', shelves: 5, cols: 1, books: 0.75 };
-const CS_PRE_WARD = [['Two-door wardrobe', {}], ['Three-door wardrobe', { w: 1.5, doors: 3 }], ['Four-door tall wardrobe', { w: 2, h: 2.36, doors: 4 }],
+const CS_PRE_WARD = [['Two-door wardrobe', { top: 'cornice', handle: 'knob', fronts: 'panel' }], ['Three-door wardrobe', { w: 1.5, doors: 3 }], ['Four-door tall wardrobe', { w: 2, h: 2.36, doors: 4 }],
   ['Sliding-door wardrobe', { w: 1.5, door_type: 'sliding', doors: 2, handle: 'edge' }], ['Sliding, mirror in the middle', { w: 2, h: 2.36, door_type: 'sliding', doors: 3, mirror: true }],
-  ['With drawers below', { w: 1, doors: 2, drawers: 2 }], ['Old wardrobe with a cornice', { w: 1.2, h: 2.05, top: 'cornice', base: 'legs', base_h: 0.12, legs: 'square', handle: 'knob' }],
+  ['With drawers below', { w: 1, doors: 2, drawers: 2 }], ['Old wardrobe with a cornice', { w: 1.2, h: 2.05, top: 'cornice', base: 'legs', base_h: 0.12, legs: 'square', handle: 'knob', fronts: 'panel' }],
   ['Kids wardrobe', { w: 0.8, h: 1.5, d: 0.5, doors: 2, drawers: 1, handle: 'knob' }], ['Mirror door', { w: 1, doors: 2, mirror: true }]];
 const CS_PRE_NIGHT = [['Nightstand: drawer + shelf', {}], ['Two drawers on legs', { drawers: 2, shelf: 'no' }], ['Three drawers, plinth', { drawers: 3, shelf: 'no', base: 'plinth', base_h: 0.05, h: 0.6, splay: 0 }],
   ['Mid-century, splayed legs', { drawers: 1, shelf: 'yes', splay: 0.18, legs: 'round', handle: 'edge' }], ['Small square', { w: 0.4, d: 0.4, h: 0.5, drawers: 1, shelf: 'no', handle: 'knob' }]];
@@ -4149,13 +4170,14 @@ const CS_TABS = [{ id: 'shape', name: 'Size', rows: [srow('w', 'Width', 0.3, 2.4
   { k: 'shelf', l: 'Open shelf below', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }, srow('shelves', 'Shelves', 0, 8, 1, { int: true }), srow('books', 'Books on the shelves', 0, 1, 0.01),
   { k: 'doors_low', l: 'Doors at the bottom', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] },
   { id: 'build', name: 'Build', rows: [{ k: 'handle', l: 'Handles', type: 'choice', opts: [['bar', 'Bar'], ['knob', 'Knob'], ['edge', 'Slim edge pull'], ['none', 'None (push to open)']] },
+  { k: 'fronts', l: 'Door fronts', type: 'choice', opts: [['flat', 'Flat'], ['panel', 'Panelled']] },
   { k: 'base', l: 'Stands on', type: 'choice', opts: [['plinth', 'A plinth'], ['legs', 'Legs'], ['none', 'The floor']] }, srow('base_h', 'Plinth / leg height', 0.03, 0.3, 0.005),
   { k: 'legs', l: 'Leg shape', type: 'choice', opts: [['round', 'Round, tapered'], ['square', 'Square']] }, srow('leg_r', 'Leg thickness', 0.01, 0.04, 0.001), srow('splay', 'Legs spread out', 0, 0.3, 0.01),
   { k: 'top', l: 'Top', type: 'choice', opts: [['flush', 'Flush'], ['over', 'Overhanging top'], ['cornice', 'Cornice']] }, { k: 'back', l: 'Back panel', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] },
   srow('seed', 'New books (seed)', 1, 99, 1, { int: true })] }];
-const CS_ONLY = { door_type: ['wardrobe'], doors: ['wardrobe'], cols: ['dresser', 'bookshelf'], grad: ['dresser'], shelf: ['nightstand'], shelves: ['bookshelf'], books: ['bookshelf'], doors_low: ['bookshelf'], seed: ['bookshelf'], drawers: ['wardrobe', 'nightstand', 'dresser'] };
-const caseOff = (k, P) => (CS_ONLY[k] && !CS_ONLY[k].includes(P.kind)) || (P.base !== 'legs' && ['legs', 'leg_r', 'splay'].includes(k)) || (P.base === 'none' && k === 'base_h');
-const caseWords = P => { const cm = v => Math.round(v * 100), nm = { wardrobe: `a ${['', 'one', 'two', 'three', 'four'][Math.round(P.doors)]}-door ${P.door_type === 'sliding' ? 'sliding-door ' : ''}wardrobe`,
+const CS_ONLY = { door_type: ['wardrobe'], doors: ['wardrobe'], fronts: ['wardrobe'], cols: ['dresser', 'bookshelf'], grad: ['dresser'], shelf: ['nightstand'], shelves: ['bookshelf'], books: ['bookshelf'], doors_low: ['bookshelf'], seed: ['bookshelf'], drawers: ['wardrobe', 'nightstand', 'dresser'] };
+const caseOff = (k, P) => (CS_ONLY[k] && !CS_ONLY[k].includes(P.kind)) || (k === 'fronts' && P.door_type === 'sliding') || (P.base !== 'legs' && ['legs', 'leg_r', 'splay'].includes(k)) || (P.base === 'none' && k === 'base_h');
+const caseWords = P => { const cm = v => Math.round(v * 100), nm = { wardrobe: `a ${['', 'one', 'two', 'three', 'four'][Math.round(P.doors)]}-door ${P.door_type === 'sliding' ? 'sliding-door ' : ''}wardrobe${P.fronts === 'panel' && P.door_type !== 'sliding' ? ' with panelled doors' : ''}`,
   nightstand: 'a bedside nightstand', dresser: 'a chest of drawers', bookshelf: P.books > 0.05 ? 'a bookshelf full of books' : 'an empty bookshelf' }[P.kind];
   const base = P.base === 'legs' ? (P.splay > 0.1 ? 'on splayed ' : 'on ') + (P.legs === 'square' ? 'square legs' : 'round legs') : P.base === 'plinth' ? 'on a plinth' : 'standing on the floor';
   const hd = { bar: 'bar handles', knob: 'round knobs', edge: 'slim edge pulls', none: 'no handles' }[P.handle];
