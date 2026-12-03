@@ -8184,12 +8184,16 @@ const roseWords = P => `${P.stems > 1 ? Math.round(P.stems) + ' roses' : 'A sing
 function roseHead(open) {
   // (first look: 8 x 10 facets read angular, and the outer petal leaning 0.8 rad + a 17 mm flare opened flat like a
   // plate: now finer, widest near the top like a rose petal, leaning at most 0.68 rad, curling back only at the rim)
-  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), petals = [], green = [], NU = 10, NV = 12, N = 13;
+  // (12-03, ChatGPT: 'little bowls with jagged knobs' / 'sharp polygon corners and shard-like tips') the petal's top was a
+  // straight cut, so its two corners stood out as points: now each petal is widest high up with a ROUNDED top (the sides
+  // stop 30 % lower than the middle), on a finer grid, and 17 petals so the layers wrap tighter
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), petals = [], green = [], NU = 14, NV = 12, N = 17;
   for (let i = 0; i < N; i++) { const k = i / (N - 1), th = i * 2.39996, R = V3(Math.cos(th), 0, Math.sin(th)), T = V3(-Math.sin(th), 0, Math.cos(th));
     const r0 = 0.0015 + 0.009 * k * (0.5 + 0.5 * open), H = 0.026 - 0.008 * k, W = 0.006 + 0.011 * k, D = (r0 + 0.003) * 0.7 * (1 - 0.3 * k), F = 0.001 + 0.009 * open * k ** 1.5;
     const lean = (0.1 + 0.9 * open) * k * 0.68, yb = -0.006 * k, pos = [], idx = [];
-    for (let b = 0; b <= NV; b++) { const v = b / NV, w = W * Math.pow(Math.sin(Math.PI * (0.05 + 0.75 * v)), 0.5) + 0.0006, up = v * H;
-      for (let a = 0; a <= NU; a++) { const u = a / NU * 2 - 1, out = r0 + up * Math.sin(lean) - D * u * u * (0.4 + 0.6 * v) + F * v ** 4, p = R.clone().multiplyScalar(out).addScaledVector(T, u * w);
+    for (let b = 0; b <= NV; b++) { const v0 = b / NV;
+      for (let a = 0; a <= NU; a++) { const u = a / NU * 2 - 1, v = v0 * (1 - 0.3 * u * u * v0 * v0), w = W * (0.42 + 0.58 * Math.pow(Math.sin(Math.PI * 0.5 * v), 0.8)) + 0.0006, up = v * H;   // a broad base (a narrow one left pointed slivers between the petals)
+        const out = r0 + up * Math.sin(lean) - D * u * u * (0.4 + 0.6 * v) + F * v ** 4, p = R.clone().multiplyScalar(out).addScaledVector(T, u * w);
         pos.push(p.x, yb + up * Math.cos(lean), p.z); } }
     for (let b = 0; b < NV; b++) for (let a = 0; a < NU; a++) { const q = b * (NU + 1) + a; idx.push(q, q + NU + 1, q + 1, q + 1, q + NU + 1, q + NU + 2); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); petals.push(geo); }
@@ -8290,16 +8294,23 @@ function orchidMesh(P) {
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4, dx = Math.cos(a), dz = Math.sin(a), y = PH - 0.008 + i * 0.006;
     const c = new THREE.CatmullRomCurve3([new THREE.Vector3(0.005 * dx, y, 0.005 * dz), new THREE.Vector3(0.07 * dx, y + 0.03, 0.07 * dz), new THREE.Vector3(0.15 * dx, y + 0.02, 0.15 * dz), new THREE.Vector3(0.2 * dx, y - 0.02, 0.2 * dz)]);
     add(tagMesh(leafStrip(c, 0.034, 28), 'foot')); }
-  const flower = () => { const f = new THREE.Group(), part = (x, y, rx, ry, rot, zone = 'label') => { const s = new THREE.SphereGeometry(1, 16, 10); s.scale(rx, ry, 0.0018); s.rotateZ(rot); s.translate(x, y, 0); f.add(tagMesh(s, zone)); };
-    part(0, 0.018, 0.01, 0.017, 0); part(-0.012, -0.015, 0.009, 0.016, -0.5); part(0.012, -0.015, 0.009, 0.016, 0.5); part(-0.019, 0.003, 0.019, 0.017, 0.2); part(0.019, 0.003, 0.019, 0.017, -0.2);
-    const lip = new THREE.SphereGeometry(0.006, 12, 8); lip.scale(1, 1.2, 0.8); lip.translate(0, -0.006, 0.003); f.add(tagMesh(lip, 'label')); return f; };
+  // (12-03, ChatGPT: 'plain oval pads with no distinct central lip or throat') the moth orchid's own centre: the column
+  // (a short beak pointing forward) and the LIP: two side lobes standing up round the column like cupped ears (the throat)
+  // and the mid-lobe projecting forward and down with a callus at its base; the sepals sit just behind the petals
+  const flower = () => { const f = new THREE.Group(), el = (x, y, z, rx, ry, rz, ax, ay, az) => { const s = new THREE.SphereGeometry(1, 18, 12); s.scale(rx, ry, rz); s.rotateX(ax); s.rotateY(ay); s.rotateZ(az); s.translate(x, y, z); return s; }, ps = [];
+    ps.push(el(0, 0.019, -0.0012, 0.0085, 0.0165, 0.0016, 0, 0, 0), el(-0.0115, -0.016, -0.0012, 0.0082, 0.0158, 0.0016, 0, 0, -0.45), el(0.0115, -0.016, -0.0012, 0.0082, 0.0158, 0.0016, 0, 0, 0.45));   // sepals
+    ps.push(el(-0.0195, 0.003, 0, 0.0195, 0.018, 0.0017, 0, 0.12, 0.22), el(0.0195, 0.003, 0, 0.0195, 0.018, 0.0017, 0, -0.12, -0.22));   // the broad round petals, cupped forward a little
+    ps.push(el(0, 0.0025, 0.0045, 0.0021, 0.0026, 0.0055, -0.35, 0, 0));   // the column
+    ps.push(el(-0.0048, -0.0035, 0.0042, 0.0017, 0.0055, 0.0042, -0.2, 0.25, 0.35), el(0.0048, -0.0035, 0.0042, 0.0017, 0.0055, 0.0042, -0.2, -0.25, -0.35));   // the lip's side lobes
+    ps.push(el(0, -0.0115, 0.0085, 0.0058, 0.0085, 0.0018, -0.85, 0, 0), el(0, -0.0045, 0.0065, 0.0024, 0.0018, 0.0022, 0, 0, 0));   // the mid-lobe + the callus
+    f.add(tagMesh(tcMerge(ps), 'label')); return f; };
   const stems = [];
-  for (let s = 0; s < Math.round(P.spikes); s++) { const side = s ? -1 : 1, top = 0.44 + s * 0.05, fx = s ? -0.13 : 0.16;
+  for (let s = 0; s < Math.round(P.spikes); s++) { const side = s ? -1 : 1, top = 0.44 + s * 0.05, fx = s ? -0.17 : 0.21;   // a longer arch (7 flowers on 16 cm read as one cluster)
     const c = new THREE.CatmullRomCurve3([new THREE.Vector3(0.008 * side, PH - 0.01, 0), new THREE.Vector3(0.012 * side, 0.3, 0.005), new THREE.Vector3(0.03 * side, top, 0.02), new THREE.Vector3(fx * 0.6, top + 0.06, 0.05), new THREE.Vector3(fx, top + 0.02, 0.07)]);
     stems.push(new THREE.TubeGeometry(c, 60, 0.0025, 6, false));
     const st = new THREE.CylinderGeometry(0.002, 0.002, top - PH + 0.05, 8); st.translate(0.014 * side, PH - 0.04 + (top - PH + 0.05) / 2, -0.004); add(tagMesh(st, 'glass'));
-    const n = Math.max(1, Math.round(P.flowers)); for (let i = 0; i < n; i++) { const t = n === 1 ? 0.95 : 0.55 + 0.42 * i / (n - 1), p = c.getPoint(t), f = flower();
-      f.position.set(p.x, p.y - 0.022, p.z + 0.012); f.rotation.set(-0.15, side * 0.25 * (i % 2 ? 1 : -0.6), 0.1 * (i % 3 - 1)); add(f);
+    const n = Math.max(1, Math.round(P.flowers)); for (let i = 0; i < n; i++) { const t = n === 1 ? 0.97 : 0.985 - 0.36 * (1 - i / (n - 1)) * Math.min(1, (n + 2) / 9), p = c.getPointAt(t), f = flower();   // spaced by arc length
+      f.position.set(p.x, p.y - 0.022, p.z + 0.012 + 0.007 * (i % 2)); f.rotation.set(-0.15, side * 0.25 * (i % 2 ? 1 : -0.6), 0.1 * (i % 3 - 1)); add(f);
       // the flower stalk from the spike into the back of the flower (with few flowers they floated in front of it)
       f.updateMatrix(); const fe = new THREE.Vector3(0, 0.006, -0.0006).applyMatrix4(f.matrix);
       stems.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([p.clone(), p.clone().add(new THREE.Vector3(0, -0.004, 0.007)), fe]), 10, 0.0012, 6, false)); } }
@@ -26074,18 +26085,20 @@ function toyRocketMesh(P) {
 // potato an icosphere lumped by 3D value noise with a few eye dimples and a flatter underside; the onion a lathe with
 // soft vertical ridges, a root plate and a dried neck, standing on its root. One, three, or a mix.
 const VEG_ZONES = 'Zones colours: blue = the skins (carrot, potato, onion), green = the carrot stalks and the onion root plate and neck.';
-const VEG_DEF = { veg: 'mix', count: 'one', seed: 3 };
+const VEG_DEF = { veg: 'mix', count: 'one', tops: 'leaves', seed: 3 };
 const VEG_PRESETS = [['Vegetables', {}], ['Carrots', { veg: 'carrot', count: 'three' }], ['Potatoes', { veg: 'potato', count: 'three' }], ['Onions', { veg: 'onion', count: 'three' }], ['Carrot', { veg: 'carrot' }], ['Potato', { veg: 'potato' }], ['Onion', { veg: 'onion' }]];
 const VEG_TABS = [{ id: 'shape', name: 'Vegetables', rows: [
   { k: 'veg', l: 'Vegetable', type: 'choice', opts: [['mix', 'Carrot, potatoes and an onion'], ['carrot', 'Carrot'], ['potato', 'Potato'], ['onion', 'Onion']] },
   { k: 'count', l: 'How many', type: 'choice', opts: [['one', 'One'], ['three', 'Three']] },
+  { k: 'tops', l: 'Carrot tops', type: 'choice', opts: [['leaves', 'Leafy greens'], ['trimmed', 'Trimmed stalks']] },
   srow('seed', 'Shape (seed)', 1, 20, 1, { int: true })] }];
-const vegWords = P => { if (P.veg === 'mix') return 'A fresh carrot with trimmed stalks, two potatoes and a brown onion together on the table.';
-  const one = { carrot: 'a fresh carrot with trimmed green stalks, lying on its side', potato: 'a lumpy potato with a few eyes', onion: 'a round brown onion with a dry papery neck' }[P.veg] || 'a vegetable';
-  const three = { carrot: 'three fresh carrots with trimmed green stalks, lying side by side', potato: 'three lumpy potatoes', onion: 'three round brown onions' }[P.veg] || 'vegetables';
+const vegWords = P => { const tp = P.tops === 'trimmed' ? 'trimmed green stalks' : 'its feathery green tops', tps = P.tops === 'trimmed' ? 'trimmed green stalks' : 'their feathery green tops';
+  if (P.veg === 'mix') return `A fresh carrot with ${P.tops === 'trimmed' ? 'trimmed stalks' : 'its feathery green tops'}, two potatoes and a brown onion together on the table.`;
+  const one = { carrot: `a fresh carrot with ${tp}, lying on its side`, potato: 'a lumpy potato with a few eyes', onion: 'a round brown onion with a dry papery neck' }[P.veg] || 'a vegetable';
+  const three = { carrot: `three fresh carrots with ${tps}, lying side by side`, potato: 'three lumpy potatoes', onion: 'three round brown onions' }[P.veg] || 'vegetables';
   return P.count === 'three' ? three[0].toUpperCase() + three.slice(1) + '.' : one[0].toUpperCase() + one.slice(1) + '.'; };
-const vegOff = (k, P) => k === 'count' && P.veg === 'mix';
-function vgCarrot(seed, L = 0.18, R0 = 0.0155) {
+const vegOff = (k, P) => (k === 'count' && P.veg === 'mix') || (k === 'tops' && !['mix', 'carrot'].includes(P.veg));
+function vgCarrot(seed, L = 0.18, R0 = 0.0155, tops = 'trimmed', fan = 1) {
   const rnd = rng(seed * 7 + 1), grooves = Array.from({ length: 16 }, () => [0.08 + 0.86 * rnd(), 0.5 + rnd()]), N = 90, prof = [[0.0002, 0]];
   const ts = 1 - R0 * 0.75 / L;   // where the shoulder starts rounding over to the top
   for (let i = 1; i < N; i++) { const t = i / N; let r = R0 * Math.pow(t, 0.7);
@@ -26097,11 +26110,43 @@ function vgCarrot(seed, L = 0.18, R0 = 0.0155) {
   for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + bend * Math.sin(Math.PI * p.getY(i) / L));   // a gentle bend (normals kept: no seam line)
   g.add(tagMesh(body, 'glass'));
   // trimmed stalks: thin stubs from 4 mm inside the top, splayed 8-18 degrees (short and steep enough never to reach the floor)
-  for (let i = 0; i < 6; i++) { const a = i * 2.4 + rnd(), sp = deg(8 + 10 * rnd()), len = 0.018 + 0.012 * rnd();
+  if (tops === 'trimmed') for (let i = 0; i < 6; i++) { const a = i * 2.4 + rnd(), sp = deg(8 + 10 * rnd()), len = 0.018 + 0.012 * rnd();
     const d = new THREE.Vector3(Math.sin(sp) * Math.cos(a), Math.cos(sp), Math.sin(sp) * Math.sin(a)), b = new THREE.Vector3(R0 * 0.25 * Math.cos(a), L - 0.004, R0 * 0.25 * Math.sin(a));
     g.add(tkRod([b.x, b.y, b.z], [b.x + d.x * len, b.y + d.y * len, b.z + d.z * len], 0.0013 + 0.0004 * rnd(), 'foot', 8)); }
   g.rotation.z = -Math.PI / 2;   // lying: the tip toward -x, the top at +x
-  return msRest(g);
+  const out = msRest(g); if (tops === 'trimmed') return out;
+  // (12-03, ChatGPT: 'a short bundle of blunt straight sticks; carrot greens branch into fine leafy fronds') the greens:
+  // 7 fronds from the crown, each a stalk rising out of the top and arching over onto the table, its leafy outer 2/3
+  // pinnate: pairs of finely lobed leaflets pointing forward, each tipped on its own about the stalk (a bushy tuft, not
+  // a flat fan that the low card camera would see edge-on); built AFTER msRest so the greens never change how it lies
+  out.updateMatrixWorld(true); const C = new THREE.Vector3(0, L - 0.003, 0).applyMatrix4(g.matrixWorld), D = new THREE.Vector3(0, L, 0).applyMatrix4(g.matrixWorld).sub(new THREE.Vector3(0, 0.7 * L, 0).applyMatrix4(g.matrixWorld)), a0 = Math.atan2(D.z, D.x);
+  const pin = vgPinna(), mats = [], up = new THREE.Vector3(0, 1, 0), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  for (let k = 0; k < 7; k++) { const ph = a0 + ((k + 0.5) / 7 - 0.5) * 1.15 * fan + 0.12 * (rnd() - 0.5), Lf = 0.085 + 0.045 * rnd(), H = 0.026 + 0.022 * rnd(), cv = 0.25 * (rnd() - 0.5), pts = [];
+    for (let i = 0; i <= 12; i++) { const t = i / 12, a = ph + cv * t * t, sx = Lf * t;
+      pts.push(new THREE.Vector3(C.x + Math.cos(a) * sx, C.y * (1 - t) + 0.0075 * t + H * Math.sin(Math.PI * Math.min(1, t * 1.15)) * (1 - 0.35 * t), C.z + Math.sin(a) * sx)); }
+    out.add(gaTube(pts, t => 0.0015 - 0.0008 * t, 6, COL.foot, 30));
+    const crv = new THREE.CatmullRomCurve3(pts);
+    for (let j = 0; j < 7; j++) { const t = 0.34 + 0.6 * j / 6, P0 = crv.getPointAt(t), T = crv.getTangentAt(t), S = new THREE.Vector3().crossVectors(T, up).normalize(), sz = 0.024 * (1 - 0.55 * t) + 0.004;
+      for (const sd of [-1, 1]) { if (j === 6 && sd > 0) continue;
+        const X = j === 6 ? T.clone() : S.clone().multiplyScalar(sd).multiplyScalar(0.8).addScaledVector(T, 0.6).normalize(), Zp = new THREE.Vector3().crossVectors(X, up).normalize(), Y = new THREE.Vector3().crossVectors(Zp, X);
+        const tilt = (0.35 + 0.5 * rnd()) * (rnd() < 0.5 ? -1 : 1); q.setFromAxisAngle(X, tilt);
+        const Y2 = Y.clone().applyQuaternion(q), Z2 = Zp.clone().applyQuaternion(q);
+        m.makeBasis(X.clone().multiplyScalar(sz), Y2.multiplyScalar(sz), Z2.multiplyScalar(sz)).setPosition(P0.x + X.x * 0.0012, Math.max(P0.y, sz * Math.abs(Math.sin(tilt)) * 0.42 + 0.0006), P0.z + X.z * 0.0012); mats.push(m.clone()); } } }
+  const lv = ptScatter(pin, mats, 'foot'); lv.userData.noSoft = true; out.add(lv);
+  return out;
+}
+// one carrot leaflet, 1 unit long along +x, lying in the xz plane (normal +y, 0.03 thick): a midrib with 3 forward-
+// pointing narrow lobes each side, alternating, and a pointed end lobe (finely divided, as the real feathery leaf)
+let VG_PIN = null;
+function vgPinna() {
+  if (VG_PIN) return VG_PIN;
+  const up = [[0, 0.035]], lo = [[0, -0.035]];
+  for (const [t, sd] of [[0.1, 1], [0.24, -1], [0.38, 1], [0.52, -1], [0.66, 1], [0.8, -1]]) { const w = 0.42 * (1 - 0.5 * t), L = sd > 0 ? up : lo;
+    L.push([t - 0.04, 0.045 * sd], [t + 0.08, w * 0.7 * sd], [t + 0.19, w * sd], [t + 0.14, w * 0.6 * sd], [t + 0.07, 0.045 * sd]); }
+  up.push([0.9, 0.035]); lo.push([0.9, -0.035]);
+  const pts = [...up, [1.06, 0], ...lo.reverse()].map(([x, y]) => new THREE.Vector2(x, y));
+  const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: 0.03, bevelEnabled: false, curveSegments: 1 }).translate(0, 0, -0.015).rotateX(-Math.PI / 2);
+  geo.computeVertexNormals(); return (VG_PIN = geo);
 }
 function vgPotato(seed, s = 1) {
   // detail 24 (12.5k triangles, ~2 mm edges): detail 5 was only 720 and showed facets and no eyes (sheet new_veg_v1)
@@ -26135,14 +26180,14 @@ function vgOnion(seed, s = 1) {
 function vegMesh(P) {
   const g = new THREE.Group(), sd = Math.max(1, Math.round(P.seed)), at = (o, x, z, ry = 0) => { o.position.x += x; o.position.z += z; o.rotation.y += ry; g.add(o); };
   if (P.veg === 'mix') {
-    at(vgCarrot(sd), -0.09, 0.065, 0.05);
+    at(vgCarrot(sd, 0.18, 0.0155, P.tops), -0.09, 0.065, 0.05);
     at(vgPotato(sd + 1), -0.05, -0.02, 0.3); at(vgPotato(sd + 2, 0.9), 0.06, -0.03, -0.4);
     at(vgOnion(sd), 0.0, -0.115);
   } else {
     const n = P.count === 'three' ? 3 : 1;
     for (let i = 0; i < n; i++) {
       // carrots turn about their TIPS: (1 - i) fans the thick ends apart (the other sign closed them to 2 mm overlap)
-      if (P.veg === 'carrot') at(vgCarrot(sd + i * 5, 0.17 + 0.02 * ((sd + i) % 3) / 2), -0.09, i * 0.04, (1 - i) * 0.06);
+      if (P.veg === 'carrot') at(vgCarrot(sd + i * 5, 0.17 + 0.02 * ((sd + i) % 3) / 2, 0.0155, P.tops, n === 3 ? 0.55 : 1), -0.09, i * 0.04, (1 - i) * 0.06);
       // potatoes reach up to 5.4 cm from their centres along the long axis: 11.4 cm apart at least
       else if (P.veg === 'potato') at(vgPotato(sd + i * 3, 1 - 0.08 * i), [0, 0.115, 0.055][i], [0, 0.015, -0.1][i], i * 1.1);
       else at(vgOnion(sd + i * 3, 1 - 0.07 * i), [0, 0.085, 0.035][i], [0, 0.02, -0.075][i]);
@@ -26519,34 +26564,46 @@ function sdwLayers(P, keep) {
   const g = new THREE.Group(), sd = Math.max(1, Math.round(P.seed)), rnd = rng(sd * 9 + 1), clip = p => keep ? sdwClip(p, keep[0], keep[1], keep[2]) : p;
   const bread = sdwPoly([[-0.05, 0.055], [0, 0.056], [0.05, 0.055], [0.055, 0.03], [0.055, -0.02], [0.058, -0.04], [0.05, -0.052], [0.02, -0.058], [-0.02, -0.058], [-0.05, -0.052], [-0.058, -0.04], [-0.055, -0.02], [-0.055, 0.03]], 140);
   const Tb = 0.0125, SL = [0, 0.25, 0.5, 0.7, 0.82, 0.9, 0.935, 0.951, 0.953, 0.97];
-  const slice = (y0) => sdwSlab(clip(bread), () => y0, (s, j, x, z, p) => y0 + Tb * (1 - 0.12 * s ** 4) + (p[2] ? 0 : 0.0008 * sstep(0.93, 0.96, s)),
-    (s, j, part, p) => (!p[2] && (s > 0.952 || part === 'side')) ? COL.cap : COL.glass, SL);
-  g.add(slice(0)); let y = Tb - 0.0004;
+  // (12-03, ChatGPT: 'the upper slices sit far above the lower ones with large air gaps and sparse rigid filling strips')
+  // every layer now RESTS on the one below: heights are maps of (x, z), H0 the bread's top, then the lettuce on it, the
+  // tomato slices on that, the ham and cheese draped over the tomatoes (sloping down 7 mm past their rims), and the top
+  // slice's underside pressed onto all of it (its top half-follows, so the bread is squashed thicker where the filling is low)
+  const sf = (x, z) => Math.pow(Math.abs(x / 0.0565) ** 5 + Math.abs(z / 0.057) ** 5, 0.2), H0 = (x, z) => Tb * (1 - 0.12 * Math.min(1.3, sf(x, z)) ** 4);
+  const crust = (s, p) => p[2] ? 0 : 0.0008 * sstep(0.93, 0.96, s), bcol = (s, j, part, p) => (!p[2] && (s > 0.952 || part === 'side')) ? COL.cap : COL.glass;
+  g.add(sdwSlab(clip(bread), () => 0, (s, j, x, z, p) => H0(x, z) + crust(s, p), bcol, SL));   // the pillow from (x, z): a knife cut shows the full thickness
+  const TOM = P.filling === 'classic' ? [[-0.026, 0.022, 0.029], [0.025, 0.018, 0.028], [0.0, -0.028, 0.03]] : [];
+  const lt = P.filling === 'classic' ? 0.0011 : 0, tomH = (x, z) => { let h = 0; for (const [tx, tz, tr] of TOM) h = Math.max(h, 0.005 * sstep(tr + 0.007, tr - 0.001, Math.hypot(x - tx, z - tz))); return h; };
+  const HL = (x, z) => H0(x, z) + lt, hamT = P.filling !== 'cheese' ? 0.002 : 0, HH = (x, z) => HL(x, z) + tomH(x, z) + hamT;
   if (P.filling === 'classic') {   // the lettuce: a frilled outline 3 mm inside to 11 mm outside the bread, rippling up and down at the rim
     const ph = rnd() * 6, lett = bread.map(([x, z]) => { const a = Math.atan2(z, x), r = Math.hypot(x, z), d = 0.004 + 0.005 * Math.sin(9 * a + ph) + 0.002 * Math.sin(23 * a + 2 * ph); return [x * (r + d) / r, z * (r + d) / r, false]; });
-    const wave = (s, x, z) => 0.004 * sstep(0.78, 1, s) * Math.sin(14 * Math.atan2(z, x) + ph);
-    g.add(sdwSlab(clip(lett), (s, j, x, z) => y + wave(s, x, z), (s, j, x, z) => y + 0.0012 + wave(s, x, z), () => COL.foot, [0, 0.3, 0.6, 0.78, 0.88, 0.95]));
-    y += 0.001;
-    for (const [tx, tz, tr] of [[-0.026, 0.022, 0.029], [0.025, 0.018, 0.028], [0.0, -0.028, 0.03]]) {   // tomato slices, the locules sunk 0.6 mm
+    // the frill only OUTSIDE the bread (inside it would poke into the filling): a fine ruffle growing with the distance
+    // past the crust and hanging down a little (a 4 mm wave of 14 read as ribbons flapping)
+    const wave = (s, x, z) => { const e = sf(x, z) - 1, a = Math.atan2(z, x); return sstep(0, 0.12, e) * (0.0022 * (0.65 * Math.sin(22 * a + ph) + 0.35 * Math.sin(37 * a + 2 * ph)) - 0.0018); };
+    g.add(sdwSlab(clip(lett), (s, j, x, z) => H0(x, z) - 0.0002 + wave(s, x, z), (s, j, x, z) => H0(x, z) + 0.001 + wave(s, x, z), () => COL.foot, [0, 0.3, 0.6, 0.78, 0.88, 0.95]));
+    for (const [tx, tz, tr] of TOM) {   // tomato slices, the locules sunk 0.6 mm
       const circ = Array.from({ length: 64 }, (_, i) => { const a = 2 * Math.PI * i / 64; return [tx + tr * Math.cos(a), tz + tr * Math.sin(a), false]; }), ct = clip(circ);
       if (ct.length < 3) continue;
       const loc = (x, z) => { const r = Math.hypot(x - tx, z - tz) / tr, a = Math.atan2(z - tz, x - tx); return 0.0006 * sstep(0.22, 0.32, r) * (1 - sstep(0.68, 0.78, r)) * Math.max(0, Math.cos(5 * a + tx * 40)); };
-      g.add(sdwSlab(ct, () => y, (s, j, x, z) => y + 0.005 - loc(x, z), () => COL.liquid, [0, 0.2, 0.35, 0.5, 0.65, 0.8, 0.92])); }
-    y += 0.0047;
+      g.add(sdwSlab(ct, (s, j, x, z) => HL(x, z) - 0.0002, (s, j, x, z) => HL(x, z) + 0.0049 - loc(x, z), () => COL.liquid, [0, 0.2, 0.35, 0.5, 0.65, 0.8, 0.92])); }
   }
-  if (P.filling !== 'cheese') {   // ham: a wavy round slice, rippling a little at the edge
+  if (P.filling !== 'cheese') {   // ham: a wavy round slice, rippling a little at the edge, draped over the tomatoes
     const ph = rnd() * 6, ham = Array.from({ length: 120 }, (_, i) => { const a = 2 * Math.PI * i / 120, r = 0.057 * (1 + 0.035 * Math.sin(7 * a + ph)); return [r * Math.cos(a), r * Math.sin(a), false]; });
     const w = (s, x, z) => 0.0012 * sstep(0.7, 1, s) * Math.sin(9 * Math.atan2(z, x) + ph);
-    g.add(sdwSlab(clip(ham), (s, j, x, z) => y + w(s, x, z), (s, j, x, z) => y + 0.0022 + w(s, x, z), () => COL.label, [0, 0.3, 0.6, 0.8, 0.9, 0.96])); y += 0.0019;
+    g.add(sdwSlab(clip(ham), (s, j, x, z) => HL(x, z) + tomH(x, z) - 0.0002 + w(s, x, z), (s, j, x, z) => HH(x, z) + w(s, x, z), () => COL.label, [0, 0.3, 0.6, 0.8, 0.9, 0.96]));
   }
+  const a0 = deg(14) + (rnd() - 0.5) * 0.2, dr = (x, z) => -0.0035 * sstep(0.051, 0.064, Math.max(Math.abs(x), Math.abs(z)));
+  const HC = (x, z) => { const u = x * Math.cos(a0) + z * Math.sin(a0), v = -x * Math.sin(a0) + z * Math.cos(a0); return HH(x, z) + 0.0016 + dr(u, v); };
   {   // cheese: a square turned 14 degrees so its corners stick out, drooping 3.5 mm where they leave the bread
-    const a0 = deg(14) + (rnd() - 0.5) * 0.2, h = 0.047, sq = [];
+    const h = 0.047, sq = [];
     for (let k = 0; k < 4; k++) for (let i = 0; i < 25; i++) { const t = i / 25, c0 = [[-h, -h], [h, -h], [h, h], [-h, h]][k], c1 = [[-h, -h], [h, -h], [h, h], [-h, h]][(k + 1) % 4], x = c0[0] + (c1[0] - c0[0]) * t, z = c0[1] + (c1[1] - c0[1]) * t;
       sq.push([x * Math.cos(a0) - z * Math.sin(a0), x * Math.sin(a0) + z * Math.cos(a0), false]); }
-    const dr = (x, z) => -0.0035 * sstep(0.051, 0.064, Math.max(Math.abs(x), Math.abs(z)));
-    g.add(sdwSlab(clip(sq), (s, j, x, z) => y + dr(x, z), (s, j, x, z) => y + 0.0018 + dr(x, z), () => COL.label, [0, 0.3, 0.6, 0.8, 0.9, 0.96])); y += 0.0015;
+    g.add(sdwSlab(clip(sq), (s, j, x, z) => HC(x, z) - 0.0018, (s, j, x, z) => HC(x, z), () => COL.label, [0, 0.3, 0.6, 0.8, 0.9, 0.96]));
   }
-  g.add(slice(y));
+  // the top slice: underside on the filling (the cheese only covers the middle: past it, on the ham / lettuce), top
+  // halfway between that and the highest filling, + the bread's thickness
+  const chs = (x, z) => { const u = x * Math.cos(a0) + z * Math.sin(a0), v = -x * Math.sin(a0) + z * Math.cos(a0); return 1 - sstep(0.044, 0.05, Math.max(Math.abs(u), Math.abs(v))); };   // smooth: a hard step at the cheese's edge drew a ridge on top
+  const Hu = (x, z) => HH(x, z) + chs(x, z) * (HC(x, z) - HH(x, z)), Hm = lt + (TOM.length ? 0.005 : 0) + hamT + 0.0016;
+  g.add(sdwSlab(clip(bread), (s, j, x, z) => Hu(x, z) - 0.0002, (s, j, x, z, p) => 0.25 * Hu(x, z) + 0.75 * (H0(x, z) + Hm) + Tb + crust(s, p), bcol, SL));
   return g;
 }
 // CURTAINS (a pair of floor-length curtains 1.6 m wide, 2.3 m tall, on a 26 mm pole with ball finials, two brackets and
@@ -27281,8 +27338,13 @@ function garlicClove() {   // one clove lying on its back, about 2.8 cm long
 }
 function garlicMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, y0 = 0.004;
-  const lobe = (r, y, th) => { const e = Math.sin(Math.PI * clamp((y - 0.003) / 0.05, 0, 1)); return [r * (1 + e * (0.07 * Math.pow(Math.abs(Math.cos(th * 5)), 0.5) - 0.035)), y]; };
-  add(lbAt(lbRev(acornDense([[0.0002, 0.0015], [0.008, 0.0015], [0.018, 0.004], [0.026, 0.012], [0.029, 0.022], [0.027, 0.032], [0.02, 0.041], [0.011, 0.048], [0.005, 0.054], [0.0035, 0.062], [0.003, 0.068], [0.0002, 0.069]], 3), COL.glass, lobe, 160), 0, y0, 0));
+  // (12-03, ChatGPT: 'an angular polygonal silhouette with flat patches on the cloves') each lobe was |cos 5a|^0.5, flat
+  // across its middle: now a ROUND arc between two creases (a clove's back), each clove a little bigger or smaller, the
+  // profile a smooth spline (straight pieces between 12 points drew corners in the outline)
+  const lobe = (r, y, th) => { const e = Math.sin(Math.PI * clamp((y - 0.003) / 0.05, 0, 1)), P = Math.PI / 5, k = Math.floor((th + P / 2) / P), ph = (th + P / 2) / P - k - 0.5, b = Math.sqrt(Math.max(0, 1 - 4 * ph * ph));
+    return [r * (1 + e * (0.075 * (1 + 0.22 * Math.sin(k * 2.3)) * b - 0.04)), y]; };
+  const prof = new THREE.SplineCurve([[0.0002, 0.0015], [0.008, 0.0015], [0.018, 0.004], [0.026, 0.012], [0.029, 0.022], [0.027, 0.032], [0.02, 0.041], [0.011, 0.048], [0.005, 0.054], [0.0035, 0.062], [0.003, 0.068], [0.0002, 0.069]].map(([a, b]) => new THREE.Vector2(a, b))).getPoints(120).map(v => [v.x, v.y]);   // a smooth curve (straight pieces drew bands)
+  add(lbAt(lbRev(prof, COL.glass, lobe, 200), 0, y0, 0));
   // the stalk's cut top is the lathe's top; the roots: 26 short dried roots from the root plate, splayed down and out
   const rnd = rng(41), rt = [];
   for (let i = 0; i < 26; i++) { const a = rnd() * 2 * Math.PI, r0 = 0.002 + 0.0055 * Math.sqrt(rnd()), L = 0.004 + 0.003 * rnd(), out = 0.004 + 0.004 * rnd();
@@ -27302,24 +27364,28 @@ const STAR_DEF = { count: 'one' };
 const STAR_PRESETS = [['Starfish', {}], ['Two starfish', { count: 'two' }]];
 const STAR_TABS = [{ id: 'shape', name: 'Starfish', rows: [{ k: 'count', l: 'Starfish', type: 'choice', opts: [['one', 'One'], ['two', 'Two']] }] }];
 const starWords = P => `${P.count === 'two' ? 'Two dried sea stars' : 'A dried sea star'} lying flat: five tapering arms with rounded tips and a domed top covered in small bumps.`;
+// (12-03, ChatGPT: 'jagged slits and stretched surface strips along the near arms') the slab's rings, scaled toward the
+// middle of a FIVE-POINTED outline, crossed each other along the arms: now ONE smooth field (sdNets): a domed middle and
+// five arms, each three round cones along its bent axis, flattened 1.7 x in height, joined with 6 mm fillets, lifting a
+// little toward the tips, cut flat underneath where it rests, the bumps a grid on the upper half only
+const STAR_GEO = new Map();
 function starOne(seed, sz) {
-  const rnd = rng(seed), R = 0.08 * sz, Rin = 0.025 * sz, w0 = Rin * Math.tan(Math.PI / 5), rt = 0.004 * sz, poly = [];
-  const arms = [0, 1, 2, 3, 4].map(k => ({ a: Math.PI / 2 + k * 2 * Math.PI / 5, L: R * (0.9 + 0.16 * rnd()), b: (rnd() - 0.5) * 0.25 }));
-  const wOf = (L, u) => rt + (w0 - rt) * Math.pow(clamp((L - rt - u) / (L - rt - Rin), 0, 1), 0.9);
-  for (const { a, L, b } of arms) {
-    const ax = u => a + b * Math.pow(u / L, 2), at = (u, sd) => { const th = ax(u) + sd * Math.atan2(wOf(L, u), u), r = Math.hypot(u, wOf(L, u)); return [r * Math.cos(th), r * Math.sin(th)]; };
-    for (let u = Rin; u < L - rt; u += 0.003 * sz) poly.push(at(u, -1));
-    const c = L - rt, ac = ax(c); for (let i = 0; i <= 8; i++) { const f = ac - Math.PI / 2 + Math.PI * i / 8; poly.push([c * Math.cos(ac) + rt * Math.cos(f), c * Math.sin(ac) + rt * Math.sin(f)]); }
-    for (let u = L - rt - 0.003 * sz; u > Rin + 1e-6; u -= 0.003 * sz) poly.push(at(u, 1));
-  }
-  const round = (x, z) => { const d = Math.hypot(x, z); if (d < Rin * 0.85) return 1; let f = 0;
-    for (const { a, L } of arms) { const u = x * Math.cos(a) + z * Math.sin(a), v = Math.abs(-x * Math.sin(a) + z * Math.cos(a)); if (u <= 0) continue; f = Math.max(f, Math.sqrt(Math.max(0, 1 - Math.pow(v / wOf(L, Math.max(u, Rin)), 2)))); }
-    return Math.min(1, f + (d < Rin ? (Rin - d) / (0.15 * Rin) : 0)); };
-  const bot = (s, j, x, z) => 0.0035 * sz * Math.pow(Math.hypot(x, z) / R, 2.5);
-  const top = (s, j, x, z) => { const d = Math.hypot(x, z), T = (0.004 + 0.015 * Math.pow(Math.max(0, 1 - d / R), 1.1)) * sz, f = round(x, z);
-    return bot(s, j, x, z) + T * (0.25 + 0.75 * Math.pow(f, 0.8)) + 0.0011 * sz * f * Math.pow(Math.max(0, Math.sin(x * 430 / sz) * Math.sin(z * 430 / sz)), 2); };
-  const SL = []; for (let i = 0; i < 36; i++) SL.push(1 - Math.pow(1 - i / 36, 1.4));
-  return sdwSlab(poly, bot, top, (s, j, part) => part === 'bot' ? COL.cap : COL.glass, SL);
+  const key = seed + ':' + sz, mk = g => { const m = tagMesh(g.clone(), 'body'); m.userData.noSoft = true; return m; }; if (STAR_GEO.has(key)) return mk(STAR_GEO.get(key));   // 'body' = coloured per vertex
+  const rnd = rng(seed), R = 0.08 * sz, k = 1.7, y0 = 0.0088 * sz, segs = [];
+  const arms = [0, 1, 2, 3, 4].map(i => ({ a: Math.PI / 2 + i * 2 * Math.PI / 5, L: R * (0.9 + 0.16 * rnd()), b: (rnd() - 0.5) * 0.25 }));
+  for (const { a, L, b } of arms) { const P = u => { const t = u / L, an = a + b * t * t; return [u * Math.cos(an), y0 + (0.0035 * sz * t * t - 0.0012 * sz * t) * k, u * Math.sin(an)]; }, r = u => 0.0035 * sz + 0.0135 * sz * Math.pow(1 - u / L, 0.85);
+    const us = [0.012 * sz, 0.4 * L, 0.72 * L, L - 0.0035 * sz];
+    for (let i = 0; i < 3; i++) { const A = P(us[i]), B = P(us[i + 1]), c = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2]; segs.push([A, B, r(us[i]), r(us[i + 1]), c, Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]) / 2 + r(us[i]) + 0.008 * sz]); } }
+  const sm = 0.006 * sz, f = (x, y, z) => { const Y = y0 + (y - y0) * k;   // the stretched height: everything below is round, then squashed
+    let d = sdEllF(x, Y, z, 0, y0, 0, 0.027 * sz, 0.017 * sz, 0.027 * sz);
+    for (const [A, B, ra, rb, c, Rb] of segs) { const dx = x - c[0], dy = Y - c[1], dz = z - c[2]; if (dx * dx + dy * dy + dz * dz > (Math.max(d, 0) + Rb) ** 2) continue; d = sdMin(d, sdRConeF(x, Y, z, A, B, ra, rb), sm); }
+    d /= k;   // a lower bound in real space
+    if (d < 0.004 * sz) d -= 0.0011 * sz * sstep(y0 - 0.002 * sz, y0 + 0.007 * sz, y) * Math.pow(Math.max(0, Math.sin(x * 430 / sz) * Math.sin(z * 430 / sz)), 2);
+    return sdMax(d, -y, 0.0012 * sz); };
+  const E = R * 1.14, geo = sdNets(f, [-E, -0.003, -E], [E, 0.026 * sz, E], 0.0016 * sz), p = geo.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const kc = p.getY(i) < 0.0035 * sz ? COL.cap : COL.glass; col.set([kc.r, kc.g, kc.b], i * 3); }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); STAR_GEO.set(key, geo);
+  return mk(geo);
 }
 function starfishMesh(P) {
   const g = new THREE.Group(); g.add(starOne(7, 1));
@@ -27638,12 +27704,14 @@ function brainHemi(side) {   // side +1 = the right hemisphere (outer face +z), 
   for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
     // the sulci = the zero lines of TWO warped noises (one alone left wide smooth patches); m ~ the distance to the
     // nearest line, the gyri rounded (a parabola from the groove floor, 2.6 mm down, to the crest at m 0.3)
-    const wx = trNoise3(x * 22 + sd, y * 22, z * 22, sd + 1), wy = trNoise3(x * 22, y * 22 + sd, z * 22, sd + 2);
-    const n1 = trNoise3(x * 52 + wx * 1.6, y * 52 + wy * 1.6, z * 52, sd), n2 = trNoise3(x * 47 - wy * 1.4, y * 47 + wx * 1.4, z * 47 + 5, sd + 7);
+    // (12-03, ChatGPT: 'melted-looking lumps with sparse broad grooves') the noises 1.35 x finer (52 / 47 made 2 cm lumps;
+    // 84 / 76 with 3.2 mm grooves cast saw-tooth shadow-map steps in every groove) and the grooves narrower (m / 0.22)
+    const wx = trNoise3(x * 30 + sd, y * 30, z * 30, sd + 1), wy = trNoise3(x * 30, y * 30 + sd, z * 30, sd + 2);
+    const n1 = trNoise3(x * 70 + wx * 1.6, y * 70 + wy * 1.6, z * 70, sd), n2 = trNoise3(x * 64 - wy * 1.4, y * 64 + wx * 1.4, z * 64 + 5, sd + 7);
     // a SOFT abs (|n| has a kink at 0 that the 1.3 mm mesh drew as saw teeth on every groove floor) and a smooth min
     // of the two (a plain min creased the crests between the two families)
     // the profile a parabola (crisp sulci; a smoothstep softened them into dough)
-    const sa = v => Math.sqrt(v * v + 0.0036) - 0.06, m = clamp(sdMin(sa(n1), sa(n2), 0.08) / 0.3, 0, 1);
+    const sa = v => Math.sqrt(v * v + 0.0036) - 0.06, m = clamp(sdMin(sa(n1), sa(n2), 0.08) / 0.24, 0, 1);
     let d = (lat[i] >= 0 ? 1 : 0.5) * -0.0026 * (1 - m) * (1 - m);
     // the side fissure: a deep groove on the outer face from the front-bottom up and back
     const ax = 0.045, ay = -0.012, bx = -0.02, by = 0.012, t = clamp(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1);
@@ -30622,7 +30690,7 @@ const PEACOCK_TABS = [{ id: 'shape', name: 'Peacock', rows: [] }];
 const peacockWords = () => 'A peacock figurine standing with its tail fanned out behind it: a blue neck and breast, a small crest of feathers on its head, a big round fan of long feathers dotted with eye spots, folded wings and thin legs.';
 function peacockGeo() {
   if (PEACOCK_GEO) return PEACOCK_GEO;
-  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), FC = 0.058, FR = 0.088, FMAX = 1.72, X0 = -0.021, CUP = 1.6, T = 0.0017;
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), FC = 0.058, FR = 0.078, FMAX = 1.72, X0 = -0.021, CUP = 1.6, T = 0.0017;   // FR: the backing only (the feathers reach 9.5 cm)
   const fanUV = (y, z) => { const v = y - FC, r = Math.sqrt(z * z + v * v); return [r, Math.atan2(z, v)]; };   // r and the angle from straight up
   const fan = (x, y, z) => { const [r, th] = fanUV(y, z), n = x - X0 - CUP * r * r; if (Math.abs(n) > 0.02) return Math.abs(n) - 0.0025;
     const rim = FR * (1 + 0.025 * Math.cos(th * 16)), d2 = Math.max(r - rim, (Math.abs(th) - FMAX) * r);   // the disc's scalloped rim, the sector's sides
@@ -30643,24 +30711,37 @@ function peacockGeo() {
     return sdMax(sdMin(sdMin(sdMin(sdMin(q.body, q.wing, 0.004), q.beak, 0.002), q.legs, 0.004), q.fan, 0.005), -y, 0.0012); };
   // (r64: the low x at X0 - 6 mm = -27 mm cut through the body, which reaches -30 mm behind the fan: a 19 x 17 mm hole)
   const body = sdNets(f, [Math.min(X0 - 0.006, -0.034), -0.003, -FR * 1.08], [X0 + CUP * FR * FR + 0.006 > 0.062 ? X0 + CUP * FR * FR + 0.006 : 0.062, FC + FR * 1.03 + 0.004, FR * 1.08], 0.0018);
-  // the eye spots: rows on three arcs (the angle step shrinks with the radius so they sit about 12 mm apart)
-  const SPOTS = []; for (const [r, s] of [[0.05, 0.0042], [0.066, 0.005], [0.08, 0.0055]]) { const n = Math.floor(2 * FMAX * r / 0.0125); for (let i = 0; i <= n; i++) { const th = -FMAX + 0.08 + (2 * FMAX - 0.16) * i / n; SPOTS.push([FC + r * Math.cos(th), r * Math.sin(th), s]); } }
   const p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0), z0), m = Math.min(q.body, q.wing, q.beak, q.legs, q.fan);
     let k = COL.glass;
     if (q.beak <= m + 1e-9 || q.legs <= m + 1e-9) k = COL.foot;
-    else if (q.fan <= m + 1e-9) k = SPOTS.some(s => (y - s[0]) ** 2 + (z0 - s[1]) ** 2 < s[2] * s[2]) ? COL.label : COL.cap;
+    else if (q.fan <= m + 1e-9) k = COL.cap;
     else if (q.wing <= m + 1e-9) k = COL.cap;
     col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const hc = V3(0.04, 0.119, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.4, 0.25, 0.88 * s).normalize(); let a = 0, b = 0.02;
     for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
     const c = hc.clone().addScaledVector(e, a - 0.0009); return new THREE.SphereGeometry(0.0021, 10, 8).translate(c.x, c.y, c.z); }));
-  return (PEACOCK_GEO = { body, eyes });
+  // (12-03, ChatGPT: 'one solid corrugated fan with a continuous scalloped edge; a train is many overlapping feathers with
+  // separate tips') the field's fan is now only the dense backing; in front of it four rings of SEPARATE feathers (the
+  // longest at the back), each a thin shaft widening into a rounded eye paddle at its tip, an eye spot standing 0.6 mm
+  // proud on it, the rings staggered half a step so the tips overlap like a real train
+  const fea = [], spots = [], fp = (r, th, dx) => V3(X0 + CUP * r * r + dx, FC + r * Math.cos(th), r * Math.sin(th));
+  for (const [rt, n, dx, ew] of [[0.095, 23, 0.0016, 0.0068], [0.079, 19, 0.0034, 0.0062], [0.063, 15, 0.0052, 0.0056], [0.047, 11, 0.007, 0.005]]) {
+    const r0 = 0.018, le = ew * 2.5, rc = rt - le / 2, st = (2 * FMAX - 0.12) / (n - 1);
+    for (let i = 0; i < n; i++) { const th0 = -FMAX + 0.06 + st * i;
+      // the shaft a thin strip up to the eye's middle; the eye paddle a flattened ellipsoid (smooth all round: as one sheet
+      // with the paddle in it, its rim drew an octagon)
+      fea.push(chSheet((u, v) => { const r = r0 + (rc - r0) * u, w = 0.0012 + 0.0016 * u; return fp(r, th0 + (2 * v - 1) * w / r, dx); }, 12, 3, 0.0008, 'cap').geometry);
+      const N = V3(1, -2 * CUP * rc * Math.cos(th0), -2 * CUP * rc * Math.sin(th0)).normalize(), R = V3(2 * CUP * rc, Math.cos(th0), Math.sin(th0)).normalize(), B = new THREE.Vector3().crossVectors(N, R), M = new THREE.Matrix4().makeBasis(R, B, N);
+      const c = fp(rc, th0, dx - 0.0004), cs = fp(rc - le * 0.04, th0, dx + 0.0004);
+      fea.push(new THREE.SphereGeometry(1, 28, 10).scale(le / 2, ew, 0.0007).applyMatrix4(M).translate(c.x, c.y, c.z));
+      spots.push(new THREE.SphereGeometry(1, 18, 8).scale(le * 0.27, ew * 0.48, 0.0007).applyMatrix4(M).translate(cs.x, cs.y, cs.z)); } }
+  return (PEACOCK_GEO = { body, eyes, fea: tcMerge(fea), spots: tcMerge(spots) });
 }
 function peacockMesh() {
   const G = peacockGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.fea.clone(), 'cap'), tagMesh(G.spots.clone(), 'label'));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
 // TOUCAN (a figurine 11 cm tall perched on a short branch lying on the ground, facing +x): one field: the branch
@@ -31093,16 +31174,28 @@ const brocWords = () => 'A head of broccoli standing on its cut stalk: thick ste
 let BROC_GEO = null;
 function brocGeo() {
   if (BROC_GEO) return BROC_GEO;
-  const F = [[0, 0.094, 0, 0.026]]; for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2 + 0.3; F.push([Math.cos(a) * 0.031, 0.074 + 0.006 * Math.sin(3 * a), Math.sin(a) * 0.031, 0.021]); }
+  // (12-03, ChatGPT: 'a handful of large lumpy balls on a plain stalk') a DOME of 18 florets (top, a ring of 6, a ring of 11)
+  // on their own stems; each floret clustered (lumps ~1 cm) and budded (~3 mm), as real broccoli (8 big balls read as lumps)
+  const F = [[0, 0.1, 0, 0.02]]; for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + 0.3; F.push([Math.cos(a) * 0.029, 0.093 + 0.003 * Math.sin(2 * a), Math.sin(a) * 0.029, 0.0175]); }
+  for (let k = 0; k < 11; k++) { const a = k / 11 * Math.PI * 2 + 0.1; F.push([Math.cos(a) * 0.047, 0.073 + 0.004 * Math.sin(3 * a), Math.sin(a) * 0.047, 0.016]); }
+  // the branching: the stalk splits into 6 limbs (to the inner ring), each limb's fork carries the outer florets nearest it
+  // on thin stems (seen from the side under the crown, the lumps read as branches of ONE head, not balls on a post)
+  const S = [0, 0.043, 0], Br = [], cone = (a, b, ra, rb) => { const c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; Br.push([a, b, ra, rb, c, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2 + ra + 0.004]); };
+  const M = []; for (let k = 0; k < 6; k++) { const c = F[1 + k], u = Math.hypot(c[0], c[2]); M.push([c[0] / u * 0.02, 0.06, c[2] / u * 0.02]); cone(S, M[k], 0.0085, 0.0068); cone(M[k], [c[0] * 0.85, c[1] - 0.012, c[2] * 0.85], 0.0062, 0.005); }
+  for (let j = 0; j < 11; j++) { const c = F[7 + j], b = Math.atan2(c[2], c[0]); let kb = 0, db = 9; for (let k = 0; k < 6; k++) { const d = Math.abs(Math.atan2(Math.sin(b - Math.atan2(M[k][2], M[k][0])), Math.cos(b - Math.atan2(M[k][2], M[k][0])))); if (d < db) { db = d; kb = k; } }
+    cone(M[kb], [c[0] * 0.82, c[1] - 0.01, c[2] * 0.82], 0.0052, 0.0042); }
+  cone(S, [0, 0.085, 0], 0.009, 0.007);   // the leader up the middle to the top floret
+  const nB = Br.length, BA = Br.map(q => q[0]), BB = Br.map(q => q[1]), BQ = new Float64Array(nB * 6); Br.forEach((q, i) => BQ.set([q[2], q[3], q[4][0], q[4][1], q[4][2], q[5]], i * 6));   // flat (destructuring in the hot loop cost 60 ms)
+  const FQ = new Float64Array(F.flat());
   const parts = (x, y, z) => {
-    let stem = sdRConeF(x, y, z, [0, 0, 0], [0, 0.05, 0], 0.017, 0.014);
-    if (y > 0.035) { for (const c of F.slice(1)) stem = sdMin(stem, sdRConeF(x, y, z, [0, 0.046, 0], [c[0] * 0.75, c[1] - 0.012, c[2] * 0.75], 0.008, 0.006), 0.004);
-      stem = sdMin(stem, sdEllF(x, y, z, 0, 0.072, 0, 0.026, 0.018, 0.026), 0.004); }   // a core under the florets (they closed an empty pocket there: a hidden 2nd piece)
-    let fl = 1; if (y > 0.04) for (const c of F) fl = Math.min(fl, Math.hypot(x - c[0], y - c[1], z - c[2]) - c[3]);
-    if (fl < 0.006) fl -= 0.0018 * trNoise3(x * 220, y * 220, z * 220, 11);   // the bumps (2.4 mm at x260 broke off 2 islands)
+    let stem = sdRConeF(x, y, z, [0, 0, 0], [0, 0.048, 0], 0.0165, 0.0135);
+    if (y > 0.035) { for (let i = 0; i < nB; i++) { const o = i * 6, dx = x - BQ[o + 2], dy = y - BQ[o + 3], dz = z - BQ[o + 4]; if (dx * dx + dy * dy + dz * dz > (stem + BQ[o + 5]) * (stem + BQ[o + 5])) continue; stem = sdMin(stem, sdRConeF(x, y, z, BA[i], BB[i], BQ[o], BQ[o + 1]), 0.004); }
+      stem = sdMin(stem, sdEllF(x, y, z, 0, 0.082, 0, 0.03, 0.017, 0.03), 0.004); }   // a core under the florets (they closed an empty pocket there: a hidden 2nd piece)
+    let fl = 1; if (y > 0.05) for (let o = 0; o < FQ.length; o += 4) { const dx = x - FQ[o], dy = y - FQ[o + 1], dz = z - FQ[o + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) - FQ[o + 3]; if (d < fl) fl = d; }
+    if (fl < 0.007) { fl -= 0.003 * trNoise3(x * 95, y * 95, z * 95, 7); if (fl < 0.0035 && fl > -0.0035) fl -= 0.0016 * trNoise3(x * 230, y * 230, z * 230, 11); }   // clusters + buds (2.4 mm at x260 alone broke off 2 islands); the buds only where they can reach the surface
     return { stem, fl }; };
   const f = (x, y, z) => { const q = parts(x, y, z); return sdMax(sdMin(q.stem, q.fl, 0.004), -y, 0.001); };
-  const body = sdNets(f, [-0.058, -0.003, -0.058], [0.058, 0.127, 0.058], 0.0018), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  const body = sdNets(f, [-0.07, -0.003, -0.07], [0.07, 0.127, 0.07], 0.002), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const q = parts(p.getX(i), p.getY(i), p.getZ(i)), k = q.fl < q.stem ? COL.foot : COL.label; col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return (BROC_GEO = body);
