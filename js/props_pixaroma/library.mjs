@@ -24598,9 +24598,9 @@ function juicerMesh(P) {
   const [jug, inner] = lbVessel([[0.0002, yb], [0.064, yb], [0.068, yb + 0.004], [0.075, 0.15]], 0.003, sp); add(tagMesh(jug.geometry, 'liquid'));
   if (P.juice === 'yes') add(tagMesh(lbLiquid(inner, 0.115).geometry, 'label'));
   add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.071, 0.14], [-0.1, 0.138], [-0.106, 0.11], [-0.096, 0.088], [-0.067, 0.085]].map(([x, y]) => new THREE.Vector3(x, y, 0))), 40, 0.006, 10, false), 'liquid'));
-  add(tagMesh(lbRev([[0.0002, 0.146], [0.074, 0.146], [0.077, 0.151], [0.073, 0.154], [0.0002, 0.152]], COL.foot, null, 72).geometry, 'foot'));
-  add(tagMesh(lbRev([[0.04, 0.151], [0.036, 0.165], [0.026, 0.185], [0.012, 0.203], [0.0002, 0.212]], COL.cap, (r, y, th) => [r * (1 + 0.12 * Math.abs(Math.sin(5 * th)) * Math.min(1, (0.212 - y) / 0.03)), y], 90).geometry, 'cap'));
-  if (P.lid === 'yes') add(tagMesh(lbRev([[0.078, 0.151], [0.079, 0.17], [0.066, 0.215], [0.036, 0.236], [0.0002, 0.241]], COL.cap, null, 72).geometry, 'cap'));
+  add(tagMesh(lbRev([[0.0002, 0.1505], [0.079, 0.1505], [0.0815, 0.153], [0.0805, 0.1565], [0.0002, 0.156]], COL.foot, null, 72)   /* (12-03, the user: 'the lid touches the middle part oddly') the strainer RESTS on the jug's rim with a lip over it; it sat 4 mm inside and its edge cut through the jug wall */.geometry, 'foot'));
+  add(tagMesh(lbRev([[0.04, 0.1555], [0.036, 0.17], [0.026, 0.19], [0.012, 0.208], [0.0002, 0.217]], COL.cap, (r, y, th) => [r * (1 + 0.12 * Math.abs(Math.sin(5 * th)) * Math.min(1, (0.217 - y) / 0.03)), y], 90).geometry, 'cap'));
+  if (P.lid === 'yes') add(tagMesh(lbRev([[0.0805, 0.1562], [0.0812, 0.175], [0.068, 0.22], [0.037, 0.241], [0.0002, 0.246]], COL.cap, null, 72).geometry, 'cap'));
   return centreGroup(new THREE.Group().add(g));
 }
 /* ======================= BEAUTY 2 (11-28, metres; sizes in refs_group3.md 1-8) ======================= */
