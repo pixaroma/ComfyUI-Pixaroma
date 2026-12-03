@@ -8643,7 +8643,7 @@ function shoeBuild(P) {
   const Wb = u => !useT ? WbF(u) : boot ? WbT(u) + (WbF(u) - WbT(u)) * sm((u - 0.45) / 0.15) : WbT(u);
   // the wall top: a sneaker's vamp is narrower on top, its heel counter near upright; a boot's shaft flares to ~88 mm across
   // at the ankle and rounds in plan to the back seam
-  const Wt = u => boot ? Wb(u) * 0.76 * (1 - sm((u - 0.42) / 0.14)) + 0.08 * k * Math.sqrt(Math.max(0, 1 - cl((u - 0.8) / 0.2) ** 2)) * sm((u - 0.42) / 0.14)
+  const Wt = u => boot ? Wb(u) * 0.76 * (1 - sm((u - 0.42) / 0.14)) + 0.05 * k * Math.sqrt(Math.max(0, 1 - cl((u - 0.8) / 0.2) ** 2)) * sm((u - 0.42) / 0.14)   /* (12-03 measured, front view) the shaft ~74 mm across, narrower than the 110 mm forefoot */
     : Wb(u) * (0.74 + 0.16 * sm((u - 0.5) / 0.2));
   // heights from the floor (before the shear): the closed top TT ahead of the throat uo0, the rim Rm behind it
   const uo0 = boot ? 0.54 : high ? 0.66 : useT ? 0.59 : 0.64, toeH = (useT ? tab(boot ? TB.bootTop : TB.snkTT, 95) * MS - lift(0.05) : boot ? 0.026 * k : 0.038 * k), dl = useT ? 0.05 : 0.16, thr = (high ? 0.15 : 0.094) * k;
