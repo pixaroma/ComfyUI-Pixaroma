@@ -8761,13 +8761,13 @@ function shoeBuild(P) {
     for (const [o, y, dn] of [[-rb, y0, true], [-rt, y1, false]]) { const cg = new THREE.ShapeGeometry(new THREE.Shape(SOL.map(q => new THREE.Vector2(q.x + q.nx * o, (dn ? 1 : -1) * (q.z + q.nz * o)))));
       cg.rotateX(dn ? Math.PI / 2 : -Math.PI / 2); cg.translate(0, y, 0); add(tagMesh(cg, zone)).userData.sole = true; } };
   if (boot) soleSlab(0, S, 0.0015 * k, 0.0012 * k, 'foot');
-  else { soleSlab(0, 0.0065 * k, 0.0025 * k, 0.0008 * k, 'foot'); soleSlab(0.0068 * k, S, 0.0008 * k, 0.0016 * k, 'label'); }
+  else { soleSlab(0, 0.0065 * k, 0.003 * k, 0.0008 * k, 'foot'); soleSlab(0.0068 * k, S, 0.0008 * k, 0.0045 * k, 'label'); }   // (12-03) the cup's top edge a soft 4.5 mm round (the reference's front view; 1.6 mm read as a sharp ledge)
   // the insole seen through the opening
   { const um = (uo0 + 1) / 2, ins = new THREE.Shape(); ins.absellipse(X(um), 0, L * (1 - uo0) / 2 * 0.9, Wb(um) * 0.85, 0, Math.PI * 2, false); const ig = new THREE.ShapeGeometry(ins, 32); ig.rotateX(-Math.PI / 2); ig.translate(0, S + 0.0015 * k, 0); add(tagMesh(ig, 'liquid')); }
   // ---- the rim: a sneaker's padded collar (4.5 mm, rising out from under the tongue), a boot's 1.6 mm binding all round
   { const uc = X((uo0 + 1) / 2), pts = [], rad = [], rC = (boot ? 0.0016 : high ? 0.006 : 0.0058) * k, us = laced ? uo0 + 0.02 : uo0 + 0.002, N = 48;
     const rf = u => laced ? rC * sm((u - us) / 0.06) : rC;
-    const put = (u, sd) => { const p = rimAt(u, sd), r = rf(u), inw = V(uc - p.x, 0, -p.z).normalize(); pts.push(p.addScaledVector(inw, 0.3 * r).add(V(0, -0.25 * r, 0))); rad.push(r); };
+    const put = (u, sd) => { const p = rimAt(u, sd), r = rf(u), inw = V(uc - p.x, 0, -p.z).normalize(); pts.push(p.addScaledVector(inw, (boot ? 0.3 : 0.85) * r).add(V(0, -0.25 * r, 0))); rad.push(r); };   // (12-03) a sneaker's padded collar sits IN the rim, flush with the side (0.3 r stood out like a hose, the 3/4 view)
     for (let i = 0; i <= N; i++) put(us + (1 - us) * i / N, 1);
     for (let i = N - 1; i >= 0; i--) put(us + (1 - us) * i / N, -1);
     if (!laced) { pts.push(pts[0].clone()); rad.push(rad[0]); }
