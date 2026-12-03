@@ -8520,13 +8520,17 @@ function sneakerShoe(P) {
   // a shoe pinches in at the heel (5.8 cm); a BOOT's shaft wraps the ankle in leather, about 8 cm (11-28 look pass: from
   // the toe the boot's shaft was half the foot's width)
   // (11-29) a boot's toe is ALMOND: 20 % narrower at the tip, blending out by u 0.28 (it read blunt and boxy)
-  const W = u => k * (0.036 + 0.017 * Math.exp(-(((u - 0.3) / 0.16) ** 2)) - (boot ? -0.004 : 0.007) * Math.exp(-(((u - 0.64) / 0.1) ** 2))) * env(u) * (boot ? 0.8 + 0.2 * sm(Math.min(1, u / 0.28)) : 1);
+  // (12-03, refs: a Chelsea shaft is ~95-100 mm across at the ankle) a boot widens 9 mm a side behind the vamp
+  const W = u => k * (0.036 + 0.017 * Math.exp(-(((u - 0.3) / 0.16) ** 2)) - (boot ? -0.004 : 0.007) * Math.exp(-(((u - 0.64) / 0.1) ** 2)) + (boot ? 0.009 * sm(Math.min(1, Math.max(0, (u - 0.45) / 0.3))) : 0)) * env(u) * (boot ? 0.8 + 0.2 * sm(Math.min(1, u / 0.28)) : 1);
   const boot = P.style === 'chelsea' || P.style === 'laceboot';
   // a BOOT's shaft wraps the ankle at full height: behind the vamp it rises steeply and stays (with the sneaker's slow
   // rise to the heel only the back stood up and it read as a slipper)
   const sm = t => t * t * (3 - 2 * t), Hboot = u => (u < 0.12 ? 0.036 * k * Math.sin(u / 0.12 * Math.PI / 2) : u < 0.42 ? k * (0.036 + 0.02 * (u - 0.12) / 0.3)
-    : 0.056 * k + (0.165 * k - 0.056 * k) * sm(Math.min(1, (u - 0.42) / 0.2))) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * u - 1), 6)), 0.175);
-  const Hc = (boot ? 0.165 : high ? 0.125 : 0.07) * k, H = boot ? Hboot : u => (u < 0.12 ? 0.036 * k * Math.sin(u / 0.12 * Math.PI / 2) : u < 0.55 ? k * (0.036 + 0.026 * (u - 0.12) / 0.43) : 0.062 * k + (Hc - 0.062 * k) * Math.min(1, (u - 0.55) / 0.3)) * Math.pow(env(u), 0.35);
+    : 0.056 * k + (0.118 * k - 0.056 * k) * sm(Math.min(1, (u - 0.42) / 0.2))) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * u - 1), 6)), 0.175);
+  // (12-03, the user: 'sneaker and boot need a better look, see references'; shoe_refs_1203.md) the boot's shaft 118 mm over
+  // the sole (163 from the floor with the heel, refs 150-160; 165 made a knee boot); the sneaker's vamp rises in a curve to
+  // a 78 mm instep (it climbed in a straight line to 62: a flat slipper)
+  const Hc = (boot ? 0.118 : high ? 0.125 : 0.07) * k, H = boot ? Hboot : u => (u < 0.12 ? 0.036 * k * Math.sin(u / 0.12 * Math.PI / 2) : u < 0.55 ? k * (0.036 + 0.042 * Math.sin(Math.min(1, (u - 0.12) / 0.43) * Math.PI / 2)) : 0.078 * k + (Hc - 0.078 * k) * Math.min(1, (u - 0.55) / 0.3)) * Math.pow(env(u), 0.35);
   const X = u => L * (0.5 - u), y0 = S - 0.004 * k, u0 = boot ? 0.66 : 0.6, u1 = 0.93;
   // the upper: rows along u, a superelliptic arch across (v = 0 one side's bottom, PI the other's). It is TWO strips,
   // v 0 .. PI/2 - vo(u) and PI/2 + vo(u) .. PI, so the foot opening's edge follows the oval exactly (skipping whole
@@ -8551,11 +8555,12 @@ function sneakerShoe(P) {
   // (11-29) a CHELSEA boot's elastic side panels: a ribbed V on each side of the shaft (2 cm wide at the top, 6 mm under
   // the rim, narrowing to a 4 mm point at 6 cm up), laid ON the upper at the height asked (v from the upper's own height
   // law), 0.6-0.9 mm proud, 1.2 mm thick into the leather; a sides' a runs so the sheet thickens INWARD
-  if (P.style === 'chelsea') for (const sd of [-1, 1]) add(chSheet((a, b) => { const h = (0.06 + 0.09 * b) * k, wu = (0.004 + 0.018 * b) * k / L, u = 0.76 + (sd > 0 ? 1 - 2 * a : 2 * a - 1) * wu;
+  // (12-03 refs: the gusset a U ~55 mm tall, ~60 wide at the top, set into the side just under the rim)
+  if (P.style === 'chelsea') for (const sd of [-1, 1]) add(chSheet((a, b) => { const h = (0.05 + 0.058 * b) * k, wu = (0.005 + 0.025 * Math.sqrt(b)) * k / L, u = 0.74 + (sd > 0 ? 1 - 2 * a : 2 * a - 1) * wu;
     const v = Math.asin(Math.min(1, Math.pow(h / H(u), 1 / ey(u)))), q = pt(u, sd > 0 ? v : Math.PI - v);
     return new THREE.Vector3(q[0], q[1], q[2] + sd * (0.0006 + 0.0003 * (0.5 + 0.5 * Math.cos(a * Math.PI * 18))) * k); }, 36, 12, 0.0012 * k, 'cap'));
   // the tongue: a padded strip rising out of the front of the opening
-  if (P.style !== 'chelsea') { const ut = boot ? u0 - 0.015 : 0.585, tg = chBox(0.05 * k, 0.005 * k, W(ut) * 1.0, 0.0022 * k, 0, 0, 0, 'cap', 3); tg.rotation.z = -0.32; tg.position.set(X(ut), y0 + H(ut) - 0.006 * k, 0); add(tg); }   // a Chelsea boot has no tongue
+  if (P.style !== 'chelsea') { const ut = boot ? u0 - 0.015 : 0.585, tg = chBox(0.062 * k, 0.007 * k, W(ut) * 0.92, 0.003 * k, 0, 0, 0, 'cap', 3); tg.rotation.z = -0.38; tg.position.set(X(ut), y0 + H(ut) - 0.002 * k, 0); add(tg); }   // padded, poking ~2 cm above the top eyelets (refs)   // a Chelsea boot has no tongue
   // the insole seen through the opening
   const ins = new THREE.Shape(); ins.absellipse(X((u0 + u1) / 2), 0, L * (u1 - u0) / 2, W((u0 + u1) / 2) * 0.85, 0, Math.PI * 2, false); const ig = new THREE.ShapeGeometry(ins, 32); ig.rotateX(-Math.PI / 2); ig.translate(0, S + 0.004 * k, 0); add(tagMesh(ig, 'liquid'));
   // the sole: the foot outline + 4 mm, an outsole and a midsole
@@ -8575,7 +8580,17 @@ function sneakerShoe(P) {
     const lace = (u0_, s0, u1_, s1, hi) => { const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(surf(u0_ + (u1_ - u0_) * t, Math.PI / 2 + (s0 + (s1 - s0) * t) * dv, (0.0016 + hi * Math.sin(Math.PI * t)) * k).p); } add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.0016 * k, 8, false), 'cap')); };
     lace(uAt(0), -1, uAt(0), 1, 0.0015);
     for (let n = 0; n < NE - 1; n++) { lace(uAt(n), 1, uAt(n + 1), -1, 0.0018); lace(uAt(n), -1, uAt(n + 1), 1, 0.0036); } }
-  const tab = new THREE.BoxGeometry(0.006 * k, 0.03 * k, 0.022 * k); tab.translate(X(0.995), y0 + Hc * 0.75, 0); add(tagMesh(tab, 'cap'));
+  const tab = boot ? new THREE.BoxGeometry(0.005 * k, 0.045 * k, 0.024 * k).translate(X(0.99), y0 + Hc - 0.004 * k, 0) : new THREE.BoxGeometry(0.006 * k, 0.03 * k, 0.022 * k).translate(X(0.995), y0 + Hc * 0.75, 0); add(tagMesh(tab, 'cap'));   // a boot's pull loop stands ~2 cm over the rim
+  // a sneaker's rubber TOE CAP wrapping the toe from the sole up (the first thing that says 'sneaker', refs), 0.9 mm proud
+  if (!boot && !P.skate) add(chSheet((a, b) => { const u = 0.004 + 0.11 * b, v = 0.02 + (Math.PI - 0.04) * a, p0 = pt(u, v), p1 = pt(u + 1e-3, v), p2 = pt(u, v + 1e-3), d1 = new THREE.Vector3(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]), d2 = new THREE.Vector3(p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]), n = d1.cross(d2).normalize(); if (n.x < 0 && n.y < 0.3) n.negate(); const lf = 0.0009 * k * Math.min(1, b * 8, (1 - b) * 8 + 0.2); return new THREE.Vector3(p0[0] + n.x * lf, p0[1] + n.y * lf, p0[2] + n.z * lf); }, 40, 10, 0.0009 * k, 'label'));
+  // TOE SPRING (refs 10-15 mm on a sneaker, 8-12 on a boot): everything ahead of u 0.3 lifts on a parabola; the normals
+  // turn with the local slope (recomputing would facet the extruded sole)
+  if (!P.skate) { const lift = (boot ? 0.009 : 0.012) * k, uS = 0.3, v3 = new THREE.Vector3();
+    g.traverse(o => { if (!o.isMesh) return; o.updateMatrix(); const ge = o.geometry, ps = ge.attributes.position, ns = ge.attributes.normal, M = o.matrix, Mi = M.clone().invert();
+      for (let i = 0; i < ps.count; i++) { v3.fromBufferAttribute(ps, i).applyMatrix4(M); const u = 0.5 - v3.x / L; if (u >= uS) continue; const t = (uS - u) / uS;
+        v3.y += lift * t * t; v3.applyMatrix4(Mi); ps.setXYZ(i, v3.x, v3.y, v3.z);
+        if (ns && !o.rotation.z) { const a = Math.atan(lift * 2 * t / (uS * L)), nx = ns.getX(i), ny = ns.getY(i); ns.setXY(i, nx * Math.cos(a) - ny * Math.sin(a), nx * Math.sin(a) + ny * Math.cos(a)); } }
+      ps.needsUpdate = true; if (ns) ns.needsUpdate = true; ge.computeBoundingBox(); ge.computeBoundingSphere(); }); }
   if (boot) { // a 20 mm heel block under the back; the whole boot tips forward until the toe touches the floor
     const hb = 0.02 * k, hp = []; for (let i = 0; i <= 20; i++) { const u = 0.72 + 0.28 * i / 20; hp.push(new THREE.Vector2(X(u), W(u) + 0.004 * k)); } for (let i = 20; i >= 0; i--) { const u = 0.72 + 0.28 * i / 20; hp.push(new THREE.Vector2(X(u), -(W(u) + 0.004 * k))); }
     g.children.forEach(c => { c.position.y += hb; });
