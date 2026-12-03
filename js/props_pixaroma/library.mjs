@@ -2758,12 +2758,22 @@ function tierMesh(R, H, y0, e, sides, corner, col) {
 function roundBoxGeo(w, h, d, r, N = 24) {
   // never fewer than 4 segments: with 2 the box has vertices only at its centre and ON the rounded corners, so every flat
   // face blended its normals toward 45 deg and shaded as if BOWED (the 11-27 review: server rack sides, case backs)
+  // (12-03, the user's phone check of the wardrobe: "the dark thing at the bottom and top") the old map put the last FLAT
+  // row at 0.91 x the flat half and the next row ON the round, so ONE wide triangle carried the normal from flat to 45 deg:
+  // a light / dark BAND 5-17 cm wide along every edge of a big face. Now each axis has explicit rows: the flat middle ends
+  // EXACTLY where the round starts, and the round has its own rows at even angles (tan steps), so a flat face is flat-lit
+  // right up to its rounded edge.
   N = Math.max(4, N);
   const hx = w / 2, hy = h / 2, hz = d / 2; r = clamp(r, 0.0008, 0.98 * Math.min(hx, hy, hz));
-  const geo = new THREE.BoxGeometry(1, 1, 1, N, N, N), pa = geo.attributes.position, nm = geo.attributes.normal;
-  const map = (x, hh) => { const t = Math.abs(x) / 0.5, t0 = 0.55, inner = hh - r; return Math.sign(x) * (t <= t0 ? t / t0 * inner : inner + (t - t0) / (1 - t0) * r); };
+  const RS = clamp(Math.round(N / 4), 2, 6), FS = Math.max(2, N - 2 * RS);
+  const rowsOf = hh => { const inner = Math.max(0, hh - r), rd = []; for (let k = 1; k <= RS; k++) rd.push(inner + r * Math.tan(k / RS * Math.PI / 4));
+    const mid = []; for (let k = 0; k <= FS; k++) mid.push(-inner + 2 * inner * k / FS);
+    return [...rd.slice().reverse().map(x => -x), ...mid, ...rd]; };
+  const T = [rowsOf(hx), rowsOf(hy), rowsOf(hz)], K = T.map(t => t.length - 1);
+  const geo = new THREE.BoxGeometry(1, 1, 1, K[0], K[1], K[2]), pa = geo.attributes.position, nm = geo.attributes.normal;
+  const at = (x, i) => T[i][Math.round((x + 0.5) * K[i])];
   for (let i = 0; i < pa.count; i++) {
-    const v = [map(pa.getX(i), hx), map(pa.getY(i), hy), map(pa.getZ(i), hz)], hb = [hx - r, hy - r, hz - r], c = v.map((x, k) => clamp(x, -hb[k], hb[k]));
+    const v = [at(pa.getX(i), 0), at(pa.getY(i), 1), at(pa.getZ(i), 2)], hb = [hx - r, hy - r, hz - r], c = v.map((x, k) => clamp(x, -hb[k], hb[k]));
     let dd = v.map((x, k) => x - c[k]); const l = Math.hypot(...dd) || 1; dd = dd.map(x => x / l);
     pa.setXYZ(i, c[0] + r * dd[0], c[1] + r * dd[1] + hy, c[2] + r * dd[2]); nm.setXYZ(i, dd[0], dd[1], dd[2]);
   }
@@ -34548,11 +34558,53 @@ function softSeam(g) {
     nn.setXYZ(a, x / l, y / l, z / l); nn.setXYZ(b, x / l, y / l, z / l); ch++; }
   if (ch) nn.needsUpdate = true;
 }
+// CREASE (12-03, the user's phone check: "dark band", "boxy"): smooth shading spreads a REAL corner's turn over the whole
+// triangle next to it. A lathe whose outline turns 90 deg (a base disc into the wall), a 4-sided pyramid lathe / cone (an
+// obelisk, a lantern roof, a metronome) or a part built with one wide row before its edge then shows a wide light-to-dark
+// band. Only a part that HAS such a triangle (its own normal more than CR_DEG from a corner's normal, and the triangle at
+// least 1 % of the part across) is rebuilt unindexed with each corner's normal = the faces round it that turn less than
+// CR_DEG (a real corner stays crisp; a rounded edge (2+ rows), a curved wall and an 8-sided round knob stay smooth). Positions never change.
+const CR_DEG = 46, CR_FIND = 25, CREASED = new WeakMap();   // find: a corner normal 25+ deg off a wide triangle; split: faces 46+ deg apart (an 8-sided round part, 45 deg, stays smooth)
+function creaseGeo(g) {
+  const p = g.attributes.position, nn = g.attributes.normal; if (!p || !nn || p.count < 3) return null;
+  if (g.morphAttributes && Object.keys(g.morphAttributes).length) return null;
+  const ix = g.index, nt = Math.floor((ix ? ix.count : p.count) / 3); if (!nt || nt > 400000) return null;
+  const vi = k => ix ? ix.getX(k) : k, cosT = Math.cos(CR_DEG * Math.PI / 180), cosF = Math.cos(CR_FIND * Math.PI / 180);
+  if (!g.boundingBox) g.computeBoundingBox();
+  const bs = g.boundingBox, S = Math.max(bs.max.x - bs.min.x, bs.max.y - bs.min.y, bs.max.z - bs.min.z) || 1;
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), N = new THREE.Vector3(), E = new THREE.Vector3();
+  const face = (t, out) => { A.fromBufferAttribute(p, vi(3 * t)); B.fromBufferAttribute(p, vi(3 * t + 1)); C.fromBufferAttribute(p, vi(3 * t + 2));
+    E.subVectors(B, A); out.subVectors(C, A).cross(E).negate(); return out; };   // (B - A) x (C - A), length = 2 x area
+  let bad = false;
+  for (let t = 0; t < nt && !bad; t++) {
+    face(t, N); const a2 = N.length(); if (a2 < 1e-14) continue;
+    const longest = Math.max(A.distanceTo(B), B.distanceTo(C), C.distanceTo(A)); if (a2 / longest < 0.01 * S) continue;
+    N.divideScalar(a2); let s = 0; for (let j = 0; j < 3; j++) { E.fromBufferAttribute(nn, vi(3 * t + j)); s += E.dot(N); } if (s < 0) N.negate();
+    for (let j = 0; j < 3 && !bad; j++) { E.fromBufferAttribute(nn, vi(3 * t + j)).normalize(); if (E.dot(N) < cosF) bad = true; }
+  }
+  if (!bad) return null;
+  const u = ix ? g.toNonIndexed() : g.clone(), up = u.attributes.position, un = u.attributes.normal, fn = new Float32Array(nt * 3), fa = new Float32Array(nt);
+  for (let t = 0; t < nt; t++) {   // the face normal, turned to the side its own corner normals face (an inside-out part stays as it was)
+    A.fromBufferAttribute(up, 3 * t); B.fromBufferAttribute(up, 3 * t + 1); C.fromBufferAttribute(up, 3 * t + 2);
+    N.subVectors(B, A).cross(E.subVectors(C, A)); const a2 = N.length(); fa[t] = a2; if (a2 > 0) N.divideScalar(a2);
+    let s = 0; for (let j = 0; j < 3; j++) { E.fromBufferAttribute(un, 3 * t + j); s += E.dot(N); } if (s < 0) N.negate();
+    fn[3 * t] = N.x; fn[3 * t + 1] = N.y; fn[3 * t + 2] = N.z; }
+  const q = 1 / Math.max(1e-7, S * 1e-6), key = c => `${Math.round(up.getX(c) * q)},${Math.round(up.getY(c) * q)},${Math.round(up.getZ(c) * q)}`, at = new Map();
+  for (let c = 0; c < nt * 3; c++) { const k = key(c); let l = at.get(k); if (!l) at.set(k, l = []); l.push(c); }
+  for (const l of at.values()) for (const c of l) {
+    const t = Math.floor(c / 3); let x = 0, y = 0, z = 0;
+    for (const d of l) { const s = Math.floor(d / 3), dot = fn[3 * t] * fn[3 * s] + fn[3 * t + 1] * fn[3 * s + 1] + fn[3 * t + 2] * fn[3 * s + 2];
+      if (s === t || dot >= cosT) { x += fn[3 * s] * fa[s]; y += fn[3 * s + 1] * fa[s]; z += fn[3 * s + 2] * fa[s]; } }
+    const L = Math.hypot(x, y, z); if (L > 0) un.setXYZ(c, x / L, y / L, z / L); else un.setXYZ(c, fn[3 * t], fn[3 * t + 1], fn[3 * t + 2]); }
+  un.needsUpdate = true; u.userData = { ...g.userData, creased: true }; return u;
+}
 function softenEdges(root) {
   let n = 0;
   root.traverse(o => { if (!o.isMesh || !o.geometry || o.userData.noSoft) return;
     const g = o.geometry; if (!SOFT.has(g)) { let s = null; try { s = softGeo(g); } catch (e) { s = null; } SOFT.set(g, s); }
-    const s = SOFT.get(g); if (s) { o.geometry = s; n++; } softSeam(o.geometry); });
+    const s = SOFT.get(g); if (s) { o.geometry = s; n++; } softSeam(o.geometry);
+    if (SOFT_TUNE.crease !== false && !o.isInstancedMesh) { const h = o.geometry; if (!CREASED.has(h)) { let c = null; try { c = creaseGeo(h); } catch (e) { c = null; } CREASED.set(h, c); }
+      const c = CREASED.get(h); if (c) o.geometry = c; } });
   // back on the floor: a rounded lowest corner lifted a few props 1-1.5 mm (cups, a film camera's tripod feet, 11-27)
   if (n && root.children.length) { const b = new THREE.Box3().setFromObject(root, true);
     if (Math.abs(b.min.y) > 1e-5 && Math.abs(b.min.y) < 0.006) root.children.forEach(o => { o.position.y -= b.min.y; }); }
