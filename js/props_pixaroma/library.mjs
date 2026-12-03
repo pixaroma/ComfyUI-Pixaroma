@@ -8743,6 +8743,18 @@ function shoeBuild(P) {
     if (out < tot / 2) { for (let q = 0; q < idx.length; q += 3) { const t = idx[q + 1]; idx[q + 1] = idx[q + 2]; idx[q + 2] = t; } up.setIndex(idx); up.computeVertexNormals(); } }
   { const nr = up.attributes.normal; for (let i = 0; i <= NU; i++) { if (i / NU > uo0) continue; const a = base(0) + i * HV + NV, b = base(1) + i * HV;
     const nx = nr.getX(a) + nr.getX(b), ny = nr.getY(a) + nr.getY(b), nz = nr.getZ(a) + nr.getZ(b), l = Math.hypot(nx, ny, nz) || 1; nr.setXYZ(a, nx / l, ny / l, nz / l); nr.setXYZ(b, nx / l, ny / l, nz / l); } }
+  // (12-03, the user's phone close-up: a LINE down the side at the throat) just behind the throat the opening starts as a
+  // round front (qe rises with an infinite slope), so the section changes shape within a millimetre and the light breaks
+  // in a vertical line. The normals of the rows within 5 of the throat are averaged with their neighbours IN SPACE
+  // (Gaussian, 6 mm; same-facing only): the light runs smooth, the shape is unchanged.
+  { const nr = up.attributes.normal, P = up.attributes.position, src = Float32Array.from(nr.array), i0 = Math.round(uo0 * NU), R = 5, sg = (0.006 * k) ** 2;
+    for (const side of [0, 1]) for (let i = Math.max(0, i0 - R); i <= Math.min(NU, i0 + R); i++) for (let j = 0; j <= NV; j++) {
+      const a = base(side) + i * HV + j, ax = P.getX(a), ay = P.getY(a), az = P.getZ(a); let x = 0, y = 0, z = 0;
+      for (let ii = Math.max(0, i - 3); ii <= Math.min(NU, i + 3); ii++) for (let jj = Math.max(0, j - 4); jj <= Math.min(NV, j + 4); jj++) {
+        const b = base(side) + ii * HV + jj, d2 = (P.getX(b) - ax) ** 2 + (P.getY(b) - ay) ** 2 + (P.getZ(b) - az) ** 2;
+        if (src[b * 3] * src[a * 3] + src[b * 3 + 1] * src[a * 3 + 1] + src[b * 3 + 2] * src[a * 3 + 2] < 0.3) continue;
+        const w = Math.exp(-d2 / sg); x += src[b * 3] * w; y += src[b * 3 + 1] * w; z += src[b * 3 + 2] * w; }
+      const l = Math.hypot(x, y, z); if (l > 1e-9) nr.setXYZ(a, x / l, y / l, z / l); } }
   add(tagMesh(up, 'glass'));
   // ---- the sole (12-03 rebuilt; the user: 'some shapes are not round and smooth like the original'): the PLAN outline
   // offset along its own normal through a rounded-rectangle edge, so the toe and heel round like the sides. The old loft
