@@ -5968,6 +5968,11 @@ function lightPlaneMesh(P) {
   for (const s of [-1, 1]) { add(gaTube([V(1.0, 1.05, s * 0.5), V(1.15, 2.2, s * 2.7)], () => 0.045, 8, COL.foot, 8));
     add(tagMesh(new THREE.BoxGeometry(1.15, 0.42, 0.04).translate(1.25, 1.72, s * 0.54), 'glass')); }
   add(tagMesh(new THREE.BoxGeometry(0.72, 0.03, 0.88).rotateZ(-0.52).translate(2.3, 1.93, 0), 'glass'));
+  // (12-03, ChatGPT: 'a featureless angular block, no windshield or window boundaries') the window FRAMES proud of the skin:
+  // top and bottom rails, the door post and the pillars on each side, the windscreen's centre strut
+  for (const s of [-1, 1]) { for (const y of [1.5, 1.94]) add(tagMesh(new THREE.BoxGeometry(1.2, 0.045, 0.05).translate(1.25, y, s * 0.565), 'cap'));
+    for (const x of [0.67, 1.27, 1.84]) add(tagMesh(new THREE.BoxGeometry(0.06, 0.49, 0.05).translate(x, 1.72, s * 0.565), 'cap')); }
+  add(tagMesh(new THREE.BoxGeometry(0.76, 0.05, 0.05).rotateZ(-0.52).translate(2.3, 1.955, 0), 'cap'));
   add(tagMesh(new THREE.ConeGeometry(0.2, 0.4, 24).rotateZ(-Math.PI / 2).translate(3.75, 1.3, 0), 'foot'));
   for (const a of [0, Math.PI]) add(tagMesh(new THREE.BoxGeometry(0.05, 0.9, 0.13).translate(0, 0.45, 0).rotateY(0.35).rotateX(a + 0.3).translate(3.66, 1.3, 0), 'liquid'));
   if (gear) { for (const s of [-1, 1]) { add(gaTube([V(0.85, 0.95, s * 0.4), V(0.65, 0.27, s * 1.2)], () => 0.04, 8, COL.foot, 8));
@@ -21486,7 +21491,7 @@ function platBarrowMesh(P) {
   for (const s of [-1, 1]) add(rwBox(2.1, 0.1, 0.05, 0, dt - 0.13, s * 0.36, 'glass'));
   for (const x of [-1.02, -0.3, 0.3, 1.02]) add(rwBox(0.06, 0.06, W, x, dt - 0.09, 0, 'glass'));
   for (const [x, R] of [[0, 0.2], [-0.92, 0.09], [0.92, 0.09]]) {
-    for (const s of [-1, 1]) { add(lbAt(mdTyre(R, x ? 0.045 : 0.06, COL.foot), x, R, s * 0.29)); add(rwBox(0.07, dt - 0.11 - R + 0.04, 0.05, x, R - 0.04, s * 0.36, 'glass')); }
+    for (const s of [-1, 1]) { add(lbAt(mdTyre(R, x ? 0.045 : 0.06, COL.foot), x, R, s * 0.29)); add(rwBox(0.06, dt - 0.11 - R + 0.025, 0.045, x, R - 0.025, s * 0.36, 'glass')); }   // (12-03, ChatGPT: 'a long support down across the wheel face') the axle hanger ENDS at the axle (it ran 4 cm past it)
     cnZ(add, x, R, -0.385, 0.385, x ? 0.012 : 0.02, 'glass'); }
   for (const s of [-1, 1]) cnUp(add, 1.0, dt - 0.03, dt + 0.55, s * 0.4, 0.016, 'glass');
   for (const y of [dt + 0.27, dt + 0.53]) cnZ(add, 1.0, y, -0.4, 0.4, 0.014, 'glass');
@@ -24204,7 +24209,7 @@ function graterMesh(P) {
   // the four sides in the order front (+z), right (+x), back (-z), left (-x); corners [bottom-left, bottom-right, top-left, top-right] seen from outside
   const sides = [[V(-bw, Y0, bd), V(bw, Y0, bd), V(-tw, H, td), V(tw, H, td)], [V(bw, Y0, bd), V(bw, Y0, -bd), V(tw, H, td), V(tw, H, -td)],
     [V(bw, Y0, -bd), V(-bw, Y0, -bd), V(tw, H, -td), V(-tw, H, -td)], [V(-bw, Y0, -bd), V(-bw, Y0, bd), V(-tw, H, -td), V(-tw, H, td)]];
-  const kinds = ['coarse', 'medium', 'fine', 'slicer'], bump = new THREE.SphereGeometry(1, 10, 5, 0, 2 * Math.PI, 0, Math.PI / 2);
+  const kinds = ['coarse', 'medium', 'fine', 'slicer'], bump = new THREE.SphereGeometry(1, 12, 6, 0, Math.PI, 0, Math.PI / 2);   // (12-03, ChatGPT: 'little raised dots instead of open cutting teeth') a HOOD: half a dome over the lower half of each hole, its cutting opening facing UP (the side's uz points down), as a real punched grater tooth
   sides.forEach((c, si) => {
     const { geo, n } = grSlab(c, 0.0008); add(tagMesh(geo, 'glass'));
     const at = (u, w) => V(0, 0, 0).addScaledVector(c[0], (1 - u) * (1 - w)).addScaledVector(c[1], u * (1 - w)).addScaledVector(c[2], (1 - u) * w).addScaledVector(c[3], u * w);
@@ -24213,7 +24218,7 @@ function graterMesh(P) {
       for (const [w, h, out] of [[0.5, 0.004, 0.0016], [0.53, 0.0025, 0.0009]]) { const q = at(0.5, w), wd = new THREE.Vector3().subVectors(at(0.85, w), at(0.15, w)).length(), bx = new THREE.BoxGeometry(wd, h, out);
         bx.applyMatrix4(new THREE.Matrix4().makeBasis(ux, uz.clone().negate(), n)); bx.translate(q.x + n.x * out / 2, q.y + n.y * out / 2, q.z + n.z * out / 2); add(tagMesh(bx, 'glass')); }
       return; }
-    const [cols, rows, sx, sy, sz] = kind === 'coarse' ? [6, 15, 0.0028, 0.0035, 0.0016] : kind === 'medium' ? [6, 24, 0.0017, 0.0022, 0.0011] : [11, 38, 0.0008, 0.0009, 0.0006];
+    const [cols, rows, sx, sy, sz] = kind === 'coarse' ? [6, 15, 0.0032, 0.0042, 0.0022] : kind === 'medium' ? [6, 24, 0.0019, 0.0026, 0.0014] : [11, 38, 0.0008, 0.0009, 0.0006];
     for (let r = 0; r < rows; r++) for (let k = 0; k < cols - (r % 2); k++) {
       const u = 0.14 + 0.72 * (k + (r % 2 ? 1 : 0.5)) / cols, w = 0.07 + 0.84 * (r + 0.5) / rows, q = at(u, w);
       mats.push(new THREE.Matrix4().makeBasis(ux, n, uz).multiply(new THREE.Matrix4().makeScale(sx, sz, sy)).setPosition(q)); }
@@ -24609,7 +24614,12 @@ const CSTD_TABS = [{ id: 'shape', name: 'C-stand', rows: [srow('height', 'Height
 const cStandWords = P => `A steel C-stand ${Math.round(P.height * 10) / 10} m tall: three stepped legs, a riser column and a grip head holding a long horizontal arm${P.bag === 'yes' ? ', a sandbag over one leg' : ''}.`;
 function cStandMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = P.height;
-  for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3, c = Math.cos(a), s = Math.sin(a), y0 = 0.3 + k * 0.045, L = 0.44 + k * 0.03;
+  // (12-03, ChatGPT: 'three spreading tripod struts') the TURTLE BASE: a short riser with the three legs pivoting in collars
+  // at clearly different heights (12, 22, 32 cm), each at its own low angle out to its foot (all from 30-39 cm read as a
+  // light-stand tripod)
+  add(ppTube(stV(0, 0.09, 0), stV(0, 0.44, 0), 0.016, 0, 'foot', false, false, 18));
+  for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3, c = Math.cos(a), s = Math.sin(a), y0 = 0.12 + k * 0.1, L = 0.52 + k * 0.04;
+    add(tagMesh(new THREE.CylinderGeometry(0.026, 0.026, 0.035, 18).translate(0, y0, 0), 'label'));   // the leg's collar
     add(ppTube(stV(c * 0.02, y0, s * 0.02), stV(c * L, 0.012, s * L), 0.0095, 0, 'foot', false, false, 12));
     add(tagMesh(new THREE.CylinderGeometry(0.017, 0.019, 0.012, 14).translate(c * L, 0.006, s * L), 'label')); }
   add(tagMesh(new THREE.CylinderGeometry(0.024, 0.024, 0.16, 18).translate(0, 0.36, 0), 'label'));
@@ -33466,7 +33476,7 @@ const PROPS = {
   kazoo: mkShape('kazoo', KAZ_DEF, KAZ_PRESETS, KAZ_TABS, kazooMesh, meshExtent(kazooMesh), kazooWords, () => false, KAZ_ZONES),
   petbowl: mkShape('pet bowl', PBW_DEF, PBW_PRESETS, PBW_TABS, petBowlMesh, meshExtent(petBowlMesh), petBowlWords, () => false, PBW_ZONES),
   litterbox: mkShape('litter box', LTB_DEF, LTB_PRESETS, LTB_TABS, litterBoxMesh, meshExtent(litterBoxMesh), litterBoxWords, () => false, LTB_ZONES),
-  petcarrier: mkShape('pet carrier', PCR_DEF, PCR_PRESETS, PCR_TABS, petCarrierMesh, meshExtent(petCarrierMesh), petCarrierWords, () => false, PCR_ZONES),
+  petcarrier: Object.assign(mkShape('pet carrier', PCR_DEF, PCR_PRESETS, PCR_TABS, petCarrierMesh, meshExtent(petCarrierMesh), petCarrierWords, () => false, PCR_ZONES), { view: [62, 16] }),   // (12-03, ChatGPT: 'no distinct door') a three-quarter FRONT view: at 34 deg the barred door on +x was seen edge-on
   candycane: mkShape('candy cane', CCN_DEF, CCN_PRESETS, CCN_TABS, candyCaneMesh, meshExtent(candyCaneMesh), candyCaneWords, () => false, CCN_ZONES),
   baubles: mkShape('baubles', BAU_DEF, BAU_PRESETS, BAU_TABS, baublesMesh, meshExtent(baublesMesh), baublesWords, () => false, BAU_ZONES),
   gingerbread: mkShape('gingerbread house', GBH_DEF, GBH_PRESETS, GBH_TABS, gingerbreadMesh, meshExtent(gingerbreadMesh), gingerbreadWords, () => false, GBH_ZONES),
