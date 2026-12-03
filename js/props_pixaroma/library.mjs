@@ -11532,10 +11532,10 @@ function campfireMesh(P) {
     geo.computeVertexNormals(); geo.translate(0, L / 2, 0); geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(cpV(0, 1, 0), d.normalize())); geo.translate(A.x, A.y, A.z); return tagMesh(geo, 'foot'); };
   if (P.stack === 'teepee') { const nl = 6, top = cpV(0, 0.44, 0); for (let k = 0; k < nl; k++) { const a = 2 * Math.PI * k / nl + 0.3, base = cpV(0.25 * Math.cos(a), 0.02, 0.25 * Math.sin(a)), tip = top.clone().add(cpV(0.03 * Math.cos(a + 2), 0, 0.03 * Math.sin(a + 2))), dir = tip.clone().sub(base).normalize(); add(log(base, tip.clone().addScaledVector(dir, 0.07), 0.035 + r() * 0.01, 50 + k)); } }
   else { for (let L2 = 0; L2 < 4; L2++) for (const s of [-1, 1]) { const y = 0.04 + L2 * 0.075, off = s * 0.15; add(L2 % 2 ? log(cpV(-0.25, y, off), cpV(0.25, y, off), 0.04, 70 + L2 * 2 + (s > 0)) : log(cpV(off, y, -0.25), cpV(off, y, 0.25), 0.04, 80 + L2 * 2 + (s > 0))); } }
-  if (P.lit === 'yes') { const tall = P.stack === 'teepee' ? 1 : 0.8, fl = [[0, 0, 0.085, 0.72, 0], [0.09, 0.03, 0.07, 0.5, 1.2], [-0.085, 0.035, 0.07, 0.46, 2.3], [0.015, -0.095, 0.065, 0.44, 3.4], [-0.03, 0.1, 0.06, 0.38, 4.1], [0.075, -0.07, 0.055, 0.32, 5.2], [-0.08, -0.06, 0.055, 0.3, 0.7]];
+  if (P.lit === 'yes') { const tall = P.stack === 'teepee' ? 1 : 0.8, fl = [[0, 0, 0.11, 0.6, 0], [0.09, 0.03, 0.07, 0.5, 1.2], [-0.085, 0.035, 0.07, 0.46, 2.3], [0.015, -0.095, 0.065, 0.44, 3.4], [-0.03, 0.1, 0.06, 0.38, 4.1], [0.075, -0.07, 0.055, 0.32, 5.2], [-0.08, -0.06, 0.055, 0.3, 0.7], [0, 0.005, 0.15, 0.3, 2.9]];   // (12-03, phone check: 'spikes') fuller tongues that merge + one wide low flame tying them
     for (const [fx, fz, rw, hh, ph] of fl) { const fn = sfValue(90 + Math.round(ph * 10)), y0 = ashY(Math.hypot(fx, fz)) - 0.001, L = Math.hypot(fx, fz) || 1, ox = fx / L, oz = fz / L, ca = Math.cos(ph), sa = Math.sin(ph);
-      add(swRows(30, 40, (i, th) => { const t = i / 30, prof = rw * Math.sqrt(sstep(0, 0.1, t)) * Math.pow(1 - t, 1.3), wob = 1 + 0.15 * fn(Math.cos(th) * 2, t * 3, Math.sin(th) * 2), u = prof * wob * Math.cos(th), v = prof * wob * Math.sin(th) * 0.45, lean = 0.1 * t * t, wig = 0.035 * t * Math.sin(6 * t + ph);
-        return [fx + ox * lean - oz * wig + u * ca - v * sa, y0 + hh * tall * t, fz + oz * lean + ox * wig + u * sa + v * ca]; }, COL.cap)); } }
+      add(swRows(30, 40, (i, th) => { const t = i / 30, prof = rw * 1.35 * Math.sqrt(sstep(0, 0.06, t)) * (0.65 + 0.35 * Math.sin(Math.PI / 2 * Math.min(1, t / 0.35))) * Math.pow(1 - t, 0.55), wob = 1 + 0.15 * fn(Math.cos(th) * 2, t * 3, Math.sin(th) * 2), u = prof * wob * Math.cos(th), v = prof * wob * Math.sin(th) * 0.75, lean = 0.1 * t * t, wig = 0.05 * t * Math.sin(6 * t + ph);
+        return [fx + ox * lean - oz * wig + u * ca - v * sa, y0 + hh * tall * 0.95 * t, fz + oz * lean + ox * wig + u * sa + v * ca]; }, COL.cap)); } }
   return centreGroup(new THREE.Group().add(g));
 }
 function sleepingBagMesh(P) {
@@ -12559,7 +12559,10 @@ function fplMesh(P) {
     add(sfBox(0.5, 0.03, 0.22, 0, 0.12, -0.02, 'foot', 0.006));   // the grate's bed
     for (const s of [-1, 1]) for (const t of [-1, 1]) add(sfBox(0.025, 0.09, 0.025, s * 0.22, 0.04, -0.02 + t * 0.09, 'foot', 0.005));   // its legs, from inside the hearth
     for (const a of [0.35, -0.35]) add(tagMesh(new THREE.CylinderGeometry(0.055, 0.055, 0.44, 14).rotateZ(Math.PI / 2).rotateY(a).translate(0, 0.2, -0.02), 'foot'));   // two crossed logs on it (their undersides in the bed; 0.55 long their back ends poked 1.6 cm out through the firebox's back)
-    if (P.fire === 'lit') for (const [x, z, h] of [[0, -0.02, 0.32], [-0.12, 0.01, 0.22], [0.12, -0.05, 0.24], [-0.05, -0.07, 0.2], [0.07, 0.03, 0.18]]) add(tagMesh(new THREE.ConeGeometry(0.06, h, 12).translate(x, 0.21 + h / 2, z), 'glass')); }   // flames, from inside the logs, under the opening's top (0.74)
+    if (P.fire === 'lit') for (const [fx, fz, rw, hh, ph] of [[0, -0.02, 0.07, 0.34, 0], [-0.12, 0.01, 0.06, 0.24, 1.2], [0.12, -0.05, 0.06, 0.26, 2.3], [-0.05, -0.07, 0.055, 0.22, 3.4], [0.07, 0.03, 0.05, 0.2, 4.1], [0, -0.02, 0.15, 0.15, 5.2]]) {   // (12-03, the user: 'the fire is not ok') soft tongues like the campfire's, were cones
+      const fn = sfValue(210 + Math.round(ph * 10)), L = Math.hypot(fx, fz) || 1, ox = fx / L, oz = fz / L, ca = Math.cos(ph), sa = Math.sin(ph);
+      add(tagMesh(swRows(30, 40, (i, th) => { const t = i / 30, prof = rw * 1.35 * Math.sqrt(sstep(0, 0.06, t)) * (0.65 + 0.35 * Math.sin(Math.PI / 2 * Math.min(1, t / 0.35))) * Math.pow(1 - t, 0.55), wob = 1 + 0.15 * fn(Math.cos(th) * 2, t * 3, Math.sin(th) * 2), u = prof * wob * Math.cos(th), v = prof * wob * Math.sin(th) * 0.75, lean = 0.06 * t * t, wig = 0.03 * t * Math.sin(6 * t + ph);
+        return [fx + ox * lean - oz * wig + u * ca - v * sa, 0.2 + hh * t, fz + oz * lean + ox * wig + u * sa + v * ca]; }, COL.cap).geometry, 'glass')); } }   // flames, from inside the logs, under the opening's top (0.74)
   return centreGroup(new THREE.Group().add(g));
 }
 // DOLLHOUSE (REAL size, a wooden toy house 62 cm wide, 34 deep, 88 tall to the ridge, open at the front (+z) to show
@@ -21696,10 +21699,10 @@ function brazierMesh(P) {
     cm.push(new THREE.Matrix4().compose(fmV(rr * Math.cos(a), yf + 0.025 * (1 - (rr / 0.22) ** 2) - 0.004, rr * Math.sin(a)), new THREE.Quaternion().setFromEuler(e), fmV(sc, sc * 0.8, sc))); }
   add(ptScatter(co, cm, lit ? 'cap' : 'glass'));
   add(vlLog(fmV(-0.2, yf, -0.06), fmV(0.18, yf + 0.11, 0.05), 0.035, 141)); add(vlLog(fmV(0.15, yf, -0.14), fmV(-0.08, yf + 0.13, 0.12), 0.032, 142)); add(vlLog(fmV(0.05, yf, 0.16), fmV(-0.02, yf + 0.16, -0.12), 0.03, 143));
-  if (lit) { const fl = [[0, 0, 0.09, 0.42, 0], [0.08, 0.04, 0.07, 0.3, 1.2], [-0.08, 0.03, 0.07, 0.28, 2.3], [0.02, -0.09, 0.065, 0.26, 3.4], [-0.03, 0.09, 0.06, 0.22, 4.1], [0.07, -0.06, 0.055, 0.19, 5.2]];
+  if (lit) { const fl = [[0, 0, 0.09, 0.42, 0], [0.08, 0.04, 0.07, 0.3, 1.2], [-0.08, 0.03, 0.07, 0.28, 2.3], [0.02, -0.09, 0.065, 0.26, 3.4], [-0.03, 0.09, 0.06, 0.22, 4.1], [0.07, -0.06, 0.055, 0.19, 5.2], [0, 0.005, 0.15, 0.17, 2.9]];   // (12-03) fuller tongues + one wide low flame
     for (const [fx, fz, rw, hh, ph] of fl) { const fn = sfValue(150 + Math.round(ph * 10)), L = Math.hypot(fx, fz) || 1, ox = fx / L, oz = fz / L, ca = Math.cos(ph), sa = Math.sin(ph), fy = yf + 0.004;
-      add(swRows(30, 40, (i, th) => { const t = i / 30, prof = rw * (0.6 + 0.4 * sstep(0, 0.3, t)) * Math.pow(1 - t, 1.15), wob = 1 + 0.2 * fn(Math.cos(th) * 2, t * 3, Math.sin(th) * 2), u = prof * wob * Math.cos(th), v = prof * wob * Math.sin(th) * 0.7, lean = 0.06 * t * t, wig = 0.05 * t * Math.sin(5 * t + ph);
-        return [fx + ox * lean - oz * wig + u * ca - v * sa, fy + hh * t, fz + oz * lean + ox * wig + u * sa + v * ca]; }, COL.cap)); } }
+      add(swRows(30, 40, (i, th) => { const t = i / 30, prof = rw * 1.35 * Math.sqrt(sstep(0, 0.06, t)) * (0.65 + 0.35 * Math.sin(Math.PI / 2 * Math.min(1, t / 0.35))) * Math.pow(1 - t, 0.55), wob = 1 + 0.2 * fn(Math.cos(th) * 2, t * 3, Math.sin(th) * 2), u = prof * wob * Math.cos(th), v = prof * wob * Math.sin(th) * 0.7, lean = 0.06 * t * t, wig = 0.05 * t * Math.sin(5 * t + ph);
+        return [fx + ox * lean - oz * wig + u * ca - v * sa, fy + hh * 0.8 * t, fz + oz * lean + ox * wig + u * sa + v * ca]; }, COL.cap)); } }
   return centreGroup(new THREE.Group().add(g));
 }
 const ANV_DEF = { tools: 'none' };
