@@ -8814,8 +8814,8 @@ function shoeBuild(P) {
     // front, where its front edge drops from the first eyelet down into the sole; a boot's eyestay stays a narrow strip
     const ua0 = ua - 0.012, dOut = u => boot ? de + 0.0095 * k + 0.004 * k * sm((u - ua) / (uo0 - ua))
       : de + 0.009 * k + (sec(u).tot - 0.002 * k - de - 0.009 * k) * cl(1 - (u - ua0) / (uo0 - ua0));
-    const band = sd => chSheet((a, b) => { const u = ua0 + (uo0 - 0.006 - ua0) * b, d = sd * (di + (dOut(u) - di) * (sd > 0 ? 1 - a : a)); return surf(u, d, (0.0011 + 0.0003 * Math.sin(Math.PI * a)) * k).p; }, boot ? 10 : 24, 34, 0.0011 * k, 'glass');
-    add(band(1)); add(band(-1));
+    const band = sd => chSheet((a, b) => { const u = ua0 + (uo0 - 0.006 - ua0) * b, d = sd * (di + (dOut(u) - di) * (sd > 0 ? 1 - a : a)); return surf(u, d, (0.0011 + 0.0003 * Math.sin(Math.PI * a)) * k).p; }, boot ? 10 : 24, 34, 0.0011 * k, 'glass', boot ? 1 : 0);
+    add(band(1)); add(band(-1));   // (12-03) a boot's strip has a ROUND edge: the flat 1.1 mm rim caught the light as a white scratch on the shaft
     add(chSheet((a, b) => { const u = (boot ? ua - 0.04 : ua0 - 0.014) + (boot ? 0.032 : 0.016) * b, w = boot ? dOut(ua) * (0.92 + 0.08 * b) : di + 0.002 * k; return surf(u, (1 - 2 * a) * w, (boot ? 0.0011 : 0.0008) * k).p; }, 24, 6, 0.0011 * k, 'glass'));
     const tl = (boot ? 0.02 : high ? 0.026 : useT ? 0.016 : 0.024) * k, tdir = V(useT && !boot ? -0.93 : -0.35, 1, 0).normalize(), bth = 0.72;   /* (12-03) the tongue LEANS BACK 43 deg from vertical, measured on the reference side view (40-46); a TRELLIS cut had put it upright, a guess for a part the 3/4 picture hides */   // (12-03 measured) the sneaker's tongue leans back over the collar's front, a broad hump
     add(chSheet((a, b) => { const c = 1 - 2 * a, wv = de + 0.008 * k, lf = (0.0003 + 0.0006 * (1 - c * c)) * k;
@@ -8826,7 +8826,9 @@ function shoeBuild(P) {
       // A sneaker's rise starts at 88 % of the width (to 115 % at the top): at full width its padded edge poked out through the
       // side panel just behind the top eyelet, a saw-tooth line in close-up; now it tucks inside, as on a real shoe.
       const tau = (b - bth) / (1 - bth) * (1 - 0.45 * c ** 4), d = c * wv * (useT && !boot ? 0.88 + 0.27 * tau : 1 - 0.1 * tau), l = lf + 0.003 * k * tau * (1 - c * c), p0 = surf(uo0 - 0.004, d, l).p;
-      const tu = surf(uo0 - 0.003, d, l).p.sub(surf(uo0 - 0.005, d, l).p).normalize(); return p0.addScaledVector(tu, 0.35 * tl * tau * (1 - tau)).addScaledVector(tdir, tl * tau * tau); }, 20, 40, 0.016 * k, 'glass', useT && !boot ? 1 : 0));   // (12-03) a sneaker's tongue is a PAD: half-round edges (the 16 mm slab's square top read as a board)
+      const tu = surf(uo0 - 0.003, d, l).p.sub(surf(uo0 - 0.005, d, l).p).normalize(); return p0.addScaledVector(tu, 0.35 * tl * tau * (1 - tau)).addScaledVector(tdir, tl * tau * tau); }, 20, 40, (useT && !boot ? 0.016 : 0.006) * k, 'glass', 1));   // (12-03) a sneaker's tongue is a PAD: half-round edges (the 16 mm slab's square top read as a board)
+    // (12-03, later) every other tongue too (high-top, boots, the skate's boot): 6 mm, half-round edges. The 16 mm square slab
+    // read as a board on top, and inside a boot's shaft its back cut the lining in jagged slivers.
     // eyelets every equal length along the top centre line
     const cl_ = []; for (let i = 0; i <= 60; i++) { const u = ua + (ub - ua) * i / 60; cl_.push([u, P3(u, 0)]); } const ln = [0]; for (let i = 1; i <= 60; i++) ln.push(ln[i - 1] + cl_[i][1].distanceTo(cl_[i - 1][1]));
     const uAt = n => { const want = ln[60] * n / (NE - 1); let i = 1; while (i < 60 && ln[i] < want) i++; const t = (want - ln[i - 1]) / ((ln[i] - ln[i - 1]) || 1e-9); return cl_[i - 1][0] + (cl_[i][0] - cl_[i - 1][0]) * t; };
