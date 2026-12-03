@@ -16055,7 +16055,11 @@ function shapeSorterMesh(P) {
   if (drum) parts.cap.push(new THREE.CylinderGeometry(0.09, 0.09, 0.01, 64).translate(0, 0.005, 0), new THREE.LatheGeometry([[0.08, 0.009], [0.09, 0.009], [0.09, y0 + 0.001], [0.08, y0 + 0.001], [0.08, 0.009]].map(([r, y]) => new THREE.Vector2(r, y)), 64));
   else { parts.cap.push(sfBox(0.15, 0.01, 0.15, 0, 0, 0, 'cap', 0.002).geometry); for (const s of [-1, 1]) parts.cap.push(sfBox(0.15, 0.13, 0.01, 0, 0.009, s * 0.07, 'cap', 0.002).geometry, sfBox(0.01, 0.13, 0.132, s * 0.07, 0.009, 0, 'cap', 0.002).geometry); }
   // the blocks lying around the box: a cylinder on its side, a cube, a triangle and a star standing on a face
-  parts.foot.push(new THREE.CylinderGeometry(0.018, 0.018, 0.035, 32).rotateZ(Math.PI / 2).rotateY(0.5).translate(-0.13, 0.018, 0.045), sfBox(0.032, 0.032, 0.032, 0, 0, 0, 'foot', 0.003).geometry.rotateY(0.4).translate(0.125, 0, 0));
+  // (12-03, the user's phone check: 'zoom on the cylinder') it lay BEHIND the box, which hid its far end, so it read as
+  // poking out of the box's side: now front-left, in full view, with 2.5 mm rounded edges like a wooden block (a lathe)
+  const cf = 0.0025, cp = [[0.0001, -0.0175], [0.018 - cf, -0.0175]]; for (let k = 1; k <= 6; k++) { const a = -Math.PI / 2 + k / 6 * Math.PI / 2; cp.push([0.018 - cf + cf * Math.cos(a), -0.0175 + cf + cf * Math.sin(a)]); }
+  for (let k = 0; k <= 6; k++) { const a = k / 6 * Math.PI / 2; cp.push([0.018 - cf + cf * Math.cos(a), 0.0175 - cf + cf * Math.sin(a)]); } cp.push([0.0001, 0.0175]);
+  parts.foot.push(new THREE.LatheGeometry(cp.map(([r, y]) => new THREE.Vector2(r, y)), 40).rotateZ(Math.PI / 2).rotateY(-0.6).translate(-0.118, 0.018, 0.098), sfBox(0.032, 0.032, 0.032, 0, 0, 0, 'foot', 0.003).geometry.rotateY(0.4).translate(0.125, 0, 0));
   // the triangle: a 3-sided cylinder shares one normal per corner (its faces shaded round, its edges gone): unweld it
   const tb = new THREE.CylinderGeometry(0.0231, 0.0231, 0.032, 3).toNonIndexed(); tb.computeVertexNormals();
   parts.liquid.push(tb.rotateY(0.3).translate(-0.03, 0.016, 0.125));
