@@ -8634,26 +8634,63 @@ function shoeBuild(P) {
     const [x0, y0] = T[i], [x1, y1] = T[i + 1], h = x1 - x0, sl = j => j <= 0 || j >= n ? (T[Math.min(n, j + 1)][1] - T[Math.max(0, j - 1)][1]) / (T[Math.min(n, j + 1)][0] - T[Math.max(0, j - 1)][0]) : (T[j + 1][1] - T[j - 1][1]) / (T[j + 1][0] - T[j - 1][0]);
     const t = (x - x0) / h, m0 = sl(i) * h, m1 = sl(i + 1) * h; return (2 * t ** 3 - 3 * t * t + 1) * y0 + (t ** 3 - 2 * t * t + t) * m0 + (-2 * t ** 3 + 3 * t * t) * y1 + (t ** 3 - t * t) * m1; };
   const useT = !high && !P.skate, MS = L / (boot ? 0.3 : 0.298) / 1000, pc = u => 100 * (1 - u);   // table mm -> metres at this length
+  // a WIDTH table whose end is the shoe's end (0 or 100 %): the last segment becomes the circle through the next point
+  // (R = (a2^2 + d2^2) / 2 d2, the measured toe ~30 to 36 mm round); the Hermite rose straight off the end point, a V tip
+  // under a round side profile = a keel down the toe's front (the boot's pinch, the 12-03 close-up)
+  const tabR = (T, x) => { const n = T.length - 1, mm = (boot ? 300 : 298) / 100, circ = (d, a2, d2) => { const R = (a2 * a2 + d2 * d2) / (2 * d2); return 2 * Math.sqrt(Math.max(0, 2 * R * d - d * d)); };
+    if (T[0][0] === 0 && x < T[1][0]) return circ(x * mm, T[1][1] / 2, T[1][0] * mm);
+    if (T[n][0] === 100 && x > T[n - 1][0]) return circ((100 - x) * mm, T[n - 1][1] / 2, (100 - T[n - 1][0]) * mm);
+    return tab(T, x); };
   const S = (boot ? 0.012 : useT ? 0.031 : 0.028) * k, yb = S - (boot ? 0.003 : 0.004) * k, so = 0.0018 * k;
   const hb = boot ? 0.02 * k : 0, lift = u => (boot ? 0.008 * k * (cl((0.25 - u) / 0.25)) ** 2 : (useT ? 0.004 : 0.012) * k * (cl((0.3 - u) / 0.3)) ** 2) + hb * sm((u - 0.42) / 0.3);
   const env = u => Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * u - 1), 5)), 0.5), alm = u => boot ? 0.77 + 0.23 * sm(u / 0.3) : 1;   // a boot's almond toe
   const Wbase = u => k * (boot ? 0.86 : 1) * (0.038 + 0.015 * Math.exp(-(((u - 0.3) / 0.17) ** 2)) - 0.0015 * Math.exp(-(((u - 0.62) / 0.1) ** 2)));
   const WbF = u => Wbase(cl(u)) * alm(cl(u)) * env(cl(u));
-  const WbT = u => Math.max(0, tab(boot ? TB.bootW : TB.snkW, pc(cl(u))) / 2 * MS - so - 0.001 * k);
-  const Wb = u => !useT ? WbF(u) : boot ? WbT(u) + (WbF(u) - WbT(u)) * sm((u - 0.45) / 0.15) : WbT(u);
+  // closed PLAN outlines (12-03): [x, z] points resampled every ~1 mm, n Laplacian smoothing passes, then 360 points with
+  // their outward normals; olHalf = an outline's half-width at x (its +z side, 0 past its ends)
+  const e = so / L;
+  const olPer = q => { let t = 0; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; t += Math.hypot(b[0] - a[0], b[1] - a[1]); } return t; };
+  const olRs = (q, n) => { const c = [0]; for (let i = 1; i <= q.length; i++) { const a = q[i - 1], b = q[i % q.length]; c.push(c[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+    const o = []; let j = 1; for (let i = 0; i < n; i++) { const t0 = c[q.length] * i / n; while (j < q.length && c[j] < t0) j++; const a = q[j - 1], b = q[j % q.length], t = (t0 - c[j - 1]) / ((c[j] - c[j - 1]) || 1e-12); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } return o; };
+  const olSmooth = (q, n) => { q = olRs(q, Math.round(olPer(q) / (0.001 * k)));
+    for (let it = 0; it < n; it++) q = q.map((p, i) => { const a = q[(i + q.length - 1) % q.length], b = q[(i + 1) % q.length]; return [p[0] + 0.5 * ((a[0] + b[0]) / 2 - p[0]), p[1] + 0.5 * ((a[1] + b[1]) / 2 - p[1])]; });
+    q = olRs(q, 360); let ar = 0; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; ar += a[0] * b[1] - b[0] * a[1]; }
+    const sg = ar > 0 ? 1 : -1;   // outward = the tangent turned a quarter, which way by the outline's winding
+    return q.map((p, i) => { const a = q[(i + q.length - 1) % q.length], b = q[(i + 1) % q.length], tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz) || 1; return { x: p[0], z: p[1], nx: sg * tz / l, nz: -sg * tx / l }; }); };
+  const olHalf = (h, x) => { if (x <= h[0].x || x >= h[h.length - 1].x) return 0; let i = 1; while (h[i].x < x) i++; const a = h[i - 1], b = h[i]; return Math.max(0, a.z + (b.z - a.z) * (x - a.x) / ((b.x - a.x) || 1e-12)); };
+  const SNK = useT && !boot ? (() => { const N = 400, hf = [];
+    for (let i = 0; i <= N; i++) { const u = i / N; hf.push([X(u), i === 0 || i === N ? 0 : tabR(TB.snkW, pc(u)) / 2 * MS]); }
+    const sole = olSmooth(hf.concat(hf.slice(1, -1).reverse().map(([x, z]) => [x, -z])), 40), d = so + 0.0035 * k;
+    // the upper's base = the sole's outline moved IN 5.3 mm along its normal (the reference's ~5 mm ledge). A half-width
+    // minus a constant came to a POINT at the toe, the toe box dented (the 12-03 close-up)
+    const ins = olSmooth(sole.map(q => [q.x - q.nx * d, q.z - q.nz * d]), 6), half = ins.filter(q => q.z >= 0).sort((a, b) => a.x - b.x);
+    return { sole, half, tip: (L / 2 - half[half.length - 1].x) / L }; })() : null;
+  const WbT = u => SNK ? olHalf(SNK.half, X(cl(u))) : Math.max(0, tabR(boot ? TB.bootW : TB.snkW, pc(cl(u))) / 2 * MS - so - 0.001 * k);
+  const WbRaw = u => !useT ? WbF(u) : boot ? WbT(u) + (WbF(u) - WbT(u)) * sm((u - 0.45) / 0.15) : WbT(u);
+  // (12-03) the boot's base outline SMOOTHED like the sneaker's (the round tip met the table with a slope jump, 3.0 vs
+  // 3.7 per mm: a crease across the toe box in the front close-up)
+  const BB = useT && boot ? (() => { const N = 400, hf = []; for (let i = 0; i <= N; i++) { const u = i / N; hf.push([X(u), i === 0 || i === N ? 0 : WbRaw(u)]); }
+    const half = olSmooth(hf.concat(hf.slice(1, -1).reverse().map(([x, z]) => [x, -z])), 40).filter(q => q.z >= 0).sort((a, b) => a.x - b.x);
+    return { half, tip: (L / 2 - half[half.length - 1].x) / L }; })() : null;
+  const Wb = u => BB ? olHalf(BB.half, X(cl(u))) : WbRaw(u);
   // the wall top: a sneaker's vamp is narrower on top, its heel counter near upright; a boot's shaft flares to ~88 mm across
   // at the ankle and rounds in plan to the back seam
   const Wt = u => boot ? Wb(u) * 0.76 * (1 - sm((u - 0.42) / 0.14)) + 0.022 * k * Math.sqrt(Math.max(0, 1 - cl((u - 0.8) / 0.2) ** 2)) * sm((u - 0.42) / 0.14)   /* (12-03 measured, front view) the shaft ~63 mm across at the rim, 57 % of the forefoot */
     : Wb(u) * (useT ? 0.86 + 0.08 * sm((u - 0.5) / 0.2) : 0.74 + 0.16 * sm((u - 0.5) / 0.2));   // (12-03 measured, front view) the sneaker's sides stand straighter
   // heights from the floor (before the shear): the closed top TT ahead of the throat uo0, the rim Rm behind it
-  const uo0 = boot ? 0.54 : high ? 0.66 : useT ? 0.59 : 0.64, toeH = (useT ? tab(boot ? TB.bootTop : TB.snkTT, 95) * MS - lift(0.05) : boot ? 0.026 * k : 0.038 * k), dl = useT ? 0.05 : 0.16, thr = (high ? 0.15 : 0.094) * k;
-  const TT = u => { if (u < dl) return yb + (toeH - yb) * Math.sqrt(Math.max(0, 1 - (1 - u / dl) ** 2));
-    if (useT) return tab(boot ? TB.bootTop : TB.snkTT, pc(u)) * MS - lift(u);   // measured (12-03); the shear adds the lift back
+  const uo0 = boot ? 0.54 : high ? 0.66 : useT ? 0.59 : 0.64, dl = useT ? (boot ? 0.08 : 0.05) : 0.16, toeH = (useT ? tab(boot ? TB.bootTop : TB.snkTT, pc(dl)) * MS - lift(dl) : boot ? 0.026 * k : 0.038 * k),   /* (12-03) the boot's nose over 24 mm: over 15 it stood TALLER than wide at the tip, a bulb with a hollow behind (front close-up) */ thr = (high ? 0.15 : 0.094) * k;
+  const u0t = SNK ? SNK.tip : BB ? BB.tip : 0, TTt = u => tab(boot ? TB.bootTop : TB.snkTT, pc(u)) * MS - lift(u);
+  const TT = u => { if (u < dl) { if (!useT) return yb + (toeH - yb) * Math.sqrt(Math.max(0, 1 - (1 - u / dl) ** 2));
+      // (12-03) the nose: a quarter ellipse from the upper's tip whose end SLOPE matches the measured line behind it (it ended
+      // flat against the rising table: a crease across the toe box, the close-up); m t^2 (t - 1) adds that slope, ends kept
+      const t = cl((u - u0t) / (dl - u0t)), m = (TTt(dl + 1e-4) - TTt(dl - 1e-4)) / 2e-4 * (dl - u0t);
+      return yb + (toeH - yb) * Math.sqrt(Math.max(0, 1 - (1 - t) ** 2)) + m * t * t * (t - 1); }
+    if (useT) return TTt(u);   // measured (12-03); the shear adds the lift back
     if (boot) { if (u < 0.58) return toeH + 0.055 * k * Math.pow(cl((u - dl) / (0.58 - dl)), 1.6);   // (12-03) the shaft starts at u 0.58 (the picture: the foot is 58 % of the length)
       const t = cl((u - 0.58) / (uo0 - 0.58)), m0 = 0.055 * k * 1.6 / (0.58 - dl) * (uo0 - 0.58), m1 = 2.2 * k * (uo0 - 0.58);   // Hermite: the ramp's slope in, near upright at the rim
       return (2 * t ** 3 - 3 * t * t + 1) * (toeH + 0.055 * k) + (t ** 3 - 2 * t * t + t) * m0 + (-2 * t ** 3 + 3 * t * t) * 0.15 * k + (t ** 3 - t * t) * m1; }
     const t = cl((u - dl) / (uo0 - dl)); return toeH + (thr - toeH) * (1.7 * t * t - 0.7 * t ** 3); };   // Hermite: flat off the toe box, steeper into the throat
-  const Rm = u => useT ? tab(boot ? TB.bootRm : TB.snkRm, pc(u)) * MS - lift(u) - (boot ? 0.0016 : 0.004) * k : boot ? 0.15 * k - 0.005 * k * Math.sin(Math.PI * cl((u - uo0) / (1 - uo0))) + 0.003 * k * sm((u - 0.8) / 0.2)
+  const Rm = u => useT ? tab(boot ? TB.bootRm : TB.snkRm, pc(u)) * MS - lift(u) - (boot ? 0.0016 : 0.004) * k * sm((u - uo0) / 0.06) : boot ? 0.15 * k - 0.005 * k * Math.sin(Math.PI * cl((u - uo0) / (1 - uo0))) + 0.003 * k * sm((u - 0.8) / 0.2)
     : high ? (u < 0.76 ? 0.146 * k + 0.004 * k * Math.cos(Math.PI * (u - uo0) / (0.76 - uo0)) : 0.142 * k + 0.023 * k * sm((u - 0.76) / 0.21))
     : (u < 0.76 ? 0.086 * k + 0.008 * k * Math.cos(Math.PI * (u - uo0) / (0.76 - uo0)) : 0.078 * k + 0.014 * k * sm((u - 0.76) / 0.21));
   const qe = u => u <= uo0 ? 0 : Math.sqrt(Math.max(0, 1 - (1 - cl((u - uo0) / (boot ? 0.13 : 0.07))) ** 2));
@@ -8707,16 +8744,24 @@ function shoeBuild(P) {
   { const nr = up.attributes.normal; for (let i = 0; i <= NU; i++) { if (i / NU > uo0) continue; const a = base(0) + i * HV + NV, b = base(1) + i * HV;
     const nx = nr.getX(a) + nr.getX(b), ny = nr.getY(a) + nr.getY(b), nz = nr.getZ(a) + nr.getZ(b), l = Math.hypot(nx, ny, nz) || 1; nr.setXYZ(a, nx / l, ny / l, nz / l); nr.setXYZ(b, nx / l, ny / l, nz / l); } }
   add(tagMesh(up, 'glass'));
-  // ---- the sole: a loft of rounded-rectangle rings, 1.8 mm proud of the upper all round (a sneaker: a cupsole, a
-  // rubber outsole + a midsole with a groove between; a boot: one thin leather sole)
-  const e = so / L, NS = 100, ring = (a, y0, y1, rb, rt) => { const h = [], rb_ = Math.min(rb, a, (y1 - y0) / 2), rt_ = Math.min(rt, a, (y1 - y0) / 2);
-    h.push([0, y0]); for (let i = 0; i <= 4; i++) { const f = -Math.PI / 2 + i / 4 * Math.PI / 2; h.push([a - rb_ + rb_ * Math.cos(f), y0 + rb_ + rb_ * Math.sin(f)]); }
-    for (let i = 0; i <= 4; i++) { const f = i / 4 * Math.PI / 2; h.push([a - rt_ + rt_ * Math.cos(f), y1 - rt_ + rt_ * Math.sin(f)]); } h.push([0, y1]);
-    return h.concat(h.slice(1, -1).reverse().map(([z, y]) => [-z, y])); };
-  const soleLoft = (y0, y1, rb, rt, zone) => { const rows = []; for (let i = 0; i <= NS; i++) { const u = -e + (1 + 2 * e) * i / NS, a = (Wbase(cl(u)) * alm(cl(u)) + so) * env((u + e) / (1 + 2 * e));
-    rows.push(ring(a, y0, y1, rb, rt).map(([z, y]) => V(X(u), y, z))); } return add(grid(rows, true, zone)); };
-  if (boot) soleLoft(0, S, 0.0015 * k, 0.0012 * k, 'foot');
-  else { soleLoft(0, 0.0065 * k, 0.0025 * k, 0.0008 * k, 'foot'); soleLoft(0.0068 * k, S, 0.0008 * k, 0.0016 * k, 'label'); }
+  // ---- the sole (12-03 rebuilt; the user: 'some shapes are not round and smooth like the original'): the PLAN outline
+  // offset along its own normal through a rounded-rectangle edge, so the toe and heel round like the sides. The old loft
+  // of rings pinched to a vertical line at both ends (a seam down the toe and a pointed top edge, the front view) and kept
+  // the old width formula under the measured upper (the upper's base poked through the cup's wall: notches on its rim).
+  // A sneaker: rubber outsole + midsole with a groove between; a boot: one thin leather sole.
+  const soleHalf = u => useT ? Wb(u) : (Wbase(cl(u)) * alm(cl(u)) + so) * env((u + e) / (1 + 2 * e));
+  const SOL = SNK ? SNK.sole : (() => { const N = 400, ua_ = useT ? 0 : -e, ub_ = useT ? 1 : 1 + e, hf = [], grow = useT ? so + 0.001 * k : 0;
+    for (let i = 0; i <= N; i++) { const u = ua_ + (ub_ - ua_) * i / N; hf.push([X(u), i === 0 || i === N ? 0 : Math.max(0, soleHalf(u))]); }
+    const O = olSmooth(hf.concat(hf.slice(1, -1).reverse().map(([x, z]) => [x, -z])), 40); return grow ? olSmooth(O.map(q => [q.x + q.nx * grow, q.z + q.nz * grow]), 6) : O; })();
+  const soleSlab = (y0, y1, rb, rt, zone) => { const prof = [];
+    for (let i = 0; i <= 5; i++) { const f = -Math.PI / 2 + i / 5 * Math.PI / 2; prof.push([-rb + rb * Math.cos(f), y0 + rb + rb * Math.sin(f)]); }
+    for (let i = 0; i <= 5; i++) { const f = i / 5 * Math.PI / 2; prof.push([-rt + rt * Math.cos(f), y1 - rt + rt * Math.sin(f)]); }
+    add(grid(prof.map(([o, y]) => SOL.map(q => V(q.x + q.nx * o, y, q.z + q.nz * o))), true, zone)).userData.sole = true;
+    // flat caps: ShapeGeometry faces +z in shape space; turned down / up, the shape's y carries +z / -z
+    for (const [o, y, dn] of [[-rb, y0, true], [-rt, y1, false]]) { const cg = new THREE.ShapeGeometry(new THREE.Shape(SOL.map(q => new THREE.Vector2(q.x + q.nx * o, (dn ? 1 : -1) * (q.z + q.nz * o)))));
+      cg.rotateX(dn ? Math.PI / 2 : -Math.PI / 2); cg.translate(0, y, 0); add(tagMesh(cg, zone)).userData.sole = true; } };
+  if (boot) soleSlab(0, S, 0.0015 * k, 0.0012 * k, 'foot');
+  else { soleSlab(0, 0.0065 * k, 0.0025 * k, 0.0008 * k, 'foot'); soleSlab(0.0068 * k, S, 0.0008 * k, 0.0016 * k, 'label'); }
   // the insole seen through the opening
   { const um = (uo0 + 1) / 2, ins = new THREE.Shape(); ins.absellipse(X(um), 0, L * (1 - uo0) / 2 * 0.9, Wb(um) * 0.85, 0, Math.PI * 2, false); const ig = new THREE.ShapeGeometry(ins, 32); ig.rotateX(-Math.PI / 2); ig.translate(0, S + 0.0015 * k, 0); add(tagMesh(ig, 'liquid')); }
   // ---- the rim: a sneaker's padded collar (4.5 mm, rising out from under the tongue), a boot's 1.6 mm binding all round
@@ -8742,10 +8787,10 @@ function shoeBuild(P) {
     const band = sd => chSheet((a, b) => { const u = ua0 + (uo0 - 0.006 - ua0) * b, d = sd * (di + (dOut(u) - di) * (sd > 0 ? 1 - a : a)); return surf(u, d, (0.0011 + 0.0003 * Math.sin(Math.PI * a)) * k).p; }, boot ? 10 : 24, 34, 0.0011 * k, 'glass');
     add(band(1)); add(band(-1));
     add(chSheet((a, b) => { const u = (boot ? ua - 0.04 : ua0 - 0.014) + (boot ? 0.032 : 0.016) * b, w = boot ? dOut(ua) * (0.92 + 0.08 * b) : di + 0.002 * k; return surf(u, (1 - 2 * a) * w, (boot ? 0.0011 : 0.0008) * k).p; }, 24, 6, 0.0011 * k, 'glass'));
-    const tl = (boot ? 0.02 : high ? 0.026 : 0.024) * k, tdir = V(useT && !boot ? -1.05 : -0.35, 1, 0).normalize(), bth = 0.72;   // (12-03 measured) the sneaker's tongue leans back over the collar's front, a broad hump
+    const tl = (boot ? 0.02 : high ? 0.026 : useT ? 0.017 : 0.024) * k, tdir = V(useT && !boot ? -1.05 : -0.35, 1, 0).normalize(), bth = 0.72;   // (12-03 measured) the sneaker's tongue leans back over the collar's front, a broad hump
     add(chSheet((a, b) => { const c = 1 - 2 * a, wv = de + 0.008 * k, lf = (0.0003 + 0.0006 * (1 - c * c)) * k;
       if (b <= bth) { const u = ua - 0.015 + (uo0 - 0.004 - ua + 0.015) * b / bth; return surf(u, c * wv, lf).p; }
-      const tau = (b - bth) / (1 - bth) * (1 - 0.45 * c ** 4), p0 = surf(uo0 - 0.004, c * wv * (1 - 0.1 * tau), lf + 0.003 * k * tau * (1 - c * c)).p; return p0.addScaledVector(tdir, tl * tau); }, 20, 40, 0.016 * k, 'glass'));
+      const tau = (b - bth) / (1 - bth) * (1 - 0.45 * c ** 4), p0 = surf(uo0 - 0.004, c * wv * (useT && !boot ? 1 + 0.12 * tau : 1 - 0.1 * tau), lf + 0.003 * k * tau * (1 - c * c)).p; return p0.addScaledVector(tdir, tl * tau); }, 20, 40, 0.016 * k, 'glass', useT && !boot ? 1 : 0));   // (12-03) a sneaker's tongue is a PAD: half-round edges (the 16 mm slab's square top read as a board)
     // eyelets every equal length along the top centre line
     const cl_ = []; for (let i = 0; i <= 60; i++) { const u = ua + (ub - ua) * i / 60; cl_.push([u, P3(u, 0)]); } const ln = [0]; for (let i = 1; i <= 60; i++) ln.push(ln[i - 1] + cl_[i][1].distanceTo(cl_[i - 1][1]));
     const uAt = n => { const want = ln[60] * n / (NE - 1); let i = 1; while (i < 60 && ln[i] < want) i++; const t = (want - ln[i - 1]) / ((ln[i] - ln[i - 1]) || 1e-9); return cl_[i - 1][0] + (cl_[i][0] - cl_[i - 1][0]) * t; };
@@ -8764,12 +8809,22 @@ function shoeBuild(P) {
       pts.forEach(p => { p.z += sd * 0.0004 * k; }); add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 96, 0.0011 * k, 8, false), 'glass')); } }
   // ---- the last's bottom as one vertical shear: toe spring (a sneaker 12 mm, a boot 8 mm) and a boot's heel seat on its
   // 26 mm block; normals by the shear's inverse transpose (n' = (nx - f' ny, ny, nz))
-  g.traverse(o => { if (!o.isMesh) return; const ge = o.geometry, ps = ge.attributes.position, ns = ge.attributes.normal;
-    for (let i = 0; i < ps.count; i++) { const x = ps.getX(i), u = 0.5 - x / L, f = lift(u), fp = (lift(0.5 - (x + 1e-4) / L) - lift(0.5 - (x - 1e-4) / L)) / 2e-4; ps.setY(i, ps.getY(i) + f);
-      if (ns) { const nx = ns.getX(i) - fp * ns.getY(i), ny = ns.getY(i), nz = ns.getZ(i), l = Math.hypot(nx, ny, nz) || 1; ns.setXYZ(i, nx / l, ny / l, nz / l); } }
+  // (12-03 measured, the side views) the BACK is not a vertical line: the reference's heel counter bulges at the heel and
+  // curves in toward the ankle (the Chelsea's shaft is 24 mm shallower at 145 mm, 13 mm of it at the back; the sneaker's
+  // counter curves in 6.6 mm under the collar). [height mm, shift toward the toe mm], faded in from the throat / mid-heel
+  // so the front stays where it was measured; the sole and the heel block are not moved.
+  const BW = !useT ? null : boot ? [[30, -2.5], [45, -2.1], [55, -3.3], [65, -3.5], [75, -2.1], [85, 0.3], [95, 3.3], [105, 6.9], [115, 9.5], [125, 11.6], [135, 12.8], [145, 13.1], [155, 12.6], [165, 11.6], [175, 10.2], [185, 9]]
+    : [[30, 0], [45, 0], [55, 1], [65, 3.5], [75, 6.6], [85, 4.6], [95, 4.8], [105, 4.4], [115, 4.4]];
+  const bwU0 = boot ? 0.55 : 0.7, bwAt = (x, y) => tab(BW, y / MS) * MS * sm((0.5 - x / L - bwU0) / (0.95 - bwU0));
+  g.traverse(o => { if (!o.isMesh) return; const ge = o.geometry, ps = ge.attributes.position, ns = ge.attributes.normal, wb = BW && !o.userData.sole;
+    for (let i = 0; i < ps.count; i++) { const x = ps.getX(i), u = 0.5 - x / L, f = lift(u), fp = (lift(0.5 - (x + 1e-4) / L) - lift(0.5 - (x - 1e-4) / L)) / 2e-4, y = ps.getY(i) + f; ps.setY(i, y);
+      let nx = 0, ny = 0, nz = 0; if (ns) { nx = ns.getX(i) - fp * ns.getY(i); ny = ns.getY(i); nz = ns.getZ(i); }
+      // x' = x + G(x, y): normals by the inverse transpose, n' = (nx / (1 + Gx), ny - Gy nx / (1 + Gx), nz)
+      if (wb) { const G = bwAt(x, y), Gx = (bwAt(x + 1e-4, y) - bwAt(x - 1e-4, y)) / 2e-4, Gy = (bwAt(x, y + 1e-4) - bwAt(x, y - 1e-4)) / 2e-4; ps.setX(i, x + G);
+        if (ns) { nx /= 1 + Gx; ny -= Gy * nx; } }
+      if (ns) { const l = Math.hypot(nx, ny, nz) || 1; ns.setXYZ(i, nx / l, ny / l, nz / l); } }
     ps.needsUpdate = true; if (ns) ns.needsUpdate = true; ge.computeBoundingBox(); ge.computeBoundingSphere(); });
-  if (boot) { const hp = []; for (let i = 0; i <= 24; i++) { const u = 0.74 + (1 + e - 0.74) * i / 24, a = (Wbase(cl(u)) * alm(cl(u)) + so) * env((u + e) / (1 + 2 * e)); hp.push(new THREE.Vector2(X(u), a)); }
-    for (let i = 24; i >= 0; i--) hp.push(new THREE.Vector2(hp[i].x, -hp[i].y));
+  if (boot) { const i0 = SOL.findIndex(q => q.x <= X(0.74)), hp = []; for (let i = 0; i < SOL.length; i++) { const q = SOL[(i0 + i) % SOL.length]; if (q.x > X(0.74)) break; hp.push(new THREE.Vector2(q.x, q.z)); }
     const bt = 0.001 * k, he = new THREE.ExtrudeGeometry(new THREE.Shape(hp), { depth: hb - 2 * bt + 0.0005 * k, bevelEnabled: true, bevelThickness: bt, bevelSize: bt * 0.6, bevelSegments: 2, curveSegments: 4 });
     he.rotateX(-Math.PI / 2); he.translate(0, bt, 0); add(tagMesh(he, 'foot')); }
   return g;
