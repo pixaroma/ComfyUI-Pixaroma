@@ -31204,13 +31204,19 @@ const SEAL_GEO = {};
 function sealGeo(kind) {
   const K = SEAL_KINDS[kind] ? kind : 'seal'; if (SEAL_GEO[K]) return SEAL_GEO[K];
   const D = SEAL_KINDS[K], { S, HC, HR, MZ, PAD, NOSE } = D, V3 = (x, y, z) => new THREE.Vector3(x, y, z), ZS = 1.12;
-  const SEG = S.slice(1).map((b, i) => [[S[i][0], S[i][1], 0], [b[0], b[1], 0], S[i][2], b[2]]);
+  // (12-04 night, sheet 4 looked over: the back a row of lumps, a caterpillar) the spine sampled along a Catmull-Rom curve
+  // through S (5 per span) and its round cones joined with a HARD min: a smooth min of 6 long cones bulged k / 4 at
+  // every joint
+  const cr = (a, b, c, d, t) => a.map((_, k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t)), SS = [];
+  for (let i = 0; i < S.length - 1; i++) for (let k = 0; k < 5; k++) SS.push(cr(S[Math.max(0, i - 1)], S[i], S[i + 1], S[Math.min(S.length - 1, i + 2)], k / 5));
+  SS.push(S[S.length - 1]);
+  const SEG = SS.slice(1).map((b, i) => [[SS[i][0], SS[i][1], 0], [b[0], b[1], 0], SS[i][2], b[2]]);
   // a flat flipper: the round cone squashed SQ x in height about its mid height
   const flip = (x, y, z, F, SQ) => { const ym = (F[0][1] + F[1][1]) / 2, s = v => ym + (v - ym) * SQ;
     return sdRConeF(x, s(y), z, [F[0][0], s(F[0][1]), F[0][2]], [F[1][0], s(F[1][1]), F[1][2]], F[2], F[3]) / SQ; };
   const parts = (x, y, z) => {
     let body = 1; const zb = z / ZS;
-    for (const g of SEG) body = sdMin(body, sdRConeF(x, y, zb, g[0], g[1], g[2], g[3]), 0.006);
+    for (const g of SEG) if (Math.abs(x - (g[0][0] + g[1][0]) / 2) < 0.045) body = Math.min(body, sdRConeF(x, y, zb, g[0], g[1], g[2], g[3]));   // only the near ones (25 cones a sample)
     body = sdMin(body, sdEllF(x, y, z, HC[0], HC[1], 0, HR[0], HR[1], HR[2]), 0.01);   // the head
     body = sdMin(body, sdEllF(x, y, z, MZ[0], MZ[1], MZ[2], MZ[3], MZ[4], MZ[5]), 0.006);   // the muzzle
     const pad = Math.min(sdEllF(x, y, z, PAD[0], PAD[1], PAD[2], PAD[3], PAD[4], PAD[5]), sdEllF(x, y, z, NOSE[0], NOSE[1], NOSE[2], NOSE[3], NOSE[4], NOSE[5]));
