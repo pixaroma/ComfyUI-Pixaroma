@@ -31446,22 +31446,19 @@ const toucanWords = () => 'A toucan figurine perched on a short branch lying on 
 function toucanGeo() {
   if (TOUCAN_GEO) return TOUCAN_GEO;
   // the bill as big as the head and taller than wide (r 9.8 mm, 1.5 x narrower read as a crow's beak)
-  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), BZ = 1.8;
-  const BILL = [[0.014, 0.099, 0, 0.0122], [0.042, 0.097, 0, 0.0096], [0.07, 0.0865, 0, 0.0036]];
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const parts = (x, y, z, z0) => {
     let body = sdMin(sdEllF(x, y, z, -0.004, 0.058, 0, 0.022, 0.03, 0.02), sdEllF(x, y, z, 0.004, 0.096, 0, 0.016, 0.015, 0.014), 0.012);   // the body + head
     body = sdMin(body, sdRConeF(x, y, z, [-0.018, 0.042, 0], [-0.031, 0.01, 0], 0.0085, 0.006), 0.005);   // the tail hanging down
     const wing = sdEllF(x, y, z, -0.008, 0.06, 0.014, 0.02, 0.022, 0.0068);
-    let bill = 1; for (let i = 1; i < BILL.length; i++) bill = sdMin(bill, sdRConeF(x, y, z * BZ, BILL[i - 1], BILL[i], BILL[i - 1][3], BILL[i][3]) / BZ, 0.004);   // the big bill, narrow across
-    { const a = x < 0.042, ay = a ? 0.099 - 0.002 * (x - 0.014) / 0.028 : 0.097 - 0.0105 * (x - 0.042) / 0.028, rr = a ? 0.0122 - 0.0026 * (x - 0.014) / 0.028 : 0.0096 - 0.006 * (x - 0.042) / 0.028;
-      const ys = ay - 0.35 * Math.max(0, rr); if (x > 0.017) bill = Math.min(sdMax(bill, ys - y, 0.0006), sdMax(bill + 0.002, y - ys, 0.0006)); }   // (12-03, ChatGPT: 'one solid wedge, no mouth') the MOUTH LINE: the upper mandible overhangs a lower one 2 mm smaller (a 1 mm slot is under the 1.6 mm grid and broke into holes)
+    const bill = 1;   // the bill is its own two meshes (below)
     let feet = sdRConeF(x, y, z, [0, 0.036, 0.007], [0.002, 0.027, 0.007], 0.0028, 0.0026);   // a short leg
     for (const t of [[0.009, 0.0205], [-0.007, 0.0215]]) feet = sdMin(feet, sdRConeF(x, y, z, [0.002, 0.027, 0.007], [t[0], t[1], 0.007], 0.0024, 0.0021), 0.002);   // toes over the branch
     // the branch: sawn ends (a capsule read as a plastic tube) and bark ridges along it
     const br = Math.sqrt(x * x + (y - 0.0125) ** 2), branch = sdMax(br - 0.012 - 0.0006 * Math.sin(Math.atan2(y - 0.0125, x) * 9 + z0 * 70), Math.abs(z0) - 0.046, 0.0015);
     return { body, wing, bill, feet, branch }; };
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(Math.min(sdMin(sdMin(sdMin(q.body, q.wing, 0.004), q.bill, 0.004), q.feet, 0.003), q.branch), -y, 0.0012); };
-  const body = sdNets(f, [-0.046, -0.003, -0.052], [0.078, 0.117, 0.052], 0.0016), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  const body = sdNets(f, [-0.046, -0.003, -0.052], [0.032, 0.117, 0.052], 0.0016), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0), z0), m = Math.min(q.body, q.wing, q.bill, q.feet, q.branch);
     const k = q.bill <= m + 1e-9 ? COL.cap : q.feet <= m + 1e-9 || q.branch <= m + 1e-9 ? COL.foot : q.body <= m + 1e-9 && x > 0.007 && y > 0.068 && y < 0.094 ? COL.label : COL.glass;
     col.set([k.r, k.g, k.b], i * 3); }
@@ -31469,11 +31466,16 @@ function toucanGeo() {
   const hc = V3(0.006, 0.099, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.35, 0.3, 0.88 * s).normalize(); let a = 0, b = 0.02;
     for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
     const c = hc.clone().addScaledVector(e, a - 0.001); return new THREE.SphereGeometry(0.0025, 10, 8).translate(c.x, c.y, c.z); }));
-  return (TOUCAN_GEO = { body, eyes });
+  // (12-04 night, sheet 4 looked over: a jagged line down both sides of the bill = the 2 mm mouth step on the 1.6 mm grid)
+  // the BILL as two smooth sweeps, tall and narrow: the upper mandible along a culmen that curves down to the tip, the
+  // lower one smaller under it; where they overlap is the mouth line. Their roots are in the head
+  const bill = tcMerge([lfSweep([[0.012, 0.0983], [0.03, 0.0993], [0.05, 0.0962], [0.065, 0.0905], [0.0715, 0.0855]], [0.0108, 0.0097, 0.0076, 0.0047, 0.0026], [0.0068, 0.0059, 0.0046, 0.0031, 0.0019], 0, 8, 26),
+    lfSweep([[0.014, 0.0915], [0.032, 0.0902], [0.05, 0.0884], [0.061, 0.0858]], [0.0068, 0.0058, 0.0044, 0.0026], [0.0062, 0.0053, 0.0041, 0.0026], 0, 8, 22)]);
+  return (TOUCAN_GEO = { body, eyes, bill });
 }
 function toucanMesh() {
   const G = toucanGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.bill.clone(), 'cap'));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
 // BEAVER (a figurine 11 cm tall sitting up, facing +x): one field: a pear body, haunches, big webbed hind feet forward,
