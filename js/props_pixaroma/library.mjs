@@ -8877,7 +8877,9 @@ function mokaMesh(P) {
   add(tagMesh(new THREE.TubeGeometry(hc, 40, 7.5 * sx * mm, 14, false), 'foot'));
   const he = new THREE.SphereGeometry(7.5 * sx * mm, 14, 10), hp = hc.getPoint(1); he.translate(hp.x, hp.y, hp.z); add(tagMesh(he, 'foot'));
   // the pouring lip on the +x corner: a squashed 4-sided point whose base sits inside the wall
-  const sp = new THREE.ConeGeometry(8 * sx * mm, 18 * sx * mm, 4); sp.rotateZ(-Math.PI / 2 - 0.25); sp.scale(1, 0.55, 1); sp.translate(41 * sx * mm, 121 * sy * mm, 0); add(tagMesh(sp, 'glass'));
+  // (12-03, ChatGPT: 'a tiny flat triangular fin') a pinched pouring CHANNEL: a V-trough from inside the wall under the rim
+  // out 20 mm past the corner, 26 mm wide at the wall narrowing to a 3 mm tip that turns up a little
+  add(chSheet((u, v) => { const r = 33 + 26 * u, w = 2 * v - 1, hw = 13 * (1 - u) ** 1.2 + 1.5; return at(r, 121.5 + 4.5 * u * u + 5 * (w * w - 1) * (0.35 + 0.65 * (1 - u)) * (1 - 0.6 * u), w * hw); }, 18, 10, 0.0018 * sx, 'glass'));
   // the safety valve on the boiler's +z corner: a hex nut and a little stub, both sunk into the wall
   const yv = 30, rv = 45 - (45 - 30.5) * yv / 56;
   const nut = new THREE.CylinderGeometry(6 * sx * mm, 6 * sx * mm, 6 * sx * mm, 6); nut.rotateX(Math.PI / 2); nut.translate(0, yv * sy * mm, (rv + 0.5) * sx * mm); add(tagMesh(nut, 'label'));
@@ -12033,11 +12035,14 @@ function carMesh(P) {
   // the rest even between: even rows put ONE row inside a 5.6 cm end, so each end was a one-slice pyramid (an X of
   // shading on the van's and bus's faces) lying inside the dome the lamps are placed on (they stood 27-43 mm proud, not 8)
   const EK = 8, rmp = (u, a, N) => { const i = Math.round(u * N); return i <= EK ? a * (1 - Math.cos(Math.PI / 2 * i / EK)) : i >= N - EK ? 1 - a * (1 - Math.cos(Math.PI / 2 * (N - i) / EK)) : a + (1 - 2 * a) * (i - EK) / (N - 2 * EK); };
-  const NB = (L > 8 ? 160 : 80) + 2 * EK;
-  add(ofLoft(NB, u => { const t = rmp(u, ea, NB), x = -L / 2 + L * t, e = end(t, ea, ea), yt = PL(S.body, x), h = (yt - yb) * (1 - e) * 0.5; return [x, hw * (0.86 + 0.14 * end(t, eb, eb)) * e, yb + h, yt - h, 0.14]; }, COL.cap, 48));   // the body
+  // (12-03, ChatGPT: 'the body sides run straight through the tops of the wheels') a WHEEL ARCH cut into the body over each
+  // axle, radius = the wheel + 6 cm, so the well (the half-cylinder liner below) and the whole tyre show
+  const ra = r + 0.06, yB = x => { let y = yb; for (const ax of S.ax) { const d = x - ax; if (Math.abs(d) < ra) y = Math.max(y, r + Math.sqrt(ra * ra - d * d)); } return y; };
+  const NB = (L > 8 ? 220 : 140) + 2 * EK;
+  add(ofLoft(NB, u => { const t = rmp(u, ea, NB), x = -L / 2 + L * t, e = end(t, ea, ea), yt = PL(S.body, x), y0 = yB(x), h = (yt - y0) * (1 - e) * 0.5; return [x, hw * (0.86 + 0.14 * end(t, eb, eb)) * e, y0 + h, yt - h, 0.14]; }, COL.cap, 48));   // the body
   // where the body's surface IS at a height y and side z near an end (r74: fixed insets left lights 0.2-2 cm inside the
   // rounded ends or poking out of them): the loft's own rounded-rectangle section at x, bisected from 30 cm in to the tip
-  const secAt = x => { const t = (x + L / 2) / L, e = end(t, ea, ea), yt = PL(S.body, x), h = (yt - yb) * (1 - e) * 0.5; return { w: hw * (0.86 + 0.14 * end(t, eb, eb)) * e, y0: yb + h, y1: yt - h }; };
+  const secAt = x => { const t = (x + L / 2) / L, e = end(t, ea, ea), yt = PL(S.body, x), y0 = yB(x), h = (yt - y0) * (1 - e) * 0.5; return { w: hw * (0.86 + 0.14 * end(t, eb, eb)) * e, y0: y0 + h, y1: yt - h }; };
   const inSec = (x, y, z) => { const s = secAt(x), hh = (s.y1 - s.y0) / 2, rr = Math.min(0.14, hh * 0.999, s.w * 0.999), dy = Math.abs(y - (s.y0 + s.y1) / 2) - (hh - rr), dz = Math.abs(z) - (s.w - rr);
     return Math.hypot(Math.max(dy, 0), Math.max(dz, 0)) + Math.min(Math.max(dy, dz), 0) - rr < 0; };
   const faceX = (y, z, sg) => { let a = sg * (L / 2 - 0.3), b = sg * L / 2; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (inSec(m, y, z)) a = m; else b = m; } return a; };
@@ -12074,6 +12079,8 @@ function carMesh(P) {
     add(sfBox(2.98, 0.16, 2 * hw + 0.012, -0.71, 1.3, 0, 'liquid', 0.02)); }   // the stripe along the cargo box only: from x -2.2 (in the rear 28 cm narrowing it stood 4.7 cm proud, r74) to 0.78 (past it the cab is lower)
   lamp(S.ly - 0.15, 0, 0.16, 0.7, 1, 'foot');   // the grille, on the surface like the lamps
   for (const ax of S.ax) { add(tagMesh(new THREE.CylinderGeometry(r + 0.05, r + 0.05, 2 * hw + 0.01, 32, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2).translate(ax, r, 0), 'foot'));   // the arch (top half)
+    add(tagMesh(new THREE.CylinderGeometry(0.035, 0.035, 2 * hw - 0.38, 12).rotateX(Math.PI / 2).translate(ax, r, 0), 'foot'));   // (12-03) the axle, hub to hub, and two struts from it up into the body: with the arches cut the body no longer rested on the tyres
+    for (const s2 of [-1, 1]) add(tagMesh(new THREE.BoxGeometry(0.07, ra + 0.06, 0.07).translate(ax, r + (ra + 0.06) / 2, s2 * (hw - 0.32)), 'foot'));
     for (const s of [-1, 1]) { const z = s * (hw - 0.098);
       // (11-29) the fender LIP round the arch on the body side: a half-sunk tube 2.5 cm proud, from 25 to 155 degrees
       // (lower it would stand off the body's rounded bottom corner). The arch alone is 5 mm proud and the car read in
@@ -18258,10 +18265,10 @@ function violinMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, sc = P.kind === 'cello' ? 2.12 : P.kind === 'viola' ? 1.12 : 1, Lb = 0.356 * sc, ribH = 0.031 * sc * (P.kind === 'cello' ? 1.45 : 1), archT = 0.016 * sc, archB = 0.014 * sc;
   const ctrl = [[0, 0], [0.012, 0.052], [0.05, 0.078], [0.12, 0.098], [0.22, 0.104], [0.33, 0.097], [0.395, 0.086], [0.42, 0.072], [0.45, 0.06], [0.52, 0.055], [0.585, 0.062], [0.615, 0.076], [0.64, 0.082], [0.72, 0.085], [0.8, 0.082], [0.9, 0.068], [0.96, 0.045], [0.99, 0.02], [1, 0]];
   const cr = new THREE.CatmullRomCurve3(ctrl.map(([s, w]) => pnV(s, w, 0)), false, 'centripetal').getPoints(500), wAt = s => { let i = 1; while (i < cr.length - 1 && cr[i].x < s) i++; const a = cr[i - 1], b = cr[i], t = (s - a.x) / Math.max(1e-9, b.x - a.x); return (a.y + (b.y - a.y) * Math.max(0, Math.min(1, t))) * sc; };
-  const fz = 0.042 * sc, fCurve = s => (fz + 0.007 * sc * Math.sin((s - 0.38) / 0.26 * 2 * Math.PI - 0.6)), fhole = (s, z) => { if (s < 0.36 || s > 0.64) return 0; const az = Math.abs(z), dl = Math.abs(az - fCurve(s)), core = 1 - sstep(0.0011 * sc, 0.0022 * sc, dl), eye = (s0) => { const d = Math.hypot((s - s0) * Lb, az - fCurve(s0)); return 1 - sstep(0.0022 * sc, 0.0035 * sc, d); }; return Math.max(s > 0.39 && s < 0.61 ? core : 0, eye(0.385), eye(0.615)); };
-  const NX = 180, NZ = 110, rows = [];
+  const fz = 0.042 * sc, fCurve = s => (fz + 0.007 * sc * Math.sin((s - 0.38) / 0.26 * 2 * Math.PI - 0.6)), fhole = (s, z) => { if (s < 0.36 || s > 0.64) return 0; const az = Math.abs(z), dl = Math.abs(az - fCurve(s)), core = 1 - sstep(0.0016 * sc, 0.003 * sc, dl), eye = (s0) => { const d = Math.hypot((s - s0) * Lb, az - fCurve(s0)); return 1 - sstep(0.003 * sc, 0.0045 * sc, d); };   /* (12-03, ChatGPT: 'no f-holes') wider and deeper: 2 mm x 3.5 mm did not show at card size */ return Math.max(s > 0.39 && s < 0.61 ? core : 0, eye(0.385), eye(0.615)); };
+  const NX = 240, NZ = 110, rows = [];
   for (let i = 0; i <= NX; i++) { const s = (1 - Math.cos(Math.PI * i / NX)) / 2, x = s * Lb, w = Math.max(0.0004, wAt(s)), lp = [];
-    for (let j = 0; j <= NZ; j++) { const z = w * Math.cos(Math.PI * j / NZ), u = z / w, y = ribH + archT * Math.pow(Math.max(0, 1 - u * u), 1.3) * Math.min(1, w / (0.03 * sc)) - 0.0035 * sc * fhole(s, z); lp.push([x, y, z]); }
+    for (let j = 0; j <= NZ; j++) { const z = w * Math.cos(Math.PI * j / NZ), u = z / w, y = ribH + archT * Math.pow(Math.max(0, 1 - u * u), 1.3) * Math.min(1, w / (0.03 * sc)) - 0.006 * sc * fhole(s, z); lp.push([x, y, z]); }
     for (let j = 0; j <= NZ; j++) { const z = -w * Math.cos(Math.PI * j / NZ), u = z / w, y = -archB * Math.pow(Math.max(0, 1 - u * u), 1.3) * Math.min(1, w / (0.03 * sc)); lp.push([x, y, z]); }
     rows.push(lp); }
   add(swLoops(rows, COL.liquid, false));
@@ -26783,7 +26790,7 @@ function accordionMesh(P) {
   // 17 white keys at a 16.5 mm pitch, 4 cm long (24 at 12.5 mm x 2.8 cm read as a ladder, sheet new_acc_v1)
   const wk = [], bk = [], pitch = 0.0165, kx = xb + 0.024;
   for (let i = 0; i < 17; i++) { const y = 0.045 + pitch * (i + 0.5); wk.push(new THREE.BoxGeometry(0.04, pitch - 0.0012, 0.012).translate(kx, y, zf + 0.004));
-    if ([0, 1, 3, 4, 5].includes(i % 7) && i < 16) bk.push(new THREE.BoxGeometry(0.025, 0.0095, 0.012).translate(kx - 0.0075, y + pitch / 2, zf + 0.011)); }
+    if ([0, 1, 3, 4, 5].includes(i % 7) && i < 16) bk.push(new THREE.BoxGeometry(0.025, 0.0095, 0.012).translate(kx - 0.0075, y + pitch / 2, zf + 0.015)); }   // (12-03, ChatGPT: 'no raised black keys') 11 mm proud of the white keys (7 mm did not read)
   add(tagMesh(tcMerge(wk), 'label')); add(tagMesh(tcMerge(bk), 'cap'));
   const gr = []; for (let i = 0; i < 14; i++) gr.push(new THREE.BoxGeometry(0.026, 0.008, 0.005).translate(xb + 0.06, 0.06 + i * 0.019, zf + 0.0005));
   // the shoulder straps down the back of each box
@@ -28575,7 +28582,7 @@ function swanGeo() {
     return sdMax(d, -y0, 0.002); };
   const body = sdNets(f, [-0.078, -0.004, -0.05], [0.082, 0.112, 0.05], 0.0016);
   // a short BLUNT beak (a long sharp cone read as a stork's)
-  const bd = V3(1, -0.45, 0).normalize(), bb = V3(0.069, 0.1 + dy, 0), beak = lbAlong(new THREE.CylinderGeometry(0.0017, 0.0045, 0.016, 16).translate(0, 0.008, 0), bb, bd);
+  const bd = V3(1, -0.45, 0).normalize(), bb = V3(0.069, 0.1 + dy, 0), beak = lbAlong(new THREE.LatheGeometry([[0.0002, -0.002], [0.0047, -0.001], [0.0045, 0.004], [0.004, 0.01], [0.0036, 0.0145], [0.003, 0.0172], [0.0018, 0.0186], [0.0002, 0.019]].map(([r, y]) => new THREE.Vector2(r, y)), 28).scale(0.72, 1, 1.45), bb, bd);   // (12-03, ChatGPT: 'a narrow circular cone') a BROAD flat bill: 13 mm wide, 6.5 mm tall at the base, a blunt rounded tip
   const knob = new THREE.SphereGeometry(0.0028, 12, 9).translate(0.0705, 0.1045 + dy, 0), hc = V3(0.062, 0.103 + dy, 0);
   const eyes = [-1, 1].map(s => { const e = V3(0.35, 0.3, 0.89 * s).normalize(); let a = 0, b = 0.03;
     for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
@@ -29104,11 +29111,11 @@ function horseGeo(kind) {
   const hindLeg = curveD([[-0.04, 0.1, 0.013, 0.014], [-0.046, 0.07, 0.0135, 0.0088], [-0.054, 0.048, 0.0135, 0.006], [-0.05, 0.02, 0.013, 0.0048], [-0.049, 0.005, 0.013, 0.0062]], 12, LS);
   const tailD = curveD([[-0.064, 0.117, 0, 0.0068], [-0.077, 0.104, 0, 0.0084], [-0.083, 0.078, 0, 0.0092], [-0.081, 0.05, 0, 0.0074]].map(q => [q[0], q[1] - DROP, q[2], q[3] * MW]), 10);
   // the mane: a polyline in the neck's plane (z 0), withers -> poll -> forelock
-  const MN = [[0.043, 0.128, 0.0072], [0.055, 0.15, 0.0098], [0.066, 0.166, 0.0094], [0.075, 0.172, 0.0062]];   // (r 5.8-7.6 mm on the neck's top line barely showed)
+  const MN = [[0.043, 0.128, 0.0105], [0.055, 0.15, 0.0142], [0.066, 0.166, 0.0136], [0.075, 0.172, 0.009]];   // (12-03, ChatGPT: 'no mane at all') 1.45 x taller: at 7-10 mm it blended into the neck   // (r 5.8-7.6 mm on the neck's top line barely showed)
   const maneD = (x, y, z) => { let best = Infinity, R = 0;
     for (let i = 1; i < MN.length; i++) { const a = MN[i - 1], b = MN[i], bx = b[0] - a[0], by = b[1] - a[1], t = clamp(((x - a[0]) * bx + (y - a[1]) * by) / (bx * bx + by * by), 0, 1), px = x - a[0] - bx * t, py = y - a[1] - by * t, d = Math.sqrt(px * px + py * py);
       if (d < best) { best = d; R = (a[2] + (b[2] - a[2]) * t) * MW; } }
-    const T = 0.0031 * MW, q = Math.max(best - (R - T), 0); return Math.sqrt(q * q + z * z) - T; };   // (sqrt, not Math.hypot: hypot is several x slower in V8 and this runs per sample)
+    const T = 0.0042 * MW, q = Math.max(best - (R - T), 0); return Math.sqrt(q * q + z * z) - T; };   // (sqrt, not Math.hypot: hypot is several x slower in V8 and this runs per sample)
   // an ear: a flat triangle (along u, across w, thick along n)
   // (the donkey's: 26 mm long, a leaf widest past its middle, more upright and out)
   const u = (donkey ? V3(-0.12, 1, 0.3) : V3(-0.18, 1, 0.22)).normalize(), n = V3(1, 0, 0); n.addScaledVector(u, -n.dot(u)).normalize(); const w = u.clone().cross(n), eb = V3(0.069, 0.166, 0.006), EL = donkey ? 0.026 : 0.012;
@@ -29131,7 +29138,7 @@ function horseGeo(kind) {
     const hx = HC[0] + (x - HC[0]) / HS, hy = HC[1] + (y - HC[1]) / HS, hz = z / HS, h0 = Math.max(HB[0] - hx, 0, hx - HB[3]), h1 = Math.max(HB[1] - hy, 0, hy - HB[4]), h2 = Math.max(hz - HB[5], 0), hb = Math.sqrt(h0 * h0 + h1 * h1 + h2 * h2);
     const head = (hb > 0.02 ? hb - 0.003 : headF(hx, hy, hz)) * HS;
     let hair = Math.min(maneD(x, y, z), tailD(x, y0, z0));
-    if (hair < 0.01 && hair > -0.01) hair -= 0.0017 * MW * Math.abs(trNoise3(x * 110 + 3, y * 38, z0 * 110, 51));   // locks hanging down
+    if (hair < 0.01 && hair > -0.01) hair -= 0.0028 * MW * Math.abs(trNoise3(x * 110 + 3, y * 38, z0 * 110, 51));   // locks hanging down
     return { body, head, hair, legs: Math.min(frontLeg(x, y0, z), hindLeg(x, y0, z)) }; };
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(sdMin(q.body, q.legs, 0.006), q.head, 0.007), q.hair, 0.004), -y, 0.0015); };
   // grid 1.8 mm: the horse is narrow, so the band fills nearly its whole box (1.6 mm = 490k samples, 190 ms)
@@ -29175,7 +29182,7 @@ function horseMesh(P) {
   const kind = ['pony', 'unicorn', 'zebra', 'donkey'].includes(P.kind) ? P.kind : 'horse', G = horseGeo(kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
   if (kind === 'unicorn') g.add(tagMesh(unicornHorn(G.hornAt, G.hornDir).clone(), 'label'));
-  g.rotation.y = -0.5; if (kind === 'pony' || kind === 'donkey') g.scale.setScalar(kind === 'pony' ? 0.8 : 0.85);
+  g.rotation.y = 0.2; if (kind === 'pony' || kind === 'donkey') g.scale.setScalar(kind === 'pony' ? 0.8 : 0.85);   // (12-03) a three-quarter SIDE view: facing the camera (-0.5) the mane and the back hid behind the head
   return centreGroup(new THREE.Group().add(g));
 }
 // OWL (a figurine 16 cm tall perched on a short log, facing +x; or a HORNED owl with ear tufts): one field: an egg
@@ -30134,7 +30141,7 @@ function kangarooGeo(joey) {
       R.push([c.x, c.y, c.z, r]); [c.x, c.y, c.z].forEach((v, a) => { lo[a] = Math.min(lo[a], v - r); hi[a] = Math.max(hi[a], v + r); }); }
     return (x, y, z) => { const dx = Math.max(lo[0] - x, 0, x - hi[0]), dy = Math.max(lo[1] - y, 0, y - hi[1]), dz = Math.max(lo[2] - z, 0, z - hi[2]), out = Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (out > 0.008) return out; let d = Infinity; for (let i = 1; i < R.length; i++) d = Math.min(d, sdRConeF(x, y, z, R[i - 1], R[i], R[i - 1][3], R[i][3])); return d; }; };
-  const tail = chain([[-0.022, 0.042, 0, 0.0115], [-0.042, 0.017, 0, 0.0088], [-0.068, 0.0062, 0, 0.0062], [-0.094, 0.0042, 0, 0.0042]], 12);   // its end lying on the floor
+  const tail = chain([[-0.022, 0.042, 0, 0.0125], [-0.042, 0.017, 0, 0.0096], [-0.068, 0.0062, 0, 0.0062], [-0.094, 0.0042, 0, 0.0042]], 12);   // its end lying on the floor
   const shin = chain([[0.002, 0.036, 0.016, 0.0064], [-0.008, 0.02, 0.016, 0.0052], [-0.012, 0.008, 0.0155, 0.0048]], 6);
   const arm = chain([[0.011, 0.104, 0.011, 0.0044], [0.023, 0.092, 0.012, 0.0037], [0.028, 0.083, 0.008, 0.0031]], 6);
   const parts = (x, y, z, z0) => {
@@ -30170,7 +30177,7 @@ function kangarooGeo(joey) {
 function kangarooMesh(P) {
   const G = kangarooGeo(P.joey), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
-  g.rotation.y = -0.6; return centreGroup(new THREE.Group().add(g));
+  g.rotation.y = 0.25; return centreGroup(new THREE.Group().add(g));   // (12-03, ChatGPT: 'no tail') a three-quarter SIDE view: facing the camera (-0.6) the tail hid behind the body
 }
 // LIZARD (a gecko figurine 15 cm long lying flat on the ground, facing +x; spotted, or a plain green lizard): one
 // field: a flat body, a blunt round head, four splayed legs (upper leg + lower leg, round cones), five toes per foot
@@ -30442,7 +30449,7 @@ function sealGeo(kind) {
 function sealMesh(P) {
   const G = sealGeo(P.kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
-  g.rotation.y = -0.5; if (P.kind === 'walrus') g.scale.setScalar(1.15); return centreGroup(new THREE.Group().add(g));
+  g.rotation.y = 0.3; if (P.kind === 'walrus') g.scale.setScalar(1.15); return centreGroup(new THREE.Group().add(g));   // (12-03, ChatGPT: 'almost a ball with a tiny rear nub') side-on: facing the camera the long body foreshortened into a ball
 }
 // LLAMA (a llama figurine 21 cm tall to the ear tips standing, facing +x; or a fluffier ALPACA): one field, the camel's
 // build without a hump: barrel + chest + rump with a level back, a long upright neck (round cones along a curve), the
