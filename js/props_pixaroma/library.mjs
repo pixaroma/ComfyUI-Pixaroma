@@ -11593,7 +11593,10 @@ function tentMesh(P) {
 // sharp tip, smaller tongues forking off their sides, all starting inside the fuel so their bases merge into one body.
 // yaw = the angle of the ribbon's width (local x); local z = the way it leans out (out) ; curl bends the tip along local x
 function fxTongue(bx, by, bz, h, W, yaw, ph, out, curl, col) { const c = Math.cos(yaw), s = Math.sin(yaw);
-  return swRows(40, 28, (i, th) => { const t = i / 40, w = W * Math.pow(Math.sin(Math.PI / 2 * Math.min(1, t / 0.28)), 0.6) * Math.pow((1 - t) / 0.72, 1.15),   // bellied at a quarter of its height, then a long concave taper to the point (a straight taper read as a horn)
+  // (12-03 2nd look: at card size the concave taper read as NEEDLES, an agave of spikes) fuller: 1.3 x wider, 0.85 x
+  // shorter, the upper part CONVEX (an ogive, like a candle flame) closing to a point only in the last fifth
+  W *= 1.3; h *= 0.85;
+  return swRows(40, 28, (i, th) => { const t = i / 40, w = W * Math.pow(Math.sin(Math.PI / 2 * Math.min(1, t / 0.28)), 0.6) * Math.pow((1 - t) / 0.72, 0.7),   // bellied at a quarter of its height, then an ogive to the point
     sway = h * (0.12 * Math.sin(Math.PI * 1.4 * t + ph) * t + curl * t ** 3), lz0 = out * h * t * t, tw = 0.5 * Math.sin(ph) + 1.5 * t,
     a = w * Math.cos(th), b = 0.6 * w * Math.sin(th) * (1 - 0.25 * Math.cos(th) ** 2), lx = sway + a * Math.cos(tw) - b * Math.sin(tw), lz = lz0 + a * Math.sin(tw) + b * Math.cos(tw);
     return [bx + lx * c - lz * s, by + h * t, bz + lx * s + lz * c]; }, col); }
@@ -11603,7 +11606,7 @@ function fxFire(tongues, col) { const ms = [];
   for (const [x, y, z, h, W, yaw, ph, out, curl, nf] of tongues) { ms.push(fxTongue(x, y, z, h, W, yaw, ph, out, curl, col)); const c = Math.cos(yaw), s = Math.sin(yaw);
     for (let k = 0; k < nf; k++) { const t0 = nf === 1 ? 0.42 : 0.3 + 0.3 * k / (nf - 1), sd = k % 2 ? 1 : -1, w0 = W * Math.pow((1 - t0) / 0.72, 1.15), tw = 0.5 * Math.sin(ph) + 1.5 * t0,
       lx = h * (0.12 * Math.sin(Math.PI * 1.4 * t0 + ph) * t0 + curl * t0 ** 3) + sd * 0.3 * w0 * Math.cos(tw), lz = out * h * t0 * t0 + sd * 0.3 * w0 * Math.sin(tw);
-      ms.push(fxTongue(x + lx * c - lz * s, y + h * t0 - 0.02 * h, z + lx * s + lz * c, h * (0.62 - 0.22 * t0), W * 0.52, yaw, ph + 1.3 + k, out, sd * 0.28, col)); } }
+      ms.push(fxTongue(x + lx * c - lz * s, y + 0.85 * h * t0 - 0.02 * h, z + lx * s + lz * c, h * (0.62 - 0.22 * t0), W * 0.52, yaw, ph + 1.3 + k, out, sd * 0.28, col)); } }   // 0.85: the parent is drawn 0.85 x as tall
   return ms; }
 function campfireMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, r = rng(17), nz = sfValue(8);
@@ -27295,19 +27298,23 @@ function pineGeos() {   // [scales, ends, core + stalk] geometries, axis along +
     s.moveTo(0, -0.0024); s.lineTo(0.86 * L, -0.0094); s.quadraticCurveTo(L, -0.0096, L, -0.0035); s.lineTo(L, 0.0035); s.quadraticCurveTo(L, 0.0096, 0.86 * L, 0.0094); s.lineTo(0, 0.0024); s.closePath();   // (12-03 2nd pass: an oval outline read as a COIN) a wedge: straight sides fanning out to a nearly straight cut end, rounded corners
     const plate = new THREE.ExtrudeGeometry(s, { depth: 0.0016, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0008, bevelSegments: 2, curveSegments: 6 });   // a ROUNDED edge (1 bevel step = 45 degree chamfer bands the crease pass kept: coins)
     plate.rotateX(Math.PI / 2);   // shape (x, y) -> (x, z): the width runs across; the depth (thickness) runs along -y
-    { const pp = plate.attributes.position; for (let k = 0; k < pp.count; k++) pp.setY(k, pp.getY(k) * (0.5 + 0.65 * Math.max(0, pp.getX(k)) / L)); plate.computeVertexNormals(); }   // thin at the base, thick at the tip
+    { const pp = plate.attributes.position; for (let k = 0; k < pp.count; k++) pp.setY(k, pp.getY(k) * (0.5 + 0.65 * Math.max(0, pp.getX(k)) / L)); }   // thin at the base, thick at the tip
     const m = new THREE.Matrix4().makeBasis(d, nY, tg).setPosition(0.005 * Math.cos(ph), y, 0.005 * Math.sin(ph));
     pl.push(plate.applyMatrix4(m));
     ends.push(new THREE.SphereGeometry(1, 16, 10).scale(0.0034, 0.0036, 0.0092).translate(L * 0.9, 0.0012, 0).applyMatrix4(m));   // (2nd pass) the thick woody LIP across the cut end, on its outer side (centred in the plate it showed as a ring mid-face = a coin)   // the shield = a thick woody ridge ACROSS the tip end (a boss mid-face read as a coin)   // the shield (apophysis) across the broad tip
   }
   // the stalk's end at y 0.004, above the lowest scales (2 mm): from y 0.001 the standing cone rested on it (review r32)
   const core = lbRev([[0.0002, 0.004], [0.0025, 0.004], [0.0025, 0.0055], [0.006, 0.0075], [0.0072, 0.022], [0.0068, 0.048], [0.0045, 0.072], [0.0025, 0.08], [0.0002, 0.084]], COL.label, null, 20);
-  return (PINE_GEO.g = [tcMerge(pl), tcMerge(ends), core.geometry]);
+  // the merged plates are a plain geometry, so the crease pass would not force them like an ExtrudeGeometry (its flat
+  // per-triangle normals read as stepped bands): smooth them here, splitting only real edges (31 deg, as for extrudes)
+  const plm = tcMerge(pl);
+  return (PINE_GEO.g = [creaseGeo(plm, true, CR_EXT) || plm, tcMerge(ends), core.geometry]);
 }
 function pineOne(lying) {   // one cone; lying = its axis along +z, tipped to the steady tilt; lowest point on y 0
   const gs = pineGeos().map(g => g.clone()), g = new THREE.Group();
   if (lying) gs.forEach(x => x.rotateX(Math.PI / 2));
-  g.add(tagMesh(gs[0], 'glass'), tagMesh(gs[1], 'cap'), tagMesh(gs[2], 'label'));
+  const sc = tagMesh(gs[0], 'glass'); sc.userData.noSoft = true;   // creased once in pineGeos (the pass ran again on every clone: +70 ms)
+  g.add(sc, tagMesh(gs[1], 'cap'), tagMesh(gs[2], 'label'));
   if (lying) { if (PINE_GEO.tilt === undefined) PINE_GEO.tilt = sklSettle(gs); g.rotation.x = PINE_GEO.tilt; }
   const w = new THREE.Group().add(g); g.position.y = -new THREE.Box3().setFromObject(w, true).min.y; return w;
 }
@@ -27707,11 +27714,11 @@ function brainHemi(side) {   // side +1 = the right hemisphere (outer face +z), 
     // (12-03, ChatGPT: 'melted-looking lumps with sparse broad grooves') the noises 1.35 x finer (52 / 47 made 2 cm lumps;
     // 84 / 76 with 3.2 mm grooves cast saw-tooth shadow-map steps in every groove) and the grooves narrower (m / 0.22)
     const wx = trNoise3(x * 30 + sd, y * 30, z * 30, sd + 1), wy = trNoise3(x * 30, y * 30 + sd, z * 30, sd + 2);
-    const n1 = trNoise3(x * 70 + wx * 1.6, y * 70 + wy * 1.6, z * 70, sd), n2 = trNoise3(x * 64 - wy * 1.4, y * 64 + wx * 1.4, z * 64 + 5, sd + 7);
+    const n1 = trNoise3(x * 64 + wx * 1.6, y * 64 + wy * 1.6, z * 64, sd), n2 = trNoise3(x * 58 - wy * 1.4, y * 58 + wx * 1.4, z * 58 + 5, sd + 7);
     // a SOFT abs (|n| has a kink at 0 that the 1.3 mm mesh drew as saw teeth on every groove floor) and a smooth min
     // of the two (a plain min creased the crests between the two families)
     // the profile a parabola (crisp sulci; a smoothstep softened them into dough)
-    const sa = v => Math.sqrt(v * v + 0.0036) - 0.06, m = clamp(sdMin(sa(n1), sa(n2), 0.08) / 0.24, 0, 1);
+    const sa = v => Math.sqrt(v * v + 0.0036) - 0.06, m = clamp(sdMin(sa(n1), sa(n2), 0.08) / 0.3, 0, 1);
     let d = (lat[i] >= 0 ? 1 : 0.5) * -0.0026 * (1 - m) * (1 - m);
     // the side fissure: a deep groove on the outer face from the front-bottom up and back
     const ax = 0.045, ay = -0.012, bx = -0.02, by = 0.012, t = clamp(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1);
