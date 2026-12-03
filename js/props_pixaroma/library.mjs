@@ -24010,7 +24010,7 @@ function colanderMesh(P) {
       for (const side of [1, -1]) { const d = side > 0 ? 0.0002 : -T1 - 0.0002; mats.push(new THREE.Matrix4().makeBasis(Tg, B, N).setPosition(r * c + N.x * d, y + N.y * d, r * s + N.z * d)); } } }
   add(ptScatter(ring, mats, 'glass'));
   // two loop handles across the x axis, 350 handle to handle
-  for (const s of [-1, 1]) { const hp = [[0.13, -0.004, -0.034], [0.16, 0.001, -0.024], [0.173, 0.003, 0], [0.16, 0.001, 0.024], [0.13, -0.004, 0.034]].map(([x, y, z]) => new THREE.Vector3(s * x, top + y, z));
+  for (const s of [-1, 1]) { const hp = [[0.141, -0.001, -0.034], [0.163, 0.002, -0.026], [0.177, 0.003, 0], [0.163, 0.002, 0.026], [0.141, -0.001, 0.034]]   /* (12-03) the ends sit ON the rim (r 0.143), they reached 13 mm into the bowl */.map(([x, y, z]) => new THREE.Vector3(s * x, top + y, z));
     add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 40, 0.0035, 10, false), 'foot'));
     for (const e of [hp[0], hp[4]]) add(tagMesh(new THREE.SphereGeometry(0.0035, 10, 8).translate(e.x, e.y, e.z), 'foot')); }
   if (P.base === 'feet') for (let i = 0; i < 3; i++) { const a = Math.PI / 2 + 2 * Math.PI * i / 3, h = yb + 0.003;
@@ -24058,7 +24058,7 @@ function woodSpoonMesh(P) {
   const [bowl] = lbVessel([[0.0002, 0], [0.012, 0.0008], [0.022, 0.004], [0.027, 0.009], [0.028, 0.012]], 0.0045); bowl.geometry.scale(1.4, 1, 1); add(tagMesh(bowl.geometry, 'glass'));
   // ofLoft must run toward +x (run toward -x its faces came out inside out and the handle drew dark): u = 1 - t walks
   // the same handle from its end to the bowl
-  add(ofLoft(50, t => { const u = 1 - t, x = -0.0365 - 0.235 * u, hw = 0.0075 - 0.0015 * Math.sin(Math.PI * Math.min(1, u * 1.6)) + (u < 0.08 ? 0.006 * (1 - u / 0.08) : 0), yc = 0.0105 - 0.004 * u; return [x, hw, yc - 0.006, yc + 0.006, hw * 0.95]; }, COL.glass, 32));
+  add(ofLoft(50, t => { const u = 1 - t, x = -0.0365 - 0.235 * u, hw = 0.0075 - 0.0015 * Math.sin(Math.PI * Math.min(1, u * 1.6)) + (u < 0.22 ? 0.0035 * (1 - u / 0.22) ** 2 : 0), yc = 0.0078 - 0.0013 * u; return [x, hw, yc - 0.006, yc + 0.006, hw * 0.95]; }, COL.glass, 32));   // (12-03, the user: 'one piece, not two'): the handle met the bowl 4.5 mm ABOVE its rim with a collar; now its top is flush with the rim and it widens gently to the bowl's width there
   return centreGroup(new THREE.Group().add(g));
 }
 // KITCHEN TONGS (12 in, about 310 long, arms 18 wide, scalloped heads 40 x 34): two steel arms joined by a spring bend
@@ -24112,8 +24112,13 @@ function corkscrewMesh(P) {
   add(sfBox(L, T, Wd, 0, 0, 0, 'cap', 0.004));
   add(sfBox(L - 0.012, T + 0.0008, Wd * 0.45, 0, -0.0004, 0, 'glass', 0.002));
   if (open) {
-    const pts = []; for (let i = 0; i <= 120; i++) { const u = i / 120, a = u * 2 * Math.PI * 5.2, rr = 0.0052 * Math.min(1, u * 14, (1 - u) * 6 + 0.25); pts.push(new THREE.Vector3(0.006 + rr * Math.cos(a), 0.0072 + rr * Math.sin(a), Wd / 2 - 0.002 + 0.052 * u)); }
-    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 360, 0.0017, 8, false), 'glass'));
+    const pts = []; for (let i = 0; i <= 120; i++) { const u = i / 120, a = u * 2 * Math.PI * 5.2, rr = 0.0052 * Math.min(1, u * 14, (1 - u) * 6 + 0.75); pts.push(new THREE.Vector3(0.006 + rr * Math.cos(a), 0.0072 + rr * Math.sin(a), Wd / 2 - 0.002 + 0.052 * u)); }
+    // (12-03, the user: 'no sharp tip where it goes into the cork') the worm stays on its helix to the end and the wire
+    // tapers to a POINT over its last 14 % (it ended blunt, curled in to the axis)
+    const wc = new THREE.CatmullRomCurve3(pts), wt = new THREE.TubeGeometry(wc, 360, 0.0017, 8, false), wp = wt.attributes.position, wC = new THREE.Vector3();
+    for (let i = 0; i <= 360; i++) { const u = i / 360, f = u > 0.86 ? Math.max(0.03, (1 - u) / 0.14) : 1; if (f === 1) continue; wc.getPointAt(u, wC);
+      for (let j = 0; j <= 8; j++) { const k = i * 9 + j; wp.setXYZ(k, wC.x + (wp.getX(k) - wC.x) * f, wC.y + (wp.getY(k) - wC.y) * f, wC.z + (wp.getZ(k) - wC.z) * f); } }
+    add(tagMesh(wt, 'glass'));
     const lv = new THREE.Group(); lv.add(sfBox(0.04, 0.008, 0.012, -0.02, 0, 0, 'foot', 0.002)); lv.position.set(L / 2 - 0.004, 0.003, 0); lv.rotation.y = -0.55; g.add(lv);
   }
   return centreGroup(new THREE.Group().add(g));
