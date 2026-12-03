@@ -31671,30 +31671,62 @@ function dflyGeo(kind) {
   const yw = 0.0168, T = 0.0008, sheet = (d2, n) => Math.sqrt(Math.max(d2 + T, 0) ** 2 + n * n) - T;
   const AB = []; for (let i = 0; i <= 10; i++) { const t = i / 10; AB.push([0.013 - 0.065 * t, 0.0125 - 0.002 * t * t, 0, (dam ? 0.0019 : 0.0028) * (1 - 0.4 * t) * (i % 2 ? 0.86 : 1)]); }
   const abD = (x, y, z) => { if (z > 0.005 || y > 0.018 || x > 0.018) return 1; let d = 1; for (let i = 1; i < AB.length; i++) d = Math.min(d, sdRConeF(x, y, z, AB[i - 1], AB[i], AB[i - 1][3], AB[i][3])); return d; };
-  const LEGS = [0.024, 0.02, 0.016].map((x0, j) => [[x0, 0.01, 0.002], [x0 + (j - 1) * 0.004 + 0.003, 0.009, 0.008], [x0 + (j - 1) * 0.007 + 0.004, 0.0025, 0.011]]);
-  const legD = (x, y, z) => { if (y > 0.012 || x < 0.004 || x > 0.036) return 1; let d = 1; for (const [S, E, W] of LEGS) d = Math.min(d, sdRConeF(x, y, z, S, E, 0.0011, 0.001), sdRConeF(x, y, z, E, W, 0.001, 0.001)); return d; };
+  // (12-04 night, its model sheet props_refs_1204\dragonfly_views.png, measured in px): the DRAGONFLY stands on its legs
+  // (the thorax 12 mm over the pad, was 4), a thorax 18 x 17 x 15 mm and a head the width of the thorax with two big eyes
+  // meeting on top (abdomen : thorax + head = 1.9 on the sheet, was 3), the abdomen its own LATHE with 10 grooved
+  // segments (in the 1 mm field the alternating radius never showed), four long narrow wings shaped like an egg (widest
+  // past the middle, a round tip; the round cones read as flat paddles) leaning out at 15-20 degrees, the fore pair 2 mm
+  // above the hind pair. The damselfly keeps its old build
+  const LEGS = dam ? [0.024, 0.02, 0.016].map((x0, j) => [[x0, 0.01, 0.002], [x0 + (j - 1) * 0.004 + 0.003, 0.009, 0.008], [x0 + (j - 1) * 0.007 + 0.004, 0.0025, 0.011]])
+    : [0.0165, 0.0125, 0.0085].map((x0, j) => { const ax = x0 + [0.0065, 0.0005, -0.0075][j];
+      return [[x0, 0.0165, 0.0025], [x0 + [0.004, 0.0005, -0.004][j], 0.0115, 0.0105], [ax, 0.0039, 0.0135], [ax + [0.002, 0, -0.002][j], 0.0038, 0.0158]]; });
+  const legD = dam ? (x, y, z) => { if (y > 0.012 || x < 0.004 || x > 0.036) return 1; let d = 1; for (const [S, E, W] of LEGS) d = Math.min(d, sdRConeF(x, y, z, S, E, 0.0011, 0.001), sdRConeF(x, y, z, E, W, 0.001, 0.001)); return d; }
+    : (x, y, z) => { if (y > 0.019 || x < -0.005 || x > 0.028 || z > 0.019) return 1; let d = 1; for (const [S, E, W, F] of LEGS) d = Math.min(d, sdRConeF(x, y, z, S, E, 0.0012, 0.001), sdRConeF(x, y, z, E, W, 0.001, 0.0009), sdRConeF(x, y, z, W, F, 0.0009, 0.0009)); return d; };
+  // an egg-shaped outline in the wing's plane from its root R to its tip Tp ([x, z]), widest at f of its length, half-width
+  // b (IQ's ellipse distance estimate: close to the true distance near the edge, so the sheet's rounded edge stays even)
+  const egg = (x, z, R, Tp, b, fr) => { const L = Math.hypot(Tp[0] - R[0], Tp[1] - R[1]), ex = (Tp[0] - R[0]) / L, ez = (Tp[1] - R[1]) / L, px = x - R[0], pz = z - R[1];
+    const u = px * ex + pz * ez - fr * L, v = -px * ez + pz * ex, a = u < 0 ? fr * L : (1 - fr) * L, k0 = Math.hypot(u / a, v / b), k1 = Math.hypot(u / (a * a), v / (b * b));
+    return k1 > 1e-12 ? k0 * (k0 - 1) / k1 : -b; };
+  const yF = 0.03, yH = 0.0278;
   // a wing outline = two round cones: narrow at the root, widest near the middle, a round tip (one capsule read as a plank);
   // the fore and hind wings 4 mm apart at their widest
   const wing2 = (x, y, z, R, M, Tp, r0, r1, r2) => Math.min(sdRConeF(x, y, z, R, M, r0, r1), sdRConeF(x, y, z, M, Tp, r1, r2));
   const wingD = dam ? (x, y, z) => (z > 0.003 || y < 0.012 ? 1 : sheet(wing2(x, y, 0, [0.017, 0.0175, 0], [-0.004, 0.02, 0], [-0.028, 0.0225, 0], 0.002, 0.0045, 0.0038), z))
-    : (x, y, z) => (Math.abs(y - yw) > 0.003 ? 1 : sheet(Math.min(wing2(x, yw, z, [0.021, yw, 0.004], [0.026, yw, 0.022], [0.027, yw, 0.05], 0.0022, 0.0052, 0.0042), wing2(x, yw, z, [0.015, yw, 0.004], [0.0105, yw, 0.02], [0.01, yw, 0.047], 0.0028, 0.006, 0.0046)), y - yw));
-  const padD = (x, y, z0) => { const px = x + 0.008, r = Math.hypot(px, z0), disc = Math.max(r - 0.05, Math.abs(y - 0.0015) - 0.0015), wedge = (Math.abs(Math.atan2(px, z0)) - 0.09) * r;   // the notch (a slit) toward +z
+    : (x, y, z) => { let d = 1;
+      if (Math.abs(y - yF) < 0.003) d = sheet(egg(x, z, [0.0175, 0.003], [0.0318, 0.0535], 0.0045, 0.6), y - yF);
+      if (Math.abs(y - yH) < 0.003) d = Math.min(d, sheet(egg(x, z, [0.0142, 0.003], [0.0023, 0.0592], 0.0047, 0.55), y - yH));
+      return d; };
+  const padR = dam ? 0.05 : 0.058;   // the dragonfly's wings reach 6 cm out
+  const padD = (x, y, z0) => { const px = x + 0.008, r = Math.hypot(px, z0), disc = Math.max(r - padR, Math.abs(y - 0.0015) - 0.0015), wedge = (Math.abs(Math.atan2(px, z0)) - 0.035) * r;   // the notch (a slit) toward +z; (12-04) 0.09 rad read as a pie with a slice cut out
     return sdMax(disc, -wedge, 0.0015) - 0.0003; };
   const parts = (x, y, z, z0) => {
-    let body = sdMin(sdEllF(x, y, z, 0.02, 0.013, 0, 0.008, 0.0055, dam ? 0.0035 : 0.0045), sdEllF(x, y, z, 0.029, 0.0135, 0, 0.004, 0.004, dam ? 0.0065 : 0.005), 0.002);   // the thorax + head
-    body = sdMin(sdMin(body, abD(x, y, z), 0.0015), legD(x, y, z), 0.001);
+    let body = dam ? sdMin(sdMin(sdEllF(x, y, z, 0.02, 0.013, 0, 0.0085, 0.0062, 0.0035), sdEllF(x, y, z, 0.029, 0.0135, 0, 0.004, 0.0042, 0.0065), 0.002), abD(x, y, z), 0.0015)   // the thorax + head + abdomen
+      : sdMin(sdEllF(x, y, z, 0.0125, 0.0233, 0, 0.0088, 0.0085, 0.0075), sdEllF(x, y, z, 0.0272, 0.0228, 0, 0.0048, 0.0052, 0.0062), 0.002);   // the dragonfly's thorax + head (its abdomen is the lathe)
+    body = sdMin(body, legD(x, y, z), 0.001);
     return { body, wings: wingD(x, y, z), pad: padD(x, y, z0) }; };
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(q.body, q.wings, 0.0008), q.pad, 0.001), -y, 0.0006); };
-  const body = sdNets(f, [-0.062, -0.003, -0.06], [0.046, dam ? 0.03 : 0.022, 0.06], 0.001), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  const body = sdNets(f, dam ? [-0.062, -0.003, -0.06] : [-0.068, -0.003, -0.063], dam ? [0.046, 0.03, 0.06] : [0.052, 0.034, 0.063], 0.001), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0), z0), m = Math.min(q.body, q.wings, q.pad);
     const k = q.pad <= m + 1e-9 ? COL.foot : q.wings <= m + 1e-9 ? COL.label : COL.glass; col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const eyes = tcMerge([-1, 1].map(s => (dam ? new THREE.SphereGeometry(0.0032, 12, 9).translate(0.03, 0.0145, s * 0.0058) : new THREE.SphereGeometry(0.0043, 14, 10).translate(0.0315, 0.0152, s * 0.0034))));
-  return (DFLY_GEO[K] = { body, eyes });
+  const eyes = tcMerge([-1, 1].map(s => (dam ? new THREE.SphereGeometry(0.0032, 12, 9).translate(0.03, 0.0145, s * 0.0058) : new THREE.SphereGeometry(0.0058, 18, 14).translate(0.0318, 0.0247, s * 0.004))));
+  // the dragonfly's abdomen: a lathe along x from inside the thorax to a point 5.8 cm back, S1-S2 swollen, then 10
+  // segments with a narrow groove between each two, tapering in its last fifth
+  let belly = null;
+  if (!dam) { const pts = [new THREE.Vector2(0, -0.0062)], X0 = 0.004, LEN = 0.0577, gr = []; for (let i = 0; i < 10; i++) gr.push(X0 - LEN * (0.1 + i * 0.087));
+    for (let h = -0.006; h <= 0.0537 + 1e-9; h += 0.0002) { const X = -h, t = Math.max(0, (X0 - X) / LEN);
+      let r = 0.00215 - 0.0005 * t + 0.0007 * Math.exp(-(((t - 0.04) / 0.07) ** 2));
+      if (t > 0.82) r *= Math.sqrt(Math.max(0, 1 - ((t - 0.82) / 0.18) ** 2));
+      for (const xb of gr) r *= 1 - 0.22 * Math.exp(-(((X - xb) / 0.00045) ** 2));
+      pts.push(new THREE.Vector2(Math.max(r, 0), h)); }
+    pts.push(new THREE.Vector2(0, 0.0538));
+    belly = new THREE.LatheGeometry(pts, 22).rotateZ(Math.PI / 2).translate(0, 0.0228, 0); }
+  return (DFLY_GEO[K] = { body, eyes, belly });
 }
 function dflyMesh(P) {
   const G = dflyGeo(P.kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
+  if (G.belly) g.add(tagMesh(G.belly.clone(), 'glass'));
   g.rotation.y = 0.45; return centreGroup(new THREE.Group().add(g));   // (12-03, ChatGPT: 'no long abdomen') turned side-on: at -0.5 the abdomen pointed away from the card camera, hidden behind the head
 }
 // GORILLA (a figurine 15 cm long, 12 cm tall, knuckle-walking on all fours, facing +x; a SILVERBACK with a tall crest
