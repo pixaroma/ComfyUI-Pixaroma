@@ -10131,7 +10131,7 @@ function wrenchMesh(P) {
 function screwdriverMesh(P) {
   const g = new THREE.Group(), d = new THREE.Group(), add = m => { d.add(m); return m; }, hl = P.handle, sl = P.shaft, rs = P.thick / 2, tip = P.tip;
   add(tlSweep(0, hl, 60, 48, (y, ph) => { const u = y / hl, end = Math.sqrt(Math.max(0, 1 - ((0.012 - Math.min(y, 0.012)) / 0.012) ** 2)), r = (0.0155 - 0.0035 * Math.max(0, u - 0.55) / 0.45 * 1.6 + 0.0012 * Math.sin(Math.PI * u)) * (0.35 + 0.65 * end) * (u > 0.9 ? 1 - 0.45 * (u - 0.9) / 0.1 : 1), fl = 1 + 0.07 * Math.cos(6 * ph) * (u > 0.12 && u < 0.85 ? 1 : 0.3); return [r * fl, r * fl]; }, COL.glass));
-  const y0 = hl - 0.008, y1 = hl + sl, tl = 0.012, prof = [[0.0003, y0], [rs, y0], [rs, y1 - tl], [rs * 0.9, y1 - tl * 0.5], [rs * 0.45, y1 - 0.0008], [0.0003, y1]];
+  const y0 = hl - 0.008, y1 = hl + sl, tl = 0.012, prof = [[0.0003, y0], [rs, y0], [rs, y1 - tl], [rs * 0.9, y1 - tl * 0.5], [tip === 'flat' ? rs * 0.62 : rs * 0.42, y1 - 0.0008], [tip === 'flat' ? rs * 0.6 : rs * 0.2, y1], [0.0003, y1]];   // (12-03, 'reads as an awl') the blade ENDS in an edge, it narrowed to a point
   const sg = fdDisp(fdLathe(prof, 32), p => { const t = Math.max(0, (p.y - (y1 - tl)) / tl); if (!t) return; if (tip === 'flat') { p.x *= 1 + 0.55 * t; p.z *= 1 - 0.72 * t; } else { const ph = Math.atan2(p.z, p.x), k = 1 - 0.5 * t * (0.5 + 0.5 * Math.cos(4 * ph)); p.x *= k; p.z *= k; } });
   sg.computeVertexNormals(); add(tagMesh(sg, 'label'));
   d.rotation.z = -Math.PI / 2; g.add(d);
@@ -24182,8 +24182,9 @@ function calculatorMesh(P) {
   Top.position.set(0, 0.0025 + (hf + hb) / 2, 0); Top.rotation.x = a;
   const kw = W * 0.16, kd = D * 0.085, gx = W * 0.215, gz = D * 0.115;
   for (let r = 0; r < 6; r++) for (let c = 0; c < 4; c++) { const z = D * 0.42 - r * gz - kd * 0.2, small = r === 5; ta(sfBox(kw, 0.0035, small ? kd * 0.7 : kd, (c - 1.5) * gx, 0.0018, z - D * 0.12, 'label', 0.0012)); }
-  ta(tagMesh(new THREE.BoxGeometry(W * 0.72, 0.001, D * 0.17).translate(-W * 0.05, 0.003, -D * 0.36), 'liquid'));
-  ta(tagMesh(new THREE.BoxGeometry(W * 0.16, 0.001, D * 0.07).translate(W * 0.36, 0.003, -D * 0.38), 'cap'));
+  // (12-03, the helpers' look: 'no screen') a 1 mm plate vanished in clay: a raised framed window + a raised solar strip
+  ta(sfBox(W * 0.66, 0.0035, D * 0.19, -W * 0.1, 0.0012, -D * 0.36, 'cap', 0.001)); ta(sfBox(W * 0.58, 0.0035, D * 0.14, -W * 0.1, 0.0016, -D * 0.36, 'liquid', 0.0006));
+  ta(sfBox(W * 0.16, 0.0025, D * 0.07, W * 0.36, 0.0012, -D * 0.38, 'cap', 0.0006));
   g.add(Top);
   g.scale.setScalar(P.kind === 'big' ? 1.18 : 1);
   return centreGroup(new THREE.Group().add(g));
@@ -33104,7 +33105,7 @@ const PROPS = {
   floormirror: mkShape('floor mirror', MI_DEF, MI_PRESETS, MI_TABS, mirrorMesh, meshExtent(mirrorMesh), mirrorWords, () => false, BATH_ZONES),
   cake: mkShape('cake', CK_DEF, CK_PRESETS, CK_TABS, cakeMesh, meshExtent(cakeMesh), cakeWords, () => false, SWEET_ZONES),
   cupcake: mkShape('cupcake', CUP_DEF, CUP_PRESETS, CUP_TABS, cupcakeMesh, meshExtent(cupcakeMesh), cupcakeWords, () => false, SWEET_ZONES),
-  donut: mkShape('donut', DN_DEF, DN_PRESETS, DN_TABS, donutMesh, meshExtent(donutMesh), donutWords, () => false, SWEET_ZONES),
+  donut: Object.assign(mkShape('donut', DN_DEF, DN_PRESETS, DN_TABS, donutMesh, meshExtent(donutMesh), donutWords, () => false, SWEET_ZONES), { view: [34, 42] }),   // (12-03) seen from 13 deg the icing hid the hole
   icecream: mkShape('ice cream cone', IC_DEF, IC_PRESETS, IC_TABS, iceMesh, meshExtent(iceMesh), iceWords, () => false, SWEET_ZONES),
   macaron: mkShape('macaron', MAC_DEF, MAC_PRESETS, MAC_TABS, macaronMesh, meshExtent(macaronMesh), macaronWords, () => false, SWEET_ZONES),
   chocolate: Object.assign(mkShape('chocolate bar', CHOC_DEF, CHOC_PRESETS, CHOC_TABS, chocolateMesh, meshExtent(chocolateMesh), chocWords, () => false, CHOC_ZONES), { view: [30, 35] }),
