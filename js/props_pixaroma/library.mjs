@@ -24133,9 +24133,9 @@ const shakerWords = P => `A ${P.size === '550' ? 'small ' : ''}stainless steel c
 function shakerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   add(tagMesh(lbRev([[0.0002, 0], [0.032, 0], [0.034, 0.003], [0.0455, 0.155], [0.0462, 0.158], [0.0002, 0.158]], COL.glass, null, 72).geometry, 'glass'));
-  add(tagMesh(lbRev([[0.0002, 0.157], [0.0468, 0.157], [0.0468, 0.168], [0.04, 0.186], [0.024, 0.2], [0.0195, 0.212], [0.0002, 0.212]], COL.glass, null, 72).geometry, 'glass'));
+  add(tagMesh(lbRev([[0.0002, 0.157], [0.0468, 0.157], ...chlSpline([[0.0468, 0.166], [0.0462, 0.175], [0.042, 0.184], [0.033, 0.193], [0.0245, 0.2], [0.0205, 0.205], [0.0196, 0.212]], 32), [0.0002, 0.212]], COL.glass, null, 72)   /* (12-03, the user: 'a bit boxy') a rounded shoulder, it was straight steps */.geometry, 'glass'));
   for (const [y, r] of [[0.158, 0.0466], [0.03, 0.0352]]) add(tagMesh(new THREE.TorusGeometry(r, 0.0012, 6, 72).rotateX(Math.PI / 2).translate(0, y, 0), 'glass'));
-  const cap = lbRev([[0.0002, 0], [0.0205, 0], [0.0205, 0.022], [0.017, 0.028], [0.0002, 0.029]], COL.cap, null, 48).geometry;
+  const cap = lbRev([[0.0002, 0], ...chlSpline([[0.0205, 0], [0.0207, 0.012], [0.0203, 0.02], [0.018, 0.026], [0.0125, 0.0298], [0.006, 0.0312], [0.0003, 0.0315]], 24)], COL.cap, null, 64).geometry;   // a domed cap
   if (P.cap === 'off') cap.translate(0.075, 0, 0.03); else cap.translate(0, 0.208, 0);
   add(tagMesh(cap, 'cap'));
   g.scale.setScalar(P.size === '550' ? 0.87 : 1);
