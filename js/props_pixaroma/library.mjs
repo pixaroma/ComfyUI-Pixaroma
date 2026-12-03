@@ -6320,8 +6320,10 @@ function cakeSliceMesh(P) {
     let yTop = yt;
     // the ganache: the profile runs OUT along its underside, round the lip, back along the top (the lathe rule)
     if (P.kind === 'drip') { add(ckslDrips(Ro, yt, Hc, a0, w, 41)); add(ckslPart([[0.0005, yt - 0.0015], [Ro - 0.006, yt - 0.0015], [Ro - 0.001, yt - 0.007], [Ro + 0.0024, yt - 0.006], [Ro + 0.0026, yt - 0.002], [Ro - 0.002, yt + 0.002], [Ro - 0.008, yt + 0.0035], [0.0005, yt + 0.0035]], 'liquid', a0, w)); yTop = yt + 0.0035; }
-    if (P.topper !== 'none') { const am = a0 + w / 2, rr = Ro - 0.016, x = rr * Math.sin(am), z = rr * Math.cos(am); add(swKiss(0.011, 0.017, 7, 1.1, x, yTop - 0.001, z, COL.cap));
-      if (P.topper === 'cherry') { const ty = yTop - 0.001 + 0.0165; add(nyEll(0.0105, 0.0105, 0.0105, x, ty + 0.0092, z, 'label', 28, 18));
+    // (12-03, the user: 'the cherry cannot stay on top of the whipped cream like that') it balanced on the tip of a narrow
+    // 17 mm star: with a cherry the cream is a WIDE LOW dollop (16 x 11 mm) and the cherry sits sunk 7 mm into it
+    if (P.topper !== 'none') { const am = a0 + w / 2, rr = Ro - 0.016, x = rr * Math.sin(am), z = rr * Math.cos(am), ch = P.topper === 'cherry'; add(ch ? swKiss(0.016, 0.011, 7, 0.9, x, yTop - 0.001, z, COL.cap) : swKiss(0.011, 0.017, 7, 1.1, x, yTop - 0.001, z, COL.cap));
+      if (ch) { const ty = yTop - 0.001 + 0.0165 - 0.0092 - 0.0035; add(nyEll(0.0105, 0.0105, 0.0105, x, ty + 0.0092, z, 'label', 28, 18));
         add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([swV(x, ty + 0.0185, z), swV(x + 0.003, ty + 0.028, z), swV(x + 0.011, ty + 0.036, z + 0.002)]), 16, 0.0011, 6, false), 'label')); } } }
   for (const [zone, geos] of Object.entries(stripes)) add(tagMesh(tcMerge(geos), zone));
   const bb = new THREE.Box3().setFromObject(s, true), c = bb.getCenter(new THREE.Vector3()); s.position.set(-c.x, 0, -c.z); g.add(s);
@@ -6445,7 +6447,7 @@ function friesMesh(P) {
     const inside = (x, y, z, mg) => { const [a, b, m] = frycShape(y), aa = a - FRYC_T - mg, bb = b - FRYC_T - mg; if (Math.abs(x) >= aa) return false; return Math.abs(z) < bb * frycF(x / aa, m); };
     for (let t = 0; t < 3000 && tops.length < n; t++) {
       const L = 0.06 + 0.04 * r(), [a0, b0] = frycShape(0.03), xb = (r() * 2 - 1) * (a0 - 0.012), zb = (r() * 2 - 1) * (b0 - 0.012);
-      const q = Math.max(-1, Math.min(1, xb / a0)), rim = frycRim(q, zb > 0), extra = key === 'some' ? -0.035 + 0.04 * r() : 0.012 + 0.045 * r() + 0.012 * (-zb / b0);
+      const q = Math.max(-1, Math.min(1, xb / a0)), rim = frycRim(q, zb > 0), extra = key === 'some' ? -0.035 + 0.04 * r() : 0.01 + 0.03 * r() + 0.005 * (-zb / b0);   // (12-03, the user: 'some at the back too tall') up to 4.5 cm over the rim, was 6.9
       const yt = rim + extra, az = Math.atan2(zb, xb) + (r() - 0.5) * 0.8, tilt = 0.05 + 0.22 * r() * Math.min(1, Math.hypot(xb / a0, zb / b0) + 0.3);
       const d = new THREE.Vector3(Math.sin(tilt) * Math.cos(az), Math.cos(tilt), Math.sin(tilt) * Math.sin(az));
       const yb = Math.max(FRYC_T + 0.0045, yt - L * d.y), Lr = (yt - yb) / d.y; if (Lr < 0.03) continue;
@@ -11134,7 +11136,10 @@ function capMesh(P) {
   for (let k = 0; k < 6; k++) { const th = seams[k] + Math.PI / 6, [x, y, z] = pt(0.62, th, 0), n = weV(x / (rx * rx), y / (0.112 * 0.112), z / (rz * rz)).normalize(), e = new THREE.TorusGeometry(0.0028, 0.0008, 6, 16); e.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(weV(0, 0, 1), n)); e.translate(x - n.x * 0.0004, y - n.y * 0.0004, z - n.z * 0.0004); add(tagMesh(e, 'label')); }
   // the brim: from just inside the front rim (60 degrees each side) out to a rounded edge, curved down, with stitch lines
   const U = 60, Vn = 26, bl = 0.075, rows = [], brimY = (u, v) => 0.004 - 0.008 * v - 0.042 * u * u * v * (1.6 - 0.6 * v);   /* (12-03) was * sqrt(v): vertical at the root, it crumpled the brim's narrow side ends into a skirt */
-  const bp = (u, v, up, e = 0) => { const th = Math.PI / 2 - 1.05 * u, ex = rx * Math.cos(th), ez = rz * Math.sin(th), nx = Math.cos(th) / rx, nz = Math.sin(th) / rz, nl = Math.hypot(nx, nz), Lu = bl * Math.sqrt(Math.max(0, 1 - u * u)) + 0.004, vv = -0.02 + (Lu + 0.02) * v;
+  // (12-03, the user: 'the front thing too wide, not how a cap looks') each part of the brim ran out along the crown's own
+  // outward normal, so its sides fanned out wider than the crown: now it runs mostly FORWARD (65 % +z), over 56 degrees
+  // each side, the way a cap's peak sticks out in front
+  const bp = (u, v, up, e = 0) => { const th = Math.PI / 2 - 0.98 * u, ex = rx * Math.cos(th), ez = rz * Math.sin(th), n0x = Math.cos(th) / rx, n0z = Math.sin(th) / rz, n0 = Math.hypot(n0x, n0z), nx = 0.35 * n0x / n0, nz = 0.35 * n0z / n0 + 0.65, nl = Math.hypot(nx, nz), Lu = bl * Math.sqrt(Math.max(0, 1 - u * u)) + 0.004, vv = -0.02 + (Lu + 0.02) * v;
     // (12-03, 'a row of sharp teeth along the brim') the brim's tip edge was OPEN (its top and bottom 4 mm apart, never
     // joined: the camera saw into it as a saw-tooth); the rows now run on past v = 1 round a half-round edge, every loop is
     // closed, and the 0.5 mm stitch dents (finer than a row, they only made noise) are gone. e = 0..1 round that edge
@@ -31276,7 +31281,7 @@ const tacoWords = () => 'A crunchy taco standing on its fold: a golden folded sh
 let TACO_GEO = null;
 function tacoGeo() {
   if (TACO_GEO) return TACO_GEO;
-  const Rf = 0.022, R = 0.08, T = 0.0016, TOM = [[-0.035, 0.074, 0.008], [-0.012, 0.075, -0.01], [0.01, 0.074, 0.012], [0.033, 0.073, -0.006], [0.046, 0.07, 0.004]];
+  const Rf = 0.022, R = 0.08, T = 0.0016, TOM = [[-0.035, 0.066, 0.008], [-0.012, 0.067, -0.01], [0.01, 0.066, 0.012], [0.033, 0.065, -0.006], [0.046, 0.063, 0.004]];   // half sunk in the lettuce (12-03)
   const parts = (x, y, z0) => { const z = Math.abs(z0); let n, s;
     if (y < Rf) { const dy = y - Rf; n = Math.abs(Math.hypot(dy, z) - Rf); s = Math.atan2(z, -dy) * Rf; }   // the fold
     else { n = Math.abs(z - Rf - 0.12 * (y - Rf)) / 1.0072; s = Math.PI * Rf / 2 + (y - Rf) * 1.0072; }   // the walls
@@ -31286,8 +31291,12 @@ function tacoGeo() {
     // (12-03, both reviewers: 'the lettuce is a lid on top, the meat a blob floating in the middle') the meat fills the fold
     // from near its bottom up to two thirds of the walls; the lettuce sits ON it inside the walls, frilly, standing ~1 cm
     // above the rims and only spilling a little over them
-    let meat = sdEllF(x, y, z, 0, 0.034, 0, 0.06, 0.028, 0.0218); if (meat < 0.005) meat -= 0.0022 * trNoise3(x * 150, y * 150, z0 * 150, 4);
-    let let_ = sdEllF(x, y, z, 0, 0.061, 0, 0.062, 0.013, 0.025); if (let_ < 0.007) let_ -= 0.0034 * trNoise3(x * 190, y * 190, z0 * 190, 8);
+    // (12-03, the user: 'it has a HOLE a taco does not have') the meat was an ellipsoid ending 2 cm short of the shell's
+    // ends, so each open end showed an empty cave: now the filling IS the shell's inside (inner faces of the walls and the
+    // fold, inset 0.3 mm; the tortilla's half-disc outline inset 5 mm) up to a bumpy fill line, so it reaches both ends
+    const inner = y < Rf ? Math.hypot(y - Rf, z) - (Rf - T - 0.0003) : z - (Rf + 0.12 * (y - Rf) - T - 0.0003), od = Math.hypot(x, s);
+    let meat = Math.max(inner, od - (R - 0.005), y - 0.05); if (meat < 0.005) meat -= 0.0022 * trNoise3(x * 150, y * 150, z0 * 150, 4);
+    let let_ = Math.max(inner - 0.004 * sstep(0.06, 0.068, y), od - (R - 0.001), Math.abs(y - 0.061) - 0.0105); if (let_ < 0.007) let_ -= 0.0034 * trNoise3(x * 190, y * 190, z0 * 190, 8);
     let tom = 1; if (y > 0.06) for (const c of TOM) tom = Math.min(tom, Math.hypot(x - c[0], y - c[1], z0 - c[2]) - 0.0055);
     return { shell, meat, let_, tom }; };
   const f = (x, y, z0) => { const q = parts(x, y, z0); return sdMax(sdMin(sdMin(q.shell, sdMin(q.meat, q.let_, 0.002), 0.001), q.tom, 0.001), -y, 0.0008); };
