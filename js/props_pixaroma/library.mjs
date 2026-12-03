@@ -8809,7 +8809,7 @@ function shoeBuild(P) {
     const tg = new THREE.TubeGeometry(lp, 32, r0, 8, false); tg.scale(1, 1, (boot ? 0.008 : 0.0075) * k / r0); add(tagMesh(tg, 'cap')); }
   // ---- lacing: eyestay overlays (their outer edge runs down the side toward the throat, the sneaker's diagonal panel),
   // a padded tongue rising out of the throat, eyelets spaced evenly along the vamp, laces criss-crossing over the tongue
-  if (laced) { const ua = boot ? 0.34 : useT ? 0.28 : 0.31, ub = uo0 - 0.025, NE = boot ? 8 : high ? 9 : 7, de = (useT && !boot ? 0.021 : 0.016) * k, di = de - 0.0075 * k, Vv = V;
+  if (laced) { const ua = boot ? 0.34 : useT ? 0.28 : 0.31, ub = uo0 - 0.025, NE = boot ? 7 : high ? 8 : 6, de = (useT && !boot ? 0.021 : 0.016) * k, di = de - 0.0075 * k, Vv = V;
     // a sneaker's quarter overlay (ChatGPT's picture): narrow by the top eyelet, widening in a STRAIGHT diagonal toward the
     // front, where its front edge drops from the first eyelet down into the sole; a boot's eyestay stays a narrow strip
     const ua0 = ua - 0.012, dOut = u => boot ? de + 0.0095 * k + 0.004 * k * sm((u - ua) / (uo0 - ua))
@@ -8834,11 +8834,13 @@ function shoeBuild(P) {
     // other') every lace starts and ends HIDDEN, the usual criss-cross: it comes UP out of an eyelet hugging the ring's inner
     // edge, crosses the tongue and slips UNDER the far eyestay's inner edge (to come up through the next eyelet); the bottom
     // bar and the top pair dive INTO their eyelets. At each crossing the lace from the -z side lies ON the other (2 r + 0.3 mm
-    // higher, a 9 mm hump), the lower one rests on the tongue. The lace (r 2.1 mm) fits the eyelet's hole (2.5 mm).
+    // higher, a 9 mm hump), the lower one rests on the tongue. The lace (r 1.5 mm) fits the eyelet's hole (2.5 mm).
+    // (12-03, the user on the sheet of all shoes: 'why do the shoelaces have so many crossings?') one eyelet pair fewer
+    // on every shoe (sneaker 6, high-top 8, lace-up boot 7) and a 3 mm lace instead of 4.2: the top read busy.
     // Measured by D:\Claude Tests\_props_node\lace_check.mjs (ends shown, laces through laces, laces through rings).
     // Eyelets and laces are built AFTER the warps, on the FINAL surface (surfW): warped afterwards, the heel seat's shear
     // squeezed each crossing's gap (the lace-up boot's laces cut 1.4 mm into each other) and bent rings and laces oval.
-    const rl = 0.0021 * k, eR = 0.0038 * k, eT = 0.0013 * k, eH = 0.0014 * k, mm = 0.001 * k;
+    const rl = 0.0015 * k, eR = 0.0038 * k, eT = 0.0013 * k, eH = 0.0014 * k, mm = 0.001 * k;
     for (let n = 0; n < NE; n++) for (const sd of [-1, 1]) late.push(() => { const { p, n: nn } = surfW(uAt(n), sd * de, eH), ey = new THREE.TorusGeometry(eR, eT, 8, 20); ey.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Vv(0, 0, 1), nn)).translate(p.x, p.y, p.z); add(tagMesh(ey, 'cap')).userData.eyelet = 1; });
     const tR = d => (0.0003 + 0.0006 * Math.max(0, 1 - (d / (de + 0.008 * k)) ** 2)) * k + rl + 0.1 * mm;   // resting on the tongue (its top lift at d)
     const Rw = eT + rl + 0.5 * mm;   // the lace's centre round the rim's tube: 0.5 mm clear
