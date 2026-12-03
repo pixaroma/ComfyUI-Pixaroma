@@ -8824,7 +8824,7 @@ function shoeBuild(P) {
       // Bezier that leaves the vamp along its own surface (tu) and ends at the same tip (the 43 deg base-to-tip lean kept).
       // At the corner the 16 mm pad's half-round edge folded into a point with its dark inside showing.
       const tau = (b - bth) / (1 - bth) * (1 - 0.45 * c ** 4), d = c * wv * (useT && !boot ? 1 + 0.15 * tau : 1 - 0.1 * tau), l = lf + 0.003 * k * tau * (1 - c * c), p0 = surf(uo0 - 0.004, d, l).p;
-      const tu = surf(uo0 - 0.003, d, l).p.sub(surf(uo0 - 0.005, d, l).p).normalize(); return p0.addScaledVector(tu, 0.7 * tl * tau * (1 - tau)).addScaledVector(tdir, tl * tau * tau); }, 20, 40, 0.016 * k, 'glass', useT && !boot ? 1 : 0));   // (12-03) a sneaker's tongue is a PAD: half-round edges (the 16 mm slab's square top read as a board)
+      const tu = surf(uo0 - 0.003, d, l).p.sub(surf(uo0 - 0.005, d, l).p).normalize(); return p0.addScaledVector(tu, 0.35 * tl * tau * (1 - tau)).addScaledVector(tdir, tl * tau * tau); }, 20, 40, 0.016 * k, 'glass', useT && !boot ? 1 : 0));   // (12-03) a sneaker's tongue is a PAD: half-round edges (the 16 mm slab's square top read as a board)
     // eyelets every equal length along the top centre line
     const cl_ = []; for (let i = 0; i <= 60; i++) { const u = ua + (ub - ua) * i / 60; cl_.push([u, P3(u, 0)]); } const ln = [0]; for (let i = 1; i <= 60; i++) ln.push(ln[i - 1] + cl_[i][1].distanceTo(cl_[i - 1][1]));
     const uAt = n => { const want = ln[60] * n / (NE - 1); let i = 1; while (i < 60 && ln[i] < want) i++; const t = (want - ln[i - 1]) / ((ln[i] - ln[i - 1]) || 1e-9); return cl_[i - 1][0] + (cl_[i][0] - cl_[i - 1][0]) * t; };
