@@ -24547,11 +24547,11 @@ const RCKR_TABS = [{ id: 'shape', name: 'Rice cooker', rows: [{ k: 'shape', l: '
 const riceCookerWords = P => `A ${P.size === 'small' ? 'small ' : ''}${P.shape === 'round' ? 'round' : 'rounded oval'} electric rice cooker with a domed lid, a steam vent, a display and buttons on the front.`;
 function riceCookerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, ov = P.shape === 'round' ? 1 : 0.72, R = 0.172;
-  add(tagMesh(lbRev([[0.0002, 0], [0.15, 0], [0.165, 0.008], [R, 0.04], [0.17, 0.14], [0.165, 0.15], [0.0002, 0.15]], COL.glass, null, 72).geometry.scale(ov, 1, 1), 'glass'));
-  add(tagMesh(lbRev([[0.0002, 0.148], [0.166, 0.148], [0.168, 0.153], [0.155, 0.18], [0.12, 0.205], [0.06, 0.217], [0.0002, 0.219]], COL.cap, null, 72).geometry.scale(ov, 1, 1), 'cap'));
+  add(tagMesh(lbRev([[0.0002, 0], ...chlSpline([[0.15, 0], [0.162, 0.005], [0.169, 0.018], [R, 0.04], [0.1708, 0.1], [0.17, 0.135], [0.166, 0.148], [0.163, 0.15]], 40), [0.0002, 0.15]], COL.glass, null, 72)   /* (12-03, the user: 'boxy, not round as it should be') smooth curves, were straight steps */.geometry.scale(ov, 1, 1), 'glass'));
+  add(tagMesh(lbRev([[0.0002, 0.148], ...chlSpline([[0.166, 0.148], [0.169, 0.155], [0.164, 0.17], [0.15, 0.186], [0.125, 0.201], [0.09, 0.211], [0.05, 0.217], [0.0003, 0.219]], 40)], COL.cap, null, 72).geometry.scale(ov, 1, 1), 'cap'));
   // the display and buttons sit ON the curved front (the oval's front bends back fast: a flat 11 cm panel stood 17 mm
   // off the body at its ends); zAt = the body's front at x for the 171 mm radius there
-  const zAt = x => Math.sqrt(0.171 ** 2 - (x / ov) ** 2), pn = new THREE.BoxGeometry(0.045, 0.045, 0.004); pn.translate(0, 0.1, zAt(0.0225) + 0.0012); add(tagMesh(pn, 'liquid'));
+  const zAt = x => Math.sqrt(0.171 ** 2 - (x / ov) ** 2), pn = new THREE.BoxGeometry(0.045, 0.045, 0.004); pn.translate(0, 0.1, zAt(0.0225) + 0.0021); add(tagMesh(pn, 'liquid'));
   for (const x of [-0.02, 0, 0.02]) add(fsCyl(0.006, 0.004, 'z', x, 0.058, zAt(x) + 0.0015, 'label', 18));
   add(sfBox(0.04, 0.012, 0.016, 0, 0.152, 0.166, 'label', 0.004));   // the lid's release button, 7 mm proud of the lid's front (at z 0.152 it lay wholly inside the lid, whose front is z 0.163 .. 0.168 there)
   add(fsCyl(0.02, 0.006, 'y', 0, 0.212, -0.055, 'foot', 24));
@@ -24578,7 +24578,7 @@ function waffleMesh(P) {
   for (const x of [-0.018, 0.018]) add(fsCyl(0.003, 0.003, 'z', x, hb * 0.5, sq ? R : R - 0.0005, 'label', 12));
   const L = new THREE.Group(), la = m => { L.add(m); return m; };
   if (sq) { la(tagMesh(pkRRSolid(2 * R, 2 * R, 0.03, hl * 0.65, 0).translate(0, 0, R), 'glass')); la(tagMesh(pkRRSolid(2 * R - 0.03, 2 * R - 0.03, 0.022, hl * 0.35, hl * 0.65 - 0.001).translate(0, 0, R), 'glass')); }
-  else la(tagMesh(lbRev([[0.0002, 0], [R, 0], [R, 0.01], [R - 0.014, hl * 0.82], [0.0002, hl]], COL.glass, null, 72).geometry.translate(0, 0, R), 'glass'));
+  else la(tagMesh(lbRev([[0.0002, 0], [R, 0], ...chlSpline([[R, 0.01], [R - 0.003, 0.02], [R - 0.013, hl * 0.62], [R * 0.6, hl * 0.93], [R * 0.3, hl * 0.99], [0.0003, hl]], 32)], COL.glass, null, 72)   /* (12-03) a smooth dome lid, it was a two-step cone */.geometry.translate(0, 0, R), 'glass'));
   const gp = grid(0, -1); gp.geometry.translate(0, 0, R); L.add(gp);
   la(sfBox(0.07, 0.016, 0.05, 0, hl * 0.25, 2 * R + 0.02, 'cap', 0.006));
   L.position.set(0, hb, -R); L.rotation.x = P.open === 'yes' ? -1.75 : 0; g.add(L);
