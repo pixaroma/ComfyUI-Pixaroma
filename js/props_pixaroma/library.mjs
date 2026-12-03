@@ -29137,11 +29137,21 @@ const SWAN_VIEWS = { side: [[[189.9,130.8],[187.0,133.5],[185.0,136.4],[182.1,13
 function swanGeo() {
   if (SWAN_GEO.body) return SWAN_GEO;
   const parts = [
-    { id: 'body', ax: 'x', S: [[[-5, -5], [205, -5], [205, 66], [150, 60], [138, 62], [130, 72], [-5, 72]]] },   // (up the breast: cut at 40 mm it left a seam)
+    { id: 'body', ax: 'x', n: 2.4, S: [[[-5, -5], [205, -5], [205, 66], [150, 60], [138, 62], [130, 72], [-5, 72]]] },   // (12-04) n 2.4 (2.8 = a soap bar): the sheet's front view is a FULL section, wide down to a flat belly (an ellipse was an egg on its point)
+   // (up the breast: cut at 40 mm it left a seam)
     { id: 'neck', ax: 'y', S: [[[128, 44], [205, 44], [205, 98], [158, 98], [158, 150], [128, 150]]], k: 6, taper: [62, 44],   // (its bottom a dome inside the breast: a flat lid at 30 mm drew a line round the breast)
       F: [[[-24, 25], [24, 25], [17, 48], [10, 64], [7.5, 82], [7, 100], [8.5, 152], [-8.5, 152], [-7, 100], [-7.5, 82], [-10, 64], [-17, 48]]], ownF: true },
     { id: 'head', ax: 'x', S: [[[158, 98], [205, 98], [205, 150], [158, 150]]], k: 3 }];
-  const LF = lfFigure(SWAN_VIEWS, parts, { h: 1.4, blur: 2 }), body = LF.geo, p = body.attributes.position, col = new Float32Array(p.count * 3);
+  // (12-04, measured on the sheet) the FOLDED WINGS: on the sheet a crease runs along each flank from the wing tip over
+  // the tail (28 / 36 mm) down to 21 mm under the middle and up to the neck's base (157 / 40); above it the wing stands
+  // ~1.7 mm proud. A relief on the field (lfFigure's post): the flanks above the line pushed out (|z| over 45 % of the
+  // half-width there), a soft groove at the line, faded in at both ends. (Without it the body was a plain soap bar.)
+  const CR = [[28, 36], [47, 27.7], [68, 23.4], [80, 21.3], [100, 24.5], [121, 30.9], [142.5, 37.2], [157, 40]], ZM = [[0, 8], [10, 11.6], [20, 15.2], [30, 19], [50, 31.5], [70, 38.7], [90, 42.9], [110, 40.7], [130, 33], [145, 24.9], [155, 15.8], [170, 10]];
+  const lin = (T, x) => { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x <= T[i][0]) return T[i - 1][1] + (T[i][1] - T[i - 1][1]) * (x - T[i - 1][0]) / (T[i][0] - T[i - 1][0]); return T[T.length - 1][1]; };
+  const sst = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const wing = (x, y, z, d) => { if (x < 26 || x > 159 || d > 6) return d; const dy = y - lin(CR, x), sw = sst(0.45, 0.8, z / lin(ZM, x)), fade = sst(26, 40, x) * (1 - sst(145, 159, x));
+    return d - (1.7 * sst(-1, 2.5, dy) - 0.7 * Math.max(0, 1 - Math.abs(dy + 0.3) / 2)) * sw * fade; };
+  const LF = lfFigure(SWAN_VIEWS, parts, { h: 1.4, blur: 2, post: wing }), body = LF.geo, p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const X = p.getX(i) * 1000, Y = p.getY(i) * 1000, Z = p.getZ(i) * 1000;
     const k = X > 176 && X < 185 && Y > 117 && Y < 131 && Math.abs(Z) < 9 ? COL.cap : X > 182 && Y > 100 ? COL.label : COL.glass;   // the black knob at the beak's base, the orange beak
     col.set([k.r, k.g, k.b], i * 3); }
@@ -29149,7 +29159,8 @@ function swanGeo() {
   // built 0.75 x (150 mm long, as before), the beak tip at x 0.084 (two swans' tips 4 mm apart in the heart)
   const SC = 0.75, DX = 0.084 - 0.2 * SC, put = g => g.scale(SC, SC, SC).translate(DX, 0, 0);
   put(body);
-  const eyes = [-1, 1].map(s => { const c = lfOnSkin(LF.f, [174, 132, 0], [0.2 / 1.03, 0.15 / 1.03, s / 1.03], 0.5); return put(new THREE.SphereGeometry(2.2, 10, 8).translate(c[0], c[1], c[2]).scale(0.001, 0.001, 0.001)); });
+  const eyes = [-1, 1].map(s => { const n = [0.2 / 1.03, 0.15 / 1.03, s / 1.03], c = lfOnSkin(LF.f, [174, 132, 0], n, 0.45);   // (12-04) an almond lens on the skin, not a bead
+    return put(new THREE.SphereGeometry(1, 14, 9).scale(2.1, 1.5, 0.95).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...n))).translate(c[0], c[1], c[2]).scale(0.001, 0.001, 0.001)); });
   return Object.assign(SWAN_GEO, { body, dots: tcMerge(eyes) });
 }
 function swanMesh(P) {
@@ -29712,6 +29723,7 @@ function lfFigure(V, parts, o = {}) {
   for (let k = K; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let d = T;
     for (const q of PS) { const v = partAt(q, i, j, k); d = d >= T ? v : v >= T ? d : sdMin(d, v, q.k); }
     if (o.flat) d = sdMax(d, -(y0 + j * h), o.flat);
+    if (o.post) d = o.post(x0 + i * h, y0 + j * h, Math.abs(zA + k * h), d);   // (12-04) a relief on the skin (the swan's wings), meshed with the rest: moving vertices after the mesh gave saw-teeth
     G[id(i, j, k)] = d; G[id(i, j, 2 * K - k)] = d; }
   // a little blur (separable 1-2-1): sections that jump between lines, the steps of the cells
   const tmp = new Float32Array(G.length);
@@ -30834,33 +30846,35 @@ const KANGAROO_VIEWS = { side: [[[218.7,281.3],[216.9,281.7],[214.3,279.7],[212.
 function kangarooGeo(joey) {
   const J = joey === 'yes', key = J ? 'joey' : 'plain'; if (KANGAROO_GEO[key]) return KANGAROO_GEO[key];
   const R = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]];
-  const arm = (x, y, z) => { const zz = Math.abs(z); return sdMin(sdMin(sdConeF(x, y, zz, [201, 192, 15], [207, 152, 24], 8, 5.5), sdConeF(x, y, zz, [207, 152, 24], [222, 138, 16], 5.5, 4.2), 3), sdEllF(x, y, zz, 225, 133, 14, 5.5, 6.5, 4.8), 3); };
+  // (12-04, measured on the sheet with refmatch + crop_pair: the arms hung 15 mm too far back) the upper arm from the shoulder down the side of
+  // the chest to the elbow, the forearm forward and down to the curled paws in front of the belly
+  const arm = (x, y, z) => { const zz = Math.abs(z); return sdMin(sdMin(sdConeF(x, y, zz, [210, 194, 15], [208, 158, 21], 8, 5.5), sdConeF(x, y, zz, [208, 158, 21], [225, 142, 16], 5.5, 4.3), 3), sdEllF(x, y, zz, 230, 137, 13, 5.5, 6.5, 4.8), 3); };
   // an ear: base (213, 250, 9) to tip (211, 284, 22); frame u along it, n = the hollow's side (forward + out), v across
-  const eU = [-2 / 36.5, 34 / 36.5, 13 / 36.5], eN = [0.776, -0.185, 0.603], eV = [eU[1] * eN[2] - eU[2] * eN[1], eU[2] * eN[0] - eU[0] * eN[2], eU[0] * eN[1] - eU[1] * eN[0]];
+  const eU = [-2 / 36.5, 34 / 36.5, 13 / 36.5], eN = [0.588, -0.258, 0.766]   /* (12-04) the hollow turned more to the side: the sheet's side view shows the ear's broad face */, eV = [eU[1] * eN[2] - eU[2] * eN[1], eU[2] * eN[0] - eU[0] * eN[2], eU[0] * eN[1] - eU[1] * eN[0]];
   const ear = (x, y, z) => { const dx = x - 212, dy = y - 264, dz = Math.abs(z) - 14.4, a = dx * eU[0] + dy * eU[1] + dz * eU[2], b = dx * eV[0] + dy * eV[1] + dz * eV[2], c = dx * eN[0] + dy * eN[1] + dz * eN[2];
-    const w = 9.5 * (1 - 0.3 * Math.max(0, a / 18.5));   // narrower toward the tip
+    const w = 10.5 * (1 - 0.3 * Math.max(0, a / 18.5));   // narrower toward the tip
     return sdMax(sdEllF(a, b, c, 0, 0, 0, 19, w, 4.2), -sdEllF(a, b, c, 1, 0, 3.7, 15, w - 2.4, 2.6), 1); };   // the back wall 5 mm (3 grid cells: thinner, the blur opened holes in it)
-  const kid = (x, y, z) => sdMin(sdMin(sdEllF(x, y, z, 222, 122, 0, 10, 9, 9), sdConeF(x, y, z, [226, 121, 0], [237, 117, 0], 6, 3.5), 3), sdConeF(x, y, Math.abs(z), [220, 127, 4], [217, 140, 7], 3, 1.2), 1.5);
+  const kid = (x, y, z) => sdMin(sdMin(sdEllF(x, y, z, 223, 110, 0, 10, 9, 9), sdConeF(x, y, z, [227, 109, 0], [239, 105, 0], 6, 3.5), 3), sdConeF(x, y, Math.abs(z), [221, 115, 4], [218, 128, 7], 3, 1.2), 1.5);   // (12-04) 12 mm lower: the paws moved forward over where it peeked out
   const parts = [
     // the body above the legs and the tail, without the arms' room in front of the chest and without the ears
     // the body = the middle column (its own front width: the front view's outline is the THIGHS, the big oval of the side
     // view too; lofted whole it was a box), the belly behind the thighs' front; the thighs = two round parts at the sides
-    { id: 'body', ax: 'y', S: [[[-5, 72], [218, 72], [222, 100], [220, 127], [210, 140], [207, 160], [214, 175], [226, 193], [231, 200], [228, 222], [210, 232], [-5, 232]]],   // (12-03) the neck whole to the throat: stopped at x 204 above y 210 it was a thin plate behind the head = square shoulders
+    { id: 'body', ax: 'y', S: [[[-5, 72], [218, 72], [222, 100], [221, 127], [222, 140], [226, 152], [228.5, 163], [229, 178], [230.5, 190], [231, 200], [228, 222], [210, 232], [-5, 232]]],   // (12-03) the neck whole to the throat: stopped at x 204 above y 210 it was a thin plate behind the head = square shoulders
       F: [[[-26, 66], [26, 66], [28, 100], [26, 130], [21, 150], [23, 175], [25, 195], [14, 215], [12.5, 252], [-12.5, 252], [-14, 215], [-25, 195], [-23, 175], [-21, 150], [-26, 130], [-28, 100]]], ownF: true, taper: [96, 70] },
     // the thighs: eggs tilted from the hip (back, up) to the knee (front, down), centred INSIDE the body (z 11, 37 deep):
     // their rim then meets the flank at a shallow angle (a muscle bulge; centred on the flank, 22 deep, each read as a ball)
     // (the two eggs joined SMOOTHLY: one egg on |z| left a groove down the rump where they meet at z 0)
-    { id: 'thighs', fn: (x, y, z) => { const dx = x - 168, dy = y - 106, a = dx * 0.496 - dy * 0.868, b = dx * 0.868 + dy * 0.496; return sdMin(sdEllF(a, b, z, 0, 0, 11, 46, 36, 37), sdEllF(a, b, z, 0, 0, -11, 46, 36, 37), 10); }, k: 12, box: [118, 218, 52, 160, 60] },
+    { id: 'thighs', fn: (x, y, z) => { const dx = x - 174, dy = y - 106, a = dx * 0.496 - dy * 0.868, b = dx * 0.868 + dy * 0.496; return sdMin(sdEllF(a, b, z, 0, 0, 11, 46, 36, 37), sdEllF(a, b, z, 0, 0, -11, 46, 36, 37), 10); }, k: 7, box: [118, 218, 52, 160, 60] },
     // the head along its length (the muzzle is level: lofted by rows it came out in flat layers)
-    { id: 'head', ax: 'x', S: [[[194, 198], [270, 198], [270, 250], [194, 250]]], noF: true, k: 4,   // its own width from above (the top view there is the EARS)
+    { id: 'head', ax: 'x', S: [[[194, 198], [270, 198], [270, 250], [194, 250]]], noF: true, k: 4, n: 2.5,   // its own width from above (the top view there is the EARS)
       T: [[[192, -13], [214, -13.5], [238, -10.5], [255, -6.5], [262, -2.5], [262, 2.5], [255, 6.5], [238, 10.5], [214, 13.5], [192, 13]]], ownT: true },
     { id: 'tail', ax: 'x', S: [[[-5, -5], [160, -5], [172, 72], [150, 112], [-5, 112]]], noF: true, k: 5 },
-    { id: 'legs', ax: 'y', S: [[[158, -5], [262, -5], [262, 84], [158, 84]]], F: [R(15, -5, 60, 95), R(-60, -5, -15, 95)], k: 6, taper: [64, 84] },
+    { id: 'legs', ax: 'y', S: [[[158, -5], [262, -5], [262, 84], [158, 84]]], F: [R(15, -5, 60, 95), R(-60, -5, -15, 95)], noT: true, k: 6, taper: [64, 84] },   // (12-04) not cut by the top view: the sheet's top view ends the feet at 232 mm, its side view at 255 (refmatch: toes 12 mm short)
     // the ears: thin cupped leaves, the hollow facing forward and out (lofted from the outlines they were blocks: a leaf
     // turned 45 degrees is as wide in the side view as in the front one)
     { id: 'ears', fn: ear, k: 2.5, box: [192, 232, 238, 292, 36] },
-    { id: 'arms', fn: arm, k: 6, box: [185, 245, 115, 205, 45] }];   // the shoulder starts INSIDE the body (a round top on the flank read as a lump)
-  if (J) parts.push({ id: 'kid', fn: kid, k: 2, box: [200, 250, 100, 150, 25] });
+    { id: 'arms', fn: arm, k: 6, box: [190, 245, 120, 210, 45] }];   // the shoulder starts INSIDE the body (a round top on the flank read as a lump)
+  if (J) parts.push({ id: 'kid', fn: kid, k: 2, box: [200, 250, 88, 140, 25] });
   const LF = lfFigure(KANGAROO_VIEWS, parts, { h: 1.7, blur: 2 }), body = LF.geo, p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const X = p.getX(i) * 1000, Y = p.getY(i) * 1000, Z = p.getZ(i) * 1000, who = LF.part(X, Y, Z);
     let k = COL.glass;
@@ -30871,7 +30885,7 @@ function kangarooGeo(joey) {
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const SC = 0.6; body.scale(SC, SC, SC);   // traced at 260 mm long (282 tall); the figurine stays ~170 mm tall, as before
   const eye = (c, d, r) => [-1, 1].map(s => { const l = Math.hypot(d[0], d[1], 1), q = lfOnSkin(LF.f, c, [d[0] / l, d[1] / l, s / l], r * 0.4); return new THREE.SphereGeometry(r * SC / 1000, 12, 9).translate(q[0] * SC / 1000, q[1] * SC / 1000, q[2] * SC / 1000); });
-  const eyes = eye([230, 242, 0], [0.35, 0.2], 3.4); if (J) eyes.push(...eye([229, 125, 0], [0.4, 0.3], 2.2));
+  const eyes = eye([230, 242, 0], [0.35, 0.2], 3.4); if (J) eyes.push(...eye([230, 113, 0], [0.4, 0.3], 2.2));
   return (KANGAROO_GEO[key] = { body, eyes: tcMerge(eyes) });
 }
 function kangarooMesh(P) {
