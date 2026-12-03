@@ -27701,52 +27701,73 @@ function acornMesh(P) {
   else { const a = acornOne(); a.rotation.y = -1.2; g.add(a); }   // turned side-on to the card view (it pointed at the camera)
   return centreGroup(new THREE.Group().add(g));
 }
-// PINE CONE (an open pine cone: 7 cm long, 6 cm across at the middle), the axis along +y: 90 woody scales on the
-// golden-angle spiral (137.5 deg) up a core; each a fan-shaped plate from the core with a thick rhombic end (its
-// boss), longest and most open in the middle, pointing down-out at the base and closing up toward the tip; a short
-// stalk. Lying on its side at its steady tilt (sklSettle), or standing on its base; one or three.
-const PINE_ZONES = 'Zones colours: blue = the scales, red = the thick scale ends, yellow = the core and the stalk.';
+// PINE CONE (12-03, the user on sheet 3: 'the pine cone doesn't look good, use a reference'; rebuilt from a model sheet,
+// output\claude_output\props_node_2026_11\animal_refs_1203\pinecone_views.png): a CLOSED cone 8 cm long, 4 cm across
+// at a third of its length, an egg blunt at both ends, covered in puffy diamond scales on the two spiral families of a
+// real cone (5 one way, 8 the other: Fibonacci numbers, so the rows close round it); a short stalk. The scales live in
+// the surface's CONFORMAL coordinates (angle, integral of arc length / radius): a square there is a square on the skin
+// at every radius, so the diamonds keep their shape and shrink toward both ends as on a real cone. Lying on its side at
+// its steady tilt (sklSettle), or standing on its base; one or three.
+// (The open cone before it, 120 woody plates on a core, read as a heap of chips / buttons on every pass.)
+const PINE_ZONES = 'Zones colours: blue = the scales, red = the gaps between them, yellow = the stalk.';
 const PINE_DEF = { count: 'one', pose: 'lying' };
 const PINE_PRESETS = [['Pine cone', {}], ['Pine cone standing', { pose: 'standing' }], ['Three pine cones', { count: 'three' }]];
 const PINE_TABS = [{ id: 'shape', name: 'Pine cone', rows: [{ k: 'count', l: 'Cones', type: 'choice', opts: [['one', 'One'], ['three', 'Three']] },
   { k: 'pose', l: 'Pose', type: 'choice', opts: [['lying', 'Lying on its side'], ['standing', 'Standing up']] }] }];
-const pineWords = P => `${P.count === 'three' ? 'Three open pine cones' : 'An open pine cone'}: woody scales in spirals, opened out from the core, each with a thick diamond-shaped end${P.pose === 'standing' ? ', standing up on its base' : ', lying on its side'}.`;
+const pineWords = P => { const n3 = P.count === 'three';
+  return `${n3 ? 'Three closed pine cones: egg-shaped cones' : 'A closed pine cone: an egg-shaped cone'} covered in puffy diamond-shaped scales in crossing spiral rows, ${n3 ? 'each with' : 'with'} a short stalk, ${P.pose === 'standing' ? (n3 ? 'standing up on their bases' : 'standing up on its base') : (n3 ? 'lying on their sides' : 'lying on its side')}.`; };
 const PINE_GEO = {};
-function pineGeos() {   // [scales, ends, core + stalk] geometries, axis along +y, base at y 0 (made once)
+function pineGeos() {   // [body (vertex colours), stalk] geometries, axis along +y, the base pole at y 0 (made once)
   if (PINE_GEO.g) return PINE_GEO.g;
-  // (11-29 look pass: lying, the 90 thin plates read as a heap of chips) 120 scales, 2.2 mm thick and a little wider so
-  // they overlap like woody scales, the base ones less splayed, a bigger shield on each tip
-  const N = 120, rnd = rng(31), pl = [], ends = [], V = (x, y, z) => new THREE.Vector3(x, y, z);
-  for (let i = 0; i < N; i++) {
-    const t = (i + 0.5) / N, ph = i * 2.39996 + (rnd() - 0.5) * 0.08, y = 0.007 + 0.068 * t, L = (0.007 + 0.019 * Math.sin(Math.PI * Math.pow(t, 0.9))) * (0.92 + 0.16 * rnd());
-    // the scales open UP toward the tip, about 32 deg in the middle (5 deg made a spiky ball, sheet new_pine_v1); the
-    // base scales droop (-20 deg) so a standing cone rests on them, not on its stalk; the tip's close up to 80 deg
-    // round the core's point (at 65 deg they left an open crater on top, sheet new_pine_v2)
-    const al = deg(18 + 62 * Math.pow(t, 1.6) - 30 * Math.pow(1 - t, 4)), d = V(Math.cos(al) * Math.cos(ph), Math.sin(al), Math.cos(al) * Math.sin(ph)), tg = V(-Math.sin(ph), 0, Math.cos(ph)), nY = tg.clone().cross(d);
-    // the outline rounds off over its last 35 % (square-ended plates read as planks)
-    // (12-03, both reviewers: 'thick faceted discs on pegs, like buttons') a woody WEDGE: widening steadily to its broad
-    // rhombic tip at 80 % (a narrow stem under a round end read as a button), thicker toward the tip, a finer outline
-    const w = x => x <= 0.8 * L ? 0.0024 + 0.0064 * x / (0.8 * L) : 0.0088 * (1 - 0.62 * Math.pow((x - 0.8 * L) / (0.2 * L), 1.3)), s = new THREE.Shape(), M = 18;
-    s.moveTo(0, -0.0024); s.lineTo(0.86 * L, -0.0094); s.quadraticCurveTo(L, -0.0096, L, -0.0035); s.lineTo(L, 0.0035); s.quadraticCurveTo(L, 0.0096, 0.86 * L, 0.0094); s.lineTo(0, 0.0024); s.closePath();   // (12-03 2nd pass: an oval outline read as a COIN) a wedge: straight sides fanning out to a nearly straight cut end, rounded corners
-    const plate = new THREE.ExtrudeGeometry(s, { depth: 0.0016, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0008, bevelSegments: 2, curveSegments: 6 });   // a ROUNDED edge (1 bevel step = 45 degree chamfer bands the crease pass kept: coins)
-    plate.rotateX(Math.PI / 2);   // shape (x, y) -> (x, z): the width runs across; the depth (thickness) runs along -y
-    { const pp = plate.attributes.position; for (let k = 0; k < pp.count; k++) pp.setY(k, pp.getY(k) * (0.5 + 0.65 * Math.max(0, pp.getX(k)) / L)); }   // thin at the base, thick at the tip
-    const m = new THREE.Matrix4().makeBasis(d, nY, tg).setPosition(0.005 * Math.cos(ph), y, 0.005 * Math.sin(ph));
-    pl.push(plate.applyMatrix4(m));
-    ends.push(new THREE.SphereGeometry(1, 16, 10).scale(0.0034, 0.0036, 0.0092).translate(L * 0.9, 0.0012, 0).applyMatrix4(m));   // (2nd pass) the thick woody LIP across the cut end, on its outer side (centred in the plate it showed as a ring mid-face = a coin)   // the shield = a thick woody ridge ACROSS the tip end (a boss mid-face read as a coin)   // the shield (apophysis) across the broad tip
-  }
-  // the stalk's end at y 0.004, above the lowest scales (2 mm): from y 0.001 the standing cone rested on it (review r32)
-  const core = lbRev([[0.0002, 0.004], [0.0025, 0.004], [0.0025, 0.0055], [0.006, 0.0075], [0.0072, 0.022], [0.0068, 0.048], [0.0045, 0.072], [0.0025, 0.08], [0.0002, 0.084]], COL.label, null, 20);
-  // the merged plates are a plain geometry, so the crease pass would not force them like an ExtrudeGeometry (its flat
-  // per-triangle normals read as stepped bands): smooth them here, splitting only real edges (31 deg, as for extrudes)
-  const plm = tcMerge(pl);
-  return (PINE_GEO.g = [creaseGeo(plm, true, CR_EXT) || plm, tcMerge(ends), core.geometry]);
+  const LEN = 0.08, R = 0.0178, M = 4000;   // R: with the scales on, 4 cm across
+  // the egg's radius along its length (t 0 base .. 1 tip): widest at a third (t^0.627 = 0.5), round blunt ends; traced
+  // proportions of the sheet: 0.5 wide for its length, 0.46 of the widest just before the tip, 0.45 just above the base
+  const rad = t => R * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(Math.min(1, Math.max(0, t)), 0.627))), 0.45);
+  // a table along the meridian: the conformal coordinate G (integral of arc length / r) at t = i / M
+  const G = new Float64Array(M + 1);
+  for (let i = 1; i <= M; i++) { const ds = Math.hypot(LEN / M, rad(i / M) - rad((i - 1) / M)); G[i] = G[i - 1] + ds / Math.max(1e-4, (rad(i / M) + rad((i - 1) / M)) / 2); }
+  const tOf = g => { let lo = 0, hi = M; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (G[m] < g) lo = m; else hi = m; } return (lo + (g - G[lo]) / ((G[hi] - G[lo]) || 1)) / M; };
+  // THE LATTICE: 8 rows of diamonds each way, a little wider than tall, the long diagonal around the cone; the scale
+  // edges are the lines A = whole and B = whole, A = (8 th + 11.6 sg) / 2pi, B = (8 th - 9.2 sg) / 2pi (11.6 / 9.2: the
+  // rows wind slowly round, as on the sheet). (Look 1: the 5 / 8 spirals at right angles read as a quilted grid.)
+  // The MESH follows the lattice (look 2: a mesh in angle x length cut every diagonal groove into saw-teeth): ring d at
+  // sg = d dS, vertex i at A = i / K, B = (i - d) / K, so the grooves run exactly along mesh edges (A fixed = along d,
+  // B fixed = the diagonal i, d -> i + 1, d + 1, which is the diagonal every quad is split on).
+  const K = 16, NA = 8 * K, P2 = Math.PI * 2, dS = P2 / (20.8 * K), gMid = G[M >> 1];
+  let m0 = 0; while (rad(m0 / M) < 0.1 * R) m0++; let m1 = M; while (rad(m1 / M) < 0.1 * R) m1--;   // the rings stop at 1.8 mm radius; a pole closes each end
+  const d0 = Math.ceil((G[m0] - gMid) / dS), d1 = Math.floor((G[m1] - gMid) / dS), NR = d1 - d0 + 1;
+  const pos = [], col = [], idx = [];
+  pos.push(0, 0, 0); col.push(COL.glass.r, COL.glass.g, COL.glass.b);
+  for (let d = d0; d <= d1; d++) {
+    const sg = d * dS, t = tOf(sg + gMid), r = rad(t), y = t * LEN;
+    const e = 1e-4, dr = (rad(t + e) - rad(t - e)) / (2 * e * LEN), nl = Math.hypot(1, dr), nr = 1 / nl, ny = -dr / nl;   // the meridian's outward normal
+    // the scales fade out where they get small (round knobs at both ends, as on the sheet's tip)
+    const fade = Math.min(1, Math.max(0, (r / R - 0.16) / 0.3)), H = 0.17 * r * fade * fade * (3 - 2 * fade);
+    for (let i = 0; i < NA; i++) {
+      const th = P2 * (20.8 * i - 11.6 * d) / (166.4 * K), a = (((i % K) + K) % K) / K, b = ((((i - d) % K) + K) % K) / K;
+      // a puffy pillow (the product of two parabolas: round corners, no ridges), its edge rising LINEARLY from the groove
+      // (a plateau read as flat tiles); the lower lip (toward the stalk) a little thicker, the upper part tucked under
+      // the scale above
+      const p = 16 * a * (1 - a) * b * (1 - b), q = 1 - Math.min(1, p / 0.85), tl = a - b, h = H * (1 - q * q) * (0.9 - 0.2 * tl);
+      const rr = r + h * nr, yy = y + h * ny;
+      pos.push(rr * Math.cos(th), yy, rr * Math.sin(th));
+      const k = fade > 0.5 && p < 0.07 ? COL.cap : COL.glass;   // the gaps between the scales
+      col.push(k.r, k.g, k.b); } }
+  pos.push(0, LEN, 0); col.push(COL.glass.r, COL.glass.g, COL.glass.b);
+  const v = (i, d) => 1 + (d - d0) * NA + (((i % NA) + NA) % NA), last = 1 + NR * NA;
+  for (let i = 0; i < NA; i++) { idx.push(0, v(i, d0), v(i + 1, d0)); idx.push(last, v(i + 1, d1), v(i, d1)); }
+  for (let d = d0; d < d1; d++) for (let i = 0; i < NA; i++) idx.push(v(i, d), v(i, d + 1), v(i + 1, d + 1), v(i, d), v(i + 1, d + 1), v(i + 1, d));
+  const body = new THREE.BufferGeometry(); body.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); body.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); body.setIndex(idx); body.computeVertexNormals();
+  // the stalk: 7 mm thick, flaring into the base
+  // (lying, a stalk 7 mm long, as on the sheet; standing, cut 2 mm short so the cone does not stand on a peg)
+  const stalk = d => lbRev([[0.0002, -d], [0.0031, -d], [0.0034, 0.0008 - d], [0.0033, -0.001], [0.0036, 0.0012], [0.0045, 0.0045], [0.0002, 0.0045]], COL.label, null, 24).geometry;
+  return (PINE_GEO.g = [body, stalk(0.007), stalk(0.002)]);
 }
 function pineOne(lying) {   // one cone; lying = its axis along +z, tipped to the steady tilt; lowest point on y 0
-  const gs = pineGeos().map(g => g.clone()), g = new THREE.Group();
+  const G = pineGeos(), gs = [G[0].clone(), G[lying ? 1 : 2].clone()], g = new THREE.Group();
   if (lying) gs.forEach(x => x.rotateX(Math.PI / 2));
-  const sc = tagMesh(gs[0], 'glass'); sc.userData.noSoft = true;   // creased once in pineGeos (the pass ran again on every clone: +70 ms)
-  g.add(sc, tagMesh(gs[1], 'cap'), tagMesh(gs[2], 'label'));
+  const bd = tagMesh(gs[0], 'body'); bd.userData.noSoft = true;
+  g.add(bd, tagMesh(gs[1], 'label'));
   if (lying) { if (PINE_GEO.tilt === undefined) PINE_GEO.tilt = sklSettle(gs); g.rotation.x = PINE_GEO.tilt; }
   const w = new THREE.Group().add(g); g.position.y = -new THREE.Box3().setFromObject(w, true).min.y; return w;
 }
@@ -29109,38 +29130,31 @@ const SWAN_TABS = [{ id: 'shape', name: 'Swan', rows: [{ k: 'count', l: 'Swans',
 const swanWords = P => P.count === 'two' ? 'Two swan figurines facing each other, their curved necks and heads making a heart shape between them: white bodies with folded wings, orange beaks.'
   : 'A swan figurine sitting as if on water: a long graceful S-curved neck, folded wings arched on its back, a pointed tail and an orange beak with a black knob.';
 const SWAN_GEO = {};
+// (12-03, the user on sheet 3: 'the animals don't look good, use a reference') TRACED (swan_views.png in
+// output\claude_output\props_node_2026_11\animal_refs_1203, views_trace.py --len 200 --thr 16; built 0.75 x): the body
+// + tail lofted along x, the S neck along y, the head + beak along x; the beak and the black knob painted per vertex
+const SWAN_VIEWS = { side: [[[189.9,130.8],[187.0,133.5],[185.0,136.4],[182.1,139.5],[177.4,143.1],[174.1,144.7],[170.7,145.4],[168.5,145.5],[164.9,145.0],[162.1,144.1],[158.2,141.8],[154.5,139.0],[150.8,135.3],[147.8,131.4],[145.3,127.5],[143.1,123.0],[141.5,118.8],[140.1,113.2],[139.2,106.3],[139.2,100.4],[140.7,89.0],[143.3,81.2],[146.7,72.5],[150.6,64.2],[158.3,50.5],[160.4,45.7],[161.5,42.1],[161.4,41.4],[160.8,40.7],[159.8,40.5],[158.8,41.0],[152.0,46.9],[143.7,52.4],[137.2,55.9],[126.4,60.4],[116.9,63.0],[110.2,64.3],[100.4,65.3],[89.0,65.6],[83.4,65.1],[74.8,63.6],[66.1,61.3],[56.1,57.5],[43.8,51.7],[38.8,48.7],[35.1,45.7],[29.8,40.1],[27.7,38.2],[26.2,37.5],[22.9,37.6],[13.1,39.6],[2.5,42.7],[0.9,42.8],[0.3,42.2],[0.2,41.3],[1.5,37.4],[2.2,33.1],[4.8,29.3],[12.5,21.1],[13.8,19.1],[18.3,10.2],[20.0,7.4],[21.7,5.5],[23.6,3.8],[26.7,1.9],[28.6,1.2],[33.2,0.3],[53.8,0.3],[61.4,0.6],[67.2,0.3],[74.8,0.6],[81.5,0.3],[84.5,0.6],[96.2,0.6],[99.3,0.3],[111.6,0.3],[121.1,0.6],[124.1,0.3],[170.4,0.3],[174.5,1.0],[177.6,2.2],[180.8,4.7],[183.2,7.4],[185.9,11.7],[187.9,16.5],[189.3,22.3],[189.7,26.2],[189.7,29.3],[188.8,36.3],[186.6,43.5],[182.8,51.6],[167.4,77.0],[161.8,87.6],[159.4,93.7],[157.7,100.1],[157.0,104.3],[157.2,111.6],[158.1,115.4],[160.3,119.4],[162.6,121.0],[164.3,121.4],[166.8,121.5],[173.8,119.9],[181.0,117.8],[195.6,108.2],[197.5,107.3],[199.2,107.2],[199.6,108.5],[199.0,110.5],[194.1,116.6],[190.9,121.6],[190.5,123.6],[191.1,126.6],[191.1,128.0]]], front: [[[-3.3,144.9],[-5.5,143.8],[-7.1,141.7],[-9.4,135.3],[-10.0,131.7],[-9.8,128.3],[-8.4,124.7],[-8.1,123.0],[-8.3,88.7],[-8.1,84.8],[-9.5,66.1],[-10.6,65.0],[-18.4,63.1],[-22.6,61.4],[-25.4,59.9],[-30.1,56.3],[-32.5,53.8],[-35.4,49.9],[-37.4,46.0],[-41.1,36.3],[-42.3,31.5],[-43.0,25.9],[-45.0,20.9],[-45.7,15.3],[-44.4,9.8],[-42.9,5.9],[-41.0,2.8],[-39.3,1.4],[-36.2,0.3],[37.0,0.5],[40.1,1.9],[42.1,4.5],[44.3,9.2],[45.7,15.1],[45.0,20.9],[43.0,25.9],[42.3,31.5],[41.4,35.4],[36.4,48.3],[33.4,52.7],[30.1,56.3],[26.5,59.2],[22.6,61.4],[16.7,63.7],[10.6,65.0],[9.5,66.1],[8.1,84.8],[8.3,87.9],[8.1,123.0],[8.4,124.7],[9.8,128.3],[9.9,132.8],[7.4,141.1],[5.8,143.5],[3.6,144.8],[1.1,145.4],[-1.1,145.4]]], top: [[[0.3,0.0],[2.2,5.9],[3.3,7.4],[6.4,9.7],[11.2,12.2],[18.7,14.7],[31.7,19.7],[37.9,25.3],[44.0,29.1],[51.5,32.1],[58.4,34.2],[66.7,37.6],[73.1,39.8],[81.1,42.0],[90.1,42.9],[98.4,42.8],[106.7,41.6],[112.8,40.0],[119.5,37.6],[125.9,34.5],[130.4,32.8],[137.1,29.7],[143.7,25.9],[148.3,22.6],[151.8,19.5],[155.3,15.4],[157.5,12.1],[158.9,9.1],[160.0,8.1],[162.9,8.2],[167.2,9.6],[169.3,9.9],[172.5,9.7],[182.7,7.6],[188.8,5.1],[196.3,4.1],[198.5,2.4],[199.3,1.1],[199.6,0.0],[199.3,-1.1],[198.5,-2.4],[196.3,-4.1],[188.8,-5.1],[182.7,-7.6],[172.5,-9.7],[169.3,-9.9],[167.2,-9.6],[162.9,-8.2],[160.0,-8.1],[158.9,-9.1],[157.5,-12.1],[155.3,-15.4],[151.8,-19.5],[146.8,-23.7],[139.2,-28.5],[130.4,-32.8],[124.5,-35.1],[119.5,-37.6],[114.1,-39.6],[106.7,-41.6],[97.3,-42.9],[90.1,-42.9],[80.0,-41.8],[71.2,-39.2],[58.4,-34.2],[51.5,-32.1],[46.1,-30.1],[42.4,-28.3],[38.4,-25.7],[31.7,-19.7],[18.4,-14.6],[11.2,-12.2],[6.4,-9.7],[3.3,-7.4],[2.2,-5.9]]] };
 function swanGeo() {
   if (SWAN_GEO.body) return SWAN_GEO;
-  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), dy = -0.008;
-  const neck = [[0.03, 0.03, 0, 0.011], [0.046, 0.052, 0, 0.0082], [0.044, 0.074, 0, 0.0066], [0.036, 0.092, 0, 0.006], [0.042, 0.106, 0, 0.0062], [0.054, 0.108, 0, 0.0072]];
-  // the neck: 36 short segments (18 left a crease ring at every joint of the S), skipped from 15 mm outside its box
-  const cv = new THREE.CatmullRomCurve3(neck.map(p => V3(p[0], p[1] + dy, p[2]))), NK = [], nlo = [Infinity, Infinity, Infinity], nhi = [-Infinity, -Infinity, -Infinity];
-  for (let i = 0; i <= 36; i++) { const s = i / 36 * (neck.length - 1), i0 = Math.min(neck.length - 2, Math.floor(s)), p = cv.getPoint(i / 36), r = neck[i0][3] + (neck[i0 + 1][3] - neck[i0][3]) * sstep(0, 1, s - i0);   // smoothstep: a linear radius left a ring at each point
-    NK.push([p.x, p.y, p.z, r]); [p.x, p.y, p.z].forEach((v, a) => { nlo[a] = Math.min(nlo[a], v - r); nhi[a] = Math.max(nhi[a], v + r); }); }
-  const wca = Math.cos(0.25), wsa = Math.sin(0.25), wcb = Math.cos(-0.45), wsb = Math.sin(-0.45);
-  const f = (x, y0, z0) => { const z = Math.abs(z0), y = y0 - dy;
-    let d = sdMin(sdEllF(x, y, z, 0, 0.026, 0, 0.052, 0.026, 0.03), sdEllF(x, y, z, 0.03, 0.028, 0, 0.02, 0.022, 0.022), 0.015);   // body + chest
-    d = sdMin(d, sdEllF(x, y, z, -0.035, 0.034, 0, 0.02, 0.018, 0.022), 0.012);   // the raised rump
-    d = sdMin(d, sdConeF(x, y, z, [-0.05, 0.03, 0], [-0.066, 0.042, 0], 0.01, 0.003), 0.008);   // the tail
-    // a wing: tilted back-up (about z) and out (about x), arched on the back
-    const wx = x + 0.008, wy = y - 0.044, wz = z - 0.017, x1 = wx * wca + wy * wsa, y1 = -wx * wsa + wy * wca, y2 = y1 * wcb - wz * wsb, z2 = y1 * wsb + wz * wcb;
-    d = sdMin(d, sdEllF(x1, y2, z2, 0, 0, 0, 0.041, 0.012, 0.0075), 0.006);
-    const q0 = Math.max(nlo[0] - x, 0, x - nhi[0]), q1 = Math.max(nlo[1] - y0, 0, y0 - nhi[1]), q2 = Math.max(nlo[2] - z, 0, z - nhi[2]), out = Math.sqrt(q0 * q0 + q1 * q1 + q2 * q2);
-    let nk = out; if (out <= 0.015) { nk = Infinity; for (let i = 1; i < NK.length; i++) nk = Math.min(nk, sdConeF(x, y0, z, NK[i - 1], NK[i], NK[i - 1][3], NK[i][3])); }
-    d = sdMin(d, nk, 0.008); d = sdMin(d, sdEllF(x, y, z, 0.062, 0.103, 0, 0.011, 0.0072, 0.0068), 0.004);   // the head
-    return sdMax(d, -y0, 0.002); };
-  const body = sdNets(f, [-0.078, -0.004, -0.05], [0.082, 0.112, 0.05], 0.0016);
-  // a short BLUNT beak (a long sharp cone read as a stork's)
-  const bd = V3(1, -0.45, 0).normalize(), bb = V3(0.069, 0.1 + dy, 0), beak = lbAlong(new THREE.LatheGeometry([[0.0002, -0.002], [0.0047, -0.001], [0.0045, 0.004], [0.004, 0.01], [0.0036, 0.0145], [0.003, 0.0172], [0.0018, 0.0186], [0.0002, 0.019]].map(([r, y]) => new THREE.Vector2(r, y)), 28).scale(0.72, 1, 1.45), bb, bd);   // (12-03, ChatGPT: 'a narrow circular cone') a BROAD flat bill: 13 mm wide, 6.5 mm tall at the base, a blunt rounded tip
-  const knob = new THREE.SphereGeometry(0.0028, 12, 9).translate(0.0705, 0.1045 + dy, 0), hc = V3(0.062, 0.103 + dy, 0);
-  const eyes = [-1, 1].map(s => { const e = V3(0.35, 0.3, 0.89 * s).normalize(); let a = 0, b = 0.03;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
-    const c = hc.clone().addScaledVector(e, a - 0.0008); return new THREE.SphereGeometry(0.0018, 10, 8).translate(c.x, c.y, c.z); });
-  return Object.assign(SWAN_GEO, { body, beak, dots: tcMerge([knob, ...eyes]) });
+  const parts = [
+    { id: 'body', ax: 'x', S: [[[-5, -5], [205, -5], [205, 66], [150, 60], [138, 62], [130, 72], [-5, 72]]] },   // (up the breast: cut at 40 mm it left a seam)
+    { id: 'neck', ax: 'y', S: [[[128, 44], [205, 44], [205, 98], [158, 98], [158, 150], [128, 150]]], k: 6, taper: [62, 44],   // (its bottom a dome inside the breast: a flat lid at 30 mm drew a line round the breast)
+      F: [[[-24, 25], [24, 25], [17, 48], [10, 64], [7.5, 82], [7, 100], [8.5, 152], [-8.5, 152], [-7, 100], [-7.5, 82], [-10, 64], [-17, 48]]], ownF: true },
+    { id: 'head', ax: 'x', S: [[[158, 98], [205, 98], [205, 150], [158, 150]]], k: 3 }];
+  const LF = lfFigure(SWAN_VIEWS, parts, { h: 1.4, blur: 2 }), body = LF.geo, p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const X = p.getX(i) * 1000, Y = p.getY(i) * 1000, Z = p.getZ(i) * 1000;
+    const k = X > 176 && X < 185 && Y > 117 && Y < 131 && Math.abs(Z) < 9 ? COL.cap : X > 182 && Y > 100 ? COL.label : COL.glass;   // the black knob at the beak's base, the orange beak
+    col.set([k.r, k.g, k.b], i * 3); }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  // built 0.75 x (150 mm long, as before), the beak tip at x 0.084 (two swans' tips 4 mm apart in the heart)
+  const SC = 0.75, DX = 0.084 - 0.2 * SC, put = g => g.scale(SC, SC, SC).translate(DX, 0, 0);
+  put(body);
+  const eyes = [-1, 1].map(s => { const c = lfOnSkin(LF.f, [174, 132, 0], [0.2 / 1.03, 0.15 / 1.03, s / 1.03], 0.5); return put(new THREE.SphereGeometry(2.2, 10, 8).translate(c[0], c[1], c[2]).scale(0.001, 0.001, 0.001)); });
+  return Object.assign(SWAN_GEO, { body, dots: tcMerge(eyes) });
 }
 function swanMesh(P) {
-  const G = swanGeo(), out = new THREE.Group(), one = () => { const g = new THREE.Group(), b = tagMesh(G.body.clone(), 'glass'); b.userData.noSoft = true;
-    g.add(b, tagMesh(G.beak.clone(), 'label'), tagMesh(G.dots.clone(), 'cap')); return g; };
+  const G = swanGeo(), out = new THREE.Group(), one = () => { const g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+    g.add(b, tagMesh(G.dots.clone(), 'cap')); return g; };
   // two: the second turned round, the beak tips 4 mm apart in the middle (the necks then draw a heart from the side)
   if (P.count === 'two') { const a = one(), b = one(); a.position.x = -0.086; b.rotation.y = Math.PI; b.position.x = 0.086; out.add(a, b); out.rotation.y = -0.2; }
   else { out.add(one()); out.rotation.y = -0.6; }
@@ -29625,6 +29639,101 @@ function dogMesh(P) {
   g.rotation.y = -0.55; if (puppy) g.scale.setScalar(0.72);
   return centreGroup(new THREE.Group().add(g));
 }
+/* ======================= LOFT FIGURES (12-03): organic figures traced from a reference model sheet ======================= */
+// The user (12-03, sheet 3): "pine cone and animals don't look good, redo them, use a reference". A figure here is built
+// from its THREE orthographic outlines traced off a model sheet made for it (D:\Claude Tests\_props_node\views_trace.py:
+// side x-y, front z-y, top x-z, polygons in MM, front + top symmetric) and a list of PARTS. A part is a LOFT: along x
+// (each column: every y-run of its side outline x every z-run of its top outline = an ELLIPSE across: round sections for
+// a body, a neck, a head, a tail lying down) or along y (each row: every x-run of the side x every z-run of the front =
+// an ellipse in plan: legs, ears, an upright body). A part's outline in a view = the view's outline cut by the part's
+// CLIP polygon (or the clip alone, `own`, where the view does not show the part: a tail hidden in the front view); the
+// part is cut by the exact 2D distance of each outline (smooth max), parts join by smooth min, the grid is blurred a
+// little (a section jumps where a row's runs split, legs from the belly) and meshed by sdNets (mm, then x 0.001).
+// Why parts: three outlines alone cannot tell which leg is which (a tail seen between the front legs = a fifth leg).
+// EXACT 2D work on the traced polygons (a raster snapped every run end to the grid: the sections jumped column to column,
+// stripes all over the body): the signed distance to a polygon set (even-odd inside), and the crossings of a line
+function lfPolySd(polys, x, y) {
+  let d = Infinity, ins = false;
+  for (const P of polys) for (let a = 0, b = P.length - 1; a < P.length; b = a++) { const A = P[a], B = P[b], ex = B[0] - A[0], ey = B[1] - A[1], wx = x - A[0], wy = y - A[1];
+    const t = Math.max(0, Math.min(1, (wx * ex + wy * ey) / (ex * ex + ey * ey || 1e-12))), dx = wx - ex * t, dy = wy - ey * t; d = Math.min(d, dx * dx + dy * dy);
+    if ((A[1] > y) !== (B[1] > y) && x < A[0] + (y - A[1]) / ey * ex) ins = !ins; }
+  return ins ? -Math.sqrt(d) : Math.sqrt(d);
+}
+// the runs of a polygon set along the line coordinate[fix] = c: [[a, b], ...] in the other coordinate, sorted
+function lfRuns(polys, fix, c) {
+  const o = 1 - fix, xs = [];
+  for (const P of polys) for (let a = 0, b = P.length - 1; a < P.length; b = a++) { const A = P[a], B = P[b]; if ((A[fix] > c) !== (B[fix] > c)) xs.push(A[o] + (c - A[fix]) / (B[fix] - A[fix]) * (B[o] - A[o])); }
+  xs.sort((p, q) => p - q); const R = []; for (let t = 0; t + 1 < xs.length; t += 2) R.push([xs[t], xs[t + 1]]); return R;
+}
+const lfAnd = (A, B) => { const R = []; for (const a of A) for (const b of B) { const lo = Math.max(a[0], b[0]), hi = Math.min(a[1], b[1]); if (hi > lo) R.push([lo, hi]); } return R; };
+// V = { side, front, top } polygons (mm); parts = [{ ax: 'x' | 'y', S, F, T: clip polygons (null = the whole view),
+// ownF / ownT: the clip alone is that view's outline, noF / noT: not cut by that view, k: its join (mm), id }];
+// o = { h: grid mm, blur: passes, flat: smooth floor cut (mm) }. Returns { geo (metres), f(x, y, z) mm field,
+// part(x, y, z) the id of the nearest part at a point (mm), box }
+function lfFigure(V, parts, o = {}) {
+  const h = o.h || 1.6, T = 4 * h, pad = 3 * h;
+  let x0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = 0;
+  for (const P of V.side) for (const [x, y] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  for (const P of V.front) for (const [z] of P) z1 = Math.max(z1, Math.abs(z));
+  for (const P of V.top) for (const [, z] of P) z1 = Math.max(z1, Math.abs(z));
+  x0 -= pad; const y0 = -pad, nx = Math.ceil((x1 + pad - x0) / h) + 1, ny = Math.ceil((y1 + pad - y0) / h) + 1, K = Math.ceil((z1 + pad) / h), nz = 2 * K + 1, zA = -K * h;
+  // a part's 2D distance in a view = max(the view's, its clip's) (the clip alone when `own`), on the grid's nodes
+  const cache = new Map(), viewSd = (polys, ua, va, nu, nv) => { if (cache.has(polys)) return cache.get(polys); const s = new Float32Array(nu * nv);
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) s[j * nu + i] = lfPolySd(polys, ua + i * h, va + j * h); cache.set(polys, s); return s; };   // once a view
+  const grid2 = (polys, clip, own, ua, va, nu, nv) => { const w = own ? null : viewSd(polys, ua, va, nu, nv); if (!clip) return w; const s = new Float32Array(nu * nv);
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const c = lfPolySd(clip, ua + i * h, va + j * h); s[j * nu + i] = own ? c : Math.max(w[j * nu + i], c); }
+    return s; };
+  const runs2 = (polys, clip, own, fix, c) => own ? lfRuns(clip, fix, c) : clip ? lfAnd(lfRuns(polys, fix, c), lfRuns(clip, fix, c)) : lfRuns(polys, fix, c);
+  const PS = parts.map(p => {
+    if (p.fn) return { p, fn: p.fn, k: p.k || 3, fb: p.box };   // box [x0, x1, y0, y1, z1] (mm): outside it the part is far   // an explicit field part (mm), for what the outlines cannot separate (arms over a chest)
+    const X = p.ax === 'x', L = [];
+    // the lines: x-loft = per column x, pairs (y run of the side x z run of the top); y-loft = per row y, pairs (x run of
+    // the side x z run of the front); run ends EXACT (crossings of the polygons with the line)
+    for (let l = 0; l < (X ? nx : ny); l++) { const c = X ? x0 + l * h : y0 + l * h, A = runs2(V.side, p.S, false, X ? 0 : 1, c), B = X ? runs2(V.top, p.T, p.ownT, 0, c) : runs2(V.front, p.F, p.ownF, 1, c), pr = [];
+      // a TAPER [from, to] along the loft axis: the sections shrink to a dome there (a leg's top inside the body: cut flat it
+      // stood out of the body's side as a ring)
+      // (one pair [from, to] or a list of them; to < from = a taper at the low end)
+      let tp = 1; for (const t of p.taper ? (Array.isArray(p.taper[0]) ? p.taper : [p.taper]) : []) tp *= Math.sqrt(Math.max(0, Math.min(1, (t[1] - c) / (t[1] - t[0]))));
+      for (const a of A) for (const b of B) if (b[1] > -T && tp > 0.05) pr.push((a[0] + a[1]) / 2, (a[1] - a[0]) / 2 * tp, (b[0] + b[1]) / 2, (b[1] - b[0]) / 2 * tp);
+      L.push(pr); }
+    const dS = grid2(V.side, p.S, false, x0, y0, nx, ny);
+    let i0 = nx, i1 = -1, j0 = ny, j1 = -1; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (dS[j * nx + i] < T) { i0 = Math.min(i0, i); i1 = Math.max(i1, i); j0 = Math.min(j0, j); j1 = Math.max(j1, j); }
+    return { p, X, L, dS, dF: p.noF ? null : grid2(V.front, p.F, p.ownF, zA, y0, nz, ny), dT: p.noT ? null : grid2(V.top, p.T, p.ownT, x0, zA, nx, nz), k: p.k || 3, n: p.n || 2, box: [i0 - 1, i1 + 1, j0 - 1, j1 + 1] }; });
+  const kk = 1.5 * h;
+  const partAt = (q, i, j, k) => { if (q.fn) { const x = x0 + i * h, y = y0 + j * h, z = zA + k * h, b = q.fb; if (b && (x < b[0] || x > b[1] || y < b[2] || y > b[3] || Math.abs(z) > b[4])) return T; return Math.max(-T, Math.min(T, q.fn(x, y, z))); }
+    if (i < q.box[0] || i > q.box[1] || j < q.box[2] || j > q.box[3]) return T;
+    const pr = q.L[q.X ? i : j], u = q.X ? y0 + j * h : x0 + i * h, v = zA + k * h, n = q.n; let e = T;
+    for (let t = 0; t < pr.length; t += 4) { const a1 = pr[t + 1], a2 = pr[t + 3], pu = Math.abs(u - pr[t]) / a1, pv = Math.abs(v - pr[t + 2]) / a2;
+      // a superellipse (n > 2 = fuller: hindquarters, a barrel), else an ellipse
+      const r = n === 2 ? Math.sqrt(pu * pu + pv * pv) : Math.pow(Math.pow(pu, n) + Math.pow(pv, n), 1 / n); e = Math.min(e, (r - 1) * Math.min(a1, a2)); }
+    let d = sdMax(e, q.dS[j * nx + i], kk); if (q.dF) d = sdMax(d, q.dF[j * nz + k], kk); if (q.dT) d = sdMax(d, q.dT[k * nx + i], kk);
+    return Math.max(-T, Math.min(T, d)); };
+  const G = new Float32Array(nx * ny * nz), id = (i, j, k) => i + nx * (j + ny * k);
+  for (let k = K; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let d = T;
+    for (const q of PS) { const v = partAt(q, i, j, k); d = d >= T ? v : v >= T ? d : sdMin(d, v, q.k); }
+    if (o.flat) d = sdMax(d, -(y0 + j * h), o.flat);
+    G[id(i, j, k)] = d; G[id(i, j, 2 * K - k)] = d; }
+  // a little blur (separable 1-2-1): sections that jump between lines, the steps of the cells
+  const tmp = new Float32Array(G.length);
+  for (let pass = 0; pass < (o.blur ?? 1); pass++) for (const [st, n] of [[1, nx], [nx, ny], [nx * ny, nz]]) {
+    for (let q = 0; q < G.length; q++) { const t = Math.floor(q / st) % n; tmp[q] = (G[t > 0 ? q - st : q] + 2 * G[q] + G[t < n - 1 ? q + st : q]) / 4; }
+    G.set(tmp); }
+  const f = (x, y, z) => { const fx = (x - x0) / h, fy = (y - y0) / h, fz = (z - zA) / h, i = Math.max(0, Math.min(nx - 2, Math.floor(fx))), j = Math.max(0, Math.min(ny - 2, Math.floor(fy))), k = Math.max(0, Math.min(nz - 2, Math.floor(fz)));
+    const a = fx - i, b = fy - j, c = fz - k; let s = 0;
+    for (let t = 0; t < 8; t++) { const w = (t & 1 ? a : 1 - a) * (t & 2 ? b : 1 - b) * (t & 4 ? c : 1 - c); if (w) s += w * G[id(i + (t & 1), j + (t >> 1 & 1), k + (t >> 2))]; }
+    return s; };
+  const geo = sdNets(f, [x0, y0, zA], [x0 + (nx - 1) * h, y0 + (ny - 1) * h, zA + (nz - 1) * h], h, false);
+  const part = (x, y, z) => { const i = Math.round((x - x0) / h), j = Math.round((y - y0) / h), k = Math.round((Math.abs(z) - zA) / h); let best = Infinity, who = null;
+    for (const q of PS) { const v = partAt(q, Math.max(0, Math.min(nx - 1, i)), Math.max(0, Math.min(ny - 1, j)), Math.max(0, Math.min(nz - 1, k))); if (v < best) { best = v; who = q.p.id; } }
+    return who; };
+  geo.scale(0.001, 0.001, 0.001);
+  return { geo, f, part };
+}
+// a point on the field's skin: from an inside point c, out along dir until the field turns positive (mm)
+function lfOnSkin(f, c, dir, back = 0.6) {
+  let a = 0, b = 60; for (let i = 0; i < 32; i++) { const m = (a + b) / 2; if (f(c[0] + dir[0] * m, c[1] + dir[1] * m, c[2] + dir[2] * m) < 0) a = m; else b = m; }
+  const t = a - back; return [c[0] + dir[0] * t, c[1] + dir[1] * t, c[2] + dir[2] * t];
+}
 // HORSE (standing, facing +x; a 21 cm figurine, a PONY or a UNICORN): one field: barrel + chest + rump, an arched
 // neck, a long head (cheek + face + muzzle), small pointed ears (flat stadium triangles), a MANE crest along the neck
 // (a stadium cross-section round a polyline in the neck's plane, hair locks = |noise| stretched down) and a hanging
@@ -29640,80 +29749,49 @@ const equineWords = P => ({ pony: 'A pony figurine standing: a small sturdy hors
   zebra: 'A zebra figurine standing: a horse-like body covered in bold stripes, a short upright mane, a dark muzzle, striped legs on hooves and a thin tail.',
   unicorn: 'A unicorn figurine standing: a horse with a long spiral horn on its forehead, a flowing mane and tail, slim legs on hooves.' }[P.kind]
   || 'A horse figurine standing: an arched neck with a mane, a long head with small pointed ears, a long hanging tail, slim legs on hooves.');
+// (12-03, the user on sheet 3: 'the animals don't look good, use a reference') TRACED: the side / front / top outlines of
+// a model sheet made for it (output\claude_output\props_node_2026_11\animal_refs_1203\horse_views.png, Codex; traced by
+// D:\Claude Tests\_props_node\views_trace.py --len 230), built by lfFigure: body + neck + head lofted along x (round
+// sections), legs / tail / ears along y. mm, x 0 at the tail end, head toward +x. The pony and the donkey are the horse
+// with shorter legs (a smooth squash under the belly), the donkey's ears stretched 2.2 x; the zebra is painted.
+const EQUINE_VIEWS = { side: [[[208.1,192.1],[206.5,192.6],[205.5,194.0],[205.1,194.1],[199.9,189.2],[198.2,188.1],[185.9,188.3],[180.1,187.5],[173.4,186.0],[164.3,182.5],[156.4,177.9],[151.8,174.5],[143.0,167.0],[131.9,156.3],[120.8,148.2],[116.6,144.7],[114.7,143.8],[110.3,142.9],[105.4,142.4],[99.2,142.7],[87.6,144.3],[65.7,149.3],[61.0,149.7],[54.9,149.3],[50.8,148.5],[44.4,146.6],[38.8,144.5],[33.3,141.8],[26.0,139.5],[20.1,136.4],[15.2,131.9],[10.8,126.1],[7.6,119.7],[4.6,111.2],[2.4,102.2],[1.1,94.0],[0.0,79.7],[0.0,60.7],[0.3,54.9],[1.4,44.4],[3.2,35.0],[5.5,28.6],[6.6,26.9],[7.9,26.1],[9.0,26.3],[10.3,27.3],[12.3,30.4],[13.7,33.3],[16.4,41.2],[19.1,51.6],[19.7,52.3],[20.4,52.5],[21.1,52.3],[21.7,51.6],[22.2,37.7],[21.4,28.0],[20.3,22.2],[20.1,19.0],[20.7,17.0],[23.7,14.4],[25.1,12.3],[25.4,10.2],[24.1,5.8],[24.6,3.8],[25.8,1.9],[27.4,1.0],[31.5,0.6],[42.0,0.6],[44.0,0.8],[44.9,1.6],[44.9,2.6],[41.0,10.2],[37.4,14.0],[35.5,18.1],[33.9,28.3],[34.1,35.9],[34.8,41.4],[36.0,45.2],[38.5,50.8],[41.4,59.0],[43.0,61.9],[47.0,67.4],[52.8,79.7],[57.0,85.2],[60.4,90.6],[62.0,92.0],[64.2,92.5],[66.3,92.3],[69.2,91.3],[79.4,86.4],[85.2,84.2],[90.8,82.6],[96.3,81.6],[100.4,81.1],[110.3,81.1],[124.3,82.6],[133.4,82.6],[134.8,82.0],[135.2,81.1],[135.7,77.3],[135.7,66.0],[136.0,62.8],[136.0,58.1],[135.2,51.4],[135.6,47.0],[136.4,42.6],[136.6,37.7],[135.9,29.5],[134.4,22.5],[134.3,19.6],[134.9,17.2],[137.9,14.6],[139.1,12.3],[139.2,10.2],[138.0,6.4],[138.2,4.7],[138.7,3.2],[139.7,2.0],[141.0,1.3],[142.4,1.0],[157.0,0.3],[159.1,0.6],[160.0,1.2],[160.3,2.1],[160.1,2.9],[156.3,10.2],[152.7,14.0],[151.0,17.5],[149.1,28.0],[149.6,38.5],[151.5,45.5],[152.5,52.0],[152.7,58.4],[153.3,63.0],[157.9,80.0],[158.9,86.4],[159.5,87.7],[162.5,90.5],[164.4,92.8],[166.2,95.7],[167.4,98.4],[168.0,101.0],[168.4,104.8],[169.4,109.2],[169.3,118.8],[169.5,120.5],[171.9,127.0],[178.0,140.1],[181.3,146.2],[184.6,150.6],[187.4,152.8],[190.0,153.5],[191.8,153.0],[195.9,150.6],[201.1,148.9],[206.6,145.1],[213.9,141.2],[215.2,139.8],[216.3,136.9],[218.0,135.7],[221.5,135.1],[225.6,135.9],[226.7,136.7],[227.9,138.1],[229.5,141.6],[229.6,144.5],[228.5,148.0],[216.4,167.8],[214.5,171.9],[210.5,176.9],[209.4,180.7],[207.2,184.2],[207.0,185.1],[207.1,186.5],[208.5,190.9]]], front: [[[-9.3,191.7],[-10.5,191.0],[-11.0,189.4],[-11.0,187.7],[-10.3,184.2],[-11.0,181.0],[-11.0,177.5],[-12.1,171.4],[-11.9,165.2],[-12.7,152.7],[-13.6,148.6],[-13.9,144.3],[-15.5,141.1],[-21.8,135.2],[-23.9,131.7],[-25.6,125.6],[-26.3,121.5],[-28.5,114.8],[-30.0,103.8],[-30.0,100.0],[-29.4,96.2],[-28.3,93.3],[-26.2,89.2],[-24.9,83.9],[-24.8,75.2],[-24.2,71.1],[-23.1,67.3],[-21.1,63.0],[-20.5,60.9],[-20.9,53.9],[-20.2,47.5],[-18.9,41.1],[-19.2,30.0],[-19.5,27.7],[-21.5,20.4],[-20.7,16.3],[-20.7,14.3],[-21.2,12.8],[-23.1,9.6],[-24.3,3.2],[-23.5,2.2],[-18.4,0.5],[-8.5,0.4],[-6.4,0.8],[-5.5,1.6],[-5.4,2.9],[-6.3,8.5],[-7.9,11.7],[-8.2,13.1],[-8.1,15.2],[-7.0,18.9],[-7.1,21.6],[-8.5,28.3],[-8.5,36.4],[-7.9,40.2],[-6.7,43.7],[-5.5,44.7],[-3.9,44.6],[-1.2,42.1],[0.0,41.7],[1.2,42.1],[3.6,44.5],[5.0,44.9],[6.2,44.3],[7.0,43.1],[7.9,40.2],[8.5,36.4],[8.4,27.4],[7.0,20.4],[7.0,18.4],[8.1,15.2],[8.2,13.1],[7.9,11.7],[6.3,8.5],[5.4,1.9],[6.4,0.8],[8.5,0.4],[18.7,0.5],[23.7,2.3],[24.3,3.5],[23.1,9.6],[21.2,12.8],[20.7,14.3],[20.7,16.3],[21.5,20.4],[19.5,27.7],[19.2,30.0],[18.9,41.1],[20.2,47.5],[20.9,55.1],[20.4,58.9],[20.6,61.5],[23.1,67.3],[24.2,71.1],[24.8,75.2],[24.9,83.9],[25.9,88.3],[28.9,94.4],[29.9,98.5],[30.0,103.8],[29.3,107.5],[29.0,112.2],[28.3,115.7],[26.3,121.5],[25.4,126.5],[23.5,132.6],[21.0,136.1],[15.9,140.5],[14.6,142.5],[13.9,144.3],[13.6,148.6],[12.7,152.7],[11.9,165.2],[12.1,171.4],[11.0,177.5],[11.0,181.0],[10.3,184.2],[11.0,188.3],[10.6,190.8],[9.5,191.7],[7.0,191.7],[2.9,189.5],[-1.2,189.1],[-3.2,189.6],[-6.8,191.7]]], top: [[[0.0,-0.6],[0.3,2.5],[1.5,4.8],[3.1,6.7],[5.9,8.6],[8.7,9.6],[11.0,9.9],[15.5,9.8],[19.4,9.0],[20.7,9.4],[21.5,10.4],[22.8,14.1],[24.5,16.9],[27.1,19.7],[29.6,21.3],[33.3,22.6],[36.6,23.2],[41.4,25.3],[47.4,27.3],[51.9,28.1],[57.8,28.3],[62.3,30.0],[64.8,30.4],[66.8,30.4],[69.3,29.7],[71.3,28.4],[73.7,25.9],[75.3,25.4],[79.2,25.5],[88.5,26.8],[96.4,27.5],[107.7,26.6],[122.3,23.8],[123.5,24.1],[129.4,27.6],[131.9,28.2],[135.6,27.9],[142.6,25.7],[148.5,25.6],[153.1,23.8],[155.9,21.7],[159.6,17.8],[162.8,12.2],[164.6,11.0],[170.5,10.1],[192.8,8.9],[195.9,9.4],[200.4,12.5],[202.7,12.9],[209.7,10.5],[213.4,8.2],[215.1,7.6],[226.3,5.6],[227.7,4.8],[228.7,3.6],[229.7,0.8],[229.7,-1.1],[229.1,-3.1],[226.9,-5.3],[225.5,-5.8],[217.9,-6.9],[213.4,-8.2],[209.7,-10.5],[202.9,-12.8],[201.8,-12.9],[200.4,-12.5],[195.9,-9.4],[192.8,-8.9],[170.5,-10.1],[164.6,-11.0],[162.8,-12.2],[159.6,-17.8],[155.3,-22.2],[153.1,-23.8],[148.5,-25.6],[142.6,-25.7],[135.6,-27.9],[131.9,-28.2],[129.4,-27.6],[123.5,-24.1],[122.3,-23.8],[107.7,-26.6],[96.4,-27.5],[88.5,-26.8],[79.2,-25.5],[75.3,-25.4],[73.7,-25.9],[70.2,-29.2],[68.5,-30.0],[66.5,-30.4],[63.1,-30.2],[57.8,-28.3],[51.3,-28.1],[47.4,-27.3],[41.4,-25.3],[36.6,-23.2],[33.3,-22.6],[29.9,-21.4],[27.1,-19.7],[24.5,-16.9],[22.8,-14.1],[21.5,-10.4],[20.7,-9.4],[19.4,-9.0],[15.5,-9.8],[11.0,-9.9],[8.7,-9.6],[6.5,-8.8],[3.7,-7.1],[1.9,-5.4],[0.5,-3.1]]] };
 const EQUINE_GEO = {};
 function horseGeo(kind) {
   const pony = kind === 'pony', zebra = kind === 'zebra', donkey = kind === 'donkey', key = pony || zebra || donkey ? kind : 'horse'; if (EQUINE_GEO[key]) return EQUINE_GEO[key];
-  // (a zebra's mane: short and stiff; the donkey: legs 12 mm shorter, head 1.12 x, a short mane, a thin tail, long ears)
-  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), DROP = pony ? 0.018 : donkey ? 0.012 : 0, HS = pony ? 1.15 : donkey ? 1.12 : 1, HC = [0.066, 0.14], MW = pony ? 1.3 : zebra ? 0.8 : donkey ? 0.75 : 1;
-  // a chain resampled along a curve (plain min of short segments, no beads) with a box skip; scaleY shortens a leg
-  const curveD = (P0, N, scaleY = 1) => { const P = P0.map(q => [q[0], q[1] * scaleY, q[2], q[3]]), cv = new THREE.CatmullRomCurve3(P.map(q => V3(q[0], q[1], q[2]))), R = [], lo = [1, 1, 1], hi = [-1, -1, -1];
-    for (let i = 0; i <= N; i++) { const s = i / N * (P.length - 1), i0 = Math.min(P.length - 2, Math.floor(s)), r = P[i0][3] + (P[i0 + 1][3] - P[i0][3]) * (s - i0), c = cv.getPoint(i / N);
-      R.push([c.x, c.y, c.z, r]); [c.x, c.y, c.z].forEach((v, a) => { lo[a] = Math.min(lo[a], v - r); hi[a] = Math.max(hi[a], v + r); }); }
-    // a segment whose bounding sphere is no nearer than the best so far cannot win the min: skipped (same result)
-    const SB = R.map((b, i) => { if (!i) return null; const a = R[i - 1]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2 + Math.max(a[3], b[3])]; });
-    return (x, y, z) => { const dx = Math.max(lo[0] - x, 0, x - hi[0]), dy = Math.max(lo[1] - y, 0, y - hi[1]), dz = Math.max(lo[2] - z, 0, z - hi[2]), out = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (out > 0.012) return out; let d = Infinity;
-      for (let i = 1; i < R.length; i++) { const B = SB[i], ex = x - B[0], ey = y - B[1], ez = z - B[2]; if (Math.sqrt(ex * ex + ey * ey + ez * ez) - B[3] >= d) continue; d = Math.min(d, sdRConeF(x, y, z, R[i - 1], R[i], R[i - 1][3], R[i][3])); } return d; }; };   // exact round cones: no joint rings
-  const LS = (0.1 - DROP) / 0.1;   // the legs' y scale (the pony's body sits lower)
-  // (12 / 10 round-cone segments: they join seamlessly, so fewer are needed than with sdConeF's 18 / 16)
-  const frontLeg = curveD([[0.04, 0.1, 0.012, 0.011], [0.042, 0.064, 0.0125, 0.0074], [0.044, 0.04, 0.0125, 0.0058], [0.043, 0.017, 0.0125, 0.0048], [0.045, 0.005, 0.0125, 0.0062]], 12, LS);
-  const hindLeg = curveD([[-0.04, 0.1, 0.013, 0.014], [-0.046, 0.07, 0.0135, 0.0088], [-0.054, 0.048, 0.0135, 0.006], [-0.05, 0.02, 0.013, 0.0048], [-0.049, 0.005, 0.013, 0.0062]], 12, LS);
-  const tailD = curveD([[-0.064, 0.117, 0, 0.0068], [-0.077, 0.104, 0, 0.0084], [-0.083, 0.078, 0, 0.0092], [-0.081, 0.05, 0, 0.0074]].map(q => [q[0], q[1] - DROP, q[2], q[3] * MW]), 10);
-  // the mane: a polyline in the neck's plane (z 0), withers -> poll -> forelock
-  const MN = [[0.043, 0.128, 0.0105], [0.055, 0.15, 0.0142], [0.066, 0.166, 0.0136], [0.075, 0.172, 0.009]];   // (12-03, ChatGPT: 'no mane at all') 1.45 x taller: at 7-10 mm it blended into the neck   // (r 5.8-7.6 mm on the neck's top line barely showed)
-  const maneD = (x, y, z) => { let best = Infinity, R = 0;
-    for (let i = 1; i < MN.length; i++) { const a = MN[i - 1], b = MN[i], bx = b[0] - a[0], by = b[1] - a[1], t = clamp(((x - a[0]) * bx + (y - a[1]) * by) / (bx * bx + by * by), 0, 1), px = x - a[0] - bx * t, py = y - a[1] - by * t, d = Math.sqrt(px * px + py * py);
-      if (d < best) { best = d; R = (a[2] + (b[2] - a[2]) * t) * MW; } }
-    const T = 0.0042 * MW, q = Math.max(best - (R - T), 0); return Math.sqrt(q * q + z * z) - T; };   // (sqrt, not Math.hypot: hypot is several x slower in V8 and this runs per sample)
-  // an ear: a flat triangle (along u, across w, thick along n)
-  // (the donkey's: 26 mm long, a leaf widest past its middle, more upright and out)
-  const u = (donkey ? V3(-0.12, 1, 0.3) : V3(-0.18, 1, 0.22)).normalize(), n = V3(1, 0, 0); n.addScaledVector(u, -n.dot(u)).normalize(); const w = u.clone().cross(n), eb = V3(0.069, 0.166, 0.006), EL = donkey ? 0.026 : 0.012;
-  const headF = (x, y, z) => {
-    // a LONG tapering head (a 33 mm face ending in a big round muzzle read as a cartoon bulb nose)
-    // (a face tapering to 6.6 mm then a fuller muzzle still read as a ball on a stick: taper less, no bulge)
-    let d = sdMin(sdEllF(x, y, z, 0.072, 0.15, 0, 0.0155, 0.0145, 0.0098), sdConeF(x, y, z, [0.075, 0.158, 0], [0.106, 0.123, 0], 0.0092, 0.0079), 0.008);   // the jowl + face
-    d = sdMin(d, sdEllF(x, y, z, 0.105, 0.121, 0, 0.0088, 0.0082, 0.0078), 0.005);   // the muzzle, no wider than the face's end
-    const ex = x - eb.x, ey = y - eb.y, ez = z - eb.z, ea = ex * u.x + ey * u.y + ez * u.z, t = clamp(ea / EL, 0, 1);
-    const wd = Math.hypot(ea - t * EL, ex * w.x + ey * w.y + ez * w.z), R = donkey ? 0.0042 + 0.0022 * Math.sin(Math.PI * 0.9 * t) - 0.0028 * t : 0.0046 + (0.0019 - 0.0046) * t;
-    return sdMin(d, Math.hypot(Math.max(wd - (R - 0.0018), 0), ex * n.x + ey * n.y + ez * n.z) - 0.0018, 0.002); };   // an ear (edge radius 1.8 mm = 1 cell)
-  const HB = [0.056, 0.11, 0, 0.12, donkey ? 0.196 : 0.182, 0.022];   // (the donkey's ear tips reach 0.191 + 2 mm)
-  const BB = [-0.068, 0.073, 0, 0.082, 0.166, 0.022];   // the body + neck's box: the band round the long legs skips them
-  const parts = (x, y0, z, z0) => { const y = y0 + DROP;   // the body / neck / head / mane evaluated in the horse's frame, lowered for the pony
-    const b0 = Math.max(BB[0] - x, 0, x - BB[3]), b1 = Math.max(BB[1] - y, 0, y - BB[4]), b2 = Math.max(z - BB[5], 0), bb = Math.sqrt(b0 * b0 + b1 * b1 + b2 * b2);
-    let body = bb - 0.005;
-    if (bb <= 0.022) { body = sdMin(sdEllF(x, y, z, 0, 0.1, 0, 0.055, 0.027, 0.022), sdEllF(x, y, z, 0.04, 0.102, 0, 0.025, 0.028, 0.021), 0.014);
-      body = sdMin(body, sdEllF(x, y, z, -0.042, 0.106, 0, 0.026, 0.027, 0.022), 0.012);   // the rump
-      body = sdMin(body, sdMin(sdConeF(x, y, z, [0.045, 0.106, 0], [0.059, 0.134, 0], 0.0205, 0.0148), sdConeF(x, y, z, [0.059, 0.134, 0], [0.071, 0.155, 0], 0.0148, 0.0112), 0.01), 0.012); }   // the arched neck, deep at its base
-    const hx = HC[0] + (x - HC[0]) / HS, hy = HC[1] + (y - HC[1]) / HS, hz = z / HS, h0 = Math.max(HB[0] - hx, 0, hx - HB[3]), h1 = Math.max(HB[1] - hy, 0, hy - HB[4]), h2 = Math.max(hz - HB[5], 0), hb = Math.sqrt(h0 * h0 + h1 * h1 + h2 * h2);
-    const head = (hb > 0.02 ? hb - 0.003 : headF(hx, hy, hz)) * HS;
-    let hair = Math.min(maneD(x, y, z), tailD(x, y0, z0));
-    if (hair < 0.01 && hair > -0.01) hair -= 0.0028 * MW * Math.abs(trNoise3(x * 110 + 3, y * 38, z0 * 110, 51));   // locks hanging down
-    return { body, head, hair, legs: Math.min(frontLeg(x, y0, z), hindLeg(x, y0, z)) }; };
-  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(sdMin(q.body, q.legs, 0.006), q.head, 0.007), q.hair, 0.004), -y, 0.0015); };
-  // grid 1.8 mm: the horse is narrow, so the band fills nearly its whole box (1.6 mm = 490k samples, 190 ms)
-  // (the pony: 2.0 mm, it is shown at 0.8 x so that is 1.6 mm on screen, and its 1.15 x ear is 2.07 mm thick: 163-172 ms at 1.8)
-  const body = sdNets(f, [-0.1, -0.004, -0.036], [0.128, donkey ? 0.202 : 0.192, 0.036], pony || donkey ? 0.002 : 0.0018), p = body.attributes.position, col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0), z0), m = Math.min(q.body, q.head, q.hair, q.legs);
-    let k = q.hair <= m + 1e-9 ? COL.cap : q.legs <= m + 1e-9 && y < 0.0085 * (pony ? 0.9 : 1) ? COL.label : COL.glass;
-    if (donkey && k === COL.glass && ((q.head <= m + 1e-9 && HC[0] + (x - HC[0]) / HS > 0.097) || (q.body <= m + 1e-9 && y + DROP < 0.084))) k = COL.label;   // the pale muzzle and belly
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), R = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]];   // a rectangle a..c x b..d
+  // part clips in the views' mm (read off horse_side_grid.png / horse_front_grid.png): the body above the legs, without
+  // the tail and the ears; the legs below the belly, the tail hidden between them in the front view cut out (|z| < 9)
+  const parts = [
+    // the body ends at the belly (84 / 86 mm over the legs); the legs reach UP inside it as thighs / upper arms (to 102 /
+    // 100 mm, where the body is as wide as they are). (A body lobe reaching down the leg sat in the middle, the leg further
+    // out: a cuff at the join; a leg's flat top wider than the body's round bottom: a ring.)
+    { id: 'body', ax: 'x', S: [[[23, 84], [62, 86], [66, 50], [128, 50], [130, 86], [166, 88], [240, 88], [240, 200], [216, 200], [215, 187], [194, 188], [192, 200], [30, 200], [30, 142], [23, 134]]] },
+    { id: 'legs', ax: 'y', S: [[[24, -5], [66, -5], [68, 112], [22, 112], [21, 40]], [[126, -5], [168, -5], [168, 112], [128, 112]]], F: [R(9, -5, 40, 120), R(-40, -5, -9, 120)], k: 6, taper: [86, 112] },
+    { id: 'tail', ax: 'y', S: [[[-5, 15], [23, 15], [23, 134], [34, 146], [28, 152], [-5, 152]]], F: [R(-10.5, 10, 10.5, 160)], ownF: true, k: 4 },
+    { id: 'ears', ax: 'y', S: [R(194, 183, 217, 200)], F: [R(4, 180, 14, 200), R(-14, 180, -4, 200)], noT: true, k: 2 }];
+  const LF = lfFigure(EQUINE_VIEWS, parts, { h: 1.8, blur: 2 }), body = LF.geo, p = body.attributes.position, col = new Float32Array(p.count * 3);
+  // the mane: a band along the neck's top line (its top edge above the outline), near the middle (|z| < 10 mm)
+  const MANE = [[110, 138], [140, 151], [160, 167], [180, 177], [197, 183], [200, 197], [180, 197], [160, 190], [140, 176], [110, 153]], inPoly = (P, x, y) => { let c = false; for (let a = 0, b = P.length - 1; a < P.length; b = a++) if ((P[a][1] > y) !== (P[b][1] > y) && x < P[a][0] + (y - P[a][1]) / (P[b][1] - P[a][1]) * (P[b][0] - P[a][0])) c = !c; return c; };
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), X = x * 1000, Y = y * 1000, Z = z0 * 1000, who = LF.part(X, Y, Z);
+    let k = who === 'tail' || (inPoly(MANE, X, Y) && Math.abs(Z) < 10) ? COL.cap : who === 'legs' && Y < 8 ? COL.label : COL.glass;
+    if (donkey && k === COL.glass && (X > 213 || (who === 'body' && Y < 96 && X > 60 && X < 135))) k = COL.label;   // the pale muzzle and belly
     if (zebra && k === COL.glass) { const nz = 1.6 * trNoise3(x * 60, y * 60, z0 * 60, 23);
       // stripes across each part's own length: rings round the legs, bands across the face and neck, upright on the
       // barrel, sloping back over the rump; the muzzle dark
-      const ph = q.legs <= m + 1e-9 ? y * 820 : q.head <= m + 1e-9 ? (x > 0.099 ? 9 : (0.66 * x - 0.75 * y) * 760 + nz)
-        : x > 0.04 ? (0.88 * x - 0.47 * y) * 640 + nz : x < -0.035 ? (x * 0.5 - y) * 640 + nz : x * 600 + nz;
+      const ph = who === 'legs' ? y * 820 : X > 192 ? (X > 214 ? 9 : (0.66 * x - 0.75 * y) * 760 + nz) : X > 150 ? (0.88 * x - 0.47 * y) * 640 + nz : X < 70 ? (x * 0.5 - y) * 640 + nz : x * 600 + nz;
       if (ph === 9 || Math.sin(ph) > 0.25) k = COL.cap; }
     col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const at = (x, y) => V3(HC[0] + (x - HC[0]) * HS, HC[1] + (y - HC[1]) * HS - DROP, 0);
-  const hc = at(0.08, 0.152), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.35, 0.3, 0.89 * s).normalize(); let a = 0, b = 0.04;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
-    const c = hc.clone().addScaledVector(e, a - 0.0012); return new THREE.SphereGeometry(0.0029 * HS, 12, 9).translate(c.x, c.y, c.z); }));
-  // the unicorn's horn base: ON the forehead, the horn pointing up and forward
-  const hd = V3(0.5, 0.86, 0).normalize(), h0 = at(0.082, 0.15); let a = 0, b = 0.04;
-  for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(h0.x + hd.x * m, h0.y + hd.y * m, 0) < 0) a = m; else b = m; }
-  // the horn sunk 3.2 mm: its open base ring is tilted to the face and ridged, so at 1.8 mm part of it stood 0.36 mm
-  // off the head (a hairline gap, r53; measured with the scratchpad ring_probe.mjs)
-  return (EQUINE_GEO[key] = { body, eyes, hornAt: h0.clone().addScaledVector(hd, a - 0.0032), hornDir: hd });
+  const sk = (c, d, back) => { const l = Math.hypot(...d); return lfOnSkin(LF.f, c, d.map(v => v / l), back); };
+  const eyeC = [-1, 1].map(s => sk([204, 171, 0], [0.25, 0.1, s], 1.1));
+  const hornC = sk([201, 176, 0], [0.5, 0.86, 0], 3.2);
+  // shorter legs (pony 17 mm, donkey 10 mm): squashed smoothly below the belly (85 mm), everything above moves down
+  const D = pony ? 17 : donkey ? 10 : 0, sq = Y => Y - D * Math.min(1, Math.max(0, Y / 85)) ** 2 * (3 - 2 * Math.min(1, Math.max(0, Y / 85)));
+  const ear = (X, Y) => donkey && X > 192 && Y > 182 ? Y + (Y - 183) * 1.2 * Math.min(1, (Y - 182) / 4) : Y;   // the donkey's long ears
+  if (D || donkey) { for (let i = 0; i < p.count; i++) { const X = p.getX(i) * 1000; p.setY(i, sq(ear(X, p.getY(i) * 1000)) / 1000); } body.computeVertexNormals(); }
+  const SC = 215 / 230; body.scale(SC, SC, SC);   // traced at 230 mm; the figurine stays 215 mm long, as before
+  const eyes = tcMerge(eyeC.map(c => new THREE.SphereGeometry(0.0028, 12, 9).translate(c[0] * SC / 1000, sq(c[1]) * SC / 1000, c[2] * SC / 1000)));
+  return (EQUINE_GEO[key] = { body, eyes, hornAt: V3(hornC[0] * SC / 1000, sq(hornC[1]) * SC / 1000, 0), hornDir: V3(0.5, 0.86, 0).normalize() });
 }
 // the unicorn's horn: a lathe 30 mm long, r 3.8 mm at the base to a point, with a two-start spiral ridge
 function unicornHorn(base, dir) {
@@ -30682,45 +30760,52 @@ const KANGAROO_PRESETS = [['Kangaroo', {}], ['Kangaroo with a joey', { joey: 'ye
 const KANGAROO_TABS = [{ id: 'shape', name: 'Kangaroo', rows: [{ k: 'joey', l: 'Joey', type: 'choice', opts: [['no', 'No'], ['yes', 'A joey in the pouch']] }] }];
 const kangarooWords = P => `A kangaroo figurine standing up on its long hind feet, leaning on its thick tail: short arms held in front, a long muzzle, tall ears${P.joey === 'yes' ? ', a little joey looking out of the pouch on its belly' : ', a pale belly'}.`;
 const KANGAROO_GEO = {};
+// (12-03, the user on sheet 3: 'the animals don't look good, use a reference') TRACED (kangaroo_views.png in
+// output\claude_output\props_node_2026_11\animal_refs_1203, views_trace.py --len 260; built 0.6 x): the upright body +
+// thighs + head lofted along y, the tail along x, the shins + long feet and the ears along y; the arms (in front of the
+// chest, which no outline separates) and the joey as explicit round parts
+const KANGAROO_VIEWS = { side: [[[218.7,281.3],[216.9,281.7],[214.3,279.7],[212.9,279.2],[211.3,279.6],[206.9,281.7],[204.5,282.1],[202.6,281.3],[201.1,279.2],[200.1,274.0],[200.5,267.2],[202.4,262.0],[206.8,254.4],[207.2,252.0],[200.7,234.4],[195.8,216.1],[187.0,196.1],[181.1,185.3],[175.3,178.1],[159.0,162.9],[154.8,158.6],[148.8,150.6],[144.7,143.0],[139.6,130.6],[137.5,123.0],[135.7,105.0],[130.3,85.9],[124.7,55.5],[121.1,45.5],[118.2,39.9],[115.0,35.1],[111.8,31.6],[105.8,26.8],[99.4,23.5],[93.5,21.5],[86.3,19.7],[67.9,16.6],[22.8,10.9],[6.4,8.3],[2.8,7.3],[0.8,5.8],[0.3,4.0],[1.3,2.4],[4.0,1.2],[7.2,0.8],[100.2,0.4],[111.4,1.4],[117.4,2.7],[122.2,4.4],[125.8,6.2],[130.9,9.6],[136.6,15.2],[141.0,20.4],[147.3,30.0],[152.3,38.7],[161.6,58.7],[164.9,64.6],[169.7,71.7],[170.8,72.6],[172.1,73.0],[173.4,72.5],[174.1,71.1],[176.6,54.7],[176.9,46.7],[175.3,34.7],[170.2,17.6],[169.2,11.2],[169.2,5.2],[169.7,3.6],[171.1,2.0],[173.7,0.9],[186.1,0.4],[193.7,0.8],[244.0,0.4],[252.8,0.8],[254.4,1.6],[254.8,2.8],[254.6,4.0],[252.4,6.3],[248.4,8.4],[243.6,9.9],[226.5,12.4],[214.5,12.4],[207.3,13.1],[202.1,14.0],[198.5,15.1],[196.6,16.3],[195.3,18.0],[193.9,26.8],[193.7,30.0],[194.3,35.5],[197.2,48.3],[205.4,69.9],[208.2,78.7],[212.0,87.5],[214.8,96.3],[216.5,106.6],[216.5,111.0],[215.7,118.6],[216.6,122.6],[219.0,129.0],[220.6,130.6],[222.9,130.8],[228.0,129.3],[230.4,130.0],[231.9,131.1],[233.5,133.4],[235.9,141.0],[236.0,145.4],[235.1,150.2],[227.9,160.6],[226.9,163.3],[228.4,178.1],[230.2,187.3],[230.3,190.1],[229.2,197.7],[226.7,205.3],[225.5,210.9],[225.3,218.5],[225.8,222.5],[226.7,224.1],[228.0,224.7],[236.0,224.9],[241.6,224.1],[248.3,221.4],[250.8,221.2],[256.6,225.0],[259.5,230.8],[259.2,232.8],[257.9,234.7],[247.6,242.9],[237.2,250.1],[231.6,252.7],[224.9,255.1],[223.0,256.5],[222.1,260.0],[222.5,266.0],[222.3,272.0],[220.5,278.4]]], front: [[[-23.5,281.9],[-25.0,280.4],[-25.6,277.2],[-25.4,271.6],[-24.2,266.8],[-21.5,261.2],[-14.5,254.0],[-13.0,252.0],[-12.2,250.0],[-12.0,248.4],[-13.2,236.0],[-12.1,230.0],[-12.0,223.3],[-12.5,219.3],[-13.6,215.7],[-24.0,201.3],[-26.7,195.7],[-30.2,185.7],[-32.2,176.5],[-32.7,171.7],[-31.5,166.1],[-27.4,158.6],[-27.5,155.4],[-30.3,144.2],[-36.2,137.0],[-39.1,131.4],[-44.9,115.8],[-47.5,102.2],[-47.5,96.3],[-46.2,88.7],[-43.8,80.7],[-38.5,68.3],[-36.3,61.9],[-33.8,49.1],[-32.7,38.7],[-33.3,28.0],[-36.2,17.2],[-36.2,12.0],[-37.6,10.1],[-41.1,8.5],[-43.0,7.1],[-44.4,4.8],[-44.5,2.4],[-43.7,1.3],[-42.7,0.9],[-34.7,0.5],[-21.6,0.9],[-20.0,1.4],[-18.6,2.8],[-18.0,5.6],[-18.3,10.4],[-17.6,16.4],[-20.5,30.0],[-21.2,37.9],[-21.2,45.1],[-20.6,51.5],[-19.8,52.6],[-18.4,53.0],[-16.8,52.1],[-16.2,50.7],[-13.8,38.7],[-12.4,23.6],[-12.0,8.4],[-11.7,5.6],[-10.9,3.6],[-8.8,1.5],[-5.6,0.8],[5.6,0.8],[8.0,1.2],[9.5,2.0],[10.9,3.6],[11.8,6.4],[12.4,23.6],[13.8,38.7],[16.2,50.7],[17.1,52.4],[18.8,53.0],[20.0,52.4],[20.7,50.7],[21.2,37.9],[20.2,28.0],[17.6,16.4],[18.3,10.4],[18.0,5.6],[18.4,3.2],[19.7,1.6],[21.6,0.9],[35.9,0.5],[42.7,0.9],[43.7,1.3],[44.5,2.4],[44.5,4.4],[43.8,6.0],[41.9,8.0],[37.3,10.4],[36.1,12.4],[36.2,17.2],[33.3,28.0],[32.7,38.7],[33.8,49.1],[36.3,61.9],[38.5,68.3],[43.8,80.7],[46.2,88.7],[47.4,95.1],[47.5,102.2],[44.9,115.8],[39.1,131.4],[36.2,137.0],[30.3,144.2],[27.5,155.4],[27.4,158.6],[31.5,166.1],[32.7,171.7],[32.2,176.5],[30.2,185.7],[26.7,195.7],[24.0,201.3],[13.6,215.7],[12.5,219.3],[12.0,223.3],[12.1,230.0],[13.2,236.0],[12.0,248.4],[12.2,250.0],[13.0,252.0],[14.5,254.0],[20.9,260.4],[23.6,265.2],[25.4,271.6],[25.3,279.6],[24.1,281.6],[22.0,281.8],[18.0,279.6],[14.2,276.6],[10.8,272.8],[8.4,269.2],[3.5,257.6],[2.0,256.4],[-0.4,256.0],[-2.3,256.6],[-3.5,257.6],[-7.5,267.6],[-9.3,270.8],[-12.5,274.8],[-18.0,279.6],[-21.6,281.7]]], top: [[[259.1,0.0],[258.0,-3.4],[256.5,-5.0],[254.7,-6.1],[251.7,-6.9],[246.1,-7.3],[240.8,-8.6],[231.4,-12.8],[223.9,-12.8],[222.0,-13.1],[219.0,-14.9],[216.9,-16.9],[215.3,-19.6],[215.8,-21.6],[217.5,-22.6],[224.6,-24.5],[229.5,-27.8],[231.4,-30.1],[231.8,-32.4],[230.9,-34.9],[225.8,-38.9],[223.9,-39.7],[219.0,-40.8],[211.8,-41.0],[191.1,-37.9],[185.9,-37.7],[184.0,-38.9],[181.1,-43.3],[178.7,-45.7],[174.2,-48.2],[170.8,-48.9],[165.2,-48.8],[156.9,-47.2],[149.4,-46.3],[138.5,-42.8],[132.4,-40.1],[126.4,-36.1],[120.6,-30.9],[112.0,-19.0],[109.1,-16.9],[104.6,-14.8],[94.8,-12.7],[60.6,-10.2],[11.3,-5.0],[3.0,-3.2],[1.0,-1.9],[0.1,0.0],[1.0,1.9],[3.0,3.2],[11.3,5.0],[60.6,10.2],[94.8,12.7],[104.6,14.8],[109.1,16.9],[112.0,19.0],[120.6,30.9],[126.4,36.1],[132.1,39.9],[138.5,42.8],[149.4,46.3],[156.9,47.2],[165.9,48.9],[172.7,48.7],[177.2,46.7],[180.5,44.0],[184.0,38.9],[186.3,37.7],[191.1,37.9],[211.8,41.0],[219.0,40.8],[225.4,39.1],[228.8,36.9],[230.9,34.9],[231.8,32.4],[231.4,30.1],[229.5,27.8],[224.6,24.5],[217.5,22.6],[215.8,21.6],[215.3,19.6],[216.9,16.9],[219.0,14.9],[222.0,13.1],[223.9,12.8],[231.4,12.8],[240.8,8.6],[246.1,7.3],[251.7,6.9],[254.7,6.1],[256.5,5.0],[258.0,3.4]]] };
 function kangarooGeo(joey) {
-  const J = joey === 'yes', key = J ? 'yes' : 'no'; if (KANGAROO_GEO[key]) return KANGAROO_GEO[key];
-  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-  const chain = (P0, N) => { const cv = new THREE.CatmullRomCurve3(P0.map(q => V3(q[0], q[1], q[2]))), R = [], lo = [1, 1, 1], hi = [-1, -1, -1];
-    for (let i = 0; i <= N; i++) { const u = i / N, s = cv.getUtoTmapping(u) * (P0.length - 1), i0 = Math.min(P0.length - 2, Math.floor(s)), r = P0[i0][3] + (P0[i0 + 1][3] - P0[i0][3]) * (s - i0), c = cv.getPointAt(u);
-      R.push([c.x, c.y, c.z, r]); [c.x, c.y, c.z].forEach((v, a) => { lo[a] = Math.min(lo[a], v - r); hi[a] = Math.max(hi[a], v + r); }); }
-    return (x, y, z) => { const dx = Math.max(lo[0] - x, 0, x - hi[0]), dy = Math.max(lo[1] - y, 0, y - hi[1]), dz = Math.max(lo[2] - z, 0, z - hi[2]), out = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (out > 0.008) return out; let d = Infinity; for (let i = 1; i < R.length; i++) d = Math.min(d, sdRConeF(x, y, z, R[i - 1], R[i], R[i - 1][3], R[i][3])); return d; }; };
-  const tail = chain([[-0.022, 0.042, 0, 0.0125], [-0.042, 0.017, 0, 0.0096], [-0.068, 0.0062, 0, 0.0062], [-0.094, 0.0042, 0, 0.0042]], 12);   // its end lying on the floor
-  const shin = chain([[0.002, 0.036, 0.016, 0.0064], [-0.008, 0.02, 0.016, 0.0052], [-0.012, 0.008, 0.0155, 0.0048]], 6);
-  const arm = chain([[0.011, 0.104, 0.011, 0.0044], [0.023, 0.092, 0.012, 0.0037], [0.028, 0.083, 0.008, 0.0031]], 6);
-  const parts = (x, y, z, z0) => {
-    const trunk = sdMin(sdEllF(x, y, z, -0.006, 0.07, 0, 0.024, 0.04, 0.02), sdEllF(x, y, z, 0.004, 0.1, 0, 0.016, 0.022, 0.0165), 0.012);   // the upright body + chest
-    let body = sdMin(trunk, sdEllF(x, y, z, -0.008, 0.045, 0.013, 0.024, 0.022, 0.0105), 0.008);   // a haunch
-    body = sdMin(body, sdMin(shin(x, y, z), sdEllF(x, y, z, 0.011, 0.0052, 0.0155, 0.027, 0.0052, 0.0068), 0.003), 0.005);   // the shin + the long hind foot
-    body = sdMin(body, arm(x, y, z), 0.004);
-    body = sdMin(body, tail(x, y, z0), 0.008);
-    body = sdMin(body, sdRConeF(x, y, z, [0.004, 0.112, 0], [0.01, 0.131, 0], 0.0125, 0.0098), 0.008);   // the neck
-    let head = sdMin(sdEllF(x, y, z, 0.012, 0.14, 0, 0.0135, 0.0125, 0.0115), sdRConeF(x, y, z, [0.02, 0.138, 0], [0.036, 0.132, 0], 0.0078, 0.0054), 0.005);   // head + long muzzle
-    head = sdMin(head, sdEllF(x, y, z, 0.004, 0.1555, 0.0072, 0.0042, 0.0125, 0.0026), 0.002);   // a tall ear, 3.3 mm into the head (at y 0.158 it stood on its tip, a 3 x 2 mm joint, r60)
-    let kid = 1, belly = trunk;
-    if (J) { const pouch = sdEllF(x, y, z, 0.013, 0.068, 0, 0.0125, 0.015, 0.0148); body = sdMin(body, pouch, 0.006); belly = sdMin(trunk, pouch, 0.006);   // the full pouch (pale too)
-      kid = sdMin(sdEllF(x, y, z, 0.023, 0.087, 0, 0.0062, 0.0058, 0.0058), sdRConeF(x, y, z, [0.026, 0.087, 0], [0.032, 0.0855, 0], 0.0038, 0.0028), 0.002);   // the joey's head
-      kid = sdMin(kid, sdEllF(x, y, z, 0.02, 0.0935, 0.0035, 0.0022, 0.0055, 0.0016), 0.0015); }   // its ear, 2.7 mm in (at 0.095: a 2 x 1.7 cell joint, r60)
-    return { body, head, kid, trunk: belly }; };
-  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(q.body, q.head, 0.006), q.kid, 0.003), -y, 0.001); };
-  // grid 1.6 mm: the thinnest parts are the ears (2.6 mm thick) and the joey's ear (1.6), over h x 0.87 = 1.4 (1.5: 162 ms)
-  const body = sdNets(f, [-0.102, -0.003, -0.03], [0.046, 0.176, 0.03], 0.0016), p = body.attributes.position, col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), z = Math.abs(z0), q = parts(x, y, z, z0), m = Math.min(q.body, q.head, q.kid);
+  const J = joey === 'yes', key = J ? 'joey' : 'plain'; if (KANGAROO_GEO[key]) return KANGAROO_GEO[key];
+  const R = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]];
+  const arm = (x, y, z) => { const zz = Math.abs(z); return sdMin(sdMin(sdConeF(x, y, zz, [201, 192, 15], [207, 152, 24], 8, 5.5), sdConeF(x, y, zz, [207, 152, 24], [222, 138, 16], 5.5, 4.2), 3), sdEllF(x, y, zz, 225, 133, 14, 5.5, 6.5, 4.8), 3); };
+  // an ear: base (213, 250, 9) to tip (211, 284, 22); frame u along it, n = the hollow's side (forward + out), v across
+  const eU = [-2 / 36.5, 34 / 36.5, 13 / 36.5], eN = [0.776, -0.185, 0.603], eV = [eU[1] * eN[2] - eU[2] * eN[1], eU[2] * eN[0] - eU[0] * eN[2], eU[0] * eN[1] - eU[1] * eN[0]];
+  const ear = (x, y, z) => { const dx = x - 212, dy = y - 264, dz = Math.abs(z) - 14.4, a = dx * eU[0] + dy * eU[1] + dz * eU[2], b = dx * eV[0] + dy * eV[1] + dz * eV[2], c = dx * eN[0] + dy * eN[1] + dz * eN[2];
+    const w = 9.5 * (1 - 0.3 * Math.max(0, a / 18.5));   // narrower toward the tip
+    return sdMax(sdEllF(a, b, c, 0, 0, 0, 19, w, 4.2), -sdEllF(a, b, c, 1, 0, 3.7, 15, w - 2.4, 2.6), 1); };   // the back wall 5 mm (3 grid cells: thinner, the blur opened holes in it)
+  const kid = (x, y, z) => sdMin(sdMin(sdEllF(x, y, z, 222, 122, 0, 10, 9, 9), sdConeF(x, y, z, [226, 121, 0], [237, 117, 0], 6, 3.5), 3), sdConeF(x, y, Math.abs(z), [220, 127, 4], [217, 140, 7], 3, 1.2), 1.5);
+  const parts = [
+    // the body above the legs and the tail, without the arms' room in front of the chest and without the ears
+    // the body = the middle column (its own front width: the front view's outline is the THIGHS, the big oval of the side
+    // view too; lofted whole it was a box), the belly behind the thighs' front; the thighs = two round parts at the sides
+    { id: 'body', ax: 'y', S: [[[-5, 72], [218, 72], [222, 100], [220, 127], [210, 140], [207, 160], [214, 175], [226, 193], [231, 200], [228, 222], [210, 232], [-5, 232]]],   // (12-03) the neck whole to the throat: stopped at x 204 above y 210 it was a thin plate behind the head = square shoulders
+      F: [[[-26, 66], [26, 66], [28, 100], [26, 130], [21, 150], [23, 175], [25, 195], [14, 215], [12.5, 252], [-12.5, 252], [-14, 215], [-25, 195], [-23, 175], [-21, 150], [-26, 130], [-28, 100]]], ownF: true, taper: [96, 70] },
+    // the thighs: eggs tilted from the hip (back, up) to the knee (front, down), centred INSIDE the body (z 11, 37 deep):
+    // their rim then meets the flank at a shallow angle (a muscle bulge; centred on the flank, 22 deep, each read as a ball)
+    // (the two eggs joined SMOOTHLY: one egg on |z| left a groove down the rump where they meet at z 0)
+    { id: 'thighs', fn: (x, y, z) => { const dx = x - 168, dy = y - 106, a = dx * 0.496 - dy * 0.868, b = dx * 0.868 + dy * 0.496; return sdMin(sdEllF(a, b, z, 0, 0, 11, 46, 36, 37), sdEllF(a, b, z, 0, 0, -11, 46, 36, 37), 10); }, k: 12, box: [118, 218, 52, 160, 60] },
+    // the head along its length (the muzzle is level: lofted by rows it came out in flat layers)
+    { id: 'head', ax: 'x', S: [[[194, 198], [270, 198], [270, 250], [194, 250]]], noF: true, k: 4,   // its own width from above (the top view there is the EARS)
+      T: [[[192, -13], [214, -13.5], [238, -10.5], [255, -6.5], [262, -2.5], [262, 2.5], [255, 6.5], [238, 10.5], [214, 13.5], [192, 13]]], ownT: true },
+    { id: 'tail', ax: 'x', S: [[[-5, -5], [160, -5], [172, 72], [150, 112], [-5, 112]]], noF: true, k: 5 },
+    { id: 'legs', ax: 'y', S: [[[158, -5], [262, -5], [262, 84], [158, 84]]], F: [R(15, -5, 60, 95), R(-60, -5, -15, 95)], k: 6, taper: [64, 84] },
+    // the ears: thin cupped leaves, the hollow facing forward and out (lofted from the outlines they were blocks: a leaf
+    // turned 45 degrees is as wide in the side view as in the front one)
+    { id: 'ears', fn: ear, k: 2.5, box: [192, 232, 238, 292, 36] },
+    { id: 'arms', fn: arm, k: 6, box: [185, 245, 115, 205, 45] }];   // the shoulder starts INSIDE the body (a round top on the flank read as a lump)
+  if (J) parts.push({ id: 'kid', fn: kid, k: 2, box: [200, 250, 100, 150, 25] });
+  const LF = lfFigure(KANGAROO_VIEWS, parts, { h: 1.7, blur: 2 }), body = LF.geo, p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const X = p.getX(i) * 1000, Y = p.getY(i) * 1000, Z = p.getZ(i) * 1000, who = LF.part(X, Y, Z);
     let k = COL.glass;
-    if (q.head <= m + 1e-9 && x > 0.036) k = COL.cap;   // the nose
-    else if (q.kid <= m + 1e-9 && x > 0.027) k = COL.label;   // the joey's muzzle
-    else if (q.trunk < 0.0015 && x > 0.006 && ((y - 0.078) / 0.03) ** 2 + (z / 0.0115) ** 2 < 1) k = COL.label;   // the pale belly: an oval on the body itself (a box caught the arms)
+    if (X > 252 && Y > 212 && Y < 236) k = COL.cap;   // the nose
+    else if (who === 'kid' && X > 230) k = COL.label;   // the joey's muzzle
+    else if (who === 'body' && ((X - 216) / 14) ** 2 + ((Y - 140) / 56) ** 2 < 1 && Math.abs(Z) < 15) k = COL.label;   // the pale belly
     col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const eye = (cx, cy, dir, r) => [-1, 1].map(s => { const c0 = V3(cx, cy, 0), e = V3(dir[0], dir[1], dir[2] * s).normalize(); let a = 0, b = 0.02;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(c0.x + e.x * m, c0.y + e.y * m, c0.z + e.z * m) < 0) a = m; else b = m; }
-    const c = c0.addScaledVector(e, a - r * 0.4); return new THREE.SphereGeometry(r, 12, 9).translate(c.x, c.y, c.z); });
-  const eyes = eye(0.016, 0.143, [0.55, 0.3, 0.78], 0.0022); if (J) eyes.push(...eye(0.025, 0.089, [0.5, 0.3, 0.8], 0.0013));
+  const SC = 0.6; body.scale(SC, SC, SC);   // traced at 260 mm long (282 tall); the figurine stays ~170 mm tall, as before
+  const eye = (c, d, r) => [-1, 1].map(s => { const l = Math.hypot(d[0], d[1], 1), q = lfOnSkin(LF.f, c, [d[0] / l, d[1] / l, s / l], r * 0.4); return new THREE.SphereGeometry(r * SC / 1000, 12, 9).translate(q[0] * SC / 1000, q[1] * SC / 1000, q[2] * SC / 1000); });
+  const eyes = eye([230, 242, 0], [0.35, 0.2], 3.4); if (J) eyes.push(...eye([229, 125, 0], [0.4, 0.3], 2.2));
   return (KANGAROO_GEO[key] = { body, eyes: tcMerge(eyes) });
 }
 function kangarooMesh(P) {
