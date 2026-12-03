@@ -6269,8 +6269,8 @@ function spiderWebMesh(P) {
 // chess set's own Staunton pieces (king 9.5 cm) alone, as a pair, the six in a row or a checkmate, at table, mini-giant
 // (30 cm king) or garden (64 cm king) size; a tipped piece rests on its base rim and its head.
 const CKSL_ZONES = 'Zones colours: blue = the sponge and the cheesecake crumb base, red = frosting, cream and the cheesecake filling, purple = the chocolate drips, the ganache and the berry sauce, yellow = the cherry and the blueberries, green = the plate and the fork.';
-const CKSL_DEF = { kind: 'layer', layers: 3, topper: 'cherry', plate: 'yes', fork: 'yes' };
-const CKSL_PRESETS = [['Slice of layer cake', {}], ['Slice of drip cake', { kind: 'drip' }], ['Slice of cheesecake', { kind: 'cheese' }], ['Cake slice on its own', { plate: 'no', fork: 'no' }], ['Two-layer slice with a piped star', { layers: 2, topper: 'star' }]];
+const CKSL_DEF = { kind: 'layer', layers: 3, topper: 'cherry', plate: 'no', fork: 'no' };   // (12-03, the user: 'only the slice of cake')
+const CKSL_PRESETS = [['Slice of layer cake', {}], ['Slice of drip cake', { kind: 'drip' }], ['Slice of cheesecake', { kind: 'cheese' }], ['Cake slice on a plate with a fork', { plate: 'yes', fork: 'yes' }], ['Two-layer slice with a piped star', { layers: 2, topper: 'star' }]];
 const CKSL_TABS = [{ id: 'shape', name: 'Slice of cake', rows: [{ k: 'kind', l: 'Cake', type: 'choice', opts: [['layer', 'Layer cake'], ['drip', 'Drip cake'], ['cheese', 'Cheesecake']] }, srow('layers', 'Layers', 2, 4, 1, { int: true }),
   { k: 'topper', l: 'On top', type: 'choice', opts: [['cherry', 'Star + cherry'], ['star', 'Piped star'], ['none', 'Nothing']] }, { k: 'plate', l: 'Plate', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'fork', l: 'Fork', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
 const cakeSliceOff = (k, P) => (k === 'layers' || k === 'topper') && P.kind === 'cheese';
@@ -6308,21 +6308,32 @@ function cakeSliceMesh(P) {
   const stripe = (r0, r1, ya, yb, d = 0.003, zone = 'cap') => { for (const f of [a0, a0 + w]) { const b = new THREE.BoxGeometry(r1 - r0, yb - ya, d); b.translate((r0 + r1) / 2, (ya + yb) / 2, 0); b.rotateY(f - Math.PI / 2); (stripes[zone] = stripes[zone] || []).push(b); } };
   if (cheese) { const R = 0.115, yb = 0.012, yf = 0.06;
     add(ckslPart([[0.0005, 0], [R + 0.0005, 0], [R + 0.0005, yb], [0.0005, yb]], 'glass', a0, w)); stripe(0.005, R, 0.0008, yb - 0.0008, 0.002, 'glass');
-    add(ckslPart([[0.0005, yb - 0.001], [R, yb - 0.001], [R, yf - 0.004], [R - 0.001, yf - 0.0012], [R - 0.004, yf], [0.0005, yf]], 'cap', a0, w));
-    add(ckslPart([[0.0005, yf - 0.001], [R - 0.006, yf - 0.001], [R - 0.003, yf + 0.0015], [R - 0.0045, yf + 0.004], [R - 0.008, yf + 0.0045], [0.0005, yf + 0.0045]], 'liquid', a0, w)); stripe(0.005, R - 0.007, yf + 0.0002, yf + 0.004, 0.002, 'liquid');
+    // (12-03, 'not like rectangle edges, check the top corner') the cheese's top edge is a 6 mm ROUND (was a stepped chamfer)
+    // and the berry glaze sits inside it with its own soft lip
+    const arcC = []; for (let i = 0; i <= 10; i++) { const t = i / 10 * Math.PI / 2; arcC.push([R - 0.006 + 0.006 * Math.cos(t), yf - 0.006 + 0.006 * Math.sin(t)]); }
+    add(ckslPart([[0.0005, yb - 0.001], [R, yb - 0.001], ...arcC, [0.0005, yf]], 'cap', a0, w));
+    add(ckslPart([[0.0005, yf - 0.001], [R - 0.009, yf - 0.001], [R - 0.0065, yf + 0.0012], [R - 0.0075, yf + 0.0038], [R - 0.0105, yf + 0.0045], [0.0005, yf + 0.0045]], 'liquid', a0, w)); stripe(0.005, R - 0.0095, yf + 0.0002, yf + 0.004, 0.002, 'liquid');
     for (const [rad, fr] of [[0.045, 0.5], [0.07, 0.3], [0.075, 0.72], [0.095, 0.5]]) { const a = a0 + w * fr; add(nyEll(0.0055, 0.005, 0.0055, rad * Math.sin(a), yf + 0.0085, rad * Math.cos(a), 'label', 20, 14)); }
   } else { const R = 0.1, L = Math.round(P.layers), ls = 0.03, lc = 0.008, Hc = L * ls + (L - 1) * lc, Ro = R + 0.005, yt = Hc + 0.006;
     add(ckslPart([[0.0005, 0], [R, 0], [R, Hc], [0.0005, Hc]], 'glass', a0, w));
-    add(ckslPart([[R - 0.001, 0], [Ro, 0], [Ro, yt - 0.007], [Ro - 0.002, yt - 0.002], [Ro - 0.007, yt], [0.0005, yt], [0.0005, Hc - 0.001], [R - 0.001, Hc - 0.001], [R - 0.001, 0]], 'cap', a0, w));
+    // (12-03, the user: 'the edges not like rectangle edges, check the top corner') the frosting's top edge is a real 7 mm
+    // ROUND (it was one 2-step chamfer: a squared corner)
+    const arc = []; for (let i = 0; i <= 10; i++) { const t = i / 10 * Math.PI / 2; arc.push([Ro - 0.007 + 0.007 * Math.cos(t), yt - 0.007 + 0.007 * Math.sin(t)]); }
+    add(ckslPart([[R - 0.001, 0], [Ro, 0], ...arc, [0.0005, yt], [0.0005, Hc - 0.001], [R - 0.001, Hc - 0.001], [R - 0.001, 0]], 'cap', a0, w));
     // the cream between the layers bulges 2.2 mm out of each cut face as a rounded bead (a flat raised band read as thin lines)
     for (let k = 0; k < L - 1; k++) { const yc = (k + 1) * ls + k * lc; for (const f of [a0, a0 + w]) { const c = new THREE.CylinderGeometry(lc / 2, lc / 2, R - 0.007, 24, 1); c.rotateZ(Math.PI / 2); c.scale(1, 1, 0.25); /* (12-03, ChatGPT: 'raised rods stuck onto the side') a 1 mm soft swell, flush-looking (a 2.2 mm round bead read as a rod) */ c.translate(0.0025 + R / 2, yc + lc / 2, 0); c.rotateY(f - Math.PI / 2); (stripes.cap = stripes.cap || []).push(c); } }
-    stripe(0.005, R, Hc, yt - 0.001); stripe(R, Ro - 0.0005, 0.0005, yt - 0.007);
+    // (12-03, the user: 'not like rectangle edges, check the top corner') the frosting on each cut face is ONE L-shaped band
+    // that follows the frosting round its 7 mm top corner, its edges bevelled; it was two square boxes that stopped short of
+    // the corner, a notch at the top and hard box edges
+    { const e = 0.0006, sh = new THREE.Shape(); sh.moveTo(0.005 + e, Hc + e); sh.lineTo(R + e, Hc + e); sh.lineTo(R + e, 0.0005 + e); sh.lineTo(Ro - 0.0005 - e, 0.0005 + e); sh.lineTo(Ro - 0.0005 - e, yt - 0.007);
+      sh.absarc(Ro - 0.007, yt - 0.007, 0.0065 - e, 0, Math.PI / 2, false); sh.lineTo(0.005 + e, yt - 0.0005 - e); sh.closePath();
+      for (const f of [a0, a0 + w]) { const b = new THREE.ExtrudeGeometry(sh, { depth: 0.003 - 2 * e, bevelEnabled: true, bevelThickness: e, bevelSize: e, bevelSegments: 2, curveSegments: 12 }); b.translate(0, 0, -0.0015 + e); b.rotateY(f - Math.PI / 2); add(tagMesh(b, 'cap')); } }
     let yTop = yt;
     // the ganache: the profile runs OUT along its underside, round the lip, back along the top (the lathe rule)
     if (P.kind === 'drip') { add(ckslDrips(Ro, yt, Hc, a0, w, 41)); add(ckslPart([[0.0005, yt - 0.0015], [Ro - 0.006, yt - 0.0015], [Ro - 0.001, yt - 0.007], [Ro + 0.0024, yt - 0.006], [Ro + 0.0026, yt - 0.002], [Ro - 0.002, yt + 0.002], [Ro - 0.008, yt + 0.0035], [0.0005, yt + 0.0035]], 'liquid', a0, w)); yTop = yt + 0.0035; }
     // (12-03, the user: 'the cherry cannot stay on top of the whipped cream like that') it balanced on the tip of a narrow
     // 17 mm star: with a cherry the cream is a WIDE LOW dollop (16 x 11 mm) and the cherry sits sunk 7 mm into it
-    if (P.topper !== 'none') { const am = a0 + w / 2, rr = Ro - 0.016, x = rr * Math.sin(am), z = rr * Math.cos(am), ch = P.topper === 'cherry'; add(ch ? swKiss(0.016, 0.011, 7, 0.9, x, yTop - 0.001, z, COL.cap) : swKiss(0.011, 0.017, 7, 1.1, x, yTop - 0.001, z, COL.cap));
+    if (P.topper !== 'none') { const am = a0 + w / 2, rr = Ro - 0.022 /* 12-03: clear of the 7 mm round top edge (at -0.016 the dollop hung over it) */, x = rr * Math.sin(am), z = rr * Math.cos(am), ch = P.topper === 'cherry'; add(ch ? swKiss(0.016, 0.011, 7, 0.9, x, yTop - 0.001, z, COL.cap) : swKiss(0.011, 0.017, 7, 1.1, x, yTop - 0.001, z, COL.cap));
       if (ch) { const ty = yTop - 0.001 + 0.0165 - 0.0092 - 0.0035; add(nyEll(0.0105, 0.0105, 0.0105, x, ty + 0.0092, z, 'label', 28, 18));
         add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([swV(x, ty + 0.0185, z), swV(x + 0.003, ty + 0.028, z), swV(x + 0.011, ty + 0.036, z + 0.002)]), 16, 0.0011, 6, false), 'label')); } } }
   for (const [zone, geos] of Object.entries(stripes)) add(tagMesh(tcMerge(geos), zone));
@@ -8506,7 +8517,7 @@ function lunchboxMesh(P) {
 /* ======================= SNEAKER (11-27, metres; accessories) ======================= */
 // a 285 mm low-top (EU 42 / US 9), 105 wide, ~110 tall: the upper is a lofted surface along the foot (u = 0 the toe,
 // 1 the heel) with an oval foot opening cut out of its top, on a 28 mm sole (midsole + outsole); laces over the vamp.
-const SHOE_ZONES = 'Zones colours: blue = the upper, yellow = the midsole, green = the outsole, red = the laces, the heel tab and a Chelsea boot\'s elastic side panels, purple = the insole.';
+const SHOE_ZONES = 'Zones colours: blue = the upper, yellow = the midsole, green = the outsole, red = the laces, the eyelets, the heel pull loop and a Chelsea boot\'s elastic side panels, purple = the insole.';
 const SNKR_DEF = { len: 0.285, style: 'low', pair: 'one' };
 const SNKR_PRESETS = [['Sneaker', {}], ['High-top sneaker', { style: 'high' }], ['Pair of sneakers', { pair: 'two' }], ['Kids sneaker', { len: 0.2 }]];
 const SNKR_TABS = [{ id: 'shape', name: 'Sneaker', rows: [{ k: 'style', l: 'Style', type: 'choice', opts: [['low', 'Low-top'], ['high', 'High-top']] },
@@ -8598,6 +8609,148 @@ function sneakerShoe(P) {
     g.rotation.z = -Math.atan2(hb, L * 0.72); }
   return g;
 }
+// (12-03, the user: 'sneaker and boot don't look good, ask ChatGPT to make simple ones so you can redo both'; ChatGPT's
+// two clay pictures: phone_check\shoe_refs_gpt\sneaker.png + boot.png) a NEW builder for the sneaker and both boots; the
+// ice skates keep sneakerShoe. Each cross-section is a wall (base -> wall top) + a quarter round + a crowned roof, sampled
+// by ARC LENGTH; behind the throat the roof is cut away at the wall top, so the collar / shaft rim stands at a height set
+// per u (Rm) instead of dipping in a deep U (the old cut through a superellipse read as a slipper). x = L (0.5 - u),
+// u = 0 the toe. The last's bottom (toe spring, a boot's heel seat) is one vertical shear applied to everything at the end.
+function shoeBuild(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = P.len, k = L / 0.285, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const st = P.style, boot = st === 'chelsea' || st === 'laceboot', high = st === 'high', laced = st !== 'chelsea';
+  const cl = t => Math.min(1, Math.max(0, t)), sm = t => { t = cl(t); return t * t * (3 - 2 * t); }, X = u => L * (0.5 - u);
+  const S = (boot ? 0.012 : 0.026) * k, yb = S - (boot ? 0.003 : 0.004) * k, so = 0.0018 * k;
+  const env = u => Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * u - 1), 5)), 0.5), alm = u => boot ? 0.77 + 0.23 * sm(u / 0.3) : 1;   // a boot's almond toe
+  const Wbase = u => k * (boot ? 0.92 : 1) * (0.038 + 0.015 * Math.exp(-(((u - 0.3) / 0.17) ** 2)) - 0.0015 * Math.exp(-(((u - 0.62) / 0.1) ** 2)));
+  const Wb = u => Wbase(cl(u)) * alm(cl(u)) * env(cl(u));
+  // the wall top: a sneaker's vamp is narrower on top, its heel counter near upright; a boot's shaft flares to ~88 mm across
+  // at the ankle and rounds in plan to the back seam
+  const Wt = u => boot ? Wb(u) * 0.76 * (1 - sm((u - 0.45) / 0.17)) + 0.072 * k * Math.sqrt(Math.max(0, 1 - cl((u - 0.8) / 0.2) ** 2)) * sm((u - 0.45) / 0.17)
+    : Wb(u) * (0.74 + 0.16 * sm((u - 0.5) / 0.2));
+  // heights from the floor (before the shear): the closed top TT ahead of the throat uo0, the rim Rm behind it
+  const uo0 = boot ? 0.58 : high ? 0.66 : 0.64, toeH = (boot ? 0.04 : 0.047) * k;
+  const TT = u => { if (u < 0.12) return yb + (toeH - yb) * Math.sqrt(Math.max(0, 1 - (1 - u / 0.12) ** 2));
+    if (boot) { if (u < 0.35) return toeH + 0.01 * k * sm((u - 0.12) / 0.23); return 0.05 * k + (0.135 * k - 0.05 * k) * Math.pow(cl((u - 0.35) / (uo0 - 0.35)), 1.8); }
+    if (u < 0.3) return toeH + 0.011 * k * sm((u - 0.12) / 0.18);
+    return 0.058 * k + ((high ? 0.15 : 0.102) * k - 0.058 * k) * Math.sin(Math.PI / 2 * cl((u - 0.3) / (uo0 - 0.3))); };
+  const Rm = u => boot ? 0.135 * k - 0.005 * k * Math.sin(Math.PI * cl((u - uo0) / (1 - uo0))) + 0.003 * k * sm((u - 0.8) / 0.2)
+    : high ? (u < 0.76 ? 0.146 * k + 0.004 * k * Math.cos(Math.PI * (u - uo0) / (0.76 - uo0)) : 0.142 * k + 0.023 * k * sm((u - 0.76) / 0.21))
+    : (u < 0.76 ? 0.093 * k + 0.009 * k * Math.cos(Math.PI * (u - uo0) / (0.76 - uo0)) : 0.084 * k + 0.019 * k * sm((u - 0.76) / 0.21));
+  const qe = u => u <= uo0 ? 0 : Math.sqrt(Math.max(0, 1 - (1 - cl((u - uo0) / (boot ? 0.13 : 0.07))) ** 2));
+  // one cross-section (+z side, base -> top centre) as [z, y] samples with their running length; cut = the length where the
+  // opening's edge is (the whole length ahead of the throat). The section is a tapered SUPERELLIPSE (z = W(th) cos^ex,
+  // y = H sin^ey): its curvature is continuous, so the toe shades as one dome (a wall + round + flat roof showed two
+  // highlights with a valley between, 'toes' on the toe box). Behind the throat the section is cut at th_c and its virtual
+  // top H is set so the cut lands exactly at Rm: the rim runs level instead of dipping down the sides in a U.
+  const ex = u => boot ? 0.75 + 0.05 * sm((u - 0.3) / 0.2) : 0.75 - 0.15 * sm((u - 0.1) / 0.2);
+  const ey = u => { const c = boot ? 0.9 - 0.3 * sm((u - 0.3) / 0.25) : 0.9 - 0.2 * sm((u - 0.1) / 0.2), w = boot ? 0.35 : 0.4; return c + (w - c) * sm((u - uo0) / 0.08); };
+  const th0 = boot ? 0.5 : 0.6, NSEC = 160;
+  const SEC = new Map(), sec = u => { const key = Math.round(u * 1e6); if (SEC.has(key)) return SEC.get(key);
+    const wb = Wb(u), wt = Wt(u), open = u > uo0, q = open ? qe(u) : 0, thc = Math.PI / 2 - (Math.PI / 2 - th0) * q, e1 = ex(u), e2 = ey(u);
+    const H = Math.max(0, open ? (Rm(u) - yb) / Math.pow(Math.sin(thc), e2) : TT(u) - yb), pts = [];
+    for (let i = 0; i <= NSEC; i++) { const th = i / NSEC * Math.PI / 2, sn = Math.sin(th), c = Math.cos(th); pts.push([(wb + (wt - wb) * sn) * Math.pow(c, e1), yb + H * Math.pow(sn, e2)]); }
+    const len = [0]; for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const fi = thc / (Math.PI / 2) * NSEC, i0 = Math.min(NSEC - 1, Math.floor(fi)), cut = open ? len[i0] + (len[i0 + 1] - len[i0]) * (fi - i0) : len[NSEC];
+    const o = { pts, len, cut, tot: len[NSEC] }; SEC.set(key, o); return o; };
+  const at = (s, l) => { const { pts, len } = s; l = Math.min(Math.max(l, 0), len[len.length - 1]); let i = 1; while (i < len.length - 1 && len[i] < l) i++; const t = (l - len[i - 1]) / ((len[i] - len[i - 1]) || 1e-9); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t]; };
+  // a point d along the surface from the top centre (d < 0 = the -z side), lifted along the normal; the closed section is
+  // used even behind the throat (laces, tongue and eyestays stay ahead of it)
+  const P3 = (u, d) => { const s = sec(u), q = at(s, s.tot - Math.abs(d)); return V(X(u), q[1], Math.sign(d || 1) * q[0]); };
+  const surf = (u, d, lift = 0) => { const p = P3(u, d), n = P3(u + 1e-3, d).sub(p).cross(P3(u, d + 1e-3 * Math.sign(d || 1)).sub(p)).normalize();
+    if (n.y + n.z * Math.sign(p.z) < 0) n.negate(); return { p: p.clone().addScaledVector(n, lift), n }; };
+  // a point on the side WALL at floor height y (the wall is the first nw samples of the section)
+  const wallAt = (u, y, sd) => { const { pts } = sec(u); let i = 1; while (i < pts.length - 1 && pts[i][1] < y) i++; const t = (y - pts[i - 1][1]) / ((pts[i][1] - pts[i - 1][1]) || 1e-9); return V(X(u), y, sd * (pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t)); };
+  const rimAt = (u, sd) => { const s = sec(u), q = at(s, s.cut); return V(X(u), q[1], sd * q[0]); };
+  // a grid of rings (rows of points) as one mesh, wound so its normals point OUT (signed volume)
+  const grid = (rows, wrap, zone) => { const R = rows.length, C = rows[0].length, pos = [], idx = [];
+    rows.forEach(r => r.forEach(p => pos.push(p.x, p.y, p.z)));
+    const cc = wrap ? C : C - 1; for (let i = 0; i < R - 1; i++) for (let j = 0; j < cc; j++) { const j1 = (j + 1) % C, a = i * C + j, b = i * C + j1, c = (i + 1) * C + j, d = (i + 1) * C + j1; idx.push(a, b, c, c, b, d); }
+    let vol = 0; for (let q = 0; q < idx.length; q += 3) { const a = idx[q] * 3, b = idx[q + 1] * 3, c = idx[q + 2] * 3;
+      vol += pos[a] * (pos[b + 1] * pos[c + 2] - pos[b + 2] * pos[c + 1]) - pos[a + 1] * (pos[b] * pos[c + 2] - pos[b + 2] * pos[c]) + pos[a + 2] * (pos[b] * pos[c + 1] - pos[b + 1] * pos[c]); }
+    if (vol < 0) for (let q = 0; q < idx.length; q += 3) { const t = idx[q + 1]; idx[q + 1] = idx[q + 2]; idx[q + 2] = t; }
+    const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setIndex(idx); ge.computeVertexNormals(); return tagMesh(ge, zone); };
+  // a tube of varying radius through points (the padded collar, the boot's binding), its ends closed by a zero radius
+  const vTube = (pts, rad, seg = 10) => { const rows = [], up = V(0, 1, 0);
+    for (let i = 0; i < pts.length; i++) { const t = pts[Math.min(pts.length - 1, i + 1)].clone().sub(pts[Math.max(0, i - 1)]).normalize(), n = up.clone().addScaledVector(t, -up.dot(t)).normalize(), b = t.clone().cross(n), r = [];
+      for (let j = 0; j < seg; j++) { const f = j / seg * Math.PI * 2; r.push(pts[i].clone().addScaledVector(n, rad[i] * Math.cos(f)).addScaledVector(b, rad[i] * Math.sin(f))); } rows.push(r); }
+    return rows; };
+  // ---- the upper: two strips (+z base -> rim / top centre, then top centre / rim -> -z base); closed rows join at the top
+  const NU = 120, NV = 40, rowsU = [];
+  for (let i = 0; i <= NU; i++) { const u = i / NU, s = sec(u), r = []; for (let j = 0; j <= NV; j++) { const q = at(s, s.cut * j / NV); r.push(V(X(u), q[1], q[0])); } rowsU.push(r); }
+  const pos = [], idx = [], HV = NV + 1;
+  for (const side of [0, 1]) rowsU.forEach(r => { for (let j = 0; j <= NV; j++) { const p = r[side ? NV - j : j]; pos.push(p.x, p.y, side ? -p.z : p.z); } });
+  const base = side => side * (NU + 1) * HV;
+  for (const side of [0, 1]) for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) { const a = base(side) + i * HV + j, b = a + HV; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const up = new THREE.BufferGeometry(); up.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); up.setIndex(idx); up.computeVertexNormals();
+  { const nr = up.attributes.normal; let out = 0, tot = 0; for (let i = 0; i <= NU; i += 8) { const a = base(0) + i * HV + 8; tot++; if (nr.getZ(a) > 0) out++; }
+    if (out < tot / 2) { for (let q = 0; q < idx.length; q += 3) { const t = idx[q + 1]; idx[q + 1] = idx[q + 2]; idx[q + 2] = t; } up.setIndex(idx); up.computeVertexNormals(); } }
+  { const nr = up.attributes.normal; for (let i = 0; i <= NU; i++) { if (i / NU > uo0) continue; const a = base(0) + i * HV + NV, b = base(1) + i * HV;
+    const nx = nr.getX(a) + nr.getX(b), ny = nr.getY(a) + nr.getY(b), nz = nr.getZ(a) + nr.getZ(b), l = Math.hypot(nx, ny, nz) || 1; nr.setXYZ(a, nx / l, ny / l, nz / l); nr.setXYZ(b, nx / l, ny / l, nz / l); } }
+  add(tagMesh(up, 'glass'));
+  // ---- the sole: a loft of rounded-rectangle rings, 1.8 mm proud of the upper all round (a sneaker: a cupsole, a
+  // rubber outsole + a midsole with a groove between; a boot: one thin leather sole)
+  const e = so / L, NS = 100, ring = (a, y0, y1, rb, rt) => { const h = [], rb_ = Math.min(rb, a, (y1 - y0) / 2), rt_ = Math.min(rt, a, (y1 - y0) / 2);
+    h.push([0, y0]); for (let i = 0; i <= 4; i++) { const f = -Math.PI / 2 + i / 4 * Math.PI / 2; h.push([a - rb_ + rb_ * Math.cos(f), y0 + rb_ + rb_ * Math.sin(f)]); }
+    for (let i = 0; i <= 4; i++) { const f = i / 4 * Math.PI / 2; h.push([a - rt_ + rt_ * Math.cos(f), y1 - rt_ + rt_ * Math.sin(f)]); } h.push([0, y1]);
+    return h.concat(h.slice(1, -1).reverse().map(([z, y]) => [-z, y])); };
+  const soleLoft = (y0, y1, rb, rt, zone) => { const rows = []; for (let i = 0; i <= NS; i++) { const u = -e + (1 + 2 * e) * i / NS, a = (Wbase(cl(u)) * alm(cl(u)) + so) * env((u + e) / (1 + 2 * e));
+    rows.push(ring(a, y0, y1, rb, rt).map(([z, y]) => V(X(u), y, z))); } return add(grid(rows, true, zone)); };
+  if (boot) soleLoft(0, S, 0.0015 * k, 0.0012 * k, 'foot');
+  else { soleLoft(0, 0.0065 * k, 0.0025 * k, 0.0008 * k, 'foot'); soleLoft(0.0068 * k, S, 0.0008 * k, 0.0016 * k, 'label'); }
+  // the insole seen through the opening
+  { const um = (uo0 + 1) / 2, ins = new THREE.Shape(); ins.absellipse(X(um), 0, L * (1 - uo0) / 2 * 0.9, Wb(um) * 0.85, 0, Math.PI * 2, false); const ig = new THREE.ShapeGeometry(ins, 32); ig.rotateX(-Math.PI / 2); ig.translate(0, S + 0.0015 * k, 0); add(tagMesh(ig, 'liquid')); }
+  // ---- the rim: a sneaker's padded collar (4.5 mm, rising out from under the tongue), a boot's 1.6 mm binding all round
+  { const uc = X((uo0 + 1) / 2), pts = [], rad = [], rC = (boot ? 0.0016 : high ? 0.005 : 0.0045) * k, us = laced ? uo0 + 0.02 : uo0 + 0.002, N = 48;
+    const rf = u => laced ? rC * sm((u - us) / 0.06) : rC;
+    const put = (u, sd) => { const p = rimAt(u, sd), r = rf(u), inw = V(uc - p.x, 0, -p.z).normalize(); pts.push(p.addScaledVector(inw, 0.3 * r).add(V(0, -0.25 * r, 0))); rad.push(r); };
+    for (let i = 0; i <= N; i++) put(us + (1 - us) * i / N, 1);
+    for (let i = N - 1; i >= 0; i--) put(us + (1 - us) * i / N, -1);
+    if (!laced) { pts.push(pts[0].clone()); rad.push(rad[0]); }
+    if (laced) { rad[0] = 0; rad[rad.length - 1] = 0; }
+    add(grid(vTube(pts, rad, 12), false, 'glass')); }
+  // ---- the heel pull loop: a strap standing over the rim at the back seam, its hole seen from the side
+  { const yr = Rm(1), xb = X(1), hL = (boot ? 0.03 : 0.016) * k, sp = (boot ? 0.012 : 0.006) * k, r0 = 0.0016 * k;
+    const lp = new THREE.CatmullRomCurve3([V(xb + 0.004 * k, yr - 0.012 * k, 0), V(xb + 0.005 * k, yr + hL * 0.45, 0), V(xb + 0.001 * k - sp * 0.3, yr + hL, 0), V(xb - sp, yr + hL * 0.45, 0), V(xb - 0.0025 * k, yr - 0.004 * k, 0), V(xb - 0.0018 * k, yr - 0.016 * k, 0)]);
+    const tg = new THREE.TubeGeometry(lp, 32, r0, 8, false); tg.scale(1, 1, (boot ? 0.008 : 0.006) * k / r0); add(tagMesh(tg, 'cap')); }
+  // ---- lacing: eyestay overlays (their outer edge runs down the side toward the throat, the sneaker's diagonal panel),
+  // a padded tongue rising out of the throat, eyelets spaced evenly along the vamp, laces criss-crossing over the tongue
+  if (laced) { const ua = boot ? 0.34 : 0.31, ub = uo0 - 0.025, NE = boot ? 8 : high ? 9 : 7, de = 0.016 * k, di = de - 0.0075 * k, Vv = V;
+    // a sneaker's quarter overlay (ChatGPT's picture): narrow by the top eyelet, widening in a STRAIGHT diagonal toward the
+    // front, where its front edge drops from the first eyelet down into the sole; a boot's eyestay stays a narrow strip
+    const ua0 = ua - 0.012, dOut = u => boot ? de + 0.0095 * k + 0.004 * k * sm((u - ua) / (uo0 - ua))
+      : de + 0.009 * k + (sec(u).tot - 0.002 * k - de - 0.009 * k) * cl(1 - (u - ua0) / (uo0 - ua0));
+    const band = sd => chSheet((a, b) => { const u = ua0 + (uo0 - 0.006 - ua0) * b, d = sd * (di + (dOut(u) - di) * (sd > 0 ? 1 - a : a)); return surf(u, d, (0.0011 + 0.0003 * Math.sin(Math.PI * a)) * k).p; }, boot ? 10 : 24, 34, 0.0011 * k, 'glass');
+    add(band(1)); add(band(-1));
+    add(chSheet((a, b) => { const u = (boot ? ua - 0.04 : ua0 - 0.014) + (boot ? 0.032 : 0.016) * b, w = boot ? dOut(ua) * (0.92 + 0.08 * b) : di + 0.002 * k; return surf(u, (1 - 2 * a) * w, (boot ? 0.0011 : 0.0008) * k).p; }, 24, 6, 0.0011 * k, 'glass'));
+    const tl = (boot ? 0.02 : high ? 0.022 : 0.018) * k, tdir = V(-0.65, 1, 0).normalize(), bth = 0.72;
+    add(chSheet((a, b) => { const c = 1 - 2 * a, wv = de + 0.008 * k, lf = (0.0003 + 0.0006 * (1 - c * c)) * k;
+      if (b <= bth) { const u = ua - 0.015 + (uo0 - 0.004 - ua + 0.015) * b / bth; return surf(u, c * wv, lf).p; }
+      const tau = (b - bth) / (1 - bth) * (1 - 0.45 * c ** 4), p0 = surf(uo0 - 0.004, c * wv * (1 - 0.1 * tau), lf + 0.003 * k * tau * (1 - c * c)).p; return p0.addScaledVector(tdir, tl * tau); }, 20, 40, 0.009 * k, 'glass'));
+    // eyelets every equal length along the top centre line
+    const cl_ = []; for (let i = 0; i <= 60; i++) { const u = ua + (ub - ua) * i / 60; cl_.push([u, P3(u, 0)]); } const ln = [0]; for (let i = 1; i <= 60; i++) ln.push(ln[i - 1] + cl_[i][1].distanceTo(cl_[i - 1][1]));
+    const uAt = n => { const want = ln[60] * n / (NE - 1); let i = 1; while (i < 60 && ln[i] < want) i++; const t = (want - ln[i - 1]) / ((ln[i] - ln[i - 1]) || 1e-9); return cl_[i - 1][0] + (cl_[i][0] - cl_[i - 1][0]) * t; };
+    for (let n = 0; n < NE; n++) for (const sd of [-1, 1]) { const { p, n: nn } = surf(uAt(n), sd * de, 0.0014 * k), ey = new THREE.TorusGeometry(0.0034 * k, 0.0012 * k, 8, 20); ey.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Vv(0, 0, 1), nn)).translate(p.x, p.y, p.z); add(tagMesh(ey, 'cap')); }
+    const lace = (u0_, s0, u1_, s1, hi) => { const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(surf(u0_ + (u1_ - u0_) * t, (s0 + (s1 - s0) * t) * de, (0.0022 + hi * Math.sin(Math.PI * t)) * k).p); } add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.0021 * k, 8, false), 'cap')); };
+    lace(uAt(0), -1, uAt(0), 1, 0.0025);
+    for (let n = 0; n < NE - 1; n++) { lace(uAt(n), 1, uAt(n + 1), -1, 0.0026); lace(uAt(n), -1, uAt(n + 1), 1, 0.0042); } }
+  // ---- a Chelsea boot's elastic side panels: a U set into each side of the shaft just under the rim (ChatGPT's picture:
+  // ~52 mm wide, 72 mm deep), 0.6 mm proud with fine vertical ribs
+  if (st === 'chelsea') { const ug = 0.755, hwm = 0.026 * k, yTop = Rm(ug) - 0.004 * k, yBot = Rm(ug) - 0.076 * k;
+    for (const sd of [-1, 1]) add(chSheet((a, b) => { const w = hwm * Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, b / 0.4)) ** 2)) / L, u = ug + (sd > 0 ? 1 - 2 * a : 2 * a - 1) * w, y = yBot + (yTop - yBot) * b;
+      const p = wallAt(u, y, sd); p.z += sd * (0.0006 + 0.00025 * (0.5 + 0.5 * Math.cos(a * Math.PI * 20))) * k; return p; }, 40, 14, 0.0012 * k, 'cap')); }
+  // ---- the last's bottom as one vertical shear: toe spring (a sneaker 12 mm, a boot 8 mm) and a boot's heel seat on its
+  // 26 mm block; normals by the shear's inverse transpose (n' = (nx - f' ny, ny, nz))
+  const hb = boot ? 0.026 * k : 0, lift = u => (boot ? 0.008 * k * (cl((0.25 - u) / 0.25)) ** 2 : 0.012 * k * (cl((0.3 - u) / 0.3)) ** 2) + hb * sm((u - 0.42) / 0.3);
+  g.traverse(o => { if (!o.isMesh) return; const ge = o.geometry, ps = ge.attributes.position, ns = ge.attributes.normal;
+    for (let i = 0; i < ps.count; i++) { const x = ps.getX(i), u = 0.5 - x / L, f = lift(u), fp = (lift(0.5 - (x + 1e-4) / L) - lift(0.5 - (x - 1e-4) / L)) / 2e-4; ps.setY(i, ps.getY(i) + f);
+      if (ns) { const nx = ns.getX(i) - fp * ns.getY(i), ny = ns.getY(i), nz = ns.getZ(i), l = Math.hypot(nx, ny, nz) || 1; ns.setXYZ(i, nx / l, ny / l, nz / l); } }
+    ps.needsUpdate = true; if (ns) ns.needsUpdate = true; ge.computeBoundingBox(); ge.computeBoundingSphere(); });
+  if (boot) { const hp = []; for (let i = 0; i <= 24; i++) { const u = 0.74 + (1 + e - 0.74) * i / 24, a = (Wbase(cl(u)) * alm(cl(u)) + so) * env((u + e) / (1 + 2 * e)); hp.push(new THREE.Vector2(X(u), a)); }
+    for (let i = 24; i >= 0; i--) hp.push(new THREE.Vector2(hp[i].x, -hp[i].y));
+    const bt = 0.001 * k, he = new THREE.ExtrudeGeometry(new THREE.Shape(hp), { depth: hb - 2 * bt + 0.0005 * k, bevelEnabled: true, bevelThickness: bt, bevelSize: bt * 0.6, bevelSegments: 2, curveSegments: 4 });
+    he.rotateX(-Math.PI / 2); he.translate(0, bt, 0); add(tagMesh(he, 'foot')); }
+  return g;
+}
 // BOOTS: the same shoe builder with a 165 mm shaft and a heel block (Chelsea: no laces, elastic sides; lace-up).
 const BOOT_DEF = { len: 0.29, style: 'chelsea', pair: 'one' };
 const BOOT_PRESETS = [['Chelsea boot', {}], ['Lace-up boot', { style: 'laceboot' }], ['Pair of Chelsea boots', { pair: 'two' }]];
@@ -8605,8 +8758,8 @@ const BOOT_TABS = [{ id: 'shape', name: 'Boot', rows: [{ k: 'style', l: 'Style',
   srow('len', 'Length', 0.2, 0.32, 0.001), { k: 'pair', l: 'Show', type: 'choice', opts: [['one', 'One boot'], ['two', 'A pair']] }] }];
 const bootWords = P => `${P.pair === 'two' ? 'A pair of' : 'A'} leather ${P.style === 'chelsea' ? 'Chelsea' : 'lace-up'} ankle boot${P.pair === 'two' ? 's' : ''} with a low block heel, side view.`;
 function sneakerMesh(P) {
-  const g = new THREE.Group(); g.add(sneakerShoe(P));
-  if (P.pair === 'two') { const b = sneakerShoe(P); b.scale.z = -1; b.rotation.y = 0.18; b.position.set(-P.len * 0.12, 0, -P.len * 0.42); g.add(b); }
+  const g = new THREE.Group(); g.add(shoeBuild(P));
+  if (P.pair === 'two') { const b = shoeBuild(P); b.scale.z = -1; b.rotation.y = 0.18; b.position.set(-P.len * 0.12, 0, -P.len * 0.42); g.add(b); }
   return centreGroup(new THREE.Group().add(g));
 }
 /* ======================= DRONE + HANDHELD CONSOLE (11-27, metres; gadgets) ======================= */
@@ -31310,8 +31463,11 @@ function tacoGeo() {
     // ends, so each open end showed an empty cave: now the filling IS the shell's inside (inner faces of the walls and the
     // fold, inset 0.3 mm; the tortilla's half-disc outline inset 5 mm) up to a bumpy fill line, so it reaches both ends
     const inner = y < Rf ? Math.hypot(y - Rf, z) - (Rf - T - 0.0003) : z - (Rf + 0.12 * (y - Rf) - T - 0.0003), od = Math.hypot(x, s);
-    let meat = Math.max(inner, od - (R - 0.005), y - 0.05); if (meat < 0.005) meat -= 0.0022 * trNoise3(x * 150, y * 150, z0 * 150, 4);
-    let let_ = Math.max(inner - 0.004 * sstep(0.06, 0.068, y), od - (R - 0.001), Math.abs(y - 0.061) - 0.0105); if (let_ < 0.007) let_ -= 0.0034 * trNoise3(x * 190, y * 190, z0 * 190, 8);
+    let meat = Math.max(inner - 0.0008, od - (R - 0.0035), y - 0.05); /* 0.8 mm INTO the shell's inner face: a sub-grid gap there broke into slivers */ if (meat < 0.005) meat -= 0.0022 * sstep(-0.0008, 0.0012, -inner) * trNoise3(x * 150, y * 150, z0 * 150, 4);
+    // (12-03 2nd look, the user: 'broken-like texture, keep the taco EDGE clean, only the content organic') the lettuce no
+    // longer spills over the rim (it broke the shell's edge into fragments): it stays 1.5 mm inside the walls and 4 mm
+    // inside the tortilla's outline, and its bumps fade out near the shell
+    let let_ = Math.max(inner - 0.0006, od - (R - 0.004), Math.abs(y - 0.06) - 0.0095); if (let_ < 0.007) let_ -= 0.003 * sstep(-0.0006, 0.0014, -inner) * trNoise3(x * 190, y * 190, z0 * 190, 8);
     let tom = 1; if (y > 0.06) for (const c of TOM) tom = Math.min(tom, Math.hypot(x - c[0], y - c[1], z0 - c[2]) - 0.0055);
     return { shell, meat, let_, tom }; };
   const f = (x, y, z0) => { const q = parts(x, y, z0); return sdMax(sdMin(sdMin(q.shell, sdMin(q.meat, q.let_, 0.002), 0.001), q.tom, 0.001), -y, 0.0008); };
