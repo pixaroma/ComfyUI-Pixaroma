@@ -8619,25 +8619,24 @@ function shoeBuild(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = P.len, k = L / 0.285, V = (x, y, z) => new THREE.Vector3(x, y, z);
   const st = P.style, boot = st === 'chelsea' || st === 'laceboot', high = st === 'high', laced = st !== 'chelsea';
   const cl = t => Math.min(1, Math.max(0, t)), sm = t => { t = cl(t); return t * t * (3 - 2 * t); }, X = u => L * (0.5 - u);
-  const S = (boot ? 0.012 : 0.026) * k, yb = S - (boot ? 0.003 : 0.004) * k, so = 0.0018 * k;
+  const S = (boot ? 0.012 : 0.028) * k, yb = S - (boot ? 0.003 : 0.004) * k, so = 0.0018 * k;
   const env = u => Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * u - 1), 5)), 0.5), alm = u => boot ? 0.77 + 0.23 * sm(u / 0.3) : 1;   // a boot's almond toe
-  const Wbase = u => k * (boot ? 0.92 : 1) * (0.038 + 0.015 * Math.exp(-(((u - 0.3) / 0.17) ** 2)) - 0.0015 * Math.exp(-(((u - 0.62) / 0.1) ** 2)));
+  const Wbase = u => k * (boot ? 0.86 : 1) * (0.038 + 0.015 * Math.exp(-(((u - 0.3) / 0.17) ** 2)) - 0.0015 * Math.exp(-(((u - 0.62) / 0.1) ** 2)));
   const Wb = u => Wbase(cl(u)) * alm(cl(u)) * env(cl(u));
   // the wall top: a sneaker's vamp is narrower on top, its heel counter near upright; a boot's shaft flares to ~88 mm across
   // at the ankle and rounds in plan to the back seam
-  const Wt = u => boot ? Wb(u) * 0.76 * (1 - sm((u - 0.45) / 0.17)) + 0.072 * k * Math.sqrt(Math.max(0, 1 - cl((u - 0.8) / 0.2) ** 2)) * sm((u - 0.45) / 0.17)
+  const Wt = u => boot ? Wb(u) * 0.76 * (1 - sm((u - 0.5) / 0.17)) + 0.072 * k * Math.sqrt(Math.max(0, 1 - cl((u - 0.82) / 0.18) ** 2)) * sm((u - 0.5) / 0.17)
     : Wb(u) * (0.74 + 0.16 * sm((u - 0.5) / 0.2));
   // heights from the floor (before the shear): the closed top TT ahead of the throat uo0, the rim Rm behind it
-  const uo0 = boot ? 0.58 : high ? 0.66 : 0.64, toeH = (boot ? 0.033 : 0.043) * k;   // a sneaker's toe sits low (47 mm read as a bulb next to the picture)
-  const TT = u => { if (u < 0.12) return yb + (toeH - yb) * Math.sqrt(Math.max(0, 1 - (1 - u / 0.12) ** 2));
-    if (boot) { if (u < 0.5) return toeH + 0.055 * k * Math.pow(cl((u - 0.12) / 0.38), 1.6);
-      const t = cl((u - 0.5) / (uo0 - 0.5)), m0 = 0.055 * k * 1.6 / 0.38 * (uo0 - 0.5), m1 = 1.2 * k * (uo0 - 0.5);   // Hermite: the ramp's slope in, steep at the rim
-      return (2 * t ** 3 - 3 * t * t + 1) * (toeH + 0.055 * k) + (t ** 3 - 2 * t * t + t) * m0 + (-2 * t ** 3 + 3 * t * t) * 0.135 * k + (t ** 3 - t * t) * m1; }
-    if (u < 0.3) return toeH + (0.058 * k - toeH) * sm((u - 0.12) / 0.18);
-    return 0.058 * k + ((high ? 0.15 : 0.102) * k - 0.058 * k) * Math.sin(Math.PI / 2 * cl((u - 0.3) / (uo0 - 0.3))); };
-  const Rm = u => boot ? 0.135 * k - 0.005 * k * Math.sin(Math.PI * cl((u - uo0) / (1 - uo0))) + 0.003 * k * sm((u - 0.8) / 0.2)
+  const uo0 = boot ? 0.66 : high ? 0.66 : 0.64, toeH = (boot ? 0.026 : 0.038) * k, dl = 0.16, thr = (high ? 0.15 : 0.094) * k;
+  const TT = u => { if (u < dl) return yb + (toeH - yb) * Math.sqrt(Math.max(0, 1 - (1 - u / dl) ** 2));
+    if (boot) { if (u < 0.58) return toeH + 0.055 * k * Math.pow(cl((u - dl) / (0.58 - dl)), 1.6);   // (12-03) the shaft starts at u 0.58 (the picture: the foot is 58 % of the length)
+      const t = cl((u - 0.58) / (uo0 - 0.58)), m0 = 0.055 * k * 1.6 / (0.58 - dl) * (uo0 - 0.58), m1 = 2.2 * k * (uo0 - 0.58);   // Hermite: the ramp's slope in, near upright at the rim
+      return (2 * t ** 3 - 3 * t * t + 1) * (toeH + 0.055 * k) + (t ** 3 - 2 * t * t + t) * m0 + (-2 * t ** 3 + 3 * t * t) * 0.15 * k + (t ** 3 - t * t) * m1; }
+    const t = cl((u - dl) / (uo0 - dl)); return toeH + (thr - toeH) * (1.7 * t * t - 0.7 * t ** 3); };   // Hermite: flat off the toe box, steeper into the throat
+  const Rm = u => boot ? 0.15 * k - 0.005 * k * Math.sin(Math.PI * cl((u - uo0) / (1 - uo0))) + 0.003 * k * sm((u - 0.8) / 0.2)
     : high ? (u < 0.76 ? 0.146 * k + 0.004 * k * Math.cos(Math.PI * (u - uo0) / (0.76 - uo0)) : 0.142 * k + 0.023 * k * sm((u - 0.76) / 0.21))
-    : (u < 0.76 ? 0.093 * k + 0.009 * k * Math.cos(Math.PI * (u - uo0) / (0.76 - uo0)) : 0.084 * k + 0.019 * k * sm((u - 0.76) / 0.21));
+    : (u < 0.76 ? 0.086 * k + 0.008 * k * Math.cos(Math.PI * (u - uo0) / (0.76 - uo0)) : 0.078 * k + 0.014 * k * sm((u - 0.76) / 0.21));
   const qe = u => u <= uo0 ? 0 : Math.sqrt(Math.max(0, 1 - (1 - cl((u - uo0) / (boot ? 0.13 : 0.07))) ** 2));
   // one cross-section (+z side, base -> top centre) as [z, y] samples with their running length; cut = the length where the
   // opening's edge is (the whole length ahead of the throat). The section is a tapered SUPERELLIPSE (z = W(th) cos^ex,
@@ -8711,9 +8710,9 @@ function shoeBuild(P) {
     if (laced) { rad[0] = 0; rad[rad.length - 1] = 0; }
     add(grid(vTube(pts, rad, 12), false, 'glass')); }
   // ---- the heel pull loop: a strap standing over the rim at the back seam, its hole seen from the side
-  { const yr = Rm(1), xb = X(1), hL = (boot ? 0.03 : 0.016) * k, sp = (boot ? 0.012 : 0.006) * k, r0 = 0.0016 * k;
+  { const yr = Rm(1), xb = X(1), hL = (boot ? 0.03 : 0.02) * k, sp = (boot ? 0.012 : 0.009) * k, r0 = 0.0021 * k;
     const lp = new THREE.CatmullRomCurve3([V(xb + 0.004 * k, yr - 0.012 * k, 0), V(xb + 0.005 * k, yr + hL * 0.45, 0), V(xb + 0.001 * k - sp * 0.3, yr + hL, 0), V(xb - sp, yr + hL * 0.45, 0), V(xb - 0.0025 * k, yr - 0.004 * k, 0), V(xb - 0.0018 * k, yr - 0.016 * k, 0)]);
-    const tg = new THREE.TubeGeometry(lp, 32, r0, 8, false); tg.scale(1, 1, (boot ? 0.008 : 0.006) * k / r0); add(tagMesh(tg, 'cap')); }
+    const tg = new THREE.TubeGeometry(lp, 32, r0, 8, false); tg.scale(1, 1, (boot ? 0.008 : 0.0075) * k / r0); add(tagMesh(tg, 'cap')); }
   // ---- lacing: eyestay overlays (their outer edge runs down the side toward the throat, the sneaker's diagonal panel),
   // a padded tongue rising out of the throat, eyelets spaced evenly along the vamp, laces criss-crossing over the tongue
   if (laced) { const ua = boot ? 0.34 : 0.31, ub = uo0 - 0.025, NE = boot ? 8 : high ? 9 : 7, de = 0.016 * k, di = de - 0.0075 * k, Vv = V;
@@ -8724,7 +8723,7 @@ function shoeBuild(P) {
     const band = sd => chSheet((a, b) => { const u = ua0 + (uo0 - 0.006 - ua0) * b, d = sd * (di + (dOut(u) - di) * (sd > 0 ? 1 - a : a)); return surf(u, d, (0.0011 + 0.0003 * Math.sin(Math.PI * a)) * k).p; }, boot ? 10 : 24, 34, 0.0011 * k, 'glass');
     add(band(1)); add(band(-1));
     add(chSheet((a, b) => { const u = (boot ? ua - 0.04 : ua0 - 0.014) + (boot ? 0.032 : 0.016) * b, w = boot ? dOut(ua) * (0.92 + 0.08 * b) : di + 0.002 * k; return surf(u, (1 - 2 * a) * w, (boot ? 0.0011 : 0.0008) * k).p; }, 24, 6, 0.0011 * k, 'glass'));
-    const tl = (boot ? 0.02 : high ? 0.024 : 0.022) * k, tdir = V(-0.5, 1, 0).normalize(), bth = 0.72;
+    const tl = (boot ? 0.02 : high ? 0.026 : 0.024) * k, tdir = V(-0.35, 1, 0).normalize(), bth = 0.72;
     add(chSheet((a, b) => { const c = 1 - 2 * a, wv = de + 0.008 * k, lf = (0.0003 + 0.0006 * (1 - c * c)) * k;
       if (b <= bth) { const u = ua - 0.015 + (uo0 - 0.004 - ua + 0.015) * b / bth; return surf(u, c * wv, lf).p; }
       const tau = (b - bth) / (1 - bth) * (1 - 0.45 * c ** 4), p0 = surf(uo0 - 0.004, c * wv * (1 - 0.1 * tau), lf + 0.003 * k * tau * (1 - c * c)).p; return p0.addScaledVector(tdir, tl * tau); }, 20, 40, 0.009 * k, 'glass'));
@@ -8737,12 +8736,12 @@ function shoeBuild(P) {
     for (let n = 0; n < NE - 1; n++) { lace(uAt(n), 1, uAt(n + 1), -1, 0.0026); lace(uAt(n), -1, uAt(n + 1), 1, 0.0042); } }
   // ---- a Chelsea boot's elastic side panels: a U set into each side of the shaft just under the rim (ChatGPT's picture:
   // ~52 mm wide, 72 mm deep), 0.6 mm proud with fine vertical ribs
-  if (st === 'chelsea') { const ug = 0.755, hwm = 0.028 * k, yTop = Rm(ug) - 0.004 * k, yBot = Rm(ug) - 0.092 * k;
+  if (st === 'chelsea') { const ug = 0.8, hwm = 0.028 * k, yTop = Rm(ug) - 0.004 * k, yBot = Rm(ug) - 0.092 * k;
     for (const sd of [-1, 1]) add(chSheet((a, b) => { const w = hwm * Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, b / 0.4)) ** 2)) / L, u = ug + (sd > 0 ? 1 - 2 * a : 2 * a - 1) * w, y = yBot + (yTop - yBot) * b;
       const p = wallAt(u, y, sd); p.z += sd * (0.0006 + 0.00025 * (0.5 + 0.5 * Math.cos(a * Math.PI * 20))) * k; return p; }, 40, 14, 0.0012 * k, 'cap')); }
   // ---- the last's bottom as one vertical shear: toe spring (a sneaker 12 mm, a boot 8 mm) and a boot's heel seat on its
   // 26 mm block; normals by the shear's inverse transpose (n' = (nx - f' ny, ny, nz))
-  const hb = boot ? 0.026 * k : 0, lift = u => (boot ? 0.008 * k * (cl((0.25 - u) / 0.25)) ** 2 : 0.012 * k * (cl((0.3 - u) / 0.3)) ** 2) + hb * sm((u - 0.42) / 0.3);
+  const hb = boot ? 0.03 * k : 0, lift = u => (boot ? 0.008 * k * (cl((0.25 - u) / 0.25)) ** 2 : 0.012 * k * (cl((0.3 - u) / 0.3)) ** 2) + hb * sm((u - 0.42) / 0.3);
   g.traverse(o => { if (!o.isMesh) return; const ge = o.geometry, ps = ge.attributes.position, ns = ge.attributes.normal;
     for (let i = 0; i < ps.count; i++) { const x = ps.getX(i), u = 0.5 - x / L, f = lift(u), fp = (lift(0.5 - (x + 1e-4) / L) - lift(0.5 - (x - 1e-4) / L)) / 2e-4; ps.setY(i, ps.getY(i) + f);
       if (ns) { const nx = ns.getX(i) - fp * ns.getY(i), ny = ns.getY(i), nz = ns.getZ(i), l = Math.hypot(nx, ny, nz) || 1; ns.setXYZ(i, nx / l, ny / l, nz / l); } }
