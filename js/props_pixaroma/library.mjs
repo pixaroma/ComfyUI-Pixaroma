@@ -3218,6 +3218,16 @@ function trBlob(variant, low) {
     g.computeVertexNormals(); }
   TR_BLOBS.set(key, g); return g;
 }
+// (12-03, both reviewers: 'the crown is isolated cauliflower lumps / popcorn') a clump drawn as a mass of LEAVES: the blob a
+// little smaller as the shaded inside + 200 leaf blades on its surface, each pointing outward and tilted at random, so the
+// crown has a leafy edge and texture. Smooth style only (low-poly keeps its faceted blobs)
+function trLeafy(variant) { const key = 'leafy' + variant; if (TR_BLOBS.has(key)) return TR_BLOBS.get(key);
+  const q = rng(31 + variant), pos = [], s = 11 + variant * 5, N = 200;
+  for (let i = 0; i < N; i++) { const y = 1 - 2 * (i + 0.5) / N, rr = Math.sqrt(1 - y * y), a = i * 2.39996, x = rr * Math.cos(a), z = rr * Math.sin(a);
+    const d = 1 + 0.22 * trNoise3(x * 1.6 + variant, y * 1.6, z * 1.6, s) + 0.1 * trNoise3(x * 3.6, y * 3.6 + variant, z * 3.6, s + 1), n = trV(x, y, z), p = trV(x * d, y * d * 0.92, z * d).multiplyScalar(0.84 + 0.12 * q());
+    const t = trV(q() - 0.5, q() - 0.5, q() - 0.5).cross(n).normalize(), dir = t.clone().multiplyScalar(0.8).addScaledVector(n, 0.45 + 0.3 * q()).normalize(), side = dir.clone().cross(n).normalize().applyAxisAngle(dir, (q() - 0.5) * 1.6);
+    trBlade(pos, p, dir, side, 0.3 + 0.1 * q(), 0.17); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); TR_BLOBS.set(key, g); return g; }
 const trBall = () => { if (!TR_BLOBS.has('ball')) TR_BLOBS.set('ball', new THREE.SphereGeometry(1, 16, 12)); return TR_BLOBS.get('ball'); };
 // merge many transformed copies of cached geometries into ONE geometry (fast: no noise per rebuild)
 function trMerge(list) {          // list = [{ geo, m: Matrix4 }]
@@ -3225,8 +3235,8 @@ function trMerge(list) {          // list = [{ geo, m: Matrix4 }]
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), idx = new Uint32Array(ni); let ov = 0, oi = 0;
   const v = new THREE.Vector3(), nm = new THREE.Matrix3();
   for (const { geo, m } of list) { const P = geo.attributes.position, N = geo.attributes.normal; nm.getNormalMatrix(m);
-    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m); pos.set([v.x, v.y, v.z], (ov + i) * 3);
-      v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor.set([v.x, v.y, v.z], (ov + i) * 3); }
+    for (let i = 0; i < P.count; i++) { const o = (ov + i) * 3; v.fromBufferAttribute(P, i).applyMatrix4(m); pos[o] = v.x; pos[o + 1] = v.y; pos[o + 2] = v.z;   // (12-03) straight writes, the same numbers (a 3-number array per vertex was most of a leafy crown's time)
+      v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor[o] = v.x; nor[o + 1] = v.y; nor[o + 2] = v.z; }
     if (geo.index) for (let q = 0; q < geo.index.count; q++) idx[oi++] = geo.index.getX(q) + ov; else for (let q = 0; q < P.count; q++) idx[oi++] = q + ov;
     ov += P.count; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
@@ -3310,7 +3320,7 @@ function trBlade(pos, p, d, side, l, w) {
 }
 const TR_KINDS = {
   //            trunk = share of the height before the crown; n1/n2 = branches; ang = split angles; trop = up (+) / down (-) pull
-  oak:      { trunk: 0.5, depth: 3, n1: 6, n2: 4, ang1: 55, ang2: 40, len1: 0.9, len2: 0.62, rr1: 0.58, trop: 0.3, start: 0.6, tipR: 0.25, trunkTop: 0.45, prof: u => 0.75 + 0.35 * Math.sin(Math.PI * (0.2 + 0.8 * u)), crown: 'clumps', clump: 0.8 },
+  oak:      { trunk: 0.56, depth: 3, n1: 6, n2: 4, ang1: 55, ang2: 40, len1: 0.9, len2: 0.62, rr1: 0.58, trop: 0.3, start: 0.6, tipR: 0.25, trunkTop: 0.45, prof: u => 0.75 + 0.35 * Math.sin(Math.PI * (0.2 + 0.8 * u)), crown: 'clumps', clump: 0.8 },
   birch:    { trunk: 0.62, depth: 3, n1: 7, n2: 3, ang1: 34, ang2: 32, len1: 0.42, len2: 0.6, rr1: 0.45, trop: 0.45, start: 0.35, tipR: 0.2, trunkTop: 0.3, prof: u => 1 - 0.6 * u, crown: 'clumps', clump: 0.75 },
   pine:     { trunk: 0.72, depth: 2, n1: 6, n2: 3, ang1: 62, ang2: 45, len1: 0.42, len2: 0.55, rr1: 0.5, trop: 0.9, start: 0.75, tipR: 0.3, trunkTop: 0.55, prof: u => 1 - 0.35 * u, crown: 'pads', clump: 1.05 },
   spruce:   { trunk: 1.0, depth: 0, n1: 0, n2: 0, ang1: 0, ang2: 0, len1: 0, len2: 0, rr1: 0, trop: 0, start: 1, tipR: 0.1, trunkTop: 0.12, prof: () => 1, crown: 'tiers' },
@@ -3326,7 +3336,7 @@ const TR_KINDS = {
   // bonsai (references: a THICK tapered S trunk, surface roots, near-flat branches, each ending in a flat cloud pad, in a shallow pot)
   bonsai:   { trunk: 0.62, depth: 1, n1: 5, n2: 0, ang1: 80, ang2: 0, len1: 0.85, len2: 0, rr1: 0.45, trop: 0.06, start: 0.38, tipR: 0.35, trunkTop: 0.3, sCurve: 0.2, gnarl: 0.4, prof: u => 1 - 0.6 * u, crown: 'bpads', clump: 1 },
 };
-const TREE_DEF = { kind: 'oak', height: 1.5, trunk_w: 0.12, crown: 1, leaves: 1, density: 1, tiers: 8, fronds: 14, fruit: 0, bark: 0.5, roots: 0.5, lean: 0.03, bend_dir: 0, style: 'smooth', uneven: 0.6, seed: 4, ground: 'none' };
+const TREE_DEF = { kind: 'oak', height: 1.5, trunk_w: 0.18, crown: 1, leaves: 1, density: 1, tiers: 8, fronds: 14, fruit: 0, bark: 0.5, roots: 0.5, lean: 0.03, bend_dir: 0, style: 'smooth', uneven: 0.6, seed: 4, ground: 'none' };
 function treeMesh(P) {
   const K0 = TR_KINDS[P.kind] || TR_KINDS.oak, K = { ...K0, len1: K0.len1 * P.crown, ang1: K0.ang1 }, rand = rng(P.seed * 7 + 3), low = P.style === 'low';
   const g = new THREE.Group(), H = P.height;
@@ -3343,6 +3353,7 @@ function treeMesh(P) {
   const wood = tagMesh(trTubes(sk.branches, low, barkFn), 'glass'); g.add(wood);
   const top = sk.branches[0].p[sk.branches[0].p.length - 1], list = [], fpos = [];
   const M4 = (p, s, sy, rot) => new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromEuler(new THREE.Euler(sy < 0.9 ? 0 : rot, rot * 1.7, sy < 0.9 ? 0 : rot * 0.6)), trV(s, s * sy, s));
+  const clump = (v, m) => { if (low) list.push({ geo: trBlob(v, true), m }); else list.push({ geo: trBlob(v, false), m: m.clone().multiply(new THREE.Matrix4().makeScale(0.9, 0.9, 0.9)) }, { geo: trLeafy(v), m }); };   // the rand() draws stay in the same order
   if (K.crown === 'clumps' || K.crown === 'pads') {
     const pads = K.crown === 'pads';
     for (const t of sk.tips) {
@@ -3350,7 +3361,7 @@ function treeMesh(P) {
       const n = Math.max(1, Math.round((t.depth >= K.depth ? 1.4 : 0.8) * P.density + rand() * 0.6));
       for (let i = 0; i < n; i++) {
         const s = base * (0.7 + 0.45 * rand()), off = trV(rand() - 0.5, (rand() - 0.5) * 0.6, rand() - 0.5).multiplyScalar(s * 0.9);
-        list.push({ geo: trBlob(Math.floor(rand() * 4), low), m: M4(t.at.clone().add(off).addScaledVector(t.dir, s * 0.25), s, pads ? 0.42 : 0.82, rand() * 6) });
+        const v = Math.floor(rand() * 4); clump(v, M4(t.at.clone().add(off).addScaledVector(t.dir, s * 0.25), s, pads ? 0.42 : 0.82, rand() * 6));
       }
     }
   } else if (K.crown === 'bpads') {
@@ -3358,7 +3369,7 @@ function treeMesh(P) {
     // hung 2.5-6 mm over its branch. A ray up from under the tip finds the pad's underside right over it; a pad whose
     // underside is above the tip's middle is lowered onto it (only the matrices move: the random draws stay the same)
     const pad = (c, R, tip, rt) => { const i0 = list.length; for (let i = 0; i < 7; i++) { const a = i * 1.047 + rand() * 0.4, d = i ? R * 0.55 : 0, s = R * (i ? 0.45 : 0.6) * (0.85 + 0.3 * rand());
-      list.push({ geo: trBlob(Math.floor(rand() * 4), low), m: M4(c.clone().add(trV(Math.cos(a) * d, (rand() - 0.3) * R * 0.12, Math.sin(a) * d)), s, 0.45, rand() * 6) }); }
+      const v = Math.floor(rand() * 4); clump(v, M4(c.clone().add(trV(Math.cos(a) * d, (rand() - 0.3) * R * 0.12, Math.sin(a) * d)), s, 0.45, rand() * 6)); }
       if (!tip) return; const rc = new THREE.Raycaster(trV(tip.x, tip.y - 1, tip.z), trV(0, 1, 0)); let yb = Infinity;
       for (let j = i0; j < list.length; j++) { const ms = new THREE.Mesh(list[j].geo); ms.matrixAutoUpdate = false; ms.matrixWorld.copy(list[j].m); const h = rc.intersectObject(ms); if (h.length) yb = Math.min(yb, h[0].point.y); }
       const dn = yb - (tip.y + 0.5 * rt); if (isFinite(yb) && dn > 0) { const T = new THREE.Matrix4().makeTranslation(0, -dn, 0); for (let j = i0; j < list.length; j++) list[j].m.premultiply(T); } };
@@ -3367,7 +3378,7 @@ function treeMesh(P) {
   } else if (K.crown === 'column') {
     const W = H * 0.14 * P.crown, n = Math.round(46 * P.density);
     for (let i = 0; i < n; i++) { const h = 0.08 + 0.9 * (i + rand()) / n, env = W * Math.sin(Math.PI * Math.min(1, h ** 0.75 * 1.02)) * (1 - 0.55 * h), a = i * 2.39996;
-      const s = Math.max(H * 0.03, env * 0.75) * P.leaves; list.push({ geo: trBlob(i % 4, low), m: M4(trV(Math.cos(a) * env * 0.45, h * H, Math.sin(a) * env * 0.45), s, 1.25, rand() * 6) }); }
+      const s = Math.max(H * 0.03, env * 0.75) * P.leaves; clump(i % 4, M4(trV(Math.cos(a) * env * 0.45, h * H, Math.sin(a) * env * 0.45), s, 1.25, rand() * 6)); }
   } else if (K.crown === 'tiers') {
     const n = Math.round(P.tiers), y0 = H * 0.12, garl = []; let apexY = H;
     for (let i = 0; i < n; i++) { const u = i / n, yb = y0 + (H * 0.97 - y0) * u, R = H * 0.34 * P.crown * (1 - u) ** 0.95 + H * 0.03, drop = H * (0.16 - 0.08 * u);
@@ -3413,7 +3424,7 @@ function treeMesh(P) {
     const nf = Math.round(P.fruit * 6); for (let i = 0; i < nf; i++) { const a = i * 2.39996 + 0.3, s = H * 0.035; list.push({ geo: trBlob(i % 4, low), m: M4(top.clone().add(trV(Math.cos(a) * s * 1.3, -s * 1.3, Math.sin(a) * s * 1.3)), s, 1.1, 0), fruit: true }); }
   }
   const leaves = list.filter(x => !x.fruit);
-  if (leaves.length) g.add(tagMesh(trMerge(leaves), 'foot'));
+  if (leaves.length) { const fm = g.add(tagMesh(trMerge(leaves), 'foot')).children.at(-1); if (!low) fm.userData.noSoft = true; }   // (12-03) the leafy crown keeps its own normals: the after-build crease pass on ~400k points was most of its time
   if (fpos.length) { const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(fpos, 3)); fg.computeVertexNormals(); g.add(tagMesh(fg, 'foot')); }
   // fruit (apples / oranges / coconuts / blossom dots): small red balls ON the crown surface
   const fr = list.filter(x => x.fruit);
@@ -11548,6 +11559,24 @@ function tentMesh(P) {
   add(whRods(rods, 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
+// (12-03, both reviewers on all three fires: 'thick spikes / bulbous cones / smooth pointed leaves; real flames are thin
+// irregular tongues that curl, split and merge') ONE flame builder for the campfire, the fireplace and the brazier, from fire
+// references: TONGUES that are flat (a lens section about 2.4 : 1), twist as they rise, sway in an S and curl over at a
+// sharp tip, smaller tongues forking off their sides, all starting inside the fuel so their bases merge into one body.
+// yaw = the angle of the ribbon's width (local x); local z = the way it leans out (out) ; curl bends the tip along local x
+function fxTongue(bx, by, bz, h, W, yaw, ph, out, curl, col) { const c = Math.cos(yaw), s = Math.sin(yaw);
+  return swRows(40, 28, (i, th) => { const t = i / 40, w = W * Math.pow(Math.sin(Math.PI / 2 * Math.min(1, t / 0.28)), 0.6) * Math.pow((1 - t) / 0.72, 1.15),   // bellied at a quarter of its height, then a long concave taper to the point (a straight taper read as a horn)
+    sway = h * (0.12 * Math.sin(Math.PI * 1.4 * t + ph) * t + curl * t ** 3), lz0 = out * h * t * t, tw = 0.5 * Math.sin(ph) + 1.5 * t,
+    a = w * Math.cos(th), b = 0.6 * w * Math.sin(th) * (1 - 0.25 * Math.cos(th) ** 2), lx = sway + a * Math.cos(tw) - b * Math.sin(tw), lz = lz0 + a * Math.sin(tw) + b * Math.cos(tw);
+    return [bx + lx * c - lz * s, by + h * t, bz + lx * s + lz * c]; }, col); }
+// tongues: [x, y, z, h, W, yaw, ph, out, curl, forks]; a fork starts INSIDE its tongue (0.3 of its width out from the spine)
+// at 30-70 % of its height and curls away to alternate sides
+function fxFire(tongues, col) { const ms = [];
+  for (const [x, y, z, h, W, yaw, ph, out, curl, nf] of tongues) { ms.push(fxTongue(x, y, z, h, W, yaw, ph, out, curl, col)); const c = Math.cos(yaw), s = Math.sin(yaw);
+    for (let k = 0; k < nf; k++) { const t0 = nf === 1 ? 0.42 : 0.3 + 0.3 * k / (nf - 1), sd = k % 2 ? 1 : -1, w0 = W * Math.pow((1 - t0) / 0.72, 1.15), tw = 0.5 * Math.sin(ph) + 1.5 * t0,
+      lx = h * (0.12 * Math.sin(Math.PI * 1.4 * t0 + ph) * t0 + curl * t0 ** 3) + sd * 0.3 * w0 * Math.cos(tw), lz = out * h * t0 * t0 + sd * 0.3 * w0 * Math.sin(tw);
+      ms.push(fxTongue(x + lx * c - lz * s, y + h * t0 - 0.02 * h, z + lx * s + lz * c, h * (0.62 - 0.22 * t0), W * 0.52, yaw, ph + 1.3 + k, out, sd * 0.28, col)); } }
+  return ms; }
 function campfireMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, r = rng(17), nz = sfValue(8);
   const stone = (x, z, s, seed) => { const geo = new THREE.SphereGeometry(1, 18, 12), p = geo.attributes.position, v = cpV(0, 0, 0), n2 = sfValue(seed); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const f = 1 + 0.22 * n2(v.x * 1.6, v.y * 1.6, v.z * 1.6); v.multiplyScalar(f); v.x *= s[0]; v.y *= s[1]; v.z *= s[2]; p.setXYZ(i, v.x, v.y, v.z); }
@@ -11560,10 +11589,14 @@ function campfireMesh(P) {
     geo.computeVertexNormals(); geo.translate(0, L / 2, 0); geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(cpV(0, 1, 0), d.normalize())); geo.translate(A.x, A.y, A.z); return tagMesh(geo, 'foot'); };
   if (P.stack === 'teepee') { const nl = 6, top = cpV(0, 0.44, 0); for (let k = 0; k < nl; k++) { const a = 2 * Math.PI * k / nl + 0.3, base = cpV(0.25 * Math.cos(a), 0.02, 0.25 * Math.sin(a)), tip = top.clone().add(cpV(0.03 * Math.cos(a + 2), 0, 0.03 * Math.sin(a + 2))), dir = tip.clone().sub(base).normalize(); add(log(base, tip.clone().addScaledVector(dir, 0.07), 0.035 + r() * 0.01, 50 + k)); } }
   else { for (let L2 = 0; L2 < 4; L2++) for (const s of [-1, 1]) { const y = 0.04 + L2 * 0.075, off = s * 0.15; add(L2 % 2 ? log(cpV(-0.25, y, off), cpV(0.25, y, off), 0.04, 70 + L2 * 2 + (s > 0)) : log(cpV(off, y, -0.25), cpV(off, y, 0.25), 0.04, 80 + L2 * 2 + (s > 0))); } }
-  if (P.lit === 'yes') { const tall = P.stack === 'teepee' ? 1 : 0.8, fl = [[0, 0, 0.11, 0.6, 0], [0.09, 0.03, 0.07, 0.5, 1.2], [-0.085, 0.035, 0.07, 0.46, 2.3], [0.015, -0.095, 0.065, 0.44, 3.4], [-0.03, 0.1, 0.06, 0.38, 4.1], [0.075, -0.07, 0.055, 0.32, 5.2], [-0.08, -0.06, 0.055, 0.3, 0.7], [0, 0.005, 0.15, 0.3, 2.9]];   // (12-03, phone check: 'spikes') fuller tongues that merge + one wide low flame tying them
-    for (const [fx, fz, rw, hh, ph] of fl) { const fn = sfValue(90 + Math.round(ph * 10)), y0 = ashY(Math.hypot(fx, fz)) - 0.001, L = Math.hypot(fx, fz) || 1, ox = fx / L, oz = fz / L, ca = Math.cos(ph), sa = Math.sin(ph);
-      add(swRows(30, 40, (i, th) => { const t = i / 30, prof = rw * 1.35 * Math.sqrt(sstep(0, 0.06, t)) * (0.65 + 0.35 * Math.sin(Math.PI / 2 * Math.min(1, t / 0.35))) * Math.pow(1 - t, 0.55), wob = 1 + 0.15 * fn(Math.cos(th) * 2, t * 3, Math.sin(th) * 2), u = prof * wob * Math.cos(th), v = prof * wob * Math.sin(th) * 0.75, lean = 0.1 * t * t, wig = 0.05 * t * Math.sin(6 * t + ph);
-        return [fx + ox * lean - oz * wig + u * ca - v * sa, y0 + hh * tall * 0.95 * t, fz + oz * lean + ox * wig + u * sa + v * ca]; }, COL.cap)); } }
+  if (P.lit === 'yes') { const tall = P.stack === 'teepee' ? 1 : 0.75, T = [];
+    // the BODY: two wide flames crossed at right angles fill the fuel (and show between the logs), tongues rise out of them
+    // and split; short ones lick out between the logs at the bottom
+    for (const [rr, a, y, h, W, yaw, ph, out, cu, nf] of [[0, 0, 0.01, 0.55, 0.17, 0.3, 0.5, 0, 0.1, 0], [0, 0, 0.01, 0.5, 0.15, 1.87, 2.2, 0, -0.1, 0],
+      [0.07, 0.2, 0.1, 0.66, 0.1, 0.3, 1.1, 0.14, 0.25, 1], [0.07, 1.45, 0.1, 0.56, 0.095, 1.5, 2.6, 0.18, -0.28, 1], [0.07, 2.7, 0.09, 0.6, 0.095, 2.8, 3.9, 0.15, 0.24, 1], [0.07, 3.95, 0.1, 0.5, 0.09, 4.0, 5.0, 0.18, -0.26, 1], [0.07, 5.2, 0.09, 0.54, 0.09, 5.3, 0.2, 0.15, 0.22, 1], [0.0, 0, 0.16, 0.62, 0.08, 0.9, 4.4, 0.0, -0.18, 1]])
+      T.push([rr * Math.cos(a), y, rr * Math.sin(a), h * tall, W, yaw, ph, out, cu, nf]);
+    for (let k = 0; k < 6; k++) { const a = 2 * Math.PI * (k + 0.5) / 6 + 0.3, rr = 0.14; T.push([rr * Math.cos(a), 0.012, rr * Math.sin(a), (0.15 + 0.05 * Math.sin(k * 2.3)) * tall, 0.055, a - Math.PI / 2, k * 1.1, 0.4, (k % 2 ? 1 : -1) * 0.2, 0]); }
+    for (const m of fxFire(T, COL.cap)) add(m); }
   return centreGroup(new THREE.Group().add(g));
 }
 function sleepingBagMesh(P) {
@@ -12605,10 +12638,11 @@ function fplMesh(P) {
     add(sfBox(0.5, 0.03, 0.22, 0, 0.12, -0.02, 'foot', 0.006));   // the grate's bed
     for (const s of [-1, 1]) for (const t of [-1, 1]) add(sfBox(0.025, 0.09, 0.025, s * 0.22, 0.04, -0.02 + t * 0.09, 'foot', 0.005));   // its legs, from inside the hearth
     for (const a of [0.35, -0.35]) add(tagMesh(new THREE.CylinderGeometry(0.055, 0.055, 0.44, 14).rotateZ(Math.PI / 2).rotateY(a).translate(0, 0.2, -0.02), 'foot'));   // two crossed logs on it (their undersides in the bed; 0.55 long their back ends poked 1.6 cm out through the firebox's back)
-    if (P.fire === 'lit') for (const [fx, fz, rw, hh, ph] of [[0, -0.02, 0.07, 0.34, 0], [-0.12, 0.01, 0.06, 0.24, 1.2], [0.12, -0.05, 0.06, 0.26, 2.3], [-0.05, -0.07, 0.055, 0.22, 3.4], [0.07, 0.03, 0.05, 0.2, 4.1], [0, -0.02, 0.15, 0.15, 5.2]]) {   // (12-03, the user: 'the fire is not ok') soft tongues like the campfire's, were cones
-      const fn = sfValue(210 + Math.round(ph * 10)), L = Math.hypot(fx, fz) || 1, ox = fx / L, oz = fz / L, ca = Math.cos(ph), sa = Math.sin(ph);
-      add(tagMesh(swRows(30, 40, (i, th) => { const t = i / 30, prof = rw * 1.35 * Math.sqrt(sstep(0, 0.06, t)) * (0.65 + 0.35 * Math.sin(Math.PI / 2 * Math.min(1, t / 0.35))) * Math.pow(1 - t, 0.55), wob = 1 + 0.15 * fn(Math.cos(th) * 2, t * 3, Math.sin(th) * 2), u = prof * wob * Math.cos(th), v = prof * wob * Math.sin(th) * 0.75, lean = 0.06 * t * t, wig = 0.03 * t * Math.sin(6 * t + ph);
-        return [fx + ox * lean - oz * wig + u * ca - v * sa, 0.2 + hh * t, fz + oz * lean + ox * wig + u * sa + v * ca]; }, COL.cap).geometry, 'glass')); } }   // flames, from inside the logs, under the opening's top (0.74)
+    if (P.fire === 'lit') { const T = [];   // (12-03, both reviewers: 'a cluster of smooth bulbous cones') the shared flame builder: a wide body along the logs, tongues rising and splitting out of it, their ribbons facing the room
+      for (const [x, z, y, h, W, yaw, ph, out, cu, nf] of [[0, -0.03, 0.17, 0.2, 0.15, 0.08, 0.5, 0, 0.1, 0], [0.02, -0.03, 0.17, 0.17, 0.12, 1.4, 2.2, 0, -0.1, 0],
+        [-0.13, -0.03, 0.19, 0.3, 0.06, -0.2, 1.1, 0.05, 0.24, 1], [-0.05, -0.05, 0.19, 0.36, 0.065, 0.15, 2.6, 0.05, -0.26, 1], [0.04, -0.02, 0.19, 0.32, 0.065, -0.1, 3.9, 0.05, 0.22, 1], [0.12, -0.05, 0.19, 0.27, 0.058, 0.25, 5.0, 0.05, -0.24, 1], [0.0, 0.01, 0.2, 0.22, 0.055, 0.1, 0.2, 0.08, 0.2, 0]])
+        T.push([x, y, z, h, W, yaw, ph, out, cu, nf]);
+      for (const m of fxFire(T, COL.cap)) add(tagMesh(m.geometry, 'glass')); } }   // flames, from inside the logs, under the opening's top (0.74)
   return centreGroup(new THREE.Group().add(g));
 }
 // DOLLHOUSE (REAL size, a wooden toy house 62 cm wide, 34 deep, 88 tall to the ridge, open at the front (+z) to show
@@ -18371,9 +18405,23 @@ function pumpkinMesh(P) {
 }
 function wreathMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.22, rt = 0.06, nz = sfValue(31), r = rng(5), advent = P.kind === 'advent', W = new THREE.Group();
-  const tg = new THREE.TorusGeometry(R, rt, 40, 200), p = tg.attributes.position, v = hdV(0, 0, 0), c = hdV(0, 0, 0);
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const a = Math.atan2(v.y, v.x); c.set(R * Math.cos(a), R * Math.sin(a), 0); const d = v.clone().sub(c), f = 1 + 0.5 * Math.max(0, nz(v.x * 60, v.y * 60, v.z * 60)) + 0.15 * nz(v.x * 18, v.y * 18, v.z * 18); if (d.z < 0) d.z *= 0.75; v.copy(c).addScaledVector(d, f); p.setXYZ(i, v.x, v.y, v.z); }
+  // (12-03, both reviewers: 'a crumpled foam ring with jagged shards') FIR SPRIGS on a hidden ring core: each a twig with
+  // needles in three rows and two side branchlets, all laid the same way round the ring and overlapping like shingles
+  const rc = 0.038, tg = new THREE.TorusGeometry(R, rc, 24, 160), p = tg.attributes.position, v = hdV(0, 0, 0), c = hdV(0, 0, 0);
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const a = Math.atan2(v.y, v.x); c.set(R * Math.cos(a), R * Math.sin(a), 0); const d = v.clone().sub(c); if (d.z < 0) d.z *= 0.75; v.copy(c).add(d); p.setXYZ(i, v.x, v.y, v.z); }
   tg.computeVertexNormals(); W.add(tagMesh(tg, 'foot'));
+  { const ndl = new THREE.CylinderGeometry(0.0003, 0.0009, 1, 3, 1, true).translate(0, 0.5, 0), twg = new THREE.CylinderGeometry(0.0012, 0.0019, 1, 5, 1, true).translate(0, 0.5, 0), Y = hdV(0, 1, 0), nm = [], tw = [];
+    const put = (arr, at, dir, L) => arr.push(new THREE.Matrix4().compose(at, new THREE.Quaternion().setFromUnitVectors(Y, dir), hdV(1, L, 1)));
+    const spray = (o, d, nb, Ls, nL) => { const sv = d.clone().cross(nb).normalize(); put(tw, o, d, Ls);
+      for (let s = 0.08; s <= 1; s += 0.005 / Ls) { const at = o.clone().addScaledVector(d, Ls * s), L = nL * (1 - 0.45 * s * s);
+        for (const k of [-1, 1]) put(nm, at, d.clone().multiplyScalar(0.62).addScaledVector(sv, 0.78 * k).addScaledVector(nb, 0.18).normalize(), L);
+        put(nm, at, d.clone().multiplyScalar(0.7).addScaledVector(nb, 0.68).addScaledVector(sv, 0.25 * Math.sin(s * 40)).normalize(), L * 0.8); } };
+    const NA = 40, rows = [-0.35, 0.2, 0.75, 1.3, 1.85, 2.4, 2.95, 3.5];
+    for (let i = 0; i < NA; i++) for (const [j, b0] of rows.entries()) { const a = 2 * Math.PI * (i + 0.5 * (j % 2) + 0.3 * r()) / NA, b = b0 + (r() - 0.5) * 0.3, er = hdV(Math.cos(a), Math.sin(a), 0), t = hdV(-Math.sin(a), Math.cos(a), 0);
+      const nb = er.clone().multiplyScalar(Math.cos(b)).addScaledVector(hdV(0, 0, 1), Math.sin(b) * (Math.sin(b) < 0 ? 0.75 : 1)).normalize(), o = hdV(R * Math.cos(a), R * Math.sin(a), 0).addScaledVector(nb, rc * 0.85), tl = 0.28 + 0.2 * r(), d = t.clone().multiplyScalar(Math.cos(tl)).addScaledVector(nb, Math.sin(tl)).normalize(), Ls = 0.085 + 0.035 * r();
+      spray(o, d, nb, Ls, 0.017);
+      for (const [sp, k] of [[0.35, 1], [0.6, -1]]) { const sv = d.clone().cross(nb).normalize(), o2 = o.clone().addScaledVector(d, Ls * sp), d2 = d.clone().multiplyScalar(0.8).addScaledVector(sv, 0.6 * k).normalize(); spray(o2, d2, nb, Ls * 0.42, 0.013); } }
+    W.add(ptScatter(twg, tw, 'foot')); W.add(ptScatter(ndl, nm, 'foot')); }
   const bm = [], cones = []; for (let k = 0; k < 14; k++) { const a = 2 * Math.PI * k / 14 + r() * 0.2, rr = R + (r() - 0.5) * 0.05; for (let j = 0; j < 3; j++) { const o = hdV((r() - 0.5) * 0.02, (r() - 0.5) * 0.02, 0); bm.push(new THREE.Matrix4().makeTranslation(rr * Math.cos(a) + o.x, rr * Math.sin(a) + o.y, rt * 0.98 + r() * 0.006)); } }
   W.add(ptScatter(new THREE.SphereGeometry(0.009, 12, 8), bm, 'cap'));
   for (let k = 0; k < 5; k++) { const a = 2 * Math.PI * (k + 0.5) / 5, pr = []; for (let i = 0; i <= 24; i++) { const t = i / 24, rr = 0.022 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.15)), 0.8) * (1 - 0.3 * t) * (1 + 0.18 * Math.max(0, Math.sin(t * 40))); pr.push([Math.max(0.0005, rr), 0.07 * t]); } const cg = fdLathe(pr, 16); cg.rotateZ(Math.PI / 2 + 0.3); cg.rotateZ(a);
@@ -18385,7 +18433,7 @@ function wreathMesh(P) {
   if (advent) { W.children.forEach(m => { m.geometry.rotateX(-Math.PI / 2); });
     { const fp = tg.attributes.position, sec = new Array(24).fill(Infinity);   // the noisy underside touched the table at ONE spot, up to 10.5 mm gaps elsewhere, and tipped (balance check 11-27): squash it flat like greenery resting on a table
       for (let i = 0; i < fp.count; i++) { const k = Math.floor(((Math.atan2(fp.getZ(i), fp.getX(i)) + Math.PI) / (2 * Math.PI)) * 24) % 24; sec[k] = Math.min(sec[k], fp.getY(i)); }
-      const cut = Math.max(...sec) + 0.0005; for (let i = 0; i < fp.count; i++) if (fp.getY(i) < cut) fp.setY(i, cut); fp.needsUpdate = true; tg.computeVertexNormals(); }
+      const cut = Math.max(...sec) + 0.0005; for (let i = 0; i < fp.count; i++) if (fp.getY(i) < cut) fp.setY(i, cut); fp.needsUpdate = true; tg.computeVertexNormals(); W.children.forEach(m => { if (m.geometry !== tg) onFloor(m, cut); }); }
     g.add(...W.children.slice()); const top = rt * 0.75 + 0.002;
     for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2, x = R * Math.cos(a), z = R * Math.sin(a), h = 0.2 - k * 0.025; add(tagMesh(fdLathe([[0.0005, 0], [0.032, 0], [0.032, h], [0.026, h + 0.004], [0.0005, h + 0.002]], 32).translate(x, top - 0.02, z), 'label')); add(tagMesh(new THREE.CylinderGeometry(0.035, 0.03, 0.012, 24).translate(x, top - 0.018, z), 'liquid'));
       if (k <= P.lit - 1) { add(whRods([[hdV(x, top - 0.02 + h, z), hdV(x, top - 0.02 + h + 0.012, z), 0.0012]], 'foot')); const fl = []; for (let i = 0; i <= 14; i++) { const t = i / 14; fl.push([Math.max(0.0004, 0.009 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.5) / 2), 0.7) * Math.pow(1 - t, 1.2)), 0.035 * t]); } add(tagMesh(fdLathe(fl, 16).translate(x, top - 0.02 + h + 0.007, z), 'cap')); } } }
@@ -19045,9 +19093,29 @@ function laundryMesh(P) {
     return centreGroup(new THREE.Group().add(g)); }
   const H = 0.27, slot = (u, t) => { const f = (u * 44) % 1, inS = f > 0.32 && f < 0.68 && t > 0.2 && t < 0.72, hand = Math.abs(u - 0.25) < 0.045 || Math.abs(u - 0.75) < 0.045; if (hand && t > 0.78 && t < 0.9) return 0.006; return inS ? 0.0055 * (1 - sstep(0.62, 0.68, Math.max(f, 1 - f))) : 0; };
   add(clTub(0.25, 0.16, 0.3, 0.2, H, 0.006, 0.07, COL.glass, slot, 176));
-  if (P.clothes === 'yes') { const s = new THREE.SphereGeometry(1, 64, 40), p = s.attributes.position, v = clV(0, 0, 0); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = Math.abs(nz(v.x * 3, v.y * 3, v.z * 3)), f = 1 + 0.22 * (1 - n) - 0.1 + 0.08 * nz(v.x * 9, v.y * 9, v.z * 9); v.multiplyScalar(f); v.set(v.x * 0.27, Math.max(-0.1, v.y * 0.13), v.z * 0.17); p.setXYZ(i, v.x, v.y, v.z); }
-    s.computeVertexNormals(); s.translate(0, H - 0.04, 0); add(tagMesh(s, 'cap'));
-    add(gaTube([clV(0.12, H + 0.03, 0.08), clV(0.2, H + 0.04, 0.17), clV(0.24, H + 0.01, 0.215), clV(0.24, H - 0.12, 0.215)], t => 0.028 - 0.008 * t, 12, COL.liquid, 40)); }
+  // (12-03, both reviewers: 'a jagged rocky mound with sharp peaks, the sleeve a stiff hooked pipe') ONE cloth surface
+  // (no pieces through each other): a low heap level with the rim at its edge, overlapping pieces with a rolled hem where
+  // one lies on another, soft rounded folds; its edge tucks down inside the wall. The sleeve is a FLAT cloth tube that
+  // lies on the heap, bends over the rim and hangs down the outside of the wall
+  if (P.clothes === 'yes') { const q = rng(23), folds = [], pcs = [], lumps = [];
+    for (let k = 0; k < 22; k++) { const t = q() * 6.283; folds.push([(q() - 0.5) * 0.46, (q() - 0.5) * 0.3, Math.cos(t), Math.sin(t), 0.05 + 0.08 * q(), 0.013 + 0.01 * q(), 0.006 + 0.007 * q(), (q() - 0.5) * 6]); }   // folds >= 13 mm wide (8 mm ones aliased into a jagged crest)
+    for (let k = 0; k < 5; k++) lumps.push([(q() - 0.5) * 0.34, (q() - 0.5) * 0.2, 0.05 + 0.035 * q(), 0.018 + 0.02 * q()]);   // garments bunched up, so it is a pile and not one covered loaf
+    for (let k = 0; k < 7; k++) { const t = q() * 6.283; pcs.push([(q() - 0.5) * 0.38, (q() - 0.5) * 0.24, Math.cos(t), Math.sin(t), 0.07 + 0.08 * q(), 0.045 + 0.05 * q(), 0.006 + 0.006 * q(), q() * 6.283]); }
+    const top = (x, z) => { const X = x / 0.29, Z = z / 0.19; let y = H - 0.012 + 0.05 * Math.pow(Math.max(0, 1 - X * X - Z * Z), 0.7) + 0.004 * nz(x * 12, 0.5, z * 12);
+      for (const [cx, cz, r, h] of lumps) y += h * Math.exp(-(((x - cx) ** 2 + (z - cz) ** 2) / (r * r))) * sstep(0, 0.3, 1 - X * X - Z * Z);
+      for (const [cx, cz, dx, dz, L, w, h, kp] of folds) { const ax = (x - cx) * dx + (z - cz) * dz, bx = -(x - cx) * dz + (z - cz) * dx - kp * ax * ax; y += h * Math.exp(-((bx / w) ** 2)) * (1 - sstep(L * 0.55, L, Math.abs(ax))); }
+      for (const [cx, cz, dx, dz, ra, rb, lt, ph] of pcs) { const ax = (x - cx) * dx + (z - cz) * dz, bx = -(x - cx) * dz + (z - cz) * dx, e = 1 - Math.hypot(ax / ra, bx / rb) * (1 + 0.15 * Math.sin(3 * Math.atan2(bx, ax) + ph)); y += lt * sstep(0, 0.16, e) + 0.0025 * Math.exp(-((e / 0.05) ** 2)) * sstep(-0.08, 0, e); }   // a soft rise (a steep 16 mm step aliased into a saw-tooth crest)
+      return y; };
+    const rows = [], K = 140, N = 256; for (let k = 0; k <= K; k++) { const sc = Math.max(0.004, 1 - k / K), drop = 0.05 * sstep(0.88, 1, sc);
+      rows.push(gaRR(0.279 * sc, 0.181 * sc, Math.max(0.001, 0.058 * sc), N).map(([x, z]) => [x, top(x, z) - drop, z])); }
+    add(swLoops(rows, COL.cap, false));
+    const wall = y => 0.16 + 0.04 * y / H, A = 0.028, B = 0.008, on = (x, z) => Math.max(top(x - A, z), top(x, z), top(x + A, z)) + B + 0.001;
+    const cv = new THREE.CatmullRomCurve3([clV(0.1, on(0.1, 0.0) - 0.02, 0.0), clV(0.12, on(0.12, 0.05) - 0.004, 0.05), clV(0.14, on(0.14, 0.1), 0.1), clV(0.16, Math.max(on(0.16, 0.17), H + 0.013), 0.17), clV(0.17, H + 0.012, 0.204), clV(0.175, H - 0.005, wall(H - 0.005) + 0.016),
+      clV(0.183, H - 0.05, wall(H - 0.05) + 0.0105), clV(0.197, H - 0.1, wall(H - 0.1) + 0.011), clV(0.205, H - 0.145, wall(H - 0.145) + 0.017)]), sl = [];
+    for (let i = 0; i <= 70; i++) { const t = i / 70, p = cv.getPointAt(t), T = cv.getTangentAt(t), sd = clV(1, 0, 0).sub(T.clone().multiplyScalar(T.x)).normalize(), nn = sd.clone().cross(T).normalize(), a = A * (1.35 - 0.45 * t) * (1 + 0.1 * sstep(0.9, 0.96, t)) * (1 + 0.02 * Math.sin(t * 31)), bw = B * (1 + 0.25 * sstep(0.45, 0.6, t) * Math.pow(Math.max(0, Math.sin(t * 52)), 2)), lp = [];   // the sleeve narrows from the shoulder to a cuff; wrinkles across where it hangs
+      for (let j = 0; j < 20; j++) { const ang = 2 * Math.PI * j / 20, c = Math.cos(ang), sn = Math.sin(ang), bb = bw * Math.sign(sn) * Math.pow(Math.abs(sn), 0.6); lp.push([p.x + sd.x * a * c + nn.x * bb, p.y + sd.y * a * c + nn.y * bb, p.z + sd.z * a * c + nn.z * bb]); }
+      sl.push(lp); }
+    add(swLoops(sl, COL.liquid, false)); }
   return centreGroup(new THREE.Group().add(g));
 }
 // a cable LYING on the floor: a smooth curve dropping to y ~ r overshoots BELOW the floor between its points, the prop is
@@ -19165,16 +19233,35 @@ function aquariumMesh(P) {
   const gh = (x, z) => 0.03 + 0.035 * (0.5 - z / D) + 0.004 * Math.sin(x * 40) * Math.cos(z * 37), rows = [];
   for (let i = 0; i <= 50; i++) { const x = -W / 2 + 0.012 + (W - 0.024) * i / 50, lp = [], NZ = 20; for (let j = 0; j <= NZ; j++) { const z = -D / 2 + 0.01 + (D - 0.02) * j / NZ; lp.push([x, yS + 0.02 + gh(x, z), z]); } for (let j = NZ; j >= 0; j--) lp.push([x, yS + 0.02, -D / 2 + 0.01 + (D - 0.02) * j / NZ]); rows.push(lp); }
   add(swLoops(rows, COL.label, false));
-  for (let k = 0; k < 28; k++) { const x = -0.36 + 0.72 * r(), z = -0.14 + 0.09 * r() + (k % 3 === 0 ? 0.1 : 0), h = 0.25 + 0.15 * r(), ph = r() * 6, pts = []; for (let i = 0; i <= 20; i++) { const t = i / 20; pts.push(peV(x + 0.03 * Math.sin(t * 3 + ph) * t, yS + 0.02 + gh(x, z) - 0.006 + h * t, z + 0.02 * Math.cos(t * 2.5 + ph) * t)); } add(weBand(pts, 0.011, 0.0012, peV(Math.cos(ph), 0, Math.sin(ph)), COL.foot)); }
+  // (12-03, both reviewers: 'long stretched spikes and hanging strands from the lid, the fish a blob') real tank plants
+  // growing FROM the gravel: a sword rosette (broad leaves on stalks arching out), ribbon clumps in the back corners that
+  // bend over at the surface, two clusters of stem plants with whorls of small leaves; stones instead of the pipe-like
+  // root; the fish swim in mid-water
+  const gy = (x, z) => yS + 0.02 + gh(x, z) - 0.004, pr = rng(41);
+  const sword = (cx, cz, n, Lm) => { for (let i = 0; i < n; i++) { const t = i / (n - 1), phi = i * 2.39996 + 0.4, L = Lm * (0.7 + 0.3 * Math.sin(Math.PI * (0.2 + 0.7 * t))) * (0.9 + 0.2 * pr()), b0 = 1.45 - 0.5 * t - 0.08 * pr(), A = 0.7 + 0.5 * t + 0.2 * pr(), W0 = Lm * 0.2 * (0.85 + 0.3 * pr()), dx = Math.cos(phi), dz = Math.sin(phi), y0 = gy(cx, cz);
+      add(chSheet((u, v) => { const bb = b0 - A * u, rad = 0.004 + L / A * (Math.sin(b0) - Math.sin(bb)), y = y0 + L / A * (Math.cos(bb) - Math.cos(b0)), q = (u - 0.32) / 0.68;
+        const w = u < 0.32 ? W0 * 0.07 : Math.max(W0 * 0.07, W0 * Math.pow(Math.sin(Math.PI * Math.pow(q, 0.75)), 0.7)), z = (v - 0.5) * w, lift = 0.22 * w * (2 * v - 1) ** 2, o = rad - Math.sin(bb) * lift;
+        return peV(cx + dx * o - dz * z, y + Math.cos(bb) * lift, cz + dz * o + dx * z); }, 24, 4, 0.0006, 'foot')); } };
+  sword(-0.19, 0.02, 15, 0.2); sword(0.03, 0.05, 9, 0.12);
+  const vallis = (cx, cz, n, lean) => { for (let i = 0; i < n; i++) { const phi = lean + (pr() - 0.5) * 1.6, dx = Math.cos(phi), dz = Math.sin(phi), bx = cx + 0.024 * (pr() - 0.5), bz = cz + 0.02 * (pr() - 0.5), y0 = gy(bx, bz), top = wl - 0.008, hr = (top - y0) * (0.62 + 0.36 * pr()), Lh = 0.03 + 0.09 * pr(), th0 = 0.04 + 0.1 * pr(), pts = [];
+      let x = bx, y = y0, z = bz; const N = 40, ds = (hr + Lh) / N; for (let k = 0; k <= N; k++) { pts.push(peV(x, Math.min(y, top), z)); const sk = k * ds, th = th0 + (Math.PI / 2 + 0.15 - th0) * sstep(hr - 0.05, hr + 0.02, sk); x += dx * Math.sin(th) * ds; z += dz * Math.sin(th) * ds; y += Math.cos(th) * ds; }
+      add(weBand(pts, 0.007, 0.0012, peV(-dz, 0, dx), COL.foot)); } };
+  vallis(-0.32, -0.13, 20, 0.3); vallis(0.335, -0.14, 18, Math.PI - 0.3);
+  { const lf = chSheet((u, v) => { const w = 0.28 * Math.pow(Math.sin(Math.PI * Math.min(0.999, u * 0.95 + 0.03)), 0.7), z = (v - 0.5) * w; return peV(u, 0.12 * u * u + 0.15 * Math.abs(z), z); }, 6, 2, 0.02, 'foot').geometry, ms = [];
+    for (const [cx, cz, hm] of [[-0.11, -0.12, 0.3], [0.09, -0.13, 0.24]]) for (let k = 0; k < 6; k++) { const a = k * 2.4 + pr(), rr = 0.006 + 0.022 * pr(), bx = cx + rr * Math.cos(a), bz = cz + rr * Math.sin(a), h = hm * (0.65 + 0.35 * pr()), y0 = gy(bx, bz), lx = 0.03 * Math.cos(a), lz = 0.03 * Math.sin(a);
+      const cv = new THREE.CatmullRomCurve3([peV(bx, y0 - 0.004, bz), peV(bx + lx * 0.2, y0 + h * 0.4, bz + lz * 0.2), peV(bx + lx * 0.6, y0 + h * 0.75, bz + lz * 0.6), peV(bx + lx, y0 + h, bz + lz)]);
+      add(gaTube(cv.getPoints(6), () => 0.0017, 6, COL.foot, 16));
+      const nw = Math.round(h / 0.015); for (let j = 1; j <= nw; j++) { const t = j / nw, p = cv.getPointAt(Math.min(0.999, t)), L = 0.03 * (1 - 0.45 * t * t), el = 0.35 + 0.5 * t * t;
+        for (let m = 0; m < 4; m++) ms.push(new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromEuler(new THREE.Euler(0, (j % 2) * Math.PI / 4 + m * Math.PI / 2 + a, el, 'YZX')), peV(L, L, L))); } }
+    add(ptScatter(lf, ms, 'foot')); }
   { const s = new THREE.SphereGeometry(1, 24, 16), p = s.attributes.position, v = peV(0, 0, 0), n2 = sfValue(77); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(1 + 0.25 * n2(v.x * 1.5, v.y * 1.5, v.z * 1.5)); p.setXYZ(i, v.x * 0.09, v.y * 0.07, v.z * 0.06); } s.computeVertexNormals(); s.translate(0.22, yS + 0.02 + gh(0.22, -0.08) + 0.04, -0.08); add(tagMesh(s, 'glass')); }
-  add(gaTube([peV(-0.3, yS + 0.06, 0.02), peV(-0.18, yS + 0.09, -0.04), peV(-0.05, yS + 0.16, -0.09), peV(0.02, yS + 0.24, -0.11)], t => 0.018 - 0.01 * t, 10, COL.liquid, 40));
+  for (const [x, z, k, sd] of [[0.31, 0.06, 0.5, 78], [0.15, 0.06, 0.38, 79]]) { const s = new THREE.SphereGeometry(1, 20, 14), p = s.attributes.position, v = peV(0, 0, 0), n2 = sfValue(sd); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(1 + 0.22 * n2(v.x * 1.5, v.y * 1.5, v.z * 1.5)); p.setXYZ(i, v.x * 0.09 * k, v.y * 0.065 * k, v.z * 0.075 * k); } s.computeVertexNormals(); s.translate(x, gy(x, z) + 0.035 * k, z); add(tagMesh(s, 'glass')); }
   if (P.lid === 'yes') add(sfBox(W, 0.05, D, 0, yS + Ht, 0, 'cap', 0.01)); else add(sfBox(W - 0.024, 0.004, D - 0.024, 0, wl, 0, 'glass', 0.001));
   const fish = (x, y, z, yaw, s) => { const f = new THREE.Group(), b = new THREE.SphereGeometry(1, 20, 12); b.scale(0.034 * s, 0.014 * s, 0.007 * s); f.add(tagMesh(b, 'cap'));
     const tl = new THREE.Shape([[0, 0], [-0.03, 0.014], [-0.025, 0], [-0.03, -0.014]].map(([a, c]) => new THREE.Vector2(a * s, c * s))); const tg = new THREE.ExtrudeGeometry(tl, { depth: 0.002 * s, bevelEnabled: false }); tg.translate(-0.026 * s, 0, -0.001 * s); f.add(tagMesh(tg, 'cap'));
     const dr = new THREE.Shape([[-0.012, 0.01], [0.004, 0.01], [-0.008, 0.024]].map(([a, c]) => new THREE.Vector2(a * s, c * s))); const dg = new THREE.ExtrudeGeometry(dr, { depth: 0.0015 * s, bevelEnabled: false }); dg.translate(0, 0, -0.00075 * s); f.add(tagMesh(dg, 'cap'));
     f.children.forEach(m => { m.geometry.rotateY(yaw); m.geometry.translate(x, y, z); }); g.add(...f.children.slice()); };
-  if (P.fish === 'yes') { const top = P.lid === 'yes' ? yS + Ht - 0.002 : wl; for (const [x, z, yaw] of [[-0.15, 0.06, 0.4], [0.05, 0.1, 2.8], [0.25, 0.02, -0.6]]) fish(x, top - 0.012, z, yaw, 1.1);
-    for (const [x, z, yaw] of [[-0.05, 0.12, 1.2], [0.12, 0.13, -2.4]]) fish(x, yS + 0.02 + gh(x, z) + 0.011, z, yaw, 0.9); }
+  if (P.fish === 'yes') for (const [x, y, z, yaw, k] of [[-0.03, 0.25, 0.11, 0.25, 1.45], [0.17, 0.17, 0.1, 2.9, 1.3], [0.22, 0.27, 0.07, 3.3, 1.35], [-0.27, 0.29, 0.1, -0.2, 1.3], [0.07, 0.31, 0.08, 0.5, 1.2]]) fish(x, yS + y, z, yaw, k);
   return centreGroup(new THREE.Group().add(g));
 }
 function birdCageMesh(P) {
@@ -20563,12 +20650,18 @@ function fmStraw(mats, R, o, d, n, len, spread, r0) { const up = fmV(0, 1, 0), q
     const dir = d.clone().addScaledVector(u, (R() - 0.5) * spread + Math.cos(ang) * spread * 0.5).addScaledVector(w, (R() - 0.5) * spread + Math.sin(ang) * spread * 0.5).normalize();
     q.setFromUnitVectors(up, dir); mats.push(new THREE.Matrix4().compose(p, q.clone(), fmV(1, len * (0.6 + 0.6 * R()), 1))); } }
 function fmSmallBale(seed) { const L = 0.9, W = 0.46, H = 0.36, tw = [-W / 6, W / 6], G = new THREE.Group();
-  const push = (p, n) => { let d = (fmHash(p.x * 9, p.y * 9, p.z * 9 + seed) - 0.5) * 0.011 + Math.sin(p.x * 23 + seed) * Math.sin(p.z * 19 + p.y * 7) * 0.003;
-    if (Math.abs(n.x) < 0.7) d -= 0.006 * Math.pow(Math.max(0, Math.cos(2 * Math.PI * (p.x + seed * 0.01) / 0.085)), 10); else d *= 1.6;
+  // (12-03, both reviewers: 'puffy cratered foam, cottage cheese') PRESSED sides: little noise, fine straw streaks along
+  // the bale, the flake grooves; only the cut ends ragged; a 9 mm grid (22 mm under random noise made the craters)
+  const push = (p, n) => { let d;
+    // (12-03 2nd pass: the hash noise per point drew flat facets, a plush look close up) SMOOTH noise only; the bale's
+    // compressed FLAKES: slices about 8.5 cm thick, each a little domed, a wavy groove between them, straw streaks along
+    if (Math.abs(n.x) < 0.7) { const across = Math.abs(n.y) > Math.abs(n.z) ? p.z : p.y, fl = (p.x + seed * 0.01) / 0.085 + 0.18 * Math.sin(across * 9 + seed), f = fl - Math.floor(fl);
+      d = 0.002 * trNoise3(p.x * 25, p.y * 25, p.z * 25 + seed, 7) + 0.0012 * trNoise3(p.x * 70, p.y * 70, p.z * 70 + seed, 8) + 0.001 * Math.sin(across * 115 + 3 * Math.sin(p.x * 6 + seed) + 2 * trNoise3(p.x * 9, across * 9, seed, 6)) + 0.0014 * Math.sin(Math.PI * f) - 0.005 * Math.pow(Math.cos(Math.PI * f), 24); }   // (2nd look: 3.5 mm domes + 8 mm grooves read as a tufted mattress)
+    else d = 0.004 * trNoise3(p.x * 30, p.y * 30, p.z * 30 + seed, 9) + Math.sin(p.y * 40 + seed) * Math.sin(p.z * 37) * 0.003;
     for (const tz of tw) d = d * (0.3 + 0.7 * sstep(0.008, 0.035, Math.abs(p.z - tz))) - 0.004 * (1 - sstep(0.004, 0.012, Math.abs(p.z - tz)));
     return d; };
-  G.add(fmRoundBox(L, H, W, 0.045, 0.022, push, 'label'));
-  for (const tz of tw) { const pts = gaRR(L / 2 - 0.0005, H / 2 - 0.0005, 0.0445, 150).map(([x, y]) => fmV(x, y + H / 2, tz)); pts.push(pts[0].clone()); G.add(gaTube(pts, () => 0.0025, 6, COL.cap, 300)); }
+  G.add(fmRoundBox(L, H, W, 0.03, 0.011, push, 'label')).children.at(-1).userData.noSoft = true;   // its normals are already smooth (fmSmoothSeams): the crease pass after the build only cost time
+  for (const tz of tw) { const pts = gaRR(L / 2 - 0.0005, H / 2 - 0.0005, 0.0295, 150).map(([x, y]) => fmV(x, y + H / 2, tz)); pts.push(pts[0].clone()); G.add(gaTube(pts, () => 0.0025, 6, COL.cap, 300)); }
   return G; }
 function hayBaleMesh(P) {
   const g = new THREE.Group();
@@ -21688,7 +21781,12 @@ function vlWheel(add, R, z, nsp) {
 }
 function anvilMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, S = 0.5;
-  add(lbRev([[0.0002, 0], [0.23, 0], [0.215, 0.05], [0.2, 0.15], [0.195, 0.45], [0.19, S], [0.0002, S]], COL.label, (r, y, th) => [r > 0.1 && y < S - 0.001 ? r + 0.006 * Math.sin(23 * th + 9 * y) + 0.003 * Math.sin(57 * th) : r, y], 72));
+  // (12-03, 'evenly spaced full-height flutes like a pleated curtain') irregular bark furrows broken along the height (the
+  // hammer stump's recipe) and a short root flare; 2nd pass: 13 broad flutes + big lumps read as a sack, ~10 cm ridges
+  // (24 round), 4 % deep V furrows, lumps cut to a third = long wandering bark ridges
+  const abark = (r, y, th) => { if (r < 0.1 || y > S - 0.001) return [r, y]; const fur = Math.pow(Math.abs(Math.sin(24 * th + 1.3 * Math.sin(3 * th + y * 7) + 0.8 * trNoise3(Math.cos(th) * 2, y * 5, Math.sin(th) * 2, 9) + 1.3 * trNoise3(Math.cos(th) * 5, y * 13, Math.sin(th) * 5, 11))), 0.35);   // + plates broken along the height (unbroken furrows read as drapery)
+    return [r * (1 + 0.012 * Math.sin(7 * th + 1.5 * Math.sin(3 * th + y * 4)) + 0.01 * trNoise3(Math.cos(th) * 3, y * 9, Math.sin(th) * 3, 5) + (0.04 * (fur - 1) + 0.003 * trNoise3(Math.cos(th) * 11, y * 48, Math.sin(th) * 11, 13)) * sstep(0.02, 0.1, y)), y]; };
+  add(lbRev([[0.0002, 0], ...chlSpline([[0.212, 0], [0.205, 0.025], [0.197, 0.08], [0.195, 0.2], [0.193, 0.45], [0.19, S]], 110), [0.0002, S]], COL.label, abark, 240));
   for (const r of [0.06, 0.11, 0.155]) add(tagMesh(new THREE.TorusGeometry(r, 0.0015, 4, 48).rotateX(Math.PI / 2).translate(0, S, 0), 'label'));
   const A = new THREE.Group(), aa = m => { A.add(m); return m; };
   aa(rwBox(0.3, 0.045, 0.2, -0.05, 0.015, 0, 'glass')); for (const dx of [-0.115, 0.115]) for (const dz of [-0.0725, 0.0725]) aa(rwBox(0.07, 0.02, 0.055, -0.05 + dx, 0, dz, 'glass'));
@@ -21698,7 +21796,11 @@ function anvilMesh(P) {
   const ph = new THREE.Path(); ph.absarc(-0.19, 0, 0.008, 0, Math.PI * 2, true); fs.holes.push(ph);
   aa(tagMesh(new THREE.ExtrudeGeometry(fs, { depth: 0.06, bevelEnabled: false, curveSegments: 12 }).rotateX(Math.PI / 2).translate(0, 0.275, 0), 'glass'));
   aa(rwBox(0.06, 0.05, 0.08, 0.15, 0.215, 0, 'glass'));
-  aa(tagMesh(new THREE.CylinderGeometry(0.005, 0.045, 0.25, 24, 6).rotateZ(-Math.PI / 2 - 0.1).translate(0.18 + 0.125 * Math.cos(0.1), 0.225 - 0.125 * Math.sin(0.1), 0), 'glass'));
+  // (12-03, 'a straight sharp cone stuck on a block') the horn grows out of the table: its top runs nearly level while
+  // its underside curves up to the tip
+  { const hp = [new THREE.Vector2(0.0002, 0)]; for (let i = 0; i <= 24; i++) { const s2 = i / 24; hp.push(new THREE.Vector2(0.004 + 0.038 * Math.pow(1 - s2, 1.15), 0.26 * s2)); } hp.push(new THREE.Vector2(0.0002, 0.26));
+    const hg = new THREE.LatheGeometry(hp, 40).rotateZ(-Math.PI / 2), hpp = hg.attributes.position; for (let k = 0; k < hpp.count; k++) { const r = 0.004 + 0.038 * Math.pow(1 - clamp(hpp.getX(k) / 0.26, 0, 1), 1.15); hpp.setY(k, hpp.getY(k) + (0.042 - r) * 0.8); }
+    hg.computeVertexNormals(); aa(tagMesh(hg.translate(0.165, 0.232, 0), 'glass')); }
   A.position.set(0, S - 0.002, 0); g.add(A);
   if (P.tools === 'hammer') { const Hm = new THREE.Group(); Hm.add(rwBox(0.11, 0.032, 0.032, 0, 0, 0, 'glass')); Hm.add(tagMesh(new THREE.CylinderGeometry(0.013, 0.015, 0.34, 12, 8).rotateZ(Math.PI / 2).translate(-0.15, 0.017, 0), 'label'));
     Hm.position.set(-0.09, S - 0.002 + 0.275, 0.005); Hm.rotation.y = 0.55; g.add(Hm); }
@@ -21782,10 +21884,11 @@ function brazierMesh(P) {
     cm.push(new THREE.Matrix4().compose(fmV(rr * Math.cos(a), yf + 0.025 * (1 - (rr / 0.22) ** 2) - 0.004, rr * Math.sin(a)), new THREE.Quaternion().setFromEuler(e), fmV(sc, sc * 0.8, sc))); }
   add(ptScatter(co, cm, lit ? 'cap' : 'glass'));
   add(vlLog(fmV(-0.2, yf, -0.06), fmV(0.18, yf + 0.11, 0.05), 0.035, 141)); add(vlLog(fmV(0.15, yf, -0.14), fmV(-0.08, yf + 0.13, 0.12), 0.032, 142)); add(vlLog(fmV(0.05, yf, 0.16), fmV(-0.02, yf + 0.16, -0.12), 0.03, 143));
-  if (lit) { const fl = [[0, 0, 0.09, 0.42, 0], [0.08, 0.04, 0.07, 0.3, 1.2], [-0.08, 0.03, 0.07, 0.28, 2.3], [0.02, -0.09, 0.065, 0.26, 3.4], [-0.03, 0.09, 0.06, 0.22, 4.1], [0.07, -0.06, 0.055, 0.19, 5.2], [0, 0.005, 0.15, 0.17, 2.9]];   // (12-03) fuller tongues + one wide low flame
-    for (const [fx, fz, rw, hh, ph] of fl) { const fn = sfValue(150 + Math.round(ph * 10)), L = Math.hypot(fx, fz) || 1, ox = fx / L, oz = fz / L, ca = Math.cos(ph), sa = Math.sin(ph), fy = yf + 0.004;
-      add(swRows(30, 40, (i, th) => { const t = i / 30, prof = rw * 1.35 * Math.sqrt(sstep(0, 0.06, t)) * (0.65 + 0.35 * Math.sin(Math.PI / 2 * Math.min(1, t / 0.35))) * Math.pow(1 - t, 0.55), wob = 1 + 0.2 * fn(Math.cos(th) * 2, t * 3, Math.sin(th) * 2), u = prof * wob * Math.cos(th), v = prof * wob * Math.sin(th) * 0.7, lean = 0.06 * t * t, wig = 0.05 * t * Math.sin(5 * t + ph);
-        return [fx + ox * lean - oz * wig + u * ca - v * sa, fy + hh * 0.8 * t, fz + oz * lean + ox * wig + u * sa + v * ca]; }, COL.cap)); } }
+  if (lit) { const T = [], fy = yf + 0.002;   // (12-03) the shared flame builder (fxFire): a wide body crossed twice, tongues rising and splitting out of it
+    for (const [rr, a, dy, h, W, yaw, ph, out, cu, nf] of [[0, 0, 0, 0.3, 0.15, 0.3, 0.5, 0, 0.1, 0], [0, 0, 0, 0.27, 0.13, 1.87, 2.2, 0, -0.1, 0],
+      [0.07, 0.2, 0.03, 0.46, 0.085, 0.2 - Math.PI / 2, 1.1, 0.14, 0.25, 1], [0.07, 1.45, 0.03, 0.38, 0.08, 1.45 - Math.PI / 2, 2.6, 0.18, -0.28, 1], [0.07, 2.7, 0.03, 0.42, 0.08, 2.7 - Math.PI / 2, 3.9, 0.15, 0.24, 1], [0.07, 3.95, 0.03, 0.34, 0.075, 3.95 - Math.PI / 2, 5.0, 0.18, -0.26, 1], [0.07, 5.2, 0.03, 0.4, 0.075, 5.2 - Math.PI / 2, 0.2, 0.15, 0.22, 1], [0, 0, 0.06, 0.48, 0.07, 0.9, 4.4, 0, -0.18, 1]])
+      T.push([rr * Math.cos(a), fy + dy, rr * Math.sin(a), h, W, yaw, ph, out, cu, nf]);
+    for (const m of fxFire(T, COL.cap)) add(m); }
   return centreGroup(new THREE.Group().add(g));
 }
 const ANV_DEF = { tools: 'none' };
@@ -23805,15 +23908,16 @@ function hammerStumpMesh(P) {
   // (12-01 audit: smooth sine waves round it read as a draped tablecloth) irregular bark ridges broken up along the
   // height, and the sawn top with growth rings 2 mm deep and one drying crack from the edge, so it reads as a log
   const bark = (r, y, th) => { if (r < 0.001) return [r, y];
-    const fur = Math.pow(Math.abs(Math.sin(15 * th + 1.3 * Math.sin(3 * th + y * 7) + 0.8 * trNoise3(Math.cos(th) * 2, y * 5, Math.sin(th) * 2, 9))), 0.35);   // sharp bark furrows
-    const k = 1 + 0.03 * Math.sin(9 * th + 1.5 * Math.sin(3 * th + y * 4)) + 0.022 * trNoise3(Math.cos(th) * 3, y * 9, Math.sin(th) * 3, 5) + 0.024 * (fur - 1) * sstep(0.03, 0.12, y);
+    const fur = Math.pow(Math.abs(Math.sin(30 * th + 1.3 * Math.sin(3 * th + y * 7) + 0.8 * trNoise3(Math.cos(th) * 2, y * 5, Math.sin(th) * 2, 9) + 1.3 * trNoise3(Math.cos(th) * 5, y * 13, Math.sin(th) * 5, 11))), 0.35);   // sharp bark furrows, broken into plates along the height (12-03: unbroken they read as drapery)
+    const k = 1 + 0.012 * Math.sin(9 * th + 1.5 * Math.sin(3 * th + y * 4)) + 0.01 * trNoise3(Math.cos(th) * 3, y * 9, Math.sin(th) * 3, 5) + (0.035 * (fur - 1) + 0.003 * trNoise3(Math.cos(th) * 11, y * 48, Math.sin(th) * 11, 13)) * sstep(0.03, 0.12, y);
     if (y < 0.5595) return [r * k, y];
     const rr = r / 0.235, ring = Math.pow(Math.abs(Math.sin(rr * 26 + 0.25 * Math.sin(th * 3))), 8), crack = Math.exp(-((angDist(th, 1.1) / 0.025) ** 2)) * sstep(0.35, 0.9, rr);
     return [r * k, y - 0.002 * ring * sstep(0.04, 0.12, rr) - 0.008 * crack]; };
-  const prof = [[0.0002, 0], [0.3, 0], [0.28, 0.05], [0.25, 0.15]];
-  for (let i = 1; i <= 20; i++) prof.push([0.25 - 0.01 * i / 20, 0.15 + 0.395 * i / 20]);
+  // (12-03, 'the bottom flares like melted wax') a short root flare: 0.3 -> 0.25 over 15 cm was a 20 % skirt
+  const prof = [[0.0002, 0], ...chlSpline([[0.268, 0], [0.26, 0.025], [0.25, 0.08], [0.247, 0.15]], 16)];
+  for (let i = 1; i <= 64; i++) prof.push([0.247 - 0.007 * i / 64, 0.15 + 0.395 * i / 64]);
   prof.push([0.235, 0.56]); for (let i = 1; i <= 48; i++) prof.push([Math.max(0.0002, 0.235 * (1 - i / 48)), 0.56]);
-  add(tagMesh(lbRev(prof, COL.label, bark, 160).geometry, 'label'));
+  add(tagMesh(lbRev(prof, COL.label, bark, 280).geometry, 'label'));
   if (P.tools !== 'bare') for (const [x, z, a, L] of [[-0.08, -0.1, 0.4, 0.32], [0.06, 0.06, -0.3, 0.36], [-0.05, 0.12, 2.6, 0.3]]) { const h = new THREE.Group();
     h.add(rwBox(0.1, 0.04, 0.04, 0, 0, 0, 'glass')); h.add(tagMesh(new THREE.CylinderGeometry(0.013, 0.013, L, 10, 6).rotateZ(Math.PI / 2).translate(0.03 + L / 2, 0.012, 0), 'label'));
     h.rotation.y = a; h.position.set(x, 0.557, z); g.add(h); }
@@ -25168,11 +25272,15 @@ const FBLK_TABS = [{ id: 'shape', name: 'Blanket', rows: [{ k: 'kind', l: 'Kind'
 const blanketWords = P => `${P.kind === 'stack' ? 'A stack of three folded blankets' : 'A folded throw blanket'}, soft rounded fold edges in layers${P.fringe === 'yes' ? ', a fringe of tassels along the front' : ''}.`;
 function blanketMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  const sets = P.kind === 'stack' ? [[0.4, 0.34, 3, 0.015, 'glass', 0], [0.37, 0.32, 3, 0.014, 'cap', 0.06], [0.35, 0.3, 3, 0.014, 'liquid', -0.04]] : [[0.38, 0.32, 4, 0.016, 'glass', 0]];
+  const sets = P.kind === 'stack' ? [[0.4, 0.34, 3, 0.015, 'glass', 0], [0.37, 0.32, 3, 0.014, 'cap', 0.06], [0.35, 0.3, 3, 0.014, 'liquid', -0.04]] : [[0.38, 0.32, 4, 0.021, 'glass', 0]];   // (12-03) a fleece throw's layers are about 2 cm
   let y = 0;
   for (const [L, W, n, t, zone, rot] of sets) {
     const b = new THREE.Group();
     for (let j = 0; j < n; j++) b.add(softSlab(L - (j % 2) * 0.006, t + 0.001, W - j * 0.003, t * 0.48, 0.002, (j % 2 ? 0.003 : -0.002), y + j * t, j * 0.0015, zone));
+    // (12-03, 'four independent rigid slabs with matching exposed edges') ONE blanket folded on itself: a rounded fold edge
+    // joins each layer to the next, on alternating sides (a half round as tall as the two layers, flush with their ends)
+    for (let j = 0; j < n - 1; j++) { const sd = j % 2 ? -1 : 1, Lj = L - 0.003, cy = y + (j + 1) * t, fg = new THREE.CylinderGeometry(t * 1.02, t * 1.02, W - j * 0.003 - 2.2 * t, 28, 1, false, sd > 0 ? 0 : Math.PI, Math.PI);   // stops short of the slabs' rounded corners
+      fg.rotateX(Math.PI / 2).translate(sd * (Lj / 2 - t) + 0.0005, cy + 0.0005, j * 0.0015); b.add(tagMesh(fg, zone)); }
     b.rotation.y = rot; g.add(b); y += n * t;
   }
   if (P.fringe === 'yes') { const [L, W] = sets[0]; for (let i = 0; i < 24; i++) add(fsCyl(0.0025, 0.045, 'z', -L / 2 + 0.02 + i * (L - 0.04) / 23, 0.0025, W / 2 + 0.015, 'label', 6)); }
@@ -34360,7 +34468,7 @@ const CATS = [
     ['cake', 'Cake', 'live'], ['cakeslice', 'Slice of cake', 'live'],['cupcake', 'Cupcake', 'live'], ['donut', 'Donut', 'live'], ['icecream', 'Ice cream cone', 'live'], ['macaron', 'Macarons', 'live'], ['chocolate', 'Chocolate bar', 'live'], ['cookie', 'Cookie', 'live'], ['lollipop', 'Lollipop', 'live']] },
   { id: 'wear', grp: 'product', name: 'Accessories', note: 'Sunglasses, wristwatch, umbrella, cap and bags at real sizes.', props: [
     ['sunglasses', 'Sunglasses', 'live'], ['watch', 'Wristwatch', 'live'], ['rainumbrella', 'Umbrella', 'live'], ['cap', 'Cap', 'live'], ['bag', 'Bag', 'live'],
-    ['wallet', 'Wallet', 'live'], ['keys', 'Keys', 'live'], ['belt', 'Belt', 'live'], ['sneaker', 'Sneaker', 'live'], ['boot', 'Boot', 'live'], ['jewellery', 'Jewellery', 'live'], ['coins', 'Coins', 'live'], ['tshirt', 'Folded T-shirt', 'live'], ['sock', 'Socks', 'live'], ['mittens', 'Mittens', 'live'], ['scarf', 'Scarf', 'live']] },
+    ['wallet', 'Wallet', 'live'], ['keys', 'Keys', 'live'], ['belt', 'Belt', 'live'], ['sneaker', 'Sneaker', 'live'], ['boot', 'Boot', 'live'], ['jewellery', 'Jewellery', 'live'], ['coins', 'Coins', 'live'], ['tshirt', 'T-shirt', 'live'], ['sock', 'Socks', 'live'], ['mittens', 'Mittens', 'live'], ['scarf', 'Scarf', 'live']] },
   { id: 'beauty', grp: 'product', name: 'Beauty & bath', note: 'Lipstick, soap, pump bottles and the small things on a bathroom shelf at real sizes.', props: [
     ['lipstick', 'Lipstick', 'live'], ['soap', 'Soap', 'live'], ['pumpbottle', 'Pump bottle', 'live'], ['deodorant', 'Deodorant stick', 'live'], ['reeddiffuser', 'Reed diffuser', 'live'],
     ['toothbrush', 'Toothbrush', 'live'], ['hairbrush', 'Hairbrush', 'live'], ['razor', 'Safety razor', 'live'], ['creamjar', 'Cream jar', 'live'], ['compact', 'Powder compact', 'live'],
