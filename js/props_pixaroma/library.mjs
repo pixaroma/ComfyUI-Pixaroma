@@ -8625,7 +8625,7 @@ function shoeBuild(P) {
   // side outline at 68 % overlap); tab() = a C1 Hermite through the points (no kinks, no overshoot past the ends).
   const TB = {
     snkTT: [[41, 117], [45, 114], [50, 106], [55, 96], [60, 87], [65, 77], [70, 69], [75, 63], [80, 58], [85, 54], [90, 51], [95, 45]],
-    snkRm: [[3, 100], [6, 103], [10, 95], [15, 81], [20, 78], [25, 79], [30, 86], [35, 102], [41, 117]],
+    snkRm: [[3, 100], [6, 103], [10, 95], [15, 81], [20, 78], [25, 80], [30, 88], [35, 106], [38, 112], [41, 117]],
     snkW: [[0, 8], [2, 36], [5, 52], [10, 79], [15, 92], [20, 96], [30, 97], [40, 97], [45, 99], [50, 101], [55, 105], [60, 109], [65, 112], [70, 112], [75, 111], [80, 106], [85, 97], [90, 84], [95, 63], [98, 40], [100, 8]],
     bootTop: [[46, 187], [50, 135], [55, 110], [60, 93], [65, 79], [70, 69], [75, 63], [80, 59], [85, 56], [90, 52], [95, 46]],
     bootRm: [[0, 182], [10, 182], [20, 179], [30, 179], [35, 182], [40, 186], [46, 187]],
@@ -8676,7 +8676,7 @@ function shoeBuild(P) {
   // the wall top: a sneaker's vamp is narrower on top, its heel counter near upright; a boot's shaft flares to ~88 mm across
   // at the ankle and rounds in plan to the back seam
   const Wt = u => boot ? Wb(u) * 0.9 * (1 - sm((u - 0.42) / 0.14))   /* (12-03, measured against a TRELLIS.2 3D reference: the forefoot stands upright, outer width 6.4 -> 2.7 mm off at 80 %) */ + 0.022 * k * Math.sqrt(Math.max(0, 1 - cl((u - 0.8) / 0.2) ** 2)) * sm((u - 0.42) / 0.14)   /* (12-03 measured, front view) the shaft ~63 mm across at the rim, 57 % of the forefoot */
-    : Wb(u) * (useT ? 0.86 + 0.08 * sm((u - 0.5) / 0.2) : 0.74 + 0.16 * sm((u - 0.5) / 0.2));   // (12-03 measured, front view) the sneaker's sides stand straighter
+    : Wb(u) * (useT ? 0.86 + 0.12 * sm((u - 0.45) / 0.15) : 0.74 + 0.16 * sm((u - 0.5) / 0.2));   // (12-03 measured, front view) the sneaker's sides stand straighter
   // heights from the floor (before the shear): the closed top TT ahead of the throat uo0, the rim Rm behind it
   const uo0 = boot ? 0.54 : high ? 0.66 : useT ? 0.59 : 0.64, dl = useT ? (boot ? 0.08 : 0.05) : 0.16, toeH = (useT ? tab(boot ? TB.bootTop : TB.snkTT, pc(dl)) * MS - lift(dl) : boot ? 0.026 * k : 0.038 * k),   /* (12-03) the boot's nose over 24 mm: over 15 it stood TALLER than wide at the tip, a bulb with a hollow behind (front close-up) */ thr = (high ? 0.15 : 0.094) * k;
   const u0t = SNK ? SNK.tip : BB ? BB.tip : 0, TTt = u => tab(boot ? TB.bootTop : TB.snkTT, pc(u)) * MS - lift(u);
@@ -8788,7 +8788,7 @@ function shoeBuild(P) {
     const tg = new THREE.TubeGeometry(lp, 32, r0, 8, false); tg.scale(1, 1, (boot ? 0.008 : 0.0075) * k / r0); add(tagMesh(tg, 'cap')); }
   // ---- lacing: eyestay overlays (their outer edge runs down the side toward the throat, the sneaker's diagonal panel),
   // a padded tongue rising out of the throat, eyelets spaced evenly along the vamp, laces criss-crossing over the tongue
-  if (laced) { const ua = boot ? 0.34 : useT ? 0.28 : 0.31, ub = uo0 - 0.025, NE = boot ? 8 : high ? 9 : 7, de = 0.016 * k, di = de - 0.0075 * k, Vv = V;
+  if (laced) { const ua = boot ? 0.34 : useT ? 0.28 : 0.31, ub = uo0 - 0.025, NE = boot ? 8 : high ? 9 : 7, de = (useT && !boot ? 0.021 : 0.016) * k, di = de - 0.0075 * k, Vv = V;
     // a sneaker's quarter overlay (ChatGPT's picture): narrow by the top eyelet, widening in a STRAIGHT diagonal toward the
     // front, where its front edge drops from the first eyelet down into the sole; a boot's eyestay stays a narrow strip
     const ua0 = ua - 0.012, dOut = u => boot ? de + 0.0095 * k + 0.004 * k * sm((u - ua) / (uo0 - ua))
@@ -8796,10 +8796,10 @@ function shoeBuild(P) {
     const band = sd => chSheet((a, b) => { const u = ua0 + (uo0 - 0.006 - ua0) * b, d = sd * (di + (dOut(u) - di) * (sd > 0 ? 1 - a : a)); return surf(u, d, (0.0011 + 0.0003 * Math.sin(Math.PI * a)) * k).p; }, boot ? 10 : 24, 34, 0.0011 * k, 'glass');
     add(band(1)); add(band(-1));
     add(chSheet((a, b) => { const u = (boot ? ua - 0.04 : ua0 - 0.014) + (boot ? 0.032 : 0.016) * b, w = boot ? dOut(ua) * (0.92 + 0.08 * b) : di + 0.002 * k; return surf(u, (1 - 2 * a) * w, (boot ? 0.0011 : 0.0008) * k).p; }, 24, 6, 0.0011 * k, 'glass'));
-    const tl = (boot ? 0.02 : high ? 0.026 : useT ? 0.022 : 0.024) * k, tdir = V(useT && !boot ? -0.7 : -0.35, 1, 0).normalize(), bth = 0.72;   // (12-03 measured) the sneaker's tongue leans back over the collar's front, a broad hump
+    const tl = (boot ? 0.02 : high ? 0.026 : useT ? 0.016 : 0.024) * k, tdir = V(useT && !boot ? -0.25 : -0.35, 1, 0).normalize(), bth = 0.72;   // (12-03 measured) the sneaker's tongue leans back over the collar's front, a broad hump
     add(chSheet((a, b) => { const c = 1 - 2 * a, wv = de + 0.008 * k, lf = (0.0003 + 0.0006 * (1 - c * c)) * k;
       if (b <= bth) { const u = ua - 0.015 + (uo0 - 0.004 - ua + 0.015) * b / bth; return surf(u, c * wv, lf).p; }
-      const tau = (b - bth) / (1 - bth) * (1 - 0.45 * c ** 4), p0 = surf(uo0 - 0.004, c * wv * (useT && !boot ? 1 + 0.35 * tau : 1 - 0.1 * tau), lf + 0.003 * k * tau * (1 - c * c)).p; return p0.addScaledVector(tdir, tl * tau); }, 20, 40, 0.016 * k, 'glass', useT && !boot ? 1 : 0));   // (12-03) a sneaker's tongue is a PAD: half-round edges (the 16 mm slab's square top read as a board)
+      const tau = (b - bth) / (1 - bth) * (1 - 0.45 * c ** 4), p0 = surf(uo0 - 0.004, c * wv * (useT && !boot ? 1 + 0.15 * tau : 1 - 0.1 * tau), lf + 0.003 * k * tau * (1 - c * c)).p; return p0.addScaledVector(tdir, tl * tau); }, 20, 40, 0.016 * k, 'glass', useT && !boot ? 1 : 0));   // (12-03) a sneaker's tongue is a PAD: half-round edges (the 16 mm slab's square top read as a board)
     // eyelets every equal length along the top centre line
     const cl_ = []; for (let i = 0; i <= 60; i++) { const u = ua + (ub - ua) * i / 60; cl_.push([u, P3(u, 0)]); } const ln = [0]; for (let i = 1; i <= 60; i++) ln.push(ln[i - 1] + cl_[i][1].distanceTo(cl_[i - 1][1]));
     const uAt = n => { const want = ln[60] * n / (NE - 1); let i = 1; while (i < 60 && ln[i] < want) i++; const t = (want - ln[i - 1]) / ((ln[i] - ln[i - 1]) || 1e-9); return cl_[i - 1][0] + (cl_[i][0] - cl_[i - 1][0]) * t; };
