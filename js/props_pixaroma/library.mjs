@@ -12594,35 +12594,82 @@ const EXCAV_DEF = {};
 const EXCAV_PRESETS = [['Excavator', {}]];
 const EXCAV_TABS = [{ id: 'shape', name: 'Excavator', rows: [] }];
 const excavWords = () => 'A crawler excavator (digger): two tracks, a rotating body with a cab and a counterweight, a long boom and arm, a toothed bucket resting on the ground.';
+// (12-04 night, sheet 5 looked over: two stacked boxes for a cab, a straight plank of a boom, a slab of a house) REBUILT
+// from a model sheet (output\claude_output\props_node_2026_11\props_refs_1204\excavator_views.png, Codex), its side view
+// measured in px (8.63 mm a px at 4.4 m of track): the tracks are LOOPS with round ends (a band with grouser ribs all
+// round, the idler + sprocket and the frame plate set inside it), the house a D in plan (the counterweight its round
+// tail, overhanging the tracks 0.4 m) with an engine hood on top, the cab ONE block with a leaning front and its glass
+// set in, the boom a BANANA (steep off the house, then nearly level), the stick hanging almost straight down from its
+// tip, the bucket curled under it, teeth on the ground pointing back at the machine. Our track spread stays real (2.8 m;
+// the sheet's 3.7 m is a toy's)
 function excavMesh() {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-  const beam = (a, b, h, w, zone) => { const d = b.clone().sub(a), L = d.length(), m = new THREE.BoxGeometry(L, h, w); m.rotateZ(Math.atan2(d.y, d.x)); m.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return add(tagMesh(m, zone)); };
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = (x, y, z) => new THREE.Vector3(x, y, z), v2 = ([x, y]) => new THREE.Vector2(x, y);
   const cyl = (a, b, r, zone) => { const d = b.clone().sub(a), c = new THREE.CylinderGeometry(r, r, d.length(), 14); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.clone().normalize())); c.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return add(tagMesh(c, zone)); };
-  const disc = (x, y, z, r, t, zone) => add(tagMesh(new THREE.CylinderGeometry(r, r, t, 24).rotateX(Math.PI / 2).translate(x, y, z), zone));
-  for (const s of [-1, 1]) { add(sfBox(4.4, 0.85, 0.6, 0, 0, s * 1.1, 'foot', 0.3));   // a track
-    disc(1.85, 0.42, s * 1.41, 0.34, 0.04, 'label'); disc(-1.85, 0.42, s * 1.41, 0.34, 0.04, 'label');   // idler + sprocket
-    for (let k = -2; k <= 2; k++) disc(k * 0.62, 0.2, s * 1.41, 0.11, 0.04, 'label'); }   // rollers
-  add(sfBox(2.0, 0.5, 1.7, 0, 0.45, 0, 'label', 0.1));   // the carbody between the tracks
-  add(tagMesh(new THREE.CylinderGeometry(0.95, 0.95, 0.18, 40).translate(0, 1.0, 0), 'label'));   // the slewing ring
-  add(sfBox(3.0, 1.1, 2.6, -0.35, 1.05, 0, 'cap', 0.12));   // the house
-  add(sfBox(0.7, 1.0, 2.6, -1.75, 1.08, 0, 'cap', 0.32));   // the counterweight, rounded
-  add(sfBox(1.1, 1.65, 0.95, 0.6, 2.1, 0.78, 'cap', 0.08));   // the cab
-  add(sfBox(1.13, 0.95, 0.98, 0.6, 2.7, 0.78, 'glass', 0.07));   // its windows all round
-  cyl(V3(-1.2, 2.1, -0.8), V3(-1.2, 2.75, -0.8), 0.06, 'label');   // the exhaust
-  const B0 = V3(0.9, 1.9, -0.25), B1 = V3(3.6, 4.4, -0.25), S1 = V3(5.2, 1.0, -0.25);
-  // the stick from above the elbow (the boom's whole end face inside it), the stick cylinder riding along the boom's top
-  // (r76: run along the boom's middle it was inside the boom for all but its last 10 cm)
-  beam(B0, B1, 0.6, 0.45, 'cap'); beam(V3(3.37, 4.8, -0.25), S1, 0.48, 0.38, 'cap');   // the boom, the stick
-  for (const z of [-0.55, 0.05]) cyl(V3(1.1, 1.6, z), V3(2.6, 3.5, z), 0.09, 'label');   // the boom cylinders, beside it
-  cyl(V3(1.76, 3.18, -0.25), V3(3.42, 4.69, -0.25), 0.08, 'label');   // the stick cylinder: 2.4 cm into the boom's top face, its end 12 cm inside the stick
-  // (12-03, both reviewers: 'a closed rounded block') the bucket as it is made: a 4 cm shell curled from the cutting edge
-  // under and up the back to a short top plate, OPEN to the front, closed by two D-shaped side plates; teeth on the edge
-  const BW = 1.1, bz = -0.25, outer = chlSpline([[5.97, 0.07], [5.62, 0.0], [5.2, 0.1], [4.97, 0.42], [4.98, 0.8], [5.18, 1.03], [5.6, 1.08]], 48);
-  const inner = outer.map((p, i) => { const q = outer[Math.max(0, i - 1)], r = outer[Math.min(outer.length - 1, i + 1)], tx = r[0] - q[0], ty = r[1] - q[1], l = Math.hypot(tx, ty) || 1; return [p[0] + 0.04 * ty / l, p[1] - 0.04 * tx / l]; });
-  const v2 = ([x, y]) => new THREE.Vector2(x, y), shellS = new THREE.Shape([...outer, ...inner.slice().reverse()].map(v2)), sideS = new THREE.Shape(outer.map(v2));
+  const pin = (x, y, z0, z1, r) => add(tagMesh(new THREE.CylinderGeometry(r, r, z1 - z0, 18).rotateX(Math.PI / 2).translate(x, y, (z0 + z1) / 2), 'label'));
+  // a side profile (x, y) extruded across z0..z1 with a rounded edge b (the outline is shrunk by b first, so it stays put)
+  const slab = (pts, z0, z1, b, zone) => { const c = pts.reduce((s, p) => [s[0] + p[0] / pts.length, s[1] + p[1] / pts.length], [0, 0]);
+    const sh = new THREE.Shape(pts.map(([x, y]) => { const dx = x - c[0], dy = y - c[1], l = Math.hypot(dx, dy) || 1; return new THREE.Vector2(x - b * dx / l, y - b * dy / l); }));
+    return add(tagMesh(new THREE.ExtrudeGeometry(sh, { depth: z1 - z0 - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b * 0.7, bevelSegments: 2, curveSegments: 6 }).translate(0, 0, z0 + b), zone)); };
+  const stadium = (sh, x0, x1, y0, y1, hole) => { const r = (y1 - y0) / 2, yc = (y0 + y1) / 2;
+    if (!hole) { sh.moveTo(x0 + r, y0); sh.lineTo(x1 - r, y0); sh.absarc(x1 - r, yc, r, -Math.PI / 2, Math.PI / 2, false); sh.lineTo(x0 + r, y1); sh.absarc(x0 + r, yc, r, Math.PI / 2, 3 * Math.PI / 2, false); }
+    else { sh.moveTo(x0 + r, y0); sh.absarc(x0 + r, yc, r, 3 * Math.PI / 2, Math.PI / 2, true); sh.lineTo(x1 - r, y1); sh.absarc(x1 - r, yc, r, Math.PI / 2, -Math.PI / 2, true); sh.lineTo(x0 + r, y0); }
+    return sh; };
+  // THE TRACKS: a band 13 cm thick round a 4.4 m x 1.0 m stadium, 48 grouser ribs on it (the bottom ones carry it at y 0),
+  // inside it the frame (set back 6 cm), the idler and sprocket (r 0.36) and the roller-frame plate
+  const ribs = [], RL = 1.7, RR = 0.5, YC = 0.55, PER = 4 * RL + 2 * Math.PI * RR;
+  for (let i = 0; i < 48; i++) { let s = (i + 0.5) * PER / 48, px, py, nx, ny;
+    if (s < 2 * RL) { px = -RL + s; py = YC + RR; nx = 0; ny = 1; }
+    else if ((s -= 2 * RL) < Math.PI * RR) { const a = Math.PI / 2 - s / RR; nx = Math.cos(a); ny = Math.sin(a); px = RL + RR * nx; py = YC + RR * ny; }
+    else if ((s -= Math.PI * RR) < 2 * RL) { px = RL - s; py = YC - RR; nx = 0; ny = -1; }
+    else { s -= 2 * RL; const a = -Math.PI / 2 - s / RR; nx = Math.cos(a); ny = Math.sin(a); px = -RL + RR * nx; py = YC + RR * ny; }
+    ribs.push(new THREE.BoxGeometry(0.08, 0.06, 0.6).rotateZ(Math.atan2(ny, nx) - Math.PI / 2).translate(px + nx * 0.02, py + ny * 0.02, 0)); }
+  const ribG = tcMerge(ribs);
+  for (const s of [-1, 1]) { const zc = s * 1.1;
+    const band = stadium(new THREE.Shape(), -2.2, 2.2, 0.05, 1.05); band.holes.push(stadium(new THREE.Path(), -2.07, 2.07, 0.18, 0.92, true));
+    add(tagMesh(new THREE.ExtrudeGeometry(band, { depth: 0.56, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.015, bevelSegments: 2, curveSegments: 12 }).translate(0, 0, zc - 0.28), 'foot'));
+    add(tagMesh(ribG.clone().translate(0, 0, zc), 'foot'));
+    add(tagMesh(new THREE.ExtrudeGeometry(stadium(new THREE.Shape(), -2.09, 2.09, 0.16, 0.94), { depth: 0.48, bevelEnabled: false, curveSegments: 12 }).translate(0, 0, zc - 0.24), 'foot'));
+    for (const x of [-1.72, 1.72]) add(tagMesh(new THREE.CylinderGeometry(0.36, 0.36, 0.54, 28).rotateX(Math.PI / 2).translate(x, YC, zc), 'label'));   // sprocket, idler
+    add(sfBox(2.5, 0.34, 0.54, 0, 0.38, zc, 'label', 0.04)); }   // the roller frame's plate between them
+  add(sfBox(2.0, 0.62, 1.66, 0, 0.4, 0, 'label', 0.08));   // the carbody between the tracks
+  add(tagMesh(new THREE.CylinderGeometry(0.95, 0.95, 0.34, 40).translate(0, 1.15, 0), 'label'));   // the slewing ring
+  // THE HOUSE: a D in plan, the counterweight its round tail, 1 m tall, every edge rounded 22 cm; the engine hood on its back
+  { const hw = 1.08, xb = -2.38, xf = 0.78, rb = 0.88, rf = 0.05, sh = new THREE.Shape();
+    sh.moveTo(xb + rb, -hw); sh.lineTo(xf - rf, -hw); sh.absarc(xf - rf, -hw + rf, rf, -Math.PI / 2, 0, false); sh.lineTo(xf, hw - rf); sh.absarc(xf - rf, hw - rf, rf, 0, Math.PI / 2, false);
+    sh.lineTo(xb + rb, hw); sh.absarc(xb + rb, hw - rb, rb, Math.PI / 2, Math.PI, false); sh.lineTo(xb, -hw + rb); sh.absarc(xb + rb, -hw + rb, rb, Math.PI, 3 * Math.PI / 2, false);
+    add(tagMesh(new THREE.ExtrudeGeometry(sh, { depth: 0.56, bevelEnabled: true, bevelThickness: 0.22, bevelSize: 0.22, bevelSegments: 4, curveSegments: 16 }).rotateX(-Math.PI / 2).translate(0, 1.32 + 0.22, 0), 'cap')); }
+  add(sfBox(1.15, 0.35, 1.2, -1.5, 2.25, -0.15, 'cap', 0.08, 0.15));   // the engine hood, 5 cm into the deck
+  // THE CAB: one block from the house's floor to 3.2 m, its front leaning back 6.7 deg, the top back corner cut; glass
+  // set in its side (a door window + the long front side window) and its front, 1 cm proud
+  const CZ0 = 0.34, CZ1 = 1.33, lean = y => 1.08 - 0.22 * (y - 1.32) / 1.88;
+  slab([[-0.6, 1.32], [1.08, 1.32], [0.86, 3.2], [-0.38, 3.2], [-0.6, 2.98]], CZ0, CZ1, 0.05, 'cap');
+  const gl = (pts, z, t) => add(tagMesh(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(v2)), { depth: t, bevelEnabled: false }).translate(0, 0, z), 'glass'));
+  gl([[-0.48, 2.25], [-0.14, 2.25], [-0.14, 3.05], [-0.42, 3.05], [-0.48, 2.98]], CZ1 - 0.01, 0.02);   // the door window
+  gl([[-0.04, 1.85], [lean(1.85) - 0.12, 1.85], [lean(3.05) - 0.12, 3.05], [-0.04, 3.05]], CZ1 - 0.01, 0.02);   // the side window
+  { const a = Math.atan2(0.22, 1.88), yc = 2.45; add(tagMesh(new THREE.BoxGeometry(0.03, 1.25 / Math.cos(a), 0.78).rotateZ(a).translate(lean(yc) + 0.005, yc, (CZ0 + CZ1) / 2), 'glass')); }   // the windscreen
+  // THE BOOM: a banana (its centre line off the pin inside the house, steep, then nearly level to the tip pin), 0.6 m
+  // deep at the bend, 0.36 at the tip, 0.42 wide; the STICK from above the tip pin almost straight down
+  const BZ = -0.18, BW2 = 0.21, cl = new THREE.CatmullRomCurve3([[0.1, 2.1], [0.7, 2.85], [1.15, 3.52], [1.6, 3.9], [2.4, 4.05], [3.85, 4.22]].map(([x, y]) => V3(x, y, 0)), false, 'centripetal').getPoints(40);
+  { const up = [], dn = []; cl.forEach((p, i) => { const q = cl[Math.max(0, i - 1)], r = cl[Math.min(cl.length - 1, i + 1)], tx = r.x - q.x, ty = r.y - q.y, l = Math.hypot(tx, ty) || 1, t = i / (cl.length - 1), h = 0.25 + 0.05 * Math.sin(Math.PI * Math.min(1, t * 1.6)) - 0.07 * t;
+      up.push([p.x - h * ty / l, p.y + h * tx / l]); dn.push([p.x + h * ty / l, p.y - h * tx / l]); });
+    const sh = new THREE.Shape([...dn, ...up.reverse()].map(v2));
+    add(tagMesh(new THREE.ExtrudeGeometry(sh, { depth: 2 * BW2 - 0.08, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.03, bevelSegments: 2, curveSegments: 4 }).translate(0, 0, BZ - BW2 + 0.04), 'cap')); }
+  slab([[3.58, 4.66], [4.1, 4.66], [4.52, 1.22], [4.14, 1.16]], BZ - 0.16, BZ + 0.16, 0.04, 'cap');   // the stick, its foot into the bucket's top plate
+  for (const z of [BZ - 0.3, BZ + 0.3]) cyl(V3(0.95, 1.85, z), V3(1.6, 3.7, z), 0.085, 'label');   // the boom cylinders, from the house front to the boom's belly
+  slab([[1.25, 3.8], [1.7, 3.95], [1.62, 4.25], [1.42, 4.21]], BZ - 0.1, BZ + 0.1, 0.02, 'cap');   // the stick cylinder's bracket on the boom
+  cyl(V3(1.52, 4.2, BZ), V3(3.85, 4.56, BZ), 0.085, 'label');   // the stick cylinder, riding over the boom's top
+  slab([[4.03, 4.3], [4.33, 4.25], [4.3, 3.95], [4.03, 3.95]], BZ - 0.1, BZ + 0.1, 0.02, 'cap');   // the bucket cylinder's bracket
+  cyl(V3(4.23, 4.1, BZ), V3(4.74, 1.5, BZ), 0.075, 'label');   // the bucket cylinder, clear of the stick's front
+  slab([[4.62, 1.55], [4.84, 1.5], [4.72, 1.08], [4.55, 1.15]], BZ - 0.12, BZ + 0.12, 0.02, 'label');   // its link to the bucket's back
+  pin(0.1, 2.1, BZ - BW2 - 0.04, BZ + BW2 + 0.04, 0.1); pin(3.85, 4.22, BZ - 0.2, BZ + 0.2, 0.09); pin(4.42, 1.28, BZ - 0.2, BZ + 0.2, 0.08);
+  // THE BUCKET under the stick: a 4 cm shell from the cutting edge (on the ground, toward the machine) under and up the
+  // back to its top plate at the stick's pin, OPEN toward the machine, closed by two D-shaped side plates; 5 teeth
+  const BW = 1.0, bz = BZ, outer = chlSpline([[3.5, 0.05], [3.93, 0.0], [4.4, 0.01], [4.7, 0.14], [4.81, 0.47], [4.74, 0.91], [4.5, 1.22], [4.2, 1.37]], 48);
+  const inner = outer.map((p, i) => { const q = outer[Math.max(0, i - 1)], r = outer[Math.min(outer.length - 1, i + 1)], tx = r[0] - q[0], ty = r[1] - q[1], l = Math.hypot(tx, ty) || 1; return [p[0] - 0.04 * ty / l, p[1] + 0.04 * tx / l]; });
+  const shellS = new THREE.Shape([...outer, ...inner.slice().reverse()].map(v2)), sideS = new THREE.Shape(outer.map(v2));
   add(tagMesh(new THREE.ExtrudeGeometry(shellS, { depth: BW, bevelEnabled: false, curveSegments: 4 }).translate(0, 0, bz - BW / 2), 'label'));
-  for (const zs of [bz - BW / 2 - 0.04, bz + BW / 2]) add(tagMesh(new THREE.ExtrudeGeometry(sideS, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2, curveSegments: 4 }).translate(0, 0.008, zs), 'label'));   // up by the bevel, which grows the outline 8 mm (it set the floor 8 mm under the tracks)
-  for (let k = 0; k < 5; k++) add(tagMesh(new THREE.CylinderGeometry(0.012, 0.055, 0.24, 4, 1).rotateY(Math.PI / 4).scale(1, 1, 0.8).rotateZ(-Math.PI / 2 + 0.12).translate(6.06, 0.07, bz + (k - 2) * 0.24), 'label'));   // teeth: tapered, pointing forward off the lip
+  for (const zs of [bz - BW / 2 - 0.04, bz + BW / 2]) add(tagMesh(new THREE.ExtrudeGeometry(sideS, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2, curveSegments: 4 }).translate(0, 0.008, zs), 'label'));
+  for (let k = 0; k < 5; k++) add(tagMesh(new THREE.CylinderGeometry(0.012, 0.055, 0.24, 4, 1).rotateY(Math.PI / 4).scale(1, 1, 0.8).rotateZ(Math.PI / 2 - 0.1).translate(3.42, 0.07, bz + (k - 2) * 0.22), 'label'));   // teeth: tapered, pointing back off the lip
   return centreGroup(new THREE.Group().add(g));
 }
 // BULLDOZER (REAL size, a mid-size crawler dozer: tracks 3 m long, 2.5 m across them, the cab roof 2.3 m up, a blade
