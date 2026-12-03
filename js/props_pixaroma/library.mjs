@@ -7357,7 +7357,7 @@ function kettleMesh(P) {
     for (const e of [0, 1]) { const p = hp.getPoint(e), s = new THREE.SphereGeometry(0.012, 14, 10); s.translate(p.x, p.y, p.z); add(tagMesh(s, 'cap')); }
     add(chBox(0.012, 0.016, 0.02, 0.004, -Rb - 0.03, bh + bodyH * 0.2, 0, 'label', 2));
     // spout: a short wide lip at the front top, the water window down the side
-    const sp = new THREE.CylinderGeometry(0.022, 0.035, 0.06, 24); sp.scale(1, 1, 0.75); sp.rotateZ(-0.9); sp.translate(Rt + 0.012, bh + bodyH - 0.018, 0); add(tagMesh(sp, 'glass'));
+    const sp = new THREE.LatheGeometry([ktV(0.035, -0.03), ktV(0.0225, 0.03), ktV(0.0218, 0.0322), ktV(0.0198, 0.0322), ktV(0.019, 0.03), ktV(0.031, -0.03)], 48); sp.scale(1, 1, 0.75);   /* (12-03, 'a solid block, no opening') an OPEN tapered spout, 3 mm wall, a rolled lip */ sp.rotateZ(-0.9); sp.translate(Rt + 0.012, bh + bodyH - 0.018, 0); add(tagMesh(sp, 'glass'));
     const wp = []; for (let i = 0; i <= 12; i++) { const s2 = 0.15 + 0.6 * i / 12; wp.push(ktV(Rb + (Rt - Rb) * s2 + 0.004 * Math.sin(Math.PI * s2) + 0.0008, bh + bodyH * s2)); }
     add(tagMesh(new THREE.LatheGeometry(wp, 6, -0.12, 0.24), 'liquid'));
   } else { const R = 0.105, bodyH = H * 0.62;
@@ -11049,10 +11049,13 @@ function capMesh(P) {
   const bt = new THREE.SphereGeometry(0.008, 16, 10); bt.scale(1, 0.45, 1); bt.translate(0, 0.112 - 0.0006, 0); add(tagMesh(bt, 'label'));
   for (let k = 0; k < 6; k++) { const th = seams[k] + Math.PI / 6, [x, y, z] = pt(0.62, th, 0), n = weV(x / (rx * rx), y / (0.112 * 0.112), z / (rz * rz)).normalize(), e = new THREE.TorusGeometry(0.0028, 0.0008, 6, 16); e.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(weV(0, 0, 1), n)); e.translate(x - n.x * 0.0004, y - n.y * 0.0004, z - n.z * 0.0004); add(tagMesh(e, 'label')); }
   // the brim: from just inside the front rim (60 degrees each side) out to a rounded edge, curved down, with stitch lines
-  const U = 60, Vn = 26, bl = 0.075, rows = [], brimY = (u, v) => 0.004 - 0.008 * v - 0.042 * u * u * Math.sqrt(v);
-  const bp = (u, v, up) => { const th = Math.PI / 2 - 1.05 * u, ex = rx * Math.cos(th), ez = rz * Math.sin(th), nx = Math.cos(th) / rx, nz = Math.sin(th) / rz, nl = Math.hypot(nx, nz), Lu = bl * Math.sqrt(Math.max(0, 1 - u * u)) + 0.004, vv = -0.02 + (Lu + 0.02) * v;
-    const st = up ? -0.0005 * [0.006, 0.012, 0.018].reduce((m, q) => Math.max(m, 1 - sstep(0.0004, 0.0009, Math.abs(Lu - vv - q))), 0) : 0; return [ex + nx / nl * vv, brimY(u, Math.max(0, vv) / bl) + (up ? 0.002 : -0.002) + st, ez + nz / nl * vv]; };
-  for (let j = 0; j <= Vn; j++) { const v = j / Vn, lp = []; for (let i = 0; i <= U; i++) lp.push(bp(-1 + 2 * i / U, v, true)); for (let i = U; i >= 0; i--) lp.push(bp(-1 + 2 * i / U, v, false)); rows.push(lp); }
+  const U = 60, Vn = 26, bl = 0.075, rows = [], brimY = (u, v) => 0.004 - 0.008 * v - 0.042 * u * u * v * (1.6 - 0.6 * v);   /* (12-03) was * sqrt(v): vertical at the root, it crumpled the brim's narrow side ends into a skirt */
+  const bp = (u, v, up, e = 0) => { const th = Math.PI / 2 - 1.05 * u, ex = rx * Math.cos(th), ez = rz * Math.sin(th), nx = Math.cos(th) / rx, nz = Math.sin(th) / rz, nl = Math.hypot(nx, nz), Lu = bl * Math.sqrt(Math.max(0, 1 - u * u)) + 0.004, vv = -0.02 + (Lu + 0.02) * v;
+    // (12-03, 'a row of sharp teeth along the brim') the brim's tip edge was OPEN (its top and bottom 4 mm apart, never
+    // joined: the camera saw into it as a saw-tooth); the rows now run on past v = 1 round a half-round edge, every loop is
+    // closed, and the 0.5 mm stitch dents (finer than a row, they only made noise) are gone. e = 0..1 round that edge
+    const tk = 0.002 * Math.cos(Math.PI / 2 * e), ext = 0.002 * Math.sin(Math.PI / 2 * e); return [ex + nx / nl * (vv + ext), brimY(u, Math.max(0, vv) / bl) + (up ? tk : -tk), ez + nz / nl * (vv + ext)]; };
+  for (let j = 0; j <= Vn + 4; j++) { const v = Math.min(1, j / Vn), e = Math.max(0, j - Vn) / 4, lp = []; for (let i = 0; i <= U; i++) lp.push(bp(-1 + 2 * i / U, v, true, e)); for (let i = U; i >= 0; i--) lp.push(bp(-1 + 2 * i / U, v, false, e)); lp.push(lp[0]); rows.push(lp); }
   add(swLoops(rows, COL.label, false));
   return centreGroup(new THREE.Group().add(g));
 }
@@ -12092,8 +12095,14 @@ function excavMesh() {
   beam(B0, B1, 0.6, 0.45, 'cap'); beam(V3(3.37, 4.8, -0.25), S1, 0.48, 0.38, 'cap');   // the boom, the stick
   for (const z of [-0.55, 0.05]) cyl(V3(1.1, 1.6, z), V3(2.6, 3.5, z), 0.09, 'label');   // the boom cylinders, beside it
   cyl(V3(1.76, 3.18, -0.25), V3(3.42, 4.69, -0.25), 0.08, 'label');   // the stick cylinder: 2.4 cm into the boom's top face, its end 12 cm inside the stick
-  add(sfBox(1.0, 1.05, 1.15, 5.45, 0, -0.25, 'label', 0.22));   // the bucket, on the ground (the stick's end inside its top)
-  for (let k = 0; k < 5; k++) add(sfBox(0.24, 0.1, 0.1, 5.92, 0.03, -0.25 + (k - 2) * 0.2, 'label', 0.03));   // teeth, in from the bucket's rounded corners
+  // (12-03, both reviewers: 'a closed rounded block') the bucket as it is made: a 4 cm shell curled from the cutting edge
+  // under and up the back to a short top plate, OPEN to the front, closed by two D-shaped side plates; teeth on the edge
+  const BW = 1.1, bz = -0.25, outer = chlSpline([[5.97, 0.07], [5.62, 0.0], [5.2, 0.1], [4.97, 0.42], [4.98, 0.8], [5.18, 1.03], [5.6, 1.08]], 48);
+  const inner = outer.map((p, i) => { const q = outer[Math.max(0, i - 1)], r = outer[Math.min(outer.length - 1, i + 1)], tx = r[0] - q[0], ty = r[1] - q[1], l = Math.hypot(tx, ty) || 1; return [p[0] + 0.04 * ty / l, p[1] - 0.04 * tx / l]; });
+  const v2 = ([x, y]) => new THREE.Vector2(x, y), shellS = new THREE.Shape([...outer, ...inner.slice().reverse()].map(v2)), sideS = new THREE.Shape(outer.map(v2));
+  add(tagMesh(new THREE.ExtrudeGeometry(shellS, { depth: BW, bevelEnabled: false, curveSegments: 4 }).translate(0, 0, bz - BW / 2), 'label'));
+  for (const zs of [bz - BW / 2 - 0.04, bz + BW / 2]) add(tagMesh(new THREE.ExtrudeGeometry(sideS, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2, curveSegments: 4 }).translate(0, 0.008, zs), 'label'));   // up by the bevel, which grows the outline 8 mm (it set the floor 8 mm under the tracks)
+  for (let k = 0; k < 5; k++) add(tagMesh(new THREE.CylinderGeometry(0.012, 0.055, 0.24, 4, 1).rotateY(Math.PI / 4).scale(1, 1, 0.8).rotateZ(-Math.PI / 2 + 0.12).translate(6.06, 0.07, bz + (k - 2) * 0.24), 'label'));   // teeth: tapered, pointing forward off the lip
   return centreGroup(new THREE.Group().add(g));
 }
 // BULLDOZER (REAL size, a mid-size crawler dozer: tracks 3 m long, 2.5 m across them, the cab roof 2.3 m up, a blade
@@ -17125,7 +17134,7 @@ const FHM_TABS = [{ id: 'shape', name: 'Fire helmet', rows: [{ k: 'front', l: 'F
 const fireHelmetWords = P => `A traditional firefighter's helmet resting on its brim: a tall crown with a raised comb and ribs, a long duck-tail brim sloping down at the back${P.front === 'none' ? '' : P.front === 'clip' ? ', a leather front shield clipped on the front' : ', a leather front shield held by a brass eagle'}.`;
 function fireHelmetMesh(P) {
   const parts = { cap: [], glass: [], label: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), a = 0.095, b = 0.118, c = 0.16, TAU = 2 * Math.PI;
-  const F = rho => Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, rho), 2.6)), 1 / 2.4), Y = (x, z, k = 0) => (c - k) * F(Math.hypot(x / (a - k), z / (b - k)));
+  const F = rho => Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, rho), 2.15)), 1 / 1.9),   /* (12-03, 'a box on a brim') a rounder dome: 2.6 / 2.4 stood the walls up and flattened the top */ Y = (x, z, k = 0) => (c - k) * F(Math.hypot(x / (a - k), z / (b - k)));
   // a grid surface (rows u, columns round v, the seam repeated), turned to face OUT (a mid triangle checked against out()),
   // then smoothed with the seam welded
   const grid = (nu, nv, f, out) => { const pos = [], idx = []; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) pos.push(...f(i / nu, j / nv));
@@ -17149,23 +17158,30 @@ function fireHelmetMesh(P) {
   // the comb and the ribs: where the planes x = xr cut the crown, set out along its normal (half sunk), ends rounded; with a
   // front shield they stop 2 mm behind its back face (its plane: z = b + 4 mm at its foot, tipped back 8 deg), or the comb's
   // end showed through it
-  const shieldZ = y => P.front === 'none' ? Infinity : b + 0.004 - (y - 0.012) * Math.tan(0.14);
+  const SR = 0.12, bendZ = x => SR * (1 - Math.cos(x / SR)), shieldZ = (y, x = 0) => P.front === 'none' ? Infinity : b + 0.004 - (y - 0.012) * Math.tan(0.14) - bendZ(x);   // (12-03) the shield is curved round a 12 cm radius
   for (const [xr, rr] of [[0, 0.008], [-0.6 * a, 0.005], [-0.3 * a, 0.005], [0.3 * a, 0.005], [0.6 * a, 0.005]]) { const pts = [];
     for (let k = 0; k <= 120; k++) { const z = -b + 2 * b * k / 120; if (Math.hypot(xr / a, z / b) > 0.993) continue; const y = Y(xr, z), h = 1e-4;
       const n = V(-(Y(xr + h, z) - Y(xr - h, z)) / (2 * h), 1, -(Y(xr, z + h) - Y(xr, z - h)) / (2 * h)).normalize(), p = V(xr, y, z).addScaledVector(n, rr * 0.5);
-      if (Math.abs(xr) < 0.062 && p.z + rr > shieldZ(p.y) - 0.002) continue; pts.push(p); }
+      if (Math.abs(xr) < 0.062 && p.z + rr > shieldZ(p.y, p.x) - 0.002) continue; pts.push(p); }
     parts.cap.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, rr, 10), ...[pts[0], pts[pts.length - 1]].map(p => new THREE.SphereGeometry(rr, 10, 8).translate(p.x, p.y, p.z))); }
   if (P.front !== 'none') {   // the front shield: an arched leather piece standing 4 mm in front of the crown, tipped back 8 deg
     const sh = new THREE.Shape(); sh.moveTo(-0.045, 0); sh.lineTo(0.045, 0); sh.quadraticCurveTo(0.055, 0, 0.056, 0.012); sh.lineTo(0.06, 0.1); sh.quadraticCurveTo(0.06, 0.14, 0, 0.145); sh.quadraticCurveTo(-0.06, 0.14, -0.06, 0.1); sh.lineTo(-0.056, 0.012); sh.quadraticCurveTo(-0.055, 0, -0.045, 0);
-    parts.glass.push(new THREE.ExtrudeGeometry(sh, { depth: 0.004, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0012, bevelSegments: 2, curveSegments: 16 }).translate(0, 0, 0.0012).rotateX(-0.14).translate(0, 0.012, b + 0.004));
+    // (12-03, 'a flat tombstone') the leather bent round the crown: a grid of rows up the outline (its half width hw at
+    // each height), each row a thin loop across (front at z 6 mm, back at 1.2 mm), wrapped round a 12 cm radius
+    const ol = sh.getPoints(48), hwOf = y => { let m = 0; for (let k = 0; k < ol.length; k++) { const p = ol[k], q = ol[(k + 1) % ol.length]; if ((y - p.y) * (y - q.y) <= 0 && p.y !== q.y) m = Math.max(m, p.x + (q.x - p.x) * (y - p.y) / (q.y - p.y)); } return m; };
+    const shg = grid(48, 64, (u, v) => { const y = 0.145 * Math.max(0, (u - 0.03) / 0.97), hw = Math.max(0.0004, hwOf(Math.min(0.1449, y)) * Math.min(1, u / 0.03)), f = v < 0.5 ? v * 2 : 2 - v * 2, x = -hw + 2 * hw * f, z = v < 0.5 ? 0.006 : 0.0012, r = SR + z, th = x / SR;
+      return [r * Math.sin(th), y, r * Math.cos(th) - SR]; }, () => V(0, 0, 1));
+    parts.glass.push(shg.rotateX(-0.14).translate(0, 0.012, b + 0.004));
     const st = V(0, 0.012 + 0.135 * Math.cos(0.14), b + 0.004 - 0.135 * Math.sin(0.14)), cz = b * 0.62, cy = Y(0, cz);   // the shield's top (back face) and a point on the crown behind it
     const bar = (p, q, r) => { const dd = q.clone().sub(p); parts.label.push(new THREE.CylinderGeometry(r, r, dd.length(), 10).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dd.clone().normalize())).translate((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2)); };
     bar(st.clone().add(V(0, -0.006, 0.003)), V(0, cy - 0.004, cz), 0.005);   // the holder's stem from the shield's top back to the crown, into both
     if (P.front === 'eagle') {   // a stylised brass eagle on the shield's top: body, head and beak looking forward, wings spread up and out
       parts.label.push(new THREE.SphereGeometry(1, 16, 12).scale(0.014, 0.02, 0.016).translate(0, st.y + 0.012, st.z + 0.004), new THREE.SphereGeometry(0.008, 12, 10).translate(0, st.y + 0.034, st.z + 0.008), new THREE.ConeGeometry(0.004, 0.012, 8).rotateX(Math.PI / 2).translate(0, st.y + 0.032, st.z + 0.019));
       // a wing: the leading edge on top up to the tip, the feathered trailing edge back below it (every notch under the edge)
-      const wg = new THREE.Shape([[0, 0.012], [0.025, 0.03], [0.045, 0.045], [0.06, 0.05], [0.055, 0.035], [0.05, 0.038], [0.046, 0.024], [0.04, 0.027], [0.035, 0.012], [0.028, 0.016], [0.022, 0.002], [0.012, 0.004], [0, -0.008]].map(([x, y]) => new THREE.Vector2(x, y)));
-      for (const s of [-1, 1]) { const w = new THREE.ExtrudeGeometry(wg, { depth: 0.003, bevelEnabled: false, curveSegments: 8 }).translate(0, 0, -0.0015).rotateY(s > 0 ? -0.35 : Math.PI + 0.35); parts.label.push(w.translate(s * 0.006, st.y + 0.012, st.z + 0.003)); }
+      // (12-03, 'saw-tooth wings read as spikes or flames') a smooth leading edge and soft rounded feather tips
+      const wg = new THREE.Shape(); wg.moveTo(0, 0.012); wg.splineThru([new THREE.Vector2(0.02, 0.028), new THREE.Vector2(0.042, 0.044), new THREE.Vector2(0.06, 0.052)]);
+      wg.quadraticCurveTo(0.065, 0.046, 0.057, 0.04); wg.quadraticCurveTo(0.053, 0.03, 0.045, 0.03); wg.quadraticCurveTo(0.041, 0.02, 0.033, 0.02); wg.quadraticCurveTo(0.027, 0.009, 0.019, 0.009); wg.quadraticCurveTo(0.011, -0.003, 0, -0.006); wg.closePath();
+      for (const s of [-1, 1]) { const w = new THREE.ExtrudeGeometry(wg, { depth: 0.0024, bevelEnabled: true, bevelThickness: 0.0003, bevelSize: 0.0006, bevelSegments: 2, curveSegments: 10 }).translate(0, 0, -0.0015).rotateY(s > 0 ? -0.35 : Math.PI + 0.35); parts.label.push(w.translate(s * 0.006, st.y + 0.012, st.z + 0.003)); }
     // a plain clip OVER the shield's top: it rises 5 mm above the top edge (about st.y + 11 mm) and stands 2-4 mm proud of
     // the leather in front (once it stopped 6 mm under the edge, 0.8 mm proud: it read as a smudge; r142, fhm_clip.mjs)
     } else parts.label.push(sfBox(0.03, 0.022, 0.0145, 0, st.y - 0.006, st.z + 0.00225, 'label', 0.002).geometry);
@@ -17914,16 +17930,20 @@ function golfMesh(P) {
 }
 function helmetMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, Rx = 0.105, T = 0.022, H = 0.145, mtb = P.kind === 'mtb';
-  const Rz = a => { const s = Math.sin(a); return s > 0 ? 0.12 + 0.008 * s : 0.12 + 0.03 * Math.pow(-s, 1.5); }, yr = a => Math.max(0, 0.012 + 0.015 * Math.sin(a)), pf = r => Math.pow(Math.max(0, 1 - Math.pow(r, 2.4)), 0.5);
+  const Rz = a => { const s = Math.sin(a); return s > 0 ? 0.12 + 0.008 * s : 0.12 + 0.042 * Math.pow(-s, 1.5); }, yr = a => Math.max(0, 0.012 + 0.015 * Math.sin(a)), pf = r => Math.pow(Math.max(0, 1 - Math.pow(r, 2.4)), 0.5);
   const outer = (r, a) => [r * Rx * Math.cos(a), yr(a) + (H - yr(a)) * pf(r), r * Rz(a) * Math.sin(a)], inner = (r, a) => [r * (Rx - T) * Math.cos(a), yr(a) + (H - T - yr(a)) * pf(r), r * (Rz(a) - T) * Math.sin(a)];
   const slots = [[0, -0.5, 0.6, 0.075], [0.3, -0.58, 0.48, 0.068], [-0.3, -0.58, 0.48, 0.068], [0.6, -0.4, 0.28, 0.062], [-0.6, -0.4, 0.28, 0.062], [0.22, -0.88, -0.72, 0.06], [-0.22, -0.88, -0.72, 0.06], [0.14, 0.72, 0.8, 0.05], [-0.14, 0.72, 0.8, 0.05]];
-  const vent = (r, a) => { const u = r * Math.cos(a), w = r * Math.sin(a); let gv = 0; for (const [c, w0, w1, hw] of slots) { const d = Math.hypot(u - c, Math.min(w1, Math.max(w0, w)) - w); gv = Math.max(gv, 1 - sstep(hw * 0.55, hw, d)); } return gv * (1 - sstep(0.88, 0.95, r)); };
-  const NO = 64, NI = 24, M = 256;
+  const vent = (r, a) => { const u = r * Math.cos(a), w = r * Math.sin(a); let gv = 0; for (const [c, w0, w1, hw] of slots) { const d = Math.hypot(u - c, Math.min(w1, Math.max(w0, w)) - w); gv = Math.max(gv, 1 - sstep(hw * 0.42, hw, d)); } return gv * (1 - sstep(0.88, 0.95, r)); };
+  const NO = 96, NI = 24, M = 384;   // (12-03, 'ragged torn-looking vent holes') a finer shell and a wider vent edge: the edge fell between two vertices
   add(swRows(NO + 1 + NI, M, (i, a) => { if (i <= NO) { const r = Math.sin(Math.PI / 2 * i / NO), o = outer(r, a), v = vent(r, a); if (v <= 0) return o; const n = inner(r, a); return [o[0] + (n[0] - o[0]) * 0.72 * v, o[1] + (n[1] - o[1]) * 0.72 * v, o[2] + (n[2] - o[2]) * 0.72 * v]; } return inner(Math.cos(Math.PI / 2 * (i - NO - 1) / NI), a); }, COL.cap, true));
   const cr = []; for (let k = 0; k <= 30; k++) { const a = Math.PI + 0.45 + (Math.PI - 0.9) * k / 30, n = inner(1, a), L = Math.hypot(n[0], n[2]); cr.push(spV(n[0] - n[0] / L * 0.0016, 0.02, n[2] - n[2] / L * 0.0016)); }
   add(weBand(cr, 0.012, 0.003, spV(0, 1, 0), COL.label)); const bz = -(Rz(-Math.PI / 2) - T) + 0.009; add(tagMesh(new THREE.CylinderGeometry(0.015, 0.015, 0.012, 24).rotateX(Math.PI / 2).translate(0, 0.02, bz), 'foot'));
-  for (const s of [-1, 1]) { const pts = new THREE.CatmullRomCurve3([spV(s * 0.094, yr(0) + 0.002, -0.01), spV(s * 0.1, 0.004, 0.02), spV(s * 0.092, 0.0009, 0.07), spV(s * 0.05, 0.0009, 0.135), spV(s * 0.012, 0.0009, 0.17)]).getSpacedPoints(40); add(weBand(pts, 0.016, 0.0016, spV(1, 0, 0), COL.label)); }
-  add(sfBox(0.034, 0.007, 0.02, 0, 0, 0.172, 'foot', 0.002));
+  // (12-03, 'the strap is a rigid flat hoop sticking out') the two straps unbuckled, lying loose on the table in uneven
+  // curves, a buckle half on each end (they were one symmetric loop closed by a buckle in front)
+  for (const [s, P1, P2, P3, P4] of [[-1, [-0.118, 0.06], [-0.112, 0.1], [-0.088, 0.126], [-0.07, 0.142]], [1, [0.128, 0.052], [0.147, 0.088], [0.143, 0.124], [0.122, 0.152]]]) {
+    const cvS = new THREE.CatmullRomCurve3([spV(s * 0.094, yr(0) + 0.002, -0.01), spV(s * 0.104, 0.005, 0.02), spV(P1[0], 0.0009, P1[1]), spV(P2[0], 0.0009, P2[1]), spV(P3[0], 0.0009, P3[1]), spV(P4[0], 0.0009, P4[1])]), pts = cvS.getSpacedPoints(48);
+    add(weBand(pts, 0.016, 0.0016, spV(1, 0, 0), COL.label)); const e = pts[pts.length - 1], Te = cvS.getTangentAt(1), bk = s < 0 ? sfBox(0.03, 0.008, 0.026, 0, 0, 0, 'foot', 0.002) : sfBox(0.022, 0.006, 0.03, 0, 0, 0, 'foot', 0.002);
+    bk.geometry.translate(0, 0, s < 0 ? 0.011 : 0.013).rotateY(Math.atan2(Te.x, Te.z)).translate(e.x, 0, e.z); add(bk); }
   if (mtb) { const rows = []; for (let i = 0; i <= 30; i++) { const u = -1 + 2 * i / 30, a = Math.PI / 2 - u * 0.75, P0 = outer(0.9, a), o = spV(Math.cos(a), 0, Math.sin(a)), Lv = 0.055 * (1 - 0.45 * u * u), top = [], lp = [];
       for (let k = 0; k <= 8; k++) { const t = k / 8, dd = -0.004 + (Lv + 0.004) * t; top.push([P0[0] + o.x * dd, P0[1] + 0.004 - 0.014 * t * t, P0[2] + o.z * dd]); }
       lp.push(...top); for (let k = top.length - 1; k >= 0; k--) lp.push([top[k][0], top[k][1] - 0.0028, top[k][2]]); rows.push(lp); }
@@ -22496,10 +22516,9 @@ function wnSkate(add, x, ry, hockey) {
     : [[-0.15, 0.012], [-0.13, 0.002], [0, 0], [0.12, 0.003], [0.145, 0.012], [0.155, 0.022], [0.148, 0.026], [0.158, 0.034], [0.15, 0.038], [0.16, 0.046], [0.14, 0.05],
       // points along the straight top edge, so the mounts sitting on it share points with it (float_audit links by points)
       [0.1, 0.05], [0.05, 0.05], [0, 0.05], [-0.05, 0.05], [-0.1, 0.05], [-0.15, 0.05]];
-  a(tagMesh(wnExtrude(blade, 0.004, 'glass').geometry.rotateY(-Math.PI / 2), 'glass'));
+  if (hockey) a(tagMesh(wnExtrude(blade, 0.004, 'glass').geometry.rotateY(-Math.PI / 2), 'glass'));
   const ys = hockey ? 0.071 : 0.06;
   if (hockey) a(rwBox(0.03, 0.045, 0.29, 0, 0.026, 0, 'label'));
-  else a(rwBox(0.05, 0.014, 0.09, 0, 0.046, -0.09, 'glass'));
   // the boot (11-28 look pass: an extruded side outline with flat sides read as a box): the lace-up boot builder (a
   // rounded upper, laces, a tongue, its 20 mm heel), 28 cm long, the shaft 15 % taller like a skate's, toe forward (+z)
   const bt = sneakerShoe({ len: 0.28, style: 'laceboot', pair: 'one', skate: true }); bt.scale.y = 1.15;
@@ -22516,7 +22535,13 @@ function wnSkate(add, x, ry, hockey) {
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (v.z > 0 && v.z < 0.1) low = Math.min(low, v.y); } });
   const top = (Number.isFinite(low) ? low : ys) + 0.0015;
   if (hockey) a(rwBox(0.03, Math.max(0.002, top - ys + 0.001), 0.1, 0, ys - 0.001, 0.05, 'label'));
-  else a(rwBox(0.06, top - 0.046, 0.14, 0, 0.046, 0.05, 'glass'));
+  else { // (12-03, both reviewers: 'deep solid plates like platform soles') a figure blade as it is made: a 4 mm steel runner
+    // 1.8 cm tall on its rocker, the toe pick's teeth up its front, two stanchions rising to thin sole plates under the heel
+    // and the ball of the foot, OPEN between them; the front one reaches the forefoot's outsole (top), the rear one the heel
+    const vR = ys - 0.003, vF = top - 0.003, fig = [[-0.15, 0.012], [-0.13, 0.002], [0, 0], [0.12, 0.003], [0.145, 0.012], [0.155, 0.022], [0.148, 0.026], [0.158, 0.034], [0.15, 0.038], [0.16, 0.046], [0.147, 0.05],
+      [0.138, vF], [0.1, vF], [0.06, vF], [0.022, vF], [0.03, vF - 0.012], [0.042, 0.027], [0.058, 0.019], [0.03, 0.018], [0, 0.018], [-0.03, 0.018], [-0.062, 0.019], [-0.074, 0.03], [-0.08, vR], [-0.11, vR], [-0.143, vR], [-0.149, 0.03], [-0.152, 0.02]];
+    a(tagMesh(wnExtrude(fig, 0.004, 'glass').geometry.rotateY(-Math.PI / 2), 'glass'));
+    a(rwBox(0.05, 0.004, 0.072, 0, ys - 0.004, -0.111, 'glass')); a(rwBox(0.058, 0.004, 0.125, 0, top - 0.004, 0.08, 'glass')); }   // the sole plates
   s.rotation.y = ry; s.position.x = x; add(s);
 }
 // (11-29) the pair turned toes-right (+x, 10 degrees away from the camera): the default view looks from 30 degrees right
@@ -32945,7 +32970,7 @@ const PROPS = {
   reeddiffuser: mkShape('reed diffuser', REED_DEF, REED_PRESETS, REED_TABS, reedMesh, meshExtent(reedMesh), reedWords, () => false, BEAUTY_ZONES),
   vinyl: Object.assign(mkShape('vinyl record', VINYL_DEF, VINYL_PRESETS, VINYL_TABS, vinylMesh, meshExtent(vinylMesh), vinylWords, () => false, MEDIA_ZONES), { view: [34, 40] }),
   cd: Object.assign(mkShape('CD', CD_DEF, CD_PRESETS, CD_TABS, cdMesh, meshExtent(cdMesh), cdWords, () => false, MEDIA_ZONES), { view: [34, 40] }),
-  softbox: mkShape('softbox', SB_DEF, SB_PRESETS, SB_TABS, softboxMesh, meshExtent(softboxMesh), softboxWords, softboxOff, STU_ZONES),
+  softbox: Object.assign(mkShape('softbox', SB_DEF, SB_PRESETS, SB_TABS, softboxMesh, meshExtent(softboxMesh), softboxWords, softboxOff, STU_ZONES), { view: [115, 15] }),   // (12-03) from the front its pyramid hides behind the diffuser (it read as a flat panel)
   tripod: mkShape('tripod', TP_DEF, TP_PRESETS, TP_TABS, tripodMesh, meshExtent(tripodMesh), tripodWords, () => false, STU_ZONES),
   backdrop: mkShape('paper backdrop', BD_DEF, BD_PRESETS, BD_TABS, backdropMesh, meshExtent(backdropMesh), backdropWords, () => false, STU_ZONES),
   umbrella: mkShape('umbrella light', UM_DEF, UM_PRESETS, UM_TABS, umbrellaMesh, meshExtent(umbrellaMesh), umbrellaWords, () => false, STU_ZONES),
@@ -33265,7 +33290,7 @@ const PROPS = {
   retortstand: mkShape('retort stand', RTS_DEF, RTS_PRESETS, RTS_TABS, retortStandMesh, meshExtent(retortStandMesh), retortStandWords, () => false, RTS_ZONES),
   fireaxe: Object.assign(mkShape('fire axe', FAX_DEF, FAX_PRESETS, FAX_TABS, fireAxeMesh, meshExtent(fireAxeMesh), fireAxeWords, () => false, FAX_ZONES), { view: [-25, 50] }),   // lying flat: the head reads from above
   punchingbag: mkShape('punching bag', PBG_DEF, PBG_PRESETS, PBG_TABS, punchingBagMesh, meshExtent(punchingBagMesh), punchingBagWords, () => false, PBG_ZONES),
-  monkeybars: mkShape('monkey bars', MBR_DEF, MBR_PRESETS, MBR_TABS, monkeyBarsMesh, meshExtent(monkeyBarsMesh), monkeyBarsWords, () => false, MBR_ZONES),
+  monkeybars: Object.assign(mkShape('monkey bars', MBR_DEF, MBR_PRESETS, MBR_TABS, monkeyBarsMesh, meshExtent(monkeyBarsMesh), monkeyBarsWords, () => false, MBR_ZONES), { view: [30, 35] }),
   gemtray: Object.assign(mkShape('gem tray', GTR_DEF, GTR_PRESETS, GTR_TABS, gemTrayMesh, meshExtent(gemTrayMesh), gemTrayWords, () => false, GTR_ZONES), { view: [-20, 55] }),   // a tray is seen from above: the stones are 5-14 mm
   shapesorter: mkShape('shape sorter', SSO_DEF, SSO_PRESETS, SSO_TABS, shapeSorterMesh, meshExtent(shapeSorterMesh), shapeSorterWords, () => false, SSO_ZONES),
   draftingtable: mkShape('drafting table', DFT_DEF, DFT_PRESETS, DFT_TABS, draftingTableMesh, meshExtent(draftingTableMesh), draftingTableWords, () => false, DFT_ZONES),
