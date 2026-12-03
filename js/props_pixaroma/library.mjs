@@ -8852,9 +8852,13 @@ function shoeBuild(P) {
     // the straight piece across the bottom runs inside (the usual factory lacing; a bar on top sat right where the first
     // laces came out and cut into them). Plan points [u, d]:
     const lp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], pl = (a, b) => Math.hypot(P3(b[0], 0).distanceTo(P3(a[0], 0)), b[1] - a[1]);
-    const Xr = n => [(uAt(n) + uAt(n + 1)) / 2, 0], hole = (n, s) => [uAt(n), s * de];
-    // (at the eyestay's edge, but at least 1.5 mm clear of the ring beside it: a boot's eyestay is narrow)
-    const under = (n, s) => lp(Xr(n - 1), hole(n, s), Math.min(di, de - eR - eT - rl - 1.5 * mm) / de);
+    const hole = (n, s) => [uAt(n), s * de];
+    // where the lace of row n from side s starts, E0s[n][s > 0 ? 1 : 0]: row 0 at eyelet (0, s); a later row at the
+    // eyestay's inner edge (at least 1.5 mm clear of the ring beside it: a boot's eyestay is narrow) ON the line of the lace
+    // arriving into eyelet (n, s), so that lace covers where it comes out. Each lace is then STRAIGHT in plan from there to
+    // its eyelet (n + 1, -s); the two of a row cross at the centre line.
+    const dU = Math.min(di, de - eR - eT - rl - 1.5 * mm), E0s = [[hole(0, -1), hole(0, 1)]];
+    for (let n = 1; n < NE - 1; n++) E0s.push([-1, 1].map(s => { const A = E0s[n - 1][s > 0 ? 0 : 1], H = hole(n, s); return lp(A, H, (s * dU - A[1]) / (H[1] - A[1])); }));
     // a HOLE end, in the eyelet's own frame (its centre, its axis): the lace stands in the hole at its inner side, wraps
     // over the rim on a circle Rw round the rim's tube, and leaves it along the TANGENT to its next point; points inside
     // that circle are dropped. (Stations laid out on the surface cut 0.6 mm into the boot's top ring: the shaft curves
@@ -8869,17 +8873,41 @@ function shoeBuild(P) {
       out.push(at(eR + Rw * Math.cos(ft), eH + Rw * Math.sin(ft))); if (q) out.push(out[out.length - 1].clone().lerp(q[2], 0.5));
       return { out, drop }; };
     const dedupe = all => { const pts = [], free = []; for (const [p, f] of all) if (!pts.length || p.distanceTo(pts[pts.length - 1]) > 0.6 * mm) { pts.push(p); free.push(f); } return { pts, free }; };   // free = the surface normal there (it may move along it) or false
-    // a crossing lace of row n from side s: out from under the eyestay at under(n, s) (row 0: up out of eyelet (0, s)), over
-    // the crossing Xr(n) (the -z side's lies ON the other: a 9 mm hump of 2 r + 0.3 mm), down into eyelet (n + 1, -s)
-    const crossPts = (n, s, over) => { const E0 = n === 0 ? hole(0, s) : under(n, s), Xc = Xr(n), B = hole(n + 1, -s), L1 = pl(E0, Xc), L2 = pl(Xc, B);
-      const pX = g => g <= 0 ? lp(E0, Xc, 1 + g / L1) : lp(Xc, B, g / L2);   // g = metres from the crossing along the lace
-      const hump = g => over ? (2 * rl + 0.3 * mm) * Math.exp(-((g / mm / 9) ** 2)) : 0, st = [];
-      // under the eyestay at E0 (its top under the eyestay's), rising as it leaves the lace above (more handles for clear())
-      if (n > 0) for (const [r, h] of [[-3.5, -3.8], [-2, -3], [0, -2], [1.5, -1], [3, 0.2], [4.5, 1.3]]) st.push([pX(r * mm - L1), h * mm, r > 0]);
-      for (const g of over ? [-8, -4, 0, 4, 8] : [-8, 0, 8]) { const gm = g * mm; if (gm > (n > 0 ? 6 * mm : eR + mm) - L1 && gm < L2 - eR - mm) { const q = pX(gm); st.push([q, tR(q[1]) + hump(gm), true]); } }
-      const sw = st.map(([q, h]) => surfW(q[0], q[1], h)), mid = sw.map(o => o.p), w = wrap(B, mid.slice().reverse(), surfW(E0[0], E0[1], 0).p);
-      const wA = n === 0 ? wrap(E0, mid, surfW(B[0], B[1], 0).p) : { out: [], drop: 0 };
-      return dedupe([...wA.out.map(p => [p, false]), ...mid.map((p, i) => [p, st[i][2] && sw[i].n]).slice(wA.drop, mid.length - w.drop), ...w.out.reverse().map(p => [p, false])]); };
+    // (12-03, the user: 'the laces have more undulation than the overlap needs') a lace is pulled TIGHT: over its straight
+    // plan line its height is the UPPER HULL of what it must clear (resting on the tongue, its eyelets' rims, and for the
+    // upper lace of the row the lower one at the crossing), in one frame per row (the surface normal at the crossing, U),
+    // so it runs straight and bends only over the other lace and into its eyelets. It had followed the crowned upper at a
+    // fixed lift (dipping between each rim and the crossing) and kinked sideways at the crossing: four waves a lace.
+    const upperHull = pts => { pts.sort((a, b) => a[0] - b[0]); const H = [];
+      for (const p of pts) { while (H.length > 1) { const a = H[H.length - 2], b = H[H.length - 1]; if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) >= 0) H.pop(); else break; } H.push(p); }
+      return g => { if (g <= H[0][0]) return H[0][1]; for (let i = 1; i < H.length; i++) if (g <= H[i][0]) { const a = H[i - 1], b = H[i]; return a[1] + (b[1] - a[1]) * (g - a[0]) / ((b[0] - a[0]) || 1e-12); } return H[H.length - 1][1]; }; };
+    // the lace of row n from side s; low = the row's other lace when this one goes OVER it (it lies on it, 2 r + 0.5 mm up)
+    const crossPts = (n, s, low) => { const E0 = E0s[n][s > 0 ? 1 : 0], B = hole(n + 1, -s), Lt = pl(E0, B), q = t => lp(E0, B, t);
+      const Xc = q(E0[1] / (E0[1] - B[1])), O = surfW(Xc[0], Xc[1], 0), U = O.n, E3 = surfW(E0[0], E0[1], 0).p, B3 = surfW(B[0], B[1], 0).p;
+      const T = B3.clone().sub(E3); T.addScaledVector(U, -T.dot(U)).normalize();
+      const gh = P => { const v = P.clone().sub(O.p); return [v.dot(T), v.dot(U)]; };
+      const rimTop = H => { const h = surfW(H[0], H[1], 0), t = O.p.clone().sub(h.p); t.addScaledVector(h.n, -t.dot(h.n)).normalize(); return h.p.clone().addScaledVector(t, eR).addScaledVector(h.n, eH + Rw); };
+      const st = [];   // [point, its surface normal if it may move (clear()) or false]
+      // under the eyestay at E0 (its top under the eyestay's), rising as it leaves the lace above
+      if (n > 0) for (const [r, h] of [[-3.5, -3.8], [-2, -3], [0, -2], [1.5, -1], [3, 0.2], [4.5, 1.3]]) { const a = q(r * mm / Lt), o = surfW(a[0], a[1], h * mm); st.push([o.p, r > 0 && o.n]); }
+      const A0 = n > 0 ? st[st.length - 1][0] : rimTop(E0), A1 = rimTop(B), t0 = (n > 0 ? 6 * mm : eR + mm) / Lt, t1 = 1 - (eR + mm) / Lt;
+      const N = Math.max(6, Math.ceil((t1 - t0) * Lt / (1.2 * mm))), fl = [], hp = [gh(A0), gh(A1)];
+      for (let i = 0; i <= N; i++) { const a = q(t0 + (t1 - t0) * i / N), o = surfW(a[0], a[1], tR(a[1])), g = gh(o.p); fl.push([o, g]); hp.push(g); }
+      // over the lower lace: clear of its tube, a half circle R high and R / sin(angle) wide along this lace (the hull takes
+      // 0.45 mm more, the room the smoothing below may take from the top)
+      const sn = low ? Math.max(0.2, T.clone().cross(low.T).length()) : 1, h0 = low ? low.hAt(0) : 0, Rc = 2 * rl + 0.45 * mm;
+      const over = (g, R) => low && Math.abs(g * sn) < R ? h0 + Math.sqrt(R * R - (g * sn) ** 2) : -Infinity;
+      if (low) { const R = Rc + 0.45 * mm; for (let i = -12; i <= 12; i++) { const g = R / sn * i / 12; hp.push([g, over(g, R)]); } }
+      const gL = hp[0][0], gR = hp[1][0], hAt = upperHull(hp), sg = 2.5 * mm;   // (the ends' g before upperHull sorts hp)
+      // a lace is stiff: the hull's corner over the crossing is SMOOTHED (Gaussian, 2.5 mm; faded out within 7.5 mm of the
+      // ends so they still meet the eyelets and the eyestay), never below the tongue or the lower lace's tube
+      const ys = fl.map(([, [g]]) => hAt(g));
+      fl.forEach(([o, [g, h]], i) => { let a = 0, w = 0; fl.forEach(([, [g2]], j) => { const e = Math.exp(-(((g2 - g) / sg) ** 2) / 2); a += e * ys[j]; w += e; });
+        const m = Math.max(0, Math.min(1, (g - gL) / (3 * sg), (gR - g) / (3 * sg))), y = Math.max(ys[i] + (a / w - ys[i]) * m * m * (3 - 2 * m), h, over(g, Rc));
+        st.push([o.p.clone().addScaledVector(U, y - h), o.n]); });
+      const mid = st.map(e => e[0]), w = wrap(B, mid.slice().reverse(), E3);
+      const wA = n === 0 ? wrap(E0, mid, B3) : { out: [], drop: 0 };
+      return Object.assign(dedupe([...wA.out.map(p => [p, false]), ...st.slice(wA.drop, st.length - w.drop), ...w.out.reverse().map(p => [p, false])]), { T, hAt }); };
     // a lace is checked against another IN 3D and its free points (the crossing's own and the first one out from under the
     // eyestay, never an eyelet wrap) pushed away wherever the two come closer than 2 r + 0.35 mm: the upper one of each
     // crossing off the lower (on the boot's top rows the shaft curves so fast that the lower lace climbs to its ring right
@@ -8894,7 +8922,7 @@ function shoeBuild(P) {
           if (im < 0) continue; const nn = mv.free[im], v = nn.clone().multiplyScalar((dir || (p.clone().sub(qm).dot(nn) >= 0 ? 1 : -1)) * Math.min(mm, nd - dm + 0.1 * mm)); if (!push[im] || v.length() > push[im].length()) push[im] = v; }
         if (!push.some(Boolean)) break; push.forEach((v, i) => { if (v) mv.pts[i].add(v); }); } };
     const tube = pts => { add(tagMesh(new THREE.TubeGeometry(curve(pts), 72, rl, 10, false), 'cap')).userData.lace = rl; };
-    late.push(() => { const rows = []; for (let n = 0; n < NE - 1; n++) rows.push([crossPts(n, -1, true), crossPts(n, 1, false)]);
+    late.push(() => { const rows = []; for (let n = 0; n < NE - 1; n++) { const low = crossPts(n, 1, null); rows.push([crossPts(n, -1, low), low]); }
       // the eyelet rings as obstacles too (their tube's centre circle, 48 points each): the lace coming out from under a
       // boot's narrow eyestay passed 0.2-0.4 mm into the ring beside it
       const rings = []; for (let n = 0; n < NE; n++) for (const sd of [-1, 1]) { const h = surfW(uAt(n), sd * de, eH), a = new THREE.Vector3(1, 0, 0).cross(h.n).normalize(), b = h.n.clone().cross(a);
