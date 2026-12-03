@@ -31750,7 +31750,7 @@ function dflyGeo(kind) {
   // above the hind pair. The damselfly keeps its old build
   const LEGS = dam ? [0.024, 0.02, 0.016].map((x0, j) => [[x0, 0.01, 0.002], [x0 + (j - 1) * 0.004 + 0.003, 0.009, 0.008], [x0 + (j - 1) * 0.007 + 0.004, 0.0025, 0.011]])
     : [0.0165, 0.0125, 0.0085].map((x0, j) => { const ax = x0 + [0.0065, 0.0005, -0.0075][j];
-      return [[x0, 0.0165, 0.0025], [x0 + [0.004, 0.0005, -0.004][j], 0.0115, 0.0105], [ax, 0.0039, 0.0135], [ax + [0.002, 0, -0.002][j], 0.0038, 0.0158]]; });
+      return [[x0, 0.0165, 0.0025], [x0 + [0.004, 0.0005, -0.004][j], 0.0115, 0.0105], [ax, 0.0036, 0.0135], [ax + [0.002, 0, -0.002][j], 0.0035, 0.0158]]; });
   const legD = dam ? (x, y, z) => { if (y > 0.012 || x < 0.004 || x > 0.036) return 1; let d = 1; for (const [S, E, W] of LEGS) d = Math.min(d, sdRConeF(x, y, z, S, E, 0.0011, 0.001), sdRConeF(x, y, z, E, W, 0.001, 0.001)); return d; }
     : () => 1;   // the dragonfly's legs are their own tubes (below): 1-1.2 mm tubes in the 1 mm field came out lumpy
   // the dragonfly's wings: [root, tip ([x, z]), half-width, where it is widest (fraction of its length), height]; each an
@@ -31763,15 +31763,15 @@ function dflyGeo(kind) {
   const wingD = dam ? (x, y, z) => (z > 0.003 || y < 0.012 ? 1 : sheet(wing2(x, y, 0, [0.017, 0.0175, 0], [-0.004, 0.02, 0], [-0.028, 0.0225, 0], 0.002, 0.0045, 0.0038), z))
     : () => 1;
   const padR = dam ? 0.05 : 0.058;   // the dragonfly's wings reach 6 cm out
-  const padD = (x, y, z0) => { const px = x + 0.008, r = Math.hypot(px, z0), disc = Math.max(r - padR, Math.abs(y - 0.0015) - 0.0015), wedge = (Math.abs(Math.atan2(px, z0)) - 0.035) * r;   // the notch (a slit) toward +z; (12-04) 0.09 rad read as a pie with a slice cut out
-    return sdMax(disc, -wedge, 0.0015) - 0.0003; };
+  // the lily pad is its own mesh (below): in the 1 mm field its edge was a staircase, worst once the rim curled up
+  const up = r => (dam ? 0 : 0.0045 * Math.max(0, (r / padR - 0.62) / 0.38) ** 2), padD = () => 1;
   const parts = (x, y, z, z0) => {
     let body = dam ? sdMin(sdMin(sdEllF(x, y, z, 0.02, 0.013, 0, 0.0085, 0.0062, 0.0035), sdEllF(x, y, z, 0.029, 0.0135, 0, 0.004, 0.0042, 0.0065), 0.002), abD(x, y, z), 0.0015)   // the thorax + head + abdomen
       : sdMin(sdEllF(x, y, z, 0.0125, 0.0233, 0, 0.0088, 0.0085, 0.0075), sdEllF(x, y, z, 0.0272, 0.0228, 0, 0.0048, 0.0052, 0.0062), 0.002);   // the dragonfly's thorax + head (its abdomen is the lathe)
     body = sdMin(body, legD(x, y, z), 0.001);
     return { body, wings: wingD(x, y, z), pad: padD(x, y, z0) }; };
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(q.body, q.wings, 0.0008), q.pad, 0.001), -y, 0.0006); };
-  const body = sdNets(f, dam ? [-0.062, -0.003, -0.06] : [-0.068, -0.003, -0.063], dam ? [0.046, 0.03, 0.06] : [0.052, 0.034, 0.063], 0.001), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  const body = sdNets(f, dam ? [-0.062, 0.0005, -0.014] : [0.001, 0.0125, -0.0105], dam ? [0.046, 0.03, 0.014] : [0.0345, 0.0335, 0.0105], 0.001), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0), z0), m = Math.min(q.body, q.wings, q.pad);
     const k = q.pad <= m + 1e-9 ? COL.foot : q.wings <= m + 1e-9 ? COL.label : COL.glass; col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -31800,11 +31800,19 @@ function dflyGeo(kind) {
       tube(S, E, 0.0012, 0.001); tube(E, W, 0.001, 0.0009); tube(W, F, 0.0009, 0.0008);
       for (const [q, r] of [[E, 0.001], [W, 0.0009], [F, 0.0008]]) T.push(new THREE.SphereGeometry(r, 10, 7).translate(...q)); }
     legs = tcMerge(T); }
-  return (DFLY_GEO[K] = { body, eyes, belly, wings, legs });
+  // the lily pad: a lathe of its section (3 mm thick, the dragonfly's rim curling up) round all but the notch, the notch's
+  // two faces capped with the same section (the profile runs bottom -> rim -> top so the lathe's normals face out)
+  const prof = [], a0 = 0.035;
+  for (let i = 0; i <= 24; i++) { const r = padR * i / 24; prof.push(new THREE.Vector2(Math.max(r, 1e-5), up(r))); }
+  prof.push(new THREE.Vector2(padR + 0.0006, up(padR) + 0.0015));
+  for (let i = 24; i >= 0; i--) { const r = padR * i / 24; prof.push(new THREE.Vector2(Math.max(r, 1e-5), up(r) + 0.003)); }
+  const sec = new THREE.Shape(prof.map(v => new THREE.Vector2(v.x, v.y)));
+  const pad = tcMerge([new THREE.LatheGeometry(prof, 120, a0, 2 * Math.PI - 2 * a0), new THREE.ShapeGeometry(sec).rotateY(-Math.PI / 2).rotateY(a0), new THREE.ShapeGeometry(sec).rotateY(-Math.PI / 2).scale(-1, 1, 1).rotateY(2 * Math.PI - a0)]).translate(-0.008, 0, 0);
+  return (DFLY_GEO[K] = { body, eyes, belly, wings, legs, pad });
 }
 function dflyMesh(P) {
   const G = dflyGeo(P.kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.pad.clone(), 'foot'));
   if (G.belly) g.add(tagMesh(G.belly.clone(), 'glass'), tagMesh(G.wings.clone(), 'label'), tagMesh(G.legs.clone(), 'glass'));
   g.rotation.y = 0.45; return centreGroup(new THREE.Group().add(g));   // (12-03, ChatGPT: 'no long abdomen') turned side-on: at -0.5 the abdomen pointed away from the card camera, hidden behind the head
 }
