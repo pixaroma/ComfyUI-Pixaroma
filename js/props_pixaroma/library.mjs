@@ -8675,7 +8675,7 @@ function shoeBuild(P) {
   const Wb = u => BB ? olHalf(BB.half, X(cl(u))) : WbRaw(u);
   // the wall top: a sneaker's vamp is narrower on top, its heel counter near upright; a boot's shaft flares to ~88 mm across
   // at the ankle and rounds in plan to the back seam
-  const Wt = u => boot ? Wb(u) * 0.76 * (1 - sm((u - 0.42) / 0.14)) + 0.022 * k * Math.sqrt(Math.max(0, 1 - cl((u - 0.8) / 0.2) ** 2)) * sm((u - 0.42) / 0.14)   /* (12-03 measured, front view) the shaft ~63 mm across at the rim, 57 % of the forefoot */
+  const Wt = u => boot ? Wb(u) * 0.9 * (1 - sm((u - 0.42) / 0.14))   /* (12-03, measured against a TRELLIS.2 3D reference: the forefoot stands upright, outer width 6.4 -> 2.7 mm off at 80 %) */ + 0.022 * k * Math.sqrt(Math.max(0, 1 - cl((u - 0.8) / 0.2) ** 2)) * sm((u - 0.42) / 0.14)   /* (12-03 measured, front view) the shaft ~63 mm across at the rim, 57 % of the forefoot */
     : Wb(u) * (useT ? 0.86 + 0.08 * sm((u - 0.5) / 0.2) : 0.74 + 0.16 * sm((u - 0.5) / 0.2));   // (12-03 measured, front view) the sneaker's sides stand straighter
   // heights from the floor (before the shear): the closed top TT ahead of the throat uo0, the rim Rm behind it
   const uo0 = boot ? 0.54 : high ? 0.66 : useT ? 0.59 : 0.64, dl = useT ? (boot ? 0.08 : 0.05) : 0.16, toeH = (useT ? tab(boot ? TB.bootTop : TB.snkTT, pc(dl)) * MS - lift(dl) : boot ? 0.026 * k : 0.038 * k),   /* (12-03) the boot's nose over 24 mm: over 15 it stood TALLER than wide at the tip, a bulb with a hollow behind (front close-up) */ thr = (high ? 0.15 : 0.094) * k;
@@ -8699,8 +8699,8 @@ function shoeBuild(P) {
   // y = H sin^ey): its curvature is continuous, so the toe shades as one dome (a wall + round + flat roof showed two
   // highlights with a valley between, 'toes' on the toe box). Behind the throat the section is cut at th_c and its virtual
   // top H is set so the cut lands exactly at Rm: the rim runs level instead of dipping down the sides in a U.
-  const ex = u => boot ? 0.75 + 0.05 * sm((u - 0.3) / 0.2) : 0.75 - 0.15 * sm((u - 0.1) / 0.2);
-  const ey = u => { const c = boot ? 0.9 - 0.3 * sm((u - 0.3) / 0.25) : 0.9 - 0.2 * sm((u - 0.1) / 0.2), w = boot ? 0.35 : 0.4; return c + (w - c) * sm((u - uo0) / 0.08); };
+  const ex = u => boot ? 0.6 + (0.8 - 0.6) * sm((u - 0.3) / 0.2) : 0.75 - 0.15 * sm((u - 0.1) / 0.2);
+  const ey = u => { const c = boot ? 0.7 + (0.6 - 0.7) * sm((u - 0.3) / 0.25) : 0.9 - 0.2 * sm((u - 0.1) / 0.2), w = boot ? 0.35 : 0.4; return c + (w - c) * sm((u - uo0) / 0.08); };
   const th0 = boot ? 0.5 : 0.6, NSEC = 160;
   const SEC = new Map(), sec = u => { const key = Math.round(u * 1e6); if (SEC.has(key)) return SEC.get(key);
     const wb = Wb(u), wt = Wt(u), open = u > uo0, q = open ? qe(u) : 0, thc = Math.PI / 2 - (Math.PI / 2 - th0) * q, e1 = ex(u), e2 = ey(u);
