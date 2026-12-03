@@ -13545,11 +13545,21 @@ function totemMesh() {
   ['bear', 'raven', 'bear', 'raven'].forEach((kind, k) => { const y0 = 0.5 + k * 1.1; lathe([[0, -0.002], [0.33, -0.002], [0.37, 0.08], [0.38, 0.55], [0.37, 1.02], [0.33, 1.102], [0, 1.102]], y0); face(y0 + 0.55, kind); });   // the figures, a groove (r 0.33) between each
   const yt = 4.9; lathe([[0, -0.002], [0.33, -0.002], [0.36, 0.1], [0.36, 0.6], [0.28, 0.85], [0.12, 0.98], [0, 1.0]], yt);   // the thunderbird's head, its top rounded
   for (const s of [-1, 1]) eye(s * 0.15, yt + 0.55, 0.8);   // its eyes and pupils
-  add(tagMesh(new THREE.ConeGeometry(0.11, 0.45, 16).rotateX(Math.PI / 2).rotateX(0.35).translate(0, yt + 0.38, 0.36 + 0.15), 'foot'));   // its hooked beak, pointing down-forward
-  // (12-03, ChatGPT: 'the wings are thin zigzag outlines') a broad carved WING BOARD a side, its root in the head: the top
-  // edge rising outward, the trailing edge cut into four feather lobes (three thin boxes a side read as a zigzag line)
-  const yw = yt + 0.25, WP = [[0.12, 0.62], [0.7, 0.86], [1.25, 1.12], [1.45, 1.16], [1.42, 0.98], [1.3, 0.86], [1.18, 0.6], [1.06, 0.74], [0.92, 0.42], [0.8, 0.56], [0.66, 0.24], [0.54, 0.38], [0.4, 0.06], [0.12, 0.12]];
-  for (const s of [-1, 1]) { const pts = (s > 0 ? WP : WP.slice().reverse()).map(([x, y]) => [s * x, yw + y]), wg = mdvEx(pts, 0.09, 'glass', 0.012); add(wg); }
+  // its HOOKED beak (12-04, the model sheet: a straight cone read as a raven's): out of the face under the eyes, forward,
+  // then curling down and back to a point
+  add(gaTube([fmV(0, yt + 0.46, 0.22), fmV(0, yt + 0.44, 0.45), fmV(0, yt + 0.36, 0.6), fmV(0, yt + 0.22, 0.63), fmV(0, yt + 0.13, 0.56)], t => 0.012 + 0.12 * Math.pow(1 - t, 0.9), 16, COL.foot, 40));
+  // (12-03, ChatGPT: 'the wings are thin zigzag outlines') a broad carved WING BOARD a side, its root in the head.
+  // (12-04 night, its model sheet output\claude_output\props_node_2026_11\props_refs_1204\totem_pole_views.png: the saw-
+  // tooth lobes read as a saw) the board LEVEL at the bird's shoulders, its top edge straight to a rounded outer end, its
+  // lower edge cut into 7 FEATHERS with round tips and a slot up between each two, set in the back half of the pole
+  const yw = yt + 0.36, N = 7, x0 = 0.38, x1 = 1.42, wf = (x1 - x0) / N, gap = 0.022, ys = -0.36, yb = -0.6, WP = [[0.2, 0.0], [1.3, 0.04]];   // (a 0.24 m band over 0.28 m fingers read as a comb)
+  for (let i = 1; i <= 6; i++) { const a = Math.PI / 2 - Math.PI / 2 * i / 6; WP.push([1.3 + 0.12 * Math.cos(a), -0.08 + 0.12 * Math.sin(a)]); }   // the rounded outer end
+  for (let k = 0; k < N; k++) { const xr = x1 - k * wf, xl = xr - wf + (k < N - 1 ? gap : 0), rf = (xr - xl) / 2, cx = (xl + xr) / 2;
+    if (k > 0) WP.push([xr, ys]);
+    for (let i = 0; i <= 8; i++) { const a = -Math.PI * i / 8; WP.push([cx + rf * Math.cos(a), yb + rf + rf * Math.sin(a)]); }   // the round feather tip
+    if (k < N - 1) WP.push([xl, ys]); }
+  WP.push([0.2, yb + 0.15]);
+  for (const s of [-1, 1]) { const pts = (s > 0 ? WP : WP.slice().reverse()).map(([x, y]) => [s * x, yw + y]), wg = mdvEx(pts, 0.09, 'glass', 0.008); wg.geometry.translate(0, 0, -0.1); add(wg); }
   return centreGroup(new THREE.Group().add(g));
 }
 // SATELLITE (REAL size, a communications satellite standing on its four thruster nozzles: a foil-wrapped body 1.4 x
