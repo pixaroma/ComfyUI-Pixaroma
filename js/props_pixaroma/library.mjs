@@ -17964,9 +17964,23 @@ function fireHelmetMesh(P) {
     const pt = k => V(pos[3 * k], pos[3 * k + 1], pos[3 * k + 2]), t = Math.floor(nu / 2) * (nv + 1) + Math.floor(nv / 4), A = pt(t), B = pt(t + nv + 1), C = pt(t + 1);
     if (B.clone().sub(A).cross(C.clone().sub(A)).dot(out(A)) < 0) for (let k = 0; k < idx.length; k += 3) { const s = idx[k + 1]; idx[k + 1] = idx[k + 2]; idx[k + 2] = s; }
     const gm = new THREE.BufferGeometry(); gm.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gm.setIndex(idx); return tpSmooth(gm.toNonIndexed()); };
-  // the crown, outside and (4 mm in) inside, rows dense near the steep base
-  const crown = k => (u, v) => { const rho = Math.cos(Math.PI / 2 * u), ph = TAU * v; return [(a - k) * rho * Math.cos(ph), (c - k) * F(rho), (b - k) * rho * Math.sin(ph)]; };
-  parts.cap.push(grid(40, 96, crown(0), p => V(p.x, p.y - 0.02, p.z)), grid(40, 96, crown(0.004), p => V(-p.x, 0.02 - p.y, -p.z)));
+  // the crown, outside and (4 mm in) inside, rows dense near the steep base. (12-04, the user on sheet 5: tubes standing
+  // OFF the dome) the comb, the ribs and the band round its foot are RIDGES of the outer shell itself, as on the model
+  // sheet (raised flat bands): the comb front to back 16 mm wide and 7 mm proud, six ribs radiating down the sides
+  // (0 / 45 / 135 / 180 / -45 / -135 deg) 12 mm wide and 4 mm proud, each the most of them (they meet at the top as a
+  // boss); none behind the front shield (4 mm off the crown there)
+  const SR = 0.12, bendZ = x => SR * (1 - Math.cos(x / SR)), shieldZ = (y, x = 0) => P.front === 'none' ? Infinity : b + 0.004 - (y - 0.012) * Math.tan(0.14) - bendZ(x);   // (12-03) the shield is curved round a 12 cm radius
+  const RIB = [[Math.PI / 2, 0.008, 0.007], [-Math.PI / 2, 0.008, 0.007], [0, 0.006, 0.004], [Math.PI, 0.006, 0.004], [Math.PI / 4, 0.006, 0.004], [3 * Math.PI / 4, 0.006, 0.004], [-Math.PI / 4, 0.006, 0.004], [-3 * Math.PI / 4, 0.006, 0.004]];
+  const ridge = (ph, rho, x, y, z) => { let h = 0; const rl = rho * Math.hypot(a * Math.cos(ph), b * Math.sin(ph));
+    for (const [rp, hw, H] of RIB) { let dp = Math.abs(ph - rp) % TAU; if (dp > Math.PI) dp = TAU - dp; h = Math.max(h, H * sstep(hw + 0.003, hw - 0.001, dp * rl) * sstep(0.985, 0.95, rho)); }
+    h = Math.max(h, 0.004 * sstep(0.004, 0.009, y) * sstep(0.03, 0.022, y));   // the band round the crown's foot
+    if (P.front !== 'none' && z > 0) h *= 1 - sstep(0.4 * b, 0.6 * b, z) * sstep(0.07, 0.06, Math.abs(x));   // not behind the shield
+    return h; };
+  const crown = k => (u, v) => { const rho = Math.cos(Math.PI / 2 * u), ph = TAU * v, x = (a - k) * rho * Math.cos(ph), z = (b - k) * rho * Math.sin(ph), y = (c - k) * F(rho);
+    if (k > 0) return [x, y, z];
+    const hh = 1e-4, n = V(-(Y(x + hh, z) - Y(x - hh, z)) / (2 * hh), 1, -(Y(x, z + hh) - Y(x, z - hh)) / (2 * hh)).normalize(), r = ridge(ph, rho, x, y, z);
+    return [x + n.x * r, y + n.y * r, z + n.z * r]; };
+  parts.cap.push(grid(64, 400, crown(0), p => V(p.x, p.y - 0.02, p.z)), grid(40, 96, crown(0.004), p => V(-p.x, 0.02 - p.y, -p.z)));
   // the brim: e = how far it reaches past the crown, d = how far its edge droops (front up 4 mm, the tail down 50 mm)
   const e = ph => { const s = Math.sin(ph); return s > 0 ? 0.055 - 0.015 * s : 0.055 + 0.065 * Math.pow(-s, 1.5); };
   const d = ph => { const s = Math.sin(ph); return s > 0 ? 0.004 * s - 0.01 * (1 - s) : -0.01 - 0.04 * Math.pow(-s, 1.3); };
@@ -17977,17 +17991,6 @@ function fireHelmetMesh(P) {
   // the edge trim: a closed tube round the brim's edge, over the 3 mm between its top and bottom
   const rim = []; for (let k = 0; k < 160; k++) rim.push(edge(TAU * k / 160).add(V(0, -0.0015, 0)));
   parts.label.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rim, true), 320, 0.0045, 8, true));
-  // the comb and the ribs: where the planes x = xr cut the crown, set out along its normal (half sunk), ends rounded; with a
-  // front shield they stop 2 mm behind its back face (its plane: z = b + 4 mm at its foot, tipped back 8 deg), or the comb's
-  // end showed through it
-  const SR = 0.12, bendZ = x => SR * (1 - Math.cos(x / SR)), shieldZ = (y, x = 0) => P.front === 'none' ? Infinity : b + 0.004 - (y - 0.012) * Math.tan(0.14) - bendZ(x);   // (12-03) the shield is curved round a 12 cm radius
-  // (12-04, against a model sheet: four parallel arches read as a bike helmet) the comb front to back (ph 90 deg) and six
-  // ribs RADIATING from the crown's top down its sides (ph 0 / 45 / 135 / 180 / -45 / -135 deg), as on the sheet's top view
-  for (const [ph, rr] of [[Math.PI / 2, 0.008], [0, 0.005], [Math.PI, 0.005], [Math.PI / 4, 0.005], [3 * Math.PI / 4, 0.005], [-Math.PI / 4, 0.005], [-3 * Math.PI / 4, 0.005]]) { const pts = [], comb = rr > 0.006;
-    for (let k = 0; k <= 120; k++) { const rho = comb ? -1 + 2 * k / 120 : 0.2 + 0.8 * k / 120; if (Math.abs(rho) > 0.993) continue; const xr = a * rho * Math.cos(ph), z = b * rho * Math.sin(ph), y = Y(xr, z), h = 1e-4;
-      const n = V(-(Y(xr + h, z) - Y(xr - h, z)) / (2 * h), 1, -(Y(xr, z + h) - Y(xr, z - h)) / (2 * h)).normalize(), p = V(xr, y, z).addScaledVector(n, rr * 0.5);
-      if (Math.abs(xr) < 0.062 && p.z + rr > shieldZ(p.y, p.x) - 0.002) continue; pts.push(p); }
-    parts.cap.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, rr, 10), ...[pts[0], pts[pts.length - 1]].map(p => new THREE.SphereGeometry(rr, 10, 8).translate(p.x, p.y, p.z))); }
   if (P.front !== 'none') {   // the front shield: an arched leather piece standing 4 mm in front of the crown, tipped back 8 deg
     const sh = new THREE.Shape(); sh.moveTo(-0.045, 0); sh.lineTo(0.045, 0); sh.quadraticCurveTo(0.055, 0, 0.056, 0.012); sh.lineTo(0.06, 0.1); sh.quadraticCurveTo(0.06, 0.14, 0, 0.145); sh.quadraticCurveTo(-0.06, 0.14, -0.06, 0.1); sh.lineTo(-0.056, 0.012); sh.quadraticCurveTo(-0.055, 0, -0.045, 0);
     // (12-03, 'a flat tombstone') the leather bent round the crown: a grid of rows up the outline (its half width hw at
@@ -18008,7 +18011,7 @@ function fireHelmetMesh(P) {
       wg.quadraticCurveTo(0.065, 0.046, 0.057, 0.04); wg.quadraticCurveTo(0.053, 0.03, 0.045, 0.03); wg.quadraticCurveTo(0.041, 0.02, 0.033, 0.02); wg.quadraticCurveTo(0.027, 0.009, 0.019, 0.009); wg.quadraticCurveTo(0.011, -0.003, 0, -0.006); wg.closePath();
       for (const s of [-1, 1]) { const w = new THREE.ExtrudeGeometry(wg, { depth: 0.0024, bevelEnabled: true, bevelThickness: 0.0003, bevelSize: 0.0006, bevelSegments: 2, curveSegments: 10 }).translate(0, 0, -0.0015).rotateY(s > 0 ? -0.35 : Math.PI + 0.35); parts.label.push(w.translate(s * 0.006, st.y + 0.012, st.z + 0.003)); }
       // (12-04, the sheet: a SMALL ornament on the shield's top; full size its wings spanned the whole crown) 0.55 x
-      for (let k = E0; k < parts.label.length; k++) parts.label[k].translate(0, -st.y, -st.z).scale(0.55, 0.55, 0.55).translate(0, st.y, st.z);
+      for (let k = E0; k < parts.label.length; k++) parts.label[k].translate(0, -st.y, -st.z).scale(0.75, 0.75, 0.75).translate(0, st.y, st.z);   // (12-04, sheet 5: 0.55 read as a speck)
     // a plain clip OVER the shield's top: it rises 5 mm above the top edge (about st.y + 11 mm) and stands 2-4 mm proud of
     // the leather in front (once it stopped 6 mm under the edge, 0.8 mm proud: it read as a smudge; r142, fhm_clip.mjs)
     } else parts.label.push(sfBox(0.03, 0.022, 0.0145, 0, st.y - 0.006, st.z + 0.00225, 'label', 0.002).geometry);
@@ -26325,7 +26328,9 @@ function bxGloveGeo() {
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
   // the thumb: a padded tube from inside the fist up along its top to a round tip turned down into the fist (the sheet:
   // 33 mm tall, 40 wide, from x 100 to 232, its middle 34 mm off to the side)
-  const thumb = lfSweep([[95, 134], [120, 158], [160, 173], [200, 179], [226, 176], [236, 165]], [10, 15, 16.5, 16, 13, 8], [12, 18, 20, 19, 16, 10], -34).scale(0.001, 0.001, 0.001);
+  // (12-04, the user on sheet 5: the thumbs read as sausages lying on top, standing up like tubes from the cuff end) a
+  // BROAD flat pad sewn along the fist: 25 % wider, 15 % flatter and sunk 9 mm deeper, so only its upper half shows
+  const thumb = lfSweep([[95, 125], [120, 149], [160, 164], [200, 170], [226, 167], [236, 156]], [8.5, 12.8, 14, 13.6, 11, 7], [15, 22.5, 25, 23.8, 20, 12.5], -31).scale(0.001, 0.001, 0.001);
   return (BXGL_GEO.g = { body, thumb });
 }
 // one glove as a group: the second of a pair is the MIRROR (a left glove), in its own colour
