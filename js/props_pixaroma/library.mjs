@@ -27893,36 +27893,97 @@ function garlicMesh(P) {
     const c = tagMesh(garlicClove(), 'cap'), w = new THREE.Group().add(c); c.position.y = -new THREE.Box3().setFromObject(w, true).min.y; w.position.set(x, 0, z); w.rotation.y = ry; add(w); });
   return centreGroup(new THREE.Group().add(g));
 }
-// STARFISH (a dried common sea star, 16 cm across, 2 cm thick at the middle): ONE closed slab (sdwSlab) from a
-// five-armed outline (each arm a tapering band with a round tip, its length varied, its axis bent a little); the
-// underside flat, lifting toward the tips (it rests on its middle); the top domed along each arm and ROUND across it
-// (from the true sideways distance to the arm's axis, not the ring fraction), with a grid of small bumps
+// STARFISH (a dried common sea star, 16 cm across, 1.5 cm thick at the middle): one smooth closed mesh (below), five
+// tapering arms with round tips (lengths varied, axes bent a little), a domed top with rows of bumps, a flat underside
 const STAR_ZONES = 'Zones colours: blue = the top of the starfish, red = its underside.';
 const STAR_DEF = { count: 'one' };
 const STAR_PRESETS = [['Starfish', {}], ['Two starfish', { count: 'two' }]];
 const STAR_TABS = [{ id: 'shape', name: 'Starfish', rows: [{ k: 'count', l: 'Starfish', type: 'choice', opts: [['one', 'One'], ['two', 'Two']] }] }];
-const starWords = P => `${P.count === 'two' ? 'Two dried sea stars' : 'A dried sea star'} lying flat: five tapering arms with rounded tips and a domed top covered in small bumps.`;
-// (12-03, ChatGPT: 'jagged slits and stretched surface strips along the near arms') the slab's rings, scaled toward the
-// middle of a FIVE-POINTED outline, crossed each other along the arms: now ONE smooth field (sdNets): a domed middle and
-// five arms, each three round cones along its bent axis, flattened 1.7 x in height, joined with 6 mm fillets, lifting a
-// little toward the tips, cut flat underneath where it rests, the bumps a grid on the upper half only
+const starWords = P => `${P.count === 'two' ? 'Two dried sea stars' : 'A dried sea star'} lying flat: five tapering arms with rounded tips and a domed top with rows of small bumps along each arm.`;
+// (12-04, the user on sheet 4: 'starfish is something wrong': the field's arms were three round cones each, so their
+// outline wobbled at every joint, the bumps a sin x sin grid that ignored the arms, and the side view showed a lump
+// in the middle) now ONE smooth closed mesh over an even grid (its top and bottom meeting on the outline). The outline = five arms (a fine chain of 2D round cones along a gently bent axis, half-width
+// 18 mm at the root to 3.4 mm at a round tip) and a middle disc, joined with 12 mm fillets; the top domed ACROSS each arm
+// (a quarter circle from the edge to the axis) and falling along it from 12 mm in the middle to 3 mm at the tips; the
+// underside flat but rounded 1.3 mm at the edge; the tips lifting 4.5 mm (it rests on its middle). The bumps in ROWS
+// like a real sea star: one along each arm's ridge, two staggered rows on its sides, a ring of five round the middle,
+// all shrinking toward the tips
 const STAR_GEO = new Map();
 function starOne(seed, sz) {
   const key = seed + ':' + sz, mk = g => { const m = tagMesh(g.clone(), 'body'); m.userData.noSoft = true; return m; }; if (STAR_GEO.has(key)) return mk(STAR_GEO.get(key));   // 'body' = coloured per vertex
-  const rnd = rng(seed), R = 0.08 * sz, k = 1.7, y0 = 0.0088 * sz, segs = [];
-  const arms = [0, 1, 2, 3, 4].map(i => ({ a: Math.PI / 2 + i * 2 * Math.PI / 5, L: R * (0.9 + 0.16 * rnd()), b: (rnd() - 0.5) * 0.25 }));
-  for (const { a, L, b } of arms) { const P = u => { const t = u / L, an = a + b * t * t; return [u * Math.cos(an), y0 + (0.0035 * sz * t * t - 0.0012 * sz * t) * k, u * Math.sin(an)]; }, r = u => 0.0035 * sz + 0.0135 * sz * Math.pow(1 - u / L, 0.85);
-    const us = [0.012 * sz, 0.4 * L, 0.72 * L, L - 0.0035 * sz];
-    for (let i = 0; i < 3; i++) { const A = P(us[i]), B = P(us[i + 1]), c = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2]; segs.push([A, B, r(us[i]), r(us[i + 1]), c, Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]) / 2 + r(us[i]) + 0.008 * sz]); } }
-  const sm = 0.006 * sz, f = (x, y, z) => { const Y = y0 + (y - y0) * k;   // the stretched height: everything below is round, then squashed
-    let d = sdEllF(x, Y, z, 0, y0, 0, 0.027 * sz, 0.017 * sz, 0.027 * sz);
-    for (const [A, B, ra, rb, c, Rb] of segs) { const dx = x - c[0], dy = Y - c[1], dz = z - c[2]; if (dx * dx + dy * dy + dz * dz > (Math.max(d, 0) + Rb) ** 2) continue; d = sdMin(d, sdRConeF(x, Y, z, A, B, ra, rb), sm); }
-    d /= k;   // a lower bound in real space
-    if (d < 0.004 * sz) d -= 0.0011 * sz * sstep(y0 - 0.002 * sz, y0 + 0.007 * sz, y) * Math.pow(Math.max(0, Math.sin(x * 430 / sz) * Math.sin(z * 430 / sz)), 2);
-    return sdMax(d, -y, 0.0012 * sz); };
-  const E = R * 1.14, geo = sdNets(f, [-E, -0.003, -E], [E, 0.026 * sz, E], 0.0016 * sz), p = geo.attributes.position, col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) { const kc = p.getY(i) < 0.0035 * sz ? COL.cap : COL.glass; col.set([kc.r, kc.g, kc.b], i * 3); }
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); STAR_GEO.set(key, geo);
+  const rnd = rng(seed), R = 0.08 * sz, NS = 40, KF = 0.012 * sz, RD = 0.02 * sz, Hb = 0.0013 * sz;
+  const arms = [0, 1, 2, 3, 4].map(i => ({ a: Math.PI / 2 + i * 2 * Math.PI / 5 + (rnd() - 0.5) * 0.08, L: R * (0.92 + 0.12 * rnd()), b: (rnd() - 0.5) * 0.22 }));
+  const wOf = (u, L) => sz * (0.0034 + 0.015 * Math.pow(Math.max(0, 1 - u / L), 1.1));   // an arm's half-width at u from the middle
+  for (const A of arms) { A.P = []; for (let i = 0; i <= NS; i++) { const u = A.L * i / NS, an = A.a + A.b * (u / A.L) ** 2; A.P.push([u * Math.cos(an), 0, u * Math.sin(an), wOf(u, A.L)]); } }
+  const adiff = (p, q) => { let d = (p - q) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return Math.abs(d); };
+  const near2 = ph => arms.map(A => [adiff(ph, A.a), A]).sort((m, n) => m[0] - n[0]).slice(0, 3).map(m => m[1]);   // the nearest arm and BOTH its neighbours (two left a seam down each arm's axis)
+  // the 2D outline's signed distance (the three arms nearest in angle, the segments within 3 cm of the point's radius)
+  const sd2 = (x, z, two) => { const r = Math.hypot(x, z); let d = r - RD; if (r < 0.04 * sz) two = arms;   // in the middle every arm's root is near
+    for (const A of two) { let da = 1; const i0 = Math.max(1, Math.floor((r - 0.03 * sz) / A.L * NS)), i1 = Math.min(NS, Math.ceil((r + 0.03 * sz) / A.L * NS));
+      for (let i = i0; i <= i1; i++) da = Math.min(da, sdRConeF(x, 0, z, A.P[i - 1], A.P[i], A.P[i - 1][3], A.P[i][3]));
+      d = sdMin(d, da, KF); }
+    return d; };
+  // the bumps: [x, z, radius, height]
+  const BU = [[0, 0, 0.0026 * sz, 0.0013 * sz]];
+  for (const A of arms) { const am = A.a + Math.PI / 5; BU.push([0.0125 * sz * Math.cos(am), 0.0125 * sz * Math.sin(am), 0.0022 * sz, 0.0011 * sz]);
+    const at = (u, off) => { const an = A.a + A.b * (u / A.L) ** 2; return [u * Math.cos(an) - off * Math.sin(an), u * Math.sin(an) + off * Math.cos(an)]; };
+    for (let u = 0.022 * sz, k = 0; u < A.L - 0.005 * sz; k++) { const t = u / A.L, st = sz * (0.0058 - 0.0024 * t), rb = sz * (0.0023 - 0.0011 * t), bh = sz * (0.0012 - 0.0005 * t);
+      BU.push([...at(u, 0), rb, bh]);
+      const us = u + st / 2; if (us < A.L - 0.008 * sz) for (const s of [-1, 1]) BU.push([...at(us, s * 0.52 * wOf(us, A.L)), rb * 0.8, bh * 0.75]);
+      u += st; } }
+  const BK = 0.004 * sz, bucket = new Map(), bkey = (i, k) => i * 4096 + k;   // the bumps in 4 mm cells (each in every cell it reaches)
+  for (const b of BU) for (let i = Math.floor((b[0] - b[2]) / BK); i <= Math.floor((b[0] + b[2]) / BK); i++) for (let k = Math.floor((b[1] - b[2]) / BK); k <= Math.floor((b[1] + b[2]) / BK); k++) { const kk = bkey(i, k); if (!bucket.has(kk)) bucket.set(kk, []); bucket.get(kk).push(b); }
+  const bump = (x, z) => { let h = 0; for (const [bx, bz, rb, bh] of bucket.get(bkey(Math.floor(x / BK), Math.floor(z / BK))) || []) { const q = ((x - bx) ** 2 + (z - bz) ** 2) / (rb * rb); if (q < 1) h += bh * (1 - q) ** 2; } return h; };
+  // the outline radius per angle (the star is star-shaped round its middle): a quick inside / outside test for the grid
+  const NA = 720, RHO = new Float32Array(NA);
+  for (let j = 0; j < NA; j++) { const th = 2 * Math.PI * j / NA, cx = Math.cos(th), cz = Math.sin(th), two = near2(th); let lo = 0, hi = R * 1.2;
+    for (let it = 0; it < 26; it++) { const m = (lo + hi) / 2; if (sd2(m * cx, m * cz, two) < 0) lo = m; else hi = m; } RHO[j] = lo; }
+  const rhoAt = (x, z) => { const f = ((Math.atan2(z, x) / (2 * Math.PI)) * NA + NA) % NA, j0 = Math.floor(f) % NA, w = f - Math.floor(f); return RHO[j0] * (1 - w) + RHO[(j0 + 1) % NA] * w; };
+  const sdP = (x, z) => sd2(x, z, near2(Math.atan2(z, x)));
+  const grad = (x, z) => { const e = 0.0002 * sz, gx = (sdP(x + e, z) - sdP(x - e, z)) / (2 * e), gz = (sdP(x, z + e) - sdP(x, z - e)) / (2 * e), gl = Math.hypot(gx, gz) || 1; return [gx / gl, gz / gl, gl]; };
+  const toIso = (x, z, target, its) => { for (let it = 0; it < its; it++) { const s0 = sdP(x, z) - target, [gx, gz, gl] = grad(x, z); x -= s0 * gx / gl; z -= s0 * gz / gl; } return [x, z]; };
+  // the dome's width blended between the two nearest arms by angle (the nearest alone stepped where it changes: a line
+  // down each bisector, the arms differ in length)
+  const Wl = (x, z) => { const ph = Math.atan2(z, x), r = Math.hypot(x, z), [A1, A2] = near2(ph), e1 = adiff(ph, A1.a), e2 = adiff(ph, A2.a), al = e1 / (e1 + e2 || 1);
+    return wOf(Math.min(r, A1.L), A1.L) * (1 - al) + wOf(Math.min(r, A2.L), A2.L) * al; };
+  const height = (x, z, top, dd) => { const r = Math.hypot(x, z), d = dd !== undefined ? dd : Math.max(0, -sdP(x, z)), t = Math.min(1, d / Wl(x, z)), g = Math.pow(1 - (1 - t) ** 2, 0.75), lift = 0.0045 * sz * Math.pow(Math.min(r / R, 1.1), 2.2);
+    return top ? Hb + lift + (sz * (0.0026 + 0.0095 * Math.pow(1 - Math.min(r / R, 1), 1.25)) + bump(x, z)) * g : Hb + lift - Hb * g; };
+  // an EVEN square grid of 0.6 mm over the star's inside down to BAND from its edge (a polar grid's rays ran far apart
+  // along the arms' sides and smeared the side bumps into streaks): the grid points past that line are SNAPPED onto it;
+  // then a RIM strip from each point of the grid's boundary out to the outline along the outward normal, its rows closer
+  // toward the edge, the top and the bottom sharing the outline row (a grid snapped straight onto the outline put inside
+  // points 0.05-0.55 mm from the edge beside each other on a steep profile: saw-teeth)
+  const BAND = 0.0015 * sz, hg = 0.0006 * sz, E = R * 1.15, N = Math.ceil(2 * E / hg) + 1, at = (i, k) => i * N + k, SD = new Float32Array(N * N);
+  for (let i = 0; i < N; i++) for (let k = 0; k < N; k++) { const x = -E + i * hg, z = -E + k * hg; SD[at(i, k)] = Math.hypot(x, z) > rhoAt(x, z) + 0.003 * sz ? 1 : sdP(x, z); }
+  const inn = q => SD[q] < -BAND, P = [], C = [], vid = new Int32Array(N * N * 2).fill(-1), snp = new Uint8Array(N * N), XZ = new Map();
+  const add = (x, y, z, top) => { const c = top ? COL.glass : COL.cap; P.push(x, y, z); C.push(c.r, c.g, c.b); return P.length / 3 - 1; };
+  const vert = (q, top) => { const s = q * 2 + (top ? 1 : 0); if (vid[s] >= 0) return vid[s];
+    let x = -E + Math.floor(q / N) * hg, z = -E + (q % N) * hg;
+    if (!inn(q)) { if (!XZ.has(q)) XZ.set(q, toIso(x, z, -BAND, 2)); [x, z] = XZ.get(q); snp[q] = 1; }
+    return (vid[s] = add(x, height(x, z, top, snp[q] ? BAND : -SD[q]), z, top)); };   // an inside point's edge distance is the grid's own
+  const tops = [], idx = [];
+  for (let i = 0; i < N - 1; i++) for (let k = 0; k < N - 1; k++) { const p00 = at(i, k), p10 = at(i + 1, k), p11 = at(i + 1, k + 1), p01 = at(i, k + 1);
+    if (!inn(p00) && !inn(p10) && !inn(p11) && !inn(p01)) continue;
+    const T = (inn(p00) && inn(p11)) || !(inn(p10) && inn(p01)) ? [[p00, p10, p11], [p00, p11, p01]] : [[p00, p10, p01], [p10, p11, p01]];
+    for (const [a, b, c] of T) { if (!inn(a) && !inn(b) && !inn(c)) continue;   // three snapped points: a sliver along the line
+      tops.push([a, c, b]); for (const q of [a, b, c]) { vert(q, true); vert(q, false); }
+      idx.push(vid[a * 2 + 1], vid[c * 2 + 1], vid[b * 2 + 1], vid[a * 2], vid[b * 2], vid[c * 2]); } }
+  // the grid's boundary edges (used by one triangle only), in the top triangles' winding (inside on their left)
+  const ecount = new Map(), ek = (a, b) => a < b ? a + ',' + b : b + ',' + a;
+  for (const [a, b, c] of tops) for (const [u, v] of [[a, b], [b, c], [c, a]]) ecount.set(ek(u, v), (ecount.get(ek(u, v)) || 0) + 1);
+  const M = 6, chain = new Map(), chainOf = q => { if (chain.has(q)) return chain.get(q);
+    const [x0, z0] = XZ.get(q) || [-E + Math.floor(q / N) * hg, -E + (q % N) * hg], [nx, nz] = grad(x0, z0), T = [vid[q * 2 + 1]], B = [vid[q * 2]];
+    // out along the normal (the field is a distance: its lines lie parallel), the last row put exactly on the outline
+    for (let m = 1; m <= M; m++) { const dd = BAND * (1 - m / M) ** 2; let x = x0 + nx * (BAND - dd), z = z0 + nz * (BAND - dd); if (m === M) [x, z] = toIso(x, z, 0, 1);
+      if (m === M) { const id = add(x, height(x, z, false, 0), z, false); T.push(id); B.push(id); }
+      else { T.push(add(x, height(x, z, true, dd), z, true)); B.push(add(x, height(x, z, false, dd), z, false)); } }
+    const ch = { T, B }; chain.set(q, ch); return ch; };
+  for (const [a, b, c] of tops) for (const [u, v] of [[a, b], [b, c], [c, a]]) { if (ecount.get(ek(u, v)) !== 1) continue;
+    const U = chainOf(u), V = chainOf(v);
+    for (let m = 0; m < M; m++) { idx.push(V.T[m], U.T[m], U.T[m + 1], V.T[m], U.T[m + 1], V.T[m + 1]);
+      idx.push(V.B[m], U.B[m + 1], U.B[m], V.B[m], V.B[m + 1], U.B[m + 1]); } }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  STAR_GEO.set(key, geo);
   return mk(geo);
 }
 function starfishMesh(P) {
