@@ -20922,31 +20922,110 @@ function typewriterMesh(P) {
   if (P.paper === 'yes') add(nyLeg(rtV(0, yp - 0.012, zp - 0.006), rtV(0, yp + 0.24, zp - 0.05), 0.21, 0.0008, 'glass'));
   return centreGroup(new THREE.Group().add(g));
 }
+// (12-04, 'phone: check for problems') REBUILT from a ChatGPT model sheet (props_refs_1204\rotary_phone_views.png, read
+// at 0.5 mm a pixel; its front and top views are drawn a little from above, so heights and depths come from the SIDE
+// view, widths from the FRONT view). The old one read as a pillow with a crease (a padded slab), two small blocks for a
+// cradle and a straight bar with small cups for a handset. Now: the body, its cradle and the handset are SIGNED-DISTANCE
+// fields meshed by sdNets (mm, then x 0.001), cached (about a second to build)
+let RPH_GEO = null;
+function rphGeo() {
+  if (RPH_GEO) return RPH_GEO;
+  const sp = (t, k) => t > k ? t : t < -k ? 0 : (t + k) * (t + k) / (4 * k), dsp = (t, k) => t > k ? 1 : t < -k ? 0 : (t + k) / (2 * k);   // a smooth max(t, 0) and its slope
+  const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const rmax = (a, b, r) => Math.min(Math.max(a, b) + r, 0) + Math.hypot(Math.max(a + r, 0), Math.max(b + r, 0)) - r;   // an intersection with a round fillet r (the min term WITH r: without it the field doubled inside, the normals tilted 15 degrees and the shaded side came out speckled)
+  const rbox = (x, y, z, cx, cy, cz, bx, by, bz, r) => { const qx = Math.abs(x - cx) - bx + r, qy = Math.abs(y - cy) - by + r, qz = Math.abs(z - cz) - bz + r;
+    return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - r; };
+  // THE HANDSET in its own frame (centred on x and z, the cups' rims on y 104): an arched handle of elliptic section 28 mm
+  // tall, 38 wide, its centre line falling 17 mm into the cups (the sheet's handle top: 177 mid, 173.5 at +-50 mm), two
+  // bell cups 66 mm across with the ear-cap seam 20 mm up, joined by a 12 mm blend, the cord's nub on the left cup's side
+  const YR = 104, HC = x => 164.5 - 0.0023 * x * x, CX = 87;
+  const CUP = [[0, YR], [23, YR], [28.5, YR + 1.6], [31.5, YR + 5.5], [33, YR + 13], [33, YR + 29], [31.5, YR + 37], [28, YR + 44], [22, YR + 50], [13, YR + 55], [0, YR + 57]];
+  // the profile as a dense spline (its 10 straight pieces drew 10 bands round each cup), and its distance as a table
+  // every 0.2 mm (r 0..45, y YR-6..YR+62): 200 polygon edges for every sample of the grid took seconds
+  const CS = new THREE.CatmullRomCurve3(CUP.slice(1, -1).map(([r, y]) => new THREE.Vector3(r, y, 0)), false, 'centripetal').getPoints(96).map(p => [p.x, p.y]);
+  const CUPP = [[[0, YR], [12, YR], ...CS, [0, YR + 57], ...CS.slice().reverse().map(([r, y]) => [-r, y]), [-12, YR]]];
+  const CTn = 226, CTm = 341, CT = new Float32Array(CTn * CTm); for (let j = 0; j < CTm; j++) for (let i = 0; i < CTn; i++) CT[j * CTn + i] = lfPolySd(CUPP, i * 0.2, YR - 6 + j * 0.2);
+  const cupSd = (r, y) => { const u = r * 5, v = (y - YR + 6) * 5; if (u >= CTn - 1 || v < 0 || v >= CTm - 1) return Math.max(r - 33, YR - 6 - y, y - YR - 62, 6);
+    const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, q = j * CTn + i; return (CT[q] * (1 - a) + CT[q + 1] * a) * (1 - b) + (CT[q + CTn] * (1 - a) + CT[q + CTn + 1] * a) * b; };
+  const handle = (x, y, z) => { const s = 0.0046 * x, dy = (y - HC(x)) / Math.sqrt(1 + s * s), a = 14, b = 19, px = dy / a, pz = z / b, k0 = Math.sqrt(px * px + pz * pz), k1 = Math.sqrt(px * px / (a * a) + pz * pz / (b * b));
+    return Math.max(k1 ? k0 * (k0 - 1) / k1 : -a, Math.abs(x) - 95); };
+  const cup = (x, y, z, cx) => { const d = cupSd(Math.hypot(x - cx, z), y); return d + 0.6 * Math.exp(-(((y - YR - 20.5) / 1.4) ** 2)) * ss(4, 0, Math.abs(d)); };
+  const NUB = [[-CX - 27, YR + 27, 0], [-CX - 37, YR + 25, 0]];
+  const fH = (x, y, z) => { let d = handle(x, y, z);
+    for (const cx of [-CX, CX]) if (Math.abs(x - cx) < 46 && y < YR + 62) d = sdMin(d, cup(x, y, z, cx), 12);
+    if (x < -100) d = sdMin(d, sdCap(x, y, z, NUB[0], NUB[1], 4.2), 3);
+    return d; };
+  // surface nets put each vertex up to a third of a cell off the surface on a slanted wall: the shadow map drew that
+  // zig-zag as speckles down the body's shaded side. A Newton step puts every vertex back on f = 0 (a second moved
+  // them under 0.001 mm)
+  const snap = (geo, f) => { const p = geo.attributes.position, e = 0.05;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), d = f(x, y, z), gx = (f(x + e, y, z) - d) / e, gy = (f(x, y + e, z) - d) / e, gz = (f(x, y, z + e) - d) / e, g2 = gx * gx + gy * gy + gz * gz;
+      if (g2 < 1e-6) continue; const k = Math.max(-0.5, Math.min(0.5, d / Math.sqrt(g2))) / Math.sqrt(g2); p.setXYZ(i, x - gx * k, y - gy * k, z - gz * k); } };
+  const handset = sdNets(fH, [-134, YR - 4, -38], [134, 182, 38], 1.3); snap(handset, fH); handset.scale(0.001, 0.001, 0.001);
+  // THE BODY (front = +z): a skirt 86 mm a side (+-106 deep) up to 30 mm, the sides leaning in 16.5 degrees above it, the
+  // back 6 degrees; the dial's slope 42.4 degrees from the skirt's front up to the top 117.5 mm at z 13; the top rising a
+  // little to the cradle and falling to a 26 mm round at the back, lower toward the sides (the cups' rims sit on the
+  // shoulders); plan corners 24 mm round. Walls are measured square to themselves (a leaning wall's x or z distance is
+  // longer than the true one: the slope's by 1.48)
+  const Z0 = -32, hw = y => 85.75 - 0.295 * sp(y - 30, 4), zb = y => -105.8 + 0.109 * sp(y - 28, 5), zf = y => 105.3 - 1.096 * sp(y - 30.3, 5);
+  const TP = new THREE.CatmullRomCurve3([[-140, 103], [-100, 104], [-74, 106], [-50, 113], [-28, 118], [-5, 118.5], [13, 117.5], [35, 124], [60, 136]].map(([z, y]) => new THREE.Vector3(z, y, 0)), false, 'centripetal').getPoints(700);
+  const TZ = TP.map(p => p.x), TY = TP.map(p => p.y); let tS = 0;
+  const top = z => { const n = TZ.length - 1; if (z <= TZ[0]) { tS = 0; return TY[0]; } if (z >= TZ[n]) { tS = 0; return TY[n]; }
+    let a = 0, b = n; while (b - a > 1) { const m = (a + b) >> 1; if (TZ[m] > z) b = m; else a = m; } tS = (TY[b] - TY[a]) / (TZ[b] - TZ[a]); return TY[a] + (z - TZ[a]) * tS; };
+  const fB = (x, y, z) => {
+    const qx = (Math.abs(x) - hw(y)) / Math.sqrt(1 + (0.295 * dsp(y - 30, 4)) ** 2);
+    // the nearer of the front and back walls (picked by the sign of z, the field jumped at z 0, right where the slope's
+    // round meets the top: a ragged line across the body)
+    const qz = Math.max((z - zf(y)) / Math.sqrt(1 + (1.096 * dsp(y - 30.3, 5)) ** 2), (zb(y) - z) / Math.sqrt(1 + (0.109 * dsp(y - 28, 5)) ** 2));
+    const rc = 24, dp = Math.hypot(Math.max(qx + rc, 0), Math.max(qz + rc, 0)) + Math.min(Math.max(qx, qz) + rc, 0) - rc;
+    const yt = top(z) - 12 * (x / 60) ** 2, dt = (y - yt) / Math.sqrt(1 + tS * tS + (0.4 * x / 60) ** 2);
+    let d = rmax(rmax(dp, dt, 20 + 6 * ss(-60, -90, z)), 7.5 - y, 4);
+    // THE CRADLE: a raised bridge across the middle (top 131.5, the sheet's front view shows it below the handle between
+    // the posts), the two posts to 161.5 (the handle's centre height) with the handle's own section cut out of them (a
+    // saddle: a prong in front of the handle and one behind), joined to the body by a 6 mm blend
+    if (Math.abs(x) < 62 && y > 88 && Math.abs(z - Z0) < 44) {
+      let c = rbox(x, y, z, 0, 113, Z0, 50.25, 18.5, 30, 7);
+      for (const s of [-1, 1]) c = sdMin(c, rbox(x, y, z, s * 40, 130.75, Z0, 10.25, 30.75, 30, 4), 2);
+      c = sdMax(c, 0.8 - handle(x, y, z - Z0), 1.5);
+      d = sdMin(d, c, 6); }
+    return d; };
+  const body = sdNets(fB, [-93, 2, -112], [93, 166, 112], 1.8); snap(body, fB); body.scale(0.001, 0.001, 0.001);
+  return (RPH_GEO = { body, handset, Z0: Z0 / 1000, NUB: NUB[1].map(v => v / 1000) });
+}
 function rotaryPhoneMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, off = P.handset === 'off';
-  // (12-03, 'a pillow with a crease across the lower front') a padded slab, its top flat at the back and sloping 29 degrees to
-  // the front through a soft bend; the old loft narrowed to a line at the front and back and pinched a seam there
-  const yTop = z => { const d = z + 0.01; return 0.105 - 0.55 * 0.5 * (d + Math.sqrt(d * d + 0.0004)); };
-  add(ofPad(0.11, 0.105, 0.105, 0.03, 0.07, COL.cap, null, ([x, y, z]) => [x, y * yTop(z) / 0.105, z], 128, 10));
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.009, 0.009, 0.006, 14).translate(sx * 0.075, 0.003, sz * 0.07), 'liquid'));
-  const c = rtV(0, 0.105 - 0.06 * 0.55, 0.05), n = rtV(0, 0.877, 0.481).normalize(), dial = (geo, h) => lbAlong(geo, c.clone().addScaledVector(n, h), n);
-  add(tagMesh(dial(new THREE.CylinderGeometry(0.043, 0.043, 0.003, 48), 0.0005), 'glass'));
-  const fw = new THREE.Shape(); fw.absarc(0, 0, 0.046, 0, 2 * Math.PI, false); for (let k = 0; k < 10; k++) { const a = (15 + 30 * k) * Math.PI / 180, h = new THREE.Path(); h.absarc(0.033 * Math.cos(a), 0.033 * Math.sin(a), 0.0078, 0, 2 * Math.PI, true); fw.holes.push(h); }
-  const fg = new THREE.ExtrudeGeometry(fw, { depth: 0.004, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0008, bevelSegments: 1, curveSegments: 18 }); fg.rotateX(-Math.PI / 2); add(tagMesh(dial(fg, 0.0035), 'label'));
-  add(tagMesh(dial(new THREE.CylinderGeometry(0.013, 0.013, 0.006, 32).translate(0, 0.003, 0), 0.0075), 'liquid'));
-  add(tagMesh(dial(new THREE.BoxGeometry(0.004, 0.012, 0.014).rotateY(0.5).translate(0.0433, 0.006, 0.025), 0), 'glass'));
-  for (const sx of [-1, 1]) { add(sfBox(0.032, 0.035, 0.05, sx * 0.068, 0.1, -0.04, 'cap', 0.012)); add(rtBox(0.016, 0.012 + (off ? 0.012 : 0), 0.012, sx * 0.032, 0.098, -0.04, 'label')); }
-  const H = new THREE.Group(), hadd = m => { H.add(m); return m; }, hy = 0.151, hz = -0.04;
-  const hd = gaTube([rtV(-0.095, hy - 0.004, 0), rtV(-0.05, hy + 0.002, 0), rtV(0, hy + 0.006, 0), rtV(0.05, hy + 0.002, 0), rtV(0.095, hy - 0.004, 0)], () => 0.017, 18, COL.cap, 50); hd.geometry.scale(1, 1, 0.8); hadd(hd);
-  for (const sx of [-1, 1]) hadd(lbAt(lbRev([[0.0002, 0], ...chlSpline([[0.029, 0], [0.0325, 0.0028], [0.0335, 0.009], [0.0312, 0.019], [0.0245, 0.0285], [0.0165, 0.0355], [0.012, 0.041]], 40), [0.0002, 0.041]], COL.cap, null, 56), sx * 0.092, hy - 0.04, 0));   // (12-03, 'angular cups') a smooth bell-shaped ear / mouth cup
-  if (!off) { H.position.set(0, 0, hz); g.add(H); } else { H.rotation.y = 0.35; H.position.set(-0.02, -0.111, 0.22); g.add(H); }
-  // the coiled cord's centre line: where it lies on the floor it is FL up (the coil's 5.2 mm + the wire's 1.9 mm), and as a
-  // CatmullRom through those points dips between them (it went 0.9 mm under the floor and lifted the phone off its feet,
-  // tip_audit.mjs 11-29), it is sampled, clamped to FL and rebuilt
-  const FL = 0.0072, s0 = off ? rtV(0.092 * Math.cos(0.35) - 0.02, 0.012, 0.22 - 0.092 * Math.sin(0.35) + 0.02) : rtV(0.118, 0.12, hz), base = off ? [s0, rtV(0.14, FL, 0.2), rtV(0.17, FL, 0.1), rtV(0.15, FL, 0.03), rtV(0.1, 0.02, 0.0)] : [s0, rtV(0.15, 0.1, -0.05), rtV(0.16, 0.03, -0.04), rtV(0.15, FL, 0.01), rtV(0.13, FL, 0.06), rtV(0.1, 0.02, 0.07)];
-  const cvp = new THREE.CatmullRomCurve3(base).getSpacedPoints(200); for (const p of cvp) p.y = Math.max(p.y, FL);
-  const cv = new THREE.CatmullRomCurve3(cvp), N = 900, Fr = cv.computeFrenetFrames(N, false), hp = []; for (let i = 0; i <= N; i++) { const t = i / N, p = cv.getPointAt(t), a = 2 * Math.PI * 70 * t, r = 0.0052 * Math.min(1, t * 12, (1 - t) * 12); hp.push(p.clone().addScaledVector(Fr.normals[i], Math.cos(a) * r).addScaledVector(Fr.binormals[i], Math.sin(a) * r)); }
-  add(gaTube(hp, () => 0.0019, 8, COL.liquid, 2400));
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, off = P.handset === 'off', G = rphGeo(), noSoft = m => { m.userData.noSoft = true; return m; };
+  add(noSoft(tagMesh(G.body.clone(), 'cap')));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.0095, 0.0105, 0.008, 24).translate(sx * 0.064, 0.004, sz * 0.082), 'liquid'));
+  // THE DIAL on the slope (normal 0.739 up, 0.674 forward), centred 55 mm forward: the number ring, the finger wheel 89 mm
+  // across with ten holes 14.4 mm round on a 34.5 mm circle, 32 degrees apart from 8 degrees (seen from the front), the
+  // centre card, the finger stop in the gap at the lower right
+  const c = rtV(0, 0.0762, 0.055), n = rtV(0, 0.7387, 0.674).normalize(), dial = (geo, h) => lbAlong(geo, c.clone().addScaledVector(n, h), n);
+  add(tagMesh(dial(new THREE.CylinderGeometry(0.043, 0.0435, 0.004, 64), 0.001), 'glass'));
+  const fw = new THREE.Shape(); fw.absarc(0, 0, 0.0445, 0, 2 * Math.PI, false);
+  for (let k = 0; k < 10; k++) { const a = (8 + 32 * k) * Math.PI / 180, h = new THREE.Path(); h.absarc(0.0345 * Math.cos(a), 0.0345 * Math.sin(a), 0.0072, 0, 2 * Math.PI, true); fw.holes.push(h); }
+  const fg = new THREE.ExtrudeGeometry(fw, { depth: 0.0035, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0008, bevelSegments: 2, curveSegments: 20 }); fg.rotateX(-Math.PI / 2); add(tagMesh(dial(fg, 0.0038), 'label'));
+  add(tagMesh(dial(new THREE.CylinderGeometry(0.0225, 0.0225, 0.0024, 56), 0.0082), 'liquid'));
+  const st = new THREE.Shape(), pol = (r, d) => [r * Math.cos(d * Math.PI / 180), r * Math.sin(d * Math.PI / 180)];
+  [[0.0375, 334], [0.0455, 332], [0.0525, 325.5], [0.0525, 319.5], [0.0455, 322], [0.0385, 327.5]].forEach(([r, d], i) => i ? st.lineTo(...pol(r, d)) : st.moveTo(...pol(r, d)));
+  const sg = new THREE.ExtrudeGeometry(st, { depth: 0.0075, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0006, bevelSegments: 1 }); sg.rotateX(-Math.PI / 2); add(tagMesh(dial(sg, 0.0035), 'label'));
+  // the plunger between the posts: pressed down by the handle (its top 1 mm under it), up 10.5 mm off the hook
+  const yP = off ? 0.16 : 0.1495;
+  add(tagMesh(new THREE.CylinderGeometry(0.005, 0.0055, yP - 0.0045 - 0.126, 20).translate(0, (yP - 0.0045 + 0.126) / 2, G.Z0), 'label'));
+  add(tagMesh(new THREE.CylinderGeometry(0.011, 0.011, 0.0045, 40).translate(0, yP - 0.00225, G.Z0), 'label'));
+  const H = noSoft(tagMesh(G.handset.clone(), 'cap'));
+  if (!off) H.position.set(0, 0, G.Z0); else { H.rotation.y = 0.35; H.position.set(-0.03, -0.104, 0.2); }
+  g.add(H); H.updateMatrix();
+  // the coiled cord from the left cup's nub down the left side to a grommet low on the body's left side; where it lies on
+  // the floor its centre line is FL up (the coil's 5.2 mm + the wire's 1.9 mm): a CatmullRom through those points dips
+  // between them, so it is sampled, clamped to FL and rebuilt (tip_audit.mjs 11-29)
+  add(tagMesh(new THREE.CylinderGeometry(0.0045, 0.005, 0.009, 18).rotateZ(Math.PI / 2).translate(-0.0875, 0.032, 0.015), 'liquid'));
+  const FL = 0.0072, s0 = rtV(...G.NUB).applyMatrix4(H.matrix), M = (x, y, z) => rtV(x / 1000, y / 1000, z / 1000);
+  const base = off ? [s0, s0.clone().add(M(-10, -9, -10)), M(-160, FL * 1000, 200), M(-158, FL * 1000, 140), M(-145, FL * 1000, 80), M(-122, FL * 1000, 40), M(-102, 16, 20), M(-90, 32, 15)]
+    : [s0, M(-133, 121, -30), M(-141, 100, -24), M(-143, 72, -14), M(-139, 45, -3), M(-130, 26, 6), M(-117, 18, 12), M(-104, 21, 15), M(-95, 29, 15), M(-90, 32, 15)];
+  const cvp = new THREE.CatmullRomCurve3(base).getSpacedPoints(240); for (const p of cvp) p.y = Math.max(p.y, FL);
+  const cv = new THREE.CatmullRomCurve3(cvp), turns = Math.round(cv.getLength() / 0.0044), N = turns * 16, Fr = cv.computeFrenetFrames(N, false), hp = [];
+  for (let i = 0; i <= N; i++) { const t = i / N, p = cv.getPointAt(t), a = 2 * Math.PI * turns * t, r = 0.0052 * Math.min(1, t * 14, (1 - t) * 14); hp.push(p.clone().addScaledVector(Fr.normals[i], Math.cos(a) * r).addScaledVector(Fr.binormals[i], Math.sin(a) * r)); }
+  add(gaTube(hp, () => 0.0019, 8, COL.liquid, N * 3));
   return centreGroup(new THREE.Group().add(g));
 }
 function crtTvMesh(P) {
@@ -28489,11 +28568,19 @@ function octoMesh(P) {
     const hz = V3(0, 1, 0).cross(n).normalize(), pu = new THREE.BoxGeometry(0.0016, 0.0013, 0.0055); pu.applyMatrix4(new THREE.Matrix4().makeBasis(n, hz.clone().cross(n), hz)); const pc = c.clone().addScaledVector(n, 0.0052); pu.translate(pc.x, pc.y, pc.z); add(tagMesh(pu, 'label')); }
   g.rotation.y = 0.3; return centreGroup(new THREE.Group().add(g));
 }
-// BRAIN (a human brain, 16.6 cm long, 13.3 wide, 9 tall, front = +x): two hemispheres 3 mm apart, each a welded
-// icosphere (no poles to pinch the folds) shaped round outside and flat on its middle face, the temporal lobe hanging
-// lowest; the folds = grooves along the ZERO LINES of a domain-warped 3D noise (they meander like sulci), plus the
-// side (Sylvian) fissure; the cerebellum under the back, striped along its latitude rings, split by a middle groove;
-// a short brain stem down to the floor
+// BRAIN (12-04, 'brain: check for problems') REBUILT from a ChatGPT model sheet (props_refs_1204\brain_views.png, read
+// at 0.307 mm a pixel; front = +x, the floor = the brain stem's cut end; 16.6 cm long, 13.4 wide, 14.6 tall with the
+// stem). The old folds were blobs split by zig-zag cracks (grooves along the ZERO LINES of a noise: the cells between
+// them come in every size), the cerebellum a stack of rings, the stem a plain cylinder. Now:
+// - each HEMISPHERE: a signed-distance field inside the sheet's side outline, domed across (brainBase), its middle
+//   face flat 0.5 mm off the midline (a narrow fissure, the old one was 3 mm and opened into a wide V)
+// - the GYRI: PHASOR NOISE (Tricard et al. 2019): Gabor kernels in random directions along the surface; the PHASE of
+//   their sum makes stripes of ONE width that wind, fork and end like gyri (12 mm apart); each stripe a rounded ridge
+//   between narrow grooves (1 - (|phase| / pi)^3, 3.5 mm deep); the side (Sylvian) fissure a deeper groove over the
+//   temporal lobe
+// - the CEREBELLUM: two lobes and the vermis (a signed-distance field), the FOLIA thin grooves on planes through a
+//   left-right axis at its front (they fan out from the stem like gills, as the sheet's side view shows)
+// - the BRAIN STEM: the pons bulging in front, the medulla leaning back down to the cut end
 const BRAIN_ZONES = 'Zones colours: blue = the cerebrum (both hemispheres), red = the cerebellum, yellow = the brain stem.';
 const BRAIN_DEF = { show: 'whole' };
 const BRAIN_PRESETS = [['Brain', {}], ['Brain, hemispheres apart', { show: 'apart' }]];
@@ -28501,7 +28588,12 @@ const BRAIN_TABS = [{ id: 'shape', name: 'Brain', rows: [{ k: 'show', l: 'Shows'
 const brainWords = P => P.show === 'apart' ? 'A human brain with its two hemispheres pulled apart, showing the folded surface, the cerebellum and the brain stem beneath.'
   : 'A human brain: two folded hemispheres with winding grooves, the cerebellum tucked under the back and the brain stem below.';
 const BRAIN_GEO = {};
-function brainSphere() {   // the unit icosphere WELDED once (numeric keys: fast); positions + index
+// the sheet's side outline of a hemisphere (mm: x forward, y up from the floor), front pole to the right
+const BRAIN_SIDE = [[-82.9, 71.8], [-79.2, 90.3], [-75.5, 97.9], [-71.8, 106.8], [-64.5, 115.7], [-57.1, 125.3], [-49.7, 130.8], [-42.4, 136.9], [-35, 140.3], [-27.6, 142.8], [-16.6, 144],
+  [-9.2, 145.8], [1.8, 146.4], [12.9, 146.1], [23.9, 143.4], [35, 140.9], [42.4, 137.5], [49.7, 133.5], [57.1, 129.6], [64.5, 121], [71.8, 113.9], [79.2, 101.6], [82.9, 87.5], [81.5, 77],
+  [79.2, 70.6], [75.5, 64.2], [71.8, 60.5], [64.5, 57.1], [57.1, 56.2], [49.7, 54.3], [46, 52.8], [42.4, 45.1], [38.7, 42.4], [35, 40.2], [31.3, 37.5], [27.6, 36.2], [20.3, 34.7], [12.9, 35.6],
+  [0, 37], [-17.5, 39], [-32.8, 44.5], [-48.2, 47], [-63.5, 47.5], [-71.8, 47], [-77, 51], [-80.5, 58], [-82.6, 65]];
+function brainSphere() {   // the unit icosphere WELDED once (numeric keys: fast); positions + index (the brain coral's base)
   if (BRAIN_GEO.unit) return BRAIN_GEO.unit;
   // detail 52 (~1.3 mm edges on the hemisphere). The saw teeth on groove floors in close-ups are SHADOW-MAP steps,
   // not the mesh: the normal pass is smooth, and detail 72 drew the same teeth (and took 178 ms)
@@ -28510,51 +28602,102 @@ function brainSphere() {   // the unit icosphere WELDED once (numeric keys: fast
     let n = map.get(k); if (n === undefined) { n = pos.length / 3; map.set(k, n); pos.push(x, y, z); } idx.push(n); }
   return (BRAIN_GEO.unit = { pos: new Float32Array(pos), idx });
 }
+// the BASE hemisphere (mm, the right one: z >= 0): a signed-distance field, meshed evenly by sdNets (the icosphere
+// mapped onto the outline crowded its points in places and left big smooth facets low on the sides): inside the side
+// outline (a table of its distance every 0.5 mm), under a lateral face domed front to back and top to bottom (the sheet's
+// plan is an ellipse, 133 mm across), a 25 mm round where they meet, the middle face flat 0.5 mm off the midline with a
+// 5 mm round rim
+function brainBase() {
+  if (BRAIN_GEO.base) return BRAIN_GEO.base;
+  const pts = new THREE.CatmullRomCurve3(BRAIN_SIDE.map(([x, y]) => new THREE.Vector3(x, y, 0)), true, 'centripetal').getPoints(220).map(p => [p.x, p.y]);
+  const TX0 = -92, TY0 = 24, TN = 369, TM = 265, T = new Float32Array(TN * TM); for (let j = 0; j < TM; j++) for (let i = 0; i < TN; i++) T[j * TN + i] = lfPolySd([pts], TX0 + i * 0.5, TY0 + j * 0.5);
+  const dS = (x, y) => { const u = (x - TX0) * 2, v = (y - TY0) * 2; if (u < 0 || v < 0 || u >= TN - 1 || v >= TM - 1) return 8; const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, q = j * TN + i;
+    return (T[q] * (1 - a) + T[q + 1] * a) * (1 - b) + (T[q + TN] * (1 - a) + T[q + TN + 1] * a) * b; };
+  const rmax = (a, b, r) => Math.min(Math.max(a, b) + r, 0) + Math.hypot(Math.max(a + r, 0), Math.max(b + r, 0)) - r;
+  const f = (x, y, z) => { const q = Math.max(0, 1 - (x / 88) ** 2), L = 66.7 * Math.sqrt(q) - 0.0054 * (y - 78) ** 2, Lx = q > 1e-4 ? -66.7 * x / (88 * 88 * Math.sqrt(q)) : 0, Ly = -0.0108 * (y - 78);
+    return rmax(rmax(dS(x, y), (z - L) / Math.sqrt(1 + Lx * Lx + Ly * Ly), 25), 0.5 - z, 5); };
+  const geo = sdNets(f, [-90, 26, -2], [90, 152, 72], 1.0);
+  const p = geo.attributes.position, e = 0.04;   // each vertex back on f = 0 (a Newton step)
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), d = f(x, y, z), gx = (f(x + e, y, z) - d) / e, gy = (f(x, y + e, z) - d) / e, gz = (f(x, y, z + e) - d) / e, g2 = gx * gx + gy * gy + gz * gz;
+    if (g2 < 1e-6) continue; const k = Math.max(-0.5, Math.min(0.5, d / Math.sqrt(g2))) / Math.sqrt(g2); p.setXYZ(i, x - gx * k, y - gy * k, z - gz * k); }
+  return (BRAIN_GEO.base = geo);
+}
 function brainHemi(side) {   // side +1 = the right hemisphere (outer face +z), -1 = the left (mirrored, winding flipped)
   const key = 'h' + side; if (BRAIN_GEO[key]) return BRAIN_GEO[key];
-  const U = brainSphere(), n = U.pos.length / 3, P = new Float32Array(n * 3), lat = new Float32Array(n);
-  for (let i = 0; i < n; i++) { const x = U.pos[i * 3], y = U.pos[i * 3 + 1], z = U.pos[i * 3 + 2], w = 1 - 0.18 * Math.max(0, -x) ** 2;
-    const Y = y >= 0 ? 0.056 * y * (1 - 0.1 * x * x) : y * (0.026 + 0.02 * Math.exp(-(((x - 0.05) / 0.4) ** 2)));
-    const Z = z >= 0 ? 0.058 * z * w : -0.007 * Math.pow(-z, 0.35);   // outer face round, middle face flat (a rounded rim)
-    P[i * 3] = 0.083 * x; P[i * 3 + 1] = Y; P[i * 3 + 2] = side * (0.0085 + Z); lat[i] = z; }
-  const idx = U.idx.slice(); if (side < 0) for (let q = 0; q < idx.length; q += 3) { const t = idx[q + 1]; idx[q + 1] = idx[q + 2]; idx[q + 2] = t; }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(idx); g.computeVertexNormals();
-  const N = g.attributes.normal, sd = side > 0 ? 3 : 17;
-  for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
-    // the sulci = the zero lines of TWO warped noises (one alone left wide smooth patches); m ~ the distance to the
-    // nearest line, the gyri rounded (a parabola from the groove floor, 2.6 mm down, to the crest at m 0.3)
-    // (12-03, ChatGPT: 'melted-looking lumps with sparse broad grooves') the noises 1.35 x finer (52 / 47 made 2 cm lumps;
-    // 84 / 76 with 3.2 mm grooves cast saw-tooth shadow-map steps in every groove) and the grooves narrower (m / 0.22)
-    const wx = trNoise3(x * 30 + sd, y * 30, z * 30, sd + 1), wy = trNoise3(x * 30, y * 30 + sd, z * 30, sd + 2);
-    const n1 = trNoise3(x * 64 + wx * 1.6, y * 64 + wy * 1.6, z * 64, sd), n2 = trNoise3(x * 58 - wy * 1.4, y * 58 + wx * 1.4, z * 58 + 5, sd + 7);
-    // a SOFT abs (|n| has a kink at 0 that the 1.3 mm mesh drew as saw teeth on every groove floor) and a smooth min
-    // of the two (a plain min creased the crests between the two families)
-    // the profile a parabola (crisp sulci; a smoothstep softened them into dough)
-    const sa = v => Math.sqrt(v * v + 0.0036) - 0.06, m = clamp(sdMin(sa(n1), sa(n2), 0.08) / 0.3, 0, 1);
-    let d = (lat[i] >= 0 ? 1 : 0.5) * -0.0026 * (1 - m) * (1 - m);
-    // the side fissure: a deep groove on the outer face from the front-bottom up and back
-    const ax = 0.045, ay = -0.012, bx = -0.02, by = 0.012, t = clamp(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1);
-    d -= 0.004 * Math.exp(-((Math.hypot(x - ax - (bx - ax) * t, y - ay - (by - ay) * t) / 0.0025) ** 2)) * clamp(lat[i] * 4 - 0.6, 0, 1);
-    P[i * 3] += N.getX(i) * d; P[i * 3 + 1] += N.getY(i) * d; P[i * 3 + 2] += N.getZ(i) * d; }
-  g.attributes.position.needsUpdate = true; g.computeVertexNormals();
+  const g = brainBase().clone(), n = g.attributes.position.count, P = g.attributes.position.array, N = g.attributes.normal.array, R = rng(side > 0 ? 11 : 29);
+  // KERNELS on the surface 6 mm apart (vertices in a shuffled order, a hash grid), each a random direction along the
+  // surface and a random phase. The Gaussian 12 mm (with 7 mm, under one stripe, the phase was noise: pits and lumps)
+  const ord = new Uint32Array(n); for (let i = 0; i < n; i++) ord[i] = i; for (let i = n - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)), t = ord[i]; ord[i] = ord[j]; ord[j] = t; }
+  const hk = (x, y, z, c) => ((Math.floor(x / c) + 100) * 256 + Math.floor(y / c) + 100) * 256 + Math.floor(z / c) + 100;
+  const MIN = 6, near = new Map(), K = []; for (let q = 0; q < n; q++) { const i = ord[q], x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; let ok = true;
+    for (let a = -1; a <= 1 && ok; a++) for (let b = -1; b <= 1 && ok; b++) for (let c = -1; c <= 1 && ok; c++) for (const j of near.get(hk(x + a * MIN, y + b * MIN, z + c * MIN, MIN)) || []) if ((K[j][0] - x) ** 2 + (K[j][1] - y) ** 2 + (K[j][2] - z) ** 2 < MIN * MIN) { ok = false; break; }
+    // the direction from a SMOOTH field (a 3D noise vector 45 mm across, laid along the surface): random directions
+    // kernel by kernel made a speckle of pits and lumps; neighbours facing alike make stripes that run and bend
+    if (!ok) continue; const nx = N[i * 3], ny = N[i * 3 + 1], nz = N[i * 3 + 2], sd = side > 0 ? 101 : 131;
+    let dx = trNoise3(x / 45, y / 45, z / 45, sd), dy = trNoise3(x / 45, y / 45, z / 45, sd + 1), dz = trNoise3(x / 45, y / 45, z / 45, sd + 2); const dn = dx * nx + dy * ny + dz * nz; dx -= dn * nx; dy -= dn * ny; dz -= dn * nz;
+    if (Math.hypot(dx, dy, dz) < 0.05) { dx = R() - 0.5; dy = R() - 0.5; dz = R() - 0.5; const d2 = dx * nx + dy * ny + dz * nz; dx -= d2 * nx; dy -= d2 * ny; dz -= d2 * nz; }
+    const l = Math.hypot(dx, dy, dz) || 1, kk = hk(x, y, z, MIN); if (!near.has(kk)) near.set(kk, []); near.get(kk).push(K.length); K.push([x, y, z, dx / l, dy / l, dz / l, 2 * Math.PI * R()]); }
+  const SG = 12, CUT = 2.2 * SG, F = 2 * Math.PI / 12, cells = new Map(); K.forEach((k, j) => { const c = hk(k[0], k[1], k[2], CUT); if (!cells.has(c)) cells.set(c, []); cells.get(c).push(j); });
+  // the Sylvian fissure (side-view polyline, mm) over the temporal lobe
+  const SYL = [[52, 58], [38, 71], [20, 79], [0, 83], [-18, 87], [-31, 96]];
+  const D = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; let re = 0, im = 0;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) for (const j of cells.get(hk(x + a * CUT, y + b * CUT, z + c * CUT, CUT)) || []) {
+      const k = K[j], px = x - k[0], py = y - k[1], pz = z - k[2], d2 = px * px + py * py + pz * pz; if (d2 > CUT * CUT) continue;
+      const w = Math.exp(-d2 / (SG * SG)), ph = F * (px * k[3] + py * k[4] + pz * k[5]) + k[6]; re += w * Math.cos(ph); im += w * Math.sin(ph); }
+    const u = Math.abs(Math.atan2(im, re)) / Math.PI, f = 0.5 + 0.5 * Math.max(0, Math.min(1, (z - 3) / 8));
+    // a rounded crest (u^2, 1.6 mm) and a NARROW groove (u^6, 2.4 mm more: with u^3 alone the grooves were wide pits,
+    // with u^10 their edges were saw teeth on the 1 mm mesh)
+    const u2 = u * u; let d = -(1.6 * u2 + 2.4 * u2 * u2 * u2) * f;
+    let s = Infinity; for (let q = 1; q < SYL.length; q++) { const [ax, ay] = SYL[q - 1], [bx, by] = SYL[q], t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2))); s = Math.min(s, Math.hypot(x - ax - (bx - ax) * t, y - ay - (by - ay) * t)); }
+    d -= 3.5 * Math.exp(-((s / 2.4) ** 2)) * Math.max(0, Math.min(1, (z - 25) / 12));
+    D[i] = d; }
+  // the depth averaged with the neighbours twice (the groove's walls fall 4 mm in about 1.5: on the 1 mm mesh they came
+  // out as saw teeth along every groove in a close-up)
+  const ix = g.index.array, deg = new Uint32Array(n + 1); for (let q = 0; q < ix.length; q++) deg[ix[q] + 1] += 2;
+  for (let i = 0; i < n; i++) deg[i + 1] += deg[i]; const nb = new Uint32Array(deg[n]), fill = deg.slice(0, n);
+  for (let q = 0; q < ix.length; q += 3) for (let e = 0; e < 3; e++) { const a = ix[q + e], b = ix[q + (e + 1) % 3]; nb[fill[a]++] = b; nb[fill[b]++] = a; }
+  for (let it = 0; it < 3; it++) { const D2 = new Float32Array(n); for (let i = 0; i < n; i++) { let m = 0; for (let k = deg[i]; k < deg[i + 1]; k++) m += D[nb[k]]; D2[i] = 0.5 * D[i] + 0.5 * m / Math.max(1, deg[i + 1] - deg[i]); } D.set(D2); }
+  for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) P[i * 3 + c] += N[i * 3 + c] * D[i];
+  if (side < 0) { for (let i = 0; i < n; i++) P[i * 3 + 2] *= -1; const idx = g.index.array; for (let q = 0; q < idx.length; q += 3) { const t = idx[q + 1]; idx[q + 1] = idx[q + 2]; idx[q + 2] = t; } }
+  g.attributes.position.needsUpdate = true; g.computeVertexNormals(); g.scale(0.001, 0.001, 0.001);
   return (BRAIN_GEO[key] = g);
 }
+// the cerebellum and the brain stem: signed-distance fields (mm) meshed by sdNets, each vertex then put back on f = 0
+// by a Newton step (surface nets leave them up to a third of a cell off a slanted surface)
+function brainSnap(geo, f) { const p = geo.attributes.position, e = 0.04;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), d = f(x, y, z), gx = (f(x + e, y, z) - d) / e, gy = (f(x, y + e, z) - d) / e, gz = (f(x, y, z + e) - d) / e, g2 = gx * gx + gy * gy + gz * gz;
+    if (g2 < 1e-6) continue; const k = Math.max(-0.4, Math.min(0.4, d / Math.sqrt(g2))) / Math.sqrt(g2); p.setXYZ(i, x - gx * k, y - gy * k, z - gz * k); }
+  return geo; }
 function brainCerebellum() {
   if (BRAIN_GEO.cb) return BRAIN_GEO.cb;
-  const g = new THREE.SphereGeometry(1, 120, 90), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), la = Math.asin(clamp(y, -1, 1));
-    // folia: fine shallow grooves along the latitude rings, gently warped (even deep rings read as a stack of plates);
-    // a middle groove (the vermis) down the back
-    const k = 1 - 0.018 * (0.5 + 0.5 * Math.cos(la * 40 + 1.2 * trNoise3(x * 2.5, y * 2.5, z * 2.5, 41))) - 0.08 * Math.exp(-((z / 0.12) ** 2)) * clamp(-x * 3, 0, 1);
-    p.setXYZ(i, x * 0.032 * k, y * 0.024 * k, z * 0.052 * k); }
-  g.computeVertexNormals(); return (BRAIN_GEO.cb = g);
+  const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // two lobes 58 mm across each, 31 tall, 62 front to back under the occipital lobes, the vermis between them, a notch
+  // down the middle at the back; the folia: 56 narrow grooves per turn on planes through the hub (x -6, y 30)
+  const f = (x, y, z) => { const az = Math.abs(z);
+    let d = sdMin(sdEllF(x, y, az, -36, 31, 27, 31, 15.5, 29), sdEllF(x, y, az, -38, 31.5, 0, 28, 14, 12), 7);
+    d += 2.5 * Math.exp(-((z / 3.5) ** 2)) * ss(-45, -66, x);
+    const hx = x + 6, hy = y - 30, r = Math.hypot(hx, hy), ph = Math.atan2(hy, hx);
+    return d + 1.1 * Math.pow(0.5 + 0.5 * Math.cos(56 * ph), 3) * ss(10, 22, r); };
+  const geo = brainSnap(sdNets(f, [-72, 12, -60], [-2, 50, 60], 0.8, false), f); geo.scale(0.001, 0.001, 0.001);
+  return (BRAIN_GEO.cb = geo);
+}
+function brainStem() {
+  if (BRAIN_GEO.st) return BRAIN_GEO.st;
+  const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // the pons (32 mm across) in front, the medulla from inside the cerebrum (-3, 44) leaning back to the floor (-17, 0),
+  // 23 mm round, 19 at its waist, flaring to 22 at the cut end; cut flat on the floor
+  const A = [-3, 44], B = [-17, -1], f = (x, y, z) => {
+    const bx = B[0] - A[0], by = B[1] - A[1], t = Math.max(0, Math.min(1, ((x - A[0]) * bx + (y - A[1]) * by) / (bx * bx + by * by))), r = 11.5 - 2 * t + 1.6 * ss(0.8, 1, t);
+    const m = Math.hypot(x - A[0] - bx * t, y - A[1] - by * t, z) - r;
+    return sdMax(sdMin(sdEllF(x, y, z, 2, 31, 0, 11, 13, 16), m, 6), -y, 1); };
+  const geo = brainSnap(sdNets(f, [-32, -2, -20], [16, 48, 20], 0.8), f); geo.scale(0.001, 0.001, 0.001);
+  return (BRAIN_GEO.st = geo);
 }
 function brainMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, gap = P.show === 'apart' ? 0.022 : 0;
-  for (const side of [1, -1]) { const h = add(tagMesh(brainHemi(side).clone(), 'glass')); h.position.set(0, 0.048, side * gap); }
-  const cb = add(tagMesh(brainCerebellum().clone(), 'cap')); cb.position.set(-0.052, 0.022, 0);
-  // the brain stem: a slightly tapered column from under the middle down and back to the floor
-  const st = new THREE.CylinderGeometry(0.0115, 0.0095, 0.042, 28); st.translate(0, -0.021, 0); st.rotateZ(-0.25); st.translate(-0.012, 0.04, 0); add(tagMesh(st, 'label'));
+  const g = new THREE.Group(), add = m => { m.userData.noSoft = true; g.add(m); return m; }, gap = P.show === 'apart' ? 0.022 : 0;
+  for (const side of [1, -1]) add(tagMesh(brainHemi(side).clone(), 'glass')).position.z = side * gap;
+  add(tagMesh(brainCerebellum().clone(), 'cap')); add(tagMesh(brainStem().clone(), 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
 // CORAL: a BRAIN CORAL (a dome 18 cm across, 6.5 tall) whose surface carries the CONTOUR LINES of a smooth warped
