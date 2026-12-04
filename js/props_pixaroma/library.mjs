@@ -29928,7 +29928,8 @@ function lfFigure(V, parts, o = {}) {
       // stood out of the body's side as a ring)
       // (one pair [from, to] or a list of them; to < from = a taper at the low end)
       let tp = 1; for (const t of p.taper ? (Array.isArray(p.taper[0]) ? p.taper : [p.taper]) : []) tp *= Math.sqrt(Math.max(0, Math.min(1, (t[1] - c) / (t[1] - t[0]))));
-      for (const a of A) for (const b of B) if (b[1] > -T && tp > 0.05) pr.push((a[0] + a[1]) / 2, (a[1] - a[0]) / 2 * tp, (b[0] + b[1]) / 2, (b[1] - b[0]) / 2 * tp);
+      // (12-04) a zero-width run (a line through a single outline point: the bison's tail tip at x 0) is skipped: its 0 / 0 made the field NaN
+      for (const a of A) for (const b of B) if (b[1] > -T && tp > 0.05 && a[1] - a[0] > 1e-6 && b[1] - b[0] > 1e-6) pr.push((a[0] + a[1]) / 2, (a[1] - a[0]) / 2 * tp, (b[0] + b[1]) / 2, (b[1] - b[0]) / 2 * tp);
       L.push(pr); }
     const dS = grid2(V.side, p.S, false, x0, y0, nx, ny);
     let i0 = nx, i1 = -1, j0 = ny, j1 = -1; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (dS[j * nx + i] < T) { i0 = Math.min(i0, i); i1 = Math.max(i1, i); j0 = Math.min(j0, j); j1 = Math.max(j1, j); }
@@ -31731,55 +31732,70 @@ function mooseMesh() {
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
-// BISON (an American bison figurine 13 cm tall at the hump, standing, facing +x): one field: a barrel, the huge
-// shaggy shoulder hump, a small rump, the massive head held LOW in front of the hump with a broad muzzle, a beard, short
-// horns curving up (their own part), small ears, short thick legs (round-cone chains, the hind legs bend at the hock),
-// a thin tail with a tuft. The front half carries a shaggy curl (the llama's warped sines, 0.9 mm, fading out behind
-// the shoulders). Eyes by bisection. Coloured per vertex: the coat, the shaggy mane, the horns, the hooves
+// BISON (an American bison figurine 17.5 cm long, 12.5 cm tall at the hump, standing, facing +x): (12-04, the user on
+// sheet 4: 'bison is something wrong': a hippo's ball head, a sheep's fleece of noise, plain tube legs) rebuilt from its
+// model sheet (props_refs_1204\bison_views.png, traced at 175 mm with views_trace.py) as a LOFT FIGURE of three parts:
+// the BODY (the hump over the front legs, the back sloping to small hindquarters, the head hanging low with its forehead
+// mop and the beard: an x-loft cut at the belly), the FRONT LEGS with the long hair of the chest and the chaps (a y-loft:
+// above the knees the two legs and the chest hair are one mass, as the sheet's front view shows), the slim HIND LEGS
+// (their own front clip: the front view hides them). The horns (tubes curving out, up and in), the ears, almond eyes and
+// the tufted tail are their own meshes. Smooth sculpted hair, no noise. Coloured per vertex: the coat, the dark shaggy
+// front (hump, head, chest, chaps), the hooves
 let BISON_GEO = null;
-const BISON_ZONES = 'Zones colours: blue = the dark brown coat, red = the shaggy mane on the hump, head and beard, yellow = the horns, green = the hooves, purple = the eyes.';
+const BISON_ZONES = 'Zones colours: blue = the brown coat, red = the dark shaggy hair on the hump, head, chest and front legs, yellow = the horns, green = the hooves, purple = the eyes.';
 const BISON_DEF = {};
 const BISON_PRESETS = [['American bison', {}]];
 const BISON_TABS = [{ id: 'shape', name: 'Bison', rows: [] }];
 const bisonWords = () => 'An American bison figurine standing: a huge shaggy shoulder hump, a massive head held low with a beard and short curved horns, a smaller rump, short thick legs and a thin tufted tail.';
+const BISON_VIEWS = { side: [[[173.4,86.5],[171.8,88.7],[165.5,95.8],[164.2,96.9],[162.5,98.0],[160.3,99.0],[156.5,100.2],[150.8,101.7],[149.5,101.7],[146.8,100.8],[145.9,101.0],[145.1,101.4],[141.5,104.2],[138.5,107.1],[137.6,108.3],[135.3,112.5],[133.4,115.3],[131.6,117.1],[128.8,119.3],[123.9,121.7],[119.5,123.3],[114.2,124.5],[110.3,124.8],[103.9,124.8],[99.1,124.3],[95.3,123.5],[89.8,121.8],[77.9,117.1],[71.1,114.1],[64.9,110.6],[54.8,104.3],[51.7,102.8],[48.0,101.4],[44.5,100.4],[29.7,97.2],[25.1,95.5],[18.3,92.3],[14.7,90.1],[8.6,85.3],[6.4,83.0],[4.9,80.8],[3.7,77.7],[3.2,75.7],[2.6,71.8],[2.5,66.3],[2.2,64.7],[0.4,59.9],[0.0,57.0],[0.1,54.2],[1.0,50.8],[2.8,46.7],[3.2,46.1],[3.9,46.0],[4.7,46.7],[6.0,49.1],[7.4,54.2],[7.4,58.1],[6.7,61.0],[5.1,65.4],[4.8,68.9],[5.2,72.4],[6.2,76.4],[6.9,77.4],[8.1,77.6],[8.5,77.3],[8.8,76.6],[8.9,72.2],[9.9,67.6],[12.0,60.8],[14.4,54.2],[14.7,52.2],[14.6,49.1],[13.7,45.1],[12.2,41.6],[10.3,38.5],[9.9,36.8],[10.6,25.1],[9.7,13.0],[8.9,8.1],[9.2,7.2],[10.9,6.5],[11.4,5.9],[11.7,4.8],[11.6,2.4],[12.0,1.4],[12.8,0.6],[14.1,0.2],[20.3,0.2],[23.8,0.9],[32.8,0.8],[33.6,1.2],[33.7,1.8],[33.2,2.9],[28.8,9.0],[27.3,14.1],[26.6,18.5],[26.0,25.1],[26.3,29.5],[27.6,34.8],[31.2,40.9],[34.3,46.9],[35.7,48.9],[38.5,52.0],[39.1,52.6],[40.1,52.8],[41.9,52.1],[46.7,48.8],[52.4,45.3],[55.4,42.7],[56.4,42.2],[57.0,42.2],[57.7,42.6],[58.8,44.5],[59.9,44.9],[70.2,44.9],[73.5,44.3],[76.2,42.8],[78.1,41.2],[79.1,39.6],[79.3,33.2],[80.0,30.6],[81.2,27.7],[83.2,24.4],[86.0,21.5],[87.1,17.2],[89.3,12.3],[90.1,11.5],[92.0,11.1],[92.6,10.5],[92.6,8.8],[91.9,5.5],[92.2,4.8],[93.5,3.7],[93.8,1.8],[94.2,1.0],[95.5,0.4],[105.9,0.4],[108.7,0.9],[112.4,1.0],[112.8,1.6],[112.4,2.6],[110.3,5.9],[108.3,8.2],[107.2,12.5],[107.0,14.1],[107.1,17.4],[107.5,19.6],[110.1,26.2],[110.7,27.0],[111.6,27.2],[113.0,26.6],[113.7,26.6],[114.6,27.2],[118.1,30.5],[119.1,30.8],[120.9,30.1],[121.7,30.4],[123.3,32.0],[125.3,34.6],[128.6,39.7],[129.3,40.2],[131.2,40.5],[134.3,41.6],[135.4,41.2],[136.3,39.9],[137.6,38.6],[138.5,36.5],[141.0,32.5],[142.3,30.9],[144.2,29.7],[146.4,25.1],[147.1,24.5],[147.9,24.5],[148.7,25.0],[150.7,27.3],[155.0,33.0],[156.6,36.5],[157.9,42.0],[158.3,42.9],[159.0,43.3],[163.1,44.2],[166.6,45.5],[167.6,46.3],[169.6,48.9],[169.9,50.2],[170.0,52.6],[170.8,56.8],[171.1,63.4],[171.5,64.3],[173.6,67.4],[174.5,70.2],[174.8,81.2],[174.4,83.9]]], front: [[[-3.5,124.5],[-6.1,123.7],[-9.1,122.1],[-11.9,119.8],[-14.7,117.0],[-18.6,112.2],[-24.0,106.6],[-25.7,104.4],[-29.1,98.8],[-31.6,93.3],[-34.4,81.6],[-35.3,76.6],[-35.4,72.9],[-34.0,63.8],[-31.6,56.0],[-31.5,53.6],[-31.9,47.1],[-31.3,39.3],[-30.7,35.8],[-30.0,33.0],[-26.7,24.5],[-25.2,21.5],[-22.8,18.0],[-20.7,13.7],[-20.7,11.3],[-21.7,7.4],[-22.6,2.2],[-22.6,1.3],[-22.2,0.7],[-21.3,0.4],[-11.3,0.4],[-9.9,0.9],[-9.6,1.5],[-9.5,2.6],[-9.9,5.0],[-10.1,7.6],[-10.8,10.9],[-10.8,12.2],[-5.6,23.9],[-4.7,24.7],[-3.7,24.8],[-1.0,22.6],[0.0,22.1],[1.0,22.6],[3.1,24.4],[4.3,24.9],[5.1,24.5],[5.6,23.9],[10.8,12.2],[10.8,10.9],[10.1,7.6],[9.9,5.0],[9.5,2.6],[9.8,1.1],[10.4,0.6],[11.3,0.4],[21.7,0.5],[22.5,1.0],[22.7,2.0],[21.7,7.4],[20.7,11.3],[20.7,13.7],[22.8,18.0],[25.2,21.5],[26.7,24.5],[30.0,33.0],[31.1,38.0],[31.9,47.1],[31.5,53.6],[31.6,56.0],[34.0,63.8],[35.4,72.9],[35.3,76.6],[34.4,81.6],[32.1,91.4],[30.8,95.3],[27.9,100.9],[24.0,106.6],[18.6,112.2],[13.7,118.1],[10.9,120.8],[9.1,122.1],[6.1,123.7],[3.5,124.5],[1.3,124.8]]], top: [[[174.8,-1.4],[174.1,-4.4],[173.2,-6.0],[167.2,-10.6],[163.7,-15.4],[161.6,-17.6],[157.9,-20.1],[152.4,-21.7],[149.2,-23.0],[148.4,-23.6],[148.0,-24.9],[148.3,-27.0],[149.0,-28.4],[150.2,-29.6],[152.4,-30.4],[154.5,-30.4],[156.6,-30.0],[157.1,-30.0],[157.4,-30.4],[157.1,-31.1],[156.5,-31.7],[153.8,-33.6],[151.5,-34.4],[148.9,-34.6],[145.9,-33.9],[143.2,-32.2],[141.2,-30.0],[139.5,-26.6],[138.9,-26.0],[137.6,-25.9],[134.2,-26.5],[133.6,-26.3],[132.3,-25.1],[131.7,-25.0],[129.8,-25.7],[126.4,-28.6],[124.3,-30.0],[121.5,-31.4],[118.7,-32.3],[109.7,-33.9],[104.7,-33.2],[99.1,-33.5],[96.8,-33.2],[93.1,-31.8],[91.1,-30.4],[87.8,-27.5],[86.5,-26.9],[75.4,-25.7],[67.8,-24.2],[63.4,-22.9],[54.9,-19.7],[49.8,-20.4],[45.9,-20.5],[42.4,-20.1],[38.0,-18.8],[27.7,-14.1],[24.0,-11.7],[22.1,-9.8],[21.0,-8.3],[20.3,-6.9],[19.1,-3.5],[17.8,-2.1],[15.7,-1.5],[13.4,-1.4],[8.5,-3.3],[5.1,-3.4],[3.7,-3.0],[2.1,-2.1],[1.1,-1.1],[0.7,0.0],[1.1,1.1],[2.1,2.1],[3.7,3.0],[5.1,3.4],[8.5,3.3],[13.4,1.4],[15.7,1.5],[17.8,2.1],[19.1,3.5],[20.3,6.9],[21.0,8.3],[22.1,9.8],[24.0,11.7],[27.7,14.1],[38.0,18.8],[42.4,20.1],[45.9,20.5],[49.8,20.4],[54.9,19.7],[63.4,22.9],[67.8,24.2],[75.4,25.7],[86.5,26.9],[87.8,27.5],[91.1,30.4],[93.1,31.8],[96.8,33.2],[99.1,33.5],[104.7,33.2],[109.7,33.9],[118.7,32.3],[121.5,31.4],[124.3,30.0],[126.4,28.6],[129.8,25.7],[131.7,25.0],[132.3,25.1],[133.6,26.3],[134.2,26.5],[137.6,25.9],[138.9,26.0],[139.5,26.6],[141.2,30.0],[143.6,32.6],[146.9,34.2],[150.1,34.6],[152.2,34.2],[154.5,33.2],[156.7,31.5],[157.4,30.4],[156.8,30.0],[153.6,30.4],[152.4,30.4],[150.2,29.6],[149.0,28.4],[148.3,27.0],[148.0,24.9],[148.4,23.6],[149.2,23.0],[152.4,21.7],[158.2,20.0],[159.8,19.1],[162.3,17.0],[167.2,10.6],[172.2,6.9],[173.6,5.5],[174.1,4.4],[174.7,1.6]]] };
 function bisonGeo() {
   if (BISON_GEO) return BISON_GEO;
-  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), LOW = 0.008;   // everything above the legs 8 mm lower (the legs read long)
-  const chain = (P0, N) => { const cv = new THREE.CatmullRomCurve3(P0.map(q => V3(q[0], q[1], q[2]))), R = [], lo = [1, 1, 1], hi = [-1, -1, -1];
-    for (let i = 0; i <= N; i++) { const u = i / N, c = cv.getPointAt(u), s = cv.getUtoTmapping(u) * (P0.length - 1), i0 = Math.min(P0.length - 2, Math.floor(s)), r = P0[i0][3] + (P0[i0 + 1][3] - P0[i0][3]) * (s - i0);
-      R.push([c.x, c.y, c.z, r]); [c.x, c.y, c.z].forEach((v, a) => { lo[a] = Math.min(lo[a], v - r); hi[a] = Math.max(hi[a], v + r); }); }
-    return (x, y, z) => { const dx = Math.max(lo[0] - x, 0, x - hi[0]), dy = Math.max(lo[1] - y, 0, y - hi[1]), dz = Math.max(lo[2] - z, 0, z - hi[2]), out = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (out > 0.012) return out; let d = Infinity; for (let i = 1; i < R.length; i++) d = Math.min(d, sdRConeF(x, y, z, R[i - 1], R[i], R[i - 1][3], R[i][3])); return d; }; };
-  const frontLeg = chain([[0.026, 0.052, 0.014, 0.0105], [0.03, 0.027, 0.0135, 0.0068], [0.031, 0.004, 0.0135, 0.0058]], 8);
-  const hindLeg = chain([[-0.043, 0.058, 0.0135, 0.0115], [-0.05, 0.03, 0.0135, 0.0068], [-0.045, 0.004, 0.0135, 0.0058]], 8);
-  const parts = (x, y0, z) => { const y = y0 + LOW;
-    let coat = sdMin(sdEllF(x, y, z, -0.012, 0.074, 0, 0.046, 0.028, 0.025), sdEllF(x, y, z, -0.046, 0.073, 0, 0.022, 0.025, 0.021), 0.012);   // the barrel + the rump
-    coat = sdMin(coat, sdRConeF(x, y, z, [-0.064, 0.084, 0], [-0.071, 0.052, 0], 0.0026, 0.0022), 0.003);   // the thin tail
-    let mane = sdEllF(x, y, z, 0.016, 0.086, 0, 0.045, 0.035, 0.03);   // the shoulder hump (12-03, ChatGPT: 'a huge upright egg towering above head and rump') longer than tall, over the front legs, sloping into the back
-    mane = sdMin(mane, sdEllF(x, y, z, 0.061, 0.062, 0, 0.019, 0.021, 0.018), 0.012);   // the massive head, low
-    mane = sdMin(mane, sdEllF(x, y, z, 0.066, 0.04, 0, 0.009, 0.012, 0.0075), 0.006);   // the beard
-    mane = sdMin(mane, sdEllF(x, y, z, -0.071, 0.047, 0, 0.0038, 0.007, 0.0038), 0.002);   // the tail's tuft
-    const fade = Math.min(Math.max((x + 0.01) / 0.02, 0), 1);   // the shaggy curl, fading out behind the shoulders
-    // (0.9 mm at 900 read as a sheep's fleece: bigger, softer tufts)
-    if (fade > 0) mane -= fade * 0.0006 * Math.sin(x * 650 + 2.2 * Math.sin(y * 260)) * Math.sin(y * 650 + 1 + 2.2 * Math.sin(z * 260)) * Math.sin(z * 650 + 2 + 2.2 * Math.sin(x * 260));
-    const muzzle = sdMin(sdEllF(x, y, z, 0.077, 0.053, 0, 0.011, 0.011, 0.0125), sdEllF(x, y, z, 0.053, 0.071, 0.0185, 0.0036, 0.0032, 0.0055), 0.003);   // the muzzle, an ear
-    const horn = sdRConeF(x, y, z, [0.057, 0.075, 0.0125], [0.06, 0.088, 0.024], 0.0042, 0.0019);
-    const legs = Math.min(frontLeg(x, y0, z), hindLeg(x, y0, z));
-    return { coat, mane, muzzle, horn, legs }; };
-  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0)); return sdMax(Math.min(sdMin(sdMin(sdMin(q.coat, q.mane, 0.01), q.muzzle, 0.004), q.legs, 0.007), q.horn), -y, 0.0015); };
-  const body = sdNets(f, [-0.08, -0.004, -0.04], [0.093, 0.137 - LOW, 0.04], 0.0018), p = body.attributes.position, col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = Math.abs(p.getZ(i)), q = parts(x, y, z), m = Math.min(q.coat, q.mane, q.muzzle, q.horn, q.legs);
-    const k = q.horn <= m + 1e-9 ? COL.label : q.legs <= m + 1e-9 && y < 0.008 ? COL.foot : q.mane <= m + 1e-9 ? COL.cap : COL.glass;
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), R = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]];
+  // the sheet's TOP view has the tail lying straight back (x 0-20) while the side view's hangs down at x 0-10: the top
+  // view drawn without its tail and stretched rump-to-nose onto the side's (x 20 -> 9.5, 174.8 stays)
+  // its outline smoothed (a 9-point average of z: the traced muscle bumps drew vertical bands down the body)
+  const T1 = BISON_VIEWS.top[0].filter(([x]) => x >= 19).map(([x, z]) => [9.5 + (x - 20) * (174.8 - 9.5) / (174.8 - 20), z]);
+  const TOP = [T1.map(([x, z], i) => { let sz = 0; for (let d = -4; d <= 4; d++) sz += T1[(i + d + T1.length) % T1.length][1]; return [x, Math.abs(x - 9.5) < 1 ? z : sz / 9]; })], VW = { side: BISON_VIEWS.side, front: BISON_VIEWS.front, top: TOP };
+  const parts = [
+    // the body from the rump (x 9.5: the tail hangs behind it) to the nose, cut at the belly and above the beard; the
+    // horns cut off the top view (|z| > 24 past x 142)
+    { id: 'body', ax: 'x', n: 2.4, S: [[[9.5, 58], [24, 54], [40, 51], [60, 47], [80, 45], [87, 36], [100, 29], [118, 29], [128, 38], [132, 46], [138, 72], [146, 98], [152, 140], [9.5, 140]]],
+      T: [[[-5, -40], [138, -40], [142, -24], [180, -24], [180, 24], [142, 24], [138, 40], [-5, 40]]], noF: true, k: 4 },   // (its top reaching over the head's back: cut at x 132 the hump dropped in a step)
+    // the HEAD its own part with the face's front outline (the sheet: the woolly forehead 48 mm across, narrowing to
+    // the muzzle; with the body's front view the face was one flat oval); the horns cut off the top view
+    { id: 'head', ax: 'x', S: [R(128, 44, 180, 140)], T: [[[120, -24], [180, -24], [180, 24], [120, 24]]],
+      F: [[[-24, 104], [24, 104], [25, 84], [19, 66], [13, 54], [10, 44], [-10, 44], [-13, 54], [-19, 66], [-25, 84]]], ownF: true, k: 6 },
+    // the beard: the side's lobe under the jaw, 18 mm across (with the head's width the face read as one big oval)
+    { id: 'beard', ax: 'x', S: [R(124, 16, 158, 52)], T: [[[120, -9], [160, -9], [160, 9], [120, 9]]], ownT: true, noF: true, k: 5 },
+    // ONE leg's outline each (the side view shows the near and far legs overlapping: their joint run made every leg
+    // twice as long): the front cannon x 95-108 under the chest hair (above the knee the legs and the hair are one mass,
+    // as the front view shows); the hind leg's hoof, cannon, hock and thigh, its legs closer together under the hips
+    // (the long chest hair is the BODY hanging low in a rounded keel to 29 mm: as the legs' rows it was a flat-bottomed
+    // cushion round them)
+    { id: 'fleg', ax: 'y', S: [[[95, -5], [108.5, -5], [108, 40], [95.5, 40]]], k: 6, taper: [30, 40] },
+    // the muzzle pad bulging under the flat forehead
+    { id: 'muzzle', fn: (x, y, z) => sdEllF(x, y, z, 165.5, 52, 0, 6.5, 7.5, 10.5), k: 4, box: [155, 182, 40, 65, 16] },
+    { id: 'hleg', ax: 'y', S: [[[9, -5], [26, -5], [23, 8], [21, 28], [24, 36], [34, 46], [42, 52], [42, 62], [9, 62]]], F: [R(4.5, -5, 16, 70), R(-16, -5, -4.5, 70)], ownF: true, noT: true, k: 6, taper: [54, 62] }];
+  const LF = lfFigure(VW, parts, { h: 1.7, blur: 2 }), body = LF.geo, p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const X = p.getX(i) * 1000, Y = p.getY(i) * 1000, Z = p.getZ(i) * 1000, who = LF.part(X, Y, Z);
+    const k = (who === 'fleg' || who === 'hleg') && Y < 6 ? COL.foot : (who === 'body' && X > 88) || who === 'head' || who === 'beard' || who === 'muzzle' || (who === 'fleg' && Y > 26) ? COL.cap : COL.glass;
     col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const hc = V3(0.064, 0.066 - LOW, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.45, 0.2, 0.87 * s).normalize(); let a = 0, b = 0.03;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
-    const c = hc.clone().addScaledVector(e, a - 0.001); return new THREE.SphereGeometry(0.0026, 10, 8).translate(c.x, c.y, c.z); }));
-  return (BISON_GEO = { body, eyes });
+  // the horns (the sheet's front + top views): out of the head's sides under the mop, curving out, up and in, the tips
+  // forward; the ears below them, sticking out sideways; the eyes under the brow
+  const horns = tcMerge([-1, 1].map(s => gaTube([[146, 84, 14], [149, 87, 22], [152, 92, 27], [155, 98, 27.5], [157.5, 102.5, 25]].map(([x, y, z]) => V3(x, y, s * z)),
+    t => 4.3 * Math.pow(1 - t, 0.6) + 0.6, 14, COL.label, 36).geometry));   // short and thick, curving out, up and in
+  const ears = tcMerge([-1, 1].map(s => lfEar([142, 78, 17 * s], [140.5, 76, 25.5 * s], [1, 0, 0.2 * s], 2.6, 3.6, 0.55)));
+  const tail = lfSweep([[16, 83], [10, 86.5], [6, 83.5], [4.2, 76], [3.6, 68], [3.8, 61], [4.6, 54], [5.2, 49], [5.4, 46]],
+    [3.2, 2.6, 2.1, 1.8, 1.8, 2.8, 4.3, 3.6, 1.8], [3.2, 2.6, 2.1, 1.8, 1.8, 2.6, 3.8, 3.2, 1.6]);
+  const eyeN = [-1, 1].map(s => { const l = Math.hypot(0.25, 0.05, 1); return [0.25 / l, 0.05 / l, s / l]; }), eyeC = eyeN.map(n => lfOnSkin(LF.f, [156, 71, 0], n, 0.5));
+  const eyes = tcMerge(eyeC.map((c, i) => new THREE.SphereGeometry(1, 16, 10).scale(2.4, 1.6, 1.1).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), V3(...eyeN[i]))).translate(...c)));
+  for (const g of [horns, ears, tail, eyes]) g.scale(0.001, 0.001, 0.001);
+  return (BISON_GEO = { body, eyes, horns, ears, tail });
 }
 function bisonMesh() {
   const G = bisonGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.horns.clone(), 'label'), tagMesh(G.ears.clone(), 'cap'), tagMesh(G.tail.clone(), 'glass'));
   g.rotation.y = 0.2; return centreGroup(new THREE.Group().add(g));   // (12-03) a three-quarter side view: the bison's profile (hump, low head) is what reads
 }
 // HAMSTER (a hamster figurine 9 cm tall sitting up, facing +x, holding a seed; or a GUINEA PIG 12 cm long lying):
