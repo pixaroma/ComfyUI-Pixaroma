@@ -31433,44 +31433,47 @@ function peacockMesh() {
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.fea.clone(), 'cap'), tagMesh(G.spots.clone(), 'label'));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
-// TOUCAN (a figurine 11 cm tall perched on a short branch lying on the ground, facing +x): one field: the branch
-// (a round cone along z), an upright body, folded wings, the head, a HUGE bill (round cones along a slight down curve,
-// narrowed 1.5 x across), a long tail hanging down behind the branch, short legs, toes curled over the branch. Eyes by
-// bisection. Coloured per vertex: the black plumage, the white throat, the bill, the branch
+// TOUCAN (a figurine 9.5 cm tall standing on its own feet, facing +x): one field: an upright body, folded wings, the
+// head, a long tail angled down behind, short legs on zygodactyl feet (two toes forward, two back) flat on the ground,
+// a HUGE bill (two smooth sweeps). Eyes by bisection. Coloured per vertex: the black plumage, the white throat, the feet
+// (12-04, the user: 'dont put toucan and dragonfly on objects, later it will be hard to put them on plants': no branch;
+// the bird 17 mm lower (DY), the tail tip 2 mm over the ground so it stands on its feet alone)
 let TOUCAN_GEO = null;
-const TOUCAN_ZONES = 'Zones colours: blue = the black plumage, yellow = the white throat, red = the big bill, green = the branch and feet, purple = the eyes.';
+const TOUCAN_ZONES = 'Zones colours: blue = the black plumage, yellow = the white throat, red = the big bill, green = the feet, purple = the eyes.';
 const TOUCAN_DEF = {};
 const TOUCAN_PRESETS = [['Toucan', {}]];
 const TOUCAN_TABS = [{ id: 'shape', name: 'Toucan', rows: [] }];
-const toucanWords = () => 'A toucan figurine perched on a short branch lying on the ground: a black body, a white throat, a huge colourful curved bill, folded wings and a long tail hanging down.';
+const toucanWords = () => 'A toucan figurine standing on its short legs: a black body, a white throat, a huge colourful curved bill, folded wings and a long tail angled down behind.';
 function toucanGeo() {
   if (TOUCAN_GEO) return TOUCAN_GEO;
   // the bill as big as the head and taller than wide (r 9.8 mm, 1.5 x narrower read as a crow's beak)
-  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-  const parts = (x, y, z, z0) => {
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), DY = 0.017, TC = Math.cos(-0.56), TS = Math.sin(-0.56);
+  const parts = (x, y0, z, z0) => { const y = y0 + DY;   // the bird's own height (it was built 17 mm higher, on the branch)
     let body = sdMin(sdEllF(x, y, z, -0.004, 0.058, 0, 0.022, 0.03, 0.02), sdEllF(x, y, z, 0.004, 0.096, 0, 0.016, 0.015, 0.014), 0.012);   // the body + head
-    body = sdMin(body, sdRConeF(x, y, z, [-0.018, 0.042, 0], [-0.031, 0.01, 0], 0.0085, 0.006), 0.005);   // the tail hanging down
+    // the tail: a FLAT feather plate (8.5 mm wide, 3.5 mm thick, 5.7 cm long) held out behind at 32 degrees, its tip over the
+    // ground (a round cone down to the ground read as a third leg)
+    const tu = (x + 0.016) * TC + (y - 0.043) * TS, tv = -(x + 0.016) * TS + (y - 0.043) * TC;
+    body = sdMin(body, sdEllF(tu, tv, z, -0.027, 0, 0, 0.03, 0.0036, 0.0085), 0.005);
     const wing = sdEllF(x, y, z, -0.008, 0.06, 0.014, 0.02, 0.022, 0.0068);
     const bill = 1;   // the bill is its own two meshes (below)
-    let feet = sdRConeF(x, y, z, [0, 0.036, 0.007], [0.002, 0.027, 0.007], 0.0028, 0.0026);   // a short leg
-    for (const t of [[0.009, 0.0205], [-0.007, 0.0215]]) feet = sdMin(feet, sdRConeF(x, y, z, [0.002, 0.027, 0.007], [t[0], t[1], 0.007], 0.0024, 0.0021), 0.002);   // toes over the branch
-    // the branch: sawn ends (a capsule read as a plastic tube) and bark ridges along it
-    const br = Math.sqrt(x * x + (y - 0.0125) ** 2), branch = sdMax(br - 0.012 - 0.0006 * Math.sin(Math.atan2(y - 0.0125, x) * 9 + z0 * 70), Math.abs(z0) - 0.046, 0.0015);
-    return { body, wing, bill, feet, branch }; };
-  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(Math.min(sdMin(sdMin(sdMin(q.body, q.wing, 0.004), q.bill, 0.004), q.feet, 0.003), q.branch), -y, 0.0012); };
-  const body = sdNets(f, [-0.046, -0.003, -0.052], [0.032, 0.117, 0.052], 0.0016), p = body.attributes.position, col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0), z0), m = Math.min(q.body, q.wing, q.bill, q.feet, q.branch);
-    const k = q.bill <= m + 1e-9 ? COL.cap : q.feet <= m + 1e-9 || q.branch <= m + 1e-9 ? COL.foot : q.body <= m + 1e-9 && x > 0.007 && y > 0.068 && y < 0.094 ? COL.label : COL.glass;
+    // a short leg from inside the belly to the ankle, then two toes forward and two back, flat on the ground (real y)
+    let feet = sdRConeF(x, y0, z, [0.001, 0.024, 0.0075], [0.003, 0.0045, 0.0075], 0.0027, 0.0022);
+    for (const t of [[0.0125, 0.0045], [0.0115, 0.0115], [-0.0055, 0.0055], [-0.0045, 0.0105]]) feet = sdMin(feet, sdRConeF(x, y0, z, [0.003, 0.0035, 0.0075], [t[0], 0.0019, t[1]], 0.0021, 0.0017), 0.0015);
+    return { body, wing, bill, feet }; };
+  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(sdMin(q.body, q.wing, 0.004), q.bill, 0.004), q.feet, 0.003), -y, 0.0012); };
+  const body = sdNets(f, [-0.06, -0.003, -0.03], [0.032, 0.117 - DY, 0.03], 0.0016), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i) + DY, z0 = p.getZ(i), q = parts(x, y - DY, Math.abs(z0), z0), m = Math.min(q.body, q.wing, q.bill, q.feet);
+    const k = q.bill <= m + 1e-9 ? COL.cap : q.feet <= m + 1e-9 ? COL.foot : q.body <= m + 1e-9 && x > 0.007 && y > 0.068 && y < 0.094 ? COL.label : COL.glass;
     col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const hc = V3(0.006, 0.099, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.35, 0.3, 0.88 * s).normalize(); let a = 0, b = 0.02;
+  const hc = V3(0.006, 0.099 - DY, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.35, 0.3, 0.88 * s).normalize(); let a = 0, b = 0.02;
     for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
     const c = hc.clone().addScaledVector(e, a - 0.001); return new THREE.SphereGeometry(0.0025, 10, 8).translate(c.x, c.y, c.z); }));
   // (12-04 night, sheet 4 looked over: a jagged line down both sides of the bill = the 2 mm mouth step on the 1.6 mm grid)
   // the BILL as two smooth sweeps, tall and narrow: the upper mandible along a culmen that curves down to the tip, the
   // lower one smaller under it; where they overlap is the mouth line. Their roots are in the head
   const bill = tcMerge([lfSweep([[0.012, 0.0983], [0.03, 0.0993], [0.05, 0.0962], [0.065, 0.0905], [0.0715, 0.0855]], [0.0108, 0.0097, 0.0076, 0.0047, 0.0026], [0.0068, 0.0059, 0.0046, 0.0031, 0.0019], 0, 8, 26),
-    lfSweep([[0.014, 0.0915], [0.032, 0.0902], [0.05, 0.0884], [0.061, 0.0858]], [0.0068, 0.0058, 0.0044, 0.0026], [0.0062, 0.0053, 0.0041, 0.0026], 0, 8, 22)]);
+    lfSweep([[0.014, 0.0915], [0.032, 0.0902], [0.05, 0.0884], [0.061, 0.0858]], [0.0068, 0.0058, 0.0044, 0.0026], [0.0062, 0.0053, 0.0041, 0.0026], 0, 8, 22)]).translate(0, -DY, 0);
   return (TOUCAN_GEO = { body, eyes, bill });
 }
 function toucanMesh() {
@@ -31733,21 +31736,21 @@ function chamMesh(P) {
   g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
   g.rotation.y = -0.4; return centreGroup(new THREE.Group().add(g));
 }
-// DRAGONFLY (a figurine 9 cm long resting on a lily pad that lies on the ground, facing +x; a DRAGONFLY with its four
-// wings spread flat, or a DAMSELFLY with them folded together above its back): one field: a thorax, a head, a long
-// segmented abdomen (round cones whose radius alternates), six thin legs standing on the pad, the wings as THIN SHEETS
-// (a 2D rounded-cone outline, then sqrt(max(d + T, 0)^2 + n^2) - T), the pad a disc with its notch (signed z). The
-// compound eyes are their own spheres
-const DFLY_ZONES = 'Zones colours: blue = the body, yellow = the wings, green = the lily pad, purple = the eyes.';
+// DRAGONFLY (a figurine 7 cm long standing on its six thin legs, facing +x; a DRAGONFLY with its four wings spread
+// flat, or a DAMSELFLY with them folded together above its back): one field: a thorax, a head, a long segmented abdomen
+// (round cones whose radius alternates), six thin legs, the wings as THIN SHEETS (a 2D rounded-cone outline, then
+// sqrt(max(d + T, 0)^2 + n^2) - T). The compound eyes are their own spheres
+// (12-04, the user: 'dont put toucan and dragonfly on objects, later it will be hard to put them on plants': the lily
+// pad is gone, both stand on their own legs)
+const DFLY_ZONES = 'Zones colours: blue = the body, yellow = the wings, purple = the eyes.';
 const DFLY_DEF = { kind: 'dragon' };
 const DFLY_PRESETS = [['Dragonfly', {}], ['Damselfly', { kind: 'damsel' }]];
 const DFLY_TABS = [{ id: 'shape', name: 'Dragonfly', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['dragon', 'Dragonfly (wings spread)'], ['damsel', 'Damselfly (wings folded)']] }] }];
-const dflyWords = P => P.kind === 'damsel' ? 'A damselfly figurine resting on a lily pad: a slender body with a long thin abdomen, wide-set eyes, its four wings folded together above its back.'
-  : 'A dragonfly figurine resting on a lily pad: a long segmented abdomen, big round compound eyes, four long wings spread out flat to the sides.';
+const dflyWords = P => P.kind === 'damsel' ? 'A damselfly figurine standing on its six thin legs: a slender body with a long thin abdomen, wide-set eyes, its four wings folded together above its back.'
+  : 'A dragonfly figurine standing on its six thin legs: a long segmented abdomen, big round compound eyes, four long wings spread out flat to the sides.';
 const DFLY_GEO = {};
 function dflyGeo(kind) {
   const dam = kind === 'damsel', K = dam ? 'damsel' : 'dragon'; if (DFLY_GEO[K]) return DFLY_GEO[K];
-  const yw = 0.0168, T = 0.0008, sheet = (d2, n) => Math.sqrt(Math.max(d2 + T, 0) ** 2 + n * n) - T;
   const AB = []; for (let i = 0; i <= 10; i++) { const t = i / 10; AB.push([0.013 - 0.065 * t, 0.0125 - 0.002 * t * t, 0, (dam ? 0.0019 : 0.0028) * (1 - 0.4 * t) * (i % 2 ? 0.86 : 1)]); }
   const abD = (x, y, z) => { if (z > 0.005 || y > 0.018 || x > 0.018) return 1; let d = 1; for (let i = 1; i < AB.length; i++) d = Math.min(d, sdRConeF(x, y, z, AB[i - 1], AB[i], AB[i - 1][3], AB[i][3])); return d; };
   // (12-04 night, its model sheet props_refs_1204\dragonfly_views.png, measured in px): the DRAGONFLY stands on its legs
@@ -31755,7 +31758,7 @@ function dflyGeo(kind) {
   // meeting on top (abdomen : thorax + head = 1.9 on the sheet, was 3), the abdomen its own LATHE with 10 grooved
   // segments (in the 1 mm field the alternating radius never showed), four long narrow wings shaped like an egg (widest
   // past the middle, a round tip; the round cones read as flat paddles) leaning out at 15-20 degrees, the fore pair 2 mm
-  // above the hind pair. The damselfly keeps its old build
+  // above the hind pair. The damselfly keeps its old build (its wings a mesh too since 12-04)
   const LEGS = dam ? [0.024, 0.02, 0.016].map((x0, j) => [[x0, 0.01, 0.002], [x0 + (j - 1) * 0.004 + 0.003, 0.009, 0.008], [x0 + (j - 1) * 0.007 + 0.004, 0.0025, 0.011]])
     : [0.0165, 0.0125, 0.0085].map((x0, j) => { const ax = x0 + [0.0065, 0.0005, -0.0075][j];
       return [[x0, 0.0165, 0.0025], [x0 + [0.004, 0.0005, -0.004][j], 0.0115, 0.0105], [ax, 0.0036, 0.0135], [ax + [0.002, 0, -0.002][j], 0.0035, 0.0158]]; });
@@ -31765,23 +31768,16 @@ function dflyGeo(kind) {
   // EGG outline (two half-ellipses meeting at the widest point) extruded 1.2 mm with a rounded edge, its root sunk in the
   // thorax ((12-04) as sheets in the 1 mm field their edges came out saw-toothed in a close-up)
   const yF = 0.03, yH = 0.0278, WINGS = [[[0.0175, 0.003], [0.0318, 0.0535], 0.0045, 0.6, yF], [[0.0142, 0.003], [0.0023, 0.0592], 0.0047, 0.55, yH]];
-  // a wing outline = two round cones: narrow at the root, widest near the middle, a round tip (one capsule read as a plank);
-  // the fore and hind wings 4 mm apart at their widest
-  const wing2 = (x, y, z, R, M, Tp, r0, r1, r2) => Math.min(sdRConeF(x, y, z, R, M, r0, r1), sdRConeF(x, y, z, M, Tp, r1, r2));
-  const wingD = dam ? (x, y, z) => (z > 0.003 || y < 0.012 ? 1 : sheet(wing2(x, y, 0, [0.017, 0.0175, 0], [-0.004, 0.02, 0], [-0.028, 0.0225, 0], 0.002, 0.0045, 0.0038), z))
-    : () => 1;
-  const padR = dam ? 0.05 : 0.058;   // the dragonfly's wings reach 6 cm out
-  // the lily pad is its own mesh (below): in the 1 mm field its edge was a staircase, worst once the rim curled up
-  const up = r => (dam ? 0 : 0.0045 * Math.max(0, (r / padR - 0.62) / 0.38) ** 2), padD = () => 1;
+  const wingD = () => 1;   // both kinds' wings are their own meshes (below): the damselfly's field sheet had a saw-toothed edge
   const parts = (x, y, z, z0) => {
     let body = dam ? sdMin(sdMin(sdEllF(x, y, z, 0.02, 0.013, 0, 0.0085, 0.0062, 0.0035), sdEllF(x, y, z, 0.029, 0.0135, 0, 0.004, 0.0042, 0.0065), 0.002), abD(x, y, z), 0.0015)   // the thorax + head + abdomen
       : sdMin(sdEllF(x, y, z, 0.0125, 0.0233, 0, 0.0088, 0.0085, 0.0075), sdEllF(x, y, z, 0.0272, 0.0228, 0, 0.0048, 0.0052, 0.0062), 0.002);   // the dragonfly's thorax + head (its abdomen is the lathe)
     body = sdMin(body, legD(x, y, z), 0.001);
-    return { body, wings: wingD(x, y, z), pad: padD(x, y, z0) }; };
-  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(q.body, q.wings, 0.0008), q.pad, 0.001), -y, 0.0006); };
+    return { body, wings: wingD(x, y, z) }; };
+  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(q.body, q.wings, 0.0008), -y, 0.0006); };
   const body = sdNets(f, dam ? [-0.062, 0.0005, -0.014] : [0.001, 0.0125, -0.0105], dam ? [0.046, 0.03, 0.014] : [0.0345, 0.0335, 0.0105], 0.001), p = body.attributes.position, col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0), z0), m = Math.min(q.body, q.wings, q.pad);
-    const k = q.pad <= m + 1e-9 ? COL.foot : q.wings <= m + 1e-9 ? COL.label : COL.glass; col.set([k.r, k.g, k.b], i * 3); }
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0), z0), m = Math.min(q.body, q.wings);
+    const k = q.wings <= m + 1e-9 ? COL.label : COL.glass; col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const eyes = tcMerge([-1, 1].map(s => (dam ? new THREE.SphereGeometry(0.0032, 12, 9).translate(0.03, 0.0145, s * 0.0058) : new THREE.SphereGeometry(0.0058, 18, 14).translate(0.0318, 0.0247, s * 0.004))));
   // the dragonfly's abdomen: a lathe along x from inside the thorax to a point 5.8 cm back, S1-S2 swollen, then 10
@@ -31808,20 +31804,18 @@ function dflyGeo(kind) {
       tube(S, E, 0.0012, 0.001); tube(E, W, 0.001, 0.0009); tube(W, F, 0.0009, 0.0008);
       for (const [q, r] of [[E, 0.001], [W, 0.0009], [F, 0.0008]]) T.push(new THREE.SphereGeometry(r, 10, 7).translate(...q)); }
     legs = tcMerge(T); }
-  // the lily pad: a lathe of its section (3 mm thick, the dragonfly's rim curling up) round all but the notch, the notch's
-  // two faces capped with the same section (the profile runs bottom -> rim -> top so the lathe's normals face out)
-  const prof = [], a0 = 0.035;
-  for (let i = 0; i <= 24; i++) { const r = padR * i / 24; prof.push(new THREE.Vector2(Math.max(r, 1e-5), up(r))); }
-  prof.push(new THREE.Vector2(padR + 0.0006, up(padR) + 0.0015));
-  for (let i = 24; i >= 0; i--) { const r = padR * i / 24; prof.push(new THREE.Vector2(Math.max(r, 1e-5), up(r) + 0.003)); }
-  const sec = new THREE.Shape(prof.map(v => new THREE.Vector2(v.x, v.y)));
-  const pad = tcMerge([new THREE.LatheGeometry(prof, 120, a0, 2 * Math.PI - 2 * a0), new THREE.ShapeGeometry(sec).rotateY(-Math.PI / 2).rotateY(a0), new THREE.ShapeGeometry(sec).rotateY(-Math.PI / 2).scale(-1, 1, 1).rotateY(2 * Math.PI - a0)]).translate(-0.008, 0, 0);
-  return (DFLY_GEO[K] = { body, eyes, belly, wings, legs, pad });
+  else { const e = 0.0004, R = [0.017, 0.0178], Tp = [-0.028, 0.0228], b = 0.0043, fr = 0.64, L = Math.hypot(Tp[0] - R[0], Tp[1] - R[1]), ex = (Tp[0] - R[0]) / L, ey = (Tp[1] - R[1]) / L, pts = [];
+    // the folded wings: ONE egg outline (narrow at the root, widest past the middle, a round tip) standing upright over
+    // the back, 1.2 mm thick with a rounded edge, its root in the thorax
+    for (let i = 0; i < 72; i++) { const t = 2 * Math.PI * i / 72, c = Math.cos(t), a = (c < 0 ? fr * L : (1 - fr) * L) - e, u = fr * L + a * c, v = (b - e) * Math.sin(t); pts.push(new THREE.Vector2(R[0] + ex * u - ey * v, R[1] + ey * u + ex * v)); }
+    wings = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: e, bevelEnabled: true, bevelThickness: e, bevelSize: e, bevelSegments: 2, curveSegments: 4 }).translate(0, 0, -e / 2); }
+  return (DFLY_GEO[K] = { body, eyes, belly, wings, legs });
 }
 function dflyMesh(P) {
   const G = dflyGeo(P.kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.pad.clone(), 'foot'));
-  if (G.belly) g.add(tagMesh(G.belly.clone(), 'glass'), tagMesh(G.wings.clone(), 'label'), tagMesh(G.legs.clone(), 'glass'));
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
+  g.add(tagMesh(G.wings.clone(), 'label'));
+  if (G.belly) g.add(tagMesh(G.belly.clone(), 'glass'), tagMesh(G.legs.clone(), 'glass'));
   g.rotation.y = 0.45; return centreGroup(new THREE.Group().add(g));   // (12-03, ChatGPT: 'no long abdomen') turned side-on: at -0.5 the abdomen pointed away from the card camera, hidden behind the head
 }
 // GORILLA (a figurine 15 cm long, 12 cm tall, knuckle-walking on all fours, facing +x; a SILVERBACK with a tall crest
