@@ -220,6 +220,13 @@ const CSS = [
   ".lg-node:has(.pix-info-root) .lg-node-widgets{grid-template-columns:minmax(0,1fr)!important;padding:0!important;row-gap:0!important;gap:0!important;}",
   ".lg-node:has(.pix-info-root) .lg-node-widget{gap:0!important;width:100%!important;padding:0!important;}",
   ".lg-node:has(.pix-info-root) .lg-node-widget > *:first-child{display:none!important;}",
+  // ...and pin the button to the WHOLE row. Frontend 1.61.13 turned the widget
+  // row from a subgrid into its own `min-content minmax(0,1fr)` grid; with the
+  // dot box hidden above, the face auto-placed into the min-content column:
+  // 28 of 82 px, the button overflowing it (found 2026-12-05 with the Discord
+  // Run Timer / Monitor report, where those two measured 0 px).
+  // Spanning 1 / -1 is right on the old subgrid too (one column there).
+  ".lg-node:has(.pix-info-root) .lg-node-widget > *:not(:first-child){grid-column:1 / -1!important;}",
   ".lg-node:has(.pix-info-root) .lg-node-content{padding:0!important;}",
   ".lg-node:has(.pix-info-root) [class*=\"component-node-background\"]{padding:0!important;gap:0!important;background:transparent!important;}",
   // The footer row matched by its OWN class, never a nested descendant :has()

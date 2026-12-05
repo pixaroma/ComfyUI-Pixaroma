@@ -114,6 +114,12 @@ export function injectCSS() {
     // the 12px output-dot gutter, which on a node whose body IS the face is 12px
     // of bare node sticking out on the right
     ".lg-node:has(.pix-mon-root) .lg-node-widget > *:first-child{display:none!important;}",
+    // ...and pin the face to the WHOLE row. Frontend 1.61.13 turned the widget
+    // row from a subgrid into its own `min-content minmax(0,1fr)` grid; with the
+    // dot box hidden above, the face auto-placed into the min-content column
+    // and measured 0 px wide (an empty body, Discord 2026-12-05). Spanning
+    // 1 / -1 is right on the old subgrid too (one column there).
+    ".lg-node:has(.pix-mon-root) .lg-node-widget > *:not(:first-child){grid-column:1 / -1!important;}",
     ".lg-node:has(.pix-mon-root) .lg-node-content{padding:0!important;}",
     ".lg-node:has(.pix-mon-root) [class*=\"component-node-background\"]{padding:0!important;gap:0!important;background:transparent!important;}",
     // ⚠️ The footer row is matched by its OWN class, never with a nested

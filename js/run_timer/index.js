@@ -1451,6 +1451,12 @@ function injectCSS() {
     // fix below, different cause, so fixing one never fixed the other.
     ".lg-node:has(.pix-rt-root) .lg-node-widget{gap:0!important;width:100%!important;padding:0!important;}",
     ".lg-node:has(.pix-rt-root) .lg-node-widget > *:first-child{display:none!important;}",
+    // ...and pin the clock to the WHOLE row. Frontend 1.61.13 turned the widget
+    // row from a subgrid into its own `min-content minmax(0,1fr)` grid; with the
+    // dot box hidden above, the clock auto-placed into the min-content column
+    // and measured 0 px wide (only ": 14" showed, Discord 2026-12-05). Spanning
+    // 1 / -1 is right on the old subgrid too (one column there).
+    ".lg-node:has(.pix-rt-root) .lg-node-widget > *:not(:first-child){grid-column:1 / -1!important;}",
     ".lg-node:has(.pix-rt-root) .lg-node-content{padding:0!important;}",
     ".lg-node:has(.pix-rt-root) [class*=\"component-node-background\"]{padding:0!important;gap:0!important;background:transparent!important;}",
     // ⚠️ The footer row is matched by its OWN class, never with a nested
