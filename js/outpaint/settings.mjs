@@ -10,8 +10,9 @@ import { openPixaromaColorPickerPopup, BUTTON_PALETTE } from "../shared/color_pi
 import { GLOBAL_ACCENT_SETTING, repaintAllAccents } from "../shared/node_settings.mjs";
 import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
 import {
-  ACCENT_SETTING, BRAND, MAX_LIMITS, MAX_MP, MAX_RATIOS, RATIO_LIBRARY, SNAPS,
-  addLimit, limitsOf, ratiosOf, readState, removeLimit, toggleRatio, writeState,
+  ACCENT_SETTING, BRAND, CUSTOM_SHAPE_MAX, CUSTOM_SIDE_MAX, MAX_LIMITS, MAX_MP,
+  MAX_RATIOS, RATIO_LIBRARY, SNAPS, addCustomRatio, addLimit, limitsOf, ratiosOf,
+  readState, removeCustomRatio, removeLimit, toggleRatio, writeState,
 } from "./core.mjs";
 
 // Same label as the node's limit row (kept local so settings.mjs need not import
@@ -297,6 +298,65 @@ export function openOutpaintSettings(node, ctx) {
       grid.appendChild(c);
     }
     rf.appendChild(grid);
+
+    // Custom ratios: removable chips + an add field, the megapixel row's look.
+    // They sit in the same set as the library chips and count toward the six.
+    const customs = chosen.filter((r) => !RATIO_LIBRARY.includes(r));
+    if (customs.length) {
+      const crow = el("div", "pix-opp-mrow");
+      for (const r of customs) {
+        const c = el("div", "pix-opp-mchip", r);
+        const last = chosen.length <= 1;
+        c.title = last ? "Keep at least one ratio" : `${r} - click the x to remove`;
+        if (!last) {
+          const x = el("span", "mx", "×"); // multiplication sign, not a CSS escape
+          x.title = "Remove " + r;
+          x.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const next = removeCustomRatio(chosen, r);
+            if (!next) return;
+            writeState(node, { ratios: next });
+            fire();
+            buildBody();
+          });
+          c.appendChild(x);
+        }
+        crow.appendChild(c);
+      }
+      rf.appendChild(crow);
+    }
+    const raddRow = el("div", "pix-opp-add");
+    const rinp = el("input");
+    rinp.type = "text";
+    rinp.placeholder = "e.g. 7:3";
+    rinp.title = `Your own ratio, width:height (each side up to ${CUSTOM_SIDE_MAX}, ` +
+      `between 1:${CUSTOM_SHAPE_MAX} and ${CUSTOM_SHAPE_MAX}:1)`;
+    rinp.addEventListener("keydown", (e) => {
+      // ComfyUI's save / run go on (UI#44), before Enter-adds: Ctrl+Enter runs, adds nothing
+      if (passComfyShortcut(e, rinp)) return;
+      e.stopPropagation(); // keep typing out of the canvas shortcuts
+      if (e.key === "Enter") { e.preventDefault(); doAddRatio(); }
+    });
+    const raddBtn = el("button", "pix-opp-addbtn", "Add");
+    raddBtn.disabled = chosen.length >= MAX_RATIOS;
+    raddBtn.title = raddBtn.disabled ? `At most ${MAX_RATIOS} ratios: hide one first` : "Add this ratio";
+    function doAddRatio() {
+      const res = addCustomRatio(chosen, rinp.value);
+      if (!res.list) {
+        showMsg(res.why === "full" ? `At most ${MAX_RATIOS} ratios: hide one first`
+          : res.why === "duplicate" ? "That shape is already a button"
+          : `Type width:height, like 7:3 or 2.39:1`);
+        return;
+      }
+      writeState(node, { ratios: res.list });
+      rinp.value = "";
+      fire();       // the node's To ratio row changes with the set
+      buildBody();
+    }
+    raddBtn.addEventListener("click", doAddRatio);
+    raddRow.append(rinp, el("span", "unit", "W:H"), raddBtn);
+    rf.appendChild(raddRow);
+
     msgEl = el("div", "pix-opp-msg");
     rf.appendChild(msgEl);
     body.appendChild(rf);

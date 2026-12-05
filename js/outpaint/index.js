@@ -448,7 +448,7 @@ function renderRatioRow(node, host) {
   host.style.display = st.mode === "ratio" ? "" : "none";
   if (st.mode !== "ratio") return;
 
-  // The chosen set (settings panel), clamped to the library and 1..6.
+  // The chosen set (settings panel): library + custom ratios, clamped to 1..6.
   for (const r of ratiosOf(node)) {
     const c = chip(r, st.ratio === r, "Grow the image to " + r);
     c.onclick = () => apply(node, { ratio: r });

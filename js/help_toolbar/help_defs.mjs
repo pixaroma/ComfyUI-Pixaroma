@@ -94,7 +94,7 @@ const HELP = {
       {
         heading: "The two modes",
         defs: [
-          ["To ratio", "Grow the image to a target shape, like 16:9 or 3:2. The node works out how much fill to add. Pick which ratios appear in the settings (the gear)."],
+          ["To ratio", "Grow the image to a target shape, like 16:9 or 3:2. The node works out how much fill to add. Pick which ratios appear in the settings (the gear), or type your own, like `7:3` or `2.39:1`, and press Add. Up to six ratio buttons show on the node."],
           ["By side", "Add an exact number of pixels to a chosen edge. Drag a fill edge in the preview to set it by hand; this also switches you to By side automatically. Or type the numbers straight into the `L` `T` `R` `B` boxes."],
         ],
       },

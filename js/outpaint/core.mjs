@@ -25,8 +25,9 @@ export const RATIO_LIBRARY = [
 export const DEFAULT_RATIOS = ["1:1", "4:5", "3:2", "16:9", "9:16"];
 export const BRAND = "#f66744";
 export const ACCENT_SETTING = "Pixaroma.Outpaint.AccentColor";
-// The settings panel lets the user pick 1 to 6 chips from RATIO_LIBRARY. Fewer
-// than one would leave the To ratio row empty; more than six would wrap the row.
+// The settings panel lets the user pick 1 to 6 chips from RATIO_LIBRARY plus
+// their own custom ratios (see "custom ratios" below). Fewer than one would
+// leave the To ratio row empty; more than six would wrap the row.
 export const MIN_RATIOS = 1;
 export const MAX_RATIOS = 6;
 
@@ -241,28 +242,84 @@ export function writeState(node, patch) {
   return next;
 }
 
+// ── custom ratios (added 2026-12-05, a Discord request) ─────────────────────
+// Besides the 12 library chips, the user can add their own "W:H" (2.39:1, 7:3).
+// Python already accepts any finite positive "W:H" (_parse_ratio), so this is a
+// UI-only list: a custom ratio lives in the same `ratios` array as the library
+// ones and counts toward the same 1..6 chips. Bounds keep the chip readable and
+// the shape sane: each side a number up to CUSTOM_SIDE_MAX with at most 2
+// decimals, the shape between 1:CUSTOM_SHAPE_MAX and CUSTOM_SHAPE_MAX:1, and the
+// label at most CUSTOM_LABEL_MAX characters. Spaces are ignored ("7 : 3").
+export const CUSTOM_SIDE_MAX = 100;
+export const CUSTOM_SHAPE_MAX = 10;
+export const CUSTOM_LABEL_MAX = 7;
+
+// "W:H" text -> its canonical label ("7.50 : 3" -> "7.5:3"), or null when it is
+// not a ratio we accept. Canonical = what parseRatio / Python read back exactly.
+export function cleanCustomRatio(text) {
+  if (typeof text !== "string") return null;
+  const r = parseRatio(text.replace(/\s+/g, ""));
+  if (!r) return null;
+  const side = (v) => Math.round(v * 100) / 100;
+  const [w, h] = r.map(side);
+  if (w <= 0 || h <= 0 || w > CUSTOM_SIDE_MAX || h > CUSTOM_SIDE_MAX) return null;
+  const shape = w / h;
+  if (shape > CUSTOM_SHAPE_MAX || shape < 1 / CUSTOM_SHAPE_MAX) return null;
+  const label = `${w}:${h}`;
+  return label.length <= CUSTOM_LABEL_MAX ? label : null;
+}
+
+// A stored entry the row may show: a library ratio, or a custom one already in
+// its canonical form (a hand-edited "bogus" or "16:9:1" is not).
+function isShowableRatio(r) {
+  return RATIO_LIBRARY.includes(r) || (!!r && cleanCustomRatio(r) === r);
+}
+
+// The library ones in library order, then the custom ones in the order added,
+// deduped. One order for every writer, so the row reads the same however it
+// was built.
+function orderRatios(list) {
+  const seen = new Set();
+  const lib = [], custom = [];
+  for (const r of list) {
+    if (!isShowableRatio(r) || seen.has(r)) continue;
+    seen.add(r);
+    (RATIO_LIBRARY.includes(r) ? lib : custom).push(r);
+  }
+  lib.sort((a, b) => RATIO_LIBRARY.indexOf(a) - RATIO_LIBRARY.indexOf(b));
+  return [...lib, ...custom];
+}
+
 // The chips the To ratio row shows: the node's own set if one was saved, else
-// the DEFAULT_RATIOS fallback. Filtered to the library and clamped to 1..6, so a
-// hand-edited state cannot make the row show an unknown ratio or overflow.
+// the DEFAULT_RATIOS fallback. Filtered to the library + valid custom ratios and
+// clamped to 1..6, so a hand-edited state cannot make the row show junk or
+// overflow.
 // (accentOf is NOT here - it reads app.ui.settings, and this file is kept
 // app-free so it stays unit-testable; index.js owns that one.)
 export function ratiosOf(node) {
   const st = readState(node);
+  // Read in the SAVED order (only the writers below order the list), so a set
+  // saved before custom ratios existed shows exactly as it always did.
   const chosen = Array.isArray(st.ratios)
-    ? st.ratios.filter((r) => RATIO_LIBRARY.includes(r))
+    ? st.ratios.filter((r, i, a) => isShowableRatio(r) && a.indexOf(r) === i)
     : null;
   const list = chosen && chosen.length ? chosen : DEFAULT_RATIOS;
   return list.slice(0, MAX_RATIOS);
 }
 
+// The set a writer starts from: the saved one cleaned, else the defaults.
+function baseRatios(current) {
+  const set = Array.isArray(current) && current.length ? orderRatios(current) : [];
+  return set.length ? set.slice(0, MAX_RATIOS) : DEFAULT_RATIOS.slice();
+}
+
 // Toggle one library ratio in a chosen set, honouring the 1..6 bounds. Returns
 // the new array, or null when the change is refused (last one off, or a seventh
 // on) so the caller can flash a message instead of silently doing nothing.
+// Custom ratios in the set are KEPT (they count toward the six).
 export function toggleRatio(current, ratio) {
   if (!RATIO_LIBRARY.includes(ratio)) return null;
-  const set = Array.isArray(current) && current.length
-    ? current.filter((r) => RATIO_LIBRARY.includes(r))
-    : DEFAULT_RATIOS.slice();
+  const set = baseRatios(current);
   const at = set.indexOf(ratio);
   if (at >= 0) {
     if (set.length <= MIN_RATIOS) return null; // never empty the row
@@ -271,7 +328,30 @@ export function toggleRatio(current, ratio) {
   }
   if (set.length >= MAX_RATIOS) return null;   // never overflow it
   // Keep library order so the row reads the same however chips were toggled.
-  return RATIO_LIBRARY.filter((r) => set.includes(r) || r === ratio);
+  return orderRatios([...set, ratio]);
+}
+
+// Add a custom ratio. Returns { list } or { why } with why = "invalid" (not a
+// ratio within the bounds above), "duplicate" (that shape is already a chip,
+// e.g. 32:18 when 16:9 shows), or "full" (six chips already). A library ratio
+// typed by hand is simply switched on.
+export function addCustomRatio(current, text) {
+  const r = cleanCustomRatio(text);
+  if (!r) return { why: "invalid" };
+  const set = baseRatios(current);
+  const shape = (s) => { const p = parseRatio(s); return p[0] / p[1]; };
+  if (set.some((s) => Math.abs(shape(s) - shape(r)) < 1e-9)) return { why: "duplicate" };
+  if (set.length >= MAX_RATIOS) return { why: "full" };
+  return { list: orderRatios([...set, r]) };
+}
+
+// Remove a custom ratio. Returns the new array, or null when it is not a custom
+// chip of the set or it is the last chip (the row is never emptied).
+export function removeCustomRatio(current, ratio) {
+  if (RATIO_LIBRARY.includes(ratio)) return null;
+  const set = baseRatios(current);
+  if (!set.includes(ratio) || set.length <= MIN_RATIOS) return null;
+  return set.filter((s) => s !== ratio);
 }
 
 // ── megapixel buttons (a managed list, unlike the fixed-library ratios) ──────

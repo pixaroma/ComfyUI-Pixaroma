@@ -50,7 +50,7 @@ export const KEYWORDS = {
   PixaromaUncrop: "paste back restore put back region",
   PixaromaInpaintCrop: "inpaint mask repair fix retouch face hands blemish",
   PixaromaInpaintStitch: "seam blend feather merge join invisible edge",
-  PixaromaOutpaint: "extend expand wider taller border pad zoom out uncrop background",
+  PixaromaOutpaint: "extend expand wider taller border pad zoom out uncrop background aspect ratio custom ratio cinema widescreen",
   PixaromaOutpaintStitch: "restore original seam blend outpaint",
 
   // ── Image ──
