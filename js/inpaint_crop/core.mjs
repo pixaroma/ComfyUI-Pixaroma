@@ -12,6 +12,7 @@ import {
 } from "../framework/index.mjs";
 import { pixConfirm } from "../shared/confirm_dialog.mjs";
 import { installGraphUndoGuard } from "../shared/graph_undo_guard.mjs";
+import { app } from "../../../scripts/app.js";
 
 import { pixApiUrl, pixAsset } from "../shared/api_url.mjs";
 export { BRAND };
@@ -24,6 +25,21 @@ export const INPAINT_PREVIEW_COLORS = {
   Red: "#f6303a", Green: "#25d366", Blue: "#3a9bff", Yellow: "#ffd21a", Orange: "#ff8c1a",
 };
 
+// A source picture the server refused (too big: upload_src takes up to
+// ComfyUI's --max-upload-size, 100 MB by default) used to fail with no word, so
+// the node showed the picture and the Run gave a blank one (inpaint.md #26).
+export function warnInpaintUploadRefused(status, dataURLLength) {
+  const mb = Math.round((dataURLLength * 3) / 4 / 1048576);
+  const detail =
+    `The picture (about ${mb} MB) was not accepted` +
+    (status ? ` (server answered ${status})` : "") +
+    ". Wire it in from a Load Image node instead, or use a smaller file (a JPG of the same picture is much smaller).";
+  console.warn("[InpaintCrop]", detail);
+  try {
+    app.extensionManager?.toast?.add({ severity: "warn", summary: "Inpaint Crop: picture too big", detail, life: 8000 });
+  } catch { /* no toast service on this frontend: the console line above still tells */ }
+}
+
 export const InpaintAPI = {
   async uploadSrc(projectId, dataURL) {
     const { api } = await import("../../../scripts/api.js");
@@ -31,7 +47,9 @@ export const InpaintAPI = {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ project_id: projectId, image: dataURL }),
     });
-    return await res.json();
+    // A refusal can be aiohttp's 413 HTML page, not JSON (inpaint.md #26).
+    const data = res.ok ? await res.json().catch(() => ({})) : {};
+    return { ...data, http_status: res.status };
   },
   async saveMask(projectId, dataURL) {
     const { api } = await import("../../../scripts/api.js");
@@ -381,7 +399,8 @@ export class InpaintCropEditor {
       const f = e.target.files?.[0];
       if (f) {
         const reader = new FileReader();
-        reader.onload = (ev) => { this._loadImageFromDataURL(ev.target.result); this.onLoadImage?.(); };
+        // The wire is disconnected on Save, once the upload is accepted (inpaint.md #26).
+        reader.onload = (ev) => { this._loadImageFromDataURL(ev.target.result); };
         reader.readAsDataURL(f);
       }
       fileInput.value = "";

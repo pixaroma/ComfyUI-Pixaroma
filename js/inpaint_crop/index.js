@@ -7,7 +7,7 @@ import { pixApiUrl } from "../shared/api_url.mjs";
 import { isGraphLoading } from "../shared/graph_loading.mjs";
 import { runTab, eachRestoredOutput } from "../shared/run_tab.mjs";
 import { growToCoreMinHeight, capComputeSizeInNodes2 } from "../shared/core_min_size.mjs";
-import { InpaintCropEditor, INPAINT_PREVIEW_COLORS } from "./core.mjs";
+import { InpaintCropEditor, INPAINT_PREVIEW_COLORS, warnInpaintUploadRefused } from "./core.mjs";
 import { registerNodeAccent } from "../shared/node_settings.mjs";
 import "./paint.mjs";   // mixin: brush / mask / keys
 import "./render.mjs";  // mixin: canvas render + save
@@ -312,8 +312,8 @@ function installPasteHandler() {
     const it = Array.from(items).find((x) => x.type?.startsWith("image/"));
     if (!it) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    const idx = (node.inputs || []).findIndex((i) => i.name === "image");
-    if (idx >= 0 && node.inputs[idx].link != null) { try { node.disconnectInput(idx); } catch {} }
+    // A wired image is disconnected by _pixInpaintPaste once the upload is
+    // ACCEPTED; a refused one keeps the wire (inpaint.md #26).
     const idsBefore = new Set((app.graph?._nodes || []).map((n) => n.id));
     const blob = it.getAsFile();
     if (!blob) return;
@@ -508,8 +508,16 @@ app.registerExtension({
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ project_id: "inpaint_paste_" + Date.now() + "_" + Math.random().toString(36).slice(2, 9), image: dataURL }),
         });
-        const d = await r.json();
+        const d = r.ok ? await r.json().catch(() => ({})) : {};
         const srcPath = d.path || "";
+        // A refused upload (too big for the server) used to clear the node's
+        // source, show the dropped picture anyway and make the Run give a blank
+        // white one, with no word why (inpaint.md #26). Leave the node as it was.
+        if (!srcPath) { warnInpaintUploadRefused(r.status, dataURL.length); return; }
+        // Accepted: now disconnect a wired image ("use this picture now"), or
+        // Python keeps using the wired tensor.
+        const idx = (node.inputs || []).findIndex((i) => i.name === "image");
+        if (idx >= 0 && node.inputs[idx].link != null) { try { node.disconnectInput(idx); } catch {} }
         let meta = {};
         try { meta = JSON.parse(stateJson) || {}; } catch {}
         meta.src_path = srcPath;
@@ -533,8 +541,8 @@ app.registerExtension({
         e.preventDefault(); e.stopPropagation();
         const file = e.dataTransfer?.files?.[0];
         if (!file || !file.type?.startsWith("image/")) return;
-        const idx = (node.inputs || []).findIndex((i) => i.name === "image");
-        if (idx >= 0 && node.inputs[idx].link != null) { try { node.disconnectInput(idx); } catch {} }
+        // The wire is disconnected inside _pixInpaintPaste, only after the
+        // upload is accepted (inpaint.md #26).
         const reader = new FileReader();
         reader.onload = (ev) => node._pixInpaintPaste(ev.target.result);
         reader.readAsDataURL(file);

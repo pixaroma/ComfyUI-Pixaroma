@@ -421,7 +421,8 @@ proto._stopBrushHold = function () {
 
 // ── paste / drag-drop a source image INTO the open editor ──────────────────
 // Loads the dropped/pasted image as the new source (same as the Load Image
-// button: _loadImageFromDataURL + onLoadImage to disconnect the upstream wire).
+// button: _loadImageFromDataURL; Save disconnects the upstream wire once the
+// upload is accepted, inpaint.md #26).
 // All three listen at window-capture, gated on the overlay being live, and
 // preventDefault + stop so ComfyUI doesn't spawn its own Load Image node behind us.
 proto._bindDropPaste = function () {
@@ -429,7 +430,7 @@ proto._bindDropPaste = function () {
   const loadFile = (file) => {
     if (!file || !file.type?.startsWith("image/")) return false;
     const reader = new FileReader();
-    reader.onload = (ev) => { this._loadImageFromDataURL(ev.target.result); this.onLoadImage?.(); };
+    reader.onload = (ev) => { this._loadImageFromDataURL(ev.target.result); };
     reader.readAsDataURL(file);
     return true;
   };

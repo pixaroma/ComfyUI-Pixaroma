@@ -613,6 +613,8 @@ _MAX_B64_BYTES = 50 * 1024 * 1024
 # the memory guard - the 16384 px edge check in _decode_image is - and the body is
 # already bounded by ComfyUI's --max-upload-size (aiohttp client_max_size, 100 MB
 # by default), so these two routes allow up to that. crop-uncrop.md #16.
+# Inpaint Crop's source upload uses it too (same silent 400, inpaint.md #26); its
+# mask stays at the default (a mask PNG is small: 0.6 MiB at 5000 px, measured).
 _MAX_CROP_B64_BYTES = 200 * 1024 * 1024
 # Only alphanumeric, hyphen, underscore allowed in caller-supplied IDs
 _SAFE_ID_RE = re.compile(r"^[a-zA-Z0-9_\-]+$")
@@ -1007,7 +1009,7 @@ async def upload_inpaint_source(request):
     raw_id = data.get("project_id", "")
     project_id = _sanitize_id(raw_id, str(uuid.uuid4()).replace("-", ""))
 
-    img = _decode_image(data.get("image", ""))
+    img = _decode_image(data.get("image", ""), _MAX_CROP_B64_BYTES)
     if img is None:
         return web.json_response({"error": "Invalid image data"}, status=400)
 

@@ -1,7 +1,7 @@
 // ============================================================
 // Inpaint Crop Pixaroma — canvas render + region preview + save
 // ============================================================
-import { InpaintCropEditor, BRAND, InpaintAPI } from "./core.mjs";
+import { InpaintCropEditor, BRAND, InpaintAPI, warnInpaintUploadRefused } from "./core.mjs";
 import { computeRegion, maskBBoxFromImageData, growBBox, seamAlphaFromAlpha } from "./geometry.mjs";
 
 const proto = InpaintCropEditor.prototype;
@@ -322,11 +322,23 @@ proto._save = async function () {
   this.layout.setSaving();
   try {
     if (this._pendingSrcDataURL) {
+      let d = {};
       try {
-        const d = await InpaintAPI.uploadSrc(this.projectId, this._pendingSrcDataURL);
-        this._srcPath = d.path || this._srcPath;
+        d = await InpaintAPI.uploadSrc(this.projectId, this._pendingSrcDataURL);
       } catch (e) { console.warn("[InpaintCrop] src upload failed:", e); }
+      // Refused (too big) or failed: the old code kept the OLD src_path and said
+      // "Saved!", so the Run used the previous picture or a blank one
+      // (inpaint.md #26). Save nothing, keep the picture pending, stay open.
+      if (!d.path) {
+        warnInpaintUploadRefused(d.http_status || 0, this._pendingSrcDataURL.length);
+        this.layout.setSaveError("Picture too big to save");
+        this._diskSavePending = false;   // or a later plain Save downloads a file
+        return;
+      }
+      this._srcPath = d.path;
       this._pendingSrcDataURL = null;
+      // Accepted: now disconnect a wired image (the new picture replaces it).
+      this.onLoadImage?.();
     }
     try {
       const d = await InpaintAPI.saveMask(this.projectId, this._exportMaskDataURL());
