@@ -257,7 +257,8 @@ The two editors can also use **rembg** (`pip install rembg`, then restart ComfyU
 
 ## 🛠 Changelog
 
-### **December 5, 2026 · v1.4.268**
+### **December 5, 2026 · v1.4.268-v1.4.269**
+- **Image Crop:** a big picture you drop or paste on the node (a 16 MP PNG and up) now works instead of giving a blank picture. One still too big for ComfyUI now shows a message.
 - **Nodes 2.0 on the newest ComfyUI (0.47):** Run Timer, Monitor and Info show their whole face again instead of a cut-off or empty box, and Run Log fills its node again.
 - **Outpaint:** add your own ratio in the settings, like 7:3 or 2.39:1, next to the ratio buttons. Thanks to the Pixaroma user who asked for it.
 - **Props:** dozens of props look closer to the real thing (shoes and boots, cars, animals, fires, food, tools), and the Category and Prop arrows reach every category.
