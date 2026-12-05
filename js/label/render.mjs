@@ -166,6 +166,9 @@ export function injectVueLabelCSS() {
     gap: 0 !important;
 }
 .lg-node:has(.pix-lbl-vue) .lg-node-widget { gap: 0 !important; }
+/* Frontend 1.61.13 writes an INLINE row height from --node-height (size + 30 of
+   title room, title-less or not): the frame grew 10 px. Hug the text again. */
+.lg-node:has(.pix-lbl-vue) .lg-node-widget { height: auto !important; grid-template-rows: auto !important; }
 .lg-node:has(.pix-lbl-vue) .lg-node-widget > *:first-child { display: none !important; }
 /* 3. Remove the node body's vertical padding + gap (pt-1 pb-3 gap-1) that adds
    space below the label. Broad substring match in case the class prefix varies. */

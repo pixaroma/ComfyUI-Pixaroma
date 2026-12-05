@@ -1457,6 +1457,10 @@ function injectCSS() {
     // and measured 0 px wide (only ": 14" showed, Discord 2026-12-05). Spanning
     // 1 / -1 is right on the old subgrid too (one column there).
     ".lg-node:has(.pix-rt-root) .lg-node-widget > *:not(:first-child){grid-column:1 / -1!important;}",
+    // 1.61.13 also writes an INLINE row height from --node-height (size + 30 of
+    // title room, title-less or not): the clock box grew 44 -> 60. Let the row
+    // hug its content again, as up to 1.61.2 (pattern #16b).
+    ".lg-node:has(.pix-rt-root) .lg-node-widget{height:auto!important;grid-template-rows:auto!important;}",
     ".lg-node:has(.pix-rt-root) .lg-node-content{padding:0!important;}",
     ".lg-node:has(.pix-rt-root) [class*=\"component-node-background\"]{padding:0!important;gap:0!important;background:transparent!important;}",
     // ⚠️ The footer row is matched by its OWN class, never with a nested

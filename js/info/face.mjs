@@ -227,6 +227,10 @@ const CSS = [
   // Run Timer / Monitor report, where those two measured 0 px).
   // Spanning 1 / -1 is right on the old subgrid too (one column there).
   ".lg-node:has(.pix-info-root) .lg-node-widget > *:not(:first-child){grid-column:1 / -1!important;}",
+  // 1.61.13 also writes an INLINE row height from --node-height (size + 30 of
+  // title room, title-less or not): 10 px of grey under the button. Hug the
+  // content, as up to 1.61.2.
+  ".lg-node:has(.pix-info-root) .lg-node-widget{height:auto!important;grid-template-rows:auto!important;}",
   ".lg-node:has(.pix-info-root) .lg-node-content{padding:0!important;}",
   ".lg-node:has(.pix-info-root) [class*=\"component-node-background\"]{padding:0!important;gap:0!important;background:transparent!important;}",
   // The footer row matched by its OWN class, never a nested descendant :has()
