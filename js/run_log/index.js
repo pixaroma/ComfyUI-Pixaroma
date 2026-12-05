@@ -691,7 +691,19 @@ function injectCSS() {
     // footer buttons 14px from the node edge, matching Classic.
     // Scoped to our own node so it cannot affect any other pack's widgets, and
     // a no-op in Classic, which has no .lg-node.
-    ".lg-node:has(.pix-rl-root) .lg-node-widget > *:has(> .pix-rl-root){grid-column:1 / -1;}",
+    // The span sits on the row's NON-first child, not on "the child holding
+    // .pix-rl-root": newer frontends nest the element two wrappers deeper, so
+    // the old `*:has(> .pix-rl-root)` matched nothing and the panel collapsed
+    // into the 0 px dot column (an empty body on 1.61.2, Discord 2026-12-05;
+    // 1.61.13 also made the row its own `min-content minmax(0,1fr)` grid).
+    ".lg-node:has(.pix-rl-root) .lg-node-widget > *:not(:first-child){grid-column:1 / -1;}",
+    // ...and make the node's widget grid ONE column, like Run Timer / Monitor /
+    // Info do. On subgrid frontends (1.58.5 measured) an inner wrapper carries
+    // its own `col-span-2` over the 3-4 inherited columns, so the span above
+    // alone still left the panel at 148 of 276 px (caption squeezed). With one
+    // column every span clamps to the full width. On 1.61.13 this container is
+    // `display:contents` and the rule is a harmless no-op.
+    ".lg-node:has(.pix-rl-root) .lg-node-widgets{grid-template-columns:minmax(0,1fr);}",
     // ...and give back the LEFT inset that spanning column 1 just took away.
     // Core styles the widget row `padding: 0 12px 0 0` - right only - because
     // normally column 1 IS the input-dot column and that is what insets the
