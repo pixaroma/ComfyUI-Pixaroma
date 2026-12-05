@@ -14,7 +14,7 @@
   <p>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT"></a>
     <a href="https://www.youtube.com/@pixaroma"><img src="https://img.shields.io/badge/YouTube-126K%20subscribers-FF0000?style=flat-square&logo=youtube&logoColor=white" alt="YouTube subscribers"></a>
-    <a href="https://discord.gg/gggpkVgBf3"><img src="https://img.shields.io/badge/Discord-97.9K%20members-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord members"></a>
+    <a href="https://discord.gg/gggpkVgBf3"><img src="https://img.shields.io/badge/Discord-97.8K%20members-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord members"></a>
   </p>
 </div>
 
@@ -256,6 +256,11 @@ The two editors can also use **rembg** (`pip install rembg`, then restart ComfyU
 ---
 
 ## 🛠 Changelog
+
+### **December 5, 2026 · v1.4.268**
+- **Nodes 2.0 on the newest ComfyUI (0.47):** Run Timer, Monitor and Info show their whole face again instead of a cut-off or empty box, and Run Log fills its node again.
+- **Outpaint:** add your own ratio in the settings, like 7:3 or 2.39:1, next to the ratio buttons. Thanks to the Pixaroma user who asked for it.
+- **Props:** dozens of props look closer to the real thing (shoes and boots, cars, animals, fires, food, tools), and the Category and Prop arrows reach every category.
 
 ### **December 2, 2026 · v1.4.267**
 - **Save Video and Save Mp4:** the sound no longer drifts behind the picture on 29.97, 23.976 or phone videos. They now save at the exact frame rate.
