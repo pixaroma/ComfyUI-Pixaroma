@@ -1,7 +1,7 @@
 // ============================================================
 // Pixaroma Image Crop Editor — Render (canvas rendering, aspect ratio, save)
 // ============================================================
-import { CropEditor, BRAND, RATIOS, SNAPS, CropAPI } from "./core.mjs";
+import { CropEditor, BRAND, RATIOS, SNAPS, CropAPI, warnCropUploadRefused } from "./core.mjs";
 
 const proto = CropEditor.prototype;
 
@@ -45,8 +45,9 @@ proto._uploadSourceImage = async function (dataURL) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ project_id: this.projectId, image: dataURL }),
     });
-    const data = await res.json();
+    const data = res.ok ? await res.json().catch(() => ({})) : {};
     this._srcPath = data.path || "";
+    if (!this._srcPath) warnCropUploadRefused(res.status, dataURL.length);
   } catch (e) {
     console.warn("[Crop] Source upload failed:", e);
   }
@@ -439,12 +440,19 @@ proto._save = async function () {
     const dataURL = outCvs.toDataURL("image/png");
 
     let compositePath = "";
+    let compositeStatus = 0;
     try {
       const res = await CropAPI.saveComposite(this.projectId, dataURL);
+      compositeStatus = res.http_status || 0;
       compositePath = res.composite_path || "";
     } catch (e) {
       console.warn("[Crop] Composite save failed:", e);
     }
+    // Nothing on disk and no wired picture = the Run would give a blank
+    // picture: say so (crop-uncrop.md #16). With a wire, Python crops the
+    // live picture and the composite is not needed.
+    const lost = !compositePath && !this._srcPath && !this._fromUpstream;
+    if (lost) warnCropUploadRefused(compositeStatus, dataURL.length);
 
     const meta = {
       doc_w: cw,
@@ -467,7 +475,8 @@ proto._save = async function () {
       this._diskSavePending = false;
       if (this.onSaveToDisk) this.onSaveToDisk(dataURL);
     }
-    this.layout.setSaved();
+    if (lost) this.layout.setSaveError("Picture too big to save");
+    else this.layout.setSaved();
   } catch (err) {
     console.error("[Crop] Save error:", err);
     this.layout.setSaveError("Save failed: " + err.message);

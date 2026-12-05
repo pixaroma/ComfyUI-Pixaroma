@@ -15,6 +15,7 @@ import {
 import { ALIGNMENTS, computeAlignedXY, defaultAlignForMeta } from "./alignments.mjs";
 import { pixApiUrl } from "../shared/api_url.mjs";
 import { installGraphUndoGuard } from "../shared/graph_undo_guard.mjs";
+import { app } from "../../../scripts/app.js";
 
 export const RATIOS = [
   { label: "Free", w: 0, h: 0 },
@@ -37,6 +38,22 @@ export const SNAPS = [
   { label: "\u00d764", val: 64 },
 ];
 
+// A picture the server refused (too big: Image Crop's routes take up to
+// ComfyUI's --max-upload-size, 100 MB by default) used to fail with only a
+// console line, so the node looked fine and the Run gave a blank picture
+// (crop-uncrop.md #16). Tell the user in a toast.
+export function warnCropUploadRefused(status, dataURLLength) {
+  const mb = Math.round((dataURLLength * 3) / 4 / 1048576);
+  const detail =
+    `The picture (about ${mb} MB) was not accepted` +
+    (status ? ` (server answered ${status})` : "") +
+    ". Wire it in from a Load Image node instead, or use a smaller file (a JPG of the same picture is much smaller).";
+  console.warn("[PixaromaCrop]", detail);
+  try {
+    app.extensionManager?.toast?.add({ severity: "warn", summary: "Image Crop: picture too big", detail, life: 8000 });
+  } catch { /* no toast service on this frontend: the console line above still tells */ }
+}
+
 export const CropAPI = {
   async saveComposite(projectId, dataURL) {
     const { api } = await import("../../../scripts/api.js");
@@ -45,7 +62,9 @@ export const CropAPI = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ project_id: projectId, image_merged: dataURL }),
     });
-    return await res.json();
+    // A refusal can be aiohttp's 413 HTML page, not JSON (crop-uncrop.md #16).
+    const data = res.ok ? await res.json().catch(() => ({})) : {};
+    return { ...data, http_status: res.status };
   },
 };
 

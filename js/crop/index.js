@@ -9,7 +9,7 @@ import { isGraphLoading } from "../shared/graph_loading.mjs";
 import { isLiveNode } from "../shared/live_node.mjs";
 import { runTab, eachRestoredOutput } from "../shared/run_tab.mjs";
 import { growToCoreMinHeight, capComputeSizeInNodes2 } from "../shared/core_min_size.mjs";
-import { CropEditor } from "./core.mjs";
+import { CropEditor, warnCropUploadRefused } from "./core.mjs";
 import "./interaction.mjs"; // mixin: mouse/keyboard events
 import "./render.mjs"; // mixin: canvas rendering, ratio, save
 import { createCropPanel } from "./panel.mjs";
@@ -193,14 +193,9 @@ function installPasteHandler() {
     e.preventDefault();
     e.stopImmediatePropagation();
 
-    // If upstream wire is connected, disconnect it — pasting an image is an
-    // unambiguous "use this image now" override. Without this, Python would
-    // keep using the upstream tensor and the paste would have no effect on
-    // workflow output.
-    const imgInputIdx = (node.inputs || []).findIndex((i) => i.name === "image");
-    if (imgInputIdx >= 0 && node.inputs[imgInputIdx].link != null) {
-      try { node.disconnectInput(imgInputIdx); } catch {}
-    }
+    // A wired upstream image is disconnected by _pixaromaCropPaste once the
+    // upload is ACCEPTED (pasting is a "use this image now" override); a
+    // refused one keeps the wire (crop-uncrop.md #16).
 
     // Snapshot existing graph node IDs so we can remove any LoadImage that
     // ComfyUI auto-creates from this same paste event.
@@ -582,8 +577,22 @@ app.registerExtension({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ project_id: projectId, image: dataURL }),
         });
-        const d1 = await r1.json();
+        const d1 = r1.ok ? await r1.json().catch(() => ({})) : {};
         const srcPath = d1.path || "";
+        // A refused upload (too big for the server) used to blank the node and
+        // make the Run output a white picture with no word why (crop-uncrop.md
+        // #16). Leave the node as it was and say so.
+        if (!srcPath) {
+          warnCropUploadRefused(r1.status, dataURL.length);
+          return;
+        }
+        // Accepted: now disconnect a wired upstream image ("use this image
+        // now"), or Python keeps cropping the wired tensor. BEFORE the source
+        // URL is cached below: the disconnect clears that URL.
+        const imgInputIdx = (node.inputs || []).findIndex((i) => i.name === "image");
+        if (imgInputIdx >= 0 && node.inputs[imgInputIdx].link != null) {
+          try { node.disconnectInput(imgInputIdx); } catch {}
+        }
 
         const meta = {
           doc_w: dims.w,
@@ -638,12 +647,8 @@ app.registerExtension({
     const dropTargets = [panel?.el, parts?.container].filter(Boolean);
     const handleCropDrop = async (file) => {
       if (!file || !file.type?.startsWith("image/")) return;
-      // Disconnect upstream image wire if connected — same "use this image
-      // now" override semantics as the paste flow.
-      const imgInputIdx = (node.inputs || []).findIndex((i) => i.name === "image");
-      if (imgInputIdx >= 0 && node.inputs[imgInputIdx].link != null) {
-        try { node.disconnectInput(imgInputIdx); } catch {}
-      }
+      // The upstream wire is disconnected inside _pixaromaCropPaste, only
+      // after the upload is accepted (same as the paste flow).
       const reader = new FileReader();
       reader.onload = (ev) => {
         node._pixaromaCropPaste?.(ev.target.result);

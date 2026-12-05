@@ -607,6 +607,13 @@ os.makedirs(PIXAROMA_INPUT_ROOT, exist_ok=True)
 
 # Max payload: 50 MB of base64 text (≈ 37 MB image)
 _MAX_B64_BYTES = 50 * 1024 * 1024
+# Image Crop's source upload + composite save carry a PHOTO's own bytes: a 16 MP
+# photo PNG is often over 37 MB, and the 50 MB cap refused it (Discord 2026-12-05:
+# a dropped 5000 px PNG = upload_src 400, a blank white Run). The byte cap is not
+# the memory guard - the 16384 px edge check in _decode_image is - and the body is
+# already bounded by ComfyUI's --max-upload-size (aiohttp client_max_size, 100 MB
+# by default), so these two routes allow up to that. crop-uncrop.md #16.
+_MAX_CROP_B64_BYTES = 200 * 1024 * 1024
 # Only alphanumeric, hyphen, underscore allowed in caller-supplied IDs
 _SAFE_ID_RE = re.compile(r"^[a-zA-Z0-9_\-]+$")
 _MAX_ID_LEN = 64
@@ -643,11 +650,11 @@ def _safe_path(filename: str) -> str | None:
     return full
 
 
-def _decode_image(b64_data: str) -> Image.Image | None:
+def _decode_image(b64_data: str, max_bytes: int = _MAX_B64_BYTES) -> Image.Image | None:
     """Decode a data-URI base64 string into a PIL Image, or return None on failure."""
     if not b64_data.startswith("data:image"):
         return None
-    if len(b64_data) > _MAX_B64_BYTES:
+    if len(b64_data) > max_bytes:
         return None
     try:
         _, b64_raw = b64_data.split(",", 1)
@@ -959,7 +966,7 @@ async def save_crop_composite(request):
     raw_id = data.get("project_id", "")
     project_id = _sanitize_id(raw_id, str(uuid.uuid4()).replace("-", ""))
 
-    img = _decode_image(merged_b64)
+    img = _decode_image(merged_b64, _MAX_CROP_B64_BYTES)
     if img is None:
         return web.json_response({"error": "Invalid image data"}, status=400)
 
@@ -978,7 +985,7 @@ async def upload_crop_source(request):
     raw_id = data.get("project_id", "")
     project_id = _sanitize_id(raw_id, str(uuid.uuid4()).replace("-", ""))
 
-    img = _decode_image(b64_data)
+    img = _decode_image(b64_data, _MAX_CROP_B64_BYTES)
     if img is None:
         return web.json_response({"error": "Invalid image data"}, status=400)
 
