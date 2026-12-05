@@ -9,6 +9,7 @@ import { isVueNodes } from "../shared/nodes2.mjs";
 import { openPixaromaColorPickerPopup, BUTTON_PALETTE } from "../shared/color_picker.mjs";
 import { GLOBAL_ACCENT_SETTING, repaintAllAccents } from "../shared/node_settings.mjs";
 import { passComfyShortcut } from "../shared/text_shortcuts.mjs";
+import { notifyGraphChanged } from "../shared/graph_changed.mjs";
 import {
   ACCENT_SETTING, BRAND, CUSTOM_SHAPE_MAX, CUSTOM_SIDE_MAX, MAX_LIMITS, MAX_MP,
   MAX_RATIOS, RATIO_LIBRARY, SNAPS, addCustomRatio, addLimit, limitsOf, ratiosOf,
@@ -349,6 +350,9 @@ export function openOutpaintSettings(node, ctx) {
         return;
       }
       writeState(node, { ratios: res.list });
+      // Enter is a keydown, which the pack's change net (click + change) never sees: without this the add reached
+      // undo late and a Ctrl+Z right after it removed the whole node (2026-12-05, measured t1 + t2).
+      notifyGraphChanged();
       rinp.value = "";
       fire();       // the node's To ratio row changes with the set
       buildBody();
@@ -420,6 +424,7 @@ export function openOutpaintSettings(node, ctx) {
         return;
       }
       writeState(node, { limits: next });
+      notifyGraphChanged(); // Enter-add: see doAddRatio
       inp.value = "";
       fire();
       buildBody();
