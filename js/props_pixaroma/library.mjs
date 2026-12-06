@@ -25703,30 +25703,97 @@ const CRKS_DEF = { kind: 'waiter', state: 'open' };
 const CRKS_PRESETS = [["Waiter's corkscrew, open", {}], ["Waiter's corkscrew, folded", { state: 'folded' }], ['Wing corkscrew', { kind: 'wing' }]];
 const CRKS_TABS = [{ id: 'shape', name: 'Corkscrew', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['waiter', "Waiter's friend"], ['wing', 'Wing (arms)']] }, { k: 'state', l: 'Worm', type: 'choice', opts: [['open', 'Open'], ['folded', 'Folded in']] }] }];
 const corkscrewOff = (k, P) => k === 'state' && P.kind === 'wing';
-const corkscrewWords = P => P.kind === 'wing' ? 'A chrome wing corkscrew standing upright, its two arms raised and a round knob on top.' : `A waiter's friend corkscrew lying on its side${P.state === 'folded' ? ', folded shut' : ', the spiral worm and the lever opened out'}.`;
+const corkscrewWords = P => P.kind === 'wing' ? 'A chrome wing corkscrew standing on its bell, its two wings down at its sides, the toothed rack rising to a round knob on top.' : `A waiter's friend corkscrew lying on its side: a gently curved handle with a folding knife${P.state === 'folded' ? ', folded shut' : ', its spiral worm and two-step lever opened out'}.`;
 function corkscrewMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   if (P.kind === 'wing') {
-    add(tagMesh(lbRev([[0.0002, 0], [0.021, 0], [0.021, 0.004], [0.017, 0.012], [0.013, 0.03], [0.012, 0.085], [0.0002, 0.085]], COL.glass, null, 48).geometry, 'glass'));
-    add(fsCyl(0.0045, 0.06, 'y', 0, 0.115, 0, 'glass', 16));
-    for (let k = 0; k < 10; k++) add(tagMesh(new THREE.TorusGeometry(0.0047, 0.0009, 6, 18).rotateX(Math.PI / 2).translate(0, 0.09 + k * 0.005, 0), 'glass'));
-    add(tagMesh(lbRev([[0.0002, 0.145], [0.012, 0.146], [0.017, 0.155], [0.015, 0.165], [0.0002, 0.168]], COL.cap, null, 32).geometry, 'cap'));
-    for (const s of [-1, 1]) { const W = new THREE.Group(); W.add(tagMesh(new THREE.BoxGeometry(0.008, 0.075, 0.006).translate(0, 0.0375, 0), 'foot')); W.add(tagMesh(new THREE.SphereGeometry(0.0085, 16, 12).scale(1, 0.75, 0.75).translate(0, 0.078, 0), 'foot'));
-      W.position.set(s * 0.014, 0.075, 0); W.rotation.z = -s * 0.62; g.add(W); }
+    // (12-06 REBUILD from a ChatGPT model sheet, props_refs_1206\wing_corkscrew_views.png; the user: a lathe bell, a
+    // plain rod with rings, flat boxes for wings) a chrome wing corkscrew AT REST, standing on its bell: the wings DOWN
+    // at its sides (the rack is up: wings rise only while the worm goes into a cork, so wings up = the worm out under the
+    // bell and it could not stand). A hollow bell open at the bottom, the worm inside it; a yoke of two plates on top
+    // holding the wings' pins; each wing's inner end a GEAR whose teeth mesh the toothed RACK (teeth on both sides) that
+    // rises out of the yoke to a short neck and a flat round knob; the wings are tapered arms ending in spoon paddles.
+    const S = 0.001, V2 = (x, y) => new THREE.Vector2(x * S, y * S), BR = y => 21 - 7 * y / 80;
+    const bo = [], bi = []; for (let k = 0; k <= 16; k++) { const y = 80 * k / 16; bo.push([BR(y), y]); bi.push([BR(y) - 1.5, y]); }
+    const top = []; for (let k = 1; k <= 6; k++) { const a = Math.PI / 2 * k / 6; top.push([4 + (BR(80) - 4) * Math.cos(a), 80 + 4 * Math.sin(a)]); }
+    const rimB = []; for (let k = 1; k <= 5; k++) { const a = Math.PI + Math.PI * k / 6; rimB.push([BR(0) - 0.75 + 0.75 * Math.cos(a), 0.75 + 0.75 * Math.sin(a)]); }
+    const bellProf = [[4, 82.5], ...bi.slice().reverse().map(([r, y]) => [r, Math.max(y, 0.75)]), ...rimB, ...bo.map(([r, y]) => [r, Math.max(y, 0.75)]), ...top];
+    add(tagMesh(new THREE.LatheGeometry(bellProf.map(([r, y]) => V2(r, y)), 64), 'glass'));
+    // the yoke: a front and a back plate over the bell's top, the wings' gears and the rack between them
+    // (the sheet) each plate = two round cheeks round the pins, a U notch between them where the rack shows, its foot in the
+    // bell's top; the wings' gears turn between the plates, their teeth showing round the cheeks
+    const yk = new THREE.Shape(), lobe = (cx, a0, a1) => { for (let k = 0; k <= 12; k++) { const a = a0 + (a1 - a0) * k / 12; yk.lineTo((cx + 4.6 * Math.cos(a)) * S, (96 + 4.6 * Math.sin(a)) * S); } };
+    yk.moveTo(-13.6 * S, 78 * S); yk.lineTo(13.6 * S, 78 * S); lobe(11.8, -0.6, Math.PI);
+    for (const [x, y] of [[5.2, 92], [5.2, 87], [-5.2, 87], [-5.2, 92], [-7.2, 96]]) yk.lineTo(x * S, y * S);
+    lobe(-11.8, 0, Math.PI + 0.6); yk.lineTo(-13.6 * S, 78 * S);
+    for (const s of [-1, 1]) { const pg = new THREE.ExtrudeGeometry(yk, { depth: 0.001, bevelEnabled: true, bevelThickness: 0.0003, bevelSize: 0.0003, bevelSegments: 1, curveSegments: 12 });
+      pg.translate(0, 0, s > 0 ? 0.0023 : -0.0033); add(tagMesh(pg, 'glass'));
+      const rv = new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.0028, 0.0012, 0.0028).rotateX(s * Math.PI / 2);   // the pins' domed rivet heads
+      for (const x of [-0.0118, 0.0118]) add(tagMesh(rv.clone().translate(x, 0.096, s * 0.0036), 'glass')); }
+    // the rack: a bar 7.2 x 4 mm from inside the bell up to the neck, square teeth on both sides every 3.77 mm
+    const RY0 = 72, RY1 = 150; add(chBox(0.0072, (RY1 - RY0) * S, 0.004, 0.0006, 0, RY0 * S, 0, 'glass', 2));
+    for (let y = RY0 + 14; y < RY1 - 3; y += 3.77) for (const s of [-1, 1]) add(chBox(0.0024, 0.002, 0.004, 0.0004, s * 0.0046, y * S, 0, 'glass', 1));   // square teeth at the gears' pitch
+    add(tagMesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.009, 24).translate(0, (RY1 + 4) * S, 0), 'glass'));
+    add(tagMesh(new THREE.LatheGeometry([[0, 158], [15.5, 158], [17, 159.5], [17.4, 162], [17, 164.5], [15.5, 166], [0, 166]].map(([r, y]) => V2(r, y)), 64), 'cap'));   // the round knob
+    // the worm: an open helix from the rack's foot down inside the bell, its tip at the mouth
+    const wp = []; for (let i = 0; i <= 160; i++) { const u = i / 160, a = u * 2 * Math.PI * 4.5, rr = 5.5 * Math.min(1, u * 8); wp.push(new THREE.Vector3(rr * Math.sin(a) * S, (RY0 + 1 - (RY0 - 2) * u) * S, rr * Math.cos(a) * S)); }
+    const wc = new THREE.CatmullRomCurve3(wp), wt = new THREE.TubeGeometry(wc, 320, 0.0012, 8, false), wpp = wt.attributes.position, wC = new THREE.Vector3();
+    for (let i = 0; i <= 320; i++) { const u = i / 320, f = u > 0.88 ? Math.max(0.03, (1 - u) / 0.12) : 1; if (f === 1) continue; wc.getPointAt(u, wC);
+      for (let j = 0; j <= 8; j++) { const k = i * 9 + j; wpp.setXYZ(k, wC.x + (wpp.getX(k) - wC.x) * f, wC.y + (wpp.getY(k) - wC.y) * f, wC.z + (wpp.getZ(k) - wC.z) * f); } }
+    add(tagMesh(wt, 'glass'));
+    // the wings: a gear (12 teeth, meshing the rack) on a pin at the yoke, a tapered arm ending in a spoon paddle, hanging down beside the bell
+    const gear = new THREE.Shape(), NT = 12; for (let k = 0; k < NT; k++) { const a0 = 2 * Math.PI * k / NT, d = 2 * Math.PI / NT;
+      for (const [f, r] of [[0, 6.2], [0.22, 6.2], [0.36, 8.2], [0.64, 8.2], [0.78, 6.2]]) { const a = a0 + f * d; if (k === 0 && f === 0) gear.moveTo(r * S * Math.cos(a), r * S * Math.sin(a)); else gear.lineTo(r * S * Math.cos(a), r * S * Math.sin(a)); } }
+    const arm = new THREE.Shape(), aw = t => Math.max(5 - 1.8 * t / 50, t > 50 && t < 82 ? 8.5 * Math.sqrt(Math.max(0, 1 - ((t - 66) / 16) ** 2)) : 0), side = [];   // a tapering lever, a spoon end
+    for (let k = 0; k <= 48; k++) { const t = 82 * k / 48; side.push([aw(t), t]); }
+    arm.moveTo(-side[0][0] * S, 0); for (const [w, t] of side) arm.lineTo(w * S, t * S); for (const [w, t] of side.slice().reverse()) arm.lineTo(-w * S, t * S);
+    for (const s of [-1, 1]) { const W = new THREE.Group();
+      const gg = new THREE.ExtrudeGeometry(gear, { depth: 0.0036, bevelEnabled: true, bevelThickness: 0.0003, bevelSize: 0.0003, bevelSegments: 1 }); gg.translate(0, 0, -0.0018); W.add(tagMesh(gg, 'foot'));
+      const ag = new THREE.ExtrudeGeometry(arm, { depth: 0.0024, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0008, bevelSegments: 3, curveSegments: 8 }); ag.translate(0, 0, -0.0012); W.add(tagMesh(ag, 'foot'));
+      W.position.set(s * 0.0118, 0.096, 0); W.rotation.z = -s * (Math.PI - 0.4); g.add(W);   // the pins 12 mm over the bell's top and the wings 23 deg out, so they clear its shoulder
+      add(tagMesh(new THREE.CylinderGeometry(0.0021, 0.0021, 0.008, 20).rotateX(Math.PI / 2).translate(s * 0.0118, 0.096, 0), 'glass')); }   // the pin through plates + gear
     return centreGroup(new THREE.Group().add(g));
   }
-  const L = 0.12, T = 0.014, Wd = 0.02, open = P.state !== 'folded';
-  add(sfBox(L, T, Wd, 0, 0, 0, 'cap', 0.004));
-  add(sfBox(L - 0.012, T + 0.0008, Wd * 0.45, 0, -0.0004, 0, 'glass', 0.002));
+  // (12-06 REBUILD from a ChatGPT model sheet, props_refs_1206\waiters_corkscrew_views.png; it was a plain box with a
+  // wedge, and its worm floated 9 mm over the table) a waiter's friend LYING ON ITS SIDE: a gently curved handle that
+  // widens to a round end (two scales on a steel liner, three rivets), the folding knife's back showing along its top
+  // edge; open = the worm swung out at right angles on a short shank, its coils resting on the table, and the TWO-STEP
+  // lever swung out from the hinge end (two teeth with a notch behind each, facing the worm's side, for the bottle's lip).
+  // In millimetres: x along the handle, z across it (+z = the worm's side), y up (the thickness, 11 mm).
+  const S = 0.001, open = P.state !== 'folded', TH = 11, ym = TH / 2;
+  const zc = x => 0.5 - 3.5 * ((x + 56) / 108) ** 2, hw = x => 5.8 + 2.4 * sstep(0.15, 0.85, (x + 56) / 108);
+  const outline = (ins) => { const sh = new THREE.Shape(), N = 40, pts = [];
+    for (let k = 0; k <= N; k++) { const x = -56 + 108 * k / N; pts.push([x, zc(x) - hw(x) + ins]); }                     // the top edge, left to right
+    for (let k = 1; k < 16; k++) { const a = -Math.PI / 2 + Math.PI * k / 16, r = hw(52) - ins; pts.push([52 + r * Math.cos(a), zc(52) + r * Math.sin(a)]); }   // the round end
+    for (let k = N; k >= 0; k--) { const x = -56 + 108 * k / N; pts.push([x, zc(x) + hw(x) - ins]); }                      // the worm's edge, right to left
+    for (let k = 1; k < 16; k++) { const a = Math.PI / 2 + Math.PI * k / 16, r = hw(-56) - ins; pts.push([-56 + r * Math.cos(a), zc(-56) + r * Math.sin(a)]); }   // the hinge end
+    pts.forEach(([x, z], i) => i ? sh.lineTo(x * S, z * S) : sh.moveTo(x * S, z * S)); return sh; };
+  const slab = (sh, y0, t, b, zone) => { const geo = new THREE.ExtrudeGeometry(sh, { depth: (t - 2 * b) * S, bevelEnabled: true, bevelThickness: b * S, bevelSize: b * S, bevelSegments: 3, curveSegments: 4 });
+    geo.rotateX(Math.PI / 2).translate(0, (y0 + t - b) * S, 0); return add(tagMesh(geo, zone)); };   // rotateX: the shape's (x, y) -> world (x, z), the depth -> down
+  slab(outline(1), 0, 4.5, 1, 'cap'); slab(outline(1), 6.5, 4.5, 1, 'cap'); slab(outline(1.3), 4.4, 2.2, 0.4, 'glass');   // two scales on a steel liner
+  const xw = -18, zw = zc(xw) + hw(xw);   // the worm's pivot, near the worm's edge
+  for (const [x, z] of [[-56, zc(-56)], [xw, zw - 3], [52, zc(52)]]) add(tagMesh(new THREE.CylinderGeometry(1.5 * S, 1.6 * S, 0.7 * S, 20).translate(x * S, (TH + 0.25) * S, z * S), 'glass'));   // rivets
+  // the folded knife's back along the top edge (a rounded steel strip half out of the groove between the scales)
+  const kp = []; for (let k = 0; k <= 16; k++) { const x = 14 + 36 * k / 16; kp.push(new THREE.Vector3(x * S, ym * S, (zc(x) - hw(x) + 0.3) * S)); }
+  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(kp), 48, 1.1 * S, 10, false), 'glass'));
   if (open) {
-    const pts = []; for (let i = 0; i <= 120; i++) { const u = i / 120, a = u * 2 * Math.PI * 5.2, rr = 0.0052 * Math.min(1, u * 14, (1 - u) * 6 + 0.75); pts.push(new THREE.Vector3(0.006 + rr * Math.cos(a), 0.0072 + rr * Math.sin(a), Wd / 2 - 0.002 + 0.052 * u)); }
-    // (12-03, the user: 'no sharp tip where it goes into the cork') the worm stays on its helix to the end and the wire
-    // tapers to a POINT over its last 14 % (it ended blunt, curled in to the axis)
-    const wc = new THREE.CatmullRomCurve3(pts), wt = new THREE.TubeGeometry(wc, 360, 0.0017, 8, false), wp = wt.attributes.position, wC = new THREE.Vector3();
+    // the worm: a short flat shank from the pivot out of the edge, then 5 turns resting on the table (coil radius = the
+    // handle's half thickness less the wire), the wire tapering to a point over its last 14 %
+    add(tagMesh(new THREE.BoxGeometry(3 * S, 2 * S, 9 * S).translate(xw * S, ym * S, (zw + 1.5) * S), 'glass'));
+    const rw = 0.85, R0 = ym - rw, z0 = zw + 5, pts = [];
+    for (let i = 0; i <= 120; i++) { const u = i / 120, a = u * 2 * Math.PI * 5.2, rr = R0 * Math.min(1, u * 14, (1 - u) * 6 + 0.75); pts.push(new THREE.Vector3((xw + rr * Math.cos(a)) * S, (ym - rr * Math.sin(a)) * S, (z0 + 47 * u) * S)); }
+    const wc = new THREE.CatmullRomCurve3(pts), wt = new THREE.TubeGeometry(wc, 360, rw * S, 8, false), wp = wt.attributes.position, wC = new THREE.Vector3();
     for (let i = 0; i <= 360; i++) { const u = i / 360, f = u > 0.86 ? Math.max(0.03, (1 - u) / 0.14) : 1; if (f === 1) continue; wc.getPointAt(u, wC);
       for (let j = 0; j <= 8; j++) { const k = i * 9 + j; wp.setXYZ(k, wC.x + (wp.getX(k) - wC.x) * f, wC.y + (wp.getY(k) - wC.y) * f, wC.z + (wp.getZ(k) - wC.z) * f); } }
     add(tagMesh(wt, 'glass'));
-    const lv = new THREE.Group(); lv.add(sfBox(0.04, 0.008, 0.012, -0.02, 0, 0, 'foot', 0.002)); lv.position.set(L / 2 - 0.004, 0.003, 0); lv.rotation.y = -0.55; g.add(lv);
+    // the two-step lever: a boss on the hinge pin (inside the handle's end), a bar with two teeth, a notch behind each
+    // (v < 0 here = the worm's side once turned); swung out 24 deg toward the worm's side, between the scales
+    const lv = new THREE.Shape(), a0 = Math.atan2(-2.4, 3.2);
+    lv.moveTo(0, 4); lv.lineTo(24, 3.6); lv.lineTo(46, 3.0); lv.quadraticCurveTo(48.5, 3.0, 48.5, 0.5); lv.lineTo(48.5, -3.4); lv.lineTo(44, -3.4); lv.lineTo(42.5, -1.0);
+    lv.lineTo(27, -1.0); lv.lineTo(27, -3.8); lv.lineTo(23, -3.8); lv.lineTo(21.5, -1.4); lv.lineTo(5, -1.4); lv.lineTo(3.2, -2.4); lv.absarc(0, 0, 4, a0, -1.5 * Math.PI, true);   // round the back of the boss to its top
+    const lg = new THREE.ExtrudeGeometry(lv, { depth: 2.4, bevelEnabled: true, bevelThickness: 0.8, bevelSize: 0.6, bevelSegments: 2, curveSegments: 12 });
+    lg.rotateX(Math.PI / 2).translate(0, ym + 1.2, 0).rotateY(Math.PI + 0.42).scale(S, S, S).translate(-56 * S, 0, zc(-56) * S); add(tagMesh(lg, 'foot'));
+    add(tagMesh(new THREE.CylinderGeometry(1.3 * S, 1.3 * S, 4.4 * S, 16).translate((-56 - 24 * Math.cos(0.42)) * S, ym * S, (zc(-56) + 24 * Math.sin(0.42)) * S), 'glass'));   // the middle hinge pin of the two steps
   }
   return centreGroup(new THREE.Group().add(g));
 }
