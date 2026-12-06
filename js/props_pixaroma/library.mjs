@@ -5977,7 +5977,7 @@ function sarcMesh(P) {
     add(gaTube([V(1.2, sarcTop(1.2, s * 0.03) + 0.05, s * 0.03), V(1.55, sarcTop(1.55, s * 0.2) + 0.06, s * 0.2)], () => 0.011, 8, COL.glass, 12)); }
   add(gaTube([0.12, 0.4, 0.7, 1.0].map(x => V(x, sarcTop(x, 0) + 0.003, 0)), () => 0.013, 8, COL.label, 40));
   for (const x of [0.35, 0.65, 0.95]) { const [hw] = sarcAt(x), pts = []; for (let k = 0; k <= 16; k++) { const z = -hw * 0.98 + 2 * hw * 0.98 * k / 16; pts.push(V(x, sarcTop(x, z) + 0.002, z)); } add(gaTube(pts, () => 0.012, 8, COL.label, 40)); }
-  if (P.pose === 'stand') g.rotation.z = Math.PI / 2;
+  if (P.pose === 'stand') g.rotation.set(0, Math.PI / 2, Math.PI / 2);   // (12-06 preset sweep) upright AND its face to the front (+z): rotation.z alone stood it up with the face turned to the side
   return centreGroup(new THREE.Group().add(g));
 }
 // CANOPIC JAR (a 37 cm alabaster jar with two painted rings, the lid carved as one of the four sons of Horus: a jackal,
