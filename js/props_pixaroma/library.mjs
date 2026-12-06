@@ -13803,6 +13803,17 @@ const BOWLING_DEF = { kind: 'pin' };
 const BOWLING_PRESETS = [['Bowling pin', {}], ['Bowling ball', { kind: 'ball' }], ['Bowling pins and ball', { kind: 'set' }]];
 const BOWLING_TABS = [{ id: 'shape', name: 'Bowling', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['pin', 'One pin'], ['ball', 'The ball'], ['set', 'Ten pins and the ball']] }] }];
 const bowlingWords = P => P.kind === 'ball' ? 'A bowling ball with three finger holes, resting on the floor.' : P.kind === 'set' ? 'Ten bowling pins standing in their triangle, a bowling ball in front of them.' : 'A white bowling pin with two red stripes round its neck.';
+// (12-07 hunt) the finger holes are DRILLED, 65 mm deep with a soft 1.5 mm edge: one field, the ball minus three capsules,
+// the walls inside coloured as the holes. They were 4 mm discs standing 0.5 mm proud: in clay, depth and normals three
+// raised stickers. A thumb hole and two finger holes, the group tilted toward the viewer (on the very top they hid)
+const BOWL_GEO = {};
+function bowlingBall(R) {
+  if (BOWL_GEO.g) return BOWL_GEO.g;
+  const D = [[0.35, -0.5, 0.0125], [-0.25, -0.2, 0.0105], [-0.25, 0.2, 0.0105]].map(([a, b, r]) => [new THREE.Vector3(Math.sin(a), Math.cos(a), 0).applyAxisAngle(new THREE.Vector3(1, 0, 0), b).applyAxisAngle(new THREE.Vector3(0, 0, 1), -0.6).applyAxisAngle(new THREE.Vector3(1, 0, 0), 0.45).normalize(), r]);
+  const f = (x, y, z) => { let d = Math.hypot(x, y, z) - R; for (const [v, r] of D) { const o = R + 0.01, i = R - 0.065 + r; d = sdMax(d, -sdCap(x, y, z, [v.x * o, v.y * o, v.z * o], [v.x * i, v.y * i, v.z * i], r), 0.003); } return d; };
+  const geo = sdNets(f, [-R - 0.003, -R - 0.003, -R - 0.003], [R + 0.003, R + 0.003, R + 0.003], 0.0016), p = geo.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const k = Math.hypot(p.getX(i), p.getY(i), p.getZ(i)) < R - 0.0012 ? COL.liquid : COL.glass; col.set([k.r, k.g, k.b], i * 3); }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); return (BOWL_GEO.g = geo); }
 function bowlingMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.109, V2 = (r, y) => new THREE.Vector2(r, y);
   const PIN = [[0, 0], [0.0255, 0], [0.03, 0.01], [0.045, 0.04], [0.0565, 0.08], [0.0605, 0.114], [0.057, 0.15], [0.045, 0.19], [0.03, 0.22], [0.0225, 0.24], [0.0235, 0.26], [0.03, 0.29], [0.032, 0.31], [0.03, 0.335], [0.022, 0.36], [0.012, 0.375], [0, 0.38]];
@@ -13813,9 +13824,7 @@ function bowlingMesh(P) {
     // the stripes: each edge ON the pin's own radius there (the profile is straight segments: one radius per band left
     // its edges 0.3-0.65 mm off the surface, r70), the middle 0.6 mm proud
     for (const [y0, y1] of [[0.243, 0.25], [0.256, 0.263]]) add(tagMesh(new THREE.LatheGeometry([[rAt(y0) - 0.0002, y0], [rAt(y0 + 0.001) + 0.0006, y0 + 0.001], [rAt(y1 - 0.001) + 0.0006, y1 - 0.001], [rAt(y1) - 0.0002, y1]].map(q => V2(q[0], q[1])), 72).translate(x, 0, z), 'cap')); };
-  const ball = (x, z) => { add(tagMesh(new THREE.SphereGeometry(R, 48, 32).translate(x, R, z), 'glass'));
-    for (const [a, b, r] of [[0.35, -0.5, 0.0125], [-0.25, -0.2, 0.0105], [-0.25, 0.2, 0.0105]]) { const d = new THREE.Vector3(Math.sin(a), Math.cos(a), 0).applyAxisAngle(new THREE.Vector3(1, 0, 0), b).applyAxisAngle(new THREE.Vector3(0, 0, 1), -0.6).applyAxisAngle(new THREE.Vector3(1, 0, 0), 0.45).normalize();   // a thumb hole, two finger holes, the group tilted toward the viewer (on the very top they hid)
-      const h = new THREE.CylinderGeometry(r, r, 0.004, 24); h.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)); h.translate(x + d.x * (R - 0.0015), R + d.y * (R - 0.0015), z + d.z * (R - 0.0015)); add(tagMesh(h, 'liquid')); } };
+  const ball = (x, z) => { const m = add(tagMesh(bowlingBall(R).clone().translate(x, R, z), 'body')); m.userData.noSoft = true; };
   if (P.kind === 'ball') ball(0, 0);
   else if (P.kind === 'set') { const S = 0.305; for (let k = 0; k < 4; k++) for (let j = 0; j <= k; j++) pin(-k * S * 0.866, (j - k / 2) * S); ball(0.55, 0.06); }
   else pin(0, 0);
