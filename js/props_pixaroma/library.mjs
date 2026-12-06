@@ -4137,7 +4137,8 @@ function chairMesh(P) {
       else if (P.back === 'solid') bk.add(chBox(span, BH * 0.62, 0.02, rnd + 0.003, 0, BH * 0.3, 0, 'label', 10));
     }
     if (P.arms === 'yes') { const AH = 0.22;
-      for (const sx of [-1, 1]) { add(chBar(chV(sx * xL, yS, zF), chV(sx * xL, SH + AH, zF), rr * 0.9, rr * 0.8, seg, 'glass', true, 0.006));
+      // (12-06 fault hunt) the arm post starts 3 mm up inside the seat (its end was in the seat's underside plane: a shimmer)
+      for (const sx of [-1, 1]) { add(chBar(chV(sx * xL, yS + 0.003, zF), chV(sx * xL, SH + AH, zF), rr * 0.9, rr * 0.8, seg, 'glass', true, 0.006));
         const zb = zB - (T + AH) * Math.tan(rec); add(chBox(0.055, 0.024, zF - zb + 0.05, 0.009, sx * xL, SH + AH, (zF + zb) / 2 + 0.012, 'glass', 8)); } }
   }
   return centreGroup(new THREE.Group().add(g));
