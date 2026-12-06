@@ -16167,8 +16167,34 @@ const PBW_DEF = { kind: 'steel', fill: 'kibble' };
 const PBW_PRESETS = [['Dog bowl', {}], ['Cat bowl with water', { kind: 'ceramic', fill: 'water' }], ['Double pet feeder', { kind: 'double' }], ['Empty dog bowl', { fill: 'empty' }]];
 const PBW_TABS = [{ id: 'shape', name: 'Pet bowl', rows: [{ k: 'kind', l: 'Bowl', type: 'choice', opts: [['steel', 'Steel dog bowl'], ['ceramic', 'Ceramic cat bowl'], ['double', 'Double feeder']] }, { k: 'fill', l: 'In it', type: 'choice', opts: [['kibble', 'Kibble'], ['water', 'Water'], ['empty', 'Nothing']] }] }];
 const petBowlWords = P => P.kind === 'double' ? `A double pet feeder, two steel bowls in a plastic stand${P.fill === 'empty' ? ', both empty' : ', one with kibble and one with water'}.` : `A ${P.kind === 'ceramic' ? 'ceramic cat' : 'stainless steel dog'} bowl${P.fill === 'kibble' ? ' full of kibble' : P.fill === 'water' ? ' of water' : ', empty'}.`;
+// (12-06 fix 69, the user's screens: faceted dodecahedra / 8-sided lumps scattered ONE layer deep over the bowl's floor)
+// KIBBLE IN A BOWL, shared by the pet bowl and the dog house: a heap about half full with a gentle dome (its steepest
+// slope ~10 deg, under kibble's ~30-35 deg angle of repose), shown as a closed FILL (the pellets under the top ones: a
+// bumpy top, its edge 0.3 mm into the wall, its bottom on the floor) with a dense layer of smooth round pellets resting
+// on it (a jittered hex grid 1.75 pellet radii apart, tilted and turned at random) and some resting on two of those,
+// every pellet held inside the wall. wallR(y) = the bowl's inner radius at height y; floor / top = the inside's floor
+// and rim; u = units per metre (1000 for a bowl built in mm). Returns [fill, pellets], indexed, in the caller's units.
+function kbHeap(wallR, floor, top, cx, cz, seed, u = 1, size = 1, seg = [14, 9]) {   // size: 1 = a 10 mm cat / small-dog pellet; seg = the pellet's sides (fewer in a big scene: the build stays under 150 ms)
+  const D = top - floor, yS = floor + 0.45 * D, dome = 0.12 * D, Rs = wallR(yS), pr = 0.005 * u * size, pt = 0.0031 * u * size, rnd = rng(seed), into = 0.0003 * u;
+  const S = r => yS + dome * (1 - Math.min(1, (r / Rs) ** 2)), bump = (x, z) => 0.22 * pt * (Math.sin(x / pr * 2.1 + 1.3) * Math.sin(z / pr * 1.9 + 0.4) + 0.5 * Math.sin((x + z) / pr * 1.3));
+  const M = 96, rows = [], ring = (r, yf) => { const lp = []; for (let j = 0; j < M; j++) { const a = 2 * Math.PI * j / M, x = r * Math.cos(a), z = r * Math.sin(a); lp.push([cx + x, yf(x, z, r), cz + z]); } rows.push(lp); };
+  const yb = floor + 0.0002 * u; for (let k = 0; k <= 12; k++) { const y = yb + (yS - yb) * k / 12; ring(wallR(y) + into, () => y); }   // the bottom on the floor, up the wall (12 rings: 4 cut across a curved basin)
+  for (let k = 1; k <= 22; k++) { const f = 1 - k / 23, r = (Rs + into) * f; ring(r, (x, z) => S(r) + bump(x, z) * sstep(0, 0.12, 1 - f)); }   // the top, the bumps fading to nothing at the wall
+  const fill = swLoops(rows, COL.foot, false).geometry, parts = [], tpl = new THREE.SphereGeometry(1, seg[0], seg[1]), placed = [], q = new THREE.Quaternion(), e = new THREE.Euler();
+  const put = (x, z, y, s, dmin = 0) => { const r = Math.hypot(x, z), lim = wallR(y) - pr * s - 0.0002 * u; if (r > lim) { x *= lim / r; z *= lim / r; }
+    if (dmin && placed.some(p => (p.x - x) ** 2 + (p.z - z) ** 2 < dmin * dmin)) return;   // two pellets of the first layer never closer than 0.62 of the grid step (one sat inside the other)
+    e.set((rnd() - 0.5) * 0.8, rnd() * 6.283, (rnd() - 0.5) * 0.8); q.setFromEuler(e); parts.push({ geo: tpl, m: new THREE.Matrix4().compose(new THREE.Vector3(cx + x, y, cz + z), q, new THREE.Vector3(pr * s, pt * s, pr * s)) }); placed.push({ x, z, y, s }); };
+  const sp = 1.75 * pr, nr = Math.ceil(Rs / sp) + 1;
+  for (let i = -nr; i <= nr; i++) for (let j = -nr; j <= nr; j++) { const x = (i + 0.5 * (j & 1)) * sp + (rnd() - 0.5) * 0.5 * sp, z = j * sp * 0.866 + (rnd() - 0.5) * 0.5 * sp, r = Math.hypot(x, z), s = 0.88 + 0.24 * rnd();
+    if (r > Rs + 0.3 * pr) continue; put(x, z, S(r) + bump(x, z) * sstep(0, 0.12, 1 - r / Rs) + pt * s * (0.15 + 0.3 * rnd()), s, 0.62 * sp); }
+  const n1 = placed.length;
+  for (let k = 0; k < n1; k += 5) { const a = placed[k], b = placed.reduce((m, p, i) => (i !== k && i < n1 && Math.hypot(p.x - a.x, p.z - a.z) < Math.hypot(m.x - a.x, m.z - a.z) ? p : m), placed[(k + 1) % n1]);   // on two of the first layer
+    const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, top = placed.slice(0, n1).reduce((h, p) => Math.hypot(p.x - mx, p.z - mz) < 1.5 * pr ? Math.max(h, p.y) : h, -1e9);   // rests on the HIGHEST pellet under it
+    put(mx, mz, top + 0.85 * pt, 0.88 + 0.24 * rnd()); }
+  return [fill, trMerge(parts)];   // two meshes: the fill's sharp bottom edge sends its mesh through the crease rebuild (unindexed), which on 40k pellet triangles cost 80 ms
+}
 function petBowlMesh(P) {
-  const parts = { label: [], cap: [], foot: [], liquid: [] }, V2 = (r, y) => new THREE.Vector2(r, y);
+  const parts = { label: [], cap: [], foot: [], liquid: [] }, kib = [], V2 = (r, y) => new THREE.Vector2(r, y);
   const loop = (pts, seg, smooth = []) => { const out = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; if (a[0] < 1e-6 && b[0] < 1e-6) continue; if (smooth.some(([s, e]) => i > s && i < e)) continue;
       const run = smooth.find(([s]) => s === i); out.push(new THREE.LatheGeometry((run ? pts.slice(run[0], run[1] + 1) : [a, b]).map(p => V2(...p)), seg)); } return out; };   // a closed loop anticlockwise in (r, y), crisp edges except the [start, end] runs given as smooth
   const lerpR = (pts, y) => { for (let i = 0; i + 1 < pts.length; i++) { const [r0, y0] = pts[i], [r1, y1] = pts[i + 1]; if ((y - y0) * (y - y1) <= 0 && y0 !== y1) return r0 + (r1 - r0) * (y - y0) / (y1 - y0); } return pts[pts.length - 1][0]; };
@@ -16177,24 +16203,7 @@ function petBowlMesh(P) {
     // kibble DROPPED one by one: each falls at a random spot until it rests on the basin (its own turned half-height over
     // the floor, clear of the wall) or on the kibble already there (a 4 mm ball for stacking), kept under the heap's dome.
     // Placed at random HEIGHTS through the bowl, 109 of 151 pieces hung in the air (piece audit 11-29)
-    if (what === 'kibble') { const rnd = rng(seed), R0 = lerpR(inner, top), rho = 4, placed = []; let n = 0;
-      for (let t = 0; t < 4000 && n < 150; t++) { const r = Math.sqrt(rnd()) * (R0 - 6), a = rnd() * 2 * Math.PI, x = r * Math.cos(a), z = r * Math.sin(a);
-        const rx = rnd() * 3, ry = rnd() * 3, kb = new THREE.SphereGeometry(5, 8, 6).scale(1, 0.62, 1).rotateX(rx).rotateY(ry); kb.computeBoundingBox(); const hh = -kb.boundingBox.min.y;
-        // (12-06, slider ends) up the sloping wall only until the piece's OWN points clear it: a fixed 6 mm from its middle
-        // left pieces near the wall 1-2.4 mm over it (steeper wall = bigger gap)
-        const kv = kb.attributes.position, fits = y => { for (let q = 0; q < kv.count; q++) { const vy = y + kv.getY(q); if (vy < floor - 0.05) return false; if (Math.hypot(x + kv.getX(q), z + kv.getZ(q)) > lerpR(inner, Math.min(vy, top)) - 0.3) return false; } return true; };
-        let y = floor + hh; while (y < top + 20 && !fits(y)) y += 0.1;
-        // and it rests on the kibble under it by the pieces' REAL shapes (a 5 x 3.1 mm pellet), dropped from above until it
-        // touches one: the old 4 mm ball stood flat pieces up to 1.4 mm apart
-        const near = placed.filter(b => Math.hypot(b.x - x, b.z - z) < rho * 2.6);
-        if (near.length) { const ins = (b, px, py, pz) => { let dx = px - b.x, dy = py - b.y, dz = pz - b.z; const cy = Math.cos(b.ry), sy = Math.sin(b.ry), cx2 = Math.cos(b.rx), sx2 = Math.sin(b.rx);
-            [dx, dz] = [dx * cy - dz * sy, dx * sy + dz * cy]; [dy, dz] = [dy * cx2 + dz * sx2, -dy * sx2 + dz * cx2]; return (dx / 5) ** 2 + (dy / 3.1) ** 2 + (dz / 5) ** 2 < 0.999; };
-          const hit = yy => near.some(b => { const me = { x, y: yy, z, rx, ry }; for (let q = 0; q < kv.count; q++) if (ins(b, x + kv.getX(q), yy + kv.getY(q), z + kv.getZ(q))) return true;
-            for (let q = 0; q < b.kv.count; q++) if (ins(me, b.x + b.kv.getX(q), b.y + b.kv.getY(q), b.z + b.kv.getZ(q))) return true; return false; });
-          let yy = Math.max(y, ...near.map(b => b.y + 7)); while (hit(yy)) yy += 0.5;
-          while (yy - 0.5 >= y && !hit(yy - 0.5)) yy -= 0.5; while (yy - 0.1 >= y && !hit(yy - 0.1)) yy -= 0.1; y = yy; }
-        if (y > top - 6 + 16 * (1 - (r / R0) ** 2)) continue; n++; placed.push({ x, y, z, rx, ry, kv: kv.clone() });   // under the heap's dome (a copy: translate() below moves kv)
-        parts.foot.push(kb.translate(cx + x, y, cz + z)); } } };
+    if (what === 'kibble') kib.push(...kbHeap(y => lerpR(inner, y), floor, top, cx, cz, seed, 1000)); };   // (12-06 fix 69) the shared heap (was ~150 faceted pieces, one layer)
   if (P.kind === 'steel') { parts.label.push(...loop([[0, 7.2], [55.47, 7.2], [81.95, 53.8], [84.3, 53.8], [109.2, 0], [110, 0], [86, 55.5], [82, 55.5], [55, 8], [0, 8]], 96));   // the sheet: basin underside (0.8 mm square to the basin's inside: parallel to it, or the two crossed), skirt inside, foot, skirt outside, rim, basin top
     fill([[82, 55.5], [55, 8]], 8, 55.5, 0, 0, P.fill, 11); }
   else if (P.kind === 'ceramic') { const inner = [[55, 47], [53, 35], [50, 24], [45, 16], [36, 11.5], [24, 10.2], [0, 10]];
@@ -16206,6 +16215,7 @@ function petBowlMesh(P) {
     const basin = [[0, Ht - 46], [49.9, Ht - 46], [72.16, Ht - 1], [rb + 4, Ht - 1], [rb + 4, Ht + 1.5], [rb - 2.5, Ht + 1.5], [49.4, Ht - 45.2], [0, Ht - 45.2]];   // underside, the flange 1 mm into the stand's top, the basin's inside
     for (const [i, x] of [[0, -bx], [1, bx]]) { parts.label.push(...loop(basin, 96).map(g => g.translate(x, 0, 0))); fill([[rb - 2.5, Ht + 1.5], [49.4, Ht - 45.2]], Ht - 45.2, Ht + 1.5, x, 0, P.fill === 'empty' ? 'empty' : i ? 'water' : 'kibble', 13 + i); } }
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]).scale(0.001, 0.001, 0.001), z));
+  for (const k of kib) g.add(tagMesh(k.scale(0.001, 0.001, 0.001), 'foot'));   // indexed: tcMerge would unroll 50k vertices into 300k
   return centreGroup(new THREE.Group().add(g));
 }
 // LITTER BOX (REAL size, built in mm: a plastic tray 460 x 340 mm on the floor flaring to 500 x 380 at 140 mm, a lip
@@ -21533,15 +21543,9 @@ function dogHouseMesh(P) {
   for (const s of [-1, 1]) { const rf = new THREE.BoxGeometry(Ls, 0.025, D + 0.18, 14, 1, 16); rf.translate(s * Ls / 2, 0.0125, 0); rf.rotateZ(-s * sl); rf.translate(0, y0 + Hp + 0.001, 0); add(tagMesh(rf, 'liquid'));
     for (let k = 1; k <= 5; k++) { const sg = new THREE.BoxGeometry(0.06, 0.008, D + 0.18); sg.translate(s * (Ls * k / 6), 0.025 + 0.004, 0); sg.rotateZ(-s * sl); sg.translate(0, y0 + Hp + 0.001, 0); add(tagMesh(sg, 'liquid')); } }
   add(sfBox(0.05, 0.04, D + 0.2, 0, y0 + Hp + 0.01, 0, 'liquid', 0.006)); add(sfBox(0.22, 0.06, 0.012, 0, y0 + 0.53, D / 2 + 0.005, 'label', 0.004));
-  if (P.bowls === 'yes') { const bowl = (x, z, food) => { add(tagMesh(fdLathe([[0.0005, 0], [0.085, 0], [0.095, 0.004], [0.11, 0.055], [0.104, 0.058], [0.088, 0.012], [0.0005, 0.012]], 48).translate(x, 0, z), 'label'));
-      // the food: kibble DROPPED one by one onto the bowl's floor (its own lowest point on it) or onto the kibble already
-      // there (a 7.2 mm ball for stacking), kept under the old heap's top; at random heights some hung in the air (piece
-      // audit 11-29). The old height draw r() is still made, so the sequence is the same
-      if (!food) add(tagMesh(new THREE.CylinderGeometry(0.1, 0.09, 0.003, 48).translate(x, 0.04, z), 'glass')); else { const ms = [], placed = [], kg = new THREE.DodecahedronGeometry(0.008, 0), kr = 0.0072; kg.computeBoundingBox(); const hh = -kg.boundingBox.min.y;
-        for (let k = 0; k < 90; k++) { const a = r() * 6.28, rr = 0.075 * Math.sqrt(r()); r(); const px = rr * Math.cos(a), pz = rr * Math.sin(a); let h = 0.012 + hh;
-          for (const b of placed) { const dh = Math.hypot(b.x - px, b.z - pz); const lift = dh < 2 * kr ? Math.sqrt(4 * kr * kr - dh * dh) : 0; if (lift > kr) h = Math.max(h, b.y + lift - 0.002); }   // (12-06, contact audit) 2 mm in (a dodecahedron is 6.4 mm to its faces, not 7.2), and only a piece really ON another lifts (a side-by-side graze lifted some 1.1 mm off the floor, touching nothing)
-          if (h > 0.012 + 0.03 * (1 - rr / 0.08) + 0.006 + hh) continue; placed.push({ x: px, y: h, z: pz }); ms.push(new THREE.Matrix4().makeTranslation(x + px, h, z + pz)); }
-        add(ptScatter(kg, ms, 'cap')); } };
+  if (P.bowls === 'yes') { const bowl = (x, z, food) => { add(tagMesh(new THREE.LatheGeometry([[0, 0], [0.085, 0], [0.095, 0.004], [0.11, 0.055], [0.104, 0.058], [0.088, 0.012], [0, 0.012]].map(([a, b]) => new THREE.Vector2(a, b)), 96).translate(x, 0, z), 'label'));   // (12-06 fix 69) closed on its axis, 96 sides
+      // the food: the shared kibble heap, 15 mm large-breed kibble (12-06 fix 69: was 90 dodecahedra 16 mm across, one layer)
+      if (!food) add(tagMesh(new THREE.CylinderGeometry(0.1, 0.09, 0.003, 48).translate(x, 0.04, z), 'glass')); else for (const k of kbHeap(y => 0.088 + 0.016 * (y - 0.012) / 0.046, 0.012, 0.058, x, z, 31, 1, 1.5, [12, 8])) add(tagMesh(k, 'cap')); };
     bowl(-0.22, D / 2 + 0.22, false); bowl(0.08, D / 2 + 0.28, true);
     const bn = new THREE.Group(); bn.add(tagMesh(new THREE.CylinderGeometry(0.012, 0.012, 0.13, 16).rotateZ(Math.PI / 2), 'glass')); for (const s of [-1, 1]) for (const t of [-1, 1]) bn.add(tagMesh(new THREE.SphereGeometry(0.017, 16, 12).translate(s * 0.07, 0, t * 0.012), 'glass'));
     bn.children.forEach(m => { m.geometry.rotateY(0.6); m.geometry.translate(0.32, 0.017, D / 2 + 0.2); }); g.add(...bn.children.slice()); }
