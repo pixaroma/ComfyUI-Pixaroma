@@ -13017,7 +13017,7 @@ function spadeMesh(P) {
   if (!fork) { const rows = []; for (let i = 0; i <= 28; i++) { const t = i / 28, lp = [], xs = []; for (let j = 0; j <= 24; j++) xs.push(-hw + 2 * hw * j / 24);
       for (const x of xs) { const u = x / hw, y = bh * t - 0.012 * (1 - u * u) * (1 - t), z = 0.014 * u * u; lp.push([x, y, z + 0.0015]); }
       for (let j = xs.length - 1; j >= 0; j--) { const u = xs[j] / hw, y = bh * t - 0.012 * (1 - u * u) * (1 - t); lp.push([xs[j], y, 0.014 * u * u - 0.0015]); }
-      rows.push(lp); }
+      rows.push(lp.reverse()); }   // (12-07 fault hunt) each loop the other way round: the blade's faces pointed inward and it drew dark
     add(swLoops(rows, COL.label, false)); for (const s of [-1, 1]) add(sfBox(0.07, 0.006, 0.024, s * 0.06, bh - 0.004, 0.012 * 0.5, 'label', 0.002)); }
   else { for (let k = 0; k < 4; k++) { const x = -0.075 + 0.05 * k, tine = new THREE.CylinderGeometry(0.0055, 0.0015, bh - 0.03, 4, 6); tine.rotateY(Math.PI / 4); tine.translate(x, (bh - 0.03) / 2, 0); add(tagMesh(tine, 'label')); }
     add(sfBox(0.18, 0.03, 0.014, 0, bh - 0.035, 0, 'label', 0.004)); }
@@ -23617,7 +23617,8 @@ function pocketWatchMesh(P) {
   add(lbRev([[0.0002, 0], [0.02, 0], [0.024, 0.002], [0.0255, 0.006], [0.025, 0.009], [0.0235, yt], [0.0002, yt]], COL.foot, null, 64)); add(tagMesh(new THREE.TorusGeometry(0.0235, 0.0012, 8, 64).rotateX(Math.PI / 2).translate(0, yt, 0), 'foot'));
   if (open) { add(tagMesh(new THREE.CylinderGeometry(0.0225, 0.0225, 0.0006, 64).translate(0, yt + 0.0003, 0), 'label')); const yd = yt + 0.0006, F = new THREE.Group(), fa = m => { F.add(m); return m; };
     ckFace(fa, 0, 0, 0, 0.0215); F.rotation.x = -Math.PI / 2; F.position.set(0, yd, 0); g.add(F); add(tagMesh(new THREE.TorusGeometry(0.0055, 0.0004, 6, 32).rotateX(Math.PI / 2).translate(0, yd + 0.0002, 0.0105), 'liquid')); }
-  const lid = lbRev([[0.0002, 0.003], [0.012, 0.0028], [0.021, 0.0018], [0.0245, 0.0006], [0.0245, 0], [0.0002, 0]], COL.foot, null, 64); lid.geometry.translate(0.0245, 0, 0).rotateZ(open ? 1.92 : 0).translate(-0.0245, yt, 0); add(lid);
+  // (12-07 fault hunt: the lid's profile ran clockwise, its faces pointing inward: the open lid drew dark) anticlockwise
+  const lid = lbRev([[0.0002, 0], [0.0245, 0], [0.0245, 0.0006], [0.021, 0.0018], [0.012, 0.0028], [0.0002, 0.003]], COL.foot, null, 64); lid.geometry.translate(0.0245, 0, 0).rotateZ(open ? 1.92 : 0).translate(-0.0245, yt, 0); add(lid);
   add(tagMesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.012, 12).rotateX(Math.PI / 2).translate(-0.0245, yt + 0.0005, 0), 'foot'));
   add(tagMesh(new THREE.CylinderGeometry(0.003, 0.0035, 0.007, 16).rotateX(Math.PI / 2).translate(0, 0.0055, -0.028), 'foot')); add(lbAt((m => { m.geometry.rotateX(-Math.PI / 2); return m; })(lbRev([[0.0002, 0], [0.0045, 0], [0.0045, 0.005], [0.0002, 0.005]], COL.foot, (r, y, th) => [y > 0.0005 && y < 0.0045 ? r + 0.0003 * Math.cos(20 * th) : r, y], 40)), 0, 0.0055, -0.0315));
   add(tagMesh(new THREE.TorusGeometry(0.009, 0.0013, 8, 40).rotateX(Math.PI / 2).translate(0, 0.0013, -0.045), 'foot'));
@@ -27256,6 +27257,7 @@ function blwLeather(M, bot, top, nrm, gap, folds, amp, col) {
       pos[i * 3] = a[0] + (b[0] - a[0]) * t + n[0] * o; pos[i * 3 + 1] = a[1] + (b[1] - a[1]) * t; pos[i * 3 + 2] = a[2] + (b[2] - a[2]) * t + n[1] * o;
       c[i * 3] = col.r; c[i * 3 + 1] = col.g; c[i * 3 + 2] = col.b; }
     rows.push(pos); cols.push(c); if (k > 0 && k < 2 * folds) { rows.push(pos.slice()); cols.push(c.slice()); } }
+  rows.reverse(); cols.reverse();   // (12-07 fault hunt) top ring first: bottom-up the leather's faces pointed inward and its pleats drew dark
   return gridMesh(rows, cols, M);
 }
 // an outline resampled to M points by arc length, with outward normals (the outline counter-clockwise in (x, w))
