@@ -3352,7 +3352,7 @@ function seashellMesh(P) {
 // turritella 16-20 whorls, ~3 : 1, 3-6 strong spiral cords; moon snail = very low spire, a huge last whorl, an open
 // centre; scallop 12-17 broad ribs, ears along a straight hinge, one valve convex, one FLAT; cockle ~22-28 ribs, deep);
 // Raup W / D / T per species are ESTIMATES (no published table reachable), checked by eye
-const SE_PRESETS = [['Nautilus', { W: 3.0, D: 0.08, T: 0, turns: 3, S: 0.75, pose: 'side' }], ['Conch', { W: 2.4, T: 0.45, turns: 9, S: 1.6, knobs: 10, knob_d: 0.32, lip: 1.1, canal: 0.3, thick: 0.15, pose: 'up' }],   // (12-01 audit) the nautilus spiral first: the conch's big lip read as an odd open shape on the card
+const SE_PRESETS = [['Nautilus', { W: 3.0, D: 0.08, T: 0, turns: 3, S: 0.75, pose: 'side' }], ['Conch', { W: 2.4, T: 0.45, turns: 9, S: 1.6, knobs: 9, knob_d: 0.6, cords: 16, cord_d: 0.015, lip: 1.1, canal: 0.3, thick: 0.15, pose: 'up' }],   // (12-06 hunt) knobs 0.32 -> 0.6 + faint cords: the back was a smooth egg   // (12-01 audit) the nautilus spiral first: the conch's big lip read as an odd open shape on the card
   ['Turritella (auger)', { W: 1.22, D: 0.2, T: 0.85, turns: 14, S: 1.0, cords: 5, cord_d: 0.07, pose: 'up' }], ['Moon snail', { W: 3.4, D: 0.15, T: 0.12, turns: 4, S: 1.1 }],
   ['Whelk', { W: 2.1, T: 0.55, turns: 7, S: 1.5, canal: 1.0, cords: 14, cord_d: 0.035, knobs: 8, knob_d: 0.18 }], ['Garden snail', { W: 2.6, D: 0.06, T: 0.5, turns: 4.5, S: 0.95, pose: 'up' }],
   ['Scallop', { kind: 'scallop', size: 0.5, vribs: 15 }], ['Scallop, flat lid', { kind: 'scallop', size: 0.5, vribs: 15, convex: 0 }], ['Cockle', { kind: 'cockle', size: 0.45, vribs: 26, rib_h: 0.03 }]];
