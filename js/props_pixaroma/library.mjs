@@ -11358,7 +11358,7 @@ function toasterMesh(P) {
       const tg = new THREE.ExtrudeGeometry(sh, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2, curveSegments: 12 }); tg.translate(0, f + H - 0.07, zc - 0.004); add(tagMesh(tg, 'cap')); } }
   const ex = W / 2 + 0.002; add(sfBox(0.004, 0.11, 0.014, ex - 0.0015, f + 0.06, 0.02, 'liquid', 0.0005));
   add(sfBox(0.028, 0.018, 0.04, ex + 0.012, f + (P.toast === 'up' ? 0.15 : 0.07), 0.02, 'label', 0.004));
-  add(apKnob(0.015, 0.012, ex + 0.005, f + 0.045, -0.045, 'x', 'label'));
+  add(apKnob(0.015, 0.012, ex + 0.002, f + 0.045, -0.045, 'x', 'label'));   // (12-06 sweep) its base 2 mm into the side wall (it stood 1 mm off it)
   add(sfBox(0.004, 0.012, 0.1, -ex + 0.0015, f + 0.012, 0, 'label', 0.001));
   return centreGroup(new THREE.Group().add(g));
 }
@@ -26331,7 +26331,7 @@ function airFryerMesh(P) {
   const zp = zf - 0.106;
   da(tagMesh(pkRRSolid(0.17, 0.2, 0.03, 0.11, 0.035, 0.004).translate(0, 0, zp), 'cap'));
   da(tagMesh(pkRRSolid(0.17, 0.2, 0.03, 0.004, 0.035).translate(0, 0, zp), 'cap'));
-  for (let k = -5; k <= 5; k++) da(rwBox(0.16, 0.003, 0.003, 0, 0.055, zp + k * 0.016, 'cap'));
+  for (let k = -5; k <= 5; k++) da(rwBox(0.1625, 0.003, 0.003, 0, 0.055, zp + k * 0.016, 'cap'));   // (12-06 sweep) the crisper bars reach the basket's walls (0.162 inside; 1 mm short each side they floated)
   Dr.position.z = P.drawer === 'out' ? 0.13 : 0; g.add(Dr);
   g.scale.setScalar(P.size === 'compact' ? 0.85 : 1);
   return centreGroup(new THREE.Group().add(g));
