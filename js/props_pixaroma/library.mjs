@@ -5946,12 +5946,18 @@ const HRS_TABS = [{ id: 'shape', name: 'Horseshoe', rows: [{ k: 'count', l: 'How
 const horseshoeWords = P => `${P.count === 'two' ? 'Two iron horseshoes' : 'An iron horseshoe'} lying flat, a U shape about 12 cm long with eight nail holes.`;
 // (11-30 look: a near-circle with a narrow gap and the last holes cutting notches into the heel ends; now a taller U with
 // the heels wide apart, the holes kept clear of the ends)
-const hrsShape = (x, y) => { const ring = Math.abs(Math.hypot(x, y * 0.85) - 0.41) - 0.09, cut = Math.max(Math.abs(x) - 0.27, -0.1 - y);
-  // the nail holes: slots along the ring (u along it, v across it)
-  let d = Math.max(ring, -cut); for (const s of [-1, 1]) for (const a of [28, 52, 76, 98]) { const t = a * Math.PI / 180, dx = x - s * 0.41 * Math.sin(t), dy = y - 0.41 * Math.cos(t) / 0.85;
+// (12-06 hunt) REBUILT: the ring was cut by two vertical lines, so the heels ended in POINTS, the nail holes sat in the
+// HEEL half (a real shoe has none there: they run from the toe quarters to mid-branch) and the 1.75 mm letter grid
+// (ltSolid) chewed the 8 x 4.5 mm holes. Now: the toe = the top half of the ring (wider at the toe), the branches
+// straight bands converging a little to SQUARED heels 70 mm apart, the holes counted from the toe, meshed at 1 mm
+const hrsShape = (x, y) => { const t = clamp(-y / 0.44, 0, 1);
+  const toe = Math.max(Math.abs(Math.hypot(x, y * 0.85) - 0.41) - 0.09, -y), br = Math.max(Math.abs(Math.abs(x) - (0.41 - 0.05 * t)) - (0.09 - 0.012 * t), y - 0.05, -0.44 - y);   // the branches run 0.05 up into the toe arc: both capped flat at y = 0 left a zero-thickness crack there
+  // the nail holes: slots along the ring (u along it, v across it), 30-96 deg from the toe
+  let d = Math.min(toe, br); for (const s of [-1, 1]) for (const a of [30, 52, 74, 96]) { const t = a * Math.PI / 180, dx = x - s * 0.41 * Math.sin(t), dy = y - 0.41 * Math.cos(t) / 0.85;
     d = Math.max(d, -ltSdRR(dx * s * Math.cos(t) - dy * Math.sin(t), dx * s * Math.sin(t) + dy * Math.cos(t), 0, 0, 0.032, 0.018, 0.008)); } return d; };
+const hrsF = (x, y, z) => { const q1 = hrsShape(x, y) + 0.018, q2 = Math.abs(z) - 0.04 + 0.018; return Math.hypot(Math.max(q1, 0), Math.max(q2, 0)) + Math.min(Math.max(q1, q2), 0) - 0.018; };   // 10 mm thick, edges rounded 2.2 mm
 function horseshoeMesh(P) {
-  const g = new THREE.Group(), one = () => tagMesh(ltSolid('HS', hrsShape, [-0.52, -0.55, 0.52, 0.52], 'block', 0, 0.08, 0.02).clone().scale(0.125, 0.125, 0.125).rotateX(-Math.PI / 2), 'glass');
+  const g = new THREE.Group(), one = () => tagMesh(mdvSd('horseshoe-2', hrsF, [-0.54, -0.48, -0.06], [0.54, 0.62, 0.06], 0.008).scale(0.125, 0.125, 0.125).rotateX(-Math.PI / 2), 'glass');
   g.add(one()); if (P.count === 'two') { const m = one(); m.geometry.rotateY(Math.PI + 0.4).translate(0.165, 0, 0.02); g.add(m); }   // side by side, toe to heel, not overlapping
   return centreGroup(new THREE.Group().add(g));
 }
