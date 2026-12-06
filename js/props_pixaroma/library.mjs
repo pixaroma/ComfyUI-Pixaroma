@@ -22608,12 +22608,16 @@ function grandfatherMesh(P) {
   add(tagMesh(new THREE.CylinderGeometry(0.0035, 0.0035, 1.42 - 0.66, 8, 10).translate(0, 0.66 + (1.42 - 0.66) / 2, -0.03), 'foot'));
   add(lbAt((m => { m.geometry.rotateX(Math.PI / 2); return m; })(lbRev([[0.0002, -0.008], [0.06, -0.005], [0.075, 0], [0.06, 0.005], [0.0002, 0.008]], COL.foot, null, 48)), 0, 0.64, -0.03));
   for (const x of [-0.085, 0, 0.085]) { add(lbAt(lbRev([[0.0002, 0], [0.026, 0], [0.028, 0.006], [0.028, 0.214], [0.026, 0.22], [0.0002, 0.22]], COL.foot, null, 32), x, 1.12, 0.035)); add(tagMesh(new THREE.CylinderGeometry(0.0015, 0.0015, 1.43 - 1.33, 6, 4).translate(x, 1.33 + 0.05, 0.035), 'foot')); }
-  add(ckBox(0.46, 0.03, 0.3, 0, 1.4, 0, 'cap')); add(ckBox(0.44, 0.54, 0.29, 0, 1.42, 0, 'cap')); add(ckBox(0.47, 0.03, 0.31, 0, 1.96, 0, 'cap'));
-  for (const s of [-1, 1]) add(lbAt(lbRev([[0.0002, 0], [0.02, 0], [0.02, 0.025], [0.014, 0.035], [0.015, 0.5], [0.02, 0.51], [0.02, 0.54], [0.0002, 0.54]], COL.foot, null, 24), s * 0.205, 1.42, 0.13));
-  const dp = new THREE.Shape([new THREE.Vector2(-0.15, 0), new THREE.Vector2(0.15, 0), new THREE.Vector2(0.15, 0.3)]); for (let k = 0; k <= 32; k++) { const a = Math.PI * k / 32; dp.lineTo(0.15 * Math.cos(a), 0.3 + 0.15 * Math.sin(a)); }
+  // (12-06) P.top 'flat' (the clock shop's flat-top clock): a lower hood, a square dial, no moon disc, a moulded cornice
+  // in place of the arched crest and finials; no top given = the arched clock exactly as before
+  const flat = P.top === 'flat', hh = flat ? 0.42 : 0.54;
+  add(ckBox(0.46, 0.03, 0.3, 0, 1.4, 0, 'cap')); add(ckBox(0.44, hh, 0.29, 0, 1.42, 0, 'cap')); add(ckBox(0.47, 0.03, 0.31, 0, flat ? 1.84 : 1.96, 0, 'cap'));
+  for (const s of [-1, 1]) add(lbAt(lbRev(flat ? [[0.0002, 0], [0.02, 0], [0.02, 0.025], [0.014, 0.035], [0.015, 0.38], [0.02, 0.39], [0.02, 0.42], [0.0002, 0.42]] : [[0.0002, 0], [0.02, 0], [0.02, 0.025], [0.014, 0.035], [0.015, 0.5], [0.02, 0.51], [0.02, 0.54], [0.0002, 0.54]], COL.foot, null, 24), s * 0.205, 1.42, 0.13));
+  const dp = new THREE.Shape([new THREE.Vector2(-0.15, 0), new THREE.Vector2(0.15, 0), new THREE.Vector2(0.15, 0.3)]); if (flat) dp.lineTo(-0.15, 0.3); else for (let k = 0; k <= 32; k++) { const a = Math.PI * k / 32; dp.lineTo(0.15 * Math.cos(a), 0.3 + 0.15 * Math.sin(a)); }
   const dg = new THREE.ExtrudeGeometry(dp, { depth: 0.006, bevelEnabled: false, curveSegments: 4 }); dg.translate(0, 1.46, 0.145); add(tagMesh(dg, 'label'));
   const ring = new THREE.Shape(); ring.absarc(0, 0, 0.145, 0, 2 * Math.PI, false); const rh = new THREE.Path(); rh.absarc(0, 0, 0.118, 0, 2 * Math.PI, true); ring.holes.push(rh); const rg = new THREE.ExtrudeGeometry(ring, { depth: 0.002, bevelEnabled: false, curveSegments: 48 }); rg.translate(0, 1.61, 0.151); add(tagMesh(rg, 'glass'));
-  ckFace(add, 0, 1.61, 0.154, 0.155); add(tagMesh(new THREE.CylinderGeometry(0.065, 0.065, 0.003, 40).rotateX(Math.PI / 2).translate(0, 1.82, 0.152), 'glass'));
+  ckFace(add, 0, 1.61, 0.154, 0.155); if (!flat) add(tagMesh(new THREE.CylinderGeometry(0.065, 0.065, 0.003, 40).rotateX(Math.PI / 2).translate(0, 1.82, 0.152), 'glass'));
+  if (flat) { add(ckBox(0.5, 0.03, 0.33, 0, 1.87, 0, 'cap')); add(ckBox(0.53, 0.025, 0.35, 0, 1.9, 0, 'cap')); C.scale.setScalar(P.size); g.add(C); return centreGroup(new THREE.Group().add(g)); }
   const cr = [new THREE.Vector2(-0.18, 0), new THREE.Vector2(0.18, 0), new THREE.Vector2(0.18, 0.04)]; for (let k = 0; k <= 32; k++) { const a = Math.PI * k / 32; cr.push(new THREE.Vector2(0.18 * Math.cos(a), 0.04 + 0.12 * Math.sin(a))); }
   const cg = new THREE.ExtrudeGeometry(new THREE.Shape(cr), { depth: 0.03, bevelEnabled: false, curveSegments: 4 }); cg.translate(0, 1.985, 0.11); add(tagMesh(cg, 'cap'));
   for (const [x, y] of [[-0.205, 1.995], [0, 2.145], [0.205, 1.995]]) { add(ckBox(0.04, 0.03, 0.04, x, y - 0.005, 0.125, 'cap')); add(nyEll(0.017, 0.017, 0.017, x, y + 0.04, 0.125, 'foot', 16, 12)); add(tagMesh(new THREE.ConeGeometry(0.005, 0.04, 10).translate(x, y + 0.075, 0.125), 'foot')); }
@@ -26402,13 +26406,14 @@ const APOTHECARY_ZONES = 'Zones colours: red = drawer fronts, the stone mortar, 
 // a loupe and tweezers on it, or bare. Clock gears: three meshing brass gears, or one big one, pinned on an upright board.
 function qkHands(add, x, y, z, s) { for (const [w, L, a] of [[0.01, 0.55, -1.0], [0.006, 0.8, 0.6]]) add(tagMesh(new THREE.BoxGeometry(w * s * 6, L * s, 0.004).translate(0, L * s / 2, 0).rotateZ(a).translate(x, y, z), 'glass')); add(fsCyl(0.06 * s, 0.008, 'z', x, y, z + 0.002, 'glass', 14)); }
 function grandfatherClockMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  add(rwBox(0.5, 0.45, 0.3, 0, 0, 0, 'label')); add(rwBox(0.38, 0.96, 0.24, 0, 0.44, 0, 'label')); add(rwBox(0.48, 0.5, 0.3, 0, 1.39, 0, 'label'));
-  add(fsCyl(0.16, 0.02, 'z', 0, 1.64, 0.155, 'cap', 48)); qkHands(add, 0, 1.64, 0.1665, 0.16);
-  add(rwBox(0.22, 0.6, 0.01, 0, 0.62, 0.122, 'liquid')); add(rwBox(0.008, 0.42, 0.004, 0, 0.82, 0.128, 'glass')); add(fsCyl(0.06, 0.01, 'z', 0, 0.8, 0.129, 'glass', 32));
-  if (P.top === 'flat') add(rwBox(0.52, 0.05, 0.33, 0, 1.88, 0, 'label'));
-  else { add(fsCyl(0.24, 0.3, 'z', 0, 1.88, 0, 'label', 40)); for (const [x, y] of [[0, 2.14], [-0.22, 1.905], [0.22, 1.905]]) add(tagMesh(new THREE.SphereGeometry(0.025, 14, 10).translate(x, y, 0), 'glass')); }
-  return centreGroup(new THREE.Group().add(g));
+  // (12-06 fault hunt, rebuilt: the case was three plain boxes, the dial a flat disc, the pendulum a stick on a slab,
+  // the crest a half drum) the clock shop's longcase clock is the Clocks & time one (a plinth, a trunk with an arched
+  // door window showing the pendulum and three brass weights, a hood with turned columns, a dial with a chapter ring and
+  // hands) with its own top: the arched crest with finials over a break-arch dial, or a flat moulded cornice over a
+  // square dial; its zones follow this category's colours (wood yellow, dial red, metal blue)
+  const zm = { cap: 'label', label: 'cap', foot: 'glass', glass: 'cap', liquid: 'glass' }, G = grandfatherMesh({ size: 1, top: P.top === 'flat' ? 'flat' : 'arch' });
+  G.traverse(o => { if (o.isMesh && zm[o.userData.zone]) o.userData.zone = zm[o.userData.zone]; });
+  return G;
 }
 // (12-01 audit: a 41 cm house on a 1.9 m board read as a tall board) rebuilt to real cuckoo clocks (Hekas / Schwer /
 // Rombach & Haas: case about 28 x 26 x 16 cm): a 45 degree roof with a 4.5 cm overhang, a carved bird on the ridge
@@ -26484,7 +26489,7 @@ function clockGearsMesh(P) {
 const GDC_DEF = { top: 'arch' };
 const GDC_PRESETS = [['Grandfather clock', {}], ['Flat-top grandfather clock', { top: 'flat' }]];
 const GDC_TABS = [{ id: 'shape', name: 'Clock', rows: [{ k: 'top', l: 'Top', type: 'choice', opts: [['arch', 'Arched crest'], ['flat', 'Flat cornice']] }] }];
-const grandfatherClockWords = P => `A tall wooden grandfather clock with a round dial in the hood and a brass pendulum behind a glass window${P.top === 'flat' ? ', a flat cornice on top' : ', an arched crest with finials on top'}.`;
+const grandfatherClockWords = P => `A tall wooden longcase grandfather clock: a dial with a chapter ring and hands at ten past ten in a hood with turned columns, the pendulum and three brass weights seen through the arched door window${P.top === 'flat' ? ', a flat moulded cornice on top over a square dial' : ', an arched crest with brass finials over a break-arch dial with a moon disc'}.`;
 const CKC_DEF = { bird: 'out' };
 const CKC_PRESETS = [['Cuckoo clock', {}], ['Cuckoo clock, bird in', { bird: 'in' }]];
 const CKC_TABS = [{ id: 'shape', name: 'Cuckoo', rows: [{ k: 'bird', l: 'Bird', type: 'choice', opts: [['out', 'Out'], ['in', 'In']] }] }];
