@@ -9118,7 +9118,7 @@ const JEW_DEF = { kind: 'necklace', dish: 'no' };
 const JEW_PRESETS = [['Pendant necklace', {}], ['Hoop earrings', { kind: 'hoops' }], ['Stud earrings', { kind: 'studs' }], ['Necklace on a dish', { dish: 'yes' }]];
 const JEW_TABS = [{ id: 'shape', name: 'Jewellery', rows: [{ k: 'kind', l: 'Piece', type: 'choice', opts: [['necklace', 'Pendant necklace'], ['hoops', 'Hoop earrings'], ['studs', 'Stud earrings']] },
   { k: 'dish', l: 'Dish', type: 'choice', opts: [['no', 'No'], ['yes', 'On a round dish']] }] }];
-const jewelleryWords = P => `${P.kind === 'hoops' ? 'A pair of gold hoop earrings' : P.kind === 'studs' ? 'A pair of stud earrings with round stones' : 'A fine chain necklace with a teardrop pendant'} lying flat${P.dish === 'yes' ? ' on a small round dish' : ''}.`;
+const jewelleryWords = P => `${P.kind === 'hoops' ? 'A pair of gold hoop earrings' : P.kind === 'studs' ? 'A pair of stud earrings, round brilliant-cut stones held by four claw prongs' : 'A fine chain necklace with a teardrop pendant'} lying flat${P.dish === 'yes' ? ' on a small round dish' : ''}.`;
 function jewelleryMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = y => new THREE.Vector2(0, y), dish = P.dish === 'yes';
   const y0 = dish ? 0.006 : 0, s = dish ? 0.4 : 1;
@@ -9128,8 +9128,17 @@ function jewelleryMesh(P) {
   if (dish) add(tagMesh(new THREE.LatheGeometry([O(0), V(0.05, 0), V(0.058, 0.002), V(0.064, 0.012), V(0.062, 0.013), V(0.055, 0.0075), V(0.04, 0.006), O(0.006)], 64), 'glass'));
   if (P.kind === 'hoops') { for (const x of [-0.02, 0.02]) { const h = new THREE.TorusGeometry(0.015, 0.0016, 12, 64); h.rotateX(Math.PI / 2); h.translate(x, y0 + 0.0016, 0); add(tagMesh(h, 'cap'));
       const post = new THREE.CylinderGeometry(0.0005, 0.0005, 0.008, 8); post.rotateZ(Math.PI / 2); post.translate(x + 0.013, y0 + 0.0016, -0.008); add(tagMesh(post, 'foot')); } }
-  else if (P.kind === 'studs') { for (const x of [-0.012, 0.012]) { const st = new THREE.OctahedronGeometry(0.0042, 1); st.scale(1, 0.7, 1); st.translate(x, y0 + 0.0046, 0); add(tagMesh(st, 'label'));
-      const cup = new THREE.CylinderGeometry(0.0045, 0.0035, 0.003, 16); cup.translate(x, y0 + 0.0021, 0); add(tagMesh(cup, 'cap'));
+  // (12-06 preset sweep: an octahedron on a plain cup read as a lumpy rock) each stud a ROUND BRILLIANT stone 8 mm across
+  // (pavilion 43 %, crown 16 %, table 57 %, flat facets) held by four claw prongs over its girdle, a basket ring round its
+  // pavilion, a small base on the post, the post lying on the floor
+  else if (P.kind === 'studs') { for (const x of [-0.012, 0.012]) { const R = 0.004, yc = y0 + 0.0016;
+      const gem = new THREE.LatheGeometry([[0.00001, 0], [0.0021, 0.0017], [R, 0.0034], [R, 0.0036], [0.0031, 0.0043], [0.00228, 0.0049], [0.00001, 0.0049]].map(([r, y]) => new THREE.Vector2(r, y)), 16).toNonIndexed();
+      gem.computeVertexNormals(); gem.translate(x, yc, 0); add(tagMesh(gem, 'label'));
+      const met = [new THREE.CylinderGeometry(0.0013, 0.0013, 0.0006, 20).translate(x, y0 + 0.0013, 0), new THREE.TorusGeometry(0.0023, 0.0003, 8, 32).rotateX(Math.PI / 2).translate(x, yc + 0.0017, 0)];
+      for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), P3 = (r, y) => new THREE.Vector3(x + r * c, y0 + y, r * s);
+        const pts = [P3(0.0011, 0.0013), P3(0.0024, 0.0033), P3(0.0040, 0.0049), P3(0.0042, 0.0054), P3(0.0036, 0.0059)];
+        met.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.00035, 6, false), new THREE.SphereGeometry(0.00045, 8, 6).translate(pts[4].x, pts[4].y, pts[4].z)); }
+      add(tagMesh(tcMerge(met), 'cap'));
       // the post lies ON the floor / the dish (it was 1.4 mm above the dish)
       const post = new THREE.CylinderGeometry(0.0006, 0.0006, 0.009, 8); post.rotateZ(Math.PI / 2); post.translate(x, y0 + 0.0006, 0); add(tagMesh(post, 'foot')); } }
   else { const pts = []; for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, r = 1 + 0.12 * Math.cos(a) - 0.18 * Math.max(0, Math.sin(a)) ** 6;
