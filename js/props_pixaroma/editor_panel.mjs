@@ -1,7 +1,7 @@
 // Props Pixaroma - the editor's right column: the selected prop's sliders in tabs (full names; a choice of 5+ options
 // as picture tiles), the preset glide that lights up what it changed, Random / Save as preset / Reset, where the prop
 // stands (turn, size), and the prompt text it writes. The mock-up's renderPanel / goTo / layoutChips / fsTiles.
-import { LIB, presetList, propValues, thumb, propOf } from "./engine.mjs";
+import { LIB, presetList, propValues, thumb, propOf, buildScene, cameraFor, relCam, disposeTree } from "./engine.mjs";
 import { selObj } from "./actions.mjs";
 import { propInfo } from "./browser.mjs";
 import { addMine } from "./mypresets.mjs";
@@ -291,8 +291,18 @@ export function renderPanel(E) {
       // placeObject: what stands on this prop turns / spreads with it, then it is settled
       const s2 = JSON.parse(JSON.stringify(E.st));
       placeObject(s2, s2.sel, { [k]: f(v) }, E.mine);
+      // TURN HOLDS THE CAMERA, like Ctrl+drag on the view (12-06, the user: the candelabra moved left and right while it
+      // turned): the fit re-centres on the turned prop's outline, so near arms slid the whole prop sideways (499-523 px of
+      // 1024). The view draws with E.hold while the slider moves; a finished turn re-expresses the camera (relCam)
+      if (k === "turn") {
+        const base = E.sliderBase || E.st;
+        if (!E.hold) { const sc0 = buildScene(base, E.mine); E.hold = cameraFor(sc0, base.cam, base.w / base.h, base.shadow); disposeTree(sc0.root); }
+        if (commit) { const sc1 = buildScene(s2, E.mine); s2.cam = relCam(sc1, E.hold, s2.w / s2.h); disposeTree(sc1.root); E.hold = null; }
+      }
       if (commit) { liveDone(E); E.commit(s2); } else { liveFrom(E); E.live(s2); }
     };
+    // a drag that ends on its start value fires no change: the held camera must not outlive it (it would freeze the view)
+    if (k === "turn") rg.addEventListener("pointerup", () => { E.hold = null; });
     rg.addEventListener("input", () => { fillOf(rg); nm.value = String(Math.round(+rg.value * 100) / 100); put(+rg.value, false); });
     rg.addEventListener("change", () => put(+rg.value, true));
     nm.addEventListener("keydown", nm._pixKey = (e) => { e.stopPropagation(); if (e.key === "Enter") nm.blur(); });
