@@ -35501,17 +35501,21 @@ function mdvHelmF(kind) {
   const a = 0.112, b = 0.13, H = 0.29;
   const out = (x, y, z) => { const q = Math.pow(Math.pow(Math.abs(x) / a, 2.4) + Math.pow(Math.abs(z) / b, 2.4), 1 / 2.4);
     return sdMax((q - 1) * 0.115, y - (H + 0.022 * Math.max(0, 1 - (x / a) ** 2 - (z / b) ** 2)), 0.025); };
-  return (x, y, z) => { const o = out(x, y, z); let f = sdMax(Math.max(o, -o - T), -y, 0.002);
-    f = Math.min(f, Math.max(o - 0.0038, -o - T, Math.abs(x) - 0.0095, y - 0.278, 0.015 - y, -z));
-    f = Math.min(f, Math.max(o - 0.0038, -o - T, Math.abs(y - 0.219) - 0.0075, -z - 0.03));
-    f = Math.min(f, Math.max(o - 0.003, -o - T, y - 0.013));
-    f = sdMax(f, -Math.max(mdvB2(Math.abs(x) - 0.054, y - 0.192, 0.043, 0.0068), 0.02 - z), 0.0015);
+  // (12-06 hunt) the raised cross, brow band and bottom rim as SMOOTH heights on the shell, and the eye slits and breathing
+  // holes cut with a 4 / 2.5 mm round: sharp 3-4 mm steps sampled on the 3.8 mm grid came out ragged (wavy edges, lumps)
+  return (x, y, z) => { const o = out(x, y, z), ss = sstep;
+    const hc = 0.0038 * (1 - ss(0.6, 1, Math.abs(x) / 0.0115)) * ss(-0.004, 0.006, z) * ss(0.012, 0.024, y) * (1 - ss(0.27, 0.282, y));
+    const hb = 0.0038 * (1 - ss(0.6, 1, Math.abs(y - 0.219) / 0.0095)) * ss(-0.045, -0.025, z), hr = 0.003 * (1 - ss(0.009, 0.016, y));
+    let f = sdMax(Math.max(o - Math.max(hc, hb, hr), -o - T), -y, 0.002);
+    f = sdMax(f, -Math.max(mdvB2(Math.abs(x) - 0.054, y - 0.192, 0.043, 0.0068), 0.02 - z), 0.004);
     let hole = 1; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) hole = Math.min(hole, Math.hypot(x - 0.034 - i * 0.018, y - 0.07 - j * 0.022) - 0.0042);
     return Math.max(f, -Math.max(hole, 0.02 - z)); }; }
 // half width of each helmet at its rim (the armour's gorget is fitted inside the steel there)
 const MDV_HELM_A = { great: 0.112, bascinet: 0.104, barbute: 0.1076 };
 function mdvHelm(kind) { const k = MDV_HELM_A[kind] ? kind : 'great';
-  return tagMesh(mdvSd('helm|' + k, mdvHelmF(k), [-0.136, -0.004, -0.152], [0.136, 0.34, k === 'bascinet' ? 0.262 : 0.16], 0.0038), 'glass'); }
+  // (12-06 hunt) the great helm on a 3 mm grid: its 3.8 mm raised bands aliased on 3.8 mm; it also builds faster warm
+  // (8-17 ms vs 118: the coarse mesh tripped the crease pass on every build), cold about the same (331 vs 355 ms)
+  return tagMesh(mdvSd('helm|' + k, mdvHelmF(k), [-0.136, -0.004, -0.152], [0.136, 0.34, k === 'bascinet' ? 0.262 : 0.16], k === 'great' ? 0.0030 : 0.0038), 'glass'); }
 // how high a helmet sits on a stand's ball (centre cy, radius rb, y scale sy): lowered from above until the inside
 // first meets the ball, then 1.5 mm into it (so it rests, and the float check sees the contact); cached per kind
 const MDV_HELM_REST = new Map();
