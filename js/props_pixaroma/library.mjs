@@ -6870,6 +6870,9 @@ function pouchMesh(P) {
   for (const s of [-1, 1]) add(chBox(0.006, Hs * 0.96, 0.0009, 0.0003, s * (W / 2 + 0.0015), Hs * 0.04, 0, 'foot', 1));
   if (P.zip === 'yes') { const yz = Hs - 0.028; for (const s of [-1, 1]) add(chBox(W - 0.008, 0.004, 0.0012, 0.0004, 0, yz, s * (tk(yz) + 0.0002), 'label', 1)); }
   add(chBox(0.004, 0.006, 0.0014, 0.0003, W / 2 - 0.01, Hs + 0.003, 0, 'liquid', 1));
+  if (P.valve === 'yes') { const yv = Hs * 0.74, zf = tk(yv) - 0.0002, V = (r, y) => new THREE.Vector2(r, y);   // the one-way aroma valve: a low domed button with a ring, on the front panel
+    const vg = new THREE.LatheGeometry([V(0.0003, 0), V(0.0115, 0), V(0.0121, 0.0005), V(0.0118, 0.0011), V(0.0095, 0.0014), V(0.0088, 0.0011), V(0.0082, 0.0014), V(0.004, 0.0019), V(0.0003, 0.002)], 64);
+    vg.rotateX(Math.PI / 2).translate(0, yv, zf); add(tagMesh(vg, 'label')); }
   return centreGroup(new THREE.Group().add(g));
 }
 function tinMesh(P) {
@@ -6921,11 +6924,12 @@ const PKT_TABS = [{ id: 'shape', name: 'Tube', rows: [{ k: 'kind', l: 'Kind', ty
   { k: 'pose', l: 'Stands', type: 'choice', opts: [['standing', 'On its cap'], ['lying', 'Lying flat']] }] }];
 const tubeOff = (k, P) => P.kind === 'canister' && ['cap', 'pose'].includes(k);
 const tubeWords = P => P.kind === 'canister' ? `A round cardboard tube with a lid, ${Math.round(P.dia * 100)} cm across.` : `A plastic squeeze tube with a ${P.cap === 'flip' ? 'flip-top' : 'small screw'} cap, the end crimped flat${P.pose === 'lying' ? ', lying down' : ', standing on its cap'}.`;
-const PKP_DEF = { w: 0.16, h: 0.24, gusset: 0.05, zip: 'yes' };
-const PKP_PRESETS = [['Stand-up pouch', {}], ['Big coffee pouch', { w: 0.2, h: 0.3, gusset: 0.07 }], ['Small snack pouch', { w: 0.12, h: 0.18, gusset: 0.035, zip: 'no' }], ['Slim pouch', { w: 0.14, h: 0.24, gusset: 0.025 }]];
+const PKP_DEF = { w: 0.16, h: 0.24, gusset: 0.05, zip: 'yes', valve: 'no' };
+// (12-06 fault hunt) the coffee pouch differed only in size: it has the one-way aroma valve coffee bags carry
+const PKP_PRESETS = [['Stand-up pouch', {}], ['Big coffee pouch', { w: 0.2, h: 0.3, gusset: 0.07, valve: 'yes' }], ['Small snack pouch', { w: 0.12, h: 0.18, gusset: 0.035, zip: 'no' }], ['Slim pouch', { w: 0.14, h: 0.24, gusset: 0.025 }]];
 const PKP_TABS = [{ id: 'shape', name: 'Pouch', rows: [srow('w', 'Width', 0.08, 0.35, 0.005), srow('h', 'Height', 0.1, 0.45, 0.005), srow('gusset', 'Bottom fold (depth)', 0.02, 0.1, 0.001),
-  { k: 'zip', l: 'Zipper', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
-const pouchWords = P => `A stand-up flexible pouch, flat sealed at the top and round at the bottom${P.zip === 'yes' ? ', a zipper under the top seal' : ''}.`;
+  { k: 'zip', l: 'Zipper', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'valve', l: 'Coffee aroma valve', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
+const pouchWords = P => `A stand-up flexible pouch, flat sealed at the top and round at the bottom${P.zip === 'yes' ? ', a zipper under the top seal' : ''}${P.valve === 'yes' ? ', a round one-way aroma valve on the front' : ''}.`;
 const PKN_DEF = { kind: 'rect', w: 0.095, d: 0.06, h: 0.02, open: 0, lid: 'on' };
 const PKN_PRESETS = [['Mint tin', {}], ['Mint tin, open', { open: 105 }], ['Round cookie tin', { kind: 'round', w: 0.22, h: 0.08 }], ['Round tin, lid off', { kind: 'round', w: 0.12, h: 0.05, lid: 'off' }], ['Tall tea tin', { kind: 'round', w: 0.09, h: 0.14 }]];
 const PKN_TABS = [{ id: 'shape', name: 'Tin', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['rect', 'Hinged (mint tin)'], ['round', 'Round with a lid']] },
