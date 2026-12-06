@@ -37579,6 +37579,15 @@ function ahelmCrest() {
     const t = clamp((ph - P0) / 0.55, 0, 1) * clamp((P1 - ph) / 0.4, 0, 1), tp = Math.sqrt(t), hr = 0.04 * (0.35 + 0.65 * tp), hw = 0.02 * (0.4 + 0.6 * tp) * (1 + 0.05 * Math.sin(ph * 46));
     const e = (Math.hypot(x / hw, (r - (at(ph) - 0.004 + hr)) / hr) - 1) * Math.min(hw, hr);
     return sdMax(e, Math.max((ph - P1) * r, (P0 - ph) * r), 0.006); }, [-0.03, 0.0, -0.3], [0.03, 0.4, 0.27], 0.0025)); }
+// the Roman's crest (12-07 hunt: it was a rounded board on a knob): a horsehair brush along the top from the crown's
+// back to over the brow, its foot 4 mm into the bowl, in tufts, thickest on top (the bowl is the AHELM_C.roman ellipsoid)
+function ahelmCrestR() {
+  if (AHELM_GEO.crestR) return AHELM_GEO.crestR;
+  const P0 = -0.9, P1 = 0.7, rb = ph => 1 / Math.hypot(Math.cos(ph) / 0.13, Math.sin(ph) / 0.12);
+  return (AHELM_GEO.crestR = sdNets((x, y, z) => { const dy = y - 0.1, r = Math.hypot(dy, z), ph = Math.atan2(z, dy);
+    const t = clamp((ph - P0) / 0.45, 0, 1) * clamp((P1 - ph) / 0.35, 0, 1), tp = Math.sqrt(t), hr = 0.036 * (0.3 + 0.7 * tp), hw = 0.017 * (0.45 + 0.55 * tp) * (1 + 0.06 * Math.sin(ph * 46));
+    const e = (Math.hypot(x / hw, (r - (rb(ph) - 0.004 + hr)) / hr) - 1) * Math.min(hw, hr);
+    return sdMax(e, Math.max((ph - P1) * r, (P0 - ph) * r), 0.006); }, [-0.03, 0.0, -0.2], [0.03, 0.33, 0.2], 0.0025)); }
 function ahelmF(kind) { const [cx, cy, cz, rx, ry, rz] = AHELM_C[kind];
   return (x, y, z) => { const ax = Math.abs(x), fl = kind === 'corinthian' ? 1 + 0.18 * clamp((0.07 - y) / 0.07, 0, 1) ** 1.5 : 1;
     // the Corinthian (12-06 fault hunt: "an egg on a stick"): a dome over STRAIGHT sides that flare at the bottom
@@ -37591,12 +37600,19 @@ function ahelmF(kind) { const [cx, cy, cz, rx, ry, rz] = AHELM_C[kind];
       f = sdMax(f, -sdMax(Math.min(eye, mdvRBox(x, y, z, 0, 0.03, 0.12, 0.013, 0.095, 0.08, 0.008), join), 0.04 - z, 0.002), 0.003);
       f = sdMax(f, -Math.max(Math.hypot(z + 0.02, Math.max(0, y - 0.04)) - 0.017, 0.05 - ax), 0.002);   // the ear notch between the cheek guard and the neck guard
       const tz = clamp((z - 0.04) / 0.05, 0, 1); f = sdMin(f, Math.max(Math.abs(E + 0.003) - 0.0015 - 0.003 * tz, Math.abs(y - 0.2) - 0.0045, 0.035 - z), 0.002); }   // a raised brow band over the eyes, fading into the shell at its ends (a ledge stuck out at the sides)
-    else if (kind === 'roman') { const yc = 0.065 + 0.035 * clamp(z / 0.08, -1, 1);
+    else if (kind === 'roman') { const yc = Math.max(0.065 + 0.035 * clamp(z / 0.08, -1, 1), 0.045 * clamp(-z / 0.06, 0, 1));
       f = sdMax(f, yc - y, 0.002);
       f = sdMin(f, sdMax(sdMax(Math.abs(E) - 0.008, Math.abs(y - 0.105) - 0.008, 0.002), -z, 0.002), 0.003);
-      f = sdMin(f, mdvRBox(x, y, z, 0, 0.036, -0.13, 0.085, 0.004, 0.04, 0.003), 0.008);
-      f = sdMin(f, mdvRBox(ax, y, z, 0.096, 0.05, 0.03, 0.005, 0.05, 0.04, 0.004), 0.006);
-      f = sdMin(f, Math.min(mdvRBox(x, y, z, 0, 0.255, 0, 0.012, 0.03, 0.11, 0.012), sdEll(x, y, z, 0, 0.232, 0, 0.015, 0.012, 0.03)), 0.006); }
+      // (12-07 hunt) the neck guard, cheek pieces and crest were a flat slab sticking straight out at the back, two flat
+      // boards hanging at the sides and a board on top. Now the guard FLARES out of the bowl's back edge (about 21 deg
+      // below level, 4 cm out, narrowing to nothing toward the ears); the cheek pieces continue the bowl's curve down
+      // over the cheeks, drawing in toward the chin, with the eye and mouth bites in their front edge; the crest is a
+      // horsehair brush (ahelmCrestR)
+      const q = Math.hypot(x / rx, z / rz), aa = Math.abs(Math.atan2(x / rx, -z / rz)), qf = 0.906 + 18 * (0.045 - y);
+      f = sdMin(f, sdMax(sdMax(Math.abs((q - qf) * 0.0504 + 0.003) - 0.003, y - 0.047, 0.003), sdMax((q - 1.356 + 0.45 * (aa / 1.25) ** 2) * 0.12, (aa - 1.25) * 0.1, 0.004), 0.003), 0.003);   // its edge cut ACROSS the shell (a level cut of a near-level 6 mm shell came out jagged)
+      const kq = 1 - 0.12 * clamp((0.1 - y) / 0.1, 0, 1) ** 1.5, dc = (q - kq) * 0.1 - 0.0015, rr = 0.018, dz = Math.abs(z - 0.025) - (0.05 - rr), dy = Math.abs(y - 0.056) - (0.056 - rr);
+      const ol = sdMax(Math.hypot(Math.max(dz, 0), Math.max(dy, 0)) + Math.min(Math.max(dz, dy), 0) - rr, -Math.min(Math.hypot(z - 0.088, y - 0.082) - 0.022, Math.hypot(z - 0.084, y - 0.028) - 0.016), 0.003);
+      f = sdMin(f, sdMax(Math.abs(dc - 0.003) - 0.003, ol, 0.002), 0.003); }
     else { f = sdMax(f, 0.085 - y, 0.002);
       f = sdMin(f, sdMax(Math.abs(E) - 0.008, Math.abs(y - 0.095) - 0.012, 0.002), 0.003);
       f = sdMin(f, mdvRBox(x, y, z, 0, 0.06, 0.12, 0.012, 0.045, 0.006, 0.004), 0.004);
@@ -37611,7 +37627,7 @@ const ahelmWords = P => ({ corinthian: 'An ancient Greek Corinthian bronze helme
 function ahelmMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = P.kind in AHELM_C ? P.kind : 'corinthian', [cx, cy, cz, rx, ry, rz] = AHELM_C[k], H0 = 0.3;
   const hm = tagMesh(mdvSd('ahelm-' + k, ahelmF(k), [-0.13, -0.004, -0.18], [0.13, k === 'corinthian' ? 0.32 : 0.3, 0.17], 0.0026), 'glass'); hm.position.y = H0; add(hm);
-  if (k === 'corinthian') { const cr = tagMesh(ahelmCrest().clone(), 'cap'); cr.position.y = H0; add(cr); }   // the horsehair crest
+  if (k === 'corinthian' || k === 'roman') { const cr = tagMesh((k === 'roman' ? ahelmCrestR() : ahelmCrest()).clone(), 'cap'); cr.position.y = H0; add(cr); }   // the horsehair crest
   // the stand's head form is only a cap high inside the helmet (a whole egg under it made every helmet read as an egg)
   add(tagMesh(new THREE.SphereGeometry(1, 40, 12, 0, Math.PI * 2, 0, Math.PI * 0.42).scale(rx - 0.008, ry - 0.008, rz - 0.008).translate(cx, H0 + cy, cz), 'foot'));
   add(chBar(mdvV(0, 0.02, 0), mdvV(0, H0 + cy + ry - 0.0095, 0), 0.014, 0.012, 14, 'foot', false));
