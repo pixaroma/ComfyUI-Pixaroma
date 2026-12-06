@@ -27138,6 +27138,16 @@ function kilnMesh(P) {
   add(fsCyl(0.3, 0.02, 'y', 0, 0.19, 0, 'glass', 48));
   add(tagMesh(lbRev([[0.0002, 0.2], [0.35, 0.2], [0.35, 0.8], [0.27, 0.8], [0.27, 0.3], [0.0002, 0.3]], COL.cap, null, 48).geometry, 'cap'));
   add(tagMesh(lbRev([[0.271, 0.799], [0.271, 0.301], [0.0002, 0.301]], COL.cap, null, 48).geometry, 'liquid'));
+  // (12-07 hunt) the firebrick lining of a real electric kiln: 8 rings of flat bricks, 12 to a ring, 3 mm joints between
+  // the rings, so the brick faces and joints show in clay (the inside was one smooth wall: "brick-lined" did not read).
+  // Every corner stays inside the round wall (corners through it left only a strip of each brick showing), and a ledge
+  // under the rim closes the gap between the bricks and the wall
+  for (let k = 0; k < 8; k++) { const h = 0.0622, cr = new THREE.CylinderGeometry(0.2695, 0.2695, h - 0.003, 12, 1, true).scale(-1, 1, 1).translate(0, 0.301 + h * (k + 0.5), 0).toNonIndexed();
+    cr.computeVertexNormals(); add(tagMesh(cr, 'liquid')); }
+  add(tagMesh(new THREE.RingGeometry(0.2695, 0.29, 12, 1).rotateX(-Math.PI / 2).translate(0, 0.7986, 0), 'liquid'));
+  for (const y of [0.394, 0.519, 0.643]) { const pts = [], cn = i => fmV(-0.2695 * Math.sin(2 * Math.PI * i / 12), y, 0.2695 * Math.cos(2 * Math.PI * i / 12));   // the heating elements along three rings, 4 mm off the bricks
+    for (let i = 0; i < 12; i++) for (let u = 0; u < 6; u++) pts.push(cn(i).lerp(cn(i + 1), u / 6).multiply(fmV(0.984, 1, 0.984)));
+    pts.push(pts[0].clone()); add(gaTube(pts, () => 0.0042, 8, COL.glass, 288)); }
   for (const y of [0.24, 0.5, 0.76]) add(tagMesh(new THREE.TorusGeometry(0.352, 0.007, 6, 64).rotateX(Math.PI / 2).translate(0, y, 0), 'glass'));
   add(rwBox(0.2, 0.3, 0.1, 0, 0.33, 0.37, 'glass')); add(rwBox(0.12, 0.05, 0.01, 0, 0.56, 0.424, 'liquid'));
   for (const x of [-0.05, 0, 0.05]) add(fsCyl(0.014, 0.02, 'z', x, 0.44, 0.427, 'cap', 14));
