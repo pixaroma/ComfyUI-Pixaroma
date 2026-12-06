@@ -6381,30 +6381,70 @@ function bouquetMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 /* ======================= ROBOTS & INDUSTRY (11-30) ======================= */
-// INDUSTRIAL ROBOT ARM (an original six-axis arm 1.8 m tall: a round base, a turning shoulder, the lower arm, the
+// INDUSTRIAL ROBOT ARM (an original six-axis arm, 1.53 m tall in its ready pose: a round base, a turning shoulder, the lower arm, the
 // elbow, the forearm, the wrist and a tool: a two-finger gripper, a suction cup or a welding torch; three poses)
 const RARM_ZONES = 'Zones colours: green = the base, red = the arm links, yellow = the joints and motors, blue = the tool.';
 const RARM_DEF = { pose: 'ready', tool: 'gripper', size: 1 };
 const RARM_PRESETS = [['Robot arm with a gripper', {}], ['Robot arm reaching down', { pose: 'reach' }], ['Welding robot arm', { tool: 'torch', pose: 'up' }], ['Desk robot arm', { tool: 'suction', size: 0.25 }]];
 const RARM_TABS = [{ id: 'shape', name: 'Robot arm', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['ready', 'Ready'], ['reach', 'Reaching down'], ['up', 'Raised']] },
   { k: 'tool', l: 'Tool', type: 'choice', opts: [['gripper', 'Gripper'], ['suction', 'Suction cup'], ['torch', 'Welding torch']] }, srow('size', 'Size', 0.1, 1.5, 0.01, { nice: [0.2, 1.2] })] }];
-const robotArmWords = P => `An industrial six-axis robot arm on a round base, ${({ ready: 'in its ready pose', reach: 'reaching down in front of it', up: 'raised up high' })[P.pose] || 'in its ready pose'}, with a ${({ gripper: 'two-finger gripper', suction: 'suction cup', torch: 'welding torch' })[P.tool] || 'gripper'} as its tool, about ${Math.round(({ ready: 1.515, reach: 1.329, up: 2.187 }[P.pose] || 1.515) * P.size * 100)} cm tall.`;   // the height of each pose as drawn (sweep2 sizes 11-30: it said 180 cm in every pose)
+const robotArmWords = P => `An industrial six-axis robot arm on a round base, ${({ ready: 'in its ready pose', reach: 'reaching down in front of it', up: 'raised up high' })[P.pose] || 'in its ready pose'}, with a ${({ gripper: 'two-finger gripper', suction: 'suction cup', torch: 'welding torch' })[P.tool] || 'gripper'} as its tool, about ${Math.round(({ ready: 1.528, reach: 1.437, up: 2.184 }[P.pose] || 1.528) * P.size * 100)} cm tall.`;   // the height of each pose as drawn (sweep2 sizes 11-30: it said 180 cm in every pose)
+// (rebuilt 12-06 evening: it was boxes and tubes: a flat box for the lower arm, a plain tube for the forearm, bare
+// cylinders for the joints.) Now built like a real cast six-axis arm: a square foot plate bolted down, the fixed round
+// base, the TURRET (J1) = a drum and the shoulder housing rising from it to the J2 hub in one casting, the J1 motor on
+// it; the LOWER ARM = a tapered link with round ends and a shallow panel on its outer face, beside the turret (the J2
+// hub through both, the J2 motor on the other side); the ELBOW HOUSING round the J3 hub with the J4 motor behind it and
+// the J3 motor on its side, running into the tapering FOREARM tube (a roll seam) that ends in the WRIST FORK; the wrist
+// body (J5) between the fork's cheeks, the J6 flange, the tool. Links are SDF castings built once along +y and turned
+// to the pose.
+const RARM_GEO = {};
 function robotArmMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), dir = t => V(Math.sin(t), Math.cos(t), 0);
   const [a2, a3, a5] = ({ ready: [0.2, 1.5, 1.3], reach: [0.75, 1.25, 1.14], up: [-0.1, 0.55, 0.6] })[P.pose] || [0.2, 1.5, 1.3];
-  const link = (p, q, w, d, zone) => { const L = p.distanceTo(q), t = Math.atan2(q.x - p.x, q.y - p.y); return add(tagMesh(new THREE.BoxGeometry(w, L, d).rotateZ(-t).translate((p.x + q.x) / 2, (p.y + q.y) / 2, 0), zone)); };
-  const joint = (p, r, len, zone = 'label') => add(tagMesh(new THREE.CylinderGeometry(r, r, len, 32).rotateX(Math.PI / 2).translate(p.x, p.y, p.z), zone));
-  add(tagMesh(fdLathe([[0, 0], [0.32, 0], [0.32, 0.06], [0.27, 0.09], [0.26, 0.15], [0, 0.15]], 48), 'foot'));
-  add(tagMesh(fdLathe([[0, 0.15], [0.24, 0.15], [0.23, 0.4], [0.2, 0.45], [0, 0.45]], 40), 'cap'));
-  add(sfBox(0.36, 0.3, 0.36, 0.08, 0.42, 0, 'cap', 0.04, 0.06));
-  const P2 = V(0.12, 0.66, 0), P3 = P2.clone().addScaledVector(dir(a2), 0.75), t3 = a2 + a3, P5 = P3.clone().addScaledVector(dir(t3), 0.68), t5 = t3 + a5, d5 = dir(t5);
-  joint(P2, 0.15, 0.42); add(tagMesh(new THREE.CylinderGeometry(0.1, 0.1, 0.14, 32).rotateX(Math.PI / 2).translate(P2.x, P2.y, 0.27), 'label'));
-  link(P2, P3, 0.2, 0.18, 'cap'); joint(P3, 0.12, 0.3);
-  add(tagMesh(new THREE.CylinderGeometry(0.075, 0.075, 0.16, 32).rotateX(Math.PI / 2).translate(P3.x, P3.y, -0.22), 'label'));
-  const Pf = P3.clone().addScaledVector(dir(t3), 0.28); link(P3, Pf, 0.17, 0.17, 'cap');
-  add(tagMesh(new THREE.CylinderGeometry(0.065, 0.075, 0.4, 32).rotateZ(-t3).translate((Pf.x + P5.x) / 2, (Pf.y + P5.y) / 2, 0), 'cap'));
-  joint(P5, 0.07, 0.16);
-  const Pf2 = P5.clone().addScaledVector(d5, 0.1); add(tagMesh(new THREE.CylinderGeometry(0.055, 0.06, 0.1, 32).rotateZ(-t5).translate((P5.x + Pf2.x) / 2, (P5.y + Pf2.y) / 2, 0), 'label'));
+  const P2 = V(0.15, 0.66, 0), L2 = 0.75, L3 = 0.68;
+  if (!RARM_GEO.turret) {
+    // a 2D tapered capsule from A (radius r1) to B (r2): the outline of a link with round ends
+    const ucap = (x, y, ax, ay, bx, by, r1, r2) => { const ex = bx - ax, ey = by - ay, h = Math.hypot(ex, ey), ux = ex / h, uy = ey / h, qx = x - ax, qy = y - ay, py = qx * ux + qy * uy, px = Math.abs(qy * ux - qx * uy), b = (r1 - r2) / h, a = Math.sqrt(1 - b * b), k = -b * px + a * py;
+      return k < 0 ? Math.hypot(px, py) - r1 : k > a * h ? Math.hypot(px, py - h) - r2 : a * px + b * py - r1; };
+    const rrect = (x, y, cx, cy, hx, hy, r) => { const dx = Math.abs(x - cx) - hx + r, dy = Math.abs(y - cy) - hy + r; return Math.min(Math.max(dx, dy), 0) + Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) - r; };
+    // the turret: the drum (y 0.305..0.46) and the shoulder housing (z -0.2..0.085) up to the J2 hub, one casting
+    RARM_GEO.turret = sdNets((x, y, z) => {
+      const drum = sdMax(Math.hypot(x, z) - 0.225, Math.max(0.305 - y, y - 0.46), 0.025);
+      const hs = pldRoundEx(ucap(x, y, -0.02, 0.42, P2.x, P2.y, 0.19, 0.165), Math.abs(z + 0.0575), 0.1425, 0.03);
+      return Math.max(sdMin(drum, hs, 0.05), 0.305 - y); }, [-0.26, 0.3, -0.26], [0.36, 0.86, 0.26], 0.006);
+    // the lower arm along +y from J2 (z 0.095..0.255), a 6 mm panel sunk in its outer face
+    RARM_GEO.lower = sdNets((x, y, z) => { const o = pldRoundEx(ucap(x, y, 0, 0, 0, L2, 0.155, 0.118), Math.abs(z - 0.175), 0.08, 0.025);
+      return sdMax(o, -Math.max(Math.hypot(x, Math.max(0, Math.abs(y - 0.39) - 0.21)) - 0.068, 0.249 - z), 0.006); }, [-0.17, -0.17, 0.09], [0.17, L2 + 0.13, 0.26], 0.0035);   // a straight-sided panel: a tapered one runs almost along the grid and its rim came out in stairs
+    // the elbow housing (z -0.09..0.085) round J3, the forearm tube 88 -> 66 mm with the J4 roll seam, the wrist fork
+    RARM_GEO.fore = sdNets((x, y, z) => {
+      let o = pldRoundEx(sdMin(Math.hypot(x, y) - 0.13, rrect(x, y, 0, -0.065, 0.1, 0.235, 0.04), 0.03), Math.abs(z + 0.0025), 0.0875, 0.025);
+      const rr = 0.088 - 0.022 * clamp((y - 0.17) / 0.37, 0, 1);
+      o = sdMin(o, sdMax(Math.hypot(x, z) - rr, Math.max(0.12 - y, y - 0.56), 0.02), 0.025);
+      o = sdMin(o, sdMax(Math.hypot(x, z) - 0.094, Math.abs(y - 0.2) - 0.012, 0.004), 0.003);
+      const ck = pldRoundEx(y < L3 ? Math.max(Math.abs(x) - 0.058, 0.5 - y) : Math.hypot(x, y - L3) - 0.058, Math.abs(Math.abs(z) - 0.066), 0.016, 0.006);
+      return sdMin(o, ck, 0.01); }, [-0.16, -0.32, -0.12], [0.16, L3 + 0.08, 0.12], 0.005);
+  }
+  const link = (k, t, p) => add(tagMesh(RARM_GEO[k].clone().rotateZ(-t).translate(p.x, p.y, p.z), 'cap'));
+  const zcyl = (p, r, z0, z1, zone = 'label') => add(tagMesh(new THREE.CylinderGeometry(r, r, z1 - z0, 32).rotateX(Math.PI / 2).translate(p.x, p.y, (z0 + z1) / 2), zone));   // a cylinder along z
+  const acyl = (p, t, r, u0, u1, zone = 'label') => { const d = dir(t), m = p.clone().addScaledVector(d, (u0 + u1) / 2); return add(tagMesh(new THREE.CylinderGeometry(r, r, u1 - u0, 32).rotateZ(-t).translate(m.x, m.y, m.z), zone)); };   // along a link
+  // the base: a square foot plate, four bolts, the fixed round base
+  add(sfBox(0.6, 0.04, 0.6, 0, 0, 0, 'foot', 0.012));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.022, 0.022, 0.02, 6).translate(sx * 0.24, 0.048, sz * 0.24), 'foot'));
+  add(tagMesh(fdLathe([[0, 0.035], [0.265, 0.035], [0.265, 0.075], [0.24, 0.1], [0.232, 0.29], [0.215, 0.3], [0.215, 0.315], [0, 0.315]], 48), 'foot'));
+  add(tagMesh(RARM_GEO.turret.clone(), 'cap'));
+  add(tagMesh(new THREE.CylinderGeometry(0.055, 0.055, 0.17, 24).translate(-0.13, 0.54, 0.13), 'label'));   // the J1 motor on the drum, against the housing
+  add(tagMesh(new THREE.CylinderGeometry(0.04, 0.05, 0.02, 24).translate(-0.13, 0.635, 0.13), 'label'));
+  // J2: the hub through the housing and the lower arm, the gearbox ring and the motor on the far side
+  zcyl(P2, 0.1, -0.2, 0.268); zcyl(P2, 0.115, -0.235, -0.19); zcyl(P2, 0.085, -0.36, -0.23); zcyl(P2, 0.06, -0.375, -0.355);
+  link('lower', a2, P2);
+  const P3 = P2.clone().addScaledVector(dir(a2), L2), t3 = a2 + a3, P5 = P3.clone().addScaledVector(dir(t3), L3), t5 = t3 + a5, d5 = dir(t5);
+  // J3: the hub through the lower arm and the elbow housing, its motor on the housing's other side
+  zcyl(P3, 0.07, -0.09, 0.268); zcyl(P3, 0.075, -0.2, -0.08); zcyl(P3, 0.055, -0.215, -0.195);
+  link('fore', t3, P3);
+  acyl(P3, t3, 0.06, -0.42, -0.29); acyl(P3, t3, 0.045, -0.435, -0.415);   // the J4 motor behind the elbow housing
+  zcyl(P5, 0.048, -0.056, 0.056);   // the wrist body (J5) between the fork's cheeks
+  acyl(P5, t5, 0.042, 0, 0.075); acyl(P5, t5, 0.052, 0.075, 0.089);   // the J6 output and its flange
+  const Pf2 = P5.clone().addScaledVector(d5, 0.089);
   const tool = new THREE.Group(), ta = m => { tool.add(m); return m; };
   if (P.tool === 'suction') { ta(tagMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.12, 16).translate(0, 0.06, 0), 'glass')); ta(tagMesh(fdLathe([[0, 0.11], [0.02, 0.11], [0.05, 0.155], [0.048, 0.16], [0, 0.15]], 24), 'glass')); }
   else if (P.tool === 'torch') { ta(tagMesh(new THREE.CylinderGeometry(0.035, 0.035, 0.06, 24).translate(0, 0.03, 0), 'glass')); ta(gaTube([V(0, 0.05, 0), V(0, 0.16, 0), V(0.04, 0.24, 0), V(0.1, 0.27, 0)], () => 0.018, 10, COL.glass, 24));
