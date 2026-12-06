@@ -7608,19 +7608,56 @@ function kettleMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 function knifeMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, BL = P.blade, BH = P.height, kind = P.kind, sh = new THREE.Shape();
-  // the blade outline in x (along) / y (across), spine at y = 0, edge below; lying flat later
-  if (kind === 'cleaver') { sh.moveTo(0, 0); sh.lineTo(BL, 0); sh.lineTo(BL, -BH); sh.lineTo(0.01, -BH); sh.lineTo(0, -BH + 0.01); sh.lineTo(0, 0); }
-  else if (kind === 'bread') { sh.moveTo(0, 0); sh.lineTo(BL * 0.95, -0.002); sh.quadraticCurveTo(BL, -BH * 0.3, BL * 0.97, -BH * 0.6); const n = Math.round(BL / 0.006);
-    for (let i = n; i >= 0; i--) { const x = BL * 0.96 * i / n; sh.lineTo(x + 0.003, -BH + 0.0015); sh.lineTo(x, -BH); } sh.lineTo(0, -BH); sh.lineTo(0, 0); }
-  else { sh.moveTo(0, 0); sh.lineTo(BL * 0.55, 0); sh.quadraticCurveTo(BL * 0.85, 0, BL, -BH * 0.82); sh.quadraticCurveTo(BL * 0.7, -BH * 1.02, BL * 0.25, -BH); sh.lineTo(0, -BH); sh.lineTo(0, 0); }
-  const bg = new THREE.ExtrudeGeometry(sh, { depth: 0.0016, bevelEnabled: true, bevelThickness: 0.0005, bevelSize: 0.0006, bevelSegments: 1, curveSegments: 16 }); bg.translate(0, 0, -0.0008); add(tagMesh(bg, 'label'));
-  if (kind === 'cleaver') { const h = new THREE.CylinderGeometry(0.009, 0.009, 0.004, 20); h.rotateX(Math.PI / 2); h.translate(BL - 0.025, -0.018, 0); add(tagMesh(h, 'liquid')); }
-  // bolster, handle (centred on the blade's top half), three rivets
-  const hy = -Math.min(BH, 0.045) * 0.4, HL = P.handle;
-  add(chBox(0.014, Math.min(BH, 0.045) * 0.55, 0.012, 0.003, -0.006, hy - Math.min(BH, 0.045) * 0.275, 0, 'cap', 2));
-  add(chBox(HL, 0.024, 0.017, 0.007, -0.013 - HL / 2, hy - 0.012, 0, 'glass', 4));
-  for (let i = 0; i < 3; i++) { const rv = new THREE.CylinderGeometry(0.0028, 0.0028, 0.0186, 12); rv.rotateX(Math.PI / 2); rv.translate(-0.035 - i * (HL - 0.045) / 2, hy, 0); add(tagMesh(rv, 'label')); }
+  // (12-06, the user: every blade a flat plank with a rounded edge; handle, bolster and blade three blocks with gaps; the
+  // rivet heads stuck out of the handle) a real kitchen knife, built as RINGS of cross-sections along x (ktRows): the
+  // blade a thick spine tapering to a thin sharp edge (a flat grind; the cleaver a thick slab with a short bevel), thinner
+  // toward the tip, which closes to a point; the bread knife's scallops cut into the thin edge; a half bolster growing
+  // out of the blade's heel into the handle's section; the handle a crowned loft tight against it with a rounded butt;
+  // rivets flush dots on both faces. x along (tip at +x), y across (spine 0, edge below), z = thickness; laid flat after.
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, BL = P.blade, BH = P.height, HL = P.handle, kind = P.kind;
+  const cleaver = kind === 'cleaver', bread = kind === 'bread', paring = !cleaver && !bread && BL < 0.12;
+  const TS = cleaver ? 0.0055 : bread ? 0.0021 : paring ? 0.0016 : 0.0025, tEdge = 0.00025, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const qx = (x0, y0, cx, cy, x1, y1, x) => { const a = x0 - 2 * cx + x1, b = 2 * (cx - x0), c = x0 - x; const t = Math.abs(a) < 1e-12 ? -c / b : (-b + Math.sqrt(Math.max(0, b * b - 4 * a * c))) / (2 * a); return (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * cy + t * t * y1; };
+  let spine, edge, tipY, XT = BL;
+  if (cleaver) { const rc = 0.004; spine = x => -rc * (1 - Math.sqrt(Math.max(0, 1 - (Math.max(0, x - BL + rc) / rc) ** 2))); edge = x => -BH + rc * (1 - Math.sqrt(Math.max(0, 1 - (Math.max(0, x - BL + rc) / rc) ** 2))); }
+  else if (bread) { const x0 = BL * 0.9, P2 = 0.005, sDep = 0.0013, yt = -BH * 0.5; tipY = yt;
+    spine = x => x < x0 ? 0 : yt * (1 - Math.sqrt(Math.max(0, 1 - ((x - x0) / (BL - x0)) ** 2)));
+    edge = x => { const sc = x < BL * 0.96 ? sDep * Math.pow(Math.sin(Math.PI * ((x % P2) / P2)), 0.7) * sm(0.004, 0.012, x) : 0; return (x < x0 ? -BH : yt + (-BH - yt) * Math.sqrt(Math.max(0, 1 - ((x - x0) / (BL - x0)) ** 2))) + sc; }; }
+  else { tipY = -BH * 0.82; spine = x => x < BL * 0.55 ? 0 : qx(BL * 0.55, 0, BL * 0.85, 0, BL, tipY, x); edge = x => x < BL * 0.25 ? -BH : qx(BL * 0.25, -BH, BL * 0.7, -BH * 1.02, BL, tipY, x); }
+  const tsAt = x => TS * (cleaver ? 1 - 0.25 * x / BL : 1 - 0.7 * sm(0.45 * BL, BL, x));
+  const grind = s => cleaver ? (s < 0.84 ? 1 - 0.12 * s : (1 - 0.12 * 0.84) * Math.pow(Math.max(0, 1 - (s - 0.84) / 0.16), 1.15)) : Math.pow(1 - s, 0.9);
+  // one cross-section ring: a round spine of radius r0, the two faces (half thickness zf(s)), a round edge of radius r1
+  const SS = []; for (let i = 1; i < 14; i++) SS.push(1 - Math.pow(1 - i / 14, 1.35));
+  const ring = (x, ys, ye, zf, r0, r1) => { const h = Math.max(1e-6, ys - ye), out = [], v3 = (y, z) => new THREE.Vector3(x, y, z);
+    r0 = Math.min(r0, h / 3); r1 = Math.min(r1, h / 3);
+    for (let k = 0; k <= 6; k++) { const f = Math.PI / 2 - Math.PI * k / 6; out.push(v3(ys - r0 + r0 * Math.cos(f), r0 * Math.sin(f))); }
+    const yy = s => ys - r0 - (h - r0 - r1) * s;
+    for (const s of SS) out.push(v3(yy(s), -Math.max(Math.min(r0, r1), zf(s))));
+    for (let k = 1; k < 6; k++) { const f = -Math.PI / 2 + Math.PI * k / 6; out.push(v3(ye + r1 - r1 * Math.cos(f), r1 * Math.sin(f))); }
+    for (let i = SS.length - 1; i >= 0; i--) out.push(v3(yy(SS[i]), Math.max(Math.min(r0, r1), zf(SS[i]))));
+    return out; };
+  const bladeZ = x => s => Math.max(tEdge / 2, tsAt(x) / 2 * grind(s));
+  // THE BLADE: x from inside the bolster to the tip (a point; the cleaver's front a thin rounded edge)
+  const brings = [], NX = bread ? Math.round(BL / 0.0006) : Math.round(BL / 0.0025), x0 = -0.004;
+  for (let i = 0; i <= NX; i++) { const x = x0 + (BL - x0) * (bread ? i / NX : Math.pow(i / NX, 0.85)), ys = spine(Math.max(0, x)), ye = edge(Math.max(0, x));
+    if (!cleaver && i === NX) break; brings.push(ring(x, ys, ye, bladeZ(x), tsAt(x) / 2, tEdge / 2)); }
+  if (cleaver) { for (let k = 1; k <= 4; k++) { const x = BL + 0.0012 * Math.sin(Math.PI / 2 * k / 4), c = Math.cos(Math.PI / 2 * k / 4); brings.push(ring(x, spine(BL) - 0.0004 * (1 - c), edge(BL) + 0.0004 * (1 - c), s => bladeZ(BL)(s) * c, tsAt(BL) / 2 * c, tEdge / 2 * c)); } }
+  add(tagMesh(ktRows(brings, null, cleaver ? null : new THREE.Vector3(BL, tipY, 0)), 'label'));
+  if (cleaver) { const hx = BL - 0.025, hyy = -0.018, s0 = (0 - hyy) / BH, hz = bladeZ(hx)(s0); const h = new THREE.CylinderGeometry(0.009, 0.009, 2 * hz + 0.0003, 28); h.rotateX(Math.PI / 2); h.translate(hx, hyy, 0); add(tagMesh(h, 'liquid')); }
+  // THE HANDLE (centred on the blade's upper part) and the half BOLSTER that grows from the heel into it
+  const hy = -Math.min(BH, 0.045) * 0.4, HH = cleaver ? 0.013 : paring ? 0.0095 : 0.0115, HW = cleaver ? 0.0098 : paring ? 0.0072 : 0.0085, XB = -0.012;
+  const hRing = (x, k) => { const hh = HH * k, hw = HW * k; return ring(x, hy + hh, hy - hh, s => hw * (0.9 + 0.1 * Math.sin(Math.PI * s)), hw, hw); };
+  const yLow = Math.max(edge(0) + 0.004, hy - HH - 0.004), bol = [];
+  for (let i = 0; i <= 8; i++) { const f = sm(0, 1, i / 8), x = XB + (0.007 - XB) * i / 8, ysB = spine(0), yeB = yLow;
+    const ys = hy + HH + (ysB + 0.0004 - hy - HH) * f, ye = hy - HH + (yeB - hy + HH) * f, bz = bladeZ(Math.max(0, x));
+    const zf = s => { const yv = ys - (ys - ye) * s, sb = Math.min(1, Math.max(0, (spine(0) - yv) / (spine(0) - edge(0)))); return HW * (0.9 + 0.1 * Math.sin(Math.PI * s)) * (1 - f) + (bz(sb) + 0.0004) * f; };
+    bol.push(ring(x, ys, ye, zf, HW * (1 - f) + (bz(0) + 0.0004) * f, HW * (1 - f) + 0.0012 * f)); }
+  add(tagMesh(ktRows(bol, null, null), 'foot'));
+  const hr = [], NH = 26; for (let i = 0; i <= NH; i++) { const u = i / NH, x = XB + 0.0015 - (HL - 0.008) * u; hr.push(hRing(x, 1 + 0.06 * Math.sin(Math.PI * u * 0.9) + 0.07 * u * u)); }
+  const kEnd = 1.13; for (let k = 1; k < 6; k++) { const th = Math.PI / 2 * k / 6; hr.push(hRing(XB + 0.0015 - (HL - 0.008) - 0.008 * Math.sin(th), kEnd * Math.cos(th))); }
+  add(tagMesh(ktRows(hr, null, new THREE.Vector3(XB + 0.0015 - HL, hy, 0)), 'glass'));
+  // three rivets: flush round dots on both faces (0.15 mm proud), along the handle's middle
+  for (let i = 0; i < 3; i++) { const u = (0.18 + i * 0.3), x = XB + 0.0015 - (HL - 0.008) * u, k = 1 + 0.06 * Math.sin(Math.PI * u * 0.9) + 0.07 * u * u, rv = new THREE.CylinderGeometry(0.0026, 0.0026, 2 * HW * k + 0.0003, 20); rv.rotateX(Math.PI / 2); rv.translate(x, hy, 0); add(tagMesh(rv, 'label')); }
   g.rotation.x = -Math.PI / 2;
   return centreGroup(new THREE.Group().add(g));
 }
