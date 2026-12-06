@@ -29330,26 +29330,42 @@ const curWords = P => `A pair of long floor-length curtains on a curtain pole wi
 function curtainMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = P.w, H = P.h, rnd = rng(Math.round(P.seed) * 7 + 3);
   // the ring's inside top rests on the pole top; the cloth's top edge runs 2 mm into the rings' bottoms
-  const rp = 0.013, rr = 0.022, rt = 0.0034, yR = H + rp - (rr - rt), yT = yR - rr - rt + 0.002, vt = 1 - 0.95 / yT, A0 = 0.035;
+  const rp = 0.013, rr = 0.022, rt = 0.0034, yR = H + rp - (rr - rt), yRb = yR - rr - rt, yT = yRb - 0.0135, vt = 1 - 0.95 / yT, A0 = 0.035, T = 0.0035;   /* (12-06 fix 51) the cloth hangs 13 mm under the rings from a clip on each */
   for (const sg of [-1, 1]) {
     // tied panels cover more of the pole (they are pulled aside below, not slid along it) and gather to 22 % at the tie
     const xo = sg * (W / 2 + 0.02), span0 = P.kind === 'closed' ? W / 2 + 0.015 : P.kind === 'tied' ? 0.45 * W / 2 + 0.12 : 0.22 * W / 2 + 0.12;
     const Np = Math.max(4, Math.round(span0 / 0.085)), ph = rnd() * 0.6, wob = rnd() * 6;
-    const span = v => P.kind === 'tied' ? span0 * (v < vt ? 1 - 0.78 * sstep(0, vt, v) : 0.22 + 0.45 * sstep(vt, 1, v)) : P.kind === 'open' ? span0 * (1 + 0.1 * v) : span0;
-    const amp = v => Math.min(2.6 * A0, A0 * Math.sqrt(span0 / span(v)));
+    const span = v => P.kind === 'tied' ? span0 * (v < vt ? 1 - 0.85 * sstep(0, vt, v) : 0.15 + 0.5 * sstep(vt, 1, v)) : P.kind === 'open' ? span0 * (1 + 0.1 * v) : span0;
+    // (12-06 fix 51) gathered cloth keeps its length: the folds deepen as the width shrinks (capped) and their flanks steepen
+    // while the crests stay round (they were knife-sharp sine crests: flat zigzag facets)
+    const lam0 = span0 / Np, s0 = 2 * Math.hypot(lam0 / 2, 2 * A0), amp = v => { const lam = lam0 * span(v) / span0; return Math.min(0.065, Math.max(A0, 0.5 * Math.sqrt(Math.max(0, (s0 / 2) ** 2 - (lam / 2) ** 2)))); };
+    const ecc = v => 0.38 * sstep(0.75, 0.25, span(v) / span0);
     // the gathered cloth bulges FORWARD (+ A - A0): its back stays near the wall line, never behind the brackets' plates
-    const fn = (u, v) => { const A = amp(v), Aw = A * (0.85 + 0.15 * Math.sin(u * 17 + wob + v * 3));
-      return new THREE.Vector3(xo - sg * u * span(v), yT * (1 - v), Aw * Math.sin(2 * Math.PI * Np * u + ph * Math.sin(v * 2.5)) + (A - A0)); };
-    add(chSheet(fn, Np * 12, 60, 0.002, 'glass'));
+    const fn = (u, v) => { const A = amp(v), Aw = A * (0.85 + 0.15 * Math.sin(u * 17 + wob + v * 3)), t = 2 * Math.PI * Np * u + ph * Math.sin(v * 2.5), uu = u - ecc(v) / (2 * Math.PI * Np) * Math.sin(2 * t);
+      return new THREE.Vector3(xo - sg * uu * span(v), yT * (1 - v), Aw * Math.sin(t) + (A - A0)); };
+    add(chSheet(fn, Np * 20, 72, T, 'glass', 1));
     // a ring at every whole pleat on the top edge, where the wave crosses the pole line (z = 0)
-    for (let k = 0; k <= Np; k++) { const p = fn(k / Np, 0), r = new THREE.TorusGeometry(rr, rt, 8, 24); r.rotateY(Math.PI / 2); r.translate(p.x, yR, 0); add(tagMesh(r, 'foot')); }
+    // a smooth ring at every whole pleat on the top edge, where the wave crosses the pole line; under it a small eye and a
+    // pinch clip whose two jaws grip the cloth's top edge, turned along the cloth there (the rings hung free over the cloth)
+    for (let k = 0; k <= Np; k++) { const p = fn(k / Np, 0), q = fn(Math.min(1, k / Np + 0.002), 0).sub(fn(Math.max(0, k / Np - 0.002), 0)), r = new THREE.TorusGeometry(rr, rt, 16, 64); r.rotateY(Math.PI / 2); r.translate(p.x, yR, 0); add(tagMesh(r, 'foot'));
+      const eye = new THREE.TorusGeometry(0.0045, 0.0012, 10, 28); eye.rotateY(Math.PI / 2); eye.translate(p.x, yRb - 0.0035, p.z); add(tagMesh(eye, 'foot'));
+      const cg = new THREE.Group(), jw = T / 2 + 0.0011; cg.add(sfBox(0.012, 0.0025, 2 * jw + 0.0022, 0, yRb - 0.0105, 0, 'foot', 0.0008));
+      for (const sz of [-1, 1]) cg.add(sfBox(0.012, 0.016, 0.0022, 0, yT - 0.013, sz * jw, 'foot', 0.0007));
+      cg.rotation.y = -Math.atan2(q.z, q.x); cg.position.set(p.x, 0, p.z); add(cg); }
     if (P.kind === 'tied') {   // the tieback: a soft band round the gathered cloth, hooked back to the wall line
-      const yb = yT * (1 - vt), xs = []; for (let i = 0; i <= 40; i++) xs.push(fn(i / 40, vt).x);
-      const xa = Math.min(...xs), xb = Math.max(...xs), cx = (xa + xb) / 2, ax = (xb - xa) / 2 + 0.012, At = amp(vt), zc = At - A0, az = At + 0.012, path = [];
-      for (let i = 0; i < 24; i++) { const a = 2 * Math.PI * i / 24; path.push(new THREE.Vector3(cx + ax * Math.cos(a), yb + 0.006 * Math.sin(2 * a), zc + az * Math.sin(a))); }
-      add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path, true), 72, 0.011, 8, true), 'cap'));
-      add(tagMesh(muRod(muV(cx, yb, zc - az + 0.004), muV(cx, yb, -0.09), 0.006, 8), 'label'));
-      add(tagMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.008, 20).rotateX(Math.PI / 2).translate(cx, yb, -0.094), 'label'));
+      // (12-06 fix 51) the band hugs the gathered bunch's real outline (its convex hull, pushed out by the cloth's half
+      // thickness + the band's radius) and both sides run back to a turned knob on the wall (was an ellipse round a flat
+      // sheet, a rod and a flat disc)
+      const yb = yT * (1 - vt), br = 0.009, pts = []; for (let i = 0; i <= 200; i++) { const q = fn(i / 200, vt); pts.push([q.x, q.z]); }
+      const cx = pts.reduce((s, q) => s + q[0], 0) / pts.length; pts.push([cx, -0.072]);
+      pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+      for (const q of pts) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+      for (const q of pts.slice().reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+      const hull = lo.slice(0, -1).concat(up.slice(0, -1)), hc = hull.reduce((s, q) => [s[0] + q[0] / hull.length, s[1] + q[1] / hull.length], [0, 0]), path = [];
+      for (const q of hull) { const dx = q[0] - hc[0], dz = q[1] - hc[1], d = Math.hypot(dx, dz) || 1; path.push(new THREE.Vector3(q[0] + dx / d * (T / 2 + br - 0.001), yb, q[1] + dz / d * (T / 2 + br - 0.001))); }
+      add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path, true, 'centripetal'), 220, br, 12, true), 'cap'));
+      const kn = lbRev([[0.0001, -0.1], [0.026, -0.1], [0.029, -0.098], [0.027, -0.094], [0.009, -0.092], [0.006, -0.086], [0.011, -0.08], [0.0155, -0.074], [0.014, -0.068], [0.008, -0.0645], [0.0001, -0.064]], COL.glass, null, 48).geometry;
+      kn.rotateX(Math.PI / 2); kn.translate(cx, yb, 0); add(tagMesh(kn, 'label'));
     }
     // the bracket: an arm from the pole back to a wall plate, and the finial past it
     const xbk = sg * (W / 2 + 0.07);
