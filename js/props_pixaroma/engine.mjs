@@ -293,6 +293,9 @@ function mount(holder, g, o) {
   tilt.rotation.set(tf * D2R, 0, -ts * D2R);
   tilt.position.y += y0 - lowY(tilt);
   tilt.userData.pixTilt = true;
+  // a flying prop's height: the editor grabs a prop on the level of holder.children[0].userData.air (editor.mjs, the
+  // 11-30 fly_drag fix); with the tilt group in between it read 0 and the drag ran away from the pointer (review 12-06)
+  if (g.userData?.air) tilt.userData.air = g.userData.air;
   holder.add(tilt);
 }
 
@@ -371,7 +374,10 @@ function restOn(hi, hj, o) {
 /** Where object i stands on support j: the top under its centre (an upright prop on an upright support, as since
  *  11-28), or restOn when either is tilted. null = not on it (it stands on the floor). */
 function standY(hs, objects, i, j) {
-  return isTilted(objects[i]) || isTilted(objects[j]) ? restOn(hs[i], hs[j], objects[i]) : topAt(hs[j], objects[i].x, objects[i].z);
+  // a FLYING prop (built lifted by its air) does not rest: it hovers its air height over the top under its centre, tilted or
+  // not, as an upright one does (review 12-06: resting made a tipped UFO or bat land, or hover lower over a slope)
+  const flies = hs[i].children[0]?.userData?.air > 0;
+  return !flies && (isTilted(objects[i]) || isTilted(objects[j])) ? restOn(hs[i], hs[j], objects[i]) : topAt(hs[j], objects[i].x, objects[i].z);
 }
 
 // Built prop meshes kept for stackInfo (review 11: in a scene with anything stacked, every move / drag frame built

@@ -216,6 +216,7 @@ export function addObject(st0, mine) {
   for (const o of st.objects) { const F = footprint(o, mine); for (const [x] of F) maxX = Math.max(maxX, x); cz += o.z; }
   cz /= st.objects.length;
   const nu = { ...JSON.parse(JSON.stringify(src)), turn: 0, z: cz, y: 0, on: -1 };
+  delete nu.tiltF; delete nu.tiltS;   // a new prop starts upright, as it starts unturned (review 12-06)
   const F = localHull(nu, mine).map(([x]) => x * (nu.scale || 1));
   const minLocal = Math.min(...F);
   nu.x = Math.round((maxX + GAP * 2 - minLocal) * 1e4) / 1e4;
