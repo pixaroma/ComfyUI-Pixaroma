@@ -322,8 +322,11 @@ export function renderPanel(E) {
   place("tiltS", "Tilt sideways", -90, 90, 1, o.tiltS || 0, "Tip it over to one side, in degrees; 90 lays it on its side. Double-click = upright.");
   // SIZE ONLY NEXT TO OTHER PROPS (12-06, the user: "I tried moving the Size slider but it does nothing"): alone, the
   // camera re-frames the prop on every change (zoom is relative to the fit), so the picture does not change; the wheel
-  // and + / - frame a lone prop. Every control must visibly change the picture in the state it is shown in.
-  if (st.objects.length > 1) place("scale", "Size", 0.25, 4, 0.01, o.scale, "How big it is next to the other props. Double-click = 1.");
+  // and + / - frame a lone prop. Every control must visibly change the picture in the state it is shown in. A lone prop
+  // that already HAS a Size other than 1 (an old workflow, or the others deleted) keeps the row so it can be reset (a
+  // tiny gem's depth range differs there); the saved value is never changed on load.
+  const sized = Math.abs((+o.scale || 1) - 1) > 1e-6;
+  if (st.objects.length > 1 || sized) place("scale", "Size", 0.25, 4, 0.01, o.scale, "How big it is next to the other props. Double-click = 1.");
   // what it stands on: the floor, or the top of another prop (not one that stands on it)
   if (st.objects.length > 1) {
     const deps = dependents(st, st.sel), cur = st.objects[st.sel].on ?? -1;
