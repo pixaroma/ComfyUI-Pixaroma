@@ -14777,8 +14777,16 @@ const CHP_PRESETS = [['Chopsticks on a rest', {}], ['Chopsticks lying', { rest: 
 const CHP_TABS = [{ id: 'shape', name: 'Chopsticks', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['japanese', 'Japanese (pointed)'], ['chinese', 'Chinese (blunt, longer)']] }, { k: 'rest', l: 'Rest', type: 'choice', opts: [['yes', 'On a rest'], ['no', 'Lying on the table']] }] }];
 const chopsticksWords = P => `A pair of ${P.kind === 'chinese' ? 'long blunt Chinese' : 'pointed Japanese'} wooden chopsticks${P.rest === 'yes' ? ' resting on a small ceramic chopstick rest' : ' lying side by side'}.`;
 function chopsticksMesh(P) {
-  const jp = P.kind !== 'chinese', L = jp ? 0.23 : 0.27, cT = 0.0036 / Math.cos(Math.PI / 8), cB = (jp ? 0.0012 : 0.002) / Math.cos(Math.PI / 8);   // octagon circumradii from the inradii
-  const rT = cT * Math.cos(Math.PI / 8), rB = cB * Math.cos(Math.PI / 8), stick = () => new THREE.CylinderGeometry(cB, cT, L, 8).rotateY(Math.PI / 8).rotateZ(-Math.PI / 2).translate(L / 2, 0, 0);   // a flat face down, thick end at x 0 (rotateZ(-pi/2) sends the cylinder's top, radius cB, to x = L)
+  // (12-06, the user: "the chopsticks end rather abruptly and are a bit squarish, the block they rest on too") ROUND
+  // turned sticks, a 32-side lathe (was an 8-side frustum that shaded as flat bands) with a 1.2 mm round-over on the
+  // thick end and a round tip. The radius is the old octagon's INRADIUS, so the underside line and the tilt stay the same
+  const jp = P.kind !== 'chinese', L = jp ? 0.23 : 0.27, rT = 0.0036, rB = jp ? 0.0012 : 0.002, e = 0.0012, V2 = (r, y) => new THREE.Vector2(r, y);
+  const sp = [V2(0, 0)];
+  for (let i = 0; i <= 6; i++) { const t = i / 6 * Math.PI / 2; sp.push(V2(rT - e + e * Math.sin(t), e - e * Math.cos(t))); }
+  for (let i = 1; i < 20; i++) { const y = e + (L - rB - e) * i / 20; sp.push(V2(rT + (rB - rT) * y / L, y)); }
+  for (let i = 0; i <= 6; i++) { const t = i / 6 * Math.PI / 2; sp.push(V2(rB * Math.cos(t), L - rB + rB * Math.sin(t))); }
+  sp[sp.length - 1].x = 0;
+  const stick = () => new THREE.LatheGeometry(sp, 32).rotateZ(-Math.PI / 2);   // thick end at x 0, the tip at x = L
   const g = new THREE.Group(), sticks = [], rest = P.rest === 'yes', xr = 0.05, hr = 0.009;
   // the stick's lower line in its own frame: y = low(x); turned by -al about z a point goes to y' = -x sin al + y cos al.
   // On the rest: the underside must climb C (the rest's top less 0.3 mm) from the tip (x L) to xr: A sin al + B cos al
@@ -14788,7 +14796,18 @@ function chopsticksMesh(P) {
   for (const z of [-0.008, 0.008]) sticks.push(stick().rotateZ(-al).translate(-L / 2, 0, z));
   const all = tcMerge(sticks); let lo = 1e9; const pa = all.attributes.position; for (let i = 0; i < pa.count; i++) lo = Math.min(lo, pa.getY(i)); all.translate(0, -lo, 0);
   g.add(tagMesh(all, 'label'));
-  if (rest) g.add(tagMesh(sfBox(0.012, hr, 0.045, xr * Math.cos(al) - L / 2, 0, 0, 'cap', 0.003).geometry, 'cap'));   // the rest, under the sticks 5 cm from their thick ends
+  if (rest) {
+    // the rest, under the sticks 5 cm from their thick ends: a small ceramic dog-bone (was a hard block), round across,
+    // 46 mm long, its middle (where the sticks lie) 1.3 mm lower than its two bulb ends, which stand on small flats
+    const Rm = 0.0045, Re = 0.0058, zc = 0.017, ze = 0.006, rp = [];
+    for (let k = 0; k <= 8; k++) { const a = -Math.PI / 2 + k / 8 * Math.PI / 2; rp.push(V2(Re * Math.cos(a), -zc + ze * Math.sin(a))); }
+    for (let i = 1; i < 40; i++) { const z = -zc + 2 * zc * i / 40; rp.push(V2(Rm + (Re - Rm) * sstep(0.010, zc, Math.abs(z)), z)); }
+    for (let k = 0; k <= 8; k++) { const a = k / 8 * Math.PI / 2; rp.push(V2(Re * Math.cos(a), zc + ze * Math.sin(a))); }
+    rp[0].x = 0; rp[rp.length - 1].x = 0;
+    const rg = new THREE.LatheGeometry(rp, 48).rotateX(Math.PI / 2).translate(xr * Math.cos(al) - L / 2, hr - Rm, 0), q = rg.attributes.position;
+    for (let i = 0; i < q.count; i++) if (q.getY(i) < 0) q.setY(i, 0);
+    rg.computeVertexNormals(); g.add(tagMesh(rg, 'cap'));
+  }
   return centreGroup(new THREE.Group().add(g));
 }
 // XYLOPHONE (REAL size: a toy xylophone, bars 35 mm wide, 10 mm thick, 13 cm long for the lowest note down to 8 cm
