@@ -3871,7 +3871,7 @@ function chTube(pts, r, bend, zone) {
     const q0 = p.clone().add(a.clone().sub(p).setLength(d)), q1 = p.clone().add(b.clone().sub(p).setLength(d));
     if (prev.distanceTo(q0) > 1e-5) path.add(new THREE.LineCurve3(prev, q0)); path.add(new THREE.QuadraticBezierCurve3(q0, p.clone(), q1)); prev = q1; }
   path.add(new THREE.LineCurve3(prev, pts[pts.length - 1].clone()));
-  const grp = new THREE.Group(); grp.add(tagMesh(new THREE.TubeGeometry(path, Math.max(24, Math.round(path.getLength() / 0.008)), r, 14, false), zone));
+  const grp = new THREE.Group(); grp.add(tagMesh(new THREE.TubeGeometry(path, Math.max(24, Math.round(path.getLength() / 0.005)), r, 14, false), zone));   // (12-06 sweep) a segment every 5 mm: at 8 mm a 25 mm bent tube stepped 11.6 degrees round its corners
   for (const e of [pts[0], pts[pts.length - 1]]) grp.add(tagMesh(new THREE.SphereGeometry(r, 14, 10).translate(e.x, e.y, e.z), zone));
   return grp;
 }
@@ -13058,7 +13058,7 @@ function heliMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = whV;
   const rod = (a, b, r0, r1, zone) => { const d = b.clone().sub(a), L = d.length(), c = new THREE.CylinderGeometry(r1, r0, L, 32, Math.max(2, Math.ceil(L / 0.05)));
     c.translate(0, L / 2, 0); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize())); c.translate(a.x, a.y, a.z); return add(tagMesh(c, zone)); };
-  const tube = (pts, r, zone, closed = false) => add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed), Math.max(24, pts.length * 3), r, 12, closed), zone));
+  const tube = (pts, r, zone, closed = false) => add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed), Math.max(24, pts.length * 6), r, 12, closed), zone));   // (12-06 sweep) 6 segments a point: at 3 the 8 cm tubes stepped 13 degrees
   // the cabin ellipsoid (centre, radii); the canopy = in front of a plane rising from the chin (1.45, 0.95) to the roof
   // at x 0; a door window = a rounded rectangle on each side, 8 cm behind the canopy's edge
   const CX = 0.3, CY = 1.3, RA = 1.3, RB = 0.8, RC = 0.75, NX = 0.604, NY = 0.797, c1 = (x, y) => (x - 1.45) * NX + (y - 0.95) * NY;
