@@ -25915,15 +25915,18 @@ function tackleBoxMesh(P) {
 }
 function keepnetMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  if (P.kind === 'landing') { const R = 0.3, cx = 0.95;
-    add(tagMesh(new THREE.TorusGeometry(R, 0.007, 8, 64).rotateX(Math.PI / 2).translate(cx, 0.007, 0), 'glass'));
-    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 8, pts = []; for (let j = 0; j <= 12; j++) { const t = -1 + 2 * j / 12; pts.push(fmV(cx + R * t * Math.cos(a), 0.007 + 0.09 * (1 - t * t), R * t * Math.sin(a))); } add(gaTube(pts, () => 0.0025, 6, COL.cap, 48)); }
-    for (const f of [0.4, 0.75]) { const pts = []; for (let j = 0; j <= 48; j++) { const a = j * 2 * Math.PI / 48; pts.push(fmV(cx + R * f * Math.cos(a), 0.007 + 0.09 * (1 - f * f), R * f * Math.sin(a))); } add(gaTube(pts, () => 0.0025, 6, COL.cap, 96)); }
-    add(tagMesh(new THREE.CylinderGeometry(0.014, 0.016, 1.6, 16, 32).rotateZ(Math.PI / 2).translate(cx - R - 0.8 + 0.01, 0.016, 0), 'glass')); add(rwBox(0.05, 0.03, 0.04, cx - R - 0.01, 0.0, 0, 'glass'));
-    return centreGroup(new THREE.Group().add(g)); }
+  if (P.kind === 'landing') return landingNetMesh({ shape: 'round', size: 0.6 });   // (12-06 hunt) the real landing net (this one was a bare hoop and 8 arcs)
   const R = 0.2, n = 9;
-  for (let k = 0; k < n; k++) add(tagMesh(new THREE.TorusGeometry(R, 0.006, 8, 48).rotateY(Math.PI / 2).translate(k * 0.3, R + 0.006, 0), 'glass'));
-  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + Math.PI / 8; add(tagMesh(new THREE.CylinderGeometry(0.0025, 0.0025, 2.4, 6, 48).rotateZ(Math.PI / 2).translate(1.2, R + 0.006 + R * Math.sin(a), R * Math.cos(a)), 'cap')); }
+  for (let k = 0; k < n; k++) add(tagMesh(new THREE.TorusGeometry(R, 0.006, 10, 96).rotateY(Math.PI / 2).translate(k * 0.3, R + 0.006, 0), 'glass'));
+  // (12-06 hunt: nine hoops on eight bare rods, no net) the NET: a diamond-mesh sleeve, 28 threads each way at 45 deg,
+  // drawn in a little and sagging between the hoops (the top more than the bottom), gathered after the last hoop into a
+  // closed end that drops to the ground in a knot; a bank-stick fitting on the mouth hoop
+  const Lr = 0.3 * (n - 1), yc = R + 0.006, NT = 28, xe = Lr + 0.26, threads = [];
+  const geo = (x, th) => { if (x <= Lr) { const f = Math.sin(Math.PI * (x / 0.3 - Math.floor(x / 0.3))) ** 2, r = R - 0.008 * f; return [x, yc + r * Math.sin(th) - 0.012 * f * (1 + Math.sin(th)) / 2, r * Math.cos(th)]; }
+    const u = Math.min(1, (x - Lr) / (xe - Lr)), r = 0.004 + (R - 0.004) * (1 - u) ** 1.3, cy = yc - (yc - 0.016) * sstep(0, 1, u); return [x, cy + r * Math.sin(th), r * Math.cos(th)]; };
+  for (const s of [-1, 1]) for (let k = 0; k < NT; k++) { const pts = []; for (let i = 0; i <= 88; i++) { const x = xe * i / 88; pts.push(fmV(...geo(x, 2 * Math.PI * k / NT + s * x / R))); } threads.push({ geo: gaTube(pts, () => 0.0012, 5, COL.cap, 176).geometry, m: new THREE.Matrix4() }); }
+  add(tagMesh(trMerge(threads), 'cap')); add(tagMesh(new THREE.SphereGeometry(0.014, 16, 10).scale(1.3, 1, 1).translate(xe, 0.014, 0), 'cap'));
+  add(rwBox(0.03, 0.04, 0.026, 0, 2 * R + 0.004, 0, 'glass')); add(tagMesh(new THREE.CylinderGeometry(0.008, 0.008, 0.03, 16).translate(0, 2 * R + 0.055, 0), 'glass'));
   return centreGroup(new THREE.Group().add(g));
 }
 function coolBoxMesh(P) {
@@ -25963,7 +25966,7 @@ const tackleBoxWords = P => P.open === 'yes' ? 'An open cantilever tackle box, f
 const KNT_DEF = { kind: 'keepnet' };
 const KNT_PRESETS = [['Keepnet', {}], ['Landing net', { kind: 'landing' }]];
 const KNT_TABS = [{ id: 'shape', name: 'Net', rows: [{ k: 'kind', l: 'Net', type: 'choice', opts: [['keepnet', 'Keepnet'], ['landing', 'Landing net']] }] }];
-const keepnetWords = P => P.kind === 'landing' ? 'A landing net lying flat on the ground: a round hoop, the net and a long handle.' : 'A long fishing keepnet lying on the ground, rings joined by net cords.';
+const keepnetWords = P => P.kind === 'landing' ? 'A landing net lying flat on the ground: a round hoop, the net and a long handle.' : 'A long fishing keepnet lying on the ground: hoops in a mesh sleeve, its far end gathered closed.';
 const CBX_DEF = { seat: 'no' };
 const CBX_PRESETS = [['Cool box', {}], ['Cool box with a seat pad', { seat: 'yes' }]];
 const CBX_TABS = [{ id: 'shape', name: 'Cool box', rows: [{ k: 'seat', l: 'Seat pad', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
