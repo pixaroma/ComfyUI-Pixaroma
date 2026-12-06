@@ -18102,8 +18102,11 @@ function geodeHalf(seed, other, parts) {
   parts.label.push(gdeStrip([ring(0.2), ring(0.8)], () => V(0, 1, 0)));   // the agate band
   parts.glass.push(gdeStrip([ring(0.8), ring(1)], () => V(0, 1, 0)), gdeStrip(Cv, p => p.clone().negate()));   // the quartz layer and the hollow
   // the crystals: rooted 2 mm into the hollow's wall, aimed at its middle with a scatter, every tip under the cut face
-  const C0 = V(0, -0.008, 0), up = V(0, 1, 0);
-  for (let k = 0; k < 150; k++) {
+  // (12-07 hunt) aimed at a LOWER middle (y -18 mm) and twice the tries: the rim crystals then lean in and down and fit
+  // under the face, so the lining reaches the quartz layer (aimed at y -8 mm every crystal near the rim rose through the
+  // face and was dropped: a smooth upper wall, crystals only in a pile at the bottom)
+  const C0 = V(0, -0.018, 0), up = V(0, 1, 0);
+  for (let k = 0; k < 320; k++) {
     const cz = -(0.04 + 0.96 * rnd()), d = dir(Math.acos(cz), 2 * Math.PI * rnd()), p = cav(d);
     const aim = C0.clone().sub(p).normalize().add(V(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(0.7)).normalize();
     if (aim.dot(p.clone().normalize()) > -0.3) continue;   // scattered back toward the wall: no crystal there
