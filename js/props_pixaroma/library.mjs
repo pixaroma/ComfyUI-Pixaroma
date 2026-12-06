@@ -8205,17 +8205,49 @@ function ladleMesh(P) {
 const TURN_DEF = { slots: 'yes', blade: 0.085 };
 const TURN_PRESETS = [['Slotted turner', {}], ['Solid turner', { slots: 'no' }], ['Wide fish turner', { blade: 0.1 }]];
 const TURN_TABS = [{ id: 'shape', name: 'Turner', rows: [{ k: 'slots', l: 'Slots', type: 'choice', opts: [['yes', 'Slotted'], ['no', 'Solid']] }, srow('blade', 'Blade width', 0.06, 0.11, 0.001)] }];
-const turnerWords = P => `A ${P.slots === 'yes' ? 'slotted ' : ''}kitchen turner (spatula) lying flat: a wide thin blade, a bent metal neck and a handle resting on the table.`;
+const turnerWords = P => `A ${P.slots === 'yes' ? 'slotted ' : ''}kitchen turner (spatula) lying on the table: a wide thin steel blade${P.slots === 'yes' ? ' with long slots' : ''} flat on the table, an offset steel neck and an oval handle rising at a gentle angle.`;
 function turnerMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, hw = P.blade / 2, s = new THREE.Shape();
-  s.moveTo(0, -0.015); s.lineTo(-0.095, -hw); s.quadraticCurveTo(-0.11, -hw, -0.11, -hw + 0.012); s.lineTo(-0.11, hw - 0.012); s.quadraticCurveTo(-0.11, hw, -0.095, hw); s.lineTo(0, 0.015); s.closePath();
-  if (P.slots === 'yes') for (const vc of [-0.0215, -0.0075, 0.0075, 0.0215].map(v => v * hw / 0.0425)) { const h = new THREE.Path();
-    h.moveTo(-0.09, vc - 0.0025); h.lineTo(-0.045, vc - 0.0025); h.absarc(-0.045, vc, 0.0025, -Math.PI / 2, Math.PI / 2, false); h.lineTo(-0.09, vc + 0.0025); h.absarc(-0.09, vc, 0.0025, Math.PI / 2, Math.PI * 1.5, false); s.holes.push(h); }
-  const bl = new THREE.ExtrudeGeometry(s, { depth: 0.002, bevelEnabled: false, curveSegments: 8 }); bl.rotateX(-Math.PI / 2); add(tagMesh(bl, 'glass'));
-  const nk = new THREE.CatmullRomCurve3([new THREE.Vector3(-0.004, 0.001, 0), new THREE.Vector3(0.02, 0.006, 0), new THREE.Vector3(0.045, 0.024, 0), new THREE.Vector3(0.066, 0.03, 0)]);
-  add(tagMesh(new THREE.TubeGeometry(nk, 24, 0.0035, 10, false), 'foot'));
-  const HL = 0.165, a = Math.atan2(0.007 - 0.03, HL), hd = chBox(HL, 0.014, 0.022, 0.006, 0, -0.007, 0, 'cap', 4), hg = new THREE.Group(); hg.add(hd);   // overall ~340 mm
-  hg.rotation.z = a; hg.position.set(0.06 + HL / 2 * Math.cos(a), 0.03 + HL / 2 * Math.sin(a), 0); add(hg);
+  // (12-06, the user: "problems with the shapes on the spatula; maybe place the holes better") a real turner / fish
+  // spatula: a thin steel blade (1.5 mm, rounded edges) that tapers from the front into the neck, ONE piece with the neck
+  // (the neck starts on the blade's rear edge with the same section); the neck cranks up in a smooth offset (a cubic
+  // curve, flat on the blade, 10 degrees where it enters the handle); an oval handle loft with a metal ferrule over the
+  // joint and a rounded butt. The slots: evenly spaced across the blade, each running from 14 mm behind the front edge to
+  // where the blade starts to narrow, FANNING with the taper (both ends placed from the blade's own half width), 8 mm or
+  // more from every edge. A steel blade outweighs the handle, so it rests flat with the handle in the air (as it does).
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y) => new THREE.Vector2(x, y), hw = P.blade / 2, Lb = 0.11, rc = 0.012;
+  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, se = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
+  const wB = x => 0.0075 + (hw - 0.0075) * sm(0, 0.065, -x);
+  const out = [], NS = 40; for (let i = 0; i <= NS; i++) { const x = -(Lb - rc) * i / NS; out.push(V(x, -wB(x))); }
+  for (let i = 1; i <= 8; i++) { const a = -Math.PI / 2 - Math.PI / 2 * i / 8; out.push(V(-(Lb - rc) + rc * Math.cos(a), -(hw - rc) + rc * Math.sin(a))); }
+  for (let i = 0; i <= 8; i++) { const a = Math.PI - Math.PI / 2 * i / 8; out.push(V(-(Lb - rc) + rc * Math.cos(a), (hw - rc) + rc * Math.sin(a))); }
+  for (let i = NS - 1; i >= 0; i--) { const x = -(Lb - rc) * i / NS; out.push(V(x, wB(x))); }
+  const sh = new THREE.Shape(out);
+  if (P.slots === 'yes') { const n = P.blade < 0.075 ? 4 : P.blade < 0.095 ? 5 : 6, sw = 0.002, xf = -(Lb - 0.014), xr = -0.038, zm = x => wB(x) - 0.008 - sw;
+    for (let i = 0; i < n; i++) { const c = -1 + 2 * i / (n - 1), pf = V(xf, c * zm(xf)), pr = V(xr, c * zm(xr)), d = pr.clone().sub(pf).normalize(), tn = Math.atan2(d.x, -d.y), hp = [];
+      for (let k = 0; k <= 8; k++) { const q = tn - Math.PI * k / 8; hp.push(V(pr.x + sw * Math.cos(q), pr.y + sw * Math.sin(q))); }
+      for (let k = 0; k <= 8; k++) { const q = tn - Math.PI - Math.PI * k / 8; hp.push(V(pf.x + sw * Math.cos(q), pf.y + sw * Math.sin(q))); }
+      sh.holes.push(new THREE.Path(hp)); } }
+  const bt = 0.0007, bv = 0.0004, bl = new THREE.ExtrudeGeometry(sh, { depth: bt, bevelEnabled: true, bevelThickness: bv, bevelSize: 0.0005, bevelSegments: 2, curveSegments: 8 });
+  bl.rotateX(-Math.PI / 2); bl.translate(0, bv, 0); add(tagMesh(bl, 'glass'));
+  // the neck: from the blade's rear edge, flat, then the offset crank, then 4 cm on into the handle
+  const yc0 = 0.00075, al = 10 * Math.PI / 180, dir = V(Math.cos(al), Math.sin(al)), Pb = V(0.042, 0.0195), np = [];
+  for (let i = 0; i <= 4; i++) np.push(V(0.004 * i / 4, yc0));
+  new THREE.CubicBezierCurve(V(0.004, yc0), V(0.022, yc0), V(Pb.x - dir.x * 0.016, Pb.y - dir.y * 0.016), Pb).getPoints(24).slice(1).forEach(p => np.push(p));
+  for (let i = 1; i <= 12; i++) np.push(Pb.clone().add(dir.clone().multiplyScalar(0.04 * i / 12)));
+  const loft = (cs, sec, M) => cs.map(([p, T, w, h]) => { const N = V(-T.y, T.x), r = []; for (let j = 0; j < M; j++) { const f = 2 * Math.PI * j / M, nn = se(Math.sin(f), sec) * h / 2, zz = se(Math.cos(f), sec) * w / 2; r.push(new THREE.Vector3(p.x + N.x * nn, p.y + N.y * nn, zz)); } return r; });
+  const ncs = np.map((p, i) => { const a = np[Math.max(0, i - 1)], b = np[Math.min(np.length - 1, i + 1)], T = V(b.x - a.x, b.y - a.y).normalize(), f = sm(0.004, Pb.x, p.x);
+    return [p, T, 0.016 - 0.0055 * f - (p.x > Pb.x ? 0.001 * sm(Pb.x, Pb.x + 0.01, p.x) : 0), 0.0015 + 0.0009 * f]; });
+  add(tagMesh(ktRows(loft(ncs, 0.3, 20), new THREE.Vector3(-0.001, yc0, 0), new THREE.Vector3(np[np.length - 1].x + dir.x * 0.001, np[np.length - 1].y + dir.y * 0.001, 0)), 'foot'));
+  // the handle: an oval loft along dir from H0, widening toward a rounded butt; a ferrule over its front
+  const HL = 0.145, H0 = Pb.clone().add(dir.clone().multiplyScalar(0.012)), lin = (k, u) => { for (let i = 1; i < k.length; i++) if (u <= k[i][0]) { const f = (u - k[i - 1][0]) / (k[i][0] - k[i - 1][0]); return k[i - 1][1] + (k[i][1] - k[i - 1][1]) * f; } return k[k.length - 1][1]; };
+  const WK = [[0, 0.0165], [0.1, 0.019], [0.55, 0.021], [0.92, 0.0235], [1, 0.0235]], HK = [[0, 0.0125], [0.1, 0.0135], [0.55, 0.014], [0.92, 0.015], [1, 0.015]];
+  const at = s => H0.clone().add(dir.clone().multiplyScalar(s)), hcs = [];
+  for (let i = 0; i <= 40; i++) { const s = (HL - 0.012) * i / 40, u = s / HL; hcs.push([at(s), dir, lin(WK, u), lin(HK, u)]); }
+  for (let k = 1; k < 7; k++) { const th = Math.PI / 2 * k / 7, s = HL - 0.012 + 0.012 * Math.sin(th), c = Math.cos(th); hcs.push([at(s), dir, lin(WK, 1) * c, lin(HK, 1) * c]); }
+  const v3 = p => new THREE.Vector3(p.x, p.y, 0);
+  add(tagMesh(ktRows(loft(hcs, 0.55, 28), v3(at(-0.001)), v3(at(HL))), 'cap'));
+  const fcs = [[-0.0045, 0.72], [-0.0032, 0.97], [-0.0015, 1.07], [0.0105, 1.07], [0.0118, 1.03], [0.0125, 0.96]].map(([s, k]) => [at(s), dir, lin(WK, Math.max(0, s) / HL) * k, lin(HK, Math.max(0, s) / HL) * k]);
+  add(tagMesh(ktRows(loft(fcs, 0.55, 28), v3(at(-0.0048)), null), 'foot'));
   return centreGroup(new THREE.Group().add(g));
 }
 /* ======================= DRINKS (11-27, metres) ======================= */
