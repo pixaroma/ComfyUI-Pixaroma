@@ -18034,13 +18034,15 @@ const MBR_TABS = [{ id: 'shape', name: 'Monkey bars', rows: [{ k: 'shape', l: 'S
 const monkeyBarsWords = P => `Playground monkey bars: a ${P.shape === 'arch' ? 'curved, arched' : 'straight'} horizontal ladder of steel rungs 2.1 m up, carried on two climbing ladders at its ends, on base plates.`;
 function monkeyBarsMesh(P) {
   const parts = { cap: [], label: [], foot: [], liquid: [] }, L = 3.0, W = 0.55, H = 2.1, arch = P.shape === 'arch', ya = x => H + (arch ? 0.35 * (1 - (2 * x / L) ** 2) : 0);
-  const across = (x, y, r, zn) => parts[zn].push(new THREE.CylinderGeometry(r, r, W, 14).rotateX(Math.PI / 2).translate(x, y, 0));   // a rung between the two sides, its ends at the rail / post centres
+  // a rung between the two sides, its ends 5 mm past the rail / post centre lines (still deep inside them): ending exactly
+  // ON the axis left every end point on the tube's own centre line, where an inside test grazes its edges (12-06)
+  const across = (x, y, r, zn) => parts[zn].push(new THREE.CylinderGeometry(r, r, W + 0.01, 14).rotateX(Math.PI / 2).translate(x, y, 0));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = sx * L / 2, z = sz * W / 2;
-    parts.cap.push(new THREE.CylinderGeometry(0.03, 0.03, H, 20).translate(x, H / 2, z));
+    parts.cap.push(new THREE.CylinderGeometry(0.03, 0.03, H, 24).translate(x, H / 2, z));
     parts.liquid.push(new THREE.SphereGeometry(0.036, 24, 12).translate(x, H, z), sfBox(0.16, 0.01, 0.16, x, 0, z, 'liquid', 0.002).geometry); }
   for (const sz of [-1, 1]) { const z = sz * W / 2;   // the side rails, their ends inside the post caps
     if (arch) parts.cap.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 17 }, (_, i) => { const x = -L / 2 + L * i / 16; return new THREE.Vector3(x, ya(x), z); })), 64, 0.025, 24, false));
-    else parts.cap.push(new THREE.CylinderGeometry(0.025, 0.025, L, 16).rotateZ(Math.PI / 2).translate(0, H, z)); }
+    else parts.cap.push(new THREE.CylinderGeometry(0.025, 0.025, L, 24).rotateZ(Math.PI / 2).translate(0, H, z)); }
   for (let k = -4; k <= 4; k++) across(k * 0.3, ya(k * 0.3), 0.016, 'label');
   for (const sx of [-1, 1]) for (const y of [0.4, 0.7, 1.0, 1.3, 1.6]) across(sx * L / 2, y, 0.016, 'foot');
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
