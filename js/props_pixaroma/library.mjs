@@ -4087,6 +4087,7 @@ function csHandle(kind, x, y, z, vertical, len, zone) {
   for (const e of [a, b]) { const s = tagMesh(new THREE.SphereGeometry(r, 10, 8), zone); s.position.copy(e); g.add(s); }
   return g;
 }
+const csFitIn = (v, lo, hi) => lo <= hi ? clamp(v, lo, hi) : (lo + hi) / 2;   // v kept in [lo, hi]; the middle when the range is empty
 const csFront = (x0, x1, y0, y1, zf, zone) => chBox(x1 - x0 - CS_GAP, y1 - y0 - CS_GAP, CS_FT, 0.0025, (x0 + x1) / 2, y0 + CS_GAP / 2, zf + CS_FT / 2, zone, 4);
 // (12-03, the user: yes to the wardrobe redesign; flat rounded doors + bar handles read as a two-door FRIDGE) a PANELLED
 // door the way a joiner builds it: a frame of stiles (full height) and rails between them (the bottom rail wider, a mid
@@ -4141,7 +4142,9 @@ function caseMesh(P) {
   const drawerStack = (x0, x1, y0, y1, n, grad) => { const wts = [...Array(n)].map((_, i) => 1 + grad * i), s = wts.reduce((a, b) => a + b, 0); let y = y1;
     for (const wv of wts) { const h = (y1 - y0) * wv / s; drawerRow(x0, x1, y - h, y); y -= h; } };
   if (kind === 'wardrobe') {
-    const nd = Math.round(P.drawers), dh = nd ? Math.min(0.42, nd * 0.2) : 0, dy1 = fy0 + dh;
+    // (12-06) the drawers take at most 45 % of the front: on a low wardrobe they took it all and the doors came out
+    // upside down (negative height), their handles in the air
+    const nd = Math.round(P.drawers), dh = nd ? Math.min(0.42, nd * 0.2, (fy1 - fy0) * 0.45) : 0, dy1 = fy0 + dh;
     if (nd) { const cols = W > 1.25 ? 2 : 1; for (let c = 0; c < cols; c++) drawerStack(fx0 + (fx1 - fx0) * c / cols, fx0 + (fx1 - fx0) * (c + 1) / cols, fy0, dy1, nd, 0); }
     const n = Math.round(P.doors), y0 = dy1, y1 = fy1;
     if (P.door_type === 'sliding') {
@@ -4151,16 +4154,22 @@ function caseMesh(P) {
       for (let i = 0; i < ns; i++) { const cx = fx0 + (fx1 - fx0) * (i + 0.5) / ns, zf = zFront + (i % 2 ? 0.006 : 0.036), dy0 = y0 + 0.016, dy1b = y1 - 0.036;
         add(chBox(pw, dy1b - dy0, CS_FT, 0.0025, cx, dy0, zf + CS_FT / 2, P.mirror && i === Math.floor(ns / 2) ? 'liquid' : 'cap', 4));
         const ex = i === 0 ? cx - pw / 2 + 0.03 : i === ns - 1 ? cx + pw / 2 - 0.03 : cx;
-        if (hk !== 'none') add(chBox(0.014, 0.4, 0.008, 0.002, ex, Math.min(1.05, (dy0 + dy1b) / 2) - 0.2, zf + CS_FT, 'label', 2)); }
+        // (12-06) the pull follows the door: 40 cm on a tall door, half the door on a low one, kept 3 cm inside its ends
+        const sl = Math.min(0.4, (dy1b - dy0) * 0.5), sy = csFitIn(Math.min(1.05, (dy0 + dy1b) / 2), dy0 + sl / 2 + 0.03, dy1b - sl / 2 - 0.03);
+        if (hk !== 'none') add(chBox(0.014, sl, 0.008, 0.002, ex, sy - sl / 2, zf + CS_FT, 'label', 2)); }
     } else {
       for (let i = 0; i < n; i++) { const x0 = fx0 + (fx1 - fx0) * i / n, x1 = fx0 + (fx1 - fx0) * (i + 1) / n;
         const mir = P.mirror && i === n - 1 && n > 1, pan = P.fronts === 'panel' && !mir, fr = pan ? csPanelFront(x0, x1, y0, y1, zFront, 'cap') : csFront(x0, x1, y0, y1, zFront, mir ? 'liquid' : 'cap'); add(fr);
         // pairs open from the middle: the left door of a pair has its handle on its right edge; an odd last door hinges right
         // (a panelled door: the knob on the middle of its stile)
-        const hin = pan ? CS_GAP / 2 + fr.userData.stile / 2 : 0.045, handleRight = (i % 2 === 0) && !(i === n - 1 && n % 2 === 1), hx = handleRight ? x1 - hin : x0 + hin;
-        const hy = clamp(1.05, y0 + 0.25, y1 - 0.25);
+        // (12-06, the user: a low "Mirror door" wardrobe had "the handles ended up in the air") the handle FOLLOWS THE DOOR:
+        // its length is at most half the door (34 cm bar / 50 cm pull on a tall one) and its centre stays ~1.05 m up but
+        // kept inside the door (it was clamped with a fixed 25 cm margin, which on a door under 50 cm put it below or above
+        // the door); a knob on a narrow panelled stile stays inside the door's edge
+        const hin = pan ? Math.max(CS_GAP / 2 + fr.userData.stile / 2, 0.0175) : 0.045, handleRight = (i % 2 === 0) && !(i === n - 1 && n % 2 === 1), hx = handleRight ? x1 - hin : x0 + hin;
+        const hl = Math.min(hk === 'edge' ? 0.5 : 0.34, (y1 - y0) * 0.5), hm = hk === 'knob' ? 0.03 : hl / 2 + 0.03, hy = csFitIn(1.05, y0 + hm, y1 - hm);
         if (hk === 'knob') add(csHandle('knob', hx, hy, hz, true, 0, 'label'));
-        else add(csHandle(hk === 'edge' ? 'edge' : hk, hx, hy, hz, true, hk === 'edge' ? 0.5 : 0.34, 'label')); }
+        else add(csHandle(hk === 'edge' ? 'edge' : hk, hx, hy, hz, true, hl, 'label')); }
     }
   } else if (kind === 'nightstand' || kind === 'dresser') {
     const cols = kind === 'dresser' ? Math.round(P.cols) : 1, rows = Math.round(P.drawers);
@@ -4189,7 +4198,8 @@ function caseMesh(P) {
             add(chBox(bw - 0.002, bhgt, bd, 0.002, x + bw / 2, ly, -D / 2 + 0.016 + bd / 2, 'liquid', 2)); x += bw; } }); } }
     if (P.doors_low === 'yes') { const yl = ys.length ? ys[0] : yi0 + 0.3, n = W > 0.6 ? 2 : 1;
       for (let i = 0; i < n; i++) { const x0 = fx0 + (fx1 - fx0) * i / n, x1 = fx0 + (fx1 - fx0) * (i + 1) / n;
-        add(csFront(x0, x1, fy0, yl + T * 0.9, zFront, 'cap')); add(csHandle(hk === 'none' ? 'none' : 'knob', i % 2 === 0 && n === 2 ? x1 - 0.04 : x0 + 0.04, yl - 0.06, hz, true, 0, 'label')); } }
+        // (12-06) the knob 6 cm under the shelf, kept 3 cm inside the door (on a low bookshelf it sat below the door)
+        add(csFront(x0, x1, fy0, yl + T * 0.9, zFront, 'cap')); add(csHandle(hk === 'none' ? 'none' : 'knob', i % 2 === 0 && n === 2 ? x1 - 0.04 : x0 + 0.04, csFitIn(yl - 0.06, fy0 + 0.03, yl + T * 0.9 - 0.03), hz, true, 0, 'label')); } }
   }
   return centreGroup(new THREE.Group().add(g));
 }
