@@ -16074,22 +16074,34 @@ const CNT_ZONES = 'Zones colours: yellow = the shells, red = the cord.';
 const CNT_DEF = { pose: 'closed' };
 const CNT_PRESETS = [['Castanets, open', { pose: 'open' }], ['Castanets', {}]];   // (12-01 audit) open first: shut, the pair read as a macaron on a cord
 const CNT_TABS = [{ id: 'shape', name: 'Castanets', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['closed', 'Closed pair'], ['open', 'Side by side']] }] }];
-const castanetsWords = P => `A pair of wooden castanets${P.pose === 'open' ? ' lying side by side, joined by their cord' : ', closed together, tied with their cord'}.`;
+const castanetsWords = P => `A pair of wooden castanets${P.pose === 'open' ? ' lying open side by side, their hollow cups up, joined by the cord through their ears' : ', closed together, tied with their cord'}.`;
+// (rebuilt 12-06 fault hunt: the shells were round lathe pebbles, and "open" laid them back up so no cup showed.) ONE
+// carved shell (an SDF): a pear outline, a domed back 17 mm high, the ear a round lug flowing out of the narrow end with the cord's
+// hole across it, the inside hollowed into a cup 9 mm deep leaving a 6 mm rim, a small flat on the back's top. Closed:
+// the lower shell on its back, the upper one face down 1 mm over it, the cord looped through both ears. Open: the two lie
+// on their backs, cups up, ears facing, the cord through one ear, over the gap and back through the other.
+const CNT_GEO = {};
 function castanetsMesh(P) {
-  const R = 0.03, parts = { label: [], cap: [] }, V2 = (r, y) => new THREE.Vector2(r, y), V = (x, y, z) => new THREE.Vector3(x, y, z), tr = 0.0012;
-  const shell = () => { const cup = [V2(0, 0.006), V2(0.4 * R, 0.0055), V2(0.7 * R, 0.004), V2(R - 0.004, 0)], dome = [V2(R, 0.003), V2(0.97 * R, 0.0055), V2(0.9 * R, 0.0075), V2(0.75 * R, 0.0098), V2(0.5 * R, 0.0118), V2(0.25 * R, 0.0127), V2(0, 0.013)];
-    return tcMerge([new THREE.LatheGeometry(cup, 64), new THREE.LatheGeometry([V2(R - 0.004, 0), V2(R, 0)], 64), new THREE.LatheGeometry([V2(R, 0), V2(R, 0.003)], 64), new THREE.LatheGeometry(dome, 64),
-      ...[[0, 0, 0.012, 0], [0.012, 0, 0.012, 0.006], [0.012, 0.006, 0.0095, 0.009], [0.0095, 0.009, 0, 0.009]].map(([a, b, c, d]) => new THREE.LatheGeometry([V2(a, b), V2(c, d)], 32).translate(0, 0, R + 0.002))]).scale(0.92, 1, 1); };   // back up, rim at y 0; the ear: a round lobe at +z, 10 mm into the shell (a square block looked stuck on)
-  const cord = (pts, closed) => { const raw = new THREE.CatmullRomCurve3(pts, closed), c = new THREE.CatmullRomCurve3(raw.getPoints(closed ? 80 : 120).map(p => V(p.x, Math.max(p.y, tr), p.z)), closed);   // the centreline held at the cord's radius
-    parts.cap.push(new THREE.TubeGeometry(c, closed ? 96 : 140, tr, 6, closed)); if (!closed) for (const t of [0, 1]) { const e = c.getPoint(t); parts.cap.push(new THREE.SphereGeometry(tr * 1.6, 8, 6).translate(e.x, Math.max(e.y, tr * 1.6), e.z)); } };   // knotted ends, resting on the table (at the cord's height they went 0.7 mm under it and lifted the shells)
-  const ze = R + 0.008;   // the cord's line through the ears
-  if (P.pose !== 'open') { parts.label.push(shell().rotateZ(Math.PI).translate(0, 0.013, 0), shell().translate(0, 0.014, 0));   // the lower shell on its back (its dome's top on the table), the upper one 1 mm above it; turned over about z so its ear stays at +z under the upper one's (rotateX sent it to the far side, out of the cord)
-    const y1 = 0.013 - 0.0045, y2 = 0.014 + 0.0045, w = 0.016;   // the two ears' middles
-    cord([V(-w, y1, ze), V(w, y1, ze), V(w + 0.005, (y1 + y2) / 2, ze), V(w, y2, ze), V(-w, y2, ze), V(-w - 0.005, (y1 + y2) / 2, ze)], true);   // a loop through both ears
-    cord([V(-w - 0.005, (y1 + y2) / 2, ze), V(-w - 0.012, 0.01, ze + 0.008), V(-w - 0.018, tr, ze + 0.018), V(-w - 0.01, tr, ze + 0.028)], false); }   // the knot's short tail, down onto the table
-  else { const dx = 0.036, ye = 0.0045;
-    for (const s of [-1, 1]) parts.label.push(shell().translate(s * dx, 0, 0));
-    cord([V(-dx - 0.03, tr, ze + 0.012), V(-dx - 0.013, ye, ze), V(-dx + 0.013, ye, ze), V(0, tr, ze + 0.014), V(dx - 0.013, ye, ze), V(dx + 0.013, ye, ze), V(dx + 0.03, tr, ze + 0.012)], false); }   // through both ears, slack between
+  const parts = { label: [], cap: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), tr = 0.0012, H = 0.017, ey = 0.0065, ez = 0.034;
+  if (!CNT_GEO.shell) CNT_GEO.shell = sdNets((x, y, z) => {
+    const f = 1 - 0.32 * clamp((z + 0.006) / 0.036, 0, 1);                                                  // the pear: narrower toward the ear
+    let d = sdEllF(x / f, y, z, 0, 0, -0.002, 0.029, H, 0.03) * f;                                         // the back
+    d = sdMin(d, sdRConeF(x, y, z, [-0.0085, ey, 0.033], [0.0085, ey, 0.033], 0.0075, 0.0075), 0.009);    // the ear, a round lug flowing out of it
+    d = sdMax(d, -y, 0.0015);                                                                                // the face
+    d = sdMax(d, -sdEllF(x / f, y, z, 0, 0, -0.004, 0.021, 0.0095, 0.022) * f, 0.002);                       // the cup
+    d = sdMax(d, -(Math.hypot(y - ey, z - ez) - 0.0022), 0.0008);                                           // the cord's hole
+    return sdMax(d, y - (H - 0.0004), 0.002); }, [-0.033, -0.002, -0.036], [0.033, H + 0.002, 0.046], 0.0006);
+  const shell = () => CNT_GEO.shell.clone(), up = () => shell().rotateZ(Math.PI).translate(0, H - 0.0004, 0);   // face down / on its back, cup up
+  const cord = (pts, closed) => { const raw = new THREE.CatmullRomCurve3(pts, closed), c = new THREE.CatmullRomCurve3(raw.getPoints(closed ? 80 : 160).map(p => V(p.x, Math.max(p.y, tr), p.z)), closed);   // the centreline held at the cord's radius
+    parts.cap.push(new THREE.TubeGeometry(c, closed ? 96 : 180, tr, 6, closed)); if (!closed) for (const t of [0, 1]) { const e = c.getPoint(t); parts.cap.push(new THREE.SphereGeometry(tr * 1.6, 8, 6).translate(e.x, Math.max(e.y, tr * 1.6), e.z)); } };   // knotted ends, on the table
+  const yc = H - 0.0004 - ey;   // the hole's height in a shell lying on its back
+  if (P.pose !== 'open') { const y2 = H - 0.0004 + 0.001 + ey, w = 0.016;
+    parts.label.push(up(), shell().translate(0, H - 0.0004 + 0.001, 0));
+    cord([V(-w, yc, ez), V(w, yc, ez), V(w + 0.005, (yc + y2) / 2, ez), V(w, y2, ez), V(-w, y2, ez), V(-w - 0.005, (yc + y2) / 2, ez)], true);   // a loop through both ears
+    cord([V(-w - 0.005, (yc + y2) / 2, ez), V(-w - 0.012, 0.01, ez + 0.008), V(-w - 0.018, tr, ez + 0.018), V(-w - 0.01, tr, ez + 0.028)], false); }   // the knot's short tail, down onto the table
+  else { const dx = 0.047, xh = dx - ez;
+    parts.label.push(up().rotateY(Math.PI / 2).translate(-dx, 0, 0), up().rotateY(-Math.PI / 2).translate(dx, 0, 0));
+    cord([V(-0.034, tr, -0.034), V(-0.024, tr, -0.026), V(-xh, yc, -0.016), V(-xh, yc, 0.016), V(-0.006, yc + 0.003, 0.024), V(0.006, yc + 0.003, 0.024), V(xh, yc, 0.016), V(xh, yc, -0.016), V(0.024, tr, -0.026), V(0.034, tr, -0.034)], false); }
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
