@@ -12086,9 +12086,11 @@ function microwaveMesh(P) {
 function fridgeMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = P.w, H = P.h, D = 0.62, kb = 0.035, zf = D / 2, gap = 0.004, K = P.kind;   // kb 0.08 -> 0.035 (12-03, the user: 'the feet are too big'): a real fridge stands ~3 cm off the floor
   add(apBox(W, H - kb, D - 0.05, 0.012, 0.006, 0, kb, -0.025, 'glass'));
-  add(sfBox(W - 0.01, kb + 0.002, 0.03, 0, 0, zf - 0.08, 'foot', 0.003));
+  // (12-07 hunt) the kick plate and its grille right under the doors (5 mm behind their faces): 6.5 cm back in the 3.5 cm
+  // gap under the fridge they were never seen, though the words name "a kick grille"
+  add(sfBox(W - 0.01, kb + 0.002, 0.03, 0, 0, zf - 0.025, 'foot', 0.003));
   for (const sx of [-1, 1]) add(sfBox(0.035, kb + 0.002, 0.035, sx * (W / 2 - 0.06), 0, -D / 2 + 0.03, 'foot', 0.003));   /* rear feet: on the front kick plate alone the fridge tipped back (balance check 11-27) */
-  const gr = []; for (let i = 0; i < 14; i++) gr.push(new THREE.BoxGeometry(0.02, Math.min(0.03, kb - 0.006), 0.006).translate(-0.18 + i * 0.0277, kb / 2, zf - 0.064)); add(tagMesh(tcMerge(gr), 'foot'));
+  const gr = []; for (let i = 0; i < 14; i++) gr.push(new THREE.BoxGeometry(0.02, Math.min(0.03, kb - 0.006), 0.006).translate(-0.18 + i * 0.0277, kb / 2, zf - 0.009)); add(tagMesh(tcMerge(gr), 'foot'));
   // (12-06 fix 43, the user: the handles a bit strange; a box bar on two box stand-offs, their chamfers flat facets with hard
   // light steps, one block stuck on another) each handle is ONE smooth bow like a real fridge pull: an oval bar (24 mm out
   // from the door, 18 mm across its face) whose two ends bend back on a 22 mm radius and run into the door
