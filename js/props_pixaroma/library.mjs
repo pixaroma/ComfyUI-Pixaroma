@@ -36639,7 +36639,13 @@ function kavaMesh(P) {
   { const cd = add(gaTube([mdvV(0.318, 0.151, 0), mdvV(0.345, 0.09, 0.02), mdvV(0.37, 0.03, 0.05), mdvV(0.4, 0.0075, 0.1), mdvV(0.44, 0.0075, 0.17), mdvV(0.47, 0.0075, 0.24)], () => 0.0075, 8, COL.label, 70));
     cd.geometry.computeBoundingBox(); const lo = cd.geometry.boundingBox.min.y; if (lo < 0) cd.geometry.translate(0, -lo, 0); }   // the cord's curve dipped 2 mm under the floor
   add(tagMesh(new THREE.SphereGeometry(1, 20, 12).scale(0.028, 0.015, 0.018).translate(0.478, 0.015, 0.252), 'label'));   // tied on: the cord's end inside it
-  if (P.cup === 'yes') add(tagMesh(fdLathe([[0, 0.16], [0.03, 0.163], [0.05, 0.175], [0.058, 0.198], [0.052, 0.199], [0.045, 0.18], [0, 0.17]], 32).translate(-0.08, 0, 0.05), 'cap'));
+  // (12-06 hunt) the coconut cup: a round half shell 116 x 45 mm, 5 mm thick, tilted 7 deg, floating high and DRY (its
+  // inside floor 1.5 mm over the kava): it was a 39 mm shallow bowl sunk to 9 mm under the kava with kava inside to the
+  // brim, so from above it read as a thin ring on the surface
+  if (P.cup === 'yes') { const pr = [];
+    for (let i = 0; i <= 10; i++) { const a = Math.PI / 2 * i / 10; pr.push([0.058 * Math.sin(a), 0.045 * (1 - Math.cos(a))]); }
+    pr.push([0.0555, 0.0465]); for (let i = 10; i >= 0; i--) { const a = Math.PI / 2 * i / 10; pr.push([0.052 * Math.sin(a), 0.005 + 0.041 * (1 - Math.cos(a))]); }
+    add(tagMesh(fdLathe(pr, 48).rotateX(0.12).translate(-0.08, 0.187, 0.05), 'cap')); }
   g.scale.setScalar(clamp(+P.size || 1, 0.4, 1.6)); return centreGroup(new THREE.Group().add(g)); }
 // ---- GLASS FLOAT: a Japanese glass fishing float in a knotted rope net with a loop on top; one or a trio
 const GFLT_ZONES = 'Zones colours: blue = the glass balls, yellow = the rope nets.';
