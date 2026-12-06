@@ -25794,7 +25794,15 @@ function luggageRackMesh(P) {
     for (const sx of [-1, 1]) bcStrut(add, fmV(sx * (0.27 + (sz > 0 ? 0.0 : 0.03)), yt, sz * 0.2), fmV(sx * (0.27 + (sz > 0 ? 0.0 : 0.03)), 0.016, -sz * 0.2), 0.035, 'label', 0.022); }
   for (const sx of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.008, 0.008, 0.09, 10, 9).rotateZ(Math.PI / 2).translate(sx * 0.285, (yt + 0.016) / 2, 0), 'glass'));
   for (const x of [-0.2, 0, 0.2]) { const st = new THREE.BoxGeometry(0.05, 0.003, 0.4, 1, 1, 10), sp = st.attributes.position; for (let k = 0; k < sp.count; k++) { const z = sp.getZ(k); sp.setY(k, sp.getY(k) + yt + 0.014 - 0.012 * (1 - Math.pow(z / 0.2, 2))); } st.computeVertexNormals(); st.translate(x, 0, 0); add(tagMesh(st, 'cap')); }
-  if (P.load === 'case') htCase(add, 0.58, 0.24, 0.42, 0, yt + 0.004, 0);
+  // the suitcase (12-06 fault hunt): the pack's own hard-shell cabin case (ribs, a zip line, spinner wheels) laid on its
+  // back across the straps, recoloured to the hotel zones (shell yellow, wheels red); it was a plain rounded box
+  if (P.load === 'case') { const sc = suitcaseMesh(SC_DEF2), zm = { cap: 'label', label: 'glass', foot: 'cap' };
+    sc.traverse(o => { if (!o.isMesh) return; if (zm[o.userData.zone]) o.userData.zone = zm[o.userData.zone];
+      const ca = o.geometry.attributes.color;   // the swept shell carries its zone as vertex colours
+      if (ca) for (let i = 0; i < ca.count; i++) for (const [a, b] of Object.entries(zm)) if (Math.abs(ca.getX(i) - COL[a].r) + Math.abs(ca.getY(i) - COL[a].g) + Math.abs(ca.getZ(i) - COL[a].b) < 0.01) { ca.setXYZ(i, COL[b].r, COL[b].g, COL[b].b); break; } });
+    const hold = new THREE.Group().add(sc); hold.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(fmV(0, 0, 1), fmV(1, 0, 0), fmV(0, 1, 0)));
+    hold.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(hold), c = bb.getCenter(fmV(0, 0, 0));
+    hold.position.set(-c.x, yt + 0.0107 - bb.min.y, -c.z); g.add(hold); }
   return centreGroup(new THREE.Group().add(g));
 }
 function safeMesh(P) {
