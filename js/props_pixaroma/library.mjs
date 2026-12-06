@@ -17493,12 +17493,18 @@ function battleRopeMesh(P) {
   for (let k = 0; k <= 12; k++) { const a = Math.PI / 2 + Math.PI * k / 12, x = ru * Math.cos(a), z = ru * Math.sin(a); pts.push(V3(x, yAt(x, z), z)); }
   for (let x = 0.05; x <= L + 1e-9; x += 0.05) { const z = side(x, -1, 1.3); pts.push(V3(x, yAt(x, z), z)); }
   for (let i = pts.length - 1; i > 0; i--) if (pts[i].distanceTo(pts[i - 1]) < 0.001) pts.splice(i, 1);   // (12-06) the run ends where the turn round the anchor starts: that point once (doubled, a cusp)
-  const c = new THREE.CatmullRomCurve3(pts), len = c.getLength(), N = Math.round(len / 0.015), fr = c.computeFrenetFrames(N, false), pitch = 0.15, sg = 0.3 / len;
+  const c = new THREE.CatmullRomCurve3(pts), len = c.getLength(), N2 = Math.round(len / 0.004), fr = c.computeFrenetFrames(N2, false), pitch = 0.15, sg = 0.3 / len;
+  // (12-07 hunt) the strands step 15 mm along the rope but 4 mm within 14 cm of the post: round the 45 mm post a 15 mm
+  // step turned an outer strand up to 36 deg at once, flat corners seen from above; the tube runs exactly through
+  // its points (index-parametrised), so the steps stay where they are put
+  const ts = []; for (let t = 0; t < 1;) { ts.push(t); const q = c.getPointAt(t); t += (Math.hypot(q.x, q.z) < 0.14 ? 0.004 : 0.015) / len; }
+  if ((1 - ts[ts.length - 1]) * len < 0.007) ts[ts.length - 1] = 1; else ts.push(1);
   // three strands twisted round the centreline (a plain tube read as a hose); the grips hide the last 30 cm of each end
   for (let k = 0; k < 3; k++) { const sp = [];
-    for (let i = 0; i <= N; i++) { const t = i / N, ce = c.getPointAt(t), ph = 2 * Math.PI * (t * len / pitch + k / 3);
-      sp.push(ce.addScaledVector(fr.normals[i], 0.0095 * Math.cos(ph)).addScaledVector(fr.binormals[i], 0.0095 * Math.sin(ph))); }
-    parts.glass.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp), N, R - 0.0095, 6, false)); }   // strands reach exactly R out: the rope lies on the floor
+    for (const t of ts) { const j = Math.round(t * N2), ce = c.getPointAt(t), ph = 2 * Math.PI * (t * len / pitch + k / 3);
+      sp.push(ce.addScaledVector(fr.normals[j], 0.0095 * Math.cos(ph)).addScaledVector(fr.binormals[j], 0.0095 * Math.sin(ph))); }
+    const sc = new THREE.CatmullRomCurve3(sp); sc.getPointAt = sc.getPoint; sc.getTangentAt = sc.getTangent;
+    parts.glass.push(new THREE.TubeGeometry(sc, sp.length - 1, R - 0.0095, 6, false)); }   // strands reach exactly R out: the rope lies on the floor
   // the grips are R thick too (21.5 mm grips lifted the whole rope and the plate 1 mm off the floor)
   for (const [t0, t1] of [[0, sg], [1 - sg, 1]]) { const seg = []; for (let i = 0; i <= 30; i++) seg.push(c.getPointAt(t0 + (t1 - t0) * i / 30));
     // 48 sides (r114: with 16 the flats sat at R cos 11.25 = 20.1 mm and the 20.5 mm strands showed through in spirals)
