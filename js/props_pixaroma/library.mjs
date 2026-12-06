@@ -11937,6 +11937,17 @@ function fridgeMesh(P) {
     const long = (y1 - y0) > 0.6, hx = W / 2 - 0.045, hy0 = long ? (K === 'top' && i === 0 ? y1 - 0.42 : y0 + 0.25) : y0 + 0.06, hy1 = long ? hy0 + 0.35 : y1 - 0.06;
     const hand = (K === 'bottom' && i === 0) || (K === 'top' && i === 0) ? null : 1;
     if (K === 'bottom' && i === 0) bow(-(W / 2 - 0.1), W / 2 - 0.1, y1 - 0.059, 'x'); else bow(hy0, hy1, hx, 'y'); });
+  // (12-06 fault hunt) the condenser on the back: a 7 mm serpentine tube in 45 mm runs with round U-bends, 25 mm off the
+  // back on two flat stand-off bars, thin wires welded across it every 12 mm (the back was bare: a plain box from behind)
+  const zc = -D / 2 - 0.025, xr = W / 2 - 0.08, ya = H * 0.2, s = 0.045, N = Math.floor((H - 0.12 - ya) / s) + 1, cp = [];
+  for (let i = 0; i < N; i++) { const y = ya + i * s, d = i % 2 ? -1 : 1;
+    for (let k = 0; k <= 6; k++) cp.push(new THREE.Vector3(d * (-xr + 2 * xr * k / 6), y, zc));
+    if (i < N - 1) for (let k = 1; k < 8; k++) { const t = Math.PI * k / 8; cp.push(new THREE.Vector3(d * (xr + s / 2 * Math.sin(t)), y + s / 2 - s / 2 * Math.cos(t), zc)); } }
+  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cp, false, 'centripetal'), N * 60, 0.0035, 10, false), 'foot'));
+  const wr = [], nW = Math.floor((2 * xr - 0.02) / 0.012);
+  for (let k = 0; k <= nW; k++) wr.push(new THREE.CylinderGeometry(0.0011, 0.0011, (N - 1) * s + 0.02, 6).translate(-xr + 0.01 + k * (2 * xr - 0.02) / nW, ya + (N - 1) * s / 2, zc - 0.0046));
+  add(tagMesh(tcMerge(wr), 'foot'));
+  for (const sx of [-1, 1]) add(sfBox(0.012, (N - 1) * s + 0.06, 0.0215, sx * (xr - 0.04), ya - 0.03, -D / 2 - 0.01075, 'foot', 0.002));
   return centreGroup(new THREE.Group().add(g));
 }
 function blenderMesh(P) {
