@@ -20925,8 +20925,8 @@ function helmetMesh(P) {
     const cvS = new THREE.CatmullRomCurve3([spV(s * 0.094, yr(0) + 0.002, -0.01), spV(s * 0.104, 0.005, 0.02), spV(P1[0], 0.0009, P1[1]), spV(P2[0], 0.0009, P2[1]), spV(P3[0], 0.0009, P3[1]), spV(P4[0], 0.0009, P4[1])]), pts = cvS.getSpacedPoints(48);
     add(weBand(pts, 0.016, 0.0016, spV(1, 0, 0), COL.label)); const e = pts[pts.length - 1], Te = cvS.getTangentAt(1), bk = s < 0 ? sfBox(0.03, 0.008, 0.026, 0, 0, 0, 'foot', 0.002) : sfBox(0.022, 0.006, 0.03, 0, 0, 0, 'foot', 0.002);
     bk.geometry.translate(0, 0, s < 0 ? 0.011 : 0.013).rotateY(Math.atan2(Te.x, Te.z)).translate(e.x, 0, e.z); add(bk); }
-  if (mtb) { const rows = []; for (let i = 0; i <= 30; i++) { const u = -1 + 2 * i / 30, a = Math.PI / 2 - u * 0.75, P0 = outer(0.9, a), o = spV(Math.cos(a), 0, Math.sin(a)), Lv = 0.055 * (1 - 0.45 * u * u), top = [], lp = [];
-      for (let k = 0; k <= 8; k++) { const t = k / 8, dd = -0.004 + (Lv + 0.004) * t; top.push([P0[0] + o.x * dd, P0[1] + 0.004 - 0.014 * t * t, P0[2] + o.z * dd]); }
+  if (mtb) { const rows = []; for (let i = 0; i <= 48; i++) { const u = -1 + 2 * i / 48, a = Math.PI / 2 - u * 0.85, P0 = outer(0.9, a), o = spV(Math.cos(a), 0, Math.sin(a)), Lv = 0.004 + 0.051 * Math.pow(1 - u * u, 1.3), top = [], lp = [];   // (12-07 hunt) the peak wraps further round and TAPERS to the temples, its sides curving down (it ended in two 3 cm square-cut ends: a flat slab stuck on)
+      for (let k = 0; k <= 8; k++) { const t = k / 8, dd = -0.004 + (Lv + 0.004) * t; top.push([P0[0] + o.x * dd, P0[1] + 0.004 - Lv * (0.255 + 0.15 * u * u) * t * t, P0[2] + o.z * dd]); }
       lp.push(...top); for (let k = top.length - 1; k >= 0; k--) lp.push([top[k][0], top[k][1] - 0.0028, top[k][2]]); rows.push(lp); }
     add(swLoops(rows, COL.liquid, false)); }
   return centreGroup(new THREE.Group().add(g));
