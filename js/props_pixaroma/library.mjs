@@ -5982,11 +5982,12 @@ function sarcMesh(P) {
 }
 // CANOPIC JAR (a 37 cm alabaster jar with two painted rings, the lid carved as one of the four sons of Horus: a jackal,
 // a falcon, a baboon or a human head, each with the long wig lappets)
-const CNP_ZONES = 'Zones colours: red = the jar, purple = the painted rings, yellow = the lid and the head, blue = the eyes, the snout, the beak, the ears, the nose, the brows and the lips.';
+const CNP_ZONES = 'Zones colours: red = the jar, purple = the painted rings, yellow = the lid and the head (the jackal head with its snout and ears), blue = the eyes, the noses, the beak, the baboon muzzle, the brows and the lips.';
 const CNP_DEF = { head: 'jackal' };
 const CNP_PRESETS = [['Canopic jar, jackal head', {}], ['Canopic jar, falcon head', { head: 'falcon' }], ['Canopic jar, baboon head', { head: 'baboon' }], ['Canopic jar, human head', { head: 'human' }]];
 const CNP_TABS = [{ id: 'shape', name: 'Jar', rows: [{ k: 'head', l: 'Lid head', type: 'choice', opts: [['jackal', 'Jackal (Duamutef)'], ['falcon', 'Falcon (Qebehsenuef)'], ['baboon', 'Baboon (Hapi)'], ['human', 'Human (Imsety)']] }] }];
 const canopicWords = P => `An ancient Egyptian canopic jar of pale alabaster with painted rings, its lid carved as a ${({ jackal: 'jackal', falcon: 'falcon', baboon: 'baboon', human: 'human' })[P.head] || 'jackal'} head with a long wig, about 37 cm tall.`;
+const CNP_GEO = {};
 function canopicMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, y0 = 0.332, hy = y0 + 0.062, V3 = (x, y, z) => new THREE.Vector3(x, y, z), ell = (rx, ry, rz, x, y, z, zone) => add(tagMesh(new THREE.SphereGeometry(1, 32, 20).scale(rx, ry, rz).translate(x, y, z), zone));
   // the body's profile as a smooth curve (7 straight pieces showed corners on the outline close up) at 96 round (11-30)
@@ -6021,10 +6022,20 @@ function canopicMesh(P) {
     add(tagMesh(new THREE.SphereGeometry(1, 16, 12).scale(0.0065, 0.014, 0.008).rotateX(-0.3).translate(0, fy - 0.004, zOn(0, fy - 0.004) + 0.002), 'glass'));   // the nose
     ell(0.011, 0.0035, 0.0045, 0, fy - 0.024, zOn(0, fy - 0.024) - 0.0005, 'glass');                 // the lips
   } else {
-    const zOn = head(0.038, 0.04, 0.035, hy + 0.012, 0.035); eyes(zOn, 0.02, hy + 0.02, 0.006);
-    add(tagMesh(new THREE.CylinderGeometry(0.011, 0.024, 0.07, 24).rotateX(Math.PI / 2).translate(0, hy, 0.09), 'glass'));
-    ell(0.012, 0.01, 0.009, 0, hy + 0.003, 0.124, 'glass');                                           // the nose
-    for (const s of [-1, 1]) add(tagMesh(new THREE.ConeGeometry(0.017, 0.065, 16).translate(0, 0.0325, 0).rotateZ(-s * 0.18).translate(s * 0.026, y0 + 0.1, 0.012), 'glass')); }
+    // the jackal (12-06 fault hunt: "a ball with two cone ears and a cylinder snout, reads as a duck"): ONE SDF head, the
+    // skull, a long narrow snout tapering out of the face and two tall pointed ears with a dip in front, all blended;
+    // the eyes and the nose seated on its surface
+    const SJ = (x, y, z) => { const ax = Math.abs(x);
+      let d = sdEllF(x, y, z, 0, hy + 0.014, 0.045, 0.037, 0.04, 0.04);   // the skull, forward of the wig so the face shows
+      d = sdMin(d, sdRConeF(x * 1.5, y, z, [0, hy + 0.008, 0.06], [0, hy - 0.002, 0.135], 0.022, 0.0105) / 1.5, 0.016);   // the snout: long, narrower than deep, blunt
+      const ez = (z - 0.03) * 2.2, e = sdRConeF(ax, y, ez, [0.021, hy + 0.036, 0], [0.028, hy + 0.1, 0], 0.019, 0.003) / 2.2;
+      d = sdMin(d, sdMax(e, -sdRConeF(ax, y, (z - 0.037) * 2.2, [0.022, hy + 0.048, 0], [0.027, hy + 0.094, 0], 0.011, 0.0015) / 2.2, 0.002), 0.008);
+      return d; };
+    if (!CNP_GEO.jackal) CNP_GEO.jackal = sdNets(SJ, [-0.052, hy - 0.032, 0.0], [0.052, hy + 0.118, 0.15], 0.0011);
+    add(tagMesh(CNP_GEO.jackal.clone(), 'label'));
+    const surf = (p, dir) => { let lo = 0, hi = 0.1; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (SJ(p[0] + dir[0] * m, p[1] + dir[1] * m, p[2] + dir[2] * m) < 0) lo = m; else hi = m; } return [p[0] + dir[0] * lo, p[1] + dir[1] * lo, p[2] + dir[2] * lo]; };
+    for (const s of [-1, 1]) { const q = surf([s * 0.014, hy + 0.022, 0.045], [s * 0.5, 0.1, 0.86]); add(tagMesh(new THREE.SphereGeometry(1, 16, 12).scale(0.0075, 0.0042, 0.004).rotateY(s * 0.6).rotateZ(s * 0.25).translate(q[0] - s * 0.001, q[1], q[2] - 0.0015), 'glass')); }   // almond eyes on the sides of the face
+    const nq = surf([0, hy + 0.0, 0.11], [0, 0.15, 1]); ell(0.0095, 0.007, 0.0065, 0, nq[1], nq[2] - 0.002, 'glass'); }   // the nose at the snout's tip
   return centreGroup(new THREE.Group().add(g));
 }
 // ANKH (the Egyptian sign of life: a loop on a cross, a stem flaring to the foot; standing on a base or lying flat)
