@@ -16310,36 +16310,68 @@ function litterBoxMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 // PET CARRIER (REAL size, built in mm: a plastic kennel 480 long, 320 wide, 300 tall, two halves joined at 150 mm by a
-// bolted flange; the front an open frame with a wire door 220 x 190 hinged on its left, closed or swung open; vent
-// louvres along the upper sides; a carry handle on top). The skin is rings of one cross-section (flat bottom, 40 mm
-// lower and 80 mm upper corners) along x, shrunk toward the back for a rounded end; the front frame is that section with
-// the door hole cut, so you can see inside
-const PCR_ZONES = 'Zones colours: yellow = the shell, red = the seam flange and bolts, blue = the wire door, purple = the vents, green = the handle.';
+// moulded seam lip with round wing nuts; the front rounds over into a face with a 224 x 194 door opening, a rounded rim
+// round it and a 12 mm deep reveal; a wire door hung on a hinge rod whose ends sit in the reveal's top and bottom, closed
+// or swung open; vent slots cut through the upper sides; one moulded carry handle on top). The skin is rings of one
+// cross-section (flat bottom, 40 mm lower and 80 mm upper corners) along x, shrunk toward the back for a rounded end and
+// at the front for a rounded edge. (12-06 fix 71, the user's screen: the front was a flat 12 mm slab, the door's cross
+// wires showed as dashes, its hinge rod stood loose, the vents were ticks stuck on the side, the bolts hex studs on a
+// flat strip and the handle two blocks and a bar)
+const PCR_ZONES = 'Zones colours: yellow = the shell, red = the seam lip and wing nuts, blue = the wire door, purple = the vent slots, green = the handle.';
 const PCR_DEF = { door: 'closed', size: 'medium' };
 const PCR_PRESETS = [['Pet carrier', {}], ['Pet carrier, door open', { door: 'open' }], ['Small pet carrier', { size: 'small' }]];
 const PCR_TABS = [{ id: 'shape', name: 'Pet carrier', rows: [{ k: 'door', l: 'Door', type: 'choice', opts: [['closed', 'Closed'], ['open', 'Open']] }, { k: 'size', l: 'Size', type: 'choice', opts: [['medium', 'Medium (48 cm)'], ['small', 'Small (38 cm)']] }] }];
-const petCarrierWords = P => `A ${P.size === 'small' ? 'small ' : ''}plastic pet carrier with a wire door${P.door === 'open' ? ' standing open' : ''}, vents along its sides and a handle on top.`;
+const petCarrierWords = P => `A ${P.size === 'small' ? 'small ' : ''}plastic pet carrier with a wire door${P.door === 'open' ? ' standing open' : ''}, vent slots along its sides and a handle on top.`;
 function petCarrierMesh(P) {
-  const parts = { label: [], cap: [], glass: [], liquid: [], foot: [] }, V2 = (x, y) => new THREE.Vector2(x, y), V = (x, y, z) => new THREE.Vector3(x, y, z), W = 320, Ht = 300, yc = Ht / 2;
-  const sect = () => { const s = new THREE.Shape(), rb = 40, rt = 80, h = W / 2; s.moveTo(-h + rb, 0); s.lineTo(h - rb, 0); s.absarc(h - rb, rb, rb, -Math.PI / 2, 0); s.lineTo(h, Ht - rt); s.absarc(h - rt, Ht - rt, rt, 0, Math.PI / 2); s.lineTo(-h + rt, Ht); s.absarc(-h + rt, Ht - rt, rt, Math.PI / 2, Math.PI); s.lineTo(-h, rb); s.absarc(-h + rb, rb, rb, Math.PI, 1.5 * Math.PI); return s; };   // in (z, y)
-  const base = sect().getSpacedPoints(120).slice(0, -1), ring = (x, s) => base.flatMap(p => [x, yc + (p.y - yc) * s, p.x * s]);
-  const strip = (A, B, wrap = true) => { const m = A.length / 3, g = new THREE.BufferGeometry(), idx = []; for (let j = 0; j < (wrap ? m : m - 1); j++) { const a = j, b = (j + 1) % m; idx.push(a, m + a, b, b, m + a, m + b); } g.setAttribute('position', new THREE.Float32BufferAttribute([...A, ...B], 3)); g.setIndex(idx); g.computeVertexNormals(); return g; };
-  const st = [[-240, 0.86], [-236, 0.93], [-230, 0.97], [-220, 0.99], [-205, 1], ...[-150, -100, -50, 0, 50, 100, 150, 200].map(x => [x, 1]), [228, 1]], rings = st.map(([x, s]) => ring(x, s));   // rings every 50 mm along the straight part too (the handle's posts need skin under them)
-  const skin = new THREE.BufferGeometry(), m = base.length, sidx = []; for (let i = 0; i + 1 < rings.length; i++) for (let j = 0; j < m; j++) { const a = i * m + j, b = i * m + (j + 1) % m; sidx.push(a, a + m, b, b, a + m, b + m); }
-  skin.setAttribute('position', new THREE.Float32BufferAttribute(rings.flat(), 3)); skin.setIndex(sidx); skin.computeVertexNormals();   // ONE mesh over all the rings: strip by strip, each ring showed as a band
-  parts.label.push(skin, new THREE.ShapeGeometry(new THREE.Shape(base.map(p => V2(p.x * 0.86, yc + (p.y - yc) * 0.86))), 1).rotateY(-Math.PI / 2).translate(-240, 0, 0));   // the skin and the back's flat end
-  const fr = sect(), dh = 190, dw = 220, dy = 50; fr.holes.push(new THREE.Path(pkRR(dw, dh, 3).getPoints(6).map(p => V2(p.x, p.y + dy + dh / 2))));   // 3 mm corners: at 12 the door's square corners sat 3.6 mm in the frame
-  parts.label.push(new THREE.ExtrudeGeometry(fr, { depth: 12, bevelEnabled: false, curveSegments: 12 }).rotateY(Math.PI / 2).translate(228, 0, 0));   // the front frame round the door hole
-  const fl = [[478, 318, 40, 146], [490, 330, 44, 146], [490, 330, 44, 154], [478, 318, 40, 154]].map(([w, d, r, y]) => { const pts = [], cx = w / 2 - r, cz = d / 2 - r; for (const [sx, sz, a0] of [[1, 1, 0], [-1, 1, Math.PI / 2], [-1, -1, Math.PI], [1, -1, 1.5 * Math.PI]]) for (let k = 0; k <= 8; k++) { const a = a0 + k / 8 * Math.PI / 2; pts.push(Math.min(236, sx * cx + r * Math.cos(a)), y, sz * cz + r * Math.sin(a)); } return pts; });   // the band's open front ends held inside the frame (x 228 to 240; they stood 5 mm proud of its face)
-  parts.cap.push(...fl.map((R, i) => strip(R, fl[(i + 1) % fl.length], false)));   // the seam flange round the sides and back (its inner edge 1 mm into the skin), left open at the front so it does not cross the door: its corners end on the frame's face
-  for (let k = 0; k < 6; k++) parts.cap.push(new THREE.CylinderGeometry(6, 6, 8, 6).translate(-180 + k * 72, 157, 162), new THREE.CylinderGeometry(6, 6, 8, 6).translate(-180 + k * 72, 157, -162), new THREE.CylinderGeometry(6, 6, 8, 6).translate(-242, 157, -110 + k * 44));   // the bolts on it
-  for (let k = 0; k < 6; k++) for (const s of [-1, 1]) parts.liquid.push(new THREE.BoxGeometry(50, 10, 4).translate(-170 + k * 62, 215, s * (W / 2 - 1)));   // the vent louvres, 1 mm into the sides
-  parts.foot.push(...[-60, 60].map(x => new THREE.BoxGeometry(20, 41, 30).translate(x, Ht - 0.8 + 20.5, 0)), new THREE.CylinderGeometry(13, 13, 150, 20).rotateZ(Math.PI / 2).translate(0, Ht + 42, 0));   // the handle: two posts 0.8 mm into the top (the shell is a skin: 4 mm in left their ends in the hollow) and the grip
-  const door = []; for (const [a, b] of [[V(0, 0, 0), V(0, dh - 10, 0)], [V(0, 0, dw - 10), V(0, dh - 10, dw - 10)], [V(0, 0, 0), V(0, 0, dw - 10)], [V(0, dh - 10, 0), V(0, dh - 10, dw - 10)]]) { const d = b.clone().sub(a), l = d.length(); door.push(new THREE.CylinderGeometry(4, 4, l + 8, 10).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)); }   // the door's frame tube
-  for (let k = 1; k < 11; k++) door.push(new THREE.CylinderGeometry(2.5, 2.5, dh - 10, 8).translate(0, (dh - 10) / 2, k * (dw - 10) / 11));   // the bars
-  for (const y of [60, 120]) door.push(new THREE.CylinderGeometry(2.5, 2.5, dw - 10, 8).rotateX(Math.PI / 2).translate(0, y, (dw - 10) / 2));
-  door.push(new THREE.BoxGeometry(14, 30, 22).translate(4, (dh - 10) / 2, dw - 14));   // the latch
-  const open = P.door === 'open', hz = -(dw - 10) / 2; parts.glass.push(...door.map(g => g.rotateY(open ? 1.75 : 0).translate(236, dy + 5, hz)));   // hinged at its left edge, in the frame's opening
+  const parts = { label: [], cap: [], glass: [], liquid: [], foot: [] }, V2 = (x, y) => new THREE.Vector2(x, y), V = (x, y, z) => new THREE.Vector3(x, y, z), W = 320, Ht = 300, yc = Ht / 2, PI = Math.PI;
+  const sect = () => { const s = new THREE.Shape(), rb = 40, rt = 80, h = W / 2; s.moveTo(-h + rb, 0); s.lineTo(h - rb, 0); s.absarc(h - rb, rb, rb, -PI / 2, 0); s.lineTo(h, Ht - rt); s.absarc(h - rt, Ht - rt, rt, 0, PI / 2); s.lineTo(-h + rt, Ht); s.absarc(-h + rt, Ht - rt, rt, PI / 2, PI); s.lineTo(-h, rb); s.absarc(-h + rb, rb, rb, PI, 1.5 * PI); return s; };   // in (z, y)
+  const base = sect().getSpacedPoints(200).slice(0, -1), ring = (x, s) => base.flatMap(p => [x, yc + (p.y - yc) * s, p.x * s]);
+  const strip = (A, B, flip) => { const m = A.length / 3, g = new THREE.BufferGeometry(), idx = []; for (let j = 0; j < m; j++) { const a = j, b = (j + 1) % m; if (flip) idx.push(a, b, m + a, b, m + b, m + a); else idx.push(a, m + a, b, b, m + a, m + b); } g.setAttribute('position', new THREE.Float32BufferAttribute([...A, ...B], 3)); g.setIndex(idx); g.computeVertexNormals(); return g; };
+  // a profile [u out from the path in its plane, v along the plane's normal B], counter-clockwise, carried along a planar
+  // path (rows along the path, so the faces point out); the path is turned round when its in-plane normal T x B points in
+  const sweep = (path, B, prof, closed, col) => { const ctr = path.reduce((a, p) => a.add(p), V(0, 0, 0)).multiplyScalar(1 / path.length), n = path.length, nAt = (pp, i) => pp[closed ? (i + 1) % n : Math.min(i + 1, n - 1)].clone().sub(pp[closed ? (i - 1 + n) % n : Math.max(i - 1, 0)]).cross(B).normalize();
+    const k = n >> 1; if (nAt(path, k).dot(path[k].clone().sub(ctr)) < 0) path = path.slice().reverse();
+    const rows = path.map((p, i) => { const N = nAt(path, i), pr = typeof prof === 'function' ? prof(i / (n - 1)) : prof; return pr.map(([u, v]) => [p.x + N.x * u + B.x * v, p.y + N.y * u + B.y * v, p.z + N.z * u + B.z * v]); });
+    if (closed) rows.push(rows[0]); return swLoops(rows, col, closed).geometry; };
+  const rrProf = (ua, ub, va, vb, r, q = 4) => { const o = []; for (const [cu, cv, a0] of [[ub - r, vb - r, 0], [ua + r, vb - r, PI / 2], [ua + r, va + r, PI], [ub - r, va + r, 1.5 * PI]]) for (let i = 0; i <= q; i++) { const a = a0 + PI / 2 * i / q; o.push([cu + r * Math.cos(a), cv + r * Math.sin(a)]); } return o; };
+  const circ = (r, q = 12) => Array.from({ length: q }, (_, i) => [r * Math.cos(2 * PI * i / q), r * Math.sin(2 * PI * i / q)]);
+  // the skin; the flat middle of each side (x -205 to 200) is left out and made a panel with the vent slots cut through
+  const sF = 0.955, st = [[-240, 0.86], [-236, 0.93], [-230, 0.97], [-220, 0.99], [-205, 1], ...[-150, -100, -50, 0, 50, 100, 150, 200].map(x => [x, 1]), [226, 1], [233, 0.99], [237.5, 0.975], [240, sF]], rings = st.map(([x, s]) => ring(x, s));
+  const m = base.length, flat = j => Math.abs(base[j].x) > W / 2 - 1e-3, i0 = st.findIndex(e => e[0] === -205), i1 = st.findIndex(e => e[0] === 200), all = [], keep = [];
+  for (let i = 0; i + 1 < rings.length; i++) for (let j = 0; j < m; j++) { const a = i * m + j, b = i * m + (j + 1) % m, q = [a, a + m, b, b, a + m, b + m]; all.push(...q); if (!(i >= i0 && i < i1 && flat(j) && flat((j + 1) % m))) keep.push(...q); }
+  const skin = new THREE.BufferGeometry(); skin.setAttribute('position', new THREE.Float32BufferAttribute(rings.flat(), 3)); skin.setIndex(all); skin.computeVertexNormals(); skin.setIndex(keep);   // normals from the whole skin: no shading step round the panels
+  parts.label.push(skin, new THREE.ShapeGeometry(new THREE.Shape(base.map(p => V2(p.x * 0.86, yc + (p.y - yc) * 0.86))), 1).rotateY(-PI / 2).translate(-240, 0, 0));   // the skin and the back's flat end
+  const fy = base.filter((p, j) => flat(j)).map(p => p.y), yLo = Math.min(...fy), yHi = Math.max(...fy), vx = [-168, -112, -56, 0, 56, 112, 168], vy = 190;
+  const slot = (sg, x) => pkRR(46, 12, 5.9).getPoints(4).map(p => V2(sg * x + p.x, p.y + vy));
+  for (const sg of [1, -1]) { const s = new THREE.Shape([V2(sg * -205, yLo), V2(sg * 200, yLo), V2(sg * 200, yHi), V2(sg * -205, yHi)]); for (const x of vx) s.holes.push(new THREE.Path(slot(sg, x)));
+    const pg = new THREE.ShapeGeometry(s, 4); if (sg < 0) pg.rotateY(PI); parts.label.push(pg.translate(0, 0, sg * W / 2));   // the side panel, facing out
+    for (const x of vx) { const o = slot(1, x), lp = z => o.flatMap(p => [p.x, p.y, z]); parts.liquid.push(strip(lp(sg * W / 2), lp(sg * (W / 2 - 3)), sg < 0)); } }   // each slot's walls, 3 mm deep
+  // the front: the face with the door opening, the 12 mm reveal round it and a rounded rim on the face
+  const OW = 224, OH = 194, OC = 145, hp = pkRR(OW, OH, 8).getPoints(12).map(p => V2(p.x, p.y + OC)); if (hp[0].distanceTo(hp[hp.length - 1]) < 1e-6) hp.pop();
+  const face = new THREE.Shape(base.map(p => V2(p.x * sF, yc + (p.y - yc) * sF))); face.holes.push(new THREE.Path(hp));
+  parts.label.push(new THREE.ShapeGeometry(face, 1).rotateY(PI / 2).translate(240, 0, 0));
+  const hl = x => hp.flatMap(p => [x, p.y, -p.x]); parts.label.push(strip(hl(240), hl(228), false));
+  const rp = pkRR(OW + 16, OH + 16, 16).getSpacedPoints(320).slice(0, -1).map(p => V(240, p.y + OC, -p.x));
+  parts.label.push(sweep(rp, V(1, 0, 0), rrProf(-6, 6, -2, 5, 3.4), true, COL.label));   // the rim, 2 to 14 mm out from the opening, 2 mm into the face, 5 mm proud
+  // the seam lip round the sides and back at 150 mm, following the skin, its ends tapering into the skin before the front
+  const lpts = []; for (const [x, s] of st.filter(e => e[0] <= 226).reverse()) lpts.push(V(x, yc, W / 2 * s)); for (const z of [70, 0, -70]) lpts.push(V(-240, yc, z)); for (const [x, s] of st.filter(e => e[0] <= 226)) lpts.push(V(x, yc, -W / 2 * s));
+  const lc = new THREE.CatmullRomCurve3(lpts, false, 'centripetal'), lip0 = rrProf(-3, 6, -5, 5, 3.4), lL = lc.getLength();
+  parts.cap.push(sweep(lc.getSpacedPoints(300), V(0, 1, 0), t => { const s = sstep(0, 16 / lL, Math.min(t, 1 - t)); return lip0.map(([u, v]) => [-3 + (u + 3) * s, v * (0.4 + 0.6 * s)]); }, false, COL.cap));
+  // round wing nuts on the lip (a domed boss and two wings along the lip) with a bolt head under it
+  const boss = new THREE.LatheGeometry([V2(0, -1), V2(5.5, -1), V2(5.5, 1.8), V2(4.8, 3.6), V2(3.2, 5.4), V2(0, 6)], 24);
+  const nut = (x, z, alongX) => { parts.cap.push(boss.clone().translate(x, yc + 4.6, z), new THREE.SphereGeometry(5, 18, 8, 0, 2 * PI, 0, PI / 2).scale(1, 0.5, 1).rotateX(PI).translate(x, yc - 4.6, z));
+    for (const s of [-1, 1]) parts.cap.push(new THREE.SphereGeometry(1, 16, 10).scale(alongX ? 5.5 : 1.4, 7, alongX ? 1.4 : 5.5)[alongX ? 'rotateZ' : 'rotateX'](alongX ? -0.35 * s : 0.35 * s).translate(x + (alongX ? 8 * s : 0), yc + 10.4, z + (alongX ? 0 : 8 * s))); };
+  for (let k = 0; k < 6; k++) { nut(-180 + k * 72, W / 2 + 2, true); nut(-180 + k * 72, -W / 2 - 2, true); nut(-242, -110 + k * 44, false); }
+  // the carry handle: one moulded arch, flaring into the top at both feet
+  parts.foot.push(gaTube([V(-74, 296, 0), V(-72, 312, 0), V(-64, 330, 0), V(-48, 340, 0), V(-20, 343, 0), V(20, 343, 0), V(48, 340, 0), V(64, 330, 0), V(72, 312, 0), V(74, 296, 0)], t => 11 + 6 * (1 - sstep(0, 0.2, Math.min(t, 1 - t))), 20, COL.foot, 72).geometry.scale(1, 1, 1.25));
+  // the wire door (built at its hinge, 210 x 182): a round frame tube, ten upright bars, two cross wires welded IN FRONT
+  // of them (in the same plane they cut each other into dashes, behind them the uprights' shadows did), the hinge rod with
+  // two knuckles, a slide latch on the free edge
+  const Dz = 210, Dy = 182, door = [sweep(pkRR(Dz, Dy, 8).getSpacedPoints(120).slice(0, -1).map(p => V(0, p.y + Dy / 2, p.x + Dz / 2)), V(1, 0, 0), circ(4), true, COL.glass)];
+  for (let k = 1; k <= 10; k++) door.push(new THREE.CylinderGeometry(2.2, 2.2, Dy, 12).translate(0, Dy / 2, k * Dz / 11));
+  for (const y of [Dy / 3, 2 * Dy / 3]) door.push(new THREE.CylinderGeometry(2, 2, Dz, 12).rotateX(PI / 2).translate(2.6, y, Dz / 2));
+  door.push(new THREE.CylinderGeometry(3, 3, Dy + 20, 16).translate(0, Dy / 2, 0), ...[22, Dy - 22].map(y => new THREE.CylinderGeometry(5, 5, 16, 20).translate(0, y, 0)), roundBoxGeo(12, 34, 14, 3).translate(2, Dy / 2, Dz - 4));
+  const th = P.door === 'open' ? 1.75 : 0; parts.glass.push(...door.map(g => g.rotateY(th).translate(234, 54, -106)));   // the hinge rod's ends 4 mm into the reveal's top and bottom
   const sc = P.size === 'small' ? 0.0008 : 0.001;
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]).scale(sc, sc, sc), z));
   return centreGroup(new THREE.Group().add(g));
