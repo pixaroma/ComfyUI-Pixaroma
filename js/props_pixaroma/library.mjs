@@ -7191,7 +7191,8 @@ function windowMesh(P) {
   for (const k of [-1, 1]) add(arBox(f, H, fd, 0.002, k * (W / 2 - f / 2), y0, 0, 'cap', 1));
   add(arBox(W - 2 * f + 0.002, f, fd, 0.002, 0, y0, 0, 'cap', 1)); add(arBox(W - 2 * f + 0.002, f, fd, 0.002, 0, y0 + H - f, 0, 'cap', 1));
   if (wall) arWall(g, W + 1.2, Math.max(2.5, y0 + H + 0.45), W, H, y0, fd);
-  if (P.sill === 'yes' || !wall) add(arBox(W + 0.08, 0.035, fd + 0.06, 0.004, 0, y0 - 0.035, 0.03, 'foot', 2));
+  // (12-06 fault hunt) the sill's back stops 2 mm inside the wall and its top is 1 mm over the wall's (both lay in the wall's planes: a shimmer)
+  if (P.sill === 'yes' || !wall) add(arBox(W + 0.08, 0.036, fd + 0.058, 0.004, 0, y0 - 0.035, 0.031, 'foot', 2));
   const iw = W - 2 * f, ih = H - 2 * f, zf = fd / 2 - 0.006, yi = y0 + f, op = P.open * Math.PI / 180;
   if (P.style === 'hung') { const hh = ih / 2 + s / 2, up = arSash(iw, hh, sd * 0.5, s, P.grid), lo = arSash(iw, hh, sd * 0.5, s, P.grid);
     up.position.set(-iw / 2, yi + ih - hh, zf - sd * 0.5); g.add(up); lo.position.set(-iw / 2, yi + P.raise * (ih - hh), zf); g.add(lo);
@@ -7509,7 +7510,7 @@ function roomMesh(P) {
     for (const k of [-1, 1]) bw.add(arBox(f, wh, t * 0.7, 0, k * (ww / 2 - f / 2), wy, 0, 'cap'));
     bw.add(arBox(ww - 2 * f, f, t * 0.7, 0, 0, wy, 0, 'cap')); bw.add(arBox(ww - 2 * f, f, t * 0.7, 0, 0, wy + wh - f, 0, 'cap'));
     const sa = arSash(ww - 2 * f, wh - 2 * f, 0.05, 0.05, '2x2'); sa.position.set(-(ww - 2 * f) / 2, wy + f, 0.025); bw.add(sa);
-    bw.add(arBox(ww + 0.08, 0.03, t + 0.06, 0, 0, wy - 0.03, 0.03, 'foot'));
+    bw.add(arBox(ww + 0.08, 0.031, t + 0.058, 0, 0, wy - 0.03, 0.031, 'foot')); // (12-06 fault hunt) the sill's back 2 mm inside the wall, its top 1 mm over the wall's (a shimmer)
   } else bw.add(arBox(W, H, t, 0, 0, 0, 0, 'glass'));
   const sides = three ? [-1, 1] : side ? [-1] : [];
   for (const s of sides) add(arBox(t, H, D - t, 0, s * (W / 2 - t / 2), ft, t / 2, 'glass'));
@@ -7530,7 +7531,11 @@ function towerMesh(P) {
   const onWall = (a, y, w, h, d, zone, dz) => { const grp = new THREE.Group(); grp.rotation.y = a; g.add(grp); grp.add(arBox(w, h, d, 0, 0, y, rAt(y + h / 2) - d / 2 + dz, zone)); };
   // the door: a stone surround with an arched top, a dark opening inside it
   const dw = Math.min(1.1, R * 0.45), dh = Math.min(2.0, H * 0.2);
-  onWall(0, 0, dw + 0.3, dh + 0.15, 0.4, 'cap', 0.06); onWall(0, 0, dw, dh, 0.4, 'liquid', 0.02);
+  // (12-06 fault hunt) the surround is a FRAME (two jambs + a lintel) round the opening: as one solid box 4 cm in front of
+  // the opening it hid it, the door read as a flat red slab
+  const zS = rAt((dh + 0.15) / 2) - 0.2 + 0.06;
+  for (const s of [-1, 1]) add(arBox(0.15, dh, 0.4, 0, s * (dw / 2 + 0.075), 0, zS, 'cap'));
+  add(arBox(dw + 0.3, 0.15, 0.4, 0, 0, dh, zS, 'cap')); onWall(0, 0, dw, dh, 0.4, 'liquid', 0.02);
   const arch = new THREE.CylinderGeometry(dw / 2 + 0.15, dw / 2 + 0.15, 0.4, 24, 1, false, Math.PI / 2, Math.PI); arch.rotateX(Math.PI / 2); arch.translate(0, dh + 0.15, rAt(dh) - 0.2 + 0.06); add(tagMesh(arch, 'cap'));
   // the arrow slits; on a SQUARE tower each goes on its nearest flat face, moved sideways along it to keep its direction
   // (11-28 audit: placed by angle at radius R, 5 of the 6 sat inside the square's walls, which stand out to R / cos)
