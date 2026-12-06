@@ -16208,7 +16208,11 @@ function calendarMesh(P) {
   for (const y of [hy0, hy1]) ln.push(new THREE.BoxGeometry(2 * gx, 0.0004, 0.0002).translate(0, y, zt));
   for (const x of [-gx, gx]) ln.push(new THREE.BoxGeometry(0.0004, hy1 - hy0, 0.0002).translate(x, (hy0 + hy1) / 2, zt));
   parts.liquid.push(tcMerge(ln).applyMatrix4(front.m4));
-  if (P.flip === 'yes') parts.label.push(new THREE.BoxGeometry(W - 0.002, back.L - 0.004, 0.0004).translate(0, (back.L + 0.004) / 2, -0.0011).applyMatrix4(back.m4));   // the flipped month over the card's outer face
+  // the flipped month over the card's outer face, hanging from the wire: flat at the top, its free bottom edge curling
+  // 12 mm away from the card (lying flat it was 0.4 mm on the card, so the two presets looked the same in clay)
+  if (P.flip === 'yes') { const fp = new THREE.BoxGeometry(W - 0.002, back.L - 0.004, 0.0004, 1, 24, 1).translate(0, (back.L + 0.004) / 2, -0.0011), pa = fp.attributes.position;
+    for (let i = 0; i < pa.count; i++) pa.setZ(i, pa.getZ(i) - 0.012 * k * ((back.L - pa.getY(i)) / back.L) ** 2);
+    fp.computeVertexNormals(); parts.label.push(fp.applyMatrix4(back.m4)); }
   // the wire-O loops round the apex, through both plates' top edges, gap toward the inside of the tent (the centre 2 mm
   // under the top: at 3 mm the front pad's outer top corner cut through the wire)
   const nl = Math.floor((W - 0.012) / 0.00635), ap = new THREE.Vector3(0, Ht - 0.002, za);
