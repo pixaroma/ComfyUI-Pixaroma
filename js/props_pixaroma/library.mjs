@@ -35461,7 +35461,8 @@ function hamsterGeo(kind) {
       feet = Math.min(sdEllF(x, y, z, 0.0335, 0.068, 0, 0.0025, 0.002, 0.003), sdEllF(x, y, z, 0.018, 0.004, 0.016, 0.01, 0.004, 0.006)); }   // the nose, a hind foot
     return { fur, seed, feet }; };
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(q.fur, q.feet, 0.002), q.seed, 0.0015), -y, 0.001); };
-  const body = gp ? sdNets(f, [-0.06, -0.003, -0.04], [0.082, 0.064, 0.04], 0.0013) : sdNets(f, [-0.034, -0.003, -0.034], [0.044, 0.095, 0.034], 0.0011);
+  // (12-07 hunt, clip_audit) the guinea pig's box 80 mm high: at 64 its back touched the box top and was sliced flat there
+  const body = gp ? sdNets(f, [-0.06, -0.003, -0.04], [0.082, 0.08, 0.04], 0.0013) : sdNets(f, [-0.034, -0.003, -0.034], [0.044, 0.095, 0.034], 0.0011);
   const p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0), z0), m = Math.min(q.fur, q.seed, q.feet);
     let k = q.seed <= m + 1e-9 ? COL.cap : q.feet <= m + 1e-9 ? COL.foot : COL.glass;
