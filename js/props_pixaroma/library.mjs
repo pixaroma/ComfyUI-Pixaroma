@@ -37636,13 +37636,20 @@ const LYRE_ZONES = 'Zones colours: blue = the shell sound box and the arms, yell
 const LYRE_DEF = { size: 1 };
 const LYRE_PRESETS = [['Greek lyre', {}], ['Big lyre', { size: 1.4 }]];
 const LYRE_TABS = [{ id: 'shape', name: 'Lyre', rows: [srow('size', 'Size', 0.6, 2, 0.01)] }];
-const lyreWords = P => `An ancient Greek lyre about ${Math.round(48 * P.size)} cm long: a tortoise-shell sound box with a flat soundboard, two curved arms joined by a crossbar, seven strings running from the tailpiece over a bridge to the crossbar, lying on its back.`;
+const lyreWords = P => `An ancient Greek lyre about ${Math.round(48 * P.size)} cm long: a tortoise-shell sound box with a flat soundboard, two curved horn arms flaring out at their tips, joined by a crossbar with knobbed ends and tuning collars, seven strings running from the tailpiece over a bridge to the crossbar, lying on its back.`;
 function lyreMesh(P) {
   const L = new THREE.Group(), add = m => { L.add(m); return m; };
   add(tagMesh(new THREE.SphereGeometry(1, 40, 20, Math.PI, Math.PI).scale(0.11, 0.12, 0.05).translate(0, 0.12, 0), 'glass'));
   add(tagMesh(new THREE.CylinderGeometry(1, 1, 0.004, 48).rotateX(Math.PI / 2).scale(0.11, 0.12, 1).translate(0, 0.12, 0.001), 'label'));
-  for (const s of [-1, 1]) add(gaTube([mdvV(s * 0.07, 0.2, 0), mdvV(s * 0.11, 0.3, 0.005), mdvV(s * 0.1, 0.4, 0.01), mdvV(s * 0.07, 0.46, 0.01)], (t) => 0.009 - 0.002 * t, 12, COL.glass, 60));
-  add(chBar(mdvV(-0.09, 0.44, 0.01), mdvV(0.09, 0.44, 0.01), 0.007, 0.007, 12, 'cap', false));
+  // (12-06 night: the arms were 14-18 mm tubes on a gentle curve, a wire loop) the arms are HORNS: 32 mm thick in the
+  // shell tapering to 14 mm, bowing out, back in to the crossbar and flaring out again past it; the crossbar has a
+  // knob on each end and seven tuning collars where the strings tie on. Each horn starts INSIDE the shell and comes out
+  // through its side (on the soundboard its cut end stood up), its tip rounded
+  for (const s of [-1, 1]) add(gaTube([mdvV(s * 0.05, 0.14, -0.03), mdvV(s * 0.085, 0.21, -0.006), mdvV(s * 0.12, 0.29, 0.008), mdvV(s * 0.12, 0.36, 0.014), mdvV(s * 0.096, 0.43, 0.016), mdvV(s * 0.1, 0.48, 0.016), mdvV(s * 0.125, 0.51, 0.014)], (t) => 0.016 - 0.009 * t, 16, COL.glass, 90));
+  add(chBar(mdvV(-0.125, 0.44, 0.016), mdvV(0.125, 0.44, 0.016), 0.008, 0.008, 16, 'cap', false));
+  for (const s of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.011, 20, 14).translate(s * 0.128, 0.44, 0.016), 'cap'));
+  for (const s of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.0072, 16, 12).translate(s * 0.125, 0.51, 0.014), 'glass'));
+  for (let i = 0; i < 7; i++) add(tagMesh(new THREE.CylinderGeometry(0.0115, 0.0115, 0.008, 20).rotateZ(Math.PI / 2).translate((i - 3) * 0.0135, 0.44, 0.016), 'cap'));
   add(tagMesh(roundBoxGeo(0.09, 0.008, 0.006, 0.002).translate(0, 0.066, 0.004), 'cap')); add(tagMesh(roundBoxGeo(0.06, 0.012, 0.006, 0.002).translate(0, 0.026, 0.003), 'cap'));
   for (let i = 0; i < 7; i++) { const x = (i - 3) * 0.009; add(chBar(mdvV(x, 0.032, 0.005), mdvV(x * 1.5, 0.44, 0.012), 0.0007, 0.0007, 6, 'cap', false)); }
   L.rotation.x = -Math.PI / 2; const a = new THREE.Group(); a.add(L); a.rotation.y = Math.PI / 2; const o = new THREE.Group(); o.add(a);
