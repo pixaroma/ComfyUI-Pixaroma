@@ -9954,19 +9954,36 @@ const ACC2_ZONES = 'Zones colours: blue = the leather or the key metal, red = th
 const WAL_DEF = { kind: 'bifold' };
 const WAL_PRESETS = [['Wallet', {}], ['Open wallet', { kind: 'open' }], ['Card holder with a card', { kind: 'cards' }]];
 const WAL_TABS = [{ id: 'shape', name: 'Wallet', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['bifold', 'Bifold, closed'], ['open', 'Bifold, lying open'], ['cards', 'Slim card holder']] }] }];
-const walletWords = P => P.kind === 'open' ? 'A leather bifold wallet lying open flat, rows of card slots on one side.' : P.kind === 'cards' ? 'A slim leather card holder with a card half out of it.' : 'A closed leather bifold wallet lying flat, stitched along its edges.';
+const walletWords = P => P.kind === 'open' ? 'A leather bifold wallet lying open flat, stitched round its edges: stepped card pockets with the tops of the cards showing on one leaf, an ID window with a card behind it on the other.' : P.kind === 'cards' ? 'A slim leather card holder with a card half out of it.' : 'A closed leather bifold wallet lying flat, stitched along its edges.';
 const WAL_GEO = {};
 function walletMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   const stitch = (w, d, y, inset, x0 = 0) => { for (const s of [-1, 1]) { add(arBox(w - 2 * inset, 0.0004, 0.0007, 0, x0, y, s * (d / 2 - inset), 'label')); add(arBox(0.0007, 0.0004, d - 2 * inset, 0, x0 + s * (w / 2 - inset), y, 0, 'label')); } };
   if (P.kind === 'cards') { add(chBox(0.1, 0.005, 0.07, 0.002, 0, 0, 0, 'glass', 3)); stitch(0.1, 0.07, 0.005, 0.003);
     add(chBox(0.0856, 0.0008, 0.054, 0.003, 0.03, 0.0022, 0, 'foot', 2)); return centreGroup(new THREE.Group().add(g)); }
-  if (P.kind === 'open') { const W = 0.115, D = 0.09, T = 0.006;
-    for (const s of [-1, 1]) { add(chBox(W, T, D, 0.002, s * (W / 2 + 0.002), 0, 0, 'glass', 3)); stitch(W, D, T, 0.003, s * (W / 2 + 0.002)); }
-    // the left leaf: three stepped card slots (each a leather strip), a card's top edge showing above each
-    const xl = -W / 2 - 0.002;
-    for (let i = 0; i < 3; i++) { const z = D * 0.2 - i * 0.017; add(chBox(W - 0.014, 0.0012, D * 0.42, 0.001, xl, T + i * 0.0012, z, 'label', 2));
-      add(chBox(0.0856 * 0.98, 0.0008, 0.01, 0.002, xl, T + i * 0.0012 + 0.0004, z - D * 0.21 - 0.003, 'foot', 2)); }
+  // (12-06 night: open, the two leaves were separate slabs 4 mm apart with no fold, the right leaf blank, the stitching
+  // 0.4 mm boxes nobody could see) ONE outer leather piece across both leaves, each leaf's lining on it leaving the fold
+  // as a 5 mm valley down the middle. Left leaf: three stepped pockets, each lower one lying ON the one above it, a card
+  // in each showing 5 mm above its pocket's opening; right leaf: an ID window (a stitched frame, the card 0.7 mm under
+  // it). Stitch dashes 3.5 mm in round both leaves
+  if (P.kind === 'open') { const W = 0.115, D = 0.09, gp = 0.005, yL = 0.0046, CW = 0.0856 * 0.94;
+    add(chBox(2 * W + gp, 0.0022, D, 0.0018, 0, 0, 0, 'glass', 3));
+    for (const s of [-1, 1]) add(chBox(W - 0.001, 0.0028, D - 0.002, 0.0015, s * (W / 2 + gp / 2), 0.0018, 0, 'glass', 3));
+    const xl = -(W / 2 + gp / 2), xr = -xl, zb = -D / 2 + 0.006;
+    for (let k = 0; k < 3; k++) { const zk = 0.028 - 0.016 * k, y = yL + 0.0015 * k;
+      add(chBox(W - 0.016, 0.0015, zk - zb, 0.0012, xl, y, (zk + zb) / 2, 'label', 2));   // the pocket's front, from the bottom up to its opening
+      add(chBox(CW, 0.0008, 0.035, 0.0025, xl, y, zk + 0.005 - 0.0175, 'foot', 2)); }     // its card, inside it but for the top 5 mm
+    const fw = W - 0.016, fz0 = zb, fz1 = 0.036, wx = 0.074, wz = 0.046, wc = 0.006;   // the ID window: four bars round a 74 x 46 mm opening
+    add(chBox(fw, 0.0015, (fz1 - fz0) - wz - wc, 0.0012, xr, yL, fz0 + ((fz1 - fz0) - wz - wc) / 2, 'label', 2));   // the bottom bar, up to the window
+    add(chBox(fw, 0.0015, wc, 0.0012, xr, yL, fz1 - wc / 2, 'label', 2));   // the top bar
+    for (const s of [-1, 1]) add(chBox((fw - wx) / 2, 0.0015, wz + 0.012, 0.0008, xr + s * (wx / 2 + (fw - wx) / 4), yL, fz1 - 0.006 - wz / 2, 'label', 2));
+    add(chBox(CW, 0.0008, 0.054 * 0.94, 0.0025, xr, yL, fz1 - 0.006 - wz / 2, 'foot', 2));
+    if (!WAL_GEO.openStitch) { const ds = [];
+      for (const xc of [xl, xr]) { const hx = (W - 0.001) / 2 - 0.0035, hz = (D - 0.002) / 2 - 0.0035, path = [[xc - hx, -hz], [xc + hx, -hz], [xc + hx, hz], [xc - hx, hz], [xc - hx, -hz]];
+        for (let i = 1; i < path.length; i++) { const [ax, az] = path[i - 1], [bx, bz] = path[i], len = Math.hypot(bx - ax, bz - az), a = Math.atan2(bz - az, bx - ax);
+          for (let s = 0.0015; s < len - 0.001; s += 0.0036) ds.push(new THREE.SphereGeometry(1, 8, 6).scale(0.0012, 0.00035, 0.00045).rotateY(-a).translate(ax + (bx - ax) * s / len, yL - 0.00012, az + (bz - az) * s / len)); } }
+      WAL_GEO.openStitch = tcMerge(ds); }
+    add(tagMesh(WAL_GEO.openStitch.clone(), 'label'));
     return centreGroup(new THREE.Group().add(g)); }
   // (12-06 hunt: the closed bifold was a rounded slab, its stitch line too thin to see) ONE leather SDF: the fold a full
   // round spine down the left edge, the two leaves meeting in a thin gap on the open edge with the card edges showing in
