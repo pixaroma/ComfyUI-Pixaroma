@@ -26643,20 +26643,36 @@ function airFryerMesh(P) {
 }
 // RICE COOKER (Zojirushi 5.5 cup: about 257 wide, 356 deep, 219 tall): an oval body (long front to back), a domed lid
 // with a steam vent, a display and buttons on the front, a lid button; round = a round body; 3 cup = x 0.85.
-const RCKR_ZONES = 'Zones colours: blue = the body, red = the lid, purple = the display, yellow = the buttons, green = the steam vent.';
+const RCKR_ZONES = 'Zones colours: blue = the body, red = the lid, purple = the display, yellow = the buttons, the lid release and the small one\'s carry handle, green = the steam vent.';
 const RCKR_DEF = { shape: 'oval', size: 'std' };
 const RCKR_PRESETS = [['Rice cooker', {}], ['Round rice cooker', { shape: 'round' }], ['Small rice cooker', { size: 'small' }]];
 const RCKR_TABS = [{ id: 'shape', name: 'Rice cooker', rows: [{ k: 'shape', l: 'Body', type: 'choice', opts: [['oval', 'Oval'], ['round', 'Round']] }, { k: 'size', l: 'Size', type: 'choice', opts: [['std', '5.5 cups'], ['small', '3 cups']] }] }];
-const riceCookerWords = P => `A ${P.size === 'small' ? 'small ' : ''}${P.shape === 'round' ? 'round' : 'rounded oval'} electric rice cooker with a domed lid, a steam vent, a display and buttons on the front.`;
+const riceCookerWords = P => `A ${P.size === 'small' ? 'small ' : ''}${P.shape === 'round' ? 'round' : 'rounded oval'} electric rice cooker with a domed lid, a steam vent, a display and buttons on the front${P.size === 'small' ? ' and a carry handle over the lid' : ''}.`;
 function riceCookerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, ov = P.shape === 'round' ? 1 : 0.72, R = 0.172;
   add(tagMesh(lbRev([[0.0002, 0], ...chlSpline([[0.15, 0], [0.162, 0.005], [0.169, 0.018], [R, 0.04], [0.1708, 0.1], [0.17, 0.135], [0.166, 0.148], [0.163, 0.15]], 40), [0.0002, 0.15]], COL.glass, null, 72)   /* (12-03, the user: 'boxy, not round as it should be') smooth curves, were straight steps */.geometry.scale(ov, 1, 1), 'glass'));
   add(tagMesh(lbRev([[0.0002, 0.148], ...chlSpline([[0.166, 0.148], [0.169, 0.155], [0.164, 0.17], [0.15, 0.186], [0.125, 0.201], [0.09, 0.211], [0.05, 0.217], [0, 0.219]], 40)], COL.cap, null, 72)   /* (12-06 fix 42) the lid's top ended 0.3 mm off the axis: a dark pin dot in a close-up (0.05 mm still showed one) */.geometry.scale(ov, 1, 1), 'cap'));
-  // the display and buttons sit ON the curved front (the oval's front bends back fast: a flat 11 cm panel stood 17 mm
-  // off the body at its ends); zAt = the body's front at x for the 171 mm radius there
-  const zAt = x => Math.sqrt(0.171 ** 2 - (x / ov) ** 2), pn = new THREE.BoxGeometry(0.045, 0.045, 0.004); pn.translate(0, 0.1, zAt(0.0225) + 0.0021); add(tagMesh(pn, 'liquid'));
-  for (const x of [-0.02, 0, 0.02]) add(fsCyl(0.006, 0.004, 'z', x, 0.058, zAt(x) + 0.0015, 'label', 18));
-  add(sfBox(0.04, 0.012, 0.016, 0, 0.152, 0.166, 'label', 0.004));   // the lid's release button, 7 mm proud of the lid's front (at z 0.152 it lay wholly inside the lid, whose front is z 0.163 .. 0.168 there)
+  // (12-06 fix 44, the user: the yellow latch too square; the display a flat slab whose corners stood off the curved front,
+  // the buttons flat discs stuck on the curve) as on the round scale (fix 37), the display is a panel bent WITH the wall:
+  // a cylinder sector 1-1.4 mm proud of the body's own radius (measured 170.8-171.5 mm there), stretched to the oval like
+  // the body (0.4 mm let the wall's facets show through its top edge); the three buttons sit
+  // half sunk along the wall's normal (1.8 mm proud); the lid's release button is a smooth pill-shaped tab on the lid's
+  // lower front band, bent round it, its ends rounding down into the lid (was a straight faceted box across the curve)
+  const thD = Math.asin(0.0225 / ov / 0.171), dsp = new THREE.CylinderGeometry(0.1718, 0.1725, 0.045, 24, 1, false, -thD, 2 * thD); dsp.translate(0, 0.1, 0).scale(ov, 1, 1); add(tagMesh(dsp, 'liquid'));
+  const btP = [[0, -0.0012], [0.006, -0.0012], [0.006, 0.0009], [0.0058, 0.0013], [0.0052, 0.0016], [0.004, 0.0018], [0.002, 0.00188], [0, 0.0019]].map(([r, y]) => new THREE.Vector2(r, y));   // a soft dome 1.9 mm proud
+  for (const x of [-0.02, 0, 0.02]) { const rb = 0.1717, zb = Math.sqrt(rb ** 2 - (x / ov) ** 2), f = Math.atan2(x / (ov * ov * zb), 1), bt = new THREE.LatheGeometry(btP, 32);
+    bt.rotateX(Math.PI / 2).rotateY(f).translate(x, 0.058, zb); add(tagMesh(bt, 'label')); }
+  { const A = Math.asin(0.022 / ov / 0.168), yc = 0.1585, hy = 0.0058, pr = 0.0068, rl = y => 0.169 - (y - 0.155) * 0.33, rings = [], NA = 36, NP = 28;
+    for (let i = 0; i <= NA; i++) { const a = -A + 2 * A * i / NA, e = Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(a) / A, 4))), ring = [];
+      for (let j = 0; j < NP; j++) { const p = 2 * Math.PI * j / NP, y = yc + hy * Math.sqrt(e) * Math.sin(p), r = rl(y) - 0.001 + (pr + 0.001) * e * Math.max(0, Math.cos(p)) ** 0.9 - 0.002 * Math.max(0, -Math.cos(p));
+        ring.push(new THREE.Vector3(ov * r * Math.sin(a), y, r * Math.cos(a))); }
+      rings.push(ring); }
+    add(tagMesh(ktRows(rings, null, null), 'label')); }
+  // the small (3 cup) one carries a handle: an arch over the lid on two pivot bosses at the lid's sides
+  if (P.size === 'small') { const xs = ov * 0.164 + 0.006, yp = 0.17, hh = 0.075, pts = [];
+    for (let i = 0; i <= 40; i++) { const t = Math.PI * i / 40; pts.push(new THREE.Vector3(xs * Math.cos(t), yp + hh * Math.sin(t), 0)); }
+    const hd = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.0055, 20, false); hd.scale(1, 1, 1.6); add(tagMesh(hd, 'label'));
+    for (const sx of [-1, 1]) { const bo = new THREE.CylinderGeometry(0.0095, 0.0105, 0.012, 32); bo.rotateZ(Math.PI / 2).translate(sx * (ov * 0.164 + 0.001), yp, 0); add(tagMesh(bo, 'label')); } }
   // (12-06 fix 42) the steam vent SITS ON the dome, tilted with it (6 deg there; it was a disc buried in the lid, only a
   // green sliver showed): a 38 mm cap 6 mm proud with a rounded top edge and a real 11 mm hole, its floor 1.2 mm above
   // the dome; the lid measured 216.5 mm high at the vent, 0.8 mm lower at the cap's sides, so the base sinks 2.5 mm
