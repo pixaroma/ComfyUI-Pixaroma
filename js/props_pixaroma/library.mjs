@@ -4366,6 +4366,12 @@ function caseMesh(P) {
     else add(csHandle(hk, cx, cy, hz, false, Math.min(0.32, Math.max(0.1, w * 0.3)), 'label')); };
   const drawerStack = (x0, x1, y0, y1, n, grad) => { const wts = [...Array(n)].map((_, i) => 1 + grad * i), s = wts.reduce((a, b) => a + b, 0); let y = y1;
     for (const wv of wts) { const h = (y1 - y0) * wv / s; drawerRow(x0, x1, y - h, y); y -= h; } };
+  // (12-07 hunt) a MIRROR on a door: a 5 mm glass in a 25 mm frame 14 mm proud, 6 cm in from the door's sides and 8 cm
+  // from its ends (the mirror door was a plain flat door in the mirror's zone: in clay it looked exactly like the others)
+  const mirrorOn = (cx, yb, w, h, zf) => { const mw = w - 0.16, mh = h - 0.2, my = yb + 0.1;
+    add(chBox(mw, mh, 0.005, 0.0015, cx, my, zf + 0.0025, 'liquid', 4));
+    for (const s of [-1, 1]) add(chBox(0.025, mh + 0.04, 0.014, 0.004, cx + s * (mw / 2 + 0.0075), my - 0.02, zf + 0.007, 'cap', 4));
+    for (const yy of [my - 0.02, my + mh - 0.005]) add(chBox(mw - 0.008, 0.025, 0.014, 0.004, cx, yy, zf + 0.007, 'cap', 4)); };
   if (kind === 'wardrobe') {
     // (12-06) the drawers take at most 45 % of the front: on a low wardrobe they took it all and the doors came out
     // upside down (negative height), their handles in the air
@@ -4377,14 +4383,17 @@ function caseMesh(P) {
       add(chBox(W, 0.035, 0.07, 0.003, 0, y1 - 0.035, zFront + 0.035, 'glass', 4));
       add(chBox(W, 0.015, 0.07, 0.002, 0, y0, zFront + 0.035, 'glass', 4));
       for (let i = 0; i < ns; i++) { const cx = fx0 + (fx1 - fx0) * (i + 0.5) / ns, zf = zFront + (i % 2 ? 0.006 : 0.036), dy0 = y0 + 0.016, dy1b = y1 - 0.036;
-        add(chBox(pw, dy1b - dy0, CS_FT, 0.0025, cx, dy0, zf + CS_FT / 2, P.mirror && i === Math.floor(ns / 2) ? 'liquid' : 'cap', 4));
-        const ex = i === 0 ? cx - pw / 2 + 0.03 : i === ns - 1 ? cx + pw / 2 - 0.03 : cx;
+        const mi = P.mirror && i === Math.floor(ns / 2); add(chBox(pw, dy1b - dy0, CS_FT, 0.0025, cx, dy0, zf + CS_FT / 2, 'cap', 4));
+        if (mi) mirrorOn(cx, dy0, pw, dy1b - dy0, zf + CS_FT);
+        const ex = i === 0 ? cx - pw / 2 + 0.03 : i === ns - 1 ? cx + pw / 2 - 0.03 : mi ? cx - pw / 2 + 0.045 : cx;   // a mirror door's pull beside its frame, clear of the front door over its edge
         // (12-06) the pull follows the door: 40 cm on a tall door, half the door on a low one, kept 3 cm inside its ends
+        // (12-07 hunt) 16 mm proud with soft edges: an 8 mm strip half sunk in the door did not show in clay
         const sl = Math.min(0.4, (dy1b - dy0) * 0.5), sy = csFitIn(Math.min(1.05, (dy0 + dy1b) / 2), dy0 + sl / 2 + 0.03, dy1b - sl / 2 - 0.03);
-        if (hk !== 'none') add(chBox(0.014, sl, 0.008, 0.002, ex, sy - sl / 2, zf + CS_FT, 'label', 2)); }
+        if (hk !== 'none') add(chBox(0.02, sl, 0.02, 0.004, ex, sy - sl / 2, zf + CS_FT + 0.006, 'label', 4)); }
     } else {
       for (let i = 0; i < n; i++) { const x0 = fx0 + (fx1 - fx0) * i / n, x1 = fx0 + (fx1 - fx0) * (i + 1) / n;
-        const mir = P.mirror && i === n - 1 && n > 1, pan = P.fronts === 'panel' && !mir, fr = pan ? csPanelFront(x0, x1, y0, y1, zFront, 'cap') : csFront(x0, x1, y0, y1, zFront, mir ? 'liquid' : 'cap'); add(fr);
+        const mir = P.mirror && i === n - 1 && n > 1, pan = P.fronts === 'panel' && !mir, fr = pan ? csPanelFront(x0, x1, y0, y1, zFront, 'cap') : csFront(x0, x1, y0, y1, zFront, 'cap'); add(fr);
+        if (mir) mirrorOn((x0 + x1) / 2, y0 + CS_GAP / 2, x1 - x0 - CS_GAP, y1 - y0 - CS_GAP, zFront + CS_FT);
         // pairs open from the middle: the left door of a pair has its handle on its right edge; an odd last door hinges right
         // (a panelled door: the knob on the middle of its stile)
         // (12-06, the user: a low "Mirror door" wardrobe had "the handles ended up in the air") the handle FOLLOWS THE DOOR:
