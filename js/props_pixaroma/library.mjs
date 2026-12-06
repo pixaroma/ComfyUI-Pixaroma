@@ -35999,17 +35999,20 @@ function dcatMesh(P) {
 // ---- DJEMBE: a West African goblet drum: a carved wooden body (a wide bowl, a narrow waist, a flared foot), a skin
 // head, rope rings and a zigzag of tension ropes
 const DJEM_ZONES = 'Zones colours: blue = the carved wooden body, yellow = the skin head, red = the ropes.';
-const DJEM_DEF = { size: 1 };
-const DJEM_PRESETS = [['Djembe', {}], ['Small djembe', { size: 0.6 }]];
-const DJEM_TABS = [{ id: 'shape', name: 'Drum', rows: [srow('size', 'Size', 0.3, 1.4, 0.01)] }];
-const djemWords = P => `A West African djembe drum about ${Math.round(61 * P.size)} cm tall: a carved wooden goblet body with a wide bowl, a narrow waist and a flared foot, a skin head on top, rope rings and a zigzag of tension ropes running down to the waist.`;
+// (12-06 hunt: the small preset was the same drum scaled) an ashiko: the body tapers straight from the head to a narrow
+// open foot, the rope rings at the head and the foot, the ropes zigzag the whole length
+const DJEM_DEF = { size: 1, style: 'djembe' };
+const DJEM_PRESETS = [['Djembe', {}], ['Small djembe', { size: 0.6, style: 'ashiko' }]];
+const DJEM_TABS = [{ id: 'shape', name: 'Drum', rows: [{ k: 'style', l: 'Drum', type: 'choice', opts: [['djembe', 'Djembe, goblet'], ['ashiko', 'Ashiko, tapered']] }, srow('size', 'Size', 0.3, 1.4, 0.01)] }];
+const djemWords = P => P.style === 'ashiko' ? `A West African ashiko drum about ${Math.round(61 * P.size)} cm tall: a carved wooden body tapering straight down from a wide skin head to a narrow open foot, rope rings at the head and at the foot and a long zigzag of tension ropes between them.` : `A West African djembe drum about ${Math.round(61 * P.size)} cm tall: a carved wooden goblet body with a wide bowl, a narrow waist and a flared foot, a skin head on top, rope rings and a zigzag of tension ropes running down to the waist.`;
 function djemMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, BP = [[0, 0.12], [0.01, 0.125], [0.06, 0.1], [0.25, 0.065], [0.36, 0.09], [0.5, 0.15], [0.57, 0.16], [0.6, 0.162]], Rb = (y) => tkProf(BP, y);
-  const pr = [[0, 0]]; for (let i = 0; i <= 60; i++) { const y = 0.6 * i / 60; pr.push([Rb(y), y]); } pr.push([0, 0.6]); add(tagMesh(fdLathe(pr, 64), 'glass'));
-  add(tagMesh(new THREE.CylinderGeometry(0.167, 0.167, 0.008, 64).translate(0, 0.603, 0), 'label'));
-  add(tagMesh(new THREE.TorusGeometry(Rb(0.585) + 0.004, 0.006, 8, 64).rotateX(Math.PI / 2).translate(0, 0.585, 0), 'cap'));
-  add(tagMesh(new THREE.TorusGeometry(Rb(0.42) + 0.004, 0.006, 8, 64).rotateX(Math.PI / 2).translate(0, 0.42, 0), 'cap'));
-  const pts = []; for (let i = 0; i <= 48; i++) { const a = 2 * Math.PI * i / 48, y = i % 2 ? 0.425 : 0.58, r = Rb(y) + 0.003; pts.push(mdvV(r * Math.cos(a), y, r * Math.sin(a))); }
+  const ash = P.style === 'ashiko', g = new THREE.Group(), add = m => { g.add(m); return m; }, BP = ash ? [[0, 0.075], [0.012, 0.079], [0.3, 0.104], [0.56, 0.132], [0.6, 0.138]] : [[0, 0.12], [0.01, 0.125], [0.06, 0.1], [0.25, 0.065], [0.36, 0.09], [0.5, 0.15], [0.57, 0.16], [0.6, 0.162]], Rb = (y) => tkProf(BP, y);
+  const yLo = ash ? 0.065 : 0.42;   // the lower rope ring: at the waist (djembe) or the foot (ashiko)
+  const pr = [[0, 0]]; for (let i = 0; i <= 60; i++) { const y = 0.6 * i / 60; pr.push([Rb(y), y]); } pr.push([0, 0.6]); add(tagMesh(fdLathe(pr, 96), 'glass'));
+  add(tagMesh(new THREE.CylinderGeometry(Rb(0.6) + 0.005, Rb(0.6) + 0.005, 0.008, 96).translate(0, 0.603, 0), 'label'));
+  add(tagMesh(new THREE.TorusGeometry(Rb(0.585) + 0.004, 0.006, 12, 96).rotateX(Math.PI / 2).translate(0, 0.585, 0), 'cap'));
+  add(tagMesh(new THREE.TorusGeometry(Rb(yLo) + 0.004, 0.006, 12, 96).rotateX(Math.PI / 2).translate(0, yLo, 0), 'cap'));
+  const pts = []; for (let i = 0; i <= 48; i++) { const a = 2 * Math.PI * i / 48, y = i % 2 ? yLo + 0.005 : 0.58, r = Rb(y) + 0.003; pts.push(mdvV(r * Math.cos(a), y, r * Math.sin(a))); }
   add(gaTube(pts, () => 0.0025, 6, COL.cap, 480));
   g.scale.setScalar(clamp(+P.size || 1, 0.3, 1.4)); return centreGroup(new THREE.Group().add(g)); }
 // ---- CARVED MASK: an African carved wooden mask (about 46 cm): a long oval face, slit eyes cut through, a long narrow
@@ -36104,6 +36107,8 @@ function incbMesh(P) {
 // ---- HOOKAH: a round glass water base, a tall decorated metal stem with a tray, a clay bowl with coals, a long hose
 // curving down to the floor with a mouthpiece
 const HOOK_ZONES = 'Zones colours: blue = the glass base and the metal stem, red = the clay bowl and the coals, yellow = the hose and the mouthpiece, green = the tray.';
+// (12-06 hunt: the small preset was the same hookah scaled) a modern style: a straight glass vase, a plain steel stem, a
+// funnel bowl under a round heat-management lid
 const HOOK_DEF = { size: 1, style: 'classic' };
 const HOOK_PRESETS = [['Hookah', {}], ['Small hookah', { size: 0.6, style: 'modern' }]];
 const HOOK_TABS = [{ id: 'shape', name: 'Hookah', rows: [{ k: 'style', l: 'Style', type: 'choice', opts: [['classic', 'Classic'], ['modern', 'Modern']] }, srow('size', 'Size', 0.4, 1.5, 0.01)] }];
