@@ -25427,9 +25427,11 @@ const MARKET_ZONES = 'Zones colours: red = awning stripes, apples, the sack, the
 function globeMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, floor = P.stand === 'floor', R = floor ? 0.225 : 0.15, Rm = R + 0.014, t = 23.4 * Math.PI / 180, n = sfValue(131);
   const Hc = floor ? 0.66 : 0.135 + Rm + 0.004;
-  const sg = new THREE.SphereGeometry(R, 72, 48), sp = sg.attributes.position, v = new THREE.Vector3();
+  // (12-07 hunt) an EVEN mesh of 4 to 6 mm triangles (a geodesic sphere): on the 72 x 48 UV sphere the raised land's edges
+  // fell across long thin triangles near the poles and drew as dark creases radiating from the axis pins
+  const sg = new THREE.IcosahedronGeometry(R, 36), sp = sg.attributes.position, v = new THREE.Vector3();
   for (let i = 0; i < sp.count; i++) { v.fromBufferAttribute(sp, i).normalize(); const h = n(v.x * 2.2, v.y * 2.2, v.z * 2.2) + 0.25 * n(v.x * 6, v.y * 6, v.z * 6), f = R + 0.004 * sstep(0.1, 0.2, h); sp.setXYZ(i, v.x * f, v.y * f, v.z * f); }
-  sg.computeVertexNormals(); add(tagMesh(sg.rotateZ(-t).translate(0, Hc, 0), 'liquid'));
+  sg.computeVertexNormals(); fmSmoothSeams(sg); add(tagMesh(sg.rotateZ(-t).translate(0, Hc, 0), 'liquid'));   // one normal per point (the geodesic sphere's triangles do not share points)
   for (const q of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.004, 0.004, Rm - R + 0.012, 10, 3).translate(0, q * (R + Rm) / 2, 0).rotateZ(-t).translate(0, Hc, 0), 'glass'));
   if (floor) add(tagMesh(new THREE.TorusGeometry(Rm, 0.006, 6, 96).rotateZ(-t).translate(0, Hc, 0), 'glass'));
   else add(tagMesh(new THREE.TorusGeometry(Rm, 0.005, 6, 64, Math.PI).rotateZ(-(Math.PI / 2 + t)).translate(0, Hc, 0), 'glass'));
