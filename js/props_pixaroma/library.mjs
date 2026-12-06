@@ -36139,7 +36139,17 @@ function mdvPole(kind, L) { const w = new THREE.Group(); w.add(chBar(mdvV(-L, 0,
   w.add(tagMesh(new THREE.SphereGeometry(0.019, 16, 12).translate(-L, 0, 0), 'cap')); w.add(mdvPoleHead(kind)); return w; }
 function poleMesh(P) {
   const g = new THREE.Group(), k = MDV_POLE_L[P.kind] ? P.kind : 'halberd', L = MDV_POLE_L[k], w = mdvPole(k, L);
-  if (P.stand === 'lying') { const lay = mdvLay(w); lay.rotation.y = 0.4; g.add(lay); }
+  // (12-07 hunt) LYING = on its side: the head rolled flat about the pole, then tilted until its far edge (more than 5 cm
+  // off the axis) touches the floor level with the pole's underside; mdvLay alone rested it in the blade's own plane, the
+  // axe blade standing straight down like a fin and propping the pole up
+  if (P.stand === 'lying') { w.updateMatrixWorld(true); const pts = [], v = new THREE.Vector3();
+    w.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position, st = Math.max(1, Math.floor(p.count / 3000));
+      for (let i = 0; i < p.count; i += st) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pts.push([v.y, v.z]); } });
+    let roll = Math.PI / 2;
+    for (let k = 0; k <= 160; k++) { const a = Math.PI / 2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.005, c = Math.cos(a), s = Math.sin(a); let mp = Infinity, mf = Infinity;
+      for (const [y, z] of pts) { const yy = y * c - z * s; if (Math.abs(y) > 0.05) mf = Math.min(mf, yy); else mp = Math.min(mp, yy); }
+      if (mf - mp <= 0.0008) { roll = a; break; } }
+    const r = new THREE.Group().add(w); r.rotation.x = roll; const lay = mdvLay(r); lay.rotation.y = 0.4; g.add(lay); }
   else { for (const a of [0, Math.PI / 2]) g.add(tagMesh(roundBoxGeo(0.52, 0.05, 0.07, 0.008).rotateY(a), 'foot'));
     g.add(tagMesh(roundBoxGeo(0.1, 0.14, 0.1, 0.01).translate(0, 0.04, 0), 'foot'));
     w.rotation.z = Math.PI / 2; w.position.y = L + 0.06; g.add(w); }
