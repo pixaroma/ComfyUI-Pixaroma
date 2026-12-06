@@ -13973,7 +13973,7 @@ function dozerMesh() {
   for (const sd of [-1, 1]) for (let k = 0; k < 6; k++) gr.push(new THREE.BoxGeometry(0.6, 0.03, 0.02).translate(0.55, 1.15 + 0.07 * k, sd * 0.65));   // the side louvres
   add(tagMesh(tcMerge(gr), 'foot'));
   cyl(V3(1.2, 1.7, 0.35), V3(1.2, 2.45, 0.35), 0.07, 'label');   // the exhaust stack
-  add(tagMesh(new THREE.CylinderGeometry(0.085, 0.085, 0.012, 20).translate(0, 0.006, 0.085).rotateX(-0.5).translate(1.2, 2.45, 0.35 - 0.085), 'label'));   // its rain cap, hinged at the back and lifted
+  add(tagMesh(new THREE.CylinderGeometry(0.085, 0.085, 0.012, 20).translate(0, 0.006, 0.085).rotateX(-0.5).translate(1.2, 2.447, 0.35 - 0.07), 'label'));   // its rain cap, hinged on the stack's back rim (3 mm into it) and lifted
   cyl(V3(0.9, 1.7, -0.3), V3(0.9, 1.95, -0.3), 0.05, 'label'); add(tagMesh(new THREE.CylinderGeometry(0.12, 0.1, 0.18, 20).translate(0.9, 2.04, -0.3), 'label'));   // the air pre-cleaner
   add(sfBox(1.3, 0.6, 1.4, -0.75, 0.75, 0, 'cap', 0.06));   // the cab's lower body
   add(sfBox(1.22, 0.88, 1.32, -0.75, 1.33, 0, 'glass', 0.02));   // its glass
