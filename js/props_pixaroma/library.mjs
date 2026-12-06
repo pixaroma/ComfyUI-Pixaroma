@@ -6076,16 +6076,22 @@ const jpBeam = (pts, d, zone, bev = 0.01) => tagMesh(new THREE.ExtrudeGeometry(n
 // TORII GATE (a shrine gate: two round pillars on black foot rings, the tie beam through them, the doubled top beam with
 // its ends swept up, a name plaque in the middle; 4.6 m wide at full size, down to a garden miniature)
 const TOR_ZONES = 'Zones colours: red = the pillars and the beams, green = the black top beam and the foot rings, yellow = the name plaque.';
-const TOR_DEF = { size: 1 };
-const TOR_PRESETS = [['Torii gate', {}], ['Garden torii', { size: 0.35 }]];
-const TOR_TABS = [{ id: 'shape', name: 'Gate', rows: [srow('size', 'Size', 0.1, 1.5, 0.01, { nice: [0.3, 1.1] })] }];
-const toriiWords = P => `A Japanese torii shrine gate painted vermilion: two round pillars on black feet, a tie beam through them, a black top beam with its ends swept up, a name plaque in the middle, about ${Math.round(4.6 * P.size * 10) / 10} m wide.`;
+// (12-06 hunt: the garden preset was the same gate scaled) a Shinmei style: the plainest torii, two straight pillars set in
+// the ground, a tie beam that stops at the pillars, a round log lying straight across the top, no plaque, no sweep
+const TOR_DEF = { size: 1, style: 'myojin' };
+const TOR_PRESETS = [['Torii gate', {}], ['Garden torii', { size: 0.35, style: 'shinmei' }]];
+const TOR_TABS = [{ id: 'shape', name: 'Gate', rows: [{ k: 'style', l: 'Style', type: 'choice', opts: [['myojin', 'Myojin, swept top'], ['shinmei', 'Shinmei, plain']] }, srow('size', 'Size', 0.1, 1.5, 0.01, { nice: [0.3, 1.1] })] }];
+const toriiWords = P => P.style === 'shinmei' ? `A plain Shinmei-style torii gate of natural wood: two straight round pillars set in the ground, a straight tie beam between them, a round log lying straight across the top, about ${Math.round(4.3 * P.size * 10) / 10} m wide.` : `A Japanese torii shrine gate painted vermilion: two round pillars on black feet, a tie beam through them, a black top beam with its ends swept up, a name plaque in the middle, about ${Math.round(4.6 * P.size * 10) / 10} m wide.`;
 function toriiMesh(P) {
   // both top beams follow ONE sweep c(x), so the black top beam lies on the lower one all along; past the lower beam's
   // ends the top beam sweeps up further (up) and thins toward its tips (taper)
   const c = x => 0.12 * (Math.abs(x) / 2.1) ** 2.5, g = new THREE.Group(), add = m => { g.add(m); return m; }, curve = (L2, h, y0, up, taper) => { const out = [], bot = x => y0 + c(x) + up * Math.max(0, Math.abs(x) - 2.1) ** 2 / 0.0625;
     for (let i = 0; i <= 40; i++) { const x = -L2 + 2 * L2 * i / 40; out.push([x, bot(x)]); }
     for (let i = 40; i >= 0; i--) { const x = -L2 + 2 * L2 * i / 40; out.push([x, bot(x) + h * (1 - taper * (x / L2) ** 2)]); } return out; };
+  if (P.style === 'shinmei') { for (const s of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.16, 0.17, 3.2, 40).translate(s * 1.4, 1.6, 0), 'cap'));
+    add(sfBox(3.12, 0.2, 0.12, 0, 2.4, 0, 'cap', 0.01));   // the tie beam, its ends flush with the pillars' outsides
+    add(tagMesh(new THREE.CylinderGeometry(0.14, 0.14, 4.1, 48).rotateZ(Math.PI / 2).translate(0, 3.3, 0), 'foot'));   // the round log on the pillar tops (4 cm into it)
+    g.scale.setScalar(clamp(+P.size || 1, 0.1, 1.5)); return centreGroup(new THREE.Group().add(g)); }
   for (const s of [-1, 1]) { add(tagMesh(new THREE.CylinderGeometry(0.17, 0.19, 3.06, 32).translate(s * 1.4, 0.2 + 1.53, 0), 'cap'));
     add(tagMesh(new THREE.CylinderGeometry(0.22, 0.23, 0.2, 32).translate(s * 1.4, 0.1, 0), 'foot')); }
   add(sfBox(3.9, 0.22, 0.13, 0, 2.45, 0, 'cap', 0.01));
@@ -36033,20 +36039,25 @@ function didgMesh(P) {
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- SINGING BOWL: a Tibetan bronze bowl with etched rings on a round cushion, a wooden striker with a suede end
 const SBOWL_ZONES = 'Zones colours: blue = the bronze bowl and the wooden striker, red = the cushion, yellow = the striker\'s suede end.';
-const SBOWL_DEF = { size: 1 };
-const SBOWL_PRESETS = [['Singing bowl', {}], ['Big singing bowl', { size: 1.5 }]];
-const SBOWL_TABS = [{ id: 'shape', name: 'Bowl', rows: [srow('size', 'Size', 0.5, 2.5, 0.01)] }];
-const sbowlWords = P => `A Tibetan singing bowl about ${Math.round(20 * P.size)} cm across: a hammered bronze bowl with etched rings around it, sitting on a round red cushion about ${Math.round(27 * P.size)} cm wide, a wooden striker with a suede-wrapped end lying beside it.`;
+// (12-06 hunt: the big preset was the same bowl scaled) a Jambati style: a wide, shallow bowl with a flat base and a rim
+// that curves IN, struck with a felt mallet
+const SBOWL_DEF = { size: 1, style: 'classic' };
+const SBOWL_PRESETS = [['Singing bowl', {}], ['Big singing bowl', { size: 1.5, style: 'jambati' }]];
+const SBOWL_TABS = [{ id: 'shape', name: 'Bowl', rows: [{ k: 'style', l: 'Bowl', type: 'choice', opts: [['classic', 'Classic'], ['jambati', 'Jambati, wide and shallow']] }, srow('size', 'Size', 0.5, 2.5, 0.01)] }];
+const sbowlWords = P => P.style === 'jambati' ? `A wide, shallow Jambati singing bowl about ${Math.round(23 * P.size)} cm across: hammered bronze with a flat base, its rim curving in, etched rings around it, sitting on a round red cushion about ${Math.round(27 * P.size)} cm wide, a felt-headed mallet lying beside it.` : `A Tibetan singing bowl about ${Math.round(20 * P.size)} cm across: a hammered bronze bowl with etched rings around it, sitting on a round red cushion about ${Math.round(27 * P.size)} cm wide, a wooden striker with a suede-wrapped end lying beside it.`;
 function sbowlMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, BO = [[0, 0.045], [0.01, 0.07], [0.03, 0.09], [0.055, 0.099], [0.07, 0.1]], Ro = (y) => tkProf(BO, y), yb = 0.0355;
+  const jb = P.style === 'jambati', g = new THREE.Group(), add = m => { g.add(m); return m; }, H = jb ? 0.06 : 0.07, yb = 0.0355;
+  const BO = jb ? [[0, 0.06], [0.012, 0.095], [0.03, 0.113], [0.045, 0.114], [0.06, 0.104]] : [[0, 0.045], [0.01, 0.07], [0.03, 0.09], [0.055, 0.099], [0.07, 0.1]], Ro = (y) => tkProf(BO, y), GR = jb ? [0.03, 0.04, 0.05] : [0.04, 0.05, 0.062];
   add(tagMesh(fdLathe([[0, 0], [0.11, 0], [0.13, 0.012], [0.135, 0.03], [0.12, 0.045], [0.08, 0.042], [0.05, 0.037], [0, 0.036]], 64), 'cap'));
-  const bowl = swRev(94, 128, (i, th) => { if (i === 0) return [0, 0]; if (i === 1) return [0.045, 0];
-    if (i <= 61) { const y = 0.07 * (i - 2) / 59; let r = Ro(y); for (const yg of [0.04, 0.05, 0.062]) r -= 0.0006 * Math.exp(-(((y - yg) / 0.0008) ** 2)); return [r, y]; }
-    if (i === 62) return [Ro(0.07) - 0.0015, 0.0715]; if (i === 63) return [Ro(0.07) - 0.0055, 0.07];
-    if (i < 94) { const y = 0.07 - 0.064 * (i - 63) / 30; return [Math.max(0, Ro(y) - 0.005), y]; } return [0, 0.006]; }, COL.glass);
+  const bowl = swRev(94, 128, (i, th) => { if (i === 0) return [0, 0]; if (i === 1) return [BO[0][1], 0];
+    if (i <= 61) { const y = H * (i - 2) / 59; let r = Ro(y); for (const yg of GR) r -= 0.0006 * Math.exp(-(((y - yg) / 0.0008) ** 2)); return [r, y]; }
+    if (i === 62) return [Ro(H) - 0.0015, H + 0.0015]; if (i === 63) return [Ro(H) - 0.0055, H];
+    if (i < 94) { const y = H - (H - 0.006) * (i - 63) / 30; return [Math.max(0, Ro(y) - 0.005), y]; } return [0, 0.006]; }, COL.glass);
   bowl.position.y = yb; add(bowl);
-  add(chBar(mdvV(-0.08, 0.0145, 0.17), mdvV(0.12, 0.0145, 0.15), 0.012, 0.012, 16, 'glass', false));
-  add(tagMesh(new THREE.CylinderGeometry(0.0145, 0.0145, 0.05, 20).rotateZ(Math.PI / 2).rotateY(0.1).translate(0.095, 0.0145, 0.1525), 'label'));
+  if (jb) { add(chBar(mdvV(-0.06, 0.008, 0.17), mdvV(0.112, 0.008, 0.149), 0.008, 0.008, 24, 'glass', false));   // the mallet: a turned handle into a felt ball on the floor
+    add(tagMesh(new THREE.SphereGeometry(0.022, 40, 28).translate(0.12, 0.022, 0.148), 'label')); }
+  else { add(chBar(mdvV(-0.08, 0.0145, 0.17), mdvV(0.12, 0.0145, 0.15), 0.012, 0.012, 16, 'glass', false));
+    add(tagMesh(new THREE.CylinderGeometry(0.0145, 0.0145, 0.05, 20).rotateZ(Math.PI / 2).rotateY(0.1).translate(0.095, 0.0145, 0.1525), 'label')); }
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 2.5)); return centreGroup(new THREE.Group().add(g)); }
 // ---- INCENSE BURNER: a backflow burner (a little ceramic mountain with smoke flowing down its side into a pool), an
 // incense stick in a wooden leaf tray with a curl of smoke, or a brass burner on three legs with smoke rising
