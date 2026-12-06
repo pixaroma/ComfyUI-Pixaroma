@@ -14016,7 +14016,7 @@ function busMesh() {
   for (let k = 0; k < 6; k++) dk.push(box(0.03, 0.05, 1.7, -L / 2 - 0.006, 0.58 + 0.1 * k, 0));   // the engine grille's slats
   // the mirrors on their arms from the top front corners, hanging forward of the windscreen
   for (const s of [-1, 1]) { const a = V3(L / 2 - R - 0.1, 2.65, s * 1.2), b = V3(L / 2 + 0.36, 2.5, s * 1.42), d = b.clone().sub(a);
-    dk.push(new THREE.CylinderGeometry(0.025, 0.025, d.length(), 10).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.clone().normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2),
+    dk.push(new THREE.CylinderGeometry(0.025, 0.025, d.length(), 24).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.clone().normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2),
       box(0.08, 0.4, 0.2, L / 2 + 0.38, 2.29, s * 1.42)); }   // the arm's end 1.4 cm into the head (at 2.27 the head hung 6 mm under it)
   add(tcMerge(dk), 'foot');
   g.add(sfBox(3.2, 0.28, 1.9, 0.5, H - 0.02, 0, 'cap', 0.1));   // the AC pod on the roof, 2 cm into it
@@ -14025,11 +14025,11 @@ function busMesh() {
   const ty = [], rim = [];
   for (const ax of AX) for (const s of [-1, 1]) { const zs = ax > 0 ? [hz - 0.2] : [hz - 0.18, hz - 0.46], w = ax > 0 ? 0.3 : 0.27;
     for (const zz of zs) { ty.push(tyre(w).translate(ax, r, s * zz)); rim.push(new THREE.CylinderGeometry(0.3, 0.3, w - 0.04, 32).rotateX(Math.PI / 2).translate(ax, r, s * zz)); }
-    rim.push(new THREE.CylinderGeometry(0.12, 0.14, 0.08, 20).rotateX(Math.PI / 2).translate(ax, r, s * (zs[0] + (w / 2) + 0.01))); }   // the hub cap, 1 cm into the rim's outer face
+    rim.push(new THREE.CylinderGeometry(0.12, 0.14, 0.08, 32).rotateX(Math.PI / 2).translate(ax, r, s * (zs[0] + (w / 2) + 0.01))); }   // the hub cap, 1 cm into the rim's outer face
   // the wheel wells: the arches are cut right through the body, so a block between each pair of wheels (2.5 cm clear of the
   // inner rear tyres) closes the tunnel and carries the body, and an axle runs through it and both hubs (without them the body
   // touched nothing: it hung 32 cm over the floor)
-  for (const ax of AX) rim.push(new THREE.CylinderGeometry(0.07, 0.07, 2 * hz - 0.1, 16).rotateX(Math.PI / 2).translate(ax, r, 0));
+  for (const ax of AX) rim.push(new THREE.CylinderGeometry(0.07, 0.07, 2 * hz - 0.1, 32).rotateX(Math.PI / 2).translate(ax, r, 0));
   add(tcMerge(ty), 'foot'); add(tcMerge(rim), 'label'); add(tcMerge(AX.map(ax => box(1.2, 0.84, 2 * hz - 1.24, ax, 0.78, 0))), 'foot');
   return centreGroup(new THREE.Group().add(g));
 }
@@ -14077,7 +14077,7 @@ function fireMesh() {
   ft.push(box(0.17, 0.3, W - 0.04, xc1 + 0.035, 0.57, 0));   // the bumper, 5 cm into the cab's front
   // the mirrors on their arms from the cab's front corners, hanging beside the windscreen
   for (const s of [-1, 1]) { const a = V3(xc1 - 0.25, 2.45, s * 1.15), b = V3(xc1 + 0.22, 2.35, s * 1.5), d = b.clone().sub(a);
-    ft.push(new THREE.CylinderGeometry(0.022, 0.022, d.length(), 10).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.clone().normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2),
+    ft.push(new THREE.CylinderGeometry(0.022, 0.022, d.length(), 16).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.clone().normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2),
       box(0.07, 0.38, 0.18, xc1 + 0.24, 2.155, s * 1.5)); }
   g.add(sfBox(0.3, 0.14, 1.6, 3.6, yc - 0.02, 0, 'liquid', 0.05));   // the light bar on the cab roof, 2 cm into it
   // ROLLER-SHUTTER LOCKERS: a frame 1.5 cm proud, slats every 5 cm, a bar handle along the bottom
@@ -14092,24 +14092,24 @@ function fireMesh() {
   for (const s of [-1, 1]) lq.push(box(0.03, 0.45, 0.2, xb0 - 0.008, 0.97, s * 1.08));
   ft.push(box(0.32, 0.14, W - 0.2, xb0 - 0.06, 0.51, 0));   // the rear step, 26 cm out
   for (const z of [0.72, 1.0]) { lb.push(box(0.035, 2.43, 0.035, xb0 - 0.08, 1.8, z)); for (const y of [0.75, 2.7]) lb.push(box(0.1, 0.035, 0.035, xb0 - 0.03, y, z)); }
-  for (let y = 0.9; y < 2.95; y += 0.3) lb.push(new THREE.CylinderGeometry(0.014, 0.014, 0.28, 10).rotateX(Math.PI / 2).translate(xb0 - 0.08, y, 0.86));
+  for (let y = 0.9; y < 2.95; y += 0.3) lb.push(new THREE.CylinderGeometry(0.014, 0.014, 0.28, 16).rotateX(Math.PI / 2).translate(xb0 - 0.08, y, 0.86));
   // the roof: the turntable, the ladder's pivot block, its rest on the cab roof, the two-section ladder, side rails
   g.add(tagMesh(new THREE.CylinderGeometry(0.55, 0.55, 0.22, 40).translate(-3.3, yt + 0.09, 0), 'foot'));
   g.add(sfBox(0.45, 0.17, 0.95, -3.3, yt + 0.18, 0, 'foot', 0.03)); g.add(sfBox(0.1, 0.24, 0.95, 2.9, yc - 0.02, 0, 'foot', 0.02));
   const lyB = yc + 0.27, lyF = lyB + 0.045;   // the base section's rail centre (bottom 1 cm into the block and the rest), the fly's
   for (const s of [-1, 1]) { lb.push(box(6.85, 0.12, 0.06, -0.275, lyB, s * 0.42), box(6.1, 0.1, 0.05, -0.15, lyF, s * 0.34)); }
-  for (let x = -3.55; x < 3.1; x += 0.3) lb.push(new THREE.CylinderGeometry(0.02, 0.02, 0.8, 10).rotateX(Math.PI / 2).translate(x, lyB - 0.02, 0));
-  for (let x = -3.05; x < 2.9; x += 0.3) lb.push(new THREE.CylinderGeometry(0.016, 0.016, 0.65, 10).rotateX(Math.PI / 2).translate(x + 0.15, lyF, 0));
-  for (const s of [-1, 1]) { cp.push(new THREE.CylinderGeometry(0.02, 0.02, 5.3, 10).rotateZ(Math.PI / 2).translate(-1.15, yt + 0.2, s * 1.13));
-    for (const x of [-3.8, -2.5, -1.15, 0.2, 1.5]) cp.push(new THREE.CylinderGeometry(0.018, 0.018, 0.24, 10).translate(x, yt + 0.08, s * 1.13)); }
+  for (let x = -3.55; x < 3.1; x += 0.3) lb.push(new THREE.CylinderGeometry(0.02, 0.02, 0.8, 16).rotateX(Math.PI / 2).translate(x, lyB - 0.02, 0));
+  for (let x = -3.05; x < 2.9; x += 0.3) lb.push(new THREE.CylinderGeometry(0.016, 0.016, 0.65, 16).rotateX(Math.PI / 2).translate(x + 0.15, lyF, 0));
+  for (const s of [-1, 1]) { cp.push(new THREE.CylinderGeometry(0.02, 0.02, 5.3, 16).rotateZ(Math.PI / 2).translate(-1.15, yt + 0.2, s * 1.13));
+    for (const x of [-3.8, -2.5, -1.15, 0.2, 1.5]) cp.push(new THREE.CylinderGeometry(0.018, 0.018, 0.24, 16).translate(x, yt + 0.08, s * 1.13)); }
   // the wheels: tyres with rounded shoulders, rims, hub caps; the tandem's doubled; axles; wheel-well blocks closing the
   // arches (cut right through the body) and carrying it; chassis rails under cab and body; mud flaps behind the tandem
   const tyre = (w) => new THREE.LatheGeometry([[0.3, -w / 2], [r - 0.06, -w / 2], [r, -w / 2 + 0.06], [r, w / 2 - 0.06], [r - 0.06, w / 2], [0.3, w / 2]].map(([a, b]) => new THREE.Vector2(a, b)), 40).rotateX(Math.PI / 2);
   const ty = [], rim = [];
   for (const ax of AX) { const front = ax > 0, zs = front ? [hz - 0.2] : [hz - 0.18, hz - 0.46], w = front ? 0.3 : 0.27;
     for (const s of [-1, 1]) { for (const zz of zs) { ty.push(tyre(w).translate(ax, r, s * zz)); rim.push(new THREE.CylinderGeometry(0.3, 0.3, w - 0.04, 32).rotateX(Math.PI / 2).translate(ax, r, s * zz)); }
-      rim.push(new THREE.CylinderGeometry(0.12, 0.14, 0.08, 20).rotateX(Math.PI / 2).translate(ax, r, s * (zs[0] + w / 2 + 0.01))); }
-    rim.push(new THREE.CylinderGeometry(0.07, 0.07, 2 * hz - 0.1, 16).rotateX(Math.PI / 2).translate(ax, r, 0)); }
+      rim.push(new THREE.CylinderGeometry(0.12, 0.14, 0.08, 32).rotateX(Math.PI / 2).translate(ax, r, s * (zs[0] + w / 2 + 0.01))); }
+    rim.push(new THREE.CylinderGeometry(0.07, 0.07, 2 * hz - 0.1, 32).rotateX(Math.PI / 2).translate(ax, r, 0)); }
   ft.push(box(1.2, 0.7, 1.72, AX[0], 0.8, 0), box(AX[1] - AX[2] + 1.2, 0.7, 1.24, (AX[1] + AX[2]) / 2, 0.8, 0));
   for (const s of [-1, 1]) { ft.push(box(7.9, 0.17, 0.1, -0.15, 0.53, s * 0.45)); ft.push(box(0.02, 0.5, 0.55, -3.78, 0.5, s * (hz - 0.33))); }
   add(tcMerge(ty), 'foot'); add(tcMerge(rim), 'label'); add(tcMerge(gl), 'glass'); add(tcMerge(ft), 'foot'); add(tcMerge(lb), 'label'); add(tcMerge(cp), 'cap'); add(tcMerge(lq), 'liquid');
