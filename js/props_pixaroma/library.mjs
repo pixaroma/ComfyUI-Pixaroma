@@ -26636,26 +26636,62 @@ function tapeDispenserMesh(P) {
   }
   return centreGroup(new THREE.Group().add(g));
 }
-// HOLE PUNCH (Rapesco 835: 118 wide, 150 deep, two 6 mm punches 80 apart): a flat base with a paper guide, two punch
-// heads at the front, an arched lever on two hinge posts at the back, up (ready) or pressed down.
-const HPUN_ZONES = 'Zones colours: blue = the base, red = the lever, green = the punch heads and hinge, yellow = the paper guide.';
+// HOLE PUNCH (Rapesco 835: 118 wide, two 6 mm punches 80 apart): a two-hole paper punch, lever up (ready) or pressed down; big = heavy duty.
+const HPUN_ZONES = 'Zones colours: blue = the body and the confetti tray, red = the lever, green = the plungers and the hinge pin, yellow = the paper guide.';
 const HPUN_DEF = { lever: 'up', size: 'std' };
 const HPUN_PRESETS = [['Hole punch', {}], ['Hole punch, pressed', { lever: 'down' }], ['Big hole punch', { size: 'big' }]];
 const HPUN_TABS = [{ id: 'shape', name: 'Punch', rows: [{ k: 'lever', l: 'Lever', type: 'choice', opts: [['up', 'Up'], ['down', 'Pressed down']] }, { k: 'size', l: 'Size', type: 'choice', opts: [['std', 'Desk (2-hole)'], ['big', 'Heavy duty']] }] }];
-const holePunchWords = P => `A ${P.size === 'big' ? 'heavy duty ' : ''}two-hole paper punch with a flat base, a paper guide and an arched lever${P.lever === 'down' ? ' pressed down' : ''}.`;
+const holePunchWords = P => `A ${P.size === 'big' ? 'heavy duty ' : ''}two-hole paper punch: a smooth, curved ${P.size === 'big' ? 'long ' : ''}metal lever hinged on a pin between two cheeks at the back${P.lever === 'down' ? ', pressed all the way down,' : ''} resting on two plungers in round housings${P.lever === 'down' ? ' pushed in' : ''}, over a ${P.size === 'big' ? 'heavy ' : ''}body with a paper slot at the front, a sliding paper guide in a track and a confetti tray underneath.`;
+// (rebuilt 12-06, fix 59: the lever was a bent faceted slab floating ABOVE two bottle-like posts, the hinge a box with a
+// rod, the guide a loose strip.) Now the body is ONE smooth piece (an SDF through sdNets): a die block with the PAPER SLOT
+// cut into its front over a paper shelf, two round plunger housings with holes, two hinge cheeks at the back, a track in
+// the shelf; the lever is one smooth curved pressed-metal piece (a loft) on a pin between the cheeks, RESTING on the two
+// domed plunger heads (their height is solved from the lever's underside, up or pressed); a paper guide slides in the
+// track; the confetti tray sits underneath. x = width (holes 80 mm apart), z = depth (the slot toward +z), y up.
+const HPUN_GEO = {};
 function holePunchMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.118, D = 0.15, down = P.lever === 'down';
-  add(sfBox(W, 0.014, D, 0, 0, 0, 'glass', 0.004));
-  for (const x of [-0.04, 0.04]) { add(fsCyl(0.013, 0.03, 'y', x, 0.029, 0.035, 'foot', 24)); add(fsCyl(0.008, 0.008, 'y', x, 0.048, 0.035, 'foot', 16)); }
-  for (const x of [-0.045, 0.045]) add(arBox(0.012, 0.03, 0.018, 0, x, 0.012, -0.055, 'foot'));
-  add(fsCyl(0.005, 0.104, 'x', 0, 0.036, -0.055, 'foot', 14));
-  add(arBox(0.04, 0.004, 0.06, 0, -0.07, 0.014, 0.03, 'label')); add(arBox(0.004, 0.014, 0.06, 0, -0.088, 0.014, 0.03, 'label'));
-  const L = new THREE.Group();
-  L.add(ofLoft(40, t => { const x = 0.13 * t, yb = 0.006 + 0.018 * Math.sin(Math.PI * Math.min(1, t * 1.1)) - 0.008 * t, hw = 0.054 - 0.004 * t; return [x, hw, yb - 0.004, yb + 0.008, 0.004]; }, COL.cap, 32));
-  // built along +x, turned to run from the hinge at the back toward the front (+z); the hinge tips it up or down
-  L.rotation.y = -Math.PI / 2;
-  const hinge = new THREE.Group(); hinge.position.set(0, 0.036, -0.055); hinge.add(L); hinge.rotation.x = down ? 0.05 : -0.22; g.add(hinge);
-  g.scale.setScalar(P.size === 'big' ? 1.22 : 1);
+  const big = P.size === 'big', down = P.lever === 'down', g = new THREE.Group(), add = m => { g.add(m); return m; };
+  const D = big
+    ? { hx: 0.070, zb: -0.042, zf: 0.042, zs: 0.072, yB: 0.005, yS: 0.012, yT: 0.032, sl: 0.003, rT: 0.012, tTop: 0.045, capH: 0.0045, capR: 0.0078, zP: -0.034, yP: 0.041, zL0: -0.040, zL1: 0.092, wB: 0.042, wM: 0.060, th: 1.15, up: 0.18, h: 0.0009 }
+    : { hx: 0.059, zb: -0.035, zf: 0.035, zs: 0.060, yB: 0.004, yS: 0.010, yT: 0.026, sl: 0.0025, rT: 0.0095, tTop: 0.038, capH: 0.004, capR: 0.0065, zP: -0.028, yP: 0.034, zL0: -0.034, zL1: 0.064, wB: 0.034, wM: 0.050, th: 1, up: 0.20, h: 0.0008 };
+  const hX = 0.040, zH = D.zf - 0.012, cX = D.wB + 0.0045, gz0 = D.zs - 0.012, gz1 = D.zs - 0.006, gy = D.yS - 0.0017;
+  const rb = (x, y, z, cx, cy, cz, hx, hy, hz, r) => { const qx = Math.abs(x - cx) - hx + r, qy = Math.abs(y - cy) - hy + r, qz = Math.abs(z - cz) - hz + r;
+    return Math.sqrt(Math.max(qx, 0) ** 2 + Math.max(qy, 0) ** 2 + Math.max(qz, 0) ** 2) + Math.min(Math.max(qx, qy, qz), 0) - r; };
+  const cyl = (x, y, z, cx, cz, r, y0, y1, rr) => { const dx = Math.hypot(x - cx, z - cz) - r + rr, dy = Math.abs(y - (y0 + y1) / 2) - (y1 - y0) / 2 + rr;
+    return Math.min(Math.max(dx, dy), 0) + Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) - rr; };
+  const body = (x, y, z) => {
+    let d = rb(x, y, z, 0, (D.yB + D.yT) / 2, (D.zb + D.zf) / 2, D.hx, (D.yT - D.yB) / 2, (D.zf - D.zb) / 2, 0.004);           // the die block
+    d = sdMin(d, rb(x, y, z, 0, (D.yB + D.yS) / 2, (D.zb + D.zs) / 2, D.hx, (D.yS - D.yB) / 2, (D.zs - D.zb) / 2, 0.0025), 0.004);   // + the paper shelf
+    for (const s of [-1, 1]) d = sdMin(d, cyl(x, y, z, s * hX, zH, D.rT, D.yT - 0.004, D.tTop, 0.0015), 0.004);                  // the plunger housings
+    const cz = z - D.zP, cy = Math.max(0, Math.min(D.yP, y) - (D.yT - 0.004)) + (D.yT - 0.004), ch = Math.hypot(cz, y - cy) - 0.0075;   // the hinge cheeks
+    d = sdMin(d, sdMax(ch, Math.abs(Math.abs(x) - cX) - 0.003, 0.002), 0.003);
+    d = sdMax(d, -rb(x, y, z, 0, D.yS + D.sl / 2, D.zf, D.hx - 0.007, D.sl / 2, 0.018, 0.0003), 0.0012);                         // the paper slot
+    for (const s of [-1, 1]) d = sdMax(d, -cyl(x, y, z, s * hX, zH, 0.0045, D.tTop - 0.008, D.tTop + 0.01, 0.0002), 0.0005);     // the plunger holes
+    return sdMax(d, -rb(x, y, z, -0.006, gy + 0.003, (gz0 + gz1) / 2, D.hx - 0.011, 0.003, (gz1 - gz0) / 2, 0.0003), 0.0006); };  // the guide track
+  const key = big ? 'big' : 'std';
+  if (!HPUN_GEO[key]) HPUN_GEO[key] = sdNets(body, [-D.hx - 0.004, D.yB - 0.004, D.zb - 0.005], [D.hx + 0.004, D.yP + 0.012, D.zs + 0.004], D.h);
+  add(tagMesh(HPUN_GEO[key].clone(), 'glass'));
+  add(sfBox(2 * D.hx - 0.006, D.yB + 0.0002, D.zs - D.zb - 0.006, 0, 0, (D.zb + D.zs) / 2, 'glass', 0.0015, 0.004));           // the confetti tray under the whole base
+  add(sfBox(0.024, 0.003, 0.008, 0, 0, D.zb + 0.001, 'glass', 0.001, 0.002));                                            // its finger tab
+  // the paper guide: a bar in the track and an upright fence at its outer end
+  add(sfBox(0.034, D.yS - gy + 0.0001, gz1 - gz0 - 0.001, -D.hx + 0.022, gy - 0.0003, (gz0 + gz1) / 2, 'label', 0.0004));
+  add(sfBox(0.003, 0.009, D.zs - D.zf - 0.009, -D.hx + 0.0065, D.yS - 0.0001, (D.zf + D.zs) / 2 + 0.0005, 'label', 0.0008));   // clear of the fillet at the block and the shelf's rounded front edge
+  add(fsCyl(0.0025, 2 * cX + 0.011, 'x', 0, D.yP, D.zP, 'foot', 20));                                                         // the hinge pin
+  // the lever, built pressed (its underside at the plunger heads), along x then turned to run along z
+  const L = D.zL1 - D.zL0, tH = (zH - D.zL0) / L, tp = (D.zP - D.zL0) / L, yPr = D.tTop + D.capH - 0.0001;   // pressed: the head sits ON the housing (0.1 mm), never in it
+  const yb = stpCurve([[0, D.yP - 0.0055], [tp, D.yP - 0.005], [0.3, D.yP - 0.005 + (yPr - D.yP + 0.005) * 0.55], [tH - 0.08, yPr - 0.0007], [tH, yPr], [tH + 0.1, yPr - 0.0003], [0.85, yPr - 0.0025], [1, yPr - 0.0065]]);
+  const th = stpCurve([[0, 0.0105 * D.th], [0.12, 0.009 * D.th], [0.5, 0.0065 * D.th], [1, 0.0075 * D.th]]), w = stpCurve([[0, D.wB], [0.35, D.wM - 0.004], [0.6, D.wM], [1, D.wM - 0.002]]);
+  const lv = stpLoft(D.zL0, L, w, yb, t => yb(t) + th(t), 0.003, 0.008, 0.012, COL.cap); lv.rotation.y = -Math.PI / 2;
+  const inner = new THREE.Group(); inner.position.set(0, -D.yP, -D.zP); inner.add(lv);
+  const hinge = new THREE.Group(); hinge.position.set(0, D.yP, D.zP); hinge.add(inner); const th0 = down ? 0 : D.up; hinge.rotation.x = -th0; g.add(hinge);
+  // where the lever's underside crosses the plunger axis (z = zH) once turned up: solve the local z, then its height
+  let zl = zH; for (let k = 0; k < 6; k++) zl = D.zP + (zH - D.zP + (yb((zl - D.zL0) / L) - D.yP) * Math.sin(th0)) / Math.cos(th0);
+  const capTop = D.yP + (yb((zl - D.zL0) / L) - D.yP) * Math.cos(th0) + (zl - D.zP) * Math.sin(th0) + 0.0002, capBot = capTop - D.capH, prof = [[0.0001, 0.001], [0.0035, 0.001], [0.7 * D.capR, 0.0003], [D.capR - 0.0006, 0]];   // a coned underside: it sits on the housing by its rim, never a flat disc over the hole
+  for (let k = 1; k <= 4; k++) { const a = -Math.PI / 2 + Math.PI / 2 * k / 4; prof.push([D.capR - 0.0006 + 0.0006 * Math.cos(a), 0.0006 + 0.0006 * Math.sin(a)]); }
+  for (let k = 0; k <= 8; k++) { const a = Math.PI / 2 * k / 8; prof.push([Math.max(0.0001, D.capR * Math.cos(a)), D.capH * 0.4 + D.capH * 0.6 * Math.sin(a)]); }
+  for (const s of [-1, 1]) {
+    const cap = lbRev(prof, COL.foot, null, 32).geometry; cap.translate(s * hX, capBot, zH); add(tagMesh(cap, 'foot'));       // the domed plunger head
+    const r0 = D.tTop - 0.0085, r1 = capBot + 0.0015; add(fsCyl(0.0035, r1 - r0, 'y', s * hX, (r0 + r1) / 2, zH, 'foot', 20)); }   // its rod, in the housing's hole
   return centreGroup(new THREE.Group().add(g));
 }
 // RING BINDER (A4 lever arch: 318 tall, 287 deep, 50 or 75 mm spine): two board covers, a spine with a label pocket and
