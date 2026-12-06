@@ -14463,17 +14463,19 @@ function fntMesh(P) {
   const water = (r, y) => add(tagMesh(new THREE.CylinderGeometry(r, r, 0.02, 64).translate(0, y, 0), 'glass'));
   lathe([[0, 0], [1.2, 0], [1.22, 0.05], [1.22, 0.4], [1.25, 0.43], [1.25, 0.48], [1.08, 0.48], [1.08, 0.12], [0, 0.12]], 'cap', 96);   // the basin: wall, rim, inner wall, floor
   water(1.085, 0.36);   // its water, 5 mm into the inner wall
-  lathe([[0, 0.08], [0.24, 0.08], [0.24, 0.2], [0.12, 0.3], [0.09, 0.45], [0.16, 0.65], [0.09, 0.85], [0.15, 1.0], [0, 1.0]], 'cap');   // the pedestal, from inside the basin's floor
-  lathe([[0, 0.98], [0.12, 0.98], [0.3, 1.02], [0.5, 1.1], [0.6, 1.18], [0.62, 1.2], [0.62, 1.24], [0.58, 1.25], [0.5, 1.2], [0.3, 1.13], [0, 1.1]], 'cap');   // the lower bowl (the pedestal's top inside it)
+  // (12-06 low view) the pedestals turned balusters and the bowls one smooth curve each, through the same key points (they
+  // were 6-point zigzags with hard kinks: the stems read as faceted sticks, the bowls' undersides as bands of flat cones)
+  lathe([[0, 0.08], [0.24, 0.08]].concat(fsSpline([[0.24, 0.16], [0.235, 0.19], [0.2, 0.215], [0.145, 0.24], [0.115, 0.29], [0.105, 0.38], [0.13, 0.5], [0.165, 0.62], [0.152, 0.72], [0.105, 0.81], [0.09, 0.87], [0.11, 0.93], [0.158, 0.975], [0.165, 1.0]], 72), [[0, 1.0]]), 'cap');   // the pedestal, from inside the basin's floor
+  lathe([[0, 0.98]].concat(fsSpline([[0.12, 0.98], [0.3, 1.016], [0.46, 1.077], [0.56, 1.142], [0.608, 1.19], [0.62, 1.21]], 40), [[0.62, 1.235], [0.615, 1.245], [0.602, 1.25]], fsSpline([[0.585, 1.248], [0.5, 1.2], [0.3, 1.136], [0.12, 1.108], [0.0002, 1.1]], 40)), 'cap');   // the lower bowl (the pedestal's top inside it)
   water(0.505, 1.19);   // its water, the top face's edge 5 mm into the sloped wall (at 0.476 a 2.4 cm ring of dry stone showed round it)
   const tiers = P.tiers || 'two'; let fy = tiers === 'one' ? 1.15 : 1.72;   // the finial's stem middle: from inside the top bowl's floor
   if (tiers !== 'one') {
-    lathe([[0, 1.08], [0.1, 1.08], [0.06, 1.2], [0.1, 1.38], [0.055, 1.52], [0.08, 1.6], [0, 1.6]], 'cap', 40);   // the upper pedestal, from inside the lower bowl
-    lathe([[0, 1.58], [0.07, 1.58], [0.18, 1.62], [0.28, 1.67], [0.31, 1.7], [0.31, 1.72], [0.29, 1.73], [0.24, 1.7], [0.13, 1.665], [0, 1.65]], 'cap', 48);   // the upper bowl
+    lathe([[0, 1.08]].concat(fsSpline([[0.1, 1.08], [0.1, 1.11], [0.075, 1.16], [0.064, 1.22], [0.088, 1.31], [0.1, 1.38], [0.084, 1.45], [0.058, 1.51], [0.06, 1.555], [0.085, 1.6]], 60), [[0, 1.6]]), 'cap', 48);   // the upper pedestal, from inside the lower bowl
+    lathe([[0, 1.58]].concat(fsSpline([[0.07, 1.58], [0.16, 1.608], [0.24, 1.645], [0.29, 1.684], [0.31, 1.706]], 30), [[0.31, 1.72], [0.303, 1.729], [0.29, 1.732]], fsSpline([[0.282, 1.728], [0.24, 1.7], [0.13, 1.667], [0.0002, 1.655]], 30)), 'cap', 64);   // the upper bowl
     water(0.252, 1.695); }
   if (tiers === 'three') {   // a third pedestal from inside the upper bowl, a small top bowl with its water
-    lathe([[0, 1.63], [0.07, 1.63], [0.045, 1.75], [0.07, 1.88], [0.04, 1.98], [0.06, 2.05], [0, 2.05]], 'cap', 40);
-    lathe([[0, 2.03], [0.05, 2.03], [0.11, 2.06], [0.17, 2.1], [0.19, 2.12], [0.19, 2.135], [0.175, 2.14], [0.145, 2.12], [0.08, 2.1], [0, 2.09]], 'cap', 40);
+    lathe([[0, 1.63]].concat(fsSpline([[0.07, 1.63], [0.07, 1.66], [0.052, 1.71], [0.045, 1.76], [0.064, 1.84], [0.07, 1.88], [0.058, 1.93], [0.04, 1.98], [0.042, 2.01], [0.06, 2.05]], 60), [[0, 2.05]]), 'cap', 48);
+    lathe([[0, 2.03]].concat(fsSpline([[0.05, 2.03], [0.11, 2.057], [0.165, 2.094], [0.19, 2.12]], 24), [[0.19, 2.133], [0.185, 2.139], [0.175, 2.141]], fsSpline([[0.168, 2.137], [0.145, 2.12], [0.08, 2.1], [0.0002, 2.093]], 24)), 'cap', 48);
     water(0.155, 2.125); fy = 2.15; }
   add(tagMesh(new THREE.CylinderGeometry(0.025, 0.035, 0.16, 24).translate(0, fy, 0), 'label'));   // the finial's stem, from inside the top bowl
   add(tagMesh(new THREE.SphereGeometry(0.06, 32, 20).translate(0, fy + 0.11, 0), 'label'));   // its ball
