@@ -12835,7 +12835,11 @@ function hoseMesh(P) {
     grp.add(sfBox(0.03, 0.022, 0.1, 0.03, -0.011, -0.058, 'cap', 0.008)); grp.add(sfBox(0.012, 0.012, 0.053, 0.065, -0.006, -0.0335, 'cap', 0.004));   /* (12-06 contact check) the trigger's top end 2.5 mm into the barrel: it stopped 0.7 mm short */
     grp.quaternion.copy(q); grp.position.copy(p); return grp; };
   if (P.kind === 'coil') { const N = 5, pts = [], R0 = 0.22; for (let i = 0; i <= N * 64; i++) { const th = 2 * Math.PI * i / 64, R = R0 + 0.012 * nz(Math.cos(th) * 2, Math.sin(th) * 2, i / 64), y = r + (th / (2 * Math.PI)) * 2 * r * 0.9; pts.push(gaV(R * Math.cos(th), y, R * Math.sin(th))); }
-    const last = pts[pts.length - 1]; pts.push(gaV(last.x + 0.08, last.y + 0.01, last.z + 0.06), gaV(last.x + 0.2, r + 0.03, last.z + 0.16), gaV(last.x + 0.3, r, last.z + 0.22), gaV(last.x + 0.38, r, last.z + 0.26));
+    // (12-06 23:20, tube kinks) the lead leaves the top turn ALONG it: it carries on round while swinging out (clear of
+    // the coil's outside before it drops), then falls to the floor and runs straight to the gun. It used to turn about
+    // 50 degrees inside one point off the top turn: a crease where it left the coil
+    { const y0 = pts[pts.length - 1].y, th0 = 2 * Math.PI * N; for (let k = 1; k <= 9; k++) { const th = th0 + 0.08 * k, R = R0 + 0.0025 * k * k; pts.push(gaV(R * Math.cos(th), y0 + (r - y0) * sstep(4, 8, k), R * Math.sin(th))); }
+      const a = pts[pts.length - 2], b = pts[pts.length - 1], d = b.clone().sub(a).setY(0).normalize(); for (const s of [0.075, 0.15]) pts.push(b.clone().addScaledVector(d, s).setY(r)); }
     add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), N * 96 + 40, r, 10, false), 'foot'));
     const e = pts[pts.length - 1], d = e.clone().sub(pts[pts.length - 2]).normalize(); add(gun(e.clone().addScaledVector(d, -0.002), d));
     add(tagMesh(new THREE.CylinderGeometry(0.013, 0.013, 0.035, 16).rotateZ(Math.PI / 2).translate(pts[0].x - 0.008, pts[0].y, pts[0].z), 'label'));
@@ -12848,7 +12852,7 @@ function hoseMesh(P) {
     add(gaTube([gaV(-0.03, ax + 0.32, -0.17), gaV(-0.03, ax + 0.32, 0.17)], () => 0.014, 14, COL.label, 10));
     add(tagMesh(new THREE.CylinderGeometry(dr, dr, 0.32, 40).rotateX(Math.PI / 2).translate(0, ax, 0), 'liquid'));
     for (const s of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.15, 0.15, 0.008, 48).rotateX(Math.PI / 2).translate(0, ax, s * 0.163), 'liquid'));
-    const turns = 13, pts = []; for (let L2 = 0; L2 < 3; L2++) for (let i = 0; i <= turns * 32; i++) { const t = i / (turns * 32), th = 2 * Math.PI * turns * t, z = (L2 % 2 ? 1 - t : t) * 0.29 - 0.145, R = dr + r * (1 + 2 * L2) * 0.95; if (L2 && i === 0) continue; pts.push(gaV(R * Math.cos(th), ax + R * Math.sin(th), z)); }
+    const turns = 13, pts = []; for (let L2 = 0; L2 < 3; L2++) for (let i = 0; i <= turns * 32; i++) { const t = i / (turns * 32), th = 2 * Math.PI * turns * t, z = (L2 % 2 ? 1 - t : t) * 0.29 - 0.145, R = dr + r * (1 + 2 * (L2 ? L2 - 1 + sstep(0, 0.5 / turns, t) : 0)) * 0.95; if (L2 && i === 0) continue;   /* (12-06) a new layer climbs onto the last over half a turn (a whole layer in one point was a 44 degree kink) */ pts.push(gaV(R * Math.cos(th), ax + R * Math.sin(th), z)); }
     add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, r, 8, false), 'foot'));
     add(gaTube([gaV(0, ax, 0.17), gaV(0, ax, 0.21), gaV(0, ax - 0.07, 0.215), gaV(0, ax - 0.07, 0.26)], () => 0.007, 10, COL.label, 20)); }
   return centreGroup(new THREE.Group().add(g));
@@ -17458,8 +17462,10 @@ function hoseReelMesh(P) {
   // the hose: one continuous helix, layer on layer (each 1 mm into the one under it), ending at the drum's bottom
   // heading forward; then down to the floor to the nozzle (or out across the floor)
   const layers = P.hose === 'out' ? 1 : 3, turns = (2 * hz - 2 * hr) / (2 * hr), N = Math.round(turns * 48), tot = layers * turns * 2 * Math.PI, th0 = -Math.PI / 2 - tot, pts = [];
-  for (let l = 0; l < layers; l++) { const r = rc + hr - 0.001 + l * (2 * hr - 0.001);
-    for (let k = l ? 1 : 0; k <= N; k++) { const f = k / N, th = th0 + (l + f) * turns * 2 * Math.PI, z = (l % 2 ? 1 : -1) * (hz - hr) * (1 - 2 * f); pts.push(V3(r * Math.cos(th), ay + r * Math.sin(th), z)); } }
+  // (12-06, tube kinks) each new layer climbs onto the one below over its first half turn, as a real hose does at the
+  // flange (it stepped a whole layer outward at ONE point: a 50 degree kink at each flange)
+  for (let l = 0; l < layers; l++) {
+    for (let k = l ? 1 : 0; k <= N; k++) { const f = k / N, r = rc + hr - 0.001 + (l ? l - 1 + sstep(0, 0.5 / turns, f) : 0) * (2 * hr - 0.001), th = th0 + (l + f) * turns * 2 * Math.PI, z = (l % 2 ? 1 : -1) * (hz - hr) * (1 - 2 * f); pts.push(V3(r * Math.cos(th), ay + r * Math.sin(th), z)); } }
   const e = pts[pts.length - 1], ez = e.z, path = P.hose === 'out' ? [[0.25, 0.12, ez], [0.42, hr, ez * 0.5], [0.75, hr, 0.22], [1.05, hr, -0.12], [1.35, hr, 0.16], [1.62, hr, 0.02]] : [[0.22, 0.14, ez], [0.36, hr, ez * 0.7], [0.5, hr, ez * 0.5]];
   for (const [x, y, z] of path) pts.push(V3(x, y, z));
   const hc = new THREE.CatmullRomCurve3(pts), hp = hc.getSpacedPoints(Math.round(hc.getLength() / 0.01)).map(q => V3(q.x, Math.max(q.y, hr), q.z));
