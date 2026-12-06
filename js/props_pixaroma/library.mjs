@@ -6511,31 +6511,99 @@ function robotArmMesh(P) {
   g.scale.setScalar(clamp(+P.size || 1, 0.1, 1.5));
   return centreGroup(new THREE.Group().add(g));
 }
-// CONTROL CONSOLE (a floor-standing control desk 1.2 m wide: the panel sloping up toward you with a screen, a grid of
-// push buttons, toggle switches and a red emergency stop; three round gauges in a hood at the back)
-const CPN_ZONES = 'Zones colours: green = the console, blue = the screen and the gauge faces, yellow = the buttons, the switches and the e-stop ring, red = the emergency stop, purple = the second buttons and the gauge needles.';
+// CONTROL CONSOLE (REAL size, a floor-standing control desk 1.2 m wide and 0.6 m deep, the front +z). (Rebuilt 12-06
+// night: it was one sharp-edged extruded box, the screen's glass stood ABOVE its bezel so it read as two stacked plates,
+// the toggle levers read as hooks and the gauges sat on a flat board.) Two side panels with a rounded nose frame a body
+// on a toe-kick plinth; two front doors with louvres, quarter-turn locks and hinges; a round armrest rail along the front
+// edge; the sloped panel carries two screwed instrument plates: on the left the screen (its glass sunk in the bezel) with
+// five function keys, or selector knobs and pilot lamps, over a row of toggle switches; on the right push buttons with
+// label plates, pilot lamps, a key switch and the emergency stop on its yellow plate. The gauges sit in bezels under a
+// hood with a visor on the flat top at the back.
+const CPN_ZONES = 'Zones colours: green = the console, blue = the screen and the gauge faces, yellow = the buttons, the switches, the knobs and the e-stop plate, red = the emergency stop, purple = the second buttons, the screen keys, the pilot lamps and the gauge needles.';
 const CPN_DEF = { screen: 'yes', gauges: 'yes' };
 const CPN_PRESETS = [['Control console', {}], ['Control console, buttons only', { screen: 'no', gauges: 'no' }]];
 const CPN_TABS = [{ id: 'shape', name: 'Console', rows: [{ k: 'screen', l: 'Screen', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'gauges', l: 'Gauges', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
-const consoleWords = P => `An industrial control console: a sloped desk panel with ${P.screen === 'yes' ? 'a screen, ' : ''}rows of push buttons, toggle switches and a red emergency stop button${P.gauges === 'yes' ? ', three round dial gauges in a hood at the back' : ''}.`;
+const consoleWords = P => `An industrial control desk about 1.2 m wide: two side panels with a rounded nose, a toe-kick plinth, two louvred front doors with locks, an armrest rail along the front edge and a sloped instrument panel with ${P.screen === 'yes' ? 'a screen and function keys' : 'selector knobs'}, toggle switches, rows of push buttons, pilot lamps, a key switch and a red emergency stop button${P.gauges === 'yes' ? ', three round dial gauges under a hood at the back' : ''}.`;
 function consoleMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 1.2, V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const prof = [[0.3, 0], [-0.3, 0], [-0.3, 1.15], [-0.15, 1.15], [0.3, 0.9]];
-  add(tagMesh(new THREE.ExtrudeGeometry(new THREE.Shape(prof.map(([u, v]) => new THREE.Vector2(u, v))), { depth: W, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 2 }).rotateY(-Math.PI / 2).translate(W / 2, 0, 0), 'foot'));
-  const A = V(0, 0.9 + 0.01, 0.3), S = V(0, 0.25, -0.45).normalize(), N = V(0, 0.45, 0.25).normalize(), q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), N);
-  // a part built standing on +y, laid on the sloped panel at u across it and v up the slope
-  const put = (geo, u, v, zone) => add(tagMesh(geo.applyQuaternion(q).translate(u, A.y + v * S.y, A.z + v * S.z), zone));
-  if (P.screen === 'yes') { put(new THREE.BoxGeometry(0.46, 0.02, 0.3).translate(0, 0.01, 0), -0.3, 0.27, 'foot'); put(new THREE.BoxGeometry(0.4, 0.012, 0.24).translate(0, 0.02, 0), -0.3, 0.27, 'glass'); }
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) put(new THREE.CylinderGeometry(0.018, 0.018, 0.018, 20).translate(0, 0.009, 0), 0.12 + i * 0.075, 0.1 + j * 0.075, (i + j) % 2 ? 'label' : 'liquid');
-  for (let i = 0; i < 5; i++) { put(new THREE.BoxGeometry(0.03, 0.012, 0.04).translate(0, 0.006, 0), -0.5 + i * 0.07, 0.06, 'label');
-    put(new THREE.CylinderGeometry(0.004, 0.005, 0.045, 8).translate(0, 0.0225, 0).rotateX(i % 2 ? 0.4 : -0.4), -0.5 + i * 0.07, 0.06, 'label'); }
-  put(new THREE.CylinderGeometry(0.055, 0.055, 0.006, 32).translate(0, 0.003, 0), 0.47, 0.36, 'label');
-  put(new THREE.CylinderGeometry(0.018, 0.018, 0.03, 16).translate(0, 0.015, 0), 0.47, 0.36, 'cap');
-  put(new THREE.SphereGeometry(0.038, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.6, 1).translate(0, 0.028, 0), 0.47, 0.36, 'cap');
-  if (P.gauges === 'yes') { add(sfBox(W, 0.3, 0.1, 0, 1.15, -0.25, 'foot', 0.01));
-    for (const x of [-0.35, 0, 0.35]) { add(tagMesh(new THREE.CylinderGeometry(0.075, 0.075, 0.02, 32).rotateX(Math.PI / 2).translate(x, 1.3, -0.19), 'label'));
-      add(tagMesh(new THREE.CylinderGeometry(0.065, 0.065, 0.006, 32).rotateX(Math.PI / 2).translate(x, 1.3, -0.177), 'glass'));
-      add(tagMesh(new THREE.BoxGeometry(0.005, 0.055, 0.004).translate(0, 0.022, 0).rotateZ(0.6 - x).translate(x, 1.3, -0.172), 'liquid')); } }
+  const g = new THREE.Group(), V = (x, y, z) => new THREE.Vector3(x, y, z), Z = { foot: [], glass: [], label: [], cap: [], liquid: [] }, zp = (geo, zone) => { Z[zone].push(geo); return geo; };
+  // a rounded outline in (z, y): r[i] rounds the corner at p[i]; a slab of it T thick across x at x0
+  const rshape = (p, r) => { const s = new THREE.Shape(), n = p.length;
+    for (let i = 0; i < n; i++) { const c = p[i], a = p[(i + n - 1) % n], b = p[(i + 1) % n], da = Math.hypot(a[0] - c[0], a[1] - c[1]), db = Math.hypot(b[0] - c[0], b[1] - c[1]);
+      const x1 = c[0] + (a[0] - c[0]) * r[i] / da, y1 = c[1] + (a[1] - c[1]) * r[i] / da;
+      if (i) s.lineTo(x1, y1); else s.moveTo(x1, y1);
+      if (r[i] > 0) s.quadraticCurveTo(c[0], c[1], c[0] + (b[0] - c[0]) * r[i] / db, c[1] + (b[1] - c[1]) * r[i] / db); }
+    s.closePath(); return s; };
+  const side = (p, r, T, x0, bev) => slabGeo(rshape(p, r), T, bev).rotateY(-Math.PI / 2).translate(x0, 0, 0);
+  const B = 0.006, IW = 1.14;   // the bevel of the body and the side panels (it grows each outline by B and lifts it by B); the width between the side panels
+  // the side panels' slope runs from the nose (z 0.3, y 0.9) up to (z -0.12, y 1.14); the body's slope lies 1.5 cm
+  // below it, so the side panels frame the instrument panel
+  const S = V(0, 0.24, -0.42).normalize(), N = V(0, 0.42, 0.24).normalize(), L0 = V(0, 0.9, 0.3).addScaledVector(N, -0.015);
+  const nose = L0.clone().addScaledVector(S, (0.28 - L0.z) / S.z), top = L0.clone().addScaledVector(S, (1.125 - L0.y) / S.y);
+  for (const s of [-1, 1]) zp(side([[-0.3, 0], [0.3, 0], [0.3, 0.9], [-0.12, 1.14], [-0.3, 1.14]], [0.004, 0.004, 0.05, 0.03, 0.015], 0.03, s * 0.585, B), 'foot');
+  zp(side([[-0.29, 0.09], [0.28, 0.09], [0.28, nose.y], [top.z, 1.125], [-0.29, 1.125]], [0.01, 0.01, 0.012, 0.02, 0.01], IW + 0.004, 0, B), 'foot');
+  zp(sfBox(IW, 0.092, 0.5, 0, 0, -0.035, 'foot', 0.004).geometry, 'foot');   // the toe-kick plinth, 7 cm back from the doors
+  const FZ = 0.28 + B;   // the body's front face
+  for (const s of [-1, 1]) { const xc = s * 0.2775;
+    zp(sfBox(0.545, 0.68, 0.012, xc, 0.14, FZ + 0.006, 'foot', 0.004).geometry, 'foot');   // the door, 6 mm from its neighbour
+    for (let k = 0; k < 6; k++) zp(new THREE.BoxGeometry(0.34, 0.024, 0.004).rotateX(-0.65).translate(xc, 0.2 + k * 0.032, FZ + 0.013), 'foot');   // the louvres
+    for (const y of [0.18, 0.384]) zp(new THREE.BoxGeometry(0.37, 0.008, 0.006).translate(xc, y, FZ + 0.014), 'foot');
+    for (const x of [xc - 0.181, xc + 0.181]) zp(new THREE.BoxGeometry(0.008, 0.212, 0.006).translate(x, 0.282, FZ + 0.014), 'foot');
+    zp(new THREE.CylinderGeometry(0.014, 0.015, 0.01, 24).rotateX(Math.PI / 2).translate(s * 0.06, 0.6, FZ + 0.017), 'foot');   // the quarter-turn lock
+    zp(new THREE.BoxGeometry(0.004, 0.018, 0.004).translate(s * 0.06, 0.6, FZ + 0.023), 'foot');
+    for (const y of [0.22, 0.72]) zp(new THREE.CylinderGeometry(0.008, 0.008, 0.05, 16).translate(s * 0.548, y + 0.025, FZ + 0.014), 'foot'); }   // the hinges
+  // the armrest rail along the front edge, over the side panels' noses, its ends rounded
+  const ar = nose.clone().addScaledVector(N, B - 0.016).add(V(0, B, 0));
+  zp(new THREE.CapsuleGeometry(0.035, 1.2, 8, 32).rotateZ(Math.PI / 2).translate(0, ar.y, ar.z), 'foot');
+  // THE PANEL: a part built standing on +y (its x across, its z down the slope) is laid on the panel at u across and v up the slope
+  const A = nose.clone().addScaledVector(N, B).add(V(0, B, 0)), q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), N), PL = 0.004;
+  const put = (geo, u, v, zone, yo = 0) => zp(geo.translate(0, yo, 0).applyQuaternion(q).translate(u, A.y + v * S.y, A.z + v * S.z), zone);
+  for (const uc of [-0.285, 0.285]) { put(sfBox(0.53, PL, 0.39, 0, 0, 0, 'foot', 0.0015, 0.012).geometry, uc, 0.245, 'foot');   // the two instrument plates
+    for (const du of [-0.25, 0.25]) for (const v of [0.065, 0.425]) put(new THREE.CylinderGeometry(0.0045, 0.0045, 0.0025, 12).translate(0, 0.00125, 0), uc + du, v, 'foot', PL); }   // their screws
+  const collar = (r, h) => new THREE.CylinderGeometry(r, r + 0.001, h, 28).translate(0, h / 2, 0);
+  const lamp = (u, v) => { put(collar(0.016, 0.005), u, v, 'foot', PL); put(new THREE.SphereGeometry(0.012, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.8, 1), u, v, 'liquid', PL + 0.005); };
+  // the left plate: toggle switches along the bottom (an escutcheon, a hex nut, a tapered lever with a ball tip)
+  for (let i = 0; i < 5; i++) { const u = -0.45 + i * 0.08, th = i % 2 ? 0.42 : -0.42;
+    put(sfBox(0.03, 0.003, 0.048, 0, 0, 0, 'foot', 0.001, 0.004).geometry, u, 0.09, 'foot', PL);
+    put(new THREE.CylinderGeometry(0.008, 0.008, 0.006, 6).translate(0, 0.003, 0), u, 0.09, 'label', PL + 0.003);
+    put(new THREE.CylinderGeometry(0.0026, 0.0038, 0.032, 10).translate(0, 0.016, 0).rotateX(th), u, 0.09, 'label', PL + 0.008);
+    put(new THREE.SphereGeometry(0.0045, 12, 8).translate(0, 0.032 * Math.cos(th), 0.032 * Math.sin(th)), u, 0.09, 'label', PL + 0.008); }
+  if (P.screen === 'yes') {   // the screen: a bezel frame with the glass 8 mm down inside it (its edges under the frame), five function keys under it
+    const fr = pkRR(0.42, 0.26, 0.012); fr.holes.push(pkRR(0.36, 0.2, 0.004));
+    put(new THREE.ExtrudeGeometry(fr, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.002, bevelSegments: 2, curveSegments: 4 }).rotateX(-Math.PI / 2), -0.285, 0.3, 'foot', PL + 0.003);
+    put(new THREE.BoxGeometry(0.37, 0.01, 0.21).translate(0, 0.005, 0), -0.285, 0.3, 'glass', PL);
+    for (let i = 0; i < 5; i++) put(sfBox(0.05, 0.008, 0.022, 0, 0, 0, 'liquid', 0.002, 0.004).geometry, -0.285 + (i - 2) * 0.072, 0.14, 'liquid', PL); }
+  else for (let i = 0; i < 4; i++) { const u = -0.45 + i * 0.11, a = [-0.6, 0, 0.6, 0][i];   // selector knobs (a pointer bar across the top, three position marks) and pilot lamps over them
+    put(collar(0.024, 0.004), u, 0.22, 'foot', PL);
+    for (const t of [-0.75, 0, 0.75]) put(new THREE.BoxGeometry(0.003, 0.0015, 0.008).translate(0, 0.00075, -0.033).rotateY(t), u, 0.22, 'foot', PL);
+    put(new THREE.CylinderGeometry(0.016, 0.019, 0.02, 24).translate(0, 0.01, 0), u, 0.22, 'label', PL + 0.004);
+    put(sfBox(0.009, 0.012, 0.05, 0, 0, 0, 'label', 0.003, 0.004).geometry.rotateY(a), u, 0.22, 'label', PL + 0.022);
+    lamp(u, 0.33); }
+  // the right plate: 4 x 3 push buttons (a collar, a domed cap) each with a label plate above it, pilot lamps, a key
+  // switch and the emergency stop (a yellow plate, its housing, the red mushroom head)
+  for (let i = 0; i < 4; i++) { const u = 0.1 + i * 0.075;
+    for (let j = 0; j < 3; j++) { const v = 0.12 + j * 0.075;
+      put(collar(0.021, 0.006), u, v, 'foot', PL);
+      put(fdLathe([[0, 0], [0.0155, 0], [0.0155, 0.007], [0.0145, 0.0105], [0.009, 0.0125], [0, 0.013]], 24), u, v, (i + j) % 2 ? 'label' : 'liquid', PL + 0.006);
+      put(new THREE.BoxGeometry(0.04, 0.0015, 0.011).translate(0, 0.00075, 0), u, v + 0.034, 'foot', PL); }
+    lamp(u, 0.36); }
+  put(collar(0.02, 0.008), 0.465, 0.15, 'label', PL); put(new THREE.CylinderGeometry(0.012, 0.012, 0.003, 20).translate(0, 0.0015, 0), 0.465, 0.15, 'foot', PL + 0.008);
+  put(new THREE.BoxGeometry(0.004, 0.02, 0.008).translate(0, 0.01, 0), 0.465, 0.15, 'label', PL + 0.011);   // the key in it, its stem up into the bow
+  put(new THREE.CylinderGeometry(0.012, 0.012, 0.004, 24).rotateZ(Math.PI / 2).translate(0, 0.03, 0), 0.465, 0.15, 'label', PL + 0.011);
+  put(new THREE.CylinderGeometry(0.055, 0.055, 0.003, 48).translate(0, 0.0015, 0), 0.465, 0.32, 'label', PL);
+  put(new THREE.CylinderGeometry(0.028, 0.03, 0.02, 32).translate(0, 0.01, 0), 0.465, 0.32, 'label', PL + 0.003);
+  put(fdLathe([[0, 0], [0.024, 0], [0.026, 0.004], [0.042, 0.006], [0.045, 0.011], [0.044, 0.016], [0.036, 0.022], [0.02, 0.026], [0, 0.027]], 40), 0.465, 0.32, 'cap', PL + 0.023);
+  if (P.gauges === 'yes') {   // the hood on the flat top at the back: a box, a visor and two side fins, three gauges in bezels
+    const HY = 1.125 + 2 * B, HF = -0.149;   // the body's top, the hood's front face
+    zp(sfBox(1.2, 0.3, 0.15, 0, HY - 0.002, -0.224, 'foot', 0.008).geometry, 'foot');
+    zp(sfBox(1.24, 0.018, 0.19, 0, HY + 0.288, -0.165, 'foot', 0.005).geometry, 'foot');
+    for (const s of [-1, 1]) zp(side([[HF - 0.003, HY + 0.02], [HF - 0.003, HY + 0.292], [-0.072, HY + 0.292]], [0.003, 0.003, 0.006], 0.018, s * 0.605, 0.003), 'foot');   // 4 mm into the hood's side
+    [-0.35, 0, 0.35].forEach((x, k) => { const y = HY + 0.14;
+      zp(new THREE.TorusGeometry(0.07, 0.009, 12, 48).translate(x, y, HF - 0.002), 'foot');   // the bezel, 7 mm proud of the hood
+      zp(new THREE.CylinderGeometry(0.066, 0.066, 0.004, 48).rotateX(Math.PI / 2).translate(x, y, HF + 0.001), 'glass');   // the dial, 3 mm proud (flush it would flicker), 4 mm under the bezel's top
+      for (let t = 0; t < 11; t++) { const a = -2.36 + 4.72 * t / 10; zp(new THREE.BoxGeometry(0.003, t % 5 ? 0.008 : 0.013, 0.002).translate(0, 0.052, 0).rotateZ(-a).translate(x, y, HF + 0.004), 'glass'); }   // the ticks on the dial
+      zp(new THREE.BoxGeometry(0.0035, 0.052, 0.002).translate(0, 0.02, 0).rotateZ([0.9, -0.3, 1.6][k]).translate(x, y, HF + 0.0055), 'liquid');   // the needle, from the hub
+      zp(new THREE.CylinderGeometry(0.006, 0.006, 0.005, 16).rotateX(Math.PI / 2).translate(x, y, HF + 0.0045), 'liquid'); }); }
+  for (const zone in Z) if (Z[zone].length) g.add(tagMesh(tcMerge(Z[zone]), zone));
   return centreGroup(new THREE.Group().add(g));
 }
 /* ======================= HALLOWEEN 2 (11-30) ======================= */
