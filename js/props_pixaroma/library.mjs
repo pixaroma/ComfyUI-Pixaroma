@@ -2032,7 +2032,9 @@ function gearMesh(P) {
     // ExtrudeGeometry's bevel pulls a hole's wall IN by the bevel size (gear: bt, hub: e); this inset puts the hub's bore
     // wall 0.003 inside the gear's own, so the two never sit on one surface and flicker
     if (bore > 0.01) hs.holes.push(keyHole(bt - e + 0.003));
-    const hg = new THREE.ExtrudeGeometry(hs, { depth: y1 - y0 - 2 * e, bevelEnabled: true, bevelThickness: e, bevelSize: e, bevelSegments: 1, curveSegments: 96 });
+    // (12-06 night, slider-end audit) with no bore the gear has no points near its centre and the hub none but its two
+    // ends, so the float audit called the gear loose: then the hub's wall gets a ring every half gear-thickness
+    const hg = new THREE.ExtrudeGeometry(hs, { depth: y1 - y0 - 2 * e, steps: bore > 0.01 ? 1 : Math.min(24, Math.ceil((y1 - y0) / (0.5 * P.thick))), bevelEnabled: true, bevelThickness: e, bevelSize: e, bevelSegments: 1, curveSegments: 96 });
     hg.rotateX(-Math.PI / 2); hg.translate(0, y0 + e, 0);
     g.add(tagMesh(hg, 'cap'));
   }
@@ -20646,7 +20648,10 @@ function paperStackMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.297, D = 0.21, r = rng(Math.round(P.height * 100) + 3);
   if (P.kind === 'ream') { add(sfBox(W + 0.003, 0.05, D + 0.003, 0, 0, 0, 'cap', 0.0025)); add(sfBox(0.11, 0.0506, D + 0.0036, 0.03, -0.0003, 0, 'label', 0.0025)); return centreGroup(new THREE.Group().add(g)); }
   const nb = Math.max(1, Math.round(P.height / 0.006)); let y = 0;
-  for (let k = 0; k < nb; k++) { const t = 0.006, b = new THREE.BoxGeometry(W, t, D, 1, 1, 1); b.translate(0, t / 2, 0); b.rotateY((r() - 0.5) * 0.06); b.translate((r() - 0.5) * 0.008, y, (r() - 0.5) * 0.008); add(tagMesh(b, k % 2 ? 'glass' : 'liquid')); y += t; }
+  // (12-06 night, slider-end audit) each block has points INSIDE its faces (4 x 3): with only its 8 corners, every
+  // corner of a block turned about its centre lies just outside the block under it, and at height 0.3 the float
+  // audit called 19 of 53 parts loose although the faces touch
+  for (let k = 0; k < nb; k++) { const t = 0.006, b = new THREE.BoxGeometry(W, t, D, 4, 1, 3); b.translate(0, t / 2, 0); b.rotateY((r() - 0.5) * 0.06); b.translate((r() - 0.5) * 0.008, y, (r() - 0.5) * 0.008); add(tagMesh(b, k % 2 ? 'glass' : 'liquid')); y += t; }
   for (let k = 0; k < 3; k++) { const a = (r() - 0.5) * 0.5, ox = (r() - 0.5) * 0.05, oz = (r() - 0.5) * 0.04, cu = 0.01 + r() * 0.02, rows = [], y0 = y + k * 0.0012;
     for (let i = 0; i <= 24; i++) { const u = -W / 2 + W * i / 24, lp = [], top = []; for (let j = 0; j <= 12; j++) { const v = -D / 2 + D * j / 12, c = cu * Math.pow(Math.max(0, (u / (W / 2) + v / (D / 2)) / 2), 3); top.push([u, y0 + 0.0005 + c, v]); }
       lp.push(...top); for (let j = top.length - 1; j >= 0; j--) lp.push([top[j][0], top[j][1] - 0.0004, top[j][2]]); rows.push(lp); }
