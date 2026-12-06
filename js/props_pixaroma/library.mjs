@@ -29093,7 +29093,9 @@ function beanBagMesh(P) {
   const H = prof[prof.length - 1][1];
   const sp = new THREE.SplineCurve(prof.map(([r, y]) => new THREE.Vector2(r, y))).getSpacedPoints(56).map(v => [Math.max(0.0002, v.x), Math.max(0, v.y)]);
   sp[0] = [0.0002, 0]; sp[sp.length - 1] = [0.0002, H];
-  const lump = (y, th) => 1 + (0.018 * Math.sin(3 * th + 0.7) + 0.012 * Math.sin(5 * th + 2.1)) * Math.sin(Math.PI * y / H);
+  // (12-06 hunt) the lumps fade out by the bottom seam, so the piping lies on a round band (lumps up to 6 mm there left the
+  // perfect ring standing proud of the cloth in places: with its shadow it read as a thin plate under the bag)
+  const lump = (y, th) => 1 + (0.018 * Math.sin(3 * th + 0.7) + 0.012 * Math.sin(5 * th + 2.1)) * Math.sin(Math.PI * y / H) * sstep(0.06, 0.25, y / H);
   const geo = lbRev(sp, COL.glass, (r, y, th) => [r * lump(y, th), y], 72).geometry, p = geo.attributes.position;
   const dent = P.dent === 'yes' ? (pear ? 0.12 : 0.16) : 0, back = P.dent === 'yes' ? 0.04 : 0, s = pear ? 0.62 : H;
   for (let i = 0; i < p.count; i++) {
@@ -29105,7 +29107,7 @@ function beanBagMesh(P) {
   // tpSmooth wants one point per triangle corner: a lathe is INDEXED (smoothing it as is drew nothing but noise)
   add(tagMesh(tpSmooth(geo.toNonIndexed()), 'glass'));
   const [rb, yb] = prof[2];
-  add(tagMesh(new THREE.TorusGeometry(rb, 0.007, 8, 96).rotateX(Math.PI / 2).translate(0, yb, 0), 'label'));
+  add(tagMesh(new THREE.TorusGeometry(rb - 0.003, 0.006, 10, 128).rotateX(Math.PI / 2).translate(0, yb, 0), 'label'));   // half sunk in the seam
   if (P.kind === 'lounger') g.scale.set(1.6, 1.35, 1.15);
   return centreGroup(new THREE.Group().add(g));
 }
