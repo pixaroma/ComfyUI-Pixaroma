@@ -5756,12 +5756,12 @@ function ltGrid(fn, x0, y0, x1, y1, hs) { const nx = Math.ceil((x1 - x0) / hs) +
 const LT_GEO = {};
 // d2: the 2D distance (strokes: unsigned to the skeleton; shapes: signed), box [x0, y0, x1, y1]; block = widened by w and
 // extruded T deep with edges rounded rr; balloon = tubes of radius w round the skeleton
-function ltSolid(key, d2, box, style, w, T = 0.22, rr = 0.04) {
+function ltSolid(key, d2, box, style, w, T = 0.22, rr = 0.04, cell = 0.014) {   // cell: the mesh step (12-07: the ankh's 2.5 % edge round needs a finer one than the letters)
   if (LT_GEO[key]) return LT_GEO[key];
-  const [x0, y0, x1, y1] = box, m = w + 0.04, D = ltGrid(d2, x0 - m, y0 - m, x1 + m, y1 + m, 0.008), zt = style === 'balloon' ? w + 0.03 : T / 2 + 0.03;
+  const [x0, y0, x1, y1] = box, m = w + 0.04, D = ltGrid(d2, x0 - m, y0 - m, x1 + m, y1 + m, Math.min(0.008, cell * 0.6)), zt = style === 'balloon' ? w + 0.03 : T / 2 + 0.03;
   const f = style === 'balloon' ? (x, y, z) => Math.hypot(D(x, y), z) - w
     : (x, y, z) => { const q1 = D(x, y) - w + rr, q2 = Math.abs(z) - T / 2 + rr; return Math.hypot(Math.max(q1, 0), Math.max(q2, 0)) + Math.min(Math.max(q1, q2), 0) - rr; };
-  return (LT_GEO[key] = sdNets(f, [x0 - m, y0 - m, -zt], [x1 + m, y1 + m, zt], 0.014)); }
+  return (LT_GEO[key] = sdNets(f, [x0 - m, y0 - m, -zt], [x1 + m, y1 + m, zt], cell)); }
 const LT_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?'.split('');
 const LT_DEF = { ch: 'A', style: 'block', h: 0.3 };
 const LT_PRESETS = [['Letter A', {}], ['Letter P', { ch: 'P' }], ['Number 1', { ch: '1' }], ['Balloon letter B', { ch: 'B', style: 'balloon' }], ['Big letter M', { ch: 'M', h: 1 }], ['Question mark', { ch: '?' }]];
@@ -6164,7 +6164,7 @@ const ankhWords = P => `An Egyptian ankh, the sign of life (a loop on top of a c
 const ankhShape = (x, y) => Math.min(Math.abs((Math.hypot(x / 0.14, (y - 0.74) / 0.2) - 1) * 0.15) - 0.042,
   ltSdPoly(x, y, [[-0.33, 0.43], [-0.04, 0.47], [0.04, 0.47], [0.33, 0.43], [0.33, 0.58], [0.04, 0.54], [-0.04, 0.54], [-0.33, 0.58]]), ltSdPoly(x, y, [[-0.13, 0], [0.13, 0], [0.055, 0.5], [-0.055, 0.5]]));
 function ankhMesh(P) {
-  const g = new THREE.Group(), h = clamp(+P.h || 0.3, 0.03, 1.6), m = tagMesh(ltSolid('ANKH', ankhShape, [-0.34, 0, 0.34, 0.96], 'block', 0, 0.1, 0.025).clone().scale(h, h, h), 'cap');
+  const g = new THREE.Group(), h = clamp(+P.h || 0.3, 0.03, 1.6), m = tagMesh(ltSolid('ANKH', ankhShape, [-0.34, 0, 0.34, 0.96], 'block', 0, 0.1, 0.025, 0.007).clone().scale(h, h, h), 'cap');   // (12-07 hunt) a 7 mm step: on 14 mm its 25 mm edge round had under 2 cells and came out lumpy, chipped at the ends
   if (P.pose === 'flat') { m.geometry.rotateX(-Math.PI / 2); g.add(m); }
   else { g.add(sfBox(0.44 * h, 0.06 * h, 0.2 * h, 0, 0, 0, 'foot', 0.012 * h)); m.geometry.translate(0, 0.055 * h, 0); g.add(m); }   // its foot sunk 0.5 % of the height into the base
   return centreGroup(new THREE.Group().add(g));
