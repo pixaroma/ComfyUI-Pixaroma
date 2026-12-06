@@ -3634,6 +3634,18 @@ function chBar(a, b, rA, rB, seg, zone, flat = true, bury = 0, eSet = null) {   
   const m = tagMesh(g, zone); m.position.copy(a); m.quaternion.setFromUnitVectors(chV(0, 1, 0), d.normalize()); return m;
 }
 const chBox = (w, h, d, r, x, y, z, zone, N = 8) => { const m = tagMesh(roundBoxGeo(w, h, d, r, N), zone); m.position.set(x, y, z); return m; };   // bottom at y
+// A SOFT PILLOW (12-06, the gaming chair's cushions read as bricks and logs): a sphere pushed out to a rounded-square
+// outline (superellipse 5: four soft corners), its thickness a plump dome that thins to a soft pinched edge. w across (x),
+// h up (y), t thick (z), centred on the origin; full < 1 = plumper (the dome's power)
+function softPillowGeo(w, h, t, full = 0.6) {
+  const g = new THREE.SphereGeometry(1, 72, 48); g.rotateX(Math.PI / 2);   // the poles at +-z = the middles of the two faces
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), rho = Math.hypot(x, y);
+    const k = rho > 1e-9 ? 1 / Math.pow(Math.abs(x / rho) ** 5 + Math.abs(y / rho) ** 5, 0.2) : 1;
+    p.setXYZ(i, x * k * w / 2, y * k * h / 2, Math.sign(z) * Math.abs(z) ** full * t / 2); }
+  g.computeVertexNormals(); fmSmoothSeams(g); return g;   // the sphere's seam meridian ran across the front face
+}
+const chPillow = (w, h, t, x, y, z, zone, rx = 0, ry = 0, rz = 0) => { const m = tagMesh(softPillowGeo(w, h, t), zone); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); return m; };   // centre at (x, y, z)
 // a THICK sheet from a surface fn(u, v): top + bottom (offset along -normal) + a rim with its OWN vertices (sharp edge).
 // Facing is TESTED (lesson 4d): the top's first face against the surface normal, the rim against (rim - sheet centre)
 // round > 0: the rim is a HALF-ROUND from the top edge to the bottom edge, bulging out by round x T/2 (a molded plastic edge;
@@ -3766,9 +3778,13 @@ function chairMesh(P) {
     const bk = new THREE.Group(); bk.position.copy(bkO); bk.rotation.x = -rec; g.add(bk);
     bk.add(chBox(W * 0.92, BH, exe ? 0.1 : 0.075, 0.032, 0, 0.04, 0, 'label', 12));
     if (gam) {   // racing look: side WINGS on the back, a headrest pillow + a lumbar pillow on its front, raised seat sides
-      for (const sx of [-1, 1]) { const wg = chBox(0.08, BH * 0.78, 0.13, 0.035, 0, 0, 0, 'label', 10); wg.position.set(sx * W * 0.43, 0.04 + BH * 0.12, 0.025); wg.rotation.y = -sx * 0.35; bk.add(wg); }
-      bk.add(chBox(W * 0.42, 0.12, 0.08, 0.035, 0, 0.04 + BH - 0.2, 0.06, 'foot', 10)); bk.add(chBox(W * 0.5, 0.13, 0.08, 0.035, 0, 0.04 + 0.18, 0.06, 'foot', 10));
-      for (const sx of [-1, 1]) add(chBox(0.07, 0.05, D * 0.85, 0.024, sx * W * 0.41, SH - 0.01, 0, 'cap', 10)); }
+      // (12-06, the user: "it doesn't look comfortable with those bricks there") every cushion is a SOFT PILLOW sunk into
+      // what it lies on: the side wings padded bolsters half inside the back's edges, toed in; the head and lumbar pillows
+      // plump, their backs 1.2 cm into the back (strapped on); the seat sides soft rolls half inside the seat, leaning in
+      for (const sx of [-1, 1]) bk.add(chPillow(0.13, BH * 0.82, 0.09, sx * (W * 0.46 - 0.025), 0.04 + BH * 0.52, 0.012, 'label', 0, -sx * 0.45, 0));
+      bk.add(chPillow(W * 0.42, 0.13, 0.09, 0, 0.04 + BH - 0.14, 0.0375 + 0.045 - 0.012, 'foot'));
+      bk.add(chPillow(W * 0.5, 0.15, 0.09, 0, 0.04 + 0.245, 0.0375 + 0.045 - 0.012, 'foot'));
+      for (const sx of [-1, 1]) add(chPillow(0.11, D * 0.86, 0.07, sx * W * 0.41, SH - 0.008, 0, 'cap', -Math.PI / 2, -sx * 0.35, 0)); }
     if (exe) bk.add(chBox(W * 0.62, BH * 0.24, 0.095, 0.045, 0, 0.04 + BH - 0.005, 0, 'label', 12));   // the headrest on top
     if (P.arms === 'yes') for (const sx of [-1, 1]) { add(chRod(chV(sx * 0.08, SH - 0.1, -0.03), chV(sx * (W / 2 + 0.03), SH - 0.1, -0.03), 0.012, 'glass', 10));
       add(chRod(chV(sx * (W / 2 + 0.03), SH - 0.11, -0.03), chV(sx * W * 0.52, SH + 0.2, -0.03), 0.013, 'glass', 10));
