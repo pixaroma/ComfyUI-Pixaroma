@@ -275,7 +275,11 @@ function bCaps(P) {
     // a tall cap on a SHORT bottle (Cap height 2 on height 0.25) hung 5 cm under the floor (sweep2 corners, 11-30): the
     // cap's bottom (Hb - 0.75 h) stays 0.005 above the floor; no preset comes near it
     const h = Math.min(0.2 * ch, (Hb - 0.005) / 0.75), rad = (Rn + 0.025) * (0.85 + 0.15 * cw);
-    const g = knurl(new THREE.CylinderGeometry(rad, rad, h, 120, 1), 0.004, 40); g.translate(0, Hb - 0.25 * h, 0); out.push(tagMesh(g));
+    // FLUTED, NOT A GEAR (the user 12-06, nail polish: "the cap ridges are a bit too sharp"): the 40 ribs had 3 points
+    // each (120 sides) and on a small cap the fixed depth (0.004) was deeper than a rib is wide, so the top read as a saw
+    // blade. Now 8 points per rib (a smooth wave) and the depth at most 0.16 x the rib pitch (the big steel cap keeps 0.004)
+    const nR = 40, amp = Math.min(0.004, 0.16 * 2 * Math.PI * rad / nR);
+    const g = knurl(new THREE.CylinderGeometry(rad, rad, h, nR * 8, 1), amp, nR); g.translate(0, Hb - 0.25 * h, 0); out.push(tagMesh(g));
   } else if (P.top === 'cork') {
     const h = 0.2 * ch, r0 = Rn * 0.82;
     const g = new THREE.CylinderGeometry(r0 + 0.02 * cw, r0, h + 0.05, 48, 1); g.translate(0, Hb - 0.05 + (h + 0.05) / 2, 0); out.push(tagMesh(g));
@@ -662,7 +666,9 @@ function jarLid(P, Hb, Rm, bodyR) {
   const out = [], lh = P.lid_h, lw = P.lid_w, nh = Math.max(P.neck_h, 0.03);
   if (P.lid === 'screw') {
     const h = (nh * 0.9 + 0.03) * lh, r = (Rm + 0.022) * lw;   // the skirt ends on the straight neck (jarNeckH)
-    const g = knurl(new THREE.CylinderGeometry(r, r, h, 140, 1), 0.003, 70); g.translate(0, Hb + 0.015 - h / 2, 0); out.push(tagMesh(g));
+    // 6 points per rib (12-06, with the bottle's screw cap): 140 sides for 70 ribs drew each rib as two flat facets
+    // and a zigzag outline; the depth was already shallow and stays
+    const g = knurl(new THREE.CylinderGeometry(r, r, h, 70 * 6, 1), 0.003, 70); g.translate(0, Hb + 0.015 - h / 2, 0); out.push(tagMesh(g));
   } else if (P.lid === 'dome') {
     const r = (Rm + 0.02) * lw, dh = 0.55 * r * lh;
     const band = new THREE.CylinderGeometry(r, r, 0.06, 96); band.translate(0, Hb + 0.01, 0); out.push(tagMesh(band));
