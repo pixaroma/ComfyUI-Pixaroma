@@ -36042,7 +36042,10 @@ function jadeMesh(P) {
   add(mdvSheet(fr, COL.glass)); add(mdvSheet(bk, COL.glass));
   for (const s of [-1, 1]) { const ez = jadeFace(s * 0.036, 0.022); add(tagMesh(new THREE.SphereGeometry(1, 20, 12).scale(0.02, 0.009, 0.004).translate(s * 0.036, 0.022, ez + 0.001), 'label'));
     add(tagMesh(new THREE.SphereGeometry(1, 14, 10).scale(0.006, 0.006, 0.0035).translate(s * 0.036, 0.022, ez + 0.004), 'cap'));
-    add(tagMesh(new THREE.CylinderGeometry(0.018, 0.018, 0.008, 24).rotateX(Math.PI / 2).translate(s * 0.097, -0.005, 0.004), 'glass')); }
+    // (12-06 sweep: the ears were flat discs) an EAR SPOOL as on the Maya jade masks: a flared disc with a raised rim, its
+    // face dished, a tube boss standing out of its middle with a hole through it
+    { const sp = lbRev([[0.0001, -0.004], [0.019, -0.004], [0.0196, -0.0022], [0.0192, 0.001], [0.0168, 0.0017], [0.012, 0.0006], [0.0068, 0.0016], [0.0062, 0.008], [0.0046, 0.0086], [0.0033, 0.004], [0.0001, 0.004]], COL.glass, null, 40).geometry;
+      add(tagMesh(sp.rotateX(Math.PI / 2).translate(s * 0.097, -0.005, 0.004), 'glass')); } }
   if (P.pose === 'flat') { m.rotation.x = -Math.PI / 2; g.add(m); }
   else { const tilt = 0.26; m.rotation.x = -tilt; m.position.set(0, 0.03 + b * Math.cos(tilt) + 0.0005, 0); g.add(m); g.add(tagMesh(roundBoxGeo(0.16, 0.03, 0.1, 0.006), 'foot'));
     g.add(chBar(mdvV(0, 0.02, 0.0), mdvV(0, 0.112, 0.052), 0.004, 0.004, 10, 'foot', false)); }   // up into the hollow behind the face
