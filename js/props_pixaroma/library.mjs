@@ -22739,7 +22739,7 @@ function typewriterMesh(P) {
   const slope = z => lift + 0.05 + (0.13 - z) * 0.5909 + 0.006, cap = [], top = [], stem = [], Q = new THREE.Quaternion();
   [11, 11, 10, 10].forEach((n, k) => { const z = 0.112 - 0.024 * k, yt = slope(z) + 0.022 + 0.006 * k; for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 0.024 + 0.006 * k;
     cap.push(new THREE.Matrix4().compose(rtV(x, yt - 0.0025, z), Q, rtV(1, 1, 1))); top.push(new THREE.Matrix4().compose(rtV(x, yt - 0.0022, z), Q, rtV(1, 1, 1))); stem.push(new THREE.Matrix4().compose(rtV(x, slope(z) - 0.012, z), Q, rtV(1, yt - 0.004 - (slope(z) - 0.012), 1))); } });
-  add(ptScatter(new THREE.CylinderGeometry(0.0078, 0.0078, 0.005, 20), cap, 'label')); add(ptScatter(new THREE.CylinderGeometry(0.0068, 0.0068, 0.0055, 20), top, 'liquid'));
+  add(ptScatter(new THREE.CylinderGeometry(0.0078, 0.0078, 0.005, 20), cap, 'label')); add(ptScatter(new THREE.CylinderGeometry(0.0068, 0.0068, 0.0045, 20).translate(0, 0.0005, 0), top, 'liquid'));   // (12-06) its underside 0.75 mm inside the ring (they z-fought), its top where it was
   add(ptScatter(new THREE.CylinderGeometry(0.0015, 0.0015, 1, 6).translate(0, 0.5, 0), stem, 'glass'));
   const zs = 0.138, ysb = slope(zs) + 0.014; add(rtBox(0.2, 0.008, 0.014, 0, ysb, zs, 'label')); for (const sx of [-1, 1]) add(rtBox(0.004, ysb - slope(zs) + 0.012, 0.004, sx * 0.08, slope(zs) - 0.012, zs - 0.004, 'glass'));
   const tb = []; for (let k = 0; k < 30; k++) { const a = Math.PI * (k + 0.5) / 30, d = rtV(Math.cos(a), 0, -Math.sin(a)), q = new THREE.Quaternion().setFromUnitVectors(rtV(1, 0, 0), rtV(d.x, 0.45, d.z).normalize()); tb.push(new THREE.Matrix4().compose(rtV(0.055 * d.x, 0.15 + lift + 0.004, -0.035 + 0.055 * d.z), q, rtV(0.07, 0.0016, 0.003))); }
@@ -23967,7 +23967,7 @@ function mixerMesh(P) {
   cnZ(add, -0.25, 0.203, -0.4, 0.4, 0.02, 'glass'); cnZ(add, 0.44, 0.31, -0.225, 0.225, 0.022, 'glass'); cnZ(add, 0.05, 0.25, -0.225, 0.225, 0.022, 'glass');
   { const n0 = g.children.length; bcStrut(add, fmV(0.42, 0.32, 0), fmV(0.47, 0.0, 0), 0.05, 'glass'); seatOnFloor(g, n0); } add(fsBox(0.1, 0.02, 0.18, 0.47, 0, 0, 'foot'));
   add(fsBox(0.08, 0.55, 0.1, 0.05, 0.25, 0, 'glass')); add(fsCyl(0.06, 0.26, 'z', 0.05, 0.8, 0, 'glass', 20));
-  add(fsBox(0.2, 0.04, 0.1, -0.06, 0.55, 0, 'glass')); add(lbAt(fmRoundBox(0.28, 0.22, 0.26, 0.03, 0.04, null, 'label'), -0.18, 0.55, 0));
+  add(fsBox(0.2, 0.04, 0.1, -0.06, 0.55, 0, 'glass')); add(lbAt(fmRoundBox(0.28, 0.22, 0.26, 0.03, 0.04, null, 'label'), -0.18, 0.552, 0));   // (12-06) 2 mm up: its underside z-fought the plate's
   add(fsCyl(0.015, 0.24, 'z', 0.05, 0.8, 0.24, 'glass', 10)); add(tagMesh(new THREE.TorusGeometry(0.17, 0.012, 8, 48).translate(0.05, 0.8, 0.36), 'glass')); add(fsCyl(0.03, 0.04, 'z', 0.05, 0.8, 0.36, 'glass', 14));
   for (let k = 0; k < 5; k++) { const a = 2 * Math.PI * k / 5; add(tagMesh(new THREE.BoxGeometry(0.17, 0.014, 0.01).translate(0.085, 0, 0).rotateZ(a).translate(0.05, 0.8, 0.36), 'glass')); }
   add(fsCyl(0.012, 0.08, 'z', 0.05 + 0.17, 0.8, 0.4, 'foot', 10));
@@ -24169,7 +24169,7 @@ function crossBarrierMesh(P) {
   cnZ(add, 0, yp, 0.15, zb + 0.02, 0.04, 'glass');
   const B = new THREE.Group(), ba = m => { B.add(m); return m; };
   ba(fsCyl(0.09, 0.08, 'z', 0, 0, 0, 'glass', 24)); ba(rwBox(BL, 0.1, 0.07, 0.03 + BL / 2, -0.05, 0, 'label'));
-  for (let k = 0; k < 9; k++) ba(rwBox(0.25, 0.104, 0.074, 0.405 + 0.5 * k, -0.052, 0, 'cap'));
+  for (let k = 0; k < 9; k++) ba(rwBox(0.24, 0.104, 0.074, 0.405 + 0.5 * k, -0.052, 0, 'cap'));   // 24 cm (12-06): at 25 the last one's end WAS the boom's end face
   ba(rwBox(0.45, 0.22, 0.14, -0.3, -0.11, 0, 'glass'));
   for (const x of [1.2, 2.6, 4.3]) { ba(fsCyl(0.05, 0.08, 'y', x, 0.09, 0, 'glass', 18)); for (const q of [-1, 1]) ba(fsCyl(0.045, 0.012, 'z', x, 0.09, q * 0.05, 'liquid', 18)); }
   B.position.set(0, yp, zb); B.rotation.z = P.boom === 'up' ? 1.48 : 0; g.add(B);
