@@ -37453,11 +37453,11 @@ function teponF(x, y, z) { const r = 0.13 * (1 + 0.06 * Math.cos(Math.PI * x / 0
   let f = sdMax(Math.hypot(y - cy, z) - r, Math.abs(x) - 0.31, 0.02);
   const slot = Math.min(mdvRBox(x, y, z, 0, cy + 0.12, 0.035, 0.17, 0.06, 0.006, 0.003), mdvRBox(x, y, z, 0, cy + 0.12, -0.035, 0.17, 0.06, 0.006, 0.003), mdvRBox(x, y, z, 0, cy + 0.12, 0, 0.006, 0.06, 0.04, 0.003));
   f = sdMax(f, -slot, 0.003);
-  for (const s of [-1, 1]) f = sdMin(f, sdMax(Math.abs(Math.hypot(y - cy, z) - r - 0.006) - 0.008, Math.abs(x - s * 0.27) - 0.012, 0.004), 0.004);
+  for (const s of [-1, 1]) f = sdMin(f, sdMax(Math.abs(Math.hypot(y - cy, z) - r - 0.006) - 0.008, Math.abs(x - s * 0.27) - 0.012, 0.006), 0.006);   // (12-07 hunt) the end bands' blends 6 mm on a 4 mm grid (4 mm blends on a 6 mm grid: under one cell, the bands came out crumpled)
   return f; }
 function azdrMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  if (P.kind === 'teponaztli') { add(tagMesh(mdvSd('tepon', teponF, [-0.33, 0.03, -0.16], [0.33, 0.34, 0.16], 0.006), 'glass'));
+  if (P.kind === 'teponaztli') { add(tagMesh(mdvSd('tepon', teponF, [-0.33, 0.03, -0.16], [0.33, 0.34, 0.16], 0.004), 'glass'));
     for (const x of [-0.2, 0.2]) add(tagMesh(roundBoxGeo(0.06, 0.07, 0.24, 0.01).translate(x, 0, 0), 'cap'));
     for (const [x, z, a] of [[-0.12, 0.24, 0.2], [0.1, 0.27, -0.15]]) { const mg = new THREE.Group(); mg.add(chBar(mdvV(-0.13, 0.009, 0), mdvV(0.1, 0.009, 0), 0.0085, 0.0085, 10, 'glass', false));
       mg.add(tagMesh(new THREE.SphereGeometry(0.022, 16, 12).translate(0.115, 0.022, 0), 'cap')); mg.rotation.y = a; mg.position.set(x, 0, z); add(mg); } }
