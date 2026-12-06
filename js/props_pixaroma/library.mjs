@@ -16956,7 +16956,11 @@ function stethMesh(P) {
   let main, Y, u;
   if (P.lay === 'coil') {
     // a flat spiral 75 -> 120 mm out (28 mm a turn, so the turns never touch), then out to the yoke, the ear tubes outside
-    main = [V3(0.046, yt, 0), V3(0.064, yt, 0.004)]; let th = 0.35;
+    // (12-06, tube kinks) the tube leaves the stem along it and curves into the spiral's own direction (a cubic Bezier):
+    // it turned about 100 degrees over two points, a creased hook right off the stem
+    const S0 = 0.6, rS = 0.075 + 0.028 * S0 / (2 * Math.PI), dr = 0.028 / (2 * Math.PI), Sx = rS * Math.cos(S0), Sz = rS * Math.sin(S0), dx = dr * Math.cos(S0) - rS * Math.sin(S0), dz = dr * Math.sin(S0) + rS * Math.cos(S0), dl = Math.hypot(dx, dz), C2x = Sx - 0.02 * dx / dl, C2z = Sz - 0.02 * dz / dl;
+    main = [V3(0.046, yt, 0)]; for (const t of [0.1, 0.2, 0.35, 0.5, 0.65, 0.8]) { const b = 3 * (1 - t) ** 2 * t, c = 3 * (1 - t) * t * t, d = t ** 3; main.push(V3((1 - t) ** 3 * 0.046 + b * 0.066 + c * C2x + d * Sx, yt, c * C2z + d * Sz)); }
+    let th = S0;
     for (; th <= 10.05; th += 0.25) { const r = 0.075 + 0.028 * th / (2 * Math.PI); main.push(V3(r * Math.cos(th), yt, r * Math.sin(th))); }
     th -= 0.25; const rh = V3(Math.cos(th), 0, Math.sin(th)), tg = V3(-Math.sin(th), 0, Math.cos(th)), e = main[main.length - 1];
     u = rh.clone().multiplyScalar(0.8).add(tg.clone().multiplyScalar(0.6)).normalize();
