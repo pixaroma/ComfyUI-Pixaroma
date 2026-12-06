@@ -7176,11 +7176,15 @@ function columnMesh(P) {
 }
 // a wall piece with a W x H hole whose bottom is at y0 (the frame sits in the hole)
 function arWall(g, WW, WH, W, H, y0, t) {
-  // plain boxes: a rounded box with few segments shades a 2.5 m face as one long gradient (sheet ARCH_v1)
-  const side = (WW - W) / 2, B = (w, h, x, y) => { const b = new THREE.BoxGeometry(w, h, t); b.translate(x, y + h / 2, 0); g.add(tagMesh(b, 'glass')); };
-  for (const s of [-1, 1]) B(side, WH, s * (W / 2 + side / 2), 0);
-  B(W + 0.002, WH - y0 - H, 0, y0 + H);
-  if (y0 > 0.001) B(W + 0.002, y0, 0, 0);
+  // plain flat faces: a rounded box with few segments shades a 2.5 m face as one long gradient (sheet ARCH_v1)
+  // (12-06 fault hunt) ONE slab with the opening cut out (an extruded outline with a hole, or a notch when the opening
+  // reaches the floor): the four boxes it was made of met in the wall's face (the top box 1 mm over the sides) and drew
+  // seam lines from the opening up to the wall's top and down to the floor. Same opening: x +-W/2, y y0..y0+H
+  const V = (x, y) => new THREE.Vector2(x, y), a = WW / 2, b = W / 2;
+  let s;
+  if (y0 > 0.001) { s = new THREE.Shape([V(-a, 0), V(a, 0), V(a, WH), V(-a, WH)]); s.holes.push(new THREE.Path([V(-b, y0), V(-b, y0 + H), V(b, y0 + H), V(b, y0)])); }
+  else s = new THREE.Shape([V(-a, 0), V(-b, 0), V(-b, H), V(b, H), V(b, 0), V(a, 0), V(a, WH), V(-a, WH)]);
+  const geo = new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false, curveSegments: 1 }); geo.translate(0, 0, -t / 2); g.add(tagMesh(geo, 'glass'));
 }
 // flat boxes for doors and windows: a few-segment rounded box shades long rails and stiles like pipes (sheet ARCH_close_v1)
 function arBox(w, h, d, r, x, y, z, zone) { const b = new THREE.BoxGeometry(w, h, d); b.translate(x, y + h / 2, z); return tagMesh(b, zone); }
