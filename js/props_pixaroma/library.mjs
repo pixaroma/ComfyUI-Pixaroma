@@ -15345,16 +15345,24 @@ function cataMesh() {
 }
 // COVERED WAGON (REAL size, a pioneer wagon 1.9 m wide, 2.6 m tall, 4.4 m long with its tongue, the tongue toward +z):
 // a wooden bed 1.4 x 0.5 x 3.2 m on bolsters over the axles, spoked wheels (front 1.0 m, rear 1.3 m across), a canvas
-// bonnet (an elliptical band extruded along the bed, open at both ends) with five bows over it, a driver's seat just
+// bonnet over five bows (a canvas shell, see wagMesh), a driver's seat just
 // inside the front, the tongue with a crossbar, a water barrel on a shelf on the right side
 const WAG_ZONES = 'Zones colours: red = the canvas cover, yellow = the bows and the seat, green = the wheels and axles, blue = the wagon bed and bolsters, purple = the tongue, the barrel and its shelf.';
 const WAG_DEF = {};
 const WAG_PRESETS = [['Covered wagon', {}]];
 const WAG_TABS = [{ id: 'shape', name: 'Covered wagon', rows: [] }];
-const wagWords = () => 'An old pioneer covered wagon: a wooden bed on big spoked wheels, a white canvas cover stretched over bows, a driver\'s seat, a wooden tongue at the front and a water barrel on the side.';
+const wagWords = () => 'An old pioneer covered wagon: a wooden plank bed on big spoked wheels, a white canvas bonnet stretched over five bows, flaring out at the ends and gathered round the openings, a driver\'s seat, a brake lever, a wooden tongue at the front and a water barrel on the side.';
+// (rebuilt 12-06 night: the bonnet was a straight half-cylinder band with the bows as flat bands on the bed's top, the
+// bed a plain box.) The BONNET is a real canvas shell (1.5 cm thick, closed): the end bows lean OUT and stand higher, so
+// its ridge dips in the middle; the canvas sags 3 cm between bows and runs on past each end bow into a gathered,
+// pleated hood round a smaller arched opening. The five BOWS are tubes on the canvas that run down the OUTSIDE of the
+// bed into iron staples. The bed has plank seams; a brake beam with shoes on the rear wheels and its
+// lever; the barrel on its shelf between two bows.
 function wagMesh() {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, yb = 0.95, yt = 1.45;   // the bed's bottom and top
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, yb = 0.95, yt = 1.45, V = (x, y, z) => new THREE.Vector3(x, y, z);   // the bed's bottom and top
   const xc = (r, len, x, y, z, zone, hs) => add(tagMesh(new THREE.CylinderGeometry(r, r, len, 24, hs || 1).rotateZ(Math.PI / 2).translate(x, y, z), zone));   // along x
+  const tube = (pts, r, zone) => { add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(24, pts.length * 3), r, 10), zone));
+    for (const q of [pts[0], pts[pts.length - 1]]) add(tagMesh(new THREE.SphereGeometry(r, 12, 8).translate(q.x, q.y, q.z), zone)); };   // its ends rounded shut (a tube's ends are open)
   const wheel = (R, z) => { for (const s of [-1, 1]) { const x = s * 0.85, w = [new THREE.TorusGeometry(R - 0.045, 0.045, 8, 56).rotateY(Math.PI / 2).translate(x, R, z),   // the rim, its outside on the floor
       new THREE.CylinderGeometry(0.1, 0.1, 0.22, 32).rotateZ(Math.PI / 2).translate(x, R, z)];   // the hub
     for (let k = 0; k < 12; k++) { const a = 2 * Math.PI * k / 12, rc = 0.07 + (R - 0.13) / 2; w.push(new THREE.BoxGeometry(0.03, R - 0.13, 0.05).rotateX(a).translate(x, R + rc * Math.cos(a), z + rc * Math.sin(a))); }   // the spokes, from inside the hub into the rim
@@ -15363,17 +15371,46 @@ function wagMesh() {
   wheel(0.5, 1.1); wheel(0.65, -1.1);
   add(sfBox(1.3, yb + 0.02 - 0.48, 0.16, 0, 0.48, 1.1, 'glass', 0.01)); add(sfBox(1.3, yb + 0.02 - 0.63, 0.16, 0, 0.63, -1.1, 'glass', 0.01));   // the bolsters, from the axles into the bed
   add(sfBox(1.4, yt - yb, 3.2, 0, yb, 0, 'glass', 0.02));   // the bed
-  const band = (ro, ri) => { const s = new THREE.Shape(); s.absellipse(0, 0, ro[0], ro[1], 0, Math.PI, false); s.absellipse(0, 0, ri[0], ri[1], Math.PI, 0, true); return s; };
-  add(tagMesh(new THREE.ExtrudeGeometry(band([0.69, 1.15], [0.67, 1.13]), { depth: 3.0, bevelEnabled: false, curveSegments: 40 }).translate(0, yt - 0.02, -1.5), 'cap'));   // the canvas, 1.15 m high, its edges 2 cm into the bed's top, open at both ends
-  const bw = []; for (const z of [-1.4, -0.7, 0, 0.7, 1.4]) bw.push(new THREE.ExtrudeGeometry(band([0.695, 1.17], [0.675, 1.135]), { depth: 0.05, bevelEnabled: false, curveSegments: 40 }).translate(0, yt - 0.02, z - 0.025));   // the bows, 2 cm proud of the canvas, 5 mm under it inside
-  add(tagMesh(tcMerge(bw), 'label'));
-  add(sfBox(1.2, 0.08, 0.35, 0, yt + 0.28, 1.3, 'label', 0.01)); add(sfBox(1.0, 0.3, 0.05, 0, yt + 0.36, 1.13, 'label', 0.01));   // the driver's seat and its back, 1.0 wide so its top corners stay inside the arched cover (1.2 poked through it)
+  // the bed's plank seams, two a side and across each end
+  const bd = []; for (const y of [yb + 0.165, yb + 0.335]) { for (const s of [-1, 1]) { bd.push(new THREE.BoxGeometry(0.012, 0.014, 3.16).translate(s * 0.7, y, 0)); bd.push(new THREE.BoxGeometry(1.36, 0.014, 0.012).translate(0, y, s * 1.6)); } }
+  add(tagMesh(tcMerge(bd), 'glass'));
+  // THE BONNET. Along the wagon s in [-1, 1] runs bow to bow (bows at s = 0, +-0.5, +-1), past +-1 the gathered hood;
+  // round the arch v in [0, pi] from the right edge over the top to the left one
+  const RX = 0.715, y0 = yt - 0.06, T = 0.015, HOOD = 0.2;
+  const arch = (s) => { const a = Math.abs(s), e = Math.min(a, 1), f = Math.max(0, (a - 1) / HOOD);   // f: 0 at the end bow -> 1 at the opening
+    return { rx: RX * (1 - 0.52 * f), ry: (1.1 + 0.15 * e ** 4) * (1 - 0.45 * f), cy: y0 + 0.32 * f, f }; };
+  const pt = (s, v, out = 0) => { const A = arch(s), a = Math.abs(s), sg = Math.sign(s) || 1, sag = a <= 1 ? 0.03 * Math.sin(2 * Math.PI * s) ** 2 * Math.sin(v) : 0;
+    const pleat = 1 + 0.04 * A.f * Math.sin(16 * v) * Math.sin(v), k = (1 - sag) * pleat;
+    const x = A.rx * k * Math.cos(v), h = A.ry * k * Math.sin(v), lean = 0.3 * Math.min(a, 1) ** 3 + 0.9 * (a > 1 ? a - 1 : 0);
+    const d = Math.hypot(x, h) || 1, o = out / d;
+    return [x * (1 + o), A.cy + h * (1 + o), sg * (1.4 * Math.min(a, 1) + 1.1 * Math.max(0, a - 1)) + sg * lean * Math.sin(v) * (1 - A.f * 0.4)]; };
+  { const ns = 140, nv = 192, S0 = -1 - HOOD, S1 = 1 + HOOD, pos = [], idx = [], grid = (out) => { const b = pos.length / 3; for (let i = 0; i <= ns; i++) for (let j = 0; j <= nv; j++) pos.push(...pt(S0 + (S1 - S0) * i / ns, Math.PI * j / nv, out)); return b; };
+    const o0 = grid(0), i0 = grid(-T), at = (b, i, j) => b + i * (nv + 1) + j;
+    for (let i = 0; i < ns; i++) for (let j = 0; j < nv; j++) { idx.push(at(o0, i, j), at(o0, i + 1, j), at(o0, i, j + 1), at(o0, i + 1, j), at(o0, i + 1, j + 1), at(o0, i, j + 1));
+      idx.push(at(i0, i, j), at(i0, i, j + 1), at(i0, i + 1, j), at(i0, i + 1, j), at(i0, i, j + 1), at(i0, i + 1, j + 1)); }
+    // the four cut edges (the bottom edges along the bed, the hood openings) close the shell
+    const strip = (pa, pb) => { for (let k = 0; k + 1 < pa.length; k++) idx.push(pa[k], pb[k], pa[k + 1], pb[k], pb[k + 1], pa[k + 1]); };
+    const rowI = (b, j) => Array.from({ length: ns + 1 }, (_, i) => at(b, i, j)), colJ = (b, i) => Array.from({ length: nv + 1 }, (_, j) => at(b, i, j));
+    strip(rowI(i0, 0), rowI(o0, 0)); strip(rowI(o0, nv), rowI(i0, nv)); strip(colJ(o0, 0), colJ(i0, 0)); strip(colJ(i0, ns), colJ(o0, ns));
+    const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); cg.setIndex(idx); cg.computeVertexNormals(); add(tagMesh(cg, 'cap')); }
+  // the bows on the canvas, down the outside of the bed into two staples each
+  const st = [];
+  for (const s of [-1, -0.5, 0, 0.5, 1]) { const arc = []; for (let j = 0; j <= 40; j++) { const [x, y, z] = pt(s, Math.PI * j / 40, 0.01); arc.push(V(x, y, z)); }
+    const z0 = arc[0].z, z1 = arc[40].z; tube([V(0.728, yb + 0.1, z0), V(0.728, yt - 0.12, z0), ...arc.slice(1, 40), V(-0.728, yt - 0.12, z1), V(-0.728, yb + 0.1, z1)], 0.022, 'label');
+    for (const sx of [-1, 1]) for (const y of [yb + 0.16, yt - 0.14]) st.push(new THREE.BoxGeometry(0.04, 0.035, 0.07).translate(sx * 0.715, y, sx > 0 ? z0 : z1)); }
+  add(tagMesh(tcMerge(st), 'foot'));
+  add(sfBox(1.2, 0.08, 0.35, 0, yt + 0.28, 1.3, 'label', 0.01)); add(sfBox(1.0, 0.3, 0.05, 0, yt + 0.36, 1.13, 'label', 0.01));   // the driver's seat and its back, inside the arched cover
   for (const s of [-1, 1]) add(sfBox(0.06, 0.3, 0.06, s * 0.5, yt - 0.01, 1.3, 'label', 0.005));   // the seat's legs, from the bed's top
   const tq = new THREE.Vector3(0, -0.05, 1.8).normalize();
   add(tagMesh(new THREE.CylinderGeometry(0.05, 0.05, 1.82, 24).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), tq)).translate(0, 0.5 - 0.025, 1.1 + 0.9), 'liquid'));   // the tongue, from the front axle forward
   xc(0.04, 0.9, 0, 0.45, 2.85, 'liquid', 20);   // its crossbar at the end (a ring at its middle sits inside the tongue)
-  add(sfBox(0.4, 0.04, 0.55, 0.89, yb + 0.02, 0.1, 'liquid', 0.005));   // the barrel's shelf (x 0.69 .. 1.09), 1 cm into the bed's side and 3 cm past the barrel's bottom (0.3 wide, 7 cm of it hung off)
-  add(tagMesh(new THREE.LatheGeometry([[0.001, 0], [0.17, 0], [0.2, 0.22], [0.17, 0.44], [0.001, 0.44]].map(([r, y]) => new THREE.Vector2(r, y)), 32).translate(0.89, yb + 0.055, 0.1), 'liquid'));   // the water barrel on it, against the bed
+  // the brake: a beam across in front of the rear wheels on two hangers from the bed, a shoe on each tyre, the lever up
+  // the left side from a bracket
+  xc(0.035, 1.84, 0, 0.66, -0.4, 'foot', 24);
+  for (const s of [-1, 1]) { add(sfBox(0.05, 0.36, 0.05, s * 0.5, 0.62, -0.4, 'foot', 0.005)); add(sfBox(0.08, 0.24, 0.06, s * 0.85, 0.54, -0.44, 'foot', 0.01)); }
+  add(sfBox(0.08, 0.1, 0.1, -0.73, yb + 0.02, -0.38, 'foot', 0.01)); tube([V(-0.75, yb + 0.07, -0.38), V(-0.77, yt, -0.33), V(-0.79, yt + 0.42, -0.26)], 0.018, 'foot');
+  add(sfBox(0.4, 0.04, 0.55, 0.89, yb + 0.02, -0.35, 'liquid', 0.005));   // the barrel's shelf (x 0.69 .. 1.09), 1 cm into the bed's side, between the bows at z 0 and -0.7
+  add(tagMesh(new THREE.LatheGeometry([[0.001, 0], [0.17, 0], [0.2, 0.22], [0.17, 0.44], [0.001, 0.44]].map(([r, y]) => new THREE.Vector2(r, y)), 32).translate(0.89, yb + 0.055, -0.35), 'liquid'));   // the water barrel on it, against the bed
   return centreGroup(new THREE.Group().add(g));
 }
 // HARP (REAL size, a concert pedal harp 1.85 m tall, its plane the y-z plane, the column at the front +z): a base, a
