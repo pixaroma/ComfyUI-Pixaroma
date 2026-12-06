@@ -26708,7 +26708,13 @@ function forgeHearthMesh(P) {
   add(frhBricks(W, 0.075, 0.1, 0, 0.8, D / 2 - 0.05, 'f')); add(frhBricks(W, 0.075, 0.1, 0, 0.8, -D / 2 + 0.05, 'b'));   // the rim, one course
   for (const sx of [-1, 1]) add(frhBricks(0.1, 0.075, D - 0.2, sx * (W / 2 - 0.05), 0.8, 0, sx < 0 ? 'l' : 'r'));
   add(tagMesh(new THREE.SphereGeometry(1, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.38, 0.06, 0.28).translate(0, 0.8, 0), 'glass'));   // the coal bed
-  if (lit) add(tagMesh(new THREE.SphereGeometry(0.15, 32, 16).scale(1, 0.45, 1).translate(0, 0.84, 0.02), 'liquid'));   // the fire glow
+  if (lit) { add(tagMesh(new THREE.SphereGeometry(0.15, 32, 16).scale(1, 0.45, 1).translate(0, 0.84, 0.02), 'liquid'));   // the fire glow
+    // (12-06 fault hunt: the lit and the cold forge looked the same in clay, the glow is a colour) low flames licking up
+    // out of the coals, the shared tongue builder at about half the brazier's size, starting inside the glow
+    const T = []; for (const [rr, a, h, W, yaw, ph, out, cu, nf] of [[0, 0, 0.17, 0.085, 0.3, 0.5, 0, 0.1, 0], [0, 0, 0.15, 0.075, 1.87, 2.2, 0, -0.1, 0], [0.05, 0.4, 0.22, 0.05, 0.4 - Math.PI / 2, 1.1, 0.12, 0.22, 1],
+      [0.05, 2.1, 0.19, 0.045, 2.1 - Math.PI / 2, 2.6, 0.15, -0.24, 1], [0.055, 3.6, 0.2, 0.045, 3.6 - Math.PI / 2, 3.9, 0.13, 0.2, 1], [0.05, 5.1, 0.17, 0.042, 5.1 - Math.PI / 2, 5.0, 0.15, -0.22, 0]])
+      T.push([rr * Math.cos(a), 0.865, 0.02 + rr * Math.sin(a), h, W, yaw, ph, out, cu, nf]);
+    for (const m of fxFire(T, COL.cap)) add(tagMesh(m.geometry, 'liquid')); }
   for (let k = 0; k < 40; k++) { const a = R() * 6.283, r = 0.17 * Math.sqrt(R()); add(tagMesh(new THREE.DodecahedronGeometry(0.018 + 0.012 * R()).translate(r * Math.cos(a), 0.845 + (lit ? 0.06 : 0.02) * (1 - r / 0.17), 0.02 + r * Math.sin(a)), lit ? 'cap' : 'glass')); }   // cold: no glow to rest on, a lower heap
   // the hood: a square frustum (open), a stiff rim round its mouth, two iron legs at the back, the chimney pipe and its hat
   const hy = 1.2, hh = 0.4, hz = -0.05, sz = 0.33 / 0.43;
