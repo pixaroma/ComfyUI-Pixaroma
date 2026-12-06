@@ -23394,7 +23394,7 @@ function firstAidMesh(P) {
     add(sfBox(0.09, 0.03, 0.06, 0.03, t, -0.05, 'cap', 0.004)); add(sfBox(0.08, 0.012, 0.1, 0.035, t, 0.03, 'glass', 0.003)); add(sfBox(0.07, 0.012, 0.09, 0.037, t + 0.012, 0.035, 'glass', 0.003));
     add(lbAt(lbRev([[0.0002, 0], [0.018, 0], [0.019, 0.004], [0.019, 0.05], [0.012, 0.058], [0.008, 0.062], [0.008, 0.072], [0.0002, 0.072]], COL.liquid, null, 28), 0.11, t, -0.05));
     const sc = new THREE.Group(), sa = m => { sc.add(m); return m; }; for (const s of [-1, 1]) { sa(mdBox(0.06, 0.002, 0.006, 0.03, 0, s * 0.002, 'label')); sa(tagMesh(new THREE.TorusGeometry(0.008, 0.0022, 6, 20).rotateX(Math.PI / 2).translate(-0.012, 0.002, s * 0.009), 'cap')); }
-    sc.rotation.y = 0.5; sc.position.set(0.1, t + 0.0001, 0.055); g.add(sc); }
+    sc.rotation.y = 0.95; sc.position.set(0.1, t + 0.0001, 0.055); g.add(sc); }   // (12-06, contact audit) turned further: at 0.5 the blade tip ran 6 mm through the right wall and showed outside
   return centreGroup(new THREE.Group().add(g));
 }
 // lay a crutch on its side; tilt lifts the top end so the tip AND the thick top part both rest on the floor
