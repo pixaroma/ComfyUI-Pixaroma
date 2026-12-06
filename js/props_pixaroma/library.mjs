@@ -29139,12 +29139,17 @@ function poufMesh(P) {
   const knit = P.kind === 'knit', R = knit ? 0.245 : 0.198, H = knit ? 0.381 : 0.406, rc = knit ? 0.07 : 0.035, bul = 0.035;
   const prof = [[0.0002, 0]];
   for (let i = 0; i <= 6; i++) { const a = -Math.PI / 2 + i / 6 * Math.PI / 2; prof.push([R - rc + rc * Math.cos(a), rc + rc * Math.sin(a)]); }
-  for (let i = 1; i < 24; i++) prof.push([R, rc + (H - 2 * rc) * i / 24]);
+  const ns = knit ? 120 : 24; for (let i = 1; i < ns; i++) prof.push([R, rc + (H - 2 * rc) * i / ns]);
   for (let i = 0; i <= 6; i++) { const a = i / 6 * Math.PI / 2; prof.push([R - rc + rc * Math.cos(a), H - rc + rc * Math.sin(a)]); }
   prof.push([0.0002, H]);
   const sw = y => Math.sin(Math.PI * Math.min(1, Math.max(0, y / H)));
-  const warp = (r, y, th) => [r * (1 + bul * sw(y)) + (knit ? 0.009 * (0.5 + 0.5 * Math.cos(16 * th)) * Math.sqrt(sw(y)) : 0), y];
-  add(tagMesh(lbRev(prof, COL.glass, warp, knit ? 128 : 72).geometry, 'glass'));
+  // (12-06 hunt) chunky knit STITCHES: 16 columns of V stitches ~3 cm tall (each stitch two leaning legs, a dip down the
+  // column's middle and between columns), fading out on the rounded shoulders; it was 16 soft vertical ribs with no
+  // stitches, which read as smudges. 16 mesh columns a stitch column, 8 rows a stitch
+  const knitD = (y, th) => { const c = th * 16 / (2 * Math.PI), u = c - Math.floor(c) - 0.5, s = y / 0.0305 + 0.9 * Math.abs(u), f = s - Math.floor(s);
+    return 0.016 * Math.sqrt(sw(y)) * Math.cos(Math.PI * u) ** 0.5 * (1 - 0.55 * Math.exp(-((u / 0.07) ** 2))) * (0.3 + 0.7 * Math.sin(Math.PI * f) ** 0.7); };
+  const warp = (r, y, th) => [r * (1 + bul * sw(y)) + (knit ? knitD(y, th) : 0), y];
+  add(tagMesh(lbRev(prof, COL.glass, warp, knit ? 256 : 72).geometry, 'glass'));
   if (knit) add(fsCyl(0.032, 0.008, 'y', 0, H - 0.002, 0, 'label', 24));
   else for (const a of [Math.PI / 4, -Math.PI / 4]) {
     const r0 = R - rc + rc * Math.cos(a), y0 = (a > 0 ? H - rc : rc) + rc * Math.sin(a);
