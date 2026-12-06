@@ -23798,7 +23798,7 @@ function weightBenchMesh(P) {
   add(gaTube([fmV(-0.84, 0.3, 0), fmV(-0.98, 0.33, 0), fmV(-1.04, 0.4, 0)], () => 0.016, 10, COL.glass, 16)); add(gaTube([fmV(-0.99, 0.345, 0), fmV(-1.06, 0.43, 0)], () => 0.021, 12, COL.foot, 8));
   add(fsBox(0.08, 0.03, 0.08, 0.125, 0.33, 0, 'glass')); add(fsBox(0.34, 0.015, 0.25, 0.125, 0.355, 0, 'label'));
   const sp = ofPad(0.175, 0.135, 0.07, 0.03, 0.025, COL.cap); sp.geometry.translate(0.125, 0.369, 0); add(sp);
-  add(fsBox(0.05, 0.04, 0.08, -0.06, 0.33, 0, 'glass')); add(tagMesh(new THREE.CylinderGeometry(0.015, 0.015, 0.12, 16).rotateX(Math.PI / 2).translate(-0.06, 0.36, 0), 'glass'));
+  add(fsBox(0.05, 0.038, 0.08, -0.06, 0.33, 0, 'glass')); add(tagMesh(new THREE.CylinderGeometry(0.015, 0.015, 0.12, 16).rotateX(Math.PI / 2).translate(-0.06, 0.36, 0), 'glass'));   // (12-06 flicker) the hinge block's top 2 mm under the boards (it rose to their exact top: the two flickered where the boards' ends lie on it)
   const B = new THREE.Group(); B.add(fsBox(0.84, 0.015, 0.25, -0.43, -0.005, 0, 'label')); const bp = ofPad(0.42, 0.135, 0.07, 0.03, 0.025, COL.cap); bp.geometry.translate(-0.435, 0.009, 0); B.add(bp);
   B.position.set(-0.06, 0.36, 0); B.rotation.z = a; g.add(B);
   if (inc) { add(fsBox(0.3, 0.04, 0.06, -0.6, 0.33, 0, 'glass')); gyStrut(add, [-0.62, 0.345, 0], [-0.382, 0.685, 0], 0.04, 0.05, 'glass'); }
