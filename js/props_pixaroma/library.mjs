@@ -2292,7 +2292,41 @@ function baseSphere(detail) {
   const nbI = new Uint32Array(nbS[n]); sets.forEach((st, i) => { let k = nbS[i]; for (const j of st) nbI[k++] = j; });
   s = { P: Float64Array.from(V), idx, nbS, nbI, n }; SPHERES.set(detail, s); return s;
 }
+// (12-06 hunt) the CUBE and OCTAHEDRON habits as a clean convex solid: the intersection of their planes (n . x <= d).
+// They were the 26-step sphere cut flat: the sphere's leftover skin at the corners drew as big flat-shaded triangles and
+// every edge was a sawtooth where two cuts met across its triangles. Same seeded planes and chips as before, plus a thin
+// bevel on every edge and a small cut off every corner (cube) or tip (octahedron)
+function crystalPolyGeo(rand, o) {
+  const unit = () => { const z = 2 * rand() - 1, a = 2 * Math.PI * rand(), s = Math.sqrt(1 - z * z); return [s * Math.cos(a), z, s * Math.sin(a)]; };
+  const jit = (n, j) => { const m = n.map(x => x + (rand() - 0.5) * j), l = Math.hypot(...m); return m.map(x => x / l); };
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], nrm = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
+  const pl = []; for (const ax of [0, 1, 2]) for (const sg of [-1, 1]) { const n = [0, 0, 0]; n[ax] = sg; pl.push([n, 3]); }   // a big box so the first corners exist
+  let P = [];
+  const corners = () => { P = []; for (let i = 0; i < pl.length; i++) for (let j = i + 1; j < pl.length; j++) for (let k = j + 1; k < pl.length; k++) {
+    const [a, da] = pl[i], [b, db] = pl[j], [c, dc] = pl[k], bc = [b[1] * c[2] - b[2] * c[1], b[2] * c[0] - b[0] * c[2], b[0] * c[1] - b[1] * c[0]], det = dot(a, bc); if (Math.abs(det) < 1e-9) continue;
+    const ca = [c[1] * a[2] - c[2] * a[1], c[2] * a[0] - c[0] * a[2], c[0] * a[1] - c[1] * a[0]], ab = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const x = [0, 1, 2].map(t => (da * bc[t] + db * ca[t] + dc * ab[t]) / det);
+    if (pl.every(([n, d]) => dot(n, x) <= d + 1e-7) && !P.some(q => Math.abs(q[0] - x[0]) + Math.abs(q[1] - x[1]) + Math.abs(q[2] - x[2]) < 1e-7)) P.push(x); } };
+  const support = n => { let m = -1e9; for (const x of P) m = Math.max(m, dot(n, x)); return m; };   // over the corners as last computed
+  const oct = o.habit === 'octahedron', signs = [-1, 1];
+  if (oct) for (const sx of signs) for (const sy of signs) for (const sz of signs) { const n = jit([sx, sy, sz], 0.1); pl.push([n, 0.6 * (0.95 + 0.08 * rand())]); }
+  else for (const ax of [0, 1, 2]) for (const sg of signs) { const n = [0, 0, 0]; n[ax] = sg; const m = jit(n, 0.06); pl.push([m, 0.64 * (0.94 + 0.1 * rand())]); }
+  const edges = []; for (const [i, j] of [[0, 1], [1, 2], [0, 2]]) for (const si of signs) for (const sj of signs) { const n = [0, 0, 0]; n[i] = si; n[j] = sj; edges.push(nrm(n)); }
+  const ends = oct ? [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] : signs.flatMap(sx => signs.flatMap(sy => signs.map(sz => nrm([sx, sy, sz]))));
+  const cut = (list, e) => { corners(); const add = list.map(n => [n, support(n) - e]); pl.push(...add); };
+  cut(edges, 0.012); cut(ends, oct ? 0.035 : 0.05);
+  for (let c = 0; c < o.cuts; c++) { corners(); const n = unit(); pl.push([n, support(n) - o.depth * (0.06 + 0.42 * rand()) * 0.35]); }
+  corners();
+  const q = oct ? new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, -1, 1).normalize(), new THREE.Vector3(0, -1, 0)) : null, w = new THREE.Vector3();   // the octahedron rests on a face
+  const put = x => { w.set(...x); if (q) w.applyQuaternion(q); return [w.x * o.rx, w.y * o.ry, w.z * o.rz]; }, F = [];
+  for (const [n, d] of pl) { const on = P.filter(x => Math.abs(dot(n, x) - d) < 1e-6); if (on.length < 3) continue;
+    const c = [0, 1, 2].map(t => on.reduce((s, x) => s + x[t], 0) / on.length), u = nrm(on[0].map((v, t) => v - c[t])), v2 = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
+    on.sort((a, b) => { const pa = a.map((v, t) => v - c[t]), pb = b.map((v, t) => v - c[t]); return Math.atan2(dot(pa, v2), dot(pa, u)) - Math.atan2(dot(pb, v2), dot(pb, u)); });
+    const h = put(n.map((v, t) => v + c[t])), cc = put(c); F.push({ v: on.map(put), h: h.map((v, t) => v - cc[t]) }); }
+  return facetGeo(F);
+}
 function stoneGeo(rand, o) {
+  if (o.habit === 'cube' || o.habit === 'octahedron') return crystalPolyGeo(rand, o);
   const S = baseSphere(o.detail || 26), N = S.n, V = S.P.slice(), C = new Uint8Array(N), idx = S.idx;
   const cut = (n, d) => { for (let i = 0, p = 0; i < N; i++, p += 3) { const s = V[p] * n[0] + V[p + 1] * n[1] + V[p + 2] * n[2]; if (s > d) { const e = s - d; V[p] -= e * n[0]; V[p + 1] -= e * n[1]; V[p + 2] -= e * n[2]; C[i] = 1; } } };
   const support = n => { let m = -1e9; for (let p = 0; p < 3 * N; p += 3) { const s = V[p] * n[0] + V[p + 1] * n[1] + V[p + 2] * n[2]; if (s > m) m = s; } return m; };
