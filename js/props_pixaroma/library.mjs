@@ -10498,22 +10498,35 @@ function scissorsMesh(P) {
   const sc = new THREE.CylinderGeometry(0.0042, 0.0042, 0.0058, 20); sc.translate(0, 0.0029, 0); g.add(tagMesh(sc, 'cap'));
   return centreGroup(new THREE.Group().add(g));
 }
-// PLIERS: combination pliers 180 x 52 x 21: steel jaws meeting on the centre line (a flat nose, 14 thick), a pivot boss
-// and rivet, steel handles diverging to 52 across, rubber grips over their last 90 mm; 200 mm as a bigger size
+// PLIERS: combination pliers 180 x 57 x 16 (rebuilt 12-06, the old one was two straight tubes on flat plates): forged
+// jaws 14 thick tapering to a 7 mm flat nose, with a pipe-grip window and a small cutter gap left between them when
+// closed (a V parting line from the bevels); a lap joint: the upper half's round boss stands 0.8 mm proud with a domed
+// rivet; steel shanks (9 thick) run into dipped rubber grips: oval (x 0.78 flat), a flared guard at the front, a
+// slight outward bow, a rounded end, the guards resting on the table; 200 mm as a bigger size
 const PLIER_DEF = { size: '180' };
 const PLIER_PRESETS = [['Pliers', {}], ['Big pliers', { size: '200' }]];
 const PLIER_TABS = [{ id: 'shape', name: 'Pliers', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['180', '180 mm'], ['200', '200 mm']] }] }];
-const pliersWords = P => 'A pair of combination pliers with steel jaws and rubber handle grips, lying flat, closed.';
+const pliersWords = P => 'A pair of combination pliers lying flat, closed: forged steel jaws with a pipe grip and cutters, a riveted joint and dipped rubber handle grips.';
 function pliersMesh(P) {
   const g = new THREE.Group(), k = P.size === '200' ? 200 / 180 : 1, mm = 0.001;
+  // the jaw outline (x along the pliers, the pivot at 0; y = across, 0 = the parting line): the inner edge with the
+  // cutter gap (x 11.5-17.5) and the pipe grip (x 20-33), the nose, then the outer edge back into the boss
+  const jaw = [[-4, 0], [11.5, 0], [14.5, 2.2], [17.5, 0], [20, 0], [22.5, 2.6], [26.5, 3.4], [30.5, 2.6], [33, 0], [58.2, 0],
+    [58.8, 1], [58.9, 2.4], [58.2, 3.6], [52, 6], [42, 8.2], [30, 10.2], [18, 11.4], [8, 11.6], [2, 11.2], [-4, 9.6]];
+  const shank = [[4, 2.2], [4, 9.6], [-14, 10.6], [-41, 13.3], [-41, 6.5], [-14, 3]];
+  const GP = [[0, 6.4], [2, 8.6], [5, 8.6], [9, 7.4], [30, 7.2], [60, 7.8], [90, 7.9]], GL = 86, SY = 0.78, GC = 8.6 * SY;
+  const gr = u => { let r = GP[GP.length - 1][1]; for (let i = 1; i < GP.length; i++) if (u <= GP[i][0]) { const [a, ra] = GP[i - 1], [b, rb] = GP[i]; r = ra + (rb - ra) * (u - a) / (b - a); break; }
+    if (u < 1.5) r *= Math.sqrt(Math.max(0, 1 - (1 - u / 1.5) ** 2)); if (u > GL - 7) r *= Math.sqrt(Math.max(0, 1 - ((u - GL + 7) / 7) ** 2)); return r * mm; };
   for (const s of [1, -1]) { const m = pts => pts.map(([x, y]) => [x, y * s]);
-    g.add(tagMesh(htExt(m([[-10, 0], [55, 0], [57, 2.5], [50, 6.5], [25, 10], [8, 13], [-10, 13]]), null, 0, 14, 0.8), 'glass'));      // the jaw
-    g.add(tagMesh(htExt(m([[-6, 3], [-6, 12], [-122, 27], [-124, 19]]), null, 1, 12, 0.8), 'glass'));                                // the handle
-    const c = new THREE.CatmullRomCurve3([[-38, 13.5], [-80, 20], [-121, 23.5]].map(([x, y]) => new THREE.Vector3(x * mm, 0.0085, -y * s * mm)));
-    g.add(tagMesh(new THREE.TubeGeometry(c, 30, 0.0085, 16, false), 'foot'));
-    for (const e of [0, 1]) { const q = c.getPoint(e), b = new THREE.SphereGeometry(0.0085, 16, 12); b.translate(q.x, q.y, q.z); g.add(tagMesh(b, 'foot')); } }
-  const boss = new THREE.CylinderGeometry(0.013, 0.013, 0.014, 32); boss.translate(0, 0.007, 0); g.add(tagMesh(boss, 'glass'));
-  const rv = new THREE.CylinderGeometry(0.0055, 0.0055, 0.0155, 20); rv.translate(0, 0.00775, 0); g.add(tagMesh(rv, 'cap'));
+    g.add(tagMesh(htExt(m(jaw), null, 0, 14, 1.2), 'glass'));
+    g.add(tagMesh(htExt(m(shank), null, 2.5, 9, 1), 'glass'));
+    // htExt's outline y becomes -z, so this side's grip runs at z = -s * (its offset)
+    const grip = gaTube([[-37, 9.6], [-62, 12.2], [-92, 16.6], [-121.5, 20.6]].map(([x, y]) => new THREE.Vector3(x * mm, 0, -y * s * mm)), t => gr(t * GL), 24, COL.foot, 90);
+    grip.geometry.scale(1, SY, 1); grip.geometry.translate(0, GC * mm, 0); g.add(tagMesh(grip.geometry, 'foot')); }
+  g.add(tagMesh(htExt(htEllipse(0, 0, 10.5, 10.5, 64), null, 0, 7, 0.5), 'glass'));        // the lower half's boss
+  g.add(tagMesh(htExt(htEllipse(0, 0, 11, 11, 64), null, 7, 7.8, 0.6), 'glass'));          // the upper half's, 0.8 proud
+  const rv = new THREE.LatheGeometry([[0, 14.6], [5.4, 14.6], [5.4, 15], [4.6, 15.7], [2.6, 16.1], [0, 16.2]].map(([r, y]) => new THREE.Vector2(r * mm, y * mm)), 32);
+  g.add(tagMesh(rv, 'cap'));
   g.scale.setScalar(k);
   return centreGroup(new THREE.Group().add(g));
 }
