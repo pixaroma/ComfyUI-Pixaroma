@@ -21340,18 +21340,23 @@ function aquariumMesh(P) {
   // bend over at the surface, two clusters of stem plants with whorls of small leaves; stones instead of the pipe-like
   // root; the fish swim in mid-water
   const gy = (x, z) => yS + 0.02 + gh(x, z) - 0.004, pr = rng(41);
+  // (12-06 fix 67, the user's screen: leaf tips and whorl leaves poking out through the back glass) a soft GLASS FENCE: a
+  // plant's points are pushed in from the back glass (inner face at -D/2 + 6 mm) and the side glass by their own reach m,
+  // a smooth max (exact beyond 12 mm), so a ribbon heading back runs along the glass instead of through it
+  const zB = -D / 2 + 0.009, xS = W / 2 - 0.015, sq = (a, b) => Math.max(a, b) + (Math.max(0.012 - Math.abs(a - b), 0) / 0.012) ** 2 * 0.003;
+  const fence = (v, m) => { v.z = sq(v.z, zB + m); v.x = -sq(-sq(v.x, -xS + m), -(xS - m)); return v; };
   const sword = (cx, cz, n, Lm) => { for (let i = 0; i < n; i++) { const t = i / (n - 1), phi = i * 2.39996 + 0.4, L = Lm * (0.7 + 0.3 * Math.sin(Math.PI * (0.2 + 0.7 * t))) * (0.9 + 0.2 * pr()), b0 = 1.45 - 0.5 * t - 0.08 * pr(), A = 0.7 + 0.5 * t + 0.2 * pr(), W0 = Lm * 0.2 * (0.85 + 0.3 * pr()), dx = Math.cos(phi), dz = Math.sin(phi), y0 = gy(cx, cz);
       add(chSheet((u, v) => { const bb = b0 - A * u, rad = 0.004 + L / A * (Math.sin(b0) - Math.sin(bb)), y = y0 + L / A * (Math.cos(bb) - Math.cos(b0)), q = (u - 0.32) / 0.68;
         const w = u < 0.32 ? W0 * 0.07 : Math.max(W0 * 0.07, W0 * Math.pow(Math.sin(Math.PI * Math.pow(q, 0.75)), 0.7)), z = (v - 0.5) * w, lift = 0.22 * w * (2 * v - 1) ** 2, o = rad - Math.sin(bb) * lift;
         return peV(cx + dx * o - dz * z, y + Math.cos(bb) * lift, cz + dz * o + dx * z); }, 24, 4, 0.0006, 'foot')); } };
   sword(-0.19, 0.02, 15, 0.2); sword(0.03, 0.05, 9, 0.12);
   const vallis = (cx, cz, n, lean) => { for (let i = 0; i < n; i++) { const phi = lean + (pr() - 0.5) * 1.6, dx = Math.cos(phi), dz = Math.sin(phi), bx = cx + 0.024 * (pr() - 0.5), bz = cz + 0.02 * (pr() - 0.5), y0 = gy(bx, bz), top = wl - 0.008, hr = (top - y0) * (0.62 + 0.36 * pr()), Lh = 0.03 + 0.09 * pr(), th0 = 0.04 + 0.1 * pr(), pts = [];
-      let x = bx, y = y0, z = bz; const N = 40, ds = (hr + Lh) / N; for (let k = 0; k <= N; k++) { pts.push(peV(x, Math.min(y, top), z)); const sk = k * ds, th = th0 + (Math.PI / 2 + 0.15 - th0) * sstep(hr - 0.05, hr + 0.02, sk); x += dx * Math.sin(th) * ds; z += dz * Math.sin(th) * ds; y += Math.cos(th) * ds; }
+      let x = bx, y = y0, z = bz; const N = 40, ds = (hr + Lh) / N; for (let k = 0; k <= N; k++) { pts.push(fence(peV(x, Math.min(y, top), z), 0.005)); const sk = k * ds, th = th0 + (Math.PI / 2 + 0.15 - th0) * sstep(hr - 0.05, hr + 0.02, sk); x += dx * Math.sin(th) * ds; z += dz * Math.sin(th) * ds; y += Math.cos(th) * ds; }
       add(weBand(pts, 0.007, 0.0012, peV(-dz, 0, dx), COL.foot)); } };
   vallis(-0.32, -0.13, 20, 0.3); vallis(0.335, -0.14, 18, Math.PI - 0.3);
   { const lf = chSheet((u, v) => { const w = 0.28 * Math.pow(Math.sin(Math.PI * Math.min(0.999, u * 0.95 + 0.03)), 0.7), z = (v - 0.5) * w; return peV(u, 0.12 * u * u + 0.15 * Math.abs(z), z); }, 6, 2, 0.02, 'foot').geometry, ms = [];
-    for (const [cx, cz, hm] of [[-0.11, -0.12, 0.3], [0.09, -0.13, 0.24]]) for (let k = 0; k < 6; k++) { const a = k * 2.4 + pr(), rr = 0.006 + 0.022 * pr(), bx = cx + rr * Math.cos(a), bz = cz + rr * Math.sin(a), h = hm * (0.65 + 0.35 * pr()), y0 = gy(bx, bz), lx = 0.03 * Math.cos(a), lz = 0.03 * Math.sin(a);
-      const cv = new THREE.CatmullRomCurve3([peV(bx, y0 - 0.004, bz), peV(bx + lx * 0.2, y0 + h * 0.4, bz + lz * 0.2), peV(bx + lx * 0.6, y0 + h * 0.75, bz + lz * 0.6), peV(bx + lx, y0 + h, bz + lz)]);
+    for (const [cx, cz, hm] of [[-0.11, -0.105, 0.3], [0.09, -0.11, 0.24]]) for (let k = 0; k < 6; k++) { const a = k * 2.4 + pr(), rr = 0.006 + 0.022 * pr(), bx = cx + rr * Math.cos(a), bz = cz + rr * Math.sin(a), h = hm * (0.65 + 0.35 * pr()), y0 = gy(bx, bz), lx = 0.03 * Math.cos(a), lz = 0.03 * Math.sin(a);
+      const cv = new THREE.CatmullRomCurve3([peV(bx, y0 - 0.004, bz), peV(bx + lx * 0.2, y0 + h * 0.4, bz + lz * 0.2), peV(bx + lx * 0.6, y0 + h * 0.75, bz + lz * 0.6), peV(bx + lx, y0 + h, bz + lz)].map(v => fence(v, 0.034)));   // the whorls' leaves reach 3 cm
       add(gaTube(cv.getPoints(6), () => 0.0017, 6, COL.foot, 16));
       const nw = Math.round(h / 0.015); for (let j = 1; j <= nw; j++) { const t = j / nw, p = cv.getPointAt(Math.min(0.999, t)), L = 0.03 * (1 - 0.45 * t * t), el = 0.35 + 0.5 * t * t;
         for (let m = 0; m < 4; m++) ms.push(new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromEuler(new THREE.Euler(0, (j % 2) * Math.PI / 4 + m * Math.PI / 2 + a, el, 'YZX')), peV(L, L, L))); } }
