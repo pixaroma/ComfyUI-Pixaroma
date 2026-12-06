@@ -13153,39 +13153,43 @@ function stampMesh(P) {
     const lid = sfBox(0.07, 0.003, 0.05, 0, 0, 0, 'label', 0.0015); lid.geometry.translate(0, 0, 0.025); lid.geometry.rotateX(-1.9); lid.geometry.translate(x, 0.0095, 0.025); add(lid); }   // the lid, open on its hinge
   return centreGroup(new THREE.Group().add(g));
 }
-// WHISTLE (a referee's "pea" whistle 4.5 cm long lying on its flat side, as on a table): seen from above it is the
-// classic P: a round barrel 21 mm across and 16 mm wide, a mouthpiece 12.5 mm wide whose top runs flush with the
-// barrel's top (the +z edge, facing the default camera) and tapers from 8 to 6 mm thick; the sound slot cut into that
-// top edge at the joint (a sloped blade on the barrel side, side cheeks, a dark floor); the windway opening at the
-// mouthpiece's tip; an eye at the back with a split ring through it, its far side resting on the table. Every part is
-// an extruded outline (shape u = along the mouthpiece = x, v = the whistle's top = +z, the extrusion = the height)
-const WHISTLE_ZONES = 'Zones colours: yellow = the whistle, purple = the sound slot and the mouth opening, green = the ring.';
+// WHISTLE (a referee's "pea" whistle 4.5 cm long lying on its flat side; rebuilt 12-06, fix 59b / queue 56, the user: "the whistle
+// has no hole"): seen from above the classic P, a round barrel 21 mm across and 16 mm wide, a mouthpiece 12.5 mm wide
+// whose top runs flush with the barrel's top (+z) and tapers from 7 to 5.6 mm thick. ONE hollow SDF body (sdNets): the
+// barrel is a shell 1.2 mm thick, the windway a real 9 x 1.6 mm tunnel open at the mouthpiece's tip, the sound window a
+// real opening in the top with its blade sloping under; a cork pea inside; an eye at the back with a split ring through it.
+const WHISTLE_ZONES = 'Zones colours: yellow = the whistle, purple = the cork pea inside, green = the ring.';
 const WHISTLE_DEF = {};
 const WHISTLE_PRESETS = [['Whistle', {}]];
 const WHISTLE_TABS = [{ id: 'shape', name: 'Whistle', rows: [] }];
-const whistleWords = () => "A referee's whistle lying on its side: a round barrel, a flat mouthpiece, the sound slot on top, a split ring for the lanyard.";
+const whistleWords = () => "A referee's pea whistle lying on its side: a round hollow barrel with a cork pea inside, a flat mouthpiece with an open slot at its tip to blow into, the sound window cut into its top with a sharp edge, and a split ring through the eye at the back for a lanyard.";
+const WHISTLE_GEO = {};
 function whistleMesh() {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  const R = 0.0105, W = 0.016, Wm = 0.0125, L = 0.034, tT = 0.0062, vf = 0.0067, um = 0.0058, ub0 = -0.0012, ub1 = 0.0028, ym = (W - Wm) / 2, cw = 0.004;
-  // an outline in (u, v) extruded across the height y0..y1 with rounded edges (the bevel grows the outline by bev)
-  const ex = (sh, y0, y1, bev) => { const geo = new THREE.ExtrudeGeometry(sh, { depth: y1 - y0 - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 3, curveSegments: 64 });
-    return geo.rotateX(Math.PI / 2).translate(0, y1 - bev, 0); };
-  // the barrel = two full round walls (the flat sides, cw thick, rounded edges) + a sharp-edged core between them with
-  // the slot cut out of its top-front corner (the blade sloping down from the top, the floor); the core reaches b into
-  // each wall so the walls' inner bevels leave no groove round the barrel
-  const b = 0.0008, Rs = R - b, vb0 = Math.sqrt(R * R - ub0 * ub0), uc = Math.sqrt(R * R - vf * vf);
-  const disc = new THREE.Shape(); disc.absarc(0, 0, Rs, 0, Math.PI * 2, false);
-  for (const y0 of [0, W - cw]) add(tagMesh(ex(disc, y0, y0 + cw, b), 'label'));
-  const ch = new THREE.Shape(); ch.moveTo(ub1, vf); ch.lineTo(uc, vf); ch.absarc(0, 0, R, Math.atan2(vf, uc), Math.atan2(vb0, ub0), true); ch.lineTo(ub1, vf);
-  add(tagMesh(new THREE.ExtrudeGeometry(ch, { depth: W - 2 * cw + 2 * b, bevelEnabled: false, curveSegments: 64 }).rotateX(Math.PI / 2).translate(0, W - cw + b, 0), 'label'));
-  const mp = new THREE.Shape(); mp.moveTo(um + b, R - b); mp.lineTo(L - b, R - b); mp.lineTo(L - b, R - tT + b); mp.lineTo(um + b, 0.002); mp.lineTo(um + b, R - b);
-  add(tagMesh(ex(mp, ym, ym + Wm, b), 'label'));   // the mouthpiece, its lower edge running into the barrel
-  add(sfBox(um - ub1 + 0.0004, W - 2 * cw, 0.0008, (um + ub1) / 2, cw, vf - 0.0003, 'liquid', 0.0002));   // the slot's dark floor
-  add(sfBox(0.0008, Wm - 0.0035, 0.0013, L - 0.0002, ym + 0.00175, R - 0.00185, 'liquid', 0.0002));   // the windway opening at the tip
-  // the eye on the barrel's back (half sunk into it) and the split ring through it, sitting on the eye's inner bottom
-  const ye = W / 2, xe = -R - 0.0014, eR = 0.0022, eT = 0.0009, rr = 0.0085, rt = 0.0007;
-  add(tagMesh(new THREE.TorusGeometry(eR, eT, 10, 24).translate(xe, ye, 0), 'label'));
-  const yn = ye - (eR - eT - rt) - 0.0001, al = Math.asin((yn - rt) / (2 * rr));
+  // whistle space: u = along the mouthpiece (world x), v = the whistle's top, the sound window side (world z), w = across
+  // the barrel, its axis (world y: the whistle lies on its flat side, w = 0 on the table)
+  const R = 0.0105, W = 0.016, Wm = 0.0125, L = 0.034, tT0 = 0.0072, tT1 = 0.0056, wt = 0.0012, Ri = R - wt, ub0 = -0.0012, um = 0.0058, hw = 0.0045, wc = W / 2;
+  const ye = W / 2, xe = -R - 0.0014, eR = 0.0022, eT = 0.0009;   // the eye for the ring, at the barrel's back
+  const S = (u, v, w) => {
+    const rr = 0.0015, dr = Math.hypot(u, v) - R + rr, dw = Math.abs(w - wc) - wc + rr;
+    let d = Math.min(Math.max(dr, dw), 0) + Math.hypot(Math.max(dr, 0), Math.max(dw, 0)) - rr;                     // the barrel
+    const vb = R - tT0 + (tT0 - tT1) * Math.max(0, u) / L, ns = 1 / Math.sqrt(1 + ((tT0 - tT1) / L) ** 2);
+    let m = sdMax(v - R, (vb - v) * ns, 0.002); m = sdMax(m, Math.abs(w - wc) - Wm / 2, 0.002); m = sdMax(m, u - L, 0.002); m = Math.max(m, 0.002 - u);
+    d = sdMin(d, m, 0.0015);                                                                                         // + the mouthpiece, its top flush with the barrel's
+    d = sdMin(d, Math.hypot(Math.hypot(u - xe, w - ye) - eR, v) - eT, 0.0008);                                       // + the eye
+    const cr = Math.hypot(u, v) - Ri, cw = Math.abs(w - wc) - (wc - wt);
+    d = sdMax(d, -Math.max(cr, cw), 0.0004);                                                                          // the hollow barrel
+    d = sdMax(d, -Math.max(um - 0.0005 - u, u - L - 0.002, (R - wt - 0.0016) - v, v - (R - wt), Math.abs(w - wc) - hw), 0.0003);   // the windway, open at the tip
+    d = sdMax(d, -Math.max(ub0 + (R - v) * 0.9 - u, u - um, (R - 0.0055) - v, v - R - 0.003, Math.abs(w - wc) - hw), 0.0003);   // the sound window, its blade sloping under
+    // under the windway's floor, just past the window, the cavity reaches up so that floor stays 0.8 mm thick (a paper-thin
+    // floor there came out of the mesher as a sliver)
+    return sdMax(d, -Math.max(um - 0.001 - u, u - um - 0.002, (R - 0.0055) - v, v - (R - wt - 0.0024), Math.abs(w - wc) - hw), 0.0003); };
+  if (!WHISTLE_GEO.body) WHISTLE_GEO.body = sdNets((x, y, z) => S(x, z, y), [xe - eR - eT - 0.001, -0.001, -R - 0.001], [L + 0.001, W + 0.001, R + 0.001], 0.0003);
+  add(tagMesh(WHISTLE_GEO.body.clone(), 'label'));
+  // the cork pea, resting on the inside of the lower wall, seen through the sound window
+  const pr = 0.0032; add(tagMesh(new THREE.SphereGeometry(pr, 24, 16).translate(-0.0015, wt + pr - 0.0001, 0.0022), 'liquid'));
+  // the split ring through the eye, sitting on the eye's inner bottom, its far side resting on the table
+  const rr = 0.0085, rt = 0.0007, yn = ye - (eR - eT - rt) - 0.0001, al = Math.asin((yn - rt) / (2 * rr));
   add(tagMesh(new THREE.TorusGeometry(rr, rt, 8, 48).rotateX(Math.PI / 2).rotateZ(al).translate(xe - rr * Math.cos(al), yn - rr * Math.sin(al), 0), 'foot'));
   return centreGroup(new THREE.Group().add(g));
 }
