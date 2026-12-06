@@ -36938,7 +36938,7 @@ function outrMesh(P) {
     if (i === 0 || i === NS) { for (let j = 0; j < 2 * NP + 2; j++) row.push([x, yR, 0]); rows.push(row); continue; }
     for (let j = 0; j <= NP; j++) { const f = Math.PI * j / NP; row.push([x, yR - D * Math.sin(f), w * Math.cos(f)]); }
     for (let j = 0; j <= NP; j++) { const f = Math.PI * (1 - j / NP); row.push([x, yR - Di * Math.sin(f), wi * Math.cos(f)]); }
-    rows.push(row); }
+    rows.push(row.reverse()); }   // (12-07 hunt) each section runs the other way round: the hull was drawn inside out and rendered dark grey from every side
   add(swLoops(rows, COL.glass, true));
   const zA = -1.7, rA = 0.09; add(tagMesh(fdLathe([[0, -1.7], [0.05, -1.55], [rA, -1.2], [rA, 1.2], [0.06, 1.55], [0, 1.7]], 32).rotateZ(-Math.PI / 2).translate(0, rA, zA), 'foot'));
   for (const xb of [-0.9, 0.9]) { const yb = yRim(0.3) + 0.04 - 0.004; add(chBar(mdvV(xb, yb, 0.27), mdvV(xb, yb, zA - 0.06), 0.04, 0.04, 12, 'foot', false));
