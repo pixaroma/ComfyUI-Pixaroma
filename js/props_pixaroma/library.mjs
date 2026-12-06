@@ -12487,6 +12487,7 @@ function glassesMesh(P) {
   else { const yTip = yHinge - 0.026 - 0.002, zTip = -0.145, zR = 0; g.rotation.x = -Math.atan2(yTip - (yLow - rw), zR - zTip); }
   return centreGroup(new THREE.Group().add(g));
 }
+const WATCH_GEO = {};
 function watchMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V2 = (x, y) => new THREE.Vector2(x, y), cushion = P.pose === 'cushion';
   const cy = cushion ? 0.059 : 0;
@@ -12502,8 +12503,12 @@ function watchMesh(P) {
   // the strap path (centre line, in the y-z plane) from the 12 o'clock lugs round to the 6 o'clock lugs
   const st = 0.0032, lugY = cy + 0.0058, pts = [];
   if (cushion) { const ez = 0.024 + st / 2 - 0.0004, ey = 0.03 + st / 2 - 0.0004;
-    add(tagMesh(new THREE.CapsuleGeometry(0.03, 0.035, 6, 24).rotateZ(Math.PI / 2).scale(1, 1, 0.8).translate(0, 0.03, 0), 'foot'));
-    pts.push(weV(0, lugY, -0.026)); const a0 = Math.PI / 2 + 0.75, a1 = 2 * Math.PI + Math.PI / 2 - 0.75; for (let i = 0; i <= 50; i++) { const a = a0 + (a1 - a0) * i / 50; pts.push(weV(0, 0.03 + ey * Math.sin(a), ez * Math.cos(a))); } pts.push(weV(0, lugY, 0.026)); }
+    // (12-06 preset sweep: a capsule with the strap round its middle read as a pumpkin) a soft watch-box PILLOW: a squarish
+    // round section (a superellipse, n 3) 6 x 4.8 cm, 8 cm long with round ends; the strap hugs the same section
+    if (!WATCH_GEO.cushion) WATCH_GEO.cushion = sdNets((x, y, z) => { const q = Math.pow(Math.pow(Math.abs(y - 0.03) / 0.03, 3) + Math.pow(Math.abs(z) / 0.024, 3), 1 / 3);
+      return pldRoundEx((q - 1) * 0.024, Math.abs(x), 0.04, 0.013); }, [-0.044, -0.002, -0.027], [0.044, 0.062, 0.027], 0.0011);
+    add(tagMesh(WATCH_GEO.cushion.clone(), 'foot'));
+    pts.push(weV(0, lugY, -0.026)); const a0 = Math.PI / 2 + 0.75, a1 = 2 * Math.PI + Math.PI / 2 - 0.75; for (let i = 0; i <= 50; i++) { const a = a0 + (a1 - a0) * i / 50; const sp = (v) => Math.sign(v) * Math.pow(Math.abs(v), 2 / 3); pts.push(weV(0, 0.03 + ey * sp(Math.sin(a)), ez * sp(Math.cos(a)))); } pts.push(weV(0, lugY, 0.026)); }
   else { for (const s of [-1, 1]) { const seg = [weV(0, lugY, s * 0.026), weV(0, 0.0045, s * 0.034), weV(0, st / 2, s * 0.042), weV(0, st / 2, s * (s < 0 ? 0.12 : 0.095))]; if (s < 0) pts.push(...seg.reverse()); else pts.push(...seg); } }
   const path = new THREE.CatmullRomCurve3(pts).getSpacedPoints(cushion ? 120 : 90);
   if (P.strap === 'metal') { const geos = [], up = weV(1, 0, 0); for (let i = 0; i < path.length - 1; i += 2) { const a = path[i], b = path[Math.min(path.length - 1, i + 2)], T = b.clone().sub(a), l = T.length(); if (l < 1e-6) continue; const bx = new THREE.BoxGeometry(0.019, st, l * 0.86); const q = new THREE.Quaternion().setFromUnitVectors(weV(0, 0, 1), T.normalize()); bx.applyQuaternion(q); const m = a.clone().add(b).multiplyScalar(0.5); bx.translate(m.x, m.y, m.z); geos.push(bx); } add(tagMesh(tcMerge(geos), 'label')); }
