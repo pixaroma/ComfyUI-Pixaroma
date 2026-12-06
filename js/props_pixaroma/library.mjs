@@ -2873,7 +2873,10 @@ function archOutline(W, H, top, s = new THREE.Shape(), hole = false) {
 function archwallMesh(P) {
   const g = new THREE.Group(), W = P.width, H = Math.max(P.height, P.top === 'arch' ? W * 0.55 : 0.2), T = P.thick, sh = archOutline(W, H, P.top);
   if (P.window !== 'none') { const f = P.frame * W, Wi = W - 2 * f;
-    if (P.window === 'circle') { const rr = Math.min(Wi, H * 0.6) * 0.42, cy = P.top === 'arch' ? H - W / 2 : H * 0.62, hp = new THREE.Path(); hp.absarc(0, cy, rr, 0, Math.PI * 2, true); sh.holes.push(hp); }
+    // (12-06, slider sweep) the round opening stays inside the frame: on a low arch its centre (the arch's) sat 4.5 cm up
+    // with a 12 cm radius, the hole cut the wall's bottom edge, the outline broke and the podium floated 74 mm up
+    if (P.window === 'circle') { const rr = Math.min(Math.min(Wi, H * 0.6) * 0.42, (H - 2 * f) / 2), cy = Math.min(Math.max(P.top === 'arch' ? H - W / 2 : H * 0.62, f + rr), H - f - rr), hp = new THREE.Path();
+      if (rr > 0.01) { hp.absarc(0, cy, rr, 0, Math.PI * 2, true); sh.holes.push(hp); } }
     else { const inner = archOutline(Wi, H - f - f * 1.4, P.top === 'flat' ? 'flat' : P.top === 'half' ? 'half' : P.top, new THREE.Path(), true); inner.curves.forEach(c => { if (c.v1) c.v1.y += f * 1.4; if (c.v2) c.v2.y += f * 1.4; }); sh.holes.push(inner); } }
   const wall = tagMesh(slabGeo(sh, T, P.round), 'glass'); g.add(wall);
   // it must STAND: two feet (front + back blocks) or a long base; buried a little into the panel's bottom
@@ -3587,7 +3590,10 @@ function rockMesh(P) {
       put(one({ width: P.width * k, depth: P.depth * k, height: P.height * k * (0.8 + 0.4 * rand()) }, sd, 3), sd, Math.cos(a) * r, 0, Math.sin(a) * r * (P.depth / P.width), rand() * 6.28); }
   } else if (P.layers > 0) { const nl = Math.round(P.layers); let top = 0;
     for (let i = 0; i < nl; i++) { const k = 1 - 0.28 * i / nl, sd = P.seed * 41 + i, geo = one({ width: P.width * k * (0.9 + 0.12 * rand()), depth: P.depth * k * (0.9 + 0.12 * rand()), height: P.height / nl * 1.25, layers: 0, facets: 3, cut: 0.35, round: Math.max(0.6, P.round), sink: i ? 0 : P.sink }, sd, 3);
-      const h = geo.boundingBox.max.y - geo.boundingBox.min.y, y = i ? top - h * 0.2 : 0, sh = P.layer_d * P.width; put(geo, sd, (rand() - 0.5) * 2 * sh, y, (rand() - 0.5) * 2 * sh, rand() * 0.5); top = y + h; }
+      // (12-06, slider sweep) the shift is at most a quarter of the layer's own width / depth: a share of the WIDTH both ways
+      // pushed the layers of a 5 cm deep rock clean off each other (they floated one over the other)
+      const h = geo.boundingBox.max.y - geo.boundingBox.min.y, y = i ? top - h * 0.2 : 0, sh = P.layer_d * P.width, shx = Math.min(sh, 0.25 * P.width * k), shz = Math.min(sh, 0.25 * P.depth * k);
+      put(geo, sd, (rand() - 0.5) * 2 * shx, y, (rand() - 0.5) * 2 * shz, rand() * 0.5); top = y + h; }
   } else put(one({}, P.seed, 4), P.seed, 0, 0, 0, 0);
   if (P.ground === 'earth') { const b = new THREE.Box3().setFromObject(g, true), R = Math.max(b.max.x - b.min.x, b.max.z - b.min.z) * 0.75; g.add(muGround(R).mesh); }
   return centreGroup(new THREE.Group().add(g));
@@ -3801,8 +3807,10 @@ function chairMesh(P) {
       // what it lies on: the side wings padded bolsters half inside the back's edges, toed in; the head and lumbar pillows
       // plump, their backs 1.2 cm into the back (strapped on); the seat sides soft rolls half inside the seat, leaning in
       for (const sx of [-1, 1]) bk.add(chPillow(0.13, BH * 0.82, 0.09, sx * (W * 0.46 - 0.025), 0.04 + BH * 0.52, 0.017, 'label', 0, -sx * 0.45, 0));   // (12-06, contact audit: z 0.012 left the toed-in wing's back edge off the back)
-      bk.add(chPillow(W * 0.42, 0.13, 0.09, 0, 0.04 + BH - 0.14, 0.0375 + 0.045 - 0.012, 'foot'));
-      bk.add(chPillow(W * 0.5, 0.15, 0.09, 0, 0.04 + 0.245, 0.0375 + 0.045 - 0.012, 'foot'));
+      // (12-06, slider sweep) both pillows follow a SHORT back (a 10 cm back left the lumbar pillow floating 7 cm over it):
+      // their height and place shrink with the back below ~68 cm, as they were on longer backs
+      bk.add(chPillow(W * 0.42, Math.min(0.13, BH * 0.3), 0.09, 0, 0.04 + BH - Math.min(0.14, BH * 0.3), 0.0375 + 0.045 - 0.012, 'foot'));
+      bk.add(chPillow(W * 0.5, Math.min(0.15, BH * 0.4), 0.09, 0, 0.04 + Math.min(0.245, BH * 0.36), 0.0375 + 0.045 - 0.012, 'foot'));
       for (const sx of [-1, 1]) add(chPillow(0.11, D * 0.86, 0.07, sx * W * 0.41, SH - 0.008, 0, 'cap', -Math.PI / 2, -sx * 0.35, 0)); }
     if (exe) bk.add(chBox(W * 0.62, BH * 0.24, 0.095, 0.045, 0, 0.04 + BH - 0.005, 0, 'label', 12));   // the headrest on top
     if (P.arms === 'yes') for (const sx of [-1, 1]) { add(chRod(chV(sx * 0.08, SH - 0.1, -0.03), chV(sx * (W / 2 + 0.03), SH - 0.1, -0.03), 0.012, 'glass', 10));
@@ -3843,9 +3851,12 @@ function chairMesh(P) {
     add(chRod(chV(-xb, 0.07, fA.z - 0.07 * (fA.z - kA.z) / kA.y), chV(xb, 0.07, fA.z - 0.07 * (fA.z - kA.z) / kA.y), 0.008, 'glass', 8));
     add(chRod(chV(-xi, 0.07, fB.z + 0.07 * (tB.z - fB.z) / tB.y), chV(xi, 0.07, fB.z + 0.07 * (tB.z - fB.z) / tB.y), 0.008, 'glass', 8));
     add(chRod(chV(-xi, tB.y, tB.z), chV(xi, tB.y, tB.z), 0.008, 'glass', 8)); add(chRod(chV(-xb, kA.y, kA.z), chV(xb, kA.y, kA.z), 0.008, 'glass', 8));   // the seat sits ON these two bars (it floated)
-    add(chBox(W * 0.86, 0.022, D * 0.8, 0.008, 0, SH - 0.022, -0.02, 'cap'));
+    // (12-06, slider sweep) the seat reaches over BOTH bars (a 20 cm deep seat stopped short of the front bar and hung off
+    // the back one), and the back panel reaches into both posts (on a 1 m wide seat it stopped 8 mm short of them)
+    const sz0 = Math.min(-0.02 - D * 0.4, kA.z - 0.004), sz1 = Math.max(-0.02 + D * 0.4, tB.z + 0.004);
+    add(chBox(W * 0.86, 0.022, sz1 - sz0, 0.008, 0, SH - 0.022, (sz0 + sz1) / 2, 'cap'));
     const yb = SH + BH * 0.6, bk = new THREE.Group(); bk.position.set(0, yb, kA.z - (yb - kA.y) * Math.tan(rec)); bk.rotation.x = -rec; g.add(bk);
-    bk.add(chBox(W * 0.9, BH * 0.4, 0.016, 0.006, 0, 0, 0.0, 'label'));
+    bk.add(chBox(Math.max(W * 0.9, 2 * (xb - tube) + 0.006), BH * 0.4, 0.016, 0.006, 0, 0, 0.0, 'label'));
   } else if (P.style === 'milk') {           // a MILKING STOOL (the user's photo, 11-26): a thick round seat on 3 thick round legs that
     // splay ~10 deg, come THROUGH the seat (their ends show on top) and are cut FLAT on the floor; no back, no stretchers
     const R = W / 2, T = P.seat_t, yS = SH - T, lw = P.leg_w, L = COL.cap, ch = Math.min(0.008, T * 0.2), tilt = deg(8 + 60 * P.splay);
@@ -10971,7 +10982,11 @@ function weightMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 function skateMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = P.len, W = P.w, rw = P.wheel / 2, yAx = rw, yBase = yAx + 0.045, T = 0.011, kick = P.kick, wb = P.wb / 2;
+  // (12-06, slider sweep) the trucks stay UNDER the deck: a wheelbase longer than the deck (mini cruiser at 0.7 m on a 0.6 m
+  // deck, a 0.55 m longboard) put the baseplates past its ends and the bolt heads in the air. The baseplate's outer end
+  // (3.75 cm past the truck's centre) stops 5 mm inside where the rounded end is still 6 cm wide
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = P.len, W = P.w, rw = P.wheel / 2, yAx = rw, yBase = yAx + 0.045, T = 0.011, kick = P.kick;
+  const wb = Math.min(P.wb / 2, L / 2 - W / 2 + Math.sqrt(Math.max(0, (W / 2) ** 2 - 0.03 ** 2)) - 0.0375 - 0.005);
   const half = x => { const e = L / 2 - W / 2, ax = Math.abs(x); return ax <= e ? W / 2 : Math.sqrt(Math.max(0, (W / 2) ** 2 - (ax - e) ** 2)); };
   // the kick starts 17 cm from the end, but never before 4 cm past the truck's centre: on the mini cruiser (0.6 long,
   // wheelbase 0.28) it began under the baseplates and the deck stood 3.5 mm off their outer ends (r96, 11-28)
@@ -34813,9 +34828,10 @@ function laurMesh(P) {
     for (let i = 1; i <= 26; i++) { const t = i / 27, a = a0 + (a1 - a0) * t, base = mdvV(R * Math.cos(a), y, R * Math.sin(a)), tan = mdvV(-Math.sin(a), 0, Math.cos(a)).multiplyScalar(s), out = mdvV(Math.cos(a), 0, Math.sin(a)), L = 0.032 * (1 - 0.35 * t);
       for (const side of [-1, 1]) { const dir = tan.clone().multiplyScalar(Math.cos(0.6)).addScaledVector(out, side * Math.sin(0.6)).normalize(), c = base.clone().addScaledVector(dir, L * 0.45);
         const lf = new THREE.SphereGeometry(1, 12, 6).scale(L / 2, 0.0018, L * 0.17); lf.rotateY(-Math.atan2(dir.z, dir.x)); lf.translate(c.x, y + (side > 0 ? 0.0004 : 0), c.z); add(tagMesh(lf, zl)); } } }
-  add(tagMesh(new THREE.SphereGeometry(0.005, 12, 8).translate(0, 0.004, -R), 'cap'));
+  add(tagMesh(new THREE.SphereGeometry(0.005, 12, 8).translate(0, 0.005, -R), 'cap'));   // the knot ON the floor (12-06, slider sweep: 1 mm into it lifted the whole wreath, the leaves 1 mm up, at size 2 the tails 3 mm)
   for (const s of [-1, 1]) { add(tagMesh(new THREE.TorusGeometry(0.011, 0.0025, 6, 20).scale(1, 1, 0.4).rotateX(Math.PI / 2).translate(s * 0.013, 0.0035, -R - 0.004), 'cap'));
-    const rows = []; for (let i = 0; i <= 10; i++) { const t = i / 10, cxp = s * (0.004 + 0.02 * t), cz = -R - 0.004 - 0.05 * t, row = []; for (let j = 0; j <= 3; j++) { const f = j / 3 - 0.5; row.push([cxp + f * 0.008, 0.0006, cz + f * 0.003 * s]); } rows.push(row); }
+    // the flat ribbon tails 0.6 mm over the floor at ANY size (12-06, slider sweep: they were scaled with the wreath, at size 2 they floated)
+    const rows = [], ty = 0.0006 / clamp(+P.size || 1, 0.6, 2); for (let i = 0; i <= 10; i++) { const t = i / 10, cxp = s * (0.004 + 0.02 * t), cz = -R - 0.004 - 0.05 * t, row = []; for (let j = 0; j <= 3; j++) { const f = j / 3 - 0.5; row.push([cxp + f * 0.008, ty, cz + f * 0.003 * s]); } rows.push(row); }
     add(mdvSheet(rows, COL.cap)); }
   g.scale.setScalar(clamp(+P.size || 1, 0.6, 2)); return centreGroup(new THREE.Group().add(g)); }
 // ---- LYRE: an ancient Greek lyre (about 50 cm): a tortoise-shell sound box with a soundboard, two curved arms, a
@@ -35045,6 +35061,10 @@ function crfStrand(g, p, d, fy) {
 function crfMesh(P) {
   const out = new THREE.Group(), g = new THREE.Group(), pose = P.pose || 'crossed', parts = P.parts || 'both';
   const hasC = parts !== 'flail', hasF = parts !== 'crook', yC = CRF_R + CRF_RING, yF = CRF_RF + CRF_RING, fyB = CRF_BEAD;
+  // (12-06, slider sweep) on the floor each sceptre rests on its FATTEST end and tilts a hair so its far end touches too:
+  // laid level on its rings, the crook's butt cap and the flail's knob + top cap went 0.6-1.5 mm into the floor, the
+  // whole group was lifted by that and both hung in the air (5 mm at a 1.2 m crook, 9 mm at 2 m)
+  const yCb = CRF_R * 1.2, yFk = CRF_RF * 1.25, pC = -Math.atan((yCb - yC) / 0.29), pF = Math.atan((CRF_RF * 1.3 - yFk) / 0.303);
   const place = (o, x, y, z, yaw, pitch = 0) => { o.rotation.set(0, yaw, pitch, 'YXZ'); o.position.set(x, y, z); o.updateMatrixWorld(true); g.add(o); return o; };
   const strands = (fl, fy) => { const yaw = fl.rotation.y;   // three strands side by side out of the swivel, fanning a little
     for (const k of [-1, 0, 1]) crfStrand(g, new THREE.Vector3(0.334, 0, k * 0.0072).applyMatrix4(fl.matrixWorld), new THREE.Vector3(Math.cos(yaw - k * 0.07), 0, -Math.sin(yaw - k * 0.07)), fy); };
@@ -35058,13 +35078,13 @@ function crfMesh(P) {
     if (hasC) place(crfCrook(), 0, top + yC, zc, 0);
     if (hasF) strands(place(crfFlailHandle(), 0, top + yF, zf, 0), base + fyB);
   } else if (pose === 'crossed' && hasC && hasF) {   // the crook on the floor, the flail resting over it across the middle
-    const a = 0.38, cr = place(crfCrook(), 0, yC, 0, a), xc = 0.15, rise = 2 * yC, slope = Math.atan(rise / xc);
-    const mid = new THREE.Vector3(0.13, 0, 0).applyMatrix4(cr.matrixWorld), fl = crfFlailHandle();
+    const a = 0.38, cr = place(crfCrook(), 0, yCb, 0, a, pC), xc = 0.15;
+    const mid = new THREE.Vector3(0.13, 0, 0).applyMatrix4(cr.matrixWorld), fl = crfFlailHandle(), rise = mid.y + yC + yF - yFk, slope = Math.atan(rise / xc);
     const dir = new THREE.Vector3(Math.cos(-a), 0, -Math.sin(-a)), foot = mid.clone().sub(dir.clone().multiplyScalar(xc * Math.cos(slope)));
-    strands(place(fl, foot.x, yF, foot.z, -a, slope), fyB);
+    strands(place(fl, foot.x, yFk, foot.z, -a, slope), fyB);
   } else {   // side by side on the floor (or one alone)
-    if (hasC) place(crfCrook(), 0, yC, hasF ? -0.03 : 0, 0);
-    if (hasF) strands(place(crfFlailHandle(), 0, yF, hasC ? 0.05 : 0, 0), fyB);
+    if (hasC) place(crfCrook(), 0, yCb, hasF ? -0.03 : 0, 0, pC);
+    if (hasF) strands(place(crfFlailHandle(), 0, yFk, hasC ? 0.05 : 0, 0, pF), fyB);
   }
   g.scale.setScalar(clamp(+P.L || 0.34, 0.1, 2) / 0.34);
   return centreGroup(out.add(g));
