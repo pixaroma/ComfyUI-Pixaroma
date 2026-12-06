@@ -13542,7 +13542,10 @@ function backpackMesh(P) {
   const rows = []; for (let i = 0; i <= 36; i++) { const t = i / 36, y = H * t, hx = bhx(t), hz = bhz(t), e = Math.min(1, Math.min(t * H, (1 - t) * H) / 0.04), sh = 0.04 * (1 - Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))));
     rows.push(gaRR(hx - sh, hz - sh, Math.max(0.005, 0.06 - sh), 128).map(([x, z]) => [x, y, z + (z > 0 ? 0.015 * Math.sin(Math.PI * t) * Math.max(0, 1 - Math.pow(x / hx, 2)) : 0)])); }
   add(swLoops(rows, COL.cap, false));
-  add(bdPillow(0, H - 0.045, 0.022, 0.128, 0.112, 0.09, 21, COL.liquid));
+  // (12-07 hunt) the lid pocket DRAPES over the pack's shoulders: it sits 15 mm higher and sinks with the cube of the distance from its middle, 34 mm at the edge, so its top stays over the pack's rounded top (a flat pillow perched on the rounded top read as a hat brim with a gap under it)
+  { const lid = bdPillow(0, H - 0.03, 0.022, 0.128, 0.112, 0.09, 21, COL.liquid), lp = lid.geometry.attributes.position;
+    for (let i = 0; i < lp.count; i++) { const r = Math.max(Math.abs(lp.getX(i)) / 0.128, Math.abs(lp.getZ(i) - 0.022) / 0.112); lp.setY(i, lp.getY(i) - 0.034 * Math.min(1, r) ** 3); }
+    lid.geometry.computeVertexNormals(); add(lid); }
   const pk = []; for (let i = 0; i <= 20; i++) { const t = i / 20, y = 0.07 + 0.3 * t, e = Math.min(1, Math.min(t, 1 - t) / 0.12); pk.push(gaRR(0.11 * (0.7 + 0.3 * e), 0.03 * e + 0.004, Math.min(0.03, 0.03 * e + 0.003), 64).map(([x, z]) => [x, y, z + 0.11 + 0.02 * Math.sin(Math.PI * t)])); }
   add(swLoops(pk, COL.liquid, false));
   for (const s of [-1, 1]) { const sp = [cpV(s * 0.05, H - 0.05, -0.088), cpV(s * 0.07, H - 0.12, -0.15), cpV(s * 0.1, 0.4, -0.165), cpV(s * 0.12, 0.25, -0.15), cpV(s * 0.13, 0.17, -0.112)]; add(weBand(new THREE.CatmullRomCurve3(sp).getSpacedPoints(40), 0.065, 0.022, cpV(1, 0, 0), COL.label)); }
