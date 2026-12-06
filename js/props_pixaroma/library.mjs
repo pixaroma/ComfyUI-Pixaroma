@@ -6868,10 +6868,15 @@ function lampMesh(P) {
     const p0 = v3(0, 0.055, -0.02), p1 = p0.clone().add(v3(0, Math.cos(a1) * l1, -Math.sin(a1) * l1)), p2 = p1.clone().add(v3(0, Math.sin(a2) * l2, Math.cos(a2) * l2));
     add(chBox(0.03, 0.035, 0.03, 0.005, 0, 0.025, -0.02, 'cap', 2));
     for (const s of [-1, 1]) { add(ppTube(p0.clone().setX(s * 0.011), p1.clone().setX(s * 0.011), 0.0045, 0, 'cap', false, false, 10)); add(ppTube(p1.clone().setX(s * 0.011), p2.clone().setX(s * 0.011), 0.0045, 0, 'cap', false, false, 10)); }
-    for (const p of [p0, p1, p2]) add(ppTube(p.clone().setX(-0.019), p.clone().setX(0.019), 0.011, 0, 'foot', false, false, 16));
+    // (12-06, the user: "fix that nonsense on the lamp") the head's knuckle was the same 38 mm pin as the other joints, but
+    // the head's back dome is only 27 mm round, so the pin's flat ends poked out of the ball as shards (sqrt(19^2 + 23^2)
+    // = 29.8 mm from the dome centre). It is now 26 mm long, fully inside the dome at every angle (the dome turns with it),
+    // and the dome is 32 x 16 so it reads as one smooth ball
+    for (const p of [p0, p1]) add(ppTube(p.clone().setX(-0.019), p.clone().setX(0.019), 0.011, 0, 'foot', false, false, 16));
+    add(ppTube(p2.clone().setX(-0.013), p2.clone().setX(0.013), 0.011, 0, 'foot', false, false, 16));
     const ax = v3(0, -Math.cos(ha), Math.sin(ha)), L = 0.14 * P.h / 0.6, open = p2.clone().addScaledVector(ax, L + 0.012);
     const hd = lmShade(0.075 * P.h / 0.6, 0.026, 0, L, 0.0025, 'label'); ppAlong(hd.geometry, open, p2); add(hd);
-    const cap = new THREE.SphereGeometry(0.027, 16, 10, 0, 2 * Math.PI, 0, Math.PI / 2); ppAlong(cap, p2.clone().addScaledVector(ax, 0.012), p2.clone().addScaledVector(ax, -1)); add(tagMesh(cap, 'label'));
+    const cap = new THREE.SphereGeometry(0.027, 32, 16, 0, 2 * Math.PI, 0, Math.PI / 2); ppAlong(cap, p2.clone().addScaledVector(ax, 0.012), p2.clone().addScaledVector(ax, -1)); add(tagMesh(cap, 'label'));
     const bulb = new THREE.SphereGeometry(0.024, 16, 12); const bc = p2.clone().addScaledVector(ax, L * 0.55); bulb.translate(bc.x, bc.y, bc.z); add(tagMesh(bulb, 'liquid'));
     add(ppTube(p2.clone().addScaledVector(ax, 0.006), bc, 0.011, 0, 'cap', false, false, 14));
   } else { const H = P.h, reach = P.reach_m, Rd = P.shade_d / 2;
