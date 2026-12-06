@@ -37465,7 +37465,11 @@ const codxWords = P => `A Mesoamerican codex, a screenfold book of bark paper wi
 const codxOff = (k, P) => false;
 function codxMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.13, H = 0.2, n = clamp(Math.round(P.pages), 4, 14);
-  if (P.pose === 'closed') { add(tagMesh(roundBoxGeo(W + 0.006, 0.008, H + 0.006, 0.002), 'foot')); add(tagMesh(roundBoxGeo(W, n * 0.003, H, 0.001).translate(0, 0.008, 0), 'glass'));
+  if (P.pose === 'closed') { add(tagMesh(roundBoxGeo(W + 0.006, 0.008, H + 0.006, 0.002), 'foot'));
+    // (12-07 hunt) the folded LEAVES: n stacked 3 mm leaves (their rounded edges read as layers down the long sides) and a
+    // fold round each pair, at alternating ends (the zigzag of a screenfold seen shut); it was one plain box: a closed box
+    for (let k = 0; k < n; k++) add(tagMesh(roundBoxGeo(W, 0.003, H, 0.0009).translate(0, 0.008 + k * 0.003, 0), 'glass'));
+    for (let k = 0; k < n - 1; k++) add(tagMesh(new THREE.CylinderGeometry(0.003, 0.003, H - 0.002, 16).rotateX(Math.PI / 2).translate((k % 2 ? -1 : 1) * (W / 2 - 0.0015), 0.008 + (k + 1) * 0.003, 0), 'glass'));
     add(tagMesh(roundBoxGeo(W + 0.006, 0.008, H + 0.006, 0.002).translate(0, 0.008 + n * 0.003, 0), 'foot'));
     for (const z of [-0.03, 0.04]) add(tagMesh(roundBoxGeo(0.07, 0.0012, 0.004, 0.0004).translate(0, 0.016 + n * 0.003, z), 'cap')); }
   else { let p = mdvV(0, 0, 0); const ang = 0.6;
