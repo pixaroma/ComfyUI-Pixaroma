@@ -31179,7 +31179,7 @@ function sklCranium(x, y, z) {
   d = sdMax(d, -sdEll(ax, y, z, 0.074, -0.02, 0.018, 0.016, 0.026, 0.03), 0.02);                     // the temple hollows (before the arches)
   d = sdMin(d, sdCap(ax, y, z, [0.058, -0.043, 0.048], [0.064, -0.04, 0.0], 0.0058), 0.008);          // the cheek arches
   d = sdMin(d, sdCap(ax, y, z, [0.064, -0.04, 0.0], [0.06, -0.037, -0.02], 0.0055), 0.008);
-  d = sdMin(d, sdCap(ax, y, z, [0, -0.004, 0.086], [0.046, 0.0, 0.07], 0.009), 0.012);                 // the brow ridge (from x 0: a gap at 0.01 left a groove in the middle)
+  d = sdMin(d, sdCap(ax, y, z, [0, -0.004, 0.086], [0.046, 0.0, 0.07], 0.0075), 0.022);               // the brow ridge (from x 0: a gap at 0.01 left a groove in the middle); (12-07 hunt) 7.5 mm blended over 22 mm: 9 mm on a 12 mm blend read as a tube stuck on
   d = sdMin(d, sdCap(x, y, z, [0, -0.012, 0.085], [0, -0.033, 0.094], 0.0065), 0.01);                  // the nose bones
   d = sdMax(d, -sdEll(ax, y, z, 0.032, -0.028, 0.09, 0.019, 0.0172, 0.04), 0.006);                    // the eye sockets
   d = sdMax(d, -sdMin(sdEll(x, y, z, 0, -0.052, 0.094, 0.0125, 0.016, 0.03), sdEll(x, y, z, 0, -0.038, 0.096, 0.0075, 0.011, 0.03), 0.008), 0.004);   // the nose hole
@@ -31197,8 +31197,11 @@ function sklJaw(x, y, z) {
   // each rising branch: a plate 3 cm wide, 12 mm thick, tilted back 14 degrees, from the angle up to y -0.064; above
   // it the neck up into the knuckle and the front point, the notch left open between them (a notch CUT into a thin
   // plate came out ragged on the 3 mm grid, close-up skl_cu3)
-  const py = y + 0.088, pz = z - 0.004, u = 0.97 * py - 0.24 * pz, v = 0.24 * py + 0.97 * pz, qx = Math.abs(ax - 0.049) - 0.0015, qu = Math.abs(u) - 0.027, qv = Math.abs(v) - 0.0105;
-  const ram = Math.hypot(Math.max(qx, 0), Math.max(qu, 0), Math.max(qv, 0)) + Math.min(Math.max(qx, qu, qv), 0) - 0.0045;
+  // (12-07 hunt) the branch as the bone is: a plate ~8 mm thick whose side outline is ROUNDED (9 mm corners: the angle of
+  // the jaw is a curve) and whose angle FLARES out 5 mm at the bottom; a 12 mm box with 4.5 mm corners read as a block
+  const py = y + 0.088, pz = z - 0.004, u = 0.97 * py - 0.24 * pz, v = 0.24 * py + 0.97 * pz, rc = 0.009, xc = 0.049 + 0.005 * clamp(-u / 0.027, 0, 1) ** 2;
+  const qu = Math.abs(u) - 0.027 + rc, qv = Math.abs(v) - 0.0105 + rc, side = Math.hypot(Math.max(qu, 0), Math.max(qv, 0)) + Math.min(Math.max(qu, qv), 0) - rc, qx = Math.abs(ax - xc) - 0.001;
+  const ram = Math.hypot(Math.max(qx, 0), Math.max(side, 0)) + Math.min(Math.max(qx, side), 0) - 0.003;
   d = sdMin(d, ram, 0.012);
   d = sdMin(d, sdCap(ax, y, z, [0.049, -0.066, -0.015], [0.051, -0.054, -0.021], 0.0045), 0.006);     // the neck
   d = sdMin(d, sdCap(ax, y, z, [0.049, -0.068, 0.006], [0.048, -0.055, 0.012], 0.0038), 0.006);       // the front point
