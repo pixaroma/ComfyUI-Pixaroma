@@ -26715,17 +26715,36 @@ const CJUI_ZONES = 'Zones colours: blue = the motor base, purple = the juice jug
 const CJUI_DEF = { lid: 'no', juice: 'yes' };
 const CJUI_PRESETS = [['Citrus juicer', {}], ['Citrus juicer with lid', { lid: 'yes' }], ['Citrus juicer, empty', { juice: 'no' }]];
 const CJUI_TABS = [{ id: 'shape', name: 'Juicer', rows: [{ k: 'lid', l: 'Lid', type: 'choice', opts: [['no', 'Off'], ['yes', 'On']] }, { k: 'juice', l: 'Juice in the jug', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
-const juicerWords = P => `An electric citrus juicer: a round motor base, a juice jug with a spout${P.juice === 'yes' ? ' half full of juice' : ''}, a strainer and a ribbed reamer cone${P.lid === 'yes' ? ' under a dome lid' : ''}.`;
+const juicerWords = P => `An electric citrus juicer: a round motor base, a juice jug with a spout opposite its handle${P.juice === 'yes' ? ' half full of juice' : ''}, a slotted strainer basket with a raised rim and a ribbed reamer cone${P.lid === 'yes' ? ' under a dome lid' : ''}.`;
 function juicerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, yb = 0.07;
   add(tagMesh(lbRev([[0.0002, 0], [0.068, 0], [0.074, 0.006], [0.072, yb], [0.0002, yb]], COL.glass, null, 72).geometry, 'glass'));
-  const sp = (r, y, th) => { const a = Math.atan2(Math.sin(th - Math.PI / 2), Math.cos(th - Math.PI / 2)), s = Math.exp(-((a / 0.3) ** 2)) * Math.max(0, (y - 0.13) / 0.02) ** 2; return [r + 0.012 * s, y + 0.003 * s]; };
-  const [jug, inner] = lbVessel([[0.0002, yb], [0.064, yb], [0.068, yb + 0.004], [0.075, 0.15]], 0.003, sp); add(tagMesh(jug.geometry, 'liquid'));
+  // (12-06 fix 45, the user: the citrus juicer has problems: dark jagged triangles between the strainer and the jug's rim,
+  // all 3 presets) the jug's spout pointed to the front (90 deg from the handle) and RAISED the rim 3 mm and 12 mm out, so
+  // the rim ran up through the strainer plate's underside and lip, its lip only 6 coarse steps; the plate floated 0.5 mm
+  // over the rest of the rim. Now the spout is opposite the handle and stays at rim height (a smooth lip showing under the
+  // strainer's edge); the strainer is a basket like a real one: its underside rests ON the rim (0.1 mm) with its lip over
+  // it, a raised rim 15 mm tall, a floor with 18 slots cut right through, the reamer standing on it: a smooth ribbed cone
+  // (the old one's 5-point profile showed flat bands, its tip a dot); the lid sits on the basket's rim, a smooth dome whose
+  // top is ON the axis (a dot); the handle joins the jug 2 cm lower, clear of the strainer (it was tucked under the plate).
+  const sp = (r, y, th) => { const a = Math.atan2(Math.sin(th), Math.cos(th)), s = Math.exp(-((a / 0.3) ** 2)) * Math.max(0, (y - 0.13) / 0.02) ** 2; return [r + 0.012 * s, y]; };
+  // the jug's wall in rows every 4 mm (the spout bends only the top 2 cm) and 160 round: on one 7.6 cm row and 64 round
+  // the spout's lip was 6 coarse steps, the jagged edge under the strainer
+  const jo = [[0.0002, yb], [0.064, yb], [0.068, yb + 0.004]]; for (let k = 1; k <= 19; k++) { const y = yb + 0.004 + (0.15 - yb - 0.004) * k / 19; jo.push([0.068 + 0.007 * (y - yb - 0.004) / (0.15 - yb - 0.004), y]); }
+  const inner = lbInset(jo, 0.003), jug = lbRev(jo.concat(inner.slice().reverse()), COL.glass, sp, 160); add(tagMesh(jug.geometry, 'liquid'));
   if (P.juice === 'yes') add(tagMesh(lbLiquid(inner, 0.115).geometry, 'label'));
-  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.071, 0.14], [-0.1, 0.138], [-0.106, 0.11], [-0.096, 0.088], [-0.067, 0.085]].map(([x, y]) => new THREE.Vector3(x, y, 0))), 40, 0.006, 10, false), 'liquid'));
-  add(tagMesh(lbRev([[0.0002, 0.1505], [0.079, 0.1505], [0.0815, 0.153], [0.0805, 0.1565], [0.0002, 0.156]], COL.foot, null, 72)   /* (12-03, the user: 'the lid touches the middle part oddly') the strainer RESTS on the jug's rim with a lip over it; it sat 4 mm inside and its edge cut through the jug wall */.geometry, 'foot'));
-  add(tagMesh(lbRev([[0.04, 0.1555], [0.036, 0.17], [0.026, 0.19], [0.012, 0.208], [0.0002, 0.217]], COL.cap, (r, y, th) => [r * (1 + 0.12 * Math.abs(Math.sin(5 * th)) * Math.min(1, (0.217 - y) / 0.03)), y], 90).geometry, 'cap'));
-  if (P.lid === 'yes') add(tagMesh(lbRev([[0.0805, 0.1562], [0.0812, 0.175], [0.068, 0.22], [0.037, 0.241], [0.0002, 0.246]], COL.cap, null, 72).geometry, 'cap'));
+  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.072, 0.128], [0.098, 0.127], [0.106, 0.104], [0.097, 0.085], [0.0675, 0.08]].map(([x, y]) => new THREE.Vector3(-x, y, 0))), 48, 0.006, 16, false), 'liquid'));
+  const yr = 0.1501;   // the strainer's underside, on the jug's rim
+  add(tagMesh(lbRev([[0.0712, yr], [0.0785, yr], [0.0792, yr + 0.0008], [0.0792, yr + 0.0135], [0.0788, yr + 0.0148], [0.0778, yr + 0.0153], [0.0768, yr + 0.0148], [0.0764, yr + 0.0135],
+    [0.0764, yr + 0.0032], [0.0752, yr + 0.0016], [0.0712, yr + 0.0013], [0.0712, yr]], COL.foot, null, 128).geometry, 'foot'));
+  { const circ = (r, n, rev) => { const p = []; for (let i = 0; i < n; i++) { const a = 2 * Math.PI * (rev ? n - i : i) / n; p.push(new THREE.Vector2(r * Math.cos(a), r * Math.sin(a))); } return p; };
+    const fl = new THREE.Shape(circ(0.0718, 128, false)); fl.holes.push(new THREE.Path(circ(0.0395, 96, true)));
+    for (let k = 0; k < 18; k++) { const a = 2 * Math.PI * k / 18, c = Math.cos(a), sn = Math.sin(a), sl = new THREE.Path(), w = 0.0018, r0 = 0.047, r1 = 0.064;
+      sl.absarc(r0 * c, r0 * sn, w, a + Math.PI / 2, a + 3 * Math.PI / 2, false); sl.absarc(r1 * c, r1 * sn, w, a - Math.PI / 2, a + Math.PI / 2, false); fl.holes.push(sl); }
+    const fg = new THREE.ExtrudeGeometry(fl, { depth: 0.0013, bevelEnabled: false, curveSegments: 6 }); fg.rotateX(-Math.PI / 2).translate(0, yr, 0); add(tagMesh(fg, 'foot')); }
+  const rp = [[0, yr + 0.0012], [0.0405, yr + 0.0012], ...chlSpline([[0.0405, yr + 0.0012], [0.0392, 0.16], [0.0345, 0.175], [0.0265, 0.19], [0.0155, 0.204], [0.0065, 0.2138], [0, 0.217]], 36).slice(1)];
+  add(tagMesh(lbRev(rp, COL.cap, (r, y, th) => [r * (1 + 0.1 * Math.pow((1 - Math.cos(10 * th)) / 2, 0.8) * Math.min(1, (0.217 - y) / 0.03) * Math.min(1, (y - yr) / 0.004)), y], 120).geometry, 'cap'));
+  if (P.lid === 'yes') add(tagMesh(lbRev([[0.0779, yr + 0.0153], ...chlSpline([[0.0806, yr + 0.0153], [0.0816, yr + 0.022], [0.0812, 0.185], [0.074, 0.214], [0.058, 0.236], [0.034, 0.249], [0, 0.2525]], 40)], COL.cap, null, 96).geometry, 'cap'));
   return centreGroup(new THREE.Group().add(g));
 }
 /* ======================= BEAUTY 2 (11-28, metres; sizes in refs_group3.md 1-8) ======================= */
