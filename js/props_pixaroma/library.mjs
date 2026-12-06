@@ -11055,7 +11055,7 @@ function notebookMesh(P) {
     const slab = (w, d, rr, h, y0, x, zone) => add(tagMesh(pkRRSolid(w, d, rr, h, y0).translate(x, 0, 0), zone));
     slab(W, Hh, r, bt, e, 0, 'cap'); slab(W, Hh, r, bt, e + T - bt, 0, 'cap');
     slab(W - sq - bt, Hh - 2 * sq, r - sq, T - 2 * bt, e + bt, (bt - sq) / 2, 'glass');
-    add(sfBox(bt, T - 0.0004, Hh - 0.012, -W / 2 + bt / 2, e + 0.0002, 0, 'foot', 0.0005));   // (12-06) 0.2 mm inside the covers' outer planes (shared them: a shimmer)
+    add(sfBox(bt, T - 0.0004, Hh - 0.012, -W / 2 + bt / 2 - 0.0003, e + 0.0002, 0, 'foot', 0.0005));   // (12-06) 0.2 mm inside the covers' outer planes (shared them: a shimmer); 0.3 mm proud of their edges (its back was their edge plane)
     const band = pkRR(Hh + 2 * e, T + 2 * e, 0.002); band.holes.push(pkRR(Hh, T, 0.0008));
     const bg = new THREE.ExtrudeGeometry(band, { depth: 0.006, bevelEnabled: false, curveSegments: 6 }); bg.rotateY(Math.PI / 2); bg.translate(W / 2 - 0.028, e + T / 2, 0); add(tagMesh(bg, 'liquid'));
     add(sfStroke(sfCurve([[-Hh / 2 + 0.012, e + T / 2], [-Hh / 2 - 0.004, e + T / 2], [-Hh / 2 - 0.013, e + T * 0.3], [-Hh / 2 - 0.02, 0.0004], [-Hh / 2 - 0.05, 0.0002]], 24), 0.0004, 0.005, 0.012, 'liquid', 0));
@@ -26542,7 +26542,7 @@ function wedgingTableMesh(P) {
 }
 function wareRackMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(rwBox(0.035, 1.8, 0.035, sx * 0.59, 0, sz * 0.215, 'glass'));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(rwBox(0.035, 1.805, 0.035, sx * 0.59, 0, sz * 0.215, 'glass'));   // 5 mm over the top shelf (12-06: their tops were the shelf's top at the corners)
   const Y = [0.12, 0.47, 0.82, 1.17, 1.52]; for (const y of Y.concat([1.775])) add(rwBox(1.2, 0.025, 0.45, 0, y, 0, 'label'));
   if (P.load !== 'empty') { const PF = [[[0.0002, 0], [0.06, 0], [0.065, 0.14], [0.068, 0.15]], [[0.0002, 0], [0.04, 0], [0.08, 0.05], [0.095, 0.07]], [[0.0002, 0], [0.045, 0], [0.07, 0.08], [0.05, 0.16], [0.04, 0.2], [0.045, 0.21]]];
     Y.forEach((y, j) => { for (let i = 0; i < 5; i++) add(tagMesh(pqVes(PF[(i + j) % 3], 0.006, 24).translate(-0.48 + i * 0.24, y + 0.024, (i % 2) * 0.06 - 0.03), j % 2 ? 'liquid' : 'cap')); }); }
