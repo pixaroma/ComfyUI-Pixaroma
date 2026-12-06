@@ -27067,14 +27067,53 @@ function mantelClockMesh(P) {
   add(fsCyl(0.0615, 0.004, 'z', 0, yc, zf + 0.0005, 'cap', 96)); mtcBars(add, 0, yc, zd, 0.044, 0.055, 'glass'); mtcHands(add, 0, yc, zd, 1);
   return centreGroup(new THREE.Group().add(g));
 }
+// (12-06 fault hunt, rebuilt: two plain boxes with five slabs and a ball each, a board behind, a lamp of two square
+// struts and a cone, a disc and a stick on top) a real watchmaker's bench, 0.9 m wide, the top at 96 cm: two pedestals
+// of eight shallow drawers with brass knobs on recessed plinths, a pencil drawer between them, a raised back with two
+// rows of six small drawers and a shelf, curved side cheeks (so nothing rolls off), an articulated lamp on the shelf
+// (a weighted base, two round arms, an elbow, a bell shade with its bulb); on top a movement in its ring holder, a
+// loupe, tweezers and a screwdriver stand
+function wbRod(add, a, b, r, zone) { const d = new THREE.Vector3().subVectors(b, a), L = d.length(), c = new THREE.CylinderGeometry(r, r, L, 16);
+  c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return add(tagMesh(c, zone)); }
 function watchBenchMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  add(rwBox(0.9, 0.04, 0.5, 0, 0.92, 0, 'label')); add(rwBox(0.9, 0.25, 0.03, 0, 0.955, -0.235, 'label'));
-  for (const sx of [-1, 1]) { add(rwBox(0.25, 0.93, 0.48, sx * 0.32, 0, 0, 'label')); for (let k = 0; k < 5; k++) { const y = 0.05 + k * 0.17; add(rwBox(0.22, 0.15, 0.015, sx * 0.32, y, 0.243, 'cap')); add(tagMesh(new THREE.SphereGeometry(0.012, 16, 8).translate(sx * 0.32, y + 0.075, 0.255), 'glass')); } }
-  add(fsCyl(0.06, 0.02, 'y', 0.3, 0.97, -0.15, 'glass', 24)); bcStrut(add, fmV(0.3, 0.97, -0.15), fmV(0.2, 1.3, -0.05), 0.015, 'glass', 0.015); bcStrut(add, fmV(0.2, 1.3, -0.05), fmV(0.05, 1.25, 0.05), 0.015, 'glass', 0.015);
-  add(tagMesh(new THREE.CylinderGeometry(0.03, 0.07, 0.1, 32, 1).translate(0.05, 1.21, 0.05), 'cap'));
-  if (P.tools !== 'bare') { add(fsCyl(0.025, 0.006, 'y', 0, 0.962, 0.1, 'glass', 24)); add(fsCyl(0.015, 0.025, 'y', -0.1, 0.971, 0.05, 'liquid', 16));
-    for (const dz of [0, 0.004]) add(rwBox(0.12, 0.004, 0.003, 0.12, 0.958, 0.12 + dz, 'glass')); }
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, yt = 0.96;
+  for (const sx of [-1, 1]) { const x = sx * 0.32;
+    add(sfBox(0.23, 0.06, 0.44, x, 0, -0.01, 'label', 0.003)); add(sfBox(0.25, 0.865, 0.48, x, 0.06, 0, 'label', 0.004));
+    for (let k = 0; k < 8; k++) { const y = 0.075 + k * 0.1065; add(sfBox(0.215, 0.095, 0.012, x, y, 0.242, 'cap', 0.002));
+      add(fsCyl(0.003, 0.012, 'z', x, y + 0.0475, 0.252, 'glass', 12)); add(tagMesh(new THREE.SphereGeometry(0.0085, 16, 10).translate(x, y + 0.0475, 0.261), 'glass')); } }
+  add(sfBox(0.39, 0.075, 0.46, 0, 0.85, 0, 'label', 0.003)); add(sfBox(0.36, 0.06, 0.012, 0, 0.857, 0.232, 'cap', 0.002)); add(tagMesh(new THREE.SphereGeometry(0.0085, 16, 10).translate(0, 0.887, 0.245), 'glass'));   // the pencil drawer
+  add(sfBox(0.92, 0.035, 0.52, 0, 0.925, 0.01, 'label', 0.006));   // the worktop
+  // the raised back: a panel, two curved side cheeks, a bank of 2 x 6 small drawers, a shelf on top
+  add(sfBox(0.92, 0.3, 0.02, 0, yt, -0.24, 'label', 0.003));
+  const ck = [[-0.25, 0], [0.26, 0], [0.26, 0.035]]; for (let i = 1; i <= 16; i++) { const t = i / 16; ck.push([0.26 - 0.41 * t, 0.035 + 0.265 * Math.pow(t, 1.8)]); } ck.push([-0.25, 0.3]);
+  for (const sx of [-1, 1]) add(tagMesh(new THREE.ExtrudeGeometry(wnShape(ck), { depth: 0.02, bevelEnabled: false, curveSegments: 4 }).rotateY(-Math.PI / 2).translate(sx > 0 ? 0.46 : -0.44, yt, 0), 'label'));
+  add(sfBox(0.84, 0.13, 0.13, 0, yt, -0.165, 'label', 0.003));
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) { const x = -0.35 + i * 0.14, y = yt + 0.006 + r * 0.062; add(sfBox(0.125, 0.055, 0.008, x, y, -0.098, 'cap', 0.0015)); add(tagMesh(new THREE.SphereGeometry(0.005, 12, 8).translate(x, y + 0.0275, -0.091), 'glass')); }
+  add(sfBox(0.92, 0.015, 0.17, 0, yt + 0.3, -0.165, 'label', 0.003));
+  // the lamp on the shelf's right end
+  const ys = yt + 0.315, base = fmV(0.36, ys + 0.022, -0.2), elbow = fmV(0.32, ys + 0.175, -0.08), head = fmV(0.14, ys + 0.105, 0.1);
+  add(tagMesh(fdLathe([[0.0003, 0], [0.045, 0], [0.045, 0.008], [0.03, 0.018], [0.012, 0.022], [0.0003, 0.022]], 48).translate(0.36, ys, -0.2), 'glass'));
+  wbRod(add, base, elbow, 0.006, 'glass'); wbRod(add, elbow, head, 0.006, 'glass');
+  for (const p of [base, elbow, head]) add(tagMesh(new THREE.SphereGeometry(0.011, 16, 12).translate(p.x, p.y, p.z), 'glass'));
+  add(tagMesh(fdLathe([[0.0003, 0.075], [0.015, 0.074], [0.03, 0.066], [0.048, 0.045], [0.062, 0.018], [0.068, 0.002], [0.066, 0], [0.063, 0.002], [0.058, 0.018], [0.044, 0.043], [0.027, 0.062], [0.0003, 0.07]], 64).translate(head.x, head.y - 0.075 - 0.008, head.z), 'cap'));
+  add(tagMesh(new THREE.SphereGeometry(0.02, 20, 14).translate(head.x, head.y - 0.06, head.z), 'liquid')); add(fsCyl(0.012, 0.0315, 'y', head.x, head.y - 0.03125, head.z, 'glass', 24));   // the bulb in its socket under the shade's crown
+  if (P.tools !== 'bare') {
+    // a movement in its ring holder: the ring on three feet, three jaws, the plate with wheels and a balance
+    add(tagMesh(new THREE.TorusGeometry(0.038, 0.006, 12, 64).rotateX(Math.PI / 2).translate(0, yt + 0.012, 0.1), 'glass'));
+    for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + 0.3, c = Math.cos(a), s = Math.sin(a);
+      add(fsCyl(0.0035, 0.007, 'y', 0.038 * c, yt + 0.0035, 0.1 + 0.038 * s, 'glass', 12)); add(sfBox(0.012, 0.008, 0.008, 0.03 * c, yt + 0.008, 0.1 + 0.03 * s, 'glass', 0.001)); }
+    add(fsCyl(0.026, 0.005, 'y', 0, yt + 0.0125, 0.1, 'glass', 48));
+    for (const [x, z, r] of [[0, 0, 0.012], [0.012, -0.01, 0.007], [-0.011, -0.012, 0.006]]) add(fsCyl(r, 0.0016, 'y', x, yt + 0.0158, 0.1 + z, 'cap', 32));
+    add(tagMesh(new THREE.TorusGeometry(0.008, 0.0012, 8, 32).rotateX(Math.PI / 2).translate(0.008, yt + 0.0172, 0.114), 'glass'));
+    // a loupe standing on its eyecup
+    add(tagMesh(fdLathe([[0.0003, 0], [0.018, 0], [0.018, 0.004], [0.014, 0.03], [0.012, 0.032], [0.0003, 0.032]], 40).translate(-0.12, yt, 0.07), 'liquid'));
+    // tweezers: two tapered blades joined at the back, the tips 6 mm apart
+    const tw = []; for (const s of [-1, 1]) tw.push(new THREE.ExtrudeGeometry(wnShape([[0, s * 0.0005], [0, s * 0.0085], [0.12, s * 0.0045], [0.12, s * 0.003]]), { depth: 0.0012, bevelEnabled: false }));
+    add(tagMesh(tcMerge(tw.map(t => t.rotateX(-Math.PI / 2).rotateY(0.35).translate(0.08, yt, 0.17))), 'glass'));
+    // a screwdriver stand: a turned base, five drivers standing in it, knurled caps
+    add(tagMesh(fdLathe([[0.0003, 0], [0.04, 0], [0.04, 0.006], [0.032, 0.012], [0.03, 0.02], [0.0003, 0.02]], 48).translate(-0.32, yt, -0.02), 'glass'));
+    for (let k = 0; k < 5; k++) { const a = k * 2 * Math.PI / 5, x = -0.32 + 0.019 * Math.cos(a), z = -0.02 + 0.019 * Math.sin(a), h = 0.075 + 0.008 * k;
+      add(fsCyl(0.0022, h, 'y', x, yt + 0.015 + h / 2, z, 'glass', 10)); add(fsCyl(0.005, 0.016, 'y', x, yt + 0.015 + h + 0.008, z, 'cap', 16)); } }
   return centreGroup(new THREE.Group().add(g));
 }
 // (12-06 fault hunt, rebuilt: 2.5 cm solid plates with square block teeth of three different pitches, so they could not
@@ -27132,7 +27171,7 @@ const mantelClockWords = P => P.shape === 'square' ? 'A wooden bracket mantel cl
 const WMB_DEF = { tools: 'tools' };
 const WMB_PRESETS = [["Watchmaker bench", {}], ['Bare watchmaker bench', { tools: 'bare' }]];
 const WMB_TABS = [{ id: 'shape', name: 'Bench', rows: [{ k: 'tools', l: 'On top', type: 'choice', opts: [['tools', 'Movement, loupe, tweezers'], ['bare', 'Nothing']] }] }];
-const watchBenchWords = P => `A tall wooden watchmaker's bench with two banks of small drawers and an arm lamp${P.tools === 'bare' ? '' : ', a watch movement, a loupe and tweezers on top'}.`;
+const watchBenchWords = P => `A tall wooden watchmaker's bench: two banks of eight shallow drawers with brass knobs and a pencil drawer between them, a raised back with two rows of small drawers and a shelf, curved side cheeks, an articulated lamp on the shelf${P.tools === 'bare' ? '' : '; a watch movement in its holder, a loupe, tweezers and a screwdriver stand on the top'}.`;
 const CGR_DEF = { set: 'three' };
 const CGR_PRESETS = [['Clock gears', {}], ['One big gear', { set: 'big' }]];
 const CGR_TABS = [{ id: 'shape', name: 'Gears', rows: [{ k: 'set', l: 'Gears', type: 'choice', opts: [['three', 'Three meshing'], ['big', 'One big']] }] }];
