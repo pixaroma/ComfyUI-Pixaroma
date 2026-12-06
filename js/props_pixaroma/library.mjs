@@ -2619,6 +2619,16 @@ function leafMesh(P) {
     const r = Math.min(0.012 * L, 0.1 * lay.Wm), into = 2.5 * r, s0 = fr(lay.stemAt + into), back = s0.T.clone().negate(), sl = P.stem * L + into, az = Math.atan2(back.z, back.x), el = Math.asin(clamp(back.y, -1, 1));
     const sf = spine(s0.p.toArray(), az, el + 0.12, sl, -0.25);
     g.add(thickLeaf(sf, sl, t => r * (1 - 0.35 * t), t => r * (1 - 0.35 * t), { K: 16, M: 10, top: 1, col: COL.cap }));
+    // (12-06, slider sweep) a LYING leaf rests on its blade too: a long narrow blade (willow) lay on its stem's down-curved
+    // end only, the whole blade 2.4 mm over the floor (4 mm at size 1.6). Tip it about the stem's lowest point until the
+    // blade's lowest point comes down to the same level (only when it floats more than 0.5 mm)
+    if (P.pose === 'lying') { const blade = g.children[0], stem = g.children[1], pts = (o) => { const a = o.geometry.attributes.position, out = []; for (let i = 0; i < a.count; i++) out.push(new THREE.Vector3().fromBufferAttribute(a, i)); return out; };
+      const bp = pts(blade), s = pts(stem).reduce((m, v) => v.y < m.y ? v : m), bmin = bp.reduce((m, v) => Math.min(m, v.y), 1e9);
+      if (bmin - s.y > 0.0005) { const c = bp.reduce((m, v) => m.add(v), new THREE.Vector3()).multiplyScalar(1 / bp.length), dh = Math.hypot(c.x - s.x, c.z - s.z);
+        if (dh > 1e-4) { const dx = (c.x - s.x) / dh, dz = (c.z - s.z) / dh; let th = Infinity;   // the first point (blade OR stem: a stem lying along the floor stops it) to reach the floor as the leaf tips toward its middle
+          for (const v of bp.concat(pts(stem))) { const h = (v.x - s.x) * dx + (v.z - s.z) * dz; if (h > 0.005) th = Math.min(th, Math.atan2(v.y - s.y, h)); }
+          if (th > 0 && th < 0.5) { const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(-dz, 0, dx), -th);
+            for (const o of [blade, stem]) { o.geometry.translate(-s.x, -s.y, -s.z); o.geometry.applyQuaternion(q); o.geometry.translate(s.x, s.y, s.z); o.geometry.computeBoundingBox(); } } } } }
   }
   return centreGroup(g);
 }
@@ -3578,7 +3588,9 @@ function rockMesh(P) {
   const one = (Q, seed, det) => rkGeo({ ...P, ...Q }, seed, low ? 1 : det);
   const n = Math.round(P.count);
   if (P.arrange === 'pebbles') {
-    for (let i = 0; i < n; i++) { const k = 0.6 + 0.6 * rand(), a = i * 2.39996 + rand() * 0.5, r = Math.sqrt(i + 0.3) * P.width * 0.8, sd = P.seed * 31 + i;
+    // (12-06, slider sweep) spaced by the LONGER side: a pebble turns any way, so long thin ones (depth 2 m on 18 cm wide)
+    // spaced by the width went through each other like sticks
+    for (let i = 0; i < n; i++) { const k = 0.6 + 0.6 * rand(), a = i * 2.39996 + rand() * 0.5, r = Math.sqrt(i + 0.3) * Math.max(P.width, P.depth) * 0.8, sd = P.seed * 31 + i;
       put(one({ width: P.width * k, depth: P.depth * k, height: P.height * k * (0.8 + 0.4 * rand()) }, sd, 3), sd, Math.cos(a) * r, 0, Math.sin(a) * r, rand() * 6.28); }
   } else if (P.arrange === 'cairn') {           // a stack: each stone sits ON the one below (measured top), a little off-centre
     let top = 0;
@@ -4299,7 +4311,9 @@ function tableMesh(P) {
   if (round) { const geo = new THREE.CylinderGeometry(W / 2, W / 2 - er * 0.6, T, 72, 1); geo.translate(0, T / 2, 0); if (P.shape === 'oval') geo.scale(1, 1, D / W);
     const m = add(tagMesh(geo, 'cap')); m.position.y = yT; }
   else add(chBox(W, T, D, er, 0, yT, 0, 'cap', 6));
-  const pedL = P.kind === 'desk' && ['left', 'both'].includes(P.ped), pedR = P.kind === 'desk' && ['right', 'both'].includes(P.ped), pw = 0.42;
+  // (12-06, slider sweep) the drawer pedestals (42 cm) fit the width: on a 25 cm desk the two lay inside each other (their
+  // faces flickered) and the modesty panel between them came out with a negative width
+  const pedL = P.kind === 'desk' && ['left', 'both'].includes(P.ped), pedR = P.kind === 'desk' && ['right', 'both'].includes(P.ped), pw = Math.min(0.42, pedL && pedR ? (P.w - 0.06) / 2 : (P.w - 0.04) * 0.6);
   // leg feet + tops: round tops put the legs on a circle (n of them), square tops at the corners, inset by the overhang
   const n = P.kind === 'stool' ? Math.round(P.nlegs) : 4, ov = P.ov, corners = [];
   if (round) for (let i = 0; i < n; i++) { const a = (i + 0.5) * 2 * Math.PI / n + (n === 3 ? Math.PI / 2 : 0), rr = Math.max(0.05, W / 2 - ov - lw / 2);
@@ -4371,7 +4385,7 @@ function tableMesh(P) {
       for (const ex of [x0, x1]) add(chBox(0.018, yt - yb, dd, 0.0015, ex + (ex === x0 ? 0.009 : -0.009), yb, -0.01, 'glass', 4));
       add(chBox(pw - 0.036, yt - yb, 0.012, 0.0015, (x0 + x1) / 2, yb, -dd / 2 + 0.006 - 0.01, 'glass', 2));
       const zf = dd / 2 - 0.01, hs = [0.3, 0.35, 0.35], tot = yt - yb - 0.01; let y = yt - 0.005;
-      for (const f of hs) { const h = tot * f; add(csFront(x0, x1, y - h, y, zf, 'label')); add(csHandle(P.handle === 'knob' ? 'knob' : 'bar', (x0 + x1) / 2, y - h * 0.3, zf + CS_FT, false, 0.12, 'label')); y -= h; } }
+      for (const f of hs) { const h = tot * f; add(csFront(x0, x1, y - h, y, zf, 'label')); add(csHandle(P.handle === 'knob' ? 'knob' : 'bar', (x0 + x1) / 2, y - h * 0.3, zf + CS_FT, false, Math.min(0.12, pw * 0.55), 'label')); y -= h; } }   // the bar never longer than the front (12-06)
     if (P.modesty === 'yes') { const xa = pedL ? -W / 2 + 0.02 + pw : -W / 2 + (legs === 'panel' ? 0.0425 : ov + lw), xb = pedR ? W / 2 - 0.02 - pw : W / 2 - (legs === 'panel' ? 0.0425 : ov + lw);
       add(chBox(xb - xa, 0.38, 0.018, 0.002, (xa + xb) / 2, yT - 0.38, -D / 2 + (legs === 'panel' ? 0.06 : ov + lw / 2), 'foot', 4)); }
   }
@@ -4471,8 +4485,10 @@ function monitorMesh(P) {
   }
   const bw = Math.min(pw * 0.55, 0.32), bh = Math.min(ph * 0.55, 0.22), zb = -pd - 0.0175;
   pan.add(chBox(bw, bh, 0.035, 0.014, 0, -bh / 2 - 0.02, zb + 0.0045, 'glass', 6));
-  if (!port && chin > 0.008) { const led = tagMesh(new THREE.SphereGeometry(0.002, 8, 6), 'liquid'); const lx = pw / 2 - 0.03, Rc = P.curve > 0.02 ? pw / (P.curve * 1.4) : 0, lz = Rc ? Rc - Math.sqrt(Rc * Rc - lx * lx) : 0;
-    led.position.set(lx, -ph / 2 + chin / 2, lz + 0.0005); pan.add(led); }
+  // (12-06, slider sweep) on a curved panel the LED is 3 cm in from the edge ALONG the arc: placed at that straight x, on a
+  // full curve it sat past the panel's end (the arc is pw long, its chord shorter) and hung 1.3 mm off it
+  if (!port && chin > 0.008) { const led = tagMesh(new THREE.SphereGeometry(0.002, 8, 6), 'liquid'); const lx = pw / 2 - 0.03, Rc = P.curve > 0.02 ? pw / (P.curve * 1.4) : 0, lz = Rc ? Rc - Rc * Math.cos(lx / Rc) : 0;
+    led.position.set(Rc ? Rc * Math.sin(lx / Rc) : lx, -ph / 2 + chin / 2, lz + 0.0005); pan.add(led); }
   pan.position.y = cy; pan.rotation.x = -deg(P.tilt); pan.updateMatrixWorld(true);
   // the stand: a neck from the base up INTO the back bulge, then the base
   const att = chV(0, -0.02, zb - 0.0125).applyMatrix4(pan.matrixWorld), baseT = 0.012;
@@ -4590,8 +4606,11 @@ function printerMesh(P) {
     const wl = D - hump - 0.06, well = new THREE.Group(); well.position.set(0, deck + 0.002, -D / 2 + hump); well.rotation.x = deg(6); g.add(well);
     well.add(chBox(W * 0.62, 0.004, wl, 0.002, 0, -0.004, wl / 2, 'foot', 2));
     if (P.paper === 'yes') well.add(chBox(0.21, 0.006, Math.min(0.29, wl - 0.01), 0.0008, 0, -0.0005, Math.min(0.29, wl - 0.01) / 2 + 0.005, 'label', 2));
-    add(chBox(W - 0.02, 0.085, 0.012, 0.004, 0, 0.012, D / 2 - 0.004, 'cap', 4));
-    add(chBox(0.1, 0.012, 0.004, 0.002, 0, 0.062, D / 2 + 0.003, 'liquid', 2));
+    // (12-06, slider sweep) the paper drawer stays under the deck's rounded top edge: on a 14 cm printer its 8.5 cm front rose
+    // 2 mm over the deck and its ends stuck out of the round corners as a bar
+    const cth = Math.min(0.085, deck - 0.012 - 0.014);
+    add(chBox(W - 0.02, cth, 0.012, 0.004, 0, 0.012, D / 2 - 0.004, 'cap', 4));
+    add(chBox(0.1, 0.012, 0.004, 0.002, 0, Math.min(0.062, 0.012 + cth - 0.023), D / 2 + 0.003, 'liquid', 2));
     // the panel juts 3.7 cm out of the hump's front face, 2.5 cm under its top, facing up and toward the user (11-28 audit:
     // set 4 mm inside the face, under the top and tilted back into the hump, the panel, screen and buttons were all buried)
     const pan = new THREE.Group(); pan.position.set(W / 2 - 0.07, H - 0.025, -D / 2 + hump + 0.035); pan.rotation.x = deg(20); g.add(pan);
@@ -4622,7 +4641,9 @@ function routerMesh(P) {
   const vents = []; for (let i = 0; i < 9; i++) { const v = roundBoxGeo(W * 0.5, 0.0015, 0.004, 0.0006, 1); v.translate(0, H + 0.0035, -D * 0.25 + i * D * 0.06); vents.push(v); }
   add(tagMesh(tcMerge(vents), 'foot'));
   const nL = Math.round(P.lights); for (let i = 0; i < nL; i++) { const l = tagMesh(new THREE.SphereGeometry(0.0022, 8, 6), 'liquid'); l.position.set(-W * 0.3 + i * W * 0.6 / Math.max(1, nL - 1), 0.004 + H * 0.5, D / 2 + 0.0005); add(l); }
-  const ports = []; for (let i = 0; i < 6; i++) { const pg = roundBoxGeo(0.014, 0.011, 0.004, 0.0008, 1); pg.translate(-W * 0.32 + i * 0.022 + (i > 3 ? 0.012 : 0), 0.004 + H * 0.5 - 0.0055, -D / 2 - 0.0012); ports.push(pg); }
+  // (12-06, slider sweep) the six ports fit the width: at a fixed 2.2 cm step a 12 cm router had its last ports past its side, in the air
+  const pst = Math.min(0.022, (0.82 * W - 0.031) / 5), pwd = Math.min(0.014, pst * 0.8);
+  const ports = []; for (let i = 0; i < 6; i++) { const pg = roundBoxGeo(pwd, 0.011, 0.004, 0.0008, 1); pg.translate(-W * 0.32 + i * pst + (i > 3 ? 0.012 : 0), 0.004 + H * 0.5 - 0.0055, -D / 2 - 0.0012); ports.push(pg); }
   add(tagMesh(tcMerge(ports), 'label'));
   // antennas: a knuckle on the back edge, the blade standing up, fanned out
   const n = Math.round(P.antennas);
@@ -4887,7 +4908,9 @@ function barrelMesh(P) {
   for (let k = 0; k < n; k++) { const a0 = k / n * 2 * Math.PI, a1 = (k + 1) / n * 2 * Math.PI;
     add(chSheet((u, v) => { const y = u * H, r = R(y), gp = gapW / r, a = a0 + gp / 2 + (a1 - a0 - gp) * v; return chV(r * Math.cos(a), y, r * Math.sin(a)); }, 16, 3, T, 'glass')); }
   // the heads sit inside, the staves stand past them by the chime; the top head shows its board joints
-  for (const top of [false, true]) { const y0 = top ? H - chime : chime, rr = R(y0) - T + 0.002, hg = new THREE.CylinderGeometry(rr, rr, 0.025, 48); hg.translate(0, top ? y0 + 0.0125 - 0.025 : y0 - 0.0125 + 0.025 - 0.025, 0); add(tagMesh(hg, 'foot'));
+  // (12-06, slider sweep) with a top wider than the bilge (an hourglass keg) the staves close in below the top head and its
+  // inner face stuck 4 cm out through them: there the top head is a shallow cone following the staves (else as before)
+  for (const top of [false, true]) { const y0 = top ? H - chime : chime, rr = R(y0) - T + 0.002, rIn = R(y0 - 0.025) - T + 0.002, hg = new THREE.CylinderGeometry(rr, top && rIn < rr ? rIn : rr, 0.025, 48); hg.translate(0, top ? y0 + 0.0125 - 0.025 : y0 - 0.0125 + 0.025 - 0.025, 0); add(tagMesh(hg, 'foot'));
     if (top) for (const z of [-rr * 0.36, 0, rr * 0.36]) add(chBox(2 * Math.sqrt(rr * rr - z * z) - 0.006, 0.0008, 0.0025, 0.0003, 0, y0 - 0.0002, z, 'liquid', 1)); }
   // iron hoops: a band following the bulge, its inner edge sunk into the staves
   const at = [0.05, 0.95, 0.24, 0.76, 0.4, 0.6, 0.13, 0.87].slice(0, Math.round(P.hoops)), hw = Math.min(0.045, H * 0.05);
