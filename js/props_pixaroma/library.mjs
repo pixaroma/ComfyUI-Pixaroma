@@ -15430,11 +15430,8 @@ function wagMesh() {
   add(tagMesh(new THREE.LatheGeometry([[0.001, 0], [0.17, 0], [0.2, 0.22], [0.17, 0.44], [0.001, 0.44]].map(([r, y]) => new THREE.Vector2(r, y)), 32).translate(0.89, yb + 0.055, -0.35), 'liquid'));   // the water barrel on it, against the bed
   return centreGroup(new THREE.Group().add(g));
 }
-// HARP (REAL size, a concert pedal harp 1.85 m tall, its plane the y-z plane, the column at the front +z): a base, a
-// straight column with rings and a crown, a square soundbox tapering from 0.44 to 0.14 m leaning back from the column's
-// foot to the top back, a curved neck (a tube along a spline, its ends in the column and the soundbox) and 30 strings
-// standing vertically from the soundboard (its face toward the column) up into the neck. The neck's height over each
-// string is read off the spline itself, so every string ends inside it
+// HARP (REAL size, a concert pedal harp about 1.75 m tall, its plane the y-z plane, the column at the front +z). Its
+// parts are described at harpMesh below (rebuilt 12-06; this header described the old square soundbox and tube neck)
 const HARP_ZONES = 'Zones colours: red = the soundbox, yellow = the column, its capital and the neck, green = the base and its pedals, blue = the strings and tuning pins.';
 const HARP_DEF = {};
 const HARP_PRESETS = [['Harp', {}]];
