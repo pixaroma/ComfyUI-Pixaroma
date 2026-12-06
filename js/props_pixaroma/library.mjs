@@ -26806,8 +26806,8 @@ const APOTHECARY_ZONES = 'Zones colours: red = drawer fronts, the stone mortar, 
 /* ======================= CLOCKSHOP (11-27) ======================= */
 // Clock shop things at real sizes. A grandfather clock (2.14 m: base, waist with a pendulum window, hood with a 32 cm
 // dial) with an arched crest and finials or a flat cornice. A cuckoo clock on a standing wall board (a gabled house,
-// dial, bird door, pendulum, two chains with pine cone weights) with the bird out or shut in. A mantel clock (30 cm)
-// arched or square. A watchmaker's bench (0.9 m wide at 96 cm, two drawer pedestals, an arm lamp) with a movement,
+// dial, bird door, pendulum, two chains with pine cone weights) with the bird out or shut in. A mantel clock: an
+// arched tambour (46 cm wide) or a square bracket clock (34 cm tall). A watchmaker's bench (0.9 m wide at 96 cm, two drawer pedestals, an arm lamp) with a movement,
 // a loupe and tweezers on it, or bare. Clock gears: three meshing brass gears, or one big one, pinned on an upright board.
 function qkHands(add, x, y, z, s) { for (const [w, L, a] of [[0.01, 0.55, -1.0], [0.006, 0.8, 0.6]]) add(tagMesh(new THREE.BoxGeometry(w * s * 6, L * s, 0.004).translate(0, L * s / 2, 0).rotateZ(a).translate(x, y, z), 'glass')); add(fsCyl(0.06 * s, 0.008, 'z', x, y, z + 0.002, 'glass', 14)); }
 function grandfatherClockMesh(P) {
@@ -26869,13 +26869,71 @@ function cuckooClockMesh(P) {
   for (const [x, L] of [[-0.055, 0.3], [0.055, 0.42]]) { add(ckcChain(x, yb, yb - L, zf - 0.05)); ckcCone(add, x, yb - L, zf - 0.05); }
   return centreGroup(new THREE.Group().add(g));
 }
+// (12-06 fault hunt, rebuilt from a model sheet, fix_1206/mantel/mantel_sheet.png: both were a flat slab, an arch or a
+// box with a lid, a flat disc and two sticks for hands) ARCHED = a tambour ("Napoleon hat") clock, 46 x 21 x 12.5 cm:
+// one smooth top curve rising into a hump over the dial and falling to rolled scrolls at both ends, on a stepped plinth
+// with bun feet, a half-round brass bezel round a dial with hour bars and shaped hands at ten past ten. SQUARE = a
+// bracket clock, 23 x 34 x 17 cm: bracket feet, a moulded base, a door frame round a square dial plate with a chapter
+// ring and four corner ornaments, a stepped cornice and platform with a brass carrying handle, a round fret each side.
+// No glass: the props are clay, a glass front would hide the dial.
+function mtcHands(add, x, y, z, s) {   // a spade hour hand and a slim minute hand at ten past ten, a domed centre boss
+  const H = [[-0.003, -0.009], [0.003, -0.009], [0.0022, 0.02], [0.0075, 0.0265], [0.0062, 0.0315], [0, 0.038], [-0.0062, 0.0315], [-0.0075, 0.0265], [-0.0022, 0.02]],
+    Mn = [[-0.0026, -0.013], [0.0026, -0.013], [0.0018, 0], [0.0009, 0.05], [0, 0.0545], [-0.0009, 0.05], [-0.0018, 0]];
+  // 2 mm plates standing 1.5 / 4.5 mm off the dial: thinner and flatter, they cast no shadow and the clay front view lost them
+  for (const [pts, a, dz] of [[H, -(10 + 1 / 6) / 12 * 2 * Math.PI, 0.0015], [Mn, -2 / 12 * 2 * Math.PI, 0.0045]])
+    add(tagMesh(new THREE.ExtrudeGeometry(wnShape(pts.map(([px, py]) => [px * s, py * s])), { depth: 0.002, bevelEnabled: false }).rotateZ(a).translate(x, y, z + dz), 'glass'));
+  add(fsCyl(0.0042 * s, 0.0075, 'z', x, y, z + 0.00375, 'glass', 24)); add(tagMesh(new THREE.SphereGeometry(0.0042 * s, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).translate(x, y, z + 0.0075), 'glass')); }
+function mtcBars(add, x, y, z, r0, r1, zone) { const b = []; for (let i = 0; i < 12; i++) b.push(new THREE.BoxGeometry(i % 3 ? 0.0024 : 0.0036, r1 - r0, 0.0012).translate(0, (r0 + r1) / 2, 0).rotateZ(i * Math.PI / 6).translate(x, y, z + 0.0006)); add(tagMesh(tcMerge(b), zone)); }
 function mantelClockMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  add(rwBox(0.34, 0.025, 0.13, 0, 0, 0, 'label'));
-  if (P.shape === 'square') { add(rwBox(0.3, 0.3, 0.1, 0, 0.02, 0, 'label')); add(rwBox(0.33, 0.03, 0.12, 0, 0.315, 0, 'label')); }
-  else { const pts = [[-0.15, 0], [0.15, 0], [0.15, 0.18]]; for (let k = 1; k < 24; k++) { const a = k * Math.PI / 24; pts.push([0.15 * Math.cos(a), 0.18 + 0.15 * Math.sin(a)]); } pts.push([-0.15, 0.18]);
-    add(wnExtrude(pts, 0.1, 'label')).geometry.translate(0, 0.02, 0); }
-  add(fsCyl(0.09, 0.012, 'z', 0, 0.2, 0.054, 'cap', 40)); qkHands(add, 0, 0.2, 0.0605, 0.09);
+  if (P.shape === 'square') {
+    const W = 0.197, D = 0.128, Wp = 0.233, Dp = 0.167, tf = 0.02, zF = D / 2, yc = 0.172;
+    // four bracket feet, each a front and a side board with a rounded inner edge, meeting at the corner
+    const fp = [[0, 0], [0, 0.0235]]; for (let i = 0; i <= 10; i++) { const ph = Math.PI / 2 * (1 - i / 10); fp.push([-0.065 + 0.02 * Math.cos(ph), 0.0235 * Math.sin(ph)]); }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      add(tagMesh(new THREE.ExtrudeGeometry(wnShape(fp.map(([x, y]) => [sx * (Wp / 2 + x), y])), { depth: tf, bevelEnabled: false }).translate(0, 0, sz > 0 ? Dp / 2 - tf : -Dp / 2), 'label'));
+      add(tagMesh(new THREE.ExtrudeGeometry(wnShape(fp.map(([x, y]) => [sz * (Dp / 2 + x), y])), { depth: tf, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(sx > 0 ? Wp / 2 : -Wp / 2 + tf, 0, 0), 'label')); }
+    add(sfBox(Wp, 0.0122, Dp, 0, 0.0235, 0, 'label', 0.002));   // the plinth on the feet, the moulded base, the case
+    add(sfBox(0.228, 0.008, 0.162, 0, 0.0357, 0, 'label', 0.003)); add(sfBox(0.212, 0.016, 0.148, 0, 0.0437, 0, 'label', 0.006));
+    add(sfBox(W, 0.2217, D, 0, 0.0595, 0, 'label', 0.003));
+    // the cornice: a rounded overhang, two steps in, the platform, the carrying handle on two posts in pivot blocks
+    [[0.215, 0.0155, 0.146, 0.2812, 0.006], [0.197, 0.0102, 0.113, 0.2967, 0.003], [0.175, 0.004, 0.105, 0.3069, 0.0015], [0.158, 0.0036, 0.09, 0.3109, 0.0015], [0.147, 0.0052, 0.0765, 0.3145, 0.002]]
+      .forEach(([w, h, d, y, b]) => add(sfBox(w, h, d, 0, y, 0, 'label', b)));
+    for (const s of [-1, 1]) { add(sfBox(0.012, 0.006, 0.012, s * 0.045, 0.3192, 0, 'glass', 0.0015)); add(fsCyl(0.003, 0.012, 'y', s * 0.045, 0.3257, 0, 'glass', 16));
+      add(tagMesh(new THREE.SphereGeometry(0.0058, 20, 12).translate(s * 0.0525, 0.3335, 0), 'glass')); }
+    add(fsCyl(0.0042, 0.1, 'x', 0, 0.3335, 0, 'glass', 24));
+    // the door frame (stiles, rails), two hinge knuckles on the right, a knob on the left
+    for (const s of [-1, 1]) add(sfBox(0.0105, 0.2, 0.006, s * 0.08375, 0.072, zF + 0.003, 'label', 0.002));
+    for (const y of [0.072, 0.2615]) add(sfBox(0.157, 0.0105, 0.006, 0, y, zF + 0.003, 'label', 0.002));
+    for (const y of [0.1, 0.244]) add(fsCyl(0.0028, 0.02, 'y', 0.0895, y, zF + 0.003, 'glass', 16));
+    add(tagMesh(new THREE.SphereGeometry(0.004, 16, 10).translate(-0.0838, yc, zF + 0.0075), 'glass'));
+    // the dial plate in the frame, a raised chapter ring with hour bars, the hands, a quatrefoil ornament in each corner
+    add(sfBox(0.157, 0.18, 0.002, 0, 0.082, zF + 0.0005, 'cap', 0.0005)); const zd = zF + 0.0015;
+    add(tagMesh(fdLathe([[0.051, 0], [0.064, 0], [0.064, 0.0012], [0.051, 0.0012], [0.051, 0]], 96).rotateX(Math.PI / 2).translate(0, yc, zd), 'cap'));
+    mtcBars(add, 0, yc, zd + 0.0012, 0.053, 0.0625, 'glass'); mtcHands(add, 0, yc, zd + 0.0024, 1.05);
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const ox = sx * 0.062, oy = yc + sy * 0.072;
+      for (const [dx, dy, r] of [[0.005, 0, 0.0045], [-0.005, 0, 0.0045], [0, 0.005, 0.0045], [0, -0.005, 0.0045], [0, 0, 0.003]]) add(tagMesh(new THREE.SphereGeometry(r, 16, 10).scale(1, 1, 0.35).translate(ox + dx, oy + dy, zd), 'glass')); }
+    // a round fret in each side: a ring and four lobes round a boss
+    for (const sx of [-1, 1]) { const xs = sx * W / 2;
+      add(tagMesh(new THREE.TorusGeometry(0.024, 0.0028, 10, 64).rotateY(Math.PI / 2).translate(xs, yc, 0), 'glass'));
+      for (const [dy, dz] of [[0.0105, 0], [-0.0105, 0], [0, 0.0105], [0, -0.0105]]) add(tagMesh(new THREE.TorusGeometry(0.0085, 0.0018, 8, 40).rotateY(Math.PI / 2).translate(xs, yc + dy, dz), 'glass'));
+      add(tagMesh(new THREE.SphereGeometry(0.003, 12, 8).translate(xs, yc, 0), 'glass')); }
+    return centreGroup(new THREE.Group().add(g));
+  }
+  // TAMBOUR: bun feet, a three-step plinth, the case = the front outline (one spline over the hump) extruded 8.4 cm deep
+  // with rounded edges, a rolled scroll at each end with a spiral bead on its faces, the bezel and dial
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.013, 24, 12).scale(1, 0.7, 1).translate(sx * 0.2, 0.0091, sz * 0.045), 'label'));
+  add(sfBox(0.46, 0.0135, 0.125, 0, 0.016, 0, 'label', 0.004)); add(sfBox(0.448, 0.012, 0.115, 0, 0.0285, 0, 'label', 0.005)); add(sfBox(0.425, 0.009, 0.104, 0, 0.04, 0, 'label', 0.003));
+  const Y0 = 0.049, top = [[0.177, 0.028], [0.165, 0.027], [0.1515, 0.0324], [0.1337, 0.0413], [0.1158, 0.0556], [0.098, 0.0779], [0.0802, 0.1046], [0.0624, 0.1278], [0.0446, 0.1402], [0.0267, 0.1474], [0, 0.15]];
+  const prof = [[-0.177, 0], [0.177, 0]].concat(fsSpline(top.concat(top.slice(0, -1).reverse().map(([x, y]) => [-x, y])), 160));
+  add(tagMesh(new THREE.ExtrudeGeometry(wnShape(prof), { depth: 0.074, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.005, bevelSegments: 3, curveSegments: 4 }).translate(0, Y0, -0.037), 'label'));
+  for (const s of [-1, 1]) { const cx = s * 0.19, cy = Y0 + 0.0285;
+    add(tagMesh(fdLathe([[0.0003, -0.042], [0.0165, -0.042], [0.0193, -0.0408], [0.02, -0.038], [0.02, 0.038], [0.0193, 0.0408], [0.0165, 0.042], [0.0003, 0.042]], 48).rotateX(Math.PI / 2).translate(cx, cy, 0), 'label'));
+    for (const fz of [-1, 1]) { const pts = []; for (let i = 0; i <= 40; i++) { const f = i / 40, a = 2.1 - f * 1.6 * 2 * Math.PI, r = 0.0172 * (1 - 0.82 * f); pts.push(fmV(cx + s * r * Math.cos(a), cy + r * Math.sin(a), fz * 0.0422)); }
+      add(gaTube(pts, t => 0.0015 * Math.min(1, t * 10, (1 - t) * 10), 6, COL.label, 160)); } }
+  const yc = Y0 + 0.0757, zf = 0.042, zd = zf + 0.0025;
+  add(tagMesh(fdLathe([[0.0615, -0.002], [0.0615, 0.004], [0.0628, 0.0085], [0.0655, 0.0112], [0.069, 0.0115], [0.0718, 0.0095], [0.0732, 0.0055], [0.0735, -0.002], [0.0615, -0.002]], 96).rotateX(Math.PI / 2).translate(0, yc, zf), 'glass'));
+  add(fsCyl(0.0615, 0.004, 'z', 0, yc, zf + 0.0005, 'cap', 96)); mtcBars(add, 0, yc, zd, 0.044, 0.055, 'glass'); mtcHands(add, 0, yc, zd, 1);
   return centreGroup(new THREE.Group().add(g));
 }
 function watchBenchMesh(P) {
@@ -26938,7 +26996,8 @@ const cuckooClockWords = P => `A carved wooden cuckoo clock shaped like a little
 const MTC_DEF = { shape: 'arch' };
 const MTC_PRESETS = [['Mantel clock', {}], ['Square mantel clock', { shape: 'square' }]];
 const MTC_TABS = [{ id: 'shape', name: 'Clock', rows: [{ k: 'shape', l: 'Shape', type: 'choice', opts: [['arch', 'Arched'], ['square', 'Square']] }] }];
-const mantelClockWords = P => `A small ${P.shape === 'square' ? 'square' : 'arched'} wooden mantel clock with a round dial on a plinth.`;
+const mantelClockWords = P => P.shape === 'square' ? 'A wooden bracket mantel clock: an upright case on bracket feet, a framed door over a square dial plate with a round chapter ring and four corner ornaments, hands at ten past ten, a stepped moulded top with a brass carrying handle, a round fret in each side.'
+  : 'A wooden tambour mantel clock: a long low case curving up into a round hump over a brass-bezelled dial with hands at ten past ten, rolled scrolls at both ends, on a stepped plinth with bun feet.';
 const WMB_DEF = { tools: 'tools' };
 const WMB_PRESETS = [["Watchmaker bench", {}], ['Bare watchmaker bench', { tools: 'bare' }]];
 const WMB_TABS = [{ id: 'shape', name: 'Bench', rows: [{ k: 'tools', l: 'On top', type: 'choice', opts: [['tools', 'Movement, loupe, tweezers'], ['bare', 'Nothing']] }] }];
