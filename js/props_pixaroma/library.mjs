@@ -4196,6 +4196,9 @@ function caseMesh(P) {
     for (let c = 0; c < cols; c++) drawerStack(fx0 + (fx1 - fx0) * c / cols, fx0 + (fx1 - fx0) * (c + 1) / cols, fy0 + openH, fy1, rows, kind === 'dresser' ? P.grad : 0);
     // the shelf stops AT the back panel (it ran to the carcass edge, through the inset back: a line across the back, 11-27)
     const zbk = P.back !== 'no' ? -D / 2 + 0.014 : -D / 2, zfr = D / 2 - 0.02;
+    // (12-06, contact audit) a divider between drawer columns, back panel to front edge: with 3 or 4 columns the middle
+    // fronts held on nothing, and at full zoom the 3 mm gap between two columns showed the empty inside
+    for (let c = 1; c < cols; c++) add(chBox(T, yi1 - yi0, zFront - zbk, 0.0015, fx0 + (fx1 - fx0) * c / cols, yi0, (zFront + zbk) / 2, 'glass', 4));
     if (openH) { add(chBox(W - 2 * T, T, zfr - zbk, 0.0015, 0, fy0 + openH - T - 0.004, (zfr + zbk) / 2, 'glass', 4));
       add(chBox(W - 2 * T, 0.012, 0.004, 0.001, 0, yi0, zFront - 0.002, 'glass', 2)); }
   } else if (kind === 'bookshelf') {
@@ -6884,7 +6887,13 @@ function lampMesh(P) {
     upright(sy, Rb, Rt, hs);
   } else if (P.kind === 'desk') { const l1 = 0.33 * P.h / 0.6, l2 = 0.33 * P.h / 0.6, a1 = P.lean * Math.PI / 180, a2 = P.reach * Math.PI / 180, ha = P.head * Math.PI / 180;
     add(tagMesh(new THREE.LatheGeometry([V(0.0005, 0), V(0.085, 0), V(0.09, 0.008), V(0.085, 0.022), V(0.03, 0.03), V(0.0005, 0.03)], 48), 'foot'));
-    const p0 = v3(0, 0.055, -0.02), p1 = p0.clone().add(v3(0, Math.cos(a1) * l1, -Math.sin(a1) * l1)), p2 = p1.clone().add(v3(0, Math.sin(a2) * l2, Math.cos(a2) * l2));
+    const p0 = v3(0, 0.055, -0.02), p1 = p0.clone().add(v3(0, Math.cos(a1) * l1, -Math.sin(a1) * l1));
+    // (12-06, slider sweep: a low lean with a steep upper arm put the head's rim INTO the base or the floor) the upper arm
+    // bends up a degree at a time until the rim's lowest point clears the base (31 mm high, 92 mm round) or the floor by 4 mm
+    const axH = v3(0, -Math.cos(ha), Math.sin(ha)), LH = 0.14 * P.h / 0.6, RH = 0.075 * P.h / 0.6, e2 = axH.clone().cross(v3(1, 0, 0)).normalize();
+    const rimLow = a => { const o = p1.clone().add(v3(0, Math.sin(a) * l2, Math.cos(a) * l2)).addScaledVector(axH, LH + 0.012); let m = 1; for (let k = 0; k < 36; k++) { const t = k / 36 * 2 * Math.PI, x = RH * Math.cos(t), y = o.y + e2.y * RH * Math.sin(t), z = o.z + e2.z * RH * Math.sin(t); m = Math.min(m, y - (Math.hypot(x, z) < 0.092 ? 0.031 : 0)); } return m; };
+    let a2b = a2; for (let k = 0; k < 120 && rimLow(a2b) < 0.004; k++) a2b += Math.PI / 180;
+    const p2 = p1.clone().add(v3(0, Math.sin(a2b) * l2, Math.cos(a2b) * l2));
     add(chBox(0.03, 0.035, 0.03, 0.005, 0, 0.025, -0.02, 'cap', 2));
     for (const s of [-1, 1]) { add(ppTube(p0.clone().setX(s * 0.011), p1.clone().setX(s * 0.011), 0.0045, 0, 'cap', false, false, 10)); add(ppTube(p1.clone().setX(s * 0.011), p2.clone().setX(s * 0.011), 0.0045, 0, 'cap', false, false, 10)); }
     // (12-06, the user: "fix that nonsense on the lamp") the head's knuckle was the same 38 mm pin as the other joints, but
@@ -16100,7 +16109,8 @@ function lockerMesh(P) {
     for (const yl of [yb + H - 0.26, yb + 0.14]) for (let k = 0; k < 6; k++) dadd(sfBox(0.16, 0.006, 0.004, dw / 2 + 0.003, yl + k * 0.018, 0.0115, 'cap', 0.0015).geometry, 'cap');   // the louvres
     dadd(sfBox(0.07, 0.032, 0.003, dw / 2 + 0.003, yb + H - 0.32, 0.011, 'label', 0.001).geometry, 'label');   // the number plate
     dadd(sfBox(0.026, 0.11, 0.012, dw - 0.04, yb + H * 0.48, 0.013, 'label', 0.003).geometry, 'label'); dadd(sfBox(0.016, 0.05, 0.012, dw - 0.04, yb + H * 0.48 + 0.03, 0.023, 'label', 0.003).geometry, 'label');   // the latch and its lift
-    for (const yh of [yb + 0.2, yb + H / 2, yb + H - 0.2]) dadd(new THREE.CylinderGeometry(0.0055, 0.0055, 0.07, 12).translate(0, yh, 0.006), 'label');   // hinges
+    for (const yh of [yb + 0.2, yb + H / 2, yb + H - 0.2]) { dadd(new THREE.CylinderGeometry(0.0055, 0.0055, 0.07, 12).translate(0, yh, 0.01), 'label');   // hinges: the barrels ON the turning line, so they stay put when the door opens
+      add(sfBox(0.006, 0.07, 0.016, x0 - W / 2 + 0.002, yh - 0.035, D / 2 + 0.005, 'label', 0.001)); }   // (12-06, contact audit) and a leaf from the frame's front edge to each barrel: an open door turns round a line 1 cm in front of the frame, so with one locker the open door hung in the air
     // it turns about its FRONT face, so an open door clears the shut one beside it
     const pv = new THREE.Group(); pv.position.set(x0 - W / 2 + 0.002, 0, D / 2 + 0.01); dg.position.set(0, 0, -0.01); pv.add(dg); if (i === op) pv.rotation.y = -1.66; g.add(pv); }
   return centreGroup(new THREE.Group().add(g));
@@ -20535,7 +20545,7 @@ function dogHouseMesh(P) {
       // audit 11-29). The old height draw r() is still made, so the sequence is the same
       if (!food) add(tagMesh(new THREE.CylinderGeometry(0.1, 0.09, 0.003, 48).translate(x, 0.04, z), 'glass')); else { const ms = [], placed = [], kg = new THREE.DodecahedronGeometry(0.008, 0), kr = 0.0072; kg.computeBoundingBox(); const hh = -kg.boundingBox.min.y;
         for (let k = 0; k < 90; k++) { const a = r() * 6.28, rr = 0.075 * Math.sqrt(r()); r(); const px = rr * Math.cos(a), pz = rr * Math.sin(a); let h = 0.012 + hh;
-          for (const b of placed) { const dh = Math.hypot(b.x - px, b.z - pz); if (dh < 2 * kr) h = Math.max(h, b.y + Math.sqrt(4 * kr * kr - dh * dh) - 0.0004); }
+          for (const b of placed) { const dh = Math.hypot(b.x - px, b.z - pz); const lift = dh < 2 * kr ? Math.sqrt(4 * kr * kr - dh * dh) : 0; if (lift > kr) h = Math.max(h, b.y + lift - 0.002); }   // (12-06, contact audit) 2 mm in (a dodecahedron is 6.4 mm to its faces, not 7.2), and only a piece really ON another lifts (a side-by-side graze lifted some 1.1 mm off the floor, touching nothing)
           if (h > 0.012 + 0.03 * (1 - rr / 0.08) + 0.006 + hh) continue; placed.push({ x: px, y: h, z: pz }); ms.push(new THREE.Matrix4().makeTranslation(x + px, h, z + pz)); }
         add(ptScatter(kg, ms, 'cap')); } };
     bowl(-0.22, D / 2 + 0.22, false); bowl(0.08, D / 2 + 0.28, true);
@@ -22931,8 +22941,14 @@ function popcornMesh(P) {
       for (let i = 0; i < n; i += 2) add(tagMesh(ciHex([0, 1].map(a => [0, 1].map(b => [0, 1].map(d => F((i + a) / n, b).addScaledVector(nn, d ? 0.0012 : -0.0006))))), 'cap')); }); }
   const ker = ciKernel(), kb = new THREE.Box3().setFromBufferAttribute(ker.attributes.position), mats = [], e = new THREE.Euler();
   const spot = () => { if (tub) { const a = R() * 6.283, r = Math.sqrt(R()) * rt * 0.92; return [Math.cos(a) * r, Math.sin(a) * r, 1 - (r / rt) ** 2]; } const x = (R() - 0.5) * tw * 0.92, z = (R() - 0.5) * td * 0.92; return [x, z, (1 - (2 * x / tw) ** 2) * (1 - (2 * z / td) ** 2)]; };
+  // (12-06, contact audit: a kernel hung 2.9 mm up in the heap) the same random kernels, then SETTLED lowest first: each one
+  // keeps its height only where the kernels already placed (or the heap's floor) hold it up there, else it drops onto them
+  const kRad = Math.min(kb.max.x - kb.min.x, kb.max.y - kb.min.y, kb.max.z - kb.min.z) / 2, kp = [];
   for (let k = 0; k < (tub ? 230 : big ? 200 : 150); k++) { const [x, z, f] = spot(), sc = 0.85 + R() * 0.35; e.set(R() * 6.3, R() * 6.3, R() * 6.3);
-    mats.push(new THREE.Matrix4().compose(fmV(x, h - 0.004 + R() * f * 0.045, z), new THREE.Quaternion().setFromEuler(e), fmV(sc, sc, sc))); }
+    kp.push({ x, z, sc, y: h - 0.004 + R() * f * 0.045, q: new THREE.Quaternion().setFromEuler(e) }); }
+  kp.sort((a, b) => a.y - b.y); const kSet = [];
+  for (const k of kp) { let sup = h - 0.004; for (const b of kSet) { const s = kRad * (k.sc + b.sc), dh = Math.hypot(b.x - k.x, b.z - k.z); if (dh < s) sup = Math.max(sup, b.y + Math.sqrt(s * s - dh * dh) - 0.002); }
+    k.y = Math.min(k.y, sup); kSet.push(k); mats.push(new THREE.Matrix4().compose(fmV(k.x, k.y, k.z), k.q, fmV(k.sc, k.sc, k.sc))); }
   add(ptScatter(ker, mats, 'foot'));
   const sp = [], spot2 = [[0.07, 0.085], [0.11, 0.06], [-0.02, 0.14], [0.16, 0.13], [-0.09, 0.08]]; for (let k = 0; k < 5; k++) { const sc = 0.9 + R() * 0.2; sp.push(new THREE.Matrix4().compose(fmV(spot2[k][0] + (R() - 0.5) * 0.02, -kb.min.y * sc, spot2[k][1] + (R() - 0.5) * 0.02), new THREE.Quaternion().setFromAxisAngle(fmV(0, 1, 0), R() * 6.3), fmV(sc, sc, sc))); }
   add(ptScatter(ker, sp, 'foot'));
