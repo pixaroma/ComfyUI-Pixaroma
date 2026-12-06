@@ -34015,6 +34015,8 @@ function bflyGeo() {
     const sb = pos.length / 3;   // the side strip round the outline
     for (let j = 0; j <= M; j++) { const o = O[j % M], kk = COL.cap; pos.push(o.x, o.y, T, o.x, o.y, -T); col.push(kk.r, kk.g, kk.b, kk.r, kk.g, kk.b); }
     for (let j = 0; j < M; j++) { const a = sb + j * 2; idx.push(a, a + 1, a + 3, a, a + 3, a + 2); }
+    // (12-07 hunt) the outlines run clockwise, so every face came out facing INTO the wing and the wings rendered dark grey: turn them all
+    for (let i = 0; i < idx.length; i += 3) { const b = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = b; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
     return g; };
   const W = { fore: wing(fore, spots[0], V2(0.03, 0.004)), hind: wing(hind, spots[1], V2(0.016, -0.023)) };
