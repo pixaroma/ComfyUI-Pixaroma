@@ -13027,16 +13027,33 @@ function tentMesh(P) {
     if (P.door === 'yes') { const w0 = 0.15, s1 = 0.47, dp = []; for (let k = 0; k <= 60; k++) { const ph = Math.PI * k / 60; dp.push(cpV(...surf(1 - (1 - s1) * Math.sin(ph), Math.PI / 2 + w0 * Math.cos(ph), 0.002))); }
       add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(dp), 120, 0.004, 6, false), 'liquid')); }
     for (const th of [Q, 3 * Q, 5 * Q, 7 * Q]) { const p = cpV(...surf(0.5, th, 0.002)), out = cpV(p.x, 0, p.z).normalize(), peg = cpV(p.x, 0, p.z).addScaledVector(out, 0.5); rods.push([p, peg.clone().setY(0.03), 0.0016], [peg, peg.clone().setY(0.035), 0.004]); }
-  } else { const NX = 40, sag = (x, s) => 0.05 * (1 - Math.pow(x / a, 2)) * Math.sin(Math.PI * s), rows = [];
-    for (let i = 0; i <= NX; i++) { const x = -a + 2 * a * i / NX, lp = []; for (let j = 0; j <= 24; j++) { const t = j / 24, s = t < 0.5 ? t * 2 : (1 - t) * 2, z = (t < 0.5 ? -b : b) * (1 - s), y = H * s, nz = t < 0.5 ? -1 : 1, sg = sag(x, s); lp.push([x, Math.max(0, y - sg * 0.6), z - nz * sg * 0.8]); }
+  } else { const NX = 40, sag = (x, s) => 0.1 * (1 - Math.pow(x / a, 2)) * Math.sin(Math.PI * s), R = [], C = [], col = COL.cap;
+    // (12-06 hunt: a bare closed prism) the walls: one fabric loop per x (up one wall to the ridge, down the other, back
+    // along the floor), sagging 10 cm between the end poles; the ends are their own panels, the front one with the doorway
+    // cut out and its two flaps rolled back up its sides and tied, or closed with a zip; spikes through the ridge on the pole tops,
+    // guy lines from the pole tops and from each wall, every corner pegged
+    for (let i = 0; i <= NX; i++) { const x = -a + 2 * a * i / NX, lp = [];
+      for (let j = 0; j <= 24; j++) { const t = j / 24, s = t < 0.5 ? t * 2 : (1 - t) * 2, z = (t < 0.5 ? -b : b) * (1 - s), y = H * s, nz = t < 0.5 ? -1 : 1, sg = sag(x, s); lp.push([x, Math.max(0, y - sg * 0.6), z - nz * sg * 0.8]); }
       // each loop runs the other way round so the faces point OUT (as built they pointed in: 0 % out, the fabric drew dark)
-      for (let j = 23; j >= 1; j--) lp.push([x, 0, -b + 2 * b * j / 24]); rows.push(lp.reverse()); }
-    add(swLoops(rows, COL.cap, false));
+      for (let j = 23; j >= 1; j--) lp.push([x, 0, -b + 2 * b * j / 24]); lp.reverse(); lp.push(lp[0]);
+      R.push(new Float32Array(lp.flat())); const c = new Float32Array(lp.length * 3); for (let k = 0; k < lp.length; k++) { c[k * 3] = col.r; c[k * 3 + 1] = col.g; c[k * 3 + 2] = col.b; } C.push(c); }
+    add(gridMesh(R, C, 49));
+    const V2 = (u, v) => new THREE.Vector2(u, v), dw = 0.42 * b, dh = 0.74 * H, arch = sd => { const o = []; for (let k = 0; k <= 16; k++) { const u = k / 16; o.push(V2(sd * dw * (1 - u), dh * (1 - (1 - u) ** 2))); } return o; };
+    add(tagMesh(new THREE.ShapeGeometry(new THREE.Shape([V2(-b, 0), V2(b, 0), V2(0, H)]), 1).rotateY(-Math.PI / 2).translate(-a, 0, 0), 'cap'));   // the back panel
+    const door = P.door === 'yes', fo = door ? [V2(-b, 0), ...arch(-1), ...arch(1).reverse().slice(1), V2(b, 0), V2(0, H)] : [V2(-b, 0), V2(b, 0), V2(0, H)];
+    add(tagMesh(new THREE.ShapeGeometry(new THREE.Shape(fo), 1).rotateY(Math.PI / 2).translate(a, 0, 0), 'cap'));   // the front panel (z = -its x)
+    if (door) for (const sd of [-1, 1]) { const e = arch(sd).slice(0, 13), pts = e.map((p, k) => { const q = e[Math.min(k + 1, e.length - 1)], r0 = e[Math.max(k - 1, 0)], tz = q.x - r0.x, ty = q.y - r0.y, l = Math.hypot(tz, ty), rr = 0.036 - 0.016 * k / 12, nz = -ty / l * sd * -1, ny = tz / l * sd * -1, s2 = Math.sign(p.x || sd);
+        return cpV(a + rr * 0.8, Math.max(rr, p.y + Math.abs(ny) * rr), -(p.x + s2 * Math.abs(nz) * rr)); });
+      add(gaTube(pts, t => 0.036 - 0.016 * t, 12, COL.liquid, 64)); const m = pts[5], m2 = pts[6]; add(gaTube([m, m2], () => 0.03, 12, COL.label, 4)); }   // the rolled flap and its tie
+    else add(tagMesh(new THREE.CylinderGeometry(0.004, 0.004, 0.78 * H, 8, 20).translate(a + 0.003, 0.39 * H, 0), 'liquid'));   // the zip
     // each A-frame pole starts r sin(tilt) up its own line, so its tilted cut end's lowest edge is ON the floor (ending at
     // y 0 its edge dipped 3.5 mm and centreGroup lifted the whole tent off the ground, tip_audit.mjs 11-29)
-    for (const sx of [-1, 1]) { const top = cpV(sx * a, H + 0.004, 0); for (const sz of [-1, 1]) { const bot = cpV(sx * a, 0, sz * b); rods.push([bot.lerp(top, 0.0065 * b / Math.hypot(b, top.y) / top.y), top, 0.0065]); } const peg = cpV(sx * (a + 0.6), 0, 0); rods.push([top, peg.clone().setY(0.03), 0.0016], [peg, peg.clone().setY(0.035), 0.004]); }
-    rods.push([cpV(-a, H + 0.004, 0), cpV(a, H + 0.004, 0), 0.006]);
-    if (P.door === 'yes') add(tagMesh(new THREE.CylinderGeometry(0.004, 0.004, 0.78 * H, 6, 20).translate(a + 0.002, 0.39 * H, 0), 'liquid')); }
+    for (const sx of [-1, 1]) { const top = cpV(sx * a, H + 0.004, 0); for (const sz of [-1, 1]) { const bot = cpV(sx * a, 0, sz * b); rods.push([bot.lerp(top, 0.0065 * b / Math.hypot(b, top.y) / top.y), top, 0.0065]); }
+      rods.push([cpV(sx * a, H - 0.01, 0), cpV(sx * a, H + 0.07, 0), 0.0045]); add(tagMesh(new THREE.SphereGeometry(0.008, 16, 10).translate(sx * a, H + 0.072, 0), 'label'));   // the spike through the ridge
+      const peg = cpV(sx * (a + 0.6), 0, 0); rods.push([cpV(sx * a, H + 0.05, 0), peg.clone().setY(0.03), 0.0016], [peg, peg.clone().setY(0.035), 0.004]);
+      for (const sz of [-1, 1]) { const cp = cpV(sx * (a + 0.05), 0, sz * (b + 0.05)); rods.push([cpV(sx * a, 0.012, sz * b), cp.clone().setY(0.03), 0.0016], [cp, cp.clone().setY(0.035), 0.004]);   // corner pegs
+        const xw = sx * a * 0.5, sg = sag(xw, 0.5), w = cpV(xw, H / 2 - sg * 0.6, sz * (b / 2 - sg * 0.8)), wp = cpV(xw, 0, sz * (b + 0.45)); rods.push([w, wp.clone().setY(0.03), 0.0016], [wp, wp.clone().setY(0.035), 0.004]); } }   // a guy line from each wall
+    rods.push([cpV(-a, H + 0.004, 0), cpV(a, H + 0.004, 0), 0.006]); }
   add(whRods(rods, 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
@@ -13134,7 +13151,7 @@ function backpackMesh(P) {
 const TENT_DEF = { kind: 'dome', len: 2.1, wid: 1.4, h: 1.1, door: 'yes' };
 const TENT_PRESETS = [['Dome tent', {}], ['Big dome tent', { len: 2.6, wid: 2.2, h: 1.4 }], ['Ridge tent', { kind: 'ridge', h: 1.05 }]];
 const TENT_TABS = [{ id: 'shape', name: 'Tent', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['dome', 'Dome'], ['ridge', 'Ridge']] }, srow('len', 'Length', 1.5, 3, 0.01), srow('wid', 'Width', 1, 2.5, 0.01), srow('h', 'Height', 0.8, 1.6, 0.01), { k: 'door', l: 'Door zip', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
-const tentWords = P => P.kind === 'dome' ? `A dome tent with two crossing poles, ${P.door === 'no' ? '' : 'a zipped door, '}guy lines and pegs.` : 'A ridge tent on two A-frame poles with a ridge pole, guy lines and pegs.';
+const tentWords = P => P.kind === 'dome' ? `A dome tent with two crossing poles, ${P.door === 'no' ? '' : 'a zipped door, '}guy lines and pegs.` : `A ridge tent on two A-frame poles with a ridge pole, ${P.door === 'no' ? 'its door zipped shut' : 'its door flaps rolled back and tied'}, guy lines and pegs.`;
 const FIRE_DEF = { stack: 'teepee', lit: 'yes' };
 const FIRE_PRESETS = [['Campfire', {}], ['Log cabin fire', { stack: 'cabin' }], ['Unlit campfire', { lit: 'no' }]];
 const FIRE_TABS = [{ id: 'shape', name: 'Campfire', rows: [{ k: 'stack', l: 'Logs', type: 'choice', opts: [['teepee', 'Teepee'], ['cabin', 'Log cabin']] }, { k: 'lit', l: 'Flames', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
