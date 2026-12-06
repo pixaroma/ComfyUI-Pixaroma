@@ -13158,7 +13158,13 @@ function bikeMesh(P) {
   else { const sw = city ? 0.14 : 0; for (const z of [-1, 1]) { add(gaTube([S1.clone().setZ(0), whV(S1.x - sw * 0.3, S1.y + (city ? 0.02 : 0), z * 0.18), whV(S1.x - sw, S1.y + (city ? 0.03 : 0), z * (mtb ? 0.37 : 0.29))], () => 0.0115, 12, COL.label, 20)); add(gaTube([whV(S1.x - sw * 0.85, S1.y + (city ? 0.028 : 0), z * (mtb ? 0.3 : 0.24)), whV(S1.x - sw, S1.y + (city ? 0.03 : 0), z * (mtb ? 0.38 : 0.3))], () => 0.016, 14, COL.liquid, 6)); } }
   // drivetrain: chainring (teeth), cog, chain, cranks, pedals
   const Rc = 0.1, Rg = 0.04, z0 = 0.048, cr = 0.5;
-  add(swRev(3, 212, (i, th) => [i === 0 || i === 3 ? 0 : Rc * (1 + 0.035 * Math.max(0, Math.cos(53 * th))), i < 2 ? -0.002 : 0.002], COL.label)).geometry.rotateX(Math.PI / 2).translate(BB.x, BB.y, z0);
+  // (12-07 hunt) the chainring is a toothed RING on five spider arms round a boss, with its five bolts (a solid toothed
+  // disc read as a saw blade)
+  add(swRev(4, 212, (i, th) => [i === 0 || i === 3 || i === 4 ? 0.074 : Rc * (1 + 0.035 * Math.max(0, Math.cos(53 * th))), i === 0 || i === 1 || i === 4 ? -0.002 : 0.002], COL.label)).geometry.rotateX(Math.PI / 2).translate(BB.x, BB.y, z0);
+  for (let k = 0; k < 5; k++) { const a = 0.3 + k * 2 * Math.PI / 5, c = Math.cos(a), s = Math.sin(a);
+    add(tagMesh(new THREE.BoxGeometry(0.062, 0.013, 0.005).translate(0.047, 0, 0).rotateZ(a).translate(BB.x, BB.y, z0), 'label'));
+    add(tagMesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.008, 16).rotateX(Math.PI / 2).translate(BB.x + 0.079 * c, BB.y + 0.079 * s, z0), 'label')); }
+  add(tagMesh(new THREE.CylinderGeometry(0.024, 0.024, 0.01, 32).rotateX(Math.PI / 2).translate(BB.x, BB.y, z0 + 0.001), 'label'));
   add(swRev(3, 96, (i, th) => [i === 0 || i === 3 ? 0 : Rg * (1 + 0.06 * Math.max(0, Math.cos(16 * th))), i < 2 ? -0.002 : 0.002], COL.label)).geometry.rotateX(Math.PI / 2).translate(-ax, R, z0);
   { const d = whV(-ax - BB.x, R - BB.y, 0), L = d.length(), a0 = Math.atan2(d.y, d.x), b = Math.acos((Rc - Rg) / L), pts = [];
     for (let k = 0; k <= 40; k++) { const a = a0 + b + (2 * Math.PI - 2 * b) * k / 40; pts.push(whV(BB.x + (Rc + 0.003) * Math.cos(a), BB.y + (Rc + 0.003) * Math.sin(a), z0)); }
