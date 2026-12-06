@@ -3702,6 +3702,8 @@ function rkGeo(P, seed, detail) {
   const B = rkBase((P.layers > 0 || P.moss > 0) && detail >= 4 ? 5 : detail), rand = rng(seed), N = B.pos.length / 3, p = Float32Array.from(B.pos), s = (seed * 13 + 5) % 997;
   const each = f => { for (let i = 0; i < N; i++) f(i, p[i * 3], p[i * 3 + 1], p[i * 3 + 2]); };
   const mul = (i, f) => { p[i * 3] *= f; p[i * 3 + 1] *= f; p[i * 3 + 2] *= f; };
+  // (12-06 hunt) a sandstone bed: the ball pushed out toward a squared-off cylinder (flat top and bottom, near-vertical sides)
+  if (P.bed) each((i, x, y, z) => { const rh = Math.hypot(x, z), q = rh > 1e-6 ? rh ** 0.35 / rh : 1; p[i * 3] = x * q; p[i * 3 + 2] = z * q; p[i * 3 + 1] = Math.sign(y) * Math.abs(y) ** 0.35; });
   each((i, x, y, z) => mul(i, 1 + 0.4 * trNoise3(x * 1.3 + s, y * 1.3, z * 1.3, s) * (0.4 + 0.6 * P.rough)));          // never a ball
   each((i, x, y, z) => mul(i, 1 + P.rough * (0.03 * trNoise3(x * 5 + s, y * 5, z * 5, s + 1) + 0.012 * trNoise3(x * 11, y * 11 + s, z * 11, s + 2))));   // grain
   for (let k = 0; k < Math.round(P.facets); k++) {                                                                       // fracture faces
@@ -3758,7 +3760,9 @@ function rockMesh(P) {
     for (let i = 1; i < n; i++) { const k = 0.3 + 0.3 * rand(), a = i * 2.39996 + rand() * 0.6, sd = P.seed * 23 + i, r = P.width * (0.42 + k * 0.4);
       put(one({ width: P.width * k, depth: P.depth * k, height: P.height * k * (0.8 + 0.4 * rand()) }, sd, 3), sd, Math.cos(a) * r, 0, Math.sin(a) * r * (P.depth / P.width), rand() * 6.28); }
   } else if (P.layers > 0) { const nl = Math.round(P.layers); let top = 0;
-    for (let i = 0; i < nl; i++) { const k = 1 - 0.28 * i / nl, sd = P.seed * 41 + i, geo = one({ width: P.width * k * (0.9 + 0.12 * rand()), depth: P.depth * k * (0.9 + 0.12 * rand()), height: P.height / nl * 1.25, layers: 0, facets: 3, cut: 0.35, round: Math.max(0.6, P.round), sink: i ? 0 : P.sink }, sd, 3);
+    for (let i = 0; i < nl; i++) { const k = 1 - 0.28 * i / nl, sd = P.seed * 41 + i, geo = one({ width: P.width * k * (0.9 + 0.12 * rand()), depth: P.depth * k * (0.9 + 0.12 * rand()), height: P.height / nl * 1.25, layers: 0, bed: 1, facets: 6, cut: 0.5, round: 0.12 + 0.2 * P.round, sink: i ? 0 : P.sink }, sd, 3);
+      // (12-06 hunt) each bed is a broken flat-topped SLAB (rkGeo's bed: near-vertical sides, 6 cut faces, barely worn):
+      // worn round (0.6+) slabs squashed from a ball were lenses, thin at the edge, and the stack read as pancakes
       // (12-06, slider sweep) the shift is at most a quarter of the layer's own width / depth: a share of the WIDTH both ways
       // pushed the layers of a 5 cm deep rock clean off each other (they floated one over the other)
       const h = geo.boundingBox.max.y - geo.boundingBox.min.y, y = i ? top - h * 0.2 : 0, sh = P.layer_d * P.width, shx = Math.min(sh, 0.25 * P.width * k), shz = Math.min(sh, 0.25 * P.depth * k);
