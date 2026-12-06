@@ -7622,15 +7622,19 @@ function knifeMesh(P) {
 function boardMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = P.w, D = P.d, T = P.t;
   if (P.kind === 'paddle') { const R = D / 2; add(tagMesh(new THREE.CylinderGeometry(R, R, T, 64).translate(0, T / 2, 0), 'glass'));
-    const hl = W - 2 * R, hw = 0.05; add(chBox(hl + 0.03, T, hw, 0.004, R + hl / 2 - 0.015, 0, 0, 'glass', 2));
-    const ho = new THREE.CylinderGeometry(0.009, 0.009, T + 0.002, 20); ho.translate(R + hl - 0.025, T / 2, 0); add(tagMesh(ho, 'liquid'));
+    // (12-06) the hanging hole is a REAL hole through the handle (a dark disc 1 mm proud of it read as a bump, like the
+    // board's handle slot the user saw): the handle an extruded rounded outline with a round hole, the same 3 cm into the disc
+    const hl = W - 2 * R, hw = 0.05, x0 = R - 0.03, x1 = R + hl, cr = 0.012, b = Math.min(0.002, T * 0.15), hs = new THREE.Shape();
+    hs.moveTo(x0, -hw / 2); hs.lineTo(x1 - cr, -hw / 2); hs.absarc(x1 - cr, -hw / 2 + cr, cr, -Math.PI / 2, 0, false); hs.lineTo(x1, hw / 2 - cr); hs.absarc(x1 - cr, hw / 2 - cr, cr, 0, Math.PI / 2, false); hs.lineTo(x0, hw / 2); hs.lineTo(x0, -hw / 2);
+    const hp = new THREE.Path(); hp.absarc(R + hl - 0.025, 0, 0.009, 0, Math.PI * 2, true); hs.holes.push(hp);
+    const hgeo = new THREE.ExtrudeGeometry(hs, { depth: T - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 24 }); hgeo.rotateX(-Math.PI / 2); hgeo.translate(0, b, 0); add(tagMesh(hgeo, 'glass'));
     return centreGroup(new THREE.Group().add(g)); }
   const r = Math.min(0.025, D * 0.12);
   add(tagMesh(pkRRSolid(W, D, r, T, 0), 'glass'));
   if (P.kind === 'butcher') { const n = Math.round(W / 0.04); for (let i = 1; i < n; i++) add(arBox(0.0012, 0.0006, D - 0.004, 0, -W / 2 + i * W / n, T - 0.0002, 0, 'liquid'));
     const m = Math.round(D / 0.04); for (let j = 1; j < m; j++) add(arBox(W - 0.004, 0.0006, 0.0012, 0, 0, T - 0.0002, -D / 2 + j * D / m, 'liquid')); }
   else { add(tagMesh(pkRRSolid(W - 0.03, D - 0.03, Math.max(0.004, r - 0.015), 0.0008, T - 0.0006, 0.006), 'liquid'));
-    const ho = new THREE.CylinderGeometry(1, 1, T + 0.002, 28); ho.scale(0.022, 1, 0.009); ho.translate(W / 2 - 0.035, T / 2, 0); add(tagMesh(ho, 'liquid')); }
+    /* (12-06, the user: a raised oval near a corner crossing the juice groove) the handle slot is gone, no replacement */ }
   return centreGroup(new THREE.Group().add(g));
 }
 function glassMesh(P) {
@@ -7702,7 +7706,7 @@ const BRD_DEF = { kind: 'board', w: 0.4, d: 0.28, t: 0.02 };
 const BRD_PRESETS = [['Cutting board', {}], ['Butcher block', { kind: 'butcher', w: 0.45, d: 0.32, t: 0.05 }], ['Round paddle board', { kind: 'paddle', w: 0.42, d: 0.28, t: 0.018 }], ['Small board', { w: 0.28, d: 0.2, t: 0.015 }]];
 const BRD_TABS = [{ id: 'shape', name: 'Board', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['board', 'Board with groove'], ['butcher', 'End-grain block'], ['paddle', 'Round with handle']] },
   srow('w', 'Length', 0.2, 0.7, 0.005), srow('d', 'Width', 0.12, 0.5, 0.005), srow('t', 'Thickness', 0.01, 0.08, 0.001)] }];
-const boardWords = P => P.kind === 'butcher' ? 'A thick end-grain wooden butcher block with a checker of grain squares.' : P.kind === 'paddle' ? 'A round wooden cutting board with a handle and a hanging hole.' : 'A wooden cutting board with rounded corners, a juice groove and a handle hole.';
+const boardWords = P => P.kind === 'butcher' ? 'A thick end-grain wooden butcher block with a checker of grain squares.' : P.kind === 'paddle' ? 'A round wooden cutting board with a handle and a hanging hole.' : 'A wooden cutting board with rounded corners and a juice groove.';
 const GLS_DEF = { kind: 'tumbler', dia: 0.08, h: 0.1, fill: 0 };
 const GLS_PRESETS = [['Tumbler', {}], ['Glass of water', { fill: 0.7 }], ['Wine glass', { kind: 'wine', dia: 0.085, h: 0.2 }], ['Glass of red wine', { kind: 'wine', dia: 0.085, h: 0.2, fill: 0.4 }], ['Champagne flute', { kind: 'flute', dia: 0.07, h: 0.23 }],
   ['Pint glass', { kind: 'pint', dia: 0.088, h: 0.15 }], ['Shot glass', { kind: 'shot', dia: 0.048, h: 0.06 }],
