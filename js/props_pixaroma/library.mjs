@@ -11818,17 +11818,71 @@ function toiletMesh(P) {
   for (const sx of [-1, 1]) { const d = new THREE.SphereGeometry(0.016, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2); d.translate(sx * 0.112, 0, zc - 0.02); add(tagMesh(d, 'cap')); }
   return centreGroup(new THREE.Group().add(g));
 }
+// (12-06 fix 47) A THICK SOFT TOWEL hung over a round bar: one closed mesh whose cross-section is a flat stadium (two
+// faces T apart, rounded side edges), its centre line up one side, over the bar (the inner face touching it) and down
+// the other side; the hems rounded off in thickness, the corners rounded, both hanging sides swinging out a little and
+// rippling into soft folds that grow toward a wavy hem, a terry ripple, a woven band near each hem.
+// o: { bar: [h, y, r] in the plane across the bar, ax: 'x' (the bar runs along x, h = z) | 'z' (bar along z, h = x),
+// a0, a1 = the towel's extent along the bar, dA / dB = how far it hangs on the +h / -h side, T, zone, seed, fold, flare }
+function drapeCloth(o) {
+  const [hb, yb, rbar] = o.bar, T = o.T || 0.009, R = rbar + T / 2 - 0.0003, sd = o.seed || 1, col = COL[o.zone] || COL.glass;
+  const fold = o.fold == null ? 1 : o.fold, flare = o.flare == null ? 1 : o.flare, rc = Math.min(o.rc || 0.03, (o.a1 - o.a0) * 0.2), am = (o.a0 + o.a1) / 2, hw0 = (o.a1 - o.a0) / 2;
+  const hsh = (i, j, k) => { const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7 + sd * 13.3) * 43758.5453; return s - Math.floor(s); };
+  const vn = (x, y, z) => { const S = 0.006, X = x / S, Y = y / S, Z = z / S, i = Math.floor(X), j = Math.floor(Y), k = Math.floor(Z), fx = X - i, fy = Y - j, fz = Z - k, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), sz = fz * fz * (3 - 2 * fz);
+    let v = 0; for (let p = 0; p < 2; p++) for (let q = 0; q < 2; q++) for (let w = 0; w < 2; w++) v += hsh(i + p, j + q, k + w) * (p ? sx : 1 - sx) * (q ? sy : 1 - sy) * (w ? sz : 1 - sz); return v * 2 - 1; };
+  const ph = [0, 1, 2, 3, 4, 5].map(k => hsh(k, 9, 2) * 6.283), lam = [0.13, 0.083, 0.21].map((l, k) => l * (0.85 + 0.3 * hsh(k, 4, 4)));
+  const wave = (a, side) => { const u = a - am, k = side > 0 ? 0 : 3; return 0.55 * Math.sin(6.283 * u / lam[0] + ph[k]) + 0.3 * Math.sin(6.283 * u / lam[1] + ph[k + 1]) + 0.25 * Math.sin(6.283 * u / lam[2] + ph[k + 2]); };
+  // the centre line: (h, y, outward normal) at arc length s, from the +h hem (s = 0) to the -h hem (s = Lt)
+  const L1 = o.dA, La = Math.PI * R, Lt = o.dA + La + o.dB;
+  const cl = s => { if (s < L1) return [hb + R, yb - (L1 - s), 1, 0, L1 - s, 1];
+    if (s < L1 + La) { const t = Math.PI * (s - L1) / La; return [hb + R * Math.cos(t), yb + R * Math.sin(t), Math.cos(t), Math.sin(t), 0, 0]; }
+    const d = s - L1 - La; return [hb - R, yb - d, -1, 0, d, -1]; };
+  const nA = 96, nR = 10, cols = [];
+  for (let i = 0; i < nA; i++) cols.push(['f', 1, -1 + 2 * i / nA]);   // the outer face, a from -1 to +1
+  for (let i = 0; i < nR; i++) cols.push(['r', 1, Math.PI / 2 - Math.PI * i / nR]);   // the +a rounded side edge
+  for (let i = 0; i < nA; i++) cols.push(['f', -1, 1 - 2 * i / nA]);   // the inner face back
+  for (let i = 0; i < nR; i++) cols.push(['r', -1, -Math.PI / 2 + Math.PI * i / nR]);   // the -a side edge
+  const M = cols.length, P = [], C = [], hem = 0.007;
+  const ring = (v, endA) => { const p = new Float32Array(M * 3), c = new Float32Array(M * 3);
+    for (let j = 0; j < M; j++) { const [kd, sg, q] = cols[j];
+      // where this column's a lies (for the wavy hem) - the face's a, or the edge's side
+      const aN = kd === 'f' ? q : sg, aw = am + aN * hw0;
+      const s0 = hem * (0.5 + 0.5 * wave(aw, 1)) * fold, s1 = Lt - hem * (0.5 + 0.5 * wave(aw, -1)) * fold;   // a wavy hem: shorter where a fold swings out
+      const s = s0 + (s1 - s0) * v, dEnd = Math.min(s - s0, s1 - s), hw = hw0 - rc + Math.sqrt(Math.max(0, rc * rc - Math.max(0, rc - dEnd) ** 2));   // rounded corners
+      const [h, y, nh, ny, hang, sideK] = cl(s), dropK = sideK > 0 ? o.dA : sideK < 0 ? o.dB : 1, fr = sideK ? Math.pow(Math.min(1, hang / dropK), 1.6) : 0;
+      const th = endA === undefined ? 1 : Math.cos(endA), ext = endA === undefined ? 0 : (T / 2) * Math.sin(endA);   // a hem: the section closes off
+      let off, a;
+      if (kd === 'f') { off = sg * T / 2 * th; a = aN * (hw - T / 2); }
+      else { off = T / 2 * th * Math.sin(q); a = sg * (hw - T / 2 + T / 2 * Math.cos(q)); }
+      const aWorld = am + a, sw = (fr * (0.003 * flare + 0.015 * fold * (0.5 + 0.5 * wave(aWorld, sideK || 1)))) || 0;   // swing out + folds, growing toward the hem
+      const band = (dd => (sstep(0.045, 0.05, dd) - sstep(0.07, 0.075, dd)) * 0.0007)(dEnd);
+      // the hem end: the path continues past the end by ext along the tangent (down on a hanging side)
+      const tH = sideK ? 0 : -ny, tY = sideK ? -1 : nh, eS = v < 0.5 ? -1 : 1;
+      let hh = h + nh * (off + sw + Math.sign(off || 1) * band), yy = y + ny * (off + sw + Math.sign(off || 1) * band);
+      if (ext) { hh += (sideK ? 0 : tH * eS) * ext; yy += (sideK ? -ext : tY * eS * ext); }
+      const xw = o.ax === 'x' ? aWorld : hh, zw = o.ax === 'x' ? hh : aWorld;
+      const ripA = 0.0003 * (kd === 'f' && sg < 0 ? sstep(0.006, 0.03, hang) : 1), n = ripA * vn(xw, yy, zw);
+      const dn = kd === 'f' ? sg : Math.sin(q), da = kd === 'f' ? 0 : sg * Math.cos(q);
+      const X = xw + (o.ax === 'x' ? da * n : nh * dn * n), Yv = yy + ny * dn * n, Z = zw + (o.ax === 'x' ? nh * dn * n : da * n);
+      p[j * 3] = X; p[j * 3 + 1] = Yv; p[j * 3 + 2] = Z; c[j * 3] = col.r; c[j * 3 + 1] = col.g; c[j * 3 + 2] = col.b; }
+    P.push(p); C.push(c); };
+  const nS = Math.max(40, Math.round(Lt / 0.0035)), nH = 6;
+  for (let i = nH; i >= 1; i--) ring(0, Math.PI / 2 * i / nH);
+  for (let i = 0; i <= nS; i++) ring(i / nS);
+  for (let i = 1; i <= nH; i++) ring(1, Math.PI / 2 * i / nH);
+  // the winding: the outer face's normal must point away from the bar (reverse the columns if it does not)
+  const r0 = P[nH + (nS >> 1)], r1 = P[nH + (nS >> 1) + 1], j0 = nA >> 1, V3 = (r, j) => new THREE.Vector3(r[j * 3], r[j * 3 + 1], r[j * 3 + 2]);
+  const a = V3(r0, j0), nrm = V3(r1, j0).sub(a).cross(V3(r0, j0 + 1).sub(a)), cen = o.ax === 'x' ? new THREE.Vector3(a.x, yb, hb) : new THREE.Vector3(hb, yb, a.z);
+  if (nrm.dot(a.clone().sub(cen)) < 0) for (const arr of [P, C]) arr.forEach((r, k) => { const out = new Float32Array(M * 3); for (let j = 0; j < M; j++) out.set(r.subarray((M - 1 - j) * 3, (M - j) * 3), j * 3); arr[k] = out; });
+  const m = gridMesh(P, C, M); m.userData.zone = o.zone; return m;
+}
 function towelMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = P.h, Wd = P.w, ys = [0.42 * H / 0.9, 0.64 * H / 0.9, H - 0.04], rb = 0.009;
   for (const sx of [-1, 1]) { const x = sx * Wd / 2; add(sfBox(0.04, 0.025, 0.34, x, 0, 0, 'foot', 0.008)); add(tagMesh(new THREE.CylinderGeometry(0.012, 0.012, H - 0.01, 18, Math.round(H / 0.02)).translate(x, 0.015 + (H - 0.01) / 2, 0), 'label'));
     const cap = new THREE.SphereGeometry(0.016, 14, 10); cap.translate(x, H + 0.005, 0); add(tagMesh(cap, 'label')); }
   ys.forEach(y => add(tagMesh(new THREE.CylinderGeometry(rb, rb, Wd, 16).rotateZ(Math.PI / 2).translate(0, y, 0), 'label')));
-  if (P.towel === 'yes') { const yb = ys[2], T = 0.012, R = rb + T, drop = 0.36 * H / 0.9, path = [];
-    for (let i = 0; i < 12; i++) { const t = i / 12; path.push([R + 0.014 * (1 - t) * (1 - t), yb - drop * (1 - t)]); }
-    for (let i = 0; i <= 16; i++) { const a = Math.PI * i / 16; path.push([R * Math.cos(a), yb + R * Math.sin(a)]); }
-    for (let i = 1; i <= 12; i++) { const t = i / 12; path.push([-R - 0.012 * t * t, yb - drop * 0.82 * t]); }
-    const n = path.length, at = v => { const f = clamp(v, 0, 1) * (n - 1), k = Math.min(n - 2, Math.floor(f)), s = f - k; return [path[k][0] + (path[k + 1][0] - path[k][0]) * s, path[k][1] + (path[k + 1][1] - path[k][1]) * s]; };
-    add(chSheet((u, v) => { const [z, y] = at(v), x = (u - 0.5) * Wd * 0.82, hang = Math.min(1, Math.max(0, yb - 0.02 - y) * 12); return baV(x, y, z + Math.sign(z) * 0.004 * Math.sin(u * 9.4) * hang); }, 30, n - 1, T, 'cap')); }
+  // (12-06 fix 47) the towel: a thick soft drapeCloth over the top bar (was a thin flat board folded over it, knife-edged)
+  if (P.towel === 'yes') { const drop = 0.36 * H / 0.9; add(drapeCloth({ bar: [0, ys[2], rb], ax: 'x', a0: -Wd * 0.41, a1: Wd * 0.41, dA: drop, dB: drop * 0.82, T: 0.009, zone: 'cap', seed: 3 })); }
   return centreGroup(new THREE.Group().add(g));
 }
 function mirrorMesh(P) {
@@ -19460,13 +19514,11 @@ function dryRackMesh(P) {
       parts.foot.push(sfBox(0.03, 0.02, 0.034, -x0, Y - 0.026, zs * (Z - 0.009), 'foot', 0.003).geometry, new THREE.CylinderGeometry(0.012, 0.012, 0.03, 14).rotateX(Math.PI / 2).translate(x0, 0.012, zs * zl)); }
     tube(V(x0, yl, -zl), V(x0, yl, zl), 0.008, 14); }
   for (const zs of [-1, 1]) tube(V(0, (yl + yt) / 2, zs * (Z - 0.028)), V(0, (yl + yt) / 2, zs * (Z + 0.01)), 0.005, 12, 'foot');
-  // a towel over a rail at c: z0..z1 across, l0 hanging on the -x side and l1 on the +x side
-  const towel = (c, z0, z1, l0, l1, ph) => { const T = 0.004, R = 0.0025 + T - 0.0003, Lt = l0 + Math.PI * R + l1;
-    parts.cap.push(chSheet((u, v) => { const z = z0 + (z1 - z0) * u, s = v * Lt; let x, y, h = 0, sd = 0;
-      if (s < l0) { h = l0 - s; sd = -1; x = c.x - R; y = c.y - h; } else if (s < l0 + Math.PI * R) { const a = Math.PI - (s - l0) / R; x = c.x + R * Math.cos(a); y = c.y + R * Math.sin(a); } else { h = s - l0 - Math.PI * R; sd = 1; x = c.x + R; y = c.y - h; }
-      return V(x + sd * (0.004 + 0.006 * (0.5 + 0.5 * Math.sin(z * 23 + ph))) * Math.min(1, h / 0.12) ** 2, y, z); }, 24, 64, T, 'cap').geometry); };
-  if (P.laundry === 'towels') { towel(rails[3], -0.24, 0.24, 0.32, 0.3, 0); towel(rails[7], -0.21, 0.15, 0.22, 0.28, 2); if (P.wings !== 'down') towel(wr[1][3], -0.15, 0.15, 0.17, 0.17, 4); }
-  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  // a towel over a rail at c: z0..z1 across, l0 hanging on the -x side and l1 on the +x side; (12-06 fix 47) a thick soft
+  // drapeCloth (was a thin flat sheet), each its own mesh
+  const cloths = [], towel = (c, z0, z1, l0, l1, sdv) => cloths.push(drapeCloth({ bar: [c.x, c.y, 0.0025], ax: 'z', a0: z0, a1: z1, dA: l1, dB: l0, T: 0.005, zone: 'cap', seed: sdv, rc: 0.025, fold: 0.8 }));
+  if (P.laundry === 'towels') { towel(rails[3], -0.24, 0.24, 0.32, 0.3, 1); towel(rails[7], -0.21, 0.15, 0.22, 0.28, 2); if (P.wings !== 'down') towel(wr[1][3], -0.15, 0.15, 0.17, 0.17, 4); }
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z)); cloths.forEach(m => g.add(m));
   return centreGroup(new THREE.Group().add(g));
 }
 // STAPLER (rebuilt 12-06, fix 55, the user: "redo the stapler"; it was a lumpy loft with jagged facets at the nose, a
@@ -27545,7 +27597,7 @@ function blanketMesh(P) {
 }
 // FOLDED TOWELS (bath towel 69 x 137 folded to 24 x 32 x 4.5 cm; hand towel 41 x 71 folded to 20 x 18 x 2.5) in a stack,
 // each with a woven band; or three rolled bath towels in a pyramid with the spiral showing at their ends.
-const TOWL_ZONES = 'Zones colours: blue, red, purple, green = the towels from the bottom up, yellow = the woven bands and the roll spirals.';
+const TOWL_ZONES = 'Zones colours: blue, red, purple, green = the towels from the bottom up.';
 const TOWL_DEF = { kind: 'stack', count: 3 };
 const TOWL_PRESETS = [['Folded towels', {}], ['One folded towel', { count: 1 }], ['Rolled towels', { kind: 'rolled' }], ['Folded hand towels', { kind: 'hand', count: 4 }]];
 const TOWL_TABS = [{ id: 'shape', name: 'Towels', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['stack', 'Folded bath towels'], ['hand', 'Folded hand towels'], ['rolled', 'Three rolled towels']] }, srow('count', 'How many', 1, 5, 1, { int: true })] }];
@@ -27555,24 +27607,23 @@ const towelsOff = (k, P) => k === 'count' && P.kind === 'rolled';
 function towelsMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, Z = ['glass', 'cap', 'liquid', 'foot', 'glass'];
   if (P.kind === 'rolled') {
-    const r = 0.05, L = 0.3;
-    const pr = [[0.0002, -L / 2], [r - 0.012, -L / 2], [r - 0.003, -L / 2 + 0.004], [r, -L / 2 + 0.014], [r, L / 2 - 0.014], [r - 0.003, L / 2 - 0.004], [r - 0.012, L / 2], [0.0002, L / 2]];
-    const at = [[0, r, -r * 0.995], [0, r, r * 0.995], [0, r + Math.sqrt(3) * r * 0.99, 0]];
-    at.forEach(([x, y, z], k) => {
-      const geo = lbRev(pr, COL.glass, null, 48).geometry; geo.rotateZ(Math.PI / 2).translate(x, y, z); add(tagMesh(geo, Z[k]));
-      for (const s of [-1, 1]) {
-        const sp = []; for (let i = 0; i <= 90; i++) { const a = i / 90 * Math.PI * 6, rr = 0.007 + (r - 0.016) * i / 90; sp.push(new THREE.Vector3(x + s * (L / 2 + 0.0004), y + rr * Math.sin(a), z + rr * Math.cos(a))); }
-        add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp), 180, 0.0012, 6), 'label'));
-      }
-    });
+    // (12-06 fix 47) three rolled towels in a pyramid, each a towelRoll: the two below pressed flat on the floor, the
+    // second one pressed into the first (two flat patches pressed together read as a gap at their ends), the top one
+    // pressed into both; each flap edge turned away from where they touch
+    const r = 0.05, L = 0.3, zA = -r, zB = r - 0.0015, yA = r - 0.002, yC = yA + Math.sqrt((2 * r - 0.0025) ** 2 - ((zB - zA) / 2) ** 2), zC = (zA + zB) / 2;
+    add(towelRoll(yA, zA, L, r, 2.6, 'glass', [{ n: [1, 0], d: 0 }]));
+    add(towelRoll(yA, zB, L, r, 0.55, 'cap', [{ n: [1, 0], d: 0 }, { y: yA, z: zA, r }]));
+    add(towelRoll(yC, zC, L * 0.97, r, Math.PI / 2 + 0.35, 'liquid', [{ y: yA, z: zA, r }, { y: yA, z: zB, r }]));
     return centreGroup(new THREE.Group().add(g));
   }
   const hand = P.kind === 'hand', n = Math.max(1, Math.min(5, Math.round(P.count))), [L, W, t] = hand ? [0.2, 0.18, 0.025] : [0.24, 0.32, 0.045];
   for (let k = 0; k < n; k++) {
-    const y = k * t, dx = ((k * 37) % 7 - 3) * 0.0015, dz = ((k * 53) % 5 - 2) * 0.002;
-    add(softSlab(L, t + 0.001, W, t * 0.44, t * 0.09, dx, y, dz, Z[k]));
-    // the band stays on the flat of the front face, clear of the rounded corners (longer, its ends stuck out as tabs)
-    add(sfBox(L - 0.08, t * 0.1, 0.002, dx, y + t * 0.45, dz + W / 2 - 0.0006, 'label', 0.0006));
+    const cx = ((k * 37) % 7 - 3) * 0.0015, cz = ((k * 53) % 5 - 2) * 0.002, Lk = L * (1 + ((k * 17) % 5 - 2) * 0.008), Wk = W * (1 + ((k * 23) % 5 - 2) * 0.006);
+    const th = t * (1 - 0.08 * (n - 1 - k) / Math.max(1, n - 1)), lb = below;
+    const thick = (x, z) => { const u = clamp((x - cx) / (Lk / 2), -1, 1), v = clamp((z - cz) / (Wk / 2), -1, 1); return th * (1 - 0.07 * (1 - u * u) * (1 - v * v) - 0.22 * Math.pow(Math.abs(u * v), 3)); };
+    const bot = (x, z) => lb(x, z) - (k ? 0.0003 : 0), top = (x, z) => bot(x, z) + thick(x, z);
+    add(clothPiece(cx, cz, Lk, Wk, bot, top, { layers: hand ? 2 : 3, rc: hand ? 0.02 : 0.026, seed: k + 1, band: [Lk / 2 - 0.052, Lk / 2 - 0.033], zone: Z[k], col: COL[Z[k]] || COL.glass, Re: th / 2 }));
+    below = top;
   }
   return centreGroup(new THREE.Group().add(g));
 }
@@ -27582,6 +27633,84 @@ const TROL_ZONES = 'Zones colours: blue = the paper, yellow = the cardboard core
 const TROL_DEF = { count: 'one', pose: 'stand', tail: 'no' };
 const TROL_PRESETS = [['Toilet roll', {}], ['Toilet roll lying, sheet pulled out', { pose: 'side', tail: 'yes' }], ['Three toilet rolls', { count: 'three' }], ['Four toilet rolls', { count: 'four' }]];
 const TROL_TABS = [{ id: 'shape', name: 'Toilet roll', rows: [{ k: 'count', l: 'How many', type: 'choice', opts: [['one', 'One'], ['three', 'Three in a pyramid'], ['four', 'Four standing']] },
+// (12-06 fix 47, the user: the towels "don't look like a towel at all", "too hard-edged") SOFT FOLDED CLOTH, shared by
+// towels and blankets: ONE closed surface over a rounded-rectangle plan centred on (cx, cz), L across x, W deep (front =
+// +z). bot(x, z) / top(x, z) give its underside and top in the parent's frame (a stack: the piece below's top, so they
+// rest on each other). Every edge is a full round of half the thickness: the FRONT is the fold roll; the sides and the
+// back show o.layers folded thicknesses as soft grooves, each layer a little offset; o.rip = the terry ripple (smooth
+// value noise, never spikes, none on the underside so it sits flat); o.band = [x0, x1] (local) a woven border band
+// raised 0.9 mm over the top and the front roll. The old towel: a soap-bar slab with an engraved line on its front.
+function clothPiece(cx, cz, L, W, bot, top, o) {
+  const a = L / 2, b = W / 2, M = o.M || Math.round(clamp(2 * (L + W) / 0.0056, 120, 240) / 2) * 2, nL = o.layers || 3, rip = o.rip == null ? 0.0003 : o.rip, sd = o.seed || 1, col = o.col || COL.glass, r0 = Math.min(o.rc || 0.02, a * 0.6, b * 0.6);   /* columns ~5.6 mm apart round the edge (a stack built in under 150 ms) */
+  const segs = [[b - r0, 'e', 1, 0], [Math.PI * r0 / 2, 'c', 0], [2 * (a - r0), 'e', 0, 1], [Math.PI * r0 / 2, 'c', 1], [2 * (b - r0), 'e', -1, 0], [Math.PI * r0 / 2, 'c', 2], [2 * (a - r0), 'e', 0, -1], [Math.PI * r0 / 2, 'c', 3], [b - r0, 'e', 1, 0]];
+  const tot = segs.reduce((s, q) => s + q[0], 0), cols = [];
+  for (let j = 0; j < M; j++) { let u = j / M * tot, k = 0; while (k < segs.length - 1 && u > segs[k][0]) { u -= segs[k][0]; k++; } cols.push([k, segs[k][0] > 0 ? u / segs[k][0] : 0]); }
+  const at = (k, t, d) => { const r = Math.min(Math.max(r0 - d, 0.4 * r0 * Math.max(0.05, 1 - d / (Math.min(a, b) - 0.0015))), Math.min(a, b) - d - 1e-5), ca = a - d - r, cb = b - d - r, q = segs[k];   /* inset d: same corner centres while r0 - d > 0; further in the corners keep a radius (collapsed to a point they left zero-area fans: black marks on the top) */
+    if (q[1] === 'c') { const th = (q[2] + t) * Math.PI / 2, c = Math.cos(th), s = Math.sin(th), qx = q[2] === 0 || q[2] === 3 ? 1 : -1, qz = q[2] < 2 ? 1 : -1; return [qx * ca + r * c, qz * cb + r * s, c, s]; }
+    if (k === 0) return [a - d, t * cb, 1, 0]; if (k === 8) return [a - d, -cb + t * cb, 1, 0];
+    if (k === 2) return [ca - 2 * ca * t, b - d, 0, 1]; if (k === 4) return [-(a - d), cb - 2 * cb * t, -1, 0]; return [-ca + 2 * ca * t, -(b - d), 0, -1]; };
+  const hsh = (i, j, k) => { const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7 + sd * 13.3) * 43758.5453; return s - Math.floor(s); };
+  const vn = (x, y, z) => { const S = 0.0055, X = x / S, Y = y / S, Z = z / S, i = Math.floor(X), j = Math.floor(Y), k = Math.floor(Z), fx = X - i, fy = Y - j, fz = Z - k, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), sz = fz * fz * (3 - 2 * fz);
+    let v = 0; for (let p = 0; p < 2; p++) for (let q = 0; q < 2; q++) for (let w = 0; w < 2; w++) v += hsh(i + p, j + q, k + w) * (p ? sx : 1 - sx) * (q ? sy : 1 - sy) * (w ? sz : 1 - sz); return v * 2 - 1; };
+  const lo = [0, 1, 2].map(k => (hsh(k, 7, sd) - 0.5) * 0.004), band = o.band, inBand = x => band ? sstep(band[0] - 0.001, band[0] + 0.001, x) * (1 - sstep(band[1] - 0.001, band[1] + 0.001, x)) : 0;
+  const Re = o.Re || 0.5 * (top(cx, cz) - bot(cx, cz)), dmax = Math.min(a, b) - 0.0015, P = [], C = [];
+  const ring = (d, s, cap, lam) => { const p = new Float32Array(M * 3), c = new Float32Array(M * 3);
+    for (let j = 0; j < M; j++) { const [k, t] = cols[j]; let [x, z, nx, nz] = at(k, t, d); if (lam !== undefined) { x *= lam; z *= lam; }   /* the cap's inside: scaled copies of one ring down to a centre point (insets shrank to a line and skewed the triangles) */
+      const wx = cx + x, wz = cz + z, yb = bot(wx, wz), yt = top(wx, wz); let y = yb + (yt - yb) * (s + 1) / 2, out = 0;
+      const side = 1 - sstep(0.2, 0.8, nz), fr = 1 - side;
+      if (!cap) { for (let q = 1; q < nL; q++) { const sq = -1 + 2 * q / nL; out -= side * Re * 0.2 * Math.exp(-(((s - sq) / 0.13) ** 2)); }
+        for (let q = 0; q < nL; q++) { const sc = -1 + (2 * q + 1) / nL; out += side * lo[q % 3] * Math.exp(-(((s - sc) / (1 / nL)) ** 2)); }
+        out += rip * vn(wx, y, wz) * (s > -0.6 ? 1 : (s + 1) / 0.4) + 0.0009 * inBand(x) * fr * sstep(-0.3, 0.3, s); }
+      else if (s > 0) y += rip * vn(wx, y, wz) * (lam === undefined ? 1 : Math.min(1, lam / 0.15)) + 0.0009 * inBand(x);
+      p[j * 3] = wx + nx * out; p[j * 3 + 1] = y; p[j * 3 + 2] = wz + nz * out; c[j * 3] = col.r; c[j * 3 + 1] = col.g; c[j * 3 + 2] = col.b; }
+    P.push(p); C.push(c); };
+  const dB = Re + 0.004, lamB = Array.from({ length: 9 }, (_, i) => 0.96 * i / 8), nT = Math.round(clamp(Math.max(a, b) / 0.0044, 16, 36)), lamT = Array.from({ length: nT + 1 }, (_, i) => 0.96 * i / nT);   /* the top's rings ~3 mm apart so the ripple is not sampled into radial streaks; the hidden underside needs few */
+  lamB.forEach(l => ring(dB, -1, true, l)); ring(Re + 0.0015, -1, true); ring(Re, -1, true);
+  for (let i = 1; i < 18; i++) { const al = -Math.PI / 2 + Math.PI * i / 18; ring(Re * (1 - Math.cos(al)), Math.sin(al), false); }
+  ring(Re, 1, true); ring(Re + 0.0015, 1, true); lamT.slice().reverse().forEach(l => ring(dB, 1, true, l));
+  const m = gridMesh(P, C, M); m.userData.zone = o.zone || 'glass'; return m;
+}
+// (12-06 fix 47) ONE ROLLED TOWEL lying along x: the cloth wound in a spiral (turns T apart) that shows at both ends as
+// rounded layers with a fine fold line in each turn, the end of the cloth ending as a soft flap edge along the side
+// (the next turn rising back under it), a terry ripple, the ends' outer edge rounded. obst = what it rests on: planes
+// {n: [ny, nz], d} and cylinders {y, z, r}; the roll is pressed flat against them (a soft contact patch).
+function towelRoll(yc, zc, L, r, flap, zone, obst) {
+  const M = 192, T = 0.009, rc = 0.006, e = 0.004, g = 0.0022, step = 0.0045, Rf = r - step - e, sd = zone.length + flap;
+  const hsh = (i, j, k) => { const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7 + sd * 13.3) * 43758.5453; return s - Math.floor(s); };
+  const vn = (x, y, z) => { const S = 0.0055, X = x / S, Y = y / S, Z = z / S, i = Math.floor(X), j = Math.floor(Y), k = Math.floor(Z), fx = X - i, fy = Y - j, fz = Z - k, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), sz = fz * fz * (3 - 2 * fz);
+    let v = 0; for (let p = 0; p < 2; p++) for (let q = 0; q < 2; q++) for (let w = 0; w < 2; w++) v += hsh(i + p, j + q, k + w) * (p ? sx : 1 - sx) * (q ? sy : 1 - sy) * (w ? sz : 1 - sz); return v * 2 - 1; };
+  const wrap = a => { a %= 2 * Math.PI; return a < 0 ? a + 2 * Math.PI : a; };
+  const Rof = ph => { const t = wrap(ph - flap); return r - step * (1 - sstep(0, 1.25, t)) * (t < 6.2 ? 1 : 0) - step * sstep(6.2, 2 * Math.PI, t); };   /* the flap edge at ph = flap, the turn below rising back over ~70 deg */
+  const face = (rho, ph) => { const t = wrap(ph - flap), u = (r - rho) / T - t / (2 * Math.PI); if (u < 0) return 0;
+    const f = u - Math.floor(u), n = Math.floor(u), dg = Math.min(f, 1 - f), lay = 1 - Math.exp(-((dg / 0.13) ** 2)) - 0.22 * (1 - Math.sin(Math.PI * f)) - 0.16 * Math.exp(-(((f - 0.5) / 0.12) ** 2)), prot = (hsh(n, 3, 1) - 0.5) * 0.0024 * (1 - t / (2 * Math.PI)) + (hsh(n + 1, 3, 1) - 0.5) * 0.0024 * t / (2 * Math.PI);
+    const fade = 1 - sstep(rc + T, rc + 0.2 * T, rho), rim = 1 - sstep(Rf - 0.006, Rf, rho);   /* the grooves die out before the rounded rim (a groove cut into it left a jagged rim) */
+    /* inward = negative: the grooves between the turns, the centre a little sunk; each turn sticks out its own amount, back to 0 at the grooves (a step there sampled into dark shards) */
+    return (-g * (1 - lay) + prot * Math.sin(Math.PI * f) ** 2) * fade * rim - 0.0015 * (1 - fade); };
+  const P = [], C = [], col = COL[zone] || COL.glass, sm = (a, k) => { const h = clamp(0.5 + 0.5 * a / k, 0, 1); return a * h + k * h * (1 - h); };
+  const ring = (xFn, rhoFn, rip) => { const p = new Float32Array(M * 3), c = new Float32Array(M * 3);
+    for (let j = 0; j < M; j++) { const th = 2 * Math.PI * j / M, ph = th - Math.PI / 2, rho = rhoFn(ph), cy = Math.sin(ph), cz = Math.cos(ph);
+      let x = xFn(rho, ph), y = yc + rho * cy, z = zc + rho * cz; const n = rip * vn(x, y, z); y += cy * n; z += cz * n;
+      for (const o of obst) { if (o.n) { const s = o.n[0] * y + o.n[1] * z - o.d, s2 = sm(s, 0.003); y += o.n[0] * (s2 - s); z += o.n[1] * (s2 - s); }
+        else { const dy = y - o.y, dz = z - o.z, d = Math.hypot(dy, dz), s = d - o.r, s2 = sm(s, 0.003); y += dy / d * (s2 - s); z += dz / d * (s2 - s); } }
+      p[j * 3] = x; p[j * 3 + 1] = y; p[j * 3 + 2] = z; c[j * 3] = col.r; c[j * 3 + 1] = col.g; c[j * 3 + 2] = col.b; }
+    P.push(p); C.push(c); };
+  const nF = 56, nE = 8, nL = 88;
+  for (const s of [-1, 1]) {
+    const rows = [];
+    for (let i = 0; i <= nF; i++) rows.push(['f', i / nF]);
+    for (let i = 1; i <= 5; i++) rows.push(['b', i / 5]);
+    for (let i = 1; i < nE; i++) rows.push(['e', i / nE]);
+    for (let i = 0; i <= nL / 2; i++) rows.push(['l', i / (nL / 2)]);
+    if (s > 0) rows.reverse();
+    for (const [kd, t] of rows) {
+      if (kd === 'f') ring((rho, ph) => s * (L / 2 + face(rho, ph)), () => t * Rf, 0.00015 * t);   /* the face rings are true circles (scaled with the flap's step they sampled the spiral into shards) */
+      else if (kd === 'b') ring(() => s * L / 2, ph => Rf + t * (Rof(ph) - e - Rf), 0.00015);
+      else if (kd === 'e') { const al = t * Math.PI / 2; ring(() => s * (L / 2 - e + e * Math.cos(al)), ph => Rof(ph) - e + e * Math.sin(al), 0.0003 * t); }
+      else { if (s > 0 && t === 1) continue; ring(() => s * (L / 2 - e - t * (L / 2 - e)), Rof, 0.00035); }
+    }
+  }
+  const m = gridMesh(P, C, M); m.userData.zone = zone; return m;
+}
   { k: 'pose', l: 'One roll', type: 'choice', opts: [['stand', 'Standing'], ['side', 'Lying on its side']] }, { k: 'tail', l: 'Sheet pulled out', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
 const toiletRollWords = P => P.count === 'three' ? 'Three toilet rolls lying in a little pyramid.' : P.count === 'four' ? 'Four toilet rolls standing together in a square.'
   : `A toilet roll ${P.pose === 'side' ? 'lying on its side' : 'standing on its end'}, the cardboard core showing${P.pose === 'side' && P.tail === 'yes' ? ', its end sheet pulled out across the floor' : ''}.`;
@@ -27598,6 +27727,10 @@ function toiletRollMesh(P) {
     }
   };
   if (P.count === 'three') { roll(true, 0, 0, -R * 0.995); roll(true, 0, 0, R * 0.995); roll(true, 0, Math.sqrt(3) * R * 0.99, 0); }
+  // (12-06 fix 47) each towel a clothPiece: a fold roll at the front, its folded layers on the sides and back, the top
+  // sagging a little, the corners drooping, a woven band near one end, a little offset and a different size each; the
+  // lower ones squashed by the ones above; each one's underside is the top of the one below, so they rest on each other
+  let below = () => 0;
   else if (P.count === 'four') { for (const x of [-1, 1]) for (const z of [-1, 1]) roll(false, x * R * 0.995, 0, z * R * 0.995); }
   else if (P.pose === 'side') {
     roll(true, 0, 0, 0);
