@@ -28796,7 +28796,7 @@ function showerMesh(P) {
   add(sfBox(0.008, 0.013, 0.105, xe + 0.006, yv - 0.0065, 0.048, 'label', 0.003));
   if (P.foottap === 'yes') {   // a short spout out of the post and down, a push button on its top
     const yt = y0 + 0.67;
-    add(chTube([V(xf - 0.01, yt, 0), V(xf + 0.07, yt, 0), V(xf + 0.07, yt - 0.035, 0)], 0.0085, 0.018, 'liquid'));
+    const ftap = chTube([V(xf - 0.01, yt, 0), V(xf + 0.07, yt, 0), V(xf + 0.07, yt - 0.035, 0)], 0.0085, 0.018, 'liquid'); ftap.remove(ftap.children[2]); add(ftap);   /* (12-06) no ball on the outlet: a flat outlet facing down (it ended in a round knob) */
     add(tkRod([xf + 0.032, yt, 0], [xf + 0.032, yt + 0.022, 0], 0.012, 'liquid', 20));
     add(tkRod([xf + 0.032, yt + 0.021, 0], [xf + 0.032, yt + 0.028, 0], 0.008, 'label', 16));
   }
