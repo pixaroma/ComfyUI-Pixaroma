@@ -31313,7 +31313,7 @@ const SCARF_ZONES = 'Zones colours: blue = the scarf, red = the fringe tassels.'
 const SCARF_DEF = { lay: 'folded' };   // folded first: it reads as a scarf at a glance, the spread one as a ribbon
 const SCARF_PRESETS = [['Scarf, folded', {}], ['Scarf lying in waves', { lay: 'wave' }]];
 const SCARF_TABS = [{ id: 'shape', name: 'Scarf', rows: [{ k: 'lay', l: 'Lies', type: 'choice', opts: [['wave', 'Spread in a wave'], ['folded', 'Folded in three']] }] }];
-const scarfWords = P => P.lay === 'folded' ? 'A knitted wool scarf folded neatly in three, ribbed along its length, fringe tassels hanging at both ends.' : 'A long knitted wool scarf lying spread out in a gentle wave, ribbed along its length, fringe tassels at both ends.';
+const scarfWords = P => P.lay === 'folded' ? 'A knitted wool scarf folded neatly in three, ribbed along its length, knotted fringe tassels hanging at both ends.' : 'A long knitted wool scarf lying spread out in a gentle wave, ribbed along its length, fringe tassels at both ends.';
 function scarfMesh(P) {
   const g = new THREE.Group(), V3 = (x, y, z) => new THREE.Vector3(x, y, z), W = 0.09, T = 0.005, folded = P.lay === 'folded';
   // the centre line, and the width direction at each point (the strip's up = tangent x width)
@@ -31333,12 +31333,17 @@ function scarfMesh(P) {
     rows.push(ring.map(([a, b]) => { const rib = 1 + 0.3 * Math.cos(Math.PI * a / 0.012) ** 2, h = b * (Math.abs(b) > T * 0.5 ? rib : 1);
       return [p.x + s.x * a + up.x * h, p.y + s.y * a + up.y * h, p.z + s.z * a + up.z * h]; })); }
   g.add(swLoops(rows, COL.glass, false));
-  // fringe: 11 soft tassels across each end: out level from the edge, then bending down to lie on the floor (straight
-  // slanted ones read as sticks)
+  // fringe (12-06 fault hunt: 11 single fat strands read as sticks): 11 TASSELS across each end, each a knot at the
+  // scarf's edge and four yarn strands splaying a little out of it, drooping in a curve and lying out on the floor
+  const fr = [];
   for (const u of [0, 1]) { const p = c.getPointAt(u), tg = c.getTangentAt(u).multiplyScalar(u ? 1 : -1), s = side(c.getTangentAt(u)), rnd = rng(u ? 5 : 9);
-    for (let k = 0; k < 11; k++) { const a = -W * 0.9 + 1.8 * W * k / 10, b = p.clone().addScaledVector(s, a).addScaledVector(tg, -0.002), d = tg.clone().addScaledVector(s, (rnd() - 0.5) * 0.25); d.y = 0; d.normalize();
-      const m = b.clone().addScaledVector(d, 0.014), e = b.clone().addScaledVector(d, 0.05 + 0.01 * rnd()); e.y = 0.0021;
-      g.add(chTube([b, m, e], 0.0021, 0.012, 'cap')); } }
+    for (let k = 0; k < 11; k++) { const a = -W * 0.9 + 1.8 * W * k / 10, b = p.clone().addScaledVector(s, a).addScaledVector(tg, -0.002), d = tg.clone().addScaledVector(s, (rnd() - 0.5) * 0.2); d.y = 0; d.normalize();
+      const kn = b.clone().addScaledVector(d, 0.006); fr.push(new THREE.SphereGeometry(0.0027, 12, 8).scale(1.2, 0.9, 1).translate(kn.x, kn.y, kn.z));   // the knot
+      for (let j = 0; j < 4; j++) { const o = (j - 1.5) * 0.0013 + (rnd() - 0.5) * 0.0008, L = 0.046 + 0.012 * rnd(), yr = 0.0009;
+        const q = (t, y) => kn.clone().addScaledVector(d, t * L).addScaledVector(s, o * (1 + 2.2 * t)).setY(y);
+        const pts = [kn.clone().addScaledVector(s, o * 0.6), q(0.22, kn.y - 0.0015), q(0.5, Math.max(yr, kn.y * 0.3)), q(0.78, yr), q(1, yr)];
+        const crv = new THREE.CatmullRomCurve3(pts); fr.push(new THREE.TubeGeometry(crv, 24, yr, 6, false)); const e = pts[pts.length - 1]; fr.push(new THREE.SphereGeometry(yr, 8, 6).translate(e.x, e.y, e.z)); } } }
+  g.add(tagMesh(tcMerge(fr), 'cap'));
   g.rotation.y = 0.3; return centreGroup(new THREE.Group().add(g));
 }
 // LOLLIPOP (a swirl lollipop: a candy disc 7 cm across, 1.2 cm thick, on an 11 cm white stick), lying on the floor:
