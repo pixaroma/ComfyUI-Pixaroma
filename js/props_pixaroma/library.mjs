@@ -12626,9 +12626,15 @@ function wcanMesh(P) {
   if (K === 'metal') { add(tagMesh(new THREE.LatheGeometry([[0.0005, 0], [0.094, 0], [0.1, 0.006], [0.1, 0.27], [0.097, 0.287], [0.088, 0.297], [0.06, 0.309], [0.046, 0.312], [0.045, 0.334], [0.05, 0.337], [0.052, 0.333], [0.048, 0.329], [0.04, 0.329], [0.04, 0.32], [0.0005, 0.32]].map(([r, y]) => V2(r, y)), 96), 'label'));
     for (const y of [0.075, 0.2]) { const b = new THREE.TorusGeometry(0.1, 0.0035, 8, 96); b.rotateX(Math.PI / 2); b.translate(0, y, 0); add(tagMesh(b, 'label')); }
     add(gaTube([gaV(0.06, 0.05, 0), gaV(0.2, 0.17, 0), gaV(0.43, 0.37, 0)], t => 0.019 - 0.008 * t, 16, COL.label, 40));
-    const dir = gaV(0.23, 0.2, 0).normalize(), tip = gaV(0.43, 0.37, 0), rose = fdLathe([[0.0005, -0.004], [0.012, -0.004], [0.016, 0.008], [0.034, 0.03], [0.036, 0.034], [0.0005, 0.036]], 48); rose.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(gaV(0, 1, 0), dir)); rose.translate(tip.x, tip.y, tip.z); add(tagMesh(rose, 'label'));
-    const holes = [], fc = tip.clone().addScaledVector(dir, 0.036); for (let k = 0; k < 19; k++) { const rr = k === 0 ? 0 : k < 7 ? 0.012 : 0.024, a = k === 0 ? 0 : k < 7 ? (k - 1) * Math.PI / 3 : (k - 7) * Math.PI / 6, h = new THREE.CylinderGeometry(0.0025, 0.0025, 0.002, 8); h.translate(rr * Math.cos(a), 0.0005, rr * Math.sin(a)); h.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(gaV(0, 1, 0), dir)); h.translate(fc.x, fc.y, fc.z); holes.push(h); }
-    add(tagMesh(tcMerge(holes), 'foot'));
+    // the rose: a rounded rim round a face sunk 5.5 mm, a perforated plate in the rim 1.5 mm below its top, and through each
+    // of the 19 holes the dark inside 2.5 mm under the plate (12-06: the holes were raised dots on a solid face, bumps, and
+    // the outer ring floated 0.7 mm over the face's dome)
+    const dir = gaV(0.23, 0.2, 0).normalize(), tip = gaV(0.43, 0.37, 0), qd = new THREE.Quaternion().setFromUnitVectors(gaV(0, 1, 0), dir), put = gm => gm.applyQuaternion(qd).translate(tip.x, tip.y, tip.z);
+    add(tagMesh(put(fdLathe([[0.0005, -0.004], [0.012, -0.004], [0.016, 0.008], [0.034, 0.03], [0.036, 0.034], [0.036, 0.0358], [0.0355, 0.0365], [0.035, 0.0365], [0.0345, 0.0358], [0.0345, 0.031], [0.0005, 0.031]], 48)), 'label'));
+    const hp = []; for (let k = 0; k < 19; k++) { const rr = k === 0 ? 0 : k < 7 ? 0.012 : 0.024, a = k === 0 ? 0 : k < 7 ? (k - 1) * Math.PI / 3 : (k - 7) * Math.PI / 6; hp.push([rr * Math.cos(a), rr * Math.sin(a)]); }
+    const plate = new THREE.Shape().absarc(0, 0, 0.0347, 0, Math.PI * 2, false); for (const [x, y] of hp) plate.holes.push(new THREE.Path().absarc(x, y, 0.0025, 0, Math.PI * 2, true));
+    add(tagMesh(put(new THREE.ExtrudeGeometry(plate, { depth: 0.0015, bevelEnabled: false, curveSegments: 48 }).rotateX(-Math.PI / 2).translate(0, 0.0335, 0)), 'label'));
+    add(tagMesh(put(tcMerge(hp.map(([x, y]) => new THREE.CylinderGeometry(0.0026, 0.0026, 0.0006, 16).translate(x, 0.0312, -y)))), 'foot'));
     add(gaTube([gaV(0.08, 0.22, 0), gaV(0.15, 0.2, 0), gaV(0.205, 0.172, 0)], () => 0.005, 10, COL.label, 10));
     add(gaTube([gaV(-0.08, 0.29, 0), gaV(-0.06, 0.39, 0), gaV(0, 0.43, 0), gaV(0.06, 0.39, 0), gaV(0.075, 0.3, 0)], () => 0.009, 14, COL.label, 40));
     add(gaTube([gaV(-0.094, 0.26, 0), gaV(-0.15, 0.24, 0), gaV(-0.165, 0.16, 0), gaV(-0.135, 0.085, 0), gaV(-0.095, 0.07, 0)], () => 0.009, 14, COL.label, 40));
@@ -12707,7 +12713,7 @@ function hoseMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, r = 0.0095, nz = sfValue(3);
   const gun = (p, dir) => { const q = new THREE.Quaternion().setFromUnitVectors(gaV(1, 0, 0), dir), grp = new THREE.Group(); grp.add(tagMesh(new THREE.CylinderGeometry(0.012, 0.012, 0.03, 16).rotateZ(Math.PI / 2).translate(0.012, 0, 0), 'label'));
     grp.add(tagMesh(new THREE.CylinderGeometry(0.009, 0.011, 0.11, 16).rotateZ(Math.PI / 2).translate(0.08, 0, 0), 'label')); grp.add(tagMesh(new THREE.CylinderGeometry(0.016, 0.012, 0.025, 16).rotateZ(Math.PI / 2).translate(0.145, 0, 0), 'label'));
-    grp.add(sfBox(0.03, 0.022, 0.1, 0.03, -0.011, -0.058, 'cap', 0.008)); grp.add(sfBox(0.012, 0.012, 0.05, 0.065, -0.006, -0.035, 'cap', 0.004));
+    grp.add(sfBox(0.03, 0.022, 0.1, 0.03, -0.011, -0.058, 'cap', 0.008)); grp.add(sfBox(0.012, 0.012, 0.053, 0.065, -0.006, -0.0335, 'cap', 0.004));   /* (12-06 contact check) the trigger's top end 2.5 mm into the barrel: it stopped 0.7 mm short */
     grp.quaternion.copy(q); grp.position.copy(p); return grp; };
   if (P.kind === 'coil') { const N = 5, pts = [], R0 = 0.22; for (let i = 0; i <= N * 64; i++) { const th = 2 * Math.PI * i / 64, R = R0 + 0.012 * nz(Math.cos(th) * 2, Math.sin(th) * 2, i / 64), y = r + (th / (2 * Math.PI)) * 2 * r * 0.9; pts.push(gaV(R * Math.cos(th), y, R * Math.sin(th))); }
     const last = pts[pts.length - 1]; pts.push(gaV(last.x + 0.08, last.y + 0.01, last.z + 0.06), gaV(last.x + 0.2, r + 0.03, last.z + 0.16), gaV(last.x + 0.3, r, last.z + 0.22), gaV(last.x + 0.38, r, last.z + 0.26));
@@ -14353,6 +14359,8 @@ function binMesh(P) {
     add(tagMesh(tcMerge(Array.from({ length: 16 }, (_, k) => new THREE.BoxGeometry(0.06, 0.74, 0.025).rotateX(0.025).translate(0, 0.44, 0.2565).rotateY(k * Math.PI / 8))), 'label'));
     add(tagMesh(new THREE.CylinderGeometry(0.27, 0.27, 0.1, 40).translate(0, 0.88, 0), 'foot'));   // the dark slot ring (the opening)
     add(tagMesh(new THREE.SphereGeometry(0.29, 40, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.4, 1).translate(0, 0.92, 0), 'liquid'));   // the hood, wider than the ring
+    // the hood's underside, closed and resting on the ring (12-06: an open shell, hollow from below and touching nothing)
+    add(tagMesh(new THREE.CircleGeometry(0.29, 40).rotateX(Math.PI / 2).translate(0, 0.92, 0), 'liquid'));
   } else {
     // the body: a four-sided frustum, 73 x 58 cm at the top, 60 x 48 at the bottom, flat faces
     add(tagMesh(flat(new THREE.CylinderGeometry(1, 0.825, 0.95, 4).rotateY(Math.PI / 4).scale(0.365 / 0.7071, 1, 0.29 / 0.7071).translate(0, 0.525, 0)), 'cap'));
@@ -23291,7 +23299,10 @@ function scarecrowMesh(P) {
   if (legs) { add(nyEll(0.175, 0.09, 0.11, 0, 1.02, 0, 'liquid', 32, 16));
     for (const s of [-1, 1]) { add(gaTube([fmV(s * 0.085, 1.0, 0), fmV(s * 0.095, 0.8, 0.01), fmV(s * 0.1, 0.56, 0)], t => 0.082 - 0.014 * t, 14, COL.liquid, 30)); fmStraw(straw, R, fmV(s * 0.1, 0.56, 0), fmV(0, -1, 0), 35, 0.12, 0.5, 0.05); }
     fmStraw(straw, R, fmV(0, 1.0, 0), fmV(0, -1, 0), 30, 0.08, 0.9, [0.1, 0.15]); }   // inside the trousers' seat (rz 0.11)
-  else fmStraw(straw, R, fmV(0, 1.0, 0), fmV(0, -1, 0), 90, 0.18, 0.5, [0.115, 0.18]);   // inside the shirt's hem (0.195 x 0.125; u = z here)
+  else { add(nyEll(0.18, 0.03, 0.112, 0, 1.0, 0, 'label', 40, 12));   // the straw stuffing filling the shirt's hem, bulging 3 cm below it
+    // (12-06: the strands started inside the HOLLOW shirt and hung from nothing, seen from below) every strand now starts
+    // inside the stuffing (u = z here; the ellipse 0.11 x 0.17 sits within the stuffing's 0.112 x 0.18 at y 1.005)
+    fmStraw(straw, R, fmV(0, 0.99, 0), fmV(0, -1, 0), 90, 0.18, 0.5, [0.11, 0.17]); }
   if (crow) { const x = -0.45, yb = 1.61, tl = -0.4;   // a perched crow: body pitched head-up, stout beak, long tail, folded wings
     add(nyEllR(0.055, 0.065, 0.13, tl, 0, x, yb, 0, 'liquid')); add(nyEll(0.038, 0.04, 0.045, x, yb + 0.075, 0.115, 'liquid', 20, 14));
     add(tagMesh(new THREE.CylinderGeometry(0.0008, 0.014, 0.065, 12).rotateX(Math.PI / 2 + 0.12).translate(x, yb + 0.068, 0.18), 'cap'));
@@ -26644,7 +26655,12 @@ function ckcCone(add, x, y, z) {   // a pine cone weight hanging from y (its top
   const warp = (r, yy, th) => [r > 0.001 ? r * (1 + 0.2 * Math.max(0, Math.sin(7 * th + yy * 140)) * Math.max(0, Math.sin(7 * th - yy * 140))) : r, yy];
   add(tagMesh(lbRev(pts, COL.cap, warp, 72).geometry.translate(x, y - 0.09, z), 'cap'));
   add(tagMesh(new THREE.TorusGeometry(0.006, 0.0015, 6, 16).translate(x, y + 0.004, z), 'glass')); }
-function ckcChain(x, y0, y1, z) { const links = []; for (let y = y0, k = 0; y > y1 + 0.006; y -= 0.011, k++) { const t = new THREE.TorusGeometry(0.0045, 0.0012, 5, 10); if (k % 2) t.rotateY(Math.PI / 2); links.push(t.translate(x, y - 0.006, z)); } return tagMesh(tcMerge(links), 'glass'); }
+// (12-06 contact check: round links every 11 mm only touched tip to tip, none passed through the next) a real chain: each
+// link hooks through the one above and hangs on its bottom wire (pitch about 2R - 2r = 6.6 mm, 0.15 mm into it), the first
+// one up into the case, the last one through the weight's ring (that ring lies flat to the front, so the last link turns across it)
+function ckcChain(x, y0, y1, z) { const R = 0.0045, r = 0.0012, c0 = y0 - 0.0035, c1 = y1 + 0.012, n = Math.max(2, Math.round((c0 - c1) / 0.0067) + 1), p = (c0 - c1) / (n - 1), links = [];
+  for (let k = 0; k < n; k++) { const t = new THREE.TorusGeometry(R, r, 6, 16); if ((n - 1 - k) % 2 === 0) t.rotateY(Math.PI / 2); links.push(t.translate(x, c0 - k * p, z)); }
+  return tagMesh(tcMerge(links), 'glass'); }
 function cuckooClockMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   const W = 0.26, H = 0.28, D = 0.16, yb = 0.62, zf = D / 2, yd = yb + 0.5 * H, yr = yb + H + W / 2;
