@@ -3029,12 +3029,15 @@ function pedestalMesh(P) {
   const y0 = P.base === 'none' ? 0 : bh, y1 = P.top === 'none' ? H : H - th, sides = P.shaft === 'square' ? 4 : 0, ft = Math.round(P.flutes), fd = 0.07;
   // the shaft: turned rows; fluted = rounded grooves that fade out near both ends; it goes 4 mm INTO the base and top
   const rows = [], K = 60, yA = y0 - (P.base === 'none' ? 0 : 0.004), yB = y1 + (P.top === 'none' ? 0 : 0.004);
-  const rad = (y, phi) => { const t = (y - yA) / Math.max(1e-6, yB - yA), rr = r * (1 - P.taper * t);
+  // (12-07, zigzag audit) with no top plate the shaft rows stop 12 mm under the top (yE), where the rounded rim begins:
+  // they ran up to the top and the rim's first rows came back DOWN 8 mm, a fold drawn as a ring of light and dark teeth
+  const yE = P.top === 'none' ? yB - 0.012 : yB;
+  const rad = (y, phi) => { const t = (y - yA) / Math.max(1e-6, yE - yA), rr = r * (1 - P.taper * t);
     if (sides) return rr * polyF(phi, 4, 0.06);
     if (P.shaft !== 'fluted') return rr;
     const fade = sstep(0.03, 0.09, t) * (1 - sstep(0.91, 0.97, t)); return rr * (1 - fd * fade * (0.5 - 0.5 * Math.cos(ft * phi)) ** 0.5); };
   rows.push({ r: 0, y: yA, c: COL.glass });
-  for (let k = 0; k <= K; k++) { const y = yA + (yB - yA) * k / K; rows.push({ r: phi => rad(y, phi), y, c: COL.glass }); }
+  for (let k = 0; k <= K; k++) { const y = yA + (yE - yA) * k / K; rows.push({ r: phi => rad(y, phi), y, c: COL.glass }); }
   if (P.top === 'none') { const f = filletPath([[r * (1 - P.taper), yB - 0.012], [r * (1 - P.taper), yB], [0, yB]], 0.008, 6); for (const [rr, y] of f.slice(1)) rows.push({ r: rr, y, c: COL.glass }); }
   else rows.push({ r: 0, y: yB, c: COL.glass });
   g.add(lathe(rows, sides ? 240 : (P.shaft === 'fluted' ? 360 : 160)));
