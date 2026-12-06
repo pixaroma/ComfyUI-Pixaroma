@@ -29731,8 +29731,8 @@ function candelabraMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 // DOG BONE (a cartoon chew bone 16 cm: a shaft flaring at each end into two round knobs, lying on its four knobs) and
-// bone-shaped dog biscuits (9 cm, 12 mm thick: the bone outline as straight shaft edges and four circle arcs, extruded
-// with a 3 mm round edge), one or a few scattered.
+// bone-shaped dog biscuits (9 cm, 12 mm thick: the bone outline, a shaft and four round lobes joined with fillets, with
+// a 3.5 mm round edge all round), one or a few scattered.
 const BON_ZONES = 'Zones colours: blue = the bone shaft or the biscuits, red = the knobs.';
 const BON_DEF = { kind: 'bone', L: 0.16, seed: 3 };
 const BON_PRESETS = [['Dog bone', {}], ['Dog biscuit', { kind: 'biscuit' }], ['Dog biscuits', { kind: 'biscuits' }], ['Big dog bone', { L: 0.3 }]];
@@ -29741,46 +29741,37 @@ const BON_TABS = [{ id: 'shape', name: 'Bone', rows: [
   srow('L', 'Length', 0.08, 0.4, 0.005), srow('seed', 'Scatter (seed)', 1, 20, 1, { int: true })] }];
 const bonWords = P => ({ bone: 'A cartoon dog chew bone with two round knobs at each end, lying flat.', biscuit: 'A bone-shaped dog biscuit lying flat.', biscuits: 'A few bone-shaped dog biscuits scattered on the table.' })[P.kind] || 'A dog bone.';
 const bonOff = (k, P) => (k === 'L' && P.kind !== 'bone') || (k === 'seed' && P.kind !== 'biscuits');
-// the bone outline (x along the bone, y across), counter-clockwise: shaft half-width w, knob circles radius R at (+-xc, +-d)
-// The four inner corners (shaft edge into knob) get a fillet of radius rf, tangent to the edge and to the knob (a sharp
-// corner smoothed into a light wedge, sheet new_bone_v3). THREE normalises each arc's sweep, so only the ends matter.
-// rf must stay ABOVE the extrude's bevelSize (2.2 mm): the bevel grows the outline outward, and a concave fillet tighter
-// than that offset turns inside out (review r23)
-function bonShape(L, w, R, d, rf = 0.003) {
-  const xc = L / 2 - R, x2 = xc + Math.sqrt(R * R - d * d), xf = xc - Math.sqrt((R + rf) ** 2 - (d - w - rf) ** 2), al = Math.atan2(d - w - rf, xc - xf), s = new THREE.Shape(), A = Math.atan2, PI = Math.PI;
-  // the straight edges in 3 mm steps: as ONE segment, smoothing spread the corner normals over a 4 cm quad (looked hollow)
-  const line = (xa, xb, y) => { const k = Math.max(1, Math.round(Math.abs(xb - xa) / 0.003)); for (let i = 1; i <= k; i++) s.lineTo(xa + (xb - xa) * i / k, y); };
-  s.moveTo(-xf, -w); line(-xf, xf, -w);
-  s.absarc(xf, -w - rf, rf, PI / 2, -al, true);
-  s.absarc(xc, -d, R, PI - al, A(d, x2 - xc), false);
-  s.absarc(xc, d, R, A(-d, x2 - xc), al - PI, false);
-  s.absarc(xf, w + rf, rf, al, -PI / 2, true);
-  line(xf, -xf, w);
-  s.absarc(-xf, w + rf, rf, -PI / 2, PI - al, true);
-  s.absarc(-xc, d, R, -al, A(-d, xc - x2), false);
-  s.absarc(-xc, -d, R, A(d, xc - x2), al, false);
-  s.absarc(-xf, -w - rf, rf, al - PI, PI / 2, true);
-  return s;
-}
+// (12-06 fix 70, the user's screens: the biscuit's lobes and shaft met in slits (ExtrudeGeometry bevels round a
+// filleted outline); the chew bone's four knobs were separate spheres with hard lines round the shaft) ONE smooth body
+// each through sdNets, built once and cached: the chew bone = a shaft capsule smoothly blended into four knob spheres
+// (built at L = 1 and scaled, so the Length slider costs nothing; split by position into the shaft and the knobs for
+// the two zones, sharing their seam vertices), the biscuit = the bone OUTLINE (a shaft and four lobes joined with
+// round fillets, as a 2D distance) with a true rounded edge all round (props.md: never ExtrudeGeometry bevels)
+const BON_GEO = {};
+function bonChewGeo() {
+  if (!BON_GEO.chew) { const R = 0.105, d = 0.075, rs = 0.065, xc = 0.5 - R;
+    const f = (x, y, z) => { const sh = sdConeF(x, y, z, [-xc, R, 0], [xc, R, 0], rs, rs); let kn = Infinity; for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const dx = x - sx * xc, dy = y - R, dz = z - sz * d; kn = sdMin(kn, Math.sqrt(dx * dx + dy * dy + dz * dz) - R, 0.03); } return sdMin(sh, kn, 0.06); };
+    const geo = sdNets(f, [-0.52, -0.012, -0.2], [0.52, 2 * R + 0.012, 0.2], 0.008), ix = geo.index.array, p = geo.attributes.position, a = [], b = [];
+    for (let t = 0; t < ix.length; t += 3) ((Math.abs(p.getX(ix[t]) + p.getX(ix[t + 1]) + p.getX(ix[t + 2])) / 3 > xc - 0.45 * R) ? b : a).push(ix[t], ix[t + 1], ix[t + 2]);
+    BON_GEO.chew = [a, b].map(l => { const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', p); g2.setAttribute('normal', geo.attributes.normal); g2.setIndex(l); return g2; }); }
+  return BON_GEO.chew; }
+function bonBiscuitGeo() {
+  if (!BON_GEO.bis) { const L = 0.09, w = 0.0085, R = 0.0115, d = 0.008, xc = L / 2 - R, hz = 0.006, r = 0.0035;
+    const d2 = (x, z) => { const qx = Math.abs(x) - xc, qz = Math.abs(z) - w, box = Math.sqrt(Math.max(qx, 0) ** 2 + Math.max(qz, 0) ** 2) + Math.min(Math.max(qx, qz), 0), cx = Math.abs(x) - xc, cz = Math.abs(z) - d; return sdMin(box, Math.sqrt(cx * cx + cz * cz) - R, 0.006); };
+    const f = (x, y, z) => { const a = d2(x, z) + r, b = Math.abs(y - hz) - hz + r; return Math.sqrt(Math.max(a, 0) ** 2 + Math.max(b, 0) ** 2) + Math.min(Math.max(a, b), 0) - r; };
+    BON_GEO.bis = sdNets(f, [-0.05, -0.0015, -0.0245], [0.05, 2 * hz + 0.0015, 0.0245], 0.0007); }
+  return BON_GEO.bis; }
 function boneMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   if (P.kind === 'bone') {
-    const L = P.L, R = 0.105 * L, d = 0.075 * L, rs = 0.065 * L, xc = L / 2 - R, prof = [];
-    // the shaft flares 45 % into a neck, then closes in a round cap at 1.1 xc, inside the knobs: a flare that ran on to
-    // full width at the knob centres stood out of the saddle between the two knobs as a sharp line (sheet new_bone_v1)
-    for (let i = 0; i <= 90; i++) { const y = -1.1 * xc + 2.2 * xc * i / 90, f = Math.abs(y) / xc, cap = f > 0.85 ? Math.sqrt(Math.max(0, 1 - ((f - 0.85) / 0.25) ** 2)) : 1;
-      prof.push([rs * (1 + 0.45 * sstep(0.45, 0.85, f)) * cap, y]); }
-    const sh = lbRev(prof, COL.glass, null, 48).geometry; sh.rotateZ(-Math.PI / 2); add(tagMesh(sh, 'glass'));
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const k = new THREE.SphereGeometry(R, 40, 28); k.translate(sx * xc, 0, sz * d); add(tagMesh(k, 'cap')); }
-    g.position.y = R; g.rotation.y = 0.35;
+    bonChewGeo().forEach((gg, i) => { const m = tagMesh(gg.clone().scale(P.L, P.L, P.L), i ? 'cap' : 'glass'); m.userData.noSoft = true; add(m); });
+    g.rotation.y = 0.35;
     return centreGroup(new THREE.Group().add(g));
   }
-  // the round edge as smooth normals (tpSmooth: an extrude's bevel rings shaded as bands), kept out of the soft-edges pass
-  const geo = () => { const e = new THREE.ExtrudeGeometry(bonShape(0.09, 0.0085, 0.0115, 0.008), { depth: 0.006, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.0022, bevelSegments: 5, curveSegments: 20 }); e.rotateX(-Math.PI / 2); e.translate(0, 0.003, 0); return tpSmooth(e); };
-  const bis = () => { const m = tagMesh(geo(), 'glass'); m.userData.noSoft = true; return add(m); };
+  const bis = () => { const m = tagMesh(bonBiscuitGeo().clone(), 'glass'); m.userData.noSoft = true; return add(m); };
   if (P.kind === 'biscuit') { bis().rotation.y = 0.4; return centreGroup(new THREE.Group().add(g)); }
-  // five biscuits, the closest pair 10.26 cm apart; a biscuit reaches 4.81 cm from its centre, so a +-2 mm jitter keeps
-  // every pair apart at any turn (worst case 9.69 > 9.63 cm; +-4 mm could let two touch, review r23)
+  // five biscuits, the closest pair 10.26 cm apart; a biscuit reaches 4.6 cm from its centre, so a +-2 mm jitter keeps
+  // every pair apart at any turn; each lies flat on the floor
   const rnd = rng(Math.round(P.seed) * 13 + 7);
   for (const [x, z] of [[0, 0], [0.1, 0.035], [-0.085, 0.06], [0.04, -0.095], [-0.075, -0.07]]) { const m = bis(); m.position.set(x + (rnd() - 0.5) * 0.004, 0, z + (rnd() - 0.5) * 0.004); m.rotation.y = rnd() * Math.PI; }
   return centreGroup(new THREE.Group().add(g));
