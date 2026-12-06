@@ -27584,7 +27584,7 @@ function mtcHands(add, x, y, z, s) {   // a spade hour hand and a slim minute ha
     Mn = [[-0.0026, -0.013], [0.0026, -0.013], [0.0018, 0], [0.0009, 0.05], [0, 0.0545], [-0.0009, 0.05], [-0.0018, 0]];
   // 2 mm plates standing 1.5 / 4.5 mm off the dial: thinner and flatter, they cast no shadow and the clay front view lost them
   for (const [pts, a, dz] of [[H, -(10 + 1 / 6) / 12 * 2 * Math.PI, 0.0015], [Mn, -2 / 12 * 2 * Math.PI, 0.0045]])
-    add(tagMesh(new THREE.ExtrudeGeometry(wnShape(pts.map(([px, py]) => [px * s, py * s])), { depth: 0.002, bevelEnabled: false }).rotateZ(a).translate(x, y, z + dz), 'glass'));
+    add(tagMesh(new THREE.ExtrudeGeometry(wnShape(pts.map(([px, py]) => [px * s, py * s])), { depth: 0.0012, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0007, bevelSegments: 1 }).rotateZ(a).translate(x, y, z + dz), 'glass'));   // (12-07 hunt) chamfered edges: a flat plate facing the same way as the dial took its exact shade, the tambour's front view showed no hands
   add(fsCyl(0.0042 * s, 0.0075, 'z', x, y, z + 0.00375, 'glass', 24)); add(tagMesh(new THREE.SphereGeometry(0.0042 * s, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).translate(x, y, z + 0.0075), 'glass')); }
 function mtcBars(add, x, y, z, r0, r1, zone) { const b = []; for (let i = 0; i < 12; i++) b.push(new THREE.BoxGeometry(i % 3 ? 0.0024 : 0.0036, r1 - r0, 0.0012).translate(0, (r0 + r1) / 2, 0).rotateZ(i * Math.PI / 6).translate(x, y, z + 0.0006)); add(tagMesh(tcMerge(b), zone)); }
 function mantelClockMesh(P) {
