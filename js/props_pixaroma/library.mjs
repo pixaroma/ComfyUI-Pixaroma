@@ -8157,17 +8157,49 @@ function rollingPinMesh(P) {
 const LADLE_DEF = { bowl: 0.092, len: 0.31 };
 const LADLE_PRESETS = [['Soup ladle', {}], ['Small sauce ladle', { bowl: 0.065, len: 0.24 }], ['Big stock ladle', { bowl: 0.11, len: 0.36 }]];
 const LADLE_TABS = [{ id: 'shape', name: 'Ladle', rows: [srow('bowl', 'Bowl width', 0.05, 0.13, 0.001), srow('len', 'Overall length', 0.2, 0.42, 0.005)] }];
-const ladleWords = P => 'A metal ladle lying on its back, a deep round bowl and a long curved handle resting on the table.';
+const ladleWords = P => 'A stainless steel ladle lying on its side: a deep round bowl and a long flat handle that leaves the rim at a steep angle and ends in a hook.';
 function ladleMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = y => new THREE.Vector2(0, y), R = P.bowl / 2, D = R * 0.85, t = 0.0012;
-  const out = [O(0)], inn = []; for (let i = 1; i <= 14; i++) { const a = Math.PI / 2 * i / 14; out.push(V(R * Math.sin(a), D * (1 - Math.cos(a)))); }
-  for (let i = 14; i >= 0; i--) { const a = Math.PI / 2 * i / 14; inn.push(i === 0 ? O(t) : V((R - t) * Math.sin(a), t + (D - t) * (1 - Math.cos(a)))); }
-  add(tagMesh(new THREE.LatheGeometry(out.concat(inn), 56), 'glass'));
-  // overall length = bowl (2R) + the handle beyond the rim
-  const hr = 0.0042, L = P.len - 2 * R, c = new THREE.CatmullRomCurve3([new THREE.Vector3(R - 0.002, D - 0.002, 0), new THREE.Vector3(R + L * 0.12, D + 0.022, 0),
-    new THREE.Vector3(R + L * 0.45, D * 0.75 + 0.012, 0), new THREE.Vector3(R + L * 0.82, hr + 0.012, 0), new THREE.Vector3(R + L - hr, hr, 0)]);
-  add(tagMesh(new THREE.TubeGeometry(c, 64, hr, 12, false), 'cap'));
-  const e = new THREE.SphereGeometry(hr, 12, 8), ep = c.getPoint(1); e.translate(ep.x, ep.y, ep.z); add(tagMesh(e, 'cap'));
+  // (12-06, the user: "you could not even take soup with that handle placed like that") a real soup ladle (Vollrath /
+  // Zwilling: a 9 cm bowl, a long flat handle, a hook): a deep round bowl with a rolled rim; a flat strip handle riveted
+  // up the outside of the wall, bending at the rim into a straight handle 68 degrees from the rim plane, ending in a hook
+  // that curls to the back. Built upright (bowl axis = +y), then laid down the way it really rests: turned about z until
+  // the bowl (or the handle's root on it) and the hook both touch the floor (a bisection on the two lowest points).
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y) => new THREE.Vector2(x, y), O = y => V(0, y);
+  const R = P.bowl / 2, D = R * 0.85, t = 0.0012, beta = 68 * Math.PI / 180, th = 0.0026, wsc = Math.min(1.15, Math.max(0.8, P.bowl / 0.092));
+  const prof = [O(0)]; for (let i = 1; i <= 24; i++) { const s = Math.PI / 2 * i / 24; prof.push(V(R * Math.sin(s), D * (1 - Math.cos(s)))); }
+  for (let i = 1; i < 8; i++) { const a = Math.PI * i / 8; prof.push(V(R - t / 2 + t / 2 * Math.cos(a), D + t / 2 * Math.sin(a))); }
+  for (let i = 24; i >= 1; i--) { const s = Math.PI / 2 * i / 24; prof.push(V((R - t) * Math.sin(s), t + (D - t) * (1 - Math.cos(s)))); } prof.push(O(t));
+  add(tagMesh(new THREE.LatheGeometry(prof, 72), 'glass'));
+  // the handle's centre line in the x-y plane: up the outer wall (sunk 0.3 mm), a bend at the rim, straight, the hook
+  const wall = s => V(R * Math.sin(s), D * (1 - Math.cos(s))), wn = s => V(D * Math.sin(s), -R * Math.cos(s)).normalize();
+  const path = Ls => { const pts = [], off = th / 2 - 0.0003, s0 = 1.15;
+    for (let i = 0; i <= 16; i++) { const s = s0 + (Math.PI / 2 - s0) * i / 16; pts.push(wall(s).add(wn(s).multiplyScalar(off))); }
+    const pr = pts[pts.length - 1], rb = 0.03, cx = pr.x + rb, cy = pr.y; for (let i = 1; i <= 10; i++) { const q = Math.PI - (Math.PI / 2 - beta) * i / 10; pts.push(V(cx + rb * Math.cos(q), cy + rb * Math.sin(q))); }
+    const nb = pts.length, p0 = pts[nb - 1].clone(), u = V(Math.cos(beta), Math.sin(beta)); for (let i = 1; i <= 40; i++) pts.push(p0.clone().add(u.clone().multiplyScalar(Ls * i / 40)));
+    const pe = pts[pts.length - 1].clone(), rk = 0.009, kx = pe.x + u.y * rk, ky = pe.y - u.x * rk, q0 = Math.atan2(pe.y - ky, pe.x - kx);
+    for (let i = 1; i <= 16; i++) { const q = q0 - (150 * Math.PI / 180) * i / 16; pts.push(V(kx + rk * Math.cos(q), ky + rk * Math.sin(q))); }
+    return { pts, nb }; };
+  // Overall length = from the far side of the bowl to the hook's far point
+  let Ls = P.len - 2 * R, hp; for (let k = 0; k < 4; k++) { hp = path(Ls); let far = 0; for (const p of hp.pts) far = Math.max(far, Math.hypot(p.x + R, p.y - D)); Ls += P.len - far; }
+  hp = path(Ls); const pts = hp.pts, L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + pts[i].distanceTo(pts[i - 1]));
+  const Lt = L[L.length - 1], lb = L[hp.nb - 1], lw = L[16], keys = [[0, 0.0075], [lw, 0.0085], [lb, 0.0095], [lb + (Lt - lb) * 0.7, 0.0135], [Lt, 0.0115]];
+  const wAt = l => { for (let i = 1; i < keys.length; i++) if (l <= keys[i][0]) { const [a, wa] = keys[i - 1], [b, wb] = keys[i], f = (l - a) / Math.max(1e-9, b - a); return (wa + (wb - wa) * f) * wsc; } return keys[keys.length - 1][1] * wsc; };
+  const se = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e), rings = [], M = 24;
+  for (let i = 0; i < pts.length; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], T = V(b.x - a.x, b.y - a.y).normalize(), N = V(T.y, -T.x);
+    const tip = Math.min(L[i], Lt - L[i]), k = tip < 0.004 ? 0.35 + 0.65 * Math.sqrt(1 - Math.pow(1 - tip / 0.004, 2)) : 1, w = wAt(L[i]) * k, h = th * (0.6 + 0.4 * k), ring = [];
+    for (let j = 0; j < M; j++) { const f = 2 * Math.PI * j / M, nn = se(Math.sin(f), 0.35) * h / 2, zz = se(Math.cos(f), 0.35) * w / 2; ring.push(new THREE.Vector3(pts[i].x + N.x * nn, pts[i].y + N.y * nn, zz)); }
+    rings.push(ring); }
+  const tA = V(pts[1].x - pts[0].x, pts[1].y - pts[0].y).normalize(), n2 = pts.length - 1, tB = V(pts[n2].x - pts[n2 - 1].x, pts[n2].y - pts[n2 - 1].y).normalize();
+  add(tagMesh(ktRows(rings, new THREE.Vector3(pts[0].x - tA.x * 0.0012, pts[0].y - tA.y * 0.0012, 0), new THREE.Vector3(pts[n2].x + tB.x * 0.0012, pts[n2].y + tB.y * 0.0012, 0)), 'cap'));
+  // two flush rivets through the strip on the wall
+  for (const ii of [4, 11]) { const p = pts[ii], s = 1.15 + (Math.PI / 2 - 1.15) * ii / 16, n = wn(s), rv = new THREE.CylinderGeometry(0.0019, 0.0019, th + 0.0004, 16);
+    rv.rotateZ(Math.PI / 2); rv.rotateZ(Math.atan2(n.y, n.x)); rv.translate(p.x, p.y, 0); add(tagMesh(rv, 'cap')); }
+  // lay it down: the near group (bowl + the handle up to just past the bend) and the far group (the rest + the hook)
+  const near = [], far = []; for (const p of prof) near.push(V(p.x, p.y), V(-p.x, p.y));
+  rings.forEach((r, i) => { for (let j = 0; j < M; j += 3) (L[i] < lb + 0.02 ? near : far).push(V(r[j].x, r[j].y)); });
+  const low = (arr, f) => { let m = Infinity; const c = Math.cos(f), s = Math.sin(f); for (const p of arr) m = Math.min(m, -p.x * s + p.y * c); return m; };
+  let lo = 0, hi = Math.PI / 2; for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (low(near, mid) - low(far, mid) < 0) lo = mid; else hi = mid; }
+  g.rotation.z = -(lo + hi) / 2;
   return centreGroup(new THREE.Group().add(g));
 }
 const TURN_DEF = { slots: 'yes', blade: 0.085 };
