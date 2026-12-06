@@ -2379,7 +2379,11 @@ const rawWords = P => ({ chunk: `A rough, raw gemstone chunk${P.length > 1.6 ? '
 // --- SMALL CLUSTER: crystal points growing out of a rough base rock (the same crystal and stone builders)
 function clusterMesh(P) {
   const rand = rng(P.seed), g = new THREE.Group(), bw = P.base / 2, bh = bw * 0.5;
-  const rock = stoneGeo(rand, { habit: 'chunk', cuts: 16, depth: 0.5, rough: 0.5, rx: bw, ry: bh, rz: bw * 0.85, detail: 16 });
+  // (12-06 hunt) detail 26: at 16 the grain drew horizontal stair bands and jagged cut edges. The rock draws from its own
+  // copy of the seeded stream and the crystals' stream skips exactly what the old detail-16 rock drew (7 bumps x 3, 16 cuts
+  // x 3, 3 for the resting side, 1 per vertex of grain), so every crystal stays where it was
+  const rock = stoneGeo(rng(P.seed), { habit: 'chunk', cuts: 16, depth: 0.5, rough: 0.5, rx: bw, ry: bh, rz: bw * 0.85, detail: 26 });
+  for (let i = 0, n0 = 72 + baseSphere(16).n; i < n0; i++) rand();
   g.add(tagMesh(rock, 'cap'));
   const rb = new THREE.Box3().setFromBufferAttribute(rock.attributes.position), ymid = (rb.min.y + rb.max.y) / 2, ytop = rb.max.y;
   const n = Math.round(P.count), F = [], v = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
