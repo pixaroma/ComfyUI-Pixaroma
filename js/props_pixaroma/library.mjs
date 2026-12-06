@@ -2609,10 +2609,13 @@ function succulentPlant(g, base, Rin, P, rand) {
   // ones sit higher on the short stem and lean in (58 deg). The outer angle never drops below what clears the rim
   // (soil is 12 % of the pot height under it), so a flat leaf spills OVER the rim instead of through the wall.
   const rimRise = P.pot === 'none' ? 0 : P.pot_h * 0.12 + 0.012, eMin = Math.atan2(rimRise, Math.max(0.05, Rin)) + deg(4);
-  const eOut = Math.max(deg(28 - 26 * P.open), eMin);
+  // (12-06 hunt) Open moves the INNER leaves (72 deg tight .. 43 open): in a pot the rim clamp lifted the default and
+  // Open's outer leaves to the same angle, so Open looked like the default; and the outer leaves stay within 3 deg of the
+  // clamp (Tight's 24 deg left a wedge of air over the soil and the rosette seemed to hover)
+  const eOut = Math.max(Math.min(deg(28 - 26 * P.open), eMin + deg(3)), eMin), eIn = deg(72 - 32 * P.open);
   for (let i = 0; i < n; i++) {
     const k = (i + 1) / n, az = i * 2.39996, L = S * 0.5 * (0.28 + 0.72 * k ** 0.6), W = L * (0.36 + 0.1 * P.plump), r0 = S * 0.05 * k;
-    const e0 = deg(58) + (eOut - deg(58)) * k ** 0.7, y0 = base - 0.012 + S * 0.07 * (1 - k) ** 1.5;
+    const e0 = eIn + (eOut - eIn) * k ** 0.7, y0 = base - 0.012 + S * 0.07 * (1 - k) ** 1.5;
     const fr = spine([r0 * Math.cos(az), y0, r0 * Math.sin(az)], az, e0, L, -0.25 * (1 - k) + (0.1 + 0.2 * P.open) * k);
     const env = t => (0.5 + 0.5 * sstep(0, 0.65, t)) * Math.sqrt(Math.max(0, 1 - Math.max(0, (t - 0.66) / 0.34) ** 2.2));
     g.add(thickLeaf(fr, L, t => W * env(t), t => W * (0.22 + 0.3 * P.plump) * env(t) ** 0.8 * (1 - 0.3 * t), { K: 28, M: 14, top: 0.4, fold: 0.12 }));
