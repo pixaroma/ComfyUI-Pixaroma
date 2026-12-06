@@ -19103,6 +19103,7 @@ const FHM_DEF = { front: 'eagle' };
 const FHM_PRESETS = [['Firefighter helmet', {}], ['Fire helmet, plain front clip', { front: 'clip' }], ['Fire helmet, no front shield', { front: 'none' }]];
 const FHM_TABS = [{ id: 'shape', name: 'Fire helmet', rows: [{ k: 'front', l: 'Front piece', type: 'choice', opts: [['eagle', 'Shield on a brass eagle'], ['clip', 'Shield on a clip'], ['none', 'None']] }] }];
 const fireHelmetWords = P => `A traditional firefighter's helmet resting on its brim: a tall crown with a raised comb and ribs, a long duck-tail brim sloping down at the back${P.front === 'none' ? '' : P.front === 'clip' ? ', a leather front shield clipped on the front' : ', a leather front shield held by a brass eagle'}.`;
+const FHM_GEO = {};
 function fireHelmetMesh(P) {
   const parts = { cap: [], glass: [], label: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), a = 0.095, b = 0.118, c = 0.16, TAU = 2 * Math.PI;
   const F = rho => Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, rho), 2.15)), 1 / 1.9),   /* (12-03, 'a box on a brim') a rounder dome: 2.6 / 2.4 stood the walls up and flattened the top */ Y = (x, z, k = 0) => (c - k) * F(Math.hypot(x / (a - k), z / (b - k)));
@@ -19152,15 +19153,29 @@ function fireHelmetMesh(P) {
     const bar = (p, q, r) => { const dd = q.clone().sub(p); parts.label.push(new THREE.CylinderGeometry(r, r, dd.length(), 10).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dd.clone().normalize())).translate((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2)); };
     bar(st.clone().add(V(0, -0.006, 0.003)), V(0, cy - 0.004, cz), 0.005);   // the holder's stem from the shield's top back to the crown, into both
     if (P.front === 'eagle') {   // a stylised brass eagle on the shield's top: body, head and beak looking forward, wings spread up and out
-      const E0 = parts.label.length;
-      parts.label.push(new THREE.SphereGeometry(1, 16, 12).scale(0.014, 0.02, 0.016).translate(0, st.y + 0.012, st.z + 0.004), new THREE.SphereGeometry(0.008, 12, 10).translate(0, st.y + 0.034, st.z + 0.008), new THREE.ConeGeometry(0.004, 0.012, 8).rotateX(Math.PI / 2).translate(0, st.y + 0.032, st.z + 0.019));
-      // a wing: the leading edge on top up to the tip, the feathered trailing edge back below it (every notch under the edge)
-      // (12-03, 'saw-tooth wings read as spikes or flames') a smooth leading edge and soft rounded feather tips
-      const wg = new THREE.Shape(); wg.moveTo(0, 0.012); wg.splineThru([new THREE.Vector2(0.02, 0.028), new THREE.Vector2(0.042, 0.044), new THREE.Vector2(0.06, 0.052)]);
-      wg.quadraticCurveTo(0.065, 0.046, 0.057, 0.04); wg.quadraticCurveTo(0.053, 0.03, 0.045, 0.03); wg.quadraticCurveTo(0.041, 0.02, 0.033, 0.02); wg.quadraticCurveTo(0.027, 0.009, 0.019, 0.009); wg.quadraticCurveTo(0.011, -0.003, 0, -0.006); wg.closePath();
-      for (const s of [-1, 1]) { const w = new THREE.ExtrudeGeometry(wg, { depth: 0.0024, bevelEnabled: true, bevelThickness: 0.0003, bevelSize: 0.0006, bevelSegments: 2, curveSegments: 10 }).translate(0, 0, -0.0015).rotateY(s > 0 ? -0.35 : Math.PI + 0.35); parts.label.push(w.translate(s * 0.006, st.y + 0.012, st.z + 0.003)); }
-      // (12-04, the sheet: a SMALL ornament on the shield's top; full size its wings spanned the whole crown) 0.55 x
-      for (let k = E0; k < parts.label.length; k++) parts.label[k].translate(0, -st.y, -st.z).scale(0.75, 0.75, 0.75).translate(0, st.y, st.z);   // (12-04, sheet 5: 0.55 read as a speck)
+      // (12-06 hunt: the eagle of balls and flat cut-out wings read as a fly) ONE cast brass eagle (an SDF): a body leaning
+      // forward, a neck up to a head with a brow and a big hooked beak, a short flat tail behind, legs gripping the
+      // shield's top, and two wings raised up and out, swept back 20 deg and cupped forward: soft coverts at the root and
+      // five primary feathers fanned out of them, only their ends apart, each with a ROUND tip (never saw teeth: 12-03, they read as flames)
+      if (!FHM_GEO.eagle) { const sw = 0.35, cu = Math.cos(sw), su = Math.sin(sw);
+        const cov = [[0, -0.004], [0, 0.012], [0.014, 0.025], [0.03, 0.036], [0.036, 0.031], [0.032, 0.02], [0.026, 0.011], [0.018, 0.003], [0.007, -0.002]];
+        const fea = [[0.03, 0.033, 0.049, 0.045], [0.03, 0.028, 0.049, 0.037], [0.028, 0.022, 0.046, 0.028], [0.024, 0.015, 0.041, 0.019], [0.018, 0.008, 0.033, 0.009]];
+        const dw = ltGrid((u, v) => { let m = pldPolySd(u, v, cov) - 0.001;
+          for (const [ax, ay, bx, by] of fea) { const ex = bx - ax, ey = by - ay, t = clamp(((u - ax) * ex + (v - ay) * ey) / (ex * ex + ey * ey), 0, 1); m = sdMin(m, Math.hypot(u - ax - ex * t, v - ay - ey * t) - 0.0036, 0.002); }
+          return m; }, -0.006, -0.01, 0.054, 0.052, 0.0004);
+        FHM_GEO.eagle = sdNets((x, y, z) => { const ax = Math.abs(x);
+          let d = sdEllF(x, y, z, 0, 0.011, 0.004, 0.0095, 0.0145, 0.0105);                                              // the body
+          d = sdMin(d, sdRConeF(x, y, z, [0, 0.02, 0.006], [0, 0.028, 0.011], 0.006, 0.005), 0.003);                    // the neck
+          d = sdMin(d, sdEllF(x, y, z, 0, 0.0305, 0.0135, 0.0056, 0.0054, 0.0078), 0.003);                               // the head
+          d = sdMin(d, sdEllF(ax, y, z, 0.0028, 0.0332, 0.0165, 0.0028, 0.0016, 0.0042), 0.0015);                        // the brow
+          d = sdMin(d, sdRConeF(x, y, z, [0, 0.0305, 0.019], [0, 0.0292, 0.0248], 0.0034, 0.0019), 0.0015);              // the beak
+          d = sdMin(d, sdRConeF(x, y, z, [0, 0.0292, 0.0248], [0, 0.0272, 0.0258], 0.0019, 0.0011), 0.001);              // its hook
+          d = sdMin(d, sdRConeF(x, y, z / 0.45, [0, 0.004, -0.004], [0, -0.004, -0.02], 0.007, 0.0045) * 0.45, 0.003);   // the tail, flat
+          d = sdMin(d, sdRConeF(ax, y, z, [0.0045, 0.002, 0.006], [0.0055, -0.003, 0.007], 0.0028, 0.002), 0.002);       // the legs, gripping
+          const px = ax - 0.004, py = y - 0.016, pz = z - 0.002, u = px * cu - pz * su, k = clamp(u / 0.048, 0, 1), w = px * su + pz * cu - 0.006 * k * k;   // a wing's frame, cupped
+          d = sdMin(d, pldRoundEx(dw(u, py), Math.abs(w), 0.0021 - 0.0011 * k, 0.0009), 0.003);                          // the wings
+          return d; }, [-0.06, -0.01, -0.03], [0.06, 0.056, 0.034], 0.0006); }
+      parts.label.push(FHM_GEO.eagle.clone().translate(0, st.y, st.z));
     // a plain clip OVER the shield's top: it rises 5 mm above the top edge (about st.y + 11 mm) and stands 2-4 mm proud of
     // the leather in front (once it stopped 6 mm under the edge, 0.8 mm proud: it read as a smudge; r142, fhm_clip.mjs)
     } else parts.label.push(sfBox(0.03, 0.022, 0.0145, 0, st.y - 0.006, st.z + 0.00225, 'label', 0.002).geometry);
