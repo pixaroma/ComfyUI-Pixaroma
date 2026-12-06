@@ -36406,7 +36406,7 @@ function tikiMesh(P) {
   g.scale.setScalar(clamp(+P.size || 1, 0.2, 2)); return centreGroup(new THREE.Group().add(g)); }
 // ---- MOAI: the giant stone head figure of Rapa Nui (Easter Island), a shape field in metres: a long face with a
 // heavy brow, deep eye sockets, a long straight nose, thin pursed lips, a jutting chin, long ears; thin arms with long
-// fingers on the belly. Buried to the shoulders in a mound, or the whole figure on a stone platform (ahu), with or
+// fingers on the belly. Buried to the neck in a mound, or the whole figure on a stone platform (ahu), with or
 // without its red stone topknot (pukao)
 const MOAI_S = mdvPolySd([[-0.6, 0], [0.6, 0], [0.68, 0.9], [0.62, 1.7], [0.5, 2.02], [0.84, 2.22], [0.86, 2.38], [0.76, 2.58], [0.78, 2.72], [0.74, 2.86], [0.58, 2.96], [0.5, 3.5], [0.52, 3.78], [0.74, 3.9], [0.74, 4.02], [0.58, 4.2], [0.42, 4.62], [0.22, 4.86], [-0.3, 4.9], [-0.5, 4.6], [-0.52, 3.4], [-0.6, 2.2]]);
 const MOAI_N = mdvPolySd([[0.45, 3.92], [0.62, 3.9], [1.02, 3.02], [0.98, 2.94], [0.85, 2.9], [0.5, 2.93]]);
@@ -36414,7 +36414,10 @@ const MOAI_W = [[0, 0.82], [1.5, 0.92], [1.85, 0.9], [2.1, 0.74], [2.5, 0.72], [
 const mdvRBox = (x, y, z, cx, cy, cz, hx, hy, hz, r) => { const qx = Math.abs(x - cx) - hx + r, qy = Math.abs(y - cy) - hy + r, qz = Math.abs(z - cz) - hz + r; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - r; };
 function moaiF(x, y, z) {
   const W = tkProf(MOAI_W, y), ax = Math.abs(x);
-  let f = sdMax(MOAI_S(z + 0.32 * (ax / W) ** 2, y), ax - W, 0.1);
+  // (12-06 hunt) the face's sideways curve (z + 0.32 (x/W)^2) also moved the BACK outline 0.32 m back at the sides: the
+  // back's edges stood out as fins the whole height; the un-curved outline now bounds it too (back flat, face curved).
+  // A PLAIN max: a smooth one (k 0.06) also lifted the shared flat bottom 15 mm and the figure floated over its platform
+  let f = sdMax(Math.max(MOAI_S(z + 0.32 * (ax / W) ** 2, y), MOAI_S(z, y)), ax - W, 0.1);
   f = sdMin(f, sdMax(MOAI_N(z, y), ax - (0.11 + 0.2 * clamp((3.9 - y) / 0.95, 0, 1) ** 1.4), 0.05), 0.06);
   f = sdMin(f, mdvRBox(ax, y, z, 0.78, 3.25, -0.02, 0.09, 0.62, 0.17, 0.06), 0.05);
   f = sdMin(f, sdEll(x, y, z, 0, 2.8, 0.72, 0.33, 0.07, 0.1), 0.03);
@@ -36425,13 +36428,20 @@ function moaiF(x, y, z) {
 const MOAI_ZONES = 'Zones colours: blue = the stone figure, green = the ground mound or the stone platform, red = the red stone topknot.';
 const MOAI_DEF = { kind: 'buried', size: 1 };
 const MOAI_PRESETS = [['Moai head', {}], ['Moai on its platform', { kind: 'ahu' }], ['Moai with a topknot', { kind: 'pukao' }], ['Moai souvenir', { size: 0.06 }]];
-const MOAI_TABS = [{ id: 'shape', name: 'Moai', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['buried', 'Head, buried to the shoulders'], ['ahu', 'Whole figure on a platform'], ['pukao', 'On a platform with a topknot']] }, srow('size', 'Size', 0.04, 1.5, 0.01)] }];
+const MOAI_TABS = [{ id: 'shape', name: 'Moai', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['buried', 'Head, buried to the neck'], ['ahu', 'Whole figure on a platform'], ['pukao', 'On a platform with a topknot']] }, srow('size', 'Size', 0.04, 1.5, 0.01)] }];
 const moaiWords = P => { const k = ['ahu', 'pukao'].includes(P.kind) ? P.kind : 'buried', h = ({ buried: 3.0, ahu: 5.9, pukao: 6.68 })[k] * P.size;
-  return `A moai, the giant stone figure of Easter Island (Rapa Nui): a long face with a heavy brow, deep eye sockets, a long straight nose, thin pursed lips, a jutting chin and long ears, ${k === 'buried' ? 'buried to the shoulders in a grassy mound' : `its whole body with thin arms and long fingers on the belly, standing on a stone platform${k === 'pukao' ? ', a red stone topknot on its head' : ''}`}, about ${h < 1 ? `${Math.round(h * 100)} cm` : `${Math.round(h * 10) / 10} m`} tall.`; };
+  return `A moai, the giant stone figure of Easter Island (Rapa Nui): a long face with a heavy brow, deep eye sockets, a long straight nose, thin pursed lips, a jutting chin and long ears, ${k === 'buried' ? 'buried to the neck in a grassy mound' : `its whole body with thin arms and long fingers on the belly, standing on a stone platform${k === 'pukao' ? ', a red stone topknot on its head' : ''}`}, about ${h < 1 ? `${Math.round(h * 100)} cm` : `${Math.round(h * 10) / 10} m`} tall.`; };
 function moaiMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = ['ahu', 'pukao'].includes(P.kind) ? P.kind : 'buried';
   if (k === 'buried') { const fig = tagMesh(mdvSd('moai-b', (x, y, z) => Math.max(moaiF(x, y, z), MOAI_CUT - y), [-1.15, MOAI_CUT - 0.06, -0.8], [1.15, 5.0, 1.2], 0.045), 'glass'); fig.geometry.translate(0, -MOAI_CUT, 0); add(fig);
-    add(tagMesh(new THREE.SphereGeometry(4, 72, 8, 0, Math.PI * 2, 0, 0.35).translate(0, -4 * Math.cos(0.35), 0.1), 'foot')); }
+    // (12-06 hunt) the mound: a lumpy soil bell 3.2 m across, 0.6 m high under the figure (0.27 m at its chin, under the
+    // chin; 0.21 m at the back corners, over the shoulders), meeting the floor at ~9 deg; rows run from the rim in, so its
+    // faces point up. It was a 4 m sphere cap 0.24 m high: from any side a flat plate, the cut shoulders flaring out like
+    // a hem at its foot
+    const nzm = sfValue(31), Rm = 1.6, e = Math.exp(-(Rm ** 2)), mound = swRev(60, 160, (i, th) => { const r = Rm * (1 - i / 60);
+      const hb = 0.6 * (Math.exp(-(r ** 2)) - e) / (1 - e), lump = 0.03 * nzm(Math.cos(th) * r * 2.2 + 5, Math.sin(th) * r * 2.2, 3) + 0.012 * nzm(Math.cos(th) * r * 7, Math.sin(th) * r * 7, 9);
+      return [r, Math.max(0, hb + lump * sstep(Rm, Rm - 0.45, r))]; }, COL.glass);
+    mound.position.z = 0.1; mound.userData.zone = 'foot'; add(mound); }
   else { for (let r = 0; r < 2; r++) { const n = r ? 4 : 3, bw = 3.2 / n; for (let c = 0; c < n; c++) add(tagMesh(roundBoxGeo(bw, 0.5, 2.0, 0.05, 6).translate(-1.6 + bw * (c + 0.5), r * 0.5, 0), 'foot')); }   // (12-06, contact audit) the blocks rest on and against each other (2 mm of air before); the round edges draw the joints
     const fig = tagMesh(mdvSd('moai-f', moaiF, [-1.15, -0.05, -0.8], [1.15, 5.0, 1.2], 0.045), 'glass'); fig.position.y = 0.996; add(fig);
     if (k === 'pukao') add(tagMesh(fdLathe([[0, 0], [0.6, 0], [0.66, 0.08], [0.68, 0.6], [0.62, 0.72], [0.3, 0.74], [0.28, 0.84], [0, 0.86]], 48).translate(0, 0.996 + 4.8, 0.02), 'cap')); }
