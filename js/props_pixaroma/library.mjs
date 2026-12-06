@@ -12165,6 +12165,31 @@ function bdPillow(cx, ySeat, cz, hx, hz, H, seed, col = COL.label) { const nz = 
     for (let j = NX; j >= 0; j--) { const x = -hx * Math.cos(Math.PI * j / NX); lp.push([cx + x, y0 - 0.35 * h(x, z), cz + z]); }
     rows.push(lp); }
   const m = swLoops(rows, col, false); m.userData.top = y0 + H / 2; return m; }
+// (12-06 fix 50) A REAL CUSHION / PILLOW: two soft faces sewn together at a piped seam. The plan's sides bow in so the
+// corners stick out as dog-ears; the middle is plump and the thickness falls to the seam, the corners pinched with a few
+// soft creases running into them. o.free = not resting on anything (the standing cushion: both faces the same);
+// otherwise its underside is pressed flat where it lies at ySeat, and o.capY presses its top flat (another one on it).
+// Returns the mesh (+ the piping as userData.pipe); userData.top = its top. (Was bdPillow: a flat slab, straight sides.)
+function cuPillow(cx, ySeat, cz, hx, hz, H, seed, col = COL.label, o = {}) {
+  const nz = sfValue(seed), NU = 46, bow = 0.075, P = [], C = [], rnd = (i, j) => { const s = Math.sin(i * 12.9898 + j * 78.233 + seed * 3.7) * 43758.5453; return s - Math.floor(s); };
+  const yc = o.free ? ySeat + H / 2 : ySeat + 0.42 * H / 2, sm = (a, b, k) => { const h = clamp(0.5 + 0.5 * (a - b) / k, 0, 1); return b + (a - b) * h + k * h * (1 - h); };
+  const us = Array.from({ length: NU + 1 }, (_, i) => -Math.cos(Math.PI * i / NU));
+  const pr = Math.min(0.0035, H * 0.035), planAt = (u, v, a, b) => [cx + a * u * (1 - bow * (1 - v * v)), cz + b * v * (1 - bow * (1 - u * u))], plan = (u, v) => planAt(u, v, hx - 1.2 * pr, hz - 1.2 * pr);   /* the cloth's seam on the piping cord's inner side (it ran through the cord) */
+  const crease = (u, v) => { let d = 0; for (const su of [-1, 1]) for (const sv of [-1, 1]) { const du = su - u, dv = sv - v, r = Math.hypot(du, dv); if (r > 0.55) continue;
+      const a = Math.atan2(dv * sv, du * su), k = su * 2 + sv + 3; d += 0.0018 * Math.sin(a * 7 + rnd(k, 1) * 6) * sstep(0.55, 0.15, r) * sstep(0.02, 0.12, r); } return d; };
+  const t = (u, v) => Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), 2.4)), 0.4) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(v), 2.4)), 0.4);   /* plump: full most of the way, falling to the seam */
+  for (const v of us) { const p = new Float32Array((2 * NU + 2) * 3), c = new Float32Array((2 * NU + 2) * 3); let j = 0;
+    const put = (x, y, z) => { p.set([x, y, z], j * 3); c.set([col.r, col.g, col.b], j * 3); j++; };
+    for (const u of us) { const [x, z] = plan(u, v), tt = t(u, v), cr = crease(u, v); let y = yc + H / 2 * tt * (1 + 0.06 * nz(u * 3, v * 3, 1)) + cr;
+      if (o.capY != null) y = -sm(-y, -o.capY, 0.012); put(x, y, z); }   /* pressed flat under the one lying on it */
+    for (let i = NU; i >= 0; i--) { const u = us[i], [x, z] = plan(u, v), tt = t(u, v); let y = yc - H / 2 * tt * (1 + 0.04 * nz(u * 3, v * 3, 2)) - crease(u, v) * 0.6;
+      if (!o.free) y = sm(y, ySeat, 0.012); put(x, y, z); }
+    P.push(p); C.push(c); }
+  const m = gridMesh(P, C, 2 * NU + 2);
+  const sp = []; for (let k = 0; k < 200; k++) { const s = k / 200 * 4, e = Math.floor(s), f = (s - e) * 2 - 1, [u, v] = e === 0 ? [1, f] : e === 1 ? [-f, 1] : e === 2 ? [-1, -f] : [f, -1], [x, z] = planAt(u, v, hx, hz); sp.push(new THREE.Vector3(x, yc, z)); }
+  m.userData.pipe = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp, true, 'centripetal'), 400, pr, 8, true);
+  m.userData.top = yc + H / 2; return m;
+}
 function bedMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, w = P.w, L = 2.0, hw = w / 2, hl = L / 2, wood = P.frame === 'wood';
   let top, gx;
@@ -12185,7 +12210,7 @@ function bedMesh(P) {
     add(apBox(w, 0.224, L, 0.03, 0.03, 0, 0.338, 0, 'glass')); }
   // pillows against the headboard
   const np = w < 1.2 ? 1 : 2, pw = np === 1 ? Math.min(0.7, w - 0.12) : Math.min(0.72, w / 2 - 0.03);
-  for (let k = 0; k < np; k++) add(bdPillow(np === 1 ? 0 : (k ? 1 : -1) * w / 4, top, -hl + 0.3, pw / 2, 0.25, 0.15, 30 + k));
+  for (let k = 0; k < np; k++) { const pm = add(cuPillow(np === 1 ? 0 : (k ? 1 : -1) * w / 4, top, -hl + 0.3, pw / 2, 0.25, 0.15, 30 + k)); add(tagMesh(pm.userData.pipe, 'label')); }   // (12-06 fix 50) piped pillows with pinched corners
   if (P.duvet === 'yes') { const D = bdDrape(hw, hl, top, 0.03, gx, wood ? 0.35 : 0.36), hemY = wood ? 0.2 : 0.18, R = D.reach(top - hemY), A = D.ex + R, b0 = -hl + 0.62, b1 = D.ez + R, T = 0.035, nzz = sfValue(77);
     const fold = (a, b, o) => 0.014 * sstep(D.qA + D.LB * 0.5, D.qA + D.LB + 0.15, o) * (0.5 + 0.5 * Math.sin(2 * Math.PI * (a + b) / 0.32 + 1));
     const as = bdSteps(-A, A, [[-D.ex - D.qA - D.LB * 0.4, -D.ex + 0.02], [D.ex - 0.02, D.ex + D.qA + D.LB * 0.4]], 0.006, 0.02);
@@ -12210,9 +12235,12 @@ function bedMesh(P) {
 function cushionMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, K = P.kind;
   let m;
-  if (K === 'square' || K === 'lumbar') { const [hx, hz, H] = K === 'square' ? [0.225, 0.225, 0.15] : [0.25, 0.15, 0.12];
-    m = add(bdPillow(0, 0, 0, hx, hz, H, 41, COL.cap));
-    if (P.two === 'yes') { const m2 = bdPillow(0, m.userData.top - 0.004, 0, hx * 0.9, hz * 0.9, H * 0.9, 42, COL.label); m2.rotation.y = 0.35; add(m2); } }
+  if (K === 'square' || K === 'lumbar') { const [hx, hz, H] = K === 'square' ? [0.225, 0.225, 0.17] : [0.25, 0.15, 0.13], two = P.two === 'yes';
+    // (12-06 fix 50) cuPillow: a plump cushion with a piped seam, bowed-in sides and pinched corners (was a flat slab); a
+    // second one lies on the first, whose top is pressed flat under it
+    const capY = two ? 0.42 * H / 2 + H / 2 - 0.016 : null;
+    m = add(cuPillow(0, 0, 0, hx, hz, H, 41, COL.cap, { free: P.stand === 'upright', capY })); add(tagMesh(m.userData.pipe, 'cap'));
+    if (two) { const g2 = new THREE.Group(), m2 = cuPillow(0, capY, 0, hx * 0.9, hz * 0.9, H * 0.9, 42, COL.label); g2.add(m2, tagMesh(m2.userData.pipe, 'label')); g2.rotation.y = 0.35; add(g2); } }
   else if (K === 'round') { const R = 0.2, H = 0.1, Kn = 30, h = r => H / 2 * Math.pow(Math.max(0, 1 - Math.pow(r / R, 2.5)), 0.55), dimple = r => 0.018 * Math.exp(-Math.pow(r / 0.035, 2)), y0 = 0.35 * H / 2 - 0.002;
     add(swRev(2 * Kn, 128, (i, th) => { const t = i <= Kn ? i / Kn : (2 * Kn - i) / Kn, r = R * Math.sin(Math.PI / 2 * t), pl = 0.0045 * Math.cos(16 * th) * sstep(0.08, 0.35, t) * (1 - sstep(0.8, 0.98, t)); return i <= Kn ? [r, y0 - 0.35 * h(r) + 0.6 * dimple(r) - 0.5 * pl] : [r, y0 + h(r) - dimple(r) + pl]; }, COL.cap));
     for (const s of [1, -1]) { const b = new THREE.SphereGeometry(0.013, 18, 10); b.scale(1, 0.45, 1); b.translate(0, s > 0 ? y0 + h(0) - dimple(0) + 0.002 : y0 - 0.35 * h(0) + 0.6 * dimple(0) - 0.002, 0); add(tagMesh(b, 'label')); } }
