@@ -7346,7 +7346,11 @@ const FURN2_ZONES = 'Zones colours: blue = the sofa frame and the lamp base, red
 // 40 mm thick, jambs ~11 cm deep, casing 7 cm, lever at ~1 m, three hinges; panel doors = stiles + rails + raised panels.
 // Window: frame ~6-7 cm, sashes ~5.5 cm, sill ~90 cm above the floor in a wall, glass in every sash.
 function columnMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, D = P.dia, R = D / 2, H = P.h, order = P.order, V = (x, y) => new THREE.Vector2(x, y);
+  // (12-07 fault hunt) the base and capital heights follow the diameter: a wide setting on a short column left the shaft a
+  // NEGATIVE length (1.1 m tall, 1.2 m across: -10 cm) and it turned inside out. The diameter stops where the shaft keeps
+  // 35 % of the height (no preset comes near it: the short pedestal column allows 0.71 m)
+  const kD = (P.order !== 'doric' && P.order !== 'square' ? 0.5 : 0) + (P.order === 'ionic' ? 0.55 : 0.5), dMax = P.order === 'square' ? Infinity : 0.65 * P.h / kD;
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, D = Math.min(P.dia, dMax), R = D / 2, H = P.h, order = P.order, V = (x, y) => new THREE.Vector2(x, y);
   // (12-06 size-only scan: the tall Ionic column was the Ionic one scaled) Pedestal 'yes': the column stands on a square
   // stone pedestal (a base moulding, a die, a cornice; about a quarter of the column's height), sunk 5 mm into its top
   const done = () => { if (P.pedestal !== 'yes') return centreGroup(new THREE.Group().add(g));
