@@ -27791,7 +27791,9 @@ function trayMesh(P) {
     add(tagMesh(pkRRSolid(W, D, 0.02, 0.008, 0), 'glass')); add(tagMesh(pkRRSolid(W, D, 0.02, Hw, 0.007, t), 'glass'));
     for (const s of [-1, 1]) { const sh = new THREE.Shape(); sh.moveTo(-D / 2 + 0.01, 0); sh.lineTo(D / 2 - 0.01, 0); sh.lineTo(D / 2 - 0.01, 0.06); sh.quadraticCurveTo(0, 0.085, -D / 2 + 0.01, 0.06); sh.lineTo(-D / 2 + 0.01, 0);
       const hole = new THREE.Path(); hole.absellipse(0, 0.052, 0.045, 0.012, 0, 2 * Math.PI, false); sh.holes.push(hole);
-      const e = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false, curveSegments: 12 }); e.rotateY(Math.PI / 2).translate(s * (W / 2 - (s > 0 ? t : 0)), 0.006, 0); add(tagMesh(e, 'cap')); }
+      // (12-06 flicker) the handle plate 1 mm proud of the end wall on both sides: exactly the wall's thickness, in its place, both
+      // its faces z-fought the wall's inner and outer faces
+      const e = new THREE.ExtrudeGeometry(sh, { depth: t + 0.002, bevelEnabled: false, curveSegments: 12 }); e.rotateY(Math.PI / 2).translate(s > 0 ? W / 2 - t - 0.001 : -W / 2 - 0.001, 0.006, 0); add(tagMesh(e, 'cap')); }
   } else {
     const R = 0.171; add(tagMesh(lbVessel([[0.0002, 0], [R - 0.012, 0], [R - 0.004, 0.004], [R, 0.04]], 0.004)[0].geometry, 'glass'));
     add(tagMesh(new THREE.TorusGeometry(R + 0.001, 0.003, 8, 120).rotateX(Math.PI / 2).translate(0, 0.04, 0), 'glass'));
