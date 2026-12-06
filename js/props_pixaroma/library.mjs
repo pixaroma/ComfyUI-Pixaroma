@@ -7510,9 +7510,16 @@ function swordMesh(P) {
     const pm = new THREE.CylinderGeometry(0.026, 0.026, 0.02, 32); pm.rotateX(Math.PI / 2); pm.translate(0, -0.018 - gl - 0.022, 0); add(tagMesh(pm, 'cap'));
     const nk = new THREE.CylinderGeometry(0.01, 0.012, 0.012, 16); nk.translate(0, -0.018 - gl - 0.004, 0); add(tagMesh(nk, 'cap')); }
   if (P.pose === 'lying') { g.rotation.set(Math.PI / 2, 0, Math.PI / 2); }
-  else if (P.pose === 'stuck') { g.rotation.z = Math.PI; }
+  else if (P.pose === 'stuck') { g.rotation.z = Math.PI; return stuckInMound(g, 0.1, 0.04); }
   return centreGroup(new THREE.Group().add(g));
 }
+// (12-07 hunt) STUCK point down = stuck IN something: a lumpy mound of earth round the point (rows from the rim in, so its
+// faces look up), the point at its base and its last few cm hidden in it; the blade balanced on its bare tip on the floor
+function stuckInMound(g, R, H) {
+  const o = new THREE.Group().add(g); o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g, true), nz = sfValue(57), e = Math.exp(-4);
+  const m = swRev(40, 112, (i, th) => { const r = R * (1 - i / 40), q = (Math.exp(-4 * (r / R) ** 2) - e) / (1 - e), lump = 0.18 * nz(Math.cos(th) * r * 60 + 3, Math.sin(th) * r * 60, 7);
+    return [r, H * q * (1 + lump * sstep(R, R * 0.6, r))]; }, COL.label);
+  m.userData.zone = 'foot'; m.position.set((b.min.x + b.max.x) / 2, b.min.y, (b.min.z + b.max.z) / 2); o.add(m); return centreGroup(o); }
 // a painted appliqué bar: flat face + a 1 mm bevel, so it reads in clay (a plain box vanished, a few-segment rounded box
 // shaded like a beam: sheets WEAPONS_v1 / WEAPONS_shield_v2); w x h, centred on cx, from yb up, its back at z0
 function wpBar(w, h, cx, yb, z0) { const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, h); s.lineTo(-w / 2, h); s.lineTo(-w / 2, 0);
@@ -7570,9 +7577,9 @@ const SW_TABS = [{ id: 'shape', name: 'Sword', rows: [{ k: 'kind', l: 'Kind', ty
   { k: 'fuller', l: 'Groove (fuller)', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, srow('curve', 'Curve', 0, 0.1, 0.001), { k: 'pose', l: 'Pose', type: 'choice', opts: [['lying', 'Lying on its side'], ['stuck', 'Point down (stuck in)']] }] }];
 // the guard row is off on the katana; the groove only on the lens-section blades; the curve only on the curved ones
 const swordOff = (k, P) => (k === 'guard' && P.kind === 'katana') || (k === 'fuller' && !['arming', 'viking', 'claymore'].includes(P.kind)) || (k === 'curve' && !['katana', 'scimitar'].includes(P.kind));
-const swordWords = P => P.kind === 'katana' ? `A katana with a gently curved single-edged blade, a round guard and a long wrapped handle${P.pose === 'stuck' ? ', standing point down' : ', lying on its side'}.`
-  : SWK_WORDS[P.kind] ? `${SWK_WORDS[P.kind]}${P.fuller === 'yes' && ['viking', 'claymore'].includes(P.kind) ? ', a groove down the blade' : ''}${P.pose === 'stuck' ? ', stuck point down' : ', lying on its side'}.`
-  : `A straight double-edged steel sword${P.fuller === 'yes' ? ' with a groove down the blade' : ''}, a cross-guard, a leather grip and a round pommel${P.pose === 'stuck' ? ', stuck point down' : ', lying on its side'}.`;
+const swordWords = P => P.kind === 'katana' ? `A katana with a gently curved single-edged blade, a round guard and a long wrapped handle${P.pose === 'stuck' ? ', standing point down in a small mound of earth' : ', lying on its side'}.`
+  : SWK_WORDS[P.kind] ? `${SWK_WORDS[P.kind]}${P.fuller === 'yes' && ['viking', 'claymore'].includes(P.kind) ? ', a groove down the blade' : ''}${P.pose === 'stuck' ? ', stuck point down in a small mound of earth' : ', lying on its side'}.`
+  : `A straight double-edged steel sword${P.fuller === 'yes' ? ' with a groove down the blade' : ''}, a cross-guard, a leather grip and a round pommel${P.pose === 'stuck' ? ', stuck point down in a small mound of earth' : ', lying on its side'}.`;
 const SH_DEF = { kind: 'round', size: 0.85, emblem: 'cross', pose: 'standing' };
 const SH_PRESETS = [['Round shield', {}], ['Round shield, lying', { pose: 'lying' }], ['Heater shield, cross', { kind: 'heater', size: 0.8 }], ['Heater shield, chevron', { kind: 'heater', size: 0.8, emblem: 'chevron' }],
   ['Kite shield', { kind: 'kite', size: 0.85, emblem: 'stripe' }], ['Plain heater shield', { kind: 'heater', size: 0.8, emblem: 'none' }],
@@ -7658,7 +7665,7 @@ function swordNewMesh(P) {
     for (let k = 0; k <= 40; k++) { const x = -0.034 + 0.068 * k / 40; let d = 0; for (const [cx, cy, r] of L3) if (Math.abs(x - cx) <= r) d = Math.max(d, cy + Math.sqrt(r * r - (x - cx) * (x - cx))); pts.push(new THREE.Vector2(x, -d)); }
     pts.push(new THREE.Vector2(0.034, 0.002));
     add(tagMesh(new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: 0.018, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.002, bevelSegments: 2, curveSegments: 4 }).translate(0, yE - 0.011, -0.009), 'cap')); }
-  if (P.pose === 'stuck') { g.rotation.z = Math.PI; return centreGroup(new THREE.Group().add(g)); }
+  if (P.pose === 'stuck') { g.rotation.z = Math.PI; return stuckInMound(g, 0.065, 0.026); }
   if (P.pose === 'lying') { // lying on its flat (the floor = local +z): tilt the point down until the point AND the hilt touch, the
     // exact tangent from the point's row to the hilt (tan = (z - z_tip) / (BL - y), the steepest); a box from the hilt's widest z
     // forgot that the tilt lifts a hilt point by |y| sin and left every hilt 2-9 mm up, resting on its point (review, 11-29)
@@ -7685,7 +7692,7 @@ const DAG_DEF = { kind: 'dagger', blade: 0.26, pose: 'lying' };
 const DAG_PRESETS = [['Medieval dagger', {}], ['Rondel dagger', { kind: 'rondel', blade: 0.28 }], ['Tanto', { kind: 'tanto', blade: 0.25 }], ['Elven leaf dagger', { kind: 'leaf', blade: 0.24 }], ['Dagger stuck point down', { pose: 'stuck' }]];
 const DAG_TABS = [{ id: 'shape', name: 'Dagger', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['dagger', 'Medieval dagger'], ['rondel', 'Rondel dagger'], ['tanto', 'Tanto'], ['leaf', 'Leaf blade']] },
   srow('blade', 'Blade length', 0.12, 0.4, 0.005), { k: 'pose', l: 'Pose', type: 'choice', opts: [['lying', 'Lying on its side'], ['stuck', 'Point down (stuck in)']] }] }];
-const daggerWords = P => `${DAG_WORDS[P.kind] || DAG_WORDS.dagger}${P.pose === 'stuck' ? ', stuck point down' : ', lying on its side'}.`;
+const daggerWords = P => `${DAG_WORDS[P.kind] || DAG_WORDS.dagger}${P.pose === 'stuck' ? ', stuck point down in a small mound of earth' : ', lying on its side'}.`;
 function daggerMesh(P) { const K = SWK[P.kind] || SWK.dagger; return swordNewMesh({ kind: SWK[P.kind] ? P.kind : 'dagger', blade: P.blade, width: K.w, guard: K.gw, fuller: 'no', curve: K.curve || 0, pose: P.pose }); }
 // MORE SHIELDS (11-29): a steel buckler (34 cm, a deep boss, rivets, a rolled rim), a Greek hoplite shield (aspis, 90 cm:
 // a deep bowl 9 cm deep and a broad flat rim) and a Roman scutum (65 x 105 cm, curved round its height, a rim, a square
