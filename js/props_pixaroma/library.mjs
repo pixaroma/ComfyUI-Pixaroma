@@ -27604,35 +27604,6 @@ const TOWL_TABS = [{ id: 'shape', name: 'Towels', rows: [{ k: 'kind', l: 'Kind',
 const towelsWords = P => P.kind === 'rolled' ? 'Three rolled bath towels stacked in a little pyramid, the spiral of each roll showing at its ends.'
   : `${Math.max(1, Math.round(P.count)) === 1 ? 'A folded' : `A stack of ${Math.round(P.count)} folded`} ${P.kind === 'hand' ? 'hand' : 'bath'} towel${Math.round(P.count) === 1 ? '' : 's'}, soft and thick, a woven band across each.`;
 const towelsOff = (k, P) => k === 'count' && P.kind === 'rolled';
-function towelsMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, Z = ['glass', 'cap', 'liquid', 'foot', 'glass'];
-  if (P.kind === 'rolled') {
-    // (12-06 fix 47) three rolled towels in a pyramid, each a towelRoll: the two below pressed flat on the floor, the
-    // second one pressed into the first (two flat patches pressed together read as a gap at their ends), the top one
-    // pressed into both; each flap edge turned away from where they touch
-    const r = 0.05, L = 0.3, zA = -r, zB = r - 0.0015, yA = r - 0.002, yC = yA + Math.sqrt((2 * r - 0.0025) ** 2 - ((zB - zA) / 2) ** 2), zC = (zA + zB) / 2;
-    add(towelRoll(yA, zA, L, r, 2.6, 'glass', [{ n: [1, 0], d: 0 }]));
-    add(towelRoll(yA, zB, L, r, 0.55, 'cap', [{ n: [1, 0], d: 0 }, { y: yA, z: zA, r }]));
-    add(towelRoll(yC, zC, L * 0.97, r, Math.PI / 2 + 0.35, 'liquid', [{ y: yA, z: zA, r }, { y: yA, z: zB, r }]));
-    return centreGroup(new THREE.Group().add(g));
-  }
-  const hand = P.kind === 'hand', n = Math.max(1, Math.min(5, Math.round(P.count))), [L, W, t] = hand ? [0.2, 0.18, 0.025] : [0.24, 0.32, 0.045];
-  for (let k = 0; k < n; k++) {
-    const cx = ((k * 37) % 7 - 3) * 0.0015, cz = ((k * 53) % 5 - 2) * 0.002, Lk = L * (1 + ((k * 17) % 5 - 2) * 0.008), Wk = W * (1 + ((k * 23) % 5 - 2) * 0.006);
-    const th = t * (1 - 0.08 * (n - 1 - k) / Math.max(1, n - 1)), lb = below;
-    const thick = (x, z) => { const u = clamp((x - cx) / (Lk / 2), -1, 1), v = clamp((z - cz) / (Wk / 2), -1, 1); return th * (1 - 0.07 * (1 - u * u) * (1 - v * v) - 0.22 * Math.pow(Math.abs(u * v), 3)); };
-    const bot = (x, z) => lb(x, z) - (k ? 0.0003 : 0), top = (x, z) => bot(x, z) + thick(x, z);
-    add(clothPiece(cx, cz, Lk, Wk, bot, top, { layers: hand ? 2 : 3, rc: hand ? 0.02 : 0.026, seed: k + 1, band: [Lk / 2 - 0.052, Lk / 2 - 0.033], zone: Z[k], col: COL[Z[k]] || COL.glass, Re: th / 2 }));
-    below = top;
-  }
-  return centreGroup(new THREE.Group().add(g));
-}
-// TOILET ROLL (100 wide, 120 across, a 42 mm core): one roll standing or lying with its end sheet pulled out across the
-// floor; three lying in a pyramid; or four standing in a square.
-const TROL_ZONES = 'Zones colours: blue = the paper, yellow = the cardboard core, purple = the loose sheet.';
-const TROL_DEF = { count: 'one', pose: 'stand', tail: 'no' };
-const TROL_PRESETS = [['Toilet roll', {}], ['Toilet roll lying, sheet pulled out', { pose: 'side', tail: 'yes' }], ['Three toilet rolls', { count: 'three' }], ['Four toilet rolls', { count: 'four' }]];
-const TROL_TABS = [{ id: 'shape', name: 'Toilet roll', rows: [{ k: 'count', l: 'How many', type: 'choice', opts: [['one', 'One'], ['three', 'Three in a pyramid'], ['four', 'Four standing']] },
 // (12-06 fix 47, the user: the towels "don't look like a towel at all", "too hard-edged") SOFT FOLDED CLOTH, shared by
 // towels and blankets: ONE closed surface over a rounded-rectangle plan centred on (cx, cz), L across x, W deep (front =
 // +z). bot(x, z) / top(x, z) give its underside and top in the parent's frame (a stack: the piece below's top, so they
@@ -27711,6 +27682,39 @@ function towelRoll(yc, zc, L, r, flap, zone, obst) {
   }
   const m = gridMesh(P, C, M); m.userData.zone = zone; return m;
 }
+function towelsMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, Z = ['glass', 'cap', 'liquid', 'foot', 'glass'];
+  if (P.kind === 'rolled') {
+    // (12-06 fix 47) three rolled towels in a pyramid, each a towelRoll: the two below pressed flat on the floor, the
+    // second one pressed into the first (two flat patches pressed together read as a gap at their ends), the top one
+    // pressed into both; each flap edge turned away from where they touch
+    const r = 0.05, L = 0.3, zA = -r, zB = r - 0.0015, yA = r - 0.002, yC = yA + Math.sqrt((2 * r - 0.0025) ** 2 - ((zB - zA) / 2) ** 2), zC = (zA + zB) / 2;
+    add(towelRoll(yA, zA, L, r, 2.6, 'glass', [{ n: [1, 0], d: 0 }]));
+    add(towelRoll(yA, zB, L, r, 0.55, 'cap', [{ n: [1, 0], d: 0 }, { y: yA, z: zA, r }]));
+    add(towelRoll(yC, zC, L * 0.97, r, Math.PI / 2 + 0.35, 'liquid', [{ y: yA, z: zA, r }, { y: yA, z: zB, r }]));
+    return centreGroup(new THREE.Group().add(g));
+  }
+  const hand = P.kind === 'hand', n = Math.max(1, Math.min(5, Math.round(P.count))), [L, W, t] = hand ? [0.2, 0.18, 0.025] : [0.24, 0.32, 0.045];
+  // (12-06 fix 47) each towel a clothPiece: a fold roll at the front, its folded layers on the sides and back, the top
+  // sagging a little, the corners drooping, a woven band near one end, a little offset and a different size each; the
+  // lower ones squashed by the ones above; each one's underside is the top of the one below, so they rest on each other
+  let below = () => 0;
+  for (let k = 0; k < n; k++) {
+    const cx = ((k * 37) % 7 - 3) * 0.0015, cz = ((k * 53) % 5 - 2) * 0.002, Lk = L * (1 + ((k * 17) % 5 - 2) * 0.008), Wk = W * (1 + ((k * 23) % 5 - 2) * 0.006);
+    const th = t * (1 - 0.08 * (n - 1 - k) / Math.max(1, n - 1)), lb = below;
+    const thick = (x, z) => { const u = clamp((x - cx) / (Lk / 2), -1, 1), v = clamp((z - cz) / (Wk / 2), -1, 1); return th * (1 - 0.07 * (1 - u * u) * (1 - v * v) - 0.22 * Math.pow(Math.abs(u * v), 3)); };
+    const bot = (x, z) => lb(x, z) - (k ? 0.0003 : 0), top = (x, z) => bot(x, z) + thick(x, z);
+    add(clothPiece(cx, cz, Lk, Wk, bot, top, { layers: hand ? 2 : 3, rc: hand ? 0.02 : 0.026, seed: k + 1, band: [Lk / 2 - 0.052, Lk / 2 - 0.033], zone: Z[k], col: COL[Z[k]] || COL.glass, Re: th / 2 }));
+    below = top;
+  }
+  return centreGroup(new THREE.Group().add(g));
+}
+// TOILET ROLL (100 wide, 120 across, a 42 mm core): one roll standing or lying with its end sheet pulled out across the
+// floor; three lying in a pyramid; or four standing in a square.
+const TROL_ZONES = 'Zones colours: blue = the paper, yellow = the cardboard core, purple = the loose sheet.';
+const TROL_DEF = { count: 'one', pose: 'stand', tail: 'no' };
+const TROL_PRESETS = [['Toilet roll', {}], ['Toilet roll lying, sheet pulled out', { pose: 'side', tail: 'yes' }], ['Three toilet rolls', { count: 'three' }], ['Four toilet rolls', { count: 'four' }]];
+const TROL_TABS = [{ id: 'shape', name: 'Toilet roll', rows: [{ k: 'count', l: 'How many', type: 'choice', opts: [['one', 'One'], ['three', 'Three in a pyramid'], ['four', 'Four standing']] },
   { k: 'pose', l: 'One roll', type: 'choice', opts: [['stand', 'Standing'], ['side', 'Lying on its side']] }, { k: 'tail', l: 'Sheet pulled out', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
 const toiletRollWords = P => P.count === 'three' ? 'Three toilet rolls lying in a little pyramid.' : P.count === 'four' ? 'Four toilet rolls standing together in a square.'
   : `A toilet roll ${P.pose === 'side' ? 'lying on its side' : 'standing on its end'}, the cardboard core showing${P.pose === 'side' && P.tail === 'yes' ? ', its end sheet pulled out across the floor' : ''}.`;
@@ -27727,10 +27731,6 @@ function toiletRollMesh(P) {
     }
   };
   if (P.count === 'three') { roll(true, 0, 0, -R * 0.995); roll(true, 0, 0, R * 0.995); roll(true, 0, Math.sqrt(3) * R * 0.99, 0); }
-  // (12-06 fix 47) each towel a clothPiece: a fold roll at the front, its folded layers on the sides and back, the top
-  // sagging a little, the corners drooping, a woven band near one end, a little offset and a different size each; the
-  // lower ones squashed by the ones above; each one's underside is the top of the one below, so they rest on each other
-  let below = () => 0;
   else if (P.count === 'four') { for (const x of [-1, 1]) for (const z of [-1, 1]) roll(false, x * R * 0.995, 0, z * R * 0.995); }
   else if (P.pose === 'side') {
     roll(true, 0, 0, 0);
