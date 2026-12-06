@@ -23451,8 +23451,9 @@ function typewriterMesh(P) {
   add(ptScatter(new THREE.CylinderGeometry(0.0078, 0.0078, 0.005, 20), cap, 'label')); add(ptScatter(new THREE.CylinderGeometry(0.0068, 0.0068, 0.0045, 20).translate(0, 0.0005, 0), top, 'liquid'));   // (12-06) its underside 0.75 mm inside the ring (they z-fought), its top where it was
   add(ptScatter(new THREE.CylinderGeometry(0.0015, 0.0015, 1, 6).translate(0, 0.5, 0), stem, 'glass'));
   const zs = 0.138, ysb = slope(zs) + 0.014; add(rtBox(0.2, 0.008, 0.014, 0, ysb, zs, 'label')); for (const sx of [-1, 1]) add(rtBox(0.004, ysb - slope(zs) + 0.012, 0.004, sx * 0.08, slope(zs) - 0.012, zs - 0.004, 'glass'));
-  const tb = []; for (let k = 0; k < 30; k++) { const a = Math.PI * (k + 0.5) / 30, d = rtV(Math.cos(a), 0, -Math.sin(a)), q = new THREE.Quaternion().setFromUnitVectors(rtV(1, 0, 0), rtV(d.x, 0.45, d.z).normalize()); tb.push(new THREE.Matrix4().compose(rtV(0.055 * d.x, 0.15 + lift + 0.004, -0.035 + 0.055 * d.z), q, rtV(0.07, 0.0016, 0.003))); }
-  add(ptScatter(new THREE.BoxGeometry(1, 1, 1), tb, 'glass'));
+  // (12-07, contact audit) no type-bar fan: its 30 bars fanned BACKWARD from in front of the carriage and rose through
+  // the flat deck, so only their ends showed, a row of dashes behind the carriage; there is no room for a visible basket
+  // between the spools and the keyboard slope (real office machines cover it)
   for (const sx of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.032, 0.032, 0.012, 32).translate(sx * 0.105, 0.15 + lift + 0.006, -0.03), 'glass'));
   add(sfBox(0.37, 0.024, 0.05, 0, 0.15 + lift - 0.004, -0.075, 'cap', 0.006)); const yp = 0.15 + lift + 0.04, zp = -0.075;
   add(tagMesh(new THREE.CylinderGeometry(0.019, 0.019, 0.34, 32).rotateZ(Math.PI / 2).translate(0, yp, zp), 'liquid'));
@@ -23623,7 +23624,7 @@ function boomboxMesh(P) {
 const TYW_DEF = { paper: 'yes' };
 const TYW_PRESETS = [['Typewriter', {}], ['Typewriter, no paper', { paper: 'no' }]];
 const TYW_TABS = [{ id: 'shape', name: 'Typewriter', rows: [{ k: 'paper', l: 'Paper', type: 'choice', opts: [['yes', 'A sheet in'], ['no', 'None']] }] }];
-const typewriterWords = P => `A classic office typewriter: four stepped rows of round keys, a space bar, the type basket, a platen roller with knobs, a carriage return lever${P.paper === 'yes' ? ', a sheet of paper in it' : ''}.`;
+const typewriterWords = P => `A classic office typewriter: four stepped rows of round keys, a space bar, two ribbon spools, a platen roller with knobs, a carriage return lever${P.paper === 'yes' ? ', a sheet of paper in it' : ''}.`;
 const RPH_DEF = { handset: 'on' };
 const RPH_PRESETS = [['Rotary phone', {}], ['Phone off the hook', { handset: 'off' }]];
 const RPH_TABS = [{ id: 'shape', name: 'Rotary phone', rows: [{ k: 'handset', l: 'Handset', type: 'choice', opts: [['on', 'On the cradle'], ['off', 'Off the hook']] }] }];
