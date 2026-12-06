@@ -2478,12 +2478,15 @@ function potParts(P, soil = true) {
   const g = new THREE.Group();
   if (P.pot === 'none') return { g, top: 0, R: 0.3 };
   const R = P.pot_w / 2, H = P.pot_h, wall = Math.max(0.016, R * 0.07), lift = P.saucer === 'yes' ? 0.014 : 0, soilY = H * 0.88;
-  let out, inner;
+  let out, inner, inR;
   if (P.pot === 'terracotta') { const Rb = R * 0.74, rimH = Math.min(0.17 * H, 0.09), Rw = R * 0.985, Ro = R + 0.028, at = y => Rb + (Rw - Rb) * y / (H - rimH);
-    out = [[0, 0], [Rb, 0], [Rw, H - rimH], [Ro, H - rimH], [Ro, H], [Ro - wall - 0.012, H]]; inner = at(soilY) - wall; out.push([inner, soilY - 0.01]); }
-  else if (P.pot === 'cylinder') { out = [[0, 0], [R, 0], [R, H], [R - wall, H]]; inner = R - wall; out.push([inner, soilY - 0.01]); }
+    out = [[0, 0], [Rb, 0], [Rw, H - rimH], [Ro, H - rimH], [Ro, H], [Ro - wall - 0.012, H]]; inner = at(soilY) - wall; out.push([inner, soilY - 0.01]); inR = y => at(y) - wall; }
+  else if (P.pot === 'cylinder') { out = [[0, 0], [R, 0], [R, H], [R - wall, H]]; inner = R - wall; out.push([inner, soilY - 0.01]); inR = () => R - wall; }
   else { out = [[0, 0]]; for (let i = 0; i <= 40; i++) { const y = H * i / 40; out.push([R * (0.58 + 0.42 * Math.sin(Math.PI / 2 * i / 40)), y]); }   // 40 rows (12-03, both: 'horizontal polygon bands' on the bowl pot), were 10
-    out.push([R - wall, H]); inner = R * (0.58 + 0.42 * Math.sin(Math.PI / 2 * 0.88)) - wall; out.push([inner, soilY - 0.01]); }
+    out.push([R - wall, H]); inner = R * (0.58 + 0.42 * Math.sin(Math.PI / 2 * 0.88)) - wall; out.push([inner, soilY - 0.01]); inR = y => R * (0.58 + 0.42 * Math.sin(Math.PI / 2 * y / H)) - wall; }
+  // (12-07 hunt) an EMPTY pot: the inner wall goes on down to a real floor (it stopped at the soil line, 88 % up, so the
+  // inside below was open: light leaked in and fanned across the bottom in bright rays)
+  if (!soil) { const fb = Math.max(0.018, wall); for (let k = 1; k <= 8; k++) { const y = soilY - 0.01 - (soilY - 0.01 - fb) * k / 8; out.push([inR(y), y]); } out.push([0, fb]); }
   const pot = lathe(filletPath(out, Math.min(0.014, wall * 0.6), 6).map(([r, y]) => ({ r, y: y + lift, c: COL.cap })), 120);
   g.add(pot);
   if (lift) { const Rs = out[1][0] + 0.06; g.add(lathe(filletPath([[0, 0], [Rs, 0], [Rs + 0.02, 0.034], [Rs + 0.008, 0.034], [Rs - 0.01, lift], [0, lift]], 0.006, 4).map(([r, y]) => ({ r, y, c: COL.cap })), 120)); }
