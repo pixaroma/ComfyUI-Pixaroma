@@ -14692,7 +14692,7 @@ function locoMesh() {
     xc(0.04, 0.6, 2.05, 0.97, s * 0.95, 'label', 24);   // the piston rod, into the cylinder
     xc(0.3, 1.0, 2.5, 0.97, s * 1.05, 'cap', 32);   // the cylinder (its top 2 cm into the footplate)
     add(sfBox(0.2, 0.45, 2.6, s * 4.25, 0.9, 0, 'liquid', 0.02));   // a buffer beam
-    for (const t of [-1, 1]) { xc(0.12, 0.42, s * 4.55, 1.12, t * 0.85, 'label', 32); xc(0.22, 0.06, s * 4.78, 1.12, t * 0.85, 'label', 24); } }   // buffers + heads
+    for (const t of [-1, 1]) { xc(0.12, 0.42, s * 4.55, 1.12, t * 0.85, 'label', 32); xc(0.22, 0.06, s * 4.78, 1.12, t * 0.85, 'label', 32); } }   // buffers + heads
   xc(0.75, 4.4, 1.0, 2.08, 0, 'cap', 40);   // the boiler (from inside the cab, its bottom 2 cm into the footplate)
   xc(0.8, 0.9, 3.6, 2.08, 0, 'foot', 40);   // the smokebox
   add(tagMesh(tcMerge([new THREE.SphereGeometry(1, 40, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.68, 0.16, 0.68).rotateZ(-Math.PI / 2).translate(4.04, 2.08, 0), new THREE.CylinderGeometry(0.035, 0.035, 0.16, 10).rotateZ(Math.PI / 2).translate(4.25, 2.08, 0), new THREE.CylinderGeometry(0.025, 0.025, 0.26, 8).translate(4.32, 2.08, 0)]), 'foot'));   // its domed door, the dart handle
@@ -18266,7 +18266,7 @@ function handcarMesh(P) {
   const end = s => V(0, yp + s * Math.sin(th), s * Math.cos(th));
   bar(end(-1), end(1), 0.08, 'glass');
   for (const s of [-1, 1]) bar(end(s).add(V(-0.5, 0, 0)), end(s).add(V(0.5, 0, 0)), 0.024, 'glass', 16);
-  const rp = V(0, yp - 0.3 * Math.sin(th), -0.3 * Math.cos(th)); bar(rp, V(0, yd + 0.03, rp.z), 0.03, 'glass', 12);
+  const rp = V(0, yp - 0.3 * Math.sin(th), -0.3 * Math.cos(th)); bar(rp, V(0, yd + 0.03, rp.z), 0.03, 'glass', 24);
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
@@ -23594,7 +23594,7 @@ function hydrantMesh(P) {
     bolts(8, 0.14, 0.025); bolts(8, 0.118, 0.459, Math.PI / 8); bolts(6, 0.116, 0.634); nut5(0.025, 0.035, 'y', 0, 0.735, 0);
     for (const s of [-1, 1]) { add(fsCyl(0.042, 0.07, 'z', 0, 0.535, s * 0.125, 'cap', 24)); add(fsCyl(0.047, 0.032, 'z', 0, 0.535, s * 0.176, 'label', 24)); nut5(0.02, 0.022, 'z', 0, 0.535, s * 0.203);
       chain([[0, 0.491, s * 0.18], [0.035, 0.42, s * 0.14], [0.068, 0.47, s * 0.083]]); }
-    add(fsCyl(0.064, 0.08, 'x', 0.13, 0.53, 0, 'cap', 28)); add(fsCyl(0.07, 0.036, 'x', 0.188, 0.53, 0, 'label', 28)); nut5(0.026, 0.024, 'x', 0.218, 0.53, 0);
+    add(fsCyl(0.064, 0.08, 'x', 0.13, 0.53, 0, 'cap', 32)); add(fsCyl(0.07, 0.036, 'x', 0.188, 0.53, 0, 'label', 32)); nut5(0.026, 0.024, 'x', 0.218, 0.53, 0);
     chain([[0.19, 0.464, 0], [0.15, 0.4, -0.05], [0.075, 0.45, -0.077]]);
   } else {
     const prof = [[0.0002, 0], [0.13, 0], [0.13, 0.022], [0.095, 0.028], [0.088, 0.05], [0.082, 0.07], [0.08, 0.08], [0.08, 0.09], [0.08, 0.65], [0.08, 0.66], [0.092, 0.68], [0.092, 0.69], [0.092, 0.87], [0.092, 0.88], [0.08, 0.9]].concat(fsSpline([[0.08, 0.905], [0.078, 0.95], [0.065, 0.99], [0.04, 1.015], [0.016, 1.024]], 14));
@@ -24218,7 +24218,7 @@ function bcCanopy(add, R, yA, drop, P = 8) { const sec = 2 * Math.PI / P, N = 12
     add(fmGrid(vrows.reverse(), zone === 'cap' ? COL.cap : COL.label)); }
   for (let k = 0; k < P; k++) { const f = k * sec, c = Math.cos(f), s = Math.sin(f); add(gaTube([fmV(0.02 * c, yA - 0.02, 0.02 * s), fmV(R * 0.5 * c, yA - drop * 0.5 - 0.009, R * 0.5 * s), fmV(R * c, rimY - 0.009, R * s)], () => 0.005, 6, COL.glass, 20));
     add(gaTube([fmV(0.02 * c, yA - 0.5 * drop - 0.38, 0.02 * s), fmV(R * 0.5 * c, yA - drop * 0.5 - 0.01, R * 0.5 * s)], () => 0.004, 6, COL.glass, 12)); }
-  add(fsCyl(0.026, 0.06, 'y', 0, yA - 0.5 * drop - 0.38, 0, 'glass', 16)); add(nyEll(0.032, 0.032, 0.032, 0, yA + 0.005, 0, 'glass', 16, 12)); }
+  add(fsCyl(0.026, 0.06, 'y', 0, yA - 0.5 * drop - 0.38, 0, 'glass', 24)); add(nyEll(0.032, 0.032, 0.032, 0, yA + 0.005, 0, 'glass', 24, 12)); }
 function parasolMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.9, yA = 2.2, drop = R * Math.tan(0.42);
   bcMound(add, 0.4, 0.12); add(fsCyl(0.016, 1.55, 'y', 0, 0.675, 0, 'glass', 12)); add(fsCyl(0.022, 0.08, 'y', 0, 1.42, 0, 'glass', 14));
@@ -24331,17 +24331,17 @@ function cnUp(add, x, y0, y1, z, r, zone, seg = r >= 0.06 ? 32 : r >= 0.025 ? 24
 function cnZ(add, x, y, z0, z1, r, zone) { add(tagMesh(new THREE.CylinderGeometry(r, r, z1 - z0, 16, Math.max(1, Math.round((z1 - z0) / 0.05))).rotateX(Math.PI / 2).translate(x, y, (z0 + z1) / 2), zone)); }
 function mixerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, pour = P.pose === 'pour';
-  for (const s of [-1, 1]) { add(tagMesh(new THREE.TorusGeometry(0.165, 0.038, 24, 40).translate(-0.25, 0.203, s * 0.36), 'foot')); add(fsCyl(0.135, 0.05, 'z', -0.25, 0.203, s * 0.36, 'label', 24));
+  for (const s of [-1, 1]) { add(tagMesh(new THREE.TorusGeometry(0.165, 0.038, 24, 40).translate(-0.25, 0.203, s * 0.36), 'foot')); add(fsCyl(0.135, 0.05, 'z', -0.25, 0.203, s * 0.36, 'label', 32));
     bcStrut(add, fmV(-0.25, 0.203, s * 0.2), fmV(0.44, 0.31, s * 0.2), 0.045, 'glass'); }
   cnZ(add, -0.25, 0.203, -0.4, 0.4, 0.02, 'glass'); cnZ(add, 0.44, 0.31, -0.225, 0.225, 0.022, 'glass'); cnZ(add, 0.05, 0.25, -0.225, 0.225, 0.022, 'glass');
   { const n0 = g.children.length; bcStrut(add, fmV(0.42, 0.32, 0), fmV(0.47, 0.0, 0), 0.05, 'glass'); seatOnFloor(g, n0); } add(fsBox(0.1, 0.02, 0.18, 0.47, 0, 0, 'foot'));
-  add(fsBox(0.08, 0.55, 0.1, 0.05, 0.25, 0, 'glass')); add(fsCyl(0.06, 0.26, 'z', 0.05, 0.8, 0, 'glass', 20));
+  add(fsBox(0.08, 0.55, 0.1, 0.05, 0.25, 0, 'glass')); add(fsCyl(0.06, 0.26, 'z', 0.05, 0.8, 0, 'glass', 32));
   add(fsBox(0.2, 0.04, 0.1, -0.06, 0.55, 0, 'glass')); add(lbAt(fmRoundBox(0.28, 0.22, 0.26, 0.03, 0.04, null, 'label'), -0.18, 0.552, 0));   // (12-06) 2 mm up: its underside z-fought the plate's
   add(fsCyl(0.015, 0.24, 'z', 0.05, 0.8, 0.24, 'glass', 10)); add(tagMesh(new THREE.TorusGeometry(0.17, 0.012, 8, 48).translate(0.05, 0.8, 0.36), 'glass')); add(fsCyl(0.03, 0.04, 'z', 0.05, 0.8, 0.36, 'glass', 14));
   for (let k = 0; k < 5; k++) { const a = 2 * Math.PI * k / 5; add(tagMesh(new THREE.BoxGeometry(0.17, 0.014, 0.01).translate(0.085, 0, 0).rotateZ(a).translate(0.05, 0.8, 0.36), 'glass')); }
   add(fsCyl(0.012, 0.08, 'z', 0.05 + 0.17, 0.8, 0.4, 'foot', 10));
   const D = new THREE.Group(), da = m => { D.add(m); return m; }, [dm] = lbVessel([[0.0002, 0], [0.16, 0], [0.26, 0.1], [0.3, 0.26], [0.29, 0.36], [0.22, 0.52], [0.16, 0.66], [0.155, 0.7], [0.16, 0.72]], 0.006);
-  da(tagMesh(dm.geometry, 'cap')); da(fsCyl(0.04, 0.12, 'y', 0, -0.04, 0, 'glass', 16));
+  da(tagMesh(dm.geometry, 'cap')); da(fsCyl(0.04, 0.12, 'y', 0, -0.04, 0, 'glass', 24));
   da(tagMesh(new THREE.TorusGeometry(0.305, 0.018, 8, 64).rotateX(Math.PI / 2).translate(0, 0.27, 0), 'glass'));
   for (const [y, r] of [[0.15, 0.274], [0.48, 0.239]]) da(tagMesh(new THREE.TorusGeometry(r, 0.008, 6, 56).rotateX(Math.PI / 2).translate(0, y, 0), 'cap'));
   D.position.set(0.05, 0.8, 0); D.rotation.z = pour ? -2.0 : -1.05; g.add(D);
@@ -24395,7 +24395,7 @@ function barricadeMesh(P) {
     for (const x of [-0.65, 0.65]) add(fsBox(0.06, 0.06, 0.04, x, yb - 0.03, zf(yb) + 0.01, 'glass'));
     for (let x0 = -0.75; x0 < 0.45; x0 += 0.26) { const st = new THREE.Shape([new THREE.Vector2(x0, -0.1), new THREE.Vector2(x0 + 0.13, -0.1), new THREE.Vector2(x0 + 0.33, 0.1), new THREE.Vector2(x0 + 0.2, 0.1)]);
       add(tagMesh(new THREE.ExtrudeGeometry(st, { depth: 0.002, bevelEnabled: false }).translate(0, yb, zb + 0.0118), 'cap')); } }
-  if (P.lamp !== 'no') { const zb = zf(0.95) + 0.0185; add(fsBox(0.06, 0.06, 0.05, 0, 1.03, zb, 'glass')); add(fsCyl(0.06, 0.05, 'y', 0, 1.105, zb, 'foot', 20)); add(nyEll(0.055, 0.06, 0.055, 0, 1.13, zb, 'label', 20, 14)); }
+  if (P.lamp !== 'no') { const zb = zf(0.95) + 0.0185; add(fsBox(0.06, 0.06, 0.05, 0, 1.03, zb, 'glass')); add(fsCyl(0.06, 0.05, 'y', 0, 1.105, zb, 'foot', 32)); add(nyEll(0.055, 0.06, 0.055, 0, 1.13, zb, 'label', 32, 14)); }
   return centreGroup(new THREE.Group().add(g));
 }
 const MIX_DEF = { pose: 'mix' };
@@ -24483,8 +24483,8 @@ function semaphoreMesh(P) {
     rwBar(aa, 0, 0, (r - 0.09) * Math.cos(ang), (r - 0.09) * Math.sin(ang), 0.04, 0.014, 'glass'); }
   A.position.set(0, ya, zf); A.rotation.z = clear ? Math.PI / 4 : 0; g.add(A);
   cnZ(add, 0, ya, -hw(ya) + 0.02, zf + 0.03, 0.025, 'glass');
-  const ly = ya - 0.144; add(fsBox(0.2, 0.28, 0.22, 0.4, ly - 0.14, 0, 'glass')); add(fsCyl(0.06, 0.03, 'z', 0.395, ly, 0.115, 'liquid', 24));
-  add(fsCyl(0.035, 0.1, 'y', 0.4, ly + 0.19, 0, 'glass', 16)); add(fsCyl(0.06, 0.02, 'y', 0.4, ly + 0.25, 0, 'glass', 16)); add(fsBox(0.33, 0.03, 0.08, 0.255, ly - 0.17, 0, 'glass'));
+  const ly = ya - 0.144; add(fsBox(0.2, 0.28, 0.22, 0.4, ly - 0.14, 0, 'glass')); add(fsCyl(0.06, 0.03, 'z', 0.395, ly, 0.115, 'liquid', 32));
+  add(fsCyl(0.035, 0.1, 'y', 0.4, ly + 0.19, 0, 'glass', 24)); add(fsCyl(0.06, 0.02, 'y', 0.4, ly + 0.25, 0, 'glass', 24)); add(fsBox(0.33, 0.03, 0.08, 0.255, ly - 0.17, 0, 'glass'));
   const zr = 0.16; cnUp(add, -0.05, 1.1, ya - 0.2, zr, 0.012, 'glass');
   for (const y of [1.6, 3.0, 4.4]) add(fsBox(0.04, 0.03, zr - hw(y) + 0.03, -0.05, y, (zr + hw(y)) / 2 - 0.005, 'glass'));
   add(fsBox(0.14, 0.14, 0.09, -0.05, 0.98, zr, 'glass'));
@@ -24501,14 +24501,14 @@ function bufferStopMesh(P) {
   for (let z0 = -1.35; z0 < 0.96; z0 += 0.3) { const st = new THREE.Shape([[z0, -0.19], [z0 + 0.12, -0.19], [z0 + 0.37, 0.19], [z0 + 0.25, 0.19]].map(([a, b]) => new THREE.Vector2(a, b)));
     add(tagMesh(new THREE.ExtrudeGeometry(st, { depth: 0.003, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(xb - 0.15, yc, 0), 'label')); }
   for (const s of [-1, 1]) { const z = s * 0.875;
-    add(fsCyl(0.16, 0.025, 'x', xb - 0.16, yc, z, 'glass', 28)); add(fsCyl(0.11, 0.3, 'x', xb - 0.28, yc, z, 'glass', 24));
-    add(fsCyl(0.075, 0.24, 'x', xb - 0.52, yc, z, 'glass', 20)); add(fsCyl(0.22, 0.045, 'x', xb - 0.655, yc, z, 'glass', 32)); }
+    add(fsCyl(0.16, 0.025, 'x', xb - 0.16, yc, z, 'glass', 32)); add(fsCyl(0.11, 0.3, 'x', xb - 0.28, yc, z, 'glass', 24));
+    add(fsCyl(0.075, 0.24, 'x', xb - 0.52, yc, z, 'glass', 32)); add(fsCyl(0.22, 0.045, 'x', xb - 0.655, yc, z, 'glass', 32)); }
   for (const s of [-1, 1]) { const z = s * RW_G;
     bcStrut(add, fmV(xb, yt - 0.02, z), fmV(xb, yc - 0.17, z), 0.14, 'glass', 0.07);
     bcStrut(add, fmV(xb + 0.12, yc + 0.1, z), fmV(1.25, yt - 0.01, z), 0.12, 'glass', 0.07);
     add(rwBox(0.3, 0.03, 0.2, 1.2, yt - 0.015, z, 'glass')); }
-  if (P.lamp !== 'no') { add(fsBox(0.2, 0.25, 0.2, xb, yc + 0.19, 0, 'glass')); add(fsCyl(0.065, 0.03, 'x', xb - 0.1, yc + 0.32, 0, 'liquid', 24));
-    add(fsCyl(0.03, 0.08, 'y', xb, yc + 0.48, 0, 'glass', 14)); add(fsCyl(0.055, 0.02, 'y', xb, yc + 0.53, 0, 'glass', 16)); }
+  if (P.lamp !== 'no') { add(fsBox(0.2, 0.25, 0.2, xb, yc + 0.19, 0, 'glass')); add(fsCyl(0.065, 0.03, 'x', xb - 0.1, yc + 0.32, 0, 'liquid', 32));
+    add(fsCyl(0.03, 0.08, 'y', xb, yc + 0.48, 0, 'glass', 24)); add(fsCyl(0.055, 0.02, 'y', xb, yc + 0.53, 0, 'glass', 16)); }
   return centreGroup(new THREE.Group().add(g));
 }
 function platBarrowMesh(P) {
@@ -24537,7 +24537,7 @@ function crossBarrierMesh(P) {
   add(fsBox(0.8, 0.12, 0.7, 0, 0, 0, 'foot')); add(lbAt(fmRoundBox(0.5, 1.05, 0.42, 0.04, 0.05, null, 'glass'), 0, 0.118, 0)); add(rwBox(0.34, 0.8, 0.006, 0, 0.25, 0.211, 'label'));
   cnZ(add, 0, yp, 0.15, zb + 0.02, 0.04, 'glass');
   const B = new THREE.Group(), ba = m => { B.add(m); return m; };
-  ba(fsCyl(0.09, 0.08, 'z', 0, 0, 0, 'glass', 24)); ba(rwBox(BL, 0.1, 0.07, 0.03 + BL / 2, -0.05, 0, 'label'));
+  ba(fsCyl(0.09, 0.08, 'z', 0, 0, 0, 'glass', 32)); ba(rwBox(BL, 0.1, 0.07, 0.03 + BL / 2, -0.05, 0, 'label'));
   for (let k = 0; k < 9; k++) ba(rwBox(0.24, 0.104, 0.074, 0.405 + 0.5 * k, -0.052, 0, 'cap'));   // 24 cm (12-06): at 25 the last one's end WAS the boom's end face
   ba(rwBox(0.45, 0.22, 0.14, -0.3, -0.11, 0, 'glass'));
   for (const x of [1.2, 2.6, 4.3]) { ba(fsCyl(0.05, 0.08, 'y', x, 0.09, 0, 'glass', 18)); for (const q of [-1, 1]) ba(fsCyl(0.045, 0.012, 'z', x, 0.09, q * 0.05, 'liquid', 18)); }
@@ -24545,9 +24545,9 @@ function crossBarrierMesh(P) {
   const xr = 0.03 + BL - 0.25; add(rwBox(0.25, 0.02, 0.25, xr, 0, zb, 'foot')); add(rwBox(0.08, 0.9, 0.1, xr, 0, zb, 'glass'));
   for (const q of [-1, 1]) add(rwBox(0.1, 0.12, 0.03, xr, 0.86, zb + q * 0.052, 'glass'));
   if (P.lights !== 'no') { const xm = -0.7;
-    add(fsBox(0.3, 0.02, 0.3, xm, 0, 0, 'foot')); cnUp(add, xm, 0, 3.1, 0, 0.05, 'glass'); add(fsCyl(0.06, 0.03, 'y', xm, 3.115, 0, 'glass', 16));
+    add(fsBox(0.3, 0.02, 0.3, xm, 0, 0, 'foot')); cnUp(add, xm, 0, 3.1, 0, 0.05, 'glass'); add(fsCyl(0.06, 0.03, 'y', xm, 3.115, 0, 'glass', 32));
     add(rwBox(0.95, 0.42, 0.03, xm, 2.0, 0.06, 'glass'));
-    for (const [dx, y, r] of [[-0.27, 2.21, 0.13], [0.27, 2.21, 0.13], [0, 1.92, 0.1]]) { add(fsCyl(r, 0.12, 'z', xm + dx, y, 0.13, 'glass', 24)); add(fsCyl(r - 0.02, 0.01, 'z', xm + dx, y, 0.195, 'liquid', 24)); add(rwBox(2 * r + 0.02, 0.015, 0.14, xm + dx, y + r, 0.2, 'glass')); }
+    for (const [dx, y, r] of [[-0.27, 2.21, 0.13], [0.27, 2.21, 0.13], [0, 1.92, 0.1]]) { add(fsCyl(r, 0.12, 'z', xm + dx, y, 0.13, 'glass', 32)); add(fsCyl(r - 0.02, 0.01, 'z', xm + dx, y, 0.195, 'liquid', 32)); add(rwBox(2 * r + 0.02, 0.015, 0.14, xm + dx, y + r, 0.2, 'glass')); }
     for (const a of [0.7, -0.7]) add(tagMesh(new THREE.BoxGeometry(1.2, 0.2, 0.025, 24, 4, 1).rotateZ(a).translate(xm, 2.95, 0.06 + (a > 0 ? 0 : 0.0245)), 'label')); }   // (12-06, contact audit) the front board ON the back one (it stood 1 mm off it)
   return centreGroup(new THREE.Group().add(g));
 }
@@ -24626,7 +24626,7 @@ function dirChairMesh(P) {
 }
 function filmCameraMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, low = P.legs === 'low', H = low ? 0.75 : 1.25, R = low ? 0.42 : 0.6;
-  add(fsCyl(0.09, 0.05, 'y', 0, H - 0.025, 0, 'glass', 24));
+  add(fsCyl(0.09, 0.05, 'y', 0, H - 0.025, 0, 'glass', 32));
   for (let i = 0; i < 3; i++) { const a = Math.PI / 2 + i * 2 * Math.PI / 3, n0 = g.children.length; bcStrut(add, fmV(Math.cos(a) * R, 0, Math.sin(a) * R), fmV(Math.cos(a) * 0.06, H - 0.03, Math.sin(a) * 0.06), 0.045, 'label', 0.03); seatOnFloor(g, n0); }
   add(rwBox(0.22, 0.03, 0.3, 0, H, 0, 'glass'));
   add(gaTube([fmV(0.06, H + 0.015, -0.12), fmV(0.1, H - 0.04, -0.38), fmV(0.12, H - 0.1, -0.58)], () => 0.012, 10, COL.glass, 30));
@@ -24962,7 +24962,7 @@ function brazierMesh(P) {
     for (const c of [-0.1, 0, 0.1]) { const hl = Math.sqrt(rb * rb - c * c); gyBar(add, -hl, hl, yb, c, 0.006, 'glass', 8); cnZ(add, c, yb, -hl, hl, 0.006, 'glass'); } }
   for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + 0.5, c = Math.cos(a), s = Math.sin(a), r0 = bowl ? 0.12 : rb;
     add(gaTube([fmV(r0 * c, yb + (bowl ? 0.02 : 0), r0 * s), fmV(0.24 * c, 0.26, 0.24 * s), fmV(0.3 * c, 0.05, 0.3 * s), fmV(0.35 * c, 0.016, 0.35 * s)], () => 0.012, 8, COL.glass, 40));
-    add(fsCyl(0.026, 0.012, 'y', 0.35 * c, 0.006, 0.35 * s, 'glass', 16)); }
+    add(fsCyl(0.026, 0.012, 'y', 0.35 * c, 0.006, 0.35 * s, 'glass', 24)); }
   const y0 = bowl ? yb - 0.006 : yb + 0.004, r0 = bowl ? 0.1 : rb - 0.012, rTop = bowl ? 0.268 : rAt(yf) - 0.02;
   add(lbRev([[0.0002, y0], [r0, y0], [rTop, yf], [0.0002, yf + 0.025]], COL.liquid, null, 40));
   const co = new THREE.OctahedronGeometry(0.03, 0), cm = [], e = new THREE.Euler();
@@ -25477,7 +25477,7 @@ function wxCups(add, x, y) {
 function anemometerMesh(P) {
   const g = new THREE.Group(), add = m => { if (m) g.add(m); return m; }, kind = P.kind, top = kind === 'cups' ? 2.0 : 1.88;
   cnUp(add, 0, 0, top, 0, 0.02, 'glass');
-  for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + Math.PI / 2, c = Math.cos(a), s = Math.sin(a); add(gaTube([fmV(0.01 * c, 0.7, 0.01 * s), fmV(0.6 * c, 0.008, 0.6 * s)], () => 0.012, 8, COL.glass, 24)); add(fsCyl(0.03, 0.008, 'y', 0.6 * c, 0.004, 0.6 * s, 'glass', 16)); }
+  for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + Math.PI / 2, c = Math.cos(a), s = Math.sin(a); add(gaTube([fmV(0.01 * c, 0.7, 0.01 * s), fmV(0.6 * c, 0.008, 0.6 * s)], () => 0.012, 8, COL.glass, 24)); add(fsCyl(0.03, 0.008, 'y', 0.6 * c, 0.004, 0.6 * s, 'glass', 24)); }
   if (kind === 'cups') { wxCups(add, 0, top - 0.004); return centreGroup(new THREE.Group().add(g)); }
   add(tagMesh(new THREE.CylinderGeometry(0.012, 0.012, 0.8, 16, 16).rotateZ(Math.PI / 2).translate(0, 1.85, 0), 'glass'));
   wxCups(add, 0.38, 1.85);
@@ -25548,7 +25548,7 @@ function stevensonMesh(P) {
     for (const [x, len, hor] of [[-0.12, 0.3, 0], [-0.03, 0.3, 0], [0.12, 0.3, 1], [0.12, 0.3, 2]]) {
       if (!hor) { cnUp(add, x, yb + 0.1, yb + 0.1 + len, -0.105, 0.0045, 'glass'); add(tagMesh(new THREE.SphereGeometry(0.007, 10, 8).translate(x, yb + 0.1, -0.105), 'liquid')); }
       else { const yy = yb + 0.24 + hor * 0.08; add(tagMesh(new THREE.CylinderGeometry(0.0045, 0.0045, len * 0.7, 8, 6).rotateZ(Math.PI / 2).translate(x, yy, -0.105), 'glass')); add(tagMesh(new THREE.SphereGeometry(0.007, 10, 8).translate(x - len * 0.35, yy, -0.105), 'liquid')); } }
-    add(fsCyl(0.025, 0.045, 'y', -0.03, yb + 0.0425, -0.06, 'liquid', 16)); add(gaTube([fmV(-0.03, yb + 0.06, -0.06), fmV(-0.03, yb + 0.09, -0.085), fmV(-0.03, yb + 0.1, -0.105)], () => 0.003, 6, COL.cap, 10)); }
+    add(fsCyl(0.025, 0.045, 'y', -0.03, yb + 0.0425, -0.06, 'liquid', 24)); add(gaTube([fmV(-0.03, yb + 0.06, -0.06), fmV(-0.03, yb + 0.09, -0.085), fmV(-0.03, yb + 0.1, -0.105)], () => 0.003, 6, COL.cap, 10)); }
   return centreGroup(new THREE.Group().add(g));
 }
 function sunshineMesh(P) {
@@ -25636,8 +25636,8 @@ function highStrikerMesh(P) {
   const bt = new THREE.SphereGeometry(0.02, 16, 8), mats = []; for (const sx of [-1, 1]) for (let y = 0.5; y < 4.4; y += 0.3) mats.push(new THREE.Matrix4().makeTranslation(sx * 0.17, y, -0.07)); add(ptScatter(bt, mats, 'liquid'));
   for (let k = 0; k < 6; k++) add(rwBox(0.22, 0.07, 0.012, 0, 0.9 + k * 0.6, -0.075, 'glass'));
   for (const sx of [-1, 1]) { bcStrut(add, fmV(sx * 0.12, 2.2, -0.13), fmV(sx * 0.3, 0.025, -1.0), 0.05, 'cap', 0.05); add(rwBox(0.12, 0.02, 0.12, sx * 0.3, 0, -1.0, 'cap')); }
-  add(rwBox(0.12, 0.08, 0.9, 0, 0.25, 0.25, 'label')); add(fsCyl(0.12, 0.08, 'y', 0, 0.37, 0.6, 'liquid', 28));
-  add(fsCyl(0.08, 0.28, 'x', 0.6, 0.08, 0.85, 'label', 24)); add(gaTube([fmV(0.6, 0.08, 0.85), fmV(0.6, 0.02, 1.7)], () => 0.02, 12, COL.label, 16));
+  add(rwBox(0.12, 0.08, 0.9, 0, 0.25, 0.25, 'label')); add(fsCyl(0.12, 0.08, 'y', 0, 0.37, 0.6, 'liquid', 32));
+  add(fsCyl(0.08, 0.28, 'x', 0.6, 0.08, 0.85, 'label', 32)); add(gaTube([fmV(0.6, 0.08, 0.85), fmV(0.6, 0.02, 1.7)], () => 0.02, 12, COL.label, 16));
   return centreGroup(new THREE.Group().add(g));
 }
 function czTub(add, x, h, s) {
@@ -26258,7 +26258,7 @@ function priceSignMesh(P) {
     add(rwBox(0.26, 0.035, 0.03, px, y0 + 0.08, z1, 'glass'));
     add(gaTube([fmV(px + 0.1, y0 + 0.4, z1), fmV(px + 0.2, y0 + 0.38, z1), fmV(px + 0.21, y0 + 0.22, z1), fmV(px + 0.25, y0 + 0.17, z1), fmV(px + 0.3, y0 + 0.21, z1), fmV(px + 0.3, y0 + 0.36, z1)], () => 0.014, 8, COL.glass, 30));
     add(rwBox(0.05, 0.09, 0.03, px + 0.3, y0 + 0.36, z1, 'glass')); };
-  if (posts) { for (const sx of [-1, 1]) { add(fsCyl(0.12, 0.15, 'y', sx * 0.6, 0.075, 0, 'cap', 20)); cnUp(add, sx * 0.6, 0.15, 3.85, 0, 0.06, 'glass'); }
+  if (posts) { for (const sx of [-1, 1]) { add(fsCyl(0.12, 0.15, 'y', sx * 0.6, 0.075, 0, 'cap', 32)); cnUp(add, sx * 0.6, 0.15, 3.85, 0, 0.06, 'glass'); }
     add(rwBox(1.14, 1.5, 0.2, 0, 1.6, 0, 'cap')); panels(1.63, 0.105); logo(3.1, 0.1); add(rwBox(1.26, 0.05, 0.08, 0, 3.85, 0, 'glass')); }
   else { add(rwBox(1.4, 0.25, 0.45, 0, 0, 0, 'cap')); add(rwBox(1.2, 2.55, 0.3, 0, 0.25, 0, 'glass')); panels(0.36, 0.155); logo(1.86, 0.155); add(rwBox(1.26, 0.07, 0.36, 0, 2.8, 0, 'cap')); }
   return centreGroup(new THREE.Group().add(g));
@@ -26323,7 +26323,7 @@ function hoodDryerMesh(P) {
   cnUp(add, 0, 0.055, 1.25, 0, 0.02, 'glass'); add(rwBox(0.04, 0.04, 0.25, 0, 1.22, 0.1, 'glass'));
   const h = new THREE.Group(), [v] = lbVessel([[0.0002, 0], [0.12, 0.01], [0.2, 0.05], [0.25, 0.12], [0.27, 0.2], [0.27, 0.26]], 0.008);
   h.add(tagMesh(v.geometry.rotateX(Math.PI), 'cap')); h.add(tagMesh(new THREE.TorusGeometry(0.272, 0.012, 8, 56).rotateX(Math.PI / 2).translate(0, -0.256, 0), 'glass'));
-  h.add(fsCyl(0.025, 0.03, 'x', 0.258, -0.12, 0, 'liquid', 16));
+  h.add(fsCyl(0.025, 0.03, 'x', 0.258, -0.12, 0, 'liquid', 24));
   h.position.set(0, 1.24, 0.22); h.rotation.x = P.tilt === 'level' ? 0 : 0.45; g.add(h);
   return centreGroup(new THREE.Group().add(g));
 }
@@ -26395,7 +26395,7 @@ function fiRod(g, x0, z0) {
 }
 function fishingRodMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, two = P.rods === '2', zs = two ? [-0.08, 0.08] : [0];
-  for (const [x, h] of [[0.25, 0.3], [1.05, 0.45]]) { cnUp(add, x, 0, h, 0, 0.01, 'glass'); add(fsCyl(0.03, 0.01, 'y', x, 0.005, 0, 'glass', 16));
+  for (const [x, h] of [[0.25, 0.3], [1.05, 0.45]]) { cnUp(add, x, 0, h, 0, 0.01, 'glass'); add(fsCyl(0.03, 0.01, 'y', x, 0.005, 0, 'glass', 24));
     if (two) add(tagMesh(new THREE.CylinderGeometry(0.008, 0.008, 0.2, 8, 8).rotateX(Math.PI / 2).translate(x, h - 0.006, 0), 'glass'));
     for (const z of zs) { add(rwBox(0.03, 0.03, 0.05, x, h, z, 'cap')); for (const sz of [-1, 1]) add(rwBox(0.006, 0.03, 0.006, x, h + 0.02, z + sz * 0.02, 'cap')); } }
   add(tagMesh(new THREE.CylinderGeometry(0.01, 0.01, 0.9, 16, 18).rotateZ(Math.PI / 2).translate(0.65, 0.25, 0), 'glass'));
@@ -26440,7 +26440,7 @@ function coolBoxMesh(P) {
 }
 function fishingStoolMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  if (P.kind === 'box') { for (const sx of [-1, 1]) for (const sz of [-1, 1]) { cnUp(add, sx * 0.2, 0.02, 0.2, sz * 0.16, 0.012, 'glass'); add(fsCyl(0.035, 0.02, 'y', sx * 0.2, 0.01, sz * 0.16, 'glass', 16)); }
+  if (P.kind === 'box') { for (const sx of [-1, 1]) for (const sz of [-1, 1]) { cnUp(add, sx * 0.2, 0.02, 0.2, sz * 0.16, 0.012, 'glass'); add(fsCyl(0.035, 0.02, 'y', sx * 0.2, 0.01, sz * 0.16, 'glass', 24)); }
     add(rwBox(0.45, 0.35, 0.4, 0, 0.15, 0, 'cap')); grDrawers(add, 0, 0.45, 0.17, [0.12, 0.12], 0.2 + 0.006, 'cap'); add(lbAt(fmRoundBox(0.45, 0.06, 0.4, 0.02, 0.05, null, 'liquid'), 0, 0.5, 0));
     return centreGroup(new THREE.Group().add(g)); }
   const top = [], ys = 0.45;
@@ -26498,7 +26498,7 @@ function sewingMachineMesh(P) {
     add(rwBox(0.024, 0.03, 0.37, sx * 0.38, 0.365, 0, 'glass')); add(rwBox(0.024, 0.03, 0.37, sx * 0.38, 0.065, 0, 'glass')); }
   add(rwBox(0.76, 0.03, 0.03, 0, 0.15, -0.17, 'glass'));
   add(tagMesh(new THREE.CylinderGeometry(0.008, 0.008, 0.78, 8, 16).rotateZ(Math.PI / 2).translate(0, 0.08, 0), 'glass')); add(rwBox(0.5, 0.02, 0.26, 0, 0.07, 0.02, 'glass'));
-  add(tagMesh(new THREE.TorusGeometry(0.16, 0.01, 8, 48).rotateY(Math.PI / 2).translate(0.32, 0.38, 0), 'glass')); add(fsCyl(0.03, 0.04, 'x', 0.32, 0.38, 0, 'glass', 16)); add(fsCyl(0.01, 0.08, 'x', 0.35, 0.38, 0, 'glass', 10));
+  add(tagMesh(new THREE.TorusGeometry(0.16, 0.01, 8, 48).rotateY(Math.PI / 2).translate(0.32, 0.38, 0), 'glass')); add(fsCyl(0.03, 0.04, 'x', 0.32, 0.38, 0, 'glass', 24)); add(fsCyl(0.01, 0.08, 'x', 0.35, 0.38, 0, 'glass', 10));
   for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; add(gaTube([fmV(0.32, 0.38 + 0.02 * Math.sin(a), 0.02 * Math.cos(a)), fmV(0.32, 0.38 + 0.16 * Math.sin(a), 0.16 * Math.cos(a))], () => 0.006, 6, COL.glass, 4)); }
   const y0 = tzHead(add, 0.0, 0.77);
   for (const dz of [-0.01, 0.01]) add(gaTube([fmV(0.32, 0.54, dz), fmV(0.19, y0 + 0.136, dz)], () => 0.003, 6, COL.cap, 12));
@@ -26507,8 +26507,8 @@ function sewingMachineMesh(P) {
 function dressFormMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, yt = 0.92;
   add(tagMesh(new THREE.SphereGeometry(0.03, 24, 16).translate(0, 0.07, 0), 'glass'));
-  for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + 0.5, c = Math.cos(a), s = Math.sin(a); bcStrut(add, fmV(0, 0.07, 0), fmV(0.3 * c, 0.025, 0.3 * s), 0.03, 'glass', 0.02); add(fsCyl(0.025, 0.02, 'y', 0.3 * c, 0.01, 0.3 * s, 'glass', 14)); }
-  cnUp(add, 0, 0.07, yt + 0.03, 0, 0.015, 'glass'); add(fsCyl(0.025, 0.06, 'y', 0, 0.6, 0, 'glass', 16));
+  for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + 0.5, c = Math.cos(a), s = Math.sin(a); bcStrut(add, fmV(0, 0.07, 0), fmV(0.3 * c, 0.025, 0.3 * s), 0.03, 'glass', 0.02); add(fsCyl(0.025, 0.02, 'y', 0.3 * c, 0.01, 0.3 * s, 'glass', 24)); }
+  cnUp(add, 0, 0.07, yt + 0.03, 0, 0.015, 'glass'); add(fsCyl(0.025, 0.06, 'y', 0, 0.6, 0, 'glass', 24));
   const pr = [[0.0002, 0], [0.15, 0], [0.17, 0.05], [0.165, 0.12], [0.12, 0.24], [0.13, 0.3], [0.16, 0.38], [0.165, 0.44], [0.15, 0.5], [0.1, 0.54], [0.055, 0.57], [0.05, 0.62], [0.055, 0.63], [0.0002, 0.635]];
   const shW = (r, y, th) => { const k = 0.28 * Math.max(0, 1 - Math.pow((y - 0.5) / 0.075, 2)), c = Math.cos(th); return [r * (1 + k * c * c), y]; };
   add(tagMesh(lbRev(pr, COL.cap, shW, 48).geometry.scale(1, 1, 0.72).translate(0, yt, 0), 'cap'));
@@ -26587,7 +26587,7 @@ function obUp(geo, C, tilt, a, u) { const p = obPt(C, tilt, a, u); return geo.ro
 function telescopeMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   if (P.kind === 'dobson') { const t = 0.87, C = [0, 0.66, 0];
-    add(fsCyl(0.3, 0.03, 'y', 0, 0.035, 0, 'label', 40)); for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + 0.5; add(fsCyl(0.03, 0.025, 'y', 0.25 * Math.cos(a), 0.0125, 0.25 * Math.sin(a), 'glass', 14)); }
+    add(fsCyl(0.3, 0.03, 'y', 0, 0.035, 0, 'label', 40)); for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + 0.5; add(fsCyl(0.03, 0.025, 'y', 0.25 * Math.cos(a), 0.0125, 0.25 * Math.sin(a), 'glass', 24)); }
     add(rwBox(0.5, 0.025, 0.5, 0, 0.05, 0, 'label')); for (const sx of [-1, 1]) add(rwBox(0.025, 0.5, 0.5, sx * 0.2, 0.07, 0, 'label')); add(rwBox(0.39, 0.2, 0.025, 0, 0.07, 0.2375, 'label'));
     add(tagMesh(obAlong(new THREE.CylinderGeometry(0.14, 0.14, 1.25, 40, 25), C, t, 0.05), 'cap'));
     add(tagMesh(obAlong(new THREE.CylinderGeometry(0.15, 0.15, 0.06, 40, 2), C, t, -0.58), 'glass')); add(tagMesh(obAlong(new THREE.CylinderGeometry(0.15, 0.15, 0.05, 40, 2), C, t, 0.66), 'glass'));
@@ -26643,7 +26643,7 @@ function celestialGlobeMesh(P) {
   if (P.stand === 'floor') { const yc = 0.95;
     obGlobe(add, yc); add(tagMesh(lbRev([[0.175, yc - 0.006], [0.23, yc - 0.006], [0.23, yc + 0.006], [0.175, yc + 0.006], [0.175, yc - 0.006]], COL.label, null, 72).geometry, 'label'));
     for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + Math.PI / 6, c = Math.cos(a), s = Math.sin(a);
-      bcStrut(add, fmV(0.32 * c, 0.015, 0.32 * s), fmV(0.205 * c, yc + 0.004, 0.205 * s), 0.035, 'label', 0.03); add(fsCyl(0.03, 0.02, 'y', 0.32 * c, 0.01, 0.32 * s, 'label', 16));
+      bcStrut(add, fmV(0.32 * c, 0.015, 0.32 * s), fmV(0.205 * c, yc + 0.004, 0.205 * s), 0.035, 'label', 0.03); add(fsCyl(0.03, 0.02, 'y', 0.32 * c, 0.01, 0.32 * s, 'label', 24));
       bcStrut(add, fmV(0, 0.3, 0), fmV(0.295 * c, 0.3, 0.295 * s), 0.025, 'label', 0.02); }
     add(tagMesh(new THREE.SphereGeometry(0.03, 24, 12).translate(0, 0.3, 0), 'label')); cnUp(add, 0, 0.3, yc - 0.162, 0, 0.012, 'label'); add(fsCyl(0.025, 0.012, 'y', 0, yc - 0.168, 0, 'glass', 20));
     return centreGroup(new THREE.Group().add(g)); }
@@ -26728,17 +26728,17 @@ function pottersWheelMesh(P) {
     add(rwBox(0.9, 0.05, 0.06, 0, 0.03, 0, 'label')); add(rwBox(0.34, 0.04, 0.2, 0, 0.83, -0.23, 'label')); add(rwBox(0.95, 0.04, 0.25, 0, 0.5, 0.58, 'label'));
     add(fsCyl(0.37, 0.08, 'y', 0, 0.12, 0, 'glass', 48)); add(fsCyl(0.02, 0.84, 'y', 0, 0.46, 0, 'glass', 12)); add(fsCyl(0.15, 0.03, 'y', 0, 0.885, 0, 'glass', 40));
     return centreGroup(new THREE.Group().add(g)); }
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { cnUp(add, sx * 0.17, 0.02, 0.31, sz * 0.2, 0.018, 'glass'); add(fsCyl(0.025, 0.02, 'y', sx * 0.17, 0.01, sz * 0.2, 'cap', 14)); }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { cnUp(add, sx * 0.17, 0.02, 0.31, sz * 0.2, 0.018, 'glass'); add(fsCyl(0.025, 0.02, 'y', sx * 0.17, 0.01, sz * 0.2, 'cap', 24)); }
   add(lbAt(fmRoundBox(0.42, 0.2, 0.5, 0.05, 0.02, null, 'glass'), 0, 0.3, 0));
   add(tagMesh(pqVes([[0.0002, 0.49], [0.23, 0.49], [0.25, 0.6]], 0.006, 64), 'glass'));
-  add(fsCyl(0.03, 0.07, 'y', 0, 0.525, 0, 'glass', 16)); add(fsCyl(0.15, 0.025, 'y', 0, 0.5725, 0, 'glass', 48));
+  add(fsCyl(0.03, 0.07, 'y', 0, 0.525, 0, 'glass', 24)); add(fsCyl(0.15, 0.025, 'y', 0, 0.5725, 0, 'glass', 48));
   if (P.pot !== 'none') add(tagMesh(pqVes([[0.0002, 0.583], [0.065, 0.583], [0.07, 0.65], [0.06, 0.72], [0.064, 0.735]], 0.007), 'cap'));
   add(rwBox(0.12, 0.05, 0.22, 0.32, 0, 0.15, 'glass')); add(gaTube([fmV(0.32, 0.03, 0.06), fmV(0.27, 0.03, 0.0), fmV(0.22, 0.2, 0.0), fmV(0.19, 0.36, 0.0)], () => 0.005, 6, COL.label, 24));
   return centreGroup(new THREE.Group().add(g));
 }
 function kilnMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4, c = Math.cos(a), s = Math.sin(a); cnUp(add, 0.25 * c, 0.02, 0.19, 0.25 * s, 0.015, 'glass'); add(fsCyl(0.025, 0.02, 'y', 0.25 * c, 0.01, 0.25 * s, 'glass', 14)); }
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4, c = Math.cos(a), s = Math.sin(a); cnUp(add, 0.25 * c, 0.02, 0.19, 0.25 * s, 0.015, 'glass'); add(fsCyl(0.025, 0.02, 'y', 0.25 * c, 0.01, 0.25 * s, 'glass', 24)); }
   add(fsCyl(0.3, 0.02, 'y', 0, 0.19, 0, 'glass', 48));
   add(tagMesh(lbRev([[0.0002, 0.2], [0.35, 0.2], [0.35, 0.8], [0.27, 0.8], [0.27, 0.3], [0.0002, 0.3]], COL.cap, null, 48).geometry, 'cap'));
   add(tagMesh(lbRev([[0.271, 0.799], [0.271, 0.301], [0.0002, 0.301]], COL.cap, null, 48).geometry, 'liquid'));
