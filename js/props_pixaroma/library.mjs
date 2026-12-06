@@ -4277,8 +4277,12 @@ function tableMesh(P) {
       const k = tagMesh(new THREE.SphereGeometry(0.012, 12, 8), 'glass'); k.position.set(foot.x, 0.012, foot.z); add(k); });
   } else if (legs === 'pedestal') {      // ONE column on a round foot (tulip / bistro)
     const cr = Math.max(0.025, lw / 2), R = P.kind === 'stool' ? Math.max(0.17, W * 0.5) : Math.min(0.32, W * 0.3), y1 = yT;
-    const pts = [[0.0005, 0], [R, 0], [R, 0.012], [R * 0.93, 0.03], [cr * 2.2, 0.09], [cr * 1.15, 0.2], [cr, 0.3], [cr, y1 - 0.07], [cr * 1.6, y1 - 0.02], [cr * 2.4, y1], [0.0005, y1]].map(([r, y]) => new THREE.Vector2(r, y));
-    add(tagMesh(new THREE.LatheGeometry(pts, 48), 'glass'));
+    // (12-06, the user from below: a star of sharp spikes where the column flares under the top) the flare is a smooth
+    // trumpet (12 points on r = cr + 1.4 cr u^2.2, was 3 straight pieces) on 96 sides (was 48), and its top disc sits 4 mm
+    // INSIDE the table top: it lay exactly on the top's underside, the two fought (z-fighting) and its 48 thin wedges showed
+    const flare = []; for (let i = 0; i <= 12; i++) { const u = i / 12; flare.push([cr + 1.4 * cr * u ** 2.2, y1 - 0.08 + 0.08 * u]); }
+    const pts = [[0, 0], [R, 0], [R, 0.012], [R * 0.93, 0.03], [cr * 2.2, 0.09], [cr * 1.15, 0.2], [cr, 0.3], ...flare, [cr * 2.4, y1 + 0.004], [0, y1 + 0.004]].map(([r, y]) => new THREE.Vector2(r, y));
+    add(tagMesh(new THREE.LatheGeometry(pts, 96), 'glass'));
   } else if (legs === 'trestle' || legs === 'aframe' || legs === 'panel') {
     for (const sx of [-1, 1]) { if ((pedL && sx < 0) || (pedR && sx > 0)) continue;
       const x = sx * (W / 2 - (legs === 'panel' ? 0.03 : 0.14)), dd = D - 0.08;
@@ -4297,8 +4301,11 @@ function tableMesh(P) {
     // (11-30 review) as many sides as legs: a round three-legged stool with an apron read corners[3] and the build threw
     for (let i = 0, nc = corners.length; i < nc; i++) { const [x0, z0] = corners[i], [x1, z1] = corners[(i + 1) % nc];
       if ((pedL && (x0 < 0 || x1 < 0)) || (pedR && (x0 > 0 || x1 > 0))) continue;
+      // (12-06, the user: "they don't touch, they would not hold the table like that") the apron runs INTO the leg, like a
+      // tenon: it ends at the leg's centre, hidden inside it (it ended at the leg's face, and its rounded end plus the
+      // leg's soft edges, taper and splay left a visible gap at every corner)
       const a = chV(x0, yT, z0), b = chV(x1, yT, z1), dir = b.clone().sub(a).normalize(), inset = lw * 0.15;
-      const nrm = chV(-dir.z, 0, dir.x), shrink = dir.clone().multiplyScalar(lw / 2);
+      const nrm = chV(-dir.z, 0, dir.x), shrink = dir.clone().multiplyScalar(0);
       add(tbBar(a.clone().add(shrink).add(nrm.clone().multiplyScalar(-inset)), b.clone().sub(shrink).add(nrm.clone().multiplyScalar(-inset)), 0.02, P.apron_h, 'foot')); }
     if (P.drawer === 'yes') { const zf = corners[0][1] - lw * 0.15 + 0.018, dwid = Math.min(0.55, W * 0.4);
       add(chBox(dwid, P.apron_h - 0.012, 0.016, 0.002, 0, yT - P.apron_h + 0.006, zf, 'label', 4)); add(csHandle('knob', 0, yT - P.apron_h / 2, zf + 0.008, false, 0, 'label')); }
