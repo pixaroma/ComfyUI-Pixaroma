@@ -7539,34 +7539,67 @@ function panMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 function kettleMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, v3 = (x, y, z) => new THREE.Vector3(x, y, z), H = P.h;
-  if (P.kind === 'electric') { const bh = 0.022, Rb = 0.075, Rt = 0.06, bodyH = H - bh - 0.025;
-    add(tagMesh(new THREE.LatheGeometry([ktV(0, 0), ktV(0.088, 0), ktV(0.09, 0.006), ktV(0.088, bh - 0.004), ktV(0.08, bh), ktV(0, bh)], 64), 'foot'));
-    const body = [ktV(0, bh)]; for (let i = 0; i <= 20; i++) { const s = i / 20; body.push(ktV(Rb + (Rt - Rb) * s + 0.004 * Math.sin(Math.PI * s), bh + bodyH * s)); } body.push(ktV(Rt - 0.004, bh + bodyH + 0.004), ktV(0, bh + bodyH + 0.004));
-    add(tagMesh(new THREE.LatheGeometry(body, 64), 'glass'));
-    const lid = [ktV(0, 0), ktV(Rt - 0.006, 0), ktV(Rt - 0.008, 0.012), ktV(Rt * 0.6, 0.02), ktV(0, 0.022)]; const lg = new THREE.LatheGeometry(lid, 48); lg.translate(0, bh + bodyH + 0.003, 0); add(tagMesh(lg, 'cap'));
-    add(chBox(0.03, 0.012, 0.022, 0.004, 0, bh + bodyH + 0.018, 0, 'cap', 2));
-    // handle at the back (-x): a thick C from just under the lid to the lower body
-    const hp = new THREE.CatmullRomCurve3([v3(-Rt + 0.004, bh + bodyH - 0.01, 0), v3(-Rt - 0.05, bh + bodyH - 0.005, 0), v3(-Rt - 0.065, bh + bodyH * 0.5, 0), v3(-Rb - 0.035, bh + bodyH * 0.18, 0), v3(-Rb + 0.004, bh + bodyH * 0.12, 0)]);
-    add(tagMesh(new THREE.TubeGeometry(hp, 48, 0.012, 14, false), 'cap'));
-    for (const e of [0, 1]) { const p = hp.getPoint(e), s = new THREE.SphereGeometry(0.012, 14, 10); s.translate(p.x, p.y, p.z); add(tagMesh(s, 'cap')); }
-    add(chBox(0.012, 0.016, 0.02, 0.004, -Rb - 0.03, bh + bodyH * 0.2, 0, 'label', 2));
-    // spout: a short wide lip at the front top, the water window down the side
-    const sp = new THREE.LatheGeometry([ktV(0.035, -0.03), ktV(0.0225, 0.03), ktV(0.0218, 0.0322), ktV(0.0198, 0.0322), ktV(0.019, 0.03), ktV(0.031, -0.03)], 48); sp.scale(1, 1, 0.75);   /* (12-03, 'a solid block, no opening') an OPEN tapered spout, 3 mm wall, a rolled lip */ sp.rotateZ(-0.9); sp.translate(Rt + 0.012, bh + bodyH - 0.018, 0); add(tagMesh(sp, 'glass'));
-    const wp = []; for (let i = 0; i <= 12; i++) { const s2 = 0.15 + 0.6 * i / 12; wp.push(ktV(Rb + (Rt - Rb) * s2 + 0.004 * Math.sin(Math.PI * s2) + 0.0008, bh + bodyH * s2)); }
-    add(tagMesh(new THREE.LatheGeometry(wp, 6, -0.12, 0.24), 'liquid'));
-  } else { const R = 0.105, bodyH = H * 0.62;
-    const body = [ktV(0, 0), ktV(R - 0.01, 0), ktV(R, 0.012)]; for (let i = 1; i <= 16; i++) { const a = i / 16 * Math.PI / 2; body.push(ktV(R * Math.cos(a) * 0.98 + 0.002, 0.012 + (bodyH - 0.012) * Math.sin(a))); }
-    body.push(ktV(0.045, bodyH + 0.004), ktV(0.04, bodyH + 0.012), ktV(0, bodyH + 0.014)); add(tagMesh(new THREE.LatheGeometry(body, 64), 'glass'));
-    const kn = new THREE.SphereGeometry(0.014, 16, 12); kn.scale(1, 0.8, 1); kn.translate(0, bodyH + 0.022, 0); add(tagMesh(kn, 'cap'));
-    // top handle: two posts on the shoulder and an arch between them
-    // the posts sit ON the shoulder: x from the body's own curve at that height (a fixed 7 cm floated off it)
-    const hy = bodyH * 0.8, hx = R * Math.cos(Math.asin(Math.min(1, (hy - 0.012) / (bodyH - 0.012)))) * 0.98 + 0.002 - 0.004, hp = new THREE.CatmullRomCurve3([v3(-hx, hy, 0), v3(-hx * 0.9, H - 0.02, 0), v3(0, H, 0), v3(hx * 0.9, H - 0.02, 0), v3(hx, hy, 0)]);
-    add(tagMesh(new THREE.TubeGeometry(hp, 48, 0.01, 12, false), 'cap'));
-    for (const s of [-1, 1]) { const p = v3(s * hx, hy, 0), sp = new THREE.SphereGeometry(0.012, 12, 10); sp.translate(p.x, p.y, p.z); add(tagMesh(sp, 'cap')); }
-    // spout from the lower front, angled up, a whistle cap on its tip
-    const a = v3(0.05, bodyH * 0.3, 0.05), b = v3(0.155, bodyH * 1.08, 0.155); add(ppTube(a, b, 0.012, 0.008, 'glass', true, false, 20));
-    const wc = new THREE.SphereGeometry(0.014, 14, 10); wc.translate(b.x, b.y, b.z); add(tagMesh(wc, 'label')); }
+  // (12-06 REBUILD from ChatGPT model sheets, props_refs_1206\stovetop_kettle_views.png + electric_kettle_views.png; the
+  // user: the stovetop lid a thin disc FLOATING over the body, the knob floating over it, the spout a straight tube with a
+  // ball on its end; the tall electric kettle's spout a flat wedge stuck on with a gap under it). Every part sits in or on
+  // what holds it: the stovetop lid IN the top opening on its rolled rim, the knob sunk in the lid, one smooth tapered
+  // spout growing out of the lower body with a whistle cap over its tip, a bail handle on pivots held by lugs on the
+  // shoulder; the jug kettle's pouring lip moulded INTO its body, a hinged lid, a C handle grown out of the body.
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, v3 = (x, y, z) => new THREE.Vector3(x, y, z), H = P.h, V2 = (x, y) => new THREE.Vector2(x, y);
+  const spl = (pts, n) => new THREE.SplineCurve(pts.map(([x, y]) => V2(x, y))).getPoints(n);
+  const tube = (path, rad, M, n, closeA, closeB, zone, sec) => { const rings = []; for (let i = 0; i <= n; i++) { const t = i / n, c = path(t), d = path(Math.min(1, t + 0.002)).sub(path(Math.max(0, t - 0.002))).normalize();
+      const sd = v3(0, 0, 1), u2 = new THREE.Vector3().crossVectors(d, sd).normalize(), r = rad(t), ring = [];   /* every tube here lies in the xy plane */
+      for (let j = 0; j < M; j++) { const a = 2 * Math.PI * j / M, [cw, cu] = sec ? sec(a) : [Math.cos(a), Math.sin(a)]; ring.push(c.clone().addScaledVector(sd, r[0] * cw).addScaledVector(u2, r[1] * cu)); } rings.push(ring); }
+    return add(tagMesh(ktRows(rings, closeA ? path(0) : null, closeB ? path(1) : null), zone)); };
+  const rAt = (pts, y) => { for (let i = 1; i < pts.length; i++) if (pts[i].y >= y) { const a = pts[i - 1], b = pts[i]; return a.x + (b.x - a.x) * (y - a.y) / Math.max(1e-9, b.y - a.y); } return pts[pts.length - 1].x; };
+  const sq = (a, e) => { const c = Math.cos(a), s = Math.sin(a); return [Math.sign(c) * Math.pow(Math.abs(c), e), Math.sign(s) * Math.pow(Math.abs(s), e)]; };
+  if (P.kind === 'electric') { const k = H / 0.24, BH = 0.016 * k, Rb = 0.082, Rt = 0.069, yT = H - 0.011 * k, body = [];
+    // the power base: a low round plinth
+    add(tagMesh(new THREE.LatheGeometry([V2(0, 0), V2(0.086, 0), V2(0.0885, 0.0015)].concat(spl([[0.0895, 0.004], [0.0895, BH * 0.6], [0.088, BH - 0.0015], [0.085, BH]], 12)).concat([V2(0, BH)]), 72), 'foot'));
+    // the body: a gently bellied cone, a round foot edge sunk 1 mm into the base, a rolled top rim, a 3 mm wall down to a hidden floor
+    body.push(V2(0, BH - 0.001), V2(Rb - 0.007, BH - 0.001)); for (const p of spl([[Rb - 0.0068, BH - 0.0009], [Rb - 0.002, BH + 0.002], [Rb, BH + 0.009], [Rb + 0.0012, BH + (yT - BH) * 0.3], [(Rb + Rt) / 2 + 0.003, BH + (yT - BH) * 0.62], [Rt + 0.001, yT - 0.006], [Rt, yT - 0.001], [Rt - 0.0016, yT], [Rt - 0.0032, yT - 0.001]], 70)) body.push(p);
+    body.push(V2(Rt - 0.0032, yT - 0.02), V2(0, yT - 0.02));
+    const bg = new THREE.LatheGeometry(body, 96, -Math.PI / 2), bp = bg.attributes.position;
+    // the POURING LIP moulded into the front top: the top rows pushed out and up in a V round +x
+    for (let i = 0; i < bp.count; i++) { const x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i), a = Math.atan2(z, x), w = Math.pow(Math.max(0, 1 - Math.abs(a) / 0.62), 1.6), t = Math.max(0, Math.min(1, (y - (yT - 0.04 * k)) / (0.04 * k)));
+      if (w > 0 && t > 0 && Math.hypot(x, z) > 0.03) { const f = w * t * t; bp.setX(i, x + 0.012 * f); bp.setY(i, y + 0.0035 * f); } }
+    bg.computeVertexNormals(); add(tagMesh(bg, 'glass'));
+    // the lid: a low dome sitting on the rim, set back so the lip's channel stays open; a hinge bar at the back
+    const lr = Rt - 0.003, lx = -0.004; const lg = new THREE.LatheGeometry([V2(0, yT - 0.006)].concat(spl([[lr - 0.003, yT - 0.006], [lr, yT - 0.002], [lr - 0.001, yT + 0.002], [lr - 0.006, yT + 0.0045], [lr * 0.5, yT + 0.0075], [0, yT + 0.0085]], 24)), 72); lg.translate(lx, 0, 0); add(tagMesh(lg, 'cap'));
+    const hb = new THREE.CylinderGeometry(0.004, 0.004, 0.03, 16); hb.rotateX(Math.PI / 2); hb.translate(lx - lr + 0.001, yT + 0.0005, 0); add(tagMesh(hb, 'cap'));
+    // the C handle at the back: one swept rounded-rect section from under the rim, out, down, back into the lower body
+    const hp = new THREE.CatmullRomCurve3([v3(-Rt + 0.012, yT - 0.012, 0), v3(-Rt - 0.022, yT - 0.006, 0), v3(-Rt - 0.05, yT - 0.022 * k, 0), v3(-Rb - 0.062, yT - 0.075 * k, 0), v3(-Rb - 0.063, BH + (yT - BH) * 0.38, 0),
+      v3(-Rb - 0.04, BH + (yT - BH) * 0.17, 0), v3(-Rb - 0.006, BH + (yT - BH) * 0.13, 0), v3(-Rb + 0.014, BH + (yT - BH) * 0.12, 0)], false, 'centripetal');
+    tube(t => hp.getPoint(t), t => [0.0125, 0.0105], 32, 64, true, true, 'cap', a => sq(a, 0.6));
+    const bt = new THREE.SphereGeometry(1, 24, 12); bt.scale(0.011, 0.004, 0.008); const tp = hp.getPoint(0.12); bt.translate(tp.x, tp.y + 0.0095, 0); add(tagMesh(bt, 'label'));
+    // the water window: a slim pill-shaped pane set into the side (+z), half in the wall (dark in zones)
+    const op = body.slice(3, 73), wr = [], wy = b2 => BH + (yT - BH) * (0.5 + 0.27 * Math.sign(Math.sin(b2)) * Math.pow(Math.abs(Math.sin(b2)), 0.35)), wpt = (y, f, d) => { const r = rAt(op, y) + d, a = Math.PI / 2 + 0.1 * f; return v3(r * Math.cos(a), y, r * Math.sin(a)); };
+    for (let i = 1; i < 14; i++) { const b2 = -Math.PI / 2 + Math.PI * i / 14, ring = []; for (let j = 0; j < 28; j++) { const a = 2 * Math.PI * j / 28; ring.push(wpt(wy(b2), Math.cos(b2) * Math.sin(a), 0.0006 * Math.cos(b2) * Math.cos(a))); } wr.push(ring); }
+    add(tagMesh(ktRows(wr, wpt(wy(-Math.PI / 2), 0, 0), wpt(wy(Math.PI / 2), 0, 0)), 'liquid'));
+  } else { const s = H / 0.22, sc = (x, y) => [x * s, y * s];
+    // the body: a flat base with a round foot edge, widest low, a shoulder curving in to a top opening with a rolled rim
+    const out = spl([[0.086, 0.0], [0.096, 0.0025], [0.104, 0.011], [0.1105, 0.03], [0.112, 0.05], [0.109, 0.072], [0.099, 0.092], [0.084, 0.106], [0.0715, 0.1145], [0.0665, 0.1185]].map(([x, y]) => sc(x, y)), 80);
+    const body = [V2(0, 0.0015 * s), V2(0.083 * s, 0.0015 * s), V2(0.085 * s, 0.0002)].concat(out).concat(spl([[0.0665, 0.1185], [0.0668, 0.1212], [0.0652, 0.1228], [0.0632, 0.1215], [0.0626, 0.1185]].map(([x, y]) => sc(x, y)), 10).slice(1)).concat([V2(0.0624 * s, 0.108 * s), V2(0, 0.108 * s)]);
+    add(tagMesh(new THREE.LatheGeometry(body, 96), 'glass'));
+    // the lid sits IN the opening: a skirt inside the neck, a flange resting on the rolled rim, a low dome; the knob sunk in it
+    const lid = [V2(0, 0.113 * s), V2(0.0598 * s, 0.1122 * s), V2(0.0604 * s, 0.1142 * s)].concat(spl([[0.0606, 0.1185], [0.0638, 0.1222], [0.0672, 0.1229], [0.0686, 0.1238], [0.0676, 0.125], [0.056, 0.1278], [0.03, 0.1322], [0, 0.1336]].map(([x, y]) => sc(x, y)), 40));
+    add(tagMesh(new THREE.LatheGeometry(lid, 72), 'foot'));
+    const kp = [V2(0, 0.13 * s), V2(0.009 * s, 0.13 * s)].concat(spl([[0.009, 0.1325], [0.0068, 0.1365], [0.0082, 0.1395], [0.0135, 0.1425], [0.0148, 0.1455], [0.0128, 0.1488], [0.006, 0.1506], [0, 0.151]].map(([x, y]) => sc(x, y)), 40)); kp[kp.length - 1].x = 0;
+    add(tagMesh(new THREE.LatheGeometry(kp, 48), 'cap'));
+    // the bail handle arches front to back (in the spout's plane) over the lid: a round grip, its legs turning down into
+    // eyes on pins held by two lugs on the shoulder
+    const XP = 0.083 * s, YP = 0.111 * s, R2 = (x, y) => rAt(out, y);
+    for (const sx of [-1, 1]) { const lug = new THREE.SphereGeometry(1, 20, 14); lug.scale(0.0075 * s, 0.011 * s, 0.006 * s); lug.translate(sx * (R2(0, YP - 0.004 * s) - 0.0035 * s), YP - 0.004 * s, 0); add(tagMesh(lug, 'cap'));
+      const pin = new THREE.CylinderGeometry(0.0032 * s, 0.0032 * s, 0.02 * s, 20); pin.rotateX(Math.PI / 2); pin.translate(sx * XP, YP, 0); add(tagMesh(pin, 'label')); }
+    const bail = t => { const a = Math.PI * (t - 0.5), c = Math.cos(a); return v3(XP * Math.sign(Math.sin(a)) * Math.pow(Math.abs(Math.sin(a)), 0.8), YP + (H - YP - 0.0065 * s) * Math.pow(c, 0.6), 0); };
+    tube(bail, t => { const e = Math.min(t, 1 - t); return [0.0065 * s * (1 + 0.25 * Math.max(0, 1 - e / 0.08)), 0.0065 * s]; }, 24, 72, true, true, 'cap');
+    // the spout: one smooth tapered tube growing out of the lower front, curving up; a whistle cap fits over its tip
+    const sp = new THREE.CubicBezierCurve3(v3(0.07 * s, 0.035 * s, 0), v3(0.125 * s, 0.038 * s, 0), v3(0.15 * s, 0.072 * s, 0), v3(0.162 * s, 0.112 * s, 0));
+    let te = 0; for (let i = 0; i <= 100; i++) { const q = sp.getPoint(i / 100); if (Math.hypot(q.x, q.z) > rAt(out, q.y) - 0.002 * s) { te = i / 100; break; } }   // where the spout leaves the wall: the flare is there
+    tube(t => sp.getPoint(t), t => { const r = (0.0175 - 0.0085 * Math.pow(t, 0.8)) * s * (t < te ? 1.3 : 1 + 0.3 * Math.max(0, 1 - (t - te) / 0.16) ** 2); return [r, r]; }, 28, 64, true, true, 'glass');
+    const tip = sp.getPoint(1), td = sp.getTangent(1).normalize(), cap = new THREE.LatheGeometry([V2(0, -0.007 * s)].concat(spl([[0.0103, -0.007], [0.0107, 0.0], [0.0102, 0.006], [0.0088, 0.0095], [0.006, 0.0112], [0, 0.0118]].map(([x, y]) => sc(x, y)), 20)), 32);
+    cap.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(v3(0, 1, 0), td)); cap.translate(tip.x, tip.y, tip.z); add(tagMesh(cap, 'label'));
+    const hole = new THREE.CylinderGeometry(0.0022 * s, 0.0022 * s, 0.003 * s, 16); hole.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(v3(0, 1, 0), td)); hole.translate(tip.x + td.x * 0.0105 * s, tip.y + td.y * 0.0105 * s, 0); add(tagMesh(hole, 'liquid')); }
   return centreGroup(new THREE.Group().add(g));
 }
 function knifeMesh(P) {
@@ -7659,7 +7692,7 @@ const panWords = P => `A metal ${P.kind === 'fry' ? 'frying pan' : P.kind === 's
 const KET_DEF = { kind: 'electric', h: 0.24 };
 const KET_PRESETS = [['Electric kettle', {}], ['Stovetop kettle', { kind: 'stove', h: 0.22 }], ['Tall electric kettle', { h: 0.28 }]];
 const KET_TABS = [{ id: 'shape', name: 'Kettle', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['electric', 'Electric (on a base)'], ['stove', 'Stovetop (whistling)']] }, srow('h', 'Height', 0.16, 0.32, 0.005)] }];
-const kettleWords = P => P.kind === 'electric' ? 'An electric kettle on its round power base, a handle at the back, a spout and a water window.' : 'A round stovetop whistling kettle with an arched top handle and an angled spout with a whistle cap.';
+const kettleWords = P => P.kind === 'electric' ? 'An electric jug kettle on its round power base: a hinged lid, a pouring lip at the front, a C handle at the back with the switch and a water window.' : 'A round stovetop whistling kettle: a lid with a knob in the top opening, an arched handle on two pivots and a curved spout with a whistle cap.';
 const KNF_DEF = { kind: 'chef', blade: 0.2, height: 0.045, handle: 0.12 };
 const KNF_PRESETS = [['Chef\'s knife', {}], ['Bread knife', { kind: 'bread', blade: 0.22, height: 0.03 }], ['Paring knife', { blade: 0.09, height: 0.022, handle: 0.1 }], ['Cleaver', { kind: 'cleaver', blade: 0.18, height: 0.08, handle: 0.12 }]];
 const KNF_TABS = [{ id: 'shape', name: 'Knife', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['chef', 'Chef\'s knife'], ['bread', 'Bread (serrated)'], ['cleaver', 'Cleaver']] },
