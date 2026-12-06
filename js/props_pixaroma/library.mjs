@@ -3774,14 +3774,14 @@ function chairMesh(P) {
     // the back post ends INSIDE the tilted back panel, 4 cm above its bottom (12-06, the user: 'things in the air'): it
     // ended at a fixed SH + 6 cm while the panel's bottom is at SH + 7 cm and leans with the recline, a 1 cm gap
     const bkO = chV(0, SH + 0.03, -D / 2 - 0.03), bkIn = chV(0, 0.04 + 0.04, -0.008).applyAxisAngle(chV(1, 0, 0), -rec).add(bkO);
-    add(chRod(chV(0, SH - 0.09, -D * 0.25), bkIn, 0.016, 'glass', 10, 0.016));
+    add(chRod(chV(0, SH - 0.075, -D * 0.25), bkIn, 0.016, 'glass', 10, 0.016));   // (12-06, contact audit) the back's post starts INSIDE the seat (it began 1.5 cm under it, in the air)
     const bk = new THREE.Group(); bk.position.copy(bkO); bk.rotation.x = -rec; g.add(bk);
     bk.add(chBox(W * 0.92, BH, exe ? 0.1 : 0.075, 0.032, 0, 0.04, 0, 'label', 12));
     if (gam) {   // racing look: side WINGS on the back, a headrest pillow + a lumbar pillow on its front, raised seat sides
       // (12-06, the user: "it doesn't look comfortable with those bricks there") every cushion is a SOFT PILLOW sunk into
       // what it lies on: the side wings padded bolsters half inside the back's edges, toed in; the head and lumbar pillows
       // plump, their backs 1.2 cm into the back (strapped on); the seat sides soft rolls half inside the seat, leaning in
-      for (const sx of [-1, 1]) bk.add(chPillow(0.13, BH * 0.82, 0.09, sx * (W * 0.46 - 0.025), 0.04 + BH * 0.52, 0.012, 'label', 0, -sx * 0.45, 0));
+      for (const sx of [-1, 1]) bk.add(chPillow(0.13, BH * 0.82, 0.09, sx * (W * 0.46 - 0.025), 0.04 + BH * 0.52, 0.017, 'label', 0, -sx * 0.45, 0));   // (12-06, contact audit: z 0.012 left the toed-in wing's back edge off the back)
       bk.add(chPillow(W * 0.42, 0.13, 0.09, 0, 0.04 + BH - 0.14, 0.0375 + 0.045 - 0.012, 'foot'));
       bk.add(chPillow(W * 0.5, 0.15, 0.09, 0, 0.04 + 0.245, 0.0375 + 0.045 - 0.012, 'foot'));
       for (const sx of [-1, 1]) add(chPillow(0.11, D * 0.86, 0.07, sx * W * 0.41, SH - 0.008, 0, 'cap', -Math.PI / 2, -sx * 0.35, 0)); }
@@ -6875,7 +6875,7 @@ function lampMesh(P) {
     for (const p of [p0, p1]) add(ppTube(p.clone().setX(-0.019), p.clone().setX(0.019), 0.011, 0, 'foot', false, false, 16));
     add(ppTube(p2.clone().setX(-0.013), p2.clone().setX(0.013), 0.011, 0, 'foot', false, false, 16));
     const ax = v3(0, -Math.cos(ha), Math.sin(ha)), L = 0.14 * P.h / 0.6, open = p2.clone().addScaledVector(ax, L + 0.012);
-    const hd = lmShade(0.075 * P.h / 0.6, 0.026, 0, L, 0.0025, 'label'); ppAlong(hd.geometry, open, p2); add(hd);
+    const hd = lmShade(0.075 * P.h / 0.6, 0.0272, 0, L, 0.0025, 'label'); ppAlong(hd.geometry, open, p2); add(hd);   // (12-06, contact audit) neck 27.2 mm: it closes round the 27 mm cap instead of leaving a ring of air
     const cap = new THREE.SphereGeometry(0.027, 32, 16, 0, 2 * Math.PI, 0, Math.PI / 2); ppAlong(cap, p2.clone().addScaledVector(ax, 0.012), p2.clone().addScaledVector(ax, -1)); add(tagMesh(cap, 'label'));
     const bulb = new THREE.SphereGeometry(0.024, 16, 12); const bc = p2.clone().addScaledVector(ax, L * 0.55); bulb.translate(bc.x, bc.y, bc.z); add(tagMesh(bulb, 'liquid'));
     add(ppTube(p2.clone().addScaledVector(ax, 0.006), bc, 0.011, 0, 'cap', false, false, 14));
