@@ -36481,24 +36481,65 @@ const VOLC_ZONES = 'Zones colours: blue = the mountain, red = the lava, yellow =
 const VOLC_DEF = { kind: 'model', flows: 4, size: 1 };
 const VOLC_PRESETS = [['Volcano model', {}], ['Erupting volcano', { kind: 'erupting' }], ['Volcano island', { kind: 'island', flows: 2 }]];
 const VOLC_TABS = [{ id: 'shape', name: 'Volcano', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['model', 'On a base board'], ['erupting', 'Erupting'], ['island', 'An island in the sea']] }, srow('flows', 'Lava flows', 0, 6, 1, { int: true }), srow('size', 'Size', 0.5, 3, 0.01)] }];
-const volcWords = P => { const n = Math.round(P.flows); return `A volcano model about ${Math.round(({ model: 29, erupting: 78, island: 27 })[P.kind] * P.size || 29 * P.size)} cm tall: a steep cone with deep gullies and a crater on top${n ? `, ${n} lava flow${n > 1 ? 's' : ''} running down its sides` : ''}${P.kind === 'erupting' ? ', a lava fountain bursting from the crater under a tall smoke column' : ''}${P.kind === 'island' ? ', rising as an island from a round sea with a beach around it' : ', on a square base board'}.`; };
+const volcWords = P => { const n = Math.round(P.flows); return `A volcano model about ${Math.round(({ model: 29, erupting: 78, island: 27 })[P.kind] * P.size || 29 * P.size)} cm tall: a steep cone with deep gullies fading into a smooth foot and a crater on top${n ? `, ${n} lava flow${n > 1 ? 's' : ''} running from the crater down its gullies` : ''}${P.kind === 'erupting' ? ', a lava jet splashing up from the crater under a tall billowing smoke column' : ''}${P.kind === 'island' ? ', rising as an island from a round sea with a beach around it' : ', on a square base board'}.`; };
+// (12-06 night, the bath session's fault hunt) REBUILT: the cone was a sin(13 th) ripple biggest at the foot, so it read as
+// a cloth draped over a cone with a wavy hem; the lava flows were round 6-14 mm hoses lying half out on the slope (one
+// end open); the smoke and the lava fountain were stacks of equal balls. Now: radial gullies (Gaussian valleys whose
+// centres meander) that start below the rim, run deepest mid-flank and fade into a smooth flared apron at the foot;
+// each lava flow is a ribbon filling one gully from the crater pool over the lip to a rounded toe (its top follows the
+// SMOOTH cone, its edges tucked 0.7 mm under the rock); erupting = a lava jet splashing at its top under ONE smooth
+// billowing smoke plume (a smooth union of puffs, SDF meshed).
 function volcMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = 0.26, R = 0.24, Rc = 0.07, nz = sfValue(5), isl = P.kind === 'island', y0 = isl ? 0.012 : 0.028;
-  const flank = (y, th) => { const t = clamp(y / H, 0, 1), base = Rc + (R - Rc) * Math.pow(1 - t, 1.35); return base * (1 + (0.045 * Math.sin(13 * th + 2 * nz(Math.cos(th) * 2, t * 3, Math.sin(th) * 2)) + 0.035 * nz(Math.cos(th) * 6, t * 8, Math.sin(th) * 6)) * (0.3 + 0.7 * (1 - t)) * Math.min(1, t * 12 + 0.2)); };
-  const NR = 90;
-  add(swRev(NR + 8, 160, (i, th) => { if (i === 0) return [0, 0]; if (i <= NR) { const y = H * (i - 1) / (NR - 1); return [flank(y, th), y]; }
-    if (i === NR + 1) return [Rc * 0.92, H + 0.004]; if (i === NR + 2) return [Rc * 0.8, H - 0.006]; if (i === NR + 3) return [Rc * 0.66, H - 0.028]; if (i < NR + 8) return [Rc * 0.62 * (NR + 7 - i) / 4, H - 0.034]; return [0, H - 0.034]; }, COL.glass)).position.y = y0 - 0.002;
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = 0.26, R = 0.24, Rc = 0.07, nz = sfValue(5), isl = P.kind === 'island', y0 = isl ? 0.012 : 0.028, yl = y0 - 0.002;
+  const NG = 15, rg = rng(41), gc = [];
+  for (let k = 0; k < NG; k++) gc.push({ a: (k + 0.4 * (rg() - 0.5)) * 2 * Math.PI / NG, d: 0.55 + 0.45 * rg(), t1: 0.7 + 0.24 * rg(), m: 3 + 7 * rg() });
+  const gAng = (c, t) => c.a + 0.1 * nz(c.m, t * 2.5, 1.7);   // a gully's centre angle meanders down the flank
+  const r0 = t => Rc + (R - Rc) * Math.pow(1 - t, 1.55) + 0.03 * Math.exp(-t / 0.065);   // the smooth concave cone + the flared apron
+  const flank = (y, th) => { const t = clamp(y / H, 0, 1), rb = r0(t); let dv = 0;
+    for (const c of gc) { const amp = c.d * 0.009 * sstep(0.04, 0.3, t) * (1 - sstep(c.t1 - 0.14, c.t1, t)); if (amp < 1e-6) continue;
+      const s = angDist(th, gAng(c, t)) * rb, w = 0.0055 + 0.011 * (1 - t); if (s < 4 * w) dv -= amp * Math.exp(-s * s / (w * w)); }
+    return rb + dv + (0.3 + 0.7 * sstep(0.02, 0.15, t)) * (0.003 * nz(Math.cos(th) * 7 + 9, t * 11, Math.sin(th) * 7) + 0.001 * nz(Math.cos(th) * 28, t * 40, Math.sin(th) * 28)); };
+  const NR = 110;
+  add(swRev(NR + 8, 256, (i, th) => { if (i === 0) return [0, 0]; if (i <= NR) { const y = H * Math.pow((i - 1) / (NR - 1), 1.25); return [flank(y, th), y]; }
+    if (i === NR + 1) return [Rc * 0.92, H + 0.004]; if (i === NR + 2) return [Rc * 0.8, H - 0.006]; if (i === NR + 3) return [Rc * 0.66, H - 0.028]; if (i < NR + 8) return [Rc * 0.62 * (NR + 7 - i) / 4, H - 0.034]; return [0, H - 0.034]; }, COL.glass)).position.y = yl;
   add(tagMesh(new THREE.CylinderGeometry(Rc * 0.66, Rc * 0.62, 0.006, 24).translate(0, y0 + H - 0.033, 0), 'cap'));
-  const nf = clamp(Math.round(P.flows), 0, 6);
-  for (let k = 0; k < nf; k++) { const a0 = 0.7 + k * 2 * Math.PI / Math.max(1, nf) + 0.4 * Math.sin(k * 7.1), pts = [];
-    for (let i = 0; i <= 14; i++) { const t = i / 14, y = (H - 0.004) * (1 - t) * (k % 2 ? 0.95 : 1) - (k % 2 ? 0.0 : 0), th = a0 + 0.18 * Math.sin(5 * t + k), r = flank(y, th); pts.push(mdvV(r * Math.cos(th), y0 + y, r * Math.sin(th))); }
-    add(gaTube(pts.slice(0, k % 2 ? 11 : 15), (t) => 0.006 + 0.008 * t, 10, COL.cap, 80)); }
-  if (P.kind === 'erupting') { const rnd = rng(13);
-    for (let i = 0; i < 9; i++) { const a = rnd() * 6.28, d = 0.018 * rnd(); add(tagMesh(new THREE.SphereGeometry(0.018 + 0.014 * rnd(), 16, 10).translate(d * Math.cos(a), y0 + H - 0.01 + 0.012 * i, d * Math.sin(a)), 'cap')); }
-    // the smoke: a billowing plume, three puffs a level, wider and bigger as it rises
-    for (let i = 0; i < 8; i++) for (let k = 0; k < 3; k++) { const a = k * 2.094 + i * 0.9, d = 0.012 + 0.013 * i, r = 0.032 + 0.011 * i; add(tagMesh(new THREE.SphereGeometry(r, 24, 12).translate(d * Math.cos(a) + 0.006 * i, y0 + H + 0.07 + i * 0.045, d * Math.sin(a)), 'label')); } }
+  // a lava flow down gully c to height tE * H: stations every ~3 mm along the smooth profile (rising out of the pool at
+  // the crater wall, up it, over the lip, down the flank, spreading into a wider toe); across it NU points over its
+  // width; the rows run down, the columns +th
+  const lava = (c, tE) => { const st = [], crater = [[Rc * 0.52, H - 0.034], [Rc * 0.66, H - 0.029], [Rc * 0.8, H - 0.006], [Rc * 0.92, H + 0.004]];
+    for (let i = 0; i < crater.length - 1; i++) { const [a, b] = [crater[i], crater[i + 1]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.003); for (let j = 0; j < n; j++) st.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n, false]); }
+    st.push([...crater[3], false]); for (let y = H; y > tE * H; y -= 0.003) st.push([r0(y / H), y, true]);
+    const L = [0]; for (let i = 1; i < st.length; i++) L.push(L[i - 1] + Math.hypot(st[i][0] - st[i - 1][0], st[i][1] - st[i - 1][1]));
+    const S = L[L.length - 1], NU = 15, rows = [];
+    for (let i = 0; i < st.length; i++) { const [rs, y, fl] = st[i], p = st[Math.max(0, i - 1)], q = st[Math.min(st.length - 1, i + 1)], dr = q[0] - p[0], dy = q[1] - p[1], ln = Math.hypot(dr, dy) || 1, nr = -dy / ln, ny = dr / ln;
+      const s = L[i], f = s / S, xs = clamp(s / 0.012, 0, 1), xe = clamp((s - S + 0.028) / 0.028, 0, 1), wf = Math.min(Math.sqrt(xs * (2 - xs)), Math.sqrt(1 - xe * xe));
+      const W = (0.022 + 0.034 * f) * (1 + 0.22 * sstep(0.7, 0.95, f) + 0.2 * nz(c.m * 3, s * 45, 4.5)) * wf, T = (0.003 + 0.003 * f) * Math.sqrt(wf), thc = gAng(c, fl ? y / H : 1), row = [];
+      for (let j = 0; j < NU; j++) { const u = -1 + 2 * j / (NU - 1), th = thc + u * W / 2 / rs, ra = fl ? flank(y, th) : rs, bead = T * Math.pow(Math.max(0, 1 - u * u), 0.35);
+        const e = sstep(1, 0.6, Math.abs(u)), off = e * Math.max(0.35 * bead, (rs - ra) * nr + bead) - (1 - e) * 0.0007;
+        row.push([ra * Math.cos(th) + nr * Math.cos(th) * off, yl + y + ny * off, ra * Math.sin(th) + nr * Math.sin(th) * off]); }
+      rows.push(row); }
+    const pos = new Float32Array(rows.length * NU * 3), idx = []; rows.forEach((r, k) => r.forEach((pt, j) => pos.set(pt, (k * NU + j) * 3)));
+    for (let k = 0; k < rows.length - 1; k++) for (let j = 0; j < NU - 1; j++) { const a = k * NU + j, b = a + 1, cc = a + NU, d = cc + 1; idx.push(a, b, cc, b, d, cc); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); return tagMesh(geo, 'cap'); };
+  const nf = clamp(Math.round(P.flows), 0, 6), ends = [0.02, 0.2, 0.08, 0.3, 0.05, 0.14];
+  for (let k = 0; k < nf; k++) add(lava(gc[(Math.round(k * NG / Math.max(1, nf)) + 2) % NG], ends[k]));
+  if (P.kind === 'erupting') { const yt = H + 0.03, rs = rng(13), lb = [];   // a short lava fountain in the crater, splashing at its top; the smoke rises out of it
+    for (let k = 0; k < 6; k++) { const a = k * 1.047 + 0.4 * rs(); lb.push([0.019 * Math.cos(a), yt - 0.004 + 0.008 * rs(), 0.019 * Math.sin(a), 0.008 + 0.004 * rs()]); }
+    const jet = (x, y, z) => { let d = Math.max(Math.hypot(x, z) - (0.022 - 0.008 * clamp((y - H + 0.03) / 0.06, 0, 1)), H - 0.034 - y, y - yt);
+      for (const [cx, cy, cz, r] of lb) d = sdMin(d, Math.hypot(x - cx, y - cy, z - cz) - r, 0.009); return d + 0.0012 * nz(x * 110, y * 110, z * 110); };
+    add(tagMesh(mdvSd('volc-jet', jet, [-0.045, H - 0.04, -0.045], [0.045, yt + 0.03, 0.045], 0.0022), 'cap')).position.y = y0;
+    // the smoke: puffs up a column from the fountain, close and small at its foot (no bead), wider and drifting as it
+    // rises, joined smoothly into one billowing plume
+    const sp = [];
+    for (let i = 0; i < 16; i++) { const t = i / 15, y = H + 0.022 + 0.42 * Math.pow(t, 1.6), rr = 0.013 + 0.075 * Math.pow(t, 1.3), cx = 0.045 * t * t, n = rr < 0.022 ? 1 : i > 11 ? 4 : 3;
+      for (let k = 0; k < n; k++) { const a = rs() * 6.283, d = n > 1 ? rr * (0.45 + 0.35 * rs()) : 0; sp.push([cx + d * Math.cos(a), y + 0.3 * rr * (rs() - 0.5), d * Math.sin(a), rr * (n > 1 ? 0.62 + 0.3 * rs() : 1)]); } }
+    const lo = [0, 1, 2].map(a => Math.min(...sp.map(s => s[a] - s[3])) - 0.012), hi = [0, 1, 2].map(a => Math.max(...sp.map(s => s[a] + s[3])) + 0.012);
+    add(tagMesh(mdvSd('volc-smoke', (x, y, z) => { let d = 1;
+      for (const [cx, cy, cz, r] of sp) { const q = (x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2, m = d + 0.022 + r; if (q < m * m) d = sdMin(d, Math.sqrt(q) - r, 0.022); }   // a puff farther than d + k cannot change d
+      return d + 0.0035 * nz(x * 38 + 50, y * 38, z * 38); }, lo, hi, 0.0055), 'label')).position.y = y0; }
   if (isl) { add(tagMesh(new THREE.CylinderGeometry(0.42, 0.42, 0.012, 72).translate(0, 0.006, 0), 'foot'));
-    add(tagMesh(fdLathe([[0.2, 0.008], [0.31, 0.008], [0.3, 0.014], [0.26, 0.022], [0.2, 0.027], [0.2, 0.008]], 72), 'liquid')); }
+    // the beach ramps into the sea at ~9 deg (a 31 deg step 2 mm high cast a thin shadow the shadow map drew as a dotted ring)
+    add(tagMesh(fdLathe([[0.2, 0.008], [0.335, 0.008], [0.33, 0.0118], [0.3, 0.0165], [0.26, 0.022], [0.2, 0.027], [0.2, 0.008]], 144), 'liquid')); }
   else add(tagMesh(roundBoxGeo(0.62, y0, 0.62, 0.008), 'foot'));
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- KAVA BOWL (tanoa): a wide carved wooden bowl on six short legs, full of kava, a coconut cup floating in it, a
