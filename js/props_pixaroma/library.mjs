@@ -11044,7 +11044,10 @@ function fruitMesh(P) {
         const sg = lift > 0 ? new THREE.ExtrudeGeometry(s, { depth: lift * 0.4, bevelEnabled: true, bevelThickness: lift * 0.6, bevelSize: Math.min(0.0005, lift * 0.6), bevelSegments: 3, curveSegments: 24 }) : new THREE.ShapeGeometry(s, 24); sg.rotateX(-Math.PI / 2); sg.translate(0, y, 0); return add(tagMesh(sg, zone)); };
       disc(0, Rr, 0, Math.PI * 2, yT, 'cap'); disc(Rr * 0.9, Rr * 0.995, 0, Math.PI * 2, yT, 'glass', 0.0012); disc(0, Rr * 0.08, 0, Math.PI * 2, yT, 'cap', 0.0006);
       const n = P.citrus === 'grapefruit' ? 12 : 10;
-      for (let i = 0; i < n; i++) { const a = i * 2 * Math.PI / n, gap = 0.07; disc(Rr * 0.14, Rr * 0.83, a + gap, a + 2 * Math.PI / n - gap, yT, 'liquid', 0.001); } }
+      for (let i = 0; i < n; i++) { const a = i * 2 * Math.PI / n, gap = 0.07; disc(Rr * 0.14, Rr * 0.83, a + gap, a + 2 * Math.PI / n - gap, yT, 'liquid', 0.001); }
+      // (12-06 fault hunt) a lemon half stood on its pointed tip, cut face up, as if balanced: it lies on its side, on its
+      // tip and the cut face's rim, the cut face turned to the front and up (an orange or a grapefruit half sits cut face up)
+      if (lemon) g.rotation.x = Math.atan2(yT + 0.009, Rr); }
   }
   return centreGroup(new THREE.Group().add(g));
 }
@@ -12596,12 +12599,17 @@ const GARDEN_ZONES = 'Zones colours: yellow = metal: the can, the frame, blades,
 // shopping cart (tapered basket, lower tray, handle with a cover, 4 castors).
 function whV(x, y, z) { return new THREE.Vector3(x, y, z); }
 // many thin rods [a, b] (+ radius) as ONE mesh: a prebuilt unit cylinder copied by a matrix (fast)
+// (12-06, the round-segments sweep after the user's "the mop handle is hexagonal, not cylindrical") every rod was a
+// 6-sided prism: a thick handle, pole or leg read as a hexagon up close. Now each rod gets as many sides as keep a
+// facet under ~2 mm across (8 for a thin wire, up to 32 for a 12 mm pole).
 const WH_ROD = { g: null };
-function whRods(list, col = 'label') { if (!WH_ROD.g) { const c = new THREE.CylinderGeometry(1, 1, 1, 6, 1); c.translate(0, 0.5, 0); WH_ROD.g = c.toNonIndexed(); }
-  const sp = WH_ROD.g.attributes.position.array, sn = WH_ROD.g.attributes.normal.array, nv = sp.length / 3, pos = new Float32Array(list.length * sp.length), nor = new Float32Array(list.length * sp.length), q = new THREE.Quaternion(), m4 = new THREE.Matrix4(), v = whV(0, 0, 0), sc = whV(1, 1, 1), Y = whV(0, 1, 0); let o = 0;
+const whRodSeg = r => { for (const s of [8, 12, 16, 24, 32]) if (2 * Math.PI * r / s <= 0.002) return s; return 32; };
+function whRods(list, col = 'label') { const tpl = s => { if (!WH_ROD[s]) { const c = new THREE.CylinderGeometry(1, 1, 1, s, 1); c.translate(0, 0.5, 0); WH_ROD[s] = c.toNonIndexed(); } return WH_ROD[s]; };
+  const pos = [], nor = [], q = new THREE.Quaternion(), m4 = new THREE.Matrix4(), v = whV(0, 0, 0), sc = whV(1, 1, 1), Y = whV(0, 1, 0);
   for (const [a, b, r] of list) { const d = b.clone().sub(a), L = d.length(); if (L < 1e-6) continue; q.setFromUnitVectors(Y, d.divideScalar(L)); sc.set(r, L, r); m4.compose(a, q, sc);
-    for (let i = 0; i < nv; i++) { v.set(sp[i * 3], sp[i * 3 + 1], sp[i * 3 + 2]).applyMatrix4(m4); pos[o] = v.x; pos[o + 1] = v.y; pos[o + 2] = v.z; v.set(sn[i * 3], sn[i * 3 + 1], sn[i * 3 + 2]).applyQuaternion(q); nor[o] = v.x; nor[o + 1] = v.y; nor[o + 2] = v.z; o += 3; } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos.slice(0, o), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor.slice(0, o), 3)); return tagMesh(g, col); }
+    const t = tpl(whRodSeg(r)), sp = t.attributes.position.array, sn = t.attributes.normal.array, nv = sp.length / 3;
+    for (let i = 0; i < nv; i++) { v.set(sp[i * 3], sp[i * 3 + 1], sp[i * 3 + 2]).applyMatrix4(m4); pos.push(v.x, v.y, v.z); v.set(sn[i * 3], sn[i * 3 + 1], sn[i * 3 + 2]).applyQuaternion(q); nor.push(v.x, v.y, v.z); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return tagMesh(g, col); }
 // a spoked wheel in the x-y plane (axle along z) centred at (cx, cy): tyre radius R (outer), tyre tube tr, nSpokes; knobs = mountain tread
 function whWheel(cx, cy, R, tr, nS, knobs) { const g = new THREE.Group(), Rr = R - 2 * tr + 0.004;
   const ty = new THREE.TorusGeometry(R - tr, tr, knobs ? 24 : 16, knobs ? 432 : 144); if (knobs) { const p = ty.attributes.position, c = whV(0, 0, 0); for (let i = 0; i < p.count; i++) { c.fromBufferAttribute(p, i); const th = Math.atan2(c.y, c.x), rr = Math.hypot(c.x, c.y), ph = Math.atan2(c.z, rr - (R - tr)); if (Math.cos(ph) > 0.2) { const k = Math.cos(th * 72) * Math.cos(ph * 5 + (Math.cos(th * 36) > 0 ? 0.8 : 0)); if (k > 0.35) { const s = 1 + 0.004 / Math.hypot(c.x, c.y); c.x *= s; c.y *= s; p.setXYZ(i, c.x, c.y, c.z); } } } ty.computeVertexNormals(); }
