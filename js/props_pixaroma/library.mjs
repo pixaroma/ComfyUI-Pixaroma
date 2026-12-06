@@ -31477,11 +31477,13 @@ const DRIFT_TABS = [{ id: 'shape', name: 'Driftwood', rows: [{ k: 'kind', l: 'Sh
 const driftWords = P => P.kind === 'sticks' ? 'Three small pieces of driftwood lying together, smooth and weathered, with twisting grain.'
   : 'A weathered driftwood log lying on its side, smooth and pale, twisting grain grooves along it and two broken branch stubs.';
 // one sweep: pts = the centre line, R = the radius, seed; the ring radius rf(t, angle)
-function driftSweep(pts, R, seed, stub = false) {
+function driftSweep(pts, R, seed, stub = false, dome = false) {
   const c = new THREE.CatmullRomCurve3(pts), n = Math.max(24, Math.round(c.getLength() / 0.003)), F = c.computeFrenetFrames(n, false), rows = [], L = c.getLength();
   for (let i = 0; i <= n; i++) { const t = i / n, p = c.getPointAt(t), N = F.normals[i], B = F.binormals[i], ring = [];
-    // the ends: a stub tapers to a rounded tip; a log end is broken off blunt, rounded by the water (the last 4 cm)
-    const end = stub ? Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, t - 0.75) / 0.25, 2))) * (0.75 + 0.25 * Math.min(1, t * 8)) : Math.min(1, 0.55 + 0.45 * Math.sqrt(Math.min(t, 1 - t) * L / 0.04));
+    // the ends: a stub tapers to a rounded tip; a log end is broken off blunt, rounded by the water (the last 4 cm);
+    // a small stick's end is a worn dome over 1.6 R (12-06 hunt: at 55 % of a 12 mm radius it closed as a flat disc)
+    const de = Math.min(1, Math.min(t, 1 - t) * L / (1.6 * R));
+    const end = stub ? Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, t - 0.75) / 0.25, 2))) * (0.75 + 0.25 * Math.min(1, t * 8)) : dome ? 0.12 + 0.88 * Math.sqrt(1 - (1 - de) ** 2) : Math.min(1, 0.55 + 0.45 * Math.sqrt(Math.min(t, 1 - t) * L / 0.04));
     for (let j = 0; j < 40; j++) { const a = 2 * Math.PI * j / 40, ca = Math.cos(a), sa = Math.sin(a);
       // deep broad grain (0.07 at power 6 read as a smooth bread stick) and stronger slow bulges
       const bulge = 1 + 0.16 * trNoise3(ca * 1.4 + seed, sa * 1.4, t * L * 18, seed) + 0.06 * trNoise3(ca * 3, sa * 3 + seed, t * L * 45, seed + 1);
@@ -31497,7 +31499,8 @@ function driftMesh(P) {
     // nearly parallel and apart (crossing on the floor, they ran through each other)
     for (const [len, R, x, z, ry, sd] of [[0.22, 0.016, 0, 0, 0.08, 3], [0.17, 0.012, 0.03, 0.075, -0.06, 7], [0.15, 0.014, -0.02, -0.075, 0.1, 11]]) {
       const pts = []; for (let k = 0; k <= 6; k++) { const u = k / 6 - 0.5; pts.push(V3(u * len, R * 0.92, 0.012 * Math.sin(u * 5 + sd))); }
-      const m = driftSweep(pts, R, sd); m.rotation.y = ry; m.position.set(x, 0, z); g.add(m); } }
+      // (12-06 hunt) each stick set down on its own lowest bump: riding at 0.92 R, two hovered 0.4 and 2 mm over the floor
+      const m = driftSweep(pts, R, sd, false, true); m.geometry.computeBoundingBox(); m.rotation.y = ry; m.position.set(x, -m.geometry.boundingBox.min.y - 0.0003, z); g.add(m); } }
   else {
     // the centre line: a slow S in z, riding at the radius with a 6 mm rise in the middle (it lies on its two ends)
     const pts = []; for (let k = 0; k <= 10; k++) { const u = k / 10 - 0.5; pts.push(V3(u * 0.45, 0.028 + 0.006 * Math.cos(u * Math.PI), 0.042 * Math.sin(u * 4.5) + 0.012 * Math.sin(u * 11))); }
