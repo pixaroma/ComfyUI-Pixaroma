@@ -6379,11 +6379,14 @@ function jetMesh(P) {
     add(tagMesh(fdLathe([[0, 0.3], [0.8, 0.3], [0.86, 0.02], [0.98, 0], [1.1, 0.3], [1.12, 1.2], [1.0, 3.6], [0.7, 4.5], [0.4, 4.6], [0, 4.6]], 36).rotateZ(Math.PI / 2).translate(xle + 1.7, y - 1.45, s * 6), 'liquid'));
     add(sfBox(2.6, 0.7, 0.35, xle - 0.6, y - 0.5, s * 6, 'liquid', 0.08)); }
   const win = [];
-  for (let x = -10; x <= 14; x += 0.8) for (const s of [-1, 1]) win.push(new THREE.BoxGeometry(0.26, 0.36, 0.12).translate(x, 4.6, s * 1.905));
+  // (12-07 hunt) each cabin window faces out along the fuselage's radius at its height, 20 mm proud: a level box at
+  // z 1.905 sat on a skin that slopes there (y 4.6 is 0.6 m over the centre), its top edge 12 cm out, a row of tabs
+  for (let x = -10; x <= 14; x += 0.8) for (const s of [-1, 1]) { const [, R, yc] = avLerp(JET_KEYS, x), ph = Math.asin((4.6 - yc) / R), n = new THREE.Vector3(0, Math.sin(ph), s * Math.cos(ph));
+    win.push(new THREE.BoxGeometry(0.26, 0.36, 0.12).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n)).translate(x, yc + (R - 0.04) * Math.sin(ph), s * (R - 0.04) * Math.cos(ph))); }
   // (12-03, ChatGPT: 'no cockpit windows') the WINDSCREEN band: three panes a side on the nose, each set on the fuselage's own
   // section (circle R round yc) at 32-50 deg up, facing out along its radius (two small side panes vanished at card size)
   for (const [x, w, ph] of [[16.75, 0.62, 0.56], [17.45, 0.62, 0.66], [18.05, 0.5, 0.86]]) for (const s of [-1, 1]) { const [, R, yc] = avLerp(JET_KEYS, x), n = new THREE.Vector3(0, Math.sin(ph), s * Math.cos(ph));
-    win.push(new THREE.BoxGeometry(w, 0.38, 0.12).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n)).translate(x, yc + R * Math.sin(ph), s * R * Math.cos(ph))); }
+    win.push(new THREE.BoxGeometry(w, 0.38, 0.12).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n)).translate(x, yc + (R - 0.035) * Math.sin(ph), s * (R - 0.035) * Math.cos(ph))); }   // (12-07) 25 mm proud (centred ON the skin they stood 6 cm out)
   add(tagMesh(pirMerge(win), 'glass'));
   if (gear) { add(tagMesh(new THREE.CylinderGeometry(0.15, 0.15, 1.8, 32).translate(15, 1.45, 0), 'foot'));
     for (const z of [-0.32, 0.32]) add(tagMesh(new THREE.CylinderGeometry(0.55, 0.55, 0.32, 24).rotateX(Math.PI / 2).translate(15, 0.55, z), 'foot'));
