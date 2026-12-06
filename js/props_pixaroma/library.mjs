@@ -15702,7 +15702,9 @@ function wagMesh() {
   const arch = (s) => { const a = Math.abs(s), e = Math.min(a, 1), f = Math.max(0, (a - 1) / HOOD);   // f: 0 at the end bow -> 1 at the opening
     return { rx: RX * (1 - 0.52 * f), ry: (1.1 + 0.15 * e ** 4) * (1 - 0.45 * f), cy: y0 + 0.32 * f, f }; };
   const pt = (s, v, out = 0) => { const A = arch(s), a = Math.abs(s), sg = Math.sign(s) || 1, sag = a <= 1 ? 0.03 * Math.sin(2 * Math.PI * s) ** 2 * Math.sin(v) : 0;
-    const pleat = 1 + 0.04 * A.f * Math.sin(16 * v) * Math.sin(v), k = (1 - sag) * pleat;
+    // (12-07 hunt) the drawstring gathers: 22 ROUNDED puckers, all outward, growing toward the opening (sin(16 v) at 4 %
+    // up to the cut edge zigzagged the rim's outline: the opening read as torn)
+    const pleat = 1 + 0.025 * A.f ** 1.5 * (0.5 + 0.5 * Math.cos(22 * v)) * Math.sin(v), k = (1 - sag) * pleat;
     const x = A.rx * k * Math.cos(v), h = A.ry * k * Math.sin(v), lean = 0.3 * Math.min(a, 1) ** 3 + 0.9 * (a > 1 ? a - 1 : 0);
     const d = Math.hypot(x, h) || 1, o = out / d;
     return [x * (1 + o), A.cy + h * (1 + o), sg * (1.4 * Math.min(a, 1) + 1.1 * Math.max(0, a - 1)) + sg * lean * Math.sin(v) * (1 - A.f * 0.4)]; };
