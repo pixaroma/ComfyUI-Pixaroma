@@ -12434,13 +12434,13 @@ function fxFire(tongues, col) { const ms = [];
 function campfireMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, r = rng(17), nz = sfValue(8);
   const stone = (x, z, s, seed) => { const geo = new THREE.SphereGeometry(1, 18, 12), p = geo.attributes.position, v = cpV(0, 0, 0), n2 = sfValue(seed); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const f = 1 + 0.22 * n2(v.x * 1.6, v.y * 1.6, v.z * 1.6); v.multiplyScalar(f); v.x *= s[0]; v.y *= s[1]; v.z *= s[2]; p.setXYZ(i, v.x, v.y, v.z); }
-    geo.computeVertexNormals(); geo.computeBoundingBox(); const lift = -geo.boundingBox.min.y; geo.translate(x, lift - 0.004, z); return tagMesh(geo, 'glass'); };
+    geo.computeVertexNormals(); geo.computeBoundingBox(); const lift = -geo.boundingBox.min.y; geo.translate(x, lift, z); return tagMesh(geo, 'glass'); };   // (12-06) sits ON the floor (it was sunk 4 mm: contact audit)
   const ns = 11; for (let k = 0; k < ns; k++) { const a = 2 * Math.PI * k / ns + r() * 0.15, R = 0.4 + r() * 0.03; add(stone(R * Math.cos(a), R * Math.sin(a), [0.085 + r() * 0.03, 0.065 + r() * 0.03, 0.07 + r() * 0.025], 30 + k)); }
   const ashY = rr => 0.012 * (1 - Math.pow(rr / 0.31, 3));
   add(swRev(12, 96, (i, th) => { const t = i / 12, rr = 0.31 * t, bump = 0.006 * nz(Math.cos(th) * rr * 20, 0, Math.sin(th) * rr * 20); return i === 12 ? [0.31, 0] : [rr, ashY(rr) + bump * (1 - t)]; }, COL.liquid, true));
   const log = (A, B, rad, seed) => { const d = B.clone().sub(A), L = d.length(), geo = new THREE.CylinderGeometry(rad, rad * 1.05, L, 18, Math.round(L / 0.02)), p = geo.attributes.position, v = cpV(0, 0, 0), bn = sfValue(seed);
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const rr = Math.hypot(v.x, v.z); if (rr > rad * 0.6) { const a = Math.atan2(v.z, v.x), f = 1 + 0.06 * bn(Math.cos(a) * 3, v.y * 18, Math.sin(a) * 3) + 0.03 * Math.cos(a * 9 + v.y * 40); v.x *= f; v.z *= f; p.setXYZ(i, v.x, v.y, v.z); } }
-    geo.computeVertexNormals(); geo.translate(0, L / 2, 0); geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(cpV(0, 1, 0), d.normalize())); geo.translate(A.x, A.y, A.z); return tagMesh(geo, 'foot'); };
+    geo.computeVertexNormals(); geo.translate(0, L / 2, 0); geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(cpV(0, 1, 0), d.normalize())); geo.translate(A.x, A.y, A.z); { const q = geo.attributes.position; let lo = false; for (let i = 0; i < q.count; i++) if (q.getY(i) < 0) { q.setY(i, 0); lo = true; } if (lo) geo.computeVertexNormals(); } return tagMesh(geo, 'foot'); };   // (12-06) a log's lower side flattened onto the floor instead of under it
   if (P.stack === 'teepee') { const nl = 6, top = cpV(0, 0.44, 0); for (let k = 0; k < nl; k++) { const a = 2 * Math.PI * k / nl + 0.3, base = cpV(0.25 * Math.cos(a), 0.02, 0.25 * Math.sin(a)), tip = top.clone().add(cpV(0.03 * Math.cos(a + 2), 0, 0.03 * Math.sin(a + 2))), dir = tip.clone().sub(base).normalize(); add(log(base, tip.clone().addScaledVector(dir, 0.07), 0.035 + r() * 0.01, 50 + k)); } }
   else { for (let L2 = 0; L2 < 4; L2++) for (const s of [-1, 1]) { const y = 0.04 + L2 * 0.075, off = s * 0.15; add(L2 % 2 ? log(cpV(-0.25, y, off), cpV(0.25, y, off), 0.04, 70 + L2 * 2 + (s > 0)) : log(cpV(off, y, -0.25), cpV(off, y, 0.25), 0.04, 80 + L2 * 2 + (s > 0))); } }
   if (P.lit === 'yes') { const tall = P.stack === 'teepee' ? 1 : 0.75, T = [];
@@ -13752,7 +13752,7 @@ function fplMesh(P) {
   for (const s of [-1, 1]) add(sfBox(0.35, 1.0, 0.3, s * 0.575, 0.04, 0, 'cap', 0.015));   // the pillars, 1 cm into the hearth
   add(sfBox(1.5, 0.3, 0.3, 0, 0.75, 0, 'cap', 0.015));   // the frieze over the opening (y 0.75 .. 1.05)
   add(sfBox(1.7, 0.06, 0.375, 0, 1.04, 0.0375, 'label', 0.01));   // the mantel shelf (z -0.15 .. 0.225, flush with the back), overhanging the front by 7.5 cm
-  add(sfBox(0.82, 0.72, 0.04, 0, 0.04, -0.13, 'liquid', 0.005));   // the firebox's back
+  add(sfBox(0.82, 0.72, 0.04, 0, 0.04, -0.13, 'liquid', 0.005)); add(sfBox(1.48, 0.99, 0.004, 0, 0.04, -0.149, 'cap', 0.002));   // the firebox's back + (12-06, fix 15) one board over the whole back, so the seam between the frieze and the firebox shows no line from behind
   for (const s of [-1, 1]) add(sfBox(0.03, 0.72, 0.27, s * 0.395, 0.04, -0.01, 'liquid', 0.005));   // its sides, lining the pillars
   add(sfBox(0.82, 0.03, 0.27, 0, 0.74, -0.01, 'liquid', 0.005));   // its top, lining the frieze
   if (P.fire !== 'none') {
@@ -13760,8 +13760,11 @@ function fplMesh(P) {
     for (const s of [-1, 1]) for (const t of [-1, 1]) add(sfBox(0.025, 0.09, 0.025, s * 0.22, 0.04, -0.02 + t * 0.09, 'foot', 0.005));   // its legs, from inside the hearth
     for (const a of [0.35, -0.35]) add(tagMesh(new THREE.CylinderGeometry(0.055, 0.055, 0.44, 14).rotateZ(Math.PI / 2).rotateY(a).translate(0, 0.2, -0.02), 'foot'));   // two crossed logs on it (their undersides in the bed; 0.55 long their back ends poked 1.6 cm out through the firebox's back)
     if (P.fire === 'lit') { const T = [];   // (12-03, both reviewers: 'a cluster of smooth bulbous cones') the shared flame builder: a wide body along the logs, tongues rising and splitting out of it, their ribbons facing the room
-      for (const [x, z, y, h, W, yaw, ph, out, cu, nf] of [[0, -0.03, 0.17, 0.2, 0.15, 0.08, 0.5, 0, 0.1, 0], [0.02, -0.03, 0.17, 0.17, 0.12, 1.4, 2.2, 0, -0.1, 0],
-        [-0.13, -0.03, 0.19, 0.3, 0.06, -0.2, 1.1, 0.05, 0.24, 1], [-0.05, -0.05, 0.19, 0.36, 0.065, 0.15, 2.6, 0.05, -0.26, 1], [0.04, -0.02, 0.19, 0.32, 0.065, -0.1, 3.9, 0.05, 0.22, 1], [0.12, -0.05, 0.19, 0.27, 0.058, 0.25, 5.0, 0.05, -0.24, 1], [0.0, 0.01, 0.2, 0.22, 0.055, 0.1, 0.2, 0.08, 0.2, 0]])
+      // (12-06, fix 15: "the fire comes out through the back, and in front it floats strangely") the two wide body flames
+      // were turned side-on (yaw 0.08 / 1.4) so their 15 cm width stuck out through the firebox's back wall; now turned to
+      // face the room, narrower, and every tongue starts at least 5 mm inside the firebox (z -0.022 .. -0.036)
+      for (const [x, z, y, h, W, yaw, ph, out, cu, nf] of [[0, -0.022, 0.155, 0.2, 0.1, -0.66, 0.5, 0, 0.1, 0], [0.02, -0.028, 0.155, 0.17, 0.085, -0.82, 2.2, 0, -0.1, 0],
+        [-0.13, -0.03, 0.19, 0.3, 0.06, -0.2, 1.1, 0.05, 0.24, 1], [-0.05, -0.036, 0.19, 0.36, 0.065, 0.15, 2.6, 0.05, -0.26, 1], [0.04, -0.02, 0.19, 0.32, 0.065, -0.1, 3.9, 0.05, 0.22, 1], [0.12, -0.05, 0.19, 0.27, 0.058, 0.25, 5.0, 0.05, -0.24, 1], [0.0, 0.01, 0.2, 0.22, 0.055, 0.1, 0.2, 0.08, 0.2, 0]])
         T.push([x, y, z, h, W, yaw, ph, out, cu, nf]);
       for (const m of fxFire(T, COL.cap)) add(tagMesh(m.geometry, 'glass')); } }   // flames, from inside the logs, under the opening's top (0.74)
   return centreGroup(new THREE.Group().add(g));
