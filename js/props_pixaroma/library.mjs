@@ -35914,7 +35914,7 @@ function mdvHelmF(kind) {
     // rounds under the 3.8 mm grid came out as saw teeth along the whole T and the rim
     return (x, y, z) => { const o = out(x, y, z), kl = 0.004 * Math.max(0, 1 - (x / 0.014) ** 2) ** 2 * sstep(0.15, 0.19, y); let f = sdMax(Math.max(o - kl, -o - T), -y, 0.005);
       const open = sdMin(Math.max(Math.abs(x) - 0.03, y - 0.17, 0.02 - z), Math.max(Math.abs(x) - 0.072, Math.abs(y - 0.155) - 0.022, 0.02 - z), 0.012);
-      return sdMax(f, -open, 0.003); }; }
+      return sdMax(f, -open, 0.007); }; }
   const a = 0.112, b = 0.13, H = 0.29;
   const out = (x, y, z) => { const q = Math.pow(Math.pow(Math.abs(x) / a, 2.4) + Math.pow(Math.abs(z) / b, 2.4), 1 / 2.4);
     return sdMax((q - 1) * 0.115, y - (H + 0.022 * Math.max(0, 1 - (x / a) ** 2 - (z / b) ** 2)), 0.025); };
