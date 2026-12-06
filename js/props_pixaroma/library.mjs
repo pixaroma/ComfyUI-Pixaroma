@@ -14906,28 +14906,59 @@ function wagMesh() {
 // foot to the top back, a curved neck (a tube along a spline, its ends in the column and the soundbox) and 30 strings
 // standing vertically from the soundboard (its face toward the column) up into the neck. The neck's height over each
 // string is read off the spline itself, so every string ends inside it
-const HARP_ZONES = 'Zones colours: red = the soundbox, yellow = the column, crown and neck, green = the base, blue = the strings.';
+const HARP_ZONES = 'Zones colours: red = the soundbox, yellow = the column, its capital and the neck, green = the base and its pedals, blue = the strings and tuning pins.';
 const HARP_DEF = {};
 const HARP_PRESETS = [['Harp', {}]];
 const HARP_TABS = [{ id: 'shape', name: 'Harp', rows: [] }];
-const harpWords = () => 'A tall concert harp: a carved column with a crown, a long soundbox leaning back, a curved neck and many strings running from the soundboard up to the neck.';
+const harpWords = () => 'A tall concert pedal harp: a straight column with rings and a capital, a long soundbox leaning back with a flat soundboard and a rounded back with five oval sound holes, an S-curved neck with a row of tuning pins, many strings running from the soundboard up to the neck, seven pedals in the base.';
+// (rebuilt 12-06 after a model sheet, fix 56b / fault hunt: the soundbox was a 4-sided frustum with no sound holes, the
+// base a box, the neck a round tube.) The soundbox is a hollow SDF shell: a D section (a rounded back, a flat soundboard
+// on the front with a raised centre rib the strings start from), 12 mm walls, five oval SOUND HOLES cut through the back,
+// its foot cut level on the base. The base: an oval plinth with a step, seven pedals in slots at the back (three left, four
+// right). The column: one turned profile with rings and a capital. The neck: an S-shaped rounded plank (a 2D distance to
+// its spline, rounded over), a tuning pin beside every string.
+const HARP_GEO = {};
 function harpMesh() {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  add(sfBox(0.46, 0.12, 0.7, 0, 0, 0, 'foot', 0.015));   // the base (0.46 wide: the soundbox's foot is 0.44 across)
-  add(sfBox(0.4, 0.15, 0.22, 0, 0.11, 0.13, 'foot', 0.01));   // a block under the soundbox's tilted foot, its top inside the soundbox, so the foot stands on the base
-  add(tagMesh(new THREE.CylinderGeometry(0.04, 0.045, 1.6, 20).translate(0, 0.11 + 0.8, 0.3), 'label'));   // the column (y 0.11 .. 1.71)
-  for (const y of [0.2, 0.9, 1.5]) add(tagMesh(new THREE.TorusGeometry(0.044, 0.01, 8, 24).rotateX(Math.PI / 2).translate(0, y, 0.3), 'label'));   // rings round it
-  add(tagMesh(new THREE.LatheGeometry([[0.001, 0], [0.05, 0], [0.09, 0.1], [0.07, 0.16], [0.001, 0.17]].map(([r, y]) => new THREE.Vector2(r, y)), 24).translate(0, 1.68, 0.3), 'label'));   // its crown
-  const B = new THREE.Vector3(0, 0.22, 0.2), T = new THREE.Vector3(0, 1.45, -0.55), d = T.clone().sub(B), L = d.length(); d.normalize();
-  const n = new THREE.Vector3(0, -d.z, d.y);   // the soundboard's facing: up and toward the column
-  add(tagMesh(new THREE.CylinderGeometry(0.1, 0.31, L, 4).rotateY(Math.PI / 4).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)).translate(...B.clone().addScaledVector(d, L / 2).toArray()), 'cap'));   // the soundbox (a square frustum, corner radius 0.31 -> 0.1, so its faces are 0.22 -> 0.07 from its axis), its foot in the base
-  const nc = new THREE.CatmullRomCurve3([[0.3, 1.66], [0.05, 1.63], [-0.2, 1.7], [-0.45, 1.6], [-0.57, 1.46]].map(([z, y]) => new THREE.Vector3(0, y, z)));
-  add(tagMesh(new THREE.TubeGeometry(nc, 60, 0.04, 12, false), 'label'));   // the neck, from inside the column's top to inside the soundbox's top
-  add(tagMesh(new THREE.SphereGeometry(0.04, 12, 8).translate(0, 1.46, -0.57), 'label'));   // its end capped (a tube's ends are open)
-  const ns = nc.getSpacedPoints(400), yAt = z => { let b = ns[0]; for (const p of ns) if (Math.abs(p.z - z) < Math.abs(b.z - z)) b = p; return b.y; };
-  const st = []; for (let i = 0; i < 30; i++) { const t = 0.18 + 0.74 * i / 29, hd = (0.22 + (0.07 - 0.22) * t) - 0.004, s = B.clone().addScaledVector(d, t * L).addScaledVector(n, hd), top = yAt(s.z);   // on the soundboard's centre line, 4 mm under its face; from t 0.18 (at 0.15 the first string ran through the column's rings)
-    st.push(new THREE.CylinderGeometry(0.0025, 0.0025, top - s.y, 6).translate(0, (top + s.y) / 2, s.z)); }   // a string, up to the neck's centre line
-  add(tagMesh(tcMerge(st), 'glass'));
+  const B = new THREE.Vector3(0, 0.2, 0.18), T = new THREE.Vector3(0, 1.47, -0.56), d = T.clone().sub(B), L = d.length(); d.normalize();
+  const n = new THREE.Vector3(0, -d.z, d.y), wAt = u => 0.22 - 0.15 * u / L, fAt = u => 0.25 * wAt(u), wall = 0.012, yb = 0.125;
+  const HOLES = [[0.2, 0.05, 0.032], [0.34, 0.046, 0.029], [0.48, 0.041, 0.026], [0.62, 0.036, 0.023], [0.75, 0.031, 0.02]];   // [u / L, half length, half width]
+  if (!HARP_GEO.box) {
+    const sec = (x, v, w, f) => v > 0 ? sdMax(Math.abs(x) - w, v - f, 0.012) : Math.hypot(x, v) - w;   // the D section: round back, flat front
+    HARP_GEO.box = sdNets((x, y, z) => {
+      const py = y - B.y, pz = z - B.z, u = py * d.y + pz * d.z, v = py * n.y + pz * n.z, w = wAt(u), f = fAt(u);
+      let o = sdMax(sec(x, v, w, f), u - L, 0.03); o = Math.max(o, yb - y);                                        // the outside, the top rounded, the foot level
+      o = sdMin(o, Math.max(Math.hypot(x, v - f) - 0.013, -u - 0.2, u - L + 0.06), 0.006);                         // the string rib on the soundboard
+      const inn = Math.max(sec(x, v, w - wall, f - wall), u - L + wall + 0.02, yb + wall - y);
+      o = sdMax(o, -inn, 0.004);                                                                                    // hollow
+      for (const [t, hu, hx] of HOLES) { const dh = (Math.hypot(x / hx, (u - t * L) / hu) - 1) * Math.min(hx, hu); o = sdMax(o, -Math.max(dh, v + 0.02), 0.004); }   // a sound hole through the back
+      return o; }, [-0.25, yb - 0.01, -0.66], [0.25, 1.57, 0.46], 0.005);
+    // the base: an oval plinth with a step, seven pedal slots at the back
+    const zc = 0.15, slotX = [-0.15, -0.105, -0.06, 0.02, 0.065, 0.11, 0.155], zbk = x => zc - 0.34 * Math.sqrt(1 - (x / 0.27) ** 2);   // the plinth's back edge at x
+    HARP_GEO.base = sdNets((x, y, z) => {
+      const e1 = (Math.hypot(x / 0.27, (z - zc) / 0.34) - 1) * 0.27, e2 = (Math.hypot(x / 0.23, (z - zc) / 0.3) - 1) * 0.23;
+      let o = sdMax(e1, Math.abs(y - 0.035) - 0.035, 0.012); o = sdMin(o, sdMax(e2, Math.abs(y - 0.095) - 0.03, 0.01), 0.01);
+      for (const sx of slotX) o = sdMax(o, -Math.max(Math.abs(x - sx) - 0.012, Math.abs(y - 0.0475) - 0.0125, z - zbk(sx) - 0.05), 0.002);   // a slot 5 cm into the back
+      return o; }, [-0.29, -0.01, zc - 0.36], [0.29, 0.135, zc + 0.36], 0.004);
+    HARP_GEO.slotX = slotX; HARP_GEO.zbk = zbk;
+    // the neck: an S plank, 90 mm tall in the harp's plane, 60 mm thick, rounded over
+    const nc = new THREE.CatmullRomCurve3([[0.34, 1.66], [0.08, 1.62], [-0.2, 1.7], [-0.45, 1.6], [-0.57, 1.46]].map(([zz, yy]) => new THREE.Vector3(0, yy, zz)));
+    const np = nc.getSpacedPoints(200).map(p => [p.z, p.y]); HARP_GEO.np = np;
+    const dn = ltGrid((zz, yy) => { let m = Infinity; for (let i = 0; i + 1 < np.length; i++) { const [az, ay] = np[i], [bz, by] = np[i + 1], ez = bz - az, ey = by - ay, t = clamp(((zz - az) * ez + (yy - ay) * ey) / (ez * ez + ey * ey), 0, 1), qz = zz - az - ez * t, qy = yy - ay - ey * t; m = Math.min(m, qz * qz + qy * qy); } return Math.sqrt(m) - 0.045; }, -0.66, 1.36, 0.42, 1.8, 0.003);
+    HARP_GEO.neck = sdNets((x, y, z) => pldRoundEx(dn(z, y), Math.abs(x), 0.03, 0.012), [-0.04, 1.36, -0.66], [0.04, 1.8, 0.42], 0.003);
+  }
+  add(tagMesh(HARP_GEO.box.clone(), 'cap')); add(tagMesh(HARP_GEO.base.clone(), 'foot')); add(tagMesh(HARP_GEO.neck.clone(), 'label'));
+  for (const sx of HARP_GEO.slotX) add(sfBox(0.018, 0.012, 0.1, sx, 0.0345, HARP_GEO.zbk(sx) - 0.01, 'foot', 0.004));   // a pedal on its slot's floor, 6 cm out
+  // the column: one turned profile, foot flare, two rings, a capital, a cap; set in front of the soundbox's foot
+  const cz = 0.34, cp = [[0.0001, 0.12], [0.065, 0.12], [0.065, 0.14], [0.055, 0.155], [0.045, 0.175], [0.043, 0.24], [0.052, 0.255], [0.052, 0.27], [0.043, 0.285], [0.041, 0.94], [0.05, 0.955], [0.05, 0.97], [0.041, 0.985], [0.04, 1.55], [0.05, 1.57], [0.058, 1.62], [0.058, 1.645], [0.064, 1.66], [0.064, 1.69], [0.052, 1.71], [0.0001, 1.71]];
+  const col = lbRev(cp, COL.label, null, 48).geometry; col.translate(0, 0, cz); add(tagMesh(col, 'label'));
+  // the strings, from the rib on the soundboard up into the neck, and a tuning pin beside each on the neck's side
+  const np = HARP_GEO.np, yAt = z => { let b = np[0]; for (const p of np) if (Math.abs(p[0] - z) < Math.abs(b[0] - z)) b = p; return b[1]; };
+  const st = [], pins = [];
+  for (let i = 0; i < 34; i++) { const t = 0.16 + 0.76 * i / 33, u = t * L, s = B.clone().addScaledVector(d, u).addScaledVector(n, fAt(u) + 0.008), top = yAt(s.z) - 0.045 + 0.012;
+    st.push(new THREE.CylinderGeometry(0.0022, 0.0022, top - s.y, 6).translate(0, (top + s.y) / 2, s.z));
+    pins.push(new THREE.CylinderGeometry(0.0035, 0.0035, 0.016, 10).rotateZ(Math.PI / 2).translate(0.034, top + 0.012, s.z)); }
+  add(tagMesh(tcMerge(st), 'glass')); add(tagMesh(tcMerge(pins), 'glass'));
   return centreGroup(new THREE.Group().add(g));
 }
 // TRAFFIC LIGHT (REAL size, a street traffic signal 3.1 m tall facing +z): a flared foot, a pole, a signal head 0.34
