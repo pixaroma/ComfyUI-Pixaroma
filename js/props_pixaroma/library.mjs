@@ -16183,14 +16183,14 @@ const castanetsWords = P => `A pair of wooden castanets${P.pose === 'open' ? ' l
 // on their backs, cups up, ears facing, the cord through one ear, over the gap and back through the other.
 const CNT_GEO = {};
 function castanetsMesh(P) {
-  const parts = { label: [], cap: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), tr = 0.0012, H = 0.017, ey = 0.0065, ez = 0.034;
+  const parts = { label: [], cap: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), tr = 0.0012, H = 0.017, ey = 0.0058, ez = 0.034;
   if (!CNT_GEO.shell) CNT_GEO.shell = sdNets((x, y, z) => {
     const f = 1 - 0.32 * clamp((z + 0.006) / 0.036, 0, 1);                                                  // the pear: narrower toward the ear
     let d = sdEllF(x / f, y, z, 0, 0, -0.002, 0.029, H, 0.03) * f;                                         // the back
-    d = sdMin(d, sdRConeF(x, y, z, [-0.0085, ey, 0.033], [0.0085, ey, 0.033], 0.0075, 0.0075), 0.009);    // the ear, a round lug flowing out of it
+    d = sdMin(d, sdRConeF(x, y, z, [-0.0055, ey, 0.033], [0.0055, ey, 0.033], 0.0058, 0.0058), 0.008);    // the ear, a round lug flowing out of it (22 mm across, 12 mm thick: 32 mm read too big, 12-06 preset sweep)
     d = sdMax(d, -y, 0.0015);                                                                                // the face
     d = sdMax(d, -sdEllF(x / f, y, z, 0, 0, -0.004, 0.021, 0.0095, 0.022) * f, 0.002);                       // the cup
-    d = sdMax(d, -(Math.hypot(y - ey, z - ez) - 0.0022), 0.0008);                                           // the cord's hole
+    d = sdMax(d, -(Math.hypot(y - ey, z - ez) - 0.0019), 0.0006);                                           // the cord's hole
     return sdMax(d, y - (H - 0.0004), 0.002); }, [-0.033, -0.002, -0.036], [0.033, H + 0.002, 0.046], 0.0006);
   const shell = () => CNT_GEO.shell.clone(), up = () => shell().rotateZ(Math.PI).translate(0, H - 0.0004, 0);   // face down / on its back, cup up
   const cord = (pts, closed) => { const raw = new THREE.CatmullRomCurve3(pts, closed), c = new THREE.CatmullRomCurve3(raw.getPoints(closed ? 80 : 160).map(p => V(p.x, Math.max(p.y, tr), p.z)), closed);   // the centreline held at the cord's radius
