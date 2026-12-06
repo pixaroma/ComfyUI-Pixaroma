@@ -12148,9 +12148,12 @@ function bdSteps(lo, hi, bands, fine, coarse) { const out = [lo]; let x = lo; wh
 // cloth draped on a box top: flat rect (hw - rr, hl - rr), rolls over a radius-rr edge, slants out by gx to fallY, then hangs.
 // returns (a, b, T, fold) -> [x, y, z]: the flat-sheet point (a, b) T above the drape surface along its normal
 function bdDrape(hw, hl, top, rr, gx, fallY) {
-  const vB = top - fallY, LB = Math.hypot(gx, vB - rr), ex = hw - rr, ez = hl - rr, qA = rr * Math.PI / 2;
+  // (12-06 fix 49) the roll-over arc stops where its tangent meets the slant (it turned a full 90 deg, then the slant leaned
+  // back out: the thick top surface folded over itself in a thin line = the row of dark dashes along every edge)
+  const vB = top - fallY, Hf = rr + gx, phi = Math.atan2(vB - rr, Hf) + Math.asin(Math.min(1, rr / Math.hypot(Hf, vB - rr))), P0h = rr * Math.sin(phi), P0v = rr * (1 - Math.cos(phi));
+  const LB = Math.hypot(Hf - P0h, vB - P0v), ex = hw - rr, ez = hl - rr, qA = rr * phi;
   const prof = o => { if (o <= 0) return [0, 0, 1, 0]; if (o <= qA) { const a = o / rr; return [rr * Math.sin(a), rr * (1 - Math.cos(a)), Math.cos(a), Math.sin(a)]; }
-    if (o <= qA + LB) { const t = (o - qA) / LB; return [rr + gx * t, rr + (vB - rr) * t, gx / LB, (vB - rr) / LB]; } return [rr + gx, vB + (o - qA - LB), 0, 1]; };
+    if (o <= qA + LB) { const t = (o - qA) / LB; return [P0h + (Hf - P0h) * t, P0v + (vB - P0v) * t, Math.cos(phi), Math.sin(phi)]; } return [Hf, vB + (o - qA - LB), 0, 1]; };
   const f = (a, b, T, fold) => { const cx = clamp(a, -ex, ex), cz = clamp(b, -ez, ez), dx = a - cx, dz = b - cz, o = Math.hypot(dx, dz), [h0, v, th, tv] = prof(o), nx = o > 1e-9 ? dx / o : 0, nz = o > 1e-9 ? dz / o : 0, h = h0 + fold(a, b, o);
     return [cx + nx * (h + tv * T), top - v + th * T, cz + nz * (h + tv * T)]; };
   f.reach = drop => qA + LB + Math.max(0, drop - vB); f.ex = ex; f.ez = ez; f.qA = qA; f.LB = LB; return f; }
@@ -12188,11 +12191,20 @@ function bedMesh(P) {
     const as = bdSteps(-A, A, [[-D.ex - D.qA - D.LB * 0.4, -D.ex + 0.02], [D.ex - 0.02, D.ex + D.qA + D.LB * 0.4]], 0.006, 0.02);
     const bs = bdSteps(b0, b1, [[b0, b0 + 0.045], [b0 + 0.26, b0 + 0.31], [D.ez - 0.02, D.ez + D.qA + D.LB * 0.4], [b1 - 0.05, b1]], 0.005, 0.02);
     const tap = x => Math.sqrt(Math.min(1, Math.max(0, x) / 0.03)), head = b => Math.sqrt(Math.max(0, 1 - Math.pow(1 - Math.min(1, (b - b0) / 0.035), 2))), layer = b => 1 + 0.85 * (1 - sstep(b0 + 0.27, b0 + 0.3, b)), rows = [];
-    for (const b of bs) { const lp = [];
-      for (const a of as) lp.push(D(a, b, T * layer(b) * (0.12 + 0.88 * tap(A - Math.abs(a)) * tap(b1 - b) * head(b)) * (1 + 0.1 * nzz(a * 5, b * 5, 2)), fold));
-      for (let j = as.length - 1; j >= 0; j--) lp.push(D(as[j], b, -0.002, fold));
+    // (12-06 fix 49) the foot corners are ROUNDED in the cloth (radius = the drop), so the hem hangs level all round and
+    // the corner falls as one soft flared fold; the square corners hung far lower than the foot's middle and the hem's
+    // closing fan crossed the drop as a bow-tie (the user: an X under the foot end)
+    const Am = b => D.ex + Math.sqrt(Math.max(0, R * R - Math.max(0, b - D.ez) ** 2)), amap = (a, b) => Math.abs(a) <= D.ex ? a : Math.sign(a) * (D.ex + (Math.abs(a) - D.ex) * (Am(b) - D.ex) / (A - D.ex));
+    for (const b of bs) { const lp = [], am = Am(b);
+      for (const a0 of as) { const a = amap(a0, b); lp.push(D(a, b, T * layer(b) * (0.12 + 0.88 * tap(am - Math.abs(a)) * tap(b1 - b) * head(b)) * (1 + 0.1 * nzz(a * 5, b * 5, 2)), fold)); }
+      for (let j = as.length - 1; j >= 0; j--) lp.push(D(amap(as[j], b), b, -0.002, fold));
       rows.push(lp); }
-    add(swLoops(rows, COL.cap, false)); }
+    // the head edge and the hem closed by a row where the top and the bottom meet (a closing fan to one centre point
+    // crossed the hanging hem and showed dark specks under it)
+    const seam = b => { const h = as.map(a0 => D(amap(a0, b), b, 0.0005, fold)); return [...h, ...h.slice().reverse()]; };
+    rows.unshift(seam(bs[0])); rows.push(seam(bs[bs.length - 1]));
+    const M2 = rows[0].length, PP = rows.map(r => Float32Array.from(r.flat())), CC = rows.map(() => { const c = new Float32Array(M2 * 3); for (let j = 0; j < M2; j++) c.set([COL.cap.r, COL.cap.g, COL.cap.b], j * 3); return c; });
+    add(gridMesh(PP, CC, M2)); }
   return centreGroup(new THREE.Group().add(g));
 }
 function cushionMesh(P) {
