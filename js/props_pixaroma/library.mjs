@@ -36100,11 +36100,33 @@ function hookMesh(P) {
 // ---- ANCIENT HELMET: a Greek Corinthian helmet with a horsehair crest, a Roman legionary galea, or a Viking helmet
 // (no horns), each a thin shell field on a wooden head stand
 const AHELM_C = { corinthian: [0, 0.13, 0.005, 0.105, 0.17, 0.125], roman: [0, 0.1, 0, 0.1, 0.13, 0.12], viking: [0, 0.09, 0, 0.1, 0.16, 0.12] };
+// the Corinthian's outside: a half ellipsoid dome over an upright elliptic wall that flares out below y 0.07 (12-06)
+const ahelmOuterC = (x, y, z) => { const [cx, cy, cz, rx, ry, rz] = AHELM_C.corinthian, fl = 1 + 0.18 * clamp((0.07 - y) / 0.07, 0, 1) ** 1.5;
+  return y >= cy ? sdEll(x, y, z, cx, cy, cz, rx, ry, rz) : (Math.hypot((x - cx) / (rx * fl), (z - cz) / (rz * fl)) - 1) * Math.min(rx, rz) * fl; };
+// the horsehair crest (12-06 fault hunt: it was a flat plate): a tall brush following the dome from the brow over the top
+// (stopping over the forehead) to a tail at the back, thickest at the top, in tufts, its foot 4 mm into the shell all along (read off the dome itself)
+const AHELM_GEO = {};
+function ahelmCrest() {
+  if (AHELM_GEO.crest) return AHELM_GEO.crest;
+  const N = 240, P0 = -1.75, P1 = 0.72, RS = new Float32Array(N + 1);
+  for (let i = 0; i <= N; i++) { const ph = P0 + (P1 - P0) * i / N, dy = Math.cos(ph), dz = Math.sin(ph); let lo = 0, hi = 0.4; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (ahelmOuterC(0, 0.12 + dy * m, dz * m) < 0) lo = m; else hi = m; } RS[i] = lo; }
+  const at = ph => { const u = clamp((ph - P0) / (P1 - P0), 0, 1) * N, i = Math.min(N - 1, Math.floor(u)); return RS[i] + (RS[i + 1] - RS[i]) * (u - i); };
+  return (AHELM_GEO.crest = sdNets((x, y, z) => { const dy = y - 0.12, r = Math.hypot(dy, z), ph = Math.atan2(z, dy);
+    const t = clamp((ph - P0) / 0.55, 0, 1) * clamp((P1 - ph) / 0.4, 0, 1), tp = Math.sqrt(t), hr = 0.04 * (0.35 + 0.65 * tp), hw = 0.02 * (0.4 + 0.6 * tp) * (1 + 0.05 * Math.sin(ph * 46));
+    const e = (Math.hypot(x / hw, (r - (at(ph) - 0.004 + hr)) / hr) - 1) * Math.min(hw, hr);
+    return sdMax(e, Math.max((ph - P1) * r, (P0 - ph) * r), 0.006); }, [-0.03, 0.0, -0.3], [0.03, 0.4, 0.27], 0.0025)); }
 function ahelmF(kind) { const [cx, cy, cz, rx, ry, rz] = AHELM_C[kind];
-  return (x, y, z) => { const ax = Math.abs(x), fl = kind === 'corinthian' ? 1 + 0.18 * clamp((0.07 - y) / 0.07, 0, 1) ** 1.5 : 1, E = sdEll(x, y, z, cx, cy, cz, rx * fl, ry, rz * fl); let f = sdMax(E, -E - 0.006, 0.001);   // a Corinthian flares at its lower edge
+  return (x, y, z) => { const ax = Math.abs(x), fl = kind === 'corinthian' ? 1 + 0.18 * clamp((0.07 - y) / 0.07, 0, 1) ** 1.5 : 1;
+    // the Corinthian (12-06 fault hunt: "an egg on a stick"): a dome over STRAIGHT sides that flare at the bottom
+    const E = kind === 'corinthian' ? ahelmOuterC(x, y, z) : sdEll(x, y, z, cx, cy, cz, rx * fl, ry, rz * fl); let f = sdMax(E, -E - 0.006, 0.001);   // a Corinthian flares at its lower edge
     if (kind === 'corinthian') {
-      f = sdMax(f, -Math.min(sdMax(sdEll(ax, y, z, 0.045, 0.17, 0.12, 0.033, 0.018, 0.08), 0.04 - z, 0.002), mdvRBox(x, y, z, 0, 0.045, 0.12, 0.016, 0.105, 0.08, 0.008)), 0.003);
-      f = sdMin(f, Math.max(ax - 0.012, Math.abs(Math.hypot(y - 0.12, z) - 0.215) - 0.045, 0.2 - y), 0.01); }
+      // the Y: almond eyes tilted up at their outer corners, the nose guard left between them, the slit between the
+      // cheek guards from under the nose to the chin, joined to the eyes by a short diagonal; front only
+      const ex = ax - 0.046, eye = sdEll(ex, y - 0.168 - 0.25 * ex, z, 0, 0, 0.12, 0.031, 0.016, 0.09);
+      const jx = 0.024 - 0.011, jy = 0.153 - 0.123, jt = clamp(((ax - 0.011) * jx + (y - 0.123) * jy) / (jx * jx + jy * jy), 0, 1), join = Math.hypot(ax - 0.011 - jx * jt, y - 0.123 - jy * jt) - 0.0075;
+      f = sdMax(f, -sdMax(Math.min(eye, mdvRBox(x, y, z, 0, 0.03, 0.12, 0.013, 0.095, 0.08, 0.008), join), 0.04 - z, 0.002), 0.003);
+      f = sdMax(f, -Math.max(Math.hypot(z + 0.02, Math.max(0, y - 0.04)) - 0.017, 0.05 - ax), 0.002);   // the ear notch between the cheek guard and the neck guard
+      const tz = clamp((z - 0.04) / 0.05, 0, 1); f = sdMin(f, Math.max(Math.abs(E + 0.003) - 0.0015 - 0.003 * tz, Math.abs(y - 0.2) - 0.0045, 0.035 - z), 0.002); }   // a raised brow band over the eyes, fading into the shell at its ends (a ledge stuck out at the sides)
     else if (kind === 'roman') { const yc = 0.065 + 0.035 * clamp(z / 0.08, -1, 1);
       f = sdMax(f, yc - y, 0.002);
       f = sdMin(f, sdMax(sdMax(Math.abs(E) - 0.008, Math.abs(y - 0.105) - 0.008, 0.002), -z, 0.002), 0.003);
@@ -36117,14 +36139,15 @@ function ahelmF(kind) { const [cx, cy, cz, rx, ry, rz] = AHELM_C[kind];
       f = sdMin(f, Math.hypot(Math.hypot(ax - 0.035, y - 0.065) - 0.025, z - 0.118) - 0.005, 0.004);
       f = sdMin(f, sdMax(sdMax(ax - 0.007, E - 0.004, 0.002), 0.09 - y, 0.002), 0.003); }
     return Math.max(f, -y); }; }
-const AHELM_ZONES = 'Zones colours: blue = the helmet, green = the wooden stand.';
+const AHELM_ZONES = 'Zones colours: blue = the helmet, red = the horsehair crest, green = the wooden stand.';
 const AHELM_DEF = { kind: 'corinthian', size: 1 };
 const AHELM_PRESETS = [['Greek Corinthian helmet', {}], ['Roman legionary helmet', { kind: 'roman' }], ['Viking helmet', { kind: 'viking' }]];
 const AHELM_TABS = [{ id: 'shape', name: 'Helmet', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['corinthian', 'Greek Corinthian'], ['roman', 'Roman legionary'], ['viking', 'Viking']] }, srow('size', 'Size', 0.6, 2, 0.01)] }];
 const ahelmWords = P => ({ corinthian: 'An ancient Greek Corinthian bronze helmet covering the whole face, with almond eye openings, a nose guard, long cheek guards and a tall horsehair crest arching over the top', roman: 'A Roman legionary helmet (galea): a rounded metal bowl with a brow ridge, a wide neck guard at the back, cheek pieces and a red crest along the top', viking: 'A Viking helmet: a rounded iron cap with a brow band, a ridge over the top, a nose guard and spectacle rings around the eyes, with no horns' })[P.kind in AHELM_C ? P.kind : 'corinthian'] + ', on a wooden head stand.';
 function ahelmMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = P.kind in AHELM_C ? P.kind : 'corinthian', [cx, cy, cz, rx, ry, rz] = AHELM_C[k], H0 = 0.3;
-  const hm = tagMesh(mdvSd('ahelm-' + k, ahelmF(k), [-0.13, -0.004, -0.18], [0.13, k === 'corinthian' ? 0.385 : 0.3, 0.17], 0.0035), 'glass'); hm.position.y = H0; add(hm);
+  const hm = tagMesh(mdvSd('ahelm-' + k, ahelmF(k), [-0.13, -0.004, -0.18], [0.13, k === 'corinthian' ? 0.32 : 0.3, 0.17], 0.0026), 'glass'); hm.position.y = H0; add(hm);
+  if (k === 'corinthian') { const cr = tagMesh(ahelmCrest().clone(), 'cap'); cr.position.y = H0; add(cr); }   // the horsehair crest
   // the stand's head form is only a cap high inside the helmet (a whole egg under it made every helmet read as an egg)
   add(tagMesh(new THREE.SphereGeometry(1, 40, 12, 0, Math.PI * 2, 0, Math.PI * 0.42).scale(rx - 0.008, ry - 0.008, rz - 0.008).translate(cx, H0 + cy, cz), 'foot'));
   add(chBar(mdvV(0, 0.02, 0), mdvV(0, H0 + cy + ry - 0.0095, 0), 0.014, 0.012, 14, 'foot', false));
