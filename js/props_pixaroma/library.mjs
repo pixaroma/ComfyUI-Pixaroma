@@ -22546,7 +22546,11 @@ const GM_BASE = R => [[0.0002, 0], [R, 0], [R * 1.005, R * 0.19], [R * 0.94, R *
 const GM_PROF = {
   pawn: () => { const p = GM_BASE(0.0145).concat([[0.0085, 0.012], [0.0068, 0.018], [0.0058, 0.025], [0.0055, 0.029], [0.0092, 0.0305], [0.0094, 0.0325], [0.0062, 0.0335]]); for (let k = 0; k <= 10; k++) { const a = -Math.PI / 3 + (Math.PI / 2 + Math.PI / 3) * k / 10; p.push([Math.max(0.0002, 0.0092 * Math.cos(a)), 0.0415 + 0.0092 * Math.sin(a)]); } return p; },
   rook: () => GM_BASE(0.0165).concat([[0.0105, 0.014], [0.0095, 0.025], [0.0098, 0.036], [0.0118, 0.038], [0.012, 0.0405], [0.0108, 0.042], [0.0112, 0.045], [0.0118, 0.0475], [0.0118, 0.0505], [0.0088, 0.0505], [0.0088, 0.047], [0.0002, 0.047]]),
-  bishop: () => GM_BASE(0.016).concat([[0.0095, 0.015], [0.0072, 0.025], [0.0062, 0.035], [0.006, 0.04], [0.0098, 0.0415], [0.0101, 0.0435], [0.0068, 0.0445], [0.0088, 0.0455], [0.0089, 0.047], [0.006, 0.048], [0.0055, 0.0485], [0.0072, 0.051], [0.0079, 0.055], [0.0074, 0.059], [0.0058, 0.0625], [0.0034, 0.065], [0.0016, 0.0662], [0.0021, 0.0664], [0.0028, 0.0682], [0.0021, 0.0699], [0.0002, 0.0705]]),
+  // (12-06 hunt) the mitre a smooth curve through its 7 points and a round ball finial (5 straight segments showed kinks,
+  // the finial was a 3-point lumpy nut)
+  bishop: () => { const p = GM_BASE(0.016).concat([[0.0095, 0.015], [0.0072, 0.025], [0.0062, 0.035], [0.006, 0.04], [0.0098, 0.0415], [0.0101, 0.0435], [0.0068, 0.0445], [0.0088, 0.0455], [0.0089, 0.047], [0.006, 0.048]]);
+    for (const q of new THREE.SplineCurve([[0.0055, 0.0485], [0.0072, 0.051], [0.0079, 0.055], [0.0074, 0.059], [0.0058, 0.0625], [0.0034, 0.065], [0.0016, 0.0662]].map(([r, y]) => new THREE.Vector2(r, y))).getPoints(30)) p.push([q.x, q.y]);
+    for (let k = 0; k <= 10; k++) { const a = -0.87 + (Math.PI / 2 + 0.87) * k / 10; p.push([Math.max(0.0002, 0.0026 * Math.cos(a)), 0.0686 + 0.0026 * Math.sin(a)]); } return p; },
   queen: () => GM_BASE(0.018).concat([[0.0108, 0.017], [0.0082, 0.03], [0.0068, 0.045], [0.0066, 0.053], [0.0108, 0.0545], [0.0111, 0.0568], [0.0074, 0.058], [0.0095, 0.0592], [0.0096, 0.061], [0.0068, 0.0622], [0.0072, 0.064], [0.0092, 0.07], [0.0108, 0.0745], [0.0112, 0.0765], [0.0095, 0.0768], [0.0065, 0.078], [0.004, 0.0795], [0.0028, 0.0805], [0.0032, 0.0818], [0.0024, 0.0838], [0.0002, 0.0845]]),
   king: () => GM_BASE(0.019).concat([[0.0113, 0.018], [0.0086, 0.032], [0.0072, 0.048], [0.007, 0.056], [0.0112, 0.0575], [0.0115, 0.06], [0.0078, 0.0612], [0.0098, 0.0624], [0.0099, 0.0642], [0.007, 0.0655], [0.0075, 0.0675], [0.0098, 0.073], [0.0112, 0.0775], [0.0113, 0.0795], [0.0095, 0.0798], [0.006, 0.0812], [0.0035, 0.0825], [0.0002, 0.083]]),
   // (11-29) a 25 mm collar the carved neck sits on, as on a real German Staunton knight (the neck overhangs it a little)
@@ -22563,7 +22567,15 @@ const GM_KNIGHT_CORNERS = new Set([0, 1, 2, 20, 21, 22, 37, 61]);
 function gmPiece(kind, white, x, y, z, add, seg = 40) { const zone = white ? 'label' : 'liquid', col = white ? COL.label : COL.liquid;
   add(lbAt(lbRev(GM_PROF[kind](), col, null, seg), x, y, z));
   if (kind === 'rook') for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2, b = new THREE.BoxGeometry(0.0065, 0.0052, 0.0032); b.rotateY(-a); b.translate(x + 0.0103 * Math.cos(a), y + 0.0528, z + 0.0103 * Math.sin(a)); add(tagMesh(b, zone)); }
-  if (kind === 'bishop') { const b = new THREE.BoxGeometry(0.0016, 0.0095, 0.0168); b.rotateX(0.6); b.translate(x, y + 0.0585, z); add(tagMesh(b, white ? 'liquid' : 'label')); }
+  // (12-06 hunt) the mitre SLIT: a 1.6 mm slab in a plane tilted 0.6 rad, from just below the mitre's centre up to its
+  // upper side, its outline = the mitre's own cross-section + 0.3 mm, so it shows as a clean diagonal line on the surface.
+  // It was a box in the x = 0 plane: from the front a vertical stub, its flat ends poking out of the round head as a fin
+  if (kind === 'bishop') { const pr = GM_PROF.bishop().filter(q => q[1] >= 0.0485 && q[1] <= 0.0662), rAt = h => { for (let i = 1; i < pr.length; i++) if (h <= pr[i][1]) { const [r0, y0] = pr[i - 1], [r1, y1] = pr[i]; return r0 + (r1 - r0) * (h - y0) / (y1 - y0); } return 0; };
+    const be = 0.6, t = gmV(-Math.sin(be), Math.cos(be), 0), n = gmV(Math.cos(be), Math.sin(be), 0), cy = 0.0565, u0 = -0.001, top = [];
+    const inside = (u, v) => { const py = cy + u * t.y; return py >= 0.0486 && py <= 0.0655 && Math.hypot(u * t.x, v) < rAt(py) + 0.0003; };
+    for (let k = 0; k <= 60; k++) { const v = -0.009 + 0.018 * k / 60; if (!inside(u0, v)) continue; let u = u0; while (inside(u + 0.0001, v)) u += 0.0001; top.push(new THREE.Vector2(u, v)); }
+    const sg = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(u0, top[0].y), ...top, new THREE.Vector2(u0, top[top.length - 1].y)]), { depth: 0.0016, bevelEnabled: false, curveSegments: 1 });
+    sg.translate(0, 0, -0.0008).applyMatrix4(new THREE.Matrix4().makeBasis(t, gmV(0, 0, 1), n).setPosition(x, y + cy, z)); add(tagMesh(sg, white ? 'liquid' : 'label')); }
   if (kind === 'queen') for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; add(nyEll(0.0019, 0.0019, 0.0019, x + 0.0108 * Math.cos(a), y + 0.0772, z + 0.0108 * Math.sin(a), zone, 12, 8)); }
   if (kind === 'king') { add(sfBox(0.0035, 0.0125, 0.0035, x, y + 0.082, z, zone, 0.0006)); add(sfBox(0.0105, 0.0035, 0.0035, x, y + 0.0868, z, zone, 0.0006)); }
   // (11-29) a CARVED head (gmKnightGeo); the flat cut-out slab read as a cookie cutter once shown big on its own
