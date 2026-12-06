@@ -8968,7 +8968,7 @@ function orchidMesh(P) {
   const flower = () => { const f = new THREE.Group(), el = (x, y, z, rx, ry, rz, ax, ay, az) => { const s = new THREE.SphereGeometry(1, 18, 12); s.scale(rx, ry, rz); s.rotateX(ax); s.rotateY(ay); s.rotateZ(az); s.translate(x, y, z); return s; }, ps = [];
     ps.push(el(0, 0.019, -0.0012, 0.0085, 0.0165, 0.0016, 0, 0, 0), el(-0.0115, -0.016, -0.0012, 0.0082, 0.0158, 0.0016, 0, 0, -0.45), el(0.0115, -0.016, -0.0012, 0.0082, 0.0158, 0.0016, 0, 0, 0.45));   // sepals
     ps.push(el(-0.0195, 0.003, 0, 0.0195, 0.018, 0.0017, 0, 0.12, 0.22), el(0.0195, 0.003, 0, 0.0195, 0.018, 0.0017, 0, -0.12, -0.22));   // the broad round petals, cupped forward a little
-    ps.push(el(0, 0.0025, 0.0045, 0.0021, 0.0026, 0.0055, -0.35, 0, 0));   // the column
+    ps.push(el(0, 0.002, 0.0035, 0.0021, 0.0026, 0.0066, -0.35, 0, 0));   // the column, grown from the flower's centre (12-06 hunt: it floated 0.8 mm in front of the petals; same tip, longer back)
     ps.push(el(-0.0048, -0.0035, 0.0042, 0.0017, 0.0055, 0.0042, -0.2, 0.25, 0.35), el(0.0048, -0.0035, 0.0042, 0.0017, 0.0055, 0.0042, -0.2, -0.25, -0.35));   // the lip's side lobes
     ps.push(el(0, -0.0115, 0.0085, 0.0058, 0.0085, 0.0018, -0.85, 0, 0), el(0, -0.0045, 0.0065, 0.0024, 0.0018, 0.0022, 0, 0, 0));   // the mid-lobe + the callus
     f.add(tagMesh(tcMerge(ps), 'label')); return f; };
@@ -8980,7 +8980,7 @@ function orchidMesh(P) {
     const n = Math.max(1, Math.round(P.flowers)); for (let i = 0; i < n; i++) { const t = n === 1 ? 0.97 : 0.985 - 0.36 * (1 - i / (n - 1)) * Math.min(1, (n + 2) / 9), p = c.getPointAt(t), f = flower();   // spaced by arc length
       f.position.set(p.x, p.y - 0.022, p.z + 0.012 + 0.007 * (i % 2)); f.rotation.set(-0.15, side * 0.25 * (i % 2 ? 1 : -0.6), 0.1 * (i % 3 - 1)); add(f);
       // the flower stalk from the spike into the back of the flower (with few flowers they floated in front of it)
-      f.updateMatrix(); const fe = new THREE.Vector3(0, 0.006, -0.0006).applyMatrix4(f.matrix);
+      f.updateMatrix(); const fe = new THREE.Vector3(0, 0.0055, -0.0018).applyMatrix4(f.matrix);   // (12-06 hunt) ends inside the dorsal sepal: at -0.6 mm its end came out through the front, a green thorn over the column
       stems.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([p.clone(), p.clone().add(new THREE.Vector3(0, -0.004, 0.007)), fe]), 10, 0.0012, 6, false)); } }
   add(tagMesh(tcMerge(stems), 'foot'));
   return centreGroup(new THREE.Group().add(g));
