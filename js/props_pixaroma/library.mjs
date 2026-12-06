@@ -13612,6 +13612,16 @@ function ofV(x, y, z) { return new THREE.Vector3(x, y, z); }
 // a loft along x: fn(t) -> [x, hw, yb, yt, r]; every row a rounded rectangle across z (width) and y (height)
 function ofLoft(N, fn, col, n = 48) { const rows = []; for (let i = 0; i <= N; i++) { const [x, hw, yb, yt, r] = fn(i / N), hh = Math.max(0.0002, (yt - yb) / 2), yc = (yb + yt) / 2, w = Math.max(0.0002, hw);
   rows.push(gaRR(hh, w, Math.max(0.0001, Math.min(r, hh * 0.999, w * 0.999)), n).map(([a, b]) => [x, yc - a, b])); } return swLoops(rows, col, false); }
+// (12-07 hunt) ofLoft with the section's points FIXED per piece: cnt = [half bottom, each corner, each side, top]. ofLoft
+// spreads them by arc length over the whole loop, so a section whose PROPORTIONS change between rows (a width closing
+// to a knife edge, a wheel arch cut) slides corner points onto the flat sides and the twisted quads draw crinkles / shards
+function ofLoftP(N, fn, col, cnt = [2, 6, 6, 8]) { const [nb, nc, ns, nt] = cnt, rows = []; for (let i = 0; i <= N; i++) { const [x, hw, yb, yt, r] = fn(i / N), hh = Math.max(0.0002, (yt - yb) / 2), yc = (yb + yt) / 2, w = Math.max(0.0002, hw), rr = Math.max(0.0001, Math.min(r, hh * 0.999, w * 0.999)), ay = hh - rr, az = w - rr, o = [];
+  const arc = (cy, cz, a0) => { for (let k = 0; k < nc; k++) { const a = a0 + Math.PI / 2 * k / nc; o.push([x, cy + rr * Math.sin(a), cz + rr * Math.cos(a)]); } };
+  for (let k = 0; k < nb; k++) o.push([x, yc - hh, az * k / nb]); arc(yc - ay, az, -Math.PI / 2);
+  for (let k = 0; k < ns; k++) o.push([x, yc - ay + 2 * ay * k / ns, w]); arc(yc + ay, az, 0);
+  for (let k = 0; k < nt; k++) o.push([x, yc + hh, az - 2 * az * k / nt]); arc(yc + ay, -az, Math.PI / 2);
+  for (let k = 0; k < ns; k++) o.push([x, yc + ay - 2 * ay * k / ns, -w]); arc(yc - ay, -az, Math.PI);
+  for (let k = 0; k < nb; k++) o.push([x, yc - hh, -az + az * k / nb]); rows.push(o); } return swLoops(rows, col, false); }
 // a padded slab standing on y = 0 .. H: plan half sizes hx, hz, plan corner radius rc, rounded top / bottom edges rr; wx(t) narrows it, warp moves points
 // top > 0 adds that many concentric rings across the top face (it is otherwise closed by ONE centre point, so a warp
 // that dimples the top, like tufting, moved only the rim and the top stayed flat: the piano bench's buttons were buried)
@@ -14827,8 +14837,14 @@ function subMesh(P) {
     const R = 3.3, yA = 1.2 + R;   // the axis 4.5 m up: the hull's keel 1.2 m over the floor, on the blocks
     hull(-30, 30, yA, x => x > 20 ? R * Math.sqrt(Math.max(0, 1 - ((x - 20) / 10) ** 2)) : x < -12 ? R * (1 - 0.85 * Math.pow((-12 - x) / 18, 1.8)) : R, 90);
     for (const x of [-15, 0, 15]) add(sfBox(1.5, 1.7, 2.2, x, 0, 0, 'foot', 0.05));   // keel blocks (top 1.7, 35-50 cm into the round bottom)
-    add(ofLoft(40, t => [10 + 7 * t, 0.9 * Math.sqrt(Math.max(0, Math.sin(Math.PI * Math.pow(1 - t, 0.62)))), yA + R - 0.3, yA + R + 4.4, 0.3], COL.cap, 32));   // the sail, a teardrop in plan, blunt toward the bow (r76: pow(t) put it at the stern), 30 cm into the hull's top
-    for (const s of [-1, 1]) add(sfBox(1.6, 0.22, 2.8, 14.6, yA + R + 2.9, s * 1.4, 'cap', 0.1));   // the sail's dive planes, each from its centre line (one box through it had no corner inside the sail: float_audit saw it loose)
+    add(ofLoftP(80, t => [10 + 7 * t, 0.9 * Math.sqrt(Math.max(0, Math.sin(Math.PI * Math.pow(1 - t, 0.62)))), yA + R - 0.3, yA + R + 4.4, 0.3], COL.cap, [2, 6, 8, 4]));   // the sail, a teardrop in plan, blunt toward the bow (r76: pow(t) put it at the stern), 30 cm into the hull's top. (12-07 hunt) points fixed per piece + 80 rows: its width closing to a knife edge at each end slid the top corners' points down the walls and crinkled the top edge
+    // the sail's dive planes, each from its centre line (one box through it had no corner inside the sail: float_audit saw
+    // it loose). (12-07 hunt) each a FOIL out of the sail's wall: swept back, the chord narrowing to the tip, thickest behind
+    // a rounded leading edge and thin at the trailing edge (22 cm boxes with square edges: slabs stuck on); built per side
+    for (const s of [-1, 1]) { const fg = new THREE.BoxGeometry(1.6, 0.22, 2.8, 12, 2, 8).translate(0, 0, s * 1.4), fp = fg.attributes.position;
+      for (let k = 0; k < fp.count; k++) { const x = fp.getX(k), v = Math.max(0, (Math.abs(fp.getZ(k)) - 0.9) / 1.9), u = (x + 0.8) / 1.6, le = u > 0.75 ? Math.sqrt(1 - 0.85 * ((u - 0.75) / 0.25) ** 2) : 1;
+        fp.setX(k, x * (1 - 0.3 * v) - 0.15 * v); fp.setY(k, fp.getY(k) * (0.3 + 0.7 * Math.sin(Math.PI / 2 * Math.min(1, u / 0.75))) * le * (1 - 0.3 * v)); }
+      fg.computeVertexNormals(); add(tagMesh(fg.translate(14.6, yA + R + 3.01, 0), 'cap')); }
     add(tagMesh(new THREE.CylinderGeometry(0.15, 0.15, 1.8, 32).translate(13.2, yA + R + 4.9, 0), 'label'));   // the periscope (from 0.5 m inside the sail's top)
     add(sfBox(3.0, 7.4, 0.35, -26.2, yA - 3.7, 0, 'cap', 0.15)); add(sfBox(3.0, 0.35, 7.4, -26.2, yA - 0.175, 0, 'cap', 0.15));   // the cross tail fins (rudders + planes)
     xcyl(0.25, 0.55, 1.4, -30.5, yA, 0, 'label');   // the propeller hub, its wide end 20 cm inside the hull's stern
