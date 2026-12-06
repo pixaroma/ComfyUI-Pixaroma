@@ -29400,8 +29400,12 @@ function hockeyMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = P.size === 'junior' ? 0.86 : 1;
   // built in the blade's frame on the floor: u along the blade's bottom edge (heel at 0), v across it; then turned
   const B = new THREE.Group(), badd = m => { B.add(m); return m; };
-  const bs = new THREE.Shape(); [[0, 0.005], [0.29, 0], [0.318, 0.02], [0.31, 0.06], [0.27, 0.075], [0.06, 0.07], [0, 0.06], [-0.01, 0.02]].forEach(([u, v], i) => i ? bs.lineTo(u * k, v * k) : bs.moveTo(u * k, v * k));
-  badd(tagMesh(new THREE.ExtrudeGeometry(bs, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.001, bevelSize: 0.001, bevelSegments: 1 }).rotateX(Math.PI / 2).translate(0, 0.007, 0), 'cap'));
+  // (12-06 night: the blade was an 8-point polygon, sharp corners all round, the shaft meeting it at a hard angle) a
+  // smooth outline: a slight rocker along the bottom edge, a round toe, and at the heel a HOSEL rising along the shaft
+  // and narrowing to its width (its end inside the shaft); 7 mm thick with a 2 mm rounded edge
+  const bs = new THREE.Shape(), bo = [[-0.046, 0.092], [-0.03, 0.05], [-0.006, 0.022], [0.02, 0.007], [0.08, 0.001], [0.16, 0], [0.24, 0.003], [0.285, 0.008], [0.31, 0.022], [0.316, 0.042], [0.306, 0.062], [0.28, 0.075], [0.2, 0.077], [0.12, 0.075], [0.07, 0.074], [0.04, 0.076], [0.02, 0.083], [0.004, 0.094], [-0.012, 0.104], [-0.027, 0.111]].map(([u, v]) => new THREE.Vector2(u * k, v * k));
+  bs.moveTo(bo[0].x, bo[0].y); bs.splineThru(bo.slice(1)); bs.lineTo(bo[0].x, bo[0].y);
+  badd(tagMesh(new THREE.ExtrudeGeometry(bs, { depth: 0.003, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 3, curveSegments: 48 }).rotateX(Math.PI / 2).translate(0, 0.005, 0), 'cap'));
   const du = Math.cos(3 * Math.PI / 4), dv = Math.sin(3 * Math.PI / 4), Ls = 1.4 * k, u0 = 0.02 * k, v0 = 0.045 * k;
   const shaft = (len, from, zone, w, h) => { const m = sfBox(len, h, w, 0, 0, 0, zone, 0.003); m.geometry.translate(len / 2, 0, 0); m.rotation.y = -Math.atan2(dv, du); m.position.set(u0 + du * from, 0, v0 + dv * from); return m; };
   badd(shaft(Ls, -0.03, 'glass', 0.032, 0.019));
