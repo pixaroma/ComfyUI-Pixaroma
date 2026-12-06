@@ -25619,33 +25619,74 @@ function woodSpoonMesh(P) {
   add(ofLoft(50, t => { const u = 1 - t, x = -0.0365 - 0.235 * u, hw = 0.0075 - 0.0015 * Math.sin(Math.PI * Math.min(1, u * 1.6)) + (u < 0.22 ? 0.0035 * (1 - u / 0.22) ** 2 : 0), yc = 0.0078 - 0.0013 * u; return [x, hw, yc - 0.006, yc + 0.006, hw * 0.95]; }, COL.glass, 32));   // (12-03, the user: 'one piece, not two'): the handle met the bowl 4.5 mm ABOVE its rim with a collar; now its top is flush with the rim and it widens gently to the bowl's width there
   return centreGroup(new THREE.Group().add(g));
 }
-// KITCHEN TONGS (12 in, about 310 long, arms 18 wide, scalloped heads 40 x 34): two steel arms joined by a spring bend
-// at the back with a pull ring, lying with one arm flat on the table and the other above it, open or locked shut.
-const KTONG_ZONES = 'Zones colours: blue = the steel arms, red = the heads (silicone) and the grips, green = the pull ring.';
+// KITCHEN TONGS (12 in locking tongs, about 350 long with the pull ring, arms 19 wide, scalloped heads 42 x 50): two
+// U-channel steel arms on a pin in a rounded hinge, a pull-ring lock out the back, lying on their side, open or locked.
+const KTONG_ZONES = 'Zones colours: blue = the steel arms, heads and hinge, red = the grips (and the silicone heads), green = the pull ring.';
 const KTONG_DEF = { state: 'open', heads: 'steel', size: '12' };
 const KTONG_PRESETS = [['Kitchen tongs', {}], ['Tongs, locked shut', { state: 'locked' }], ['Tongs, silicone heads', { heads: 'silicone', size: '9' }]];
 const KTONG_TABS = [{ id: 'shape', name: 'Tongs', rows: [{ k: 'state', l: 'Arms', type: 'choice', opts: [['open', 'Open'], ['locked', 'Locked shut']] },
   { k: 'heads', l: 'Heads', type: 'choice', opts: [['steel', 'Steel, scalloped'], ['silicone', 'Silicone']] }, { k: 'size', l: 'Size', type: 'choice', opts: [['12', '12 in (31 cm)'], ['9', '9 in (24 cm)']] }] }];
-const tongsWords = P => `A pair of ${P.size === '9' ? 'small ' : ''}stainless steel kitchen tongs with ${P.heads === 'silicone' ? 'silicone' : 'scalloped steel'} heads, lying on the table, ${P.state === 'locked' ? 'locked shut' : 'sprung open'}.`;
+const tongsWords = P => `A pair of ${P.size === '9' ? 'small ' : ''}stainless steel kitchen tongs lying on their side: two U-channel arms with ${P.heads === 'silicone' ? 'silicone-covered' : 'scalloped steel'} heads, rubber grips and a round hinge with a pull-ring lock, ${P.state === 'locked' ? 'locked shut with the heads touching' : 'sprung open in a V'}.`;
 function tongsMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, x0 = -0.148, x1 = 0.12, w = 0.018, t = 0.0015, gap = 0.011, yt = P.state === 'locked' ? gap : 0.062, hz = P.heads === 'silicone' ? 'cap' : 'glass';
-  const V = (x, y, z) => new THREE.Vector3(x, y, z), strip = (a, b) => add(tagMesh(grSlab([V(a.x, a.y, w / 2), V(b.x, b.y, w / 2), V(a.x, a.y, -w / 2), V(b.x, b.y, -w / 2)], t).geo, 'glass'));
-  const lo0 = V(x0, t / 2, 0), lo1 = V(x1, t / 2, 0), up0 = V(x0, gap, 0), up1 = V(x1, yt, 0);
-  strip(lo0, lo1); strip(up0, up1);
-  // the spring bend: a half ring of the strip joining the two arms at the back
-  const ro = (gap - t / 2) / 2 + t / 2, ri = ro - t, bend = new THREE.Shape();
-  bend.moveTo(0, ro); bend.absarc(0, 0, ro, Math.PI / 2, 1.5 * Math.PI, false); bend.lineTo(0, -ri); bend.absarc(0, 0, ri, 1.5 * Math.PI, Math.PI / 2, true);
-  add(tagMesh(new THREE.ExtrudeGeometry(bend, { depth: w, bevelEnabled: false, curveSegments: 16 }).translate(0, 0, -w / 2).translate(x0, (gap + t / 2) / 2, 0), 'glass'));
-  add(tagMesh(new THREE.TorusGeometry(0.009, 0.0016, 8, 24).rotateX(Math.PI / 2).translate(x0 - 0.012, 0.0016, 0), 'foot'));
-  // the heads: scalloped oval dishes, cupped toward each other, at the tips (a lathe dish: an extruded outline has no
-  // inside points, so bending it lifted the whole head 6 mm off the table, 11-28 float_audit)
-  const scal = P.heads === 'silicone' ? null : (r, y, th) => [r > 0.014 ? r * (1 + 0.05 * Math.cos(12 * th)) : r, y];
-  const head = (base, flip, ang) => { const [d] = lbVessel([[0.0002, 0], [0.012, 0.0012], [0.018, 0.0036], [0.021, 0.0058]], 0.0015, scal); const h = d.geometry;
-    h.scale(1, 1, 0.81); if (flip) h.rotateX(Math.PI); h.translate(0.019, 0, 0).rotateZ(ang).translate(base.x, base.y, base.z); return add(tagMesh(h, hz)); };
-  head(V(x1 - 0.002, -t / 2, 0), false, 0); head(V(x1 - 0.002, yt, 0), true, Math.atan2(yt - gap, x1 - x0));
-  for (const [a, b] of [[lo0, lo1], [up0, up1]]) { const m = a.clone().lerp(b, 0.28), ang = Math.atan2(b.y - a.y, b.x - a.x), gp = new THREE.BoxGeometry(0.07, 0.003, w + 0.002); gp.rotateZ(ang).translate(m.x, m.y + (a === lo0 ? 0.001 : -0.001), m.z); add(tagMesh(gp, 'cap')); }
-  g.scale.setScalar(P.size === '9' ? 0.77 : 1);
-  return centreGroup(new THREE.Group().add(g));
+  // (12-06, the user: the arms were flat strips, the upper one floating over a gap, the heads loose dishes beside the
+  // arms, the grips boxes) REBUILT after real 12 in locking tongs (OXO Good Grips: 13.8 x 1.7 in, scalloped heads, a
+  // pull-tab lock). Each arm and its head is ONE loft of cross-sections along x: a U-channel 19 mm wide and 5.5 deep,
+  // 1 mm steel with rolled edges, opening toward the other arm; past the neck it widens into a cupped oval head 42 mm
+  // high whose rim is scalloped and its cup fluted (the flutes only move the steel AWAY from the middle, so the rims
+  // stay on the middle plane): locked shut the two heads touch rim to rim, open the arms spring 7.5 degrees each way.
+  // Grips: sleeves wrapped round the arms. The arms turn on a pin in a rounded housing; the lock's pull ring hangs out
+  // the back on its rod (pulled out when locked). It lies on its side like tongs on a counter, resting on the two heads
+  // and the hinge: the lower outline's edge under the middle, found from the mesh.
+  const g = new THREE.Group(), S = 0.001, open = P.state !== 'locked', sil = P.heads === 'silicone', th = open ? 7.5 * Math.PI / 180 : 0;
+  const T1 = 1.0, XN = 250, XC = 302, AF = 28, XT = XC + AF, HW = 9.5, HH = 21, ZO = 7.5, ZR = 2, ZH = 0.5, NS = 12, XP = 6, M = 20, B = 5;
+  const sm = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const half = x => x <= XN ? HW : x <= XC ? HW + (HH - HW) * sm(XN, XC, x) : HH * Math.sqrt(Math.max(0, 1 - ((x - XC) / AF) ** 2));
+  const zoOf = x => x <= XN ? ZO : x <= XC ? ZO + 1.5 * sm(XN, XC, x) : ZH + (ZO + 1.5 - ZH) * Math.sqrt(Math.max(0, 1 - ((x - XC) / AF) ** 2));
+  const zrOf = x => ZR + (ZH - ZR) * sm(XN, XC - 12, x), pOf = x => 8 - 5.8 * sm(XN, XC, x);
+  // one closed cross-section ring at x (mm): the outer face across (s -1..1), the rolled edge, the inner face back, the
+  // other rolled edge; off = how far a sleeve stands out from the steel all round (0 = the steel itself); zs = side
+  const sec = (x, off, zs) => { const hw = half(x), zo = zoOf(x), dep = zo - zrOf(x), p = pOf(x), O = [], N = [], U = [];
+    for (let i = 0; i <= M; i++) { const s = -1 + 2 * i / M, a = Math.abs(s), dy = hw, dz = -dep * p * a ** (p - 1) * Math.sign(s), l = Math.hypot(dy, dz) || 1;
+      O.push([hw * s, zo - dep * a ** p]); N.push([-dz / l, dy / l]); U.push([dy / l, dz / l]); }
+    // the head: a scalloped outline (radial, from the cup's centre) and flutes in the cup, both fading in past the neck;
+    // worked out per point ACROSS the steel (its s), so a sleeve over it follows the same scallops evenly
+    const bl = sm(XN + 12, XC - 6, x), K = [], DZ = [];
+    for (let i = 0; i <= M; i++) { const q = (-1 + 2 * i / M) ** 2, c = Math.cos(NS * Math.atan2(O[i][0], x - XC)); K.push(1 + 0.045 * bl * c * q); DZ.push(1.1 * bl * q * (1 - c) / 2); }
+    const pts = [], put = (i, y, z) => pts.push(new THREE.Vector3((XC + (x - XC) * K[i]) * S, y * K[i] * S, (z + DZ[i]) * zs * S)), r = T1 / 2 + off;
+    for (let i = 0; i <= M; i++) put(i, O[i][0] + off * N[i][0], O[i][1] + off * N[i][1]);
+    const bead = (i, sg) => { const c = [O[i][0] - T1 / 2 * N[i][0], O[i][1] - T1 / 2 * N[i][1]], u = [sg * U[i][0], sg * U[i][1]];
+      for (let k = 1; k <= B; k++) { const b = Math.PI * k / (B + 1), cb = sg > 0 ? Math.cos(b) : -Math.cos(b); put(i, c[0] + r * (cb * N[i][0] + Math.sin(b) * u[0]), c[1] + r * (cb * N[i][1] + Math.sin(b) * u[1])); } };
+    bead(M, 1);
+    for (let i = M; i >= 0; i--) put(i, O[i][0] - (T1 + off) * N[i][0], O[i][1] - (T1 + off) * N[i][1]);
+    bead(0, -1);
+    return pts; };
+  const xs = (a, b, step) => { const o = []; for (let x = a; x < b - 1e-6; x += step) o.push(x); o.push(b); return o; };
+  const front = []; for (let k = 1; k < 40; k++) front.push(XC + AF * Math.cos(Math.PI / 2 * (1 - k / 40)));   // even in angle round the front
+  const fixOut = (geo, vi, wz) => { const n = geo.attributes.normal; if (n.getZ(vi) * wz < 0) { const ix = Array.from(geo.index.array); for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } geo.setIndex(ix); geo.computeVertexNormals(); } return geo; };
+  const loft = (X, off, zs, tip, zone) => { const rings = X.map(x => sec(x, typeof off === 'function' ? off(x) : off, zs)), mi = rings.length >> 1;
+    const geo = fixOut(ktRows(rings, null, tip ? new THREE.Vector3((XT + (typeof off === 'function' ? off(XT) : off)) * S, 0, ZH * zs * S) : null), mi * rings[0].length + M / 2, zs);
+    return tagMesh(geo.translate(-XP * S, 0, 0), zone); };
+  for (const zs of [1, -1]) { const arm = new THREE.Group();
+    const steelX = sil ? xs(8, XN, 10).concat(xs(XN + 2, XN + 16, 2)) : xs(8, XN, 10).concat(xs(XN + 2, XN + 12, 2), xs(XN + 13, XC, 1).slice(0, -1), front);   // 1 mm where the scallops run along the sides
+    arm.add(loft(steelX, 0, zs, !sil, 'glass'));
+    if (sil) { const so = x => 0.12 + 1.1 * sm(XN + 8, XN + 16, x); arm.add(loft(xs(XN + 8, XN + 12, 2).concat(xs(XN + 13, XC, 1).slice(0, -1), front), so, zs, true, 'cap')); }
+    const go = x => 0.12 + 1.6 * sm(40, 50, x) * (1 - sm(140, 150, x));
+    arm.add(loft(xs(40, 52, 2).concat(xs(60, 130, 10), xs(138, 150, 2)), go, zs, false, 'cap'));
+    arm.position.x = XP * S; arm.rotation.y = -zs * th; g.add(arm); }
+  // the hinge: a rounded housing over the arms' ends, the pin through it, the lock's rod and pull ring out the back
+  g.add(apBox(0.030, 0.023, 0.021, 0.0095, 0.003, 0.009, -0.0115, 0, 'glass'));
+  const pin = new THREE.CylinderGeometry(0.0032, 0.0032, 0.024, 28); pin.translate(XP * S, 0, 0); g.add(tagMesh(pin, 'glass'));
+  const rodL = open ? 2.5 : 7, rod = new THREE.CylinderGeometry(0.0014, 0.0014, (rodL + 3) * S, 16); rod.rotateZ(Math.PI / 2).translate((-6 - rodL / 2 + 1.5) * S, 0, 0); g.add(tagMesh(rod, 'foot'));
+  const ring = new THREE.TorusGeometry(0.009, 0.0016, 12, 48); ring.rotateX(Math.PI / 2).translate((-15 - rodL) * S, 0, 0); g.add(tagMesh(ring, 'foot'));
+  // the rest pose: the lower outline (x, y of every point) -> its hull edge under the middle, turned level
+  g.updateMatrixWorld(true); const P2 = [], v = new THREE.Vector3();
+  g.traverse(m => { if (!m.isMesh) return; const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i += 3) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); P2.push([v.x, v.y]); } });
+  P2.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const hull = [];
+  for (const q of P2) { while (hull.length >= 2) { const [a, b] = [hull[hull.length - 2], hull[hull.length - 1]]; if ((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]) <= 0) hull.pop(); else break; } hull.push(q); }
+  const xm = (P2[0][0] + P2[P2.length - 1][0]) / 2; let e = 0; while (e < hull.length - 2 && hull[e + 1][0] < xm) e++;
+  g.rotation.z = -Math.atan2(hull[e + 1][1] - hull[e][1], hull[e + 1][0] - hull[e][0]);
+  const w = new THREE.Group().add(g); w.scale.setScalar(P.size === '9' ? 0.77 : 1);
+  return centreGroup(new THREE.Group().add(w));
 }
 // CORKSCREW: a waiter's friend (Pulltex 120 x 20 x 15) lying on its side, open (the worm out at a right angle toward the
 // front, the two-step lever out) or folded; or a wing corkscrew (about 180 tall, arms up) standing on its bell.
