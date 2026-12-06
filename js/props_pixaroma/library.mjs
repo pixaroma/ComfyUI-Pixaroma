@@ -12954,7 +12954,10 @@ function officeChairMesh(P) {
   add(tagMesh(fdLathe([[0.0005, 0.1], [0.03, 0.1], [0.03, 0.3], [0.026, 0.312], [0.014, 0.312], [0.014, 0.4], [0.0005, 0.4]], 32), 'label'));
   add(sfBox(0.22, 0.05, 0.24, 0, 0.385, 0.0, 'label', 0.008));
   add(whRods([[ofV(0.09, 0.41, 0.06), ofV(0.2, 0.405, 0.075), 0.005]], 'label')); add(sfBox(0.045, 0.012, 0.03, 0.215, 0.4, 0.075, 'foot', 0.004));
-  const seat = ofPad(0.25, 0.24, 0.08, 0.03, 0.09, COL.cap, null, ([x, y, z]) => [x, y - (0.012 * (1 - Math.pow(x / 0.25, 2)) * (1 - Math.pow(z / 0.24, 2)) + 0.02 * sstep(0.12, 0.24, z)) * (y / 0.08), z]);
+  // (12-06 fix 54, the user: "a strange stripe on those chairs") the seat's top gets 6 rings of its own that follow the
+  // dish and the waterfall front: closed by one fan from its middle, the bent top ring made long thin triangles = a
+  // diagonal streak across the seat
+  const seat = ofPad(0.25, 0.24, 0.08, 0.03, 0.09, COL.cap, null, ([x, y, z]) => [x, y - (0.012 * (1 - Math.pow(x / 0.25, 2)) * (1 - Math.pow(z / 0.24, 2)) + 0.02 * sstep(0.12, 0.24, z)) * (y / 0.08), z], 96, 6);
   seat.geometry.translate(0, 0.43, 0.02); add(seat);
   const BH = exec ? 0.68 : 0.55, y0 = 0.56, zb = -0.27, tilt = 0.17, hxB = 0.23;
   const back = ofPad(hxB, 0.035, BH, 0.03, 0.032, COL.cap, t => { const y = t * BH, Rt = 0.09, Rb = 0.05; if (y > BH - Rt) { const d = y - (BH - Rt); return (hxB - Rt + Math.sqrt(Math.max(0, Rt * Rt - d * d))) / hxB; } if (y < Rb) { const d = Rb - y; return (hxB - Rb + Math.sqrt(Math.max(0, Rb * Rb - d * d))) / hxB; } return 1; },
@@ -18570,7 +18573,7 @@ const WSB_PRESETS = [['Washtub and washboard', {}], ['Washtub and washboard, emp
 const WSB_TABS = [{ id: 'shape', name: 'Washboard', rows: [{ k: 'tub', l: 'Washtub', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'water', l: 'In the tub', type: 'choice', opts: [['suds', 'Soapy water'], ['none', 'Empty']] }] }];
 const washboardWords = P => P.tub === 'no' ? 'An old wooden washboard with a corrugated zinc rubbing surface, standing on its legs.' : `An old wooden washboard with a corrugated zinc rubbing surface leaning in a round galvanized washtub${P.water === 'none' ? '' : ' of soapy water with suds and a bar of soap'}.`;
 function washboardMesh(P) {
-  const parts = { cap: [], glass: [], label: [], foot: [], liquid: [] }, V2 = (x, y) => new THREE.Vector2(x, y), tub = P.tub !== 'no';
+  const parts = { cap: [], glass: [], label: [], foot: [], liquid: [] }, V2 = (x, y) => new THREE.Vector2(x, y), tub = P.tub !== 'no', extra = [];
   // the washboard, built standing with its legs on the origin and its front facing +z
   const wb = { label: [], glass: [] };
   for (const s of [-1, 1]) wb.label.push(sfBox(0.03, 0.6, 0.02, s * 0.14, 0, 0, 'label', 0.003).geometry);
@@ -18590,18 +18593,32 @@ function washboardMesh(P) {
     const Hb = 0.3, rb = 0.25, rt = 0.3, R = y => rb + (rt - rb) * y / Hb, prof = [V2(0.0005, 0), V2(rb - 0.003, 0), V2(rb, 0.003)];
     for (const y of [0.1, 0.2]) prof.push(V2(R(y - 0.006), y - 0.006), V2(R(y) + 0.0025, y), V2(R(y + 0.006), y + 0.006));
     prof.push(V2(R(Hb - 0.008), Hb - 0.008), V2(rt + 0.004, Hb - 0.004), V2(rt + 0.002, Hb), V2(rt - 0.002, Hb), V2(R(Hb - 0.008) - 0.002, Hb - 0.008), V2(R(0.004) - 0.002, 0.004), V2(0.0005, 0.004));
-    parts.cap.push(new THREE.LatheGeometry(prof, 56));
-    // the loop handles, their ends in ear lugs on the wall; a FLAT lug on a round wall that flares as it rises meets it only
-    // in its upper middle, so it is set 5 mm into the wall's radius at its middle: 1 mm of air left at its bottom corners,
-    // 7 mm proud (r139: at R + 0.005 the bottom corners stood 5 mm off, wsb_lugs.mjs)
-    const yh = 0.26; for (const s of [-1, 1]) parts.foot.push(sfBox(0.012, 0.03, 0.09, s * (R(yh) + 0.001), yh - 0.015, 0, 'foot', 0.002).geometry, new THREE.TorusGeometry(0.035, 0.004, 6, 14, Math.PI).rotateX(Math.PI / 2).rotateY(s * Math.PI / 2).translate(s * (R(yh) + 0.001), yh, 0));
+    // (12-06 fix 66, the user: the washtub looked wrong) the tub is one welded mesh of 160 rings (a 56-side lathe showed
+    // facets and a vertical seam down the rim); each handle is a U strap of flat steel riveted onto two ear plates that
+    // sit on the wall, tilted with its flare (the old loop's ends ran into the wall); the suds are clusters of small
+    // bubbles in mounds round a floating bar of soap (were 18 big faceted balls scattered over the water)
+    // (a rib's two base rows are doubled: a crisp crease there, or the smooth mesh shaded the 2.5 mm ribs away)
+    extra.push(swLoops(prof.flatMap(v => [0.094, 0.106, 0.194, 0.206].some(y => Math.abs(v.y - y) < 1e-6) ? [v, v] : [v]).map(v => Array.from({ length: 160 }, (_, j) => { const a = -2 * Math.PI * j / 160; return [v.x * Math.cos(a), v.y, v.x * Math.sin(a)]; })), COL.cap, false));
+    const yh = 0.25, f = Math.atan((rt - rb) / Hb), Rh = R(yh), up = new THREE.Vector3(Math.sin(f), Math.cos(f), 0);
+    for (const s of [-1, 1]) { const turn = gm => s < 0 ? gm.rotateY(Math.PI) : gm;
+      for (const ze of [-0.062, 0.062]) { const ph = Math.asin(ze / Rh);
+        const bits = [sfBox(0.0025, 0.036, 0.03, 0.00075, -0.018, 0, 'foot', 0.001).geometry,   // the ear plate, its back 0.5 mm into the wall
+          ...[0, 0.0135, -0.0135].map((yy, i) => new THREE.SphereGeometry(i ? 0.0025 : 0.0042, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1).rotateZ(-Math.PI / 2).translate(i ? 0.0019 : 0.0049, yy, 0))];
+        for (const gm of bits) parts.foot.push(turn(gm.rotateZ(-f).rotateY(-ph).translate(Rh * Math.cos(ph), yh, Rh * Math.sin(ph)))); }
+      const sp = [-0.077, -0.07, -0.062, -0.054, -0.047].map(z => { const a = Math.asin(z / Rh); return new THREE.Vector3((Rh + 0.0035) * Math.cos(a), yh, (Rh + 0.0035) * Math.sin(a)); });
+      const pts = [...sp, new THREE.Vector3(Rh + 0.012, yh, -0.04), new THREE.Vector3(Rh + 0.028, yh, -0.032), new THREE.Vector3(Rh + 0.038, yh, -0.016), new THREE.Vector3(Rh + 0.04, yh, 0)];
+      const strap = weBand(new THREE.CatmullRomCurve3([...pts, ...pts.slice(0, -1).reverse().map(p => new THREE.Vector3(p.x, p.y, -p.z))]).getSpacedPoints(70), 0.02, 0.003, up, COL.foot);
+      turn(strap.geometry); extra.push(strap); }
     if (P.water !== 'none') {   // soapy water 0.5 mm in from the wall and into the floor, suds half sunk in it, a bar of soap
-      const yw = 0.2; parts.liquid.push(new THREE.LatheGeometry([V2(0.0005, 0.0035), V2(R(0.0035) - 0.0025, 0.0035), V2(R(yw) - 0.0025, yw), V2(0.0005, yw)], 56));
-      const r = rng(77); for (let k = 0; k < 18; k++) { const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 0.24, br = 0.012 + r() * 0.014; parts.liquid.push(new THREE.SphereGeometry(br, 12, 8).translate(d * Math.cos(a), yw + br * 0.25, d * Math.sin(a))); }
+      const yw = 0.2; parts.liquid.push(new THREE.LatheGeometry([V2(0.0005, 0.0035), V2(R(0.0035) - 0.0025, 0.0035), V2(R(yw) - 0.0025, yw), V2(0.0005, yw)], 160));
+      const r = rng(77); for (const [cx, cz] of [[0.06, 0.12], [-0.13, 0.05], [0.15, -0.06], [-0.05, 0.19], [0.17, 0.12], [-0.17, -0.02], [0.13, 0.06]]) { const nb = 30 + Math.floor(r() * 12);
+        for (let k = 0; k < nb; k++) { const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 0.04, br = 0.003 + r() * 0.007 * (1 - d / 0.05), bump = Math.min(0.008 * Math.exp(-Math.pow(d / 0.018, 2)), br * 0.9);
+          parts.liquid.push(new THREE.SphereGeometry(br, 16, 10).translate(cx + d * Math.cos(a), yw - br * 0.3 + bump, cz + d * Math.sin(a))); } }
       parts.liquid.push(sfBox(0.07, 0.025, 0.045, 0.12, yw - 0.012, 0.08, 'liquid', 0.008).geometry.rotateY(0.4));
     }
   }
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  for (const m of extra) g.add(m);
   return centreGroup(new THREE.Group().add(g));
 }
 // CAMP STOVE (REAL size, a classic two-burner camping stove: a 0.56 x 0.3 m case 0.1 m tall, its lid standing up at the back
@@ -29713,21 +29730,37 @@ const SPONGE_ZONES = 'Zones colours: blue = the foam sponge, red = the scrub pad
 const SPONGE_DEF = { count: 'one' };
 const SPONGE_PRESETS = [['Kitchen sponge', {}], ['Two sponges', { count: 'two' }]];
 const SPONGE_TABS = [{ id: 'shape', name: 'Sponge', rows: [{ k: 'count', l: 'Sponges', type: 'choice', opts: [['one', 'One'], ['two', 'Two, stacked']] }] }];
-const spongeWords = P => `${P.count === 'two' ? 'Two kitchen sponges stacked' : 'A kitchen sponge'}: a porous foam block with a grip groove round its middle and a rough green scrub pad on top.`;
+const spongeWords = P => `${P.count === 'two' ? 'Two kitchen sponges stacked: a foam sponge with a grip groove round its middle and a thin green scrub layer on top, and a plain cellulose sponge with bigger pores lying on it' : 'A kitchen sponge: a soft foam block with fine pores, a grip groove round its middle and a thin green scrub layer on top'}.`;
 const SPONGE_GEO = {};
-function spongeFoam(x, y, z) {
-  const gr = 0.004 * Math.exp(-Math.pow((y - 0.019) / 0.008, 2)), qx = Math.abs(x) - (0.049 - gr * 0.5), qy = Math.abs(y - 0.019) - 0.013, qz = Math.abs(z) - (0.029 - gr);
-  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - 0.006 + 0.0006 * trNoise3(x * 250, y * 250, z * 250, 9);
-}
-function spongeOne() {
-  if (!SPONGE_GEO.f) SPONGE_GEO.f = sdNets(spongeFoam, [-0.062, -0.006, -0.042], [0.062, 0.044, 0.042], 0.0025, false);
-  const g = new THREE.Group(), m = tagMesh(SPONGE_GEO.f.clone(), 'glass'); m.userData.noSoft = true; g.add(m);
-  g.add(sfBox(0.106, 0.008, 0.066, 0, 0.0365, 0, 'cap', 0.003));
+// (12-06 fix 65, the user: the sponge looked wrong) after a real kitchen sponge: a soft rounded foam block with fine even
+// pores (pits on a jittered grid, carved only in the outer 2.5 mm so no hidden holes inside; was a lumpy noise block at
+// 2.5 mm steps), a THIN fibrous scrub layer with rounded edges sunk 0.8 mm into the foam (was a hard 8 mm box); the
+// second of "Two sponges" is a different one, a plain cellulose block with bigger pores, resting on the scrub layer
+function spongePit(x, y, z, s, r0, r1, seed) { const fx = Math.floor(x / s), fy = Math.floor(y / s), fz = Math.floor(z / s); let d = 1;
+  const h = n => { const v = Math.sin(n) * 43758.5453; return v - Math.floor(v); };
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) { const cx = fx + i, cy = fy + j, cz = fz + k, n = cx * 127.1 + cy * 311.7 + cz * 74.7 + seed * 19.3;
+    const px = (cx + h(n)) * s, py = (cy + h(n + 1.7)) * s, pz = (cz + h(n + 3.1)) * s; d = Math.min(d, Math.hypot(x - px, y - py, z - pz) - (r0 + (r1 - r0) * h(n + 5.3))); }
+  return d; }
+function spongeFoam(x, y, z, cell) {
+  const gr = cell ? 0 : 0.004 * Math.exp(-Math.pow((y - 0.019) / 0.008, 2)), [ax, ay, az, cy] = cell ? [0.039, 0.0065, 0.025, 0.0125] : [0.049, 0.013, 0.029, 0.019];
+  const qx = Math.abs(x) - (ax - gr * 0.5), qy = Math.abs(y - cy) - ay, qz = Math.abs(z) - (az - gr);
+  const b = Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - 0.006;
+  if (b < -0.0025) return b;
+  const p = -(cell ? spongePit(x, y, z, 0.004, 0.0009, 0.0015, 7) : spongePit(x, y, z, 0.0028, 0.0006, 0.001, 3)), hh = Math.max(0.0004 - Math.abs(b - p), 0) / 0.0004;
+  return Math.max(b, p) + hh * hh * 0.0001; }   // a soft max: round pit rims
+function spongePad(x, y, z) { const qx = Math.abs(x) - 0.05, qy = Math.abs(y - 0.0397) - 0.0005, qz = Math.abs(z) - 0.03;
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - 0.002 + 0.00025 * trNoise3(x * 600, y * 600, z * 1800, 5); }
+function spongeOne(cell) {
+  const k = cell ? 'c' : 'f';
+  if (!SPONGE_GEO[k]) SPONGE_GEO[k] = sdNets((x, y, z) => spongeFoam(x, y, z, cell), [-0.062, -0.002, -0.042], [0.062, cell ? 0.03 : 0.042, 0.042], 0.0006, false);
+  const g = new THREE.Group(), m = tagMesh(SPONGE_GEO[k].clone(), 'glass'); m.userData.noSoft = true; g.add(m);
+  if (!cell) { if (!SPONGE_GEO.p) SPONGE_GEO.p = sdNets(spongePad, [-0.056, 0.035, -0.036], [0.056, 0.0445, 0.036], 0.0006, false);
+    const p = tagMesh(SPONGE_GEO.p.clone(), 'cap'); p.userData.noSoft = true; g.add(p); }
   return g;
 }
 function spongeMesh(P) {
-  const g = new THREE.Group(), a = spongeOne(); a.rotation.y = 0.3; g.add(a);
-  if (P.count === 'two') { const b = spongeOne(); b.position.y = 0.0435; b.rotation.y = 0.55; g.add(b); }
+  const g = new THREE.Group(), a = spongeOne(false); a.rotation.y = 0.3; g.add(a);
+  if (P.count === 'two') { const b = spongeOne(true); b.position.y = 0.0419; b.rotation.y = 0.75; g.add(b); }
   return centreGroup(new THREE.Group().add(g));
 }
 // JIGSAW PUZZLE PIECES (2.5 cm cardboard pieces, 2 mm thick): each side of a piece is flat (the border), a tab or a
