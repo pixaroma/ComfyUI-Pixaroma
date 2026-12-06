@@ -14850,7 +14850,7 @@ function gramMesh() {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, zc = 0.02, bz = -0.135;
   const cyl = (r1, r2, h, x, y, z, zone, seg) => add(tagMesh(new THREE.CylinderGeometry(r1, r2, h, seg || 32).translate(x, y + h / 2, z), zone));   // y = its bottom
   const tube = (a, b, r, zone) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), L = d.length();
-    return add(tagMesh(new THREE.CylinderGeometry(r, r, L, 32).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2), zone)); };
+    return add(tagMesh(new THREE.CylinderGeometry(r, r, L, 16).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2), zone)); };
   for (const x of [-0.13, 0.13]) for (const z of [-0.13, 0.13]) cyl(0.022, 0.018, 0.02, x, 0, z, 'foot', 20);   // the feet, 2 mm into the case
   add(sfBox(0.32, 0.13, 0.32, 0, 0.018, 0, 'foot', 0.01));   // the case (y 0.018 .. 0.148)
   cyl(0.125, 0.125, 0.012, 0, 0.147, zc, 'label', 64);   // the turntable, 1 mm into the case
@@ -14908,7 +14908,7 @@ const fwWords = P => `A fairground ferris wheel ${Math.round(2 * P.r + 2.3)} m t
 function fwMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = P.r, hy = R + 2.2, n = fwN(P), fx = 0.4 * hy;
   const tube = (a, b, r, zone) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), L = d.length();
-    return add(tagMesh(new THREE.CylinderGeometry(r, r, L, 16).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2), zone)); };
+    return add(tagMesh(new THREE.CylinderGeometry(r, r, L, 32).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2), zone)); };
   const zc = (r, len, x, y, z, zone) => add(tagMesh(new THREE.CylinderGeometry(r, r, len, 32).rotateX(Math.PI / 2).translate(x, y, z), zone));   // along z
   add(sfBox(2 * fx + 1.0, 0.2, 3.2, 0, 0, 0, 'foot', 0.03));   // the base deck
   add(sfBox(1.8, 0.3, 1.6, 0, 0.19, 0, 'liquid', 0.02));   // the loading platform (top 0.49; the lowest car's floor is at 0.6)
