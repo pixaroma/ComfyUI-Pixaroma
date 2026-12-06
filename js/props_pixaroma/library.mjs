@@ -21196,7 +21196,9 @@ function pianoMesh(P) {
   leg(-0.6, 0.16); leg(0.6, 0.16); leg(-0.48, 0.9 * L);
   for (const s of [-1, 1]) add(sfBox(0.025, 0.5, 0.03, s * 0.06, 0.11, 0.35, 'cap', 0.005)); add(sfBox(0.3, 0.07, 0.1, 0, 0.04, 0.35, 'cap', 0.006));
   for (const x of [-0.06, 0, 0.06]) add(sfBox(0.026, 0.012, 0.1, x, 0.065, 0.26, 'label', 0.004)); add(whRods([[pnV(0, 0.09, 0.39), pnV(0, 0.62, 0.62), 0.008]], 'cap'));
-  add(sfBox(0.8, 0.012, 0.06, 0, 0.98, 0.09, 'cap', 0.003)); { const md = new THREE.BoxGeometry(0.8, 0.28, 0.014); md.translate(0, 0.14, 0); md.rotateX(0.22); md.translate(0, 0.99, 0.08); add(tagMesh(md, 'cap')); }
+  // (12-07, contact audit) the music desk only with the lid UP, and 76 x 24 cm: with the lid down it stood up through the
+  // closed lid, and with the lid up its corner by the hinge came 13 mm out through the lid (80 x 28 cm)
+  add(sfBox(0.8, 0.012, 0.06, 0, 0.98, 0.09, 'cap', 0.003)); if (P.lid === 'open') { const md = new THREE.BoxGeometry(0.76, 0.24, 0.014); md.translate(0, 0.12, 0); md.rotateX(0.22); md.translate(0, 0.99, 0.08); add(tagMesh(md, 'cap')); }
   const lid = slab(shp(out), 0.98, 0.02, 'cap');
   if (P.lid === 'open') { const a = 0.62; lid.geometry.translate(0.74, -0.98, 0); lid.geometry.rotateZ(a); lid.geometry.translate(-0.74, 0.98, 0); add(lid);
     const zp = 0.38 * L, h = spCross(out, zp, true), xb = h[1] - 0.02, xt = xb - 0.03, d = xt + 0.74, top = pnV(-0.74 + d * Math.cos(a), 0.98 + d * Math.sin(a), zp), base = pnV(xb, 0.97, zp); add(whRods([[base, top, 0.009]], 'label')); }
