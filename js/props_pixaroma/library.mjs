@@ -25852,10 +25852,20 @@ function kitchenScaleMesh(P) {
     add(tagMesh(pkRRSolid(0.216, 0.152, 0.02, H, 0), 'glass'));
     add(tagMesh(pkRRSolid(0.196, 0.118, 0.014, 0.004, H - 0.001).translate(0, 0, -0.008), 'foot'));
   }
-  const zf = rnd ? 0.0855 : 0.076;
-  add(tagMesh(new THREE.BoxGeometry(0.046, 0.013, 0.002).translate(0, 0.016, zf), 'liquid'));
-  for (const x of [-0.034, 0.034]) add(fsCyl(0.0042, 0.003, 'z', x, 0.016, zf, 'label', 16));
-  if (P.bowl === 'yes') { const [b] = lbVessel([[0.0002, 0], [0.04, 0], [0.075, 0.03], [0.1, 0.075], [0.104, 0.085]], 0.003); add(tagMesh(b.geometry.translate(0, H + 0.004, rnd ? 0 : -0.008), 'cap')); }
+  // (12-06, fix 37: on the round scale the flat display box and the buttons were placed by the RECT scale's flat-front
+  // formula, z = 85.5 mm, while the round wall there is at 80-84 mm: the buttons stood 5 mm off the wall, the display's
+  // corners 2 mm) round: the display is a curved panel 0.8 mm proud of the wall, bent with it (a cylinder sector at the
+  // wall's own radius, top and bottom radii from the profile's slope), the buttons are half-sunk along the wall's normal
+  // (turned to their angle round the body, tilted with the wall's lean). Rect: the flat front as before.
+  if (rnd) { const Rw = y => 88 - 2 * (y - 6) / 26, lean = Math.atan2(2, 26), th = Math.asin(23 / Rw(16));
+    add(tagMesh(new THREE.CylinderGeometry((Rw(22.5) + 0.8) / 1000, (Rw(9.5) + 0.8) / 1000, 0.013, 32, 1, false, -th, 2 * th).translate(0, 0.016, 0), 'liquid'));
+    for (const x of [-34, 34]) { const f = Math.asin(x / Rw(16)), bg = new THREE.CylinderGeometry(0.0042, 0.0042, 0.003, 24); bg.rotateX(Math.PI / 2).rotateX(-lean).rotateY(f);
+      bg.translate((Rw(16) + 0.3) / 1000 * Math.sin(f), 0.016, (Rw(16) + 0.3) / 1000 * Math.cos(f)); add(tagMesh(bg, 'label')); } }
+  else { const zf = 0.076;
+    add(tagMesh(new THREE.BoxGeometry(0.046, 0.013, 0.002).translate(0, 0.016, zf), 'liquid'));
+    for (const x of [-0.034, 0.034]) add(fsCyl(0.0042, 0.003, 'z', x, 0.016, zf, 'label', 16)); }
+  // the bowl ON the platform: the round one's top is H + 4 mm at its centre, the flat one's H + 3 mm (it floated 1 mm over it)
+  if (P.bowl === 'yes') { const [b] = lbVessel([[0.0002, 0], [0.04, 0], [0.075, 0.03], [0.1, 0.075], [0.104, 0.085]], 0.003); add(tagMesh(b.geometry.translate(0, H + (rnd ? 0.004 : 0.003), rnd ? 0 : -0.008), 'cap')); }
   return centreGroup(new THREE.Group().add(g));
 }
 /* ======================= OFFICE + DESK 2 (11-28, metres; sizes in refs_group3.md 30-37) ======================= */
