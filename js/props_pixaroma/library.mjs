@@ -18088,7 +18088,7 @@ function cairnMesh(P) {
   for (let k = 0; k < n; k++) {
     const f = k / (n - 1), a = 0.15 * (1 - 0.62 * f) * (0.9 + 0.2 * rnd()), c = a * (0.72 + 0.2 * rnd()), b = a * (0.3 + 0.14 * rnd());
     const w = Array.from({ length: 5 }, () => [V(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(), 1.5 + 2 * rnd(), 6.283 * rnd()]);
-    const geo = new THREE.SphereGeometry(1, 40, 20), p = geo.attributes.position, yb = -0.72 * b, sb = 0.03 * b;
+    const geo = new THREE.SphereGeometry(1, 72, 36), p = geo.attributes.position, yb = -0.72 * b, sb = 0.03 * b;   // (12-06 hunt) 72 x 36: at 40 x 20 a 29 cm stone's outline showed 23 mm corners
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const r = 1 + 0.09 / Math.sqrt(5) * w.reduce((s, [u, fq, ph]) => s + Math.sin(fq * v.dot(u) + ph), 0);
       let y = v.y * r * b; if (k === 0 && y < yb) y = yb - sb * (1 - Math.exp((y - yb) / sb));   // the bottom stone's flattened base
       p.setXYZ(i, v.x * r * a, y, v.z * r * c); }
