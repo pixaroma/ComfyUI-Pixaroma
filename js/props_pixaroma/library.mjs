@@ -11838,6 +11838,12 @@ function microwaveMesh(P) {
     const keys = []; for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) keys.push(new THREE.BoxGeometry(0.02, 0.014, 0.004).translate(px - 0.025 + c * 0.025, f + H - 0.095 - r * 0.022, zf + 0.006)); add(tagMesh(tcMerge(keys), 'label'));
     add(apKnob(0.018, 0.012, px, f + 0.07, zf + 0.009, 'z', 'label'));
     if (kd === 'push') add(sfBox(0.09, 0.032, 0.008, px, f + 0.017, zf + 0.006, 'foot', 0.003)); else add(sfBox(0.07, 0.018, 0.004, px, f + 0.02, zf + 0.005, 'foot', 0.002)); }
+  // (12-06 fault hunt) pressed vent louvres, 2.5 mm proud: two banks of 7 on the back, 7 on each side toward the back
+  // (the back and sides were bare: from behind it read as a plain box)
+  const lv = []; for (let r = 0; r < 7; r++) { const y = f + 0.06 + r * 0.022;
+    for (const x of [-0.11, 0.11]) lv.push(new THREE.BoxGeometry(0.16, 0.005, 0.003).translate(x, y + 0.0025, -D / 2 - 0.001));
+    for (const sx of [-1, 1]) lv.push(new THREE.BoxGeometry(0.003, 0.005, 0.15).translate(sx * (W / 2 + 0.001), y + 0.0025, -D / 2 + 0.11)); }
+  add(tagMesh(tcMerge(lv), 'glass'));
   g.scale.setScalar(P.size); return centreGroup(new THREE.Group().add(g));
 }
 function fridgeMesh(P) {
