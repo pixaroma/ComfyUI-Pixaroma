@@ -13187,7 +13187,7 @@ function ofLoft(N, fn, col, n = 48) { const rows = []; for (let i = 0; i <= N; i
 // a padded slab standing on y = 0 .. H: plan half sizes hx, hz, plan corner radius rc, rounded top / bottom edges rr; wx(t) narrows it, warp moves points
 // top > 0 adds that many concentric rings across the top face (it is otherwise closed by ONE centre point, so a warp
 // that dimples the top, like tufting, moved only the rim and the top stayed flat: the piano bench's buttons were buried)
-function ofPad(hx, hz, H, rr, rc, col, wx = null, warp = null, n = 96, top = 0) { const lv = [], K = 6, rows = [];
+function ofPad(hx, hz, H, rr, rc, col, wx = null, warp = null, n = 96, top = 0) { rr = Math.min(rr, H / 2); const lv = [], K = 6, rows = [];   // (12-06 hunt) an edge radius over half the height ran the profile back down: a sawtooth round the pad (spring rider saddle, seesaw pads, 2 more)
   for (let k = 0; k <= K; k++) { const f = Math.PI / 2 * k / K; lv.push([rr * (1 - Math.cos(f)), rr * (1 - Math.sin(f))]); }
   for (let k = 1; k < 4; k++) lv.push([rr + (H - 2 * rr) * k / 4, 0]);
   for (let k = K; k >= 0; k--) { const f = Math.PI / 2 * k / K; lv.push([H - rr * (1 - Math.cos(f)), rr * (1 - Math.sin(f))]); }
