@@ -26848,12 +26848,43 @@ function watchBenchMesh(P) {
     for (const dz of [0, 0.004]) add(rwBox(0.12, 0.004, 0.003, 0.12, 0.958, 0.12 + dz, 'glass')); }
   return centreGroup(new THREE.Group().add(g));
 }
-function qkGear(R, N, d) { const p = []; for (let i = 0; i < N * 4; i++) { const a = i * 2 * Math.PI / (N * 4), r = (i % 4 < 2) ? R : R - d; p.push([r * Math.cos(a), r * Math.sin(a)]); } return p; }
+// (12-06 fault hunt, rebuilt: 2.5 cm solid plates with square block teeth of three different pitches, so they could not
+// really mesh, on a plain cylinder hub) real clock wheels: ONE module for the train (centre distance = the two pitch
+// radii), rounded clock teeth (radial flanks, a half-ellipse tip, a round-bottomed gap), crossed out to a rim and 4 to 6
+// straight crossings with rounded corners, 1 cm brass plate; each on a steel arbor through a turned spacer into the
+// board, a turned brass collar in front; the teeth phased so each tooth sits in the next wheel's gap on the line of centres
+function qkWheel(N, m, S, rh, rim, sw, th, rot, zone) {
+  const rp = m * N / 2, ha = 1.25 * m, rf = rp - 1.6 * m, bt = 0.45 * Math.PI / N, ga = Math.PI / N - bt, r1 = rf + 0.5 * ga * rf, pt = (r, a) => [r * Math.cos(a), r * Math.sin(a)], O = [];
+  for (let k = 0; k < N; k++) { const c = rot + 2 * Math.PI * k / N;
+    for (let i = 0; i <= 12; i++) { const f = Math.PI * i / 12; O.push(pt(rp + ha * Math.sin(f), c - bt * Math.cos(f))); }   // the tip, from the left flank's top to the right's
+    for (let i = 0; i <= 8; i++) { const s = Math.PI * i / 8; O.push(pt(r1 - (r1 - rf) * Math.sin(s), c + Math.PI / N - ga * Math.cos(s))); } }   // down the flank, round the gap's bottom
+  const sh = new THREE.Shape(); O.forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y)); sh.closePath();
+  const ro = rf - rim, f = Math.min(0.45 * sw, 0.2 * (ro - rh)), d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  for (let s = 0; s < S; s++) { const p1 = rot + 2 * Math.PI * (s + 0.5) / S, p2 = p1 + 2 * Math.PI / S, e1 = r => p1 + Math.asin(sw / 2 / r), e2 = r => p2 - Math.asin(sw / 2 / r), E = [[], [], [], []];
+    for (let i = 0; i <= 60; i++) { const ra = rh + (ro - rh) * i / 60, rb = ro - (ro - rh) * i / 60; E[0].push(pt(ra, e1(ra))); E[2].push(pt(rb, e2(rb))); }
+    for (let i = 0; i <= 90; i++) { E[1].push(pt(ro, e1(ro) + (e2(ro) - e1(ro)) * i / 90)); E[3].push(pt(rh, e2(rh) + (e1(rh) - e2(rh)) * i / 90)); }
+    const T = E.map(e => e.filter(q => d(q, e[0]) >= f && d(q, e[e.length - 1]) >= f)), H = [];
+    for (let k = 0; k < 4; k++) { const a = T[(k + 3) % 4][T[(k + 3) % 4].length - 1], c = E[k][0], b = T[k][0];   // a rounded corner (a quadratic curve through the corner's tangents)
+      for (let i = 0; i < 8; i++) { const t = i / 8; H.push([(1 - t) ** 2 * a[0] + 2 * t * (1 - t) * c[0] + t * t * b[0], (1 - t) ** 2 * a[1] + 2 * t * (1 - t) * c[1] + t * t * b[1]]); }
+      H.push(...T[k]); }
+    const h = new THREE.Path(); H.forEach(([x, y], i) => i ? h.lineTo(x, y) : h.moveTo(x, y)); h.closePath(); sh.holes.push(h); }
+  const dp = th - 0.0016, geo = new THREE.ExtrudeGeometry(sh, { depth: dp, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0006, bevelSegments: 1, curveSegments: 4 });
+  return tagMesh(geo.translate(0, 0, -dp / 2), zone); }
 function clockGearsMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   add(rwBox(0.7, 0.04, 0.2, 0, 0, 0, 'label')); add(rwBox(0.6, 0.605, 0.02, 0, 0.035, 0, 'label'));
-  const G = P.set === 'big' ? [[0.24, 40, 0, 0.34]] : [[0.17, 30, -0.08, 0.36], [0.1, 18, 0.167, 0.423], [0.06, 12, 0.257, 0.309]];
-  G.forEach(([R, N, x, y], i) => { add(wnExtrude(qkGear(R, N, 0.025), 0.025, i === 1 ? 'cap' : 'glass')).geometry.translate(x, y, 0.05); add(fsCyl(R * 0.25, 0.035, 'z', x, y, 0.055, 'glass', 20)); add(fsCyl(0.01, 0.07, 'z', x, y, 0.035, 'liquid', 12)); });
+  // [teeth, crossings, hub radius, rim, crossing width]; wheel A sits where the old big gear sat, B up and to the right
+  // (14 deg), C down from B (70 deg, inside the board's edge: the old small gear hung 1.7 cm past it)
+  const big = P.set === 'big', m = big ? 0.0064 : 0.0068, W = big ? [[72, 6, 0.042, 0.02, 0.022]] : [[48, 5, 0.03, 0.016, 0.018], [30, 5, 0.024, 0.013, 0.014], [18, 4, 0.018, 0.011, 0.011]], dirs = [0.25, -1.22];
+  const C = [[big ? 0 : -0.1, big ? 0.34 : 0.35, big ? 0.3 : dirs[0]]];   // x, y, turn (wheel A: a tooth centre on the line to B)
+  for (let i = 1; i < W.length; i++) { const [x0, y0, r0] = C[i - 1], N0 = W[i - 1][0], N1 = W[i][0], b = dirs[i - 1], dc = m * (N0 + N1) / 2;
+    const ph = (((b - r0) / (2 * Math.PI / N0)) % 1 + 1) % 1;   // where the line of centres crosses the last wheel's teeth (0 = a tooth centre)
+    C.push([x0 + dc * Math.cos(b), y0 + dc * Math.sin(b), b + Math.PI + (ph + 0.5) * 2 * Math.PI / N1]); }
+  W.forEach(([N, S, rh, rim, sw], i) => { const [x, y, rot] = C[i], rs = rh * 0.55, rc = rh * 0.8;
+    add(qkWheel(N, m, S, rh, rim, sw, 0.01, rot, i === 1 ? 'cap' : 'glass')).geometry.translate(x, y, 0.045);
+    add(tagMesh(fdLathe([[0.0003, 0], [rs * 1.25, 0], [rs * 1.25, 0.003], [rs, 0.006], [rs, 0.024], [rs * 1.25, 0.027], [rs * 1.25, 0.03], [0.0003, 0.03]], 32).rotateX(Math.PI / 2).translate(x, y, 0.01), 'glass'));   // the spacer, board to wheel
+    add(tagMesh(fdLathe([[0.0003, 0], [rc, 0], [rc, 0.004], [rc * 0.7, 0.011], [0.0003, 0.011]], 40).rotateX(Math.PI / 2).translate(x, y, 0.05), 'glass'));   // the turned collar on the wheel's face
+    add(fsCyl(0.005, 0.07, 'z', x, y, 0.035, 'liquid', 16)); add(tagMesh(new THREE.SphereGeometry(0.005, 16, 8).translate(x, y, 0.07), 'liquid')); });   // the arbor, a rounded pivot end
   return centreGroup(new THREE.Group().add(g));
 }
 const GDC_DEF = { top: 'arch' };
@@ -26875,7 +26906,7 @@ const watchBenchWords = P => `A tall wooden watchmaker's bench with two banks of
 const CGR_DEF = { set: 'three' };
 const CGR_PRESETS = [['Clock gears', {}], ['One big gear', { set: 'big' }]];
 const CGR_TABS = [{ id: 'shape', name: 'Gears', rows: [{ k: 'set', l: 'Gears', type: 'choice', opts: [['three', 'Three meshing'], ['big', 'One big']] }] }];
-const clockGearsWords = P => P.set === 'big' ? 'One large brass clock gear pinned on an upright wooden display board.' : 'Three meshing brass clock gears of different sizes pinned on an upright wooden display board.';
+const clockGearsWords = P => P.set === 'big' ? 'One large brass clock wheel with fine rounded teeth and six spoke crossings, on a steel arbor with a brass collar, pinned on an upright wooden display board.' : 'Three meshing brass clock wheels of different sizes, with rounded clock teeth and spoke crossings, each on a steel arbor with a brass collar, pinned on an upright wooden display board.';
 const CLOCKSHOP_ZONES = 'Zones colours: red = dials, roofs, drawer fronts, pine cone weights, the lamp shade, yellow = wood: cases, boards, the bench, blue = metal and glass: hands, pendulums, finials, chains, the lamp arm, gears, purple = windows, the bird, the loupe.';
 /* ===== END CLOCKSHOP ===== */
 /* ======================= BOX GRATER + COLANDER (11-28, metres; sizes in refs_group2.md #6) ======================= */
