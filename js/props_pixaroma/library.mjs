@@ -11166,10 +11166,12 @@ function signMesh(P) {
     const fg = new THREE.ExtrudeGeometry(fr, { depth: 0.022, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 1 }); fg.translate(0, y0, 0.013); add(tagMesh(fg, 'cap'));
     add(sfBox(bw + 0.2, 0.1, 0.1, 0, H - 0.02, 0, 'cap', 0.004));
     for (const s of [-1, 1]) { const rf = sfBox(bw + 0.35, 0.025, 0.32, 0, 0, s * 0.16, 'cap', 0.004); rf.rotation.x = s * 30 * Math.PI / 180; rf.position.y = yBT + 0.0259; add(rf); }
-  } else { const ps = 0.09, bw = P.size * 1.4, bh = P.size * 0.9, armL = bw + 0.3, ya = H - 0.12, bx = 0.12 + armL / 2 - 0.05, btop = ya - 0.15;
+  } else { const ps = 0.09, bw = P.size * 1.4, bh = P.size * 0.9, armL = bw + 0.3, ya = H - 0.12, bx = 0.18 + armL / 2 - 0.05, btop = ya - 0.15;
     sqPost(ps, H, 0, 0, 'foot'); add(sfPrism(0.01, 0.075, 0.05, 4, 0, H, 0, 'cap'));
     add(sfBox(armL + 0.03, 0.07, 0.05, (armL + 0.03) / 2 - 0.03, ya, 0, 'foot', 0.004));
-    const bA = [0.04, ya - 0.38], bB = [0.42, ya + 0.01], bl = Math.hypot(bB[0] - bA[0], bB[1] - bA[1]), br = sfBox(bl, 0.045, 0.035, 0, -0.0225, 0, 'foot', 0.003);
+    // (12-07 hunt) the board 6 cm further out and the brace steeper, meeting the arm at 32 cm: the brace ran through the
+    // board's top corner and the left hanger's eye (all three in one plane)
+    const bA = [0.04, ya - 0.38], bB = [0.32, ya + 0.01], bl = Math.hypot(bB[0] - bA[0], bB[1] - bA[1]), br = sfBox(bl, 0.045, 0.035, 0, -0.0225, 0, 'foot', 0.003);
     br.position.set((bA[0] + bB[0]) / 2, (bA[1] + bB[1]) / 2, 0); br.rotation.z = Math.atan2(bB[1] - bA[1], bB[0] - bA[0]); add(br);
     add(sfBox(bw, bh, 0.03, bx, btop - bh, 0, 'label', 0.004));
     for (const s of [-1, 1]) { const x = bx + s * (bw / 2 - 0.08); add(ppTube(sfV(x, ya + 0.02, 0), sfV(x, btop - 0.02, 0), 0.0045, 0, 'cap', false, false, 8));
