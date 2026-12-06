@@ -13277,8 +13277,20 @@ function motoMesh(P) {
   const tk = new THREE.SphereGeometry(1, 40, 24), tp = tk.attributes.position; for (let i = 0; i < tp.count; i++) { const x = tp.getX(i), s = 1 - 0.3 * Math.max(0, -x); tp.setXYZ(i, x * (cafe ? 0.31 : 0.27), tp.getY(i) * 0.13 * s, tp.getZ(i) * 0.16 * s); }
   tk.computeVertexNormals(); tk.translate(cafe ? 0.12 : 0.15, 0.93, 0); add(tagMesh(tk, 'cap'));
   // (bottoms ON the backbone, whose top is at 0.84: at 0.87 the seat floated 3 cm over it and the shocks ended under it)
-  if (cafe) { add(sfBox(0.3, 0.06, 0.24, -0.27, 0.83, 0, 'liquid', 0.025)); add(sfBox(0.16, 0.12, 0.22, -0.48, 0.84, 0, 'cap', 0.04)); }   // a short seat + the hump
-  else { add(sfBox(0.56, 0.08, 0.27, -0.3, 0.83, 0, 'liquid', 0.035)); add(sfBox(0.26, 0.07, 0.19, -0.66, 0.81, 0, 'cap', 0.03)); }   // a flat seat + the tail
+  // (12-07 hunt) PADDED: the seat narrows toward the tank and rises a little to meet it, dips where the rider sits; the
+  // tail narrows to the back; the cafe hump ramps up from the seat (they were plain boxes: an ironing board on the frame)
+  // each a squircle body (a sphere pushed square: blunt ends, flat top and sides, round edges), its seam's normals merged
+  // (ofPad closed a LONG top with one centre point: its fan could not follow the dip and drew a crease down the seat)
+  const pad = (hx, hz, H, zone, warp, x0, y0) => { const sg = new THREE.SphereGeometry(1, 48, 40).rotateZ(-Math.PI / 2), sp = sg.attributes.position, sn = sg.attributes.normal, acc = new Map(), key = k => `${sp.getX(k).toFixed(5)},${sp.getY(k).toFixed(5)},${sp.getZ(k).toFixed(5)}`;
+    for (let k = 0; k < sp.count; k++) { const x = sp.getX(k), y = sp.getY(k), z = sp.getZ(k), sq = Math.hypot(y, z), cy = sq > 1e-6 ? y / sq : 0, cz = sq > 1e-6 ? z / sq : 0, e = Math.pow(Math.max(0, 1 - x ** 4), 0.25);
+      sp.setXYZ(k, ...warp([hx * x, H / 2 * (1 + Math.sign(cy) * Math.sqrt(Math.abs(cy)) * e), hz * Math.sign(cz) * Math.sqrt(Math.abs(cz)) * e])); }
+    sg.computeVertexNormals(); for (let k = 0; k < sp.count; k++) { const kk = key(k), a = acc.get(kk) || [0, 0, 0]; a[0] += sn.getX(k); a[1] += sn.getY(k); a[2] += sn.getZ(k); acc.set(kk, a); }
+    for (let k = 0; k < sp.count; k++) { const a = acc.get(key(k)), l = Math.hypot(...a) || 1; sn.setXYZ(k, a[0] / l, a[1] / l, a[2] / l); }
+    return add(tagMesh(sg.translate(x0, y0, 0), zone)); };
+  if (cafe) { pad(0.15, 0.12, 0.065, 'liquid', ([x, y, z]) => { const k = y / 0.065; return [x, y - 0.01 * k * Math.max(0, 1 - ((x + 0.02) / 0.12) ** 2), z * (1 - 0.22 * sstep(-0.02, 0.15, x))]; }, -0.27, 0.83);   // a short seat
+    pad(0.08, 0.11, 0.13, 'cap', ([x, y, z]) => [x, y * (1 - 0.5 * sstep(-0.04, 0.08, x)), z * (1 - 0.12 * sstep(0, -0.08, x))], -0.48, 0.84); }   // + the hump, ramping down to the seat
+  else { pad(0.28, 0.135, 0.085, 'liquid', ([x, y, z]) => { const k = y / 0.085; return [x, y - 0.016 * k * Math.max(0, 1 - ((x + 0.04) / 0.2) ** 2) + 0.012 * k * sstep(0.12, 0.28, x), z * (1 - 0.32 * sstep(-0.05, 0.28, x))]; }, -0.3, 0.83);   // a bench seat
+    pad(0.13, 0.095, 0.07, 'cap', ([x, y, z]) => [x, y, z * (1 - 0.25 * sstep(0, -0.13, x))], -0.66, 0.81); }   // + the tail
   // the handlebar: wide and upright, or low clip-ons
   const BC = HD.clone().add(whV(-0.02, 0.08, 0));
   for (const z of [-1, 1]) { const end = cafe ? whV(BC.x - 0.12, BC.y - 0.05, z * 0.3) : whV(BC.x - 0.16, BC.y + 0.1, z * 0.38), mid = cafe ? whV(BC.x - 0.03, BC.y - 0.02, z * 0.16) : whV(BC.x - 0.02, BC.y + 0.06, z * 0.2);
