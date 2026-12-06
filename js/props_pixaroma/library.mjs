@@ -26206,8 +26206,14 @@ function bookTrolleyMesh(P) {
 }
 function libraryLadderMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  if (P.kind === 'stool') { add(lbRev([[0.0002, 0], [0.2, 0], [0.205, 0.02], [0.17, 0.3], [0.145, 0.34], [0.145, 0.36], [0.0002, 0.36]], COL.label, null, 56));
-    add(tagMesh(new THREE.TorusGeometry(0.2, 0.012, 8, 56).rotateX(Math.PI / 2).translate(0, 0.012, 0), 'cap')); add(tagMesh(new THREE.CylinderGeometry(0.13, 0.13, 0.008, 40).translate(0, 0.362, 0), 'cap'));
+  // (12-06 fault hunt) a real moulded kick-step: the tapered body with two raised ribs round it and a rounded shoulder, a
+  // round rubber bumper at the foot, a rubber top pad with five concentric ribs (it was a plain drum with a flat disc)
+  if (P.kind === 'stool') { const pr = [[0.0002, 0.004], [0.19, 0.004], [0.2, 0.012], [0.203, 0.024]], rib = y => 0.0045 * (Math.exp(-(((y - 0.11) / 0.006) ** 2)) + Math.exp(-(((y - 0.21) / 0.006) ** 2)));
+    for (let y = 0.03; y <= 0.3; y += 0.003) pr.push([0.203 - 0.035 * (y - 0.024) / 0.276 + rib(y), y]);
+    pr.push([0.163, 0.318], [0.155, 0.333], [0.148, 0.343], [0.144, 0.35], [0.0002, 0.35]); add(lbRev(pr, COL.label, null, 72));
+    add(tagMesh(new THREE.TorusGeometry(0.2, 0.014, 16, 96).rotateX(Math.PI / 2).translate(0, 0.014, 0), 'cap'));
+    add(tagMesh(new THREE.CylinderGeometry(0.138, 0.138, 0.006, 72).translate(0, 0.352, 0), 'cap'));
+    for (const r of [0.025, 0.05, 0.075, 0.1, 0.125]) add(tagMesh(new THREE.TorusGeometry(r, 0.0025, 10, Math.round(r * 600)).rotateX(Math.PI / 2).translate(0, 0.355, 0), 'cap'));
     return centreGroup(new THREE.Group().add(g)); }
   for (const sz of [-1, 1]) { const sf = wnExtrude([[-0.25, 0], [0.35, 0], [0.35, 0.05], [-0.15, 0.78], [-0.25, 0.78]], 0.025, 'label'); sf.geometry.translate(0, 0, sz * 0.25); add(sf);
     cnUp(add, -0.22, 0.7, 1.15, sz * 0.25, 0.014, 'glass'); add(tagMesh(new THREE.CylinderGeometry(0.03, 0.03, 0.025, 24).rotateX(Math.PI / 2).translate(-0.2, 0.03, sz * 0.22), 'cap')); }
@@ -26274,7 +26280,7 @@ const bookTrolleyWords = P => P.load === 'half' ? 'A wooden library book trolley
 const LLD_DEF = { kind: 'steps' };
 const LLD_PRESETS = [['Library steps', {}], ['Kick-step stool', { kind: 'stool' }]];
 const LLD_TABS = [{ id: 'shape', name: 'Steps', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['steps', 'Rolling steps'], ['stool', 'Round kick-step']] }] }];
-const libraryLadderWords = P => P.kind === 'stool' ? 'A round library kick-step stool with a rubber ring at the bottom.' : 'A wooden rolling library step ladder with two treads, a top step and a hand rail.';
+const libraryLadderWords = P => P.kind === 'stool' ? 'A round library kick-step stool: a tapered moulded body with two ribs round it, a ribbed rubber top pad and a rubber bumper ring at the bottom.' : 'A wooden rolling library step ladder with two treads, a top step and a hand rail.';
 const BRT_DEF = { top: 'round' };
 const BRT_PRESETS = [['Book return box', {}], ['Flat-top return box', { top: 'flat' }]];
 const BRT_TABS = [{ id: 'shape', name: 'Box', rows: [{ k: 'top', l: 'Top', type: 'choice', opts: [['round', 'Round'], ['flat', 'Flat']] }] }];
