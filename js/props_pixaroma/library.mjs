@@ -6059,6 +6059,7 @@ const SCRB_DEF = { sun: 'no', L: 0.12 };
 const SCRB_PRESETS = [['Scarab on an oval base', {}], ['Scarab amulet', { L: 0.04 }], ['Scarab pushing the sun (Khepri)', { sun: 'yes', L: 0.3 }]];
 const SCRB_TABS = [{ id: 'shape', name: 'Scarab', rows: [{ k: 'sun', l: 'Sun disc', type: 'choice', opts: [['no', 'No'], ['yes', 'Pushing the sun']] }, srow('L', 'Length (m)', 0.02, 1, 0.01, { nice: [0.04, 0.3] })] }];
 const scarabWords = P => `An ancient Egyptian scarab beetle carved in stone on an oval base${P.sun === 'yes' ? ', pushing a round sun ball with its front legs' : ''}, about ${Math.round(P.L * 100)} cm long.`;
+const SCRB_GEO = {};
 function scarabMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), dome = (rx, ry, rz, x, y, z, zone) => add(tagMesh(new THREE.SphereGeometry(1, 64, 28, 0, Math.PI * 2, 0, Math.PI / 2).scale(rx, ry, rz).translate(x, y, z), zone));   // 64 x 28: 32 x 16 showed facets (the user)
   // (11-30, the user: "the scarab's feet are disconnected and its sun looks strange": the legs were stubs lying flat on
@@ -6075,8 +6076,21 @@ function scarabMesh(P) {
   const legs = [[[0.2, 0.1, -0.18], [0.36, 0.17, -0.25], [0.38, 0.098, -0.38]], [[0.2, 0.1, 0.02], [0.38, 0.17, 0.04], [0.42, 0.098, -0.04]],
     // with the sun the front feet press on the back of the ball (a point on its surface, the foot sunk 1 cm in)
     sun ? [[0.14, 0.1, 0.26], [0.25, 0.2, 0.4], [0.093, 0.2825, 0.54]] : [[0.16, 0.1, 0.24], [0.3, 0.17, 0.32], [0.36, 0.098, 0.44]]];
-  for (const s of [-1, 1]) for (const [a, b, c] of legs) { const pts = [V(s * a[0], a[1], a[2]), V(s * b[0], b[1], b[2]), V(s * c[0], c[1], c[2])];
-    add(gaTube(pts, t => 0.03 - 0.012 * t, 14, COL.glass, 32)); add(tagMesh(new THREE.SphereGeometry(0.019, 16, 12).translate(pts[2].x, pts[2].y, pts[2].z), 'glass')); }
+  // the six legs carved as ONE piece with the body (12-06 fault hunt: "bent round tubes with blunt ends stuck into the
+  // body"): a broad femur out from under the shell, a low knee, a tibia that thins down to the base, and a flat foot that
+  // spreads ON the base and blends into it like a carving (with the sun, the front feet press on the ball instead)
+  const key = sun ? 'sun' : 'plain';
+  if (!SCRB_GEO[key]) { const segs = [], pads = [];
+    for (const [a, b0, c] of legs) { const front = sun && a[2] > 0.2, b = front ? b0 : [b0[0], b0[1] - 0.025, b0[2]], dx = c[0] - b[0], dz = c[2] - b[2], dl = Math.hypot(dx, dz) || 1;
+      segs.push([a, b, 0.026, 0.02, 0.016], [b, front ? c : [c[0], 0.086, c[2]], 0.018, 0.011, 0.012]);
+      if (!front) { segs.push([[c[0], 0.086, c[2]], [c[0] + dx / dl * 0.05, 0.083, c[2] + dz / dl * 0.05], 0.01, 0.007, 0.008]); pads.push([c[0] + dx / dl * 0.012, c[2] + dz / dl * 0.012]); }
+      else pads.push(null); }
+    SCRB_GEO[key] = sdNets((x, y, z) => { const ax = Math.abs(x); let d = 1;
+      for (const [p, q, ra, rb, k] of segs) d = sdMin(d, sdRConeF(ax, y, z, p, q, ra, rb), k);
+      for (const [, b0] of legs) d = sdMin(d, sdEllF(ax, y, z, b0[0], b0[1] - 0.025, b0[2], 0.024, 0.02, 0.024), 0.012);   // the knee
+      for (const p of pads) if (p) d = sdMin(d, sdEllF(ax, y, z, p[0], 0.08, p[1], 0.022, 0.009, 0.018), 0.012);              // the foot, spread on the base
+      return sdMax(d, 0.074 - y, 0.004); }, [-0.52, 0.06, -0.5], [0.52, 0.25, sun ? 0.58 : 0.54], 0.0032); }
+  add(tagMesh(SCRB_GEO[key].clone(), 'glass'));
   if (sun) add(tagMesh(new THREE.SphereGeometry(R, 48, 32).translate(0, 0.08 + R, sz), 'liquid'));
   g.scale.setScalar(clamp(+P.L || 0.12, 0.02, 1));
   return centreGroup(new THREE.Group().add(g));
