@@ -23565,12 +23565,12 @@ function weightBenchMesh(P) {
 function treadmillMesh(P) {
   const g = new THREE.Group(), G = new THREE.Group(), add = m => { G.add(m); return m; }, inc = P.incline === 'yes', th = inc ? 0.06 : 0;
   for (const s of [-1, 1]) { add(fsBox(1.9, 0.12, 0.08, 0, 0.04, s * 0.4, 'glass')); add(fsBox(0.08, 0.045, 0.08, -0.9, 0, s * 0.4, 'foot')); if (!inc) add(fsBox(0.08, 0.045, 0.08, 0.9, 0, s * 0.4, 'foot'));
-    add(fsBox(1.5, 0.025, 0.1, -0.1, 0.14, s * 0.31, 'label'));
+    add(fsBox(1.49, 0.025, 0.1, -0.095, 0.14, s * 0.312, 'label'));   // (12-06) 2 mm out and 1 cm short: its outer side and back end WERE the deck's side and end faces
     add(gaTube([fmV(0.86, 0.12, s * 0.42), fmV(0.8, 0.7, s * 0.4), fmV(0.66, 1.25, s * 0.36)], () => 0.035, 12, COL.glass, 30));
     add(gaTube([fmV(0.62, 1.22, s * 0.38), fmV(0.45, 1.12, s * 0.4), fmV(0.15, 1.1, s * 0.4)], () => 0.017, 10, COL.glass, 24)); add(gaTube([fmV(0.35, 1.115, s * 0.4), fmV(0.16, 1.1, s * 0.4)], () => 0.022, 12, COL.foot, 8)); }
   add(fsBox(1.6, 0.03, 0.72, -0.05, 0.12, 0, 'glass'));
   add(lbAt(fmRoundBox(1.62, 0.065, 0.5, 0.03, 0.05, null, 'liquid'), -0.05, 0.095, 0));
-  add(lbAt(fmRoundBox(0.35, 0.18, 0.84, 0.05, 0.04, null, 'cap'), 0.8, 0.1, 0)); add(fsBox(0.08, 0.1, 0.84, -0.93, 0.06, 0, 'cap'));
+  add(lbAt(fmRoundBox(0.35, 0.18, 0.84, 0.05, 0.04, null, 'cap'), 0.8, 0.1, 0)); add(fsBox(0.08, 0.104, 0.84, -0.93, 0.06, 0, 'cap'));   // 4 mm over the side beams (its top WAS theirs, 12-06)
   const K = new THREE.Group(); K.add(lbAt(fmRoundBox(0.3, 0.12, 0.8, 0.03, 0.04, null, 'cap'), 0, -0.06, 0)); K.add(fsBox(0.16, 0.004, 0.36, 0, 0.058, 0, 'label'));
   for (let k = 0; k < 6; k++) K.add(fsBox(0.03, 0.006, 0.03, 0.09, 0.056, -0.25 + k * 0.1, 'label'));
   K.rotation.z = 0.6; K.position.set(0.66, 1.3, 0); G.add(K);
@@ -25165,7 +25165,7 @@ function anemometerMesh(P) {
     add(tagMesh(new THREE.CylinderGeometry(0.008, 0.008, 0.3, 8, 6).rotateZ(Math.PI / 2).translate(0.15, 1.6, 0), 'glass'));
     const sx = 0.3; for (let k = 0; k < 8; k++) add(tagMesh(new THREE.CylinderGeometry(0.06, 0.075, 0.008, 32, 1).translate(sx, 1.66 - k * 0.018, 0), 'label'));
     for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3; cnUp(add, sx + 0.05 * Math.cos(a), 1.52, 1.665, 0.05 * Math.sin(a), 0.003, 'glass'); } add(tagMesh(new THREE.CylinderGeometry(0.006, 0.006, 0.152, 12, 6).rotateY(Math.PI / 12).translate(sx, 1.596, 0), 'glass'));
-    add(tagMesh(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 24).translate(sx, 1.6, 0), 'glass')); }
+    add(tagMesh(new THREE.CylinderGeometry(0.03, 0.03, 0.016, 24).translate(sx, 1.6, 0), 'glass')); }   // 16 mm (12-06): at 20 its top WAS a louvre plate's top
   return centreGroup(new THREE.Group().add(g));
 }
 function raingaugeMesh(P) {
@@ -35784,7 +35784,7 @@ function torchMesh(P) {
   else if (P.kind === 'wall') { const rnd = rng(9);
     // blocks 2 mm apart (their rounded edges make the mortar lines), so the wall holds together as one piece
     for (let r = 0; r < 5; r++) { let x = -0.42 + (r % 2) * 0.12; while (x < 0.42) { const w = Math.min(0.42 - x, 0.22 + 0.12 * rnd()); if (w > 0.06) add(tagMesh(roundBoxGeo(w, 0.21, 0.3 + 0.02 * rnd(), 0.018, 6).translate(x + w / 2, r * 0.21, -0.15), 'foot')); x += w; } }   // (12-06, contact audit) the stones REST on each other (2 mm of air between them before); the round edges still draw the joints
-    const pz = 0.0, ys = 0.62; add(tagMesh(roundBoxGeo(0.1, 0.16, 0.014, 0.004).translate(0, ys - 0.08, pz - 0.003), 'cap'));
+    const pz = 0.0, ys = 0.62; add(tagMesh(roundBoxGeo(0.1, 0.16, 0.014, 0.004).translate(0, ys - 0.08, pz + 0.006), 'cap'));   // front at 13 mm: the stones' fronts reach 0..10 mm, one sat in the plate's face (12-06)
     const ang = 0.35, d = mdvV(0, Math.cos(ang), Math.sin(ang)), hold = mdvV(0, ys + 0.03, 0.11), c1 = hold.clone().addScaledVector(d, -0.03);
     add(chBar(mdvV(0, ys - 0.05, 0), c1.clone().add(mdvV(0, 0.012 * Math.sin(ang), -0.012 * Math.cos(ang))), 0.008, 0.008, 4, 'cap', false));
     for (const k of [-0.03, 0.06]) { const tor = new THREE.TorusGeometry(0.025, 0.005, 8, 45).rotateX(Math.PI / 2 - ang); const c = hold.clone().addScaledVector(d, k); tor.translate(c.x, c.y, c.z); add(tagMesh(tor, 'cap')); }
