@@ -15507,8 +15507,11 @@ function obelMesh(P) {
   add(tagMesh(new THREE.CylinderGeometry(s1 * Math.SQRT2, s0 * Math.SQRT2, H, 4, 8).rotateY(Math.PI / 4).translate(0, y0 + H / 2, 0), 'cap'));   // the shaft, 1 cm into the plinth
   add(tagMesh(new THREE.ConeGeometry(s1 * Math.SQRT2, 0.55 * s1 / 0.33, 4).rotateY(Math.PI / 4).translate(0, y0 + H + 0.275 * s1 / 0.33 - 0.002, 0), 'glass'));   // the pyramidion
   const gl = [], n = Math.max(4, Math.floor((H - 1.0) / 0.33)), hsh = k => Math.abs(Math.sin(k * 78.233) * 43758.5453) % 1;
+  // (12-07 hunt) the glyphs 15 mm proud with soft edges, every third a round sun disc: at 3 mm proud they did not show in
+  // clay and the shaft read as plain stone
   for (let f = 0; f < 4; f++) for (let j = 0; j < n; j++) { const y = y0 + 0.6 + j * (H - 1.0) / n, s = s0 - lean * (y - y0), w = 0.12 + 0.18 * hsh(j * 7 + f), h = 0.1 + 0.12 * hsh(j * 13 + f + 3);
-    gl.push(new THREE.BoxGeometry(w, h, 0.006).rotateX(-Math.atan(lean)).translate(0, y, s).rotateY(f * Math.PI / 2)); }   // a glyph, centred on the face (3 mm proud)
+    const gg = j % 3 === 1 ? new THREE.CylinderGeometry(h / 2, h / 2, 0.03, 32).rotateX(Math.PI / 2) : sfBox(w, h, 0.03, 0, -h / 2, 0, 'label', 0.006).geometry;
+    gl.push(gg.rotateX(-Math.atan(lean)).translate(0, y, s).rotateY(f * Math.PI / 2)); }   // a glyph, centred on the face (15 mm proud)
   add(tagMesh(tcMerge(gl), 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
