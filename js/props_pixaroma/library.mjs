@@ -19073,50 +19073,73 @@ function butterChurnMesh(P) {
 // tall, 9 cm wide: a rounded cut-out duck body with its beak forward and tail up, a wing on each side, dowel eyes, four
 // 60 mm wheels on axles through the body; the pull cord runs out along the floor to a wooden bead; or a duckling a little
 // over half its size tied on behind)
-const PLD_ZONES = 'Zones colours: yellow = the duck bodies, blue = the wings, red = the wheels, green = the axles, hub caps and eyes, purple = the cord and its bead.';
+const PLD_ZONES = 'Zones colours: yellow = the duck bodies, blue = the wings, red = the wheels and the bills, green = the axles, hub caps, eyes and screw eyes, purple = the cord and its bead.';
 const PLD_DEF = { train: 'no' };
 const PLD_PRESETS = [['Pull-along duck', {}], ['Duck and duckling', { train: 'yes' }]];
 const PLD_TABS = [{ id: 'shape', name: 'Pull-along duck', rows: [{ k: 'train', l: 'Duckling behind', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
-const pullDuckWords = P => `A wooden pull-along duck toy on four wheels with a wing on each side, its pull cord with a wooden bead lying out in front${P.train === 'yes' ? ', a little duckling on wheels tied on behind' : ''}.`;
+const pullDuckWords = P => `A wooden pull-along duck toy with smooth rounded edges: a cut-out body with a painted bill and a wing on each side, four turned wheels on axles through the body, its pull cord tied to a screw eye at the chest and running out in front to a wooden bead${P.train === 'yes' ? ', a little duckling on wheels tied on behind' : ''}.`;
+// (rebuilt 12-06, fix 75: the cut-out was an extrusion with 3-step bevels, faceted on every edge, the beak the full 50 mm
+// slab.) Now the body and the wings are SDF extrusions of their outlines (the pack's 2D distance grid, ltGrid) with an 8 mm
+// / 2.5 mm ROUTED round-over and no steps; the bill is its own tapered, flattened piece, painted; the wheels are turned
+// (rounded rims) with a hole the axle really runs through, a domed cap on each end; a screw eye (ring + shank) at the chest
+// with the cord knotted to it, and one at the tail for the duckling. Everything for one duck is built at s = 1, cached,
+// and scaled about the floor.
+const PLD_GEO = {};
+const pldPolySd = (x, y, P) => { let d = Infinity, inside = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, ay] = P[j], [bx, by] = P[i], ex = bx - ax, ey = by - ay, t = clamp(((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1e-12), 0, 1), qx = x - ax - ex * t, qy = y - ay - ey * t;
+    d = Math.min(d, qx * qx + qy * qy); if ((ay > y) !== (by > y) && x < ax + (y - ay) * ex / ey) inside = !inside; }
+  return inside ? -Math.sqrt(d) : Math.sqrt(d); };
+const pldRoundEx = (d2, az, hz, r) => { const wx = d2 + r, wy = az - hz + r; return Math.min(Math.max(wx, wy), 0) + Math.hypot(Math.max(wx, 0), Math.max(wy, 0)) - r; };
 function pullDuckMesh(P) {
-  const parts = { cap: [], glass: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), V2 = (x, y) => new THREE.Vector2(x, y);
-  // the cord: a CatmullRom through the given points, sampled and clamped to lie ON the floor (a curve through floor
-  // points dips between them), rebuilt as a 2.5 mm tube
-  const cord = pts => { const sp = new THREE.CatmullRomCurve3(pts).getSpacedPoints(120); for (const p of sp) p.y = Math.max(p.y, 0.0025); parts.liquid.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp), 120, 0.0025, 8)); return sp; };
-  // one duck at scale s, its middle at x0, facing +x: the outline is a spline (x squeezed 0.85 to 18 cm), extruded 50 mm
-  // with an 8 mm rounded bevel; the wheel centres 30 mm up, so the body clears the floor by 12 mm. EVERYTHING scales by s
-  // about the floor: the outline once scaled about y 0.03 while the wheels sat at 0.03 s, so the duckling's body hung
-  // 2.2-2.5 mm over its own axles (r143, pld_axle.mjs)
-  const duck = (s, x0) => { const o = [[-0.06, 0.028], [0, 0.02], [0.05, 0.03], [0.075, 0.058], [0.07, 0.088], [0.06, 0.1], [0.085, 0.11], [0.108, 0.116], [0.085, 0.125], [0.07, 0.146], [0.05, 0.151], [0.03, 0.138], [0.028, 0.113], [0.015, 0.093], [-0.02, 0.088], [-0.06, 0.093], [-0.085, 0.113], [-0.088, 0.093], [-0.075, 0.058]].map(([x, y]) => V2(0.85 * x * s, y * s));
-    const sh = new THREE.Shape(); sh.moveTo(o[0].x, o[0].y); sh.splineThru([...o.slice(1), o[0]]);
-    const T = 0.05 * s, bv = 0.008 * s, X = gm => gm.translate(x0, 0, 0);
-    parts.label.push(X(new THREE.ExtrudeGeometry(sh, { depth: T - 2 * bv, bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 3, curveSegments: 6 }).translate(0, 0, -(T - 2 * bv) / 2)));
-    // a wing on each side, 1 mm into the body's flat side (the extrude spans -0.002 s .. 0.006 s about its start: the -z
-    // wing starts at -T/2 + 1 mm - 4 mm x s, the mirror of the +z one; at - 8 mm x s it stood 1 mm off the body, r143);
-    // the eyes: one dowel through the head, 2 mm proud each side
-    const wg = new THREE.Shape(); wg.moveTo(-0.048 * s, 0.07 * s); wg.quadraticCurveTo(-0.03 * s, 0.1 * s, 0.018 * s, 0.085 * s); wg.quadraticCurveTo(0.005 * s, 0.058 * s, -0.048 * s, 0.07 * s);
-    for (const sz of [-1, 1]) parts.glass.push(X(new THREE.ExtrudeGeometry(wg, { depth: 0.004 * s, bevelEnabled: true, bevelThickness: 0.002 * s, bevelSize: 0.002 * s, bevelSegments: 2, curveSegments: 10 }).translate(0, 0, sz > 0 ? T / 2 - 0.001 : -T / 2 + 0.001 - 0.004 * s)));
-    parts.foot.push(X(new THREE.CylinderGeometry(0.005 * s, 0.005 * s, T + 0.004 * s, 12).rotateX(Math.PI / 2).translate(0.85 * 0.055 * s, 0.135 * s, 0)));
-    // the wheels (radius 30 mm x s, 2 mm off the body), their hub caps (green with the axles, as PLD_ZONES says: they were
-    // pushed with the wheels and showed red, r143), the axles through the body
-    const rw = 0.03 * s, zw = T / 2 + 0.002 + 0.006 * s;
-    for (const xa of [-0.04 * s, 0.036 * s]) { parts.foot.push(X(new THREE.CylinderGeometry(0.004 * s, 0.004 * s, 2 * zw + 0.016 * s, 10).rotateX(Math.PI / 2).translate(xa, rw, 0)));
-      for (const sz of [-1, 1]) { parts.cap.push(X(new THREE.CylinderGeometry(rw, rw, 0.012 * s, 32).rotateX(Math.PI / 2).translate(xa, rw, sz * zw))); parts.foot.push(X(new THREE.CylinderGeometry(0.008 * s, 0.008 * s, 0.004 * s, 14).rotateX(Math.PI / 2).translate(xa, rw, sz * (zw + 0.007 * s)))); } }
-    return { eye: V(x0 + 0.85 * 0.074 * s, 0.055 * s, 0), tail: V(x0 - 0.85 * 0.07 * s, 0.06 * s, 0) }; };
-  const m = duck(1, 0);
-  // the pull cord from a screw eye at the chest, down to the floor and out 0.25 m in front to a 24 mm bead lying there
-  // (a 0.45 m run made the duck small in every picture)
-  parts.foot.push(new THREE.TorusGeometry(0.004, 0.0012, 6, 12).rotateY(Math.PI / 2).translate(m.eye.x + 0.002, m.eye.y, 0));
-  const sp = cord([m.eye.clone().add(V(0.004, 0, 0)), V(m.eye.x + 0.03, 0.025, 0.004), V(m.eye.x + 0.07, 0.0025, 0.012), V(0.18, 0.0025, -0.02), V(0.25, 0.0025, 0.012)]), e = sp[sp.length - 1];
-  // the bead sits ON the cord's end, 4 mm on along its last (level) direction, so the cord runs under and into it; set
-  // 10 mm out along x, the cord stopped beside it and its hollow end showed (r143, pld_bead.mjs)
-  const dv = e.clone().sub(sp[sp.length - 2]).setY(0).normalize();
-  parts.liquid.push(new THREE.SphereGeometry(0.012, 16, 12).translate(e.x + 0.004 * dv.x, 0.012, e.z + 0.004 * dv.z));
-  if (P.train === 'yes') {   // a duckling at 0.6, 0.12 m behind, its own screw eye tied to the duck's tail on a short cord sagging to the floor
-    const d = duck(0.6, -0.2); parts.foot.push(new THREE.TorusGeometry(0.0028, 0.001, 6, 12).rotateY(Math.PI / 2).translate(d.eye.x + 0.0015, d.eye.y, 0));
-    cord([m.tail.clone().add(V(-0.004, 0, 0)), V((m.tail.x + d.eye.x) / 2, 0.0025, 0.006), d.eye.clone().add(V(0.003, 0, 0))]);
+  const g = new THREE.Group(), V = (x, y, z) => new THREE.Vector3(x, y, z), T = 0.05, put = (geo, zone) => g.add(tagMesh(geo, zone));
+  if (!PLD_GEO.body) {
+    // the outline (the old one, x squeezed 0.85, the beak taken off: the head now ends round, the bill is added below)
+    const o = [[-0.06, 0.028], [0, 0.02], [0.05, 0.03], [0.075, 0.058], [0.07, 0.088], [0.062, 0.1], [0.078, 0.112], [0.08, 0.128], [0.07, 0.146], [0.05, 0.151], [0.03, 0.138], [0.028, 0.113], [0.015, 0.093], [-0.02, 0.088], [-0.06, 0.093], [-0.085, 0.113], [-0.088, 0.093], [-0.075, 0.058]].map(([x, y]) => new THREE.Vector2(0.85 * x, y));
+    const sh = new THREE.Shape(); sh.moveTo(o[0].x, o[0].y); sh.splineThru([...o.slice(1), o[0]]); const poly = sh.getSpacedPoints(400).map(p => [p.x, p.y]);
+    const d2 = ltGrid((x, y) => pldPolySd(x, y, poly), -0.09, 0.006, 0.082, 0.165, 0.001);
+    PLD_GEO.body = sdNets((x, y, z) => pldRoundEx(d2(x, y), Math.abs(z), T / 2, 0.008), [-0.09, 0.006, -0.03], [0.082, 0.165, 0.03], 0.0011);
+    // the wings, 6 mm thick, 1 mm into each flat side, kept inside the side's flat (the round-over starts 8 mm in)
+    const wg = new THREE.Shape(); wg.moveTo(-0.048, 0.07); wg.quadraticCurveTo(-0.03, 0.1, 0.018, 0.085); wg.quadraticCurveTo(0.005, 0.058, -0.048, 0.07);
+    const wp = wg.getSpacedPoints(120).map(p => [p.x, 0.045 + (p.y - 0.058) * 0.75]), dw = ltGrid((x, y) => pldPolySd(x, y, wp), -0.056, 0.036, 0.026, 0.085, 0.0006);
+    PLD_GEO.wings = sdNets((x, y, z) => pldRoundEx(dw(x, y), Math.abs(Math.abs(z) - (T / 2 + 0.002)), 0.003, 0.0025), [-0.056, 0.036, -T / 2 - 0.008], [0.026, 0.085, T / 2 + 0.008], 0.0006);
+    // the bill: broad, flat (1.9 x as wide as it is tall) with a rounded tip, 8 mm into the head
+    PLD_GEO.bill = sdNets((x, y, z) => sdRConeF(x, y, z / 1.9, [0.060, 0.119, 0], [0.087, 0.114, 0], 0.0105, 0.0068), [0.046, 0.104, -0.024], [0.098, 0.133, 0.024], 0.0006);
+    // where the chest and the tail are at y 55 / 60 mm (the screw eyes go there)
+    let xc = 0.03; while (d2(xc, 0.055) < 0) xc += 0.0002; let xt = -0.03; while (d2(xt, 0.06) < 0) xt -= 0.0002; PLD_GEO.xc = xc; PLD_GEO.xt = xt;
   }
-  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  // a screw eye: a shank into the wood along x and a ring standing in the x-y plane; returns the point under the ring
+  // where a cord is knotted
+  const screwEye = (s, x0, xs, y, dir) => { const ring = 0.004 * s, wire = 0.0011 * s, xsf = x0 + xs, rx = xsf + dir * (0.0015 * s + ring - wire);
+    put(new THREE.CylinderGeometry(wire, wire, 0.0045 * s, 10).rotateZ(Math.PI / 2).translate(xsf - dir * 0.00075 * s, y, 0), 'foot');   // the shank, 3 mm into the wood
+    put(new THREE.TorusGeometry(ring, wire, 8, 20).translate(rx, y, 0), 'foot');
+    return V(rx, y - ring, 0); };
+  const duck = (s, x0) => {
+    const sc = geo => geo.clone().scale(s, s, s).translate(x0, 0, 0);
+    put(sc(PLD_GEO.body), 'label'); put(sc(PLD_GEO.wings), 'glass'); put(sc(PLD_GEO.bill), 'cap');
+    put(new THREE.CylinderGeometry(0.005 * s, 0.005 * s, T * s + 0.004 * s, 16).rotateX(Math.PI / 2).translate(x0 + 0.85 * 0.055 * s, 0.135 * s, 0), 'foot');   // the eye dowel
+    // the turned wheels, 30 mm x s, 2 mm off the body, a hole the axle runs through; the axle; a domed cap at each end
+    const rw = 0.03 * s, tw = 0.012 * s, zw = T * s / 2 + 0.002 * s + tw / 2, rh = 0.0042 * s, e = 0.003 * s, prof = [[rh, -tw / 2], [rw - e, -tw / 2]];
+    for (let k = 1; k < 6; k++) { const a = -Math.PI / 2 + Math.PI / 2 * k / 6; prof.push([rw - e + e * Math.cos(a), -tw / 2 + e + e * Math.sin(a)]); }
+    prof.push([rw, -tw / 2 + e], [rw, tw / 2 - e]); for (let k = 1; k < 6; k++) { const a = Math.PI / 2 * k / 6; prof.push([rw - e + e * Math.cos(a), tw / 2 - e + e * Math.sin(a)]); }
+    prof.push([rw - e, tw / 2], [rh, tw / 2], [rh, -tw / 2]);
+    const cap = [[0.0001, 0]]; for (let k = 0; k <= 8; k++) { const a = Math.PI / 2 * k / 8; cap.push([Math.max(0.0001, 0.0075 * s * Math.cos(a)), 0.0035 * s * Math.sin(a)]); }
+    for (const xa of [-0.04 * s, 0.036 * s]) {
+      put(new THREE.CylinderGeometry(0.004 * s, 0.004 * s, 2 * zw + tw + 0.002 * s, 16).rotateX(Math.PI / 2).translate(x0 + xa, rw, 0), 'foot');
+      for (const sz of [-1, 1]) { const wgeo = lbRev(prof, COL.cap, null, 48).geometry; wgeo.rotateX(Math.PI / 2).translate(x0 + xa, rw, sz * zw); put(wgeo, 'cap');
+        const cg = lbRev(cap, COL.foot, null, 24).geometry; cg.rotateX(sz * Math.PI / 2).translate(x0 + xa, rw, sz * (zw + tw / 2 - 0.0003)); put(cg, 'foot'); } }
+    return { chest: screwEye(s, x0, PLD_GEO.xc * s, 0.055 * s, 1), tail: () => screwEye(s, x0, PLD_GEO.xt * s, 0.06 * s, -1) }; };
+  // the cord: a CatmullRom through the given points, sampled and clamped to lie ON the floor, a 2.5 mm tube; a knot
+  // where it is tied to a screw eye
+  const cord = (pts, r = 0.0025) => { const sp = new THREE.CatmullRomCurve3(pts).getSpacedPoints(120); for (const p of sp) p.y = Math.max(p.y, r);
+    put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp), 120, r, 10), 'liquid'); put(new THREE.SphereGeometry(r * 1.5, 12, 10).translate(pts[0].x, pts[0].y, pts[0].z), 'liquid'); return sp; };
+  const m = duck(1, 0), k0 = m.chest;
+  // the pull cord from the chest's screw eye down to the floor and out 0.25 m in front to a 24 mm bead lying there
+  const sp = cord([k0, V(k0.x + 0.025, 0.022, 0.004), V(k0.x + 0.065, 0.0025, 0.012), V(0.18, 0.0025, -0.02), V(0.25, 0.0025, 0.012)]), e = sp[sp.length - 1];
+  const dv = e.clone().sub(sp[sp.length - 2]).setY(0).normalize();
+  put(new THREE.SphereGeometry(0.012, 20, 14).translate(e.x + 0.004 * dv.x, 0.012, e.z + 0.004 * dv.z), 'liquid');
+  if (P.train === 'yes') {   // a duckling at 0.6, 0.2 m behind, tied from the duck's tail eye to its chest eye on a short cord sagging to the floor
+    const d = duck(0.6, -0.2), t0 = m.tail(), c1 = d.chest;
+    cord([t0, V((t0.x + c1.x) / 2, 0.002, 0.006), c1], 0.002); }
   return centreGroup(new THREE.Group().add(g));
 }
 // TYRE SWING (REAL size, a steel A-frame tyre swing as makers list them: the beam 2.4 m up (8 ft installed), 76 mm legs,
