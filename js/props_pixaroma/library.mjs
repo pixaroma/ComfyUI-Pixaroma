@@ -35218,7 +35218,9 @@ function toucanGeo() {
     // the tail: a FLAT feather plate (8.5 mm wide, 3.5 mm thick, 5.7 cm long) held out behind at 32 degrees, its tip over the
     // ground (a round cone down to the ground read as a third leg)
     const tu = (x + 0.016) * TC + (y - 0.043) * TS, tv = -(x + 0.016) * TS + (y - 0.043) * TC;
-    body = sdMin(body, sdEllF(tu, tv, z, -0.027, 0, 0, 0.03, 0.0036, 0.0085), 0.005);
+    // (12-07 hunt) broader and flatter (25 x 6 mm, was 17 x 7: a tube) and its tip INSIDE the meshing box (it reached x -64 mm,
+    // the box stopped at -60: the tail ended in a flat cut, a pipe)
+    body = sdMin(body, sdEllF(tu, tv, z, -0.027, 0, 0, 0.03, 0.003, 0.0125), 0.005);
     const wing = sdEllF(x, y, z, -0.008, 0.06, 0.014, 0.02, 0.022, 0.0068);
     const bill = 1;   // the bill is its own two meshes (below)
     // a short leg from inside the belly to the ankle, then two toes forward and two back, flat on the ground (real y)
@@ -35226,7 +35228,7 @@ function toucanGeo() {
     for (const t of [[0.0125, 0.0045], [0.0115, 0.0115], [-0.0055, 0.0055], [-0.0045, 0.0105]]) feet = sdMin(feet, sdRConeF(x, y0, z, [0.003, 0.0035, 0.0075], [t[0], 0.0019, t[1]], 0.0021, 0.0017), 0.0015);
     return { body, wing, bill, feet }; };
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(sdMin(q.body, q.wing, 0.004), q.bill, 0.004), q.feet, 0.003), -y, 0.0012); };
-  const body = sdNets(f, [-0.06, -0.003, -0.03], [0.032, 0.117 - DY, 0.03], 0.0016), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  const body = sdNets(f, [-0.072, -0.003, -0.03], [0.032, 0.117 - DY, 0.03], 0.0016), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i) + DY, z0 = p.getZ(i), q = parts(x, y - DY, Math.abs(z0), z0), m = Math.min(q.body, q.wing, q.bill, q.feet);
     const k = q.bill <= m + 1e-9 ? COL.cap : q.feet <= m + 1e-9 ? COL.foot : q.body <= m + 1e-9 && x > 0.007 && y > 0.068 && y < 0.094 ? COL.label : COL.glass;
     col.set([k.r, k.g, k.b], i * 3); }
