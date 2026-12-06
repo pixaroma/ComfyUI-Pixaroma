@@ -9731,6 +9731,7 @@ const WAL_DEF = { kind: 'bifold' };
 const WAL_PRESETS = [['Wallet', {}], ['Open wallet', { kind: 'open' }], ['Card holder with a card', { kind: 'cards' }]];
 const WAL_TABS = [{ id: 'shape', name: 'Wallet', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['bifold', 'Bifold, closed'], ['open', 'Bifold, lying open'], ['cards', 'Slim card holder']] }] }];
 const walletWords = P => P.kind === 'open' ? 'A leather bifold wallet lying open flat, rows of card slots on one side.' : P.kind === 'cards' ? 'A slim leather card holder with a card half out of it.' : 'A closed leather bifold wallet lying flat, stitched along its edges.';
+const WAL_GEO = {};
 function walletMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   const stitch = (w, d, y, inset, x0 = 0) => { for (const s of [-1, 1]) { add(arBox(w - 2 * inset, 0.0004, 0.0007, 0, x0, y, s * (d / 2 - inset), 'label')); add(arBox(0.0007, 0.0004, d - 2 * inset, 0, x0 + s * (w / 2 - inset), y, 0, 'label')); } };
@@ -9743,7 +9744,27 @@ function walletMesh(P) {
     for (let i = 0; i < 3; i++) { const z = D * 0.2 - i * 0.017; add(chBox(W - 0.014, 0.0012, D * 0.42, 0.001, xl, T + i * 0.0012, z, 'label', 2));
       add(chBox(0.0856 * 0.98, 0.0008, 0.01, 0.002, xl, T + i * 0.0012 + 0.0004, z - D * 0.21 - 0.003, 'foot', 2)); }
     return centreGroup(new THREE.Group().add(g)); }
-  add(chBox(0.115, 0.015, 0.09, 0.005, 0, 0, 0, 'glass', 5)); stitch(0.115, 0.09, 0.015, 0.004);
+  // (12-06 hunt: the closed bifold was a rounded slab, its stitch line too thin to see) ONE leather SDF: the fold a full
+  // round spine down the left edge, the two leaves meeting in a thin gap on the open edge with the card edges showing in
+  // it, the top leaf a little domed by the cards, soft 3 mm round-overs; real stitching, dashes round the top leaf 4 mm in
+  const W = 0.115, D = 0.09, T = 0.015, x0 = -W / 2 + T / 2, xm = (x0 + W / 2) / 2, hx = (W / 2 - x0) / 2;
+  const top = (x, z) => T + 0.0012 * Math.max(0, 1 - ((x - xm) / hx) ** 2) * Math.max(0, 1 - (z / (D / 2)) ** 2);
+  if (!WAL_GEO.closed) WAL_GEO.closed = sdNets((x, y, z) => { const ys = y * T / top(x, z), az = Math.abs(z);
+    const rr = x < xm ? 0.0005 : 0.006, qx = Math.abs(x - xm) - hx + rr, qz = az - D / 2 + rr, p2 = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - rr;
+    let d = pldRoundEx(p2, Math.abs(ys - T / 2), T / 2, 0.003);                                                     // the two leaves
+    d = sdMin(d, pldRoundEx(Math.hypot(x - x0, ys - T / 2) - T / 2, az, D / 2, 0.003), 0.0015);                     // the fold
+    return sdMax(d, -Math.max(W / 2 - 0.008 - x, Math.abs(ys - T / 2) - 0.001, az - (D / 2 - 0.003)), 0.0004); },  // the gap on the open edge
+    [-W / 2 - 0.002, -0.002, -D / 2 - 0.002], [W / 2 + 0.002, T + 0.0035, D / 2 + 0.002], 0.0007);
+  add(tagMesh(WAL_GEO.closed.clone(), 'glass'));
+  add(sfBox(0.006, 0.0014, D - 0.009, W / 2 - 0.0035 - 0.003, T / 2 - 0.0007, 0, 'foot', 0.0003));                  // the card edges in the gap
+  if (!WAL_GEO.stitch) { const path = [], xs = x0 + 0.006, xe = W / 2 - 0.004, ze = D / 2 - 0.004, rc = 0.003, ds = [];
+    path.push([xs, -ze], [xe - rc, -ze]); for (let k = 1; k < 8; k++) { const a = -Math.PI / 2 + Math.PI / 2 * k / 8; path.push([xe - rc + rc * Math.cos(a), -ze + rc + rc * Math.sin(a)]); }
+    path.push([xe, -ze + rc], [xe, ze - rc]); for (let k = 1; k < 8; k++) { const a = Math.PI / 2 * k / 8; path.push([xe - rc + rc * Math.cos(a), ze - rc + rc * Math.sin(a)]); } path.push([xe - rc, ze], [xs, ze]);
+    const cum = [0]; for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
+    const at = s => { let i = 1; while (i < path.length - 1 && cum[i] < s) i++; const t = (s - cum[i - 1]) / (cum[i] - cum[i - 1]), [ax, az] = path[i - 1], [bx, bz] = path[i]; return [ax + (bx - ax) * t, az + (bz - az) * t, Math.atan2(bz - az, bx - ax)]; };
+    for (let s = 0.0015; s < cum[cum.length - 1] - 0.001; s += 0.0036) { const [x, z, a] = at(s); ds.push(new THREE.SphereGeometry(1, 8, 6).scale(0.0012, 0.00035, 0.00045).rotateY(-a).translate(x, top(x, z) - 0.00012, z)); }
+    WAL_GEO.stitch = tcMerge(ds); }
+  add(tagMesh(WAL_GEO.stitch.clone(), 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
 // KEYS: three ~55 mm keys (a round head with a hole, a toothed blade) on a 25 mm split ring, lying flat.
