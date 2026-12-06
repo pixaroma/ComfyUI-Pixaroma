@@ -25547,16 +25547,26 @@ const MJUG_PRESETS = [['Measuring jug', {}], ['Measuring jug with water', { fill
 const MJUG_TABS = [{ id: 'shape', name: 'Jug', rows: [{ k: 'fill', l: 'Inside', type: 'choice', opts: [['empty', 'Empty'], ['water', 'Water']] }, { k: 'size', l: 'Size', type: 'choice', opts: [['1000', '1 litre'], ['500', '500 ml']] }] }];
 const measJugWords = P => `A ${P.size === '500' ? 'small ' : ''}glass measuring jug with a spout, a handle and printed measuring marks${P.fill === 'water' ? ', filled with water' : ', empty'}.`;
 function measJugMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = 0.12, rb = 0.05, rt = 0.056;
-  const sp = (r, y, th) => { const a = Math.atan2(Math.sin(th), Math.cos(th)), s = Math.exp(-((a / 0.32) ** 2)) * Math.max(0, (y - (H - 0.025)) / 0.025) ** 2; return [r + 0.014 * s, y + 0.004 * s]; };
-  const [jug, inner] = lbVessel([[0.0002, 0], [rb - 0.004, 0], [rb, 0.004], [rt, H]], 0.0035, sp); add(tagMesh(jug.geometry, 'glass'));
+  // (12-06, the user: "problems with the measuring jug") (1) the spout showed dark slivers on its rim: the pinch warp
+  // acted on a wall that was ONE profile segment (4 mm up to the rim) on 64 sides, so a few huge skewed triangles carried
+  // the whole lip. The wall now has a point every 4 mm (every 2.5 mm where the lip forms) and the jug is turned on 160
+  // sides (lbRev called here; the shared lbVessel is unchanged), so the lip bends smoothly, rim and all. (2) the marks
+  // were straight boxes standing on one vertical line beside a tapering, curved wall; each is now a raised strip BENT
+  // onto the cone (every point placed from the wall's own radius at its height), 0.6 mm proud.
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = 0.12, rb = 0.05, rt = 0.056, th = 0.0035;
+  const sp = (r, y, a0) => { const a = Math.atan2(Math.sin(a0), Math.cos(a0)), s = Math.exp(-((a / 0.32) ** 2)) * Math.max(0, (y - (H - 0.025)) / 0.025) ** 2; return [r + 0.014 * s, y + 0.004 * s]; };
+  const Rw = y => rb + (rt - rb) * (y - 0.004) / (H - 0.004), outer = [[0.0002, 0], [rb - 0.004, 0], [rb, 0.004]];
+  for (let y = 0.008; y < H - 0.025; y += 0.004) outer.push([Rw(y), y]);
+  for (let i = 0; i <= 10; i++) { const y = H - 0.025 + 0.025 * i / 10; outer.push([Rw(y), y]); }
+  const inner = lbInset(outer, th); add(tagMesh(lbRev(outer.concat(inner.slice().reverse()), COL.glass, sp, 160).geometry, 'glass'));
   if (P.fill === 'water') add(tagMesh(lbLiquid(inner, 0.082).geometry, 'liquid'));
   const hp = [[-0.0545, 0.106], [-0.085, 0.104], [-0.096, 0.08], [-0.09, 0.042], [-0.0515, 0.03]].map(([x, y]) => new THREE.Vector3(x, y, 0));
   add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 40, 0.0065, 12, false), 'glass'));
-  // the marks: a tick every 100 ml (about 9 mm), a longer one every 250 ml, on the side toward +z
-  for (let k = 1; k <= 9; k++) { const y = 0.012 + k * 0.0092, r = rb + (rt - rb) * y / H + 0.0003, long = k % 2 === 1, w = long ? 0.016 : 0.009, a = 0.5;
-    // rotateY(a) lays the tick's length along the surface at the angle PI/2 - a (its thickness points outward)
-    const m = new THREE.BoxGeometry(w, 0.0012, 0.0008); m.rotateY(a).translate(r * Math.cos(Math.PI / 2 - a), y, r * Math.sin(Math.PI / 2 - a)); add(tagMesh(m, 'label')); }
+  // the marks: a tick every 100 ml (about 9 mm), a longer one every 250 ml, toward +z beside the spout (lathe angle 0.5)
+  for (let k = 1; k <= 9; k++) { const yc = 0.012 + k * 0.0092, w = k % 2 === 1 ? 0.016 : 0.009, m = new THREE.BoxGeometry(w, 0.0014, 0.0008, 10, 6, 1), p = m.attributes.position;
+    // the front bulges (a bead, so the clay shows it); the back sits 0.2 mm inside the wall
+    for (let v = 0; v < p.count; v++) { const yy = yc + p.getY(v), zz = p.getZ(v) > 0 ? p.getZ(v) * (1 - 0.8 * (2 * p.getY(v) / 0.0014) ** 2) : p.getZ(v), r = Rw(yy) + 0.0002 + zz, f = 0.5 + p.getX(v) / Rw(yy); p.setXYZ(v, r * Math.sin(f), yy, r * Math.cos(f)); }
+    m.computeVertexNormals(); add(tagMesh(m, 'label')); }
   g.scale.setScalar(P.size === '500' ? 0.8 : 1);
   return centreGroup(new THREE.Group().add(g));
 }
