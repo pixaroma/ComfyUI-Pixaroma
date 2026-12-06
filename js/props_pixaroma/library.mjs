@@ -18514,7 +18514,7 @@ function workLightMesh(P) {
   for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3, c = Math.cos(a), s = Math.sin(a), hub = V(0.02 * c, 0.75, 0.02 * s), ft = V(0.45 * c, 0.016, 0.45 * s);
     tube(hub, ft, 0.011, 'label'); parts.foot.push(new THREE.SphereGeometry(0.016, 14, 10).translate(ft.x, ft.y, ft.z)); tube(V(0.02 * c, 0.45, 0.02 * s), hub.clone().lerp(ft, 0.5), 0.006, 'label'); }
   // the pole: the lower tube, its lock collar and knob, the upper tube up into the T bar; the bar with its tee and end caps
-  parts.label.push(new THREE.CylinderGeometry(0.016, 0.016, 0.85, 16).translate(0, 0.825, 0), new THREE.CylinderGeometry(0.012, 0.012, yb + 0.012 - 1.2, 14).translate(0, (yb + 0.012 + 1.2) / 2, 0));
+  parts.label.push(new THREE.CylinderGeometry(0.016, 0.016, 0.847, 16).translate(0, 0.8235, 0), new THREE.CylinderGeometry(0.012, 0.012, yb + 0.012 - 1.2, 14).translate(0, (yb + 0.012 + 1.2) / 2, 0));
   parts.foot.push(new THREE.CylinderGeometry(0.02, 0.02, 0.03, 16).translate(0, 1.235, 0), X(new THREE.CylinderGeometry(0.006, 0.006, 0.03, 10)).translate(0.032, 1.235, 0), X(new THREE.CylinderGeometry(0.012, 0.012, 0.012, 14)).translate(0.05, 1.235, 0));
   const bl = P.heads === 'one' ? 0.3 : 0.56;   // one lamp sits on a short bar
   parts.label.push(X(new THREE.CylinderGeometry(0.012, 0.012, bl, 14)).translate(0, yb, 0), new THREE.SphereGeometry(0.018, 14, 10).translate(0, yb, 0));
@@ -24051,7 +24051,7 @@ function sandcastleMesh(P) {
   const tw = [[0.3, 0.3], [-0.3, 0.3], [0.3, -0.3], [-0.3, -0.3]];
   for (const [x, z] of tw) { add(lbAt(lbRev([[0.0002, 0.03], [0.075, 0.03], [0.065, 0.2], [0.0002, 0.2]], S, sand, 32), x, 0, z)); add(lbAt(lbRev([[0.0002, 0.195], [0.075, 0.195], [0.0002, 0.29]], S, null, 32), x, 0, z)); }
   for (const [a, b] of [[0, 1], [0, 2], [1, 3], [2, 3]]) { const [x0, z0] = tw[a], [x1, z1] = tw[b], cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, alongX = z0 === z1;
-    add(fsBox(alongX ? 0.56 : 0.06, 0.12, alongX ? 0.06 : 0.56, cx, 0.03, cz, 'liquid')); for (let k = -2; k <= 2; k++) add(fsBox(0.05, 0.03, 0.05, cx + (alongX ? k * 0.11 : 0), 0.148, cz + (alongX ? 0 : k * 0.11), 'liquid')); }
+    add(fsBox(alongX ? 0.56 : 0.06, 0.122, alongX ? 0.06 : 0.56, cx, 0.028, cz, 'liquid')); for (let k = -2; k <= 2; k++) add(fsBox(0.05, 0.03, 0.05, cx + (alongX ? k * 0.11 : 0), 0.148, cz + (alongX ? 0 : k * 0.11), 'liquid')); }
   for (const [x, y, z] of [[0.12, 0.09, 0.331], [-0.1, 0.11, 0.331], [0.331, 0.08, 0.05]]) add(nyEll(z > 0.3 ? 0.02 : 0.008, 0.013, z > 0.3 ? 0.008 : 0.02, x, y, z, 'label', 12, 8));
   if (flag) { add(fsCyl(0.004, 0.25, 'y', 0, 0.5, 0, 'glass', 6)); const f = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(0.1, -0.03), new THREE.Vector2(0, -0.06)]); add(tagMesh(new THREE.ExtrudeGeometry(f, { depth: 0.002, bevelEnabled: false }).translate(0.003, 0.62, -0.001), 'cap')); }
   if (toys) { const [bk] = lbVessel([[0.0002, 0], [0.06, 0], [0.062, 0.005], [0.08, 0.14], [0.083, 0.145]], 0.003); add(tagMesh(bk.geometry.translate(0.5, 0, 0.32), 'cap'));
