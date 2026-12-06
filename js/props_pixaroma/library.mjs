@@ -34833,9 +34833,12 @@ function eagleGeo(kind) {
   const parts = (x, y, z, z0) => {
     let body = sdMin(sdEllF(x, y, z, 0, 0.083, 0, 0.025, 0.04, 0.024), sdEllF(x, y, z, 0.01, 0.094, 0, 0.022, 0.03, 0.022), 0.012);   // the body + full chest
     // a folded wing hugging the side (at z 0.019, 10.5 mm thick, a 4 mm join, the wings stood off the back like boards)
-    const wing = sdEllF(x, y, z, -0.007, 0.08, 0.0165, 0.02, 0.043, 0.0085);
-    body = sdMin(body, wing, 0.007);
-    const tail = sdEllF(x, y, z, -0.024, 0.043, 0, 0.0095, 0.024, 0.017);   // the flat tail
+    // (12-07 hunt) the folded wings MEET over the back (2.5 mm further in and back, a 10 mm join) and their tips converge over
+    // the tail; the tail a FLAT fan (8 mm thick) hanging below the wing tips. From behind the wings stood apart with a deep
+    // valley down the back and the tail was a round lump (19 mm thick)
+    const wing = sdMin(sdEllF(x, y, z, -0.0095, 0.08, 0.014, 0.02, 0.043, 0.0085), sdEllF(x, y, z, -0.022, 0.052, 0.006, 0.0075, 0.022, 0.0055), 0.006);
+    body = sdMin(body, wing, 0.01);
+    const tail = sdEllF(x, y, z, -0.027, 0.04, 0, 0.004, 0.028, 0.014);   // the flat tail
     body = sdMin(body, tail, 0.005);
     body = sdMin(body, sdEllF(x, y, z, 0.004, 0.054, 0.0105, 0.01, 0.014, 0.008), 0.005);   // a feathered thigh
     let head = sdMin(sdEllF(x, y, z, 0.018, 0.135, 0, 0.0145, 0.0135, 0.0122), sdEllF(x, y, z, 0.025, 0.1405, 0.0058, 0.0062, 0.0026, 0.0042), 0.003);   // the head + a brow ridge
