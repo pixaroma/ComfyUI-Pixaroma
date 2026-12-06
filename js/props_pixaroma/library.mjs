@@ -20703,7 +20703,7 @@ function eggdMesh(P) {
 // A canister vacuum with a corrugated hose, wand and floor head, or a cordless stick vacuum in its floor dock.
 function clV(x, y, z) { return new THREE.Vector3(x, y, z); }
 // a hollow rounded-rect tub: plan half sizes at the bottom (bx, bz) and top (tx, tz), height H, wall th, corner radius rc; outer is rel(u, t) displaced outward
-function clTub(bx, bz, tx, tz, H, th, rc, col, rel = null, N = 128) { const rows = [], K = 24;
+function clTub(bx, bz, tx, tz, H, th, rc, col, rel = null, N = 128, K = 24) { const rows = [];   // (fix 61) K rows up the wall: a fine relief needs rows finer than its own wave
   for (let i = 0; i <= K; i++) { const t = i / K, e = Math.min(1, t * H / 0.012), sh = 0.012 * (1 - Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e)))), hx = bx + (tx - bx) * t - sh, hz = bz + (tz - bz) * t - sh;
     rows.push(gaRR(hx, hz, Math.max(0.002, rc - sh), N).map(([x, z], j) => { const d = rel ? rel(j / N, t) : 0, L = Math.hypot(x, z) || 1; return [x - x / L * d, H * t, z - z / L * d]; })); }
   rows.push(gaRR(tx + 0.004, tz + 0.004, rc + 0.004, N).map(([x, z]) => [x, H - 0.004, z]), gaRR(tx + 0.004, tz + 0.004, rc + 0.004, N).map(([x, z]) => [x, H + 0.002, z]), gaRR(tx - th, tz - th, Math.max(0.002, rc - th), N).map(([x, z]) => [x, H + 0.002, z]));
@@ -20770,13 +20770,51 @@ function mopBucketMesh(P) {
 }
 function laundryMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, nz = sfValue(17);
-  if (P.kind === 'hamper') { const R = 0.2, H = 0.58, weave = (u, t) => 0.0035 * Math.sin(u * 2 * Math.PI * 40) * Math.sin(Math.PI * t * H / 0.014);
-    const tub = clTub(0.17, 0.15, 0.2, 0.17, H, 0.008, 0.15, COL.label, (u, t) => -weave(u, t), 160); add(tub);
-    const lid = ofPad(0.212, 0.182, 0.04, 0.015, 0.16, COL.label, null, ([x, y, z]) => [x, y + 0.02 * (1 - (x / 0.212) ** 2) * (1 - (z / 0.182) ** 2) * (y / 0.04), z]); lid.geometry.translate(0, H - 0.008, 0); add(lid);
-    add(tagMesh(new THREE.TorusGeometry(0.03, 0.007, 8, 24).translate(0, H + 0.06, 0), 'cap')); for (const s of [-1, 1]) { const h = new THREE.TorusGeometry(0.035, 0.007, 8, 24, Math.PI); h.rotateY(Math.PI / 2); h.translate(s * 0.198, H - 0.12, 0); add(tagMesh(h, 'cap')); }
+  // (12-06 fix 61, the user: "fix the laundry") the hamper's weave was 3.5 mm deep on 4 points a wave and ONE row per
+  // wave up the side: a ragged stepped outline; its lid a pad with a faceted rim, a low-poly ring on top and two half
+  // rings standing off the wall with open ends. Now a basket weave 2.2 mm deep on 16 points a wave and 6 rows a wave, a lid
+  // turned from one profile (a rolled rim over the wall's rim, a low dome), a smooth ring knob and rope loop handles whose
+  // ends run into the wall.
+  if (P.kind === 'hamper') { const H = 0.58, weave = (u, t) => 0.0022 * Math.sin(u * 2 * Math.PI * 40) * Math.sin(Math.PI * t * H / 0.014);
+    const tub = clTub(0.17, 0.15, 0.2, 0.17, H, 0.008, 0.15, COL.label, (u, t) => -weave(u, t), 640, 125); add(tub);
+    { const lp = [[0.012, 0], [0.0155, 0.0015], [0.0172, 0.006], [0.0168, 0.012], [0.014, 0.0165], [0.009, 0.019], [0, 0.021], [-0.03, 0.03], [-0.06, 0.038], [-0.09, 0.044], [-0.12, 0.048], [-0.145, 0.0505], [-0.158, 0.051]];
+      const yl = H + 0.002, rows = lp.map(([d, dy]) => gaRR(0.2 + d, 0.17 + d, Math.max(0.002, Math.min(0.15 + d, 0.169 + d)), 256).map(([x, z]) => [x, yl + dy, z]));
+      add(swLoops(rows, COL.label, false)); }
+    add(tagMesh(new THREE.TorusGeometry(0.03, 0.0065, 16, 64).translate(0, H + 0.077, 0), 'cap'));
+    for (const s of [-1, 1]) { const yh = H - 0.12, hx = 0.17 + 0.03 * yh / H, yb = H - 0.156, hb = 0.17 + 0.03 * yb / H;
+      const pts = [[hx - 0.006, yh, -0.045], [hx + 0.008, yh - 0.004, -0.044], [hb + 0.011, yh - 0.025, -0.032], [hb + 0.012, yb, 0], [hb + 0.011, yh - 0.025, 0.032], [hx + 0.008, yh - 0.004, 0.044], [hx - 0.006, yh, 0.045]].map(([x, y, z]) => clV(s * x, y, z));
+      add(gaTube(pts, () => 0.0065, 16, COL.cap, 90)); }
     return centreGroup(new THREE.Group().add(g)); }
-  const H = 0.27, slot = (u, t) => { const f = (u * 44) % 1, inS = f > 0.32 && f < 0.68 && t > 0.2 && t < 0.72, hand = Math.abs(u - 0.25) < 0.045 || Math.abs(u - 0.75) < 0.045; if (hand && t > 0.78 && t < 0.9) return 0.006; return inS ? 0.0055 * (1 - sstep(0.62, 0.68, Math.max(f, 1 - f))) : 0; };
-  add(clTub(0.25, 0.16, 0.3, 0.2, H, 0.006, 0.07, COL.glass, slot, 176));
+  // the plastic basket's slots and hand holes CUT through the wall (they were grooves pressed into it, the hand hole a
+  // 6 mm dent with dark slivers inside): the wall between the floor band and the rim is built on a grid whose lines fall
+  // on every slot's and hole's edges; a cell is wall or opening, every opening gets its own side walls.
+  const H = 0.27, th = 0.006, bx = 0.25, bz = 0.16, tx = 0.3, tz = 0.2, rc = 0.07;
+  const open = (u, t) => { const f = (u * 44) % 1; return (t > 0.2 && t < 0.72 && f > 0.32 && f < 0.68) || (t > 0.78 && t < 0.9 && (Math.abs(u - 0.25) < 0.045 || Math.abs(u - 0.75) < 0.045)); };
+  { const us = []; for (let k = 0; k < 44; k++) for (const f of [0, 0.08, 0.16, 0.24, 0.32, 0.5, 0.68, 0.76, 0.84, 0.92]) us.push((k + f) / 44);
+    us.push(0.205, 0.295, 0.705, 0.795); us.sort((a, b) => a - b); for (let i = us.length - 1; i > 0; i--) if (us[i] - us[i - 1] < 1e-7) us.splice(i, 1);
+    const ts = [0.05, 0.08, 0.11, 0.14, 0.17, 0.2]; for (let k = 1; k <= 13; k++) ts.push(Math.round((0.2 + 0.04 * k) * 1000) / 1000); ts.push(0.75, 0.78, 0.81, 0.84, 0.87, 0.9, 0.95, 1);
+    const NN = 2400, ring = (hx, hz, r) => { const p = gaRR(hx, hz, r, NN); return u => { const f = (((u % 1) + 1) % 1) * NN, i = Math.floor(f), w = f - i, a = p[i % NN], b = p[(i + 1) % NN]; return [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w]; }; };
+    const rowAt = (t, inner, y, sh = 0) => { const d = inner ? th : sh, f = ring(bx + (tx - bx) * t - d, bz + (tz - bz) * t - d, Math.max(0.002, rc - d)); return us.map(u => { const [x, z] = f(u); return [x, y, z]; }); };
+    const nU = us.length, nT = ts.length, O = ts.map(t => rowAt(t, false, H * t)), I = ts.map(t => rowAt(t, true, H * t)), S = [];
+    for (let i = 0; i < nT - 1; i++) S.push(us.map((u, j) => !open((u + (j + 1 < nU ? us[j + 1] : 1 + us[0])) / 2, (ts[i] + ts[i + 1]) / 2)));
+    const surf = (V, out) => { const pos = [], idx = []; for (const row of V) for (const p of row) pos.push(p[0], p[1], p[2]);
+      for (let i = 0; i < nT - 1; i++) for (let j = 0; j < nU; j++) if (S[i][j]) { const a = i * nU + j, b = i * nU + (j + 1) % nU, c = (i + 1) * nU + (j + 1) % nU, d = (i + 1) * nU + j; if (out) idx.push(a, d, c, a, c, b); else idx.push(a, c, d, a, b, c); }
+      const gm = new THREE.BufferGeometry(); gm.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gm.setIndex(idx); gm.computeVertexNormals(); return gm; };
+    add(tagMesh(surf(O, true), 'glass')); add(tagMesh(surf(I, false), 'glass'));
+    const sp = [], V3 = p => new THREE.Vector3(p[0], p[1], p[2]), quad = (p, toward) => { const [a, b, c, d] = p.map(V3), n = b.clone().sub(a).cross(c.clone().sub(a)), m = a.clone().add(b).add(c).add(d).multiplyScalar(0.25);
+      const q = n.dot(toward.clone().sub(m)) > 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c]; for (const v of q) sp.push(v.x, v.y, v.z); };
+    const mid = (i, j) => { const jj = (j + nU) % nU, j1 = (jj + 1) % nU; return V3(O[i][jj]).add(V3(O[i + 1][j1])).add(V3(I[i][jj])).add(V3(I[i + 1][j1])).multiplyScalar(0.25); };
+    for (let i = 0; i < nT - 1; i++) for (let j = 0; j < nU; j++) { const L = S[i][(j - 1 + nU) % nU], R2 = S[i][j]; if (L !== R2) quad([O[i][j], O[i + 1][j], I[i + 1][j], I[i][j]], mid(i, L ? j : j - 1)); }
+    for (let i = 1; i < nT - 1; i++) for (let j = 0; j < nU; j++) { const D = S[i - 1][j], U = S[i][j]; if (D !== U) { const j1 = (j + 1) % nU; quad([O[i][j], O[i][j1], I[i][j1], I[i][j]], mid(D ? i : i - 1, j)); } }
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); sg.computeVertexNormals(); add(tagMesh(sg, 'glass'));
+    // the floor band under the wall (rounded bottom edge, floors closed) and the rolled rim over it, on the same points
+    const bot = []; for (const t of [0, 0.006, 0.012, 0.02, 0.03, 0.04, 0.05]) { const e = Math.min(1, t * H / 0.012); bot.push(rowAt(t, false, H * t, 0.012 * (1 - Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e)))))); }
+    for (const t of [0.05, 0.04, 0.03, 0.02, 0.01, 0]) bot.push(rowAt(t, true, Math.max(th, H * t)));
+    add(swLoops(bot, COL.glass, false));
+    const lipR = [O[nT - 1], rowAt(1, false, H - 0.004, -0.004), rowAt(1, false, H + 0.002, -0.004), I[nT - 1].map(([x, , z]) => [x, H + 0.002, z]), I[nT - 1]];
+    const lpos = [], lidx = []; for (const row of lipR) for (const p of row) lpos.push(p[0], p[1], p[2]);
+    for (let i = 0; i < lipR.length - 1; i++) for (let j = 0; j < nU; j++) { const a = i * nU + j, b = i * nU + (j + 1) % nU, c = (i + 1) * nU + (j + 1) % nU, d = (i + 1) * nU + j; lidx.push(a, d, c, a, c, b); }
+    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lpos, 3)); lg.setIndex(lidx); lg.computeVertexNormals(); add(tagMesh(lg, 'glass')); }
   // (12-03, both reviewers: 'a jagged rocky mound with sharp peaks, the sleeve a stiff hooked pipe') ONE cloth surface
   // (no pieces through each other): a low heap level with the rim at its edge, overlapping pieces with a rolled hem where
   // one lies on another, soft rounded folds; its edge tucks down inside the wall. The sleeve is a FLAT cloth tube that
@@ -20794,8 +20832,8 @@ function laundryMesh(P) {
       rows.push(gaRR(0.279 * sc, 0.181 * sc, Math.max(0.001, 0.058 * sc), N).map(([x, z]) => [x, top(x, z) - drop, z])); }
     add(swLoops(rows, COL.cap, false));
     const wall = y => 0.16 + 0.04 * y / H, A = 0.028, B = 0.008, on = (x, z) => Math.max(top(x - A, z), top(x, z), top(x + A, z)) + B + 0.001;
-    const cv = new THREE.CatmullRomCurve3([clV(0.1, on(0.1, 0.0) - 0.02, 0.0), clV(0.12, on(0.12, 0.05) - 0.004, 0.05), clV(0.14, on(0.14, 0.1), 0.1), clV(0.16, Math.max(on(0.16, 0.17), H + 0.013), 0.17), clV(0.17, H + 0.012, 0.204), clV(0.175, H - 0.005, wall(H - 0.005) + 0.016),
-      clV(0.183, H - 0.05, wall(H - 0.05) + 0.0105), clV(0.197, H - 0.1, wall(H - 0.1) + 0.011), clV(0.205, H - 0.145, wall(H - 0.145) + 0.017)]), sl = [];
+    const cv = new THREE.CatmullRomCurve3([clV(0.06, on(0.06, 0.0) - 0.02, 0.0), clV(0.08, on(0.08, 0.05) - 0.004, 0.05), clV(0.1, on(0.1, 0.1), 0.1), clV(0.12, Math.max(on(0.12, 0.17), H + 0.013), 0.17), clV(0.13, H + 0.012, 0.204), clV(0.135, H - 0.005, wall(H - 0.005) + 0.016),
+      clV(0.14, H - 0.05, wall(H - 0.05) + 0.0105), clV(0.148, H - 0.1, wall(H - 0.1) + 0.011), clV(0.153, H - 0.145, wall(H - 0.145) + 0.017)]), sl = [];   // (fix 61) hangs on the long side's flat part, clear of the hand hole: at x 0.17-0.2 its outer edge ran into the round corner, through the wall
     for (let i = 0; i <= 70; i++) { const t = i / 70, p = cv.getPointAt(t), T = cv.getTangentAt(t), sd = clV(1, 0, 0).sub(T.clone().multiplyScalar(T.x)).normalize(), nn = sd.clone().cross(T).normalize(), a = A * (1.35 - 0.45 * t) * (1 + 0.1 * sstep(0.9, 0.96, t)) * (1 + 0.02 * Math.sin(t * 31)), bw = B * (1 + 0.25 * sstep(0.45, 0.6, t) * Math.pow(Math.max(0, Math.sin(t * 52)), 2)), lp = [];   // the sleeve narrows from the shoulder to a cuff; wrinkles across where it hangs
       for (let j = 0; j < 20; j++) { const ang = 2 * Math.PI * j / 20, c = Math.cos(ang), sn = Math.sin(ang), bb = bw * Math.sign(sn) * Math.pow(Math.abs(sn), 0.6); lp.push([p.x + sd.x * a * c + nn.x * bb, p.y + sd.y * a * c + nn.y * bb, p.z + sd.z * a * c + nn.z * bb]); }
       sl.push(lp); }
