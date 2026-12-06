@@ -8953,8 +8953,10 @@ function cdMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, y0 = P.show === 'on' ? 0.0102 : 0, x0 = P.show === 'on' ? 0.045 : 0;
   if (P.show !== 'disc') { add(chBox(0.142, 0.0101, 0.125, 0.0012, 0, 0, 0, 'cap', 2));
     add(arBox(0.009, 0.0106, 0.126, 0, -0.0675, 0, 0, 'foot')); }   // the hinge spine on the left, a hair proud of the case (12-06: it WAS the case's own left strip, every face shared)
-  // the outline runs inward along the top (reversed) so the top faces up
-  if (P.show !== 'case') { const d = new THREE.LatheGeometry([V(0.0075, y0 + 0.0012), V(0.06, y0 + 0.0012), V(0.06, y0), V(0.0075, y0), V(0.0075, y0 + 0.0012)].reverse(), 96); d.translate(x0, 0, 0); add(tagMesh(d, 'glass'));
+  // the outline runs inward along the top (reversed) so the top faces up. (12-07, zigzag audit) every corner is listed
+  // TWICE: three's lathe averages a corner's normal over both sides weighted by their length, so the 1.2 mm edge took
+  // the faces' up and down normals and its lower half drew dark (a zero-length step keeps each side's own normal)
+  if (P.show !== 'case') { const d = new THREE.LatheGeometry([V(0.0075, y0 + 0.0012), V(0.0075, y0), V(0.0075, y0), V(0.06, y0), V(0.06, y0), V(0.06, y0 + 0.0012), V(0.06, y0 + 0.0012), V(0.0075, y0 + 0.0012)], 96); d.translate(x0, 0, 0); add(tagMesh(d, 'glass'));
     const hub = new THREE.RingGeometry(0.0075, 0.0165, 48); hub.rotateX(-Math.PI / 2); hub.translate(x0, y0 + 0.00125, 0); add(tagMesh(hub, 'label')); }
   return centreGroup(new THREE.Group().add(g));
 }
