@@ -3070,7 +3070,7 @@ function muOne(P, rand, k) {
   const sF = Math.min(0.6, rs / Rc * 1.3), gN = Math.round(clamp(Rc * 120, 30, 56));
   // gill plates hang DEEP (up to ~0.2 of the cap radius, deepest a third in from the margin): at 0.12 they read as
   // faint lines from below and the user asked "and the gills under the cap?" (11-26)
-  const gd = s => { const t = (s - sF) / (1 - sF); return t <= 0 ? 0 : Rc * (0.2 - 0.06 * (1 - o)) * Math.sin(Math.PI * Math.min(1, t * 1.02) ** 0.85) ** 0.6 * sstep(0, 0.08, t); };
+  const gd = s => { const t = (s - sF) / (1 - sF); return t <= 0 ? 0 : Rc * (0.2 - 0.06 * (1 - o)) * Math.sin(Math.PI * Math.min(1, t * 1.02) ** 0.85) ** 0.6 * sstep(0, 0.22, t); };   // (12-06 hunt) inner ends curve up over 22 % (at 8 % a ring of teeth round the stem)
   const capY = sh - und(sF) + 0.004;   // the underside at the stem sits on the stem top
   const rows = [], NR = 22, pores = P.under === 'pores';
   rows.push({ r: 0, y: capY + und(0) - (pores ? Rc * 0.02 : 0), c: COL.label });
@@ -3078,10 +3078,29 @@ function muOne(P, rand, k) {
     // the sponge: thick in the middle of its span, thinning to NOTHING a little inside the margin, so the cap's rounded
     // edge overhangs it (a bun), not a drum with vertical sides
     if (pores) rows.push({ r, y: capY + und(s) - Rc * 0.12 * Math.sin(Math.PI * clamp((s - sF * 0.6) / (0.93 - sF * 0.6), 0, 1)) ** 0.7, c: COL.label });
-    else rows.push({ r, y: phi => capY + und(s) - gd(s) * muGills(phi, (s - sF) / (1 - sF), gN), c: COL.label }); }
+    else rows.push({ r, y: capY + und(s), c: COL.label }); }
   for (let i = NR; i >= 0; i--) { const s = i / NR; rows.push({ r: rOf(s), y: capY + top(s), c: COL.cap }); }
-  // fine gills only where they can be SEEN: a closed young cap hides them (45 ms for a group of 4 before)
-  const capG = new THREE.Group(); capG.add(lathe(rows, pores || o < 0.15 ? 180 : gN * 8));
+  const capG = new THREE.Group(); capG.add(lathe(rows, 180));
+  // (12-06 hunt) the GILLS as real thin plates hanging from a smooth underside, flat-shaded: main gills from the stem
+  // gap, half gills between them from 0.3 of the span, quarter gills from 0.62 (the same angles and depths muGills gave).
+  // They were a heightfield on the underside, each plate ONE sample wide: a V wedge whose sides turned dark in turn and
+  // whose tips made a starburst of dark teeth round the stem. A closed young cap hides them (none built).
+  if (!pores && o >= 0.15) {
+    const pos = [], nor = [], hw = Rc * 0.004, A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), E = new THREE.Vector3(), F = new THREE.Vector3();
+    const quad = (a, b, c, d, away) => { E.subVectors(b, a); F.subVectors(c, a); const n = E.cross(F).normalize(); if (n.dot(away) < 0) { [b, d] = [d, b]; n.negate(); }
+      for (const p of [a, b, c, a, c, d]) { pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); } };
+    const plate = (phi, ts, te, K) => { const w = new THREE.Vector3(-Math.sin(phi), 0, Math.cos(phi)), wn = w.clone().negate(), R = [];
+      for (let j = 0; j <= K; j++) { const t = ts + (0.985 - ts) * (j / K) ** 1.5, s = sF + t * (1 - sF), r = rOf(s), d = gd(s) * (te > 0 ? sstep(ts, te, t) : 1), yU = capY + und(s);
+        const c = new THREE.Vector3(r * Math.cos(phi), 0, r * Math.sin(phi)), top = c.clone().setY(yU + Math.min(0.003, th(s) * 0.5)), bot = c.clone().setY(yU - d);
+        R.push([top.clone().addScaledVector(w, -hw), top.clone().addScaledVector(w, hw), bot.clone().addScaledVector(w, -hw), bot.clone().addScaledVector(w, hw), top, bot]); }
+      for (let j = 0; j < K; j++) { const [tl, tr, bl, br, t0, b0] = R[j], [tl2, tr2, bl2, br2] = R[j + 1];
+        if (b0.y > t0.y - 1e-4 && R[j + 1][5].y > R[j + 1][4].y - 1e-4) continue;
+        quad(tl, bl, bl2, tl2, wn); quad(tr, tr2, br2, br, w); quad(bl, br, br2, bl2, A.subVectors(b0, t0).normalize().clone()); } };
+    for (let k = 0; k < gN; k++) { const a = 2 * Math.PI * k / gN, st = 2 * Math.PI / gN;
+      plate(a, 0, 0, 28); plate(a + st / 2, 0.3, 0.45, 20); plate(a + st / 4, 0.62, 0.78, 14); plate(a + 3 * st / 4, 0.62, 0.78, 14); }
+    const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gg.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    const gc = new Float32Array(pos.length); for (let i = 0; i < gc.length; i += 3) { gc[i] = COL.label.r; gc[i + 1] = COL.label.g; gc[i + 2] = COL.label.b; } gg.setAttribute('color', new THREE.BufferAttribute(gc, 3));
+    const gm = new THREE.Mesh(gg, MAT.clay); gm.userData.zone = 'body'; capG.add(gm); }
   // warts (one size whatever the cap, so a small cap is crowded) or flat scales (denser to the middle)
   if (P.spots !== 'smooth' && P.warts > 0.01) {
     const flakes = P.spots === 'flakes', wr = (flakes ? 0.02 : 0.011) * P.cap / 0.6, n = Math.min(320, Math.round(P.warts * (flakes ? 120 : 260) * (Rc / 0.3) ** 2)), pos = [], idx = [];
