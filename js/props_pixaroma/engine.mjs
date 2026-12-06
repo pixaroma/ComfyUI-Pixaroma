@@ -42,7 +42,16 @@ function patchShadowChunk(T) {
   const PIX_PCSS = `
 #define PIX_NB 24
 #define PIX_NF 56
-float pixPCSS( sampler2D shadowMap, vec2 mapSize, float k, vec4 c ) {
+float pixPCSS( sampler2D shadowMap, vec2 mapSize, float k, vec4 c, float bias ) {
+#ifdef PIX_FLOOR
+	// (12-06) the FLOOR is not in the shadow map (it casts nothing), so the sun's depth bias (0.0054 x unit along the
+	// light, there for the props' own faces) only hid real blockers near it: a part closer than ~2-5 mm to the floor cast
+	// no floor shadow, so a whisk wire's shadow broke for 3 cm round its contact (the user: the shadow breaks, a dark stub
+	// ending in the air). The floor drops that bias and keeps a margin of 1.0 / (mapSize x k) in depth, about 15 texels of
+	// the floor's own depth at the sun's slope: small enough to keep a 1.4 mm wire's contact, big enough that a flat
+	// bottom resting on the floor leaves no dotted line along its lit edge (measured 0.1 / 0.25 / 0.5 / 1.0).
+	c.z -= bias + 1.0 / ( mapSize.x * k );
+#endif
 	vec2 uv = c.xy; float zR = c.z, tx = 1.0 / mapSize.x, a0 = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) * PI2;
 	float searchR = clamp( k * 0.12, 2.0 * tx, 0.05 ), sum = 0.0, n = 0.0;
 	for ( int i = 0; i < PIX_NB; i ++ ) { float r = sqrt( ( float( i ) + 0.5 ) / float( PIX_NB ) ), th = a0 + float( i ) * 2.39996323;
@@ -58,7 +67,7 @@ float pixPCSS( sampler2D shadowMap, vec2 mapSize, float k, vec4 c ) {
     const ch0 = T.ShaderChunk.shadowmap_pars_fragment, g0 = ch0.indexOf("float getShadow("),
       p0 = ch0.indexOf("#if defined( SHADOWMAP_TYPE_PCF )", g0), u0 = ch0.indexOf("#ifdef USE_SHADOWMAP");
     if (g0 > 0 && p0 > g0 && u0 >= 0 && u0 < g0 && ch0.indexOf("pixPCSS") < 0) {
-      const ch = ch0.slice(0, p0) + "if ( shadowRadius < 0.0 ) return pixPCSS( shadowMap, shadowMapSize, - shadowRadius, shadowCoord );\n\t\t" + ch0.slice(p0);
+      const ch = ch0.slice(0, p0) + "if ( shadowRadius < 0.0 ) return pixPCSS( shadowMap, shadowMapSize, - shadowRadius, shadowCoord, shadowBias );\n\t\t" + ch0.slice(p0);
       T.ShaderChunk.shadowmap_pars_fragment = ch.slice(0, u0 + 20) + "\n" + PIX_PCSS + ch.slice(u0 + 20);
     } else if (ch0.indexOf("pixPCSS") < 0) {
       SHADOW_SOFT.tan = 0;
@@ -103,8 +112,10 @@ function stage() {
   // so a pale ring lay round the base of every pan, wok and bowl (the user: lit from below, like a white plate under
   // it). The props keep theirs (it stops acne on their own curved faces); the floor is flat and its constant depth
   // bias is far bigger than one shadow texel's depth step. A/B over 182 props: fuller contact shadows, no acne.
-  const floorNoNormalBias = (m) => { m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace("#include <shadowmap_vertex>", T.ShaderChunk.shadowmap_vertex.replace("shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias", "vec3( 0.0 )")); };
-    m.customProgramCacheKey = () => "pixPropsFloorNoNormalBias1"; return m; };
+  // (12-06, fix 31) PIX_FLOOR: the floor also drops the constant depth bias (pixPCSS above: a thin wire's contact).
+  const floorNoNormalBias = (m) => { m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace("#include <shadowmap_vertex>", T.ShaderChunk.shadowmap_vertex.replace("shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias", "vec3( 0.0 )"));
+      sh.fragmentShader = "#define PIX_FLOOR\n" + sh.fragmentShader; };
+    m.customProgramCacheKey = () => "pixPropsFloorNoBias2"; return m; };
   const shadowFloor = floorNoNormalBias(new T.ShadowMaterial({ opacity: 0.22 }));
   const floor = new T.Mesh(floorGeo, shadowFloor);
   floor.receiveShadow = true;
