@@ -10187,7 +10187,7 @@ function beltMesh(P) {
 const SWATCH_DEF = { kind: 'square' };
 const SWATCH_PRESETS = [['Smartwatch', {}], ['Round smartwatch', { kind: 'round' }]];
 const SWATCH_TABS = [{ id: 'shape', name: 'Watch', rows: [{ k: 'kind', l: 'Case', type: 'choice', opts: [['square', 'Square'], ['round', 'Round']] }] }];
-const smartwatchWords = P => `A ${P.kind} smartwatch lying face up, a dark glass screen, a crown on the side and a sport strap laid out flat.`;
+const smartwatchWords = P => `A ${P.kind} smartwatch lying face up, a dark glass screen, a crown on the side and a sport strap lying out from both ends, the holed end curling up.`;
 function smartwatchMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, T = 0.0107, round = P.kind === 'round', L = round ? 0.022 : 0.022;
   if (round) { const c = new THREE.CylinderGeometry(0.022, 0.021, T - 0.0015, 64); c.translate(0, (T - 0.0015) / 2, 0); add(tagMesh(c, 'glass'));
@@ -10196,9 +10196,17 @@ function smartwatchMesh(P) {
   else { add(chBox(0.038, T, 0.044, 0.0045, 0, 0, 0, 'glass', 5)); add(chBox(0.0335, 0.0012, 0.0395, 0.0035, 0, T - 0.0009, 0, 'liquid', 4)); }
   const cr = new THREE.CylinderGeometry(0.0034, 0.0034, 0.0032, 24); cr.rotateZ(Math.PI / 2); cr.translate((round ? 0.022 : 0.019) + 0.0014, T * 0.55, -0.005); add(tagMesh(cr, 'cap'));
   add(arBox(0.0016, 0.0032, 0.009, 0, (round ? 0.0215 : 0.019) + 0.0005, T * 0.4, 0.008, 'cap'));
-  // the straps: 22 mm wide, 3 mm thick, flat on the table out of both ends; the long one has holes, the short one a buckle
-  for (const s of [-1, 1]) { const len = s > 0 ? 0.11 : 0.085; add(chBox(0.022, 0.003, len, 0.0012, 0, 0, s * (L - 0.004 + len / 2), 'foot', 2)); }
-  for (let i = 0; i < 7; i++) { const h = new THREE.CylinderGeometry(0.0011, 0.0011, 0.0006, 10); h.translate(0, 0.003, L + 0.03 + i * 0.008); add(tagMesh(h, 'label')); }
+  // the straps: 22 mm wide, 3 mm thick (a swept rounded section). (12-07) Each leaves the case at lug height, arcs down to
+  // the table and lies flat; the long holed strap's last 30 mm curls up the way a worn strap does (they were two flat 3 mm
+  // boards under the case, a ruler). The short one, with the buckle, lies flat to its end
+  const strap = (len, curl, sgn) => { const rr = 0.0012, hw = 0.011, ht = 0.0015, ring = [], P3 = [], n = 90, du = len / n;
+    for (const [cx, cy, a0] of [[hw - rr, ht - rr, 0], [-hw + rr, ht - rr, Math.PI / 2], [-hw + rr, -ht + rr, Math.PI], [hw - rr, -ht + rr, 1.5 * Math.PI]]) for (let k = 0; k <= 3; k++) { const a = a0 + Math.PI / 2 * k / 3; ring.push([cx + rr * Math.cos(a), cy + rr * Math.sin(a)]); }
+    let z = L - 0.008, y = 0, yFlat = 0; for (let i = 0; i <= n; i++) { const u = i * du, th = (u > 0.008 && u < 0.02 ? -0.43 * Math.sin(Math.PI * (u - 0.008) / 0.012) : 0) + (curl && u > len - 0.03 ? 1.2 * ((u - (len - 0.03)) / 0.03) ** 2 : 0);
+      P3.push([z, y, th]); if (u <= 0.025) yFlat = y; z += Math.cos(th) * du; y += Math.sin(th) * du; }
+    const rows = P3.map(([zz, yy, th]) => { const c = Math.cos(th), sn = Math.sin(th), y0 = yy - yFlat + ht; const r = ring.map(([x, q]) => [x, y0 + c * q, sgn * (zz - sn * q)]); return sgn > 0 ? r.reverse() : r; });   // (ring order: faces out)
+    const m = swLoops(rows, COL.foot, false); m.userData.zone = 'foot'; return m; };
+  add(strap(0.11, true, 1)); add(strap(0.089, false, -1));
+  for (let i = 0; i < 7; i++) { const h = new THREE.CylinderGeometry(0.0011, 0.0011, 0.0006, 10); h.translate(0, 0.003, L + 0.023 + i * 0.0075); add(tagMesh(h, 'label')); }
   const bk = new THREE.TorusGeometry(0.0115, 0.0012, 6, 24, Math.PI); bk.rotateX(-Math.PI / 2); bk.scale(1, 1, 0.8); bk.translate(0, 0.0032, -(L + 0.075)); add(tagMesh(bk, 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
