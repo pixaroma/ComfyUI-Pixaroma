@@ -9510,7 +9510,7 @@ function sneakerShoe(P) {
   // boot's 118 it was an ankle shoe on a blade
   const hShaft = P.skate ? 0.16 : 0.118;
   const sm = t => t * t * (3 - 2 * t), Hboot = u => (u < 0.12 ? 0.036 * k * Math.sin(u / 0.12 * Math.PI / 2) : u < 0.42 ? k * (0.036 + 0.02 * (u - 0.12) / 0.3)
-    : 0.056 * k + (0.118 * k - 0.056 * k) * sm(Math.min(1, (u - 0.42) / 0.2))) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * u - 1), 6)), 0.175);
+    : 0.056 * k + (hShaft * k - 0.056 * k) * sm(Math.min(1, (u - 0.42) / 0.2))) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * u - 1), 6)), 0.175);
   // (12-03, the user: 'sneaker and boot need a better look, see references'; shoe_refs_1203.md) the boot's shaft 118 mm over
   // the sole (163 from the floor with the heel, refs 150-160; 165 made a knee boot); the sneaker's vamp rises in a curve to
   // a 78 mm instep (it climbed in a straight line to 62: a flat slipper)
