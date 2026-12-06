@@ -35358,9 +35358,17 @@ function mdvHelmF(kind) {
       for (const s of [-1, 1]) f = Math.min(f, sdEll(x, y, z, s * 0.104, 0.166, 0.035, 0.012, 0.012, 0.012));
       return f; }; }
   if (kind === 'barbute') { const a = 0.104, b = 0.124, sc = (y) => (y < 0.12 ? 1 + 0.035 * Math.max(0, (0.06 - y) / 0.06) : Math.sqrt(Math.max(0, 1 - ((y - 0.12) / 0.155) ** 2)));
-    const out = (x, y, z) => sdMax((Math.hypot(x / a, z / b) - sc(y)) * 0.1, y - 0.276, 0.003);
-    return (x, y, z) => { const o = out(x, y, z); let f = sdMax(Math.max(o, -o - T), -y, 0.002);
-      f = Math.min(f, Math.max(o - 0.007, -o - T, Math.abs(x) - 0.0045, 0.15 - y));
+    // (12-06 hunt) a real distance: the dome = an ellipsoid (first-order ellipsoid distance), the wall below = its ellipse
+    // divided by its slope. It was (hypot - sc(y)) * 0.1, whose slope blows up toward the crown (sc is a square root), so the
+    // 7.5 mm shell there was thinner than the 3.8 mm grid and the whole crown broke into a field of triangle teeth.
+    // The outer surface (the zero set) is the same.
+    const out = (x, y, z) => { let F;
+      if (y >= 0.12) { const k0 = Math.hypot(x / a, (y - 0.12) / 0.155, z / b), k1 = Math.hypot(x / (a * a), (y - 0.12) / 0.024025, z / (b * b)); F = k1 > 1e-9 ? k0 * (k0 - 1) / k1 : -0.12; }
+      else { const h = Math.hypot(x / a, z / b), g = h > 1e-6 ? Math.hypot(x / (a * a), z / (b * b)) / h : 1 / a; F = (h - sc(y)) / Math.hypot(g, y < 0.06 ? 0.035 / 0.06 : 0); }
+      return sdMax(F, y - 0.276, 0.003); };
+    // the medial ridge: a smooth keel raised 4 mm on the outside, 28 mm wide, fading in from the brow (a sharp-cornered
+    // 9 x 7 mm bar stepped along both edges on the 3.8 mm grid)
+    return (x, y, z) => { const o = out(x, y, z), kl = 0.004 * Math.max(0, 1 - (x / 0.014) ** 2) ** 2 * sstep(0.15, 0.19, y); let f = sdMax(Math.max(o - kl, -o - T), -y, 0.002);
       const open = sdMin(Math.max(Math.abs(x) - 0.03, y - 0.17, 0.02 - z), Math.max(Math.abs(x) - 0.072, Math.abs(y - 0.155) - 0.022, 0.02 - z), 0.012);
       return sdMax(f, -open, 0.003); }; }
   const a = 0.112, b = 0.13, H = 0.29;
