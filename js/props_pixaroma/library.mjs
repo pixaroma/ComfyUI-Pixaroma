@@ -11674,7 +11674,8 @@ function paintMesh(P) {
       if (y + 0.003 <= H - 0.07) { add(tagMesh(new THREE.TorusGeometry(r, 0.003, 8, 72).rotateX(Math.PI / 2).translate(0, y, 0), 'glass')); continue; }
       const gp = 0.008 / r; for (const k of [0, 1]) add(tagMesh(new THREE.TorusGeometry(r, 0.003, 8, 36, Math.PI - 2 * gp).rotateZ(gp + k * Math.PI).rotateX(Math.PI / 2).translate(0, y, 0), 'glass')); }
     if (open) add(tagMesh(new THREE.CylinderGeometry(f(H * 0.78) - t + 0.001, f(H * 0.78) - t + 0.001, 0.004, 64).translate(0, H * 0.78, 0), 'liquid'));
-    else { add(tagMesh(fdLathe([[0.0005, H + 0.012], [f(H) + 0.01, H + 0.012], [f(H) + 0.012, H + 0.004], [f(H) + 0.012, H - 0.012], [f(H) + 0.006, H - 0.012], [f(H) + 0.006, H + 0.004], [0.0005, H + 0.004]], 72), 'cap')); }
+    // (12-07 fault hunt: the lid's profile ran clockwise, so its faces pointed inward and the closed bucket's top showed dark)
+    else { add(tagMesh(fdLathe([[0.0005, H + 0.004], [f(H) + 0.006, H + 0.004], [f(H) + 0.006, H - 0.012], [f(H) + 0.012, H - 0.012], [f(H) + 0.012, H + 0.004], [f(H) + 0.01, H + 0.012], [0.0005, H + 0.012]], 72), 'cap')); }
     for (const sx of [-1, 1]) add(sfBox(0.012, 0.03, 0.02, sx * (f(H - 0.05) + 0.005), H - 0.07, 0, 'glass', 0.003));
     const arcP = []; for (let i = 0; i <= 40; i++) { const a = Math.PI * i / 40; arcP.push(tlV(-(f(H - 0.055) + 0.012) * Math.cos(a), H - 0.055 + 0.03 * Math.sin(a), -(f(H - 0.055) + 0.012) * Math.sin(a) * 0.98)); }
     add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arcP), 80, 0.0025, 8, false), 'label'));
