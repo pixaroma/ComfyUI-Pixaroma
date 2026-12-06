@@ -36646,15 +36646,27 @@ const GFLT_ZONES = 'Zones colours: blue = the glass balls, yellow = the rope net
 const GFLT_DEF = { n: 'one', size: 1 };
 const GFLT_PRESETS = [['Glass fishing float', {}], ['Three glass floats', { n: 'three' }]];
 const GFLT_TABS = [{ id: 'shape', name: 'Float', rows: [{ k: 'n', l: 'How many', type: 'choice', opts: [['one', 'One'], ['three', 'Three of different sizes']] }, srow('size', 'Size', 0.4, 2, 0.01)] }];
-const gfltWords = P => `${P.n === 'three' ? 'Three Japanese glass fishing floats of different sizes, each' : `A Japanese glass fishing float about ${Math.round(25 * P.size)} cm across,`} a glass ball held in a knotted rope net with a loop on top.`;
+const gfltWords = P => `${P.n === 'three' ? 'Three Japanese glass fishing floats of different sizes, each' : `A Japanese glass fishing float about ${Math.round(25 * P.size)} cm across,`} a glass ball held in a knotted diamond-mesh rope net with a loop on top.`;
+// (12-06 hunt) the net was 6 meridian ribs + 2 latitude rings: a birdcage. A float net is a KNOTTED DIAMOND MESH: NK
+// cords fan down from the top knot, at each row of knots every cord pairs off with its neighbour (the rows offset half
+// a mesh), and they gather again into the bottom knot the float rests on. Each cord is a great-circle arc on the glass
+// (a rope in tension over a ball), all cords one merged mesh, all knots another.
 function gfltOne(R) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, rr = 0.0042, Rr = R + rr * 0.9, cy = R + 0.0085;
-  add(tagMesh(new THREE.SphereGeometry(R, 40, 28).translate(0, cy, 0), 'glass'));
-  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 6, pts = []; for (let i = 0; i <= 48; i++) { const f = -Math.PI / 2 + 2 * Math.PI * i / 48; pts.push(mdvV(Rr * Math.cos(f) * Math.cos(a), cy + Rr * Math.sin(f), Rr * Math.cos(f) * Math.sin(a))); } add(gaTube(pts, () => rr, 6, COL.label, 160)); }
-  for (const f of [-Math.PI / 5, Math.PI / 5]) { add(tagMesh(new THREE.TorusGeometry(Rr * Math.cos(f), rr, 6, 96).rotateX(Math.PI / 2).translate(0, cy + Rr * Math.sin(f), 0), 'label'));
-    for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; add(tagMesh(new THREE.SphereGeometry(0.0068, 8, 6).translate(Rr * Math.cos(f) * Math.cos(a), cy + Rr * Math.sin(f), Rr * Math.cos(f) * Math.sin(a)), 'label')); } }
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, rr = 0.003, Rr = R + rr * 0.8, cy = R + 0.0085;
+  add(tagMesh(new THREE.SphereGeometry(R, 56, 36).translate(0, cy, 0), 'glass'));
+  const NK = R > 0.1 ? 12 : R > 0.08 ? 10 : 8, NR = R > 0.1 ? 8 : 6, st = 2 * Math.PI / NK, ropes = [], knots = [];
+  const dir = (f, a) => mdvV(Math.cos(f) * Math.cos(a), Math.sin(f), Math.cos(f) * Math.sin(a)), at = (v, r) => mdvV(v.x * r, cy + v.y * r, v.z * r);
+  const lat = i => 1.15 - 2.3 * i / (NR - 1), knotA = (i, k) => (k + (i % 2) / 2) * st;
+  const cord = (u, v) => { const ang = u.angleTo(v), n = Math.max(4, Math.ceil(ang * Rr / 0.006)), pts = [];
+    for (let j = 0; j <= n; j++) { const t = j / n; pts.push(at(u.clone().multiplyScalar(Math.sin((1 - t) * ang)).addScaledVector(v, Math.sin(t * ang)).divideScalar(Math.sin(ang)), Rr)); }
+    ropes.push(gaTube(pts, () => rr, 6, COL.label, n * 2).geometry); };
+  for (let k = 0; k < NK; k++) { cord(mdvV(0, 1, 0), dir(lat(0), knotA(0, k))); cord(dir(lat(NR - 1), knotA(NR - 1, k)), mdvV(0, -1, 0)); }
+  for (let i = 0; i < NR; i++) for (let k = 0; k < NK; k++) { const a = knotA(i, k), v = dir(lat(i), a), p = at(v, Rr + rr * 0.3);
+    knots.push(new THREE.SphereGeometry(rr * 1.75, 10, 8).translate(p.x, p.y, p.z));
+    if (i < NR - 1) for (const s of [-0.5, 0.5]) cord(v, dir(lat(i + 1), a + s * st)); }
+  add(tagMesh(tcMerge(ropes), 'label')); add(tagMesh(tcMerge(knots), 'label'));
   for (const s of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.011, 16, 8).translate(0, cy + s * Rr, 0), 'label'));
-  add(tagMesh(new THREE.TorusGeometry(0.02, rr, 6, 45).translate(0, cy + Rr + 0.026, 0), 'label'));
+  add(tagMesh(new THREE.TorusGeometry(0.02, rr, 8, 45).translate(0, cy + Rr + 0.026, 0), 'label'));
   return g; }
 function gfltMesh(P) {
   const g = new THREE.Group();
