@@ -16593,7 +16593,7 @@ const GBH_ZONES = 'Zones colours: yellow = the gingerbread, blue = the icing and
 const GBH_DEF = { snow: 'yes', candy: 'yes' };
 const GBH_PRESETS = [['Gingerbread house', {}], ['Plain gingerbread house', { candy: 'no' }], ['Gingerbread house, no snow', { snow: 'no' }]];
 const GBH_TABS = [{ id: 'shape', name: 'Gingerbread', rows: [{ k: 'candy', l: 'Candy', type: 'choice', opts: [['yes', 'Gumdrops + mints'], ['no', 'Icing only']] }, { k: 'snow', l: 'Snow', type: 'choice', opts: [['yes', 'On the board'], ['no', 'None']] }] }];
-const gingerbreadWords = P => `A gingerbread house on a board, iced along the roof with hanging icicles${P.candy === 'yes' ? ', gumdrops on the ridge and peppermints on the roof' : ''}, an arched door and iced windows${P.snow === 'yes' ? ', icing snow around it' : ''}.`;
+const gingerbreadWords = P => `A gingerbread house on a board, iced along the roof with hanging icicles${P.candy === 'yes' ? ', gumdrops on an iced ridge and peppermints on the roof' : ''}, an arched door and iced windows${P.snow === 'yes' ? ', icing snow around it' : ''}.`;
 function gingerbreadMesh(P) {
   const parts = { label: [], glass: [], cap: [], liquid: [], foot: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), y0 = 6, a = Math.atan(80 / 100), ca = Math.cos(a), sa = Math.sin(a), rnd = rng(5);
   const bar = (A, B, r, zone, seg = 8) => { const d = B.clone().sub(A), l = d.length(); parts[zone].push(new THREE.CylinderGeometry(r, r, l, seg).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2)); };
@@ -16611,6 +16611,7 @@ function gingerbreadMesh(P) {
       parts.glass.push(new THREE.CylinderGeometry(2.6, 0.4, l, 8).translate(e.x, e.y - 2 - l / 2, e.z)); } };   // icicles hanging straight down from every other blob
   panel(1); panel(-1);
   const top = y0 + 200 + 8 / ca;   // the ridge's top, where the two panels meet
+  if (P.candy === 'yes') for (let z = -90; z <= 90.1; z += 7.5) parts.glass.push(new THREE.SphereGeometry(5.5, 12, 8).translate(0, top - 1.5, z));   // (12-06 hunt) the icing rope the gumdrops are stuck on (they hovered 0.7 mm over the panels' rounded ends)
   if (P.candy === 'yes') for (let z = -80; z <= 80; z += 20) parts.cap.push(new THREE.CylinderGeometry(5.5, 7, 7, 16).translate(0, top - 1.5 + 3.5, z), new THREE.SphereGeometry(5.5, 16, 8, 0, 2 * Math.PI, 0, Math.PI / 2).translate(0, top - 1.5 + 7, z));   // gumdrops on the ridge
   else for (let z = -90; z <= 90; z += 9) parts.glass.push(new THREE.SphereGeometry(4, 10, 8).translate(0, top - 1, z));   // a piped bead along the ridge
   parts.label.push(sfBox(28, 52, 28, 55, y0 + 150, -40, 'label', 1.5).geometry); parts.glass.push(new THREE.SphereGeometry(17, 16, 10).scale(1, 0.35, 1).translate(55, y0 + 202, -40));   // the chimney through the roof, snow on its top
