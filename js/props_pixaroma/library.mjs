@@ -28367,6 +28367,12 @@ function airFryerMesh(P) {
   const rimP = e => apRR(0.194 + 2 * e, 0.154 + 2 * e, 0.027 + e, 0, 0.095, 5).map(([u, v]) => new THREE.Vector2(u, v)), rim = new THREE.Shape(rimP(0.002)); rim.holes.push(new THREE.Path(rimP(0.0009)));
   add(tagMesh(new THREE.ExtrudeGeometry(rim, { depth: 0.0008, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0006, bevelSegments: 4, curveSegments: 4 }).translate(0, 0, zf - 0.0004), 'glass'));
   for (const [x, z] of [[-0.1, -0.11], [0.1, -0.11], [-0.1, 0.11], [0.1, 0.11]]) add(fsCyl(0.012, 0.008, 'y', x, 0.004, z, 'glass', 16));
+  // (12-06 fault hunt) the hot-air exhaust high on the back, 7 slats 2.5 mm proud in a raised frame, and the cord's strain
+  // relief low on the back (the back was bare: from behind it read as a plain rounded box)
+  const ev = []; for (let k = 0; k < 7; k++) ev.push(new THREE.BoxGeometry(0.12, 0.004, 0.003).translate(0, 0.158 + k * 0.011, -hd - 0.001));
+  for (const y of [0.151, 0.232]) ev.push(new THREE.BoxGeometry(0.136, 0.004, 0.003).translate(0, y, -hd - 0.001));
+  for (const x of [-0.066, 0.066]) ev.push(new THREE.BoxGeometry(0.004, 0.085, 0.003).translate(x, 0.1915, -hd - 0.001));
+  add(tagMesh(tcMerge(ev), 'glass')); add(fsCyl(0.007, 0.018, 'z', 0.075, 0.03, -hd - 0.007, 'liquid', 24));
   // (12-06 size-only scan: the compact one was the 5 qt scaled) the 5 qt has a touch panel on top; the compact 3 qt has
   // two round dials (timer, temperature) on the front band over the drawer, half sunk in the wall, a pointer ridge each
   if (P.size !== 'compact') add(tagMesh(pkRRSolid(0.17, 0.09, 0.02, 0.003, H + 0.007).translate(0, 0, 0.07), 'liquid'));
