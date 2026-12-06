@@ -13767,7 +13767,7 @@ const CAR_ZONES = 'Zones colours: red = the body, blue = the windows, green = th
 const CAR_DEF = { kind: 'sedan' };
 const CAR_PRESETS = [['Car (sedan)', {}], ['Hatchback', { kind: 'hatch' }], ['SUV', { kind: 'suv' }], ['Taxi', { kind: 'taxi' }], ['Van', { kind: 'van' }], ['Ambulance', { kind: 'ambulance' }], ['Pickup truck', { kind: 'pickup' }], ['City bus', { kind: 'bus' }], ['Fire truck', { kind: 'fire' }]];
 const CAR_TABS = [{ id: 'shape', name: 'Car', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['sedan', 'Sedan'], ['hatch', 'Hatchback'], ['suv', 'SUV'], ['taxi', 'Taxi (sedan + sign)'], ['van', 'Delivery van'], ['ambulance', 'Ambulance (van + lights)'], ['pickup', 'Pickup truck'], ['bus', 'City bus (12 m)'], ['fire', 'Fire truck (ladder)']] }] }];
-const carWords = P => ({ hatch: 'A small hatchback car', suv: 'A tall SUV car with a long roof and roof rails', taxi: 'A taxi car with a sign on its roof', van: 'A delivery van with a tall cargo box and a short nose', ambulance: 'An ambulance van with a stripe along its sides and a light bar on its roof', pickup: 'A pickup truck with a cab and an open cargo bed', bus: 'A 12 m low-floor city bus with a band of tinted windows between pillars along its sides, two glass double doors on the right, a tall windshield leaning back with the destination display across its top, mirrors on arms, an air-conditioning pod on the roof and doubled rear wheels', fire: 'A three-axle ladder fire truck (fire engine): a crew cab with four doors and a light bar, roller-shutter lockers along its sides and across the back, a two-section ladder on a turntable on its roof, a ladder up the back, mirrors on arms and doubled rear wheels' }[P.kind] || 'A four-door sedan car') + (P.kind === 'bus' || P.kind === 'fire' ? '.' : ': a smooth body, windows, four wheels with rims, headlights and tail lights.');
+const carWords = P => ({ hatch: 'A small hatchback car', suv: 'A tall SUV car with a long roof and roof rails', taxi: 'A taxi car with a sign on its roof', van: 'A high-roof panel van (a delivery van) about 5.5 m long: a short sloping hood, a raked windscreen, cab doors with windows, a sliding side door, two rear doors with windows, a black rubbing strip along its sides, big mirrors on arms and ribs across the roof', ambulance: 'An ambulance: a high-roof van with a stripe along its sides, a light bar over the windscreen, warning lights at the back of the roof, a sliding side door and two rear doors with windows', pickup: 'A pickup truck with a cab and an open cargo bed', bus: 'A 12 m low-floor city bus with a band of tinted windows between pillars along its sides, two glass double doors on the right, a tall windshield leaning back with the destination display across its top, mirrors on arms, an air-conditioning pod on the roof and doubled rear wheels', fire: 'A three-axle ladder fire truck (fire engine): a crew cab with four doors and a light bar, roller-shutter lockers along its sides and across the back, a two-section ladder on a turntable on its roof, a ladder up the back, mirrors on arms and doubled rear wheels' }[P.kind] || 'A four-door sedan car') + (['bus', 'fire', 'van', 'ambulance'].includes(P.kind) ? '.' : ': a smooth body, windows, four wheels with rims, headlights and tail lights.');
 const CAR_SPEC = {
   sedan: { L: 4.7, hw: 0.9, yb: 0.2, th: 0.22, ea: 0.2, eb: 0.7, pw: 0.15, br: 0.2, r: 0.32, ax: [1.45, -1.35], bx: -0.25, ly: 0.72, body: [[-2.35, 0.74], [-2.22, 0.99], [-1.85, 1.02], [0.95, 1.0], [1.15, 0.98], [1.75, 0.91], [2.17, 0.8], [2.35, 0.6]], arc: true, xr0: -0.72, xr1: 0.3, cx: [-1.52, -1.12],
     cab: [[-1.88, 1.0], [-1.5, 1.17], [-1.1, 1.33], [-0.55, 1.425], [0, 1.445], [0.35, 1.41], [0.62, 1.3], [0.85, 1.15], [1.08, 0.99]] },
@@ -14062,9 +14062,102 @@ function fireMesh() {
   add(tcMerge(ty), 'foot'); add(tcMerge(rim), 'label'); add(tcMerge(gl), 'glass'); add(tcMerge(ft), 'foot'); add(tcMerge(lb), 'label'); add(tcMerge(cp), 'cap'); add(tcMerge(lq), 'liquid');
   return centreGroup(new THREE.Group().add(g));
 }
+// DELIVERY VAN + AMBULANCE (12-06 night: both were the shared car loft, a soft box with dents along the cargo roof's
+// edges, flat discs for wheels, no doors and a blob of a nose). Their own build now: a high-roof panel van 5.5 m long,
+// 2.0 m wide, 2.45 m tall, the nose toward +x, its right side -z. The body is its SIDE OUTLINE (the wheel arches cut
+// out, a raked windscreen face, the roof's front edge rounded) extruded across with 7 cm rounded edges; the NOSE is a
+// block of its own (a plan with 32 cm round front corners, the hood falling 16 cm to the front) carrying the grille and
+// the corner headlights; a wrap-round bumper with the number plate. Cab doors whose window glass sits 6 mm inside the
+// door (flush glass vanishes in clay), a sliding door on the right with its track, two rear doors with windows between
+// pillars that hold the tail lights, a black rubbing strip, black arch trims, big mirrors on arms, ribs across the roof;
+// wheels (tyre, rim, hub, nuts) in wells with their axles. The ambulance adds a stripe along both sides, a light bar
+// over the windscreen and two warning lights at the back of the roof.
+function vanMesh(P) {
+  const g = new THREE.Group(), Z = { cap: [], glass: [], foot: [], label: [], liquid: [] }, zp = (geo, zone) => { Z[zone].push(geo); return geo; };
+  const L = 5.5, W = 2.0, hz = W / 2, H = 2.45, r = 0.36, AX = [-1.6, 1.95], bev = 0.07, box = (lx, ly, lz, x, y, z) => new THREE.BoxGeometry(lx, ly, lz).translate(x, y, z);
+  const xr = -L / 2 + bev, y0 = 0.42 + bev, yt = H - bev, ra = 0.47 - bev;
+  // THE BODY: the side outline (inset by the bevel, which grows it back out), extruded across
+  const sh = new THREE.Shape(); sh.moveTo(xr + 0.1, y0); let xa = 0;
+  for (const ax of AX) { const t = Math.asin((y0 - r) / ra); sh.lineTo(ax - ra * Math.cos(t), y0); sh.absarc(ax, r, ra, Math.PI - t, t, true); xa = ax + ra * Math.cos(t); }
+  const WA = [2.0 - bev, 1.3], WB = [1.32 - bev, 2.2];   // the windscreen face's foot and top (inset)
+  sh.lineTo(xa + 0.002, y0); sh.lineTo(xa + 0.002, 0.86 - bev); sh.lineTo(WA[0], 0.86 - bev); sh.lineTo(WA[0], WA[1]); sh.lineTo(WB[0], WB[1]);
+  sh.quadraticCurveTo(1.2 - bev, yt, 0.95, yt); sh.lineTo(xr + 0.2, yt); sh.quadraticCurveTo(xr, yt, xr, yt - 0.2); sh.lineTo(xr, y0 + 0.1); sh.quadraticCurveTo(xr, y0, xr + 0.1, y0);
+  zp(new THREE.ExtrudeGeometry(sh, { depth: W - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 4, curveSegments: 24 }).translate(0, 0, -hz + bev), 'cap');
+  // a plan from x0 back inside the body to x1 at the front, half-width z, its front corners round (rc), inset by b
+  const plan = (x0, x1, z, rc, b) => { const s = new THREE.Shape(); s.moveTo(x0, -(z - b)); s.lineTo(x1 - rc, -(z - b)); s.absarc(x1 - rc, -(z - rc), rc - b, -Math.PI / 2, 0, false);
+    s.lineTo(x1 - b, z - rc); s.absarc(x1 - rc, z - rc, rc - b, 0, Math.PI / 2, false); s.lineTo(x0, z - b); s.lineTo(x0, -(z - b)); return s; };
+  const upX = (s, y1, y2, b) => new THREE.ExtrudeGeometry(s, { depth: y2 - y1 - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 4, curveSegments: 16 }).rotateX(-Math.PI / 2).translate(0, y1 + b, 0);
+  // THE NOSE, its top sheared down 16 cm toward the front (an affine shear keeps every face flat)
+  const nx0 = 1.92, nx1 = 2.72, ny0 = 0.84, ny1 = 1.33, nose = upX(plan(nx0, nx1, 0.995, 0.32, 0.09), ny0, ny1, 0.09);
+  { const p = nose.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setY(i, y - 0.2 * (x - nx0) * (y - ny0) / (ny1 - ny0)); } nose.computeVertexNormals(); }
+  zp(nose, 'cap');
+  // under the hood the grille panel (the same round-cornered plan, flush with the hood's front), then the bumper 8 cm
+  // proud; their backs (grown) 2 cm into the body's front, the bumper's 5 cm clear of the tyre
+  zp(upX(plan(2.42, nx1, 0.995, 0.32, 0.04), 0.5, 0.9, 0.04), 'cap');
+  zp(upX(plan(2.41, 2.8, 1.0, 0.34, 0.04), 0.3, 0.56, 0.04), 'foot');
+  zp(box(0.02, 0.11, 0.52, 2.81, 0.435, 0), 'foot');   // the number plate
+  zp(sfBox(0.03, 0.24, 0.84, nx1, 0.6, 0, 'foot', 0.008).geometry, 'foot');   // the grille, three slats on it
+  for (const y of [0.66, 0.72, 0.78]) zp(box(0.02, 0.02, 0.8, nx1 + 0.016, y, 0), 'foot');
+  // the headlights WRAP the round corners (a straight unit tangent to them stuck out past the sides like ears): a ring
+  // sector from 8 to 62 degrees round each corner's centre, 2 cm proud, extruded up over the hood / grille seam
+  // (a lens 8 mm proud of each housing, or the lamp read as a faint band)
+  const sector = (s, d0, d1, ad0, ad1, y1, y2) => { const hl = new THREE.Shape(), cx = nx1 - 0.32, cz = 0.675, a0 = ad0 * Math.PI / 180, a1 = ad1 * Math.PI / 180, pt = [];
+    for (let i = 0; i <= 16; i++) { const a = a0 + (a1 - a0) * i / 16; pt.push([cx + d1 * Math.cos(a), -s * (cz + d1 * Math.sin(a))]); }
+    for (let i = 16; i >= 0; i--) { const a = a0 + (a1 - a0) * i / 16; pt.push([cx + d0 * Math.cos(a), -s * (cz + d0 * Math.sin(a))]); }
+    pt.forEach(([x, y], i) => i ? hl.lineTo(x, y) : hl.moveTo(x, y));
+    return new THREE.ExtrudeGeometry(hl, { depth: y2 - y1 - 0.016, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2 }).rotateX(-Math.PI / 2).translate(0, y1 + 0.008, 0); };
+  for (const s of [-1, 1]) { zp(sector(s, 0.3, 0.337, 8, 62, 0.7, 1.05), 'label'); zp(sector(s, 0.32, 0.345, 14, 56, 0.75, 1.0), 'label'); }
+  // the windscreen on the raked face (the grown face runs through WA + bev * n), 1.2 cm proud, its rubber surround 9 mm higher
+  const dW = new THREE.Vector2(WB[0] - WA[0], WB[1] - WA[1]), fl = dW.length(); dW.normalize(); const nW = new THREE.Vector2(dW.y, -dW.x), ang = Math.atan2(nW.y, nW.x);
+  const onW = (geo, s, o, z = 0) => geo.rotateZ(ang).translate(WA[0] + bev * nW.x + s * dW.x + o * nW.x, WA[1] + bev * nW.y + s * dW.y + o * nW.y, z);
+  const wh = fl - 0.22, ww = 1.74, sm = fl / 2;   // the surround stops short of the roof's curve
+  zp(onW(new THREE.BoxGeometry(0.02, wh, ww), sm, 0.002), 'glass');
+  for (const d of [-1, 1]) { zp(onW(new THREE.BoxGeometry(0.03, 0.06, ww + 0.12), sm + d * (wh / 2 + 0.03), 0.006), 'foot'); zp(onW(new THREE.BoxGeometry(0.03, wh + 0.12, 0.06), sm, 0.006, d * (ww / 2 + 0.03)), 'foot');
+    zp(onW(new THREE.BoxGeometry(0.012, 0.55, 0.015).rotateX(Math.PI / 2 - 0.25), sm - wh / 2 + 0.12, 0.018, d * 0.35 - 0.1), 'foot'); }   // the two wipers lying on the glass
+  // THE SIDES: plates 1.2 cm thick on the body side (b = their bevel), the windows cut out of the cab doors
+  const side = (pts, t, s, hole) => { const sp = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))); if (hole) sp.holes.push(new THREE.Path(hole.map(([x, y]) => new THREE.Vector2(x, y))));
+    return new THREE.ExtrudeGeometry(sp, { depth: t - 0.004, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 1 }).translate(0, 0, s > 0 ? hz + 0.002 : -hz - t + 0.002); };
+  const DOOR = [[0.98, 0.5], [1.45, 0.5], [1.45, 0.88], [1.92, 0.92], [1.92, 1.28], [1.3, 2.12], [0.98, 2.12]], WIN = [[1.02, 1.36], [1.82, 1.36], [1.33, 2.04], [1.02, 2.04]], WING = [[1.0, 1.34], [1.855, 1.34], [1.33, 2.06], [1.0, 2.06]];
+  for (const s of [-1, 1]) {
+    zp(side(DOOR, 0.012, s, WIN), 'cap'); zp(side(WING, 0.006, s), 'glass'); zp(box(0.13, 0.03, 0.025, 1.1, 1.22, s * (hz + 0.022)), 'foot');   // the cab door, its window, its handle
+    for (const [x0, x1] of [[-2.7, -2.1], [-1.1, 1.46]]) zp(sfBox(x1 - x0, 0.1, 0.03, (x0 + x1) / 2, 0.61, s * (hz + 0.003), 'foot', 0.01).geometry, 'foot');   // the rubbing strip, broken by the arches
+    for (const ax of AX) { const ta = Math.asin((0.42 - r) / 0.49); zp(new THREE.TorusGeometry(0.49, 0.028, 8, 40, Math.PI - 2 * ta).rotateZ(ta).translate(ax, r, s * (hz - 0.008)), 'foot'); }   // the arch trims
+    // the mirror on its arm from inside the A-pillar
+    const a = new THREE.Vector3(1.88, 1.42, s * (hz - 0.02)), b = new THREE.Vector3(2.0, 1.5, s * (hz + 0.17)), d = b.clone().sub(a);
+    zp(new THREE.CylinderGeometry(0.02, 0.02, d.length() + 0.02, 10).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), 'foot');
+    zp(sfBox(0.08, 0.36, 0.2, 2.02, 1.34, s * (hz + 0.24), 'foot', 0.02).geometry, 'foot'); }
+  zp(side([[-0.58, 0.5], [0.94, 0.5], [0.94, 2.15], [-0.58, 2.15]], 0.012, -1), 'cap'); zp(box(0.13, 0.03, 0.025, 0.82, 1.22, -(hz + 0.022)), 'foot');   // the sliding door (right side) and its handle
+  zp(box(1.75, 0.04, 0.02, -1.48, 1.98, -(hz + 0.008)), 'foot');   // its track along the back of the body
+  // THE BACK: two doors between the pillars, each with a window (the glass 2.1 cm under its 5 cm surround: lit head-on
+  // a 1 cm frame vanished), hinges, the handle; the tail lights in the pillars; the bumper
+  // (the doors and lights only on the back's FLAT part, y 0.6 to 2.17: over its rounded edges they stood 5 mm off)
+  for (const s of [-1, 1]) { const xb = -L / 2 - 0.012, zc = s * 0.45;
+    zp(sfBox(0.012, 1.57, 0.895, -L / 2 - 0.006, 0.6, s * 0.4525, 'cap', 0.004).geometry, 'cap');
+    zp(box(0.006, 0.6, 0.75, xb - 0.002, 1.8, zc), 'glass');
+    for (const d of [-1, 1]) { zp(box(0.025, 0.05, 0.8, xb - 0.0125, 1.8 + d * 0.3, zc), 'foot'); zp(box(0.025, 0.65, 0.05, xb - 0.0125, 1.8, zc + d * 0.375), 'foot'); }
+    for (const y of [0.8, 1.35, 1.95]) zp(box(0.03, 0.08, 0.03, xb - 0.01, y, s * 0.89), 'foot');
+    zp(box(0.02, 0.6, 0.04, -L / 2 - 0.008, 0.92, s * 0.925), 'liquid'); }
+  zp(box(0.03, 0.18, 0.04, -L / 2 - 0.025, 1.2, -0.06), 'foot');   // the handle on the right-hand door
+  zp(sfBox(0.24, 0.2, 2.0, -L / 2 - 0.04, 0.33, 0, 'foot', 0.03).geometry, 'foot');
+  for (const x of [-2.2, -1.5, -0.8, -0.1, 0.6]) zp(new THREE.CapsuleGeometry(0.014, 1.72, 4, 12).rotateX(Math.PI / 2).translate(x, H - 0.002, 0), 'cap');   // ribs across the roof
+  // THE WHEELS: tyre (a rounded shoulder), rim, hub, five nuts; a well block between each pair (2 cm clear of the
+  // tyres) closes the arch tunnel and carries the body, the axle through it
+  const tyre = (w) => new THREE.LatheGeometry([[0.22, -w / 2], [r - 0.05, -w / 2], [r, -w / 2 + 0.05], [r, w / 2 - 0.05], [r - 0.05, w / 2], [0.22, w / 2]].map(([a, b]) => new THREE.Vector2(a, b)), 40).rotateX(Math.PI / 2);
+  for (const ax of AX) { for (const s of [-1, 1]) { const zc = s * (hz - 0.14), w = 0.24;
+      zp(tyre(w).translate(ax, r, zc), 'foot'); zp(new THREE.CylinderGeometry(0.22, 0.22, w - 0.04, 32).rotateX(Math.PI / 2).translate(ax, r, zc), 'label');
+      zp(new THREE.CylinderGeometry(0.075, 0.09, 0.04, 20).rotateX(Math.PI / 2).translate(ax, r, zc + s * 0.11), 'label');
+      for (let k = 0; k < 5; k++) { const t = 2 * Math.PI * k / 5; zp(new THREE.CylinderGeometry(0.012, 0.012, 0.02, 8).rotateX(Math.PI / 2).translate(ax + 0.13 * Math.cos(t), r + 0.13 * Math.sin(t), zc + s * 0.105), 'label'); } }
+    zp(new THREE.CylinderGeometry(0.05, 0.05, 2 * (hz - 0.14), 16).rotateX(Math.PI / 2).translate(ax, r, 0), 'foot'); zp(box(0.86, 0.5, 2 * (hz - 0.28), ax, r + 0.27, 0), 'foot'); }
+  if (P.kind === 'ambulance') { for (const s of [-1, 1]) zp(sfBox(4.98, 0.16, 0.02, -0.19, 1.08, s * (hz + 0.006), 'liquid', 0.004).geometry, 'liquid');   // the stripe, 1.6 cm proud of the body, 4 mm of the doors
+    zp(sfBox(0.3, 0.12, 1.4, 0.8, H - 0.01, 0, 'liquid', 0.03).geometry, 'liquid');   // the light bar over the windscreen, 1 cm into the roof
+    for (const s of [-1, 1]) zp(sfBox(0.12, 0.1, 0.2, -2.55, H - 0.01, s * 0.75, 'liquid', 0.02).geometry, 'liquid'); }   // the warning lights at the back
+  for (const zone in Z) if (Z[zone].length) g.add(tagMesh(tcMerge(Z[zone]), zone));
+  return centreGroup(new THREE.Group().add(g));
+}
 function carMesh(P) {
   if (P.kind === 'bus') return busMesh(P);   // (12-06) the city bus has its own build
   if (P.kind === 'fire') return fireMesh(P);   // (12-06) and so has the fire truck
+  if (P.kind === 'van' || P.kind === 'ambulance') return vanMesh(P);   // (12-06 night) and so have the van and the ambulance
   if (!['hatch', 'suv', 'van', 'ambulance', 'pickup', 'bus', 'fire'].includes(P.kind)) return sedanMesh(P);   // (12-04) the sedan and the taxi: their own loft from the blueprint
   const S = CAR_SPEC[P.kind === 'taxi' ? 'sedan' : P.kind === 'ambulance' ? 'van' : P.kind] || CAR_SPEC.sedan, g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   // (12-04) a profile marked `arc`: its points through a smooth spline (PL's smoothstep pieces go flat at every point: a
