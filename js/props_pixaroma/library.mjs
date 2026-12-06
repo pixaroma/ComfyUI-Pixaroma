@@ -11829,7 +11829,10 @@ function drumMesh(P) {
   const body = new THREE.Group(), ad = m => { body.add(m); return m; }, nl = K === 'snare' ? 10 : K === 'tom' ? 8 : 10;
   ad(tagMesh(new THREE.LatheGeometry([[R - 0.007, 0.006], [R, 0.006], [R, Hd - 0.006], [R - 0.007, Hd - 0.006], [R - 0.007, 0.006]].map(([r, y]) => V2(r, y)), 96), 'glass'));
   for (const y of [0.0, Hd]) { const s = y ? 1 : -1; ad(tagMesh(new THREE.CylinderGeometry(R - 0.002, R - 0.002, 0.002, 80).translate(0, y - s * 0.005, 0), y ? 'cap' : 'liquid'));   // (12-06, contact audit) each head ON the shell's edge (they sat 1 mm off it)
-    ad(tagMesh(new THREE.LatheGeometry([[R + 0.0005, y - s * 0.022], [R + 0.006, y - s * 0.022], [R + 0.006, y + s * 0.006], [R + 0.004, y + s * 0.009], [R + 0.001, y + s * 0.009], [R + 0.001, y - s * 0.0], [R - 0.0005, y - s * 0.0]].map(([r, yy]) => V2(r, yy)), 96), 'label')); }
+    // (12-07, inside-out audit) the BOTTOM hoop's profile mirrored in y runs DOWN its outside, which turns every face
+    // inward (it drew dark): its points are listed in reverse so the profile always climbs the outside
+    { const hp = [[R + 0.0005, y - s * 0.022], [R + 0.006, y - s * 0.022], [R + 0.006, y + s * 0.006], [R + 0.004, y + s * 0.009], [R + 0.001, y + s * 0.009], [R + 0.001, y - s * 0.0], [R - 0.0005, y - s * 0.0]].map(([r, yy]) => V2(r, yy));
+      ad(tagMesh(new THREE.LatheGeometry(s < 0 ? hp.reverse() : hp, 96), 'label')); } }
   const lugs = [], rods = [];
   for (let i = 0; i < nl; i++) { const a = (i + 0.5) * 2 * Math.PI / nl, c = Math.cos(a), s2 = Math.sin(a), rl = R + 0.012;
     const spans = K === 'snare' ? [[0.03, Hd - 0.03]] : [[0.03, 0.09], [Hd - 0.09, Hd - 0.03]];
