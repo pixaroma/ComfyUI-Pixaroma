@@ -10714,7 +10714,7 @@ function streetlampMesh(P) {
     add(ppTube(sfV(-0.3, yl, 0), sfV(0.3, yl, 0), 0.013, 0, 'label', false, false, 14));
     for (const s of [-1, 1]) { const b = new THREE.SphereGeometry(0.024, 16, 10); b.translate(s * 0.3, yl, 0); add(tagMesh(b, 'label')); }
     lathe([[0.001, yl - 0.03], [0.052, yl - 0.03], [0.052, yl], [0.052, yl + 0.03], [0.001, yl + 0.03]], 'label', 24);
-    lathe([[0.001, yp - 0.04], [0.06, yp - 0.04], [0.06, yp + 0.03], [0.001, yp + 0.03]], 'label', 24);
+    lathe([[0.001, yp - 0.04], [0.06, yp - 0.04], [0.06, yp + 0.03], [0.001, yp + 0.03]], 'label', 32);
     const yb = yp + 0.03, a0 = 0.11, a1 = 0.16, hg = 0.36, r2 = Math.SQRT2;
     add(sfPrism((a0 + 0.008) * r2, a0 * 0.8 * r2, 0.05, 4, 0, yb, 0, 'label'));
     add(sfPrism(a1 * r2, a0 * r2, hg, 4, 0, yb + 0.05, 0, 'liquid'));
@@ -14135,7 +14135,7 @@ function subMesh(P) {
     add(tagMesh(new THREE.CylinderGeometry(0.34, 0.4, 0.5, 32).translate(-0.3, yA + R + 0.13, 0), 'cap'));   // the hatch tower, 12 cm into the hull's top
     add(tagMesh(new THREE.CylinderGeometry(0.37, 0.37, 0.06, 32).translate(-0.3, yA + R + 0.41, 0), 'label'));   // its hatch lid
     for (const s of [-1, 1]) { add(sfBox(0.55, 0.75, 0.06, -2.15, s > 0 ? yA : yA - 0.75, 0, 'cap', 0.03)); add(sfBox(0.55, 0.06, 0.75, -2.15, yA - 0.03, s * 0.375, 'cap', 0.03)); }   // the cross tail fins, each from the axis out (75 cm: 60 cm ones hid behind the hull)
-    xcyl(0.08, 0.12, 0.3, -2.6, yA, 0, 'label', 16);   // the propeller hub, from inside the hull's stern face
+    xcyl(0.08, 0.12, 0.3, -2.6, yA, 0, 'label', 32);   // the propeller hub, from inside the hull's stern face
     blades(4, -2.65, yA, 0.06, 0.355, 0.12, 0.03, 0.6, 'label');   // the blades, out into the duct (its tube from 0.33)
     ring(0.37, 0.04, -2.65, yA, 0, 'label');   // the duct
   }
@@ -14256,7 +14256,7 @@ function locoMesh() {
   // had no vertex over any sleeper, so float_audit saw the rails (and the engine on them) as loose
   for (const s of [-1, 1]) add(tagMesh(new THREE.BoxGeometry(10.8, 0.15, 0.07, 72, 1, 1).translate(0, 0.215, s * 0.7525), 'label'));
   const yw = 0.885, xw = [-2.3, -0.9, 0.5];   // the wheels' centre: their treads 5 mm into the rail tops
-  for (const x of xw) { zc(0.08, 1.44, x, yw, 0, 'label', 12, 6);   // the axle (rings along it: it passes through the frame)
+  for (const x of xw) { zc(0.08, 1.44, x, yw, 0, 'label', 32, 6);   // the axle (rings along it: it passes through the frame)
     // (12-03, both reviewers: 'the driving wheels are almost invisible, faint arcs') SPOKED wheels as a loco's are: a 10 cm
     // tyre ring, 14 spokes, the hub, a crescent counterweight opposite the crank pin; the flange is a RING (a solid disc
     // behind filled every gap between the spokes)
@@ -14266,18 +14266,18 @@ function locoMesh() {
       for (let i = 0; i < 14; i++) add(tagMesh(new THREE.BoxGeometry(0.42, 0.05, 0.06).translate(0.31, 0, 0).rotateZ(i * Math.PI / 7 + 0.11).translate(x, yw, s * 0.72), 'liquid'));
       const cw = new THREE.Shape(); cw.absarc(0, 0, 0.5, Math.PI - 0.85, Math.PI + 0.85, false); cw.absarc(0, 0, 0.2, Math.PI + 0.85, Math.PI - 0.85, true);
       add(tagMesh(new THREE.ExtrudeGeometry(cw, { depth: 0.08, bevelEnabled: false, curveSegments: 16 }).translate(x, yw, s * 0.72 - 0.04), 'liquid'));
-      zc(0.12, 0.14, x, yw, s * 0.72, 'label', 16);   // the hub
-      zc(0.06, 0.27, x + 0.25, yw, s * 0.855, 'label', 12);   // the crank pin (z 0.72 .. 0.99)
+      zc(0.12, 0.14, x, yw, s * 0.72, 'label', 32);   // the hub
+      zc(0.06, 0.27, x + 0.25, yw, s * 0.855, 'label', 32);   // the crank pin (z 0.72 .. 0.99)
       add(sfBox(1.0, 0.22, 0.16, x, 1.33, s * 0.72, 'foot', 0.04)); } }   // a splasher over the wheel's top (r77: wheel + flange reach 1.535, the footplate only 1.35: the middle wheel showed as an arc between the cab and the tank)
   add(sfBox(8.4, 0.5, 1.2, 0, 0.76, 0, 'foot', 0.02));   // the frame (between the wheels)
   add(sfBox(8.4, 0.1, 2.7, 0, 1.25, 0, 'foot', 0.02));   // the footplate
   for (const s of [-1, 1]) { add(tagMesh(new THREE.BoxGeometry(3.1, 0.09, 0.05, 62, 1, 1).translate(-0.65, 0.885, s * 0.85), 'label'));   // the coupling rod over the three crank pins (split every 5 cm: vertices inside each pin, see the rails)
     add(sfBox(2.5, 0.09, 0.05, 0.55, 0.885, s * 0.95, 'label', 0.02));   // the connecting rod, middle crank pin to the crosshead
     add(sfBox(0.25, 0.2, 0.1, 1.75, 0.87, s * 0.95, 'label', 0.02));   // the crosshead
-    xc(0.04, 0.6, 2.05, 0.97, s * 0.95, 'label', 10);   // the piston rod, into the cylinder
-    xc(0.3, 1.0, 2.5, 0.97, s * 1.05, 'cap', 24);   // the cylinder (its top 2 cm into the footplate)
+    xc(0.04, 0.6, 2.05, 0.97, s * 0.95, 'label', 24);   // the piston rod, into the cylinder
+    xc(0.3, 1.0, 2.5, 0.97, s * 1.05, 'cap', 32);   // the cylinder (its top 2 cm into the footplate)
     add(sfBox(0.2, 0.45, 2.6, s * 4.25, 0.9, 0, 'liquid', 0.02));   // a buffer beam
-    for (const t of [-1, 1]) { xc(0.12, 0.42, s * 4.55, 1.12, t * 0.85, 'label', 16); xc(0.22, 0.06, s * 4.78, 1.12, t * 0.85, 'label', 24); } }   // buffers + heads
+    for (const t of [-1, 1]) { xc(0.12, 0.42, s * 4.55, 1.12, t * 0.85, 'label', 32); xc(0.22, 0.06, s * 4.78, 1.12, t * 0.85, 'label', 24); } }   // buffers + heads
   xc(0.75, 4.4, 1.0, 2.08, 0, 'cap', 40);   // the boiler (from inside the cab, its bottom 2 cm into the footplate)
   xc(0.8, 0.9, 3.6, 2.08, 0, 'foot', 40);   // the smokebox
   add(tagMesh(tcMerge([new THREE.SphereGeometry(1, 40, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.68, 0.16, 0.68).rotateZ(-Math.PI / 2).translate(4.04, 2.08, 0), new THREE.CylinderGeometry(0.035, 0.035, 0.16, 10).rotateZ(Math.PI / 2).translate(4.25, 2.08, 0), new THREE.CylinderGeometry(0.025, 0.025, 0.26, 8).translate(4.32, 2.08, 0)]), 'foot'));   // its domed door, the dart handle
@@ -19435,7 +19435,7 @@ function tyreSwingMesh(P) {
   for (const x of [-1.2, 1.2]) { const T = V(x, Y0, 0);
     for (const s of [-1, 1]) { const G = V(x, 0, s * 1.0), fp = T.clone().lerp(G, (Y0 - 0.0095) / Y0); slantTube(T, G, 0.038, 0.0095, 'cap'); parts.foot.push(sfBox(0.16, 0.01, 0.18, fp.x, 0, fp.z, 'foot', 0.002).geometry); }
     rod(V(x, 0.9, -1.0 * (1 - 0.9 / Y0)), V(x, 0.9, 1.0 * (1 - 0.9 / Y0)), 0.025, 'cap');
-    rod(V(x - 0.06, Y0, 0), V(x + 0.06, Y0, 0), 0.065, 'cap', 24); }
+    rod(V(x - 0.06, Y0, 0), V(x + 0.06, Y0, 0), 0.065, 'cap', 32); }
   // the hanger: a clamp round the beam's middle, the swivel under it, its shackle ring
   parts.label.push(sfBox(0.08, 0.11, 0.11, 0, Y0 - 0.055, 0, 'label', 0.006).geometry, new THREE.CylinderGeometry(0.02, 0.02, 0.06, 16).translate(0, Y0 - 0.085, 0), new THREE.TorusGeometry(0.018, 0.004, 8, 45).translate(0, Y0 - 0.132, 0));
   const top = V(0, Y0 - 0.15, 0);
@@ -23318,7 +23318,7 @@ function squatRackMesh(P) {
       for (const zc of [0.32, -0.82]) add(fsBox(0.085, 0.02, 0.04, x, 0, zc, 'foot'));
       add(fsBox(0.09, 0.12, 0.012, x, 1.29, 0.0435, 'glass')); add(fsBox(0.06, 0.02, 0.1, x, 1.3, 0.0995, 'glass')); add(fsBox(0.06, 0.05, 0.015, x, 1.3, 0.142, 'glass'));
       add(fsBox(0.06, 0.06, 0.6, x, 0.72, 0.3375, 'glass'));
-      for (const yh of [0.45, 0.85]) gyBar(add, x + s * 0.0375, x + s * 0.29, yh, -0.6, 0.025, 'glass', 20); }
+      for (const yh of [0.45, 0.85]) gyBar(add, x + s * 0.0375, x + s * 0.29, yh, -0.6, 0.025, 'glass', 24); }
     add(fsBox(1.275, 0.075, 0.075, 0, 0, -0.6, 'glass')); for (const z of [0, -0.6]) add(fsBox(1.275, 0.075, 0.075, 0, 2.125, z, 'glass'));
     const hm = []; for (const x of [-0.6, 0.6]) for (const z of [0.0385, -0.5615]) for (let y = 0.3; y <= 1.95; y += 0.05) hm.push(new THREE.Matrix4().makeTranslation(x, y, z));
     add(ptScatter(new THREE.BoxGeometry(0.02, 0.02, 0.002), hm, 'label'));
@@ -23801,14 +23801,14 @@ function scaffoldMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = P.height === 'low' ? 1.0 : 2.0, X = 0.72, Z = 0.37, top = H + 1.0, castor = P.base !== 'plates', y0 = castor ? 0.3 : 0.1;
   for (const x of [-X, X]) { for (const z of [-Z, Z]) cnUp(add, x, y0, top, z, 0.025, 'glass');
     for (let y = y0 + 0.28; y < top - 0.05; y += 0.28) cnZ(add, x, y, -Z - 0.01, Z + 0.01, 0.02, 'glass'); cnZ(add, x, H - 0.02, -Z - 0.01, Z + 0.01, 0.02, 'glass'); }
-  for (const z of [-Z, Z]) { for (const y of [y0 + 0.2, H - 0.3, H + 0.5, top - 0.03]) gyBar(add, -X - 0.01, X + 0.01, y, z, 0.02, 'glass', 12);
+  for (const z of [-Z, Z]) { for (const y of [y0 + 0.2, H - 0.3, H + 0.5, top - 0.03]) gyBar(add, -X - 0.01, X + 0.01, y, z, 0.02, 'glass', 16);
     add(gaTube([fmV(-X, y0 + 0.2, z), fmV(X, H - 0.3, z)], () => 0.02, 10, COL.glass, 40)); add(fsBox(2 * X, 0.15, 0.02, 0, H + 0.03, z - Math.sign(z) * 0.012, 'label')); }
   for (const x of [-X, X]) add(fsBox(0.02, 0.15, 2 * Z, x - Math.sign(x) * 0.012, H + 0.03, 0, 'label'));
   add(fsBox(2 * X, 0.03, 2 * Z - 0.04, 0, H, 0, 'label')); for (const [w, d, x, z] of [[0.6, 0.006, 0.25, 0.16], [0.6, 0.006, 0.25, -0.16], [0.006, 0.32, -0.05, 0], [0.006, 0.32, 0.55, 0]]) add(fsBox(w, 0.004, d, x, H + 0.03, z, 'foot'));
   for (const x of [-X, X]) for (const z of [-Z, Z]) {
     if (castor) { cnUp(add, x, 0.12, y0 + 0.12, z, 0.019, 'glass'); add(fsBox(0.08, 0.012, 0.08, x, 0.12, z, 'glass'));
       for (const s of [-1, 1]) add(fsBox(0.07, 0.065, 0.008, x, 0.06, z + s * 0.04, 'glass')); cnZ(add, x, 0.1, z - 0.05, z + 0.05, 0.008, 'glass');
-      add(tagMesh(new THREE.TorusGeometry(0.072, 0.028, 24, 45).translate(x, 0.1, z), 'foot')); add(fsCyl(0.05, 0.05, 'z', x, 0.1, z, 'label', 20)); }
+      add(tagMesh(new THREE.TorusGeometry(0.072, 0.028, 24, 45).translate(x, 0.1, z), 'foot')); add(fsCyl(0.05, 0.05, 'z', x, 0.1, z, 'label', 24)); }
     else { add(fsBox(0.15, 0.008, 0.15, x, 0, z, 'glass')); cnUp(add, x, 0.008, y0 + 0.12, z, 0.019, 'glass'); }
     if (H > 1.5) { const ox = x + Math.sign(x) * 0.5, oz = z + Math.sign(z) * 0.5; add(gaTube([fmV(x, 1.3, z), fmV(ox, 0.04, oz)], () => 0.02, 10, COL.glass, 40)); add(fsBox(0.1, 0.03, 0.1, ox, 0, oz, 'foot')); } }
   return centreGroup(new THREE.Group().add(g));
@@ -28727,12 +28727,12 @@ function hoopMesh(P) {
   if (P.kind === 'pole') {
     add(sfBox(0.5, 0.06, 0.5, 0, 0, -0.45, 'foot', 0.01));
     p0 = [0, 0.03, -0.45]; p1 = [0, rim - 0.05, -0.45];
-    add(tkRod(p0, p1, 0.05, 'glass', 20));
+    add(tkRod(p0, p1, 0.05, 'glass', 24));
   } else {
     add(sfBox(0.81, 0.25, 1.1, 0, 0, -0.55, 'foot', 0.04));
-    for (const s of [-1, 1]) add(fsCyl(0.08, 0.05, 'x', s * 0.425, 0.08, -1.0, 'label', 24));
+    for (const s of [-1, 1]) add(fsCyl(0.08, 0.05, 'x', s * 0.425, 0.08, -1.0, 'label', 32));
     p0 = [0, 0.2, -0.25]; p1 = [0, rim - 0.1, -0.05];
-    add(tkRod(p0, p1, 0.045, 'glass', 20));
+    add(tkRod(p0, p1, 0.045, 'glass', 24));
   }
   const zAt = y => p0[2] + (y - p0[1]) / (p1[1] - p0[1]) * (p1[2] - p0[2]);
   for (const y of [rim - 0.3, rim - 0.1]) for (const s of [-1, 1]) add(tkRod([s * 0.03, y, zAt(y)], [s * 0.18, y + 0.05, zb - 0.01], 0.022, 'glass'));
