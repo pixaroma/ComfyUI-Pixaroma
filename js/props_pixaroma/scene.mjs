@@ -6,7 +6,7 @@
 // separates them is the smallest overlap over every edge normal. Adding an object puts it to the right of the scene,
 // a moved / turned / resized object is pushed out of the others along that minimum push, a few rounds, so it slides
 // round them instead of going through.
-import { THREE, LIB, buildScene, propValues, supportOf, disposeTree, stackInfo } from "./engine.mjs";
+import { THREE, LIB, buildScene, propValues, supportOf, disposeTree, stackInfo, isTilted, tiltOf } from "./engine.mjs";
 
 const GAP = 0.04;   // metres kept between two props
 
@@ -22,9 +22,10 @@ function hull(pts) {
 }
 
 const _localHull = new Map();
-/** An object's footprint in its OWN space (before place / turn / size), cached by prop + values. */
+/** An object's footprint in its OWN space (before place / turn / size, after its tilt: a bottle lying on its side
+ *  takes its length on the floor), cached by prop + values + tilt. */
 function localHull(o, mine) {
-  const P = propValues(o, mine), key = o.id + JSON.stringify(P);
+  const P = propValues(o, mine), key = o.id + JSON.stringify(P) + (isTilted(o) ? "|tilt" + tiltOf(o).join(",") : "");
   if (_localHull.has(key)) return _localHull.get(key);
   const sc = buildScene({ objects: [{ ...o, x: 0, z: 0, turn: 0, scale: 1, y: 0 }] }, mine);
   const pts = [];

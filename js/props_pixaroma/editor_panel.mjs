@@ -280,11 +280,14 @@ export function renderPanel(E) {
     setTimeout(() => inp.focus(), 0);
   });
 
-  // where it stands (turn, size); the position is set by dragging it on the floor
+  // where it stands (turn, tilt, size); the position is set by dragging it on the floor
   const xf = el("div", "pix-ppe-xf");
   xf.appendChild(el("div", "pix-ppe-h", st.objects.length > 1 ? `Place ${isPlural(pr.noun) ? "these" : "this"} ${pr.noun} (${st.sel + 1} of ${st.objects.length})` : `Place the ${pr.noun}`));
-  const place = (k, label, min, max, step, val, f = (v) => v) => {
+  // turn and the two tilts hold the camera while they move (below); double-click a name = 0 for them, 1 for Size
+  const HOLD = new Set(["turn", "tiltF", "tiltS"]);
+  const place = (k, label, min, max, step, val, tip = "", f = (v) => v) => {
     const row = el("div", "pix-ppe-row"), lab = el("span", "l", label);
+    if (tip) lab.title = tip;
     const rg = el("input"); rg.type = "range"; rg.min = min; rg.max = max; rg.step = step; rg.value = val; rg.setAttribute("aria-label", label); fillOf(rg);
     const nm = el("input", "num"); nm.type = "text"; nm.value = String(Math.round(val * 100) / 100); nm.setAttribute("aria-label", `${label} value`);
     const put = (v, commit) => {
@@ -293,8 +296,9 @@ export function renderPanel(E) {
       placeObject(s2, s2.sel, { [k]: f(v) }, E.mine);
       // TURN HOLDS THE CAMERA, like Ctrl+drag on the view (12-06, the user: the candelabra moved left and right while it
       // turned): the fit re-centres on the turned prop's outline, so near arms slid the whole prop sideways (499-523 px of
-      // 1024). The view draws with E.hold while the slider moves; a finished turn re-expresses the camera (relCam)
-      if (k === "turn") {
+      // 1024). The view draws with E.hold while the slider moves; a finished turn re-expresses the camera (relCam).
+      // The TILTS do the same (12-06): the prop tips over in front of a still camera, as on a real table
+      if (HOLD.has(k)) {
         const base = E.sliderBase || E.st;
         if (!E.hold) { const sc0 = buildScene(base, E.mine); E.hold = cameraFor(sc0, base.cam, base.w / base.h, base.shadow); disposeTree(sc0.root); }
         if (commit) { const sc1 = buildScene(s2, E.mine); s2.cam = relCam(sc1, E.hold, s2.w / s2.h); disposeTree(sc1.root); E.hold = null; }
@@ -302,17 +306,24 @@ export function renderPanel(E) {
       if (commit) { liveDone(E); E.commit(s2); } else { liveFrom(E); E.live(s2); }
     };
     // a drag that ends on its start value fires no change: the held camera must not outlive it (it would freeze the view)
-    if (k === "turn") rg.addEventListener("pointerup", () => { E.hold = null; });
+    if (HOLD.has(k)) rg.addEventListener("pointerup", () => { E.hold = null; });
     rg.addEventListener("input", () => { fillOf(rg); nm.value = String(Math.round(+rg.value * 100) / 100); put(+rg.value, false); });
     rg.addEventListener("change", () => put(+rg.value, true));
     nm.addEventListener("keydown", nm._pixKey = (e) => { e.stopPropagation(); if (e.key === "Enter") nm.blur(); });
     nm.addEventListener("change", () => put(clamp(parseFloat(nm.value) || 0, min, max), true));
-    lab.addEventListener("dblclick", () => put(k === "turn" ? 0 : 1, true));
+    lab.addEventListener("dblclick", () => put(HOLD.has(k) ? 0 : 1, true));
     row.append(lab, rg, nm);
     xf.appendChild(row);
   };
   place("turn", "Turn (degrees)", 0, 360, 1, o.turn);
-  place("scale", "Size", 0.25, 4, 0.01, o.scale);
+  // (12-06, the user: "Turn only has this one rotation") tip it over: round its own centre, then it rests on what it
+  // stands on (engine.mjs mount); 90 = lying down
+  place("tiltF", "Tilt forward / back", -90, 90, 1, o.tiltF || 0, "Tip it toward its front (+) or its back (-), in degrees; 90 lays it down. Double-click = upright.");
+  place("tiltS", "Tilt sideways", -90, 90, 1, o.tiltS || 0, "Tip it over to one side, in degrees; 90 lays it on its side. Double-click = upright.");
+  // SIZE ONLY NEXT TO OTHER PROPS (12-06, the user: "I tried moving the Size slider but it does nothing"): alone, the
+  // camera re-frames the prop on every change (zoom is relative to the fit), so the picture does not change; the wheel
+  // and + / - frame a lone prop. Every control must visibly change the picture in the state it is shown in.
+  if (st.objects.length > 1) place("scale", "Size", 0.25, 4, 0.01, o.scale, "How big it is next to the other props. Double-click = 1.");
   // what it stands on: the floor, or the top of another prop (not one that stands on it)
   if (st.objects.length > 1) {
     const deps = dependents(st, st.sel), cur = st.objects[st.sel].on ?? -1;

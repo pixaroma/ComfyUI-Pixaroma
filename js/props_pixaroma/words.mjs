@@ -16,8 +16,25 @@ export function isPlural(noun) {
   return /s$/.test(head) && !/(ss|us)$/.test(head);
 }
 
+/** A tipped prop in words (12-06, the tilt sliders): nothing under 12 degrees from upright, "leans" up to 70, past
+ *  that it lies. The angle is the prop's up axis against the vertical; the direction is the larger of the two tilts
+ *  (forward / back is the prop's own front; sideways is not told left or right, that depends on the view). */
+export function tiltWords(o) {
+  const [f, s] = Array.isArray(o?.tilt) ? o.tilt : [0, 0], R = Math.PI / 180;
+  const a = Math.acos(Math.min(1, Math.cos(f * R) * Math.cos(s * R))) / R;
+  if (!(a >= 12)) return "";
+  const pl = isPlural(o.noun || LIB.PROPS[o.id]?.noun), It = pl ? "They" : "It", its = pl ? "their" : "its";
+  const lie = pl ? "lie" : "lies", lean = pl ? "lean" : "leans", side = Math.abs(s) >= Math.abs(f);
+  if (a >= 70) return side ? `${It} ${lie} on ${its} side` : `${It} ${lie} tipped over onto ${its} ${f > 0 ? "front" : "back"}`;
+  const deg = Math.round(a / 5) * 5;
+  return `${It} ${lean} ${side ? "to one side" : f > 0 ? "forward" : "back"}, tilted about ${deg} degrees`;
+}
+
 function wordsOf(o) {
-  try { return noDot(LIB.PROPS[o.id].words(o.P)); } catch (_e) { return "a " + (LIB.PROPS[o.id]?.noun || "prop"); }
+  let w;
+  try { w = noDot(LIB.PROPS[o.id].words(o.P)); } catch (_e) { w = "a " + (LIB.PROPS[o.id]?.noun || "prop"); }
+  const t = tiltWords(o);
+  return t ? `${w}. ${t}` : w;
 }
 
 /** Where each object sits in the picture, left to right, from the camera c (cameraFor's result). */

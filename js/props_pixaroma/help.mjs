@@ -52,7 +52,8 @@ export const PROPS_HELP = {
           + "picture before you run."],
         ["Right", "The sliders in tabs. Pick a preset and watch the sliders glide: the ones it changed light up. "
           + "A dot before a name = it differs from the preset; double-click the name to put it back. Random tries "
-          + "a new shape, Reset goes back to the preset. The prompt text the node writes is folded under "
+          + "a new shape, Reset goes back to the preset. Under them, Turn spins the prop and the two Tilts tip it "
+          + "over (90 lays it down); it stays resting on the floor, or on the prop under it. The prompt text the node writes is folded under "
           + "\"Prompt text it writes\": click it to open or close it."],
         ["Several props", "+ Add object puts another prop on the floor beside the others, never inside them. Drag "
           + "a prop on the floor to move it (it slides round the others), Ctrl + drag it to turn it, or set its "

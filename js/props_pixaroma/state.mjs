@@ -104,6 +104,9 @@ function cleanObject(o) {
   const turn = ((num(s.turn, 0) % 360) + 360) % 360;
   // the category it was picked from (12-02, browser.mjs catOf): only when present, so an older state saves unchanged
   const cat = typeof s.cat === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(s.cat) ? { cat: s.cat } : {};
+  // tipped forward / back and sideways (12-06, degrees, -90..90, engine.mjs mount): written only when not 0, so an
+  // older state (and an upright prop) saves byte-identically and keeps its render key
+  const tiltF = round(clampN(num(s.tiltF, 0), -90, 90), 100), tiltS = round(clampN(num(s.tiltS, 0), -90, 90), 100);
   return {
     ...cat,
     id: typeof s.id === "string" && ID_RE.test(s.id) ? s.id : DEFAULT_PROP,
@@ -116,6 +119,8 @@ function cleanObject(o) {
     scale: round(clampN(num(s.scale, 1), 0.05, 20)),
     // what it stands on: the index of another object, or -1 = the floor (11-28; checked against the list below)
     on: Number.isInteger(num(s.on, -1)) && num(s.on, -1) >= 0 ? num(s.on, -1) : -1,
+    ...(tiltF ? { tiltF } : {}),
+    ...(tiltS ? { tiltS } : {}),
   };
 }
 /** No support past the list's end, none on itself, no loop (a on b on a): such a link falls to the floor. */

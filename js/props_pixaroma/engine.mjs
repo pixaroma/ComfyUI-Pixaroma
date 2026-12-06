@@ -258,6 +258,44 @@ const SUPPORT_DIRS = (() => { const d = [], n = 240, ga = Math.PI * (3 - Math.sq
 
 export function disposeTree(g) { g?.traverse?.((o) => { if (o.geometry) o.geometry.dispose(); }); }
 
+// ── tilt (12-06, the user: "Turn only has this one rotation; if I want to rotate an object on the other axis") ──
+// tiltF tips the prop forward / back (+ = its top toward its own front, +z), tiltS sideways (+ = its top toward its
+// own right, +x seen from its front), in degrees, round the prop's own centre and INSIDE its turn (the holder turns
+// it, then scales it). Then it RESTS: its lowest point goes back to the height the upright prop's lowest point had
+// (the floor, the top it stands on, a flying prop's height), so nothing goes under the floor and nothing floats.
+// Upright (both 0) the prop is mounted exactly as before, with no extra groups: an old scene draws byte-identically.
+export const tiltOf = (o) => [Number(o?.tiltF) || 0, Number(o?.tiltS) || 0];
+export const isTilted = (o) => { const [f, s] = tiltOf(o); return !!(f || s); };
+/** The lowest y of a group's VISIBLE meshes, every vertex, in the group's parent space (null: nothing drawn). */
+function lowY(obj) {
+  obj.updateMatrixWorld(true);
+  let lo = Infinity;
+  const v = new THREE.Vector3();
+  obj.traverseVisible((m) => {
+    const p = m.isMesh && m.geometry?.attributes?.position; if (!p) return;
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); if (v.y < lo) lo = v.y; }
+  });
+  return lo === Infinity ? null : lo;
+}
+/** Put a built prop `g` in its holder, tipped by the object's tilt and rested (see above). */
+function mount(holder, g, o) {
+  const [tf, ts] = tiltOf(o);
+  if (!tf && !ts) { holder.add(g); return; }
+  const T = THREE;
+  g.updateMatrixWorld(true);
+  const box = new T.Box3().setFromObject(g, true), y0 = lowY(g);
+  if (box.isEmpty() || y0 === null) { holder.add(g); return; }
+  const c = box.getCenter(new T.Vector3()), tilt = new T.Group(), off = new T.Group();
+  off.position.copy(c).negate();
+  off.add(g);
+  tilt.add(off);
+  tilt.position.copy(c);
+  tilt.rotation.set(tf * D2R, 0, -ts * D2R);
+  tilt.position.y += y0 - lowY(tilt);
+  tilt.userData.pixTilt = true;
+  holder.add(tilt);
+}
+
 /** The support an object stands on (an index into the same list), or -1 = the floor. */
 export function supportOf(objects, i) {
   const j = objects[i]?.on;
@@ -284,6 +322,57 @@ export function topAt(group, x, z) {
   ms.forEach((m, k) => { m.material = old[k]; });
   return h ? h.point.y : null;
 }
+/** topAt for many (x, z) points at once (one material swap): the top's height under each, or null. */
+function topsAt(group, xz) {
+  const T = THREE;
+  group.updateMatrixWorld(true);
+  const box = new T.Box3().setFromObject(group, true);
+  if (box.isEmpty()) return xz.map(() => null);
+  if (!_rayMat) _rayMat = new T.MeshBasicMaterial({ side: T.DoubleSide });
+  const ms = [], old = [];
+  group.traverse((m) => { if (m.isMesh && m.visible) { ms.push(m); old.push(m.material); m.material = _rayMat; } });
+  const ray = new T.Raycaster(), down = new T.Vector3(0, -1, 0);
+  const out = xz.map(([x, z]) => { ray.set(new T.Vector3(x, box.max.y + 1, z), down); const h = ray.intersectObjects(ms, false)[0]; return h ? h.point.y : null; });
+  ms.forEach((m, k) => { m.material = old[k]; });
+  return out;
+}
+/** The height a TILTED prop (or a prop on a tilted support) stands at on its support (12-06): a tipped prop touches
+ *  at its lowest edge and a tipped top slopes, so the top under the CENTRE is not where it rests. Its lowest points
+ *  (the bottom fifth of its height, the lowest of each cell of an 8 x 8 grid over them) each take the top under them;
+ *  the prop is raised until none is below its top. The centre must still be over the support (as for an upright prop:
+ *  else it falls to the floor). null = it does not stand on it. */
+function restOn(hi, hj, o) {
+  const T = THREE;
+  if (topAt(hj, o.x, o.z) === null) return null;
+  const y0 = hi.position.y;
+  hi.position.y = 0;
+  hi.updateMatrixWorld(true);
+  const pts = [], v = new T.Vector3();
+  let lo = Infinity, top = -Infinity;
+  hi.traverseVisible((m) => { const p = m.isMesh && m.geometry?.attributes?.position; if (!p) return;
+    for (let k = 0; k < p.count; k++) { v.fromBufferAttribute(p, k).applyMatrix4(m.matrixWorld); pts.push(v.x, v.y, v.z); if (v.y < lo) lo = v.y; if (v.y > top) top = v.y; } });
+  hi.position.y = y0;
+  if (!pts.length) return null;
+  const band = lo + Math.max(1e-5, 0.2 * (top - lo));
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (let k = 0; k < pts.length; k += 3) if (pts[k + 1] <= band) { x0 = Math.min(x0, pts[k]); x1 = Math.max(x1, pts[k]); z0 = Math.min(z0, pts[k + 2]); z1 = Math.max(z1, pts[k + 2]); }
+  const cell = new Map(), N = 8;
+  for (let k = 0; k < pts.length; k += 3) {
+    if (pts[k + 1] > band) continue;
+    const cx = Math.min(N - 1, Math.floor((pts[k] - x0) / Math.max(1e-9, x1 - x0) * N)), cz = Math.min(N - 1, Math.floor((pts[k + 2] - z0) / Math.max(1e-9, z1 - z0) * N));
+    const key = cx * N + cz, cur = cell.get(key);
+    if (cur === undefined || pts[k + 1] < pts[cur + 1]) cell.set(key, k);
+  }
+  const low = [...cell.values()], tops = topsAt(hj, low.map((k) => [pts[k], pts[k + 2]]));
+  let y = -Infinity;
+  low.forEach((k, q) => { if (tops[q] !== null) y = Math.max(y, tops[q] - pts[k + 1]); });
+  return y === -Infinity ? null : y;
+}
+/** Where object i stands on support j: the top under its centre (an upright prop on an upright support, as since
+ *  11-28), or restOn when either is tilted. null = not on it (it stands on the floor). */
+function standY(hs, objects, i, j) {
+  return isTilted(objects[i]) || isTilted(objects[j]) ? restOn(hs[i], hs[j], objects[i]) : topAt(hs[j], objects[i].x, objects[i].z);
+}
 
 // Built prop meshes kept for stackInfo (review 11: in a scene with anything stacked, every move / drag frame built
 // every prop 2-4 times just to read heights: 75-150 ms a move with 8 props). A cached mesh is only ever CLONED (the
@@ -303,13 +392,13 @@ function cachedMesh(o, mine) {
  *  buildScene places them, from the cached meshes. */
 export function stackInfo(st, mine = null) {
   const T = THREE;
-  const hs = st.objects.map((o) => { const { g, pr } = cachedMesh(o, mine), h = new T.Group(); h.add(g);
+  const hs = st.objects.map((o) => { const { g, pr } = cachedMesh(o, mine), h = new T.Group(); mount(h, g, o);
     h.position.set(o.x, o.y || 0, o.z); h.rotation.y = (o.turn || 0) * Math.PI / 180; h.scale.setScalar((o.scale || 1) * (pr.real || 1)); return h; });
   const on = st.objects.map(() => -1);
   for (const i of supportOrder(st.objects)) {
     const j = supportOf(st.objects, i);
     if (j < 0) continue;
-    const y = topAt(hs[j], st.objects[i].x, st.objects[i].z);
+    const y = standY(hs, st.objects, i, j);
     if (y === null) { hs[i].position.y = 0; continue; }
     hs[i].position.y = y; on[i] = j;
   }
@@ -327,20 +416,21 @@ export function buildScene(st, mine = null) {
     let g;
     try { g = pr.mesh(P); } catch (e) { console.warn("[Pixaroma.Props] could not build", o.id, e); g = new T.Group(); }
     const holder = new T.Group();
-    holder.add(g);
+    mount(holder, g, o);   // tipped by its tilt and rested (12-06); upright = holder.add(g) as before
     holder.position.set(o.x, o.y || 0, o.z);
     holder.rotation.y = (o.turn || 0) * Math.PI / 180;
     holder.scale.setScalar((o.scale || 1) * (pr.real || 1));   // pr.real: metres per unit (library.mjs REAL)
     holder.userData.pixObj = objs.length;
     root.add(holder);
     built.push({ holder, g, o, pr, P });
-    objs.push({ id: o.id, P, noun: pr.noun, on: -1 });
+    objs.push({ id: o.id, P, noun: pr.noun, on: -1, ...(isTilted(o) ? { tilt: tiltOf(o) } : {}) });
   }
   // stacked props, supports first
+  const hs = built.map((b) => b.holder);
   for (const i of supportOrder(st.objects)) {
     const j = supportOf(st.objects, i);
     if (j < 0) continue;
-    const y = topAt(built[j].holder, st.objects[i].x, st.objects[i].z);
+    const y = standY(hs, st.objects, i, j);
     if (y === null) { built[i].holder.position.y = 0; continue; }
     built[i].holder.position.y = y;
     objs[i].on = j;
@@ -350,7 +440,7 @@ export function buildScene(st, mine = null) {
     const pk = POSE_KEYS[o.id];
     if (pk && pr.ROWDEF[pk[0]]) {
       const lp = posePts(o.id, P, pk[0]);
-      for (let i = 0; i < lp.length; i += 3) { v.set(lp[i], lp[i + 1], lp[i + 2]).applyMatrix4(holder.matrixWorld); pts.push(v.x, v.y, v.z); }
+      for (let i = 0; i < lp.length; i += 3) { v.set(lp[i], lp[i + 1], lp[i + 2]).applyMatrix4((g.parent || holder).matrixWorld); pts.push(v.x, v.y, v.z); }
     } else {
       g.traverse((m) => { if (!m.isMesh || !m.geometry || !m.visible) return; const p = m.geometry.attributes.position, step = Math.max(1, Math.floor(p.count / 2500));
         for (let i = 0; i < p.count; i += step) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); pts.push(v.x, v.y, v.z); } });
