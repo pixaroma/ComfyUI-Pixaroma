@@ -7130,8 +7130,14 @@ const FURN2_ZONES = 'Zones colours: blue = the sofa frame and the lamp base, red
 // Window: frame ~6-7 cm, sashes ~5.5 cm, sill ~90 cm above the floor in a wall, glass in every sash.
 function columnMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, D = P.dia, R = D / 2, H = P.h, order = P.order, V = (x, y) => new THREE.Vector2(x, y);
+  // (12-06 size-only scan: the tall Ionic column was the Ionic one scaled) Pedestal 'yes': the column stands on a square
+  // stone pedestal (a base moulding, a die, a cornice; about a quarter of the column's height), sunk 5 mm into its top
+  const done = () => { if (P.pedestal !== 'yes') return centreGroup(new THREE.Group().add(g));
+    const pg = new THREE.Group(), pa = m => { pg.add(m); return m; }, pH = H * 0.26, bw = D * 1.8, dw = D * 1.56;
+    pa(chBox(bw, pH * 0.16, bw, 0.004, 0, 0, 0, 'foot', 2)); pa(chBox(dw, pH * 0.72, dw, 0.004, 0, pH * 0.16 - 0.002, 0, 'foot', 2)); pa(chBox(bw * 0.98, pH * 0.12, bw * 0.98, 0.004, 0, pH * 0.88 - 0.002, 0, 'foot', 2));
+    g.position.y = pH - 0.007; return centreGroup(new THREE.Group().add(g, pg)); };
   if (order === 'square') { add(chBox(D * 1.3, D * 0.16, D * 1.3, 0.004, 0, 0, 0, 'foot', 2)); add(chBox(D, H - D * 0.32, D, 0.006, 0, D * 0.16, 0, 'glass', 2));
-    add(chBox(D * 1.25, D * 0.16, D * 1.25, 0.004, 0, H - D * 0.16, 0, 'cap', 2)); return centreGroup(new THREE.Group().add(g)); }
+    add(chBox(D * 1.25, D * 0.16, D * 1.25, 0.004, 0, H - D * 0.16, 0, 'cap', 2)); return done(); }
   const hasBase = order !== 'doric', bh = hasBase ? 0.5 * D : 0, ch = order === 'ionic' ? 0.55 * D : 0.5 * D, sh = H - bh - ch, ph = bh * 0.34;
   if (hasBase) { add(chBox(D * 1.42, ph, D * 1.42, 0.003, 0, 0, 0, 'foot', 2));
     const prof = [V(0.0005, ph - 0.001)], arc = (cx, cy, rad, a0, a1, n) => { for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; prof.push(V(cx + rad * Math.cos(a), cy + rad * Math.sin(a))); } };
@@ -7166,7 +7172,7 @@ function columnMesh(P) {
     const ep = [V(0.0005, y0 - 0.002), V(Rt * 0.99, y0 - 0.002), V(Rt * 0.99, y0 + nk)]; for (let i = 1; i <= 10; i++) { const t = i / 10; ep.push(V(Rt + (R * 1.22 - Rt) * Math.sin(t * Math.PI / 2), y0 + nk + ech * t)); }
     ep.push(V(0.0005, y0 + nk + ech)); add(tagMesh(new THREE.LatheGeometry(ep, 56), 'cap'));
     add(chBox(D * 1.28, ab, D * 1.28, 0.003, 0, y0 + nk + ech - 0.002, 0, 'cap', 2)); }
-  return centreGroup(new THREE.Group().add(g));
+  return done();
 }
 // a wall piece with a W x H hole whose bottom is at y0 (the frame sits in the hole)
 function arWall(g, WW, WH, W, H, y0, t) {
@@ -7235,12 +7241,12 @@ function windowMesh(P) {
       const sa = arSash(sw, ih, sd, s, P.grid); sa.position.x = right ? -sw : 0; hg.add(sa); } }
   return centreGroup(new THREE.Group().add(g));
 }
-const COL_DEF = { order: 'doric', h: 3, dia: 0.42 };
-const COL_PRESETS = [['Doric column', {}], ['Ionic column', { order: 'ionic', h: 3.6, dia: 0.4 }], ['Tuscan column', { order: 'tuscan', dia: 0.43 }], ['Tall Ionic column', { order: 'ionic', h: 4.5, dia: 0.5 }],
+const COL_DEF = { order: 'doric', h: 3, dia: 0.42, pedestal: 'no' };
+const COL_PRESETS = [['Doric column', {}], ['Ionic column', { order: 'ionic', h: 3.6, dia: 0.4 }], ['Tuscan column', { order: 'tuscan', dia: 0.43 }], ['Tall Ionic column', { order: 'ionic', h: 4.5, dia: 0.5, pedestal: 'yes' }],
   ['Square pillar', { order: 'square', dia: 0.35 }], ['Short pedestal column', { order: 'tuscan', h: 1.1, dia: 0.22 }]];
 const COL_TABS = [{ id: 'shape', name: 'Column', rows: [{ k: 'order', l: 'Style', type: 'choice', opts: [['doric', 'Doric (Greek, fluted)'], ['ionic', 'Ionic (scrolls)'], ['tuscan', 'Tuscan (plain)'], ['square', 'Square pillar']] },
-  srow('h', 'Height', 0.6, 8, 0.05), srow('dia', 'Diameter', 0.12, 1.2, 0.01)] }];
-const columnWords = P => P.order === 'square' ? 'A square stone pillar with a plain base and cap.' : `A classical ${P.order === 'doric' ? 'Doric column with 20 sharp flutes and a plain cushion capital, no base' : P.order === 'ionic' ? 'Ionic column with 24 fluted grooves, a moulded base and a scroll (volute) capital' : 'Tuscan column, smooth, with a simple base and capital'}, the shaft gently tapering.`;
+  srow('h', 'Height', 0.6, 8, 0.05), srow('dia', 'Diameter', 0.12, 1.2, 0.01), { k: 'pedestal', l: 'Pedestal', type: 'choice', opts: [['no', 'No'], ['yes', 'Square stone pedestal']] }] }];
+const columnWords = P => P.order === 'square' ? 'A square stone pillar with a plain base and cap.' : `A classical ${P.order === 'doric' ? 'Doric column with 20 sharp flutes and a plain cushion capital, no base' : P.order === 'ionic' ? 'Ionic column with 24 fluted grooves, a moulded base and a scroll (volute) capital' : 'Tuscan column, smooth, with a simple base and capital'}, the shaft gently tapering${P.pedestal === 'yes' ? ', standing on a square stone pedestal' : ''}.`;
 const DOOR_DEF = { style: '4panel', w: 0.86, h: 2.05, open: 0, wall: 'yes' };
 const DOOR_PRESETS = [['Panel door', {}], ['Door ajar', { open: 35 }], ['Door wide open', { open: 95 }], ['Six-panel door', { style: '6panel' }], ['Glass-top door', { style: 'glass' }], ['Flat modern door', { style: 'flat', h: 2.1 }], ['Door frame only', { wall: 'no', open: 20 }]];
 const DOOR_TABS = [{ id: 'shape', name: 'Door', rows: [{ k: 'style', l: 'Leaf', type: 'choice', opts: [['4panel', '4 panels'], ['6panel', '6 panels'], ['glass', 'Glass top'], ['flat', 'Flat']] },
