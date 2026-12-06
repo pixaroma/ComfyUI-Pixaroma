@@ -98,14 +98,21 @@ function stage() {
   under.position.set(0.6, -4, 0.9);
   scene.add(under);
   const floorGeo = new T.PlaneGeometry(400, 400); floorGeo.rotateX(-Math.PI / 2);
-  const shadowFloor = new T.ShadowMaterial({ opacity: 0.22 });
+  // (12-06) the FLOOR looks its shadow up with NO normal offset. The sun's normalBias (0.012 x unit, ~9 mm at a pan)
+  // lifted the floor's lookup point into the lit inside of a pan wherever its underside came within that of the floor,
+  // so a pale ring lay round the base of every pan, wok and bowl (the user: lit from below, like a white plate under
+  // it). The props keep theirs (it stops acne on their own curved faces); the floor is flat and its constant depth
+  // bias is far bigger than one shadow texel's depth step. A/B over 182 props: fuller contact shadows, no acne.
+  const floorNoNormalBias = (m) => { m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace("#include <shadowmap_vertex>", T.ShaderChunk.shadowmap_vertex.replace("shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias", "vec3( 0.0 )")); };
+    m.customProgramCacheKey = () => "pixPropsFloorNoNormalBias1"; return m; };
+  const shadowFloor = floorNoNormalBias(new T.ShadowMaterial({ opacity: 0.22 }));
   const floor = new T.Mesh(floorGeo, shadowFloor);
   floor.receiveShadow = true;
   scene.add(floor);
   const holder = new T.Group();
   scene.add(holder);
   S = { renderer, scene, sun, under, floor, shadowFloor, holder, floorOn: true,
-    FLOOR_MAT: { clay: shadowFloor, zones: new T.MeshLambertMaterial({ color: 0xa9a9ab }), depth: M.depth, normal: M.normal } };
+    FLOOR_MAT: { clay: shadowFloor, zones: floorNoNormalBias(new T.MeshLambertMaterial({ color: 0xa9a9ab })), depth: M.depth, normal: M.normal } };
   return S;
 }
 
