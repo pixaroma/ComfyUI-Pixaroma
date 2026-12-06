@@ -7392,14 +7392,33 @@ const ARCH2_ZONES = 'Zones colours: blue = walls, the tower and the bridge body,
 // LATHE RULE (normal = (dy, -dx)): run the profile OUT along the underside, round the rim, then BACK along the top.
 const ktV = (x, y) => new THREE.Vector2(Math.max(0.0004, x), y);
 function plateMesh(P) {
-  const g = new THREE.Group(), R = P.dia / 2, t = 0.004, hf = 0.006, rf = R * 0.6, deep = P.kind === 'soup', rw = R * (deep ? 0.55 : 0.7), rr = R * (deep ? 0.72 : 0.78);
-  const yw = hf + t, yr = deep ? 0.036 : 0.021, top = r => r < rw ? yw : r < rr ? yw + (yr - yw) * Math.sin(Math.PI / 2 * (r - rw) / (rr - rw)) : yr + 0.003 * (r - rr) / (R - rr);
-  const prof = [ktV(0, hf), ktV(rf - 0.004, hf), ktV(rf - 0.003, 0.001), ktV(rf - 0.002, 0), ktV(rf + 0.002, 0), ktV(rf + 0.003, 0.001), ktV(rf + 0.004, Math.max(hf, top(rf + 0.004) - t))];
-  for (let i = 1; i <= 24; i++) { const r = rf + 0.004 + (R - 0.003 - rf - 0.004) * i / 24; prof.push(ktV(r, top(r) - t)); }
-  const ye = top(R - 0.003); for (let i = 1; i < 8; i++) { const a = -Math.PI / 2 + Math.PI * i / 8; prof.push(ktV(R - 0.003 + 0.003 * Math.cos(a), ye - t / 2 + t / 2 * Math.sin(a))); }
-  for (let i = 24; i >= 0; i--) { const r = (R - 0.003) * i / 24; prof.push(ktV(r, top(r))); }
+  // (12-06) the centre points sit ON the axis (pole): ktV's 0.4 mm floor left a 0.8 mm hole there, a dark dot from above
+  const g = new THREE.Group(), R = P.dia / 2, t = 0.004, hf = 0.006, deep = P.kind === 'soup', pole = y => new THREE.Vector2(0, y);
+  let prof, step = hf + t;
+  if (!deep) { const rf = R * 0.6, rw = R * 0.7, rr = R * 0.78;
+    const yw = hf + t, yr = 0.021, top = r => r < rw ? yw : r < rr ? yw + (yr - yw) * Math.sin(Math.PI / 2 * (r - rw) / (rr - rw)) : yr + 0.003 * (r - rr) / (R - rr);
+    prof = [pole(hf), ktV(rf - 0.004, hf), ktV(rf - 0.003, 0.001), ktV(rf - 0.002, 0), ktV(rf + 0.002, 0), ktV(rf + 0.003, 0.001), ktV(rf + 0.004, Math.max(hf, top(rf + 0.004) - t))];
+    for (let i = 1; i <= 24; i++) { const r = rf + 0.004 + (R - 0.003 - rf - 0.004) * i / 24; prof.push(ktV(r, top(r) - t)); }
+    const ye = top(R - 0.003); for (let i = 1; i < 8; i++) { const a = -Math.PI / 2 + Math.PI * i / 8; prof.push(ktV(R - 0.003 + 0.003 * Math.cos(a), ye - t / 2 + t / 2 * Math.sin(a))); }
+    for (let i = 24; i >= 0; i--) { const r = (R - 0.003) * i / 24; prof.push(i ? ktV(r, top(r)) : pole(top(0))); }
+  } else {
+    // (12-06, the user: the well dropped as a straight vertical wall to a flat floor) a real rim soup plate (23 cm:
+    // 3.3-4 cm high, Meissen / Rosenthal / Bernardaud): a flat floor, the well wall SLANTING up (~50 deg at its
+    // steepest) through a broad round at the bottom into a soft shoulder, a wide flange rising a little to a rolled
+    // edge; the underside is the top surface offset along its own normal (even 4 mm porcelain), a low foot ring under
+    // the floor. Stacked plates nest: the step is MEASURED (upper underside vs lower top), the foot ring rests on the floor.
+    const rf = R * 0.4, rb = R * 0.44, re = R * 0.68, yf = hf + t, d = R * 0.2, ye = yf + d, lift = R * 0.035;
+    const top = r => r <= rb ? yf : r < re ? yf + d * ((u) => u * u * (3 - 2 * u))((r - rb) / (re - rb)) : ye + lift * ((r - re) / (R - re)) ** 2;
+    const off = r => { const s = (top(r + 1e-5) - top(r - 1e-5)) / 2e-5, q = Math.hypot(1, s); return ktV(r + t * s / q, top(r) - t / q); };
+    prof = [pole(hf), ktV(rf - 0.004, hf), ktV(rf - 0.003, 0.001), ktV(rf - 0.002, 0), ktV(rf + 0.002, 0), ktV(rf + 0.003, 0.001)];
+    const N = 56, rE = R - 0.003; for (let i = 0; i <= N; i++) prof.push(off(rf + 0.004 + (rE - rf - 0.004) * i / N));
+    const nU = prof.length, U = prof[nU - 1], T = ktV(rE, top(rE)), h = U.distanceTo(T) / 2, up = T.clone().sub(U).normalize(), out = new THREE.Vector2(up.y, -up.x), C = U.clone().add(T).multiplyScalar(0.5);
+    for (let i = 1; i < 8; i++) { const a = -Math.PI / 2 + Math.PI * i / 8; prof.push(C.clone().addScaledVector(out, 0.003 * Math.cos(a)).addScaledVector(up, h * Math.sin(a))); }
+    for (let i = N; i >= 0; i--) { const r = rE * i / N; prof.push(i ? ktV(r, top(r)) : pole(top(0))); }
+    step = 0; for (let i = 0; i < nU; i++) step = Math.max(step, top(Math.min(rE, prof[i].x)) - prof[i].y);
+  }
   const geo = new THREE.LatheGeometry(prof, 96), n = Math.max(1, Math.round(P.stack));
-  for (let k = 0; k < n; k++) { const m = tagMesh(geo.clone(), k % 2 ? 'cap' : 'glass'); m.position.y = k * (hf + t); g.add(m); }
+  for (let k = 0; k < n; k++) { const m = tagMesh(geo.clone(), k % 2 ? 'cap' : 'glass'); m.position.y = k * step; g.add(m); }
   return centreGroup(new THREE.Group().add(g));
 }
 function panMesh(P) {
