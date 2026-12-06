@@ -37220,7 +37220,7 @@ function jadeFace(x, y) {
   z += 0.006 * Math.exp(-((x / 0.03) ** 2) - (((y + 0.058) / 0.009) ** 2)) + 0.006 * Math.exp(-((x / 0.026) ** 2) - (((y + 0.078) / 0.009) ** 2)) - 0.003 * Math.exp(-((x / 0.028) ** 2) - (((y + 0.068) / 0.0025) ** 2));
   return z - 0.0012 * sstep(0.0011, 0.0004, (d2 - d1) / 2); }
 function jadeMesh(P) {
-  const g = new THREE.Group(), m = new THREE.Group(), add = (o) => { m.add(o); return o; }, a = 0.09, b = 0.125, NU = 110, NV = 140, fr = [], bk = [];
+  const g = new THREE.Group(), m = new THREE.Group(), add = (o) => { m.add(o); return o; }, a = 0.09, b = 0.125, NU = 200, NV = 260, fr = [], bk = [];   // (12-07 hunt) about 0.9 mm a step: at 110 x 140 (1.7 mm) the 2 mm tile grooves came out stair-stepped, jagged ridges over the face and the nose
   for (let i = 0; i <= NV; i++) { const v = 1 - 2 * i / NV, rf = [], rb = []; for (let j = 0; j <= NU; j++) { const u = -1 + 2 * j / NU, x = a * u * Math.sqrt(1 - v * v / 2), y = b * v * Math.sqrt(1 - u * u / 2), z = jadeFace(x, y), t = 0.006 * Math.min(1, (1 - Math.max(Math.abs(u), Math.abs(v))) * 25);
     rf.push([x, y, z]); rb.push([x, y, z - t]); } fr.push(rf); bk.push(rb.reverse()); }
   add(mdvSheet(fr, COL.glass)); add(mdvSheet(bk, COL.glass));
