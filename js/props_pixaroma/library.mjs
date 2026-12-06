@@ -8879,7 +8879,7 @@ function cdMesh(P) {
 const EARB_DEF = { show: 'buds' };
 const EARB_PRESETS = [['Earbuds case, open', { show: 'open' }], ['Earbuds and their case', {}], ['Earbuds case', { show: 'case' }]];   // (12-01 audit) open first: the loose buds read as dumbbells on the card
 const EARB_TABS = [{ id: 'shape', name: 'Earbuds', rows: [{ k: 'show', l: 'Show', type: 'choice', opts: [['buds', 'Case + two earbuds'], ['case', 'Closed case'], ['open', 'Open case, buds inside']] }] }];
-const earbudsWords = P => P.show === 'case' ? 'A small rounded white earbuds charging case, closed.' : P.show === 'open' ? 'An open rounded earbuds charging case, the lid tipped back and two earbuds sitting inside.' : 'A small rounded earbuds charging case with two stem earbuds lying in front of it.';
+const earbudsWords = P => P.show === 'case' ? 'A small rounded white earbuds charging case, closed.' : P.show === 'open' ? 'An open rounded earbuds charging case, the lid tipped back and two earbuds sitting inside.' : 'A small rounded earbuds charging case with two stem earbuds lying in front of it, each a rounded head with a silicone ear tip flowing into a short stem.';
 function earbudsMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.054, H = 0.045, D = 0.021, seam = H * 0.7, f = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
   const pebble = (keep) => { const s = new THREE.SphereGeometry(1, 64, 40), p = s.attributes.position;
@@ -8891,6 +8891,18 @@ function earbudsMesh(P) {
   else { lid.translate(0, 0.0004, 0); add(tagMesh(lid, 'glass')); }
   const bud = () => { const b = new THREE.Group(), h = new THREE.SphereGeometry(0.0095, 28, 18); h.scale(1, 0.85, 1.1); b.add(tagMesh(h, 'cap'));
     const st = new THREE.CapsuleGeometry(0.0034, 0.026, 6, 14); st.translate(0, -0.019, 0.003); b.add(tagMesh(st, 'cap')); return b; };
+  // (12-06 night: lying loose, a ball on a rod read as a lollipop) a LOOSE bud is one turned shape, the egg-shaped head
+  // (19 mm across) flowing into the stem, the stem 15 % thinner across (oval), the head 1.2 mm toward the ear side and
+  // the silicone ear tip on a short nozzle there, pointing sideways and a little down. (chlSpline clamps y at 0: the
+  // profile is built 4 cm up and moved back down.) The buds in the open case keep bud(): only their heads show
+  const looseBud = () => { const b = new THREE.Group(), prof = chlSpline([[0.0034, 0.002], [0.0034, 0.024], [0.0041, 0.0288], [0.0058, 0.0317], [0.0078, 0.0348], [0.0092, 0.0378], [0.0096, 0.0408], [0.0093, 0.0438], [0.0082, 0.0464], [0.006, 0.0484], [0.003, 0.0496]], 60);
+    const h = fdLathe([[0.0003, 0.0002], [0.0024, 0.0004], [0.0032, 0.001], ...prof, [0.0003, 0.0499]], 32).translate(0, -0.04, 0), p = h.attributes.position;
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = Math.min(1, Math.max(0, (-0.006 - y) / 0.008)); p.setZ(i, p.getZ(i) * (1 - 0.15 * k) + 0.0012 * (1 - k)); }
+    h.computeVertexNormals(); b.add(tagMesh(h, 'cap'));
+    const d = new THREE.Vector3(0, -0.25, 1).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d), at = geo => geo.applyQuaternion(q).translate(d.x * 0.0085, d.y * 0.0085, 0.0012 + d.z * 0.0085);
+    b.add(tagMesh(at(lbRev([[0.0002, 0], ...chlSpline([[0.0033, 0], [0.004, 0.0015], [0.0039, 0.0035], [0.0027, 0.0052]], 10), [0.0002, 0.0054]], COL.label, null, 28).geometry.translate(0, 0.0004, 0)), 'label'));
+    b.add(tagMesh(at(new THREE.CylinderGeometry(0.0024, 0.0024, 0.004, 20)), 'cap'));   // the nozzle, 1 mm out of the head
+    return b; };
   // in the case the heads poke ~10 mm out of the base (a bud is ~40 mm, the base ~31 deep: lower and the stems went
   // through the floor); lying in front, both stems point the same way (facing each other they read as a dumbbell)
   // (12-03, both reviewers: 'two big featureless balls fill the case, the lid floats with no hinge') the buds sit DOWN in
@@ -8900,7 +8912,7 @@ function earbudsMesh(P) {
       const tip = lbRev([[0.0002, 0], ...chlSpline([[0.0033, 0], [0.004, 0.0015], [0.0039, 0.0035], [0.0027, 0.0052]], 10), [0.0002, 0.0054]], COL.label, null, 28).geometry;
       tip.translate(0, 0.0074, 0).rotateX(-0.75).rotateZ(-s * 0.3); b.add(tagMesh(tip, 'label')); add(b); }
     add(tagMesh(new THREE.CylinderGeometry(0.0017, 0.0017, 0.014, 18).rotateZ(Math.PI / 2).translate(0, seam + 0.0004, -D / 2 - 0.0006), 'label')); }
-  if (P.show === 'buds') for (const [x, z, ry] of [[-0.03, 0.035, 0.25], [0.004, 0.052, -0.2]]) { const b = bud(); b.rotation.set(0, ry, Math.PI / 2 - 0.19); b.position.set(x, 0.0095, D / 2 + z); add(b); }   // rests on the head AND the stem tip (tipped 0.19); the head's x radius is its height (0.0081 lifted the case)
+  if (P.show === 'buds') for (const [x, z, ry] of [[-0.03, 0.035, 0.25], [0.004, 0.052, -0.2]]) { const b = looseBud(); b.rotation.set(0, ry, Math.PI / 2 - 0.17); b.position.set(x, 0.00978, D / 2 + z); add(b); }   // rests on the head (its widest 9.78 mm: at 9.6 it lifted the case 0.18 mm) AND the stem's end (tipped 0.17), the ear tip sideways
   return centreGroup(new THREE.Group().add(g));
 }
 /* ======================= MEALS (11-27, metres; FOOD_ZONES) ======================= */
