@@ -3702,8 +3702,6 @@ function rkGeo(P, seed, detail) {
   const B = rkBase((P.layers > 0 || P.moss > 0) && detail >= 4 ? 5 : detail), rand = rng(seed), N = B.pos.length / 3, p = Float32Array.from(B.pos), s = (seed * 13 + 5) % 997;
   const each = f => { for (let i = 0; i < N; i++) f(i, p[i * 3], p[i * 3 + 1], p[i * 3 + 2]); };
   const mul = (i, f) => { p[i * 3] *= f; p[i * 3 + 1] *= f; p[i * 3 + 2] *= f; };
-  // (12-06 hunt) a sandstone bed: the ball pushed out toward a squared-off cylinder (flat top and bottom, near-vertical sides)
-  if (P.bed) each((i, x, y, z) => { const rh = Math.hypot(x, z), q = rh > 1e-6 ? rh ** 0.35 / rh : 1; p[i * 3] = x * q; p[i * 3 + 2] = z * q; p[i * 3 + 1] = Math.sign(y) * Math.abs(y) ** 0.35; });
   each((i, x, y, z) => mul(i, 1 + 0.4 * trNoise3(x * 1.3 + s, y * 1.3, z * 1.3, s) * (0.4 + 0.6 * P.rough)));          // never a ball
   each((i, x, y, z) => mul(i, 1 + P.rough * (0.03 * trNoise3(x * 5 + s, y * 5, z * 5, s + 1) + 0.012 * trNoise3(x * 11, y * 11 + s, z * 11, s + 2))));   // grain
   for (let k = 0; k < Math.round(P.facets); k++) {                                                                       // fracture faces
@@ -3760,9 +3758,7 @@ function rockMesh(P) {
     for (let i = 1; i < n; i++) { const k = 0.3 + 0.3 * rand(), a = i * 2.39996 + rand() * 0.6, sd = P.seed * 23 + i, r = P.width * (0.42 + k * 0.4);
       put(one({ width: P.width * k, depth: P.depth * k, height: P.height * k * (0.8 + 0.4 * rand()) }, sd, 3), sd, Math.cos(a) * r, 0, Math.sin(a) * r * (P.depth / P.width), rand() * 6.28); }
   } else if (P.layers > 0) { const nl = Math.round(P.layers); let top = 0;
-    for (let i = 0; i < nl; i++) { const k = 1 - 0.28 * i / nl, sd = P.seed * 41 + i, geo = one({ width: P.width * k * (0.9 + 0.12 * rand()), depth: P.depth * k * (0.9 + 0.12 * rand()), height: P.height / nl * 1.25, layers: 0, bed: 1, facets: 6, cut: 0.5, round: 0.12 + 0.2 * P.round, sink: i ? 0 : P.sink }, sd, 3);
-      // (12-06 hunt) each bed is a broken flat-topped SLAB (rkGeo's bed: near-vertical sides, 6 cut faces, barely worn):
-      // worn round (0.6+) slabs squashed from a ball were lenses, thin at the edge, and the stack read as pancakes
+    for (let i = 0; i < nl; i++) { const k = 1 - 0.28 * i / nl, sd = P.seed * 41 + i, geo = one({ width: P.width * k * (0.9 + 0.12 * rand()), depth: P.depth * k * (0.9 + 0.12 * rand()), height: P.height / nl * 1.25, layers: 0, facets: 3, cut: 0.35, round: Math.max(0.6, P.round), sink: i ? 0 : P.sink }, sd, 3);
       // (12-06, slider sweep) the shift is at most a quarter of the layer's own width / depth: a share of the WIDTH both ways
       // pushed the layers of a 5 cm deep rock clean off each other (they floated one over the other)
       const h = geo.boundingBox.max.y - geo.boundingBox.min.y, y = i ? top - h * 0.2 : 0, sh = P.layer_d * P.width, shx = Math.min(sh, 0.25 * P.width * k), shz = Math.min(sh, 0.25 * P.depth * k);
@@ -19545,7 +19541,7 @@ const FLC_ZONES = 'Zones colours: red = the easel (board, legs, hinge), yellow =
 const FLC_DEF = { pages: 'no' };
 const FLC_PRESETS = [['Flip chart', {}], ['Flip chart, pages flipped over', { pages: 'yes' }]];
 const FLC_TABS = [{ id: 'shape', name: 'Flip chart', rows: [{ k: 'pages', l: 'Pages', type: 'choice', opts: [['no', 'All on the front'], ['yes', 'Three flipped over']] }] }];
-const flipChartWords = P => `A flip chart easel: a tall tripod with a board leaning back, a big pad of paper clamped at its top${P.pages === 'yes' ? ' with a few pages flipped over the back' : ''} and a pen tray of markers along the bottom.`;
+const flipChartWords = P => `A flip chart easel: a tall tripod with a board leaning back, a big pad of paper clamped at its top${P.pages === 'yes' ? ' with a few pages flipped over the top, hanging straight down behind the leaning board,' : ''} and a pen tray of markers along the bottom.`;
 function flipChartMesh(P) {
   const parts = { cap: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), tilt = -0.17, yb = 0.85, zb = 0.05;
   // everything on the board is built with the board's bottom edge on the origin, its front facing +z, then leant back and lifted
@@ -19561,7 +19557,11 @@ function flipChartMesh(P) {
   if (P.pages === 'yes') for (let k = 0; k < 3; k++) {   // a flipped page: a half-round fold over the clamp and the sheet hanging down the board's back
     const r = 0.026 + k * 0.004, zc = 0.004, top = 0.95 + 0.02;
     // the fold: the TOP half of an open cylinder along x (theta 0..pi gives y >= 0 once turned), from the clamp's top over to the back
-    parts.label.push(T(new THREE.CylinderGeometry(r, r, 0.62, 24, 1, true, 0, Math.PI).rotateZ(Math.PI / 2).translate(0, top, zc)), T(sfBox(0.62, 0.45 + k * 0.05, 0.0015, 0, top - 0.45 - k * 0.05, zc - r, 'label', 0.0003).geometry));
+    // (12-06 fault hunt) the sheet hangs STRAIGHT DOWN from the fold (paper falls plumb; laid along the leaning board it lay
+    // 13 mm off its back all the way down, and the two presets looked the same): the board leans back 10 degrees, so
+    // the gap behind it opens to ~9 cm at the sheet's foot
+    const p0 = Tp(V(0, top, zc - r)), L = 0.45 + k * 0.05;
+    parts.label.push(T(new THREE.CylinderGeometry(r, r, 0.62, 24, 1, true, 0, Math.PI).rotateZ(Math.PI / 2).translate(0, top, zc)), sfBox(0.62, L, 0.0015, 0, p0.y - L, p0.z, 'label', 0.0003).geometry);
   }
   // the legs: front legs along the board's side edges (1 mm into them, clear of the pages that hang behind) from its top
   // corners to the floor; the rear leg from a bracket on the board's back below the hanging pages to the floor 0.55 m behind; rubber feet.
