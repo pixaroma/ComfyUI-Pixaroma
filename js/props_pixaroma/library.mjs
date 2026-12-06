@@ -23715,7 +23715,9 @@ function wheelchairMesh(P) {
     add(mdBox(0.04, 0.008, 0.05, xc + 0.01, 0.2, zc, 'label')); add(tagMesh(new THREE.CylinderGeometry(0.013, 0.013, 0.05, 16).translate(xc - 0.015, 0.225, zc), 'label'));
     add(mdBox(0.15, 0.01, 0.18, 0.41, 0.12, s * 0.135, 'liquid')); }
   add(mdSling(-0.17, 0.24, -zs, zs, (x, z, t) => [x, 0.5 - 0.02 * (1 - (z / zs) ** 2) + t * 0.006, z], 'cap'));
-  add(mdSling(0.52, 0.88, -zs, zs, (y, z, t) => [-0.17 - 0.02 * ((y - 0.5) / 0.36) - 0.015 * (1 - (z / zs) ** 2) + t * 0.006, y, z], 'cap'));
+  // (12-07, inside-out audit) the back sling maps the box's x to height and its y to depth, a mirror that turned it
+  // inside out; running z from +zs to -zs mirrors it back
+  add(mdSling(0.52, 0.88, zs, -zs, (y, z, t) => [-0.17 - 0.02 * ((y - 0.5) / 0.36) - 0.015 * (1 - (z / zs) ** 2) + t * 0.006, y, z], 'cap'));
   for (const s of [-1, 1]) mdTube(add, [mdV(0.02, 0.24, -s * zs), mdV(0.02, 0.48, s * zs)], 0.009);
   return centreGroup(new THREE.Group().add(g));
 }
