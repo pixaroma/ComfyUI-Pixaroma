@@ -21753,7 +21753,7 @@ function dogBedMesh(P) {
   const fur = (v, k) => fl ? 1 + 0.09 * Math.max(0, nz(v.x * k, v.y * k, v.z * k)) + 0.03 * nz(v.x * k * 0.3, v.y * k * 0.3, v.z * k * 0.3) : 1 + 0.015 * nz(v.x * 8, v.y * 8, v.z * 8);
   if (P.shape === 'round') { const t = new THREE.TorusGeometry(R - rt, rt, 32, 140), p = t.attributes.position, v = peV(0, 0, 0), c = peV(0, 0, 0);
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const a = Math.atan2(v.y, v.x); c.set((R - rt) * Math.cos(a), (R - rt) * Math.sin(a), 0); const d = v.clone().sub(c), f = fur(v, 60); v.copy(c).addScaledVector(d, f); p.setXYZ(i, v.x, v.y, v.z * 0.92); }
-    t.computeVertexNormals(); t.rotateX(-Math.PI / 2); t.translate(0, rt * 0.92, 0); add(tagMesh(t, 'cap'));
+    t.computeVertexNormals(); fmSmoothSeams(t); t.rotateX(-Math.PI / 2); t.translate(0, rt * 0.92, 0); add(tagMesh(t, 'cap'));   // (12-06 hunt) the torus seams welded (a line round the bolster)
     const rb = R - rt * 1.4; add(swRev(24, 128, (i, a) => { const tt = i / 24, rr = rb * Math.min(1, tt * 1.06), y = 0.05 * Math.pow(Math.max(0, 1 - Math.pow(tt, 6)), 0.5) + 0.004, v = peV(rr * Math.cos(a), y, rr * Math.sin(a)), f = fl ? 1 + 0.25 * Math.max(0, nz(v.x * 60, 0, v.z * 60)) : 1; return [rr, i === 24 ? 0.002 : y * f]; }, COL.liquid, true)); }
   else { const hx = big ? 0.45 : 0.33, hz = big ? 0.33 : 0.25, path = gaRR(hx - rt, hz - rt, 0.08, 160), rows = [];
     for (let k = 0; k < path.length; k++) { const [x, z] = path[k], [x2, z2] = path[(k + 1) % path.length], [x0, z0] = path[(k - 1 + path.length) % path.length], tx = x2 - x0, tz = z2 - z0, L = Math.hypot(tx, tz) || 1, nx = tz / L, nz2 = -tx / L, dip = 1 - 0.45 * Math.exp(-Math.pow(x / 0.12, 2)) * (z > 0 ? 1 : 0), r0 = rt * dip, lp = [];
@@ -28987,12 +28987,12 @@ function duckOne(s) {
   const body = new THREE.SphereGeometry(1, 96, 64).scale(0.048, 0.033, 0.038).translate(0, 0.033, 0), p = body.attributes.position, wc = Math.cos(0.25), ws = Math.sin(0.25);
   for (let i = 0; i < p.count; i++) {
     let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    if (x < 0) { const t = -x / 0.048; if (y > 0.025) y += 0.024 * t ** 3; z *= 1 - 0.45 * t ** 4; }
+    if (x < 0) { const t = -x / 0.048; y += 0.024 * t ** 3 * sstep(0.017, 0.033, y); z *= 1 - 0.45 * t ** 4; }   // (12-06 hunt) the tail lift fades in (a step at y 25 mm left a hard crease across the back)
     if (Math.abs(z) > 0.015) { const dx = x + 0.006, dy = y - 0.036, u = (dx * wc + dy * ws) / 0.022, v = (-dx * ws + dy * wc) / 0.011, rho = Math.hypot(u, v / (0.55 + 0.225 * (u + 1)));
       if (rho < 1) z += Math.sign(z) * 0.0028 * (1 - sstep(0.55, 1, rho)) * (1 - 0.2 * rho * rho); }
     p.setXYZ(i, x, Math.max(0.006, y), z);
   }
-  body.computeVertexNormals(); add(tagMesh(body, 'glass'));
+  body.computeVertexNormals(); fmSmoothSeams(body); add(tagMesh(body, 'glass'));   // (12-06 hunt) seam welded: a line ran down the duck's back
   const hc = [0.022, 0.072, 0], hr = 0.027;
   add(tyEgg(hr, hr, hr, ...hc, 'glass', 32));
   add(tyEgg(0.017, 0.0055, 0.014, 0.046, 0.066, 0, 'cap'));
