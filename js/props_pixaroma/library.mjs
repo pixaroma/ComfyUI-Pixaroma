@@ -29222,7 +29222,7 @@ function spinTopMesh(P) {
   const parts = [
     [[[0.0002, 0], [0.0025, 0.0025 * yr / R + 0.0005], [R, yr]], 'glass'],
     [[[R, yr], [R + 0.0002, yr + 0.003], [R - 0.002, yr + 0.008]], 'label'],
-    [[[R - 0.002, yr + 0.008], [R * 0.66, yr + 0.013], [0.008, yr + 0.016], [0.0045, yr + 0.017]], 'cap'],
+    [new THREE.SplineCurve([[R - 0.002, yr + 0.008], [R * 0.66, yr + 0.013], [0.008, yr + 0.016], [0.0045, yr + 0.017]].map(([x, y]) => new THREE.Vector2(x, y))).getPoints(16).map(p => [p.x, p.y]), 'cap'],
     [[[0.0045, yr + 0.017], [0.0045, yr + 0.036], [0.0035, yr + 0.0395], [0.0002, yr + 0.04]], 'foot']];
   // (12-06 hunt) 144 segments (64 drew the 6 cm rim as a polygon with corners up close and fan bands on the cone), the
   // dome a spline through its 4 points (they showed as flat rings)
