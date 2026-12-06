@@ -21620,21 +21620,62 @@ function rockingHorseMesh(P) {
   Hg.scale.setScalar(sc); g.add(Hg);
   return centreGroup(new THREE.Group().add(g));
 }
+// (rebuilt 12-06, fix 74, the user: "seriously, what is this, the teddy bear with cylinders sticking out".) ONE soft plush
+// body (an SDF through sdNets): a pear-shaped body sitting on its bottom, the head, round ears with a dip, arms and legs
+// that FLOW out of the body, round feet, a little tail, a faint seam over the crown and down the belly. Seated on its
+// surface: the muzzle (a separate fabric, its seam shows), the nose, bead eyes, paw pads; the ribbon is a band that hugs
+// the neck crease, tied in a bow at the front. Size >= 1.5 = the big teddy: a chubbier belly, a lower head, shorter
+// thicker limbs, bigger feet and ears (a different SHAPE, not only scaled). z = the bear's front, y up.
+const TED_GEO = {};
 function teddyMesh(P) {
-  const g = new THREE.Group(), T = new THREE.Group(), add = m => { T.add(m); return m; }, E = nyEll;
-  add(nyEllR(0.062, 0.078, 0.054, -0.12, 0, 0, 0.079, 0, 'cap'));
-  add(E(0.064, 0.058, 0.056, 0, 0.205, 0.004, 'cap'));
-  add(E(0.032, 0.025, 0.028, 0, 0.19, 0.05, 'label')); add(E(0.013, 0.009, 0.008, 0, 0.2, 0.075, 'liquid', 20, 14));
-  for (const s of [-1, 1]) { add(E(0.0068, 0.0068, 0.005, s * 0.025, 0.218, 0.05, 'liquid', 16, 12));
-    add(nyEllR(0.024, 0.022, 0.01, 0, s * -0.35, s * 0.04, 0.245, -0.004, 'cap')); add(nyEllR(0.016, 0.014, 0.005, 0, s * -0.35, s * 0.041, 0.246, 0.003, 'label'));
-    add(gaTube([nyV(s * 0.052, 0.135, 0), nyV(s * 0.068, 0.1, 0.022), nyV(s * 0.075, 0.07, 0.045)], t => 0.022 + 0.003 * t, 16, COL.cap, 30)); add(E(0.024, 0.026, 0.024, s * 0.075, 0.07, 0.045, 'cap'));
-    add(nyEllR(0.015, 0.017, 0.005, 0, 0, s * 0.071, 0.07, 0.066, 'label'));
-    add(gaTube([nyV(s * 0.035, 0.04, 0), nyV(s * 0.042, 0.033, 0.05), nyV(s * 0.048, 0.031, 0.1)], t => 0.032 - 0.003 * t, 18, COL.cap, 30)); add(E(0.03, 0.034, 0.024, s * 0.05, 0.034, 0.105, 'cap'));
-    add(E(0.021, 0.024, 0.006, s * 0.05, 0.036, 0.128, 'label', 20, 14)); }
-  if (P.bow === 'yes') { const cr = new THREE.TorusGeometry(0.046, 0.008, 10, 48); cr.rotateX(Math.PI / 2); cr.scale(1, 1, 0.88); cr.translate(0, 0.165, 0.004); add(tagMesh(cr, 'glass'));
-    for (const s of [-1, 1]) { add(nyEllR(0.022, 0.013, 0.008, 0, s * 0.25, s * 0.022, 0.168, 0.046, 'glass')); add(nyEllR(0.006, 0.02, 0.004, 0, s * 0.35, s * 0.012, 0.148, 0.047, 'glass')); }
-    add(E(0.009, 0.01, 0.008, 0, 0.168, 0.05, 'glass', 16, 12)); }
-  T.scale.setScalar(P.size); g.add(T);
+  const g = new THREE.Group(), T = new THREE.Group(), add = m => { T.add(m); return m; }, big = (+P.size || 1) >= 1.5, key = big ? 'big' : 'std';
+  const B = big ? 1.15 : 1, Hd = big ? 1.06 : 1, hy = big ? 0.199 : 0.205, Ar = big ? 0.003 : 0, Lr = big ? 0.004 : 0, Fe = big ? 1.12 : 1, Er = big ? 1.1 : 1;
+  const A0 = [0.050, 0.146, -0.002], A1 = big ? [0.080, 0.084, 0.036] : [0.074, 0.074, 0.040], L0 = [0.034, 0.036, 0], L1 = [0.048, 0.033, big ? 0.086 : 0.092], F = [0.049, 0.036, big ? 0.098 : 0.102];
+  const ear = [0.046 * Hd, hy + 0.047 * Hd, -0.004];
+  const S = (x, y, z) => {
+    const ax = Math.abs(x);
+    let d = sdMin(sdEllF(x, y, z, 0, 0.080, -0.004, 0.062 * B, 0.078, 0.055 * B), sdEllF(x, y, z, 0, 0.052, 0.006, 0.066 * B, 0.052, 0.058 * B), 0.02);   // the body, a pear
+    d = sdMin(d, sdEllF(x, y, z, 0, 0.03, -0.052 * B, 0.016, 0.015, 0.014), 0.008);                                       // the tail
+    d = sdMin(d, sdEllF(x, y, z, 0, hy, 0.006, 0.066 * Hd, 0.060 * Hd, 0.058 * Hd), 0.022);                               // the head
+    const e = sdMax(sdEllF(ax, y, z, ear[0], ear[1], ear[2], 0.025 * Er, 0.023 * Er, 0.011 * Er), -sdEllF(ax, y, z, ear[0], ear[1] - 0.002, ear[2] + 0.009, 0.015 * Er, 0.014 * Er, 0.007 * Er), 0.003);
+    d = sdMin(d, e, 0.008);                                                                                                // the ears, a dip in front
+    d = sdMin(d, sdRConeF(ax, y, z, A0, A1, 0.022 + Ar, 0.025 + Ar), 0.016);                                              // the arms
+    d = sdMin(d, sdRConeF(ax, y, z, L0, L1, 0.033 + Lr, 0.030 + Lr), 0.014);                                              // the legs
+    d = sdMin(d, sdEllF(ax, y, z, F[0], F[1], F[2], 0.030 * Fe, 0.036 * Fe, 0.026 * Fe), 0.010);                          // the feet
+    if (y > hy + 0.004 * Hd || (z > 0 && y > 0.035 && y < 0.15)) d = sdMax(d, -Math.max(ax - 0.0017, -d - 0.0009), 0.0014);  // the seams (a soft groove, wider than the grid step)
+    return sdMax(d, -y, 0.012); };                                                                                         // sitting: soft flat under its weight
+  if (!TED_GEO[key]) TED_GEO[key] = sdNets(S, [-0.118, -0.004, -0.082], [0.118, 0.288, 0.136], 0.0015);
+  add(tagMesh(TED_GEO[key].clone(), 'cap'));
+  // a point on the surface: from p (inside) along dir
+  const surf = (p, dir) => { let lo = 0, hi = 0.15; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (S(p[0] + dir[0] * m, p[1] + dir[1] * m, p[2] + dir[2] * m) < 0) lo = m; else hi = m; } return [p[0] + dir[0] * lo, p[1] + dir[1] * lo, p[2] + dir[2] * lo]; };
+  const facing = (rx, ry, rz, at, dir, zone) => { const m = new THREE.SphereGeometry(1, 24, 16); m.scale(rx, ry, rz);
+    m.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...dir).normalize())); m.translate(...at); return add(tagMesh(m, zone)); };
+  const my = hy - 0.017 * Hd, mf = surf([0, my, 0], [0, 0, 1]), mr = [0.031 * Hd, 0.024 * Hd, 0.026 * Hd], mc = [0, my, mf[2] + mr[2] - 0.014];
+  add(nyEll(mr[0], mr[1], mr[2], 0, mc[1], mc[2], 'label'));                                                               // the muzzle
+  const ny = mc[1] + 0.009 * Hd, nz = mc[2] + mr[2] * Math.sqrt(1 - ((ny - mc[1]) / mr[1]) ** 2) - 0.001;
+  add(nyEll(0.012 * Hd, 0.008 * Hd, 0.007 * Hd, 0, ny, nz, 'liquid', 20, 14));                                             // the nose
+  for (const s of [-1, 1]) {
+    const ep = surf([s * 0.025 * Hd, hy + 0.013 * Hd, 0], [0, 0, 1]); add(nyEll(0.0065 * Hd, 0.0065 * Hd, 0.0065 * Hd, ep[0], ep[1], ep[2] - 0.0015, 'liquid', 16, 12));   // a bead eye, a little sunk
+    const fp = surf([s * F[0], F[1], F[2]], [0, 0, 1]); facing(0.020 * Fe, 0.024 * Fe, 0.005, [fp[0], fp[1], fp[2] - 0.0015], [0, 0, 1], 'label');                       // a foot pad
+    const dv = [A1[0] - A0[0], A1[1] - A0[1], A1[2] - A0[2]], dl = Math.hypot(...dv), du = dv.map(v => v / dl), pp = surf([s * A1[0], A1[1], A1[2]], [s * du[0], du[1], du[2]]);
+    facing(0.013 * (big ? 1.1 : 1), 0.015 * (big ? 1.1 : 1), 0.004, [pp[0] - s * du[0] * 0.001, pp[1] - du[1] * 0.001, pp[2] - du[2] * 0.001], [s * du[0], du[1], du[2]], 'label'); }   // a paw pad
+  if (P.bow !== 'no') {
+    // the neck crease: the height where the bear is slimmest between the body and the head
+    let yc = 0.15, rmin = 1; for (let y = 0.13; y <= 0.18; y += 0.001) { const r = surf([0, y, 0.004], [1, 0, 0])[0] + surf([0, y, 0.004], [0, 0, 1])[2]; if (r < rmin) { rmin = r; yc = y; } }
+    const rS = (th, y) => { const p = surf([0, y, 0.004], [Math.cos(th), 0, Math.sin(th)]); return Math.hypot(p[0], p[2] - 0.004); };
+    if (!TED_GEO[key + 'rib']) { const N = 120, J = 6, y0 = yc - 0.007, y1 = yc + 0.007, pos = [], idx = [];
+      for (let i = 0; i < N; i++) { const th = 2 * Math.PI * i / N, cx = Math.cos(th), cz = Math.sin(th), loop = [];
+        for (let j = 0; j <= J; j++) { const y = y0 + (y1 - y0) * j / J; loop.push([rS(th, y) - 0.0008, y]); }
+        for (const [r, y] of [...loop, ...loop.slice().reverse().map(([r, y]) => [r + 0.0028, y])]) pos.push(r * cx, y, 0.004 + r * cz); }
+      const M = 2 * (J + 1);
+      for (let i = 0; i < N; i++) for (let k = 0; k < M; k++) { const a = i * M + k, b = i * M + (k + 1) % M, c = ((i + 1) % N) * M + (k + 1) % M, e = ((i + 1) % N) * M + k; idx.push(a, c, b, a, e, c); }
+      const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.setIndex(idx); rg.computeVertexNormals(); TED_GEO[key + 'rib'] = rg; }
+    add(tagMesh(TED_GEO[key + 'rib'].clone(), 'glass'));                                                                    // the ribbon round the neck
+    const zf = 0.004 + rS(Math.PI / 2, yc) + 0.002;
+    add(nyEll(0.009, 0.010, 0.007, 0, yc, zf + 0.003, 'glass', 16, 12));                                                   // the knot
+    for (const s of [-1, 1]) { add(nyEllR(0.022, 0.013, 0.008, 0, s * 0.25, s * 0.022, yc + 0.003, zf + 0.001, 'glass'));                 // a loop
+      const tp = surf([s * 0.012, yc - 0.019, 0], [0, 0, 1]); add(nyEllR(0.006, 0.02, 0.004, 0, s * 0.35, tp[0], tp[1], tp[2] + 0.0025, 'glass')); } }   // a tail on the chest
+  T.scale.setScalar(+P.size || 1); g.add(T);
   return centreGroup(new THREE.Group().add(g));
 }
 const CRB_DEF = { kind: 'us', mattress: 'high', mobile: 'yes' };
@@ -21656,7 +21697,7 @@ const rockingHorseWords = P => `A ${P.kind === 'toddler' ? 'small ' : ''}wooden 
 const TED_DEF = { size: 1, bow: 'yes' };
 const TED_PRESETS = [['Teddy bear', {}], ['Big teddy', { size: 2 }], ['Teddy, no bow', { bow: 'no' }]];
 const TED_TABS = [{ id: 'shape', name: 'Teddy bear', rows: [srow('size', 'Size', 0.5, 3, 0.01), { k: 'bow', l: 'Ribbon bow', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
-const teddyWords = P => `A sitting teddy bear: a round head with a muzzle, a nose and bead eyes, round ears, arms and legs with paw pads${P.bow === 'yes' ? ', a ribbon bow at the neck' : ''}.`;
+const teddyWords = P => `A ${(+P.size || 1) >= 1.5 ? 'big, chubby' : 'soft'} plush teddy bear sitting on its bottom with its legs out in front: one rounded body with arms and legs flowing out of it, a round head with a stitched seam, round ears with a dip, a muzzle with a stitched nose and bead eyes, paw pads, a little tail${P.bow === 'no' ? '' : ', a ribbon tied in a bow round its neck'}.`;
 const NURSERY_ZONES = 'Zones colours: red = crib posts and rails, the pram body, the high chair frame, the horse, the bear, yellow = slats, chrome, the tray, hooves, muzzle and paw pads, purple = the mattress, the seat, saddle and reins, eyes and nose, blue = the hood, mobile toys, mane and tail, the bow, green = boards, tyres, the rockers, the mobile arm.';
 /* ===== END NURSERY ===== */
 /* ======================= LAB (11-27) ======================= */
