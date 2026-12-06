@@ -32897,7 +32897,13 @@ function lobsterMesh(P) {
   const ros = new THREE.ConeGeometry(0.0042, 0.03, 12); lbAlong(ros.translate(0, 0.015, 0), V3(0, Y0 + 0.007, 0.056), V3(0, 0.12, 1)); tail.push(ros);   // the rostrum
   // the tail: six WIDE segments overlapping like roof tiles, curving down (narrow balls 17 mm apart read as beads),
   // then the fan on the floor
-  for (let k = 0; k < 6; k++) { const s = new THREE.SphereGeometry(1, 28, 18); s.scale(0.021 * (1 - 0.045 * k), 0.0128 * (1 - 0.05 * k), 0.0115); s.translate(0, Y0 - 0.002 - 0.0026 * k, -0.026 - 0.0135 * k); tail.push(s); }
+  // (12-07 hunt) the tail ONE lofted shell: six plates, each swelling 6 % toward its back edge and dropping into the next
+  // like roof tiles, a flatter belly, curving down and pinching into the fan (six round balls read as a string of beads)
+  const TS = 96, tailM = swRows(TS, 48, (i, th) => { const s = i / TS, u = Math.min(s / 0.9, 1) * 6, fr = u - Math.floor(u), up = Math.sin(th) > 0;
+    const tile = s < 0.9 ? 1 + 0.11 * sstep(0.02, 0.88, fr) - 0.11 * sstep(0.88, 0.99, fr) : 1, e = s < 0.9 ? 1 : s < 0.97 ? 1 - 0.4 * (s - 0.9) / 0.07 : 0.6 * Math.sqrt(Math.max(0, (1 - s) / 0.03));   // full width where the fan joins, then a short round cap
+    const w = 0.021 * (1 - 0.3 * s) * e * (up ? tile : 1), h = 0.0128 * (1 - 0.38 * s) * e * (up ? tile : 0.55);
+    return [w * Math.cos(th), Y0 - 0.002 - 0.0135 * s ** 1.6 + h * Math.sin(th), -0.012 - 0.088 * s]; }, COL.glass);
+  add(tagMesh(tailM.geometry, 'glass'));
   const fb = V3(0, Y0 - 0.017, -0.1);
   [-0.55, -0.27, 0, 0.27, 0.55].forEach(a => { const d = V3(Math.sin(a), -0.25, -Math.cos(a)).normalize(), c = fb.clone().addScaledVector(d, 0.016), s = new THREE.SphereGeometry(1, 20, 12);
     // each paddle's LOWEST point on the floor (tilted, it dipped 2 mm under and lifted the legs off the floor)
@@ -32917,7 +32923,9 @@ function lobsterMesh(P) {
     const sh = V3(sx * 0.008, Y0 - 0.003, 0.05), el = up ? V3(sx * 0.044, Y0 + 0.03, 0.074) : V3(sx * 0.04, Y0 + 0.004, 0.084), wr = up ? V3(sx * 0.048, Y0 + 0.06, 0.088) : V3(sx * 0.042, Y0 + 0.002, 0.11);
     limb([sh, el, wr], 0.0078, 0.0084, COL.cap, cknobs);
     const ax = (up ? V3(-sx * 0.2, 0.75, 0.62) : V3(-sx * 0.18, 0.02, 1)).normalize(), side = V3(0, 1, 0).cross(ax).normalize(), upv = ax.clone().cross(side).normalize();
-    const pc = wr.clone().addScaledVector(ax, 0.026), palm = new THREE.SphereGeometry(1, 24, 16); palm.scale(0.017, 0.0128, 0.033);
+    // (12-07 hunt) a lobster's two claws differ: the CRUSHER (+x) broad with short thick blunt fingers, the PINCER (-x)
+    // slimmer with longer ones; both palms bigger and the fingers end blunt (7 mm cones to a 0.7 mm point read as spikes)
+    const cr = sx > 0, pc = wr.clone().addScaledVector(ax, 0.03), palm = new THREE.SphereGeometry(1, 32, 20); palm.scale(cr ? 0.022 : 0.018, cr ? 0.015 : 0.0125, cr ? 0.036 : 0.034);
     palm.applyMatrix4(new THREE.Matrix4().makeBasis(side, upv, ax)); palm.translate(pc.x, pc.y, pc.z); add(tagMesh(palm, 'cap'));
     const finger = (base, dir, bend) => { const pts = []; for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push(base.clone().addScaledVector(dir, 0.048 * t).addScaledVector(bend, 0.006 * t * t)); }
       add(gaTube(pts, t => 0.0072 * (1 - t) + 0.0007, 12, COL.cap, 30)); };
@@ -32926,7 +32934,9 @@ function lobsterMesh(P) {
     const tip0 = pc.clone().addScaledVector(ax, 0.012).addScaledVector(upv, -0.0035), tip1 = pc.clone().addScaledVector(ax, 0.012).addScaledVector(upv, 0.0035);
     finger(tip0, ax.clone().addScaledVector(upv, -0.04).normalize(), upv); finger(tip1, ax.clone().addScaledVector(upv, up ? 0.4 : 0.25).normalize(), upv.clone().negate());
     // a long antenna sweeping out and back, and an eye on a stalk
-    const ant = [[0.004, 0.006, 0.058], [0.02, 0.013, 0.105], [0.05, 0.02, 0.128], [0.09, 0.024, 0.112], [0.122, 0.02, 0.064], [0.14, 0.013, 0.0]].map(([x, y, z]) => V3(sx * x, Y0 + y, z));
+    // (12-07 hunt) the antenna rises from the head and sweeps out and back in a 150 deg arc, raised over the floor (low and
+    // round past the claws to behind the body it closed into a ring: a lasso)
+    const ant = [[0.004, 0.006, 0.058], [0.018, 0.02, 0.086], [0.046, 0.036, 0.102], [0.082, 0.043, 0.094], [0.113, 0.041, 0.066], [0.138, 0.034, 0.026], [0.156, 0.025, -0.018]].map(([x, y, z]) => V3(sx * x, Y0 + y, z));
     add(gaTube(ant, t => 0.0019 * (1 - t) + 0.0004, 8, COL.label, 60));
     const eb = V3(sx * 0.005, Y0 + 0.006, 0.055), et = V3(sx * 0.01, Y0 + 0.016, 0.064), st = new THREE.CylinderGeometry(0.0018, 0.0022, eb.distanceTo(et), 10);
     lbAlong(st.translate(0, eb.distanceTo(et) / 2, 0), eb, et.clone().sub(eb)); add(tagMesh(st, 'foot'));
