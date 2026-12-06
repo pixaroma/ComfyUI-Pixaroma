@@ -27554,7 +27554,8 @@ function mantelClockMesh(P) {
     for (const fz of [-1, 1]) { const pts = []; for (let i = 0; i <= 40; i++) { const f = i / 40, a = 2.1 - f * 1.6 * 2 * Math.PI, r = 0.0172 * (1 - 0.82 * f); pts.push(fmV(cx + s * r * Math.cos(a), cy + r * Math.sin(a), fz * 0.0422)); }
       add(gaTube(pts, t => 0.0015 * Math.min(1, t * 10, (1 - t) * 10), 6, COL.label, 160)); } }
   const yc = Y0 + 0.0757, zf = 0.042, zd = zf + 0.0025;
-  add(tagMesh(fdLathe([[0.0615, -0.002], [0.0615, 0.004], [0.0628, 0.0085], [0.0655, 0.0112], [0.069, 0.0115], [0.0718, 0.0095], [0.0732, 0.0055], [0.0735, -0.002], [0.0615, -0.002]], 96).rotateX(Math.PI / 2).translate(0, yc, zf), 'glass'));
+  // (12-07 fault hunt: the bezel's profile ran clockwise, its faces pointing inward: it drew dark) traced anticlockwise
+  add(tagMesh(fdLathe([[0.0615, -0.002], [0.0735, -0.002], [0.0732, 0.0055], [0.0718, 0.0095], [0.069, 0.0115], [0.0655, 0.0112], [0.0628, 0.0085], [0.0615, 0.004], [0.0615, -0.002]], 96).rotateX(Math.PI / 2).translate(0, yc, zf), 'glass'));
   add(fsCyl(0.0615, 0.004, 'z', 0, yc, zf + 0.0005, 'cap', 96)); mtcBars(add, 0, yc, zd, 0.044, 0.055, 'glass'); mtcHands(add, 0, yc, zd, 1);
   return centreGroup(new THREE.Group().add(g));
 }
@@ -27586,7 +27587,8 @@ function watchBenchMesh(P) {
   add(tagMesh(fdLathe([[0.0003, 0], [0.045, 0], [0.045, 0.008], [0.03, 0.018], [0.012, 0.022], [0.0003, 0.022]], 48).translate(0.36, ys, -0.2), 'glass'));
   wbRod(add, base, elbow, 0.006, 'glass'); wbRod(add, elbow, head, 0.006, 'glass');
   for (const p of [base, elbow, head]) add(tagMesh(new THREE.SphereGeometry(0.011, 16, 12).translate(p.x, p.y, p.z), 'glass'));
-  add(tagMesh(fdLathe([[0.0003, 0.075], [0.015, 0.074], [0.03, 0.066], [0.048, 0.045], [0.062, 0.018], [0.068, 0.002], [0.066, 0], [0.063, 0.002], [0.058, 0.018], [0.044, 0.043], [0.027, 0.062], [0.0003, 0.07]], 64).translate(head.x, head.y - 0.075 - 0.008, head.z), 'cap'));
+  // (12-07 fault hunt: the shade's profile ran clockwise, its faces pointing inward: it drew dark) traced anticlockwise
+  add(tagMesh(fdLathe([[0.0003, 0.07], [0.027, 0.062], [0.044, 0.043], [0.058, 0.018], [0.063, 0.002], [0.066, 0], [0.068, 0.002], [0.062, 0.018], [0.048, 0.045], [0.03, 0.066], [0.015, 0.074], [0.0003, 0.075]], 64).translate(head.x, head.y - 0.075 - 0.008, head.z), 'cap'));
   add(tagMesh(new THREE.SphereGeometry(0.02, 20, 14).translate(head.x, head.y - 0.06, head.z), 'liquid')); add(fsCyl(0.012, 0.0315, 'y', head.x, head.y - 0.03125, head.z, 'glass', 24));   // the bulb in its socket under the shade's crown
   if (P.tools !== 'bare') {
     // a movement in its ring holder: the ring on three feet, three jaws, the plate with wheels and a balance
