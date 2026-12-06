@@ -11523,7 +11523,8 @@ function tySeamFix(geo, ws, hs) { const N = geo.attributes.normal, W = ws + 1, v
 function tySeam(a, n) { const b = 1 - a, k = 2 * Math.sqrt(a * b), pts = []; for (let i = 0; i < n; i++) { const t = 2 * Math.PI * i / n; pts.push(tyV(a * Math.cos(t) + b * Math.cos(3 * t), a * Math.sin(t) - b * Math.sin(3 * t), k * Math.sin(2 * t))); } return pts; }
 function ballMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, K = P.kind, D = { soccer: 0.22, basket: 0.245, tennis: 0.067, baseball: 0.074, volley: 0.21 }[K] * P.scale, R = D / 2, nz = sfValue(9);
-  const res = K === 'basket' ? [240, 160] : K === 'soccer' ? [192, 128] : [128, 88], geo = new THREE.SphereGeometry(R, res[0], res[1]), Pp = geo.attributes.position, p = tyV(0, 0, 0), d = tyV(0, 0, 0), F = new Uint8Array(Pp.count);
+  // (12-07 hunt) the basketball 360 x 240 (2.1 x 1.6 mm a step) with its channels 2.7 mm a side: at 240 x 160 the 2 mm channels were narrower than a step and the curved ones came out stair-stepped
+  const res = K === 'basket' ? [360, 240] : K === 'soccer' ? [192, 128] : [128, 88], geo = new THREE.SphereGeometry(R, res[0], res[1]), Pp = geo.attributes.position, p = tyV(0, 0, 0), d = tyV(0, 0, 0), F = new Uint8Array(Pp.count);
   let colOf = (q, i) => F[i] ? COL.foot : COL.glass;
   if (K === 'soccer') { const C = []; const phi = (1 + Math.sqrt(5)) / 2; for (const [a, b] of [[1, phi], [-1, phi], [1, -phi], [-1, -phi]]) C.push(tyV(0, a, b), tyV(a, b, 0), tyV(b, 0, a));
     const ico = new THREE.IcosahedronGeometry(1, 0), ip = ico.attributes.position; for (let f = 0; f < ip.count; f += 3) C.push(tyV(0, 0, 0).add(tyV().fromBufferAttribute(ip, f)).add(tyV().fromBufferAttribute(ip, f + 1)).add(tyV().fromBufferAttribute(ip, f + 2)));
@@ -11531,7 +11532,7 @@ function ballMesh(P) {
     const near = q => { let b1 = -2, b2 = -2, i1 = 0; for (let i = 0; i < C.length; i++) { const v = q.dot(C[i]) + (i < 12 ? 0.012 : 0); if (v > b1) { b2 = b1; b1 = v; i1 = i; } else if (v > b2) b2 = v; } return [Math.acos(Math.min(1, b1)), Math.acos(Math.min(1, b2)), i1]; };
     for (let i = 0; i < Pp.count; i++) { d.fromBufferAttribute(Pp, i).normalize(); const [a1, a2, i1] = near(d), s = a2 - a1; F[i] = i1 < 12 ? 1 : 0; p.copy(d).multiplyScalar(R * (1 - 0.007 * (a1 / 0.33) ** 2 - 0.006 * Math.exp(-((s / 0.022) ** 2)))); Pp.setXYZ(i, p.x, p.y, p.z); }
   } else if (K === 'basket') { const c45 = Math.cos(Math.PI / 4);
-    for (let i = 0; i < Pp.count; i++) { d.fromBufferAttribute(Pp, i).normalize(); const s = Math.min(Math.abs(d.x), Math.abs(d.y), Math.abs(Math.abs(d.z) - c45) * 1.4); F[i] = s < 0.02 ? 1 : 0; const grv = 0.0022 * Math.exp(-((s / 0.016) ** 2)), peb = 0.00035 * (0.5 + 0.5 * nz(d.x * 160, d.y * 160, d.z * 160));
+    for (let i = 0; i < Pp.count; i++) { d.fromBufferAttribute(Pp, i).normalize(); const s = Math.min(Math.abs(d.x), Math.abs(d.y), Math.abs(Math.abs(d.z) - c45) * 1.4); F[i] = s < 0.025 ? 1 : 0; const grv = 0.0022 * Math.exp(-((s / 0.022) ** 2)), peb = 0.00035 * (0.5 + 0.5 * nz(d.x * 160, d.y * 160, d.z * 160));
       p.copy(d).multiplyScalar(R + peb - grv); Pp.setXYZ(i, p.x, p.y, p.z); }
     colOf = (q, i) => F[i] ? COL.foot : COL.cap;
   } else if (K === 'tennis' || K === 'baseball') { const S = tySeam(K === 'tennis' ? 0.7 : 0.66, 240), w = K === 'tennis' ? 0.045 : 0.03, dep = K === 'tennis' ? 0.0007 : 0.0004;
