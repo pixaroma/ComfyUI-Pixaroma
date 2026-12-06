@@ -24442,7 +24442,9 @@ function wellMesh(P) {
   for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6 + (R() - 0.5) * 0.05; cm.push(new THREE.Matrix4().compose(fmV(0.56 * Math.cos(a), 0.775, 0.56 * Math.sin(a)), new THREE.Quaternion().setFromAxisAngle(fmV(0, 1, 0), -a), fmV(1, 0.9 + R() * 0.2, 1))); }
   add(ptScatter(cp, cm, 'glass'));
   add(lbRev([[0.0002, 0.3], [0.475, 0.3], [0.475, 0.31], [0.0002, 0.31]], COL.liquid, null, 48));
-  const top = roof ? 2.2 : 1.8; for (const x of [-0.6, 0.6]) add(rwBox(0.12, top - 0.5, 0.12, x, 0.5, 0, 'label'));
+  // the posts stand ON the coping stones at 0 and 180 degrees, 2 cm into them (12-06 joint check: they ran down the outside
+  // of the wall to y 0.5 and the stones' random faces cut through their boards, a plank stuck on the wall)
+  const top = roof ? 2.2 : 1.8; for (const x of [-0.6, 0.6]) add(rwBox(0.12, top - 0.755, 0.12, x, 0.755, 0, 'label'));
   add(tagMesh(new THREE.CylinderGeometry(0.07, 0.07, 1.32, 32, 26).rotateZ(Math.PI / 2).translate(0, Yr, 0), 'label'));
   for (let k = 0; k < 6; k++) add(tagMesh(new THREE.TorusGeometry(0.078, 0.009, 6, 45).rotateY(Math.PI / 2).translate(-0.09 + k * 0.018, Yr, 0), 'cap'));
   gyBar(add, 0.6, 0.8, Yr, 0, 0.016, 'glass', 10); add(rwBox(0.035, 0.27, 0.045, 0.8, Yr - 0.24, 0, 'glass')); gyBar(add, 0.8, 0.96, Yr - 0.22, 0, 0.018, 'label', 10);
@@ -25835,6 +25837,7 @@ function shampooSinkMesh(P) {
   add(lbAt(fmRoundBox(0.6, 0.78, 0.5, 0.02, 0.05, null, 'label'), 0, 0, 0));
   const b = new THREE.Group(), [v] = lbVessel([[0.0002, 0], [0.15, 0], [0.24, 0.06], [0.27, 0.16], [0.28, 0.2]], 0.012);
   b.add(tagMesh(v.geometry.scale(1, 1, 0.8), 'liquid')); b.add(tagMesh(new THREE.TorusGeometry(0.06, 0.025, 24, 20, Math.PI).rotateX(Math.PI).translate(0, 0.205, 0.224), 'cap'));
+  for (const s of [-1, 1]) b.add(tagMesh(new THREE.SphereGeometry(0.025, 24, 16).translate(s * 0.06, 0.205, 0.224), 'cap'));   // the neck rest's ends rounded off (12-06 joint check: the half ring's ends were open, hollow tube cuts on the rim)
   b.position.set(0, 0.72, 0.0); b.rotation.x = 0.25; g.add(b);
   add(gaTube([fmV(0, 0.84, -0.22), fmV(0, 1.12, -0.2), fmV(0, 1.14, -0.1), fmV(0, 1.06, -0.04)], () => 0.012, 10, COL.glass, 30));
   add(tagMesh(new THREE.CylinderGeometry(0.02, 0.016, 0.06, 16).translate(0, 1.03, -0.04), 'glass')); add(rwBox(0.12, 0.11, 0.06, 0, 0.77, -0.23, 'glass'));
