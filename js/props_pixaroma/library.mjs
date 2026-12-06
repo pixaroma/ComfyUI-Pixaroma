@@ -3314,19 +3314,26 @@ function shellCoilGeos(P) {
 function shellValveGeos(P) {
   const L = P.size, cock = P.kind === 'cockle', fanA = deg(cock ? 80 : 50), NR = Math.round(P.vribs), H = L * (cock ? 0.4 : 0.2) * (0.5 + P.convex), cz = L * (cock ? 0.5 : 0.48), Rm = L - cz;
   const k = NR * Math.PI / fanA, rOf = ph => (cz * Math.cos(ph) + Math.sqrt(Math.max(0, (cz * Math.cos(ph)) ** 2 - cz * cz + Rm * Rm))) * (1 + 0.025 * Math.cos(k * ph));
-  const yOf = (t, ph, ribs) => { const dome = H * Math.sin(Math.PI * 0.5 * Math.min(1, t * 1.15)) ** 0.6 * (1 - t ** 5) * (0.75 + 0.25 * Math.cos(ph * 1.2)) + H * 0.12 * (1 - t) ** 4;
-    return dome + (ribs ? L * P.rib_h * (0.5 + 0.5 * Math.cos(k * ph)) ** (cock ? 1.2 : 2) * sstep(0, 0.35, t) * (1 - t ** 8) : 0); };
+  // (12-06 hunt) sf: the dome, the ribs and the shell's thickness fade to 0 toward the fan's two straight side edges, so
+  // the outer and inner surfaces MEET there as they do at the rim. They met only at the rim: from behind both sides were
+  // open slits into the hollow (the ribs ending in them), and the cockle's +-80 deg fan was a tent open at the back
+  const sfOf = ph => sstep(fanA, fanA * (cock ? 0.62 : 0.7), Math.abs(ph));
+  const yOf = (t, ph, ribs) => { const sf = sfOf(ph), dome = sf * H * Math.sin(Math.PI * 0.5 * Math.min(1, t * 1.15)) ** (cock ? 0.6 : 1) * (1 - t ** 5) * (0.75 + 0.25 * Math.cos(ph * 1.2)) + H * 0.12 * (1 - t) ** 4;
+    return dome + (ribs ? sf * L * P.rib_h * (0.5 + 0.5 * Math.cos(k * ph)) ** (cock ? 1.2 : 2) * sstep(0, cock ? 0.35 : 0.7, t) * (1 - t ** 8) : 0); };   // the scallop's ribs grow with their spacing (full at 0.35 they crowded into dark slits by the hinge)
   const NP = Math.max(60, NR * 8), NTt = 40, out = [], inn = [];
   for (let i = 0; i <= NTt; i++) { const t = i / NTt; for (let j = 0; j <= NP; j++) { const ph = -fanA + 2 * fanA * j / NP, r = t * rOf(ph), x = r * Math.sin(ph), z = r * Math.cos(ph);
-    out.push(x, yOf(t, ph, true), z); inn.push(x, yOf(t, ph, false) - L * P.thick * 0.35 * (1 - t ** 3), z); } }
+    out.push(x, yOf(t, ph, true), z); inn.push(x, yOf(t, ph, false) - L * P.thick * 0.35 * (1 - t ** 3) * sfOf(ph), z); } }
   const idx = (up) => { const a = []; for (let i = 0; i < NTt; i++) for (let j = 0; j < NP; j++) { const p = i * (NP + 1) + j, q = p + 1, r = p + NP + 1, s2 = r + 1; if (up) a.push(p, q, s2, p, s2, r); else a.push(p, s2, q, p, r, s2); } return a; };
   const mk = (arr, ix, zone) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.setIndex(ix); g.computeVertexNormals();
     if (zone === 'glass' && g.attributes.normal.getY(Math.floor(arr.length / 6)) < 0) { g.setIndex(idx(false)); g.computeVertexNormals(); }   // the outside must face UP (tested, not assumed)
     else if (zone === 'label' && g.attributes.normal.getY(Math.floor(arr.length / 6)) > 0) { g.setIndex(idx(true)); g.computeVertexNormals(); }
     return tagMesh(g, zone); };
   const parts = [mk(out, idx(true), 'glass'), mk(inn, idx(false), 'label')];
-  if (!cock) for (const sx of [-1, 1]) { const ex = L * 0.34, s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(sx * ex, 0); s.lineTo(sx * ex * 0.86, L * 0.2); s.lineTo(sx * 0.2 * L * Math.tan(fanA) * 0.5, L * 0.2); s.closePath();
-    const eg = slabGeo(s, L * 0.018, 0.003); eg.rotateX(Math.PI / 2); eg.translate(0, L * 0.012 + H * 0.12, 0); parts.push(tagMesh(eg, 'glass')); }   // the two "ears" at the hinge
+  // the two "ears" at the hinge: a hinge line 0.44 L long, 0.14 L deep, 0.012 L thick, level with the umbo (12-06 hunt:
+  // they were 0.68 L x 0.2 L boards 0.018 L thick, standing out from behind like a plate under the shell; the scallop's
+  // dome now also rises gently from the hinge (exponent 1, the cockle keeps its steep 0.6 umbo))
+  if (!cock) for (const sx of [-1, 1]) { const ex = L * 0.22, ed = L * 0.14, s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(sx * ex, 0); s.lineTo(sx * ex * 0.9, ed); s.lineTo(sx * ed * Math.tan(fanA) * 0.5, ed); s.closePath();
+    const eg = slabGeo(s, L * 0.012, 0.003); eg.rotateX(Math.PI / 2); eg.translate(0, L * 0.004 + H * 0.12, 0); parts.push(tagMesh(eg, 'glass')); }
   return parts;
 }
 const SE_DEF = { kind: 'coil', size: 0.5, W: 2.2, D: 0.08, T: 0.5, turns: 6, S: 1.3, cords: 0, cord_d: 0.04, ribs: 0, rib_d: 0.05, knobs: 0, knob_d: 0.3, lip: 0, canal: 0, thick: 0.1, pose: 'side', vribs: 18, rib_h: 0.035, convex: 0.5 };
