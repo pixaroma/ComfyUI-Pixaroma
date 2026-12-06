@@ -14595,14 +14595,23 @@ function bustSurf(dx, dy, dz) {   // a unit direction -> the head's surface poin
     - 0.002 * (G(0.02, -0.062, 0.004, 0.004) + G(-0.02, -0.062, 0.004, 0.004)) + 0.004 * G(0, -0.093, 0.02, 0.012);   // the mouth's corners, the chin
   z += d * bustSS(0.35, 0.8, dz);
   return [x, y, z]; }
+const BUST_GEO = {};
 function bustMesh() {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, hc = [0, 0.47, 0.005];   // the head's centre
   add(tagMesh(new THREE.LatheGeometry([[0.001, 0], [0.11, 0], [0.11, 0.025], [0.085, 0.045], [0.06, 0.09], [0.075, 0.125], [0.095, 0.15], [0.001, 0.15]].map(([r, y]) => new THREE.Vector2(r, y)), 48), 'foot'));   // the socle
-  const torso = ofLoft(60, t => { const x = 0.2 * Math.sin((2 * t - 1) * Math.PI / 2), u = Math.abs(x) / 0.2, e = u > 0.8 ? Math.sqrt(Math.max(0, 1 - ((u - 0.8) / 0.2) ** 2)) : 1;   // rows packed toward the shoulder ends
-    const yt = u < 0.7 ? 0.35 - 0.065 * Math.pow(u / 0.7, 1.2) : 0.285 - 0.05 * ((u - 0.7) / 0.3) ** 2, yb = 0.145 + 0.04 * u * u, h = (yt - yb) * (1 - e) * 0.5;
-    return [x, (0.1 - 0.035 * Math.pow(u, 1.5)) * e, yb + h, yt - h, 0.06]; }, COL.cap, 48);   // the chest and shoulders: the trapezius sloping from the neck, the shoulders rounding off as deltoids, the bottom cut curving up from 5 mm into the socle's top
-  torso.geometry.translate(0, 0, 0.012); add(torso);
-  add(tagMesh(new THREE.CylinderGeometry(0.05, 0.056, 0.16, 28).translate(0, 0.37, -0.005), 'cap'));   // the neck, from inside the chest into the head
+  // the chest, shoulders and neck as ONE sculpted SDF (12-06 fault hunt: "a smooth pillow with no shoulders or
+  // collarbones, the head on a plain cylinder neck"): the chest, the deltoids, the trapezius sloping from the neck, the
+  // pectorals, the collarbones as ridges with the notch between them; the classical bust cut, flat over the socle and
+  // curving up under the shoulders
+  if (!BUST_GEO.torso) BUST_GEO.torso = sdNets((x, y, z) => { const ax = Math.abs(x);
+    let d = sdMin(sdEllF(x, y, z, 0, 0.25, 0.005, 0.15, 0.1, 0.082), sdEllF(ax, y, z, 0.15, 0.29, -0.004, 0.062, 0.052, 0.058), 0.03);
+    d = sdMin(d, sdRConeF(ax, y, z, [0.03, 0.36, -0.02], [0.15, 0.305, -0.01], 0.034, 0.03), 0.03);
+    d = sdMin(d, sdRConeF(x, y, z, [0, 0.31, -0.008], [0, 0.44, 0.0], 0.053, 0.046), 0.03);
+    d = sdMin(d, sdEllF(ax, y, z, 0.062, 0.245, 0.06, 0.07, 0.042, 0.022), 0.025);   // the pectorals, flat and broad
+    d = sdMin(d, sdRConeF(ax, y, z, [0.02, 0.318, 0.056], [0.125, 0.335, 0.026], 0.0065, 0.006), 0.018);   // the collarbones, soft ridges
+    d = sdMax(d, -sdEllF(x, y, z, 0, 0.322, 0.07, 0.014, 0.01, 0.012), 0.008);
+    return sdMax(d, 0.146 + 0.09 * Math.max(0, (ax - 0.08) / 0.12) ** 2 - y, 0.008); }, [-0.24, 0.13, -0.1], [0.24, 0.45, 0.13], 0.003);
+  add(tagMesh(BUST_GEO.torso.clone(), 'cap'));
   const head = new THREE.SphereGeometry(1, 96, 72).rotateY(-Math.PI / 2), hp = head.attributes.position, v = new THREE.Vector3();   // its seam turned to the back
   for (let i = 0; i < hp.count; i++) { v.fromBufferAttribute(hp, i); const [x, y, z] = bustSurf(v.x, v.y, v.z); hp.setXYZ(i, x + hc[0], y + hc[1], z + hc[2]); }
   head.computeVertexNormals(); add(tagMesh(head, 'cap'));
@@ -14610,12 +14619,14 @@ function bustMesh() {
     let best = null; for (let i = 0; i < hp.count; i++) { const px = hp.getX(i) - hc[0], py = hp.getY(i) - hc[1], pz = hp.getZ(i) - hc[2]; if (pz > 0.03) { const e = (px - s * 0.031) ** 2 + (py - 0.003) ** 2; if (!best || e < best[0]) best = [e, pz]; } }
     add(tagMesh(new THREE.SphereGeometry(0.0125, 20, 14).translate(s * 0.031 + hc[0], 0.003 + hc[1], (best ? best[1] : zs) - 0.0035 + hc[2]), 'cap'));   // the eyeball, its front about level with the face round the socket
     add(tagMesh(new THREE.SphereGeometry(1, 16, 12).scale(0.009, 0.03, 0.017).translate(s * 0.075 + hc[0], -0.012 + hc[1], -0.01 + hc[2]), 'cap')); }   // the ears, 7 mm out of the head's sides
-  const curls = [], N = 700;
-  for (let i = 0; i < N; i++) { const dy = 1 - 2 * (i + 0.5) / N, rr = Math.sqrt(1 - dy * dy), f = i * 2.39996, dx = rr * Math.cos(f), dz = rr * Math.sin(f);
-    if (dy <= 0.2 + 0.35 * bustSS(0.3, 0.9, dz) - 0.65 * bustSS(-0.2, -0.8, dz)) continue;   // the hairline: high at the front, above the ears at the sides, low at the nape
-    const [x, y, z] = bustSurf(dx, dy, dz), h = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
-    curls.push(new THREE.SphereGeometry(0.0095 + 0.003 * h, 10, 7).translate(x - 0.003 * dx + hc[0], y - 0.003 * dy + hc[1], z - 0.003 * dz + hc[2])); }   // a curl, centred 3 mm under the surface
-  add(tagMesh(tcMerge(curls), 'label'));
+  // the hair: ONE cap over the skull in wavy locks combed in sweeping strands (700 identical balls read as bubble wrap),
+  // rising out of the skin along a soft hairline (5 mm under the skin outside it)
+  const hair = new THREE.SphereGeometry(1, 160, 120).rotateY(-Math.PI / 2), ha = hair.attributes.position;
+  for (let i = 0; i < ha.count; i++) { v.fromBufferAttribute(ha, i); const dx = v.x, dy = v.y, dz = v.z;
+    const line = 0.2 + 0.35 * bustSS(0.3, 0.9, dz) - 0.65 * bustSS(-0.2, -0.8, dz), m = clamp((dy - line) / 0.14, 0, 1), th = Math.atan2(-0.835 * dy - 0.55 * dz, dx), ph = Math.acos(clamp(0.55 * dy - 0.835 * dz, -1, 1));   // angles about the WHORL at the back of the crown (about the top, the strands met in a starburst seen from above)
+    const wave = 0.5 + 0.5 * Math.sin(28 * th + 9 * ph + 2.2 * Math.sin(11 * ph + 3 * th)), curl = 0.5 + 0.5 * Math.sin(16 * ph + 3 * Math.sin(14 * th)), cw = clamp((ph - 0.12) / 0.5, 0, 1), off = -0.005 + m * (0.012 + 0.006 * cw * cw * (3 - 2 * cw) * wave * (0.6 + 0.4 * curl));   // the strands fade out at the crown (they met in a starburst)
+    const [x, y, z] = bustSurf(dx, dy, dz); ha.setXYZ(i, x + dx * off + hc[0], y + dy * off + hc[1], z + dz * off + hc[2]); }
+  hair.computeVertexNormals(); add(tagMesh(hair, 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
 // IGLOO (REAL size, a snow-block igloo 3.2 m across and 1.6 m tall on a snow pad, its entrance tunnel toward +z): courses
