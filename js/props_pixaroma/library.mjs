@@ -20894,19 +20894,43 @@ function ironingMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, Y = 0.9, out = [];
   for (let i = 0; i <= 80; i++) { const t = i / 80, x = -0.61 + 0.86 * t; out.push([x, 0.19]); } for (let i = 1; i <= 40; i++) { const a = Math.PI / 2 * i / 40; out.push([0.25 + 0.36 * Math.sin(a), 0.19 * Math.cos(a)]); }
   const full = out.concat(out.slice().reverse().map(([x, z]) => [x, -z])).map(([x, z]) => new THREE.Vector2(x, z)), sh = new THREE.Shape(full);
-  const bd = new THREE.ExtrudeGeometry(sh, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.012, bevelSegments: 4, curveSegments: 8 }); bd.rotateX(Math.PI / 2); bd.translate(0, Y, 0); add(tagMesh(bd, 'cap'));
+  // (12-06 fix 63, the user: "wires go through the table, and other problems") the iron's cord ran from the heel along and
+  // THROUGH the board's top, then dropped through the board; the rest a flat plate on 6-sided rods, the legs 6-sided rods
+  // with no pivot, the cover a hard slab. Now: a padded cover (thick round edge) with a drawstring hem bead underneath; round
+  // legs crossing on a pivot bolt, rubber caps on the foot bars' ends on the floor; the iron rest a perforated plate (holes
+  // cut) on a round bent wire under the board's end; the iron with a smoother soleplate, a temperature dial and a steam
+  // button; its cord leaves the back of the handle in a tapered strain-relief sleeve, arcs up and over the board's side
+  // edge (or off the rest's end) and falls in a soft curve to lie on the floor, never through the board.
+  const bd = new THREE.ExtrudeGeometry(sh, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.011, bevelSize: 0.014, bevelSegments: 6, curveSegments: 16 }); bd.rotateX(Math.PI / 2); bd.translate(0, Y - 0.003, 0); add(tagMesh(bd, 'cap'));
+  { const hp = full.map(v => new THREE.Vector3(v.x * (0.6 / 0.61), Y - 0.0245, v.y * (0.175 / 0.19))); add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp, true, 'centripetal'), 400, 0.004, 12, true), 'cap')); }   // the drawstring hem
   add(sfBox(1.02, 0.012, 0.34, -0.06, Y - 0.026, 0, 'label', 0.003));
-  const rods = [], leg = (xb, xt, zs) => { for (const z of [-zs, zs]) rods.push([clV(xb, 0.02, z), clV(xt, Y - 0.025, z), 0.011]); rods.push([clV(xb, 0.02, -zs - 0.03), clV(xb, 0.02, zs + 0.03), 0.012], [clV(xt, Y - 0.025, -zs), clV(xt, Y - 0.025, zs), 0.009]); };
-  leg(-0.5, 0.22, 0.12); leg(0.36, -0.42, 0.145); add(whRods(rods, 'label')); for (const x of [-0.5, 0.36]) for (const s of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.016, 12, 8).scale(1.4, 1, 1).translate(x, 0.012, s * (x < 0 ? 0.15 : 0.175)), 'foot'));
-  const rest = P.iron === 'rest'; if (rest || P.iron === 'board') { add(sfBox(0.15, 0.004, 0.24, -0.69, Y - 0.02, 0, 'foot', 0.0015)); add(whRods([[clV(-0.61, Y - 0.018, 0.12), clV(-0.77, Y - 0.018, 0.12), 0.004], [clV(-0.61, Y - 0.018, -0.12), clV(-0.77, Y - 0.018, -0.12), 0.004], [clV(-0.77, Y - 0.018, -0.12), clV(-0.77, Y - 0.018, 0.12), 0.004]], 'label'));
-    const ir = new THREE.Group(), sp = []; for (let i = 0; i <= 40; i++) { const t = i / 40, x = -0.135 + 0.27 * t, w = 0.057 * (t < 0.55 ? 1 : Math.pow(Math.max(0, 1 - (t - 0.55) / 0.45), 0.6) * (1 - 0.15 * (t - 0.55))) + 0.004; sp.push([x, w]); }
-    const so = new THREE.Shape(sp.concat(sp.slice().reverse().map(([x, w]) => [x, -w])).map(([x, w]) => new THREE.Vector2(x, w))), sg = new THREE.ExtrudeGeometry(so, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2 }); sg.rotateX(-Math.PI / 2); sg.translate(0, 0.002, 0); ir.add(tagMesh(sg, 'label'));
+  const cyl = (a, b, r, zone, seg = 24) => { const d = b.clone().sub(a), c = new THREE.CylinderGeometry(r, r, d.length(), seg); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(clV(0, 1, 0), d.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return add(tagMesh(c, zone)); };
+  const leg = (xb, xt, zs) => { for (const z of [-zs, zs]) cyl(clV(xb, 0.02, z), clV(xt, Y - 0.025, z), 0.011, 'label'); cyl(clV(xb, 0.02, -zs - 0.03), clV(xb, 0.02, zs + 0.03), 0.012, 'label'); cyl(clV(xt, Y - 0.025, -zs - 0.006), clV(xt, Y - 0.025, zs + 0.006), 0.009, 'label');
+    for (const s of [-1, 1]) { const ft = new THREE.CapsuleGeometry(0.014, 0.03, 8, 24); ft.rotateX(Math.PI / 2).translate(xb, 0.01, s * (zs + 0.03)); add(tagMesh(ft, 'foot')); } };
+  leg(-0.5, 0.22, 0.12); leg(0.36, -0.42, 0.145);
+  { const s = 0.86 / 1.5, x = -0.5 + 0.72 * s, y = 0.02 + (Y - 0.045) * s; for (const sz of [-1, 1]) { const pv = fdLathe([[0.0003, 0.103], [0.0075, 0.103], [0.009, 0.105], [0.009, 0.109], [0.006, 0.11], [0.006, 0.155], [0.009, 0.156], [0.009, 0.16], [0.0075, 0.162], [0.0003, 0.162]], 32); pv.rotateX(sz * Math.PI / 2).translate(x, y, 0); add(tagMesh(pv, 'foot')); } }   // the pivot bolt through both legs where they cross
+  const rest = P.iron === 'rest'; if (rest || P.iron === 'board') {
+    { const ps = new THREE.Shape(gaRR(0.075, 0.12, 0.02, 96).map(([u, v]) => new THREE.Vector2(u, v))); for (let i = 0; i < 3; i++) for (let j = 0; j < 5; j++) { const hc = new THREE.Path(); hc.absarc(-0.045 + 0.045 * i, -0.084 + 0.042 * j, 0.011, 0, 2 * Math.PI, true); ps.holes.push(hc); }
+      const pl = new THREE.ExtrudeGeometry(ps, { depth: 0.002, bevelEnabled: true, bevelThickness: 0.001, bevelSize: 0.001, bevelSegments: 2, curveSegments: 16 }); pl.rotateX(Math.PI / 2).translate(-0.69, Y - 0.017, 0); add(tagMesh(pl, 'foot'));
+      const wr = [], yw = Y - 0.0225, rr = 0.018; for (let k = 0; k <= 20; k++) wr.push(clV(-0.52 - (0.234 * k / 20), yw, 0.118));
+      for (let k = 1; k <= 12; k++) { const b = Math.PI / 2 + Math.PI / 2 * k / 12; wr.push(clV(-0.754 + rr * Math.cos(b), yw, 0.1 + rr * Math.sin(b))); }
+      for (let k = 1; k <= 16; k++) wr.push(clV(-0.772, yw, 0.1 - 0.2 * k / 16));
+      for (let k = 1; k <= 12; k++) { const b = Math.PI + Math.PI / 2 * k / 12; wr.push(clV(-0.754 + rr * Math.cos(b), yw, -0.1 + rr * Math.sin(b))); }
+      for (let k = 1; k <= 20; k++) wr.push(clV(-0.754 + 0.234 * k / 20, yw, -0.118)); add(gaTube(wr, () => 0.0035, 12, COL.label, 240)); }   // the rest's wire frame: one bent wire under the plate, round corners, its ends under the board
+    const ir = new THREE.Group(), sp = []; for (let i = 0; i <= 60; i++) { const t = i / 60, x = -0.135 + 0.27 * t, w = 0.057 * (t < 0.55 ? 1 : Math.pow(Math.max(0, 1 - (t - 0.55) / 0.45), 0.6) * (1 - 0.15 * (t - 0.55))) + 0.004; sp.push([x, w]); }
+    const so = new THREE.Shape(sp.concat(sp.slice().reverse().map(([x, w]) => [x, -w])).map(([x, w]) => new THREE.Vector2(x, w))), sg = new THREE.ExtrudeGeometry(so, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 4, curveSegments: 24 }); sg.rotateX(-Math.PI / 2); sg.translate(0, 0.002, 0); ir.add(tagMesh(sg, 'label'));
     ir.add(ofLoft(40, t => { const x = -0.13 + 0.25 * t, w = 0.05 * (t < 0.5 ? 1 : Math.pow(Math.max(0.02, 1 - (t - 0.5) / 0.5), 0.7)), h = 0.045 * (1 - 0.6 * t) + 0.012; return [x, w, 0.008, 0.008 + h, Math.min(0.02, w * 0.9)]; }, COL.cap, 32));
-    ir.add(gaTube([clV(-0.12, 0.04, 0), clV(-0.11, 0.12, 0), clV(-0.02, 0.135, 0), clV(0.06, 0.1, 0), clV(0.09, 0.03, 0)], t => 0.014 - 0.002 * t, 12, COL.cap, 50));
-    const cord = [clV(-0.135, 0.03, 0), clV(-0.2, 0.02, 0.05)]; ir.add(gaTube(cord, () => 0.004, 6, COL.foot, 12));
+    ir.add(gaTube([clV(-0.12, 0.04, 0), clV(-0.11, 0.12, 0), clV(-0.02, 0.135, 0), clV(0.06, 0.1, 0), clV(0.09, 0.03, 0)], t => 0.014 - 0.002 * t, 24, COL.cap, 140));
+    ir.add(tagMesh(fdLathe([[0.0003, 0], [0.0145, 0], [0.0152, 0.002], [0.0152, 0.006], [0.0145, 0.0075], [0.0003, 0.0075]], 48).translate(-0.03, 0.05, 0), 'foot'));   // the temperature dial on top
+    ir.add(tagMesh(new THREE.SphereGeometry(0.007, 24, 16).scale(1, 0.6, 1).translate(0.04, 0.098, 0), 'foot'));   // the steam button on the handle's front
+    const ex = clV(-0.114, 0.09, 0), ed = clV(-0.75, 0.66, 0).normalize(), sl = []; for (let k = 0; k <= 8; k++) sl.push(ex.clone().addScaledVector(ed, 0.045 * k / 8)); ir.add(gaTube(sl, t => 0.0065 - 0.002 * t, 16, COL.foot, 24));   // the strain-relief sleeve
+    const toW = rest ? v => v.clone().applyAxisAngle(clV(0, 0, 1), Math.PI / 2).add(clV(-0.68, Y - 0.018 + 0.137, 0)) : v => v.clone().applyAxisAngle(clV(0, 1, 0), 0.4).add(clV(0.1, Y + 0.008, 0));
     if (rest) ir.children.forEach(m => { m.geometry.rotateZ(Math.PI / 2); m.geometry.translate(-0.68, Y - 0.018 + 0.137, 0); }); else ir.children.forEach(m => { m.geometry.rotateY(0.4); m.geometry.translate(0.1, Y + 0.008, 0.0); });
     g.add(...ir.children.slice());
-    const ce = rest ? clV(-0.7, Y - 0.018 + 0.006, 0.0) : clV(-0.024, Y + 0.038, 0.0526); onFloor(add(gaTube([ce, ce.clone().add(clV(-0.12, -0.05, 0.1)), clV(ce.x - 0.25, 0.3, 0.3), clV(ce.x - 0.3, 0, 0.42), clV(ce.x - 0.1, 0, 0.6)], () => 0.004, 6, COL.foot, 120)), -0.004); }   // this board's feet stand at y = -0.004
+    const c0 = toW(ex.clone().addScaledVector(ed, 0.04)), c1 = toW(ex.clone().addScaledVector(ed, 0.07)), path = rest
+      ? [c0, c1, clV(c1.x - 0.03, Y - 0.12, 0.01), clV(c1.x - 0.06, 0.45, 0.03), clV(c1.x - 0.08, 0.12, 0.06), clV(c1.x - 0.1, 0.004, 0.12), clV(c1.x - 0.04, 0.004, 0.25), clV(c1.x + 0.06, 0.004, 0.3)]
+      : [c0, c1, clV(c1.x - 0.03, Y + 0.06, 0.13), clV(c1.x - 0.05, Y + 0.045, 0.19), clV(c1.x - 0.06, Y + 0.022, 0.228), clV(c1.x - 0.07, Y - 0.1, 0.26), clV(c1.x - 0.09, 0.45, 0.3), clV(c1.x - 0.11, 0.12, 0.34), clV(c1.x - 0.13, 0.004, 0.4), clV(c1.x - 0.06, 0.004, 0.52), clV(c1.x + 0.04, 0.004, 0.58)];
+    const cc = new THREE.CatmullRomCurve3(path, false, 'centripetal'); onFloor(add(gaTube(cc.getSpacedPoints(160), () => 0.0035, 12, COL.foot, Math.round(cc.getLength() / 0.004))), -0.004); }   // this board's feet stand at y = -0.004
   return centreGroup(new THREE.Group().add(g));
 }
 function vacuumMesh(P) {
