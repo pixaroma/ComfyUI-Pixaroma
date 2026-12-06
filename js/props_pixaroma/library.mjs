@@ -7438,6 +7438,20 @@ const ARCH2_ZONES = 'Zones colours: blue = walls, the tower and the bridge body,
 // stem 9, foot 7.5); fork / spoon ~20 cm.
 // LATHE RULE (normal = (dy, -dx)): run the profile OUT along the underside, round the rim, then BACK along the top.
 const ktV = (x, y) => new THREE.Vector2(Math.max(0.0004, x), y);
+// (12-06) ONE smooth INDEXED surface through rings of points (every ring the same count, wrapping round, so no seam
+// line), closed by optional pole points before the first / after the last ring; wound so the normals face away from
+// a middle ring's centre. Kitchen handles, loops and pads (a TubeGeometry's open, faceted ends showed as lumps).
+function ktRows(rings, pA, pB) {
+  const M = rings[0].length, pos = [], idx = []; for (const r of rings) for (const p of r) pos.push(p.x, p.y, p.z);
+  for (let i = 0; i + 1 < rings.length; i++) for (let j = 0; j < M; j++) { const a = i * M + j, b = i * M + (j + 1) % M; idx.push(a, a + M, b, b, a + M, b + M); }
+  const n = rings.length * M, o = n - M; if (pA) { pos.push(pA.x, pA.y, pA.z); for (let j = 0; j < M; j++) idx.push(n, j, (j + 1) % M); }
+  if (pB) { const k = pos.length / 3; pos.push(pB.x, pB.y, pB.z); for (let j = 0; j < M; j++) idx.push(k, o + (j + 1) % M, o + j); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const mi = rings.length >> 1, cen = rings[mi].reduce((s, p) => s.add(p), new THREE.Vector3()).multiplyScalar(1 / M), nr = geo.attributes.normal; let dot = 0;
+  for (let j = 0; j < M; j++) { const p = rings[mi][j], q = mi * M + j; dot += (p.x - cen.x) * nr.getX(q) + (p.y - cen.y) * nr.getY(q) + (p.z - cen.z) * nr.getZ(q); }
+  if (dot < 0) { for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; } geo.setIndex(idx); geo.computeVertexNormals(); }
+  return geo;
+}
 function plateMesh(P) {
   // (12-06) the centre points sit ON the axis (pole): ktV's 0.4 mm floor left a 0.8 mm hole there, a dark dot from above
   const g = new THREE.Group(), R = P.dia / 2, t = 0.004, hf = 0.006, deep = P.kind === 'soup', pole = y => new THREE.Vector2(0, y);
@@ -7478,21 +7492,50 @@ function panMesh(P) {
   prof.push(ktV(Rt + 0.0012, H + 0.0012), ktV(Rt - t * 0.5, H + 0.0018), ktV(Rt - t, H));
   for (let i = 30; i >= 0; i--) { const [r, y] = wall(i / 30); const nx = r - t, ny = y + t * (1 - i / 30); prof.push(ktV(Math.max(0.0004, nx), Math.max(t, ny))); }
   prof.push(ktV(0, t)); add(tagMesh(new THREE.LatheGeometry(prof, 96), 'glass'));
-  // handles: a long stick (pan, saucepan, wok) or two loops (pot)
-  const rAtY = y => { let best = Rt, bd = 9; for (let i = 0; i <= 60; i++) { const [r, yy] = wall(i / 60); if (Math.abs(yy - y) < bd) { bd = Math.abs(yy - y); best = r; } } return best; };
-  if (kind === 'pot') for (const s of [-1, 1]) { const y = H * 0.78, r = rAtY(y), hg = new THREE.Group(); hg.position.set(s * r, y, 0); hg.rotation.y = s > 0 ? 0 : Math.PI; g.add(hg);
-    const loop = new THREE.TorusGeometry(0.03, 0.006, 10, 24, Math.PI); loop.rotateZ(-Math.PI / 2); loop.rotateX(Math.PI / 2); loop.scale(1.2, 1, 1.3); loop.translate(-0.006, 0, 0); hg.add(tagMesh(loop, 'cap'));
-    hg.add(arBox(0.012, 0.025, 0.09, 0, -0.004, -0.0125, 0, 'cap')); }
-  else { const y = H * (wok ? 0.85 : 0.72), r = rAtY(y), L = P.handle, hg = new THREE.Group(); hg.position.set(r - 0.004, y, 0); hg.rotation.z = (wok ? 8 : 12) * Math.PI / 180; g.add(hg);
-    hg.add(chBox(0.05, 0.03, 0.034, 0.006, 0.02, -0.015, 0, 'foot', 3));
-    hg.add(chBox(L, 0.022, 0.03, 0.009, L / 2 + 0.035, -0.011, 0, 'cap', 4));
-    const hole = new THREE.CylinderGeometry(0.0065, 0.0065, 0.024, 16); hole.translate(L + 0.02, 0, 0); hg.add(tagMesh(hole, 'liquid'));
-    for (const z of [-0.008, 0.008]) { const rv = new THREE.SphereGeometry(0.0045, 10, 8); rv.scale(0.5, 1, 1); rv.translate(-t - 0.001, 0, z); hg.add(tagMesh(rv, 'label')); } }
+  // handles (12-06, the user: the stock pot's flat bracket stood off the curved wall with gaps, the loop's ends were
+  // faceted lumps, the knob a faceted cone; the frying pan's bracket block hung off its sloped wall and over the rim):
+  // every handle now JOINS the wall. rW(y) = the outer wall radius at a height (interpolated: the old nearest-of-61
+  // sample was 2-3 mm off); ktRows = one smooth indexed surface from rings, wound out.
+  const WS = []; for (let i = 0; i <= 240; i++) WS.push(wall(i / 240));
+  const rW = y => { if (y <= WS[0][1]) return WS[0][0]; for (let i = 1; i < WS.length; i++) if (WS[i][1] >= y) { const [r0, y0] = WS[i - 1], [r1, y1] = WS[i]; return r0 + (r1 - r0) * (y - y0) / Math.max(1e-9, y1 - y0); } return Rt; };
+  if (kind === 'pot') for (const s of [-1, 1]) {
+    // a soft plate BENT ROUND the wall (2.8 mm proud, 2.8 mm into the 3 mm wall) and a round loop whose flared ends
+    // sink into the plate; the loop rises a little as it leaves the wall
+    const y = H * 0.78, r0 = rW(y), hg = new THREE.Group(); hg.position.set(s * r0, y, 0); hg.rotation.y = s > 0 ? 0 : Math.PI; g.add(hg);
+    const PW = 0.047, PH = 0.016, PT = 0.0028, sq = c => Math.sign(c) * Math.pow(Math.abs(c), 0.5), onWall = (z, yy) => Math.sqrt(Math.max(0, rW(y + yy) ** 2 - z * z)) - r0;
+    const prings = []; for (let i = 1; i < 18; i++) { const b = -Math.PI / 2 + Math.PI * i / 18, ring = []; for (let j = 0; j < 40; j++) { const a = 2 * Math.PI * j / 40, z = PW * sq(Math.cos(b) * Math.sin(a)), yy = PH * sq(Math.sin(b));
+      ring.push(new THREE.Vector3(onWall(z, yy) + PT * Math.cos(b) * Math.cos(a), yy, z)); } prings.push(ring); }
+    hg.add(tagMesh(ktRows(prings, new THREE.Vector3(onWall(0, -PH), -PH, 0), new THREE.Vector3(onWall(0, PH), PH, 0)), 'cap'));
+    const ZE = 0.034, XO = 0.038, rr = 0.0058, path = t => { const a = Math.PI * (t - 0.5), z = ZE * Math.sin(a); return new THREE.Vector3(onWall(z, 0) - 0.0006 + XO * Math.pow(Math.cos(a), 0.8), 0.006 * Math.cos(a), z); };
+    const lrings = []; for (let i = 0; i <= 64; i++) { const t = i / 64, c = path(t), d = path(Math.min(1, t + 0.002)).sub(path(Math.max(0, t - 0.002))).normalize(), sd = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 1, 0)).normalize(), u2 = new THREE.Vector3().crossVectors(sd, d).normalize();
+      const e = Math.min(t, 1 - t), rad = rr * (1 + 0.35 * Math.max(0, 1 - e / 0.09) ** 2), ring = []; for (let j = 0; j < 24; j++) { const a = 2 * Math.PI * j / 24; ring.push(c.clone().addScaledVector(sd, rad * Math.cos(a)).addScaledVector(u2, rad * Math.sin(a))); } lrings.push(ring); }
+    hg.add(tagMesh(ktRows(lrings, path(0).add(new THREE.Vector3(-0.001, 0, 0)), path(1).add(new THREE.Vector3(-0.001, 0, 0))), 'cap')); }
+  else { // a stick handle: ONE swept piece from a flared root whose end follows the wall (each root point slid along the
+    // bar to 1.5 mm inside the sloped, curved wall) to a round end; it leaves the wall below the rim (a low pan gets a
+    // shorter root so the root's foot stays off the floor)
+    const tilt = (wok ? 8 : 12) * Math.PI / 180, ca = Math.cos(tilt), sa = Math.sin(tilt), L = P.handle;
+    let RH = 0.0165, ya = 0, r0 = Rt;
+    const inWall = (u, v, w) => Math.hypot(r0 + u * ca - v * sa, w) - (rW(ya + u * sa + v * ca) - 0.0015);
+    const uWall = (v, w) => { let lo = -0.08, hi = 0.05; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (inWall(m, v, w) < 0) lo = m; else hi = m; } return lo; };
+    for (let k = 0; k < 14; k++) { ya = Math.min(H * (wok ? 0.85 : 0.72), H - RH - 0.005); r0 = rW(ya); if (ya + uWall(-RH, 0) * sa - RH * ca > Math.min(0.008, H * 0.2)) break; RH = Math.max(0.011, RH * 0.9); }
+    const hg = new THREE.Group(); hg.position.set(r0, ya, 0); hg.rotation.z = tilt; g.add(hg);
+    const sec = (hw, hh, a) => { const c = Math.cos(a), s2 = Math.sin(a); return [hw * Math.sign(c) * Math.pow(Math.abs(c), 0.5), hh * Math.sign(s2) * Math.pow(Math.abs(s2), 0.5)]; };
+    const M = 32, U1 = 0.04, uEnd = L + 0.035, rings = [];
+    const prof = u => u < U1 ? [0.015 + 0.0035 * (1 - (u / U1) ** 0.7), RH + (0.011 - RH) * (u / U1) ** 0.7] : [0.015 + 0.0012 * (u - U1) / (uEnd - U1), 0.011 + 0.0008 * (u - U1) / (uEnd - U1)];
+    for (let i = 0; i <= 10; i++) { const f = i / 10, ring = []; for (let j = 0; j < M; j++) { const [hw, hh] = prof(U1 * f), [w, v] = sec(hw, hh, 2 * Math.PI * j / M), uw = uWall(v, w); ring.push(new THREE.Vector3(uw + (U1 - uw) * f, v, w)); } rings.push(ring); }
+    const NB = Math.max(8, Math.round((uEnd - 0.012 - U1) / 0.01)); for (let i = 1; i <= NB; i++) { const u = U1 + (uEnd - 0.012 - U1) * i / NB, [hw, hh] = prof(u), ring = []; for (let j = 0; j < M; j++) { const [w, v] = sec(hw, hh, 2 * Math.PI * j / M); ring.push(new THREE.Vector3(u, v, w)); } rings.push(ring); }
+    for (let i = 1; i < 6; i++) { const th = Math.PI / 2 * i / 6, u = uEnd - 0.012 + 0.012 * Math.sin(th), [hw, hh] = prof(uEnd), k = Math.cos(th), ring = []; for (let j = 0; j < M; j++) { const [w, v] = sec(hw * k, hh * k, 2 * Math.PI * j / M); ring.push(new THREE.Vector3(u, v, w)); } rings.push(ring); }
+    hg.add(tagMesh(ktRows(rings, null, new THREE.Vector3(uEnd, 0, 0)), 'cap'));
+    const hole = new THREE.CylinderGeometry(0.0065, 0.0065, 2 * prof(uEnd)[1] + 0.0004, 16); hole.translate(L + 0.012, 0, 0); hg.add(tagMesh(hole, 'liquid'));
+    for (const z of [-0.008, 0.008]) { const rv = new THREE.SphereGeometry(0.0045, 12, 8); rv.scale(0.5, 1, 1); rv.translate(-t - 0.0005, 0, z); hg.add(tagMesh(rv, 'label')); } }
   // the lid: a shallow dome sitting on the rim with a lip inside, a knob on top
   if (P.lid === 'yes') { const lr = Rt + 0.004, dh = Rt * 0.18, lp = [ktV(0, 0.002), ktV(Rt - t - 0.002, 0.002), ktV(Rt - t - 0.002, -0.008), ktV(Rt - t - 0.0005, -0.008), ktV(Rt - t + 0.001, 0)];
     for (let i = 0; i <= 16; i++) { const r = lr * (1 - i / 16); lp.push(ktV(r, 0.0018 + dh * (1 - Math.pow(r / lr, 2)) + (i === 0 ? 0 : 0))); }
     const lg = new THREE.LatheGeometry(lp, 72); lg.translate(0, H + 0.0018, 0); add(tagMesh(lg, 'foot'));
-    const kp = [ktV(0, 0), ktV(0.012, 0), ktV(0.01, 0.012), ktV(0.02, 0.022), ktV(0.016, 0.03), ktV(0, 0.031)]; const kg = new THREE.LatheGeometry(kp, 32); kg.translate(0, H + 0.0018 + dh + 0.0015, 0); add(tagMesh(kg, 'cap')); }
+    // (12-06) a smooth turned knob (a neck flaring to a rounded cap, 60 profile points; was a 6-point cone with hard rings and a dot on top)
+    const kp = [new THREE.Vector2(0, -0.0028), new THREE.Vector2(0.0125, -0.0028)].concat(new THREE.SplineCurve([[0.0125, 0], [0.0108, 0.004], [0.0088, 0.0088], [0.0094, 0.013], [0.0138, 0.0172], [0.0182, 0.0205],
+      [0.0196, 0.0236], [0.0178, 0.0266], [0.012, 0.0289], [0.005, 0.0298], [0, 0.03]].map(([x, y]) => new THREE.Vector2(x, y))).getPoints(60)); kp[kp.length - 1].x = 0;
+    const kg = new THREE.LatheGeometry(kp, 48); kg.translate(0, H + 0.0018 + dh + 0.0015, 0); add(tagMesh(kg, 'cap')); }
   return centreGroup(new THREE.Group().add(g));
 }
 function kettleMesh(P) {
