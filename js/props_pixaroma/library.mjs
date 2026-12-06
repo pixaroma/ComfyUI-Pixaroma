@@ -3699,7 +3699,7 @@ function rkCrease(g, idx, cosT) {
 }
 function rkGeo(P, seed, detail) {
   // layers need more rows (6 bands on ~30 rows came out ragged)
-  const B = rkBase(P.layers > 0 && detail >= 4 ? 5 : detail), rand = rng(seed), N = B.pos.length / 3, p = Float32Array.from(B.pos), s = (seed * 13 + 5) % 997;
+  const B = rkBase((P.layers > 0 || P.moss > 0) && detail >= 4 ? 5 : detail), rand = rng(seed), N = B.pos.length / 3, p = Float32Array.from(B.pos), s = (seed * 13 + 5) % 997;
   const each = f => { for (let i = 0; i < N; i++) f(i, p[i * 3], p[i * 3 + 1], p[i * 3 + 2]); };
   const mul = (i, f) => { p[i * 3] *= f; p[i * 3 + 1] *= f; p[i * 3 + 2] *= f; };
   each((i, x, y, z) => mul(i, 1 + 0.4 * trNoise3(x * 1.3 + s, y * 1.3, z * 1.3, s) * (0.4 + 0.6 * P.rough)));          // never a ball
@@ -3717,6 +3717,14 @@ function rkGeo(P, seed, detail) {
   const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; each(i => { for (let c = 0; c < 3; c++) { mn[c] = Math.min(mn[c], p[i * 3 + c]); mx[c] = Math.max(mx[c], p[i * 3 + c]); } });
   const S = [P.width, P.height, P.depth]; each(i => { for (let c = 0; c < 3; c++) p[i * 3 + c] = (p[i * 3 + c] - (mn[c] + mx[c]) / 2) / (mx[c] - mn[c]) * S[c]; });   // exact size
   const yc = -P.height / 2 + P.height * P.sink; each(i => { if (p[i * 3 + 1] < yc) p[i * 3 + 1] = yc; });                  // buried = a flat base
+  // (12-06 hunt) the moss cushion: moss was only a colour zone on the bare rock, so the clay picture showed none. Where
+  // rkSplit's moss test passes (same normal + patch noise), the surface swells out along its normal into a lumpy pad
+  // ~2 cm thick that fades to nothing at the patch edge (shared vertices: no step, no gap)
+  if (P.moss > 0) { const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.BufferAttribute(p, 3)); t.setIndex(B.idx); t.computeVertexNormals();
+    const nr = t.attributes.normal.array, thr = 1 - P.moss * 0.85, sm = (seed * 7 + 1) % 997, sc = 6 / Math.max(P.width, 0.05), T = 0.06 * Math.min(P.width, P.depth) * Math.sqrt(P.moss);
+    each((i, x, y, z) => { const w = sstep(thr - 0.05, thr + 0.08, nr[i * 3 + 1] + 0.22 * trNoise3(x * sc, 0, z * sc, sm)); if (w <= 0) return;
+      const d = T * w * (0.55 + 0.45 * Math.abs(trNoise3(x * sc * 1.8, y * sc * 1.8, z * sc * 1.8, sm + 9)) + 0.12 * trNoise3(x * sc * 6, y * sc * 6, z * sc * 6, sm + 11));
+      p[i * 3] += nr[i * 3] * d; p[i * 3 + 1] += nr[i * 3 + 1] * d; p[i * 3 + 2] += nr[i * 3 + 2] * d; }); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); return rkCrease(g, B.idx, Math.cos(deg(18 + 30 * P.round)));   // an unworn rock keeps even shallow edges
 }
 // moss = the faces that look UP (with patchy edges) become their own green mesh; the rest stays rock
