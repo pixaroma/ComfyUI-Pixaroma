@@ -14279,15 +14279,42 @@ function locoMesh() {
     add(sfBox(0.2, 0.45, 2.6, s * 4.25, 0.9, 0, 'liquid', 0.02));   // a buffer beam
     for (const t of [-1, 1]) { xc(0.12, 0.42, s * 4.55, 1.12, t * 0.85, 'label', 16); xc(0.22, 0.06, s * 4.78, 1.12, t * 0.85, 'label', 24); } }   // buffers + heads
   xc(0.75, 4.4, 1.0, 2.08, 0, 'cap', 40);   // the boiler (from inside the cab, its bottom 2 cm into the footplate)
-  xc(0.8, 0.9, 3.6, 2.08, 0, 'foot', 40); xc(0.65, 0.06, 4.07, 2.08, 0, 'foot', 32);   // the smokebox, its door
+  xc(0.8, 0.9, 3.6, 2.08, 0, 'foot', 40);   // the smokebox
+  add(tagMesh(tcMerge([new THREE.SphereGeometry(1, 40, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.68, 0.16, 0.68).rotateZ(-Math.PI / 2).translate(4.04, 2.08, 0), new THREE.CylinderGeometry(0.035, 0.035, 0.16, 10).rotateZ(Math.PI / 2).translate(4.25, 2.08, 0), new THREE.CylinderGeometry(0.025, 0.025, 0.26, 8).translate(4.32, 2.08, 0)]), 'foot'));   // its domed door, the dart handle
   add(tagMesh(new THREE.CylinderGeometry(0.3, 0.24, 1.0, 24).translate(3.6, 3.28, 0), 'foot'));   // the chimney, 10 cm into the smokebox
   add(tagMesh(new THREE.CylinderGeometry(0.32, 0.32, 0.45, 24).translate(1.6, 2.95, 0), 'label')); add(tagMesh(new THREE.SphereGeometry(0.32, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2).translate(1.6, 3.17, 0), 'label'));   // the dome
   add(sfBox(0.18, 0.22, 0.22, 3.95, 2.83, 0, 'label', 0.03));   // the lamp on the smokebox
   for (const s of [-1, 1]) add(sfBox(3.0, 1.0, 0.55, 1.3, 1.35, s * 1.02, 'cap', 0.06));   // the side tanks
-  add(sfBox(2.2, 2.35, 2.6, -2.1, 1.35, 0, 'cap', 0.05)); add(sfBox(2.5, 0.12, 2.8, -2.1, 3.65, 0, 'cap', 0.04));   // the cab, its roof
-  for (const s of [-1, 1]) { add(sfBox(0.8, 1.0, 0.04, -1.9, 2.3, s * 1.31, 'foot', 0.02));   // a side opening
-    add(sfBox(0.04, 0.45, 0.45, -0.99, 2.85, s * 0.65, 'glass', 0.05)); }   // a front window
+  // (12-06 fault hunt: the cab was a box with a dark panel for a doorway and flat squares for its "round" windows, the
+  // boiler bare, the smokebox door a flat disc.) The cab is now four walls: the side sheets with a real cut-out doorway
+  // (rounded top), the spectacle plate in front with two ROUND windows (glass + brass rims), the back sheet with two small
+  // ones over the bunker, a curved roof overhanging; coal heaped in the bunker; bands round the boiler, handrails on
+  // stanchions along it, a domed smokebox door with its handle
+  const wall = (pts, holes, depth) => { const sh = new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b))); for (const h of holes) sh.holes.push(h); return new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: false, curveSegments: 24 }); };
+  const round = (u, v, r) => { const p = new THREE.Path(); p.absarc(u, v, r, 0, Math.PI * 2, true); return p; };
+  const door = new THREE.Path(); door.moveTo(-2.45, 1.9); door.lineTo(-1.45, 1.9); door.lineTo(-1.45, 3.0); door.quadraticCurveTo(-1.45, 3.2, -1.65, 3.2); door.lineTo(-2.25, 3.2); door.quadraticCurveTo(-2.45, 3.2, -2.45, 3.0); door.lineTo(-2.45, 1.9);
+  const cab = [];
+  for (const s of [-1, 1]) cab.push(wall([[-3.2, 1.35], [-1.0, 1.35], [-1.0, 3.62], [-3.2, 3.62]], [door], 0.06).translate(0, 0, s * 1.3 - 0.03));   // a side sheet, its doorway cut out
+  cab.push(wall([[-1.3, 1.35], [1.3, 1.35], [1.3, 3.62], [-1.3, 3.62]], [round(-0.65, 2.9, 0.24), round(0.65, 2.9, 0.24)], 0.06).rotateY(-Math.PI / 2).translate(-1.0, 0, 0));   // the spectacle plate
+  cab.push(wall([[-1.3, 1.35], [1.3, 1.35], [1.3, 3.62], [-1.3, 3.62]], [round(-0.6, 3.2, 0.17), round(0.6, 3.2, 0.17)], 0.06).rotateY(-Math.PI / 2).translate(-3.14, 0, 0));   // the back sheet
+  const R = 3.0, rise = z => Math.sqrt(R * R - z * z) - Math.sqrt(R * R - 1.42 * 1.42), rf = [];
+  for (let i = 0; i <= 24; i++) { const z = -1.42 + 2.84 * i / 24; rf.push([z, 3.6 + rise(z)]); } for (let i = 24; i >= 0; i--) { const z = -1.42 + 2.84 * i / 24; rf.push([z, 3.67 + rise(z)]); }
+  cab.push(wall(rf, [], 2.5).rotateY(-Math.PI / 2).translate(-0.85, 0, 0));   // the roof, curved across, overhanging 15 cm
+  add(tagMesh(tcMerge(cab), 'cap'));
+  const gl = [], rim = [];
+  for (const [x, y, z, r] of [[-1.03, 2.9, -0.65, 0.24], [-1.03, 2.9, 0.65, 0.24], [-3.17, 3.2, -0.6, 0.17], [-3.17, 3.2, 0.6, 0.17]]) { gl.push(new THREE.CylinderGeometry(r, r, 0.02, 32).rotateZ(Math.PI / 2).translate(x, y, z));
+    rim.push(new THREE.TorusGeometry(r + 0.015, 0.03, 8, 32).rotateY(Math.PI / 2).translate(x > -2 ? -0.985 : -3.155, y, z)); }
+  add(tagMesh(tcMerge(gl), 'glass')); add(tagMesh(tcMerge(rim), 'label'));
   add(sfBox(1.0, 1.5, 2.4, -3.7, 1.35, 0, 'cap', 0.05));   // the coal bunker
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, coal = [new THREE.SphereGeometry(1, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.46, 0.2, 1.12).translate(-3.7, 2.84, 0)];
+  for (let k = 0; k < 70; k++) { const dx = (rnd() * 2 - 1) * 0.4, dz = (rnd() * 2 - 1) * 1.0, q = 1 - (dx / 0.46) ** 2 - (dz / 1.12) ** 2; if (q <= 0.05) continue; const r = 0.06 + 0.06 * rnd();
+    coal.push(new THREE.IcosahedronGeometry(r, 0).rotateX(rnd() * 3).rotateY(rnd() * 3).translate(-3.7 + dx, 2.84 + 0.2 * Math.sqrt(q) + 0.1 * r, dz)); }   // the heap, lumps sunk into it
+  add(tagMesh(tcMerge(coal), 'foot'));
+  const br = [];
+  for (const x of [-0.5, 0.6, 2.4, 3.05]) br.push(new THREE.CylinderGeometry(0.765, 0.765, 0.06, 48).rotateZ(Math.PI / 2).translate(x, 2.08, 0));   // the boiler bands
+  for (const s of [-1, 1]) { br.push(new THREE.CylinderGeometry(0.02, 0.02, 4.1, 8).rotateZ(Math.PI / 2).translate(1.1, 2.45, s * 0.76));   // a handrail
+    for (const x of [0.2, 1.2, 2.2, 3.0]) br.push(new THREE.CylinderGeometry(0.015, 0.015, 0.14, 8).rotateX(Math.PI / 2).translate(x, 2.45, s * 0.7)); }   // its stanchions, out of the boiler
+  add(tagMesh(tcMerge(br), 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
 // TRASH CAN (REAL sizes). A 240 L wheelie bin: 1.05 m tall, 58 cm wide, 73 cm deep at the top, tapering down (a
