@@ -20770,7 +20770,9 @@ function paperStackMesh(P) {
   for (let k = 0; k < nb; k++) { const t = 0.006, b = new THREE.BoxGeometry(W, t, D, 4, 1, 3); b.translate(0, t / 2, 0); b.rotateY((r() - 0.5) * 0.06); b.translate((r() - 0.5) * 0.008, y, (r() - 0.5) * 0.008); add(tagMesh(b, k % 2 ? 'glass' : 'liquid')); y += t; }
   for (let k = 0; k < 3; k++) { const a = (r() - 0.5) * 0.5, ox = (r() - 0.5) * 0.05, oz = (r() - 0.5) * 0.04, cu = 0.01 + r() * 0.02, rows = [], y0 = y + k * 0.0012;
     for (let i = 0; i <= 24; i++) { const u = -W / 2 + W * i / 24, lp = [], top = []; for (let j = 0; j <= 12; j++) { const v = -D / 2 + D * j / 12, c = cu * Math.pow(Math.max(0, (u / (W / 2) + v / (D / 2)) / 2), 3); top.push([u, y0 + 0.0005 + c, v]); }
-      lp.push(...top); for (let j = top.length - 1; j >= 0; j--) lp.push([top[j][0], top[j][1] - 0.0004, top[j][2]]); rows.push(lp); }
+      // (12-07, zigzag + clay look) each loop runs the other way round (reversed): the loose sheets were inside out, their
+      // tops facing down, so they drew mid grey on a white stack
+      lp.push(...top); for (let j = top.length - 1; j >= 0; j--) lp.push([top[j][0], top[j][1] - 0.0004, top[j][2]]); rows.push(lp.reverse()); }
     const m = swLoops(rows, COL.label, false); m.geometry.rotateY(a); m.geometry.translate(ox, 0, oz); add(m); }
   return centreGroup(new THREE.Group().add(g));
 }
