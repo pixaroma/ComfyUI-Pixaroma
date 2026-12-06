@@ -25923,7 +25923,7 @@ function safeMesh(P) {
 const BLC_DEF = { load: 'empty' };
 const BLC_PRESETS = [['Luggage cart', {}], ['Luggage cart with bags', { load: 'bags' }]];
 const BLC_TABS = [{ id: 'shape', name: 'Cart', rows: [{ k: 'load', l: 'Load', type: 'choice', opts: [['empty', 'Empty'], ['bags', 'Suitcases']] }] }];
-const luggageCartWords = P => `A brass hotel bellhop luggage cart with a carpeted deck, crown arches and a hanging rail${P.load === 'bags' ? ', loaded with three suitcases' : ''}.`;
+const luggageCartWords = P => `A brass hotel bellhop luggage cart with a carpeted deck, crown arches and a hanging rail${P.load === 'bags' ? ', loaded with three ribbed hard-shell suitcases: two lying stacked and a large one standing' : ''}.`;
 const DBL_DEF = { base: 'none' };
 const DBL_PRESETS = [['Desk bell', {}], ['Desk bell on a block', { base: 'block' }]];
 const DBL_TABS = [{ id: 'shape', name: 'Bell', rows: [{ k: 'base', l: 'Base', type: 'choice', opts: [['none', 'On the desk'], ['block', 'On a wooden block']] }] }];
@@ -25935,7 +25935,7 @@ const roomServiceWords = P => `A hotel room service trolley draped in a tableclo
 const LRK_DEF = { load: 'empty' };
 const LRK_PRESETS = [['Luggage rack', {}], ['Luggage rack with a suitcase', { load: 'case' }]];
 const LRK_TABS = [{ id: 'shape', name: 'Rack', rows: [{ k: 'load', l: 'Load', type: 'choice', opts: [['empty', 'Empty'], ['case', 'A suitcase']] }] }];
-const luggageRackWords = P => `A folding hotel luggage rack: two wooden X frames with straps across the top${P.load === 'case' ? ' and a suitcase lying on it' : ''}.`;
+const luggageRackWords = P => `A folding hotel luggage rack: two wooden X frames with straps across the top${P.load === 'case' ? ', a ribbed hard-shell suitcase lying on its back across them' : ''}.`;
 const SAF_DEF = { kind: 'dial' };
 const SAF_PRESETS = [['Safe', {}], ['Keypad safe', { kind: 'keypad' }], ['Open safe', { kind: 'open' }]];
 const SAF_TABS = [{ id: 'shape', name: 'Safe', rows: [{ k: 'kind', l: 'Safe', type: 'choice', opts: [['dial', 'Dial'], ['keypad', 'Keypad'], ['open', 'Open']] }] }];
@@ -27069,7 +27069,7 @@ function hammerStumpMesh(P) {
 const FRH_DEF = { fire: 'lit' };
 const FRH_PRESETS = [['Forge hearth', {}], ['Cold forge', { fire: 'cold' }]];
 const FRH_TABS = [{ id: 'shape', name: 'Forge', rows: [{ k: 'fire', l: 'Fire', type: 'choice', opts: [['lit', 'Lit'], ['cold', 'Cold']] }] }];
-const forgeHearthWords = P => `A blacksmith's brick forge hearth with a back wall, a metal hood and a chimney${P.fire === 'cold' ? ', cold grey coals in the fire pot' : ', glowing coals in the fire pot'}.`;
+const forgeHearthWords = P => `A blacksmith's brick forge hearth with a back wall, a metal hood and a chimney${P.fire === 'cold' ? ', cold grey coals in the fire pot' : ', glowing coals in the fire pot with low flames licking up out of them'}.`;
 const QBR_DEF = { tongs: 'tongs' };
 const QBR_PRESETS = [['Quench barrel', {}], ['Plain quench barrel', { tongs: 'none' }]];
 const QBR_TABS = [{ id: 'shape', name: 'Barrel', rows: [{ k: 'tongs', l: 'In it', type: 'choice', opts: [['tongs', 'Tongs'], ['none', 'Nothing']] }] }];
