@@ -8773,7 +8773,12 @@ function squeezeMesh(P) {
     for (let i = 1; i <= 8; i++) prof.push(V(R + 0.002 * Math.sin(i / 8 * Math.PI), 0.045 + (H - 0.06) * i / 8));
     for (let i = 1; i <= 8; i++) { const a = Math.PI / 2 * i / 8; prof.push(i === 8 ? O(0.03 + H - 0.03 + 0.02) : V(R * Math.cos(a), 0.03 + H - 0.045 + 0.02 * Math.sin(a) + 0.015)); }
     add(tagMesh(new THREE.LatheGeometry(prof, 56), 'glass'));
-    add(tagMesh(new THREE.LatheGeometry([V(R + 0.0025, 0.07), V(R + 0.0025, 0.13)], 56), 'label'));
+    // (12-06, the user: "something is wrong with that label") the label was a straight tube 2.5 mm out while the body
+    // bulges: its top and bottom edges stood off as rings. It now wraps the body: the body's OWN profile (the same lathe
+    // points, interpolated) + 0.3 mm, its edges tucked 0.5 mm into the body, on the same 56 sides
+    const rB = y => { for (let i = 1; i < prof.length; i++) { const a = prof[i - 1], b = prof[i]; if (b.y > a.y && y >= a.y && y <= b.y) return a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y); } return R; };
+    const lab = [V(rB(0.07) - 0.0005, 0.07)]; for (let i = 0; i <= 30; i++) { const y = 0.07 + 0.06 * i / 30; lab.push(V(rB(y) + 0.0003, y)); } lab.push(V(rB(0.13) - 0.0005, 0.13));
+    add(tagMesh(new THREE.LatheGeometry(lab, 56), 'label'));
     return centreGroup(new THREE.Group().add(g)); }
   const R = 0.03, H = 0.17;
   add(tagMesh(new THREE.LatheGeometry([O(0), V(R - 0.003, 0), V(R, 0.004), V(R, H - 0.01), V(R - 0.006, H), O(H)], 56), 'glass'));
