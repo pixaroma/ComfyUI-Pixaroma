@@ -15404,7 +15404,16 @@ function bustMesh() {
   for (const s of [-1, 1]) { const [, , zs] = bustSurf(...new THREE.Vector3(s * 0.4, 0.026, 0.92).normalize().toArray());
     let best = null; for (let i = 0; i < hp.count; i++) { const px = hp.getX(i) - hc[0], py = hp.getY(i) - hc[1], pz = hp.getZ(i) - hc[2]; if (pz > 0.03) { const e = (px - s * 0.031) ** 2 + (py - 0.003) ** 2; if (!best || e < best[0]) best = [e, pz]; } }
     add(tagMesh(new THREE.SphereGeometry(0.0125, 20, 14).translate(s * 0.031 + hc[0], 0.003 + hc[1], (best ? best[1] : zs) - 0.0035 + hc[2]), 'cap'));   // the eyeball, its front about level with the face round the socket
-    add(tagMesh(new THREE.SphereGeometry(1, 16, 12).scale(0.009, 0.03, 0.017).translate(s * 0.075 + hc[0], -0.012 + hc[1], -0.01 + hc[2]), 'cap')); }   // the ears, 7 mm out of the head's sides
+    // (12-07 hunt) the ear (it was one squashed ball, an oval disc on the side of the head): an egg-shaped plate narrowing
+    // down into the lobe, a rim (helix) over its top and down its back, thickest at the top, and the whole ear turned so
+    // its back edge stands off the head (its front edge goes into it)
+    const ear = new THREE.Group(), pl = new THREE.SphereGeometry(1, 28, 18).scale(0.0055, 0.028, 0.016), pp = pl.attributes.position, rim = [];
+    for (let k = 0; k < pp.count; k++) { const y = pp.getY(k); if (y < 0) pp.setZ(k, pp.getZ(k) * (1 - 0.45 * (-y / 0.028) ** 1.3)); }
+    pl.computeVertexNormals(); ear.add(tagMesh(pl, 'cap'));
+    for (let k = 0; k <= 40; k++) { const a = 0.55 + 3.5 * k / 40; rim.push(new THREE.Vector3(0.002, 0.0245 * Math.sin(a), 0.0135 * Math.cos(a))); }
+    ear.add(tagMesh(gaTube(rim, t => 0.0026 + 0.0022 * Math.sin(Math.PI * Math.min(1, t * 1.6)) ** 0.7 * (1 - 0.4 * t), 12, COL.cap, 60).geometry, 'cap'));
+    for (const e of [rim[0], rim[rim.length - 1]]) ear.add(tagMesh(new THREE.SphereGeometry(0.0027, 12, 8).translate(e.x, e.y, e.z), 'cap'));
+    ear.rotation.y = -s * 0.32; ear.position.set(s * 0.0785 + hc[0], -0.012 + hc[1], -0.01 + hc[2]); g.add(ear); }   // the head's side is at about 77 mm there
   // the hair: ONE cap over the skull in wavy locks combed in sweeping strands (700 identical balls read as bubble wrap),
   // rising out of the skin along a soft hairline (5 mm under the skin outside it)
   const hair = new THREE.SphereGeometry(1, 160, 120).rotateY(-Math.PI / 2), ha = hair.attributes.position;
