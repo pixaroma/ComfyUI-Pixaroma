@@ -36104,18 +36104,25 @@ function incbMesh(P) {
 // ---- HOOKAH: a round glass water base, a tall decorated metal stem with a tray, a clay bowl with coals, a long hose
 // curving down to the floor with a mouthpiece
 const HOOK_ZONES = 'Zones colours: blue = the glass base and the metal stem, red = the clay bowl and the coals, yellow = the hose and the mouthpiece, green = the tray.';
-const HOOK_DEF = { size: 1 };
-const HOOK_PRESETS = [['Hookah', {}], ['Small hookah', { size: 0.6 }]];
-const HOOK_TABS = [{ id: 'shape', name: 'Hookah', rows: [srow('size', 'Size', 0.4, 1.5, 0.01)] }];
-const hookWords = P => `A hookah (shisha) about ${Math.round(61 * P.size)} cm tall: a round glass water base, a tall decorated metal stem with a tray, a clay bowl with coals on top, and a long hose curving down to the floor with a mouthpiece.`;
+const HOOK_DEF = { size: 1, style: 'classic' };
+const HOOK_PRESETS = [['Hookah', {}], ['Small hookah', { size: 0.6, style: 'modern' }]];
+const HOOK_TABS = [{ id: 'shape', name: 'Hookah', rows: [{ k: 'style', l: 'Style', type: 'choice', opts: [['classic', 'Classic'], ['modern', 'Modern']] }, srow('size', 'Size', 0.4, 1.5, 0.01)] }];
+const hookWords = P => P.style === 'modern' ? `A modern hookah (shisha) about ${Math.round(61 * P.size)} cm tall: a straight glass vase base, a plain steel stem with a flat tray, a funnel bowl under a round heat-management lid, and a hose curving down to the floor with a mouthpiece.` : `A hookah (shisha) about ${Math.round(61 * P.size)} cm tall: a round glass water base, a tall decorated metal stem with a tray, a clay bowl with coals on top, and a long hose curving down to the floor with a mouthpiece.`;
 function hookMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  if (P.style === 'modern') {
+    add(tagMesh(fdLathe([[0, 0], [0.065, 0], [0.07, 0.008], [0.07, 0.2], [0.06, 0.215], [0.03, 0.225], [0.03, 0.24], [0, 0.24]], 72), 'glass'));   // a straight vase
+    add(tagMesh(fdLathe([[0, 0.235], [0.03, 0.235], [0.032, 0.25], [0.016, 0.262], [0.016, 0.5], [0.02, 0.505], [0.02, 0.515], [0, 0.515]], 48), 'glass'));   // a plain steel stem
+    add(tagMesh(fdLathe([[0, 0.4], [0.085, 0.4], [0.088, 0.408], [0.08, 0.41], [0, 0.41]], 72), 'foot'));   // a flat tray
+    add(tagMesh(fdLathe([[0, 0.51], [0.022, 0.515], [0.04, 0.55], [0.042, 0.566], [0, 0.566]], 48), 'cap'));   // the funnel bowl
+    add(tagMesh(fdLathe([[0, 0.564], [0.046, 0.564], [0.046, 0.59], [0.038, 0.598], [0.01, 0.6], [0.009, 0.612], [0, 0.612]], 48), 'cap'));   // the heat-management lid with its knob
+  } else {
   add(tagMesh(fdLathe([[0, 0], [0.07, 0], [0.075, 0.01], [0.11, 0.06], [0.12, 0.11], [0.1, 0.16], [0.05, 0.2], [0.03, 0.23], [0.032, 0.25], [0, 0.25]], 64), 'glass'));
   add(tagMesh(fdLathe([[0, 0.245], [0.03, 0.245], [0.034, 0.26], [0.018, 0.28], [0.018, 0.32], [0.03, 0.335], [0.018, 0.35], [0.015, 0.4], [0.025, 0.41], [0.015, 0.425], [0.014, 0.46], [0.025, 0.48], [0.014, 0.5], [0.014, 0.535], [0, 0.535]], 32), 'glass'));
   add(tagMesh(fdLathe([[0, 0.42], [0.1, 0.42], [0.105, 0.428], [0.09, 0.432], [0, 0.432]], 64), 'foot'));
   add(tagMesh(fdLathe([[0, 0.53], [0.025, 0.535], [0.045, 0.565], [0.048, 0.59], [0.04, 0.59], [0.035, 0.585], [0, 0.585]], 32), 'cap'));
-  for (const [x, z] of [[0.012, 0.0], [-0.01, 0.012], [-0.006, -0.014]]) add(tagMesh(roundBoxGeo(0.02, 0.016, 0.02, 0.004).translate(x, 0.583, z), 'cap'));
-  add(chBar(mdvV(0, 0.31, 0), mdvV(0.05, 0.3, 0), 0.008, 0.008, 12, 'glass', false));
+  for (const [x, z] of [[0.012, 0.0], [-0.01, 0.012], [-0.006, -0.014]]) add(tagMesh(roundBoxGeo(0.02, 0.016, 0.02, 0.004).translate(x, 0.583, z), 'cap')); }
+  add(chBar(mdvV(0, 0.31, 0), mdvV(0.05, 0.3, 0), 0.008, 0.008, 16, 'glass', false));
   const hp = [mdvV(0.048, 0.3, 0), mdvV(0.12, 0.32, 0.02), mdvV(0.2, 0.25, 0.05), mdvV(0.25, 0.1, 0.1), mdvV(0.28, 0.0135, 0.16), mdvV(0.32, 0.0135, 0.25), mdvV(0.33, 0.0135, 0.33)];
   { const hs = add(gaTube(hp, () => 0.012, 12, COL.label, 120)); hs.geometry.computeBoundingBox(); const lo = hs.geometry.boundingBox.min.y; if (lo < 0) hs.geometry.translate(0, -lo, 0); }   // the curve overshoots under the floor where it lands: lift it back (else the whole hookah floated 4 mm)
   add(chBar(mdvV(0.33, 0.0135, 0.325), mdvV(0.335, 0.0135, 0.42), 0.009, 0.006, 12, 'label', false));
