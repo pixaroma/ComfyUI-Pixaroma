@@ -21648,7 +21648,10 @@ function graveOutline(shape, W, H, n = 48) { const hw = W / 2;
   if (shape === 'cross') { const sw = Math.min(0.11, W * 0.18), ay = H * 0.6, ah = Math.min(0.1, H * 0.15); return [[-sw, 0], [sw, 0], [sw, ay], [hw, ay], [hw, ay + ah], [sw, ay + ah], [sw, H], [-sw, H], [-sw, ay + ah], [-hw, ay + ah], [-hw, ay], [-sw, ay]]; }
   let top;
   // pointed: each half an arc centred on the far side (xc = hw - R), through the shoulder (hw, Hs) and the point (0, H)
-  if (shape === 'gothic') { const s = 0.42 * W, Hs = H - s, R = (hw * hw + s * s) / (2 * hw), xc = hw - R; top = x => Hs + Math.sqrt(Math.max(0, R * R - (Math.abs(x) - xc) ** 2)); }
+  // (12-07 hunt) each half's centre PAST the middle (xc = -0.8 hw), its height solved so the arc runs through the shoulder
+  // (hw, H - s) and the point (0, H): a 134 deg point. With the old R the centre sat at +0.15 hw on its OWN side, so each
+  // half peaked off-centre and the 'point' was a dip in a round top
+  if (shape === 'gothic') { const s = 0.45 * W, xc = -0.8 * hw, a = ((hw - xc) ** 2 - xc * xc + s * s) / (2 * s), yc = H - a, R = Math.hypot(xc, a); top = x => yc + Math.sqrt(Math.max(0, R * R - (Math.abs(x) - xc) ** 2)); }
   else if (shape === 'serpentine') { const s = 0.14 * W, Hs = H - s; top = x => { const u = Math.abs(x) / hw; return Hs + s * (1 + Math.cos(Math.PI * u)) / 2 * 0.85 + 0.15 * s + 0.3 * s * Math.exp(-(((u - 0.8) / 0.11) ** 2)) - 0.15 * s * u ** 6; }; }
   else { const s = 0.18 * W, Hs = H - s, R = (hw * hw + s * s) / (2 * s); top = x => H - R + Math.sqrt(Math.max(0, R * R - x * x)); }
   const pts = [[-hw, 0], [hw, 0]]; for (let k = 0; k <= n; k++) { const x = hw - W * k / n; pts.push([x, top(x)]); } return pts; }
