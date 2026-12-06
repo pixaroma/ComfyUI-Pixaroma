@@ -14174,7 +14174,7 @@ function fireMesh() {
     for (let y = s0 + 0.08; y < s1 - 0.06; y += 0.05) lb.push(put(box(w - 0.1, 0.035, 0.016, c, y, 0)));
     ft.push(put(box(Math.min(0.5, w - 0.2), 0.035, 0.05, c, s0 + 0.1, 0.012))); };
   const LOCK = [[0.3, 1.62, 0.7, 2.7], [-1.2, 0.2, 0.7, 2.7], [-2.45, -1.3, 1.25, 2.7], [-4.05, -2.55, 1.25, 2.7]];
-  for (const s of [-1, 1]) for (const [x0, x1, s0, s1] of LOCK) shutter(x0, x1, s0, s1, b => b.scale(1, 1, s).translate(0, 0, s * hz));
+  for (const s of [-1, 1]) for (const [x0, x1, s0, s1] of LOCK) shutter(x0, x1, s0, s1, b => { if (s < 0) { b.computeBoundingBox(); b.translate(0, 0, -(b.boundingBox.min.z + b.boundingBox.max.z)); } return b.translate(0, 0, s * hz); });   // (12-07 hunt) the near side's lockers are MOVED to their mirror place, not scaled by -1 (that turned their faces inside out: drawn dark)
   shutter(-0.6, 0.6, 0.72, 2.62, b => b.rotateY(-Math.PI / 2).translate(xb0, 0, 0));   // across the back (z = across)
   // the back: tail lights, a step, a ladder up to the roof on standoffs
   for (const s of [-1, 1]) lq.push(box(0.03, 0.45, 0.2, xb0 - 0.008, 0.97, s * 1.08));
