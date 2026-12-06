@@ -10540,7 +10540,9 @@ function sfV(x, y, z) { return new THREE.Vector3(x, y, z); }
 // On a TINY part the bevel is capped at 45 % and the corner at 49 % of the side left after the bevel: past half, the
 // corner arcs crossed and a 0.8 mm part came out 2.1 mm wide, smaller ones 0.13-0.15 mm short (11-28, r95 item B)
 function sfBox(w, h, d, x, y, z, zone, b = 0.004, rc = 0) { const bb = Math.min(Math.max(0.0004, Math.min(b, w * 0.3, h * 0.3, d * 0.3)), 0.45 * Math.min(w, d)), iw = w - 2 * bb, id = d - 2 * bb, s = pkRR(iw, id, Math.min(rc > 0 ? Math.max(0.0005, rc - bb) : 0.0005, 0.49 * Math.min(iw, id)));
-  const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.0002, h - 2 * bb), bevelEnabled: true, bevelThickness: bb, bevelSize: bb, bevelSegments: 2, curveSegments: 2 }); g.rotateX(-Math.PI / 2); g.translate(x, y + bb, z); return tagMesh(g, zone); }
+  // (12-06 fix 42d) 4 bevel steps of 22.5 deg (2 steps of 45 deg stayed crisp in the crease pass, which splits at 31 deg:
+  // every handle, latch, knob and block read as a hard chamfer with pinched corners) and 6 points per corner arc
+  const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.0002, h - 2 * bb), bevelEnabled: true, bevelThickness: bb, bevelSize: bb, bevelSegments: 4, curveSegments: 3 }); g.rotateX(-Math.PI / 2); g.translate(x, y + bb, z); return tagMesh(g, zone); }
 // an n-sided frustum with flat faces (corners on the diagonals for n = 4), bottom at y
 function sfPrism(rt, rb, h, n, x, y, z, zone, rot = Math.PI / 4) { const g = new THREE.CylinderGeometry(rt, rb, h, n).toNonIndexed(); g.rotateY(rot); g.translate(x, y + h / 2, z); g.computeVertexNormals(); return tagMesh(g, zone); }
 // a flat bar along a side profile (points [z, y]), w wide, t thick along x, centred on x0
@@ -10560,7 +10562,7 @@ function sfCurve(pts, n = 16) { return new THREE.SplineCurve(pts.map(([z, y]) =>
 // crossed itself and the triangulation filled the whole shape (the toolbox body, lid and tray and the turntable's dust
 // cover were SOLID slabs, 11-28)
 function sfRing(w, d, r, h, t, y0, zone, b = 0.003) { const s = pkRR(w - 2 * b, d - 2 * b, Math.max(0.0005, r - b)); s.holes.push(pkRR(w - 2 * t + 2 * b, d - 2 * t + 2 * b, Math.max(0.0005, r - t + b)));
-  const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.0002, h - 2 * b), bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 8 }); g.rotateX(-Math.PI / 2); g.translate(0, y0 + b, 0); return tagMesh(g, zone); }
+  const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.0002, h - 2 * b), bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 4, curveSegments: 8 }); g.rotateX(-Math.PI / 2); g.translate(0, y0 + b, 0); return tagMesh(g, zone); }   // (12-06 fix 42d) 4 bevel steps, as sfBox
 // smooth normals for a non-indexed mesh: average the face normals of every corner at the same spot
 function sfSmooth(g) { const P = g.attributes.position, key = i => (Math.round(P.getX(i) * 1e4) + 50000) * 1e10 + (Math.round(P.getY(i) * 1e4) + 50000) * 1e5 + Math.round(P.getZ(i) * 1e4) + 50000, acc = new Map();
   g.computeVertexNormals(); const N = g.attributes.normal;
@@ -11553,6 +11555,25 @@ function toasterMesh(P) {
 }
 function coffeeMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V2 = (x, y) => new THREE.Vector2(x, y), W = 0.2, D = 0.25, yb = 0.045;
+  // (12-06 fix 42b, the user: "between Coffee maker and Small coffee maker I see no difference": a lone prop is re-framed,
+  // so only-smaller looked the same) a SINGLE-SERVE pod brewer after the common narrow ones (about 14 wide, 30 deep,
+  // 30 tall): a tower at the back, a head over the drip tray with the pod lid on top and a spout under it, a slim water
+  // tank behind, one mug on the tray's grate
+  if (P.kind === 'pod') {
+    add(apBox(0.14, 0.02, 0.24, 0.02, 0.005, 0, 0, 0, 'glass'));
+    add(apBox(0.14, 0.272, 0.12, 0.02, 0.008, 0, 0.016, -0.06, 'glass'));
+    add(apBox(0.14, 0.07, 0.135, 0.025, 0.012, 0, 0.21, 0.035, 'glass'));
+    add(apBox(0.1, 0.012, 0.09, 0.02, 0.005, 0, 0.276, 0.04, 'cap'));   // the pod lid
+    add(sfBox(0.03, 0.008, 0.014, 0, 0.276, 0.088, 'cap', 0.003));   // its lift tab
+    add(apBox(0.1, 0.2, 0.06, 0.015, 0.006, 0, 0.03, -0.147, 'liquid'));   // the water tank behind
+    add(apBox(0.08, 0.016, 0.05, 0.012, 0.004, 0, 0.228, -0.145, 'cap'));   // its lid
+    add(tagMesh(new THREE.CylinderGeometry(0.006, 0.008, 0.012, 20).translate(0, 0.205, 0.06), 'label'));   // the spout
+    add(tagMesh(new THREE.CylinderGeometry(0.05, 0.05, 0.004, 48).translate(0, 0.021, 0.06), 'label'));   // the drip tray's grate
+    for (let i = 0; i < 3; i++) add(sfBox(0.018, 0.006, 0.01, -0.03 + i * 0.03, 0.277, 0.1, 'label', 0.002));   // brew buttons
+    const mug = new THREE.Group(); mug.add(tagMesh(new THREE.LatheGeometry([[0, 0], [0.032, 0], [0.036, 0.004], [0.038, 0.09], [0.035, 0.09], [0.034, 0.008], [0, 0.008]].map(([r, y]) => V2(r, y)), 48), 'liquid'));
+    mug.add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([apV(-0.034, 0.072, 0), apV(-0.058, 0.07, 0), apV(-0.062, 0.045, 0), apV(-0.054, 0.024, 0), apV(-0.035, 0.022, 0)]), 32, 0.006, 10, false), 'cap'));
+    mug.position.set(0, 0.023, 0.06); mug.rotation.y = 0.9; add(mug);
+    g.scale.setScalar(P.size); return centreGroup(new THREE.Group().add(g)); }
   add(apBox(W, yb, D, 0.02, 0.006, 0, 0, 0, 'glass'));
   add(apBox(W, 0.33, 0.1, 0.02, 0.006, 0, yb - 0.004, -D / 2 + 0.05, 'glass'));
   add(apBox(W, 0.075, 0.2, 0.025, 0.012, 0, yb + 0.25, -0.02, 'glass'));
@@ -11577,11 +11598,17 @@ function microwaveMesh(P) {
   fr.moveTo(-o[0], -o[1]); fr.lineTo(o[0], -o[1]); fr.lineTo(o[0], o[1]); fr.lineTo(-o[0], o[1]); fr.lineTo(-o[0], -o[1]); const hp = new THREE.Path(); hp.moveTo(-i[0], -i[1]); hp.lineTo(-i[0], i[1]); hp.lineTo(i[0], i[1]); hp.lineTo(i[0], -i[1]); hp.lineTo(-i[0], -i[1]); fr.holes.push(hp);
   const fg = new THREE.ExtrudeGeometry(fr, { depth: 0.002, bevelEnabled: true, bevelThickness: 0.0015, bevelSize: 0.0015, bevelSegments: 2 }); fg.translate(dx - 0.012, f + H / 2, zf + 0.011); add(tagMesh(fg, 'label'));
   add(sfBox(2 * i[0], 2 * i[1], 0.002, dx - 0.012, f + H / 2 - i[1], zf + 0.0115, 'liquid', 0.0005));
-  add(sfBox(0.018, 0.17, 0.016, dx + dw / 2 - 0.022, f + H / 2 - 0.085, zf + 0.018, 'label', 0.005));
+  // (12-06 fix 42b, the user: the big and compact ones "look the same") three real control styles: keypad + a pull bar
+  // (Microwave), keypad + a big push button and no bar (Big), two dials (power, timer) + the pull bar, no keypad (Compact)
+  const kd = P.kind || 'keypad';
+  if (kd !== 'push') add(sfBox(0.018, 0.17, 0.016, dx + dw / 2 - 0.022, f + H / 2 - 0.085, zf + 0.018, 'label', 0.005));
   const px = W / 2 - 0.065; add(sfBox(0.11, H - 0.03, 0.006, px, f + 0.015, zf + 0.002, 'cap', 0.002));
-  add(sfBox(0.08, 0.025, 0.004, px, f + H - 0.06, zf + 0.005, 'liquid', 0.001));
-  const keys = []; for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) keys.push(new THREE.BoxGeometry(0.02, 0.014, 0.004).translate(px - 0.025 + c * 0.025, f + H - 0.095 - r * 0.022, zf + 0.006)); add(tagMesh(tcMerge(keys), 'label'));
-  add(apKnob(0.018, 0.012, px, f + 0.07, zf + 0.009, 'z', 'label')); add(sfBox(0.07, 0.018, 0.004, px, f + 0.02, zf + 0.005, 'foot', 0.002));
+  if (kd === 'dials') { for (const [y, r] of [[f + H * 0.68, 0.024], [f + H * 0.34, 0.024]]) { add(apKnob(r, 0.016, px, y, zf + 0.012, 'z', 'label')); add(sfBox(0.004, 0.012, 0.004, px, y + r - 0.012, zf + 0.021, 'liquid', 0.0012)); }   // each knob's pointer ridge
+  } else {
+    add(sfBox(0.08, 0.025, 0.004, px, f + H - 0.06, zf + 0.005, 'liquid', 0.001));
+    const keys = []; for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) keys.push(new THREE.BoxGeometry(0.02, 0.014, 0.004).translate(px - 0.025 + c * 0.025, f + H - 0.095 - r * 0.022, zf + 0.006)); add(tagMesh(tcMerge(keys), 'label'));
+    add(apKnob(0.018, 0.012, px, f + 0.07, zf + 0.009, 'z', 'label'));
+    if (kd === 'push') add(sfBox(0.09, 0.032, 0.008, px, f + 0.017, zf + 0.006, 'foot', 0.003)); else add(sfBox(0.07, 0.018, 0.004, px, f + 0.02, zf + 0.005, 'foot', 0.002)); }
   g.scale.setScalar(P.size); return centreGroup(new THREE.Group().add(g));
 }
 function fridgeMesh(P) {
@@ -11626,14 +11653,14 @@ const TS_DEF = { toast: 'no' };
 const TS_PRESETS = [['Toaster', {}], ['Toast popped up', { toast: 'up' }]];
 const TS_TABS = [{ id: 'shape', name: 'Toaster', rows: [{ k: 'toast', l: 'Toast', type: 'choice', opts: [['no', 'None'], ['up', 'Popped up']] }] }];
 const toasterWords = P => `A two-slice toaster with chrome slot trims, a lever and a dial${P.toast === 'up' ? ', two slices of toast popped up' : ''}.`;
-const CF_DEF = { size: 1 };
-const CF_PRESETS = [['Coffee maker', {}], ['Small coffee maker', { size: 0.85 }]];
-const CF_TABS = [{ id: 'shape', name: 'Coffee maker', rows: [srow('size', 'Size', 0.75, 1.2, 0.01)] }];
-const coffeeWords = P => 'A drip coffee maker with a glass carafe on its warming plate.';
-const MW_DEF = { size: 1 };
-const MW_PRESETS = [['Microwave', {}], ['Big microwave', { size: 1.15 }], ['Compact microwave', { size: 0.88 }]];
-const MW_TABS = [{ id: 'shape', name: 'Microwave', rows: [srow('size', 'Size', 0.8, 1.2, 0.01)] }];
-const microwaveWords = P => 'A microwave oven with a dark window in its door, a handle bar and a keypad with a display and a dial.';
+const CF_DEF = { size: 1, kind: 'drip' };
+const CF_PRESETS = [['Coffee maker', {}], ['Single-serve coffee maker', { kind: 'pod' }]];
+const CF_TABS = [{ id: 'shape', name: 'Coffee maker', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['drip', 'Carafe'], ['pod', 'Single cup']] }, srow('size', 'Size', 0.75, 1.2, 0.01)] }];
+const coffeeWords = P => P.kind === 'pod' ? 'A narrow single-serve pod coffee maker with a water tank at the back and a mug on its drip tray.' : 'A drip coffee maker with a glass carafe on its warming plate.';
+const MW_DEF = { size: 1, kind: 'keypad' };
+const MW_PRESETS = [['Microwave', {}], ['Big microwave', { size: 1.15, kind: 'push' }], ['Compact microwave', { size: 0.88, kind: 'dials' }]];
+const MW_TABS = [{ id: 'shape', name: 'Microwave', rows: [{ k: 'kind', l: 'Controls', type: 'choice', opts: [['keypad', 'Keypad, handle'], ['push', 'Keypad, push button'], ['dials', 'Two dials, handle']] }, srow('size', 'Size', 0.8, 1.2, 0.01)] }];
+const microwaveWords = P => P.kind === 'dials' ? 'A compact microwave oven with a dark window in its door, a handle bar and two round dials.' : P.kind === 'push' ? 'A large microwave oven with a dark window in its door, a keypad with a display and a big door-release button.' : 'A microwave oven with a dark window in its door, a handle bar and a keypad with a display and a dial.';
 const FG_DEF = { kind: 'bottom', w: 0.6, h: 1.78 };
 const FG_PRESETS = [['Fridge, freezer below', {}], ['Fridge, freezer on top', { kind: 'top' }], ['Tall one-door fridge', { kind: 'single', h: 1.85 }], ['Small fridge', { kind: 'single', h: 0.85, w: 0.5 }]];
 const FG_TABS = [{ id: 'shape', name: 'Fridge', rows: [{ k: 'kind', l: 'Doors', type: 'choice', opts: [['bottom', 'Freezer below'], ['top', 'Freezer on top'], ['single', 'One door']] }, srow('w', 'Width', 0.45, 0.9, 0.01), srow('h', 'Height', 0.8, 2, 0.01)] }];
@@ -20698,16 +20725,47 @@ function broomMesh(P) {
 function mopBucketMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, r = rng(8), y0 = 0.045, H = 0.3, flat = P.kind === 'flat';
   const tub = clTub(0.165, 0.12, 0.19, 0.14, H, 0.004, 0.06, COL.cap); tub.geometry.translate(0, y0, 0); add(tub);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = sx * 0.13, z = sz * 0.085; add(tagMesh(new THREE.CylinderGeometry(0.022, 0.022, 0.016, 18).rotateX(Math.PI / 2).translate(x, 0.022, z), 'foot')); add(sfBox(0.03, 0.03, 0.024, x, 0.022, z, 'foot', 0.004)); }
-  add(tagMesh(new THREE.ExtrudeGeometry(new THREE.Shape(gaRR(0.172, 0.127, 0.055, 64).map(([x, z]) => new THREE.Vector2(x, z))), { depth: 0.003, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, y0 + 0.19, 0), 'glass'));
-  const wx = -0.085; add(sfBox(0.17, 0.016, 0.27, wx, y0 + H - 0.01, 0, 'label', 0.004)); for (let k = 0; k < 6; k++) add(sfBox(0.006, 0.12, 0.24, wx - 0.07 + k * 0.028, y0 + H - 0.125, 0, 'label', 0.002)); add(sfBox(0.17, 0.012, 0.24, wx, y0 + H - 0.13, 0, 'label', 0.003));
-  add(whRods([[clV(wx - 0.08, y0 + H + 0.006, 0.12), clV(wx - 0.11, y0 + H + 0.32, 0.12), 0.009], [clV(wx - 0.08, y0 + H + 0.006, -0.12), clV(wx - 0.11, y0 + H + 0.32, -0.12), 0.009], [clV(wx - 0.11, y0 + H + 0.32, -0.125), clV(wx - 0.11, y0 + H + 0.32, 0.125), 0.012]], 'label'));
-  { const hb = []; for (let i = 0; i <= 40; i++) { const t = i / 40, sn = Math.sin(Math.PI * t); hb.push(clV(0.1895 + 0.0325 * sn, y0 + H - 0.035 - 0.1 * sn, -0.07 + 0.14 * t)); } add(gaTube(hb, () => 0.0035, 6, COL.label, 60)); }   // (12-06, contact audit) the grip's ends 2.5 mm further in: INTO the wall (they stopped 1.6 mm short of it)
-  if (!flat) { const hd = clV(0.08, y0 + 0.29, 0), top = clV(0.32, 1.42, -0.12); add(whRods([[hd, top, 0.012]], 'liquid')); add(tagMesh(new THREE.CylinderGeometry(0.03, 0.02, 0.06, 20).translate(hd.x, hd.y + 0.02, hd.z), 'cap'));
-    const sm = []; for (let k = 0; k < 70; k++) { const a = r() * 2 * Math.PI, sr = 0.02 * Math.sqrt(r()), b = clV(hd.x + sr * Math.cos(a), hd.y - 0.005, hd.z + sr * Math.sin(a)), e = clV(Math.max(0.0, Math.min(0.16, hd.x + 0.07 * Math.cos(a) * (0.6 + 0.6 * r()))), y0 + 0.012 + r() * 0.08, hd.z + 0.09 * Math.sin(a) * (0.6 + 0.5 * r()));
-      sm.push(gaTube([b, b.clone().lerp(e, 0.45).add(clV((r() - 0.5) * 0.04, -0.03, (r() - 0.5) * 0.04)), e], () => 0.0035, 5, COL.glass, 14)); } sm.forEach(add); }
-  else { const jt = clV(0.5, 0.04, 0), rim = clV(0.192, y0 + H + 0.008, 0), d = rim.clone().sub(jt).normalize(), top = jt.clone().addScaledVector(d, 1.3); add(whRods([[jt, top, 0.012]], 'liquid'));
-    add(sfBox(0.13, 0.016, 0.42, 0.5, 0.0, 0, 'glass', 0.006)); add(sfBox(0.1, 0.012, 0.38, 0.5, 0.016, 0, 'label', 0.004)); add(tagMesh(new THREE.SphereGeometry(0.02, 16, 12).translate(jt.x, jt.y, jt.z), 'cap')); }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = sx * 0.13, z = sz * 0.085; add(tagMesh(new THREE.CylinderGeometry(0.022, 0.022, 0.016, 40).rotateX(Math.PI / 2).translate(x, 0.022, z), 'foot')); add(sfBox(0.03, 0.03, 0.024, x, 0.022, z, 'foot', 0.004)); }
+  add(tagMesh(new THREE.ExtrudeGeometry(new THREE.Shape(gaRR(0.1766, 0.1285, 0.0558, 128).map(([x, z]) => new THREE.Vector2(x, z))), { depth: 0.003, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, y0 + 0.19, 0), 'glass'));   // (fix 60) the water reaches the wall (it stopped 1.5-2 mm short)
+  // (12-06 fix 60, the user: "the mop handle is hexagonal, not cylindrical ... it has many more things there") the handle
+  // was a 6-sided rod with a flat hexagon end, the wringer a flat board on square bars, the string head stiff straight
+  // sticks. Now: a round pole (40 round) with a grip sleeve, a domed end cap and a hanging loop; a real wringer: a plastic
+  // hopper hanging on the bucket's rim (its lip ON the rim, its floor above the water), a press plate with drain holes cut
+  // through, two rounded link rods up to a U lever turning on two pivot bosses on the hopper's rim, a grip on its top bar;
+  // the string head a clamp along the handle with 64 soft cords hanging from it, bending out and down into the water.
+  const Yax = clV(0, 1, 0);
+  const pole = (a, b, zone) => { const d = b.clone().sub(a), L = d.length(), q = new THREE.Quaternion().setFromUnitVectors(Yax, d.clone().normalize());
+    const pg = fdLathe([[0.0003, 0], [0.0118, 0], [0.012, 0.002], [0.012, L - 0.15], [0.0128, L - 0.146], [0.0135, L - 0.14], [0.0135, L - 0.02], [0.0128, L - 0.01], [0.011, L - 0.0045], [0.008, L - 0.0012], [0.004, L - 0.0002], [0.0003, L]], 40);
+    pg.applyQuaternion(q).translate(a.x, a.y, a.z); add(tagMesh(pg, zone));
+    const lp = new THREE.TorusGeometry(0.011, 0.0028, 12, 40); lp.translate(0, L + 0.0075, 0).applyQuaternion(q).translate(a.x, a.y, a.z); add(tagMesh(lp, 'cap')); return q; };
+  const rod = (a, b, rr, zone) => { const d = b.clone().sub(a), c = new THREE.CapsuleGeometry(rr, d.length(), 8, 24); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Yax, d.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return add(tagMesh(c, zone)); };
+  { const dw = 0.11, rimT = y0 + H + 0.002, yb = rimT + 0.004 - dw, cx = -0.091;   // the hopper: lip underside on the bucket's rim top, its floor 6 mm over the water; its walls 2 mm inside the bucket's, round its corners too (a tighter corner went through the rim)
+    const hop = clTub(0.078, 0.115, 0.093, 0.134, dw, 0.004, 0.054, COL.label); hop.geometry.translate(cx, yb, 0); add(hop);
+    const ps = new THREE.Shape(gaRR(0.095, 0.042, 0.012, 64).map(([u, v]) => new THREE.Vector2(u, v)));
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) { const hc = new THREE.Path(); hc.absarc(-0.075 + 0.03 * i, -0.025 + 0.025 * j, 0.0055, 0, 2 * Math.PI, true); ps.holes.push(hc); }
+    const pl = new THREE.ExtrudeGeometry(ps, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 4, curveSegments: 12 });
+    pl.translate(0, 0, -0.003).rotateY(Math.PI / 2).translate(-0.128, yb + 0.058, 0); add(tagMesh(pl, 'label'));   // the press plate, upright, its face toward the mop
+    const yL = y0 + H + 0.008 + 0.014, xP = -0.12, zA = 0.135, R = 0.03, up = 0.36, xT = -0.16, pts = [];   // the pivots on the hopper's straight sides (at the corners they hung off the rim)
+    for (let i = 0; i <= 24; i++) { const t = i / 24; pts.push(clV(xP + (xT - xP) * t, yL + (up - R) * t, zA)); }
+    for (let i = 1; i <= 10; i++) { const s = Math.PI / 2 * i / 10; pts.push(clV(xT, yL + up - R + R * Math.sin(s), zA - R + R * Math.cos(s))); }
+    for (let i = 1; i < 20; i++) pts.push(clV(xT, yL + up, zA - R - (2 * zA - 2 * R) * i / 20));
+    for (let i = 0; i <= 10; i++) { const s = Math.PI / 2 * i / 10; pts.push(clV(xT, yL + up - R + R * Math.cos(s), -zA + R - R * Math.sin(s))); }
+    for (let i = 1; i <= 24; i++) { const t = i / 24; pts.push(clV(xT + (xP - xT) * t, yL + up - R - (up - R) * t, -zA)); }
+    add(gaTube(pts, () => 0.0085, 20, COL.label, 240));   // the U lever, one smooth bent tube
+    rod(clV(xT, yL + up, -0.075), clV(xT, yL + up, 0.075), 0.0135, 'cap');   // its grip
+    for (const s of [-1, 1]) { const bo = fdLathe([[0.0003, -0.009], [0.014, -0.009], [0.016, -0.007], [0.016, 0.007], [0.014, 0.009], [0.0003, 0.009]], 40); bo.rotateX(Math.PI / 2).translate(xP, yL, s * zA); add(tagMesh(bo, 'cap'));
+      rod(clV(xP + (xT - xP) * 0.07 / (up - R), yL + 0.07, s * zA), clV(-0.128, yb + 0.096, s * 0.072), 0.005, 'cap'); } }
+  { const hb = []; for (let i = 0; i <= 40; i++) { const t = i / 40, sn = Math.sin(Math.PI * t); hb.push(clV(0.1895 + 0.0325 * sn, y0 + H - 0.035 - 0.1 * sn, -0.07 + 0.14 * t)); } add(gaTube(hb, () => 0.0035, 16, COL.label, 80)); }   // (12-06, contact audit) the grip's ends 2.5 mm further in: INTO the wall (they stopped 1.6 mm short of it)
+  if (!flat) { const hd = clV(0.08, y0 + 0.29, 0), top = clV(0.32, 1.42, -0.12), q = pole(hd, top, 'liquid'), W = (x, y, z) => clV(x, y, z).applyQuaternion(q).add(hd);
+    const cl = fdLathe([[0.0003, -0.012], [0.016, -0.012], [0.021, -0.009], [0.024, -0.004], [0.026, 0.01], [0.028, 0.032], [0.027, 0.04], [0.022, 0.046], [0.0135, 0.05], [0.0003, 0.05]], 48); cl.applyQuaternion(q).translate(hd.x, hd.y, hd.z); add(tagMesh(cl, 'cap'));
+    const inB = p => { p.x = Math.max(0.004, Math.min(0.15, p.x)); p.z = Math.max(-0.1, Math.min(0.1, p.z)); const ex = p.x - 0.105, ez = Math.abs(p.z) - 0.06, L = Math.hypot(ex, ez);   // inside the bucket's round corner too (cords ran 3 mm into it)
+      if (ex > 0 && ez > 0 && L > 0.046) { p.x = 0.105 + ex * 0.046 / L; p.z = Math.sign(p.z) * (0.06 + ez * 0.046 / L); } return p; };
+    for (let k = 0; k < 64; k++) { const a = 2 * Math.PI * (k + 0.5 * r()) / 64, sr = 0.006 + 0.013 * ((k * 7) % 3) / 2, ca = Math.cos(a), sa = Math.sin(a), b = W(sr * ca, -0.006, sr * sa), sp = 0.7 + 0.6 * r(), sw = () => (r() - 0.5) * 0.02;
+      const p1 = b.clone().add(clV(0.014 * ca, -0.025, 0.014 * sa)), p2 = inB(clV(hd.x + 0.04 * sp * ca + sw(), hd.y - 0.1, hd.z + 0.05 * sp * sa + sw())), p3 = inB(clV(hd.x + 0.06 * sp * ca + sw(), y0 + 0.08, hd.z + 0.075 * sp * sa + sw()));
+      const p4 = inB(clV(hd.x + 0.075 * sp * ca, y0 + 0.0095, hd.z + 0.09 * sp * sa)), p5 = inB(clV(p4.x + 0.03 * ca, y0 + 0.0095, p4.z + 0.03 * sa));
+      add(gaTube([b, p1, p2, p3, p4, p5], t => 0.0045 * (1 - 0.6 * sstep(0.9, 1, t)), 10, COL.glass, 40)); } }
+  else { const jt = clV(0.5, 0.04, 0), rim = clV(0.192, y0 + H + 0.002 + 0.012, 0), d = rim.clone().sub(jt).normalize(), top = jt.clone().addScaledVector(d, 1.3); pole(jt, top, 'liquid');   // rests ON the rim (its axis 12 mm over the rim top; it sank 6 mm into it)
+    add(sfBox(0.13, 0.016, 0.42, 0.5, 0.0, 0, 'glass', 0.006)); add(sfBox(0.1, 0.012, 0.38, 0.5, 0.016, 0, 'label', 0.004)); add(tagMesh(new THREE.SphereGeometry(0.02, 32, 24).translate(jt.x, jt.y, jt.z), 'cap')); }
   return centreGroup(new THREE.Group().add(g));
 }
 function laundryMesh(P) {
@@ -26720,14 +26778,22 @@ function airFryerMesh(P) {
   // cut with the bay's opening (x +-88 mm, y 34.6..152 mm, hidden behind the drawer panel when it is in) and lined 215 mm
   // back; the basket rides 0.4 mm over the bay's floor (on it, the two shared a plane: z-fighting), so a pulled-out drawer
   // is held, not floating
-  const bm = tagMesh(pkRRSolid(W, D, 0.045, H - 0.012, 0.008), 'glass'), bo = apRR(0.176, 0.1174, 0.003, 0, 0.0933, 3);
-  bm.geometry = apCut((!SOFT_TUNE.off && softGeo(bm.geometry)) || bm.geometry, 'z', zf, [bo]); add(bm); add(tagMesh(apPocket('z', zf, bo, 0.215), 'glass'));
-  add(tagMesh(pkRRSolid(W - 0.012, D - 0.012, 0.04, 0.014, H - 0.006), 'glass'));
+  // (12-06 fix 42c, the user: "the air fryer should have the hole the drawer comes out of, and at the corner something
+  // looks strange") the body and the lid are ONE smooth loft (same 164 points on every ring: two separate blocks met in
+  // a saw-toothed step at the round corners); the opening is the drawer front's outline + a 2 mm seam all round, with a
+  // 1 mm rim, the front sits flush in it; the bay goes 215 mm back, two rails carry the basket 0.4 mm over them
+  const hw = W / 2, hd = D / 2, bo = apRR(0.194, 0.154, 0.027, 0, 0.095, 5), bm = tagMesh(wfLoft([[hw - 0.004, hd - 0.004, 0.008, 0.041], [hw - 0.0012, hd - 0.0012, 0.0095, 0.0438], [hw, hd, 0.012, 0.045], [hw, hd, 0.24, 0.045],
+    [hw - 0.0012, hd - 0.0012, 0.2445, 0.0438], [hw - 0.004, hd - 0.004, 0.246, 0.041], [hw - 0.006, hd - 0.006, 0.2462, 0.04], [hw - 0.006, hd - 0.006, 0.254, 0.04], [hw - 0.0072, hd - 0.0072, 0.2565, 0.0388], [hw - 0.01, hd - 0.01, H + 0.008, 0.036]], 0, 0, (u, v, w) => [u, w, v]), 'glass');
+  bm.geometry = apCut(bm.geometry, 'z', zf, [bo]); add(bm); add(tagMesh(apPocket('z', zf, bo, 0.215), 'glass'));
+  for (const x of [-0.07, 0.07]) add(sfBox(0.006, 0.0166, 0.19, x, 0.018, zf - 0.115, 'glass', 0.001));   // they end 8 mm behind the closed drawer front
+  const rimP = e => apRR(0.194 + 2 * e, 0.154 + 2 * e, 0.027 + e, 0, 0.095, 5).map(([u, v]) => new THREE.Vector2(u, v)), rim = new THREE.Shape(rimP(0.002)); rim.holes.push(new THREE.Path(rimP(0.0009)));
+  add(tagMesh(new THREE.ExtrudeGeometry(rim, { depth: 0.0008, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0006, bevelSegments: 4, curveSegments: 4 }).translate(0, 0, zf - 0.0004), 'glass'));
   for (const [x, z] of [[-0.1, -0.11], [0.1, -0.11], [-0.1, 0.11], [0.1, 0.11]]) add(fsCyl(0.012, 0.008, 'y', x, 0.004, z, 'glass', 16));
   add(tagMesh(pkRRSolid(0.17, 0.09, 0.02, 0.003, H + 0.007).translate(0, 0, 0.07), 'liquid'));
   const Dr = new THREE.Group(), da = m => { Dr.add(m); return m; };
-  da(tagMesh(new THREE.ExtrudeGeometry(pkRR(0.19, 0.15, 0.025), { depth: 0.012, bevelEnabled: false, curveSegments: 8 }).translate(0, 0.095, zf - 0.006), 'cap'));
-  da(sfBox(0.1, 0.03, 0.05, 0, 0.1, zf + 0.03, 'label', 0.008));
+  // the drawer front: flush with the body's front, 1.5 mm rounded edges; the handle grows 4 mm into it (it stood 5 mm off)
+  da(tagMesh(new THREE.ExtrudeGeometry(pkRR(0.187, 0.147, 0.0235), { depth: 0.009, bevelEnabled: true, bevelThickness: 0.0015, bevelSize: 0.0015, bevelSegments: 4, curveSegments: 8 }).translate(0, 0.095, zf - 0.0105), 'cap'));
+  da(sfBox(0.1, 0.03, 0.05, 0, 0.1, zf + 0.021, 'label', 0.008));
   // the basket's front wall meets the drawer panel (4 mm apart it floated once the drawer was pulled out)
   const zp = zf - 0.106;
   da(tagMesh(pkRRSolid(0.17, 0.2, 0.03, 0.11, 0.035, 0.004).translate(0, 0, zp), 'cap'));
@@ -26786,10 +26852,34 @@ const WAFL_DEF = { shape: 'round', open: 'no' };
 const WAFL_PRESETS = [['Waffle maker', {}], ['Waffle maker, open', { open: 'yes' }], ['Belgian waffle maker', { shape: 'square' }]];
 const WAFL_TABS = [{ id: 'shape', name: 'Waffle maker', rows: [{ k: 'shape', l: 'Shape', type: 'choice', opts: [['round', 'Round'], ['square', 'Square (Belgian)']] }, { k: 'open', l: 'Lid', type: 'choice', opts: [['no', 'Closed'], ['yes', 'Open']] }] }];
 const waffleWords = P => `A ${P.shape === 'square' ? 'square Belgian' : 'round'} waffle maker with a handle at the front${P.open === 'yes' ? ', standing open, the waffle grid plates showing' : ', closed'}.`;
+// (12-06 fix 42d) smooth lofts: rounded-square rings (a superellipse, the same N points on every ring, so the shading runs
+// smooth from ring to ring) stacked along an axis, both ends closed by a flat fan of their own points (a crisp rim).
+// secs = [a, b, w]: half sizes and the place along the axis; put(u, v, w) -> [x, y, z]. Every face points away from the
+// middle (the shapes are convex).
+// A 4th number in a section = a ROUNDED RECTANGLE of that corner radius instead (fixed point counts per straight and
+// arc, so every ring has the same 164 points and its straight sides end exactly where the arcs start: a flat face stays
+// one flat plane, as apCut needs).
+function wfRR(a, b, r) { const p = [], A = a - r, B = b - r, line = (x0, y0, x1, y1, k) => { for (let i = 0; i < k; i++) p.push([x0 + (x1 - x0) * i / k, y0 + (y1 - y0) * i / k]); },
+    arc = (cx, cy, a0, k) => { for (let i = 0; i < k; i++) { const t = a0 - i / k * Math.PI / 2; p.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); } };
+  line(0, b, A, b, 14); arc(A, B, Math.PI / 2, 12); line(a, B, a, -B, 30); arc(A, -B, 0, 12); line(A, -b, -A, -b, 28); arc(-A, -B, -Math.PI / 2, 12); line(-a, -B, -a, B, 30); arc(-A, B, Math.PI, 12); line(-A, b, 0, b, 14); return p; }
+function wfLoft(secs, n, N0, put) {
+  const ring = (a, b, r) => r !== undefined ? wfRR(a, b, r) : Array.from({ length: N0 }, (_, i) => { const t = 2 * Math.PI * i / N0, c = Math.cos(t), s = Math.sin(t); return [a * Math.sign(c) * Math.abs(c) ** (2 / n), b * Math.sign(s) * Math.abs(s) ** (2 / n)]; });
+  const pos = [], tri = [], cen = [0, 0, 0], N = ring(secs[0][0], secs[0][1], secs[0][3]).length;
+  secs.forEach(([a, b, w, r]) => { for (const [u, v] of ring(a, b, r)) pos.push(put(u, v, w)); });
+  for (let k = 0; k + 1 < secs.length; k++) for (let i = 0; i < N; i++) { const a = k * N + i, b = k * N + (i + 1) % N, c = (k + 1) * N + (i + 1) % N, d = (k + 1) * N + i; tri.push([a, b, c], [a, c, d]); }
+  for (const k of [0, secs.length - 1]) { const base = pos.length; for (let i = 0; i < N; i++) pos.push(pos[k * N + i].slice()); const ci = pos.length; pos.push(put(0, 0, secs[k][2])); for (let i = 0; i < N; i++) tri.push([ci, base + i, base + (i + 1) % N]); }
+  for (const p of pos) for (let c = 0; c < 3; c++) cen[c] += p[c] / pos.length;
+  const idx = []; for (let [a, b, c] of tri) { const A = pos[a], B = pos[b], C = pos[c], nn = apCrossN([A, B, C]), m = [0, 1, 2].map(j => (A[j] + B[j] + C[j]) / 3 - cen[j]); if (apDot(nn, m) < 0) [b, c] = [c, b]; idx.push(a, b, c); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos.flat(), 3)); g.setIndex(idx); g.computeVertexNormals();
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(pos.length * 2).fill(0), 2)); return g;
+}
 function waffleMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, sq = P.shape === 'square', R = sq ? 0.125 : 0.1, hb = sq ? 0.055 : 0.04, hl = sq ? 0.058 : 0.044, Rg = R - 0.014;
-  if (sq) add(tagMesh(pkRRSolid(2 * R, 2 * R, 0.03, hb, 0), 'glass'));
-  else add(tagMesh(lbRev([[0.0002, 0], [R - 0.01, 0], [R, 0.012], [R, hb], [0.0002, hb]], COL.glass, null, 72).geometry, 'glass'));
+  // (12-06 fix 42d, the user: "some square things") the Belgian one after a real square Belgian maker: a soft base with
+  // rounded edges, a crowned lid that rises from a 22 mm band in a smooth shoulder to a gentle top, the handle flaring
+  // out of the lid's front band, two hinge knuckles at the back (were three flat slabs and a block handle)
+  if (sq) add(tagMesh(wfLoft([[R - 0.004, R - 0.004, 0], [R - 0.001, R - 0.001, 0.003], [R, R, 0.008], [R, R, hb - 0.004], [R - 0.0015, R - 0.0015, hb - 0.001], [R - 0.004, R - 0.004, hb]], 6, 96, (u, v, w) => [u, w, v]), 'glass'));
+  else add(tagMesh(lbRev([[0, 0], [R - 0.01, 0], [R, 0.012], [R, hb], [0, hb]], COL.glass, null, 72).geometry, 'glass'));
   // a grid plate: crossing ridges inside a circle (round) or a square (Belgian), as one merged mesh
   const grid = (y, up) => { const unit = new THREE.BoxGeometry(1, 1, 1), mats = [], pitch = sq ? 0.027 : 0.022, hr = sq ? 0.007 : 0.004, lim = sq ? Rg : Rg;
     for (let i = -8; i <= 8; i++) { const c = i * pitch; if (Math.abs(c) >= lim) continue; const half = sq ? lim : Math.sqrt(lim * lim - c * c);
@@ -26798,10 +26888,17 @@ function waffleMesh(P) {
   add(grid(hb, 1));
   for (const x of [-0.018, 0.018]) add(fsCyl(0.003, 0.003, 'z', x, hb * 0.5, sq ? R : R - 0.0005, 'label', 12));
   const L = new THREE.Group(), la = m => { L.add(m); return m; };
-  if (sq) { la(tagMesh(pkRRSolid(2 * R, 2 * R, 0.03, hl * 0.65, 0).translate(0, 0, R), 'glass')); la(tagMesh(pkRRSolid(2 * R - 0.03, 2 * R - 0.03, 0.022, hl * 0.35, hl * 0.65 - 0.001).translate(0, 0, R), 'glass')); }
-  else la(tagMesh(lbRev([[0.0002, 0], [R, 0], ...chlSpline([[R, 0.01], [R - 0.003, 0.02], [R - 0.013, hl * 0.62], [R * 0.6, hl * 0.93], [R * 0.3, hl * 0.99], [0.0003, hl]], 32)], COL.glass, null, 72)   /* (12-03) a smooth dome lid, it was a two-step cone */.geometry.translate(0, 0, R), 'glass'));
+  if (sq) { const sh = [[R - 0.002, R - 0.002, 0], [R, R, 0.004], [R, R, 0.022]];
+    for (let i = 1; i <= 8; i++) { const f = i / 8 * Math.PI / 2, s = 0.62 * R + 0.38 * R * Math.cos(f); sh.push([s, s, 0.022 + (hl - 0.024) * Math.sin(f)]); }
+    sh.push([0.4 * R, 0.4 * R, hl - 0.0005], [0.15 * R, 0.15 * R, hl]);
+    la(tagMesh(wfLoft(sh, 6, 96, (u, v, w) => [u, w, v + R]), 'glass'));
+    // the handle grows out of the band: flared where it leaves the lid, a rounded tip
+    la(tagMesh(wfLoft([[0.05, 0.016, 2 * R - 0.012], [0.047, 0.014, 2 * R + 0.002], [0.04, 0.011, 2 * R + 0.012], [0.037, 0.01, 2 * R + 0.04], [0.033, 0.009, 2 * R + 0.05], [0.022, 0.006, 2 * R + 0.056], [0.008, 0.002, 2 * R + 0.059]], 4, 48, (u, v, w) => [u, 0.014 + v, w]), 'cap'));
+    for (const x of [-0.07, 0.07]) la(fsCyl(0.008, 0.03, 'x', x, 0.004, 0.002, 'glass', 20));   // the lid's hinge knuckles on the pivot line
+    add(fsCyl(0.0075, 0.1, 'x', 0, hb - 0.004, -R + 0.002, 'glass', 20)); }   // the base's knuckle between them
+  else la(tagMesh(lbRev([[0, 0], [R, 0], ...chlSpline([[R, 0.01], [R - 0.003, 0.02], [R - 0.013, hl * 0.62], [R * 0.6, hl * 0.93], [R * 0.3, hl * 0.99], [0, hl]], 32)], COL.glass, null, 72)   /* (12-03) a smooth dome lid, it was a two-step cone; (12-06) its top ON the axis (a pin dot) */.geometry.translate(0, 0, R), 'glass'));
   const gp = grid(0, -1); gp.geometry.translate(0, 0, R); L.add(gp);
-  la(sfBox(0.07, 0.016, 0.05, 0, hl * 0.25, 2 * R + 0.02, 'cap', 0.006));
+  if (!sq) la(sfBox(0.07, 0.016, 0.05, 0, hl * 0.25, 2 * R + 0.02, 'cap', 0.006));
   L.position.set(0, hb, -R); L.rotation.x = P.open === 'yes' ? -1.75 : 0; g.add(L);
   return centreGroup(new THREE.Group().add(g));
 }
