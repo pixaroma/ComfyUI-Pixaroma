@@ -2169,7 +2169,9 @@ function crystalParts(P, rand, double) {
   }
   if (!double && !broken) RB.push({ v: [...bot].reverse(), h: [0, -1, 0] });
   if (broken) {   // snapped off a cluster: an uneven fracture of small tilted facets, scooped in a little
-    const inn = th.map((t0, i) => { const t1 = i + 1 < n ? th[i + 1] : th[0] + 2 * Math.PI, m = (t0 + t1) / 2, rr = rb * (0.42 + 0.25 * rand()); return [rr * Math.cos(m), lv((rand() - 0.3) * 0.5 * r), rr * Math.sin(m)]; });
+    // (12-06, slider ends) the scoop's inner points stay inside the side face they sit behind: a 3-sided point's face is only
+    // half the radius from the middle, so the fracture came out through its side (79 mm at Stubby point, sides 3)
+    const inn = th.map((t0, i) => { const t1 = i + 1 < n ? th[i + 1] : th[0] + 2 * Math.PI, m = (t0 + t1) / 2, rr = Math.min(rb * (0.42 + 0.25 * rand()), 0.8 * Math.min(r, rb) * Math.cos((t1 - t0) / 2)); return [rr * Math.cos(m), lv((rand() - 0.3) * 0.5 * r), rr * Math.sin(m)]; });
     const ctr = [0, lv((rand() - 0.2) * 0.4 * r), 0];
     for (let i = 0; i < n; i++) { const j = (i + 1) % n, D = [0, -1, 0];
       RB.push({ v: [bot[i], bot[j], inn[i]], h: D }); RB.push({ v: [bot[j], inn[j], inn[i]], h: D }); RB.push({ v: [inn[i], inn[j], ctr], h: D }); }
@@ -2611,6 +2613,9 @@ function leafPlace(P, L, stemAt) {   // the leaf's spine for its position; retur
   return { fr: spine([0, 0, 0], -0.4, P.arch * 0.5, L, P.arch) };
 }
 function leafMesh(P) {
+  // (12-06, slider ends) a HEART leaf narrower than 2.5 : 1 is no heart: its two base lobes become needles that run along the
+  // stalk and the stalk cuts through them (29 mm at 8 : 1). The slider still reaches 8 for the willow; the heart stops at 2.5
+  if (P.shape === 'heart' && P.ratio > 2.5) P = { ...P, ratio: 2.5 };
   const lay = leafLayout(P), L = P.size, g = new THREE.Group(), { fr } = leafPlace(P, L), z = leafZ(P, lay, L);
   g.add(tagMesh(leafSurface(lay.patches, fr, z), 'foot'));
   if (P.stem > 0.01) {   // the stem leaves the leaf backwards (a little up), round, thinner towards its end
@@ -3092,6 +3097,18 @@ function mushroomMesh(P) {
     // the MAIN one bends SIDEWAYS to the default camera (-27 deg = across the view; a bend towards the camera is
     // invisible), so the Bend slider shows what it does; the others lean out from the middle
     list.push({ s, open, x: d * Math.cos(a), z: d * Math.sin(a), az: i === 0 ? deg(-27 + P.bend_dir) + (rand() - 0.5) * 0.5 : a, lean: i === 0 ? P.lean : (P.lean + 0.08) * (0.7 + 0.6 * rand()), seed: i * 3 + 1 }); }
+  // (12-06, slider ends) the caps of a group cleared each other only by luck: in the Fly agaric group two side caps ran 6 cm
+  // into each other at every stem height (the user sees it at the tallest). Each cap is estimated (where its bent stem ends,
+  // its radius, its height band, a tilted rim reaching up) and a side mushroom whose cap would cut into an earlier side one steps
+  // straight out from the middle until it clears (side caps only: they tuck UNDER the main one by design). No rand() here:
+  // every other draw stays where it was
+  const capAt = list.map(k => { const o = clamp(k.open, 0, 1), sh = P.stem_h * k.s * (trumpet ? 1 : 0.75 + 0.25 * Math.sqrt(o)), Th = k.lean * 1.3, Rc = P.cap / 2 * k.s; let sx = 0, sy = 0;
+    for (let q = 1; q <= 64; q++) { const t = Th * ((q - 0.5) / 64) ** 1.5; sx += Math.sin(t) / 64; sy += Math.cos(t) / 64; }
+    const y = sy * sh, tl = Rc * Math.sin(Th); return { off: sx * sh, Rc, lo: trumpet ? 0.4 * y : y - Rc * 0.45 - tl, hi: y + (trumpet ? 0.01 : Rc * (1 - 0.78 * o) + P.umbo * Rc * 0.16) + tl }; });
+  const capXZ = (k, c) => [k.x + c.off * Math.cos(k.az), k.z + c.off * Math.sin(k.az)];
+  for (let j = 1; j < list.length; j++) for (let pass = 0; pass < 400; pass++) { const kj = list[j], cj = capAt[j], [px, pz] = capXZ(kj, cj);
+    let hit = false; for (let i = 1; i < j && !hit; i++) { const ci = capAt[i]; if (ci.hi + 0.005 < cj.lo || cj.hi + 0.005 < ci.lo) continue; const [qx, qz] = capXZ(list[i], ci); hit = Math.hypot(px - qx, pz - qz) < ci.Rc + cj.Rc + 0.004; }
+    if (!hit) break; const dd = Math.hypot(kj.x, kj.z) + 0.004, aa = Math.atan2(kj.z, kj.x); kj.x = dd * Math.cos(aa); kj.z = dd * Math.sin(aa); }
   const R = list.reduce((m, k) => Math.max(m, Math.hypot(k.x, k.z) + P.cap / 2 * k.s), 0) * 1.05 + 0.04;
   const gr = P.ground === 'soil' ? muGround(R) : null; if (gr) g.add(gr.mesh);
   for (const k of list) {
@@ -5702,10 +5719,12 @@ function tricornMesh(P) {
 const TRP_ZONES = 'Zones colours: yellow = the gold coins, blue and purple = the gems.';
 const TRP_DEF = { d: 0.4, gems: 'yes' };
 const TRP_PRESETS = [['Pile of gold coins with gems', {}], ['Small coin heap', { d: 0.18, gems: 'no' }], ['Big treasure heap', { d: 1 }]];
-const TRP_TABS = [{ id: 'shape', name: 'Treasure', rows: [srow('d', 'Across (m)', 0.12, 1.2, 0.01, { nice: [0.2, 0.7] }), { k: 'gems', l: 'Gems', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
-const treasureWords = P => `A pirate treasure heap of gold coins about ${Math.round(P.d * 100)} cm across, coins spilled around its foot${P.gems === 'yes' ? ', a few cut gems among the coins' : ''}.`;
+const TRP_TABS = [{ id: 'shape', name: 'Treasure', rows: [srow('d', 'Across (m)', 0.12, 1.0, 0.01, { nice: [0.2, 0.7] }), { k: 'gems', l: 'Gems', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const treasureWords = P => `A pirate treasure heap of gold coins about ${Math.round(Math.min(P.d, 1) * 100)} cm across, coins spilled around its foot${P.gems === 'yes' ? ', a few cut gems among the coins' : ''}.`;
 function treasureMesh(P) {
-  const g = new THREE.Group(), R = clamp(+P.d || 0.4, 0.12, 1.2) / 2, Hm = 0.4 * R, rnd = pirRand(7), up = new THREE.Vector3(0, 1, 0);
+  // (12-06, slider ends) the heap stops at 1 m across: past it the 2300 coins thinned out and coins and a gem hung 2-3 mm over
+  // the mound (1.2 m); more coins only halved it at +43 % geometry
+  const g = new THREE.Group(), R = clamp(+P.d || 0.4, 0.12, 1.0) / 2, Hm = 0.4 * R, rnd = pirRand(7), up = new THREE.Vector3(0, 1, 0);
   // (12-03, 'a smooth solid cone shows under the coins at the lower edge') the mound stays 5 mm under the coin surface and
   // meets the floor flat (its rim was a wall 0.17 Hm tall), the coins reach past it and are 1.6 x as many
   const HE = 1.15, yAt = r => Hm * Math.max(0, 1 - (r / R) ** 2) ** HE, rM = R * Math.sqrt(1 - Math.pow(Math.min(0.9, 0.005 / Hm), 1 / HE)), prof = [[0, 0], [rM, 0]];   // HE > 1: a heap's foot runs out flat (0.7 stood the edge coins on end)
@@ -6735,11 +6754,14 @@ function boxMesh(P) {
   add(chBox(W, t, D, 0.001, 0, 0, 0, 'glass', 1));
   for (const s of [-1, 1]) { add(chBox(W, H - t, t, 0.001, 0, t, s * (D / 2 - t / 2), 'glass', 1)); add(chBox(t, H - t, D - 2 * t, 0.001, s * (W / 2 - t / 2), t, 0, 'glass', 1)); }
   // the four flaps, each D/2 deep, hinged on its wall's top edge; 0 = folded flat inward, 90 = straight up, more = leaning out
-  const closed = P.flaps === 'closed', ang = closed ? 0 : P.open, L = D / 2 - 0.001;
+  // (12-06, slider ends) open flaps lean in no further than straight up: under 90 the full-width end flaps swing into the
+  // side flaps at the corners (50 mm through each other at 60); and the two side flaps of a narrow box stop before they meet
+  const closed = P.flaps === 'closed', ang = closed ? 0 : Math.max(90, P.open), L = D / 2 - 0.001;
+  const angS = closed ? 0 : Math.max(ang - 12, Math.acos(clamp(((W - t) / 2 - 0.003) / L, 0, 1)) * 180 / Math.PI);
   const flap = (len, wide, rotY, px, pz, y, a) => { const fg = new THREE.Group(); fg.position.set(px, y, pz); fg.rotation.y = rotY; g.add(fg);
     const hg = new THREE.Group(); hg.rotation.x = a * Math.PI / 180; fg.add(hg); hg.add(chBox(wide, t, len, 0.001, 0, 0, -len / 2, 'foot', 1)); };
   // the side flaps run along the SIDE walls (D long), the same D/2 deep (a W-wide side flap stuck out of the box, sheet PACKAGING_v1)
-  for (const s of [-1, 1]) { flap(L, D - 2 * t - 0.002, s > 0 ? Math.PI / 2 : -Math.PI / 2, s * (W / 2 - t / 2), 0, H - (closed ? t : 0), closed ? 0 : ang - 12);
+  for (const s of [-1, 1]) { flap(L, D - 2 * t - 0.002, s > 0 ? Math.PI / 2 : -Math.PI / 2, s * (W / 2 - t / 2), 0, H - (closed ? t : 0), angS);
     flap(L, W, s > 0 ? 0 : Math.PI, 0, s * (D / 2 - t / 2), closed ? H : H - t / 2, ang); }
   if (closed && P.tape === 'yes') { const tw = Math.min(0.048, W * 0.25);
     add(chBox(tw, 0.0006, D + 0.0012, 0.0002, 0, H + t - 0.0002, 0, 'label', 1));
@@ -6747,7 +6769,9 @@ function boxMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 function tubeMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, r = P.dia / 2, L = P.len;
+  // (12-06, slider ends) a SQUEEZE tube wider than 0.8 x its length has no body left between the cap's shoulder and the
+  // crimp (the Small cream tube at diameter 0.15: the body ran backwards and the crimp lines cut through it); its width stops there
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, r = P.kind === 'canister' ? P.dia / 2 : Math.min(P.dia / 2, 0.4 * P.len), L = P.len;
   if (P.kind === 'canister') { const lh = L * 0.28, V = (x, y) => new THREE.Vector2(x, y);
     add(tagMesh(new THREE.LatheGeometry([V(0.0005, 0), V(r - 0.002, 0), V(r, 0.002), V(r, L - 0.003), V(r - 0.0015, L), V(0.0005, L)], 64), 'glass'));
     const lid = [V(r + 0.0005, L - lh), V(r + 0.0022, L - lh), V(r + 0.0026, L - lh + 0.002), V(r + 0.0026, L + 0.0018), V(r + 0.001, L + 0.0032), V(0.0005, L + 0.0032)];
@@ -6818,7 +6842,7 @@ const PKB_PRESETS = [['Shipping box, taped', {}], ['Box with flaps open', { flap
   ['Product box', { kind: 'carton', w: 0.06, d: 0.035, h: 0.15 }], ['Flat product box', { kind: 'carton', w: 0.2, d: 0.14, h: 0.05 }]];
 const PKB_TABS = [{ id: 'shape', name: 'Box', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['shipping', 'Cardboard shipping box'], ['carton', 'Thin product box']] },
   srow('w', 'Width', 0.03, 1, 0.005), srow('d', 'Depth', 0.02, 0.8, 0.005), srow('h', 'Height', 0.02, 0.8, 0.005),
-  { k: 'flaps', l: 'Flaps', type: 'choice', opts: [['closed', 'Closed'], ['open', 'Open']] }, srow('open', 'Flaps open', 60, 160, 1, { int: true }), { k: 'tape', l: 'Tape', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+  { k: 'flaps', l: 'Flaps', type: 'choice', opts: [['closed', 'Closed'], ['open', 'Open']] }, srow('open', 'Flaps open', 90, 160, 1, { int: true }), { k: 'tape', l: 'Tape', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
 const boxOff = (k, P) => (P.kind === 'carton' && ['flaps', 'open', 'tape'].includes(k)) || (P.flaps === 'closed' && k === 'open') || (P.flaps === 'open' && k === 'tape');
 const boxWords = P => P.kind === 'carton' ? `A small closed cardboard product box, ${Math.round(P.w * 100)} x ${Math.round(P.h * 100)} cm.` : `A brown corrugated cardboard shipping box${P.flaps === 'open' ? ' with its four flaps open' : P.tape === 'yes' ? ', the flaps closed with packing tape' : ', flaps closed'}.`;
 const PKT_DEF = { kind: 'squeeze', dia: 0.035, len: 0.17, cap: 'flip', pose: 'standing' };
@@ -11969,8 +11993,10 @@ function glassesMesh(P) {
   for (const sx of [-1, 1]) { const piv = new THREE.Group(), x0 = sx * (lx + hw + rw + 0.002);
     const t = metal ? tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tp), 60, 0.0011, 6, false), 'label') : weBand(tp, 0.002, 0.0045, weV(1, 0, 0), COL.cap);
     piv.add(t); if (metal) { const tip = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tp.slice(30)), 20, 0.002, 8, false); piv.add(tagMesh(tip, 'cap')); }
-    piv.position.set(x0, yHinge, P.pose === 'folded' && sx > 0 ? -0.009 : -0.003);
-    if (P.pose === 'folded') piv.rotation.y = sx * (Math.PI / 2 + (sx > 0 ? -0.03 : 0.03)); else piv.rotation.y = sx * 0.06;
+    // (12-06, slider ends) folded, the first (left) temple lies flat just behind the rims and the second leans back over it:
+    // the left one was turned the other way (+0.03), its tip came 4 mm FORWARD and ran through the far lens (22 mm, Round)
+    piv.position.set(x0, yHinge, P.pose === 'folded' ? (sx > 0 ? -0.009 : -0.004) : -0.003);
+    if (P.pose === 'folded') piv.rotation.y = sx * (Math.PI / 2 - (sx > 0 ? 0.03 : 0)); else piv.rotation.y = sx * 0.06;
     add(piv); }
   if (P.pose === 'folded') g.rotation.x = Math.PI / 2;
   else { const yTip = yHinge - 0.026 - 0.002, zTip = -0.145, zR = 0; g.rotation.x = -Math.atan2(yTip - (yLow - rw), zR - zTip); }
@@ -15545,10 +15571,21 @@ function petBowlMesh(P) {
     // Placed at random HEIGHTS through the bowl, 109 of 151 pieces hung in the air (piece audit 11-29)
     if (what === 'kibble') { const rnd = rng(seed), R0 = lerpR(inner, top), rho = 4, placed = []; let n = 0;
       for (let t = 0; t < 4000 && n < 150; t++) { const r = Math.sqrt(rnd()) * (R0 - 6), a = rnd() * 2 * Math.PI, x = r * Math.cos(a), z = r * Math.sin(a);
-        const kb = new THREE.SphereGeometry(5, 8, 6).scale(1, 0.62, 1).rotateX(rnd() * 3).rotateY(rnd() * 3); kb.computeBoundingBox(); const hh = -kb.boundingBox.min.y;
-        let y = floor + hh; while (y < top + 20 && r > lerpR(inner, y) - 6) y += 0.5;   // up the sloping wall until it fits
-        for (const b of placed) { const dh = Math.hypot(b.x - x, b.z - z); if (dh < 2 * rho) y = Math.max(y, b.y + Math.sqrt(4 * rho * rho - dh * dh) - 0.4); }
-        if (y > top - 6 + 16 * (1 - (r / R0) ** 2)) continue; n++; placed.push({ x, y, z });   // under the heap's dome
+        const rx = rnd() * 3, ry = rnd() * 3, kb = new THREE.SphereGeometry(5, 8, 6).scale(1, 0.62, 1).rotateX(rx).rotateY(ry); kb.computeBoundingBox(); const hh = -kb.boundingBox.min.y;
+        // (12-06, slider ends) up the sloping wall only until the piece's OWN points clear it: a fixed 6 mm from its middle
+        // left pieces near the wall 1-2.4 mm over it (steeper wall = bigger gap)
+        const kv = kb.attributes.position, fits = y => { for (let q = 0; q < kv.count; q++) { const vy = y + kv.getY(q); if (vy < floor - 0.05) return false; if (Math.hypot(x + kv.getX(q), z + kv.getZ(q)) > lerpR(inner, Math.min(vy, top)) - 0.3) return false; } return true; };
+        let y = floor + hh; while (y < top + 20 && !fits(y)) y += 0.1;
+        // and it rests on the kibble under it by the pieces' REAL shapes (a 5 x 3.1 mm pellet), dropped from above until it
+        // touches one: the old 4 mm ball stood flat pieces up to 1.4 mm apart
+        const near = placed.filter(b => Math.hypot(b.x - x, b.z - z) < rho * 2.6);
+        if (near.length) { const ins = (b, px, py, pz) => { let dx = px - b.x, dy = py - b.y, dz = pz - b.z; const cy = Math.cos(b.ry), sy = Math.sin(b.ry), cx2 = Math.cos(b.rx), sx2 = Math.sin(b.rx);
+            [dx, dz] = [dx * cy - dz * sy, dx * sy + dz * cy]; [dy, dz] = [dy * cx2 + dz * sx2, -dy * sx2 + dz * cx2]; return (dx / 5) ** 2 + (dy / 3.1) ** 2 + (dz / 5) ** 2 < 0.999; };
+          const hit = yy => near.some(b => { const me = { x, y: yy, z, rx, ry }; for (let q = 0; q < kv.count; q++) if (ins(b, x + kv.getX(q), yy + kv.getY(q), z + kv.getZ(q))) return true;
+            for (let q = 0; q < b.kv.count; q++) if (ins(me, b.x + b.kv.getX(q), b.y + b.kv.getY(q), b.z + b.kv.getZ(q))) return true; return false; });
+          let yy = Math.max(y, ...near.map(b => b.y + 7)); while (hit(yy)) yy += 0.5;
+          while (yy - 0.5 >= y && !hit(yy - 0.5)) yy -= 0.5; while (yy - 0.1 >= y && !hit(yy - 0.1)) yy -= 0.1; y = yy; }
+        if (y > top - 6 + 16 * (1 - (r / R0) ** 2)) continue; n++; placed.push({ x, y, z, rx, ry, kv: kv.clone() });   // under the heap's dome (a copy: translate() below moves kv)
         parts.foot.push(kb.translate(cx + x, y, cz + z)); } } };
   if (P.kind === 'steel') { parts.label.push(...loop([[0, 7.2], [55.47, 7.2], [81.95, 53.8], [84.3, 53.8], [109.2, 0], [110, 0], [86, 55.5], [82, 55.5], [55, 8], [0, 8]], 96));   // the sheet: basin underside (0.8 mm square to the basin's inside: parallel to it, or the two crossed), skirt inside, foot, skirt outside, rim, basin top
     fill([[82, 55.5], [55, 8]], 8, 55.5, 0, 0, P.fill, 11); }
