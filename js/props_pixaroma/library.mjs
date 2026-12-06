@@ -35531,7 +35531,7 @@ function mdvHelmF(kind) {
     let f = sdMax(Math.max(o - Math.max(hc, hb, hr), -o - T), -y, 0.002);
     f = sdMax(f, -Math.max(mdvB2(Math.abs(x) - 0.054, y - 0.192, 0.043, 0.0068), 0.02 - z), 0.004);
     let hole = 1; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) hole = Math.min(hole, Math.hypot(x - 0.034 - i * 0.018, y - 0.07 - j * 0.022) - 0.0042);
-    return Math.max(f, -Math.max(hole, 0.02 - z)); }; }
+    return sdMax(f, -Math.max(hole, 0.02 - z), 0.0025); }; }
 // half width of each helmet at its rim (the armour's gorget is fitted inside the steel there)
 const MDV_HELM_A = { great: 0.112, bascinet: 0.104, barbute: 0.1076 };
 function mdvHelm(kind) { const k = MDV_HELM_A[kind] ? kind : 'great';
