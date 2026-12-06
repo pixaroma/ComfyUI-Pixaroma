@@ -21904,25 +21904,51 @@ function cribMesh(P) {
       eg.translate(tx, yb - top + 0.003, tz - 0.004); add(tagMesh(eg, 'glass')); }); }
   return centreGroup(new THREE.Group().add(g));
 }
+// (12-06 fix 72, the user's screens: the tub's foot end pinched into a star (a loft whose end section shrank to a line),
+// the folded hood floated over the tub with its pivot discs in the air off the wall, the side trim ended in mid-air) the
+// tub is ONE smooth surface (built once): rings of a rounded-rectangle plan (round ends) scaled in to ONE point at the
+// middle of the bottom and of the cover, the bottom rising toward the ends, the cover with a small rolled edge; a rolled
+// seam bead runs all round where the cover meets the tub; the hood pivots on hubs set into the tub's wall, up or folded
+// back, its lowest bow dropping behind the tub's back end
+const PRAM_GEO = {};
+function pramTubGeo() {
+  if (!PRAM_GEO.tub) { const hx = 0.42, hz = 0.2, rc = 0.15, rB = 0.06, rT = 0.03;
+    PRAM_GEO.f = (x, y, z) => { const qx = Math.abs(x) - (hx - rc), qz = Math.abs(z) - (hz - rc), mx = Math.max(qx, 0), mz = Math.max(qz, 0), dp = Math.sqrt(mx * mx + mz * mz) + Math.min(Math.max(qx, qz), 0) - rc, s = x / hx, yb = 0.5 + 0.05 * s ** 4, yt = 0.8 + 0.03 * s * s;
+      const r = y < (yb + yt) / 2 ? rB : rT, a = dp + r, b = Math.max(yb - y, y - yt) + r; const ma = Math.max(a, 0), mb = Math.max(b, 0); return Math.sqrt(ma * ma + mb * mb) + Math.min(Math.max(a, b), 0) - r; };
+    const yb = x => 0.5 + 0.05 * (x / hx) ** 4, yt = x => 0.8 + 0.03 * (x / hx) ** 2, P2 = gaRR(hx, hz, rc, 192), n = P2.length, rows = [];
+    const Nm = P2.map((p, i) => { const a = P2[(i + 1) % n], b = P2[(i - 1 + n) % n], tx = a[0] - b[0], tz = a[1] - b[1], l = Math.hypot(tx, tz); return [tz / l, -tx / l]; });
+    const ring = (inset, k, yf) => rows.push(P2.map((p, i) => { const x = (p[0] - Nm[i][0] * inset) * k, z = (p[1] - Nm[i][1] * inset) * k; return [x, yf(x), z]; }));
+    for (let j = 1; j <= 8; j++) ring(rB, j / 8, yb);   // the bottom: the outline scaled in to the middle (one point there, no pinch)
+    for (let j = 1; j <= 6; j++) { const f = Math.PI / 2 * j / 6; ring(rB * (1 - Math.sin(f)), 1, x => yb(x) + rB * (1 - Math.cos(f))); }   // its round edge
+    for (let j = 1; j <= 4; j++) ring(0, 1, x => yb(x) + rB + (yt(x) - rT - yb(x) - rB) * j / 4);   // the wall
+    for (let j = 1; j <= 6; j++) { const f = Math.PI / 2 * j / 6; ring(rT * (1 - Math.cos(f)), 1, x => yt(x) - rT + rT * Math.sin(f)); }   // the cover's rolled edge
+    for (let j = 7; j >= 1; j--) ring(rT, j / 8, yt);   // the cover, in to the middle
+    PRAM_GEO.tub = swLoops(rows, COL.cap, false).geometry; }
+  return PRAM_GEO.tub; }
 function pramMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, xr = -0.3, xf = 0.3, Rr = 0.18, Rf = 0.15, zw = 0.3, zc = 0.17;
-  const hw = t => 0.2 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * t - 1), 6)), 1 / 6);
-  add(ofLoft(60, t => { const s = 2 * t - 1; return [-0.42 + 0.84 * t, hw(t) + 0.0005, 0.5 + 0.05 * s ** 4, 0.8 + 0.03 * s * s, 0.07]; }, COL.cap, 64));
-  for (const s of [-1, 1]) { const cl = []; for (let k = 0; k <= 30; k++) { const t = 0.06 + 0.88 * k / 30; cl.push(nyV(-0.42 + 0.84 * t, 0.73, s * (hw(t) + 0.001))); } add(gaTube(cl, () => 0.003, 6, COL.label, 60)); }
+  { const m = tagMesh(pramTubGeo().clone(), 'cap'); m.userData.noSoft = true; add(m); }
+  const yB = (x, z) => { let y = 0.47; while (y < 0.7 && PRAM_GEO.f(x, y, z) > 0) y += 0.001; return y; };   // the tub's underside at (x, z)
+  { const P2 = gaRR(0.42, 0.2, 0.15, 240), n = P2.length, B = nyV(0, 1, 0), T = i => nyV(P2[(i + 1) % n][0] - P2[(i - 1 + n) % n][0], 0, P2[(i + 1) % n][1] - P2[(i - 1 + n) % n][1]);
+    if (T(0).cross(B).dot(nyV(P2[0][0], 0, P2[0][1])) < 0) P2.reverse();   // T x B outward, the profile counter-clockwise: faces out
+    const rows = P2.map((p, i) => { const N = T(i).cross(B).normalize(), x = p[0] + N.x * 0.004, z = p[1] + N.z * 0.004, y = 0.782 + 0.03 * (p[0] / 0.42) ** 2, out = [];
+      for (let j = 0; j < 10; j++) { const a = 2 * Math.PI * j / 10, c = 0.007 * Math.cos(a); out.push([x + N.x * c, y + 0.007 * Math.sin(a), z + N.z * c]); } return out; });
+    rows.push(rows[0]); add(swLoops(rows, COL.label, true)); }   // the rolled seam all round the top, 0.5 mm into the tub
   for (const [x, R] of [[xr, Rr], [xf, Rf]]) { for (const s of [-1, 1]) nyWheel(R, x, R, s * zw, add); add(whRods([[nyV(x, R, -zw - 0.02), nyV(x, R, zw + 0.02), 0.007]], 'label')); }
   for (const s of [-1, 1]) add(gaTube([nyV(xr, Rr, s * zc), nyV(-0.14, 0.25, s * zc), nyV(0.14, 0.25, s * zc), nyV(xf, Rf, s * zc)], () => 0.009, 10, COL.label, 40));
   for (const [x, R, dir] of [[xr, Rr, -1], [xf, Rf, 1]]) for (const s of [-1, 1]) { const z = s * zc;
     add(gaTube([nyV(x, R + 0.005, z), nyV(x + dir * 0.06, R + 0.05, z), nyV(x + dir * 0.085, R + 0.15, z), nyV(x + dir * 0.06, 0.43, z), nyV(x + dir * 0.01, 0.465, z)], () => 0.008, 10, COL.label, 40));
-    add(sfBox(0.022, 0.075, 0.026, x + dir * 0.01, 0.452, z, 'liquid', 0.003)); }
+    const yt = yB(x + dir * 0.01, z) + 0.006; add(sfBox(0.022, yt - 0.45, 0.026, x + dir * 0.01, 0.45, z, 'liquid', 0.003)); }   // the hanger, from the spring's end 6 mm up into the tub's underside
   for (const s of [-1, 1]) add(gaTube([nyV(xr, Rr, s * zc), nyV(-0.47, 0.55, s * 0.19), nyV(-0.62, 0.88, s * 0.21), nyV(-0.67, 1.0, s * 0.21), nyV(-0.68, 1.03, s * 0.21)], () => 0.01, 10, COL.label, 50));
-  add(gaTube([nyV(-0.68, 1.03, -0.215), nyV(-0.68, 1.03, 0.215)], () => 0.009, 10, COL.label, 8)); add(gaTube([nyV(-0.68, 1.03, -0.16), nyV(-0.68, 1.03, 0.16)], () => 0.017, 14, COL.liquid, 8));
-  const amax = P.hood === 'up' ? 1.72 : 0.3, NA = 40, NT = 32, th = 0.005, Hh = 0.24, Wz = 0.212, xp = -0.2, yp = 0.81, R = [], C = [];
-  const hp = (a, t, o) => { const dx = -Math.cos(a), dy = Math.sin(a), s = Math.sin(t); return [xp + dx * (Hh + o) * s, yp + dy * (Hh + o) * s, (Wz + o) * Math.cos(t)]; };
-  for (let i = 0; i <= NA; i++) { const a = amax * i / NA, lp = []; for (let j = 0; j <= NT; j++) lp.push(hp(a, Math.PI * j / NT, 0)); for (let j = NT; j >= 0; j--) lp.push(hp(a, Math.PI * j / NT, -th));
+  add(gaTube([nyV(-0.68, 1.03, -0.21), nyV(-0.68, 1.03, 0.21)], () => 0.009, 10, COL.label, 8)); for (const s of [-1, 1]) add(nyEll(0.0115, 0.0115, 0.0115, -0.68, 1.03, s * 0.21, 'label', 16, 12)); add(gaTube([nyV(-0.68, 1.03, -0.16), nyV(-0.68, 1.03, 0.16)], () => 0.017, 14, COL.liquid, 8));
+  const a0 = 0.5, amax = P.hood === 'up' ? 1.8 : 0.78, NA = 40, NT = 32, th = 0.005, Hh = 0.28, Wz = 0.222, xp = -0.2, yp = 0.76, R = [], C = [];   // from a0 the hood clears the cover and its sides pass outside the seam bead; folded, its bows lie back on the cover's end
+  const hp = (fr, t, o) => { const s = Math.sin(t), al = a0 - 0.35 * s ** 4, a = al + (amax - al) * fr, dx = -Math.cos(a), dy = Math.sin(a); /* fr = 0..1 up the hood; at the middle its lowest bow drops behind the back end of the tub (over the cover it floated) */ return [xp + dx * (Hh + o) * s, yp + dy * (Hh + o) * s, (Wz + o) * Math.cos(t)]; };
+  for (let i = 0; i <= NA; i++) { const a = i / NA, lp = []; for (let j = 0; j <= NT; j++) lp.push(hp(a, Math.PI * j / NT, 0)); for (let j = NT; j >= 0; j--) lp.push(hp(a, Math.PI * j / NT, -th));
     R.push(new Float32Array(lp.flat())); const c = new Float32Array(lp.length * 3); for (let k = 0; k < lp.length; k++) { c[k * 3] = COL.glass.r; c[k * 3 + 1] = COL.glass.g; c[k * 3 + 2] = COL.glass.b; } C.push(c); }
   add(gridMesh(R, C, 2 * (NT + 1)));
-  for (const f of [0.35, 0.65, 1]) { const a = amax * f, pts = []; for (let j = 0; j <= 24; j++) pts.push(nyV(...hp(a, Math.PI * j / 24, 0.003))); add(gaTube(pts, () => 0.005, 8, COL.label, 60)); }
-  for (const s of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.024, 0.024, 0.014, 20).rotateX(Math.PI / 2).translate(xp, yp, s * (Wz + 0.004)), 'label'));
+  for (const f of [0, 0.5, 1]) { const a = f, pts = []; for (let j = 0; j <= 24; j++) pts.push(nyV(...hp(a, Math.PI * j / 24, 0.003))); add(gaTube(pts, () => 0.005, 8, COL.label, 60)); }
+  for (const s of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.016, 20, 10, 0, 2 * Math.PI, 0, Math.PI / 2).rotateX(s * Math.PI / 2).scale(1, 1, 0.6).translate(xp, yp, s * 0.224), 'label'));   // a domed cap over the bows' ends
+  for (const s of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.022, 0.022, 0.026, 24).rotateX(Math.PI / 2).translate(xp, yp, s * 0.211), 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
 function highChairMesh(P) {
