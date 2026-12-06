@@ -12993,39 +12993,71 @@ function motoMesh(P) {
   add(tagMesh(new THREE.CylinderGeometry(0.05, 0.045, 0.42, 24).rotateZ(Math.PI / 2 + 0.12).translate(-0.5, 0.31, 0.19), 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
-// HELICOPTER (11-28, a light helicopter at real size: a 2.6 m bubble cabin, a 3.8 m tail boom, a 10 m main rotor):
-// the cabin a teardrop (a scaled sphere, narrowed behind) with a glass canopy over its front (the same shape 1 mm out),
-// an engine cowling, the mast + hub + blades (2 or 4), a tapering tail boom with a fin, a stabiliser and a tail rotor,
-// two skids on cross tubes. Every part is CLOSED and ends inside the part it joins (the float_audit lesson); a hub has
-// a ring of vertices in its blades' mid-plane so the blades register on it
+// HELICOPTER (11-28, rebuilt 12-06, see heliMesh): a light helicopter at real size: a 2.9 m cabin, a 4.9 m tail, a
+// 10 m main rotor
 const HELI_ZONES = 'Zones colours: red = the painted body, boom and fin, blue = the glass canopy, yellow = the rotors and mast, green = the skids.';
 const HELI_DEF = { blades: '2' };
 const HELI_PRESETS = [['Helicopter', {}], ['Helicopter, four blades', { blades: '4' }]];
 const HELI_TABS = [{ id: 'shape', name: 'Helicopter', rows: [{ k: 'blades', l: 'Main rotor', type: 'choice', opts: [['2', 'Two blades'], ['4', 'Four blades']] }] }];
 const heliWords = P => `A light helicopter standing on its skids: a rounded bubble cabin with a big glass canopy, a long thin tail boom with a fin and a small tail rotor, and a ${P.blades === '4' ? 'four' : 'two'}-blade main rotor on top.`;
+// (rebuilt 12-06 night: the canopy was the egg's own shape 1 mm out, so in clay the cabin read as a plain egg; the boom
+// a fat tube, the fin a tilted box.) Now: the CABIN is one smooth SDF casting (a flattened ellipsoid running back into a
+// tail cone, the mast fairing on top); the bubble CANOPY over its front and top and a WINDOW in each door stand ~2 cm
+// proud of it as glass; FRAMES are tubes laid on the cabin's surface: round the canopy's edge, the centre bar over its
+// front and top, a bow across it, round each door window. The mast with a swashplate, the hub and 2 or 4 blades; a
+// thin tapering tail BOOM, a swept FIN with a ventral fin, the stabiliser, a two-blade tail rotor; two SKIDS turned up
+// at the front on two bent cross tubes into the belly.
+const HELI_GEO = {};
 function heliMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = whV;
   const rod = (a, b, r0, r1, zone) => { const d = b.clone().sub(a), L = d.length(), c = new THREE.CylinderGeometry(r1, r0, L, 32, Math.max(2, Math.ceil(L / 0.05)));
     c.translate(0, L / 2, 0); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize())); c.translate(a.x, a.y, a.z); return add(tagMesh(c, zone)); };
-  // the cabin: a teardrop; the canopy = the same shape over the front + top, 1 mm out (no z-fight, within the audit's 2.5 mm)
-  const C = V3(0.3, 1.25, 0), drop = (geo, out) => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), s = 1 - 0.35 * Math.max(0, -x); p.setXYZ(i, C.x + x * 1.3 * out, C.y + p.getY(i) * 0.85 * s * out, p.getZ(i) * 0.75 * s * out); } geo.computeVertexNormals(); return geo; };
-  add(tagMesh(drop(new THREE.SphereGeometry(1, 48, 32), 1), 'cap'));
-  add(tagMesh(drop(new THREE.SphereGeometry(1, 48, 24, Math.PI - 1.25, 2.5, 0.15, 1.45).rotateZ(-0.35), 1.0008), 'glass'));
-  // (sfBox's y is its BOTTOM: placed by its centre, the fin stood 45 cm up off the boom and the cowling 9 cm off the cabin)
-  add(sfBox(0.7, 0.4, 0.6, -0.2, 1.78, 0, 'cap', 0.12));   // the engine cowling, sunk into the cabin's top (ends at x -0.55: no gap under it)
-  rod(V3(0.2, 1.95, 0), V3(0.2, 2.36, 0), 0.07, 0.06, 'label');   // the mast
-  add(tagMesh(new THREE.CylinderGeometry(0.14, 0.14, 0.16, 32, 8).translate(0.2, 2.38, 0), 'label'));   // the hub (a ring at y 2.38 = the blades' mid-plane)
-  for (let k = 0; k < (P.blades === '4' ? 2 : 1); k++) { const b = sfBox(10, 0.035, 0.27, 0, 0, 0, 'label', 0.012); b.geometry.translate(0, -0.0175, 0); b.rotation.y = 0.6 + k * Math.PI / 2; b.position.set(0.2, 2.38, 0); add(b); }
-  // the tail boom, tapering, from inside the cabin; the fin (leaning back from its base inside the boom), the stabiliser,
-  // the tail rotor
-  const BE = V3(-4.6, 1.45, 0); rod(V3(-0.6, 1.3, 0), BE, 0.25, 0.12, 'cap');
-  { const fin = sfBox(0.7, 1.0, 0.05, 0, 0, 0, 'cap', 0.02); fin.rotation.z = 0.35; fin.position.set(BE.x - 0.05, BE.y - 0.1, 0); add(fin); }
-  add(sfBox(0.3, 0.04, 1.1, BE.x + 0.5, BE.y - 0.02, 0, 'cap', 0.015));
-  const TR = V3(BE.x - 0.25, BE.y + 0.5, 0); add(tagMesh(new THREE.CylinderGeometry(0.06, 0.06, 0.24, 32, 8).rotateX(Math.PI / 2).translate(TR.x, TR.y, 0.12), 'label'));   // from z 0 (in the fin) out
-  { const tb = sfBox(1.4, 0.12, 0.02, 0, 0, 0, 'label', 0.006); tb.geometry.translate(0, -0.06, 0); tb.rotation.z = 0.9; tb.position.set(TR.x, TR.y, 0.15); add(tb); }
-  // the skids on cross tubes (from the skid's axis up into the cabin's belly)
-  for (const z of [-1, 1]) { const S0 = V3(-0.9, 0.06, z * 0.95), S1 = V3(1.15, 0.06, z * 0.95); rod(S0, S1, 0.04, 0.04, 'foot'); rod(S1, V3(1.45, 0.28, z * 0.95), 0.04, 0.04, 'foot');
-    for (const x of [-0.5, 0.85]) rod(V3(x, 0.06, z * 0.95), x < 0 ? V3(x, 0.85, z * 0.25) : V3(x, 0.75, z * 0.4), 0.035, 0.035, 'foot'); }   // the rear pair reaches in to the narrower cabin
+  const tube = (pts, r, zone, closed = false) => add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed), Math.max(24, pts.length * 3), r, 12, closed), zone));
+  // the cabin ellipsoid (centre, radii); the canopy = in front of a plane rising from the chin (1.45, 0.95) to the roof
+  // at x 0; a door window = a rounded rectangle on each side, 8 cm behind the canopy's edge
+  const CX = 0.3, CY = 1.3, RA = 1.3, RB = 0.8, RC = 0.75, NX = 0.604, NY = 0.797, c1 = (x, y) => (x - 1.45) * NX + (y - 0.95) * NY;
+  const WX = -0.125, WY = 1.46, WHX = 0.425, WHY = 0.26, WR = 0.1, rr = (x, y) => { const dx = Math.abs(x - WX) - WHX + WR, dy = Math.abs(y - WY) - WHY + WR; return Math.min(Math.max(dx, dy), 0) + Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) - WR; };
+  if (!HELI_GEO.cabin) {
+    HELI_GEO.cabin = sdNets((x, y, z) => sdMin(sdMax(sdMin(sdEllF(x, y, z, CX, CY, 0, RA, RB, RC), sdRConeF(x, y, z, [-0.6, 1.35, 0], [-1.45, 1.52, 0], 0.5, 0.14), 0.15), 0.55 - y, 0.1),
+      sdEllF(x, y, z, -0.6, 1.95, 0, 0.65, 0.28, 0.32), 0.08), [-1.62, 0.52, -0.8], [1.64, 2.27, 0.8], 0.018);
+    HELI_GEO.glass = sdNets((x, y, z) => { const e = sdEllF(x, y, z, CX, CY, 0, RA, RB, RC);
+      return Math.min(Math.max(e - 0.022, -c1(x, y)), Math.max(e - 0.018, rr(x, y), 0.3 - Math.abs(z))); }, [-0.6, 0.86, -0.8], [1.66, 2.14, 0.8], 0.014);
+  }
+  add(tagMesh(HELI_GEO.cabin.clone(), 'cap')); add(tagMesh(HELI_GEO.glass.clone(), 'glass'));
+  // the frames: points ON the ellipsoid grown by o (about half the glass's height above the cabin)
+  const o = 0.011, A = RA + o, B = RB + o, Cz = RC + o, onE = (x, y, sz) => V3(x, y, sz * Cz * Math.sqrt(Math.max(0, 1 - ((x - CX) / A) ** 2 - ((y - CY) / B) ** 2)));
+  { const P0 = V3(CX, CY, 0), d = c1(CX, CY); P0.x -= d * NX; P0.y -= d * NY;   // the plane's point nearest the centre
+    const loop = []; for (let k = 0; k < 96; k++) { const t = 2 * Math.PI * k / 96, dx = Math.sin(t) * NY, dy = -Math.sin(t) * NX, dz = Math.cos(t);   // in the plane: z and (NY, -NX)
+      const px = P0.x - CX, py = P0.y - CY, qa = (dx / A) ** 2 + (dy / B) ** 2 + (dz / Cz) ** 2, qb = 2 * (px * dx / A ** 2 + py * dy / B ** 2), qc = (px / A) ** 2 + (py / B) ** 2 - 1, s = (-qb + Math.sqrt(qb * qb - 4 * qa * qc)) / (2 * qa);
+      loop.push(V3(P0.x + s * dx, P0.y + s * dy, s * dz)); }
+    tube(loop, 0.026, 'cap', true); }
+  const bar = []; for (let k = 0; k <= 60; k++) { const f = -0.47 + (1.82 + 0.47) * k / 60, x = CX + A * Math.cos(f), y = CY + B * Math.sin(f); if (c1(x, y) > -0.01) bar.push(V3(x, y, 0)); }
+  tube(bar, 0.022, 'cap');   // the centre bar from the chin over the top
+  { const xb = 0.72, kx = Math.sqrt(1 - ((xb - CX) / A) ** 2), bow = []; for (let k = 0; k <= 60; k++) { const f = Math.PI * k / 60, y = CY + B * kx * Math.sin(f), z = Cz * kx * Math.cos(f); if (c1(xb, y) > -0.01) bow.push(V3(xb, y, z)); }
+    tube(bow, 0.022, 'cap'); }
+  for (const sz of [-1, 1]) { const w = []; for (let k = 0; k < 72; k++) { const t = 2 * Math.PI * k / 72, ex = Math.cos(t), ey = Math.sin(t), m = Math.max(Math.abs(ex) / WHX, Math.abs(ey) / WHY);
+      let x = WX + ex / m, y = WY + ey / m;   // the rectangle, then pulled onto its rounded corners
+      const cx = WX + Math.sign(ex) * (WHX - WR), cy = WY + Math.sign(ey) * (WHY - WR); if (Math.abs(x - WX) > WHX - WR && Math.abs(y - WY) > WHY - WR) { const a = Math.atan2(y - cy, x - cx); x = cx + WR * Math.cos(a); y = cy + WR * Math.sin(a); }
+      w.push(onE(x, y, sz)); }
+    tube(w, 0.022, 'cap', true); }
+  // the main rotor: the mast up out of the fairing, a swashplate, the hub (a ring at the blades' mid-plane), the blades
+  const MX = -0.35, HY = 2.6;
+  rod(V3(MX, 2.05, 0), V3(MX, HY, 0), 0.055, 0.05, 'label');
+  add(tagMesh(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 32).translate(MX, 2.38, 0), 'label'));
+  add(tagMesh(new THREE.CylinderGeometry(0.12, 0.12, 0.16, 32, 8).translate(MX, HY, 0), 'label'));
+  for (let k = 0; k < (P.blades === '4' ? 2 : 1); k++) { const b = sfBox(10, 0.035, 0.27, 0, 0, 0, 'label', 0.012); b.geometry.translate(0, -0.0175, 0); b.rotation.y = 0.6 + k * Math.PI / 2; b.position.set(MX, HY, 0); add(b); }
+  // the tail: a thin tapering boom from inside the tail cone, the swept fin with its ventral fin (one plate through the
+  // boom's end), the stabiliser through the boom, the tail rotor on the fin's left
+  const BE = V3(-4.6, 1.62, 0); rod(V3(-1.0, 1.5, 0), BE, 0.13, 0.075, 'cap');
+  { const s = new THREE.Shape([[-4.4, 1.66], [-4.72, 2.4], [-4.98, 2.42], [-4.88, 1.62], [-4.92, 1.08], [-4.78, 1.06], [-4.55, 1.58]].map(([x, y]) => new THREE.Vector2(x, y)));
+    add(tagMesh(new THREE.ExtrudeGeometry(s, { depth: 0.026, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2 }).translate(0, 0, -0.013), 'cap')); }
+  add(sfBox(0.3, 0.04, 1.0, -4.15, BE.y - 0.03, 0, 'cap', 0.015));
+  const TR = V3(-4.82, 2.12, 0); add(tagMesh(new THREE.CylinderGeometry(0.05, 0.05, 0.14, 24, 7).rotateX(Math.PI / 2).translate(TR.x, TR.y, 0.07), 'label'));   // 7 rings: one in the blades' plane (z 0.12), so they register on it
+  { const tb = sfBox(1.2, 0.09, 0.014, 0, 0, 0, 'label', 0.005); tb.geometry.translate(0, -0.045, 0); tb.rotation.z = 0.9; tb.position.set(TR.x, TR.y, 0.12); add(tb); }
+  // the skids, turned up at the front, on two cross tubes bent up into the belly
+  for (const s of [-1, 1]) { const z = s * 0.95; tube([V3(-0.95, 0.06, z), V3(0.2, 0.06, z), V3(1.2, 0.06, z), V3(1.45, 0.12, z), V3(1.56, 0.3, z)], 0.04, 'foot');
+    for (const [x, zi] of [[0.85, 0.3], [-0.45, 0.25]]) tube([V3(x, 0.05, z), V3(x, 0.35, s * 0.92), V3(x, 0.6, s * 0.65), V3(x, 0.8, s * zi)], 0.035, 'foot');
+    for (const x of [-0.95, 1.56]) add(tagMesh(new THREE.SphereGeometry(0.04, 12, 8).translate(x, x < 0 ? 0.06 : 0.3, z), 'foot')); }   // the skid tube's ends closed
   return centreGroup(new THREE.Group().add(g));
 }
 function scooterMesh(P) {
