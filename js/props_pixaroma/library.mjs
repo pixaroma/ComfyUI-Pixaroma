@@ -37685,7 +37685,11 @@ function ahelmF(kind) { const [cx, cy, cz, rx, ry, rz] = AHELM_C[kind];
     else { f = sdMax(f, 0.085 - y, 0.002);
       f = sdMin(f, sdMax(Math.abs(E) - 0.008, Math.abs(y - 0.095) - 0.012, 0.002), 0.003);
       f = sdMin(f, mdvRBox(x, y, z, 0, 0.06, 0.12, 0.012, 0.045, 0.006, 0.004), 0.004);
-      f = sdMin(f, Math.hypot(Math.hypot(ax - 0.035, y - 0.065) - 0.025, z - 0.118) - 0.005, 0.004);
+      // (12-07 hunt) the spectacle guard WRAPS the helmet's curve below the brow band (two flat round rings hung in a
+      // vertical plane under the brim, a pair of goggles): oval eye rings, rounded strips 9 mm across lying ON the bowl's
+      // own surface carried on down, their tops in the band, meeting the nasal between them (a 5 mm plate came out lumpy)
+      { const q = Math.hypot((ax - 0.034) / 0.024, (y - 0.06) / 0.018);
+        f = sdMin(f, sdMax(Math.hypot(E - 0.004, (q - 1) * 0.021) - 0.0045, 0.03 - z, 0.002), 0.003); }
       f = sdMin(f, sdMax(sdMax(ax - 0.007, E - 0.004, 0.002), 0.09 - y, 0.002), 0.003); }
     return Math.max(f, -y); }; }
 const AHELM_ZONES = 'Zones colours: blue = the helmet, red = the horsehair crest, green = the wooden stand.';
