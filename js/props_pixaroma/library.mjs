@@ -10995,13 +10995,14 @@ function fruitMesh(P) {
     const cal = new THREE.SphereGeometry(0.0032, 10, 8); cal.scale(1, 0.5, 1); cal.translate(0, 0.05 * H, 0); body.add(tagMesh(cal, 'foot'));
     if (half) body.rotation.z = -Math.PI / 2;
     add(body);
-  } else if (K === 'banana') { const L = P.d * 5.3, Rb = P.d / 2, span = 1.55, Rc = L / span, NU = 160, M = 60, rowsP = [], rowsC = [];
+  } else if (K === 'banana') { const bk = P.ban || 'cavendish', L = P.d * (bk === 'baby' ? 3.6 : bk === 'plantain' ? 6.4 : 5.3), Rb = P.d / 2, span = bk === 'baby' ? 1.2 : bk === 'plantain' ? 1.05 : 1.55, Rc = L / span, NU = 160, M = 60, rowsP = [], rowsC = [];
+    const rk = bk === 'baby' ? 0.25 : bk === 'plantain' ? 0.75 : 0.45;   // (12-06) a baby banana short, chubby, soft-sided; a plantain long, straighter, angular
     // 11-28 look pass (it read as a stiff tube): more curve; a round STALK (u < 0.08, cut flat) that widens slowly into
     // the body, full from 0.3 to 0.65, then narrowing to a rounded tip with a small dark nub (it ended in a flat cut)
     const tipR = u => u <= 0.94 ? 1 - 0.55 * sstep(0.65, 0.94, u) : Math.max(0.45 * Math.sqrt(Math.max(0, 1 - ((u - 0.94) / 0.052) ** 2)), u < 0.998 ? 0.13 : 0.08);
     const taper = u => (u < 0.08 ? 0.27 : u < 0.3 ? 0.27 + 0.73 * sstep(0.08, 0.3, u) : 1) * tipR(u);
     const frame = u => { const th = (u - 0.5) * span; return { c: fdV(Rc * Math.sin(th), 0, Rc * (1 - Math.cos(th))), n: fdV(-Math.sin(th), 0, Math.cos(th)) }; };
-    const pent = ph => { const a = Math.PI / 5, q = ((((ph + Math.PI / 2 + a) % (2 * a)) + 2 * a) % (2 * a)) - a; return 1 + (1 / Math.cos(q) - 1) * 0.45; };
+    const pent = ph => { const a = Math.PI / 5, q = ((((ph + Math.PI / 2 + a) % (2 * a)) + 2 * a) % (2 * a)) - a; return 1 + (1 / Math.cos(q) - 1) * rk; };
     const push = (fn) => { const pos = new Float32Array(M * 3), col = new Float32Array(M * 3); for (let j = 0; j < M; j++) { const [p, c] = fn(2 * Math.PI * j / M); pos[j * 3] = p.x; pos[j * 3 + 1] = p.y; pos[j * 3 + 2] = p.z; col[j * 3] = c.r; col[j * 3 + 1] = c.g; col[j * 3 + 2] = c.b; } rowsP.push(pos); rowsC.push(col); };
     const f0 = frame(0); push(() => [f0.c.clone(), COL.foot]);
     for (let i = 0; i <= NU; i++) { const u = 0.004 + 0.992 * i / NU, f = frame(u), r = Rb * taper(u), cz = u < 0.08 || u > 0.975 ? COL.foot : COL.glass;
@@ -11064,14 +11065,15 @@ const CI_DEF = Object.assign({}, FR_DEF, { kind: 'citrus' });
 const CI_PRESETS = [['Orange', {}], ['Orange cut in half', { cut: 'half' }], ['Lemon', { citrus: 'lemon' }], ['Lemon cut in half', { citrus: 'lemon', cut: 'half' }], ['Lime', { citrus: 'lime' }], ['Grapefruit half', { citrus: 'grapefruit', cut: 'half' }]];
 const CI_TABS = [{ id: 'shape', name: 'Citrus', rows: [{ k: 'citrus', l: 'Fruit', type: 'choice', opts: [['orange', 'Orange'], ['lemon', 'Lemon'], ['lime', 'Lime'], ['grapefruit', 'Grapefruit']] }, { k: 'cut', l: 'Cut', type: 'choice', opts: [['whole', 'Whole'], ['half', 'In half']] }, srow('seed', 'Variation', 0, 20, 1, { int: true })] }];
 const BA_DEF = Object.assign({}, FR_DEF, { kind: 'banana', d: 0.036 });
-const BA_PRESETS = [['Banana', {}], ['Small banana', { d: 0.028, seed: 3 }], ['Big banana', { d: 0.042, seed: 6 }]];
-const BA_TABS = [{ id: 'shape', name: 'Banana', rows: [srow('d', 'Thickness', 0.022, 0.05, 0.001), srow('seed', 'Variation', 0, 20, 1, { int: true })] }];
+// (12-06, the size-only scan: the three were one banana scaled) the small one a baby banana, the big one a plantain
+const BA_PRESETS = [['Banana', {}], ['Small banana', { d: 0.028, seed: 3, ban: 'baby' }], ['Big banana', { d: 0.042, seed: 6, ban: 'plantain' }]];
+const BA_TABS = [{ id: 'shape', name: 'Banana', rows: [{ k: 'ban', l: 'Kind', type: 'choice', opts: [['cavendish', 'Banana'], ['baby', 'Baby banana'], ['plantain', 'Plantain']] }, srow('d', 'Thickness', 0.022, 0.05, 0.001), srow('seed', 'Variation', 0, 20, 1, { int: true })] }];
 const BREAD_DEF = Object.assign({}, FR_DEF, { kind: 'bread', d: 0.2 });
 const BREAD_PRESETS = [['Tin loaf', {}], ['Round loaf', { bread: 'boule' }], ['Baguette', { bread: 'baguette' }], ['Small round loaf', { bread: 'boule', d: 0.14, seed: 5 }]];
 const BREAD_TABS = [{ id: 'shape', name: 'Bread', rows: [{ k: 'bread', l: 'Bread', type: 'choice', opts: [['loaf', 'Tin loaf'], ['boule', 'Round'], ['baguette', 'Baguette']] }, srow('d', 'Round loaf size', 0.1, 0.3, 0.001), srow('seed', 'Variation', 0, 20, 1, { int: true })] }];
 const fruitOff = (k, P) => (k === 'lobes' && P.kind !== 'apple') || (k === 'd' && P.kind === 'bread' && P.bread !== 'boule');
 const fruitWords = P => P.kind === 'bread' ? ({ loaf: 'A tin loaf of bread with a split, golden top.', boule: 'A round crusty loaf with a cross cut on top.', baguette: 'A long French baguette with five diagonal cuts.' })[P.bread]
-  : P.kind === 'banana' ? 'A ripe banana lying on its side.' : P.kind === 'citrus' ? `A${P.cut === 'half' ? ' ' + P.citrus + ' cut in half, its segments showing' : (P.citrus === 'orange' ? 'n orange' : ' ' + P.citrus) + ' with a dimpled peel'}.`
+  : P.kind === 'banana' ? (P.ban === 'baby' ? 'A short, chubby ripe baby banana lying on its side.' : P.ban === 'plantain' ? 'A long, straighter, angular plantain lying on its side.' : 'A ripe banana lying on its side.') : P.kind === 'citrus' ? `A${P.cut === 'half' ? ' ' + P.citrus + ' cut in half, its segments showing' : (P.citrus === 'orange' ? 'n orange' : ' ' + P.citrus) + ' with a dimpled peel'}.`
   : `A${P.kind === 'apple' ? 'n apple' : ' pear'}${P.cut === 'half' ? ` cut in half through the stem, the core and pips showing${P.leaf === 'yes' && P.stem > 0.001 ? ', a leaf on its stem' : ''}` : P.leaf === 'yes' && P.stem > 0.001 ? ' with a leaf on its stem' : ''}.`;
 const FOOD_ZONES = 'Zones colours: blue = skin, peel and crust, red = the leaf, the core and the white pith, yellow = pips, green = stems, the calyx and the banana ends, purple = flesh and citrus segments.';
 /* ===== END FOOD ===== */
@@ -13862,30 +13864,41 @@ function craneMesh(P) {
 // 11-30 (the user's sci-fi set): it can also HOVER (no legs, lifted: userData.air, as the flying bat), optionally with a
 // cone of light from its belly down to the ground (then it touches the floor again, so no userData.air)
 const UFO_ZONES = 'Zones colours: red = the hull, blue = the glass dome, yellow = the landing legs, pads and the belly hub, purple = the lights and the glowing disc under it, green = the light beam.';
-const UFO_DEF = { d: 10, pose: 'landed', beam: 'no', air: 3 };
-const UFO_PRESETS = [['Flying saucer', {}], ['Small saucer', { d: 4 }], ['Mothership', { d: 30 }], ['Hovering saucer', { pose: 'hover' }], ['Saucer with a light beam', { pose: 'hover', beam: 'yes', air: 4 }]];
-const UFO_TABS = [{ id: 'shape', name: 'Saucer', rows: [srow('d', 'Diameter (m)', 3, 30, 0.5, { nice: [6, 14] }),
+// (12-06, the size-only scan: the small saucer and the mothership were the classic saucer scaled) a Model choice: the
+// classic saucer, a stubby SCOUT under a big bubble canopy, a MOTHERSHIP (a flat wide disc, a second deck, a tower with
+// a small dome, two rings of lights, six legs)
+const UFO_DEF = { d: 10, pose: 'landed', beam: 'no', air: 3, model: 'classic' };
+const UFO_PRESETS = [['Flying saucer', {}], ['Small saucer', { d: 4, model: 'scout' }], ['Mothership', { d: 30, model: 'mother' }], ['Hovering saucer', { pose: 'hover' }], ['Saucer with a light beam', { pose: 'hover', beam: 'yes', air: 4 }]];
+const UFO_TABS = [{ id: 'shape', name: 'Saucer', rows: [{ k: 'model', l: 'Model', type: 'choice', opts: [['classic', 'Classic saucer'], ['scout', 'Scout, big canopy'], ['mother', 'Mothership, two decks']] }, srow('d', 'Diameter (m)', 3, 30, 0.5, { nice: [6, 14] }),
   { k: 'pose', l: 'Pose', type: 'choice', opts: [['landed', 'Landed on three legs'], ['hover', 'Hovering']] }, { k: 'beam', l: 'Light beam', type: 'choice', opts: [['no', 'No'], ['yes', 'Down to the ground']] },
   srow('air', 'Height above the ground (m)', 0.5, 20, 0.1)] }];
 const ufoOff = (k, P) => (k === 'beam' || k === 'air') && P.pose !== 'hover';
 const ufoWords = P => P.pose === 'hover' ? `A flying saucer (UFO) about ${P.d} m across, hovering ${+(+P.air).toFixed(1)} m above the ground: a smooth disc-shaped hull, a glass dome on top, a ring of lights round its rim, a glowing hub underneath${P.beam === 'yes' ? ', a wide cone of light beaming down from its underside to the ground' : ''}.`
   : `A flying saucer (UFO) about ${P.d} m across, landed on three legs: a smooth disc-shaped hull, a glass dome on top, a ring of lights round its rim, a glowing hub underneath.`;
 function ufoMesh(P) {
+  const md = P.model || 'classic', scout = md === 'scout', mother = md === 'mother';
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = 1.4, R = 5;   // the hull's middle 1.4 m up
-  // the belly 0.75 m down, the top 0.85 m up (0.6 / 0.62 read as a thin plate)
-  const yb = r => -0.75 * Math.pow(Math.max(0, 1 - (r / R) ** 2), 0.8), yt = r => 0.85 * Math.pow(Math.max(0, 1 - (r / R) ** 2), 0.6), pts = [];
+  // the belly 0.75 m down, the top 0.85 m up (0.6 / 0.62 read as a thin plate); the scout thicker, the mothership flatter
+  const [bD, tU] = scout ? [1.0, 1.15] : mother ? [0.42, 0.4] : [0.75, 0.85];
+  const yb = r => -bD * Math.pow(Math.max(0, 1 - (r / R) ** 2), 0.8), yt = r => tU * Math.pow(Math.max(0, 1 - (r / R) ** 2), 0.6), pts = [];
   for (let i = 0; i <= 40; i++) { const r = R * i / 40; pts.push(new THREE.Vector2(Math.max(r, 0.001), H + yb(r))); }
   for (let i = 39; i >= 0; i--) { const r = R * i / 40; pts.push(new THREE.Vector2(Math.max(r, 0.001), H + yt(r))); }
   pts.push(new THREE.Vector2(0, H + yt(0))); pts.unshift(new THREE.Vector2(0, H + yb(0)));
-  add(tagMesh(new THREE.LatheGeometry(pts, 64), 'cap'));   // the hull
-  add(tagMesh(new THREE.SphereGeometry(1.9, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, H + 0.7, 0), 'glass'));   // the dome, its base 7 cm under the hull's top at r 1.9 (0.774)
-  for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; add(tagMesh(new THREE.SphereGeometry(0.12, 14, 10).translate(4.8 * Math.cos(a), H + 0.12, 4.8 * Math.sin(a)), 'liquid')); }   // rim lights, half in the hull (its top 0.184 there)
-  add(tagMesh(new THREE.CylinderGeometry(1.5, 1.2, 0.4, 40).translate(0, H - 0.85, 0), 'label'));   // the belly hub, its top 5 cm into the hull (-0.698 at r 1.5)
-  add(tagMesh(new THREE.CylinderGeometry(1.0, 1.0, 0.05, 40).translate(0, H - 1.06, 0), 'liquid'));   // the glowing disc under it
-  if (P.pose !== 'hover') for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3, c = Math.cos(a), s = Math.sin(a);
-    const A = new THREE.Vector3(2.2 * c, H - 0.55, 2.2 * s), B = new THREE.Vector3(3.0 * c, 0.1, 3.0 * s), d = B.clone().sub(A);   // from inside the belly (its surface -0.632 there) to the pad's top face (ending at 0.06 the tilted end disc dipped 7 mm under the pad and lifted the pads off the floor)
+  add(tagMesh(new THREE.LatheGeometry(pts, 96), 'cap'));   // the hull
+  if (mother) {   // the second deck (a lathe with a soft edge, 5 cm into the hull) and the tower with its small dome
+    add(tagMesh(new THREE.LatheGeometry([[0, H + yt(0) - 0.05], [3.1, H + yt(3.1) - 0.05], [3.2, H + yt(3.2) + 0.1], [3.15, H + 0.95], [3.0, H + 1.0], [0, H + 1.0]].map(([r, y]) => new THREE.Vector2(Math.max(r, 0.001), y)), 96), 'cap'));
+    add(tagMesh(new THREE.CylinderGeometry(1.1, 1.3, 0.9, 64).translate(0, H + 1.4, 0), 'cap'));
+    add(tagMesh(new THREE.SphereGeometry(1.0, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, H + 1.8, 0), 'glass'));
+    for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12; add(tagMesh(new THREE.SphereGeometry(0.11, 14, 10).translate(3.18 * Math.cos(a), H + 0.6, 3.18 * Math.sin(a)), 'liquid')); } }
+  else { const rd = scout ? 2.7 : 1.9; add(tagMesh(new THREE.SphereGeometry(rd, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, H + yt(rd) - 0.07, 0), 'glass')); }   // the dome, its base 7 cm under the hull's top
+  for (let k = 0, n = scout ? 8 : mother ? 32 : 16; k < n; k++) { const a = k * 2 * Math.PI / n, rl = scout ? 0.2 : 0.12; add(tagMesh(new THREE.SphereGeometry(rl, 14, 10).translate(4.8 * Math.cos(a), H + yt(4.8) * 0.65, 4.8 * Math.sin(a)), 'liquid')); }   // rim lights, half in the hull
+  const hubY = md === 'classic' ? H - 0.85 : H + yb(1.5) - 0.15;   // the hub's top 5 cm into the hull, whatever the belly
+  add(tagMesh(new THREE.CylinderGeometry(1.5, 1.2, 0.4, 40).translate(0, hubY, 0), 'label'));   // the belly hub, its top 5 cm into the hull (-0.698 at r 1.5)
+  add(tagMesh(new THREE.CylinderGeometry(1.0, 1.0, 0.05, 40).translate(0, hubY - 0.21, 0), 'liquid'));   // the glowing disc under it
+  if (P.pose !== 'hover') for (let k = 0, nL = mother ? 6 : 3; k < nL; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / nL, c = Math.cos(a), s = Math.sin(a), r0 = mother ? 3.2 : 2.2, r1 = mother ? 3.9 : 3.0;
+    const A = new THREE.Vector3(r0 * c, md === 'classic' ? H - 0.55 : H + yb(r0) + 0.08, r0 * s), B = new THREE.Vector3(r1 * c, 0.1, r1 * s), d = B.clone().sub(A);   // from inside the belly (its surface -0.632 there) to the pad's top face (ending at 0.06 the tilted end disc dipped 7 mm under the pad and lifted the pads off the floor)
     add(tagMesh(new THREE.CylinderGeometry(0.1, 0.1, d.length(), 14).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2), 'label'));   // a leg
-    add(tagMesh(new THREE.CylinderGeometry(0.35, 0.4, 0.1, 24).translate(3.0 * c, 0.05, 3.0 * s), 'label')); }   // its pad on the floor
+    add(tagMesh(new THREE.CylinderGeometry(0.35, 0.4, 0.1, 24).translate(r1 * c, 0.05, r1 * s), 'label')); }   // its pad on the floor
   const sc = P.d / 10; g.scale.setScalar(sc);
   const out = centreGroup(new THREE.Group().add(g));
   if (P.pose === 'hover') { const air = clamp(+P.air || 3, 0.5, 20); out.children[0].position.y += air;
@@ -14204,10 +14217,12 @@ function hamkMesh() {
 // 1.2 m, an upper bowl 0.62 m at 1.7 m, a finial to 1.9 m; the Size slider scales it all): every stone part a lathed
 // closed profile (the bowls are dishes: underside, rim, inner surface back to the axis), water as discs into the walls
 const FNT_ZONES = 'Zones colours: red = the stone, blue = the water, yellow = the finial.';
-const FNT_DEF = { size: 1 };
-const FNT_PRESETS = [['Garden fountain', {}], ['Small fountain', { size: 0.6 }], ['Big fountain', { size: 1.5 }]];
-const FNT_TABS = [{ id: 'shape', name: 'Fountain', rows: [srow('size', 'Size', 0.5, 1.6, 0.01)] }];
-const fntWords = P => `A ${P.size < 0.8 ? 'small ' : P.size > 1.2 ? 'large ' : ''}two-tier stone garden fountain: a round basin of water on the ground, a carved pedestal holding a wide bowl of water, a smaller bowl above it and a finial on top.`;
+// (12-06, the size-only scan: the three fountains were one shape scaled) a Bowls choice: one bowl with a bubbler
+// finial (the small one), two (the garden one), three (the big one: a third pedestal and a small top bowl)
+const FNT_DEF = { size: 1, tiers: 'two' };
+const FNT_PRESETS = [['Garden fountain', {}], ['Small fountain', { size: 0.6, tiers: 'one' }], ['Big fountain', { size: 1.5, tiers: 'three' }]];
+const FNT_TABS = [{ id: 'shape', name: 'Fountain', rows: [{ k: 'tiers', l: 'Bowls', type: 'choice', opts: [['one', 'One'], ['two', 'Two'], ['three', 'Three']] }, srow('size', 'Size', 0.5, 1.6, 0.01)] }];
+const fntWords = P => { const t = P.tiers || 'two'; return `A ${P.size < 0.8 ? 'small ' : P.size > 1.2 ? 'large ' : ''}${t === 'one' ? 'one-bowl' : t === 'three' ? 'three-tier' : 'two-tier'} stone garden fountain: a round basin of water on the ground, a carved pedestal holding a wide bowl of water${t === 'one' ? ' with a bubbling finial in its middle' : t === 'three' ? ', a smaller bowl above it, a third small bowl on top and a finial' : ', a smaller bowl above it and a finial on top'}.`; };
 function fntMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   const lathe = (pts, zone, seg) => add(tagMesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(Math.max(r, 0.001), y)), seg || 64), zone));
@@ -14217,12 +14232,18 @@ function fntMesh(P) {
   lathe([[0, 0.08], [0.24, 0.08], [0.24, 0.2], [0.12, 0.3], [0.09, 0.45], [0.16, 0.65], [0.09, 0.85], [0.15, 1.0], [0, 1.0]], 'cap');   // the pedestal, from inside the basin's floor
   lathe([[0, 0.98], [0.12, 0.98], [0.3, 1.02], [0.5, 1.1], [0.6, 1.18], [0.62, 1.2], [0.62, 1.24], [0.58, 1.25], [0.5, 1.2], [0.3, 1.13], [0, 1.1]], 'cap');   // the lower bowl (the pedestal's top inside it)
   water(0.505, 1.19);   // its water, the top face's edge 5 mm into the sloped wall (at 0.476 a 2.4 cm ring of dry stone showed round it)
-  lathe([[0, 1.08], [0.1, 1.08], [0.06, 1.2], [0.1, 1.38], [0.055, 1.52], [0.08, 1.6], [0, 1.6]], 'cap', 40);   // the upper pedestal, from inside the lower bowl
-  lathe([[0, 1.58], [0.07, 1.58], [0.18, 1.62], [0.28, 1.67], [0.31, 1.7], [0.31, 1.72], [0.29, 1.73], [0.24, 1.7], [0.13, 1.665], [0, 1.65]], 'cap', 48);   // the upper bowl
-  water(0.252, 1.695);
-  add(tagMesh(new THREE.CylinderGeometry(0.025, 0.035, 0.16, 16).translate(0, 1.72, 0), 'label'));   // the finial's stem, from inside the upper bowl
-  add(tagMesh(new THREE.SphereGeometry(0.06, 20, 14).translate(0, 1.83, 0), 'label'));   // its ball
-  add(tagMesh(new THREE.ConeGeometry(0.025, 0.08, 14).translate(0, 1.92, 0), 'label'));   // its tip
+  const tiers = P.tiers || 'two'; let fy = tiers === 'one' ? 1.15 : 1.72;   // the finial's stem middle: from inside the top bowl's floor
+  if (tiers !== 'one') {
+    lathe([[0, 1.08], [0.1, 1.08], [0.06, 1.2], [0.1, 1.38], [0.055, 1.52], [0.08, 1.6], [0, 1.6]], 'cap', 40);   // the upper pedestal, from inside the lower bowl
+    lathe([[0, 1.58], [0.07, 1.58], [0.18, 1.62], [0.28, 1.67], [0.31, 1.7], [0.31, 1.72], [0.29, 1.73], [0.24, 1.7], [0.13, 1.665], [0, 1.65]], 'cap', 48);   // the upper bowl
+    water(0.252, 1.695); }
+  if (tiers === 'three') {   // a third pedestal from inside the upper bowl, a small top bowl with its water
+    lathe([[0, 1.63], [0.07, 1.63], [0.045, 1.75], [0.07, 1.88], [0.04, 1.98], [0.06, 2.05], [0, 2.05]], 'cap', 40);
+    lathe([[0, 2.03], [0.05, 2.03], [0.11, 2.06], [0.17, 2.1], [0.19, 2.12], [0.19, 2.135], [0.175, 2.14], [0.145, 2.12], [0.08, 2.1], [0, 2.09]], 'cap', 40);
+    water(0.155, 2.125); fy = 2.15; }
+  add(tagMesh(new THREE.CylinderGeometry(0.025, 0.035, 0.16, 16).translate(0, fy, 0), 'label'));   // the finial's stem, from inside the top bowl
+  add(tagMesh(new THREE.SphereGeometry(0.06, 20, 14).translate(0, fy + 0.11, 0), 'label'));   // its ball
+  add(tagMesh(new THREE.ConeGeometry(0.025, 0.08, 14).translate(0, fy + 0.2, 0), 'label'));   // its tip
   g.scale.setScalar(P.size); return centreGroup(new THREE.Group().add(g));
 }
 // FIREPLACE (REAL size, a stone mantelpiece 1.5 m wide and 1.1 m tall standing against a wall, its back flat at z -0.15;
@@ -20142,13 +20163,15 @@ function snowmanMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 function pumpkinMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, white = P.kind === 'white', jack = P.kind === 'jack', R = (white ? 0.12 : 0.16) * P.size, hf = white ? 0.58 : 0.74, n = white ? 14 : 10;
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, white = P.kind === 'white', jack = P.kind === 'jack', R = (white ? 0.12 : 0.16) * P.size, hf = white ? 0.58 : P.kind === 'giant' ? 0.56 : 0.74, n = white ? 14 : P.kind === 'giant' ? 16 : 10;
   const tri = (x, y, cx, cy, s, up) => { const dx = (x - cx) / s, dy = (y - cy) / s * (up ? 1 : -1); return Math.max(-dy - 0.5, Math.max(dy * 0.5 + Math.abs(dx) * 0.87 - 0.5, -1e9)); };
   const face = (x, y) => { if (!jack) return 1; let d = Math.min(tri(x, y, -0.3, 0.17, 0.2, true), tri(x, y, 0.3, 0.17, 0.2, true), tri(x, y, 0, -0.03, 0.12, true));
     const yt = -0.2 - 0.12 * x * x, yb = -0.46 + 0.32 * x * x; let m = Math.max(Math.abs(x) - 0.56, Math.max(yt - y, y - yb) * 0.0 + Math.max(y - yt, yb - y)); for (const tx of [-0.22, 0.18]) m = Math.max(m, -Math.max(Math.abs(x - tx) - 0.055, (yt + 0.002) - y, y - (yt - 0.09))); m = Math.max(m, -Math.max(Math.abs(x) - 0.05, y - (yb + 0.075), (yb - 0.002) - y));
     d = Math.min(d, m); return sstep(-0.012, 0.012, d); };
   const NL = jack ? 150 : 90, NA = jack ? 300 : 200;
-  add(swRows(NL, NA, (i, a) => { const ph = Math.PI * i / NL, s = Math.sin(ph), rib = 1 - 0.09 * Math.exp(-Math.pow(Math.sin(n * a / 2), 2) / 0.02) * Math.pow(s, 0.6), rr = R * Math.pow(s, 0.9) * rib, y = -R * hf * Math.cos(ph) - 0.06 * R * Math.exp(-Math.pow(ph / 0.35, 2)) + 0.05 * R * Math.exp(-Math.pow((Math.PI - ph) / 0.35, 2));
+  // (12-06) a GIANT pumpkin (Atlantic Giant): flatter, shallow ribs, lumpy, sagging wider toward its base
+  const giant = P.kind === 'giant', lump = (ph, a, s) => giant ? (1 + 0.15 * sstep(0.45, 0.95, ph / Math.PI)) * (1 + 0.035 * Math.sin(3 * a + 1) * s + 0.025 * Math.sin(5 * a + 2) * Math.sin(2 * ph)) : 1;
+  add(swRows(NL, NA, (i, a) => { const ph = Math.PI * i / NL, s = Math.sin(ph), rib = 1 - (giant ? 0.045 : 0.09) * Math.exp(-Math.pow(Math.sin(n * a / 2), 2) / 0.02) * Math.pow(s, 0.6), rr = R * Math.pow(s, 0.9) * rib * lump(ph, a, s), y = -R * hf * Math.cos(ph) - 0.06 * R * Math.exp(-Math.pow(ph / 0.35, 2)) + 0.05 * R * Math.exp(-Math.pow((Math.PI - ph) / 0.35, 2));
     let x = rr * Math.cos(a), z = rr * Math.sin(a), yy = y; if (jack && z > 0.2 * R) { const fx = x / R, fy = y / (R * hf); const k = 1 - face(fx, fy); if (k > 0) { const dep = 0.24 * k; x *= 1 - dep; z *= 1 - dep; yy *= 1 - dep * 0.4; } } return [x, yy, z]; }, white ? COL.glass : COL.cap, false));
   const yTop = R * hf - 0.06 * R, sp = [], cv = new THREE.CatmullRomCurve3([hdV(0, yTop - 0.02 * R, 0), hdV(0, yTop + 0.18 * R, 0), hdV(0.06 * R, yTop + 0.34 * R, 0.02 * R), hdV(0.15 * R, yTop + 0.42 * R, 0.03 * R)]), N = 30;
   for (let i = 0; i <= N; i++) { const t = i / N, c = cv.getPoint(t), T = cv.getTangent(t), U = hdV(1, 0, 0).cross(T).normalize(), V = T.clone().cross(U), r0 = R * (0.1 - 0.035 * t + 0.08 * Math.exp(-t / 0.08)), lp = []; for (let j = 0; j < 40; j++) { const a = 2 * Math.PI * j / 40, rr = r0 * (1 + 0.13 * Math.cos(6 * a + 3 * t)); lp.push([c.x + (U.x * Math.cos(a) + V.x * Math.sin(a)) * rr, c.y + (U.y * Math.cos(a) + V.y * Math.sin(a)) * rr, c.z + (U.z * Math.cos(a) + V.z * Math.sin(a)) * rr]); } sp.push(lp); }
@@ -20228,9 +20251,9 @@ const SNM_PRESETS = [['Snowman', {}], ['Snowman with a beanie', { hat: 'beanie' 
 const SNM_TABS = [{ id: 'shape', name: 'Snowman', rows: [{ k: 'hat', l: 'Hat', type: 'choice', opts: [['top', 'Top hat'], ['beanie', 'Beanie'], ['none', 'None']] }, { k: 'scarf', l: 'Scarf', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'arms', l: 'Twig arms', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
 const snowmanWords = P => `A snowman of three snowballs with coal eyes and buttons and a carrot nose${P.arms === 'yes' ? ', twig arms' : ''}${P.scarf === 'yes' ? ', a scarf' : ''}${P.hat === 'top' ? ' and a top hat' : P.hat === 'beanie' ? ' and a beanie' : ''}.`;
 const PMK_DEF = { kind: 'pumpkin', size: 1 };
-const PMK_PRESETS = [['Pumpkin', {}], ['Jack-o-lantern', { kind: 'jack' }], ['White pumpkin', { kind: 'white' }], ['Giant pumpkin', { size: 2.2 }]];
-const PMK_TABS = [{ id: 'shape', name: 'Pumpkin', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['pumpkin', 'Orange pumpkin'], ['jack', 'Carved jack-o-lantern'], ['white', 'White pumpkin']] }, srow('size', 'Size', 0.5, 3, 0.01)] }];
-const pumpkinWords = P => P.kind === 'jack' ? 'A carved jack-o-lantern pumpkin with triangle eyes and a toothy grin.' : `A ribbed ${P.kind === 'white' ? 'white ' : ''}pumpkin with a twisted stem.`;
+const PMK_PRESETS = [['Pumpkin', {}], ['Jack-o-lantern', { kind: 'jack' }], ['White pumpkin', { kind: 'white' }], ['Giant pumpkin', { size: 2.2, kind: 'giant' }]];
+const PMK_TABS = [{ id: 'shape', name: 'Pumpkin', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['pumpkin', 'Orange pumpkin'], ['jack', 'Carved jack-o-lantern'], ['white', 'White pumpkin'], ['giant', 'Giant (flat, lumpy)']] }, srow('size', 'Size', 0.5, 3, 0.01)] }];
+const pumpkinWords = P => P.kind === 'jack' ? 'A carved jack-o-lantern pumpkin with triangle eyes and a toothy grin.' : P.kind === 'giant' ? 'A huge giant pumpkin, flattened and lumpy with shallow ribs, sagging wider toward its base, with a short twisted stem.' : `A ribbed ${P.kind === 'white' ? 'white ' : ''}pumpkin with a twisted stem.`;
 const WRT_DEF = { kind: 'advent', lit: 2 };
 const WRT_PRESETS = [['Advent wreath', {}], ['All four candles lit', { lit: 4 }], ['Door wreath', { kind: 'door' }]];
 const WRT_TABS = [{ id: 'shape', name: 'Wreath', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['advent', 'Advent wreath (flat, 4 candles)'], ['door', 'Door wreath with a bow']] }, srow('lit', 'Candles lit', 0, 4, 1)] }];
@@ -20577,13 +20600,19 @@ function graveMesh(P) {
 // sheet draped over a round head, falling in folds from the shoulders to a hem that spreads on the floor, two dark eye
 // holes (and an open mouth). One closed surface: the floor under it, the spread hem, then the sheet up to the head
 const GHOST_ZONES = 'Zones colours: blue = the sheet, purple = the eye holes and the mouth.';
-const GHOST_DEF = { size: 0.9, face: 'eyes' };
-const GHOST_PRESETS = [['Sheet ghost', {}], ['Ghost saying boo', { face: 'boo' }], ['Small ghost', { size: 0.3 }], ['Life-size ghost', { size: 1.7 }]];
-const GHOST_TABS = [{ id: 'shape', name: 'Ghost', rows: [{ k: 'face', l: 'Face', type: 'choice', opts: [['eyes', 'Two eye holes'], ['boo', 'Eyes + an open mouth']] }, srow('size', 'Height (m)', 0.25, 1.9, 0.01)] }];
-const ghostWords = P => `A ${P.size < 0.5 ? 'small ' : P.size > 1.4 ? 'life-size ' : ''}Halloween sheet ghost, about ${Math.round(P.size * 100)} cm tall: a white sheet draped over a round head, falling in folds to a hem that spreads on the floor, two dark eye holes${P.face === 'boo' ? ' and a round open mouth' : ''}.`;
+// (12-06, the size-only scan: the small and the life-size ghost were the same sheet scaled) a Shape choice: the round
+// decoration ghost, a ghost holding its arms out under the sheet (the sheet hangs from the arms), or a PERSON under a
+// sheet (shoulders, a neck, a head, the body flatter front to back)
+const GHOST_DEF = { size: 0.9, face: 'eyes', form: 'decor' };
+const GHOST_PRESETS = [['Sheet ghost', {}], ['Ghost saying boo', { face: 'boo' }], ['Small ghost', { size: 0.3, form: 'arms' }], ['Life-size ghost', { size: 1.7, form: 'person' }]];
+const GHOST_TABS = [{ id: 'shape', name: 'Ghost', rows: [{ k: 'face', l: 'Face', type: 'choice', opts: [['eyes', 'Two eye holes'], ['boo', 'Eyes + an open mouth']] }, { k: 'form', l: 'Shape', type: 'choice', opts: [['decor', 'Round decoration'], ['arms', 'Arms out'], ['person', 'A person under a sheet']] }, srow('size', 'Height (m)', 0.25, 1.9, 0.01)] }];
+const ghostWords = P => `A ${P.size < 0.5 ? 'small ' : P.size > 1.4 ? 'life-size ' : ''}Halloween sheet ghost, about ${Math.round(P.size * 100)} cm tall: ${P.form === 'person' ? 'a person under a white sheet, the sheet over the head and shoulders' : P.form === 'arms' ? 'a white sheet over a round head, held out by two raised arms so it hangs in drapes from them' : 'a white sheet draped over a round head'}, falling in folds to a hem that spreads on the floor, two dark eye holes${P.face === 'boo' ? ' and a round open mouth' : ''}.`;
 function ghostMesh(P) {
-  const s = clamp(+P.size || 0.9, 0.25, 1.9) / 0.9, nz = sfValue(91), boo = P.face === 'boo', M = 360;
-  const spc = new THREE.SplineCurve([[0.3, 0.006], [0.27, 0.025], [0.235, 0.1], [0.2, 0.25], [0.177, 0.4], [0.162, 0.52], [0.157, 0.6], [0.148, 0.655], [0.133, 0.69], [0.131, 0.72], [0.136, 0.78], [0.122, 0.84], [0.088, 0.882], [0.0, 0.9]].map(([r, y]) => new THREE.Vector2(r, y)));
+  const s = clamp(+P.size || 0.9, 0.25, 1.9) / 0.9, nz = sfValue(91), boo = P.face === 'boo', M = 360, form = P.form || 'decor', person = form === 'person', arms = form === 'arms';
+  const spc = new THREE.SplineCurve((person ? [[0.27, 0.006], [0.25, 0.03], [0.215, 0.12], [0.192, 0.3], [0.184, 0.5], [0.19, 0.6], [0.172, 0.665], [0.118, 0.703], [0.088, 0.728], [0.098, 0.765], [0.102, 0.805], [0.088, 0.85], [0.052, 0.886], [0.0, 0.9]]
+    : [[0.3, 0.006], [0.27, 0.025], [0.235, 0.1], [0.2, 0.25], [0.177, 0.4], [0.162, 0.52], [0.157, 0.6], [0.148, 0.655], [0.133, 0.69], [0.131, 0.72], [0.136, 0.78], [0.122, 0.84], [0.088, 0.882], [0.0, 0.9]]).map(([r, y]) => new THREE.Vector2(r, y)));
+  // a person's body is flatter front to back below the neck; raised arms push the sheet out at both sides and it hangs from them
+  const asp = y => person ? 0.72 + 0.28 * sstep(0.7, 0.76, y) : 1, armOut = (y, th) => { if (!arms) return 0; const dth = Math.min(Math.abs(Math.sin(th)), 1), e = Math.exp(-Math.pow(dth / 0.32, 2)); return 0.21 * e * (y < 0.6 ? Math.pow(Math.max(0, y) / 0.6, 1.6) : sstep(0.68, 0.6, y)); };
   // rows by arc length, 1.5 mm apart over the face (y 0.64-0.86) where the holes are cut, 4 mm elsewhere (at 3.7 mm the
   // holes' walls came out stepped)
   const fine = spc.getSpacedPoints(1000), uAt = y => { for (let i = 0; i <= 1000; i++) if (fine[i].y >= y) return i / 1000; return 1; }, u0 = uAt(0.64), u1 = uAt(0.86), us = [];
@@ -20592,12 +20621,12 @@ function ghostMesh(P) {
   const fold = (y, th) => 0.032 * sstep(0.66, 0.1, y) * (0.5 * Math.sin(7 * th + 0.6) + 0.3 * Math.sin(11 * th + 2.3) + 0.2 * Math.sin(17 * th + 4.1 + 2 * y)) + 0.004 * nz(Math.cos(th) * 4, y * 6, Math.sin(th) * 4) * sstep(0.7, 0.4, y);
   const holes = [[Math.PI / 2 - 0.36, 0.795, 0.03, 0.042, 0.04], [Math.PI / 2 + 0.36, 0.795, 0.03, 0.042, 0.04]]; if (boo) holes.push([Math.PI / 2, 0.705, 0.024, 0.034, 0.035]);
   const face = (r, y, th) => { let dent = 0, dark = false; for (const [te, ye, wx, wy, dep] of holes) { let dt = th - te; dt -= 2 * Math.PI * Math.round(dt / (2 * Math.PI)); const e = Math.sqrt((dt * r / wx) ** 2 + ((y - ye) / wy) ** 2); if (e < 1) { dent = Math.max(dent, dep * (1 - sstep(0.66, 1, e))); if (e < 0.83) dark = true; } } return [dent, dark]; };
-  const rows = [], cols = [], ring = fn => { const pos = new Float32Array(M * 3), col = new Float32Array(M * 3); for (let j = 0; j < M; j++) { const th = 2 * Math.PI * j / M, [r, y, dk] = fn(th), c = dk ? COL.liquid : COL.glass; pos[j * 3] = r * Math.cos(th) * s; pos[j * 3 + 1] = y * s; pos[j * 3 + 2] = r * Math.sin(th) * s; col[j * 3] = c.r; col[j * 3 + 1] = c.g; col[j * 3 + 2] = c.b; } rows.push(pos); cols.push(col); };
+  const rows = [], cols = [], ring = fn => { const pos = new Float32Array(M * 3), col = new Float32Array(M * 3); for (let j = 0; j < M; j++) { const th = 2 * Math.PI * j / M, [r, y, dk] = fn(th), c = dk ? COL.liquid : COL.glass; pos[j * 3] = r * Math.cos(th) * s; pos[j * 3 + 1] = y * s; pos[j * 3 + 2] = r * Math.sin(th) * s * asp(y); col[j * 3] = c.r; col[j * 3 + 1] = c.g; col[j * 3 + 2] = c.b; } rows.push(pos); cols.push(col); };
   const r0 = th => sp[0].x + fold(0, th), rE = th => r0(th) + 0.04 + 0.015 * Math.sin(5 * th + 1) + 0.01 * nz(Math.cos(th) * 3, Math.sin(th) * 3, 5);
   for (let k = 0; k <= 5; k++) ring(th => [(rE(th) - 0.003) * k / 5, 0]);
   for (let k = 1; k <= 4; k++) { const a = -Math.PI / 2 + Math.PI * k / 4; ring(th => [rE(th) - 0.003 + 0.003 * Math.cos(a), 0.003 + 0.003 * Math.sin(a)]); }
   for (let k = 1; k <= 3; k++) ring(th => [rE(th) - 0.003 - (rE(th) - 0.003 - r0(th)) * k / 4, 0.006]);
-  for (const q of sp) ring(th => { const r = q.x > 0 ? q.x + fold(q.y, th) : 0, [dent, dark] = q.x > 0 ? face(r, q.y, th) : [0, false]; return [Math.max(0, r - dent), q.y, dark]; });
+  for (const q of sp) ring(th => { const r = q.x > 0 ? q.x + fold(q.y, th) + armOut(q.y, th) : 0, [dent, dark] = q.x > 0 ? face(r, q.y, th) : [0, false]; return [Math.max(0, r - dent), q.y, dark]; });
   const m = gridMesh(rows, cols, M); m.userData.noSoft = true;
   return centreGroup(new THREE.Group().add(new THREE.Group().add(m)));
 }
