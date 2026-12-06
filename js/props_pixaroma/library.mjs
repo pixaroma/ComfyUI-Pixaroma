@@ -19951,6 +19951,7 @@ function boomMicMesh(P) {
   for (let s = sb; s >= se; s -= 0.01) pts.push(onPole(s, (Math.PI + 2 * Math.PI * m2) * (sb - s) / (sb - se)));
   const Q0 = pts[pts.length - 1];
   pts.push(Q0.clone().add(V(-0.07, -0.08, 0)), V(Q0.x - 0.13, Q0.y * 0.55, 0.02), V(Q0.x - 0.18, 0.14, 0.05), V(Q0.x - 0.27, rc, 0.09), V(Q0.x - 0.45, rc, 0.15), V(Q0.x - 0.62, rc, 0.13));
+  for (let i = pts.length - 1; i > 0; i--) if (pts[i].distanceTo(pts[i - 1]) < 0.001) pts.splice(i, 1);   // (12-06, tube kinks) a wrap ends where the next run starts: the doubled point made an 88 degree cusp (long reach)
   const cg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), pts.length * 4, rc, 8), cpp = cg.attributes.position;
   for (let i = 0; i < cpp.count; i++) if (cpp.getY(i) < 0) cpp.setY(i, 0);   // the floor part may dip a hair under the floor
   cg.computeVertexNormals(); parts.liquid.push(cg);
