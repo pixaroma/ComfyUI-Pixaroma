@@ -12637,9 +12637,12 @@ function barrowMesh(P) {
     add(gaTube([gaV(-0.28, 0.425, s * 0.2), gaV(-0.32, 0.2, s * 0.225), gaV(-0.35, 0.02, s * 0.245)], () => 0.014, 12, COL.label, 24)); add(sfBox(0.07, 0.012, 0.04, -0.35, 0, s * 0.245, 'label', 0.003));
     add(gaTube([gaV(0.2, yb - 0.016, s * 0.17), gaV(0.26, yb + 0.02, s * 0.21), gaV(0.3, yb + 0.07, s * 0.24)], () => 0.008, 10, COL.label, 12)); }
   add(gaTube([gaV(-0.2, yb - 0.016, -0.18), gaV(-0.2, yb - 0.016, 0.18)], () => 0.012, 12, COL.label, 8));
-  const ty = new THREE.TorusGeometry(0.157, 0.043, 18, 72); ty.translate(0.62, 0.2, 0); add(tagMesh(ty, 'foot'));
-  const rimG = fdLathe([[0.0005, -0.035], [0.12, -0.035], [0.125, -0.028], [0.118, -0.02], [0.05, -0.012], [0.03, -0.04], [0.03, 0.04], [0.05, 0.012], [0.118, 0.02], [0.125, 0.028], [0.12, 0.035], [0.0005, 0.035]], 48); rimG.rotateX(Math.PI / 2); rimG.translate(0.62, 0.2, 0); add(tagMesh(rimG, 'liquid'));
-  add(tagMesh(new THREE.CylinderGeometry(0.012, 0.012, 0.11, 12).rotateX(Math.PI / 2).translate(0.62, 0.2, 0), 'label'));
+  // (12-06 size-only scan: the small one was the big one scaled) wheels 'two' = a garden barrow with two wheels side by
+  // side OUTSIDE the fork (6 mm clear of it) on one long axle
+  const wz = P.wheels === 'two' ? [-0.115, 0.115] : [0];
+  for (const z of wz) { const ty = new THREE.TorusGeometry(0.157, 0.043, 24, 72); ty.translate(0.62, 0.2, z); add(tagMesh(ty, 'foot'));
+    const rimG = fdLathe([[0.0005, -0.035], [0.12, -0.035], [0.125, -0.028], [0.118, -0.02], [0.05, -0.012], [0.03, -0.04], [0.03, 0.04], [0.05, 0.012], [0.118, 0.02], [0.125, 0.028], [0.12, 0.035], [0.0005, 0.035]], 48); rimG.rotateX(Math.PI / 2); rimG.translate(0.62, 0.2, z); add(tagMesh(rimG, 'liquid')); }
+  add(tagMesh(new THREE.CylinderGeometry(0.012, 0.012, wz.length > 1 ? 0.32 : 0.11, 12).rotateX(Math.PI / 2).translate(0.62, 0.2, 0), 'label'));
   g.scale.setScalar(sc); return centreGroup(new THREE.Group().add(g));
 }
 function spadeMesh(P) {
@@ -12703,10 +12706,10 @@ const WC_DEF = { kind: 'metal' };
 const WC_PRESETS = [['Metal watering can', {}], ['Plastic watering can', { kind: 'plastic' }], ['Indoor watering can', { kind: 'indoor' }]];
 const WC_TABS = [{ id: 'shape', name: 'Watering can', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['metal', 'Metal'], ['plastic', 'Plastic'], ['indoor', 'Indoor']] }] }];
 const wcanWords = P => ({ metal: 'A galvanised metal watering can with a long spout and a rose, a top handle and a back handle.', plastic: 'A plastic watering can with one long moulded handle and a rose on the spout.', indoor: 'A small indoor watering can with a long thin spout.' })[P.kind];
-const WB_DEF = { size: 1 };
-const WB_PRESETS = [['Wheelbarrow', {}], ['Small wheelbarrow', { size: 0.85 }]];
-const WB_TABS = [{ id: 'shape', name: 'Wheelbarrow', rows: [srow('size', 'Size', 0.7, 1.2, 0.01)] }];
-const barrowWords = P => 'A wheelbarrow with a deep tray, a rolled lip, tubular handles, two legs and one wheel.';
+const WB_DEF = { size: 1, wheels: 'one' };
+const WB_PRESETS = [['Wheelbarrow', {}], ['Small wheelbarrow', { size: 0.85, wheels: 'two' }]];
+const WB_TABS = [{ id: 'shape', name: 'Wheelbarrow', rows: [srow('size', 'Size', 0.7, 1.2, 0.01), { k: 'wheels', l: 'Wheels', type: 'choice', opts: [['one', 'One wheel'], ['two', 'Two wheels side by side']] }] }];
+const barrowWords = P => `A ${P.wheels === 'two' ? 'garden ' : ''}wheelbarrow with a deep tray, a rolled lip, tubular handles, two legs and ${P.wheels === 'two' ? 'two wheels side by side at the front' : 'one wheel'}.`;
 const SPD_DEF = { kind: 'spade' };
 const SPD_PRESETS = [['Spade', {}], ['Digging fork', { kind: 'fork' }]];
 const SPD_TABS = [{ id: 'shape', name: 'Spade', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['spade', 'Spade'], ['fork', 'Fork']] }] }];
@@ -27439,7 +27442,7 @@ const AFRY_ZONES = 'Zones colours: blue = the body, red = the drawer and its bas
 const AFRY_DEF = { drawer: 'in', size: 'std' };
 const AFRY_PRESETS = [['Air fryer', {}], ['Air fryer, drawer out', { drawer: 'out' }], ['Compact air fryer', { size: 'compact' }]];
 const AFRY_TABS = [{ id: 'shape', name: 'Air fryer', rows: [{ k: 'drawer', l: 'Drawer', type: 'choice', opts: [['in', 'In'], ['out', 'Pulled out']] }, { k: 'size', l: 'Size', type: 'choice', opts: [['std', '5 qt'], ['compact', '3 qt']] }] }];
-const airFryerWords = P => `A ${P.size === 'compact' ? 'compact ' : ''}basket air fryer with rounded corners, a drawer with a big handle at the front and a control panel on top${P.drawer === 'out' ? ', the drawer pulled out to show the basket' : ''}.`;
+const airFryerWords = P => `A ${P.size === 'compact' ? 'compact ' : ''}basket air fryer with rounded corners, a drawer with a big handle at the front and ${P.size === 'compact' ? 'two round dials on the front above the drawer' : 'a control panel on top'}${P.drawer === 'out' ? ', the drawer pulled out to show the basket' : ''}.`;
 function airFryerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.287, D = 0.3, H = 0.25, zf = D / 2;
   // (12-06 fix 42) the drawer slides out of a real BAY (pulled out, it came out of a solid front wall): the front face is
@@ -27457,7 +27460,11 @@ function airFryerMesh(P) {
   const rimP = e => apRR(0.194 + 2 * e, 0.154 + 2 * e, 0.027 + e, 0, 0.095, 5).map(([u, v]) => new THREE.Vector2(u, v)), rim = new THREE.Shape(rimP(0.002)); rim.holes.push(new THREE.Path(rimP(0.0009)));
   add(tagMesh(new THREE.ExtrudeGeometry(rim, { depth: 0.0008, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0006, bevelSegments: 4, curveSegments: 4 }).translate(0, 0, zf - 0.0004), 'glass'));
   for (const [x, z] of [[-0.1, -0.11], [0.1, -0.11], [-0.1, 0.11], [0.1, 0.11]]) add(fsCyl(0.012, 0.008, 'y', x, 0.004, z, 'glass', 16));
-  add(tagMesh(pkRRSolid(0.17, 0.09, 0.02, 0.003, H + 0.007).translate(0, 0, 0.07), 'liquid'));
+  // (12-06 size-only scan: the compact one was the 5 qt scaled) the 5 qt has a touch panel on top; the compact 3 qt has
+  // two round dials (timer, temperature) on the front band over the drawer, half sunk in the wall, a pointer ridge each
+  if (P.size !== 'compact') add(tagMesh(pkRRSolid(0.17, 0.09, 0.02, 0.003, H + 0.007).translate(0, 0, 0.07), 'liquid'));
+  else for (const x of [-0.055, 0.055]) { add(fsCyl(0.019, 0.02, 'z', x, 0.207, zf + 0.002, 'liquid', 48)); add(tagMesh(new THREE.TorusGeometry(0.019, 0.0015, 8, 48).translate(x, 0.207, zf + 0.012), 'liquid'));
+    add(rwBox(0.004, 0.014, 0.003, x, 0.207, zf + 0.0125, 'label')); }
   const Dr = new THREE.Group(), da = m => { Dr.add(m); return m; };
   // the drawer front: flush with the body's front, 1.5 mm rounded edges; the handle grows 4 mm into it (it stood 5 mm off)
   da(tagMesh(new THREE.ExtrudeGeometry(pkRR(0.187, 0.147, 0.0235), { depth: 0.009, bevelEnabled: true, bevelThickness: 0.0015, bevelSize: 0.0015, bevelSegments: 4, curveSegments: 8 }).translate(0, 0.095, zf - 0.0105), 'cap'));
