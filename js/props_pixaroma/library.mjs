@@ -15064,7 +15064,7 @@ const crslWords = P => `A fairground carousel: a round platform under a cone roo
 function crslMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   const dirTube = (a, b, r0, r1, seg) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), L = d.length();   // r0 at a, r1 at b
-    return new THREE.CylinderGeometry(r1, r0, L, seg || 14).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2); };
+    return new THREE.CylinderGeometry(r1, r0, L, Math.max(seg || 0, r0 >= 0.06 ? 32 : r0 >= 0.025 ? 24 : 16)).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2); };   // (12-06 sweep) at least the radius rule's sides: the horses' 13 cm neck had 14, the tail and legs 10
   add(tagMesh(new THREE.CylinderGeometry(4.0, 4.0, 0.3, 96).translate(0, 0.15, 0), 'foot'));   // the platform
   add(tagMesh(new THREE.CylinderGeometry(0.6, 0.6, 3.1, 32).translate(0, 0.28 + 1.55, 0), 'foot'));   // the central column, from inside the platform into the roof
   add(tagMesh(new THREE.LatheGeometry([[0.001, 3.3], [4.3, 3.3], [4.3, 3.55], [4.2, 3.6], [0.001, 4.8]].map(([r, y]) => new THREE.Vector2(r, y)), 96), 'cap'));   // the roof: its band (3.3 .. 3.55) and cone
@@ -37402,8 +37402,8 @@ function lshipMesh(P) {
   add(gaTube(sp, (t) => 0.2 - 0.12 * t, 12, COL.glass, 120));
   for (let i = 0; i < 16; i++) { const x = -7 + i * 14 / 15, as = Math.abs(2 * x / L), w = half(as), D = depth(as), yc = yR(as) - 0.32, zc = w * Math.cos(Math.asin(Math.min(1, 0.32 / D)));
     for (const s of [-1, 1]) { add(tagMesh(new THREE.CylinderGeometry(0.45, 0.45, 0.04, 32).rotateX(Math.PI / 2).translate(x, yc, s * (zc + 0.01)), 'cap')); add(tagMesh(new THREE.SphereGeometry(0.1, 32, 16).translate(x, yc, s * (zc + 0.03)), 'label')); } }
-  add(chBar(mdvV(0, 0.02, 0), mdvV(0, 11, 0), 0.15, 0.1, 14, 'label', false));
-  if (P.sail !== 'no') { add(chBar(mdvV(0.15, 10.5, -5), mdvV(0.15, 10.5, 5), 0.08, 0.08, 12, 'label', false)); add(tagMesh(new THREE.SphereGeometry(0.13, 32, 16).translate(0.08, 10.5, 0), 'label'));   // the parrel holding the yard to the mast
+  add(chBar(mdvV(0, 0.02, 0), mdvV(0, 11, 0), 0.15, 0.1, 32, 'label', false));   // (12-06 sweep) the 15 cm mast 32 sides (14) and its yard below (12)
+  if (P.sail !== 'no') { add(chBar(mdvV(0.15, 10.5, -5), mdvV(0.15, 10.5, 5), 0.08, 0.08, 32, 'label', false)); add(tagMesh(new THREE.SphereGeometry(0.13, 32, 16).translate(0.08, 10.5, 0), 'label'));   // the parrel holding the yard to the mast
     const sr = []; for (let i = 0; i <= 30; i++) { const v = i / 30, row = []; for (let j = 0; j <= 30; j++) { const u = j / 30; row.push([0.15 + 0.9 * Math.sin(Math.PI * u) * Math.sin(Math.PI * Math.min(1, v * 1.15)), 10.48 - 6.4 * v, -4.8 + 9.6 * u]); } sr.push(row); }
     add(mdvSheet(sr, (i, j) => (Math.floor(j / 4) % 2 ? COL.cap : COL.label))); }
   g.scale.setScalar(clamp(+P.size || 1, 0.01, 1.2)); return centreGroup(new THREE.Group().add(g)); }
