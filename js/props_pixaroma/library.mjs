@@ -13761,8 +13761,8 @@ function busMesh() {
   // the destination display behind its top; the rear window flat on the back
   const k = R / (wy1 - wy0 + 2 * bev), tilt = Math.atan(k), wsY = 1.875, wsH = 1.25, wsW = 2.26, onF = geo => geo.rotateZ(tilt).translate(L / 2 - k * (wsY - wy0 + bev), wsY, 0);
   gl.push(onF(box(0.02, wsH, wsW, 0.004, 0, 0)), box(0.02, 0.85, 2.0, -L / 2 - 0.004, 2.1, 0));
-  const sur = (hh, ww, at) => [box(0.04, 0.07, ww + 0.14, 0, hh / 2 + 0.035, 0), box(0.04, 0.07, ww + 0.14, 0, -hh / 2 - 0.035, 0), box(0.04, hh, 0.07, 0, 0, ww / 2 + 0.035), box(0.04, hh, 0.07, 0, 0, -ww / 2 - 0.035)].map(at);
-  dk.push(...sur(wsH, wsW, b => onF(b.translate(0.02, 0, 0))), ...sur(0.85, 2.0, b => b.translate(-L / 2 - 0.02, 2.1, 0)));
+  const surr = (hh, ww, at) => [box(0.04, 0.07, ww + 0.14, 0, hh / 2 + 0.035, 0), box(0.04, 0.07, ww + 0.14, 0, -hh / 2 - 0.035, 0), box(0.04, hh, 0.07, 0, 0, ww / 2 + 0.035), box(0.04, hh, 0.07, 0, 0, -ww / 2 - 0.035)].map(at);
+  dk.push(...surr(wsH, wsW, b => onF(b.translate(0.02, 0, 0))), ...surr(0.85, 2.0, b => b.translate(-L / 2 - 0.02, 2.1, 0)));
   add(tcMerge(gl), 'glass');
   const lt = [onF(box(0.03, 0.2, 1.8, 0.012, 2.36 - wsY, 0))];
   for (const s of [-1, 1]) lt.push(box(0.03, 0.14, 0.34, L / 2 + 0.008, 0.78, s * 0.92));
@@ -14109,7 +14109,7 @@ function dozerMesh() {
     for (let k = 0; k < 13; k++) { const a = 2 * Math.PI * k / 13; tyres.push(new THREE.BoxGeometry(0.07, 0.08, 0.28).translate(0, rp - 0.06, 0).rotateZ(a).translate(-xw, cy, zc)); }   // its teeth, in the shoes' gaps
     for (let k = 0; k < 5; k++) tyres.push(wheel(-0.8 + 0.4 * k, cy - rp + 0.025 + 0.11, zc, 0.11, 0.42, 24));   // the bottom rollers, on the shoes
     for (const xr of [-0.45, 0.45]) tyres.push(wheel(xr, cy + rp - 0.025 - 0.08, zc, 0.08, 0.3, 20));   // the carrier rollers, under the top run
-    frame.push(sfBox(2.15, 0.2, 0.3, 0, 0.29, zc, 'cap', 0.03).geometry);   // the track frame the rollers hang on
+    frame.push(sfBox(2.15, 0.2, 0.26, 0, 0.29, zc, 'cap', 0.03).geometry);   // the track frame the rollers hang on (0.26: at 0.3 both its faces z-fought the sprocket disc's, at 0.28 its teeth's, 12-06)
     add(sfBox(3.0, 0.06, 0.62, -0.1, 0.82, zc, 'cap', 0.02));   // the fender over the track
     add(tagMesh(wheel(0.2, 0.42, sd * 1.29, 0.09, 0.14, 20), 'label'));   // the push arm's trunnion
     beam(V3(0.2, 0.42, sd * 1.33), V3(2.35, 0.42, sd * 1.33), 0.15, 0.12, 'label');   // the push arm, into the blade's back
