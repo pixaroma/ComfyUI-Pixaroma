@@ -26481,27 +26481,66 @@ function calculatorMesh(P) {
   g.add(keys);
   return centreGroup(new THREE.Group().add(g));
 }
-// TAPE DISPENSER (Scotch C38: 162 long, 67 wide, 68 tall): a heavy low body, the tape roll (1 in core, 19 mm tape) half
-// set into it, the tape running to a serrated blade at the front nose (+x).
-const TAPED_ZONES = 'Zones colours: blue = the body, purple = the tape roll, green = the steel blade, yellow = the tape core.';
+const TAPED_ZONES = 'Zones colours: blue = the body and the hub, purple = the tape roll and the tape, green = the steel blade and the rubber feet, yellow = the tape core.';
 const TAPED_DEF = { tape: 'yes', size: 'std' };
 const TAPED_PRESETS = [['Tape dispenser', {}], ['Tape dispenser, empty', { tape: 'no' }], ['Small tape dispenser', { size: 'small' }]];
 const TAPED_TABS = [{ id: 'shape', name: 'Dispenser', rows: [{ k: 'tape', l: 'Tape roll', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'size', l: 'Size', type: 'choice', opts: [['std', 'Desk (16 cm)'], ['small', 'Small']] }] }];
-const tapeDispenserWords = P => `A ${P.size === 'small' ? 'small ' : ''}heavy desk tape dispenser${P.tape === 'yes' ? ' with a roll of clear tape running to the serrated blade at its front' : ', empty'}.`;
+const tapeDispenserWords = P => `A ${P.size === 'small' ? 'small, compact' : 'heavy'} desk tape dispenser with a smooth, rounded weighted body${P.tape === 'no' ? ': an empty pocket between two rounded cheeks shows the bare hub, and a serrated steel blade sits on the tip of its nose.' : ': a roll of clear tape sits on its hub in a pocket between two rounded cheeks, and the tape runs forward to a serrated steel blade on the tip of its nose.'}`;
+// TAPE DISPENSER (Scotch C38: 162 long, 67 wide, 68 tall; rebuilt 12-06, fix 58: it was a faceted extruded polyline with a
+// roll stuck on top, the tape a one-sided ribbon, the blade a plain box). Now the body is ONE smooth weighted shell (an SDF
+// through sdNets): a whale-back rear with a real POCKET for the roll between two rounded cheeks, a neck narrowing to the
+// nose, rubber feet. The roll (a soft-edged ring on a cardboard core) sits on the hub, held by an axle in the cheeks; the
+// tape leaves the roll at its tangent, lies on the serrated steel blade inlaid on the nose and ends at the teeth.
+// x = length (the blade toward +x), y up, z = width. Small = a compact dispenser with a rounder dome and a short nose.
+const TAPED_GEO = {};
 function tapeDispenserMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, Wd = 0.064, rc = 0.045;
-  const s = new THREE.Shape(); [[-0.079, 0], [0.079, 0], [0.079, 0.006], [0.07, 0.024], [0.058, 0.034], [0.03, 0.038], [-0.05, 0.04], [-0.073, 0.034], [-0.079, 0.018]].forEach(([x, y], i) => i ? s.lineTo(x, y + 0.002) : s.moveTo(x, y + 0.002));
-  add(tagMesh(new THREE.ExtrudeGeometry(s, { depth: Wd - 0.006, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.002, bevelSegments: 3, curveSegments: 4 }).translate(0, 0, -(Wd - 0.006) / 2), 'glass'));
-  add(arBox(0.004, 0.02, 0.03, 0, 0.0775, 0.014, 0, 'foot'));   // the cutter (12-06, contact audit) reaches 1 cm down onto the nose: with no tape on it, it floated 2 mm over the body
-  if (P.tape === 'yes') {
-    const roll = lbRev([[0.0127, 0], [0.03, 0], [0.03, 0.019], [0.0127, 0.019], [0.0127, 0]], COL.liquid, null, 64).geometry; roll.translate(0, -0.0095, 0).rotateX(Math.PI / 2).translate(-0.012, rc, 0); add(tagMesh(roll, 'liquid'));
-    const core = lbRev([[0.0105, 0], [0.0128, 0], [0.0128, 0.02], [0.0105, 0.02], [0.0105, 0]], COL.label, null, 48).geometry; core.translate(0, -0.01, 0).rotateX(Math.PI / 2).translate(-0.012, rc, 0); add(tagMesh(core, 'label'));
-    const tp = []; for (let i = 0; i <= 12; i++) { const a = Math.PI / 2 - (Math.PI / 2 - 0.35) * i / 12; tp.push([-0.012 + 0.0301 * Math.cos(a), rc + 0.0301 * Math.sin(a)]); } tp.push([0.06, 0.039], [0.078, 0.033]);
-    const pts = tp.map(([x, y]) => new THREE.Vector3(x, y, 0)), tc = new THREE.CatmullRomCurve3(pts), rows = [];
-    for (let i = 0; i <= 40; i++) { const q = tc.getPoint(i / 40); rows.push([[q.x, q.y, -0.0095], [q.x, q.y, 0.0095]]); }
-    for (let i = 0; i < rows.length - 1; i++) { const b = new THREE.BufferGeometry().setFromPoints([rows[i][0], rows[i][1], rows[i + 1][0], rows[i][1], rows[i + 1][1], rows[i + 1][0]].map(p => new THREE.Vector3(...p))); b.computeVertexNormals(); add(tagMesh(b, 'liquid')); }
+  const small = P.size === 'small', g = new THREE.Group(), add = m => { g.add(m); return m; };
+  const D = small
+    ? { x0: -0.056, x1: 0.056, hw: 0.026, hwN: 0.020, xa: 0.013, xr: -0.016, yr: 0.032, R: 0.0245, kF: 0.004, kB: 0.026, bw: 0.0105, bl: 0.007, h: 0.0009,
+        top: [[0, 0.020], [0.08, 0.040], [0.22, 0.050], [0.4, 0.048], [0.58, 0.037], [0.76, 0.029], [0.9, 0.028], [1, 0.028]] }
+    : { x0: -0.081, x1: 0.081, hw: 0.0335, hwN: 0.024, xa: 0.006, xr: -0.030, yr: 0.038, R: 0.030, kF: 0.004, kB: 0.024, bw: 0.013, bl: 0.008, h: 0.0011,
+        top: [[0, 0.026], [0.07, 0.046], [0.18, 0.054], [0.32, 0.056], [0.47, 0.049], [0.62, 0.040], [0.76, 0.036], [0.9, 0.036], [1, 0.037]] };
+  const L = D.x1 - D.x0, Rp = D.R + 0.0035, zp = 0.0125, foot = 0.0015, N = 400, topC = stpCurve(D.top);
+  // the top line as a table (height + 1 / sqrt(1 + slope^2), so the field stays a distance on the slopes)
+  const TT = new Float32Array(N + 1), TS = new Float32Array(N + 1);
+  for (let i = 0; i <= N; i++) TT[i] = topC(i / N);
+  for (let i = 0; i <= N; i++) { const a = Math.max(0, i - 1), b = Math.min(N, i + 1), s = (TT[b] - TT[a]) / ((b - a) * L / N); TS[i] = 1 / Math.sqrt(1 + s * s); }
+  const topAt = x => { const u = Math.min(N, Math.max(0, (x - D.x0) / L * N)), i = Math.min(N - 1, Math.floor(u)), f = u - i; return [TT[i] + (TT[i + 1] - TT[i]) * f, TS[i] + (TS[i + 1] - TS[i]) * f]; };
+  const hwAt = x => { if (x <= D.xa) return D.hw; const t = Math.min(1, (x - D.xa) / (D.x1 - D.xa)); return D.hw - (D.hw - D.hwN) * t * t * (3 - 2 * t); };
+  const body = (x, y, z) => { y -= foot; const [tp, ns] = topAt(x);
+    let d = sdMax((y - tp) * ns, x - D.x1, D.kF); d = sdMax(d, D.x0 - x, D.kB); d = sdMax(d, -y, 0.006); d = sdMax(d, Math.abs(z) - hwAt(x), 0.014);
+    const dx = x - D.xr, dy = y - D.yr, dp = dy > 0 ? Math.abs(dx) - Rp : Math.sqrt(dx * dx + dy * dy) - Rp;   // the pocket: a U open at the top
+    return sdMax(d, -Math.max(dp, Math.abs(z) - zp), 0.003); };
+  const key = small ? 'small' : 'desk', yMax = Math.max(...TT) + foot;
+  if (!TAPED_GEO[key]) TAPED_GEO[key] = sdNets(body, [D.x0 - 0.004, -0.003, -D.hw - 0.004], [D.x1 + 0.004, yMax + 0.004, D.hw + 0.004], D.h);
+  add(tagMesh(TAPED_GEO[key].clone(), 'glass'));
+  // rubber feet, 0.5 mm into the body, on the FLAT of the bottom: the side blend lifts the last 14 mm, and the nose narrows
+  for (const fx of small ? [-0.041, 0.025] : [-0.063, 0.040]) for (const sz of [-1, 1]) add(fsCyl(small ? 0.005 : 0.006, 0.002, 'y', fx, 0.001, sz * (hwAt(fx) - (small ? 0.013 : 0.016)), 'foot', 24));
+  // the hub (a wheel inside the core) on its axle, the axle 2 mm into each cheek
+  const hy = foot + D.yr, hub = lbRev([[0.0001, -0.0105], [0.0121, -0.0105], [0.0127, -0.0099], [0.0127, 0.0099], [0.0121, 0.0105], [0.0001, 0.0105]], COL.glass, null, 48).geometry;
+  hub.rotateX(Math.PI / 2).translate(D.xr, hy, 0); add(tagMesh(hub, 'glass'));
+  add(fsCyl(0.0045, 2 * zp + 0.004, 'z', D.xr, hy, 0, 'glass', 24));
+  // the surface height of the nose at x (z = 0), found on the field itself
+  const ySurf = x => { let lo = 0, hi = yMax + 0.004; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (body(x, m, 0) < 0) lo = m; else hi = m; } return lo; };
+  // the serrated steel blade inlaid on the nose: a thin plate, its teeth 1.5 mm past the nose
+  const bx0 = D.x1 + 0.0015 - D.bl, by0 = ySurf(bx0 + 0.002) - 0.0004, sh = new THREE.Shape(), nT = 2 * Math.round(D.bw / 0.0016);
+  sh.moveTo(-D.bw, 0); sh.lineTo(D.bw, 0); for (let i = 0; i <= nT; i++) sh.lineTo(D.bw - 2 * D.bw * i / nT, i % 2 ? D.bl - 0.0011 : D.bl); sh.lineTo(-D.bw, 0);
+  const bl = new THREE.ExtrudeGeometry(sh, { depth: 0.0006, bevelEnabled: false });
+  bl.applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)).setPosition(bx0, by0, 0)); add(tagMesh(bl, 'foot'));
+  if (P.tape !== 'no') {
+    const core = lbRev([[0.0127, -0.0095], [0.0147, -0.0095], [0.0147, 0.0095], [0.0127, 0.0095], [0.0127, -0.0095]], COL.label, null, 48).geometry;
+    core.rotateX(Math.PI / 2).translate(D.xr, hy, 0); add(tagMesh(core, 'label'));
+    const R = D.R, prof = [[0.0147, -0.0095]];
+    for (let k = 0; k <= 4; k++) { const a = -Math.PI / 2 + Math.PI / 2 * k / 4; prof.push([R - 0.0008 + 0.0008 * Math.cos(a), -0.0087 + 0.0008 * Math.sin(a)]); }
+    for (let k = 0; k <= 4; k++) { const a = Math.PI / 2 * k / 4; prof.push([R - 0.0008 + 0.0008 * Math.cos(a), 0.0087 + 0.0008 * Math.sin(a)]); }
+    prof.push([0.0147, 0.0095], [0.0147, -0.0095]);
+    const roll = lbRev(prof, COL.liquid, null, 96).geometry; roll.rotateX(Math.PI / 2).translate(D.xr, hy, 0); add(tagMesh(roll, 'liquid'));
+    // the tape: from its tangent on the roll down onto the back of the blade, then flat along the blade to the teeth
+    const tt = 0.0003, ky = by0 + 0.0006 + tt / 2, K = [bx0 + 0.002, ky], E = [D.x1 + 0.0015, ky];
+    const dx = K[0] - D.xr, dy = K[1] - hy, dist = Math.hypot(dx, dy), ph = Math.atan2(dy, dx) + Math.acos((R + tt / 2) / dist), T = [D.xr + (R + tt / 2) * Math.cos(ph), hy + (R + tt / 2) * Math.sin(ph)];
+    for (const [A, B] of [[T, K], [K, E]]) { const len = Math.hypot(B[0] - A[0], B[1] - A[1]), s = new THREE.BoxGeometry(len + tt, tt, 0.019);
+      s.rotateZ(Math.atan2(B[1] - A[1], B[0] - A[0])).translate((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, 0); add(tagMesh(s, 'liquid')); }
   }
-  g.scale.setScalar(P.size === 'small' ? 0.8 : 1);
   return centreGroup(new THREE.Group().add(g));
 }
 // HOLE PUNCH (Rapesco 835: 118 wide, 150 deep, two 6 mm punches 80 apart): a flat base with a paper guide, two punch
