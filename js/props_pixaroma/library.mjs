@@ -8760,7 +8760,7 @@ const cdWords = P => P.show === 'disc' ? 'A shiny compact disc lying flat, a sma
 function cdMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, y0 = P.show === 'on' ? 0.0102 : 0, x0 = P.show === 'on' ? 0.045 : 0;
   if (P.show !== 'disc') { add(chBox(0.142, 0.0101, 0.125, 0.0012, 0, 0, 0, 'cap', 2));
-    add(arBox(0.008, 0.0101, 0.125, 0, -0.071 + 0.004, 0, 0, 'foot')); }   // the hinge spine on the left
+    add(arBox(0.009, 0.0106, 0.126, 0, -0.0675, 0, 0, 'foot')); }   // the hinge spine on the left, a hair proud of the case (12-06: it WAS the case's own left strip, every face shared)
   // the outline runs inward along the top (reversed) so the top faces up
   if (P.show !== 'case') { const d = new THREE.LatheGeometry([V(0.0075, y0 + 0.0012), V(0.06, y0 + 0.0012), V(0.06, y0), V(0.0075, y0), V(0.0075, y0 + 0.0012)].reverse(), 96); d.translate(x0, 0, 0); add(tagMesh(d, 'glass'));
     const hub = new THREE.RingGeometry(0.0075, 0.0165, 48); hub.rotateX(-Math.PI / 2); hub.translate(x0, y0 + 0.00125, 0); add(tagMesh(hub, 'label')); }
@@ -23963,7 +23963,7 @@ function surfboardMesh(P) {
   if (P.pose === 'rack') { const xs = [-0.32 * L / 1.83 * 1.4, 0.32 * L / 1.83 * 1.4].map(v => Math.max(-L / 2 + 0.3, Math.min(L / 2 - 0.3, v))), f = x => B.userData.f(x / L + 0.5), yb = 0.62 + Math.max(...xs.map(f)) - 0.001;
     B.rotation.x = Math.PI; B.position.y = yb; g.add(B);
     for (const x of xs) { const top = yb - f(x) + 0.0015; for (const s of [-1, 1]) bcStrut(add, fmV(x + s * 0.18, 0, 0.22), fmV(x, top - 0.03, 0.22), 0.035, 'glass'); for (const s of [-1, 1]) bcStrut(add, fmV(x + s * 0.18, 0, -0.22), fmV(x, top - 0.03, -0.22), 0.035, 'glass');
-      add(fsBox(0.08, 0.035, 0.5, x, top - 0.035, 0, 'foot')); add(gaTube([fmV(x, top - 0.012, -0.25), fmV(x, top - 0.012, 0.25)], () => 0.016, 12, COL.foot, 8)); } }
+      add(fsBox(0.08, 0.035, 0.5, x, top - 0.035, 0, 'foot')); add(gaTube([fmV(x, top - 0.012, -0.245), fmV(x, top - 0.012, 0.245)], () => 0.016, 12, COL.foot, 8)); } }   // the pad 5 mm short of the arm's ends (12-06: its end caps WERE the arm's end faces)
   else { bcMound(add, 0.55, 0.2); B.rotation.z = Math.PI / 2 - 0.12; B.position.set(0.12 * L / 2, 0.993 * L / 2 + 0.03, 0); g.add(B); }
   return centreGroup(new THREE.Group().add(g));
 }
@@ -25334,7 +25334,7 @@ function unicycleMesh(P) {
 function highStrikerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, top = P.puck === 'bell';
   add(rwBox(1.0, 0.25, 0.7, 0, 0, 0.1, 'cap')); add(rwBox(0.32, 4.2, 0.06, 0, 0.25, -0.1, 'label')); add(rwBox(0.5, 0.25, 0.08, 0, 4.45, -0.1, 'cap'));
-  for (const y of [0.3, 4.27]) add(rwBox(0.04, 0.03, 0.05, 0, y, -0.05, 'glass'));
+  for (const y of [0.3, 4.27]) add(rwBox(0.04, y < 1 ? 0.035 : 0.03, 0.05, 0, y, -0.05, 'glass'));   // the low one 5 mm over the lever beam (12-06: their tops were one plane)
   cnUp(add, 0, 0.3, 4.3, -0.03, 0.006, 'glass');
   add(tagMesh(new THREE.CylinderGeometry(0.045, 0.045, 0.1, 24, 2).translate(0, top ? 4.12 : 0.4, -0.03), 'liquid'));
   add(lbAt(lbRev([[0.0002, 0], [0.13, 0], [0.125, 0.03], [0.1, 0.08], [0.06, 0.11], [0.0002, 0.12]], COL.label), 0, 4.18, -0.03));
@@ -25497,7 +25497,7 @@ function shovelMesh(P) {
   const s = new THREE.Group(), a = m => { s.add(m); return m; }, bl = new THREE.BoxGeometry(W, 0.4, 0.005, 24, 16, 1).translate(0, 0.2, 0), bp = bl.attributes.position;
   for (let k = 0; k < bp.count; k++) { const y = bp.getY(k), x = bp.getX(k); bp.setZ(k, bp.getZ(k) + cv * Math.pow((0.4 - y) / 0.4, 2) - 0.03 * Math.pow(2 * x / W, 2)); }
   bl.computeVertexNormals(); a(tagMesh(bl, 'cap'));
-  a(rwBox(W, 0.012, 0.012, 0, 0, cv, 'glass')); a(rwBox(0.06, 0.12, 0.04, 0, 0.3, -0.012, 'label'));
+  a(rwBox(W - 0.004, 0.012, 0.012, 0, -0.001, cv, 'glass')); a(rwBox(0.06, 0.12, 0.04, 0, 0.3, -0.012, 'label'));   // the wear strip 2 mm inside each end and 1 mm past the blade's edge (12-06: its ends and underside WERE the blade's)
   a(tagMesh(new THREE.CylinderGeometry(0.016, 0.016, 1.06, 16, 22).translate(0, 0.9, -0.012), 'label'));
   for (const sx of [-1, 1]) bcStrut(a, fmV(0, 1.4, -0.012), fmV(sx * 0.06, 1.5, -0.012), 0.018, 'label', 0.018); a(fsCyl(0.014, 0.15, 'x', 0, 1.5, -0.012, 'label', 12));
   if (pile) { const m = new THREE.SphereGeometry(1, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2), mp = m.attributes.position;
