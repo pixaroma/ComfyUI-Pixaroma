@@ -8072,21 +8072,68 @@ const KST_ZONES = 'Zones colours: blue = the main body (glass, wood, the bowl or
 const SHAKE_DEF = { kind: 'pair' };
 const SHAKE_PRESETS = [['Salt and pepper shakers', {}], ['Pepper mill', { kind: 'mill' }], ['Pepper mill and shakers', { kind: 'set' }]];
 const SHAKE_TABS = [{ id: 'shape', name: 'Shakers', rows: [{ k: 'kind', l: 'Show', type: 'choice', opts: [['pair', 'Two glass shakers'], ['mill', 'Wooden pepper mill'], ['set', 'Mill + shakers']] }] }];
-const shakersWords = P => P.kind === 'mill' ? 'A tall turned wooden pepper mill with a knob on top.' : P.kind === 'set' ? 'A tall wooden pepper mill beside a pair of glass salt and pepper shakers with domed metal caps.' : 'A pair of glass salt and pepper shakers with domed metal caps.';
+const shakersWords = P => P.kind === 'mill' ? 'A tall turned wooden pepper mill with a rounded head and a round knob on top.' : P.kind === 'set' ? 'A tall wooden pepper mill beside a pair of glass salt and pepper shakers with metal screw caps.' : 'A pair of glass salt and pepper shakers with metal screw caps.';
 function shakersMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = y => new THREE.Vector2(0, y);
-  const shaker = (x, holes) => { const R = 0.019, H = 0.082, hd = 0.02;
-    const b = new THREE.LatheGeometry([O(0), V(R - 0.002, 0), V(R, 0.002), V(R * 0.92, H - 0.004), V(R * 0.9, H), O(H)], 48); b.translate(x, 0, 0); add(tagMesh(b, 'glass'));
-    const dp = [V(R * 0.97, 0)]; for (let i = 1; i <= 10; i++) { const a = Math.PI / 2 * i / 10; dp.push(i === 10 ? O(hd) : V(R * 0.97 * Math.cos(a), hd * Math.sin(a))); }
-    const d = new THREE.LatheGeometry(dp, 48); d.translate(x, H - 0.004, 0); add(tagMesh(d, 'cap'));
-    holes.forEach(([r, a]) => { const y = H - 0.004 + hd * Math.sqrt(Math.max(0, 1 - (r / (R * 0.97)) ** 2)), h = new THREE.CylinderGeometry(0.0009, 0.0009, 0.0012, 10);
-      h.translate(x + r * Math.cos(a), y - 0.0003, r * Math.sin(a)); add(tagMesh(h, 'label')); }); };
+  // (12-06, the user: the holes were raised dots, the shaker a plain tube with a dome) a classic glass shaker: a heavy
+  // glass body with a rounded foot, a straight side tapering 1 mm and a long shoulder into the neck, under a metal screw
+  // cap: a rolled bead at its bottom edge, a straight band, a domed top that rounds into the band (one curve, vertical
+  // where it meets the band). The holes are CUT: the top inside 0.72 of the band radius is a shape with real circular
+  // holes, laid on the dome with the dome's own normals, and each hole is a short well sunk into the cap (a small dished
+  // edge, then a shaft with a floor), its top ring the hole's own points so nothing gaps. Points on the axis at exactly 0.
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y) => new THREE.Vector2(x, y), O = y => V(0, y);
+  const spl = (pts, n) => new THREE.SplineCurve(pts.map(([x, y]) => V(x, y))).getPoints(n);
+  const S = 96, Rb = 0.017, Hc0 = 0.0735, yb = Hc0 + 0.0095, Hd = 0.0048, Rh = Rb * 0.72, rh = 0.0008, HN = 0.0795;
+  const yDome = r => yb + Hd * Math.pow(Math.max(0, 1 - Math.pow(r / Rb, 2.4)), 0.45);
+  const dDome = r => { if (r < 1e-9) return 0; const u = Math.pow(r / Rb, 2.4); return -Hd * 0.45 * Math.pow(Math.max(1e-9, 1 - u), -0.55) * 2.4 * u / r; };
+  // the body: a flat base, a 3.5 mm round foot, a straight side tapering 1 mm, a long soft shoulder into the neck
+  const r0 = 0.0198, rf = 0.0035, r1 = 0.0188, ys = 0.058, rn = 0.0158, yn = 0.0745, bodyProf = [O(0)];
+  for (let i = 0; i <= 8; i++) { const a = Math.PI / 2 * i / 8; bodyProf.push(V(r0 - rf + rf * Math.sin(a), rf - rf * Math.cos(a))); }
+  for (let i = 1; i <= 12; i++) { const y = rf + (ys - rf) * i / 12; bodyProf.push(V(r0 + (r1 - r0) * (y - rf) / (ys - rf), y)); }
+  for (let i = 1; i <= 16; i++) { const t = Math.PI / 2 * i / 16; bodyProf.push(V(rn + (r1 - rn) * Math.cos(t), ys + (yn - ys) * Math.sin(t))); }
+  bodyProf.push(V(rn, HN), O(HN));
+  // the cap's side: from inside the neck, round the rolled bead, up the band, over the rounded shoulder, the dome to Rh
+  const cb = Rb - 0.0002, rbd = 0.0008, side = [V(0.015, Hc0 + 0.004)];
+  for (let i = 0; i <= 18; i++) { const a = Math.PI + (Math.PI * 1.5 - 0.35) * i / 18; side.push(V(cb + rbd * Math.cos(a), Hc0 + rbd + rbd * Math.sin(a))); }
+  side.push(V(Rb, Hc0 + 0.0019)); const ND = 30; for (let i = 0; i <= ND; i++) { const r = Rh + (Rb - Rh) * Math.cos(Math.PI / 2 * i / ND); side.push(V(r, yDome(r))); }
+  const shaker = (x, holes) => {
+    const b = new THREE.LatheGeometry(bodyProf, S); b.translate(x, 0, 0); add(tagMesh(b, 'glass'));
+    // the lathe's own normals at its last ring differ from the top's (a faint ring at Rh): the dome part gets the dome's normals
+    const cs = new THREE.LatheGeometry(side, S), cn = cs.attributes.normal, NP = side.length;
+    for (let i = 0; i <= S; i++) { const f = 2 * Math.PI * i / S; for (let j = NP - ND - 1; j < NP; j++) { const r = side[j].x, d = dDome(r), n = new THREE.Vector3(-d * Math.sin(f), 1, -d * Math.cos(f)).normalize(); cn.setXYZ(i * NP + j, n.x, n.y, n.z); } }
+    cs.translate(x, 0, 0); add(tagMesh(cs, 'cap'));
+    // the top with real holes: shape x = world x, shape y = -world z (so its faces look up)
+    const sh = new THREE.Shape(); for (let i = 0; i < S; i++) { const f = 2 * Math.PI * i / S, sx = Rh * Math.sin(f), sy = -Rh * Math.cos(f); if (i) sh.lineTo(sx, sy); else sh.moveTo(sx, sy); }
+    const hp = holes.map(([r, a]) => { const hx = r * Math.cos(a), hz = r * Math.sin(a), pts = []; for (let j = 0; j < 16; j++) { const t = 2 * Math.PI * j / 16; pts.push([hx + rh * Math.cos(t), hz + rh * Math.sin(t)]); } return { hx, hz, pts }; });
+    for (const h of hp) { const pa = new THREE.Path(); h.pts.forEach(([px, pz], j) => j ? pa.lineTo(px, -pz) : pa.moveTo(px, -pz)); sh.holes.push(pa); }
+    // earcut's long thin triangles lie below the dome (streaks in the shadow): split every triangle in 4, three times
+    // (a shared midpoint per edge, so no cracks), then lay every point on the dome with the dome's own normal
+    const sg = new THREE.ShapeGeometry(sh); let pp = Array.from(sg.attributes.position.array), ix = Array.from(sg.index.array);
+    for (let lv = 0; lv < 3; lv++) { const cache = new Map(), ni = [], mid = (a, b) => { const key = a < b ? a * 1e6 + b : b * 1e6 + a; let m = cache.get(key);
+        if (m === undefined) { m = pp.length / 3; pp.push((pp[a * 3] + pp[b * 3]) / 2, (pp[a * 3 + 1] + pp[b * 3 + 1]) / 2, 0); cache.set(key, m); } return m; };
+      for (let i = 0; i < ix.length; i += 3) { const a = ix[i], b = ix[i + 1], c = ix[i + 2], ab = mid(a, b), bc = mid(b, c), ca = mid(c, a); ni.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca); } ix = ni; }
+    const tp = new Float32Array(pp.length), nm = new Float32Array(pp.length);
+    for (let i = 0; i < pp.length / 3; i++) { const px = pp[i * 3], pz = -pp[i * 3 + 1], r = Math.hypot(px, pz), d = dDome(r), n = new THREE.Vector3(r > 1e-9 ? -d * px / r : 0, 1, r > 1e-9 ? -d * pz / r : 0).normalize();
+      tp[i * 3] = px; tp[i * 3 + 1] = yDome(r); tp[i * 3 + 2] = pz; nm[i * 3] = n.x; nm[i * 3 + 1] = n.y; nm[i * 3 + 2] = n.z; }
+    const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(tp, 3)); tg.setAttribute('normal', new THREE.BufferAttribute(nm, 3)); tg.setIndex(ix);
+    tg.translate(x, 0, 0); add(tagMesh(tg, 'cap'));
+    // each hole a well sunk into the cap, its walls facing in
+    for (const h of hp) { const yc = yDome(Math.hypot(h.hx, h.hz)), top = h.pts.map(([px, pz]) => new THREE.Vector3(px, yDome(Math.hypot(px, pz)), pz));
+      const lv = (f, dep, w) => top.map(p => new THREE.Vector3(h.hx + (p.x - h.hx) * f, p.y + (yc - p.y) * w - dep, h.hz + (p.z - h.hz) * f));
+      const wg = ktRows([top, lv(0.8, 0.0002, 0.35), lv(0.66, 0.0006, 0.75), lv(0.6, 0.0012, 1), lv(0.58, 0.0022, 1)], null, new THREE.Vector3(h.hx, yc - 0.0022, h.hz));
+      const ix = Array.from(wg.index.array); for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } wg.setIndex(ix); wg.computeVertexNormals();
+      wg.translate(x, 0, 0); add(tagMesh(wg, 'label')); } };
   const ring = (n, r) => Array.from({ length: n }, (_, i) => [r, i * 2 * Math.PI / n]);
-  const mill = (x) => { const k = 0.22 / 0.224, pts = [[0, 0], [0.035, 0], [0.035, 0.028], [0.032, 0.033], [0.033, 0.04], [0.029, 0.08], [0.027, 0.11], [0.029, 0.15], [0.032, 0.175],
-      [0.031, 0.188], [0.029, 0.19]].map(([a, b]) => a === 0 ? O(b * k) : V(a * k, b * k));
-    pts.push(O(0.19 * k)); const b = new THREE.LatheGeometry(pts, 56); b.translate(x, 0, 0); add(tagMesh(b, 'glass'));
-    const hp = [O(0.191 * k), V(0.03 * k, 0.191 * k), V(0.03 * k, 0.203 * k), V(0.024 * k, 0.211 * k), O(0.212 * k)]; const h = new THREE.LatheGeometry(hp, 56); h.translate(x, 0, 0); add(tagMesh(h, 'cap'));
-    const kn = new THREE.LatheGeometry([O(0.211 * k), V(0.007 * k, 0.211 * k), V(0.009 * k, 0.219 * k), V(0.005 * k, 0.224 * k), O(0.2245 * k)], 32); kn.translate(x, 0, 0); add(tagMesh(kn, 'foot')); };
+  // the pepper mill (12-06: its profile was straight pieces with creases, the head a cylinder with a flat bevel, the knob
+  // a faceted cone): a turned wooden body (a round foot, a base band with a turned groove, one smooth sweep through the
+  // waist to a flared top), a rounded head (round bottom edge, a dome vertical where it meets its side) and a round finial
+  const mill = (x) => { const k = 0.22 / 0.2242, lathe = (prof, n, zone) => { const l = new THREE.LatheGeometry(prof.map(p => V(p.x * k, p.y * k)), n); l.translate(x, 0, 0); add(tagMesh(l, zone)); };
+    const bp = [O(0)]; for (let i = 0; i <= 6; i++) { const a = Math.PI / 2 * i / 6; bp.push(V(0.033 + 0.002 * Math.sin(a), 0.002 - 0.002 * Math.cos(a))); }
+    bp.push(V(0.035, 0.0248)); for (let i = 1; i <= 10; i++) { const a = -Math.PI / 2 + Math.PI * i / 10; bp.push(V(0.035 - 0.0012 * Math.cos(a), 0.026 + 0.0012 * Math.sin(a))); }
+    lathe(bp.concat(spl([[0.035, 0.0272], [0.0347, 0.03], [0.033, 0.036], [0.031, 0.05], [0.0285, 0.08], [0.027, 0.11], [0.0285, 0.145], [0.0315, 0.17], [0.0322, 0.181], [0.0312, 0.188], [0.0292, 0.19]], 120).slice(1)).concat([O(0.19)]), 64, 'glass');
+    const RH = 0.0312, yH = r => 0.199 + 0.0115 * Math.pow(Math.max(0, 1 - Math.pow(r / RH, 2.4)), 0.45), hp = [V(0.0255, 0.1895)];
+    for (let i = 0; i <= 6; i++) { const a = Math.PI / 2 * i / 6; hp.push(V(0.0292 + 0.002 * Math.sin(a), 0.1915 - 0.002 * Math.cos(a))); }
+    for (let i = 0; i <= 28; i++) { const r = i === 28 ? 0 : RH * Math.cos(Math.PI / 2 * i / 28); hp.push(V(r, yH(r))); } lathe(hp, 64, 'cap');
+    lathe([O(0.2095)].concat(spl([[0.0068, 0.2095], [0.0052, 0.2125], [0.0062, 0.2155], [0.0076, 0.2185], [0.0066, 0.2218], [0.0038, 0.2237], [0.001, 0.2242]], 40)).concat([O(0.2242)]), 48, 'foot'); };
   if (P.kind !== 'mill') { shaker(-0.024, [[0, 0], ...ring(6, 0.0065)]); shaker(0.024, [[0.004, 0], [0.004, 2.09], [0.004, 4.19]]); }
   if (P.kind !== 'pair') mill(P.kind === 'set' ? -0.084 : 0);
   return centreGroup(new THREE.Group().add(g));
