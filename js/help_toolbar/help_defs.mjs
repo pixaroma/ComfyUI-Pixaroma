@@ -242,7 +242,7 @@ const HELP = {
         ],
       },
     ],
-    footer: "Found a seed you love in Random mode? Hit Use last seed (or New fixed random) to lock it, then tweak the rest of your workflow with confidence.",
+    footer: "Found a seed you love in Random mode? Hit Use last seed to lock it (New fixed random would roll a different one), then tweak the rest of your workflow with confidence.",
   },
 
   "PixaromaLoopStart": {
