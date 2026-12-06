@@ -22835,7 +22835,7 @@ const MEDICAL_ZONES = 'Zones colours: red = head and foot boards, the sling seat
 // under a sign, or lying on the ground with the line slack.
 function fsV(x, y, z) { return new THREE.Vector3(x, y, z); }
 function fsSpline(pts, n) { return new THREE.SplineCurve(pts.map(([r, y]) => new THREE.Vector2(r, y))).getPoints(n).map(v => [v.x, v.y]); }
-function fsCyl(r, len, axis, x, y, z, zone, seg = 20, rt = r) { const g = new THREE.CylinderGeometry(rt, r, len, seg); if (axis === 'x') g.rotateZ(-Math.PI / 2); else if (axis === 'z') g.rotateX(Math.PI / 2); g.translate(x, y, z); return tagMesh(g, zone); }
+function fsCyl(r, len, axis, x, y, z, zone, seg = 32, rt = r) { const g = new THREE.CylinderGeometry(rt, r, len, seg); if (axis === 'x') g.rotateZ(-Math.PI / 2); else if (axis === 'z') g.rotateX(Math.PI / 2); g.translate(x, y, z); return tagMesh(g, zone); }
 function fsBox(w, h, d, x, y, z, zone) { return tagMesh(new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z), zone); }
 function extinguisherMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, co2 = P.kind === 'co2', k = P.size === 'small' ? 0.72 : 1;
@@ -23121,7 +23121,7 @@ const FARM_ZONES = 'Zones colours: yellow = hay and straw, the sack head, the st
 // console, handrails) flat or on a 6 % incline. An air rowing machine (2.4 m: monorail, sliding seat, angled foot
 // stretchers with straps, fan cage, monitor arm, handle on its chain). A spin bike (front flywheel on a fork, belt
 // guard, cranks and pedals, saddle, bull-horn bars).
-function gyBar(add, x0, x1, y, z, r, zone, seg = 16) { const L = Math.abs(x1 - x0); add(tagMesh(new THREE.CylinderGeometry(r, r, L, seg, Math.max(1, Math.round(L / 0.05))).rotateZ(-Math.PI / 2).translate((x0 + x1) / 2, y, z), zone)); }
+function gyBar(add, x0, x1, y, z, r, zone, seg = 24) { const L = Math.abs(x1 - x0); add(tagMesh(new THREE.CylinderGeometry(r, r, L, seg, Math.max(1, Math.round(L / 0.05))).rotateZ(-Math.PI / 2).translate((x0 + x1) / 2, y, z), zone)); }
 function gyStrut(add, a, b, w, d, zone) { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); add(tagMesh(new THREE.BoxGeometry(L, w, d, Math.max(1, Math.round(L / 0.05)), 1, 1).rotateZ(Math.atan2(dy, dx)).translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, a[2] || 0), zone)); }
 function gyPlate(add, x, y, z) { const m = lbRev([[0.0255, -0.03], [0.07, -0.03], [0.075, -0.027], [0.215, -0.027], [0.222, -0.024], [0.225, -0.018], [0.225, 0.018], [0.222, 0.024], [0.215, 0.027], [0.075, 0.027], [0.07, 0.03], [0.0255, 0.03], [0.0255, -0.03]], COL.liquid, null, 64); m.geometry.rotateZ(-Math.PI / 2).translate(x, y, z); add(m); }
 function gyBarbell(add, y, z, load) { gyBar(add, -0.655, 0.655, y, z, 0.014, 'glass', 16);
