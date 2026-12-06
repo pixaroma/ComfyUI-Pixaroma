@@ -14807,7 +14807,13 @@ function subMesh(P) {
       add(sfBox(0.3, 0.1, 0.36, -1.55, yA - 0.15, s * 0.76, 'label', 0.03)); }   // its arm into the hull
     add(tagMesh(new THREE.CylinderGeometry(0.34, 0.4, 0.5, 32).translate(-0.3, yA + R + 0.13, 0), 'cap'));   // the hatch tower, 12 cm into the hull's top
     add(tagMesh(new THREE.CylinderGeometry(0.37, 0.37, 0.06, 32).translate(-0.3, yA + R + 0.41, 0), 'label'));   // its hatch lid
-    for (const s of [-1, 1]) { add(sfBox(0.55, 0.75, 0.06, -2.15, s > 0 ? yA : yA - 0.75, 0, 'cap', 0.03)); add(sfBox(0.55, 0.06, 0.75, -2.15, yA - 0.03, s * 0.375, 'cap', 0.03)); }   // the cross tail fins, each from the axis out (75 cm: 60 cm ones hid behind the hull)
+    // the cross tail fins, each from the axis out (75 cm: 60 cm ones hid behind the hull). (12-07 hunt) each a FIN: swept
+    // back, its chord narrowing to the tip, thickest behind a rounded leading edge and thin at the trailing edge (they were
+    // 6 cm boxes with square edges, slabs stuck on)
+    for (const rx of [0, Math.PI, Math.PI / 2, -Math.PI / 2]) { const fg = new THREE.BoxGeometry(0.55, 0.75, 0.05, 12, 6, 2).translate(0, 0.375, 0), fp = fg.attributes.position;
+      for (let k = 0; k < fp.count; k++) { const x = fp.getX(k), y = fp.getY(k), u = (x + 0.275) / 0.55, v = y / 0.75, le = u > 0.75 ? Math.sqrt(1 - 0.85 * ((u - 0.75) / 0.25) ** 2) : 1;
+        fp.setX(k, x * (1 - 0.3 * v) - 0.1 * v); fp.setZ(k, fp.getZ(k) * (0.3 + 0.7 * Math.sin(Math.PI / 2 * Math.min(1, u / 0.75))) * le * (1 - 0.3 * v)); }
+      fg.computeVertexNormals(); add(tagMesh(fg.rotateX(rx).translate(-2.15, yA, 0), 'cap')); }
     xcyl(0.08, 0.12, 0.3, -2.6, yA, 0, 'label', 32);   // the propeller hub, from inside the hull's stern face
     blades(4, -2.65, yA, 0.06, 0.355, 0.12, 0.03, 0.6, 'label');   // the blades, out into the duct (its tube from 0.33)
     ring(0.37, 0.04, -2.65, yA, 0, 'label');   // the duct
