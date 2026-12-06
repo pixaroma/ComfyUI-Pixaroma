@@ -11314,8 +11314,15 @@ function hammerMesh(P) {
   const lp = [[0.0003, -0.066], [0.0135, -0.066], [0.0145, -0.062], [0.0145, -0.05], [0.011, -0.04], [0.0105, -0.022], [0.0125, -0.015], [0.0003, -0.015]].map(([r, y]) => new THREE.Vector2(r * f, y * f));
   const face = new THREE.LatheGeometry(lp, 40); face.rotateZ(-Math.PI / 2); add(tagMesh(face, 'label'));
   add(sfBox(0.034 * f, 0.032 * f, 0.025 * f, 0, -0.016 * f, 0, 'label', 0.002));
-  const cp = sfCurve([[0.01, 0.006], [0.032, 0.003], [0.052, -0.008], [0.066, -0.028]], 14).map(([x, y]) => [x * f, y * f]), cw = cp.map((_, i) => (0.024 - 0.017 * i / (cp.length - 1)) * f);
-  for (const s of [-1, 1]) add(tlStroke(cp, cw, 0.0098 * f, s * 0.0062 * f, 'label', 0.001));
+  // (12-06 size-only scan: the three presets were one claw hammer in three sizes) the back of the head by Kind: the
+  // claw, a ball PEEN (a neck to a round ball), or a second striking FACE (a double-faced club hammer: the face mirrored,
+  // its points reversed so the lathe stays right side out)
+  const kind = P.kind || 'claw';
+  if (kind === 'peen') { const pp = [[0.0003, 0.015], [0.0118, 0.015], [0.0106, 0.021], [0.0088, 0.029], [0.0084, 0.035]]; for (let i = 1; i <= 14; i++) { const a = -0.75 + (Math.PI / 2 + 0.75) * i / 14; pp.push([Math.max(0.0003, 0.0122 * Math.cos(a)), 0.047 + 0.0122 * Math.sin(a)]); }
+    const pg = new THREE.LatheGeometry(pp.map(([r, y]) => new THREE.Vector2(r * f, y * f)), 40); pg.rotateZ(-Math.PI / 2); add(tagMesh(pg, 'label')); }
+  else if (kind === 'club') { const fg = new THREE.LatheGeometry(lp.map((v) => new THREE.Vector2(v.x, -v.y)).reverse(), 40); fg.rotateZ(-Math.PI / 2); add(tagMesh(fg, 'label')); }
+  else { const cp = sfCurve([[0.01, 0.006], [0.032, 0.003], [0.052, -0.008], [0.066, -0.028]], 14).map(([x, y]) => [x * f, y * f]), cw = cp.map((_, i) => (0.024 - 0.017 * i / (cp.length - 1)) * f);
+    for (const s of [-1, 1]) add(tlStroke(cp, cw, 0.0098 * f, s * 0.0062 * f, 'label', 0.001)); }
   const top = 0.008 * f, bot = -(L - 0.02);
   add(tlSweep(bot, top, 70, 36, (y, ph) => { const u = (top - y) / (top - bot), a = 0.0125 + 0.0035 * Math.exp(-((u / 0.12) ** 2)) * 0 - 0.0008 * Math.sin(Math.PI * u) + 0.004 * Math.pow(Math.max(0, u - 0.82) / 0.18, 2); return [a, a * 0.74]; }, COL.glass));
   h.rotation.x = Math.PI / 2; g.add(h);
@@ -11408,10 +11415,10 @@ function paintMesh(P) {
   }
   return centreGroup(new THREE.Group().add(g));
 }
-const HM_DEF = { len: 0.33, head: 1 };
-const HM_PRESETS = [['Claw hammer', {}], ['Small hammer', { len: 0.27, head: 0.8 }], ['Big hammer', { len: 0.4, head: 1.25 }]];
-const HM_TABS = [{ id: 'shape', name: 'Hammer', rows: [srow('len', 'Length', 0.22, 0.45, 0.005), srow('head', 'Head size', 0.7, 1.4, 0.01)] }];
-const hammerWords = P => 'A claw hammer with a steel head and an oval wooden handle, lying on its side.';
+const HM_DEF = { len: 0.33, head: 1, kind: 'claw' };
+const HM_PRESETS = [['Claw hammer', {}], ['Small hammer', { len: 0.27, head: 0.8, kind: 'peen' }], ['Big hammer', { len: 0.4, head: 1.25, kind: 'club' }]];
+const HM_TABS = [{ id: 'shape', name: 'Hammer', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['claw', 'Claw hammer'], ['peen', 'Ball-peen hammer'], ['club', 'Double-faced (club) hammer']] }, srow('len', 'Length', 0.22, 0.45, 0.005), srow('head', 'Head size', 0.7, 1.4, 0.01)] }];
+const hammerWords = P => `A ${P.kind === 'peen' ? 'ball-peen hammer (a round peen opposite the face)' : P.kind === 'club' ? 'double-faced club hammer (a striking face at both ends)' : 'claw hammer'} with a steel head and an oval wooden handle, lying on its side.`;
 const WR_DEF = { size: 0.017, len: 0.21 };
 const WR_PRESETS = [['Spanner 17 mm', {}], ['Spanner 10 mm', { size: 0.01, len: 0.14 }], ['Spanner 24 mm', { size: 0.024, len: 0.3 }]];
 const WR_TABS = [{ id: 'shape', name: 'Spanner', rows: [srow('size', 'Jaw size', 0.006, 0.032, 0.001), srow('len', 'Length', 0.1, 0.4, 0.005)] }];
