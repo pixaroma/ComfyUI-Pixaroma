@@ -13155,15 +13155,36 @@ const hangerWords = P => P.kind === 'wood' ? 'A wooden coat hanger standing upri
 function hangerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   // a tube + a round cap on each end (TubeGeometry leaves its ends open: a hollow ring at the hook tips, r70)
-  const tube = (pts, y, r, zone, n = 120) => { const P3 = pts.map(q => new THREE.Vector3(q[0], y, q[1]));
-    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P3, false, 'catmullrom', 0.3), n, r, 10, false), zone));
-    for (const e of [P3[0], P3[P3.length - 1]]) add(tagMesh(new THREE.SphereGeometry(r, 16, 12).translate(e.x, e.y, e.z), zone)); };
-  const HOOK = [[0.03, -0.088], [0.034, -0.096], [0.032, -0.11], [0.02, -0.118], [0.006, -0.112], [0, -0.095]];
-  if (P.kind === 'wood') { const y = 0.009;
-    tube([[-0.21, 0], [-0.15, -0.022], [-0.08, -0.042], [0, -0.052], [0.08, -0.042], [0.15, -0.022], [0.21, 0]], y, 0.009, 'cap', 80);   // the arms (the tube's end caps = the round tips)
-    add(tagMesh(new THREE.CylinderGeometry(0.005, 0.005, 0.42, 16).rotateZ(Math.PI / 2).translate(0, 0.005, 0.004), 'cap'));   // the trouser bar, tip to tip
-    tube([[0, -0.045], [0, -0.07], ...HOOK.slice().reverse().map(q => [q[0], q[1] + 0.012])], y, 0.0022, 'label', 60); }   // the hook out of the arms' top
-  else tube([...HOOK, [0, -0.072], [-0.02, -0.062], [-0.1, -0.032], [-0.185, -0.002], [-0.2, 0.003], [-0.19, 0.007], [0, 0.007], [0.19, 0.007], [0.2, 0.003], [0.185, -0.002], [0.1, -0.032], [0.02, -0.062], [0.002, -0.07]], 0.0016, 0.0016, 'label', 200);
+  // (12-06 fix 62, the user: "the hanger is not rounded well, as if it doesn't have enough geometry") the wire ran through
+  // a few points on a tight spline: the hook a chain of straight pieces, the shoulders' bottom corners sharp V kinks, no
+  // twist at the neck, 10 sides round. Now the path is built from straight runs and ROUND bends of a real radius (8 mm at
+  // the bottom corners), the hook a true arc, the two ends wound round each other 2.5 turns at the neck, sampled every
+  // ~1 mm and 16 round; the wooden hanger's arms, hook and bar the same care.
+  const tube = (P3, r, zone, rad = 16) => { const c = new THREE.CatmullRomCurve3(P3, false, 'centripetal'), n = Math.max(60, Math.round(c.getLength() / 0.0008));
+    add(tagMesh(new THREE.TubeGeometry(c, n, r, rad, false), zone));
+    for (const e of [P3[0], P3[P3.length - 1]]) add(tagMesh(new THREE.SphereGeometry(r, 20, 16).translate(e.x, e.y, e.z), zone)); };
+  // a 2D path (x, z) through corners, each corner rounded on its own radius (0 = none), sampled about every 1.5 mm
+  const fillet = (C, R) => { const out = [], V = (x, z) => [x, z], seg = (a, b) => { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.0015)); for (let k = 1; k <= n; k++) out.push(V(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n)); };
+    out.push(C[0]); let last = C[0];
+    for (let i = 1; i < C.length - 1; i++) { const p = C[i], r = R[i] || 0, u1x = p[0] - C[i - 1][0], u1z = p[1] - C[i - 1][1], l1 = Math.hypot(u1x, u1z), u2x = C[i + 1][0] - p[0], u2z = C[i + 1][1] - p[1], l2 = Math.hypot(u2x, u2z);
+      const a1 = [u1x / l1, u1z / l1], a2 = [u2x / l2, u2z / l2], th = Math.acos(Math.max(-1, Math.min(1, a1[0] * a2[0] + a1[1] * a2[1])));
+      if (!r || th < 1e-3) { seg(last, p); last = p; continue; }
+      const d = r * Math.tan(th / 2), T1 = [p[0] - a1[0] * d, p[1] - a1[1] * d], T2 = [p[0] + a2[0] * d, p[1] + a2[1] * d], cr = a1[0] * a2[1] - a1[1] * a2[0], s = cr > 0 ? 1 : -1, cx = T1[0] - a1[1] * r * s, cz = T1[1] + a1[0] * r * s;
+      seg(last, T1); const b0 = Math.atan2(T1[1] - cz, T1[0] - cx), n = Math.max(4, Math.ceil(th * r / 0.0012)); for (let k = 1; k <= n; k++) { const b = b0 + s * th * k / n; out.push(V(cx + r * Math.cos(b), cz + r * Math.sin(b))); } last = T2; }
+    seg(last, C[C.length - 1]); return out; };
+  // the hook: up the stem, then a true arc of radius rh over the top and down, the tip turned in a little
+  const hookPts = (y, z0, rh = 0.0135) => { const p = [], cz = -0.104; for (let k = 0; k <= 12; k++) p.push(new THREE.Vector3(0, y, z0 + (cz - z0) * k / 12));
+    for (let k = 1; k <= 64; k++) { const b = Math.PI + (Math.PI + 0.6) * k / 64; p.push(new THREE.Vector3(rh + rh * Math.cos(b), y, cz + rh * Math.sin(b))); } return p; };
+  if (P.kind === 'wood') { const y = 0.009, arms = new THREE.CatmullRomCurve3([[-0.21, 0], [-0.15, -0.022], [-0.08, -0.042], [0, -0.052], [0.08, -0.042], [0.15, -0.022], [0.21, 0]].map(q => new THREE.Vector3(q[0], y, q[1])), false, 'centripetal');
+    tube(arms.getSpacedPoints(240), 0.009, 'cap', 32);   // the arms (the tube's end caps = the round tips)
+    add(tagMesh(new THREE.CylinderGeometry(0.005, 0.005, 0.42, 32).rotateZ(Math.PI / 2).translate(0, 0.005, 0.004), 'cap'));   // the trouser bar, tip to tip
+    tube(hookPts(y, -0.045), 0.0022, 'label'); }   // the hook out of the arms' top
+  else { const r = 0.0016, y = r, zT = -0.086, zB = -0.066, T = 2.5, w = [];
+    const hk = hookPts(y, zT - 0.008).reverse();   // from the hook's tip down the stem
+    for (let k = 0; k <= 60; k++) { const s = k / 60, f = 5 * Math.PI * s; w.push(new THREE.Vector3(r * Math.cos(f) * Math.min(1, s * 6 + 0.0), y + r * Math.sin(f), zT + (zB - zT) * s)); }   // strand 1 round the neck, top to bottom
+    const loop = fillet([[-0.003, zB + 0.0015], [-0.242, 0.0045], [0.242, 0.0045], [0.003, zB + 0.0015]], [0, 0.008, 0.008, 0]).map(([x, z]) => new THREE.Vector3(x, y, z));   // corners 4.2 cm past the tips: an 8 mm bend in an 18 degree corner stands that far in, the tips land at +-20 cm as before
+    const w2 = []; for (let k = 0; k <= 60; k++) { const s = 1 - k / 60, f = 5 * Math.PI * s - Math.PI; w2.push(new THREE.Vector3(r * Math.cos(f), y + r * Math.sin(f), zT + (zB - zT) * s)); }   // strand 2, bottom to top, half a turn behind strand 1
+    tube([...hk, ...w.slice(1), ...loop.slice(1), ...w2.slice(1)], r, 'label', 16); }
   g.rotation.x = Math.PI / 2;   // stood upright, hook up, on its bottom bar (lying flat it read as a line from most views)
   return centreGroup(new THREE.Group().add(g));
 }
