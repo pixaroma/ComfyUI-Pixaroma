@@ -25501,7 +25501,7 @@ function graterMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 // COLANDER (Vollrath 47965, 5 qt): a 286 bowl 107 high with a rolled rim, two loop handles (350 handle to handle), on a
-// 110 foot ring or three small feet; rows of punched holes shown as dents (the clay cannot show a hole through).
+// 110 foot ring or three small feet; rows of punched holes cut through the steel (12-06).
 const COLANDER_ZONES = 'Zones colours: blue = the steel bowl with its holes, green = the handles, red = the foot.';
 const COLANDER_DEF = { size: 'big', base: 'ring' };
 const COLANDER_PRESETS = [['Colander', {}], ['Small colander', { size: 'small' }], ['Colander on three feet', { base: 'feet' }]];
@@ -25511,28 +25511,58 @@ const colanderWords = P => `A stainless steel ${P.size === 'small' ? 'small ' : 
 function colanderMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, yb = 0.014, R0 = 0.045, RA = 0.098, YA = 0.093, top = yb + YA;
   const T1 = 0.0009, rr = t => R0 + RA * Math.sin(t), yy = t => top - YA * Math.cos(t);
-  const out = [[0.0002, yb]]; for (let i = 1; i <= 6; i++) out.push([0.0002 + (R0 - 0.0002) * i / 6, yb]);
-  for (let i = 1; i <= 40; i++) { const t = Math.PI / 2 * i / 40; out.push([rr(t), yy(t)]); }
-  const [bowl] = lbVessel(out, T1); add(tagMesh(bowl.geometry, 'glass'));
+  // (12-06, the user: "the feet show through the bottom, and shouldn't those be holes?") the bowl is now a PERFORATED
+  // shell: every hole is cut through the steel (the outer and the inner surface each have it, a short wall joins them),
+  // so light and the table show through. Built on the profile's arc length u (0 at the centre, the flat bottom, then the
+  // curve to the rim) x the angle: each hole a cell (a 16-point rectangle around a 16-point circle), cells side by side
+  // round each row, thin plain strips zipped between the rows; normals from the profile (exact, smooth); the inner shell
+  // = the outer moved in by the wall thickness. The rows and spacing are the old punched pattern (9 mm rows, 10 mm apart).
+  const TAU = Math.PI * 2, rh = 0.002, ca = 0.0034, tabT = [0], tabU = [R0];
+  for (let i = 1; i <= 400; i++) { const t = Math.PI / 2 * i / 400, t0 = Math.PI / 2 * (i - 1) / 400; tabT.push(t); tabU.push(tabU[i - 1] + Math.hypot(rr(t) - rr(t0), yy(t) - yy(t0))); }
+  const uEnd = tabU[400], tOf = u => { if (u <= R0) return 0; let lo = 0, hi = 400; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tabU[m] <= u) lo = m; else hi = m; } return tabT[lo] + (tabT[hi] - tabT[lo]) * (u - tabU[lo]) / (tabU[hi] - tabU[lo]); };
+  const prof = u => { if (u <= R0) return [u, yb, 0, -1]; const t = tOf(u), nr = YA * Math.sin(t), ny = -RA * Math.cos(t), l = Math.hypot(nr, ny); return [rr(t), yy(t), nr / l, ny / l]; };
+  const Pp = [], Nn = [], Ii = [], mk = new Map();
+  const vtx = (th, u) => { th = ((th % TAU) + TAU) % TAU; if (th > TAU - 1e-9) th = 0; const key = u < 1e-9 ? 'c' : Math.round(th * 1e7) + '|' + Math.round(u * 1e8); let k = mk.get(key);
+    if (k === undefined) { const [r, y, nr, ny] = prof(u), c = Math.cos(th), s = Math.sin(th); k = Pp.length / 3; Pp.push(r * c, y, r * s); Nn.push(nr * c, ny, nr * s); mk.set(key, k); } return k; };
+  const tri = (a, b, c, arr = Ii, P = Pp, N = Nn) => { const ux = P[b * 3] - P[a * 3], uy = P[b * 3 + 1] - P[a * 3 + 1], uz = P[b * 3 + 2] - P[a * 3 + 2], vx = P[c * 3] - P[a * 3], vy = P[c * 3 + 1] - P[a * 3 + 1], vz = P[c * 3 + 2] - P[a * 3 + 2];
+    const d = (uy * vz - uz * vy) * N[a * 3] + (uz * vx - ux * vz) * N[a * 3 + 1] + (ux * vy - uy * vx) * N[a * 3 + 2]; if (d < 0) arr.push(a, c, b); else arr.push(a, b, c); };
+  const rows = [[0.016, 0], [0.03, 1]]; let rk = 2;
+  for (let t = 0.1; t < Math.PI / 2 - 0.08; t += 0.009 / Math.hypot(RA * Math.cos(t), YA * Math.sin(t))) { const i = Math.min(399, Math.floor(t / (Math.PI / 2) * 400)), f = t / (Math.PI / 2) * 400 - i; rows.push([tabU[i] + (tabU[i + 1] - tabU[i]) * f, rk++]); }
+  const SQ = Array.from({ length: 16 }, (_, i) => { const f = TAU * i / 16, q = 1 / Math.max(Math.abs(Math.cos(f)), Math.abs(Math.sin(f))); return [Math.cos(f) * q, Math.sin(f) * q, Math.cos(f), Math.sin(f)]; });
+  const holes = [], edge = (uk, n, off, sgn) => { const out = []; for (let j = 0; j < n; j++) for (const i of sgn < 0 ? [10, 11, 12, 13] : [6, 5, 4, 3]) out.push([TAU * (j + off) / n + SQ[i][0] * Math.PI / n, uk + sgn * ca]); return out; };
+  const zip = (A, B) => { const sa = A.map(([th, u]) => [((th % TAU) + TAU) % TAU, vtx(th, u)]).sort((p, q) => p[0] - q[0]), sb = B.map(([th, u]) => [((th % TAU) + TAU) % TAU, vtx(th, u)]).sort((p, q) => p[0] - q[0]);
+    sa.push([sa[0][0] + TAU, sa[0][1]]); sb.push([sb[0][0] + TAU, sb[0][1]]); let i = 0, j = 0;
+    while (i < sa.length - 1 || j < sb.length - 1) { if (j >= sb.length - 1 || (i < sa.length - 1 && sa[i + 1][0] <= sb[j + 1][0])) { tri(sa[i][1], sa[i + 1][1], sb[j][1]); i++; } else { tri(sa[i][1], sb[j + 1][1], sb[j][1]); j++; } } };
+  // a wide strip between rows (it crosses the bend near the bottom) gets plain rings every 3 mm, so it follows the curve
+  const zipFill = (A, B) => { const u0 = A[0][1], u1 = B[0][1], m = Math.ceil((u1 - u0) / 0.003) - 1, cnt = Math.max(A.length, B.length); let prev = A;
+    for (let q = 1; q <= m; q++) { const M = Array.from({ length: cnt }, (_, e) => [TAU * e / cnt, u0 + (u1 - u0) * q / (m + 1)]); zip(prev, M); prev = M; } zip(prev, B); };
+  let prevTop = null;
+  for (const [uk, k] of rows) { const r = prof(uk)[0], n = Math.max(8, Math.floor(TAU * r / 0.01)), off = (k % 2) * 0.5;
+    const bot = edge(uk, n, off, -1); if (prevTop) zipFill(prevTop, bot); else { const c = vtx(0, 0); bot.forEach((p, i) => tri(c, vtx(...p), vtx(...bot[(i + 1) % bot.length]))); }
+    for (let j = 0; j < n; j++) { const tc = TAU * (j + off) / n, b = SQ.map(([bx, by]) => vtx(tc + bx * Math.PI / n, uk + by * ca)), cc = SQ.map(([, , cx, cy]) => vtx(tc + rh * cx / r, uk + rh * cy));
+      for (let i = 0; i < 16; i++) { tri(b[i], b[(i + 1) % 16], cc[i]); tri(cc[i], b[(i + 1) % 16], cc[(i + 1) % 16]); } holes.push(cc); }
+    prevTop = edge(uk, n, off, 1); }
+  zipFill(prevTop, prevTop.map(([th]) => [th, uEnd]));
+  // the inner shell (moved in by the wall, faces flipped) and the walls of every hole
+  const nV = Pp.length / 3, P2 = Pp.slice(), N2 = Nn.slice(), I2 = Ii.slice();
+  for (let v = 0; v < nV; v++) { P2.push(Pp[v * 3] - Nn[v * 3] * T1, Pp[v * 3 + 1] - Nn[v * 3 + 1] * T1, Pp[v * 3 + 2] - Nn[v * 3 + 2] * T1); N2.push(-Nn[v * 3], -Nn[v * 3 + 1], -Nn[v * 3 + 2]); }
+  for (let i = 0; i < Ii.length; i += 3) I2.push(Ii[i] + nV, Ii[i + 2] + nV, Ii[i + 1] + nV);
+  const shell = new THREE.BufferGeometry(); shell.setAttribute('position', new THREE.Float32BufferAttribute(P2, 3)); shell.setAttribute('normal', new THREE.Float32BufferAttribute(N2, 3)); shell.setIndex(I2); add(tagMesh(shell, 'glass'));
+  const WP = [], WN = [], WI = [];
+  for (const cc of holes) { let cx = 0, cy = 0, cz = 0; for (const v of cc) { cx += Pp[v * 3] / 16; cy += Pp[v * 3 + 1] / 16; cz += Pp[v * 3 + 2] / 16; } const b0 = WP.length / 3;
+    for (const v of cc) for (const d of [0, T1]) { const x = Pp[v * 3] - Nn[v * 3] * d, y = Pp[v * 3 + 1] - Nn[v * 3 + 1] * d, z = Pp[v * 3 + 2] - Nn[v * 3 + 2] * d, l = Math.hypot(cx - x, cy - y, cz - z) || 1; WP.push(x, y, z); WN.push((cx - x) / l, (cy - y) / l, (cz - z) / l); }
+    for (let i = 0; i < 16; i++) { const a = b0 + i * 2, b = b0 + ((i + 1) % 16) * 2; tri(a, b, a + 1, WI, WP, WN); tri(a + 1, b, b + 1, WI, WP, WN); } }
+  const walls = new THREE.BufferGeometry(); walls.setAttribute('position', new THREE.Float32BufferAttribute(WP, 3)); walls.setAttribute('normal', new THREE.Float32BufferAttribute(WN, 3)); walls.setIndex(WI); add(tagMesh(walls, 'glass'));
   add(tagMesh(new THREE.TorusGeometry(R0 + RA, 0.0026, 8, 120).rotateX(Math.PI / 2).translate(0, top, 0), 'glass'));   // the rolled rim
-  // the holes: little punched rings in rows 9 mm apart along the curve, 10 mm apart round each row (every other row
-  // offset half a step), on the outside and the inside of the bowl
-  const ring = new THREE.TorusGeometry(0.0021, 0.00055, 4, 12), mats = [];
-  let row = 0;
-  // rows on the flat bottom (r 16 and 30 mm) first, then up the curve (11-28 look: a plain disc of bottom read as a lid)
-  const rowsAt = [[0.016, yb, 0, -1], [0.03, yb, 0, -1]];
-  for (let t = 0.1; t < Math.PI / 2 - 0.08; t += 0.009 / Math.hypot(RA * Math.cos(t), YA * Math.sin(t))) rowsAt.push([rr(t), yy(t), YA * Math.sin(t), -RA * Math.cos(t)]);
-  for (const [r, y, nr, ny] of rowsAt) {
-    const l = Math.hypot(nr, ny), n = Math.max(8, Math.floor(2 * Math.PI * r / 0.01)), off = (row++ % 2) * 0.5;
-    for (let j = 0; j < n; j++) { const th = 2 * Math.PI * (j + off) / n, c = Math.cos(th), s = Math.sin(th), N = new THREE.Vector3(c * nr / l, ny / l, s * nr / l), Tg = new THREE.Vector3(-s, 0, c), B = new THREE.Vector3().crossVectors(N, Tg);
-      for (const side of [1, -1]) { const d = side > 0 ? 0.0002 : -T1 - 0.0002; mats.push(new THREE.Matrix4().makeBasis(Tg, B, N).setPosition(r * c + N.x * d, y + N.y * d, r * s + N.z * d)); } } }
-  add(ptScatter(ring, mats, 'glass'));
   // two loop handles across the x axis, 350 handle to handle
   for (const s of [-1, 1]) { const hp = [[0.141, -0.001, -0.034], [0.163, 0.002, -0.026], [0.177, 0.003, 0], [0.163, 0.002, 0.026], [0.141, -0.001, 0.034]]   /* (12-03) the ends sit ON the rim (r 0.143), they reached 13 mm into the bowl */.map(([x, y, z]) => new THREE.Vector3(s * x, top + y, z));
     add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 40, 0.0035, 10, false), 'foot'));
     for (const e of [hp[0], hp[4]]) add(tagMesh(new THREE.SphereGeometry(0.0035, 10, 8).translate(e.x, e.y, e.z), 'foot')); }
-  if (P.base === 'feet') for (let i = 0; i < 3; i++) { const a = Math.PI / 2 + 2 * Math.PI * i / 3, h = yb + 0.003;
-    add(tagMesh(new THREE.CylinderGeometry(0.008, 0.011, h, 18).translate(0.065 * Math.cos(a), h / 2, 0.065 * Math.sin(a)), 'cap')); }
+  // three feet: each top follows the bowl's curved underside, 0.4 mm into the steel (a flat top 17 mm up poked 1 mm
+  // through the floor inside, where the underside sits at 14.7-17.9 mm over the foot)
+  const outerY = r => r <= R0 ? yb : yy(Math.asin(Math.min(1, (r - R0) / RA)));
+  if (P.base === 'feet') for (let i = 0; i < 3; i++) { const a = Math.PI / 2 + 2 * Math.PI * i / 3, fx = 0.065 * Math.cos(a), fz = 0.065 * Math.sin(a), h = 0.02, fg = new THREE.CylinderGeometry(0.008, 0.011, h, 18, 1).translate(fx, h / 2, fz), fp = fg.attributes.position;
+    for (let v = 0; v < fp.count; v++) if (fp.getY(v) > h - 1e-6) fp.setY(v, outerY(Math.hypot(fp.getX(v), fp.getZ(v))) + 0.0004); fg.computeVertexNormals(); add(tagMesh(fg, 'cap')); }
   // the ring's top stays under the 0.9 mm floor (at yb + 2 mm it showed through inside as a circle)
   else add(tagMesh(lbRev([[0.05, 0], [0.058, 0], [0.056, yb + 0.0006], [0.048, yb + 0.0006], [0.05, 0]], COL.cap, null, 64).geometry, 'cap'));
   g.scale.setScalar(P.size === 'small' ? 0.84 : 1);
