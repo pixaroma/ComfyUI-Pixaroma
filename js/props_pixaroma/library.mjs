@@ -26305,26 +26305,63 @@ function kitchenScaleMesh(P) {
 }
 /* ======================= OFFICE + DESK 2 (11-28, metres; sizes in refs_group3.md 30-37) ======================= */
 // CALCULATOR (Casio MS-80B: 103 wide, 147 deep, 29 tall): a wedge-shaped desk calculator, its top sloping up to the back,
-// a display and a solar strip at the back, 5 rows of 4 keys and a top row; pocket = a thin flat one.
-const CALC_ZONES = 'Zones colours: blue = the case, purple = the display, yellow = the keys, red = the solar strip.';
+// the display in its own band at the back, the keys in a framed grid below it (see calculatorMesh, rebuilt 12-06).
+const CALC_ZONES = 'Zones colours: blue = the case, purple = the display, yellow = the keys, green = the function keys and the rubber feet, red = the solar strip.';
 const CALC_DEF = { kind: 'desk' };
 const CALC_PRESETS = [['Desk calculator', {}], ['Big desk calculator', { kind: 'big' }], ['Pocket calculator', { kind: 'pocket' }]];
 const CALC_TABS = [{ id: 'shape', name: 'Calculator', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['desk', 'Desk (wedge)'], ['big', 'Big desk'], ['pocket', 'Pocket (flat)']] }] }];
-const calculatorWords = P => P.kind === 'pocket' ? 'A thin pocket calculator lying flat, a display above a grid of keys.' : `A ${P.kind === 'big' ? 'big ' : ''}wedge-shaped desk calculator with a display and a solar strip at the back and a grid of keys.`;
+const calculatorWords = P => P.kind === 'pocket' ? 'A thin, flat pocket calculator lying flat, a small recessed display at the top and a grid of small flat keys: a coloured row of function keys, a wide 0 key and a tall plus key.'
+  : P.kind === 'big' ? 'A big desk calculator with a tall angled display panel at the back holding a recessed LCD window and a solar strip, and large soft-edged keys in a framed panel: a coloured row of function keys, a wide 0 key and a tall plus key.'
+  : 'A wedge-shaped desk calculator, low at the front, with a raised display panel at the back holding a recessed LCD window in a bezel and a small solar strip, and below it a grid of soft-edged keys in a framed panel: a coloured row of function keys, a wide 0 key and a tall plus key.';
+// CALCULATOR (rebuilt 12-06, fix 57, the user: "redo the calculator, something is wrong there with buttons over the
+// screen": the top key row was placed from the key grid's own spacing and lay 6 mm over the display window), after a
+// ChatGPT model sheet (D:\Claude Tests\_props_node\fix_1206\calculator\calculator_sheet.png). x = width, z = depth (the
+// low front toward +z), y up. A wedge body on four rubber feet; at the back a display band (the hood) rising steeper,
+// with a recessed LCD in a bezel and a solar strip beside it; below it, with a margin, the keys in a raised frame (a
+// shallow well): a coloured function row, three rows of four, a wide 0 and a tall plus. The key grid is laid out INSIDE
+// the key area, which ends before the hood, so nothing can overlap. Big = wider with a tall angled display panel;
+// pocket = thin and flat, a small display in its top band, small flat keys.
 function calculatorMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, pocket = P.kind === 'pocket', W = pocket ? 0.07 : 0.103, D = pocket ? 0.118 : 0.147, hf = pocket ? 0.008 : 0.013, hb = pocket ? 0.008 : 0.024;
-  const s = new THREE.Shape(); s.moveTo(-D / 2, 0); s.lineTo(D / 2, 0); s.lineTo(D / 2, hf); s.lineTo(-D / 2, hb); s.lineTo(-D / 2, 0);
-  add(tagMesh(new THREE.ExtrudeGeometry(s, { depth: W - 0.006, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.0025, bevelSegments: 3, curveSegments: 4 }).translate(0, 0, -(W - 0.006) / 2).rotateY(-Math.PI / 2).translate(0, 0.0025, 0), 'glass'));
-  // the keys and the display sit on the sloping top: a group tipped to its slope
-  const a = Math.atan2(hb - hf, D), Top = new THREE.Group(), ta = m => { Top.add(m); return m; };
-  Top.position.set(0, 0.0025 + (hf + hb) / 2, 0); Top.rotation.x = a;
-  const kw = W * 0.16, kd = D * 0.085, gx = W * 0.215, gz = D * 0.115;
-  for (let r = 0; r < 6; r++) for (let c = 0; c < 4; c++) { const z = D * 0.42 - r * gz - kd * 0.2, small = r === 5; ta(sfBox(kw, 0.0035, small ? kd * 0.7 : kd, (c - 1.5) * gx, 0.0018, z - D * 0.12, 'label', 0.0012)); }
-  // (12-03, the helpers' look: 'no screen') a 1 mm plate vanished in clay: a raised framed window + a raised solar strip
-  ta(sfBox(W * 0.66, 0.0035, D * 0.19, -W * 0.1, 0.0012, -D * 0.36, 'cap', 0.001)); ta(sfBox(W * 0.58, 0.0035, D * 0.14, -W * 0.1, 0.0016, -D * 0.36, 'liquid', 0.0006));
-  ta(sfBox(W * 0.16, 0.0025, D * 0.07, W * 0.36, 0.0012, -D * 0.38, 'cap', 0.0006));
-  g.add(Top);
-  g.scale.setScalar(P.kind === 'big' ? 1.18 : 1);
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, kind = P.kind === 'big' || P.kind === 'pocket' ? P.kind : 'desk', pocket = kind === 'pocket';
+  const S = { desk: { W: 0.103, D: 0.147, hf: 0.009, hm: 0.016, hD: 0.040, hb: 0.029, kg: 0.0035, kh: 0.0035, dome: 0, m: 0.009 },
+    big: { W: 0.125, D: 0.18, hf: 0.011, hm: 0.019, hD: 0.052, hb: 0.046, kg: 0.004, kh: 0.004, dome: 0, m: 0.010 },
+    pocket: { W: 0.07, D: 0.118, hf: 0.008, hm: 0.008, hD: 0.034, hb: 0.008, kg: 0.0025, kh: 0.0012, dome: 0, m: 0.006 } }[kind];
+  const { W, D, hf, hm, hD, hb, kg, kh, dome, m } = S, foot = pocket ? 0 : 0.0015, zF = D / 2, zH = -D / 2 + hD;
+  const topAt = z => hf + (hm - hf) * (zF - z) / (zF - zH);   // the body's planar top, front -> the hood's front edge
+  // the body: a wedge with rounded edges (its top runs on under the hood)
+  add(ofPad(W / 2, D / 2, hm, pocket ? 0.0025 : 0.003, 0.008, COL.glass, null, ([x, y, z]) => [x, foot + y * topAt(z) / hm, z], 128, 3));
+  // rubber feet under the corners, 0.5 mm into the body
+  if (!pocket) for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.005, 0.005, 0.002, 24).translate(sx * (W / 2 - 0.013), 0.001, sz * (D / 2 - 0.016)), 'foot'));
+  // the display band: desk / big = a hood 0.6 mm inside the body's sides (no shared faces), 2 mm into its top, its own
+  // steeper face rising to the back; pocket = the flat top band of the body itself
+  const zc = -D / 2 + hD / 2, hTop = z => hm + 0.0015 + (hb - hm - 0.0015) * (zH - z) / hD;
+  if (!pocket) add(ofPad(W / 2 - 0.0006, hD / 2 - 0.0003, 0.02, 0.004, 0.0074, COL.glass, null, ([x, y, z]) => { const wz = zc - 0.0003 + z, b = foot + topAt(wz) - 0.002; return [x, b + (foot + hTop(wz) - b) * y / 0.02, wz]; }, 128, 3));
+  const a2 = pocket ? 0 : Math.atan2(hb - hm - 0.0015, hD), disp = new THREE.Group(), da = o => { disp.add(o); return o; };
+  disp.position.set(0, foot + (pocket ? hf : hTop(zc)), zc); disp.rotation.x = a2;
+  { const Lf = hD / Math.cos(a2), lw = W * (pocket ? 0.66 : 0.56), ld = Lf * (pocket ? 0.5 : 0.48), lx = pocket ? 0 : -W * 0.1, bw = 0.0022, bt = pocket ? 0.0008 : 0.0012;
+    da(sfBox(lw, 0.0009, ld, lx, -0.0006, 0, 'liquid', 0.0002));   // the LCD, its face 0.3 mm above the case, 0.9 mm under the bezel
+    for (const s of [-1, 1]) { da(sfBox(lw + 2 * bw, bt + 0.0004, bw, lx, -0.0004, s * (ld / 2 + bw / 2), 'glass', 0.0004)); da(sfBox(bw, bt + 0.0004, ld, lx + s * (lw / 2 + bw / 2), -0.0004, 0, 'glass', 0.0004)); }
+    if (!pocket) { const sw = W * 0.19, sd = ld * 0.62, sx = W / 2 - 0.009 - sw / 2;   // the solar strip: 4 cells
+      da(sfBox(sw, 0.0011, sd, sx, -0.0005, 0, 'cap', 0.0003));
+      for (let k = 1; k < 4; k++) da(sfBox(0.0006, 0.0003, sd - 0.0012, sx - sw / 2 + sw * k / 4, 0.0005, 0, 'glass', 0.0001)); } }
+  g.add(disp);
+  // the keys, on the body's slope, inside a raised frame round the key area (the margin to the hood is kept)
+  const a1 = Math.atan2(hm - hf, zF - zH), kz0 = zH + 0.006, kz1 = zF - (pocket ? 0.007 : 0.010), zcK = (kz0 + kz1) / 2;
+  const keys = new THREE.Group(), ka = o => { keys.add(o); return o; };
+  keys.position.set(0, foot + topAt(zcK), zcK); keys.rotation.x = a1;
+  const Lk = (kz1 - kz0) / Math.cos(a1), Wk = W - 2 * m, pad = 0.0016, fr = 0.002;
+  for (const s of [-1, 1]) { ka(sfBox(Wk + 2 * fr, 0.0012, fr, 0, -0.0003, s * (Lk / 2 + fr / 2), 'glass', 0.0004)); ka(sfBox(fr, 0.0012, Lk, s * (Wk / 2 + fr / 2), -0.0003, 0, 'glass', 0.0004)); }
+  const units = [0.65, 1, 1, 1, 1, 1], kzU = (Lk - 2 * pad - 5 * kg) / units.reduce((a, b) => a + b, 0), kx = (Wk - 2 * pad - 3 * kg) / 4;
+  const rowZ = []; { let z = -Lk / 2 + pad; for (const u of units) { rowZ.push([z, z + u * kzU]); z += u * kzU + kg; } }
+  const key = (c0, c1, r0, r1, col) => { const x0 = -Wk / 2 + pad + c0 * (kx + kg), x1 = -Wk / 2 + pad + c1 * (kx + kg) + kx, z0 = rowZ[r0][0], z1 = rowZ[r1][1], hw = (x1 - x0) / 2, hd = (z1 - z0) / 2;
+    const k = ofPad(hw, hd, kh, Math.min(0.0015, kh * 0.4), Math.min(0.0028, hw * 0.6, hd * 0.6), col, null, ([x, y, z]) => [x, y + dome * Math.max(0, 1 - (x / hw) ** 2) * Math.max(0, 1 - (z / hd) ** 2) * (y / kh), z], 40, Math.min(hw, hd) > 0.0062 ? 2 : 0);   // ofPad's top rings inset by up to min - 4 mm: on a key under ~12 mm they flipped OUT (a speckled rim)
+    k.geometry.translate((x0 + x1) / 2, -0.0005, (z0 + z1) / 2); ka(k); };
+  for (let c = 0; c < 4; c++) key(c, c, 0, 0, COL.foot);                       // the function row
+  for (let r = 1; r <= 3; r++) for (let c = 0; c < 4; c++) key(c, c, r, r, COL.label);
+  for (let c = 0; c < 3; c++) key(c, c, 4, 4, COL.label);
+  key(3, 3, 4, 5, COL.label);                                                 // the tall plus
+  key(0, 1, 5, 5, COL.label); key(2, 2, 5, 5, COL.label);                     // the wide 0, the point
+  g.add(keys);
   return centreGroup(new THREE.Group().add(g));
 }
 // TAPE DISPENSER (Scotch C38: 162 long, 67 wide, 68 tall): a heavy low body, the tape roll (1 in core, 19 mm tape) half
