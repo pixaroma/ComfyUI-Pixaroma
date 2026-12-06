@@ -21390,8 +21390,15 @@ function snowmanMesh(P) {
   if (P.scarf === 'yes') { const cp = []; for (let k = 0; k <= 48; k++) { const a = 2 * Math.PI * k / 48; cp.push(hdV(0.118 * Math.cos(a), yn + 0.005 * Math.sin(3 * a), 0.118 * Math.sin(a))); } add(weBand(cp, 0.075, 0.03, hdV(0, 1, 0), COL.cap));
     const tp = []; for (let k = 0; k <= 20; k++) { const t = k / 20, ph = 0.25 + 0.55 * t, th = 0.35 + 0.1 * t, d = hdV(Math.sin(ph) * Math.sin(th), Math.cos(ph), Math.sin(ph) * Math.cos(th)); tp.push(d.multiplyScalar(Rm + 0.012).add(hdV(0, ym, 0))); } tp[0] = hdV(0.07, yn - 0.01, 0.09); add(weBand(tp, 0.065, 0.014, hdV(1, 0, -0.3).normalize(), COL.cap)); }
   if (P.hat === 'top') { const h = fdLathe([[0.0005, 0], [0.165, 0], [0.17, 0.006], [0.165, 0.012], [0.1, 0.012], [0.1, 0.16], [0.105, 0.165], [0.0005, 0.168]], 48); h.rotateZ(0.12); h.translate(0, yh + Rh - 0.045, 0); add(tagMesh(h, 'foot')); const bd = new THREE.CylinderGeometry(0.102, 0.102, 0.03, 48, 1, true); bd.translate(0, 0.03, 0); bd.rotateZ(0.12); bd.translate(0, yh + Rh - 0.045, 0); add(tagMesh(bd, 'cap')); }
-  else if (P.hat === 'beanie') { const bh = new THREE.SphereGeometry(Rh * 1.04, 48, 24, 0, 2 * Math.PI, 0, Math.PI * 0.48), p = bh.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = Math.atan2(z, x), f = 1 + 0.02 * Math.cos(a * 36); p.setX(i, x * f); p.setZ(i, z * f); } bh.computeVertexNormals(); fmSmoothSeams(bh); bh.translate(0, yh + 0.02, 0); add(tagMesh(bh, 'cap'));
-    const cf = new THREE.TorusGeometry(Rh * 1.02, 0.02, 16, 64); cf.rotateX(Math.PI / 2); cf.translate(0, yh + 0.025, 0); add(tagMesh(cf, 'cap')); add(tagMesh(new THREE.SphereGeometry(0.04, 24, 16).translate(0, yh + Rh + 0.055, 0), 'liquid')); }
+  else if (P.hat === 'beanie') {
+    // (12-07 hunt) BEANIE PUSHED BACK: it sat level with its cuff at eye height, both coal eyes wholly inside it (the face
+    // had only a nose). Now a cap round the head's own centre (7 % off it: the head's lumps reach 4.5 %), 12 % taller along
+    // its axis, tilted back 20 deg: the cuff crosses the forehead ~1 cm over the eyes and drops behind to the head's middle
+    const tilt = 0.35, al = 1.31, Rc = Rh * 1.07, st = 1.12, yr = Rc * Math.cos(al) * st, rr = Rc * Math.sin(al);
+    const bh = new THREE.SphereGeometry(Rc, 48, 24, 0, 2 * Math.PI, 0, al), p = bh.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = Math.atan2(z, x), f = 1 + 0.02 * Math.cos(a * 36); p.setX(i, x * f); p.setZ(i, z * f); p.setY(i, p.getY(i) * st); } bh.computeVertexNormals(); fmSmoothSeams(bh);
+    const cf = new THREE.TorusGeometry(rr * 0.98, 0.02, 16, 64); cf.rotateX(Math.PI / 2); cf.translate(0, yr - 0.005, 0);
+    const pom = new THREE.SphereGeometry(0.04, 24, 16).translate(0, Rc * st + 0.029, 0);
+    for (const [m, z] of [[bh, 'cap'], [cf, 'cap'], [pom, 'liquid']]) { m.rotateX(-tilt); m.translate(0, yh, 0); add(tagMesh(m, z)); } }
   return centreGroup(new THREE.Group().add(g));
 }
 function pumpkinMesh(P) {
