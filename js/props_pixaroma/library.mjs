@@ -16548,7 +16548,7 @@ function castanetsMesh(P) {
     d = sdMax(d, -(Math.hypot(y - ey, z - ez) - 0.0019), 0.0006);                                           // the cord's hole
     return sdMax(d, y - (H - 0.0004), 0.002); }, [-0.033, -0.002, -0.036], [0.033, H + 0.002, 0.046], 0.0006);
   const shell = () => CNT_GEO.shell.clone(), up = () => shell().rotateZ(Math.PI).translate(0, H - 0.0004, 0);   // face down / on its back, cup up
-  const cord = (pts, closed) => { const raw = new THREE.CatmullRomCurve3(pts, closed), c = new THREE.CatmullRomCurve3(raw.getPoints(closed ? 80 : 160).map(p => V(p.x, Math.max(p.y, tr), p.z)), closed);   // the centreline held at the cord's radius
+  const cord = (pts, closed) => { const raw = new THREE.CatmullRomCurve3(pts, closed), c = new THREE.CatmullRomCurve3(raw.getPoints(closed ? 80 : 160).slice(0, closed ? 80 : 161).map(p => V(p.x, Math.max(p.y, tr), p.z)), closed);   // the centreline held at the cord's radius; (12-06) a closed loop without getPoints' repeated first point (doubled, a cusp at the seam)
     parts.cap.push(new THREE.TubeGeometry(c, closed ? 96 : 180, tr, 6, closed)); if (!closed) for (const t of [0, 1]) { const e = c.getPoint(t); parts.cap.push(new THREE.SphereGeometry(tr * 1.6, 8, 6).translate(e.x, Math.max(e.y, tr * 1.6), e.z)); } };   // knotted ends, on the table
   const yc = H - 0.0004 - ey;   // the hole's height in a shell lying on its back
   if (P.pose !== 'open') { const y2 = H - 0.0004 + 0.001 + ey, w = 0.016;
@@ -17181,6 +17181,7 @@ function battleRopeMesh(P) {
   for (let x = L; x > 0; x -= 0.05) { const z = side(x, 1, 0); pts.push(V3(x, yAt(x, z), z)); }
   for (let k = 0; k <= 12; k++) { const a = Math.PI / 2 + Math.PI * k / 12, x = ru * Math.cos(a), z = ru * Math.sin(a); pts.push(V3(x, yAt(x, z), z)); }
   for (let x = 0.05; x <= L + 1e-9; x += 0.05) { const z = side(x, -1, 1.3); pts.push(V3(x, yAt(x, z), z)); }
+  for (let i = pts.length - 1; i > 0; i--) if (pts[i].distanceTo(pts[i - 1]) < 0.001) pts.splice(i, 1);   // (12-06) the run ends where the turn round the anchor starts: that point once (doubled, a cusp)
   const c = new THREE.CatmullRomCurve3(pts), len = c.getLength(), N = Math.round(len / 0.015), fr = c.computeFrenetFrames(N, false), pitch = 0.15, sg = 0.3 / len;
   // three strands twisted round the centreline (a plain tube read as a hose); the grips hide the last 30 cm of each end
   for (let k = 0; k < 3; k++) { const sp = [];
@@ -22143,7 +22144,7 @@ function lifeRingMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.3, rt = 0.075, post = P.kind === 'post', G = new THREE.Group();
   G.add(tagMesh(new THREE.TorusGeometry(R, rt, 32, 160), 'cap'));
   for (let k = 0; k < 4; k++) { const a0 = Math.PI / 4 + k * Math.PI / 2 - 0.16, b = new THREE.TorusGeometry(R, rt + 0.0015, 32, 24, 0.32); b.rotateZ(a0); G.add(tagMesh(b, 'glass')); }
-  const rope = []; for (let k = 0; k < 4; k++) { const a0 = Math.PI / 4 + k * Math.PI / 2, a1 = a0 + Math.PI / 2; for (let i = 0; i <= 24; i++) { const t = i / 24, a = a0 + (a1 - a0) * t, sag = 0.06 * Math.sin(Math.PI * t), rr = R + rt + 0.003 + sag; rope.push(btV(rr * Math.cos(a), rr * Math.sin(a), (post ? 0 : 0.0) - sag * 0.2 * (post ? 0 : 1))); } }
+  const rope = []; for (let k = 0; k < 4; k++) { const a0 = Math.PI / 4 + k * Math.PI / 2, a1 = a0 + Math.PI / 2; for (let i = k ? 1 : 0; i <= 24; i++) { const t = i / 24, a = a0 + (a1 - a0) * t, sag = 0.06 * Math.sin(Math.PI * t), rr = R + rt + 0.003 + sag; rope.push(btV(rr * Math.cos(a), rr * Math.sin(a), (post ? 0 : 0.0) - sag * 0.2 * (post ? 0 : 1))); } }   // (12-06) a festoon starts where the last ended: its first point once (doubled, the rope's curve made a cusp at each clip)
   G.add(gaTube(rope, () => 0.006, 6, COL.label, 400));
   if (!post) { G.children.forEach(m => m.geometry.rotateX(-Math.PI / 2)); g.add(...G.children.slice()); }
   else { G.children.forEach(m => m.geometry.translate(0, 1.0, 0.105)); g.add(...G.children.slice()); add(sfBox(0.12, 1.5, 0.12, 0, 0, 0, 'liquid', 0.008)); add(sfBox(0.5, 0.06, 0.5, 0, 0, 0, 'liquid', 0.01));
