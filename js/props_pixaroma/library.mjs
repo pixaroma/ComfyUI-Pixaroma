@@ -683,9 +683,18 @@ function jarLid(P, Hb, Rm, bodyR) {
     const h = 0.12 * lh, r0 = Rm * 0.9;
     const g = new THREE.CylinderGeometry(r0 + 0.015 * lw, r0, h + 0.06, 64); g.translate(0, Hb - 0.06 + (h + 0.06) / 2, 0); out.push(tagMesh(g));
   } else if (P.lid === 'clip') {
-    const r = (Rm + 0.025) * lw, top = Hb + 0.012 + 0.06 * lh;
-    const lid = new THREE.SphereGeometry(1, 64, 16, 0, Math.PI * 2, 0, Math.PI / 2); lid.scale(r, 0.06 * lh, r); lid.translate(0, Hb + 0.012, 0); out.push(tagMesh(lid, 'glass'));
-    const seal = new THREE.TorusGeometry(Rm + 0.012, 0.012, 12, 96); seal.rotateX(Math.PI / 2); seal.translate(0, Hb + 0.006, 0); out.push(tagMesh(seal));
+    // (12-06 contact audit: the seal ring floated 3 mm over the mouth and 2 mm under the lid; the lid, a thin open dome, hung
+    // in the air held only by its wires) the rubber SEAL is a flat ring lying ON the mouth, sticking out past the glass a
+    // little; the glass LID's flat underside rests ON the seal: a thick rounded rim and a shallow dome (no longer a shell you
+    // could see into from below); the wires lie ON it. Same outline, same height as before.
+    const r = (Rm + 0.025) * lw, gH = 0.012, sb = Hb + 0.0001, yu = sb + gH + 0.0001, tR = 0.016, e = 0.006, rd = r - e, dh = 0.045 * lh, V2 = (a, b) => new THREE.Vector2(a, b);
+    const arc = (cx, cy, rr, a0, a1, n = 6) => Array.from({ length: n + 1 }, (_, i) => [cx + rr * Math.cos(a0 + (a1 - a0) * i / n), cy + rr * Math.sin(a0 + (a1 - a0) * i / n)]);
+    const lidP = [[0, yu], ...arc(rd, yu + e, e, -Math.PI / 2, 0), ...arc(rd, yu + tR - e, e, 0, Math.PI / 2)];
+    for (let k = 1; k <= 30; k++) { const q = rd * (1 - k / 30); lidP.push([q, yu + tR + dh * (1 - (q / rd) ** 2)]); }
+    out.push(tagMesh(new THREE.LatheGeometry(lidP.map(([a, b]) => V2(a, b)), 96), 'glass'));
+    const si = Rm - 0.016, sO = Rm + 0.008, c = 0.004, sealP = [...arc(sO - c, sb + c, c, -Math.PI / 2, 0, 4), ...arc(sO - c, sb + gH - c, c, 0, Math.PI / 2, 4),
+      ...arc(si + c, sb + gH - c, c, Math.PI / 2, Math.PI, 4), ...arc(si + c, sb + c, c, Math.PI, 1.5 * Math.PI, 4)];   // each 0.1 mm over what holds it (no two faces in one plane)
+    sealP.push(sealP[0]); out.push(tagMesh(new THREE.LatheGeometry(sealP.map(([a, b]) => V2(a, b)), 96)));
     // a real clip-top (Kilner / Fido): a wire RING round the neck just under the lid, the HINGE at the back, the LEVER at
     // the front lying FLAT on the glass, and a wire bail from the lever up over the lid's front edge. Everything sits ON
     // the glass in its own direction (bodyR(y, angle)), and the front is the +z face (a square jar's flat face, which the
@@ -694,7 +703,8 @@ function jarLid(P, Hb, Rm, bodyR) {
     const a0 = P.square > 0.15 ? Math.PI / 2 : Math.atan2(0.9, 0.45), n = new THREE.Vector3(Math.cos(a0), 0, Math.sin(a0)), tg = new THREE.Vector3(-Math.sin(a0), 0, Math.cos(a0));
     const on = (y, d = 1) => (bodyR ? Math.max(bodyR(y, d > 0 ? a0 : a0 + Math.PI), Rm) : Rm) + 0.0075;   // a wire's centre touching the glass
     const at = (d, rr, y, s) => n.clone().multiplyScalar(d * rr).addScaledVector(tg, s).setY(y);
-    const lidY = q => Hb + 0.012 + 0.06 * lh * Math.sqrt(Math.max(0, 1 - (q / r) ** 2));
+    const lidY = q => q <= rd ? yu + tR + dh * (1 - (q / rd) ** 2) : yu + tR - e + Math.sqrt(Math.max(0, e * e - (q - rd) ** 2));
+    const onLid = (d, x, w, th) => at(d, x, lidY(Math.hypot(x, w)) + th, w);   // a wire's centre lying ON the lid at its true radius
     const wire = (pts, th = 0.005) => out.push(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 64, th, 8, false)));
     const yR = Hb - 0.016, ring = new THREE.TorusGeometry((bodyR ? Math.max(bodyR(yR), Rm) : Rm) + 0.005, 0.005, 10, 120); ring.rotateX(Math.PI / 2); ring.translate(0, yR, 0); out.push(tagMesh(ring));
     // the bail runs STRAIGHT DOWN outside the lid's edge (ro) to the lever's corner; the lever pivots on the ring and
@@ -704,13 +714,15 @@ function jarLid(P, Hb, Rm, bodyR) {
     const rB = Math.max(ro, on(yB) + 0.007);
     wire([at(1, on(yR), yR, -W), at(1, rB, yB, -W), at(1, on(yM) + 0.006, yM, -0.036), at(1, on(yL) + 0.006, yL, -0.024), at(1, on(yL - 0.01) + 0.007, yL - 0.012, 0),
       at(1, on(yL) + 0.006, yL, 0.024), at(1, on(yM) + 0.006, yM, 0.036), at(1, rB, yB, W), at(1, on(yR), yR, W)], 0.0055);
-    wire([at(1, rB, yB, -W), at(1, ro, Hb - 0.012, -W), at(1, ro, Hb + 0.002, -W), at(1, r - 0.004, lidY(r - 0.004) + 0.006, -W), at(1, q, lidY(q) + 0.006, -W),
-      at(1, q - 0.004, lidY(q - 0.004) + 0.006, 0), at(1, q, lidY(q) + 0.006, W), at(1, r - 0.004, lidY(r - 0.004) + 0.006, W), at(1, ro, Hb + 0.002, W), at(1, ro, Hb - 0.012, W), at(1, rB, yB, W)]);
+    const yO = yu + tR + 0.002, dF = [rd - 0.006, rd - 0.016, rd - 0.028];   // up outside the lid's rim, then over its dome
+    wire([at(1, rB, yB, -W), at(1, ro, Hb - 0.012, -W), at(1, ro, yO, -W), ...dF.map(x => onLid(1, x, -W, 0.005)), onLid(1, q, -W, 0.005),
+      onLid(1, q - 0.004, 0, 0.005), onLid(1, q, W, 0.005), ...dF.slice().reverse().map(x => onLid(1, x, W, 0.005)), at(1, ro, yO, W), at(1, ro, Hb - 0.012, W), at(1, rB, yB, W)]);
     // the back hinge: ONE wire like the front bail, from the ring up outside the lid's edge, over it and joined across on
     // the lid. (Two short sticks that ended in the lid's rounded edge looked cut off from behind, the user 15:02.)
     const Wh = 0.032, qb = r - 0.03, rg = on(yR, -1) + 0.001;
-    wire([at(-1, rg, yR, -Wh), at(-1, ro, Hb - 0.008, -Wh), at(-1, ro, Hb + 0.002, -Wh), at(-1, r - 0.004, lidY(r - 0.004) + 0.006, -Wh), at(-1, qb, lidY(qb) + 0.006, -Wh),
-      at(-1, qb - 0.003, lidY(qb - 0.003) + 0.006, 0), at(-1, qb, lidY(qb) + 0.006, Wh), at(-1, r - 0.004, lidY(r - 0.004) + 0.006, Wh), at(-1, ro, Hb + 0.002, Wh), at(-1, ro, Hb - 0.008, Wh), at(-1, rg, yR, Wh)], 0.0048);
+    const dB = [rd - 0.006, rd - 0.016];
+    wire([at(-1, rg, yR, -Wh), at(-1, ro, Hb - 0.008, -Wh), at(-1, ro, yO, -Wh), ...dB.map(x => onLid(-1, x, -Wh, 0.0048)), onLid(-1, qb, -Wh, 0.0048),
+      onLid(-1, qb - 0.003, 0, 0.0048), onLid(-1, qb, Wh, 0.0048), ...dB.slice().reverse().map(x => onLid(-1, x, Wh, 0.0048)), at(-1, ro, yO, Wh), at(-1, ro, Hb - 0.008, Wh), at(-1, rg, yR, Wh)], 0.0048);
   } else if (P.lid === 'cloth') {
     // a fabric cover the way a jam jar wears it: tight over a hidden lid, pinched by a string, then a FRILL that flares
     // out over the shoulder (never inside the glass: it follows the body's own radius, bodyR) with soft folds and a
@@ -885,7 +897,8 @@ function mugMesh(P) {
   g.add(gridMesh(B.rowsP, B.rowsC, M));
   if (P.fill > 0.02) {                                   // the drink: a flat top (ring first, then the centre = facing up)
     const zl = zIn + P.fill * (H - zIn - 0.03), D = mkRows();
-    D.push(ring(inner(zl) - 0.001, zl + lift, COL.liquid), 96); D.push(ring(0, zl + lift, COL.liquid), 96);
+    // (12-06 contact audit) its edge 0.3 mm INTO the wall: 1 mm short of it, the drink stood off the cup all round
+    D.push(ring(inner(zl) + 0.0003, zl + lift, COL.liquid), 96); D.push(ring(0, zl + lift, COL.liquid), 96);
     g.add(gridMesh(D.rowsP, D.rowsC, 96));
   }
   if (P.saucer === 'on') {                               // the saucer: a foot ring, the underside, the rim, the top with a shallow well
@@ -1106,7 +1119,8 @@ function bowlMesh(P) {
   }
   g.add(gridMesh(rowsP, rowsC, M));
   if (P.fill > 0.02) {                                   // the food: a flat top, or a heaped dome (ring first, then inward = facing up)
-    const ri = riAt(zl) - 0.001, heap = P.contents === 'heap', K = heap ? 28 : 1, hh = P.heap * W, N = 128, rp = [], rc = [];
+    // (12-06 contact audit) its edge 0.3 mm INTO the wall: 1 mm short of it, the food stood off the bowl all round
+    const ri = riAt(zl) + 0.0003, heap = P.contents === 'heap', K = heap ? 28 : 1, hh = P.heap * W, N = 128, rp = [], rc = [];
     for (let k = 0; k <= K; k++) {
       const r = ri * (1 - k / K), y = zl + (heap ? hh * Math.pow(Math.max(0, 1 - (r / ri) ** 2), 0.6) : 0), pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
       for (let j = 0; j < N; j++) { const phi = 2 * Math.PI * j / N; pos.set([r * Math.cos(phi), y, r * Math.sin(phi)], j * 3); col.set([COL.liquid.r, COL.liquid.g, COL.liquid.b], j * 3); }
@@ -1323,9 +1337,11 @@ function teapotMesh(P) {
   add(ri, Ht - 0.05, COL.glass); add(0, Ht - 0.05, COL.glass);
   g.add(lathe(path, M));
   // 2. the lid: from its bottom centre, the flange that drops inside the collar, resting on the bead, the dome, the knob
-  const lt = 0.014, ys = Ht + hw + 0.001, Rl = Math.max(m - hw + 0.008, (m + 0.01) * P.lid_w), rf = ri - 0.004, yb = Ht - 0.035, ks = P.k_size;
+  // (12-06 contact audit) its flat underside lies ON the bead's top (it floated 1 mm over it), with a point right there,
+  // 0.1 mm over it (sunk in, the bead's top ring would sit INSIDE the lid and cut the body in two for the inside tests)
+  const lt = 0.014, ys = Ht + hw + 0.0001, Rl = Math.max(m - hw + 0.008, (m + 0.01) * P.lid_w), rf = ri - 0.004, yb = Ht - 0.035, ks = P.k_size;
   const L = [], la = (r, y) => L.push({ r, y, c: COL.cap });
-  la(0, yb); la(rf - 0.004, yb); la(rf, yb + 0.004); la(rf, ys); la(Rl - lt / 2, ys);
+  la(0, yb); la(rf - 0.004, yb); la(rf, yb + 0.004); la(rf, ys); la(m - hw, ys); la(Rl - lt / 2, ys);
   for (let i = 1; i < 6; i++) { const a = -Math.PI / 2 + Math.PI * i / 6; la(Rl - lt / 2 + lt / 2 * Math.cos(a), ys + lt / 2 + lt / 2 * Math.sin(a)); }
   const dome = r => ys + lt + P.lid_h * Math.pow(Math.max(0, 1 - (r / Rl) ** 2), 0.8), rs = P.knob === 'none' ? 0 : 0.42 * ks;
   for (let i = 0; i <= 30; i++) { const r = (Rl - lt / 2) + (rs - (Rl - lt / 2)) * i / 30; la(r, dome(r)); }
@@ -1550,8 +1566,10 @@ function canMesh(P) {
     pull.holes.push(oval(-0.44 * R, 0.15 * R, 0.14 * R));
     g.add(flat(pull, 0.005, panelY + 0.002, fwd, 0.58 * R)); g.add(rivet(0.58 * R * Math.cos(fwd), 0.58 * R * Math.sin(fwd), panelY, 0.04 * R));
   } else if (P.top === 'plastic') {                         // a snap-on lid over the rolled seam
-    const ri = R + so + 0.002, ro = ri + 0.007, yb2 = H - 0.035, yt2 = H + 0.014, L2 = [], la = (r, y) => L2.push({ r, y, c: RED });
-    la(0, H + 0.003); la(ri, H + 0.003); la(ri, yb2 + 0.003); la(ri + 0.002, yb2); la(ro - 0.002, yb2); la(ro, yb2 + 0.003); la(ro, yt2 - 0.004); la(ro - 0.004, yt2);
+    // (12-06 contact audit) it SITS on the rolled seam: the underside on the seam's top, the inside round the seam's corner
+    // and down its outer side (it floated 3 mm over the seam and 2 mm off its side); the outside as before, 3 mm lower
+    const rs = R + so, ri = rs + 0.0003, ro = rs + 0.009, yb2 = H - 0.038, yt2 = H + 0.011, L2 = [], la = (r, y) => L2.push({ r, y, c: RED });   // 0.1-0.3 mm off the seam (its 128 sides stay outside the can's 160)
+    la(0, H + 0.0001); la(rs - 0.0029, H + 0.0001); la(ri, H - 0.0029); la(ri, yb2 + 0.003); la(ri + 0.002, yb2); la(ro - 0.002, yb2); la(ro, yb2 + 0.003); la(ro, yt2 - 0.004); la(ro - 0.004, yt2);
     la(0.92 * R, yt2); la(0.88 * R, yt2 + 0.006); la(0.84 * R, yt2); la(0.8 * R, yt2 - 0.006); la(0, yt2 - 0.006);
     g.add(lathe(L2, 128));
   } else if (P.top === 'spray' && P.opened === 'open') {
@@ -1581,7 +1599,8 @@ function canMesh(P) {
   // 5. the contents of an open tin (purple)
   if (inside && P.fill > 0.02) {
     const zl = inside.y0 + P.fill * (H - 0.02 - inside.y0), D = [], N = 128;
-    for (const r of [inside.r - 0.001, 0]) { const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
+    // (12-06 contact audit) the edge 0.3 mm INTO the tapered inside wall (it stood 1-2 mm off it)
+    for (const r of [inside.r + 0.001 * clamp((zl - inside.y0 - 0.004) / Math.max(1e-6, H - 0.014 - inside.y0), 0, 1) + 0.0003, 0]) { const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
       for (let j = 0; j < N; j++) { const phi = 2 * Math.PI * j / N; pos.set([r * Math.cos(phi), zl, r * Math.sin(phi)], j * 3); col.set([COL.liquid.r, COL.liquid.g, COL.liquid.b], j * 3); }
       D.push([pos, col]); }
     g.add(gridMesh(D.map(d => d[0]), D.map(d => d[1]), N));
@@ -22223,7 +22242,10 @@ function espressoMesh(P) {
   add(lbAt(fmRoundBox(W, 0.42, D, 0.02, 0.05, null, 'cap'), 0, 0.045, zf - D / 2));
   add(fsBox(W - 0.04, 0.01, D - 0.08, 0, 0.465, zf - D / 2, 'label'));
   const gal = gaRR(W / 2 - 0.03, D / 2 - 0.05, 0.03, 140).map(([x, z]) => fmV(x, 0.53, z + zf - D / 2)); gal.push(gal[0].clone()); add(gaTube(gal, () => 0.006, 8, COL.glass, 300));
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(fsCyl(0.005, 0.07, 'y', sx * (W / 2 - 0.03), 0.505, zf - D / 2 + sz * (D / 2 - 0.05), 'glass', 8));
+  // (12-06 contact audit) the posts stand UNDER the rail's rounded corners and end inside it: at the sharp corner they
+  // missed the rail by 2 mm and stuck up past it
+  const gk = 0.03 * (1 - Math.SQRT1_2);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(fsCyl(0.005, 0.06, 'y', sx * (W / 2 - 0.03 - gk), 0.5, zf - D / 2 + sz * (D / 2 - 0.05 - gk), 'glass', 8));
   add(fsBox(W - 0.06, 0.035, 0.22, 0, 0.05, zf + 0.09, 'glass')); add(fsBox(W - 0.08, 0.004, 0.2, 0, 0.083, zf + 0.1, 'label'));
   for (const gx of gs) { add(fsCyl(0.045, 0.1, 'z', gx, 0.3, zf + 0.04, 'glass', 24)); add(fsBox(0.07, 0.04, 0.008, gx, 0.355, zf + 0.002, 'label'));
     add(lbAt(lbRev([[0.0002, 0], [0.03, 0], [0.04, 0.012], [0.042, 0.032], [0.0002, 0.032]], COL.glass, null, 28), gx, 0.226, zf + 0.055));
@@ -34523,7 +34545,9 @@ function molcMesh(P) {
   const prof = [[0.0002, 0.032]].concat(molcProf([[0.05, 0.032], [0.082, 0.04], [0.103, 0.06], [0.111, 0.085], [0.11, 0.105], [0.105, 0.12]], 10), [[0.1, 0.126], [0.094, 0.127]],
     molcProf([[0.088, 0.122], [0.087, 0.1], [0.078, 0.078], [0.055, 0.06], [0.025, 0.054], [0.0002, 0.053]], 10));   // outside up, the rim, inside down
   add(tagMesh(lbRev(prof, COL.glass, molcRough, 220).geometry, 'glass'));
-  for (let k = 0; k < 3; k++) add(tagMesh(lbRev(molcProf([[0.0002, 0], [0.014, 0.001], [0.019, 0.008], [0.024, 0.03], [0.028, 0.048], [0.0002, 0.048]], 4), COL.glass, molcRough, 40).geometry.rotateZ(0.12).translate(0.062, 0, 0).rotateY(-(Math.PI / 2 + k * 2 * Math.PI / 3)), 'glass'));   // three rough stubby cones, splayed a little
+  let legLo = Infinity;   // the floor: the legs' lowest point (they splay, so a little under 0)
+  for (let k = 0; k < 3; k++) { const lp = add(tagMesh(lbRev(molcProf([[0.0002, 0], [0.014, 0.001], [0.019, 0.008], [0.024, 0.03], [0.028, 0.048], [0.0002, 0.048]], 4), COL.glass, molcRough, 40).geometry.rotateZ(0.12).translate(0.062, 0, 0).rotateY(-(Math.PI / 2 + k * 2 * Math.PI / 3)), 'glass')).geometry.attributes.position;   // three rough stubby cones, splayed a little
+    for (let i = 0; i < lp.count; i++) legLo = Math.min(legLo, lp.getY(i)); }
   if (fill !== 'none') {   // the filling: a mound of guacamole or a flat pool of salsa, chunky on top
     const fp = [[0.0002, 0.06], [0.06, 0.062], [0.08, 0.08], [0.0885, 0.1]];
     for (let k = 0; k <= 40; k++) { const r = 0.0885 * (1 - k / 40); fp.push([Math.max(0.0002, r), guac ? 0.118 + 0.016 * Math.sqrt(Math.max(0, 1 - (r / 0.0885) ** 2)) : 0.113]); }
@@ -34536,7 +34560,16 @@ function molcMesh(P) {
   if (P.pestle !== 'none') {   // the pestle: a stubby stone cylinder, its wide end down
     const pe = tagMesh(lbRev(molcProf([[0.0002, 0], [0.015, 0.002], [0.021, 0.014], [0.02, 0.06], [0.016, 0.092], [0.009, 0.1], [0.0002, 0.101]], 6), COL.cap, molcRough, 64).geometry, 'cap');
     if (P.pestle === 'in') { pe.rotation.z = -0.97; pe.position.set(-0.03, 0.058, 0.01); }   // its foot on the bottom, its side on the rim
-    else { pe.rotation.z = Math.PI / 2 - 0.04; pe.position.set(0.17, 0.02, 0.06); }   // lying on its side
+    else {   // lying on its side AT REST (12-06 contact audit: it hung 0.5 mm over the floor): turned so the edge of its lowest
+      // outline under the middle is level, its lowest point down on the floor the legs stand on
+      const pa = pe.geometry.attributes.position, P2 = [], hull = [];
+      for (let i = 0; i < pa.count; i++) P2.push([-pa.getY(i), pa.getX(i)]);   // the points turned a quarter (lying)
+      P2.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      for (const q of P2) { while (hull.length >= 2) { const [a, b] = [hull[hull.length - 2], hull[hull.length - 1]]; if ((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]) <= 0) hull.pop(); else break; } hull.push(q); }
+      const xm = (P2[0][0] + P2[P2.length - 1][0]) / 2; let e = 0; while (e < hull.length - 2 && hull[e + 1][0] < xm) e++;
+      const th = Math.PI / 2 - Math.atan2(hull[e + 1][1] - hull[e][1], hull[e + 1][0] - hull[e][0]), st = Math.sin(th), ct = Math.cos(th);
+      let lo = Infinity; for (let i = 0; i < pa.count; i++) lo = Math.min(lo, pa.getX(i) * st + pa.getY(i) * ct);
+      pe.rotation.z = th; pe.position.set(0.17, legLo - lo, 0.06); }
     add(pe); }
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 2)); return centreGroup(new THREE.Group().add(g)); }
 /* ===== END MAYA 1 ===== */
