@@ -22362,7 +22362,7 @@ function budgie(g, x0, y0, z0, rp) {
   const cap = t => Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, t / 0.08)) ** 2)) * Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, (1 - t) / 0.13)) ** 2));
   const X = peV(1, 0, 0), frame = t => { const c = sp.getPointAt(t), T = sp.getTangentAt(t), B = T.clone().cross(X).normalize(); return { c, T, B }; };   // B points BACK
   const surf = (t, phi, off = 0) => { const { c, B } = frame(t), k = cap(t), sn = Math.sin(phi), rb = (sn < 0 ? tab(RF, t) : tab(RB, t)) * k + off, rx = tab(RX, t) * k + off; return c.clone().addScaledVector(X, rx * Math.cos(phi)).addScaledVector(B, rb * sn); };
-  const rows = []; for (let i = 1; i < 60; i++) { const t = i / 60, lp = []; for (let j = 0; j < 40; j++) { const p = surf(t, 2 * Math.PI * j / 40); lp.push([p.x, p.y, p.z]); } rows.push(lp); }
+  const rows = []; for (let i = 1; i < 60; i++) { const t = i / 60, lp = []; for (let j = 0; j < 40; j++) { const p = surf(t, -2 * Math.PI * j / 40); lp.push([p.x, p.y, p.z]); } rows.push(lp); }   // (12-07 hunt) each ring runs the other way round: the body was drawn inside out and the budgie rendered dark grey
   parts.push(swLoops(rows, COL.glass, false).geometry);
   // folded wings on the back and sides: from the shoulder (spine 0.66) down past the vent, the tips over the tail base
   for (const sx of [1, -1]) parts.push(chSheet((u, v0) => { const v = sx > 0 ? v0 : 1 - v0, t = 0.66 - 0.6 * u, w = Math.max(0.3, Math.pow(Math.sin(Math.PI * Math.min(1, 0.15 + 0.95 * u)), 0.6)), ph = (1.42 - 1.15 * w * v) , p = surf(Math.max(0.03, t), ph, 0.0006 + 0.0012 * Math.sin(Math.PI * v)); if (sx < 0) p.x = -p.x; return p; }, 40, 10, 0.0018, 'glass', 1).geometry);
