@@ -96,7 +96,43 @@ function knurl(geo, amp, n, onlyBelow = null) {
   return geo;
 }
 /* a closed "turned" surface from rows of points: rows[k] = Float32Array(M * 3), cols[k] = colours */
-function gridMesh(rows, cols, M) {
+// (12-06, round 4) CLOSE AN OPEN END: a ring of vertices with nothing across it showed as a dark hole up close (a leaf
+// stalk's cut end, a wire's end). ends = [{ ring: indices round the end, the first one repeated last, nb: one index of
+// the next ring in }]: a flat disc of its own vertices fills the ring, facing away from nb (no size, floor or contact
+// change: it lies inside the ring). Every attribute is extended (a normal along the end, the rest copied from the ring)
+function capRings(geo, ends) {
+  const P = geo.attributes.position, names = Object.keys(geo.attributes), extra = Object.fromEntries(names.map(k => [k, []])), idx = Array.from(geo.index.array), v = new THREE.Vector3();
+  let next = P.count;
+  for (const { ring, nb } of ends) {
+    const c = new THREE.Vector3(), R = ring.length - 1; for (let j = 0; j < R; j++) c.add(v.fromBufferAttribute(P, ring[j])); c.multiplyScalar(1 / R);
+    const n = c.clone().sub(v.fromBufferAttribute(P, nb)), a = new THREE.Vector3().fromBufferAttribute(P, ring[0]).sub(c), b = new THREE.Vector3().fromBufferAttribute(P, ring[1]).sub(c);
+    if (n.lengthSq() < 1e-16 || a.lengthSq() < 1e-14) continue;
+    const nn = a.clone().cross(b), up = nn.dot(n); n.copy(nn.lengthSq() > 1e-20 ? nn.normalize().multiplyScalar(Math.sign(up) || 1) : n.normalize());
+    const c0 = next;
+    for (const k of names) { const A = geo.attributes[k], s = A.itemSize, out = extra[k];
+      for (let j = -1; j <= R; j++) { const src = ring[Math.max(0, j)];
+        if (k === 'position') { if (j < 0) out.push(c.x, c.y, c.z); else out.push(A.getX(src), A.getY(src), A.getZ(src)); }
+        else if (k === 'normal') out.push(n.x, n.y, n.z);
+        else for (let q = 0; q < s; q++) out.push(A.array[src * s + q]); } }
+    next += R + 2;
+    for (let j = 0; j < R; j++) { const p = c0 + 1 + j, q = c0 + 2 + j; if (up >= 0) idx.push(c0, p, q); else idx.push(c0, q, p); }
+  }
+  if (next === P.count) return geo;
+  for (const k of names) { const A = geo.attributes[k], arr = new A.array.constructor(A.array.length + extra[k].length); arr.set(A.array); arr.set(extra[k], A.array.length); geo.setAttribute(k, new THREE.BufferAttribute(arr, A.itemSize, A.normalized)); }
+  geo.setIndex(idx); return geo;
+}
+// three's TubeGeometry never closes its ends: cap an open one where it becomes a mesh or is merged (tagMesh, tcMerge,
+// trMerge, pirMerge), i.e. after any code that bends its points. Its rings: ring i = vertices i (R + 1) .. + R (the last
+// repeats the first). A tube made non-indexed first (its layout gone) is left as it was
+function capTube(geo) {
+  const pr = geo && geo.type === 'TubeGeometry' && geo.parameters;
+  if (!pr || pr.closed || !geo.index || geo.userData.capped) return geo;
+  const S = pr.tubularSegments, Rr = pr.radialSegments + 1;
+  if (geo.attributes.position.count !== (S + 1) * Rr || S < 1) return geo;
+  const ring = i => Array.from({ length: Rr }, (_, j) => i * Rr + j);
+  geo.userData.capped = true; return capRings(geo, [{ ring: ring(0), nb: Rr }, { ring: ring(S), nb: (S - 1) * Rr }]);
+}
+function gridMesh(rows, cols, M, caps = false) {
   const pos = new Float32Array(rows.length * M * 3), col = new Float32Array(rows.length * M * 3);
   rows.forEach((r, k) => { pos.set(r, k * M * 3); col.set(cols[k], k * M * 3); });
   const nI = (rows.length - 1) * M * 6, idx = rows.length * M > 65535 ? new Uint32Array(nI) : new Uint16Array(nI);
@@ -109,10 +145,11 @@ function gridMesh(rows, cols, M) {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals();
+  if (caps) { const last = rows.length - 1, rg = k => [...Array.from({ length: M }, (_, j) => k * M + j), k * M]; capRings(g, [{ ring: rg(0), nb: M }, { ring: rg(last), nb: (last - 1) * M }]); }
   const m = new THREE.Mesh(g, MAT.clay); m.userData.zone = 'body';
   return m;
 }
-const tagMesh = (geo, zone = 'cap') => { const m = new THREE.Mesh(geo, MAT.clay); m.userData.zone = zone; return m; };
+const tagMesh = (geo, zone = 'cap') => { const m = new THREE.Mesh(capTube(geo), MAT.clay); m.userData.zone = zone; return m; };
 
 /* ======================= THE BOTTLE ======================= */
 const B_DEF = { height: 1.7, width: 0.221, square: 0, flat: 1, belly: 0, taper: 0, sh_pos: 0.55, sh_len: 0.2, sh_round: 0.5,
@@ -2387,7 +2424,8 @@ function thickLeaf(fr, L, w, h, o = {}) {
     }
     rowsP.push(pos); rowsC.push(col);
   }
-  return gridMesh(rowsP, rowsC, M);
+  // (12-06, round 4) both ends closed (a leaf stalk's cut end showed as a dark hole; an end that comes to a point is skipped)
+  return gridMesh(rowsP, rowsC, M, o.caps !== false);
 }
 // THE POT: terracotta (tapered, thick rim band), cylinder, wide bowl, or none (on the ground); a saucer; soil (purple)
 const POT_ROWS = [{ k: 'pot', l: 'Pot', type: 'choice', opts: [['terracotta', 'Terracotta'], ['cylinder', 'Cylinder'], ['bowl', 'Bowl'], ['none', 'No pot']] },
@@ -3109,9 +3147,9 @@ function mushroomMesh(P) {
   for (let j = 1; j < list.length; j++) for (let pass = 0; pass < 400; pass++) { const kj = list[j], cj = capAt[j], [px, pz] = capXZ(kj, cj);
     let hit = false; for (let i = 1; i < j && !hit; i++) { const ci = capAt[i]; if (ci.hi + 0.005 < cj.lo || cj.hi + 0.005 < ci.lo) continue; const [qx, qz] = capXZ(list[i], ci); hit = Math.hypot(px - qx, pz - qz) < ci.Rc + cj.Rc + 0.004; }
     if (!hit) break; const dd = Math.hypot(kj.x, kj.z) + 0.004, aa = Math.atan2(kj.z, kj.x); kj.x = dd * Math.cos(aa); kj.z = dd * Math.sin(aa); }
-  const R = list.reduce((m, k) => Math.max(m, Math.hypot(k.x, k.z) + P.cap / 2 * k.s), 0) * 1.05 + 0.04;
-  const gr = P.ground === 'soil' ? muGround(R) : null; if (gr) g.add(gr.mesh);
-  for (const k of list) {
+  // every mushroom is BUILT first, in the same order and with the same rand() draws as before (each one, its bend, its
+  // cap's tilt and squash), and placed after the clash pass below
+  const ones = list.map(k => {
     const one = trumpet ? muTrumpet(P, rand, k) : muOne(P, rand, k), dx = Math.cos(k.az), dz = Math.sin(k.az);
     // A REAL BEND (the user 11-26: "the stem can bend, the base fixed, and everything curves a bit"): the stem follows
     // an arc whose angle grows as t^1.5 (straight at the base, up to Th at the top), every ring TURNS with the arc, so
@@ -3130,7 +3168,37 @@ function mushroomMesh(P) {
       one.capG.children.forEach(m => { m.position.sub(new THREE.Vector3(0, one.sh, 0)); });
       one.capG.position.set(sx1 * dx, sy1, sx1 * dz); one.capG.quaternion.setFromAxisAngle(new THREE.Vector3(-dz, 0, dx), tilt);
       const sx = 1 + P.uneven * 0.07 * (rand() - 0.5) * 2; one.capG.scale.set(sx, 1, 2 - sx); }
-    one.g.position.set(k.x, gr ? gr.hgt(k.x, k.z) - 0.012 : 0, k.z); g.add(one.g); }
+    return one; });
+  // (12-06, round 4) NO PART OF ONE MUSHROOM INSIDE ANOTHER, measured on the BUILT shapes (the estimate above only keeps
+  // side caps apart): the main cap ran 3 cm into a side cap in the default Fly agaric group, up to 8 cm at the slider ends
+  // (cap width 1.2, bend 0.8, the shortest stem). Each mushroom's parts become columns (per 5 mm cell of the floor plan,
+  // the lowest and highest point of that part over it); a side mushroom steps straight out from the middle, 5 mm at a
+  // time, while a point of it is inside a column of an earlier one or a point of an earlier one is inside its own. The
+  // mound under each counts; a group that moved gets a new mound and is checked again
+  const C = 0.005, ck = (x, z) => Math.floor(x / C) * 100003 + Math.floor(z / C);
+  // (the cap's top and its underside are separate surfaces: ONE column for all of the cap, or a point inside its flesh
+  // was in neither thin column)
+  const info = ones.map(one => { one.g.updateMatrixWorld(true); const cols = [], pts = [], v = new THREE.Vector3(), capCol = new Map(); let rx = 0;
+    one.g.traverse(m => { if (!m.isMesh) return; const p = m.geometry.attributes.position, col = one.capG && m.parent === one.capG ? capCol : new Map();
+      for (let q = 0; q < p.count; q++) { v.fromBufferAttribute(p, q).applyMatrix4(m.matrixWorld); const key = ck(v.x, v.z), c = col.get(key);
+        if (c) { if (v.y < c[0]) c[0] = v.y; if (v.y > c[1]) c[1] = v.y; } else col.set(key, [v.y, v.y]);
+        pts.push(v.x, v.y, v.z); rx = Math.max(rx, Math.hypot(v.x, v.z)); }
+      if (col !== capCol) cols.push(col); });
+    if (capCol.size) cols.push(capCol);
+    return { cols, pts, rx }; });
+  const inside = (a, pa, b, pb) => { const ox = pa[0] - pb[0], oy = pa[1] - pb[1], oz = pa[2] - pb[2], A = a.pts;   // a point of a (placed at pa) inside a column of b (at pb)
+    for (let q = 0; q < A.length; q += 3) { const y = A[q + 1] + oy, key = ck(A[q] + ox, A[q + 2] + oz);
+      for (const col of b.cols) { const c = col.get(key); if (c && y > c[0] - 0.002 && y < c[1] + 0.002) return true; } }   // 2 mm clear
+    return false; };
+  const mound = () => P.ground === 'soil' ? muGround(list.reduce((m, k) => Math.max(m, Math.hypot(k.x, k.z) + P.cap / 2 * k.s), 0) * 1.05 + 0.04) : null;
+  let gr = mound();
+  for (let round = 0; round < 4; round++) { const at = k => [k.x, gr ? gr.hgt(k.x, k.z) - 0.012 : 0, k.z]; let moved = false;
+    for (let j = 1; j < list.length; j++) for (let pass = 0; pass < 300; pass++) { const kj = list[j], pj = at(kj); let hit = false;
+      for (let i = 0; i < j && !hit; i++) { const ki = list[i]; if (Math.hypot(ki.x - kj.x, ki.z - kj.z) > info[i].rx + info[j].rx + 0.01) continue; const pi = at(ki); hit = inside(info[j], pj, info[i], pi) || inside(info[i], pi, info[j], pj); }
+      if (!hit) break; moved = true; const dd = Math.hypot(kj.x, kj.z) + 0.005, aa = Math.atan2(kj.z, kj.x); kj.x = dd * Math.cos(aa); kj.z = dd * Math.sin(aa); }
+    if (!moved) break; gr = mound(); }
+  if (gr) g.add(gr.mesh);
+  ones.forEach((one, i) => { const k = list[i]; one.g.position.set(k.x, gr ? gr.hgt(k.x, k.z) - 0.012 : 0, k.z); g.add(one.g); });
   return centreGroup(g);
 }
 const MU_PRESETS = [['Fly agaric', {}], ['Fly agaric group', { count: 4, ground: 'soil' }], ['Porcini', { cap: 0.62, stem_h: 0.6, stem_w: 0.21, open: 0.4, under: 'pores', ring: 'none', base: 'barrel', spots: 'smooth', lean: 0.02 }],
@@ -3289,7 +3357,7 @@ function trLeafy(variant) { const key = 'leafy' + variant; if (TR_BLOBS.has(key)
 const trBall = () => { if (!TR_BLOBS.has('ball')) TR_BLOBS.set('ball', new THREE.SphereGeometry(1, 16, 12)); return TR_BLOBS.get('ball'); };
 // merge many transformed copies of cached geometries into ONE geometry (fast: no noise per rebuild)
 function trMerge(list) {          // list = [{ geo, m: Matrix4 }]
-  let nv = 0, ni = 0; for (const it of list) { nv += it.geo.attributes.position.count; ni += it.geo.index ? it.geo.index.count : it.geo.attributes.position.count; }
+  let nv = 0, ni = 0; for (const it of list) { capTube(it.geo); nv += it.geo.attributes.position.count; ni += it.geo.index ? it.geo.index.count : it.geo.attributes.position.count; }
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), idx = new Uint32Array(ni); let ov = 0, oi = 0;
   const v = new THREE.Vector3(), nm = new THREE.Matrix3();
   for (const { geo, m } of list) { const P = geo.attributes.position, N = geo.attributes.normal; nm.getNormalMatrix(m);
@@ -4466,7 +4534,7 @@ const TABLE_ZONES = 'Zones colours: red = the top or seat, blue = the legs and f
 function tcMerge(geos) {      // many small parts as ONE mesh (keys): non-indexed position + normal
   // (11-30) straight into typed arrays, the same numbers in the same order: a big fruit crate (4000 balls, 2.9 M
   // vertices) spent most of its 340 ms pushing 17 M numbers one by one into plain arrays (sweep2 corners)
-  let n = 0; for (const gg of geos) n += gg.index ? gg.index.count * 3 : gg.attributes.position.array.length;
+  let n = 0; for (const gg of geos) { capTube(gg); n += gg.index ? gg.index.count * 3 : gg.attributes.position.array.length; }
   const pos = new Float32Array(n), nor = new Float32Array(n); let o = 0;
   for (let gg of geos) { if (gg.index) gg = gg.toNonIndexed(); const p = gg.attributes.position.array, q = gg.attributes.normal.array; pos.set(p, o); nor.set(q.length === p.length ? q : q.subarray(0, p.length), o); o += p.length; }
   const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return out;
@@ -5629,7 +5697,7 @@ function iconMesh(P) {
 /* ======================= PIRATE (11-30) ======================= */
 // many small pieces (coins) as ONE mesh: join non-indexed copies of the geometries
 function pirMerge(geos) { const ps = [], ns = [];
-  for (const g0 of geos) { const g = g0.index ? g0.toNonIndexed() : g0; if (!g.attributes.normal) g.computeVertexNormals(); ps.push(g.attributes.position.array); ns.push(g.attributes.normal.array); }
+  for (const g0 of geos) { capTube(g0); const g = g0.index ? g0.toNonIndexed() : g0; if (!g.attributes.normal) g.computeVertexNormals(); ps.push(g.attributes.position.array); ns.push(g.attributes.normal.array); }
   const n = ps.reduce((a, b) => a + b.length, 0), Pa = new Float32Array(n), Na = new Float32Array(n); let o = 0;
   ps.forEach((p, i) => { Pa.set(p, o); Na.set(ns[i], o); o += p.length; });
   const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(Pa, 3)); out.setAttribute('normal', new THREE.BufferAttribute(Na, 3)); return out; }
@@ -19731,7 +19799,9 @@ function wreathMesh(P) {
   const rc = 0.038, tg = new THREE.TorusGeometry(R, rc, 24, 160), p = tg.attributes.position, v = hdV(0, 0, 0), c = hdV(0, 0, 0);
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const a = Math.atan2(v.y, v.x); c.set(R * Math.cos(a), R * Math.sin(a), 0); const d = v.clone().sub(c); if (d.z < 0) d.z *= 0.75; v.copy(c).add(d); p.setXYZ(i, v.x, v.y, v.z); }
   tg.computeVertexNormals(); W.add(tagMesh(tg, 'foot'));
-  { const ndl = new THREE.CylinderGeometry(0.0003, 0.0009, 1, 3, 1, true).translate(0, 0.5, 0), twg = new THREE.CylinderGeometry(0.0012, 0.0019, 1, 5, 1, true).translate(0, 0.5, 0), Y = hdV(0, 1, 0), nm = [], tw = [];
+  // (12-06, round 4) the twigs closed at both ends (a twig's open 2.4 mm tip was a dark hole up close); the needles stay
+  // open: their 0.6 mm tips cannot be seen and closing them doubled the wreath's triangles
+  { const ndl = new THREE.CylinderGeometry(0.0003, 0.0009, 1, 3, 1, true).translate(0, 0.5, 0), twg = new THREE.CylinderGeometry(0.0012, 0.0019, 1, 5, 1, false).translate(0, 0.5, 0), Y = hdV(0, 1, 0), nm = [], tw = [];
     const put = (arr, at, dir, L) => arr.push(new THREE.Matrix4().compose(at, new THREE.Quaternion().setFromUnitVectors(Y, dir), hdV(1, L, 1)));
     const spray = (o, d, nb, Ls, nL) => { const sv = d.clone().cross(nb).normalize(); put(tw, o, d, Ls);
       for (let s = 0.08; s <= 1; s += 0.005 / Ls) { const at = o.clone().addScaledVector(d, Ls * s), L = nL * (1 - 0.45 * s * s);
