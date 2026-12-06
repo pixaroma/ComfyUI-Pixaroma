@@ -15416,7 +15416,7 @@ function bustMesh() {
     ear.rotation.y = -s * 0.32; ear.position.set(s * 0.0785 + hc[0], -0.012 + hc[1], -0.01 + hc[2]); g.add(ear); }   // the head's side is at about 77 mm there
   // the hair: ONE cap over the skull in wavy locks combed in sweeping strands (700 identical balls read as bubble wrap),
   // rising out of the skin along a soft hairline (5 mm under the skin outside it)
-  const hair = new THREE.SphereGeometry(1, 160, 120).rotateY(-Math.PI / 2), ha = hair.attributes.position;
+  const hair = new THREE.SphereGeometry(1, 300, 220).rotateY(-Math.PI / 2), ha = hair.attributes.position;   // (12-07 hunt) 300 x 220: at 160 x 120 the 28-35 waves a turn, running ACROSS the grid, had under 5 points each and came out stair-stepped
   for (let i = 0; i < ha.count; i++) { v.fromBufferAttribute(ha, i); const dx = v.x, dy = v.y, dz = v.z;
     const line = 0.2 + 0.35 * bustSS(0.3, 0.9, dz) - 0.65 * bustSS(-0.2, -0.8, dz), m = clamp((dy - line) / 0.14, 0, 1), th = Math.atan2(-0.835 * dy - 0.55 * dz, dx), ph = Math.acos(clamp(0.55 * dy - 0.835 * dz, -1, 1));   // angles about the WHORL at the back of the crown (about the top, the strands met in a starburst seen from above)
     const wave = 0.5 + 0.5 * Math.sin(28 * th + 9 * ph + 2.2 * Math.sin(11 * ph + 3 * th)), curl = 0.5 + 0.5 * Math.sin(16 * ph + 3 * Math.sin(14 * th)), cw = clamp((ph - 0.12) / 0.5, 0, 1), off = -0.005 + m * (0.012 + 0.006 * cw * cw * (3 - 2 * cw) * wave * (0.6 + 0.4 * curl));   // the strands fade out at the crown (they met in a starburst)
