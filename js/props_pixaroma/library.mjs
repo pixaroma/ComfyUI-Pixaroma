@@ -14360,7 +14360,7 @@ function dozerMesh() {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const beam = (a, b, h, w, zone) => { const d = b.clone().sub(a), m = new THREE.BoxGeometry(d.length(), h, w); m.rotateZ(Math.atan2(d.y, d.x)); m.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return add(tagMesh(m, zone)); };
   const cyl = (a, b, r, zone) => { const d = b.clone().sub(a), c = new THREE.CylinderGeometry(r, r, d.length(), 32); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.clone().normalize())); c.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return add(tagMesh(c, zone)); };
-  const wheel = (x, y, z, r, t, seg = 32) => new THREE.CylinderGeometry(r, r, t, seg).rotateX(Math.PI / 2).translate(x, y, z);
+  const wheel = (x, y, z, r, t, seg = 32) => new THREE.CylinderGeometry(r, r, t, Math.max(seg, r >= 0.06 ? 32 : r >= 0.025 ? 24 : 16)).rotateX(Math.PI / 2).translate(x, y, z);   // (12-06 sweep) at least the radius rule: hubs and rollers of 8-15 cm asked 20-24
   const rp = 0.33, cy = rp + 0.065, xw = 1.2, tw = 0.55, L = 4 * xw + 2 * Math.PI * rp, N = 34, pitch = L / N;
   const at = s => { s = ((s % L) + L) % L; const a = 2 * xw, c = Math.PI * rp;   // the loop, anticlockwise seen from +z: bottom run, front bend, top run, back bend
     if (s < a) return [-xw + s, cy - rp, 0]; s -= a; if (s < c) { const f = -Math.PI / 2 + s / rp; return [xw + rp * Math.cos(f), cy + rp * Math.sin(f), f + Math.PI / 2]; } s -= c;
@@ -14521,7 +14521,7 @@ function subMesh(P) {
   // a hull of revolution along x: prof(x) = radius, sampled from the stern tip x0 to the bow tip x1, closed at both ends
   const hull = (x0, x1, yA, prof, n) => { const pts = [new THREE.Vector2(0, x0)]; for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n; pts.push(new THREE.Vector2(Math.max(prof(x), 0.001), x)); } pts.push(new THREE.Vector2(0, x1));
     return add(tagMesh(new THREE.LatheGeometry(pts, 48).rotateZ(-Math.PI / 2).translate(0, yA, 0), 'cap')); };
-  const xcyl = (r0, r1, len, x, y, z, zone, seg) => add(tagMesh(new THREE.CylinderGeometry(r0, r1, len, seg || 20).rotateZ(Math.PI / 2).translate(x, y, z), zone));   // along x: r0 at -x, r1 at +x
+  const xcyl = (r0, r1, len, x, y, z, zone, seg) => add(tagMesh(new THREE.CylinderGeometry(r0, r1, len, Math.max(seg || 20, Math.max(r0, r1) >= 0.06 ? 32 : 24)).rotateZ(Math.PI / 2).translate(x, y, z), zone));   // along x: r0 at -x, r1 at +x; (12-06 sweep) at least the radius rule (a 20 cm thruster had 20 sides)
   const ring = (R, t, x, y, z, zone) => add(tagMesh(new THREE.TorusGeometry(R, t, 32, 48).rotateY(Math.PI / 2).translate(x, y, z), zone));
   const blades = (n, x, y, rIn, rOut, chord, thick, pitch, zone) => { for (let k = 0; k < n; k++) add(tagMesh(new THREE.BoxGeometry(thick, rOut - rIn, chord).rotateY(pitch).translate(0, (rIn + rOut) / 2, 0).rotateX(k * 2 * Math.PI / n).translate(x, y, 0), zone)); };
   if (P.kind === 'navy') {
@@ -20839,7 +20839,7 @@ function pianoMesh(P) {
   add(whRods(rods, 'label')); add(sfBox(1.42, 0.03, 0.06, 0, 0.755, 0.13, 'foot', 0.004)); add(sfBox(1.42, 0.04, 0.12, 0, 0.94, 0.06, 'cap', 0.004));
   for (const s of [-1, 1]) add(sfBox(0.139, 0.12, 0.3, s * (kh + 0.0695), 0.64, -0.13, 'cap', 0.008));
   add(sfBox(1.45, 0.06, 0.28, 0, 0.63, -0.13, 'cap', 0.003)); add(sfBox(2 * kh, 0.05, 0.02, 0, 0.645, -0.27, 'cap', 0.004)); const [wk, bk] = pnKeys(-0.26, 1, 0.712); add(wk); add(bk); add(sfBox(2 * kh, 0.1, 0.02, 0, 0.705, -0.105, 'cap', 0.004));
-  const leg = (x, z) => { add(tagMesh(fdLathe([[0.0005, 0.02], [0.045, 0.02], [0.04, 0.06], [0.035, 0.3], [0.042, 0.5], [0.06, 0.56], [0.06, 0.61], [0.0005, 0.61]], 24).translate(x, 0, z), 'cap')); add(tagMesh(new THREE.CylinderGeometry(0.05, 0.052, 0.022, 24).translate(x, 0.011, z), 'label')); };
+  const leg = (x, z) => { add(tagMesh(fdLathe([[0.0005, 0.02], [0.045, 0.02], [0.04, 0.06], [0.035, 0.3], [0.042, 0.5], [0.06, 0.56], [0.06, 0.61], [0.0005, 0.61]], 32).translate(x, 0, z), 'cap')); add(tagMesh(new THREE.CylinderGeometry(0.05, 0.052, 0.022, 24).translate(x, 0.011, z), 'label')); };
   leg(-0.6, 0.16); leg(0.6, 0.16); leg(-0.48, 0.9 * L);
   for (const s of [-1, 1]) add(sfBox(0.025, 0.5, 0.03, s * 0.06, 0.11, 0.35, 'cap', 0.005)); add(sfBox(0.3, 0.07, 0.1, 0, 0.04, 0.35, 'cap', 0.006));
   for (const x of [-0.06, 0, 0.06]) add(sfBox(0.026, 0.012, 0.1, x, 0.065, 0.26, 'label', 0.004)); add(whRods([[pnV(0, 0.09, 0.39), pnV(0, 0.62, 0.62), 0.008]], 'cap'));
@@ -36473,7 +36473,7 @@ function outrMesh(P) {
     for (let j = 0; j <= NP; j++) { const f = Math.PI * (1 - j / NP); row.push([x, yR - Di * Math.sin(f), wi * Math.cos(f)]); }
     rows.push(row); }
   add(swLoops(rows, COL.glass, true));
-  const zA = -1.7, rA = 0.09; add(tagMesh(fdLathe([[0, -1.7], [0.05, -1.55], [rA, -1.2], [rA, 1.2], [0.06, 1.55], [0, 1.7]], 24).rotateZ(-Math.PI / 2).translate(0, rA, zA), 'foot'));
+  const zA = -1.7, rA = 0.09; add(tagMesh(fdLathe([[0, -1.7], [0.05, -1.55], [rA, -1.2], [rA, 1.2], [0.06, 1.55], [0, 1.7]], 32).rotateZ(-Math.PI / 2).translate(0, rA, zA), 'foot'));
   for (const xb of [-0.9, 0.9]) { const yb = yRim(0.3) + 0.04 - 0.004; add(chBar(mdvV(xb, yb, 0.27), mdvV(xb, yb, zA - 0.06), 0.04, 0.04, 12, 'foot', false));
     for (const dz of [-0.07, 0.07]) add(chBar(mdvV(xb, yb, zA + dz), mdvV(xb, 0.13, zA + dz * 0.4), 0.022, 0.022, 10, 'foot', false)); }
   if (P.rig === 'sail') { const floorY = (s) => yRim(s) - Math.max(0, depth(s) - 0.03);
@@ -37360,7 +37360,7 @@ const charWords = P => `An ancient two-wheeled chariot about ${myLen(2.7 * P.siz
 function charMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, Rw = 0.45, tw = 0.03, ay = Rw + tw, zW = 0.55;
   for (const s of [-1, 1]) { const wg = new THREE.Group(); wg.add(tagMesh(new THREE.TorusGeometry(Rw, tw, 24, 72), 'cap'));
-    wg.add(tagMesh(fdLathe([[0, -0.07], [0.05, -0.06], [0.06, 0], [0.05, 0.06], [0, 0.07]], 24).rotateX(Math.PI / 2), 'cap'));
+    wg.add(tagMesh(fdLathe([[0, -0.07], [0.05, -0.06], [0.06, 0], [0.05, 0.06], [0, 0.07]], 32).rotateX(Math.PI / 2), 'cap'));
     for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; wg.add(chBar(mdvV(0.04 * Math.cos(a), 0.04 * Math.sin(a), 0), mdvV((Rw - 0.01) * Math.cos(a), (Rw - 0.01) * Math.sin(a), 0), 0.014, 0.011, 8, 'cap', false)); }
     wg.position.set(0, ay, s * zW); add(wg); }
   add(chBar(mdvV(0, ay, -0.64), mdvV(0, ay, 0.64), 0.03, 0.03, 12, 'glass', false));
