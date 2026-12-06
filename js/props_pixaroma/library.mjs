@@ -9364,10 +9364,22 @@ function jewelleryMesh(P) {
   else { const pts = []; for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, r = 1 + 0.12 * Math.cos(a) - 0.18 * Math.max(0, Math.sin(a)) ** 6;
       const px = 0.09 * s * Math.cos(a) * r, pz = 0.06 * s * Math.sin(a) * r * (Math.sin(a) > 0 ? 1.25 : 1);
       pts.push(new THREE.Vector3(px, dishY(Math.hypot(px, pz)) + 0.0011, pz)); }
-    const c = new THREE.CatmullRomCurve3(pts, true); add(tagMesh(new THREE.TubeGeometry(c, 240, 0.0009, 6, true), 'cap'));
+    // (12-06 night: the chain was one smooth 1.8 mm tube, a wire hoop) a CABLE CHAIN: links 2 mm wide and 3.2 mm long
+    // (a stadium of 0.28 mm wire), each lying through the next, flat and upright in turn, spaced by the interlock
+    // pitch 2(a - r) and an even count round the loop; the flat ones on the floor, the upright ones standing on it
+    const c = new THREE.CatmullRomCurve3(pts, true), la = 0.0013, lb = 0.0007, lr = 0.00028, n = 2 * Math.max(8, Math.round(c.getLength() / (2 * 2 * (la - lr)))), lk = [];
+    const stad = up => { const q = []; for (let i = 0; i < 16; i++) { const a = 2 * Math.PI * i / 16, cx = Math.cos(a), sy = Math.sin(a); q.push(up ? new THREE.Vector3((la - lb) * Math.sign(cx) + lb * cx, lb * sy, 0) : new THREE.Vector3((la - lb) * Math.sign(cx) + lb * cx, 0, lb * sy)); }
+      return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q, true), 24, lr, 5, true); };
+    const L0 = stad(false), L1 = stad(true);
+    for (let k = 0; k < n; k++) { const u = k / n, p = c.getPointAt(u), tg = c.getTangentAt(u), up = k % 2 === 1;
+      lk.push((up ? L1 : L0).clone().rotateY(Math.atan2(-tg.z, tg.x)).translate(p.x, p.y - 0.0011 + (up ? lb + lr : lr), p.z)); }
+    add(tagMesh(tcMerge(lk), 'cap'));
     const bottom = pts.reduce((m, p) => (p.z > m.z ? p : m), pts[0]);
-    const pd = new THREE.SphereGeometry(1, 20, 14); pd.scale(0.006, 0.003, 0.009); pd.translate(bottom.x, dishY(Math.hypot(bottom.x, bottom.z + 0.02)) + 0.003, bottom.z + 0.011); add(tagMesh(pd, 'label'));
-    const bail = new THREE.TorusGeometry(0.0022, 0.0006, 6, 16); bail.translate(bottom.x, dishY(Math.hypot(bottom.x, bottom.z + 0.002)) + 0.0022, bottom.z + 0.002); add(tagMesh(bail, 'foot'));
+    // the pendant a TEARDROP (it was an even oval pebble): narrowing toward its point at the bail, domed
+    const pd = new THREE.SphereGeometry(1, 24, 16); { const q = pd.attributes.position; for (let i = 0; i < q.count; i++) { const w = (q.getZ(i) + 1) / 2; q.setX(i, q.getX(i) * (0.35 + 0.65 * Math.sqrt(w))); } pd.computeVertexNormals(); }
+    pd.scale(0.006, 0.003, 0.009); pd.translate(bottom.x, dishY(Math.hypot(bottom.x, bottom.z + 0.02)) + 0.003, bottom.z + 0.011); add(tagMesh(pd, 'label'));
+    // the bail turned so the chain runs THROUGH it (facing z it stood beside the chain), the pendant's point in it
+    const bail = new THREE.TorusGeometry(0.0022, 0.0006, 6, 16); bail.rotateY(Math.PI / 2); bail.translate(bottom.x, dishY(Math.hypot(bottom.x, bottom.z)) + 0.0022, bottom.z + 0.0004); add(tagMesh(bail, 'foot'));
     const cl = new THREE.TorusGeometry(0.0025, 0.0008, 6, 16); cl.rotateX(Math.PI / 2); const top = pts.reduce((m, p) => (p.z < m.z ? p : m), pts[0]); cl.translate(top.x, dishY(Math.hypot(top.x, top.z)) + 0.0008, top.z); add(tagMesh(cl, 'foot')); }
   return centreGroup(new THREE.Group().add(g));
 }
