@@ -26845,7 +26845,9 @@ function threadRackMesh(P) {
 function clothesRailMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   for (const sx of [-1, 1]) { add(rwBox(0.05, 0.04, 0.5, sx * 0.6, 0.05, 0, 'glass')); for (const sz of [-1, 1]) { add(rwBox(0.03, 0.03, 0.03, sx * 0.6, 0.03, sz * 0.22, 'glass')); add(tagMesh(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 24).rotateX(Math.PI / 2).translate(sx * 0.6, 0.03, sz * 0.22), 'cap')); }
-    cnUp(add, sx * 0.6, 0.08, 1.62, 0, 0.016, 'glass'); }
+    // (12-07 hunt) a round-ended T fitting joins the rail to the post (the rail, as thick as the post, ran into it and its
+    // end's edges stuck out of the post's sides as two points); the post stops inside it
+    cnUp(add, sx * 0.6, 0.08, 1.6, 0, 0.016, 'glass'); add(tagMesh(new THREE.CapsuleGeometry(0.0195, 0.03, 8, 24).rotateZ(Math.PI / 2).translate(sx * 0.6, 1.6, 0), 'glass')); }
   add(tagMesh(new THREE.CylinderGeometry(0.016, 0.016, 1.22, 16, 25).rotateY(Math.PI / 12).rotateZ(Math.PI / 2).translate(0, 1.6, 0), 'glass'));
   for (let k = 0; k < 7; k++) { const x = -0.45 + k * 0.15;
     add(tagMesh(new THREE.TorusGeometry(0.017, 0.003, 6, 23, Math.PI).rotateY(Math.PI / 2).translate(x, 1.6, 0), 'glass'));
