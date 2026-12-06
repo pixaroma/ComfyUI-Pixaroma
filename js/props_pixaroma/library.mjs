@@ -1703,7 +1703,7 @@ function kParts(P) {                    // the candle's own numbers + how high a
   return { R, H, rb, holder, lift };
 }
 function candleMesh(P) {
-  const g = new THREE.Group(), { R, H, rb, holder, lift } = kParts(P), M = P.drips > 0 ? 240 : 160, WAX = COL.glass, RED = COL.cap;
+  const g = new THREE.Group(), { R, H, rb, holder, lift } = kParts(P), M = P.kind === 'tealight' ? 288 : P.drips > 0 ? 240 : 160, WAX = COL.glass, RED = COL.cap;
   const path = [], add = (r, y, c = WAX) => path.push({ r, y: typeof y === 'function' ? (phi => y(phi) + lift) : y + lift, c });
   // drips: wax runs down the side from the rim, each ending in a round blob (deterministic angles + lengths)
   const D = []; for (let i = 0; i < P.drips; i++) D.push({ a: i * 2.39996 + 0.4 + 0.3 * kHash(i), L: P.drip_len * (0.45 + 0.55 * kHash(i + 7)), w: 0.022 + 0.014 * kHash(i + 3) });
@@ -1726,7 +1726,10 @@ function candleMesh(P) {
   } else if (P.kind === 'tealight') {      // a pleated aluminium cup (red), the wax inside (blue)
     const h = Math.min(H, 0.3), wl = h - 0.014;           // a tea light is always short
     add(0, 0, RED); add(R - 0.01, 0, RED); add(R - 0.002, 0.006, RED);
-    for (let i = 0; i <= 40; i++) { const y = 0.006 + (h - 0.01) * i / 40; add(phi => R + 0.0035 * Math.cos(48 * phi), y, RED); }
+    // (12-06, the user: "something is wrong with that jagged edge") 48 pleats on 160 columns were uneven saw teeth, 0.45 of a
+    // pleat wide deep, at full depth right down to the base and up to the rim: now 288 columns (6 points a pleat, set
+    // below), half as deep, fading out over the base edge and under the rolled rim, so both edges are clean circles
+    for (let i = 0; i <= 40; i++) { const y = 0.006 + (h - 0.01) * i / 40, f = sstep(0.006, 0.02, y) * (1 - sstep(h - 0.024, h - 0.008, y)); add(phi => R + 0.0018 * f * Math.cos(48 * phi), y, RED); }
     add(R + 0.002, h - 0.002, RED); add(R - 0.001, h, RED); add(R - 0.004, h - 0.003, RED); add(R - 0.004, wl + 0.002, RED);
     add(R - 0.006, wl, WAX); add(0, wl - 0.004, WAX);
     wickBase = wl - 0.004;
