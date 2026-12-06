@@ -36451,7 +36451,8 @@ function gateMesh(P) {
   const sh = new THREE.Shape([new THREE.Vector2(-W / 2, 0), new THREE.Vector2(W / 2, 0), new THREE.Vector2(W / 2, HB), new THREE.Vector2(-W / 2, HB)]);
   const hole = new THREE.Path(); hole.moveTo(aw / 2, 0); hole.lineTo(aw / 2, ay); hole.absarc(0, ay, aw / 2, 0, Math.PI, false); hole.lineTo(-aw / 2, 0); hole.lineTo(aw / 2, 0); sh.holes.push(hole);
   add(tagMesh(new THREE.ExtrudeGeometry(sh, { depth: D, bevelEnabled: false, curveSegments: 24 }).translate(0, 0, -D / 2), 'glass'));
-  for (const z of [D / 2, -D / 2]) { for (const y of [2.2, 6.6]) add(tagMesh(new THREE.BoxGeometry(W, 0.16, 0.12, 64, 1, 1).translate(0, y, z + Math.sign(z) * 0.05), 'foot'));
+  // (12-07 hunt) the lower string course stops at the gateway's sides: at 2.2 m it ran straight across the 3.2 m opening, a bar across the gate front and back
+  for (const z of [D / 2, -D / 2]) { for (const [y, x0, x1] of [[2.2, -W / 2, -aw / 2], [2.2, aw / 2, W / 2], [6.6, -W / 2, W / 2]]) add(tagMesh(new THREE.BoxGeometry(x1 - x0, 0.16, 0.12, Math.max(8, Math.round(64 * (x1 - x0) / W)), 1, 1).translate((x0 + x1) / 2, y, z + Math.sign(z) * 0.05), 'foot'));
     const ar = new THREE.Shape(); ar.absarc(0, 0, aw / 2 + 0.45, 0, Math.PI, false); ar.lineTo(-aw / 2, 0); ar.absarc(0, 0, aw / 2, Math.PI, 0, true); ar.lineTo(aw / 2 + 0.45, 0);
     add(tagMesh(new THREE.ExtrudeGeometry(ar, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2, curveSegments: 20 }).translate(0, ay, z > 0 ? z - 0.08 : z - 0.08), 'foot'));
     const n = 5; for (let i = 0; i < n; i++) { const x = -W / 2 + 0.36 + (W - 0.72) * i / (n - 1); add(tagMesh(new THREE.BoxGeometry(0.72, 0.9, 0.55, 3, 4, 2).translate(x, HB + 0.43, z - Math.sign(z) * 0.3), 'foot')); } }
