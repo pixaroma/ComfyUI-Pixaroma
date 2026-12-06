@@ -2819,6 +2819,14 @@ function tropicalMesh(P) {
       const fr = spine(top.toArray(), az, el, R * (0.92 + 0.1 * rand()), 0.5 + 0.5 * P.arch + Math.abs(a) * 0.25);
       g.add(tagMesh(leafSurface([{ f: (u, v) => [R * u, (2 * v - 1) * w * (u < 0.75 ? Math.min(1, u * 6) : 1 - 0.5 * (u - 0.75) / 0.25)], nu: 20, nv: 2 }], fr, (x, y) => (i % 2 ? 1 : -1) * 0 + P.fold * 0.6 * Math.abs(y)), 'foot')); }
     g.add(thickLeaf(spine(top.toArray(), -0.4 + Math.PI, -0.5, sl, 0), sl, () => S * 0.02, () => S * 0.018, { K: 8, M: 8, top: 1, col: COL.cap }));
+    // (12-07 hunt) a cut leaf LIES: turned about its stalk's tip (the lowest point) until the fan, more than 5 cm from that
+    // tip, comes down to the floor; it stood on the stalk tip with the whole fan in the air
+    const P3 = [], v3 = new THREE.Vector3(); g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position, st = Math.max(1, Math.floor(p.count / 4000)); for (let i = 0; i < p.count; i += st) P3.push(v3.fromBufferAttribute(p, i).clone()); });
+    let E = P3[0]; for (const q of P3) if (q.y < E.y) E = q;
+    const dd = new THREE.Vector3(top.x - E.x, 0, top.z - E.z).normalize(), Ax = new THREE.Vector3(-dd.z, 0, dd.x), qq = new THREE.Quaternion(), tv = new THREE.Vector3();
+    qq.setFromAxisAngle(Ax, 0.1); const sgn = tv.copy(top).sub(E).applyQuaternion(qq).y + E.y < top.y ? 1 : -1; let th = 0;
+    for (let a = 0.005; a < 1.2; a += 0.005) { qq.setFromAxisAngle(Ax, sgn * a); let m = Infinity; for (const p0 of P3) { tv.copy(p0).sub(E); if (tv.lengthSq() > 0.0025) m = Math.min(m, tv.applyQuaternion(qq).y); } if (m <= 0.002) { th = sgn * a; break; } }
+    if (th) { const piv = new THREE.Group(); for (const c of [...g.children]) { c.position.sub(E); piv.add(c); } piv.position.copy(E); piv.quaternion.setFromAxisAngle(Ax, th); g.add(piv); }
   } else {   // feather palm / fern: leaflets along an arching rachis, longest in the middle (palm) or near the base (fern)
     const fern = P.kind === 'fern', L = S * (fern ? 1.4 : 1.8), n = Math.round(P.leaflets), fr = rachis(L, (fern ? 1.0 : 0.7) * (0.4 + P.arch), fern ? 0.55 : 0.4);
     for (let i = 0; i < n; i++) for (const sg of [-1, 1]) {
