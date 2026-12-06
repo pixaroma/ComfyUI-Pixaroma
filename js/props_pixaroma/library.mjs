@@ -6812,8 +6812,20 @@ function sofaMesh(P) {
   for (const x of lx) for (const sz of [-1, 1]) { const z = sz * (D / 2 - 0.07);
     if (P.leg === 'block') add(chBox(0.05, legH, 0.05, 0.006, x, 0, z, 'foot', 2));
     else add(chBar(chV(x, 0, z), chV(x, legH, z), P.leg === 'metal' ? 0.008 : 0.014, P.leg === 'metal' ? 0.008 : 0.022, 16, 'foot', true, 0.006)); }   // softened ends (11-27)
-  if (P.pillows === 'yes' && n >= 2) for (const s of [-1, 1]) { const pg = new THREE.Group(); pg.position.set(s * (W / 2 - aw - 0.24), seatY + ct - 0.02, -D / 2 + backT + bct * 0.9); pg.rotation.set(-0.35, -s * 0.3, s * 0.12); g.add(pg);
-    pg.add(chBox(0.42, 0.42, 0.13, 0.06, 0, 0, 0, 'label', 6)); }
+  // throw pillows (12-06, the user: they "went INTO the other cushions ... should not be so square"): they were hard
+  // rounded boxes sunk half into the back cushion and 2 cm into the seat. Now soft plump pillows (softPillowGeo, like the
+  // gaming chair's) tucked into the corners, leaning back, placed BY THE NUMBERS: the lowest point rests on the seat top and
+  // the back touches the back cushion's front face, 3 mm into each (soft), 2 cm off the arm; a narrow sofa shrinks them so
+  // the pair never meets in the middle
+  if (P.pillows === 'yes' && n >= 2) {
+    const inner = n * sw / 2, pw = Math.min(0.43, inner - 0.04), sink = 0.003, tb = -12 * Math.PI / 180;
+    const nb = chV(0, -Math.sin(tb), Math.cos(tb)), bO = chV(0, seatY + ct - 0.01, -D / 2 + backT - 0.02), v = new THREE.Vector3();
+    for (const s of [-1, 1]) {
+      const m = chPillow(pw, pw, 0.16, 0, 0, 0, 'label', -0.3, -s * 0.28, s * 0.08), pa = m.geometry.attributes.position; m.updateMatrix();
+      let yMin = 1e9, nMin = 1e9, xMax = 0;
+      for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i).applyMatrix4(m.matrix); yMin = Math.min(yMin, v.y); nMin = Math.min(nMin, v.dot(nb)); xMax = Math.max(xMax, s * v.x); }
+      const y0 = seatY + ct - sink - yMin, z0 = (bct - sink + nb.dot(bO) - nb.y * y0 - nMin) / nb.z;
+      m.position.set(s * (inner - 0.02 - xMax), y0, z0); add(m); } }
   return centreGroup(new THREE.Group().add(g));
 }
 // an open lamp shade (or cone head) as a thin wall from radius rb at y0 to rt at y1, with a rim at both ends
