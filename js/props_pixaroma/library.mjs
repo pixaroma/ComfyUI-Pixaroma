@@ -17129,7 +17129,7 @@ function proofBasketMesh(P) {
   const g = new THREE.Group(), cr = 0.0045, pitch = 2 * cr, rb = 0.36 * P.d, rt = 0.5 * P.d, H = (oval ? 0.5 : 0.38) * P.d, sl = (rt - rb) / H, pts = [];
   // the base: an Archimedean spiral from the middle out to rb, coils touching (one cane width a turn), resting on y 0
   // (the oval's starts nearly on its middle line: its first two straights 2 r0 + one cane apart, so r0 is the slit)
-  let t = 0, r = oval ? 0.001 : 0.006;
+  let t = 0, r = oval ? 0.001 : 0.009;   // (12-06) the round one's first turn one cane width round (at 6 mm the 4.5 mm cane pinched shut inside its own bend)
   while (r < rb) { pts.push(at(r, t, cr)); const dt = 0.004 / Lp(r); t += dt; r += pitch * dt; }
   // the wall: the same cane carries on round, climbing so each coil sits on the one below along the flaring slope
   const t0 = t, dy = pitch / Math.sqrt(1 + sl * sl);
@@ -17138,7 +17138,8 @@ function proofBasketMesh(P) {
   // below (cut off at full thickness it stood up as a stub)
   const fe = Math.min(0.5, (Math.PI * rt + 2 * a) / 0.004 / pts.length), fA = t => (t > 1 - fe ? 1 - 0.65 * sstep(1 - fe, 1, t) : 1);
   pts.forEach((q, i) => { q.y -= cr * (1 - fA(i / (pts.length - 1))); });
-  const crv = new THREE.CatmullRomCurve3(pts), T = pts.length, geo = new THREE.TubeGeometry(crv, T, cr, 8, false), gp = geo.attributes.position, cen = new THREE.Vector3();
+  // (12-06 23:10) 2 segments per 4 mm point: at one a point the base's first turn (6 mm round) had ~9 sides and read as a pinched pentagon knot in the middle of the floor
+  const crv = new THREE.CatmullRomCurve3(pts), T = 2 * pts.length, geo = new THREE.TubeGeometry(crv, T, cr, 8, false), gp = geo.attributes.position, cen = new THREE.Vector3();
   for (let i = 0; i <= T; i++) { const f = fA(i / T); if (f === 1) continue; crv.getPointAt(i / T, cen);
     for (let j = 0; j <= 8; j++) { const q = i * 9 + j; gp.setXYZ(q, cen.x + (gp.getX(q) - cen.x) * f, cen.y + (gp.getY(q) - cen.y) * f, cen.z + (gp.getZ(q) - cen.z) * f); } }
   const e0 = pts[0], e1 = pts[pts.length - 1];
