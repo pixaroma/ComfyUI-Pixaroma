@@ -11560,7 +11560,7 @@ function guitarMesh(P) {
   const neck = new THREE.Shape(); for (let i = 0; i <= 16; i++) { const a = Math.PI * i / 16; neck.lineTo(0.027 * k * Math.cos(a), -0.022 * k * Math.sin(a)); }
   const ng = new THREE.ExtrudeGeometry(neck, { depth: xn + 0.004 - (xj - 0.02 * k), bevelEnabled: false, curveSegments: 16 }); ng.rotateY(Math.PI / 2); ng.translate(xj - 0.02 * k, yfb, 0);
   fdDisp(ng, p => { const t = clamp((p.x - xj) / (xn - xj), 0, 1); p.z *= 1 - 0.18 * t; }); ng.computeVertexNormals(); add(tagMesh(ng, 'cap'));
-  add(sfBox(0.05 * k, 0.07 * k, 0.06 * k, xj - 0.01 * k, Hd - 0.07 * k, 0, 'cap', 0.006));
+  add(sfBox(0.05 * k, 0.07 * k - 0.001, 0.06 * k, xj - 0.01 * k, Hd - 0.07 * k, 0, 'cap', 0.006));   // the heel's top 1 mm inside the soundboard (12-06: it WAS the soundboard's top)
   const fb = new THREE.BoxGeometry(xn - xfb0, fbT, 0.056 * k, 24, 1, 2); fb.translate((xn + xfb0) / 2, yfb + fbT / 2, 0); fdDisp(fb, p => { const t = clamp((p.x - xj) / (xn - xj), 0, 1); p.z *= 1 - 0.2 * Math.max(0, t); }); fb.computeVertexNormals(); add(tagMesh(fb, 'label'));
   const wAt = x => 0.056 * k * (1 - 0.2 * clamp((x - xj) / (xn - xj), 0, 1)), frets = [], dots = [];
   for (let n = 1; n <= 20; n++) { const x = xn - sc * (1 - Math.pow(2, -n / 12)); if (x < xfb0 + 0.004) break; frets.push(new THREE.BoxGeometry(0.0022, 0.0014, wAt(x) * 0.98).translate(x, yfb + fbT + 0.0005, 0));
@@ -29985,7 +29985,7 @@ function ukuleleMesh(P) {
   const neck = new THREE.Shape(); for (let i = 0; i <= 16; i++) { const a = Math.PI * i / 16; neck.lineTo(0.0185 * k * Math.cos(a), -0.016 * k * Math.sin(a)); }
   const ng = new THREE.ExtrudeGeometry(neck, { depth: xn + 0.004 - (xj - 0.015 * k), bevelEnabled: false, curveSegments: 16 }); ng.rotateY(Math.PI / 2); ng.translate(xj - 0.015 * k, yfb, 0);
   fdDisp(ng, p => { const t = clamp((p.x - xj) / (xn - xj), 0, 1); p.z *= 1 - 0.06 * t; }); ng.computeVertexNormals(); add(tagMesh(ng, 'cap'));
-  add(sfBox(0.03 * k, 0.04 * k, 0.034 * k, xj - 0.006 * k, Hd - 0.04 * k, 0, 'cap', 0.005));
+  add(sfBox(0.03 * k, 0.04 * k - 0.001, 0.034 * k, xj - 0.006 * k, Hd - 0.04 * k, 0, 'cap', 0.005));   // the heel's top 1 mm inside the soundboard (12-06: it WAS the soundboard's top)
   const fb = new THREE.BoxGeometry(xn - xfb0, fbT, 0.037 * k, 24, 1, 2); fb.translate((xn + xfb0) / 2, yfb + fbT / 2, 0); fdDisp(fb, p => { const t = clamp((p.x - xj) / (xn - xj), 0, 1); p.z *= 1 - 0.06 * Math.max(0, t); }); fb.computeVertexNormals(); add(tagMesh(fb, 'label'));
   const wAt = x => 0.037 * k * (1 - 0.06 * clamp((x - xj) / (xn - xj), 0, 1)), frets = [], dots = [];
   for (let n = 1; n <= 20; n++) { const x = xn - sc * (1 - Math.pow(2, -n / 12)); if (x < xfb0 + 0.004) break; frets.push(new THREE.BoxGeometry(0.0018, 0.0012, wAt(x) * 0.98).translate(x, yfb + fbT + 0.0004, 0));
