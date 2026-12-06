@@ -21534,7 +21534,7 @@ function broomMesh(P) {
 function mopBucketMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, r = rng(8), y0 = 0.045, H = 0.3, flat = P.kind === 'flat';
   const tub = clTub(0.165, 0.12, 0.19, 0.14, H, 0.004, 0.06, COL.cap); tub.geometry.translate(0, y0, 0); add(tub);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = sx * 0.13, z = sz * 0.085; add(tagMesh(new THREE.CylinderGeometry(0.022, 0.022, 0.016, 40).rotateX(Math.PI / 2).translate(x, 0.022, z), 'foot')); add(sfBox(0.03, 0.03, 0.024, x, 0.022, z, 'foot', 0.004)); }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = sx * 0.12, z = sz * 0.075; add(tagMesh(new THREE.CylinderGeometry(0.022, 0.022, 0.016, 40).rotateX(Math.PI / 2).translate(x, 0.022, z), 'foot')); add(sfBox(0.03, 0.025, 0.024, x, 0.022, z, 'foot', 0.004)); }   // (12-06, contact audit) each castor's fork 2 mm into the 4 mm floor (its top stood 3 mm up INSIDE the bucket) and inside the rounded bottom edge (its outer corner hung 6 mm past it)
   add(tagMesh(new THREE.ExtrudeGeometry(new THREE.Shape(gaRR(0.1766, 0.1285, 0.0558, 128).map(([x, z]) => new THREE.Vector2(x, z))), { depth: 0.003, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, y0 + 0.19, 0), 'glass'));   // (fix 60) the water reaches the wall (it stopped 1.5-2 mm short)
   // (12-06 fix 60, the user: "the mop handle is hexagonal, not cylindrical ... it has many more things there") the handle
   // was a 6-sided rod with a flat hexagon end, the wringer a flat board on square bars, the string head stiff straight
