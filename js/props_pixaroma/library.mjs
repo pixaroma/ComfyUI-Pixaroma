@@ -7821,10 +7821,14 @@ function towerMesh(P) {
   const arch = new THREE.CylinderGeometry(dw / 2 + 0.15, dw / 2 + 0.15, 0.4, 24, 1, false, Math.PI / 2, Math.PI); arch.rotateX(Math.PI / 2); arch.translate(0, dh + 0.15, rAt(dh) - 0.2 + 0.06); add(tagMesh(arch, 'cap'));
   // the arrow slits; on a SQUARE tower each goes on its nearest flat face, moved sideways along it to keep its direction
   // (11-28 audit: placed by angle at radius R, 5 of the 6 sat inside the square's walls, which stand out to R / cos)
+  // (12-07 hunt) each slit in a stone frame 10 cm proud (two jambs, a lintel, a sill), so it reads as an opening: the slit
+  // alone, a dark strip 6 mm out of the wall, did not show in clay at all and the towers read as blank walls
+  const slitFrame = (grp, u, y, fz) => { for (const s of [-1, 1]) grp.add(arBox(0.14, 1.18, 0.3, 0, u + s * 0.115, y - 0.14, fz - 0.05, 'cap'));
+    for (const yy of [y - 0.14, y + 0.9]) grp.add(arBox(0.1, 0.14, 0.3, 0, u, yy, fz - 0.05, 'cap')); };
   if (P.slits === 'yes') for (const [a, y] of [[0.9, H * 0.35], [-1.2, H * 0.45], [2.4, H * 0.3], [0.2, H * 0.62], [-2.3, H * 0.58], [1.6, H * 0.7]]) {
-    if (!sq) { onWall(a, y, 0.09, 0.9, 0.2, 'liquid', 0.006); continue; }
+    if (!sq) { onWall(a, y, 0.09, 0.9, 0.2, 'liquid', 0.006); const fg = new THREE.Group(); fg.rotation.y = a; g.add(fg); slitFrame(fg, 0, y, rAt(y + 0.45)); continue; }
     const f = Math.round(a / (Math.PI / 2)), u = Math.max(-(R - 0.4), Math.min(R - 0.4, R * Math.tan(a - f * Math.PI / 2))), grp = new THREE.Group(); grp.rotation.y = f * Math.PI / 2; g.add(grp);
-    grp.add(arBox(0.09, 0.9, 0.2, 0, u, y, R - 0.1 + 0.006, 'liquid')); }
+    grp.add(arBox(0.09, 0.9, 0.2, 0, u, y, R - 0.1 + 0.006, 'liquid')); slitFrame(grp, u, y, R); }
   if (P.roof === 'cone') { const rh = R * 1.4, cone = new THREE.ConeGeometry(sq ? (R + 0.35) * Math.SQRT2 : R + 0.45, rh, sq ? 4 : 56, 1); if (sq) cone.rotateY(Math.PI / 4);
     cone.translate(0, H + rh / 2 - 0.05, 0); add(tagMesh(sq ? flat(cone) : cone, 'cap'));
     const fin = new THREE.CylinderGeometry(0.03, 0.06, 0.9, 32); fin.translate(0, H + rh + 0.3, 0); add(tagMesh(fin, 'label'));
