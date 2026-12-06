@@ -36557,7 +36557,15 @@ function tdrkMesh(P) {
   add(tagMesh(fdLathe([[0, yIn + 0.0015], ...lp, [0, yl]], 48), 'liquid'));
   tkUmbrella(add, mdvV(0.008, yIn + 0.006, -0.006), mdvV(0.03, yTop + 0.085, -0.02));
   add(chBar(mdvV(-0.008, yIn + 0.006, 0.006), mdvV(-0.03, yTop + 0.06, 0.025), 0.003, 0.003, 12, 'label', false));
-  const wr = Ro(yTop - 0.01), wd = mdvEx([[-0.028, -0.014], [0.028, -0.014], [0.022, 0.006], [0, 0.03], [-0.022, 0.006]], 0.012, 'cap', 0.002); wd.position.set(0, yTop - 0.004, wr + 0.002); add(wd);
+  // (12-06 hunt) the pineapple wedge: a 50 deg sector of a 9 cm slice, 12 mm thick, a raised rind band on its arc, its
+  // point up, standing RADIAL on the rim with the rim wall through its lower part (how a slit wedge pushed onto a rim
+  // looks); it was a pentagon block standing against the outside of the glass
+  { const Rw = coco ? 0.04 : 0.045, h2 = 0.44, d = 0.012, arc = (r, a0, a1, n = 16) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [r * Math.sin(a), Rw - r * Math.cos(a)]; });
+    // at 105 deg round from +z: its face toward the default camera (az 30), 4 mm clear of the umbrella's stick
+    const al = 1.83, rimY = coco ? yTop + 0.003 * Math.sin(7 * (Math.PI / 2 - al)) : yTop + 0.0008, ty = rimY - (coco ? 0.012 : 0.015), rr = Ro(yTop) - wt / 2;
+    const place = m => { m.geometry.rotateY(Math.PI / 2).translate(0, ty, rr).rotateY(al); return add(m); };
+    place(mdvEx([[0, Rw], ...arc(Rw, -h2, h2)], d, 'cap', 0.0015));
+    place(mdvEx([...arc(Rw + 0.0012, -h2, h2), ...arc(Rw - 0.006, h2, -h2)], d + 0.0016, 'cap', 0.0008)); }
   g.scale.setScalar(clamp(+P.size || 1, 0.6, 1.6)); return centreGroup(new THREE.Group().add(g)); }
 // ---- VOLCANO: a volcano model: a gullied cone with a crater and lava flows down its flanks, on a base board, erupting
 // (a lava fountain and a smoke column), or as an island in a disc of sea with a beach
