@@ -14609,11 +14609,13 @@ function radiatorMesh(P) {
   const n = Math.round(P.n), nc = +P.cols, pitch = 0.06, cw = 0.05, cd = 0.036, dep = nc === 4 ? 0.2 : 0.11, y0 = 0.07, hub = 0.055, X = i => (i - (n - 1) / 2) * pitch;
   const zc = k => -dep / 2 + cd / 2 + k * (dep - cd) / (nc - 1), sec = [], nip = [];
   for (let i = 0; i < n; i++) { const x = X(i);
-    sec.push(sfBox(cw, hub, dep, x, y0, 0, 'cap', 0.012).geometry, sfBox(cw, hub, dep, x, H - hub, 0, 'cap', 0.012).geometry);   // the bottom and top hubs, rounded
+    // (12-06, fix 16: "the radiator has square things") the hubs were chamfered blocks (an extrusion with 2 bevel steps);
+    // now smooth rounded cast knuckles: a round box with a 22 mm radius (the section is 50 mm wide) and 16 steps per corner
+    sec.push(roundBoxGeo(cw, hub, dep, 0.022, 16).translate(x, y0, 0), roundBoxGeo(cw, hub, dep, 0.022, 16).translate(x, H - hub, 0));   // the bottom and top hubs
     for (let k = 0; k < nc; k++) sec.push(new THREE.CapsuleGeometry(cd / 2, H - y0 - 2 * hub + 0.02 - cd, 6, 16).scale(cw * 0.88 / cd, 1, 1).translate(x, (y0 + H) / 2, zc(k)));   // the columns, 1 cm into each hub, rounded
     if (i < n - 1) for (const y of [y0 + hub / 2, H - hub / 2]) nip.push(new THREE.CylinderGeometry(0.02, 0.02, 0.03, 18).rotateZ(Math.PI / 2).translate(x + pitch / 2, y, 0)); }   // the nipples between sections, 1 cm into each hub
   add(tagMesh(tcMerge(sec), 'cap')); add(tagMesh(tcMerge(nip), 'cap'));
-  for (const i of [0, n - 1]) for (let k = 0; k < nc; k++) add(sfBox(0.04, y0 + 0.012, cd, X(i), 0, zc(k), 'foot', 0.008));   // feet under the end sections' columns, 1.2 cm into the hub
+  for (const i of [0, n - 1]) for (let k = 0; k < nc; k++) add(chBox(0.04, y0 + 0.012, cd, 0.008, X(i), 0, zc(k), 'foot', 8));   // feet under the end sections' columns, 1.2 cm into the hub (12-06: smooth rounded, like the hubs)
   const xl = X(0) - cw / 2, xr = X(n - 1) + cw / 2;
   add(pipe(xl + 0.012, xl - 0.07, y0 + hub / 2, 0, 0.011)); add(tagMesh(new THREE.CylinderGeometry(0.017, 0.017, 0.05, 18).translate(xl - 0.08, y0 + hub / 2, 0), 'label'));   // the valve's tail into the left bottom tapping, the valve body
   add(tagMesh(new THREE.CylinderGeometry(0.026, 0.026, 0.014, 22).translate(xl - 0.08, y0 + hub / 2 + 0.031, 0), 'label')); add(tagMesh(new THREE.CylinderGeometry(0.011, 0.011, y0 + hub / 2, 14).translate(xl - 0.08, (y0 + hub / 2) / 2, 0), 'label'));   // its handwheel, its pipe down to the floor
