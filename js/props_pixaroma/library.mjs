@@ -13937,29 +13937,58 @@ const DOZER_PRESETS = [['Bulldozer', {}]];
 const DOZER_TABS = [{ id: 'shape', name: 'Bulldozer', rows: [] }];
 const dozerWords = () => 'A crawler bulldozer: two tracks, an engine hood with an exhaust stack, a cab at the back, a wide curved push blade on two arms with lift cylinders in front, a ripper tooth at the rear.';
 function dozerMesh() {
+  // (12-06 fault hunt: the tracks were rounded slabs with flat discs on their sides, the cab a box with a glass band,
+  // the blade a bare curved plate.) Each track is now a LOOP of 34 grouser shoes round the idler (front), the toothed
+  // sprocket (rear), five bottom and two carrier rollers on a track frame, all seen through the open sides; the cab has
+  // corner and door posts round its glass and an overhanging roof; the hood has side louvres, a barred grille, an exhaust
+  // with a rain cap and an air pre-cleaner; the blade has end plates and a cutting edge
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const beam = (a, b, h, w, zone) => { const d = b.clone().sub(a), m = new THREE.BoxGeometry(d.length(), h, w); m.rotateZ(Math.atan2(d.y, d.x)); m.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return add(tagMesh(m, zone)); };
   const cyl = (a, b, r, zone) => { const d = b.clone().sub(a), c = new THREE.CylinderGeometry(r, r, d.length(), 14); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.clone().normalize())); c.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return add(tagMesh(c, zone)); };
-  const disc = (x, y, z, r, t, zone) => add(tagMesh(new THREE.CylinderGeometry(r, r, t, 24).rotateX(Math.PI / 2).translate(x, y, z), zone));
-  for (const s of [-1, 1]) { add(sfBox(3.0, 0.75, 0.55, 0, 0, s * 0.95, 'foot', 0.3));   // a track
-    disc(1.2, 0.38, s * 1.235, 0.3, 0.04, 'label'); disc(-1.2, 0.38, s * 1.235, 0.3, 0.04, 'label');   // idler + sprocket
-    for (let k = -1; k <= 1; k++) disc(k * 0.55, 0.18, s * 1.235, 0.1, 0.04, 'label');   // rollers
-    add(sfBox(3.0, 0.06, 0.6, -0.1, 0.74, s * 0.95, 'cap', 0.02));   // the fender over it, 1 cm into its top
-    disc(0.2, 0.4, s * 1.28, 0.09, 0.16, 'label');   // the push arm's trunnion, from inside the track
-    beam(V3(0.2, 0.4, s * 1.33), V3(2.35, 0.4, s * 1.33), 0.15, 0.12, 'label');   // the push arm, into the blade's plate (its back at x 2.32 there)
-    cyl(V3(1.6, 1.5, s * 0.55), V3(2.41, 1.0, s * 0.55), 0.07, 'label'); }   // a lift cylinder, from inside the hood to the blade's back (x 2.385 at y 1.0)
+  const wheel = (x, y, z, r, t, seg = 32) => new THREE.CylinderGeometry(r, r, t, seg).rotateX(Math.PI / 2).translate(x, y, z);
+  const rp = 0.33, cy = rp + 0.065, xw = 1.2, tw = 0.55, L = 4 * xw + 2 * Math.PI * rp, N = 34, pitch = L / N;
+  const at = s => { s = ((s % L) + L) % L; const a = 2 * xw, c = Math.PI * rp;   // the loop, anticlockwise seen from +z: bottom run, front bend, top run, back bend
+    if (s < a) return [-xw + s, cy - rp, 0]; s -= a; if (s < c) { const f = -Math.PI / 2 + s / rp; return [xw + rp * Math.cos(f), cy + rp * Math.sin(f), f + Math.PI / 2]; } s -= c;
+    if (s < a) return [xw - s, cy + rp, Math.PI]; s -= a; const f = Math.PI / 2 + s / rp; return [-xw + rp * Math.cos(f), cy + rp * Math.sin(f), f + Math.PI / 2]; };
+  const shoes = [], tyres = [], frame = [];
+  for (const sd of [-1, 1]) { const zc = sd * 0.95;
+    for (let k = 0; k < N; k++) { const [x, y, th] = at(k * pitch);   // a shoe: its plate along the loop, a grouser bar outward
+      shoes.push(new THREE.BoxGeometry(pitch - 0.014, 0.05, tw).rotateZ(th).translate(x, y, zc), new THREE.BoxGeometry(0.035, 0.04, tw).translate(0, -0.045, 0).rotateZ(th).translate(x, y, zc)); }
+    tyres.push(wheel(xw, cy, zc, rp - 0.03, 0.42), wheel(xw, cy, zc, 0.12, 0.6, 20));   // the idler and its hub
+    tyres.push(wheel(-xw, cy, zc, rp - 0.06, 0.3), wheel(-xw, cy, zc, 0.15, 0.62, 20));   // the sprocket and its hub
+    for (let k = 0; k < 13; k++) { const a = 2 * Math.PI * k / 13; tyres.push(new THREE.BoxGeometry(0.07, 0.08, 0.28).translate(0, rp - 0.06, 0).rotateZ(a).translate(-xw, cy, zc)); }   // its teeth, in the shoes' gaps
+    for (let k = 0; k < 5; k++) tyres.push(wheel(-0.8 + 0.4 * k, cy - rp + 0.025 + 0.11, zc, 0.11, 0.42, 24));   // the bottom rollers, on the shoes
+    for (const xr of [-0.45, 0.45]) tyres.push(wheel(xr, cy + rp - 0.025 - 0.08, zc, 0.08, 0.3, 20));   // the carrier rollers, under the top run
+    frame.push(sfBox(2.15, 0.2, 0.3, 0, 0.29, zc, 'cap', 0.03).geometry);   // the track frame the rollers hang on
+    add(sfBox(3.0, 0.06, 0.62, -0.1, 0.82, zc, 'cap', 0.02));   // the fender over the track
+    add(tagMesh(wheel(0.2, 0.42, sd * 1.29, 0.09, 0.14, 20), 'label'));   // the push arm's trunnion
+    beam(V3(0.2, 0.42, sd * 1.33), V3(2.35, 0.42, sd * 1.33), 0.15, 0.12, 'label');   // the push arm, into the blade's back
+    cyl(V3(1.6, 1.5, sd * 0.55), V3(2.41, 1.0, sd * 0.55), 0.07, 'label');   // a lift cylinder, from inside the hood to the blade's back
+    cyl(V3(1.6, 1.5, sd * 0.55), V3(1.95, 1.285, sd * 0.55), 0.045, 'label'); }   // its rod end, thinner
+  add(tagMesh(tcMerge(shoes), 'foot')); add(tagMesh(tcMerge(tyres), 'label')); add(tagMesh(tcMerge(frame), 'cap'));
   add(sfBox(3.0, 0.5, 1.4, 0, 0.35, 0, 'label', 0.08));   // the mainframe between the tracks
   add(sfBox(1.9, 1.0, 1.3, 0.75, 0.75, 0, 'cap', 0.1));   // the engine hood
-  add(sfBox(0.04, 0.7, 1.0, 1.7, 0.9, 0, 'foot', 0.01));   // its grille
+  const gr = [sfBox(0.04, 0.7, 1.0, 1.7, 0.9, 0, 'foot', 0.01).geometry];   // its grille: a frame, nine bars
+  for (let k = 0; k < 9; k++) gr.push(new THREE.BoxGeometry(0.03, 0.035, 0.96).translate(1.725, 0.95 + 0.075 * k, 0));
+  for (const sd of [-1, 1]) for (let k = 0; k < 6; k++) gr.push(new THREE.BoxGeometry(0.6, 0.03, 0.02).translate(0.55, 1.15 + 0.07 * k, sd * 0.65));   // the side louvres
+  add(tagMesh(tcMerge(gr), 'foot'));
   cyl(V3(1.2, 1.7, 0.35), V3(1.2, 2.45, 0.35), 0.07, 'label');   // the exhaust stack
-  add(sfBox(1.3, 1.5, 1.4, -0.75, 0.75, 0, 'cap', 0.08));   // the cab
-  add(sfBox(1.33, 0.85, 1.43, -0.75, 1.3, 0, 'glass', 0.07));   // its windows all round
-  add(sfBox(1.45, 0.1, 1.55, -0.75, 2.2, 0, 'cap', 0.03));   // its roof (5 cm into the cab's top)
+  add(tagMesh(new THREE.CylinderGeometry(0.085, 0.085, 0.012, 20).translate(0, 0.006, 0.085).rotateX(-0.5).translate(1.2, 2.45, 0.35 - 0.085), 'label'));   // its rain cap, hinged at the back and lifted
+  cyl(V3(0.9, 1.7, -0.3), V3(0.9, 1.95, -0.3), 0.05, 'label'); add(tagMesh(new THREE.CylinderGeometry(0.12, 0.1, 0.18, 20).translate(0.9, 2.04, -0.3), 'label'));   // the air pre-cleaner
+  add(sfBox(1.3, 0.6, 1.4, -0.75, 0.75, 0, 'cap', 0.06));   // the cab's lower body
+  add(sfBox(1.22, 0.88, 1.32, -0.75, 1.33, 0, 'glass', 0.02));   // its glass
+  for (const xp of [-0.75 - 0.6, -0.75, -0.75 + 0.6]) for (const sd of [-1, 1]) add(sfBox(xp === -0.75 ? 0.06 : 0.09, 0.9, 0.09, xp, 1.32, sd * 0.645, 'cap', 0.015));   // the corner and door posts
+  for (const xp of [-0.75 - 0.6, -0.75 + 0.6]) add(sfBox(0.09, 0.9, 0.09, xp, 1.32, 0, 'cap', 0.015));   // the front and back middle posts
+  add(sfBox(1.5, 0.1, 1.6, -0.75, 2.18, 0, 'cap', 0.03));   // the roof, overhanging
   // the blade: a crescent round (3.1, 0.62), the back face r 0.81, the front face r 0.75, from 125 to 230 degrees: the
-  // cutting edge on the ground (y 0.0), the top 1.28 m up, curling forward; extruded 3.2 m across (z)
-  const sh = new THREE.Shape(), arc = (r, a0, a1, n, first) => { for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180, x = 3.1 + r * Math.cos(a), y = 0.62 + r * Math.sin(a); if (first && i === 0) sh.moveTo(x, y); else sh.lineTo(x, y); } };
-  arc(0.81, 125, 230, 24, true); arc(0.75, 230, 125, 24, false);
+  // cutting edge on the ground (y 0.0), the top 1.28 m up, curling forward; extruded 3.2 m across (z); an end plate at
+  // each end filling its curve; a cutting edge along its foot
+  const sh = new THREE.Shape(), arc = (s, r, a0, a1, n, first) => { for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180, x = 3.1 + r * Math.cos(a), y = 0.62 + r * Math.sin(a); if (first && i === 0) s.moveTo(x, y); else s.lineTo(x, y); } };
+  arc(sh, 0.81, 125, 230, 24, true); arc(sh, 0.75, 230, 125, 24, false);
   add(tagMesh(new THREE.ExtrudeGeometry(sh, { depth: 3.2, bevelEnabled: false }).translate(0, 0, -1.6), 'label'));
+  const ep = new THREE.Shape(); arc(ep, 0.76, 125, 230, 24, true); ep.lineTo(3.1 + 0.81 * Math.cos(125 * Math.PI / 180) + 0.04, 0.62 + 0.81 * Math.sin(125 * Math.PI / 180));
+  for (const sd of [-1, 1]) add(tagMesh(new THREE.ExtrudeGeometry(ep, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 1 }).translate(0, 0, sd > 0 ? 1.6 - 0.058 : -1.6 + 0.008), 'label'));
+  add(tagMesh(new THREE.BoxGeometry(0.06, 0.1, 3.2).translate(3.1 + 0.75 * Math.cos(230 * Math.PI / 180) + 0.035, 0.07, 0), 'foot'));   // the cutting edge, bolted along the foot
   add(sfBox(0.3, 0.3, 1.2, -1.55, 0.55, 0, 'label', 0.05));   // the ripper frame, into the mainframe's rear end
   beam(V3(-1.6, 0.7, 0), V3(-1.95, 0.08, 0), 0.14, 0.08, 'label');   // the ripper shank, its tip near the ground
   return centreGroup(new THREE.Group().add(g));
