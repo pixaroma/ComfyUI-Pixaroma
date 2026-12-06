@@ -6059,10 +6059,19 @@ function sarcMesh(P) {
   add(sfBox(0.11, 0.035, 0.034, 1.6, sarcTop(1.6, 0) - 0.01, 0, 'label', 0.008));
   for (const [Rx, Rz] of [[0.1, 0.19], [0.13, 0.215], [0.16, 0.24]]) { const pts = [];
     for (let k = 0; k <= 24; k++) { const a = -Math.PI / 2 + Math.PI * k / 24, x = 1.6 - Rx * Math.cos(a), z = Rz * Math.sin(a); pts.push(V(x, sarcTop(x, z) + 0.004, z)); }
-    add(gaTube(pts, () => 0.014, 8, COL.liquid, 60)); }
-  for (const s of [-1, 1]) {
-    add(gaTube([1.47, 1.38, 1.3, 1.26].map((x, i) => { const z = s * [0.25, 0.17, 0.05, -0.08][i]; return V(x, sarcTop(x, z) + 0.022, z); }), () => 0.032, 10, COL.glass, 40));
-    add(gaTube([V(1.2, sarcTop(1.2, s * 0.03) + 0.05, s * 0.03), V(1.55, sarcTop(1.55, s * 0.2) + 0.06, s * 0.2)], () => 0.011, 8, COL.glass, 12)); }
+    add(gaTube(pts, () => 0.014, 12, COL.liquid, 60)); for (const e of [pts[0], pts[pts.length - 1]]) add(tagMesh(new THREE.SphereGeometry(0.014, 16, 12).translate(e.x, e.y, e.z), 'liquid')); }   // (12-07 hunt) rounded band ends (they were open cut tubes)
+  // (12-07 hunt) the crook and the flail were straight sticks hovering 5-6 cm over the chest at both ends, all ends cut
+  // open: now each runs from its fist (raised by the fist) down to rest on the shoulder, ends rounded; the crook has its
+  // hook, the flail three beaded strands lying on the shoulder; the arms end in a rounded fist and elbow
+  for (const s of [-1, 1]) { const arm = [1.47, 1.38, 1.3, 1.26].map((x, i) => { const z = s * [0.25, 0.17, 0.05, -0.08][i]; return V(x, sarcTop(x, z) + 0.022, z); });
+    add(gaTube(arm, () => 0.032, 12, COL.glass, 40)); add(tagMesh(new THREE.SphereGeometry(0.032, 20, 14).translate(arm[0].x, arm[0].y, arm[0].z), 'glass')); add(tagMesh(new THREE.SphereGeometry(0.036, 20, 14).translate(arm[3].x, arm[3].y, arm[3].z), 'glass'));
+    const a = V(1.2, sarcTop(1.2, s * 0.03) + 0.045, s * 0.03), b = V(1.55, sarcTop(1.55, s * 0.2) + 0.011, s * 0.2), d = b.clone().sub(a).normalize();
+    add(gaTube([a, b], () => 0.011, 12, COL.glass, 16)); add(tagMesh(new THREE.SphereGeometry(0.011, 14, 10).translate(a.x, a.y, a.z), 'glass'));
+    if (s > 0) { const out = V(0, 0, 1), hk = []; for (let k = 0; k <= 12; k++) { const t = Math.PI * 1.25 * k / 12, p = b.clone().addScaledVector(d, 0.035 * Math.sin(t)).addScaledVector(out, 0.035 * (1 - Math.cos(t))); p.y = Math.max(p.y, sarcTop(p.x, p.z) + 0.011); hk.push(p); }
+      add(gaTube(hk, () => 0.011, 12, COL.glass, 30)); const e = hk[hk.length - 1]; add(tagMesh(new THREE.SphereGeometry(0.011, 14, 10).translate(e.x, e.y, e.z), 'glass')); }   // the crook's hook, curling outward
+    else { add(tagMesh(new THREE.SphereGeometry(0.013, 14, 10).translate(b.x, b.y, b.z), 'glass'));
+      for (const dz of [-0.025, 0, 0.025]) { const st = []; for (let k = 0; k <= 6; k++) { const x = b.x + 0.012 * k, z = b.z + dz * k / 6 - 0.03 * k / 6; st.push(V(x, sarcTop(x, z) + 0.006, z)); }
+        add(gaTube(st, () => 0.005, 8, COL.glass, 14)); for (let k = 2; k <= 6; k += 2) add(tagMesh(new THREE.SphereGeometry(0.007, 12, 8).translate(st[k].x, st[k].y, st[k].z), 'glass')); } } }   // the flail's beaded strands
   add(gaTube([0.12, 0.4, 0.7, 1.0].map(x => V(x, sarcTop(x, 0) + 0.003, 0)), () => 0.013, 8, COL.label, 40));
   for (const x of [0.35, 0.65, 0.95]) { const [hw] = sarcAt(x), pts = []; for (let k = 0; k <= 16; k++) { const z = -hw * 0.98 + 2 * hw * 0.98 * k / 16; pts.push(V(x, sarcTop(x, z) + 0.002, z)); } add(gaTube(pts, () => 0.012, 8, COL.label, 40)); }
   if (P.pose === 'stand') g.rotation.set(0, Math.PI / 2, Math.PI / 2);   // (12-06 preset sweep) upright AND its face to the front (+z): rotation.z alone stood it up with the face turned to the side
