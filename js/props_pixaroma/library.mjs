@@ -24238,7 +24238,13 @@ function spinBikeMesh(P) {
   for (const s of [-1, 1]) { const an = s > 0 ? -0.5 : Math.PI - 0.5, cx = 0.17 * Math.cos(an), cy = 0.17 * Math.sin(an), z = s * 0.085;
     add(tagMesh(new THREE.BoxGeometry(0.19, 0.03, 0.015).translate(0.085, 0, 0).rotateZ(an).translate(0, 0.3, z), 'glass'));
     add(tagMesh(new THREE.BoxGeometry(0.1, 0.025, 0.09).translate(cx, 0.3 + cy, s * 0.135), 'foot')); add(gyStrutZ(cx, 0.3 + cy, z, s * 0.135)); }
-  add(fsCyl(0.02, 0.2, 'y', -0.31, 0.86, 0, 'glass', 14)); add(nyEll(0.1, 0.035, 0.09, -0.36, 0.955, 0, 'cap', 28, 14)); add(nyEll(0.12, 0.03, 0.035, -0.25, 0.957, 0, 'cap', 24, 12));
+  add(fsCyl(0.02, 0.2, 'y', -0.31, 0.86, 0, 'glass', 14));
+  { const sg = new THREE.SphereGeometry(1, 64, 32).rotateZ(-Math.PI / 2), sp = sg.attributes.position, sn = sg.attributes.normal, acc = new Map(), key = k => `${sp.getX(k).toFixed(5)},${sp.getY(k).toFixed(5)},${sp.getZ(k).toFixed(5)}`;   // (12-07 hunt) ONE saddle: a wide blunt rear narrowing to a long nose, domed on top, the rear kicked up a little (it was a round ellipsoid with a second, narrow one stuck on as the nose)
+    for (let k = 0; k < sp.count; k++) { const x = sp.getX(k), y = sp.getY(k), z = sp.getZ(k), sq = Math.hypot(y, z), cy = sq > 1e-6 ? y / sq : 0, cz = sq > 1e-6 ? z / sq : 0, u = (x + 1) / 2, e = Math.cbrt(1 - Math.abs(x) ** 3), ss = (a, b, t) => { const q = Math.min(1, Math.max(0, (t - a) / (b - a))); return q * q * (3 - 2 * q); };
+      sp.setXYZ(k, -0.315 + 0.14 * x, 0.965 + cy * e * (cy > 0 ? 0.03 - 0.008 * u : 0.012) + 0.012 * ss(0.25, 0, u) - 0.006 * ss(0.6, 1, u), cz * e * (0.024 + 0.058 * (1 - ss(0.3, 0.72, u)))); }
+    sg.computeVertexNormals(); for (let k = 0; k < sp.count; k++) { const kk = key(k), a = acc.get(kk) || [0, 0, 0]; a[0] += sn.getX(k); a[1] += sn.getY(k); a[2] += sn.getZ(k); acc.set(kk, a); }
+    for (let k = 0; k < sp.count; k++) { const a = acc.get(key(k)), l = Math.hypot(...a) || 1; sn.setXYZ(k, a[0] / l, a[1] / l, a[2] / l); }
+    add(tagMesh(sg, 'cap')); }
   T([[0.2, 0.92, 0], [0.25, 0.97, 0], [0.29, 0.99, 0]], 0.022);
   T([[0.45, 1.1, -0.2], [0.38, 1.02, -0.22], [0.3, 0.985, -0.2], [0.29, 0.99, 0], [0.3, 0.985, 0.2], [0.38, 1.02, 0.22], [0.45, 1.1, 0.2]], 0.014);
   for (const s of [-1, 1]) T([[0.31, 0.985, s * 0.08], [0.31, 0.99, s * 0.19]], 0.019, COL.foot);
