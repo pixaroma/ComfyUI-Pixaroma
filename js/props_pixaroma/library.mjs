@@ -8364,12 +8364,28 @@ function cameraMesh(P) {
   const compact = k === 'compact', W = compact ? 0.1 : 0.13, H = compact ? 0.058 : 0.088, D = compact ? 0.03 : 0.048, r = compact ? 0.008 : 0.006;
   add(chBox(W, H, D, r, 0, 0, 0, 'glass', 4));
   if (!compact) { add(chBox(0.032, H - 0.004, 0.03, 0.012, -W / 2 + 0.018, 0, D / 2 + 0.005, 'glass', 5));
-    add(chBox(0.05, 0.026, D * 0.8, 0.006, 0.006, H - 0.004, -0.004, 'glass', 3));
-    const md = new THREE.CylinderGeometry(0.013, 0.013, 0.01, 32); md.translate(0.04, H + 0.005, -0.004); add(tagMesh(md, 'cap'));
-    const md2 = new THREE.CylinderGeometry(0.011, 0.011, 0.008, 32); md2.translate(-0.03, H + 0.004, -0.008); add(tagMesh(md2, 'cap'));
+    // (12-06 night: the hump was a rounded box, the dials smooth cylinders, the back bare: it read as a toy) the
+    // viewfinder HUMP a trapezoid (58 mm at the body, 36 at the top) with its front sloping back 8 mm, a rubber
+    // eyecup behind it; KNURLED dials (a 48-tooth star extruded); the lens MOUNT ring and its release button; on the
+    // back a control wheel with a centre button and two buttons over it
+    { const hb = 0.003, tz = new THREE.Shape([[-0.029, 0], [0.029, 0], [0.018, 0.024], [-0.018, 0.024]].map(([x, y]) => new THREE.Vector2(x, y)));
+      const hg = new THREE.ExtrudeGeometry(tz, { depth: D * 0.8 - 2 * hb, bevelEnabled: true, bevelThickness: hb, bevelSize: hb, bevelSegments: 3 }).translate(0.006, H - 0.004, -0.004 - D * 0.4 + hb), p = hg.attributes.position;
+      for (let i = 0; i < p.count; i++) { const y = p.getY(i) - (H - 0.004), z = p.getZ(i); if (z > -0.004) p.setZ(i, z - 0.008 * Math.max(0, y) / 0.024 * (z + 0.004) / (D * 0.4)); }
+      hg.computeVertexNormals(); add(tagMesh(hg, 'glass'));
+      add(sfBox(0.032, 0.02, 0.012, 0.006, H - 0.002, -0.004 - D * 0.4 - 0.005, 'foot', 0.004, 0.006)); }
+    const knurl = (R, h, x, y, z) => { const st = new THREE.Shape(); for (let i = 0; i < 96; i++) { const a = 2 * Math.PI * i / 96, rr = i % 2 ? R - 0.0006 : R; i ? st.lineTo(rr * Math.cos(a), rr * Math.sin(a)) : st.moveTo(rr * Math.cos(a), rr * Math.sin(a)); }
+      return add(tagMesh(new THREE.ExtrudeGeometry(st, { depth: h - 0.001, bevelEnabled: true, bevelThickness: 0.0005, bevelSize: 0.0003, bevelSegments: 1 }).rotateX(-Math.PI / 2).translate(x, y + 0.0005, z), 'cap')); };
+    knurl(0.013, 0.01, 0.047, H, -0.004); knurl(0.011, 0.008, -0.038, H, -0.008);   // beside the hump's sloped sides (at 0.04 / -0.03 they cut 7 mm into them)
+    { const mr = new THREE.CylinderGeometry(P.lens_d * 0.55, P.lens_d * 0.55, 0.004, 64); mr.rotateX(Math.PI / 2); mr.translate(0.008, H * 0.45, D / 2 + 0.001); add(tagMesh(mr, 'foot'));
+      const rb = new THREE.CylinderGeometry(0.0035, 0.0035, 0.004, 20); rb.rotateX(Math.PI / 2); rb.translate(Math.min(W / 2 - 0.006, 0.008 + P.lens_d * 0.62), Math.max(0.008, H * 0.45 - P.lens_d * 0.38), D / 2 + 0.001); add(tagMesh(rb, 'label'));   // on the body front at every lens width
+      const cw = new THREE.TorusGeometry(0.009, 0.0022, 8, 40); cw.translate(-W / 2 + 0.022, H * 0.4, -D / 2 - 0.0008); add(tagMesh(cw, 'label'));
+      for (const [bx, by, br] of [[-W / 2 + 0.022, H * 0.4, 0.0042], [-W / 2 + 0.014, H * 0.74, 0.0035], [-W / 2 + 0.031, H * 0.74, 0.0035]]) { const b = new THREE.CylinderGeometry(br, br, 0.004, 20); b.rotateX(Math.PI / 2); b.translate(bx, by, -D / 2 - 0.001); add(tagMesh(b, 'label')); } }
     const sh = new THREE.CylinderGeometry(0.006, 0.006, 0.006, 20); sh.translate(-W / 2 + 0.018, H - 0.0015, D / 2 + 0.008); add(tagMesh(sh, 'label')); }
   else { const fl = arBox(0.018, 0.009, 0.002, 0, W / 2 - 0.02, H - 0.016, D / 2 + 0.0005, 'label'); add(fl); const sh = new THREE.CylinderGeometry(0.005, 0.005, 0.004, 20); sh.translate(W / 2 - 0.02, H + 0.002, 0); add(tagMesh(sh, 'label')); }
-  add(arBox(W * 0.62, H * 0.62, 0.002, 0, compact ? 0 : 0.012, H * 0.18, -D / 2 - 0.0005, 'liquid'));
+  // the screen a TILTING MODULE 6 mm proud of the back with rounded corners, the panel on it (a 0.5 mm plate on the
+  // back showed only as a line)
+  { const sx = compact ? 0 : 0.012, mw = W * 0.64, mh = H * 0.66; add(sfBox(mw, mh, 0.006, sx, H * 0.16, -D / 2 - 0.003 + 0.0005, 'glass', 0.0015, 0.003));
+    add(arBox(mw - 0.008, mh - 0.008, 0.002, 0, sx, H * 0.16 + 0.004, -D / 2 - 0.0055 - 0.0005, 'liquid')); }
   // the lens: mount, barrel with a grip ring, the front glass (+ a hood on the long lens)
   const LR = P.lens_d / 2, LL = compact ? 0.012 : P.lens_l, lx = compact ? -0.005 : 0.008, ly = H * (compact ? 0.48 : 0.45);
   // 12-01 the lens front rebuilt from a real kit lens (Sony FE 28-70: 72.5 mm barrel, 55 mm filter): a flat front edge,
@@ -8431,7 +8447,7 @@ const CAM_PRESETS = [['Mirrorless camera', {}], ['Camera with a long lens', { le
 const CAM_TABS = [{ id: 'shape', name: 'Camera', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['mirrorless', 'Mirrorless / DSLR'], ['compact', 'Compact'], ['instant', 'Instant (prints)']] },
   srow('lens_d', 'Lens width', 0.02, 0.1, 0.001), srow('lens_l', 'Lens length', 0.02, 0.2, 0.001)] }];
 const cameraOff = (k, P) => P.kind === 'instant' || (P.kind === 'compact' && k === 'lens_l');
-const camPropWords = P => P.kind === 'instant' ? 'A boxy instant camera with a big round lens, a flash and a slot for the print.' : P.kind === 'compact' ? 'A small compact camera with a short lens, a flash and a shutter button.' : `A mirrorless camera with a hand grip, dials on top and a ${P.lens_l > 0.11 ? 'long zoom' : P.lens_l < 0.035 ? 'flat pancake' : 'standard'} lens.`;
+const camPropWords = P => P.kind === 'instant' ? 'A boxy instant camera with a big round lens, a flash and a slot for the print.' : P.kind === 'compact' ? 'A small compact camera with a short lens, a flash and a shutter button.' : `A mirrorless camera with a hand grip, a sloped viewfinder hump with a rubber eyecup, knurled dials on top, a control wheel on the back and a ${P.lens_l > 0.11 ? 'long zoom' : P.lens_l < 0.035 ? 'flat pancake' : 'standard'} lens.`;
 const GP_DEF = { size: 0.155 };
 const GP_PRESETS = [['Game controller', {}], ['Small controller', { size: 0.14 }]];
 const GP_TABS = [{ id: 'shape', name: 'Controller', rows: [srow('size', 'Width', 0.12, 0.19, 0.001)] }];
