@@ -26721,7 +26721,15 @@ function clothesRailMesh(P) {
     add(gaTube([fmV(x, 1.6, 0.017), fmV(x, 1.54, 0)], () => 0.003, 6, COL.glass, 4));
     for (const sz of [-1, 1]) bcStrut(add, fmV(x, 1.545, 0), fmV(x, 1.47, sz * 0.2), 0.008, 'glass', 0.008);
     add(tagMesh(new THREE.CylinderGeometry(0.004, 0.004, 0.41, 6, 8).rotateX(Math.PI / 2).translate(x, 1.47, 0), 'glass'));
-    if (P.load !== 'empty') add(lbAt(fmRoundBox(0.06, 0.9, 0.46, 0.02, 0.05, null, k % 2 ? 'cap' : 'liquid'), x, 0.6, 0)); }
+    // (12-07 fault hunt: each bag was a flat rounded slab, the hanger standing bare above its square top) a garment bag:
+    // puffed front and back, its top sloping down over the hanger's shoulders so only the hook comes out through it, a
+    // zip down the front with a pull; every third one a longer dress bag (an outline with soft bevelled edges, 6 cm thick)
+    if (P.load !== 'empty') { const L = k % 3 === 1 ? 1.1 : 0.94, y0 = 1.56 - L, W = 0.23, ys = L - 0.09, sh = new THREE.Shape();
+      sh.moveTo(-W + 0.03, 0); sh.lineTo(W - 0.03, 0); sh.quadraticCurveTo(W, 0, W, 0.03); sh.lineTo(W, ys - 0.03); sh.quadraticCurveTo(W, ys, W - 0.03, ys + 0.012);
+      sh.lineTo(0.05, L - 0.012); sh.quadraticCurveTo(0, L + 0.004, -0.05, L - 0.012); sh.lineTo(-W + 0.03, ys + 0.012); sh.quadraticCurveTo(-W, ys, -W, ys - 0.03); sh.lineTo(-W, 0.03); sh.quadraticCurveTo(-W, 0, -W + 0.03, 0);
+      const b = new THREE.ExtrudeGeometry(sh, { depth: 0.036, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 4, curveSegments: 12 });
+      add(tagMesh(b.translate(0, 0, -0.018).rotateY(Math.PI / 2).translate(x, y0, 0), k % 2 ? 'cap' : 'liquid'));
+      add(gaTube([fmV(x + 0.03, y0 + 0.06, 0), fmV(x + 0.03, y0 + L - 0.06, 0)], () => 0.0045, 12, COL.glass, 4)); add(rwBox(0.006, 0.035, 0.014, x + 0.0335, y0 + L - 0.11, 0, 'glass')); } }
   return centreGroup(new THREE.Group().add(g));
 }
 function cuttingTableMesh(P) {
@@ -26751,7 +26759,7 @@ const threadRackWords = P => `A wooden thread rack of pegs holding spools of thr
 const CLR_DEF = { load: 'bags' };
 const CLR_PRESETS = [['Clothes rail', {}], ['Empty clothes rail', { load: 'empty' }]];
 const CLR_TABS = [{ id: 'shape', name: 'Rail', rows: [{ k: 'load', l: 'Hanging', type: 'choice', opts: [['bags', 'Garment bags'], ['empty', 'Empty hangers']] }] }];
-const clothesRailWords = P => `A rolling chrome clothes rail with wire hangers${P.load === 'empty' ? '' : ' holding garment bags'}.`;
+const clothesRailWords = P => `A rolling chrome clothes rail with wire hangers${P.load === 'empty' ? '' : ' holding zipped garment bags, two of them long dress bags'}.`;
 const TCT_DEF = { top: 'fabric' };
 const TCT_PRESETS = [['Cutting table', {}], ['Bare cutting table', { top: 'bare' }]];
 const TCT_TABS = [{ id: 'shape', name: 'Table', rows: [{ k: 'top', l: 'On top', type: 'choice', opts: [['fabric', 'Fabric and shears'], ['bare', 'Nothing']] }] }];
@@ -28258,7 +28266,7 @@ const BKND_ZONES = 'Zones colours: blue = the steel bookends, red / yellow / pur
 const BKND_DEF = { books: 'yes', top: 'round' };
 const BKND_PRESETS = [['Bookends with books', {}], ['Pair of bookends', { books: 'no' }], ['Arched bookends with books', { top: 'arch' }]];
 const BKND_TABS = [{ id: 'shape', name: 'Bookends', rows: [{ k: 'books', l: 'Books between', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'top', l: 'Top', type: 'choice', opts: [['round', 'Rounded corners'], ['arch', 'Arched']] }] }];
-const bookendsWords = P => `A pair of L-shaped steel bookends with ${P.top === 'arch' ? 'arched' : 'rounded'} tops${P.books === 'yes' ? ', six books standing upright between them' : ', facing each other'}.`;
+const bookendsWords = P => `A pair of L-shaped steel bookends with ${P.top === 'arch' ? 'arched' : 'rounded'} tops${P.books === 'yes' ? `, six ${P.top === 'arch' ? 'small ' : ''}books standing upright between them` : ', facing each other'}.`;
 function bookendsMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, Wz = 0.12, Hh = 0.177, F = 0.088, t = 0.002, gap = P.books === 'yes' ? 0.17 : 0.22;
   const up = new THREE.Shape(); up.moveTo(-Wz / 2, 0); up.lineTo(Wz / 2, 0);
@@ -28267,7 +28275,8 @@ function bookendsMesh(P) {
   for (const s of [-1, 1]) { const u = new THREE.ExtrudeGeometry(up, { depth: t, bevelEnabled: false, curveSegments: 24 }); u.rotateY(Math.PI / 2).translate(s * gap / 2 - (s > 0 ? 0 : t), 0, 0); add(tagMesh(u, 'glass'));
     add(arBox(F, t, Wz, 0, s * (gap / 2 - F / 2), 0, 0, 'glass')); }
   if (P.books === 'yes') { const R = rng(71), zones = ['cap', 'label', 'liquid', 'foot', 'cap', 'liquid']; let x = -gap / 2 + 0.004;
-    for (let i = 0; i < 6; i++) { const w = 0.02 + R() * 0.012, h = 0.15 + R() * 0.07, d = 0.1 + R() * 0.05; add(sfBox(w, h, d, x + w / 2, t, -0.005 + (R() - 0.5) * 0.01, zones[i], 0.002)); x += w + 0.0015; } }
+    // (12-07 fault hunt) arched: small books, under the arch, which 15-22 cm books hid completely (it looked like the plain preset)
+    for (let i = 0; i < 6; i++) { const w = 0.02 + R() * 0.012, h = P.top === 'arch' ? 0.095 + R() * 0.03 : 0.15 + R() * 0.07, d = 0.1 + R() * 0.05; add(sfBox(w, h, d, x + w / 2, t, -0.005 + (R() - 0.5) * 0.01, zones[i], 0.002)); x += w + 0.0015; } }
   return centreGroup(new THREE.Group().add(g));
 }
 // MAGNIFYING GLASS (ThomasSci: a 100 mm lens, 216 long, the handle 114): a rim round a domed lens, a short neck and a
