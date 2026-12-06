@@ -7876,41 +7876,82 @@ function glassMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 function cutleryMesh(P) {
-  // (12-06 REBUILD from a ChatGPT model sheet, props_refs_1206\cutlery_views.png; the user: everything a flat plate,
-  // rake-like fork tines, a flat disc spoon bowl with a rim and a stub at its neck, a knife with a step, flat paddle
-  // handles lying dead flat) one matching set, each piece RINGS of cross-sections along its length (ktRows): a rounded
-  // handle thicker in the middle widening to a round end, a slim neck, a gentle S from the side (the handle end and the
-  // neck rest on the table, the head rises); the spoon's bowl a dish (the section sags, a thin round rim), the fork's
-  // head splitting into four tines that curve up to round points, the knife's blade flowing out of the neck, a thick
-  // back and a thin edge. Profiles are tables by u (0 = handle end, 1 = tip) through splines. x along (the handle end at
-  // +x, the head toward -x as before), y up, z across. A piece under 20 cm narrows with its length (the teaspoon).
-  const g = new THREE.Group(), L = P.len, hk = Math.min(1, L / 0.2), sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  const tabF = (tab) => { const pts = new THREE.SplineCurve(tab.map(([u, v]) => new THREE.Vector2(u, v))).getPoints(400); return u => { for (let i = 1; i < pts.length; i++) if (pts[i].x >= u) { const a = pts[i - 1], b = pts[i]; return a.y + (b.y - a.y) * (u - a.x) / Math.max(1e-9, b.x - a.x); } return pts[pts.length - 1].y; }; };
-  const HANDLE_W = [[0, 0.0006], [0.012, 0.0048], [0.045, 0.0073], [0.12, 0.0079], [0.25, 0.0069], [0.42, 0.0048], [0.56, 0.0031], [0.62, 0.0029]];
-  const HANDLE_B = [[0, 0.0016], [0.05, 0.0003], [0.1, 0], [0.2, 0.0007], [0.32, 0.0013], [0.46, 0.0009], [0.6, 0]];
-  const HANDLE_T = [[0, 0.0012], [0.025, 0.0027], [0.1, 0.0035], [0.25, 0.0036], [0.45, 0.003], [0.6, 0.0024]];
-  const ring = (u, w, b, t, d, edge, zc) => { const out = [], x = L * (0.58 - u), M = 32;
-    for (let j = 0; j < M; j++) { const f = 2 * Math.PI * j / M, c = Math.cos(f), s0 = Math.sin(f), s = Math.sign(c) * Math.pow(Math.abs(c), 0.7), h = Math.sign(s0) * Math.pow(Math.abs(s0), 0.85);
-      const thin = 1 - edge * (1 - s) / 2, mid = b + t / 2 + d * s * s; out.push(new THREE.Vector3(x, mid + h * t / 2 * thin, zc + w * s)); }
-    return out; };
-  const piece = (kind, z0) => { const add = m => { m.position.z = z0; g.add(m); return m; };
-    const W = tabF(HANDLE_W.concat(kind === 'spoon' ? [[0.655, 0.0052], [0.7, 0.0128], [0.77, 0.0196], [0.85, 0.0216], [0.92, 0.0196], [0.97, 0.0135], [0.995, 0.005], [1, 0.0004]]
-      : kind === 'fork' ? [[0.67, 0.0048], [0.71, 0.0082], [0.75, 0.0101], [0.77, 0.0104]] : [[0.585, 0.0036], [0.62, 0.0068], [0.66, 0.0088], [0.9, 0.0092], [0.965, 0.0072], [0.993, 0.003], [1, 0.0004]]));
-    const B = tabF(HANDLE_B.concat(kind === 'spoon' ? [[0.7, 0.0004], [0.8, 0.0001], [0.86, 0], [0.93, 0.0012], [0.98, 0.0032], [1, 0.0042]]
-      : kind === 'fork' ? [[0.7, 0.0008], [0.77, 0.0022], [0.85, 0.0045], [0.93, 0.0078], [1, 0.0112]] : [[0.7, 0.0002], [0.85, 0.0004], [1, 0.0006]]));
-    const T = tabF(HANDLE_T.concat(kind === 'spoon' ? [[0.68, 0.0019], [0.75, 0.0016], [0.95, 0.0014], [1, 0.0009]] : kind === 'fork' ? [[0.68, 0.0022], [0.77, 0.002]] : [[0.62, 0.0023], [0.68, 0.0019], [1, 0.0014]]));
-    const D = kind === 'spoon' ? tabF([[0, 0], [0.64, 0], [0.7, 0.0022], [0.78, 0.0068], [0.85, 0.0082], [0.92, 0.0068], [0.975, 0.0028], [1, 0]]) : () => 0;
-    const uEnd = kind === 'fork' ? 0.775 : 1, rings = [], NU = 170;
-    for (let i = 1; i < NU; i++) { const u = uEnd * (1 - Math.cos(Math.PI * i / NU)) / 2, dsh = kind === 'spoon' && u > 0.64 ? D(u) : 0;
-      rings.push(ring(u, W(u) * hk, B(u), T(u), dsh, kind === 'knife' ? 0.62 * sm(0.6, 0.67, u) : 0, 0)); }
-    const pA = new THREE.Vector3(L * 0.58, B(0) + T(0) / 2, 0), pB = new THREE.Vector3(L * (0.58 - uEnd), B(uEnd) + T(uEnd) / 2 + D(uEnd), 0);
-    add(tagMesh(ktRows(rings, pA, pB), 'label'));
-    if (kind === 'fork') for (const zt of [-0.0074, -0.0025, 0.0025, 0.0074]) { const tr = [];
-      for (let i = 0; i < 60; i++) { const u = 0.755 + (1 - 0.755) * i / 60, f = (u - 0.755) / 0.245, tw = (0.0016 - 0.0008 * f) * hk * (i < 54 ? 1 : Math.cos(Math.PI / 2 * (i - 53) / 7)), tt = (0.0019 - 0.0006 * f);
-        tr.push(ring(u, tw, B(u) + (0.002 - tt) / 2, tt, 0, 0, zt * hk)); }
-      add(tagMesh(ktRows(tr, null, new THREE.Vector3(L * (0.58 - 1), B(1) + 0.001, zt * hk)), 'label')); }
+  // (12-06 fix 40, rebuilt from the same sheet, props_refs_1206\cutlery_views.png; the user on fix 24: "something is
+  // wrong with the fork and the spoon": four round rod tines stuck into a flat stepped slab, a crease where the spoon's
+  // bowl met its neck) Each piece is now ONE surface over its outline, like a stamped blank. The outline is a set of
+  // LANES across the piece (the fork's four tines, one lane for the spoon and the knife); the fork's lanes touch in the
+  // handle and the head and part at round slot bottoms. At every point the half thickness follows the distance to the
+  // outline (a round edge of radius re: a flattened rounded-rectangle section on a tine, a soft pillow on the handle),
+  // the centre line bends gently in side view, the spoon's bowl sags as a dish of even thickness, thin at its rim, and
+  // the knife's blade thins from its back to its edge. Each piece then rests on its own lowest points. Units mm inside.
+  // x along (the handle end at +x, the handle ends of a set in line), y up, z across. Under 20 cm a piece narrows.
+  const g = new THREE.Group(), hk = Math.min(1, P.len / 0.2), tk = 0.75 + 0.25 * hk;
+  const tabF = tab => { const pts = new THREE.SplineCurve(tab.map(([u, v]) => new THREE.Vector2(u, v))).getPoints(Math.max(300, tab.length * 40));
+    return u => { if (u <= pts[0].x) return pts[0].y; for (let i = 1; i < pts.length; i++) if (pts[i].x >= u) { const a = pts[i - 1], b = pts[i]; return a.y + (b.y - a.y) * (u - a.x) / Math.max(1e-9, b.x - a.x); } return pts[pts.length - 1].y; }; };
+  const rnd = s => s >= 1 ? 1 : s <= 0 ? 0 : Math.sqrt(1 - (1 - s) * (1 - s)), sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const HW = [[0, 9.6], [0.05, 10.1], [0.1, 10.2], [0.2, 9.5], [0.32, 7.2], [0.44, 4.6]], HT = [[0, 2.6], [0.1, 3.2], [0.25, 3.4], [0.42, 3.2], [0.56, 2.8]], HC = [[0, 2.6], [0.12, 1.7], [0.3, 1.5], [0.48, 1.8]];
+  const X0 = 0.58 * P.len * 1000;
+  const piece = (kind, Lm, z0) => {
+    const L = Lm * 1000, fork = kind === 'fork', spoon = kind === 'spoon', knife = kind === 'knife', M = fork ? 9 : spoon ? 31 : 23;
+    const W = tabF(HW.concat(fork ? [[0.53, 3.1], [0.585, 2.6], [0.62, 2.7], [0.655, 3.7], [0.685, 5.9], [0.71, 8.4], [0.73, 10.4], [0.75, 11.4], [0.76, 11.7]]
+      : spoon ? [[0.53, 3.1], [0.585, 2.6], [0.615, 2.8], [0.645, 4.0], [0.675, 7.2], [0.71, 11.8], [0.76, 16.2], [0.82, 19.0], [0.87, 19.8], [0.92, 19.6], [1, 19.0]]
+      : [[0.5, 3.6], [0.535, 3.3], [0.56, 4.6], [0.6, 6.8], [0.66, 7.5], [0.85, 7.3], [0.93, 6.3], [1, 4.5]]));
+    const T = tabF(fork ? HT.concat([[0.63, 2.6], [0.7, 2.2], [0.76, 1.95], [0.9, 1.75], [1, 1.4]]) : spoon ? HT.concat([[0.62, 2.6], [0.68, 1.9], [0.76, 1.6], [1, 1.3]])
+      : [[0, 3.0], [0.1, 4.0], [0.25, 4.4], [0.42, 4.2], [0.5, 3.7], [0.545, 3.0], [0.6, 2.1], [0.75, 1.9], [1, 1.3]]);
+    const RE = tabF(fork ? [[0, 3.0], [0.4, 2.8], [0.55, 1.6], [0.62, 1.2], [0.7, 0.9], [0.76, 0.8], [1, 0.6]] : spoon ? [[0, 3.0], [0.4, 2.8], [0.55, 1.6], [0.62, 1.1], [0.7, 0.7], [0.8, 0.6], [1, 0.55]]
+      : [[0, 3.2], [0.42, 3.0], [0.53, 1.6], [0.6, 0.9], [1, 0.7]]);
+    const C = tabF(fork ? HC.concat([[0.6, 1.9], [0.68, 2.4], [0.76, 3.6], [0.85, 6.2], [0.93, 9.0], [1, 11.6]]) : spoon ? HC.concat([[0.6, 2.4], [0.66, 3.4], [0.74, 5.6], [0.84, 8.0], [0.93, 10.0], [1, 11.5]])
+      : [[0, 2.6], [0.15, 2.3], [0.35, 2.4], [0.53, 2.1], [0.6, 1.6], [1, 1.2]]);
+    const DM = tabF([[0, 0.15], [0.1, 0.25], [0.4, 0.25], [0.55, 0.1], [0.62, 0], [1, 0]]);
+    const D = tabF([[0, 0], [0.6, 0], [0.64, 0.2], [0.68, 1.0], [0.74, 3.4], [0.8, 5.6], [0.86, 6.6], [0.92, 6.0], [0.97, 3.4], [1, 0]]);
+    const Rtip = (spoon ? 22 : 7) * hk, er = u => rnd(u * L / (9.6 * hk)) * (fork ? 1 : rnd((1 - u) * L / Rtip));
+    const KM = u => hk * (-2.4 * sm(0.52, 0.62, u) + 2.7 * sm(0.86, 1, u));   // the knife's blade sits toward its edge, its tip toward its back
+    // the fork: the head reaches its full width at the slot bottoms (uE), four tines on a 6.6 mm pitch, 3.6 mm wide at the
+    // root narrowing to 1.5 at a round point, the slots 3 mm wide with semicircular bottoms
+    const uE = fork ? 0.76 : 1, FR = 6.6 / 11.7, pitch = f => (6.6 - 0.3 * f) * hk, TW = tabF([[0, 3.6], [0.4, 3.0], [0.75, 2.4], [1, 1.5]]), rs = 1.5 * hk, Rt = 0.75 * hk;
+    const st = [], NA = fork ? 160 : spoon ? 200 : 180, NB = 90;
+    for (let i = 0; i <= NA; i++) st.push({ u: uE * (1 - Math.cos(Math.PI * i / NA)) / 2, z: fork && i === NA ? 1 : 0 });
+    if (fork) for (let i = 1; i <= NB; i++) st.push({ u: uE + (1 - uE) * (1 - Math.cos(Math.PI * i / NB)) / 2, z: 2 });
+    for (const s of st) { const u = s.u;
+      if (!fork) { const half = W(u) * hk * er(u), mid = knife ? KM(u) : 0; s.la = { ln: [[mid - half, mid + half]], lo: [1], hi: [1], merged: 0, mid, half }; }
+      else if (s.z === 0) { const w = W(u) * hk * er(u), b = [-w, -FR * w, 0, FR * w, w]; s.la = { ln: [0, 1, 2, 3].map(k => [b[k], b[k + 1]]), lo: [1, 0, 0, 0], hi: [0, 0, 0, 1], merged: 1, mid: 0, half: w }; }
+      else { const f = (u - uE) / (1 - uE), p = pitch(f), dx = (u - uE) * L, hT = TW(f) / 2 * hk * rnd((1 - u) * L / Rt), gp = Math.max(0, p / 2 - hT) * rnd(dx / rs), ln = [];
+        for (let k = 0; k < 4; k++) { const c = (k - 1.5) * p; ln.push([k === 0 ? c - hT : (k - 2) * p + gp, k === 3 ? c + hT : (k - 1) * p - gp]); }
+        s.la = { ln, lo: [1, 1, 1, 1], hi: [1, 1, 1, 1], merged: s.z === 1 ? 1 : 0, mid: 0, half: 1.5 * p + hT }; } }
+    // the outline as segments (bucketed by x), for the distance that rounds every edge
+    const bk = new Map(), addSeg = (ax, az, bx, bz) => { for (let b = Math.floor(Math.min(ax, bx)); b <= Math.floor(Math.max(ax, bx)); b++) { let a = bk.get(b); if (!a) bk.set(b, a = []); a.push([ax, az, bx, bz]); } };
+    for (let i = 0; i + 1 < st.length; i++) { const A = st[i].la, B = st[i + 1].la, xa = X0 - st[i].u * L, xb = X0 - st[i + 1].u * L;
+      for (let k = 0; k < A.ln.length; k++) { if (A.lo[k] && B.lo[k]) addSeg(xa, A.ln[k][0], xb, B.ln[k][0]); if (A.hi[k] && B.hi[k]) addSeg(xa, A.ln[k][1], xb, B.ln[k][1]); } }
+    const dist = (x, z, R) => { let best = R; for (let b = Math.floor(x - R); b <= Math.floor(x + R); b++) { const a = bk.get(b); if (a) for (const [ax, az, bx, bz] of a) {
+      const ex = bx - ax, ez = bz - az, l2 = ex * ex + ez * ez, t = l2 > 0 ? Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / l2)) : 0, qx = x - ax - t * ex, qz = z - az - t * ez, dd = Math.sqrt(qx * qx + qz * qz); if (dd < best) best = dd; } } return best; };
+    const pos = [], idx = [], TI = [], BI = [], V = (x, y, z) => { pos.push(x / 1000, y / 1000, z / 1000); return pos.length / 3 - 1; };
+    for (const s of st) { const la = s.la, u = s.u, x = X0 - u * L, t0 = T(u) * tk, re0 = RE(u) * (0.6 + 0.4 * hk), c0 = C(u) * (0.5 + 0.5 * hk), dm = Math.max(0, DM(u)), dd = spoon ? Math.max(0, D(u)) * hk : 0,
+        bl = knife ? sm(0.52, 0.6, u) : 0, te = 0.45 * tk, ti = [], bi = [];
+      s.m = 0;
+      la.ln.forEach(([lo, hi], k) => { const tr = [], br = []; s.m += (hi - lo) * t0;
+        if (hi - lo < 1e-6) { const v = la.merged && k > 0 ? ti[k - 1][M - 1] : V(x, c0, (lo + hi) / 2); for (let j = 0; j < M; j++) { tr.push(v); br.push(v); } }
+        else for (let j = 0; j < M; j++) {
+          if (la.merged && j === 0 && k > 0) { tr.push(ti[k - 1][M - 1]); br.push(bi[k - 1][M - 1]); continue; }
+          const z = lo + (hi - lo) * (1 - Math.cos(Math.PI * j / (M - 1))) / 2, q = (z - lo) / (hi - lo), zn = Math.min(1, Math.abs(z - la.mid) / Math.max(1e-6, la.half)), yc = c0 - dd * (1 - zn * zn);
+          if ((j === 0 && la.lo[k]) || (j === M - 1 && la.hi[k])) { const v = V(x, yc, z); tr.push(v); br.push(v); continue; }
+          const tz = t0 * (1 - bl) + bl * (te + (t0 - te) * Math.pow(q, 0.8)), re = re0 * (1 - bl * 0.55 * (1 - q)), h = tz / 2 * rnd(dist(x, z, re) / re) * (1 - dm * zn * zn);
+          tr.push(V(x, yc + h, z)); br.push(V(x, yc - h, z)); }
+        ti.push(tr); bi.push(br); });
+      TI.push(ti); BI.push(bi); }
+    const tri = (a, b, c) => { if (a !== b && b !== c && a !== c) idx.push(a, b, c); };
+    for (let i = 0; i + 1 < st.length; i++) for (let k = 0; k < TI[i].length; k++) for (let j = 0; j + 1 < M; j++) {
+      const a = TI[i][k][j], b = TI[i][k][j + 1], c = TI[i + 1][k][j + 1], d = TI[i + 1][k][j], A = BI[i][k][j], B = BI[i][k][j + 1], Cc = BI[i + 1][k][j + 1], Dd = BI[i + 1][k][j];
+      tri(a, d, b); tri(b, d, c); tri(A, B, Dd); tri(B, Cc, Dd); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx);
+    // rest it on its own lowest points: the lower hull of the side view, levelled on the edge under the centre of mass
+    const pts = []; for (let i = 0; i < pos.length; i += 3) pts.push([pos[i], pos[i + 1]]); pts.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+    const hull = []; for (const p of pts) { while (hull.length >= 2) { const a = hull[hull.length - 2], b = hull[hull.length - 1]; if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) <= 0) hull.pop(); else break; } hull.push(p); }
+    let sw = 0, sx = 0; st.forEach((s, i) => { const du = (st[Math.min(st.length - 1, i + 1)].u - st[Math.max(0, i - 1)].u) / 2; sw += s.m * du; sx += s.m * du * (X0 - s.u * L) / 1000; });
+    const cx = sx / sw; let e = 0; while (e + 2 < hull.length && hull[e + 1][0] < cx) e++;
+    geo.rotateZ(-Math.atan2(hull[e + 1][1] - hull[e][1], hull[e + 1][0] - hull[e][0])); geo.computeBoundingBox(); geo.translate(0, -geo.boundingBox.min.y, z0); geo.computeVertexNormals();
+    g.add(tagMesh(geo, 'label'));
   };
-  if (P.kind === 'set') { piece('fork', -0.04); piece('knife', 0); piece('spoon', 0.04); } else piece(P.kind, 0);
+  if (P.kind === 'set') { piece('fork', P.len, -0.04); piece('knife', P.len * 1.1, 0); piece('spoon', P.len, 0.04); } else piece(P.kind, P.len, 0);
   return centreGroup(new THREE.Group().add(g));
 }
 const PLT_DEF = { kind: 'dinner', dia: 0.27, stack: 1 };
