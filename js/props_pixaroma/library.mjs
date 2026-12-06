@@ -35894,7 +35894,9 @@ function mdvHelmF(kind) {
       return sdMax(F, y - 0.276, 0.003); };
     // the medial ridge: a smooth keel raised 4 mm on the outside, 28 mm wide, fading in from the brow (a sharp-cornered
     // 9 x 7 mm bar stepped along both edges on the 3.8 mm grid)
-    return (x, y, z) => { const o = out(x, y, z), kl = 0.004 * Math.max(0, 1 - (x / 0.014) ** 2) ** 2 * sstep(0.15, 0.19, y); let f = sdMax(Math.max(o - kl, -o - T), -y, 0.002);
+    // (12-07 hunt) the T opening's edges rounded 7 mm and the bottom rim 5 mm, meshed at 3 mm like the great helm: 3 / 2 mm
+    // rounds under the 3.8 mm grid came out as saw teeth along the whole T and the rim
+    return (x, y, z) => { const o = out(x, y, z), kl = 0.004 * Math.max(0, 1 - (x / 0.014) ** 2) ** 2 * sstep(0.15, 0.19, y); let f = sdMax(Math.max(o - kl, -o - T), -y, 0.005);
       const open = sdMin(Math.max(Math.abs(x) - 0.03, y - 0.17, 0.02 - z), Math.max(Math.abs(x) - 0.072, Math.abs(y - 0.155) - 0.022, 0.02 - z), 0.012);
       return sdMax(f, -open, 0.003); }; }
   const a = 0.112, b = 0.13, H = 0.29;
@@ -35914,7 +35916,7 @@ const MDV_HELM_A = { great: 0.112, bascinet: 0.104, barbute: 0.1076 };
 function mdvHelm(kind) { const k = MDV_HELM_A[kind] ? kind : 'great';
   // (12-06 hunt) the great helm on a 3 mm grid: its 3.8 mm raised bands aliased on 3.8 mm; it also builds faster warm
   // (8-17 ms vs 118: the coarse mesh tripped the crease pass on every build), cold about the same (331 vs 355 ms)
-  return tagMesh(mdvSd('helm|' + k, mdvHelmF(k), [-0.136, -0.004, -0.152], [0.136, 0.34, k === 'bascinet' ? 0.262 : 0.16], k === 'great' ? 0.0030 : 0.0038), 'glass'); }
+  return tagMesh(mdvSd('helm|' + k, mdvHelmF(k), [-0.136, -0.004, -0.152], [0.136, 0.34, k === 'bascinet' ? 0.262 : 0.16], k === 'bascinet' ? 0.0038 : 0.0030), 'glass'); }
 // how high a helmet sits on a stand's ball (centre cy, radius rb, y scale sy): lowered from above until the inside
 // first meets the ball, then 1.5 mm into it (so it rests, and the float check sees the contact); cached per kind
 const MDV_HELM_REST = new Map();
