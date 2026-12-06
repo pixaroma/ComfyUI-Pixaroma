@@ -14379,10 +14379,13 @@ const binoWords = () => 'A pair of binoculars lying on their side: two barrels j
 function binoMesh() {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, yc = 0.026;
   const xc = (r, len, x, y, z, zone, seg) => add(tagMesh(new THREE.CylinderGeometry(r, r, len, seg || 32).rotateZ(Math.PI / 2).translate(x, y, z), zone));   // along x
-  const prof = [[0, -0.075], [0.019, -0.075], [0.019, -0.052], [0.021, -0.05], [0.024, -0.02], [0.024, 0.05], [0.026, 0.06], [0.026, 0.075], [0, 0.075]].map(([r, t]) => new THREE.Vector2(Math.max(r, 0.001), t));
-  for (const s of [-1, 1]) { add(tagMesh(new THREE.LatheGeometry(prof, 40).rotateZ(-Math.PI / 2).translate(0, yc, s * 0.033), 'cap'));   // a barrel (its eyepiece end toward -x), touching the table
-    xc(0.0195, 0.018, -0.064, yc, s * 0.033, 'foot');   // its rubber eyecup, 0.5 mm over the barrel, 2 mm short of its end (flush, the two end faces flickered)
-    xc(0.022, 0.002, 0.0755, yc, s * 0.033, 'glass'); xc(0.012, 0.002, -0.0755, yc, s * 0.033, 'glass'); }   // the objective lens, the eyepiece lens
+  // the objective end is HOLLOW (fix 56b, 12-06: the lenses were flat discs stuck on the barrel ends): a rim 3 mm thick round
+  // a recess 8 mm deep, the lens on its floor
+  const prof = [[0, -0.075], [0.019, -0.075], [0.019, -0.052], [0.021, -0.05], [0.024, -0.02], [0.024, 0.05], [0.026, 0.06], [0.026, 0.074], [0.0255, 0.075], [0.0233, 0.075], [0.0228, 0.0745], [0.0228, 0.067], [0, 0.067]].map(([r, t]) => new THREE.Vector2(Math.max(r, 0.001), t));
+  for (const s of [-1, 1]) { add(tagMesh(new THREE.LatheGeometry(prof, 72).rotateZ(-Math.PI / 2).translate(0, yc, s * 0.033), 'cap'));   // a barrel (its eyepiece end toward -x), touching the table
+    // its rubber eyecup: a ring 4 mm past the barrel's end, the eyepiece lens at the bottom of it (on the barrel's end)
+    const cup = lbRev([[0.0125, -0.012], [0.0195, -0.012], [0.0195, 0.012], [0.0125, 0.012], [0.0125, -0.012]], COL.foot, null, 64).geometry; cup.rotateZ(-Math.PI / 2).translate(-0.067, yc, s * 0.033); add(tagMesh(cup, 'foot'));
+    xc(0.0226, 0.002, 0.068, yc, s * 0.033, 'glass'); xc(0.0124, 0.0008, -0.0755, yc, s * 0.033, 'glass'); }   // the objective lens on the recess floor, the eyepiece lens
   xc(0.01, 0.1, 0.0, yc, 0, 'label', 20);   // the hinge between the barrels (into both)
   add(sfBox(0.03, 0.008, 0.05, -0.035, 0.04, 0, 'label', 0.003));   // the bridge plate, into both barrels' tops
   xc(0.011, 0.018, -0.035, 0.054, 0, 'label', 24);   // the focus wheel, sitting in the plate
