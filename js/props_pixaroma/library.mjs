@@ -7220,7 +7220,7 @@ function columnMesh(P) {
     arc(cx, ph - 0.001 + t1, t1, -Math.PI / 2, Math.PI / 2, 12);
     if (order === 'ionic') { const ys = ph - 0.001 + 2 * t1, yc = ys + bh * 0.14, rs = (yc - ys) / 2; arc(cx, ys + rs, rs, -Math.PI / 2, -1.5 * Math.PI, 10);
       arc(R * 1.02, yc + t2, t2, -Math.PI / 2, Math.PI / 2, 10); }
-    prof.push(V(R * 1.0, bh - 0.002), V(R * 1.0, bh + 0.002), V(0.0005, bh + 0.002));
+    prof.push(V(R * 1.012, bh - 0.002), V(R * 1.012, bh + 0.002), V(0.0005, bh + 0.002));   // the fillet 1.2 % proud of the shaft (12-06: at R it WAS the shaft's surface for 2 mm)
     add(tagMesh(new THREE.LatheGeometry(prof, 64), 'foot')); }
   // the shaft: entasis + flutes, as a closed surface (pkGrid: OUT with z = +sin)
   const n = order === 'doric' ? 20 : order === 'ionic' ? 24 : 0, fd = R * 0.055, fil = 0.2, Ry = t => R * (1 - 0.17 * Math.pow(Math.max(0, (t - 0.33) / 0.67), 1.4));
@@ -35963,7 +35963,7 @@ function luteMesh(P) {
   const rs = mdvEx(star, 0.002, 'cap', 0.0004); rs.rotation.x = Math.PI / 2; rs.position.y = 0.0024; add(rs);   // in the sound hole's plane (at -0.004 it floated inside the body)
   add(tagMesh(new THREE.TorusGeometry(0.043, 0.0022, 8, 48).rotateX(Math.PI / 2).translate(0.02, 0.003, 0), 'cap'));
   add(tagMesh(roundBoxGeo(0.012, 0.008, 0.13, 0.003).translate(-0.19, 0.003, 0), 'cap'));
-  const nk = mdvEx([[0.17, 0.036], [0.5, 0.028], [0.5, -0.028], [0.17, -0.036]], 0.024, 'foot', 0.002); nk.rotation.x = Math.PI / 2; nk.position.y = -0.009; add(nk);
+  const nk = mdvEx([[0.17, 0.036], [0.5, 0.028], [0.5, -0.028], [0.17, -0.036]], 0.024, 'foot', 0.002); nk.rotation.x = Math.PI / 2; nk.position.y = -0.0095; add(nk);   // 0.5 mm under the soundboard (12-06: where it runs onto the body their tops were one plane; the frets still sit 0.2 mm into it)
   for (let i = 0; i < 8; i++) { const x = x1 + 0.02 + i * 0.034 * (1 - i * 0.035); add(tagMesh(new THREE.CylinderGeometry(0.0012, 0.0012, 0.066 - i * 0.002, 8).rotateX(Math.PI / 2).translate(x, 0.0035, 0), 'cap')); }
   const pb = new THREE.Group(); pb.add(tagMesh(roundBoxGeo(0.034, 0.17, 0.05, 0.006).translate(0, -0.17, 0), 'foot'));
   for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const y = -0.03 - i * 0.024; pb.add(tagMesh(new THREE.CylinderGeometry(0.0035, 0.0045, 0.035, 10).rotateX(Math.PI / 2).translate(0, y, s * 0.04), 'foot')); pb.add(tagMesh(new THREE.SphereGeometry(0.007, 10, 8).scale(1, 0.6, 0.6).translate(0, y, s * 0.06), 'foot')); }
