@@ -11665,45 +11665,113 @@ function baVessel(y0, y1, depth, wall, A, B, n, egg, zc, col, E) {
   ring(() => [0, y1 - depth, zc]);
   return gridMesh(rowsP, rowsC, M);
 }
-// a single-lever mixer built pointing +z, then turned by ang round y (0 = +z, PI/2 = +x); h = body height
-function baMixer(x, y, z, h, reach, ang, zone) { const g = new THREE.Group();
-  g.add(tagMesh(new THREE.CylinderGeometry(0.024, 0.027, 0.012, 28).translate(0, 0.006, 0), zone));
-  g.add(tagMesh(new THREE.CylinderGeometry(0.016, 0.018, h, 24, Math.max(1, Math.round(h / 0.03))).translate(0, h / 2, 0), zone));
-  const pts = [baV(0, h - 0.02, 0), baV(0, h + 0.03, reach * 0.3), baV(0, h + 0.02, reach * 0.8), baV(0, h - 0.03, reach)];
-  g.add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 30, 0.0095, 14, false), zone));
-  g.add(sfBox(0.012, 0.012, 0.07, 0, h - 0.006, -0.03, zone, 0.004));
+// (12-06) a single-lever mixer rebuilt from a real one, made with its spout pointing +z and turned by ang round y (0 = +z,
+// PI/2 = +x); h = body height, reach = the outlet's distance from the body's axis. A base rose, a body with a rounded top,
+// the spout leaving the body's FRONT square to it (its root at the axis: one clean round joint) and bending down to a
+// flat outlet, a flat lever on a dome on top, leaning back. y = the surface at the base's centre; seat(x, z) (optional,
+// the parent's frame) = the surface under the base: its underside follows it 2 mm inside, and the base rose is only 3 mm
+// wider than the body, so on a rolled rim's crest it stays on the crest. The old one: a tube from the body's middle out
+// through its top edge, a bare bar for a lever, a 54 mm flat base standing 8 mm off a 60 mm round rim at its front and back.
+function baMixer(x, y, z, h, reach, ang, zone, seat) {
+  const g = new THREE.Group(), rb = 0.0165, ys = h - 0.032;
+  const pr = [[0.0001, -0.02], [0.0196, -0.0199], [0.0196, -0.019], [0.0196, -0.002], [0.0198, 0.003], [0.0192, 0.0066], [0.0179, 0.0094], [rb + 0.0003, 0.0118]];   /* a straight skirt under the rose: seated, it stays a clean upright band */
+  const nb = Math.max(2, Math.round((h - 0.03) / 0.02));
+  for (let k = 0; k <= nb; k++) pr.push([rb, 0.016 + (h - 0.026) * k / nb]);   /* rows every ~2 cm: the spout root and the float check find vertices */
+  pr.push([rb - 0.0004, h - 0.006], [rb - 0.0018, h - 0.0022], [rb - 0.0048, h - 0.0004], [0.0075, h], [0.0001, h + 0.0002]);
+  const body = new THREE.LatheGeometry(pr.map(([r, v]) => new THREE.Vector2(r, v)), 48);
+  if (seat) { const p = body.attributes.position, c = Math.cos(ang), s = Math.sin(ang);
+    for (let q = 0; q < p.count; q++) { if (p.getY(q) > -0.005) continue; const lx = p.getX(q), lz = p.getZ(q), sy = seat(x + lx * c + lz * s, z - lx * s + lz * c); if (sy !== null) p.setY(q, Math.min(-0.002, sy - y - 0.002)); } }   /* only y moves: the lathe's own normals stay right (a recompute made the skirt look melted) */
+  g.add(tagMesh(body, zone));
+  const sp = [baV(0, ys, 0), baV(0, ys, rb + 0.008), baV(0, ys + 0.0025, reach * 0.55), baV(0, ys - 0.003, reach * 0.88), baV(0, ys - 0.015, reach * 0.985), baV(0, ys - 0.03, reach)];   /* the outlet faces straight down (a slanted one showed as a dark disc from the front) */
+  g.add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp), 40, 0.009, 20, false), zone));
+  const hub = new THREE.SphereGeometry(0.0105, 28, 10, 0, 2 * Math.PI, 0, Math.PI / 2); hub.translate(0, h - 0.0015, 0); g.add(tagMesh(hub, zone));
+  const a0 = baV(0, h + 0.0055, 0.004), a1 = baV(0, h + 0.018, -0.048), dir = a1.clone().sub(a0), lev = new THREE.CapsuleGeometry(0.0042, dir.length(), 6, 18);
+  lev.scale(1.6, 1, 0.68); lev.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(baV(0, 1, 0), dir.normalize())); lev.translate((a0.x + a1.x) / 2, (a0.y + a1.y) / 2, (a0.z + a1.z) / 2); g.add(tagMesh(lev, zone));
   g.position.set(x, y, z); g.rotation.y = ang; return g; }
+// (12-06) a floor-standing tub filler from real ones: a base rose on the floor, then ONE swept tube: the column rising
+// from the rose, narrowing over its top 10 cm into the spout, rising on, arcing over (a half ellipse) and coming straight
+// down to a flat outlet; a side lever on a short hub. Made with the spout reaching +z, turned by ang; H = where the
+// column has narrowed to the spout. (A column lathe with a tube stuck in its top showed a ring or a jagged seam there.)
+function baFiller(x, z, H, reach, ang, zone) {
+  const g = new THREE.Group(), rc = 0.0185, rs = 0.0122, Mr = 36, rows = [], cols = [], cl = COL[zone] || COL.label;
+  g.add(tagMesh(new THREE.LatheGeometry([[0.0001, 0], [0.034, 0], [0.0346, 0.004], [0.0334, 0.009], [0.0285, 0.0138], [0.0225, 0.0168], [0.0182, 0.022], [0.0001, 0.022]].map(([r, v]) => new THREE.Vector2(r, v)), 48), zone));
+  const ring = (cy, cz, ty, tz, r) => { const p = new Float32Array(Mr * 3), c = new Float32Array(Mr * 3); for (let j = 0; j < Mr; j++) { const a = 2 * Math.PI * j / Mr, ca = Math.cos(a), sa = Math.sin(a);
+      p[j * 3] = r * ca; p[j * 3 + 1] = cy - tz * r * sa; p[j * 3 + 2] = cz + ty * r * sa; c[j * 3] = cl.r; c[j * 3 + 1] = cl.g; c[j * 3 + 2] = cl.b; } rows.push(p); cols.push(c); };   /* B = +x, N = B x T */
+  const rad = y => y < H - 0.1 ? rc - 0.001 * y / (H - 0.1) : rc - 0.001 - (rc - 0.001 - rs) * sstep(H - 0.1, H, y);
+  for (let k = 0; k <= 60; k++) { const y = 0.012 + (H + 0.05 - 0.012) * Math.pow(k / 60, 0.7); ring(y, 0, 1, 0, rad(y)); }   /* rows closer together near the top (the taper) */
+  for (let i = 1; i < 48; i++) { const a = Math.PI * (1 - i / 48), ty = -0.1 * Math.cos(a), tz = reach / 2 * Math.sin(a), l = Math.hypot(ty, tz); ring(H + 0.05 + 0.1 * Math.sin(a), reach / 2 * (1 + Math.cos(a)), ty / l, tz / l, rs); }
+  for (let k = 0; k <= 6; k++) ring(H + 0.05 - 0.06 * k / 6, reach, -1, 0, rs);
+  const tube = gridMesh(rows, cols, Mr, true); tube.userData.zone = zone; g.add(tube);
+  const yl = H - 0.1; g.add(tagMesh(new THREE.CylinderGeometry(0.0095, 0.0095, 0.032, 24).rotateZ(Math.PI / 2).translate(0.016, yl, 0), zone));
+  const a0 = baV(0.028, yl, 0), a1 = baV(0.031, yl + 0.007, -0.046), dir = a1.clone().sub(a0), lev = new THREE.CapsuleGeometry(0.0048, dir.length(), 6, 18);
+  lev.scale(0.7, 1, 1.45); lev.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(baV(0, 1, 0), dir.normalize())); lev.translate((a0.x + a1.x) / 2, (a0.y + a1.y) / 2, (a0.z + a1.z) / 2); g.add(tagMesh(lev, zone));
+  g.position.set(x, 0, z); g.rotation.y = ang; return g; }
+// (12-06) a cast ball-and-claw foot from real clawfoot tubs (the user: "the bathtub has problems with the legs"): ONE closed
+// surface from the floor up: a ball gripped by three front talons and a shorter back one (relief on the ball, two knuckles
+// each, a pointed nail down to the floor), a narrow ankle, a bead, and a flared saddle whose top FOLLOWS the tub's
+// underside and runs 5 mm into it (hy(x, z) = the underside above that point), so the leg grows out of the tub at every
+// size. The old leg: a lathe cut flat at one height (its top edge in the air where the hull curves up), round tubes for
+// claws. (cx, cz) = the axis under the tub, (dx, dz) = outward: the paw steps out that way and the front talons face it.
+function baClawFoot(cx, cz, dx, dz, hy, col) {
+  const M = 96, P = [], C = [], Rb = 0.038, cy = Rb - 0.003, th0 = 0.6, out = 0.02, psi = Math.atan2(dz, dx), bx = cx + dx * out, bz = cz + dz * out;
+  const ring = fn => { const p = new Float32Array(M * 3), c = new Float32Array(M * 3); for (let j = 0; j < M; j++) { const [x, y, z] = fn(2 * Math.PI * j / M); p[j * 3] = x; p[j * 3 + 1] = y; p[j * 3 + 2] = z; c[j * 3] = col.r; c[j * 3 + 1] = col.g; c[j * 3 + 2] = col.b; } P.push(p); C.push(c); };
+  const bump = (t, c, w) => Math.exp(-((t - c) / w) * ((t - c) / w)), wrap = a => Math.abs((((a % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
+  const toes = [[-0.95, 1], [0, 1], [0.95, 1], [Math.PI, 0.72]], thTip = 2.62;   /* [azimuth from outward, length]; t runs 0 at the ankle to 1 at the nail tip */
+  const toeAt = (th, phr) => { let d = 0;
+    for (const [a, f] of toes) { const t = (th - th0) / ((thTip - th0) * f); if (t <= 0 || t >= 1) continue;
+      const hw = t < 0.62 ? 0.0088 + 0.0024 * sstep(0, 0.2, t) : 0.0112 * (1 - t) / 0.38, u = wrap(phr - a) * Rb * Math.sin(th) / hw; if (u >= 1) continue;
+      const H = sstep(0, 0.12, t) * (0.0048 + 0.0042 * bump(t, 0.24, 0.085) + 0.004 * bump(t, 0.5, 0.08) + 0.0026 * bump(t, 0.72, 0.07)) * (t < 0.72 ? 1 : Math.pow((1 - t) / 0.28, 0.55));
+      d = Math.max(d, H * Math.pow(1 - u * u, 0.45)); }
+    return d; };
+  ring(() => [bx, 0, bz]);
+  const NB = 52;
+  for (let i = NB - 1; i >= 0; i--) { const th = th0 + (Math.PI - th0) * i / NB, st = Math.sin(th), ct = Math.cos(th);
+    ring(ph => { const rr = Rb + toeAt(th, ph - psi); return [bx + rr * st * Math.cos(ph), Math.max(0, cy + rr * ct), bz + rr * st * Math.sin(ph)]; }); }
+  // the ankle and the bead: a Catmull-Rom through (y, r), its first point a ghost ON the ball so the ankle leaves the ball along its slope
+  const yj = cy + Rb * Math.cos(th0), K = [[cy + Rb * Math.cos(th0 + 0.2), Rb * Math.sin(th0 + 0.2)], [yj, Rb * Math.sin(th0)], [0.0705, 0.0208], [0.0765, 0.0207], [0.0835, 0.0218], [0.089, 0.0238], [0.0935, 0.0266],
+    [0.0968, 0.0292], [0.1002, 0.0303], [0.1036, 0.0294], [0.1065, 0.0274], [0.109, 0.0268], [0.1115, 0.0285]];
+  const cr = (a, b, c, d, s) => 0.5 * (2 * b + (c - a) * s + (2 * a - 5 * b + 4 * c - d) * s * s + (3 * b - a - 3 * c + d) * s * s * s);
+  for (let k = 1; k < K.length - 2; k++) for (let i = 1; i <= 4; i++) { const s = i / 4, y = cr(K[k - 1][0], K[k][0], K[k + 1][0], K[k + 2][0], s), r = cr(K[k - 1][1], K[k][1], K[k + 1][1], K[k + 2][1], s), off = out * (1 - sstep(yj, 0.096, y));
+    ring(ph => [cx + dx * off + r * Math.cos(ph), y, cz + dz * off + r * Math.sin(ph)]); }
+  // the saddle (a cup under the tub, its rolled lip 3.5 mm under it): [radius, depth under the tub, how much it follows the tub (0 = level at nominal y), nominal y]
+  for (const [r, e, w, nom] of [[0.033, 0.025, 0.5, 0.115], [0.041, 0.0195, 1, 0], [0.0465, 0.0135, 1, 0], [0.0492, 0.0075, 1, 0], [0.0503, 0.0035, 1, 0], [0.0503, -0.0004, 1, 0], [0.046, -0.005, 1, 0], [0.03, -0.0055, 1, 0]])
+    ring(ph => { const x = cx + r * Math.cos(ph), z = cz + r * Math.sin(ph); return [x, (1 - w) * nom + w * (hy(x, z) - e), z]; });
+  ring(() => [cx, hy(cx, cz) + 0.0055, cz]);
+  const m = gridMesh(P, C, M); m.userData.zone = 'label'; return m; }
 function sinkMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V2 = (x, y) => new THREE.Vector2(x, y);
   if (P.kind === 'pedestal') { const y0 = 0.7, y1 = 0.85, A = y => 0.2 + 0.08 * Math.pow(clamp((y - y0) / (y1 - y0), 0, 1), 0.5), B = y => 0.15 + 0.07 * Math.pow(clamp((y - y0) / (y1 - y0), 0, 1), 0.5);
-    add(baVessel(y0, y1, 0.115, 0.06, A, B, 2.4, 1, 0, COL.glass));
-    add(tagMesh(new THREE.LatheGeometry([[0.0005, 0], [0.12, 0], [0.12, 0.012], [0.1, 0.04], [0.085, 0.2], [0.08, 0.5], [0.09, 0.69], [0.07, 0.715], [0.0005, 0.715]].map(([r, y]) => V2(r, y)), 64), 'glass'));
+    /* (12-06) the tap's base seated on the rolled rim's crest (it stood 8 mm off the rim at its front and back) */
+    const v = add(baVessel(y0, y1, 0.115, 0.06, A, B, 2.4, 1, 0, COL.glass)), top = crnRayGrid(v.geometry, -1), seat = (x, z) => top.at(x, z);
+    add(tagMesh(new THREE.LatheGeometry([[0.0005, 0], [0.12, 0], [0.12, 0.012], [0.1, 0.04], [0.085, 0.2], [0.08, 0.5], [0.09, 0.69], [0.07, 0.717], [0.0005, 0.717]].map(([r, y]) => V2(r, y)), 64), 'glass'));   /* top 2 mm off the basin's 0.715 vertex row (the float check's ray ran along that row) */
     add(tagMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.003, 24).translate(0, y1 - 0.115 + 0.0012, 0), 'label'));
-    add(baMixer(0, y1 + 0.017, -0.19, 0.1, 0.12, 0, 'label'));
+    add(baMixer(0, seat(0, -0.19), -0.19, 0.1, 0.12, 0, 'label', seat));
   } else { const H = 0.82;
     add(apBox(0.8, H - 0.1, 0.5, 0.01, 0.006, 0, 0.1, 0, 'foot')); add(sfBox(0.76, 0.1, 0.46, 0, 0, -0.02, 'foot', 0.004));
     for (const sx of [-1, 1]) { add(sfBox(0.37, H - 0.16, 0.02, sx * 0.19, 0.12, 0.25, 'cap', 0.004)); add(sfBox(0.012, 0.12, 0.02, sx * 0.03, H - 0.25, 0.265, 'label', 0.005)); }
     add(apBox(0.84, 0.03, 0.52, 0.01, 0.004, 0, H - 0.002, 0.005, 'liquid'));
     const yb = H + 0.026;
-    add(tagMesh(new THREE.LatheGeometry([[0.0005, yb], [0.08, yb], [0.17, yb + 0.05], [0.205, yb + 0.12], [0.2, yb + 0.125], [0.19, yb + 0.12], [0.16, yb + 0.055], [0.075, yb + 0.012], [0.0005, yb + 0.012]].map(([r, y]) => V2(r, y)), 72), 'glass'));
-    add(tagMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.003, 24).translate(0, yb + 0.0125, 0), 'label'));
-    add(baMixer(0, H + 0.026, -0.22, 0.26, 0.17, 0, 'label')); }
+    /* (12-06) the bowl 3 cm forward and the tap 1 cm back: the tap's body ran through the bowl's rim */
+    add(tagMesh(new THREE.LatheGeometry([[0.0005, yb], [0.08, yb], [0.17, yb + 0.05], [0.205, yb + 0.12], [0.2, yb + 0.125], [0.19, yb + 0.12], [0.16, yb + 0.055], [0.075, yb + 0.012], [0.0005, yb + 0.012]].map(([r, y]) => V2(r, y)), 72).translate(0, 0, 0.03), 'glass'));
+    add(tagMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.003, 24).translate(0, yb + 0.0125, 0.03), 'label'));
+    add(baMixer(0, H + 0.028, -0.21, 0.26, 0.17, 0, 'label')); }
   return centreGroup(new THREE.Group().add(g));
 }
 function tubMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = P.len, W = P.w;
   if (P.kind === 'clawfoot') { const y0 = 0.14, y1 = 0.62, t = y => clamp((y - y0) / (y1 - y0), 0, 1), A = y => L / 2 * (0.84 + 0.16 * Math.pow(t(y), 0.6)) * (0.93 + 0.07 * sstep(0, 0.12, t(y))), B = y => W / 2 * (0.78 + 0.22 * Math.pow(t(y), 0.6)) * (0.9 + 0.1 * sstep(0, 0.12, t(y)));
-    add(baVessel(y0, y1, 0.42, 0.05, A, B, 2.6, 1, 0, COL.glass));
-    // a cabriole leg: thick where it meets the tub, a knee that swells outward, a thin ankle over a ball gripped by four claws
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const fx = sx * L * 0.33, fz = sz * W * 0.27, dl = Math.hypot(0.8, 0.6), dx = sx * 0.8 / dl, dz = sz * 0.6 / dl, bx = fx + dx * 0.034, bz = fz + dz * 0.034;
-      const ball = new THREE.SphereGeometry(0.032, 18, 12); ball.translate(bx, 0.032, bz); add(tagMesh(ball, 'label'));
-      const leg = new THREE.LatheGeometry([[0.0005, 0.045], [0.017, 0.045], [0.015, 0.06], [0.018, 0.08], [0.025, 0.11], [0.031, 0.14], [0.037, 0.165], [0.042, 0.182], [0.0005, 0.182]].map(([r, y]) => new THREE.Vector2(r, y)), 36), pa = leg.attributes.position;
-      for (let q = 0; q < pa.count; q++) { const y = pa.getY(q), s = clamp((y - 0.045) / 0.137, 0, 1), off = 0.034 * (1 - s) + 0.022 * Math.sin(Math.PI * s); pa.setXYZ(q, fx + pa.getX(q) + dx * off, y, fz + pa.getZ(q) + dz * off); }
-      leg.computeVertexNormals(); add(tagMesh(leg, 'label'));
-      for (let k = 0; k < 4; k++) { const a = Math.atan2(dz, dx) + (k < 3 ? (k - 1) * 0.8 : Math.PI), claw = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([baV(bx, 0.058, bz), baV(bx + Math.cos(a) * 0.03, 0.046, bz + Math.sin(a) * 0.03), baV(bx + Math.cos(a) * 0.036, 0.022, bz + Math.sin(a) * 0.036), baV(bx + Math.cos(a) * 0.042, 0.007, bz + Math.sin(a) * 0.042)]), 14, 0.0075, 8, false); add(tagMesh(claw, 'label')); } }
-    add(baMixer(-L / 2 - 0.12, 0, 0, 1.0, 0.33, Math.PI / 2, 'label'));
+    const hull = add(baVessel(y0, y1, 0.42, 0.05, A, B, 2.6, 1, 0, COL.glass)), und = crnRayGrid(hull.geometry, 1), hy = (x, z) => { const h = und.at(x, z); return h === null ? y1 : h; };
+    // (12-06) four cast ball-and-claw feet (baClawFoot), each as far out as its cup still sits under the flat bottom (the
+    // underside over the cup's rim at most 8 mm higher); further out the hull climbs 4-6 cm over a 5 cm cup
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const dl = Math.hypot(0.8, 0.6), dx = sx * 0.8 / dl, dz = sz * 0.6 / dl, f0x = sx * L * 0.33, f0z = sz * W * 0.27; let fx = f0x - dx * 0.12, fz = f0z - dz * 0.12;
+      for (let d = -0.12; d < 0.04; d += 0.002) { let hm = 0; for (let k = 0; k < 16; k++) { const a = Math.PI * k / 8; hm = Math.max(hm, hy(f0x + dx * d + 0.051 * Math.cos(a), f0z + dz * d + 0.051 * Math.sin(a))); }
+        if (hm > y0 + 0.008) break; fx = f0x + dx * d; fz = f0z + dz * d; }
+      add(baClawFoot(fx, fz, dx, dz, hy, COL.label)); }
+    add(baFiller(-L / 2 - 0.12, 0, 0.84, 0.33, Math.PI / 2, 'label'));
   } else { const y1 = 0.56, A = y => L / 2, B = y => W / 2;
-    add(baVessel(0, y1, 0.42, 0.09, A, B, 9, 1, 0, COL.glass)); add(baMixer(-L / 2 + 0.045, y1 + 0.012, 0, 0.08, 0.12, Math.PI / 2, 'label')); }
+    /* (12-06) the tap's base seated on the rolled rim's crest (it was buried in the rim) */
+    const v = add(baVessel(0, y1, 0.42, 0.09, A, B, 9, 1, 0, COL.glass)), top = crnRayGrid(v.geometry, -1), seat = (x, z) => top.at(x, z), mx = -L / 2 + 0.045;
+    add(baMixer(mx, seat(mx, 0), 0, 0.11, 0.14, Math.PI / 2, 'label', seat)); }
   return centreGroup(new THREE.Group().add(g));
 }
 function toiletMesh(P) {
