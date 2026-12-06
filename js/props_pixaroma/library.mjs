@@ -25758,16 +25758,38 @@ function bookReturnMesh(P) {
   add(rwBox(0.3, 0.12, 0.006, 0, 0.45, W / 2 + 0.002, 'liquid'));
   return centreGroup(new THREE.Group().add(g));
 }
-function lrShade(add, x, y, z) { const o = [], ri = 0.06, ro = 0.065; for (let k = 0; k <= 16; k++) { const a = k * Math.PI / 16; o.push([ro * Math.cos(a), ro * Math.sin(a)]); } for (let k = 16; k >= 0; k--) { const a = k * Math.PI / 16; o.push([ri * Math.cos(a), ri * Math.sin(a)]); }
-  add(tagMesh(new THREE.ExtrudeGeometry(wnShape(o), { depth: 0.25, bevelEnabled: false, curveSegments: 4 }).translate(0, 0, -0.125).rotateY(Math.PI / 2).translate(x, y, z), 'liquid'));
-  add(rwBox(0.03, 0.02, 0.03, x, y + 0.055, z, 'label'));
-  add(tagMesh(new THREE.CylinderGeometry(0.0015, 0.0015, 0.08, 6, 4).translate(x + 0.08, y - 0.04, z + 0.0625), 'label')); add(tagMesh(new THREE.SphereGeometry(0.005, 8, 6).translate(x + 0.08, y - 0.082, z + 0.0625), 'label')); }
+// (12-06 fault hunt, rebuilt: the shade was a half pipe open at both ends, the base a squashed dome, the stem a bent
+// tube into a block, the chain a stick) an Emeralite-style banker's lamp, 37 cm: a stepped brass base, a turned stem
+// with rings and a knuckle, a closed cased-glass shade (a squared arch shell 3.5 mm thick, flat end plates, a rolled
+// bead round the lip) tilted forward 8 degrees in a brass cradle (a bar over its back, a clip on each end plate), a
+// socket inside and a beaded pull chain hanging out under it
+function bklShade(g, L, tilt, px, py, pz, side) {   // local origin = the cradle bar; returns the chain's top point (world)
+  const s = new THREE.Group(), add = m => { s.add(m); return m; }, a = 0.062, b = 0.068, t = 0.0035, zc = 0.02, yl = -0.012 - b;
+  const arch = (aa, bb) => { const p = [[aa + 0.008, -0.005], [aa + 0.003, -0.0015]]; for (let i = 0; i <= 48; i++) { const u = Math.PI * i / 48, c = Math.cos(u); p.push([aa * Math.sign(c) * Math.abs(c) ** (2 / 2.4), bb * Math.sin(u) ** (2 / 2.4)]); } p.push([-aa - 0.003, -0.0015], [-aa - 0.008, -0.005]); return p; };
+  const O = arch(a, b), place = gm => gm.rotateY(Math.PI / 2).translate(0, yl, zc);
+  add(tagMesh(place(new THREE.ExtrudeGeometry(wnShape(O.concat(arch(a - t, b - t).reverse())), { depth: L - 2 * t, bevelEnabled: false, curveSegments: 4 }).translate(0, 0, -(L - 2 * t) / 2)), 'liquid'));
+  for (const e of [-1, 1]) { add(tagMesh(place(new THREE.ExtrudeGeometry(wnShape(O), { depth: t, bevelEnabled: false, curveSegments: 4 }).translate(0, 0, e > 0 ? L / 2 - t : -L / 2)), 'liquid'));
+    add(fsCyl(0.0028, 2 * (a + 0.008), 'z', e * (L / 2 - t / 2), yl - 0.005, zc, 'liquid', 12));   // the lip bead across each end
+    add(fsCyl(0.0028, L - t, 'x', 0, yl - 0.005, zc + e * (a + 0.008), 'liquid', 12));            // and along the front and back
+    for (const f of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.0028, 12, 8).translate(e * (L / 2 - t / 2), yl - 0.005, zc + f * (a + 0.008)), 'liquid'));
+    add(sfBox(0.003, 0.03, 0.014, e * (L / 2 + 0.0015), -0.03, 0, 'label', 0.001)); }   // the cradle's end clips
+  add(fsCyl(0.0045, L + 0.012, 'x', 0, 0, 0, 'label', 20));   // the cradle bar
+  const xa = side * (L / 2 - 0.045), ya = -0.0345, za = zc;
+  add(fsCyl(0.011, 0.035, 'x', side * (L / 2 - 0.055), -0.0255, zc, 'label', 20));   // the socket inside, up against the glass under its crown
+  s.rotation.x = tilt; s.position.set(px, py, pz); g.add(s);
+  return [px + xa, py + ya * Math.cos(tilt) - za * Math.sin(tilt), pz + ya * Math.sin(tilt) + za * Math.cos(tilt)]; }
 function bankersLampMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, dbl = P.kind === 'double', ys = 0.3;
-  add(tagMesh(lbRev([[0.0002, 0], [0.075, 0], [0.078, 0.01], [0.07, 0.02], [0.05, 0.026], [0.0002, 0.028]], COL.label, null, 48).geometry.scale(dbl ? 2.2 : 1.35, 1, 1), 'label'));
-  if (dbl) { cnUp(add, 0, 0.02, ys + 0.08, -0.02, 0.009, 'label'); add(tagMesh(new THREE.CylinderGeometry(0.008, 0.008, 0.34, 10, 8).rotateZ(Math.PI / 2).translate(0, ys + 0.075, -0.02), 'label'));
-    for (const sx of [-1, 1]) { cnUp(add, sx * 0.15, ys + 0.055, ys + 0.08, -0.02, 0.006, 'label'); lrShade(add, sx * 0.15, ys, -0.02); } }
-  else { add(gaTube([fmV(0, 0.02, -0.05), fmV(0, 0.2, -0.05), fmV(0, 0.3, -0.04), fmV(0, ys + 0.065, 0)], () => 0.009, 10, COL.label, 30)); lrShade(add, 0, ys, 0); }
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, dbl = P.kind === 'double', W = dbl ? 0.4 : 0.25, zs = -0.055, yb = 0.345, pz = zs + 0.075, tilt = 0.14;
+  add(sfBox(W, 0.012, 0.18, 0, 0, 0, 'label', 0.004, 0.035)); add(sfBox(W - 0.03, 0.012, 0.15, 0, 0.011, 0, 'label', 0.005, 0.03)); add(sfBox(W - 0.075, 0.012, 0.11, 0, 0.022, -0.01, 'label', 0.006, 0.025));
+  add(tagMesh(fdLathe([[0.0003, 0], [0.018, 0], [0.018, 0.004], [0.012, 0.009], [0.009, 0.016], [0.0003, 0.016]], 32).translate(0, 0.033, zs), 'label'));   // the stem's collar
+  add(fsCyl(0.0065, yb - 0.045, 'y', 0, (yb + 0.045) / 2, zs, 'label', 24));
+  for (const y of [0.19, yb - 0.03]) add(tagMesh(new THREE.TorusGeometry(0.0085, 0.0025, 10, 32).rotateX(Math.PI / 2).translate(0, y, zs), 'label'));
+  add(tagMesh(new THREE.SphereGeometry(0.0095, 20, 14).translate(0, yb, zs), 'label')); add(fsCyl(0.0045, pz - zs, 'z', 0, yb, (zs + pz) / 2, 'label', 16));   // the knuckle, the arm out to the cradle
+  const tops = dbl ? [-1, 1].map(sx => bklShade(g, 0.23, tilt, sx * 0.13, yb, pz, sx)) : [bklShade(g, 0.26, tilt, 0, yb, pz, 1)];
+  if (dbl) add(fsCyl(0.0045, 0.03, 'x', 0, yb, pz, 'label', 16));   // joins the two cradle bars over the arm
+  for (const [x, y, z] of tops) { const bd = [], n = 24; for (let k = 0; k < n; k++) bd.push(new THREE.SphereGeometry(0.0016, 8, 6).translate(x, y - k * 0.0042, z));   // a beaded chain on its wire, and its pull
+    bd.push(new THREE.CylinderGeometry(0.0005, 0.0005, (n - 1) * 0.0042, 6).translate(x, y - (n - 1) * 0.0021, z));
+    add(tagMesh(tcMerge(bd), 'label')); add(tagMesh(new THREE.SphereGeometry(0.0045, 14, 10).scale(1, 1.5, 1).translate(x, y - (n - 1) * 0.0042 - 0.007, z), 'label')); }
   return centreGroup(new THREE.Group().add(g));
 }
 const CCT_DEF = { kind: 'stand' };
@@ -25789,7 +25811,7 @@ const bookReturnWords = P => `A metal library book return drop box on short legs
 const BKL_DEF = { kind: 'single' };
 const BKL_PRESETS = [['Library lamp', {}], ['Double library lamp', { kind: 'double' }]];
 const BKL_TABS = [{ id: 'shape', name: 'Lamp', rows: [{ k: 'kind', l: 'Shades', type: 'choice', opts: [['single', 'One'], ['double', 'Two']] }] }];
-const bankersLampWords = P => `A brass banker's desk lamp with ${P.kind === 'double' ? 'two green glass shades' : 'a green glass shade'} and a pull chain.`;
+const bankersLampWords = P => `A brass banker's desk lamp: a stepped base, a turned stem with a knuckle, ${P.kind === 'double' ? 'two green glass shades side by side' : 'a green glass shade'} tilted forward in a brass cradle, a beaded pull chain.`;
 const LIBRARY_ZONES = 'Zones colours: red = books, label holders, pulls, rubber, the chute, yellow = wood: the catalog, the trolley, the steps, brass lamp parts, blue = metal: the return box, casters, bars, index cards, purple = the lamp glass and the return sign.';
 /* ===== END LIBRARY ===== */
 /* ======================= GAS STATION (11-27) ======================= */
