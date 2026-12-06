@@ -14443,8 +14443,16 @@ function carMesh(P) {
     RG.forEach(([w, c, rec], v) => { const k = sstB(0, 0.01, w) * rec; if (k > 0) for (let a = 0; a < 3; a++) BP[v * 3 + a] -= bn.array[v * 3 + a] * k; const cc = w > 0.003 ? c : COL.cap; bcol.set([cc.r, cc.g, cc.b], v * 3); });
     bg.setAttribute('color', new THREE.BufferAttribute(bcol, 3)); bg.attributes.position.needsUpdate = true; bg.computeVertexNormals();
     const bm = add(tagMesh(bg, 'body')); bm.userData.noSoft = true;
-  } else
-  add(ofLoft(NB, u => { const t = rmp(u, ea, NB), x = -L / 2 + L * t, e = end(t, ea, ea), yt = PL(S.body, x), y0 = yB(x), h = (yt - y0) * (1 - e) * 0.5; return [x, hw * (1 - PW + PW * end(t, eb, eb)) * e, y0 + h, yt - h, BR]; }, COL.cap, 48));   // the body
+  } else {   // the body (the pickup: the only box body left on this path). (12-07 hunt) its section's points FIXED per piece (half bottom 2, corners 6, sides 6, top 8): spread by arc length over the whole loop, a wheel arch shrinking the section 20 cm in one row slid the shoulder's points down onto the flat side, and the twisted quads drew a fan of shards on the shoulder beside the mirror (each corner also had only 2 points)
+    const rows = [];
+    for (let i = 0; i <= NB; i++) { const t = rmp(i / NB, ea, NB), x = -L / 2 + L * t, e = end(t, ea, ea), yt0 = PL(S.body, x), yb0 = yB(x), h = (yt0 - yb0) * (1 - e) * 0.5, w = Math.max(0.0002, hw * (1 - PW + PW * end(t, eb, eb)) * e), hh = Math.max(0.0002, (yt0 - yb0 - 2 * h) / 2), yc = (yt0 + yb0) / 2, rr = Math.max(0.0001, Math.min(BR, hh * 0.999, w * 0.999)), ay = hh - rr, az = w - rr, o = [];
+      const arc = (cy, cz, a0) => { for (let k = 0; k < 6; k++) { const a = a0 + Math.PI / 2 * k / 6; o.push([x, cy + rr * Math.sin(a), cz + rr * Math.cos(a)]); } };
+      for (let k = 0; k < 2; k++) o.push([x, yc - hh, az * k / 2]); arc(yc - ay, az, -Math.PI / 2);
+      for (let k = 0; k < 6; k++) o.push([x, yc - ay + 2 * ay * k / 6, w]); arc(yc + ay, az, 0);
+      for (let k = 0; k < 8; k++) o.push([x, yc + hh, az - 2 * az * k / 8]); arc(yc + ay, -az, Math.PI / 2);
+      for (let k = 0; k < 6; k++) o.push([x, yc + ay - 2 * ay * k / 6, -w]); arc(yc - ay, -az, Math.PI);
+      for (let k = 0; k < 2; k++) o.push([x, yc - hh, -az + az * k / 2]); rows.push(o); }
+    add(swLoops(rows, COL.cap, false)); }
   // where the body's surface IS at a height y and side z near an end (r74: fixed insets left lights 0.2-2 cm inside the
   // rounded ends or poking out of them): the loft's own rounded-rectangle section at x, bisected from 30 cm in to the tip
   const secAt = x => { const t = (x + L / 2) / L, e = end(t, ea, ea), yt = PL(S.body, x), y0 = yB(x), h = (yt - y0) * (1 - e) * 0.5; return { w: hw * (1 - PW + PW * end(t, eb, eb)) * e, y0: y0 + h, y1: yt - h }; };
