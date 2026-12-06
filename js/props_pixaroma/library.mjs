@@ -23459,7 +23459,9 @@ function rtTaper(z0, w0, h0, y0, z1, w1, h1, y1, zone) { const b = new THREE.Box
   for (let i = 0; i < p.count; i++) { const f = p.getZ(i) + 0.5, w = w0 + (w1 - w0) * (1 - f), h = h0 + (h1 - h0) * (1 - f), y = y0 + (y1 - y0) * (1 - f); p.setXYZ(i, p.getX(i) * w, y + p.getY(i) * h, z1 + (z0 - z1) * f); }
   b.computeVertexNormals(); return tagMesh(b, zone); }
 function typewriterMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, lift = 0.006, W = 0.3;
+  // (12-07, hidden-part audit) lift 12 mm: the body's 6 mm bevel grows its outline DOWN, so with lift 6 its bottom sat on
+  // the floor and the four rubber feet were wholly inside it; now the body stands 6 mm up on them (all else follows lift)
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, lift = 0.012, W = 0.3;
   const prof = [[0.15, 0], [0.156, 0.026], [0.13, 0.05], [0.02, 0.115], [-0.02, 0.15], [-0.13, 0.15], [-0.15, 0.12], [-0.15, 0]].map(([z, y]) => new THREE.Vector2(z, y + lift));
   const body = new THREE.ExtrudeGeometry(new THREE.Shape(prof), { depth: W - 0.012, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2, curveSegments: 4 }); body.rotateY(-Math.PI / 2); body.translate((W - 0.012) / 2, 0, 0); add(tagMesh(body, 'cap'));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.012, 0.013, lift + 0.003, 16).translate(sx * 0.12, (lift + 0.003) / 2, sz * 0.12), 'liquid'));
