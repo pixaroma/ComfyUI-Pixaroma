@@ -7613,10 +7613,14 @@ function bridgeMesh(P) {
       const vg = new THREE.ExtrudeGeometry(vs, { depth: 0.06, bevelEnabled: false }); vg.translate(0, 0, fz > 0 ? W / 2 - 0.02 : -W / 2 - 0.04); add(tagMesh(vg, k === Math.floor(nv / 2) ? 'label' : 'cap')); }
     // parapets: a band 0.9 m high following the deck's curve, on both edges
     const yTop = x => { const t = (x + half) / (2 * half); const a = top - hump * 0.2, c = top + hump * 1.2; return (1 - t) * (1 - t) * a + 2 * (1 - t) * t * c + t * t * a; };
-    const pp = new THREE.Shape(), N = 30; for (let i = 0; i <= N; i++) { const x = -half + 2 * half * i / N; i ? pp.lineTo(x, yTop(x) - 0.05) : pp.moveTo(x, yTop(x) - 0.05); }
-    for (let i = N; i >= 0; i--) { const x = -half + 2 * half * i / N; pp.lineTo(x, yTop(x) + 0.9); }
-    for (const fz of [-1, 1]) { const pg = new THREE.ExtrudeGeometry(pp, { depth: 0.3, bevelEnabled: false }); pg.translate(0, 0, fz > 0 ? W / 2 - 0.3 : -W / 2); add(tagMesh(pg, 'cap'));
-      const cp = new THREE.Shape(); for (let i = 0; i <= N; i++) { const x = -half + 2 * half * i / N; i ? cp.lineTo(x, yTop(x) + 0.88) : cp.moveTo(x, yTop(x) + 0.88); } for (let i = N; i >= 0; i--) { const x = -half + 2 * half * i / N; cp.lineTo(x, yTop(x) + 1.0); }
+    const pp = new THREE.Shape(), N = 30, px = i => -half + 0.01 + (2 * half - 0.02) * i / N;   // 1 cm short of the body's end faces
+    for (let i = 0; i <= N; i++) { const x = px(i); i ? pp.lineTo(x, yTop(x) - 0.05) : pp.moveTo(x, yTop(x) - 0.05); }
+    for (let i = N; i >= 0; i--) { const x = px(i); pp.lineTo(x, yTop(x) + 0.9); }
+    // (12-06 flicker) the parapet's outer face 1 cm inside the body's side face (it WAS the side face: the two z-fought along
+    // the whole bridge where the parapet reaches down the side), and the coping 2 cm past both ends (its end faces were the
+    // parapet's own end planes)
+    for (const fz of [-1, 1]) { const pg = new THREE.ExtrudeGeometry(pp, { depth: 0.3, bevelEnabled: false }); pg.translate(0, 0, fz > 0 ? W / 2 - 0.31 : -W / 2 + 0.01); add(tagMesh(pg, 'cap'));
+      const cp = new THREE.Shape(), cx = i => -half - 0.02 + (2 * half + 0.04) * i / N; for (let i = 0; i <= N; i++) { const x = cx(i); i ? cp.lineTo(x, yTop(x) + 0.88) : cp.moveTo(x, yTop(x) + 0.88); } for (let i = N; i >= 0; i--) { const x = cx(i); cp.lineTo(x, yTop(x) + 1.0); }
       const cg = new THREE.ExtrudeGeometry(cp, { depth: 0.4, bevelEnabled: false }); cg.translate(0, 0, fz > 0 ? W / 2 - 0.35 : -W / 2 - 0.05); add(tagMesh(cg, 'foot')); }
   } else { const rise = P.hump, rad = (L * L / 4 + rise * rise) / (2 * rise), th = Math.asin(L / 2 / rad), cy = rise - rad, bh = 0.22, bw = 0.12;
     const at = t => { const a = -th + 2 * th * t; return [rad * Math.sin(a), cy + rad * Math.cos(a), a]; };
