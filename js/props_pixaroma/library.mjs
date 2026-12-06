@@ -7680,24 +7680,38 @@ function boardMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 function glassMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = P.kind, t = 0.002;
+  // (12-06, the user: the flute's bowl ended in a straight piece then a hard 45-degree crease into the stem; a DOT at the
+  // centre of the drink's top) every stemmed glass is ONE smooth spline: the foot's rim, its top rising in a fillet into
+  // the stem, the stem, a fillet flaring into the bowl, the bowl (no more clamp to a fixed 12 mm radius); the inside
+  // of the bowl ends in a round bottom; the tumbler / pint / shot bottoms rounded inside and out. Points ON the axis sit at
+  // exactly 0 (ktV's 0.4 mm floor left a hole there: a dot on drink tops, bowl bottoms and feet).
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = P.kind, t = 0.002, V = (x, y) => new THREE.Vector2(x, y);
+  const spl = (pts, n) => new THREE.SplineCurve(pts.map(([x, y]) => V(x, y))).getPoints(n);
   // outer outline bottom -> rim, the inside rim -> inner bottom; one closed lathe (rule above)
   let outer, inner, fillTop = 0;
   if (k === 'tumbler' || k === 'shot' || k === 'pint') { const R0 = P.dia / 2 * (k === 'pint' ? 0.78 : 0.88), R1 = P.dia / 2, H = P.h, base = k === 'shot' ? 0.012 : 0.008;
-    outer = [ktV(0, 0), ktV(R0 - 0.002, 0), ktV(R0, 0.002)]; for (let i = 1; i <= 12; i++) { const s = i / 12; outer.push(ktV(R0 + (R1 - R0) * Math.pow(s, k === 'pint' ? 1.6 : 1), H * s)); }
-    inner = []; for (let i = 12; i >= 0; i--) { const s = i / 12, y = base + (H - base) * s; inner.push(ktV(R0 + (R1 - R0) * Math.pow(y / H, k === 'pint' ? 1.6 : 1) - t, y)); } inner.push(ktV(0, base)); fillTop = base + (H - base) * P.fill;
+    const wallR = y => R0 + (R1 - R0) * Math.pow(Math.max(0, y) / H, k === 'pint' ? 1.6 : 1), rb = Math.min(0.004, R0 * 0.15), ri = Math.min(0.005, R0 * 0.2);
+    outer = [V(0, 0), V(R0 - rb, 0)]; for (let i = 1; i <= 6; i++) { const a = Math.PI / 2 * i / 6; outer.push(V(R0 - rb + rb * Math.sin(a), rb - rb * Math.cos(a))); }
+    for (let i = 1; i <= 16; i++) { const y = rb + (H - rb) * i / 16; outer.push(V(wallR(y), y)); }
+    inner = []; for (let i = 16; i >= 0; i--) { const y = base + ri + (H - base - ri) * i / 16; inner.push(V(wallR(y) - t, y)); }
+    const xr = wallR(base + ri) - t - ri; for (let i = 1; i <= 6; i++) { const a = Math.PI / 2 * i / 6; inner.push(V(xr + ri * Math.cos(a), base + ri - ri * Math.sin(a))); }
+    inner.push(V(0, base)); fillTop = base + (H - base) * P.fill;
   } else { const cock = k === 'martini' || k === 'coupe', fh = 0.004, Rf = cock ? Math.min(P.dia * 0.38, 0.038) : P.dia * 0.42,
       stem = P.h * (k === 'flute' ? 0.42 : k === 'martini' ? 0.5 : k === 'coupe' ? 0.68 : 0.4), bowlH = P.h - stem - fh, Rb = P.dia / 2 * (k === 'flute' ? 0.62 : 1);
-    outer = [ktV(0, 0), ktV(Rf, 0), ktV(Rf, 0.0015), ktV(Rf * 0.5, fh), ktV(0.005, fh + 0.006), ktV(0.0042, fh + stem * 0.5), ktV(0.005, fh + stem - 0.004), ktV(0.012, fh + stem)];
     // martini = a straight cone; coupe = a wide shallow round bowl; wine and flute as before
     const bow = s => k === 'martini' ? Rb * (0.1 + 0.9 * s) : k === 'coupe' ? Rb * Math.pow(Math.sin(Math.PI / 2 * s), 0.55)
       : k === 'flute' ? Rb * (0.35 + 0.65 * Math.sin(Math.min(1, s * 1.6) * Math.PI / 2)) : Rb * Math.sin(Math.PI * (0.12 + 0.88 * s) * 0.62) / Math.sin(Math.PI * 0.62) * (1 - 0.18 * s * s);
-    for (let i = 1; i <= 20; i++) { const s = i / 20; outer.push(ktV(Math.max(0.012, bow(s)), fh + stem + bowlH * s)); }
-    inner = []; for (let i = 20; i >= 2; i--) { const s = i / 20; inner.push(ktV(Math.max(0.004, bow(s) - t), fh + stem + bowlH * s)); } inner.push(ktV(0, fh + stem + bowlH * 0.08));
+    const y0 = fh + stem, rs = 0.0038, ctl = [[Rf - 0.0025, 0], [Rf - 0.0006, 0.0003], [Rf, 0.0012], [Rf - 0.0012, 0.0024], [Rf * 0.62, fh * 0.95], [Math.max(rs + 0.0075, Rf * 0.3), fh + 0.0007], [rs + 0.004, fh + 0.0025], [rs + 0.0015, fh + 0.006], [rs + 0.0004, fh + 0.012],
+      [rs * 0.93, fh + stem * 0.5], [rs, y0 - 0.013], [rs * 1.18, y0 - 0.0055]];
+    for (let i = 0; i <= 24; i++) { const s = i / 24, r = bow(s); if (r > rs * 1.18 + 0.0018 || i === 24) ctl.push([r, y0 + bowlH * s]); }
+    outer = [V(0, 0.0008), V(Rf - 0.0025, 0)].concat(spl(ctl, 160).slice(1));
+    const ib = [], yib = y0 + Math.max(0.0045, bowlH * 0.07); for (let i = 24; i >= 4; i--) { const s = i / 24; ib.push([Math.max(0.0015, bow(s) - t), y0 + bowlH * s]); }
+    const last = ib[ib.length - 1]; ib.push([last[0] * 0.55, yib + (last[1] - yib) * 0.22], [last[0] * 0.22, yib + 0.0004], [0, yib]);
+    inner = spl(ib, 80); inner[inner.length - 1].x = 0;
     fillTop = fh + stem + bowlH * Math.max(0.1, P.fill * 0.75); }
-  add(tagMesh(new THREE.LatheGeometry(outer.concat([ktV(outer[outer.length - 1].x - t * 0.5, outer[outer.length - 1].y + 0.0006)]).concat(inner), 64), 'glass'));
-  if (P.fill > 0.02) { const pts = inner.slice().reverse(), lp = [ktV(0, pts[0].y + 0.0003)]; for (const p of pts) { if (p.y > fillTop) break; lp.push(ktV(p.x - 0.0003, p.y + 0.0003)); }
-    const last = lp[lp.length - 1]; lp.push(ktV(last.x, fillTop), ktV(0, fillTop)); if (lp.length > 3) { const lg = new THREE.LatheGeometry(lp.map(p => p), 48); add(tagMesh(lg, 'liquid')); } }
+  add(tagMesh(new THREE.LatheGeometry(outer.concat([V(outer[outer.length - 1].x - t * 0.5, outer[outer.length - 1].y + 0.0006)]).concat(inner), 64), 'glass'));
+  if (P.fill > 0.02) { const pts = inner.slice().reverse(), lp = [V(0, pts[0].y + 0.0003)]; for (const p of pts) { if (p.y > fillTop) break; if (p.x > 0.0012) lp.push(V(p.x - 0.0003, p.y + 0.0003)); }
+    const last = lp[lp.length - 1]; lp.push(V(last.x, fillTop), V(0, fillTop)); if (lp.length > 3) { const lg = new THREE.LatheGeometry(lp, 48); add(tagMesh(lg, 'liquid')); } }
   return centreGroup(new THREE.Group().add(g));
 }
 function cutleryMesh(P) {
