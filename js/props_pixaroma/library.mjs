@@ -20745,7 +20745,7 @@ function mopBucketMesh(P) {
     for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) { const hc = new THREE.Path(); hc.absarc(-0.075 + 0.03 * i, -0.025 + 0.025 * j, 0.0055, 0, 2 * Math.PI, true); ps.holes.push(hc); }
     const pl = new THREE.ExtrudeGeometry(ps, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 4, curveSegments: 12 });
     pl.translate(0, 0, -0.003).rotateY(Math.PI / 2).translate(-0.128, yb + 0.058, 0); add(tagMesh(pl, 'label'));   // the press plate, upright, its face toward the mop
-    const yL = y0 + H + 0.008 + 0.014, xP = -0.12, zA = 0.135, R = 0.03, up = 0.36, xT = -0.16, pts = [];   // the pivots on the hopper's straight sides (at the corners they hung off the rim)
+    const yL = y0 + H + 0.008 + 0.014, xP = -0.12, zA = 0.135, R = 0.03, up = 0.4, xT = -0.16, pts = [];   // the pivots on the hopper's straight sides (at the corners they hung off the rim); 40 cm tall, so the flat mop's handle passes under its grip (at 36 it went through it)
     for (let i = 0; i <= 24; i++) { const t = i / 24; pts.push(clV(xP + (xT - xP) * t, yL + (up - R) * t, zA)); }
     for (let i = 1; i <= 10; i++) { const s = Math.PI / 2 * i / 10; pts.push(clV(xT, yL + up - R + R * Math.sin(s), zA - R + R * Math.cos(s))); }
     for (let i = 1; i < 20; i++) pts.push(clV(xT, yL + up, zA - R - (2 * zA - 2 * R) * i / 20));
