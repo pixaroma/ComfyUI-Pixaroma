@@ -27742,16 +27742,26 @@ const MAGN_TABS = [{ id: 'shape', name: 'Magnifier', rows: [{ k: 'size', l: 'Len
 const magnifierWords = P => `A ${P.size === '120' ? 'big ' : P.size === '75' ? 'small ' : ''}round magnifying glass with a rim and a handle, lying on the table.`;
 function magnifierMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = +P.size / 2000, rimH = 0.008, rw = 0.006, Lh = 0.114, rh = 0.0095;
-  add(tagMesh(lbRev([[R, -rimH / 2], [R + rw, -rimH / 2], [R + rw, rimH / 2], [R, rimH / 2], [R, -rimH / 2]], COL.glass, null, 96).geometry, 'glass'));
-  add(tagMesh(lbRev([[0.0002, -0.0045], [R * 0.6, -0.003], [R + 0.001, -0.001], [R + 0.001, 0.001], [R * 0.6, 0.003], [0.0002, 0.0045]], COL.liquid, null, 96).geometry, 'liquid'));
-  add(fsCyl(0.0055, 0.02, 'x', -(R + rw + 0.008), 0, 0, 'glass', 16));
-  const hp = [[0.0002, 0], [0.006, 0], [rh, 0.012], [rh * 1.05, Lh * 0.6], [rh * 0.95, Lh - 0.004], [0.006, Lh], [0.0002, Lh]];
-  const hd = lbRev(hp, COL.cap, null, 32).geometry; hd.rotateZ(Math.PI / 2).translate(-(R + rw + 0.016), 0, 0); add(tagMesh(hd, 'cap'));
+  // (12-06 fault hunt: a square ring round a lens domed 4.5 mm read as a flat tray; a plain stub for the neck) a rounded
+  // bezel with a lip over the lens's edge, a real lens (a smooth curve to 6.5 mm each side at the centre), a turned
+  // ferrule neck with two beads, a handle swelling toward its rounded end
+  add(tagMesh(lbRev([[R - 0.0012, -rimH / 2 + 0.0015], [R - 0.0005, -rimH / 2], [R + rw - 0.0018, -rimH / 2], [R + rw, -rimH / 2 + 0.0022], [R + rw, rimH / 2 - 0.0022], [R + rw - 0.0018, rimH / 2], [R - 0.0005, rimH / 2], [R - 0.0012, rimH / 2 - 0.0015], [R - 0.0012, -rimH / 2 + 0.0015]], COL.glass, null, 128).geometry, 'glass'));
+  const lp = []; for (let i = 0; i <= 14; i++) { const r = Math.max(0.0002, (R - 0.0006) * i / 14); lp.push([r, -(0.0012 + 0.0053 * (1 - (r / R) ** 2))]); }
+  add(tagMesh(lbRev(lp.concat(lp.slice().reverse().map(([r, y]) => [r, -y])), COL.liquid, null, 128).geometry, 'liquid'));
+  const fe = lbRev([[0.0002, 0], [0.0052, 0], [0.0052, 0.005], [0.0064, 0.007], [0.0052, 0.009], [0.0052, 0.013], [0.0064, 0.015], [0.0052, 0.017], [0.0058, 0.02], [0.0002, 0.0205]], COL.glass, null, 32).geometry;
+  fe.rotateZ(Math.PI / 2).translate(-(R + rw - 0.001), 0, 0); add(tagMesh(fe, 'glass'));
+  const hp = apSm([[0.0002, 0], [0.0068, 0], [0.0072, 0.004], [rh * 0.88, 0.014], [rh * 1.0, Lh * 0.4], [rh * 1.12, Lh * 0.78], [rh * 1.06, Lh - 0.01], [rh * 0.7, Lh - 0.0025], [0.0002, Lh]]);
+  const hd = lbRev(hp, COL.cap, null, 48).geometry; hd.rotateZ(Math.PI / 2).translate(-(R + rw + 0.0185), 0, 0); add(tagMesh(hd, 'cap'));
   // tip it until the rim's far edge and the handle rest on the table: the steepest line from the rim's far bottom edge
   // to any point of the handle's underside (the thick base near the rim, not the end, was the one that touched: 2.6 mm)
-  const far = R + rw; let a = 0;
-  for (const [r, s] of hp) a = Math.max(a, Math.atan2(r - rimH / 2, far + R + rw + 0.016 + s));
-  g.rotation.z = -a;
+  // (12-06: the lens now bulges past the rim) = the lower hull of the side outline (lens, rim, handle undersides), tipped
+  // onto the hull edge under the lens's middle: it rests on the handle and the lens
+  const pts = []; for (let i = 0; i <= 40; i++) { const x = -R + 2 * R * i / 40; pts.push([x, -(0.0012 + 0.0053 * (1 - (x / R) ** 2))]); }
+  pts.push([R + rw - 0.0018, -rimH / 2], [-(R + rw - 0.0018), -rimH / 2]); for (const [r, s] of hp) pts.push([-(R + rw + 0.0185 + s), -r]);
+  pts.sort((p, q) => p[0] - q[0]); const H = [];
+  for (const p of pts) { while (H.length > 1) { const o = H[H.length - 2], q = H[H.length - 1]; if ((q[0] - o[0]) * (p[1] - o[1]) - (q[1] - o[1]) * (p[0] - o[0]) <= 0) H.pop(); else break; } H.push(p); }
+  const k = Math.max(0, H.findIndex((p, i) => i < H.length - 1 && p[0] <= 0 && H[i + 1][0] >= 0));
+  g.rotation.z = -Math.atan2(H[k + 1][1] - H[k][1], H[k + 1][0] - H[k][0]);
   return centreGroup(new THREE.Group().add(g));
 }
 // ENVELOPE (DL 110 x 220, C5 162 x 229): a paper envelope lying flat, the triangular flap closed on top; open = the flap
