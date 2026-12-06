@@ -26258,9 +26258,12 @@ function priceSignMesh(P) {
     add(rwBox(0.26, 0.035, 0.03, px, y0 + 0.08, z1, 'glass'));
     add(gaTube([fmV(px + 0.1, y0 + 0.4, z1), fmV(px + 0.2, y0 + 0.38, z1), fmV(px + 0.21, y0 + 0.22, z1), fmV(px + 0.25, y0 + 0.17, z1), fmV(px + 0.3, y0 + 0.21, z1), fmV(px + 0.3, y0 + 0.36, z1)], () => 0.014, 8, COL.glass, 30));
     add(rwBox(0.05, 0.09, 0.03, px + 0.3, y0 + 0.36, z1, 'glass')); };
+  // (12-06 fault hunt) a roadside price sign is read from both directions: the prices and the logo are on BOTH faces
+  // (each part also added turned half round about the sign's centre line; the back was a bare cabinet)
+  const both = f => { const a = g.children.length; f(); for (const m of g.children.slice(a)) { const c = m.clone(); c.rotation.y = Math.PI; g.add(c); } };
   if (posts) { for (const sx of [-1, 1]) { add(fsCyl(0.12, 0.15, 'y', sx * 0.6, 0.075, 0, 'cap', 32)); cnUp(add, sx * 0.6, 0.15, 3.85, 0, 0.06, 'glass'); }
-    add(rwBox(1.14, 1.5, 0.2, 0, 1.6, 0, 'cap')); panels(1.63, 0.105); logo(3.1, 0.1); add(rwBox(1.26, 0.05, 0.08, 0, 3.85, 0, 'glass')); }
-  else { add(rwBox(1.4, 0.25, 0.45, 0, 0, 0, 'cap')); add(rwBox(1.2, 2.55, 0.3, 0, 0.25, 0, 'glass')); panels(0.36, 0.155); logo(1.86, 0.155); add(rwBox(1.26, 0.07, 0.36, 0, 2.8, 0, 'cap')); }
+    add(rwBox(1.14, 1.5, 0.2, 0, 1.6, 0, 'cap')); both(() => { panels(1.63, 0.105); logo(3.1, 0.1); }); add(rwBox(1.26, 0.05, 0.08, 0, 3.85, 0, 'glass')); }
+  else { add(rwBox(1.4, 0.25, 0.45, 0, 0, 0, 'cap')); add(rwBox(1.2, 2.55, 0.3, 0, 0.25, 0, 'glass')); both(() => { panels(0.36, 0.155); logo(1.86, 0.155); }); add(rwBox(1.26, 0.07, 0.36, 0, 2.8, 0, 'cap')); }
   return centreGroup(new THREE.Group().add(g));
 }
 const FPM_DEF = { kind: 'modern' };
@@ -26282,7 +26285,7 @@ const squeegeeWords = P => P.kind === 'window' ? `A window cleaner's squeegee st
 const PSG_DEF = { kind: 'monolith' };
 const PSG_PRESETS = [['Price sign', {}], ['Price sign on posts', { kind: 'posts' }]];
 const PSG_TABS = [{ id: 'shape', name: 'Sign', rows: [{ k: 'kind', l: 'Sign', type: 'choice', opts: [['monolith', 'Monolith'], ['posts', 'On two posts']] }] }];
-const priceSignWords = P => `A gas station price sign ${P.kind === 'posts' ? 'box on two tall posts' : 'monolith'} with three blank price panels and a round logo.`;
+const priceSignWords = P => `A double-sided gas station price sign ${P.kind === 'posts' ? 'box on two tall posts' : 'monolith'} with three price panels in raised digits and a fuel pump logo on both faces.`;
 const FUEL_ZONES = 'Zones colours: red = pump bodies, hoses, the air post, bottles, the bucket, the sign box, the squeegee rubber, yellow = the pump head, nozzle grips, the logo disc, bottle caps, the squeegee handle, blue = metal: the island, holsters, gauges, wire, posts, price digits, purple = displays, the globe, the header, the price panels, the fluid.';
 /* ===== END GAS STATION ===== */
 /* ======================= BARBER SHOP (11-27) ======================= */
