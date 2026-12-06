@@ -25736,14 +25736,36 @@ const SHKR_ZONES = 'Zones colours: blue = the steel tin and strainer top, red = 
 const SHKR_DEF = { cap: 'on', size: '750' };
 const SHKR_PRESETS = [['Cocktail shaker', {}], ['Shaker, cap off', { cap: 'off' }], ['Small cocktail shaker', { size: '550' }]];
 const SHKR_TABS = [{ id: 'shape', name: 'Shaker', rows: [{ k: 'cap', l: 'Cap', type: 'choice', opts: [['on', 'On'], ['off', 'Off, beside it']] }, { k: 'size', l: 'Size', type: 'choice', opts: [['750', '750 ml'], ['550', '550 ml']] }] }];
-const shakerWords = P => `A ${P.size === '550' ? 'small ' : ''}stainless steel cobbler cocktail shaker: a tapered tin, a strainer top${P.cap === 'off' ? ' with its little cap off, standing beside it' : ' and a little cap'}.`;
+const shakerWords = P => `A ${P.size === '550' ? 'small ' : ''}stainless steel cobbler cocktail shaker: a tapered tin, a strainer top${P.cap === 'off' ? ' standing open, the strainer holes showing inside its neck, its little domed cap upside down beside it' : ' and a little cap'}.`;
 function shakerMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  // (12-06, fix 36: cap off showed a flat closed top with a dot in its middle, and the loose cap was a solid lump) Cap
+  // off = the strainer top is OPEN: the shoulder rises into a short neck rolled over at its rim, and down inside the neck
+  // the strainer plate with about 40 punched holes (each a 1.2 mm well with a floor, so nothing shows through). The cap is
+  // a hollow domed shell 0.8 mm thick with a rolled rim; off, it lies upside down beside the shaker so its hollow shows.
+  // Points on the axis at exactly 0 (no dot). Cap on: the same closed top as before under the same cap outline.
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, off = P.cap === 'off', V2 = (x, y) => new THREE.Vector2(x, y);
   add(tagMesh(lbRev([[0.0002, 0], [0.032, 0], [0.034, 0.003], [0.0455, 0.155], [0.0462, 0.158], [0.0002, 0.158]], COL.glass, null, 72).geometry, 'glass'));
-  add(tagMesh(lbRev([[0.0002, 0.157], [0.0468, 0.157], ...chlSpline([[0.0468, 0.166], [0.0462, 0.175], [0.042, 0.184], [0.033, 0.193], [0.0245, 0.2], [0.0205, 0.205], [0.0196, 0.212]], 32), [0.0002, 0.212]], COL.glass, null, 72)   /* (12-03, the user: 'a bit boxy') a rounded shoulder, it was straight steps */.geometry, 'glass'));
+  const shoulder = [[0.0468, 0.166], [0.0462, 0.175], [0.042, 0.184], [0.033, 0.193], [0.0245, 0.2], [0.0205, 0.205], [0.0196, 0.212]];
+  if (!off) add(tagMesh(lbRev([[0.0002, 0.157], [0.0468, 0.157], ...chlSpline(shoulder, 32), [0.0002, 0.212]], COL.glass, null, 72)   /* (12-03, the user: 'a bit boxy') a rounded shoulder, it was straight steps */.geometry, 'glass'));
+  else {
+    const bead = []; for (let k = 1; k <= 7; k++) { const a = Math.PI * k / 8; bead.push([0.0192 + 0.0007 * Math.cos(a), 0.2105 + 0.0007 * Math.sin(a)]); }
+    const prof = [[0, 0.157], [0.0468, 0.157], ...chlSpline([...shoulder.slice(0, -1), [0.0199, 0.2105]], 32), ...bead, [0.0185, 0.2105], [0.0185, 0.205], [0.0182, 0.2042]];
+    add(tagMesh(new THREE.LatheGeometry(prof.map(([r, y]) => V2(r, y)), 72), 'glass'));
+    // the strainer plate closing the neck, its holes in a hex pattern 4.2 mm apart; each hole a little well with a floor
+    const R = 0.0182, py = 0.2042, hr = 0.001, plate = new THREE.Shape(), holes = [];
+    plate.absarc(0, 0, R, 0, Math.PI * 2, false);
+    for (let j = -4; j <= 4; j++) for (let i = -5; i <= 5; i++) { const x = (i + (j & 1) * 0.5) * 0.0042, z = j * 0.0042 * 0.866; if (Math.hypot(x, z) <= R - 0.0032) holes.push([x, z]); }
+    for (const [x, z] of holes) { const h = new THREE.Path(); h.absarc(x, -z, hr, 0, Math.PI * 2, true); plate.holes.push(h); }
+    const pg = new THREE.ShapeGeometry(plate, 24); pg.rotateX(-Math.PI / 2); pg.translate(0, py, 0); add(tagMesh(pg, 'glass'));
+    add(ptScatter(new THREE.LatheGeometry([V2(hr, 0), V2(hr, -0.0012), V2(0, -0.0012)], 24), holes.map(([x, z]) => new THREE.Matrix4().makeTranslation(x, py, z)), 'glass')); }
   for (const [y, r] of [[0.158, 0.0466], [0.03, 0.0352]]) add(tagMesh(new THREE.TorusGeometry(r, 0.0012, 6, 72).rotateX(Math.PI / 2).translate(0, y, 0), 'glass'));
-  const cap = lbRev([[0.0002, 0], ...chlSpline([[0.0205, 0], [0.0207, 0.012], [0.0203, 0.02], [0.018, 0.026], [0.0125, 0.0298], [0.006, 0.0312], [0.0003, 0.0315]], 24)], COL.cap, null, 64).geometry;   // a domed cap
-  if (P.cap === 'off') cap.translate(0.075, 0, 0.03); else cap.translate(0, 0.208, 0);
+  // the cap: a hollow domed shell (the inside from its top down to the rim, a rolled rim, the outside up to the top)
+  const co = chlSpline([[0.0205, 0], [0.0207, 0.012], [0.0203, 0.02], [0.018, 0.026], [0.0125, 0.0298], [0.006, 0.0312], [0.0003, 0.0315]], 24).slice(0, -1).concat([[0, 0.0315]]);
+  const ci = co.map((p, i) => { const a = co[Math.max(0, i - 1)], b = co[Math.min(co.length - 1, i + 1)], tr = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tr, ty) || 1; return [Math.max(0, p[0] - 0.0008 * ty / l), p[1] + 0.0008 * tr / l]; });
+  ci[ci.length - 1][0] = 0; ci[0] = [0.0197, 0];
+  const rim = []; for (let k = 1; k <= 5; k++) { const a = Math.PI + Math.PI * k / 6; rim.push([0.0201 + 0.0004 * Math.cos(a), 0.0004 * Math.sin(a)]); }
+  const cap = new THREE.LatheGeometry(ci.slice().reverse().concat(rim, co).map(([r, y]) => V2(r, y)), 64);
+  if (off) cap.rotateX(Math.PI).translate(0.075, 0.0315, 0.03); else cap.translate(0, 0.2084, 0);   // off: upside down on its flat top
   add(tagMesh(cap, 'cap'));
   g.scale.setScalar(P.size === '550' ? 0.87 : 1);
   return centreGroup(new THREE.Group().add(g));
