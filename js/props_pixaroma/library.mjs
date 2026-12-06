@@ -6888,8 +6888,14 @@ function lampMesh(P) {
     add(ppTube(end, top.clone().add(v3(0, 0.0045, 0)), 0.006, 0, 'cap', false, false, 10));
     const dome = []; for (let i = 0; i <= 16; i++) { const f = i / 16 * Math.PI / 2; dome.push(V(Math.max(0.0005, Rd * Math.sin(f)), top.y - Rd * (1 - Math.cos(f)) * 0.8 + 0.006)); }
     // lathe normal = (dy, -dx): the INNER face runs top -> rim (faces down / in), then the OUTER face rim -> top (faces up / out)
-    const inner = dome.map(p => V(Math.max(0.0005, p.x - 0.003), p.y - 0.003)), prof = inner.concat(dome.slice().reverse());
-    const dg = new THREE.LatheGeometry(prof, 56); dg.translate(top.x, 0, top.z); add(tagMesh(dg, 'label'));
+    // (12-06, fix 14: "fix that nonsense on the lamp", a ring of saw TEETH on the shade's rim) the rim was a flat 3 mm band
+    // between the inner and the outer edge, and the lathe smoothed the normals across both sharp corners, so every thin band
+    // quad's two triangles shaded differently = teeth. Now a rolled BEAD: a half-round (r 1.5 mm, 7 points) from the inner
+    // wall round the bottom to the outer wall, tangent to both (both run straight down at the rim), and 96 sides instead of 56
+    const inner = dome.map(p => V(Math.max(0.0005, p.x - 0.003), p.y - 0.003)), rimY = dome[16].y - 0.003, bead = [];
+    for (let k = 1; k <= 5; k++) { const a = Math.PI + k * Math.PI / 6; bead.push(V(Rd - 0.0015 + 0.0015 * Math.cos(a), rimY + 0.0015 * Math.sin(a))); }
+    const prof = inner.concat(bead, [V(Rd, rimY)], dome.slice().reverse());
+    const dg = new THREE.LatheGeometry(prof, 96); dg.translate(top.x, 0, top.z); add(tagMesh(dg, 'label'));
     const bulb = new THREE.SphereGeometry(0.03, 16, 12); bulb.translate(top.x, top.y - Rd * 0.45, top.z); add(tagMesh(bulb, 'liquid'));
     const sk = new THREE.CylinderGeometry(0.012, 0.012, Rd * 0.45 - 0.02, 12); sk.translate(top.x, top.y - (Rd * 0.45 - 0.02) / 2 + 0.004, top.z); add(tagMesh(sk, 'cap')); }
   return centreGroup(new THREE.Group().add(g));
