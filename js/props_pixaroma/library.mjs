@@ -9469,12 +9469,15 @@ function sneakerShoe(P) {
   const boot = P.style === 'chelsea' || P.style === 'laceboot';
   // a BOOT's shaft wraps the ankle at full height: behind the vamp it rises steeply and stays (with the sneaker's slow
   // rise to the heel only the back stood up and it read as a slipper)
+  // (12-07 hunt) a SKATE's shaft 160 mm (x 1.15 in wnSkate = 184): a skate boot laces up above the ankle; on the street
+  // boot's 118 it was an ankle shoe on a blade
+  const hShaft = P.skate ? 0.16 : 0.118;
   const sm = t => t * t * (3 - 2 * t), Hboot = u => (u < 0.12 ? 0.036 * k * Math.sin(u / 0.12 * Math.PI / 2) : u < 0.42 ? k * (0.036 + 0.02 * (u - 0.12) / 0.3)
     : 0.056 * k + (0.118 * k - 0.056 * k) * sm(Math.min(1, (u - 0.42) / 0.2))) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * u - 1), 6)), 0.175);
   // (12-03, the user: 'sneaker and boot need a better look, see references'; shoe_refs_1203.md) the boot's shaft 118 mm over
   // the sole (163 from the floor with the heel, refs 150-160; 165 made a knee boot); the sneaker's vamp rises in a curve to
   // a 78 mm instep (it climbed in a straight line to 62: a flat slipper)
-  const Hc = (boot ? 0.118 : high ? 0.125 : 0.07) * k, H = boot ? Hboot : u => (u < 0.12 ? 0.036 * k * Math.sin(u / 0.12 * Math.PI / 2) : u < 0.55 ? k * (0.036 + 0.042 * Math.sin(Math.min(1, (u - 0.12) / 0.43) * Math.PI / 2)) : 0.078 * k + (Hc - 0.078 * k) * Math.min(1, (u - 0.55) / 0.3)) * Math.pow(env(u), 0.35);
+  const Hc = (boot ? hShaft : high ? 0.125 : 0.07) * k, H = boot ? Hboot : u => (u < 0.12 ? 0.036 * k * Math.sin(u / 0.12 * Math.PI / 2) : u < 0.55 ? k * (0.036 + 0.042 * Math.sin(Math.min(1, (u - 0.12) / 0.43) * Math.PI / 2)) : 0.078 * k + (Hc - 0.078 * k) * Math.min(1, (u - 0.55) / 0.3)) * Math.pow(env(u), 0.35);
   const X = u => L * (0.5 - u), y0 = S - 0.004 * k, u0 = boot ? 0.66 : 0.6, u1 = 0.93;
   // the upper: rows along u, a superelliptic arch across (v = 0 one side's bottom, PI the other's). It is TWO strips,
   // v 0 .. PI/2 - vo(u) and PI/2 + vo(u) .. PI, so the foot opening's edge follows the oval exactly (skipping whole
@@ -9527,7 +9530,7 @@ function sneakerShoe(P) {
     const lace = (u0_, s0, u1_, s1, hi) => { const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(surf(u0_ + (u1_ - u0_) * t, Math.PI / 2 + (s0 + (s1 - s0) * t) * dv, (0.0016 + hi * Math.sin(Math.PI * t)) * k).p); } add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 84, 0.0016 * k, 8, false), 'cap')); };
     lace(uAt(0), -1, uAt(0), 1, 0.0015);
     for (let n = 0; n < NE - 1; n++) { lace(uAt(n), 1, uAt(n + 1), -1, 0.0018); lace(uAt(n), -1, uAt(n + 1), 1, 0.0036); } }
-  const tab = boot ? new THREE.BoxGeometry(0.005 * k, 0.045 * k, 0.024 * k).translate(X(0.99) + 0.003 * k, y0 + Hc - 0.004 * k, 0)   /* (12-06, contact audit) 3 mm forward: ON the shaft's back, it stood 2.1 mm behind it */ : new THREE.BoxGeometry(0.006 * k, 0.03 * k, 0.022 * k).translate(X(0.995), y0 + Hc * 0.75, 0); add(tagMesh(tab, 'cap'));   // a boot's pull loop stands ~2 cm over the rim
+  const tab = boot ? new THREE.BoxGeometry(0.005 * k, 0.045 * k, 0.024 * k).translate(X(0.99) + 0.003 * k, y0 + Hc - 0.004 * k, 0)   /* (12-06, contact audit) 3 mm forward: ON the shaft's back, it stood 2.1 mm behind it */ : new THREE.BoxGeometry(0.006 * k, 0.03 * k, 0.022 * k).translate(X(0.995), y0 + Hc * 0.75, 0); if (!P.skate) add(tagMesh(tab, 'cap'));   // a boot's pull loop stands ~2 cm over the rim; (12-07 hunt) a skate has none (seen edge-on it stood up behind the collar like a rod)
   // a sneaker's rubber TOE CAP wrapping the toe from the sole up (the first thing that says 'sneaker', refs), 0.9 mm proud
   if (!boot && !P.skate) add(chSheet((a, b) => { const u = 0.004 + 0.11 * b, v = 0.02 + (Math.PI - 0.04) * a, p0 = pt(u, v), p1 = pt(u + 1e-3, v), p2 = pt(u, v + 1e-3), d1 = new THREE.Vector3(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]), d2 = new THREE.Vector3(p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]), n = d1.cross(d2).normalize(); if (n.x < 0 && n.y < 0.3) n.negate(); const lf = 0.0009 * k * Math.min(1, b * 8, (1 - b) * 8 + 0.2); return new THREE.Vector3(p0[0] + n.x * lf, p0[1] + n.y * lf, p0[2] + n.z * lf); }, 40, 10, 0.0009 * k, 'label'));
   // TOE SPRING (refs 10-15 mm on a sneaker, 8-12 on a boot): everything ahead of u 0.3 lifts on a parabola; the normals
@@ -25935,7 +25938,10 @@ function wnSkate(add, x, ry, hockey) {
       [0.1, 0.05], [0.05, 0.05], [0, 0.05], [-0.05, 0.05], [-0.1, 0.05], [-0.15, 0.05]];
   if (hockey) a(tagMesh(wnExtrude(blade, 0.004, 'glass').geometry.rotateY(-Math.PI / 2), 'glass'));
   const ys = hockey ? 0.071 : 0.06;
-  if (hockey) a(rwBox(0.03, 0.045, 0.29, 0, 0.026, 0, 'label'));
+  // (12-07 hunt) the hockey HOLDER as it is moulded: a 12 mm wide side profile over the blade, a front and a rear tower
+  // rising to 32 mm mount plates under the boot, an open window between them (a 3 x 4.5 x 29 cm box read as a brick)
+  if (hockey) { a(tagMesh(wnExtrude([[-0.135, 0.026], [0.135, 0.026], [0.142, 0.036], [0.132, ys], [0.05, ys], [0.04, 0.052], [0.028, 0.043], [-0.028, 0.043], [-0.042, 0.052], [-0.055, ys], [-0.132, ys], [-0.142, 0.036]], 0.012, 'label').geometry.rotateY(-Math.PI / 2), 'label'));
+    for (const zc of [-0.093, 0.093]) a(rwBox(0.032, 0.005, 0.082, 0, ys - 0.005, zc, 'label')); }
   // the boot (11-28 look pass: an extruded side outline with flat sides read as a box): the lace-up boot builder (a
   // rounded upper, laces, a tongue, its 20 mm heel), 28 cm long, the shaft 15 % taller like a skate's, toe forward (+z)
   const bt = sneakerShoe({ len: 0.28, style: 'laceboot', pair: 'one', skate: true }); bt.scale.y = 1.15;
