@@ -14633,7 +14633,7 @@ function locoMesh() {
   add(tagMesh(tcMerge(cab), 'cap'));
   const gl = [], rim = [];
   for (const [x, y, z, r] of [[-1.03, 2.9, -0.65, 0.24], [-1.03, 2.9, 0.65, 0.24], [-3.17, 3.2, -0.6, 0.17], [-3.17, 3.2, 0.6, 0.17]]) { gl.push(new THREE.CylinderGeometry(r, r, 0.02, 32).rotateZ(Math.PI / 2).translate(x, y, z));
-    rim.push(new THREE.TorusGeometry(r + 0.015, 0.03, 8, 32).rotateY(Math.PI / 2).translate(x > -2 ? -0.985 : -3.155, y, z)); }
+    rim.push(new THREE.TorusGeometry(r + 0.015, 0.03, 12, 64).rotateY(Math.PI / 2).translate(x > -2 ? -0.985 : -3.155, y, z)); }   // (12-06 sweep) 64 round x 12 across: at 32 x 8 the 51 cm window frames showed flats
   add(tagMesh(tcMerge(gl), 'glass')); add(tagMesh(tcMerge(rim), 'label'));
   add(sfBox(1.0, 1.5, 2.4, -3.7, 1.35, 0, 'cap', 0.05));   // the coal bunker
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, coal = [new THREE.SphereGeometry(1, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.46, 0.2, 1.12).translate(-3.7, 2.84, 0)];
@@ -25262,7 +25262,7 @@ function beehiveMesh(P) {
     add(rwBox(0.52, 0.03, 0.52, 0, 0.42, 0, 'label')); add(rwBox(0.12, 0.012, 0.07, 0, 0.45, 0.2, 'label'));
     const yb = 0.45, Rf = h => 0.185 * Math.pow(Math.max(0, 1 - Math.pow(h / 0.34, 2.2)), 0.55); let s = 0, next = 0, k = 0, yl = yb, Rl = 0.185;
     for (let h = 0.017; h < 0.34; h += 0.0005) { s += Math.hypot(0.0005, Rf(h) - Rf(h - 0.0005)); if (s < next) continue; const R = Rf(h); if (R < 0.045) break;
-      add(tagMesh(new THREE.TorusGeometry(R, 0.0185, 8, Math.max(24, Math.round(R * 300))).rotateX(Math.PI / 2).rotateY(k * 0.37).translate(0, yb + h, 0), 'cap')); yl = yb + h; Rl = R; next += 0.03; k++; }
+      add(tagMesh(new THREE.TorusGeometry(R, 0.0185, 8, Math.max(48, Math.round(R * 450))).rotateX(Math.PI / 2).rotateY(k * 0.37).translate(0, yb + h, 0), 'cap')); yl = yb + h; Rl = R; next += 0.03; k++; }   // (12-06 sweep) R x 450 round: at R x 300 an 11 cm coil stepped 11 degrees, a polygon outline
     add(tagMesh(new THREE.SphereGeometry(Rl + 0.012, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.7, 1).translate(0, yl - 0.004, 0), 'cap'));
     return centreGroup(new THREE.Group().add(g)); }
   const wx = 0.413, dz = 0.508;
