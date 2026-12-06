@@ -13,6 +13,15 @@ const near = (a, b) => (typeof a === "number" && typeof b === "number" ? Math.ab
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 function fmt(r, v) { return r.int ? String(Math.round(v)) : (Math.abs(v) < 1 ? v.toFixed(3).replace(/0+$/, "").replace(/\.$/, "") : v.toFixed(2)); }
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+// The framework CSS draws every editor slider's orange up to var(--pxf-fill, 50%). Its own fill helper (theme.mjs
+// _pxfUpdateFill: a page-wide input listener + a patched value setter) only reaches sliders ALREADY inside the overlay,
+// and renderPanel builds each slider detached and sets its value before attaching it, then rebuilds on every change:
+// so every slider fell back to 50 % (the user 12-06, UI #48). The BUILD call is the fix (mutation-checked live); the
+// input and syncValues calls keep it right without leaning on that global patch. Every other change rebuilds the panel.
+function fillOf(rg) {
+  const mn = +rg.min, mx = +rg.max, v = +rg.value;
+  rg.style.setProperty("--pxf-fill", (mx > mn ? clamp((v - mn) / (mx - mn), 0, 1) * 100 : 0) + "%");
+}
 
 // The prompt-text fold, remembered per browser (a viewer convenience: localStorage may be blocked, then it stays folded)
 const TEXTS_KEY = "pixaroma.props.textsOpen";
@@ -112,7 +121,7 @@ function syncValues(E) {
   for (const row of E.rightEl.querySelectorAll(".pix-ppe-row[data-k]")) {
     const r = pr.ROWDEF[row.dataset.k]; if (!r || r.type === "choice") continue;
     const rg = row.querySelector("input[type=range]"), nm = row.querySelector(".num");
-    if (rg) rg.value = P[r.k];
+    if (rg) { rg.value = P[r.k]; fillOf(rg); }
     if (nm && document.activeElement !== nm) nm.value = fmt(r, P[r.k]);
   }
 }
@@ -217,10 +226,10 @@ export function renderPanel(E) {
       row.append(lab, chips);
     } else {
       const rg = el("input"); rg.type = "range"; rg.min = r.min; rg.max = r.max; rg.step = r.st; rg.value = P[r.k];
-      rg.setAttribute("aria-label", r.l);
+      rg.setAttribute("aria-label", r.l); fillOf(rg);
       const nm = el("input", "num"); nm.type = "text"; nm.inputMode = "decimal"; nm.value = fmt(r, P[r.k]);
       nm.setAttribute("aria-label", `${r.l} value`);
-      rg.addEventListener("input", () => { const v = r.int ? Math.round(+rg.value) : +rg.value; nm.value = fmt(r, v); setK(r.k, v, false); });
+      rg.addEventListener("input", () => { fillOf(rg); const v = r.int ? Math.round(+rg.value) : +rg.value; nm.value = fmt(r, v); setK(r.k, v, false); });
       rg.addEventListener("change", () => { const v = r.int ? Math.round(+rg.value) : +rg.value; setK(r.k, v, true); });
       nm.addEventListener("keydown", nm._pixKey = (e) => { e.stopPropagation(); if (e.key === "Enter") nm.blur(); });
       nm.addEventListener("change", () => { const v = clamp(parseFloat(nm.value) || 0, r.min, r.max); setK(r.k, r.int ? Math.round(v) : v, true); });
@@ -276,7 +285,7 @@ export function renderPanel(E) {
   xf.appendChild(el("div", "pix-ppe-h", st.objects.length > 1 ? `Place ${isPlural(pr.noun) ? "these" : "this"} ${pr.noun} (${st.sel + 1} of ${st.objects.length})` : `Place the ${pr.noun}`));
   const place = (k, label, min, max, step, val, f = (v) => v) => {
     const row = el("div", "pix-ppe-row"), lab = el("span", "l", label);
-    const rg = el("input"); rg.type = "range"; rg.min = min; rg.max = max; rg.step = step; rg.value = val; rg.setAttribute("aria-label", label);
+    const rg = el("input"); rg.type = "range"; rg.min = min; rg.max = max; rg.step = step; rg.value = val; rg.setAttribute("aria-label", label); fillOf(rg);
     const nm = el("input", "num"); nm.type = "text"; nm.value = String(Math.round(val * 100) / 100); nm.setAttribute("aria-label", `${label} value`);
     const put = (v, commit) => {
       // placeObject: what stands on this prop turns / spreads with it, then it is settled
@@ -284,7 +293,7 @@ export function renderPanel(E) {
       placeObject(s2, s2.sel, { [k]: f(v) }, E.mine);
       if (commit) { liveDone(E); E.commit(s2); } else { liveFrom(E); E.live(s2); }
     };
-    rg.addEventListener("input", () => { nm.value = String(Math.round(+rg.value * 100) / 100); put(+rg.value, false); });
+    rg.addEventListener("input", () => { fillOf(rg); nm.value = String(Math.round(+rg.value * 100) / 100); put(+rg.value, false); });
     rg.addEventListener("change", () => put(+rg.value, true));
     nm.addEventListener("keydown", nm._pixKey = (e) => { e.stopPropagation(); if (e.key === "Enter") nm.blur(); });
     nm.addEventListener("change", () => put(clamp(parseFloat(nm.value) || 0, min, max), true));
