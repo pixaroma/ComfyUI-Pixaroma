@@ -27982,19 +27982,39 @@ const FBLK_PRESETS = [['Folded blanket', {}], ['Folded throw with fringe', { fri
 const FBLK_TABS = [{ id: 'shape', name: 'Blanket', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['one', 'One folded throw'], ['stack', 'Stack of three']] }, { k: 'fringe', l: 'Fringe', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
 const blanketWords = P => `${P.kind === 'stack' ? 'A stack of three folded blankets' : 'A folded throw blanket'}, soft rounded fold edges in layers${P.fringe === 'yes' ? ', a fringe of tassels along the front' : ''}.`;
 function blanketMesh(P) {
+  // (12-06 fix 53, the coordinator: rebuild with clothPiece + real fringe tassels; it was rigid slabs with half-cylinder
+  // folds and the fringe 6-sided rods) each blanket ONE soft folded cloth, the shared clothPiece (a full round edge, the
+  // folded layers as soft grooves, the fleece's ripple), turned half round so its layered edge faces the front and the fold
+  // roll the back; in a stack each blanket rests on the one below (its underside = that one's top, through each one's own
+  // turn). The fringe: twisted tassels coming out from under the bottom blanket's front edge and lying on the floor, each
+  // two strands twisted round each other to a knot, then a loose tuft of fibres with tapered ends.
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  const sets = P.kind === 'stack' ? [[0.4, 0.34, 3, 0.015, 'glass', 0], [0.37, 0.32, 3, 0.014, 'cap', 0.06], [0.35, 0.3, 3, 0.014, 'liquid', -0.04]] : [[0.38, 0.32, 4, 0.021, 'glass', 0]];   // (12-03) a fleece throw's layers are about 2 cm
-  let y = 0;
-  for (const [L, W, n, t, zone, rot] of sets) {
-    const b = new THREE.Group();
-    for (let j = 0; j < n; j++) b.add(softSlab(L - (j % 2) * 0.006, t + 0.001, W - j * 0.003, t * 0.48, 0.002, (j % 2 ? 0.003 : -0.002), y + j * t, j * 0.0015, zone));
-    // (12-03, 'four independent rigid slabs with matching exposed edges') ONE blanket folded on itself: a rounded fold edge
-    // joins each layer to the next, on alternating sides (a half round as tall as the two layers, flush with their ends)
-    for (let j = 0; j < n - 1; j++) { const sd = j % 2 ? -1 : 1, Lj = L - 0.003, cy = y + (j + 1) * t, fg = new THREE.CylinderGeometry(t * 1.02, t * 1.02, W - j * 0.003 - 2.2 * t, 28, 1, false, sd > 0 ? 0 : Math.PI, Math.PI);   // stops short of the slabs' rounded corners
-      fg.rotateX(Math.PI / 2).translate(sd * (Lj / 2 - t) + 0.0005, cy + 0.0005, j * 0.0015); b.add(tagMesh(fg, zone)); }
-    b.rotation.y = rot; g.add(b); y += n * t;
+  const sets = P.kind === 'stack' ? [[0.4, 0.34, 3, 0.045, 'glass', 0], [0.37, 0.32, 3, 0.042, 'cap', 0.06], [0.35, 0.3, 3, 0.042, 'liquid', -0.04]] : [[0.38, 0.32, 4, 0.084, 'glass', 0]];   // (12-03) a fleece throw's layers are about 2 cm
+  let below = () => 0;
+  sets.forEach(([L, W, n, th, zone, rot], k) => {
+    const lb = below, A = rot + Math.PI, c = Math.cos(A), s = Math.sin(A), toW = (x, z) => [x * c + z * s, -x * s + z * c], toL = (x, z) => [x * c - z * s, x * s + z * c];   // rotation.y = A: local -> world and back
+    const thick = (x, z) => { const u = clamp(x / (L / 2), -1, 1), v = clamp(z / (W / 2), -1, 1); return th * (1 - 0.06 * (1 - u * u) * (1 - v * v) - 0.15 * Math.pow(Math.abs(u * v), 3)); };
+    const bot = (x, z) => { const [xw, zw] = toW(x, z); return lb(xw, zw) - (k ? 0.0003 : 0); }, top = (x, z) => bot(x, z) + thick(x, z);
+    const piv = new THREE.Group(); piv.rotation.y = A; piv.add(clothPiece(0, 0, L, W, bot, top, { layers: n, rc: 0.03, seed: k + 3, zone, col: COL[zone] || COL.glass, Re: th / 2, rip: 0.00035, nR: Math.max(18, Math.round(Math.PI * th / 2 / 0.003)) })); add(piv);
+    below = (xw, zw) => { const [x, z] = toL(xw, zw); return top(x, z); };
+  });
+  if (P.fringe === 'yes') {
+    const [L, W, , th] = sets[0], Re = th / 2, rs = 0.0011, h = rs * 0.85, yc = rs + h, d0 = Re - Math.sqrt(Re * Re - (Re - yc) ** 2), z0 = W / 2 - d0 - 0.004, geos = [], N = 24;
+    const hsh = i => { const v = Math.sin(i * 91.7 + 3.1) * 43758.5453; return v - Math.floor(v); };
+    for (let i = 0; i < N; i++) {
+      const x0 = -L / 2 + 0.036 + i * (L - 0.072) / (N - 1) + (hsh(i) - 0.5) * 0.003, a = (hsh(i + 40) - 0.5) * 0.14, bend = (hsh(i + 80) - 0.5) * 0.004, len = W / 2 - z0 + 0.04 + (hsh(i + 120) - 0.5) * 0.008;
+      const dx = Math.sin(a), dz = Math.cos(a), at = u => [x0 + dx * u * len + dz * bend * Math.sin(Math.PI * u), z0 + dz * u * len - dx * bend * Math.sin(Math.PI * u)];   // the centre line on the floor, a slight bend
+      const uk = 0.8, ph0 = hsh(i + 160) * 6.28;
+      for (const sp of [0, Math.PI]) { const pts = [];   // two strands twisted round each other, 8 mm a turn, the lower one touching the floor
+        for (let q = 0; q <= 96; q++) { const u = uk * q / 96, [x, z] = at(u), phi = ph0 + sp + 2 * Math.PI * u * len / 0.008, hu = h * sstep(0.002, 0.012, u * len * dz) * (1 - sstep(uk * len - 0.006, uk * len - 0.0015, u * len)); pts.push(new THREE.Vector3(x + dz * hu * Math.sin(phi), rs + hu + hu * Math.cos(phi), z - dx * hu * Math.sin(phi))); }   /* one bundle where it leaves the cloth and again into the knot, the twist between (a twist bobbing through the sloped edge left 1 mm bits poking out) */
+        geos.push(gaTube(pts, () => rs, 8, COL.label, 80).geometry); }
+      const [kx, kz] = at(uk), kn = new THREE.SphereGeometry(rs * 2.1, 20, 14); kn.scale(1, 1, 1.3); kn.rotateY(a); kn.translate(kx, rs * 2.1, kz); geos.push(kn);   // the knot
+      for (let f = 0; f < 5; f++) { const fa = a + (f - 2) * 0.09 + (hsh(i * 5 + f) - 0.5) * 0.06, fl = 0.008 + hsh(i * 7 + f) * 0.005, rf = 0.00045, pts = [];   // the loose tuft past the knot, tapered ends
+        for (let q = 0; q <= 8; q++) { const t = q / 8, rr = 0.0004 + (fl + 0.0026) * t; pts.push(new THREE.Vector3(kx + Math.sin(fa) * rr, rf + (rs * 2.1 - rf) * (1 - sstep(0, 0.4, t)) + 0.0003 * (f % 2) * (1 - t), kz + Math.cos(fa) * rr)); }   /* out of the knot's middle, down to the floor */
+        geos.push(gaTube(pts, t => rf * Math.sqrt(Math.max(0.05, Math.min(1, (1 - t) / 0.25))), 6, COL.label, 18).geometry); }
+    }
+    const I4 = new THREE.Matrix4(); add(tagMesh(trMerge(geos.map(geo => ({ geo, m: I4 }))), 'label'));   // indexed (tcMerge unrolls every triangle: 312k vertices for the fringe)
   }
-  if (P.fringe === 'yes') { const [L, W] = sets[0]; for (let i = 0; i < 24; i++) add(fsCyl(0.0025, 0.045, 'z', -L / 2 + 0.02 + i * (L - 0.04) / 23, 0.0025, W / 2 + 0.015, 'label', 6)); }
   return centreGroup(new THREE.Group().add(g));
 }
 // FOLDED TOWELS (bath towel 69 x 137 folded to 24 x 32 x 4.5 cm; hand towel 41 x 71 folded to 20 x 18 x 2.5) in a stack,
@@ -28039,7 +28059,8 @@ function clothPiece(cx, cz, L, W, bot, top, o) {
     P.push(p); C.push(c); };
   const dB = Re + 0.004, lamB = Array.from({ length: 9 }, (_, i) => 0.96 * i / 8), nT = Math.round(clamp(Math.max(a, b) / 0.0044, 16, 36)), lamT = Array.from({ length: nT + 1 }, (_, i) => 0.96 * i / nT);   /* the top's rings ~3 mm apart so the ripple is not sampled into radial streaks; the hidden underside needs few */
   lamB.forEach(l => ring(dB, -1, true, l)); ring(Re + 0.0015, -1, true); ring(Re, -1, true);
-  for (let i = 1; i < 18; i++) { const al = -Math.PI / 2 + Math.PI * i / 18; ring(Re * (1 - Math.cos(al)), Math.sin(al), false); }
+  const nR = o.nR || 18;   // (12-06 fix 53) rings round the edge: 18 for a towel; a deep blanket edge (4 cm round) needs ~3 mm apart or it shows steps and streaks
+  for (let i = 1; i < nR; i++) { const al = -Math.PI / 2 + Math.PI * i / nR; ring(Re * (1 - Math.cos(al)), Math.sin(al), false); }
   ring(Re, 1, true); ring(Re + 0.0015, 1, true); lamT.slice().reverse().forEach(l => ring(dB, 1, true, l));
   const m = gridMesh(P, C, M); m.userData.zone = o.zone || 'glass'; return m;
 }
