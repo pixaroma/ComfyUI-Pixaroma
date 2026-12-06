@@ -7715,26 +7715,39 @@ function glassMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 function cutleryMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = P.len, piece = (kind, z) => {
-    // (11-29) hk: a SPOON shorter than 20 cm (the teaspoon) gets a narrower handle and bowl, in step with its length
-    // (fixed widths gave the 14 cm teaspoon a bowl wider than long and a paddle handle); 20 cm and longer are unchanged.
-    // Only the spoon: a fork's and a knife's head keep fixed neck widths, so a narrowed handle left a 1 mm step (review)
-    const pg = new THREE.Group(); pg.position.z = z; g.add(pg); const hl = L * 0.58, sh = new THREE.Shape(), hk = kind === 'spoon' ? Math.min(1, L / 0.2) : 1;
-    // the handle outline: narrow at the neck, wide and rounded at the end
-    sh.moveTo(0, -0.004 * hk); sh.quadraticCurveTo(hl * 0.6, -0.006 * hk, hl * 0.92, -0.011 * hk); sh.quadraticCurveTo(hl * 1.02, 0, hl * 0.92, 0.011 * hk); sh.quadraticCurveTo(hl * 0.6, 0.006 * hk, 0, 0.004 * hk); sh.lineTo(0, -0.004 * hk);
-    const hg = new THREE.ExtrudeGeometry(sh, { depth: 0.0022, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0006, bevelSegments: 1, curveSegments: 12 }); hg.rotateX(-Math.PI / 2); hg.translate(0, 0.0006, 0); pg.add(tagMesh(hg, 'label'));
-    if (kind === 'spoon') { const bl = L * 0.28, bw = 0.021 * hk, prof = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI / 2; prof.push(ktV(Math.sin(a), 1 - Math.cos(a))); }
-      const outer = prof.map(p => ktV(p.x, p.y * 0.35)), inner = prof.slice().reverse().map(p => ktV(Math.max(0.0004, p.x - 0.06), p.y * 0.35 + 0.06));
-      const bg = new THREE.LatheGeometry(outer.concat(inner), 40); bg.scale(bl / 2, 0.018, bw); bg.translate(-bl / 2 + 0.004, 0, 0); pg.add(tagMesh(bg, 'label'));
-      // the neck: a short rod rising from the handle (x 14 mm, 1.9 mm up) to the bowl's back rim (x 3.5 mm, 5.2 mm up);
-      // a level rod centred at x -2 mm ran 14 mm INTO the bowl and showed as a stub inside it (11-29)
-      const na = ktV(0.014, 0.0019), nb = ktV(0.0035, 0.0052), nd = new THREE.Vector3(nb.x - na.x, nb.y - na.y, 0), nl = nd.length();
-      const nk = new THREE.CylinderGeometry(0.0018, 0.0018, nl, 12); nk.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), nd.normalize())); nk.translate((na.x + nb.x) / 2, (na.y + nb.y) / 2, 0); pg.add(tagMesh(nk, 'label'));
-    } else if (kind === 'fork') { const fl = L * 0.32, hs = new THREE.Shape(); hs.moveTo(0, -0.004); hs.lineTo(-fl * 0.35, -0.012); hs.lineTo(-fl * 0.42, -0.0125); hs.lineTo(-fl * 0.42, 0.0125); hs.lineTo(-fl * 0.35, 0.012); hs.lineTo(0, 0.004); hs.lineTo(0, -0.004);
-      const fg = new THREE.ExtrudeGeometry(hs, { depth: 0.0022, bevelEnabled: false }); fg.rotateX(-Math.PI / 2); fg.translate(0, 0.0006, 0); pg.add(tagMesh(fg, 'label'));
-      for (let i = 0; i < 4; i++) { const z = -0.0105 + i * 0.007; pg.add(arBox(fl * 0.6, 0.0022, 0.0035, 0, -fl * 0.42 - fl * 0.3 + 0.002, 0.0006 + 0.004 * 0, z, 'label')); }
-    } else { const bl = L * 0.42, ks = new THREE.Shape(); ks.moveTo(0, -0.0035); ks.lineTo(-bl * 0.9, -0.0085); ks.quadraticCurveTo(-bl * 1.02, -0.006, -bl, 0.006); ks.lineTo(-bl * 0.1, 0.009); ks.lineTo(0, 0.0035); ks.lineTo(0, -0.0035);
-      const kg = new THREE.ExtrudeGeometry(ks, { depth: 0.0018, bevelEnabled: false }); kg.rotateX(-Math.PI / 2); kg.translate(0, 0.0004, 0); pg.add(tagMesh(kg, 'label')); }
+  // (12-06 REBUILD from a ChatGPT model sheet, props_refs_1206\cutlery_views.png; the user: everything a flat plate,
+  // rake-like fork tines, a flat disc spoon bowl with a rim and a stub at its neck, a knife with a step, flat paddle
+  // handles lying dead flat) one matching set, each piece RINGS of cross-sections along its length (ktRows): a rounded
+  // handle thicker in the middle widening to a round end, a slim neck, a gentle S from the side (the handle end and the
+  // neck rest on the table, the head rises); the spoon's bowl a dish (the section sags, a thin round rim), the fork's
+  // head splitting into four tines that curve up to round points, the knife's blade flowing out of the neck, a thick
+  // back and a thin edge. Profiles are tables by u (0 = handle end, 1 = tip) through splines. x along (the handle end at
+  // +x, the head toward -x as before), y up, z across. A piece under 20 cm narrows with its length (the teaspoon).
+  const g = new THREE.Group(), L = P.len, hk = Math.min(1, L / 0.2), sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const tabF = (tab) => { const pts = new THREE.SplineCurve(tab.map(([u, v]) => new THREE.Vector2(u, v))).getPoints(400); return u => { for (let i = 1; i < pts.length; i++) if (pts[i].x >= u) { const a = pts[i - 1], b = pts[i]; return a.y + (b.y - a.y) * (u - a.x) / Math.max(1e-9, b.x - a.x); } return pts[pts.length - 1].y; }; };
+  const HANDLE_W = [[0, 0.0006], [0.012, 0.0048], [0.045, 0.0073], [0.12, 0.0079], [0.25, 0.0069], [0.42, 0.0048], [0.56, 0.0031], [0.62, 0.0029]];
+  const HANDLE_B = [[0, 0.0016], [0.05, 0.0003], [0.1, 0], [0.2, 0.0007], [0.32, 0.0013], [0.46, 0.0009], [0.6, 0]];
+  const HANDLE_T = [[0, 0.0012], [0.025, 0.0027], [0.1, 0.0035], [0.25, 0.0036], [0.45, 0.003], [0.6, 0.0024]];
+  const ring = (u, w, b, t, d, edge, zc) => { const out = [], x = L * (0.58 - u), M = 32;
+    for (let j = 0; j < M; j++) { const f = 2 * Math.PI * j / M, c = Math.cos(f), s0 = Math.sin(f), s = Math.sign(c) * Math.pow(Math.abs(c), 0.7), h = Math.sign(s0) * Math.pow(Math.abs(s0), 0.85);
+      const thin = 1 - edge * (1 - s) / 2, mid = b + t / 2 + d * s * s; out.push(new THREE.Vector3(x, mid + h * t / 2 * thin, zc + w * s)); }
+    return out; };
+  const piece = (kind, z0) => { const add = m => { m.position.z = z0; g.add(m); return m; };
+    const W = tabF(HANDLE_W.concat(kind === 'spoon' ? [[0.655, 0.0052], [0.7, 0.0128], [0.77, 0.0196], [0.85, 0.0216], [0.92, 0.0196], [0.97, 0.0135], [0.995, 0.005], [1, 0.0004]]
+      : kind === 'fork' ? [[0.67, 0.0048], [0.71, 0.0082], [0.75, 0.0101], [0.77, 0.0104]] : [[0.585, 0.0036], [0.62, 0.0068], [0.66, 0.0088], [0.9, 0.0092], [0.965, 0.0072], [0.993, 0.003], [1, 0.0004]]));
+    const B = tabF(HANDLE_B.concat(kind === 'spoon' ? [[0.7, 0.0004], [0.8, 0.0001], [0.86, 0], [0.93, 0.0012], [0.98, 0.0032], [1, 0.0042]]
+      : kind === 'fork' ? [[0.7, 0.0008], [0.77, 0.0022], [0.85, 0.0045], [0.93, 0.0078], [1, 0.0112]] : [[0.7, 0.0002], [0.85, 0.0004], [1, 0.0006]]));
+    const T = tabF(HANDLE_T.concat(kind === 'spoon' ? [[0.68, 0.0019], [0.75, 0.0016], [0.95, 0.0014], [1, 0.0009]] : kind === 'fork' ? [[0.68, 0.0022], [0.77, 0.002]] : [[0.62, 0.0023], [0.68, 0.0019], [1, 0.0014]]));
+    const D = kind === 'spoon' ? tabF([[0, 0], [0.64, 0], [0.7, 0.0022], [0.78, 0.0068], [0.85, 0.0082], [0.92, 0.0068], [0.975, 0.0028], [1, 0]]) : () => 0;
+    const uEnd = kind === 'fork' ? 0.775 : 1, rings = [], NU = 170;
+    for (let i = 1; i < NU; i++) { const u = uEnd * (1 - Math.cos(Math.PI * i / NU)) / 2, dsh = kind === 'spoon' && u > 0.64 ? D(u) : 0;
+      rings.push(ring(u, W(u) * hk, B(u), T(u), dsh, kind === 'knife' ? 0.62 * sm(0.6, 0.67, u) : 0, 0)); }
+    const pA = new THREE.Vector3(L * 0.58, B(0) + T(0) / 2, 0), pB = new THREE.Vector3(L * (0.58 - uEnd), B(uEnd) + T(uEnd) / 2 + D(uEnd), 0);
+    add(tagMesh(ktRows(rings, pA, pB), 'label'));
+    if (kind === 'fork') for (const zt of [-0.0074, -0.0025, 0.0025, 0.0074]) { const tr = [];
+      for (let i = 0; i < 60; i++) { const u = 0.755 + (1 - 0.755) * i / 60, f = (u - 0.755) / 0.245, tw = (0.0016 - 0.0008 * f) * hk * (i < 54 ? 1 : Math.cos(Math.PI / 2 * (i - 53) / 7)), tt = (0.0019 - 0.0006 * f);
+        tr.push(ring(u, tw, B(u) + (0.002 - tt) / 2, tt, 0, 0, zt * hk)); }
+      add(tagMesh(ktRows(tr, null, new THREE.Vector3(L * (0.58 - 1), B(1) + 0.001, zt * hk)), 'label')); }
   };
   if (P.kind === 'set') { piece('fork', -0.04); piece('knife', 0); piece('spoon', 0.04); } else piece(P.kind, 0);
   return centreGroup(new THREE.Group().add(g));
