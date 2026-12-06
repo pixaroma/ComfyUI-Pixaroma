@@ -25746,8 +25746,17 @@ const WINTER_ZONES = 'Zones colours: red = sled boards, the saucer, skis, skate 
 // luggage rack (two X frames, a pivot bolt, three straps at 50 cm), empty or with a suitcase. A small steel safe
 // (45 x 35 x 40 cm) with a dial or a keypad, or standing open with a shelf and its contents.
 function htCaster(add, x, z, r) { add(rwBox(0.05, 0.12 - r, 0.045, x, r, z, 'glass')); add(tagMesh(new THREE.CylinderGeometry(r, r, 0.03, 32).rotateX(Math.PI / 2).translate(x, r, z), 'cap')); }
-function htCase(add, w, h, d, x, y, z, up) { add(lbAt(fmRoundBox(w, h, d, 0.03, 0.05, null, 'label'), x, y, z));
-  add(tagMesh(new THREE.TorusGeometry(0.045, 0.009, 6, 23, Math.PI).translate(x, y + h - 0.005, z), 'glass')); }
+// (12-06 fault hunt) a hotel suitcase = the pack's own hard-shell case (suitcaseMesh: ribs, a zip line, spinner
+// wheels, side handles; it was a plain rounded box with a bare loop): turned by a basis (where its width, height and
+// depth axes go, det +1), its box centred on (x, z) with its lowest point at y0, recoloured to the hotel zones (shell
+// yellow, wheels red, wheel housings blue)
+function htSuitcase(g, P, bx, by, bz, x, y0, z) { const sc = suitcaseMesh(P), zm = { cap: 'label', label: 'glass', foot: 'cap' };
+  sc.traverse(o => { if (!o.isMesh) return; if (zm[o.userData.zone]) o.userData.zone = zm[o.userData.zone];
+    const ca = o.geometry.attributes.color;   // the swept shell carries its zone as vertex colours
+    if (ca) for (let i = 0; i < ca.count; i++) for (const [a, b] of Object.entries(zm)) if (Math.abs(ca.getX(i) - COL[a].r) + Math.abs(ca.getY(i) - COL[a].g) + Math.abs(ca.getZ(i) - COL[a].b) < 0.01) { ca.setXYZ(i, COL[b].r, COL[b].g, COL[b].b); break; } });
+  const hold = new THREE.Group().add(sc); hold.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(bx, by, bz));
+  hold.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(hold), c = bb.getCenter(fmV(0, 0, 0));
+  hold.position.set(x - c.x, y0 - bb.min.y, z - c.z); g.add(hold); return hold; }
 function luggageCartMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) htCaster(add, sx * 0.42, sz * 0.24, 0.055);
@@ -25759,7 +25768,11 @@ function luggageCartMesh(P) {
     add(tagMesh(new THREE.SphereGeometry(0.035, 24, 12).translate(sx * 0.48, 1.88, 0), 'glass'));
     add(tagMesh(new THREE.CylinderGeometry(0.012, 0.012, 0.52, 16, 10).rotateY(Math.PI / 12).rotateX(Math.PI / 2).translate(sx * 0.48, 0.45, 0), 'glass')); }
   add(tagMesh(new THREE.CylinderGeometry(0.014, 0.014, 0.96, 16, 20).rotateZ(Math.PI / 2).translate(0, 1.85, 0), 'glass'));
-  if (P.load === 'bags') { htCase(add, 0.6, 0.22, 0.45, -0.18, 0.17, 0); htCase(add, 0.45, 0.2, 0.36, -0.18, 0.39, 0.02); htCase(add, 0.32, 0.6, 0.24, 0.3, 0.17, 0); }
+  // three real suitcases on the deck (they were plain rounded boxes): two cabin cases lying on their backs, one on the
+  // other turned end for end (45 x 67 x 22 each, clear of the end posts at x 0.48), and a large one standing (28 deep)
+  if (P.load === 'bags') { const a = htSuitcase(g, SC_DEF2, fmV(1, 0, 0), fmV(0, 0, -1), fmV(0, 1, 0), -0.2, 0.17, 0);
+    htSuitcase(g, SC_DEF2, fmV(-1, 0, 0), fmV(0, 0, 1), fmV(0, 1, 0), -0.19, new THREE.Box3().setFromObject(a).max.y, 0.015);
+    htSuitcase(g, { size: 'large', handle: 'in' }, fmV(0, 0, 1), fmV(0, 1, 0), fmV(-1, 0, 0), 0.3, 0.17, 0); }
   return centreGroup(new THREE.Group().add(g));
 }
 // (11-30) a dome profile as a smooth curve (a few straight pieces showed flat bands close up), never inside the axis
@@ -25799,15 +25812,8 @@ function luggageRackMesh(P) {
     for (const sx of [-1, 1]) bcStrut(add, fmV(sx * (0.27 + (sz > 0 ? 0.0 : 0.03)), yt, sz * 0.2), fmV(sx * (0.27 + (sz > 0 ? 0.0 : 0.03)), 0.016, -sz * 0.2), 0.035, 'label', 0.022); }
   for (const sx of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.008, 0.008, 0.09, 10, 9).rotateZ(Math.PI / 2).translate(sx * 0.285, (yt + 0.016) / 2, 0), 'glass'));
   for (const x of [-0.2, 0, 0.2]) { const st = new THREE.BoxGeometry(0.05, 0.003, 0.4, 1, 1, 10), sp = st.attributes.position; for (let k = 0; k < sp.count; k++) { const z = sp.getZ(k); sp.setY(k, sp.getY(k) + yt + 0.014 - 0.012 * (1 - Math.pow(z / 0.2, 2))); } st.computeVertexNormals(); st.translate(x, 0, 0); add(tagMesh(st, 'cap')); }
-  // the suitcase (12-06 fault hunt): the pack's own hard-shell cabin case (ribs, a zip line, spinner wheels) laid on its
-  // back across the straps, recoloured to the hotel zones (shell yellow, wheels red); it was a plain rounded box
-  if (P.load === 'case') { const sc = suitcaseMesh(SC_DEF2), zm = { cap: 'label', label: 'glass', foot: 'cap' };
-    sc.traverse(o => { if (!o.isMesh) return; if (zm[o.userData.zone]) o.userData.zone = zm[o.userData.zone];
-      const ca = o.geometry.attributes.color;   // the swept shell carries its zone as vertex colours
-      if (ca) for (let i = 0; i < ca.count; i++) for (const [a, b] of Object.entries(zm)) if (Math.abs(ca.getX(i) - COL[a].r) + Math.abs(ca.getY(i) - COL[a].g) + Math.abs(ca.getZ(i) - COL[a].b) < 0.01) { ca.setXYZ(i, COL[b].r, COL[b].g, COL[b].b); break; } });
-    const hold = new THREE.Group().add(sc); hold.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(fmV(0, 0, 1), fmV(1, 0, 0), fmV(0, 1, 0)));
-    hold.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(hold), c = bb.getCenter(fmV(0, 0, 0));
-    hold.position.set(-c.x, yt + 0.0107 - bb.min.y, -c.z); g.add(hold); }
+  // the suitcase (12-06 fault hunt) laid on its back across the straps; it was a plain rounded box
+  if (P.load === 'case') htSuitcase(g, SC_DEF2, fmV(0, 0, 1), fmV(1, 0, 0), fmV(0, 1, 0), 0, yt + 0.0107, 0);
   return centreGroup(new THREE.Group().add(g));
 }
 function safeMesh(P) {
