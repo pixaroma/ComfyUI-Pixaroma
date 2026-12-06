@@ -29224,7 +29224,9 @@ function spinTopMesh(P) {
     [[[R, yr], [R + 0.0002, yr + 0.003], [R - 0.002, yr + 0.008]], 'label'],
     [[[R - 0.002, yr + 0.008], [R * 0.66, yr + 0.013], [0.008, yr + 0.016], [0.0045, yr + 0.017]], 'cap'],
     [[[0.0045, yr + 0.017], [0.0045, yr + 0.036], [0.0035, yr + 0.0395], [0.0002, yr + 0.04]], 'foot']];
-  for (const [pr, zone] of parts) add(tagMesh(lbRev(pr, COL.glass, null, 64).geometry, zone));
+  // (12-06 hunt) 144 segments (64 drew the 6 cm rim as a polygon with corners up close and fan bands on the cone), the
+  // dome a spline through its 4 points (they showed as flat rings)
+  for (const [pr, zone] of parts) add(tagMesh(lbRev(pr, COL.glass, null, 144).geometry, zone));
   if (P.pose !== 'spin') g.rotation.z = -Math.atan2(yr, R);   // the cone's side lies flat on the floor
   return centreGroup(new THREE.Group().add(g));
 }
