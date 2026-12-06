@@ -8378,14 +8378,25 @@ function speakerMesh(P) {
     add(arBox(L * 0.35, 0.0018, 0.012, 0, 0, 2 * R - 0.0009, 0, 'label'));
     const ft = new THREE.CylinderGeometry(R * 0.5, R * 0.5, 0.004, 24); ft.scale(L / R * 0.5, 1, 1); ft.translate(0, 0.0015, 0); add(tagMesh(ft, 'foot'));
   } else { const W = P.w, H = P.h, D = P.d;
-    add(chBox(W, H, D, 0.006, 0, 0.008, 0, 'glass', 3));
+    // (12-07) the front is a 26 mm BAFFLE with real openings for the woofer and the port: the cone and its dust cap sat
+    // behind the cabinet's solid front, so the woofer read as a ring on a flat face. The cabinet's front stands 20 mm back
+    // inside the baffle (its rounded front edges hidden, its sides meeting the baffle's back). An opening is cut only
+    // where it fits inside the outline (a hole outside it breaks the triangulation); else the face stays solid
+    add(chBox(W, H, D - 0.02, 0.006, 0, 0.008, -0.01, 'glass', 3));
+    { const bv = 0.002, sh = new THREE.Shape(), w2 = W / 2 - bv, h2 = H / 2 - bv, rr = 0.004, yc = 0.008 + H / 2;
+      sh.moveTo(-w2 + rr, -h2); sh.lineTo(w2 - rr, -h2); sh.absarc(w2 - rr, -h2 + rr, rr, -Math.PI / 2, 0); sh.lineTo(w2, h2 - rr); sh.absarc(w2 - rr, h2 - rr, rr, 0, Math.PI / 2);
+      sh.lineTo(-w2 + rr, h2); sh.absarc(-w2 + rr, h2 - rr, rr, Math.PI / 2, Math.PI); sh.lineTo(-w2, -h2 + rr); sh.absarc(-w2 + rr, -h2 + rr, rr, Math.PI, 1.5 * Math.PI);
+      for (const [hy, hr] of [[H * 0.4 - H / 2, W * 0.34 * 1.1 + 0.0015], [H * 0.085 - H / 2, W * 0.07 + 0.003]]) if (hr < w2 - 0.004 && hy - hr > -h2 + 0.004 && hy + hr < h2 - 0.004) { const p = new THREE.Path(); p.absarc(0, hy, hr, 0, 2 * Math.PI, true); sh.holes.push(p); }
+      const bg = new THREE.ExtrudeGeometry(sh, { depth: 0.026 - 2 * bv, bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 2, curveSegments: 48 }); bg.translate(0, yc, D / 2 - 0.026 + bv); add(tagMesh(bg, 'glass')); }
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const f = new THREE.CylinderGeometry(0.008, 0.008, 0.008, 16); f.translate(sx * (W / 2 - 0.02), 0.004, sz * (D / 2 - 0.02)); add(tagMesh(f, 'foot')); }
     const cone = (cx, cy, R, depth, tweeter) => { const z0 = D / 2 + 0.0002, pts = tweeter
         ? [V(R * 1.35, 0), V(R * 1.35, 0.002), V(R * 1.05, 0.003)].concat(Array.from({ length: 9 }, (_, i) => { const th = Math.PI / 2 * i / 8; return V(R * 0.95 * Math.cos(th), 0.003 + R * 0.6 * Math.sin(th)); }))
-        : [V(R * 1.18, 0), V(R * 1.18, 0.003), V(R * 1.12, 0.006), V(R, 0.004), V(R * 0.35, -depth), V(R * 0.3, -depth + 0.002), V(R * 0.33, -depth + 0.012), V(0, -depth + 0.016)];
+        : [V(R * 1.18, 0), V(R * 1.18, 0.003), V(R * 1.12, 0.006), V(R, 0.004), V(R * 0.35, -depth), V(R * 0.33, -depth + 0.0008)].concat(Array.from({ length: 9 }, (_, i) => { const th = Math.PI / 2 * i / 8; return V(R * 0.32 * Math.cos(th), -depth + 0.0012 + R * 0.12 * Math.sin(th)); }));   // the dust cap a shallow dome (12-07: it was a 10 mm puck)
       const lg = new THREE.LatheGeometry(pts.map(p => V(p.x, p.y)), 48); lg.rotateX(Math.PI / 2); lg.translate(cx, cy, z0); add(tagMesh(lg, tweeter ? 'label' : 'cap')); };
-    cone(0, 0.008 + H * 0.36, W * 0.36, 0.022, false); cone(0, 0.008 + H * 0.8, W * 0.075, 0, true);
-    const port = new THREE.CylinderGeometry(W * 0.08, W * 0.08, 0.003, 28); port.rotateX(Math.PI / 2); port.translate(0, 0.008 + H * 0.08, D / 2 + 0.001); add(tagMesh(port, 'liquid')); }
+    cone(0, 0.008 + H * 0.4, W * 0.34, 0.018, false); cone(0, 0.008 + H * 0.8, W * 0.075, 0, true);   // the cone 18 mm deep, in front of the cabinet's face; a little smaller and higher, so the port fits under it (they overlapped)
+    // the port a flared lip over its opening and a 16 mm tube into the baffle (it was a flat 3 mm disc on the face)
+    { const rp = W * 0.07, lo = Math.max(rp * 1.3, rp + 0.005), pg = new THREE.LatheGeometry([[lo, 0], [lo, 0.0012], [rp + (lo - rp) * 0.5, 0.0025], [rp + (lo - rp) * 0.07, 0.0015], [rp, 0], [rp, -0.016], [rp, -0.016], [0, -0.016]].map(([a, b]) => V(a, b)), 40);
+      pg.rotateX(Math.PI / 2); pg.translate(0, 0.008 + H * 0.085, D / 2 + 0.0002); add(tagMesh(pg, 'liquid')); } }
   return centreGroup(new THREE.Group().add(g));
 }
 function cameraMesh(P) {
