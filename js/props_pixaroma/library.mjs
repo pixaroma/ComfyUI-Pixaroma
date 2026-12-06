@@ -20877,7 +20877,11 @@ function pumpkinMesh(P) {
   const yTop = R * hf - 0.06 * R, sp = [], cv = new THREE.CatmullRomCurve3([hdV(0, yTop - 0.02 * R, 0), hdV(0, yTop + 0.18 * R, 0), hdV(0.06 * R, yTop + 0.34 * R, 0.02 * R), hdV(0.15 * R, yTop + 0.42 * R, 0.03 * R)]), N = 30;
   for (let i = 0; i <= N; i++) { const t = i / N, c = cv.getPoint(t), T = cv.getTangent(t), U = hdV(1, 0, 0).cross(T).normalize(), V = T.clone().cross(U), r0 = R * (0.1 - 0.035 * t + 0.08 * Math.exp(-t / 0.08)), lp = []; for (let j = 0; j < 40; j++) { const a = 2 * Math.PI * j / 40, rr = r0 * (1 + 0.13 * Math.cos(6 * a + 3 * t)); lp.push([c.x + (U.x * Math.cos(a) + V.x * Math.sin(a)) * rr, c.y + (U.y * Math.cos(a) + V.y * Math.sin(a)) * rr, c.z + (U.z * Math.cos(a) + V.z * Math.sin(a)) * rr]); } sp.push(lp); }
   add(swLoops(sp, COL.foot, false));
-  if (!jack) { const tp = []; for (let i = 0; i <= 80; i++) { const t = i / 80, a = t * 5 * Math.PI, rr = 0.02 * R * 5 * (1 - 0.7 * t); tp.push(hdV(-0.05 * R - t * 0.5 * R + rr * Math.cos(a) * 0.3, yTop + 0.03 * R + rr * Math.sin(a) + t * 0.05 * R, -0.04 * R + rr * Math.cos(a))); } add(gaTube(tp, t => 0.012 * R * (1 - 0.6 * t), 6, COL.foot, 160)); }
+  // the curly tendril, a coil lying on the skin: each loop's bottom on the pumpkin's own profile (rib crests) under it
+  // (12-06 hunt: its loops dipped up to 11 mm into the skin and showed as loose wire hooks poking out)
+  if (!jack) { const surfY = rho => { for (let i = 0; i <= 90; i++) { const ph = Math.PI / 2 + Math.PI / 2 * i / 90, s = Math.sin(ph); if (R * Math.pow(s, 0.9) * lump(ph, Math.PI, s) <= rho) return -R * hf * Math.cos(ph) - 0.06 * R * Math.exp(-Math.pow(ph / 0.35, 2)) + 0.05 * R * Math.exp(-Math.pow((Math.PI - ph) / 0.35, 2)); } return yTop; };
+    const tp = []; for (let i = 0; i <= 80; i++) { const t = i / 80, a = t * 5 * Math.PI, rr = 0.02 * R * 5 * (1 - 0.7 * t), x = -0.05 * R - t * 0.5 * R + rr * Math.cos(a) * 0.3, z = -0.04 * R + rr * Math.cos(a);
+      tp.push(hdV(x, Math.max(yTop - 0.01 * R, surfY(Math.hypot(x, z))) + 0.012 * R * (1 - 0.6 * t) + rr * (1 + Math.sin(a)), z)); } add(gaTube(tp, t => 0.012 * R * (1 - 0.6 * t), 6, COL.foot, 160)); }
   return centreGroup(new THREE.Group().add(g));
 }
 function wreathMesh(P) {
