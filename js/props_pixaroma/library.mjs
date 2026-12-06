@@ -25933,26 +25933,43 @@ function tongsMesh(P) {
   const zrOf = x => ZR + (ZH - ZR) * sm(XN, XC - 12, x), pOf = x => 8 - 5.8 * sm(XN, XC, x);
   // one closed cross-section ring at x (mm): the outer face across (s -1..1), the rolled edge, the inner face back, the
   // other rolled edge; off = how far a sleeve stands out from the steel all round (0 = the steel itself); zs = side
-  const sec = (x, off, zs) => { const hw = half(x), zo = zoOf(x), dep = zo - zrOf(x), p = pOf(x), O = [], N = [], U = [];
+  const sec = (x, off, zs, hwo, xu = x, tw = T1) => { const hw = hwo !== undefined ? hwo : half(x), zo = zoOf(xu), dep = zo - zrOf(xu), p = pOf(xu), O = [], N = [], U = [];
     for (let i = 0; i <= M; i++) { const s = -1 + 2 * i / M, a = Math.abs(s), dy = hw, dz = -dep * p * a ** (p - 1) * Math.sign(s), l = Math.hypot(dy, dz) || 1;
       O.push([hw * s, zo - dep * a ** p]); N.push([-dz / l, dy / l]); U.push([dy / l, dz / l]); }
     // the head: a scalloped outline (radial, from the cup's centre) and flutes in the cup, both fading in past the neck;
     // worked out per point ACROSS the steel (its s), so a sleeve over it follows the same scallops evenly
-    const bl = sm(XN + 12, XC - 6, x), K = [], DZ = [];
-    for (let i = 0; i <= M; i++) { const q = (-1 + 2 * i / M) ** 2, c = Math.cos(NS * Math.atan2(O[i][0], x - XC)); K.push(1 + 0.045 * bl * c * q); DZ.push(1.1 * bl * q * (1 - c) / 2); }
-    const pts = [], put = (i, y, z) => pts.push(new THREE.Vector3((XC + (x - XC) * K[i]) * S, y * K[i] * S, (z + DZ[i]) * zs * S)), r = T1 / 2 + off;
-    for (let i = 0; i <= M; i++) put(i, O[i][0] + off * N[i][0], O[i][1] + off * N[i][1]);
+    // (12-06 fix 41) the weight q of the scallop and the flutes was only the place ACROSS the steel (s squared): in the last
+    // half millimetre before the tip each ring's rims jutted 1.3 mm ahead of its middle and the tip point closed behind them,
+    // a fold (the user: a dark spike on the rim at the tip, a crumpled dent on the cup's outer wall). Round the front q also
+    // grows with how far out the point is on the head's oval (e to the 6th), so near the tip a whole ring moves as one.
+    // hwo / xu / tw: a wrapped sleeve's own half width, the x its cup closes by, and the steel thinning inside it (loft)
+    const bl = sm(XN + 12, XC - 6, x), tq = sm(XC, XC + 6, x), K = [], DZ = [];
+    for (let i = 0; i <= M; i++) { const s2 = (-1 + 2 * i / M) ** 2, e6 = (((x - XC) / AF) ** 2 + (O[i][0] / HH) ** 2) ** 3, q = s2 + (1 - s2) * Math.min(1, e6) * tq, c = Math.cos(NS * Math.atan2(O[i][0], x - XC));
+      K.push(1 + 0.045 * bl * c * q); DZ.push(1.1 * bl * q * (1 - c) / 2); }
+    const pts = [], put = (i, y, z) => pts.push(new THREE.Vector3((XC + (x - XC) * K[i]) * S, y * K[i] * S, (z + DZ[i]) * zs * S)), r = tw / 2 + off, sh = (T1 - tw) / 2;
+    for (let i = 0; i <= M; i++) put(i, O[i][0] + (off - sh) * N[i][0], O[i][1] + (off - sh) * N[i][1]);
     const bead = (i, sg) => { const c = [O[i][0] - T1 / 2 * N[i][0], O[i][1] - T1 / 2 * N[i][1]], u = [sg * U[i][0], sg * U[i][1]];
       for (let k = 1; k <= B; k++) { const b = Math.PI * k / (B + 1), cb = sg > 0 ? Math.cos(b) : -Math.cos(b); put(i, c[0] + r * (cb * N[i][0] + Math.sin(b) * u[0]), c[1] + r * (cb * N[i][1] + Math.sin(b) * u[1])); } };
     bead(M, 1);
-    for (let i = M; i >= 0; i--) put(i, O[i][0] - (T1 + off) * N[i][0], O[i][1] - (T1 + off) * N[i][1]);
+    for (let i = M; i >= 0; i--) put(i, O[i][0] - (T1 - sh + off) * N[i][0], O[i][1] - (T1 - sh + off) * N[i][1]);
     bead(0, -1);
     return pts; };
   const xs = (a, b, step) => { const o = []; for (let x = a; x < b - 1e-6; x += step) o.push(x); o.push(b); return o; };
   const front = []; for (let k = 1; k < 40; k++) front.push(XC + AF * Math.cos(Math.PI / 2 * (1 - k / 40)));   // even in angle round the front
+  front.push(XT - 0.002);   // (fix 41) the last ring all but at the tip, so a sleeve can wrap round it
   const fixOut = (geo, vi, wz) => { const n = geo.attributes.normal; if (n.getZ(vi) * wz < 0) { const ix = Array.from(geo.index.array); for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } geo.setIndex(ix); geo.computeVertexNormals(); } return geo; };
-  const loft = (X, off, zs, tip, zone) => { const rings = X.map(x => sec(x, typeof off === 'function' ? off(x) : off, zs)), mi = rings.length >> 1;
-    const geo = fixOut(ktRows(rings, null, tip ? new THREE.Vector3((XT + (typeof off === 'function' ? off(XT) : off)) * S, 0, ZH * zs * S) : null), mi * rings[0].length + M / 2, zs);
+  // (fix 41) the tip closes just ahead of the last ring's middle (a fixed far point made a cone, or a fold when the
+  // scalloped rings had moved past it). A sleeve over a head (off a function, tip on) follows the head's oval GROWN by its
+  // thickness (thickening each section only across left a narrow nose at the steep tip, a knob) and goes on past the
+  // steel's tip by that thickness, the thickness rounding off on a quarter circle: the silicone wraps the tip evenly.
+  const loft = (X, off, zs, tip, zone) => { const wrap = tip && typeof off === 'function', ov = x => typeof off === 'function' ? off(x) : off, oT = ov(XT);
+    const Rw = oT + T1 / 2, XX = wrap ? X.concat([1, 2, 3, 4, 5, 6, 7].map(k => XT + Rw * Math.sin(Math.PI / 2 * k / 8))) : X;   // past the steel's tip: the steel and the silicone both thin on a quarter circle
+    const rings = XX.map(x => { const o = ov(Math.min(x, XT)); if (!wrap || x <= XC) return sec(x, o, zs);
+      const th = x <= XT ? 0 : Math.asin(Math.min(1, (x - XT) / Rw)), oe = o * Math.cos(th), hs = (HH + o) * Math.sqrt(Math.max(0, 1 - ((x - XC) / (AF + Rw)) ** 2));
+      return sec(x, oe, zs, Math.max(0, hs - oe), XC + (x - XC) * AF / (AF + Rw), T1 * Math.cos(th)); }), mi = rings.length >> 1;
+    let pB = null; if (tip) { const r = rings[rings.length - 1]; pB = r.reduce((v, p) => v.add(p), new THREE.Vector3()).multiplyScalar(1 / r.length);
+      pB.x = wrap ? (XC + (XT + Rw - XC) * 1.045) * S : pB.x + T1 / 4 * S; }
+    const geo = fixOut(ktRows(rings, null, pB), mi * rings[0].length + M / 2, zs);
     return tagMesh(geo.translate(-XP * S, 0, 0), zone); };
   for (const zs of [1, -1]) { const arm = new THREE.Group();
     const steelX = sil ? xs(8, XN, 10).concat(xs(XN + 2, XN + 16, 2)) : xs(8, XN, 10).concat(xs(XN + 2, XN + 12, 2), xs(XN + 13, XC, 1).slice(0, -1), front);   // 1 mm where the scallops run along the sides
