@@ -12648,7 +12648,14 @@ function clockMesh(P) {
       const foot = new THREE.SphereGeometry(0.0072, 36, 24); foot.scale(1, 0.78, 1.45); foot.translate(s * (0.026 + Math.sin(0.5) * 0.04), -R + 0.006 - Math.cos(0.5) * 0.04, -0.004); face.add(tagMesh(foot, 'label')); }
     // (12-06 fix 52) the hammer at the back between the bells (a smooth rod to a ball, was 8-sided), a carry handle arched over the top in front of it (the words promised one)
     face.add(tagMesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.035, 24, 4).translate(0, R + 0.016, -0.014), 'label')); face.add(tagMesh(new THREE.SphereGeometry(0.0058, 32, 20).translate(0, R + 0.034, -0.014), 'label'));
-    face.add(tagMesh(new THREE.TorusGeometry(0.02, 0.0024, 16, 64, Math.PI).translate(0, R - 0.006, 0.008), 'label')); }
+    face.add(tagMesh(new THREE.TorusGeometry(0.02, 0.0024, 16, 64, Math.PI).translate(0, R - 0.006, 0.008), 'label'));
+    // (12-06 hunt) the back: two butterfly winding keys (time + alarm) on short stems and the round alarm-set knob above
+    // them (it was a bare dome); the stems start 1 mm inside the back plate
+    const zb = -D / 2 - 0.0055, keys = [];
+    for (const s of [-1, 1]) { keys.push(new THREE.CylinderGeometry(0.0022, 0.0022, 0.006, 20).rotateX(Math.PI / 2).translate(s * 0.02, -0.014, zb - 0.002));   // the wing stands OUT, edge-on, in line with the stem
+      for (const l of [-1, 1]) keys.push(new THREE.SphereGeometry(1, 24, 16).scale(0.0018, 0.0062, 0.0055).translate(s * 0.02, -0.014 + l * 0.0052, zb - 0.0095)); }
+    keys.push(new THREE.CylinderGeometry(0.0062, 0.0062, 0.0045, 32).rotateX(Math.PI / 2).translate(0, 0.018, zb - 0.0018));
+    face.add(tagMesh(tcMerge(keys), 'label')); }
   // the dial: 12 raised marks, three hands and a centre cap (the time from P.hour / P.min)
   const zf = P.kind === 'cube' ? 0.016 : D / 2 - 0.001, rm = P.kind === 'cube' ? 0.038 : R - 0.013, marks = [];
   for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, big = k % 3 === 0, b = new THREE.BoxGeometry(big ? 0.0035 : 0.0022, big ? 0.009 : 0.006, 0.002); b.translate(0, rm - (big ? 0.0045 : 0.003), 0); b.rotateZ(-a); b.translate(0, 0, zf); marks.push(b); }
