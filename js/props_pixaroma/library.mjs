@@ -32927,8 +32927,9 @@ function lobsterMesh(P) {
     // slimmer with longer ones; both palms bigger and the fingers end blunt (7 mm cones to a 0.7 mm point read as spikes)
     const cr = sx > 0, pc = wr.clone().addScaledVector(ax, 0.03), palm = new THREE.SphereGeometry(1, 32, 20); palm.scale(cr ? 0.022 : 0.018, cr ? 0.015 : 0.0125, cr ? 0.036 : 0.034);
     palm.applyMatrix4(new THREE.Matrix4().makeBasis(side, upv, ax)); palm.translate(pc.x, pc.y, pc.z); add(tagMesh(palm, 'cap'));
-    const finger = (base, dir, bend) => { const pts = []; for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push(base.clone().addScaledVector(dir, 0.048 * t).addScaledVector(bend, 0.006 * t * t)); }
-      add(gaTube(pts, t => 0.0072 * (1 - t) + 0.0007, 12, COL.cap, 30)); };
+    const fL = cr ? 0.034 : 0.044, fR = cr ? 0.0105 : 0.0082, fT = cr ? 0.003 : 0.0017;
+    const finger = (base, dir, bend) => { const pts = []; for (let k = 0; k <= 10; k++) { const t = k / 10; pts.push(base.clone().addScaledVector(dir, fL * t).addScaledVector(bend, 0.006 * t * t)); }
+      add(gaTube(pts, t => fR * (1 - t) ** 0.8 + fT, 16, COL.cap, 36)); };
     // the finger bases 12 mm along the palm and 3.5 mm off its axis, 48 mm long (at 18 mm / 5 mm their 7.9 mm base rings
     // stood 1.4-2.2 mm out of the palm: review r49); the tips stay where they were
     const tip0 = pc.clone().addScaledVector(ax, 0.012).addScaledVector(upv, -0.0035), tip1 = pc.clone().addScaledVector(ax, 0.012).addScaledVector(upv, 0.0035);
