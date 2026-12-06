@@ -21411,22 +21411,74 @@ function aquariumMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 function birdCageMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.215, yb = 0.065, Hs = 0.3, N = 36, rods = [];
-  add(tagMesh(fdLathe([[0.0005, 0], [0.22, 0], [0.235, 0.01], [0.235, 0.06], [0.225, 0.067], [0.0005, 0.067]], 64), 'cap'));
-  for (let k = 0; k < N; k++) { const a = 2 * Math.PI * k / N, c = Math.cos(a), s = Math.sin(a); let pr = peV(R * c, yb, R * s); const p1 = peV(R * c, yb + Hs, R * s); rods.push([pr, p1, 0.0018]); pr = p1; for (let i = 1; i <= 8; i++) { const t = Math.PI / 2 * i / 8, rr = R * Math.cos(t), q = peV(rr * c + 0.0001, yb + Hs + R * Math.sin(t), rr * s); rods.push([pr, q, 0.0018]); pr = q; } }
-  for (const y of [yb + 0.012, yb + 0.15, yb + Hs]) { const t = new THREE.TorusGeometry(R, 0.0032, 6, 96); t.rotateX(Math.PI / 2); t.translate(0, y, 0); add(tagMesh(t, 'label')); }
-  const yt = yb + Hs + R; add(tagMesh(new THREE.SphereGeometry(0.014, 16, 12).translate(0, yt, 0), 'label')); { const h = new THREE.TorusGeometry(0.03, 0.004, 8, 32); h.translate(0, yt + 0.04, 0); add(tagMesh(h, 'label')); }
-  // the perch across the middle, its ends ON the bars at 0 and 180 deg (set 2 cm off-centre its ends fell between two
-  // bars, 17.6 mm from the nearest, and the perch and the bird on it hung free; piece audit 11-29)
-  const yp = yb + 0.12, pz = 0; rods.push([peV(-R, yp, pz), peV(R, yp, pz), 0.0055]);
-  const ys = yb + 0.2; rods.push([peV(-0.05, yt - 0.01, 0), peV(-0.05, ys, 0), 0.0012], [peV(0.05, yt - 0.01, 0), peV(0.05, ys, 0), 0.0012], [peV(-0.052, ys, 0), peV(0.052, ys, 0), 0.004]);
+  // (12-06 fix 68, the coordinator: a real budgie on a horizontal wooden perch, a seed cup, smooth dome bars meeting the
+  // top ring) 36 bars, each ONE smooth tube: up from the base, then a quarter ellipse curving in to a hub ring at the top
+  // (they all met in one point before, 8 straight pieces each), a domed cap on the hub carrying the hanging loop; round
+  // rings; the base closed on its axis; a wooden perch from bar to bar; the swing hangs from the hub ring; a seed cup
+  // hooked over the middle ring; the budgie built as one smooth body and head on a spine (see budgie below).
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.215, yb = 0.065, Hs = 0.3, Hd = 0.19, N = 36, rh = 0.035, yT = yb + Hs + Hd, rods = [], bars = [];
+  const lathe0 = (pr, n) => new THREE.LatheGeometry(pr.map(([r, y]) => new THREE.Vector2(r, y)), n);
+  add(tagMesh(lathe0([[0, 0], [0.22, 0], [0.235, 0.01], [0.235, 0.06], [0.225, 0.067], [0, 0.067]], 128), 'cap'));
+  for (let k = 0; k < N; k++) { const a = 2 * Math.PI * k / N, c = Math.cos(a), s = Math.sin(a), pts = [];
+    for (let i = 0; i <= 6; i++) pts.push(peV(R * c, yb + Hs * i / 6, R * s));
+    for (let i = 1; i <= 30; i++) { const t = Math.PI / 2 * i / 30, rr = rh + 0.002 + (R - rh - 0.002) * Math.cos(t); pts.push(peV(rr * c, yb + Hs + Hd * Math.sin(t), rr * s)); }
+    bars.push(gaTube(pts, () => 0.0018, 8, COL.label, 84).geometry); }
+  const I4 = new THREE.Matrix4(); add(tagMesh(trMerge(bars.map(geo => ({ geo, m: I4 }))), 'label'));
+  const Rr = R - 0.0045; for (const y of [yb + 0.012, yb + 0.15, yb + Hs]) { const t = new THREE.TorusGeometry(Rr, 0.0032, 12, 192);   /* rings soldered just INSIDE the bars (through them before) */ t.rotateX(Math.PI / 2); t.translate(0, y, 0); add(tagMesh(t, 'label')); }
+  { const t = new THREE.TorusGeometry(rh, 0.0035, 12, 64); t.rotateX(Math.PI / 2); t.translate(0, yT, 0); add(tagMesh(t, 'label')); }   // the hub ring the bars end on
+  add(tagMesh(lathe0([[0, yT + 0.003], [0.034, yT + 0.003], [0.034, yT + 0.0045], [0.026, yT + 0.009], [0.014, yT + 0.0135], [0, yT + 0.015]], 64), 'label'));   // the domed cap resting on the hub ring
+  { const h = new THREE.TorusGeometry(0.03, 0.004, 12, 64); h.translate(0, yT + 0.015 + 0.03 - 0.002, 0); add(tagMesh(h, 'label')); }
+  // the perch, wood, from bar to bar at 0 and 180 deg (11-29: set off-centre its ends fell between two bars and hung free)
+  const yp = yb + 0.12, rp = 0.0055; add(tagMesh(new THREE.CylinderGeometry(rp, rp, 2 * R, 32, 1).rotateZ(Math.PI / 2).translate(0, yp, 0), 'foot'));
+  // the swing: two wires from the hub ring down to a wooden bar
+  const ys = yb + 0.2; rods.push([peV(-rh, yT, 0), peV(-rh, ys, 0), 0.0012], [peV(rh, yT, 0), peV(rh, ys, 0), 0.0012]);
+  add(tagMesh(new THREE.CylinderGeometry(0.004, 0.004, 2 * rh + 0.008, 24, 1).rotateZ(Math.PI / 2).translate(0, ys, 0), 'foot'));
   const dz = R + 0.003; for (const [a, b] of [[[-0.05, 0.03], [0.05, 0.03]], [[-0.05, 0.16], [0.05, 0.16]], [[-0.05, 0.03], [-0.05, 0.16]], [[0.05, 0.03], [0.05, 0.16]]]) rods.push([peV(a[0], yb + a[1], dz), peV(b[0], yb + b[1], dz), 0.0022]);
   add(whRods(rods, 'label'));
-  if (P.bird === 'yes') { const bx = 0.07, by = yp + 0.0055, b = new THREE.Group(), body = new THREE.SphereGeometry(1, 24, 16); body.scale(0.022, 0.034, 0.02); body.rotateX(0.35); body.translate(0, 0.032, 0); b.add(tagMesh(body, 'glass')); b.add(tagMesh(new THREE.SphereGeometry(0.017, 20, 14).translate(0, 0.072, 0.012), 'glass'));
-    b.add(tagMesh(new THREE.ConeGeometry(0.005, 0.012, 10).rotateX(Math.PI / 2 + 0.5).translate(0, 0.068, 0.031), 'label')); const tl = new THREE.BoxGeometry(0.014, 0.05, 0.003); tl.translate(0, -0.025, 0); tl.rotateX(-0.6); tl.translate(0, 0.012, -0.018); b.add(tagMesh(tl, 'glass'));
-    for (const s of [-1, 1]) b.add(whRods([[peV(s * 0.007, 0.012, 0.0), peV(s * 0.007, 0.0, 0.004), 0.0015]], 'label'));
-    b.children.forEach(m => { m.geometry.translate(bx, by, pz); }); g.add(...b.children.slice()); }
+  // the seed cup, hooked over the middle ring at the back left: a round cup, a heap of seed, a wire hook over the ring
+  { const a = 1.25 * Math.PI, ca = Math.cos(a), sa = Math.sin(a), yr = yb + 0.15, Rc = R - 0.0018 - 0.025 + 0.0003, cx = Rc * ca, cz = Rc * sa, y0 = yr - 0.032, cup = lathe0([[0, 0], [0.021, 0], [0.024, 0.003], [0.025, 0.028], [0.0232, 0.028], [0.022, 0.004], [0, 0.004]], 72);
+    cup.translate(cx, y0, cz); add(tagMesh(cup, 'label'));
+    const heap = lathe0([[0, 0.0045], [0.0225, 0.0045], [0.0226, 0.0135], [0.012, 0.0175], [0, 0.019]], 48); heap.translate(cx, y0, cz); add(tagMesh(heap, 'liquid'));
+    const sd = [], sr = rng(7); for (let i = 0; i < 26; i++) { const rr = 0.0185 * Math.sqrt(sr()), th = 2 * Math.PI * sr(), yy = 0.019 - 0.0055 * (rr / 0.0212) ** 2, s1 = new THREE.SphereGeometry(0.0014, 10, 8); s1.scale(1.6, 0.8, 1); s1.rotateY(th * 3); s1.translate(cx + rr * Math.cos(th), y0 + yy + 0.0004, cz + rr * Math.sin(th)); sd.push(s1); }
+    add(tagMesh(trMerge(sd.map(geo => ({ geo, m: I4 }))), 'liquid'));
+    const rim = Rc + 0.0245, hk = [peV(rim * ca, y0 + 0.026, rim * sa), peV((Rr - 0.0042) * ca, yr + 0.002, (Rr - 0.0042) * sa), peV(Rr * ca, yr + 0.0044, Rr * sa), peV((Rr + 0.0042) * ca, yr + 0.0005, (Rr + 0.0042) * sa), peV((Rr + 0.0040) * ca, yr - 0.005, (Rr + 0.0040) * sa)];   /* over the ring, its end down between the ring and the bars */
+    add(gaTube(hk, () => 0.0012, 8, COL.label, 40)); }
+  if (P.bird === 'yes') budgie(g, 0.07, yp + rp, 0, rp);
   return centreGroup(new THREE.Group().add(g));
+}
+// (12-06 fix 68) A BUDGIE perched on a round perch along x (its top at x0, y0, z0, radius rp), facing +z, 9 cm tall with a
+// 8.5 cm tail: body and head ONE smooth loft on a spine leaning 25 deg forward (rings wider at the chest, a flat face),
+// a hooked beak under a cere, eyes, folded wings lying on the back and sides, a long tapered tail down behind the perch,
+// short legs and zygodactyl feet (two toes forward, two back) wrapped round the perch.
+function budgie(g, x0, y0, z0, rp) {
+  const add = m => { g.add(m); return m; }, I4 = new THREE.Matrix4().makeTranslation(x0, y0, z0), parts = [], beakParts = [];
+  const sp = new THREE.CatmullRomCurve3([peV(0, 0.012, -0.016), peV(0, 0.022, -0.009), peV(0, 0.04, 0), peV(0, 0.056, 0.006), peV(0, 0.066, 0.008), peV(0, 0.078, 0.009), peV(0, 0.092, 0.006)]);
+  // radii along the spine: side, front, back (a smooth table), rounded caps at both ends
+  const TT = [0, 0.15, 0.35, 0.55, 0.68, 0.8, 0.9, 1], RX = [0.008, 0.0145, 0.0175, 0.0155, 0.0115, 0.012, 0.0105, 0.008], RF = [0.008, 0.016, 0.02, 0.017, 0.012, 0.0135, 0.012, 0.008], RB = [0.009, 0.014, 0.016, 0.014, 0.0105, 0.012, 0.0105, 0.008];
+  const tab = (A, t) => { let k = 0; while (k < TT.length - 2 && t > TT[k + 1]) k++; const f = (t - TT[k]) / (TT[k + 1] - TT[k]), s = f * f * (3 - 2 * f); return A[k] + (A[k + 1] - A[k]) * s; };
+  const cap = t => Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, t / 0.08)) ** 2)) * Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, (1 - t) / 0.13)) ** 2));
+  const X = peV(1, 0, 0), frame = t => { const c = sp.getPointAt(t), T = sp.getTangentAt(t), B = T.clone().cross(X).normalize(); return { c, T, B }; };   // B points BACK
+  const surf = (t, phi, off = 0) => { const { c, B } = frame(t), k = cap(t), sn = Math.sin(phi), rb = (sn < 0 ? tab(RF, t) : tab(RB, t)) * k + off, rx = tab(RX, t) * k + off; return c.clone().addScaledVector(X, rx * Math.cos(phi)).addScaledVector(B, rb * sn); };
+  const rows = []; for (let i = 1; i < 60; i++) { const t = i / 60, lp = []; for (let j = 0; j < 40; j++) { const p = surf(t, 2 * Math.PI * j / 40); lp.push([p.x, p.y, p.z]); } rows.push(lp); }
+  parts.push(swLoops(rows, COL.glass, false).geometry);
+  // folded wings on the back and sides: from the shoulder (spine 0.66) down past the vent, the tips over the tail base
+  for (const sx of [1, -1]) parts.push(chSheet((u, v0) => { const v = sx > 0 ? v0 : 1 - v0, t = 0.66 - 0.6 * u, w = Math.max(0.3, Math.pow(Math.sin(Math.PI * Math.min(1, 0.15 + 0.95 * u)), 0.6)), ph = (1.42 - 1.15 * w * v) , p = surf(Math.max(0.03, t), ph, 0.0006 + 0.0012 * Math.sin(Math.PI * v)); if (sx < 0) p.x = -p.x; return p; }, 40, 10, 0.0018, 'glass', 1).geometry);
+  // the tail: a long flat tapered strap from the vent, down and back behind the perch, curling a little
+  { const b = sp.getPointAt(0.03), dir = peV(0, -0.906, -0.423); parts.push(chSheet((u, v) => { const L = 0.085 * u, w = Math.max(0.0026, (0.011 - 0.006 * u) * Math.pow(Math.max(0, 1 - Math.pow(u, 6)), 0.5));   /* a tip narrower than the 1.8 mm sheet folds its sides over (teeth) */ return b.clone().addScaledVector(dir, L).add(peV((v - 0.5) * w, 0, -0.006 * u * u)); }, 40, 6, 0.0018, 'glass', 1).geometry); }
+  add(tagMesh(trMerge(parts.map(geo => ({ geo, m: I4 }))), 'glass'));
+  // the beak: a short hooked cone from the face, curling down; the cere a soft bump above it; the eyes
+  { const t = 0.79, { c, B } = frame(t), fw = B.clone().negate(), dn = peV(0, -1, 0), base = c.clone().addScaledVector(fw, tab(RF, t) * cap(t) - 0.0025).addScaledVector(dn, 0.004);
+    const pts = [base, base.clone().addScaledVector(fw, 0.0045).addScaledVector(dn, 0.0005), base.clone().addScaledVector(fw, 0.0068).addScaledVector(dn, 0.0042), base.clone().addScaledVector(fw, 0.0058).addScaledVector(dn, 0.0085), base.clone().addScaledVector(fw, 0.0038).addScaledVector(dn, 0.0105)];
+    beakParts.push(gaTube(pts, s => 0.0042 * Math.pow(1 - s, 0.7) + 0.0002, 16, COL.label, 30).geometry);
+    const ce = new THREE.SphereGeometry(0.0034, 16, 10); ce.scale(1.35, 0.65, 0.9); ce.translate(base.x, base.y + 0.0042, base.z + 0.0012); beakParts.push(ce);
+    for (const s of [1, -1]) { const e = surf(0.81, Math.PI * (s > 0 ? -0.23 : -0.77), -0.0012), eg = new THREE.SphereGeometry(0.0022, 16, 12); eg.translate(e.x, e.y, e.z); beakParts.push(eg); } }
+  // legs and feet: short legs from the belly to the perch top; per foot two toes forward and two back on arcs round the perch
+  for (const s of [-1, 1]) { const lx = s * 0.0065;
+    beakParts.push(gaTube([peV(lx, 0.016, 0), peV(lx, 0.008, 0.001), peV(lx, 0.0008, 0)], () => 0.0016, 10, COL.label, 8).geometry);
+    for (const [dxT, side] of [[-0.0021, 1], [0.0021, 1], [-0.0021, -1], [0.0021, -1]]) { const rt = 0.0011, Rr = rp + rt, pts = [];
+      for (let q = 0; q <= 10; q++) { const th = Math.PI / 2 - side * (Math.PI * 0.62) * q / 10; pts.push(peV(lx + dxT * (0.4 + 0.6 * q / 10), -rp + Rr * Math.sin(th), Rr * Math.cos(th))); }
+      beakParts.push(gaTube(pts, f => rt * (1 - 0.55 * f * f) + 0.0002, 8, COL.label, 22).geometry); } }
+  add(tagMesh(trMerge(beakParts.map(geo => ({ geo, m: I4 }))), 'label'));
 }
 function dogHouseMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.8, D = 0.95, Hw = 0.6, Hp = 0.86, y0 = 0.08, r = rng(2);
@@ -21468,12 +21520,12 @@ const aquariumWords = P => `An aquarium${P.stand === 'yes' ? ' on a cabinet stan
 const BCG_DEF = { bird: 'yes' };
 const BCG_PRESETS = [['Bird cage', {}], ['Empty bird cage', { bird: 'no' }]];
 const BCG_TABS = [{ id: 'shape', name: 'Bird cage', rows: [{ k: 'bird', l: 'Budgie inside', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
-const birdCageWords = P => `A dome bird cage with wire bars, a perch and a swing${P.bird === 'yes' ? ', a budgie on the perch' : ''}.`;
+const birdCageWords = P => `A dome bird cage with smooth wire bars, a wooden perch, a swing and a seed cup${P.bird === 'yes' ? ', a budgie perched on the perch' : ''}.`;
 const DGH_DEF = { bowls: 'yes' };
 const DGH_PRESETS = [['Dog house', {}], ['Dog house alone', { bowls: 'no' }]];
 const DGH_TABS = [{ id: 'shape', name: 'Dog house', rows: [{ k: 'bowls', l: 'Bowls and bone', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
 const dogHouseWords = P => `A wooden dog house with siding, an arched door, a shingled gable roof and a name plate${P.bowls === 'yes' ? ', a water bowl, a food bowl and a bone in front' : ''}.`;
-const PETS_ZONES = 'Zones colours: red = bed bolster, cat bed, cabinet, dog house walls, fish, kibble, yellow = sisal posts, metal, gravel, bars, bowls, the name plate, purple = cushions, carpet, roof, driftwood, blue = water, rock, the budgie, the bone, green = plants, frame, runners.';
+const PETS_ZONES = 'Zones colours: red = bed bolster, cat bed, cabinet, dog house walls, fish, kibble, yellow = sisal posts, metal, gravel, bars, bowls, the name plate, purple = cushions, carpet, roof, driftwood, bird seed, blue = water, rock, the budgie, the bone, green = plants, frame, runners, the bird cage perch and swing; the budgie beak, eyes and feet are yellow.';
 /* ===== END PETS ===== */
 /* ======================= BOATS (11-27) ======================= */
 // Boats and nautical things at real sizes. A clinker rowing boat (3.0 x 1.25 m, transom stern, three thwarts, oarlocks, two
