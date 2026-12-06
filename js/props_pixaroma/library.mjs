@@ -36037,10 +36037,12 @@ function wmaskMesh(P) {
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 2.5)); return centreGroup(new THREE.Group().add(g)); }
 // ---- DIDGERIDOO: a long hollow eucalyptus tube (1.3 m) widening to a bell, a beeswax mouthpiece, bands of dots; lying
 const DIDG_ZONES = 'Zones colours: blue = the wooden tube, yellow = the beeswax mouthpiece.';
-const DIDG_DEF = { size: 1 };
-const DIDG_PRESETS = [['Didgeridoo', {}], ['Short didgeridoo', { size: 0.75 }]];
-const DIDG_TABS = [{ id: 'shape', name: 'Didgeridoo', rows: [srow('size', 'Size', 0.5, 1.3, 0.01)] }];
-const didgWords = P => `An Aboriginal didgeridoo about ${myLen(1.3 * P.size)} long: a long hollow eucalyptus wood tube widening to a flared bell, a beeswax mouthpiece and bands of painted dots, lying on the floor.`;
+// (12-06 hunt: the short preset was the same tube scaled) a curved one: a natural branch bending gently toward its bell,
+// lying with the bend flat on the floor
+const DIDG_DEF = { size: 1, shape: 'straight' };
+const DIDG_PRESETS = [['Didgeridoo', {}], ['Short didgeridoo', { size: 0.75, shape: 'curved' }]];
+const DIDG_TABS = [{ id: 'shape', name: 'Didgeridoo', rows: [{ k: 'shape', l: 'Shape', type: 'choice', opts: [['straight', 'Straight'], ['curved', 'Curved branch']] }, srow('size', 'Size', 0.5, 1.3, 0.01)] }];
+const didgWords = P => `An Aboriginal didgeridoo about ${myLen(1.3 * P.size)} long: a long hollow eucalyptus wood tube ${P.shape === 'curved' ? 'from a natural branch, bending gently toward its flared bell' : 'widening to a flared bell'}, a beeswax mouthpiece and bands of painted dots, lying on the floor.`;
 function didgMesh(P) {
   const w = new THREE.Group(), L = 1.3, nz = sfValue(31), Ro = (y) => 0.022 + 0.016 * (y / L) ** 1.5 + 0.02 * Math.max(0, (y - 1.15) / 0.15) ** 2, n1 = 200, N = n1 + 11;
   w.add(swRev(N, 64, (i, th) => { if (i === 0) return [0, -0.002]; if (i === 1) return [0.011, 0];
@@ -36048,6 +36050,9 @@ function didgMesh(P) {
       const k = Math.round((y - 0.15) / 0.1); if (k >= 0 && k <= 10) { const yk = 0.15 + 0.1 * k, f = ((th * 14 / (2 * Math.PI)) % 1 + 1) % 1 - 0.5; r += 0.0025 * sstep(1, 0.5, Math.hypot(f * 2 * Math.PI / 14 * r / 0.004, (y - yk) / 0.004)); }
       return [r, y]; }
     if (i === n1 + 2) return [Ro(L) - 0.004, L + 0.003]; if (i < N) { const y = L - 0.12 * (i - n1 - 2) / 8; return [Ro(y) - 0.008, y]; } return [0, L - 0.12]; }, COL.glass));
+  if (P.shape === 'curved') { const tb = w.children[w.children.length - 1], p = tb.geometry.attributes.position;   // bend along z (stays flat on the floor once laid): 20 cm off the line at the bell
+    for (let i = 0; i < p.count; i++) { const y = Math.max(0, p.getY(i)); p.setZ(i, p.getZ(i) + 0.2 * (y / L) ** 2); }
+    p.needsUpdate = true; tb.geometry.computeVertexNormals(); tb.geometry.computeBoundingBox(); tb.geometry.computeBoundingSphere(); }
   w.add(tagMesh(new THREE.TorusGeometry(0.016, 0.004, 12, 48).rotateX(Math.PI / 2).translate(0, 0.003, 0), 'label'));
   w.rotation.z = -Math.PI / 2; const o = new THREE.Group(); o.add(w); const g = new THREE.Group(), lay = mdvLay(o); lay.rotation.y = 0.35; g.add(lay);
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 1.3)); return centreGroup(new THREE.Group().add(g)); }
