@@ -11481,16 +11481,72 @@ function apV(x, y, z) { return new THREE.Vector3(x, y, z); }
 // a box with ROUND footprint corners (r) and a soft bevel (b), bottom at y, centred on x / z
 function apBox(w, h, d, r, b, x, y, z, zone) { const m = gdSlab(w, d, h, Math.max(r, b + 0.0006), Math.min(b, h * 0.3, w * 0.3, d * 0.3), zone); m.geometry.translate(x, y, z); return m; }
 function apKnob(r, h, x, y, z, axis, zone) { const g = new THREE.CylinderGeometry(r, r * 1.05, h, 28); if (axis === 'z') g.rotateX(Math.PI / 2); else if (axis === 'x') g.rotateZ(-Math.PI / 2); g.translate(x, y, z); return tagMesh(g, zone); }
+// (12-06 fix 42) REAL OPENINGS, not coloured panels on a face. In a face's own 2D frame (top: u, v = x, -z; +x side:
+// u, v = -z, y; front: u, v = x, y), w = the coordinate along the face's normal.
+const apTo3 = { y: (u, v, w) => [u, w, -v], x: (u, v, w) => [w, v, -u], z: (u, v, w) => [u, v, w] }, apTo2 = { y: (x, y, z) => [x, -z], x: (x, y, z) => [-z, y], z: (x, y, z) => [x, y] };
+const apN3 = { y: (nu, nv) => [nu, 0, -nv], x: (nu, nv) => [0, nv, -nu], z: (nu, nv) => [nu, nv, 0] };
+const apCrossN = q => { const a = [0, 1, 2].map(i => q[1][i] - q[0][i]), b = [0, 1, 2].map(i => q[2][i] - q[0][i]); return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; };
+const apDot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+// plain triangles -> geometry; typed as an extrude so the crease pass treats it like one (no parameters: the soft pass skips it)
+function apGeo(pos, nor) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(pos.length / 3 * 2).fill(0), 2)); g.type = 'ExtrudeGeometry'; return g; }
+// rounded rectangle / upright stadium outlines (2D points, counter-clockwise)
+function apRR(w, d, r, cu = 0, cv = 0, n = 6) { const pts = [], x = w / 2 - r, y = d / 2 - r;
+  for (const [cx, cy, a0] of [[x, -y, -Math.PI / 2], [x, y, 0], [-x, y, Math.PI / 2], [-x, -y, Math.PI]]) for (let i = 0; i <= n; i++) { const a = a0 + i / n * Math.PI / 2; pts.push([cu + cx + r * Math.cos(a), cv + cy + r * Math.sin(a)]); }
+  return pts; }
+function apStadium(cu, v0, v1, r, n = 8) { const pts = [];
+  for (let i = 0; i <= n; i++) { const a = Math.PI + i / n * Math.PI; pts.push([cu + r * Math.cos(a), v0 + r + r * Math.sin(a)]); }
+  for (let i = 0; i <= n; i++) { const a = i / n * Math.PI; pts.push([cu + r * Math.cos(a), v1 - r + r * Math.sin(a)]); }
+  return pts; }
+// takes a body's flat face on the plane axis = w0 (normal +axis) OUT and puts it back with `holes` cut in it: the face's
+// own triangles (every corner on the plane) go, their outline becomes the new face's outline
+function apCut(geo, axis, w0, holes) {
+  const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position, N = g.attributes.normal, ai = 'xyz'.indexOf(axis), two = apTo2[axis], to3 = apTo3[axis];
+  const pos = [], nor = [], pt = new Map(), cnt = new Map(), on = k => Math.abs(P.getComponent(k, ai) - w0) < 1e-6;
+  const key = k => { const q = two(P.getX(k), P.getY(k), P.getZ(k)), s = q.map(c => Math.round(c * 1e7)).join(','); pt.set(s, q); return s; };
+  for (let t = 0; t < P.count; t += 3) {
+    if (!(on(t) && on(t + 1) && on(t + 2))) { for (let k = t; k < t + 3; k++) { pos.push(P.getX(k), P.getY(k), P.getZ(k)); nor.push(N.getX(k), N.getY(k), N.getZ(k)); } continue; }
+    for (let e = 0; e < 3; e++) { const a = key(t + e), b = key(t + (e + 1) % 3), ek = a < b ? a + '|' + b : b + '|' + a; cnt.set(ek, (cnt.get(ek) || 0) + 1); } }
+  const nb = new Map(); for (const [ek, c] of cnt) if (c === 1) { const [a, b] = ek.split('|'); for (const [p, q] of [[a, b], [b, a]]) { if (!nb.has(p)) nb.set(p, []); nb.get(p).push(q); } }
+  if (!nb.size) return geo;
+  const s0 = nb.keys().next().value, loop = [pt.get(s0)]; let prev = null, cur = s0;
+  for (let i = 0; i < nb.size; i++) { const nx = nb.get(cur).find(k => k !== prev); if (!nx || nx === s0) break; loop.push(pt.get(nx)); prev = cur; cur = nx; }
+  const V = ([u, v]) => new THREE.Vector2(u, v), C = loop.map(V), Hs = holes.map(h => h.map(V)), all = [...C, ...Hs.flat()], fn = [0, 0, 0]; fn[ai] = 1;
+  for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(C, Hs)) { let q = [a, b, c].map(i => to3(all[i].x, all[i].y, w0)); if (apDot(apCrossN(q), fn) < 0) q = [q[0], q[2], q[1]]; for (const p of q) { pos.push(...p); nor.push(...fn); } }
+  return apGeo(pos, nor);
+}
+// the inside of an opening: walls from the face (w0) `depth` into the body, facing into the opening, and a floor
+function apPocket(axis, w0, pts, depth) {
+  const V = ([u, v]) => new THREE.Vector2(u, v), p = THREE.ShapeUtils.isClockWise(pts.map(V)) ? [...pts].reverse() : pts, n = p.length, to3 = apTo3[axis], ai = 'xyz'.indexOf(axis), w1 = w0 - depth, pos = [], nor = [];
+  for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, fn = apN3[axis](-(b[1] - a[1]) / L, (b[0] - a[0]) / L);
+    for (let q of [[to3(...a, w0), to3(...b, w0), to3(...b, w1)], [to3(...a, w0), to3(...b, w1), to3(...a, w1)]]) { if (apDot(apCrossN(q), fn) < 0) q = [q[0], q[2], q[1]]; for (const v of q) { pos.push(...v); nor.push(...fn); } } }
+  const fn = [0, 0, 0]; fn[ai] = 1;
+  for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(p.map(V), [])) { let q = [a, b, c].map(i => to3(...p[i], w1)); if (apDot(apCrossN(q), fn) < 0) q = [q[0], q[2], q[1]]; for (const v of q) { pos.push(...v); nor.push(...fn); } }
+  return apGeo(pos, nor);
+}
 function toasterMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.28, D = 0.17, H = 0.19, f = 0.008;
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.28, D = 0.17, H = 0.19, f = 0.008, up = P.toast === 'up';
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.008, 0.009, f + 0.002, 16).translate(sx * (W / 2 - 0.04), (f + 0.002) / 2, sz * (D / 2 - 0.035)), 'foot'));
-  add(apBox(W, H, D, 0.035, 0.012, 0, f, 0, 'glass'));
+  // (12-06 fix 42, the user: "the toaster is missing holes there, and that purple rectangle should be a hole, where the
+  // button moves") the two bread slots and the lever's slot are REAL openings (they were flat purple panels lying on the
+  // body): the flat top and the flat +x side come out of the soft box and go back with the openings cut in them, each
+  // opening lined (purple = slots) down to a floor: far down when empty, the raised carriage under popped-up toast. The
+  // slot is 0.3 mm wider than the trim's inner wall all round, so the two never share a face.
+  const top = f + H, zl = 0.02, yc = [f + 0.079, f + 0.159], yl = up ? yc[1] : yc[0], slot = zc => apRR(0.1366, 0.0326, 0.0053, 0, -zc), lev = apStadium(-zl, yc[0] - 0.009, yc[1] + 0.009, 0.004);
+  const bm = apBox(W, H, D, 0.035, 0.012, 0, f, 0, 'glass'); let bg = (!SOFT_TUNE.off && softGeo(bm.geometry)) || bm.geometry;
+  bg = apCut(bg, 'y', top, [slot(-0.034), slot(0.034)]); bm.geometry = apCut(bg, 'x', W / 2, [lev]); add(bm);
+  add(tagMesh(apPocket('x', W / 2, lev, 0.02), 'liquid'));
+  // its rim (in clay the slot's back faces the same way as the wall and vanished): a 2 mm rounded lip 1 mm proud, sunk
+  // 1 mm into the wall, its inner wall 0.3 mm outside the slot's (the bevel pulls a hole's wall in by its size)
+  const lp = (e) => apStadium(-zl, yc[0] - 0.009 - e, yc[1] + 0.009 + e, 0.004 + e).map(([u, v]) => new THREE.Vector2(u, v)), lsh = new THREE.Shape(lp(0.0014)); lsh.holes.push(new THREE.Path(lp(0.0009)));
+  add(tagMesh(new THREE.ExtrudeGeometry(lsh, { depth: 0.0008, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0006, bevelSegments: 2, curveSegments: 4 }).rotateY(Math.PI / 2).translate(W / 2 - 0.0004, 0, 0), 'label'));
   for (const sz of [-1, 1]) { const zc = sz * 0.034; add(sfRing(0.15, 0.046, 0.012, 0.005, 0.007, f + H - 0.003, 'label', 0.0015)); g.children[g.children.length - 1].position.z = zc;
-    add(sfBox(0.136, 0.003, 0.032, 0, f + H - 0.0028, zc, 'liquid', 0.0005));
+    add(tagMesh(apPocket('y', top, slot(zc), up ? 0.072 : H - 0.03), 'liquid'));
     if (P.toast === 'up') { const sh = new THREE.Shape(); sh.moveTo(-0.055, 0); sh.lineTo(0.055, 0); sh.lineTo(0.055, 0.085); sh.bezierCurveTo(0.058, 0.115, 0.03, 0.122, 0.0, 0.118); sh.bezierCurveTo(-0.03, 0.122, -0.058, 0.115, -0.055, 0.085); sh.lineTo(-0.055, 0);
       const tg = new THREE.ExtrudeGeometry(sh, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2, curveSegments: 12 }); tg.translate(0, f + H - 0.07, zc - 0.004); add(tagMesh(tg, 'cap')); } }
-  const ex = W / 2 + 0.002; add(sfBox(0.004, 0.11, 0.014, ex - 0.0015, f + 0.06, 0.02, 'liquid', 0.0005));
-  add(sfBox(0.028, 0.018, 0.04, ex + 0.012, f + (P.toast === 'up' ? 0.15 : 0.07), 0.02, 'label', 0.004));
+  // the lever: its knob 4 mm off the wall on a stem that runs 12 mm into the slot (down for none, up for popped up)
+  const ex = W / 2 + 0.002; add(sfBox(0.028, 0.018, 0.04, W / 2 + 0.018, yl - 0.009, zl, 'label', 0.004));
+  add(sfBox(0.018, 0.01, 0.004, W / 2 - 0.003, yl - 0.005, zl, 'label', 0.0008));
   add(apKnob(0.015, 0.012, ex + 0.002, f + 0.045, -0.045, 'x', 'label'));   // (12-06 sweep) its base 2 mm into the side wall (it stood 1 mm off it)
   add(sfBox(0.004, 0.012, 0.1, -ex + 0.0015, f + 0.012, 0, 'label', 0.001));
   return centreGroup(new THREE.Group().add(g));
@@ -26468,7 +26524,12 @@ const AFRY_TABS = [{ id: 'shape', name: 'Air fryer', rows: [{ k: 'drawer', l: 'D
 const airFryerWords = P => `A ${P.size === 'compact' ? 'compact ' : ''}basket air fryer with rounded corners, a drawer with a big handle at the front and a control panel on top${P.drawer === 'out' ? ', the drawer pulled out to show the basket' : ''}.`;
 function airFryerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.287, D = 0.3, H = 0.25, zf = D / 2;
-  add(tagMesh(pkRRSolid(W, D, 0.045, H - 0.012, 0.008), 'glass'));
+  // (12-06 fix 42) the drawer slides out of a real BAY (pulled out, it came out of a solid front wall): the front face is
+  // cut with the bay's opening (x +-88 mm, y 34.6..152 mm, hidden behind the drawer panel when it is in) and lined 215 mm
+  // back; the basket rides 0.4 mm over the bay's floor (on it, the two shared a plane: z-fighting), so a pulled-out drawer
+  // is held, not floating
+  const bm = tagMesh(pkRRSolid(W, D, 0.045, H - 0.012, 0.008), 'glass'), bo = apRR(0.176, 0.1174, 0.003, 0, 0.0933, 3);
+  bm.geometry = apCut((!SOFT_TUNE.off && softGeo(bm.geometry)) || bm.geometry, 'z', zf, [bo]); add(bm); add(tagMesh(apPocket('z', zf, bo, 0.215), 'glass'));
   add(tagMesh(pkRRSolid(W - 0.012, D - 0.012, 0.04, 0.014, H - 0.006), 'glass'));
   for (const [x, z] of [[-0.1, -0.11], [0.1, -0.11], [-0.1, 0.11], [0.1, 0.11]]) add(fsCyl(0.012, 0.008, 'y', x, 0.004, z, 'glass', 16));
   add(tagMesh(pkRRSolid(0.17, 0.09, 0.02, 0.003, H + 0.007).translate(0, 0, 0.07), 'liquid'));
@@ -26494,13 +26555,19 @@ const riceCookerWords = P => `A ${P.size === 'small' ? 'small ' : ''}${P.shape =
 function riceCookerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, ov = P.shape === 'round' ? 1 : 0.72, R = 0.172;
   add(tagMesh(lbRev([[0.0002, 0], ...chlSpline([[0.15, 0], [0.162, 0.005], [0.169, 0.018], [R, 0.04], [0.1708, 0.1], [0.17, 0.135], [0.166, 0.148], [0.163, 0.15]], 40), [0.0002, 0.15]], COL.glass, null, 72)   /* (12-03, the user: 'boxy, not round as it should be') smooth curves, were straight steps */.geometry.scale(ov, 1, 1), 'glass'));
-  add(tagMesh(lbRev([[0.0002, 0.148], ...chlSpline([[0.166, 0.148], [0.169, 0.155], [0.164, 0.17], [0.15, 0.186], [0.125, 0.201], [0.09, 0.211], [0.05, 0.217], [0.0003, 0.219]], 40)], COL.cap, null, 72).geometry.scale(ov, 1, 1), 'cap'));
+  add(tagMesh(lbRev([[0.0002, 0.148], ...chlSpline([[0.166, 0.148], [0.169, 0.155], [0.164, 0.17], [0.15, 0.186], [0.125, 0.201], [0.09, 0.211], [0.05, 0.217], [0, 0.219]], 40)], COL.cap, null, 72)   /* (12-06 fix 42) the lid's top ended 0.3 mm off the axis: a dark pin dot in a close-up (0.05 mm still showed one) */.geometry.scale(ov, 1, 1), 'cap'));
   // the display and buttons sit ON the curved front (the oval's front bends back fast: a flat 11 cm panel stood 17 mm
   // off the body at its ends); zAt = the body's front at x for the 171 mm radius there
   const zAt = x => Math.sqrt(0.171 ** 2 - (x / ov) ** 2), pn = new THREE.BoxGeometry(0.045, 0.045, 0.004); pn.translate(0, 0.1, zAt(0.0225) + 0.0021); add(tagMesh(pn, 'liquid'));
   for (const x of [-0.02, 0, 0.02]) add(fsCyl(0.006, 0.004, 'z', x, 0.058, zAt(x) + 0.0015, 'label', 18));
   add(sfBox(0.04, 0.012, 0.016, 0, 0.152, 0.166, 'label', 0.004));   // the lid's release button, 7 mm proud of the lid's front (at z 0.152 it lay wholly inside the lid, whose front is z 0.163 .. 0.168 there)
-  add(fsCyl(0.02, 0.006, 'y', 0, 0.212, -0.055, 'foot', 24));
+  // (12-06 fix 42) the steam vent SITS ON the dome, tilted with it (6 deg there; it was a disc buried in the lid, only a
+  // green sliver showed): a 38 mm cap 6 mm proud with a rounded top edge and a real 11 mm hole, its floor 1.2 mm above
+  // the dome; the lid measured 216.5 mm high at the vent, 0.8 mm lower at the cap's sides, so the base sinks 2.5 mm
+  const vr = 0.019, vt = 0.006, vh = 0.0055, vp = [[0, -0.0025], [vr, -0.0025], [vr, vt - 0.003]];
+  for (let i = 1; i <= 6; i++) { const a = i / 6 * Math.PI / 2; vp.push([vr - 0.003 + 0.003 * Math.cos(a), vt - 0.003 + 0.003 * Math.sin(a)]); }
+  vp.push([vh + 0.0008, vt], [vh, vt - 0.0008], [vh, 0.0012], [0, 0.0012]);   // both ends ON the axis (0.5 mm off, the lid showed through the hole's floor)
+  add(tagMesh(new THREE.LatheGeometry(vp.map(([r, y]) => new THREE.Vector2(r, y)), 40).rotateX(-Math.atan(0.105)).translate(0, 0.2165, -0.055), 'foot'));
   g.scale.setScalar(P.size === 'small' ? 0.85 : 1);
   return centreGroup(new THREE.Group().add(g));
 }
