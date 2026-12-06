@@ -5901,8 +5901,9 @@ function treasureMesh(P) {
   const g = new THREE.Group(), R = clamp(+P.d || 0.4, 0.12, 1.0) / 2, Hm = 0.4 * R, rnd = pirRand(7), up = new THREE.Vector3(0, 1, 0);
   // (12-03, 'a smooth solid cone shows under the coins at the lower edge') the mound stays 5 mm under the coin surface and
   // meets the floor flat (its rim was a wall 0.17 Hm tall), the coins reach past it and are 1.6 x as many
-  const HE = 1.15, yAt = r => Hm * Math.max(0, 1 - (r / R) ** 2) ** HE, rM = R * Math.sqrt(1 - Math.pow(Math.min(0.9, 0.005 / Hm), 1 / HE)), prof = [[0, 0], [rM, 0]];   // HE > 1: a heap's foot runs out flat (0.7 stood the edge coins on end)
-  for (let i = 1; i <= 16; i++) { const r = rM * (1 - i / 16); prof.push([r, Math.max(0, yAt(r) - 0.005)]); }
+  const HE = 1.15, yAt = r => Hm * Math.max(0, 1 - (r / R) ** 2) ** HE, prof = [[0, 0], [R, 0]];   // HE > 1: a heap's foot runs out flat (0.7 stood the edge coins on end)
+  // (12-07 hunt) the mound rises to 1.2 mm under the coins over the outer 30 %: 5 mm under them all the way out left a hollow under the foot coins, a dark band round the heap's base from the side
+  for (let i = 1; i <= 24; i++) { const r = R * Math.cos(i / 24 * Math.PI / 2); prof.push([r, Math.max(0, yAt(r) - 0.005 + 0.0038 * sstep(0.7, 0.95, r / R))]); }
   g.add(tagMesh(fdLathe(prof, 48), 'label'));
   const coin = new THREE.CylinderGeometry(0.0145, 0.0145, 0.0022, 14), coins = [], nOn = Math.round(clamp(670 * (R / 0.2) ** 2, 190, 2300));
   for (let i = 0; i < nOn + nOn / 4; i++) { const onHeap = i < nOn, a = rnd() * Math.PI * 2, r = onHeap ? R * 0.97 * Math.sqrt(rnd()) : R * (0.97 + 0.3 * rnd());
@@ -5911,6 +5912,10 @@ function treasureMesh(P) {
     n.add(new THREE.Vector3(rnd() - 0.5, 0, rnd() - 0.5).multiplyScalar(onHeap ? 0.6 : 0.08)).normalize();
     // (a tilted coin near the foot dipped below the floor and lifted the whole heap 2 mm: none goes under it now)
     coins.push(coin.clone().applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, n)).translate(r * Math.cos(a), Math.max(onHeap ? y : 0, 0.0011 + 0.0145 * Math.sin(Math.acos(Math.min(1, n.y)))), r * Math.sin(a))); }
+  // (12-07 hunt) a second layer of coins lies on the raised foot (0.75 to 0.97 R, its own random stream so the rest keep their places), or the mound shows as a smooth skirt between the foot coins
+  for (let i = 0, r2 = pirRand(11); i < Math.round(nOn / 4); i++) { const a = r2() * Math.PI * 2, r = R * Math.sqrt(0.5625 + 0.3784 * r2()), dy = Hm * HE * Math.max(1e-3, 1 - (r / R) ** 2) ** (HE - 1) * (-2 * r / (R * R));
+    const n = new THREE.Vector3(-dy * Math.cos(a), 1, -dy * Math.sin(a)).normalize().add(new THREE.Vector3(r2() - 0.5, 0, r2() - 0.5).multiplyScalar(0.3)).normalize(), y = Math.max(0, yAt(r) - 0.005 + 0.0038 * sstep(0.7, 0.95, r / R)) + 0.0012;
+    coins.push(coin.clone().applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, n)).translate(r * Math.cos(a), Math.max(y, 0.0011 + 0.0145 * Math.sin(Math.acos(Math.min(1, n.y)))), r * Math.sin(a))); }
   g.add(tagMesh(pirMerge(coins), 'label'));
   if (P.gems === 'yes') for (const zone of ['glass', 'liquid']) { const gems = [];
     for (let i = 0; i < Math.round(clamp(5 * R / 0.2, 3, 14)); i++) { const a = rnd() * Math.PI * 2, r = R * 0.8 * Math.sqrt(rnd()), s = 0.011 + 0.007 * rnd();
