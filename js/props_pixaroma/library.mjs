@@ -23259,15 +23259,21 @@ function hayBaleMesh(P) {
   if (P.kind === 'stack') { for (const [i, s] of [[0, -1], [1, 1]]) { const b = fmSmallBale(3 + i * 5); b.position.z = s * 0.236; g.add(b); }
     const t = fmSmallBale(17); t.rotation.y = Math.PI / 2 + 0.06; t.position.set(0.02, 0.35, 0); g.add(t); }
   else { const wrap = P.kind === 'wrapped', prof = [], Rr = 0.6, hw = 0.6, rc = 0.06;
-    for (let k = 0; k <= 18; k++) prof.push([Math.max(0.0002, (Rr - rc) * k / 18), -hw]);
+    for (let k = 0; k <= 90; k++) prof.push([Math.max(0.0002, (Rr - rc) * k / 90), -hw]);
     for (let k = 1; k <= 8; k++) { const a = -Math.PI / 2 + Math.PI / 2 * k / 8; prof.push([Rr - rc + rc * Math.cos(a), -hw + rc + rc * Math.sin(a)]); }
     for (let k = 1; k <= 30; k++) prof.push([Rr, -hw + rc + (2 * hw - 2 * rc) * k / 30]);
     for (let k = 1; k <= 8; k++) { const a = Math.PI / 2 * k / 8; prof.push([Rr - rc + rc * Math.cos(a), hw - rc + rc * Math.sin(a)]); }
-    for (let k = 17; k >= 0; k--) prof.push([Math.max(0.0002, (Rr - rc) * k / 18), hw]);
+    for (let k = 89; k >= 0; k--) prof.push([Math.max(0.0002, (Rr - rc) * k / 90), hw]);
+    // (12-06 low view) the ends, 90 rings across (were 18): the hay one ROLLED, a spiral groove of 4.5 cm pitch with smooth
+    // straw lumps (a per-vertex hash on the end's long thin triangles drew a star of spikes round the centre, and the
+    // grooves were rings, not the spiral the words promise); each groove ROUNDED (|sin|^1.5: a sharp V bottom stepped
+    // where it crossed a ring, and with 5 rings per pitch all the steps lined up in a seam every 72 degrees); the wrapped
+    // one a smooth dome (it dropped back to 0 at the very centre: a 12 mm pinched dimple)
     const warp = (r, y, th) => { const side = sstep(Rr - rc - 0.02, Rr - 0.01, r) * (1 - sstep(hw - 0.03, hw, Math.abs(y))), face = 1 - side, cen = sstep(0.0, 0.06, r);
-      if (wrap) return [r + side * (0.016 * (1 - (y / hw) ** 2) + 0.005 * Math.sin(2 * th + y * 4)), y + face * Math.sign(y) * (0.012 * (1 - r / Rr) + 0.003 * Math.sin(3 * th)) * cen];
-      const nz = (fmHash(r * 31, y * 31, th * 7) - 0.5) * cen;
-      return [r + side * (0.012 * (1 - (y / hw) ** 2) + 0.008 * nz), y + face * Math.sign(y) * (0.006 * Math.abs(Math.sin(Math.PI * r / 0.045)) + 0.007 * nz) * cen]; };
+      if (wrap) return [r + side * (0.016 * (1 - (y / hw) ** 2) + 0.005 * Math.sin(2 * th + y * 4)), y + face * Math.sign(y) * (0.012 * (1 - (r / Rr) ** 2) + 0.003 * Math.sin(3 * th) * cen)];
+      const nz = (fmHash(r * 31, y * 31, th * 7) - 0.5) * cen, x = r * Math.cos(th), z = r * Math.sin(th), sp = Math.pow(Math.abs(Math.sin(Math.PI * (r + 0.045 * th / (2 * Math.PI)) / 0.045)), 1.5);
+      const nf = 0.6 * trNoise3(x * 14, z * 14, Math.sign(y) * 5, 11) + 0.4 * trNoise3(x * 45, z * 45, Math.sign(y) * 5, 12);
+      return [r + side * (0.012 * (1 - (y / hw) ** 2) + 0.008 * nz), y + face * Math.sign(y) * (0.006 * sp * cen + 0.005 * nf)]; };
     const m = lbRev(prof, wrap ? COL.liquid : COL.label, warp, 120); m.geometry.rotateX(Math.PI / 2); g.add(m); }
   return centreGroup(new THREE.Group().add(g));
 }
