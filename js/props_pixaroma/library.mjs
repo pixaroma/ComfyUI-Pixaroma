@@ -33643,7 +33643,7 @@ function crownMesh(P) {
       add(tagMesh(new THREE.TorusGeometry(0.0455, 0.004, 8, 40).rotateX(Math.PI / 2).translate(ox, oy, oz), 'glass'));
       add(tagMesh(new THREE.TorusGeometry(0.0455, 0.004, 8, 40).translate(ox, oy, oz), 'glass'));
       const ocx = add(mdvCross(0.007, 0.042, 0.024, 0.0245, 0.007, 0.007)); ocx.geometry.translate(ox, oy + 0.04, oz);
-      const sy = topAt(0.05, 0.15) + 0.009; add(chBar(mdvV(-0.2, sy, 0.16), mdvV(0.2, sy, 0.13), 0.008, 0.008, 14, 'label', false));
+      const sy = topAt(0.05, 0.15) + 0.0039; /* (12-06, float audit) the sceptre sinks 1.5 mm INTO the cushion at its highest point under it (at + 9 mm it floated 3.6 mm over the cushion's real top) */ add(chBar(mdvV(-0.2, sy, 0.16), mdvV(0.2, sy, 0.13), 0.008, 0.008, 14, 'label', false));
       add(tagMesh(new THREE.SphereGeometry(0.02, 20, 14).translate(0.21, sy + 0.008, 0.129), 'label')); add(tagMesh(new THREE.OctahedronGeometry(0.014, 0).translate(0.236, sy + 0.01, 0.127), 'glass')); } }
   g.scale.setScalar(clamp(+P.size || 1, 0.6, 1.5)); return centreGroup(new THREE.Group().add(g)); }
 // ---- QUILL AND INKWELL: a glass inkwell with ink, a goose feather quill standing in it, a sheet of parchment under it
