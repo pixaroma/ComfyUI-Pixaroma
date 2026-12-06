@@ -7607,7 +7607,7 @@ function kettleMesh(P) {
     const hole = new THREE.CylinderGeometry(0.0022 * s, 0.0022 * s, 0.003 * s, 16); hole.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(v3(0, 1, 0), td)); hole.translate(tip.x + td.x * 0.0105 * s, tip.y + td.y * 0.0105 * s, 0); add(tagMesh(hole, 'liquid')); }
   return centreGroup(new THREE.Group().add(g));
 }
-function knifeMesh(P) {
+function knifeMesh(P, parts) {
   // (12-06, the user: every blade a flat plank with a rounded edge; handle, bolster and blade three blocks with gaps; the
   // rivet heads stuck out of the handle) a real kitchen knife, built as RINGS of cross-sections along x (ktRows): the
   // blade a thick spine tapering to a thin sharp edge (a flat grind; the cleaver a thick slab with a short bevel), thinner
@@ -7642,8 +7642,8 @@ function knifeMesh(P) {
   for (let i = 0; i <= NX; i++) { const x = x0 + (BL - x0) * (bread ? i / NX : Math.pow(i / NX, 0.85)), ys = spine(Math.max(0, x)), ye = edge(Math.max(0, x));
     if (!cleaver && i === NX) break; brings.push(ring(x, ys, ye, bladeZ(x), tsAt(x) / 2, tEdge / 2)); }
   if (cleaver) { for (let k = 1; k <= 4; k++) { const x = BL + 0.0012 * Math.sin(Math.PI / 2 * k / 4), c = Math.cos(Math.PI / 2 * k / 4); brings.push(ring(x, spine(BL) - 0.0004 * (1 - c), edge(BL) + 0.0004 * (1 - c), s => bladeZ(BL)(s) * c, tsAt(BL) / 2 * c, tEdge / 2 * c)); } }
-  add(tagMesh(ktRows(brings, null, cleaver ? null : new THREE.Vector3(BL, tipY, 0)), 'label'));
-  if (cleaver) { const hx = BL - 0.025, hyy = -0.018, s0 = (0 - hyy) / BH, hz = bladeZ(hx)(s0); const h = new THREE.CylinderGeometry(0.009, 0.009, 2 * hz + 0.0003, 28); h.rotateX(Math.PI / 2); h.translate(hx, hyy, 0); add(tagMesh(h, 'liquid')); }
+  if (!parts) add(tagMesh(ktRows(brings, null, cleaver ? null : new THREE.Vector3(BL, tipY, 0)), 'label'));
+  if (cleaver && !parts) { const hx = BL - 0.025, hyy = -0.018, s0 = (0 - hyy) / BH, hz = bladeZ(hx)(s0); const h = new THREE.CylinderGeometry(0.009, 0.009, 2 * hz + 0.0003, 28); h.rotateX(Math.PI / 2); h.translate(hx, hyy, 0); add(tagMesh(h, 'liquid')); }
   // THE HANDLE (centred on the blade's upper part) and the half BOLSTER that grows from the heel into it
   const hy = -Math.min(BH, 0.045) * 0.4, HH = cleaver ? 0.013 : paring ? 0.0095 : 0.0115, HW = cleaver ? 0.0098 : paring ? 0.0072 : 0.0085, XB = -0.012;
   const hRing = (x, k) => { const hh = HH * k, hw = HW * k; return ring(x, hy + hh, hy - hh, s => hw * (0.9 + 0.1 * Math.sin(Math.PI * s)), hw, hw); };
@@ -7658,6 +7658,7 @@ function knifeMesh(P) {
   add(tagMesh(ktRows(hr, null, new THREE.Vector3(XB + 0.0015 - HL, hy, 0)), 'glass'));
   // three rivets: flush round dots on both faces (0.15 mm proud), along the handle's middle
   for (let i = 0; i < 3; i++) { const u = (0.18 + i * 0.3), x = XB + 0.0015 - (HL - 0.008) * u, k = 1 + 0.06 * Math.sin(Math.PI * u * 0.9) + 0.07 * u * u, rv = new THREE.CylinderGeometry(0.0026, 0.0026, 2 * HW * k + 0.0003, 20); rv.rotateX(Math.PI / 2); rv.translate(x, hy, 0); add(tagMesh(rv, 'label')); }
+  if (parts) return g;   // (12-06) the knife block stands bolster + handle in its slots, in this frame
   g.rotation.x = -Math.PI / 2;
   return centreGroup(new THREE.Group().add(g));
 }
@@ -8789,21 +8790,50 @@ function squeezeMesh(P) {
 const KBLK_DEF = { knives: 5 };
 const KBLK_PRESETS = [['Knife block', {}], ['Knife block, three knives', { knives: 3 }], ['Empty knife block', { knives: 0 }]];
 const KBLK_TABS = [{ id: 'shape', name: 'Knife block', rows: [srow('knives', 'Knives', 0, 6, 1, { int: true })] }];
-const knifeBlockWords = P => `A wooden knife block with a slanted top${P.knives > 0 ? ', ' + P.knives + ' knife handles sticking out of its slots' : ', empty slots'}.`;
+const knifeBlockWords = P => `A wooden knife block with a slanted top cut with knife slots${P.knives > 0 ? ', ' + P.knives + ' kitchen knives in their slots, the handles sticking straight out' : ', all the slots empty'}.`;
 function knifeBlockMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.1, sl = 0.45;
-  // side profile (x = depth front to back, y = up): a low front, a tall back, the top slanted toward the front
-  const pr = new THREE.Shape([new THREE.Vector2(-0.075, 0), new THREE.Vector2(0.075, 0), new THREE.Vector2(0.075, 0.13), new THREE.Vector2(-0.03, 0.23), new THREE.Vector2(-0.075, 0.23)]);
-  const blk = new THREE.ExtrudeGeometry(pr, { depth: W, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2 }); blk.translate(0, 0.002, -W / 2); add(tagMesh(blk, 'glass'));
-  // the slanted top runs from (0.075, 0.13) to (-0.03, 0.23); the handles leave it along the slope's direction
-  const ax = new THREE.Vector3(0.075 - -0.03, 0.13 - 0.23, 0).normalize(), up = new THREE.Vector3(-ax.y, ax.x, 0), n = Math.round(P.knives);   // up = out of the slanted top
-  for (let i = 0; i < Math.max(n, 6); i++) { const row = i < 3 ? 0 : 1, col = row ? i - 3 : i, z = (col - 1) * 0.026 + (row ? 0.013 : 0), t = row ? 0.65 : 0.35;
-    const base = new THREE.Vector3(-0.03 + (0.105) * t, 0.23 - 0.1 * t + 0.002, z);
-    // an empty slot: a dark mark laid ALONG the slanted top, 0.2 mm into its bevelled surface (11-28 audit: a level box at
-    // the shape's top line sat 0.4-1.2 mm under the 2 mm bevel; the empty block showed no slots at all)
-    if (i >= n) { const c = base.clone().addScaledVector(up, 0.0022); add(tagMesh(new THREE.BoxGeometry(0.004, 0.0008, 0.02).rotateZ(Math.atan2(ax.y, ax.x)).translate(c.x, c.y, z), 'label')); continue; }
-    const h = new THREE.CapsuleGeometry(0.0105, 0.085 - row * 0.012, 6, 16), dir = new THREE.Vector3(-ax.x * 0.25 + up.x, -ax.y * 0.25 + up.y, 0).normalize();
-    h.translate(0, (0.085 - row * 0.012) / 2 + 0.0105, 0); h.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)); h.translate(base.x, base.y, z); add(tagMesh(h, 'cap')); }
+  // (12-06, the user: "I don't know what those small rectangles should be, holes? ... redo it") real knife block slots:
+  // long thin openings CUT into the slanted top, their long side running down the slope (the way a blade slides in), a
+  // row of four big ones at the back and three small ones in front. The block is the same bevelled extrusion; the flat
+  // strip of its slanted face is taken out and refilled with a face that has the slot holes, each hole a recessed well
+  // (walls facing in, a floor 25 mm down). Every knife is fix 21's knife (knifeMesh(P, true): bolster + handle, no
+  // blade, which would sit hidden inside the block) standing in its slot, the blade's section centred on the slot,
+  // coming straight out of the face.
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.1, bs = 0.002, V2 = (x, y) => new THREE.Vector2(x, y), n = Math.round(P.knives);
+  const A = V2(0.075, 0.13), B = V2(-0.03, 0.23);   // the slanted top, front (low) to back (high)
+  const blk = new THREE.ExtrudeGeometry(new THREE.Shape([V2(-0.075, 0), V2(0.075, 0), A.clone(), B.clone(), V2(-0.075, 0.23)]), { depth: W, bevelEnabled: true, bevelThickness: 0.002, bevelSize: bs, bevelSegments: 2 });
+  const ax = new THREE.Vector3(A.x - B.x, A.y - B.y, 0).normalize(), up = new THREE.Vector3(-ax.y, ax.x, 0), back = ax.clone().negate();
+  // the slanted face is the block's extreme plane along `up`: drop the triangles lying in it (the flat middle strip)
+  const pa = blk.attributes.position, na = blk.attributes.normal, dOf = i => pa.getX(i) * up.x + pa.getY(i) * up.y;
+  let c0 = -Infinity; for (let i = 0; i < pa.count; i++) c0 = Math.max(c0, dOf(i));
+  const kp = [], kn = []; let s0 = Infinity, s1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  const sOf = i => (pa.getX(i) - A.x) * back.x + (pa.getY(i) - A.y) * back.y;
+  for (let t = 0; t < pa.count; t += 3) { const on = [t, t + 1, t + 2].every(i => dOf(i) > c0 - 1e-7);
+    if (on) { for (const i of [t, t + 1, t + 2]) { s0 = Math.min(s0, sOf(i)); s1 = Math.max(s1, sOf(i)); z0 = Math.min(z0, pa.getZ(i)); z1 = Math.max(z1, pa.getZ(i)); } continue; }
+    for (const i of [t, t + 1, t + 2]) { kp.push(pa.getX(i), pa.getY(i), pa.getZ(i)); kn.push(na.getX(i), na.getY(i), na.getZ(i)); } }
+  const body = new THREE.BufferGeometry(); body.setAttribute('position', new THREE.Float32BufferAttribute(kp, 3)); body.setAttribute('normal', new THREE.Float32BufferAttribute(kn, 3));
+  add(tagMesh(body, 'glass'));
+  const base = new THREE.Vector3(A.x, A.y, 0).addScaledVector(up, c0 - (A.x * up.x + A.y * up.y)), F = (s, z, dep = 0) => base.clone().addScaledVector(back, s).addScaledVector(up, -dep).setZ(z);
+  // the slots: [s centre, z centre, length down the slope, width]; four big at the back, three small in front
+  const slots = [0, 1, 2, 3].map(i => [s1 - 0.042, W / 2 + (i - 1.5) * 0.022, 0.052, 0.0036]).concat([0, 1, 2].map(i => [s0 + 0.04, W / 2 + (i - 1) * 0.024, 0.034, 0.003]));
+  const holePts = ([sc, zc, L, w]) => { const r = w / 2, pts = [], hl = L / 2 - r; for (let k = 0; k <= 6; k++) { const a = -Math.PI / 2 + Math.PI * k / 6; pts.push([sc + hl + r * Math.cos(a), zc + r * Math.sin(a)]); }
+    for (let k = 0; k <= 6; k++) { const a = Math.PI / 2 + Math.PI * k / 6; pts.push([sc - hl + r * Math.cos(a), zc + r * Math.sin(a)]); } return pts; };
+  const face = new THREE.Shape([V2(s0, z0), V2(s1, z0), V2(s1, z1), V2(s0, z1)]), HP = slots.map(holePts);
+  for (const hp of HP) face.holes.push(new THREE.Path(hp.map(([s, z]) => V2(s, z))));
+  const fg = new THREE.ShapeGeometry(face), fp = fg.attributes.position, fn = fg.attributes.normal;
+  for (let i = 0; i < fp.count; i++) { const p = F(fp.getX(i), fp.getY(i)); fp.setXYZ(i, p.x, p.y, p.z); fn.setXYZ(i, up.x, up.y, up.z); }
+  fg.deleteAttribute('uv'); { const p0 = new THREE.Vector3().fromBufferAttribute(fp, fg.index.getX(0)), p1 = new THREE.Vector3().fromBufferAttribute(fp, fg.index.getX(1)), p2 = new THREE.Vector3().fromBufferAttribute(fp, fg.index.getX(2));
+    if (p1.sub(p0).cross(p2.sub(p0)).dot(up) < 0) { const ix = Array.from(fg.index.array); for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } fg.setIndex(ix); } }
+  add(tagMesh(fg, 'glass'));
+  HP.forEach((hp, k) => { const [sc, zc] = slots[k], ring = d => hp.map(([s, z]) => F(s, z, d));
+    const wg = ktRows([ring(0), ring(0.0015), ring(0.025)], null, F(sc, zc, 0.025)), ix = Array.from(wg.index.array);
+    for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } wg.setIndex(ix); wg.computeVertexNormals(); add(tagMesh(wg, 'label')); });
+  // the knives, filled big first: chef, bread, slicer, a paring knife in front, a utility knife, two more paring knives
+  const KN = [[0, 'chef', 0.2, 0.045, 0.12], [1, 'bread', 0.22, 0.03, 0.12], [2, 'chef', 0.2, 0.035, 0.115], [5, 'chef', 0.09, 0.022, 0.1], [3, 'chef', 0.13, 0.028, 0.105], [4, 'chef', 0.09, 0.022, 0.1], [6, 'chef', 0.09, 0.022, 0.1]];
+  const ex = up.clone().negate(), ey = back.clone(), ez = new THREE.Vector3().crossVectors(ex, ey), q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(ex, ey, ez));
+  for (const [si, kind, blade, height, handle] of KN.slice(0, Math.min(n, KN.length))) { const [sc, zc] = slots[si], kg = knifeMesh({ kind, blade, height, handle }, true);
+    kg.quaternion.copy(q); kg.position.copy(F(sc + height / 2, zc)); add(kg); }
+  g.position.z = -W / 2;
   return centreGroup(new THREE.Group().add(g));
 }
 /* ======================= JEWELLERY, RAZOR, LUNCH BOX (11-27, metres) ======================= */
