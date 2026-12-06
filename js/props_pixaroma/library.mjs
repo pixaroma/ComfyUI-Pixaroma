@@ -19404,16 +19404,72 @@ function dryRackMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
+// STAPLER (rebuilt 12-06, fix 55, the user: "redo the stapler"; it was a lumpy loft with jagged facets at the nose, a
+// sunken badge with broken edges and a sausage for a base), after a ChatGPT model sheet
+// (D:\Claude Tests\_props_node\fix_1206\stapler\stapler_sheet.png). Built the way a full-strip desk stapler is made:
+// a flat base on a rubber foot with a metal anvil plate under the nose (two pockets where the staple legs fold), a hinge
+// of two metal cheeks with a pin at the back, the steel staple channel (floor, two walls, a nose block) hinged on the
+// pin and resting on a riser, and the top cover over it with smoothly rounded edges, a hump toward the back and a broad
+// level press area to a round nose. Open = top-loading: the cover lifted on the pin, the channel showing its strip of
+// staples and the pusher. The mini is its own compact shape (a domed bean of a cover on a short base, smaller round
+// cheeks), not a smaller desk stapler. Every part is a padded slab (ofPad) or a bevelled extrude: no facets.
+// a smooth y(t) through [t, y] points (a spline sampled into a table; t runs 0 .. 1)
+function stpCurve(pts) { const S = new THREE.SplineCurve(pts.map(([t, y]) => new THREE.Vector2(t, y))).getSpacedPoints(480);
+  return t => { t = clamp(t, 0, 1); let lo = 0, hi = S.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (S[m].x < t) lo = m; else hi = m; }
+    const a = S[lo], b = S[hi]; return a.y + (b.y - a.y) * clamp(b.x > a.x ? (t - a.x) / (b.x - a.x) : 0, 0, 1); }; }
+// a padded slab from x0 to x0 + L whose bottom and top follow yb(t) / yt(t) and whose width is hz * zs(t) (t 0 at x0)
+function stpPad(x0, L, hz, H, rr, rc, col, yb, yt, zs = null, n = 128, top = 4) {
+  return ofPad(L / 2, hz, H, rr, rc, col, null, ([x, y, z]) => { const t = clamp((x + L / 2) / L, 0, 1), b = yb(t);
+    return [x0 + L / 2 + x, b + (yt(t) - b) * y / H, z * (zs ? zs(t) : 1)]; }, n, top); }
+const stpK = v => () => v;
+// a smooth closed body along x (x0 .. x0 + L): rounded-rect sections (half width w(t), bottom / top yb(t) / yt(t), corner
+// radius rr), rings packed toward both ends, which close as quarter circles of length R0 (back) / R1 (nose). A padded slab
+// (ofPad) was tried first: its top is filled by inset rings, and a hump along a long slab drew diagonal X lines and a notch
+function stpLoft(x0, L, w, yb, yt, rr, R0, R1, col, N = 150, n = 72) { const rows = [];
+  for (let i = 0; i <= N; i++) { const x = L * (0.5 - 0.5 * Math.cos(Math.PI * i / N)), t = x / L, d1 = L - x;
+    const e = x < R0 ? Math.sqrt(Math.max(0, 1 - (1 - x / R0) ** 2)) : d1 < R1 ? Math.sqrt(Math.max(0, 1 - (1 - d1 / R1) ** 2)) : 1;
+    const b = yb(t), tp = yt(t), yc = (b + tp) / 2, hh = Math.max(0.0002, (tp - b) / 2 * e), hw = Math.max(0.0002, w(t) * e);
+    rows.push(gaRR(hh, hw, Math.max(0.0001, Math.min(rr, hh * 0.999, hw * 0.999)), n).map(([a, c]) => [x0 + x, yc - a, c])); }
+  return swLoops(rows, col, false); }
 function staplerMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, arm = new THREE.Group();
-  const end = (t, a, b) => { const e = Math.min(1, t / a, (1 - t) / b); return Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))); };
-  add(ofLoft(40, t => { const x = -0.0875 + 0.175 * t, e = end(t, 0.08, 0.06); return [x, (0.02 - 0.004 * sstep(0.6, 1, t)) * (0.35 + 0.65 * e), 0.0, 0.012 * (0.4 + 0.6 * e), 0.005]; }, COL.liquid));
-  add(sfBox(0.03, 0.0025, 0.016, 0.06, 0.0115, 0, 'label', 0.0008)); add(sfBox(0.024, 0.02, 0.03, -0.074, 0.009, 0, 'label', 0.003));
-  arm.add(ofLoft(40, t => { const x = -0.08 + 0.148 * t, e = end(t, 0.04, 0.04); return [x, 0.0125 * (0.5 + 0.5 * e), 0.016, 0.031, 0.002]; }, COL.label, 32));
-  arm.add(ofLoft(60, t => { const x = -0.087 + 0.17 * t, e = end(t, 0.06, 0.05), yt = 0.034 + 0.014 * Math.sin(Math.PI * Math.min(1, t * 1.35)) - 0.006 * sstep(0.7, 1, t), yb = t > 0.82 ? 0.0145 + 0.012 * (1 - sstep(0.82, 0.86, t)) : 0.027; return [x, 0.0175 * (0.55 + 0.45 * e), yb + (yt - yb) * (1 - e) * 0.5, yt - (yt - yb) * (1 - e) * 0.5, 0.009]; }, COL.cap, 48));
-  arm.add(tagMesh(new THREE.CylinderGeometry(0.004, 0.004, 0.034, 12).rotateX(Math.PI / 2).translate(-0.074, 0.022, 0), 'label'));
-  if (P.state === 'open') arm.children.forEach(c => { c.geometry.translate(0.074, -0.022, 0); c.geometry.rotateZ(0.45); c.geometry.translate(-0.074, 0.022, 0); });
-  g.add(arm); g.scale.setScalar(P.kind === 'mini' ? 0.6 : 1);
+  const mini = P.kind === 'mini', open = P.state === 'open', g = new THREE.Group(), add = m => { g.add(m); return m; }, lid = new THREE.Group();
+  const ext = (shape, depth, bev) => new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bev > 0, bevelThickness: bev, bevelSize: bev, bevelSegments: 3, curveSegments: 16 });
+  const rr2 = (s, x0, y0, x1, y1, r) => { s.moveTo(x0 + r, y0); s.lineTo(x1 - r, y0); s.absarc(x1 - r, y0 + r, r, -Math.PI / 2, 0); s.lineTo(x1, y1 - r); s.absarc(x1 - r, y1 - r, r, 0, Math.PI / 2); s.lineTo(x0 + r, y1); s.absarc(x0 + r, y1 - r, r, Math.PI / 2, Math.PI); s.lineTo(x0, y0 + r); s.absarc(x0 + r, y0 + r, r, Math.PI, 1.5 * Math.PI); return s; };
+  // all sizes in metres. Desk: 175 x 42 mm base, 58 mm tall closed. Mini: 94 x 29 mm base, 46 mm tall
+  const D = mini
+    ? { bx: 0.047, bz: 0.0175, brc: 0.012, bH: 0.010, pin: [-0.0365, 0.026], chz: 0.0145, chr: 0.0070, lx0: -0.044, lL: 0.088, lz: 0.0128, lrr: 0.008, lrc: 0.007, cz: 0.0072, c0: -0.038, c1: 0.034, cb: 0.0175, ct: 0.0245, ax: 0.034, aw: 0.016, ad: 0.013, pk: 0.0042, sz: 0.0042, sh: 0.005, s0: -0.022, ang: 40,
+      yt: stpCurve([[0, 0.0295], [0.12, 0.0385], [0.32, 0.0448], [0.52, 0.0452], [0.74, 0.0418], [0.9, 0.0372], [1, 0.0335]]), yb: stpCurve([[0, 0.0140], [0.18, 0.0200], [0.4, 0.0228], [1, 0.0232]]) }
+    : { bx: 0.0875, bz: 0.021, brc: 0.012, bH: 0.0117, pin: [-0.076, 0.026], chz: 0.0182, chr: 0.0085, lx0: -0.0835, lL: 0.165, lz: 0.017, lrr: 0.007, lrc: 0.008, cz: 0.0095, c0: -0.078, c1: 0.0675, cb: 0.0205, ct: 0.0305, ax: 0.0665, aw: 0.024, ad: 0.018, pk: 0.0063, sz: 0.00635, sh: 0.006, s0: -0.042, ang: 38,
+      yt: stpCurve([[0, 0.0335], [0.05, 0.0430], [0.13, 0.0525], [0.22, 0.0556], [0.36, 0.0536], [0.55, 0.0545], [0.78, 0.0566], [0.92, 0.0556], [1, 0.0510]]), yb: stpCurve([[0, 0.0185], [0.08, 0.0215], [0.2, 0.0275], [0.5, 0.0290], [1, 0.0292]]) };
+  const by1 = 0.0018 + D.bH, [px, py] = D.pin;
+  // base on its rubber foot (the foot 0.4 mm into the base), its top flat (a crown showed in the anvil's pockets)
+  add(stpPad(-D.bx + 0.0015, 2 * D.bx - 0.003, D.bz - 0.0025, 0.0026, 0.0008, D.brc - 0.002, COL.foot, stpK(0), stpK(0.0026)));
+  add(ofPad(D.bx, D.bz, D.bH, 0.0035, D.brc, COL.liquid, null, ([x, y, z]) => [x, 0.0018 + y, z], 160, 3));
+  // the anvil plate, 0.4 mm into the base, with two pockets cut through it where the legs fold
+  { const s = rr2(new THREE.Shape(), -D.aw / 2, -D.ad / 2, D.aw / 2, D.ad / 2, 0.0025);
+    for (const zs of [-1, 1]) s.holes.push(rr2(new THREE.Path(), -0.0009, zs * D.pk - 0.0016, 0.0009, zs * D.pk + 0.0016, 0.0007));
+    const a = ext(s, 0.0008, 0.0002); a.rotateX(-Math.PI / 2); a.translate(D.ax, by1 - 0.0004 + 0.0002, 0); add(tagMesh(a, 'label')); }
+  // the hinge: two metal cheeks (a D round the pin) 1 mm into the base, just outside the cover's back end
+  for (const zs of [-1, 1]) { const s = new THREE.Shape(), r = D.chr; s.moveTo(px - r, by1 - 0.001); s.lineTo(px + r, by1 - 0.001); s.lineTo(px + r, py); s.absarc(px, py, r, 0, Math.PI); s.lineTo(px - r, by1 - 0.001);
+    const c = ext(s, 0.0016, 0.0005); c.translate(0, 0, zs > 0 ? D.chz : -D.chz - 0.0016); add(tagMesh(c, 'label')); }
+  // the pin across (through the cheeks, the cover's back end and the channel walls), a round head on each side
+  const pz = D.chz + 0.0018;   // to 0.3 mm inside each cheek's outer face, the head over it
+  add(tagMesh(new THREE.CylinderGeometry(0.0022, 0.0022, 2 * pz, 20, 8).rotateX(Math.PI / 2).translate(px, py, 0), 'label'));
+  for (const zs of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.0034, 0.0034, 0.0008, 24).rotateX(Math.PI / 2).translate(px, py, zs * (pz + 0.0002)), 'label'));
+  // the steel channel: floor + walls (1 mm) from behind the pin to the nose block over the anvil; a riser under its back (desk)
+  const cL = D.c1 - D.c0, cw = 0.001;
+  add(sfBox(cL, 0.0015, 2 * D.cz, D.c0 + cL / 2, D.cb, 0, 'label', 0.0003));
+  for (const zs of [-1, 1]) add(sfBox(cL, D.ct - D.cb, cw, D.c0 + cL / 2, D.cb, zs * (D.cz - cw / 2), 'label', 0.0003));
+  add(sfBox(mini ? 0.007 : 0.0095, D.ct - D.cb + 0.002, 2 * D.cz, D.c1 + (mini ? 0.0035 : 0.0047) - 0.0005, D.cb - 0.002, 0, 'label', 0.0008));
+  add(sfBox(mini ? 0.012 : 0.018, D.cb + 0.0005 - (by1 - 0.001), 2 * D.cz - 0.002, mini ? -0.026 : -0.059, by1 - 0.001, 0, 'label', 0.001));
+  // open: the strip of staples (an upside-down U of wire, the legs on the floor) and the pusher behind it
+  if (open) { const s = new THREE.Shape(), w = 0.0005; s.moveTo(-D.sz, 0); s.lineTo(-D.sz, D.sh); s.lineTo(D.sz, D.sh); s.lineTo(D.sz, 0); s.lineTo(D.sz - w, 0); s.lineTo(D.sz - w, D.sh - w); s.lineTo(-D.sz + w, D.sh - w); s.lineTo(-D.sz + w, 0); s.lineTo(-D.sz, 0);
+    const sL = D.c1 - 0.0015 - D.s0, st = ext(s, sL, 0); st.rotateY(Math.PI / 2); st.translate(D.s0, D.cb + 0.0015 - 0.0001, 0); add(tagMesh(st, 'label'));
+    add(sfBox(mini ? 0.009 : 0.012, D.sh + 0.001, 2 * D.sz - 0.0006, D.s0 - (mini ? 0.0045 : 0.006) + 0.0002, D.cb + 0.0014, 0, 'label', 0.0008)); }
+  // the top cover: a hump toward the back, a level press area, round at both ends; narrower at the back (between the cheeks)
+  lid.add(stpLoft(D.lx0, D.lL, t => D.lz * (mini ? 1 : 0.94 + 0.06 * sstep(0.05, 0.3, t)), D.yb, D.yt, D.lrr, (D.yt(0) - D.yb(0)) / 2, (D.yt(1) - D.yb(1)) / 2, COL.cap));
+  if (open) lid.children.forEach(c => { c.geometry.translate(-px, -py, 0); c.geometry.rotateZ(D.ang * Math.PI / 180); c.geometry.translate(px, py, 0); });
+  g.add(lid);
   return centreGroup(new THREE.Group().add(g));
 }
 function paperStackMesh(P) {
@@ -19442,12 +19498,15 @@ const whiteboardWords = P => `A whiteboard in an aluminium frame on a mobile sta
 const STP_DEF = { kind: 'desk', state: 'closed' };
 const STP_PRESETS = [['Stapler', {}], ['Stapler open', { state: 'open' }], ['Mini stapler', { kind: 'mini' }]];
 const STP_TABS = [{ id: 'shape', name: 'Stapler', rows: [{ k: 'kind', l: 'Size', type: 'choice', opts: [['desk', 'Desk (17.5 cm)'], ['mini', 'Mini']] }, { k: 'state', l: 'Arm', type: 'choice', opts: [['closed', 'Closed'], ['open', 'Open']] }] }];
-const staplerWords = P => `A ${P.kind === 'mini' ? 'mini' : 'desk'} stapler${P.state === 'open' ? ' with the arm open' : ''}.`;
+const staplerWords = P => P.kind === 'mini'
+  ? `A small mini stapler with a rounded, domed top cover${P.state === 'open' ? ' lifted open on its hinge, showing the strip of staples in its channel,' : ''} hinged on a pin between two small metal cheeks at the back of its short base, with a small metal anvil plate under the nose.`
+  : P.state === 'open' ? 'A classic desk stapler opened for loading: its smoothly rounded top cover lifted on a pin between two metal cheeks at the back, showing the strip of staples in the steel channel, over a flat base with a rubber foot and a metal anvil plate under the nose.'
+  : 'A classic desk stapler with a smoothly rounded top cover over a steel staple channel, hinged on a pin between two metal cheeks at the back, on a flat base with a rubber foot and a metal anvil plate under the nose.';
 const PAP_DEF = { kind: 'stack', height: 0.06 };
 const PAP_PRESETS = [['Paper stack', {}], ['Tall paper stack', { height: 0.2 }], ['Ream of paper', { kind: 'ream' }]];
 const PAP_TABS = [{ id: 'shape', name: 'Paper', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['stack', 'Loose stack'], ['ream', 'Wrapped ream']] }, srow('height', 'Stack height', 0.01, 0.3, 0.01)] }];
 const paperStackWords = P => P.kind === 'ream' ? 'A wrapped ream of A4 paper.' : 'A stack of A4 paper, slightly uneven, with a few loose sheets on top.';
-const OFFICE_ZONES = 'Zones colours: red = seat and back cushions, the cabinet body, the whiteboard stand, the stapler arm, the paper wrapper, the drawing, yellow = metal parts, handles, the frame and pen tray, loose sheets, blue = the chair base, the board, hanging files, paper, green = castors, knobs, the plinth, purple = armrests, headrest, drawer fronts, markers, eraser, the stapler base.';
+const OFFICE_ZONES = 'Zones colours: red = seat and back cushions, the cabinet body, the whiteboard stand, the stapler arm, the paper wrapper, the drawing, yellow = metal parts, handles, the frame and pen tray, loose sheets, blue = the chair base, the board, hanging files, paper, green = castors, knobs, the plinth, the rubber foot of the stapler, purple = armrests, headrest, drawer fronts, markers, eraser, the stapler base.';
 /* ===== END OFFICE ===== */
 /* ======================= SPORTS GEAR (11-27) ======================= */
 // Sports gear at real sizes, lying on the floor as it would. A tennis racket 68.5 cm (head 32 x 27 cm, 16 x 19 strings,
