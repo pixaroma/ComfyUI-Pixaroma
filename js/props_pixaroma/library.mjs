@@ -24627,8 +24627,10 @@ function scaffoldMesh(P) {
   for (const x of [-X, X]) add(fsBox(0.02, 0.15, 2 * Z, x - Math.sign(x) * 0.012, H + 0.03, 0, 'label'));
   add(fsBox(2 * X, 0.03, 2 * Z - 0.04, 0, H, 0, 'label')); for (const [w, d, x, z] of [[0.6, 0.006, 0.25, 0.16], [0.6, 0.006, 0.25, -0.16], [0.006, 0.32, -0.05, 0], [0.006, 0.32, 0.55, 0]]) add(fsBox(w, 0.004, d, x, H + 0.03, z, 'foot'));
   for (const x of [-X, X]) for (const z of [-Z, Z]) {
-    if (castor) { cnUp(add, x, 0.12, y0 + 0.12, z, 0.019, 'glass'); add(fsBox(0.08, 0.012, 0.08, x, 0.12, z, 'glass'));
-      for (const s of [-1, 1]) add(fsBox(0.07, 0.065, 0.008, x, 0.06, z + s * 0.04, 'glass')); cnZ(add, x, 0.1, z - 0.05, z + 0.05, 0.008, 'glass');
+    // (12-07 fault hunt: the swivel plate sat at 12 cm and the spigot ran down through the 20 cm wheel's tyre, the fork
+    // only 12.5 cm tall) the plate just above the wheel, a swivel housing on it, fork plates from the axle up to the plate
+    if (castor) { cnUp(add, x, 0.217, y0 + 0.12, z, 0.019, 'glass'); add(fsBox(0.08, 0.012, 0.08, x, 0.205, z, 'glass')); add(fsCyl(0.03, 0.015, 'y', x, 0.2245, z, 'glass', 24));
+      for (const s of [-1, 1]) add(fsBox(0.06, 0.135, 0.008, x, 0.07, z + s * 0.04, 'glass')); cnZ(add, x, 0.1, z - 0.05, z + 0.05, 0.008, 'glass');
       add(tagMesh(new THREE.TorusGeometry(0.072, 0.028, 24, 45).translate(x, 0.1, z), 'foot')); add(fsCyl(0.05, 0.05, 'z', x, 0.1, z, 'label', 24)); }
     else { add(fsBox(0.15, 0.008, 0.15, x, 0, z, 'glass')); cnUp(add, x, 0.008, y0 + 0.12, z, 0.019, 'glass'); }
     if (H > 1.5) { const ox = x + Math.sign(x) * 0.5, oz = z + Math.sign(z) * 0.5; add(gaTube([fmV(x, 1.3, z), fmV(ox, 0.04, oz)], () => 0.02, 10, COL.glass, 40)); add(fsBox(0.1, 0.03, 0.1, ox, 0, oz, 'foot')); } }
