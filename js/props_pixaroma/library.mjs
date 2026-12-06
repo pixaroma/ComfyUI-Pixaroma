@@ -3759,8 +3759,11 @@ function chairMesh(P) {
     add(chRod(chV(0, 0.06, 0), chV(0, 0.26, 0), 0.036, 'glass', 18)); add(chRod(chV(0, 0.2, 0), chV(0, SH - 0.09, 0), 0.024, 'glass', 18));
     add(chBox(0.22, 0.04, 0.22, 0.01, 0, SH - 0.12, 0, 'glass'));
     add(chBox(W, 0.085, D, 0.034, 0, SH - 0.085, 0, 'cap', 12));
-    add(chRod(chV(0, SH - 0.09, -D * 0.25), chV(0, SH + 0.06, -D / 2 - 0.04), 0.016, 'glass', 10, 0.016));
-    const bk = new THREE.Group(); bk.position.set(0, SH + 0.03, -D / 2 - 0.03); bk.rotation.x = -rec; g.add(bk);
+    // the back post ends INSIDE the tilted back panel, 4 cm above its bottom (12-06, the user: 'things in the air'): it
+    // ended at a fixed SH + 6 cm while the panel's bottom is at SH + 7 cm and leans with the recline, a 1 cm gap
+    const bkO = chV(0, SH + 0.03, -D / 2 - 0.03), bkIn = chV(0, 0.04 + 0.04, -0.008).applyAxisAngle(chV(1, 0, 0), -rec).add(bkO);
+    add(chRod(chV(0, SH - 0.09, -D * 0.25), bkIn, 0.016, 'glass', 10, 0.016));
+    const bk = new THREE.Group(); bk.position.copy(bkO); bk.rotation.x = -rec; g.add(bk);
     bk.add(chBox(W * 0.92, BH, exe ? 0.1 : 0.075, 0.032, 0, 0.04, 0, 'label', 12));
     if (gam) {   // racing look: side WINGS on the back, a headrest pillow + a lumbar pillow on its front, raised seat sides
       for (const sx of [-1, 1]) { const wg = chBox(0.08, BH * 0.78, 0.13, 0.035, 0, 0, 0, 'label', 10); wg.position.set(sx * W * 0.43, 0.04 + BH * 0.12, 0.025); wg.rotation.y = -sx * 0.35; bk.add(wg); }
