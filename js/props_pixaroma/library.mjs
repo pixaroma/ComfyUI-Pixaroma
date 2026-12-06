@@ -10848,7 +10848,7 @@ function dkBook(kind, w, h, t) {
 // an open hardcover lying on its back: boards flat, the pages of each half rising out of the gutter
 function dkOpenBook(w, h, t) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, bt = Math.min(0.0025, t * 0.2), sq = 0.003, ph = Math.max(0.002, (t - 2 * bt) / 2);
-  add(sfBox(0.02, bt, h, 0, 0, 0, 'foot', 0.0006));
+  add(sfBox(0.02, bt - 0.0004, h - 0.001, 0, 0.0002, 0, 'foot', 0.0006));   // (12-06) the spine 0.2 mm inside the boards' top and bottom planes (they shared them where they overlap: a shimmer)
   for (const s of [-1, 1]) {
     add(sfBox(w, bt, h, s * (w / 2 + 0.004), 0, 0, 'cap', 0.0008));
     const top = sfCurve([[w - sq, bt + ph], [w * 0.55, bt + ph + 0.003], [0.07, bt + ph + 0.0005], [0.03, bt + ph * 0.72], [0.012, bt + ph * 0.3], [0.006, bt]], 30), sh = new THREE.Shape();
@@ -10886,7 +10886,7 @@ function notebookMesh(P) {
     const slab = (w, d, rr, h, y0, x, zone) => add(tagMesh(pkRRSolid(w, d, rr, h, y0).translate(x, 0, 0), zone));
     slab(W, Hh, r, bt, e, 0, 'cap'); slab(W, Hh, r, bt, e + T - bt, 0, 'cap');
     slab(W - sq - bt, Hh - 2 * sq, r - sq, T - 2 * bt, e + bt, (bt - sq) / 2, 'glass');
-    add(sfBox(bt, T, Hh - 0.012, -W / 2 + bt / 2, e, 0, 'foot', 0.0005));
+    add(sfBox(bt, T - 0.0004, Hh - 0.012, -W / 2 + bt / 2, e + 0.0002, 0, 'foot', 0.0005));   // (12-06) 0.2 mm inside the covers' outer planes (shared them: a shimmer)
     const band = pkRR(Hh + 2 * e, T + 2 * e, 0.002); band.holes.push(pkRR(Hh, T, 0.0008));
     const bg = new THREE.ExtrudeGeometry(band, { depth: 0.006, bevelEnabled: false, curveSegments: 6 }); bg.rotateY(Math.PI / 2); bg.translate(W / 2 - 0.028, e + T / 2, 0); add(tagMesh(bg, 'liquid'));
     add(sfStroke(sfCurve([[-Hh / 2 + 0.012, e + T / 2], [-Hh / 2 - 0.004, e + T / 2], [-Hh / 2 - 0.013, e + T * 0.3], [-Hh / 2 - 0.02, 0.0004], [-Hh / 2 - 0.05, 0.0002]], 24), 0.0004, 0.005, 0.012, 'liquid', 0));
@@ -15685,7 +15685,7 @@ function glueMesh(P) {
   } else { const off = P.cap === 'off';
     parts.cap.push(strips([[0.5, 10], [10.5, 10], [10.5, 70], [9.5, 70], [9.5, 62], [0.5, 62]]));   // the tube: its top a 1 mm rim round the glue's well (8 mm deep)
     parts.foot.push(strips([[0.5, 0], [11, 0], [11, 11], [10, 11], [0.5, 11]]), ...ribs(11, 1, 10, 20));   // the twist base, 1 mm up into the tube
-    parts.liquid.push(strips([[0.5, 61], [9.4, 61], [9.4, 75], [8, 77.5], [5, 78.6], [0, 78.8]]));   // the glue, from the well's floor to 8.8 mm proud, a domed top (closed at the axis: 0.5 mm left a 1 mm dot on top)
+    parts.liquid.push(strips([[0.5, 61.5], [9.4, 61.5], [9.4, 75], [8, 77.5], [5, 78.6], [0, 78.8]]));   // the glue, from the well's floor to 8.8 mm proud, a domed top (closed at the axis: 0.5 mm left a 1 mm dot on top)
     const capPr = [[0, 0], [10.2, 0], [10.2, 2], [11.5, 2.5], [11.5, 25], [10.5, 27], [0, 27]];
     if (!off) parts.foot.push(strips(capPr).translate(0, 61, 0));   // the cap over the tube's top 9 mm (it covers the glue)
     else parts.foot.push(strips(capPr).rotateZ(Math.PI / 2).translate(13.5, 11.5, 26));   // the cap lying on its side beside it (x -13.5..13.5, z 14.5..37.5: 3.5 mm clear of the base)
@@ -26997,7 +26997,9 @@ function envelopeMesh(P) {
   add(sfBox(L, t * 2, Wd, 0, 0, 0, 'glass', 0.0003));
   const tri = new THREE.Shape(); tri.moveTo(-L / 2, 0); tri.lineTo(L / 2, 0); tri.lineTo(0.012, fl - 0.004); tri.quadraticCurveTo(0, fl, -0.012, fl - 0.004); tri.lineTo(-L / 2, 0);
   const f = new THREE.ExtrudeGeometry(tri, { depth: t, bevelEnabled: false, curveSegments: 8 }); f.rotateX(Math.PI / 2);
-  if (P.open === 'yes') { f.rotateX(Math.PI).translate(0, t, -Wd / 2); add(tagMesh(f, 'label')); add(sfBox(L * 0.94, t * 1.5, Wd * 0.92, 0.01, t, -Wd * 0.38, 'liquid', 0.0002)); }
+  // (12-06 fault hunt) the open flap lies ON the table (it hovered 0.6 mm up, its underside in one plane with the
+  // letter's: a 160 cm2 shimmer), the letter rests on the envelope, 0.2 mm into it, clear of the flap
+  if (P.open === 'yes') { f.rotateX(Math.PI).translate(0, 0, -Wd / 2); add(tagMesh(f, 'label')); add(sfBox(L * 0.94, t * 1.5, Wd * 0.92, 0.01, 2 * t - 0.0002, -Wd * 0.38, 'liquid', 0.0002)); }
   else { f.translate(0, t * 2 + t, -Wd / 2); add(tagMesh(f, 'label')); }
   return centreGroup(new THREE.Group().add(g));
 }
