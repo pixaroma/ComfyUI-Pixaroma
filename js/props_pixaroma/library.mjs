@@ -27869,23 +27869,86 @@ const TROL_TABS = [{ id: 'shape', name: 'Toilet roll', rows: [{ k: 'count', l: '
 const toiletRollWords = P => P.count === 'three' ? 'Three toilet rolls lying in a little pyramid.' : P.count === 'four' ? 'Four toilet rolls standing together in a square.'
   : `A toilet roll ${P.pose === 'side' ? 'lying on its side' : 'standing on its end'}, the cardboard core showing${P.pose === 'side' && P.tail === 'yes' ? ', its end sheet pulled out across the floor' : ''}.`;
 const toiletRollOff = (k, P) => (k === 'pose' && P.count !== 'one') || (k === 'tail' && !(P.count === 'one' && P.pose === 'side'));
+// (12-06 fix 48) THE PAPER OF A TOILET ROLL, standing on its end (axis y, 0..Wd): one closed ring of soft paper turned
+// from a rounded profile, the ends show faint rings of the wound layers and are a little uneven, the outside a faint
+// quilted emboss and the tail's edge as a soft line down the side at angle tail (null = none). (Was a hard lathe tube.)
+function trPaper(R, rIn, Wd, sd, tail) {
+  const M = 192, e = 0.003, ei = 0.0008, pr = [], col = COL.glass;
+  const seg = (a, b, n, kd) => { for (let i = 0; i < n; i++) pr.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, kd]); };
+  const arc = (cx, cy, r, a0, a1, n, kd) => { for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * i / n; pr.push([cx + r * Math.cos(a), cy + r * Math.sin(a), kd]); } };
+  const nF = Math.round((R - e - rIn - ei) / 0.0008), nW = Math.round((Wd - 2 * e) / 0.002);
+  seg([rIn, Wd / 2], [rIn, ei], 12, 'i'); arc(rIn + ei, ei, ei, Math.PI, 1.5 * Math.PI, 4, 'i');   /* from the middle of the hole's wall (the seam, out of sight) */
+  seg([rIn + ei, 0], [R - e, 0], nF, 'b'); arc(R - e, e, e, -Math.PI / 2, 0, 8, 'o');
+  seg([R, e], [R, Wd - e], nW, 'o'); arc(R - e, Wd - e, e, 0, Math.PI / 2, 8, 'o');
+  seg([R - e, Wd], [rIn + ei, Wd], nF, 't'); arc(rIn + ei, Wd - ei, ei, Math.PI / 2, Math.PI, 4, 'i');
+  seg([rIn, Wd - ei], [rIn, Wd / 2], 12, 'i'); pr.push([rIn, Wd / 2, 'i']);
+  const hsh = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7 + sd * 13.3) * 43758.5453; return s - Math.floor(s); };
+  const wob = [0, 1, 2, 3].map(k => [hsh(k, 1) * 6.283, 0.5 + hsh(k, 2)]);
+  const P = [], C = [];
+  for (const [r0, y0, kd] of pr) { const p = new Float32Array(M * 3), c = new Float32Array(M * 3);
+    for (let j = 0; j < M; j++) { const th = 2 * Math.PI * j / M; let r = r0, y = y0;
+      if (kd === 'b' || kd === 't') {   // the ends: the wound layers as faint rings, a soft unevenness, fading to the edges
+        const f = sstep(rIn + 0.002, rIn + 0.005, r) * (1 - sstep(R - e - 0.004, R - e, r));
+        const dy = (0.00007 * Math.sin(2 * Math.PI * r / 0.0026) + 0.0004 * (Math.sin(2 * th + wob[0][0] + r * 90) * 0.6 + Math.sin(3 * th + wob[1][0] - r * 60) * 0.4)) * f;
+        if (kd === 't') y += dy;   /* the floor side stays flat so it stands */
+      } else if (kd === 'o' && y0 > e - 1e-6 && y0 < Wd - e + 1e-6) {   // the quilted emboss + the tail's edge
+        const u = th * R, v = y0, P9 = 0.009, q = (Math.cos(2 * Math.PI * (u + v) / P9) + Math.cos(2 * Math.PI * (u - v) / P9)) * 0.5;
+        const ef = sstep(e, e + 0.004, y0) * (1 - sstep(Wd - e - 0.004, Wd - e, y0));
+        r += 0.00006 * q * ef;
+        if (tail != null) { let d = th - tail; d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); r += 0.00025 * sstep(-0.012, 0.012, d) * (d < 0.5 ? 1 : 0); }
+      }
+      p[j * 3] = r * Math.cos(th); p[j * 3 + 1] = y; p[j * 3 + 2] = r * Math.sin(th); c[j * 3] = col.r; c[j * 3 + 1] = col.g; c[j * 3 + 2] = col.b; }
+    P.push(p); C.push(c); }
+  const m = gridMesh(P, C, M); m.userData.zone = 'glass'; return m;
+}
+// (12-06 fix 48) the loose sheet of a roll lying along x (axis at height Rc, radius R): it leaves the roll's surface at
+// the front, wraps down under it (the roll lies on it), runs out along the floor in a soft wave, a perforated line
+// across it 11 cm out, its torn end a little ragged and curled up. A closed thin strip (th thick, rounded edges).
+function trSheet(R, Rc, W, len, th) {
+  const a0 = 2.0, La = a0 * (R + th / 2), Lt = La + len, nA = 150, nR = 6, cols = [], col = COL.liquid;
+  const cl = s => { if (s < La) { const a = a0 - s / (R + th / 2); return [(R + th / 2) * Math.sin(a), Rc - (R + th / 2) * Math.cos(a), Math.sin(a), -Math.cos(a)]; }
+    const d = s - La, w = 0.0012 * sstep(0.02, 0.06, d) * Math.sin(d / 0.045 * Math.PI), curl = 0.006 * sstep(len - 0.035, len, d) ** 2;
+    return [d, th / 2 + Math.max(0, w) + curl, 0, 1]; };
+  for (let i = 0; i < nA; i++) cols.push(['f', 1, -1 + 2 * i / nA]); for (let i = 0; i < nR; i++) cols.push(['r', 1, Math.PI / 2 - Math.PI * i / nR]);
+  for (let i = 0; i < nA; i++) cols.push(['f', -1, 1 - 2 * i / nA]); for (let i = 0; i < nR; i++) cols.push(['r', -1, -Math.PI / 2 + Math.PI * i / nR]);
+  const M = cols.length, P = [], C = [], hw = W / 2;
+  const ring = (v, endA) => { const p = new Float32Array(M * 3), c = new Float32Array(M * 3);
+    for (let j = 0; j < M; j++) { const [kd, sg, q] = cols[j], aN = kd === 'f' ? q : sg, x0 = aN * hw;
+      const tear = 0.0005 * Math.abs(Math.sin(x0 / 0.0011 * Math.PI)) + 0.0004 * Math.sin(x0 * 210);   /* the torn perforated end */
+      const s = v * (Lt - tear), [z, y, nz, ny] = cl(s), thk = endA === undefined ? 1 : Math.cos(endA), ext = endA === undefined ? 0 : th / 2 * Math.sin(endA);
+      let off, x; if (kd === 'f') { off = sg * th / 2 * thk; x = aN * (hw - th / 2); } else { off = th / 2 * thk * Math.sin(q); x = sg * (hw - th / 2 + th / 2 * Math.cos(q)); }
+      const dPerf = s - La - 0.11, perf = s > La ? 0.00018 * Math.exp(-((dPerf / 0.0006) ** 2)) * sstep(0.3, 0.6, Math.abs(Math.sin(x / 0.0016 * Math.PI))) : 0;   /* a row of little slits */
+      const tz = ny, ty = -nz, sE = v < 0.5 ? -1 : 1, pd = (kd === 'f' ? sg : Math.sin(q)) * perf;   /* the tangent; the slits pressed into both faces, fading round the edge */
+      let Z = z + nz * (off - pd), Y = y + ny * (off - pd);
+      if (ext) { Z += tz * sE * ext; Y += ty * sE * ext; }
+      p[j * 3] = x; p[j * 3 + 1] = Y; p[j * 3 + 2] = Z; c[j * 3] = col.r; c[j * 3 + 1] = col.g; c[j * 3 + 2] = col.b; }
+    P.push(p); C.push(c); };
+  const nS = Math.round(Lt / 0.0007), nH = 4;
+  for (let i = nH; i >= 1; i--) ring(0, Math.PI / 2 * i / nH);
+  for (let i = 0; i <= nS; i++) ring(i / nS);
+  for (let i = 1; i <= nH; i++) ring(1, Math.PI / 2 * i / nH);
+  const r0 = P[nH + (nS >> 1)], r1 = P[nH + (nS >> 1) + 1], j0 = nA >> 1, V3 = (r, j) => new THREE.Vector3(r[j * 3], r[j * 3 + 1], r[j * 3 + 2]);
+  const a = V3(r0, j0), nrm = V3(r1, j0).sub(a).cross(V3(r0, j0 + 1).sub(a));
+  if (nrm.y < 0) for (const arr of [P, C]) arr.forEach((r, k) => { const out = new Float32Array(M * 3); for (let j = 0; j < M; j++) out.set(r.subarray((M - 1 - j) * 3, (M - j) * 3), j * 3); arr[k] = out; });
+  const m = gridMesh(P, C, M); m.userData.zone = 'liquid'; return m;
+}
 function toiletRollMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.06, Wd = 0.1;
-  const paper = [[0.021, 0], [0.057, 0], [0.0595, 0.002], [0.06, 0.006], [0.06, Wd - 0.006], [0.0595, Wd - 0.002], [0.057, Wd], [0.021, Wd], [0.021, 0]];
-  const core = [[0.0195, 0.002], [0.0212, 0.002], [0.0212, Wd - 0.002], [0.0195, Wd - 0.002], [0.0195, 0.002]];
-  const roll = (side, x, y, z) => {
-    for (const [pr, zone] of [[paper, 'glass'], [core, 'label']]) {
-      const geo = lbRev(pr, COL.glass, null, 64).geometry;
-      if (side) geo.translate(0, -Wd / 2, 0).rotateZ(Math.PI / 2).translate(x, y + R, z); else geo.translate(x, y, z);
-      add(tagMesh(geo, zone));
-    }
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.06, Wd = 0.1, rIn = 0.0212;
+  // (12-06 fix 48) the core: cardboard 1 mm thick with rounded edges, 1.5 mm inside the paper's ends, its outside on the paper
+  const core = [[0.0195, 0.0019], [0.0197, 0.0015], [0.0203, 0.0015], [0.0205, 0.0019], [0.0205, Wd - 0.0019], [0.0203, Wd - 0.0015], [0.0197, Wd - 0.0015], [0.0195, Wd - 0.0019], [0.0195, 0.0019]];
+  let k = 0;
+  const roll = (side, x, y, z, tail) => {
+    const pm = trPaper(R, rIn, Wd, ++k, tail), cg = lbRev(core.map(([r, h]) => [r + 0.0007, h]), COL.glass, null, 96).geometry;
+    for (const geo of [pm.geometry, cg]) { if (side) geo.translate(0, -Wd / 2, 0).rotateZ(Math.PI / 2).translate(x, y + R, z); else geo.translate(x, y, z); }
+    add(pm); add(tagMesh(cg, 'label'));
   };
-  if (P.count === 'three') { roll(true, 0, 0, -R * 0.995); roll(true, 0, 0, R * 0.995); roll(true, 0, Math.sqrt(3) * R * 0.99, 0); }
-  else if (P.count === 'four') { for (const x of [-1, 1]) for (const z of [-1, 1]) roll(false, x * R * 0.995, 0, z * R * 0.995); }
+  if (P.count === 'three') { roll(true, 0, 0, -R * 0.995, 2.4); roll(true, 0, 0, R * 0.995, 0.9); roll(true, 0, Math.sqrt(3) * R * 0.99, 0, 3.6); }
+  else if (P.count === 'four') { let t = 0; for (const x of [-1, 1]) for (const z of [-1, 1]) roll(false, x * R * 0.995, 0, z * R * 0.995, Math.atan2(z, x) + 0.6 + 0.4 * t++); }
   else if (P.pose === 'side') {
-    roll(true, 0, 0, 0);
-    if (P.tail === 'yes') add(sfBox(Wd - 0.002, 0.0008, 0.16, 0, 0, 0.08, 'liquid', 0.0003));
-  } else roll(false, 0, 0, 0);
+    const lift = P.tail === 'yes' ? 0.0005 : 0;   // a roll lying on its pulled-out sheet
+    roll(true, 0, lift, 0, P.tail === 'yes' ? null : 2.2);
+    if (P.tail === 'yes') add(trSheet(R, R + lift, Wd - 0.002, 0.16, 0.0005));
+  } else roll(false, 0, 0, 0, 0.7);
   return centreGroup(new THREE.Group().add(g));
 }
 /* ======================= TOYS 2 (11-28, metres; sizes in refs_group3.md 48-52) ======================= */
