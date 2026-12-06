@@ -5520,24 +5520,32 @@ function scannerMesh(P) {
 // glow underneath, a short antenna on top
 const SDRN_ZONES = 'Zones colours: red = the round body, yellow = the seam rings, the side pods and the antenna, blue = the eye lens, purple = the glowing eye centre and the thruster glow, green = the eye ring.';
 // (default 15 cm up: at 35 cm the shadow fell out of the picture and nothing said it was hovering)
-const SDRN_DEF = { size: 1, air: 0.15 };
-const SDRN_PRESETS = [['Scout drone', {}], ['Scout drone, low', { air: 0.07 }], ['Big guard drone', { size: 2.5, air: 0.35 }]];
-const SDRN_TABS = [{ id: 'shape', name: 'Drone', rows: [srow('air', 'Height above the floor (m)', 0.03, 2, 0.01), srow('size', 'Size (x real)', 0.5, 4, 0.05)] }];
-const scoutDroneWords = P => `${P.size > 1.6 ? 'A big round guard drone' : 'A small round scout drone'} hovering in the air above the floor, no stand: a ball-shaped body with seam rings, one big glowing eye lens in a ring at the front, two thruster pods on its sides glowing underneath, a short antenna on top.`;
+const SDRN_DEF = { size: 1, air: 0.15, model: 'scout' };
+const SDRN_PRESETS = [['Scout drone', {}], ['Scout drone, low', { air: 0.07 }], ['Big guard drone', { size: 2.5, air: 0.35, model: 'guard' }]];
+const SDRN_TABS = [{ id: 'shape', name: 'Drone', rows: [{ k: 'model', l: 'Model', type: 'choice', opts: [['scout', 'Scout'], ['guard', 'Armoured guard']] }, srow('air', 'Height above the floor (m)', 0.03, 2, 0.01), srow('size', 'Size (x real)', 0.5, 4, 0.05)] }];
+const scoutDroneWords = P => P.model === 'guard' ? `A ${P.size > 1.6 ? 'big ' : ''}armoured round guard drone hovering in the air above the floor, no stand: a slightly flattened ball-shaped body with an armour band round its middle and seam rings, one big glowing eye lens in a ring at the front with a short gun barrel under it, four thruster pods glowing underneath, two short antennas on top.`
+  : `${P.size > 1.6 ? 'A big round drone' : 'A small round scout drone'} hovering in the air above the floor, no stand: a ball-shaped body with seam rings, one big glowing eye lens in a ring at the front, two thruster pods on its sides glowing underneath, a short antenna on top.`;
 function scoutDroneMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.12, V = (x, y, z) => new THREE.Vector3(x, y, z);
-  add(tagMesh(new THREE.SphereGeometry(R, 64, 48), 'cap'));
-  for (const y of [-0.075, 0.075]) add(tagMesh(new THREE.TorusGeometry(Math.sqrt(R * R - y * y), 0.0035, 10, 96).rotateX(Math.PI / 2).translate(0, y, 0), 'label'));
+  // (12-06, the size-only scan: the big guard drone was the scout scaled) a Model choice: the GUARD a flatter armoured
+  // ball with an armour band round its middle, four thruster pods, twin antennas and a short barrel under the eye
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.12, V = (x, y, z) => new THREE.Vector3(x, y, z), guard = P.model === 'guard', ky = guard ? 0.85 : 1;
+  add(tagMesh(new THREE.SphereGeometry(R, 64, 48).scale(1, ky, 1), 'cap'));
+  for (const y of guard ? [-0.06, 0.06] : [-0.075, 0.075]) add(tagMesh(new THREE.TorusGeometry(R * Math.sqrt(1 - (y / (R * ky)) ** 2), 0.0035, 10, 96).rotateX(Math.PI / 2).translate(0, y, 0), 'label'));
+  if (guard) { const gap = 1.5, a0 = Math.PI / 2 + gap / 2;   // the armour band stops short of the eye at the front, its ends rounded
+    add(tagMesh(new THREE.TorusGeometry(R + 0.002, 0.011, 14, 96, 2 * Math.PI - gap).rotateZ(a0).rotateX(Math.PI / 2), 'label'));
+    for (const a of [a0, a0 + 2 * Math.PI - gap]) add(tagMesh(new THREE.SphereGeometry(0.011, 16, 12).translate((R + 0.002) * Math.cos(a), 0, (R + 0.002) * Math.sin(a)), 'label'));
+    add(tagMesh(new THREE.CylinderGeometry(0.008, 0.009, 0.07, 20).rotateX(Math.PI / 2).translate(0, -0.06, Math.sqrt(R * R * (1 - (0.06 / (R * ky)) ** 2)) + 0.01), 'foot')); }
   const ez = Math.sqrt(R * R - 0.048 * 0.048);
   add(tagMesh(new THREE.TorusGeometry(0.048, 0.009, 14, 64).translate(0, 0, ez), 'foot'));
   add(tagMesh(new THREE.SphereGeometry(0.046, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(1, 1, 0.45).translate(0, 0, ez - 0.006), 'glass'));
   add(tagMesh(new THREE.SphereGeometry(0.016, 24, 14).scale(1, 1, 0.4).translate(0, 0, ez + 0.0145), 'liquid'));
-  for (const s of [-1, 1]) { const x = s * 0.143;
-    add(tagMesh(new THREE.CylinderGeometry(0.03, 0.026, 0.08, 32).translate(x, -0.015, 0), 'label'));
-    add(tagMesh(new THREE.SphereGeometry(0.03, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2).translate(x, 0.025, 0), 'label'));
-    add(tagMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.006, 24).translate(x, -0.057, 0), 'liquid')); }
-  add(gaTube([V(0, R - 0.006, -0.03), V(0.004, R + 0.035, -0.036), V(0.01, R + 0.07, -0.042)], t => 0.003 - 0.001 * t, 10, COL.label, 16));
-  add(tagMesh(new THREE.SphereGeometry(0.007, 14, 10).translate(0.01, R + 0.072, -0.042), 'label'));
+  for (const a of guard ? [Math.PI / 4, 3 * Math.PI / 4, 5 * Math.PI / 4, 7 * Math.PI / 4] : [0, Math.PI]) { const x = 0.143 * Math.cos(a), z = 0.143 * Math.sin(a);
+    add(tagMesh(new THREE.CylinderGeometry(0.03, 0.026, 0.08, 32).translate(x, -0.015, z), 'label'));
+    add(tagMesh(new THREE.SphereGeometry(0.03, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2).translate(x, 0.025, z), 'label'));
+    add(tagMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.006, 24).translate(x, -0.057, z), 'liquid')); }
+  for (const ax of guard ? [-0.03, 0.03] : [0]) { const yt = R * ky;
+    add(gaTube([V(ax, yt - 0.006, -0.03), V(ax + 0.004, yt + 0.035, -0.036), V(ax + 0.01, yt + 0.07, -0.042)], t => 0.003 - 0.001 * t, 10, COL.label, 16));
+    add(tagMesh(new THREE.SphereGeometry(0.007, 14, 10).translate(ax + 0.01, yt + 0.072, -0.042), 'label')); }
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 4));
   const out = centreGroup(new THREE.Group().add(g)), air = clamp(+P.air || 0.15, 0.03, 2);
   out.children[0].position.y += air; out.userData.air = air;
@@ -22371,8 +22379,12 @@ function stationClockMesh(P) {
 }
 function hourglassMesh(P) {
   const g = new THREE.Group(), H = new THREE.Group(), add = m => { H.add(m); return m; }, out = P.sand === 'out';
-  const plate = y => add(lbAt(lbRev([[0.0002, 0], [0.075, 0], [0.077, 0.005], [0.072, 0.011], [0.074, 0.017], [0.07, 0.022], [0.0002, 0.022]], COL.cap, null, 48), 0, y, 0)); plate(0); plate(0.218);
-  for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3; add(lbAt(lbRev([[0.0002, 0], [0.008, 0], [0.008, 0.01], [0.005, 0.02], [0.0075, 0.05], [0.0045, 0.098], [0.0075, 0.146], [0.005, 0.176], [0.008, 0.186], [0.008, 0.196], [0.0002, 0.196]], COL.cap, null, 16), 0.062 * Math.cos(a), 0.022, 0.062 * Math.sin(a))); }
+  // (12-06, the size-only scan: the big hourglass was the small one scaled) a Frame choice: round plates on three turned
+  // spindles, or SQUARE plates on four spindles at the corners (the big one)
+  const sq = P.frame === 'square', nS = sq ? 4 : 3, rS = sq ? 0.068 : 0.062;
+  const plate = y => sq ? add(sfBox(0.17, 0.022, 0.17, 0, y, 0, 'cap', 0.005)) : add(lbAt(lbRev([[0.0002, 0], [0.075, 0], [0.077, 0.005], [0.072, 0.011], [0.074, 0.017], [0.07, 0.022], [0.0002, 0.022]], COL.cap, null, 48), 0, y, 0)); plate(0); plate(0.218);
+  if (sq) for (const y of [-0.012, 0.24]) for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(nyEll(0.012, 0.012, 0.012, sx * 0.07, y + (y < 0 ? 0.012 : 0), sz * 0.07, 'cap', 20, 14));   // ball feet under, finials on top
+  for (let k = 0; k < nS; k++) { const a = sq ? Math.PI / 4 + k * Math.PI / 2 : Math.PI / 2 + k * 2 * Math.PI / 3, rr = sq ? rS * Math.SQRT2 * 0.73 : rS; add(lbAt(lbRev([[0.0002, 0], [0.008, 0], [0.008, 0.01], [0.005, 0.02], [0.0075, 0.05], [0.0045, 0.098], [0.0075, 0.146], [0.005, 0.176], [0.008, 0.186], [0.008, 0.196], [0.0002, 0.196]], COL.cap, null, 16), rr * Math.cos(a), 0.022, rr * Math.sin(a))); }
   const bulb = new THREE.SplineCurve([[0.032, 0], [0.044, 0.006], [0.049, 0.025], [0.046, 0.05], [0.033, 0.075], [0.014, 0.092], [0.0045, 0.098]].map(([r, y]) => new THREE.Vector2(r, y))).getPoints(40), gp = [[0.0002, 0.022]];
   for (const v of bulb) gp.push([v.x, 0.022 + v.y]); for (let k = bulb.length - 2; k >= 0; k--) gp.push([bulb[k].x, 0.218 - bulb[k].y]); gp.push([0.0002, 0.218]); add(lbRev(gp, COL.glass, null, 64));
   const lv = out ? 0.068 : 0.045, pk = out ? 0.085 : 0.062;
@@ -22414,10 +22426,10 @@ const WCL_DEF = { style: 'platform' };
 const WCL_PRESETS = [['Platform clock', {}], ['Street clock', { style: 'street' }]];
 const WCL_TABS = [{ id: 'shape', name: 'Station clock', rows: [{ k: 'style', l: 'Style', type: 'choice', opts: [['platform', 'Hanging from a bracket'], ['street', 'On top of a column']] }] }];
 const stationClockWords = P => P.style === 'street' ? 'A cast-iron street clock: a fluted column with a two-faced clock on top, a domed cap and a spire.' : 'A railway platform clock: a two-faced clock hanging from a scrolled bracket arm on a cast-iron post.';
-const HRG_DEF = { sand: 'flow', size: 1 };
-const HRG_PRESETS = [['Hourglass', {}], ['Hourglass, run out', { sand: 'out' }], ['Big hourglass', { size: 1.6 }]];
-const HRG_TABS = [{ id: 'shape', name: 'Hourglass', rows: [{ k: 'sand', l: 'Sand', type: 'choice', opts: [['flow', 'Running'], ['out', 'Run out']] }, srow('size', 'Size', 0.5, 3, 0.01)] }];
-const hourglassWords = P => `An hourglass in a turned wooden frame with three spindles, ${P.sand === 'out' ? 'all the sand run down into the lower bulb' : 'sand running through the neck onto a pile below'}.`;
+const HRG_DEF = { sand: 'flow', size: 1, frame: 'round' };
+const HRG_PRESETS = [['Hourglass', {}], ['Hourglass, run out', { sand: 'out' }], ['Big hourglass', { size: 1.6, frame: 'square' }]];
+const HRG_TABS = [{ id: 'shape', name: 'Hourglass', rows: [{ k: 'frame', l: 'Frame', type: 'choice', opts: [['round', 'Round, three spindles'], ['square', 'Square, four spindles']] }, { k: 'sand', l: 'Sand', type: 'choice', opts: [['flow', 'Running'], ['out', 'Run out']] }, srow('size', 'Size', 0.5, 3, 0.01)] }];
+const hourglassWords = P => `An hourglass in a turned wooden frame with ${P.frame === 'square' ? 'square end boards on ball feet, four spindles at the corners' : 'three spindles'}, ${P.sand === 'out' ? 'all the sand run down into the lower bulb' : 'sand running through the neck onto a pile below'}.`;
 const PKW_DEF = { lid: 'open' };
 const PKW_PRESETS = [['Pocket watch', {}], ['Pocket watch, shut', { lid: 'shut' }]];
 const PKW_TABS = [{ id: 'shape', name: 'Pocket watch', rows: [{ k: 'lid', l: 'Lid', type: 'choice', opts: [['open', 'Open'], ['shut', 'Shut']] }] }];
@@ -34542,12 +34554,26 @@ function maceMesh(P) {
 // ---- CROSSBOW (about 80 cm): a wooden stock with a butt, a steel prod lashed across the front, the string drawn
 // back to the nut, a stirrup at the nose, a long trigger lever underneath and a bolt in the groove; lying on the table.
 const XBOW_ZONES = 'Zones colours: yellow = the wooden stock, red = the steel prod, stirrup, trigger lever and bolt head, blue = the string and the bolt shaft, green = the lashing.';
-const XBOW_DEF = { bolt: 'yes', size: 1 };
-const XBOW_PRESETS = [['Crossbow', {}], ['Crossbow, no bolt', { bolt: 'no' }], ['Small crossbow', { size: 0.7 }]];
-const XBOW_TABS = [{ id: 'shape', name: 'Crossbow', rows: [{ k: 'bolt', l: 'Bolt', type: 'choice', opts: [['yes', 'Loaded'], ['no', 'None']] }, srow('size', 'Size', 0.5, 1.4, 0.01)] }];
-const xbowWords = P => `A medieval crossbow lying on the table: a wooden stock with a shoulder butt, a curved steel prod lashed across the front, the string drawn back, an iron stirrup at the nose and a long trigger lever underneath${P.bolt === 'yes' ? ', a bolt loaded in the groove' : ''}.`;
+// (12-06, the size-only scan: the small crossbow was the big one scaled) a Kind choice: the medieval crossbow or a
+// PISTOL crossbow (a short rail, a grip angled down, a small prod, a trigger in a guard, no stirrup)
+const XBOW_DEF = { bolt: 'yes', size: 1, kind: 'medieval' };
+const XBOW_PRESETS = [['Crossbow', {}], ['Crossbow, no bolt', { bolt: 'no' }], ['Small crossbow', { kind: 'pistol' }]];
+const XBOW_TABS = [{ id: 'shape', name: 'Crossbow', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['medieval', 'Medieval crossbow'], ['pistol', 'Pistol crossbow']] }, { k: 'bolt', l: 'Bolt', type: 'choice', opts: [['yes', 'Loaded'], ['no', 'None']] }, srow('size', 'Size', 0.5, 1.4, 0.01)] }];
+const xbowWords = P => P.kind === 'pistol' ? `A small pistol crossbow lying on the table: a short wooden rail with a pistol grip angled down, a small curved steel prod across the front, the string drawn back, a trigger in a trigger guard${P.bolt === 'yes' ? ', a short bolt loaded in the groove' : ''}.`
+  : `A medieval crossbow lying on the table: a wooden stock with a shoulder butt, a curved steel prod lashed across the front, the string drawn back, an iron stirrup at the nose and a long trigger lever underneath${P.bolt === 'yes' ? ', a bolt loaded in the groove' : ''}.`;
 function xbowMesh(P) {
   const w = new THREE.Group(), add = m => { w.add(m); return m; }, yT = 0.03;
+  if (P.kind === 'pistol') {
+    add(mdvEx([[-0.03, yT], [0.24, yT], [0.252, 0.018], [0.25, -0.012], [0.2, -0.02], [0.04, -0.022], [0.0, -0.032], [-0.045, -0.1], [-0.07, -0.135], [-0.1, -0.138], [-0.112, -0.12], [-0.085, -0.06], [-0.07, -0.015], [-0.05, 0.012]], 0.036, 'label', 0.004));
+    const pc = []; for (let i = 0; i <= 24; i++) { const z = -0.22 + 0.44 * i / 24; pc.push(mdvV(0.215 - 0.05 * (z / 0.22) ** 2, 0, z)); }
+    const prod = gaTube(pc, t => 0.0055 * (1 - 0.35 * Math.abs(2 * t - 1)), 14, COL.cap, 60); prod.geometry.scale(1, 2.3, 1); prod.geometry.translate(0, yT - 0.004, 0); add(prod);
+    const nut = mdvV(0.0, yT + 0.004, 0); for (const s of [-1, 1]) add(chBar(mdvV(0.166, yT - 0.004, s * 0.215), nut, 0.0018, 0.0018, 8, 'glass', false));
+    add(tagMesh(new THREE.CylinderGeometry(0.01, 0.01, 0.03, 20, 2).rotateX(Math.PI / 2).translate(0.0, yT - 0.002, 0), 'cap'));
+    add(tagMesh(roundBoxGeo(0.035, 0.05, 0.048, 0.006).translate(0.214, yT - 0.036, 0), 'foot'));
+    add(gaTube([mdvV(0.03, -0.02, 0), mdvV(0.028, -0.06, 0), mdvV(-0.005, -0.075, 0), mdvV(-0.042, -0.07, 0), mdvV(-0.052, -0.06, 0)], () => 0.004, 10, COL.cap, 40));   // the trigger guard, both ends in the stock
+    add(chBar(mdvV(-0.008, -0.025, 0), mdvV(-0.016, -0.058, 0), 0.004, 0.003, 10, 'cap', false));   // the trigger
+    if (P.bolt === 'yes') { const yb = yT + 0.0055; add(chBar(mdvV(0.004, yb, 0), mdvV(0.23, yb, 0), 0.0045, 0.0045, 12, 'glass', false)); add(tagMesh(new THREE.ConeGeometry(0.0075, 0.035, 4).rotateZ(-Math.PI / 2).translate(0.245, yb, 0), 'cap')); }
+    const g = mdvLay(w); g.rotation.y = 0.5; g.scale.setScalar(clamp(+P.size || 1, 0.5, 1.4)); return centreGroup(new THREE.Group().add(g)); }
   add(mdvEx([[-0.12, yT], [0.35, yT], [0.362, 0.018], [0.36, -0.012], [0.3, -0.022], [0.05, -0.028], [-0.08, -0.034], [-0.2, -0.04], [-0.32, -0.07], [-0.41, -0.088], [-0.415, -0.06], [-0.405, -0.012], [-0.25, 0.012]], 0.046, 'label', 0.004));
   const pc = []; for (let i = 0; i <= 24; i++) { const z = -0.36 + 0.72 * i / 24; pc.push(mdvV(0.322 - 0.075 * (z / 0.36) ** 2, 0, z)); }
   const prod = gaTube(pc, (t) => 0.0075 * (1 - 0.35 * Math.abs(2 * t - 1)), 14, COL.cap, 72); prod.geometry.scale(1, 2.3, 1); prod.geometry.translate(0, yT - 0.004, 0); add(prod);
