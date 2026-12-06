@@ -16575,21 +16575,32 @@ function landingNetMesh(P) {
 // PROOFING BASKET (a round rattan banneton for sourdough: 22.5 cm across the top, 16 at the base, 8.5 tall, coiled
 // from ONE 9 mm cane: a flat spiral base, then a flaring wall stacked coil on coil; empty or with the risen dough)
 const PRF_ZONES = 'Zones colours: blue = the rattan basket, yellow = the dough.';
-const PRF_DEF = { d: 0.225, dough: 'no' };
-const PRF_PRESETS = [['Proofing basket', {}], ['Proofing basket with dough', { dough: 'yes' }], ['Small proofing basket', { d: 0.17 }]];
-const PRF_TABS = [{ id: 'shape', name: 'Basket', rows: [srow('d', 'Width across the top', 0.15, 0.3, 0.005), { k: 'dough', l: 'Dough', type: 'choice', opts: [['no', 'Empty'], ['yes', 'Risen dough in it']] }] }];
-const proofBasketWords = P => `A round rattan proofing basket for bread, its coiled cane in tight rings${P.dough === 'yes' ? ', a ball of risen dough inside' : ''}.`;
+const PRF_DEF = { d: 0.225, dough: 'no', shape: 'round' };
+const PRF_PRESETS = [['Proofing basket', {}], ['Proofing basket with dough', { dough: 'yes' }], ['Small proofing basket', { d: 0.14, shape: 'oval' }]];
+const PRF_TABS = [{ id: 'shape', name: 'Basket', rows: [{ k: 'shape', l: 'Shape', type: 'choice', opts: [['round', 'Round'], ['oval', 'Oval (batard)']] }, srow('d', 'Width across the top', 0.12, 0.3, 0.005), { k: 'dough', l: 'Dough', type: 'choice', opts: [['no', 'Empty'], ['yes', 'Risen dough in it']] }] }];
+const proofBasketWords = P => `A${P.shape === 'oval' ? 'n oval' : ' round'} rattan proofing basket for bread, its coiled cane in tight rings${P.dough === 'yes' ? (P.shape === 'oval' ? ', a long loaf of risen dough inside' : ', a ball of risen dough inside') : ''}.`;
 function proofBasketMesh(P) {
-  const g = new THREE.Group(), cr = 0.0045, pitch = 2 * cr, rb = 0.36 * P.d, rt = 0.5 * P.d, H = 0.38 * P.d, sl = (rt - rb) / H, pts = [];
+  // (12-06 hunt: the small preset was the round one scaled) OVAL = the batard banneton: the same one cane coiled round a
+  // straight middle 2a long, every turn a racetrack whose straight sides stay one cane apart, so the coils still touch
+  // all the way round; a = 0 is the round basket. at(r, t, y) = the point a fraction t round a turn of offset r.
+  const oval = P.shape === 'oval', a = oval ? 0.3 * P.d : 0, Lp = r => 2 * Math.PI * r + 4 * a;
+  const at = (r, t, y) => { let u = (t - Math.floor(t)) * Lp(r); const q = Math.PI * r / 2, V = (x, z) => new THREE.Vector3(x, y, z);
+    if (u < q) return V(a + r * Math.cos(u / r), r * Math.sin(u / r)); u -= q;
+    if (u < 2 * a) return V(a - u, r); u -= 2 * a;
+    if (u < 2 * q) { const f = Math.PI / 2 + u / r; return V(-a + r * Math.cos(f), r * Math.sin(f)); } u -= 2 * q;
+    if (u < 2 * a) return V(-a + u, -r); u -= 2 * a;
+    const f = 1.5 * Math.PI + u / r; return V(a + r * Math.cos(f), r * Math.sin(f)); };
+  const g = new THREE.Group(), cr = 0.0045, pitch = 2 * cr, rb = 0.36 * P.d, rt = 0.5 * P.d, H = (oval ? 0.5 : 0.38) * P.d, sl = (rt - rb) / H, pts = [];
   // the base: an Archimedean spiral from the middle out to rb, coils touching (one cane width a turn), resting on y 0
-  let th = 0, r = 0.006;
-  while (r < rb) { pts.push(new THREE.Vector3(r * Math.cos(th), cr, r * Math.sin(th))); const dth = 0.004 / r; th += dth; r += pitch * dth / (2 * Math.PI); }
+  // (the oval's starts nearly on its middle line: its first two straights 2 r0 + one cane apart, so r0 is the slit)
+  let t = 0, r = oval ? 0.001 : 0.006;
+  while (r < rb) { pts.push(at(r, t, cr)); const dt = 0.004 / Lp(r); t += dt; r += pitch * dt; }
   // the wall: the same cane carries on round, climbing so each coil sits on the one below along the flaring slope
-  const th0 = th, dy = pitch / Math.sqrt(1 + sl * sl);
-  for (let y = cr; y < H; ) { const rr = rb + sl * (y - cr); pts.push(new THREE.Vector3(rr * Math.cos(th), y, rr * Math.sin(th))); const dth = 0.004 / rr; th += dth; y = cr + dy * (th - th0) / (2 * Math.PI); }
+  const t0 = t, dy = pitch / Math.sqrt(1 + sl * sl);
+  for (let y = cr; y < H; ) { const rr = rb + sl * (y - cr); pts.push(at(rr, t, y)); t += 0.004 / Lp(rr); y = cr + dy * (t - t0); }
   // the rim is finished the way real ones are: over its last half turn the cane thins to 35 % and sinks onto the coil
   // below (cut off at full thickness it stood up as a stub)
-  const fe = Math.min(0.5, Math.PI * rt / 0.004 / pts.length), fA = t => (t > 1 - fe ? 1 - 0.65 * sstep(1 - fe, 1, t) : 1);
+  const fe = Math.min(0.5, (Math.PI * rt + 2 * a) / 0.004 / pts.length), fA = t => (t > 1 - fe ? 1 - 0.65 * sstep(1 - fe, 1, t) : 1);
   pts.forEach((q, i) => { q.y -= cr * (1 - fA(i / (pts.length - 1))); });
   const crv = new THREE.CatmullRomCurve3(pts), T = pts.length, geo = new THREE.TubeGeometry(crv, T, cr, 8, false), gp = geo.attributes.position, cen = new THREE.Vector3();
   for (let i = 0; i <= T; i++) { const f = fA(i / T); if (f === 1) continue; crv.getPointAt(i / T, cen);
@@ -16600,7 +16611,11 @@ function proofBasketMesh(P) {
     // the risen dough: filling the basket, its edge pressed into the coils at 80 % of the height, domed up just over the rim
     const ye = H * 0.8, re = rb + sl * (ye - cr) - cr * 0.4, hd = H * 0.2 + 0.012, V2 = (a, b) => new THREE.Vector2(a, b), prof = [V2(0, 2 * cr), V2(rb - cr, 2 * cr)];
     for (let i = 0; i <= 16; i++) { const r = re * Math.cos(Math.PI / 2 * i / 16); prof.push(V2(r, ye + hd * Math.sin(Math.PI / 2 * i / 16))); }
-    g.add(tagMesh(new THREE.LatheGeometry(prof, 64), 'label'));
+    // the oval's loaf: the round dough cut along its middle and its halves moved a apart, the gap bridged by the faces
+    // that already join the x = 0 vertices to their neighbours, so it follows the basket's racetrack wall
+    const dg = new THREE.LatheGeometry(prof, 64), dp = dg.attributes.position;
+    if (a) for (let i = 0; i < dp.count; i++) { const x = dp.getX(i); if (Math.abs(x) > 1e-7) dp.setX(i, x + Math.sign(x) * a); }
+    g.add(tagMesh(dg, 'label'));
   }
   return centreGroup(new THREE.Group().add(g));
 }
