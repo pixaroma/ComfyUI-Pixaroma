@@ -8898,15 +8898,41 @@ function razorMesh(P) {
 const LUNCH_DEF = { open: 'no' };
 const LUNCH_PRESETS = [['Lunch box', {}], ['Open lunch box', { open: 'yes' }]];
 const LUNCH_TABS = [{ id: 'shape', name: 'Lunch box', rows: [{ k: 'open', l: 'Lid', type: 'choice', opts: [['no', 'Closed'], ['yes', 'Open, the lid beside it']] }] }];
-const lunchboxWords = P => `A rectangular plastic bento lunch box${P.open === 'yes' ? ' standing open, two compartments inside, its clip lid beside it' : ' with its lid clipped shut'}.`;
+const lunchboxWords = P => `A rectangular plastic bento lunch box${P.open === 'yes' ? ' standing open, two compartments inside, its lid upside down beside it with both clips folded open' : ' with its lid clipped shut by two side clips'}.`;
 function lunchboxMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.19, D = 0.125, H = 0.05, LH = 0.015, open = P.open === 'yes';
-  if (!open) add(apBox(W, H, D, 0.018, 0.003, 0, 0, 0, 'glass'));   // (12-03, the user: 'too rounded') round corners from above, a small edge round, flat sides
-  else { const t = 0.0025; add(chBox(W, t, D, 0.006, 0, 0, 0, 'glass', 3)); for (const s of [-1, 1]) { add(chBox(W, H, t, 0.0012, 0, 0, s * (D / 2 - t / 2), 'glass', 2)); add(chBox(t, H, D, 0.0012, s * (W / 2 - t / 2), 0, 0, 'glass', 2)); }
-    add(chBox(t, H * 0.85, D - 2 * t, 0.001, W * 0.12, 0, 0, 'liquid', 2)); }
-  const lidX = open ? 0 : 0, lidZ = open ? D + 0.02 : 0, lidY = open ? 0 : H;
-  add(apBox(W + 0.004, LH, D + 0.004, 0.019, 0.003, lidX, lidY, lidZ, 'cap'));
-  for (const s of [-1, 1]) add(chBox(0.04, 0.022, 0.004, 0.0015, lidX, lidY + (open ? 0 : -0.012), lidZ + s * (D / 2 + 0.003), 'foot', 2));
+  // (12-06, the user: "the lunch box was round at the corners, and when you opened it, it was square") the open body is
+  // now the SAME rounded rectangle as the closed box (18 mm corners from above, a 3 mm round on the bottom edge): a wall
+  // loft of rounded-rectangle rings (out along the bottom edge, up the outside, round over a 2.5 mm rim, down the inside
+  // into a 3 mm fillet), flat floors in and out; the divider stands on the inner floor between the straight inner walls.
+  // Both sides carry a latch ridge, which the lid's clips hook under when closed; open, the lid lies upside down beside
+  // the box, each clip folded out on its hinge with its end on the table.
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.19, D = 0.125, H = 0.05, LH = 0.015, open = P.open === 'yes', rc = 0.018;
+  if (!open) add(apBox(W, H, D, rc, 0.003, 0, 0, 0, 'glass'));   // (12-03, the user: 'too rounded') round corners from above, a small edge round, flat sides
+  else { const t = 0.0025, eb = 0.003, fi = 0.003, NC = 8, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+    const ring = (o, y) => { const pts = [], r = rc + o; for (const [cx, cz, a0] of [[W / 2 - rc, D / 2 - rc, 0], [-(W / 2 - rc), D / 2 - rc, Math.PI / 2], [-(W / 2 - rc), -(D / 2 - rc), Math.PI], [W / 2 - rc, -(D / 2 - rc), Math.PI * 1.5]])
+      for (let k = 0; k <= NC; k++) { const a = a0 + Math.PI / 2 * k / NC; pts.push(V3(cx + r * Math.cos(a), y, cz + r * Math.sin(a))); } return pts; };
+    const outP = [], inP = []; for (let k = 0; k <= 4; k++) { const a = -Math.PI / 2 + Math.PI / 2 * k / 4; outP.push([-eb + eb * Math.cos(a), eb + eb * Math.sin(a)]); }
+    outP.push([0, H - t / 2]); for (let k = 1; k <= 4; k++) { const a = Math.PI / 2 * k / 4; outP.push([-t / 2 + t / 2 * Math.cos(a), H - t / 2 + t / 2 * Math.sin(a)]); }
+    for (let k = 4; k <= 8; k++) { const a = Math.PI / 2 * k / 4; inP.push([-t / 2 + t / 2 * Math.cos(a), H - t / 2 + t / 2 * Math.sin(a)]); }
+    inP.push([-t, t + fi]); for (let k = 1; k <= 4; k++) { const a = -Math.PI / 2 * k / 4; inP.push([-t - fi + fi * Math.cos(a), t + fi + fi * Math.sin(a)]); }
+    const flip = geo => { const ix = Array.from(geo.index.array); for (let i = 0; i < ix.length; i += 3) { const tt = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = tt; } geo.setIndex(ix); geo.computeVertexNormals(); return geo; };
+    add(tagMesh(ktRows(outP.map(([o, y]) => ring(o, y)), null, null), 'glass'));
+    add(tagMesh(flip(ktRows(inP.map(([o, y]) => ring(o, y)), null, null)), 'glass'));   // ktRows turns it outward; the inner wall faces in
+    const floor = (o, y, upw) => { const r = ring(o, y), sg = new THREE.ShapeGeometry(new THREE.Shape(r.map(p => new THREE.Vector2(p.x, upw ? -p.z : p.z)))), sp = sg.attributes.position, sn = sg.attributes.normal;
+      for (let i = 0; i < sp.count; i++) { sp.setXYZ(i, sp.getX(i), y, upw ? -sp.getY(i) : sp.getY(i)); sn.setXYZ(i, 0, upw ? 1 : -1, 0); } sg.deleteAttribute('uv'); return sg; };
+    add(tagMesh(floor(-eb, 0, false), 'glass')); add(tagMesh(floor(-t - fi, t, true), 'glass'));
+    add(chBox(0.002, H * 0.8, D - 2 * t + 0.001, 0.0008, W * 0.12, t, 0, 'liquid', 2)); }
+  // the latch ridges the clips hook under (both states)
+  for (const s of [-1, 1]) add(chBox(0.03, 0.003, 0.0035, 0.001, 0, H - 0.011, s * (D / 2 + 0.00025), 'foot', 2));
+  const lidZ = open ? D + 0.03 : 0, lidY = open ? 0 : H;
+  add(apBox(W + 0.004, LH, D + 0.004, rc + 0.001, 0.003, 0, lidY, lidZ, 'cap'));
+  for (const s of [-1, 1]) { const ze = lidZ + s * (D / 2 + 0.002);
+    if (!open) { add(chBox(0.04, 0.022, 0.004, 0.0015, 0, H - 0.012, s * (D / 2 + 0.0045), 'foot', 2));          // the clip over the ridge
+      add(chBox(0.03, 0.002, 0.003, 0.0006, 0, H - 0.0135, s * (D / 2 + 0.0028), 'foot', 2));                     // its hook under the ridge
+      const hg = new THREE.CylinderGeometry(0.0022, 0.0022, 0.036, 16); hg.rotateZ(Math.PI / 2); hg.translate(0, H + 0.0085, s * (D / 2 + 0.0035)); add(tagMesh(hg, 'foot')); }
+    else { const hy = LH - 0.0085, hz = ze + s * 0.0015, th = Math.asin(Math.min(1, (hy + 0.0002) / 0.022)), fg = new THREE.Group();
+      fg.add(chBox(0.04, 0.0035, 0.022, 0.0012, 0, -0.00175, s * 0.011, 'foot', 2)); fg.position.set(0, hy, hz); fg.rotation.x = s * th; add(fg);
+      const hg = new THREE.CylinderGeometry(0.0022, 0.0022, 0.036, 16); hg.rotateZ(Math.PI / 2); hg.translate(0, hy, hz); add(tagMesh(hg, 'foot')); } }
   return centreGroup(new THREE.Group().add(g));
 }
 /* ======================= SNEAKER (11-27, metres; accessories) ======================= */
