@@ -3866,9 +3866,27 @@ function chairMesh(P) {
     const yt = SH + ph, fn = (u, v) => { const th = -Math.PI / 2 + (u - 0.5) * deg(150), y = yt - 0.12 + v * 0.13; const Rb = -pz - lw * 0.55 - 0.018; return chV(Math.cos(th) * Rb, y, Math.sin(th) * Rb - (y - SH) * Math.sin(rec)); };   // in FRONT of the post, resting on it
     add(chSheet(fn, 36, 8, 0.022, 'label'));
   } else if (P.style === 'zchair') {         // FOUR boards in a Z: base on the floor, a diagonal from the base FRONT up to the seat REAR, the seat cantilevered forward, the back rising
-    const t = 0.024, zf = D / 2, zb = -D / 2, yC = SH - t / 2, tp = chV(0, yC + BH * Math.cos(rec), zb - BH * Math.sin(rec));
-    add(chPlank(chV(0, t / 2, zf), chV(0, t / 2, zb - 0.02), W, t, 'glass')); add(chPlank(chV(0, t / 2 + 0.0038, zf), chV(0, yC, zb), W, t, 'glass'));   /* +0.0038: the tilted diagonal's lower corner poked 3.7 mm under the base, the base hovered (balance check 11-27) */
-    add(chPlank(chV(0, yC, zb), chV(0, yC, zf), W, t, 'cap')); add(chPlank(chV(0, yC, zb), tp, W, t, 'label'));
+    // (12-06, the user: "a strange thing where they join") MITRED boards from one side profile: the three boards met at one
+    // centre point behind the seat as separate rounded planks, so the diagonal's top end poked out of the back's rear face as
+    // a ridge along the joint. Now the base -> diagonal -> back chain is offset by +-t/2 and each board ends exactly on the
+    // line where its faces meet the next board's (a mitre), and the seat fills the notch in front of the diagonal and back,
+    // so every joint is a clean line. Side profile in (z, y), extruded across the width with a 1.5 mm edge
+    const t = 0.024, zf = D / 2, zb = -D / 2, yC = SH - t / 2, V2 = (z, y) => new THREE.Vector2(z, y);
+    const Q = [V2(zb - 0.02, t / 2), V2(zf, t / 2), V2(zb, yC), V2(zb - BH * Math.sin(rec), yC + BH * Math.cos(rec))];
+    const seg = i => { const d = Q[i + 1].clone().sub(Q[i]).normalize(); return { p: Q[i], d, n: V2(-d.y, d.x) }; };   // n = the LEFT side
+    const line = (s, k) => ({ p: s.p.clone().addScaledVector(s.n, k * t / 2), d: s.d });
+    const meet = (a, b) => { const den = a.d.x * b.d.y - a.d.y * b.d.x, w = b.p.clone().sub(a.p), u = (w.x * b.d.y - w.y * b.d.x) / den; return a.p.clone().addScaledVector(a.d, u); };
+    const S = [0, 1, 2].map(seg), L = S.map(s => line(s, 1)), R = S.map(s => line(s, -1));
+    const fTop = meet(L[0], L[1]), fTip = meet(R[0], R[1]), rOut = meet(L[1], L[2]), rIn = meet(R[1], R[2]);
+    const zAt = (l, y) => l.p.x + (y - l.p.y) * l.d.x / l.d.y, rear = y => zAt(y <= rIn.y ? R[1] : R[2], y);
+    const yS0 = SH - t, seatPts = [V2(rear(yS0), yS0), V2(zf, yS0), V2(zf, SH), V2(rear(SH), SH)];
+    if (rIn.y > yS0 && rIn.y < SH) seatPts.push(rIn.clone());
+    const board = (pts, zone) => { const ex = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: W - 0.003, bevelEnabled: true, bevelThickness: 0.0015, bevelSize: 0.0015, bevelOffset: -0.0015, bevelSegments: 2, curveSegments: 1 });
+      ex.rotateY(-Math.PI / 2); ex.translate(W / 2 - 0.0015, 0, 0); return add(tagMesh(ex, zone)); };
+    board([V2(Q[0].x, 0), fTip, fTop, V2(Q[0].x, t)], 'glass');                                   // the base
+    board([fTip, rIn, rOut, fTop], 'glass');                                                       // the diagonal
+    board([rIn, Q[3].clone().addScaledVector(S[2].n, -t / 2), Q[3].clone().addScaledVector(S[2].n, t / 2), rOut], 'label');   // the back
+    board(seatPts, 'cap');                                                                          // the seat
   } else if (P.style === 'canti') {          // ONE continuous bent tube: back posts, seat sides, front legs curving down, floor runners joined at the back
     const r = 0.0125, xr = W / 2 - 0.01, zf = D / 2, zb = -D / 2, yt = SH - 0.035, top = x => chV(x, yt + BH * Math.cos(rec), zb - BH * Math.sin(rec));
     const side = x => [top(x), chV(x, yt, zb), chV(x, yt, zf - 0.03), chV(x, r, zf + 0.04), chV(x, r, zb + 0.06)];
