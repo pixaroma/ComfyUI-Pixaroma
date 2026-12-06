@@ -15265,25 +15265,42 @@ const MBOX_ZONES = 'Zones colours: red = the wooden box and lid, blue = the mirr
 const MBOX_DEF = {};
 const MBOX_PRESETS = [['Music box', {}]];
 const MBOX_TABS = [{ id: 'shape', name: 'Music box', rows: [] }];
-const mboxWords = () => 'A wooden jewellery music box with its lid open, a mirror inside the lid, a tiny ballerina standing on a round platform, a winding key on the side.';
+const mboxWords = () => 'A wooden jewellery music box with its lid open, a mirror inside the lid, a tiny ballerina in a tutu on pointe in an arabesque on a round platform, a butterfly winding key on the side.';
+// (rebuilt 12-06 fault hunt: sharp unbevelled boards, a stick-figure ballerina, a flat key.) The wood is bevelled 2 mm
+// on every edge and stands on a plinth 4 mm proud; the lid is bevelled 3 mm. The ballerina is ONE sculpted figurine (an
+// SDF, 7 cm): on pointe on her right leg, the left raised behind in an arabesque, a ruffled tutu round her hips, a slim
+// waist and chest, her arms raised in a round arch over her head, a hair bun. The key is a butterfly key on a stem.
+const MBOX_GEO = {};
 function mboxMesh() {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.18, D = 0.12, H = 0.08, t = 0.008;
-  const bx = [new THREE.BoxGeometry(W, t, D).translate(0, t / 2, 0)];   // the bottom
-  for (const s of [-1, 1]) bx.push(new THREE.BoxGeometry(W, H, t).translate(0, H / 2, s * (D / 2 - t / 2)), new THREE.BoxGeometry(t, H, D - 2 * t + 0.002).translate(s * (W / 2 - t / 2), H / 2, 0));   // the walls (open top)
-  bx.push(new THREE.BoxGeometry(W - 2 * t + 0.002, t, D - 2 * t + 0.002).translate(0, H - 0.025, 0));   // the inner floor under the platform, 2.5 cm down
-  const a = 100 * Math.PI / 180, lid = new THREE.BoxGeometry(W, 0.012, D).translate(0, 0.006, D / 2).rotateX(-a).translate(0, H - 0.001, -D / 2);   // the lid, hinged at the back top edge, opened 100 degrees
-  bx.push(lid); add(tagMesh(tcMerge(bx), 'cap'));
-  add(tagMesh(new THREE.BoxGeometry(W - 0.03, 0.003, D - 0.03).translate(0, -0.0005, D / 2).rotateX(-a).translate(0, H - 0.001, -D / 2), 'glass'));   // the mirror on the lid's UNDERSIDE (the inside once open), 1 mm in and 2 mm proud
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.18, D = 0.12, H = 0.08, t = 0.008, B = (w, h, d, x, y, z, bev = 0.002) => sfBox(w, h, d, x, y, z, 'cap', bev).geometry;
+  const bx = [B(W + 0.008, 0.008, D + 0.008, 0, 0, 0)];   // the plinth
+  for (const s of [-1, 1]) bx.push(B(W, H - 0.006, t, 0, 0.006, s * (D / 2 - t / 2)), B(t, H - 0.006, D - 2 * t + 0.002, s * (W / 2 - t / 2), 0.006, 0));   // the walls (open top)
+  bx.push(B(W - 2 * t + 0.002, t, D - 2 * t + 0.002, 0, H - 0.025 - t / 2, 0, 0.001));   // the inner floor under the platform, 2.5 cm down
+  const a = 100 * Math.PI / 180, hinge = geo => geo.rotateX(-a).translate(0, H - 0.001, -D / 2);
+  bx.push(hinge(B(W + 0.004, 0.014, D + 0.004, 0, 0, D / 2, 0.003))); add(tagMesh(tcMerge(bx), 'cap'));   // the lid, hinged at the back top edge, opened 100 degrees
+  add(tagMesh(hinge(new THREE.BoxGeometry(W - 0.03, 0.003, D - 0.03).translate(0, -0.0005, D / 2)), 'glass'));   // the mirror on the lid's inside, 1 mm in and 2 mm proud
   const yp = H - 0.025 + t / 2;   // the inner floor's top
-  add(tagMesh(new THREE.CylinderGeometry(0.025, 0.025, 0.006, 24).translate(0, yp + 0.002, 0), 'liquid'));   // the round platform, 1 mm into the floor
-  const bl = [new THREE.CylinderGeometry(0.0015, 0.0015, 0.03, 6).translate(0, yp + 0.004 + 0.015, 0),   // her standing leg, 1 mm into the platform (from its top face it only touched it) and 4 mm into the tutu
-    new THREE.ConeGeometry(0.014, 0.012, 16).translate(0, yp + 0.036, 0),   // her tutu
-    new THREE.CylinderGeometry(0.003, 0.0045, 0.018, 8).translate(0, yp + 0.048, 0),   // her body
-    new THREE.SphereGeometry(0.0045, 10, 8).translate(0, yp + 0.061, 0)];   // her head
-  for (const s of [-1, 1]) bl.push(new THREE.CylinderGeometry(0.0012, 0.0012, 0.018, 6).rotateZ(s * 2.4).translate(s * 0.007, yp + 0.06, 0));   // her arms raised over her head
-  bl.push(new THREE.CylinderGeometry(0.0013, 0.0013, 0.022, 6).rotateZ(1.2).translate(0.01, yp + 0.03, 0));   // her other leg lifted behind
-  add(tagMesh(tcMerge(bl), 'label'));
-  add(tagMesh(tcMerge([new THREE.CylinderGeometry(0.003, 0.003, 0.014, 8).rotateZ(Math.PI / 2).translate(W / 2 + 0.005, 0.035, 0), new THREE.BoxGeometry(0.004, 0.018, 0.012).translate(W / 2 + 0.013, 0.035, 0)]), 'foot'));   // the winding key: its stem from inside the wall, its grip
+  add(tagMesh(new THREE.CylinderGeometry(0.025, 0.025, 0.006, 32).translate(0, yp + 0.002, 0), 'liquid'));   // the round platform, 1 mm into the floor
+  const ARM = [[0.0042, 0.0478, 0], ...[-50, -20, 10, 40, 65, 88].map((f, k) => [0.0092 * Math.cos(f * Math.PI / 180), 0.0605 + 0.0105 * Math.sin(f * Math.PI / 180), 0.0016 * (k + 1) / 6])];   // shoulder, then up an ellipse to the top
+  if (!MBOX_GEO.dancer) MBOX_GEO.dancer = sdNets((x, y, z) => { const ax = Math.abs(x), rho = Math.hypot(x, z), th = Math.atan2(z, x);
+    let d = sdRConeF(x, y, z, [0, 0.0008, 0.0006], [0.0012, 0.03, 0], 0.0011, 0.0027);                               // the standing leg, on pointe
+    d = sdMin(d, sdEllF(x, y, z, 0, 0.0016, 0.0008, 0.0016, 0.0026, 0.0018), 0.001);                                  // the pointe shoe
+    d = sdMin(d, sdRConeF(x, y, z, [-0.0012, 0.03, -0.001], [-0.002, 0.037, -0.031], 0.0027, 0.0011), 0.002);         // the raised leg, behind
+    d = sdMin(d, sdEllF(x, y, z, 0, 0.033, 0, 0.0042, 0.0045, 0.0034), 0.002);                                       // the hips
+    d = sdMin(d, sdRConeF(x, y, z, [0, 0.035, 0], [0, 0.041, 0.0004], 0.0032, 0.0027), 0.002);                        // the waist
+    d = sdMin(d, sdEllF(x, y, z, 0, 0.0445, 0.0006, 0.0042, 0.0052, 0.0031), 0.002);                                  // the chest
+    const R = 0.0145 + 0.0011 * Math.cos(14 * th), yt = 0.0325 - 0.003 * Math.min(1, rho / 0.015) ** 2;
+    d = sdMin(d, sdMax(rho - R, Math.abs(y - yt) - 0.0011 * (1.2 - 0.5 * Math.min(1, rho / R)), 0.0008), 0.0015);  // the tutu, ruffled, its edge dipping
+    d = sdMin(d, sdRConeF(x, y, z, [0, 0.049, 0.0004], [0, 0.0532, 0.0008], 0.0016, 0.0014), 0.0012);                 // the neck
+    d = sdMin(d, sdEllF(x, y, z, 0, 0.0572, 0.0012, 0.0033, 0.0041, 0.0036), 0.0015);                                 // the head
+    d = sdMin(d, sdEllF(x, y, z, 0, 0.0602, -0.0016, 0.0019, 0.0018, 0.0019), 0.0008);                                // the bun
+    let am = 1; for (let k = 0; k < ARM.length - 1; k++) am = Math.min(am, sdRConeF(ax, y, z, ARM[k], ARM[k + 1], 0.0014 - 0.0005 * k / 6, 0.0014 - 0.0005 * (k + 1) / 6));   // the arms: a round arch, hands meeting over her head (segments joined hard: equal radii meet smoothly, a blend beads every joint)
+    d = sdMin(d, am, 0.0012);
+    return d; }, [-0.018, -0.0015, -0.036], [0.018, 0.075, 0.018], 0.0004);
+  add(tagMesh(MBOX_GEO.dancer.clone().translate(0, yp + 0.005, 0), 'label'));   // on the platform, her toe 1 mm into it
+  const key = [new THREE.CylinderGeometry(0.003, 0.003, 0.014, 12).rotateZ(Math.PI / 2).translate(W / 2 + 0.005, 0.035, 0), new THREE.CylinderGeometry(0.0042, 0.0042, 0.004, 16).rotateZ(Math.PI / 2).translate(W / 2 + 0.012, 0.035, 0)];
+  for (const s of [-1, 1]) key.push(new THREE.SphereGeometry(1, 20, 14).scale(0.0018, 0.0072, 0.0062).rotateX(s * 0.5).translate(W / 2 + 0.0135, 0.035 + s * 0.0058, 0));   // the butterfly key: stem, hub, two wings
+  add(tagMesh(tcMerge(key), 'foot'));
   return centreGroup(new THREE.Group().add(g));
 }
 // RADIATOR (REAL size, 11-28 from listings: a cast-iron 2-column radiator is 760 mm tall with its feet, a section every
