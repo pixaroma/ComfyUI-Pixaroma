@@ -8835,17 +8835,28 @@ const VINYL_DEF = { kind: 'lp', sleeve: 'out' };
 const VINYL_PRESETS = [['Record half out of its sleeve', {}], ['Vinyl record', { sleeve: 'none' }], ['7 inch single', { kind: 'single', sleeve: 'none' }], ['Record on its sleeve', { sleeve: 'under' }]];
 const VINYL_TABS = [{ id: 'shape', name: 'Record', rows: [{ k: 'kind', l: 'Record', type: 'choice', opts: [['lp', '12 inch LP'], ['single', '7 inch single']] },
   { k: 'sleeve', l: 'Sleeve', type: 'choice', opts: [['out', 'Sliding out of it'], ['under', 'Lying on it'], ['none', 'No sleeve']] }] }];
-const vinylWords = P => `A black ${P.kind === 'single' ? '7 inch vinyl single' : '12 inch vinyl LP'} with a round centre label${P.sleeve === 'out' ? ', sliding half out of its square cardboard sleeve' : P.sleeve === 'under' ? ', lying on its square cardboard sleeve' : ''}, flat on the table.`;
+const vinylWords = P => `A black ${P.kind === 'single' ? '7 inch vinyl single' : '12 inch vinyl LP'}, thin gaps between the tracks on its grooved surface, a round centre label${P.sleeve === 'out' ? ', sliding half out of its square cardboard sleeve' : P.sleeve === 'under' ? ', lying on its square cardboard sleeve' : ''}, flat on the table.`;
 function vinylMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, single = P.kind === 'single', R = single ? 0.0875 : 0.151, RL = single ? 0.045 : 0.05, RH = single ? 0.019 : 0.0036, T = 0.0015;
-  // 'out' = the record INSIDE the 3 mm sleeve (its hidden half is inside the sleeve box), half slid out; 'under' = on top
-  const sq = single ? 0.18 : 0.315, st = P.sleeve !== 'none', y0 = P.sleeve === 'under' ? 0.003 : P.sleeve === 'out' ? 0.0008 : 0, x0 = P.sleeve === 'out' ? sq * 0.42 : 0;
-  if (st) add(chBox(sq, 0.003, sq, 0.0008, 0, 0, 0, 'cap', 2));
-  // the disc: a lathe with a raised rim and a raised label area, the hole open. The outline runs INWARD along the top
-  // (reversed): a lathe's face points to the right of its outline, so an outward top faced DOWN and drew dark.
-  add(tagMesh(new THREE.LatheGeometry([V(RH, y0 + T), V(RL, y0 + T + 0.0002), V(RL + 0.002, y0 + T), V(R - 0.003, y0 + T), V(R - 0.001, y0 + T + 0.0003), V(R, y0 + T * 0.5),
-    V(R - 0.001, y0), V(RH, y0), V(RH, y0 + T)].reverse(), 96), 'glass'));
-  const lab = new THREE.RingGeometry(RH, RL, 64); lab.rotateX(-Math.PI / 2); lab.translate(0, y0 + T + 0.00025, 0); add(tagMesh(lab, 'label'));
+  // (12-06 night: the disc was flat between a lip and the label, and half out of a solid 3 mm slab its label stayed
+  // inside it.) The SLEEVE is two 0.6 mm cards joined on three sides, open at +x: the record slides out of its mouth,
+  // 60 % of the sleeve's width, so the label shows. 'under' = the record lies on top of it.
+  const sq = single ? 0.18 : 0.315, st = P.sleeve !== 'none', SH = 0.0035, y0 = P.sleeve === 'under' ? SH : P.sleeve === 'out' ? 0.0008 : 0, x0 = P.sleeve === 'out' ? sq * 0.6 : 0;
+  if (st) { add(chBox(sq, 0.0006, sq, 0.0002, 0, 0, 0, 'cap', 2)); add(chBox(sq, 0.0006, sq, 0.0002, 0, SH - 0.0006, 0, 'cap', 2));
+    for (const s of [-1, 1]) add(chBox(sq, SH, 0.0006, 0.0002, 0, 0, s * (sq / 2 - 0.0003), 'cap', 2));
+    add(chBox(0.0006, SH, sq, 0.0002, -sq / 2 + 0.0003, 0, 0, 'cap', 2)); }
+  // the disc: a lathe, the outline running INWARD along the top (reversed: a lathe's face points to the right of its
+  // outline, so an outward top faced DOWN and drew dark). The label's land 0.5 mm up, the run-out band with its lock
+  // groove, the playing surface with a V gap 1.6 mm wide and 0.3 mm deep between the tracks (5 on an LP side, 1 on a
+  // single), the raised lip at the rim, the hole open. (In clay everything is one colour: shallower steps, true to
+  // size, did not show, so each step is about twice the real one.)
+  const vg = (rg, w, d) => [V(rg - w / 2, y0 + T), V(rg, y0 + T - d), V(rg + w / 2, y0 + T)];
+  const top = [V(RH, y0 + T + 0.0005), V(RL + 0.002, y0 + T + 0.0005), V(RL + 0.0035, y0 + T), ...vg(RL + 0.009, 0.0016, 0.0003)], r0 = RL + 0.014, r1 = R - 0.008;
+  for (const f of single ? [0.55] : [0.17, 0.36, 0.53, 0.71, 0.86]) top.push(...vg(r0 + (r1 - r0) * f, 0.0016, 0.0003));
+  top.push(V(R - 0.004, y0 + T), V(R - 0.0025, y0 + T + 0.0003), V(R - 0.001, y0 + T + 0.0003), V(R, y0 + T * 0.5), V(R - 0.001, y0), V(RH, y0), V(RH, y0 + T + 0.0005));
+  add(tagMesh(new THREE.LatheGeometry(top.reverse(), 128), 'glass'));
+  // the paper label: a thin disc 0.15 mm on the land, its edge a small round (an open lathe, its underside in the land)
+  add(tagMesh(new THREE.LatheGeometry([V(RH, y0 + T + 0.00065), V(RL - 0.0006, y0 + T + 0.00065), V(RL, y0 + T + 0.0004)].reverse(), 96), 'label'));
   if (x0) g.children.slice(-2).forEach(m => { m.position.x += x0; });
   return centreGroup(new THREE.Group().add(g));
 }
