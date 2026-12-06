@@ -37376,7 +37376,7 @@ const mvaseWords = P => (P.kind === 'tripod' ? `A Teotihuacan tripod vessel abou
 // from its front, y up; each a rounded frame with a day sign in turn (cross, sun, wind), 1.5 mm high
 function mvaseBand(u, y, r0) {
   if (y < 0.055 || y > 0.155) return 0;
-  const step = 2 * Math.PI * r0 / 6, k = Math.round(u / step), cu = k * step, e = 0.0007;
+  const step = 2 * Math.PI * r0 / 6, k = Math.round(u / step), cu = k * step, e = 0.0012;   // (12-07 hunt) a 2.4 mm chisel bevel (1.4 mm on the 0.85 mm grid = under 2 samples: every rounded corner a staircase)
   const h = c2Lift(0, 0.0015, c2Frame(u, y, cu, 0.105, 0.031, 0.045, 0.01, 0.0022), e);
   return c2Lift(h, 0.0015, c2DaySign(u, y, cu, 0.105, 0.04, ((k % 3) + 3) % 3), e); }
 function mvaseMesh(P) {
@@ -37388,8 +37388,8 @@ function mvaseMesh(P) {
     for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3; add(tagMesh(roundBoxGeo(0.045, y0 + 0.004, 0.012, 0.003).rotateY(-(a + Math.PI / 2)).translate(0.068 * Math.cos(a), 0, 0.068 * Math.sin(a)), 'cap')); }
     const yl = y0 + Hv - 0.002; add(tagMesh(fdLathe([[0, yl], [0.088, yl], [0.094, yl + 0.004], [0.07, yl + 0.032], [0.03, yl + 0.047], [0, yl + 0.05]], 64), 'cap'));
     add(tagMesh(new THREE.SphereGeometry(0.016, 18, 12).scale(1, 0.85, 1.15).translate(0, yl + 0.062, 0), 'cap')); add(tagMesh(new THREE.ConeGeometry(0.006, 0.02, 10).rotateX(Math.PI / 2).translate(0, yl + 0.062, 0.026), 'cap')); }
-  else { const Hv = 0.22, Ro = (y) => 0.072 + 0.005 * y / Hv, n1 = 240;
-    add(swRev(n1 + 10, 560, (i, th) => { if (i === 0) return [0, 0]; if (i === 1) return [Ro(0) - 0.004, 0]; if (i === 2) return [Ro(0.004), 0.004];
+  else { const Hv = 0.22, Ro = (y) => 0.072 + 0.005 * y / Hv, n1 = 340;   // (12-07 hunt) a 0.6 mm grid (340 x 800, was 240 x 560): ~4 samples across each carved bevel
+    add(swRev(n1 + 10, 800, (i, th) => { if (i === 0) return [0, 0]; if (i === 1) return [Ro(0) - 0.004, 0]; if (i === 2) return [Ro(0.004), 0.004];
       if (i <= n1 + 2) { const y = 0.004 + (Hv - 0.008) * (i - 2) / n1; let a = th - Math.PI / 2; a = ((a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; const r0 = Ro(y);
         let d = mvaseBand(r0 * a, y, r0);
         if (y > 0.185 && y < 0.205) { const f = (((th * 16 / (2 * Math.PI)) % 1) + 1) % 1; d += 0.0015 * sstep(0.08, 0.14, Math.min(f, 1 - f)) * sstep(0.001, 0.003, Math.min(y - 0.185, 0.205 - y)); }
