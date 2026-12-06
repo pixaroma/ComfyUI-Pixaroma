@@ -3623,7 +3623,9 @@ function treeMesh(P) {
   const fr = list.filter(x => x.fruit);
   if (K.crown !== 'fronds' && P.fruit > 0 && leaves.length) { const nf = Math.round(P.fruit * 40);
     for (let i = 0; i < nf; i++) { const c = leaves[Math.floor(rand() * leaves.length)], cp = trV().setFromMatrixPosition(c.m), sc = trV().setFromMatrixScale(c.m), dir = trV(rand() - 0.5, rand() - 0.4, rand() - 0.5).normalize();
-      fr.push({ geo: trBall(), m: M4(cp.clone().add(dir.multiply(sc).multiplyScalar(0.95)), H * 0.022, 1, 0) }); } }
+      // (12-06 hunt) the fruit hangs ON the clump (1.06 of its radius, a little bigger): at 0.95 every apple sat just inside the
+      // leaves and the Apple tree showed none
+      fr.push({ geo: trBall(), m: M4(cp.clone().add(dir.multiply(sc).multiplyScalar(1.06)), H * 0.025, 1, 0) }); } }
   if (fr.length) g.add(tagMesh(trMerge(fr), 'cap'));
   // bend: the base stays, the tree curves (like the mushroom stem); rotation grows with height^1.5
   if (P.lean > 0.005) { const az = deg(P.bend_dir), ax = trV(-Math.sin(az), 0, Math.cos(az)), q = new THREE.Quaternion(), v = new THREE.Vector3();
