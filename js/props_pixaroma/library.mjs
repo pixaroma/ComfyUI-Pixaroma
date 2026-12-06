@@ -11590,12 +11590,23 @@ function fridgeMesh(P) {
   add(sfBox(W - 0.01, kb + 0.002, 0.03, 0, 0, zf - 0.08, 'foot', 0.003));
   for (const sx of [-1, 1]) add(sfBox(0.035, kb + 0.002, 0.035, sx * (W / 2 - 0.06), 0, -D / 2 + 0.03, 'foot', 0.003));   /* rear feet: on the front kick plate alone the fridge tipped back (balance check 11-27) */
   const gr = []; for (let i = 0; i < 14; i++) gr.push(new THREE.BoxGeometry(0.02, Math.min(0.03, kb - 0.006), 0.006).translate(-0.18 + i * 0.0277, kb / 2, zf - 0.064)); add(tagMesh(tcMerge(gr), 'foot'));
+  // (12-06 fix 43, the user: the handles a bit strange; a box bar on two box stand-offs, their chamfers flat facets with hard
+  // light steps, one block stuck on another) each handle is ONE smooth bow like a real fridge pull: an oval bar (24 mm out
+  // from the door, 18 mm across its face) whose two ends bend back on a 22 mm radius and run into the door
+  const bow = (a, b, fixed, axis) => { const zi = zf - 0.008, zo = zf + 0.032, rb = Math.min(0.022, (b - a) / 3), pts = [], P3 = (u, z) => axis === 'y' ? new THREE.Vector3(fixed, u, z) : new THREE.Vector3(u, fixed, z);
+    for (let i = 0; i <= 3; i++) pts.push(P3(a, zi + (zo - rb - zi) * i / 3));
+    for (let i = 1; i <= 8; i++) { const t = Math.PI / 2 * i / 8; pts.push(P3(a + rb - rb * Math.cos(t), zo - rb + rb * Math.sin(t))); }
+    const n = Math.max(2, Math.round((b - a - 2 * rb) / 0.02)); for (let i = 1; i < n; i++) pts.push(P3(a + rb + (b - a - 2 * rb) * i / n, zo));
+    for (let i = 0; i <= 8; i++) { const t = Math.PI / 2 * i / 8; pts.push(P3(b - rb + rb * Math.sin(t), zo - rb + rb * Math.cos(t))); }
+    for (let i = 1; i <= 3; i++) pts.push(P3(b, zo - rb + (zi - (zo - rb)) * i / 3));
+    const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 200, 0.012, 24, false);
+    if (axis === 'y') geo.translate(-fixed, 0, 0).scale(0.75, 1, 1).translate(fixed, 0, 0); else geo.translate(0, -fixed, 0).scale(1, 0.75, 1).translate(0, fixed, 0);
+    return add(tagMesh(geo, 'label')); };
   const doors = K === 'single' ? [[kb, H]] : K === 'top' ? [[kb, kb + (H - kb) * 0.7], [kb + (H - kb) * 0.7, H]] : [[kb, kb + (H - kb) * 0.33], [kb + (H - kb) * 0.33, H]];
   doors.forEach(([y0, y1], i) => { add(apBox(W, y1 - y0 - gap, 0.05, 0.012, 0.012, 0, y0 + gap / 2, zf - 0.03, 'cap'));
     const long = (y1 - y0) > 0.6, hx = W / 2 - 0.045, hy0 = long ? (K === 'top' && i === 0 ? y1 - 0.42 : y0 + 0.25) : y0 + 0.06, hy1 = long ? hy0 + 0.35 : y1 - 0.06;
     const hand = (K === 'bottom' && i === 0) || (K === 'top' && i === 0) ? null : 1;
-    if (K === 'bottom' && i === 0) { add(sfBox(W - 0.16, 0.022, 0.03, 0, y1 - 0.07, zf + 0.028, 'label', 0.006)); for (const sx of [-1, 1]) add(sfBox(0.022, 0.022, 0.03, sx * (W / 2 - 0.1), y1 - 0.07, zf + 0.008, 'label', 0.004)); }
-    else { for (const yy of [hy0, hy1]) add(sfBox(0.022, 0.022, 0.03, hx, yy - 0.011, zf + 0.008, 'label', 0.004)); add(sfBox(0.022, hy1 - hy0 + 0.04, 0.022, hx, hy0 - 0.02, zf + 0.034, 'label', 0.006)); } });
+    if (K === 'bottom' && i === 0) bow(-(W / 2 - 0.1), W / 2 - 0.1, y1 - 0.059, 'x'); else bow(hy0, hy1, hx, 'y'); });
   return centreGroup(new THREE.Group().add(g));
 }
 function blenderMesh(P) {
@@ -11626,7 +11637,7 @@ const microwaveWords = P => 'A microwave oven with a dark window in its door, a 
 const FG_DEF = { kind: 'bottom', w: 0.6, h: 1.78 };
 const FG_PRESETS = [['Fridge, freezer below', {}], ['Fridge, freezer on top', { kind: 'top' }], ['Tall one-door fridge', { kind: 'single', h: 1.85 }], ['Small fridge', { kind: 'single', h: 0.85, w: 0.5 }]];
 const FG_TABS = [{ id: 'shape', name: 'Fridge', rows: [{ k: 'kind', l: 'Doors', type: 'choice', opts: [['bottom', 'Freezer below'], ['top', 'Freezer on top'], ['single', 'One door']] }, srow('w', 'Width', 0.45, 0.9, 0.01), srow('h', 'Height', 0.8, 2, 0.01)] }];
-const fridgeWords = P => `A ${P.h < 1 ? 'small ' : ''}fridge${P.kind === 'single' ? ' with one door' : P.kind === 'top' ? ' with the freezer on top' : ' with the freezer drawer below'}, bar handles and a kick grille.`;
+const fridgeWords = P => `A ${P.h < 1 ? 'small ' : ''}fridge${P.kind === 'single' ? ' with one door' : P.kind === 'top' ? ' with the freezer on top' : ' with the freezer drawer below'}, curved bar handles and a kick grille.`;
 const BD_DEF2 = { jar: 0.2 };
 const BD_PRESETS2 = [['Blender', {}], ['Tall blender', { jar: 0.24 }]];
 const BD_TABS2 = [{ id: 'shape', name: 'Blender', rows: [srow('jar', 'Jar height', 0.14, 0.28, 0.005)] }];
