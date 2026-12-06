@@ -37260,7 +37260,7 @@ function olmcF(x, y, z) {
   const ax = Math.abs(x);
   let f = mdvRBox(x, y, z, 0, 1.45, -0.145, 0.914, 1.45, 0.957, 0.45);
   f = sdMin(f, sdMax(mdvRBox(x, y, z, 0, 2.25, -0.145, 0.986, 0.65, 0.98, 0.45), 2.2 - y, 0.05), 0.05);   // the cap
-  f = sdMax(f, -Math.max(Math.abs(ax - 0.4) - 0.016, 2.24 - y, -0.4 - z), 0.008);   // its two seams
+  f = sdMax(f, -Math.max(Math.abs(ax - 0.4) - 0.016, 2.24 - y), 0.008);   // its two seams, (12-07 hunt) over the whole cap from the front band to the back one (they stopped dead in the middle of the top at z -0.4: a cut that ran out)
   f = sdMin(f, mdvRBox(x, y, z, 0, 1.972, -0.1, 1.079, 0.232, 1.03, 0.12), 0.03);   // the band
   f = sdMin(f, mdvRBox(ax, y, z, 1.02, 1.247, -0.044, 0.11, 0.493, 0.333, 0.06), 0.04);   // the ear flaps
   if (z > 0.3 && y < 1.9) {   // the face (front only, for speed)
