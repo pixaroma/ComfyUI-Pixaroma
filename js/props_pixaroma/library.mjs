@@ -24119,7 +24119,7 @@ const BEACH_ZONES = 'Zones colours: red = canopy panels, canvas stripes, fins, t
 // boards, blocks, stringers) stacked with 215 x 102.5 x 65 mm bricks in 8 or 4 courses, strapped. A New Jersey
 // concrete barrier (81 cm, 3 m: 61 cm base, 55 and 84 degree faces, lifting loops, reflectors), one or two joined. A road
 // barricade (two A-frame legs, one or two striped boards on brackets, an amber lamp).
-function cnUp(add, x, y0, y1, z, r, zone, seg = 12) { add(tagMesh(new THREE.CylinderGeometry(r, r, y1 - y0, seg,Math.max(1, Math.round((y1 - y0) / 0.05))).translate(x, (y0 + y1) / 2, z), zone)); }
+function cnUp(add, x, y0, y1, z, r, zone, seg = r >= 0.06 ? 32 : r >= 0.025 ? 24 : r >= 0.01 ? 16 : 12) { add(tagMesh(new THREE.CylinderGeometry(r, r, y1 - y0, seg,Math.max(1, Math.round((y1 - y0) / 0.05))).translate(x, (y0 + y1) / 2, z), zone)); }   // (12-06 sweep) sides by radius: a 50 mm pole at 12 showed its flats
 function cnZ(add, x, y, z0, z1, r, zone) { add(tagMesh(new THREE.CylinderGeometry(r, r, z1 - z0, 16, Math.max(1, Math.round((z1 - z0) / 0.05))).rotateX(Math.PI / 2).translate(x, y, (z0 + z1) / 2), zone)); }
 function mixerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, pour = P.pose === 'pour';
