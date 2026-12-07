@@ -38426,16 +38426,59 @@ const MLAN_DEF = { kind: 'onion', size: 1 };
 const MLAN_PRESETS = [['Moroccan lantern', {}], ['Tall Moroccan lantern', { kind: 'tall' }]];
 const MLAN_TABS = [{ id: 'shape', name: 'Lantern', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['onion', 'Round onion shape'], ['tall', 'Tall six-sided']] }, srow('size', 'Size', 0.5, 3, 0.01)] }];
 const mlanWords = P => `A Moroccan metal lantern about ${Math.round((P.kind === 'tall' ? 48 : 35) * P.size)} cm tall: ${P.kind === 'tall' ? 'a tall six-sided body' : 'a round onion-shaped body'} pierced all over with rows of little holes in a lacy pattern, a domed top with a finial and a ring to hang it by.`;
+const MLAN_GEO = {};   // the round lantern's bent gores, built once a page
 function mlanMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, tall = P.kind === 'tall';
-  const PR = tall ? [[0, 0.075], [0.02, 0.078], [0.03, 0.07], [0.3, 0.07], [0.31, 0.08], [0.32, 0.075], [0.38, 0.04], [0.42, 0.015], [0.43, 0.02], [0.45, 0]] : [[0, 0.06], [0.01, 0.065], [0.025, 0.05], [0.08, 0.1], [0.13, 0.11], [0.18, 0.09], [0.22, 0.05], [0.25, 0.025], [0.27, 0.03], [0.3, 0.012], [0.31, 0]];
-  const y0 = tall ? 0.035 : 0.04, y1 = tall ? 0.295 : 0.21, Ht = PR[PR.length - 1][0], N = 220, M = tall ? 216 : 180;
-  add(swRev(N, M, (i, th) => { const y = Ht * i / N; if (i === 0) return [0, 0]; if (i === N) return [0, Ht];
-    let r = tkProf(PR, y); if (tall) { const s = Math.PI / 3, a = (((th % s) + s) % s) - s / 2; r = r / Math.cos(a) * Math.cos(s / 2); }
-    if (y > y0 && y < y1) { const sp = 0.016, u = r * th, row = Math.round(y / sp), du = ((u / sp + (row % 2) * 0.5) % 1 + 1) % 1 - 0.5, dd = Math.hypot(du * sp, y - row * sp);
-      r -= 0.003 * sstep(0.0048, 0.0032, dd) * sstep(y0, y0 + 0.006, y) * sstep(y1, y1 - 0.006, y); }
-    return [r, y]; }, COL.glass));
-  add(tagMesh(new THREE.TorusGeometry(0.016, 0.0035, 12, 48).translate(0, Ht + 0.014, 0), 'label'));
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, tall = P.kind === 'tall', T = 0.0012, V2 = (x, y) => new THREE.Vector2(x, y);
+  // (12-07 bath) REAL pierced metal. The user: the round one's pattern was a field of torn shards, sawtooth slits and dark
+  // triangles, the tall one's "holes" shallow dimples like a grater with soft blobs for corners (3 mm dimples on a revolve
+  // grid coarser than them). Now every body panel is a flat 1.2 mm sheet cut as a SHAPE with real holes in rows (8-point
+  // stars, round holes, teardrops), so each hole goes clean through with a crisp edge. Tall: six flat panels between round
+  // corner posts on a six-sided base, under a six-sided rim and roof, a round finial. Round: eight gores of the same sheet
+  // bent onto a smooth onion profile (the sheet's own normals carried through the bend: smooth faces, crisp hole walls),
+  // a rib down every seam, solid collars at the neck and the foot
+  const circ = (cx, cy, r) => Array.from({ length: 16 }, (_, k) => [cx + r * Math.cos(2 * Math.PI * k / 16), cy + r * Math.sin(2 * Math.PI * k / 16)]);
+  const star = (cx, cy) => Array.from({ length: 16 }, (_, k) => { const a = Math.PI * k / 8 + Math.PI / 16, r = k % 2 ? 0.0019 : 0.004; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
+  const drop = (cx, cy) => { const r = 0.002, o = []; for (let k = 0; k <= 14; k++) { const a = 0.45 - 4.04 * k / 14; o.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } o.push([cx, cy + 2.3 * r]); return o; };
+  const holes = (hw, v0, v1) => { const o = []; for (let j = 0; ; j++) { const v = v0 + 0.0075 + 0.011 * j; if (v > v1 - 0.0075) break;
+      const w = hw(v) - 0.0068, off = j % 2 ? 0.0065 : 0, fn = [star, circ, drop, circ][j % 4];
+      for (let x = off - 0.013 * Math.floor((w + off) / 0.013); x <= w + 1e-9; x += 0.013) if (Math.abs(x) <= w) o.push(fn === circ ? circ(x, v, 0.002) : fn(x, v)); }
+    return o; };
+  const sheet = (outline, hl) => { const s = new THREE.Shape(outline.map(([x, y]) => V2(x, y))); for (const h of hl) s.holes.push(new THREE.Path(h.map(([x, y]) => V2(x, y)))); return new THREE.ExtrudeGeometry(s, { depth: T, bevelEnabled: false, curveSegments: 1 }); };
+  if (tall) { const Rc = 0.07, ap = Rc * Math.cos(Math.PI / 6), y0 = 0.035, y1 = 0.295, hw = Rc / 2, Hp = y1 - y0, hx = (pr, seg = 6) => fdLathe(pr, seg, Math.PI / 6);
+    const pg = sheet([[-hw, 0], [hw, 0], [hw, Hp], [-hw, Hp]], holes(() => hw, 0, Hp)); pg.translate(0, y0, -T);
+    const pn = []; for (let k = 0; k < 6; k++) { const ph = Math.PI / 6 + k * Math.PI / 3; pn.push(pg.clone().rotateY(Math.PI / 2 - ph).translate(ap * Math.cos(ph), 0, ap * Math.sin(ph))); }
+    add(tagMesh(tcMerge(pn), 'glass'));   // the six pierced panels
+    const po = []; for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; po.push(new THREE.CylinderGeometry(0.0035, 0.0035, Hp + 0.004, 16).translate(Rc * Math.cos(a), (y0 + y1) / 2, Rc * Math.sin(a))); } add(tagMesh(tcMerge(po), 'glass'));   // the corner posts over the panels' joins
+    add(tagMesh(hx([[0.0003, 0], [0.075, 0], [0.078, 0.02], [0.07, 0.03], [0.072, y0 + 0.004], [0.0003, y0 + 0.004]]), 'glass'));   // the base, the panels' foot 4 mm in it
+    add(tagMesh(hx([[0.0003, y1 - 0.004], [0.072, y1 - 0.004], [0.072, 0.3], [0.08, 0.31], [0.075, 0.32], [0.04, 0.38], [0.015, 0.42], [0.0003, 0.42]]), 'glass'));   // the rim and the roof
+    add(tagMesh(fdLathe([[0.0003, 0.415], [0.015, 0.418], [0.02, 0.43], [0.012, 0.44], [0.004, 0.447], [0.0003, 0.45]], 24), 'glass'));   // the finial
+    add(tagMesh(new THREE.TorusGeometry(0.016, 0.0035, 12, 48).translate(0, 0.464, 0), 'label')); }
+  else { const G = 8, y0 = 0.04, y1 = 0.21, D = chlSpline([[0.05, 0.025], [0.1, 0.08], [0.11, 0.13], [0.09, 0.18], [0.05, 0.22], [0.025, 0.25]], 240);   // the onion's bulb, [r, y] by y
+    const ry = y => { let lo = 1, hi = D.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (D[m][1] < y) lo = m + 1; else hi = m; } const k = lo; const [ra, ya] = D[k - 1], [rb, yb] = D[k], u = clamp((y - ya) / Math.max(1e-9, yb - ya), 0, 1); return ra + (rb - ra) * u; };
+    const NS = 400, Y = [], S = [0]; for (let i = 0; i <= NS; i++) Y.push(y0 + (y1 - y0) * i / NS); for (let i = 1; i <= NS; i++) S.push(S[i - 1] + Math.hypot(ry(Y[i]) - ry(Y[i - 1]), Y[i] - Y[i - 1]));
+    const Sv = S[NS], yAt = v => { let lo = 1, hi = NS; while (lo < hi) { const m = (lo + hi) >> 1; if (S[m] < v) lo = m + 1; else hi = m; } const k = lo; const u = (v - S[k - 1]) / Math.max(1e-12, S[k] - S[k - 1]); return Y[k - 1] + (Y[k] - Y[k - 1]) * clamp(u, 0, 1); };
+    const hw = v => ry(yAt(v)) * Math.PI / G, ol = []; for (let i = 0; i <= 60; i++) ol.push([hw(Sv * i / 60), Sv * i / 60]); for (let i = 60; i >= 0; i--) ol.push([-hw(Sv * i / 60), Sv * i / 60]);
+    const fine = (geo, L) => { const P0 = geo.attributes.position.array, N0 = geo.attributes.normal.array, op = [], on = [], st = [];   // split every triangle along its longest edge until none is over L (the flat sheet's earcut triangles spanned 80 mm between hole rows and bent into flat plates with folds)
+      for (let i = 0; i < P0.length; i += 9) st.push([0, 1, 2].map(k => [P0[i + 3 * k], P0[i + 3 * k + 1], P0[i + 3 * k + 2], N0[i + 3 * k], N0[i + 3 * k + 1], N0[i + 3 * k + 2]]));
+      while (st.length) { const tr = st.pop(), d = k => Math.hypot(tr[k][0] - tr[(k + 1) % 3][0], tr[k][1] - tr[(k + 1) % 3][1], tr[k][2] - tr[(k + 1) % 3][2]), e = [0, 1, 2].reduce((a, b) => d(b) > d(a) ? b : a, 0);
+        if (d(e) <= L) { for (const q of tr) { op.push(q[0], q[1], q[2]); on.push(q[3], q[4], q[5]); } continue; }
+        const a = tr[e], b = tr[(e + 1) % 3], c = tr[(e + 2) % 3], m = a.map((v, k) => (v + b[k]) / 2); st.push([a, m, c], [m, b, c]); }
+      const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(op, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(on, 3)); return o; };
+    if (!MLAN_GEO.onion) { const base = fine(sheet(ol, holes(hw, 0, Sv)), 0.007), gs = [];
+    for (let k = 0; k < G; k++) { const gk = base.clone(), p = gk.attributes.position, n = gk.attributes.normal, tk = (k + 0.5) * 2 * Math.PI / G;
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i), v = p.getY(i), z = p.getZ(i), y = yAt(v), r = ry(y), dy = 0.0005, tr0 = ry(y + dy) - ry(y - dy), L = Math.hypot(tr0, 2 * dy), tr = tr0 / L, ty = 2 * dy / L, nr = ty, ny = -tr;
+        const th = tk - x / r, c = Math.cos(th), s = Math.sin(th), pr = r + nr * (z - T), py = y + ny * (z - T);
+        const ax = n.getX(i), ay = n.getY(i), az = n.getZ(i);
+        p.setXYZ(i, pr * c, py, pr * s); n.setXYZ(i, ax * s + ay * tr * c + az * nr * c, ay * ty + az * ny, -ax * c + ay * tr * s + az * nr * s); }
+      gs.push(gk); }
+    MLAN_GEO.onion = tcMerge(gs); }
+    add(tagMesh(MLAN_GEO.onion.clone(), 'glass'));   // the eight pierced gores (built once a page)
+    const rb = []; for (let k = 0; k < G; k++) { const a = k * 2 * Math.PI / G, pts = []; for (let i = 0; i <= 40; i++) { const y = y0 - 0.006 + (y1 - y0 + 0.012) * i / 40, r = ry(y) + 0.001; pts.push(new THREE.Vector3(r * Math.cos(a), y, r * Math.sin(a))); }
+      rb.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.003, 12, false)); } add(tagMesh(tcMerge(rb), 'glass'));   // a rib down every seam
+    const lo = D.filter(([, y]) => y < y0 + 0.005).map(([r, y]) => [r + 0.002, y]), hi = D.filter(([, y]) => y > y1 - 0.005).map(([r, y]) => [r + 0.002, y]);
+    add(tagMesh(fdLathe([[0.0003, 0], [0.06, 0], [0.065, 0.01], [0.052, 0.025], ...lo, [ry(y0 + 0.005) + 0.002, y0 + 0.005], [0.0003, y0 + 0.005]], 64), 'glass'));   // the foot collar, the gores' foot 5 mm in it
+    add(tagMesh(fdLathe([[0.0003, y1 - 0.005], [ry(y1 - 0.005) + 0.002, y1 - 0.005], ...hi, [0.027, 0.25], [0.03, 0.27], [0.012, 0.3], [0.0003, 0.31]], 64), 'glass'));   // the neck collar and the finial
+    add(tagMesh(new THREE.TorusGeometry(0.016, 0.0035, 12, 48).translate(0, 0.324, 0), 'label')); }
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- DREAMCATCHER: a leather-wrapped hoop with a spiral string web, beads, three feathers on strings; it hangs from
 // a little wooden stand
