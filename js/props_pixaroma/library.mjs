@@ -37848,35 +37848,174 @@ function mdvSheet(rows, cols) {
   for (let i = 0; i < N - 1; i++) for (let j = 0; j < M - 1; j++) { const a = i * M + j, b = a + 1, c = a + M, d = c + 1; idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = b; idx[q++] = c; idx[q++] = d; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals();
   const m = new THREE.Mesh(g, MAT.clay); m.userData.zone = 'body'; return m; }
-// ---- TREBUCHET: a counterweight trebuchet (a 9 m throwing arm on a 5 m A-frame, a hanging counterweight box, a sling
-// with a stone), cocked (the arm pulled down, the stone in the sling on the ground) or released; also a desk model.
-const TREB_ZONES = 'Zones colours: green = the wooden frame, red = the throwing arm, yellow = the counterweight box, blue = the sling, ropes and the stone.';
-const TREB_DEF = { state: 'cocked', size: 1 };
-const TREB_PRESETS = [['Trebuchet, cocked', {}], ['Trebuchet, released', { state: 'released' }], ['Trebuchet desk model', { size: 0.12 }]];
-const TREB_TABS = [{ id: 'shape', name: 'Trebuchet', rows: [{ k: 'state', l: 'Arm', type: 'choice', opts: [['cocked', 'Cocked (pulled down)'], ['released', 'Released']] }, srow('size', 'Size', 0.08, 1.2, 0.01)] }];
-const trebWords = P => `A medieval counterweight trebuchet${P.size < 0.3 ? ' model' : ''} about ${P.size < 0.3 ? `${Math.round(9 * P.size * 100)} cm` : `${Math.round(9 * P.size)} m`} long: a heavy wooden A-frame, a long throwing arm with a big counterweight box hanging from its short end and a rope sling, ${P.state === 'released' ? 'released, the arm pointing up and the sling hanging from its tip' : 'cocked, the arm pulled down and a stone lying in the sling on the ground'}.`;
+// ---- TREBUCHET: (12-07 rebuild, the user: "too basic shapes" and "a model and a real size, they look the same, just
+// filler"): two REAL siege engines after the reconstructions at Castelnaud and Les Baux (Commons photos, 12-07).
+// COUNTERWEIGHT: two braced towers of squared oak (a raking leg front and back, a post, two girts, kicker braces, a side
+// shore down to a long cross sill) on two long sills and five cross sills; an iron axle in capped bearings on the tower
+// heads; a throwing arm tapering from 38 x 44 cm at the axle to 18 x 20 at the tip, banded with iron; a box of vertical
+// planks with three iron bands, full of stones, HINGED on a pin at the short end (its hangers always hang plumb); a rope
+// sling with a leather pouch, its release loop on the iron prong at the tip; cocked = the arm held down by the trigger
+// rope, the stone in its pouch in the plank chute between the sills; a windlass with handspikes at the back.
+// TRACTION (a perrier: no counterweight, the crew hauls): a twin post on a crossed base with four raking struts, a round
+// tapered arm on an axle between the posts, a crossbar at the short end with eight pulling ropes, the same kind of sling.
+// Built in metres (axles 5.1 / 3.7 m high). The cocked arm comes down at 37.5 deg so its tip sits over the trigger beam.
+const TREB_ZONES = 'Zones colours: green = the wooden frame (towers or posts, sills, chute, windlass), red = the throwing arm, yellow = the counterweight box (on the traction trebuchet: the pulling ropes), blue = the sling, its ropes and the stone, purple = the iron: the axle, bands, straps and the release prong.';
+const TREB_DEF = { kind: 'counterweight', state: 'cocked', size: 1 };
+const TREB_PRESETS = [['Trebuchet, cocked', {}], ['Trebuchet, released', { state: 'released' }], ['Traction trebuchet', { kind: 'traction' }]];
+const TREB_TABS = [{ id: 'shape', name: 'Trebuchet', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['counterweight', 'Counterweight trebuchet'], ['traction', 'Traction trebuchet (a crew pulls)']] },
+  { k: 'state', l: 'Arm', type: 'choice', opts: [['cocked', 'Cocked, ready to throw'], ['released', 'Released, after the throw']] }, srow('size', 'Size', 0.08, 1.2, 0.01)] }];
+const trebWords = P => { const tr = P.kind === 'traction', s = +P.size || 1, m = s < 0.3, len = (tr ? 6 : 9) * s, L = m ? `${Math.round(len * 100)} cm` : `${Math.round(len)} m`, rel = P.state === 'released';
+  const pre = `${m ? 'A model of a' : 'A'} medieval ${tr ? 'traction' : 'counterweight'} trebuchet with a throwing arm about ${L} long: `;
+  if (tr) return `${pre}a tall twin timber post on a crossed base with four raking struts, the arm on an iron axle at its top, a crossbar at the short end with eight pulling ropes for the crew and a rope sling with a leather pouch at the long end, ${rel ? 'after the throw, the long arm swung up, the empty sling hanging from its tip and the pulling ropes slack on the ground' : 'ready to throw, the long end down, a stone ball in the pouch on the ground and the pulling ropes hanging from the raised short end'}.`;
+  return `${pre}two braced towers of squared timber on long sills with pegged joints and iron bands, a tapered arm banded with iron on a heavy axle in capped bearings, a counterweight box of planks with iron bands hinged on its short end, a rope sling with a leather pouch and an iron release prong at the tip, a trigger and a windlass at the back, ${rel ? 'released, the arm swung up, the counterweight box hanging low and the empty sling hanging from the tip' : 'cocked, the arm pulled down and held by the trigger rope, the counterweight box raised high and a stone ball in the pouch in the plank chute'}.`; };
 function trebMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, Ya = 5.0, ax = mdvV(0, Ya, 0), Z = 0.9;
-  for (const z of [-Z, Z]) { add(rwBox(7.2, 0.3, 0.3, 0, 0, z, 'foot'));
-    add(chBar(mdvV(-2.5, 0.25, z), mdvV(-0.12, Ya - 0.1, z), 0.14, 0.13, 4, 'foot', false)); add(chBar(mdvV(2.5, 0.25, z), mdvV(0.12, Ya - 0.1, z), 0.14, 0.13, 4, 'foot', false));
-    add(chBar(mdvV(0, 0.25, z), mdvV(0, Ya + 0.25, z), 0.15, 0.15, 4, 'foot', false));
-    add(chBar(mdvV(-1.6, 2.0, z), mdvV(1.6, 2.0, z), 0.1, 0.1, 4, 'foot', false)); }
-  for (const x of [-3.3, 0, 3.3]) add(rwBox(0.3, 0.3, 2.4, x, 0.28, 0, 'foot'));
-  add(tagMesh(new THREE.CylinderGeometry(0.16, 0.16, 2.3, 32, 4).rotateX(Math.PI / 2).translate(0, Ya, 0), 'cap'));
-  const phi = P.state === 'released' ? 80 * Math.PI / 180 : Math.PI + 34.8 * Math.PI / 180, d = mdvV(Math.cos(phi), Math.sin(phi), 0);
-  const tip = ax.clone().addScaledVector(d, 7.0), sh = ax.clone().addScaledVector(d, -2.0);
-  add(chBar(sh, ax, 0.19, 0.17, 4, 'cap', false)); add(chBar(ax, tip, 0.17, 0.1, 4, 'cap', false));
-  add(tagMesh(new THREE.CylinderGeometry(0.24, 0.24, 0.5, 32, 2).rotateX(Math.PI / 2).translate(0, Ya, 0), 'cap'));
-  // the counterweight box hangs from a pin at the short end on two iron straps
-  const boxTop = sh.y - 0.45; add(rwBox(1.6, 1.5, 1.3, sh.x, boxTop - 1.5, 0, 'label'));
-  for (const z of [-0.45, 0.45]) add(chBar(mdvV(sh.x, sh.y + 0.05, z), mdvV(sh.x, boxTop - 0.1, z), 0.04, 0.04, 4, 'cap', false));
-  add(tagMesh(new THREE.CylinderGeometry(0.07, 0.07, 1.2, 32, 2).rotateX(Math.PI / 2).translate(sh.x, sh.y, 0), 'cap'));
-  // the sling: two ropes from the tip to a pouch with a stone
-  const st = P.state === 'released' ? tip.clone().add(mdvV(0.4, -2.6, 0)) : mdvV(-2.4, 0.262, 0);
-  add(tagMesh(new THREE.SphereGeometry(0.26, 32, 16).translate(st.x, st.y, st.z), 'glass'));
-  for (const z of [-0.18, 0.18]) { const mid = tip.clone().lerp(st, 0.5); if (P.state !== 'released') mid.y = Math.max(0.12, Math.min(tip.y, st.y) - 0.15);
-    add(gaTube([tip.clone().add(mdvV(0, 0, z * 0.3)), mid.add(mdvV(0, 0, z * 0.8)), st.clone().add(mdvV(0, 0.05, z))], () => 0.02, 6, COL.glass, 30)); }
-  add(tagMesh(new THREE.SphereGeometry(0.262, 32, 16, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55).translate(st.x, st.y, st.z), 'glass'));
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = mdvV, rel = P.state === 'released', tr = P.kind === 'traction';
+  // a squared timber from A to B, w along ex (re-squared to the run), h along the third axis, ends square to the run
+  const sq = (A, B, w, h, ex, zone, e = 0.015, N = 8) => { const dv = B.clone().sub(A), L = dv.length(); dv.normalize(); const ez = ex.clone().cross(dv).normalize(), exx = dv.clone().cross(ez);
+    const gg = roundBoxGeo(w, L, h, e, N); gg.applyMatrix4(new THREE.Matrix4().makeBasis(exx, dv, ez)).translate(A.x, A.y, A.z); return add(tagMesh(gg, zone)); };
+  // a squared timber TAPERED from (w0, h0) at A to (w1, h1) at A + L d, d in the x-y plane, w across (z)
+  const taper = (A, d, L, w0, h0, w1, h1, zone, e = 0.022) => { const gg = roundBoxGeo(w0, L, h0, e, 10), pa = gg.attributes.position;
+    for (let i = 0; i < pa.count; i++) { const t = pa.getY(i) / L; pa.setX(i, pa.getX(i) * (1 + (w1 / w0 - 1) * t)); pa.setZ(i, pa.getZ(i) * (1 + (h1 / h0 - 1) * t)); }
+    gg.applyMatrix4(new THREE.Matrix4().makeBasis(V(0, 0, 1), d, V(-d.y, d.x, 0))).translate(A.x, A.y, A.z); return add(tagMesh(gg, zone)); };
+  const leg = (a, b, s, zone = 'foot') => add(chBar(a, b, s / Math.SQRT2, s / Math.SQRT2, 4, zone, true, 0, clamp(s * 0.06, 0.004, 0.02)));   // level-cut ends (a raking leg on a sill)
+  const bar = (a, b, s, zone = 'foot', bury = 0) => add(chBar(a, b, s / Math.SQRT2, s / Math.SQRT2, 4, zone, false, bury, clamp(s * 0.06, 0.004, 0.02)));   // ends square to the run
+  // a rope through pts, densified first and kept at least its radius above the floor (a spline through points lying on
+  // the ground dipped 2-4 cm under it and lifted the whole prop)
+  const rope = (pts, r, col, n = 60) => { const dp = new THREE.CatmullRomCurve3(pts).getSpacedPoints(n).map(p => (p.y < r ? p.setY(r) : p)), zn = col === COL.label ? 'label' : 'glass';
+    for (const e of [dp[0], dp[dp.length - 1]]) add(tagMesh(new THREE.SphereGeometry(r * 1.55, 14, 10).scale(1, 0.85, 1).translate(e.x, Math.max(e.y, r * 1.32), e.z), zn));   // a knot at each end, never a cut rope end
+    return add(gaTube(dp, () => r, 8, col, n)); };
+  const along = (A, d, s) => A.clone().addScaledVector(d, s);
+  // the sling's leather pouch: a 14 mm hammock round a ball of radius R, deep at its two cord ends (+-z, 100 deg up the
+  // ball) and shallow at the sides (57 deg), stretched by sx / sz; returns the two cord points on its ends
+  const pouch = (c, R, sx, sz) => { const pr = []; for (let i = 0; i <= 12; i++) pr.push([(R + 0.022) * Math.sin(i / 12), -(R + 0.022) * Math.cos(i / 12)]);
+    for (let i = 12; i >= 0; i--) pr.push([(R + 0.008) * Math.sin(i / 12), -(R + 0.008) * Math.cos(i / 12)]);
+    const gg = fdLathe(pr, 48), pa = gg.attributes.position;
+    for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), r = Math.hypot(x, y, z), h = Math.hypot(x, z); if (h < 1e-6) continue;
+      const ph = Math.atan2(z, x), t = Math.acos(clamp(-y / r, -1, 1)) * (1.0 + 0.75 * Math.sin(ph) ** 2), k = r * Math.sin(t) / h; pa.setXYZ(i, x * k, -r * Math.cos(t), z * k); }
+    gg.computeVertexNormals(); gg.scale(sx, 1, sz).translate(c.x, c.y, c.z); add(tagMesh(gg, 'glass'));
+    const te = 1.75, ye = c.y - (R + 0.015) * Math.cos(te), ze = (R + 0.015) * Math.sin(te) * sz; return [V(c.x, ye, -ze), V(c.x, ye, ze)]; };
+  // the arm's tip: an iron release prong along the arm with the release loop's ring on it, an eye bolt under the arm for
+  // the fixed cord; returns where the two cords start. side -1 (the arm up): the eye and the cords on the arm's outer side,
+  // the ring out near the prong's end, so the hanging cords clear the tip
+  const tipIron = (tip, d, hTip, side = 1) => { const n1 = V(-d.y, d.x, 0).multiplyScalar(side), q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), d);
+    add(chRod(along(tip, d, -0.08), along(tip, d, 0.34), 0.022, 'liquid', 12));
+    const rg = along(tip, d, side > 0 ? 0.14 : 0.24); add(tagMesh(new THREE.TorusGeometry(0.055, 0.012, 8, 24).applyQuaternion(q).translate(rg.x, rg.y, rg.z), 'liquid'));
+    const ey = along(tip, d, -0.22).addScaledVector(n1, hTip / 2 + 0.045); add(tagMesh(new THREE.TorusGeometry(0.04, 0.012, 8, 20).translate(ey.x, ey.y, ey.z), 'liquid'));
+    return [rg.clone().addScaledVector(n1, 0.05), ey.clone().addScaledVector(n1, 0.045)]; };
+  if (!tr) {
+    const Ya = 5.1, Z = 0.95, yF = 0.36, yT = 4.62, legX = (s, y) => s * (2.65 - 2.45 * (y - yF) / (yT - yF));
+    // sills: two long sills (36 cm) and five cross sills (34 cm), the cross sills' ends through the long ones; the middle
+    // one reaches out 2.45 m each side for the side shores
+    for (const z of [-Z, Z]) bar(V(-6.75, 0.18, z), V(3.5, 0.18, z), 0.36);
+    for (const [x, hz] of [[-6.55, 1.2], [-4.5, 1.2], [-2.4, 1.2], [0, 2.45], [2.9, 1.2]]) bar(V(x, 0.17, -hz), V(x, 0.17, hz), 0.34);
+    const pegs = [], band = [];   // small parts merged: oak pegs (trenails) 2 cm proud, iron bands round the timbers
+    const peg = (x, y, z) => pegs.push(new THREE.CylinderGeometry(0.025, 0.025, 0.05, 12).rotateX(Math.PI / 2).translate(x, y, z));
+    for (const z of [-Z, Z]) { const zo = Math.sign(z), zf = zo * (Z + 0.15 + 0.005);
+      for (const s of [-1, 1]) { leg(V(s * 2.65, yF - 0.02, z), V(s * 0.2, yT + 0.03, z), 0.3);   // the raking legs, cut level on the sill and under the head
+        add(chBar(V(legX(s, 0.62), 0.62, z), V(legX(s, 0.7), 0.7, z), 0.162 * Math.SQRT2, 0.162 * Math.SQRT2, 4, 'liquid', true, 0, 0.004));
+        add(chBar(V(legX(s, 4.28), 4.28, z), V(legX(s, 4.36), 4.36, z), 0.162 * Math.SQRT2, 0.162 * Math.SQRT2, 4, 'liquid', true, 0, 0.004));
+        peg(legX(s, 0.55), 0.55, zf); peg(legX(s, 2.2), 2.27, zf); peg(legX(s, 3.6), 3.66, zf); }
+      leg(V(0, yF - 0.02, z), V(0, yT + 0.03, z), 0.32);   // the post
+      add(chBar(V(0, 0.62, z), V(0, 0.7, z), 0.172 * Math.SQRT2, 0.172 * Math.SQRT2, 4, 'liquid', true, 0, 0.004));
+      bar(V(-1.9, 2.2, z), V(1.9, 2.2, z), 0.26); bar(V(-1.08, 3.6, z), V(1.08, 3.6, z), 0.24);   // the girts, through the legs and the post, their ends proud
+      for (const s of [-1, 1]) leg(V(s * 1.25, yF - 0.02, z), V(s * 0.1, 2.09, z), 0.2);   // kicker braces from the sill up under the lower girt
+      sq(V(0, 0.27, zo * 2.25), V(0, 3.0, zo * (Z - 0.02)), 0.24, 0.24, V(1, 0, 0), 'foot');   // the side shore, its head buried in the post
+      peg(0, 0.55, zf); peg(0, 2.27, zf); peg(0, 3.66, zf);
+      // the head: a block the legs and the post meet under, the axle in a half-round seat, a cap over it held by two iron
+      // straps that wrap over the cap
+      add(chBox(1.0, 0.36, 0.42, 0.02, 0, yT, z, 'foot')); add(chBox(0.62, 0.2, 0.42, 0.02, 0, Ya + 0.08, z, 'foot'));
+      for (const x of [-0.25, 0.25]) { band.push(new THREE.BoxGeometry(0.07, 0.74, 0.016).translate(x, 4.7 + 0.37, z + zo * 0.215), new THREE.BoxGeometry(0.07, 0.74, 0.016).translate(x, 4.7 + 0.37, z - zo * 0.215),
+        new THREE.BoxGeometry(0.07, 0.016, 0.446).translate(x, Ya + 0.286, z));
+        for (const y of [4.8, 5.3]) pegs.push(new THREE.CylinderGeometry(0.022, 0.022, 0.03, 6).rotateX(Math.PI / 2).translate(x, y, z + zo * 0.226)); } }
+    // the axle: iron, through both bearings, a washer and a linchpin outside each; iron-bound hubs either side of the arm
+    const zA = Z + 0.45; add(tagMesh(new THREE.CylinderGeometry(0.15, 0.15, 2 * zA, 32, 16).rotateX(Math.PI / 2).translate(0, Ya, 0), 'liquid'));
+    for (const s of [-1, 1]) { band.push(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 32).rotateX(Math.PI / 2).translate(0, Ya, s * (Z + 0.235)), new THREE.BoxGeometry(0.035, 0.4, 0.035).translate(0, Ya, s * (zA - 0.06)),
+      new THREE.CylinderGeometry(0.24, 0.24, 0.14, 32).rotateX(Math.PI / 2).translate(0, Ya, s * 0.255)); }
+    // the arm: one timber through the axle, an iron hub sleeve over the axle, bands along it
+    const a = rel ? 80 * Math.PI / 180 : Math.PI + 37.5 * Math.PI / 180, d = V(Math.cos(a), Math.sin(a), 0), ax = V(0, Ya, 0), L1 = 7.0, L2 = 2.0, tip = along(ax, d, L1), sh = along(ax, d, -L2);
+    const aw = s => (s >= 0 ? 0.38 - 0.2 * s / L1 : 0.38 + 0.02 * s / L2), ah = s => (s >= 0 ? 0.44 - 0.24 * s / L1 : 0.44 + 0.04 * s / L2);
+    taper(along(ax, d, -L2), d, L2, aw(-L2), ah(-L2), aw(0), ah(0), 'cap'); taper(ax, d, L1, aw(0), ah(0), aw(L1), ah(L1), 'cap');
+    const sleeve = (s, len) => { const A = along(ax, d, s - len / 2); taper(A, d, len, aw(s - len / 2) + 0.03, ah(s - len / 2) + 0.03, aw(s + len / 2) + 0.03, ah(s + len / 2) + 0.03, 'liquid', 0.006); };
+    sleeve(0, 0.72); for (const s of [-1.5, -0.8, 0.85, 2.3, 4.0, 6.6]) sleeve(s, 0.09);
+    // the counterweight: a pin through the short end, two hangers hanging plumb, a box of planks full of stones
+    const pin = along(ax, d, -L2 + 0.17); add(tagMesh(new THREE.CylinderGeometry(0.07, 0.07, 1.44, 24, 9).rotateX(Math.PI / 2).translate(pin.x, pin.y, 0), 'liquid'));   // rings at z +-0.08 (in the arm) and +-0.56 (in the hangers)
+    const BW = 1.5, BD = 1.1, BH = 1.5, bTop = pin.y - 1.0, bx = pin.x, by = bTop - BH, gap = 0.008, pt = 0.07, box = [];
+    for (const z of [-0.61, 0.61]) add(chBox(0.22, 1.53, 0.14, 0.015, bx, bTop - 0.4, z, 'label'));
+    box.push(new THREE.BoxGeometry(BW - 2 * pt + 0.02, BH - 0.1, BD - 2 * pt + 0.02).translate(bx, by + 0.04 + (BH - 0.1) / 2, 0));   // the fill behind the boards
+    for (let i = 0; i < 7; i++) { const w = (BW - 6 * gap) / 7, x = bx - BW / 2 + w / 2 + i * (w + gap);   // the long sides: seven boards each
+      for (const z of [-1, 1]) box.push(roundBoxGeo(w, BH, pt, 0.008, 6).translate(x, by, z * (BD / 2 - pt / 2))); }
+    for (let i = 0; i < 5; i++) { const w = (BD - 2 * pt - 4 * gap) / 5, z = -BD / 2 + pt + w / 2 + i * (w + gap);   // the ends: five boards between them
+      for (const s of [-1, 1]) box.push(roundBoxGeo(pt, BH, w, 0.008, 6).translate(bx + s * (BW / 2 - pt / 2), by, z)); }
+    box.push(roundBoxGeo(BW - 0.04, 0.06, BD - 0.04, 0.01, 6).translate(bx, by - 0.04, 0));   // the bottom
+    const rs = rng(31); for (let i = 0; i < 14; i++) { const r = 0.08 + 0.06 * rs(), st = new THREE.IcosahedronGeometry(r, 1);   // stones heaped in the top
+      st.scale(1 + 0.3 * rs(), 0.7 + 0.2 * rs(), 1 + 0.3 * rs()).rotateY(rs() * 6.28); box.push(st.translate(bx + (rs() - 0.5) * (BW - 2 * pt - 2 * r), by + BH - 0.07 + 0.25 * r, (rs() - 0.5) * (BD - 2 * pt - 2 * r))); }
+    add(tagMesh(tcMerge(box), 'label'));
+    for (const y of [0.16, 0.75, 1.34]) { const yy = by + y;   // three iron bands round the box, 2 mm into the boards
+      band.push(new THREE.BoxGeometry(BW + 0.03, 0.08, 0.016).translate(bx, yy, BD / 2 + 0.006), new THREE.BoxGeometry(BW + 0.03, 0.08, 0.016).translate(bx, yy, -BD / 2 - 0.006),
+        new THREE.BoxGeometry(0.016, 0.08, BD + 0.03).translate(bx + BW / 2 + 0.006, yy, 0), new THREE.BoxGeometry(0.016, 0.08, BD + 0.03).translate(bx - BW / 2 - 0.006, yy, 0)); }
+    // the chute: a plank floor and two side boards on the cross sills, between the long sills
+    add(chBox(4.77, 0.055, 1.0, 0.01, -2.235, 0.335, 0, 'foot')); for (const z of [-0.53, 0.53]) add(chBox(4.77, 0.225, 0.06, 0.012, -2.235, 0.335, z, 'foot'));
+    // the trigger: a beam across the long sills under the arm's tip, an iron staple and pin on it, a short rope up to an
+    // eye under the arm 70 cm from the tip (cocked only)
+    // (housed 1 cm into the sills; 2.96 m long with N 12 = rows every 49 cm, so a row of its points lands in each sill 3 cm
+    // off its middle: the float check is by points, and a ray along the sill's middle row runs on its triangle edges)
+    sq(V(-4.95, 0.49, -1.478), V(-4.95, 0.49, 1.478), 0.28, 0.28, V(1, 0, 0), 'foot', 0.008, 12);
+    add(tagMesh(new THREE.TorusGeometry(0.06, 0.014, 8, 20, Math.PI).rotateY(Math.PI / 2).translate(-4.95, 0.63, 0), 'liquid'));
+    add(chRod(V(-5.18, 0.646, 0), V(-4.72, 0.646, 0), 0.018, 'liquid', 12));
+    // the windlass at the back: two uprights on the long sills with knee braces, a drum with rope wound on it, a hub with
+    // four handspikes at each end
+    for (const z of [-Z, Z]) { leg(V(-6.35, yF - 0.02, z), V(-6.35, 1.18, z), 0.26); leg(V(-5.7, yF - 0.02, z), V(-6.27, 0.98, z), 0.16); }
+    add(tagMesh(new THREE.CylinderGeometry(0.17, 0.17, 2 * (Z + 0.36), 32, 12).rotateX(Math.PI / 2).translate(-6.35, 0.88, 0), 'foot'));
+    const wound = []; for (let i = 0; i < 26; i++) wound.push(new THREE.TorusGeometry(0.19, 0.022, 8, 28).translate(-6.35, 0.88, -0.6 + i * 0.048));
+    add(tagMesh(tcMerge(wound), 'glass'));
+    for (const s of [-1, 1]) { const zh = s * (Z + 0.3); add(tagMesh(new THREE.CylinderGeometry(0.23, 0.23, 0.16, 32).rotateX(Math.PI / 2).translate(-6.35, 0.88, zh), 'foot'));
+      for (const k of [0.25, 0.75]) { const t = k * Math.PI; bar(V(-6.35 - 0.36 * Math.cos(t), 0.88 - 0.36 * Math.sin(t), zh), V(-6.35 + 0.36 * Math.cos(t), 0.88 + 0.36 * Math.sin(t), zh), 0.06); } }
+    add(tagMesh(tcMerge(pegs), 'foot')); add(tagMesh(tcMerge(band), 'liquid'));
+    // the sling
+    const [c1, c2] = tipIron(tip, d, ah(L1), rel ? -1 : 1);
+    if (rel) { const pc = V(tip.x + 0.18, tip.y - 4.3, 0), pe = pouch(pc, 0.24, 0.55, 1.1);
+      for (const [c, s, e] of [[c1, -1, pe[0]], [c2, 1, pe[1]]]) rope([c, V(tip.x + 0.21, tip.y - 0.3, s * 0.04), V(tip.x + 0.2, tip.y - 1.4, s * 0.1), V(tip.x + 0.19, tip.y - 3.1, s * 0.2), V(e.x, e.y + 0.3, e.z * 0.95), e], 0.018, COL.glass, 50); }
+    else { const R = 0.24, st = V(-1.55, 0.39 + R + 0.021, 0); add(tagMesh(new THREE.SphereGeometry(R, 40, 20).translate(st.x, st.y - 0.0085, st.z), 'glass')); const pe = pouch(st, R, 1, 1.1);   // the ball rests on the pouch's inside
+      for (const [c, s, e] of [[c1, -1, pe[0]], [c2, 1, pe[1]]]) rope([c, V(-5.15, 0.79, s * 0.08), V(-4.95, 0.74, s * 0.12), V(-4.4, 0.45, s * 0.17), V(-3.3, 0.41, s * 0.2), V(-2.3, 0.42, s * 0.24), V(st.x - 0.32, e.y - 0.04, e.z * 1.02), e], 0.018, COL.glass, 70);
+      const q = along(tip, d, -0.7).addScaledVector(V(-d.y, d.x, 0), ah(L1 - 0.7) / 2 + 0.045);   // the trigger rope: an eye under the arm, down round the pin
+      add(tagMesh(new THREE.TorusGeometry(0.04, 0.012, 8, 20).translate(q.x, q.y, q.z), 'liquid'));
+      rope([q.clone().add(V(0, -0.04, 0)), V(q.x - 0.01, (q.y + 0.66) / 2, 0.012), V(-4.95, 0.67, 0.025)], 0.016, COL.glass, 20); }
+  } else {
+    const Yb = 3.7, c = Math.SQRT1_2, rr = 2.2;
+    // the base: two sills crossing at 45 deg to the throw (the line under the arm stays clear), a pad where they cross
+    for (const s of [-1, 1]) { const A = V(-rr * c, 0.13, -s * rr * c), B = V(rr * c, 0.13, s * rr * c); sq(A, B, 0.26, 0.26, V(-B.z, 0, B.x).normalize(), 'foot'); }
+    add(chBox(0.8, 0.14, 0.8, 0.02, 0, 0.24, 0, 'foot'));
+    const pegs = [], band = [];
+    // twin posts with the arm between them, a cap on each, two spacer blocks between them below the arm's swing
+    for (const z of [-0.25, 0.25]) { sq(V(0, 0.36, z), V(0, 3.95, z), 0.22, 0.22, V(1, 0, 0), 'foot'); add(chBox(0.34, 0.12, 0.24, 0.015, 0, 3.94, z, 'foot'));
+      for (const y of [3.42, 3.9]) band.push(roundBoxGeo(0.245, 0.07, 0.245, 0.004, 6).translate(0, y, z));
+      for (const y of [0.9, 1.7]) pegs.push(new THREE.CylinderGeometry(0.022, 0.022, 0.05, 12).rotateX(Math.PI / 2).translate(0, y, z + Math.sign(z) * 0.115)); }
+    for (const y of [0.8, 1.6]) add(chBox(0.22, 0.2, 0.34, 0.012, 0, y, 0, 'foot'));
+    // four raking struts from the sill ends up into the posts
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const A = V(sx * 1.34, 0.2, sz * 1.34), B = V(sx * 0.08, 2.0, sz * 0.3), dv = B.clone().sub(A).normalize();
+      sq(A, B.clone().addScaledVector(dv, 0.12), 0.16, 0.16, V(-dv.z, 0, dv.x).normalize(), 'foot'); }
+    // the axle through both posts, washers and linchpins outside
+    add(tagMesh(new THREE.CylinderGeometry(0.07, 0.07, 0.96, 24, 8).rotateX(Math.PI / 2).translate(0, Yb, 0), 'liquid'));
+    for (const s of [-1, 1]) band.push(new THREE.CylinderGeometry(0.1, 0.1, 0.03, 24).rotateX(Math.PI / 2).translate(0, Yb, s * 0.375), new THREE.BoxGeometry(0.025, 0.2, 0.025).translate(0, Yb, s * 0.44));
+    // the arm: a round pole tapering to the tip, banded with iron, a crossbar at the short end for the ropes
+    const a = rel ? 72 * Math.PI / 180 : Math.PI + 40 * Math.PI / 180, d = V(Math.cos(a), Math.sin(a), 0), ax = V(0, Yb, 0), L1 = 4.6, L2 = 1.4, tip = along(ax, d, L1), sh = along(ax, d, -L2);
+    add(chBar(sh, ax, 0.12, 0.12, 24, 'cap', false)); add(chBar(ax, tip, 0.12, 0.065, 24, 'cap', false));
+    for (const s of [-1.2, -0.25, 0.25, 1.2, 2.4, 3.6, 4.4]) { const r = (s < 0 ? 0.12 : 0.12 - 0.055 * s / L1) + 0.012; band.push(new THREE.CylinderGeometry(r, r, 0.07, 24).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d)).translate(...along(ax, d, s).toArray())); }
+    const cb = along(sh, d, 0.13); bar(V(cb.x, cb.y, -0.52), V(cb.x, cb.y, 0.52), 0.12);
+    // eight pulling ropes from the crossbar, each with a wooden toggle at its end, lying on the ground toward the crew
+    const zs = [-0.46, -0.37, -0.27, -0.17, 0.17, 0.27, 0.37, 0.46];
+    // (the ropes fan out on the ground and the INNER ones run furthest, so no rope passes a neighbour's toggle)
+    zs.forEach((z) => { const top = V(cb.x, cb.y - 0.03, z), j = Math.abs(z), sg = Math.sign(z), far = 3 - [0.17, 0.27, 0.37, 0.46].indexOf(j); let pts, end;
+      if (rel) { const gx = cb.x - 0.65 - 0.5 * j; end = V(gx - 0.7 - 0.25 * far, 0.016, z * 1.3 + sg * 0.05); pts = [top, V(cb.x - 0.2, cb.y * 0.55, z * 0.95), V(gx + 0.12, 0.08, z), V(gx - 0.2, 0.016, z * 1.12), end]; }
+      else { const gx = cb.x + 0.08; end = V(gx + 0.85 + 0.3 * far, 0.016, z * 1.6 + sg * 0.1); pts = [top, V(cb.x + 0.02, cb.y * 0.5, z), V(gx, 0.1, z), V(gx + 0.3, 0.016, z * 1.15), end]; }
+      rope(pts, 0.016, COL.label, 40); pegs.push(new THREE.CylinderGeometry(0.02, 0.02, 0.16, 10).rotateX(Math.PI / 2).translate(end.x, 0.02, end.z)); });
+    add(tagMesh(tcMerge(pegs), 'foot')); add(tagMesh(tcMerge(band), 'liquid'));
+    const [c1, c2] = tipIron(tip, d, 0.13, rel ? -1 : 1);
+    if (rel) { const pc = V(tip.x + 0.16, tip.y - 2.3, 0), pe = pouch(pc, 0.16, 0.55, 1.1);
+      for (const [cc, s, e] of [[c1, -1, pe[0]], [c2, 1, pe[1]]]) rope([cc, V(tip.x + 0.18, tip.y - 0.3, s * 0.03), V(tip.x + 0.17, tip.y - 0.9, s * 0.07), V(tip.x + 0.16, tip.y - 1.6, s * 0.14), V(e.x, e.y + 0.22, e.z * 0.95), e], 0.014, COL.glass, 40); }
+    else { const R = 0.16, st = V(-1.3, R + 0.021, 0); add(tagMesh(new THREE.SphereGeometry(R, 36, 18).translate(st.x, st.y - 0.0085, 0), 'glass')); const pe = pouch(st, R, 1, 1.1);
+      for (const [cc, s, e] of [[c1, -1, pe[0]], [c2, 1, pe[1]]]) rope([cc, V(tip.x + 0.2, 0.35, s * 0.05), V(tip.x + 0.6, 0.014, s * 0.1), V(-2.0, 0.014, s * 0.15), V(st.x - 0.25, e.y - 0.03, e.z * 1.02), e], 0.014, COL.glass, 50); }
+  }
   g.scale.setScalar(clamp(+P.size || 1, 0.08, 1.2)); return centreGroup(new THREE.Group().add(g)); }
 // ---- BANNER: a heraldic banner hanging from a crossbar, a waving flag or a long pennant, on a pole in a round base;
 // a raised cross, chevron or stripes on the cloth
@@ -41213,7 +41352,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   weaponrack: 'weapon rack armory armoury spears swords halberds stand medieval',
   castletower: 'castle tower keep round tower battlements turret stone tower medieval fortress',
   gatehouse: 'gatehouse castle gate portcullis drawbridge fortress entrance towers medieval',
-  trebuchet: 'trebuchet catapult siege engine counterweight medieval war machine',
+  trebuchet: 'trebuchet catapult siege engine counterweight traction trebuchet perrier pulling ropes medieval war machine',
   banner: 'banner flag pennant heraldry heraldic standard medieval pole',
   drinkinghorn: 'drinking horn viking mead horn cup stand',
   crown: 'crown royal crown king queen jewels regalia orb sceptre scepter cushion tiara',
