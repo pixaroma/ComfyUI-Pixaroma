@@ -39978,24 +39978,65 @@ function wmaskMesh(P) {
   g.add(tagMesh(roundBoxGeo(0.14, 0.03, 0.1, 0.005).translate(0, 0, 0.04), 'foot')); g.add(chBar(mdvV(0, 0.02, 0.03), mdvV(0, 0.21, dan ? 0.071 : 0.066), 0.004, 0.004, 16, 'foot', false));
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 2.5)); return centreGroup(new THREE.Group().add(g)); }
 // ---- DIDGERIDOO: a long hollow eucalyptus tube (1.3 m) widening to a bell, a beeswax mouthpiece, bands of dots; lying
-const DIDG_ZONES = 'Zones colours: blue = the wooden tube, yellow = the beeswax mouthpiece.';
+const DIDG_ZONES = 'Zones colours: blue = the wooden tube, yellow = the beeswax mouthpiece, red = the painted dots.';
 // (12-06 hunt: the short preset was the same tube scaled) a curved one: a natural branch bending gently toward its bell,
 // lying with the bend flat on the floor
+// (12-07, the user: "the same for the didgeridoo" = too pixelated: rough lumpy rings, smeared bumps, a flat cut bell; and
+// the two presets still looked alike) a smooth eucalyptus tube hollowed by termites: slightly irregular (soft low lobes
+// along it), four gentle knots (a raised ring round a small dip), the bore open the whole length, the bell flared with a
+// rounded rim and a 9 mm wall you can see; a beeswax ring on the mouthpiece; painted dots RAISED like real dot paint
+// (little domes in bands, their own zone), not dents in the wood. The second kind is a branch with a strong natural
+// bend (35 deg over its bell half, 1.05 m; it lies on its mouth end and its belly, the bell lifted), dotted in a
+// different rhythm
 const DIDG_DEF = { size: 1, shape: 'straight' };
-const DIDG_PRESETS = [['Didgeridoo', {}], ['Short didgeridoo', { size: 0.75, shape: 'curved' }]];
-const DIDG_TABS = [{ id: 'shape', name: 'Didgeridoo', rows: [{ k: 'shape', l: 'Shape', type: 'choice', opts: [['straight', 'Straight'], ['curved', 'Curved branch']] }, srow('size', 'Size', 0.5, 1.3, 0.01)] }];
-const didgWords = P => `An Aboriginal didgeridoo about ${myLen(1.3 * P.size)} long: a long hollow eucalyptus wood tube ${P.shape === 'curved' ? 'from a natural branch, bending gently toward its flared bell' : 'widening to a flared bell'}, a beeswax mouthpiece and bands of painted dots, lying on the floor.`;
+const DIDG_PRESETS = [['Didgeridoo', {}], ['Bent didgeridoo', { shape: 'curved' }]];
+const DIDG_TABS = [{ id: 'shape', name: 'Didgeridoo', rows: [{ k: 'shape', l: 'Shape', type: 'choice', opts: [['straight', 'Straight'], ['curved', 'Bent branch']] }, srow('size', 'Size', 0.5, 1.3, 0.01)] }];
+const didgWords = P => P.shape === 'curved' ? `An Aboriginal didgeridoo about ${myLen(1.05 * P.size)} long made from a eucalyptus branch with a strong natural bend toward its flared bell: a smooth hollow wooden tube with a few knots, a beeswax mouthpiece and bands of raised painted dots, lying on the floor with its bell end curving up.` : `An Aboriginal didgeridoo about ${myLen(1.3 * P.size)} long: a smooth, slightly irregular hollow eucalyptus tube with a few knots, widening to a flared bell with an open bore, a beeswax mouthpiece and bands of raised painted dots, lying on the floor.`;
+const DIDG_GEO = {};
+function didgParts(bent) {
+  if (DIDG_GEO[bent]) return DIDG_GEO[bent];
+  const L = bent ? 1.05 : 1.3, s0 = bent ? 0.42 : L, ph = bent ? deg(35) : 0, M = 128, rnd = rng(bent ? 23 : 31), out = [];
+  // the centre line: straight, then (bent) turning in the y-z plane; a table by arc length
+  const NT = 400, CT = [], AT = []; { let y = 0, z = 0; for (let i = 0; i <= NT; i++) { const s = L * i / NT, a = s > s0 ? ph * ((s - s0) / (L - s0)) ** 1.6 : 0; CT.push([y, z]); AT.push(a); y += Math.cos(a) * L / NT; z += Math.sin(a) * L / NT; } }
+  const at = s => { const f = clamp(s / L, 0, 1) * NT, i = Math.min(NT - 1, Math.floor(f)), w = f - i; return [CT[i][0] + (CT[i + 1][0] - CT[i][0]) * w, CT[i][1] + (CT[i + 1][1] - CT[i][1]) * w, AT[i] + (AT[i + 1] - AT[i]) * w]; };
+  const ph1 = [rnd() * 6.3, rnd() * 6.3, rnd() * 6.3, rnd() * 6.3], knots = [0.22, 0.47, 0.7, 0.9].map(f => [f * L, rnd() * 6.3]);
+  if (bent) { ph1[1] = 0; ph1[3] = 0; knots.forEach(k => { k[1] = Math.PI; }); }   // lumps and knots mirror-even about the bend's plane (else it rolled 5 deg), the knots on top
+  const Rb = s => 0.024 + 0.012 * (s / L) ** 1.6 + 0.026 * Math.max(0, (s - (L - 0.17)) / 0.17) ** 2.2;
+  const Ro = (s, th) => { let r = Rb(s) * (1 + 0.03 * Math.sin(2 * Math.PI * s / 0.37 + ph1[0]) * Math.cos(th - ph1[1]) + 0.02 * Math.sin(2 * Math.PI * s / 0.23 + ph1[2]) * Math.cos(2 * th - ph1[3]));
+    for (const [sk, tk] of knots) { let d = th - tk; d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); const g = Math.exp(-(((s - sk) / 0.022) ** 2) - ((d * r) / 0.018) ** 2); r += 0.0032 * (g - 0.75 * g ** 4); }
+    return r; };
+  const wall = s => 0.006 + 0.003 * sstep(L - 0.2, L, s), Ri = s => Rb(s) - wall(s);
+  // the bend is in the local x-y plane, toward -x = UP once laid (a bend lying flat made the tube roll 14 deg, geo_audit TIP)
+  const P = (s, th, r) => { const [y, z, a] = at(s), c = Math.cos(a), sn = Math.sin(a); return [-z + r * Math.cos(th) * c, y + r * Math.cos(th) * sn, r * Math.sin(th)]; };
+  // the profile as a loop: outer surface mouth -> bell, the rounded bell rim, the bore back to the mouth, the mouth's lip
+  const prof = [], NO = 300, s1 = 0.004, sEnd = L - 0.0045;
+  for (let i = 0; i <= NO; i++) prof.push([s1 + (sEnd - s1) * i / NO, null]);
+  for (let k = 1; k <= 9; k++) prof.push([sEnd, k / 10]);   // round the rim (k / 10 of a half turn)
+  for (let i = 0; i <= 70; i++) { const u = i / 70, s = sEnd - (sEnd - 0.006) * (1 - (1 - u) ** 2); prof.push([s, 'in']); }
+  for (let k = 1; k <= 7; k++) prof.push([s1, -k / 8]);   // round the mouth lip back to the outer start
+  const rows = prof.map(([s, m]) => (th) => {
+    if (m === null) return P(s, th, Ro(s, th));
+    if (m === 'in') return P(s, th, Ri(s));
+    if (m > 0) { const ro = Ro(sEnd, th), ri = Ri(sEnd), c = (ro + ri) / 2, h = (ro - ri) / 2, a = Math.PI * m; return P(sEnd + h * Math.sin(a), th, c + h * Math.cos(a)); }
+    const ro = Ro(s1, th), ri = Ri(0.006), c = (ro + ri) / 2, h = (ro - ri) / 2, a = Math.PI * -m; return P(s1 - h * Math.sin(a) * 0.6, th, c - h * Math.cos(a)); });
+  const m = swRows(rows.length, M, (i, th) => rows[i % rows.length](th), COL.glass);
+  out.push([swSeam(m, rows.length, M).geometry, 'glass']);
+  // the beeswax mouthpiece: a soft ring over the narrow end, its hole a little narrower than the bore
+  { const r0 = Ri(0) - 0.0035, r1 = Rb(0) + 0.003, rc = (r0 + r1) / 2, hw = (r1 - r0) / 2, pr = [];   // a soft round end (half an ellipse), its sides running onto the tube
+    for (let k = 0; k <= 16; k++) { const a = Math.PI * k / 16; pr.push([rc - hw * Math.cos(a), 0.0005 - 0.0055 * Math.sin(a)]); }
+    pr.push([r1 - 0.0002, 0.0045], [Rb(0.01) + 0.0018, 0.0095], [Rb(0.014) + 0.0004, 0.0132], [Rb(0.014) - 0.0015, 0.0135], [Ri(0.01) - 0.0004, 0.01], [r0 + 0.0003, 0.0035], [r0, 0.0005]);
+    out.push([fdLathe(pr, 128), 'label']); }
+  // raised painted dots in bands (little domes on the surface, along its normal)
+  { const dots = [], dome = new THREE.SphereGeometry(0.0021, 10, 4, 0, 2 * Math.PI, 0, Math.PI / 2).scale(1, 0.28, 1), Y = new THREE.Vector3(0, 1, 0);
+    const bands = bent ? [[0.13, 2], [0.3, 3], [0.55, 2], [0.78, 3]] : [[0.16, 3], [0.33, 2], [0.5, 3], [0.67, 2], [0.84, 3]];
+    for (const [f, nr] of bands) for (let r = 0; r < nr; r++) { const s = f * L + (r - (nr - 1) / 2) * 0.0075, n = Math.round(2 * Math.PI * Rb(s) / 0.0068);
+      for (let k = 0; k < n; k++) { const th = 2 * Math.PI * (k + (r % 2) * 0.5) / n, e = 0.001, p0 = P(s, th, Ro(s, th) - 0.00018), pa = P(s, th, Ro(s, th) + e), nn = new THREE.Vector3(pa[0] - p0[0], pa[1] - p0[1], pa[2] - p0[2]).normalize();
+        dots.push(dome.clone().applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Y, nn)).translate(p0[0], p0[1], p0[2])); } }
+    out.push([tcMerge(dots), 'cap']); }
+  DIDG_GEO[bent] = out; return out; }
 function didgMesh(P) {
-  const w = new THREE.Group(), L = 1.3, nz = sfValue(31), Ro = (y) => 0.022 + 0.016 * (y / L) ** 1.5 + 0.02 * Math.max(0, (y - 1.15) / 0.15) ** 2, n1 = 200, N = n1 + 11;
-  w.add(swRev(N, 64, (i, th) => { if (i === 0) return [0, -0.002]; if (i === 1) return [0.011, 0];
-    if (i <= n1 + 1) { const y = L * (i - 2) / (n1 - 1); let r = Ro(y) * (1 + 0.06 * nz(Math.cos(th) * 2, y * 6, Math.sin(th) * 2));
-      const k = Math.round((y - 0.15) / 0.1); if (k >= 0 && k <= 10) { const yk = 0.15 + 0.1 * k, f = ((th * 14 / (2 * Math.PI)) % 1 + 1) % 1 - 0.5; r += 0.0025 * sstep(1, 0.5, Math.hypot(f * 2 * Math.PI / 14 * r / 0.004, (y - yk) / 0.004)); }
-      return [r, y]; }
-    if (i === n1 + 2) return [Ro(L) - 0.004, L + 0.003]; if (i < N) { const y = L - 0.12 * (i - n1 - 2) / 8; return [Ro(y) - 0.008, y]; } return [0, L - 0.12]; }, COL.glass));
-  if (P.shape === 'curved') { const tb = w.children[w.children.length - 1], p = tb.geometry.attributes.position;   // bend along z (stays flat on the floor once laid): 20 cm off the line at the bell
-    for (let i = 0; i < p.count; i++) { const y = Math.max(0, p.getY(i)); p.setZ(i, p.getZ(i) + 0.2 * (y / L) ** 2); }
-    p.needsUpdate = true; tb.geometry.computeVertexNormals(); tb.geometry.computeBoundingBox(); tb.geometry.computeBoundingSphere(); }
-  w.add(tagMesh(new THREE.TorusGeometry(0.016, 0.004, 12, 48).rotateX(Math.PI / 2).translate(0, 0.003, 0), 'label'));
+  const w = new THREE.Group();
+  for (const [geo, zone] of didgParts(P.shape === 'curved')) w.add(tagMesh(geo.clone(), zone));
   w.rotation.z = -Math.PI / 2; const o = new THREE.Group(); o.add(w); const g = new THREE.Group(), lay = mdvLay(o); lay.rotation.y = 0.35; g.add(lay);
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- SINGING BOWL: a Tibetan bronze bowl with etched rings on a round cushion, a wooden striker with a suede end
