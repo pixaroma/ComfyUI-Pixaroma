@@ -6070,14 +6070,19 @@ function saloonMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, a = P.open === 'swing' ? 0.5 : 0, top = u => 1.0 + 0.16 * Math.cos(Math.PI / 2 * u / 0.47);
   for (const s of [-1, 1]) {
     add(sfBox(0.1, 2.3, 0.1, s * 0.55, 0.03, 0, 'foot', 0.006)); add(sfBox(0.16, 0.03, 0.42, s * 0.55, 0, 0, 'foot', 0.006));
-    const lg = new THREE.Group(), V2 = (u, v) => new THREE.Vector2(-s * u, v), out = [V2(0.005, 0), V2(0.47, 0)], hole = [V2(0.065, 0.1), V2(0.41, 0.1)];
-    for (let i = 0; i <= 16; i++) { const u = 0.47 - i * (0.465 / 16); out.push(V2(u, top(u))); }
+    // (12-07 bath, seen audit) a batwing door hangs on double-action spring hinges: the 26 mm barrel stands in the gap
+    // between the post and the door's stile, centred 12 mm off the post's face (1 mm into it), and the leaf swings round
+    // the barrel's axis, its hinge edge 1 mm into the barrel. The barrels were centred ON the post face with the leaf
+    // starting 2 mm from it: wholly inside the post and the door's end, never seen (the legend's blue hinges).
+    const hd = 0.012, u0 = hd + 0.013 + 0.002;
+    const lg = new THREE.Group(), V2 = (u, v) => new THREE.Vector2(-s * u, v), out = [V2(u0, 0), V2(0.47, 0)], hole = [V2(0.065, 0.1), V2(0.41, 0.1)];
+    for (let i = 0; i <= 16; i++) { const u = 0.47 - i * ((0.47 - u0) / 16); out.push(V2(u, top(u))); }
     for (let i = 0; i <= 12; i++) { const u = 0.41 - i * (0.345 / 12); hole.push(V2(u, top(u) - 0.09)); }
     const sh = new THREE.Shape(out); sh.holes.push(new THREE.Path(hole));
     lg.add(tagMesh(new THREE.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 1, curveSegments: 4 }).translate(0, 0, -0.015), 'cap'));
     for (let v = 0.16; v < 0.9; v += 0.065) lg.add(tagMesh(new THREE.BoxGeometry(0.357, 0.055, 0.008).rotateX(0.6).translate(-s * 0.2375, v, 0), 'label'));
-    lg.position.set(s * 0.5, 0.42, 0); lg.rotation.y = s * a; g.add(lg);
-    for (const v of [0.15, 0.95]) add(tagMesh(new THREE.CylinderGeometry(0.013, 0.013, 0.1, 16).translate(s * 0.5, 0.42 + v, 0), 'glass'));
+    lg.children.forEach((m) => m.geometry.translate(s * hd, 0, 0)); lg.position.set(s * (0.5 - hd), 0.42, 0); lg.rotation.y = s * a; g.add(lg);   // the pivot on the barrel's axis, the leaf where it was
+    for (const v of [0.15, 0.95]) add(tagMesh(new THREE.CylinderGeometry(0.013, 0.013, 0.1, 24).translate(s * (0.5 - hd), 0.42 + v, 0), 'glass'));
   }
   add(sfBox(1.3, 0.14, 0.12, 0, 2.33, 0, 'foot', 0.008));
   return centreGroup(new THREE.Group().add(g));
