@@ -23786,6 +23786,14 @@ function crtTvMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, con = P.style === 'console', W = con ? 0.7 : 0.4, Hh = con ? 0.52 : 0.34, Df = con ? 0.2 : 0.16, Db = con ? 0.24 : 0.2, y0 = con ? 0.3 : 0.012;
   const sw = con ? 0.43 : 0.284, sh = con ? 0.322 : 0.213, sx = -W / 2 + 0.035 + sw / 2 + 0.02, sy = y0 + Hh / 2;
   add(sfBox(W, Hh, Df, 0, y0, -Df / 2, con ? 'foot' : 'cap', 0.02)); add(rtTaper(-Df + 0.01, W - 0.06, Hh - 0.06, y0 + Hh / 2, -Df - Db, W * 0.45, Hh * 0.5, y0 + Hh * 0.52, con ? 'foot' : 'cap'));
+  // (12-07, back-view looker: a plain tapered back) the tube housing's BACK: three columns of vent slots in rows across its
+  // sloping top, and on its flat end a paper label and the chrome aerial socket; every part sits 1 mm into the housing
+  { const z0 = -Df + 0.01, z1 = -Df - Db, yT0 = y0 + Hh / 2 + (Hh - 0.06) / 2, yT1 = y0 + Hh * 0.52 + Hh * 0.25, w0 = W - 0.06, w1 = W * 0.45, a = Math.atan((yT0 - yT1) / (z0 - z1));
+    for (let r = 0; r < 6; r++) { const t = 0.22 + r * 0.11, z = z0 + (z1 - z0) * t, y = yT0 + (yT1 - yT0) * t, w = w0 + (w1 - w0) * t;
+      for (const c of [-1, 0, 1]) { const rb = new THREE.BoxGeometry(w * 0.26, 0.003, 0.006); rb.rotateX(-a); rb.translate(c * w * 0.3, y + 0.0005, z); add(tagMesh(rb, con ? 'foot' : 'cap')); } }
+    const yc = y0 + Hh * 0.52, h1 = Hh * 0.5;
+    add(rtBox(0.07, 0.04, 0.0012, w1 * 0.18, yc + h1 * 0.12, z1 - 0.0001, 'glass'));
+    add(fsCyl(0.009, 0.01, 'z', -w1 * 0.25, yc - h1 * 0.22, z1 - 0.004, 'label', 24)); add(fsCyl(0.004, 0.006, 'z', -w1 * 0.25, yc - h1 * 0.22, z1 - 0.011, 'label', 16)); }
   const scr = new THREE.PlaneGeometry(1, 1, 24, 18), sp = scr.attributes.position; for (let i = 0; i < sp.count; i++) { const u = sp.getX(i), v = sp.getY(i); sp.setXYZ(i, sx + u * (sw + 0.02), sy + v * (sh + 0.02), 0.002 + 0.013 * (1 - 4 * u * u) * (1 - 4 * v * v)); } scr.computeVertexNormals(); add(tagMesh(scr, 'glass'));
   const fr = new THREE.Shape(gaRR(sw / 2 + 0.03, sh / 2 + 0.03, 0.03, 240).map(([a, b]) => new THREE.Vector2(a, b))), hole = new THREE.Path(gaRR(sw / 2, sh / 2, 0.028, 240).map(([a, b]) => new THREE.Vector2(a, b))); fr.holes.push(hole);
   const bz = new THREE.ExtrudeGeometry(fr, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 2, curveSegments: 4 }); bz.translate(sx, sy, 0.0); add(tagMesh(bz, 'liquid'));
