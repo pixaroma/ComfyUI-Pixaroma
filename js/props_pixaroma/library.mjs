@@ -35402,6 +35402,21 @@ const DINO_TABS = [{ id: 'shape', name: 'Dinosaur', rows: [{ k: 'kind', l: 'Kind
 const dinoWords = P => P.kind === 'longneck' ? 'A toy long-necked dinosaur (a sauropod) standing on four thick legs, its long neck raised and its long tail curving down to the ground.'
   : 'A toy T. rex dinosaur standing on two strong legs, a big head with a wide mouth, tiny arms, its heavy tail reaching back to the ground.';
 const DINO_GEO = {};
+// a SWEPT TUBE for the tails and the long neck (12-07, faint rings across the T. rex's tail at every chain joint): sdNets
+// shades with the field's GRADIENT, and where sdChainF's tapered round cones meet, the shared end sphere's normal has no
+// taper tilt, so each joint shaded as a band. Here the distance is to the CLOSEST point of a dense smooth centre line
+// (a Catmull-Rom through the chain's points) and the radius is taken AT that point: the gradient has no jump.
+function dinoTube(P, n) {
+  const c = new THREE.CatmullRomCurve3(P.map(p => new THREE.Vector3(p[0], p[1], p[2])), false, 'catmullrom', 0.5),
+    cr = new THREE.CatmullRomCurve3(P.map(p => new THREE.Vector3(p[3], 0, 0)), false, 'catmullrom', 0.5);
+  const Q = Array.from({ length: n + 1 }, (_, i) => { const q = c.getPoint(i / n); return [q.x, q.y, q.z, cr.getPoint(i / n).x]; });
+  return (x, y, z) => { let bd = Infinity, br = 0;
+    for (let i = 0; i < n; i++) { const a = Q[i], b = Q[i + 1], ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+      let t = ((x - a[0]) * ux + (y - a[1]) * uy + (z - a[2]) * uz) / (ux * ux + uy * uy + uz * uz); t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const dx = x - a[0] - ux * t, dy = y - a[1] - uy * t, dz = z - a[2] - uz * t, dd = dx * dx + dy * dy + dz * dz;
+      if (dd < bd) { bd = dd; br = a[3] + (b[3] - a[3]) * t; } }
+    return Math.sqrt(bd) - br; };
+}
 function dinoGeo(kind) {
   if (DINO_GEO[kind]) return DINO_GEO[kind];
   // 12-07 (the user's marked T. rex: a torn mouth slit, sausage arms, ball eyes stuck on, a ball on the snout = the far
@@ -35412,9 +35427,10 @@ function dinoGeo(kind) {
   if (kind === 'longneck') {
     const neck = [[0.045, 0.085, 0, 0.026], [0.085, 0.125, 0, 0.018], [0.105, 0.175, 0, 0.013], [0.115, 0.2, 0, 0.011]];
     const tail = [[-0.05, 0.08, 0, 0.026], [-0.1, 0.065, 0.008, 0.018], [-0.15, 0.035, 0.03, 0.01], [-0.19, 0.0035, 0.06, 0.005]];   // the tip dips 1.5 mm under the cut: it TOUCHES (at 0.008 it hung 3.4 mm up, review r41)
+    const neckT = dinoTube(neck, 48), tailT = dinoTube(tail, 48);
     f0 = (x, y, z) => { const za = Math.abs(z);
       let d = sdEllF(x, y, z, 0, 0.072, 0, 0.065, 0.038, 0.036);
-      d = sdMin(d, sdChainF(x, y, z, neck), 0.018); d = sdMin(d, sdChainF(x, y, z, tail), 0.02);
+      d = sdMin(d, neckT(x, y, z), 0.018); d = sdMin(d, tailT(x, y, z), 0.02);
       if (x > 0.09 && y > 0.18) { d = sdMin(d, sdEllF(x, y, z, 0.128, 0.206, 0, 0.02, 0.011, 0.011), 0.008);   // the head
         for (const s of [-1, 1]) d = sdMin(d, sdEllF(x, y, z, 0.131, 0.2135, s * 0.0072, 0.0055, 0.0018, 0.0028), 0.003);   // brows
         if (x > 0.14) for (const s of [-1, 1]) d = sdMax(d, -sdEllF(x, y, z, 0.1465, 0.209, s * 0.0034, 0.0018, 0.0012, 0.0013), 0.0006); }   // nostrils
@@ -35424,6 +35440,7 @@ function dinoGeo(kind) {
     es = [-1, 1].map(s => [[0.13, 0.208, 0], [0.1, 0.22, s], 0.0031, 0.0026]);
   } else {
     const tail = [[-0.035, 0.092, 0, 0.026], [-0.08, 0.075, 0, 0.019], [-0.125, 0.045, 0, 0.012], [-0.165, 0.012, 0, 0.006], [-0.175, 0.0035, 0, 0.005]];   // the tip dips under the cut: on the floor (0.006 hung 1.4 mm up)
+    const tailT = dinoTube(tail, 48);
     // the mouth: the upper head is cut flat above the line through the hinge H (falling 0.05 rad to the front), the
     // lower jaw below it, dropped op about H. A clean wedge opens from 2 cm in front of the hinge: no thin carve, so
     // nothing for the grid to tear (the old 1.3 mm groove on a 2.2 mm grid came out ragged)
@@ -35432,7 +35449,7 @@ function dinoGeo(kind) {
     f0 = (x, y, z) => { const za = Math.abs(z);
       let d = sdEllF(x, y, z, 0.002, 0.092, 0, 0.05, 0.034, 0.03);   // the body, level
       // (every term below is skipped only where neither it nor its blend can reach: a cut inside a blend shows as a seam)
-      d = sdMin(d, sdChainF(x, y, z, tail), 0.02);
+      if (x < 0.03) d = sdMin(d, tailT(x, y, z), 0.02);   // the tail (r 26 mm at x -0.035) and its blend end before x 0.011
       if (x > -0.005) d = sdMin(d, sdConeF(x, y, z, [0.036, 0.1, 0], [0.07, 0.12, 0], 0.021, 0.017), 0.012);   // the neck
       if (x > 0.035 && y > 0.075) {
         // the upper head: skull, wide cheeks behind, the snout narrowing to the front, two brow ridges; cut at the mouth
