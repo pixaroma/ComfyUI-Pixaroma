@@ -22810,6 +22810,11 @@ function barographMesh(P) {
   for (const z of [-0.074, 0.074]) lid.glass.push(sfBox(0.298, 0.142, 0.003, 0, y0 + 0.014, z, 'glass', 0.0005).geometry);
   for (const x of [-0.154, 0.154]) lid.glass.push(sfBox(0.003, 0.142, 0.138, x, y0 + 0.014, 0, 'glass', 0.0005).geometry);
   lid.glass.push(sfBox(0.298, 0.003, 0.138, 0, y0 + 0.161, 0, 'glass', 0.0005).geometry);
+  // (12-07 props-basic, "plain box + drum, flat lid": the closed glass case is opaque in clay and hides the works) the base
+  // gets a moulded skirt and a top lip, four bun feet; a brass hook latch on the base front catching a pin on the lid's rail
+  parts.cap.push(sfBox(0.352, 0.016, 0.192, 0, 0, 0, 'cap', 0.005).geometry, sfBox(0.346, 0.008, 0.186, 0, yt - 0.008, 0, 'cap', 0.003).geometry);
+  for (const x of [-0.15, 0.15]) for (const z of [-0.075, 0.075]) parts.cap.push(new THREE.SphereGeometry(0.014, 24, 16).scale(1, 0.6, 1).translate(x, -0.001, z));
+  parts.foot.push(sfBox(0.012, 0.03, 0.003, 0, yt - 0.02, 0.0935, 'foot', 0.001).geometry); lid.cap.push(new THREE.CylinderGeometry(0.002, 0.002, 0.014, 12).rotateX(Math.PI / 2).translate(0, y0 + 0.0075, 0.087));
   // opened: turned 95 deg up and back about the hinge line (the base's top, 10 mm in from its back), the back rail resting on the base's edge
   const open = P.lid === 'open';
   for (const z in lid) for (const geo of lid[z]) parts[z].push(open ? geo.translate(0, -yt, 0.08).rotateX(-1.66).translate(0, yt, -0.08) : geo);
