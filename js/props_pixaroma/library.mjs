@@ -23485,7 +23485,7 @@ const DIC_DEF = { set: 'pair' };
 const DIC_PRESETS = [['Pair of dice', {}], ['Dice and cup', { set: 'cup' }], ['RPG dice set', { set: 'rpg' }]];
 const DIC_TABS = [{ id: 'shape', name: 'Dice', rows: [{ k: 'set', l: 'Set', type: 'choice', opts: [['pair', 'Pair of dice'], ['cup', 'Cup tipped over'], ['rpg', 'RPG set d4-d20']] }] }];
 const diceWords = P => P.set === 'pair' ? 'A pair of white dice with dark pips.' : P.set === 'cup' ? 'A leather dice cup tipped on its side with three dice rolled out.' : 'A set of role-playing dice: d4, d6, d8, d12 and d20.';
-const GAMES_ZONES = 'Zones colours: red = dark squares, the pool table wood, solid balls, black doubles and trebles, a chip stack, flights, the dice cup, yellow = white pieces, cue and cue ball, cream segments, cards, dice, purple = black pieces, the 8 ball, pockets, black segments, chalk panels, blue = light squares, the cloth, wires, red cards, green = the board, striped balls, green segments, the stand.';
+const GAMES_ZONES = 'Zones colours: red = dark squares, the pool table wood, solid balls, black doubles and trebles, a chip stack, flights, the dice cup, the d4, yellow = white pieces, cue and cue ball, cream segments, cards, the chips\' edge inserts, dice, purple = black pieces, the 8 ball, pockets, black segments, chalk panels, a chip stack, the pips, the d20, blue = light squares, the cloth, wires, red cards, the d12, green = the board, striped balls, green segments, the stand, a chip stack, the d8.';
 /* ===== END GAMES ===== */
 /* ======================= ART (11-27) ======================= */
 // An artist's studio at real sizes. An A-frame studio easel (front legs 1.72 m leaning back 8 degrees, a mast, a back
@@ -24719,7 +24719,7 @@ const SPR_DEF = { pose: 'still' };
 const SPR_PRESETS = [['Spring rider', {}], ['Spring rider, rocking', { pose: 'rocking' }]];
 const SPR_TABS = [{ id: 'shape', name: 'Spring rider', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['still', 'Still'], ['rocking', 'Rocking forward']] }] }];
 const springRiderWords = P => `A playground spring rider: a horse with handles and foot pegs on a big coil spring on a round pad${P.pose === 'rocking' ? ', rocking forward' : ''}.`;
-const PLAYGROUND_ZONES = 'Zones colours: blue = steel frames, chains, hangers, posts, the spring, rails, red = the slide chute and guards, the sandbox frame, the horse, bucket, spade blade, handle grips, yellow = decks, rungs, the plank, corner seats, saddle, mane, handles, purple = sand, the sandcastle, green = belt seats, the baby seat, ground anchors, bumpers, pads, foot pegs.';
+const PLAYGROUND_ZONES = 'Zones colours: blue = steel frames, chains, hangers, posts, the spring, rails, red = the slide chute and guards, the sandbox frame, the horse, bucket, spade blade, handle grips, the seesaw\'s seat pads, the swing frame\'s top joints, the baby seat\'s front bar, yellow = decks, rungs, the plank, corner seats, saddle, mane, tail, handles, purple = sand, the sandcastle, green = belt seats, the baby seat, ground anchors, bumpers, pads, foot pegs, the rider\'s handle ends.';
 /* ===== END PLAYGROUND ===== */
 /* ======================= BEACH (11-27) ======================= */
 // Beach things at real sizes. A beach parasol (1.8 m octagonal canopy in alternating panels with a scalloped valance,
