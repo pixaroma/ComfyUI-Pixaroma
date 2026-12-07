@@ -44330,51 +44330,115 @@ function tikiMesh(P) {
   const fm = add(tagMesh(B.face, 'glass')); fm.userData.noSoft = true;
   if (B.body) { body.scale.x = fm.scale.x = mq ? 1.18 : 1.12; add(tagMesh(B.body, 'glass')); for (const h of B.hands) add(tagMesh(h, 'glass')).userData.noSoft = true; }   // the head 12 % wider (sculpt_x1; the Marquesan's 18 %); the body below
   g.scale.setScalar(clamp(+P.size || 1, 0.2, 2) * (mq ? 0.35 : 1)); return centreGroup(new THREE.Group().add(g)); }
-// ---- MOAI: the giant stone head figure of Rapa Nui (Easter Island), a shape field in metres: a long face with a
-// heavy brow, deep eye sockets, a long straight nose, thin pursed lips, a jutting chin, long ears; thin arms with long
-// fingers on the belly. Buried to the neck in a mound, or the whole figure on a stone platform (ahu), with or
-// without its red stone topknot (pukao)
-const MOAI_S = mdvPolySd([[-0.6, 0], [0.6, 0], [0.68, 0.9], [0.62, 1.7], [0.5, 2.02], [0.84, 2.22], [0.86, 2.38], [0.76, 2.58], [0.78, 2.72], [0.74, 2.86], [0.58, 2.96], [0.5, 3.5], [0.52, 3.78], [0.74, 3.9], [0.74, 4.02], [0.58, 4.2], [0.42, 4.62], [0.22, 4.86], [-0.3, 4.9], [-0.5, 4.6], [-0.52, 3.4], [-0.6, 2.2]]);
-const MOAI_N = mdvPolySd([[0.45, 3.92], [0.62, 3.9], [1.02, 3.02], [0.98, 2.94], [0.85, 2.9], [0.5, 2.93]]);
+// ---- MOAI: the giant stone head figure of Rapa Nui (Easter Island), in metres: a long face with a heavy brow, deep
+// eye sockets, a long straight nose, thin pursed lips, a jutting chin, long ears; thin arms with long fingers on the
+// belly. Buried to the neck in a mound, or the whole figure on a stone platform (ahu), with or without its red stone
+// topknot (pukao), or a small souvenir head on a wooden plinth
+// (12-07, AA, the user at 100 %: "pixelation problems, and it should let me hide that stand, the mound": every edge of
+// the brow, the nose ridge, the nostril, the lips and the chin serrated, a shape field cut on a 30 mm grid) rebuilt as
+// CARVED PLANES like the real moai: the figure is lofted up its side profile (each row a cross-section: the face's front
+// curving back to the sides, rounded corners, flat sides and back; each profile corner a 25 mm fillet, so the brow,
+// the chin and the lips are crisp edges, slightly softened), the nose a carved wedge of its own (a flat bridge, bevelled
+// edges, nostril dents in its underside), the lips two pouting lens shapes pressed together (their crease the mouth line), the long
+// ears rounded slabs with a raised rim and an ear plug. A new Ground row puts the head or the whole figure straight on
+// the floor (no mound, no platform); "Moai souvenir" (the head a size step down) is now a small figure on a wooden plinth.
 const MOAI_W = [[0, 0.82], [1.5, 0.92], [1.85, 0.9], [2.1, 0.74], [2.5, 0.72], [3.3, 0.8], [4.3, 0.76], [4.9, 0.56]], MOAI_CUT = 1.9;
 const mdvRBox = (x, y, z, cx, cy, cz, hx, hy, hz, r) => { const qx = Math.abs(x - cx) - hx + r, qy = Math.abs(y - cy) - hy + r, qz = Math.abs(z - cz) - hz + r; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - r; };
-function moaiF(x, y, z) {
-  const W = tkProf(MOAI_W, y), ax = Math.abs(x);
-  // (12-06 hunt) the face's sideways curve (z + 0.32 (x/W)^2) also moved the BACK outline 0.32 m back at the sides: the
-  // back's edges stood out as fins the whole height; the un-curved outline now bounds it too (back flat, face curved).
-  // A PLAIN max: a smooth one (k 0.06) also lifted the shared flat bottom 15 mm and the figure floated over its platform
-  let f = sdMax(Math.max(MOAI_S(z + 0.32 * (ax / W) ** 2, y), MOAI_S(z, y)), ax - W, 0.1);
-  f = sdMin(f, sdMax(MOAI_N(z, y), ax - (0.11 + 0.2 * clamp((3.9 - y) / 0.95, 0, 1) ** 1.4), 0.05), 0.06);
-  f = sdMin(f, mdvRBox(ax, y, z, 0.78, 3.25, -0.02, 0.09, 0.62, 0.17, 0.06), 0.05);
-  f = sdMin(f, sdEll(x, y, z, 0, 2.8, 0.72, 0.33, 0.07, 0.1), 0.03);
-  let a = Math.min(sdCap(ax, y, z, [0.88, 1.75, -0.05], [0.9, 0.75, 0.2], 0.1), sdCap(ax, y, z, [0.9, 0.75, 0.2], [0.35, 0.5, 0.6], 0.08), sdCap(ax, y, z, [0.35, 0.5, 0.61], [0.1, 0.42, 0.66], 0.06));
-  f = sdMin(f, a, 0.05);
-  // (12-07 bath) the eye sockets stop 0.13 m from the middle: they met over the nose root and pinched it to a thin
-  // stalk hanging from the brow; the nose now runs down from the brow as one tapering wedge
-  a = Math.min(sdMax(sdEll(ax, y, z, 0.3, 3.72, 0.66, 0.26, 0.12, 0.2), 0.13 - ax, 0.04), sdEll(ax, y, z, 0.17, 2.96, 0.9, 0.06, 0.04, 0.08), sdEll(x, y, z, 0, 2.72, 0.8, 0.34, 0.025, 0.12), sdEll(ax, y, z, 0.85, 3.3, 0, 0.05, 0.45, 0.09));
-  return sdMax(f, -a, 0.04); }
-const MOAI_ZONES = 'Zones colours: blue = the stone figure, green = the ground mound or the stone platform, red = the red stone topknot.';
-const MOAI_DEF = { kind: 'buried', size: 1 };
-const MOAI_PRESETS = [['Moai head', {}], ['Moai on its platform', { kind: 'ahu' }], ['Moai with a topknot', { kind: 'pukao' }], ['Moai souvenir', { size: 0.06 }]];
-const MOAI_TABS = [{ id: 'shape', name: 'Moai', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['buried', 'Head, buried to the neck'], ['ahu', 'Whole figure on a platform'], ['pukao', 'On a platform with a topknot']] }, srow('size', 'Size', 0.04, 1.5, 0.01)] }];
-const moaiWords = P => { const k = ['ahu', 'pukao'].includes(P.kind) ? P.kind : 'buried', h = ({ buried: 3.0, ahu: 5.9, pukao: 6.68 })[k] * P.size;
-  return `A moai, the giant stone figure of Easter Island (Rapa Nui): a long face with a heavy brow, deep eye sockets, a long straight nose, thin pursed lips, a jutting chin and long ears, ${k === 'buried' ? 'buried to the neck in a grassy mound' : `its whole body with thin arms and long fingers on the belly, standing on a stone platform${k === 'pukao' ? ', a red stone topknot on its head' : ''}`}, about ${h < 1 ? `${Math.round(h * 100)} cm` : `${Math.round(h * 10) / 10} m`} tall.`; };
+// the side profile, [z, y] up the front (y always rising) and up the back
+const MOAI_FRONT = [[0.6, 0], [0.68, 0.9], [0.62, 1.7], [0.5, 2.02], [0.84, 2.22], [0.86, 2.38], [0.78, 2.5], [0.72, 2.6], [0.72, 2.88], [0.58, 2.96], [0.5, 3.5], [0.52, 3.78], [0.74, 3.9], [0.74, 4.02], [0.58, 4.2], [0.42, 4.62], [0.22, 4.86]];
+const MOAI_BACK = [[-0.6, 0], [-0.6, 2.2], [-0.52, 3.4], [-0.5, 4.6], [-0.3, 4.9]];
+const moaiAt = (P, y) => { if (y <= P[0][1]) return P[0][0]; for (let i = 1; i < P.length; i++) if (y <= P[i][1]) return P[i - 1][0] + (P[i][0] - P[i - 1][0]) * (y - P[i - 1][1]) / (P[i][1] - P[i - 1][1]); return P[P.length - 1][0]; };
+const moaiSock = (x, y) => 0.07 * Math.exp(-(((Math.abs(x) - 0.3) / 0.16) ** 2)) * sstep(3.5, 3.6, y) * sstep(3.88, 3.78, y);   // the eye sockets, deeper either side of the nose
+const moaiFace = (x, y) => moaiAt(MOAI_FRONT, y) - 0.32 * (x / tkProf(MOAI_W, y)) ** 2 - moaiSock(x, y);   // the front's z at x, y
+function moaiFillet(P, r, step) {   // a [z, y] polyline with each corner rounded (radius about r) and its straight runs sampled every step
+  const V = P.map(([z, y]) => new THREE.Vector2(z, y)), out = [V[0]];
+  const run = (a, b) => { const n = Math.max(1, Math.ceil(a.distanceTo(b) / step)); for (let k = 1; k <= n; k++) out.push(a.clone().lerp(b, k / n)); };
+  let last = V[0];
+  for (let i = 1; i < V.length - 1; i++) { const p = V[i], ra = Math.min(r, 0.45 * p.distanceTo(V[i - 1])), rb = Math.min(r, 0.45 * p.distanceTo(V[i + 1]));
+    const a = p.clone().add(V[i - 1].clone().sub(p).setLength(ra)), b = p.clone().add(V[i + 1].clone().sub(p).setLength(rb));
+    run(last, a); for (let k = 1; k <= 4; k++) { const t = k / 5, u = 1 - t; out.push(new THREE.Vector2(u * u * a.x + 2 * u * t * p.x + t * t * b.x, u * u * a.y + 2 * u * t * p.y + t * t * b.y)); } out.push(b); last = b; }
+  run(last, V[V.length - 1]); return out.map(v => [v.x, v.y]); }
+function moaiRing(zf, y) {   // one cross-section [x, z]: the front curving back to the sides, rounded corners, flat sides and back (79 points)
+  const W = tkProf(MOAI_W, y), zb = moaiAt(MOAI_BACK, y), rc = 0.06, rb = 0.07, pts = [], zfr = x => zf - 0.32 * (x / W) ** 2 - moaiSock(x, y), xe = W - rc, ze = zfr(xe), zs0 = ze - rc, zs1 = Math.min(zs0 - 0.01, zb + rb);
+  for (let j = 0; j < 40; j++) { const x = xe * (1 - 2 * j / 39); pts.push([x, zfr(x)]); }
+  for (let j = 1; j <= 4; j++) { const t = Math.PI / 8 * j; pts.push([-xe - rc * Math.sin(t), zs0 + rc * Math.cos(t)]); }
+  for (let j = 1; j < 6; j++) pts.push([-W, zs0 + (zs1 - zs0) * j / 6]);
+  for (let j = 0; j <= 4; j++) { const t = Math.PI / 8 * j; pts.push([-W + rb - rb * Math.cos(t), zb + rb - rb * Math.sin(t)]); }
+  for (let j = 1; j < 12; j++) pts.push([-(W - rb) + 2 * (W - rb) * j / 12, zb]);
+  for (let j = 0; j <= 4; j++) { const t = Math.PI / 8 * j; pts.push([W - rb + rb * Math.sin(t), zb + rb - rb * Math.cos(t)]); }
+  for (let j = 1; j < 6; j++) pts.push([W, zs1 + (zs0 - zs1) * j / 6]);
+  for (let j = 0; j < 4; j++) { const t = Math.PI / 8 * j; pts.push([xe + rc * Math.cos(t), zs0 + rc * Math.sin(t)]); }
+  return pts; }
+const moaiGrid = (R, col) => gridMesh(R.map(r => Float32Array.from(r.flat())), R.map(r => Float32Array.from(r.flatMap(() => [col.r, col.g, col.b]))), R[0].length);
+function moaiBody(y0) {   // the figure from y0 up: rows up the filleted front profile, closed flat at the bottom and rounded over at the top
+  const F = moaiFillet(MOAI_FRONT, 0.025, 0.04).filter(([, y]) => y > y0 + 0.004);
+  F.unshift([moaiAt(MOAI_FRONT, y0), y0]);
+  const rows = F.map(([zf, y]) => moaiRing(zf, y).map(([x, z]) => [x, y, z]));
+  const cen = r => { let cx = 0, cz = 0; for (const p of r) { cx += p[0]; cz += p[2]; } return [cx / r.length, cz / r.length]; };
+  const shrink = (r, f, y) => { const [cx, cz] = cen(r); return r.map(([x, , z]) => [cx + (x - cx) * f, y, cz + (z - cz) * f]); };
+  const top = rows[rows.length - 1], yt = top[0][1];
+  rows.push(shrink(top, 0.975, yt + 0.02), shrink(top, 0.92, yt + 0.034), shrink(top, 0, yt + 0.04));   // the top's rounded edge, then flat
+  rows.unshift(shrink(rows[0], 0, y0));   // the flat bottom
+  return moaiGrid(rows, COL.glass); }
+function moaiNose() {   // a carved wedge: a flat bridge widening down to the tip, bevelled edges, the sides back into the face, nostril dents underneath
+  const P = moaiFillet([[0.5, 3.93], [0.64, 3.9], [1.02, 3.02], [0.98, 2.94], [0.85, 2.9], [0.5, 2.92]], 0.02, 0.025), rows = [], be = 0.016, NX = 36;
+  for (let i = 0; i < P.length; i++) { const [z, y] = P[i], [z0, y0] = P[Math.max(0, i - 1)], [z1, y1] = P[Math.min(P.length - 1, i + 1)];
+    let nz = -(y1 - y0), ny = z1 - z0; const nl = Math.hypot(nz, ny) || 1; nz /= nl; ny /= nl;   // the outward normal (the path runs down the front, then back under the nose)
+    const w = 0.11 + 0.2 * clamp((3.9 - y) / 0.95, 0, 1) ** 1.4 + (ny < -0.5 ? 0.02 : 0), under = ny < -0.5, row = [];
+    const face = x => Math.min(moaiFace(x, y), z) - 0.02;
+    row.push([-w, y, face(-w)], [-w, y - ny * be, z - nz * be]);
+    for (let j = 0; j < NX; j++) { const x = -(w - be) + 2 * (w - be) * j / (NX - 1), dn = under ? 0.035 * Math.exp(-(((Math.abs(x) - 0.15) / 0.055) ** 2) - (((z - 0.88) / 0.06) ** 2)) : 0;
+      row.push([x, y + dn, z]); }   // the nostrils pushed up into the underside
+    row.push([w, y - ny * be, z - nz * be], [w, y, face(w)]); rows.push(row); }
+  return moaiGrid(rows, COL.glass); }
+function moaiLip(yc, zc, ry, rz, L) {   // a pouting lip: a lens across the mouth, its section an ellipse, following the face's curve
+  const rows = [], W = tkProf(MOAI_W, yc);
+  for (let i = 0; i <= 28; i++) { const x = -L + 2 * L * i / 28, s = Math.sqrt(Math.max(0, 1 - (x / L) ** 2)), z0 = zc - 0.32 * (x / W) ** 2, row = [];
+    for (let j = 0; j < 18; j++) { const t = 2 * Math.PI * j / 18; row.push([x, yc + ry * s * Math.cos(t), z0 + rz * Math.max(0.35, s) * Math.sin(t) * (Math.sin(t) > 0 ? 1 : 0.4)]); }
+    rows.push(row); }
+  return moaiGrid(rows, COL.glass); }
+function moaiEars() {   // the long ears: rounded slabs on the head's sides, a raised rim round each and an ear plug low in it
+  const out = [], acc = rlfAcc(), rim = rlfPlate('moai-ear', (u, v) => Math.abs(c2Box(u, v, 0, 0, 0.11, 0.56, 0.1)) - 0.022, -0.15, -0.6, 0.15, 0.6, 0.004, 0.03, 0.012, 0.002, 0, 5), plug = rlfDisc('moai-plug', 0.045, 0.03, 0.015, 32);
+  for (const s of [-1, 1]) { out.push(roundBoxGeo(0.18, 1.24, 0.34, 0.06).translate(s * 0.78, 2.63, -0.02));
+    const zf = (u, v, h) => s > 0 ? [0.87 + h, 3.25 + v, -0.02 - u] : [-0.87 - h, 3.25 + v, -0.02 + u];   // u across the ear (a rotation, so the winding holds on both sides)
+    rlfPut(acc, rim, 0, 0, 0, zf); rlfPut(acc, plug, 0, 0, -0.38, zf); }
+  const g = rlfGeo(acc); out.push(creaseGeo(g) || g); return out; }
+function moaiArms() {   // thin arms down the sides, the forearms across the belly, four long fingers lying on it
+  const out = [], cap = (a, b, r) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), L = d.length(); return new THREE.CapsuleGeometry(r, L, 6, 16).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2); };
+  for (const s of [-1, 1]) { out.push(cap([s * 0.88, 1.75, -0.05], [s * 0.9, 0.75, 0.2], 0.1), cap([s * 0.9, 0.75, 0.2], [s * 0.36, 0.5, moaiFace(0.36, 0.5) + 0.05], 0.08));
+    for (let k = 0; k < 4; k++) { const ya = 0.5 + (k - 1.5) * 0.045, yb = ya - 0.05, r = 0.024; out.push(cap([s * 0.37, ya, moaiFace(0.37, ya) + r - 0.006], [s * 0.08, yb, moaiFace(0.08, yb) + r - 0.006], r)); } }
+  return out; }
+let MOAI_GEO = {};
+function moaiParts(cut) { if (MOAI_GEO[cut]) return MOAI_GEO[cut];
+  const y0 = cut ? MOAI_CUT : 0, G = { body: moaiBody(y0), nose: moaiNose(), lips: [moaiLip(2.662, 0.728, 0.062, 0.062, 0.29), moaiLip(2.797, 0.742, 0.078, 0.072, 0.33)], ears: moaiEars(), arms: cut ? [] : moaiArms().map(g => creaseGeo(g) || g) };
+  for (const m of [G.body, G.nose, ...G.lips]) m.geometry = creaseGeo(m.geometry) || m.geometry;   // the flat bottom's rim and the nose's bevels split their normals (the fillets stay smooth)
+  MOAI_GEO[cut] = G; return G; }
+const MOAI_ZONES = 'Zones colours: blue = the stone figure, green = the ground mound, the stone platform or the souvenir plinth, red = the red stone topknot.';
+const MOAI_DEF = { kind: 'buried', base: 'yes', size: 1 };
+const MOAI_PRESETS = [['Moai head', {}], ['Moai on its platform', { kind: 'ahu' }], ['Moai with a topknot', { kind: 'pukao' }], ['Moai souvenir', { kind: 'souvenir' }]];
+const MOAI_TABS = [{ id: 'shape', name: 'Moai', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['buried', 'Head, buried to the neck'], ['ahu', 'Whole figure on a platform'], ['pukao', 'On a platform with a topknot'], ['souvenir', 'Small souvenir on a plinth']] },
+  { k: 'base', l: 'Ground', type: 'choice', opts: [['yes', 'On its mound or platform'], ['no', 'Straight on the floor']] }, srow('size', 'Size', 0.04, 1.5, 0.01)] }];
+const moaiWords = P => { const k = ['ahu', 'pukao', 'souvenir'].includes(P.kind) ? P.kind : 'buried', bare = P.base === 'no', h = ({ buried: bare ? 3.0 : 3.0, ahu: bare ? 4.9 : 5.9, pukao: bare ? 5.68 : 6.68, souvenir: 0.2 })[k] * (k === 'souvenir' ? 1 : P.size), hs = h < 1 ? `${Math.round(h * 100)} cm` : `${Math.round(h * 10) / 10} m`;
+  const face = 'a long face with a heavy brow over deep eye sockets, a long straight nose with flared nostrils, thin pouting lips, a jutting chin and long ears with ear plugs';
+  if (k === 'souvenir') return `A small souvenir moai figure about ${Math.round(20 * P.size)} cm tall: a carved stone head of the Easter Island statues, ${face}, on a square wooden plinth.`;
+  return `A moai, the giant stone figure of Easter Island (Rapa Nui), carved in clean flat planes: ${face}, ${k === 'buried' ? (bare ? 'the head and neck standing straight on the ground' : 'buried to the neck in a grassy mound') : `its whole body with thin arms and long fingers on the belly, ${bare ? 'standing straight on the ground' : 'standing on a stone platform'}${k === 'pukao' ? ', a red stone topknot on its head' : ''}`}, about ${hs} tall.`; };
 function moaiMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = ['ahu', 'pukao'].includes(P.kind) ? P.kind : 'buried';
-  if (k === 'buried') { const fig = tagMesh(mdvSd('moai-b', (x, y, z) => Math.max(moaiF(x, y, z), MOAI_CUT - y), [-1.15, MOAI_CUT - 0.06, -0.8], [1.15, 5.0, 1.2], 0.03), 'glass'); fig.geometry.translate(0, -MOAI_CUT, 0); add(fig);
-    // (12-07 bath, shards) meshed at 30 mm: at 45 the eye sockets' crease under the heavy brow (cut with 40 mm smoothing,
-    // under one cell) left small triangular shards along the brow's underside, seen in a whole-face view
-    // (12-06 hunt) the mound: a lumpy soil bell 3.2 m across, 0.6 m high under the figure (0.27 m at its chin, under the
-    // chin; 0.21 m at the back corners, over the shoulders), meeting the floor at ~9 deg; rows run from the rim in, so its
-    // faces point up. It was a 4 m sphere cap 0.24 m high: from any side a flat plate, the cut shoulders flaring out like
-    // a hem at its foot
-    const nzm = sfValue(31), Rm = 1.6, e = Math.exp(-(Rm ** 2)), mound = swRev(60, 160, (i, th) => { const r = Rm * (1 - i / 60);
-      const hb = 0.6 * (Math.exp(-(r ** 2)) - e) / (1 - e), lump = 0.03 * nzm(Math.cos(th) * r * 2.2 + 5, Math.sin(th) * r * 2.2, 3) + 0.012 * nzm(Math.cos(th) * r * 7, Math.sin(th) * r * 7, 9);
-      return [r, Math.max(0, hb + lump * sstep(Rm, Rm - 0.45, r))]; }, COL.glass);
-    mound.position.z = 0.1; mound.userData.zone = 'foot'; add(mound); }
-  else { for (let r = 0; r < 2; r++) { const n = r ? 4 : 3, bw = 3.2 / n; for (let c = 0; c < n; c++) add(tagMesh(roundBoxGeo(bw, 0.5, 2.0, 0.05, 6).translate(-1.6 + bw * (c + 0.5), r * 0.5, 0), 'foot')); }   // (12-06, contact audit) the blocks rest on and against each other (2 mm of air before); the round edges draw the joints
-    const fig = tagMesh(mdvSd('moai-f', moaiF, [-1.15, -0.05, -0.8], [1.15, 5.0, 1.2], 0.03), 'glass'); fig.position.y = 0.996; add(fig);
-    if (k === 'pukao') add(tagMesh(fdLathe([[0, 0], [0.6, 0], [0.66, 0.08], [0.68, 0.6], [0.62, 0.72], [0.3, 0.74], [0.28, 0.84], [0, 0.86]], 48).translate(0, 0.996 + 4.8, 0.02), 'cap')); }
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = ['ahu', 'pukao', 'souvenir'].includes(P.kind) ? P.kind : 'buried', bare = P.base === 'no', cut = k === 'buried' || k === 'souvenir';
+  const M = moaiParts(cut), fig = new THREE.Group(), ns = m => { m.userData.noSoft = true; return m; };
+  const body = M.body.clone(); body.geometry = M.body.geometry.clone(); body.userData.zone = 'glass'; fig.add(ns(body));
+  for (const m of [M.nose, ...M.lips]) { const c = m.clone(); c.geometry = m.geometry.clone(); c.userData.zone = 'glass'; fig.add(ns(c)); }
+  for (const e of [...M.ears, ...M.arms]) fig.add(ns(tagMesh(e, 'glass')));
+  if (cut) {   // the head from the chest up, its flat bottom at y 0
+    fig.position.y = -MOAI_CUT; add(fig);
+    if (k === 'souvenir') { fig.position.y += 0.35; add(tagMesh(roundBoxGeo(1.9, 0.35, 1.55, 0.06).translate(0, 0, 0.08), 'foot')); g.scale.setScalar(0.06 * clamp(+P.size || 1, 0.04, 1.5)); return centreGroup(new THREE.Group().add(g)); }
+    if (!bare) {   // (12-06 hunt) the mound: a lumpy soil bell 3.2 m across, 0.6 m high under the figure, meeting the floor at ~9 deg; rows run from the rim in, so its faces point up
+      const nzm = sfValue(31), Rm = 1.6, e = Math.exp(-(Rm ** 2)), mound = swRev(60, 160, (i, th) => { const r = Rm * (1 - i / 60);
+        const hb = 0.6 * (Math.exp(-(r ** 2)) - e) / (1 - e), lump = 0.03 * nzm(Math.cos(th) * r * 2.2 + 5, Math.sin(th) * r * 2.2, 3) + 0.012 * nzm(Math.cos(th) * r * 7, Math.sin(th) * r * 7, 9);
+        return [r, Math.max(0, hb + lump * sstep(Rm, Rm - 0.45, r))]; }, COL.glass);
+      mound.position.z = 0.1; mound.userData.zone = 'foot'; add(mound); } }
+  else { if (!bare) for (let r = 0; r < 2; r++) { const n = r ? 4 : 3, bw = 3.2 / n; for (let c = 0; c < n; c++) add(tagMesh(roundBoxGeo(bw, 0.5, 2.0, 0.05, 6).translate(-1.6 + bw * (c + 0.5), r * 0.5, 0), 'foot')); }   // (12-06, contact audit) the blocks rest on and against each other; the round edges draw the joints
+    const yb = bare ? 0 : 1.0; fig.position.y = yb; add(fig);
+    if (k === 'pukao') add(tagMesh(fdLathe([[0, 0], [0.6, 0], [0.66, 0.08], [0.68, 0.6], [0.62, 0.72], [0.3, 0.74], [0.28, 0.84], [0, 0.86]], 48).translate(0, yb + 4.9 - 0.02, 0.02), 'cap')); }
   g.scale.setScalar(clamp(+P.size || 1, 0.04, 1.5)); return centreGroup(new THREE.Group().add(g)); }
 // ---- TIKI MUG: a ceramic tiki mug (straight or barrel-shaped) with a carved face, empty or with a tropical drink, a
 // paper cocktail umbrella and a straw
