@@ -7462,10 +7462,20 @@ function ringBoxMesh(P) {
   const lid = new THREE.Group(); lid.add(sfBox(W, HL, W, 0, 0, W / 2, 'cap', 0.007, 0.01));
   if (P.open !== 'no') { lid.add(sfBox(W - 0.01, 0.002, W - 0.01, 0, -0.0005, W / 2, 'liquid', 0.0008, 0.006));
     add(sfBox(W - 0.008, 0.012, W - 0.008, 0, HB - 0.006, 0, 'liquid', 0.004, 0.006));
-    const ry = HB + 0.006 + 0.0105 - 0.004;
-    add(tagMesh(new THREE.TorusGeometry(0.0105, 0.0019, 12, 40).translate(0, ry, 0.004), 'label'));
-    add(tagMesh(fdLathe([[0, -0.0035], [0.0035, 0], [0.0042, 0.0006], [0.003, 0.0022], [0, 0.0026]], 16).translate(0, ry + 0.0105 + 0.0034, 0.004), 'glass'));
-    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; add(tagMesh(new THREE.CylinderGeometry(0.0005, 0.0005, 0.005, 6).translate(0.0028 * Math.cos(a), ry + 0.0105 + 0.0022, 0.004 + 0.0028 * Math.sin(a)), 'label')); }
+    // (12-07, the user: "problems with the ring": a fat faceted donut, the stone a smooth dome with a hole on two square
+    // posts) a comfort-fit band 2.2 mm wide and 1.5 mm thick (an oval section, 128 round), a ROUND BRILLIANT 6.4 mm across
+    // with flat facets (the jewellery studs' stone, 0.8 x) held low in a four-claw basket: slim round claws from the band
+    // up round the pavilion and over the girdle, rounded tips, a basket ring under the girdle
+    const ry = HB + 0.006 + 0.0105 - 0.004, zc = 0.004, Rc = 0.0096, top = ry + Rc + 0.00075, met = [];
+    met.push(new THREE.TorusGeometry(Rc, 0.00075, 24, 128).scale(1, 1, 1.47).translate(0, ry, zc));
+    const gem = new THREE.LatheGeometry([[0.00001, 0], [0.0021, 0.0017], [0.004, 0.0034], [0.004, 0.0036], [0.0031, 0.0043], [0.00228, 0.0049], [0.00001, 0.0049]].map(([r, y]) => new THREE.Vector2(r * 0.8, y * 0.8)), 16).toNonIndexed();
+    const yc = top + 0.0006; gem.computeVertexNormals(); gem.translate(0, yc, zc); add(tagMesh(gem, 'glass')).userData.noSoft = true;
+    const yg = yc + 0.0028;   // the girdle
+    for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), P3 = (r, y) => new THREE.Vector3(r * c, y, zc + r * s);
+      const pts = [P3(0.0011, top - 0.0004), P3(0.0021, yc + 0.0011), P3(0.0032, yg - 0.0004), P3(0.0034, yg + 0.0004), P3(0.0028, yg + 0.0009)];
+      met.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, 0.00038, 12, false), new THREE.SphereGeometry(0.00046, 14, 10).translate(pts[4].x, pts[4].y, pts[4].z)); }
+    met.push(new THREE.TorusGeometry(0.0021, 0.00028, 10, 48).rotateX(Math.PI / 2).translate(0, yc + 0.0013, zc));
+    add(tagMesh(tcMerge(met), 'label')).userData.noSoft = true;
     lid.rotation.x = -1.85; }
   lid.position.set(0, HB, -W / 2); g.add(lid);
   // the hinge along the back edge (without it the open lid met the box only on the pivot line, between two rounded edges)
