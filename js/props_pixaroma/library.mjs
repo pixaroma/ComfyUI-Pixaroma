@@ -2903,7 +2903,9 @@ function roundBoxGeo(w, h, d, r, N = 24) {
   // right up to its rounded edge.
   N = Math.max(4, N);
   const hx = w / 2, hy = h / 2, hz = d / 2; r = clamp(r, 0.0008, 0.98 * Math.min(hx, hy, hz));
-  const RS = clamp(Math.round(N / 4), 2, 6), FS = Math.max(2, N - 2 * RS);
+  // (12-07, the user: "pixelated" round edges) the rows on each rounded edge also follow r: 2 rows (22.5 deg steps) on a
+  // 2-3 cm round was a staircase; now r / 4 mm rows (up to 6, the old cap); r up to 8 mm is unchanged
+  const RS = clamp(Math.max(Math.round(N / 4), Math.ceil(r / 0.004 - 1e-9)), 2, 6), FS = Math.max(2, N - 2 * RS);
   const rowsOf = hh => { const inner = Math.max(0, hh - r), rd = []; for (let k = 1; k <= RS; k++) rd.push(inner + r * Math.tan(k / RS * Math.PI / 4));
     const mid = []; for (let k = 0; k <= FS; k++) mid.push(-inner + 2 * inner * k / FS);
     return [...rd.slice().reverse().map(x => -x), ...mid, ...rd]; };
@@ -11184,8 +11186,14 @@ function sfV(x, y, z) { return new THREE.Vector3(x, y, z); }
 // corner arcs crossed and a 0.8 mm part came out 2.1 mm wide, smaller ones 0.13-0.15 mm short (11-28, r95 item B)
 function sfBox(w, h, d, x, y, z, zone, b = 0.004, rc = 0) { const bb = Math.min(Math.max(0.0004, Math.min(b, w * 0.3, h * 0.3, d * 0.3)), 0.45 * Math.min(w, d)), iw = w - 2 * bb, id = d - 2 * bb, s = pkRR(iw, id, Math.min(rc > 0 ? Math.max(0.0005, rc - bb) : 0.0005, 0.49 * Math.min(iw, id)));
   // (12-06 fix 42d) 4 bevel steps of 22.5 deg (2 steps of 45 deg stayed crisp in the crease pass, which splits at 31 deg:
-  // every handle, latch, knob and block read as a hard chamfer with pinched corners) and 6 points per corner arc
-  const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.0002, h - 2 * bb), bevelEnabled: true, bevelThickness: bb, bevelSize: bb, bevelSegments: 4, curveSegments: 3 }); g.rotateX(-Math.PI / 2); g.translate(x, y + bb, z); return tagMesh(g, zone); }
+  // every handle, latch, knob and block read as a hard chamfer with pinched corners) and 6 points per corner arc.
+  // (12-07, the user on the spiral dough mixer: "pixelated" edges) the steps follow the bevel's REAL size: a 4-6 cm bevel
+  // on a machine body in 4 steps of 22.5 deg was a staircase of 1.6-2.3 cm steps at 100 %. Now a step of the bevel and of
+  // the corner arc is ~3-6 mm at most (bevel bb / 3 mm steps up to 10, the corner 2 x (rc + bb) / 6 mm points up to 12;
+  // finer made the ferris wheel 3-8 x slower in the crease pass and gains nothing on a 14 m prop); a bevel up to 1.2 cm
+  // and a corner up to 1.8 cm keep today's 4 steps and 6 points
+  const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.0002, h - 2 * bb), bevelEnabled: true, bevelThickness: bb, bevelSize: bb, bevelSegments: clamp(Math.ceil(bb / 0.003 - 1e-9), 4, 10),
+    curveSegments: clamp(Math.ceil((Math.min(rc > 0 ? Math.max(0.0005, rc - bb) : 0.0005, 0.49 * Math.min(iw, id)) + bb) / 0.006 - 1e-9), 3, 6) }); g.rotateX(-Math.PI / 2); g.translate(x, y + bb, z); return tagMesh(g, zone); }
 // an n-sided frustum with flat faces (corners on the diagonals for n = 4), bottom at y
 function sfPrism(rt, rb, h, n, x, y, z, zone, rot = Math.PI / 4) { const g = new THREE.CylinderGeometry(rt, rb, h, n).toNonIndexed(); g.rotateY(rot); g.translate(x, y + h / 2, z); g.computeVertexNormals(); return tagMesh(g, zone); }
 // a flat bar along a side profile (points [z, y]), w wide, t thick along x, centred on x0
