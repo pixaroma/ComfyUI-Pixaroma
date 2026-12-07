@@ -37908,20 +37908,19 @@ function hlmShell(out, C) {
   const front = (x, y) => { let lo = 0, hi = 0.35; for (let k = 0; k < 28; k++) { const m = (lo + hi) / 2; if (out(x, y, m) < 0) lo = m; else hi = m; } return [x, y, (lo + hi) / 2]; };
   const rimPh = (th, yc) => { let lo = 0.05, hi = Math.PI - 0.05; for (let k = 0; k < 28; k++) { const m = (lo + hi) / 2; if (hit(th, m)[1] > yc) lo = m; else hi = m; } return (lo + hi) / 2; };
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const shell = (holes, T, { rimY = 0, NS = 160, NR = 90, R0 = 0.16, Lp = 0.009 } = {}) => {
+  const shell = (holes, T, { rimY = 0, NS = 160, NR = 0, step = 0.005, R0 = 0.16, Lp = 0.009, fine = [] } = {}) => {   // fine: [{ pts, at, r, Lp }]: the cells round pts become a patch and its edges within r metres of chart point 'at' split to Lp
     const phR = Array.from({ length: NS }, (_, i) => rimPh(TAU * i / NS, rimY)), M = 360, phF = rimPh(Math.PI / 2, rimY), acc = [0];
     let q0 = hit(Math.PI / 2, 0); for (let j = 1; j <= M; j++) { const q = hit(Math.PI / 2, phF * j / M); acc.push(acc[j - 1] + Math.hypot(q[0] - q0[0], q[1] - q0[1], q[2] - q0[2])); q0 = q; }
+    if (!NR) NR = Math.ceil(acc[M] / step);   // (no NR: rings 'step' apart down the front)
     const S = [0]; for (let k = 1; k <= NR; k++) { const tg = acc[M] * k / NR; let j = 1; while (j < M && acc[j] < tg) j++; S.push((j - 1 + (tg - acc[j - 1]) / Math.max(1e-12, acc[j] - acc[j - 1])) / M); }   // rings at even steps of real length down the front
     const node = (k, i) => { if (k === 0) return [0, 0]; i = ((i % NS) + NS) % NS; const th = TAU * i / NS, ph = S[k] * phR[i]; return [ph * Math.cos(th), ph * Math.sin(th)]; };
     const loc = ([u, v]) => { const ph = Math.hypot(u, v); let th = Math.atan2(v, u); if (th < 0) th += TAU; const fi = th / TAU * NS, i = Math.floor(fi) % NS, f = fi - Math.floor(fi), s = ph / (phR[i] * (1 - f) + phR[(i + 1) % NS] * f); let k = 0; while (k < NR - 1 && S[k + 1] <= s) k++; return [k, i]; };
-    let W = holes.map(h => { let k0 = 1e9, k1 = -1, i0 = 1e9, i1 = -1; for (const p of h) { const [k, i] = loc(p); k0 = Math.min(k0, k); k1 = Math.max(k1, k); i0 = Math.min(i0, i); i1 = Math.max(i1, i); }
-      if (k0 < 2 || i0 < 1 || i1 > NS - 3 || i1 - i0 > NS / 2) throw new Error('hlmShell: an opening at the crown or across th = 0'); return { k0: k0 - 1, k1: Math.min(NR, k1 + 2), i0: i0 - 1, i1: i1 + 2, h: [h] }; });
+    let W = holes.map(h => ({ pts: h, h: [h] })).concat(fine.map(f => ({ pts: f.pts, h: [] }))).map(({ pts, h }) => { let k0 = 1e9, k1 = -1, i0 = 1e9, i1 = -1; for (const p of pts) { const [k, i] = loc(p); k0 = Math.min(k0, k); k1 = Math.max(k1, k); i0 = Math.min(i0, i); i1 = Math.max(i1, i); }
+      if (k0 < 2 || i0 < 1 || i1 > NS - 3 || i1 - i0 > NS / 2) throw new Error('hlmShell: an opening at the crown or across th = 0'); return { k0: k0 - 1, k1: Math.min(NR, k1 + 2), i0: i0 - 1, i1: i1 + 2, h }; });
     for (let again = true; again;) { again = false;   // windows that overlap become one
       for (let a = 0; a < W.length && !again; a++) for (let b = a + 1; b < W.length; b++) { const A = W[a], B = W[b];
         if (A.k0 < B.k1 && B.k0 < A.k1 && A.i0 < B.i1 && B.i0 < A.i1) { W[a] = { k0: Math.min(A.k0, B.k0), k1: Math.max(A.k1, B.k1), i0: Math.min(A.i0, B.i0), i1: Math.max(A.i1, B.i1), h: A.h.concat(B.h) }; W.splice(b, 1); again = true; break; } } }
     const tris = [], inW = (k, i) => W.some(w => k >= w.k0 && k < w.k1 && i >= w.i0 && i < w.i1);
-    for (let k = 0; k < NR; k++) for (let i = 0; i < NS; i++) { if (inW(k, i)) continue;
-      if (k === 0) tris.push([node(0, 0), node(1, i), node(1, i + 1)]); else { const a = node(k, i), b = node(k, i + 1), c = node(k + 1, i), d = node(k + 1, i + 1); tris.push([a, c, d], [a, d, b]); } }
     // a patch is triangulated in (th, s) (s = ph / the rim's ph): there its cells are a RECTANGLE and an opening drawn
     // level is a straight band; in the chart both curve and earcut laid ears across the eye slits. The window's edge
     // points are nudged 1e-7 in and out by turns only for earcut (it drops points in an exact line, which left holes
@@ -37929,13 +37928,47 @@ function hlmShell(out, C) {
     const prAt = th => { const fi = th / TAU * NS, i = Math.floor(fi) % NS, f = fi - Math.floor(fi); return phR[i] * (1 - f) + phR[(i + 1) % NS] * f; };
     const toQ = c => { let th = Math.atan2(c[1], c[0]); if (th < 0) th += TAU; return [th, Math.hypot(c[0], c[1]) / prAt(th)]; }, toC = q => { const ph = q[1] * prAt(q[0]); return [ph * Math.cos(q[0]), ph * Math.sin(q[0])]; };
     const lenQ = (a, b) => { const pr = prAt((a.q[0] + b.q[0]) / 2); return R0 * Math.hypot(Math.sin((a.q[1] + b.q[1]) / 2 * pr) * (b.q[0] - a.q[0]), pr * (b.q[1] - a.q[1])); };   // about metres
-    for (const w of W) { const ct = [], pn = (k, i) => ct.push({ q: [TAU * i / NS, S[k]], c: node(k, i) });   // a patch: its cells' outline, the openings in it as holes, earcut, long edges split
+    // an edge is split when longer than the limit at its MIDDLE (Lp, or a fine zone's Lp within its r): one rule per edge, so
+    // the two triangles on it always agree (a per-triangle rule left T-junction cracks where fine met coarse); an
+    // opening's outline is never split (its wall uses those points). A patch's own outline may split: the grid cells
+    // beside it take in the points it put there (onR / onS, exactly on their ring or sector line)
+    for (const f of fine) f.q0 = toQ(f.at);
+    const lim = (a, b) => { const mq = [(a.q[0] + b.q[0]) / 2, (a.q[1] + b.q[1]) / 2]; let l = Lp; for (const f of fine) if (lenQ({ q: mq }, { q: f.q0 }) < f.r) l = Math.min(l, f.Lp); return l; };
+    const onR = new Map(), onS = new Map(), keep = (m, ring) => { const mp = ring ? onR : onS, key = m.q[ring ? 1 : 0], j = ring ? 0 : 1, l = mp.get(key) || []; mp.set(key, l); if (!l.some(o => o.q[j] === m.q[j])) l.push(m); };
+    for (const w of W) { const ct = [], pn = (k, i) => ct.push({ q: [TAU * i / NS, S[k]], c: node(k, i), bd: 1 });   // a patch: its cells' outline, the openings in it as holes, earcut, flips, long edges split
       for (let i = w.i0; i <= w.i1; i++) pn(w.k0, i); for (let k = w.k0 + 1; k <= w.k1; k++) pn(k, w.i1);
       for (let i = w.i1 - 1; i >= w.i0; i--) pn(w.k1, i); for (let k = w.k1 - 1; k > w.k0; k--) pn(k, w.i0);
-      const hs = w.h.map(h => h.map(c => ({ q: toQ(c), c }))), cv = ct.map((p, j) => new THREE.Vector2(p.q[0] + (j % 2 ? 1e-7 : -1e-7), p.q[1] + (j % 2 ? -1e-7 : 1e-7))), hv = hs.map(h => h.map(p => new THREE.Vector2(p.q[0], p.q[1])));
-      const fs = THREE.ShapeUtils.triangulateShape(cv, hv), all = ct.slice(0, cv.length).concat(...hs.map((h, a) => h.slice(0, hv[a].length))), st = fs.map(f => f.map(j => all[j]));
-      while (st.length) { const tr = st.pop(), d = k => lenQ(tr[k], tr[(k + 1) % 3]), e = [0, 1, 2].reduce((a, b) => d(b) > d(a) ? b : a, 0);
-        if (d(e) <= Lp) { tris.push(tr.map(p => p.c)); continue; } const a = tr[e], b = tr[(e + 1) % 3], c = tr[(e + 2) % 3], mq = [(a.q[0] + b.q[0]) / 2, (a.q[1] + b.q[1]) / 2], m = { q: mq, c: toC(mq) }; st.push([a, m, c], [m, b, c]); } }
+      const hs = w.h.map((h, a) => h.map((c, j) => ({ q: toQ(c), c, hb: [a, j, h.length] }))), cv = ct.map((p, j) => new THREE.Vector2(p.q[0] + (j % 2 ? 1e-7 : -1e-7), p.q[1] + (j % 2 ? -1e-7 : 1e-7))), hv = hs.map(h => h.map(p => new THREE.Vector2(p.q[0], p.q[1])));
+      const fs = THREE.ShapeUtils.triangulateShape(cv, hv), all = ct.slice(0, cv.length).concat(...hs.map((h, a) => h.slice(0, hv[a].length))), T3 = fs.map(f => f.map(j => all[j]));
+      const hEdge = (a, b) => a.hb && b.hb && a.hb[0] === b.hb[0] && (Math.abs(a.hb[1] - b.hb[1]) === 1 || Math.abs(a.hb[1] - b.hb[1]) === a.hb[2] - 1);
+      const ring = (a, b) => a.bd && b.bd && a.q[1] === b.q[1] && (a.q[1] === S[w.k0] || a.q[1] === S[w.k1]), sect = (a, b) => a.bd && b.bd && a.q[0] === b.q[0] && (a.q[0] === TAU * w.i0 / NS || a.q[0] === TAU * w.i1 / NS);
+      // Delaunay flips (in th, s scaled to about metres at the window's middle): the jitter left slivers along the straight
+      // sides (three outline points in a line), and a split of such a sliver's long edge put a point on the grid line
+      // inside the patch (32 open edges on the great helm)
+      { const thc = TAU * (w.i0 + w.i1) / 2 / NS, prc = prAt(thc), sx = R0 * Math.sin((S[w.k0] + S[w.k1]) / 2 * prc), sy = R0 * prc, X = p => [p.q[0] * sx, p.q[1] * sy];
+        const ang = (o, a, b) => { const [ox, oy] = X(o), [ax, ay] = X(a), [bx, by] = X(b), ux = ax - ox, uy = ay - oy, vx = bx - ox, vy = by - oy; return Math.atan2(Math.abs(ux * vy - uy * vx), ux * vx + uy * vy); };
+        const side = (a, b, p) => { const [ax, ay] = X(a), [bx, by] = X(b), [px, py] = X(p); return (bx - ax) * (py - ay) - (by - ay) * (px - ax); };
+        for (let pass = 0, flipped = true; flipped && pass < 60; pass++) { flipped = false; const E = new Map(), id = new Map(), key = (a, b) => { for (const p of [a, b]) if (!id.has(p)) id.set(p, id.size); const x = id.get(a), y = id.get(b); return x < y ? x + '_' + y : y + '_' + x; };
+          T3.forEach((t, n) => { for (let k = 0; k < 3; k++) { const kk = key(t[k], t[(k + 1) % 3]); (E.get(kk) || E.set(kk, []).get(kk)).push([n, k]); } });
+          const done = new Set();
+          for (const [, l] of E) { if (l.length !== 2 || done.has(l[0][0]) || done.has(l[1][0])) continue; const [[n1, k1], [n2, k2]] = l, t1 = T3[n1], t2 = T3[n2], a = t1[k1], b = t1[(k1 + 1) % 3], c = t1[(k1 + 2) % 3], d = t2[(k2 + 2) % 3];
+            if (hEdge(a, b) || ang(c, a, b) + ang(d, a, b) <= Math.PI + 1e-9 || side(c, d, a) * side(c, d, b) >= 0) continue;
+            T3[n1] = [a, d, c]; T3[n2] = [d, b, c]; done.add(n1); done.add(n2); flipped = true; } } }
+      const st = T3.map(t => [t, 0]);
+      while (st.length) { const [tr, dp] = st.pop(); let e = -1, de = 0;
+        if (dp < 18) for (let k = 0; k < 3; k++) { const a = tr[k], b = tr[(k + 1) % 3]; if (hEdge(a, b)) continue; const d = lenQ(a, b); if (d > lim(a, b) && d > de) { de = d; e = k; } }
+        if (e < 0) { tris.push(tr.map(p => p.c)); continue; }
+        const a = tr[e], b = tr[(e + 1) % 3], c = tr[(e + 2) % 3], mq = [(a.q[0] + b.q[0]) / 2, (a.q[1] + b.q[1]) / 2], m = { q: mq, c: toC(mq) };
+        if (ring(a, b)) { m.bd = 1; keep(m, true); } else if (sect(a, b)) { m.bd = 1; keep(m, false); }   // a split on the patch's own outline: the grid cell beside it takes the point in
+        st.push([[a, m, c], dp + 1], [[m, b, c], dp + 1]); } }
+    const G = (k, i) => ({ q: [k ? TAU * i / NS : 0, S[k]], c: node(k, i) }), ins = (A, B) => {   // the points a patch put on grid edge A-B, from A to B
+      let l = null, j = 0; if (A.q[1] === B.q[1] && A.q[0] !== B.q[0]) l = onR.get(A.q[1]); else if (A.q[0] === B.q[0] && A.q[1] !== B.q[1]) { l = onS.get(A.q[0]); j = 1; }
+      if (!l) return []; const lo = Math.min(A.q[j], B.q[j]), hi = Math.max(A.q[j], B.q[j]), sg = Math.sign(B.q[j] - A.q[j]); return l.filter(m => m.q[j] > lo && m.q[j] < hi).sort((x, y) => (x.q[j] - y.q[j]) * sg); };
+    for (let k = 0; k < NR; k++) for (let i = 0; i < NS; i++) { if (inW(k, i)) continue;   // the grid: two triangles a cell (one at the crown), a cell next to a patch fanned round its middle to take in the patch's points
+      for (const t3 of k === 0 ? [[G(0, 0), G(1, i), G(1, i + 1)]] : [[G(k, i), G(k + 1, i), G(k + 1, i + 1)], [G(k, i), G(k + 1, i + 1), G(k, i + 1)]]) {
+        const poly = []; for (let j = 0; j < 3; j++) poly.push(t3[j], ...ins(t3[j], t3[(j + 1) % 3]));
+        if (poly.length === 3) { tris.push(poly.map(p => p.c)); continue; }
+        const cq = [(t3[0].q[0] + t3[1].q[0] + t3[2].q[0]) / 3, (t3[0].q[1] + t3[1].q[1] + t3[2].q[1]) / 3], cc = toC(cq); for (let j = 0; j < poly.length; j++) tris.push([cc, poly[j].c, poly[(j + 1) % poly.length].c]); } }
     const cache = new Map(), at = (u, v) => { const key = Math.round(u * 1e7) + ',' + Math.round(v * 1e7); let s0 = cache.get(key); if (!s0) { const p = hit(Math.atan2(v, u), Math.hypot(u, v)); s0 = [p, nrm(p)]; cache.set(key, s0); } return s0; };
     const P = [], N = [], put = (q, n) => { P.push(q[0], q[1], q[2]); N.push(n[0], n[1], n[2]); }, off = (s0, dz) => [s0[0][0] + s0[1][0] * dz, s0[0][1] + s0[1][1] * dz, s0[0][2] + s0[1][2] * dz], neg = n => [-n[0], -n[1], -n[2]];
     const tri = (A, B, C3, nA, nB, nC, want) => { const g = cross([B[0] - A[0], B[1] - A[1], B[2] - A[2]], [C3[0] - A[0], C3[1] - A[1], C3[2] - A[2]]); if (dot(g, want) < 0) { put(A, nA); put(C3, nC); put(B, nB); } else { put(A, nA); put(B, nB); put(C3, nC); } };   // wound to face 'want'
@@ -37968,7 +38001,8 @@ function hlmShell(out, C) {
   const top = (p, h, sink = 0.35) => { const n = nrm(p), d = (1 - sink) * h; return [p[0] + n[0] * d, p[1] + n[1] * d, p[2] + n[2] * d, n]; };
   const rivet = (p, h, sink, r = 0.0032, rise = 0.0019) => { const [x, y, z, n] = top(p, h, sink), g = new THREE.SphereGeometry(r, 16, 10).scale(1, rise / r, 1);   // a domed rivet head on a band's top (a closed squashed ball, its lower half in the band)
     g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(n[0], n[1], n[2]))); return g.translate(x - n[0] * 0.0002, y - n[1] * 0.0002, z - n[2] * 0.0002); };
-  return { hit, nrm, chart, front, rimPh, shell, strap, rivet }; }
+  const ray = (o, d) => { let lo = 0, hi = 0.6; for (let k = 0; k < 28; k++) { const m = (lo + hi) / 2; if (out(o[0] + d[0] * m, o[1] + d[1] * m, o[2] + d[2] * m) < 0) lo = m; else hi = m; } const m = (lo + hi) / 2; return [o[0] + d[0] * m, o[1] + d[1] * m, o[2] + d[2] * m]; };   // the surface along a ray from an inside point
+  return { hit, nrm, chart, front, rimPh, shell, strap, rivet, ray }; }
 // an outline with no edge longer than 'step' (points added along the long sides): every edge of an opening must follow
 // the curved face (a long straight side became a chord inside the steel, its wall out of line with the faces)
 const hlmDense = (poly, step) => { const o = []; for (let j = 0; j < poly.length; j++) { const a = poly[j], b = poly[(j + 1) % poly.length], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step)); for (let k = 0; k < n; k++) o.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } return o; };
@@ -37987,7 +38021,7 @@ function khelmGreatGeo() {
   const holes = [];
   for (const s of [-1, 1]) holes.push(hlmDense(rr(s * 0.054, 0.192, 0.043, 0.0068, 0.004), 0.0025).map(([x, y]) => ch(H.front(x, y))));   // the eye slits
   for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) { const cx = 0.034 + i * 0.018, cy = 0.07 + j * 0.022; holes.push(Array.from({ length: 20 }, (_, k) => ch(H.front(cx + 0.0042 * Math.cos(2 * Math.PI * k / 20), cy + 0.0042 * Math.sin(2 * Math.PI * k / 20))))); }   // the breathing holes
-  const parts = [H.shell(holes, 0.0075)];
+  const parts = [H.shell(holes, 0.0075, { NR: 90 })];
   const cr = []; for (let i = 0; i <= 52; i++) cr.push(H.front(0, 0.016 + (0.276 - 0.016) * i / 52)); parts.push(H.strap(cr, 0.0115, 0.006, 0.3, false, 6));   // the cross, a flat strap down the face 4.2 mm proud (over the brow band)
   const thOf = x => { const c = ch(H.front(x, 0.219)); return Math.atan2(c[1], c[0]); };
   for (const [t0, t1] of [[-0.45, thOf(0.006)], [thOf(-0.006), Math.PI + 0.45]]) { const bw = [], n = Math.ceil((t1 - t0) / 0.05); for (let i = 0; i <= n; i++) { const th = t0 + (t1 - t0) * i / n; bw.push(H.hit(th, H.rimPh(th, 0.219))); }
@@ -37996,12 +38030,37 @@ function khelmGreatGeo() {
   for (const th of [-0.36, Math.PI / 2 - 0.8, Math.PI / 2 + 0.8, Math.PI + 0.36]) parts.push(H.rivet(H.hit(th, H.rimPh(th, 0.219)), 0.0048, 0.3));   // four along the brow band
   const rp = []; for (let i = 0; i < 160; i++) { const th = 2 * Math.PI * i / 160; rp.push(H.hit(th, H.rimPh(th, 0.0035))); } parts.push(H.strap(rp, 0.0045, 0.0045, 0.5, true));   // the rolled rim
   return (KHELM_GEO.great = tcMerge(parts)); }
+// the bascinet's outer surface (as the SDF version): a skull rising to a point at 32.6 cm, a pointed "pig-face" visor
+// (a cone forward to 24.5 cm in front) melted into it with a 15 mm fillet
+const KHELM_BASC_OUT = (x, y, z) => { const a = 0.104, b = 0.122, sc = y < 0.1 ? 1 : Math.pow(Math.max(0, 1 - Math.pow((y - 0.1) / 0.225, 1.6)), 0.62);
+  const sk = sdMax((Math.hypot(x / a, (z + 0.01) / b) - sc) * 0.1, y - 0.326, 0.004);
+  const t = clamp((z - 0.03) / 0.21, 0, 1), s = Math.pow(1 - t, 0.8), vi = sdMax(sdMax((Math.hypot(x / 0.1, (y - 0.135) / 0.118) - s) * 0.09, z - 0.245, 0.006), -(z + 0.02), 0.004);
+  return sdMin(sk, vi, 0.015); };
+// the BASCINET from the shell: 7.5 mm steel, two eye slits on the visor (corners rounded 2.5 mm), ten breathing holes
+// on its lower snout, a domed pivot boss with a rivet on each side, a rolled rim round the neck. The snout's tip has
+// 1-2 grid sectors across it: its cells are a fine zone (2.5 mm)
+function khelmBascGeo() {
+  if (KHELM_GEO.bascinet) return KHELM_GEO.bascinet;
+  const H = hlmShell(KHELM_BASC_OUT, [0, 0.14, 0.03]), ch = p => H.chart(p), rr = (cx, cy, hx, hy, r, n = 8) => { const o = [];
+    for (const [sx, sy, a0] of [[1, 1, 0], [-1, 1, Math.PI / 2], [-1, -1, Math.PI], [1, -1, 1.5 * Math.PI]]) for (let k = 0; k <= n; k++) { const a = a0 + Math.PI / 2 * k / n; o.push([cx + sx * (hx - r) + r * Math.cos(a), cy + sy * (hy - r) + r * Math.sin(a)]); }
+    return o; };
+  const holes = [];
+  for (const s of [-1, 1]) holes.push(hlmDense(rr(s * 0.0425, 0.168, 0.0315, 0.0055, 0.0025), 0.0022).map(([x, y]) => ch(H.front(x, y))));   // the eye slits
+  for (let i = -2; i <= 2; i++) for (const yy of [0.095, 0.116]) holes.push(Array.from({ length: 20 }, (_, k) => ch(H.front(i * 0.016 + 0.0036 * Math.cos(2 * Math.PI * k / 20), yy + 0.0036 * Math.sin(2 * Math.PI * k / 20)))));   // the breathing holes
+  const tip = Array.from({ length: 24 }, (_, k) => ch(H.front(0.032 * Math.cos(2 * Math.PI * k / 24), 0.135 + 0.032 * Math.sin(2 * Math.PI * k / 24))));
+  const parts = [H.shell(holes, 0.0075, { fine: [{ pts: tip, at: ch(H.front(0, 0.135)), r: 0.03, Lp: 0.0025 }] })];
+  for (const s of [-1, 1]) { const p = H.ray([0, 0.166, 0.035], [s, 0, 0]), n = H.nrm(p), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(n[0], n[1], n[2]));   // the visor's pivot: a domed boss and its rivet
+    parts.push(new THREE.SphereGeometry(0.012, 24, 12).scale(1, 0.6, 1).applyQuaternion(q).translate(p[0] + n[0] * 0.0005, p[1] + n[1] * 0.0005, p[2] + n[2] * 0.0005));   // (its inner half 6.7 mm deep stays in the 7.5 mm steel: 2 mm in, it came 1.7 mm through the inside)
+    parts.push(new THREE.SphereGeometry(0.0042, 16, 8).scale(1, 0.55, 1).applyQuaternion(q).translate(p[0] + n[0] * 0.0077, p[1] + n[1] * 0.0077, p[2] + n[2] * 0.0077)); }   // (centred on the boss's top: half of it out, not a tip poking through)
+  const rp = []; for (let i = 0; i < 160; i++) { const th = 2 * Math.PI * i / 160; rp.push(H.hit(th, H.rimPh(th, 0.0035))); } parts.push(H.strap(rp, 0.0045, 0.0045, 0.5, true));   // the rolled rim
+  return (KHELM_GEO.bascinet = tcMerge(parts)); }
 // half width of each helmet at its rim (the armour's gorget is fitted inside the steel there)
 const MDV_HELM_A = { great: 0.112, bascinet: 0.104, barbute: 0.1076 };
 function mdvHelm(kind) { const k = MDV_HELM_A[kind] ? kind : 'great';
   // (12-06 hunt) the great helm on a 3 mm grid: its 3.8 mm raised bands aliased on 3.8 mm; it also builds faster warm
   // (8-17 ms vs 118: the coarse mesh tripped the crease pass on every build), cold about the same (331 vs 355 ms)
   if (k === 'great') return tagMesh(khelmGreatGeo().clone(), 'glass');   // (12-07 bath, ITEM AE) real geometry
+  if (k === 'bascinet') return tagMesh(khelmBascGeo().clone(), 'glass');
   return tagMesh(mdvSd('helm|' + k, mdvHelmF(k), [-0.136, -0.004, -0.152], [0.136, 0.34, k === 'bascinet' ? 0.262 : 0.16], k === 'bascinet' ? 0.0038 : 0.0030), 'glass'); }
 // how high a helmet sits on a stand's ball (centre cy, radius rb, y scale sy): lowered from above until the inside
 // first meets the ball, then 1.5 mm into it (so it rests, and the float check sees the contact); cached per kind
