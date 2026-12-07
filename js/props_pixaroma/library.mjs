@@ -7645,6 +7645,18 @@ const bladePt = (pt, f, s0) => pt === 'line' ? 1 - f : pt === 'round' ? Math.sqr
   : (2 * f ** 3 - 3 * f * f + 1) + s0 * (f ** 3 - 2 * f * f + f) - 2 * (f ** 3 - f * f);
 const bladeRows = (ps, nP = 36) => { const nB = Math.floor(ps * 60 + 1e-9), x = ps - nB / 60 > 1e-9 ? 1 : 0, N = nB + nP + x;
   return { N, v: t => { const j = Math.round(t * N); return j <= nB ? j / 60 : ps + (1 - ps) * Math.sin(Math.PI / 2 * (j - nB - x) / nP); } }; };
+// a blade lying on its flat (the floor = local +z, the blade bm along +y to the tip at BL): the tilt about x that rests it
+// on the hull. The steepest point seen from the tip is the next support; when it is on the blade (its own flat stands
+// above the line tip -> hilt, now that the point thins to nothing) the walk pivots there and looks again, until the
+// steepest is a HILT point, so it rests on the blade and the hilt (the first step alone = the old rule, the hilt winning)
+function bladeRestTilt(g, bm, BL) {
+  g.updateMatrixWorld(true); const q = new THREE.Vector3(), bp = bm.geometry.attributes.position, pts = []; let yp = BL, zp = 0, tq = 0;
+  for (let i = 0; i < bp.count; i++) if (bp.getY(i) > BL - 1e-6) zp = Math.max(zp, bp.getZ(i));
+  g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { q.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pts.push(q.y, q.z, o === bm ? 1 : 0); } });
+  for (let k = 0; k < 400; k++) { let bi = -1; tq = 0;
+    for (let i = 0; i < pts.length; i += 3) if (pts[i] < yp - 1e-6) { const r = (pts[i + 1] - zp) / (yp - pts[i]); if (r > tq) { tq = r; bi = i; } }
+    if (bi < 0 || !pts[bi + 2]) break; yp = pts[bi]; zp = pts[bi + 1]; }
+  return Math.atan(Math.min(0.3, tq)); }
 function swordMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, kat = P.kind === 'katana', BL = P.blade, W0 = P.width / 2, T0 = kat ? 0.0035 : 0.003;
   // the blade along +y from the guard (y 0) to the tip; u around the cross-section, v along: pkGrid OUT with z = +sin.
@@ -7668,7 +7680,9 @@ function swordMesh(P) {
     for (let i = 0; i < 8; i++) { const y = -0.026 - i * (gl - 0.016) / 7, r = new THREE.TorusGeometry(0.0135 + 0.002 * (-0.018 - y) / gl + 0.0011, 0.0018, 6, 45); r.rotateX(Math.PI / 2); r.translate(0, y, 0); add(tagMesh(r, 'glass')); }   // the wrap rings follow the grip, which WIDENS to the pommel (they shrank toward it, and the last sank into the grip): each 2.9 mm proud, 0.7 mm into it
     const pm = new THREE.CylinderGeometry(0.026, 0.026, 0.02, 32); pm.rotateX(Math.PI / 2); pm.translate(0, -0.018 - gl - 0.022, 0); add(tagMesh(pm, 'cap'));
     const nk = new THREE.CylinderGeometry(0.01, 0.012, 0.012, 16); nk.translate(0, -0.018 - gl - 0.004, 0); add(tagMesh(nk, 'cap')); }
-  if (P.pose === 'lying') { g.rotation.set(Math.PI / 2, 0, Math.PI / 2); }
+  // lying (12-07): tilted onto its point like the newer kinds; laid flat it rested on the guard and pommel (the katana on
+  // its 76 mm tsuba) with the point 11-38 mm up in the air (geo audit: it would tip 1.2-3.1 deg)
+  if (P.pose === 'lying') { g.rotation.x = bladeRestTilt(g, g.children[0], BL); const w = new THREE.Group().add(g); w.rotation.set(Math.PI / 2, 0, Math.PI / 2); return centreGroup(new THREE.Group().add(w)); }
   else if (P.pose === 'stuck') { g.rotation.z = Math.PI; return stuckInMound(g, 0.1, 0.04); }
   return centreGroup(new THREE.Group().add(g));
 }
@@ -7832,16 +7846,8 @@ function swordNewMesh(P) {
   if (P.pose === 'lying') { // lying on its flat (the floor = local +z): tilt the point down until the point AND the hilt touch, the
     // exact tangent from the point's row to the hilt (tan = (z - z_tip) / (BL - y), the steepest); a box from the hilt's widest z
     // forgot that the tilt lifts a hilt point by |y| sin and left every hilt 2-9 mm up, resting on its point (review, 11-29)
-    // (12-07) now that the point thins to nothing, the blade's own flat behind the tip can stand above the line from the tip
-    // to the hilt: walk the hull from the tip (pivot on the steepest point, then again from it) until the steepest is a
-    // HILT point, so it rests on the blade and the hilt (the first step alone = the old rule, when the hilt wins at once)
-    g.updateMatrixWorld(true); const q = new THREE.Vector3(), bm = g.children[0], bp = bm.geometry.attributes.position, pts = []; let yp = BL, zp = 0, tq = 0;
-    for (let i = 0; i < bp.count; i++) if (bp.getY(i) > BL - 1e-6) zp = Math.max(zp, bp.getZ(i));
-    g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { q.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pts.push(q.y, q.z, o === bm ? 1 : 0); } });
-    for (let k = 0; k < 400; k++) { let bi = -1; tq = 0;
-      for (let i = 0; i < pts.length; i += 3) if (pts[i] < yp - 1e-6) { const r = (pts[i + 1] - zp) / (yp - pts[i]); if (r > tq) { tq = r; bi = i; } }
-      if (bi < 0 || !pts[bi + 2]) break; yp = pts[bi]; zp = pts[bi + 1]; }
-    g.rotation.x = Math.atan(Math.min(0.3, tq));
+    // (12-07) the hull walk (bladeRestTilt): the point thins to nothing, so the blade's own flat can be the support
+    g.rotation.x = bladeRestTilt(g, g.children[0], BL);
     const w = new THREE.Group().add(g); w.rotation.set(Math.PI / 2, 0, Math.PI / 2); return centreGroup(new THREE.Group().add(w)); }
   return centreGroup(new THREE.Group().add(g));
 }
