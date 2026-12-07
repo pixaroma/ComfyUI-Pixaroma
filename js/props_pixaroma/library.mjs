@@ -5967,33 +5967,141 @@ function pirMerge(geos) { const ps = [], ns = [];
 const pirRand = seed => { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
 // SHIP'S CANNON on a naval carriage (a 1.4 m iron barrel with reinforcing rings, a knob at the breech and trunnions
 // resting on two stepped wooden cheeks, four small solid wooden wheels, a wedge under the breech), cannonballs beside it
-const CAN_ZONES = 'Zones colours: red = the barrel, yellow = the carriage and the wheels, green = the trunnions, axles and iron fittings, blue = the cannonballs.';
-const CAN_DEF = { balls: 'stack', size: 1 };
-const CAN_PRESETS = [['Ship cannon with cannonballs', {}], ['Ship cannon', { balls: 'none' }], ['Small deck cannon', { size: 0.6 }]];
-const CAN_TABS = [{ id: 'shape', name: 'Cannon', rows: [{ k: 'balls', l: 'Cannonballs', type: 'choice', opts: [['stack', 'A stack beside it'], ['none', 'None']] }, srow('size', 'Size', 0.3, 1.5, 0.01, { nice: [0.6, 1.1] })] }];
-const cannonWords = P => `An old pirate ship cannon: a black cast iron barrel with rings and a round knob at the back, resting on a wooden carriage with stepped sides and four small wooden wheels${P.balls === 'stack' ? ', a small pyramid of iron cannonballs beside it' : ''}, about ${Math.round(1.6 * P.size * 100)} cm long.`;
-const CAN_PROF = [[0, -0.66], [0.035, -0.655], [0.05, -0.63], [0.045, -0.6], [0.028, -0.585], [0.028, -0.56], [0.12, -0.545], [0.165, -0.515], [0.175, -0.49], [0.175, -0.46], [0.17, -0.44],
-  [0.165, -0.2], [0.172, -0.19], [0.172, -0.16], [0.16, -0.15], [0.145, 0.25], [0.152, 0.26], [0.152, 0.29], [0.14, 0.3], [0.12, 0.72], [0.118, 0.74], [0.135, 0.78], [0.14, 0.84], [0.135, 0.86], [0.06, 0.865], [0.06, 0.55], [0, 0.55]];
+// (12-07, the user: "improve the spyglass and the cannon"; it was a fat plain barrel with two flat bands, a box block for
+// the touch hole, slab cheeks and plain discs) REBUILT after the 18th-century naval long gun (Blomefield pattern, the
+// 12-pounder's proportions scaled to a 1.5 m 6-pounder, bore 85 mm): a cast barrel in parts, each a little thinner than
+// the last (base ring, first reinforce + its ring, second reinforce + its ring, the chase, the muzzle astragal, the muzzle
+// swell and lip), a domed breech with the cascabel neck and button, a real bore at the muzzle, the vent on top; trunnions a
+// bore wide on rimbases, set 0.3 bore under the axis at 0.43 of the length. A truck carriage: two cheeks stepped four times
+// down to the rear, arched underneath, the trunnions in half-round notches under iron cap squares; a transom, front and
+// rear axletrees with small solid trucks (the front ones larger) held by linchpins, a bed with the quoin under the base
+// ring, ring bolts and eyebolts on the cheeks, iron bolt heads. "Small deck cannon" is a SWIVEL GUN: a 0.95 m barrel with
+// a tiller at the breech, its trunnions in an iron Y yoke on a pintle in a wooden post on a cross foot.
+const CAN_ZONES = 'Zones colours: red = the barrel, yellow = the wooden carriage, post and wheels, green = the trunnions, axles and iron fittings, blue = the cannonballs.';
+const CAN_DEF = { kind: 'long', balls: 'stack', size: 1 };
+const CAN_PRESETS = [['Ship cannon with cannonballs', {}], ['Ship cannon', { balls: 'none' }], ['Small deck cannon', { kind: 'swivel', balls: 'none' }]];
+const CAN_TABS = [{ id: 'shape', name: 'Cannon', rows: [{ k: 'kind', l: 'Gun', type: 'choice', opts: [['long', 'Long gun on a carriage'], ['swivel', 'Swivel gun on a post']] },
+  { k: 'balls', l: 'Cannonballs', type: 'choice', opts: [['stack', 'A stack beside it'], ['none', 'None']] }, srow('size', 'Size', 0.3, 1.5, 0.01, { nice: [0.6, 1.1] })] }];
+const cannonWords = P => P.kind === 'swivel'
+  ? `A small pirate swivel gun: a short cast iron barrel with rings and a long iron tiller at the back, its trunnions held in an iron Y-shaped yoke that turns on a pin in a wooden post standing on a cross-shaped foot${P.balls === 'stack' ? ', a few small iron balls stacked beside it' : ''}, about ${Math.round(1.3 * P.size * 100)} cm long.`
+  : `An old pirate ship cannon: a long black cast iron barrel with raised rings, a swelling at the muzzle and a round knob at the back, its trunnions under iron straps on a wooden truck carriage with stepped sides, four small solid wooden wheels and a wedge under the breech${P.balls === 'stack' ? ', a small pyramid of iron cannonballs beside it' : ''}, about ${Math.round(1.6 * P.size * 100)} cm long.`;
+// a lathe profile [x along the barrel, r] with every corner rounded over by rad (a bare corner shades as a soft band)
+function canRound(pts, rad) { const o = [pts[0]];
+  for (let i = 1; i + 1 < pts.length; i++) { const [ax, ar] = pts[i - 1], [px, pr] = pts[i], [bx, br] = pts[i + 1], l1 = Math.hypot(px - ax, pr - ar), l2 = Math.hypot(bx - px, br - pr), d = Math.min(rad, l1 * 0.45, l2 * 0.45);
+    if (d < 1e-6) { o.push(pts[i]); continue; }
+    const u1 = [(px - ax) / l1, (pr - ar) / l1], u2 = [(bx - px) / l2, (br - pr) / l2], cr = u1[0] * u2[1] - u1[1] * u2[0];
+    if (Math.abs(cr) < 0.02 && u1[0] * u2[0] + u1[1] * u2[1] > 0) { o.push(pts[i]); continue; }   // nearly straight: keep the point
+    o.push([px - u1[0] * d, pr - u1[1] * d], [px + (u2[0] - u1[0]) * d * 0.29, pr + (u2[1] - u1[1]) * d * 0.29], [px + u2[0] * d, pr + u2[1] * d]); }
+  o.push(pts[pts.length - 1]); return o; }
+// THE BARREL along +x (x 0 = the base ring's back face, x L = the muzzle face), axis at y 0: [x, r] points from the button's
+// back pole round the outside to the muzzle and down the bore to its bottom; L length, b bore. tiller = a swivel gun's
+// breech (a socket for the tiller in place of the cascabel button)
+function canBarrelProf(L, b, tiller) { const P = [], X = f => f * L, B = f => f * b;
+  if (tiller) { P.push([X(-0.045), 0], [X(-0.045), B(0.42)], [X(-0.028), B(0.46)], [X(-0.026), B(0.62)]); }
+  else { const kr = B(0.42), kx = X(-0.072); for (let k = 0; k <= 10; k++) { const a = k / 10 * 2.25; P.push([kx - kr * Math.cos(a), kr * Math.sin(a)]); }   // the button
+    P.push([X(-0.052), B(0.3)], [X(-0.037), B(0.3)], [X(-0.034), B(0.38)], [X(-0.031), B(0.38)]); }   // the neck + its fillet ring
+  for (let k = 0; k <= 10; k++) { const f = k / 10 * Math.PI / 2; P.push([X(-0.027) * Math.cos(f), B(0.45) + B(1.05) * Math.sin(f)]); }   // the domed breech
+  P.push([X(0.003), B(1.61)], [X(0.03), B(1.61)], [X(0.034), B(1.53)], [X(0.04), B(1.52)],   // base ring + fillet
+    [X(0.285), B(1.46)], [X(0.29), B(1.5)], [X(0.296), B(1.53)], [X(0.312), B(1.53)], [X(0.318), B(1.49)],   // first reinforce + its ring
+    [X(0.322), B(1.42)], [X(0.5), B(1.36)], [X(0.505), B(1.4)], [X(0.51), B(1.42)], [X(0.525), B(1.42)], [X(0.53), B(1.38)], [X(0.535), B(1.3)],   // second reinforce + its ring
+    [X(0.545), B(1.26)], [X(0.855), B(1.0)], [X(0.86), B(1.04)]);   // the chase
+  const ac = X(0.873), ar = Math.min(X(0.008), B(0.12));
+  for (let k = 0; k <= 8; k++) { const a = Math.PI - Math.PI * k / 8; P.push([ac + ar * Math.cos(a), B(1.04) + ar * Math.sin(a)]); }   // the muzzle astragal (a half-round bead)
+  P.push([X(0.888), B(1.03)], [X(0.89), B(0.98)], [X(0.9), B(0.97)]);
+  for (let k = 1; k <= 8; k++) { const t = k / 8, s = t * t * (3 - 2 * t); P.push([X(0.9) + X(0.065) * t, B(0.97) + B(0.25) * s]); }   // the muzzle swell
+  P.push([X(0.975), B(1.24)], [X(0.985), B(1.24)], [X(0.99), B(1.19)], [X(1), B(1.15)], [X(1), B(0.56)], [X(0.997), B(0.5)], [X(0.62), B(0.5)], [X(0.62), 0]);   // lip, face, the bore
+  return P; }
+function canBarrelGeo(L, b, tiller) { const prof = canRound(canBarrelProf(L, b, tiller), b * 0.035);
+  return new THREE.LatheGeometry(prof.map(([x, r]) => new THREE.Vector2(Math.max(0, r), x)), 72).rotateZ(-Math.PI / 2); }
+// the radius of the barrel's OUTSIDE at x (the profile read back), for placing parts on it
+function canRadiusAt(L, b, tiller, x) { const P = canBarrelProf(L, b, tiller); let best = 0;
+  for (let i = 0; i + 1 < P.length; i++) { const [x0, r0] = P[i], [x1, r1] = P[i + 1]; if ((x - x0) * (x - x1) <= 0 && x1 !== x0 && x0 < L * 0.995) best = Math.max(best, r0 + (r1 - r0) * (x - x0) / (x1 - x0)); }
+  return best; }
+// a solid wooden truck (wheel) of radius R, half thickness T, its axis along z, the boss on the +z face; side = -1 mirrors it
+function canTruck(R, T, side) { const p = [[0, -T], [R - 0.006, -T], [R, -T + 0.006], [R, T - 0.006], [R - 0.006, T], [0.064, T], [0.058, T + 0.012], [0.04, T + 0.014], [0, T + 0.014]];
+  const g = new THREE.LatheGeometry(p.map(([r, y]) => new THREE.Vector2(r, y)), 64); return g.rotateX(side * Math.PI / 2); }
+// an eyebolt out of a cheek face (normal +-z) at (x, y), and optionally a ring hanging in it, RESTING on the eye's bottom
+function canEyebolt(add, x, y, zFace, s, ring) { const out = s * 0.03, ez = zFace + s * out;
+  add(tagMesh(new THREE.CylinderGeometry(0.0075, 0.0075, 0.045, 20, 4).rotateX(Math.PI / 2).translate(x, y, zFace + s * (0.0225 - 0.025)), 'foot'));
+  add(tagMesh(new THREE.TorusGeometry(0.016, 0.006, 16, 40).rotateY(Math.PI / 2).translate(x, y, ez), 'foot'));
+  if (ring) add(tagMesh(new THREE.TorusGeometry(0.036, 0.007, 16, 56).translate(x, y - 0.0032 - 0.036, ez), 'foot')); }   // its top through the eye, resting 0.2 mm into the eye's bottom
+const CAN_GEO = {};
 function cannonMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, Yb = 0.525, rw = 0.14;
-  add(tagMesh(fdLathe(CAN_PROF, 48).rotateZ(-Math.PI / 2).translate(0, Yb, 0), 'cap'));
-  add(tagMesh(new THREE.CylinderGeometry(0.045, 0.045, 0.56, 24, 8).rotateX(Math.PI / 2).translate(0.1, Yb, 0), 'foot'));
-  const ch = [[-0.48, 0.196], [0.36, 0.196], [0.36, 0.474], [-0.02, 0.474], [-0.02, 0.394], [-0.22, 0.394], [-0.22, 0.314], [-0.48, 0.314]];
-  for (const s of [-1, 1]) {
-    add(tagMesh(new THREE.ExtrudeGeometry(new THREE.Shape(ch.map(([u, v]) => new THREE.Vector2(u, v))), { depth: 0.08, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2 }).translate(0, 0, s > 0 ? 0.186 : -0.266), 'label'));
-    add(sfBox(0.12, 0.018, 0.09, 0.1, Yb + 0.044, s * 0.226, 'foot', 0.004));
-    add(tagMesh(new THREE.TorusGeometry(0.03, 0.006, 8, 45).translate(-0.12, 0.29, s * 0.276), 'foot'));
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, swivel = P.kind === 'swivel';
+  if (!swivel) {
+    // the barrel: 1.5 m, bore 85 mm, axis at Ya; trunnions (radius rt) 0.3 bore under it at Xt
+    const L = 1.5, b = 0.085, Xt = 0.43 * L, rt = 0.5 * b, Yt = 0.42, Ya = Yt + 0.3 * b, zIn = 0.129, ct = 0.09, zOut = zIn + ct;
+    if (!CAN_GEO.long) CAN_GEO.long = canBarrelGeo(L, b, false);
+    add(tagMesh(CAN_GEO.long.clone().translate(0, Ya, 0), 'cap'));
+    // the vent (touch hole) on top of the first reinforce: a small raised ring round the hole, sunk 1 mm into the barrel
+    add(tagMesh(new THREE.TorusGeometry(0.0075, 0.0028, 12, 40).rotateX(Math.PI / 2).translate(0.1 * L, Ya + canRadiusAt(L, b, false, 0.1 * L) + 0.0017, 0), 'cap'));
+    const rB = canRadiusAt(L, b, false, Xt);
+    for (const s of [-1, 1]) {   // trunnions on rimbases, out through the cheeks' notches
+      add(tagMesh(new THREE.CylinderGeometry(rt, rt, zOut + 0.012 - (rB - 0.03), 40, 2).rotateX(Math.PI / 2).translate(Xt, Yt, s * (rB - 0.03 + (zOut + 0.012 - (rB - 0.03)) / 2)), 'foot'));
+      add(tagMesh(new THREE.CylinderGeometry(0.7 * b, 0.7 * b, 0.026, 48, 1).rotateX(Math.PI / 2).translate(Xt, Yt, s * (rB - 0.006)), 'cap')); }
+    // the cheeks: front face, a sloped cut, the trunnion notch, four steps down to the rear; underneath an arch between the axletrees
+    const rn = rt + 0.0008, sh = new THREE.Shape();
+    sh.moveTo(-0.04, 0.18); sh.lineTo(0.1, 0.18); sh.quadraticCurveTo(0.39, 0.275, 0.68, 0.2); sh.lineTo(0.84, 0.2); sh.lineTo(0.84, 0.37); sh.lineTo(0.775, Yt);
+    sh.lineTo(Xt + rn, Yt); sh.absarc(Xt, Yt - 0.0008, rn, 0, -Math.PI, true); sh.lineTo(Xt - rn, Yt);
+    sh.lineTo(0.52, Yt); sh.lineTo(0.52, 0.36); sh.lineTo(0.38, 0.36); sh.lineTo(0.38, 0.3); sh.lineTo(0.2, 0.3); sh.lineTo(0.2, 0.245); sh.lineTo(-0.04, 0.245); sh.lineTo(-0.04, 0.18);
+    for (const s of [-1, 1]) { const ch = new THREE.ExtrudeGeometry(sh, { depth: ct - 0.012, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 3, curveSegments: 24 });
+      add(tagMesh(ch.translate(0, 0, s > 0 ? zIn + 0.006 : -zOut + 0.006), 'label'));
+      // the cap square over the trunnion: a half ring with a foot each side lying on the cheek top, bolted down
+      const ro = rt + 0.016, ri = rn + 0.0003, a1 = Math.asin(0.012 / ro), cs = new THREE.Shape();
+      cs.moveTo(Xt + rt + 0.05, Yt); cs.lineTo(Xt + rt + 0.05, Yt + 0.012); cs.lineTo(Xt + ro * Math.cos(a1), Yt + 0.012); cs.absarc(Xt, Yt - 0.0008, ro, a1, Math.PI - a1, false);
+      cs.lineTo(Xt - rt - 0.05, Yt + 0.012); cs.lineTo(Xt - rt - 0.05, Yt); cs.lineTo(Xt - ri, Yt); cs.absarc(Xt, Yt - 0.0008, ri, Math.PI, 0, true); cs.lineTo(Xt + rt + 0.05, Yt);
+      add(tagMesh(new THREE.ExtrudeGeometry(cs, { depth: 0.056, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2, curveSegments: 24 }).translate(0, 0, s * (zIn + ct / 2) - 0.028), 'foot'));
+      for (const bx of [Xt + rt + 0.03, Xt - rt - 0.03]) add(tagMesh(new THREE.CylinderGeometry(0.011, 0.012, 0.008, 6).translate(bx, Yt + 0.016, s * (zIn + ct / 2)), 'foot'));
+      // iron bolt heads through the cheek (at the axletrees, under the trunnion, at the steps)
+      for (const [bx, by] of [[0.74, 0.24], [0.06, 0.212], [Xt, 0.33], [0.3, 0.265], [0.5, 0.335]]) add(tagMesh(new THREE.CylinderGeometry(0.011, 0.011, 0.012, 24).rotateX(Math.PI / 2).translate(bx, by, s * (zOut + 0.001)), 'foot'));
+      // the breeching ring bolt (a ring in an eyebolt) mid-cheek, the tackle eyebolts at the front and the rear
+      canEyebolt(add, 0.44, 0.31, s * zOut, s, true); canEyebolt(add, 0.8, 0.27, s * zOut, s, false); canEyebolt(add, -0.0, 0.215, s * zOut, s, false); }
+    // the transom between the cheeks at the front, the axletrees (a beam across with round arms through the trucks)
+    add(sfBox(0.12, 0.11, 2 * zIn + 0.01, 0.76, 0.21, 0, 'label', 0.006));
+    for (const [ax, R, top] of [[0.74, 0.15, 0.2], [0.04, 0.13, 0.18]]) {
+      add(sfBox(0.12, 0.1, 2 * zOut + 0.012, ax, top - 0.1, 0, 'label', 0.008));
+      add(tagMesh(new THREE.CylinderGeometry(0.03, 0.03, 2 * (zOut + 0.125), 32, 6).rotateX(Math.PI / 2).translate(ax, R, 0), 'foot'));
+      for (const s of [-1, 1]) { const zc = s * (zOut + 0.006 + 0.04);
+        add(tagMesh(canTruck(R, 0.035, s).translate(ax, R, zc), 'label'));
+        add(tagMesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.075, 16, 8).translate(ax, R, s * (zOut + 0.006 + 0.04 + 0.035 + 0.014 + 0.012)), 'foot')); } }   // the linchpin (rows along it: vertices inside the axle it goes through)
+    // the bed on the rear axletree, the quoin on it under the base ring (its top touches the ring's underside), a knob to pull it
+    add(sfBox(0.37, 0.03, 2 * zIn + 0.01, 0.155, 0.18, 0, 'label', 0.004));
+    const xc = 0.0255, yc = Ya - canRadiusAt(L, b, false, xc), k = 0.25, q = new THREE.Shape(), qy = x => yc - k * (x - xc);
+    // (the bevel grows the outline 4 mm: the shape is drawn 4 mm in, its top 0.3 mm under the ring, its bottom on the bed)
+    const qb = 0.21 + 0.004, qt = x => qy(x) - 0.004 / Math.cos(Math.atan(k)) - 0.0003;
+    q.moveTo(-0.016, qb); q.lineTo(0.246, qb); q.lineTo(0.246, qt(0.246)); q.lineTo(-0.016, qt(-0.016)); q.lineTo(-0.016, qb);
+    add(tagMesh(new THREE.ExtrudeGeometry(q, { depth: 0.142, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2 }).translate(0, 0, -0.071), 'label'));
+    add(tagMesh(new THREE.CylinderGeometry(0.014, 0.014, 0.05, 24, 2).rotateZ(Math.PI / 2).translate(-0.041, 0.255, 0), 'foot'));   // a knob on its back to pull it
+    if (P.balls === 'stack') { const rb = 0.042, x0 = 0.3, z0 = zOut + 0.24, h = rb * Math.sqrt(3);
+      for (const [x, y, z] of [[x0 - rb, rb, z0], [x0 + rb, rb, z0], [x0, rb, z0 + h], [x0, rb + 2 * rb * Math.sqrt(2 / 3), z0 + h / 3]]) add(tagMesh(new THREE.SphereGeometry(rb, 40, 24).translate(x, y, z), 'glass')); }
+  } else {
+    // SWIVEL GUN: a 0.95 m barrel (bore 45 mm) with a tiller, trunnions on the axis held in a Y yoke on a pintle in a post
+    const L = 0.95, b = 0.045, Xt = 0.45 * L, rt = 0.42 * b, Ya = 0.99, post = 0.11, top = 0.86;
+    if (!CAN_GEO.swivel) CAN_GEO.swivel = canBarrelGeo(L, b, true);
+    add(tagMesh(CAN_GEO.swivel.clone().translate(-Xt, Ya, 0), 'cap'));
+    // the tiller: an iron bar out of the breech socket, sloping down a little, a ball at its end
+    const t0 = new THREE.Vector3(-Xt - 0.035 * L, Ya, 0), t1 = new THREE.Vector3(-Xt - 0.43, Ya - 0.05, 0);
+    { const d = t1.clone().sub(t0), m = t0.clone().add(t1).multiplyScalar(0.5).addScaledVector(d.clone().normalize(), -0.015);
+      add(tagMesh(new THREE.CylinderGeometry(0.011, 0.012, d.length() + 0.03, 24, 4).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())).translate(m.x, m.y, m.z), 'foot')); }
+    add(tagMesh(new THREE.SphereGeometry(0.02, 32, 20).translate(t1.x, t1.y, 0), 'foot'));
+    const rB = canRadiusAt(L, b, true, Xt), zy = rB + 0.012 + 0.011;   // the yoke's arms just outside the barrel
+    for (const s of [-1, 1]) { add(tagMesh(new THREE.CylinderGeometry(rt, rt, zy + 0.03 - (rB - 0.01), 32, 2).rotateX(Math.PI / 2).translate(0, Ya, s * (rB - 0.01 + (zy + 0.03 - (rB - 0.01)) / 2)), 'foot'));
+      add(tagMesh(new THREE.TorusGeometry(rt + 0.009, 0.009, 16, 48).translate(0, Ya, s * zy), 'foot')); }   // the yoke's eye round the trunnion
+    // the yoke: from one eye down, round under the barrel, up to the other (a round iron bar), the pintle down into the post
+    const yb = top + 0.045;
+    const yk = []; yk.push(new THREE.Vector3(0, Ya - rt - 0.01, -zy)); for (let k = 0; k <= 20; k++) { const a = Math.PI * k / 20; yk.push(new THREE.Vector3(0, yb + zy * 0.9 * (1 - Math.sin(a)), -zy * Math.cos(a))); } yk.push(new THREE.Vector3(0, Ya - rt - 0.01, zy));
+    add(gaTube(yk, () => 0.011, 16, COL.foot, 200)).userData.zone = 'foot';
+    add(tagMesh(new THREE.CylinderGeometry(0.017, 0.017, 0.1, 24, 4).translate(0, top - 0.04, 0), 'foot'));
+    add(tagMesh(new THREE.CylinderGeometry(0.028, 0.028, 0.012, 32).translate(0, top + 0.006, 0), 'foot'));   // the socket plate
+    // the post (square, rounded edges) with an iron band at its top, on a cross foot of two boards and four braces
+    add(sfBox(post, top, post, 0, 0.05, 0, 'label', 0.008));
+    add(sfBox(post + 0.012, 0.05, post + 0.012, 0, top - 0.07, 0, 'foot', 0.004));
+    add(sfBox(0.7, 0.05, 0.12, 0, 0, 0, 'label', 0.006)); add(sfBox(0.12, 0.05, 0.7, 0, 0, 0, 'label', 0.006));
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const br = new THREE.ExtrudeGeometry(new THREE.Shape().moveTo(0.004, 0.004).lineTo(0.2, 0.004).lineTo(0.004, 0.24).lineTo(0.004, 0.004), { depth: 0.05, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2 });
+      br.translate(0, 0, -0.025); br.rotateY(Math.atan2(-dz, dx)); br.translate(dx * post / 2, 0.05, dz * post / 2); add(tagMesh(br, 'label')); }
+    if (P.balls === 'stack') { const rb = 0.022, x0 = 0.28, z0 = 0.22, h = rb * Math.sqrt(3);
+      for (const [x, y, z] of [[x0 - rb, rb, z0], [x0 + rb, rb, z0], [x0, rb, z0 + h], [x0, rb + 2 * rb * Math.sqrt(2 / 3), z0 + h / 3]]) add(tagMesh(new THREE.SphereGeometry(rb, 36, 22).translate(x, y, z), 'glass')); }
   }
-  for (const x of [0.22, -0.32]) {
-    add(sfBox(0.11, 0.1, 0.62, x, rw - 0.05, 0, 'foot', 0.008));
-    for (const s of [-1, 1]) { add(tagMesh(new THREE.CylinderGeometry(rw, rw, 0.06, 32).rotateX(Math.PI / 2).translate(x, rw, s * 0.3), 'label'));
-      add(tagMesh(new THREE.CylinderGeometry(0.028, 0.028, 0.05, 24).rotateX(Math.PI / 2).translate(x, rw, s * 0.345), 'foot')); }
-  }
-  // the bed: a block across the rear axletree; the wedge (quoin) on it under the breech
-  add(sfBox(0.1, 0.04, 0.32, -0.32, 0.19, 0, 'label', 0.005));
-  add(sfBox(0.22, 0.127, 0.35, -0.33, 0.23, 0, 'label', 0.005));
-  if (P.balls === 'stack') { const rb = 0.058, z0 = 0.52;
-    for (const [x, y, z] of [[0, rb, z0], [2 * rb, rb, z0], [rb, rb, z0 + rb * Math.sqrt(3)], [rb, rb + 2 * rb * Math.sqrt(2 / 3), z0 + rb / Math.sqrt(3)]]) add(tagMesh(new THREE.SphereGeometry(rb, 24, 16).translate(x - 0.05, y, z), 'glass')); }
   g.scale.setScalar(clamp(+P.size || 1, 0.3, 1.5));
   return centreGroup(new THREE.Group().add(g));
 }
