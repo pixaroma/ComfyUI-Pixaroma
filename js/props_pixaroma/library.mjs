@@ -28172,13 +28172,23 @@ function cartonsMesh(P) {
 }
 function shelvingMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = 1.8, W = 0.9, D = 0.45, n = P.shelves === '5' ? 5 : 4, a = 0.035, t = 0.002;
-  const Ls = new THREE.Shape([[0, 0], [a, 0], [a, t], [t, t], [t, a], [0, a]].map(([x, y]) => new THREE.Vector2(x, y)));
+  // (12-07 props-basic, "plain posts + shelves, no bolts / bracing") slotted-angle shelving as it is made: each post is two
+  // 2 mm flanges punched with 6 x 16 mm slots every 38 mm (1.5 in), a bolt head at every beam end on both outer faces, an X
+  // brace of flat strap across the back bolted at the corners, chamfered plastic feet
+  const hp = H - 0.01, slots = (s, u0) => { for (let v = 0.03; v < hp - 0.02; v += 0.0381) { const q = new THREE.Path(); bsRRPath(q, u0, v, 0.006, 0.016, 0.003); s.holes.push(q); } return s; };
+  const fl = (u0, u1, uc) => { const s = new THREE.Shape(); s.moveTo(u0, 0); s.lineTo(u1, 0); s.lineTo(u1, hp); s.lineTo(u0, hp); s.lineTo(u0, 0); return new THREE.ExtrudeGeometry(slots(s, uc), { depth: t, bevelEnabled: false, curveSegments: 4 }); };
+  const Lg = tcMerge([fl(t, a, (a + t) / 2).translate(0, 0, -t), fl(0, a, a / 2).rotateY(Math.PI / 2)]);
   for (const [sx, sz, th] of [[-1, 1, 0], [-1, -1, -Math.PI / 2], [1, 1, Math.PI / 2], [1, -1, Math.PI]]) {
-    add(tagMesh(new THREE.ExtrudeGeometry(Ls, { depth: H - 0.01, steps: 36, bevelEnabled: false }).rotateX(-Math.PI / 2).rotateY(th).translate(sx * W / 2, 0.01, sz * D / 2), 'glass'));
-    add(rwBox(0.04, 0.012, 0.04, sx * (W / 2 - 0.018), 0, sz * (D / 2 - 0.018), 'foot')); }
+    add(tagMesh(Lg.clone().rotateY(th).translate(sx * W / 2, 0.01, sz * D / 2), 'glass'));
+    add(sfBox(0.045, 0.012, 0.045, sx * (W / 2 - 0.018), 0, sz * (D / 2 - 0.018), 'foot', 0.003)); }
   const ys = []; for (let i = 0; i < n; i++) ys.push(0.15 + i * (H - 0.2) / (n - 1));
   for (const y of ys) { for (const q of [-1, 1]) { add(rwBox(W, 0.04, 0.012, 0, y - 0.04, q * (D / 2 - t - 0.006), 'glass')); add(rwBox(0.012, 0.04, D, q * (W / 2 - t - 0.006), y - 0.04, 0, 'glass')); }
-    add(rwBox(W - 2 * t - 0.004, 0.016, D - 2 * t - 0.004, 0, y, 0, 'label')); }
+    add(rwBox(W - 2 * t - 0.004, 0.016, D - 2 * t - 0.004, 0, y, 0, 'label'));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { add(bsPin(0.0045, 0.0025, 'z', sx * (W / 2 - (a + t) / 2), y - 0.02, sz * D / 2, sz, 'label')); add(bsPin(0.0045, 0.0025, 'x', sx * W / 2, y - 0.02, sz * (D / 2 - a / 2), sx, 'label')); } }
+  // the X brace: two 25 x 2 mm straps on the back faces of the posts, the second 2 mm further out where they cross
+  { const y0 = ys[0] + 0.03, y1 = ys[n - 1] - 0.08, x0 = W / 2 - (a + t) / 2, len = Math.hypot(2 * x0, y1 - y0), ang = Math.atan2(y1 - y0, 2 * x0);
+    for (const k of [0, 1]) { const zb = -D / 2 - 0.001 - k * 0.002; add(tagMesh(new THREE.BoxGeometry(len + 0.03, 0.025, 0.002).rotateZ(k ? -ang : ang).translate(0, (y0 + y1) / 2, zb), 'glass'));
+      for (const [x, y] of k ? [[-x0, y1], [x0, y0]] : [[-x0, y0], [x0, y1]]) add(bsPin(0.0045, 0.0025, 'z', x, y, zb - 0.001, -1, 'label')); } }
   if (P.load === 'boxes') { const put = (G, x, i, z, ry = 0) => { G.position.set(x, ys[i] + 0.014, z); G.rotation.y = ry; g.add(G); };
     put(wrCarton(0.4, 0.3, 0.35), -0.2, 0, 0); put(wrCarton(0.35, 0.35, 0.35), 0.22, 0, 0.01, 0.06);
     put(wrCarton(0.25, 0.2, 0.25), -0.28, 1, 0.02); put(wrCarton(0.25, 0.2, 0.25), 0.0, 1, 0, -0.05); put(wrCarton(0.2, 0.15, 0.2), 0.27, 1, 0.03);
@@ -28188,11 +28198,19 @@ function shelvingMesh(P) {
 function steelDrumMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, D = new THREE.Group(), da = m => { D.add(m); return m; }, open = P.head === 'open';
   const pr = [[0.0002, 0.012], [0.28, 0.012], [0.29, 0], [0.302, 0], [0.305, 0.015], [0.2925, 0.03]];
-  for (const y0 of [0.293, 0.587]) pr.push([0.2925, y0 - 0.012], [0.302, y0 - 0.004], [0.302, y0 + 0.004], [0.2925, y0 + 0.012]);
+  // (12-07 props-basic, "plain drum: no bungs, chime rim": they were there but too small to read) a swedge rib 4 cm in from
+  // each chime as on a real 55 gal drum, the vertical weld seam, a curved product label, and the bungs as a raised flange ring
+  // with a cap carrying a cross lug (2 in and 3/4 in), the open head's bolt-ring lever lock with its bolt
+  const swg = y0 => pr.push([0.2925, y0 - 0.006], [0.2965, y0 - 0.002], [0.2965, y0 + 0.002], [0.2925, y0 + 0.006]);
+  swg(0.07); for (const y0 of [0.293, 0.587]) pr.push([0.2925, y0 - 0.012], [0.302, y0 - 0.004], [0.302, y0 + 0.004], [0.2925, y0 + 0.012]); swg(0.81);
   pr.push([0.2925, 0.85], [0.305, 0.865], [0.302, 0.88], [0.29, 0.88], [0.28, open ? 0.876 : 0.868], [0.0002, open ? 0.876 : 0.868]);
   da(lbRev(pr, COL.liquid, null, 64));
-  if (open) { da(tagMesh(new THREE.TorusGeometry(0.303, 0.01, 8, 64).rotateX(Math.PI / 2).translate(0, 0.874, 0), 'glass')); da(rwBox(0.06, 0.03, 0.05, 0, 0.86, 0.31, 'glass')); da(fsCyl(0.03, 0.012, 'y', 0.18, 0.88, 0, 'glass', 18)); }
-  else { da(fsCyl(0.035, 0.02, 'y', 0.2, 0.87, 0.0, 'glass', 18)); da(fsCyl(0.018, 0.018, 'y', -0.2, 0.869, 0.0, 'glass', 14)); }
+  da(tagMesh(new THREE.BoxGeometry(0.004, 0.78, 0.003).translate(0, 0.44, 0.2925).rotateY(0.2), 'liquid'));
+  da(tagMesh(ssLathe([[0.2922, 0.34], [0.2945, 0.34], [0.2945, 0.54], [0.2922, 0.54]], 0.55, 0.8, 32), 'label'));
+  const yh = open ? 0.876 : 0.868, bung = (x, r) => { da(tagMesh(new THREE.TorusGeometry(r + 0.004, 0.003, 12, 40).rotateX(Math.PI / 2).translate(x, yh + 0.001, 0), 'glass')); da(fsCyl(r, 0.012, 'y', x, yh + 0.005, 0, 'glass', 40));
+    for (const q of [0, 1]) da(tagMesh(new THREE.BoxGeometry(r * 1.5, 0.004, 0.004).rotateY(q * Math.PI / 2).translate(x, yh + 0.0125, 0), 'glass')); };
+  if (open) { da(tagMesh(new THREE.TorusGeometry(0.303, 0.01, 12, 64).rotateX(Math.PI / 2).translate(0, 0.874, 0), 'glass')); da(sfBox(0.07, 0.03, 0.05, 0, 0.86, 0.31, 'glass', 0.004)); bung(0.18, 0.03); }
+  else { bung(0.2, 0.033); bung(-0.2, 0.016); }
   if (P.pose === 'side') { D.rotation.z = Math.PI / 2; D.position.set(0.44, 0.305, 0);
     for (const x of [-0.38, 0.38]) for (const q of [-1, 1]) { const sh = new THREE.Shape([[0.19, 0], [0.34, 0], [0.34, 0.03], [0.19, 0.08]].map(([a, b]) => new THREE.Vector2(a, b)));
       add(tagMesh(new THREE.ExtrudeGeometry(sh, { depth: 0.12, steps: 3, bevelEnabled: false }).translate(0, 0, -0.06).rotateY(q > 0 ? -Math.PI / 2 : Math.PI / 2).translate(x, 0, 0), 'label')); } }
