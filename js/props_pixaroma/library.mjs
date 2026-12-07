@@ -21601,7 +21601,7 @@ const EST_DEF = { kind: 'basket' };
 const EST_PRESETS = [['Easter basket', {}], ['Easter eggs', { kind: 'eggs' }]];
 const EST_TABS = [{ id: 'shape', name: 'Easter', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['basket', 'Basket with eggs'], ['eggs', 'Eggs on the ground']] }] }];
 const easterWords = P => P.kind === 'basket' ? 'A woven Easter basket with a handle, paper grass and decorated eggs.' : 'Decorated Easter eggs: stripes, dots and zigzags.';
-const HOLIDAY_ZONES = 'Zones colours: green = fir branches, needles, grass, coal, the stem, red = tree skirt, scarf, pumpkin, berries, flames, the bow, blue = snowballs, white pumpkin, yellow = lights, the star, trunk, twigs, candles, the basket, purple = tree stand, candle holders; ornaments and eggs in all four.';
+const HOLIDAY_ZONES = 'Zones colours: green = fir branches, needles, grass, coal, the stem, the snowman\'s top hat, red = tree skirt, scarf, pumpkin, berries, flames, the bow, the carrot nose, the beanie and the hat band, blue = snowballs, white pumpkin, yellow = lights, the star, trunk, twigs, candles, the basket, the wreath\'s easel, purple = tree stand, candle holders, the beanie\'s pompom; ornaments and eggs in all four.';
 /* ======================= HOLIDAYS 2 (11-30) ======================= */
 // Nine more holiday things (the user, 11-30): a Christmas stocking, a nutcracker, a Santa hat; a witch hat, a gravestone,
 // a sheet ghost, a bat; a chocolate Easter bunny, an egg dyeing set. Real sizes from listings (sources in each header).
