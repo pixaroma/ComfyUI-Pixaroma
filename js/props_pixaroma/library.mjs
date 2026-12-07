@@ -37449,25 +37449,25 @@ const HORN_TABS = [{ id: 'shape', name: 'Horn', rows: [{ k: 'stand', l: 'Stand',
 const hornWords = P => `A Viking drinking horn: a curved polished cow horn with a decorated metal rim and a metal tip, ${P.stand === 'stand' ? 'resting on a small wooden stand' : 'lying on the table'}, about ${Math.round(36 * P.size)} cm long.`;
 function mdvHorn() {   // in the x-y plane: the mouth up-left, the belly down, the tip curling up-right
   const c = new THREE.CatmullRomCurve3([mdvV(-0.13, 0.13, 0), mdvV(-0.1, 0.05, 0), mdvV(-0.03, 0.0, 0), mdvV(0.06, 0.015, 0), mdvV(0.12, 0.06, 0), mdvV(0.14, 0.11, 0)], false, 'centripetal');
-  const N = 90, F = c.computeFrenetFrames(N, false), M = 40, r = (t) => 0.041 * Math.pow(1 - t, 0.85) + 0.0035, wall = 0.0035, rows = [];
+  const N = 90, F = c.computeFrenetFrames(N, false), M = 64, r = (t) => 0.041 * Math.pow(1 - t, 0.85) + 0.0035, wall = 0.0035, rows = [];
   const ring = (i, rad, cx = 0) => { const p = c.getPointAt(i / N), n = F.normals[i], b = F.binormals[i], o = [];
     for (let j = 0; j < M; j++) { const a = 2 * Math.PI * j / M, cs = Math.cos(a) * rad, sn = -Math.sin(a) * rad; o.push([p.x + n.x * cs + b.x * sn + cx, p.y + n.y * cs + b.y * sn, p.z + n.z * cs + b.z * sn]); } return o; };
   for (let i = 22; i >= 0; i--) rows.push(ring(i, r(i / N) - wall));
   rows.push(ring(0, r(0) - wall * 0.3)); for (let i = 0; i <= N; i++) rows.push(ring(i, r(i / N)));
   const g = new THREE.Group(); g.add(swLoops(rows, COL.glass, false));
   const p0 = c.getPointAt(0), t0 = c.getTangentAt(0), q = new THREE.Quaternion().setFromUnitVectors(mdvV(0, 1, 0), t0.clone().negate());
-  for (const [dy, rr, h] of [[0.006, r(0) + 0.003, 0.02]]) { const band = new THREE.CylinderGeometry(rr, rr, h, 48, 2, true); band.translate(0, -dy, 0); band.applyQuaternion(q); band.translate(p0.x, p0.y, p0.z); g.add(tagMesh(band, 'label')); }
-  const tor = new THREE.TorusGeometry(r(0) + 0.001, 0.003, 8, 48).rotateX(Math.PI / 2); tor.applyQuaternion(q); tor.translate(p0.x, p0.y, p0.z); g.add(tagMesh(tor, 'label'));
-  const p1 = c.getPointAt(1), t1 = c.getTangentAt(1), tip = new THREE.SphereGeometry(0.009, 14, 10); tip.translate(p1.x + t1.x * 0.004, p1.y + t1.y * 0.004, p1.z); g.add(tagMesh(tip, 'label'));
+  for (const [dy, rr, h] of [[0.006, r(0) + 0.003, 0.02]]) { const band = new THREE.CylinderGeometry(rr, rr, h, 64, 2, true); band.translate(0, -dy, 0); band.applyQuaternion(q); band.translate(p0.x, p0.y, p0.z); g.add(tagMesh(band, 'label')); }
+  const tor = new THREE.TorusGeometry(r(0) + 0.001, 0.003, 24, 64).rotateX(Math.PI / 2); tor.applyQuaternion(q); tor.translate(p0.x, p0.y, p0.z); g.add(tagMesh(tor, 'label'));
+  const p1 = c.getPointAt(1), t1 = c.getTangentAt(1), tip = new THREE.SphereGeometry(0.009, 48, 24); tip.translate(p1.x + t1.x * 0.004, p1.y + t1.y * 0.004, p1.z); g.add(tagMesh(tip, 'label'));
   return { g, c }; }
 function hornMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = mdvHorn();
   if (P.stand === 'stand') { const hb = new THREE.Box3().setFromObject(H.g, true), lift = 0.05 - hb.min.y + 0.012; H.g.position.y = lift; add(H.g); H.g.updateMatrixWorld(true);
     add(sfBox(0.26, 0.02, 0.09, 0, 0, 0, 'foot', 0.004));
     for (const x of [-0.06, 0.07]) { let yb = Infinity; const v = new THREE.Vector3(); H.g.traverse((o) => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (Math.abs(v.x - x) < 0.006 && Math.abs(v.z) < 0.01) yb = Math.min(yb, v.y); } });
-      add(chBar(mdvV(x, 0.018, 0), mdvV(x, yb + 0.002, 0), 0.007, 0.006, 12, 'foot', false));
-      add(tagMesh(new THREE.TorusGeometry(0.012, 0.0035, 8, 20, Math.PI).rotateZ(Math.PI).translate(x, yb + 0.008, 0).rotateX(0), 'foot')); } }
-  else { const w = mdvLay(H.g); w.rotation.y = 0.3; add(w); }
+      add(chBar(mdvV(x, 0.018, 0), mdvV(x, yb + 0.002, 0), 0.007, 0.006, 36, 'foot', false));
+      add(tagMesh(new THREE.TorusGeometry(0.012, 0.0035, 24, 24, Math.PI).rotateZ(Math.PI).translate(x, yb + 0.008, 0).rotateX(0), 'foot')); } }   // (12-07 facets) round at the user's 900 %: the tip ball 48 x 24 (was 14 x 10), horn 64 round (40), rim band + ring 64 (48), ring tube 24 (8), stand bars 40 (16), cradles 24 x 24 (8 x 20)
+  else { const w = new THREE.Group().add(H.g); w.rotation.set(0, 0.3, 0.39940404); add(w); }   // (12-07 facets) the rest mdvLay found before the finer tip ball (it balances on the VERTEX average, which the ball's 1225 vertices pulled to the tip: the horn rocked mouth-up); the shape never changes, so the angle is fixed
   g.scale.setScalar(clamp(+P.size || 1, 0.6, 1.6)); return centreGroup(new THREE.Group().add(g)); }
 // ---- CROWN: a royal crown (a jewelled gold band, crosses and fleurs-de-lis, arches over a velvet cap, an orb and cross
 // on top, an ermine rim) or an open crown with points; on a velvet cushion with tassels, alone, or with an orb and sceptre
