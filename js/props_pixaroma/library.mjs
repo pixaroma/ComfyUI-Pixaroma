@@ -14683,7 +14683,11 @@ function filingCabinetMesh(P) {
   for (let k = 0; k < n; k++) { const yb = 0.05 + k * hd + 0.002, hh = hd - 0.004, o = k === openK ? out : 0, fz = f + 0.009 + o, yh = yb + hh * 0.62, fr = fz + 0.009;
     add(sfBox(W - 0.006, hh, 0.018, 0, yb, fz, 'liquid', 0.004));
     add(gaTube([ofV(-0.065, yh, fr - 0.003), ofV(-0.064, yh, fr + 0.018), ofV(-0.054, yh, fr + 0.028), ofV(0.054, yh, fr + 0.028), ofV(0.064, yh, fr + 0.018), ofV(0.065, yh, fr - 0.003)], () => 0.0055, 10, COL.label, 40));
-    add(sfBox(0.09, 0.04, 0.004, 0, yh + 0.035, fr - 0.001, 'label', 0.0012));
+    // (12-07 basic pass, "plain drawer boxes, plain pulls") the label HOLDER is a frame with its card behind a 2 mm lip,
+    // and every drawer front has a pressed RIM 14 mm in from its edges (the stiffening a steel front is pressed with)
+    add(sfBox(0.09, 0.04, 0.003, 0, yh + 0.035, fr - 0.0015, 'label', 0.001)); add(sfBox(0.078, 0.028, 0.001, 0, yh + 0.041, fr + 0.0005, 'glass', 0.0004));
+    for (const [bx, by, bw, bh] of [[0, yh + 0.035, 0.09, 0.006], [0, yh + 0.069, 0.09, 0.006], [-0.042, yh + 0.035, 0.006, 0.04], [0.042, yh + 0.035, 0.006, 0.04]]) add(sfBox(bw, bh, 0.0026, bx, by, fr + 0.0004, 'label', 0.0008));
+    for (const [bx, by, bw, bh] of [[0, yb + 0.014, W - 0.034, 0.004], [0, yb + hh - 0.018, W - 0.034, 0.004], [-(W / 2 - 0.017), yb + 0.014, 0.004, hh - 0.028], [W / 2 - 0.017, yb + 0.014, 0.004, hh - 0.028]]) add(sfBox(bw, bh, 0.003, bx, by, fz + 0.009, 'liquid', 0.0015));
     if (k === n - 1) add(tagMesh(new THREE.CylinderGeometry(0.009, 0.01, 0.012, 26).rotateX(Math.PI / 2).translate(W / 2 - 0.05, yb + hh - 0.035, fr + 0.004), 'label'));
     if (k === openK) { const zf = fz - 0.009, L = D - 0.06, z0 = zf - L, bh = hh - 0.05, iw = W - 0.07;
       for (const s of [-1, 1]) { add(sfBox(0.008, bh, L, s * (iw / 2 - 0.004), yb + 0.004, zf - L / 2, 'cap', 0.002)); add(whRods([[ofV(s * (iw / 2 - 0.004), yb + 0.004 + bh, z0 + 0.01), ofV(s * (iw / 2 - 0.004), yb + 0.004 + bh, zf - 0.005), 0.004]], 'label'));
