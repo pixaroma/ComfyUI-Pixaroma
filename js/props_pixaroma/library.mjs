@@ -41274,24 +41274,71 @@ const MDV_FLEUR = (() => { const h = [[0.0, 0], [0.007, 0], [0.007, 0.008], [0.0
 // a Latin cross in one piece (bar w, height h, arm aw wide at ay..ay + at), bottom at y 0, depth d
 const mdvCross = (w, h, aw, ay, at, d) => mdvEx([[-w / 2, 0], [w / 2, 0], [w / 2, ay], [aw / 2, ay], [aw / 2, ay + at], [w / 2, ay + at], [w / 2, h], [-w / 2, h], [-w / 2, ay + at], [-aw / 2, ay + at], [-aw / 2, ay], [-w / 2, ay]], d, 'label', 0.0005);
 const MDV_CROSSP = [[0.003, 0], [0.003, 0.014], [0.01, 0.011], [0.01, 0.027], [0.003, 0.024], [0.003, 0.03], [0.008, 0.036], [-0.008, 0.036], [-0.003, 0.03], [-0.003, 0.024], [-0.01, 0.027], [-0.01, 0.011], [-0.003, 0.014], [-0.003, 0]];
+// (12-07, AH) a crown part in the round: a flat outline extruded with a deep soft bevel (4 segments), then BENT onto the
+// band at angle a (x runs along the band, its depth centred on radius r0); t = a - x / r0 keeps the part's outside out
+function crPart(pts, d, a, r0, y0, zone) {
+  const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), bb = d * 0.42, dep = Math.max(0.0002, d - 2 * bb);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: dep, bevelEnabled: true, bevelThickness: bb, bevelSize: bb * 0.8, bevelSegments: 4, curveSegments: 10 });
+  g.translate(0, y0, -dep / 2); const p = g.attributes.position;
+  if (r0 > 0) for (let i = 0; i < p.count; i++) { const x = p.getX(i), r = r0 + p.getZ(i), t = a - x / r0; p.setXYZ(i, r * Math.cos(t), p.getY(i), r * Math.sin(t)); }
+  g.computeVertexNormals(); return tagMesh(g, zone); }
+// a cabochon (a low dome, oval when sq > 1) in a gold collet ring, its back on the surface at p, facing n
+function crGem(add, p, n, r, sq = 1) {
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n.clone().normalize());
+  const gem = new THREE.SphereGeometry(r, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(1, sq, 0.62);
+  gem.applyQuaternion(q).translate(p.x, p.y, p.z); add(tagMesh(gem, 'glass'));
+  const ring = new THREE.TorusGeometry(r * 1.04, r * 0.2, 10, 40).scale(1, sq, 1);
+  ring.applyQuaternion(q).translate(p.x, p.y, p.z); add(tagMesh(ring, 'label')); }
+// many small beads (pearls) as ONE mesh, smooth normals kept
+function crBeads(cs, r, zone) {
+  const t = new THREE.SphereGeometry(r, 16, 12), tp = t.attributes.position.array, tn = t.attributes.normal.array, tu = t.attributes.uv.array, ti = t.index.array, n = tp.length / 3, K = cs.length;
+  const P = new Float32Array(n * 3 * K), N = new Float32Array(n * 3 * K), U = new Float32Array(n * 2 * K), I = [];
+  cs.forEach((c, k) => { for (let i = 0; i < n; i++) { const o = (k * n + i) * 3; P[o] = tp[i * 3] + c.x; P[o + 1] = tp[i * 3 + 1] + c.y; P[o + 2] = tp[i * 3 + 2] + c.z;
+    N[o] = tn[i * 3]; N[o + 1] = tn[i * 3 + 1]; N[o + 2] = tn[i * 3 + 2]; U[(k * n + i) * 2] = tu[i * 2]; U[(k * n + i) * 2 + 1] = tu[i * 2 + 1]; }
+    for (const j of ti) I.push(j + k * n); });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(I); const m = tagMesh(g, zone); m.userData.noSoft = true; return m; }
+const MDV_POINT = [[-0.006, 0], [0.006, 0], [0.0042, 0.012], [0.0016, 0.027], [-0.0016, 0.027], [-0.0042, 0.012]];
 function mdvCrown(kind) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.1, hB = 0.05, onBand = (m, a, y) => { m.geometry.translate(0, y, 0); m.rotation.y = Math.PI / 2 - a; m.position.set(R * Math.cos(a), 0, R * Math.sin(a)); return add(m); };
-  add(tagMesh(fdLathe([[R - 0.004, 0], [R + 0.002, 0], [R + 0.004, 0.006], [R + 0.004, hB - 0.004], [R + 0.002, hB], [R - 0.004, hB]], 96), 'label'));
-  add(tagMesh(new THREE.TorusGeometry(R + 0.007, 0.012, 16, 72).rotateX(Math.PI / 2).translate(0, 0.008, 0), 'foot'));
-  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, c = Math.cos(a), s = Math.sin(a), big = i % 2 === 0, gm = big ? new THREE.SphereGeometry(0.009, 16, 12).scale(0.7, 1, 0.45) : new THREE.OctahedronGeometry(0.0075, 0).scale(1, 1, 0.5);
-    gm.rotateY(Math.PI / 2 - a); gm.translate((R + 0.004) * c, hB * 0.55, (R + 0.004) * s); add(tagMesh(gm, 'glass')); }
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.1, hB = 0.05, out = a => new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+  add(tagMesh(fdLathe([[R - 0.004, 0], [R + 0.002, 0], [R + 0.004, 0.006], [R + 0.004, hB - 0.004], [R + 0.002, hB], [R - 0.004, hB]], 128), 'label'));
+  add(tagMesh(new THREE.TorusGeometry(R + 0.007, 0.012, 24, 128).rotateX(Math.PI / 2).translate(0, 0.008, 0), 'foot'));
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, big = i % 2 === 0, o = out(a);
+    crGem(add, o.clone().multiplyScalar(R + 0.0038).setY(hB * 0.56), o, big ? 0.0068 : 0.0045, big ? 1.3 : 1); }
+  const parts = [], pearls = [];
   if (kind === 'open') {
-    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8, sp = mdvEx([[-0.02, 0], [0.02, 0], [0.003, 0.055], [-0.003, 0.055]], 0.005, 'label', 0.001);
-      onBand(sp, a, hB - 0.004); add(tagMesh(new THREE.SphereGeometry(0.006, 12, 8).translate(R * Math.cos(a), hB + 0.057, R * Math.sin(a)), 'glass')); }
-    return g; }
-  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8, isX = i % 2 === 0, m = mdvEx(isX ? MDV_CROSSP : MDV_FLEUR, 0.004, 'label', 0.0008);
-    onBand(m, a, hB - 0.003); }
-  add(tagMesh(new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2).scale(R - 0.0035, 0.085, R - 0.0035).translate(0, hB - 0.01, 0), 'cap'));   // (12-06, contact audit) the velvet's rim 0.5 mm INTO the band's inner wall (R - 0.004): at R - 0.006 it floated inside the band
-  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 8, c = Math.cos(a), s = Math.sin(a), pts = [mdvV(R * c, hB + 0.03, R * s), mdvV(0.85 * R * c, hB + 0.085, 0.85 * R * s), mdvV(0.45 * R * c, hB + 0.112, 0.45 * R * s), mdvV(0, hB + 0.104, 0)];
-    add(gaTube(pts, () => 0.0042, 10, COL.label, 40)); const cv = new THREE.CatmullRomCurve3(pts);
-    for (let k = 1; k < 10; k++) { const p = cv.getPointAt(k / 10); add(tagMesh(new THREE.SphereGeometry(0.0034, 10, 8).translate(p.x, p.y + 0.0035, p.z), 'glass')); } }
-  add(tagMesh(new THREE.SphereGeometry(0.016, 24, 16).translate(0, hB + 0.118, 0), 'label'));
-  const cx = add(mdvCross(0.005, 0.029, 0.016, 0.0175, 0.005, 0.005)); cx.geometry.translate(0, hB + 0.128, 0);
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8, b = i * Math.PI / 4; parts.push(a, b);
+      add(crPart(MDV_FLEUR, 0.0045, a, R, hB - 0.003, 'label'));
+      crGem(add, out(a).multiplyScalar(R + 0.0024).setY(hB - 0.003 + 0.0115), out(a), 0.0026);
+      add(crPart(MDV_POINT, 0.004, b, R, hB - 0.003, 'label'));
+      pearls.push(out(b).multiplyScalar(R).setY(hB - 0.003 + 0.0305)); }
+    add(crBeads(pearls, 0.0048, 'glass'));
+  } else {
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8, isX = i % 2 === 0; parts.push(a);
+      add(crPart(isX ? MDV_CROSSP.map(([x, y]) => [x * 1.45, y]) : MDV_FLEUR, 0.0048, a, R, hB - 0.003, 'label'));
+      crGem(add, out(a).multiplyScalar(R + 0.0025).setY(hB - 0.003 + (isX ? 0.019 : 0.0115)), out(a), isX ? 0.0042 : 0.0026, isX ? 1.15 : 1); }
+    add(tagMesh(new THREE.SphereGeometry(1, 64, 24, 0, Math.PI * 2, 0, Math.PI / 2).scale(R - 0.0035, 0.1, R - 0.0035).translate(0, hB - 0.01, 0), 'cap'));
+    // two whole arches, each ONE curve from a cross's top over to the opposite cross, dipping a little under the monde
+    const prof = [[R, 0.026], [R + 0.0012, 0.045], [0.93 * R, 0.075], [0.76 * R, 0.097], [0.48 * R, 0.11], [0.2 * R, 0.1062], [0, 0.1035]];
+    const full = [...prof, ...prof.slice(0, -1).reverse().map(([r, y]) => [-r, y])], C = new THREE.Vector3(0, hB + 0.04, 0);
+    const rAt = t => { const e = Math.min(t, 1 - t); return 0.0042 * (1 + 0.22 * (1 - Math.min(1, e / 0.07))) * Math.sqrt(Math.min(1, e / 0.004)); };
+    for (const a of [Math.PI / 8, Math.PI / 8 + Math.PI / 2]) { const ca = Math.cos(a), sa = Math.sin(a), pts = full.map(([r, y]) => mdvV(r * ca, hB + y, r * sa));
+      add(gaTube(pts, rAt, 32, COL.label, 220)); const cv = new THREE.CatmullRomCurve3(pts), bn = new THREE.Vector3(-sa, 0, ca), L = cv.getLength();
+      for (let s = 0.008; s < L; s += 0.0068) { const t = s / L; if (t < 0.075 || t > 0.925 || Math.abs(t - 0.5) < 0.075) continue;
+        const p = cv.getPointAt(t), T = cv.getTangentAt(t), n = new THREE.Vector3().crossVectors(T, bn).normalize(); if (n.dot(p.clone().sub(C)) < 0) n.negate();
+        for (const f of [-0.8, 0.8]) pearls.push(p.clone().addScaledVector(n, Math.cos(f) * (rAt(t) + 0.0009)).addScaledVector(bn, Math.sin(f) * (rAt(t) + 0.0009))); }
+      for (const sg of [1, -1]) add(tagMesh(new THREE.SphereGeometry(0.0062, 32, 20).translate(sg * R * ca, hB + 0.0345, sg * R * sa), 'label')); }
+    add(crBeads(pearls, 0.0023, 'glass'));
+    const mY = hB + 0.1185;
+    add(tagMesh(new THREE.SphereGeometry(0.016, 48, 32).translate(0, mY, 0), 'label'));
+    add(tagMesh(new THREE.TorusGeometry(0.0161, 0.0017, 12, 72).rotateX(Math.PI / 2).translate(0, mY, 0), 'label'));
+    add(tagMesh(new THREE.TorusGeometry(0.0161, 0.0017, 12, 48, Math.PI).rotateY(Math.PI / 8).translate(0, mY, 0), 'label'));
+    add(crPart(MDV_CROSSP.map(([x, y]) => [x * 0.8, y * 0.8]), 0.0045, Math.PI / 2, 0, 0, 'label')).geometry.translate(0, mY + 0.0152, 0);
+  }
+  const bp = [];
+  for (let k = 0; k < 96; k++) { const a = k * 2 * Math.PI / 96; if (parts.some(b => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < 0.11)) continue;
+    bp.push(out(a).multiplyScalar(R + 0.0005).setY(hB + 0.0012)); }
+  add(crBeads(bp, 0.0022, 'glass'));
   return g; }
 function mdvCushion(w) { const geo = roundBoxGeo(w, 0.085, w, 0.035, 24), p = geo.attributes.position, h = w / 2;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i) / h, z = p.getZ(i) / h, y = p.getY(i); p.setY(i, y * (1 + 0.38 * Math.max(0, 1 - x * x) * Math.max(0, 1 - z * z))); }
@@ -41302,15 +41349,15 @@ function crownMesh(P) {
   else { const reg = P.cushion === 'regalia', w = reg ? 0.46 : 0.34, h = w / 2, topAt = (x, z) => 0.085 * (1 + 0.38 * Math.max(0, 1 - (x / h) ** 2) * Math.max(0, 1 - (z / h) ** 2));
     add(mdvCushion(w));
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x = sx * (h - 0.01), z = sz * (h - 0.01);
-      add(tagMesh(fdLathe([[0, 0], [0.012, 0.003], [0.016, 0.02], [0.012, 0.045], [0.005, 0.052], [0.006, 0.058], [0, 0.062]], 16).translate(x + sx * 0.012, 0, z + sz * 0.012), 'foot')); }
+      add(tagMesh(fdLathe([[0, 0], [0.012, 0.003], [0.016, 0.02], [0.012, 0.045], [0.005, 0.052], [0.006, 0.058], [0, 0.062]], 32).translate(x + sx * 0.012, 0, z + sz * 0.012), 'foot')); }
     const cz = reg ? -0.07 : 0, cx = reg ? 0.06 : 0; cr.position.set(cx, topAt(cx + 0.1, cz) - 0.004, cz); add(cr);
     if (reg) { const ox = -0.13, oz = 0.08, oy = topAt(ox, oz) + 0.042;
-      add(tagMesh(new THREE.SphereGeometry(0.045, 32, 20).translate(ox, oy, oz), 'label'));
-      add(tagMesh(new THREE.TorusGeometry(0.0455, 0.004, 8, 40).rotateX(Math.PI / 2).translate(ox, oy, oz), 'glass'));
-      add(tagMesh(new THREE.TorusGeometry(0.0455, 0.004, 8, 40).translate(ox, oy, oz), 'glass'));
+      add(tagMesh(new THREE.SphereGeometry(0.045, 64, 40).translate(ox, oy, oz), 'label'));
+      add(tagMesh(new THREE.TorusGeometry(0.0455, 0.004, 12, 96).rotateX(Math.PI / 2).translate(ox, oy, oz), 'glass'));
+      add(tagMesh(new THREE.TorusGeometry(0.0455, 0.004, 12, 96).translate(ox, oy, oz), 'glass'));
       const ocx = add(mdvCross(0.007, 0.042, 0.024, 0.0245, 0.007, 0.007)); ocx.geometry.translate(ox, oy + 0.04, oz);
       const sy = topAt(0.05, 0.15) + 0.0039; /* (12-06, float audit) the sceptre sinks 1.5 mm INTO the cushion at its highest point under it (at + 9 mm it floated 3.6 mm over the cushion's real top) */ add(chBar(mdvV(-0.2, sy, 0.16), mdvV(0.2, sy, 0.13), 0.008, 0.008, 14, 'label', false));
-      add(tagMesh(new THREE.SphereGeometry(0.02, 20, 14).translate(0.21, sy + 0.008, 0.129), 'label')); add(tagMesh(new THREE.OctahedronGeometry(0.014, 0).translate(0.236, sy + 0.01, 0.127), 'glass')); } }
+      add(tagMesh(new THREE.SphereGeometry(0.02, 40, 28).translate(0.21, sy + 0.008, 0.129), 'label')); add(tagMesh(facetGeo(brilliantFaces(GEM_OUT.round, 0.4, 0.4, GEM_DEF)).scale(0.035, 0.035, 0.035).rotateZ(-Math.PI / 2).translate(0.2295, sy + 0.008, 0.128), 'glass')); add(tagMesh(new THREE.TorusGeometry(0.0143, 0.0016, 10, 64).rotateY(Math.PI / 2).translate(0.2295, sy + 0.008, 0.128), 'label')); } }
   g.scale.setScalar(clamp(+P.size || 1, 0.6, 1.5)); return centreGroup(new THREE.Group().add(g)); }
 // ---- QUILL AND INKWELL: a glass inkwell with ink, a goose feather quill standing in it, a sheet of parchment under it
 const QUILL_ZONES = 'Zones colours: blue = the glass inkwell, purple = the ink, yellow = the feather quill, green = the parchment.';
