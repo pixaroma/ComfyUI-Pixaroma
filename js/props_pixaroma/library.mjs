@@ -38613,28 +38613,86 @@ function mlanMesh(P) {
     add(tagMesh(fdLathe([[0.0003, y1 - 0.005], [ry(y1 - 0.005) + 0.002, y1 - 0.005], ...hi, [0.027, 0.25], [0.03, 0.27], [0.012, 0.3], [0.0003, 0.31]], 64), 'glass'));   // the neck collar and the finial
     add(tagMesh(new THREE.TorusGeometry(0.016, 0.0035, 12, 48).translate(0, 0.324, 0), 'label')); }
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 3)); return centreGroup(new THREE.Group().add(g)); }
-// ---- DREAMCATCHER: a leather-wrapped hoop with a spiral string web, beads, three feathers on strings; it hangs from
-// a little wooden stand
-const DCAT_ZONES = 'Zones colours: red = the leather-wrapped hoop, yellow = the strings, purple = the beads, blue = the feathers, green = the stand.';
-const DCAT_DEF = { size: 1 };
-const DCAT_PRESETS = [['Dreamcatcher on a stand', {}], ['Big dreamcatcher', { size: 2 }]];
-const DCAT_TABS = [{ id: 'shape', name: 'Dreamcatcher', rows: [srow('size', 'Size', 0.6, 3, 0.01)] }];
-const dcatWords = P => `A dreamcatcher about ${Math.round(15 * P.size)} cm across: a leather-wrapped hoop with a spiral web of string and beads, three feathers hanging on strings below it, hung from a little wooden stand about ${Math.round(38 * P.size)} cm tall.`;
+// ---- DREAMCATCHER: a leather-wrapped hoop with a knotted web, beads, feathers on strings; it hangs from a wooden stand
+// (12-07, the user: "the weave isn't like that, it's more like a mandala, and fix the feathers") the web is the classic
+// half-hitch net: n hitches round the hoop, then each round hitched onto the MIDDLE of the previous round's spans and
+// pulled in by the tension, so every span bends into a V at the next round's knot: rings of diamonds narrowing to a small
+// centre ring (an Ojibwe web: 8 hitches, one bead caught in it as the spider). The hoop is wrapped in a slanted leather
+// lace; the beads are turned barrel beads strung on the strings; the feathers are real ones (the pack's featherOne: a
+// bare quill, a tapering shaft, two vanes of slanting barbs with splits, down at the base) bound to the string with a
+// thread wrap. Second kind: a three-hoop dreamcatcher (a 20 cm hoop with a 12-hitch web and three beads, two small
+// webbed hoops hanging under it, five feathers) on a taller stand (the old 'Big dreamcatcher' was the same one scaled)
+const DCAT_ZONES = 'Zones colours: red = the leather-wrapped hoops, yellow = the web, the strings and the down at the base of each feather, purple = the beads, blue = the feathers, green = the stand.';
+const DCAT_DEF = { size: 1, style: 'classic' };
+const DCAT_PRESETS = [['Dreamcatcher on a stand', {}], ['Three-hoop dreamcatcher', { style: 'triple' }]];
+const DCAT_TABS = [{ id: 'shape', name: 'Dreamcatcher', rows: [{ k: 'style', l: 'Kind', type: 'choice', opts: [['classic', 'One hoop, three feathers'], ['triple', 'Three hoops, five feathers']] }, srow('size', 'Size', 0.6, 3, 0.01)] }];
+const dcatWords = P => P.style === 'triple' ? `A three-hoop dreamcatcher: a big hoop about ${Math.round(20 * P.size)} cm across wrapped in leather lace, with a fine mandala web of knotted thread spiralling in to a small centre ring and three beads caught in it, two small webbed hoops hanging under it and five feathers on beaded strings, hung from a tall wooden stand about ${Math.round(55 * P.size)} cm tall.` : `A dreamcatcher about ${Math.round(15 * P.size)} cm across: a hoop wrapped in leather lace, a web of knotted sinew in rounds of half hitches spiralling in to a small centre ring like a mandala, one bead caught in the web, three feathers hanging below it on strings with beads, hung from a little wooden stand about ${Math.round(38 * P.size)} cm tall.`;
+const DCAT_T = 0.00065;   // the thread's radius
+// a closed thread through corner points: each span straight, the corners turned over ~1 mm (a taut thread round a knot)
+function dcThread(C, r = DCAT_T) { const pts = [], n = C.length;
+  for (let i = 0; i < n; i++) { const a = C[i], b = C[(i + 1) % n], L = a.distanceTo(b), e = Math.min(0.3, 0.0012 / Math.max(L, 1e-6));
+    for (const f of [e, 0.5, 1 - e]) pts.push(a.clone().lerp(b, f)); }
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.5), pts.length * 3, r, 8, true); }
+// the web: rings of hitch points (round 0 on the hoop's inner edge), every round's spans bent at the next round's knots
+function dcWeb(n, rounds, R0, cx, cy, pull, twist, geos, knots, hoop) {
+  const P = [[]]; for (let k = 0; k < n; k++) { const a = Math.PI / 2 + 2 * Math.PI * k / n; P[0].push(new THREE.Vector3(cx + R0 * Math.cos(a), cy + R0 * Math.sin(a), 0)); if (hoop) dcTie(geos, cx, cy, hoop[0], hoop[1], a); }
+  for (let r = 1; r < rounds; r++) { const Q = P[r - 1], o = []; for (let k = 0; k < n; k++) { const m = Q[k].clone().lerp(Q[(k + 1) % n], 0.5), dx = m.x - cx, dy = m.y - cy, c = Math.cos(twist), s = Math.sin(twist);
+      o.push(new THREE.Vector3(cx + pull * (dx * c - dy * s), cy + pull * (dx * s + dy * c), 0)); } P.push(o); }
+  for (let r = 0; r < rounds - 1; r++) { const zz = []; for (let k = 0; k < n; k++) zz.push(P[r][k], P[r + 1][k]); geos.push(dcThread(zz)); }
+  geos.push(dcThread(P[rounds - 1]));
+  for (let r = 1; r < rounds; r++) for (const p of P[r]) knots.push(new THREE.SphereGeometry(DCAT_T * 1.55, 10, 8).translate(p.x, p.y, p.z));
+  return P; }
+// the hoop: a ring wrapped in a slanted leather lace (a soft groove between the turns)
+function dcHoop(R, rt, cx, cy) { const K = Math.round(2 * Math.PI * R / 0.0065), N = K * 10, M = 16;
+  const m = swRows(N, M, (i, th) => { const u = 2 * Math.PI * (i % N) / N, f = ((K * u / (2 * Math.PI) + th / (2 * Math.PI)) % 1 + 1) % 1, rr = rt * (1 - 0.07 * (1 - sstep(0, 0.16, f)) - 0.07 * sstep(0.84, 1, f));
+    const er = [Math.cos(u), Math.sin(u)]; return [cx + (R + rr * Math.cos(th)) * er[0], cy + (R + rr * Math.cos(th)) * er[1], rr * Math.sin(th)]; }, COL.cap);
+  return swSeam(m, N, M); }
+// a hitch round the hoop's tube at angle a (a thread ring lying on the lace), where every thread or string is tied on
+function dcTie(geos, cx, cy, R, rt, a) { geos.push(new THREE.TorusGeometry(rt + DCAT_T * 0.7, DCAT_T, 8, 28).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-Math.sin(a), Math.cos(a), 0))).translate(cx + R * Math.cos(a), cy + R * Math.sin(a), 0)); }
+// a turned barrel bead (axis along y) with its string hole
+function dcBead(x, y, z, r, h) { return fdLathe([[DCAT_T + 0.0002, -h / 2], [r * 0.55, -h / 2], [r * 0.88, -h * 0.4], [r, -h * 0.12], [r, h * 0.12], [r * 0.88, h * 0.4], [r * 0.55, h / 2], [DCAT_T + 0.0002, h / 2], [DCAT_T + 0.0002, -h / 2]], 32).translate(x, y, z); }
+// one feather hanging from a string end at (x, yTop): the bead, the thread wrap round the quill, the feather (shaft down,
+// its vanes facing the viewer)
+const DC_FEA = new Map();
+function dcFeather(g, x, yTop, Ls, Lf, seed, beads, strings) {
+  const yB = yTop - Ls; strings.push(new THREE.CylinderGeometry(DCAT_T, DCAT_T, Ls + 0.0025, 8, 1, true).translate(x, yTop - Ls / 2 - 0.00075, 0));   // from just above the tie into the wrap
+  beads.push(dcBead(x, yTop - Ls * 0.55, 0, 0.0042, 0.0052));
+  let f0 = DC_FEA.get(Lf + '|' + seed); if (!f0) { f0 = featherOne(Lf, seed); DC_FEA.set(Lf + '|' + seed, f0);   // built once per size + seed, a copy per build
+    // its down strands stand out sideways like a fishbone once it hangs: soft fluff that droops along the shaft instead
+    for (const m of [...f0.children]) if (m.userData.zone === 'label') f0.remove(m);
+    const k = Lf / 0.25, rnd = rng(seed + 40), dn = [];
+    for (let i = 0; i < 26; i++) { const s = 0.075 + 0.1 * rnd(), sg = i % 2 ? 1 : -1, x0 = s * Lf, y0 = k * (0.002 + 0.006 * Math.sin(Math.PI * s)), l = (0.016 + 0.014 * rnd()) * k, cv = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(x0, y0, 0), new THREE.Vector3(x0 + 0.25 * l, y0 + 0.0004, sg * 0.3 * l), new THREE.Vector3(x0 + 0.6 * l, y0 + (rnd() - 0.3) * 0.001, sg * (0.45 + 0.15 * rnd()) * l), new THREE.Vector3(x0 + l, y0 + (rnd() - 0.5) * 0.0012, sg * (0.5 + 0.25 * rnd()) * l)]);
+      dn.push(new THREE.TubeGeometry(cv, 10, 0.00026, 5, false)); }
+    f0.add(tagMesh(tcMerge(dn), 'label')); }
+  const f = f0.clone(true), w = new THREE.Group(); f.traverse(m => { if (m.isMesh) m.geometry = m.geometry.clone(); }); w.add(f); w.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0)));
+  w.position.set(x, yB - 0.002, -0.002 * Lf / 0.25); w.scale.set(1, 1, 1.5); g.add(w);   // a fuller vane than the goose quill's (local z = across the vane)
+  const qr = 0.0024 * Lf / 0.25, wr = [[0.0003, 0.0002], [qr + 0.0006, 0.0002]]; for (let i = 0; i <= 12; i++) wr.push([qr + 0.0007 + (i % 2 ? 0.00025 : 0), 0.0006 + i * 0.0005]); wr.push([qr + 0.0006, 0.0072], [0.0003, 0.0072]);
+  g.add(tagMesh(fdLathe(wr, 32).translate(x, yB - 0.0068, 0), 'label')); }
 function dcatMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.075, cy = 0.255, n = 8;
-  add(tagMesh(new THREE.TorusGeometry(R, 0.0045, 10, 96).translate(0, cy, 0), 'cap'));
-  let cur = []; for (let k = 0; k < n; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / n; cur.push(mdvV((R - 0.003) * Math.cos(a), cy + (R - 0.003) * Math.sin(a), 0)); }
-  const path = [...cur], loops = [cur]; for (let L = 0; L < 5; L++) { cur = cur.map((p, k) => p.clone().lerp(cur[(k + 1) % n], 0.5).sub(mdvV(0, cy, 0)).multiplyScalar(0.96).add(mdvV(0, cy, 0))); loops.push(cur); path.push(...cur); }
-  add(gaTube(wdDense(path), () => 0.0007, 5, COL.label, 900));
-  for (const p of [loops[2][1], loops[3][5], loops[5][0]]) add(tagMesh(new THREE.SphereGeometry(0.004, 10, 8).translate(p.x, p.y, p.z), 'liquid'));
-  for (const [a, Ls] of [[-Math.PI / 2 - 0.55, 0.05], [-Math.PI / 2, 0.075], [-Math.PI / 2 + 0.55, 0.05]]) { const top = mdvV((R - 0.002) * Math.cos(a), cy + (R - 0.002) * Math.sin(a), 0), bead = top.clone().add(mdvV(0, -Ls, 0));
-    add(gaTube(wdDense([top, bead], 4), () => 0.0007, 5, COL.label, 20)); add(tagMesh(new THREE.SphereGeometry(0.0045, 10, 8).translate(bead.x, bead.y, bead.z), 'liquid'));
-    const rows = []; for (let i = 0; i <= 30; i++) { const s = i / 30, w = 0.009 * Math.pow(Math.sin(Math.PI * Math.min(1, s * 1.05)), 0.6) + 0.0006, y = bead.y - 0.003 - 0.065 * s, row = []; for (let j = 0; j <= 6; j++) { const f = j / 6 * 2 - 1; row.push([bead.x + w * f + 0.004 * s * s, y, 0.0015 * (1 - f * f)]); } rows.push(row); }
-    add(mdvSheet(rows, COL.glass)); }
-  add(tagMesh(roundBoxGeo(0.14, 0.015, 0.09, 0.004).translate(-0.06, 0, 0), 'foot'));
-  add(chBar(mdvV(-0.105, 0.012, 0), mdvV(-0.105, cy + R + 0.045, 0), 0.0055, 0.005, 12, 'foot', false));
-  add(chBar(mdvV(-0.105, cy + R + 0.042, 0), mdvV(0.004, cy + R + 0.042, 0), 0.004, 0.004, 10, 'foot', false));
-  add(gaTube(wdDense([mdvV(0, cy + R + 0.04, 0), mdvV(0, cy + R + 0.002, 0)], 4), () => 0.0008, 5, COL.label, 16));
+  const tri = P.style === 'triple', g = new THREE.Group(), add = m => { g.add(m); return m; }, R = tri ? 0.1 : 0.075, rt = 0.0045, cy = tri ? 0.335 : 0.265;
+  const web = [], knots = [], strings = [], beads = [];
+  add(tagMesh(dcHoop(R, rt, 0, cy).geometry, 'cap'));
+  const W = dcWeb(tri ? 12 : 8, tri ? 9 : 6, R - rt * 0.6, 0, cy, 0.86, 0.035, web, knots, [R, rt]);
+  for (const [r, k] of tri ? [[3, 0], [4, 4], [3, 8]] : [[2, 1]]) { const p = W[r][k]; beads.push(new THREE.SphereGeometry(tri ? 0.0038 : 0.0034, 32, 24).translate(p.x, p.y, p.z)); }   // beads caught on knots (the spider)
+  const hang = (x0, y0, rr, ang, Ls, Lf, sd, rth) => { const a = deg(ang); dcTie(web, x0, y0, rr, rth, a); dcFeather(g, x0 + (rr - 0.001) * Math.cos(a), y0 + (rr - 0.001) * Math.sin(a), Ls, Lf, sd, beads, strings); };
+  if (tri) { const rs = 0.035, cs = cy - R - 0.012 - rs - 0.0045;   // two small hoops hung under the big one, each with its own web and two feathers
+    for (const xh of [-0.058, 0.058]) { const ytop = cy - Math.sqrt(R * R - xh * xh) + rt * 0.4;
+      add(tagMesh(dcHoop(rs, 0.0032, xh, cs).geometry, 'cap')); dcWeb(7, 4, rs - 0.0022, xh, cs, 0.82, 0.04, web, knots, [rs, 0.0032]); const at = Math.asin(xh / R); dcTie(web, 0, cy, R, rt, -Math.PI / 2 + at); dcTie(web, xh, cs, rs, 0.0032, Math.PI / 2);
+      strings.push(new THREE.CylinderGeometry(DCAT_T, DCAT_T, ytop - (cs + rs) + 0.002, 8, 1, true).translate(xh, (ytop + cs + rs) / 2, 0));
+      hang(xh, cs, rs, -90 - 32, 0.03, 0.08, xh < 0 ? 5 : 9, 0.0032); hang(xh, cs, rs, -90 + 32, 0.045, 0.075, xh < 0 ? 13 : 17, 0.0032); }
+    hang(0, cy, R, -90, 0.1, 0.12, 3, rt); }
+  else for (const [ang, Ls, Lf, sd] of [[-90 - 31.5, 0.045, 0.08, 5], [-90, 0.065, 0.095, 3], [-90 + 31.5, 0.045, 0.08, 9]]) { const a = deg(ang), x = (R - 0.001) * Math.cos(a), y = cy + (R - 0.001) * Math.sin(a);
+    dcTie(web, 0, cy, R, rt, a); dcFeather(g, x, y, Ls, Lf, sd, beads, strings); }
+  add(tagMesh(tcMerge([...web, ...knots, ...strings]), 'label')); add(tagMesh(tcMerge(beads), 'liquid'));
+  // the hanging loop on top of the hoop, and the stand: a base, a round post, an arm with the string down to the loop
+  const yt = cy + R + rt * 0.5, px = -(R + 0.03), ya = yt + 0.045, base = [0.08 - px, tri ? 0.018 : 0.015, tri ? 0.11 : 0.09];   // the base reaches 5 cm past the hanging dreamcatcher (it stands)
+  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([mdvV(-0.003, yt - 0.003, 0), mdvV(-0.0048, yt + 0.006, 0), mdvV(-0.0032, yt + 0.0122, 0), mdvV(0, yt + 0.0145, 0), mdvV(0.0032, yt + 0.0122, 0), mdvV(0.0048, yt + 0.006, 0), mdvV(0.003, yt - 0.003, 0), mdvV(0, yt - 0.0045, 0)], true, 'centripetal'), 96, 0.0009, 12, true), 'label'));   // the hanging loop, a smooth teardrop round the hoop
+  add(tagMesh(new THREE.CylinderGeometry(0.0008, 0.0008, ya - yt - 0.0142, 8, 1, true).translate(0, (ya + yt + 0.0142) / 2, 0), 'label'));
+  add(tagMesh(roundBoxGeo(base[0], base[1], base[2], 0.004).translate(px - 0.03 + base[0] / 2, 0, 0), 'foot'));
+  add(chBar(mdvV(px, base[1] - 0.003, 0), mdvV(px, ya, 0), 0.0058, 0.0052, 24, 'foot', false));   // the knob caps its top
+  add(chBar(mdvV(px, ya, 0), mdvV(0.008, ya, 0), 0.0042, 0.0042, 20, 'foot', false));
+  add(tagMesh(new THREE.SphereGeometry(0.0056, 24, 16).translate(px, ya, 0), 'foot'));
   g.scale.setScalar(clamp(+P.size || 1, 0.6, 3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- DJEMBE: a West African goblet drum: a carved wooden body (a wide bowl, a narrow waist, a flared foot), a skin
 // head, rope rings and a zigzag of tension ropes
