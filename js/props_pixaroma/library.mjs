@@ -20710,6 +20710,12 @@ function windsockMesh(P) {
     for (let i = 0; i <= 16; i++) { const t = t0 + (t1 - t0) * i / 16, f = (Rm - (Rm - Rt) * t) / Rm * (1 + 0.025 * Math.sin(t * 31)) * (1 - limp * sstep(0, 0.3, t)); sc.getPointAt(i / 16, cen);
       for (let j = 0; j <= 40; j++) { const q = i * 41 + j; p.setXYZ(q, cen.x + (p.getX(q) - cen.x) * f, cen.y + (p.getY(q) - cen.y) * f, cen.z + (p.getZ(q) - cen.z) * f); } }
     tb.computeVertexNormals(); parts[b % 2 ? 'glass' : 'cap'].push(tb); }
+  // (12-07 props-basic, "plain cone + pole, no hoop / stripes": the stripes are zones, invisible in clay) a sewn seam ridge
+  // at each stripe join and a hem round the tail, a reinforced collar wrapping the hoop, four gussets at the mast foot
+  for (const t of [0.2, 0.4, 0.6, 0.8, 1]) { const r = (Rm - (Rm - Rt) * t) * (1 + 0.025 * Math.sin(t * 31)) * (1 - limp * sstep(0, 0.3, t)), c = crv.getPointAt(t), d = crv.getTangentAt(t);
+    parts.cap.push(new THREE.TorusGeometry(r + 0.001, t < 1 ? 0.0035 : 0.006, 10, 56).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), d)).translate(c.x, c.y, c.z)); }
+  parts.cap.push(new THREE.TorusGeometry(Rm + 0.002, 0.014, 12, 64).rotateY(Math.PI / 2).translate(cx + 0.012, cy, 0));
+  for (let k = 0; k < 4; k++) parts.foot.push(new THREE.ExtrudeGeometry(new THREE.Shape([[0.03, 0], [0.17, 0], [0.03, 0.15]].map(([a, b]) => new THREE.Vector2(a, b))), { depth: 0.008, bevelEnabled: false }).translate(0, 0.02, -0.004).rotateY(k * Math.PI / 2 + Math.PI / 4));
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
