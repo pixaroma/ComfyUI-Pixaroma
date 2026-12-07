@@ -19303,6 +19303,7 @@ function bandingWheelMesh(P) {
     // a thrown vase, 6 mm wall: foot, belly, neck, a flared lip; fine ridges (throwing lines) on the outside
     const ro = y => { const t = y / 0.2; return 0.045 + 0.035 * Math.sin(Math.PI * Math.min(1, t / 0.85)) ** 1.2 - 0.012 * sstep(0.6, 0.85, t) + 0.012 * sstep(0.88, 1, t) + 0.0004 * Math.sin(y * 2 * Math.PI / 0.009) * sstep(0.03, 0.08, t); };   // throwing lines are faint (1.1 mm read as a ribbed beehive)
     const prof = [[0, 0]]; for (let i = 0; i <= 80; i++) { const y = 0.2 * i / 80; prof.push([ro(y), y]); }
+    for (let q = 1; q < 10; q++) prof.push([ro(0.2) - 0.003 + 0.003 * Math.cos(Math.PI * q / 10), 0.2 + 0.0032 * Math.sin(Math.PI * q / 10)]);   // (12-07, the user: pottery rims were flat washers) a rounded thrown lip over the wall
     prof.push([ro(0.2) - 0.006, 0.2]); for (let i = 78; i >= 4; i--) { const y = 0.2 * i / 80; prof.push([ro(y) - 0.006 - 0.0004 * Math.sin(y * 2 * Math.PI / 0.009) * sstep(0.03, 0.08, y / 0.2), y]); }
     prof.push([0, 0.01]);
     parts.cap.push(new THREE.LatheGeometry(prof.map(q => V2(...q)), 72).translate(0, top, 0));
@@ -29724,8 +29725,29 @@ const OBSERVATORY_ZONES = 'Zones colours: red = the telescope tubes, the globe, 
 // a bowl and cups standing in a group, or five freshly thrown pots on a ware board. A wedging table (a plaster slab
 // at 83 cm, a cutting wire from a back post) with clay on it or bare. A ware rack (1.2 x 1.8 m, five boards), full of
 // pots drying or empty.
-function pqVes(outer, th, M = 48) { const sp = outer.length > 3 ? new THREE.SplineCurve(outer.slice(1).map(([r, y]) => new THREE.Vector2(r, y))).getPoints((outer.length - 2) * 8).map(v => [v.x, v.y]) : outer.slice(1);
-  const o = [outer[0]].concat(sp); return lbRev(o.concat(lbInset(o, th).reverse()), COL.cap, null, M).geometry; }
+// (12-07, the user at 466 % on a cup's rim: a thick flat WASHER on the wall with a sawtooth seam; the ware rack's pots
+// polygons, a bowl that read as a solid cone) ONE lathe from the foot up the outside, over a THROWN LIP (the wall
+// thickens to lip x th over its top 3 th and rolls over in a half round), down the inside to the floor; 64 sides (24
+// showed flats; 64 is smooth to 0.1 mm at 7 cm); the poles at r 0 (no dot). lip 2.2 = a rolled steel rim. The rim was a flat
+// band straight across the wall. Built once per shape and cloned (a ware rack holds 25)
+const PQ_GEO = new Map();
+function pqVes(outer, th, M = 64, lip = 1.25) {
+  const key = JSON.stringify([outer, th, M, lip]); if (PQ_GEO.has(key)) return PQ_GEO.get(key).clone();
+  const sp = outer.length > 3 ? new THREE.CatmullRomCurve3(outer.slice(1).map(([r, y]) => new THREE.Vector3(r, y, 0)), false, 'centripetal').getPoints((outer.length - 2) * 7).map(v => [v.x, v.y]) : outer.slice(1);   // centripetal: the uniform spline looped on a short top step (a 9 cm wall, then 1 cm of flare), the inset folded there: the sawtooth
+  const o = [[0, outer[0][1]]].concat(sp), inn = lbInset(o, th), n = o.length, acc = new Array(n).fill(0), ex = (lip - 1) * th / 2;
+  for (let i = n - 2; i >= 0; i--) acc[i] = acc[i + 1] + Math.hypot(o[i + 1][0] - o[i][0], o[i + 1][1] - o[i][1]);
+  const away = (p, q, k) => { const dx = p[0] - q[0], dy = p[1] - q[1], l = Math.hypot(dx, dy) || 1; return [p[0] + dx / l * k, p[1] + dy / l * k]; };
+  const O = o.map((p, i) => i ? away(p, inn[i], ex * sstep(3 * th, 0, acc[i])) : p), I0 = inn.map((p, i) => i ? away(p, o[i], ex * sstep(3 * th, 0, acc[i])) : [0, p[1]]);
+  // the inside, never folding back: at a tight foot corner (a radius under the wall's thickness) the inset points ran backwards and
+  // the floor's first rings flipped (teeth, triangles inside out); a point is kept only if it moves on the way its outer twin moves
+  const I = [I0[0]]; for (let i = 1; i < n; i++) { const q = I[I.length - 1], dx = I0[i][0] - q[0], dy = I0[i][1] - q[1], ox = o[i][0] - o[i - 1][0], oy = o[i][1] - o[i - 1][1];
+    if (i < n - 1 && dx * ox + dy * oy > 0 && Math.hypot(dx, dy) > 1e-5) I.push(I0[i]); }
+  { const tx = o[n - 1][0] - o[n - 2][0], ty = o[n - 1][1] - o[n - 2][1], e = I0[n - 1];   // the top point always ends it: drop what it would fold back over
+    while (I.length > 1 && (e[0] - I[I.length - 1][0]) * tx + (e[1] - I[I.length - 1][1]) * ty <= 1e-9) I.pop(); I.push(e); }
+  const a = O[n - 1], b = I[I.length - 1], c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], rr = Math.hypot(a[0] - c[0], a[1] - c[1]), u = [(a[0] - c[0]) / rr, (a[1] - c[1]) / rr];
+  let t = [o[n - 1][0] - o[n - 2][0], o[n - 1][1] - o[n - 2][1]]; const tl = Math.hypot(...t); t = [t[0] / tl, t[1] / tl]; if (t[0] * -u[1] + t[1] * u[0] < 0) t = [-t[0], -t[1]];
+  const arc = []; for (let k = 1; k < 12; k++) { const q = Math.PI * k / 12; arc.push([c[0] + rr * (Math.cos(q) * u[0] + Math.sin(q) * t[0]), c[1] + rr * (Math.cos(q) * u[1] + Math.sin(q) * t[1])]); }
+  const g0 = lbRev(O.concat(arc, I.reverse()), COL.cap, null, M).geometry, g = creaseGeo(g0) || g0; PQ_GEO.set(key, g); return g.clone(); }   // creased once here: the foot's edge stays crisp on a rack pot that skips the soften pass
 // a pot's handle; its ends 2.5 mm into the wall (12-07 mount audit: at 4 mm the 7 mm end discs reached 0.9 mm through the
 // 5-6 mm wall into the pot, a bump inside)
 function pqHandle(add, x, z, y0, r1, h1, r2, h2, dir = 1) { const X = r => x + dir * r;
@@ -29740,7 +29762,7 @@ function pottersWheelMesh(P) {
     return centreGroup(new THREE.Group().add(g)); }
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) { cnUp(add, sx * 0.17, 0.02, 0.31, sz * 0.2, 0.018, 'glass'); add(fsCyl(0.025, 0.02, 'y', sx * 0.17, 0.01, sz * 0.2, 'cap', 24)); }
   add(lbAt(fmRoundBox(0.42, 0.2, 0.5, 0.05, 0.02, null, 'glass'), 0, 0.3, 0));
-  add(tagMesh(pqVes([[0.0002, 0.49], [0.23, 0.49], [0.25, 0.6]], 0.006, 64), 'glass'));
+  add(tagMesh(pqVes([[0.0002, 0.49], [0.23, 0.49], [0.25, 0.6]], 0.006), 'glass'));
   add(fsCyl(0.03, 0.07, 'y', 0, 0.525, 0, 'glass', 24)); add(fsCyl(0.15, 0.025, 'y', 0, 0.5725, 0, 'glass', 48));
   if (P.pot !== 'none') add(tagMesh(pqVes([[0.0002, 0.583], [0.065, 0.583], [0.07, 0.65], [0.06, 0.72], [0.064, 0.735]], 0.007), 'cap'));
   add(rwBox(0.12, 0.05, 0.22, 0.32, 0, 0.15, 'glass')); add(gaTube([fmV(0.32, 0.03, 0.06), fmV(0.27, 0.03, 0.0), fmV(0.22, 0.2, 0.0), fmV(0.19, 0.36, 0.0)], () => 0.005, 6, COL.label, 24));
@@ -29776,7 +29798,7 @@ function kilnMesh(P) {
 function clayPotsMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   if (P.set === 'board') { add(rwBox(1.2, 0.025, 0.28, 0, 0, 0, 'label')); const y0 = 0.024;
-    const PF = [[[0.0002, 0], [0.06, 0], [0.065, 0.14], [0.068, 0.15]], [[0.0002, 0], [0.04, 0], [0.09, 0.05], [0.105, 0.075]], [[0.0002, 0], [0.045, 0], [0.07, 0.08], [0.05, 0.16], [0.04, 0.2], [0.045, 0.21]], [[0.0002, 0], [0.035, 0], [0.04, 0.1], [0.042, 0.105]], [[0.0002, 0], [0.055, 0], [0.075, 0.07], [0.07, 0.13], [0.073, 0.14]]];
+    const PF = [[[0.0002, 0], [0.06, 0], [0.065, 0.14], [0.068, 0.15]], [[0.0002, 0], [0.035, 0], [0.068, 0.018], [0.094, 0.047], [0.106, 0.075]], [[0.0002, 0], [0.045, 0], [0.07, 0.08], [0.05, 0.16], [0.04, 0.2], [0.045, 0.21]], [[0.0002, 0], [0.035, 0], [0.04, 0.1], [0.042, 0.105]], [[0.0002, 0], [0.055, 0], [0.075, 0.07], [0.07, 0.13], [0.073, 0.14]]];
     PF.forEach((pr, i) => add(tagMesh(pqVes(pr, 0.006).translate(-0.46 + i * 0.23, y0, 0), 'cap'))); return centreGroup(new THREE.Group().add(g)); }
   add(tagMesh(pqVes([[0.0002, 0], [0.05, 0], [0.08, 0.06], [0.09, 0.13], [0.06, 0.22], [0.035, 0.27], [0.04, 0.3]], 0.006).translate(0, 0, -0.06), 'cap'));
   add(tagMesh(pqVes([[0.0002, 0], [0.045, 0], [0.085, 0.04], [0.115, 0.085], [0.12, 0.095]], 0.006).translate(0.26, 0, 0.04), 'liquid'));
@@ -29798,8 +29820,8 @@ function wareRackMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(rwBox(0.035, 1.805, 0.035, sx * 0.59, 0, sz * 0.215, 'glass'));   // 5 mm over the top shelf (12-06: their tops were the shelf's top at the corners)
   const Y = [0.12, 0.47, 0.82, 1.17, 1.52]; for (const y of Y.concat([1.775])) add(rwBox(1.2, 0.025, 0.45, 0, y, 0, 'label'));
-  if (P.load !== 'empty') { const PF = [[[0.0002, 0], [0.06, 0], [0.065, 0.14], [0.068, 0.15]], [[0.0002, 0], [0.04, 0], [0.08, 0.05], [0.095, 0.07]], [[0.0002, 0], [0.045, 0], [0.07, 0.08], [0.05, 0.16], [0.04, 0.2], [0.045, 0.21]]];
-    Y.forEach((y, j) => { for (let i = 0; i < 5; i++) add(tagMesh(pqVes(PF[(i + j) % 3], 0.006, 24).translate(-0.48 + i * 0.24, y + 0.024, (i % 2) * 0.06 - 0.03), j % 2 ? 'liquid' : 'cap')); }); }
+  if (P.load !== 'empty') { const PF = [[[0.0002, 0], [0.06, 0], [0.065, 0.14], [0.068, 0.15]], [[0.0002, 0], [0.035, 0], [0.062, 0.016], [0.084, 0.042], [0.096, 0.07]], [[0.0002, 0], [0.045, 0], [0.07, 0.08], [0.05, 0.16], [0.04, 0.2], [0.045, 0.21]]];
+    Y.forEach((y, j) => { for (let i = 0; i < 5; i++) add(tagMesh(pqVes(PF[(i + j) % 3], 0.006).translate(-0.48 + i * 0.24, y + 0.024, (i % 2) * 0.06 - 0.03), j % 2 ? 'liquid' : 'cap')).userData.noSoft = true; }); }   // 25 pots: the soften pass would redo every clone
   return centreGroup(new THREE.Group().add(g));
 }
 const PWH_DEF = { kind: 'electric', pot: 'pot' };
@@ -29879,8 +29901,7 @@ function standMixerMesh(P) {
   const hub = [[0, 0.2836], [0.0298, 0.2836], [0.0302, 0.2856], ...chlSpline([[0.0309, 0.2885], [0.031, 0.296], [0.0305, 0.3005], [0.0285, 0.3035], [0.024, 0.305], [0.012, 0.3062]], 24), [0, 0.3065]];
   add(tagMesh(lbRev(hub, COL.glass, null, 96).geometry.rotateX(Math.PI / 2).translate(0, 0.292, -0.175), 'glass')).userData.noSoft = true;
   add(rwBox(0.012, 0.012, 0.05, 0.057, 0.22, -0.12, 'glass')); add(fsCyl(0.07, 0.012, 'y', 0, 0.041, zc, 'glass', 32));   // (12-06 hunt) the bowl plate stands 2 mm proud of the base (its top was in the base's top plane: z-fighting speckle)
-  add(tagMesh(pqVes([[0.0002, 0], [0.06, 0], [0.1, 0.05], [0.115, 0.13], [0.118, 0.15]], 0.004).translate(0, 0.038, zc), 'glass'));
-  add(tagMesh(new THREE.TorusGeometry(0.1175, 0.0026, 12, 128).rotateX(Math.PI / 2).translate(0, 0.1872, zc), 'glass'));   // the rolled rim
+  add(tagMesh(pqVes([[0.0002, 0], [0.06, 0], [0.1, 0.05], [0.115, 0.13], [0.118, 0.15]], 0.003, 128, 2.2).translate(0, 0.038, zc), 'glass'));   // a rolled rim (pqVes' lip)
   // the shaft out of the head's underside, a collar, then the tool
   add(fsCyl(0.0065, 0.085, 'y', 0, 0.2125, zc, 'glass', 24)); add(tagMesh(lbRev([[0, 0], [0.0105, 0], ...chlSpline([[0.0112, 0.004], [0.0112, 0.014], [0.0095, 0.019]], 10), [0, 0.0195]], COL.glass, null, 32).geometry.translate(0, 0.172, zc), 'glass'));
   if (tool === 'hook') {
