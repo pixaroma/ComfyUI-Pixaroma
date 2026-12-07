@@ -33479,10 +33479,9 @@ function featherMesh(P) {
   else lay(featherOne(P.set === 'small' ? 0.12 : 0.25, 3), 0, 0, 0.35);
   return centreGroup(new THREE.Group().add(g));
 }
-// SPONGE (a kitchen sponge: a foam block 11 x 7 x 3.8 cm with a green scrub pad 8 mm thick on top): the foam is a
-// field (a rounded box with a shallow grip groove round its middle and a foam-bumpy surface) meshed by sdNets with
-// the band OFF (the bumps make the field steeper than the band's proof allows); the pad is a rounded box; one or a
-// stack of two
+// SPONGE (a kitchen sponge: a foam block 11 x 7 x 3.8 cm with a green scrub pad on top): the foam is a rounded box
+// with a shallow grip groove round its middle and round pores, built as a mesh (spgSurf, no field); the pad is a
+// rounded box with fibre noise; one or a stack of two
 const SPONGE_ZONES = 'Zones colours: blue = the foam sponge, red = the scrub pad.';
 const SPONGE_DEF = { count: 'one' };
 const SPONGE_PRESETS = [['Kitchen sponge', {}], ['Two sponges', { count: 'two' }]];
@@ -33493,25 +33492,41 @@ const SPONGE_GEO = {};
 // pores (pits on a jittered grid, carved only in the outer 2.5 mm so no hidden holes inside; was a lumpy noise block at
 // 2.5 mm steps), a THIN fibrous scrub layer with rounded edges sunk 0.8 mm into the foam (was a hard 8 mm box); the
 // second of "Two sponges" is a different one, a plain cellulose block with bigger pores, resting on the scrub layer
-function spongePit(x, y, z, s, r0, r1, seed) { const fx = Math.floor(x / s), fy = Math.floor(y / s), fz = Math.floor(z / s); let d = 1;
+// (12-07 sdf sweep, the coordinator: "the sponge's 5.9 s build is a real problem: fix it fast and clean") the foam was a
+// field meshed at 0.6 mm with the band off (2.2 M samples x 27 pit cells = 5.9 s) and its pits, 1.2-2 mm across, were
+// 2-3 steps wide, so they tore (1153 non-manifold edges, 620 mm2 flipped). Now each block is a REAL mesh: a box grid
+// welded into one surface and laid on the rounded box (a point goes to its nearest point on the inner box, the grip
+// groove narrowing it, then R out along that direction), every vertex then pushed in along that normal by round dents
+// from a jittered pore grid (the deepest dent wins, so overlapping pores never dig a hole; 4+ vertex steps across each,
+// depth 0.3 of the radius so no crease is sharp); the scrub pad the same with its fibre noise as the push
+function spgSurf(hx, hy, hz, cy, R, st, groove, push) {
+  const W = [2 * (hx + R), 2 * (hy + R), 2 * (hz + R)], bx = new THREE.BoxGeometry(W[0], W[1], W[2], Math.ceil(W[0] / st), Math.ceil(W[1] / st), Math.ceil(W[2] / st));
+  const src = bx.attributes.position.array, idx = bx.index.array, seen = new Map(), map = new Uint32Array(src.length / 3), pos = [];
+  for (let i = 0; i < map.length; i++) { const k = Math.round(src[3 * i] * 1e6) + ',' + Math.round(src[3 * i + 1] * 1e6) + ',' + Math.round(src[3 * i + 2] * 1e6);
+    let j = seen.get(k); if (j === undefined) { j = pos.length / 3; seen.set(k, j); pos.push(src[3 * i], src[3 * i + 1] + cy, src[3 * i + 2]); } map[i] = j; }
+  bx.dispose();
+  for (let i = 0; i < pos.length; i += 3) { const px = pos[i], py = pos[i + 1], pz = pos[i + 2];
+    const cyy = Math.min(Math.max(py, cy - hy), cy + hy), gr = groove(cyy), ix = hx - gr * 0.5, iz = hz - gr;
+    const cx = Math.min(Math.max(px, -ix), ix), cz = Math.min(Math.max(pz, -iz), iz);
+    let nx = px - cx, ny = py - cyy, nz = pz - cz; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    const qx = cx + nx * R, qy = cyy + ny * R, qz = cz + nz * R, d = push(qx, qy, qz);
+    pos[i] = qx - nx * d; pos[i + 1] = qy - ny * d; pos[i + 2] = qz - nz * d; }
+  const ind = new Uint32Array(idx.length); for (let i = 0; i < idx.length; i++) ind[i] = map[idx[i]];
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(ind, 1)); g.computeVertexNormals();
+  return g;
+}
+const spgPores = (s, r0, r1, dep, seed) => (x, y, z) => { const fx = Math.floor(x / s), fy = Math.floor(y / s), fz = Math.floor(z / s); let d = 0;
   const h = n => { const v = Math.sin(n) * 43758.5453; return v - Math.floor(v); };
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) { const cx = fx + i, cy = fy + j, cz = fz + k, n = cx * 127.1 + cy * 311.7 + cz * 74.7 + seed * 19.3;
-    const px = (cx + h(n)) * s, py = (cy + h(n + 1.7)) * s, pz = (cz + h(n + 3.1)) * s; d = Math.min(d, Math.hypot(x - px, y - py, z - pz) - (r0 + (r1 - r0) * h(n + 5.3))); }
-  return d; }
-function spongeFoam(x, y, z, cell) {
-  const gr = cell ? 0 : 0.004 * Math.exp(-Math.pow((y - 0.019) / 0.008, 2)), [ax, ay, az, cy] = cell ? [0.039, 0.0065, 0.025, 0.0125] : [0.049, 0.013, 0.029, 0.019];
-  const qx = Math.abs(x) - (ax - gr * 0.5), qy = Math.abs(y - cy) - ay, qz = Math.abs(z) - (az - gr);
-  const b = Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - 0.006;
-  if (b < -0.0025) return b;
-  const p = -(cell ? spongePit(x, y, z, 0.004, 0.0009, 0.0015, 7) : spongePit(x, y, z, 0.0028, 0.0006, 0.001, 3)), hh = Math.max(0.0004 - Math.abs(b - p), 0) / 0.0004;
-  return Math.max(b, p) + hh * hh * 0.0001; }   // a soft max: round pit rims
-function spongePad(x, y, z) { const qx = Math.abs(x) - 0.05, qy = Math.abs(y - 0.0397) - 0.0005, qz = Math.abs(z) - 0.03;
-  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - 0.002 + 0.00025 * trNoise3(x * 600, y * 600, z * 1800, 5); }
+    const r = r0 + (r1 - r0) * h(n + 5.3), u = (Math.pow(x - (cx + h(n)) * s, 2) + Math.pow(y - (cy + h(n + 1.7)) * s, 2) + Math.pow(z - (cz + h(n + 3.1)) * s, 2)) / (r * r);
+    if (u < 1) d = Math.max(d, dep * r * (1 - u) * (1 - u)); }
+  return d; };
 function spongeOne(cell) {
   const k = cell ? 'c' : 'f';
-  if (!SPONGE_GEO[k]) SPONGE_GEO[k] = sdNets((x, y, z) => spongeFoam(x, y, z, cell), [-0.062, -0.002, -0.042], [0.062, cell ? 0.03 : 0.042, 0.042], 0.0006, false);
+  if (!SPONGE_GEO[k]) SPONGE_GEO[k] = cell ? spgSurf(0.039, 0.0065, 0.025, 0.0125, 0.006, 0.0004, () => 0, spgPores(0.004, 0.0014, 0.0022, 0.45, 7))
+    : spgSurf(0.049, 0.013, 0.029, 0.019, 0.006, 0.00036, y => 0.004 * Math.exp(-Math.pow((y - 0.019) / 0.008, 2)), spgPores(0.0028, 0.0009, 0.0014, 0.45, 3));
   const g = new THREE.Group(), m = tagMesh(SPONGE_GEO[k].clone(), 'glass'); m.userData.noSoft = true; g.add(m);
-  if (!cell) { if (!SPONGE_GEO.p) SPONGE_GEO.p = sdNets(spongePad, [-0.056, 0.035, -0.036], [0.056, 0.0445, 0.036], 0.0006, false);
+  if (!cell) { if (!SPONGE_GEO.p) SPONGE_GEO.p = spgSurf(0.05, 0.0005, 0.03, 0.0397, 0.002, 0.00055, () => 0, (x, y, z) => 0.00025 * trNoise3(x * 380, y * 380, z * 650, 5));
     const p = tagMesh(SPONGE_GEO.p.clone(), 'cap'); p.userData.noSoft = true; g.add(p); }
   return g;
 }
