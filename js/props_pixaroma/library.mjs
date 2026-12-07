@@ -23858,8 +23858,12 @@ function ckBox(w, h, d, x, y, z, zone) { return tagMesh(new THREE.BoxGeometry(w,
 function ckFace(add, x, y, z, R, dir = 1) { const hb = [], mt = [], hz = R * 0.012 + 0.0005, th = Math.max(0.0004, R * 0.008), md = Math.max(0.0005, R * 0.01);
   for (let k = 0; k < 60; k++) { const a = Math.PI / 2 - k * Math.PI / 30, big = k % 5 === 0, r = R * (big ? 0.84 : 0.9), q = new THREE.Quaternion().setFromAxisAngle(ckV(0, 0, 1), dir > 0 ? a : Math.PI - a); (big ? hb : mt).push(new THREE.Matrix4().compose(ckV(x + r * Math.cos(a) * dir, y + r * Math.sin(a), z), q, big ? ckV(R * 0.16, R * 0.035, md) : ckV(R * 0.05, R * 0.008, md * 0.8))); }
   add(ptScatter(new THREE.BoxGeometry(1, 1, 1), hb, 'liquid')); add(ptScatter(new THREE.BoxGeometry(1, 1, 1), mt, 'liquid'));
-  for (const [ang, L, w] of [[Math.PI / 2 - (10 + 10 / 60) * Math.PI / 6, 0.55, 0.05], [Math.PI / 2 - 10 * Math.PI / 30, 0.8, 0.032]]) { const b = new THREE.BoxGeometry(R * (L + 0.15), R * w, th); b.translate(R * (L - 0.15) / 2, 0, 0); b.rotateZ(dir > 0 ? ang : Math.PI - ang); b.translate(x, y, z + dir * (L > 0.6 ? 0.8 : 0.4) * hz); add(tagMesh(b, 'liquid')); }
-  add(tagMesh(new THREE.CylinderGeometry(R * 0.05, R * 0.05, 2.4 * hz, 20).rotateX(Math.PI / 2).translate(x, y, z), 'liquid')); }
+  // (12-07 hunt) the hands 2 % of the radius thick (3 mm on the longcase dial) with chamfered edges, one above the other,
+  // the boss long enough to hold both: 1.2 mm flat plates facing the way the dial does took its shade in clay and the
+  // dial read without hands
+  const ht = Math.max(0.0012, R * 0.02);
+  for (const [ang, L, w] of [[Math.PI / 2 - (10 + 10 / 60) * Math.PI / 6, 0.55, 0.05], [Math.PI / 2 - 10 * Math.PI / 30, 0.8, 0.032]]) { const b = sfBox(R * (L + 0.15), R * w, ht, 0, -R * w / 2, 0, 'liquid', ht * 0.3).geometry; b.translate(R * (L - 0.15) / 2, 0, 0); b.rotateZ(dir > 0 ? ang : Math.PI - ang); b.translate(x, y, z + dir * (L > 0.6 ? 1.5 * ht + 0.0006 : 0.5 * ht + 0.0003)); add(tagMesh(b, 'liquid')); }
+  add(tagMesh(new THREE.CylinderGeometry(R * 0.05, R * 0.05, 2 * (2 * ht + 0.0008), 20).rotateX(Math.PI / 2).translate(x, y, z), 'liquid')); }
 function grandfatherMesh(P) {
   const g = new THREE.Group(), C = new THREE.Group(), add = m => { C.add(m); return m; };
   add(ckBox(0.52, 0.045, 0.34, 0, 0, 0, 'cap')); add(ckBox(0.48, 0.38, 0.3, 0, 0.04, 0, 'cap')); add(ckBox(0.34, 0.24, 0.012, 0, 0.11, 0.152, 'cap')); add(ckBox(0.42, 0.025, 0.27, 0, 0.415, 0, 'cap'));
