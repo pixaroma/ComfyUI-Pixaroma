@@ -37345,7 +37345,9 @@ const moaiWords = P => { const k = ['ahu', 'pukao'].includes(P.kind) ? P.kind : 
   return `A moai, the giant stone figure of Easter Island (Rapa Nui): a long face with a heavy brow, deep eye sockets, a long straight nose, thin pursed lips, a jutting chin and long ears, ${k === 'buried' ? 'buried to the neck in a grassy mound' : `its whole body with thin arms and long fingers on the belly, standing on a stone platform${k === 'pukao' ? ', a red stone topknot on its head' : ''}`}, about ${h < 1 ? `${Math.round(h * 100)} cm` : `${Math.round(h * 10) / 10} m`} tall.`; };
 function moaiMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = ['ahu', 'pukao'].includes(P.kind) ? P.kind : 'buried';
-  if (k === 'buried') { const fig = tagMesh(mdvSd('moai-b', (x, y, z) => Math.max(moaiF(x, y, z), MOAI_CUT - y), [-1.15, MOAI_CUT - 0.06, -0.8], [1.15, 5.0, 1.2], 0.045), 'glass'); fig.geometry.translate(0, -MOAI_CUT, 0); add(fig);
+  if (k === 'buried') { const fig = tagMesh(mdvSd('moai-b', (x, y, z) => Math.max(moaiF(x, y, z), MOAI_CUT - y), [-1.15, MOAI_CUT - 0.06, -0.8], [1.15, 5.0, 1.2], 0.03), 'glass'); fig.geometry.translate(0, -MOAI_CUT, 0); add(fig);
+    // (12-07 bath, shards) meshed at 30 mm: at 45 the eye sockets' crease under the heavy brow (cut with 40 mm smoothing,
+    // under one cell) left small triangular shards along the brow's underside, seen in a whole-face view
     // (12-06 hunt) the mound: a lumpy soil bell 3.2 m across, 0.6 m high under the figure (0.27 m at its chin, under the
     // chin; 0.21 m at the back corners, over the shoulders), meeting the floor at ~9 deg; rows run from the rim in, so its
     // faces point up. It was a 4 m sphere cap 0.24 m high: from any side a flat plate, the cut shoulders flaring out like
