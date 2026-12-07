@@ -11796,17 +11796,43 @@ function ballMesh(P) {
 }
 function weightMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, K = P.kind, kg = P.kg;
-  if (K === 'dumbbell') { const af = 0.07 + 0.0034 * kg, th = 0.035 + 0.0024 * kg, grip = 0.13, rh = 0.0165, rc = af / 2 / Math.cos(Math.PI / 6), yc = af / 2;
+  // (12-07, the user: "kettlebell vs small kettlebell look the same ... and you forgot the barbell"; no size-only presets)
+  // a PLATE-LOADED dumbbell: a 28 mm knurled bar, inner collars, cast iron discs (5 / 2.5 / 1.25 kg, 20 / 16.6 / 13.6 cm,
+  // the biggest inside) and spin-lock collars, lying on its biggest plates
+  if (K === 'dumbbell' && P.dstyle === 'plate') { const side = Math.max(1.25, (kg - 2.5) / 2), set = []; let left = side;
+    for (const [w, r, t] of [[5, 0.1, 0.026], [2.5, 0.083, 0.02], [1.25, 0.068, 0.016]]) while (left >= w - 0.01 && set.length < 4) { set.push([r, t]); left -= w; }
+    if (!set.length) set.push([0.068, 0.016]);
+    const yc = set[0][0], xi = 0.07; let span = 0.023; for (const [, t] of set) span += t + 0.002; const xe = xi + span + 0.03 + 0.012;
+    gyBar(add, -xi, xi, yc, 0, 0.014, 'label', 24);   // the bar in segments between the collars (one rod through solid collars = THROUGH flags)
+    for (const s of [-1, 1]) { let x = xi; gyBar(add, s * x, s * (x + 0.022), yc, 0, 0.022, 'cap', 24); x += 0.022; const x0 = x; x += 0.001;
+      for (const [r, t] of set) { const rh = 0.0145, rb = Math.min(0.036, r * 0.45), prof = [[rh, -t / 2], [rb, -t / 2], [rb + 0.003, -t * 0.32], [r - 0.012, -t * 0.32], [r - 0.009, -t / 2], [r - 0.002, -t / 2], [r, -t / 2 + 0.002], [r, t / 2 - 0.002], [r - 0.002, t / 2], [r - 0.009, t / 2], [r - 0.012, t * 0.32], [rb + 0.003, t * 0.32], [rb, t / 2], [rh, t / 2], [rh, -t / 2]];
+        const m = lbRev(prof, COL.glass, null, 56); m.geometry.rotateZ(-Math.PI / 2).translate(s * (x + t / 2), yc, 0); add(m); x += t + 0.002; }
+      gyBar(add, s * x0, s * x, yc, 0, 0.014, 'label', 24); gyBar(add, s * x, s * (x + 0.03), yc, 0, 0.03, 'cap', 24); gyBar(add, s * (x + 0.03), s * xe, yc, 0, 0.014, 'label', 24); }
+    for (const x of [-0.035, 0.035]) add(tagMesh(new THREE.TorusGeometry(0.014, 0.0008, 6, 45).rotateY(Math.PI / 2).translate(x, yc, 0), 'label'));
+  } else if (K === 'dumbbell') { const af = 0.07 + 0.0034 * kg, th = 0.035 + 0.0024 * kg, grip = 0.13, rh = 0.0165, rc = af / 2 / Math.cos(Math.PI / 6), yc = af / 2;
     const hex = new THREE.Shape(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, x = (rc - 0.006) * Math.cos(a), y = (rc - 0.006) * Math.sin(a); if (k) hex.lineTo(x, y); else hex.moveTo(x, y); } hex.closePath();
     for (const s of [-1, 1]) { const hg = new THREE.ExtrudeGeometry(hex, { depth: th - 0.012, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 3 }); hg.rotateY(Math.PI / 2); hg.translate(s > 0 ? grip / 2 + 0.006 : -grip / 2 - th + 0.006, yc, 0); add(tagMesh(hg, 'glass'));
       const cap = new THREE.CylinderGeometry(af * 0.22, af * 0.22, 0.004, 32); cap.rotateZ(Math.PI / 2); cap.translate(s * (grip / 2 + th + 0.001), yc, 0); add(tagMesh(cap, 'label')); }
     const hd = new THREE.CylinderGeometry(rh, rh, grip + 0.02, 32, 30); hd.rotateZ(Math.PI / 2); hd.translate(0, yc, 0); add(tagMesh(hd, 'label'));
     for (const x of [-0.035, 0.035]) { const kr = new THREE.TorusGeometry(rh, 0.0008, 6, 45); kr.rotateY(Math.PI / 2); kr.translate(x, yc, 0); add(tagMesh(kr, 'label')); }
+  } else if (K === 'kettlebell' && P.kstyle === 'comp') {   // (12-07) a COMPETITION kettlebell: steel, ONE body size for every weight
+    // (21 cm, 30 cm tall), a wider flat base, a squarer and thinner (34 mm) handle on straight posts
+    const R = 0.105, fb = R * 0.66, yb = Math.sqrt(R * R - fb * fb), V2 = (x, y) => new THREE.Vector2(x, y), prof = [[0.0005, 0]], t0 = -Math.asin(yb / R);
+    for (let i = 0; i <= 64; i++) { const t = t0 + (Math.PI / 2 - t0) * i / 64; prof.push([R * Math.cos(t), yb + R * Math.sin(t)]); }
+    add(tagMesh(new THREE.LatheGeometry(prof.map(([x, y]) => V2(Math.max(0.0005, x), y)), 64), 'glass'));
+    const hw = 0.066, yp = yb + R * 0.55, top = yb + R + 0.09, rc = 0.024, cp = new THREE.CurvePath();
+    cp.add(new THREE.LineCurve3(tyV(-hw, yp, 0), tyV(-hw, top - rc, 0))); cp.add(new THREE.QuadraticBezierCurve3(tyV(-hw, top - rc, 0), tyV(-hw, top, 0), tyV(-hw + rc, top, 0)));
+    cp.add(new THREE.LineCurve3(tyV(-hw + rc, top, 0), tyV(hw - rc, top, 0))); cp.add(new THREE.QuadraticBezierCurve3(tyV(hw - rc, top, 0), tyV(hw, top, 0), tyV(hw, top - rc, 0)));
+    cp.add(new THREE.LineCurve3(tyV(hw, top - rc, 0), tyV(hw, yp, 0)));
+    add(tagMesh(new THREE.TubeGeometry(cp, 160, 0.017, 20, false), 'glass'));
   } else if (K === 'kettlebell') { const s = Math.cbrt(kg / 16), R = 0.105 * s, fb = R * 0.55, yb = Math.sqrt(R * R - fb * fb), V2 = (x, y) => new THREE.Vector2(x, y), prof = [[0.0005, 0]], t0 = -Math.asin(yb / R);
     for (let i = 0; i <= 64; i++) { const t = t0 + (Math.PI / 2 - t0) * i / 64; prof.push([R * Math.cos(t), yb + R * Math.sin(t)]); }
     add(tagMesh(new THREE.LatheGeometry(prof.map(([x, y]) => V2(Math.max(0.0005, x), y)), 64), 'glass'));
     const hw = 0.07 * s, top = yb + R + 0.085 * s, pts = [tyV(-hw * 0.95, yb + R * 0.55, 0), tyV(-hw * 1.08, yb + R * 0.95, 0), tyV(-hw * 0.95, top - 0.02 * s, 0), tyV(-hw * 0.55, top, 0), tyV(0, top + 0.004 * s, 0), tyV(hw * 0.55, top, 0), tyV(hw * 0.95, top - 0.02 * s, 0), tyV(hw * 1.08, yb + R * 0.95, 0), tyV(hw * 0.95, yb + R * 0.55, 0)];
     add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, 0.0175 * s, 20, false), 'glass'));
+  } else if (K === 'barbell') {   // (12-07) an Olympic barbell lying on the floor: the squat rack's own bar (gyBarbell: 2.2 m, a 28 mm
+    // shaft, 50 mm sleeves, collars, 45 cm plates), in this prop's zones (metal yellow, plates blue, collars red)
+    const load = P.load === 'bar' || P.load === '60' ? P.load : '100'; gyBarbell(add, load === 'bar' ? 0.0375 : 0.225, 0, load, 'label', COL.glass, 'cap');
   } else { const Rp = 0.225 * Math.pow(kg / 20, 0.25), t = 0.03, hole = 0.026, sh = new THREE.Shape(); sh.absarc(0, 0, Rp - 0.004, 0, Math.PI * 2, false);
     const hp = new THREE.Path(); hp.absarc(0, 0, hole, 0, Math.PI * 2, true); sh.holes.push(hp);
     for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3, c = Rp * 0.66, w = Rp * 0.1, l = Rp * 0.26, gp = new THREE.Path(), ca = Math.cos(a), sa = Math.sin(a), tx = -sa, ty = ca;
@@ -11859,10 +11885,17 @@ const BL_DEF = { kind: 'soccer', scale: 1 };
 const BL_PRESETS = [['Football', {}], ['Basketball', { kind: 'basket' }], ['Tennis ball', { kind: 'tennis' }], ['Baseball', { kind: 'baseball' }], ['Volleyball', { kind: 'volley' }]];
 const BL_TABS = [{ id: 'shape', name: 'Ball', rows: [{ k: 'kind', l: 'Ball', type: 'choice', opts: [['soccer', 'Football'], ['basket', 'Basketball'], ['tennis', 'Tennis'], ['baseball', 'Baseball'], ['volley', 'Volleyball']] }, srow('scale', 'Size', 0.6, 1.3, 0.01)] }];
 const ballWords = P => ({ soccer: 'A football with black pentagons and white hexagons, sewn seams.', basket: 'A pebbled basketball with black channels.', tennis: 'A fuzzy tennis ball with its curved seam.', baseball: 'A baseball with red double stitches along its curved seam.', volley: 'A volleyball made of panels in groups of three.' })[P.kind];
-const WT_DEF = { kind: 'dumbbell', kg: 10 };
-const WT_PRESETS = [['Hex dumbbell', {}], ['Heavy dumbbell', { kg: 25 }], ['Kettlebell', { kind: 'kettlebell', kg: 16 }], ['Small kettlebell', { kind: 'kettlebell', kg: 8 }], ['Weight plate', { kind: 'plate', kg: 20 }]];
-const WT_TABS = [{ id: 'shape', name: 'Weight', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['dumbbell', 'Dumbbell'], ['kettlebell', 'Kettlebell'], ['plate', 'Plate']] }, srow('kg', 'Weight (kg)', 2, 40, 1, { int: true })] }];
+// (12-07) no size-only presets: the second dumbbell is plate-loaded, the second kettlebell a competition one, and a barbell
+const WT_DEF = { kind: 'dumbbell', kg: 10, dstyle: 'hex', kstyle: 'cast', load: '100' };
+const WT_PRESETS = [['Hex dumbbell', {}], ['Plate-loaded dumbbell', { kg: 25, dstyle: 'plate' }], ['Kettlebell', { kind: 'kettlebell', kg: 16 }], ['Competition kettlebell', { kind: 'kettlebell', kg: 24, kstyle: 'comp' }], ['Weight plate', { kind: 'plate', kg: 20 }], ['Barbell', { kind: 'barbell', load: '100' }]];
+const WT_TABS = [{ id: 'shape', name: 'Weight', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['dumbbell', 'Dumbbell'], ['kettlebell', 'Kettlebell'], ['plate', 'Plate'], ['barbell', 'Barbell']] },
+  { k: 'dstyle', l: 'Dumbbell', type: 'choice', opts: [['hex', 'Hex, rubber heads'], ['plate', 'Plate-loaded']] }, { k: 'kstyle', l: 'Kettlebell', type: 'choice', opts: [['cast', 'Cast iron'], ['comp', 'Competition (steel)']] },
+  { k: 'load', l: 'Plates', type: 'choice', opts: [['bar', 'None'], ['60', '60 kg'], ['100', '100 kg']] }, srow('kg', 'Weight (kg)', 2, 40, 1, { int: true })] }];
+const weightOff = (k, P) => (k === 'dstyle' && P.kind !== 'dumbbell') || (k === 'kstyle' && P.kind !== 'kettlebell') || (k === 'load' && P.kind !== 'barbell') || (k === 'kg' && P.kind === 'barbell');
 const weightWords = P => { const A = /^(8|11|18)/.test(String(P.kg)) ? 'An' : 'A';   // (12-07 bath, words read) "A 8 kg kettlebell"
+  if (P.kind === 'barbell') return `An Olympic barbell lying on the floor${P.load === 'bar' ? ', no plates' : ` loaded with ${P.load === '60' ? 'one' : 'two'} black bumper plate${P.load === '60' ? '' : 's'} each side and spring collars`}.`;
+  if (P.kind === 'dumbbell' && P.dstyle === 'plate') return `${A} ${P.kg} kg plate-loaded dumbbell: a short knurled steel bar with cast iron discs and spin-lock collars on each end, lying on its plates.`;
+  if (P.kind === 'kettlebell' && P.kstyle === 'comp') return `${A} ${P.kg} kg steel competition kettlebell with a flat base and a squarer, thinner handle.`;
   return ({ dumbbell: `${A} ${P.kg} kg hex dumbbell with rubber heads and a chrome handle.`, kettlebell: `${A} ${P.kg} kg cast iron kettlebell.`, plate: `${A} ${P.kg} kg weight plate with three grip holes, lying flat.` })[P.kind]; };
 const SK_DEF = { len: 0.8, w: 0.205, kick: 0.055, wheel: 0.054, wb: 0.36 };
 const SK_PRESETS = [['Skateboard', {}], ['Wide deck', { w: 0.215 }], ['Mini cruiser', { len: 0.6, w: 0.17, wheel: 0.06, wb: 0.28, kick: 0.035 }], ['Longboard', { len: 1.05, w: 0.24, kick: 0.015, wheel: 0.07, wb: 0.6 }]];
@@ -11872,7 +11905,7 @@ const BK2_DEF = { count: 6, size: 0.045, layout: 'pyramid', seed: 0 };
 const BK2_PRESETS = [['Block pyramid', {}], ['Block tower', { layout: 'tower', count: 5 }], ['Row of blocks', { layout: 'row', count: 4 }], ['Big blocks', { size: 0.07, count: 3 }]];
 const BK2_TABS = [{ id: 'shape', name: 'Blocks', rows: [{ k: 'layout', l: 'Layout', type: 'choice', opts: [['pyramid', 'Pyramid'], ['tower', 'Tower'], ['row', 'Row']] }, srow('count', 'Blocks', 1, 10, 1, { int: true }), srow('size', 'Block size', 0.025, 0.1, 0.001), srow('seed', 'Variation', 0, 20, 1, { int: true })] }];
 const blocksWords = P => `${Math.round(P.count)} wooden toy blocks with raised frames on their faces, ${({ pyramid: 'stacked in a pyramid', tower: 'stacked in a tower', row: 'in a row' })[P.layout]}.`;
-const TOY_ZONES = 'Zones colours: blue = ball panels, weight bodies, the deck and the blocks, red = basketball leather, stitches, hubs, the weight plate\'s rim and block frames, yellow = metal: handles, trucks, bolts, tennis and baseball seams, green = pentagons, channels, wheels.';
+const TOY_ZONES = 'Zones colours: blue = ball panels, weight bodies, the deck and the blocks, red = basketball leather, stitches, hubs, the weight plate\'s rim, the collars and block frames, yellow = metal: handles, the barbell, trucks, bolts, tennis and baseball seams, green = pentagons, channels, wheels.';
 /* ===== END TOYS ===== */
 /* ======================= TOOLS (11-26) ======================= */
 // Workshop things at real sizes. A 16 oz claw hammer (33 cm, a 29 mm face, a split curved claw, an oval wooden handle
@@ -24811,11 +24844,11 @@ const FARM_ZONES = 'Zones colours: yellow = hay and straw, the sack head, the st
 // guard, cranks and pedals, saddle, bull-horn bars).
 function gyBar(add, x0, x1, y, z, r, zone, seg = 24) { const L = Math.abs(x1 - x0); add(tagMesh(new THREE.CylinderGeometry(r, r, L, seg, Math.max(1, Math.round(L / 0.05))).rotateZ(-Math.PI / 2).translate((x0 + x1) / 2, y, z), zone)); }
 function gyStrut(add, a, b, w, d, zone) { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); add(tagMesh(new THREE.BoxGeometry(L, w, d, Math.max(1, Math.round(L / 0.05)), 1, 1).rotateZ(Math.atan2(dy, dx)).translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, a[2] || 0), zone)); }
-function gyPlate(add, x, y, z) { const m = lbRev([[0.0255, -0.03], [0.07, -0.03], [0.075, -0.027], [0.215, -0.027], [0.222, -0.024], [0.225, -0.018], [0.225, 0.018], [0.222, 0.024], [0.215, 0.027], [0.075, 0.027], [0.07, 0.03], [0.0255, 0.03], [0.0255, -0.03]], COL.liquid, null, 64); m.geometry.rotateZ(-Math.PI / 2).translate(x, y, z); add(m); }
-function gyBarbell(add, y, z, load) { gyBar(add, -0.655, 0.655, y, z, 0.014, 'glass', 16);
-  for (const s of [-1, 1]) { gyBar(add, s * 0.655, s * 0.685, y, z, 0.0375, 'glass', 24); gyBar(add, s * 0.685, s * 1.1, y, z, 0.025, 'glass', 24); gyBar(add, s * 1.1, s * 1.104, y, z, 0.027, 'glass', 24);
-    const n = load === '100' ? 2 : load === '60' ? 1 : 0; for (let k = 0; k < n; k++) gyPlate(add, s * (0.716 + 0.061 * k), y, z);
-    if (n) add(tagMesh(new THREE.TorusGeometry(0.03, 0.006, 8, 45).rotateY(Math.PI / 2).translate(s * (0.716 + 0.061 * (n - 1) + 0.036), y, z), 'foot')); } }
+function gyPlate(add, x, y, z, col = COL.liquid) { const m = lbRev([[0.0255, -0.03], [0.07, -0.03], [0.075, -0.027], [0.215, -0.027], [0.222, -0.024], [0.225, -0.018], [0.225, 0.018], [0.222, 0.024], [0.215, 0.027], [0.075, 0.027], [0.07, 0.03], [0.0255, 0.03], [0.0255, -0.03]], col, null, 64); m.geometry.rotateZ(-Math.PI / 2).translate(x, y, z); add(m); }
+function gyBarbell(add, y, z, load, zb = 'glass', pc = COL.liquid, zc = 'foot') { gyBar(add, -0.655, 0.655, y, z, 0.014, zb, 16);   // (12-07) the zones optional: the Weights prop's barbell is the same bar
+  for (const s of [-1, 1]) { gyBar(add, s * 0.655, s * 0.685, y, z, 0.0375, zb, 24); gyBar(add, s * 0.685, s * 1.1, y, z, 0.025, zb, 24); gyBar(add, s * 1.1, s * 1.104, y, z, 0.027, zb, 24);
+    const n = load === '100' ? 2 : load === '60' ? 1 : 0; for (let k = 0; k < n; k++) gyPlate(add, s * (0.716 + 0.061 * k), y, z, pc);
+    if (n) add(tagMesh(new THREE.TorusGeometry(0.03, 0.006, 8, 45).rotateY(Math.PI / 2).translate(s * (0.716 + 0.061 * (n - 1) + 0.036), y, z), zc)); } }
 function squatRackMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, floor = P.place === 'floor', load = P.load || '100';
   if (!floor) { for (const s of [-1, 1]) { const x = s * 0.6;
@@ -39064,7 +39097,7 @@ const PROPS = {
   banana: Object.assign(mkShape('banana', BA_DEF, BA_PRESETS, BA_TABS, fruitMesh, meshExtent(fruitMesh), fruitWords, fruitOff, FOOD_ZONES), { view: [10, 45] }),
   bread: mkShape('bread', BREAD_DEF, BREAD_PRESETS, BREAD_TABS, fruitMesh, meshExtent(fruitMesh), fruitWords, fruitOff, FOOD_ZONES),
   ball: mkShape('ball', BL_DEF, BL_PRESETS, BL_TABS, ballMesh, meshExtent(ballMesh), ballWords, () => false, TOY_ZONES),
-  weights: mkShape('weight', WT_DEF, WT_PRESETS, WT_TABS, weightMesh, meshExtent(weightMesh), weightWords, () => false, TOY_ZONES),
+  weights: mkShape('weight', WT_DEF, WT_PRESETS, WT_TABS, weightMesh, meshExtent(weightMesh), weightWords, weightOff, TOY_ZONES),
   skateboard: Object.assign(mkShape('skateboard', SK_DEF, SK_PRESETS, SK_TABS, skateMesh, meshExtent(skateMesh), skateWords, () => false, TOY_ZONES), { view: [30, 30] }),
   blocks: mkShape('toy blocks', BK2_DEF, BK2_PRESETS, BK2_TABS, blocksMesh, meshExtent(blocksMesh), blocksWords, () => false, TOY_ZONES),
   hammer: Object.assign(mkShape('hammer', HM_DEF, HM_PRESETS, HM_TABS, hammerMesh, meshExtent(hammerMesh), hammerWords, () => false, TOOL_ZONES), { view: [25, 45] }),
