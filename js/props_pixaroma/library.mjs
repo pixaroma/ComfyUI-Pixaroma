@@ -4509,14 +4509,30 @@ function tbLeg(a, b, rA, rB, seg, zone) {      // a bar from a (foot) to b (top)
 // a straight board between two points (its long axis a -> b, horizontal), w across, t tall, HANGING below the line a-b
 function tbBar(a, b, w, t, zone) { const d = b.clone().sub(a), L = d.length(), g = roundBoxGeo(w, t, L, Math.min(w, t) * 0.15, 4); g.translate(0, -t, 0);
   const m = tagMesh(g, zone); m.position.copy(a.clone().add(b).multiplyScalar(0.5)); m.lookAt(m.position.clone().add(d)); return m; }
+// (12-07, the props-basic survey: "thin slab on 4 sticks ... no edge profile") the top is built from RINGS of its outline
+// at growing insets (the cutting board's brdRing / brdStrip / brdCap; an ellipse of N points for round / oval tops), one
+// strip per face so the profile's corners stay crisp. round = an eased bottom edge, the side, a round-over; bevel = the
+// modern thin edge, a ~30-degree bevel underneath; ogee = the classic moulded edge, a cove under a bead, then a small
+// round-over onto the top. Old saves have no edge_p: a desk gets the bevel, a stool the round, a table the ogee.
+function tbTop(P, W, D, T, round) {
+  const ep = P.edge_p || (P.kind === 'desk' ? 'bevel' : P.kind === 'stool' ? 'round' : 'ogee'), ro = Math.min(T * 0.45, 0.002 + 0.01 * P.edge), eb = Math.min(0.0012, T * 0.08);
+  const rc = Math.max(0.006, Math.min(0.03, 0.004 + 0.01 * P.edge)), N = Math.max(96, Math.min(160, Math.round(Math.PI * (W + D) / 0.03)));
+  const ring = d => round ? Array.from({ length: N }, (_, i) => { const t = 2 * Math.PI * i / N; return [(W / 2 - d) * Math.cos(t), (D / 2 - d) * Math.sin(t)]; }) : brdRing(W, D, rc, d, 0);
+  const arc = (d0, y0, r, n) => Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI / 2 * i / n; return [d0 + r * (1 - Math.cos(a)), y0 + r * Math.sin(a)]; });   // upright at (d0, y0) -> flat at (d0 + r, y0 + r)
+  let S;   // sections of [inset, height above the underside]
+  if (ep === 'bevel') { const hb = T * 0.5, b = Math.min(0.03, hb * 1.7), r = Math.min(ro, T - hb - 0.001); S = [[[b, 0], [0, hb]], [[0, hb], ...arc(0, T - r, r, 8)]]; }
+  else if (ep === 'ogee') { const h0 = T * 0.3, r2 = Math.min(T * 0.2, ro), s = T * 0.35, hs = T - r2 - h0, cy = [];
+    for (let i = 0; i <= 16; i++) { const t = i / 16; cy.push([s * (t - Math.sin(2 * Math.PI * t) / (2 * Math.PI)), h0 + hs * t]); }
+    S = [[[eb, 0], [0, eb]], [[0, eb], ...cy, ...arc(s, T - r2, r2, 6).slice(1)]]; }
+  else S = [[[eb, 0], [0, eb]], [[0, eb], ...arc(0, T - ro, ro, 8)]];
+  const out = S.map(sec => brdStrip(sec.map(([d, y]) => ({ P: ring(d), y })))), last = S[S.length - 1];
+  out.push(brdCap(ring(last[last.length - 1][0]), [], T, true), brdCap(ring(S[0][0][0]), [], 0, false));
+  return out; }
 function tableMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = P.w, D = P.shape === 'round' ? P.w : P.d, H = P.h, T = P.top_t;
   const round = P.shape !== 'rect', yT = H - T, lw = P.leg_w, sq = P.leg_shape === 'square', seg = sq ? 4 : 18;
-  // the top
-  const er = Math.min(T * 0.48, 0.002 + 0.012 * P.edge);
-  if (round) { const geo = new THREE.CylinderGeometry(W / 2, W / 2 - er * 0.6, T, 72, 1); geo.translate(0, T / 2, 0); if (P.shape === 'oval') geo.scale(1, 1, D / W);
-    const m = add(tagMesh(geo, 'cap')); m.position.y = yT; }
-  else add(chBox(W, T, D, er, 0, yT, 0, 'cap', 6));
+  // the top (its edge profile: tbTop)
+  for (const geo of tbTop(P, W, D, T, round)) add(tagMesh(geo.translate(0, yT, 0), 'cap'));
   // (12-06, slider sweep) the drawer pedestals (42 cm) fit the width: on a 25 cm desk the two lay inside each other (their
   // faces flickered) and the modesty panel between them came out with a negative width
   const pedL = P.kind === 'desk' && ['left', 'both'].includes(P.ped), pedR = P.kind === 'desk' && ['right', 'both'].includes(P.ped), pw = Math.min(0.42, pedL && pedR ? (P.w - 0.06) / 2 : (P.w - 0.04) * 0.6);
@@ -4562,15 +4578,32 @@ function tableMesh(P) {
   // aprons (rect / round tops with four legs), stretchers, a lower shelf
   if (P.apron === 'yes' && legs === 'four') {
     // (11-30 review) as many sides as legs: a round three-legged stool with an apron read corners[3] and the build threw
-    for (let i = 0, nc = corners.length; i < nc; i++) { const [x0, z0] = corners[i], [x1, z1] = corners[(i + 1) % nc];
-      if ((pedL && (x0 < 0 || x1 < 0)) || (pedR && (x0 > 0 || x1 > 0))) continue;
+    // (12-07) a desk's front and back rails run from the free leg INTO the pedestal's side panel (5 mm); they were
+    // dropped whenever a pedestal stood at one end, so a drawer pedestal left the top on one rail
+    const xPL = -W / 2 + 0.02 + pw - 0.005, xPR = W / 2 - 0.02 - pw + 0.005;
+    for (let i = 0, nc = corners.length; i < nc; i++) { let [x0, z0] = corners[i], [x1, z1] = corners[(i + 1) % nc], e0 = false, e1 = false;
+      if (Math.sign(x0) === Math.sign(x1) && ((pedL && x0 < 0) || (pedR && x0 > 0))) continue;
+      if (pedL) { if (x0 < 0) { x0 = xPL; e0 = true; } if (x1 < 0) { x1 = xPL; e1 = true; } }
+      if (pedR) { if (x0 > 0) { x0 = xPR; e0 = true; } if (x1 > 0) { x1 = xPR; e1 = true; } }
       // (12-06, the user: "they don't touch, they would not hold the table like that") the apron runs INTO the leg, like a
       // tenon: it ends at the leg's centre, hidden inside it (it ended at the leg's face, and its rounded end plus the
       // leg's soft edges, taper and splay left a visible gap at every corner)
       const a = chV(x0, yT, z0), b = chV(x1, yT, z1), dir = b.clone().sub(a).normalize(), inset = lw * 0.15;
-      const nrm = chV(-dir.z, 0, dir.x), shrink = dir.clone().multiplyScalar(0);
-      add(tbBar(a.clone().add(shrink).add(nrm.clone().multiplyScalar(-inset)), b.clone().sub(shrink).add(nrm.clone().multiplyScalar(-inset)), 0.02, P.apron_h, 'foot')); }
-    if (P.drawer === 'yes') { const zf = corners[0][1] - lw * 0.15 + 0.018, dwid = Math.min(0.55, W * 0.4);
+      const nrm = chV(-dir.z, 0, dir.x), A = a.clone().add(nrm.clone().multiplyScalar(-inset)), B = b.clone().add(nrm.clone().multiplyScalar(-inset)), yb = yT - P.apron_h;
+      // (12-07 detail pass) a rectangular top's drawer sits IN the front apron, flush, with a 2.5 mm gap round it: the apron
+      // is two side pieces and a 12 mm rail under the opening (19 mm thick, so its faces stay inside the pieces it laps
+      // into), the drawer box behind it (it sat in FRONT of the apron, a box stuck on)
+      if (P.drawer === 'yes' && !round && i === 0) { const dw = Math.min(0.55, W * 0.4, (x1 - x0) * 0.6), xc = (x0 + x1) / 2, rl = 0.012, gp = 0.0025, zA = A.z, fh = P.apron_h - rl - 2 * gp, bd = Math.min(0.3, D * 0.5);
+        add(tbBar(A, chV(xc - dw / 2, yT, zA), 0.02, P.apron_h, 'foot')); add(tbBar(chV(xc + dw / 2, yT, zA), B, 0.02, P.apron_h, 'foot'));
+        add(tbBar(chV(xc - dw / 2 - 0.01, yb + rl, zA), chV(xc + dw / 2 + 0.01, yb + rl, zA), 0.019, rl, 'foot'));
+        add(chBox(dw - 2 * gp, fh, 0.02, 0.0015, xc, yb + rl + gp, zA, 'label', 4));
+        add(chBox(dw - 0.03, P.apron_h - rl - 0.005, bd, 0.002, xc, yb + rl + 0.004, zA - 0.009 - bd / 2, 'label', 2));   // up to the top, on the front's back (11 mm under the top it read as a loose strut from below)
+        add(csHandle('knob', xc, yb + rl + gp + fh / 2, zA + 0.01, false, 0, 'label')); }
+      else add(tbBar(A, B, 0.02, P.apron_h, 'foot'));
+      // a bead along the apron's lower outside edge, ending inside the legs or the pedestal (12-07 detail pass)
+      const m = sq ? lw / 2 - 0.001 : lw / 2 - 0.004, o = nrm.clone().multiplyScalar(-inset + 0.01);
+      if (a.distanceTo(b) > 2 * m + 0.04) add(chRod(a.clone().add(dir.clone().multiplyScalar(e0 ? 0 : m)).add(o).setY(yb + 0.004), b.clone().sub(dir.clone().multiplyScalar(e1 ? 0 : m)).add(o).setY(yb + 0.004), 0.004, 'foot', 16)); }
+    if (P.drawer === 'yes' && round) { const zf = corners[0][1] - lw * 0.15 + 0.018, dwid = Math.min(0.55, W * 0.4);
       add(chBox(dwid, P.apron_h - 0.012, 0.016, 0.002, 0, yT - P.apron_h + 0.006, zf, 'label', 4)); add(csHandle('knob', 0, yT - P.apron_h / 2, zf + 0.008, false, 0, 'label')); }
   }
   if (P.stretch === 'h' && legs === 'four' && out.length === 4) { const y = H * 0.18, at = ([f, t]) => chLerpY(f, t, y);
@@ -4598,18 +4631,20 @@ function tableMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 const TB_BASE = { w: 1.6, d: 0.9, h: 0.75, shape: 'rect', top_t: 0.03, edge: 0.5, legs: 'four', leg_shape: 'square', leg_w: 0.06, taper: 0.15, splay: 0, ov: 0.05,
-  apron: 'yes', apron_h: 0.09, stretch: 'none', shelf: 'no', drawer: 'no', ped: 'none', modesty: 'no', handle: 'bar', nlegs: 4 };
+  apron: 'yes', apron_h: 0.09, stretch: 'none', shelf: 'no', drawer: 'no', ped: 'none', modesty: 'no', handle: 'bar', nlegs: 4, edge_p: 'ogee' };
 const TB_DEF_TABLE = { ...TB_BASE, kind: 'table' };
-const TB_DEF_DESK = { ...TB_BASE, kind: 'desk', w: 1.4, d: 0.7, h: 0.74, top_t: 0.025, leg_w: 0.05, taper: 0, ov: 0.03, apron: 'no' };
-const TB_DEF_STOOL = { ...TB_BASE, kind: 'stool', w: 0.36, d: 0.36, h: 0.75, shape: 'round', top_t: 0.035, edge: 0.8, leg_shape: 'round', leg_w: 0.035, taper: 0.25, splay: 0.09, ov: 0.05, apron: 'no', stretch: 'ring' };
+// (12-07 detail pass) the office desk has a 7 cm rail under its top with a pencil drawer in it (it was a slab on four
+// sticks), the bevelled thin edge; a stool's seat keeps the plain rounded edge; rustic and modern tables pick theirs
+const TB_DEF_DESK = { ...TB_BASE, kind: 'desk', w: 1.4, d: 0.7, h: 0.74, top_t: 0.025, leg_w: 0.05, taper: 0, ov: 0.03, apron: 'yes', apron_h: 0.07, drawer: 'yes', edge_p: 'bevel' };
+const TB_DEF_STOOL = { ...TB_BASE, kind: 'stool', w: 0.36, d: 0.36, h: 0.75, shape: 'round', top_t: 0.035, edge: 0.8, leg_shape: 'round', leg_w: 0.035, taper: 0.25, splay: 0.09, ov: 0.05, apron: 'no', stretch: 'ring', edge_p: 'round' };
 const TB_PRE_TABLE = [['Dining table', {}], ['Round table on a column', { shape: 'round', w: 1.1, legs: 'pedestal', leg_w: 0.09, apron: 'no' }],
-  ['Coffee table with a shelf', { w: 1.1, d: 0.55, h: 0.42, top_t: 0.025, leg_w: 0.045, apron: 'no', shelf: 'yes', ov: 0.03 }],
-  ['Oval table', { shape: 'oval', w: 1.8, d: 1, leg_shape: 'round', taper: 0.35, leg_w: 0.065, apron: 'no', splay: 0.05 }],
-  ['Farmhouse table', { w: 1.9, d: 0.95, top_t: 0.055, leg_w: 0.09, apron_h: 0.11, stretch: 'h', edge: 0.2 }], ['Trestle table', { w: 2, d: 0.9, top_t: 0.045, legs: 'trestle', leg_w: 0.08, apron: 'no', stretch: 'yes' }],
-  ['Hairpin coffee table', { w: 1.2, d: 0.6, h: 0.4, top_t: 0.035, legs: 'hairpin', apron: 'no', ov: 0.06 }], ['Side table', { shape: 'round', w: 0.45, h: 0.55, top_t: 0.025, leg_shape: 'round', leg_w: 0.03, taper: 0.3, splay: 0.08, apron: 'no', ov: 0.04 }],
-  ['Bistro table', { shape: 'round', w: 0.6, h: 0.73, top_t: 0.02, legs: 'pedestal', leg_w: 0.05, apron: 'no' }]];
-const TB_PRE_DESK = [['Office desk', {}], ['Desk with drawers', { ped: 'right' }], ['Executive desk', { w: 1.8, d: 0.85, top_t: 0.035, legs: 'panel', ped: 'both', modesty: 'yes' }],
-  ['Writing desk with a drawer', { w: 1.1, d: 0.55, leg_shape: 'round', taper: 0.35, splay: 0.04, leg_w: 0.045, apron: 'yes', apron_h: 0.1, drawer: 'yes', ov: 0.025 }],
+  ['Coffee table with a shelf', { w: 1.1, d: 0.55, h: 0.42, top_t: 0.025, leg_w: 0.045, apron: 'no', shelf: 'yes', ov: 0.03, edge_p: 'bevel' }],
+  ['Oval table', { shape: 'oval', w: 1.8, d: 1, leg_shape: 'round', taper: 0.35, leg_w: 0.065, apron: 'no', splay: 0.05, edge_p: 'bevel' }],
+  ['Farmhouse table', { w: 1.9, d: 0.95, top_t: 0.055, leg_w: 0.09, apron_h: 0.11, stretch: 'h', edge: 0.2, edge_p: 'round' }], ['Trestle table', { w: 2, d: 0.9, top_t: 0.045, legs: 'trestle', leg_w: 0.08, apron: 'no', stretch: 'yes', edge_p: 'round' }],
+  ['Hairpin coffee table', { w: 1.2, d: 0.6, h: 0.4, top_t: 0.035, legs: 'hairpin', apron: 'no', ov: 0.06, edge_p: 'bevel' }], ['Side table', { shape: 'round', w: 0.45, h: 0.55, top_t: 0.025, leg_shape: 'round', leg_w: 0.03, taper: 0.3, splay: 0.08, apron: 'no', ov: 0.04 }],
+  ['Bistro table', { shape: 'round', w: 0.6, h: 0.73, top_t: 0.02, legs: 'pedestal', leg_w: 0.05, apron: 'no', edge_p: 'round' }]];
+const TB_PRE_DESK = [['Office desk', {}], ['Desk with drawers', { ped: 'right' }], ['Executive desk', { w: 1.8, d: 0.85, top_t: 0.035, legs: 'panel', ped: 'both', modesty: 'yes', edge_p: 'ogee' }],
+  ['Writing desk with a drawer', { w: 1.1, d: 0.55, leg_shape: 'round', taper: 0.35, splay: 0.04, leg_w: 0.045, apron: 'yes', apron_h: 0.1, drawer: 'yes', ov: 0.025, edge_p: 'ogee' }],
   ['A-frame desk', { w: 1.2, d: 0.6, legs: 'aframe', leg_w: 0.04 }], ['Panel-end desk', { w: 1.2, d: 0.6, legs: 'panel', modesty: 'yes' }],
   ['Standing desk', { w: 1.4, d: 0.7, h: 1.05, legs: 'trestle', leg_w: 0.065, stretch: 'none' }], ['Hairpin desk', { w: 1.2, d: 0.6, legs: 'hairpin', ov: 0.05 }]];
 const TB_PRE_STOOL = [['Bar stool', {}], ['Kitchen stool', { shape: 'rect', w: 0.34, d: 0.34, h: 0.62, leg_shape: 'square', leg_w: 0.035, taper: 0, splay: 0.04, stretch: 'h' }],
@@ -4617,7 +4652,8 @@ const TB_PRE_STOOL = [['Bar stool', {}], ['Kitchen stool', { shape: 'rect', w: 0
   ['Counter stool, 3 legs', { w: 0.34, h: 0.65, nlegs: 3, splay: 0.1, stretch: 'ring' }]];
 const TB_TABS = [{ id: 'shape', name: 'Shape', rows: [{ k: 'shape', l: 'Top', type: 'choice', opts: [['rect', 'Rectangle'], ['round', 'Round'], ['oval', 'Oval']] },
   srow('w', 'Width (round: across)', 0.25, 2.6, 0.01, { nice: [0.36, 1.8] }), srow('d', 'Depth', 0.25, 1.4, 0.01, { nice: [0.5, 1] }), srow('h', 'Height', 0.3, 1.2, 0.01, { nice: [0.42, 0.76] }),
-  srow('top_t', 'Top thickness', 0.012, 0.08, 0.001), srow('edge', 'Rounded edge', 0, 1, 0.01), srow('ov', 'Top overhang', 0, 0.2, 0.005)] },
+  srow('top_t', 'Top thickness', 0.012, 0.08, 0.001), { k: 'edge_p', l: 'Edge profile', type: 'choice', opts: [['round', 'Rounded'], ['bevel', 'Bevelled underneath'], ['ogee', 'Moulded (ogee)']] },
+  srow('edge', 'Rounded edge', 0, 1, 0.01), srow('ov', 'Top overhang', 0, 0.2, 0.005)] },
   { id: 'legs', name: 'Legs', rows: [{ k: 'legs', l: 'Legs', type: 'choice', opts: [['four', 'Legs'], ['hairpin', 'Hairpin'], ['pedestal', 'One column'], ['trestle', 'Trestle / T-legs'], ['aframe', 'A-frame'], ['panel', 'Side panels']] },
   srow('nlegs', 'Number of legs', 3, 4, 1, { int: true }), { k: 'leg_shape', l: 'Leg shape', type: 'choice', opts: [['square', 'Square'], ['round', 'Round, turned']] },
   srow('leg_w', 'Leg thickness', 0.02, 0.12, 0.001), srow('taper', 'Taper', 0, 0.6, 0.01), srow('splay', 'Legs spread out', 0, 0.2, 0.005),
@@ -4641,10 +4677,11 @@ const tableWords = P => { const cm = v => Math.round(v * 100), sh = P.shape === 
     P.stretch === 'ring' && ((P.legs === 'four' && nL >= 3) || P.legs === 'pedestal') ? 'a footrest ring' : '', P.drawer === 'yes' && P.apron === 'yes' && P.legs === 'four' ? 'a small drawer' : '',
     // (11-30 words sweep + review) the rail under the top, the stretchers and a desk's back panel, each on the mesh's own
     // gate: the H needs four legs actually drawn (a pedestal takes the legs on its side), a trestle / A-frame gets one bar
-    P.apron === 'yes' && P.legs === 'four' && P.drawer !== 'yes' && !(P.kind === 'desk' && P.ped === 'both') ? 'a rail under the top' : '',
+    P.apron === 'yes' && P.legs === 'four' && P.drawer !== 'yes' ? 'a rail under the top' : '',
     P.stretch === 'h' && nL === 4 ? 'an H-shaped stretcher between the legs' : (P.legs === 'trestle' || P.legs === 'aframe') && P.stretch !== 'none' ? 'a stretcher bar between the legs' : '',
     P.modesty === 'yes' ? 'a modesty panel at the back' : ''].filter(Boolean);
-  return `${nm[0].toUpperCase() + nm.slice(1)} with a ${sh} top, ${cm(P.w)} cm wide and ${cm(P.h)} cm tall, on ${lg}${ex.length ? ', with ' + ex.join(' and ') : ''}.`; };
+  const ep = P.edge_p || (P.kind === 'desk' ? 'bevel' : P.kind === 'stool' ? 'round' : 'ogee'), eW = ep === 'ogee' ? ' with a moulded edge' : ep === 'bevel' ? ' with a thin bevelled edge' : '';
+  return `${nm[0].toUpperCase() + nm.slice(1)} with a ${sh} top${eW}, ${cm(P.w)} cm wide and ${cm(P.h)} cm tall, on ${lg}${ex.length ? ', with ' + ex.join(' and ') : ''}.`; };
 const TABLE_ZONES = 'Zones colours: red = the top or seat, blue = the legs and frame, green = aprons, stretchers and shelves, yellow = drawers and handles.';
 /* ===== END TABLE ===== */
 /* ======================= TECH (11-26) ======================= */
