@@ -8503,6 +8503,11 @@ function kettleMesh(P) {
     const op = body.slice(3, 73), wr = [], wy = b2 => BH + (yT - BH) * (0.5 + 0.27 * Math.sign(Math.sin(b2)) * Math.pow(Math.abs(Math.sin(b2)), 0.35)), wpt = (y, f, d) => { const r = rAt(op, y) + d, a = Math.PI / 2 + 0.1 * f; return v3(r * Math.cos(a), y, r * Math.sin(a)); };
     for (let i = 1; i < 14; i++) { const b2 = -Math.PI / 2 + Math.PI * i / 14, ring = []; for (let j = 0; j < 28; j++) { const a = 2 * Math.PI * j / 28; ring.push(wpt(wy(b2), Math.cos(b2) * Math.sin(a), 0.0006 * Math.cos(b2) * Math.cos(a))); } wr.push(ring); }
     add(tagMesh(ktRows(wr, wpt(wy(-Math.PI / 2), 0, 0), wpt(wy(Math.PI / 2), 0, 0)), 'liquid'));
+    // (12-07 kitchen detail pass, the survey: "no lid seam, switch, water window detail") the power ROCKER on top of the
+    // handle's lower bar, MIN and MAX marks beside the window, and the base's cord leaving its back along the counter
+    { const sp = hp.getPoint(0.8); add(sfBox(0.016, 0.0042, 0.012, sp.x, sp.y + 0.0094, 0, 'label', 0.0016));
+      const mk = []; for (const f of [0.3, 0.72]) { const y = BH + (yT - BH) * f, r = rAt(op, y) + 0.0002, a = Math.PI / 2 + 0.17; mk.push(new THREE.BoxGeometry(0.009, 0.0009, 0.0012).rotateY(a + Math.PI / 2).translate(r * Math.cos(a), y, r * Math.sin(a))); } add(tagMesh(tcMerge(mk), 'liquid'));
+      add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([v3(-0.084, 0.006, 0), v3(-0.096, 0.005, 0), v3(-0.11, 0.0031, 0.006), v3(-0.15, 0.0031, 0.02)]), 40, 0.0028, 16, false), 'foot')); }
   } else { const s = H / 0.22, sc = (x, y) => [x * s, y * s];
     // the body: a flat base with a round foot edge, widest low, a shoulder curving in to a top opening with a rolled rim
     const out = spl([[0.086, 0.0], [0.096, 0.0025], [0.104, 0.011], [0.1105, 0.03], [0.112, 0.05], [0.109, 0.072], [0.099, 0.092], [0.084, 0.106], [0.0715, 0.1145], [0.0665, 0.1185]].map(([x, y]) => sc(x, y)), 80);
