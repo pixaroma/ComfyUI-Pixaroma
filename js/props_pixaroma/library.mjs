@@ -6135,9 +6135,24 @@ function canopicMesh(P) {
   const h = P.head, head = (a, b, c, cy, cz) => { ell(a, b, c, 0, cy, cz, 'label'); return (x, y) => cz + c * Math.sqrt(Math.max(0, 1 - (x / a) ** 2 - ((y - cy) / b) ** 2)); };
   const eyes = (zOn, dx, y, r, fy = 0.8, fz = 0.7) => { for (const s of [-1, 1]) ell(r, r * fy, r * fz, s * dx, y, zOn(s * dx, y) - r * fz * 0.35, 'glass'); };
   if (h === 'falcon') {
-    // a SHORT hooked beak (a long one curled like a trunk, 11-30 look)
-    const zOn = head(0.045, 0.046, 0.042, hy + 0.008, 0.036); eyes(zOn, 0.022, hy + 0.016, 0.0095);
-    add(gaTube([V3(0, hy + 0.006, zOn(0, hy + 0.006) - 0.012), V3(0, hy + 0.003, 0.084), V3(0, hy - 0.005, 0.093), V3(0, hy - 0.014, 0.096), V3(0, hy - 0.02, 0.092)], t => 0.0145 * (1 - t) ** 0.8 + 0.0018, 14, COL.glass, 40));
+    // a SHORT hooked beak (a long one curled like a trunk, 11-30 look). (12-07 hunt) the head ONE carved SDF like the
+    // jackal's: the skull, stern brow ridges over the eyes, eye sockets, full cheeks and the cere blending into the beak
+    // (it was a ball with a face disc, two big ball eyes and the beak stuck on: a cartoon chick); the eyes sit in the
+    // sockets and the painted tear mark runs down under each (the falcon's, Horus's eye)
+    const SF = (x, y, z) => { const ax = Math.abs(x);
+      let d = sdEllF(x, y, z, 0, hy + 0.01, 0.036, 0.044, 0.045, 0.042);   // the skull
+      d = sdMin(d, sdEllF(ax, y, z, 0.02, hy + 0.026, 0.066, 0.016, 0.006, 0.011), 0.008);   // the brow ridges
+      d = sdMin(d, sdEllF(ax, y, z, 0.024, hy - 0.008, 0.058, 0.018, 0.016, 0.014), 0.01);   // the cheeks
+      d = sdMin(d, sdEllF(x, y, z, 0, hy + 0.007, 0.07, 0.014, 0.012, 0.013), 0.01);   // the cere, into the beak
+      return sdMax(d, -sdEllF(ax, y, z, 0.022, hy + 0.016, 0.07, 0.011, 0.0085, 0.008), 0.003); };   // the eye sockets
+    if (!CNP_GEO.falcon) CNP_GEO.falcon = sdNets(SF, [-0.056, hy - 0.04, -0.01], [0.056, hy + 0.06, 0.09], 0.0011);
+    add(tagMesh(CNP_GEO.falcon.clone(), 'label'));
+    const surf = (p, dir) => { let lo = 0, hi = 0.1; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (SF(p[0] + dir[0] * m, p[1] + dir[1] * m, p[2] + dir[2] * m) < 0) lo = m; else hi = m; } return [p[0] + dir[0] * lo, p[1] + dir[1] * lo, p[2] + dir[2] * lo]; };
+    for (const s of [-1, 1]) { const q = surf([s * 0.016, hy + 0.016, 0.036], [s * 0.45, 0, 0.89]); add(tagMesh(new THREE.SphereGeometry(1, 18, 12).scale(0.0085, 0.0078, 0.0062).rotateY(s * 0.47).translate(q[0] - s * 0.0012, q[1], q[2] - 0.002), 'glass'));   // an eye in its socket
+      const tp = []; for (let i = 0; i <= 6; i++) { const u = i / 6, dr = [s * 0.42, 0, 0.907], q2 = surf([s * (0.02 + 0.003 * u), hy + 0.004 - 0.02 * u, 0.036], dr); tp.push(V3(q2[0] - dr[0] * 0.0012, q2[1], q2[2] - dr[2] * 0.0012)); }
+      add(gaTube(tp, t => 0.0017 * (1 - 0.3 * t), 8, COL.glass, 14)); }   // the tear mark: every point ON the cheek, sunk in (a tube between two far points stood off it like a fang)
+    const root = surf([0, hy + 0.006, 0.036], [0, 0, 1]);
+    add(gaTube([V3(0, hy + 0.006, root[2] - 0.012), V3(0, hy + 0.003, 0.084), V3(0, hy - 0.005, 0.093), V3(0, hy - 0.014, 0.096), V3(0, hy - 0.02, 0.092)], t => 0.0145 * (1 - t) ** 0.8 + 0.0018, 14, COL.glass, 40));
   } else if (h === 'baboon') {
     const zOn = head(0.045, 0.043, 0.037, hy + 0.012, 0.034);
     for (const s of [-1, 1]) ell(0.015, 0.0065, 0.009, s * 0.015, hy + 0.021, zOn(s * 0.015, hy + 0.021) - 0.003, 'glass');   // the heavy brows (one bar read as a cap's peak)
