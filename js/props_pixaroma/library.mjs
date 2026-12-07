@@ -6444,7 +6444,7 @@ const lightPlaneWords = P => `A small single-engine high-wing propeller plane wi
 const LPL_KEYS = [[3.62, 0.02, 1.29, 1.31], [3.55, 0.38, 1.05, 1.55], [3.4, 0.42, 1.0, 1.6], [2.6, 0.5, 0.9, 1.75], [2.0, 0.55, 0.85, 2.12], [0.6, 0.55, 0.85, 2.15], [-1.0, 0.42, 1.0, 1.85], [-3.0, 0.16, 1.28, 1.6], [-4.0, 0.03, 1.48, 1.56]];
 function lightPlaneMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), gear = P.pose !== 'stand';
-  add(ofLoft(90, t => { const x = 3.62 - t * 7.62, [, hw, yb, yt] = avLerp(LPL_KEYS, x); return [x, hw, yb, yt, Math.min(0.24, 0.45 * hw, (yt - yb) * 0.45)]; }, COL.cap, 40));
+  add(ofLoft(90, t => { const x = -4 + t * 7.62, [, hw, yb, yt] = avLerp(LPL_KEYS, x); return [x, hw, yb, yt, Math.min(0.24, 0.45 * hw, (yt - yb) * 0.45)]; }, COL.cap, 40));   // (12-07 hunt) tail to nose: ofLoft winds OUTWARD only along +x (lofted nose to tail the fuselage was inside out and drew mid grey in clay beside the white wings)
   add(avWing(Array.from({ length: 11 }, (_, i) => { const z = -5 + i, a = Math.abs(z); return [z, 1.9 - 0.05 * a / 5, 1.55 - 0.25 * (a / 5) ** 2, 2.24 + 0.02 * a, 0.12]; }), 'label'));
   add(avWing(Array.from({ length: 7 }, (_, i) => { const z = -1.7 + i * 3.4 / 6; return [z, -2.75 - 0.15 * Math.abs(z) / 1.7, 0.85 - 0.25 * Math.abs(z) / 1.7, 1.52, 0.1]; }), 'label'));
   add(jpBeam([[-3.15, 1.5], [-4.05, 1.5], [-4.1, 2.85], [-3.7, 2.9]], 0.09, 'cap', 0.02));
