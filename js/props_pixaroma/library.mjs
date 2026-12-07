@@ -12621,7 +12621,7 @@ function swDrips(add, Ro, yt, Hc, cut, seed) { const r = rng(seed), n = Math.rou
   const TB = new Float32Array(2048); for (let k = 0; k < 2048; k++) { const ph = 2 * Math.PI * k / 2048; let L = 0.007; for (const [a, w, l] of D) { let d = ph - a; d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); d *= Ro; if (Math.abs(d) < w) L = Math.max(L, l - w + Math.sqrt(w * w - d * d)); } TB[k] = L; }
   const len = ph => { let x = ph / (2 * Math.PI) * 2048; x -= 2048 * Math.floor(x / 2048); const i = Math.floor(x), f = x - i; return TB[i] * (1 - f) + TB[(i + 1) % 2048] * f; };
   add(swDripBand(Ro, yt, len, cut));
-  add(swPart([[0.0005, yt + 0.0035], [Ro - 0.008, yt + 0.0035], [Ro - 0.002, yt + 0.002], [Ro + 0.0026, yt - 0.002], [Ro + 0.0024, yt - 0.006], [Ro - 0.001, yt - 0.007], [Ro - 0.006, yt - 0.0015], [0.0005, yt - 0.0015]], cut, 'liquid')); }
+  add(swPart([[0.0005, yt - 0.0015], [Ro - 0.006, yt - 0.0015], [Ro - 0.001, yt - 0.007], [Ro + 0.0024, yt - 0.006], [Ro + 0.0026, yt - 0.002], [Ro - 0.002, yt + 0.002], [Ro - 0.008, yt + 0.0035], [0.0005, yt + 0.0035]], cut, 'liquid')); }   // (12-07 hunt) the glaze cap's profile bottom-centre out and up (traced the other way it was inside out: a flat mid-grey top in clay)
 // a closed band from cross-section loops (one loop per row; typed arrays, ~10x faster than chSheet for a long band).
 // rows: list of point lists [x, y, z]; wrap = the last row repeats the first (seam normals averaged), else the ends are closed with a pole
 function swLoops(rows, col, wrap) { const M = rows[0].length, R = [], C = [];
