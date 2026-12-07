@@ -4813,6 +4813,27 @@ function printerMesh(P) {
     pan.add(chBox(0.1, 0.008, 0.045, 0.003, 0, -0.004, -0.02, 'foot', 4)); pan.add(chBox(0.045, 0.0015, 0.028, 0.001, -0.02, 0.0035, -0.02, 'liquid', 2));
     for (let i = 0; i < 2; i++) { const b = tagMesh(new THREE.SphereGeometry(0.004, 10, 8), 'label'); b.scale.set(1, 0.6, 1); b.position.set(0.018 + i * 0.016, 0.004, -0.02); pan.add(b); }
   }
+  // (12-07, back-view looker: 'no ports, no rear door': a blank back) the BACK: the inkjet's rear access cover (it pulls
+  // out to clear a jam) with two release tabs, a figure-8 power inlet, USB-B and network ports; the laser's rear door
+  // (hinged at the bottom, a grip on top), a C14 inlet with its rocker switch, USB-B + network on a small plate, a vent.
+  // Every part sits 0.5 mm into what holds it; the laser door stops under the hump's seam
+  { const z0 = -D / 2, on = (w, h, d, x, y, zone, r = 0.0006, z = z0) => add(chBox(w, h, d, r, x, y, z - d / 2 + 0.0005, zone, 2));
+    const inlet = (w, h, x, y, pins) => { on(w, 0.002, 0.003, x, y + h - 0.002, 'label'); on(w, 0.002, 0.003, x, y, 'label');
+      for (const s of [-1, 1]) on(0.002, h - 0.004, 0.003, x + s * (w / 2 - 0.001), y + 0.002, 'label');
+      for (const [px, py] of pins) on(0.0012, 0.004, 0.0025, x + px, y + h / 2 + py - 0.002, 'label', 0.0003); };
+    if (!laser) { const dh = Math.min(0.085, (H - 0.03) * 0.55), dw = Math.min(W * 0.5, W - 0.16);
+      on(dw, dh, 0.008, 0, 0.02, 'foot', 0.003);
+      for (const s of [-1, 1]) on(0.018, 0.008, 0.004, s * (dw / 2 - 0.02), 0.02 + dh - 0.014, 'foot', 0.0015, z0 - 0.0075);
+      inlet(0.016, 0.011, W / 2 - 0.04, 0.03, [[-0.003, 0], [0.003, 0]]);
+      on(0.0125, 0.011, 0.004, -W / 2 + 0.04, 0.03, 'label'); on(0.016, 0.0135, 0.004, -W / 2 + 0.058, 0.03, 'label'); }
+    else { const dw = W * 0.62, dy = 0.05, dh = H - 0.06 - dy, cx = W / 2 - 0.045;
+      on(dw, dh, 0.003, 0, dy, 'foot', 0.003);
+      on(0.08, 0.012, 0.006, 0, dy + dh - 0.022, 'label', 0.003, z0 - 0.0025);   // the grip
+      for (const s of [-1, 1]) add(fsCyl(0.005, 0.03, 'x', s * (dw / 2 - 0.03), dy + 0.004, z0 - 0.0035, 'foot', 16));   // the hinge knuckles
+      inlet(0.031, 0.024, cx, 0.03, [[-0.0065, -0.004], [0.0065, -0.004], [0, 0.003]]);
+      on(0.011, 0.016, 0.005, cx, 0.065, 'label', 0.001);   // the rocker switch
+      if (H > 0.2) for (let i = 0; i < 6; i++) on(0.035, 0.0015, 0.0015, cx, 0.1 + i * 0.006, 'foot', 0.0003);
+      on(0.032, 0.05, 0.002, -cx, 0.03, 'foot'); on(0.0125, 0.011, 0.003, -cx, 0.064, 'label', 0.0006, z0 - 0.0015); on(0.016, 0.0135, 0.003, -cx, 0.043, 'label', 0.0006, z0 - 0.0015); } }
   return centreGroup(new THREE.Group().add(g));
 }
 function routerMesh(P) {
@@ -4926,8 +4947,8 @@ const PR_TABS = [{ id: 'shape', name: 'Printer', rows: [{ k: 'type', l: 'Kind', 
   { k: 'tray', l: 'Output tray out', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'feed', l: 'Paper feed at the back', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] },
   { k: 'paper', l: 'Paper', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
 const printerOff = (k, P) => P.type === 'laser' && ['tray', 'feed'].includes(k);
-const printerWords = P => P.type === 'laser' ? `An office laser printer, ${Math.round(P.w * 100)} cm wide, a paper drawer at the bottom${P.paper === 'yes' ? ', printed pages on top' : ''}.`
-  : `A home inkjet printer with a flat scanner lid and a small control panel${P.feed === 'yes' ? ', a paper tray standing up at the back' : ''}${P.tray === 'yes' ? ', the output tray pulled out' : ''}${P.paper === 'yes' ? ', white paper in it' : ''}.`;
+const printerWords = P => P.type === 'laser' ? `An office laser printer, ${Math.round(P.w * 100)} cm wide, a paper drawer at the bottom${P.paper === 'yes' ? ', printed pages on top' : ''}; at the back a rear door, the power socket and switch, USB and network ports.`
+  : `A home inkjet printer with a flat scanner lid and a small control panel${P.feed === 'yes' ? ', a paper tray standing up at the back' : ''}${P.tray === 'yes' ? ', the output tray pulled out' : ''}${P.paper === 'yes' ? ', white paper in it' : ''}; at the back a rear access cover, the power socket, USB and network ports.`;
 const RT_DEF = { style: 'antenna', w: 0.23, d: 0.16, h: 0.035, antennas: 4, ant_len: 0.17, spread: 18, lean: 8, lights: 6 };
 const RT_PRESETS = [['Wi-Fi router, 4 antennas', {}], ['Router, 2 antennas', { antennas: 2, w: 0.2, d: 0.14, spread: 25 }], ['Gaming router, 6 antennas', { antennas: 6, w: 0.28, d: 0.2, h: 0.045, spread: 30, ant_len: 0.16 }],
   ['Antennas straight up', { spread: 0, lean: 0 }], ['Mesh Wi-Fi puck', { style: 'puck' }], ['Mesh Wi-Fi tower', { style: 'tower' }]];
