@@ -2778,8 +2778,8 @@ function monsteraMesh(P) {
     // u2 (where ell = 0) their points fall exactly on the inside / outside patches' k / nv; with 4 + 4 against 10 the seams
     // had T-junctions and drew as dashed crack lines on both sides of every hole
     patches.push({ f: (u, v) => at(u1 * u, v), nu: 3, nv });
-    patches.push({ f: (u, v) => { const uu = u1 + (u2 - u1) * u; return at(uu, (0.5 - hv * ell(uu)) * v); }, nu: 8, nv: 4 });
-    patches.push({ f: (u, v) => { const uu = u1 + (u2 - u1) * u, a = 0.5 + hv * ell(uu); return at(uu, a + (1 - a) * v); }, nu: 8, nv: 4 });
+    patches.push({ f: (u, v) => { const uu = u1 + (u2 - u1) * u; return at(uu, (0.5 - hv * ell(uu)) * v); }, nu: 8, nv: nv / 2 });
+    patches.push({ f: (u, v) => { const uu = u1 + (u2 - u1) * u, a = 0.5 + hv * ell(uu); return at(uu, a + (1 - a) * v); }, nu: 8, nv: nv / 2 });
     patches.push({ f: (u, v) => at(u2 + (1 - u2) * u, v), nu: 11, nv });
   }
   const { fr } = leafPlace(P, L), lay = { Wm: W, veins: null };
