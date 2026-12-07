@@ -13919,7 +13919,17 @@ function skateMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 function blocksMesh(P) {
-  const g = new THREE.Group(), s = P.size, r = rng(13 + Math.round(P.seed)), n = Math.round(P.count), pos = [];
+  // (12-07, the props-basic survey: "plain cubes with faint letters") an ABC block's raised letter or number in the middle
+  // of each face, inside its frame: straight strokes in a unit square (u right, v up), each a plain box, all of one letter
+  // merged (12 triangles a stroke); 3 % of the block proud
+  const BLK_LET = { A: [[-0.7, -1, 0, 1], [0, 1, 0.7, -1], [-0.38, -0.2, 0.38, -0.2]], E: [[-0.6, -1, -0.6, 1], [-0.6, 1, 0.6, 1], [-0.6, 0, 0.4, 0], [-0.6, -1, 0.6, -1]],
+  H: [[-0.6, -1, -0.6, 1], [0.6, -1, 0.6, 1], [-0.6, 0, 0.6, 0]], K: [[-0.6, -1, -0.6, 1], [-0.6, -0.15, 0.6, 1], [-0.2, 0.22, 0.6, -1]], M: [[-0.7, -1, -0.7, 1], [-0.7, 1, 0, -0.2], [0, -0.2, 0.7, 1], [0.7, 1, 0.7, -1]],
+  T: [[-0.7, 1, 0.7, 1], [0, 1, 0, -1]], 1: [[0, -1, 0, 1], [-0.4, 0.65, 0, 1], [-0.4, -1, 0.4, -1]], 4: [[0.3, -1, 0.3, 1], [0.3, 1, -0.6, -0.25], [-0.6, -0.25, 0.65, -0.25]], 7: [[-0.6, 1, 0.6, 1], [0.6, 1, -0.1, -1]] };
+  const BLK_CH = ['A', 'E', 'H', 'K', 'M', 'T', '1', '4', '7'];
+  const blkLetter = (ch, s) => { const u = s * 0.24, w = u * 0.34, t = s * 0.03, geos = [];
+    for (const [x0, y0, x1, y1] of BLK_LET[ch]) geos.push(new THREE.BoxGeometry(Math.hypot(x1 - x0, y1 - y0) * u + w, t, w).rotateY(Math.atan2(y1 - y0, x1 - x0)).translate((x0 + x1) / 2 * u, t / 2, -(y0 + y1) / 2 * u));
+    return tcMerge(geos); };
+  const g = new THREE.Group(), s = P.size, r = rng(13 + Math.round(P.seed)), n = Math.round(P.count), pos = []; let li = 0;
   if (P.layout === 'pyramid') { let row = Math.max(1, Math.ceil((Math.sqrt(8 * n + 1) - 1) / 2)), left = n, y = 0; while (left > 0 && row > 0) { const k = Math.min(row, left); for (let i = 0; i < k; i++) pos.push([(i - (k - 1) / 2) * s * 1.06, y, 0, (r() - 0.5) * 0.12]); left -= k; row--; y += s; } }
   else if (P.layout === 'tower') { for (let i = 0; i < n; i++) pos.push([(r() - 0.5) * s * 0.08, i * s, (r() - 0.5) * s * 0.08, (r() - 0.5) * 0.35]); }
   else for (let i = 0; i < n; i++) pos.push([(i - (n - 1) / 2) * s * 1.25, 0, (r() - 0.5) * s * 0.3, (r() - 0.5) * 0.5]);
@@ -13928,7 +13938,8 @@ function blocksMesh(P) {
       const fg = new THREE.ExtrudeGeometry(sh, { depth: s * 0.006, bevelEnabled: true, bevelThickness: s * 0.003, bevelSize: s * 0.003, bevelSegments: 1, curveSegments: 1 }); fg.rotateX(-Math.PI / 2); fg.translate(0, s * 0.003, 0); return tagMesh(fg, zone); };
     for (const [rx, rz, oy] of [[0, 0, s], [Math.PI, 0, 0], [Math.PI / 2, 0, -1], [-Math.PI / 2, 0, -1], [0, Math.PI / 2, -1], [0, -Math.PI / 2, -1]]) { const f = fr('cap'), wr = new THREE.Group(); wr.add(f);
       if (oy === s) f.position.y = s - s * 0.006; else if (rx === Math.PI) { wr.rotation.x = Math.PI; f.position.y = -s * 0.006; wr.position.y = 0; }
-      else { wr.rotation.set(rx, 0, rz); f.position.y = s / 2 - s * 0.006; wr.position.y = s / 2; } b.add(wr); }
+      else { wr.rotation.set(rx, 0, rz); f.position.y = s / 2 - s * 0.006; wr.position.y = s / 2; }
+      const lm = tagMesh(blkLetter(BLK_CH[li++ % BLK_CH.length], s), 'label'); lm.position.y = f.position.y + s * 0.002; wr.add(lm); b.add(wr); }   // its letter, in the face's frame
     b.position.set(x, y, z); b.rotation.y = a; g.add(b); });
   return centreGroup(new THREE.Group().add(g));
 }
@@ -13955,7 +13966,7 @@ const skateWords = P => P.shape === 'old' ? 'A wide old-school skateboard with a
 const BK2_DEF = { count: 6, size: 0.045, layout: 'pyramid', seed: 0 };
 const BK2_PRESETS = [['Block pyramid', {}], ['Block tower', { layout: 'tower', count: 5 }], ['Row of blocks', { layout: 'row', count: 4 }], ['Big blocks', { size: 0.07, count: 3 }]];
 const BK2_TABS = [{ id: 'shape', name: 'Blocks', rows: [{ k: 'layout', l: 'Layout', type: 'choice', opts: [['pyramid', 'Pyramid'], ['tower', 'Tower'], ['row', 'Row']] }, srow('count', 'Blocks', 1, 10, 1, { int: true }), srow('size', 'Block size', 0.025, 0.1, 0.001), srow('seed', 'Variation', 0, 20, 1, { int: true })] }];
-const blocksWords = P => `${Math.round(P.count)} wooden toy blocks with raised frames on their faces, ${({ pyramid: 'stacked in a pyramid', tower: 'stacked in a tower', row: 'in a row' })[P.layout]}.`;
+const blocksWords = P => `${Math.round(P.count)} wooden ABC toy blocks, a raised letter or number inside a raised frame on every face,${({ pyramid: 'stacked in a pyramid', tower: 'stacked in a tower', row: 'in a row' })[P.layout]}.`;
 const TOY_ZONES = 'Zones colours: blue = ball panels, weight bodies, the deck and the blocks, red = basketball leather, stitches, hubs, the weight plate\'s rim, the collars and block frames, yellow = metal: handles, the barbell, trucks, bolts, tennis and baseball seams, green = pentagons, channels, wheels.';
 /* ===== END TOYS ===== */
 /* ======================= TOOLS (11-26) ======================= */
