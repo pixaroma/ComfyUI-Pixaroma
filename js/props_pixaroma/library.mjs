@@ -17186,37 +17186,126 @@ function bstopMesh() {
   add(sfBox(0.32, 0.42, 0.05, X + 0.35, 1.25, zf + 0.2 + 0.055, 'liquid', 0.008));   // the timetable box
   return centreGroup(new THREE.Group().add(g));
 }
-// SPINNING WHEEL (REAL size, a wooden Saxony spinning wheel 0.9 m long and 1.0 m tall): a table plank on three splayed
-// legs, two uprights holding the big wheel's axle (a rim, a hub and ten spokes in the x-y plane), a crank on the axle's
-// end with the footman rod down to the treadle between the front legs, and at the other end a post with the
-// mother-of-all bar, two maidens and the bobbin with its whorl between them
-const SPIN_ZONES = 'Zones colours: red = the big wheel, yellow = the table, legs and uprights, green = the treadle and footman, blue = the bobbin and whorl, purple = the mother-of-all, maidens and post.';
-const SPIN_DEF = {};
-const SPIN_PRESETS = [['Spinning wheel', {}]];
-const SPIN_TABS = [{ id: 'shape', name: 'Spinning wheel', rows: [] }];
-const spinWords = () => 'An old wooden spinning wheel: a big spoked wheel on uprights over a sloping table on three legs, a foot treadle, and the bobbin and flyer held between two maidens.';
-function spinMesh() {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, yt = 0.405, wc = new THREE.Vector3(-0.1, 0.73, 0), R = 0.28;   // the table's top, the wheel's centre
-  const rod = (arr, A, B, r0, r1) => { const d = B.clone().sub(A); arr.push(new THREE.CylinderGeometry(r1 === undefined ? r0 : r1, r0, d.length(), 16, Math.max(1, Math.round(d.length() / 0.04))).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())).translate(...A.clone().add(B).multiplyScalar(0.5).toArray())); };
-  const V = (x, y, z) => new THREE.Vector3(x, y, z), wd = [new THREE.BoxGeometry(0.82, 0.05, 0.18).translate(0, yt - 0.025, 0)];   // the table plank
-  rod(wd, V(-0.33, yt - 0.03, 0.06), V(-0.4, 0, 0.12), 0.02, 0.016); rod(wd, V(-0.33, yt - 0.03, -0.06), V(-0.4, 0, -0.12), 0.02, 0.016); rod(wd, V(0.34, yt - 0.03, 0), V(0.42, 0, 0), 0.02, 0.016);   // the three splayed legs, from inside the plank
-  for (const z of [-0.07, 0.07]) rod(wd, V(wc.x, yt - 0.02, z), V(wc.x, wc.y + 0.03, z), 0.018);   // the wheel's uprights
-  rod(wd, V(0.3, yt - 0.02, 0), V(0.3, 0.565, 0), 0.02);   // the post under the mother-of-all
-  add(tagMesh(tcMerge(wd), 'label'));
-  const wh = [new THREE.TorusGeometry(R, 0.018, 8, 64).translate(wc.x, wc.y, 0), new THREE.CylinderGeometry(0.04, 0.04, 0.06, 24).rotateX(Math.PI / 2).translate(wc.x, wc.y, 0)];   // the rim (in the x-y plane), the hub
-  for (let k = 0; k < 10; k++) { const a = 2 * Math.PI * k / 10; rod(wh, V(wc.x + 0.03 * Math.cos(a), wc.y + 0.03 * Math.sin(a), 0), V(wc.x + (R - 0.005) * Math.cos(a), wc.y + (R - 0.005) * Math.sin(a), 0), 0.007); }   // the spokes, from inside the hub into the rim
-  rod(wh, V(wc.x, wc.y, -0.09), V(wc.x, wc.y, 0.11), 0.012);   // the axle through the uprights and the hub
-  add(tagMesh(tcMerge(wh), 'cap'));
-  const tr = [new THREE.BoxGeometry(0.28, 0.02, 0.16).translate(-0.27, 0.05, 0)];   // the treadle board
-  rod(tr, V(-0.391, 0.05, -0.12), V(-0.391, 0.05, 0.12), 0.01);   // its hinge rod between the front legs, on their axes at that height (at x -0.4 its end caps stood 4 mm out of the legs' outer faces)
-  rod(tr, V(wc.x, wc.y - 0.05, 0.11), V(wc.x, wc.y - 0.05, 0.15), 0.01); rod(tr, V(wc.x, wc.y, 0.11), V(wc.x, wc.y - 0.06, 0.11), 0.008);   // the crank arm on the axle's end and its pin
-  rod(tr, V(-0.2, 0.055, 0.07), V(wc.x, wc.y - 0.05, 0.135), 0.007);   // the footman, from the treadle up to the crank pin, 4 mm clear of the plank's front face (from z 0.06 to 0.12 it cut through the plank's front edge)
-  add(tagMesh(tcMerge(tr), 'foot'));
-  const mo = [new THREE.BoxGeometry(0.2, 0.04, 0.05).translate(0.33, 0.585, 0)];   // the mother-of-all bar, on its post
-  for (const x of [0.25, 0.41]) mo.push(new THREE.BoxGeometry(0.025, 0.16, 0.025).translate(x, 0.6 + 0.08, 0));   // the maidens
-  add(tagMesh(tcMerge(mo), 'liquid'));
-  add(tagMesh(tcMerge([new THREE.CylinderGeometry(0.025, 0.025, 0.15, 24).rotateZ(Math.PI / 2).translate(0.33, 0.72, 0), new THREE.CylinderGeometry(0.008, 0.008, 0.2, 8).rotateZ(Math.PI / 2).translate(0.33, 0.72, 0),
-    new THREE.CylinderGeometry(0.035, 0.035, 0.015, 24).rotateZ(Math.PI / 2).translate(0.39, 0.72, 0)]), 'glass'));   // the bobbin, its spindle into both maidens, the whorl
+// SPINNING WHEEL (REAL size, rebuilt 12-07 from the Ashford Traditional, 84 cm tall, 81 long, 36 deep, a 56 cm
+// double-drive wheel, orifice at about 66 cm). The user, 08:03: "improve" (the drive band was missing, the bobbin lay
+// along the table, an 8-sided rim, box maidens). The wheel turns in the table's plane, so the flyer's axis is PARALLEL
+// to the wheel's axle: the orifice points at the spinner (+z) and the two whorls at the flyer's back end sit in the
+// wheel's plane. The drive band is two closed loops, each round one of the rim's two V grooves and one whorl (the
+// flyer whorl, the smaller bobbin whorl). The footman runs from the treadle's back corner up to the crank on the axle's
+// back end, behind the back upright. 'modern': the bed passes in front of the wheel's lower half, two curved uprights
+// are also the legs at the wheel end, a turned leg at the flyer end, the treadle hinged on a floor rail at the front.
+// 'antique': a narrow table on three turned splayed legs, turned uprights on the table holding the wheel above it,
+// 12 spokes, the treadle hinged between the two legs at the wheel end, the footman passing the table's front edge.
+const SPIN_ZONES = 'Zones colours: red = the big wheel, yellow = the bed, legs and uprights, green = the treadle and footman, blue = the flyer, bobbin, whorls, maidens and mother-of-all, purple = the drive band and the yarn.';
+const SPIN_DEF = { kind: 'modern' };
+const SPIN_PRESETS = [['Spinning wheel', {}], ['Antique spinning wheel', { kind: 'antique' }]];
+const SPIN_TABS = [{ id: 'shape', name: 'Spinning wheel', rows: [{ k: 'kind', l: 'Style', type: 'choice', opts: [['modern', 'Curved uprights'], ['antique', 'Turned legs and table']] }] }];
+const spinWords = P => P.kind === 'antique'
+  ? 'An antique wooden Saxony spinning wheel: a big twelve-spoke wheel between turned uprights over a narrow table on three turned legs, a drive band looped round the wheel and the flyer whorls, the flyer and a full bobbin between two turned maidens, a footman down to the treadle.'
+  : 'A wooden Saxony spinning wheel: a big ten-spoke wheel held by two curved uprights, a drive band looped round the wheel and the flyer whorls, the flyer and a bobbin of yarn between two turned maidens on the mother-of-all, a footman from the crank down to the treadle.';
+// a turned part from A toward B: prof = [[r, s]] with s in metres along the axis (s 0 .. |AB|), splined, 32+ sides
+function spnTurn(A, B, prof, zone, seg = 40, n = 120) { const v = B.clone().sub(A);
+  return tagMesh(lbAlong(new THREE.LatheGeometry(chlSpline(prof, n).map(([r, s]) => new THREE.Vector2(Math.max(1e-5, r), s)), seg), A, v), zone); }
+// a closed lathe profile [[r, s, corner]] about z through (x, y), starting / closing mid inner face (one normal at the seam)
+function spnRingZ(C, x, y, seg, zone) { const P = tlrRound(C, 0.0006); P.unshift(P.pop()); P.push(P[0].slice());
+  return tagMesh(new THREE.LatheGeometry(P.map(([r, s]) => new THREE.Vector2(r, s)), seg).rotateX(Math.PI / 2).translate(x, y, 0), zone); }
+// a solid turned part about z (profile from the axis out and back to the axis), placed at (x, y), z offset z0
+function spnSolidZ(prof, x, y, z0, zone, seg = 48) { const g = new THREE.LatheGeometry(chlSpline(prof, 80).map(([r, s]) => new THREE.Vector2(Math.max(1e-5, r), s)), seg);
+  return tagMesh(g.rotateX(Math.PI / 2).translate(x, y, z0), zone); }
+// a flat plank swept along a 3D path (rounded-rectangle section hw x hh, its thickness along `up`), rounded top end
+function spnPlank(pts, up, hw, hh, zone) { const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), k0 = 0.93, N = Math.round(k0 * c.getLength() / 0.005), ts = [];
+  for (let i = 0; i <= N; i++) ts.push(k0 * i / N);
+  for (let j = 1; j <= 18; j++) ts.push(k0 + (1 - k0) * Math.sin(Math.PI / 2 * j / 18));   // the rounded top: even steps round the quarter (uniform rows left it lumpy)
+  const P = ts.map(t => c.getPointAt(t)), U = ts.map(() => up.clone());
+  return tagMesh(capTube(tlrSweep(P, U, f => { const t = ts[Math.round(f * (ts.length - 1))], s = t < k0 ? 1 : Math.sqrt(Math.max(0, 1 - ((t - k0) / (1 - k0)) ** 2)); return [hw * (0.12 + 0.88 * s), hh * (0.45 + 0.55 * s), 4]; }, 40, COL.label).geometry), zone); }
+// a flat 2D outline in (x, z), extruded up from y 0 with rounded edges
+function spnSlab(pts, h, bev) { const sh = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
+  return new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.0002, h - 2 * bev), bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 4, curveSegments: 12 }).rotateX(-Math.PI / 2).translate(0, bev, 0); }
+// the big wheel at (wx, wy): a rim of radial depth 4.5 cm with two V grooves for the band, ns turned spokes with a bead,
+// a turned hub, the steel axle (z0 .. z1) and the crank on its back end (pin at angle ca); returns the groove radius
+function spnWheel(add, wx, wy, R, ns, z0, z1, hubH, ca) {
+  const ri = R - 0.045, w = 0.032, g = 0.007, gb = R - 0.0045;
+  add(spnRingZ([[ri, -w / 2, 0.004], [R, -w / 2, 0.004], [R, -g - 0.0045, 0.0006], [gb, -g, 0.0015], [R, -g + 0.0045, 0.0006], [R, g - 0.0045, 0.0006], [gb, g, 0.0015], [R, g + 0.0045, 0.0006], [R, w / 2, 0.004], [ri, w / 2, 0.004], [ri, 0, 0]], wx, wy, 192, 'cap'));
+  add(spnSolidZ([[0, -hubH], [0.016, -hubH], [0.02, -hubH + 0.004], [0.022, -hubH * 0.55], [0.03, -hubH * 0.35], [0.034, -0.008], [0.036, 0], [0.034, 0.008], [0.03, hubH * 0.35], [0.022, hubH * 0.55], [0.02, hubH - 0.004], [0.016, hubH], [0, hubH]], wx, wy, 0, 'cap', 48));
+  const L = ri + 0.006 - 0.026;
+  for (let k = 0; k < ns; k++) { const a = 2 * Math.PI * (k + 0.5) / ns, d = fmV(Math.cos(a), Math.sin(a), 0);
+    add(spnTurn(fmV(wx, wy, 0).addScaledVector(d, 0.026), fmV(wx, wy, 0).addScaledVector(d, ri + 0.006), [[0, 0], [0.0072, 0.001], [0.0072, 0.012], [0.0062, 0.03], [0.0058, 0.06], [0.0078, 0.085], [0.0098, 0.098], [0.0078, 0.112], [0.0058, 0.135], [0.0055, L - 0.02], [0.0065, L - 0.004], [0, L]].map(([r, s]) => [r, Math.min(s, L)]), 'cap', 32)); }
+  add(fsCyl(0.0075, z1 - z0, 'z', wx, wy, (z0 + z1) / 2, 'glass', 32));   // the axle
+  const px = wx + 0.06 * Math.cos(ca), py = wy + 0.06 * Math.sin(ca), arm = add(sfBox(0.078, 0.022, 0.009, 0, -0.011, 0, 'glass', 0.002, 0.008));   // the crank arm (axle to pin)
+  arm.geometry.translate(0.03, 0, 0).rotateZ(ca).translate(wx, wy, z0 + 0.0065);
+  add(fsCyl(0.0045, 0.024, 'z', px, py, z0 - 0.004, 'glass', 24));   // the crank pin
+  return { gr: gb + 0.0022, px, py }; }
+// the flyer, bobbin and whorls on an axis along z at (fx, fy): back end z -0.05, orifice front at z 0.245
+function spnFlyer(add, fx, fy, full) {
+  // the shaft: the back journal, the boss at the flyer's front, the orifice tube with its bore open at the front
+  add(spnSolidZ([[0, -0.05], [0.005, -0.05], [0.005, 0.168], [0.0095, 0.172], [0.0095, 0.19], [0.0068, 0.198], [0.0068, 0.24], [0.0062, 0.245], [0.0034, 0.245], [0.0032, 0.215], [0, 0.212]], fx, fy, 0, 'glass', 40));
+  // the U flyer: two arms 12 cm apart joined at the front, each with eight hooks along its top (staggered)
+  const U = [], up = fmV(0, 1, 0); for (let i = 0; i <= 40; i++) { const t = i / 40; if (t < 0.4) U.push(fmV(fx - 0.06, fy, 0.022 + (0.158 - 0.022) * t / 0.4)); else if (t < 0.6) { const a = Math.PI * (t - 0.4) / 0.2; U.push(fmV(fx - 0.06 * Math.cos(a), fy, 0.158 + 0.022 * Math.sin(a))); } else U.push(fmV(fx + 0.06, fy, 0.158 - (0.158 - 0.022) * (t - 0.6) / 0.4)); }
+  const c = new THREE.CatmullRomCurve3(U, false, 'centripetal'), P = [], UP = [], N = 120; for (let i = 0; i <= N; i++) { P.push(c.getPointAt(i / N)); UP.push(up); }
+  add(tagMesh(capTube(tlrSweep(P, UP, () => [0.0055, 0.0085, 4], 24, COL.glass).geometry), 'glass'));
+  add(sfBox(0.02, 0.019, 0.02, fx, fy - 0.0095, 0.178, 'glass', 0.003, 0.006));   // the flyer's centre block on the boss
+  for (const s of [-1, 1]) for (let k = 0; k < 8; k++) { const z = 0.034 + k * 0.016 + (s > 0 ? 0.008 : 0), x = fx + s * 0.06;
+    add(tagMesh(gaTube([fmV(x, fy + 0.006, z), fmV(x, fy + 0.0125, z), fmV(x, fy + 0.0145, z - 0.0025), fmV(x, fy + 0.0135, z - 0.0055)], () => 0.0011, 10, COL.glass, 16).geometry, 'glass')); }
+  // the bobbin (flanges r 4.2 cm, its whorl at its back end) and the flyer whorl behind it, each with a V groove
+  const yarn = full ? 0.034 : 0.022, bp = [[0, 0.002], [0.022, 0.002], [0.027, 0.0045], [0.022, 0.007], [0.027, 0.0095], [0.022, 0.012], [0.012, 0.013], [0.012, 0.016], [0.04, 0.0165], [0.0418, 0.019], [0.04, 0.0215], [0.014, 0.022]];
+  bp.push([0.0125, 0.03], [0.0125, 0.143], [0.014, 0.151], [0.04, 0.1515], [0.0418, 0.154], [0.04, 0.1565], [0.012, 0.157], [0.012, 0.159], [0, 0.159]);
+  add(tagMesh(new THREE.LatheGeometry(bp.map(([r, s]) => new THREE.Vector2(Math.max(1e-5, r), s)), 64).rotateX(Math.PI / 2).translate(fx, fy, 0), 'glass'));
+  // the wound yarn between the flanges: fine ridges every 5 mm (the passes of the yarn), a little lower at each flange
+  const yp = [[0, 0.0225], [0.0128, 0.0225]]; for (let z = 0.0235; z <= 0.1495; z += 0.001) yp.push([yarn - 0.0025 * (1 - sstep(0.0225, 0.03, z)) - 0.0025 * sstep(0.143, 0.1505, z) + 0.0005 * Math.sin((z - 0.0235) * 2 * Math.PI / 0.005), z]);
+  yp.push([0.0128, 0.1505], [0, 0.1505]);
+  const yb = add(tagMesh(new THREE.LatheGeometry(yp.map(([r, s]) => new THREE.Vector2(Math.max(1e-5, r), s)), 96).rotateX(Math.PI / 2).translate(fx, fy, 0), 'liquid'));
+  yb.userData.noSoft = true;
+  const fw = tlrRound([[0.0001, -0.0125, 0], [0.03, -0.0125, 0.0015], [0.036, -0.0105, 0.0008], [0.031, -0.007, 0.0012], [0.036, -0.0035, 0.0008], [0.03, -0.0015, 0.0015], [0.008, -0.001, 0], [0.0001, -0.001, 0]], 0.0005);   // the flyer whorl (groove centre z -0.007; a spline folded its flat back face: zigzag teeth)
+  add(tagMesh(new THREE.LatheGeometry(fw.map(([r, s]) => new THREE.Vector2(r, s)), 64).rotateX(Math.PI / 2).translate(fx, fy, 0), 'glass'));
+  return { gb: 0.022 + 0.0022, gf: 0.031 + 0.0022, top: fmV(fx - yarn * 0.5, fy + yarn * 0.866 + 0.001, 0.098) }; }
+function spinMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = fmV, ant = P.kind === 'antique';
+  const legP = L => [[0, 0], [0.0135, 0], [0.0145, 0.004], [0.0125, 0.03], [0.0115, 0.18 * L], [0.016, 0.42 * L], [0.0175, 0.5 * L], [0.0125, 0.56 * L], [0.0155, 0.6 * L], [0.0125, 0.64 * L], [0.0145, 0.78 * L], [0.0135, 0.92 * L], [0.016, 0.95 * L], [0.015, L - 0.003], [0, L]];
+  let W, fx, fy, crank;
+  if (!ant) {
+    // the bed (in front of the wheel's lower half), the curved uprights down to the floor, the leg at the flyer end
+    W = { x: 0.14, y: 0.555, R: 0.28 }; fx = -0.33; fy = 0.66;
+    add(sfBox(0.535, 0.065, 0.045, -0.1425, 0.385, 0.0555, 'label', 0.004, 0.008));   // its end inside the front upright (at x 0.15 it stood 1 cm out of the upright's far side)
+    for (const s of [1, -1]) add(spnPlank([V(0.175, 0.0, s * 0.165), V(0.14, 0.17, s * 0.112), V(0.112, 0.36, s * 0.064), V(0.122, 0.5, s * 0.05), V(0.14, 0.6, s * 0.05)], V(0, 0, 1), 0.0275, 0.014, 'label'));
+    const lt = V(-0.365, 0.39, 0.0555), lf = V(-0.395, 0.026, 0.167); add(spnTurn(lf, lt, legP(lt.distanceTo(lf)), 'label'));
+    add(sfBox(0.62, 0.03, 0.04, -0.12, 0.0, 0.166, 'label', 0.004, 0.006));   // the floor rail the treadle hinges on (front), the leg's foot inside its left end
+    add(sfBox(0.03, 0.03, 0.31, 0.172, 0.0, 0, 'label', 0.004, 0.006));   // the rail joining the uprights' feet
+    // the treadle: a paddle hinged at the rail (front), its back end up for the footman
+    const td = add(tagMesh(spnSlab(tlrRound([[-0.12, 0.0, 0.03], [0.08, 0.0, 0.03], [0.095, -0.25, 0.02], [0.06, -0.275, 0.015], [-0.06, -0.25, 0.03]], 0.002), 0.018, 0.004), 'foot'));
+    td.geometry.rotateX(0.22).translate(0, 0.032, 0.148);
+    for (const x of [-0.11, 0.07]) add(fsCyl(0.005, 0.03, 'x', x, 0.04, 0.152, 'glass', 20));   // the hinge pins into the rail
+    crank = spnWheel(add, W.x, W.y, W.R, 10, -0.078, 0.07, 0.034, Math.PI);
+    // the mother-of-all on a tension post at the bed's left end, its turned tension knob at the end
+    add(spnTurn(V(fx, 0.448, 0.0555), V(fx, 0.522, 0.0555), [[0, 0], [0.016, 0], [0.016, 0.012], [0.012, 0.02], [0.013, 0.05], [0.017, 0.066], [0.017, 0.074], [0, 0.074]], 'label'));
+    add(spnTurn(V(-0.408, 0.42, 0.0555), V(-0.47, 0.42, 0.0555), [[0, 0], [0.008, 0], [0.009, 0.012], [0.016, 0.03], [0.02, 0.046], [0.017, 0.058], [0, 0.062]], 'label'));
+  } else {
+    // the table on three turned splayed legs; turned uprights on the table hold the wheel above it
+    W = { x: 0.1, y: 0.715, R: 0.27 }; fx = -0.33; fy = 0.6;
+    add(sfBox(0.76, 0.05, 0.13, -0.04, 0.35, 0, 'label', 0.005, 0.02));
+    for (const [tx, tz, fx2, fz] of [[0.25, 0.042, 0.33, 0.17], [0.25, -0.042, 0.33, -0.17], [-0.36, 0, -0.45, 0]]) { const lt = V(tx, 0.375, tz), lf = V(fx2, 0, fz); add(spnTurn(lf, lt, legP(lt.distanceTo(lf)), 'label')); }
+    for (const s of [1, -1]) { const L = W.y + 0.05 - 0.397; add(spnTurn(V(W.x, 0.397, s * 0.045), V(W.x, W.y + 0.05, s * 0.045), [[0, 0], [0.017, 0], [0.017, 0.014], [0.011, 0.03], [0.013, 0.07], [0.0095, 0.12], [0.0125, 0.15], [0.0095, 0.175], [0.0105, L * 0.8], [0.0145, L - 0.05], [0.0145, L - 0.025], [0.0105, L - 0.012], [0.0085, L - 0.004], [0, L]], 'label')); }
+    // the treadle hinged on a bar between the two legs at the wheel end, reaching under the table
+    add(fsCyl(0.0075, 0.3, 'z', 0.312, 0.075, 0, 'label', 24));
+    const td = add(tagMesh(spnSlab(tlrRound([[0.0, -0.075, 0.02], [0.0, 0.085, 0.02], [-0.26, 0.07, 0.03], [-0.275, -0.095, 0.015], [-0.24, -0.1, 0.015]], 0.002), 0.018, 0.004), 'foot'));
+    td.geometry.rotateZ(-0.1).translate(0.31, 0.062, 0);
+    crank = spnWheel(add, W.x, W.y, W.R, 12, -0.078, 0.07, 0.026, Math.PI - 0.6);
+    // the mother-of-all on a turned post, its tension knob under the table
+    add(spnTurn(V(fx, 0.398, 0), V(fx, 0.462, 0), [[0, 0], [0.018, 0], [0.018, 0.01], [0.012, 0.02], [0.014, 0.045], [0.018, 0.058], [0.018, 0.064], [0, 0.064]], 'label'));
+    add(spnTurn(V(fx, 0.35, 0), V(fx, 0.29, 0), [[0, 0], [0.01, 0], [0.011, 0.012], [0.022, 0.03], [0.024, 0.045], [0.02, 0.056], [0, 0.06]], 'label'));
+  }
+  // the mother-of-all bar along z, two turned maidens with leather bearings, the flyer between them
+  const yM = fy - 0.138; add(sfBox(0.04, 0.034, 0.29, fx, yM, 0.085, 'glass', 0.005, 0.008));
+  for (const z of [-0.037, 0.205]) { add(spnTurn(V(fx, yM + 0.034, z), V(fx, fy + 0.045, z), [[0, 0], [0.016, 0], [0.016, 0.008], [0.011, 0.018], [0.013, 0.05], [0.0105, 0.075], [0.014, 0.1], [0.014, 0.112], [0.012, 0.13], [0.0125, 0.142], [0.008, 0.147], [0, 0.149]], 'glass'));
+    add(tagMesh(new THREE.TorusGeometry(0.0085, 0.0028, 12, 32).translate(fx, fy, z), 'glass')); }
+  const fl = spnFlyer(add, fx, fy, true);
+  // the drive band: two closed loops in the wheel's plane (z -0.007 round the flyer whorl, z +0.007 round the bobbin whorl)
+  for (const [zb, rw] of [[-0.007, fl.gf], [0.007, fl.gb]]) { const b = tlrBelt(-zb, [fy, fx, rw], [W.y, W.x, crank.gr], 0.0019); add(tagMesh(b.geo.rotateY(Math.PI / 2), 'liquid')); }
+  // the footman: a flat stick from the crank pin down to the treadle's back corner
+  const fb = ant ? V(crank.px, 0.103, -0.088) : V(crank.px, 0.106, -0.098), ft = V(crank.px, crank.py, -0.083);
+  const fm = add(sfBox(0.02, ft.distanceTo(fb) + 0.02, 0.008, 0, -0.01, 0, 'foot', 0.002, 0.006)); fm.geometry.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), ft.clone().sub(fb).normalize())).translate(fb.x, fb.y, fb.z);
+  // the yarn, one strand: from the bobbin over a hook, along the arm, in at the orifice's side eye, along the bottom of
+  // the bore and out over the orifice's lip, the leader hanging toward the spinner (a separate leader floated in the bore)
+  add(tagMesh(gaTube([fl.top, V(fx - 0.06, fy + 0.0158, 0.0965), V(fx - 0.058, fy + 0.013, 0.13), V(fx - 0.03, fy + 0.014, 0.17), V(fx - 0.012, fy + 0.012, 0.19), V(fx - 0.004, fy + 0.004, 0.205), V(fx, fy - 0.0017, 0.222), V(fx, fy - 0.0019, 0.244), V(fx + 0.0015, fy - 0.006, 0.262), V(fx + 0.01, fy - 0.03, 0.31), V(fx + 0.02, fy - 0.09, 0.345)], () => 0.0012, 8, COL.liquid, 140).geometry, 'liquid'));
   return centreGroup(new THREE.Group().add(g));
 }
 // MUSIC BOX (REAL size, a jewellery music box 18 x 12 cm, 8 cm tall, its lid open toward the back): a wooden box, its
