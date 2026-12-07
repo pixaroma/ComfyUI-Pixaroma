@@ -44313,11 +44313,61 @@ function laurMesh(P) {
 // ---- LYRE: an ancient Greek lyre (about 50 cm): a tortoise-shell sound box with a soundboard, two curved arms, a
 // crossbar and seven strings over a bridge; lying on its back
 const LYRE_ZONES = 'Zones colours: blue = the shell sound box and the arms, yellow = the soundboard, red = the strings, the bridge and the crossbar.';
-const LYRE_DEF = { size: 1 };
-const LYRE_PRESETS = [['Greek lyre', {}], ['Big lyre', { size: 1.4 }]];
-const LYRE_TABS = [{ id: 'shape', name: 'Lyre', rows: [srow('size', 'Size', 0.6, 2, 0.01)] }];
-const lyreWords = P => `An ancient Greek lyre about ${Math.round(48 * P.size)} cm long: a tortoise-shell sound box with a flat soundboard, two curved horn arms flaring out at their tips, joined by a crossbar with knobbed ends and tuning collars, seven strings running from the tailpiece over a bridge to the crossbar, lying on its back.`;
+const LYRE_ZONES_K = 'Zones colours: blue = the wooden sound box and its arms, yellow = the soundboard, red = the strings, the tailpiece, the bridge, the crossbar with its tuning collars and the rosettes and discs on the arms.';
+// (12-07 sizeonly) "Big lyre" was the same lyre scaled 1.4: it is now a KITHARA (a Kind row; the lyre stays the default)
+const LYRE_DEF = { kind: 'lyre', size: 1 };
+const LYRE_PRESETS = [['Greek lyre', {}], ['Kithara (concert lyre)', { kind: 'kithara' }]];
+const LYRE_TABS = [{ id: 'shape', name: 'Lyre', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['lyre', 'Lyre (tortoise shell)'], ['kithara', 'Kithara (box sound chest)']] }, srow('size', 'Size', 0.6, 2, 0.01)] }];
+const lyreWords = P => P.kind === 'kithara' ? `An ancient Greek kithara, the concert lyre, about ${Math.round(85 * P.size)} cm long: a flat-backed wooden box sound chest with a straight foot, its sides flaring up into two thick hollow arms with a turned rosette at each arm's root and a round disc on each arm, a raised soundboard, a round crossbar with knobbed ends and seven tuning collars, seven strings running from a tailpiece over a bridge to the collars, lying on its back.`
+  : `An ancient Greek lyre about ${Math.round(48 * P.size)} cm long: a tortoise-shell sound box with a flat soundboard, two curved horn arms flaring out at their tips, joined by a crossbar with knobbed ends and tuning collars, seven strings running from the tailpiece over a bridge to the crossbar, lying on its back.`;
+// (12-07 sizeonly) THE KITHARA, after the 5th c. BC vase paintings (the Berlin Painter's kitharode) and the Met's kithara
+// essay: a flat-backed wooden sound box 41 cm across its straight foot whose sides flare up and run on into two thick
+// hollow arms (ONE outline: on the vases the box runs on into the arms), 8.8 cm deep with a 9 mm round-over; a raised
+// soundboard on the box; a turned rosette at each arm's root and a disc on each arm; a round crossbar (zygon) seated
+// 4 mm into the arm fronts, knobbed ends past the arms and seven leather tuning collars (kollopes) on it; seven strings
+// from a tailpiece over a bridge into the collars. 85 cm long, 54 cm across, lying on its back. Built at real size.
+const KITH_D = 0.1, KITH_B = 0.014;
+function kithHalf() {   // the right half of the outline: (0, 0) at the foot's middle -> (0, 0.368) at the box top's middle, counter-clockwise
+  const pts = [], push = (a) => { for (const p of a) { const q = pts[pts.length - 1]; if (!q || Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-5) pts.push(p); } };
+  for (let i = 0; i <= 8; i++) pts.push([0.17 * i / 8, 0]);   // the straight foot
+  for (let i = 1; i <= 8; i++) { const a = -Math.PI / 2 + Math.PI / 2 * i / 8; pts.push([0.17 + 0.035 * Math.cos(a), 0.035 + 0.035 * Math.sin(a)]); }   // its round corner
+  push(sfCurve([[0.205, 0.035], [0.207, 0.1], [0.218, 0.2], [0.24, 0.29], [0.255, 0.37], [0.259, 0.46], [0.253, 0.57], [0.244, 0.68], [0.238, 0.77], [0.238, 0.815]], 72));   // the side flaring up into the arm's outer edge
+  for (let i = 1; i <= 16; i++) { const a = Math.PI * i / 16; push([[0.213 + 0.025 * Math.cos(a), 0.815 + 0.025 * Math.sin(a)]]); }   // the arm's round top
+  push(sfCurve([[0.188, 0.815], [0.187, 0.74], [0.184, 0.64], [0.178, 0.54], [0.17, 0.465], [0.158, 0.412], [0.135, 0.38], [0.1, 0.371], [0.05, 0.3685], [0, 0.368]], 64));   // the arm's inner edge, its root, the box top
+  return pts; }
+function kithMesh(P) {
+  const L = new THREE.Group(), add = m => { L.add(m); return m; }, D = KITH_D, zF = D / 2, V2 = (x, y) => new THREE.Vector2(x, y);
+  const h = kithHalf(), out = h.concat(h.slice(1, -1).reverse().map(([x, y]) => [-x, y]));
+  { const b = KITH_B, dep = D - 2 * b, n = out.length, ins = out.map((p, i) => { const a = out[(i - 1 + n) % n], c = out[(i + 1) % n], tx = c[0] - a[0], ty = c[1] - a[1], l = Math.hypot(tx, ty) || 1; return [p[0] - ty / l * b, p[1] + tx / l * b]; });   // inset by the bevel, which grows it back out
+    const fr = new THREE.ExtrudeGeometry(new THREE.Shape(ins.map(([x, y]) => V2(x, y))), { depth: dep, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 8, curveSegments: 4 });
+    fr.translate(0, 0, -dep / 2);   // the box and both arms: one wooden body, back flat at z = -D / 2, front at zF, 14 mm round edges
+    fdDisp(fr, p => { const t = clamp((p.y - 0.39) / 0.45, 0, 1); p.z = zF - (zF - p.z) * (1 - 0.38 * t * t * (3 - 2 * t)); });   // the arms thin from 10 to 6.2 cm deep toward their tops, the front kept in one plane (the crease pass makes the normals)
+    add(tagMesh(fr, 'glass')); }
+  const xs = (y) => { for (let i = 1; i < h.length; i++) { const [x0, y0] = h[i - 1], [x1, y1] = h[i]; if (x1 > 0.15 && y0 <= y && y1 >= y && y1 > y0) return x0 + (x1 - x0) * (y - y0) / (y1 - y0); } return 0.2; };   // the box side's x at height y
+  { const sp = [], ins = KITH_B + 0.012, rc = 0.02, yb = 0.016, yt = 0.335, cb = [xs(yb + rc) - ins - rc, yb + rc], ct = [xs(yt - rc) - ins - rc, yt - rc];   // the soundboard: 16 mm inside the box
+    for (let i = 0; i <= 8; i++) { const a = -Math.PI / 2 + Math.PI / 2 * i / 8; sp.push([cb[0] + rc * Math.cos(a), cb[1] + rc * Math.sin(a)]); }
+    for (let y = yb + rc + 0.012; y < yt - rc - 0.006; y += 0.012) sp.push([xs(y) - ins, y]);
+    for (let i = 0; i <= 8; i++) { const a = Math.PI / 2 * i / 8; sp.push([ct[0] + rc * Math.cos(a), ct[1] + rc * Math.sin(a)]); }
+    const full = sp.concat(sp.slice().reverse().map(([x, y]) => [-x, y])), sb = new THREE.ExtrudeGeometry(new THREE.Shape(full.map(([x, y]) => V2(x, y))), { depth: 0.001, bevelEnabled: true, bevelThickness: 0.001, bevelSize: 0.001, bevelSegments: 3, curveSegments: 4 });
+    sb.translate(0, 0, zF + 0.0005); add(tagMesh(sb, 'label')); }   // 3 mm thick, its back 0.5 mm inside the box front
+  const zS = zF + 0.0025, yc = 0.75, zc = zF + 0.01, rb = 0.014;   // the soundboard's face; the crossbar's height and its axis (seated 4 mm into the arm fronts)
+  add(tagMesh(roundBoxGeo(0.105, 0.03, 0.009, 0.003).translate(0, 0.043, zS + 0.0035), 'cap'));   // the tailpiece (roundBoxGeo stands on y 0: y 0.043..0.073), 1 mm into the soundboard
+  add(tagMesh(roundBoxGeo(0.135, 0.009, 0.014, 0.003).translate(0, 0.1205, zS + 0.006), 'cap'));   // the bridge, centred on y 0.125
+  add(chBar(mdvV(-0.297, yc, zc), mdvV(0.297, yc, zc), rb, rb, 24, 'cap', false));   // the crossbar
+  for (const s of [-1, 1]) add(tagMesh(new THREE.LatheGeometry([[0, -0.014], [0.01, -0.0135], [0.0145, -0.01], [0.0205, 0.0], [0.0225, 0.008], [0.021, 0.016], [0.0155, 0.022], [0.0075, 0.0245], [0, 0.025]].map(([r, y]) => V2(r, y)), 64).rotateZ(-s * Math.PI / 2).translate(s * 0.3, yc, zc), 'cap'));   // the knobs, the bar's ends 1 cm inside them
+  const cp = [[0.0132, -0.0075], [0.0185, -0.0075], [0.0202, -0.0068], [0.0212, -0.005], [0.0215, 0], [0.0212, 0.005], [0.0202, 0.0068], [0.0185, 0.0075], [0.0132, 0.0075]];
+  for (let i = 0; i < 7; i++) add(tagMesh(new THREE.LatheGeometry(cp.map(([r, y]) => V2(r, y)), 56).rotateZ(-Math.PI / 2).translate((i - 3) * 0.031, yc, zc), 'cap'));   // the kollopes, their bore inside the bar
+  for (let i = 0; i < 7; i++) { const xt = (i - 3) * 0.0125, xc = (i - 3) * 0.031, yT = 0.058, yB = 0.125, xb = xt + (xc - xt) * (yB - yT) / (yc - yT);
+    add(chBar(mdvV(xt, yT, zS + 0.0088), mdvV(xb, yB, zS + 0.0122), 0.0007, 0.0007, 6, 'cap', false));   // from its knot on the tailpiece
+    add(tagMesh(new THREE.SphereGeometry(0.0015, 14, 10).scale(1, 1.3, 0.85).translate(xt, yT, zS + 0.0088), 'cap'));   // the knot, 0.5 mm into the tailpiece's top
+    add(chBar(mdvV(xb, yB, zS + 0.0122), mdvV(xc, yc - 0.004, zc + 0.012), 0.0007, 0.0007, 6, 'cap', false)); }   // over the bridge into its collar
+  for (const s of [-1, 1]) {   // a turned rosette at each arm's root (a ringed rim, a groove, a domed boss) and a plain disc higher up, each 1.5 mm into the arm's face
+    add(tagMesh(new THREE.LatheGeometry([[0, -0.0015], [0.0205, -0.0015], [0.021, -0.0005], [0.021, 0.002], [0.0199, 0.0032], [0.0172, 0.0035], [0.0158, 0.0027], [0.0144, 0.0035], [0.0098, 0.0042], [0.0088, 0.0058], [0.0062, 0.0073], [0, 0.0077]].map(([r, y]) => V2(r, y)), 64).rotateX(Math.PI / 2).translate(s * 0.212, 0.447, zF), 'cap'));
+    add(tagMesh(new THREE.LatheGeometry([[0, -0.0015], [0.0155, -0.0015], [0.016, -0.0005], [0.016, 0.0025], [0.0148, 0.0037], [0.0075, 0.004], [0.0067, 0.0054], [0.005, 0.0066], [0, 0.0069]].map(([r, y]) => V2(r, y)), 48).rotateX(Math.PI / 2).translate(s * 0.2155, 0.6, zF), 'cap')); }
+  L.rotation.x = -Math.PI / 2; const a = new THREE.Group(); a.add(L); a.rotation.y = Math.PI / 2; const o = new THREE.Group(); o.add(a);
+  const g = new THREE.Group(), lay = mdvLay(o); lay.rotation.y = 0.5; g.add(lay); g.scale.setScalar(clamp(+P.size || 1, 0.6, 2)); return centreGroup(new THREE.Group().add(g)); }
 function lyreMesh(P) {
+  if (P.kind === 'kithara') return kithMesh(P);
   const L = new THREE.Group(), add = m => { L.add(m); return m; };
   add(tagMesh(new THREE.SphereGeometry(1, 40, 20, Math.PI, Math.PI).scale(0.11, 0.12, 0.05).translate(0, 0.12, 0), 'glass'));
   add(tagMesh(new THREE.CylinderGeometry(1, 1, 0.004, 48).rotateX(Math.PI / 2).scale(0.11, 0.12, 1).translate(0, 0.12, 0.001), 'label'));
@@ -44558,14 +44608,19 @@ function trilMesh(P) {
 // with raised rings (gold and blue glass on the real ones). Lying crossed (the flail resting over the crook), side by
 // side, or on a museum display stand. Built at the real size, scaled by the crook's length.
 const CRF_ZONES = 'Zones colours: red = the crook, blue = the flail, yellow = their banded rings, green = the stand.';
-const CRF_DEF = { pose: 'crossed', parts: 'both', L: 0.34 };
+const CRF_ZONES_W = 'Zones colours: red = the was sceptres, yellow = their gold bands, green = the stand.';
+// (12-07 sizeonly) "Big temple sceptres" was the crook and flail scaled 3.5: it is now a pair of WAS SCEPTRES (a Kind row)
+const CRF_DEF = { kind: 'crookflail', pose: 'crossed', parts: 'both', L: 0.34 };
 const CRF_PRESETS = [['Crook and flail crossed', {}], ['On a museum stand', { pose: 'stand' }], ['Side by side', { pose: 'side' }], ['Crook alone', { parts: 'crook', pose: 'side' }],
-  ['Flail alone', { parts: 'flail', pose: 'side' }], ['Big temple sceptres', { L: 1.2 }]];
+  ['Flail alone', { parts: 'flail', pose: 'side' }], ['Was sceptres', { kind: 'was', L: 1.2 }]];
 const CRF_TABS = [{ id: 'shape', name: 'Crook and flail', rows: [
+  { k: 'kind', l: 'Sceptres', type: 'choice', opts: [['crookflail', 'Crook and flail'], ['was', 'Two was sceptres']] },
   { k: 'pose', l: 'Pose', type: 'choice', opts: [['crossed', 'Lying crossed'], ['side', 'Side by side'], ['stand', 'On a stand']] },
   { k: 'parts', l: 'Show', type: 'choice', opts: [['both', 'Crook and flail'], ['crook', 'Crook only'], ['flail', 'Flail only']] },
-  srow('L', 'Crook length (m)', 0.1, 2, 0.01, { nice: [0.34, 1] })] }];
+  srow('L', 'Length (m)', 0.1, 2, 0.01, { nice: [0.34, 1] })] }];
+const crfOff = (k, P) => k === 'parts' && P.kind === 'was';
 const crfWords = P => {
+  if (P.kind === 'was') return `Two ancient Egyptian was sceptres (a long straight staff topped by the head of the Set animal with two short ears, its foot split into a fork), with thin gold bands near both ends, ${P.pose === 'stand' ? 'resting side by side on a museum display stand' : P.pose === 'side' ? 'lying side by side on the ground' : 'lying crossed on the ground'}, about ${Math.round((+P.L || 0.34) * 100)} cm long.`;
   const w = P.parts === 'crook' ? "An ancient Egyptian pharaoh's crook sceptre (a staff ending in a curled hook)" : P.parts === 'flail' ? "An ancient Egyptian pharaoh's flail sceptre (a handle with three strands of long beads)"
     : "The ancient Egyptian pharaoh's crook and flail (a staff ending in a curled hook and a handle with three strands of long beads)";
   return `${w}, banded all along with raised gold rings, ${P.pose === 'stand' ? 'resting on a museum display stand' : P.pose === 'crossed' && P.parts === 'both' ? 'lying crossed on the ground' : 'lying on the ground'}, about ${Math.round((+P.L || 0.34) * 100)} cm long.`; };
@@ -44607,7 +44662,44 @@ function crfStrand(g, p, d, fy) {
     s += (CRF_BL - 0.0015) * CRF_BL / b.clone().sub(a).length();   // the next bead starts 1.5 mm inside this one's end (in 3D)
   }
 }
+// (12-07 sizeonly) THE WAS SCEPTRE, after the Met's Middle Kingdom was-sceptre head (Deir el-Bahri) and the S40
+// hieroglyph: a straight round staff (3.2 cm thick at 1.2 m), its top bent forward 55 deg into the head of the Set animal
+// (a domed skull tapering to a long slim snout, two short square-tipped ears at the back of the skull), its foot split
+// into a two-pronged fork; thin gold bands near both ends. Built along +x at 0.34 long (the Length row scales it, like
+// the crook), the head bent in the floor plane toward -z so it lies flat. Lying it rests on the skull and the fork.
+const WAS_R = 0.0046;
+function wasSceptre() {
+  const g = new THREE.Group(), R = WAS_R, d = new THREE.Vector3(Math.cos(55 * Math.PI / 180), 0, -Math.sin(55 * Math.PI / 180)), up = new THREE.Vector3(-d.z, 0, d.x);   // the head's way and its top (away from the foot)
+  g.add(chBar(mdvV(0.045, 0, 0), mdvV(0.296, 0, 0), R, R, 40, 'cap', false));   // the staff, both ends inside the fork and the head
+  const p3 = mdvV(0.312, 0, -0.0075), hp = [mdvV(0.284, 0, 0), mdvV(0.298, 0, 0), mdvV(0.307, 0, -0.0022), p3, p3.clone().addScaledVector(d, 0.012), p3.clone().addScaledVector(d, 0.026), p3.clone().addScaledVector(d, 0.037).add(mdvV(-0.0015, 0, 0)), p3.clone().addScaledVector(d, 0.043).add(mdvV(-0.0035, 0, 0))];
+  g.add(gaTube(hp, (t) => t < 0.22 ? R : t < 0.48 ? R + (0.0062 - R) * sstep(0.22, 0.48, t) : t < 0.93 ? 0.0062 - 0.0029 * (t - 0.48) / 0.45 : 0.0033 * Math.sqrt(Math.max(0, 1 - ((t - 0.93) / 0.07) ** 2)), 32, COL.cap, 140));   // the neck bending forward, the skull, the snout, a round tip
+  { const e = mdvV(Math.cos(0.35), 0, Math.sin(0.35)), X = d.clone().addScaledVector(e, -d.dot(e)).normalize(), Z = X.clone().cross(e), c = p3.clone().addScaledVector(d, 0.003), base = c.clone().addScaledVector(e, 0.0048);
+    for (const s of [-1, 1]) { const ear = roundBoxGeo(0.0042, 0.0092, 0.0026, 0.001, 12); ear.translate(0, -0.0028, 0); ear.applyMatrix4(new THREE.Matrix4().makeBasis(X, e, Z)); ear.translate(base.x, s * 0.0024, base.z); g.add(tagMesh(ear, 'cap')); } }   // the two erect ears at the back of the skull, 2.8 mm into it, on in the staff's line leaning back 20 deg (the S40 sign)
+  for (const s of [-1, 1]) g.add(gaTube([mdvV(0.058, 0, 0), mdvV(0.042, 0, 0), mdvV(0.028, 0, s * 0.0022), mdvV(0.015, 0, s * 0.0056), mdvV(0.003, 0, s * 0.0076)], (t) => t < 0.9 ? R - (R - 0.0029) * t / 0.9 : 0.0029 * Math.sqrt(Math.max(0, 1 - ((t - 0.9) / 0.1) ** 2)), 32, COL.cap, 60));   // the fork's two prongs, from inside the staff
+  for (const x of [0.07, 0.08, 0.262, 0.272]) { const b = new THREE.TorusGeometry(R - 0.0003, 0.0008, 10, 56); b.rotateY(Math.PI / 2); b.translate(x, 0, 0); g.add(tagMesh(b, 'label')); }   // the gold bands, 0.5 mm proud
+  return g; }
+function wasMesh(P) {
+  const out = new THREE.Group(), g = new THREE.Group(), pose = P.pose || 'crossed', R = WAS_R;
+  const proto = wasSceptre(), lo = (xmin, xmax) => { let m = Infinity, xm = 0; const v = new THREE.Vector3(); proto.updateMatrixWorld(true);   // the lowest point (y, x) of the part between xmin and xmax
+    proto.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (v.x >= xmin && v.x <= xmax && v.y < m) { m = v.y; xm = v.x; } } }); return [m, xm]; };
+  const [fy, fx] = lo(0, 0.15), [hy, hx] = lo(0.25, 0.4), th = Math.atan((fy - hy) / (hx - fx)), y0 = -(fy * Math.cos(th) + fx * Math.sin(th));   // resting on the fork and the skull
+  const put = (x, y, z, yaw, pitch, flip) => { const o = proto.clone(); o.rotation.set(flip ? Math.PI : 0, yaw, flip ? -pitch : pitch, 'YXZ'); o.position.set(x, y, z); o.updateMatrixWorld(true); g.add(o); return o; };   // flip = on its other side, the head the other way
+  if (pose === 'stand') {   // a museum stand: a slab with two cradles under each sceptre, the heads turned outward
+    const base = 0.025, top = base + 0.02;
+    g.add(sfBox(0.4, base, 0.21, 0.17, 0, 0, 'foot', 0.004));
+    for (const z of [-0.05, 0.05]) for (const x of [0.12, 0.22]) { g.add(sfBox(0.03, 0.02, 0.026, x, base, z, 'foot', 0.002)); for (const sz of [-1, 1]) g.add(sfBox(0.012, 0.008, 0.005, x, top - 0.0005, z + sz * 0.0078, 'foot', 0.0012)); }   // the cradles clear of the bands; on each a peg either side of the staff, 0.7 mm off it, 0.5 mm into the cradle
+    put(0, top + R - 0.0002, -0.05, 0, 0, false); put(0, top + R - 0.0002, 0.05, 0, 0, true);
+  } else if (pose === 'side') { put(0, y0, -0.035, 0, th, false); put(0.012, y0, 0.035, 0, th, true); }
+  else {   // crossed: one on the ground, the other resting over its middle, its fork on the ground
+    const a = 0.38, A = put(0, y0, 0, a, th, false), mid = mdvV(0.17, 0, 0).applyMatrix4(A.matrixWorld), xs = 0.2, hTop = mid.y + R;   // A's axis at its middle, its top there
+    const dir = mdvV(Math.cos(-a), 0, -Math.sin(-a)), yX = hTop + R - 0.0002; let sl = Math.atan((yX + fy) / (xs - fx)), B = null;
+    for (let it = 0; it < 5; it++) {   // tilted, its lowest point moves to the prong tips: re-measure the foot and re-tilt about the crossing
+      if (B) g.remove(B); B = put(mid.x - dir.x * xs * Math.cos(sl), yX - xs * Math.sin(sl), mid.z - dir.z * xs * Math.cos(sl), -a, sl, false);
+      sl += new THREE.Box3().setFromObject(B, true).min.y / (xs - 0.004); } }
+  g.scale.setScalar(clamp(+P.L || 0.34, 0.1, 2) / 0.34);
+  return centreGroup(out.add(g)); }
 function crfMesh(P) {
+  if (P.kind === 'was') return wasMesh(P);
   const out = new THREE.Group(), g = new THREE.Group(), pose = P.pose || 'crossed', parts = P.parts || 'both';
   const hasC = parts !== 'flail', hasF = parts !== 'crook', yC = CRF_R + CRF_RING, yF = CRF_RF + CRF_RING, fyB = CRF_BEAD;
   // (12-06, slider sweep) on the floor each sceptre rests on its FATTEST end and tilts a hair so its far end touches too:
@@ -45562,13 +45654,13 @@ const PROPS = {
   // 12-01 night: ANCIENT WORLD
   ancienthelmet: mkShape('ancient helmet', AHELM_DEF, AHELM_PRESETS, AHELM_TABS, ahelmMesh, meshExtent(ahelmMesh), ahelmWords, () => false, (P) => P.stand === 'none' ? AHELM_ZONES.replace(', green = the wooden stand', '') : AHELM_ZONES),
   laurel: Object.assign(mkShape('laurel wreath', LAUR_DEF, LAUR_PRESETS, LAUR_TABS, laurMesh, meshExtent(laurMesh), laurWords, () => false, LAUR_ZONES), { view: [30, 50] }),
-  lyre: Object.assign(mkShape('lyre', LYRE_DEF, LYRE_PRESETS, LYRE_TABS, lyreMesh, meshExtent(lyreMesh), lyreWords, () => false, LYRE_ZONES), { view: [20, 68] }),
+  lyre: Object.assign(mkShape('lyre', LYRE_DEF, LYRE_PRESETS, LYRE_TABS, lyreMesh, meshExtent(lyreMesh), lyreWords, () => false, (P) => P.kind === 'kithara' ? LYRE_ZONES_K : LYRE_ZONES), { view: [20, 68] }),
   chariot: mkShape('chariot', CHAR_DEF, CHAR_PRESETS, CHAR_TABS, charMesh, meshExtent(charMesh), charWords, () => false, CHAR_ZONES),
   oillamp: mkShape('oil lamp', OLAMP_DEF, OLAMP_PRESETS, OLAMP_TABS, olampMesh, meshExtent(olampMesh), olampWords, () => false, OLAMP_ZONES),
   longship: Object.assign(mkShape('Viking longship', LSHIP_DEF, LSHIP_PRESETS, LSHIP_TABS, lshipMesh, meshExtent(lshipMesh), lshipWords, () => false, LSHIP_ZONES), { view: [35, 18] }),
   aquila: mkShape('Roman eagle standard', AQUI_DEF, AQUI_PRESETS, AQUI_TABS, aquiMesh, meshExtent(aquiMesh), aquiWords, () => false, (P) => P.stand === 'none' ? AQUI_ZONES.replace(', green = the stand', '') : AQUI_ZONES),
   trilithon: Object.assign(mkShape('Stonehenge', TRIL_DEF, TRIL_PRESETS, TRIL_TABS, trilMesh, meshExtent(trilMesh), trilWords, () => false, (P) => P.kind === 'dolmen' ? TRIL_ZONES_D : TRIL_ZONES), { view: [30, 15] }),
-  crookflail: Object.assign(mkShape('crook and flail', CRF_DEF, CRF_PRESETS, CRF_TABS, crfMesh, meshExtent(crfMesh), crfWords, () => false, CRF_ZONES), { view: [30, 42] }),
+  crookflail: Object.assign(mkShape('crook and flail', CRF_DEF, CRF_PRESETS, CRF_TABS, crfMesh, meshExtent(crfMesh), crfWords, crfOff, (P) => P.kind === 'was' ? CRF_ZONES_W : CRF_ZONES), { view: [30, 42] }),
 };
 for (const id of ['leaf', 'monstera', 'tropical']) PROPS[id].view = [30, 50];   // [azimuth, elevation]: leaves lie flat, look from higher up
 // SEARCH TAGS (11-27): other words people type for a prop; the library window searches them with the name and noun.
