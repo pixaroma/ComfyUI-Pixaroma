@@ -11733,34 +11733,62 @@ function tySeamFix(geo, ws, hs) { const N = geo.attributes.normal, W = ws + 1, v
   N.needsUpdate = true; }
 // the seam curve of a tennis ball / baseball, on the unit sphere (a + b = 1)
 function tySeam(a, n) { const b = 1 - a, k = 2 * Math.sqrt(a * b), pts = []; for (let i = 0; i < n; i++) { const t = 2 * Math.PI * i / n; pts.push(tyV(a * Math.cos(t) + b * Math.cos(3 * t), a * Math.sin(t) - b * Math.sin(3 * t), k * Math.sin(2 * t))); } return pts; }
+// (12-07, the user: "fix the rest so they are not so ugly") an EVEN sphere for the balls: every icosahedron face split m x m,
+// the vertices shared along its edges (one indexed mesh, smooth normals, no seam to fix) and projected onto radius R. A UV
+// sphere bunches its rows at the poles, so every displaced ball pinched there (the tennis ball's felt drew a star)
+function tySphere(R, m) {
+  const t = (1 + Math.sqrt(5)) / 2, V0 = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]];
+  const F0 = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+  const pos = [], idx = [], shared = new Map(), put = (x, y, z) => { const l = Math.hypot(x, y, z); pos.push(x / l * R, y / l * R, z / l * R); return pos.length / 3 - 1; };
+  const once = (k, x, y, z) => { let v = shared.get(k); if (v === undefined) { v = put(x, y, z); shared.set(k, v); } return v; };
+  for (const [a, b, c] of F0) { const A = V0[a], B = V0[b], C = V0[c], row = [];
+    for (let i = 0; i <= m; i++) { row.push([]); for (let j = 0; i + j <= m; j++) { const wa = (m - i - j) / m, wb = i / m, wc = j / m, x = A[0] * wa + B[0] * wb + C[0] * wc, y = A[1] * wa + B[1] * wb + C[1] * wc, z = A[2] * wa + B[2] * wb + C[2] * wc;
+      // corners and edge points are shared with the next face (keyed by the edge's two corner indices and the step along it)
+      const ek = (p, q, s) => p < q ? 12 + (p * 12 + q) * (m + 1) + s : 12 + (q * 12 + p) * (m + 1) + (m - s);
+      row[i].push(i === 0 && j === 0 ? once(a, x, y, z) : i === m ? once(b, x, y, z) : j === m ? once(c, x, y, z) : j === 0 ? once(ek(a, b, i), x, y, z) : i === 0 ? once(ek(a, c, j), x, y, z) : i + j === m ? once(ek(b, c, j), x, y, z) : put(x, y, z)); } }
+    for (let i = 0; i < m; i++) for (let j = 0; i + j < m; j++) { idx.push(row[i][j], row[i + 1][j], row[i][j + 1]); if (i + j < m - 1) idx.push(row[i + 1][j], row[i + 1][j + 1], row[i][j + 1]); } }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); return geo; }
 function ballMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, K = P.kind, D = { soccer: 0.22, basket: 0.245, tennis: 0.067, baseball: 0.074, volley: 0.21 }[K] * P.scale, R = D / 2, nz = sfValue(9);
-  // (12-07 hunt) the basketball 360 x 240 (2.1 x 1.6 mm a step) with its channels 2.7 mm a side: at 240 x 160 the 2 mm channels were narrower than a step and the curved ones came out stair-stepped
-  const res = K === 'basket' ? [360, 240] : K === 'soccer' ? [192, 128] : [128, 88], geo = new THREE.SphereGeometry(R, res[0], res[1]), Pp = geo.attributes.position, p = tyV(0, 0, 0), d = tyV(0, 0, 0), F = new Uint8Array(Pp.count);
+  // (12-07) the basketball 1.6 mm a step (its channels 2.7 mm a side), the football / volleyball 1.8 mm, the tennis ball and
+  // baseball 0.75 mm (their seam groove is 1-1.5 mm wide), on the even sphere (tySphere)
+  const geo = tySphere(R, { basket: 80, soccer: 64, volley: 64 }[K] || 48), Pp = geo.attributes.position, p = tyV(0, 0, 0), d = tyV(0, 0, 0), F = new Uint8Array(Pp.count);
   let colOf = (q, i) => F[i] ? COL.foot : COL.glass;
   if (K === 'soccer') { const C = []; const phi = (1 + Math.sqrt(5)) / 2; for (const [a, b] of [[1, phi], [-1, phi], [1, -phi], [-1, -phi]]) C.push(tyV(0, a, b), tyV(a, b, 0), tyV(b, 0, a));
     const ico = new THREE.IcosahedronGeometry(1, 0), ip = ico.attributes.position; for (let f = 0; f < ip.count; f += 3) C.push(tyV(0, 0, 0).add(tyV().fromBufferAttribute(ip, f)).add(tyV().fromBufferAttribute(ip, f + 1)).add(tyV().fromBufferAttribute(ip, f + 2)));
     C.forEach(c => c.normalize());
     const near = q => { let b1 = -2, b2 = -2, i1 = 0; for (let i = 0; i < C.length; i++) { const v = q.dot(C[i]) + (i < 12 ? 0.012 : 0); if (v > b1) { b2 = b1; b1 = v; i1 = i; } else if (v > b2) b2 = v; } return [Math.acos(Math.min(1, b1)), Math.acos(Math.min(1, b2)), i1]; };
     for (let i = 0; i < Pp.count; i++) { d.fromBufferAttribute(Pp, i).normalize(); const [a1, a2, i1] = near(d), s = a2 - a1; F[i] = i1 < 12 ? 1 : 0; p.copy(d).multiplyScalar(R * (1 - 0.007 * (a1 / 0.33) ** 2 - 0.006 * Math.exp(-((s / 0.022) ** 2)))); Pp.setXYZ(i, p.x, p.y, p.z); }
-  } else if (K === 'basket') { const c45 = Math.cos(Math.PI / 4);
-    for (let i = 0; i < Pp.count; i++) { d.fromBufferAttribute(Pp, i).normalize(); const s = Math.min(Math.abs(d.x), Math.abs(d.y), Math.abs(Math.abs(d.z) - c45) * 1.4); F[i] = s < 0.025 ? 1 : 0; const grv = 0.0022 * Math.exp(-((s / 0.022) ** 2)), peb = 0.00035 * (0.5 + 0.5 * nz(d.x * 160, d.y * 160, d.z * 160));
+  } else if (K === 'basket') {   // (12-07, the user's photo) two great circles at right angles (x = 0, y = 0) and the two curved
+    // seams = circles PARALLEL to the x = 0 one (x = +-0.32: they cross y = 0 square and never touch x = 0; measured on the photo:
+    // the three cross the other great circle 19 deg apart, then 106 deg of it is clear; 0.5 = equal panels spaced them 30 deg).
+    // They were circles round z, square to BOTH great circles (s = angle to the nearest seam, in radians)
+    const aC = Math.acos(0.32), as = v => Math.abs(Math.asin(Math.max(-1, Math.min(1, v))));
+    for (let i = 0; i < Pp.count; i++) { d.fromBufferAttribute(Pp, i).normalize(); const s = Math.min(as(d.x), as(d.y), Math.abs(Math.acos(Math.min(1, Math.abs(d.x))) - aC)); F[i] = s < 0.025 ? 1 : 0; const grv = 0.0022 * Math.exp(-((s / 0.022) ** 2)), peb = 0.00035 * (0.5 + 0.5 * nz(d.x * 160, d.y * 160, d.z * 160));
       p.copy(d).multiplyScalar(R + peb - grv); Pp.setXYZ(i, p.x, p.y, p.z); }
     colOf = (q, i) => F[i] ? COL.foot : COL.cap;
-  } else if (K === 'tennis' || K === 'baseball') { const S = tySeam(K === 'tennis' ? 0.7 : 0.66, 240), w = K === 'tennis' ? 0.045 : 0.03, dep = K === 'tennis' ? 0.0007 : 0.0004;
-    const dist = q => { let m = 9; for (const s of S) { const dx = q.x - s.x, dy = q.y - s.y, dz = q.z - s.z, v = dx * dx + dy * dy + dz * dz; if (v < m) m = v; } return Math.sqrt(m); };
-    for (let i = 0; i < Pp.count; i++) { d.fromBufferAttribute(Pp, i).normalize(); const s = dist(d); F[i] = s < w * 0.7 ? 1 : 0; const fz = K === 'tennis' ? 0.00025 * nz(d.x * 90, d.y * 90, d.z * 90) : 0;
+  } else if (K === 'tennis' || K === 'baseball') { const S = tySeam(K === 'tennis' ? 0.7 : 0.66, 240), w = K === 'tennis' ? 0.038 : 0.03, dep = K === 'tennis' ? 0.0006 : 0.0004, n = S.length;
+    // (12-07) the distance to the seam LINE (the nearest sample, then its two segments): to the samples alone the groove came
+    // out scalloped (samples 0.034 apart against a 0.045 groove). The felt near-smooth with a fine nap (0.25 mm lumps at a
+    // 2 mm scale read as a crumpled ball)
+    const dist = q => { let m = 9, k = 0; for (let i = 0; i < n; i++) { const s = S[i], v = (q.x - s.x) ** 2 + (q.y - s.y) ** 2 + (q.z - s.z) ** 2; if (v < m) { m = v; k = i; } }
+      for (const [a, b] of [[S[(k + n - 1) % n], S[k]], [S[k], S[(k + 1) % n]]]) { const ex = b.x - a.x, ey = b.y - a.y, ez = b.z - a.z, t = Math.max(0, Math.min(1, ((q.x - a.x) * ex + (q.y - a.y) * ey + (q.z - a.z) * ez) / (ex * ex + ey * ey + ez * ez)));
+        m = Math.min(m, (q.x - a.x - t * ex) ** 2 + (q.y - a.y - t * ey) ** 2 + (q.z - a.z - t * ez) ** 2); }
+      return Math.sqrt(m); };
+    for (let i = 0; i < Pp.count; i++) { d.fromBufferAttribute(Pp, i).normalize(); const s = dist(d); F[i] = s < w * 0.7 ? 1 : 0; const fz = K === 'tennis' ? 0.00005 * nz(d.x * 140, d.y * 140, d.z * 140) : 0;
       p.copy(d).multiplyScalar(R + fz - dep * Math.exp(-((s / w) ** 2))); Pp.setXYZ(i, p.x, p.y, p.z); }
     colOf = (q, i) => F[i] ? COL.label : COL.glass;
     if (K === 'baseball') { const st = [], N = 108; for (let k = 0; k < N; k++) { const t = k / N, i0 = Math.floor(t * S.length), A = S[i0], B = S[(i0 + 2) % S.length], T = B.clone().sub(A).normalize(), Nn = A.clone().normalize(), Sd = tyV().crossVectors(Nn, T).normalize();
         for (const sd of [-1, 1]) { const a = A.clone().multiplyScalar(R + 0.0002).addScaledVector(Sd, sd * 0.0008 * 1).addScaledVector(T, -0.0008), b = A.clone().multiplyScalar(R + 0.0002).addScaledVector(Sd, sd * 0.0042).addScaledVector(T, 0.0012), len = a.distanceTo(b);
-          const cg = new THREE.CylinderGeometry(0.0005, 0.0005, len, 5); cg.translate(0, len / 2, 0); cg.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(tyV(0, 1, 0), b.clone().sub(a).normalize())); cg.translate(a.x, a.y, a.z); st.push(cg); } }
+          const cg = new THREE.CylinderGeometry(0.00055, 0.00055, len, 10); cg.translate(0, len / 2, 0); cg.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(tyV(0, 1, 0), b.clone().sub(a).normalize())); cg.translate(a.x, a.y, a.z); st.push(cg); } }
       add(tagMesh(tcMerge(st), 'cap')); }
   } else { const seamD = v => { const ax = [Math.abs(v.x), Math.abs(v.y), Math.abs(v.z)], k = ax.indexOf(Math.max(...ax)), i = (k + 1) % 3, j = (k + 2) % 3, u = ax[i] / ax[k], w2 = ax[j] / ax[k];
-      const along = [u, w2, u][k], edge = Math.min(1 - u, 1 - w2) * 0.75; return Math.min(edge, Math.abs(along - 1 / 3) * 0.75); };
-    for (let i = 0; i < Pp.count; i++) { d.fromBufferAttribute(Pp, i).normalize(); const s = seamD(d); F[i] = s < 0.012 ? 1 : 0; p.copy(d).multiplyScalar(R * (1 - 0.009 * Math.exp(-((s / 0.018) ** 2)))); Pp.setXYZ(i, p.x, p.y, p.z); }
+      // (12-07) each group of three runs along the NEXT axis (x face along y, y along z, z along x), so every group lies square
+      // to its four neighbours as on a real volleyball (two pairs of neighbours ran parallel); the panels puff a little
+      const along = w2, edge = Math.min(1 - u, 1 - w2) * 0.75; return Math.min(edge, Math.abs(along - 1 / 3) * 0.75); };
+    for (let i = 0; i < Pp.count; i++) { d.fromBufferAttribute(Pp, i).normalize(); const s = seamD(d); F[i] = s < 0.012 ? 1 : 0; p.copy(d).multiplyScalar(R * (1 - 0.008 * Math.exp(-((s / 0.016) ** 2)) - 0.004 * Math.exp(-((s / 0.07) ** 2)))); Pp.setXYZ(i, p.x, p.y, p.z); }
   }
-  geo.computeVertexNormals(); tySeamFix(geo, res[0], res[1]); add(tyColMesh(geo, colOf));
+  geo.computeVertexNormals(); add(tyColMesh(geo, colOf));
   return centreGroup(new THREE.Group().add(g));
 }
 function weightMesh(P) {
