@@ -13865,7 +13865,126 @@ const TOOL_ZONES = 'Zones colours: blue = wood, the box, buckets and cans, red =
 function muV(x, y, z) { return new THREE.Vector3(x, y, z); }
 // a thin cylinder (one geometry) between two points
 function muRod(a, b, r, seg = 8, hs = 1) { const L = a.distanceTo(b), g = new THREE.CylinderGeometry(r, r, L, seg, hs); g.translate(0, L / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(muV(0, 1, 0), b.clone().sub(a).normalize())); g.translate(a.x, a.y, a.z); return g; }
+// (12-07 sizeonly, guitar) a CLASSICAL (Spanish) guitar after the Torres / Hauser pattern, lying on its back: a 48.5 cm
+// body (lower bout 36.5, waist 23.5, upper bout 27.5 cm) 9.8 cm deep, a 65 cm scale with the neck joining the body at the
+// 12th fret, 19 frets, a flat fingerboard 52 mm at the nut and no dots, a Spanish heel down to the back, an 8.5 cm
+// soundhole with a wide mosaic rosette, a tie-block bridge (each string through the block, back over it, round itself in
+// front of the block and its end tucked into the block's top), nylon trebles and wound basses, a slotted headstock tilted
+// back 13 deg: two 16 mm slots, three 10 mm rollers 35 mm apart in each, each string wound 2 turns with its end into the
+// roller, side plates with open gears, worms pointing back and oval buttons. A volute carves the headstock's start into
+// the neck's round back.
+function clgRR(cx, hx, yb, yt, rc) {   // a cross-section loop (x, y), clockwise seen from +z (gridMesh's faces point out)
+  const o = [], seg = (n, f) => { for (let i = 0; i < n; i++) o.push(f(i / n)); };
+  seg(6, t => [cx - hx + 2 * hx * t, yb]); seg(4, t => [cx + hx, yb + (yt - rc - yb) * t]);
+  seg(5, t => [cx + hx - rc + rc * Math.cos(t * Math.PI / 2), yt - rc + rc * Math.sin(t * Math.PI / 2)]); seg(8, t => [cx + hx - rc - (2 * hx - 2 * rc) * t, yt]);
+  seg(5, t => [cx - hx + rc - rc * Math.sin(t * Math.PI / 2), yt - rc + rc * Math.cos(t * Math.PI / 2)]); seg(4, t => [cx - hx, yt - rc - (yt - rc - yb) * t]);
+  return o.reverse(); }
+function classicalGuitarMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = P.size, V2 = (x, y) => new THREE.Vector2(x, y), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const L = 0.485 * k, Hd = 0.098 * k;
+  const half = sfCurve([[0, 0], [0.008, 0.07], [0.03, 0.128], [0.06, 0.162], [0.1, 0.179], [0.135, 0.1825], [0.175, 0.177], [0.215, 0.16], [0.25, 0.135], [0.28, 0.12], [0.3, 0.1175], [0.325, 0.121], [0.36, 0.132], [0.395, 0.1375], [0.425, 0.133], [0.452, 0.115], [0.47, 0.085], [0.48, 0.048], [0.485, 0]], 90).map(([x, z]) => [x * k, z * k]);
+  const out = half.concat(half.slice(1, -1).reverse().map(([x, z]) => [x, -z]));
+  const shape = (pts) => new THREE.Shape(pts.map(([x, z]) => V2(x, -z)));
+  const inset = out.map((p, i) => { const a = out[(i - 1 + out.length) % out.length], b = out[(i + 1) % out.length], tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz) || 1, cx = 0.24 * k; let nx = -tz / l, nz = tx / l;
+    if ((p[0] - cx) * nx + p[1] * nz > 0) { nx = -nx; nz = -nz; } return [p[0] + nx * 0.003, p[1] + nz * 0.003]; });
+  const slab = (sh, y0, h, zone, bev) => { const eg = new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.0002, h - 2 * bev), bevelEnabled: bev > 0, bevelThickness: bev, bevelSize: bev, bevelSegments: 2, curveSegments: 32 }); eg.rotateX(-Math.PI / 2); eg.translate(0, y0 + bev, 0); return add(tagMesh(eg, zone)); };
+  // the stations: the 12th fret at the body's end, the saddle half a scale back, the fingerboard ending 6 mm past the 19th fret, the soundhole 4 mm beyond
+  const sc = 0.65 * k, xj = L - 0.003 * k, xn = xj + sc / 2, xsd = xj - sc / 2, fbT = 0.006, yfb = Hd - 0.0003, fretX = n => xn - sc * (1 - Math.pow(2, -n / 12));
+  const xfb0 = fretX(19) - 0.006 * k, rsh = 0.0425 * k, xs = xfb0 - 0.004 * k - rsh, wFb = x => (0.052 + 0.01 * (xn - x) / (xn - xj)) * k;
+  slab(shape(out), 0, 0.003, 'glass', 0.0012);   // the back
+  const rim = shape(out); rim.holes.push(new THREE.Path(inset.slice().reverse().map(([x, z]) => V2(x, -z)))); slab(rim, 0.002, Hd - 0.004, 'foot', 0);   // the sides
+  const top = shape(out), hole = new THREE.Path(); hole.absarc(xs, 0, rsh, 0, Math.PI * 2, true); top.holes.push(hole); slab(top, Hd - 0.003, 0.003, 'glass', 0.0012);
+  const ring = (r0, r1, zone) => add(tagMesh(new THREE.LatheGeometry([[r1, Hd - 0.0002], [r1, Hd + 0.0002], [r1 - 0.0002, Hd + 0.0004], [r0 + 0.0002, Hd + 0.0004], [r0, Hd + 0.0002], [r0, Hd - 0.0002]].map(([r, y]) => V2(r, y)), 128).translate(xs, 0, 0), zone)).userData.noSoft = true;
+  ring(rsh + 0.0025 * k, rsh + 0.004 * k, 'label'); ring(rsh + 0.006 * k, rsh + 0.019 * k, 'cap'); ring(rsh + 0.021 * k, rsh + 0.0225 * k, 'label');   // the rosette: a wide mosaic band between two thin rings
+  // the fingerboard (flat, its edges rounded) and 19 round-topped frets
+  { const fb = roundBoxGeo(xn - xfb0, fbT, 0.06, 0.0008, 8); fb.translate((xn + xfb0) / 2, yfb, 0); fdDisp(fb, p => { p.z *= wFb(p.x) / 0.06; }); add(tagMesh(fb, 'label'));
+    const fr = []; for (let n = 1; n <= 19; n++) { const x = fretX(n), w = wFb(x) / 2 - 0.0005, m = chBar(V3(x, yfb + fbT - 0.0001, -w), V3(x, yfb + fbT - 0.0001, w), 0.0011, 0.0011, 10, 'label', false); m.updateMatrix(); fr.push(m.geometry.applyMatrix4(m.matrix)); }
+    add(tagMesh(tcMerge(fr), 'label')).userData.noSoft = true; }
+  // the headstock frame: its face starts at the nut's far side and tilts back 13 deg; T thick
+  const th = 13 * Math.PI / 180, tn = Math.tan(th), T = 0.019, Ox = xn + 0.006 * k, yFace = x => yfb - (x - Ox) * tn, yBack = x => yFace(x) - T * k / Math.cos(th), xv0 = Ox - 0.0078 * k;
+  const yNt = yfb + fbT + 0.0026;   // the nut's top
+  { const nut = roundBoxGeo(0.006 * k, yNt - yfb + 0.0005, wFb(xn) + 0.0004, 0.0012, 8); nut.translate(xn + 0.003 * k, yfb - 0.0005, 0); add(tagMesh(nut, 'cap')); }
+  // the neck: a half-ellipse under the fingerboard, deepening into the Spanish heel at the body, its back bending down into the headstock's back (the volute)
+  { const x0 = xj - 0.015 * k, x1 = Ox + 0.016 * k * Math.cos(th), wn = x => wFb(Math.min(x, xn)) / 2 - 0.0002;   // its end inside the volute, before the slots start
+    const yTop = x => yfb + 0.001 - (0.0022 + Math.max(0, x - Ox) * tn) * sstep(Ox - 0.005 * k, Ox - 0.001 * k, x);
+    const yBot = x => { let b = yfb - (0.0155 + 0.002 * clamp((xn - x) / (xn - xj), 0, 1)) * k; const u = (x - (xj + 0.008 * k)) / (0.057 * k), s = u <= 0 ? 1 : u >= 1 ? 0 : (1 - u) * (1 - u);
+      b += (0.0008 - b) * s; return b - (b - Math.min(b, yBack(x) + 0.0001)) * sstep(xv0 - 0.025 * k, xv0 + 0.004 * k, x); };
+    // one indexed grid (rows along x): the flat top edge and the half-ellipse each with their own corner points, so the corners stay sharp
+    const rows = []; for (let i = 0; i <= 110; i++) { const x = x0 + (x1 - x0) * i / 110, yt = yTop(x), yb = yBot(x), w = wn(x), lp = [];
+      for (let j = 0; j <= 8; j++) lp.push([x, yt, w - 2 * w * j / 8]);
+      for (let j = 0; j <= 32; j++) { const f = Math.PI + Math.PI * j / 32; lp.push([x, yt + (yt - yb) * Math.sin(f), w * Math.cos(f)]); }
+      rows.push(lp); }
+    const nm = swLoops(rows, COL.cap, false); nm.userData.zone = 'cap'; nm.userData.noSoft = true; add(nm); }
+  // the bridge: wings falling from 8.5 to 2.8 mm with rounded ends, a bone saddle, the tie block behind it with an inlay
+  const xF = xsd - 0.0065 * k, xB = xsd - 0.0175 * k, yT = Hd + 0.0115, yH = Hd + 0.0098, yS = Hd + 0.013;
+  { const cxB = xsd - 0.0035 * k, hx0 = 0.014 * k, zE = 0.094 * k, z1 = 0.08 * k, yb = Hd - 0.0004, NZ = 72, rows = [];
+    for (let i = 0; i <= NZ; i++) { const z = -zE * Math.cos(Math.PI * i / NZ), az = Math.abs(z), e = az <= z1 ? 1 : Math.sqrt(Math.max(0, 1 - ((az - z1) / (zE - z1)) ** 2));
+      const h = (0.0089 - 0.0057 * sstep(0.044 * k, 0.09 * k, az)) * Math.sqrt(e), hx = Math.max(0.0001, hx0 * e), yt = yb + Math.max(0.0002, h), rc = Math.min(0.0012, (yt - yb) / 3, hx * 0.6);
+      rows.push(clgRR(cxB, hx, yb, yt, rc).map(([x, y]) => [x, y, z])); }
+    const bm = swLoops(rows, COL.label, false); bm.userData.zone = 'label'; bm.userData.noSoft = true; add(bm);
+    add(tagMesh(roundBoxGeo(0.003 * k, yS - (Hd + 0.005), 0.078 * k, 0.0012, 8).translate(xsd, Hd + 0.005, 0), 'cap'));   // the saddle
+    add(tagMesh(roundBoxGeo(xF - xB, yT - (Hd + 0.006), 0.083 * k, 0.0015, 8).translate((xF + xB) / 2, Hd + 0.006, 0), 'label'));   // the tie block
+    add(tagMesh(roundBoxGeo(0.006 * k, 0.0004, 0.074 * k, 0.00015, 6).translate((xF + xB) / 2, yT - 0.00015, 0), 'cap')); }   // its inlay strip, 0.25 mm proud
+  // the strings: E A D wound, G B E nylon; at the nut 8.6 mm apart, at the saddle 11.6
+  const rS = [0.00055, 0.00045, 0.00038, 0.00052, 0.00041, 0.00036], zN = i => (i - 2.5) * 0.0086 * k, zSd = i => (i - 2.5) * 0.0116 * k;
+  const hs = new THREE.Group(); hs.position.set(Ox, yfb, 0); hs.rotation.z = -th; hs.scale.setScalar(k); hs.updateMatrix(); add(hs); const inv = hs.matrix.clone().invert();
+  const strs = [], ties = [];
+  for (let i = 0; i < 6; i++) { const r = rS[i], nutC = V3(xn + 0.003 * k, yNt + 0.3 * r, zN(i)), crest = V3(xsd, yS + 0.5 * r, zSd(i)), H = V3(xF, yH, zSd(i)), dir = H.clone().sub(crest).normalize();
+    strs.push(muRod(nutC, crest, r, 8), muRod(crest, H.clone().addScaledVector(dir, 0.0015), r, 8));
+    // the tie: out of the block's back, up and over its top, down in front of it and round under the string, back up over
+    // the top crossing over its first pass, the end tucked into the top near the back edge
+    const zs = zSd(i), mainY = x => yH + (yS + 0.5 * r - yH) * (x - xF) / (xsd - xF), yL = mainY(xF + 0.0016) - 2 * r - 0.0002, up = yT + r + 0.0003;
+    const q = [[xB + 0.0015, yH, 0], [xB - 0.0008, yH + 0.0004, 0], [xB - 0.0011, yT - 0.0006, 0.0004], [xB + 0.0009, up, 0.0008], [xF - 0.001, up, 0.001], [xF + 0.0011, yT - 0.0005, 0.0013],
+      [xF + 0.0017, yL, 0.0007], [xF + 0.0017, yL, -0.0007], [xF + 0.0011, yT - 0.0005, -0.0013], [xF - 0.001, up, -0.001], [xF - 0.0048, up + 2 * r + 0.0001, 0.00093],
+      [xF - 0.0085, up, 0.0022], [xB + 0.0016, yT - 0.0009, 0.0024]].map(([x, y, dz]) => V3(x, y, zs + dz * k));
+    ties.push(gaTube(q, () => r, 8, COL.label, 120));
+    // the headstock end: over the nut to the top of its roller, then 2 turns round it and the end into the roller
+    const j = [2, 1, 0, 0, 1, 2][i], sd = i < 3 ? -1 : 1, zr = sd * [0.0205, 0.017, 0.0135][2 - j] * 1, uR = [0.052, 0.087, 0.122][j], vR = -T / 2, Rr = 0.005, rl = r / k;
+    const Lp = nutC.clone().applyMatrix4(inv), Rw = Rr + rl, vx = Lp.x - uR, vy = Lp.y - vR, d = Math.hypot(vx, vy), phT = Math.atan2(vy, vx) - Math.acos(Rw / d), zLoc = zr;
+    const Tp = V3(uR + Rw * Math.cos(phT), vR + Rw * Math.sin(phT), zLoc), hsStr = [muRod(Lp, Tp, rl, 8)];
+    const dz = Math.sign(zr - Lp.z) || 1, pitch = 2.2 * rl, turns = 2.25, NS = 72, hp = [];
+    for (let s = 0; s <= NS; s++) { const a = turns * 2 * Math.PI * s / NS, rr = a > turns * 2 * Math.PI - 0.7 ? Rr + rl - 1.6 * rl * sstep(turns * 2 * Math.PI - 0.7, turns * 2 * Math.PI, a) : Rw;
+      hp.push(V3(uR + rr * Math.cos(phT - a), vR + rr * Math.sin(phT - a), zLoc + dz * pitch * a / (2 * Math.PI))); }
+    hsStr.push(gaTube(hp, () => rl, 8, COL.label, 110)); hsStr.forEach(o => { const m = o.isMesh ? o : tagMesh(o, 'label'); m.userData.noSoft = true; hs.add(m); }); }
+  // (the soft / crease pass is skipped on the smooth tubes, lathes and grids built here: they carry their own normals, and it cost 70 ms)
+  add(tagMesh(tcMerge(strs), 'label')).userData.noSoft = true; ties.forEach(m => { m.userData.zone = 'label'; m.userData.noSoft = true; add(m); });
+  // the headstock: a slab 74 mm wide (flaring from the neck's width over its first 3 cm), a rounded arched top, two slots
+  { const bev = 0.0012, hw = u => u < 0.022 ? 0.0255 + 0.011 * sstep(-0.008, 0.022, u) : 0.0365 + 0.0012 * (u - 0.022) / 0.156, hp = [];
+    for (let u = 0.018; u < 0.176; u += 0.006) hp.push([u, hw(u) - bev]);
+    const hc = hw(0.176) - bev; for (let a = 0; a <= 6; a++) { const b = a / 6 * Math.PI / 2; hp.push([0.176 + 0.004 * Math.sin(b), hc - 0.004 + 0.004 * Math.cos(b)]); }
+    for (let a = 1; a <= 12; a++) { const b = a / 12 * Math.PI / 2; hp.push([0.18 + 0.011 * Math.sin(b), (hc - 0.004) * Math.cos(b)]); }
+    const all = hp.concat(hp.slice(0, -1).reverse().map(([u, z]) => [u, -z])), sh = new THREE.Shape(all.map(([u, z]) => V2(u, -z)));
+    for (const zc of [-0.017, 0.017]) { const p = new THREE.Path(), rr = 0.008 + bev; p.absarc(0.142, -zc, rr, -Math.PI / 2, Math.PI / 2, false); p.absarc(0.032, -zc, rr, Math.PI / 2, 3 * Math.PI / 2, false); p.closePath(); sh.holes.push(p); }
+    const hg = new THREE.ExtrudeGeometry(sh, { depth: T - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 3, curveSegments: 24, steps: 1 }); hg.rotateX(-Math.PI / 2); hg.translate(0, -(T - bev), 0);
+    hs.add(tagMesh(hg, 'cap'));
+    // the volute: a loft from the neck's half-round (inside the neck) to the slab's rounded section (inside the slab), so the slab's start never shows a flat end
+    { const wnL = (wFb(xn) / 2 - 0.0002) / k, rows = [];
+      for (let u = -0.008; u <= 0.0211; u += 0.001) { const w = sstep(-0.008, 0.016, u), a = wnL - 0.0004 + (hw(u) - 0.00005 - wnL + 0.0004) * w, d = T - 0.0006 + 0.00055 * w, rc = 0.0002 + (bev - 0.0002) * w, n = 2 + 14 * w, vt = -0.00005, lp = [];
+        for (let i = 0; i < 9; i++) lp.push([a - rc - (2 * a - 2 * rc) * i / 9, vt]);
+        for (let i = 0; i < 4; i++) { const f = Math.PI / 2 * i / 4; lp.push([-a + rc - rc * Math.sin(f), vt - rc + rc * Math.cos(f)]); }
+        for (let i = 0; i < 24; i++) { const f = Math.PI + Math.PI * i / 24, c = Math.cos(f), s = Math.sin(f); lp.push([a * Math.sign(c) * Math.pow(Math.abs(c), 2 / n), vt - rc - (d - rc) * Math.pow(Math.abs(s), 2 / n)]); }
+        for (let i = 0; i < 4; i++) { const f = Math.PI / 2 * i / 4; lp.push([a - rc + rc * Math.cos(f), vt - rc + rc * Math.sin(f)]); }
+        rows.push(lp.map(([z, v]) => [u, v, z])); }
+      const vm = swLoops(rows, COL.cap, false); vm.userData.zone = 'cap'; vm.userData.noSoft = true; hs.add(vm); }
+    // the tuners: per side a plate on the side face, per roller a roller across the slot, its shaft out through the plate to an open gear, a threaded worm pointing back, a collar and an oval button
+    for (const sd of [-1, 1]) { const zp = hw(0.087), pl = new THREE.Shape(); pl.absarc(0.1395, -0.0095, 0.00825, -Math.PI / 2, Math.PI / 2, false); pl.absarc(0.0345, -0.0095, 0.00825, Math.PI / 2, 3 * Math.PI / 2, false); pl.closePath();
+      const pg = new THREE.ExtrudeGeometry(pl, { depth: 0.0008, bevelEnabled: true, bevelThickness: 0.0002, bevelSize: 0.0002, bevelSegments: 2, curveSegments: 16 }); pg.translate(0, 0, sd > 0 ? zp + 0.0002 : -zp - 0.001); hs.add(tagMesh(pg, 'label'));
+      for (const uR of [0.052, 0.087, 0.122]) { const zo = sd * (zp + 0.0037);
+        const ro = new THREE.CylinderGeometry(0.005, 0.005, zp + 0.0012 - 0.006, 28); ro.rotateX(Math.PI / 2); ro.translate(uR, -T / 2, sd * (0.006 + zp + 0.0012) / 2); hs.add(tagMesh(ro, 'label'));
+        const sh2 = new THREE.CylinderGeometry(0.0019, 0.0019, 0.0032, 16); sh2.rotateX(Math.PI / 2); sh2.translate(uR, -T / 2, sd * (zp + 0.0022)); hs.add(tagMesh(sh2, 'label'));
+        const gw = new THREE.CylinderGeometry(0.0062, 0.0062, 0.0024, 144, 1); fdDisp(gw, p => { const rr = Math.hypot(p.x, p.z); if (rr < 0.004) return; const f = 1 + 0.07 * Math.tanh(3 * Math.cos(18 * Math.atan2(p.z, p.x))); p.x *= f; p.z *= f; });
+        gw.rotateX(Math.PI / 2); gw.translate(uR, -T / 2, zo); hs.add(tagMesh(gw, 'label'));
+        const cap = new THREE.SphereGeometry(0.0018, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2); cap.rotateX(sd * Math.PI / 2); cap.translate(uR, -T / 2, zo + sd * 0.0011); hs.add(tagMesh(cap, 'label'));
+        const uw = uR + 0.0084, wm = new THREE.CylinderGeometry(0.0022, 0.0022, 0.016, 16, 40); fdDisp(wm, p => { const a = Math.atan2(p.z, p.x), f = 1 - 0.14 * (0.5 + 0.5 * Math.cos(2 * Math.PI * p.y / 0.0011 - a)); p.x *= f; p.z *= f; });
+        wm.translate(uw, -0.0015 - 0.016 / 2, zo); hs.add(tagMesh(wm, 'label'));
+        hs.add(tagMesh(new THREE.CylinderGeometry(0.0016, 0.0016, T + 0.0105 - 0.017, 14).translate(uw, -0.017 - (T + 0.0105 - 0.017) / 2, zo), 'label'));   // the shaft on past the back
+        for (const v of [-0.0012, -0.0179]) hs.add(tagMesh(roundBoxGeo(0.005, 0.0008, Math.abs(zo) + 0.0028 - zp - 0.0008, 0.0003, 6).translate(uw, v - 0.0004, sd * (zp + 0.0008 + (Math.abs(zo) + 0.0028 - zp - 0.0008) / 2)), 'label'));   // the folded tabs holding the worm
+        hs.add(tagMesh(new THREE.CylinderGeometry(0.0026, 0.0026, 0.003, 18).translate(uw, -T - 0.0105 - 0.0015 + 0.0005, zo), 'label'));   // the collar
+        const bt = new THREE.SphereGeometry(1, 28, 14); bt.scale(0.0095, 0.0068, 0.0034); bt.translate(uw, -T - 0.0125 - 0.0062, zo); hs.add(tagMesh(bt, 'label')).userData.noSoft = true; } } }
+  return centreGroup(new THREE.Group().add(g));
+}
 function guitarMesh(P) {
+  if (P.body === 'classical') return classicalGuitarMesh(P);
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = P.size, Hd = 0.11 * k, V2 = (x, y) => new THREE.Vector2(x, y);
   // (12-07, looker: 'the jumbo has the same outline') a JUMBO body (Gibson J-200 style): the same length and stations (neck,
   // bridge and soundhole stay put) but a round lower bout 43 cm across, a pinched waist and a fuller upper bout
@@ -14000,9 +14119,10 @@ function turntableMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 const GT_DEF = { size: 1, body: 'dread' };
-const GT_PRESETS = [['Acoustic guitar', {}], ['Small guitar (3/4)', { size: 0.85 }], ['Big jumbo guitar', { size: 1.06, body: 'jumbo' }]];
-const GT_TABS = [{ id: 'shape', name: 'Guitar', rows: [{ k: 'body', l: 'Body', type: 'choice', opts: [['dread', 'Dreadnought'], ['jumbo', 'Jumbo (round lower bout)']] }, srow('size', 'Size', 0.7, 1.1, 0.01)] }];
-const guitarWords = P => 'An acoustic ' + (P.body === 'jumbo' ? 'jumbo guitar with a wide round lower body' : 'dreadnought guitar') + ' lying on its back: a round soundhole with a rosette, a bridge, six strings, frets and six tuners.';
+const GT_PRESETS = [['Acoustic guitar', {}], ['Classical guitar', { body: 'classical' }], ['Big jumbo guitar', { size: 1.06, body: 'jumbo' }]];   // (12-07 sizeonly) the 2nd was "Small guitar (3/4)", the dreadnought at 0.85
+const GT_TABS = [{ id: 'shape', name: 'Guitar', rows: [{ k: 'body', l: 'Body', type: 'choice', opts: [['dread', 'Dreadnought'], ['jumbo', 'Jumbo (round lower bout)'], ['classical', 'Classical (slotted head)']] }, srow('size', 'Size', 0.7, 1.1, 0.01)] }];
+const guitarWords = P => P.body === 'classical' ? 'A classical (Spanish) guitar lying on its back: a slim body with a round soundhole and a wide mosaic rosette, the neck joining the body at the 12th fret, a flat wide fingerboard without dots, a tie-block bridge with the nylon strings tied in loops over it, and a slotted headstock with three tuner rollers in each slot, side plates and oval buttons.'
+  : 'An acoustic ' + (P.body === 'jumbo' ? 'jumbo guitar with a wide round lower body' : 'dreadnought guitar') + ' lying on its back: a round soundhole with a rosette, a bridge, six strings, frets and six tuners.';
 const MC_DEF = { stand: 'round', h: 1.45, grille: 'light' };
 const MC_PRESETS = [['Microphone on a stand', {}], ['Microphone on a boom', { stand: 'boom', h: 1.5 }], ['Short stand', { h: 0.9 }], ['Dark grille', { grille: 'dark' }]];
 const MC_TABS = [{ id: 'shape', name: 'Microphone', rows: [{ k: 'stand', l: 'Stand', type: 'choice', opts: [['round', 'Round base'], ['boom', 'Tripod boom'], ['none', 'No stand (handheld)']], rnd: [0.45, 0.4, 0.15] }, srow('h', 'Height', 0.6, 1.9, 0.01), { k: 'grille', l: 'Grille', type: 'choice', opts: [['light', 'Light'], ['dark', 'Dark']] }] }];
@@ -42741,10 +42861,13 @@ function banMesh(P) {
   g.scale.setScalar(clamp(+P.size || 1, 0.3, 1.5)); return centreGroup(new THREE.Group().add(g)); }
 // ---- DRINKING HORN: a curved cow horn with a metal rim and tip, lying on the table or on a wooden stand
 const HORN_ZONES = 'Zones colours: blue = the horn, yellow = the metal rim and tip, green = the wooden stand.';
-const HORN_DEF = { stand: 'stand', size: 1 };
-const HORN_PRESETS = [['Drinking horn on a stand', {}], ['Drinking horn', { stand: 'none' }], ['Big drinking horn', { size: 1.35 }]];
-const HORN_TABS = [{ id: 'shape', name: 'Horn', rows: [{ k: 'stand', l: 'Stand', type: 'choice', opts: [['stand', 'On a wooden stand'], ['none', 'Lying on the table']] }, srow('size', 'Size', 0.6, 1.6, 0.01)] }];
-const hornWords = P => `A Viking drinking horn: a curved polished cow horn with a decorated metal rim and a metal tip, ${P.stand === 'stand' ? 'resting on a small wooden stand' : 'lying on the table'}, about ${Math.round(36 * P.size)} cm long.`;
+const HORN_ZONES_M = 'Zones colours: blue = the horn, yellow = the silver-gilt mounts, the acorn finial and the two bird legs.';
+const HORN_DEF = { kind: 'viking', stand: 'stand', size: 1 };
+// (12-07 sizeonly) the 3rd was "Big drinking horn" (the Viking horn at 1.35); now a real other kind
+const HORN_PRESETS = [['Drinking horn on a stand', {}], ['Drinking horn', { stand: 'none' }], ['Mounted horn on bird legs', { kind: 'mounted', size: 1.25 }]];
+const HORN_TABS = [{ id: 'shape', name: 'Horn', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['viking', 'Viking horn'], ['mounted', 'Medieval mounted horn on bird legs']] }, { k: 'stand', l: 'Stand', type: 'choice', opts: [['stand', 'On a wooden stand'], ['none', 'Lying on the table']] }, srow('size', 'Size', 0.6, 1.6, 0.01)] }];
+const hornOff = (k, P) => k === 'stand' && P.kind === 'mounted';
+const hornWords = P => P.kind === 'mounted' ? `A medieval mounted drinking horn about ${Math.round(36 * P.size)} cm long: a curved polished horn with silver-gilt mounts, a wide rim band with a rolled lip and a scalloped lower edge, two beaded bands and a tip sleeve ending in an acorn finial, standing on two scaled bird legs with clawed feet.` : `A Viking drinking horn: a curved polished cow horn with a decorated metal rim and a metal tip, ${P.stand === 'stand' ? 'resting on a small wooden stand' : 'lying on the table'}, about ${Math.round(36 * P.size)} cm long.`;
 function mdvHorn() {   // in the x-y plane: the mouth up-left, the belly down, the tip curling up-right
   const c = new THREE.CatmullRomCurve3([mdvV(-0.13, 0.13, 0), mdvV(-0.1, 0.05, 0), mdvV(-0.03, 0.0, 0), mdvV(0.06, 0.015, 0), mdvV(0.12, 0.06, 0), mdvV(0.14, 0.11, 0)], false, 'centripetal');
   const N = 90, F = c.computeFrenetFrames(N, false), M = 64, r = (t) => 0.041 * Math.pow(1 - t, 0.85) + 0.0035, wall = 0.0035, rows = [];
@@ -42758,7 +42881,58 @@ function mdvHorn() {   // in the x-y plane: the mouth up-left, the belly down, t
   const tor = new THREE.TorusGeometry(r(0) + 0.001, 0.003, 24, 64).rotateX(Math.PI / 2); tor.applyQuaternion(q); tor.translate(p0.x, p0.y, p0.z); g.add(tagMesh(tor, 'label'));
   const p1 = c.getPointAt(1), t1 = c.getTangentAt(1), tip = new THREE.SphereGeometry(0.009, 48, 24); tip.translate(p1.x + t1.x * 0.004, p1.y + t1.y * 0.004, p1.z); g.add(tagMesh(tip, 'label'));
   return { g, c }; }
+// (12-07 sizeonly, drinkinghorn) a MEDIEVAL MOUNTED drinking horn, after the 14th-16th c. silver-gilt mounted horns of
+// north Europe that stand on two bird legs (the "griffin's claw" horns, e.g. the Corpus Christi horn in Cambridge): the
+// same polished horn, a wide mouth mount with a rolled lip and a scalloped lower edge, two beaded bands where the legs
+// hold it, a tip sleeve ending in an acorn finial, two scaled bird legs with three toes forward and one back, the claws
+// on the floor. Every mount is a ring of rows round the horn's own curve, its edges sunk into the horn.
+function hornMounted(P) {
+  const g = new THREE.Group(), H = mdvHorn(), Z = mdvV(0, 0, 1), rH = t => 0.041 * Math.pow(1 - t, 0.85) + 0.0035, horn = H.g.children[0];
+  const fr = t => { const p = H.c.getPointAt(t), tg = H.c.getTangentAt(t); return { p, tg, n: new THREE.Vector3().crossVectors(Z, tg).normalize() }; };
+  const put = (m, zone) => { m.userData.zone = zone; m.userData.noSoft = true; g.add(m); return m; };
+  put(horn, 'glass');
+  const band = (t0, t1, NS, prof, NA = 72) => { const rows = []; for (let i = 0; i <= NS; i++) { const u = i / NS, t = t0 + (t1 - t0) * u, { p, n } = fr(t), r = rH(t), lp = [];
+      for (let j = 0; j < NA; j++) { const a = 2 * Math.PI * j / NA, rr = r + prof(u, a); lp.push([p.x + n.x * rr * Math.cos(a), p.y + n.y * rr * Math.cos(a), -rr * Math.sin(a)]); } rows.push(lp); }
+    // closed as a ring, back along a skin 1.2 mm inside the horn's wall (end caps showed as a false floor inside the hollow horn)
+    for (let i = NS; i >= 0; i--) { const t = t0 + (t1 - t0) * i / NS, { p, n } = fr(t), rr = rH(t) - 0.0012, lp = []; for (let j = 0; j < NA; j++) { const a = 2 * Math.PI * j / NA; lp.push([p.x + n.x * rr * Math.cos(a), p.y + n.y * rr * Math.cos(a), -rr * Math.sin(a)]); } rows.push(lp); }
+    return put(swLoops(rows, COL.label, true), 'label'); };
+  // the mouth mount: 2 mm proud, a bead near the lip, its lower edge in 12 round scallops; a rolled lip over the rim
+  // (its rows run to each column's own scallop edge, so the edge is one clean row: rows at a fixed length came out jagged)
+  { const rows = [], NA = 288, NS = 70, t0 = 0.003, t1 = 0.1; for (let i = 0; i <= NS; i++) { const s = i / NS, lp = [];
+      for (let j = 0; j < NA; j++) { const a = 2 * Math.PI * j / NA, uE = 0.7 + 0.3 * Math.cos(6 * a) ** 2, t = t0 + (t1 - t0) * uE * s, { p, n } = fr(t), rr = rH(t) - 0.0006 + 0.0022 * sstep(0, 0.05, s) * sstep(1, 0.93, s) + 0.0007 * Math.exp(-(((s * uE - 0.16) / 0.025) ** 2));
+        lp.push([p.x + n.x * rr * Math.cos(a), p.y + n.y * rr * Math.cos(a), -rr * Math.sin(a)]); } rows.push(lp); }
+    // closed as a ring (back along a skin 1.2 mm inside the horn's wall): end caps would have closed the mouth with a disc
+    for (let i = NS; i >= 0; i--) { const s = i / NS, lp = []; for (let j = 0; j < NA; j++) { const a = 2 * Math.PI * j / NA, uE = 0.7 + 0.3 * Math.cos(6 * a) ** 2, t = t0 + (t1 - t0) * uE * s, { p, n } = fr(t), rr = rH(t) - 0.0012;
+        lp.push([p.x + n.x * rr * Math.cos(a), p.y + n.y * rr * Math.cos(a), -rr * Math.sin(a)]); } rows.push(lp); }
+    put(swLoops(rows, COL.label, true), 'label'); }
+  { const { p, tg } = fr(0), tor = new THREE.TorusGeometry(rH(0) - 0.0015, 0.0032, 20, 96); tor.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Z, tg)); tor.translate(p.x, p.y, p.z); put(tagMesh(tor, 'label'), 'label'); }
+  // the two leg bands (a bead round the middle) and the tip sleeve
+  for (const tc of [0.2, 0.74]) band(tc - 0.0225, tc + 0.0225, 40, u => -0.0006 + 0.002 * sstep(0, 0.12, u) * sstep(1, 0.88, u) + 0.0008 * Math.exp(-(((u - 0.5) / 0.07) ** 2)));
+  band(0.86, 0.995, 70, u => -0.0006 + 0.0019 * sstep(0, 0.03, u) + 0.0007 * Math.exp(-(((u - 0.1) / 0.025) ** 2)));   // a short rise: a long shallow one lay almost on the horn and flickered
+  // the acorn finial on the tip: a collar, a knobbly cup, the nut and its nub
+  { const { p, tg } = fr(1), q = new THREE.Quaternion().setFromUnitVectors(mdvV(0, 1, 0), tg), V2 = (x, y) => new THREE.Vector2(x, y), fin = [];
+    fin.push(new THREE.LatheGeometry([[0.0001, -0.002], [0.0062, -0.002], [0.0066, -0.0006], [0.0066, 0.0014], [0.006, 0.003], [0.0001, 0.003]].map(([r, y]) => V2(r, y)), 48));
+    // the cup: a bowl (a dense profile) covered in small staggered scales (smooth bumps, 14 round, a row every 1.6 mm)
+    const cp = sfCurve([[0.0001, 0.0028], [0.003, 0.003], [0.0058, 0.0042], [0.0076, 0.0062], [0.0085, 0.0085], [0.0087, 0.0106], [0.0082, 0.0117], [0.0068, 0.012], [0.0001, 0.012]], 48);
+    const cup = new THREE.LatheGeometry(cp.map(([r, y]) => V2(r, y)), 112);
+    fdDisp(cup, v => { if (v.y < 0.0036 || v.y > 0.0114) return; const ph = Math.atan2(v.z, v.x), k2 = (v.y - 0.0036) / 0.0016, f = 1 + 0.05 * Math.max(0, Math.cos(14 * ph + Math.PI * Math.floor(k2)) * Math.sin(Math.PI * (k2 % 1))) * sstep(0.0114, 0.0104, v.y); v.x *= f; v.z *= f; });
+    cup.computeVertexNormals(); fin.push(cup);
+    fin.push(new THREE.SphereGeometry(1, 36, 22).scale(0.0068, 0.0105, 0.0068).translate(0, 0.0119 + 0.0105 - 0.0035, 0), new THREE.SphereGeometry(0.0011, 12, 8).translate(0, 0.0119 + 0.021 - 0.0036, 0));
+    for (const f of fin) { f.applyQuaternion(q); f.translate(p.x, p.y, p.z); put(tagMesh(f, 'label'), 'label'); } }
+  // lifted so the belly clears the floor by 24 mm; two bird legs from the leg bands' undersides, splayed out, scaled, each on three toes forward and one back
+  const hb = new THREE.Box3().setFromObject(horn, true), yF = hb.min.y - 0.024;
+  for (const [tc, sx] of [[0.2, -1], [0.74, 1]]) { const { p, n } = fr(tc), dn = n.y < 0 ? n.clone() : n.clone().negate(), A = p.clone().addScaledVector(dn, rH(tc) + 0.0014 - 0.002), K = mdvV(A.x + sx * 0.008, yF + 0.013, 0);
+    const legPts = [A.clone().addScaledVector(dn, -0.005), A, A.clone().lerp(K, 0.5).add(mdvV(sx * 0.002, 0, 0)), K], nR = Math.round(A.distanceTo(K) / 0.006);
+    put(gaTube(legPts, u => (0.0058 - 0.0014 * u) * (1 + 0.06 * Math.pow(Math.abs(Math.sin(Math.PI * u * nR)), 6)), 24, COL.label, 90), 'label');
+    put(tagMesh(new THREE.SphereGeometry(0.0062, 24, 16).translate(K.x, K.y, K.z), 'label'), 'label');   // the ankle
+    // each toe: three padded joints, then a thinner hooked claw whose round tip rests on the floor
+    for (const [ang, Lt] of [[-0.62, 0.042], [0, 0.047], [0.62, 0.042], [Math.PI, 0.026]]) { const d = mdvV(sx * Math.cos(ang), 0, Math.sin(ang));
+      const rt = u => u < 0.76 ? (0.0031 - 0.0008 * u / 0.76) * (1 + 0.13 * Math.sin(Math.PI * u * 3 / 0.76) ** 2) : u < 0.82 ? 0.0023 - 0.0008 * sstep(0.76, 0.82, u) : u < 0.95 ? 0.0015 - 0.0007 * (u - 0.82) / 0.13 : 0.0008 * Math.sqrt(Math.max(0.04, 1 - ((u - 0.95) / 0.05) ** 2));
+      const at = (s, y) => K.clone().addScaledVector(d, s * Lt).setY(y);
+      put(gaTube([K.clone(), at(0.16, K.y - 0.0045), at(0.42, yF + 0.0029), at(0.7, yF + 0.0025), at(0.82, yF + 0.0028), at(0.92, yF + 0.0019), at(1, yF + 0.0008)], u => rt(u), 16, COL.label, 90), 'label'); } }
+  g.position.y = -yF; return g; }
 function hornMesh(P) {
+  if (P.kind === 'mounted') { const s = clamp(+P.size || 1, 0.6, 1.6), m = hornMounted(P); m.scale.setScalar(s); m.position.y *= s; return centreGroup(new THREE.Group().add(m)); }
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = mdvHorn();
   if (P.stand === 'stand') { const hb = new THREE.Box3().setFromObject(H.g, true), lift = 0.05 - hb.min.y + 0.012; H.g.position.y = lift; add(H.g); H.g.updateMatrixWorld(true);
     add(sfBox(0.26, 0.02, 0.09, 0, 0, 0, 'foot', 0.004));
@@ -46802,7 +46976,7 @@ const PROPS = {
   gatehouse: mkShape('castle gatehouse', GATE_DEF, GATE_PRESETS, GATE_TABS, gateMesh, meshExtent(gateMesh), gateWords, () => false, GATE_ZONES),
   trebuchet: Object.assign(mkShape('trebuchet', TREB_DEF, TREB_PRESETS, TREB_TABS, trebMesh, meshExtent(trebMesh), trebWords, () => false, TREB_ZONES), { view: [35, 20] }),
   banner: mkShape('banner', BAN_DEF, BAN_PRESETS, BAN_TABS, banMesh, meshExtent(banMesh), banWords, banOff, BAN_ZONES),
-  drinkinghorn: mkShape('drinking horn', HORN_DEF, HORN_PRESETS, HORN_TABS, hornMesh, meshExtent(hornMesh), hornWords, () => false, HORN_ZONES),
+  drinkinghorn: mkShape('drinking horn', HORN_DEF, HORN_PRESETS, HORN_TABS, hornMesh, meshExtent(hornMesh), hornWords, hornOff, (P) => P.kind === 'mounted' ? HORN_ZONES_M : HORN_ZONES),
   crown: mkShape('crown', CROWN_DEF, CROWN_PRESETS, CROWN_TABS, crownMesh, meshExtent(crownMesh), crownWords, () => false, CROWN_ZONES),
   quill: mkShape('quill and inkwell', QUILL_DEF, QUILL_PRESETS, QUILL_TABS, quillMesh, meshExtent(quillMesh), quillWords, () => false, QUILL_ZONES),
   torch: mkShape('torch', TORCH_DEF, TORCH_PRESETS, TORCH_TABS, torchMesh, meshExtent(torchMesh), torchWords, (k, P) => k === 'stand' && P.kind === 'wall', TORCH_ZONES),
