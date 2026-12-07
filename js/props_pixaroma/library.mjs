@@ -15869,11 +15869,11 @@ function satlMesh() {
 // round-arched top on a plinth, bubble-tube pillars up the front corners that carry on round the arch, a half-round
 // glass dome over the records and a window under it, a sloping selection panel with a row of buttons, a speaker grille
 // with slats at the bottom
-const JUKE_ZONES = 'Zones colours: red = the wooden cabinet, blue = the bubble-tube pillars, purple = the glass over the records, yellow = the buttons, slats and selection panel, green = the plinth and the speaker grille.';
+const JUKE_ZONES = 'Zones colours: red = the wooden cabinet, blue = the bubble-tube pillars, purple = the glass over the records, yellow = the buttons, slats and selection panel, the louvres, lock and plate on the back door, green = the plinth and the speaker grille.';
 const JUKE_DEF = {};
 const JUKE_PRESETS = [['Jukebox', {}]];
 const JUKE_TABS = [{ id: 'shape', name: 'Jukebox', rows: [] }];
-const jukeWords = () => 'A retro 1940s jukebox: a wooden cabinet with a round arched top, glowing bubble-tube pillars round the front, a glass dome over the records, a row of selection buttons and a speaker grille.';
+const jukeWords = () => 'A retro 1940s jukebox: a wooden cabinet with a round arched top, glowing bubble-tube pillars round the front, a glass dome over the records, a row of selection buttons and a speaker grille, a louvred service door on its back.';
 function jukeMesh() {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, y0 = 0.09, zf = 0.325;   // the cabinet's bottom, its front face
   add(sfBox(1.0, 0.1, 0.7, 0, 0, 0, 'foot', 0.01));   // the plinth
@@ -15888,6 +15888,16 @@ function jukeMesh() {
   for (let j = 0; j < 6; j++) bt.push(new THREE.BoxGeometry(0.62, 0.012, 0.02).translate(0, y0 + 0.16 + j * 0.055, zf + 0.02));   // the grille's slats, half in the grille
   add(tagMesh(tcMerge(bt), 'label'));
   add(tagMesh(new THREE.BoxGeometry(0.68, 0.36, 0.02).translate(0, y0 + 0.31, zf + 0.005), 'foot'));   // the speaker grille, 1.5 cm proud
+  // (12-07, back-view looker: a plain back) the BACK: the service door (wood, 1 m tall) with two framed louvre blocks for the
+  // amplifier's heat, a round lock and a serial plate; every part sits 0.5 to 1 mm into what holds it
+  { const zb = -zf, dz = zb - 0.0115, L = [];   // dz: the door's face
+    add(sfBox(0.7, 1.0, 0.012, 0, y0 + 0.1, zb - 0.006 + 0.0005, 'cap', 0.004));
+    for (const yb of [y0 + 0.2, y0 + 0.85]) { for (let k = 0; k < 5; k++) L.push(new THREE.BoxGeometry(0.5, 0.024, 0.004).rotateX(0.65).translate(0, yb + 0.018 + k * 0.032, dz - 0.001));
+      for (const y of [yb, yb + 0.164]) L.push(new THREE.BoxGeometry(0.53, 0.008, 0.006).translate(0, y, dz - 0.002));
+      for (const x of [-0.261, 0.261]) L.push(new THREE.BoxGeometry(0.008, 0.172, 0.006).translate(x, yb + 0.082, dz - 0.002)); }
+    add(tagMesh(tcMerge(L), 'label'));
+    add(fsCyl(0.016, 0.01, 'z', 0.28, y0 + 0.62, dz - 0.0045, 'label', 24));
+    add(sfBox(0.09, 0.05, 0.002, -0.25, y0 + 0.6, dz - 0.0005, 'label', 0.0006)); }
   return centreGroup(new THREE.Group().add(g));
 }
 // ARCADE CABINET (REAL size, an upright arcade game cabinet 0.68 m wide, 1.85 m tall, 0.9 m deep, facing +z): the body
