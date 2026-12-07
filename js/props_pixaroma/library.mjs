@@ -6111,7 +6111,7 @@ function sarcMesh(P) {
 }
 // CANOPIC JAR (a 37 cm alabaster jar with two painted rings, the lid carved as one of the four sons of Horus: a jackal,
 // a falcon, a baboon or a human head, each with the long wig lappets)
-const CNP_ZONES = 'Zones colours: red = the jar, purple = the painted rings, yellow = the lid and the head (the jackal head with its snout and ears), blue = the eyes, the jackal and baboon noses, the beak, the baboon muzzle, the brows and the lips (the human face, its nose included, is carved in the head).';
+const CNP_ZONES = 'Zones colours: red = the jar, purple = the painted rings, yellow = the lid and the head, carved with its features (the jackal snout and ears, the falcon cere, the baboon brows and muzzle, the human face and nose), blue = the eyes, the jackal and baboon noses, the falcon beak and tear marks, the human brows and lips.';
 const CNP_DEF = { head: 'jackal' };
 const CNP_PRESETS = [['Canopic jar, jackal head', {}], ['Canopic jar, falcon head', { head: 'falcon' }], ['Canopic jar, baboon head', { head: 'baboon' }], ['Canopic jar, human head', { head: 'human' }]];
 const CNP_TABS = [{ id: 'shape', name: 'Jar', rows: [{ k: 'head', l: 'Lid head', type: 'choice', opts: [['jackal', 'Jackal (Duamutef)'], ['falcon', 'Falcon (Qebehsenuef)'], ['baboon', 'Baboon (Hapi)'], ['human', 'Human (Imsety)']] }] }];
@@ -6154,11 +6154,20 @@ function canopicMesh(P) {
     const root = surf([0, hy + 0.006, 0.036], [0, 0, 1]);
     add(gaTube([V3(0, hy + 0.006, root[2] - 0.012), V3(0, hy + 0.003, 0.084), V3(0, hy - 0.005, 0.093), V3(0, hy - 0.014, 0.096), V3(0, hy - 0.02, 0.092)], t => 0.0145 * (1 - t) ** 0.8 + 0.0018, 14, COL.glass, 40));
   } else if (h === 'baboon') {
-    const zOn = head(0.045, 0.043, 0.037, hy + 0.012, 0.034);
-    for (const s of [-1, 1]) ell(0.015, 0.0065, 0.009, s * 0.015, hy + 0.021, zOn(s * 0.015, hy + 0.021) - 0.003, 'glass');   // the heavy brows (one bar read as a cap's peak)
-    eyes(zOn, 0.015, hy + 0.012, 0.0065);
-    add(tagMesh(new THREE.SphereGeometry(1, 28, 18).scale(0.021, 0.019, 0.036).rotateX(0.25).translate(0, hy - 0.008, 0.078), 'glass'));   // the long muzzle
-    ell(0.013, 0.009, 0.007, 0, hy - 0.004, 0.11, 'glass');                                           // the nose pad
+    // (12-07 hunt) ONE carved head like the jackal's: the skull, heavy brow ridges, deep eye sockets, the long muzzle
+    // grown out of the face and a mouth line along it (it was a ball with two lens brows, bead eyes and a ball muzzle
+    // stuck on: a cartoon); the eyes sit in the sockets, the nose pad on the muzzle's end
+    const SB = (x, y, z) => { const ax = Math.abs(x);
+      let d = sdEllF(x, y, z, 0, hy + 0.012, 0.034, 0.045, 0.043, 0.037);   // the skull
+      d = sdMin(d, sdEllF(ax, y, z, 0.015, hy + 0.022, 0.066, 0.017, 0.0075, 0.012), 0.009);   // the heavy brow ridges
+      d = sdMin(d, sdRConeF(x, y, z, [0, hy + 0.004, 0.06], [0, hy - 0.01, 0.104], 0.02, 0.0145), 0.012);   // the long muzzle
+      d = sdMax(d, -sdEllF(ax, y, z, 0.016, hy + 0.012, 0.074, 0.0095, 0.0065, 0.008), 0.003);   // the eye sockets
+      return sdMax(d, -sdEllF(x, y, z, 0, hy - 0.0165, 0.1, 0.0165, 0.0012, 0.02), 0.0015); };   // the mouth line
+    if (!CNP_GEO.baboon) CNP_GEO.baboon = sdNets(SB, [-0.056, hy - 0.04, -0.01], [0.056, hy + 0.06, 0.128], 0.0011);
+    add(tagMesh(CNP_GEO.baboon.clone(), 'label'));
+    const surf = (p, dir) => { let lo = 0, hi = 0.1; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (SB(p[0] + dir[0] * m, p[1] + dir[1] * m, p[2] + dir[2] * m) < 0) lo = m; else hi = m; } return [p[0] + dir[0] * lo, p[1] + dir[1] * lo, p[2] + dir[2] * lo]; };
+    for (const s of [-1, 1]) { const q = surf([s * 0.016, hy + 0.012, 0.04], [0, 0, 1]); ell(0.0066, 0.0058, 0.005, q[0], q[1], q[2] - 0.0016, 'glass'); }   // an eye deep in its socket
+    const np = surf([0, hy - 0.006, 0.09], [0, 0, 1]); ell(0.012, 0.0085, 0.005, 0, hy - 0.006, np[2] - 0.0022, 'glass');   // the nose pad on the muzzle's end
   } else if (h === 'human') {
     // (12-07 hunt) ONE carved face like the jackal's (it was an oval with flat lens eyes, a sausage nose and a lens mouth
     // stuck on: an emoji): a brow ridge, eye sockets, cheeks, a nose ridge to a rounded tip with its wings, a mouth line
