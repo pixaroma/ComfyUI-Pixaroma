@@ -32561,7 +32561,7 @@ function brainHemi(side) {   // side +1 = the right hemisphere (outer face +z), 
     const u = Math.abs(Math.atan2(im, re)) / Math.PI, f = 0.5 + 0.5 * Math.max(0, Math.min(1, (z - 3) / 8));
     // a rounded crest (u^2, 1.6 mm) and a NARROW groove (u^6, 2.4 mm more: with u^3 alone the grooves were wide pits,
     // with u^10 their edges were saw teeth on the 1 mm mesh)
-    const u2 = u * u; let d = -(1.6 * u2 + 2.4 * u2 * u2 * u2) * f;
+    const u2 = u * u; let d = -(1.85 * u2 + 2.75 * u2 * u2 * u2) * f;   // (12-07 hunt) 15 % deeper: the six smoothing passes below take that much off
     let s = Infinity; for (let q = 1; q < SYL.length; q++) { const [ax, ay] = SYL[q - 1], [bx, by] = SYL[q], t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2))); s = Math.min(s, Math.hypot(x - ax - (bx - ax) * t, y - ay - (by - ay) * t)); }
     d -= 3.5 * Math.exp(-((s / 2.4) ** 2)) * Math.max(0, Math.min(1, (z - 25) / 12));
     D[i] = d; }
@@ -32570,7 +32570,8 @@ function brainHemi(side) {   // side +1 = the right hemisphere (outer face +z), 
   const ix = g.index.array, deg = new Uint32Array(n + 1); for (let q = 0; q < ix.length; q++) deg[ix[q] + 1] += 2;
   for (let i = 0; i < n; i++) deg[i + 1] += deg[i]; const nb = new Uint32Array(deg[n]), fill = deg.slice(0, n);
   for (let q = 0; q < ix.length; q += 3) for (let e = 0; e < 3; e++) { const a = ix[q + e], b = ix[q + (e + 1) % 3]; nb[fill[a]++] = b; nb[fill[b]++] = a; }
-  for (let it = 0; it < 3; it++) { const D2 = new Float32Array(n); for (let i = 0; i < n; i++) { let m = 0; for (let k = deg[i]; k < deg[i + 1]; k++) m += D[nb[k]]; D2[i] = 0.5 * D[i] + 0.5 * m / Math.max(1, deg[i + 1] - deg[i]); } D.set(D2); }
+  for (let it = 0; it < 6; it++) { const D2 = new Float32Array(n);   // (12-07 hunt) SIX passes: with three the walls were still ~1.5 mm on the 1 mm mesh and showed comb teeth along every fold at a 0.5 close-up (normal pass too)
+    for (let i = 0; i < n; i++) { let m = 0; for (let k = deg[i]; k < deg[i + 1]; k++) m += D[nb[k]]; D2[i] = 0.5 * D[i] + 0.5 * m / Math.max(1, deg[i + 1] - deg[i]); } D.set(D2); }
   for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) P[i * 3 + c] += N[i * 3 + c] * D[i];
   if (side < 0) { for (let i = 0; i < n; i++) P[i * 3 + 2] *= -1; const idx = g.index.array; for (let q = 0; q < idx.length; q += 3) { const t = idx[q + 1]; idx[q + 1] = idx[q + 2]; idx[q + 2] = t; } }
   g.attributes.position.needsUpdate = true; g.computeVertexNormals(); g.scale(0.001, 0.001, 0.001);
