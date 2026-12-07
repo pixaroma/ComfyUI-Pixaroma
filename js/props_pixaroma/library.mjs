@@ -18057,8 +18057,12 @@ function glueMesh(P) {
   if (P.kind !== 'stick') {
     parts.cap.push(new THREE.LatheGeometry([[0.5, 0], [24, 0], [26, 3], [26, 78], [23, 92], [13, 98], [11.5, 100], [0.5, 100]].map(p => V2(...p)), 64));   // the bottle (one smooth lathe: it is round all over)
     parts.label.push(strips([[25.8, 14], [26.2, 14], [26.2, 66], [25.8, 66]], 64));   // the label band
-    parts.foot.push(strips([[0.5, 99], [12.5, 99], [12.5, 111], [11, 112], [9, 112], [8.5, 114], [2.5, 130], [1.8, 131], [0.5, 131]]), ...ribs(12.5, 100, 110, 24));   // the twist cap and its nozzle
+    // (12-07 basic pass, "plain bottle + cone nozzle") the nozzle ends in a small OPENING (a 0.8 mm pit), and the body is
+    // the school-glue bottle's OVAL (72 % deep), easing back to round at the neck under the round cap
+    parts.foot.push(strips([[0.5, 99], [12.5, 99], [12.5, 111], [11, 112], [9, 112], [8.5, 114], [2.4, 129.6], [1.9, 130.8], [1.2, 131], [1.0, 130.2], [0.5, 130.2]]), ...ribs(12.5, 100, 110, 24));   // the twist cap and its nozzle
+    for (const geo of [...parts.cap, ...parts.label]) { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setZ(i, p.getZ(i) * (0.72 + 0.28 * sstep(78, 97, y))); } geo.computeVertexNormals(); }
   } else { const off = P.cap === 'off';
+    parts.label.push(strips([[10.4, 16], [10.75, 16], [10.75, 56], [10.4, 56]], 64));   // (12-07) the wrap label round the tube
     parts.cap.push(strips([[0.5, 10], [10.5, 10], [10.5, 70], [9.5, 70], [9.5, 62], [0.5, 62]]));   // the tube: its top a 1 mm rim round the glue's well (8 mm deep)
     parts.foot.push(strips([[0.5, 0], [11, 0], [11, 11], [10, 11], [0.5, 11]]), ...ribs(11, 1, 10, 20));   // the twist base, 1 mm up into the tube
     parts.liquid.push(strips([[0.5, 61.5], [9.4, 61.5], [9.4, 75], [8, 77.5], [5, 78.6], [0, 78.8]]));   // the glue, from the well's floor to 8.8 mm proud, a domed top (closed at the axis: 0.5 mm left a 1 mm dot on top)
@@ -31487,7 +31491,14 @@ function binderMesh(P) {
   add(sfBox(sw, H, 0.004, 0, 0, -0.002, 'glass', 0.0015));
   add(sfBox(sw - 2 * t + 0.0004, H - 0.006, D - 0.03, 0, 0.0005, -D / 2 - 0.01, 'liquid', 0.001));
   add(arBox(sw * 0.7, 0.085, 0.0015, 0, 0, 0.19, 0.0007, 'label'));
-  add(tagMesh(new THREE.TorusGeometry(0.0115, 0.0022, 24, 54).translate(0, 0.06, 0.0005), 'cap'));
+  // (12-07 basic pass, "plain box spine: no ring mechanism, label, edge") as a lever arch file is made: a clear WINDOW
+  // FRAME round the spine label (1 mm proud), the finger hole a real opening inside its eyelet ring (the paper shows
+  // through), and a steel EDGE PROTECTOR clamped on the bottom edge of each board (the file stands on them)
+  const lw = sw * 0.7, fh = 0.085, fy = 0.19;   // the label's bottom edge (arBox takes the bottom)
+  for (const [bx, by, bw, bh] of [[0, fy - 0.001, lw + 0.004, 0.002], [0, fy + fh - 0.001, lw + 0.004, 0.002], [-lw / 2 - 0.001, fy, 0.002, fh], [lw / 2 + 0.001, fy, 0.002, fh]]) add(sfBox(bw, bh, 0.0012, bx, by, 0.0006, 'label', 0.0004));
+  add(tagMesh(new THREE.TorusGeometry(0.0115, 0.0022, 24, 54).translate(0, 0.06, 0.0005), 'cap'));   // the eyelet ring
+  add(tagMesh(new THREE.CylinderGeometry(0.0096, 0.0096, 0.0015, 32).rotateX(Math.PI / 2).translate(0, 0.06, -0.0004), 'liquid'));   // the hole
+  for (const s of [-1, 1]) add(sfBox(t + 0.0016, 0.0035, D - 0.03, s * (sw / 2 - t / 2), -0.0008, -D / 2 - 0.004, 'cap', 0.0006));   // the edge protectors
   if (P.pose === 'flat') g.rotation.z = Math.PI / 2;
   return centreGroup(new THREE.Group().add(g));
 }
