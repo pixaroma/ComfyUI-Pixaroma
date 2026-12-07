@@ -19528,7 +19528,13 @@ function lockerMesh(P) {
     // the door, built round its hinge (the left edge, at the cabinet's front) so it can swing open
     const dg = new THREE.Group(), dadd = (geo, z) => dg.add(tagMesh(geo, z));
     dadd(sfBox(dw, H - 0.006, 0.01, dw / 2 + 0.003, yb + 0.003, 0.005, 'cap', 0.002).geometry, 'cap');
-    for (const yl of [yb + H - 0.26, yb + 0.14]) for (let k = 0; k < 6; k++) dadd(sfBox(0.16, 0.006, 0.004, dw / 2 + 0.003, yl + k * 0.018, 0.0115, 'cap', 0.0015).geometry, 'cap');   // the louvres
+    // (12-07 props-basic, "plain tall box doors, vents faint") the louvres are pressed slats angled 35 deg, open downward,
+    // standing 6 mm proud at their lower edge (4 mm flat strips read as faint lines); a pressed border 25 mm in from the
+    // door's edges; a padlock through the latch of the end door
+    for (const yl of [yb + H - 0.26, yb + 0.14]) for (let k = 0; k < 6; k++) dadd(new THREE.BoxGeometry(0.16, 0.014, 0.003).rotateX(-0.6).translate(dw / 2 + 0.003, yl + k * 0.018 + 0.007, 0.012), 'cap');
+    for (const x of [0.028, dw - 0.022]) dadd(sfBox(0.006, H - 0.062, 0.003, x, yb + 0.028, 0.0115, 'cap', 0.001).geometry, 'cap');
+    for (const y of [yb + 0.028, yb + H - 0.04]) dadd(sfBox(dw - 0.05 + 0.006, 0.006, 0.003, dw / 2 + 0.003, y, 0.0115, 'cap', 0.001).geometry, 'cap');
+    if (i === n - 1 && i !== op) { const yl = yb + H * 0.48 + 0.006; dadd(new THREE.TorusGeometry(0.009, 0.0022, 12, 32, Math.PI).translate(dw - 0.04, yl, 0.02), 'glass'); dadd(sfBox(0.03, 0.034, 0.014, dw - 0.04, yl - 0.034, 0.02, 'glass', 0.004).geometry, 'glass'); }
     dadd(sfBox(0.07, 0.032, 0.003, dw / 2 + 0.003, yb + H - 0.32, 0.011, 'label', 0.001).geometry, 'label');   // the number plate
     dadd(sfBox(0.026, 0.11, 0.012, dw - 0.04, yb + H * 0.48, 0.013, 'label', 0.003).geometry, 'label'); dadd(sfBox(0.016, 0.05, 0.012, dw - 0.04, yb + H * 0.48 + 0.03, 0.023, 'label', 0.003).geometry, 'label');   // the latch and its lift
     for (const yh of [yb + 0.2, yb + H / 2, yb + H - 0.2]) { dadd(new THREE.CylinderGeometry(0.0055, 0.0055, 0.07, 12).translate(0, yh, 0.01), 'label');   // hinges: the barrels ON the turning line, so they stay put when the door opens
