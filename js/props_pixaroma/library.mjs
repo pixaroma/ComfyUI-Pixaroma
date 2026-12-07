@@ -6371,9 +6371,15 @@ function katanaMesh(P) {
   add(gaTube(arc(-0.5, -0.213, 10), () => 0.0155, 12, COL.label, 40));   // (12-06, contact audit) the grip and the scabbard each reach 0.5 mm into the guard (both stopped 1.5 mm short of it)
   add(tagMesh(new THREE.SphereGeometry(0.017, 16, 10).scale(0.7, 1, 1).translate(-0.5, cy(-0.5), 0), 'foot'));
   add(tagMesh(new THREE.CylinderGeometry(0.038, 0.038, 0.007, 32).rotateZ(Math.PI / 2).translate(-0.21, cy(-0.21), 0), 'foot'));
-  if (P.blade === 'drawn') { const back = [], edge = [];
-    for (let i = 0; i <= 30; i++) { const x = -0.206 + (0.52 + 0.206) * i / 30, w = x > 0.46 ? 0.015 * Math.sqrt(Math.max(0, 1 - ((x - 0.46) / 0.06) ** 2)) : 0.015; back.push([x, cy(x) + 0.015]); edge.push([x, cy(x) + 0.015 - 2 * w]); }
-    add(jpBeam([...edge, ...back.reverse()], 0.007, 'glass', 0.0012)); add(sfBox(0.02, 0.034, 0.012, -0.196, cy(-0.196) - 0.017, 0, 'label', 0.002)); }
+  if (P.blade === 'drawn') { const back = [], edge = [], xk = 0.46, xt = 0.52, xs = [];
+    // (12-07) a kissaki: the back runs on to the tip and the edge sweeps up to it in an ogive that ends SHARP (a quarter
+    // ellipse met the back square-on in 3 samples = a blunt end), 16 samples packed toward the tip; the blade thins from
+    // its back (7 mm) to the edge (2 mm) and to nothing at the tip (it was a 7 mm plank to its last corner)
+    for (let i = 0; i <= 26; i++) xs.push(-0.206 + (xk + 0.206) * i / 26); for (let i = 1; i <= 16; i++) xs.push(xk + (xt - xk) * Math.sin(Math.PI / 2 * i / 16));
+    for (const x of xs) { const f = (x - xk) / (xt - xk), w = x > xk ? 0.015 * Math.max(0.004, 1 - f * f) : 0.015; back.push([x, cy(x) + 0.015]); edge.push([x, cy(x) + 0.015 - 2 * w]); }
+    const bl = jpBeam([...edge, ...back.reverse()], 0.007, 'glass', 0.0012), p = bl.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), d = clamp((cy(x) + 0.015 - p.getY(i)) / 0.03, 0, 1), tp = x > xk ? Math.max(0.06, 1 - ((x - xk) / (xt - xk)) ** 2) : 1; p.setZ(i, p.getZ(i) * (1 - 0.7 * d) * tp); }
+    bl.geometry.computeVertexNormals(); bl.userData.noSoft = true; add(bl); add(sfBox(0.02, 0.034, 0.012, -0.196, cy(-0.196) - 0.017, 0, 'label', 0.002)); }
   else { add(gaTube(arc(-0.2068, 0.55, 20), () => 0.0165, 12, COL.cap, 60)); add(tagMesh(new THREE.SphereGeometry(0.0168, 16, 10).scale(0.8, 1, 1).translate(0.55, cy(0.55), 0), 'foot')); }
   if (P.stand === 'yes') { add(sfBox(0.62, 0.03, 0.2, 0, 0, 0, 'foot', 0.005));
     const arm = [[-0.07, 0], [0.07, 0], [0.04, 0.12], [0.034, 0.19], [0.046, 0.232], [0.026, 0.242], [0.018, 0.2], [-0.018, 0.2], [-0.026, 0.242], [-0.046, 0.232], [-0.034, 0.19], [-0.04, 0.12]];
@@ -36628,6 +36634,13 @@ function mdvEx(pts, d, zone, b = 0.0012, curve = 4) {
   g.translate(0, 0, -dep / 2); return tagMesh(g, zone); }
 // thickness tapering with x (a blade thin at its edge): z scaled by f(x, y), flat faces kept (non-indexed normals)
 function mdvTaper(m, f) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * f(p.getX(i), p.getY(i))); m.geometry.computeVertexNormals(); m.userData.noSoft = true; return m; }
+// (12-07) a flat blade's POINT thins with its width: an extruded outline kept its full thickness to the last corner (a
+// chisel end standing on edge, taller than wide: the pinch the user circled on the leaf dagger, here on the spear, the
+// glaive, the trident, the halberd's hook, the rack swords and the arrowheads). Each tip [x, y, R] scales z by d / R
+// within R of it as 1 - (1 - d / R)^2 (no crease where it starts; 6 % at the tip), so the section shrinks with the width
+function mdvPoint(m, tips) { const p = m.geometry.attributes.position;
+  for (let i = 0; i < p.count; i++) { let f = 1; for (const [x, y, R] of tips) f = Math.min(f, Math.max(0.06, 1 - (1 - Math.min(1, Math.hypot(p.getX(i) - x, p.getY(i) - y) / R)) ** 2)); p.setZ(i, p.getZ(i) * f); }
+  m.geometry.computeVertexNormals(); m.userData.noSoft = true; return m; }
 const MDV_SD = new Map();
 function mdvSd(key, f, lo, hi, h) { let g = MDV_SD.get(key); if (!g) { g = sdNets(f, lo, hi, h); MDV_SD.set(key, g); } return g.clone(); }
 const mdvB2 = (x, y, hx, hy) => { const qx = Math.abs(x) - hx, qy = Math.abs(y) - hy; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0); };
@@ -36775,17 +36788,17 @@ function mdvPoleHead(kind) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   add(tagMesh(fdLathe([[0.0175, -0.12], [0.02, -0.12], [0.019, 0.0], [0.016, 0.02], [0, 0.022]], 24).rotateZ(-Math.PI / 2), 'cap'));
   if (kind === 'spear') {
-    add(mdvTaper(mdvEx([[0.01, 0.012], [0.06, 0.032], [0.13, 0.03], [0.21, 0.012], [0.27, 0], [0.21, -0.012], [0.13, -0.03], [0.06, -0.032], [0.01, -0.012]], 0.012, 'cap', 0.001), (x, y) => 1 - 0.75 * clamp(Math.abs(y) / 0.032, 0, 1)));
+    add(mdvPoint(mdvTaper(mdvEx([[0.01, 0.012], [0.06, 0.032], [0.13, 0.03], [0.21, 0.012], [0.27, 0], [0.21, -0.012], [0.13, -0.03], [0.06, -0.032], [0.01, -0.012]], 0.012, 'cap', 0.001), (x, y) => 1 - 0.75 * clamp(Math.abs(y) / 0.032, 0, 1)), [[0.27, 0, 0.09]]));
   } else if (kind === 'glaive') {
-    add(mdvTaper(mdvEx(hdOutline([[0.005, -0.018], [0.15, -0.026], [0.32, -0.02], [0.46, 0.02], [0.4, 0.05], [0.22, 0.05], [0.08, 0.035], [0.06, 0.06], [0.03, 0.05], [0.005, 0.02]], new Set([0, 3, 6, 7, 9]), 4), 0.01, 'cap', 0.001), (x, y) => (y < 0 ? 1 - 0.7 * clamp(-y / 0.026, 0, 1) : 1)));
+    add(mdvPoint(mdvTaper(mdvEx(hdOutline([[0.005, -0.018], [0.15, -0.026], [0.32, -0.02], [0.46, 0.02], [0.4, 0.05], [0.22, 0.05], [0.08, 0.035], [0.06, 0.06], [0.03, 0.05], [0.005, 0.02]], new Set([0, 3, 6, 7, 9]), 4), 0.01, 'cap', 0.001), (x, y) => (y < 0 ? 1 - 0.7 * clamp(-y / 0.026, 0, 1) : 1)), [[0.46, 0.02, 0.1], [0.06, 0.06, 0.025]]));
   } else if (kind === 'trident') {
     add(tagMesh(new THREE.BoxGeometry(0.03, 0.17, 0.016).translate(0.03, 0, 0), 'cap'));
     for (const y of [-0.075, 0, 0.075]) { const L = y === 0 ? 0.26 : 0.21;
       add(chBar(mdvV(0.03, y, 0), mdvV(0.03 + L, y, 0), 0.008, 0.005, 12, 'cap', false));
-      add(mdvEx([[0.03 + L, y + 0.004], [0.03 + L + 0.045, y], [0.03 + L, y - 0.004], [0.03 + L - 0.01, y - 0.016], [0.03 + L - 0.015, y + 0.016]].map(([u, v]) => [u, v]), 0.006, 'cap', 0.0008)); }
+      add(mdvPoint(mdvEx([[0.03 + L, y + 0.004], [0.03 + L + 0.045, y], [0.03 + L, y - 0.004], [0.03 + L - 0.01, y - 0.016], [0.03 + L - 0.015, y + 0.016]].map(([u, v]) => [u, v]), 0.006, 'cap', 0.0008), [[0.03 + L + 0.045, y, 0.04], [0.03 + L - 0.01, y - 0.016, 0.012], [0.03 + L - 0.015, y + 0.016, 0.012]])); }
   } else {   // halberd: an axe blade one side, a curved beak the other, a long top spike, langets down the shaft
     add(mdvTaper(mdvEx([[-0.02, 0.012], [0.11, 0.012], [0.15, 0.06], [0.16, 0.135], [0.13, 0.15], [0.08, 0.14], [0.03, 0.15], [-0.02, 0.16], [-0.04, 0.13], [-0.03, 0.06]], 0.009, 'cap', 0.001), (x, y) => 1 - 0.72 * clamp((y - 0.04) / 0.12, 0, 1)));
-    add(mdvTaper(mdvEx([[0.0, -0.012], [0.09, -0.012], [0.07, -0.05], [0.04, -0.1], [0.07, -0.15], [0.02, -0.11], [0.0, -0.05]], 0.009, 'cap', 0.001), (x, y) => 1 - 0.6 * clamp((-y - 0.03) / 0.12, 0, 1)));
+    add(mdvPoint(mdvTaper(mdvEx([[0.0, -0.012], [0.09, -0.012], [0.07, -0.05], [0.04, -0.1], [0.07, -0.15], [0.02, -0.11], [0.0, -0.05]], 0.009, 'cap', 0.001), (x, y) => 1 - 0.6 * clamp((-y - 0.03) / 0.12, 0, 1)), [[0.07, -0.15, 0.05]]));
     add(tagMesh(new THREE.ConeGeometry(0.014, 0.42, 4).rotateZ(-Math.PI / 2).translate(0.21, 0, 0), 'cap'));   // its base inside the shaft end
     for (const z of [-1, 1]) add(tagMesh(new THREE.BoxGeometry(0.34, 0.012, 0.003).translate(-0.17, 0, z * 0.0182), 'cap'));
   }
@@ -36918,7 +36931,7 @@ const lbowWords = P => `A medieval wooden longbow, strung, lying flat on the flo
 function mdvArrow(L = 0.76) {   // along +x from the nock (x = 0) to the tip
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, r = 0.0045;
   add(chBar(mdvV(0, 0, 0), mdvV(L - 0.05, 0, 0), r, r, 10, 'label', false));
-  add(mdvEx([[L - 0.065, 0.0045], [L - 0.06, 0.016], [L, 0], [L - 0.06, -0.016], [L - 0.065, -0.0045]], 0.003, 'cap', 0.0006));
+  add(mdvPoint(mdvEx([[L - 0.065, 0.0045], [L - 0.06, 0.016], [L, 0], [L - 0.06, -0.016], [L - 0.065, -0.0045]], 0.003, 'cap', 0.0006), [[L, 0, 0.05], [L - 0.06, 0.016, 0.012], [L - 0.06, -0.016, 0.012]]));
   for (let k = 0; k < 3; k++) { const v = mdvEx([[0.03, 0], [0.13, 0], [0.12, 0.014], [0.05, 0.016]], 0.0012, 'cap', 0.0003); v.geometry.translate(0, r - 0.001, 0); v.rotation.x = k * 2 * Math.PI / 3 + Math.PI / 3; add(v); }
   return g; }
 function lbowMesh(P) {
@@ -36983,7 +36996,7 @@ const wrackWords = P => { const n = clamp(Math.round(P.n), 3, 8), seq = P.fill =
   return `A medieval wooden weapon rack on two A-frame legs with ${num[n]} weapons standing in it: ${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}.`; };
 function mdvSword(L = 0.95) {   // upright, the point on the floor (y = 0), the hilt up
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, bl = L * 0.76;
-  add(mdvTaper(mdvEx([[-0.022, bl], [0.022, bl], [0.02, bl * 0.3], [0.006, 0.01], [0, 0], [-0.006, 0.01], [-0.02, bl * 0.3]], 0.007, 'cap', 0.0008), (x) => 1 - 0.7 * clamp(Math.abs(x) / 0.022, 0, 1)));
+  add(mdvPoint(mdvTaper(mdvEx([[-0.022, bl], [0.022, bl], [0.02, bl * 0.3], [0.006, 0.01], [0, 0], [-0.006, 0.01], [-0.02, bl * 0.3]], 0.007, 'cap', 0.0008), (x) => 1 - 0.7 * clamp(Math.abs(x) / 0.022, 0, 1)), [[0, 0, 0.12]]));
   add(tagMesh(roundBoxGeo(0.19, 0.018, 0.024, 0.006).translate(0, bl - 0.004, 0), 'cap'));
   add(chBar(mdvV(0, bl + 0.01, 0), mdvV(0, bl + 0.15, 0), 0.0135, 0.0125, 14, 'label', true));
   add(tagMesh(new THREE.SphereGeometry(0.022, 18, 12).scale(1, 0.85, 0.7).translate(0, bl + 0.165, 0), 'cap'));
