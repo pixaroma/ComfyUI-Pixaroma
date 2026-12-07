@@ -28869,34 +28869,176 @@ const TAILOR_ZONES = 'Zones colours: red = the machine body, the torso, spools, 
 function obPt(C, tilt, a, u, x = 0) { return [C[0] + x, C[1] + Math.sin(tilt) * a + Math.cos(tilt) * u, C[2] + Math.cos(tilt) * a - Math.sin(tilt) * u]; }
 function obAlong(geo, C, tilt, a, u = 0) { const p = obPt(C, tilt, a, u); return geo.rotateX(Math.PI / 2 - tilt).translate(p[0], p[1], p[2]); }
 function obUp(geo, C, tilt, a, u) { const p = obPt(C, tilt, a, u); return geo.rotateX(-tilt).translate(p[0], p[1], p[2]); }
+// ---- TELESCOPE (12-07 rebuild, the observatory session) ----
+// The user: "the telescope is rather basic" (the Dobsonian: a plain tube with a flat cap and a cross of lines, a plain
+// cylinder focuser, a stick finder on two pins, a box of flat slabs, a plain disc base). Rebuilt after real ones: an 8"
+// solid-tube Dobsonian (Sky-Watcher Classic 200P: tube 239 x 1092 mm; the rocker after the Stellafane plans: 19 mm
+// boards, side bearings in U cut-outs riding on Teflon pads, a round ground board on three feet) and a 102 mm f/9.8
+// refractor (Evostar 102) on a side-saddle alt-az head and an aluminium tripod with a spreader tray. Parts sit on the
+// tube in its own frame (tscFrame): along the tube from its back end, round it from the +x side (0) over the top (90).
+// All sizes in mm.
+// a frame on a tube whose axis lies in the y-z plane at elevation e (deg), the back end's centre at B (mm):
+// F.T(geo, h, th) puts a part built in (X tangential, Y radial out from the axis, Z along the tube) at h along the tube
+// and th round it; F.TL(geo, h) puts a lathe built round its Y on the tube's axis at h
+function tscFrame(B, e) { const k = 0.001, s = Math.sin(e * Math.PI / 180), c = Math.cos(e * Math.PI / 180), d = new THREE.Vector3(0, s, c), u = new THREE.Vector3(0, c, -s), X = new THREE.Vector3(1, 0, 0), b = new THREE.Vector3(B[0] * k, B[1] * k, B[2] * k);
+  const M = (h, th) => { const a = th * Math.PI / 180, rho = X.clone().multiplyScalar(Math.cos(a)).addScaledVector(u, Math.sin(a)), tau = rho.clone().cross(d); return new THREE.Matrix4().makeBasis(tau, rho, d).setPosition(b.clone().addScaledVector(d, h * k)); };
+  const T = (geo, h, th = 0) => geo.applyMatrix4(M(h, th));
+  return { d, u, T, TL: (geo, h) => T(geo.rotateX(Math.PI / 2), h), at: (h, th, r) => { const a = th * Math.PI / 180; return b.clone().addScaledVector(d, h * k).addScaledVector(X, Math.cos(a) * r * k).addScaledVector(u, Math.sin(a) * r * k); } }; }
+// a lathe (mm profile [r, y]) round Y; knurl = [r0, y0, y1, n]: rows at r >= r0 between y0 and y1 get n ribs 0.35 mm high
+function tscLathe(prof, seg = 64, knurl = null) {
+  if (!knurl) return lbRev(obaM(prof), COL.glass, null, seg).geometry;
+  const [r0, y0, y1, n] = knurl;
+  return lbRev(prof, COL.glass, (r, y, th) => [(r + (r >= r0 - 0.01 && y >= y0 - 0.01 && y <= y1 + 0.01 ? 0.35 * Math.cos(n * th) : 0)) * 0.001, y * 0.001], seg).geometry; }
+// a box (mm, X tangential, Y radial from R, Z along) bent round a tube of radius R, so its inner face lies ON the tube
+function tscWrap(w, t, l, R, z0) { const g = new THREE.BoxGeometry(w, t, l, Math.max(4, Math.ceil(w / 3)), 2, Math.max(2, Math.ceil(l / 10))).translate(0, t / 2 - 0.2, z0), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), a = x / R, rr = R + y; p.setXYZ(i, rr * Math.sin(a) * 0.001, rr * Math.cos(a) * 0.001, p.getZ(i) * 0.001); }
+  g.computeVertexNormals(); return g; }
+// a finder scope in a two-ring bracket on a tube of radius R: its back end at h0 along the tube, at angle th round it;
+// q = size (1 = a 9x50). Pieces: a bent shoe, a dovetail foot, two posts, two rings, three thumbscrews per ring
+// touching the finder's body, the finder (eyecup, focus ring, body, objective cell with a dew cap, the lens inside)
+function tscFinder(F, R, h0, th, q, out, bx) { const k = 0.001, L = 216 * q, hb = h0 + 96 * q, rf = R + 6 + 10 + 18 * q + 31 * q;
+  out.metal.push(F.T(tscWrap(34 * q, 6, 118 * q, R, hb), 0, th)); bx(F.T(new THREE.BoxGeometry(26 * q * k, 10.5 * k, 108 * q * k).translate(0, (R + 6 - 0.3 + 5.25) * k, hb * k), 0, th));
+  for (const hr of [hb - 38 * q, hb + 38 * q]) {
+    out.metal.push(F.T(tscLathe([[0.0002, 0], [5.5 * q, 0], [5.5 * q, 18 * q + 1.6], [0.0002, 18 * q + 1.6]], 32).translate(0, (R + 15.7) * k, hr * k), 0, th));
+    out.metal.push(F.T(tscLathe([[26 * q, -6 * q], [30 * q, -6 * q], [31 * q, -5 * q], [31 * q, 5 * q], [30 * q, 6 * q], [26 * q, 6 * q], [26 * q, -6 * q]], 64).rotateX(Math.PI / 2).translate(0, rf * k, hr * k), 0, th));
+    for (const a of [90, 210, 330]) { const ar = a * Math.PI / 180, sc = tscLathe([[0.0002, 0], [1.8 * q, 0], [1.8 * q, 16.5 * q], [4.5 * q, 16.8 * q], [5 * q, 18 * q], [5 * q, 22 * q], [4.4 * q, 23.4 * q], [0.0002, 23.8 * q]], 24, [4.95 * q, 18 * q, 22 * q, 16]);
+      out.metal.push(F.T(sc.translate(0, 21.9 * q * k, 0).applyMatrix4(new THREE.Matrix4().makeRotationZ(ar - Math.PI / 2)).translate(0, rf * k, hr * k), 0, th)); } }
+  const fp = [[0.0002, 0], [9, 0.2], [13, 0.8], [14.6, 2], [15, 4], [15, 14], [14, 15], [13.5, 18], [14.5, 19], [14.5, 34], [14, 35], [12.5, 36], [12.5, 44], [16, 48], [22, 56], [22, 168], [25, 172], [30, 182], [30.5, 184], [30.5, 214], [30, 215.6], [28.6, 216], [27.6, 215.2], [27.5, 213], [27.5, 207], [24.5, 205.6], [12, 205], [0.0002, 204.8]].map(([r, y]) => [r * q, y * q]);
+  out.tube.push(F.T(tscLathe(fp, 64, [14.45 * q, 20 * q, 33 * q, 30]).rotateX(Math.PI / 2).translate(0, rf * k, h0 * k), 0, th));
+  return { rf, L }; }
+// THE DOBSONIAN: the tube at 50 degrees on its altitude bearings (pivot 544 mm up, 460 mm from the tube's back end)
+function tscDob(add) { const k = 0.001, LT = 1092, HP = 460, TR = 119.5, PY = 544, e = 50, F = tscFrame([0, PY - HP * Math.sin(e * Math.PI / 180), -HP * Math.cos(e * Math.PI / 180)], e);
+  const tube = [], metal = [], wood = [], out = { tube, metal }, bx = (geo, zone = 'glass') => add(tagMesh(geo, zone));
+  // the tube: a 1.5 mm steel wall with a rolled front ring, open at the front; rows every 50 mm
+  { const P = [[119.4, 26]]; for (let h = 50; h < LT - 21; h += 50) P.push([TR, h]); P.push([TR, LT - 21], [120.6, LT - 20.4], [121.6, LT - 19], [122, LT - 17], [122, LT - 3], [121.6, LT - 1.1], [120.6, LT - 0.2], [119.2, LT], [118, LT - 0.6], [117.2, LT - 1.8], [117, LT - 3], [117, LT - 15], [117.6, LT - 17], [118, LT - 19]); for (let h = LT - 50; h > 41; h -= 50) P.push([118, h]); P.push([118, 41]);
+    tube.push(F.TL(tscLathe(P, 128), 0)); }
+  // the mirror cell: a back plate, three knurled collimation knobs and three lock screws on it, a centre cap; inside, the
+  // primary mirror (a shallow dish 203 mm) in a ring, held by three clips reaching from the wall
+  metal.push(F.TL(tscLathe([[0.0002, -12], [118, -12], [120.8, -11.6], [122.2, -10.4], [122.6, -8.5], [122.6, 27], [122.2, 29], [121, 30.2], [119.35, 30.6]], 128), 0));
+  metal.push(F.TL(tscLathe([[0.0002, -15.2], [24, -15.2], [27, -14.6], [28, -13.2], [28, -11.7], [0.0002, -11.7]], 64), 0));
+  for (let i = 0; i < 3; i++) { const a = 90 + i * 120;
+    metal.push(F.T(tscLathe([[0.0002, 0], [6, 0], [6, 3], [10.5, 3.2], [11, 4], [11, 13], [10.5, 14], [9, 14.6], [0.0002, 14.8]], 48, [10.95, 4, 13, 24]).rotateX(-Math.PI / 2).translate(0, 75 * k, -11.7 * k), 0, a));
+    metal.push(F.T(tscLathe([[0.0002, 0], [4.6, 0], [5, 0.6], [5, 3.4], [4.4, 4.6], [2.8, 5.2], [0.0002, 5.3]], 32).rotateX(-Math.PI / 2).translate(0, 75 * k, -11.7 * k), 0, a + 60)); }
+  metal.push(F.TL(tscLathe([[0.0002, 55], [101, 55], [101, 70], [50, 68.5], [0.0002, 67.9]], 128), 0));
+  metal.push(F.TL(tscLathe([[101, 40], [118.3, 40], [118.3, 58], [101, 58], [101, 40]], 128), 0));
+  for (let i = 0; i < 3; i++) bx(F.T(new THREE.BoxGeometry(12 * k, 20.4 * k, 4 * k).translate(0, 108.2 * k, 71.6 * k), 0, 30 + i * 120));
+  // the secondary: a 58 mm holder on the tube's axis 150 mm in from the mouth, its lower end cut at 45 degrees toward the
+  // focuser (the mirror), three collimation screws and a centre bolt on its top; four 1.2 mm spider vanes from it to the
+  // wall, a bolt head outside the tube at each vane
+  const HF = LT - 150, TF = 45, phf = (270 - TF) * Math.PI / 180;
+  metal.push(F.TL(lbRev([[0.0002, 0], [26, 0], [28, 0], [29, 0], [29, 31], [29, 58], [28.4, 60.2], [27, 61], [0.0002, 61.2]], COL.glass, (r, y, ph) => [r * 0.001, (y < 0.001 ? y + r * Math.cos(ph - phf) : y) * 0.001], 64).geometry, HF));
+  for (let i = 0; i < 3; i++) metal.push(F.T(tscLathe([[0.0002, 0], [2.6, 0], [2.6, 1], [2.2, 1.8], [0.0002, 2.2]], 24).rotateX(Math.PI / 2).translate(0, 14 * k, (HF + 60.9) * k), 0, i * 120));
+  metal.push(F.T(tscLathe([[0.0002, 0], [4.5, 0], [4.5, 1.6], [3.6, 2.8], [0.0002, 3.1]], 32).rotateX(Math.PI / 2).translate(0, 0, (HF + 60.9) * k), 0, 0));
+  for (let i = 0; i < 4; i++) { const a = TF + 45 + i * 90;
+    bx(F.T(new THREE.BoxGeometry(1.2 * k, 91 * k, 22 * k, 1, 10, 2).translate(0, 73.5 * k, (HF + 36) * k), 0, a));
+    metal.push(F.T(tscLathe([[0.0002, 0], [4.5, 0], [4.5, 1.8], [3.8, 2.9], [0.0002, 3.2]], 32).translate(0, 119.2 * k, (HF + 36) * k), 0, a)); }
+  // the 2" Crayford focuser opposite the secondary: a saddle bent to the tube, the body, the drawtube with its
+  // compression ring, a 1.25" eyepiece with a rubber eyecup in it, the two knurled focus knobs on the pinion shaft
+  // (front and back), a lock screw
+  metal.push(F.T(tscWrap(76, 6, 96, TR, HF), 0, TF)); bx(F.T(new THREE.BoxGeometry(56 * k, 30 * k, 64 * k).translate(0, 137 * k, HF * k), 0, TF));
+  metal.push(F.T(tscLathe([[0.0002, 150], [28, 150], [28, 189.5], [29.6, 190], [30.6, 191], [31, 192.5], [31, 198.5], [30.6, 200], [29.6, 201], [24, 201.4], [20, 201.6], [19.4, 202.2], [19.4, 206], [20.2, 206.6], [22, 207.2], [22.6, 208], [22.6, 214], [22.6, 230], [22.6, 236], [22, 237], [20.8, 237.6], [21.4, 240], [22.2, 246], [22.4, 249.5], [21.6, 251.2], [19.8, 251.6], [14.5, 250.4], [10, 249.6], [0.0002, 249.4]], 64, [22.55, 214, 230, 40]).translate(0, 0, HF * k), 0, TF));
+  for (const s of [-1, 1]) metal.push(F.T(tscLathe([[0.0002, 0], [4, 0], [4, 3], [14, 3.4], [15.2, 4.4], [15.6, 6], [15.6, 14], [15.2, 15.6], [14, 16.6], [0.0002, 17]], 48, [15.55, 6, 14, 28]).rotateX(s * Math.PI / 2).translate(0, 143 * k, (HF + s * 31.6) * k), 0, TF));
+  metal.push(F.T(tscLathe([[0.0002, 0], [2, 0], [2, 3], [5.4, 3.2], [6, 4], [6, 9], [5.4, 10], [0.0002, 10.4]], 32, [5.95, 4, 9, 14]).rotateZ(-Math.PI / 2).translate(27.7 * k, 141 * k, (HF + 14) * k), 0, TF));
+  // the 9x50 finder in its ring bracket, beside the focuser
+  tscFinder(F, TR, HF - 170, TF + 70, 1, out, bx);
+  // the altitude bearings: a band round the tube at the pivot, a hub out to each side and a 300 mm plywood disc in the
+  // plane of each rocker side board, riding in its U cut-out on two Teflon pads; a knurled tension knob outside
+  metal.push(F.TL(tscLathe([[119.35, HP - 40], [125.5, HP - 40], [126.6, HP - 39.3], [127, HP - 38], [127, HP + 38], [126.6, HP + 39.3], [125.5, HP + 40], [119.35, HP + 40]], 128), 0));
+  for (const s of [-1, 1]) {
+    wood.push(tscLathe([[0.0002, -11], [147, -11], [149.2, -10.5], [150, -9], [150, 9], [149.2, 10.5], [147, 11], [0.0002, 11]], 128).rotateZ(-Math.PI / 2).translate(s * 0.1495, PY * k, 0));
+    bx(new THREE.CylinderGeometry(0.036, 0.036, 0.0202, 64, 2).rotateZ(Math.PI / 2).translate(s * 0.1309, PY * k, 0));
+    metal.push(tscLathe([[0.0002, 0], [12, 0], [12, 4], [20, 4.4], [22, 6], [22, 15], [20.5, 17.4], [17, 18.6], [0.0002, 19]], 64, [21.95, 6, 15, 30]).rotateZ(-s * Math.PI / 2).translate(s * 0.1602, PY * k, 0));
+    for (const a of [-50, -130]) bx(new THREE.BoxGeometry(0.019, 0.0035, 0.022).translate(0, 0.15165, 0).rotateX(Math.PI / 2 - a * Math.PI / 180).translate(s * 0.1495, PY * k, 0)); }
+  // the rocker box: two 19 mm side boards with the U cut-outs and a hand hole, a front board, the bottom board; the
+  // round ground board on three rubber feet, three Teflon pads between them, the centre pivot knob
+  { const sb = new THREE.Shape(), P = (x, y) => [x * k, y * k], top = PY + 15; sb.moveTo(...P(-210, 64)); sb.lineTo(...P(210, 64)); sb.lineTo(...P(210, top - 14)); sb.quadraticCurveTo(...P(210, top), ...P(196, top)); sb.lineTo(...P(153, top)); sb.lineTo(...P(153, PY));
+    sb.absarc(0, PY * k, 153 * k, 0, -Math.PI, true); sb.lineTo(...P(-153, top)); sb.lineTo(...P(-196, top)); sb.quadraticCurveTo(...P(-210, top), ...P(-210, top - 14)); sb.lineTo(...P(-210, 64));
+    const hh = new THREE.Path(); hh.moveTo(...P(-50, 274)); hh.lineTo(...P(50, 274)); hh.absarc(50 * k, 290 * k, 16 * k, -Math.PI / 2, Math.PI / 2, false); hh.lineTo(...P(-50, 306)); hh.absarc(-50 * k, 290 * k, 16 * k, Math.PI / 2, Math.PI * 1.5, false); sb.holes.push(hh);
+    const bas = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, 0));
+    for (const x0 of [159, -140]) wood.push(new THREE.ExtrudeGeometry(sb, { depth: 16 * k, bevelEnabled: true, bevelThickness: 1.5 * k, bevelSize: 1.5 * k, bevelSegments: 3, curveSegments: 64 }).translate(0, 0, 1.5 * k).applyMatrix4(bas).translate(x0 * k, 0, 0)); }
+  add(rwBox(0.28, 0.206, 0.019, 0, 0.064, 0.2005, 'label')); add(rwBox(0.318, 0.019, 0.42, 0, 0.045, 0, 'label'));
+  add(tagMesh(tscLathe([[0.0002, 20], [228, 20], [229.6, 20.6], [230, 22], [230, 37], [229.6, 38.4], [228, 39], [0.0002, 39]], 128), 'label'));
+  for (let i = 0; i < 3; i++) { const a = (90 + i * 120) * Math.PI / 180;
+    metal.push(tscLathe([[0.0002, 0], [16.5, 0], [17.6, 0.6], [18, 2], [18, 20.5], [0.0002, 20.5]], 48).translate(0.195 * Math.cos(a), 0, 0.195 * Math.sin(a)));
+    bx(new THREE.BoxGeometry(0.025, 0.0065, 0.025).translate(0.15 * Math.cos(a), 0.04195, 0.15 * Math.sin(a))); }
+  metal.push(tscLathe([[0.0002, 0], [9, 0], [9, 4], [16, 4.4], [18, 6], [18, 14], [16.5, 16], [0.0002, 16.5]], 48, [17.95, 6, 14, 24]).translate(0, 0.0637, 0));
+  add(tagMesh(trMerge(tube.map(geo => ({ geo, m: new THREE.Matrix4() }))), 'cap'));
+  add(tagMesh(trMerge(metal.map(geo => ({ geo, m: new THREE.Matrix4() }))), 'glass'));
+  add(tagMesh(tcMerge(wood), 'label')); }
+// THE REFRACTOR: a 102 mm f/9.8 at 35 degrees in two tube rings on a Vixen dovetail, clamped in the side saddle of an
+// alt-az head (an azimuth base, an arm, the altitude hub, a slow-motion cable) on an aluminium tripod (a cast head,
+// three two-section legs with lever locks and rubber feet, a spreader tray with eyepiece holes and two eyepieces in it)
+// lying = "No tripod" (props-nostand's row): the tube alone, level, resting on its dovetail bar on the floor
+function tscRefractor(add, lying) { const k = 0.001, e = lying ? 0 : 35, HY = lying ? 89 : 1150, TX = lying ? 0 : 111, D0 = lying ? 270 : 180, F0 = tscFrame([TX, HY, 0], e), F = { ...F0, T: (geo, h, th = 0) => F0.T(geo, h, th), TL: (geo, h) => F0.TL(geo, h) };
+  const tube = [], metal = [], ext = [], out = { tube, metal }, TR = 57.5, bx = (geo, zone = 'glass') => add(tagMesh(geo, zone));
+  // the optical tube (h measured from the altitude axis): main tube, rear cell, objective cell with the lens and its
+  // retaining ring, the dew shield (open, a rolled lip, stepped down onto the tube at its back end)
+  { const P = [[56, -420], [TR, -419]]; for (let h = -400; h < 380; h += 50) P.push([TR, h]); P.push([TR, 380], [56, 381]); tube.push(F.TL(tscLathe(P, 96), 0)); }
+  metal.push(F.TL(tscLathe([[0.0002, -432], [55, -432], [59, -431], [60, -429], [60, -398], [59.4, -396.5], [57.4, -396]], 96), 0));
+  metal.push(F.TL(tscLathe([[57.4, 376], [60, 376.6], [61, 378], [61, 410], [60.5, 412], [58, 413], [53, 413], [52, 412], [52, 409], [30, 410], [0.0002, 410.6]], 96), 0));
+  tube.push(F.TL(tscLathe([[57.4, 368], [62.5, 368.4], [64.2, 369.4], [64.5, 371], [64.5, 618], [64.2, 619.6], [63.4, 620], [62.6, 619.6], [62.5, 618], [62.5, 412], [61.2, 411], [60.5, 409]], 96), 0));
+  // the rack-and-pinion focuser: the body, the drawtube with the visual back, the pinion housing underneath with a
+  // knurled knob each side; the star diagonal (a box with its back corner cut at 45 degrees over the mirror) turning
+  // the eyepiece up, its nosepiece in the visual back
+  metal.push(F.TL(tscLathe([[30.8, -478], [36, -478], [38.5, -476], [40, -472], [40, -440], [41, -436], [42, -433], [42, -431.5]], 64), 0));
+  metal.push(F.TL(tscLathe([[0.0002, -546], [32, -546], [33.4, -545.6], [34, -544], [34, -532], [32.5, -530.5], [31, -530], [31, -470], [0.0002, -470]], 64), 0));
+  bx(F.T(new THREE.BoxGeometry(46 * k, 22 * k, 34 * k).translate(0, -49 * k, -455 * k), 0, 90));
+  for (const s of [-1, 1]) metal.push(F.T(tscLathe([[0.0002, 0], [4, 0], [4, 3], [13.5, 3.4], [14.6, 4.4], [15, 6], [15, 13], [14.6, 14.6], [13.5, 15.6], [0.0002, 16]], 48, [14.95, 6, 13, 26]).rotateZ(-s * Math.PI / 2).translate(s * 22.7 * k, -49 * k, -455 * k), 0, 90));
+  { const ds = new THREE.Shape(), P = (a, v) => [a * k, v * k];   // (axial, up)
+    ds.moveTo(...P(-560, -23)); ds.lineTo(...P(-560, 23)); ds.lineTo(...P(-606, 23)); ds.lineTo(...P(-606, 4)); ds.lineTo(...P(-579, -23)); ds.lineTo(...P(-560, -23));
+    ext.push(F.T(new THREE.ExtrudeGeometry(ds, { depth: 43 * k, bevelEnabled: true, bevelThickness: 1.5 * k, bevelSize: 1.5 * k, bevelSegments: 3, curveSegments: 8 }).translate(0, 0, -21.5 * k).applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, 0))), 0, 90));
+    metal.push(F.TL(tscLathe([[0.0002, 0], [15.9, 0], [15.9, 15], [0.0002, 15]], 48).translate(0, -561.5 * k, 0), 0));
+    metal.push(F.T(tscLathe([[0.0002, 22.7], [20.5, 22.7], [21, 23.2], [21, 39], [22.4, 40], [22.4, 46], [21.6, 47], [19.8, 47.4], [18.4, 48], [21, 48.6], [23, 50], [23.6, 52], [23.6, 56], [23.6, 78], [23.6, 82], [23, 83], [22, 83.6], [22.6, 88], [23.4, 94], [23.4, 97], [22.6, 98.6], [20.5, 99], [15, 98], [0.0002, 97.6]], 64, [23.55, 56, 78, 40]).translate(0, 0, -583 * k), 0, 90)); }
+  // the 6x30 finder on top, near the focuser
+  tscFinder(F, TR, -330, 90, 0.62, out, bx);
+  // two tube rings (a clamp knob on top, a foot below) on the dovetail bar, the side saddle (a clamp knob), the
+  // altitude hub, the arm, the azimuth base with its lock knob, a slow-motion cable hanging from the arm
+  for (const h of [-120, 120]) { metal.push(F.TL(tscLathe([[57.4, h - 11], [62.5, h - 11], [64.5, h - 10], [65, h - 8], [65, h + 8], [64.5, h + 10], [62.5, h + 11], [57.4, h + 11]], 96), 0));
+    metal.push(F.T(tscLathe([[0.0002, 64.6], [4, 64.6], [4, 70], [8, 70.4], [9, 71.5], [9, 79], [8, 80.2], [0.0002, 80.6]], 32, [8.95, 71.5, 79, 18]).translate(0, 0, h * k), 0, 90));
+    bx(F.T(new THREE.BoxGeometry(20 * k, 11.3 * k, 30 * k).translate(0, 69.65 * k, h * k), 0, D0)); }
+  bx(F.T(new THREE.BoxGeometry(44 * k, 15 * k, 260 * k, 2, 1, 6).translate(0, 81.5 * k, 0), 0, D0));
+  if (!lying) {
+  bx(F.T(new THREE.BoxGeometry(60 * k, 22.3 * k, 100 * k, 2, 1, 3).translate(0, (TX - 1.7 - 11.15) * k, 0), 0, 180));
+  metal.push(F.T(tscLathe([[0.0002, 0], [4, 0], [4, 3], [11, 3.4], [12, 4.4], [12, 14], [11, 15.6], [0.0002, 16]], 48, [11.95, 4.4, 14, 22]).rotateZ(-Math.PI / 2).translate(29.7 * k, (TX - 12) * k, 0), 0, 180));
+  bx(new THREE.CylinderGeometry(0.034, 0.034, 0.0221, 64, 2).rotateZ(Math.PI / 2).translate(-0.00895, HY * k, 0));
+  add(rwBox(0.03, 0.144, 0.06, -0.033, 1.04, 0, 'glass'));
+  metal.push(tscLathe([[0.0002, 1000.7], [50, 1000.7], [51.6, 1001.3], [52, 1003], [52, 1044], [51, 1045.6], [49, 1046], [0.0002, 1046]], 96));
+  metal.push(tscLathe([[0.0002, 0], [3, 0], [3, 4], [8.5, 4.4], [10, 6], [10, 15], [8.8, 16.8], [0.0002, 17.2]], 32, [9.95, 6, 15, 18]).rotateX(Math.PI / 2).translate(0, 1.024, 0.0517));
+  { const c = [new THREE.Vector3(-0.033, 1.12, 0.0295), new THREE.Vector3(-0.034, 1.06, 0.05), new THREE.Vector3(-0.036, 0.98, 0.075), new THREE.Vector3(-0.037, 0.92, 0.088)];
+    metal.push(gaTube(c, () => 0.0026, 16, COL.glass, 40).geometry, lbAlong(tscLathe([[0.0002, 0], [3.4, 0], [3.4, 3], [7.5, 3.4], [8.4, 5], [8.4, 20], [7.6, 22], [0.0002, 22.4]], 32, [8.35, 5, 20, 16]).translate(0, -0.001, 0), c[3], c[3].clone().sub(c[2]))); }
+  // the tripod: the cast head, three legs (a top block between two lugs with a bolt head each side, an upper tube, a
+  // lever lock, the lower tube out of it, a rubber foot standing flat on the floor), the spreader tray on arms to the
+  // legs, its centre rod and knob under it, two eyepieces standing in its 1.25" holes
+  metal.push(tscLathe([[0.0002, 975], [62, 975], [66, 977], [68, 981], [68, 995], [66, 999], [62, 1001], [0.0002, 1001]], 96));
+  const legs = [], up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < 3; i++) { const a = (90 + i * 120) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), tg = new THREE.Vector3(-sa, 0, ca), top = new THREE.Vector3(0.074 * ca, 0.985, 0.074 * sa), foot = new THREE.Vector3(0.47 * ca, 0.012, 0.47 * sa), dl = foot.clone().sub(top), L = dl.length(), dn = dl.clone().normalize(), pt = t => top.clone().addScaledVector(dn, t);
+    legs.push({ pt, dn, a });
+    bx(lbAlong(new THREE.BoxGeometry(0.028, 0.05, 0.024, 1, 2, 1).translate(0, 0.004, 0), pt(0), dn));
+    for (const s of [-1, 1]) { bx(new THREE.BoxGeometry(0.005, 0.03, 0.026).rotateY(-a - Math.PI / 2).translate(0.074 * ca + tg.x * s * 0.0165, 0.99, 0.074 * sa + tg.z * s * 0.0165));
+      metal.push(tscLathe([[0.0002, 0], [4.5, 0], [4.5, 1.5], [3.6, 2.6], [0.0002, 3]], 32).rotateZ(-Math.PI / 2).rotateY(s > 0 ? -a - Math.PI / 2 : -a + Math.PI / 2).translate(0.074 * ca + tg.x * s * 0.0187, 0.985, 0.074 * sa + tg.z * s * 0.0187)); }
+    bx(lbAlong(new THREE.CylinderGeometry(0.017, 0.017, 0.63 * L, 48, 14).translate(0, 0.315 * L + 0.018, 0), top, dn));
+    metal.push(lbAlong(tscLathe([[16.6, -2], [20, -1.5], [21, 0], [21, 30], [20, 31.5], [13.2, 32]], 64), pt(0.648 * L - 0.016), dn));
+    bx(lbAlong(new THREE.BoxGeometry(0.008, 0.042, 0.004).translate(0, 0.018, 0.0225), pt(0.648 * L - 0.016), dn));
+    bx(lbAlong(new THREE.CylinderGeometry(0.0135, 0.0135, 0.36 * L, 48, 10).translate(0, 0.18 * L, 0), pt(0.64 * L), dn));
+    metal.push(tscLathe([[0.0002, 0], [16, 0], [17.5, 1], [18, 4], [16, 14], [14.5, 22], [0.0002, 22]], 48).translate(foot.x, 0, foot.z)); }
+  { const ty = 380, tr = 205, t = new THREE.Shape(), P = (x, z) => [x * k, z * k], cn = [0, 1, 2].map(i => { const a = (90 + i * 120) * Math.PI / 180; return [tr * Math.cos(a), tr * Math.sin(a)]; });
+    for (let i = 0; i < 3; i++) { const [x0, z0] = cn[i], [x1, z1] = cn[(i + 1) % 3], [x3, z3] = cn[(i + 2) % 3], m0 = [x0 + (x1 - x0) * 0.16, z0 + (z1 - z0) * 0.16], m1 = [x0 + (x1 - x0) * 0.84, z0 + (z1 - z0) * 0.84];
+      if (i === 0) t.moveTo(...P(...m0)); else t.lineTo(...P(...m0)); t.lineTo(...P(...m1)); t.quadraticCurveTo(...P(x1, z1), ...P(x1 + (x3 - x1) * 0.16, z1 + (z3 - z1) * 0.16)); }
+    for (let i = 0; i < 6; i++) { const a = (90 + i * 60) * Math.PI / 180, r = i % 2 ? 70 : 92, h = new THREE.Path(); h.absarc(r * Math.cos(a) * k, r * Math.sin(a) * k, (i % 2 ? 26 : 17) * k, 0, 2 * Math.PI, true); t.holes.push(h); }
+    ext.push(new THREE.ExtrudeGeometry(t, { depth: 3 * k, bevelEnabled: true, bevelThickness: 1 * k, bevelSize: 1 * k, bevelSegments: 2, curveSegments: 24 }).translate(0, 0, 1 * k).rotateX(Math.PI / 2).translate(0, (ty + 5) * k, 0));
+    for (const { pt, dn, a } of legs) { const tl = (0.985 - (ty + 2.5) * k) / -dn.y, p = pt(tl), ca = Math.cos(a), sa = Math.sin(a), q = new THREE.Vector3(0.19 * ca, (ty + 2.5) * k, 0.19 * sa), r1 = new THREE.Vector3(p.x - 0.0165 * ca, (ty + 2.5) * k, p.z - 0.0165 * sa), v = r1.clone().sub(q), L = v.length();
+      bx(new THREE.BoxGeometry(0.022, L, 0.005).translate(0, L / 2, 0).applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(-sa, 0, ca), v.clone().normalize(), up).setPosition(q))); }
+    bx(new THREE.CylinderGeometry(0.006, 0.006, 0.975 - (ty + 5) * k + 0.001, 32, 12).translate(0, (0.975 + (ty + 5) * k) / 2, 0));
+    metal.push(tscLathe([[0.0002, 0], [6.4, 0], [6.4, 3], [17, 3.4], [20, 5], [20, 14], [18, 16], [0.0002, 16.4]], 48, [19.95, 5, 14, 22]).rotateX(Math.PI).translate(0, (ty + 0.2) * k, 0));
+    for (const i of [0, 2]) { const a = (90 + i * 60) * Math.PI / 180;
+      metal.push(tscLathe([[0.0002, -16], [15.9, -16], [15.9, 0], [21, 0.2], [23, 2], [23.6, 4], [23.6, 34], [23, 35], [22, 35.6], [22.6, 40], [23.4, 46], [23.4, 48], [22.6, 49.6], [20.5, 50], [15, 49], [0.0002, 48.6]], 64, [23.55, 8, 30, 40]).translate(92 * Math.cos(a) * k, (ty + 5) * k, 92 * Math.sin(a) * k)); } }
+  }
+  add(tagMesh(trMerge(tube.map(geo => ({ geo, m: new THREE.Matrix4() }))), 'cap'));
+  add(tagMesh(trMerge(metal.map(geo => ({ geo, m: new THREE.Matrix4() }))), 'glass'));
+  add(tagMesh(tcMerge(ext), 'glass')); }
 function telescopeMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  if (P.kind === 'dobson') { const t = 0.87, C = [0, 0.66, 0];
-    add(fsCyl(0.3, 0.03, 'y', 0, 0.035, 0, 'label', 40)); for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + 0.5; add(fsCyl(0.03, 0.025, 'y', 0.25 * Math.cos(a), 0.0125, 0.25 * Math.sin(a), 'glass', 24)); }
-    add(rwBox(0.5, 0.025, 0.5, 0, 0.05, 0, 'label')); for (const sx of [-1, 1]) add(rwBox(0.025, 0.5, 0.5, sx * 0.2, 0.07, 0, 'label')); add(rwBox(0.39, 0.2, 0.025, 0, 0.07, 0.2375, 'label'));
-    add(tagMesh(obAlong(new THREE.CylinderGeometry(0.14, 0.14, 1.25, 40, 25), C, t, 0.05), 'cap'));
-    add(tagMesh(obAlong(new THREE.CylinderGeometry(0.15, 0.15, 0.06, 40, 2), C, t, -0.58), 'glass')); add(tagMesh(obAlong(new THREE.CylinderGeometry(0.15, 0.15, 0.05, 40, 2), C, t, 0.66), 'glass'));
-    add(tagMesh(obAlong(new THREE.CylinderGeometry(0.128, 0.128, 0.004, 40, 1), C, t, 0.686), 'liquid')); add(tagMesh(obAlong(new THREE.CylinderGeometry(0.025, 0.025, 0.03, 24, 1), C, t, 0.69), 'glass'));
-    add(tagMesh(obAlong(new THREE.BoxGeometry(0.25, 0.006, 0.003), C, t, 0.689), 'glass')); add(tagMesh(obAlong(new THREE.BoxGeometry(0.003, 0.006, 0.25), C, t, 0.689), 'glass'));
-    for (const sx of [-1, 1]) add(fsCyl(0.12, 0.06, 'x', sx * 0.165, 0.66, 0, 'glass', 40));
-    add(tagMesh(obUp(new THREE.CylinderGeometry(0.03, 0.03, 0.08, 24, 3), C, t, 0.5, 0.17), 'glass')); add(tagMesh(obUp(new THREE.CylinderGeometry(0.018, 0.018, 0.07, 24, 2), C, t, 0.5, 0.235), 'cap'));
-    const fx = 0.1, fu = 0.17, fr = Math.hypot(fx, fu); add(tagMesh(obAlong(new THREE.CylinderGeometry(0.02, 0.02, 0.25, 16, 6), [fx, C[1], C[2]], t, 0.3, fu), 'glass'));
-    for (const a of [0.22, 0.38]) bcStrut(add, fmV(...obPt(C, t, a, fu * 0.13 / fr, fx * 0.13 / fr)), fmV(...obPt(C, t, a, fu * 0.205 / fr, fx * 0.205 / fr)), 0.01, 'glass', 0.01);
-    return centreGroup(new THREE.Group().add(g)); }
-  const t = 0.61, C = [0, 1.33, 0];
-  if (P.tripod !== 'none') {
-  for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3, c = Math.cos(a), s = Math.sin(a);
-    bcStrut(add, fmV(0.07 * c, 1.04, 0.07 * s), fmV(0.45 * c, 0.012, 0.45 * s), 0.035, 'glass', 0.025); add(fsCyl(0.022, 0.024, 'y', 0.45 * c, 0.012, 0.45 * s, 'cap', 14));
-    bcStrut(add, fmV(0.1 * c, 0.46, 0.1 * s), fmV(0.29 * c, 0.46, 0.29 * s), 0.02, 'glass', 0.012); }
-  add(fsCyl(0.12, 0.012, 'y', 0, 0.46, 0, 'glass', 32)); add(fsCyl(0.08, 0.06, 'y', 0, 1.06, 0, 'glass', 32)); add(fsCyl(0.025, 0.205, 'y', 0, 1.1875, 0.037, 'glass', 20)); }
-  add(tagMesh(obAlong(new THREE.BoxGeometry(0.02, 0.34, 0.02), C, t, 0, -0.055), 'glass'));
-  add(tagMesh(obAlong(new THREE.CylinderGeometry(0.05, 0.05, 1.0, 32, 20), C, t, 0), 'cap')); add(tagMesh(obAlong(new THREE.CylinderGeometry(0.058, 0.058, 0.22, 32, 4), C, t, 0.41), 'cap')); add(tagMesh(obAlong(new THREE.CylinderGeometry(0.05, 0.05, 0.004, 32, 1), C, t, 0.52), 'liquid'));
-  for (const a of [-0.12, 0.12]) add(tagMesh(obAlong(new THREE.CylinderGeometry(0.056, 0.056, 0.03, 32, 1), C, t, a), 'glass'));
-  add(tagMesh(obAlong(new THREE.CylinderGeometry(0.024, 0.024, 0.12, 20, 4), C, t, -0.54), 'glass'));
-  const dg = obPt(C, t, -0.61, 0); add(tagMesh(new THREE.SphereGeometry(0.026, 24, 12).translate(dg[0], dg[1], dg[2]), 'glass'));
-  add(tagMesh(obUp(new THREE.CylinderGeometry(0.017, 0.017, 0.09, 16, 3), C, t, -0.61, 0.05), 'cap'));
-  add(tagMesh(obAlong(new THREE.CylinderGeometry(0.016, 0.016, 0.24, 16, 6), C, t, 0.12, 0.085), 'glass')); add(tagMesh(obAlong(new THREE.CylinderGeometry(0.009, 0.009, 0.05, 12, 2), C, t, -0.02, 0.085), 'glass'));
-  for (const a of [0.04, 0.2]) add(tagMesh(obUp(new THREE.CylinderGeometry(0.005, 0.005, 0.03, 8, 3), C, t, a, 0.06), 'glass'));
+  if (P.kind === 'dobson') tscDob(add); else tscRefractor(add, P.tripod === 'none');
   return centreGroup(new THREE.Group().add(g));
 }
 function orreryMesh(P) {
@@ -28937,41 +29079,158 @@ function celestialGlobeMesh(P) {
   add(tagMesh(lbRev([[0.0002, 0.025], [0.05, 0.025], [0.05, 0.04], [0.025, 0.06], [0.035, 0.1], [0.016, 0.15], [0.014, 0.19], [0.03, 0.205], [0.03, 0.217], [0.0002, 0.217]], COL.label, null, 32).geometry, 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
-function obDisk(add) {
-  add(fsCyl(0.1, 0.012, 'z', 0, 0, 0, 'cap', 64)); add(tagMesh(new THREE.TorusGeometry(0.096, 0.005, 6, 64).translate(0, 0, 0.0065), 'glass'));
-  add(tagMesh(new THREE.TorusGeometry(0.055, 0.0022, 6, 48).translate(0, 0.018, 0.0072), 'glass')); add(tagMesh(new THREE.TorusGeometry(0.075, 0.0018, 6, 48).translate(0, 0, 0.0072), 'glass'));
-  for (let k = 0; k < 7; k++) { const a = k * 0.9 + 0.3, r = 0.04 + (k % 3) * 0.012; add(tagMesh(new THREE.ConeGeometry(0.004, 0.018, 6).rotateZ(a - Math.PI / 2).translate(r * Math.cos(a), r * Math.sin(a), 0.0075), 'glass')); }
-  add(tagMesh(new THREE.BoxGeometry(0.19, 0.012, 0.003).rotateZ(0.6).translate(0, 0, 0.0085), 'glass')); add(fsCyl(0.005, 0.016, 'z', 0, 0, 0.008, 'glass', 12));
-  add(fsCyl(0.026, 0.012, 'z', 0, 0.1, 0, 'cap', 24)); }
+// ---- ASTROLABE (12-07 rebuild, the observatory session) ----
+// The user at 300 %: "on the astrolabe it does not sit right there on the bar, and it has pixelated bits": the ring ran
+// THROUGH the crossbar, a ball sat on a flat-cut post with the bar running into the post under it, the shackle was a
+// ball on a square stick, the rings / balls / star cones were 6-10 sided and the degree ticks 0.8 mm boxes that came and
+// went in the light. Rebuilt after real ones (Wikimedia Commons: the Persian astrolabe of 1715 in the Saint Louis Art
+// Museum, an Iranian one; parts after Oxford MHS + Museo Galileo): the suspension RING lies in the plane of the plate
+// and passes under the arch of a strap SHACKLE that rides over the throne's top lug, pinned through it front to back
+// (two pivots at right angles, so it hangs plumb). On the stand the ring hangs on a turned brass PEG that comes forward
+// out of the crossbar: the peg's top holds the ring's wire (one touching point), the ring's wire holds the shackle's
+// arch, the pin holds the throne. Turned posts: a foot, a bead, a collar where the bar goes in (a brass ferrule on the
+// bar) and an urn finial. The mater (200 mm) is ONE lathe of 1440 columns: the scales are V-grooves cut into its faces,
+// every degree tick on a column of its own and every circle on rows of its own, so they stay crisp at any zoom; the
+// plate's almucantars and azimuths (latitude 40), the back's hour arcs, lines and shadow square are low round ridges;
+// the rete is openwork (rings, bars, flame star pointers) cut from 1.3 mm plate. All in mm in the plate's own frame:
+// front +z, the throne up (+y), the back face at z 0.
+const obaM = a => a.map(([r, y]) => [r * 0.001, y * 0.001]);
+function obaArc(out, cx, cy, r, a0, a1, n) { for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n; out.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return out; }
+function obaShape(pts) { return new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x * 0.001, y * 0.001))); }
+function obaExt(s, z0, t, bev, cs = 48) { return new THREE.ExtrudeGeometry(s, { depth: (t - 2 * bev) * 0.001, bevelEnabled: true, bevelThickness: bev * 0.001, bevelSize: bev * 0.001, bevelSegments: 2, curveSegments: cs }).translate(0, 0, (z0 + bev) * 0.001); }
+function obaDome(r, h) { const p = [[0.0002, 0]]; for (let k = 0; k <= 14; k++) { const a = Math.PI / 2 * k / 14; p.push([Math.max(0.0002, r * Math.cos(a)), h * Math.sin(a)]); } return lbRev(obaM(p), COL.glass, null, 48).geometry; }
+// low round ridges (an engraved line as clay reads it) along 2D polylines (mm) on the face z = zs (mm) facing +z (dir 1)
+// or -z (dir -1): a thin tube sunk so 0.22 mm shows (0.8 mm wide); an open line's ends run under the face
+function obaRidges(lines, zs, dir) { const h = 0.22, rr = (0.16 + h * h) / (2 * h), zc = (zs - dir * (rr - h)) * 0.001, G = [];
+  for (const ln of lines) { let L = 0; for (let i = 1; i < ln.length; i++) L += Math.hypot(ln[i][0] - ln[i - 1][0], ln[i][1] - ln[i - 1][1]);
+    const tp = Math.min(1.6, L / 3), pts = ln.map(([x, y]) => new THREE.Vector3(x * 0.001, y * 0.001, zc));
+    G.push({ geo: gaTube(pts, t => 0.001 * (ln.closed ? rr : (rr - h) + h * Math.sqrt(Math.min(1, Math.min(t, 1 - t) * L / tp))), 12, COL.glass, Math.max(12, Math.ceil(L / 0.8))).geometry, m: new THREE.Matrix4() }); }
+  return trMerge(G); }
+// a circle (mm) cut into runs that keep(p); sampled from its far side so no run wraps; a circle kept whole is 'closed'
+function obaCirc(cx, cy, r, keep) { const N = Math.max(90, Math.ceil(2 * Math.PI * r / 0.8)), a0 = Math.atan2(cy, cx), runs = []; let cur = [];
+  for (let i = 0; i <= N; i++) { const a = a0 + 2 * Math.PI * i / N, p = [cx + r * Math.cos(a), cy + r * Math.sin(a)]; if (keep(p)) cur.push(p); else { if (cur.length > 2) runs.push(cur); cur = []; } }
+  if (cur.length > 2) runs.push(cur); if (runs.length === 1 && runs[0].length === N + 1) runs[0].closed = true; return runs; }
+// the mater: back face z 0, the raised limb's top z 7 (r 86-100), the well's floor z 4; the back's degree, zodiac and
+// calendar scales and the front's hour scale are grooves 0.28-0.32 mm deep
+function obaMater() {
+  const M = 1440, B = [[0.0002, 0], [30, 0], [60, 0], [79.3, 0], [79.65, 0], [80, 0], [80.35, 0], [86.3, 0], [86.7, 0], [88.65, 0], [89, 0], [89.35, 0], [93.65, 0], [94, 0], [94.35, 0], [95.6, 0], [96, 0], [97.15, 0], [97.5, 0], [97.85, 0], [98.2, 0], [98.6, 0]];
+  const E = [[99.3, 0.12], [99.75, 0.45], [99.95, 0.9], [100, 1.4], [100, 5.6], [99.95, 6.1], [99.75, 6.55], [99.3, 6.88], [98.6, 7]];
+  const F = [[98.2, 7], [97.95, 7], [97.6, 7], [97.25, 7], [95.8, 7], [95.4, 7], [93.35, 7], [93, 7], [92.65, 7], [88.75, 7], [88.4, 7], [88.05, 7], [87.2, 7], [86.25, 6.85], [86.03, 6.5], [86, 6], [86, 4.6], [85.92, 4.25], [85.7, 4.05], [85.3, 4], [60, 4], [30, 4], [0.0002, 4]];
+  const BC = [80, 89, 94, 97.5], BT = [[1, 95.8, 97.5], [5, 94, 97.5], [5, 89, 94], [6, 86.5, 89], [30, 80, 89]], FC = [97.6, 93, 88.4], FT = [[1, 95.6, 97.6], [5, 93, 97.6], [15, 88.4, 97.6]];
+  const dep = (r, j, C, T) => { let d = C.some(c => Math.abs(r - c) < 0.01) ? 0.28 : 0; for (const [s, a, b] of T) if (j % (4 * s) === 0 && r > a - 0.01 && r < b + 0.01) d = 0.32; return d; };
+  return lbRev([...B, ...E, ...F], COL.cap, (r, y, th) => { const j = Math.round(th * M / (2 * Math.PI)) % M, d = y < 0.001 && r > 79 && r < 98 ? dep(r, j, BC, BT) : y > 6.999 && r > 87 && r < 98.3 ? -dep(r, j, FC, FT) : 0;
+    return [r * 0.001, (y + d) * 0.001]; }, M).geometry.rotateX(Math.PI / 2); }
+// the rete (z 5.5-6.8 on the plate): the Capricorn ring, the ecliptic ring, the hub, two bars, two curved struts and 20
+// flame star pointers, each pointer's root in a round bud on the part it grows from
+function obaRete() { const S = [], D = Math.PI / 180;
+  const ring = (cx, cy, r0, r1) => { const s = new THREE.Shape(); s.absarc(cx * 0.001, cy * 0.001, r1 * 0.001, 0, 2 * Math.PI, false); const h = new THREE.Path(); h.absarc(cx * 0.001, cy * 0.001, r0 * 0.001, 0, 2 * Math.PI, true); s.holes.push(h); return s; };
+  const disc = (cx, cy, r) => { const s = new THREE.Shape(); s.absarc(cx * 0.001, cy * 0.001, r * 0.001, 0, 2 * Math.PI, false); s.userData = { cs: r > 5 ? 32 : 12 }; return s; };
+  const bar = (x0, y0, x1, y1, hw) => { const l = Math.hypot(x1 - x0, y1 - y0), nx = -(y1 - y0) / l * hw, ny = (x1 - x0) / l * hw; return obaShape([[x0 + nx, y0 + ny], [x0 - nx, y0 - ny], [x1 - nx, y1 - ny], [x1 + nx, y1 + ny]]); };
+  const band = (cx, cy, r0, r1, a0, a1) => { const o = []; obaArc(o, cx, cy, r1, a0, a1, 48); obaArc(o, cx, cy, r0, a1, a0, 48); return obaShape(o); };
+  const flame = (bx, by, ang, L, w0, curl) => { const d = [Math.cos(ang * D), Math.sin(ang * D)], n = [-d[1], d[0]], A = [], B = [];
+    for (let k = 0; k <= 16; k++) { const s = k / 16, u = -1.5 + s * (L + 1.5), v = curl * s * s * L, px = bx + d[0] * u + n[0] * v, py = by + d[1] * u + n[1] * v, w = w0 / 2 * Math.pow(1 - s, 0.8) * (1 + 0.35 * Math.sin(Math.PI * s));
+      A.push([px + n[0] * w, py + n[1] * w]); B.push([px - n[0] * w, py - n[1] * w]); }
+    S.push(obaShape([...B, ...A.reverse().slice(1)]), disc(bx, by, 2)); };
+  S.push(ring(0, 0, 80.6, 85), ring(0, 22.75, 54, 60.5), disc(0, 0, 9), bar(-82.5, 0, 82.5, 0, 1.7), bar(0, 0, 0, -82.5, 1.7));
+  S.push(band(40, -40, 38.5, 41.5, 86 * D, 184 * D), band(-40, -40, 38.5, 41.5, -4 * D, 94 * D));
+  [150, 128, 32, 52, 205, 228, 312, 335].forEach((a, i) => flame(80.6 * Math.cos(a * D), 80.6 * Math.sin(a * D), a + 180 + (i % 2 ? 18 : -18), 11, 4, i % 2 ? 0.18 : -0.18));
+  for (const s of [-1, 1]) { flame(s * 20, 1.7, 90 - s * 12, 9, 3.6, s * 0.15); flame(s * 42, 1.7, 90 + s * 10, 9, 3.6, -s * 0.15);
+    flame(s * 54 * Math.cos(58 * D), 22.75 + 54 * Math.sin(58 * D), s > 0 ? 248 : -68, 10, 3.8, s * 0.2);
+    flame(s * 60.5 * Math.cos(22 * D), 22.75 + 60.5 * Math.sin(22 * D), s > 0 ? 22 : 158, 7, 3.4, -s * 0.15);
+    flame(s * 1.7, -58, s > 0 ? 0 : 180, 9, 3.6, s * 0.2); flame(s * 1.7, -25, s > 0 ? 10 : 170, 8, 3.4, s * 0.15); }
+  return tcMerge(S.map(s => obaExt(s, 5.5, 1.3, 0.25, s.userData && s.userData.cs || (s.holes.length ? 96 : 8)))); }
+// a rule / alidade outline: a bar hw wide with pointed ends at +-len (the taper from +-tip) and a round boss at the centre
+function obaRuleSh(len, tip, hw, boss) { const a = Math.asin(hw / boss), o = [[len, 0], [tip, hw]]; obaArc(o, 0, 0, boss, a, Math.PI - a, 24); o.push([-tip, hw], [-len, 0], [-tip, -hw]); obaArc(o, 0, 0, boss, Math.PI + a, 2 * Math.PI - a, 24); o.push([tip, -hw]); return obaShape(o); }
+// the throne: a base plate with a rounded lobe at each end along the rim, rising in an S to a narrow neck and the round
+// top lug the shackle's pin goes through; three pierced holes; its bottom edge an arc 2 mm inside the mater's rim
+function obaThroneSh() { const s = new THREE.Shape(), k = 0.001, D = Math.PI / 180, P = (x, y) => [x * k, y * k];
+  s.moveTo(...P(-39.86, 89.53)); s.absarc(0, 0, 98 * k, 114 * D, 66 * D, true);
+  s.lineTo(...P(44.6, 95)); s.quadraticCurveTo(...P(46.6, 99), ...P(44, 101.5)); s.quadraticCurveTo(...P(41, 104), ...P(37, 103));
+  s.bezierCurveTo(...P(31, 101.5), ...P(26, 103.5), ...P(22, 107)); s.bezierCurveTo(...P(16, 112), ...P(8.5, 116), ...P(4.3, 122.55));
+  s.absarc(0, 130 * k, 8.6 * k, -60 * D, 240 * D, false);
+  s.bezierCurveTo(...P(-8.5, 116), ...P(-16, 112), ...P(-22, 107)); s.bezierCurveTo(...P(-26, 103.5), ...P(-31, 101.5), ...P(-37, 103));
+  s.quadraticCurveTo(...P(-41, 104), ...P(-44, 101.5)); s.quadraticCurveTo(...P(-46.6, 99), ...P(-44.6, 95)); s.lineTo(...P(-39.86, 89.53));
+  for (const [x, y, r] of [[0, 110.5, 3.2], [-12.5, 107.5, 1.9], [12.5, 107.5, 1.9]]) { const h = new THREE.Path(); h.absarc(x * k, y * k, r * k, 0, 2 * Math.PI, true); s.holes.push(h); }
+  return s; }
+// the shackle: a 7 x 1.5 mm strap from a round tab on the throne's front face (z 5) up, over an arch (inner top at
+// archY + 2.5) and down to a round tab on its back face (z 0); the tabs' round ends centred on the pin
+function obaStrap(pinY, archY) { const zf = 5.75, zb = -0.75, ar = (zf - zb) / 2, zc = (zf + zb) / 2, y0 = pinY - 3.5, path = [], rows = [];
+  for (let k = 0; k <= 30; k++) path.push([y0 + (archY - y0) * k / 30, zf]);
+  for (let k = 1; k < 32; k++) { const a = Math.PI * k / 32; path.push([archY + ar * Math.sin(a), zc + ar * Math.cos(a)]); }
+  for (let k = 0; k <= 30; k++) path.push([archY - (archY - y0) * k / 30, zb]);
+  const S = [0]; for (let i = 1; i < path.length; i++) S.push(S[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
+  const L = S[S.length - 1];
+  path.forEach(([y, z], i) => { const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)], tl = Math.hypot(b[0] - a[0], b[1] - a[1]), Ty = (b[0] - a[0]) / tl, Tz = (b[1] - a[1]) / tl;
+    const d = Math.min(S[i], L - S[i]), hw = d < 3.5 ? Math.sqrt(Math.max(0, 3.5 * 3.5 - (3.5 - d) * (3.5 - d))) : 3.5, lp = [];
+    for (let j = 0; j < 24; j++) { const t = 2 * Math.PI * j / 24, c = Math.cos(t), sn = Math.sin(t), u = hw * Math.sign(c) * Math.pow(Math.abs(c), 0.3), v = 0.75 * Math.sign(sn) * Math.pow(Math.abs(sn), 0.3);
+      lp.push([u * 0.001, (y - Tz * v) * 0.001, (z + Ty * v) * 0.001]); }   // width along x, thickness along x cross T = (0, -Tz, Ty)
+    rows.push(lp); });
+  return swLoops(rows, COL.glass, false).geometry; }
+const OBA_PIN = 130, OBA_ARCH = 141.5, OBA_RING = OBA_ARCH + 2.5 - 1.9 + 20;   // the ring (R 20, wire 1.9) rests on the arch's inner top
+// the astrolabe in its own frame (metres); ring = with its suspension ring. Built ONCE (~0.2 s cold: the 1440-column
+// mater, the rete's 47 extrudes, the ridges) and handed out as clones (a few ms); the ring is added per call
+const OBA_MEMO = [];
+function obaAstro(A, ring) {
+  if (!OBA_MEMO.length) obaAstroBuild(m => { OBA_MEMO.push(m); return m; });
+  for (const m of OBA_MEMO) { const c = tagMesh(m.geometry.clone(), m.userData.zone); if (m.userData.noSoft) c.userData.noSoft = true; A(c); }
+  if (ring) A(tagMesh(new THREE.TorusGeometry(0.02, 0.0019, 24, 160).translate(0, OBA_RING * 0.001, 0.0025), 'glass')); }
+function obaAstroBuild(A) { const k = 0.001, D = Math.PI / 180;
+  A(tagMesh(obaMater(), 'cap'));
+  const pl = A(fsCyl(0.0852, 0.0015, 'z', 0, 0, 0.00475, 'cap', 160)); pl.userData.noSoft = true;
+  // the plate (latitude 40): the tropic of Cancer, the equator, the almucantars every 10 degrees and the azimuths every
+  // 30 degrees inside the horizon, all inside the Capricorn circle (under the rete's outer ring)
+  { const Re = 52.5, phi = 40, rho = d => Re * Math.tan((90 - d) / 2 * D), keep = p => Math.hypot(p[0], p[1]) < 79, L = [...obaCirc(0, 0, 34.5, keep), ...obaCirc(0, 0, Re, keep)];
+    const hy1 = rho(phi - 90), hy2 = -rho(90 - phi), hc = (hy1 + hy2) / 2, hr = (hy1 - hy2) / 2, inH = p => keep(p) && Math.hypot(p[0], p[1] - hc) < hr - 0.4;
+    for (let h = 0; h <= 80; h += 10) { const z = 90 - h, y1 = rho(phi - z), y2 = phi + z <= 90 ? rho(phi + z) : -rho(180 - phi - z); L.push(...obaCirc(0, (y1 + y2) / 2, Math.abs(y1 - y2) / 2, keep)); }
+    const yZ = rho(phi), yN = -rho(-phi), ym = (yZ + yN) / 2, hd = (yZ - yN) / 2;
+    for (const az of [30, 60, 90, 120, 150]) L.push(...obaCirc(hd / Math.tan(az * D), ym, hd / Math.sin(az * D), inH));
+    L.push([[0, hc - hr + 0.4], [0, 78.6]]);
+    A(tagMesh(obaRidges(L, 5.5, 1), 'cap')); }
+  A(tagMesh(obaRete(), 'glass'));
+  // the rule over the rete (it rides on the limb, 0.2 mm over the rete) and the pin's front: a washer, the horse wedge
+  // through the pin (a horse-head end) and the pin's domed end standing out of it
+  { const wedge = obaExt(obaShape([[8, 0], [8, 1.2], [7.3, 1.75], [-3.8, 3], [-5.4, 4.3], [-7.2, 4.2], [-8.2, 3], [-8.1, 1.2], [-7.3, 0]]), -1.3, 2.6, 0.35, 24).rotateX(Math.PI / 2).translate(0, 0, 8.8 * k).rotateZ(-0.6);
+    const washer = lbRev(obaM([[0.0002, 0], [4.1, 0], [4.3, 0.12], [4.35, 0.4], [4.3, 0.68], [4.1, 0.8], [0.0002, 0.8]]), COL.glass, null, 48).geometry.rotateX(Math.PI / 2).translate(0, 0, 8.1 * k);
+    const stub = lbRev(obaM([[0.0002, 0], [1.6, 0], [1.6, 1.3], [1.5, 1.8], [1.25, 2.2], [0.85, 2.5], [0.0002, 2.65]]), COL.glass, null, 48).geometry.rotateX(Math.PI / 2).translate(0, 0, 11.1 * k);
+    A(tagMesh(tcMerge([obaExt(obaRuleSh(96, 74, 3.6, 6.5), 7, 1.2, 0.25).rotateZ(-0.6), washer, wedge, stub]), 'glass')); }
+  // the throne, flush with the back, its front 2 mm under the limb's top; the shackle strap and the pin's two domed heads
+  A(tagMesh(tcMerge([obaExt(obaThroneSh(), 0, 5, 0.6, 24)]), 'cap'));
+  A(tagMesh(trMerge([obaStrap(OBA_PIN, OBA_ARCH), obaDome(2.3, 1.5).rotateX(Math.PI / 2).translate(0, OBA_PIN * k, 6.35 * k), obaDome(2.3, 1.5).rotateX(-Math.PI / 2).translate(0, OBA_PIN * k, -1.35 * k)].map(geo => ({ geo, m: new THREE.Matrix4() }))), 'glass'));
+  // the BACK: the horizon and meridian lines, the unequal-hour arcs in the upper half, the double shadow square with a
+  // 12-part scale on each side in the lower half; the alidade (a sighting rule with two pierced vanes) on the centre pin
+  { const L = [[[-79, 0], [79, 0]], [[0, 79], [0, -79]], [[-40, 0], [-40, -40.8]], [[-40.8, -40], [40.8, -40]], [[40, -40.8], [40, 0]]];
+    for (let i = 1; i < 12; i++) { const t = 40 * i / 12; for (const s of [-1, 1]) L.push([[s * t, -40], [s * t, -37.2]], [[s * 40, -t], [s * 37.2, -t]]); }
+    for (let hh = 1; hh <= 5; hh++) { const b = 78 * Math.sin(15 * hh * D), c = (b * b - 78 * 78) / (2 * b), as = Math.atan2(-c, 78); L.push(obaArc([], 0, c, b - c, as, Math.PI - as, 120)); }
+    L.push(obaArc([], 0, 0, 78, 0, Math.PI, 160));
+    A(tagMesh(obaRidges(L, 0, -1), 'cap'));
+    const vs = new THREE.Shape(); vs.moveTo(-4.5 * k, -0.3 * k); vs.lineTo(4.5 * k, -0.3 * k); vs.lineTo(4.5 * k, 8.5 * k); vs.absarc(0, 8.5 * k, 4.5 * k, 0, Math.PI, false); vs.lineTo(-4.5 * k, -0.3 * k);
+    for (const [y, r] of [[8.5, 1.1], [3.6, 0.75]]) { const h = new THREE.Path(); h.absarc(0, y * k, r * k, 0, 2 * Math.PI, true); vs.holes.push(h); }
+    const bas = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0)), vane = x => obaExt(vs, -0.75, 1.5, 0.25, 24).applyMatrix4(bas).translate(x * k, 0, -2 * k).rotateZ(0.42);
+    A(tagMesh(tcMerge([obaExt(obaRuleSh(90, 68, 4.5, 7.5), -2, 2, 0.3).rotateZ(0.42), vane(-60), vane(60), obaDome(5, 2.3).rotateX(-Math.PI / 2).translate(0, 0, -1.85 * k)]), 'glass')); } }
 function astrolabeMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, dk = new THREE.Group(), addK = m => { dk.add(m); return m; };
-  obDisk(addK); g.add(dk);
-  if (P.mount === 'flat') { add(fsCyl(0.125, 0.03, 'y', 0, 0.015, 0, 'label', 48)); dk.rotation.x = -Math.PI / 2; dk.position.set(0, 0.035, 0); return centreGroup(new THREE.Group().add(g)); }
-  // (12-07, back-view looker: 'a blank disc') the BACK of a hanging astrolabe (the flat one lies on it): a degree ring with
-  // a tick every 5 degrees (longer every 30), two scale rings, the horizon and meridian lines, the shadow square in the
-  // lower half, and the alidade: a sighting rule turning on the centre pin, a sight vane standing up near each end. The
-  // reliefs are 0.8 mm (the rim 1.5 mm, a flat ring); the rule rides on the scale rings over the lines and on the pin's
-  // shaft, the pin's head on top of it
-  { const zb = -0.006, ln = (w, h, x, y, a = 0) => new THREE.BoxGeometry(w, h, 0.0008).rotateZ(a).translate(x, y, zb - 0.0002), L = [];
-    { const a0 = Math.PI / 2 + 0.3, a1 = Math.PI * 2.5 - 0.3, rim = new THREE.Shape(); rim.moveTo(0.099 * Math.cos(a0), 0.099 * Math.sin(a0)); rim.absarc(0, 0, 0.099, a0, a1, false); rim.lineTo(0.092 * Math.cos(a1), 0.092 * Math.sin(a1)); rim.absarc(0, 0, 0.092, a1, a0, true); rim.closePath();   // the limb stops either side of the throne
-      addK(tagMesh(new THREE.ExtrudeGeometry(rim, { depth: 0.002, bevelEnabled: false, curveSegments: 64 }).translate(0, 0, zb - 0.0021), 'glass')); }
-    for (const r of [0.085, 0.07]) addK(tagMesh(new THREE.TorusGeometry(r, 0.0008, 6, 64).translate(0, 0, zb), 'glass'));
-    for (let k = 0; k < 72; k++) { const a = k * Math.PI / 36, l = k % 6 ? 0.006 : 0.01, r = 0.092 - l / 2; L.push(ln(0.0008, l, r * Math.cos(a), r * Math.sin(a), a - Math.PI / 2)); }
-    for (const s of [-1, 1]) L.push(ln(0.066, 0.0008, s * 0.037, 0), ln(0.0008, 0.066, 0, s * 0.037));
-    for (const x of [-0.045, 0.045]) L.push(ln(0.0008, 0.045, x, -0.0225));
-    L.push(ln(0.09, 0.0008, 0, -0.045));
-    for (let k = 1; k < 6; k++) for (const s of [-1, 1]) L.push(ln(0.0008, 0.004, s * k * 0.0075, -0.043), ln(0.004, 0.0008, s * 0.043, -k * 0.0075));
-    addK(tagMesh(tcMerge(L), 'glass'));
-    const al = new THREE.Group(); al.rotation.z = 0.42; dk.add(al);
-    al.add(tagMesh(new THREE.BoxGeometry(0.17, 0.012, 0.003).translate(0, 0, zb - 0.0023), 'glass'));
-    for (const s of [-1, 1]) al.add(tagMesh(new THREE.BoxGeometry(0.002, 0.012, 0.014).translate(s * 0.068, 0, zb - 0.0038 - 0.007 + 0.0005), 'glass'));
-    addK(fsCyl(0.003, 0.0013, 'z', 0, 0, zb - 0.00075, 'glass', 16)); addK(fsCyl(0.005, 0.002, 'z', 0, 0, zb - 0.0043, 'glass', 16)); }
-  dk.position.set(0, 0.17, 0); if (P.mount !== 'free') add(rwBox(0.32, 0.03, 0.12, 0, 0, 0, 'label'));
-  add(rwBox(0.005, 0.03, 0.005, 0, 0.29, 0, 'glass')); add(tagMesh(new THREE.SphereGeometry(0.0055, 10, 8).translate(0, 0.32, 0), 'glass'));
-  add(tagMesh(new THREE.TorusGeometry(0.015, 0.003, 8, 45).rotateY(Math.PI / 2).translate(0, 0.335, 0), 'glass'));
-  if (P.mount === 'free') return centreGroup(new THREE.Group().add(g));
-  add(tagMesh(new THREE.CylinderGeometry(0.005, 0.005, 0.28, 10, 28).rotateY(Math.PI / 10).rotateZ(Math.PI / 2).translate(0, 0.348, 0), 'glass'));
-  for (const sx of [-1, 1]) { cnUp(add, sx * 0.13, 0.03, 0.353, 0, 0.008, 'label'); add(tagMesh(new THREE.SphereGeometry(0.012, 14, 10).translate(sx * 0.13, 0.357, 0), 'label')); }
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, a = new THREE.Group(), A = m => { a.add(m); return m; }, k = 0.001;
+  obaAstro(A, P.mount !== 'flat');
+  // lying flat on a turned plinth: the mater's back rim and the throne lie on its top, the alidade's vanes stand down into
+  // a recess 16 mm deep; the suspension ring is off
+  if (P.mount === 'flat') { add(tagMesh(lbRev(obaM([[0.0002, 0], [121, 0], [123.2, 0.4], [124.6, 1.6], [125, 3.4], [125, 8], [124.2, 9.8], [122.4, 11.2], [120.2, 12.4], [118.9, 14.2], [118.7, 16.4], [119.2, 18.6], [119.3, 20.4], [118.6, 21.6], [117.2, 22], [92.6, 22], [92.1, 21.7], [92, 21], [92, 7.2], [91.6, 6.4], [90.8, 6], [0.0002, 6]]), COL.label, null, 96).geometry, 'label'));
+    const w = new THREE.Group(); a.rotation.x = -Math.PI / 2; w.add(a); w.rotation.y = 0.6; w.position.y = 22 * k; g.add(w); return centreGroup(new THREE.Group().add(g)); }
+  // (12-07) 'free' = "Upright, no stand": the astrolabe with its shackle and ring alone, upright on its rim (held by the ring)
+  if (P.mount === 'free') { g.add(a); return centreGroup(new THREE.Group().add(g)); }
+  // the stand: a two-step plinth, two turned posts (a foot, a bead, a long shaft, a collar the crossbar goes into, an urn
+  // finial), a brass crossbar with a ferrule at each post and a brass peg forward from its middle with a knob on the end;
+  // the peg's axis 177 mm over the astrolabe's centre (OBA_RING + 20 - 1.9 - 3.2), so its top holds the ring
+  const yb = 34, yc = 164, yp = yc + OBA_RING + 20 - 1.9 - 3.2, zr = 17;
+  add(rwBox(0.38, 0.02, 0.15, 0, 0, 0, 'label')); add(rwBox(0.35, 0.014, 0.13, 0, 0.02, 0, 'label'));
+  const post = [[0.0002, 0], [18.6, 0], [19.6, 0.5], [20, 1.6], [20, 4], [19.5, 5.1], [18.2, 5.8], [16.2, 6.4], [14.6, 7.6], [13.6, 9.2], [13.3, 10.8], [13.8, 12.2], [14.5, 13.4], [14.7, 14.6], [14.3, 15.8], [13.2, 16.7], [11.4, 17.4], [10.4, 18.6], [10, 21], [9.4, 150], [8.8, yp - yb - 27]];
+  for (const [r, h] of [[8.8, -13], [9.4, -11.4], [11, -9.7], [12.4, -7.8], [13, -5.6], [13, 5.6], [12.4, 7.8], [11, 9.7], [9.4, 11.4], [8.4, 13], [8.2, 15], [8.8, 17], [10.2, 19.5], [11.4, 22.6], [11.9, 26], [11.6, 29.6], [10.6, 32.8], [8.9, 35.6], [6.9, 38], [5, 40.2], [3.6, 42.5], [2.9, 44.8], [3.4, 46.6], [3.2, 48.4], [2.2, 49.9], [1, 50.7], [0.0002, 51]]) post.push([r, yp - yb + h]);
+  for (const sx of [-1, 1]) add(tagMesh(lbRev(obaM(post), COL.label, null, 64).geometry.translate(sx * 0.155, yb * k, 0), 'label'));
+  const knob = lbRev(obaM([[0.0002, 0], [3.4, 0], [3.45, 1.4], [3.8, 2.4], [4.5, 3.6], [5, 5], [5.2, 6.3], [5, 7.6], [4.4, 8.8], [3.4, 9.8], [2.1, 10.5], [0.9, 10.85], [0.0002, 10.95]]), COL.glass, null, 48).geometry.rotateX(Math.PI / 2).translate(0, yp * k, 23 * k);
+  const collar = lbRev(obaM([[0.0002, 0], [4.8, 0], [4.8, 4.4], [4.6, 5.3], [4.1, 6], [3.4, 6.5], [0.0002, 6.6]]), COL.glass, null, 48).geometry.rotateX(Math.PI / 2).translate(0, yp * k, 2.2 * k);
+  add(tagMesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.3, 48, 30).rotateZ(Math.PI / 2).translate(0, yp * k, 0), 'glass'));
+  for (const sx of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.0075, 0.0075, 0.008, 48, 2).rotateZ(Math.PI / 2).translate(sx * 0.14, yp * k, 0), 'glass'));
+  add(tagMesh(new THREE.CylinderGeometry(0.0032, 0.0032, 0.0235, 48, 8).rotateX(Math.PI / 2).translate(0, yp * k, 0.01175), 'glass'));
+  add(tagMesh(trMerge([knob, collar].map(geo => ({ geo, m: new THREE.Matrix4() }))), 'glass'));
+  a.position.set(0, yc * k, (zr - 2.5) * k); g.add(a);
   return centreGroup(new THREE.Group().add(g));
 }
 function obRock(seed, R0) { const g = new THREE.SphereGeometry(R0, 64, 40), p = g.attributes.position, Rr = lrRand(seed), v = fmV(0, 0, 0), dents = [];
@@ -28997,7 +29256,7 @@ const TSC_DEF = { kind: 'refractor', tripod: 'on' };
 const TSC_PRESETS = [['Refractor telescope', {}], ['Dobsonian telescope', { kind: 'dobson' }]];
 // (12-07) "No tripod" (refractor only): the tube with its rings, finder, diagonal and eyepiece alone, at the same tilt, its eyepiece end on the floor
 const TSC_TABS = [{ id: 'shape', name: 'Telescope', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['refractor', 'Refractor on a tripod'], ['dobson', 'Dobsonian']] }, NOSTAND('tripod', 'On its tripod', 'No tripod', 'Tripod')] }];
-const telescopeWords = P => P.kind === 'dobson' ? 'A Dobsonian reflector telescope: a wide tube on a wooden rocker box, pointing up at the sky, the eyepiece near its top end.' : P.tripod === 'none' ? 'A refractor telescope tube on its own, no tripod: a long tube with a dew shield, a finder scope and an eyepiece at the back, tilted up, its eyepiece end on the floor.' : 'A refractor telescope on an aluminium tripod: a long tube with a dew shield, a finder scope and an eyepiece at the back, pointing up at the sky.';
+const telescopeWords = P => P.kind === 'dobson' ? 'An 8 inch Dobsonian reflector telescope pointing up at the sky: a white tube open at the top end with the spider vanes and the secondary mirror inside, a focuser with an eyepiece and a finder scope near its top, round side bearings resting in the cut-outs of a wooden rocker box on a round ground board.' : P.tripod === 'none' ? 'A refractor telescope tube on its own, no tripod, lying level on its dovetail bar: a long white tube with a dew shield, a finder scope, tube rings, a focuser with knobs and a star diagonal with an eyepiece at the back.' : 'A refractor telescope pointing up at the sky: a long white tube with a dew shield, a finder scope, a focuser with knobs and a star diagonal with an eyepiece at the back, held in tube rings on an alt-az mount on an aluminium tripod with a tray of eyepieces.';
 const ORR_DEF = { kind: 'planets' };
 const ORR_PRESETS = [['Orrery', {}], ['Tellurion', { kind: 'tellurion' }]];
 const ORR_TABS = [{ id: 'shape', name: 'Orrery', rows: [{ k: 'kind', l: 'Shows', type: 'choice', opts: [['planets', 'Sun and planets'], ['tellurion', 'Sun, Earth and Moon']] }] }];
@@ -29010,7 +29269,7 @@ const ALB_DEF = { mount: 'hang' };
 const ALB_PRESETS = [['Astrolabe', {}], ['Astrolabe lying flat', { mount: 'flat' }]];
 // (12-07) mount 'free' = "Upright, no stand": the astrolabe with its shackle and ring alone, upright on its rim (held by the ring)
 const ALB_TABS = [{ id: 'shape', name: 'Astrolabe', rows: [{ k: 'mount', l: 'Shown', type: 'choice', opts: [['hang', 'Hanging on a stand'], ['free', 'Upright, no stand'], ['flat', 'Lying on a plinth']], rnd: [0.6, 0.15, 0.25] }] }];
-const astrolabeWords = P => `A brass astrolabe, its star pointers and rule over the face,${P.mount === 'flat' ? ' lying flat on a round wooden plinth' : P.mount === 'free' ? ' standing upright on its rim with its ring on top, no stand, its back engraved with degree scales and a shadow square under a sighting rule with two vanes' : ' hanging from its ring on a small wooden stand, its back engraved with degree scales and a shadow square under a sighting rule with two vanes'}.`;
+const astrolabeWords = P => P.mount === 'flat' ? 'A brass astrolabe lying flat on a round turned wooden plinth: the rete of flame-shaped star pointers and the rule over the engraved plate, the raised rim engraved with an hour scale, the throne at the top with its shackle, the ring taken off.' : `A brass astrolabe: the rete of flame-shaped star pointers and the rule over the engraved plate, the raised rim engraved with an hour scale, the throne at the top with a shackle and a ring,${P.mount === 'free' ? ' standing upright on its rim, no stand' : ' hanging by its ring from a brass peg on a wooden stand with two turned posts and a crossbar'}, its back engraved with degree scales and a shadow square under a sighting rule with two vanes.`;
 const MTO_DEF = { stand: 'plinth' };
 const MTO_PRESETS = [['Meteorite', {}], ['Meteorite on prongs', { stand: 'prongs' }]];
 const MTO_TABS = [{ id: 'shape', name: 'Meteorite', rows: [{ k: 'stand', l: 'Stand', type: 'choice', opts: [['plinth', 'Wooden plinth'], ['prongs', 'Metal prongs'], ['none', 'No stand']], rnd: [0.45, 0.4, 0.15] }] }];
