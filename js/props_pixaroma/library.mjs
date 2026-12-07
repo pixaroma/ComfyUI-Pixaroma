@@ -8463,6 +8463,11 @@ function cameraMesh(P) {
     add(arBox(0.034, 0.02, 0.004, 0, W / 2 - 0.026, H - 0.03, D / 2 - 0.001, 'label')); add(arBox(0.016, 0.016, 0.004, 0, -W / 2 + 0.02, H - 0.028, D / 2 - 0.001, 'liquid'));
     add(arBox(W * 0.72, 0.003, 0.004, 0, 0, 0.012, D / 2 - 0.0015, 'liquid'));
     const sb = new THREE.CylinderGeometry(0.006, 0.006, 0.004, 20); sb.rotateX(Math.PI / 2); sb.translate(-W / 2 + 0.02, H * 0.45, D / 2 + 0.001); add(tagMesh(sb, 'label'));
+    // (12-07, back-view looker: 'a blank rounded block') the BACK: the viewfinder eyepiece behind the front window (a 26 x 18
+    // mm rubber frame 4 mm proud, its glass inset), the round film-counter window, and the film door, a raised panel
+    add(arBox(0.026, 0.018, 0.005, 0.004, W / 2 - 0.03, 0.084, -D / 2 - 0.002, 'cap')); add(arBox(0.017, 0.01, 0.002, 0.002, W / 2 - 0.03, 0.088, -D / 2 - 0.0044, 'liquid'));
+    add(fsCyl(0.0045, 0.0025, 'z', -W / 2 + 0.03, 0.093, -D / 2 - 0.0008, 'liquid', 24));
+    add(arBox(0.072, 0.058, 0.0018, 0.005, 0, 0.02, -D / 2 - 0.0004, 'glass'));
     return centreGroup(new THREE.Group().add(g)); }
   const compact = k === 'compact', W = compact ? 0.1 : 0.13, H = compact ? 0.058 : 0.088, D = compact ? 0.03 : 0.048, r = compact ? 0.008 : 0.006;
   add(chBox(W, H, D, r, 0, 0, 0, 'glass', 4));
