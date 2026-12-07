@@ -5473,6 +5473,10 @@ function spellbookMesh(P) {
 // grid (rounded-rectangle rings, dense on the carved front: 4 mm columns and rows) from a flat bottom up to a slanted
 // rounded top, narrowing and thinning upward, roughened with 3-octave value noise (light on the front so the cuts read);
 // the runes (Elder Futhark strokes) and a frame line are cut ~6 mm deep as smooth U grooves into the front face.
+// (12-07, AA: every height-field relief rebuilt as real geometry) the grooves were a height field on a grid made dense
+// for them (2.5 mm x 2.8 mm over the whole stone: 263k triangles, the menhir 381k) and still soft-edged: the runes are
+// now cut through a DRESSED PANEL, a relief plate 6 mm high (the old cuts' depth) draped on the rough front (it follows the stone's own
+// noise exactly, its edges a chisel bevel), the floors of the cuts the stone itself; the grid is back to 5 x 7 mm.
 const RUNST_ZONES = 'Zones colours: blue = the stone, purple = the carved runes and frame.';
 const RUNST_DEF = { kind: 'stone', runes: 'two', seed: 3 };
 const RUNST_PRESETS = [['Rune stone', {}], ['Waymarker', { kind: 'marker', runes: 'one' }], ['Tall menhir', { kind: 'menhir', seed: 7 }], ['Plain standing stone', { runes: 'none', seed: 5 }]];
@@ -5492,13 +5496,13 @@ function rsNoise(x, y, z) { const i = Math.floor(x), j = Math.floor(y), k = Math
     rsLerp(rsLerp(rsHash(i, j, k + 1), rsHash(i + 1, j, k + 1), u), rsLerp(rsHash(i, j + 1, k + 1), rsHash(i + 1, j + 1, k + 1), u), v), w) - 0.5; }
 function runestoneMesh(P) {
   const [H, W, D, nr, sc] = { marker: [0.75, 0.5, 0.24, 3, 0.8], menhir: [1.8, 0.55, 0.32, 7, 1] }[P.kind] || [1.2, 0.6, 0.26, 5, 1];
-  const h0 = H * 0.8, hc = H - h0, seed = P.seed | 0, sd = seed * 17.3 + 1.7, F = 240, C = 10, S = 12, B = 40, M = F + 4 * C + 2 * S + B;
+  const h0 = H * 0.8, hc = H - h0, seed = P.seed | 0, sd = seed * 17.3 + 1.7, F = 96, C = 10, S = 12, B = 40, M = F + 4 * C + 2 * S + B;
   // the cut strokes in face coordinates (x across the front, y up) + their boxes for a quick skip
-  const segs = [], gw = 0.007 * sc, dG = 0.006;
+  const segs = [], gw = 0.007 * sc, dG = 0.006; let pb = null;   // pb: the dressed panel's box
   if (P.runes !== 'none') { const xs = P.runes === 'one' ? [0] : [-0.085 * sc, 0.085 * sc], ch = 0.11 * sc, cw = 0.07 * sc, gap = 0.035 * sc, y0 = H * 0.18;
     xs.forEach((xc, ci) => { for (let k = 0; k < nr; k++) { const yb = y0 + k * (ch + gap);
       RUNST_GLYPHS[(k * 7 + seed * 3 + ci * 5) % RUNST_GLYPHS.length].forEach(([a, b, c, d]) => segs.push([xc + (a - 0.4) * cw / 0.8, yb + b * ch, xc + (c - 0.4) * cw / 0.8, yb + d * ch])); } });
-    const xl = xs[0] - cw / 2 - 0.03 * sc, xr = xs[xs.length - 1] + cw / 2 + 0.03 * sc, yb = y0 - 0.04 * sc, yt = y0 + nr * ch + (nr - 1) * gap + 0.04 * sc;
+    const xl = xs[0] - cw / 2 - 0.03 * sc, xr = xs[xs.length - 1] + cw / 2 + 0.03 * sc, yb = y0 - 0.04 * sc, yt = y0 + nr * ch + (nr - 1) * gap + 0.04 * sc; pb = [xl, xr, yb, yt];
     segs.push([xl, yb, xr, yb], [xr, yb, xr, yt], [xr, yt, xl, yt], [xl, yt, xl, yb]); }
   const sbx = segs.map(([a, b, c, d]) => [Math.min(a, c) - gw, Math.max(a, c) + gw, Math.min(b, d) - gw, Math.max(b, d) + gw]), g2 = gw * gw;
   const carve = (x, y) => { let m = g2; for (let i = 0; i < segs.length; i++) { const q = sbx[i]; if (x < q[0] || x > q[1] || y < q[2] || y > q[3]) continue;
@@ -5522,8 +5526,9 @@ function runestoneMesh(P) {
       // the body and bottom rows only move sideways (sp = 0), so the rough skin runs down to the floor with no lip; the
       // bottom disc takes it scaled by its ring size so its rim meets the first body row
       if (noisy) { const f = y === 0 ? s : 1, A = 0.0025 + 0.0085 * Math.pow(1 - Math.max(0, nz * cp), 2);
-        let d = f * (0.036 * rsNoise(X * 4 + sd, Y * 4, Z * 4) + 2 * A * rsNoise(X * 16, Y * 16 + sd, Z * 16) + 0.7 * A * rsNoise(X * 45 + sd, Y * 45, Z * 45));
-        if (face && sp === 0 && segs.length) { const cv = carve(x, y); if (cv > 0) { d -= cv; if (cv > dG * 0.25) c = COL.liquid; } }
+        const pq = face && sp === 0 && pb ? c2Box(x, y, (pb[0] + pb[1]) / 2, (pb[2] + pb[3]) / 2, (pb[1] - pb[0]) / 2 + 0.016 * sc, (pb[3] - pb[2]) / 2 + 0.016 * sc, 0.016 * sc) : 1, dr = sstep(0.004, 0.03, pq), dL = sstep(0.004, 0.09, pq);   // the dressed panel's ground is smooth (the stone's taper only): the broad shape fades in over 9 cm round it, the fine roughness over 3 cm
+        let d = f * (dL * 0.036 * rsNoise(X * 4 + sd, Y * 4, Z * 4) + dr * (2 * A * rsNoise(X * 16, Y * 16 + sd, Z * 16) + 0.7 * A * rsNoise(X * 45 + sd, Y * 45, Z * 45)));
+        if (face && sp === 0 && segs.length) { const cv = carve(x, y); if (cv > dG * 0.25) c = COL.liquid; }   // the cuts' floors keep the runes' zone colour (the cut itself is the panel's)
         X += nx * cp * d; Y += sp * d; Z += nz * cp * d; }
       pos[3 * j] = X; pos[3 * j + 1] = Y; pos[3 * j + 2] = Z; col[3 * j] = c.r; col[3 * j + 1] = c.g; col[3 * j + 2] = c.b; }
     rows.push(pos); cols.push(col); };
@@ -5531,10 +5536,22 @@ function runestoneMesh(P) {
   // (12-07 bath, comb teeth) the 14 mm rune grooves on 5 mm columns x 4 mm rows were 3 cells across with a 60 deg edge:
   // every slanted stroke showed stair-stepped hatching in a close view; the front is now 240 columns (2.5 mm) and the
   // rows 2.8 mm, the groove edge soft (63k -> 132k vertices)
-  const nb = Math.round(h0 / 0.0028); for (let k = 1; k <= nb; k++) { const y = h0 * k / nb; push(y, 1, 1, 0, dims(y), true); }
+  const nb = Math.round(h0 / 0.007); for (let k = 1; k <= nb; k++) { const y = h0 * k / nb; push(y, 1, 1, 0, dims(y), true); }
   for (let k = 1; k <= 36; k++) { const ph = Math.PI / 2 * k / 36; push(h0 + hc * Math.sin(ph), k === 36 ? 0 : Math.pow(Math.cos(ph), 0.55), Math.cos(ph), Math.sin(ph), top, true); }
-  return centreGroup(new THREE.Group().add(gridMesh(rows, cols, M)));
+  const out = new THREE.Group().add(gridMesh(rows, cols, M));
+  if (pb) { const key = `rs-${P.kind}-${P.runes}-${seed}`; let pg = RUNST_PANEL.get(key);
+    if (!pg) { const [xl, xr, yb, yt] = pb, m = 0.016 * sc, zs = (u, v) => dims(v)[1];   // the panel's ground exactly as push() dresses it (the taper only: near flat, so the plate needs no edge splitting; splitting its long top triangles to follow the rough stone was unstable, 28k or 305k triangles for a 3 mm change)
+      const cut = (x, y) => { let q = 9; for (const [a, b, c, d] of segs) q = Math.min(q, c2Seg(x, y, a, b, c, d, gw)); return q; };
+      const pl = rlfPlate(key, (x, y) => Math.max(c2Box(x, y, (xl + xr) / 2, (yb + yt) / 2, (xr - xl) / 2 + m, (yt - yb) / 2 + m, m), -cut(x, y)), xl - m - 0.01, yb - m - 0.01, xr + m + 0.01, yt + m + 0.01, 0.002, 0.006, 0.004, 0.003, 0, 5);   // its edge just outside the frame line, so the two read as one double-cut frame (9 mm between them: the two 4 mm bevels overlapped at 6 mm and folded into slivers)
+      const acc = rlfAcc(); rlfPut(acc, pl, 0, 0, 0, (u, v, h) => [u, v, zs(u, v) + h]);
+      const I = acc.I, Q = acc.P, J = []; for (let t = 0; t < I.length; t += 3) { const a = 3 * I[t], b = 3 * I[t + 1], c = 3 * I[t + 2], ux = Q[b] - Q[a], uy = Q[b + 1] - Q[a + 1], uz = Q[b + 2] - Q[a + 2], vx = Q[c] - Q[a], vy = Q[c + 1] - Q[a + 1], vz = Q[c + 2] - Q[a + 2];
+        const L = Math.max(Math.hypot(ux, uy, uz), Math.hypot(vx, vy, vz), Math.hypot(ux - vx, uy - vy, uz - vz));
+        if (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) > 1e-5 * L) J.push(I[t], I[t + 1], I[t + 2]); }   // drop the NEEDLES the flat top's triangulation leaves (under 10 microns across: nothing to see, but their normals came out flipped)
+      acc.I = J; pg = rlfGeo(acc); pg = creaseGeo(pg) || pg; RUNST_PANEL.set(key, pg); }
+    out.add(tagMesh(pg, 'glass')).children; out.children[1].userData.noSoft = true; }
+  return centreGroup(out);
 }
+const RUNST_PANEL = new Map();   // the dressed panels, one per kind / runes / seed
 // SPACE HELMET (a sci-fi helmet standing on its neck ring, 36 cm tall, the shell 33 cm across): a sphere cut where it
 // meets a 25.6 cm neck collar, a neck ring over the joint and a foot ring; the visor = a patch of a sphere 6 mm proud of
 // the shell (a rounded rectangle on the sphere, normals from the centre) in a raised tube frame; a crest from the brow
