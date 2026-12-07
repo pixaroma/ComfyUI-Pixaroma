@@ -1864,14 +1864,22 @@ const srow = (k, l, min, max, st, extra = {}) => ({ k, l, min, max, st, ...extra
 // Random: the rows with a `nice` range draw inside it. A prop with NO nice row used to get nothing at all (376 of 426
 // props, measured 11-27 with `_props_node\random_fuzz.mjs`): it now draws every slider in the middle 60 % of its range
 // (snapped to its step) and any choice.
+// (12-07) a choice row with `rnd` (one weight per option) is ALWAYS drawn with those weights, also on a prop with nice
+// rows: the "No stand" row (NOSTAND below) comes up mostly "On its stand"
+const rndPick = (r) => { let x = Math.random() * r.rnd.reduce((a, b) => a + b, 0); for (let i = 0; i < r.opts.length; i++) { x -= r.rnd[i] || 0; if (x < 0) return r.opts[i][0]; } return r.opts[0][0]; };
 const plainRandom = (P, rows) => { const t = { ...P }, nice = rows.filter((r) => r.nice);
+  for (const r of rows) if (r.type === 'choice' && r.rnd && r.opts && r.opts.length) t[r.k] = rndPick(r);
   if (nice.length) { for (const r of nice) { const v = r.nice[0] + Math.random() * (r.nice[1] - r.nice[0]); t[r.k] = r.int ? Math.round(v) : v; } return t; }
   for (const r of rows) {
-    if (r.type === 'choice') { if (r.opts && r.opts.length) t[r.k] = r.opts[Math.floor(Math.random() * r.opts.length)][0]; continue; }
+    if (r.type === 'choice') { if (r.rnd) continue; if (r.opts && r.opts.length) t[r.k] = r.opts[Math.floor(Math.random() * r.opts.length)][0]; continue; }
     if (typeof r.min !== 'number' || typeof r.max !== 'number' || !(r.max > r.min)) continue;
     let v = r.min + (0.2 + 0.6 * Math.random()) * (r.max - r.min); if (r.st) v = Math.round(v / r.st) * r.st;
     t[r.k] = r.int ? Math.round(v) : +v.toFixed(6); }
   return t; };
+// (12-07, the user: "all objects should also have the option without a stand, in case they want to put them somewhere
+// else and add a person") the ONE "No stand" row: 'on' = as before (the default, so no preset and no saved workflow
+// changes), 'none' = the object alone in the SAME orientation, its lowest point on the floor. Random: mostly the stand.
+const NOSTAND = (k = 'stand', on = 'On its stand', off = 'No stand', l = 'Stand') => ({ k, l, type: 'choice', opts: [['on', on], ['none', off]], rnd: [0.85, 0.15] });
 const SH_ZONES = 'Zones colours: blue = the shape (one part). Your prompt names the material ("the blue part is polished marble").';
 // --- a rounded polyline (r, y) for a lathe: each inside corner becomes an arc of radius e, tangent to both sides
 function filletPath(pts, e, n = 10) {
@@ -37195,12 +37203,14 @@ function lbowMesh(P) {
   for (let i = 0; i < Math.round(P.arrows); i++) add(lie(mdvArrow(0.76), -0.38 + 0.03 * i, 0.26 + 0.05 * i, -0.05 + 0.04 * i));
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- POLEARM: a halberd, a spear, a glaive or a trident, upright in a cross-foot stand or lying on the floor
-const POLE_ZONES = 'Zones colours: red = the steel head and the butt cap, yellow = the wooden shaft, green = the wooden stand.';
+// (12-07, the user: "as I said, they should also have the option without the stand") 'none' = upright on its butt cap,
+// no stand (a guard holds it); lying has no stand either, so the zones drop the green there too
+const POLE_ZONES = P => `Zones colours: red = the steel head and the butt cap, yellow = the wooden shaft${P.stand === 'stand' ? ', green = the wooden stand' : ''}.`;
 const POLE_DEF = { kind: 'halberd', stand: 'stand', size: 1 };
 const POLE_PRESETS = [['Halberd on a stand', {}], ['Spear on a stand', { kind: 'spear' }], ['Glaive on a stand', { kind: 'glaive' }], ['Trident on a stand', { kind: 'trident' }], ['Halberd lying', { stand: 'lying' }]];
 const POLE_TABS = [{ id: 'shape', name: 'Polearm', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['halberd', 'Halberd'], ['spear', 'Spear'], ['glaive', 'Glaive'], ['trident', 'Trident']] },
-  { k: 'stand', l: 'Pose', type: 'choice', opts: [['stand', 'Upright on a stand'], ['lying', 'Lying on the floor']] }, srow('size', 'Size', 0.5, 1.3, 0.01)] }];
-const poleWords = P => `A medieval ${({ halberd: 'halberd: an axe blade, a back hook and a long spike', spear: 'spear with a leaf-shaped steel blade', glaive: 'glaive with a long curved single-edged blade', trident: 'trident with three barbed prongs' })[P.kind] || 'halberd'} on a long wooden shaft, ${P.stand === 'lying' ? 'lying on the floor' : 'standing upright in a wooden cross-foot stand'}.`;
+  { k: 'stand', l: 'Pose', type: 'choice', opts: [['stand', 'Upright on a stand'], ['none', 'Upright, no stand'], ['lying', 'Lying on the floor']], rnd: [0.7, 0.15, 0.15] }, srow('size', 'Size', 0.5, 1.3, 0.01)] }];
+const poleWords = P => `A medieval ${({ halberd: 'halberd: an axe blade, a back hook and a long spike', spear: 'spear with a leaf-shaped steel blade', glaive: 'glaive with a long curved single-edged blade', trident: 'trident with three barbed prongs' })[P.kind] || 'halberd'} on a long wooden shaft, ${P.stand === 'lying' ? 'lying on the floor' : P.stand === 'none' ? 'standing upright on its butt end, no stand' : 'standing upright in a wooden cross-foot stand'}.`;
 const MDV_POLE_L = { halberd: 1.9, spear: 2.0, glaive: 1.8, trident: 1.7 };
 function mdvPole(kind, L) { const w = new THREE.Group(); w.add(chBar(mdvV(-L, 0, 0), mdvV(0.02, 0, 0), 0.0165, 0.017, 16, 'label', false));
   w.add(tagMesh(new THREE.SphereGeometry(0.019, 16, 12).translate(-L, 0, 0), 'cap')); w.add(mdvPoleHead(kind)); return w; }
@@ -37217,6 +37227,7 @@ function poleMesh(P) {
       for (const [y, z] of pts) { const yy = y * c - z * s; if (Math.abs(y) > 0.05) mf = Math.min(mf, yy); else mp = Math.min(mp, yy); }
       if (mf - mp <= 0.0008) { roll = a; break; } }
     const r = new THREE.Group().add(w); r.rotation.x = roll; const lay = mdvLay(r); lay.rotation.y = 0.4; g.add(lay); }
+  else if (P.stand === 'none') { w.rotation.z = Math.PI / 2; w.position.y = L + 0.019; g.add(w); }   // the butt cap's bottom on the floor
   else { for (const a of [0, Math.PI / 2]) g.add(tagMesh(roundBoxGeo(0.52, 0.05, 0.07, 0.008).rotateY(a), 'foot'));
     g.add(tagMesh(roundBoxGeo(0.1, 0.14, 0.1, 0.01).translate(0, 0.04, 0), 'foot'));
     w.rotation.z = Math.PI / 2; w.position.y = L + 0.06; g.add(w); }
