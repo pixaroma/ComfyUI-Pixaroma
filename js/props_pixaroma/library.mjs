@@ -11819,9 +11819,12 @@ function dkPen(kind, len, d, eraser) {
     const ball = new THREE.SphereGeometry(0.0006, 8, 6); ball.translate(0, len - 0.0012, 0); add(tagMesh(ball, 'liquid'));
     add(sfBox(0.0024, 0.007, 0.0034, -(r + 0.0002), 0.006, 0, 'label', 0.0003)); add(sfBox(0.0008, 0.044, 0.003, -(r + 0.0012), 0.008, 0, 'label', 0.0002));
     const bump = new THREE.SphereGeometry(0.0011, 10, 8); bump.translate(-(r + 0.0007), 0.05, 0); add(tagMesh(bump, 'label'));
-  } else { const yc = len * 0.64;
-    lathe([[0.0005, 0], [r * 0.85, 0], [r * 0.95, 0.002], [r, 0.006], [r, yc + 0.004], [0.0005, yc + 0.004]], 'glass', 32);
-    lathe([[0.0005, yc], [r * 1.06, yc], [r * 1.06, len - 0.012], [r * 0.8, len - 0.003], [r * 0.5, len], [0.0005, len]], 'cap', 32);
+  } else { const yc = len * 0.64, rc = r * 1.06, fb = Math.min(0.003, r * 0.4), ft = rc * 0.35, arc = (cx, cy, R, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
+    // (12-07, the coordinator at 225,15 R35mm: the cap's top shaded as flat bands: a 3-step chamfer whose corners the
+    // soft-edge pass keeps crisp) the body's end and the cap's top are now real fillets sampled every 15 deg (under the
+    // crease angle, so they shade smooth), the cap closing in a shallow dome
+    lathe([[0, 0], ...arc(r - fb, fb, fb, -Math.PI / 2, 0, 6), [r, yc + 0.004], [0, yc + 0.004]], 'glass', 64);
+    lathe([[0.0005, yc], [rc, yc], ...arc(rc - ft, len - 0.0015 - ft, ft, 0, Math.PI / 2, 6), ...[0.75, 0.5, 0.25].map(u => [(rc - ft) * u, len - 0.0015 * u * u]), [0, len]], 'cap', 64);
     add(sfBox(0.003, 0.008, 0.006, -(r * 1.06 + 0.0003), len - 0.016, 0, 'cap', 0.0005)); add(sfBox(0.0012, 0.036, 0.005, -(r * 1.06 + 0.0016), len - 0.05, 0, 'cap', 0.0003));
   }
   return g;
@@ -27782,21 +27785,94 @@ function hoodDryerMesh(P) {
   h.position.set(0, YP, ZP); h.rotation.x = P.tilt === 'level' ? 0 : 0.45; g.add(h);
   return centreGroup(new THREE.Group().add(g));
 }
+// THE BACKWASH UNIT (12-07, the user: the spray head hung off the spout as a plain cup, a sharp plain box, a plain basin,
+// a lumpy torus for a neck rest). Built like a real salon backwash: a CERAMIC BOWL (56 x 45 cm, 19 cm deep, a 14 mm wall,
+// meshed from a field) with a rolled rim, a semicircular NECK CUT-OUT in its front rim, a flat TAP DECK across its back
+// and a drain recess in its floor; a soft silicone NECK REST wrapped over the cut-out's edge, its ends rounded over the
+// rim; on the deck a single-lever MIXER with a curved spout and an aerator, and a pull-out HAND SPRAY standing docked in a
+// ring holder, a short length of its hose running into the deck through a grommet; a chrome strainer in the floor. The
+// bowl TILTS toward the client on a pivot bar between two cheeks on the counter. The cabinet has a recessed plinth, a
+// framed door with a raised panel and a bar handle, framed side panels and a rounded counter. Bowl-local coordinates:
+// y 0 = the pivot, the front (+z) toward the chair.
+const SHS_GEO = {};
+function shsGeo() {
+  if (SHS_GEO.bowl) return SHS_GEO;
+  const yR = 0.22, A = 0.28, D = 0.19, B = 0.225, th = 0.007, yN = yR + 0.005, Rn = 0.068, yF = yR - D + th;   // yF: the floor's inside
+  SHS_GEO.bowl = sdNets((x, y, z) => {
+    let d = sdMax(Math.abs(sdEllF(x, y, z, 0, yR, 0, A, D, B)) - th, y - yR, 0.006);   // the shell under the rim plane, the rim rolled
+    d = sdMin(d, Math.max(Math.hypot(x / 0.07, z / 0.09) * 0.07 - 0.07, Math.abs(y + 0.002) - 0.02), 0.02);   // the foot round the pivot
+    // the tap deck: a crescent ledge round the back of the rim, flush with it, 8 cm deep at the middle and tapering to
+    // nothing at the sides, 1.6 cm thick and blended into the wall under it (a box read as a block standing on the bowl)
+    if (z < 0) { const q = Math.hypot(x / A, z / B), w = 0.08 * (1 - (x / 0.2) ** 2);
+      d = sdMin(d, Math.max((1 - q) * B - w, Math.abs(y - yR + 0.008) - 0.008, q - 1) - 0.003, 0.015); }
+    if (z > 0) d = sdMax(d, -(Math.hypot(x, y - yN) - Rn), 0.006);   // the neck cut-out
+    if (Math.abs(x) < 0.04 && Math.abs(z) < 0.04) d = sdMax(d, -Math.max(Math.hypot(x, z) - 0.03, yF - 0.004 - y), 0.0015);   // the drain recess
+    return d;
+  }, [-0.3, -0.03, -0.27], [0.3, 0.236, 0.245], 0.0035);
+  // the neck rest: a soft saddle wrapped over the cut-out's edge, an oval section (4.4 cm across the edge, 9 cm along
+  // the wall) at the bottom where the neck lies, slimming to half that toward the rim, where its ends round off flush
+  // (full-size ends stood up over the rim as two knobs)
+  const zw = (x, y) => B * Math.sqrt(Math.max(0, 1 - (x / A) ** 2 - ((y - yR) / D) ** 2));
+  SHS_GEO.rest = sdNets((x, y, z) => {
+    const f = 0.5 + 0.5 * Math.min(1, Math.max(0, (yN - y) / Rn)), rho = Math.hypot(x, y - yN) - Rn - 0.003, dz = z - zw(x, Math.min(y, yR));
+    return sdMax((Math.hypot(rho / (0.022 * f), dz / (0.045 * f)) - 1) * 0.022 * f, y - yN - 0.003, 0.008);
+  }, [-0.097, 0.125, 0.16], [0.097, 0.24, 0.272], 0.0015);
+  SHS_GEO.yR = yR; SHS_GEO.yF = yF; return SHS_GEO;
+}
 function shampooSinkMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  add(lbAt(fmRoundBox(0.6, 0.78, 0.5, 0.02, 0.05, null, 'label'), 0, 0, 0));
-  const b = new THREE.Group(), [v] = lbVessel([[0.0002, 0], [0.15, 0], [0.24, 0.06], [0.27, 0.16], [0.28, 0.2]], 0.012);
-  b.add(tagMesh(v.geometry.scale(1, 1, 0.8), 'liquid')); b.add(tagMesh(new THREE.TorusGeometry(0.06, 0.025, 24, 20, Math.PI).rotateX(Math.PI).translate(0, 0.205, 0.224), 'cap'));
-  for (const s of [-1, 1]) b.add(tagMesh(new THREE.SphereGeometry(0.025, 24, 16).translate(s * 0.06, 0.205, 0.224), 'cap'));   // the neck rest's ends rounded off (12-06 joint check: the half ring's ends were open, hollow tube cuts on the rim)
-  b.position.set(0, 0.72, 0.0); b.rotation.x = 0.25; g.add(b);
-  add(gaTube([fmV(0, 0.84, -0.22), fmV(0, 1.12, -0.2), fmV(0, 1.14, -0.1), fmV(0, 1.06, -0.04)], () => 0.012, 10, COL.glass, 30));
-  add(tagMesh(new THREE.CylinderGeometry(0.02, 0.016, 0.06, 16).translate(0, 1.03, -0.04), 'glass')); add(rwBox(0.12, 0.11, 0.06, 0, 0.77, -0.23, 'glass'));
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, G = shsGeo(), yd = G.yR - 0.001, yF = G.yF;   // yd: 1 mm into the tap deck's top
+  // the cabinet: a recessed plinth, the body with rounded corners, a framed door with a raised panel and a bar handle,
+  // framed side panels, a rounded counter
+  add(rwBox(0.52, 0.06, 0.4, 0, 0, -0.01, 'label'));
+  add(lbAt(fmRoundBox(0.58, 0.64, 0.46, 0.015, 0.05, null, 'label'), 0, 0.055, 0));
+  const zf = 0.23;
+  for (const [w, h, x, y] of [[0.5, 0.035, 0, 0.1], [0.5, 0.035, 0, 0.61], [0.035, 0.545, -0.2325, 0.1], [0.035, 0.545, 0.2325, 0.1]]) add(rwBox(w, h, 0.012, x, y, zf + 0.004, 'label'));
+  add(lbAt(fmRoundBox(0.4, 0.455, 0.016, 0.005, 0.04, null, 'label'), 0, 0.145, zf));   // the door's raised panel
+  add(fsCyl(0.007, 0.3, 'y', 0.17, 0.37, zf + 0.04, 'glass', 24)); for (const y of [0.25, 0.49]) add(fsCyl(0.005, 0.035, 'z', 0.17, y, zf + 0.0225, 'glass', 16));   // the bar handle
+  for (const s of [-1, 1]) for (const [w, h, d, y, z] of [[0.012, 0.035, 0.4, 0.1, 0], [0.012, 0.035, 0.4, 0.61, 0], [0.012, 0.545, 0.035, 0.1, -0.1825], [0.012, 0.545, 0.035, 0.1, 0.1825]]) add(rwBox(w, h, d, s * 0.294, y, z, 'label'));   // the side panels' frames
+  add(lbAt(fmRoundBox(0.62, 0.03, 0.5, 0.012, 0.04, null, 'label'), 0, 0.69, 0));
+  // the tilt hinge on the counter: two cheeks and the pivot bar through the bowl's foot, a knob at each end
+  const yP = 0.75, yC = 0.72;
+  for (const s of [-1, 1]) add(lbAt(fmRoundBox(0.026, yP - yC + 0.02, 0.12, 0.006, 0.02, null, 'glass'), s * 0.088, yC - 0.002, 0));
+  add(fsCyl(0.016, 0.2, 'x', 0, yP, 0, 'glass', 32));
+  for (const s of [-1, 1]) add(fsCyl(0.022, 0.008, 'x', s * 0.104, yP, 0, 'glass', 32));
+  const b = new THREE.Group(), ba = m => { b.add(m); return m; };
+  ba(tagMesh(G.bowl.clone(), 'liquid')); ba(tagMesh(G.rest.clone(), 'cap'));
+  // the strainer in the floor's recess: a disc, a raised ring, a centre boss and four ribs
+  ba(lbAt(lbRev([[0.0002, yF - 0.0045], [0.028, yF - 0.0045], [0.028, yF - 0.0025], [0.0002, yF - 0.0025]], COL.glass, null, 40), 0, 0, 0));
+  ba(tagMesh(new THREE.TorusGeometry(0.0245, 0.002, 12, 48).rotateX(Math.PI / 2).translate(0, yF - 0.0025, 0), 'glass'));
+  ba(tagMesh(new THREE.SphereGeometry(0.007, 24, 12, 0, 2 * Math.PI, 0, Math.PI / 2).translate(0, yF - 0.003, 0), 'glass'));
+  for (let k = 0; k < 4; k++) ba(tagMesh(new THREE.BoxGeometry(0.036, 0.0025, 0.003).translate(0, yF - 0.0022, 0).rotateY(k * Math.PI / 4), 'glass'));
+  // the mixer on the deck: a flange, the body with a domed top, the lever pointing back, the curved spout and its aerator
+  const zt = -0.2;
+  ba(lbAt(lbRev([[0.0002, 0], [0.03, 0], [0.03, 0.004], [0.022, 0.008], [0.022, 0.07], [0.018, 0.08], [0.0002, 0.083]], COL.glass, null, 40), 0, yd, zt));
+  ba(tagMesh(gaTube([fmV(0, yd + 0.078, zt), fmV(0, yd + 0.092, zt - 0.025), fmV(0, yd + 0.1, zt - 0.06)], t => 0.0055 - 0.0015 * t, 20, COL.glass, 24).geometry, 'glass'));
+  ba(tagMesh(new THREE.SphereGeometry(0.0045, 20, 12).translate(0, yd + 0.1, zt - 0.06), 'glass'));
+  ba(tagMesh(gaTube([fmV(0, yd + 0.05, zt + 0.012), fmV(0, yd + 0.09, zt + 0.05), fmV(0, yd + 0.094, zt + 0.1), fmV(0, yd + 0.075, zt + 0.13), fmV(0, yd + 0.058, zt + 0.136)], () => 0.011, 28, COL.glass, 56).geometry, 'glass'));
+  ba(tagMesh(lbAlong(new THREE.CylinderGeometry(0.0125, 0.0125, 0.02, 32), fmV(0, yd + 0.05, zt + 0.138), fmV(0, -1, 0.25)), 'glass'));
+  // the hand spray docked in its ring holder beside the mixer, its hose into the deck through a grommet
+  const xs = 0.105, zs = -0.195, yr = yd + 0.055;
+  ba(fsCyl(0.007, yr - yd, 'y', xs + 0.026, yd + (yr - yd) / 2, zs, 'glass', 20));   // the holder's post
+  ba(tagMesh(new THREE.TorusGeometry(0.018, 0.0042, 16, 48).rotateX(Math.PI / 2).translate(xs, yr, zs), 'glass'));
+  ba(tagMesh(new THREE.TorusGeometry(0.0095, 0.003, 12, 32).rotateX(Math.PI / 2).translate(xs, yd + 0.001, zs), 'glass'));   // the grommet
+  ba(tagMesh(gaTube([fmV(xs, yd - 0.01, zs), fmV(xs, yd + 0.012, zs), fmV(xs, yd + 0.024, zs)], () => 0.0065, 20, COL.cap, 12).geometry, 'cap'));   // the hose
+  ba(lbAt(lbRev([[0.0002, yd + 0.02], [0.0085, yd + 0.02], [0.0095, yd + 0.03], [0.0125, yd + 0.036], [0.0143, yd + 0.06], [0.015, yd + 0.11], [0.019, yd + 0.125], [0.026, yd + 0.135], [0.0265, yd + 0.142], [0.024, yd + 0.146], [0.0002, yd + 0.147]], COL.glass, null, 48), xs, 0, zs));
+  for (let k = 0; k < 10; k++) { const a = k / 10 * 2 * Math.PI; ba(tagMesh(new THREE.SphereGeometry(0.0018, 10, 6).translate(xs + 0.016 * Math.cos(a), yd + 0.146, zs + 0.016 * Math.sin(a)), 'cap')); }   // the spray nozzles
+  b.position.set(0, yP, 0); b.rotation.x = 0.22; g.add(b);
   // the chair (12-07 mount audit: its 55 cm backrest leaned 18 cm into the bowl, its top 21 mm inside the hollow) stands
   // 12.5 cm further out with a 36 cm backrest: its top stops 5 mm in front of the neck rest and 6 cm under it, where the
   // neck lies back into the bowl
-  if (P.chair === 'yes') { add(rwBox(0.55, 0.42, 0.55, 0, 0, 0.725, 'label')); add(lbAt(fmRoundBox(0.55, 0.1, 0.55, 0.04, 0.05, null, 'cap'), 0, 0.42, 0.725));
-    const bk = new THREE.Group(); bk.add(lbAt(fmRoundBox(0.52, 0.36, 0.1, 0.04, 0.05, null, 'cap'), 0, 0, 0.05)); bk.position.set(0, 0.48, 0.455); bk.rotation.x = -0.45; g.add(bk);
-    for (const sx of [-1, 1]) add(lbAt(fmRoundBox(0.08, 0.2, 0.5, 0.02, 0.04, null, 'cap'), sx * 0.3, 0.42, 0.725)); }
+  // (12-07 detail pass) the chair: a chrome plinth set back under a base with rounded corners, a soft seat between padded
+  // arms, a channel-tufted backrest of three rolls, a padded leg rest hinged down from the seat's front
+  if (P.chair === 'yes') { const zc = 0.725;
+    add(rwBox(0.5, 0.05, 0.5, 0, 0, zc, 'glass'));
+    add(lbAt(fmRoundBox(0.55, 0.38, 0.55, 0.03, 0.05, null, 'label'), 0, 0.045, zc));
+    add(lbAt(fmRoundBox(0.49, 0.12, 0.55, 0.045, 0.05, null, 'cap'), 0, 0.415, zc));
+    for (const sx of [-1, 1]) add(lbAt(fmRoundBox(0.09, 0.21, 0.52, 0.035, 0.04, null, 'cap'), sx * 0.29, 0.415, zc + 0.01));
+    const bk = new THREE.Group(); for (const i of [-1, 0, 1]) bk.add(lbAt(fmRoundBox(0.172, 0.36, 0.1, 0.045, 0.04, null, 'cap'), i * 0.168, 0, 0.05));
+    bk.position.set(0, 0.48, 0.455); bk.rotation.x = -0.45; g.add(bk);
+    const lr = new THREE.Group(); lr.add(lbAt(fmRoundBox(0.44, 0.07, 0.36, 0.03, 0.04, null, 'cap'), 0, -0.035, 0.17));
+    lr.position.set(0, 0.47, zc + 0.255); lr.rotation.x = 0.4; g.add(lr); }
   return centreGroup(new THREE.Group().add(g));
 }
 function mirrorStationMesh(P) {
@@ -27830,7 +27906,7 @@ const hoodDryerWords = P => `A salon hood hair dryer on a five-star caster stand
 const SHS_DEF = { chair: 'no' };
 const SHS_PRESETS = [['Shampoo sink', {}], ['Shampoo sink with chair', { chair: 'yes' }]];
 const SHS_TABS = [{ id: 'shape', name: 'Sink', rows: [{ k: 'chair', l: 'Chair', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
-const shampooSinkWords = P => `A salon backwash shampoo sink: a tilted bowl with a neck rest on a cabinet, a gooseneck faucet and hand shower${P.chair === 'yes' ? ', a padded chair in front' : ''}.`;
+const shampooSinkWords = P => `A salon backwash shampoo unit: a tilting white ceramic bowl with a neck cut-out and a soft silicone neck rest, a chrome mixer tap with a pull-out hand spray docked beside it, on a panelled cabinet${P.chair === 'yes' ? ', a padded backwash chair in front' : ''}.`;
 const MRS_DEF = { tools: 'yes' };
 const MRS_PRESETS = [['Styling station', {}], ['Bare styling station', { tools: 'no' }]];
 const MRS_TABS = [{ id: 'shape', name: 'Station', rows: [{ k: 'tools', l: 'Tools', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
