@@ -16993,19 +16993,57 @@ const FPL_ZONES = 'Zones colours: red = the stone surround, yellow = the mantel 
 const FPL_DEF = { fire: 'lit' };
 const FPL_PRESETS = [['Fireplace', {}], ['Unlit fireplace', { fire: 'logs' }], ['Empty fireplace', { fire: 'none' }]];
 const FPL_TABS = [{ id: 'shape', name: 'Fireplace', rows: [{ k: 'fire', l: 'Inside', type: 'choice', opts: [['lit', 'Logs burning'], ['logs', 'Logs, not lit'], ['none', 'Empty']] }] }];
-const fplWords = P => `A classic stone fireplace with a mantel shelf and a hearth${P.fire === 'lit' ? ', a log fire burning in it' : P.fire === 'logs' ? ', logs on a grate inside, not lit' : ', its firebox empty'}.`;
+const fplWords = P => `A classic stone fireplace with panelled pilasters on plinths, a beaded opening, corner blocks with rosettes and a centre tablet on the frieze, a moulded mantel shelf, a firebrick-lined firebox${P.fire !== 'none' ? ' with an iron fire basket' : ''}, and a hearth${P.fire === 'lit' ? ', a log fire burning in it' : P.fire === 'logs' ? ', logs on a grate inside, not lit' : ', its firebox empty'}.`;
+// a raised rectangular frame on a face at z (front 1 cm proud, its back 4 mm in), w wide, bevelled: ONE extruded ring (four
+// strips butting at the corners would leave notches, overlapping ones two faces in one place)
+function fplFrame(x0, x1, y0, y1, w, z, zone) { const V2 = (x, y) => new THREE.Vector2(x, y), s = new THREE.Shape([V2(x0, y0), V2(x1, y0), V2(x1, y1), V2(x0, y1)]);
+  s.holes.push(new THREE.Path([V2(x0 + w, y0 + w), V2(x0 + w, y1 - w), V2(x1 - w, y1 - w), V2(x1 - w, y0 + w)]));
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 3, curveSegments: 1 }); g.translate(0, 0, z - 0.001); return tagMesh(g, zone); }
+// a firebrick facing +z, centred: a flat front c smaller all round, four 45-degree chamfers, no back (it sits in the lining)
+function fplBrick(w, h, d, c) { const a = w / 2, b = h / 2, e = a - c, f = b - c, B = [[-a, -b, -d / 2], [a, -b, -d / 2], [a, b, -d / 2], [-a, b, -d / 2]], F = [[-e, -f, d / 2], [e, -f, d / 2], [e, f, d / 2], [-e, f, d / 2]], P = [];
+  const quad = (p, q, r, s) => P.push(...p, ...q, ...r, ...p, ...r, ...s);
+  quad(F[0], F[1], F[2], F[3]); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad(B[i], B[j], F[j], F[i]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g; }
 function fplMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   add(sfBox(1.7, 0.05, 0.55, 0, 0, 0.125, 'foot', 0.01));   // the hearth slab (z -0.15 .. 0.40, flush with the back; at -0.175 it held the fireplace 2.5 cm off the wall)
-  for (const s of [-1, 1]) add(sfBox(0.35, 1.0, 0.3, s * 0.575, 0.04, 0, 'cap', 0.015));   // the pillars, 1 cm into the hearth
+  // (12-07, the props-basic survey: "block mantel, no moulding, plain firebox") a mantelpiece's mouldings. The pillars stop
+  // UNDER the frieze (they ran up through it to 1.04, two flush front faces in one place) and stand on plinths with a
+  // projecting band; each has a sunk panel inside a raised frame; a bead runs up both sides of the opening and across its
+  // top; the frieze carries a corner block with a rosette over each pillar and a tablet in the middle; under the mantel
+  // shelf a narrower second shelf and a quarter-round moulding along the front and both returns
+  for (const s of [-1, 1]) { add(sfBox(0.35, 0.71, 0.3, s * 0.575, 0.04, 0, 'cap', 0.015));   // the pillars, 1 cm into the hearth, up to the frieze
+    add(chBox(0.38, 0.14, 0.33, 0.01, s * 0.575, 0.04, 0.015, 'cap', 4)); add(chBox(0.39, 0.02, 0.34, 0.006, s * 0.575, 0.17, 0.02, 'cap', 4));   // its plinth + band (light rounded boxes: as bevelled extrusions the new blocks cost ~10 ms a build)
+    add(fplFrame(s * 0.575 - 0.135, s * 0.575 + 0.135, 0.22, 0.71, 0.045, 0.15, 'cap'));
+    add(chBox(0.24, 0.2, 0.024, 0.005, s * 0.575, 0.8, 0.15, 'cap', 4));   // the corner block
+    add(tagMesh(fdLathe([[0, 0], [0.065, 0], [0.065, 0], [0.065, 0.004], [0.06, 0.01], [0.047, 0.013], [0.04, 0.0115], [0.03, 0.016], [0.016, 0.022], [0, 0.024]], 72).rotateX(Math.PI / 2).translate(s * 0.575, 0.9, 0.16), 'cap'));   // its rosette
+    add(chRod(chV(s * 0.4, 0.19, 0.15), chV(s * 0.4, 0.75, 0.15), 0.014, 'cap', 16)); add(tagMesh(new THREE.SphereGeometry(0.014, 24, 12).translate(s * 0.4, 0.75, 0.15), 'cap')); }   // the bead up the opening
+  add(chRod(chV(-0.4, 0.75, 0.15), chV(0.4, 0.75, 0.15), 0.014, 'cap', 16));   // and across its top
   add(sfBox(1.5, 0.3, 0.3, 0, 0.75, 0, 'cap', 0.015));   // the frieze over the opening (y 0.75 .. 1.05)
+  add(chBox(0.4, 0.15, 0.024, 0.005, 0, 0.825, 0.15, 'cap', 4));   // its centre tablet
   add(sfBox(1.7, 0.06, 0.375, 0, 1.04, 0.0375, 'label', 0.01));   // the mantel shelf (z -0.15 .. 0.225, flush with the back), overhanging the front by 7.5 cm
+  add(chBox(1.6, 0.03, 0.34, 0.008, 0, 1.012, 0.02, 'label', 4));   // the second, narrower shelf under it
+  add(chRod(chV(-0.75, 1.012, 0.15), chV(0.75, 1.012, 0.15), 0.022, 'label', 20));   // the quarter round under it, along the front
+  for (const s of [-1, 1]) { add(chRod(chV(s * 0.75, 1.012, -0.15), chV(s * 0.75, 1.012, 0.15), 0.022, 'label', 20)); add(tagMesh(new THREE.SphereGeometry(0.022, 28, 14).translate(s * 0.75, 1.012, 0.15), 'label')); }   // and both returns
+  // firebricks: 230 x 65 mm in running bond with 4 mm joints, 8 mm proud of the lining (the joints are the lining), on
+  // the back and both sides, cut at the edges
+  // (each brick a chamfered slab of 10 triangles: rounded boxes were ~700 each, 52 k for the 75, +40 ms a build)
+  const bricks = [], course = (u0, u1, y, off, put) => { for (let u = u0 - off; u < u1; u += 0.234) { const a = Math.max(u0, u), b = Math.min(u1, u + 0.23); if (b - a > 0.02) put(a, b, y); } };
+  for (let i = 0; i < 10; i++) { const y = 0.052 + i * 0.069 + 0.0325, off = i % 2 ? 0.117 : 0;
+    course(-0.38, 0.38, y, off, (a, b, yy) => bricks.push(fplBrick(b - a - 0.004, 0.065, 0.01, 0.0018).translate((a + b) / 2, yy, -0.107)));
+    for (const s of [-1, 1]) course(-0.11, 0.113, y, off * 0.5, (a, b, yy) => bricks.push(fplBrick(b - a - 0.004, 0.065, 0.01, 0.0018).rotateY(-s * Math.PI / 2).translate(s * 0.377, yy, (a + b) / 2))); }
+  add(tagMesh(tcMerge(bricks), 'liquid'));
   add(sfBox(0.82, 0.72, 0.04, 0, 0.04, -0.13, 'liquid', 0.005)); add(sfBox(1.48, 0.99, 0.004, 0, 0.04, -0.149, 'cap', 0.002));   // the firebox's back + (12-06, fix 15) one board over the whole back, so the seam between the frieze and the firebox shows no line from behind
   for (const s of [-1, 1]) add(sfBox(0.03, 0.72, 0.27, s * 0.395, 0.04, -0.01, 'liquid', 0.005));   // its sides, lining the pillars
   add(sfBox(0.82, 0.03, 0.27, 0, 0.74, -0.01, 'liquid', 0.005));   // its top, lining the frieze
   if (P.fire !== 'none') {
-    add(sfBox(0.5, 0.03, 0.22, 0, 0.12, -0.02, 'foot', 0.006));   // the grate's bed
-    for (const s of [-1, 1]) for (const t of [-1, 1]) add(sfBox(0.025, 0.09, 0.025, s * 0.22, 0.04, -0.02 + t * 0.09, 'foot', 0.005));   // its legs, from inside the hearth
+    // (12-07) a cast-iron fire basket (it was a flat board on four square posts): seven round bars across on two side rails,
+    // back legs, a front of three bars between two posts with ball finials; the logs rest on the bars (tops at 0.15, as the board's)
+    for (let i = 0; i < 7; i++) add(chRod(chV(-0.25, 0.141, -0.095 + i * 0.028), chV(0.25, 0.141, -0.095 + i * 0.028), 0.009, 'foot', 14));
+    for (const s of [-1, 1]) { add(sfBox(0.022, 0.026, 0.2, s * 0.235, 0.122, -0.012, 'foot', 0.004));   // a side rail under the bars
+      add(chRod(chV(s * 0.235, 0.045, -0.095), chV(s * 0.235, 0.135, -0.095), 0.011, 'foot', 16));   // a back leg, from inside the hearth
+      add(chRod(chV(s * 0.25, 0.045, 0.085), chV(s * 0.25, 0.25, 0.085), 0.012, 'foot', 16)); add(tagMesh(new THREE.SphereGeometry(0.02, 32, 16).translate(s * 0.25, 0.262, 0.085), 'foot')); }   // a front post + its ball
+    for (const y of [0.165, 0.2, 0.235]) add(chRod(chV(-0.25, y, 0.085), chV(0.25, y, 0.085), 0.006, 'foot', 12));
     for (const a of [0.35, -0.35]) add(tagMesh(new THREE.CylinderGeometry(0.055, 0.055, 0.44, 48).rotateZ(Math.PI / 2).rotateY(a).translate(0, 0.2, -0.02), 'foot'));   // two crossed logs on it (their undersides in the bed; 0.55 long their back ends poked 1.6 cm out through the firebox's back)
     if (P.fire === 'lit') { const T = [];   // (12-03, both reviewers: 'a cluster of smooth bulbous cones') the shared flame builder: a wide body along the logs, tongues rising and splitting out of it, their ribbons facing the room
       // (12-06, fix 15: "the fire comes out through the back, and in front it floats strangely") the two wide body flames
