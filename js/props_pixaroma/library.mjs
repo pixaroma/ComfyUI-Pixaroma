@@ -33520,6 +33520,12 @@ function shakerMesh(P) {
   // Points on the axis at exactly 0 (no dot). Cap on: the same closed top as before under the same cap outline.
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, off = P.cap === 'off', V2 = (x, y) => new THREE.Vector2(x, y);
   add(tagMesh(lbRev([[0.0002, 0], [0.032, 0], [0.034, 0.003], [0.0455, 0.155], [0.0462, 0.158], [0.0002, 0.158]], COL.glass, null, 72).geometry, 'glass'));
+  // (12-07 kitchen detail pass, the survey: "plain cylinder stack, no seams / strainer"; the strainer is real since 12-06)
+  // the strainer top's SKIRT fits down over the tin's mouth (a 9 mm band, 1.2 mm proud: the seam you see on a real one),
+  // and the tin has the two stamped bead rings near its foot
+  { const rT = y => 0.034 + 0.0115 * (y - 0.003) / 0.152;
+    add(tagMesh(new THREE.LatheGeometry([[rT(0.148) - 0.0003, 0.148], [rT(0.1485) + 0.0008, 0.1488], [0.0472, 0.1502], [0.0474, 0.152], [0.0474, 0.1595], [0.0469, 0.161]].map(([r, y]) => V2(r, y)), 96), 'glass'));
+    for (const y of [0.018, 0.0235]) add(tagMesh(new THREE.TorusGeometry(rT(y) + 0.0001, 0.0007, 10, 120).rotateX(Math.PI / 2).translate(0, y, 0), 'glass')); }
   const shoulder = [[0.0468, 0.166], [0.0462, 0.175], [0.042, 0.184], [0.033, 0.193], [0.0245, 0.2], [0.0205, 0.205], [0.0196, 0.212]];
   if (!off) add(tagMesh(lbRev([[0.0002, 0.157], [0.0468, 0.157], ...chlSpline(shoulder, 32), [0.0002, 0.212]], COL.glass, null, 72)   /* (12-03, the user: 'a bit boxy') a rounded shoulder, it was straight steps */.geometry, 'glass'));
   else {
