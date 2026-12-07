@@ -44248,8 +44248,8 @@ function stelaMesh(P) {
 const JADE_ZONES = 'Zones colours: blue = the jade mosaic face and ear spools, yellow = the white shell eyes, red = the dark pupils, green = the stand.';
 const JADE_DEF = { pose: 'stand', size: 1 };
 const JADE_PRESETS = [['Jade mask on a stand', {}], ['Jade mask lying', { pose: 'flat' }]];
-const JADE_TABS = [{ id: 'shape', name: 'Mask', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['stand', 'On a display stand'], ['flat', 'Lying face up']] }, srow('size', 'Size', 0.5, 2, 0.01)] }];
-const jadeWords = P => `A Maya jade mosaic funerary mask like King Pakal's, about ${Math.round(25 * P.size)} cm ${P.pose === 'flat' ? 'long' : 'tall'}: a face made of small fitted jade tiles, white shell eyes with round obsidian irises set flush into the jade, a long nose, full lips and round jade ear spools, ${P.pose === 'flat' ? 'lying face up' : 'on a small display stand'}.`;
+const JADE_TABS = [{ id: 'shape', name: 'Mask', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['stand', 'On a display stand'], ['upright', 'Upright, no stand'], ['flat', 'Lying face up']] }, srow('size', 'Size', 0.5, 2, 0.01)] }];
+const jadeWords = P => `A Maya jade mosaic funerary mask like King Pakal's, about ${Math.round(25 * P.size)} cm ${P.pose === 'flat' ? 'long' : 'tall'}: a face made of small fitted jade tiles, white shell eyes with round obsidian irises set flush into the jade, a long nose, full lips and round jade ear spools, ${P.pose === 'flat' ? 'lying face up' : P.pose === 'upright' ? 'standing upright on its own, no stand' : 'on a small display stand'}.`;
 const JADE_A = 0.09, JADE_B = 0.125, JADE_CELL = 0.016, jadeJit = (i, j, k) => { const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
 function jadeFace(x, y) {   // the smooth face under the tiles (the old field without its tile grooves)
   const a = JADE_A, b = JADE_B; let z = 0.05 * Math.pow(Math.max(0, 1 - (x / a) ** 2 - (y / b) ** 2), 0.45);
@@ -44275,13 +44275,17 @@ function jadeParts() {   // the face sheet + back, the tiles, the eyes: built on
   const dnF = (x, y) => Math.max(Math.abs(x) - 0.01 - 0.012 * clamp((0.045 - y) / 0.075, 0, 1), -0.046 - y, y - 0.05);
   const site = (i, j) => [(i + 0.2 + 0.6 * jadeJit(i, j, 1)) * C, (j + 0.2 + 0.6 * jadeJit(i, j, 2)) * C];
   const ok = ([x, y]) => Math.hypot(x / a, y / b) < 0.95 && jadeEye(x, y, 1, 0.003) > 0 && jadeEye(x, y, -1, 0.003) > 0;
-  for (let i = -7; i <= 6; i++) for (let j = -9; j <= 8; j++) { const [sx, sy] = site(i, j); if (!ok([sx, sy])) continue;
-    const ins = dnF(sx, sy) < 0, nb = [];
-    for (let di = -3; di <= 3; di++) for (let dj = -3; dj <= 3; dj++) if (di || dj) { const q = site(i + di, j + dj); if (!ok(q) || (dnF(q[0], q[1]) < 0) !== ins) continue;
-      const l = Math.hypot(q[0] - sx, q[1] - sy); nb.push([(q[0] - sx) / l, (q[1] - sy) / l, l / 2]); }
+  // (12-07 round 2, the coordinator: a pointed sliver on the nose bridge, long slanted strips down the nose's sides, a thin
+  // crease under a nose wing) the nose's own sites stand in rows: its ridge and each side, a row every 12.5 mm, so its
+  // pieces are the cheek tiles' size on the slope; any piece under 1.5 mm across is left out (a clean grout gap)
+  const S = []; for (let i = -7; i <= 6; i++) for (let j = -9; j <= 8; j++) { const q = site(i, j); if (ok(q) && dnF(q[0], q[1]) >= 0) S.push([q[0], q[1], false]); }
+  for (let y = -0.034; y <= 0.045; y += 0.0125) { const nw = 0.01 + 0.012 * clamp((0.045 - y) / 0.075, 0, 1); for (const c of [-1, 0, 1]) { const x = c * 0.6 * nw + 0.0007 * jadeJit(c, Math.round(y * 800), 3); if (dnF(x, y) < -0.002) S.push([x, y, true]); } }
+  for (const [sx, sy, ins] of S) { const nb = [];
+    for (const [qx, qy, qi] of S) { const l = Math.hypot(qx - sx, qy - sy); if (qi !== ins || l < 1e-6 || l > 0.06) continue; nb.push([(qx - sx) / l, (qy - sy) / l, l / 2]); }
     const d = (x, y) => { let m = -9; for (const [nx, ny, h] of nb) m = Math.max(m, (x - sx) * nx + (y - sy) * ny - h); m = Math.max(m + 0.0006, (Math.hypot(x / a, y / b) - 0.965) * a);   // the cell less half a joint, inside the face's edge
       m = Math.max(m, -jadeEye(x, y, 1, 0.0012), -jadeEye(x, y, -1, 0.0012), (ins ? 1 : -1) * dnF(x, y) + 0.0006);   // round the eyes, its side of the nose's base
       return Math.abs(x) < 0.032 ? Math.max(m, 0.0007 - Math.abs(y + 0.068)) : m; };   // split at the mouth
+    let deep = 0; for (let u = -1.8 * C; u <= 1.8 * C; u += 0.0012) for (let v = -1.8 * C; v <= 1.8 * C; v += 0.0012) deep = Math.min(deep, d(sx + u, sy + v)); if (deep > -0.00075) continue;   // too thin to be a tile
     const pl = rlfPlate(null, d, sx - 2.2 * C, sy - 2.2 * C, sx + 2.2 * C, sy + 2.2 * C, 0.0005, 0.0012, 0.0007, 0.0004, 0.005, 3, jadeFace); if (pl.I.length) rlfPut(acc, pl, 0, 0, 0, on(0)); }
   const eyes = rlfAcc(), irises = rlfAcc();
   for (const s of [-1, 1]) { rlfPut(eyes, rlfPlate(null, (x, y) => jadeEye(x, y, s), s * 0.036 - 0.026, 0.008, s * 0.036 + 0.026, 0.036, 0.0004, 0.0011, 0.0006, 0.0004, 0.003, 3), 0, 0, 0, on(0));
@@ -44299,8 +44303,10 @@ function jadeMesh(P) {
     const sp = lbRev([[0.0001, -0.004], [0.019, -0.004], [0.0196, -0.0022], [0.0192, 0.001], [0.0168, 0.0017], [0.012, 0.0006], [0.0068, 0.0016], [0.0062, 0.008], [0.0046, 0.0086], [0.0033, 0.004], [0.0001, 0.004]], COL.glass, null, 40).geometry;
     add(tagMesh(sp.rotateX(Math.PI / 2).translate(s * 0.097, -0.005, 0.004), 'glass')); }
   if (P.pose === 'flat') { m.rotation.x = -Math.PI / 2; g.add(m); }
-  else { const tilt = 0.26; m.rotation.x = -tilt; m.position.set(0, 0.03 + b * Math.cos(tilt) + 0.0005, 0); g.add(m); g.add(tagMesh(roundBoxGeo(0.16, 0.03, 0.1, 0.006), 'foot'));
-    g.add(chBar(mdvV(0, 0.02, 0.0), mdvV(0, 0.112, 0.052), 0.004, 0.004, 10, 'foot', false)); }   // up into the hollow behind the face
+  else { const tilt = 0.26; m.rotation.x = -tilt; m.position.set(0, 0.03 + b * Math.cos(tilt) + 0.0005, 0); g.add(m);
+    if (P.pose === 'upright') { const bx = new THREE.Box3().setFromObject(g, true); m.position.y -= bx.min.y; }   // (12-07) upright as on the stand, nothing under it: its lowest point on the floor
+    else { g.add(tagMesh(roundBoxGeo(0.16, 0.03, 0.1, 0.006), 'foot'));
+      g.add(chBar(mdvV(0, 0.02, 0.0), mdvV(0, 0.112, 0.052), 0.004, 0.004, 10, 'foot', false)); } }   // up into the hollow behind the face
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 2)); return centreGroup(new THREE.Group().add(g)); }
 const myLen = (v) => (v < 2 ? `${Math.round(v * 100)} cm` : `${Math.round(v * 10) / 10} m`);
 // ---- BALL COURT RING: a stretch of a Mesoamerican ball court wall like the Great Ball Court at Chichen Itza (8.2 m):
