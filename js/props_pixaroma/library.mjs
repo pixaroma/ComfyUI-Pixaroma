@@ -37289,11 +37289,116 @@ function mdvHelmF(kind) {
     f = sdMax(f, -Math.max(mdvB2(Math.abs(x) - 0.054, y - 0.192, 0.043, 0.0068), 0.02 - z), 0.004);
     let hole = 1; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) hole = Math.min(hole, Math.hypot(x - 0.034 - i * 0.018, y - 0.07 - j * 0.022) - 0.0042);
     return sdMax(f, -Math.max(hole, 0.02 - z), 0.0025); }; }
+// (12-07 bath, ITEM AE: "fix the pixelation on ALL the helmets") a helmet SHELL as real geometry, no grid sampling. A chart
+// round an inside centre C: (u, v) = ph (cos th, sin th), ph = the angle from straight up, th round the axis; a chart point
+// lands on the outer surface out(x, y, z) = 0 along its ray (bisection), its normal from the gradient. o.shell(holes, T)
+// lays a RING GRID on the chart (rings down from the crown to the rim at y = rimY, NS sectors round), cuts each opening
+// as a REAL hole in a small patch of grid cells round it (earcut there only: over the whole sheet its long slivers split
+// into 250k triangles), and builds the outer face, the inner face T under it and the cut walls (rim + every opening):
+// smooth faces, crisp cut edges. o.front(x, y) = the surface point in front at x, y (to draw openings face-on), o.chart(p)
+// = a surface point's chart place, o.strap(pts, w, h, sink, closed) = a raised band swept along surface points
+function hlmShell(out, C) {
+  const TAU = 2 * Math.PI, dir = (th, ph) => [Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th)];
+  const hit = (th, ph) => { const d = dir(th, ph); let lo = 0, hi = 0.6; for (let k = 0; k < 28; k++) { const m = (lo + hi) / 2; if (out(C[0] + d[0] * m, C[1] + d[1] * m, C[2] + d[2] * m) < 0) lo = m; else hi = m; } const m = (lo + hi) / 2; return [C[0] + d[0] * m, C[1] + d[1] * m, C[2] + d[2] * m]; };
+  const nrm = p => { const e = 0.0003, gx = out(p[0] + e, p[1], p[2]) - out(p[0] - e, p[1], p[2]), gy = out(p[0], p[1] + e, p[2]) - out(p[0], p[1] - e, p[2]), gz = out(p[0], p[1], p[2] + e) - out(p[0], p[1], p[2] - e), L = Math.hypot(gx, gy, gz) || 1; return [gx / L, gy / L, gz / L]; };
+  const chart = p => { const d = [p[0] - C[0], p[1] - C[1], p[2] - C[2]], L = Math.hypot(d[0], d[1], d[2]), ph = Math.acos(clamp(d[1] / L, -1, 1)), th = Math.atan2(d[2], d[0]); return [ph * Math.cos(th), ph * Math.sin(th)]; };
+  const front = (x, y) => { let lo = 0, hi = 0.35; for (let k = 0; k < 28; k++) { const m = (lo + hi) / 2; if (out(x, y, m) < 0) lo = m; else hi = m; } return [x, y, (lo + hi) / 2]; };
+  const rimPh = (th, yc) => { let lo = 0.05, hi = Math.PI - 0.05; for (let k = 0; k < 28; k++) { const m = (lo + hi) / 2; if (hit(th, m)[1] > yc) lo = m; else hi = m; } return (lo + hi) / 2; };
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const shell = (holes, T, { rimY = 0, NS = 160, NR = 90, R0 = 0.16, Lp = 0.009 } = {}) => {
+    const phR = Array.from({ length: NS }, (_, i) => rimPh(TAU * i / NS, rimY)), M = 360, phF = rimPh(Math.PI / 2, rimY), acc = [0];
+    let q0 = hit(Math.PI / 2, 0); for (let j = 1; j <= M; j++) { const q = hit(Math.PI / 2, phF * j / M); acc.push(acc[j - 1] + Math.hypot(q[0] - q0[0], q[1] - q0[1], q[2] - q0[2])); q0 = q; }
+    const S = [0]; for (let k = 1; k <= NR; k++) { const tg = acc[M] * k / NR; let j = 1; while (j < M && acc[j] < tg) j++; S.push((j - 1 + (tg - acc[j - 1]) / Math.max(1e-12, acc[j] - acc[j - 1])) / M); }   // rings at even steps of real length down the front
+    const node = (k, i) => { if (k === 0) return [0, 0]; i = ((i % NS) + NS) % NS; const th = TAU * i / NS, ph = S[k] * phR[i]; return [ph * Math.cos(th), ph * Math.sin(th)]; };
+    const loc = ([u, v]) => { const ph = Math.hypot(u, v); let th = Math.atan2(v, u); if (th < 0) th += TAU; const fi = th / TAU * NS, i = Math.floor(fi) % NS, f = fi - Math.floor(fi), s = ph / (phR[i] * (1 - f) + phR[(i + 1) % NS] * f); let k = 0; while (k < NR - 1 && S[k + 1] <= s) k++; return [k, i]; };
+    let W = holes.map(h => { let k0 = 1e9, k1 = -1, i0 = 1e9, i1 = -1; for (const p of h) { const [k, i] = loc(p); k0 = Math.min(k0, k); k1 = Math.max(k1, k); i0 = Math.min(i0, i); i1 = Math.max(i1, i); }
+      if (k0 < 2 || i0 < 1 || i1 > NS - 3 || i1 - i0 > NS / 2) throw new Error('hlmShell: an opening at the crown or across th = 0'); return { k0: k0 - 1, k1: Math.min(NR, k1 + 2), i0: i0 - 1, i1: i1 + 2, h: [h] }; });
+    for (let again = true; again;) { again = false;   // windows that overlap become one
+      for (let a = 0; a < W.length && !again; a++) for (let b = a + 1; b < W.length; b++) { const A = W[a], B = W[b];
+        if (A.k0 < B.k1 && B.k0 < A.k1 && A.i0 < B.i1 && B.i0 < A.i1) { W[a] = { k0: Math.min(A.k0, B.k0), k1: Math.max(A.k1, B.k1), i0: Math.min(A.i0, B.i0), i1: Math.max(A.i1, B.i1), h: A.h.concat(B.h) }; W.splice(b, 1); again = true; break; } } }
+    const tris = [], inW = (k, i) => W.some(w => k >= w.k0 && k < w.k1 && i >= w.i0 && i < w.i1);
+    for (let k = 0; k < NR; k++) for (let i = 0; i < NS; i++) { if (inW(k, i)) continue;
+      if (k === 0) tris.push([node(0, 0), node(1, i), node(1, i + 1)]); else { const a = node(k, i), b = node(k, i + 1), c = node(k + 1, i), d = node(k + 1, i + 1); tris.push([a, c, d], [a, d, b]); } }
+    // a patch is triangulated in (th, s) (s = ph / the rim's ph): there its cells are a RECTANGLE and an opening drawn
+    // level is a straight band; in the chart both curve and earcut laid ears across the eye slits. The window's edge
+    // points are nudged 1e-7 in and out by turns only for earcut (it drops points in an exact line, which left holes
+    // against the grid); every vertex keeps its true chart place
+    const prAt = th => { const fi = th / TAU * NS, i = Math.floor(fi) % NS, f = fi - Math.floor(fi); return phR[i] * (1 - f) + phR[(i + 1) % NS] * f; };
+    const toQ = c => { let th = Math.atan2(c[1], c[0]); if (th < 0) th += TAU; return [th, Math.hypot(c[0], c[1]) / prAt(th)]; }, toC = q => { const ph = q[1] * prAt(q[0]); return [ph * Math.cos(q[0]), ph * Math.sin(q[0])]; };
+    const lenQ = (a, b) => { const pr = prAt((a.q[0] + b.q[0]) / 2); return R0 * Math.hypot(Math.sin((a.q[1] + b.q[1]) / 2 * pr) * (b.q[0] - a.q[0]), pr * (b.q[1] - a.q[1])); };   // about metres
+    for (const w of W) { const ct = [], pn = (k, i) => ct.push({ q: [TAU * i / NS, S[k]], c: node(k, i) });   // a patch: its cells' outline, the openings in it as holes, earcut, long edges split
+      for (let i = w.i0; i <= w.i1; i++) pn(w.k0, i); for (let k = w.k0 + 1; k <= w.k1; k++) pn(k, w.i1);
+      for (let i = w.i1 - 1; i >= w.i0; i--) pn(w.k1, i); for (let k = w.k1 - 1; k > w.k0; k--) pn(k, w.i0);
+      const hs = w.h.map(h => h.map(c => ({ q: toQ(c), c }))), cv = ct.map((p, j) => new THREE.Vector2(p.q[0] + (j % 2 ? 1e-7 : -1e-7), p.q[1] + (j % 2 ? -1e-7 : 1e-7))), hv = hs.map(h => h.map(p => new THREE.Vector2(p.q[0], p.q[1])));
+      const fs = THREE.ShapeUtils.triangulateShape(cv, hv), all = ct.slice(0, cv.length).concat(...hs.map((h, a) => h.slice(0, hv[a].length))), st = fs.map(f => f.map(j => all[j]));
+      while (st.length) { const tr = st.pop(), d = k => lenQ(tr[k], tr[(k + 1) % 3]), e = [0, 1, 2].reduce((a, b) => d(b) > d(a) ? b : a, 0);
+        if (d(e) <= Lp) { tris.push(tr.map(p => p.c)); continue; } const a = tr[e], b = tr[(e + 1) % 3], c = tr[(e + 2) % 3], mq = [(a.q[0] + b.q[0]) / 2, (a.q[1] + b.q[1]) / 2], m = { q: mq, c: toC(mq) }; st.push([a, m, c], [m, b, c]); } }
+    const cache = new Map(), at = (u, v) => { const key = Math.round(u * 1e7) + ',' + Math.round(v * 1e7); let s0 = cache.get(key); if (!s0) { const p = hit(Math.atan2(v, u), Math.hypot(u, v)); s0 = [p, nrm(p)]; cache.set(key, s0); } return s0; };
+    const P = [], N = [], put = (q, n) => { P.push(q[0], q[1], q[2]); N.push(n[0], n[1], n[2]); }, off = (s0, dz) => [s0[0][0] + s0[1][0] * dz, s0[0][1] + s0[1][1] * dz, s0[0][2] + s0[1][2] * dz], neg = n => [-n[0], -n[1], -n[2]];
+    const tri = (A, B, C3, nA, nB, nC, want) => { const g = cross([B[0] - A[0], B[1] - A[1], B[2] - A[2]], [C3[0] - A[0], C3[1] - A[1], C3[2] - A[2]]); if (dot(g, want) < 0) { put(A, nA); put(C3, nC); put(B, nB); } else { put(A, nA); put(B, nB); put(C3, nC); } };   // wound to face 'want'
+    for (const [a, b, c] of tris) { const A = at(a[0], a[1]), B = at(b[0], b[1]), Cc = at(c[0], c[1]), wn = [A[1][0] + B[1][0] + Cc[1][0], A[1][1] + B[1][1] + Cc[1][1], A[1][2] + B[1][2] + Cc[1][2]];
+      tri(off(A, 0), off(B, 0), off(Cc, 0), A[1], B[1], Cc[1], wn); tri(off(A, -T), off(B, -T), off(Cc, -T), neg(A[1]), neg(B[1]), neg(Cc[1]), neg(wn)); }   // the outer face, the inner face T under it
+    const wall = (loop, hole) => { let ar = 0; for (let j = 0; j < loop.length; j++) { const p = loop[j], q = loop[(j + 1) % loop.length]; ar += p[0] * q[1] - q[0] * p[1]; }
+      if ((ar > 0) === hole) loop = loop.slice().reverse();   // the rim counter-clockwise, the openings clockwise: away from the metal = the chart's right-hand normal
+      const L = loop.length, S0 = loop.map(p => at(p[0], p[1])), wn = loop.map((p, j) => { const pa = loop[(j + L - 1) % L], pc = loop[(j + 1) % L], a3 = S0[(j + L - 1) % L][0], c3 = S0[(j + 1) % L][0], n = S0[j][1];
+        let w = cross([c3[0] - a3[0], c3[1] - a3[1], c3[2] - a3[2]], n); const du = pc[0] - pa[0], dv = pc[1] - pa[1], dl = Math.hypot(du, dv) || 1, e = 1e-4, u2 = p[0] + e * dv / dl, v2 = p[1] - e * du / dl, q = hit(Math.atan2(v2, u2), Math.hypot(u2, v2)), p3 = S0[j][0];
+        if (dot(w, [q[0] - p3[0], q[1] - p3[1], q[2] - p3[2]]) < 0) w = neg(w); const wl = Math.hypot(w[0], w[1], w[2]) || 1; return [w[0] / wl, w[1] / wl, w[2] / wl]; });
+      for (let j = 0; j < L; j++) { const j1 = (j + 1) % L, Ao = off(S0[j], 0), Bo = off(S0[j1], 0), Ai = off(S0[j], -T), Bi = off(S0[j1], -T), want = [wn[j][0] + wn[j1][0], wn[j][1] + wn[j1][1], wn[j][2] + wn[j1][2]];
+        tri(Ao, Ai, Bo, wn[j], wn[j], wn[j1], want); tri(Bo, Ai, Bi, wn[j1], wn[j], wn[j1], want); } };
+    wall(Array.from({ length: NS }, (_, i) => node(NR, i)), false); for (const h of holes) wall(h, true);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); return g; };
+  // a raised band swept along surface points: a section of half width w across and h out (ex 2 = round, 6 = a flat strap
+  // with rounded edges), sunk 'sink' of h into the steel, its normals from the section itself; an open band is cut square
+  // at both ends with a flat cap. (Tapered tips had normals 90 deg off their faces, so the pack's crease pass rebuilt the
+  // whole helmet's normals from its faces: hatched shading round the eye slits, and 200 ms.) o.top(p, w, h, sink) = the
+  // point on such a band's top over surface point p
+  const strap = (pts, w, h, sink = 0.35, closed = false, ex = 2) => { const N = pts.length, M = ex > 2 ? 28 : 16, P = [], NN = [], idx = [], at = i => pts[closed ? (i + N) % N : Math.max(0, Math.min(N - 1, i))];
+    const sp = v => Math.sign(v) * Math.pow(Math.abs(v), 2 / ex), sn = v => Math.sign(v) * Math.pow(Math.abs(v), 2 - 2 / ex), F = [];
+    for (let i = 0; i < N; i++) { const p = pts[i], n = nrm(p), q = at(i + 1), r = at(i - 1), b0 = cross(n, [q[0] - r[0], q[1] - r[1], q[2] - r[2]]), bl = Math.hypot(b0[0], b0[1], b0[2]) || 1, b = [b0[0] / bl, b0[1] / bl, b0[2] / bl]; F.push([p, n, b, cross(b, n)]);
+      for (let j = 0; j < M; j++) { const a = TAU * j / M, c = Math.cos(a), s = Math.sin(a), cw = sp(c) * w, sh = (sp(s) + 1 - 2 * sink) * h * 0.5, gx = sn(c) / w, gy = sn(s) / (h / 2), gl = Math.hypot(gx, gy) || 1;
+        P.push(p[0] + b[0] * cw + n[0] * sh, p[1] + b[1] * cw + n[1] * sh, p[2] + b[2] * cw + n[2] * sh); NN.push((b[0] * gx + n[0] * gy) / gl, (b[1] * gx + n[1] * gy) / gl, (b[2] * gx + n[2] * gy) / gl); } }
+    for (let i = 0; i < (closed ? N : N - 1); i++) for (let j = 0; j < M; j++) { const i1 = (i + 1) % N, a = i * M + j, c = i * M + (j + 1) % M, a1 = i1 * M + j, c1 = i1 * M + (j + 1) % M; idx.push(a, c, a1, c, c1, a1); }   // (the section turns round the path's direction: this order faces out)
+    if (!closed) for (const [i, sg] of [[0, -1], [N - 1, 1]]) { const [p, n, , tg] = F[i], o = [tg[0] * sg, tg[1] * sg, tg[2] * sg], base = P.length / 3, sh = (1 - 2 * sink) * h * 0.5;   // the square-cut end: a flat cap facing along the band
+      P.push(p[0] + n[0] * sh, p[1] + n[1] * sh, p[2] + n[2] * sh); NN.push(...o); for (let j = 0; j < M; j++) { P.push(P[3 * (i * M + j)], P[3 * (i * M + j) + 1], P[3 * (i * M + j) + 2]); NN.push(...o); }
+      for (let j = 0; j < M; j++) { const a = base + 1 + j, c = base + 1 + (j + 1) % M; if (sg > 0) idx.push(base, a, c); else idx.push(base, c, a); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(NN, 3)); g.setIndex(idx); return g; };
+  const top = (p, h, sink = 0.35) => { const n = nrm(p), d = (1 - sink) * h; return [p[0] + n[0] * d, p[1] + n[1] * d, p[2] + n[2] * d, n]; };
+  const rivet = (p, h, sink, r = 0.0032, rise = 0.0019) => { const [x, y, z, n] = top(p, h, sink), g = new THREE.SphereGeometry(r, 16, 10).scale(1, rise / r, 1);   // a domed rivet head on a band's top (a closed squashed ball, its lower half in the band)
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(n[0], n[1], n[2]))); return g.translate(x - n[0] * 0.0002, y - n[1] * 0.0002, z - n[2] * 0.0002); };
+  return { hit, nrm, chart, front, rimPh, shell, strap, rivet }; }
+// an outline with no edge longer than 'step' (points added along the long sides): every edge of an opening must follow
+// the curved face (a long straight side became a chord inside the steel, its wall out of line with the faces)
+const hlmDense = (poly, step) => { const o = []; for (let j = 0; j < poly.length; j++) { const a = poly[j], b = poly[(j + 1) % poly.length], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step)); for (let k = 0; k < n; k++) o.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } return o; };
+// the great helm's outer surface: a squarish (superellipse) tube with a low dome over its top, the top edge rounded 25 mm
+const KHELM_GREAT_OUT = (x, y, z) => { const a = 0.112, b = 0.13, H = 0.29, q = Math.pow(Math.pow(Math.abs(x) / a, 2.4) + Math.pow(Math.abs(z) / b, 2.4), 1 / 2.4);
+  return sdMax((q - 1) * 0.115, y - (H + 0.022 * Math.max(0, 1 - (x / a) ** 2 - (z / b) ** 2)), 0.025); };
+const KHELM_GEO = {};
+// the GREAT HELM from the shell: 7.5 mm steel, two eye slits (corners rounded 4 mm) either side of the cross, twelve
+// breathing holes on its right cheek, a raised cross down the face and a brow band over the slits as swept straps, a
+// rolled rim round the bottom edge. The same outer surface, sizes and openings as the SDF version it replaces
+function khelmGreatGeo() {
+  if (KHELM_GEO.great) return KHELM_GEO.great;
+  const H = hlmShell(KHELM_GREAT_OUT, [0, 0.16, 0]), ch = p => H.chart(p), rr = (cx, cy, hx, hy, r, n = 10) => { const o = [];   // a rounded rectangle drawn face-on
+    for (const [sx, sy, a0] of [[1, 1, 0], [-1, 1, Math.PI / 2], [-1, -1, Math.PI], [1, -1, 1.5 * Math.PI]]) for (let k = 0; k <= n; k++) { const a = a0 + Math.PI / 2 * k / n; o.push([cx + sx * (hx - r) + r * Math.cos(a), cy + sy * (hy - r) + r * Math.sin(a)]); }
+    return o; };
+  const holes = [];
+  for (const s of [-1, 1]) holes.push(hlmDense(rr(s * 0.054, 0.192, 0.043, 0.0068, 0.004), 0.0025).map(([x, y]) => ch(H.front(x, y))));   // the eye slits
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) { const cx = 0.034 + i * 0.018, cy = 0.07 + j * 0.022; holes.push(Array.from({ length: 20 }, (_, k) => ch(H.front(cx + 0.0042 * Math.cos(2 * Math.PI * k / 20), cy + 0.0042 * Math.sin(2 * Math.PI * k / 20))))); }   // the breathing holes
+  const parts = [H.shell(holes, 0.0075)];
+  const cr = []; for (let i = 0; i <= 52; i++) cr.push(H.front(0, 0.016 + (0.276 - 0.016) * i / 52)); parts.push(H.strap(cr, 0.0115, 0.006, 0.3, false, 6));   // the cross, a flat strap down the face 4.2 mm proud (over the brow band)
+  const thOf = x => { const c = ch(H.front(x, 0.219)); return Math.atan2(c[1], c[0]); };
+  for (const [t0, t1] of [[-0.45, thOf(0.006)], [thOf(-0.006), Math.PI + 0.45]]) { const bw = [], n = Math.ceil((t1 - t0) / 0.05); for (let i = 0; i <= n; i++) { const th = t0 + (t1 - t0) * i / n; bw.push(H.hit(th, H.rimPh(th, 0.219))); }
+    parts.push(H.strap(bw, 0.0095, 0.0048, 0.3, false, 6)); }   // the brow band round the front, 3.4 mm proud, in two halves that end under the cross
+  for (const y of [0.028, 0.105, 0.262]) parts.push(H.rivet(H.front(0, y), 0.006, 0.3));   // rivets: three down the cross,
+  for (const th of [-0.36, Math.PI / 2 - 0.8, Math.PI / 2 + 0.8, Math.PI + 0.36]) parts.push(H.rivet(H.hit(th, H.rimPh(th, 0.219)), 0.0048, 0.3));   // four along the brow band
+  const rp = []; for (let i = 0; i < 160; i++) { const th = 2 * Math.PI * i / 160; rp.push(H.hit(th, H.rimPh(th, 0.0035))); } parts.push(H.strap(rp, 0.0045, 0.0045, 0.5, true));   // the rolled rim
+  return (KHELM_GEO.great = tcMerge(parts)); }
 // half width of each helmet at its rim (the armour's gorget is fitted inside the steel there)
 const MDV_HELM_A = { great: 0.112, bascinet: 0.104, barbute: 0.1076 };
 function mdvHelm(kind) { const k = MDV_HELM_A[kind] ? kind : 'great';
   // (12-06 hunt) the great helm on a 3 mm grid: its 3.8 mm raised bands aliased on 3.8 mm; it also builds faster warm
   // (8-17 ms vs 118: the coarse mesh tripped the crease pass on every build), cold about the same (331 vs 355 ms)
+  if (k === 'great') return tagMesh(khelmGreatGeo().clone(), 'glass');   // (12-07 bath, ITEM AE) real geometry
   return tagMesh(mdvSd('helm|' + k, mdvHelmF(k), [-0.136, -0.004, -0.152], [0.136, 0.34, k === 'bascinet' ? 0.262 : 0.16], k === 'bascinet' ? 0.0038 : 0.0030), 'glass'); }
 // how high a helmet sits on a stand's ball (centre cy, radius rb, y scale sy): lowered from above until the inside
 // first meets the ball, then 1.5 mm into it (so it rests, and the float check sees the contact); cached per kind
