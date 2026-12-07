@@ -31223,37 +31223,63 @@ const PPLN_DEF = { kind: 'dart' };
 const PPLN_PRESETS = [['Paper plane', {}], ['Paper glider', { kind: 'glider' }]];
 const PPLN_TABS = [{ id: 'shape', name: 'Paper plane', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['dart', 'Dart (22 cm)'], ['glider', 'Glider (broad wings)']] }] }];
 const paperPlaneWords = P => P.kind === 'glider' ? 'A paper glider with broad folded wings, resting tilted on its keel and one wing tip.' : 'A classic folded paper plane (a dart) resting tilted on its keel and one wing tip.';
-// a flat convex sheet through 3D points (in order, counter-clockwise seen from its top), th thick, flat shaded.
-// The normal is NEWELL'S over all the points: from the first three it came out along x on the dart's +z wing (those
-// three all lay on the tail edge, nearly in a line), so its two faces lay in ONE plane and shaded each other in speckles.
-function pplPanel(pts, th, zone) {
-  const P3 = pts.map(p => new THREE.Vector3(...p)), N = P3.length, n = new THREE.Vector3();
-  for (let i = 0; i < N; i++) { const a = P3[i], b = P3[(i + 1) % N]; n.x += (a.y - b.y) * (a.z + b.z); n.y += (a.z - b.z) * (a.x + b.x); n.z += (a.x - b.x) * (a.y + b.y); }
-  n.normalize();
-  const top = P3.map(p => p.clone().addScaledVector(n, th / 2)), bot = P3.map(p => p.clone().addScaledVector(n, -th / 2)), v = [];
-  const tri = (a, b, c) => v.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
-  for (let i = 1; i < N - 1; i++) { tri(top[0], top[i], top[i + 1]); tri(bot[0], bot[i + 1], bot[i]); }
-  for (let i = 0; i < N; i++) { const j = (i + 1) % N; tri(bot[i], bot[j], top[j]); tri(bot[i], top[j], top[i]); }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.computeVertexNormals();
-  return tagMesh(geo, zone);
+// ONE folded sheet (12-07, the user: the wing drew flat dark grey and the keel halves hung as loose slivers: they were
+// five separate slabs, the keel halves open at the bottom and crossing the wings at the fold). The section across the
+// plane is one continuous strip: right wing tip -> the wing fold -> down the keel wall -> the bottom crease -> up the
+// other wall -> the other wing fold -> its tip, th thick, every fold MITRED, swept from the nose (a point) to the tail.
+// Every quantity is piecewise LINEAR along the length with a section at each kink, and each keel wall is the plane
+// z = gOf(t), so every panel is an exact plane: flat shading gives one even tone per panel and crisp fold lines. The
+// strip is cut into three closed pieces at the two wing folds (they share the mitre face): the wings, and the keel.
+function pplSheet(sect, ts, L, nose, pieces) {
+  const SC = ts.map(t => ({ x: nose - t * L, ...sect(t) })), out = [];
+  for (const [i0, i1, zone] of pieces) {
+    const d = SC[0].d, v = [];
+    const ring = s => { const r = [];
+      for (let i = i0; i <= i1; i++) r.push([s.C[i][0] + d * s.M[i][0], s.C[i][1] + d * s.M[i][1]]);
+      for (let i = i1; i >= i0; i--) r.push([s.C[i][0] - d * s.M[i][0], s.C[i][1] - d * s.M[i][1]]);
+      return r; };
+    const R = SC.map((s, k) => k === 0 ? ring(SC[1]).map(() => [0, s.C[1][1]]) : ring(s));   // the nose: one point
+    let ar = 0; const r1 = R[R.length - 1];
+    for (let j = 0; j < r1.length; j++) { const p = r1[j], q = r1[(j + 1) % r1.length]; ar += p[0] * q[1] - q[0] * p[1]; }
+    const P3 = (k, p) => [SC[k].x, p[1], p[0]], flip = ar < 0;   // a side faces right of the ring's direction
+    const tri = (a, b, c) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      if (Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]) < 1e-12) return;
+      if (flip) v.push(...a, ...c, ...b); else v.push(...a, ...b, ...c); };
+    for (let k = 0; k + 1 < SC.length; k++) for (let j = 0; j < R[k].length; j++) {
+      const j2 = (j + 1) % R[k].length, A = P3(k, R[k][j]), B = P3(k, R[k][j2]), C = P3(k + 1, R[k + 1][j2]), D = P3(k + 1, R[k + 1][j]);
+      tri(A, B, C); tri(A, C, D); }
+    // the tail cap, facing -x (backwards)
+    const K = SC.length - 1, f = THREE.ShapeUtils.triangulateShape(r1.map(p => new THREE.Vector2(p[0], p[1])), []);
+    for (const [a, b, c] of f) { const A = P3(K, r1[a]), B = P3(K, r1[b]), C = P3(K, r1[c]);
+      const nx = (B[1] - A[1]) * (C[2] - A[2]) - (B[2] - A[2]) * (C[1] - A[1]);
+      if (nx > 0) v.push(...A, ...C, ...B); else v.push(...A, ...B, ...C); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.computeVertexNormals();
+    out.push(tagMesh(geo, zone));
+  }
+  return out;
 }
 function paperPlaneMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, gl = P.kind === 'glider', th = 0.0004;
-  const L = gl ? 0.2 : 0.22, S = gl ? 0.095 : 0.065, kd = gl ? 0.018 : 0.024, dz = gl ? 0.006 : 0.012, h = kd, nose = L / 2, tail = -L / 2;
-  // wings: from the fold line (y = h, z = 0) out to the tips, a little dihedral; the glider's wings are cut square at the tail
-  for (const s of [-1, 1]) {
-    const w = gl ? [[nose, h, 0], [nose - L * 0.45, h + dz * 0.6, s * S * 0.85], [tail + 0.01, h + dz, s * S], [tail, h + dz * 0.2, s * 0.004], [tail, h, 0]]
-      : [[nose, h, 0], [tail, h + dz, s * S], [tail, h + dz * 0.15, s * 0.003], [tail, h, 0]];
-    // the panel must wind with its normal UP (+y): flip the order on one side
-    add(pplPanel(s > 0 ? w.slice().reverse() : w, th, 'glass'));
-    // the keel half: the fold at the top, a flat bottom from 6 cm behind the nose to the tail, a slight V
-    const kv = s * 0.0016, kp = [[nose - 0.002, h, 0], [tail, h, 0], [tail, 0, kv], [nose - (gl ? 0.05 : 0.065), 0, kv]];
-    add(pplPanel(s > 0 ? kp : kp.slice().reverse(), th, 'cap'));
-  }
-  // rest on the keel's outer bottom edge (y 0, z = the V + half a sheet) and the +z wing tip's underside: roll about x
-  // until both are equally low (turning about the fold line itself left the tip 1.2 mm up, part_min 11-28)
-  const kvz = 0.0016 + th / 2, roll = Math.atan2(h + dz - th / 2, S - kvz);
-  g.rotation.x = roll;
+  const g = new THREE.Group(), gl = P.kind === 'glider', th = 0.0004, d = th / 2;
+  const L = gl ? 0.2 : 0.22, S = gl ? 0.095 : 0.065, kd = gl ? 0.018 : 0.024, dz = gl ? 0.006 : 0.012, h = kd, nose = L / 2, a = dz / S;
+  // the keel deepens from the nose to its full depth tk of the way back, then runs level (the plane rests on it);
+  // the dart's wing is one triangle, the glider's has a shoulder at 45 % and runs straight back to a square tail
+  const tk = gl ? 0.25 : 0.3, ts = gl ? [0, 0.03, tk, 0.45, 0.955, 1] : [0, 0.03, tk, 1];
+  const wOf = t => !gl ? S * t : t <= 0.45 ? 0.85 * S * t / 0.45 : t <= 0.955 ? S * (0.85 + 0.15 * (t - 0.45) / 0.505) : S;
+  const gOf = t => d + 0.0003 + 0.0008 * t;   // half the keel's width at the wing fold: the walls open a little to the tail
+  const sect = t => {
+    const w = wOf(t), gz = gOf(t), yb = h - kd * Math.min(1, t / tk), yt = h + a * (w - gz);
+    const C = [[w, yt], [gz, h], [gz, yb], [-gz, yb], [-gz, h], [-w, yt]];
+    const N = C.slice(1).map((c, i) => { const dx = c[0] - C[i][0], dy = c[1] - C[i][1], l = Math.hypot(dx, dy); return [-dy / l, dx / l]; });
+    // the offset of each point (outside = under the wings, outside the keel): a mitre at every fold
+    const M = C.map((c, i) => { if (i === 0) return N[0]; if (i === C.length - 1) return N[N.length - 1];
+      const m = [N[i - 1][0] + N[i][0], N[i - 1][1] + N[i][1]], l = Math.hypot(m[0], m[1]), k = 1 / ((m[0] * N[i][0] + m[1] * N[i][1]) / l);
+      return [m[0] / l * k, m[1] / l * k]; });
+    return { C, M, d };
+  };
+  for (const m of pplSheet(sect, ts, L, nose, [[0, 1, 'glass'], [1, 4, 'cap'], [4, 5, 'glass']])) g.add(m);
+  // rest on the keel's +z bottom fold and the +z wing tip's underside: roll about x until both are equally low
+  const e = sect(1), k1 = [e.C[2][0] + d * e.M[2][0], e.C[2][1] + d * e.M[2][1]], w1 = [e.C[0][0] + d * e.M[0][0], e.C[0][1] + d * e.M[0][1]];
+  g.rotation.x = Math.atan2(w1[1] - k1[1], w1[0] - k1[0]);
   return centreGroup(new THREE.Group().add(g));
 }
 // TOY ROBOT (a retro tin wind-up robot about 24 cm tall): box feet and legs, a hip block, a box torso with a raised chest
