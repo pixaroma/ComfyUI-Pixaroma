@@ -17956,7 +17956,10 @@ function filmReelMesh(P) {
   let y0 = 0;
   if (P.show !== 'reel') for (let i = 0, n = P.show === 'tins' ? 4 : 3; i < n; i++) {   // a can: the tin, its lid a hair wider over the top
     const dx = (rnd() - 0.5) * 0.008, dz = (rnd() - 0.5) * 0.008;
-    parts.cap.push(...strips([[0, 0], [0.198, 0], [0.2, 0.002], [0.2, 0.024], [0.203, 0.024], [0.204, 0.026], [0.204, 0.036], [0.202, 0.038], [0, 0.038]]).map(q => q.translate(dx, y0, dz))); y0 += 0.038; }
+    // the lid's top (12-07, top-view looker: 'a plain flat disc, the stack reads as plates'): two pressed stiffening rings
+    // 1.2 mm high, like a real steel film can; each can stands on the rings of the one below (0.1 mm over them)
+    parts.cap.push(...strips([[0, 0], [0.198, 0], [0.2, 0.002], [0.2, 0.024], [0.203, 0.024], [0.204, 0.026], [0.204, 0.036], [0.202, 0.038], [0.176, 0.038], [0.173, 0.0392], [0.167, 0.0392], [0.164, 0.038],
+      [0.126, 0.038], [0.123, 0.0392], [0.117, 0.0392], [0.114, 0.038], [0, 0.038]]).map(q => q.translate(dx, y0, dz))); y0 += 0.0393; }
   if (P.show !== 'tins') {
     // the flanges: a disc with five windows between a 55 and a 165 mm radius, spokes between them
     const fl = new THREE.Shape(); fl.absarc(0, 0, Rf, 0, 2 * Math.PI, false);
