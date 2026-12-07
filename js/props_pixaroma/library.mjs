@@ -14035,18 +14035,20 @@ function whiteboardMesh(P) {
   add(sfBox(w + 0.04, 0.02, 0.024, 0, cy + h / 2 - 0.001, 0, 'label', 0.004)); add(sfBox(w + 0.04, 0.02, 0.024, 0, cy - h / 2 - 0.019, 0, 'label', 0.004));
   for (const s of [-1, 1]) add(sfBox(0.02, h + 0.002, 0.024, s * (w / 2 + 0.01), cy - h / 2 - 0.001, 0, 'label', 0.004));
   const tw = Math.min(0.8, w * 0.6), ty = cy - h / 2 - 0.025; add(sfBox(tw, 0.006, 0.06, 0, ty, 0.036, 'label', 0.002)); add(sfBox(tw, 0.022, 0.006, 0, ty, 0.063, 'label', 0.002));
-  if (P.markers === 'yes') { for (const [mx, mz] of [[-0.12, 0.028], [-0.02, 0.045]]) { const m = new THREE.CylinderGeometry(0.009, 0.009, 0.13, 16); m.rotateZ(Math.PI / 2); m.translate(mx, ty + 0.0145, mz); add(tagMesh(m, 'liquid')); }
+  if (P.markers === 'yes') { for (const [mx, mz] of [[-0.12, 0.028], [-0.02, 0.045]]) { const m = new THREE.CylinderGeometry(0.009, 0.009, 0.13, 20); m.rotateZ(Math.PI / 2); m.translate(mx, ty + 0.0145, mz); add(tagMesh(m, 'liquid')); }
     add(sfBox(0.12, 0.032, 0.048, 0.15, ty + 0.0055, 0.036, 'liquid', 0.006)); }
   if (P.drawing === 'yes') { const zf = 0.0065, L = [], box = (x0, y0, bw, bh) => { const rr = 0.012, pts = []; for (let k = 0; k <= 40; k++) { const [a, b] = gaRR(bw / 2, bh / 2, rr, 40)[k % 40]; pts.push(ofV(x0 + a, y0 + b, zf)); } L.push(pts); };
     const sx = w / 1.2, sy = h / 0.9; box(-0.38 * sx, cy + 0.2 * sy, 0.22 * sx, 0.12 * sy); box(0.02 * sx, cy + 0.2 * sy, 0.22 * sx, 0.12 * sy); box(0.38 * sx, cy - 0.12 * sy, 0.22 * sx, 0.12 * sy);
     L.push([ofV(-0.26 * sx, cy + 0.2 * sy, zf), ofV(-0.1 * sx, cy + 0.2 * sy, zf)], [ofV(0.13 * sx, cy + 0.15 * sy, zf), ofV(0.3 * sx, cy - 0.05 * sy, zf)], [ofV(-0.12 * sx, cy + 0.225 * sy, zf), ofV(-0.1 * sx, cy + 0.2 * sy, zf), ofV(-0.12 * sx, cy + 0.175 * sy, zf)]);
     const ch = []; for (let k = 0; k <= 30; k++) { const t = k / 30; ch.push(ofV((-0.5 + 0.5 * t) * sx, cy + (-0.3 + 0.15 * t + 0.05 * Math.sin(t * 9)) * sy, zf)); } L.push(ch);
-    for (const pts of L) add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.1), pts.length * 3, 0.0022, 5, false), 'cap')); }
+    for (const pts of L) add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.1), pts.length * 3, 0.0022, 9, false), 'cap')); }
+  // (12-07) "No stand": the board, its frame and pen tray alone, upright on the frame's bottom (for a wall)
+  if (P.stand !== 'none') {
   for (const s of [-1, 1]) { const x = s * px; add(sfBox(0.04, 0.04, 0.6, x, 0.07, 0, 'cap', 0.006)); add(sfBox(0.04, top - 0.105, 0.026, x, 0.105, 0, 'cap', 0.004));
     for (const z of [-0.27, 0.27]) add(ofCastor(x, z, 0.3 * s + z, 0.072));
-    add(tagMesh(new THREE.CylinderGeometry(0.016, 0.016, px - 0.02 - w / 2 - 0.016, 16).rotateZ(Math.PI / 2).translate(s * (w / 2 + 0.018 + (px - 0.02 - w / 2 - 0.016) / 2), cy, 0), 'label'));
-    add(tagMesh(new THREE.CylinderGeometry(0.026, 0.026, 0.02, 24).rotateZ(Math.PI / 2).translate(s * (px + 0.028), cy, 0), 'foot')); }
-  add(sfBox(2 * px, 0.03, 0.02, 0, 0.28, 0, 'cap', 0.004));
+    add(tagMesh(new THREE.CylinderGeometry(0.016, 0.016, px - 0.02 - w / 2 - 0.016, 28).rotateZ(Math.PI / 2).translate(s * (w / 2 + 0.018 + (px - 0.02 - w / 2 - 0.016) / 2), cy, 0), 'label'));
+    add(tagMesh(new THREE.CylinderGeometry(0.026, 0.026, 0.02, 36).rotateZ(Math.PI / 2).translate(s * (px + 0.028), cy, 0), 'foot')); }
+  add(sfBox(2 * px, 0.03, 0.02, 0, 0.28, 0, 'cap', 0.004)); }
   return centreGroup(new THREE.Group().add(g));
 }
 // FLASHLIGHT (a metal torch 15 cm long, lying on its side or standing on its tail): closed lathes along y (tail cap,
@@ -15527,17 +15529,19 @@ function scrlMesh(P) {
 // HAMMOCK (REAL size, a spreader-bar hammock on its stand: the stand 3.7 m long, the bed 2 m long and 1.2 m wide,
 // sagging 22 cm to 63 cm over the floor): two feet, a base beam, two uprights leaning out to hooks 1.28 m up, five
 // ropes fanned from each hook to a spreader bar, the bed a thin strip hanging between the bars (a cosine sag)
-const HAMK_ZONES = 'Zones colours: red = the hammock bed, yellow = the spreader bars and hooks, purple = the ropes, green = the stand.';
-const HAMK_DEF = {};
+// (12-07) "No stand": the bed, spreader bars, ropes and the end rings alone, the bed's low point on the floor (to hang between two trees)
+const HAMK_ZONES = P => P.stand === 'none' ? 'Zones colours: red = the hammock bed, yellow = the spreader bars and the end rings, purple = the ropes.' : 'Zones colours: red = the hammock bed, yellow = the spreader bars and hooks, purple = the ropes, green = the stand.';
+const HAMK_DEF = { stand: 'on' };
 const HAMK_PRESETS = [['Hammock on a stand', {}]];
-const HAMK_TABS = [{ id: 'shape', name: 'Hammock', rows: [] }];
-const hamkWords = () => 'A fabric hammock with wooden spreader bars hanging on ropes from a free-standing wooden hammock stand.';
-function hamkMesh() {
+const HAMK_TABS = [{ id: 'shape', name: 'Hammock', rows: [NOSTAND()] }];
+const hamkWords = P => P.stand === 'none' ? 'A fabric hammock with wooden spreader bars, its ropes gathered into an end ring at each end, no stand.' : 'A fabric hammock with wooden spreader bars hanging on ropes from a free-standing wooden hammock stand.';
+function hamkMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = (x, y, z) => new THREE.Vector3(x, y, z), ropes = [];
   const rg = (a, b, r) => { const d = b.clone().sub(a); return new THREE.CylinderGeometry(r, r, d.length(), 8).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); };
-  for (const s of [-1, 1]) add(sfBox(0.1, 0.08, 0.9, s * 1.5, 0, 0, 'foot', 0.015));   // the feet
-  add(sfBox(3.0, 0.1, 0.1, 0, 0.07, 0, 'foot', 0.015));   // the base beam, 1 cm into the feet, ending over their middles (3.2 long its corners stood past them: float_audit saw it loose)
-  for (const s of [-1, 1]) { add(tagMesh(rg(V3(s * 1.45, 0.12, 0), V3(s * 1.87, 1.33, 0), 0.05), 'foot'));   // an upright, from inside the base beam's end
+  const ON = P.stand !== 'none';
+  if (ON) for (const s of [-1, 1]) add(sfBox(0.1, 0.08, 0.9, s * 1.5, 0, 0, 'foot', 0.015));   // the feet
+  if (ON) add(sfBox(3.0, 0.1, 0.1, 0, 0.07, 0, 'foot', 0.015));   // the base beam, 1 cm into the feet, ending over their middles (3.2 long its corners stood past them: float_audit saw it loose)
+  for (const s of [-1, 1]) { if (ON) add(tagMesh(rg(V3(s * 1.45, 0.12, 0), V3(s * 1.87, 1.33, 0), 0.05), 'foot'));   // an upright, from inside the base beam's end
     add(tagMesh(new THREE.TorusGeometry(0.04, 0.008, 8, 45).translate(s * 1.77, 1.2, 0), 'label'));   // its hook ring, on the upright's inner side in the ropes' plane (r78: centred on the upright's axis it was wholly inside it)
     add(tagMesh(new THREE.CylinderGeometry(0.02, 0.02, 1.26, 16).rotateX(Math.PI / 2).translate(s * 1.0, 0.85, 0), 'label'));   // the spreader bar
     for (let k = 0; k < 5; k++) ropes.push(rg(V3(s * 1.77, 1.16, 0), V3(s * 1.0, 0.85, -0.58 + k * 0.29), 0.005)); }   // ropes, from the ring's bottom (on its tube's centre line) into the bar
@@ -19475,11 +19479,13 @@ function monkeyBarsMesh(P) {
 // PUNCHING BAG (REAL size, a heavy bag 1.2 m x 350 mm (or a short one 0.9 m x 380 mm) with two straps, hanging on four
 // link chains from D-rings on its top to a swivel under the arm of a steel bag stand: a U base open to the front, a
 // 2.17 m post braced down to the base, a 0.75 m arm with its brace, a weight plate on each of two back pegs)
-const PBG_ZONES = 'Zones colours: red = the stand, yellow = the bag, green = the weight plates on their pegs, purple = the chains, swivel, D-rings and straps.';
-const PBG_DEF = { bag: 'heavy' };
+// (12-07) "No stand": the bag alone on its bottom, its chains up to the swivel (to hang from a ceiling hook)
+const PBG_ZONES = P => P.stand === 'none' ? 'Zones colours: yellow = the bag, purple = the chains, swivel, D-rings and straps.' : 'Zones colours: red = the stand, yellow = the bag, green = the weight plates on their pegs, purple = the chains, swivel, D-rings and straps.';
+const PBG_DEF = { bag: 'heavy', stand: 'on' };
 const PBG_PRESETS = [['Punching bag on a stand', {}], ['Short punching bag on a stand', { bag: 'short' }]];
-const PBG_TABS = [{ id: 'shape', name: 'Punching bag', rows: [{ k: 'bag', l: 'Bag', type: 'choice', opts: [['heavy', 'Heavy bag 1.2 m'], ['short', 'Short bag 0.9 m']] }] }];
-const punchingBagWords = P => `A ${P.bag === 'short' ? 'short ' : ''}heavy punching bag hanging on four chains from a swivel under the arm of a steel bag stand, weight plates on the stand's back pegs.`;
+const PBG_TABS = [{ id: 'shape', name: 'Punching bag', rows: [{ k: 'bag', l: 'Bag', type: 'choice', opts: [['heavy', 'Heavy bag 1.2 m'], ['short', 'Short bag 0.9 m']] }, NOSTAND()] }];
+const punchingBagWords = P => P.stand === 'none' ? `A ${P.bag === 'short' ? 'short ' : ''}heavy punching bag on its own, no stand: four chains rising from its top to a swivel.`
+  : `A ${P.bag === 'short' ? 'short ' : ''}heavy punching bag hanging on four chains from a swivel under the arm of a steel bag stand, weight plates on the stand's back pegs.`;
 function punchingBagMesh(P) {
   const parts = { cap: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), zp = -0.35, zb = 0.36;
   const along = (geo, a, c) => geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), c.clone().sub(a).normalize())).translate((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2);
@@ -19487,6 +19493,7 @@ function punchingBagMesh(P) {
   // set only 5 mm into its member left a corner standing 9-11 mm proud (punch_braces.mjs)
   const bar = (a, c, w, e0 = 0, e1 = 0) => { const u = c.clone().sub(a).normalize(), a2 = a.clone().addScaledVector(u, -e0), c2 = c.clone().addScaledVector(u, e1); parts.cap.push(along(new THREE.BoxGeometry(w, c2.distanceTo(a2), w), a2, c2)); };
   // the stand: a U base open to the front, the post braced down to it, the arm forward with its brace
+  if (P.stand !== 'none') {
   parts.cap.push(sfBox(0.96, 0.06, 0.06, 0, 0, zp, 'cap', 0.004).geometry);
   for (const s of [-1, 1]) parts.cap.push(sfBox(0.06, 0.06, 0.95, s * 0.45, 0, zp + 0.445, 'cap', 0.004).geometry);
   parts.cap.push(sfBox(0.07, 2.12, 0.07, 0, 0.05, zp, 'cap', 0.004).geometry, sfBox(0.06, 0.06, 0.75, 0, 2.07, zp + 0.375, 'cap', 0.004).geometry);
@@ -19496,6 +19503,7 @@ function punchingBagMesh(P) {
   // and the base brace beside it (at 120 mm its upper-front rim cut 9.6 mm into the brace, punch_plates.mjs)
   for (const s of [-1, 1]) { const a = V(s * 0.38, 0.03, zp - 0.02), c = V(s * 0.38, 0.2, zp - 0.19), dir = c.clone().sub(a).normalize(), pc = a.clone().addScaledVector(dir, 0.16);
     parts.foot.push(along(new THREE.CylinderGeometry(0.0125, 0.0125, a.distanceTo(c), 16), a, c), along(new THREE.CylinderGeometry(0.13, 0.13, 0.03, 32), pc.clone().addScaledVector(dir, -0.015), pc.clone().addScaledVector(dir, 0.015))); }
+  }
   // the swivel: an eye bolt into the arm, the body, a ring; the bag (a lathe with rounded ends) and its two straps
   const h = P.bag === 'short' ? 0.9 : 1.2, R = P.bag === 'short' ? 0.19 : 0.175, c = 0.05, yt = 1.78;
   parts.liquid.push(new THREE.CylinderGeometry(0.006, 0.006, 0.06, 10).translate(0, 2.05, zb), new THREE.CylinderGeometry(0.014, 0.014, 0.04, 16).translate(0, 2.01, zb), new THREE.TorusGeometry(0.018, 0.004, 8, 45).translate(0, 1.975, zb));
@@ -21237,17 +21245,19 @@ function mooringBollardMesh(P) {
 // bell profile with a shoulder, a waist and a thick sound bow flaring to the lip, a crown boss bolted under a cast scroll
 // bracket, a clapper whose ball hangs just above the lip, a braided bell rope with a knot and a tassel): on a wooden desk
 // stand or a tall post. The bell's lathe runs down the inside, out along the lip and up the outside (normals outward).
-const SBL_DEF = { kind: 'desk', rope: 'yes' };
+const SBL_DEF = { kind: 'desk', rope: 'yes', stand: 'on' };
 const SBL_PRESETS = [["Ship's bell", {}], ["Ship's bell on a post", { kind: 'post' }], ["Ship's bell, no rope", { rope: 'no' }]];
-const SBL_TABS = [{ id: 'shape', name: 'Bell', rows: [{ k: 'kind', l: 'Mount', type: 'choice', opts: [['desk', 'Desk stand (20 cm bell)'], ['post', 'Tall post (25 cm bell)']] }, { k: 'rope', l: 'Bell rope', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
-const SBL_ZONES = 'Zones colours: red = the bell, yellow = the bracket, its bolt and the clapper, purple = the wooden stand, green = the bell rope, its knot and tassel.';
-const shipBellWords = P => `A polished brass ship's bell hanging from a cast scroll bracket on ${P.kind === 'post' ? 'a tall wooden post' : 'a wooden desk stand'}${P.rope === 'yes' ? ', a braided bell rope with a knot and a tassel hanging from its clapper' : ''}.`;
+const SBL_TABS = [{ id: 'shape', name: 'Bell', rows: [{ k: 'kind', l: 'Mount', type: 'choice', opts: [['desk', 'Desk stand (20 cm bell)'], ['post', 'Tall post (25 cm bell)']] }, { k: 'rope', l: 'Bell rope', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, NOSTAND()] }];
+// (12-07) "No stand": the bell on its scroll bracket alone (for a wall), on its lip; no rope (a hanging rope needs the bell hung up)
+const SBL_ZONES = P => P.stand === 'none' ? 'Zones colours: red = the bell, yellow = the bracket, its bolt and the clapper.' : 'Zones colours: red = the bell, yellow = the bracket, its bolt and the clapper, purple = the wooden stand, green = the bell rope, its knot and tassel.';
+const shipBellWords = P => P.stand === 'none' ? "A polished brass ship's bell hanging from its cast scroll wall bracket, no stand." : `A polished brass ship's bell hanging from a cast scroll bracket on ${P.kind === 'post' ? 'a tall wooden post' : 'a wooden desk stand'}${P.rope === 'yes' ? ', a braided bell rope with a knot and a tassel hanging from its clapper' : ''}.`;
 function shipBellMesh(P) {
   const parts = { cap: [], label: [], liquid: [], foot: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), post = P.kind === 'post';
   const R = post ? 0.13 : 0.1, k = R / 0.082, yA = post ? 1.3 : 0.48, pw = post ? 0.07 : 0.045, zp = post ? 0 : -0.07, zf = zp + pw / 2;
   // the stand: base, post (its top 4 cm over the arm), the bracket's back plate on the post's front
-  if (post) parts.liquid.push(sfBox(0.42, 0.05, 0.42, 0, 0, 0, 'liquid', 0.006).geometry); else parts.liquid.push(sfBox(0.24, 0.025, 0.2, 0, 0, 0, 'liquid', 0.004).geometry);
-  const yb = post ? 0.05 : 0.025; parts.liquid.push(sfBox(pw, yA + 0.04 - yb, pw, 0, yb, zp, 'liquid', 0.004).geometry);
+  const ON = P.stand !== 'none';
+  if (ON) { if (post) parts.liquid.push(sfBox(0.42, 0.05, 0.42, 0, 0, 0, 'liquid', 0.006).geometry); else parts.liquid.push(sfBox(0.24, 0.025, 0.2, 0, 0, 0, 'liquid', 0.004).geometry); }
+  const yb = post ? 0.05 : 0.025; if (ON) parts.liquid.push(sfBox(pw, yA + 0.04 - yb, pw, 0, yb, zp, 'liquid', 0.004).geometry);
   parts.label.push(sfBox(0.04, 0.12, 0.01, 0, yA - 0.07, zf + 0.005, 'label', 0.003).geometry);
   // the bell axis 5 % of R clear of the plate; the arm out to 2 cm past it with a round end, a quarter-circle brace under it
   const zb = zf + 0.01 + R * 1.05, La = zb + 0.02 - zf, rb = 0.06;
@@ -21264,7 +21274,7 @@ function shipBellMesh(P) {
   for (const [r, y] of [[0.0467, 0.13], [0.0612, 0.035]]) parts.cap.push(new THREE.TorusGeometry(r * k, 0.0016 * k, 8, 64).rotateX(Math.PI / 2).translate(0, yl + y * k, zb));
   // the clapper: a rod from the bell's crown, the ball 1.4 cm (x k) over the lip, an eye under it
   parts.label.push(new THREE.CylinderGeometry(0.0035 * k, 0.0035 * k, 0.117 * k, 10).translate(0, yl + 0.0965 * k, zb), new THREE.SphereGeometry(0.016 * k, 24, 14).translate(0, yl + 0.03 * k, zb), new THREE.TorusGeometry(0.006 * k, 0.002 * k, 8, 16).translate(0, yl + 0.009 * k, zb));
-  if (P.rope === 'yes') {   // three strands twisted round the line from the eye, a knot, a tassel of 24 strands
+  if (P.rope === 'yes' && ON) {   // three strands twisted round the line from the eye, a knot, a tassel of 24 strands
     const y0 = yl + 0.005 * k, yk = Math.max(yb + 0.1, y0 - (post ? 0.42 : 0.24)), N = 120;
     for (let s = 0; s < 3; s++) { const pts = []; for (let i = 0; i <= N; i++) { const t = i / N, y = y0 - (y0 - yk) * t, a = s * 2.094 + (y0 - y) / 0.03 * 6.283; pts.push(V(0.0026 * Math.cos(a), y, zb + 0.0026 * Math.sin(a))); }
       parts.foot.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), N * 2, 0.0028, 6, false)); }
@@ -21440,10 +21450,10 @@ const FCB_DEF = { drawers: 4, open: 'yes' };
 const FCB_PRESETS = [['Filing cabinet', {}], ['Filing cabinet closed', { open: 'no' }], ['2-drawer cabinet', { drawers: 2 }], ['3-drawer cabinet', { drawers: 3, open: 'no' }]];
 const FCB_TABS = [{ id: 'shape', name: 'Cabinet', rows: [srow('drawers', 'Drawers', 2, 4, 1), { k: 'open', l: 'Top drawer open', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
 const filingCabinetWords = P => `A steel filing cabinet with ${P.drawers} drawers, bar handles and label holders${P.open === 'yes' ? ', the top drawer pulled out with hanging files' : ''}.`;
-const WBD_DEF = { size: 'medium', markers: 'yes', drawing: 'yes' };
+const WBD_DEF = { size: 'medium', markers: 'yes', drawing: 'yes', stand: 'on' };
 const WBD_PRESETS = [['Whiteboard', {}], ['Clean whiteboard', { drawing: 'no' }], ['Big whiteboard', { size: 'large' }], ['Small whiteboard', { size: 'small', drawing: 'no' }]];
-const WBD_TABS = [{ id: 'shape', name: 'Whiteboard', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['small', '90 x 60 cm'], ['medium', '120 x 90 cm'], ['large', '180 x 120 cm']] }, { k: 'markers', l: 'Markers + eraser', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'drawing', l: 'Diagram drawn', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
-const whiteboardWords = P => `A whiteboard in an aluminium frame on a mobile stand with castors${P.drawing === 'yes' ? ', a diagram drawn on it' : ''}${P.markers === 'yes' ? ', markers on the tray' : ''}.`;
+const WBD_TABS = [{ id: 'shape', name: 'Whiteboard', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['small', '90 x 60 cm'], ['medium', '120 x 90 cm'], ['large', '180 x 120 cm']] }, { k: 'markers', l: 'Markers + eraser', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'drawing', l: 'Diagram drawn', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, NOSTAND()] }];
+const whiteboardWords = P => `A whiteboard in an aluminium frame ${P.stand === 'none' ? 'standing on its own, no stand' : 'on a mobile stand with castors'}${P.drawing === 'yes' ? ', a diagram drawn on it' : ''}${P.markers === 'yes' ? ', markers on the tray' : ''}.`;
 const STP_DEF = { kind: 'desk', state: 'closed' };
 const STP_PRESETS = [['Stapler', {}], ['Stapler open', { state: 'open' }], ['Mini stapler', { kind: 'mini' }]];
 const STP_TABS = [{ id: 'shape', name: 'Stapler', rows: [{ k: 'kind', l: 'Size', type: 'choice', opts: [['desk', 'Desk (17.5 cm)'], ['mini', 'Mini']] }, { k: 'state', l: 'Arm', type: 'choice', opts: [['closed', 'Closed'], ['open', 'Open']] }] }];
@@ -25328,9 +25338,9 @@ function surfboardMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, B = bcBoard(P.kind), L = B.userData.L;
   if (P.pose === 'rack') { const xs = [-0.32 * L / 1.83 * 1.4, 0.32 * L / 1.83 * 1.4].map(v => Math.max(-L / 2 + 0.3, Math.min(L / 2 - 0.3, v))), f = x => B.userData.f(x / L + 0.5), yb = 0.62 + Math.max(...xs.map(f)) - 0.001;
     B.rotation.x = Math.PI; B.position.y = yb; g.add(B);
-    for (const x of xs) { const top = yb - f(x) + 0.0015; for (const s of [-1, 1]) bcStrut(add, fmV(x + s * 0.18, 0, 0.22), fmV(x, top - 0.03, 0.22), 0.035, 'glass'); for (const s of [-1, 1]) bcStrut(add, fmV(x + s * 0.18, 0, -0.22), fmV(x, top - 0.03, -0.22), 0.035, 'glass');
+    if (P.stand !== 'none') for (const x of xs) { const top = yb - f(x) + 0.0015; for (const s of [-1, 1]) bcStrut(add, fmV(x + s * 0.18, 0, 0.22), fmV(x, top - 0.03, 0.22), 0.035, 'glass'); for (const s of [-1, 1]) bcStrut(add, fmV(x + s * 0.18, 0, -0.22), fmV(x, top - 0.03, -0.22), 0.035, 'glass');
       add(fsBox(0.08, 0.035, 0.5, x, top - 0.035, 0, 'foot')); add(gaTube([fmV(x, top - 0.012, -0.245), fmV(x, top - 0.012, 0.245)], () => 0.016, 12, COL.foot, 8)); } }   // the pad 5 mm short of the arm's ends (12-06: its end caps WERE the arm's end faces)
-  else { bcMound(add, 0.55, 0.2); B.rotation.z = Math.PI / 2 - 0.12; B.position.set(0.12 * L / 2, 0.993 * L / 2 + 0.03, 0); g.add(B); }
+  else { if (P.stand !== 'none') bcMound(add, 0.55, 0.2); B.rotation.z = Math.PI / 2 - 0.12; B.position.set(0.12 * L / 2, 0.993 * L / 2 + 0.03, 0); g.add(B); }
   return centreGroup(new THREE.Group().add(g));
 }
 function sandcastleMesh(P) {
@@ -25377,10 +25387,11 @@ const DKC_DEF = { canvas: 'striped' };
 const DKC_PRESETS = [['Deck chair', {}], ['Plain deck chair', { canvas: 'plain' }]];
 const DKC_TABS = [{ id: 'shape', name: 'Deck chair', rows: [{ k: 'canvas', l: 'Canvas', type: 'choice', opts: [['striped', 'Striped'], ['plain', 'Plain']] }] }];
 const deckChairWords = P => `A folding wooden deck chair with a ${P.canvas === 'plain' ? 'plain' : 'striped'} canvas sling on two crossed frames.`;
-const SRF_DEF = { kind: 'short', pose: 'sand' };
+const SRF_DEF = { kind: 'short', pose: 'sand', stand: 'on' };
 const SRF_PRESETS = [['Surfboard in the sand', {}], ['Longboard on a rack', { kind: 'long', pose: 'rack' }], ['Shortboard on a rack', { pose: 'rack' }]];
-const SRF_TABS = [{ id: 'shape', name: 'Surfboard', rows: [{ k: 'kind', l: 'Board', type: 'choice', opts: [['short', 'Shortboard 6\'0, three fins'], ['long', 'Longboard 9\'0, one fin']] }, { k: 'pose', l: 'Where', type: 'choice', opts: [['sand', 'Stuck in the sand'], ['rack', 'On a padded rack']] }] }];
-const surfboardWords = P => `A ${P.kind === 'long' ? 'longboard with a single fin' : 'shortboard with three fins'} ${P.pose === 'rack' ? 'lying fins-up on a padded rack' : 'standing nose-up in the sand'}, a tail pad and a leash plug.`;
+const SRF_TABS = [{ id: 'shape', name: 'Surfboard', rows: [{ k: 'kind', l: 'Board', type: 'choice', opts: [['short', 'Shortboard 6\'0, three fins'], ['long', 'Longboard 9\'0, one fin']] }, { k: 'pose', l: 'Where', type: 'choice', opts: [['sand', 'Stuck in the sand'], ['rack', 'On a padded rack']] }, NOSTAND('stand', 'With the sand / rack', 'No stand')] }];
+// (12-07) "No stand": no sand mound (the board upright on its tail) or no rack (the board lying fins-up on the floor)
+const surfboardWords = P => `A ${P.kind === 'long' ? 'longboard with a single fin' : 'shortboard with three fins'} ${P.stand === 'none' ? (P.pose === 'rack' ? 'lying fins-up on the floor, no rack' : 'standing nose-up on its tail, no stand') : P.pose === 'rack' ? 'lying fins-up on a padded rack' : 'standing nose-up in the sand'}, a tail pad and a leash plug.`;
 const SCS_DEF = { flag: 'yes', toys: 'yes' };
 const SCS_PRESETS = [['Sandcastle', {}], ['Plain sandcastle', { flag: 'no', toys: 'no' }]];
 const SCS_TABS = [{ id: 'shape', name: 'Sandcastle', rows: [{ k: 'flag', l: 'Flag', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'toys', l: 'Bucket + spade', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
@@ -26135,9 +26146,10 @@ function fruitCrateMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 function springScaleMesh(P) {
+  // (12-07) "No stand": the scale alone with its S-hook and rings above it, the pan on the floor (a vendor holds it up)
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, xa = 0.42, ya = 1.62;
-  for (const q of [-1, 1]) { add(rwBox(0.7, 0.06, 0.07, 0, 0, 0, 'label').rotateY(q > 0 ? 0 : Math.PI / 2)); }
-  add(rwBox(0.07, 1.68, 0.07, 0, 0.06, 0, 'label')); add(rwBox(0.55, 0.06, 0.06, 0.24, ya, 0, 'label')); bcStrut(add, fmV(0, 1.35, 0), fmV(0.25, ya + 0.01, 0), 0.04, 'label', 0.04);
+  if (P.stand !== 'none') { for (const q of [-1, 1]) { add(rwBox(0.7, 0.06, 0.07, 0, 0, 0, 'label').rotateY(q > 0 ? 0 : Math.PI / 2)); }
+  add(rwBox(0.07, 1.68, 0.07, 0, 0.06, 0, 'label')); add(rwBox(0.55, 0.06, 0.06, 0.24, ya, 0, 'label')); bcStrut(add, fmV(0, 1.35, 0), fmV(0.25, ya + 0.01, 0), 0.04, 'label', 0.04); }
   add(tagMesh(new THREE.TorusGeometry(0.02, 0.004, 12, 48).translate(xa, ya - 0.01, 0), 'glass'));
   const yd = ya - 0.2; add(tagMesh(new THREE.TorusGeometry(0.02, 0.004, 12, 48).rotateY(Math.PI / 2).translate(xa, ya - 0.045, 0), 'glass'));
   add(tagMesh(new THREE.TorusGeometry(0.022, 0.005, 12, 48).translate(xa, yd + 0.12, 0), 'glass'));
@@ -26195,10 +26207,10 @@ const FCR_DEF = { fruit: 'apples' };
 const FCR_PRESETS = [['Crate of apples', {}], ['Crate of oranges', { fruit: 'oranges' }], ['Empty crate', { fruit: 'empty' }]];
 const FCR_TABS = [{ id: 'shape', name: 'Crate', rows: [{ k: 'fruit', l: 'Fruit', type: 'choice', opts: [['apples', 'Apples'], ['oranges', 'Oranges'], ['empty', 'Empty']] }] }];
 const fruitCrateWords = P => P.fruit === 'empty' ? 'An empty slatted wooden fruit crate with hand holes in its end boards.' : `A slatted wooden crate heaped with ${P.fruit === 'oranges' ? 'oranges' : 'apples'}.`;
-const SPS_DEF = { pan: 'empty' };
+const SPS_DEF = { pan: 'empty', stand: 'on' };
 const SPS_PRESETS = [['Hanging scale', {}], ['Scale with apples', { pan: 'apples' }]];
-const SPS_TABS = [{ id: 'shape', name: 'Scale', rows: [{ k: 'pan', l: 'Pan', type: 'choice', opts: [['empty', 'Empty'], ['apples', 'Apples']] }] }];
-const springScaleWords = P => `A round hanging spring scale with a dial and a pointer, on an S-hook from a wooden stand, a brass pan on three chains${P.pan === 'apples' ? ' holding apples' : ''}.`;
+const SPS_TABS = [{ id: 'shape', name: 'Scale', rows: [{ k: 'pan', l: 'Pan', type: 'choice', opts: [['empty', 'Empty'], ['apples', 'Apples']] }, NOSTAND()] }];
+const springScaleWords = P => `A round hanging spring scale with a dial and a pointer, ${P.stand === 'none' ? 'an S-hook on its top ring, no stand' : 'on an S-hook from a wooden stand'}, a brass pan on three chains${P.pan === 'apples' ? ' holding apples' : ''}.`;
 const WKB_DEF = { load: 'empty' };
 const WKB_PRESETS = [['Wicker basket', {}], ['Basket with bread', { load: 'bread' }]];
 const WKB_TABS = [{ id: 'shape', name: 'Basket', rows: [{ k: 'load', l: 'Load', type: 'choice', opts: [['empty', 'Empty'], ['bread', 'Bread and apples']] }] }];
@@ -27858,9 +27870,10 @@ function astrolabeMesh(P) {
     al.add(tagMesh(new THREE.BoxGeometry(0.17, 0.012, 0.003).translate(0, 0, zb - 0.0023), 'glass'));
     for (const s of [-1, 1]) al.add(tagMesh(new THREE.BoxGeometry(0.002, 0.012, 0.014).translate(s * 0.068, 0, zb - 0.0038 - 0.007 + 0.0005), 'glass'));
     addK(fsCyl(0.003, 0.0013, 'z', 0, 0, zb - 0.00075, 'glass', 16)); addK(fsCyl(0.005, 0.002, 'z', 0, 0, zb - 0.0043, 'glass', 16)); }
-  dk.position.set(0, 0.17, 0); add(rwBox(0.32, 0.03, 0.12, 0, 0, 0, 'label'));
+  dk.position.set(0, 0.17, 0); if (P.mount !== 'free') add(rwBox(0.32, 0.03, 0.12, 0, 0, 0, 'label'));
   add(rwBox(0.005, 0.03, 0.005, 0, 0.29, 0, 'glass')); add(tagMesh(new THREE.SphereGeometry(0.0055, 10, 8).translate(0, 0.32, 0), 'glass'));
   add(tagMesh(new THREE.TorusGeometry(0.015, 0.003, 8, 45).rotateY(Math.PI / 2).translate(0, 0.335, 0), 'glass'));
+  if (P.mount === 'free') return centreGroup(new THREE.Group().add(g));
   add(tagMesh(new THREE.CylinderGeometry(0.005, 0.005, 0.28, 10, 28).rotateY(Math.PI / 10).rotateZ(Math.PI / 2).translate(0, 0.348, 0), 'glass'));
   for (const sx of [-1, 1]) { cnUp(add, sx * 0.13, 0.03, 0.353, 0, 0.008, 'label'); add(tagMesh(new THREE.SphereGeometry(0.012, 14, 10).translate(sx * 0.13, 0.357, 0), 'label')); }
   return centreGroup(new THREE.Group().add(g));
@@ -27899,8 +27912,9 @@ const CGL_TABS = [{ id: 'shape', name: 'Globe', rows: [{ k: 'stand', l: 'Stand',
 const celestialGlobeWords = P => `An antique celestial globe in a brass meridian ring${P.stand === 'floor' ? ' on a tall three-legged floor stand with a horizon ring' : ' on a turned wooden table stand'}.`;
 const ALB_DEF = { mount: 'hang' };
 const ALB_PRESETS = [['Astrolabe', {}], ['Astrolabe lying flat', { mount: 'flat' }]];
-const ALB_TABS = [{ id: 'shape', name: 'Astrolabe', rows: [{ k: 'mount', l: 'Shown', type: 'choice', opts: [['hang', 'Hanging on a stand'], ['flat', 'Lying on a plinth']] }] }];
-const astrolabeWords = P => `A brass astrolabe, its star pointers and rule over the face,${P.mount === 'flat' ? ' lying flat on a round wooden plinth' : ' hanging from its ring on a small wooden stand, its back engraved with degree scales and a shadow square under a sighting rule with two vanes'}.`;
+// (12-07) mount 'free' = "Upright, no stand": the astrolabe with its shackle and ring alone, upright on its rim (held by the ring)
+const ALB_TABS = [{ id: 'shape', name: 'Astrolabe', rows: [{ k: 'mount', l: 'Shown', type: 'choice', opts: [['hang', 'Hanging on a stand'], ['free', 'Upright, no stand'], ['flat', 'Lying on a plinth']], rnd: [0.6, 0.15, 0.25] }] }];
+const astrolabeWords = P => `A brass astrolabe, its star pointers and rule over the face,${P.mount === 'flat' ? ' lying flat on a round wooden plinth' : P.mount === 'free' ? ' standing upright on its rim with its ring on top, no stand, its back engraved with degree scales and a shadow square under a sighting rule with two vanes' : ' hanging from its ring on a small wooden stand, its back engraved with degree scales and a shadow square under a sighting rule with two vanes'}.`;
 const MTO_DEF = { stand: 'plinth' };
 const MTO_PRESETS = [['Meteorite', {}], ['Meteorite on prongs', { stand: 'prongs' }]];
 const MTO_TABS = [{ id: 'shape', name: 'Meteorite', rows: [{ k: 'stand', l: 'Stand', type: 'choice', opts: [['plinth', 'Wooden plinth'], ['prongs', 'Metal prongs'], ['none', 'No stand']], rnd: [0.45, 0.4, 0.15] }] }];
@@ -37489,17 +37503,17 @@ function trebMesh(P) {
   g.scale.setScalar(clamp(+P.size || 1, 0.08, 1.2)); return centreGroup(new THREE.Group().add(g)); }
 // ---- BANNER: a heraldic banner hanging from a crossbar, a waving flag or a long pennant, on a pole in a round base;
 // a raised cross, chevron or stripes on the cloth
-const BAN_ZONES = 'Zones colours: red = the cloth, yellow = the emblem on it, green = the pole, crossbar and base, blue = the finial.';
-const BAN_DEF = { kind: 'hanging', emblem: 'cross', tail: 'tails', size: 1 };
+const BAN_ZONES = P => `Zones colours: red = the cloth, yellow = the emblem on it, green = the pole, crossbar${P.stand === 'none' ? '' : ' and base'}, blue = the finial.`;   // (12-07) "No base": the pole alone on its butt (a standard bearer carries it)
+const BAN_DEF = { kind: 'hanging', emblem: 'cross', tail: 'tails', size: 1, stand: 'on' };
 const BAN_PRESETS = [['Hanging banner', {}], ['Banner with a chevron', { emblem: 'chevron', tail: 'points' }], ['Waving flag', { kind: 'flag', emblem: 'stripes' }], ['Pennant', { kind: 'pennant', emblem: 'none' }]];
 const BAN_TABS = [{ id: 'shape', name: 'Banner', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['hanging', 'Hanging banner'], ['flag', 'Waving flag'], ['pennant', 'Long pennant']] },
   { k: 'emblem', l: 'Emblem', type: 'choice', opts: [['cross', 'A cross'], ['chevron', 'A chevron'], ['stripes', 'Two stripes'], ['none', 'Plain']] },
-  { k: 'tail', l: 'Bottom', type: 'choice', opts: [['tails', 'Swallowtail'], ['points', 'Three points'], ['straight', 'Straight']] }, srow('size', 'Size', 0.3, 1.5, 0.01)] }];
-const banWords = P => `A medieval heraldic ${({ hanging: `banner hanging from a crossbar${P.tail === 'tails' ? ' with a swallowtail bottom' : P.tail === 'points' ? ' with a pointed bottom' : ''}`, flag: 'flag waving', pennant: 'long tapering pennant flying' })[P.kind] || 'banner'} on a tall wooden pole in a round base${P.emblem !== 'none' && P.kind !== 'pennant' ? `, a ${({ cross: 'cross', chevron: 'chevron', stripes: 'pair of stripes' })[P.emblem]} on the cloth` : ''}.`;
+  { k: 'tail', l: 'Bottom', type: 'choice', opts: [['tails', 'Swallowtail'], ['points', 'Three points'], ['straight', 'Straight']] }, srow('size', 'Size', 0.3, 1.5, 0.01), NOSTAND('stand', 'In its round base', 'No base', 'Base')] }];
+const banWords = P => `A medieval heraldic ${({ hanging: `banner hanging from a crossbar${P.tail === 'tails' ? ' with a swallowtail bottom' : P.tail === 'points' ? ' with a pointed bottom' : ''}`, flag: 'flag waving', pennant: 'long tapering pennant flying' })[P.kind] || 'banner'} on a tall wooden pole${P.stand === 'none' ? ', no base' : ' in a round base'}${P.emblem !== 'none' && P.kind !== 'pennant' ? `, a ${({ cross: 'cross', chevron: 'chevron', stripes: 'pair of stripes' })[P.emblem]} on the cloth` : ''}.`;
 const banOff = (k, P) => (k === 'tail' && P.kind !== 'hanging') || (k === 'emblem' && P.kind === 'pennant');
 function banMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, Hp = 2.6, rP = 0.024;
-  add(tagMesh(fdLathe([[0, 0], [0.26, 0], [0.27, 0.02], [0.24, 0.08], [0.1, 0.11], [0.05, 0.13], [0, 0.135]], 48), 'foot'));
+  if (P.stand !== 'none') add(tagMesh(fdLathe([[0, 0], [0.26, 0], [0.27, 0.02], [0.24, 0.08], [0.1, 0.11], [0.05, 0.13], [0, 0.135]], 48), 'foot'));
   add(chBar(mdvV(0, 0.1, 0), mdvV(0, Hp, 0), rP * 1.1, rP, 16, 'foot', false));
   add(tagMesh(new THREE.SphereGeometry(0.04, 24, 12).translate(0, Hp + 0.03, 0), 'glass')); add(tagMesh(new THREE.ConeGeometry(0.03, 0.12, 24).translate(0, Hp + 0.11, 0), 'glass'));
   const em = (u, v) => { if (P.emblem === 'cross') return Math.min(Math.abs(u - 0.5) - 0.075, Math.abs(v - 0.4) - 0.065);
@@ -37631,12 +37645,16 @@ function quillMesh(P) {
   g.scale.setScalar(clamp(+P.size || 1, 0.6, 1.6)); return centreGroup(new THREE.Group().add(g)); }
 // ---- TORCH: a cloth-wrapped wooden torch in an iron floor stand, a torch in an iron wall sconce on a piece of stone
 // wall, or a bamboo tiki torch in a sand mound; with or without a flame
-const TORCH_ZONES = 'Zones colours: yellow = the flame, blue = the wood or bamboo, red = the iron parts and the tiki torch\'s fuel can, green = the stone wall or the sand, purple = the cloth wrapping or the wick.';
-const TORCH_DEF = { kind: 'hand', flame: 'on', size: 1 };
+const TORCH_ZONES = P => P.stand === 'none' && P.kind === 'hand' ? 'Zones colours: yellow = the flame, blue = the wood, purple = the cloth wrapping.'
+  : P.stand === 'none' && P.kind === 'tiki' ? 'Zones colours: yellow = the flame, blue = the bamboo and the woven cup, red = the fuel can, purple = the wick.'
+  : 'Zones colours: yellow = the flame, blue = the wood or bamboo, red = the iron parts and the tiki torch\'s fuel can, green = the stone wall or the sand, purple = the cloth wrapping or the wick.';
+// (12-07) "No stand": the hand torch without its tripod stand, the tiki torch without its sand mound, each upright on its end (held)
+const TORCH_DEF = { kind: 'hand', flame: 'on', size: 1, stand: 'on' };
 const TORCH_PRESETS = [['Torch on a stand', {}], ['Wall torch', { kind: 'wall' }], ['Tiki torch', { kind: 'tiki' }], ['Unlit torch', { flame: 'off' }]];
 const TORCH_TABS = [{ id: 'shape', name: 'Torch', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['hand', 'Torch in a floor stand'], ['wall', 'Wall torch'], ['tiki', 'Tiki torch']] },
-  { k: 'flame', l: 'Flame', type: 'choice', opts: [['on', 'Burning'], ['off', 'Unlit']] }, srow('size', 'Size', 0.5, 1.5, 0.01)] }];
-const torchWords = P => `${({ hand: 'A medieval wooden torch wrapped in cloth, standing in a tall iron tripod stand', wall: 'A medieval wooden torch wrapped in cloth, held in an iron wall sconce on a piece of stone wall', tiki: 'A bamboo tiki torch with a metal fuel can in a woven cup, standing in a mound of sand' })[P.kind] || 'A medieval torch'}${P.flame === 'on' ? ', a flame burning on top' : ', unlit'}.`;
+  { k: 'flame', l: 'Flame', type: 'choice', opts: [['on', 'Burning'], ['off', 'Unlit']] }, srow('size', 'Size', 0.5, 1.5, 0.01), NOSTAND()] }];
+const torchWords = P => `${P.stand === 'none' && P.kind === 'hand' ? 'A medieval wooden torch wrapped in cloth, standing upright on the end of its handle, no stand' : P.stand === 'none' && P.kind === 'tiki' ? 'A bamboo tiki torch with a metal fuel can in a woven cup, standing upright on the end of its pole, no sand mound'
+  : ({ hand: 'A medieval wooden torch wrapped in cloth, standing in a tall iron tripod stand', wall: 'A medieval wooden torch wrapped in cloth, held in an iron wall sconce on a piece of stone wall', tiki: 'A bamboo tiki torch with a metal fuel can in a woven cup, standing in a mound of sand' })[P.kind] || 'A medieval torch'}${P.flame === 'on' ? ', a flame burning on top' : ', unlit'}.`;
 function mdvFlame(h, r) { const nz = sfValue(11);
   return swRev(30, 48, (i, th) => { const t = i / 30; if (i === 0) return [0, 0]; if (i === 30) return [0, h];
     const base = r * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.6)), 0.6) * Math.pow(1 - t, 0.55), k = 1 + 0.28 * t * Math.sin(3 * th + 5 * t) + 0.12 * nz(Math.cos(th) * 3, t * 4, Math.sin(th) * 3);
@@ -37646,9 +37664,9 @@ function mdvTorchHead(add, top, lit) {   // a stick end wrapped in cloth from to
     const y = top - 0.12 + 0.12 * t; return [0.03 + 0.0045 * Math.max(0, Math.sin(th + y * 2 * Math.PI / 0.016)) - 0.008 * Math.max(0, (t - 0.85) / 0.15), y]; }, COL.liquid));
   if (lit) { const f = mdvFlame(0.3, 0.068); f.position.y = top - 0.03; add(f); } }
 function torchMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, lit = P.flame !== 'off';
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, lit = P.flame !== 'off', ON = P.stand !== 'none';
   if (P.kind === 'tiki') { const Hp = 1.45;
-    add(tagMesh(new THREE.SphereGeometry(0.2, 32, 12, 0, Math.PI * 2, 0, Math.PI * 0.3).scale(1, 0.35, 1).translate(0, -0.2 * 0.35 * Math.cos(Math.PI * 0.3), 0), 'foot'));
+    if (ON) add(tagMesh(new THREE.SphereGeometry(0.2, 32, 12, 0, Math.PI * 2, 0, Math.PI * 0.3).scale(1, 0.35, 1).translate(0, -0.2 * 0.35 * Math.cos(Math.PI * 0.3), 0), 'foot'));
     const pr = []; for (let i = 0; i <= 50; i++) { const y = Hp * i / 50, k = (y % 0.33) / 0.33; pr.push([0.022 + 0.003 * Math.exp(-(((k - 0.98) / 0.03) ** 2)) + 0.003 * Math.exp(-((k / 0.03) ** 2)), y]); }
     pr.unshift([0, 0]); pr.push([0, Hp]); add(tagMesh(fdLathe(pr, 24), 'glass'));
     add(tagMesh(fdLathe([[0, Hp - 0.02], [0.03, Hp - 0.02], [0.06, Hp + 0.08], [0.065, Hp + 0.13], [0.058, Hp + 0.13], [0.052, Hp + 0.08], [0.0, Hp + 0.06]], 32), 'glass'));
@@ -37665,10 +37683,10 @@ function torchMesh(P) {
     const s0 = hold.clone().addScaledVector(d, -0.12), s1 = hold.clone().addScaledVector(d, 0.3); add(chBar(s0, s1, 0.019, 0.024, 16, 'glass', false));
     const w = new THREE.Group(); mdvTorchHead((m) => w.add(m), 0, lit); w.quaternion.setFromUnitVectors(mdvV(0, 1, 0), d); w.position.copy(s1); add(w); }
   else { const Hs = 0.95;
-    for (let i = 0; i < 3; i++) { const a = i * 2 * Math.PI / 3 + 0.3; add(chBar(mdvV(0.3 * Math.cos(a), 0, 0.3 * Math.sin(a)), mdvV(0.035 * Math.cos(a), Hs * 0.55, 0.035 * Math.sin(a)), 0.018, 0.016, 4, 'cap', true)); }
+    if (ON) { for (let i = 0; i < 3; i++) { const a = i * 2 * Math.PI / 3 + 0.3; add(chBar(mdvV(0.3 * Math.cos(a), 0, 0.3 * Math.sin(a)), mdvV(0.035 * Math.cos(a), Hs * 0.55, 0.035 * Math.sin(a)), 0.018, 0.016, 4, 'cap', true)); }
     add(chBar(mdvV(0, Hs * 0.5, 0), mdvV(0, Hs, 0), 0.021, 0.021, 12, 'cap', false));
     add(tagMesh(new THREE.TorusGeometry(0.05, 0.006, 8, 45).rotateX(Math.PI / 2).translate(0, Hs * 0.55, 0), 'cap'));
-    add(tagMesh(fdLathe([[0.012, Hs - 0.01], [0.032, Hs], [0.04, Hs + 0.1], [0.034, Hs + 0.1], [0.026, Hs + 0.012], [0.01, Hs + 0.012]], 24), 'cap'));
+    add(tagMesh(fdLathe([[0.012, Hs - 0.01], [0.032, Hs], [0.04, Hs + 0.1], [0.034, Hs + 0.1], [0.026, Hs + 0.012], [0.01, Hs + 0.012]], 24), 'cap')); }
     add(chBar(mdvV(0, Hs + 0.012, 0), mdvV(0, Hs + 0.42, 0), 0.02, 0.025, 16, 'glass', false));
     mdvTorchHead(add, Hs + 0.53, lit); }
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 1.5)); return centreGroup(new THREE.Group().add(g)); }
@@ -39663,7 +39681,7 @@ const PROPS = {
   backpack: mkShape('backpack', BP_DEF, BP_PRESETS, BP_TABS, backpackMesh, meshExtent(backpackMesh), backpackWords, () => false, CAMP_ZONES),
   officechair: mkShape('office chair', OCH_DEF, OCH_PRESETS, OCH_TABS, officeChairMesh, meshExtent(officeChairMesh), officeChairWords, () => false, OFFICE_ZONES),
   filingcabinet: mkShape('filing cabinet', FCB_DEF, FCB_PRESETS, FCB_TABS, filingCabinetMesh, meshExtent(filingCabinetMesh), filingCabinetWords, () => false, OFFICE_ZONES),
-  whiteboard: mkShape('whiteboard', WBD_DEF, WBD_PRESETS, WBD_TABS, whiteboardMesh, meshExtent(whiteboardMesh), whiteboardWords, () => false, OFFICE_ZONES),
+  whiteboard: mkShape('whiteboard', WBD_DEF, WBD_PRESETS, WBD_TABS, whiteboardMesh, meshExtent(whiteboardMesh), whiteboardWords, () => false, P => P.stand === 'none' ? OFFICE_ZONES.replace(', the whiteboard stand', '') : OFFICE_ZONES),
   stapler: mkShape('stapler', STP_DEF, STP_PRESETS, STP_TABS, staplerMesh, meshExtent(staplerMesh), staplerWords, () => false, OFFICE_ZONES),
   radiator: mkShape('radiator', RADR_DEF, RADR_PRESETS, RADR_TABS, radiatorMesh, meshExtent(radiatorMesh), radiatorWords, () => false, RADR_ZONES),
   bbq: mkShape('kettle grill', BBQ_DEF, BBQ_PRESETS, BBQ_TABS, bbqMesh, meshExtent(bbqMesh), bbqWords, () => false, BBQ_ZONES),
@@ -39704,7 +39722,7 @@ const PROPS = {
   icebucket: mkShape('ice bucket', ICB_DEF, ICB_PRESETS, ICB_TABS, iceBucketMesh, meshExtent(iceBucketMesh), iceBucketWords, () => false, ICB_ZONES),
   gatevalve: mkShape('gate valve', GVL_DEF, GVL_PRESETS, GVL_TABS, gateValveMesh, meshExtent(gateValveMesh), gateValveWords, gateValveOff, GVL_ZONES),
   mooringbollard: mkShape('mooring bollard', MBD_DEF, MBD_PRESETS, MBD_TABS, mooringBollardMesh, meshExtent(mooringBollardMesh), mooringBollardWords, () => false, MBD_ZONES),
-  shipbell: mkShape('ship bell', SBL_DEF, SBL_PRESETS, SBL_TABS, shipBellMesh, meshExtent(shipBellMesh), shipBellWords, () => false, SBL_ZONES),
+  shipbell: mkShape('ship bell', SBL_DEF, SBL_PRESETS, SBL_TABS, shipBellMesh, meshExtent(shipBellMesh), shipBellWords, (k, P) => k === 'rope' && P.stand === 'none', SBL_ZONES),
   fumehood: mkShape('fume hood', FMH_DEF, FMH_PRESETS, FMH_TABS, fumeHoodMesh, meshExtent(fumeHoodMesh), fumeHoodWords, () => false, FMH_ZONES),
   dryingrack: mkShape('drying rack', DRK_DEF, DRK_PRESETS, DRK_TABS, dryRackMesh, meshExtent(dryRackMesh), dryRackWords, () => false, CLEAN_ZONES),
   medicineball: mkShape('medicine ball', MBL_DEF, MBL_PRESETS, MBL_TABS, medBallMesh, meshExtent(medBallMesh), medBallWords, () => false, MBL_ZONES),
@@ -39953,7 +39971,7 @@ const PROPS = {
   springrider: mkShape('spring rider', SPR_DEF, SPR_PRESETS, SPR_TABS, springRiderMesh, meshExtent(springRiderMesh), springRiderWords, () => false, PLAYGROUND_ZONES),
   parasol: mkShape('beach parasol', PSL_DEF, PSL_PRESETS, PSL_TABS, parasolMesh, meshExtent(parasolMesh), parasolWords, () => false, BEACH_ZONES),
   deckchair: mkShape('deck chair', DKC_DEF, DKC_PRESETS, DKC_TABS, deckChairMesh, meshExtent(deckChairMesh), deckChairWords, () => false, BEACH_ZONES),
-  surfboard: mkShape('surfboard', SRF_DEF, SRF_PRESETS, SRF_TABS, surfboardMesh, meshExtent(surfboardMesh), surfboardWords, () => false, BEACH_ZONES),
+  surfboard: mkShape('surfboard', SRF_DEF, SRF_PRESETS, SRF_TABS, surfboardMesh, meshExtent(surfboardMesh), surfboardWords, () => false, P => P.stand === 'none' ? BEACH_ZONES.replace('purple = sand mounds and the sandcastle', 'purple = the sandcastle').replace(', the rack frame', '').replace(', rack pads', '') : BEACH_ZONES),
   sandcastle: mkShape('sandcastle', SCS_DEF, SCS_PRESETS, SCS_TABS, sandcastleMesh, meshExtent(sandcastleMesh), sandcastleWords, () => false, BEACH_ZONES),
   lifeguard: mkShape('lifeguard chair', LGC_DEF, LGC_PRESETS, LGC_TABS, lifeguardMesh, meshExtent(lifeguardMesh), lifeguardWords, () => false, BEACH_ZONES),
   mixer: mkShape('cement mixer', MIX_DEF, MIX_PRESETS, MIX_TABS, mixerMesh, meshExtent(mixerMesh), mixerWords, () => false, BUILD_ZONES),
@@ -39984,7 +40002,7 @@ const PROPS = {
   brazier: mkShape('brazier', BRZ_DEF, BRZ_PRESETS, BRZ_TABS, brazierMesh, meshExtent(brazierMesh), brazierWords, () => false, VILLAGE_ZONES),
   stall: mkShape('market stall', STL_DEF, STL_PRESETS, STL_TABS, stallMesh, meshExtent(stallMesh), stallWords, () => false, MARKET_ZONES),
   fruitcrate: mkShape('fruit crate', FCR_DEF, FCR_PRESETS, FCR_TABS, fruitCrateMesh, meshExtent(fruitCrateMesh), fruitCrateWords, () => false, MARKET_ZONES),
-  springscale: mkShape('hanging scale', SPS_DEF, SPS_PRESETS, SPS_TABS, springScaleMesh, meshExtent(springScaleMesh), springScaleWords, () => false, MARKET_ZONES),
+  springscale: mkShape('hanging scale', SPS_DEF, SPS_PRESETS, SPS_TABS, springScaleMesh, meshExtent(springScaleMesh), springScaleWords, () => false, P => P.stand === 'none' ? MARKET_ZONES.replace('wood (table, crates, stand)', 'wood (table, crates)') : MARKET_ZONES),
   wicker: mkShape('wicker basket', WKB_DEF, WKB_PRESETS, WKB_TABS, wickerMesh, meshExtent(wickerMesh), wickerWords, () => false, MARKET_ZONES),
   grainsack: mkShape('sack of grain', GSK_DEF, GSK_PRESETS, GSK_TABS, grainSackMesh, meshExtent(grainSackMesh), grainSackWords, () => false, MARKET_ZONES),
   globe: mkShape('globe', GLB_DEF, GLB_PRESETS, GLB_TABS, globeMesh, meshExtent(globeMesh), globeWords, () => false, SCHOOL_ZONES),
@@ -40055,7 +40073,7 @@ const PROPS = {
   telescope: mkShape('telescope', TSC_DEF, TSC_PRESETS, TSC_TABS, telescopeMesh, meshExtent(telescopeMesh), telescopeWords, (k, P) => k === 'tripod' && P.kind === 'dobson', P => P.kind !== 'dobson' && P.tripod === 'none' ? 'Zones colours: red = the telescope tube, the dew shield and the eyepiece, blue = the tube rings, the dovetail bar, the diagonal and the finder scope, purple = the front lens.' : OBSERVATORY_ZONES),
   orrery: mkShape('orrery', ORR_DEF, ORR_PRESETS, ORR_TABS, orreryMesh, meshExtent(orreryMesh), orreryWords, () => false, OBSERVATORY_ZONES),
   celestialglobe: mkShape('celestial globe', CGL_DEF, CGL_PRESETS, CGL_TABS, celestialGlobeMesh, meshExtent(celestialGlobeMesh), celestialGlobeWords, () => false, OBSERVATORY_ZONES),
-  astrolabe: mkShape('astrolabe', ALB_DEF, ALB_PRESETS, ALB_TABS, astrolabeMesh, meshExtent(astrolabeMesh), astrolabeWords, () => false, OBSERVATORY_ZONES),
+  astrolabe: mkShape('astrolabe', ALB_DEF, ALB_PRESETS, ALB_TABS, astrolabeMesh, meshExtent(astrolabeMesh), astrolabeWords, () => false, P => P.mount === 'free' ? OBSERVATORY_ZONES.replace('wood: rocker box, stands, bases, the globe equator', 'the globe equator') : OBSERVATORY_ZONES),
   meteorite: mkShape('meteorite', MTO_DEF, MTO_PRESETS, MTO_TABS, meteoriteMesh, meshExtent(meteoriteMesh), meteoriteWords, () => false, P => P.stand === 'none' ? 'Zones colours: red = the rock.' : OBSERVATORY_ZONES),
   potterswheel: mkShape('pottery wheel', PWH_DEF, PWH_PRESETS, PWH_TABS, pottersWheelMesh, meshExtent(pottersWheelMesh), pottersWheelWords, () => false, POTTERY_ZONES),
   kiln: mkShape('kiln', KLN_DEF, KLN_PRESETS, KLN_TABS, kilnMesh, meshExtent(kilnMesh), kilnWords, () => false, POTTERY_ZONES),
@@ -40186,7 +40204,7 @@ const PROPS = {
   drinkinghorn: mkShape('drinking horn', HORN_DEF, HORN_PRESETS, HORN_TABS, hornMesh, meshExtent(hornMesh), hornWords, () => false, HORN_ZONES),
   crown: mkShape('crown', CROWN_DEF, CROWN_PRESETS, CROWN_TABS, crownMesh, meshExtent(crownMesh), crownWords, () => false, CROWN_ZONES),
   quill: mkShape('quill and inkwell', QUILL_DEF, QUILL_PRESETS, QUILL_TABS, quillMesh, meshExtent(quillMesh), quillWords, () => false, QUILL_ZONES),
-  torch: mkShape('torch', TORCH_DEF, TORCH_PRESETS, TORCH_TABS, torchMesh, meshExtent(torchMesh), torchWords, () => false, TORCH_ZONES),
+  torch: mkShape('torch', TORCH_DEF, TORCH_PRESETS, TORCH_TABS, torchMesh, meshExtent(torchMesh), torchWords, (k, P) => k === 'stand' && P.kind === 'wall', TORCH_ZONES),
   lute: Object.assign(mkShape('lute', LUTE_DEF, LUTE_PRESETS, LUTE_TABS, luteMesh, meshExtent(luteMesh), luteWords, () => false, LUTE_ZONES), { view: [30, 20] }),   // (12-03, ChatGPT: 'a shallow flat slab') lower, so the deep ribbed bowl shows under the soundboard
   coinpurse: mkShape('coin purse', PURSE_DEF, PURSE_PRESETS, PURSE_TABS, purseMesh, meshExtent(purseMesh), purseWords, () => false, PURSE_ZONES),
   // 11-30 night: TIKI & ISLANDS
