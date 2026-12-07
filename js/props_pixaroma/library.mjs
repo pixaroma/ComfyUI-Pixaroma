@@ -13019,6 +13019,15 @@ function fridgeMesh(P) {
     const long = (y1 - y0) > 0.6, hx = W / 2 - 0.045, hy0 = long ? (K === 'top' && i === 0 ? y1 - 0.42 : y0 + 0.25) : y0 + 0.06, hy1 = long ? hy0 + 0.35 : y1 - 0.06;
     const hand = (K === 'bottom' && i === 0) || (K === 'top' && i === 0) ? null : 1;
     if (K === 'bottom' && i === 0) bow(-(W / 2 - 0.1), W / 2 - 0.1, y1 - 0.059, 'x'); else bow(hy0, hy1, hx, 'y'); });
+  // (12-07 kitchen detail pass, the survey: "no hinges, gasket") HINGE covers on the hinge side (-x, the handles are on
+  // +x): one on the top over the upper door's corner, one in each gap between doors, one under the lowest door; and the
+  // rubber GASKET: a soft 8 x 6 mm frame behind each door, 4 mm inside its edge, that shows as a dark line in the gaps
+  { const hxg = -(W / 2 - 0.032), lo = doors[0][0];
+    add(sfBox(0.05, 0.014, 0.075, hxg, H - 0.001, zf - 0.04, 'foot', 0.004)); add(sfBox(0.045, 0.01, 0.06, hxg, lo - 0.01, zf - 0.035, 'foot', 0.003));
+    for (let i = 1; i < doors.length; i++) add(sfBox(0.032, gap + 0.008, 0.05, hxg, doors[i][0] - gap / 2 - 0.004, zf - 0.03, 'foot', 0.002));
+    doors.forEach(([y0, y1]) => { const zg = zf - 0.058, a = y0 + gap / 2 + 0.004, b = y1 - gap / 2 - 0.004, ww = W - 0.008;
+      add(sfBox(ww, 0.008, 0.006, 0, a, zg, 'foot', 0.0025)); add(sfBox(ww, 0.008, 0.006, 0, b - 0.008, zg, 'foot', 0.0025));
+      for (const sx of [-1, 1]) add(sfBox(0.008, b - a, 0.006, sx * (ww / 2 - 0.004), a, zg, 'foot', 0.0025)); }); }
   // (12-06 fault hunt) the condenser on the back: a 7 mm serpentine tube in 45 mm runs with round U-bends, 25 mm off the
   // back on two flat stand-off bars, thin wires welded across it every 12 mm (the back was bare: a plain box from behind)
   const zc = -D / 2 - 0.025, xr = W / 2 - 0.08, ya = H * 0.2, s = 0.045, N = Math.floor((H - 0.12 - ya) / s) + 1, cp = [];
