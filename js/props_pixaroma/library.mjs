@@ -28068,14 +28068,37 @@ const POTTERY_ZONES = 'Zones colours: red = clay pots, the kiln body, feet, knob
 // bannetons on the shelf, or bare on top. A wood-fired bread oven (a brick dome on a 1.3 m stone base, an arched mouth
 // with a flue) with or without a peel leaning on it. Flour sacks stacked on a pallet, or one sack open with a scoop.
 function bkLoaf(sx, sy, sz, x, y0, z, zone) { return tagMesh(new THREE.SphereGeometry(1, 24, 14).scale(sx, sy, sz).translate(x, y0 + sy * 0.9, z), zone); }
+// (12-07, the user: "the bread is too round ... the dough settles and bakes, it doesn't stay like a balloon") a baked loaf
+// or a resting dough: a FLAT bottom where it spread on the tray, a soft rounded foot where the side meets it (the widest
+// point low, at a sixth of the height), a domed top; boule = round with a cross cut, batard = oval with three slashes,
+// baguette = long with five slashes, each slash a groove with one raised ear; dough = low and wide, no cuts. Cached per
+// size, cloned per loaf, placed by the mesh (not the geometry)
+const BK_GEO = {};
+function bkBreadGeo(kind, L, W, H) {
+  const key = [kind, L, W, H].join(); if (BK_GEO[key]) return BK_GEO[key];
+  const dough = kind === 'dough', n = kind === 'baguette' ? 2.4 : 2;
+  const prof = new THREE.SplineCurve((dough ? [[0, 0], [0.9, 0], [0.975, 0.04], [1, 0.13], [0.975, 0.3], [0.86, 0.55], [0.62, 0.8], [0.32, 0.95], [0, 1]]
+    : [[0, 0], [0.86, 0], [0.95, 0.025], [0.993, 0.08], [1, 0.16], [0.985, 0.28], [0.93, 0.45], [0.8, 0.65], [0.6, 0.83], [0.33, 0.96], [0, 1]]).map(([a, b]) => new THREE.Vector2(a, b))).getPoints(56);
+  const cuts = []; const D = 0.06 * Math.min(W, 2 * H), w = 0.022 * W + 0.002;
+  if (kind === 'boule') cuts.push([0, 0, 0, 0.62 * L], [0, 0, Math.PI / 2, 0.62 * L]);
+  else if (!dough) { const N = kind === 'baguette' ? 5 : 3, step = L * 0.86 / N; for (let k = 0; k < N; k++) cuts.push([(k - (N - 1) / 2) * step, 0, 0.42, step * 1.25]); }
+  const M = kind === 'baguette' ? 112 : 96, ps = x => Math.sign(x) * Math.pow(Math.abs(x), 2 / n);
+  const m = swRows(prof.length - 1, M, (i, th) => { const { x: rho, y: yh } = prof[i], px = rho * L / 2 * ps(Math.cos(th)), pz = rho * W / 2 * ps(Math.sin(th));
+    let y = H * yh; const top = sstep(0.42, 0.75, yh);
+    if (top > 0) for (const [cx, cz, a, len] of cuts) { const dx = px - cx, dz = pz - cz, u = dx * Math.cos(a) + dz * Math.sin(a), v = -dx * Math.sin(a) + dz * Math.cos(a), along = Math.max(0, Math.abs(u) - len / 2);
+      const fade = Math.exp(-((along / (0.6 * w)) ** 2)) * (1 - sstep(0.35, 0.5, Math.abs(u) / len)), g = Math.exp(-((v / w) ** 2)), ear = Math.exp(-(((v - 1.5 * w) / (1.1 * w)) ** 2));
+      y += top * fade * D * (0.45 * ear - g); }
+    return [px, Math.max(0, y), pz]; }, COL.cap);
+  const g = m.geometry; g.deleteAttribute('color'); return (BK_GEO[key] = g); }
+function bkBread(kind, L, W, H, x, y, z, ry, zone) { const m = tagMesh(bkBreadGeo(kind, L, W, H).clone().rotateY(ry).translate(x, y, z), zone); m.userData.noSoft = true; return m; }
 function breadRackMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   for (const sx of [-1, 1]) add(rwBox(0.03, 1.5, 0.45, sx * 0.495, 0, 0, 'label')); add(rwBox(1.02, 0.03, 0.47, 0, 1.49, 0, 'label'));
   [0.25, 0.6, 0.95, 1.3].forEach((y, j) => { const s = new THREE.Group(), sa = m => { s.add(m); return m; };
     sa(tagMesh(new THREE.BoxGeometry(0.98, 0.02, 0.42), 'label')); sa(rwBox(0.98, 0.05, 0.02, 0, -0.01, 0.2, 'label'));
-    if (P.load !== 'empty') { if (j === 3) for (const z of [-0.12, -0.04, 0.04, 0.12]) sa(bkLoaf(0.3, 0.03, 0.033, 0, 0.01, z, 'cap'));
-      else if (j === 1) for (const x of [-0.3, 0, 0.3]) sa(bkLoaf(0.14, 0.055, 0.07, x, 0.01, 0, 'cap'));
-      else for (const [i, x] of [-0.36, -0.12, 0.12, 0.36].entries()) sa(bkLoaf(0.085, 0.06, 0.085, x, 0.01, (i % 2 ? 0.05 : -0.05), j ? 'liquid' : 'cap')); }
+    if (P.load !== 'empty') { if (j === 3) for (const [i, z] of [-0.135, -0.045, 0.045, 0.135].entries()) sa(bkBread('baguette', 0.6, 0.065, 0.05, 0.02 * (i % 2 ? 1 : -1), 0.01, z, (i % 2 ? 0.03 : -0.02) + (i === 0 ? Math.PI : 0), 'cap'));
+      else if (j === 1) for (const [i, x] of [-0.3, 0, 0.3].entries()) sa(bkBread('batard', 0.27, 0.13, 0.092, x, 0.01, 0, 0.2 - 0.2 * i, 'cap'));
+      else for (const [i, x] of [-0.36, -0.12, 0.12, 0.36].entries()) sa(bkBread('boule', j ? 0.16 : 0.18, j ? 0.16 : 0.18, j ? 0.085 : 0.095, x, 0.01, 0.01 * (i % 2 ? 1 : -1), i * 0.7, j ? 'liquid' : 'cap')); }   // one row (two rows put every other loaf in the shelf's shadow)
     s.rotation.x = 0.25; s.position.set(0, y, 0); g.add(s); });
   return centreGroup(new THREE.Group().add(g));
 }
@@ -28102,7 +28125,7 @@ function doughTableMesh(P) {
   for (const x of [-0.25, 0.1]) add(tagMesh(pqVes([[0.0002, 0], [0.08, 0], [0.11, 0.08]], 0.006).translate(x, 0.179, 0), 'liquid'));
   if (P.top !== 'bare') { const y = 0.91;
     add(tagMesh(new THREE.CylinderGeometry(0.25, 0.25, 0.003, 72, 1).scale(1.3, 1, 0.8).translate(-0.1, y + 0.0005, 0), 'label'));
-    add(tagMesh(new THREE.SphereGeometry(0.12, 32, 16).scale(1, 0.4, 0.85).translate(-0.25, y + 0.044, 0.05), 'cap'));
+    add(bkBread('dough', 0.27, 0.23, 0.058, -0.25, y + 0.002, 0.05, 0.3, 'cap'));   // (12-07, the user: the dough was a balloon on one point) a slumped dough, flat on the board
     add(tagMesh(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 24, 6).rotateZ(Math.PI / 2).translate(0.22, y + 0.028, 0.12), 'label'));
     for (const s of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.012, 0.012, 0.09, 24, 2).rotateZ(Math.PI / 2).translate(0.22 + s * 0.19, y + 0.028, 0.12), 'label'));
     add(rwBox(0.15, 0.006, 0.1, 0.42, y - 0.002, -0.18, 'glass')); add(rwBox(0.15, 0.022, 0.022, 0.42, y + 0.003, -0.235, 'label')); }
@@ -28137,7 +28160,7 @@ function flourSacksMesh(P) {
 const BRX_DEF = { load: 'full' };
 const BRX_PRESETS = [['Bread rack', {}], ['Empty bread rack', { load: 'empty' }]];
 const BRX_TABS = [{ id: 'shape', name: 'Rack', rows: [{ k: 'load', l: 'Shelves', type: 'choice', opts: [['full', 'Full of bread'], ['empty', 'Empty']] }] }];
-const breadRackWords = P => `A wooden bakery bread rack with shelves tilted forward${P.load === 'empty' ? ', empty' : ', full of round loaves, batards and baguettes'}.`;
+const breadRackWords = P => `A wooden bakery bread rack with shelves tilted forward${P.load === 'empty' ? ', empty' : ', full of crusty loaves with flat bottoms and scored tops: round boules with a cross cut, batards and baguettes with diagonal slashes'}.`;
 const SMX_DEF = { tool: 'beater' };
 const SMX_PRESETS = [['Stand mixer', {}], ['Stand mixer with dough', { tool: 'hook' }]];
 const SMX_TABS = [{ id: 'shape', name: 'Mixer', rows: [{ k: 'tool', l: 'Tool', type: 'choice', opts: [['beater', 'Flat beater'], ['hook', 'Dough hook + dough']] }] }];
@@ -28145,7 +28168,7 @@ const standMixerWords = P => `A red kitchen stand mixer, its head over a steel b
 const DGT_DEF = { top: 'dough' };
 const DGT_PRESETS = [['Dough table', {}], ['Bare dough table', { top: 'bare' }]];
 const DGT_TABS = [{ id: 'shape', name: 'Table', rows: [{ k: 'top', l: 'On top', type: 'choice', opts: [['dough', 'Dough, pin, flour'], ['bare', 'Nothing']] }] }];
-const doughTableWords = P => `A wooden baker's table with proofing baskets on the shelf below${P.top === 'bare' ? '' : ', a mound of dough, a rolling pin, dusted flour and a bench scraper on top'}.`;
+const doughTableWords = P => `A wooden baker's table with proofing baskets on the shelf below${P.top === 'bare' ? '' : ', a soft slumped round of dough, a rolling pin, dusted flour and a bench scraper on top'}.`;
 const BOV_DEF = { peel: 'peel' };
 const BOV_PRESETS = [['Bread oven', {}], ['Bread oven, no peel', { peel: 'none' }]];
 const BOV_TABS = [{ id: 'shape', name: 'Oven', rows: [{ k: 'peel', l: 'Peel', type: 'choice', opts: [['peel', 'Leaning on it'], ['none', 'None']] }] }];
