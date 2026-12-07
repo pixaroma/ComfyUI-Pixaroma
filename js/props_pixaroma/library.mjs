@@ -31411,7 +31411,11 @@ function airFryerMesh(P) {
   const Dr = new THREE.Group(), da = m => { Dr.add(m); return m; };
   // the drawer front: flush with the body's front, 1.5 mm rounded edges; the handle grows 4 mm into it (it stood 5 mm off)
   da(tagMesh(new THREE.ExtrudeGeometry(pkRR(0.187, 0.147, 0.0235), { depth: 0.009, bevelEnabled: true, bevelThickness: 0.0015, bevelSize: 0.0015, bevelSegments: 4, curveSegments: 8 }).translate(0, 0.095, zf - 0.0105), 'cap'));
-  da(sfBox(0.1, 0.03, 0.05, 0, 0.1, zf + 0.021, 'label', 0.008));
+  // (12-07 kitchen detail pass, the survey: "plain rounded box, drawer handle only"; the bay, feet, exhaust and panel are
+  // real since 12-06 / 12-07) the handle is a lofted bar like the Ninja's, full where it grows out of the drawer and
+  // rounding off toward its end (it was a 100 x 30 x 50 mm block), with the basket-release button on top
+  da(tagMesh(wfLoft([[0.05, 0.0155, zf - 0.004], [0.0495, 0.0152, zf + 0.012], [0.048, 0.0146, zf + 0.03], [0.0455, 0.0136, zf + 0.041], [0.041, 0.0118, zf + 0.0475], [0.032, 0.0085, zf + 0.051], [0.016, 0.004, zf + 0.0525]], 4, 64, (u, v, w) => [u, 0.115 + v, w]), 'label'));
+  da(sfBox(0.026, 0.004, 0.017, 0, 0.1285, zf + 0.026, 'cap', 0.0018));
   // the basket's front wall meets the drawer panel (4 mm apart it floated once the drawer was pulled out)
   const zp = zf - 0.106;
   da(tagMesh(pkRRSolid(0.17, 0.2, 0.03, 0.11, 0.035, 0.004).translate(0, 0, zp), 'cap'));
