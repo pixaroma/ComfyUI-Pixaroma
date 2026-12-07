@@ -17470,28 +17470,40 @@ const THB_PRESETS =[['Thimble', {}], ['Thimble lying on its side', { pose: 'side
 const THB_TABS =[{ id: 'shape', name: 'Thimble', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['metal', 'Metal, dimpled'], ['porcelain', 'Porcelain']] }, { k: 'pose', l: 'Pose', type: 'choice', opts: [['up', 'Standing'], ['side', 'On its side']] }] }];
 const thimbleWords = P => `A ${P.kind === 'porcelain' ? 'smooth porcelain' : 'dimpled metal'} sewing thimble${P.pose === 'side' ? ' lying on its side' : ', open end down'}.`;
 function thimbleMesh(P) {
+  // (12-07 SDF sweep, the user at 130 %: "too pixelated") the pits were 0.88 mm across on a 0.24 mm lathe grid (under 4
+  // vertices a pit), and every vertex row worked out its OWN pits-per-row from its own radius, so the 4 rows of one pit put
+  // it at different angles: jagged, torn pits, worst at the shoulder where the radius changes fastest (a ring of torn
+  // dents). Now the profile is resampled every 0.09 mm of arc, 560 columns round (about 10 vertices across a pit), and a
+  // pit row takes its count from the radius at that ROW's centre, so each pit is one clean round dip. Built once per kind.
   const metal = P.kind !== 'porcelain', parts = { label: [], glass: [], liquid: [] }, V2 = (r, y) => new THREE.Vector2(r, y);
-  const Ro = y => 9 - 0.7 * y / 17, yc = 17, hd = 7, Rc = Ro(yc), p = 1.1, s0 = 4.5, M = 240;
-  // the outer profile [r, y, normal r, normal y, arc length]: the side from y 0.3, then the dome to the axis
-  const prof = [], nl = Math.hypot(1, 0.7 / 17);
-  for (let i = 0; i <= 70; i++) { const y = 0.3 + (yc - 0.3) * i / 70; prof.push([Ro(y), y, 1 / nl, 0.7 / 17 / nl]); }
-  for (let i = 1; i <= 64; i++) { const t = (Math.PI / 2) * i / 64, n = Math.hypot(hd * Math.cos(t), Rc * Math.sin(t)); prof.push([i === 64 ? 0 : Rc * Math.cos(t), yc + hd * Math.sin(t), hd * Math.cos(t) / n, Rc * Math.sin(t) / n]); }
-  let s = 0; prof.forEach((q, i) => { if (i) s += Math.hypot(q[0] - prof[i - 1][0], q[1] - prof[i - 1][1]); q.push(s); });
-  const pit = (q, th) => { if (!metal || q[4] < s0 - 0.5 * p || q[0] < 0.6 * p) return 0; const k = Math.round((q[4] - s0) / p), dv = (q[4] - s0) / p - k, nk = Math.max(3, Math.round(2 * Math.PI * q[0] / p)), u = th * nk / (2 * Math.PI) + (k % 2) * 0.5, du = u - Math.round(u), d = Math.hypot(du, dv);
-    return d < 0.4 ? 0.28 * (1 - (d / 0.4) ** 2) ** 2 : 0; };   // a staggered grid of round pits, one row per 1.1 mm of arc
-  const pos = [], idx = [];
-  prof.forEach(q => { for (let j = 0; j < M; j++) { const th = j * 2 * Math.PI / M, e = pit(q, th), r = q[0] - e * q[2]; pos.push(r * Math.cos(th), q[1] - e * q[3], r * Math.sin(th)); } });
-  for (let i = 0; i + 1 < prof.length; i++) for (let j = 0; j < M; j++) { const a = i * M + j, b = i * M + (j + 1) % M, c = a + M, d = b + M; idx.push(a, c, b, b, c, d); }   // wrapped round: no seam
-  const outer = new THREE.BufferGeometry(); outer.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); outer.setIndex(idx); outer.computeVertexNormals();
+  const Ro = y => 9 - 0.7 * y / 17, yc = 17, hd = 7, Rc = Ro(yc), p = 1.1, s0 = 4.5, M = 560, ds = 0.09;
+  const key = metal ? 'metal' : 'porcelain';
+  if (!THB_GEO[key]) {
+    // the outer profile [r, y, normal r, normal y, arc length], dense, then resampled every ds of arc
+    const prof = [], nl = Math.hypot(1, 0.7 / 17);
+    for (let i = 0; i <= 700; i++) { const y = 0.3 + (yc - 0.3) * i / 700; prof.push([Ro(y), y, 1 / nl, 0.7 / 17 / nl]); }
+    for (let i = 1; i <= 640; i++) { const t = (Math.PI / 2) * i / 640, n = Math.hypot(hd * Math.cos(t), Rc * Math.sin(t)); prof.push([i === 640 ? 0 : Rc * Math.cos(t), yc + hd * Math.sin(t), hd * Math.cos(t) / n, Rc * Math.sin(t) / n]); }
+    let s = 0; prof.forEach((q, i) => { if (i) s += Math.hypot(q[0] - prof[i - 1][0], q[1] - prof[i - 1][1]); q.push(s); });
+    const at = (sv) => { let lo = 0, hi = prof.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (prof[m][4] <= sv) lo = m; else hi = m; } const a = prof[lo], b = prof[hi], t = (sv - a[4]) / Math.max(1e-9, b[4] - a[4]); return a.map((v, k) => v + (b[k] - v) * t); };
+    const rows = []; for (let k = 0, n = Math.ceil(s / ds); k <= n; k++) rows.push(at(Math.min(s, k * ds)));
+    const nkOf = new Map(), nk = k => { if (!nkOf.has(k)) nkOf.set(k, Math.max(3, Math.round(2 * Math.PI * at(Math.min(s, s0 + k * p))[0] / p))); return nkOf.get(k); };
+    const pit = (q, th) => { if (!metal || q[4] < s0 - 0.5 * p) return 0; const k = Math.round((q[4] - s0) / p), dv = (q[4] - s0) / p - k, n = nk(k); if (n * p / (2 * Math.PI) < 1.2) return 0;   // no pit row within 1.2 mm of the top (a smooth little cap, no pits crowding the pole)
+      const u = th * n / (2 * Math.PI) + (k % 2) * 0.5, du = u - Math.round(u), d = Math.hypot(du, dv); return d < 0.4 ? 0.28 * (1 - (d / 0.4) ** 2) ** 2 : 0; };   // a staggered grid of round pits, one row per 1.1 mm of arc
+    const pos = new Float32Array(rows.length * M * 3), idx = [];
+    rows.forEach((q, i) => { for (let j = 0; j < M; j++) { const th = j * 2 * Math.PI / M, e = pit(q, th), r = q[0] - e * q[2], o = (i * M + j) * 3; pos[o] = r * Math.cos(th); pos[o + 1] = q[1] - e * q[3]; pos[o + 2] = r * Math.sin(th); } });
+    for (let i = 0; i + 1 < rows.length; i++) for (let j = 0; j < M; j++) { const a = i * M + j, b = i * M + (j + 1) % M, c = a + M, d = b + M; idx.push(a, c, b, b, c, d); }   // wrapped round: no seam
+    const outer = new THREE.BufferGeometry(); outer.setAttribute('position', new THREE.BufferAttribute(pos, 3)); outer.setIndex(idx); outer.computeVertexNormals();
+    THB_GEO[key] = outer; }
   const inner = []; for (let i = 0; i <= 24; i++) { const y = 0.3 + (yc - 0.3) * i / 24; inner.push(V2(Ro(y) - 0.5, y)); }
   for (let i = 1; i <= 24; i++) { const t = (Math.PI / 2) * i / 24; inner.push(V2(i === 24 ? 0 : (Rc - 0.5) * Math.cos(t), yc + (hd - 0.5) * Math.sin(t))); }
-  parts.label.push(outer, new THREE.LatheGeometry(inner, 96), new THREE.LatheGeometry([V2(Ro(0.3) - 0.5, 0.3), V2(Ro(0.3), 0.3)], 96));   // the inside, 0.5 mm in, and the ring closing the wall's bottom (the inner edge stops short of the bead: without it a 0.1 to 0.25 mm slit showed into the wall)
-  const rb = metal ? 0.6 : 0.9; parts.glass.push(new THREE.TorusGeometry(Ro(0) + rb - 0.5, rb, 10, 96).rotateX(Math.PI / 2).translate(0, rb, 0));   // the rolled rim
-  if (!metal) { const a = 9, b = 10.6; parts.liquid.push(...[[Ro(a) - 0.2, a, Ro(a) + 0.35, a], [Ro(a) + 0.35, a, Ro(b) + 0.35, b], [Ro(b) + 0.35, b, Ro(b) - 0.2, b], [Ro(b) - 0.2, b, Ro(a) - 0.2, a]].map(([r0, y0, r1, y1]) => new THREE.LatheGeometry([V2(r0, y0), V2(r1, y1)], 96))); }   // the raised band
+  parts.label.push(THB_GEO[key].clone(), new THREE.LatheGeometry(inner, 160), new THREE.LatheGeometry([V2(Ro(0.3) - 0.5, 0.3), V2(Ro(0.3), 0.3)], 160));   // the inside, 0.5 mm in, and the ring closing the wall's bottom (the inner edge stops short of the bead: without it a 0.1 to 0.25 mm slit showed into the wall)
+  const rb = metal ? 0.6 : 0.9; parts.glass.push(new THREE.TorusGeometry(Ro(0) + rb - 0.5, rb, 16, 192).rotateX(Math.PI / 2).translate(0, rb, 0));   // the rolled rim
+  if (!metal) { const a = 9, b = 10.6; parts.liquid.push(...[[Ro(a) - 0.2, a, Ro(a) + 0.35, a], [Ro(a) + 0.35, a, Ro(b) + 0.35, b], [Ro(b) + 0.35, b, Ro(b) - 0.2, b], [Ro(b) - 0.2, b, Ro(a) - 0.2, a]].map(([r0, y0, r1, y1]) => new THREE.LatheGeometry([V2(r0, y0), V2(r1, y1)], 160))); }   // the raised band
   const al = Math.atan((Ro(0) + 2 * rb - 0.5 - Rc) / (yc - rb));   // on its side: the bead's outer edge and the top of the side on the table
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) { const m = tcMerge(parts[z]).scale(0.001, 0.001, 0.001); if (P.pose === 'side') m.rotateZ(-Math.PI / 2 - al); g.add(tagMesh(m, z)); }
   return centreGroup(new THREE.Group().add(g));
 }
+const THB_GEO = {};
 // WORKBENCH (REAL size: a woodworker's bench 1.6 m long, 0.62 m deep, 0.88 m high, an 80 mm laminated top, 90 mm
 // square legs set 16 cm in from the ends, aprons under the top's long edges, stretchers 12 cm up with a shelf on the end
 // ones): a wooden face vise hangs on the front left (a 40 x 20 cm jaw open 2 cm, its steel screw into the leg, two guide
