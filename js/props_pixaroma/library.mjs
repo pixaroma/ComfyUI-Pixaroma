@@ -39606,18 +39606,18 @@ function hlmShell(out, C) {
   const front = (x, y) => { let lo = 0, hi = 0.35; for (let k = 0; k < 28; k++) { const m = (lo + hi) / 2; if (out(x, y, m) < 0) lo = m; else hi = m; } return [x, y, (lo + hi) / 2]; };
   const rimPh = (th, yc) => { let lo = 0.05, hi = Math.PI - 0.05; for (let k = 0; k < 28; k++) { const m = (lo + hi) / 2; if (hit(th, m)[1] > yc) lo = m; else hi = m; } return (lo + hi) / 2; };
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const shell = (holes, T, { rimY = 0, NS = 160, NR = 0, step = 0.005, R0 = 0.16, Lp = 0.009, fine = [] } = {}) => {   // fine: [{ pts, at, r, Lp }]: the cells round pts become a patch and its edges within r metres of chart point 'at' split to Lp
+  const shell = (holes, T, { rimY = 0, NS = 160, NR = 0, step = 0.005, R0 = 0.16, Lp = 0.009, fine = [], notches = [] } = {}) => {   // notches: chart outlines crossing the rim (twice)   // fine: [{ pts, at, r, Lp }]: the cells round pts become a patch and its edges within r metres of chart point 'at' split to Lp
     const phR = Array.from({ length: NS }, (_, i) => rimPh(TAU * i / NS, rimY)), M = 360, phF = rimPh(Math.PI / 2, rimY), acc = [0];
     let q0 = hit(Math.PI / 2, 0); for (let j = 1; j <= M; j++) { const q = hit(Math.PI / 2, phF * j / M); acc.push(acc[j - 1] + Math.hypot(q[0] - q0[0], q[1] - q0[1], q[2] - q0[2])); q0 = q; }
     if (!NR) NR = Math.ceil(acc[M] / step);   // (no NR: rings 'step' apart down the front)
-    const S = [0]; for (let k = 1; k <= NR; k++) { const tg = acc[M] * k / NR; let j = 1; while (j < M && acc[j] < tg) j++; S.push((j - 1 + (tg - acc[j - 1]) / Math.max(1e-12, acc[j] - acc[j - 1])) / M); }   // rings at even steps of real length down the front
+    const S = [0]; for (let k = 1; k <= NR; k++) { const tg = acc[M] * k / NR; let j = 1; while (j < M && acc[j] < tg) j++; S.push((j - 1 + (tg - acc[j - 1]) / Math.max(1e-12, acc[j] - acc[j - 1])) / M); } S[NR] = 1;   // rings at even steps of real length down the front (the last one exactly on the rim)
     const node = (k, i) => { if (k === 0) return [0, 0]; i = ((i % NS) + NS) % NS; const th = TAU * i / NS, ph = S[k] * phR[i]; return [ph * Math.cos(th), ph * Math.sin(th)]; };
     const loc = ([u, v]) => { const ph = Math.hypot(u, v); let th = Math.atan2(v, u); if (th < 0) th += TAU; const fi = th / TAU * NS, i = Math.floor(fi) % NS, f = fi - Math.floor(fi), s = ph / (phR[i] * (1 - f) + phR[(i + 1) % NS] * f); let k = 0; while (k < NR - 1 && S[k + 1] <= s) k++; return [k, i]; };
-    let W = holes.map(h => ({ pts: h, h: [h] })).concat(fine.map(f => ({ pts: f.pts, h: [] }))).map(({ pts, h }) => { let k0 = 1e9, k1 = -1, i0 = 1e9, i1 = -1; for (const p of pts) { const [k, i] = loc(p); k0 = Math.min(k0, k); k1 = Math.max(k1, k); i0 = Math.min(i0, i); i1 = Math.max(i1, i); }
-      if (k0 < 2 || i0 < 1 || i1 > NS - 3 || i1 - i0 > NS / 2) throw new Error('hlmShell: an opening at the crown or across th = 0'); return { k0: k0 - 1, k1: Math.min(NR, k1 + 2), i0: i0 - 1, i1: i1 + 2, h }; });
+    let W = holes.map(h => ({ pts: h, h: [h], nt: [] })).concat(fine.map(f => ({ pts: f.pts, h: [], nt: [] })), notches.map(n => ({ pts: n, h: [], nt: [n] }))).map(({ pts, h, nt }) => { let k0 = 1e9, k1 = -1, i0 = 1e9, i1 = -1; for (const p of pts) { const [k, i] = loc(p); k0 = Math.min(k0, k); k1 = Math.max(k1, k); i0 = Math.min(i0, i); i1 = Math.max(i1, i); }
+      if (k0 < 2 || i0 < 1 || i1 > NS - 3 || i1 - i0 > NS / 2) throw new Error('hlmShell: an opening at the crown or across th = 0'); return { k0: k0 - 1, k1: Math.min(NR, k1 + 2), i0: i0 - 1, i1: i1 + 2, h, nt }; });
     for (let again = true; again;) { again = false;   // windows that overlap become one
       for (let a = 0; a < W.length && !again; a++) for (let b = a + 1; b < W.length; b++) { const A = W[a], B = W[b];
-        if (A.k0 < B.k1 && B.k0 < A.k1 && A.i0 < B.i1 && B.i0 < A.i1) { W[a] = { k0: Math.min(A.k0, B.k0), k1: Math.max(A.k1, B.k1), i0: Math.min(A.i0, B.i0), i1: Math.max(A.i1, B.i1), h: A.h.concat(B.h) }; W.splice(b, 1); again = true; break; } } }
+        if (A.k0 < B.k1 && B.k0 < A.k1 && A.i0 < B.i1 && B.i0 < A.i1) { W[a] = { k0: Math.min(A.k0, B.k0), k1: Math.max(A.k1, B.k1), i0: Math.min(A.i0, B.i0), i1: Math.max(A.i1, B.i1), h: A.h.concat(B.h), nt: A.nt.concat(B.nt) }; W.splice(b, 1); again = true; break; } } }
     const tris = [], inW = (k, i) => W.some(w => k >= w.k0 && k < w.k1 && i >= w.i0 && i < w.i1);
     // a patch is triangulated in (th, s) (s = ph / the rim's ph): there its cells are a RECTANGLE and an opening drawn
     // level is a straight band; in the chart both curve and earcut laid ears across the eye slits. The window's edge
@@ -39632,13 +39632,21 @@ function hlmShell(out, C) {
     // beside it take in the points it put there (onR / onS, exactly on their ring or sector line)
     for (const f of fine) f.q0 = toQ(f.at);
     const lim = (a, b) => { const mq = [(a.q[0] + b.q[0]) / 2, (a.q[1] + b.q[1]) / 2]; let l = Lp; for (const f of fine) if (lenQ({ q: mq }, { q: f.q0 }) < f.r) l = Math.min(l, f.Lp); return l; };
-    const onR = new Map(), onS = new Map(), keep = (m, ring) => { const mp = ring ? onR : onS, key = m.q[ring ? 1 : 0], j = ring ? 0 : 1, l = mp.get(key) || []; mp.set(key, l); if (!l.some(o => o.q[j] === m.q[j])) l.push(m); };
+    const notchPaths = [], onR = new Map(), onS = new Map(), keep = (m, ring) => { const mp = ring ? onR : onS, key = m.q[ring ? 1 : 0], j = ring ? 0 : 1, l = mp.get(key) || []; mp.set(key, l); if (!l.some(o => o.q[j] === m.q[j])) l.push(m); };
     for (const w of W) { const ct = [], pn = (k, i) => ct.push({ q: [TAU * i / NS, S[k]], c: node(k, i), bd: 1 });   // a patch: its cells' outline, the openings in it as holes, earcut, flips, long edges split
       for (let i = w.i0; i <= w.i1; i++) pn(w.k0, i); for (let k = w.k0 + 1; k <= w.k1; k++) pn(k, w.i1);
       for (let i = w.i1 - 1; i >= w.i0; i--) pn(w.k1, i); for (let k = w.k1 - 1; k > w.k0; k--) pn(k, w.i0);
+      for (const N of w.nt) { const Nq = N.map(c => ({ q: toQ(c), c })), X = [];   // a notch: cut into the rim side
+        for (let j = 0; j < Nq.length; j++) { const a = Nq[j], b = Nq[(j + 1) % Nq.length]; if ((a.q[1] < 1) !== (b.q[1] < 1)) X.push({ j, th: a.q[0] + (b.q[0] - a.q[0]) * (1 - a.q[1]) / (b.q[1] - a.q[1]), inn: b.q[1] < 1 }); }
+        if (X.length !== 2 || w.k1 !== NR) throw new Error('hlmShell: a notch must cross the rim twice');
+        const [x0, x1] = X[0].inn ? [X[0], X[1]] : [X[1], X[0]], arc = []; for (let j = (x0.j + 1) % Nq.length; ; j = (j + 1) % Nq.length) { arc.push(Nq[j]); if (j === x1.j) break; }
+        const mk = th => { const ph = rimPh(th, rimY); return { q: [th, 1], c: [ph * Math.cos(th), ph * Math.sin(th)], bd: 1 }; }, p0 = mk(x0.th), p1 = mk(x1.th);
+        let path = [p0, ...arc, p1]; if (p0.q[0] < p1.q[0]) path.reverse(); const nid = notchPaths.length; path.forEach((p, j) => { p.nb = [nid, j]; }); notchPaths.push(path);   // path: th falling, as the rim side is walked
+        const hi = path[0].q[0], lo = path[path.length - 1].q[0], at0 = ct.findIndex(p => p.q[1] === 1 && p.q[0] < hi);
+        const kept = ct.filter(p => !(p.q[1] === 1 && p.q[0] < hi && p.q[0] > lo)); kept.splice(kept.indexOf(ct[at0 - 1]) + 1, 0, ...path); ct.length = 0; ct.push(...kept); }
       const hs = w.h.map((h, a) => h.map((c, j) => ({ q: toQ(c), c, hb: [a, j, h.length] }))), cv = ct.map((p, j) => new THREE.Vector2(p.q[0] + (j % 2 ? 1e-7 : -1e-7), p.q[1] + (j % 2 ? -1e-7 : 1e-7))), hv = hs.map(h => h.map(p => new THREE.Vector2(p.q[0], p.q[1])));
       const fs = THREE.ShapeUtils.triangulateShape(cv, hv), all = ct.slice(0, cv.length).concat(...hs.map((h, a) => h.slice(0, hv[a].length))), T3 = fs.map(f => f.map(j => all[j]));
-      const hEdge = (a, b) => a.hb && b.hb && a.hb[0] === b.hb[0] && (Math.abs(a.hb[1] - b.hb[1]) === 1 || Math.abs(a.hb[1] - b.hb[1]) === a.hb[2] - 1);
+      const hEdge = (a, b) => (a.hb && b.hb && a.hb[0] === b.hb[0] && (Math.abs(a.hb[1] - b.hb[1]) === 1 || Math.abs(a.hb[1] - b.hb[1]) === a.hb[2] - 1)) || (a.nb && b.nb && a.nb[0] === b.nb[0] && Math.abs(a.nb[1] - b.nb[1]) === 1) || (a.bd && b.bd && a.q[1] === 1 && b.q[1] === 1);   // kept whole: an opening's outline, a notch's path, the rim (their walls use those points)
       const ring = (a, b) => a.bd && b.bd && a.q[1] === b.q[1] && (a.q[1] === S[w.k0] || a.q[1] === S[w.k1]), sect = (a, b) => a.bd && b.bd && a.q[0] === b.q[0] && (a.q[0] === TAU * w.i0 / NS || a.q[0] === TAU * w.i1 / NS);
       // Delaunay flips (in th, s scaled to about metres at the window's middle): the jitter left slivers along the straight
       // sides (three outline points in a line), and a split of such a sliver's long edge put a point on the grid line
@@ -39679,8 +39687,10 @@ function hlmShell(out, C) {
         if (dot(w, [q[0] - p3[0], q[1] - p3[1], q[2] - p3[2]]) < 0) w = neg(w); const wl = Math.hypot(w[0], w[1], w[2]) || 1; return [w[0] / wl, w[1] / wl, w[2] / wl]; });
       for (let j = 0; j < L; j++) { const j1 = (j + 1) % L, Ao = off(S0[j], 0), Bo = off(S0[j1], 0), Ai = off(S0[j], -T), Bi = off(S0[j1], -T), want = [wn[j][0] + wn[j1][0], wn[j][1] + wn[j1][1], wn[j][2] + wn[j1][2]];
         tri(Ao, Ai, Bo, wn[j], wn[j], wn[j1], want); tri(Bo, Ai, Bi, wn[j1], wn[j], wn[j1], want); } };
-    wall(Array.from({ length: NS }, (_, i) => node(NR, i)), false); for (const h of holes) wall(h, true);
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); return g; };
+    let rimL = Array.from({ length: NS }, (_, i) => ({ q: [TAU * i / NS, 1], c: node(NR, i) }));
+    for (const path of notchPaths) { const hi = path[0].q[0], lo = path[path.length - 1].q[0], r = rimL.filter(p => !(p.q[0] < hi && p.q[0] > lo)), k = r.findIndex(p => p.q[0] >= hi); r.splice(k < 0 ? r.length : k, 0, ...path.slice().reverse()); rimL = r; }
+    wall(rimL.map(p => p.c), false); for (const h of holes) wall(h, true);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.userData.rimLoop = rimL.map(p => p.c); g.userData.rimCorners = notchPaths.flatMap(pa => [rimL.indexOf(pa[0]), rimL.indexOf(pa[pa.length - 1])]); return g; };   // (rimLoop: the outer edge, chart points, rim + notches; rimCorners: where a notch meets the rim)
   // a raised band swept along surface points: a section of half width w across and h out (ex 2 = round, 6 = a flat strap
   // with rounded edges), sunk 'sink' of h into the steel, its normals from the section itself; an open band is cut square
   // at both ends with a flat cap. (Tapered tips had normals 90 deg off their faces, so the pack's crease pass rebuilt the
@@ -39752,6 +39762,39 @@ function khelmBascGeo() {
     parts.push(new THREE.SphereGeometry(0.0042, 16, 8).scale(1, 0.55, 1).applyQuaternion(q).translate(p[0] + n[0] * 0.0077, p[1] + n[1] * 0.0077, p[2] + n[2] * 0.0077)); }   // (centred on the boss's top: half of it out, not a tip poking through)
   const rp = []; for (let i = 0; i < 160; i++) { const th = 2 * Math.PI * i / 160; rp.push(H.hit(th, H.rimPh(th, 0.0035))); } parts.push(H.strap(rp, 0.0045, 0.0045, 0.5, true));   // the rolled rim
   return (KHELM_GEO.bascinet = tcMerge(parts)); }
+// the barbute's outer surface (as the SDF version): an ellipsoid dome over an elliptic wall that flares 3.5 % at the
+// bottom, with the medial ridge (4 mm high, 28 mm wide, fading in over the brow and the nape) part of the surface
+const KHELM_BARB_OUT = (x, y, z) => { const a = 0.104, b = 0.124; let F;
+  if (y >= 0.12) { const k0 = Math.hypot(x / a, (y - 0.12) / 0.155, z / b), k1 = Math.hypot(x / (a * a), (y - 0.12) / 0.024025, z / (b * b)); F = k1 > 1e-9 ? k0 * (k0 - 1) / k1 : -0.12; }
+  else { const sc = 1 + 0.035 * Math.max(0, (0.06 - y) / 0.06), h = Math.hypot(x / a, z / b), g = h > 1e-6 ? Math.hypot(x / (a * a), z / (b * b)) / h : 1 / a; F = (h - sc) / Math.hypot(g, y < 0.06 ? 0.035 / 0.06 : 0); }
+  return sdMax(F, y - 0.276, 0.003) - 0.004 * Math.max(0, 1 - (x / 0.014) ** 2) ** 2 * sstep(0.15, 0.19, y); };
+// the BARBUTE from the shell: 7.5 mm steel, the T face opening cut as a NOTCH (it runs out through the bottom edge),
+// its inside corners rounded 12 mm and its outer ones 6 mm, and one rolled bead round the whole edge (the rim and the T)
+function khelmBarbGeo() {
+  if (KHELM_GEO.barbute) return KHELM_GEO.barbute;
+  const H = hlmShell(KHELM_BARB_OUT, [0, 0.13, 0]), ch = p => H.chart(p), T = [], arc = (cx, cy, r, a0, a1, n = 8) => { for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n; T.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } };
+  const vx = 0.03, hx = 0.072, y0 = 0.133, y1 = 0.177, rf = 0.012, rc = 0.006;   // the T: a bar 60 mm wide up from below the rim, a bar 144 x 44 mm across
+  T.push([vx, -0.012]); arc(vx + rf, y0 - rf, rf, Math.PI, Math.PI / 2); arc(hx - rc, y0 + rc, rc, -Math.PI / 2, 0); arc(hx - rc, y1 - rc, rc, 0, Math.PI / 2);
+  arc(-hx + rc, y1 - rc, rc, Math.PI / 2, Math.PI); arc(-hx + rc, y0 + rc, rc, Math.PI, 1.5 * Math.PI); arc(-vx - rf, y0 - rf, rf, Math.PI / 2, 0); T.push([-vx, -0.012]);
+  const notch = hlmDense(T, 0.0025).map(([x, y]) => ch(H.front(x, y))), sh = H.shell([], 0.0075, { notches: [notch] }), parts = [sh];
+  // the rolled bead: the outer edge loop moved 4.8 mm into the plate, on the surface
+  const L0 = sh.userData.rimLoop.map(([u, v]) => H.hit(Math.atan2(v, u), Math.hypot(u, v))), n = L0.length; let B = [];
+  for (let i = 0; i < n; i++) { const p = L0[i], a = L0[(i + n - 1) % n], c = L0[(i + 1) % n], nn = H.nrm(p), tg = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], w = [nn[1] * tg[2] - nn[2] * tg[1], nn[2] * tg[0] - nn[0] * tg[2], nn[0] * tg[1] - nn[1] * tg[0]], wl = Math.hypot(...w) || 1;
+    const q = [p[0] - w[0] / wl * 0.0048, p[1] - w[1] / wl * 0.0048, p[2] - w[2] / wl * 0.0048];   // (4.8 mm in: the 4.5 mm bead lies wholly on the plate; 3.5 mm in it overhung the cut edge and the contact audit saw it pass through the shell) (n x the loop's direction points OUT of the plate: the loop runs th rising, the plate above it)
+    B.push(q); }
+  // the two square corners where the rim meets the T: a curve from 9 mm before to 9 mm after (its tightest turn 6.4 mm, wider
+  // than the 4.5 mm bead: turned sharp the bead folded, 180 backward triangles; easing the whole loop pulled it off the T)
+  const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  for (const ci of sh.userData.rimCorners.slice().sort((x, y) => y - x)) { let ia = ci, ib = ci, s = 0; while (s < 0.014 && ia > 3) { s += dist(B[ia - 1], B[ia]); ia--; } s = 0; while (s < 0.014 && ib < B.length - 4) { s += dist(B[ib], B[ib + 1]); ib++; }
+    const P = B[ia], Q = B[ib], un = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); }, dA = un(P.map((v, j) => v - B[ia - 3][j])), dE = un(B[ib + 3].map((v, j) => v - Q[j]));   // the two straight offset lines, read 14 mm from the corner
+    const w0 = P.map((v, j) => v - Q[j]), bb = dA[0] * dE[0] + dA[1] * dE[1] + dA[2] * dE[2], dd = dA[0] * w0[0] + dA[1] * w0[1] + dA[2] * w0[2], ee = dE[0] * w0[0] + dE[1] * w0[1] + dE[2] * w0[2], den = 1 - bb * bb || 1e-9;
+    const sA = (bb * ee - dd) / den, sE = (ee - bb * dd) / den, C = P.map((v, j) => (v + dA[j] * sA + Q[j] + dE[j] * sE) / 2);   // where they meet
+    let ka = ci, kb = ci; while (ka > 0 && dist(B[ka], C) < 0.009) ka--; while (kb < B.length - 1 && dist(B[kb], C) < 0.009) kb++;   // the curve's ends: 9 mm from that corner in a straight line (the raw offset dips past the corner, so a length along it ended 1.5 mm away: a 0.7 mm turn)
+    const A = B[ka], E = B[kb], bz = []; for (let k = 1; k < 24; k++) { const u = k / 24; bz.push([0, 1, 2].map(j => (1 - u) * (1 - u) * A[j] + 2 * u * (1 - u) * C[j] + u * u * E[j])); } B.splice(ka + 1, kb - ka - 1, ...bz); }
+  { const R = []; for (let i = 0; i < B.length; i++) { const a = B[i], b = B[(i + 1) % B.length], m = Math.max(1, Math.ceil(dist(a, b) / 0.001)); for (let k = 0; k < m; k++) R.push(a.map((v, j) => v + (b[j] - v) * k / m)); } B = R; }   // 1 mm apart, then every second point on the surface
+  B = B.filter((p, i) => i % 2 === 0).map(p => { const c = ch(p); return H.hit(Math.atan2(c[1], c[0]), Math.hypot(c[0], c[1])); });
+  parts.push(H.strap(B, 0.0045, 0.0045, 0.5, true));
+  return (KHELM_GEO.barbute = tcMerge(parts)); }
 // half width of each helmet at its rim (the armour's gorget is fitted inside the steel there)
 const MDV_HELM_A = { great: 0.112, bascinet: 0.104, barbute: 0.1076 };
 const MDV_HELM_Z = { great: 0, bascinet: -0.01, barbute: 0 };   // where each helmet's rim is centred front to back (the bascinet's skull sits 10 mm back)
@@ -39760,6 +39803,7 @@ function mdvHelm(kind) { const k = MDV_HELM_A[kind] ? kind : 'great';
   // (8-17 ms vs 118: the coarse mesh tripped the crease pass on every build), cold about the same (331 vs 355 ms)
   if (k === 'great') return tagMesh(khelmGreatGeo().clone(), 'glass');   // (12-07 bath, ITEM AE) real geometry
   if (k === 'bascinet') return tagMesh(khelmBascGeo().clone(), 'glass');
+  if (k === 'barbute') return tagMesh(khelmBarbGeo().clone(), 'glass');
   return tagMesh(mdvSd('helm|' + k, mdvHelmF(k), [-0.136, -0.004, -0.152], [0.136, 0.34, k === 'bascinet' ? 0.262 : 0.16], k === 'bascinet' ? 0.0038 : 0.0030), 'glass'); }
 // how high a helmet sits on a stand's ball (centre cy, radius rb, y scale sy): lowered from above until the inside
 // first meets the ball, then 1.5 mm into it (so it rests, and the float check sees the contact); cached per kind
