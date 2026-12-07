@@ -12911,10 +12911,12 @@ function clockMesh(P) {
   const zf = P.kind === 'cube' ? 0.016 : D / 2 - 0.001, rm = P.kind === 'cube' ? 0.038 : R - 0.013, marks = [];
   for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, big = k % 3 === 0, b = new THREE.BoxGeometry(big ? 0.0035 : 0.0022, big ? 0.009 : 0.006, 0.002); b.translate(0, rm - (big ? 0.0045 : 0.003), 0); b.rotateZ(-a); b.translate(0, 0, zf); marks.push(b); }
   face.add(tagMesh(tcMerge(marks), 'label'));
-  const hand = (len, wd, a, z) => { const s = new THREE.Shape(); s.moveTo(-wd / 2, -len * 0.18); s.lineTo(wd / 2, -len * 0.18); s.lineTo(wd * 0.3, len); s.lineTo(-wd * 0.3, len); const hg = new THREE.ExtrudeGeometry(s, { depth: 0.0012, bevelEnabled: false }); hg.rotateZ(-a); hg.translate(0, 0, z); return tagMesh(hg, 'liquid'); };
+  // (12-07 hunt) the hour and minute hands chamfered (2 mm thick), the three stacked clear of each other on a longer cap: a
+  // flat 1.2 mm plate facing the way the dial does took its shade in clay (only the minute hand's shadow showed)
+  const hand = (len, wd, a, z) => { const s = new THREE.Shape(); s.moveTo(-wd / 2, -len * 0.18); s.lineTo(wd / 2, -len * 0.18); s.lineTo(wd * 0.3, len); s.lineTo(-wd * 0.3, len); const hg = new THREE.ExtrudeGeometry(s, wd > 0.002 ? { depth: 0.0008, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0005, bevelSegments: 1 } : { depth: 0.0012, bevelEnabled: false }); hg.rotateZ(-a); hg.translate(0, 0, z); return tagMesh(hg, 'liquid'); };
   const hr = (P.hour % 12 + P.min / 60) * Math.PI / 6, mn = P.min * Math.PI / 30;
-  face.add(hand(rm * 0.55, 0.005, hr, zf + 0.0002)); face.add(hand(rm * 0.85, 0.0035, mn, zf + 0.0014)); face.add(hand(rm * 0.9, 0.0012, mn + 1.9, zf + 0.0026));
-  face.add(tagMesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.005, 16).rotateX(Math.PI / 2).translate(0, 0, zf + 0.002), 'label'));
+  face.add(hand(rm * 0.55, 0.005, hr, zf + 0.0006)); face.add(hand(rm * 0.85, 0.0035, mn, zf + 0.0026)); face.add(hand(rm * 0.9, 0.0012, mn + 1.9, zf + 0.0042));
+  face.add(tagMesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.007, 16).rotateX(Math.PI / 2).translate(0, 0, zf + 0.003), 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
 function frameMesh(P) {
