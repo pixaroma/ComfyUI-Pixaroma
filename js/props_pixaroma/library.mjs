@@ -19199,7 +19199,11 @@ const HAB_TABS = [{ id: 'shape', name: 'Hot air balloon', rows: [] }];
 const habWords = () => 'A hot air balloon standing on the ground: a huge teardrop envelope with tapes down its panels, cables to a burner over a wicker basket.';
 function habMesh() {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, y0 = 3.8;
-  add(sfBox(1.4, 1.1, 1.4, 0, 0, 0, 'foot', 0.05));   // the basket
+  // (12-07 dq, L: the basket was a SOLID box, its top a flat lid, and the burner a plain can) an OPEN basket: four walls
+  // and a floor inside the wicker, two fuel tanks standing in its corners; the burner a coil of tube round its can
+  for (const s of [-1, 1]) { add(sfBox(1.4, 1.08, 0.05, 0, 0, s * 0.675, 'foot', 0.015)); add(sfBox(0.05, 1.08, 1.3, s * 0.675, 0, 0, 'foot', 0.015)); }
+  add(sfBox(1.3, 0.06, 1.3, 0, 0, 0, 'foot', 0.015));
+  for (const x of [-0.42, 0.42]) add(tagMesh(fdLathe([[0.0005, 0.06], [0.1, 0.065], [0.15, 0.1], [0.155, 0.16], [0.155, 0.72], [0.14, 0.79], [0.08, 0.83], [0.04, 0.84], [0.04, 0.9], [0.0005, 0.9]], 40).translate(x, 0, -0.4), 'glass'));
   // (12-07 hunt) the WICKER (the words say a wicker basket; a plain rounded box read as a cardboard box on cables): stakes
   // a woven course every 7 cm half sunk in every wall (vertical stakes alone read as a slatted crate), round posts at the
   // corners over the courses' ends, a padded rim round the top with round corners
@@ -19212,7 +19216,9 @@ function habMesh() {
   const fr = [];
   const rod = (A, B, r) => { const d = B.clone().sub(A); fr.push(new THREE.CylinderGeometry(r, r, d.length(), 8).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())).translate(...A.clone().add(B).multiplyScalar(0.5).toArray())); };
   for (const x of [-1, 1]) for (const z of [-1, 1]) rod(new THREE.Vector3(x * 0.6, 1.05, z * 0.6), new THREE.Vector3(x * 0.2, 2.5, z * 0.2), 0.025);   // the burner rods, from inside the basket into the burner (their ends 0.28 off the axis, the burner is 0.32 there; at 0.3 x 0.3 they stopped 11 cm outside it)
-  fr.push(new THREE.CylinderGeometry(0.35, 0.3, 0.3, 32).translate(0, 2.55, 0));   // the burner
+  fr.push(new THREE.CylinderGeometry(0.13, 0.11, 0.36, 32).translate(0, 2.55, 0), new THREE.CylinderGeometry(0.3, 0.3, 0.025, 40).translate(0, 2.71, 0));   // the burner can and its top plate
+  { const hp = []; for (let k = 0; k <= 160; k++) { const a = 2 * Math.PI * 4 * k / 160; hp.push(new THREE.Vector3(0.25 * Math.cos(a), 2.4 + 0.29 * k / 160, 0.25 * Math.sin(a))); }
+    fr.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 320, 0.019, 10, false)); }   // the coil round the can
   for (let k = 0; k < 8; k++) { const a = 2 * Math.PI * (k + 0.5) / 8; rod(new THREE.Vector3(0.28 * Math.cos(a), 2.65, 0.28 * Math.sin(a)), new THREE.Vector3(1.3 * Math.cos(a), y0, 1.3 * Math.sin(a)), 0.015); }   // the cables, from inside the burner to the throat ring's centre line
   add(tagMesh(tcMerge(fr), 'glass'));
   add(tagMesh(new THREE.TorusGeometry(1.3, 0.05, 16, 64).rotateX(Math.PI / 2).translate(0, y0, 0), 'liquid'));   // the throat ring
