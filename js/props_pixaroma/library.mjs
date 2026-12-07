@@ -10707,9 +10707,25 @@ function squeezeMesh(P) {
     const lab = [V(rB(0.07) - 0.0005, 0.07)]; for (let i = 0; i <= 30; i++) { const y = 0.07 + 0.06 * i / 30; lab.push(V(rB(y) + 0.0003, y)); } lab.push(V(rB(0.13) - 0.0005, 0.13));
     add(tagMesh(new THREE.LatheGeometry(lab, 56), 'label'));
     return centreGroup(new THREE.Group().add(g)); }
-  const R = 0.03, H = 0.17;
-  add(tagMesh(new THREE.LatheGeometry([O(0), V(R - 0.003, 0), V(R, 0.004), V(R, H - 0.01), V(R - 0.006, H), O(H)], 56), 'glass'));
-  add(tagMesh(new THREE.LatheGeometry([V(0.02, H - 0.002), V(0.02, H + 0.012), V(0.012, H + 0.016), V(0.003, H + 0.05), V(0.0015, H + 0.052), O(H + 0.052)], 64), 'cap'));
+  // (12-07 kitchen detail pass, the survey: "plain bottle, nozzle cone only") the diner bottle as it is made: a rounded
+  // foot round a push-up base, the straight soft side, a rounded shoulder into a 22 mm neck with two thread turns showing
+  // under the cap; the cap's band knurled with 24 grip ribs, a bead at its foot, a slightly hollow cone, an open 1.8 mm tip
+  const R = 0.03, H = 0.17, bp = [O(0.0035), V(0.014, 0.0035), V(0.02, 0.0006)];
+  for (let i = 0; i <= 6; i++) { const t = -Math.PI / 2 + Math.PI / 2 * i / 6; bp.push(V(R - 0.005 + 0.005 * Math.cos(t), 0.005 + 0.005 * Math.sin(t))); }
+  for (let i = 1; i <= 10; i++) { const t = Math.PI / 2 * i / 10; bp.push(V(0.011 + (R - 0.011) * Math.cos(t), H - 0.02 + 0.02 * Math.sin(t))); }
+  bp.push(V(0.011, H + 0.002), V(0.0118, H + 0.003), V(0.011, H + 0.004), V(0.0118, H + 0.005), V(0.011, H + 0.006), V(0.011, H + 0.008), O(H + 0.008));
+  add(tagMesh(new THREE.LatheGeometry(bp, 64), 'glass'));
+  const cp = [V(0.0115, H + 0.006), V(0.0165, H + 0.006), V(0.017, H + 0.0075), V(0.0165, H + 0.009), V(0.016, H + 0.0092)];
+  for (let i = 1; i <= 8; i++) cp.push(V(0.016, H + 0.0092 + 0.0098 * i / 8));
+  for (let i = 1; i <= 4; i++) { const t = Math.PI / 2 * i / 4; cp.push(V(0.0145 + 0.0015 * Math.cos(t), H + 0.019 + 0.002 * Math.sin(t))); }
+  for (let i = 1; i <= 10; i++) { const t = i / 10; cp.push(V(0.0145 - (0.0145 - 0.0022) * Math.pow(t, 0.8), H + 0.021 + 0.033 * t)); }
+  cp.push(V(0.0016, H + 0.0545), V(0.0009, H + 0.054), V(0.0009, H + 0.047));
+  const cg = new THREE.LatheGeometry(cp, 144), ca = cg.attributes.position, nc = cp.length;
+  for (let i = 0; i < ca.count; i++) { const px = ca.getX(i), py = ca.getY(i), pz = ca.getZ(i), w = sstep(H + 0.0095, H + 0.0112, py) * (1 - sstep(H + 0.0172, H + 0.0188, py));
+    if (w <= 0) continue; const k = 1 - 0.045 * w * Math.abs(Math.sin(12 * Math.atan2(pz, px))) ** 2; ca.setXYZ(i, px * k, py, pz * k); }
+  cg.computeVertexNormals(); const cn = cg.attributes.normal;
+  for (let j = 0; j < nc; j++) { const a = j, c = 144 * nc + j, x = cn.getX(a) + cn.getX(c), y = cn.getY(a) + cn.getY(c), z = cn.getZ(a) + cn.getZ(c), l = Math.hypot(x, y, z) || 1; cn.setXYZ(a, x / l, y / l, z / l); cn.setXYZ(c, x / l, y / l, z / l); }
+  add(tagMesh(cg, 'cap'));
   return centreGroup(new THREE.Group().add(g));
 }
 // KNIFE BLOCK: a wooden block ~150 deep, ~220 at the back, the top slanted, five knife handles in two rows.
