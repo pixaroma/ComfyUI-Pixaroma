@@ -46897,22 +46897,64 @@ const olampWords = P => `A Roman clay oil lamp about ${Math.round(13 * P.size)} 
 function olampMesh(P) { const g = new THREE.Group(); g.add(tagMesh(mdvSd('oillamp', olampF, [-0.068, -0.002, -0.048], [0.085, 0.05, 0.048], 0.0012), 'glass'));
   if (P.flame === 'on') { const f = mdvFlame(0.038, 0.009); f.position.set(0.068, 0.029, 0); g.add(f); }
   g.scale.setScalar(clamp(+P.size || 1, 0.6, 2.5)); return centreGroup(new THREE.Group().add(g)); }
-// ---- LONGSHIP: a Viking longship (about 22 m): a clinker-built hull with a dragon head on its tall curved prow and a
-// scroll on the stern, round shields along both sides, a mast with a striped square sail or bare; resting on its keel
-const LSHIP_ZONES = 'Zones colours: blue = the hull and the prow and stern posts, red = the shields and the sail stripes, yellow = the mast, the yard, the shield bosses and the sail.';
+// ---- LONGSHIP: a Viking longship (about 22 m) after the Gokstad ship (23.8 m long, 5.1 m beam, 16 strakes a side, 16
+// oar ports a side, 32 shields a side, a sail of about 110 m2). (12-07 bath, QUEUE ITEM Q3: the strakes were a saw-tooth
+// sampled twice a strake, the shields flat discs with a ball, no oar ports and no rigging.) The hull is CLINKER-BUILT: 16
+// planks a side, each one's lower edge lapping 3 cm over the plank below (the lap scales down where the hull narrows), a
+// keel under it, a rounded gunwale; a plank deck inside with the mast fish; 32 round PLANK SHIELDS a side (84 cm, six
+// planks with their seams, domed, an iron rim and a domed boss on a flange), hung overlapping like scales along the top
+// strake, each one's after edge resting on the hull; 16 OAR PORTS a side below them, each with its shutter on a pivot; the
+// steering oar on the starboard quarter on its boss; the dragon head and the stern scroll; a 13 m mast with a forestay, a
+// backstay and three shrouds a side; with the sail, the yard, a striped square sail bellied by the wind with a bolt rope,
+// and its halyard, braces, sheets and tacks
+const LSHIP_ZONES = 'Zones colours: blue = the hull, the deck, the steering oar and the prow and stern posts, red = the shields and the sail stripes, yellow = the mast, the yard, the rigging, the shield bosses and rims and the sail.';
 const LSHIP_DEF = { sail: 'yes', size: 1 };
 const LSHIP_PRESETS = [['Viking longship', {}], ['Viking longship, no sail', { sail: 'no' }], ['Viking longship model', { size: 0.02 }]];
 const LSHIP_TABS = [{ id: 'shape', name: 'Ship', rows: [{ k: 'sail', l: 'Sail', type: 'choice', opts: [['yes', 'A striped square sail'], ['no', 'A bare mast']] }, srow('size', 'Size', 0.01, 1.2, 0.001)] }];
-const lshipWords = P => `A Viking longship about ${myLen(23.5 * P.size)} long: a long clinker-built wooden hull with a carved dragon head on its tall curved prow and a scroll on the stern, a row of round shields along each side, ${P.sail === 'no' ? 'a bare mast' : 'a mast with a big striped square sail'}, resting on its keel.`;
+const lshipWords = P => `A Viking longship about ${myLen(23.5 * P.size)} long, after the Gokstad ship: a long clinker-built hull of sixteen overlapping planks a side with a carved dragon head on its tall curved prow and a scroll on the stern, thirty-two round plank shields a side hung overlapping along the top plank, a row of oar ports with shutters below them, a plank deck, a steering oar on the right side at the stern, ${P.sail === 'no' ? 'a bare mast held by stays and shrouds' : 'a mast with a big striped square sail bellied by the wind on its yard, with stays, shrouds, braces and sheets'}, resting on its keel.`;
+// one round plank shield (local: the face toward +z, the planks upright), built once and copied 64 times
+function lshipShield() { const Rs = 0.42, dh = 0.025, tk = 0.004, seams = [-0.28, -0.14, 0, 0.14, 0.28], xs = [];
+  for (let i = 0; i <= 24; i++) xs.push(-Rs + 2 * Rs * i / 24); for (const s of seams) xs.push(s - 0.005, s, s + 0.005);
+  xs.sort((a, b) => a - b); const X = xs.filter((x, i) => i === 0 || x - xs[i - 1] > 0.0008), dome = r => dh * (1 - (r / Rs) ** 2);
+  const groove = x => { let d = 0; for (const s of seams) d = Math.max(d, 0.0015 * Math.max(0, 1 - Math.abs(x - s) / 0.005)); return d; }, rows = [];
+  for (const x of X) { const hy = Math.sqrt(Math.max(0, Rs * Rs - x * x)), lp = [], zf = y => dome(Math.hypot(x, y)) + tk - groove(x), zb = y => dome(Math.hypot(x, y)) - tk;
+    for (let j = 0; j <= 12; j++) { const y = (-1 + 2 * j / 12) * hy * 0.99; lp.push([x, y, zf(y)]); }
+    const yt = hy * 0.99; lp.push([x, yt, zf(yt)], [x, hy, 0], [x, yt, zb(yt)]);   // the edge strip between DUPLICATED points: crisp edges with true normals (a shared edge point, lit half front and half back, tripped the crease pass)
+    for (let j = 0; j <= 5; j++) { const y = (1 - 2 * j / 5) * hy * 0.99; lp.push([x, y, zb(y)]); }
+    lp.push([x, -yt, zb(-yt)], [x, -hy, 0], [x, -yt, zf(-yt)]); rows.push(lp); }
+  const f0 = swLoops(rows, COL.cap, false).geometry, face = creaseGeo(f0) || f0;   // creased ONCE here (the edge and the boss flange are crisp): 64 copies each tripping the crease pass cost 130 ms
+  const rim = new THREE.TorusGeometry(Rs, 0.0055, 6, 72);
+  const b0 = fdLathe([[0.0003, 0], [0.08470, 0.00000], [0.08565, 0.00025], [0.08635, 0.00095], [0.08660, 0.00190], [0.08635, 0.00285], [0.08565, 0.00355], [0.08470, 0.00380], [0.066, 0.0046], [0.0628, 0.0052], [0.0607, 0.0066], [0.0597, 0.009], [0.0595, 0.018], [0.054, 0.038], [0.04, 0.053], [0.021, 0.0615], [0.0003, 0.0635]], 32).rotateX(Math.PI / 2).translate(0, 0, dh + tk - 0.001), boss = creaseGeo(b0) || b0;
+  return { face, rim, boss, Rs, tk }; }
+// many copies of one part as ONE indexed mesh (the attributes the first one has, the indices offset): 64 shields and 32
+// oar ports as separate meshes cost 80 ms of per-mesh passes on the first build
+function mergeIdx(geos) { const out = new THREE.BufferGeometry(), names = Object.keys(geos[0].attributes).filter(n => geos.every(gg => gg.attributes[n] && gg.attributes[n].itemSize === geos[0].attributes[n].itemSize));
+  let nv = 0, ni = 0; for (const gg of geos) { nv += gg.attributes.position.count; ni += gg.index ? gg.index.count : gg.attributes.position.count; }
+  for (const n of names) { const sz = geos[0].attributes[n].itemSize, arr = new Float32Array(nv * sz); let o = 0; for (const gg of geos) { arr.set(gg.attributes[n].array, o); o += gg.attributes[n].array.length; } out.setAttribute(n, new THREE.BufferAttribute(arr, sz)); }
+  const idx = new Uint32Array(ni); let o = 0, base = 0;
+  for (const gg of geos) { const c = gg.attributes.position.count; if (gg.index) { const a = gg.index.array; for (let i = 0; i < a.length; i++) idx[o++] = a[i] + base; } else for (let i = 0; i < c; i++) idx[o++] = base + i; base += c; }
+  out.setIndex(new THREE.BufferAttribute(idx, 1)); return out; }
 function lshipMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = 22, NS = 160, NP = 36, rows = [];
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = 22, NS = 180, NK = 16, lap = 0.03;
   const keel = (as) => 2.6 * Math.max(0, (as - 0.7) / 0.3) ** 2, depth = (as) => 1.6 * Math.pow(Math.max(0, 1 - as ** 6), 0.4) + 0.03, half = (as) => 2.5 * Math.pow(Math.max(0, 1 - as ** 2.4), 0.7) + 0.02, yR = (as) => keel(as) + depth(as);
-  for (let i = 0; i <= NS; i++) { const s = i / NS * 2 - 1, as = Math.abs(s), x = s * L / 2, w = half(as), D = depth(as), y0 = yR(as), row = [];
-    if (i === 0 || i === NS) { for (let j = 0; j < 2 * NP + 2; j++) row.push([x, y0, 0]); rows.push(row); continue; }
-    for (let j = 0; j <= NP; j++) { const f = Math.PI * j / NP, k = f / Math.PI * 18, st = 0.035 * (k - Math.floor(k)) * Math.min(1, w / 0.3); row.push([x, y0 - D * Math.sin(f) - st * Math.sin(f), (w + st) * Math.cos(f)]); }
-    for (let j = 0; j <= NP; j++) { const f = Math.PI * (1 - j / NP); row.push([x, y0 - Math.max(0, D - 0.06) * Math.sin(f), Math.max(0, w - 0.06) * Math.cos(f)]); }
+  const AS = x => Math.min(1, Math.abs(2 * x / L)), DK = Math.PI / 2 / NK, US = [[0, 0.6], [0.04, 0.98], [0.35, 0.65], [0.65, 0.35], [0.97, 0.03]];
+  // a point on the outer planking: g = the angle up from the keel, o = the lap offset (0..1), s = the side
+  const hullPt = (x, gg, o, s) => { const as = AS(x), w = half(as), D = depth(as), y0 = yR(as), f = Math.PI / 2 - s * gg, sc = lap * Math.min(1, w / 0.4);
+    const ny = -w * Math.sin(f), nz = D * Math.cos(f), nl = Math.hypot(ny, nz) || 1; return [x, y0 - D * Math.sin(f) + o * sc * ny / nl, w * Math.cos(f) + o * sc * nz / nl, ny / nl, nz / nl]; };
+  const side = []; for (let k = 0; k < NK; k++) for (const [u, o] of US) side.push([(k + u) * DK, o]); side.push([Math.PI / 2, 0]);
+  const rows = [];
+  for (let i = 0; i <= NS; i++) { const s0 = i / NS * 2 - 1, as = Math.abs(s0), x = s0 * L / 2, w = half(as), D = depth(as), y0 = yR(as), wi = Math.max(0, w - 0.06), Di = Math.max(0, D - 0.06), row = [];
+    const nP = 2 * side.length - 1 + 3 + 37 + 3;
+    if (i === 0 || i === NS) { for (let j = 0; j < nP; j++) row.push([x, y0, 0]); rows.push(row); continue; }
+    for (let j = side.length - 1; j >= 0; j--) row.push(hullPt(x, side[j][0], side[j][1], 1).slice(0, 3));   // starboard, from the gunwale down to the keel
+    for (let j = 1; j < side.length; j++) row.push(hullPt(x, side[j][0], side[j][1], -1).slice(0, 3));   // port, from the keel up
+    row.push([x, y0 + 0.012, -w + 0.008], [x, y0 + 0.02, -(w + wi) / 2], [x, y0 + 0.012, -wi - 0.008]);   // the rounded gunwale (port)
+    for (let j = 0; j <= 36; j++) { const f = Math.PI * (1 - j / 36); row.push([x, y0 - Di * Math.sin(f), wi * Math.cos(f)]); }   // the inside, port to starboard
+    row.push([x, y0 + 0.012, wi + 0.008], [x, y0 + 0.02, (w + wi) / 2], [x, y0 + 0.012, w - 0.008]);   // the rounded gunwale (starboard)
     rows.push(row); }
   add(swLoops(rows, COL.glass, true));
+  { const kp = []; for (let i = 0; i <= 60; i++) { const x = -0.85 * L / 2 + 0.85 * L * i / 60; kp.push(mdvV(x, keel(AS(x)) + 0.01, 0)); }   // the keel under the hull
+    add(gaTube(kp, (t) => 0.075 * Math.sqrt(Math.min(1, t / 0.03, (1 - t) / 0.03, 1)), 14, COL.glass, 240)); }
   add(gaTube([mdvV(L / 2 - 0.6, yR(0.945), 0), mdvV(L / 2, yR(1) + 0.3, 0), mdvV(L / 2 + 0.5, 4.0, 0), mdvV(L / 2 + 0.45, 4.6, 0)], (t) => 0.2 - 0.06 * t, 12, COL.glass, 60));
   // (12-07 hunt) the dragon head ONE carved SDF on the neck's top (it was an egg on the post with a cone beak and two
   // cone spikes: a duck): a long upper jaw over an OPEN lower one hinged at the skull, heavy brow ridges over eye
@@ -46933,12 +46975,65 @@ function lshipMesh(P) {
     add(gaTube([mdvV(hx + 0.16, hy0 + 0.36, s * 0.1), mdvV(hx - 0.06, hy0 + 0.5, s * 0.14), mdvV(hx - 0.3, hy0 + 0.53, s * 0.16), mdvV(hx - 0.46, hy0 + 0.47, s * 0.16)], (t) => 0.05 - 0.035 * t, 12, COL.glass, 30)); }   // a horn swept back
   const sp = [mdvV(-L / 2 + 0.6, yR(0.945), 0), mdvV(-L / 2, yR(1) + 0.3, 0), mdvV(-L / 2 - 0.45, 3.9, 0)]; for (let i = 0; i <= 14; i++) { const t = i / 14, a = Math.PI * 0.9 + t * Math.PI * 1.6, r = 0.55 * (1 - 0.7 * t); sp.push(mdvV(-L / 2 - 0.05 + r * Math.cos(a), 4.2 + r * Math.sin(a), 0)); }
   add(gaTube(sp, (t) => 0.2 - 0.12 * t, 12, COL.glass, 120));
-  for (let i = 0; i < 16; i++) { const x = -7 + i * 14 / 15, as = Math.abs(2 * x / L), w = half(as), D = depth(as), yc = yR(as) - 0.32, zc = w * Math.cos(Math.asin(Math.min(1, 0.32 / D)));
-    for (const s of [-1, 1]) { add(tagMesh(new THREE.CylinderGeometry(0.45, 0.45, 0.04, 32).rotateX(Math.PI / 2).translate(x, yc, s * (zc + 0.01)), 'cap')); add(tagMesh(new THREE.SphereGeometry(0.1, 32, 16).translate(x, yc, s * (zc + 0.03)), 'label')); } }
-  add(chBar(mdvV(0, 0.02, 0), mdvV(0, 11, 0), 0.15, 0.1, 32, 'label', false));   // (12-06 sweep) the 15 cm mast 32 sides (14) and its yard below (12)
-  if (P.sail !== 'no') { add(chBar(mdvV(0.15, 10.5, -5), mdvV(0.15, 10.5, 5), 0.08, 0.08, 32, 'label', false)); add(tagMesh(new THREE.SphereGeometry(0.13, 32, 16).translate(0.08, 10.5, 0), 'label'));   // the parrel holding the yard to the mast
-    const sr = []; for (let i = 0; i <= 30; i++) { const v = i / 30, row = []; for (let j = 0; j <= 30; j++) { const u = j / 30; row.push([0.15 + 0.9 * Math.sin(Math.PI * u) * Math.sin(Math.PI * Math.min(1, v * 1.15)), 10.48 - 6.4 * v, -4.8 + 9.6 * u]); } sr.push(row); }
-    add(mdvSheet(sr, (i, j) => (Math.floor(j / 4) % 2 ? COL.cap : COL.label))); }
+  // the deck of loose planks and the mast fish on it
+  const yD = 0.75, innerAt = (x, yy) => { const as = AS(x), Di = Math.max(0, depth(as) - 0.06), wi = Math.max(0, half(as) - 0.06), sn = (yR(as) - yy) / Math.max(1e-6, Di); return sn >= 1 ? 0 : wi * Math.sqrt(1 - sn * sn); }, inner = x => innerAt(x, yD);
+  // the crossbeams the deck rests on, one a metre (the Gokstad ship's beams sit on its frames), their lower ends set 3 cm
+  // into the planking (the deck planks lay on nothing: they floated 1 cm off the hull)
+  for (let x = -9; x <= 9.01; x += 1) { const yb = yD + 0.002 - 0.1, hw = innerAt(x, yb); if (hw < 0.4) continue;   // yb = the beam's foot (roundBoxGeo spans y 0..h): its top 2 mm into the planks
+    const bg = roundBoxGeo(0.12, 0.1, 2 * hw + 0.06, 0.015, 3), bp = bg.attributes.position;   // each end shaped to the hull's inner face at every height, 3 cm into the planking (square ends sized at the foot stopped short of the flaring hull higher up: 9 beams loose)
+    for (let i = 0; i < bp.count; i++) { const yy = yb + bp.getY(i); bp.setZ(i, bp.getZ(i) / (hw + 0.03) * (innerAt(x, yy) + 0.03)); }
+    bg.computeVertexNormals(); add(tagMesh(bg.translate(x, yb, 0), 'glass')); }
+  for (let j = 0; j < 14; j++) { const zc = (j - 6.5) * 0.3, need = Math.abs(zc) + 0.15 + 0.01; let xa = 0, xb = 0;
+    if (inner(0) < need) continue; while (xb < L / 2 && inner(xb + 0.05) >= need) xb += 0.05; while (xa > -L / 2 && inner(xa - 0.05) >= need) xa -= 0.05;
+    if (xb - xa > 0.5) add(tagMesh(roundBoxGeo(xb - xa, 0.035, 0.292, 0.004, 3).translate((xa + xb) / 2, yD, zc), 'glass')); }
+  add(tagMesh(roundBoxGeo(4.5, 0.3, 0.45, 0.05, 6).translate(0.3, yD + 0.035 - 0.004, 0), 'glass'));   // the mast fish, its foot 4 mm into the deck planks (the planks span yD..yD + 0.035: roundBoxGeo's y runs from 0)
+  // the shields: overlapping like scales (each turned 7 degrees, its fore edge out over the next one's after half, 6 mm
+  // clear of it and clear of its boss), the after edge's iron rim 1 mm into the top plank
+  const SH = lshipShield(), phi = 7 * Math.PI / 180, FA = [], RA = [], BA = [];
+  for (let k = 0; k < 32; k++) { const x = (k - 15.5) * 0.52, psi = Math.atan((half(AS(x + 0.01)) - half(AS(x - 0.01))) / 0.02), be = psi + phi, xe = x - SH.Rs * Math.cos(be);
+    for (const s of [-1, 1]) { const e = new THREE.Vector3(Math.cos(be), 0, s * Math.sin(be)), up = new THREE.Vector3(0, 1, 0), n = e.clone().cross(up).multiplyScalar(s);
+      const cz = half(AS(xe)) - 0.001 + (SH.Rs + 0.0055) * Math.sin(be) + 0.0055 * Math.cos(be), m = new THREE.Matrix4().makeBasis(e.clone().multiplyScalar(s), up, n).setPosition(x, yR(AS(x)) - 0.06, s * cz);
+      FA.push(SH.face.clone().applyMatrix4(m)); RA.push(SH.rim.clone().applyMatrix4(m)); BA.push(SH.boss.clone().applyMatrix4(m)); } }
+  add(tagMesh(mergeIdx(FA), 'cap')); add(tagMesh(mergeIdx(RA), 'label')); add(tagMesh(mergeIdx(BA), 'label'));
+  // the oar ports: in the 4th plank from the top, between every second pair of shields, a ring round each hole with its
+  // shutter in it and the pivot pin above
+  const PR = [], PS = [], PP = [];
+  for (let k = 0; k < 16; k++) { const x = (2 * k - 15) * 0.52;
+    for (const s of [-1, 1]) { const [px, py, pz, ny, nz] = hullPt(x, (12.5) * DK, 0.5, s), N = new THREE.Vector3(0, ny, nz).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), N), at = (d) => new THREE.Vector3(px, py, pz).addScaledVector(N, d);
+      const c1 = at(0.002); PR.push(new THREE.TorusGeometry(0.055, 0.009, 10, 40).applyQuaternion(q).translate(c1.x, c1.y, c1.z));
+      const c2 = at(0.0); PS.push(fdLathe([[0.0003, -0.006], [0.047, -0.006], [0.0491, -0.0051], [0.05, -0.003], [0.05, 0.003], [0.0491, 0.0051], [0.047, 0.006], [0.0003, 0.006]], 32).rotateX(Math.PI / 2).applyQuaternion(q).translate(c2.x, c2.y, c2.z));   // the shutter, its edge rounded (merged, it skips the soften pass a loose cylinder gets)
+      const tv = new THREE.Vector3(0, 1, 0).addScaledVector(N, -N.y).normalize(), c3 = at(0.006).addScaledVector(tv, 0.04); PP.push(new THREE.SphereGeometry(0.011, 14, 10).translate(c3.x, c3.y, c3.z)); } }
+  for (const A of [PR, PS, PP]) add(tagMesh(mergeIdx(A), 'glass'));
+  // the steering oar on the starboard quarter: its boss on the hull, the shaft through it, the blade below, a tiller
+  { const xb = -9.3, as = AS(xb), y0 = yR(as), sn = 0.6 / depth(as), zh = half(as) * Math.sqrt(1 - sn * sn), B = new THREE.Vector3(xb, y0 - 0.6, zh + 0.3);
+    add(tagMesh(roundBoxGeo(0.3, 0.35, 0.42, 0.08).translate(B.x, B.y - 0.175, zh + 0.17), 'glass'));   // centred on the shaft's pivot (roundBoxGeo's y runs from 0)   // the boss: a block from 4 cm inside the planking out past the shaft (the hull flares, a shaft close to it ran through the top planks)
+    const T = B.clone().add(new THREE.Vector3(0.35, 1.3, 0.08)), Bt = B.clone().add(new THREE.Vector3(-0.35, -1.2, 0.03)), d = Bt.clone().sub(T).normalize();
+    add(chTube([T, B, Bt], 0.07, COL.glass, 16, 60));
+    const bl = roundBoxGeo(0.45, 1.05, 0.07, 0.03).translate(0, -0.525, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), d)), bc = Bt.clone().addScaledVector(d, -0.5).add(new THREE.Vector3(-0.2, 0, 0));
+    add(tagMesh(bl.translate(bc.x, bc.y, bc.z), 'glass'));
+    add(chBar(T.clone().addScaledVector(d, 0.08), T.clone().addScaledVector(d, 0.08).add(new THREE.Vector3(0.1, 0.05, -0.8)), 0.035, 0.03, 12, 'glass', false)); }
+  // the mast (13 m, standing in the keelson through the deck and the mast fish) with its forestay, backstay and shrouds
+  add(chBar(mdvV(0, 0.02, 0), mdvV(0, 13, 0), 0.16, 0.1, 32, 'label', false));
+  const line = (a, b, r = 0.016) => add(chBar(mdvV(...a), mdvV(...b), r, r, 10, 'label', false)), gw = (x, s) => [x, yR(AS(x)) + 0.005, s * (half(AS(x)) - 0.03)];
+  line([0.06, 12.9, 0], [10.95, 2.9, 0]); line([-0.06, 12.9, 0], [-10.95, 2.9, 0]);
+  for (const s of [-1, 1]) for (const x of [-0.6, -1.4, -2.2]) line([0, 12.55, s * 0.09], gw(x, s));
+  if (P.sail !== 'no') {
+    const yY = 12.2, yT = yY - 0.04, yB = 3.1, HW = 5.6, Bl = 1.1;   // the head lashed along the yard's underside, inside it
+    for (const s of [-1, 1]) add(chBar(mdvV(0.2, yY, 0), mdvV(0.2, yY, s * 6.0), 0.1, 0.055, 24, 'label', false));   // the yard, tapering to its ends
+    add(tagMesh(new THREE.SphereGeometry(0.15, 32, 16).translate(0.1, yY, 0), 'label'));   // the parrel holding the yard to the mast
+    line([0.14, yY + 0.1, 0], [0.08, 12.97, 0], 0.02);   // the halyard, outside the mast up to the sheave at its head
+    // the sail: 8 vertical stripes with CRISP edges (each edge two columns at the same place, one of each colour), the
+    // belly 1.1 m at most, the head lashed straight along the yard, the foot bellied between its corners
+    const SP = (u, v) => [0.2 + Bl * Math.sin(Math.PI * u) * Math.sin(Math.PI * v / 1.4), yT - (yT - yB) * v, -HW + 2 * HW * u], cols = [], sr = [];
+    for (let st = 0; st < 8; st++) for (let t = 0; t <= 6; t++) cols.push([(st + t / 6) / 8, st % 2 ? COL.cap : COL.label]);
+    for (let i = 0; i <= 32; i++) sr.push(cols.map(([u]) => SP(1 - u, i / 32)));   // (the columns run port-ward so the faces point forward, to the belly's side: the other way the sheet read as inside-out)
+    add(mdvSheet(sr, (i, j) => cols[j][1]));
+    const edge = (f) => { const p = []; for (let i = 0; i <= 24; i++) p.push(mdvV(...f(i / 24))); return p; };   // the bolt rope round the leeches and the foot
+    for (const u of [0, 1]) add(chTube(edge((t) => SP(u, t)), 0.022, COL.label, 10, 72));
+    add(chTube(edge((t) => SP(t, 1)), 0.022, COL.label, 10, 96));
+    for (const s of [-1, 1]) { const cn = SP(s < 0 ? 0 : 1, 1);
+      line([0.2, yY, s * 5.95], gw(-10, s));   // a brace from the yard's end aft to the quarter, high over the shields and the steering oar
+      line(cn, gw(-9, s)); line(cn, gw(9.3, s)); } }   // a sheet aft and a tack forward from each lower corner, made fast beyond the row of shields (inside it they ran through the shields' tops)
   g.scale.setScalar(clamp(+P.size || 1, 0.01, 1.2)); return centreGroup(new THREE.Group().add(g)); }
 // ---- AQUILA: a Roman legion eagle standard (about 2.4 m): a golden eagle with raised wings on a thunderbolt atop a
 // pole hung with a plaque, a wreath and round medals, on a cross stand
