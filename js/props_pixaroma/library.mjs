@@ -24837,7 +24837,8 @@ function brickPalletMesh(P) {
 function cnBarrier(add, x0, L) { const sh = new THREE.Shape([[-0.305, 0], [0.305, 0], [0.305, 0.076], [0.127, 0.33], [0.076, 0.813], [-0.076, 0.813], [-0.127, 0.33], [-0.305, 0.076]].map(([a, b]) => new THREE.Vector2(a, b)));
   add(tagMesh(new THREE.ExtrudeGeometry(sh, { depth: L, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.008, bevelSegments: 2, curveSegments: 2 }).translate(0, 0.008, -L / 2).rotateY(-Math.PI / 2).translate(x0, 0, 0), 'foot'));
   for (const xl of [-L / 4, L / 4]) add(gaTube([fmV(x0 + xl - 0.06, 0.8, 0), fmV(x0 + xl, 0.87, 0), fmV(x0 + xl + 0.06, 0.8, 0)], () => 0.012, 8, COL.glass, 20));
-  for (const s of [-1, 1]) add(tagMesh(new THREE.BoxGeometry(0.1, 0.06, 0.004).rotateX(s * -0.105).translate(x0, 0.58, s * 0.1105), 'label')); }
+  // (12-07 hunt) each reflector a soft-edged housing 17 mm proud of the face (a 4 mm plate did not show in clay)
+  for (const s of [-1, 1]) add(tagMesh(sfBox(0.1, 0.07, 0.022, 0, -0.035, 0, 'label', 0.005).geometry.rotateX(s * -0.105).translate(x0, 0.58, s * 0.1146), 'label')); }
 function barrierMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = 3.0;
   if (P.n === '2') { cnBarrier(add, -L / 2 - 0.03, L); cnBarrier(add, L / 2 + 0.03, L); for (const y of [0.25, 0.6]) add(fsBox(0.16, 0.05, 0.06, 0, y, 0, 'glass')); cnUp(add, 0, 0.2, 0.7, 0, 0.012, 'glass'); }
