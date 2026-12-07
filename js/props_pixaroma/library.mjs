@@ -37328,7 +37328,7 @@ function sunsRelief(rho, X, Y) {   // X right, Y up on the face, in units of the
     for (const s of [-1, 1]) h -= 0.009 * sstep(1, 0.7, Math.hypot((X - s * 0.045) / 0.026, (Y - 0.03) / 0.016));
     h -= 0.008 * sstep(1, 0.7, Math.hypot(X / 0.045, (Y + 0.04) / 0.014)); }
   if (Y < -0.035 && Y > -0.1) h += 0.012 * sstep(0.014, 0.008, Math.abs(X));
-  if (rho > 0.15 && rho < 0.3) for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2, q = Math.max(Math.abs(X - 0.225 * Math.cos(a)), Math.abs(Y - 0.225 * Math.sin(a))); h += 0.014 * sstep(0.058, 0.05, q) - 0.006 * sstep(0.03, 0.022, q); }
+  if (rho > 0.15 && rho < 0.3) for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2, q = Math.max(Math.abs(X - 0.225 * Math.cos(a)), Math.abs(Y - 0.225 * Math.sin(a))); h += 0.014 * sstep(0.061, 0.048, q) - 0.006 * sstep(0.032, 0.021, q); }   // (12-07 hunt) walls 23 / 20 mm: 14 mm ones, two polar grid steps, came out as comb teeth along every square's edge (they cross the grid at a slant)
   if (rho > 0.33 && rho < 0.45) { const c = 2 * Math.PI / 20, f = (((th % c) + c) % c) / c; h += 0.012 * sstep(0.06, 0.1, Math.min(f, 1 - f)) * sstep(0.008, 0.016, Math.min(rho - 0.33, 0.45 - rho)) - 0.004 * sstep(0.02, 0.012, Math.hypot((f - 0.5) * c * rho, rho - 0.39)); }
   if (rho > 0.475 && rho < 0.525) { const c = 2 * Math.PI / 40, f = (((th % c) + c) % c) / c - 0.5; h += 0.012 * Math.sqrt(Math.max(0, 1 - (Math.hypot(f * c * 0.5, rho - 0.5) / 0.017) ** 2)); }
   if (rho > 0.53 && rho < 0.72) for (const [n, off, len, w0] of [[8, 0, 0.19, 0.17], [8, Math.PI / 8, 0.12, 0.1]]) { const c = 2 * Math.PI / n, f = (((th - off) % c) + c) % c, a = Math.min(f, c - f), t = (rho - 0.53) / len, hw = w0 * (1 - t); if (t < 1 && a < hw) h += 0.016 * sstep(0, 0.01, hw - a); }
@@ -37336,7 +37336,7 @@ function sunsRelief(rho, X, Y) {   // X right, Y up on the face, in units of the
     for (const s of [-1, 1]) h += 0.012 * sstep(1, 0.6, Math.hypot((X - s * 0.12) / 0.11, (Y + 0.86) / 0.08)); }
   return h; }
 function sunsMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 1.8, T = 0.55, NR = 240;
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 1.8, T = 0.55, NR = 320;   // (12-07 hunt) 5.6 mm rings (7.5 mm left the square glyphs' walls under 2 steps)
   const disc = swRev(NR + 3, 420, (i, th) => { if (i === 0) return [0, 0]; if (i === 1) return [R, 0]; if (i === 2) return [R, T];
     const rho = Math.max(0, 0.995 * (1 - (i - 3) / NR)); return [rho * R, T + R * sunsRelief(rho, rho * Math.cos(th), -rho * Math.sin(th))]; }, COL.glass);
   if (P.pose === 'flat') add(disc);
