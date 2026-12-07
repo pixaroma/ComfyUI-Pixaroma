@@ -4798,10 +4798,21 @@ function printerMesh(P) {
     const hump = D * 0.42, deck = H - 0.045;
     add(chBox(W, deck, D, 0.014, 0, 0, 0, 'glass', 6));
     add(chBox(W, H - deck + 0.01, hump, 0.014, 0, deck - 0.01, -D / 2 + hump / 2, 'glass', 6));
-    // the output well: a plate sloping down from the hump towards the front, paper lying on it
-    const wl = D - hump - 0.06, well = new THREE.Group(); well.position.set(0, deck + 0.002, -D / 2 + hump); well.rotation.x = deg(6); g.add(well);
-    well.add(chBox(W * 0.62, 0.004, wl, 0.002, 0, -0.004, wl / 2, 'foot', 2));
-    if (P.paper === 'yes') well.add(chBox(0.21, 0.006, Math.min(0.29, wl - 0.01), 0.0008, 0, -0.0005, Math.min(0.29, wl - 0.01) / 2 + 0.005, 'label', 2));
+    // the output well (12-07, contact audit: its plate sloped DOWN into the solid deck, so only a wedge of it and of the
+    // paper showed, the rest buried): a real well is RECESSED: a U-shaped top cover (one piece, rounded top edges and front
+    // corners, its back end 1 cm into the hump) stands 12 mm on the deck round it, under the panel, and the well's floor is
+    // a ramp rising from the exit slot under the hump towards the front, the printed pages lying on it
+    const rh = 0.012, Lf = 0.06, wW = W * 0.62, wi = wW / 2 + 0.006, wl = D - hump - Lf, rise = 0.006, sl = Math.atan2(rise, wl);
+    { const bb = 0.005, yA = -(-D / 2 + hump - 0.01 + bb), yL = -(D / 2 - Lf + bb), yF = -(D / 2 - bb), X = W / 2 - bb, rc = 0.014 - bb, s = new THREE.Shape();
+      s.moveTo(-X, yA); s.lineTo(-(wi + bb), yA); s.lineTo(-(wi + bb), yL); s.lineTo(wi + bb, yL); s.lineTo(wi + bb, yA); s.lineTo(X, yA);
+      s.lineTo(X, yF + rc); s.absarc(X - rc, yF + rc, rc, 0, -Math.PI / 2, true); s.lineTo(-X + rc, yF); s.absarc(-X + rc, yF + rc, rc, -Math.PI / 2, -Math.PI, true); s.closePath();
+      const e = new THREE.ExtrudeGeometry(s, { depth: 0.014 + rh - 2 * bb, bevelEnabled: true, bevelThickness: bb, bevelSize: bb, bevelSegments: 4, curveSegments: 6 });
+      e.rotateX(-Math.PI / 2); e.translate(0, deck - 0.014 + bb, 0); add(tagMesh(e, 'glass')); }
+    { const L = wl + 0.002, rg = new THREE.BoxGeometry(wW, 1, L), p = rg.attributes.position;
+      for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) > 0 ? 0.0015 + rise * (p.getZ(i) + L / 2) / L : -0.0005);
+      rg.computeVertexNormals(); rg.translate(0, deck, -D / 2 + hump - 0.002 + L / 2); add(tagMesh(rg, 'foot')); }
+    if (P.paper === 'yes') { const pl = Math.min(0.29, wl - 0.01), pp = new THREE.Group(); pp.position.set(0, deck + 0.0015 + rise * 0.002 / (wl + 0.002), -D / 2 + hump); pp.rotation.x = -sl; g.add(pp);
+      pp.add(chBox(0.21, 0.006, pl, 0.0008, 0, -0.0005, pl / 2 + 0.005, 'label', 2)); }
     // (12-06, slider sweep) the paper drawer stays under the deck's rounded top edge: on a 14 cm printer its 8.5 cm front rose
     // 2 mm over the deck and its ends stuck out of the round corners as a bar
     const cth = Math.min(0.085, deck - 0.012 - 0.014);
