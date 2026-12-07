@@ -37886,34 +37886,69 @@ function tkUmbrella(add, foot, top, rc = 0.048) { add(chBar(foot, top, 0.0012, 0
   add(tagMesh(new THREE.ConeGeometry(rc, rc * 0.42, 24, 1, true).translate(top.x, top.y - rc * 0.21, top.z), 'label')); }
 // ---- OUTRIGGER CANOE (about 6 m): a slim dugout hull with upswept ends, a float log (ama) on one side joined by two
 // booms on posts; two paddles on the sand beside it, or a mast with a crab-claw sail
-const OUTR_ZONES = 'Zones colours: blue = the hull, green = the float log and its booms, yellow = the paddles, the mast and the sail.';
-const OUTR_DEF = { rig: 'paddles', size: 1 };
-const OUTR_PRESETS = [['Outrigger canoe', {}], ['Outrigger canoe with a sail', { rig: 'sail' }], ['Outrigger canoe model', { size: 0.1 }]];
-const OUTR_TABS = [{ id: 'shape', name: 'Canoe', rows: [{ k: 'rig', l: 'With', type: 'choice', opts: [['paddles', 'Two paddles beside it'], ['sail', 'A mast and a crab-claw sail'], ['none', 'Nothing']] }, srow('size', 'Size', 0.06, 1.3, 0.01)] }];
-const outrWords = P => `A Polynesian outrigger canoe about ${P.size < 0.3 ? `${Math.round(600 * P.size)} cm` : `${Math.round(60 * P.size) / 10} m`} long: a slim wooden hull with upswept ends and a float log on one side joined by two cross booms${P.rig === 'sail' ? ', a mast with a curved crab-claw sail' : ''}, resting on the sand${P.rig === 'paddles' ? ', two wooden paddles beside it' : ''}.`;
+const OUTR_ZONES = 'Zones colours: blue = the hull, green = the float log, the booms, their lashings and the deck, yellow = the paddles, the mast and the sail.';
+const OUTR_DEF = { kind: 'outrigger', rig: 'paddles', size: 1 };
+// (12-07, the user: the model preset was the same canoe, only smaller) the model is a DOUBLE-HULLED voyaging canoe
+const OUTR_PRESETS = [['Outrigger canoe', {}], ['Outrigger canoe with a sail', { rig: 'sail' }], ['Double-hulled canoe model', { kind: 'double', rig: 'sail', size: 0.1 }]];
+const OUTR_TABS = [{ id: 'shape', name: 'Canoe', rows: [{ k: 'kind', l: 'Canoe', type: 'choice', opts: [['outrigger', 'One hull and a float'], ['double', 'Two hulls and a deck']] }, { k: 'rig', l: 'With', type: 'choice', opts: [['paddles', 'Two paddles beside it'], ['sail', 'A mast and a crab-claw sail'], ['none', 'Nothing']] }, srow('size', 'Size', 0.06, 1.3, 0.01)] }];
+const outrWords = P => { const len = P.size < 0.3 ? `${Math.round(600 * P.size)} cm` : `${Math.round(60 * P.size) / 10} m`, sail = P.rig === 'sail' ? ', a mast with a curved crab-claw sail' : '', pad = P.rig === 'paddles' ? ', two wooden paddles with leaf blades beside it' : '';
+  return P.kind === 'double' ? `A Polynesian double-hulled voyaging canoe about ${len} long: two slim wooden hulls with upswept, decked-over ends joined by lashed cross booms under a plank deck${sail}, resting on the sand${pad}.`
+    : `A Polynesian outrigger canoe about ${len} long: a slim wooden hull with upswept, decked-over ends and a float log on one side joined by two lashed cross booms on posts${sail}, resting on the sand${pad}.`; };
 function outrMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = 6.0, NS = 96, NP = 20, rows = [];
   const yRim = (as) => 0.42 + 0.33 * as ** 3, half = (as) => 0.3 * Math.pow(Math.max(0, 1 - as ** 2.2), 0.6) + 0.004, depth = (as) => 0.42 * Math.pow(Math.max(0, 1 - as ** 3), 0.5) + 0.004;
-  for (let i = 0; i <= NS; i++) { const s = i / NS * 2 - 1, as = Math.abs(s), x = s * L / 2, yR = yRim(as), w = half(as), D = depth(as), wi = Math.max(0, w - 0.03), Di = Math.max(0, D - 0.03), row = [];
+  for (let i = 0; i <= NS; i++) { const s = i / NS * 2 - 1, as = Math.abs(s), x = s * L / 2, yR = yRim(as), w = half(as), D = depth(as), dk = clamp((as - 0.72) / 0.1, 0, 1), wi = Math.max(0, w - 0.03), Di = Math.max(0, D - 0.03) * (1 - dk * dk * (3 - 2 * dk)), row = [];
     if (i === 0 || i === NS) { for (let j = 0; j < 2 * NP + 2; j++) row.push([x, yR, 0]); rows.push(row); continue; }
     for (let j = 0; j <= NP; j++) { const f = Math.PI * j / NP; row.push([x, yR - D * Math.sin(f), w * Math.cos(f)]); }
     for (let j = 0; j <= NP; j++) { const f = Math.PI * (1 - j / NP); row.push([x, yR - Di * Math.sin(f), wi * Math.cos(f)]); }
     rows.push(row.reverse()); }   // (12-07 hunt) each section runs the other way round: the hull was drawn inside out and rendered dark grey from every side
-  add(swLoops(rows, COL.glass, true));
-  const zA = -1.7, rA = 0.09; add(tagMesh(fdLathe([[0, -1.7], [0.05, -1.55], [rA, -1.2], [rA, 1.2], [0.06, 1.55], [0, 1.7]], 32).rotateZ(-Math.PI / 2).translate(0, rA, zA), 'foot'));
-  for (const xb of [-0.9, 0.9]) { const yb = yRim(0.3) + 0.04 - 0.004; add(chBar(mdvV(xb, yb, 0.27), mdvV(xb, yb, zA - 0.06), 0.04, 0.04, 12, 'foot', false));
-    for (const dz of [-0.07, 0.07]) add(chBar(mdvV(xb, yb, zA + dz), mdvV(xb, 0.13, zA + dz * 0.4), 0.022, 0.022, 10, 'foot', false)); }
-  if (P.rig === 'sail') { const floorY = (s) => yRim(s) - Math.max(0, depth(s) - 0.03);
-    add(chBar(mdvV(0.3, floorY(0.1) - 0.012, 0), mdvV(0.3, 3.3, 0), 0.05, 0.04, 14, 'label', false));
-    const tack = mdvV(1.8, floorY(0.6) - 0.012, 0), A = (u) => mdvV(1.8 - 3.2 * u, tack.y + 3.6 * u - 0.5 * u * u, 0.0), B = (u) => mdvV(1.8 - 3.9 * u, tack.y + 1.5 * u + 0.25 * u * u, 0.0);
+  // (12-07, the user: a dark hole in the model's bow) both ends are DECKED over as on a real canoe: past 72 % of the half
+  // length the inside rises to the rim (the slot left there, a few cm wide and 20 cm deep, rendered as a black hole).
+  // Kind 'double': two hulls 1.8 m apart joined by two booms under a plank deck (a voyaging canoe), no float
+  const dbl = P.kind === 'double', zH = dbl ? 0.9 : 0, hull = add(swLoops(rows, COL.glass, true));
+  if (dbl) { hull.position.z = zH; const h2 = add(hull.clone()); h2.position.z = -zH; }
+  // (12-07, the user: cut boom ends, bare posts) the booms end ROUND a little past each gunwale and every joint is LASHED:
+  // three turns of cord round the boom on each gunwale and over each post, and round the float under each boom
+  const rb = 0.04, ybAt = xb => yRim(Math.abs(xb) / 3) + rb - 0.004, cord = geo => add(tagMesh(geo, 'foot'));
+  // round the float the turns stop 60 deg short of its underside on each side (a whole ring dug 1 cm under the float = into the sand)
+  // each turn sits half in the pole (the boom is 12-sided: a ring at r + 5 mm stood 1-3 mm off its flats), the turns touching
+  const wrap = (x, y, z, r, alongX) => { for (const k of [-1, 0, 1]) { const R = r - 0.001, xk = x + (alongX ? k * 0.0105 : 0), zk = z + (alongX ? 0 : k * 0.0105);
+    if (!alongX) { cord(new THREE.TorusGeometry(R, 0.0055, 6, 24).translate(xk, y, zk)); continue; }
+    cord(new THREE.TorusGeometry(R, 0.0055, 6, 24, 5 * Math.PI / 3).rotateZ(-Math.PI / 3).rotateY(Math.PI / 2).translate(xk, y, zk));
+    for (const s of [-1, 1]) cord(new THREE.SphereGeometry(0.0055, 8, 6).translate(xk, y - R * 0.866, zk + s * R * 0.5)); } };
+  const boom = (xb, z0, z1) => { const yb = ybAt(xb); add(chBar(mdvV(xb, yb, z0), mdvV(xb, yb, z1), rb, rb, 12, 'foot', false));
+    for (const z of [z0, z1]) cord(new THREE.SphereGeometry(rb, 16, 10).translate(xb, yb, z)); return yb; };
+  const zA = -1.7, rA = 0.09, deckY = ybAt(1.0) + rb - 0.002 + 0.03;
+  if (!dbl) { add(tagMesh(fdLathe([[0, -1.7], [0.05, -1.55], [rA, -1.2], [rA, 1.2], [0.06, 1.55], [0, 1.7]], 32).rotateZ(-Math.PI / 2).translate(0, rA, zA), 'foot'));
+    for (const xb of [-0.9, 0.9]) { const yb = boom(xb, 0.36, zA - 0.12);
+      for (const zg of [-0.275, 0.275]) wrap(xb, yb, zg, rb, false);
+      for (const dz of [-0.07, 0.07]) { add(chBar(mdvV(xb, yb, zA + dz), mdvV(xb, 0.13, zA + dz * 0.4), 0.022, 0.022, 10, 'foot', false)); for (const s of [-1, 1]) wrap(xb, yb, zA + dz + s * 0.04, rb, false); }
+      for (const s of [-1, 1]) wrap(xb + s * 0.04, rA, zA, rA, true); } }   // the turns beside each post, never through it
+  else { for (const xb of [-1.0, 1.0]) { const yb = boom(xb, zH + 0.36, -zH - 0.36); for (const zg of [-zH - 0.275, -zH + 0.275, zH - 0.275, zH + 0.275]) wrap(xb, yb, zg, rb, false); }
+    for (let k = 0; k < 7; k++) add(tagMesh(roundBoxGeo(2.3, 0.03, 0.15, 0.006).translate(0, deckY - 0.03, (k - 3) * 0.17), 'foot')); }
+  if (P.rig === 'sail') { const floorY = (s) => yRim(s) - Math.max(0, depth(s) - 0.03), tx = dbl ? 1.1 : 1.8, yM = dbl ? deckY - 0.01 : floorY(0.1) - 0.012;
+    add(chBar(mdvV(tx - 1.5, yM, 0), mdvV(tx - 1.5, 3.3 + (dbl ? deckY - floorY(0.1) : 0), 0), 0.05, 0.04, 14, 'label', false));
+    const tack = mdvV(tx, dbl ? deckY - 0.01 : floorY(0.6) - 0.012, 0), A = (u) => mdvV(tx - 3.2 * u, tack.y + 3.6 * u - 0.5 * u * u, 0.0), B = (u) => mdvV(tx - 3.9 * u, tack.y + 1.5 * u + 0.25 * u * u, 0.0);
     const sp = (F) => { const p = []; for (let i = 0; i <= 12; i++) p.push(F(i / 12)); return p; };
     add(gaTube(sp(A), () => 0.03, 10, COL.label, 60)); add(gaTube(sp(B), () => 0.03, 10, COL.label, 60));
-    const sr = []; for (let i = 0; i <= 40; i++) { const u = i / 40, row = []; for (let j = 0; j <= 30; j++) { const v = j / 30, uc = u * (1 - 0.32 * Math.sin(Math.PI * v) * u ** 3), p = A(uc).lerp(B(uc), v); p.z += 0.35 * Math.sin(Math.PI * v) * Math.sin(Math.PI * Math.min(1, uc * 1.2)); row.push([p.x, p.y, p.z]); } sr.push(row); }
+    const sr = []; for (let i = 0; i <= 40; i++) { const u = i / 40, row = []; for (let j = 0; j <= 30; j++) { const v = j / 30, uc = u * (1 - 0.24 * Math.sin(Math.PI * v) * u ** 3), p = A(uc).lerp(B(uc), v); p.z += 0.35 * Math.sin(Math.PI * v) * Math.sin(Math.PI * Math.min(1, uc * 1.2)); row.push([p.x, p.y, p.z]); } sr.push(row); }
     add(mdvSheet(sr, COL.label)); }
-  else if (P.rig === 'paddles') { for (const [x, z, a] of [[-0.5, 0.75, 0.25], [0.7, 0.62, -0.18]]) { const pg = new THREE.Group();
-      pg.add(chBar(mdvV(-0.85, 0.018, 0), mdvV(0.42, 0.018, 0), 0.018, 0.018, 12, 'label', false));
-      const bl = mdvEx([[0.36, 0.04], [0.55, 0.11], [0.85, 0.1], [1.0, 0.0], [0.85, -0.1], [0.55, -0.11], [0.36, -0.04]], 0.016, 'label', 0.004); bl.rotation.x = -Math.PI / 2; bl.position.y = 0.008; pg.add(bl);
-      pg.rotation.y = a; pg.position.set(x, yRim(0) - depth(0), z); add(pg); } }   // on the sand: level with the keel's lowest point
+  // (12-07, the sail's torn hole) the rows' roach pull is 0.24 (was 0.32): at 0.32 the rows folded back past u = 0.92
+  else if (P.rig === 'paddles') { const dz = dbl ? zH + 0.35 : 0;
+    // (12-07, the user: the paddles lay through each other, flat hexagon blades) two Polynesian paddles side by side, apart:
+    // a straight shaft thinning into the blade's spine, a palm grip across its end, a long leaf blade widest past its middle,
+    // each row a lens with a raised spine down the middle, thinning to the edges and to a rounded point
+    const hw = t => 0.02 * (1 - t) + 0.092 * Math.pow(Math.sin(Math.PI * Math.pow(t, 1.4)), 0.7), NB = 40, NC = 24;
+    const blade = () => { const rows = [Array.from({ length: NC }, () => [0.3, 0.009, 0])];
+      for (let k = 0; k <= NB; k++) { const t = 1 - (1 - k / NB) ** 1.5, h = hw(t), th = 0.009 * Math.min(1, Math.sqrt(Math.max(0, 1 - t) / 0.15)), row = [];
+        for (let j = 0; j < NC; j++) { const f = 2 * Math.PI * j / NC, c = Math.cos(f), s = Math.sin(f); row.push([0.3 + 0.7 * t, 0.009 + th * Math.sign(s) * Math.abs(s) ** 0.6 * (0.35 + 0.65 * (1 - Math.abs(c))), h * c]); }
+        rows.push(row); }
+      return swLoops(rows, COL.label, true); };
+    for (const [x, z, a] of [[-0.25, 0.72, 0.05], [0.3, 1.0, -0.04]]) { const pg = new THREE.Group();
+      pg.add(chBar(mdvV(-0.84, 0.018, 0), mdvV(0.3, 0.018, 0), 0.018, 0.018, 12, 'label', false)); pg.add(chBar(mdvV(0.3, 0.018, 0), mdvV(0.55, 0.012, 0), 0.018, 0.006, 12, 'label', false)); pg.add(blade());
+      pg.add(chBar(mdvV(-0.85, 0.017, -0.055), mdvV(-0.85, 0.017, 0.055), 0.017, 0.017, 12, 'label', false));
+      for (const s of [-1, 1]) pg.add(tagMesh(new THREE.SphereGeometry(0.017, 14, 8).translate(-0.85, 0.017, s * 0.055), 'label'));
+      pg.rotation.y = a; pg.position.set(x, yRim(0) - depth(0), z + dz); add(pg); } }   // on the sand: level with the keel's lowest point
   g.scale.setScalar(clamp(+P.size || 1, 0.06, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- TIKI BAR: a bamboo bar hut: a counter faced with bamboo poles, a wooden top, four bamboo posts, a layered
 // thatched roof with a ragged fringe, three bamboo bar stools and two tiki mugs on the counter
