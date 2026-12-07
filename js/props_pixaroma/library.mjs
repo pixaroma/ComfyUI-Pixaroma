@@ -34870,37 +34870,95 @@ function msRest(obj) {
   const out = new THREE.Group().add(w); w.rotation.z = Number.isFinite(s) ? Math.atan(s) : 0;
   out.updateMatrixWorld(true); w.position.y = -new THREE.Box3().setFromObject(out, true).min.y; return out;
 }
-// TRUMPET (Bb: about 48 cm long, a 123 mm bell): three valves with caps and buttons, the leadpipe from the mouthpiece
-// past the valves to the tuning slide bow at the front, the bell pipe round the back bow and forward into the flared
-// bell (+x). Standing on its bell, or lying on its side resting on the bell rim and its back end.
+// TRUMPET (Bb, measured from a straight side photo of a Yamaha YTR-8335LA, 0.33 mm a pixel from its 123 mm bell; 53 cm
+// with the mouthpiece): the bell tail along the top from a Bessel-horn bell (r = 665 / (d + 24)^0.8 mm, d back from the
+// rim, opening faster over the last cm to a rolled bead) back to the back bow, which turns down and forward into the 1st
+// valve; the leadpipe from the mouthpiece receiver along the middle to the main tuning slide (a real U pointing to the
+// bell, with a water key) and back into the 3rd valve; three valves (casings, top and bottom caps, stems, buttons); the 1st
+// slide toward the player with its thumb saddle, the 3rd slide toward the bell with its finger ring, the short 2nd slide,
+// the pinky hook on the leadpipe, braces. Standing on its bell, or lying on its side on three real contact points.
 const TRMP_ZONES = 'Zones colours: blue = the tubes and valves, green = the bell, red = the valve caps, yellow = the buttons and braces, purple = the mouthpiece.';
 const TRMP_DEF = { pose: 'side' };
 const TRMP_PRESETS = [['Trumpet', {}], ['Trumpet standing on its bell', { pose: 'bell' }]];
 const TRMP_TABS = [{ id: 'shape', name: 'Trumpet', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['side', 'Lying on its side'], ['bell', 'Standing on its bell']] }] }];
-const trumpetWords = P => `A brass trumpet ${P.pose === 'bell' ? 'standing upright on its bell' : 'lying on its side'}: three piston valves with finger buttons, the mouthpiece at one end and the flared bell at the other.`;
+const trumpetWords = P => `A brass Bb trumpet ${P.pose === 'bell' ? 'standing upright on its bell' : 'lying on its side'}: three piston valves with pearl-topped finger buttons, the leadpipe from the mouthpiece to the main tuning slide, the valve slides with a thumb saddle and a finger ring, a water key, and a flared bell with a rolled rim.`;
 function trumpetUp() {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, tr = 0.0058;
-  for (const xv of [-0.021, 0, 0.021]) {
-    add(fsCyl(0.0085, 0.075, 'y', xv, 0, 0, 'glass', 24));
-    add(fsCyl(0.0095, 0.004, 'y', xv, 0.0375, 0, 'cap', 24)); add(fsCyl(0.0095, 0.006, 'y', xv, -0.0375, 0, 'cap', 24));
-    add(fsCyl(0.0025, 0.016, 'y', xv, 0.0475, 0, 'label', 12)); add(fsCyl(0.0085, 0.004, 'y', xv, 0.057, 0, 'label', 24));
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 6.1, ZB = -17.6, ZL = 17.6, ZS = 7, XV = [-325.1, -301.8, -278.2];   // mm: tube radius, the bell tail's and the leadpipe's depth, the slides' depth, the valve centres
+  const V = (x, y, z) => new THREE.Vector3(x / 1000, y / 1000, z / 1000), M = v => v / 1000;
+  const push = (o, p) => { const q = o[o.length - 1]; if (!q || Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) > 0.3) o.push(p); return o; };
+  const line = (o, a, b) => { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 3)); for (let i = 0; i <= n; i++) { const s = i / n; push(o, [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s, a[2] + (b[2] - a[2]) * s]); } return o; };
+  const arc = (o, cx, cy, r, f0, f1, z0, z1) => { const n = Math.max(8, Math.ceil(Math.abs(f1 - f0) * r / 2)); for (let i = 0; i <= n; i++) { const s = i / n, f = f0 + (f1 - f0) * s; push(o, [cx + r * Math.cos(f), cy + r * Math.sin(f), z0 + (z1 - z0) * s * s * (3 - 2 * s)]); } return o; };   // a round bend in x-y, its depth eased
+  const tube = (pts, zone = 'glass', r = R) => add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V(...p)), false, 'catmullrom', 0), pts.length * 2, M(r), 20, false), zone));
+  const ring = (x, y, z, r = R + 0.9, len = 6, zone = 'glass') => { const ri = R + 0.05, gg = lbRev([[ri, 0], [r - 0.3, 0], [r, 0.3], [r, len - 0.3], [r - 0.3, len], [ri, len], [ri, 0]].map(([a, b]) => [M(a), M(b)]), COL.glass, null, 32).geometry; gg.rotateZ(-Math.PI / 2).translate(M(x - len / 2), M(y), M(z)); return add(tagMesh(gg, zone)); };   // a HOLLOW ring just outside the tube (a slide's outer tube end, the receiver): a solid one had the tube running through it
+  // the bell section: bell tail -> back bow (turning down and toward the valves' depth) -> lower leg into the 1st valve
+  const bt = []; line(bt, [-265, 0, ZB], [-420, 0, ZB]); arc(bt, -420, -39.5, 39.5, Math.PI / 2, 3 * Math.PI / 2, ZB, -6); line(bt, [-420, -79, -6], [-331, -79, -6]); tube(bt);
+  // the leadpipe from the receiver -> the main tuning slide's U (pointing to the bell) -> its lower leg into the 3rd valve
+  const lp = []; line(lp, [-466, -21, ZL], [-128, -21, ZL]); arc(lp, -128, -46, 25, Math.PI / 2, -Math.PI / 2, ZL, -6); line(lp, [-128, -71, -6], [-273, -71, -6]); tube(lp);
+  ring(-152, -21, ZL); ring(-152, -71, -6);
+  ring(-453, -21, ZL, 7.3, 26); ring(-441, -21, ZL, 8, 3.5);   // the mouthpiece receiver
+  // the 1st slide (toward the player), the 3rd slide (toward the bell), the short 2nd slide (straight back)
+  const s1 = []; line(s1, [-330, -58, ZS], [-390, -58, ZS]); arc(s1, -390, -72, 14, Math.PI / 2, 3 * Math.PI / 2, ZS, ZS); line(s1, [-390, -86, ZS], [-330, -86, ZS]); tube(s1);
+  ring(-346, -58, ZS); ring(-346, -86, ZS);
+  const s3 = []; line(s3, [-273, -48, ZS], [-160, -48, ZS]); arc(s3, -160, -58, 10, Math.PI / 2, -Math.PI / 2, ZS, ZS); line(s3, [-160, -68, ZS], [-273, -68, ZS]); tube(s3);
+  ring(-258, -48, ZS); ring(-258, -68, ZS);
+  const s2 = []; line(s2, [XV[1], -76, -6], [XV[1], -76, -24]); for (let i = 1; i < 16; i++) { const f = Math.PI * i / 16; push(s2, [XV[1], -83 + 7 * Math.cos(f), -24 - 7 * Math.sin(f)]); } line(s2, [XV[1], -90, -24], [XV[1], -90, -6]);   // (its lower leg 4 mm above the bottom cap: it lay along the cap's face) tube(s2);
+  // the three valves: bottom cap, casing, top cap, stem and finger button (a lathe each, round edges)
+  const lathe = (pr, x, zone) => { const gg = lbRev(pr.map(([r, y]) => [M(r), M(y)]), COL.glass, null, 40).geometry; gg.translate(M(x), 0, 0); return add(tagMesh(gg, zone)); };
+  for (const x of XV) {
+    lathe([[0, -111], [8, -111], [10.4, -110.3], [11.2, -108.5], [11.2, -101.3], [10.8, -100.2], [0, -100.2]], x, 'cap');
+    lathe([[0, -100.6], [10.3, -100.6], [10.3, 1.4], [0, 1.4]], x, 'glass');
+    lathe([[0, 0.9], [11, 0.9], [11.3, 1.9], [11.3, 5.4], [10.6, 6.7], [4, 7.2], [0, 7.2]], x, 'cap');
+    lathe([[0, 6.8], [2, 6.8], [2, 13], [7.4, 13.2], [8.5, 14.3], [8.6, 18.6], [7.8, 20.3], [5, 20.8], [0, 20.4]], x, 'label');
   }
-  const tube = (pts, zone) => add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(q => new THREE.Vector3(...q))), 381, tr, 12), zone));
-  tube([[-0.235, 0.012, 0.018], [-0.12, 0.01, 0.018], [0.0, 0.006, 0.018], [0.1, 0.0, 0.016], [0.15, -0.02, 0.008], [0.155, -0.045, 0.0], [0.12, -0.06, 0.0], [0.04, -0.062, 0.0], [-0.021, -0.047, 0.0]], 'glass');
-  tube([[0.021, -0.047, 0], [-0.03, -0.055, -0.004], [-0.13, -0.05, -0.012], [-0.18, -0.02, -0.016], [-0.17, 0.012, -0.016], [-0.1, 0.017, -0.016], [0.0, 0.016, -0.016], [0.052, 0.015, -0.016]], 'glass');
-  const bo = [[0.0055, 0], [0.006, 0.08], [0.0075, 0.14], [0.011, 0.19], [0.018, 0.22], [0.03, 0.24], [0.045, 0.252], [0.0615, 0.258], [0.0625, 0.2595], [0.061, 0.26]];
-  const bi = [[0.0603, 0.2575], [0.044, 0.2515], [0.029, 0.2395], [0.017, 0.2195], [0.0098, 0.19], [0.0063, 0.14], [0.0048, 0.08], [0.0043, 0], [0.0055, 0]];
-  const bell = lbRev(bo.concat(bi), COL.glass, null, 64).geometry; bell.rotateZ(-Math.PI / 2).translate(0.05, 0.015, -0.016); add(tagMesh(bell, 'foot'));
-  const mp = lbRev([[0.0002, 0], [0.004, 0], [0.005, 0.05], [0.008, 0.07], [0.013, 0.085], [0.0135, 0.088], [0.009, 0.089], [0.0002, 0.082]], COL.glass, null, 32).geometry;
-  mp.rotateZ(Math.PI / 2).translate(-0.233, 0.012, 0.018); add(tagMesh(mp, 'liquid'));
-  for (const x of [-0.12, -0.04]) add(tkRod([x, 0.01, 0.018], [x, 0.016, -0.016], 0.0018, 'label', 8));
+  // the bell: a thin Bessel-horn shell from the tail (r 6.3 mm, 314 mm back) to the rim, and the rolled bead round the rim
+  const br = d => 665 / Math.pow(d + 24, 0.8) + 9.1 * Math.exp(-d / 4), bo = [];
+  for (let i = 0; i <= 120; i++) { const d = 268 * Math.pow(1 - i / 120, 1.6); bo.push([br(d), 268 - d]); }   // (268 mm back the throat is r 7.05 outside, 6.15 inside: the 6.1 mm tail tube runs 3 mm into it, a soldered joint's step)
+  const bi = bo.slice().reverse().map(([r, y]) => [Math.max(0.3, r - 0.9), y]);
+  const bell = lbRev(bo.concat(bi).map(([r, y]) => [M(r), M(y)]), COL.glass, null, 96).geometry; bell.rotateZ(-Math.PI / 2).translate(M(-268), 0, M(ZB)); add(tagMesh(bell, 'foot'));
+  add(tagMesh(new THREE.TorusGeometry(M(br(0) - 0.7), M(2.4), 12, 192).rotateY(Math.PI / 2).translate(M(-1.2), 0, M(ZB)), 'foot'));
+  // the mouthpiece (Bach 7C size: 88 mm, a 26 mm rim, a 16.2 mm cup): the shank in the receiver, the body, the cup, the rim
+  const mp = lbRev([[0, 0], [4.5, 0], [4.6, 4], [5.2, 18], [5.6, 22], [6.0, 40], [6.6, 55], [7.6, 66], [9.2, 74], [11.2, 80], [12.4, 83], [13, 85], [13, 86.4], [12.4, 87.6], [11.2, 88], [9.4, 87.6], [8.3, 86.6], [8.1, 85.4], [7.4, 82.6], [5.6, 80.6], [3.4, 79.6], [2, 78.4], [1.9, 74], [0, 74]].map(([r, y]) => [M(r), M(y)]), COL.glass, null, 48).geometry;
+  mp.rotateZ(Math.PI / 2).translate(M(-446), M(-21), M(ZL)); add(tagMesh(mp, 'liquid'));
+  // the thumb saddle on the 1st slide, the finger ring on the 3rd, the pinky hook on the leadpipe (sunk 0.7 mm into their tubes)
+  add(tagMesh(new THREE.TorusGeometry(M(9), M(2), 10, 32, Math.PI).rotateZ(Math.PI).translate(M(-366), M(-58 + R + 9 - 0.8), M(ZS)), 'label'));
+  add(tagMesh(new THREE.TorusGeometry(M(8.5), M(1.6), 10, 40).translate(M(-236), M(-48 + R + 8.5 - 0.7), M(ZS)), 'label'));
+  add(tagMesh(new THREE.TorusGeometry(M(7), M(1.8), 10, 32, 1.5 * Math.PI).translate(M(-258), M(-21 + R + 7 - 0.7), M(ZL)), 'label'));
+  // the water key on the tuning slide's bend: a cup on the outside and a lever back along the lower leg to a paddle
+  { const f = -Math.PI / 3, nx = Math.cos(f), ny = Math.sin(f), px = -128 + 25 * nx, py = -46 + 25 * ny, pz = ZL + (-6 - ZL) * 0.926, c = V(px + nx * (R + 1.6), py + ny * (R + 1.6), pz);
+    const cup = new THREE.CylinderGeometry(M(3.6), M(3.6), M(5), 20).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(nx, ny, 0))).translate(c.x, c.y, c.z); add(tagMesh(cup, 'label'));
+    add(tkRod([M(px + nx * 9), M(py + ny * 9), M(pz)], [M(-150), M(-76.4), M(-6)], M(1.2), 'label', 10)); add(tagMesh(new THREE.SphereGeometry(M(2.6), 14, 10).translate(M(-151), M(-77.6), M(-6)), 'label')); }
+  // braces: the bell tail to the leadpipe near the bell, the leadpipe to the back bow near the receiver
+  { const dy = -19, dz = ZL - ZB, l = Math.hypot(dy, dz), rr = br(152) - 0.5; add(tkRod([M(-152), M(dy / l * rr), M(ZB + dz / l * rr)], [M(-152), M(-19), M(ZL)], M(2.2), 'label', 10)); }   // (from inside the bell's wall: it started inside the hollow bell and poked through)
+  add(tkRod([M(-425), M(-21), M(ZL)], [M(-447.9), M(-11.6), M(-15.8)], M(2.2), 'label', 10));
   return g;
+}
+// lie it down on three real points: its lowest point, then (turning about the long axis's floor line) a second point
+// toward the back, then (turning about the line through those two) a third point on the side its weight leans to; the
+// weight = the area-weighted centre of its surface (thin brass)
+function trumpetRest(obj) {
+  const w = new THREE.Group().add(obj); w.updateMatrixWorld(true); const pts = [], v = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), com = new THREE.Vector3(); let area = 0;
+  w.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position, ix = o.geometry.index, n = ix ? ix.count : p.count, at = k => ix ? ix.getX(k) : k;
+    for (let i = 0; i < p.count; i += 2) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pts.push(v.clone()); }
+    for (let k = 0; k < n; k += 3) { A.fromBufferAttribute(p, at(k)).applyMatrix4(o.matrixWorld); B.fromBufferAttribute(p, at(k + 1)).applyMatrix4(o.matrixWorld); C.fromBufferAttribute(p, at(k + 2)).applyMatrix4(o.matrixWorld);
+      const s = B.clone().sub(A).cross(C.clone().sub(A)).length() / 2; area += s; com.addScaledVector(A.clone().add(B).add(C), s / 3); } });
+  com.divideScalar(area || 1); const out = new THREE.Group().add(w);
+  const turn = (axisP, axisD, ang) => { const q = new THREE.Quaternion().setFromAxisAngle(axisD, ang); for (const p of pts) p.sub(axisP).applyQuaternion(q).add(axisP); com.sub(axisP).applyQuaternion(q).add(axisP); w.position.sub(axisP).applyQuaternion(q).add(axisP); w.quaternion.premultiply(q); };
+  let a = pts[0]; for (const p of pts) if (p.y < a.y) a = p; const P0 = a.clone();
+  // 1) about the z axis through the lowest point: bring down the steepest point toward -x
+  let s = Infinity, bP = null; for (const p of pts) if (p.x < P0.x - 0.02) { const k = (p.y - P0.y) / (P0.x - p.x); if (k < s) { s = k; bP = p; } }
+  if (bP) turn(P0, new THREE.Vector3(0, 0, 1), Math.atan(s)); const P1 = bP ? bP.clone() : P0.clone().add(new THREE.Vector3(-0.1, 0, 0));
+  // 2) about the line P0-P1: tip toward the side the weight is on until a third point touches
+  const ax = P1.clone().sub(P0).normalize(), side = Math.sign(com.clone().sub(P0).cross(ax).y) || 1; let best = Infinity, bq = null;
+  for (const p of pts) { const r = p.clone().sub(P0), along = r.dot(ax), perp = r.addScaledVector(ax, -along), hz = perp.clone().setY(0), hd = hz.length(); if (hd < 0.004) continue;
+    const sg = Math.sign(hz.clone().cross(ax).y); if (sg !== side) continue; const ang = Math.atan2(perp.y, hd); if (ang < best) { best = ang; bq = p; } }
+  if (bq) turn(P0, ax.clone().multiplyScalar(-side), best);
+  out.updateMatrixWorld(true); w.position.y -= new THREE.Box3().setFromObject(out, true).min.y; return out;
 }
 function trumpetMesh(P) {
   const t = trumpetUp();
   if (P.pose === 'bell') { t.rotation.z = -Math.PI / 2; return centreGroup(new THREE.Group().add(t)); }
   t.rotation.x = -Math.PI / 2;
-  return centreGroup(msRest(t));
+  return centreGroup(trumpetRest(t));
 }
 // TAMBOURINE (10 in: 254 across, a 45 mm frame; 8 in): a wooden ring frame, a drumhead (or open), pairs of jingles on
 // pins through slots all round; lying head up.
