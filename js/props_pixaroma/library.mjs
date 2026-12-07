@@ -28582,7 +28582,12 @@ function envelopeMesh(P) {
   const f = new THREE.ExtrudeGeometry(tri, { depth: t, bevelEnabled: false, curveSegments: 8 }); f.rotateX(Math.PI / 2);
   // (12-06 fault hunt) the open flap lies ON the table (it hovered 0.6 mm up, its underside in one plane with the
   // letter's: a 160 cm2 shimmer), the letter rests on the envelope, 0.2 mm into it, clear of the flap
-  if (P.open === 'yes') { f.rotateX(Math.PI).translate(0, 0, -Wd / 2); add(tagMesh(f, 'label')); add(sfBox(L * 0.94, t * 1.5, Wd * 0.92, 0.01, 2 * t - 0.0002, -Wd * 0.38, 'liquid', 0.0002)); }
+  // (12-07 hunt) the open flap springs up 30 deg about the back edge and the folded letter comes out of the mouth lying on
+  // it, its top third folded over (a step across it): flat on the table, the flap and the letter were 1 mm of paper and
+  // neither read in clay (the picture equalled the closed envelope)
+  if (P.open === 'yes') { const al = 0.52, lt = 0.0007, ll = Wd * 0.6;
+    f.rotateX(Math.PI).rotateX(al).translate(0, t, -Wd / 2); add(tagMesh(f, 'label'));
+    for (const [len, y] of [[ll, t], [ll * 0.62, t + lt]]) add(tagMesh(new THREE.BoxGeometry(L * 0.88, lt, len + 0.002).translate(0.004, y + lt / 2, 0.002 - (len + 0.002) / 2).rotateX(al).translate(0, t, -Wd / 2), 'liquid')); }
   else { f.translate(0, t * 2 + t, -Wd / 2); add(tagMesh(f, 'label')); }
   return centreGroup(new THREE.Group().add(g));
 }
