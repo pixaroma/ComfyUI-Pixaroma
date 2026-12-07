@@ -40590,34 +40590,88 @@ function sbowlMesh(P) {
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 2.5)); return centreGroup(new THREE.Group().add(g)); }
 // ---- INCENSE BURNER: a backflow burner (a little ceramic mountain with smoke flowing down its side into a pool), an
 // incense stick in a wooden leaf tray with a curl of smoke, or a brass burner on three legs with smoke rising
+// (12-07, the user: "fix", all three) the stick holder was a faceted hexagonal plank with a flat cut end: now a smooth
+// wooden "ski" (one field: a tapered capsule in plan, a rounded 7 mm section, both ends rising), the stick's bamboo end
+// in a real hole drilled at the stick's own angle near one raised end. The backflow burner was a crumpled cone with a
+// tube down it ending in a cut: now a rocky ceramic mountain (a revolve with soft shoulders and low rock noise) with a
+// channel carved down its front from an exit hole under the summit, three little pools stepping it like a waterfall,
+// an incense cone on the summit, and the smoke ONE draped ribbon that starts inside the exit hole, fills the channel
+// and gathers in a soft pool on the dish. The brass burner's dome was torn shards (a pattern far finer than its mesh):
+// now a 1.6 mm shell with rows of REAL round holes cut through (a field meshed at 0.6 mm, holes 3.5-5 grid steps wide),
+// on a rim over a round bowl with three ball feet and a turned knob
 const INCB_ZONES = 'Zones colours: blue = the burner, yellow = the smoke, green = the dish or the tray, red = the incense.';
 const INCB_DEF = { kind: 'backflow', size: 1 };
 const INCB_PRESETS = [['Incense stick holder', { kind: 'stick' }], ['Backflow incense burner', {}], ['Brass incense burner', { kind: 'brass' }]];   // (12-01 audit) the stick and its smoke first: the backflow cone read as a lemon squeezer
-const INCB_TABS = [{ id: 'shape', name: 'Burner', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['backflow', 'Backflow mountain'], ['stick', 'Stick in a leaf tray'], ['brass', 'Brass burner on legs']] }, srow('size', 'Size', 0.5, 2.5, 0.01)] }];
-const incbWords = P => ({ backflow: 'A backflow incense burner: a little ceramic mountain on a round dish, thick white smoke flowing down its side like a waterfall into a pool at its foot.', stick: 'An incense stick leaning in a long wooden leaf-shaped tray, its glowing tip giving off a thin curl of smoke.', brass: 'A round brass incense burner on three little feet with a domed pierced lid and a knob, two curls of smoke rising from it.' })[P.kind] || 'An incense burner.';
+const INCB_TABS = [{ id: 'shape', name: 'Burner', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['backflow', 'Backflow mountain'], ['stick', 'Stick in a wooden holder'], ['brass', 'Brass burner on feet']] }, srow('size', 'Size', 0.5, 2.5, 0.01)] }];
+const incbWords = P => ({ backflow: 'A backflow incense burner: a little rocky ceramic mountain on a round dish with an incense cone on its summit, thick white smoke flowing out of a hole under the top, down a channel carved in its front like a waterfall and into a soft pool on the dish.', stick: 'An incense stick leaning in a long smooth wooden holder shaped like a ski, its ends curving up, the stick in a little hole near one end, its glowing tip giving off a thin curl of smoke.', brass: 'A round brass incense burner on three little ball feet: a bowl with a rim and a domed lid pierced with rows of round holes, a turned knob on top, two curls of smoke rising from it.' })[P.kind] || 'An incense burner.';
+const INCB_GEO = {};
+function incbStick() {
+  if (INCB_GEO.stick) return INCB_GEO.stick;
+  const yc = x => 0.0042 + 0.021 * Math.max(0, (Math.abs(x) - 0.055) / 0.075) ** 2, ycd = x => 0.042 * Math.max(0, (Math.abs(x) - 0.055) / 0.075) * Math.sign(x) / 0.075;
+  const C = [[-0.131, 0.0042], [-0.095, 0.0112], [0, 0.0132], [0.095, 0.0112], [0.131, 0.0042]], hz = 0.0035, rr = 0.0028;
+  const xh = -0.086, D = new THREE.Vector3(Math.cos(deg(31)), Math.sin(deg(31)), 0), H0 = new THREE.Vector3(xh, yc(xh) + hz * 0.6, 0);
+  const f = (x, y, z) => { let d2 = Infinity; for (let i = 0; i < 4; i++) d2 = Math.min(d2, sdRConeF(x, 0, z, [C[i][0], 0, 0], [C[i + 1][0], 0, 0], C[i][1], C[i + 1][1]));
+    const wy = (Math.abs(y - yc(x)) - hz) / Math.sqrt(1 + ycd(x) ** 2), ax = d2 + rr, ay = wy + rr, board = Math.min(Math.max(ax, ay), 0) + Math.hypot(Math.max(ax, 0), Math.max(ay, 0)) - rr;
+    const px = x - H0.x, py = y - H0.y, pz = z, t = px * D.x + py * D.y, rad = Math.sqrt(Math.max(0, px * px + py * py + pz * pz - t * t)), hole = Math.max(rad - 0.0016, -t - 0.0055, t - 0.02);
+    return sdMax(board, -hole, 0.0005); };
+  const board = sdNets(f, [-0.136, -0.004, -0.0165], [0.136, 0.036, 0.0165], 0.0007);
+  // the stick: the bare bamboo end in the hole, the coated part, a glowing tip
+  const s0 = H0.clone().addScaledVector(D, -0.005), s1 = H0.clone().addScaledVector(D, 0.03), s2 = H0.clone().addScaledVector(D, 0.205);
+  const bam = new THREE.CylinderGeometry(0.00062, 0.00062, s0.distanceTo(s1), 12).rotateZ(-Math.PI / 2 + deg(31)).translate((s0.x + s1.x) / 2, (s0.y + s1.y) / 2, 0);
+  const coat = fdLathe([[0.0003, 0], [0.00062, 0], [0.0009, 0.0006], [0.0011, 0.0016], [0.0011, 0.172], [0.0009, 0.1745], [0.0003, 0.1752]], 24).rotateZ(-Math.PI / 2 + deg(31)).translate(s1.x, s1.y, 0);
+  INCB_GEO.stick = [[board, 'foot'], [bam, 'cap'], [coat, 'cap']]; return INCB_GEO.stick; }
+function incbBackflow() {
+  if (INCB_GEO.backflow) return INCB_GEO.backflow;
+  const nz = sfValue(17), H = 0.112, zo = -0.014, yd = 0.0062, out = [];
+  const R0 = (y, th) => { let r = 0.054 * Math.pow(Math.max(0, 1 - y / H), 0.82) + 0.0075;
+    r += 0.017 * Math.exp(-(((y - 0.042) / 0.02) ** 2)) * Math.max(0, Math.cos(th - 2.5)) ** 3 + 0.012 * Math.exp(-(((y - 0.072) / 0.014) ** 2)) * Math.max(0, Math.cos(th - 4.1)) ** 3 + 0.011 * Math.exp(-(((y - 0.03) / 0.016) ** 2)) * Math.max(0, Math.cos(th - 0.35)) ** 4;   // rocky shoulders (back-left, high back-right, low right)
+    for (const yk of [0.07, 0.048, 0.028]) r += 0.0028 * sstep(yk + 0.002, yk - 0.0015, y) * sstep(0.3, 0.75, Math.sin(th));   // terraces round the front: a soft ledge at each little pool
+    return r * (1 + 0.065 * nz(Math.cos(th) * 1.6, y * 11, Math.sin(th) * 1.6) + 0.025 * nz(Math.cos(th) * 4, y * 28 + 5, Math.sin(th) * 4)); };
+  const yX = 0.086, tc = y => Math.PI / 2 + 0.22 * Math.sin((yX - y) / yX * 2.6 * Math.PI) * sstep(yX, yX - 0.01, y), pools = [0.066, 0.044, 0.024];
+  const cut = (y, th, r) => { if (y > yX + 0.004) return 0; let d = th - tc(Math.min(y, yX)); d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); d *= r;
+    const w = 0.0068, g = Math.max(0, 1 - (d / w) ** 2) ** 2, top = sstep(yX + 0.004, yX - 0.002, y), dep = 0.0045 * g * top;
+    let pool = 0; for (const yp of pools) pool = Math.max(pool, 0.0032 * Math.max(0, 1 - (d / 0.0085) ** 2 - ((y - yp) / 0.006) ** 2) ** 1.5);
+    const hd = Math.hypot(d, y - yX), hole = 0.0075 * sstep(0.0042, 0.003, hd);
+    return Math.max(dep + pool, hole); };
+  const Rs = (y, th) => R0(y, th) - cut(y, th, R0(y, th));
+  const N = 230, M = 288, Hm = H + 0.0015, yt = H - 0.003;   // the body rows to yt, then a rounded summit
+  const mt = swRev(N, M, (i, th) => { if (i === 0) return [0, 0]; if (i === N) return [0, Hm]; const rt = Rs(yt, th);
+    if (i === N - 1) return [rt * 0.42, H + 0.0009]; if (i === N - 2) return [rt * 0.78, H - 0.0011];
+    const y = yt * (i - 1) / (N - 4); return [Math.max(0.002, Rs(y, th)), y]; }, COL.glass);
+  out.push([mt.geometry.translate(0, yd, zo), 'glass']);
+  out.push([fdLathe([[0, 0], [0.084, 0], [0.0872, 0.0016], [0.0885, 0.0068], [0.088, 0.0128], [0.0862, 0.0136], [0.0848, 0.0122], [0.083, yd + 0.0006], [0.079, yd], [0, yd]], 256), 'foot']);   // the dish
+  out.push([new THREE.ConeGeometry(0.0055, 0.017, 32, 2).translate(0, yd + Hm + 0.0085 - 0.0012, zo), 'cap']);   // the incense cone on the summit
+  // the smoke: rows from inside the exit hole down the channel (top = the uncut rock + a bead, bottom tucked under), then
+  // out over the dish floor into a pool; each row a loop (top arc, back along the bottom), both ends closed to a point
+  const rows = [], NC = 18, ring = (pt) => { const L = []; for (let c = NC; c >= 0; c--) L.push(pt(-1 + 2 * c / NC, 1)); for (let c = 1; c <= NC - 1; c++) L.push(pt(-1 + 2 * c / NC, 0)); return L; };   // this way round the faces point out
+  const NS = 120;
+  for (let i = 0; i <= NS; i++) { const u = i / NS, y = yX + 0.002 - (yX + 0.002 - 0.0015) * u, tp = Math.sqrt(Math.max(0.0004, 1 - Math.max(0, (u - 0.93) / 0.07) ** 2)), w = (0.0038 + 0.0026 * sstep(0, 0.25, u)) * tp, T = (0.0026 + 0.0012 * u) * tp;   // tapering into the pool
+    rows.push(ring((c, top) => { const th0 = tc(y), r0 = R0(y, th0), th = th0 + c * w / r0, r = top ? R0(y, th) + T * (1 - c * c) ** 0.6 - (u < 0.06 ? 0.006 * (1 - u / 0.06) : 0) : Rs(y, th) - 0.0007;
+      return [Math.max(0.001, r) * Math.cos(th), yd + y, Math.max(0.001, r) * Math.sin(th) + zo]; })); }
+  out.push([swLoops(rows, COL.label, false).geometry, 'label']);
+  { const rb = R0(0.004, tc(0.004)); out.push([new THREE.SphereGeometry(1, 64, 24).scale(0.019, 0.0046, 0.0135).translate(0, yd - 0.0006, rb + 0.0035 + zo), 'label']); }   // the pool on the dish (a soft flat dome, its lower half in the dish)
+  INCB_GEO.backflow = out; return out; }
+function incbBrass() {
+  if (INCB_GEO.brass) return INCB_GEO.brass;
+  const out = [], y0 = 0.073, ax = 0.0635, ay = 0.056, T = 0.0016;
+  // the pierced dome: a shell round an ellipsoid cap; holes in rows (round, alternating big / small), cut clean through
+  const rowsA = [0.42, 0.62, 0.82, 1.02, 1.22], hole = (x, y, z) => { const px = x / ax, py = (y - y0) / ay, pz = z / ax, l = Math.hypot(px, py, pz) || 1, ph = Math.acos(Math.min(1, py / l)), th = Math.atan2(pz, px);
+    let best = Infinity; for (let k = 0; k < rowsA.length; k++) { const pr = rowsA[k]; if (Math.abs(ph - pr) > 0.16) continue; const rs = ax * Math.sin(pr), n = Math.round(2 * Math.PI * rs / (k % 2 ? 0.0105 : 0.0135)), off = k % 2 ? Math.PI / n : 0;
+      const j = Math.round((th - off) / (2 * Math.PI / n)), tj = off + j * 2 * Math.PI / n, R = Math.hypot(ax * Math.sin(ph), ay * Math.cos(ph)), dd = Math.hypot((th - tj) * ax * Math.sin(ph), (ph - pr) * R);
+      best = Math.min(best, dd - (k % 2 ? 0.0021 : 0.003)); }
+    return best; };
+  const f = (x, y, z) => { if (y < y0 - 0.004) return Math.max(y0 - 0.004 - y, 0.002); const e = sdEllF(x, y, z, 0, y0, 0, ax, ay, ax), sh = Math.abs(e) - T / 2; let d = Math.max(sh, y0 - 0.0005 - y);
+    if (d > 0.0013) return d; return sdMax(d, -hole(x, y, z), 0.0009); };   // (past 1.3 mm off the shell the holes cannot change the mesh: skip them)   // each hole's edge rolled over 0.9 mm (0.4 left a fine tooth on every rim)
+  out.push([sdNets(f, [-0.069, y0 - 0.0035, -0.069], [0.069, y0 + ay + 0.0035, 0.069], 0.00065), 'glass']);
+  // the bowl (an ash bed inside under the dome), the rim band the dome sits on, the knob, three ball feet
+  out.push([fdLathe([[0, 0.0175], ...chlSpline([[0.024, 0.0175], [0.045, 0.026], [0.058, 0.04], [0.0638, 0.055], [0.0645, 0.066]], 30), [0.0648, y0 - 0.0006], [0.0612, y0 - 0.0006], [0.058, y0 - 0.006], [0, y0 - 0.006]], 192), 'glass']);   // the lip top under the dome's foot
+  out.push([fdLathe([[0.0644, y0 - 0.0045], [0.0672, y0 - 0.004], [0.0688, y0 - 0.0015], [0.0688, y0 + 0.0012], [0.0672, y0 + 0.0028], [0.0646, y0 + 0.0026], [0.0644, y0 - 0.0045]], 192), 'glass']);   // the band wraps the bowl's lip outside
+  out.push([fdLathe([[0, y0 + ay - 0.0006], [0.0062, y0 + ay - 0.0006], ...chlSpline([[0.0058, y0 + ay + 0.001], [0.0042, y0 + ay + 0.0035], [0.0068, y0 + ay + 0.007], [0.0098, y0 + ay + 0.012], [0.0082, y0 + ay + 0.0175], [0.004, y0 + ay + 0.021], [0.0012, y0 + ay + 0.0245]], 30), [0, y0 + ay + 0.0255]], 64), 'glass']);
+  for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + Math.PI / 6; out.push([new THREE.SphereGeometry(0.0115, 40, 28).translate(0.031 * Math.cos(a), 0.0115, 0.031 * Math.sin(a)), 'glass']); }
+  INCB_GEO.brass = out; return out; }
 function incbMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, nz = sfValue(17);
-  if (P.kind === 'stick') { const tray = mdvEx([[-0.13, 0], [-0.08, 0.02], [0.05, 0.022], [0.13, 0.0], [0.05, -0.022], [-0.08, -0.02]], 0.008, 'foot', 0.002); tray.geometry.rotateX(-Math.PI / 2).translate(0, 0.004, 0); add(tray);
-    add(tagMesh(new THREE.SphereGeometry(0.008, 12, 8).translate(-0.1, 0.008, 0), 'foot'));
-    const tip = mdvV(-0.1 + 0.2 * Math.cos(0.6), 0.008 + 0.2 * Math.sin(0.6), 0); add(chBar(mdvV(-0.1, 0.008, 0), tip, 0.0013, 0.0013, 8, 'cap', false));
-    // (12-03, both reviewers: 'the smoke is a rigid wire with a sharp elbow', 'leave it out or a faint wisp') NO solid smoke
-    // on the stick: a clay tube that thin always reads as a wire; the words still ask for the curl and the image model
-    // draws real smoke from them
-  }
-  else if (P.kind === 'brass') { add(swRev(60, 96, (i, th) => { if (i === 0) return [0, 0.018]; if (i === 60) return [0, 0.135]; const y = 0.018 + 0.117 * i / 60, r = y < 0.07 ? 0.06 * Math.sin(Math.PI / 2 * Math.min(1, (y - 0.016) / 0.05)) + 0.004 : 0.064 * Math.cos(Math.PI / 2 * (y - 0.07) / 0.068) + 0.006;
-      const u = r * th, row = Math.round(y / 0.012), du = ((u / 0.012 + (row % 2) * 0.5) % 1 + 1) % 1 - 0.5, dd = Math.hypot(du * 0.012, y - row * 0.012); return [r - (y > 0.08 && y < 0.125 ? 0.0018 * sstep(0.0032, 0.0022, dd) : 0) + (Math.abs(y - 0.07) < 0.004 ? 0.003 : 0), y]; }, COL.glass));
-    for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3; add(tagMesh(new THREE.SphereGeometry(0.013, 32, 24).translate(0.022 * Math.cos(a), 0.013, 0.022 * Math.sin(a)), 'glass')); }   // under the round belly, touching it
-    add(tagMesh(new THREE.SphereGeometry(0.01, 32, 24).translate(0, 0.142, 0), 'glass'));
-    // (12-06 fault hunt) its two smoke curls were solid tubes rising like antennae: the 12-03 rule (no solid smoke, the
-    // picture model draws real smoke from the words) now holds for this burner too
-  }
-  else { add(tagMesh(fdLathe([[0, 0], [0.13, 0], [0.135, 0.008], [0.125, 0.01], [0, 0.006]], 64), 'foot'));
-    const Rm = (y, th) => Math.max(0.004, 0.07 * Math.pow(Math.max(0, 1 - y / 0.112), 0.8) * (1 + 0.1 * nz(Math.cos(th) * 3, y * 30, Math.sin(th) * 3)));
-    const mt = swRev(70, 96, (i, th) => { if (i === 0) return [0, 0]; if (i === 70) return [0, 0.112]; const y = 0.112 * (i - 1) / 69; return [Rm(y, th), y]; }, COL.glass); mt.position.y = 0.005; add(mt);
-    add(tagMesh(new THREE.ConeGeometry(0.006, 0.016, 12).translate(0, 0.005 + 0.112 + 0.004, 0), 'cap'));
-    const sm = []; for (let i = 0; i <= 16; i++) { const t = i / 16, y = 0.1 * (1 - t) + 0.004, th = Math.PI / 2 + 0.25 * Math.sin(3 * t); const r = Rm(y, th) + 0.003; sm.push(mdvV(r * Math.cos(th), 0.005 + y, r * Math.sin(th))); }
-    for (let i = 1; i <= 5; i++) sm.push(mdvV(0, 0.01, sm[16].z + 0.012 * i)); add(gaTube(sm, (t) => 0.005 + 0.005 * t, 10, COL.label, 120));
-    add(tagMesh(new THREE.SphereGeometry(1, 24, 10).scale(0.04, 0.006, 0.032).translate(0, 0.012, sm[16].z + 0.075), 'label')); }
+  const g = new THREE.Group(), parts = P.kind === 'stick' ? incbStick() : P.kind === 'brass' ? incbBrass() : incbBackflow();
+  for (const [geo, zone] of parts) g.add(tagMesh(geo.clone(), zone));
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 2.5)); return centreGroup(new THREE.Group().add(g)); }
 // ---- HOOKAH: a round glass water base, a tall decorated metal stem with a tray, a clay bowl with coals, a long hose
 // curving down to the floor with a mouthpiece
