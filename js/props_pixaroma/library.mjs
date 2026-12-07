@@ -22261,11 +22261,15 @@ const EGGD_TABS = [{ id: 'shape', name: 'Egg dyeing', rows: [{ k: 'show', l: 'Sh
 const eggdWords = P => P.show === 'eggs' ? 'Four dyed Easter eggs standing on little card ring stands: striped, dotted, zig-zag and plain.' : `An Easter egg dyeing set: five plastic cups of coloured dye, an egg dipping in one on a wire egg dipper${P.show === 'kit' ? ', dyed eggs drying on card ring stands in front, dye tablets and a wax crayon' : ''}.`;
 // an egg standing on its blunt end (an ellipse 0.76 x as wide as high, 12 % wider toward the bottom; rows spaced by
 // angle), with a painted-on pattern 0.7 mm proud: 0 plain, 1 stripes, 2 dots, 3 zig-zag
-function eggdEgg(h, deco) { const w = h * 0.38, pr = []; for (let i = 0; i <= 72; i++) { const s = -Math.cos(Math.PI * i / 72); pr.push([w * Math.sqrt(Math.max(0, 1 - s * s)) * (1 - 0.12 * s), h * (1 + s) / 2]); }
-  const m = swRev(72, 96, (i, a) => { const [rr, y] = pr[i], t = y / h; let bump = 0;
+// (12-07 bath, comb teeth) the zig-zag was a band of cos(phase) on the 72 x 96 grid: about 1 mm wide, steep, it fell
+// between the 1.4 mm columns and read as staircases even in a whole-egg view; the dotted and zig-zag eggs are now
+// 160 x 288 (about 0.5 mm) and the zig-zag line is drawn by its true distance in metres (phase / its gradient), with a
+// soft edge 0.9 mm wide, so every stroke has the same clean width whatever its slope
+function eggdEgg(h, deco) { const w = h * 0.38, pr = [], NR = deco >= 2 ? 160 : 72; for (let i = 0; i <= NR; i++) { const s = -Math.cos(Math.PI * i / NR); pr.push([w * Math.sqrt(Math.max(0, 1 - s * s)) * (1 - 0.12 * s), h * (1 + s) / 2]); }
+  const m = swRev(NR, deco >= 2 ? 288 : 96, (i, a) => { const [rr, y] = pr[i], t = y / h; let bump = 0;
     if (deco === 1) bump = sstep(0.3, 0.5, Math.sin(t * 22));
     else if (deco === 2) { const u = a * 6 / (2 * Math.PI), dv = t * 8; bump = 1 - sstep(0.18, 0.3, Math.hypot(u - Math.round(u), (dv - Math.round(dv)) * 0.6)); }
-    else if (deco === 3) bump = sstep(0.85, 0.95, Math.cos(a * 12 + Math.abs(((t * 6) % 2) - 1) * 6)) * sstep(0.25, 0.3, t) * sstep(0.75, 0.7, t);
+    else if (deco === 3) { const ph = a * 12 + Math.abs(((t * 6) % 2) - 1) * 6, dd = Math.abs(Math.atan2(Math.sin(ph), Math.cos(ph))) / Math.hypot(12 / Math.max(rr, 0.004), 36 / h); bump = (1 - sstep(0.0003, 0.0012, dd)) * sstep(0.25, 0.3, t) * sstep(0.75, 0.7, t); }
     return [rr + 0.0007 * bump * Math.sin(Math.PI * t), y]; }, COL.cap);
   m.userData.prof = pr; return m; }
 function eggdMesh(P) {
