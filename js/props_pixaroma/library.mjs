@@ -4873,6 +4873,14 @@ function svGrille(w, h, pitch = 0.022) {
 function serverMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, rand = rng(P.seed || 1);
   if (P.kind === 'unit') { const u = svUnit(Math.round(P.unit_u), 0.7, rand); u.position.set(0, 0.004, 0.35); add(u);
+    // (12-07, back-view looker: 'the back is a bare grey slab') a lone server's BACK: two power supplies (a socket and a
+    // pull handle each), four network and two USB ports, a vent grille, and on 2U four expansion-slot covers; all 0.5 mm in
+    { const U = Math.round(P.unit_u), h = U * 0.04445 - 0.0012, zb = -0.7, at = (w, hh, d, x, y, zone) => u.add(chBox(w, hh, d, 0.0008, x, y, zb - d / 2 + 0.0005, zone, 1));
+      for (const x of [0.118, 0.172]) { at(0.05, h - 0.008, 0.003, x, 0.004, 'cap'); at(0.011, 0.009, 0.003, x - 0.01, 0.004 + (h - 0.008) / 2 - 0.0045, 'label'); at(0.005, Math.min(0.022, h - 0.016), 0.008, x + 0.017, 0.008, 'liquid'); }
+      for (let i = 0; i < 4; i++) at(0.013, 0.011, 0.002, -0.18 + i * 0.017, 0.006, 'label');
+      for (let i = 0; i < 2; i++) at(0.009, 0.005, 0.002, -0.1 + i * 0.012, 0.008, 'label');
+      for (let i = 0; i < 5; i++) at(0.09, 0.0018, 0.0015, 0.02, 0.008 + i * (h - 0.016) / 4, 'cap');
+      if (U > 1) for (let i = 0; i < 4; i++) at(0.016, h * 0.42, 0.0015, -0.18 + i * 0.02, h * 0.5, 'cap'); }
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(chBox(0.03, 0.005, 0.03, 0.002, sx * 0.18, 0, 0.35 - 0.35 + sz * 0.3, 'foot', 2));
     return centreGroup(new THREE.Group().add(g)); }
   const U = Math.round(P.units), W = P.w, D = P.d, cast = P.kind === 'cabinet' ? 0.07 : 0.02, inner = U * 0.04445, H = cast + 0.05 + inner + 0.06, open = P.kind === 'open';
@@ -4937,7 +4945,7 @@ const SV_TABS = [{ id: 'shape', name: 'Rack', rows: [{ k: 'kind', l: 'Kind', typ
   { k: 'door', l: 'Front door', type: 'choice', opts: [['mesh', 'Perforated'], ['none', 'None']] }, srow('door_open', 'Door open', 0, 110, 1, { int: true }),
   srow('fill', 'Servers inside', 0, 1, 0.01), srow('unit_u', 'Server height (U)', 1, 4, 1, { int: true }), srow('seed', 'New mix (seed)', 1, 99, 1, { int: true })] }];
 const serverOff = (k, P) => (P.kind === 'unit' && ['units', 'w', 'd', 'door', 'door_open', 'fill'].includes(k)) || (P.kind !== 'unit' && k === 'unit_u') || (P.kind === 'open' && ['door', 'door_open'].includes(k)) || (P.door === 'none' && k === 'door_open');
-const serverWords = P => P.kind === 'unit' ? `A ${Math.round(P.unit_u)}U rack server lying flat, drive bays and small lights on its front.`
+const serverWords = P => P.kind === 'unit' ? `A ${Math.round(P.unit_u)}U rack server lying flat, drive bays and small lights on its front, power supplies and ports on its back.`
   : `A ${Math.round(P.units)}U ${P.kind === 'open' ? 'open frame server rack' : 'server rack cabinet'}${Math.round(Math.round(P.units) * P.fill) < 1 ? ', empty' : P.fill < 0.5 ? ' partly filled with rack servers with blinking lights' : ' full of rack servers with blinking lights'}${P.kind === 'cabinet' && P.door !== 'none' ? (P.door_open > 20 ? ', the perforated front door open' : ', behind a perforated front door') : ''}${P.kind === 'cabinet' ? ', on castors' : ''}.`;
 const TECH2_ZONES = 'Zones colours: blue = the casing or frame, red = the lid, cassette, antennas or server fronts, yellow = paper, ports, drive bays and handles, green = trays, panels, rails and feet, purple = screens, lights and the door mesh.';
 /* ===== END TECH2 ===== */
