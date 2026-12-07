@@ -13231,7 +13231,7 @@ function bikeMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 function suitcaseMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, big = P.size === 'large', W = big ? 0.46 : 0.4, Dp = big ? 0.28 : 0.22, H = big ? 0.72 : 0.55, y0 = 0.07, hx = W / 2, hz = Dp / 2, rc = 0.045, eb = 0.035;
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, big = P.size === 'large', W = big ? 0.43 : 0.37, Dp = big ? 0.28 : 0.22, H = big ? 0.61 : 0.44, y0 = 0.07,   /* (12-07 hunt) the shell 11 cm under the nominal 72 / 55 cm: those are OVERALL heights (7 cm wheels + the 4 cm carry handle), as sold and as airlines measure; the shell was 55 cm, so the cabin case stood 67 cm; the widths likewise 3 cm under, the side carry handle counts */ hx = W / 2, hz = Dp / 2, rc = 0.045, eb = 0.035;
   const rows = [], NY = 44, NP = 160; for (let i = 0; i <= NY; i++) { const t = i / NY, y = y0 + H * t, e = Math.min(1, Math.min(t * H, (1 - t) * H) / eb), sh = eb * (1 - Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))));
     rows.push(gaRR(hx - sh, hz - sh, Math.max(0.004, rc - sh), NP).map(([x, z]) => { let dz = 0, dx = 0; const face = sstep(hz - rc - 0.01, hz - rc + 0.01, Math.abs(z)) * sstep(0.04, 0.08, Math.min(t * H, (1 - t) * H)); for (const c of [-0.16, -0.08, 0, 0.08, 0.16].map(v => v * W / 0.4)) dz += 0.0035 * Math.exp(-Math.pow((x - c) / 0.012, 2));
       const zip = (1 - sstep(0.003, 0.007, Math.abs(z))) * sstep(hx - rc - 0.005, hx - rc + 0.005, Math.abs(x)); dx = 0.0025 * zip; return [x - Math.sign(x) * dx, y, z + Math.sign(z) * dz * face * 0 - Math.sign(z) * dz * face]; })); }
