@@ -8540,7 +8540,9 @@ function cameraMesh(P) {
     add(chBox(W, H, D, 0.018, 0, 0, 0, 'glass', 6));
     const lp = [V(0.03, 0), V(0.036, 0), V(0.036, 0.022), V(0.03, 0.026), V(0.018, 0.026), V(0.016, 0.02), V(0, 0.02)]; const lg = new THREE.LatheGeometry(lp, 48); lg.rotateX(Math.PI / 2); lg.translate(0, H * 0.4, D / 2 - 0.002); add(tagMesh(lg, 'cap'));
     const gl = new THREE.CylinderGeometry(0.017, 0.017, 0.003, 32); gl.rotateX(Math.PI / 2); gl.translate(0, H * 0.4, D / 2 + 0.0225); add(tagMesh(gl, 'liquid'));
-    add(arBox(0.034, 0.02, 0.004, 0, W / 2 - 0.026, H - 0.03, D / 2 - 0.001, 'label')); add(arBox(0.016, 0.016, 0.004, 0, -W / 2 + 0.02, H - 0.028, D / 2 - 0.001, 'liquid'));
+    // the flash and the viewfinder window sit on the FLAT front (12-07, top-view looker: 'two thin plates stick out of the
+    // sides under the top': high and wide, they reached into the 18 mm rounded edges and stood 3-4 mm off them), 2 mm over the lens
+    add(arBox(0.024, 0.016, 0.004, 0, 0.024, H - 0.036, D / 2 - 0.001, 'label')); add(arBox(0.016, 0.016, 0.004, 0, -0.028, H - 0.036, D / 2 - 0.001, 'liquid'));
     add(arBox(W * 0.72, 0.003, 0.004, 0, 0, 0.012, D / 2 - 0.0015, 'liquid'));
     const sb = new THREE.CylinderGeometry(0.006, 0.006, 0.004, 20); sb.rotateX(Math.PI / 2); sb.translate(-W / 2 + 0.02, H * 0.45, D / 2 + 0.001); add(tagMesh(sb, 'label'));
     // (12-07, back-view looker: 'a blank rounded block') the BACK: the viewfinder eyepiece behind the front window (a 26 x 18
