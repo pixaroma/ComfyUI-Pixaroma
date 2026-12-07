@@ -6474,7 +6474,7 @@ const jetWords = P => `A twin-engine passenger jet airliner with swept wings, an
 const JET_KEYS = [[19, 0.05, 3.7], [18.7, 0.9, 3.75], [18, 1.5, 3.85], [17, 1.85, 3.95], [15.5, 2.0, 4.0], [-9, 2.0, 4.0], [-13, 1.7, 4.3], [-16, 1.15, 4.8], [-18.5, 0.45, 5.4], [-19, 0.05, 5.5]];
 function jetMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, gear = P.pose === 'ground';
-  add(ofLoft(110, t => { const x = 19 - t * 38, [, R, yc] = avLerp(JET_KEYS, x); return [x, R, yc - R, yc + R, R * 0.999]; }, COL.cap, 40));
+  add(ofLoft(110, t => { const x = -19 + t * 38, [, R, yc] = avLerp(JET_KEYS, x); return [x, R, yc - R, yc + R, R * 0.999]; }, COL.cap, 40));   // (12-07 hunt) tail to nose: ofLoft winds OUTWARD only along +x (lofted nose to tail the fuselage was inside out and drew mid grey in clay beside the white wings)
   const wz = z => { const a = Math.max(0, Math.abs(z) - 1.5); return [3 - 0.466 * a, 7.5 - 5.7 * a / 16.5, 2.9 + 0.0875 * a]; };
   add(avWing([-18, -14, -10, -6, -3, -1.5, 0, 1.5, 3, 6, 10, 14, 18].map(z => { const [xle, c, y] = wz(z); return [z, xle, c, y, 0.12]; }), 'label'));
   add(avWing([-6.5, -4, -2, 0, 2, 4, 6.5].map(z => { const a = Math.abs(z); return [z, -14.5 - 0.5 * a, 4.5 - 2.9 * a / 6.5, 5.1 + 0.05 * a, 0.1]; }), 'label'));
