@@ -6293,28 +6293,79 @@ function treasureMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 // PIRATE FLAG on a pole (a black flag 90 x 60 cm with a skull and crossbones on both sides, waving or hanging flat, on
-// a 2.2 m wooden pole in a weighted foot)
+// a 2.2 m wooden pole in a weighted foot), or a TABLE FLAG (20 x 13 cm on a thin brass rod with a spear tip, in a round base)
+// (12-07, the user at 374 %: "too pixelated": the emblem was a 2D distance field meshed on a grid, every outline nibbled)
+// The emblem is now a VECTOR shape: the skull's outline from Bezier curves with true holes for the eyes, the nose and the
+// gaps between the teeth, two bones each a shaft between two round knobs (circle arcs, a notch between the knobs), crossed
+// under the skull; extruded with a soft 3-step bevel, its normals creased smooth (CR_EXT), its faces split to 8 mm so it
+// follows the cloth's waves exactly, standing 5 mm proud of both faces of the cloth (the table flag 1.4 mm), a 2.5 mm round-over. One bone lies over the other.
 const PFL_ZONES = 'Zones colours: red = the flag, yellow = the skull and crossbones, green = the pole and its foot.';
-const PFL_DEF = { wave: 'wave', size: 1 };
-const PFL_PRESETS = [['Pirate flag on a pole', {}], ['Pirate flag, hanging flat', { wave: 'flat' }], ['Small table pirate flag', { size: 0.3 }]];
-const PFL_TABS = [{ id: 'shape', name: 'Flag', rows: [{ k: 'wave', l: 'Flag', type: 'choice', opts: [['wave', 'Waving'], ['flat', 'Flat']] }, srow('size', 'Size', 0.2, 1.5, 0.01, { nice: [0.5, 1.2] })] }];
-const pirFlagWords = P => `A black pirate flag with a white skull and crossbones, ${P.wave === 'flat' ? 'hanging flat' : 'waving'}, on a wooden pole about ${Math.round(2.3 * P.size * 100)} cm tall standing in a square foot.`;
-const pfSkull = (x, y) => { const L = ltSdStrokes, o = Math.min(Math.hypot(x, y - 0.1) - 0.2, ltSdRR(x, y, 0, -0.1, 0.12, 0.1, 0.045));
-  const bones = Math.min(L(x, y, [[[-0.34, -0.44], [0.34, -0.14]], [[-0.34, -0.14], [0.34, -0.44]]]) - 0.045,
-    ...[[-0.34, -0.44, -1], [0.34, -0.14, 1], [-0.34, -0.14, -1], [0.34, -0.44, 1]].flatMap(([ex, ey]) => { const dx = ex > 0 ? 1 : -1, dy = ey > -0.3 ? 1 : -1; return [Math.hypot(x - ex - dx * 0.01, y - ey + dy * 0.04) - 0.048, Math.hypot(x - ex + dx * 0.035, y - ey - dy * 0.025) - 0.048]; }));
-  const holes = Math.min(Math.hypot(x + 0.085, y - 0.07) - 0.058, Math.hypot(x - 0.085, y - 0.07) - 0.058, ltSdPoly(x, y, [[0, -0.01], [-0.035, -0.075], [0.035, -0.075]]), L(x, y, [[[-0.05, -0.15], [-0.05, -0.2]], [[0, -0.15], [0, -0.2]], [[0.05, -0.15], [0.05, -0.2]]]) - 0.011);
-  return Math.max(Math.min(o, bones), -holes); };
+const PFL_DEF = { kind: 'pole', wave: 'wave', size: 1 };
+const PFL_PRESETS = [['Pirate flag on a pole', {}], ['Pirate flag, hanging flat', { wave: 'flat' }], ['Small table pirate flag', { kind: 'table' }]];
+const PFL_TABS = [{ id: 'shape', name: 'Flag', rows: [{ k: 'kind', l: 'Stand', type: 'choice', opts: [['pole', 'Floor pole'], ['table', 'Table flag']] }, { k: 'wave', l: 'Flag', type: 'choice', opts: [['wave', 'Waving'], ['flat', 'Flat']] }, srow('size', 'Size', 0.2, 1.5, 0.01, { nice: [0.5, 1.2] })] }];
+const pirFlagWords = P => P.kind === 'table' ? `A small black pirate table flag with a white skull and crossbones, ${P.wave === 'flat' ? 'hanging flat' : 'gently waving'}, on a thin brass rod with a spear tip standing in a round base, about ${Math.round(0.42 * P.size * 100)} cm tall.`
+  : `A black pirate flag with a white skull and crossbones, ${P.wave === 'flat' ? 'hanging flat' : 'waving'}, on a wooden pole about ${Math.round(2.3 * P.size * 100)} cm tall standing in a square foot.`;
+// the emblem in its own units (about 1.05 wide, 1.17 tall, centre (0, -0.165)): [outline, holes] per shape
+function pfEmblemShapes() {
+  const sk = [[0, 0.42], [[0.17, 0.42], [0.31, 0.31], [0.31, 0.13]], [[0.31, 0.04], [0.29, -0.01], [0.25, -0.04]], [[0.21, -0.07], [0.17, -0.09], [0.165, -0.13]], [0.165, -0.24], [[0.165, -0.29], [0.11, -0.32], [0, -0.32]]];
+  const bz = (p0, c1, c2, p1, n, out) => { for (let i = 1; i <= n; i++) { const t = i / n, u = 1 - t; out.push([u * u * u * p0[0] + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t * t * t * p1[0], u * u * u * p0[1] + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t * t * t * p1[1]]); } };
+  const half = [[0, 0.42]]; for (let i = 1; i < sk.length; i++) { const p0 = half[half.length - 1], s = sk[i]; if (typeof s[0] === 'number') half.push(s); else bz(p0, s[0], s[1], s[2], 28, half); }
+  const skull = half.concat(half.slice(1, -1).reverse().map(([x, y]) => [-x, y]));   // right side down to the chin, then the left side back up
+  const ell = (cx, cy, rx, ry, rot) => Array.from({ length: 72 }, (_, k) => { const a = 2 * Math.PI * k / 72, x = rx * Math.cos(a), y = ry * Math.sin(a); return [cx + x * Math.cos(rot) - y * Math.sin(rot), cy + x * Math.sin(rot) + y * Math.cos(rot)]; });
+  const nose = [[0, -0.025]]; bz([0, -0.025], [-0.02, -0.04], [-0.055, -0.085], [-0.045, -0.105], 16, nose); bz([-0.045, -0.105], [-0.035, -0.12], [-0.012, -0.112], [0, -0.098], 12, nose);
+  bz([0, -0.098], [0.012, -0.112], [0.035, -0.12], [0.045, -0.105], 12, nose); bz([0.045, -0.105], [0.055, -0.085], [0.02, -0.04], [0, -0.025], 16, nose); nose.pop();
+  const slot = (x, y0, y1, w) => { const o = []; for (let k = 0; k <= 16; k++) { const a = Math.PI * k / 16; o.push([x + w * Math.cos(a), y1 + w * Math.sin(a)]); } for (let k = 0; k <= 16; k++) { const a = Math.PI + Math.PI * k / 16; o.push([x + w * Math.cos(a), y0 + w * Math.sin(a)]); } return o; };
+  const holes = [ell(0.115, 0.06, 0.085, 0.068, 0.22), ell(-0.115, 0.06, 0.085, 0.068, -0.22), nose, ...[-0.1, -0.05, 0, 0.05, 0.1].map(x => slot(x, -0.268, -0.172, 0.0085))];
+  // a bone along x (length L, shaft half width w), each end two round knobs (radius rk, centres +-ky) with a notch between
+  const bone = (ang, L = 0.92, w = 0.03, rk = 0.05, ky = 0.042) => { const cx = L / 2 - 0.035, dx = Math.sqrt(rk * rk - (ky - w) ** 2), nx = Math.sqrt(rk * rk - ky * ky), o = [];
+    const arc = (x0, y0, a0, a1) => { const n = Math.max(4, Math.ceil(Math.abs(a1 - a0) / 0.04)); for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n; o.push([x0 + rk * Math.cos(a), y0 + rk * Math.sin(a)]); } };
+    const A1 = Math.atan2(w - ky, -dx), N1 = Math.atan2(-ky, nx);
+    const T2 = 2 * Math.PI; arc(cx, ky, A1, N1 - T2); arc(cx, -ky, -N1, -A1 - T2); arc(-cx, -ky, Math.PI + A1, N1 - Math.PI); arc(-cx, ky, -Math.PI - N1, -Math.PI - A1 - T2);   // clockwise over the outside of each knob
+    const c = Math.cos(ang), s = Math.sin(ang); return o.map(([x, y]) => [x * c - y * s, -0.5 + x * s + y * c]); };
+  return [[skull, holes], [bone(0.36), []], [bone(-0.36), []]];
+}
+// split every triangle whose side runs more than maxE ALONG the flag (x: the wave only bends along x), so a flat face can
+// follow the waves; sides running up the flag stay whole (fewer triangles, the same bend)
+function pfSplit(g, maxE) { const P = g.attributes.position.array, N = g.attributes.normal.array, op = [], on = [], m2 = maxE * maxE;
+  const rec = (a, b, c, na, nb, nc, d) => { const l = (p, q) => (p[0] - q[0]) ** 2, lab = l(a, b), lbc = l(b, c), lca = l(c, a), mx = Math.max(lab, lbc, lca);
+    if (mx <= m2 || d > 14) { op.push(...a, ...b, ...c); on.push(...na, ...nb, ...nc); return; }
+    const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2], mn = (p, q) => { const v = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2], h = Math.hypot(...v) || 1; return v.map(x => x / h); };
+    if (mx === lab) { const m = mid(a, b), n = mn(na, nb); rec(a, m, c, na, n, nc, d + 1); rec(m, b, c, n, nb, nc, d + 1); }
+    else if (mx === lbc) { const m = mid(b, c), n = mn(nb, nc); rec(a, b, m, na, nb, n, d + 1); rec(a, m, c, na, n, nc, d + 1); }
+    else { const m = mid(c, a), n = mn(nc, na); rec(a, b, m, na, nb, n, d + 1); rec(m, b, c, n, nb, nc, d + 1); } };
+  for (let i = 0; i < P.length; i += 9) rec([P[i], P[i + 1], P[i + 2]], [P[i + 3], P[i + 4], P[i + 5]], [P[i + 6], P[i + 7], P[i + 8]], [N[i], N[i + 1], N[i + 2]], [N[i + 3], N[i + 4], N[i + 5]], [N[i + 6], N[i + 7], N[i + 8]], 0);
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(op, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(on, 3)); return o; }
+const PF_EMB = {};   // the emblem's three meshes per (table, wave): 0.1-0.2 s to build, the same for every size
 function pirFlagMesh(P) {
-  // (11-30 look) A 0.05 made 'waving' and 'hanging flat' look the same from the front: 0.09 shows the folds
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = 2.3, fw = 0.9, fh = 0.6, yt = H - 0.06, A = P.wave === 'flat' ? 0 : 0.09;
-  const wave = geo => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), u = clamp((x - 0.025) / fw, 0, 1); p.setZ(i, p.getZ(i) + A * Math.sin(u * 2 * Math.PI * 1.25) * u); } geo.computeVertexNormals(); return geo; };
-  add(tagMesh(wave(new THREE.BoxGeometry(fw, fh, 0.004, 48, 2, 1).translate(0.025 + fw / 2, yt - fh / 2, 0)), 'cap'));
-  const em = ltSolid('PF', pfSkull, [-0.44, -0.55, 0.44, 0.32], 'block', 0, 0.03, 0.008).clone().scale(fh, fh, fh).translate(0.025 + fw / 2, yt - fh / 2 + 0.02, 0);
-  add(tagMesh(wave(em), 'label'));
-  add(tagMesh(new THREE.CylinderGeometry(0.022, 0.025, H - 0.1, 24).translate(0, 0.1 + (H - 0.1) / 2, 0), 'foot'));
-  add(tagMesh(new THREE.SphereGeometry(0.035, 24, 12).translate(0, H + 0.025, 0), 'foot'));
-  for (const y of [yt - 0.03, yt - fh + 0.03]) add(tagMesh(new THREE.TorusGeometry(0.026, 0.005, 8, 45).rotateX(Math.PI / 2).translate(0, y, 0), 'foot'));
-  add(sfBox(0.36, 0.1, 0.36, 0, 0, 0, 'foot', 0.012));
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, table = P.kind === 'table';
+  // floor: a 2.3 m pole, the flag 90 x 60 cm from 2.24 m down; table: a 42 cm brass rod, the flag 20 x 13 cm from 40 cm down
+  const H = table ? 0.42 : 2.3, fw = table ? 0.2 : 0.9, fh = table ? 0.13 : 0.6, rp = table ? 0.0028 : 0.022, x0 = table ? rp + 0.0012 : 0.025, yt = table ? 0.4 : H - 0.06;
+  const th = table ? 0.0012 : 0.004, A = P.wave === 'flat' ? 0 : (table ? 0.022 : 0.09), K = 2 * Math.PI * 1.25;
+  // the wave: z += A sin(K u) u along the flag (u 0 at the pole); a face's normal turns with the slope (the shear's inverse transpose)
+  const fz = x => { const u = clamp((x - x0) / fw, 0, 1); return A * Math.sin(K * u) * u; }, fd = x => { const u = (x - x0) / fw; return u < 0 || u > 1 ? 0 : A * (K * Math.cos(K * u) * u + Math.sin(K * u)) / fw; };
+  const wave = (geo, keepN) => { const p = geo.attributes.position, n = geo.attributes.normal;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, p.getZ(i) + fz(x)); if (keepN) { const s = fd(x), nz = n.getZ(i); n.setXYZ(i, n.getX(i) - s * nz, n.getY(i), nz); } }
+    if (keepN) { for (let i = 0; i < n.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(n, i).normalize(); n.setXYZ(i, v.x, v.y, v.z); } } else geo.computeVertexNormals(); return geo; };
+  add(tagMesh(wave(new THREE.BoxGeometry(fw, fh, th, table ? 64 : 120, 2, 1).translate(x0 + fw / 2, yt - fh / 2, 0)), 'cap'));
+  // the emblem: 62 % of the flag's height, in the middle
+  const sc = 0.62 * fh / 1.17, ex = x0 + fw / 2, ey = yt - fh / 2 + 0.165 * sc, pr = table ? 0.0014 : 0.005, bev = table ? 0.0007 : 0.0025;   // proud of each face (1 mm read as nothing in clay at the full view)
+  const ek = `${table}|${A}`; if (!PF_EMB[ek]) { PF_EMB[ek] = [];
+  pfEmblemShapes().forEach(([out, holes], i) => { const V = ([x, y]) => new THREE.Vector2(ex + x * sc, ey + y * sc), sh = new THREE.Shape(out.map(V));
+    for (const h of holes) sh.holes.push(new THREE.Path(h.map(V)));
+    const half = th / 2 + pr + (i === 1 ? 0.6 * pr : 0), eg = new THREE.ExtrudeGeometry(sh, { depth: 2 * half - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 3, curveSegments: 4 }).translate(0, 0, -half + bev);
+    const sm = creaseGeo(eg, true, CR_EXT) || eg, nu = sm.index ? sm.toNonIndexed() : sm, sp = A ? pfSplit(nu, table ? 0.003 : 0.008) : nu;
+    PF_EMB[ek].push(A ? wave(sp, true) : sp); }); }
+  for (const eg of PF_EMB[ek]) { const m = add(tagMesh(eg.clone(), 'label')); m.userData.noSoft = true; }
+  if (table) {   // a brass rod in a sleeve sewn along the flag's edge, a spear tip, a round turned base
+    add(tagMesh(new THREE.CylinderGeometry(rp, rp, H - 0.012, 32, 1).translate(0, 0.012 + (H - 0.012) / 2, 0), 'foot'));
+    add(tagMesh(new THREE.CylinderGeometry(rp + th, rp + th, fh, 32, 1).translate(0, yt - fh / 2, 0), 'cap'));
+    add(tagMesh(fdLathe([[0, H - 0.002], [0.0045, H - 0.001], [0.0045, H + 0.003], [0.0022, H + 0.005], [0.0058, H + 0.012], [0.0001, H + 0.03]], 48), 'foot'));
+    add(tagMesh(fdLathe([[0, 0], [0.042, 0], [0.044, 0.002], [0.044, 0.006], [0.04, 0.0085], [0.028, 0.012], [0.012, 0.016], [0.008, 0.02], [0.0045, 0.022], [0, 0.022]], 64), 'foot'));
+  } else {
+    add(tagMesh(new THREE.CylinderGeometry(0.022, 0.025, H - 0.1, 32).translate(0, 0.1 + (H - 0.1) / 2, 0), 'foot'));
+    add(tagMesh(new THREE.SphereGeometry(0.035, 32, 16).translate(0, H + 0.025, 0), 'foot'));
+    for (const y of [yt - 0.03, yt - fh + 0.03]) add(tagMesh(new THREE.TorusGeometry(0.026, 0.005, 12, 48).rotateX(Math.PI / 2).translate(0, y, 0), 'foot'));
+    add(sfBox(0.36, 0.1, 0.36, 0, 0, 0, 'foot', 0.012)); }
   g.scale.setScalar(clamp(+P.size || 1, 0.2, 1.5));
   return centreGroup(new THREE.Group().add(g));
 }
