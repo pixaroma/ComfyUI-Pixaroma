@@ -21589,7 +21589,10 @@ function pumpkinMesh(P) {
   const dPh = Math.PI / NL, dA = 2 * Math.PI / NA, D = (p, q) => { const v = skin(p, q); return faceD(v[0] / R, v[1] / (R * hf)); };
   add(swRows(NL, NA, (i, a) => { const ph = Math.PI * i / NL; let [x, yy, z] = skin(ph, a);
     if (jack && z > 0.2 * R) { const inside = D(ph, a) < 0;
-      if ([[dPh, 0], [-dPh, 0], [0, dA], [0, -dA]].some(([u, w]) => (D(ph + u, a + w) < 0) !== inside)) {
+      // (12-07 bath, follow-up) the 8 neighbours, diagonals too: with 4, a point whose only neighbour across an edge was a
+      // diagonal stayed on the grid and the quad's split triangle ran a slanted facet down the wall (the stairs left on the
+      // nose, the right eye and the mouth)
+      if ([[dPh, 0], [-dPh, 0], [0, dA], [0, -dA], [dPh, dA], [dPh, -dA], [-dPh, dA], [-dPh, -dA]].some(([u, w]) => (D(ph + u, a + w) < 0) !== inside)) {
         let p = ph, q = a; for (let it = 0; it < 4; it++) { const d = D(p, q), e = 1e-5, gp = (D(p + e, q) - D(p - e, q)) / (2 * e), gq = (D(p, q + e) - D(p, q - e)) / (2 * e), g2 = gp * gp + gq * gq; if (g2 < 1e-12 || Math.abs(d) < 1e-7) break; p -= d * gp / g2; q -= d * gq / g2; }
         if (Math.abs(p - ph) < 1.5 * dPh && Math.abs(q - a) < 1.5 * dA) [x, yy, z] = skin(p, q); }
       if (inside) { x *= 0.76; z *= 0.76; yy *= 1 - 0.24 * 0.4; } }
