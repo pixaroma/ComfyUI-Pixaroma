@@ -9177,48 +9177,81 @@ const KIT_ZONES = 'Zones colours: blue = the plate, the pan body, the glass and 
 // a soft rounded slab: w (x) x d (z) x h (y, from 0 up), corner radius r, edge bevel b
 function gdSlab(w, d, h, r, b, zone) { const s = pkRR(w - 2 * b, d - 2 * b, Math.max(0.0005, r - b));
   const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.0002, h - 2 * b), bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 12 }); g.rotateX(-Math.PI / 2); g.translate(0, b, 0); return tagMesh(g, zone); }
+// (12-07 sizeonly) a PROTECTIVE PHONE CASE (after the usual soft TPU / silicone cases: a 1.6 mm wall, a 1.2 mm back, a lip
+// 0.8 mm over the screen's edge standing 0.9 mm above the glass, a camera cutout with a raised guard ring that stands
+// past the lenses, raised button covers). The rim is one sweep of a closed cross-section round the phone's rounded
+// outline (the lip, the outer wall, the rounded back edge, back in under the phone and up its side); the back is a flat
+// plate with the camera hole whose edge hides inside the sweep. Built in the device's frame (back at y 0, glass at y T)
+function phoneCaseMesh(W, L, T, r, bs, bx, bz2, yc, pills) {
+  const g = new THREE.Group(), c = 0.0016;
+  const prof = [[-0.0008, T + 0.00005], [-0.0008, T + 0.0004], [-0.0006, T + 0.00075], [-0.0002, T + 0.0009], [0.0006, T + 0.0009], [c - 0.0004, T + 0.0007], [c - 0.00005, T + 0.0003], [c, T - 0.0002],
+    [c, 0.0002], [c - 0.0001, -0.0005], [c - 0.0005, -0.001], [c - 0.0011, -0.0012], [0.0002, -0.0012], [0.0002, -0.0002], [0.00005, 0], [0.00005, T]];
+  g.add(swLoops(prof.slice().reverse().map(([o, y]) => gaRR(W / 2 + o, L / 2 + o, Math.max(0.0004, r + o), 256).map(([x, z]) => [x, y, z])), COL.foot, true));   // reversed: in this order its faces point OUT
+  const hw = bs / 2 + 0.0012, hr = 0.0095, rr = (cx, cy, h, rad) => { const p = new THREE.Path(); p.moveTo(cx + h, cy - h + rad); p.lineTo(cx + h, cy + h - rad); p.absarc(cx + h - rad, cy + h - rad, rad, 0, Math.PI / 2, false);
+    p.lineTo(cx - h + rad, cy + h); p.absarc(cx - h + rad, cy + h - rad, rad, Math.PI / 2, Math.PI, false); p.lineTo(cx - h, cy - h + rad); p.absarc(cx - h + rad, cy - h + rad, rad, Math.PI, 1.5 * Math.PI, false);
+    p.lineTo(cx + h - rad, cy - h); p.absarc(cx + h - rad, cy - h + rad, rad, 1.5 * Math.PI, 2 * Math.PI, false); return p; };
+  const plate = pkRR(W + 0.0012, L + 0.0012, r + 0.0006); plate.holes.push(rr(bx, -bz2, hw, hr));
+  const pg = new THREE.ExtrudeGeometry(plate, { depth: 0.001, bevelEnabled: false, curveSegments: 24 }); pg.rotateX(-Math.PI / 2); pg.translate(0, -0.00118, 0); g.add(tagMesh(pg, 'foot'));
+  // the guard ring round the cutout, 1.1 mm proud of the back (the lenses stand about 0.5 mm past the 1.6 mm bump)
+  const ring = new THREE.Shape(rr(bx, -bz2, hw + 0.0013, hr + 0.0013).getPoints(12)); ring.holes.push(rr(bx, -bz2, hw - 0.0002, hr - 0.0002));
+  const rg = new THREE.ExtrudeGeometry(ring, { depth: 0.0007, bevelEnabled: true, bevelThickness: 0.0002, bevelSize: 0.0002, bevelSegments: 3, curveSegments: 24 }); rg.rotateX(-Math.PI / 2); rg.translate(0, -0.0012 - 0.0009, 0); g.add(tagMesh(rg, 'foot'));
+  // the button covers, 0.5 mm proud of the case's side over each button
+  for (const [len, side, z] of pills) g.add(bsPillOn(len + 0.002, 0.0036, 0.0005, 0.0003, side, z, yc, W / 2 + c, 'z', 0, 'foot'));
+  return g;
+}
 function deviceMesh(P) {
   // (12-07 props-basic, "too basic": a plain glass slab with a flush screen) rebuilt the way a phone / tablet is made: a
   // flat-sided metal band between a front glass and a back glass, each set 0.25 mm in with a rounded edge (the two seam
   // lines a real one shows), the display a hair proud in its bezel, a real USB-C port (a lined slot with its tongue) and
   // real speaker / mic holes in the bottom edge (the tablet's top edge too), pill side buttons, the front camera.
-  const g = new THREE.Group(), dev = new THREE.Group(), add = m => { dev.add(m); return m; }, W = P.w, L = P.l, T = P.t, tab = P.kind === 'tablet', r = tab ? 0.018 : 0.0105;
+  // (12-07 sizeonly) kind 'ereader' (the tablet's second kind, after the Kindle Paperwhite: 174.2 x 124.6 x 8.1 mm): a
+  // tablet-like slab with a FLUSH E-ink screen in a 10.5 mm bezel, a 17 mm bottom bezel with the logo, no speaker holes,
+  // no cameras, the power button on the bottom edge by the port, 9 mm corners
+  const g = new THREE.Group(), dev = new THREE.Group(), add = m => { dev.add(m); return m; }, W = P.w, L = P.l, T = P.t, er = P.kind === 'ereader', tab = P.kind === 'tablet' || er, r = er ? 0.009 : tab ? 0.018 : 0.0105;
   const gb = tab ? 0.0008 : 0.0009, gf = tab ? 0.0008 : 0.0009, H = T - gb - gf, yc = gb + H / 2, D = 0.0022, pt = 0.0006;
   const holes = (x0, n, dx, rr, rows) => { const o = []; for (const y of rows) for (let i = 0; i < n; i++) for (const s of [-1, 1]) o.push(['c', s * (x0 + i * dx), y, rr]); return o; };
   const port = ['p', 0, yc, 0.0084, 0.0026];
-  const bottom = tab ? { D, pt, holes: [port, ...holes(0.022, 8, 0.0018, 0.0006, [yc - 0.0009, yc + 0.0009])] } : { D, pt, holes: [port, ...holes(0.0085, 6, 0.0019, 0.00055, [yc])] };
-  const top = tab ? { D, pt, holes: holes(0.03, 7, 0.0018, 0.0006, [yc - 0.0009, yc + 0.0009]) } : null;
+  const bottom = er ? { D, pt, holes: [port] } : tab ? { D, pt, holes: [port, ...holes(0.022, 8, 0.0018, 0.0006, [yc - 0.0009, yc + 0.0009])] } : { D, pt, holes: [port, ...holes(0.0085, 6, 0.0019, 0.00055, [yc])] };
+  const top = tab && !er ? { D, pt, holes: holes(0.03, 7, 0.0018, 0.0006, [yc - 0.0009, yc + 0.0009]) } : null;
   dev.add(bsLayers(W, L, T, r, { gb, gf, bb: 0.00035, bf: 0.00045, bottom, top }));
   // inside the port: the USB-C tongue, from the back of the pocket to 0.2 mm behind the plate
   add(bsBox(0.0066, 0.0007, D - pt - 0.0002, 0, yc, L / 2 - D + (D - pt - 0.0002) / 2, 'cap'));
   if (!tab) for (const s of [-1, 1]) add(bsPin(0.0006, 0.00012, 'z', s * 0.0058, yc, L / 2, 1, 'cap'));   // the two screws by the port
   // the display, 0.2 mm proud in a bezel (1.6 mm phone, 9.5 mm tablet), and the front camera
-  const bz = tab ? 0.0095 : 0.0016, scr = gdSlab(W - 2 * bz, L - 2 * bz, 0.00026, Math.max(0.002, r - bz), 0.00008, 'liquid'); scr.position.y = T - 0.00006; add(scr);
-  if (tab) add(bsPin(0.0016, 0.0001, 'y', 0, T, -L / 2 + 0.0048, 1, 'cap'));
+  const bz = er ? 0.0105 : tab ? 0.0095 : 0.0016, bzB = er ? 0.017 : bz, scr = gdSlab(W - 2 * bz, L - bz - bzB, 0.00026, Math.max(0.002, r - bz), 0.00008, 'liquid'); scr.position.set(0, er ? T - 0.00024 : T - 0.00006, (bz - bzB) / 2); add(scr);
+  // the e-reader's bezel a frame 0.5 mm proud of the screen (the Kindle's recessed screen; flush, the clay showed a blank slab), the logo on it
+  if (er) { const fr = pkRR(W - 0.0006, L - 0.0006, r - 0.0003), zc = (bz - bzB) / 2; fr.holes.push(new THREE.Path(pkRR(W - 2 * bz, L - bz - bzB, 0.0015).getPoints(8).map(p => new THREE.Vector2(p.x, p.y - zc))));
+    const fg = new THREE.ExtrudeGeometry(fr, { depth: 0.0005, bevelEnabled: true, bevelThickness: 0.0002, bevelSize: 0.0002, bevelSegments: 3, curveSegments: 16 }); fg.rotateX(-Math.PI / 2); fg.translate(0, T - 0.0001, 0); add(tagMesh(fg, 'glass'));
+    const lg = gdSlab(0.014, 0.0035, 0.0002, 0.0006, 0.00004, 'label'); lg.position.set(0, T + 0.00045, L / 2 - bzB / 2); add(lg); }
+  else if (tab) add(bsPin(0.0016, 0.0001, 'y', 0, T, -L / 2 + 0.0048, 1, 'cap'));
   else { const isl = gdSlab(0.0108, 0.0034, 0.00012, 0.0017, 0.00004, 'cap'); isl.position.set(0, T + 0.00004, -L / 2 + 0.0105); add(isl); }
   // pill buttons on the band: phone power (+x), action + volume (-x); tablet volume (+x) and the top button (-z edge)
   const pill = (len, side, z, along = 'z') => add(bsPillOn(len, 0.0028 * (tab ? 0.85 : 1), 0.0006, 0.0003, side, along === 'z' ? z : 0, yc, along === 'z' ? W / 2 : L / 2, along, along === 'x' ? z : 0));
-  if (!tab) { pill(0.017, 1, -L * 0.12); pill(0.006, -1, -L * 0.3); pill(0.0105, -1, -L * 0.2); pill(0.0105, -1, -L * 0.115); }
+  const pills = [[0.017, 1, -L * 0.12], [0.006, -1, -L * 0.3], [0.0105, -1, -L * 0.2], [0.0105, -1, -L * 0.115]];
+  if (er) pill(0.009, 1, 0.024, 'x');
+  else if (!tab) for (const [len, sd, z] of pills) pill(len, sd, z);
   else { pill(0.012, 1, -L / 2 + 0.035); pill(0.012, 1, -L / 2 + 0.05); pill(0.015, -1, W / 2 - 0.03, 'x'); }
   // the camera bump on the back (-y), lenses in it
   const bs = tab ? 0.022 : 0.036, bh = tab ? 0.0008 : 0.0016, bx = -W / 2 + (tab ? 0.006 : 0.004) + bs / 2, bz2 = -L / 2 + (tab ? 0.006 : 0.004) + bs / 2;
-  const bump = gdSlab(bs, bs, bh + 0.0004, tab ? 0.006 : 0.008, 0.0004, 'cap'); bump.position.set(bx, -bh, bz2); add(bump);
   const lens = (x, z, rr) => { add(bsLensRing(rr, x, -bh, z)); };
-  if (tab) { lens(bx, bz2, 0.005); add(bsPin(0.0016, 0.0002, 'y', bx + 0.0085, -bh, bz2 + 0.0055, -1, 'label')); }
+  if (!er) { const bump = gdSlab(bs, bs, bh + 0.0004, tab ? 0.006 : 0.008, 0.0004, 'cap'); bump.position.set(bx, -bh, bz2); add(bump); }
+  if (er) { /* no cameras on an e-reader */ }
+  else if (tab) { lens(bx, bz2, 0.005); add(bsPin(0.0016, 0.0002, 'y', bx + 0.0085, -bh, bz2 + 0.0055, -1, 'label')); }
   else { const n = Math.round(P.lenses), o = bs * 0.24; lens(bx - o, bz2 - o, 0.0068); if (n > 1) lens(bx - o, bz2 + o, 0.0068); if (n > 2) lens(bx + o, bz2, 0.0068);
     add(bsPin(0.002, 0.0003, 'y', bx + o, -bh, bz2 - o, -1, 'label')); }
   // (12-07 basic, the coordinator: "the backs are where plain block shows") the back's small parts: the mic hole beside
   // the lenses; the tablet's Smart Connector (three contacts) by its long edge. (Antenna lines across the band were tried:
   // flush or 0.2 mm proud they shade exactly like the band in clay, only their top ends showed, as nicks.)
-  add(bsPin(0.0006, 0.00008, 'y', bx + bs * (tab ? 0.1 : 0.24), -bh, bz2 + bs * (tab ? 0.33 : 0.24), -1, 'label'));
-  if (tab) for (const k of [-1, 0, 1]) add(bsPin(0.0009, 0.00008, 'y', W / 2 - 0.0045, 0, k * 0.0045, -1, 'label'));
+  if (!er) add(bsPin(0.0006, 0.00008, 'y', bx + bs * (tab ? 0.1 : 0.24), -bh, bz2 + bs * (tab ? 0.33 : 0.24), -1, 'label'));
+  if (tab && !er) for (const k of [-1, 0, 1]) add(bsPin(0.0009, 0.00008, 'y', W / 2 - 0.0045, 0, k * 0.0045, -1, 'label'));
+  const cased = !tab && P.case === 'case', cb = cased ? 0.0012 : 0; if (cased) add(phoneCaseMesh(W, L, T, r, bs, bx, bz2, yc, pills));
   // pose: face up, face down, or on a stand (a bent plate: base, a back at 65 deg, a front lip)
   g.add(dev);
   if (P.pose === 'down') dev.rotation.z = Math.PI;
   else if (P.pose === 'stand') {
     const a = 65 * Math.PI / 180, sw = W * 0.75, st = 0.003, ox = st + L / 2 * Math.sin(a), oz = 0.016 - L / 2 * Math.cos(a);
     dev.rotation.x = a; dev.position.set(0, ox, oz);
-    const sup = new THREE.Group(); sup.rotation.x = a; sup.position.set(0, ox, oz); g.add(sup); sup.add(arBox(sw, st, L * 0.6, 0, 0, -st, L / 2 - L * 0.3, 'foot'));
+    const sup = new THREE.Group(); sup.rotation.x = a; sup.position.set(0, ox, oz); g.add(sup); sup.add(arBox(sw, st, L * 0.6, 0, 0, -st - cb, L / 2 - L * 0.3, 'foot'));
     const zf = 0.016 + T * Math.sin(a), zr = 0.016 - L * 0.6 * Math.cos(a) - 0.012;
     g.add(arBox(sw, st, zf + st - zr, 0, 0, 0, (zf + st + zr) / 2, 'foot')); g.add(arBox(sw, 0.012, st, 0, 0, 0, zf + st / 2, 'foot')); }
   return centreGroup(new THREE.Group().add(g));
@@ -9454,14 +9487,20 @@ function gamepadMesh(P) {
   // 9.7 deg it rests on the grips and its front edge, as a real one lies on a table
   const rest = new THREE.Group().add(g); rest.rotation.x = -0.17; return centreGroup(new THREE.Group().add(rest));
 }
-const PH_DEF = { kind: 'phone', w: 0.0715, l: 0.147, t: 0.0078, lenses: 3, pose: 'up' };
-const PH_PRESETS = [['Phone, face up', {}], ['Phone, face down', { pose: 'down' }], ['Phone on a stand', { pose: 'stand' }], ['Big phone', { w: 0.078, l: 0.163, lenses: 3, pose: 'down' }], ['Phone, two cameras', { lenses: 2, pose: 'down' }]];
+// (12-07 sizeonly) 'Big phone' was the phone bigger: now a big phone IN A PROTECTIVE CASE (a Case row); 'Small tablet'
+// was the tablet smaller: now an E-READER (a Kind row on the tablet). A saved 'Big phone' / 'Small tablet' finds no
+// preset by that name and draws PRESETS[0] with its stored values, as saved
+const PH_DEF = { kind: 'phone', w: 0.0715, l: 0.147, t: 0.0078, lenses: 3, pose: 'up', case: 'none' };
+const PH_PRESETS = [['Phone, face up', {}], ['Phone, face down', { pose: 'down' }], ['Phone on a stand', { pose: 'stand' }], ['Phone in a case', { w: 0.078, l: 0.163, lenses: 3, pose: 'down', case: 'case' }], ['Phone, two cameras', { lenses: 2, pose: 'down' }]];
 const TB_DEF2 = { kind: 'tablet', w: 0.174, l: 0.25, t: 0.006, lenses: 1, pose: 'up' };
-const TB_PRESETS2 = [['Tablet', {}], ['Tablet, face down', { pose: 'down' }], ['Tablet on a stand', { pose: 'stand' }], ['Big tablet', { w: 0.215, l: 0.281, t: 0.0064 }], ['Small tablet', { w: 0.135, l: 0.195 }]];
+const TB_PRESETS2 = [['Tablet', {}], ['Tablet, face down', { pose: 'down' }], ['Tablet on a stand', { pose: 'stand' }], ['Big tablet', { w: 0.215, l: 0.281, t: 0.0064 }], ['E-reader', { kind: 'ereader', w: 0.1246, l: 0.1742, t: 0.0081 }]];
 const DEV_TABS = [{ id: 'shape', name: 'Device', rows: [srow('w', 'Width', 0.05, 0.3, 0.0005), srow('l', 'Height', 0.1, 0.4, 0.0005), srow('t', 'Thickness', 0.004, 0.012, 0.0001),
   srow('lenses', 'Back cameras', 1, 3, 1, { int: true }), { k: 'pose', l: 'Pose', type: 'choice', opts: [['up', 'Face up'], ['down', 'Face down'], ['stand', 'On a stand']] }] }];
-const deviceOff = (k, P) => k === 'lenses' && P.kind === 'tablet';
-const deviceWords = P => `A ${P.kind === 'tablet' ? 'tablet' : 'smartphone'} with round corners and an edge-to-edge screen${P.pose === 'down' ? ', lying face down to show the camera bump' : P.pose === 'stand' ? ', standing on a small bent-metal stand' : ', lying face up'}.`;
+const PH_TABS = [{ id: 'shape', name: 'Device', rows: [...DEV_TABS[0].rows, { k: 'case', l: 'Case', type: 'choice', opts: [['none', 'None'], ['case', 'Protective case']] }] }];
+const TB_TABS2 = [{ id: 'shape', name: 'Device', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['tablet', 'Tablet'], ['ereader', 'E-reader']] }, ...DEV_TABS[0].rows] }];
+const deviceOff = (k, P) => k === 'lenses' && P.kind !== 'phone';
+const deviceWords = P => P.kind === 'ereader' ? `An e-reader: a matte slab with a flat E-ink screen flush in a wide bezel, a deeper bottom bezel with the logo, no cameras${P.pose === 'down' ? ', lying face down' : P.pose === 'stand' ? ', standing on a small bent-metal stand' : ', lying face up'}.`
+  : `A ${P.kind === 'tablet' ? 'tablet' : 'smartphone'}${P.kind === 'phone' && P.case === 'case' ? ' in a soft protective case (a raised lip round the screen, a raised guard ring round the camera cutout)' : ''} with round corners and an edge-to-edge screen${P.pose === 'down' ? ', lying face down to show the camera bump' : P.pose === 'stand' ? ', standing on a small bent-metal stand' : ', lying face up'}.`;
 const HP_DEF = { kind: 'over', width: 0.15, band: 0.075, pose: 'upright' };
 const HP_PRESETS = [['Over-ear headphones', {}], ['On-ear headphones', { kind: 'on', width: 0.135, band: 0.068 }], ['Headphones lying flat', { pose: 'flat' }]];
 const HP_TABS = [{ id: 'shape', name: 'Headphones', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['over', 'Over-ear (big oval cups)'], ['on', 'On-ear (small cups)']] }, srow('width', 'Width between cups', 0.11, 0.19, 0.001),
@@ -9484,7 +9523,7 @@ const GP_PRESETS = [['Game controller', {}], ['Retro controller', { kind: 'retro
 const GP_TABS = [{ id: 'shape', name: 'Controller', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['pad', 'Modern, with grips'], ['retro', 'Retro, flat']] }, srow('size', 'Width', 0.1, 0.19, 0.001)] }];
 const gamepadWords = P => P.kind === 'retro' ? 'A flat rectangular retro game controller: a cross d-pad on the left, select and start buttons on a striped middle panel, two round A and B buttons on the right, its cable running from the back edge to a plug, lying on a table.'
   : 'A game controller with two grips, two thumbsticks, a d-pad, four face buttons, bumpers and triggers.';
-const GAD_ZONES = 'Zones colours: blue = the body, red = buttons, sticks, cushions, cones and the camera bump, yellow = the cup covers, flash and face buttons, green = lens rings, yokes, feet and the stand, purple = screens, glass and lights.';
+const GAD_ZONES = 'Zones colours: blue = the body, red = buttons, sticks, cushions, cones and the camera bump, yellow = the cup covers, flash and face buttons, green = lens rings, yokes, feet and the stand, a phone case, purple = screens, glass and lights.';
 /* ===== END GADGETS ===== */
 /* ======================= BEAUTY (11-27, built in metres) ======================= */
 // Real sizes: `D:\Claude Tests\_props_node\refs_group1.md` (lipstick bullet 12.1 mm classic, 12.7 wide, 9.2 mini;
@@ -18849,12 +18888,38 @@ function deskClipsMesh(P) {
 // in (y, z)), meeting under a wire-O binding of loops 6.35 mm apart along the top; a base strip under both; the front
 // page carries a month grid (7 x 5 cells) and a header box as raised 0.15 mm lines; optionally the last month flipped
 // over the top onto the back
-const CAL_ZONES = 'Zones colours: red = the card back and base, yellow = the pages, purple = the month grid, green = the wire binding.';
-const CAL_DEF = { w: 0.21, flip: 'no' };
-const CAL_PRESETS = [['Desk calendar', {}], ['Small desk calendar', { w: 0.15 }], ['Desk calendar, a month flipped', { flip: 'yes' }]];
-const CAL_TABS = [{ id: 'shape', name: 'Calendar', rows: [srow('w', 'Width', 0.12, 0.3, 0.01), { k: 'flip', l: 'Last month', type: 'choice', opts: [['no', 'Still in front'], ['yes', 'Flipped to the back']] }] }];
-const calendarWords = P => `A tent-shaped desk calendar ${Math.round(P.w * 100)} cm wide with a wire binding along the top, a month grid on the front page${P.flip === 'yes' ? ', the last month flipped over to the back' : ''}.`;
+const CAL_ZONES = P => P.kind === 'block' ? 'Zones colours: red = the wooden base, yellow = the two number cubes and the month block, purple = the printed date and month.' : 'Zones colours: red = the card back and base, yellow = the pages, purple = the month grid, green = the wire binding.';
+// (12-07 sizeonly) 'Small desk calendar' was the tent calendar narrower: now a wooden PERPETUAL BLOCK calendar, a Kind of
+// its own; a saved 'Small desk calendar' finds no preset by that name and draws the tent at its stored width, as saved
+const CAL_DEF = { kind: 'tent', w: 0.21, flip: 'no' };
+const CAL_PRESETS = [['Desk calendar', {}], ['Perpetual block calendar', { kind: 'block', w: 0.1 }], ['Desk calendar, a month flipped', { flip: 'yes' }]];
+const CAL_TABS = [{ id: 'shape', name: 'Calendar', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['tent', 'Tent, month pages'], ['block', 'Wooden blocks (perpetual)']] }, srow('w', 'Width', 0.09, 0.3, 0.01), { k: 'flip', l: 'Last month', type: 'choice', opts: [['no', 'Still in front'], ['yes', 'Flipped to the back']] }] }];
+const calOff = (k, P) => P.kind === 'block' && k === 'flip';
+const calendarWords = P => P.kind === 'block' ? 'A wooden perpetual desk calendar: two number cubes side by side showing the date, a month block lying in front of them, on a stepped wooden base.' : `A tent-shaped desk calendar ${Math.round(P.w * 100)} cm wide with a wire binding along the top, a month grid on the front page${P.flip === 'yes' ? ', the last month flipped over to the back' : ''}.`;
+// the PERPETUAL BLOCK calendar (after the wooden two-cube calendars, Uxcell 95 x 45 x 55 mm, MoMA's perpetual cubes): a
+// base with a raised back plinth, two 40 mm cubes on it showing the date (07, raised 1 mm), a month block 12 mm high
+// lying on the front step showing JUL (raised strokes 1.8 mm wide, 7 mm tall), low enough not to hide the digits. The base is w wide (100 mm)
+function calBlockMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = P.w / 0.1, mm = v => v * k / 1000, gl = [];
+  add(sfBox(mm(100), mm(4), mm(58), 0, 0, 0, 'cap', mm(1.2), mm(2)));   // the base board
+  add(sfBox(mm(100), mm(8.4), mm(40), 0, mm(3.6), -mm(10), 'cap', mm(1.5), mm(2)));   // the back plinth, 12 mm in all
+  // the two date cubes (the right one turned 2 degrees, set by hand)
+  const cube = (cx, ang, segs) => { const c = new THREE.Group(); c.add(sfBox(mm(40), mm(40), mm(40), 0, 0, 0, 'label', mm(1.6), mm(1.6)));
+    const zf = mm(20) + mm(0.4), sw = mm(4.4), hw = mm(8), hh = mm(13), seg = { a: [0, hh, 2 * hw + sw, sw], d: [0, -hh, 2 * hw + sw, sw], g: [0, 0, 2 * hw + sw, sw], b: [hw, hh / 2, sw, hh], c: [hw, -hh / 2, sw, hh], e: [-hw, -hh / 2, sw, hh], f: [-hw, hh / 2, sw, hh] };
+    const geos = segs.split('').map(s => { const [x, y, w, h] = seg[s]; return new THREE.BoxGeometry(w, h, mm(1.2)).translate(x, mm(20) + y, zf); });
+    const glyph = tagMesh(tcMerge(geos), 'liquid'); c.add(glyph); c.position.set(cx, mm(12), -mm(10)); c.rotation.y = ang; add(c); };
+  cube(-mm(21), 0, 'abcdef'); cube(mm(21.2), 0.035, 'abc');
+  // the month block on the front step, JUL
+  add(sfBox(mm(86), mm(12), mm(16), 0, mm(4), mm(20), 'label', mm(1.2), mm(1.2)));
+  const s = mm(1.8), H = mm(7), y0 = mm(4) + mm(2.5), zf = mm(28) + mm(0.3), st = (x, y, w, h) => gl.push(new THREE.BoxGeometry(w, h, mm(1)).translate(x + mm(1.5), y, zf));
+  st(-mm(12.5), y0 + H / 2 + s / 2, s, H - s); st(-mm(15.5), y0 + s / 2, mm(6) + s, s); st(-mm(18.5), y0 + mm(1.8), s, mm(3.6) - s);   // J
+  st(-mm(4), y0 + H / 2 + s / 2, s, H - s); st(mm(2.6), y0 + H / 2 + s / 2, s, H - s); st(-mm(0.7), y0 + s / 2, mm(6.6) + s, s);   // U
+  st(mm(10), y0 + H / 2, s, H); st(mm(13.2), y0 + s / 2, mm(6.4), s);   // L
+  add(tagMesh(tcMerge(gl), 'liquid'));
+  return centreGroup(new THREE.Group().add(g));
+}
 function calendarMesh(P) {
+  if (P.kind === 'block') return calBlockMesh(P);
   const W = P.w, k = W / 0.21, Ht = 0.15 * k, zf = 0.05 * k, zb = -0.05 * k, za = -0.02 * k, parts = { cap: [], label: [], liquid: [], foot: [] };
   // a plate along the slope from (0, z0) up to the apex (Ht, za): returns its matrix (local y along the slope, local z out)
   const slope = (z0, off) => { const dy = Ht, dz = za - z0, L = Math.hypot(dy, dz), ph = Math.atan2(dz, dy), n = [-Math.sin(ph), Math.cos(ph)];
@@ -44928,8 +44993,8 @@ const PROPS = {
   board: mkShape('cutting board', BRD_DEF, BRD_PRESETS, BRD_TABS, boardMesh, meshExtent(boardMesh), boardWords, () => false, P => P.kind === 'bread' ? 'Zones colours: blue = the crumb tray, green = the slats of the grille, red = the two rails under the slats.' : KIT_ZONES),
   glass: mkShape('glass', GLS_DEF, GLS_PRESETS, GLS_TABS, glassMesh, meshExtent(glassMesh), glassWords, () => false, KIT_ZONES),
   cutlery: Object.assign(mkShape('cutlery', CUT_DEF, CUT_PRESETS, CUT_TABS, cutleryMesh, meshExtent(cutleryMesh), cutleryWords, () => false, KIT_ZONES), { view: [15, 55] }),
-  phone: mkShape('phone', PH_DEF, PH_PRESETS, DEV_TABS, deviceMesh, meshExtent(deviceMesh), deviceWords, deviceOff, GAD_ZONES),
-  tablet: mkShape('tablet', TB_DEF2, TB_PRESETS2, DEV_TABS, deviceMesh, meshExtent(deviceMesh), deviceWords, deviceOff, GAD_ZONES),
+  phone: mkShape('phone', PH_DEF, PH_PRESETS, PH_TABS, deviceMesh, meshExtent(deviceMesh), deviceWords, deviceOff, GAD_ZONES),
+  tablet: mkShape('tablet', TB_DEF2, TB_PRESETS2, TB_TABS, deviceMesh, meshExtent(deviceMesh), deviceWords, deviceOff, GAD_ZONES),
   headphones: mkShape('headphones', HP_DEF, HP_PRESETS, HP_TABS, headphonesMesh, meshExtent(headphonesMesh), headphonesWords, () => false, GAD_ZONES),
   speaker: mkShape('speaker', SPK_DEF, SPK_PRESETS, SPK_TABS, speakerMesh, meshExtent(speakerMesh), speakerWords, speakerOff, GAD_ZONES),
   camera: mkShape('camera', CAM_DEF, CAM_PRESETS, CAM_TABS, cameraMesh, meshExtent(cameraMesh), camPropWords, cameraOff, GAD_ZONES),
@@ -45232,7 +45297,7 @@ const PROPS = {
   kaleidoscope: mkShape('kaleidoscope', KAL_DEF, KAL_PRESETS, KAL_TABS, kaleidoscopeMesh, meshExtent(kaleidoscopeMesh), kaleidoscopeWords, () => false, KAL_ZONES),
   cassette: mkShape('cassette tape', CST_DEF, CST_PRESETS, CST_TABS, cassetteMesh, meshExtent(cassetteMesh), cassetteWords, () => false, CST_ZONES),
   deskclips: Object.assign(mkShape('paper clips and push pins', PCL_DEF, PCL_PRESETS, PCL_TABS, deskClipsMesh, meshExtent(deskClipsMesh), deskClipsWords, () => false, PCL_ZONES), { view: [30, 50] }),
-  calendar: mkShape('desk calendar', CAL_DEF, CAL_PRESETS, CAL_TABS, calendarMesh, meshExtent(calendarMesh), calendarWords, () => false, CAL_ZONES),
+  calendar: mkShape('desk calendar', CAL_DEF, CAL_PRESETS, CAL_TABS, calendarMesh, meshExtent(calendarMesh), calendarWords, calOff, CAL_ZONES),
   stopwatch: Object.assign(mkShape('stopwatch', STW_DEF, STW_PRESETS, STW_TABS, stopwatchMesh, meshExtent(stopwatchMesh), stopwatchWords, () => false, STW_ZONES), { view: [20, 42] }),
   roulette: mkShape('roulette wheel', RLT_DEF, RLT_PRESETS, RLT_TABS, rouletteMesh, meshExtent(rouletteMesh), rouletteWords, () => false, RLT_ZONES),
   glue: mkShape('glue', GLU_DEF, GLU_PRESETS, GLU_TABS, glueMesh, meshExtent(glueMesh), glueWords, () => false, GLU_ZONES),
