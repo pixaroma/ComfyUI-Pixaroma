@@ -6693,7 +6693,7 @@ const CPN_ZONES = 'Zones colours: green = the console, blue = the screen and the
 const CPN_DEF = { screen: 'yes', gauges: 'yes' };
 const CPN_PRESETS = [['Control console', {}], ['Control console, buttons only', { screen: 'no', gauges: 'no' }]];
 const CPN_TABS = [{ id: 'shape', name: 'Console', rows: [{ k: 'screen', l: 'Screen', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'gauges', l: 'Gauges', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
-const consoleWords = P => `An industrial control desk about 1.2 m wide: two side panels with a rounded nose, a toe-kick plinth, two louvred front doors with locks, an armrest rail along the front edge and a sloped instrument panel with ${P.screen === 'yes' ? 'a screen and function keys' : 'selector knobs'}, toggle switches, rows of push buttons, pilot lamps, a key switch and a red emergency stop button${P.gauges === 'yes' ? ', three round dial gauges under a hood at the back' : ''}.`;
+const consoleWords = P => `An industrial control desk about 1.2 m wide: two side panels with a rounded nose, a toe-kick plinth, two louvred front doors with locks, an armrest rail along the front edge and a sloped instrument panel with ${P.screen === 'yes' ? 'a screen and function keys' : 'selector knobs'}, toggle switches, rows of push buttons, pilot lamps, a key switch and a red emergency stop button${P.gauges === 'yes' ? ', three round dial gauges under a hood at the back' : ''}; at the back two louvred service doors and a cable-entry plate with glands.`;
 function consoleMesh(P) {
   const g = new THREE.Group(), V = (x, y, z) => new THREE.Vector3(x, y, z), Z = { foot: [], glass: [], label: [], cap: [], liquid: [] }, zp = (geo, zone) => { Z[zone].push(geo); return geo; };
   // a rounded outline in (z, y): r[i] rounds the corner at p[i]; a slab of it T thick across x at x0
@@ -6721,6 +6721,21 @@ function consoleMesh(P) {
     zp(new THREE.CylinderGeometry(0.014, 0.015, 0.01, 24).rotateX(Math.PI / 2).translate(s * 0.06, 0.6, FZ + 0.017), 'foot');   // the quarter-turn lock
     zp(new THREE.BoxGeometry(0.004, 0.018, 0.004).translate(s * 0.06, 0.6, FZ + 0.023), 'foot');
     for (const y of [0.22, 0.72]) zp(new THREE.CylinderGeometry(0.008, 0.008, 0.05, 16).translate(s * 0.548, y + 0.025, FZ + 0.014), 'foot'); }   // the hinges
+  // (12-07, back-view looker: a plain back) the BACK: two rear service doors (louvres low and high, each block in a frame,
+  // a quarter-turn lock, hinges on the outer edges; the front doors' sizes mirrored) and over the plinth a cable-entry
+  // plate with four glands, each a hex nut and a domed body; every part sits 0.5 to 1 mm into what holds it
+  const BZ = -0.29 - B;   // the body's back face
+  for (const s of [-1, 1]) { const xc = s * 0.2775;
+    zp(sfBox(0.545, 0.9, 0.012, xc, 0.15, BZ - 0.006 + 0.0005, 'foot', 0.004).geometry, 'foot');
+    for (const y0 of [0.2, 0.83]) { for (let k = 0; k < 4; k++) zp(new THREE.BoxGeometry(0.34, 0.024, 0.004).rotateX(0.65).translate(xc, y0 + 0.018 + k * 0.032, BZ - 0.0125), 'foot');
+      for (const y of [y0, y0 + 0.132]) zp(new THREE.BoxGeometry(0.37, 0.008, 0.006).translate(xc, y, BZ - 0.0135), 'foot');
+      for (const x of [xc - 0.181, xc + 0.181]) zp(new THREE.BoxGeometry(0.008, 0.14, 0.006).translate(x, y0 + 0.066, BZ - 0.0135), 'foot'); }
+    zp(new THREE.CylinderGeometry(0.014, 0.015, 0.01, 24).rotateX(-Math.PI / 2).translate(s * 0.06, 0.6, BZ - 0.0165), 'foot');
+    zp(new THREE.BoxGeometry(0.004, 0.018, 0.004).translate(s * 0.06, 0.6, BZ - 0.0225), 'foot');
+    for (const y of [0.25, 0.95]) zp(new THREE.CylinderGeometry(0.008, 0.008, 0.05, 16).translate(s * 0.548, y + 0.025, BZ - 0.0135), 'foot'); }
+  zp(sfBox(0.6, 0.04, 0.006, 0, 0.098, BZ - 0.003 + 0.0005, 'foot', 0.002).geometry, 'foot');
+  for (let k = 0; k < 4; k++) { const x = -0.21 + k * 0.14; zp(new THREE.CylinderGeometry(0.011, 0.011, 0.012, 6).rotateX(Math.PI / 2).translate(x, 0.118, BZ - 0.011), 'foot');
+    zp(new THREE.SphereGeometry(0.0075, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(-Math.PI / 2).translate(x, 0.118, BZ - 0.0165), 'foot'); }
   // the armrest rail along the front edge, over the side panels' noses, its ends rounded
   const ar = nose.clone().addScaledVector(N, B - 0.016).add(V(0, B, 0));
   zp(new THREE.CapsuleGeometry(0.035, 1.2, 8, 32).rotateZ(Math.PI / 2).translate(0, ar.y, ar.z), 'foot');
