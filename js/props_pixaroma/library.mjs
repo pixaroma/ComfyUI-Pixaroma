@@ -16197,6 +16197,15 @@ const habWords = () => 'A hot air balloon standing on the ground: a huge teardro
 function habMesh() {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, y0 = 3.8;
   add(sfBox(1.4, 1.1, 1.4, 0, 0, 0, 'foot', 0.05));   // the basket
+  // (12-07 hunt) the WICKER (the words say a wicker basket; a plain rounded box read as a cardboard box on cables): stakes
+  // a woven course every 7 cm half sunk in every wall (vertical stakes alone read as a slatted crate), round posts at the
+  // corners over the courses' ends, a padded rim round the top with round corners
+  { const wk = [];
+    for (let k = 0; k < 14; k++) { const y = 0.08 + 0.07 * k; for (const s of [-1, 1]) wk.push(new THREE.CylinderGeometry(0.016, 0.016, 1.3, 10).rotateZ(Math.PI / 2).translate(0, y, s * 0.7), new THREE.CylinderGeometry(0.016, 0.016, 1.3, 10).rotateX(Math.PI / 2).translate(s * 0.7, y, 0)); }
+    for (const x of [-1, 1]) for (const z of [-1, 1]) wk.push(new THREE.CylinderGeometry(0.06, 0.06, 1.06, 16).translate(x * 0.655, 0.53, z * 0.655));
+    for (const s of [-1, 1]) wk.push(new THREE.CylinderGeometry(0.055, 0.055, 1.3, 16).rotateZ(Math.PI / 2).translate(0, 1.1, s * 0.65), new THREE.CylinderGeometry(0.055, 0.055, 1.3, 16).rotateX(Math.PI / 2).translate(s * 0.65, 1.1, 0));
+    for (const x of [-1, 1]) for (const z of [-1, 1]) wk.push(new THREE.SphereGeometry(0.055, 16, 10).translate(x * 0.65, 1.1, z * 0.65));
+    add(tagMesh(tcMerge(wk), 'foot')); }
   const fr = [];
   const rod = (A, B, r) => { const d = B.clone().sub(A); fr.push(new THREE.CylinderGeometry(r, r, d.length(), 8).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())).translate(...A.clone().add(B).multiplyScalar(0.5).toArray())); };
   for (const x of [-1, 1]) for (const z of [-1, 1]) rod(new THREE.Vector3(x * 0.6, 1.05, z * 0.6), new THREE.Vector3(x * 0.2, 2.5, z * 0.2), 0.025);   // the burner rods, from inside the basket into the burner (their ends 0.28 off the axis, the burner is 0.32 there; at 0.3 x 0.3 they stopped 11 cm outside it)
