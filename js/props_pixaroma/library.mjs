@@ -38417,7 +38417,9 @@ function eyeKit(f0, hc, e0, r, o = {}) {
     if (Q.brow > 0) m.brow = [c.clone().addScaledVector(B, (Q.hu + 0.75) * r).addScaledVector(A, 0.1 * r).addScaledVector(e, -0.3 * r), [1.7 * r, 0.8 * r * Q.brow, 0.45 * r * Q.brow], 0.95 * r];
     if (Q.tear > 0) { const p1 = c.clone().addScaledVector(A, Q.len * r * 0.92).addScaledVector(B, -0.08 * r), dir = fw.clone().multiplyScalar(0.45).addScaledVector(v, -0.9).normalize();
       const t2 = p1.clone().addScaledVector(dir, Q.tear * 2.2 * r), n2 = grad(f0, t2), s2 = cross(f0, t2, n2, -1.5 * r, 1.5 * r);
-      m.tear = [p1.clone().addScaledVector(e, cross(f0, p1, e, -1.5 * r, 1.5 * r) + 0.12 * r), t2.clone().addScaledVector(n2, s2 + 0.12 * r), 0.32 * r, 0.45 * r]; }
+      // a WIDE shallow groove (0.8 r round, its line 0.55 r out: 0.25 r deep): a narrow one (0.32 r, 0.12 r out) read as a
+      // crack and ringed the eye on the lion's 2.2 mm grid
+      m.tear = [p1.clone().addScaledVector(e, cross(f0, p1, e, -1.5 * r, 1.5 * r) + 0.55 * r), t2.clone().addScaledVector(n2, s2 + 0.55 * r), 0.8 * r, 0.7 * r]; }
     // (a low DOME blended wide into the head: cones, 1.55 r -> 1.05 r and 1.85 r -> 0.95 r, stood out as a tube, a lens)
     if (kind === 'turret') m.tur = [c.clone().addScaledVector(e, -0.35 * r), 1.45 * r, 0.8 * r, 0.9 * r];
     return m; });
@@ -38466,7 +38468,9 @@ function eyeKit(f0, hc, e0, r, o = {}) {
       const rOut = Math.max(a + Q.mantle * r * (ye > 0 && kind === 'mammal' ? 0.7 : 1), 1.18 * r);
       for (let k = 0; k < ROWS.length; k++) { const q = ROWS[k], rho = a + (rOut - a) * q, x = cx * rho, y = cy * rho;
         P.copy(cd).addScaledVector(A, x).addScaledVector(B, y);
-        const sk = skinAt(P) + (q < 0.8 ? 0.03 : 0.003 + 0.027 * ((1 - q) / 0.2) ** 2) * r;
+        // the hover over the mesh settles GRADUALLY from the eye to the edge (0.032 r -> 0.002 r): a constant 0.03 r out to
+        // 80 % and then a quick drop showed as a faint ring round the eye, faceted on the 2 mm grids (llama, lion)
+        const sk = skinAt(P) + (0.03 * (1 - q) * (1 - q) + 0.002) * r;
         let H = sk;
         // a mammal's lid edge is a rounded lip (a quarter round); a bird / dome / toy ring ROLLS onto the ball over a wider
         // band (a smoothstep, no wall: the quarter round met the ball in a thin sharp groove line at 5 mm, the coordinator)
@@ -38951,8 +38955,8 @@ function parrotGeo() {
     d = sdMin(d, tailD(x, y, z), 0.008);   // the long tail, behind the perch
     d = sdMin(d, sdConeF(x, y, z, [0.004, 0.19, 0.009], [0.003, YD + 0.006, 0.009], 0.0034, 0.003), 0.004);   // a leg
     return d; };
-  // (12-07) the eyes set in sockets with a lid ring (eyeSet; a parrot's bare eye ring): found on the plain field first
-  const ES = eyeSet(f, V3(0.014, 0.264, 0), [0.45, 0.25, 0.86], 0.0028, { reach: 0.03 });
+  // (12-07) a bird's round eye (eyeKit 'bird'); the lid ring runs wide over the face (the parrot's bare facial patch, pale in Zones)
+  const ES = eyeKit(f, V3(0.014, 0.264, 0), [0.45, 0.25, 0.86], 0.0034, { kind: 'bird', reach: 0.03, mantle: 1.1, tu: 0.18, tl: 0.18 });
   const body = sdNets(ES.f, [-0.056, 0.09, -0.036], [0.05, 0.288, 0.036], 0.0015);
   // the beak: the upper part hooked down over a short lower part
   const beak = [[[0.022, 0.264, 0], [0.032, 0.264, 0], [0.039, 0.257, 0], [0.04, 0.248, 0], [0.036, 0.241, 0]], [[0.024, 0.252, 0], [0.031, 0.25, 0], [0.035, 0.249, 0]]];
@@ -38961,14 +38965,14 @@ function parrotGeo() {
   // the axis the front toes floated 1.5-4 mm off and the back toe sank 2 mm, r51); the back toe starts at 1.7 to meet the leg
   const toes = [];
   for (const sz of [-1, 1]) for (const [a0, a1] of [[1.3, -0.5], [1.6, -0.3], [1.7, 3.6]]) { const pts = []; for (let k = 0; k <= 8; k++) { const a = a0 + (a1 - a0) * k / 8, rr = 0.0089 - 0.0009 * k / 8; pts.push(V3(rr * Math.cos(a), YD + rr * Math.sin(a), sz * (0.009 + (a1 > 3 ? 0 : 0.003 * (a0 - 1.45))))); } toes.push(pts); }
-  const eyes = ES.eyes, lids = ES.lids;
+  const eyes = ES.eyes, lids = ES.lidsFor(body);
   const bar = new THREE.CylinderGeometry(0.007, 0.007, 0.13, 24).rotateX(Math.PI / 2).translate(0, YD, 0);
   const post = new THREE.CylinderGeometry(0.008, 0.0095, YD - 0.012, 20).translate(0, 0.012 + (YD - 0.012) / 2, 0), base = new THREE.CylinderGeometry(0.058, 0.064, 0.012, 48).translate(0, 0.006, 0);
   return Object.assign(PARROT_GEO, { body, beak, toes, eyes, lids, bar, stand: tcMerge([post, base]) });
 }
 function parrotMesh(P) {
   const G = parrotGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'glass'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.lids.clone(), 'glass')); if (P.stand !== 'none') g.add(tagMesh(G.bar.clone(), 'cap'));
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.lids.clone(), 'label')); if (P.stand !== 'none') g.add(tagMesh(G.bar.clone(), 'cap'));
   G.beak.forEach((pts, i) => g.add(gaTube(pts.map(p => new THREE.Vector3(...p)), t => i ? 0.005 * (1 - 0.6 * t) : 0.0082 * (1 - 0.85 * t * t), 12, COL.label, 24)));
   for (const pts of G.toes) g.add(gaTube(pts, t => 0.0022 * (1 - 0.4 * t), 8, COL.label, 16));
   if (P.stand !== 'none') g.add(tagMesh(G.stand.clone(), 'cap'));
@@ -39034,8 +39038,9 @@ function lionGeo(kind) {
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(q.fur, q.mane, 0.008), q.head, 0.005), -y, 0.002); };
   // grid 2.2 mm (the mane's locks are ~10 mm across, the toes 4.5 mm; at 1.6 mm the build took 260 ms, 1.9 mm 180 ms,
   // 2.1 mm 150)
-  // (12-07) the eyes set in sockets with a lid ring (eyeSet), a little almond (0.82) like the cat's
-  const ES = eyeSet(f, V3(0.092, 0.099, 0), [0.75, 0.22, 0.62], 0.0032, { sq: 0.82 });
+  // (12-07) a big cat's eye (eyeKit): an almond under a HEAVY brow, a soft tear groove down from the inner corner (on
+  // the lion's 2.2 mm grid brow 1.4, the full dish and a narrow groove made rings round the eye and a crack: 1.1, 0.12)
+  const ES = eyeKit(f, V3(0.092, 0.099, 0), [0.75, 0.22, 0.62], 0.0037, { kind: 'mammal', tilt: -6, hu: 0.56, hl: 0.45, brow: 1.1, dish: 0.12, tear: 0.9 });
   const body = sdNets(ES.f, [-0.11, -0.004, -0.056], [0.144, 0.142, 0.076], 0.0022), p = body.attributes.position, col = new Float32Array(p.count * 3);
   // the tail's arc length (the tiger's rings follow it, the cat's r53 lesson)
   const SL = [0]; for (let i = 1; i < TL.length; i++) SL.push(SL[i - 1] + Math.sqrt((TL[i][0] - TL[i - 1][0]) ** 2 + (TL[i][1] - TL[i - 1][1]) ** 2 + (TL[i][2] - TL[i - 1][2]) ** 2));
@@ -39054,7 +39059,7 @@ function lionGeo(kind) {
   const nc = V3(0.104, 0.086, 0); let a = 0, b = 0.03; const nd = V3(1, 0.35, 0).normalize();
   for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(nc.x + nd.x * m, nc.y + nd.y * m, nc.z) < 0) a = m; else b = m; }
   const nose = new THREE.SphereGeometry(0.0062, 24, 18).scale(0.6, 0.62, 1.35).translate(nc.x + nd.x * (a - 0.0022), nc.y + nd.y * (a - 0.0022), 0);
-  return (LION_GEO[KIND] = { body, dots: tcMerge([ES.eyes, nose]), lids: ES.lids, lidZone: ES.lidZone(body) });
+  return (LION_GEO[KIND] = { body, dots: tcMerge([ES.eyes, nose]), lids: ES.lidsFor(body), lidZone: ES.lidZone(body) });
 }
 function lionMesh(P) {
   const G = lionGeo(P.kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
@@ -39811,16 +39816,16 @@ function mouseGeo() {
     const pa = ea - t * 0.006, q = Math.max(Math.sqrt(pa * pa + eb2 * eb2) - (0.0088 - 0.001), 0);
     return { body, head, ear: Math.sqrt(q * q + en * en) - 0.001 }; };
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0)); return sdMax(sdMin(sdMin(q.body, q.head, 0.007), q.ear, 0.0015), -y, 0.001); };
-  const body = sdNets(f, [-0.03, -0.003, -0.03], [0.04, 0.078, 0.03], 0.0009), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  // (12-07) the eyes set in the head (eyeKit), big (2.7 mm, the bead was 2.2) and round: a mouse's eyes are big
+  const ES = eyeKit(f, V3(0.014, 0.052, 0), [0.62, 0.35, 0.7], 0.0027, { kind: 'mammal', reach: 0.03, tilt: 0, len: 0.85, hu: 0.74, hl: 0.64, brow: 0.5 });
+  const body = sdNets(ES.f, [-0.03, -0.003, -0.03], [0.04, 0.078, 0.03], 0.0009), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = Math.abs(p.getZ(i)), q = parts(x, y, z);
     // the inner ear: the ear's front face, inside its rim
     const ex = x - eb.x, ey = y - eb.y, ez = z - eb.z, inner = q.ear <= Math.min(q.body, q.head) && ex * n.x + ey * n.y + ez * n.z > 0 && Math.hypot(ex * u.x + ey * u.y + ez * u.z - 0.003, ex * w.x + ey * w.y + ez * w.z) < 0.0068;
     const k = inner ? COL.cap : COL.glass; col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const hc = V3(0.014, 0.052, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.62, 0.35, 0.7 * s).normalize(); let a = 0, b = 0.03;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
-    const c = hc.clone().addScaledVector(e, a - 0.0008); return new THREE.SphereGeometry(0.0022, 12, 9).translate(c.x, c.y, c.z); }));
-  const nose = new THREE.SphereGeometry(0.0019, 10, 8).translate(0.0349, 0.0437, 0);   // on the snout's tip (0.033 + r 2.4 mm, 0.5 mm in)
+  const eyes = ES.eyes, lids = ES.lidsFor(body), lidZone = ES.lidZone(body);
+  const nose = new THREE.SphereGeometry(0.0019, 24, 18).translate(0.0349, 0.0437, 0);   // on the snout's tip (0.033 + r 2.4 mm, 0.5 mm in)
   // (its root 2.6 mm INSIDE the body: from (-0.021, 0.009) it started 0.73 mm off it, a gap all round the root, r54)
   const tail = [V3(-0.018, 0.0105, 0), V3(-0.032, 0.0035, 0.004), V3(-0.042, 0.0014, 0.017), V3(-0.037, 0.0012, 0.032), V3(-0.02, 0.0012, 0.037), V3(-0.007, 0.0012, 0.031)];
   const whiskers = []; for (const s of [-1, 1]) for (const [dy, dz] of [[0.004, 0.012], [0.0, 0.016], [-0.004, 0.013]]) whiskers.push([V3(0.028, 0.0455, s * 0.0035), V3(0.032, 0.0455 + dy * 0.5, s * (0.0035 + dz * 0.5)), V3(0.034, 0.0455 + dy, s * (0.0035 + dz))]);
@@ -39830,11 +39835,11 @@ function mouseGeo() {
     for (const h of HOLES) d = sdMax(d, -(Math.sqrt((x - h[0]) ** 2 + (y - h[1]) ** 2 + (z - h[2]) ** 2) - h[3]), 0.0008);
     return d; };
   const cheese = sdNets(cf, [0.03, -0.004, -0.022], [0.084, 0.026, 0.022], 0.0009);
-  return Object.assign(MOUSE_GEO, { body, eyes, nose, tail, whiskers, cheese });
+  return Object.assign(MOUSE_GEO, { body, eyes, lids, lidZone, nose, tail, whiskers, cheese });
 }
 function mouseMesh(P) {
   const G = mouseGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.nose.clone(), 'cap'), gaTube(G.tail, t => 0.0019 * (1 - 0.55 * t), 8, COL.cap, 40));
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.lids.clone(), G.lidZone), tagMesh(G.nose.clone(), 'cap'), gaTube(G.tail, t => 0.0019 * (1 - 0.55 * t), 8, COL.cap, 40));
   for (const pts of G.whiskers) g.add(gaTube(pts, () => 0.00022, 5, COL.liquid, 8));
   if (P.cheese === 'yes') g.add(tagMesh(G.cheese.clone(), 'label'));
   g.rotation.y = -0.6; return centreGroup(new THREE.Group().add(g));
@@ -40048,20 +40053,19 @@ function monkeyGeo() {
     return { body, head: sdMin(head, ear, 0.003), ear }; };
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(q.body, q.head, 0.006), -y, 0.001); };
   // grid 1.4 mm: the thinnest parts are the tail's curl (r 2.4 mm) and the ears (2.8 mm thick), 2 cells (1.2 = 175 ms)
-  const body = sdNets(f, [-0.062, -0.003, -0.046], [0.048, 0.101, 0.046], 0.0014), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  // (12-07) the eyes set in the head (eyeKit), under a heavy brow in the face mask
+  const ES = eyeKit(f, V3(0.006, 0.08, 0), [0.85, 0.12, 0.45], 0.0028, { kind: 'mammal', reach: 0.03, tilt: 0, hu: 0.6, hl: 0.5, brow: 1.3 });
+  const body = sdNets(ES.f, [-0.062, -0.003, -0.046], [0.048, 0.101, 0.046], 0.0014), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), z = Math.abs(z0), q = parts(x, y, z, z0);
     const face = q.head <= q.body && ((x > 0.0115 && y < 0.0895 && z < 0.0165) || q.ear < 0.0006);   // the face mask (brow, eyes, muzzle), the ears
     const pale = face || (q.body < q.head && ((x > 0.012 && y > 0.022 && y < 0.05 && z < 0.012) || (y < 0.0075 && x > 0.022) || (x - 0.031) ** 2 + (y - 0.0205) ** 2 + (z - 0.016) ** 2 < 0.0075 ** 2));   // the belly, the feet, the hands (not the shins)
     const k = pale ? COL.label : COL.glass; col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const hc = V3(0.006, 0.08, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.85, 0.12, 0.45 * s).normalize(); let a = 0, b = 0.03;   // (under the brow, in the face mask)
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
-    const c = hc.clone().addScaledVector(e, a - 0.0009); return new THREE.SphereGeometry(0.0024, 12, 9).translate(c.x, c.y, c.z); }));
-  return Object.assign(MONKEY_GEO, { body, eyes });
+  return Object.assign(MONKEY_GEO, { body, eyes: ES.eyes, lids: ES.lidsFor(body), lidZone: ES.lidZone(body) });
 }
 function monkeyMesh(P) {
   const G = monkeyGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.lids.clone(), G.lidZone));
   g.rotation.y = -0.6; if (P.size === 'statue') g.scale.setScalar(3); return centreGroup(new THREE.Group().add(g));
 }
 // GIRAFFE (a figurine 32 cm tall standing, facing +x; or a CALF: legs and neck a little shorter, the head 1.2 x,
@@ -40289,21 +40293,20 @@ function flamingoGeo(stance) {
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(q.body, q.head, 0.004), q.legs, 0.003), -y, 0.0008); };
   // grid 1.4 mm: the thinnest parts are the legs (r 2.0 mm) and the beak's tip (r 1.9 mm), over h x 0.87 = 1.2 mm
   // so a tube stays connected (1.3 mm took 151 ms on both legs)
-  const body = sdNets(f, [-0.058, -0.003, -0.026], [0.07, 0.266, 0.026], 0.0014), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  // (12-07) a bird's round eye (eyeKit 'bird'), a soft fleshy ring blended into the head
+  const ES = eyeKit(f, V3(0.041, 0.256, 0), [0.25, 0.25, 0.93], 0.002, { kind: 'bird', reach: 0.02 });
+  const body = sdNets(ES.f, [-0.058, -0.003, -0.026], [0.07, 0.266, 0.026], 0.0014), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0), z0), m = Math.min(q.body, q.head, q.legs);
     let k = COL.glass;
     if (q.legs <= m + 1e-9) k = COL.label;   // legs and feet
     else if ((q.head <= m + 1e-9 && x > 0.054 && y < 0.247) || (q.wing <= m + 0.0005 && x < -0.022)) k = COL.cap;   // the beak's black tip, the wing tips
     col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const hc = V3(0.041, 0.256, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.25, 0.25, 0.93 * s).normalize(); let a = 0, b = 0.02;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
-    const c = hc.clone().addScaledVector(e, a - 0.0007); return new THREE.SphereGeometry(0.0017, 10, 8).translate(c.x, c.y, c.z); }));
-  return (FLAMINGO_GEO[key] = { body, eyes });
+  return (FLAMINGO_GEO[key] = { body, eyes: ES.eyes, lids: ES.lidsFor(body), lidZone: ES.lidZone(body) });
 }
 function flamingoMesh(P) {
   const G = flamingoGeo(P.stance), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.lids.clone(), G.lidZone));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
 // SNAKE (a figurine 11 cm across: coiled 2.25 turns on the floor, the inner turns riding up on the outer ones, the
@@ -40344,7 +40347,9 @@ function serpentGeo(look) {
   const headF = (x, y, z) => sdMin(sdEllF(x, y, z, 0.029, 0.076, 0, 0.0135, 0.0068, 0.0092), sdEllF(x, y, z, 0.038, 0.0745, 0, 0.0085, 0.0052, 0.0066), 0.004);   // a wedge head + its snout
   const f = (x, y, z) => sdMax(sdMin(tube(x, y, z), headF(x, y, z), 0.004), -y, 0.001);
   // grid 1.7 mm: the thinnest part is the tail's tip (r 3 mm), over h x 0.87 = 1.5 mm (1.5 mm took 137-155 ms)
-  const body = sdNets(f, [-0.057, -0.003, -0.057], [0.055, 0.088, 0.057], 0.0017), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  // (12-07) the eyes set in the head (eyeKit 'toy'): a snake has no eyelids: a plain round eye set in, under a low brow scale
+  const ES = eyeKit(f, V3(0.032, 0.077, 0), [0.3, 0.45, 0.84], 0.0021, { kind: 'toy', reach: 0.02, brow: 0.8, hu: 0.8 });
+  const body = sdNets(ES.f, [-0.057, -0.003, -0.057], [0.055, 0.088, 0.057], 0.0017), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
     let best = Infinity, j = 1, tt = 0;   // the nearest segment (a group whose sphere is farther than the best so far is skipped)
     for (const G of GR) { const lb = Math.max(0, Math.sqrt((x - G[0]) ** 2 + (y - G[1]) ** 2 + (z - G[2]) ** 2) - G[3]); if (lb * lb >= best) continue;
@@ -40358,15 +40363,12 @@ function serpentGeo(look) {
       const tri = Math.abs(((s / 0.02) % 1) - 0.5) * 2; if (up > 0 && Math.abs(lat) < 0.15 + 0.45 * tri) k = COL.cap; }   // the zig-zag (a 12 mm period broke into patches)
     col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const hc = V3(0.032, 0.077, 0), eyes = [-1, 1].map(s => { const e = V3(0.3, 0.45, 0.84 * s).normalize(); let a = 0, b2 = 0.02;
-    for (let i = 0; i < 30; i++) { const m = (a + b2) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b2 = m; }
-    const c = hc.clone().addScaledVector(e, a - 0.0008); return new THREE.SphereGeometry(0.0019, 10, 8).translate(c.x, c.y, c.z); });
   const tongue = [[V3(0.044, 0.0733, 0), V3(0.05, 0.0728, 0), V3(0.054, 0.0726, 0)], ...[-1, 1].map(s => [V3(0.054, 0.0726, 0), V3(0.0565, 0.0728, s * 0.0014), V3(0.0585, 0.0732, s * 0.0026)])];
-  return (SERPENT_GEO[key] = { body, eyes: tcMerge(eyes), tongue });
+  return (SERPENT_GEO[key] = { body, eyes: ES.eyes, lids: ES.lidsFor(body), lidZone: ES.lidZone(body), tongue });
 }
 function serpentMesh(P) {
   const G = serpentGeo(P.look), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'liquid'));
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.lids.clone(), G.lidZone));
   for (const pts of G.tongue) g.add(gaTube(pts, () => 0.0005, 6, COL.liquid, 8));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
