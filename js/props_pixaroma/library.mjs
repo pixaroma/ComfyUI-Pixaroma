@@ -5842,11 +5842,24 @@ function spshLeg(add, top, gy, rc, padR, fx, br, ext = 0.34) { const V = (x, y, 
   add(tagMesh(new THREE.CylinderGeometry(0.022, 0.022, 0.11, 20).rotateX(Math.PI / 2).translate(H.x, H.y, H.z), 'foot'));
   if (br) add(spshRod(V(x, (ct + cb) / 2 - 0.05, z), br, 0.045, 'foot'));
 }
+// (12-07 close-up pass) a raised armour panel on one flat side face of a lofted hull: built from the hull's own section
+// (face 0 = bottom corner to chine, 1 = chine to top), 3 cm proud with steep edges, its rim diving 1.2 cm into the hull
+// on all four sides, so it follows the hull exactly and its open loft ends lie inside it
+function spshPanel(add, hull, xa, xb, face, s, dz = 0.03) {
+  const t0 = 0.22, t1 = 0.76, e = 0.04, ts = [];
+  for (const f of [0, 0.25, 0.5, 0.75, 1]) ts.push(t0 + e * f); for (let t = t0 + e + 0.05; t < t1 - e - 0.01; t += 0.05) ts.push(t); for (const f of [1, 0.75, 0.5, 0.25, 0]) ts.push(t1 - e * f);
+  const xs = spshXs(xa, xb, 0.05, [0.25, 0.5, 0.75, 1].flatMap(f => [xa + 0.03 * f, xb - 0.03 * f]));
+  const sec = x => { const [wb, yb, wc, yc, wt, yt] = hull(x), [a, b] = face ? [[wc, yc], [wt, yt]] : [[wb, yb], [wc, yc]], uz = b[0] - a[0], uy = b[1] - a[1], L = Math.hypot(uz, uy), nz = uy / L, ny = -uz / L;
+    const q = sstep(xa, xa + 0.03, x) * (1 - sstep(xb - 0.03, xb, x)), out = [];
+    for (const t of ts) { const p = sstep(t0, t0 + e, t) * (1 - sstep(t1 - e, t1, t)), o = -0.012 + (dz + 0.012) * p * q; out.push([a[0] + uz * t + nz * o, a[1] + uy * t + ny * o]); }
+    for (let i = ts.length - 1; i >= 0; i--) { const t = ts[i]; out.push([a[0] + uz * t - nz * 0.015, a[1] + uy * t - ny * 0.015]); }
+    return s > 0 ? out : out.map(([z, y]) => [-z, y]).reverse(); };
+  add(spshLoft(xs, sec, COL.cap)); }
 function spshFighter(fly) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z);
   // the hull: [wb, yb, wc, yc, wt, yt] = bottom half width + height, chine half width + height, top half width + height
   const KH = spshMono([[-5.0, 0.68, -0.42, 1.08, -0.02, 0.62, 0.42], [-2.2, 0.72, -0.5, 1.14, -0.02, 0.66, 0.52], [-0.6, 0.6, -0.54, 0.9, -0.02, 0.58, 0.54], [0.8, 0.58, -0.53, 0.86, -0.03, 0.54, 0.5], [1.8, 0.55, -0.5, 0.8, -0.05, 0.46, 0.46], [3.9, 0.48, -0.44, 0.7, -0.06, 0.4, 0.41]]);
-  const XN = 3.9, XT = 6.2, GR = [-3.9, -2.4, -0.9, 4.45], XE = -5.0, RO = 0.06;
+  const XN = 3.9, XT = 6.2, GR = [-4.4, -3.9, -3.0, -2.4, -1.6, -0.9, 0.0, 4.45, 5.3], XE = -5.0, RO = 0.06;   // (12-07 close-ups: 4 ring lines read as a plain toy hull; 9 now)
   const hull = x => { let [wb, yb, wc, yc, wt, yt] = KH(Math.min(x, XN)), f = 1, sr = 1;
     if (x > XN) { const u = Math.min(0.997, (x - XN) / (XT - XN)), c0 = (yb + yt) / 2, ya = c0 + (-0.14 - c0) * Math.pow(u, 1.6); f = Math.pow(1 - Math.pow(u, 1.7), 0.55); sr = f;
       [wb, wc, wt] = [wb * f, wc * f, wt * f]; [yb, yc, yt] = [ya + (yb - c0) * f, ya + (yc - c0) * f, ya + (yt - c0) * f]; }
@@ -5855,6 +5868,7 @@ function spshFighter(fly) {
     return spshRP(spshIn([[-wb, yb, 0.12 * s], [wb, yb, 0.12 * s], [wc, yc, 0.045 * s], [wt, yt, 0.16 * s], [-wt, yt, 0.16 * s], [-wc, yc, 0.045 * s]], spshGr(x, GR) + ro), 6, 3); };
   const nose = [0.9, 0.94, 0.97, 0.985, 0.993].map(u => XN + u * (XT - XN)), rnd = [0, 0.3, 0.55, 0.75, 0.9, 0.97].map(u => XE + RO * (1 - u));
   add(spshLoft(spshXs(XE, XN + 0.997 * (XT - XN), 0.05, [...spshGrX(GR), ...nose, ...rnd]), sec, COL.cap));
+  for (const s of [-1, 1]) { for (const [xa, xb] of [[-2.33, -0.97], [0.07, 1.4], [1.6, 2.9]]) spshPanel(add, hull, xa, xb, 0, s); for (const [xa, xb] of [[-3.83, -3.07], [-2.33, -0.97]]) spshPanel(add, hull, xa, xb, 1, s); }
   // a chin turret under the nose: a ball in a mount ring, twin cannons with muzzle sleeves and open bores
   { const tx = 4.8, yb = hull(tx)[1], ty = yb - 0.07; add(tagMesh(new THREE.CylinderGeometry(0.235, 0.25, 0.07, 48).translate(tx, yb + 0.015, 0), 'cap'));
     add(tagMesh(new THREE.SphereGeometry(0.21, 48, 28).translate(tx, ty, 0), 'cap'));
@@ -5940,7 +5954,7 @@ function spshNac(add, xb, xf, yc, zc, R, bands, nL) { const k = R / 0.6, P = [[0
 function spshHauler(fly, rampDown) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), sp = (d, k) => (d + Math.sqrt(d * d + k * k)) / 2;
   // the hull: a chamfered box 5.6 m wide, 4.3 m tall; a sloping windscreen deck, a rounded nose, a hold from x -4 aft
-  const XB = -4.0, XN = 11.3, XT = 12.6, GR = [-2.5, 0.8, 4.0, 7.2];
+  const XB = -4.0, XN = 11.3, XT = 12.6, GR = [-2.5, -0.9, 0.8, 2.75, 4.0, 7.2, 8.6];
   const hs = x => { const hw = 2.8 - 0.75 * sstep(6.5, 12.6, x), yb = 0.95 * Math.pow(sstep(7.0, 12.8, x), 1.3), yt = 4.3 - 0.615 * (sp(x - 8.6, 0.15) - 0.075);
     return [hw, yb, yt - 0.8, hw - 0.6, yt]; };
   const sec = x => { let [hw, yb, ys, wt, yt] = hs(Math.min(x, XN)), s = 1;
@@ -6013,6 +6027,13 @@ function spshHauler(fly, rampDown) {
   { const s = new THREE.Shape([[1.3, 4.22], [0.7, 5.05], [0.4, 5.05], [0.55, 4.22]].map(([u, v]) => new THREE.Vector2(u, v)));
     add(tagMesh(new THREE.ExtrudeGeometry(s, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 3, curveSegments: 4 }).translate(0, 0, -0.03), 'cap')); }
   add(spshRod(V(-1.6, 4.2, 0.9), V(-2.4, 5.4, 0.9), 0.022, 'cap', 12));
+  // (12-07 close-up pass) access hatches with four fasteners and a handle low on both flat sides, louvred vents above them
+  // (each repeated part is ONE geometry placed by position: the soft-edge pass caches by geometry and softens it once)
+  { const dup = (m, x, y, z) => { const k = new THREE.Mesh(m.geometry, m.material); k.userData.zone = m.userData.zone; k.position.set(x, y, z); return k; };
+    const hp = sfBox(0.9, 0.7, 0.05, 0, 0, 0, 'cap', 0.015, 0.05), hh = sfBox(0.32, 0.06, 0.06, 0, 0, 0, 'cap', 0.015, 0.02), fa = tagMesh(new THREE.CylinderGeometry(0.025, 0.025, 0.03, 24).rotateX(Math.PI / 2), 'cap'), vf = sfBox(1.0, 0.72, 0.06, 0, 0, 0, 'cap', 0.015, 0.04), sl = sfBox(0.86, 0.045, 0.07, 0, 0, 0, 'cap', 0.01);
+    for (const s of [-1, 1]) for (const x of [-1.6, 2.0]) { const zf = s * 2.8;
+      add(dup(hp, x, 0.35, zf + s * 0.005)); add(dup(hh, x, 0.62, zf + s * 0.04)); for (const [dx, dy] of [[-0.37, 0.42], [0.37, 0.42], [-0.37, 0.98], [0.37, 0.98]]) add(dup(fa, x + dx, dy, zf + s * 0.035));
+      add(dup(vf, x, 1.55, zf + s * 0.008)); for (let i = 0; i < 6; i++) add(dup(sl, x, 1.62 + i * 0.1, zf + s * 0.04)); } }
   // six lander legs: an oleo primary strut from high on the side out to the pad, two secondary struts from the belly
   if (!fly) { const gy = -0.85; for (const s of [-1, 1]) for (const x of [7.2, 0.5, -7.6]) { const hw = x > 0 ? hs(x)[0] : 2.8, A = V(x, 1.05, s * (hw - 0.06)), B = V(x, gy + 0.3, s * (hw + 0.85)), d = B.clone().sub(A), L = d.length(), u = d.clone().normalize();
       const cyl = (P, Q, r, seg = 32) => { const q = Q.clone().sub(P); return add(tagMesh(new THREE.CylinderGeometry(r, r, q.length(), seg, 8).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), q.clone().normalize())).translate((P.x + Q.x) / 2, (P.y + Q.y) / 2, (P.z + Q.z) / 2), 'foot')); };
