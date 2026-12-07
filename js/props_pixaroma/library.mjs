@@ -16485,12 +16485,16 @@ const mboxWords = () => 'A wooden jewellery music box with its lid open, a mirro
 // other, an egg head, a ball bun, a star-cookie tutu.) Rebuilt as a porcelain music-box figurine after a reference sheet
 // (front / side / 3/4, D:\Claude Tests\_codex_images\ballerina_ref_1207): every limb runs along a smooth centripetal
 // spline (a dense chain of round cones, so no joint shows a kink); a lofted torso (ellipses through rows) with a
-// sweetheart bodice 0.12 mm proud, princess seams and collarbones; deltoid shoulders and a long neck; the head tilted
-// up 11 deg with a brow, eye hollows, a nose, lips, a chin, ears, a hairline and a coiled bun; the right leg on pointe
+// soft sweetheart neckline (round 2: carved princess seams, collarbones and a hard hairline read as scratches and a
+// headband at 300 %, so the bodice is a smooth form); deltoid shoulders and a long neck; the head tilted
+// up 11 deg with a brow, eye hollows, a nose, lips, a chin, ears, hair rising softly from its hairline and a coiled bun; the right leg on pointe
 // (thigh, knee, calf, ankle with two ribbons, the arched foot in a pointe shoe), the left in a clean arabesque behind her
 // with a pointed foot. The tutu is three stacked pleated SHEETS (meshes, not in the field: thin crisp layers like the
 // reference, and the field's narrow band no longer wraps them, which cost twice the build), each with 40 radial pleats,
-// sloping 3.4 mm from the waist to a rounded rim that waves up and down. First build 293 ms (the old figurine 268).
+// sloping 3.4 mm from the waist to a rounded rim that waves up and down. First build ~300 ms (the old figurine 268).
+// Round 2 (the user: "the leg goes through the dress"): the tutu tilts 11 deg, its back up, and both hips sit lower so
+// the arabesque leg (3 deg down) and the standing thigh leave from UNDER its bottom layer (kitchen_1206huntmboxleg_tutu.mjs:
+// 0 sheet vertices inside the body outside the waist; it was 98)
 function mbSpline(C, n) {   // control rows [x, y, z, r] -> a field of round cones along a centripetal Catmull-Rom spline
   const cv = new THREE.CatmullRomCurve3(C.map(p => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal'), m = C.length - 1;
   const cr = (a, b, c, d, w) => b + 0.5 * w * (c - a + w * (2 * a - 5 * b + 4 * c - d + w * (3 * (b - c) + d - a)));
@@ -16526,11 +16530,10 @@ function mbLoft(R) {   // rows [y, rx, rz, zc] (y rising) -> horizontal ellipses
 function mboxDancerSdf() {   // face to +z, her right = -x, y = 0 on the platform's top (her toe 1 mm into it)
   const armF = mbSpline([[0.0030, 0.0496, 0.0000, 0.0017], [0.0046, 0.0506, 0.0001, 0.0015], [0.0060, 0.0538, 0.0003, 0.00118], [0.0076, 0.0570, 0.0006, 0.00105], [0.0086, 0.0594, 0.0009, 0.00088],
     [0.0081, 0.0622, 0.0012, 0.00092], [0.0064, 0.0650, 0.0015, 0.00075], [0.0045, 0.0662, 0.0016, 0.00058], [0.0029, 0.0675, 0.0016, 0.00062], [0.0012, 0.0682, 0.0015, 0.0004]], 28);   // shoulder, a soft elbow, the forearm, the wrist bent in, hands nearly meeting over her head
-  const clavF = mbSpline([[0.0004, 0.0511, 0.0016, 0.0003], [0.0022, 0.0514, 0.0011, 0.00034], [0.0040, 0.0511, 0.0003, 0.0003]], 6);   // the collarbones
   const legR = mbSpline([[-0.0007, -0.0004, 0.0004, 0.0006], [-0.0008, 0.0008, 0.0006, 0.00085], [-0.0009, 0.0032, 0.0008, 0.00095], [-0.0010, 0.0058, 0.0006, 0.00098], [-0.0011, 0.0084, -0.0001, 0.00082],
     [-0.0012, 0.0118, -0.0003, 0.00112], [-0.0013, 0.0160, -0.0003, 0.00145], [-0.0014, 0.0205, 0.0000, 0.00125], [-0.0015, 0.0235, 0.0001, 0.00133], [-0.0018, 0.0280, 0.0000, 0.00205],
-    [-0.0021, 0.0322, -0.0002, 0.00255], [-0.0022, 0.0350, -0.0003, 0.0027]], 34);   // on pointe: the shoe's toe box, the arched instep, ankle, calf, knee, thigh, hip
-  const u = new THREE.Vector3(0.15, 0.08, -1).normalize(), dn = new THREE.Vector3(0, -1, 0).addScaledVector(u, u.y).normalize(), Hp = new THREE.Vector3(0.0022, 0.0345, -0.0006);
+    [-0.0021, 0.0318, -0.0002, 0.00255], [-0.0022, 0.0336, -0.0003, 0.0027]], 34);   // on pointe: the shoe's toe box, the arched instep, ankle, calf, knee, thigh, hip
+  const u = new THREE.Vector3(0.15, -0.05, -1).normalize(), dn = new THREE.Vector3(0, -1, 0).addScaledVector(u, u.y).normalize(), Hp = new THREE.Vector3(0.0022, 0.0331, -0.0006);   // 3 deg down: she leaves from UNDER the tilted tutu
   const legL = mbSpline([[0, 0.0027, 0], [0.004, 0.0025, 0], [0.008, 0.0021, 0], [0.011, 0.00135, 0], [0.0145, 0.00145, 0.00025], [0.019, 0.00125, 0.0001], [0.0235, 0.001, 0], [0.026, 0.00085, 0],
     [0.029, 0.0009, -0.0002], [0.0315, 0.00078, 0.0001], [0.0332, 0.00058, 0.0003]].map(([s, r, o]) => { const p = Hp.clone().addScaledVector(u, s).addScaledVector(dn, o); return [p.x, p.y, p.z, r]; }), 34);   // the arabesque: back and 5 deg up, the calf under its line, the foot pointed
   const body = mbLoft([[0.0300, 0.0028, 0.0024, -0.0003], [0.0335, 0.0036, 0.0028, -0.0004], [0.0370, 0.0033, 0.0025, -0.0002], [0.0410, 0.0026, 0.0021, 0.0001], [0.0440, 0.0032, 0.0024, 0.0005], [0.0460, 0.0037, 0.0027, 0.0008],
@@ -16539,10 +16542,10 @@ function mboxDancerSdf() {   // face to +z, her right = -x, y = 0 on the platfor
   return (x, y, z) => { const ax = Math.abs(x), bt = Math.max(ax - 0.0055, 0.0285 - y, y - 0.0575, -0.0045 - z, z - 0.0055);   // the torso's box: farther than 2.2 mm it stands in (a lower bound)
     let d = bt;
     if (bt < 0.0022) { d = sdMin(body(x, y, z), sdEllF(ax, y, z, 0.0014, 0.0458, 0.0024, 0.0013, 0.0012, 0.001), 0.0008);   // + the bust
-      if (y > 0.036 && y < 0.0485) { const fr = Math.max(0, Math.min(1, (z + 0.0005) / 0.002)), yn = 0.0466 + fr * (0.0013 - 0.0005 * Math.exp(-((x / 0.0009) ** 2))), b = Math.max(0, Math.min(1, (yn - y) / 0.0007 + 0.5)), bs = b * b * (3 - 2 * b);
-        d += -0.00012 * bs + 0.00008 * fr * bs * Math.exp(-(((ax - 0.0013) / 0.00025) ** 2)); }   // the bodice, proud below a sweetheart neckline; princess seams
+      if (y > 0.036 && y < 0.0485) { const fr = Math.max(0, Math.min(1, (z + 0.0005) / 0.002)), yn = 0.0466 + fr * (0.0013 - 0.0005 * Math.exp(-((x / 0.0009) ** 2))), b = Math.max(0, Math.min(1, (yn - y) / 0.0012 + 0.5)), bs = b * b * (3 - 2 * b);
+        d -= 0.00008 * bs; }   // the bodice, a soft step below a sweetheart neckline (carved seams read as scratches at 300 %)
       d = sdMin(d, sdEllF(x, y, z, 0, 0.0322, -0.0003, 0.0033, 0.0028, 0.0027), 0.001);   // the pelvis
-      d = sdMin(d, clavF(ax, y, z), 0.0005); }
+    }
     d = sdMin(d, armF(ax, y, z), 0.001);
     let lr = legR(x, y, z);
     if (y < 0.0225 && Math.abs(x + 0.0012) < 0.004 && Math.abs(z + 0.0004) < 0.004) { lr = sdMin(lr, sdMin(sdEllF(x, y, z, -0.0013, 0.0155, -0.0007, 0.001, 0.0036, 0.001), sdEllF(x, y, z, -0.0011, 0.0074, -0.001, 0.0006, 0.0007, 0.0006), 0.0006), 0.0008);   // + the calf muscle, the heel
@@ -16553,19 +16556,19 @@ function mboxDancerSdf() {   // face to +z, her right = -x, y = 0 on the platfor
     if (hr < 0.009) { const hx = ex, hy = ey * ca - ez * sa, hz = ez * ca + ey * sa, ahx = Math.abs(hx);
       let dh = sdMin(sdEllF(hx, hy, hz, 0, 0.0006, -0.0004, 0.0029, 0.0032, 0.0033), sdEllF(hx, hy, hz, 0, -0.0006, 0.001, 0.0024, 0.0031, 0.0025), 0.0012);   // the cranium, the face
       dh = sdMin(dh, sdEllF(hx, hy, hz, 0, -0.0029, 0.0021, 0.0009, 0.0008, 0.0008), 0.0009);   // the chin
-      dh = sdMin(dh, sdEllF(hx, hy, hz, 0, 0.0009, 0.0028, 0.0019, 0.00045, 0.0005), 0.0005);   // the brow
+      dh = sdMin(dh, sdEllF(hx, hy, hz, 0, 0.0009, 0.0028, 0.0019, 0.00045, 0.0005), 0.0009);   // the brow
       dh = sdMin(dh, sdRConeF(hx, hy, hz, [0, 0.0005, 0.003], [0, -0.0009, 0.0037], 0.0003, 0.00042), 0.0004);   // the nose
       dh = sdMin(dh, sdEllF(hx, hy, hz, 0, -0.0019, 0.003, 0.00065, 0.00018, 0.00022), 0.0003);   // the lips
       dh = sdMax(dh, -sdEllF(ahx, hy, hz, 0.001, 0, 0.0036, 0.00055, 0.0004, 0.00045), 0.0004);   // the eye hollows
       dh = sdMin(dh, sdEllF(ahx, hy, hz, 0.0028, -0.0002, -0.0002, 0.00035, 0.0008, 0.00055), 0.0003);   // the ears
-      dh = Math.min(dh, sdMax(sdEllF(hx, hy, hz, 0, 0.0006, -0.0004, 0.00312, 0.00342, 0.00352), (hz - 0.0002 - 1.04 * (hy + 0.0002)) / 1.44, 0.0003));   // the hair, 0.22 mm proud, back from its hairline
+      dh = sdMin(dh, sdMax(sdEllF(hx, hy, hz, 0, 0.0006, -0.0004, 0.003, 0.0033, 0.0034), (hz - 0.0002 - 1.04 * (hy + 0.0002)) / 1.44, 0.002), 0.0008);   // the hair, 0.1 mm proud, rising softly from its hairline (a hard step read as a headband)
       const q = Math.sqrt(hx * hx + (hy - 0.0011) ** 2) - 0.0014;
-      dh = sdMin(dh, sdMin(sdEllF(hx, hy, hz, 0, 0.0011, -0.0037, 0.0019, 0.0017, 0.0013), Math.sqrt(q * q + (hz + 0.0033) ** 2) - 0.00045, 0.0003), 0.0004);   // the bun and its coil
+      dh = sdMin(dh, sdMin(sdEllF(hx, hy, hz, 0, 0.0011, -0.0037, 0.0019, 0.0017, 0.0013), Math.sqrt(q * q + (hz + 0.0037) ** 2) - 0.00038, 0.0004), 0.0011);   // the bun and its coil (round 2: set back and blended into the hair, the crevice in front of it read as a dark band)
       d = sdMin(d, dh, 0.0007); } else d = Math.min(d, hr - 0.0065);
     return d; };
 }
-function mbTutuLayer(Y, R0, ph, rIn = 0.0018) {   // one tutu layer: a sheet sloping down from inside the waist, 40 radial pleats (its edge waving up and down), a rounded rim
-  const NA = 320, NR = 12, K = 4, yc = (r, a) => { const s = r / R0; return Y - 0.0034 * s * Math.sqrt(s) + 0.0003 * s * Math.sin(40 * a + ph); }, tk = r => 0.0003 - 0.00012 * r / R0;
+function mbTutuLayer(Y, R0, ph, tilt = 0, rIn = 0.0018) {   // one tutu layer: a sheet sloping down from inside the waist, 40 radial pleats (its edge waving up and down), a rounded rim
+  const NA = 320, NR = 12, K = 4, yc = (r, a) => { const s = r / R0; return Y - 0.0034 * s * Math.sqrt(s) + 0.0003 * s * Math.sin(40 * a + ph) - tilt * r * Math.sin(a); }, tk = r => 0.0003 - 0.00012 * r / R0;
   const mk = (rows, pt, flip) => { const pos = [], idx = [];
     for (let i = 0; i <= rows; i++) for (let j = 0; j < NA; j++) pos.push(...pt(i, 2 * Math.PI * j / NA));
     for (let i = 0; i < rows; i++) for (let j = 0; j < NA; j++) { const a = i * NA + j, b = i * NA + (j + 1) % NA, c = a + NA, d = b + NA; if (flip) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c); }
@@ -16574,7 +16577,7 @@ function mbTutuLayer(Y, R0, ph, rIn = 0.0018) {   // one tutu layer: a sheet slo
   const rim = mk(K, (k, a) => { const q = Math.PI / 2 - Math.PI * k / K, t = tk(R0), r = R0 + 0.6 * t * Math.cos(q); return [r * Math.cos(a), yc(R0, a) + t * Math.sin(q), r * Math.sin(a)]; }, false);
   return [sheet(1), sheet(-1), rim];
 }
-const MBOX_GEO = {};
+const MBOX_GEO = {}, MBOX_TILT = 0.2;   // the tutu tilts 11 deg, its back up (as a real one rides over an arabesque)
 function mboxMesh() {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.18, D = 0.12, H = 0.08, t = 0.008, B = (w, h, d, x, y, z, bev = 0.002) => sfBox(w, h, d, x, y, z, 'cap', bev).geometry;
   const bx = [B(W + 0.008, 0.008, D + 0.008, 0, 0, 0)];   // the plinth
@@ -16586,7 +16589,7 @@ function mboxMesh() {
   const yp = H - 0.025 + t / 2;   // the inner floor's top
   add(tagMesh(new THREE.CylinderGeometry(0.025, 0.025, 0.006, 32).translate(0, yp + 0.002, 0), 'liquid'));   // the round platform, 1 mm into the floor
   if (!MBOX_GEO.dancer) MBOX_GEO.dancer = sdNets(mboxDancerSdf(), [-0.011, -0.0016, -0.0355], [0.011, 0.0702, 0.0075], 0.00032);   // (12-07) the figurine, its field above
-  if (!MBOX_GEO.tutu) MBOX_GEO.tutu = tcMerge([[0.0390, 0.0132, 0], [0.0372, 0.013, 1.9], [0.0354, 0.0126, 3.8]].flatMap(([Y, R0, ph]) => mbTutuLayer(Y, R0, ph)));   // the tutu, three layers top to bottom
+  if (!MBOX_GEO.tutu) MBOX_GEO.tutu = tcMerge([[0.0398, 0.0132, 0], [0.0380, 0.013, 1.9], [0.0365, 0.0126, 3.8]].flatMap(([Y, R0, ph]) => mbTutuLayer(Y, R0, ph, MBOX_TILT)));   // the tutu, three layers top to bottom, tilted back up over her raised leg
   for (const k of ['dancer', 'tutu']) add(tagMesh(MBOX_GEO[k].clone().translate(0, yp + 0.005, 0), 'label'));   // on the platform, her toe 1 mm into it
   const key = [new THREE.CylinderGeometry(0.003, 0.003, 0.014, 12).rotateZ(Math.PI / 2).translate(W / 2 + 0.005, 0.035, 0), new THREE.CylinderGeometry(0.0042, 0.0042, 0.004, 16).rotateZ(Math.PI / 2).translate(W / 2 + 0.012, 0.035, 0)];
   for (const s of [-1, 1]) key.push(new THREE.SphereGeometry(1, 20, 14).scale(0.0018, 0.0072, 0.0062).rotateX(s * 0.5).translate(W / 2 + 0.0135, 0.035 + s * 0.0058, 0));   // the butterfly key: stem, hub, two wings
