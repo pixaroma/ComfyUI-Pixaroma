@@ -2931,7 +2931,7 @@ function podiumMesh(P) {
   const g = new THREE.Group(), n = stSides(P.shape), R = P.width / 2;
   const stand = (Rs, Hs, x, z, k) => {
     const m = tierMesh(Rs, Hs, 0, P.round, n, P.corner, ZC[k]); m.position.set(x, 0, z); g.add(m);
-    if (P.plate === 'plate') { const t = tierMesh(Rs * 1.04, Math.max(0.012, Hs * 0.06), Hs, 0.004, n, P.corner, COL.foot); t.position.set(x, 0, z); g.add(t); } };
+    if (P.plate === 'plate') { const pt = Math.max(0.012, Hs * 0.06), t = tierMesh(Rs * 1.04, pt, Hs, Math.min(0.009, pt * 0.4), n, P.corner, COL.foot); t.position.set(x, 0, z); g.add(t); } };   // (12-07 hunt) the plate's top edge rounded 9 mm so it shows as a rim from above (4 mm read as a plain top)
   stand(R, P.height, 0, 0, 0);
   // a set: real sets keep NEARLY the same diameter and change the HEIGHT (event sets 40/60/80 cm at 30 cm; tabletop
   // 2/6/10 cm at 10 cm, the researched listings 11-26): the second taller behind-left, the third low front-right, touching
@@ -13876,7 +13876,7 @@ function whiteboardMesh(P) {
 // FLASHLIGHT (a metal torch 15 cm long, lying on its side or standing on its tail): closed lathes along y (tail cap,
 // body, wider head with a bezel lip round a recessed lens), grip rings, a push switch on the body. Lying, it rests on
 // its head rim and tail cap together (tilted 3 deg, the head is wider)
-const FLASH_ZONES = 'Zones colours: red = the body, yellow = the head and tail cap, green = the grip rings, blue = the lens, purple = the switch.';
+const FLASH_ZONES = 'Zones colours: red = the body, yellow = the head and tail cap, green = the grip rings, blue = the lens (its reflector and LED), purple = the switch.';
 const FLASH_DEF = { pose: 'lying' };
 const FLASH_PRESETS = [['Flashlight', {}], ['Flashlight standing on its tail', { pose: 'stand' }]];
 const FLASH_TABS = [{ id: 'shape', name: 'Flashlight', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['lying', 'Lying on its side'], ['stand', 'Standing on its tail']] }] }];
@@ -13887,8 +13887,9 @@ function flashMesh(P) {
   lathe([[0, 0], [0.0115, 0], [0.0135, 0.002], [0.0135, 0.014], [0, 0.014]], 'label');   // the tail cap
   lathe([[0, 0.012], [0.0125, 0.012], [0.0125, 0.108], [0, 0.108]], 'cap');   // the body
   for (let k = 0; k < 4; k++) { const y = 0.026 + k * 0.012; lathe([[0.0122, y], [0.0133, y + 0.001], [0.0133, y + 0.005], [0.0122, y + 0.006]], 'foot'); }   // grip rings
-  lathe([[0, 0.104], [0.0135, 0.104], [0.0145, 0.112], [0.02, 0.132], [0.0215, 0.135], [0.0215, 0.15], [0.0205, 0.152], [0.018, 0.152], [0.018, 0.149], [0, 0.149]], 'label');   // the head + bezel
-  add(tagMesh(new THREE.CylinderGeometry(0.0182, 0.0182, 0.0016, 40).translate(0, 0.1496, 0), 'glass'));   // the lens
+  lathe([[0, 0.104], [0.0135, 0.104], [0.0145, 0.112], [0.02, 0.132], [0.0215, 0.135], [0.0215, 0.15], [0.0205, 0.152], [0.018, 0.152], [0.018, 0.149]], 'label');   // the head + bezel
+  lathe([[0.018, 0.149], [0.0145, 0.1452], [0.0105, 0.1419], [0.0065, 0.1395], [0.003, 0.1383], [0, 0.138]], 'glass');   // (12-07 hunt) the reflector cup seen through the clear lens (a flat lens disc read as a cap from the front)
+  add(tagMesh(new THREE.SphereGeometry(0.003, 24, 14).translate(0, 0.138, 0), 'glass'));   // the LED in its middle
   add(sfBox(0.004, 0.012, 0.008, 0.0135, 0.079, 0, 'liquid', 0.0015));   // the switch (half in the body)
   if (P.pose !== 'stand') g.rotation.z = Math.PI / 2 - 0.0601;   // the head toward -x, the switch on top; atan(0.008 / 0.133): the head rim's rear corner AND the tail cap's corner both on the floor (0.053 left the tail 0.95 mm up, r69)
   return centreGroup(new THREE.Group().add(g));
@@ -29582,6 +29583,8 @@ function projectorMesh(P) {
   if (P.kind === 'can') {
     add(tagMesh(lbRev([[0.0002, 0], [0.036, 0], [0.039, 0.003], [0.039, 0.152], [0.037, 0.157], [0.034, 0.159], [0.0002, 0.159]], COL.glass, null, 64).geometry, 'glass'));
     add(fsCyl(0.031, 0.0016, 'y', 0, 0.1594, 0, 'cap', 48));
+    add(tagMesh(new THREE.SphereGeometry(1, 24, 12, 0, 2 * Math.PI, 0, Math.PI / 2).scale(0.0075, 0.0025, 0.0075).translate(0, 0.1598, 0), 'cap'));   // (12-07 hunt) the top's controls: a round play button and the volume + / - keys (the top was a blank disc)
+    for (const [x, w, d] of [[0.019, 0.009, 0.0022], [0.019, 0.0022, 0.009], [-0.019, 0.009, 0.0022]]) add(sfBox(w, 0.002, d, x, 0.1597, 0, 'cap', 0.0006));
     add(tagMesh(lbRev([[0.039, 0.02], [0.0394, 0.0205], [0.0394, 0.0895], [0.039, 0.09]], COL.label, null, 64).geometry, 'label'));
     add(fsCyl(0.017, 0.006, 'z', 0, 0.128, 0.037, 'cap', 32));
     add(fsCyl(0.011, 0.0012, 'z', 0, 0.128, 0.0404, 'liquid', 32));
@@ -29602,6 +29605,9 @@ function projectorMesh(P) {
     for (let i = 0; i < 6; i++) add(sfBox(W * 0.34, 0.003, 0.003, W * 0.22, yb + 0.02 + i * 0.009, D / 2 - 0.0005, 'label', 0.001));
     add(sfBox(W * 0.5, 0.002, D * 0.4, W * 0.12, yb + H - 0.001, -D * 0.05, 'cap', 0.0008));
     for (let i = 0; i < 4; i++) add(fsCyl(0.005, 0.002, 'y', W * 0.3, yb + H + 0.001, -D * 0.2 + i * 0.016, 'label', 16));
+    { const zc = D / 2 - 0.045, fy = yb + H - 0.0005;   // (12-07 hunt) the lens window on top behind the lens: a frame 3 mm proud round the focus and zoom rings' ribbed tops (the top had only the key panel)
+      for (const [w, d, x, z] of [[0.07, 0.006, lx, zc - 0.017], [0.07, 0.006, lx, zc + 0.017], [0.006, 0.029, lx - 0.032, zc], [0.006, 0.029, lx + 0.032, zc]]) add(sfBox(w, 0.0035, d, x, fy, z, 'cap', 0.0012));
+      for (const z of [zc - 0.007, zc + 0.007]) { const rg = []; for (let i = 0; i < 13; i++) rg.push(new THREE.BoxGeometry(0.0022, 0.003, 0.009).translate(lx - 0.027 + i * 0.0045, fy + 0.0015, z)); add(tagMesh(tcMerge(rg), 'liquid')); } }
     // (12-07, back-view looker: a blank back) the BACK: a connector panel (two HDMI, USB-A, an audio jack, a 9-pin serial
     // port, network), a figure-8 power inlet and an air-intake grille; every part sits 0.5 mm into what holds it
     { const zb = -D / 2, on = (w, h, d, x, y, zone, b = 0.0006, z = zb) => add(sfBox(w, h, d, x, y, z - d / 2 + 0.0005, zone, b)), zp = zb - 0.0015, py = yb + 0.02;
@@ -29719,7 +29725,10 @@ function pcTowerMesh(P) {
   add(fsCyl(0.006, 0.003, 'y', 0, top + 0.0005, D / 2 - 0.04, 'cap', 24));
   for (const x of [-0.035, -0.018]) add(sfBox(0.013, 0.0015, 0.005, x, top - 0.0005, D / 2 - 0.04, 'cap', 0.0005));
   add(fsCyl(0.003, 0.0015, 'y', 0.025, top + 0.0002, D / 2 - 0.04, 'cap', 16));
-  add(sfBox(W * 0.6, 0.0015, D * 0.35, 0, top - 0.0005, -D * 0.2, 'label', 0.0006));
+  { const gw = W * 0.6, gd = D * 0.35, gz = -D * 0.2, fr = 0.007, hg = 0.004, n = Math.round((gd - 2 * fr) / 0.0065), ribs = [];   // (12-07 hunt) the exhaust grille: a chamfered frame 4 mm proud round slots between ribs (a 1 mm plate did not show from above)
+    for (const [w, d, x, z] of [[gw, fr, 0, gz - gd / 2 + fr / 2], [gw, fr, 0, gz + gd / 2 - fr / 2], [fr, gd - 2 * fr + 0.001, -gw / 2 + fr / 2, gz], [fr, gd - 2 * fr + 0.001, gw / 2 - fr / 2, gz]]) add(sfBox(w, hg + 0.0005, d, x, top - 0.0005, z, 'label', 0.0015));
+    for (let i = 1; i < n; i++) ribs.push(new THREE.BoxGeometry(gw - 2 * fr + 0.001, hg - 0.0005, 0.0025).translate(0, top - 0.0005 + (hg - 0.0005) / 2, gz - gd / 2 + fr + i * (gd - 2 * fr) / n));
+    add(tagMesh(tcMerge(ribs), 'label')); }
   // back (12-07, back-view looker: 'no I/O panel': a bare plate, flat strips where the power supply belongs, a bare ring):
   // the motherboard's port panel (USB pairs, network, USB-C, audio jacks), the graphics card's bracket on the top two
   // slots (its outputs on the upper one, a vent on the lower, as a card hangs in a tower), 17 mm slot covers below, a
