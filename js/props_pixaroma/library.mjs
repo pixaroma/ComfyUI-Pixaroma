@@ -22553,7 +22553,10 @@ function catTreeMesh(P) {
   const px = -0.15, pz = -0.1; add(post(px, pz, 0.02, 0.6)); add(tagMesh(new THREE.CylinderGeometry(0.19, 0.19, 0.025, 48).translate(px, 0.6125, pz), 'liquid'));
   add(post(cx, cz, cy + ch - 0.005, 0.955)); add(post(px, pz, 0.62, 0.955)); add(sfBox(0.42, 0.025, 0.4, -0.02, 0.95, -0.02, 'liquid', 0.008));
   add(tagMesh(fdLathe([[0.0005, 0], [0.17, 0], [0.185, 0.015], [0.195, 0.075], [0.182, 0.085], [0.165, 0.03], [0.0005, 0.03]], 48).translate(-0.02, 0.975, -0.02), 'cap'));
-  { const top = peV(px + 0.17, 0.6, pz + 0.05), end = peV(px + 0.19, 0.33, pz + 0.08); add(gaTube([top, top.clone().lerp(end, 0.5).add(peV(0.01, 0, 0.01)), end], () => 0.0015, 5, COL.label, 30)); const pm = new THREE.SphereGeometry(0.022, 24, 16), p = pm.attributes.position, v = peV(0, 0, 0); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(1 + 0.3 * Math.max(0, nz(v.x * 600, v.y * 600, v.z * 600))); p.setXYZ(i, v.x, v.y, v.z); } pm.computeVertexNormals(); pm.translate(end.x, end.y - 0.018, end.z); add(tagMesh(pm, 'glass')); }
+  // (12-07 bath, seen audit) the toy hangs from the round platform's front-left edge, in the open over the base board: from
+  // its old point (17 cm off the post toward the condo) the string ran through the condo's roof and the pompom hung INSIDE
+  // the condo, never seen
+  { const top = peV(px - 0.12, 0.6, pz + 0.12), end = peV(px - 0.135, 0.33, pz + 0.135); add(gaTube([top, top.clone().lerp(end, 0.5).add(peV(0.01, 0, 0.01)), end], () => 0.0015, 5, COL.label, 30)); const pm = new THREE.SphereGeometry(0.022, 24, 16), p = pm.attributes.position, v = peV(0, 0, 0); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(1 + 0.3 * Math.max(0, nz(v.x * 600, v.y * 600, v.z * 600))); p.setXYZ(i, v.x, v.y, v.z); } pm.computeVertexNormals(); pm.translate(end.x, end.y - 0.018, end.z); add(tagMesh(pm, 'glass')); }
   return centreGroup(new THREE.Group().add(g));
 }
 function aquariumMesh(P) {
