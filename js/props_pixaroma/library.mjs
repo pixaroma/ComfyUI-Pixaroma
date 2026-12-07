@@ -28280,48 +28280,353 @@ const FISHING_ZONES = 'Zones colours: red = the cork handle, rest cups, bobbers,
 // on a height collar and a tripod), bare or with a skirt and a tape measure. A thread rack (30 pegs, spools on them),
 // full or half used. A rolling clothes rail (1.2 m, wire hangers) with garment bags or empty. A cutting table (1.6 x
 // 0.9 m, fabric bolts on the shelf) with fabric, shears and a tape coil on top, or bare.
-function tzHead(add, x, yb) { const b = 0.01, pr = [[-0.17, 0], [0.17, 0], [0.17, 0.22], [0.14, 0.27], [-0.12, 0.26], [-0.17, 0.27], [-0.19, 0.24], [-0.19, 0.07], [-0.13, 0.07], [-0.13, 0.19], [0.08, 0.19], [0.08, 0]];
-  add(rwBox(0.42, 0.03, 0.18, x, yb, 0, 'glass')); const y0 = yb + 0.03;
-  add(tagMesh(new THREE.ExtrudeGeometry(wnShape(pr.map(([px, py]) => [px, py + b - 0.002])), { depth: 0.08, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 4 }).translate(x, y0, -0.04), 'cap'));
-  add(fsCyl(0.065, 0.03, 'x', x + 0.19, y0 + 0.2, 0, 'glass', 32)); add(fsCyl(0.02, 0.02, 'x', x + 0.21, y0 + 0.2, 0, 'glass', 16));
-  cnUp(add, x - 0.16, y0 + 0.025, y0 + 0.075, 0, 0.004, 'glass'); add(rwBox(0.03, 0.01, 0.03, x - 0.16, y0, 0.0, 'glass'));
-  cnUp(add, x + 0.05, y0 + 0.265, y0 + 0.32, 0, 0.003, 'glass'); add(fsCyl(0.013, 0.035, 'y', x + 0.05, y0 + 0.3, 0, 'liquid', 16)); return y0; }
+// ---- (12-07) cast / routed parts: a 2D distance extruded with rounded edges and meshed once (surface nets) ----
+// The user, 08:02: "the belt on the sewing machine goes through the table, and at the wheel it is connected not where it
+// turns". Rebuilt from photos (a Singer 66K set in its treadle cabinet, an all-iron treadle stand from the front, a 1930s
+// stand with the iron spider, band wheel, pitman and lattice treadle). Measured: bed 37.1 x 17.8 cm, belt 5 mm round leather.
+const TLR_GEO = {};
+// a closed outline from corners [x, y, r]: a corner with r > 0 becomes a fillet arc (convex or concave), ~step long steps
+function tlrRound(C, step = 0.002) { const n = C.length, out = [];
+  for (let i = 0; i < n; i++) { const [px, py, r] = C[i], A = C[(i + n - 1) % n], B = C[(i + 1) % n];
+    if (!r) { out.push([px, py]); continue; }
+    let ux = A[0] - px, uy = A[1] - py, vx = B[0] - px, vy = B[1] - py; const lu = Math.hypot(ux, uy), lv = Math.hypot(vx, vy); ux /= lu; uy /= lu; vx /= lv; vy /= lv;
+    const al = Math.acos(clamp(ux * vx + uy * vy, -1, 1)) / 2, t = Math.min(r / Math.tan(al), 0.49 * lu, 0.49 * lv), rr = t * Math.tan(al);
+    const bx = ux + vx, by = uy + vy, bl = Math.hypot(bx, by) || 1, cx = px + bx / bl * rr / Math.sin(al), cy = py + by / bl * rr / Math.sin(al);
+    const a0 = Math.atan2(py + uy * t - cy, px + ux * t - cx); let da = Math.atan2(py + vy * t - cy, px + vx * t - cx) - a0;
+    while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+    const k = Math.max(2, Math.ceil(Math.abs(da) * rr / step)); for (let j = 0; j <= k; j++) { const a = a0 + da * j / k; out.push([cx + rr * Math.cos(a), cy + rr * Math.sin(a)]); } }
+  return out; }
+// signed distance to a closed polygon (negative inside; iq's crossing test)
+function tlrPolyD(P) { const n = P.length, X = new Float64Array(n), Y = new Float64Array(n); P.forEach(([x, y], i) => { X[i] = x; Y[i] = y; });
+  return (x, y) => { let d = Infinity, s = 1;
+    for (let i = 0, j = n - 1; i < n; j = i++) { const ex = X[j] - X[i], ey = Y[j] - Y[i], wx = x - X[i], wy = y - Y[i], t = clamp((wx * ex + wy * ey) / (ex * ex + ey * ey), 0, 1), bx = wx - ex * t, by = wy - ey * t;
+      d = Math.min(d, bx * bx + by * by); const c1 = y >= Y[i], c2 = y < Y[j], c3 = ex * wy > ey * wx; if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) s = -s; }
+    return s * Math.sqrt(d); }; }
+// cast bars: strokes = lists of [x, y, r] (a round-ended bar of radius r along the points), strokes joined by a smooth
+// min (k) so every joint has a cast fillet; a stroke's bounding box skips it when it is far
+function tlrStrokeD(strokes, k = 0.006) { const S = strokes.map(p => { const seg = []; for (let i = 1; i < p.length; i++) seg.push([p[i - 1], p[i]]); const xs = p.map(q => q[0]), ys = p.map(q => q[1]), rm = Math.max(...p.map(q => q[2]));
+    return { seg, x0: Math.min(...xs) - rm, x1: Math.max(...xs) + rm, y0: Math.min(...ys) - rm, y1: Math.max(...ys) + rm }; });
+  return (x, y) => { let d = 1;
+    for (const s of S) { const bd = Math.max(s.x0 - x, x - s.x1, s.y0 - y, y - s.y1, 0); if (bd > d + k) continue; let e = Infinity;
+      for (const [a, b] of s.seg) { const ex = b[0] - a[0], ey = b[1] - a[1], t = clamp(((x - a[0]) * ex + (y - a[1]) * ey) / (ex * ex + ey * ey || 1e-12), 0, 1), dx = x - a[0] - ex * t, dy = y - a[1] - ey * t;
+        e = Math.min(e, Math.sqrt(dx * dx + dy * dy) - (a[2] + (b[2] - a[2]) * t)); }
+      d = sdMin(d, e, k); }
+    return d; }; }
+// points of a cubic Bezier [x, y] x 4 with a radius r0 -> r1 along it
+function tlrBez(P, r0, r1 = r0, n = 24) { const out = []; for (let i = 0; i <= n; i++) { const t = i / n, a = (1 - t) ** 3, b = 3 * (1 - t) ** 2 * t, c = 3 * (1 - t) * t * t, d = t ** 3;
+  out.push([a * P[0][0] + b * P[1][0] + c * P[2][0] + d * P[3][0], a * P[0][1] + b * P[1][1] + c * P[2][1] + d * P[3][1], r0 + (r1 - r0) * t]); } return out; }
+// a spiral curl (cast scroll end) round (cx, cy) from radius R0 at angle a0, turning `turns` times (sign = direction) to R1
+function tlrCurl(cx, cy, R0, R1, a0, turns, r0, r1, n = 40) { const out = []; for (let i = 0; i <= n; i++) { const t = i / n, R = R0 + (R1 - R0) * t, a = a0 + turns * 2 * Math.PI * t; out.push([cx + R * Math.cos(a), cy + R * Math.sin(a), r0 + (r1 - r0) * t]); } return out; }
+// a slab of the 2D field extruded hw each side, edges rounded r: the 3D distance
+const tlrExt = (d2, t, hw, r) => { const a = d2 + r, b = Math.abs(t) - hw + r, ma = Math.max(a, 0), mb = Math.max(b, 0); return Math.sqrt(ma * ma + mb * mb) + Math.min(Math.max(a, b), 0) - r; };
+// meshed once per key: plane 'xy' (thickness along z), 'zy' (u = z, v = y, thickness along x), 'xz' (u = x, v = z, along
+// y); floor = true cuts it flat at y 0 (feet); the 2D field is tabled first (ltGrid) so the mesher reads it cheaply
+function tlrPlate(key, d2, u0, v0, u1, v1, hw, r, h, plane, floor = false) {
+  if (!TLR_GEO[key]) { const e = 2.5 * h, g2 = ltGrid(d2, u0 - e - h, v0 - e - h, u1 + e + h, v1 + e + h, Math.min(h, 0.002));
+    const f = plane === 'xy' ? (x, y, z) => tlrExt(g2(x, y), z, hw, r) : plane === 'zy' ? (x, y, z) => tlrExt(g2(z, y), x, hw, r) : (x, y, z) => tlrExt(g2(x, z), y, hw, r);
+    const F = floor ? (x, y, z) => Math.max(f(x, y, z), -y) : f, t = hw + e;
+    const lo = plane === 'xy' ? [u0 - e, v0 - e, -t] : plane === 'zy' ? [-t, v0 - e, u0 - e] : [u0 - e, -t, v0 - e], hi = plane === 'xy' ? [u1 + e, v1 + e, t] : plane === 'zy' ? [t, v1 + e, u1 + e] : [u1 + e, t, v1 + e];
+    TLR_GEO[key] = sdNets(F, lo, hi, h); }
+  return TLR_GEO[key].clone(); }
+// the first point along p + s d where f turns positive (bisection; p inside)
+function tlrSurf(f, p, d, L = 0.1) { let a = 0, b = L; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (f(p[0] + d[0] * m, p[1] + d[1] * m, p[2] + d[2] * m) < 0) a = m; else b = m; } return (a + b) / 2; }
+// a lathe about the X axis from a profile [r, x] (outward = the first point at the inner bottom), 'seg' sides
+function tlrLatheX(prof, seg, zone) { const g = new THREE.LatheGeometry(prof.map(([r, x]) => new THREE.Vector2(Math.max(1e-5, r), x)), seg); g.rotateZ(-Math.PI / 2); return tagMesh(g, zone); }
+// a closed round-cornered profile for a wheel rim about X: radii ri..ro, width w (x), corners rc, a round-belt groove of
+// half-width gw on the outer face whose bottom is at rb (0 = no groove); centred on x = 0
+function tlrRimProf(ri, ro, w, rc, gw = 0, rb = 0) { const C = [[ri, -w / 2, rc], [ro, -w / 2, rc]];
+  if (gw) C.push([ro, -gw - 0.0008, 0.0007], [rb, -gw, gw * 0.98], [rb, gw, gw * 0.98], [ro, gw + 0.0008, 0.0007]);
+  C.push([ro, w / 2, rc], [ri, w / 2, rc], [ri, 0, 0]); const P = tlrRound(C, 0.0006); P.unshift(P.pop()); P.push(P[0].slice()); return P; }   // starts + closes mid inner face: a straight run, so the lathe's closing ring has one normal (seamcheck: 7 deg on an arc)
+// the sewing machine head (Singer 15 / 66 class, real size), bed top at y 0, the needle end to -x, the hand wheel to +x
+// on the arm shaft (y 0.195, z 0): one smooth casting (arm + pillar + head end) as a 2D side outline extruded with a
+// depth and a round-over that change along it (round arm and pillar, a squarer head end), meshed at 1.6 mm
+const TLR_NX = -0.105, TLR_AXY = 0.195;
+function tlrHeadF() {
+  if (TLR_GEO.headF) return TLR_GEO.headF;
+  // (photo of a 66K) a trumpet pillar: wide where it is bolted to the bed, a waist, flaring into the arm; the arm tapers
+  // from 7.5 cm at the pillar to 5 cm at the head end, whose rounded top stands a little above the arm
+  const C = [[0.178, -0.02, 0], [0.178, -0.002, 0], [0.150, 0.03, 0.05], [0.141, 0.11, 0.08], [0.148, 0.242, 0.045], [0.02, 0.2365, 0.15], [-0.058, 0.212, 0.012], [-0.08, 0.2245, 0.01], [-0.141, 0.2245, 0.014],
+    [-0.141, 0.058, 0.01], [-0.073, 0.058, 0.01], [-0.073, 0.163, 0.012], [0.0, 0.1615, 0.2], [0.069, 0.158, 0.045], [0.070, 0.105, 0.06], [0.062, 0.035, 0.05], [0.034, -0.002, 0], [0.034, -0.02, 0]];
+  const d2 = ltGrid(tlrPolyD(tlrRound(C)), -0.16, -0.03, 0.19, 0.255, 0.0015);
+  const f = (x, y, z) => { const wp = sstep(0.04, 0.075, x) * (1 - sstep(0.18, 0.22, y)), wh = 1 - sstep(-0.085, -0.062, x);
+    const hzA = 0.027 + 0.008 * sstep(-0.07, 0.1, x), hzP = 0.033 + 0.015 * (1 - sstep(0, 0.09, y)) + 0.002 * sstep(0.11, 0.2, y), rA = 0.019 + 0.006 * sstep(-0.06, 0.1, x);
+    const hz = (hzA + (0.030 - hzA) * wh) * (1 - wp) + hzP * wp, r = (rA + (0.010 - rA) * wh) * (1 - wp) + 0.026 * wp;
+    return tlrExt(d2(x, y), z, hz, r); };
+  return (TLR_GEO.headF = f); }
+// the head and its parts; returns { g, xw } (xw = the hand wheel's belt-groove plane, head-local x)
+function tlrHead(hand) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, f = tlrHeadF();
+  if (!TLR_GEO.head) TLR_GEO.head = sdNets(f, [-0.15, -0.024, -0.056], [0.188, 0.248, 0.056], 0.0016);
+  const hm = add(tagMesh(TLR_GEO.head.clone(), 'cap')); hm.userData.noSoft = true;
+  add(sfBox(0.371, 0.032, 0.178, 0.0105, -0.032, 0, 'cap', 0.0025, 0.014));   // the bed (37.1 x 17.8 cm)
+  // the throat plate under the needle and the slide plate over the bobbin in front of it (bevelled so they read in clay)
+  add(sfBox(0.046, 0.0016, 0.038, TLR_NX, -0.0003, -0.003, 'glass', 0.0007, 0.004)); add(sfBox(0.09, 0.0016, 0.05, TLR_NX - 0.004, -0.0003, 0.0425, 'glass', 0.0007, 0.005));
+  // needle bar (front) and presser bar (back) out of the head end's underside, the clamp and needle, the foot on the plate
+  add(fsCyl(0.0033, 0.04, 'y', TLR_NX, 0.054, 0.008, 'glass', 16)); add(sfBox(0.009, 0.009, 0.01, TLR_NX, 0.031, 0.008, 'glass', 0.0012, 0.002));
+  add(tagMesh(new THREE.CylinderGeometry(0.0009, 0.00025, 0.02, 12).translate(TLR_NX, 0.0215, 0.008), 'glass'));
+  add(fsCyl(0.0033, 0.056, 'y', TLR_NX, 0.042, -0.007, 'glass', 16)); add(sfBox(0.008, 0.0135, 0.009, TLR_NX, 0.0035, -0.0055, 'glass', 0.0012, 0.002));
+  add(sfBox(0.013, 0.0032, 0.026, TLR_NX, 0.001, 0.004, 'glass', 0.0012, 0.004));
+  // the face plate on the head end's left face, the tension knob on its front, the take-up lever out of its top
+  const xl = -0.1 - tlrSurf(f, [-0.1, 0.14, 0], [-1, 0, 0]), fp = sfBox(0.13, 0.0024, 0.038, 0, 0, 0, 'glass', 0.0009, 0.008); fp.geometry.rotateZ(Math.PI / 2).translate(xl + 0.0006, 0.146, 0); add(fp);
+  const zt = tlrSurf(f, [-0.108, 0.13, 0], [0, 0, 1]);
+  add(tlrLatheX(tlrRound([[0, -0.004, 0], [0.0055, -0.004, 0], [0.0055, 0.019, 0.001], [0, 0.019, 0]], 0.0005), 20, 'glass')).geometry.rotateY(-Math.PI / 2).translate(-0.108, 0.13, zt);
+  for (const dz of [0.006, 0.0088]) add(tlrLatheX(tlrRound([[0, 0, 0], [0.0105, 0, 0.0006], [0.0105, 0.0018, 0.0006], [0, 0.0018, 0]], 0.0004), 32, 'glass')).geometry.rotateY(-Math.PI / 2).translate(-0.108, 0.13, zt + dz);
+  add(tlrLatheX(tlrRound([[0, 0, 0], [0.0085, 0, 0.0012], [0.0085, 0.007, 0.0012], [0.004, 0.0095, 0.002], [0, 0.0095, 0]], 0.0005), 32, 'glass')).geometry.rotateY(-Math.PI / 2).translate(-0.108, 0.13, zt + 0.0115);
+  const zf = tlrSurf(f, [-0.098, 0.2, 0], [0, 0, 1]); add(gaTube([fmV(-0.098, 0.199, zf - 0.008), fmV(-0.098, 0.203, zf + 0.008), fmV(-0.097, 0.208, zf + 0.02)], () => 0.0022, 12, COL.glass, 16));
+  add(tagMesh(new THREE.TorusGeometry(0.0042, 0.0015, 10, 24).rotateY(Math.PI / 2).translate(-0.097, 0.2105, zf + 0.023), 'glass'));
+  // the spool pin on the arm top (a felt washer, a wooden spool of thread)
+  const ys = 0.2 + tlrSurf(f, [0.075, 0.2, 0], [0, 1, 0]); add(fsCyl(0.0024, 0.07, 'y', 0.075, ys + 0.029, 0, 'glass', 12)); add(fsCyl(0.0085, 0.0022, 'y', 0.075, ys + 0.0006, 0, 'liquid', 24));
+  add(tagMesh(new THREE.LatheGeometry(tlrRound([[0.0026, 0, 0], [0.0125, 0, 0.0012], [0.0125, 0.004, 0.0008], [0.0092, 0.0048, 0.0006], [0.0092, 0.0352, 0.0006], [0.0125, 0.036, 0.0008], [0.0125, 0.04, 0.0012], [0.0026, 0.04, 0]], 0.0006).concat([[0.0026, 0]]).map(([r, y]) => new THREE.Vector2(r, y)), 32).translate(0.075, ys + 0.0014, 0), 'label'));   // closed bore (an open one let the washer poke through)
+  add(tagMesh(new THREE.LatheGeometry(tlrRound([[0.009, 0.0049, 0], [0.0116, 0.0049, 0.001], [0.0116, 0.0351, 0.001], [0.009, 0.0351, 0]], 0.0005).concat([[0.009, 0.0049]]).map(([r, y]) => new THREE.Vector2(r, y)), 32).translate(0.075, ys + 0.0014, 0), 'liquid'));   // the thread, a ring round the core
+  // the stitch-length lever on the pillar's front: a boss and a lever with a ball grip
+  const zs = tlrSurf(f, [0.106, 0.105, 0], [0, 0, 1]); add(tlrLatheX(tlrRound([[0, -0.004, 0], [0.0102, -0.004, 0], [0.0102, 0.0045, 0.0018], [0, 0.0045, 0]], 0.0005), 32, 'glass')).geometry.rotateY(-Math.PI / 2).translate(0.106, 0.105, zs);
+  add(gaTube([fmV(0.106, 0.105, zs + 0.003), fmV(0.096, 0.095, zs + 0.0058), fmV(0.087, 0.086, zs + 0.0068)], () => 0.0026, 12, COL.glass, 12)); add(tagMesh(new THREE.SphereGeometry(0.0052, 24, 16).translate(0.0865, 0.0855, zs + 0.007), 'glass'));
+  // the hand wheel on the arm shaft: bushing, hub, six curved spokes, a rim with a round-belt groove, the clutch knob
+  const xs = 0.12 + tlrSurf(f, [0.12, TLR_AXY, 0], [1, 0, 0]), xw = xs + 0.024, Rh = 0.0645;
+  const axle = (prof, seg, zone) => { const m = tlrLatheX(prof, seg, zone); m.geometry.translate(0, TLR_AXY, 0); return add(m); };
+  axle(tlrRound([[0, xs - 0.008, 0], [0.011, xs - 0.008, 0], [0.011, xs + 0.006, 0.001], [0, xs + 0.006, 0]], 0.0005), 32, 'glass');
+  axle(tlrRound([[0, xs + 0.004, 0], [0.017, xs + 0.004, 0.002], [0.017, xw + 0.011, 0.001], [0, xw + 0.011, 0]], 0.0005), 32, 'glass');
+  axle(tlrRound([[0, xw + 0.01, 0], [0.019, xw + 0.01, 0.0015], [0.019, xw + 0.021, 0.003], [0.009, xw + 0.0265, 0.003], [0, xw + 0.0265, 0]], 0.0005), 40, 'glass');
+  axle(tlrRimProf(0.0535, Rh, 0.02, 0.0022, 0.0029, Rh - 0.003 - 0.0022).map(([r, x]) => [r, x + xw]), 96, 'glass');
+  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, pt = (r, b) => fmV(xw, TLR_AXY + r * Math.sin(a + b), r * Math.cos(a + b));
+    add(gaTube([pt(0.014, 0), pt(0.026, 0.16), pt(0.04, 0.2), pt(0.055, 0.12)], t => 0.0042 - 0.0012 * t, 14, COL.glass, 24)); }
+  if (hand) {   // a hand crank: an arm on the clutch knob and a turned wooden handle
+    const xa = xw + 0.0265, a = -1.05, ex = 0.072, pz = ex * Math.cos(a), py = TLR_AXY + ex * Math.sin(a), sh = new THREE.Shape();
+    sh.absarc(0, 0, 0.011, Math.PI / 2, 3 * Math.PI / 2, false); sh.absarc(ex, 0, 0.008, -Math.PI / 2, Math.PI / 2, false);
+    const arm = new THREE.ExtrudeGeometry(sh, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.0015, bevelSize: 0.0015, bevelSegments: 4, curveSegments: 16 });
+    arm.rotateZ(a).rotateY(-Math.PI / 2).translate(xa + 0.007, TLR_AXY, 0); add(tagMesh(arm, 'glass'));
+    add(tagMesh(new THREE.LatheGeometry(tlrRound([[0.0001, 0, 0], [0.0045, 0, 0.001], [0.0045, 0.006, 0], [0.0095, 0.012, 0.004], [0.011, 0.03, 0.006], [0.0085, 0.048, 0.003], [0.0001, 0.05, 0]], 0.0006).map(([r, y]) => new THREE.Vector2(r, y)), 32).rotateZ(-Math.PI / 2).translate(xa + 0.0075, py, pz), 'label'));
+  }
+  return { g, xw };
+}
+// the closed belt loop round two grooves in the plane x: wheel U (y, z, radius of the belt's centre line) above wheel L
+function tlrBelt(x, U, L, rr) { const [yu, zu, ru] = U, [yl, zl, rl] = L, dy = yu - yl, dz = zu - zl, d = Math.hypot(dy, dz), ph = Math.atan2(dy, dz), be = Math.acos((rl - ru) / d), pts = [];
+  const P = (yc, zc, r, a) => fmV(x, yc + r * Math.sin(a), zc + r * Math.cos(a)), line = (p, q, n) => { for (let i = 1; i < n; i++) pts.push(p.clone().lerp(q, i / n)); };
+  const nu = Math.max(8, Math.round(2 * be * ru / 0.004)), nl = Math.max(16, Math.round((2 * Math.PI - 2 * be) * rl / 0.006));
+  for (let i = 0; i <= nu; i++) pts.push(P(yu, zu, ru, ph + be - 2 * be * i / nu));
+  line(P(yu, zu, ru, ph - be), P(yl, zl, rl, ph - be), Math.round(d * Math.sin(be) / 0.008));
+  for (let i = 0; i <= nl; i++) pts.push(P(yl, zl, rl, ph - be - (2 * Math.PI - 2 * be) * i / nl));
+  line(P(yl, zl, rl, ph + be - 2 * Math.PI), P(yu, zu, ru, ph + be), Math.round(d * Math.sin(be) / 0.008));
+  const c = new THREE.CatmullRomCurve3(pts, true, 'centripetal'); c.getPointAt = c.getPoint; c.getTangentAt = c.getTangent;
+  return { geo: new THREE.TubeGeometry(c, pts.length, rr, 12, true), at: (yp) => { const out = []; for (const [p, q] of [[P(yu, zu, ru, ph - be), P(yl, zl, rl, ph - be)], [P(yu, zu, ru, ph + be), P(yl, zl, rl, ph + be)]]) { const t = (p.y - yp) / (p.y - q.y); out.push(p.z + (q.z - p.z) * t); } return out; } }; }
+// the treadle stand's cast parts (meshed once): a side frame (z, y) with a wheel boss, scrolls, a treadle pivot boss and
+// feet; the spider (x, y) between the frames at the back; the lattice treadle plate (x, z)
+function tlrFrameD() { const S = [], m = s => s.map(([z, y, r]) => [-z, y, r]), both = s => { S.push(s, m(s)); };
+  both([[0.207, -0.012, 0.0135], [0.196, 0.3, 0.0125], [0.180, 0.7, 0.012], [0.178, 0.734, 0.012]]);   // the legs
+  S.push([[-0.196, 0.7275, 0.0128], [0.196, 0.7275, 0.0128]]);   // the top rail under the table
+  both([[0.198, 0.008, 0.0095], [0.236, 0.008, 0.0085]]);   // the feet
+  const arch = []; for (let i = 0; i <= 16; i++) { const z = -0.198 + 0.396 * i / 16; arch.push([z, 0.098 - 0.048 * (z / 0.198) ** 2, 0.0095]); } S.push(arch);
+  S.push([[0, 0.1, 0.021], [0.0001, 0.1, 0.021]], [[0, 0.4, 0.033], [0.0001, 0.4, 0.033]], [[0, 0.1, 0.009], [0, 0.4, 0.009]]);   // pivot boss, wheel boss, the bar between
+  both(tlrBez([[0.02, 0.395], [0.1, 0.37], [0.12, 0.49], [0.186, 0.5]], 0.0075));   // C scrolls from the boss out to the legs
+  both(tlrBez([[0.018, 0.375], [0.07, 0.3], [0.16, 0.31], [0.193, 0.22]], 0.0075));
+  both(tlrBez([[0.012, 0.43], [0.02, 0.56], [0.14, 0.55], [0.11, 0.66]], 0.0075).concat(tlrCurl(0.085, 0.655, 0.025, 0.007, 0, 0.85, 0.0075, 0.0055).slice(1)));   // a lyre up from the boss, curling in
+  both(tlrBez([[0.0, 0.52], [0.0, 0.6], [0.03, 0.68], [0.02, 0.716]], 0.0065));
+  both(tlrCurl(0.15, 0.62, 0.028, 0.006, 0.0, -0.95, 0.007, 0.005));   // a curl hung off each leg
+  return tlrStrokeD(S, 0.007); }
+function tlrSpiderD() { const S = [], both = s => { S.push(s, s.map(([x, y, r]) => [-x, y, r])); };
+  both(tlrBez([[0.385, 0.712], [0.3, 0.705], [0.235, 0.47], [0.165, 0.455]], 0.0105, 0.0095)); both(tlrBez([[0.16, 0.415], [0.23, 0.4], [0.3, 0.33], [0.385, 0.3]], 0.0095, 0.0105));
+  const bars = tlrStrokeD(S, 0.008), panel = tlrPolyD(tlrRound([[-0.172, 0.403, 0.012], [0.172, 0.403, 0.012], [0.172, 0.477, 0.012], [-0.172, 0.477, 0.012]], 0.001));
+  return (x, y) => { let hole = Infinity; for (const c of [-0.12, -0.06, 0, 0.06, 0.12]) { const px = (x - c) / 0.022, py = (y - 0.44) / 0.0155, k0 = Math.hypot(px, py), k1 = Math.hypot(px / 0.022, py / 0.0155); hole = Math.min(hole, k1 ? k0 * (k0 - 1) / k1 : -0.0155); }
+    return sdMin(bars(x, y), sdMax(panel(x, y), -hole, 0.003), 0.008); }; }
+// the lattice treadle as a cast plate: a rounded outline with diamond holes (bars at 45 deg, clipped to a 2.2 cm
+// border), extruded 12 mm with a 2.5 mm round-over (a cut-out plate: ~6k vertices; as a surface-nets field it was 129k)
+function tlrClip(P, x0, y0, x1, y1) { let o = P; for (const [ax, k, s] of [[0, x0, 1], [0, x1, -1], [1, y0, 1], [1, y1, -1]]) { const I = o; o = [];
+    for (let i = 0; i < I.length; i++) { const a = I[i], b = I[(i + 1) % I.length], ia = s * (a[ax] - k) >= 0, ib = s * (b[ax] - k) >= 0; if (ia) o.push(a);
+      if (ia !== ib) { const t = (k - a[ax]) / (b[ax] - a[ax]); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } } if (!o.length) return o; }
+  return o; }
+function tlrTreadleGeo() {
+  if (TLR_GEO.treadle) return TLR_GEO.treadle.clone();
+  const hx = 0.27, hz = 0.14, bd = 0.022, p = 0.052, w = 0.0045, sh = pkRR(2 * hx, 2 * hz, 0.02), q = (p - 2 * w) / 2;
+  for (let i = -8; i <= 8; i++) for (let j = -8; j <= 8; j++) { const uc = (i + 0.5) * p, vc = (j + 0.5) * p, dia = [[uc - q, vc - q], [uc + q, vc - q], [uc + q, vc + q], [uc - q, vc + q]].map(([u, v]) => [(u + v) * Math.SQRT1_2, (u - v) * Math.SQRT1_2]);
+    const c = tlrClip(dia, -hx + bd, -hz + bd, hx - bd, hz - bd); if (c.length < 3) continue; let A = 0; for (let k = 0; k < c.length; k++) { const a = c[k], b = c[(k + 1) % c.length]; A += a[0] * b[1] - b[0] * a[1]; }
+    if (Math.abs(A) / 2 < 0.00012) continue; const C = []; for (const pt of c) { const l = C[C.length - 1]; if (!l || Math.hypot(pt[0] - l[0], pt[1] - l[1]) > 0.002) C.push(pt); }
+    if (C.length > 2 && Math.hypot(C[0][0] - C[C.length - 1][0], C[0][1] - C[C.length - 1][1]) < 0.002) C.pop(); if (C.length < 3) continue;
+    sh.holes.push(new THREE.Path(tlrRound(C.map(([x, z]) => [x, z, 0.003]), 0.001).map(([x, z]) => new THREE.Vector2(x, -z)))); }
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.007, bevelEnabled: true, bevelThickness: 0.0025, bevelSize: 0.0025, bevelSegments: 4, curveSegments: 8 }); g.rotateX(-Math.PI / 2).translate(0, -0.006, 0);
+  TLR_GEO.treadle = g; return g.clone(); }
+// a straight rod between two points (CylinderGeometry, rows every ~1 cm so audits see where it passes)
+function tlrRod(a, b, r, zone, seg = 16) { const v = b.clone().sub(a), L = v.length(); return tagMesh(lbAlong(new THREE.CylinderGeometry(r, r, L, seg, Math.max(1, Math.round(L / 0.01))).translate(0, L / 2, 0), a, v), zone); }
 function sewingMachineMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  if (P.kind === 'portable') { tzHead(add, 0, 0); return centreGroup(new THREE.Group().add(g)); }
-  add(rwBox(0.9, 0.03, 0.45, 0, 0.74, 0, 'label'));
-  for (const sx of [-1, 1]) { for (const sz of [-1, 1]) { add(rwBox(0.05, 0.015, 0.06, sx * 0.38, 0, sz * 0.19, 'glass')); bcStrut(add, fmV(sx * 0.38, 0.01, sz * 0.19), fmV(sx * 0.38, 0.745, sz * 0.17), 0.03, 'glass', 0.03); }
-    add(rwBox(0.024, 0.03, 0.37, sx * 0.38, 0.365, 0, 'glass')); add(rwBox(0.024, 0.03, 0.37, sx * 0.38, 0.065, 0, 'glass')); }
-  add(rwBox(0.76, 0.03, 0.03, 0, 0.15, -0.17, 'glass'));
-  add(tagMesh(new THREE.CylinderGeometry(0.008, 0.008, 0.78, 8, 16).rotateZ(Math.PI / 2).translate(0, 0.08, 0), 'glass')); add(rwBox(0.5, 0.02, 0.26, 0, 0.07, 0.02, 'glass'));
-  add(tagMesh(new THREE.TorusGeometry(0.16, 0.01, 8, 48).rotateY(Math.PI / 2).translate(0.32, 0.38, 0), 'glass')); add(fsCyl(0.03, 0.04, 'x', 0.32, 0.38, 0, 'glass', 24)); add(fsCyl(0.01, 0.08, 'x', 0.35, 0.38, 0, 'glass', 10));
-  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; add(gaTube([fmV(0.32, 0.38 + 0.02 * Math.sin(a), 0.02 * Math.cos(a)), fmV(0.32, 0.38 + 0.16 * Math.sin(a), 0.16 * Math.cos(a))], () => 0.006, 6, COL.glass, 4)); }
-  const y0 = tzHead(add, 0.0, 0.77);
-  for (const dz of [-0.01, 0.01]) add(gaTube([fmV(0.32, 0.54, dz), fmV(0.19, y0 + 0.136, dz)], () => 0.003, 6, COL.cap, 12));
+  if (P.kind === 'portable') {   // a hand-crank machine on its wooden base
+    add(sfBox(0.45, 0.052, 0.25, 0.0105, 0, 0, 'label', 0.009, 0.03)); const H = tlrHead(true); H.g.position.y = 0.052 + 0.032 - 0.0003; g.add(H.g);
+    return centreGroup(new THREE.Group().add(g)); }
+  // ---- the treadle: the head set in the cabinet top, the belt through two slots at the well's right end ----
+  const XB = 0.32, YT = 0.77, H = tlrHead(false), hx = XB - H.xw, yb = 0.7717; H.g.position.set(hx, yb, 0); g.add(H.g);
+  const YW = 0.4, rbw = 0.161, rbBelt = rbw - 0.003, rhBelt = 0.0645 - 0.003, belt = tlrBelt(XB, [yb + TLR_AXY, 0, rhBelt], [YW, 0, rbBelt], 0.0025);
+  add(tagMesh(belt.geo, 'liquid'));
+  // the cabinet top (92 x 45 x 3 cm) with the head's well and two belt slots where the belt's runs cross it
+  // (the top's 3 mm bevel closes a hole by 3 mm at mid-board, so the outlines carry 1.5 + 3 mm of play)
+  const wx0 = hx + 0.0105 - 0.1855 - 0.0045, wx1 = hx + 0.0105 + 0.1855 + 0.0045, wz = 0.089 + 0.0045, zs = [...belt.at(YT), ...belt.at(YT - 0.015), ...belt.at(YT - 0.03)];
+  const zb = Math.min(Math.min(...zs) - 0.0085, -wz - 0.012), zf = Math.max(Math.max(...zs) + 0.0085, wz + 0.012), lw = 0.0095;
+  const well = tlrRound([[wx0, -wz, 0.0125], [XB - lw, -wz, 0.003], [XB - lw, zb, lw * 0.99], [XB + lw, zb, lw * 0.99], [XB + lw, -wz, 0.003], [wx1, -wz, 0.0125], [wx1, wz, 0.0125], [XB + lw, wz, 0.003], [XB + lw, zf, lw * 0.99], [XB - lw, zf, lw * 0.99], [XB - lw, wz, 0.003], [wx0, wz, 0.0125]], 0.0015);
+  const top = pkRR(0.92 - 0.006, 0.45 - 0.006, 0.012); top.holes.push(new THREE.Path(well.map(([x, z]) => new THREE.Vector2(x, -z))));
+  const tg = new THREE.ExtrudeGeometry(top, { depth: 0.024, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 4, curveSegments: 8 }); tg.rotateX(-Math.PI / 2).translate(0, YT - 0.027, 0); add(tagMesh(tg, 'label'));
+  for (const s of [-1, 1]) add(sfBox(XB - 0.03 - wx0 - 0.01, 0.0253, 0.03, (wx0 + 0.01 + XB - 0.03) / 2, 0.715, s * (wz + 0.003), 'label', 0.002));   // the battens the bed rests on
+  // a drawer box under the left of the top: two drawers with turned knobs
+  add(sfBox(0.27, 0.1253, 0.41, -0.235, 0.615, 0, 'label', 0.004, 0.004));
+  for (let k = 0; k < 2; k++) { const y = 0.621 + k * 0.059; add(sfBox(0.256, 0.054, 0.012, -0.235, y, 0.2035, 'label', 0.0035, 0.004));
+    add(tagMesh(new THREE.LatheGeometry(tlrRound([[0.0001, 0, 0], [0.006, 0, 0], [0.005, 0.006, 0.003], [0.011, 0.014, 0.004], [0.009, 0.022, 0.006], [0.0001, 0.0225, 0]], 0.0005).map(([r, y]) => new THREE.Vector2(r, y)), 32).rotateX(Math.PI / 2).translate(-0.235, y + 0.027, 0.2085), 'label')); }
+  // the iron: two side frames, the spider between them at the back, the band wheel on the right frame's boss
+  const fr = tlrPlate('frame', tlrFrameD(), -0.25, 0, 0.25, 0.742, 0.011, 0.005, 0.003, 'zy', true);
+  for (const s of [-1, 1]) add(tagMesh(fr.clone().translate(s * 0.39, 0, 0), 'glass'));
+  add(tagMesh(tlrPlate('spider', tlrSpiderD(), -0.4, 0.28, 0.4, 0.725, 0.0085, 0.004, 0.003, 'xy').translate(0, 0, -0.19), 'glass'));
+  const wh = (prof, seg) => { const m = tlrLatheX(prof, seg, 'glass'); m.geometry.translate(0, YW, 0); return add(m); };
+  wh(tlrRimProf(0.141, rbw, 0.018, 0.003, 0.0029, rbBelt - 0.0022).map(([r, x]) => [r, x + XB]), 128);
+  wh(tlrRound([[0, XB - 0.022, 0], [0.026, XB - 0.022, 0.003], [0.026, XB + 0.024, 0.003], [0, XB + 0.024, 0]], 0.0008), 40);   // the hub
+  wh(tlrRound([[0, XB + 0.015, 0], [0.0115, XB + 0.015, 0], [0.0115, 0.389, 0], [0, 0.389, 0]], 0.001), 24);   // the axle into the frame
+  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + 0.3, pt = (r, b) => fmV(XB, YW + r * Math.sin(a + b), r * Math.cos(a + b));
+    add(gaTube([pt(0.02, 0), pt(0.06, 0.2), pt(0.1, 0.25), pt(0.143, 0.16)], t => 0.0068 - 0.0018 * t, 16, COL.glass, 40)); }
+  // the crank on the hub's inner end, the pitman rod down to a lug at the treadle's back right, the treadle on its pivots
+  const ca = -2.0, cr = 0.04, pin = [YW + cr * Math.sin(ca), cr * Math.cos(ca)], cs = new THREE.Shape(); cs.absarc(0, 0, 0.016, Math.PI / 2, 3 * Math.PI / 2, false); cs.absarc(cr, 0, 0.011, -Math.PI / 2, Math.PI / 2, false);
+  const crank = new THREE.ExtrudeGeometry(cs, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.0015, bevelSize: 0.0015, bevelSegments: 4, curveSegments: 16 });
+  crank.rotateZ(Math.PI - ca).rotateY(Math.PI / 2).translate(XB - 0.029, YW, 0); add(tagMesh(crank, 'glass'));
+  const XP = XB - 0.042, TY = 0.1, lug = [TY + 0.006 + 0.0085, -0.1];
+  wh(tlrRound([[0, XP - 0.012, 0], [0.006, XP - 0.012, 0.0012], [0.006, XB - 0.028, 0], [0, XB - 0.028, 0]], 0.0005).map(([r, x]) => [r, x]), 20).geometry.translate(0, pin[0] - YW, pin[1]);
+  for (const [y, z] of [pin, lug]) add(tlrLatheX(tlrRound([[0.0058, XP - 0.007, 0], [0.0125, XP - 0.007, 0.002], [0.0125, XP + 0.007, 0.002], [0.0058, XP + 0.007, 0]], 0.0005).concat([[0.0058, XP - 0.007]]), 32, 'glass')).geometry.translate(0, y, z);
+  const pa = fmV(XP, pin[0], pin[1]), pb = fmV(XP, lug[0], lug[1]), dv = pa.clone().sub(pb).normalize(); add(tlrRod(pb.clone().addScaledVector(dv, 0.011), pa.clone().addScaledVector(dv, -0.011), 0.0058, 'glass'));
+  add(tagMesh(tlrTreadleGeo().translate(0, TY, 0), 'glass'));
+  const mir = (pr, s) => { const q = pr.map(([r, x]) => [r, s * x]); return s < 0 ? q.reverse() : q; };   // mirrored in x: reversed so it still faces out
+  for (const s of [-1, 1]) { add(tlrLatheX(mir(tlrRound([[0, 0.256, 0], [0.0155, 0.256, 0.003], [0.0155, 0.286, 0.003], [0, 0.286, 0]], 0.0006), s), 32, 'glass')).geometry.translate(0, TY, 0);
+    add(tlrLatheX(mir(tlrRound([[0, 0.28, 0], [0.0075, 0.28, 0], [0.0075, 0.392, 0], [0, 0.392, 0]], 0.001), s), 20, 'glass')).geometry.translate(0, TY, 0); }
+  add(sfBox(0.026, 0.02, 0.024, XP - 0.021, TY + 0.0045, lug[1], 'glass', 0.002, 0.003));   // the lug the pitman hooks on
+  wh(tlrRound([[0, XP - 0.032, 0], [0.0055, XP - 0.032, 0.001], [0.0055, XP + 0.011, 0.001], [0, XP + 0.011, 0]], 0.0005), 20).geometry.translate(0, lug[0] - YW, lug[1]);
   return centreGroup(new THREE.Group().add(g));
 }
+// a monotone cubic through keys [[x, y], ...] (no overshoot; flat at a key that is a local max / min)
+function tlrMono(K) { const n = K.length, X = K.map(k => k[0]), Y = K.map(k => k[1]), d = [], m = new Array(n);
+  for (let i = 0; i < n - 1; i++) d.push((Y[i + 1] - Y[i]) / (X[i + 1] - X[i]));
+  m[0] = d[0]; m[n - 1] = d[n - 2]; for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+  for (let i = 0; i < n - 1; i++) { if (d[i] === 0) { m[i] = m[i + 1] = 0; continue; } const a = m[i] / d[i], b = m[i + 1] / d[i], s = a * a + b * b; if (s > 9) { const t = 3 / Math.sqrt(s); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; } }
+  return x => { if (x <= X[0]) return Y[0]; if (x >= X[n - 1]) return Y[n - 1]; let i = 0; while (x > X[i + 1]) i++; const h = X[i + 1] - X[i], t = (x - X[i]) / h, t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * Y[i] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * Y[i + 1] + (t3 - t2) * h * m[i + 1]; }; }
+// a swept bar: path points (Vector3) with an up vector per point (n); the section a superellipse hw x hh (exponent ex)
+// from sec(t) -> [hw, hh, ex]; b = t x n so the loops wind outward; both ends closed (swLoops' poles)
+function tlrSweep(pts, ups, sec, M, col) { const rows = [];
+  for (let i = 0; i < pts.length; i++) { const p = pts[i], t = pts[Math.min(i + 1, pts.length - 1)].clone().sub(pts[Math.max(i - 1, 0)]).normalize(), n = ups[i].clone().addScaledVector(t, -ups[i].dot(t)).normalize(), b = t.clone().cross(n), [hw, hh, ex] = sec(i / (pts.length - 1)), lp = [];
+    for (let j = 0; j < M; j++) { const a = 2 * Math.PI * j / M, c = Math.cos(a), s = Math.sin(a), e = 2 / ex, u = Math.sign(c) * Math.abs(c) ** e * hw, v = Math.sign(s) * Math.abs(s) ** e * hh; lp.push([p.x + b.x * u + n.x * v, p.y + b.y * u + n.y * v, p.z + b.z * u + n.z * v]); }
+    rows.push(lp); }
+  return swLoops(rows, col, false); }
+// ---- the dress form (a size 8-10 padded form: hip 93, waist 67, bust 90 cm, 37 cm across the shoulders) ----
+// The user, 12-07: "the torso is a low-sided loft, flat facets everywhere and a hard crease over the shoulder". Now a
+// smooth loft of superellipse sections (flatter at the arm plates), its rows spaced by surface length (dense over the
+// shoulder slope), 300 columns; bust, shoulder blades and seat as soft bumps; princess, side and shoulder seams as
+// 0.8 mm grooves in the linen cover. Torso-local: y 0 = the bottom plate, front = +z.
+const TLR_DF = { A: tlrMono([[0, 0.150], [0.04, 0.163], [0.085, 0.168], [0.17, 0.150], [0.26, 0.122], [0.33, 0.130], [0.40, 0.145], [0.46, 0.150], [0.52, 0.166], [0.552, 0.179], [0.568, 0.181], [0.585, 0.164], [0.60, 0.120], [0.612, 0.080], [0.62, 0.058], [0.635, 0.052], [0.69, 0.048]]),
+  B: tlrMono([[0, 0.105], [0.04, 0.115], [0.085, 0.118], [0.17, 0.106], [0.26, 0.090], [0.33, 0.094], [0.40, 0.098], [0.46, 0.097], [0.52, 0.088], [0.56, 0.074], [0.59, 0.062], [0.615, 0.055], [0.635, 0.049], [0.69, 0.045]]),
+  P: tlrMono([[0, 2.0], [0.3, 2.0], [0.44, 2.3], [0.52, 2.7], [0.57, 2.6], [0.61, 2.2], [0.63, 2.0], [0.69, 2.0]]), C: tlrMono([[0, 0], [0.26, 0.002], [0.42, 0.006], [0.55, 0.0], [0.62, 0.004], [0.69, 0.012]]),
+  FP: tlrMono([[0, 0.42], [0.26, 0.36], [0.425, 0.43], [0.5, 0.55], [0.56, 0.78], [0.6, 1.05], [0.62, 1.2]]), BP: tlrMono([[0, 0.45], [0.26, 0.38], [0.48, 0.45], [0.56, 0.7], [0.61, 1.1]]), TOP: 0.69 };
+const tlrAng = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+const tlrG = (d, s) => Math.exp(-(d / s) * (d / s));
+// the radius of the form at angle th (0 = +x side, PI/2 = front) and height y; seams = the grooves
+function tlrDfR(th, y, seams = true) { const D = TLR_DF, a = D.A(y), b = D.B(y), p = D.P(y), c = Math.cos(th), s = Math.sin(th);
+  let R = Math.pow(Math.abs(c / a) ** p + Math.abs(s / b) ** p, -1 / p);
+  for (const sg of [-1, 1]) { R += 0.025 * tlrG(tlrAng(th, Math.PI / 2 + sg * 0.43), 0.34) * tlrG(y - 0.425, y < 0.425 ? 0.052 : 0.085);   // bust
+    R += 0.006 * tlrG(tlrAng(th, -Math.PI / 2 + sg * 0.5), 0.35) * tlrG(y - 0.48, 0.06); }   // shoulder blades
+  R += 0.010 * tlrG(tlrAng(th, -Math.PI / 2), 0.75) * tlrG(y - 0.07, 0.07) + 0.006 * tlrG(tlrAng(th, Math.PI / 2), 0.6) * tlrG(y - 0.15, 0.06);   // seat, belly
+  if (seams) { const fade = sstep(0.0, 0.012, y) * (1 - sstep(0.612, 0.625, y)), lines = [0, Math.PI, Math.PI / 2 + D.FP(y), Math.PI / 2 - D.FP(y), -Math.PI / 2 + D.BP(y), -Math.PI / 2 - D.BP(y)];
+    let gr = 0; for (let k = 0; k < lines.length; k++) gr = Math.max(gr, tlrG(tlrAng(th, lines[k]) * R, 0.0026) * (k < 2 ? 1 : 1 - sstep(0.6, 0.62, y)));
+    R -= 0.0008 * gr * fade; }
+  return R; }
+const tlrDfP = (th, y, seams = true) => { const R = tlrDfR(th, y, seams); return [R * Math.cos(th), y, TLR_DF.C(y) + R * Math.sin(th)]; };
+// the surface point + outward normal (finite differences) at (th, y)
+function tlrDfN(th, y) { const p = tlrDfP(th, y, false), e = 0.0015, a = tlrDfP(th + e / 0.12, y, false), b = tlrDfP(th, y + e, false), u = fmV(a[0] - p[0], a[1] - p[1], a[2] - p[2]), v = fmV(b[0] - p[0], b[1] - p[1], b[2] - p[2]); return [fmV(...p), v.cross(u).normalize()]; }
+function tlrDfTorso() {
+  if (TLR_GEO.dfTorso) return TLR_GEO.dfTorso.clone();
+  const M = 300, TH = Array.from({ length: M }, (_, j) => 2 * Math.PI * j / M), rows = [], rr = 0.016, rn = 0.004, T = TLR_DF.TOP;
+  const ring = (y, f) => TH.map(th => { const R = tlrDfR(th, y); return f(R, th); });
+  // the flat bottom (rings toward the centre) and its rounded edge, then rows up the body spaced by surface length
+  for (const t of [0.15, 0.35, 0.55, 0.72, 0.86, 0.96]) rows.push(ring(rr, (R, th) => [(R - rr) * t * Math.cos(th), 0, TLR_DF.C(0) + (R - rr) * t * Math.sin(th)]));
+  for (let k = 0; k <= 8; k++) { const ph = Math.PI / 2 * k / 8, ins = rr * (1 - Math.sin(ph)), y = rr * (1 - Math.cos(ph)); rows.push(ring(rr, (R, th) => [(R - ins) * Math.cos(th), y, TLR_DF.C(y) + (R - ins) * Math.sin(th)])); }
+  let y = rr; while (y < T - rn) { const dA = Math.abs(TLR_DF.A(y + 0.001) - TLR_DF.A(y)) / 0.001, dB = Math.abs(TLR_DF.B(y + 0.001) - TLR_DF.B(y)) / 0.001; y = Math.min(T - rn, y + 0.004 / Math.sqrt(1 + Math.max(dA, dB) ** 2)); rows.push(ring(y, (R, th) => tlrDfP(th, y))); }
+  for (let k = 1; k <= 6; k++) { const ph = Math.PI / 2 * k / 6, ins = rn * (1 - Math.cos(ph)), yy = T - rn + rn * Math.sin(ph); rows.push(ring(T - rn, (R, th) => [(R - ins) * Math.cos(th), yy, TLR_DF.C(T) + (R - ins) * Math.sin(th)])); }
+  for (const t of [0.8, 0.55, 0.3, 0.12]) rows.push(ring(T - rn, (R, th) => [(R - rn) * t * Math.cos(th), T, TLR_DF.C(T) + (R - rn) * t * Math.sin(th)]));
+  const m = swLoops(rows, COL.cap, false); TLR_GEO.dfTorso = m.geometry; return m.geometry.clone(); }
+// a flared skirt pinned at the waist: one closed shell (down the inside, round the hem, up the outside), soft folds
+// growing toward the hem, a waistband over its top edge
+function tlrDfSkirt() {
+  if (TLR_GEO.dfSkirt) return TLR_GEO.dfSkirt.map(g => g.clone());
+  const M = 240, TH = Array.from({ length: M }, (_, j) => 2 * Math.PI * j / M), yh = 0.085, yt = 0.275, yb = -0.3, th2 = 0.002;
+  // gathered at the waistband: 16 folds 2 mm deep there growing to 13 mm at the hem; the fold valleys' inside rests
+  // 0.4 mm off the cover, so it stands clear over the hips, then flares out below them (the flare grows in over 8 cm:
+  // a sudden 15 deg made a crease line)
+  const A = y => 0.0022 + 0.0108 * sstep(yt, yb, y), off = y => A(y) + 0.0024, fl = u => u < 0.08 ? u * u / 0.16 : u - 0.04;
+  const Rs = (th, y) => (y >= yh ? tlrDfR(th, y, false) + off(y) : tlrDfR(th, yh, false) + off(yh) + fl(yh - y) * 0.27) + A(y) * Math.cos(16 * th + 0.4);
+  const P = (th, y, off) => { const R = Rs(th, y) + off, c = y >= 0 ? TLR_DF.C(Math.min(y, yt)) : 0; return [R * Math.cos(th), y, c + R * Math.sin(th)]; };
+  const ys = []; for (let y = yt; y > yb + 1e-9; y -= 0.006) ys.push(y); ys.push(yb);
+  const rows = []; for (const y of ys) rows.push(TH.map(th => P(th, y, -th2)));
+  for (const ph of [0.25, 0.5, 0.75]) rows.push(TH.map(th => P(th, yb - 0.001 * Math.sin(Math.PI * ph), -th2 + th2 * ph)));
+  for (const y of ys.slice().reverse()) rows.push(TH.map(th => P(th, y, 0)));
+  const skirt = swLoops(rows, COL.liquid, true).geometry;
+  // the waistband: a 2.8 cm band round the waist, its section wound inner-up, top, outer-down so it faces out
+  const sec = [[0.0003, 0.262], [0.0003, 0.29], [0.0038, 0.2918], [0.0073, 0.29], [0.0073, 0.262], [0.0038, 0.2602]], bandRows = [];
+  for (const th of TH) bandRows.push(sec.map(([o, y]) => { const R = tlrDfR(th, y, false) + o; return [R * Math.cos(th), y, TLR_DF.C(y) + R * Math.sin(th)]; }));
+  const band = swLoops(bandRows, COL.liquid, true).geometry;
+  TLR_GEO.dfSkirt = [skirt, band]; return [skirt.clone(), band.clone()]; }
+// a tape measure draped round the back of the neck: it lies on the shoulders and round the neck, then each end hangs
+// straight down the front, resting on the chest and falling free below the bust (where the cover curves back in), a
+// metal tip on each end; a 16 x 1 mm strip (thinner vanished on the cover in clay)
+function tlrDfTape() {
+  if (TLR_GEO.dfTape) return TLR_GEO.dfTape.map(g => g.clone());
+  const off = 0.0008, at = (th, y) => { const [p, n] = tlrDfN(th, y); return [p.addScaledVector(n, off), n]; };
+  const hang = (th, ye) => { const out = []; let keep = null;
+    for (let y = 0.598; y >= ye - 1e-9; y -= 0.004) { const [p, n] = at(th, y), d = fmV(Math.cos(th), 0, Math.sin(th)), r = p.x * d.x + (p.z - TLR_DF.C(y)) * d.z;
+      if (!keep || r >= keep.r) keep = { r, p: p.clone(), n }; out.push([fmV(keep.p.x, y, keep.p.z), keep.n]); }
+    return out; };
+  const L = hang(Math.PI / 2 + 0.6, 0.31), Rt = hang(Math.PI / 2 - 0.6, 0.34);
+  const top = [[Math.PI / 2 + 0.6, 0.598], [Math.PI / 2 + 1.05, 0.606], [Math.PI - 0.2, 0.612], [-Math.PI + 0.55, 0.616], [-Math.PI / 2 - 0.45, 0.619], [-Math.PI / 2, 0.621], [-Math.PI / 2 + 0.45, 0.619], [-0.55, 0.616], [0.2, 0.612], [Math.PI / 2 - 1.05, 0.606], [Math.PI / 2 - 0.6, 0.598]];
+  const c = new THREE.CatmullRomCurve3(top.map(([th, y]) => at(th, y)[0]), false, 'centripetal'), N = Math.round(c.getLength() / 0.004), mid = [];
+  for (let i = 1; i < N; i++) { const q = c.getPointAt(i / N), th = Math.atan2(q.z - TLR_DF.C(q.y), q.x); mid.push(at(th, q.y)); }
+  const path = [...L.slice().reverse(), ...mid, ...Rt], pts = path.map(e => e[0].clone()), ups = path.map(e => e[1].clone());
+  // smooth where the hanging ends meet the curve over the shoulders (a kink folded the strip there: zigzag 4 pairs)
+  for (const j0 of [L.length - 1, L.length + mid.length]) for (let pass = 0; pass < 6; pass++) { const P0 = pts.map(p => p.clone()), U0 = ups.map(u => u.clone());
+    for (let k = Math.max(1, j0 - 6); k <= Math.min(pts.length - 2, j0 + 6); k++) { pts[k] = P0[k - 1].clone().multiplyScalar(0.25).addScaledVector(P0[k], 0.5).addScaledVector(P0[k + 1], 0.25); ups[k] = U0[k - 1].clone().add(U0[k]).add(U0[k + 1]).normalize(); } }
+  const tape = tlrSweep(pts, ups, () => [0.008, 0.0005, 6], 16, COL.label).geometry, tips = [];
+  for (const [P0, P1, n] of [[pts[0], pts[1], ups[0]], [pts[pts.length - 1], pts[pts.length - 2], ups[ups.length - 1]]]) {
+    const t = P1.clone().sub(P0).normalize(), nn = n.clone().addScaledVector(t, -n.dot(t)).normalize(), b = t.clone().cross(nn), box = new THREE.BoxGeometry(0.0175, 0.012, 0.0022, 2, 2, 1);
+    box.applyMatrix4(new THREE.Matrix4().makeBasis(b, t, nn).setPosition(P0.clone().addScaledVector(t, 0.005))); tips.push(box); }
+  TLR_GEO.dfTape = [tape, ...tips]; return TLR_GEO.dfTape.map(g => g.clone()); }
 function dressFormMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, yt = 0.92;
-  if (P.stand !== 'none') {   // (12-07) "No stand": the torso alone (with the skirt on, it stands on the hem)
-  add(tagMesh(new THREE.SphereGeometry(0.03, 24, 16).translate(0, 0.07, 0), 'glass'));
-  for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + 0.5, c = Math.cos(a), s = Math.sin(a); bcStrut(add, fmV(0, 0.07, 0), fmV(0.3 * c, 0.025, 0.3 * s), 0.03, 'glass', 0.02); add(fsCyl(0.025, 0.02, 'y', 0.3 * c, 0.01, 0.3 * s, 'glass', 24)); }
-  cnUp(add, 0, 0.07, yt + 0.03, 0, 0.015, 'glass'); add(fsCyl(0.025, 0.06, 'y', 0, 0.6, 0, 'glass', 24)); }
-  const pr = [[0.0002, 0], [0.15, 0], [0.17, 0.05], [0.165, 0.12], [0.12, 0.24], [0.13, 0.3], [0.16, 0.38], [0.165, 0.44], [0.15, 0.5], [0.1, 0.54], [0.055, 0.57], [0.05, 0.62], [0.055, 0.63], [0.0002, 0.635]];
-  const shW = (r, y, th) => { const k = 0.28 * Math.max(0, 1 - Math.pow((y - 0.5) / 0.075, 2)), c = Math.cos(th); return [r * (1 + k * c * c), y]; };
-  add(tagMesh(lbRev(pr, COL.cap, shW, 48).geometry.scale(1, 1, 0.72).translate(0, yt, 0), 'cap'));
-  if (P.dress === 'skirt') { const o = []; for (let k = 0; k <= 10; k++) { const t = k / 10; o.push(new THREE.Vector2(0.28 - 0.159 * Math.pow(t, 0.8), t * 0.54)); } for (let k = 10; k >= 0; k--) o.push(new THREE.Vector2(o[k].x - 0.004, o[k].y)); o.push(o[0].clone());
-    add(tagMesh(new THREE.LatheGeometry(o, 48).scale(1, 1, 0.75).translate(0, yt + 0.24 - 0.54, 0), 'liquid'));
-    const tp = [[-0.07, 0.3, 0.083], [-0.062, 0.5, 0.106], [-0.064, 0.54, 0.066], [-0.07, 0.568, 0], [0, 0.578, -0.044], [0.07, 0.568, 0], [0.064, 0.54, 0.066], [0.062, 0.5, 0.106], [0.07, 0.3, 0.083]];
-    add(gaTube(tp.map(([x, y, z]) => fmV(x, yt + y, z)), () => 0.005, 6, COL.label, 80)); }
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, Y0 = 0.78;
+  // the stand: a curved tripod round a turned hub (a finial under it), a turned wooden column, the height collar with
+  // its thumb screw, the steel tube up into the form's bottom plate
+  const lath = (prof, n, seg, zone) => tagMesh(new THREE.LatheGeometry(chlSpline(prof, n).map(([r, y]) => new THREE.Vector2(r, y)), seg), zone);
+  if (P.stand !== 'none') {   // (12-07, props-nostand) "No stand": the form alone (bare it sits on its bottom plate; with the skirt on, it stands on the hem)
+  add(lath([[0.0002, 0.075], [0.006, 0.082], [0.016, 0.1], [0.022, 0.118], [0.02, 0.135], [0.028, 0.15], [0.034, 0.162], [0.034, 0.232], [0.028, 0.245], [0.0002, 0.247]], 80, 48, 'label'));
+  for (let k = 0; k < 3; k++) { const ph = -Math.PI / 2 + k * 2 * Math.PI / 3, er = fmV(Math.cos(ph), 0, Math.sin(ph)), B = [[0.02, 0.212], [0.1, 0.214], [0.16, 0.06], [0.262, 0.024]], pts = [], ups = [];
+    for (let i = 0; i <= 64; i++) { const t = i / 64, a = (1 - t) ** 3, b = 3 * (1 - t) ** 2 * t, cc = 3 * (1 - t) * t * t, d = t ** 3, rh = a * B[0][0] + b * B[1][0] + cc * B[2][0] + d * B[3][0], yy = a * B[0][1] + b * B[1][1] + cc * B[2][1] + d * B[3][1]; pts.push(er.clone().multiplyScalar(rh).setY(yy)); ups.push(fmV(0, 1, 0)); }
+    add(tagMesh(tlrSweep(pts, ups, t => { const k0 = 0.9, s = t < k0 ? 1 : Math.sqrt(Math.max(0, 1 - ((t - k0) / (1 - k0)) ** 2)); return [0.0125 * (0.25 + 0.75 * s), (0.0175 - 0.004 * t) * (0.3 + 0.7 * s), 4]; }, 28, COL.label).geometry, 'label'));
+    add(tagMesh(new THREE.LatheGeometry(tlrRound([[0.0002, 0, 0], [0.017, 0, 0.002], [0.0135, 0.016, 0.003], [0.0002, 0.016, 0]], 0.0006).map(([r, y]) => new THREE.Vector2(r, y)), 40).translate(0.258 * Math.cos(ph), 0, 0.258 * Math.sin(ph)), 'label')); }   // a round foot under each leg end
+  add(lath([[0.0002, 0.244], [0.026, 0.244], [0.031, 0.252], [0.026, 0.262], [0.02, 0.275], [0.027, 0.31], [0.032, 0.345], [0.028, 0.4], [0.02, 0.47], [0.017, 0.52], [0.023, 0.548], [0.023, 0.56], [0.0165, 0.585], [0.016, 0.615], [0.024, 0.628], [0.024, 0.642], [0.0002, 0.645]], 96, 48, 'label'));
+  add(tagMesh(new THREE.LatheGeometry(tlrRound([[0.0105, 0.641, 0], [0.0205, 0.641, 0.003], [0.0205, 0.667, 0.003], [0.0105, 0.667, 0]], 0.0006).map(([r, y]) => new THREE.Vector2(r, y)), 48), 'glass'));
+  add(fsCyl(0.0042, 0.026, 'x', 0.031, 0.654, 0, 'glass', 16)); add(tagMesh(new THREE.SphereGeometry(0.009, 24, 16).scale(0.55, 1, 1).translate(0.046, 0.654, 0), 'glass'));
+  add(fsCyl(0.011, Y0 + 0.03 - 0.63, 'y', 0, (0.63 + Y0 + 0.03) / 2, 0, 'glass', 24)); }
+  // the form, its neck cap (a turned knob), and for the dressed one the skirt, waistband and tape measure
+  const tm = add(tagMesh(tlrDfTorso().translate(0, Y0, 0), 'cap')); tm.userData.noSoft = true;
+  const T = TLR_DF.TOP, cz = TLR_DF.C(T);
+  add(tagMesh(new THREE.LatheGeometry(tlrRound([[0.0002, -0.0003, 0], [0.056, -0.0003, 0.003], [0.056, 0.011, 0.004], [0.03, 0.013, 0.004], [0.012, 0.016, 0.006], [0.0125, 0.026, 0.006], [0.0002, 0.031, 0]], 0.0006).map(([r, y]) => new THREE.Vector2(r, y)), 64).translate(0, Y0 + T, cz), 'label'));
+  if (P.dress === 'skirt') { for (const geo of tlrDfSkirt()) { const m = add(tagMesh(geo.translate(0, Y0, 0), 'liquid')); m.userData.noSoft = true; }
+    tlrDfTape().forEach((geo, i) => { const m = add(tagMesh(geo.translate(0, Y0, 0), i ? 'glass' : 'label')); if (!i) m.userData.noSoft = true; }); }
   return centreGroup(new THREE.Group().add(g));
 }
+// (12-07) a real spool rack: an arched board with routed edges set into a moulded base and held by two back gussets,
+// 6 rows of 5 turned dowel pegs at 18 deg; each wooden spool slides down its peg until the TOP edge of its back flange
+// meets the board (flange centre 4.4 mm out along the peg), the thread wound between the flanges. Half used: about
+// half the pegs empty, the rest wound down to different amounts (the was: 6-sided sticks and small spools)
 function threadRackMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = lrRand(17), half = P.load === 'half', th = 0.24, dir = [0, Math.sin(th), Math.cos(th)];
-  add(rwBox(0.5, 0.04, 0.2, 0, 0, 0.0, 'label')); add(rwBox(0.5, 0.62, 0.02, 0, 0.04, -0.06, 'label'));
-  const sp = [[0.0002, 0], [0.016, 0], [0.016, 0.004], [0.012, 0.005], [0.012, 0.04], [0.016, 0.041], [0.016, 0.045], [0.0002, 0.045]];
-  for (let j = 0; j < 6; j++) for (let i = 0; i < 5; i++) { const x = -0.2 + i * 0.1, y = 0.12 + j * 0.09, z = -0.05;
-    add(gaTube([fmV(x, y, z - 0.008), fmV(x + 0.0, y + 0.075 * dir[1], z + 0.075 * dir[2])], () => 0.004, 6, COL.glass, 4));
-    if (half && R() < 0.45) continue; add(tagMesh(lbRev(sp, COL.cap, null, 20).geometry.rotateX(Math.PI / 2 - th).translate(x, y + 0.012 * dir[1], z + 0.012 * dir[2]), 'cap')); }
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = lrRand(17), half = P.load === 'half', th = 0.314, d = fmV(0, Math.sin(th), Math.cos(th)), zf = -0.041;
+  add(sfBox(0.5, 0.035, 0.2, 0, 0, 0, 'label', 0.006, 0.012));
+  const out = tlrRound([[-0.23, 0.025, 0.004], [0.23, 0.025, 0.004], [0.23, 0.57, 0.012], [0.19, 0.6, 0.03], [0, 0.66, 0.2], [-0.19, 0.6, 0.03], [-0.23, 0.57, 0.012]], 0.002);
+  const bg = new THREE.ExtrudeGeometry(new THREE.Shape(out.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.012, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 4, curveSegments: 8 });
+  add(tagMesh(bg.translate(0, 0, zf - 0.015), 'label'));
+  for (const sx of [-1, 1]) { const gs = new THREE.Shape(tlrRound([[0, 0.03, 0], [0.055, 0.03, 0.004], [0.016, 0.09, 0.06], [0, 0.21, 0.004]], 0.002).map(([u, y]) => new THREE.Vector2(u, y)));
+    const gg = new THREE.ExtrudeGeometry(gs, { depth: 0.01, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 4, curveSegments: 6 }); gg.rotateY(Math.PI / 2).translate(sx * 0.17 - 0.006, 0, zf - 0.0175); add(tagMesh(gg, 'label')); }
+  const peg = tlrRound([[0.0001, -0.008, 0], [0.0035, -0.008, 0], [0.0035, 0.066, 0.0025], [0.0001, 0.0705, 0]], 0.0004), sp = tlrRound([[0.0038, 0, 0], [0.0135, 0, 0.0012], [0.0135, 0.0042, 0.0008], [0.0095, 0.0048, 0.0005], [0.0095, 0.0432, 0.0005], [0.0135, 0.0438, 0.0008], [0.0135, 0.048, 0.0012], [0.0038, 0.048, 0]], 0.0005);
+  const ax = (prof, seg, p, zone) => add(tagMesh(lbAlong(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg), p, d), zone));
+  for (let j = 0; j < 6; j++) for (let i = 0; i < 5; i++) { const o = fmV(-0.18 + i * 0.09, 0.12 + j * 0.085, zf); ax(peg, 24, o, 'label');
+    const empty = half && R() < 0.45, fill = half ? 0.25 + 0.75 * R() : 1; if (empty) continue;
+    const s0 = o.clone().addScaledVector(d, 0.0135 * Math.tan(th)); ax(sp, 32, s0, 'label');
+    const rt = 0.0095 + 0.0023 * fill, tp = tlrRound([[0.0093, 0.0046, 0], [rt, 0.0046, 0.0012], [rt + 0.0003, 0.024, 0.02], [rt, 0.0434, 0.0012], [0.0093, 0.0434, 0]], 0.0005); ax(tp, 32, s0, 'liquid'); }
   return centreGroup(new THREE.Group().add(g));
 }
 function clothesRailMesh(P) {
@@ -28361,16 +28666,16 @@ function cuttingTableMesh(P) {
 }
 const SWM_DEF = { kind: 'treadle' };
 const SWM_PRESETS = [['Treadle sewing machine', {}], ['Sewing machine', { kind: 'portable' }]];
-const SWM_TABS = [{ id: 'shape', name: 'Machine', rows: [{ k: 'kind', l: 'Machine', type: 'choice', opts: [['treadle', 'On a treadle stand'], ['portable', 'On its own']] }] }];
-const sewingMachineWords = P => P.kind === 'portable' ? 'A vintage sewing machine head with a hand wheel, a needle and a spool of thread on top.' : 'A vintage treadle sewing machine: the machine head on a wooden top over a cast-iron stand with a flywheel, a belt and a foot treadle.';
+const SWM_TABS = [{ id: 'shape', name: 'Machine', rows: [{ k: 'kind', l: 'Machine', type: 'choice', opts: [['treadle', 'Treadle stand'], ['portable', 'Hand crank on a base']] }] }];
+const sewingMachineWords = P => P.kind === 'portable' ? 'A vintage hand-crank sewing machine: a cast-iron machine head with a curved arm, a spoked hand wheel with a crank handle and a spool of thread on top, on a wooden base.' : 'A vintage treadle sewing machine: a cast-iron machine head with a curved arm and a spoked hand wheel set into a wooden cabinet top with two drawers, on a cast-iron stand with scrollwork sides, a big spoked flywheel and a lattice foot treadle; a round leather belt runs from the flywheel up through the table to the hand wheel.';
 const DFM_DEF = { dress: 'bare', stand: 'on' };
 const DFM_PRESETS = [['Dress form', {}], ['Dress form with a skirt', { dress: 'skirt' }]];
 const DFM_TABS = [{ id: 'shape', name: 'Form', rows: [{ k: 'dress', l: 'Dressed', type: 'choice', opts: [['bare', 'Bare'], ['skirt', 'Skirt and tape']] }, NOSTAND('stand', 'On its tripod stand', 'No stand')] }];
-const dressFormWords = P => `A tailor's dress form torso${P.stand === 'none' ? ', no stand' : ' on a tripod stand'}${P.dress === 'skirt' ? ', a flared skirt pinned on and a tape measure over the shoulders' : ''}.`;
+const dressFormWords = P => `A tailor's dress form: a padded linen torso with princess seams, bust, waist and hips, a short neck with a turned wooden cap${P.stand === 'none' ? ', no stand' : ', on a steel tube rising from a turned wooden column on a curved tripod'}${P.dress === 'skirt' ? ', a flared skirt pinned on at the waist and a tape measure draped round the neck' : ''}.`;
 const THR_DEF = { load: 'full' };
 const THR_PRESETS = [['Thread rack', {}], ['Half-used thread rack', { load: 'half' }]];
 const THR_TABS = [{ id: 'shape', name: 'Rack', rows: [{ k: 'load', l: 'Spools', type: 'choice', opts: [['full', 'Full'], ['half', 'Some used']] }] }];
-const threadRackWords = P => `A wooden thread rack of pegs holding spools of thread${P.load === 'half' ? ', some pegs empty' : ''}.`;
+const threadRackWords = P => `A wooden thread rack: an arched board with routed edges on a moulded base, 30 angled turned pegs, each holding a wooden spool of thread${P.load === 'half' ? ', about half the pegs empty and some spools nearly used up' : ''}.`;
 const CLR_DEF = { load: 'bags' };
 const CLR_PRESETS = [['Clothes rail', {}], ['Empty clothes rail', { load: 'empty' }]];
 const CLR_TABS = [{ id: 'shape', name: 'Rail', rows: [{ k: 'load', l: 'Hanging', type: 'choice', opts: [['bags', 'Garment bags'], ['empty', 'Empty hangers']] }] }];
