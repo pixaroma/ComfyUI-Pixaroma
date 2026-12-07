@@ -29706,6 +29706,9 @@ function usbStickMesh(P) {
     if (P.cap === 'on') add(usRound(0.016, H, W, 0.004, 0.0028, L / 2 + 0.007, 0, 0, 'cap'));
     else add(usRound(0.016, H, W, 0.004, 0.0028, L * 0.2, 0, W + 0.004, 'cap'));
   }
+  // (12-07 hunt) the tiny stick's body is only 7 mm long under a 12 mm plug held at mid-height: lying level it would tip
+  // 10.2 deg onto the plug (geo TIP), as a real one does; pitched that far it rests on its body's edge and the plug's tip
+  if (P.kind === 'mini') { const r = new THREE.Group().add(g); r.rotation.z = -0.178; return centreGroup(new THREE.Group().add(r)); }
   return centreGroup(new THREE.Group().add(g));
 }
 // PC TOWER (NZXT H510 210 W x 460 H x 428 D; H5 Flow 225 x 465 x 430; a small form factor case 185 x 292 x 376): a case on
