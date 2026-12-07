@@ -23689,6 +23689,7 @@ function lifeRingMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 function anchorMesh(P) {
+  if (P.kind === 'stockless') return ancStockless(P);   // (12-07 sizeonly) the ship's anchor, built below
   // (12-03, both reviewers: 'flat square tabs, no stock, the chain links coplanar') REBUILT as a real admiralty anchor
   // lies: built upright first (the crown at the origin, the shank up +y, the arms in the xy plane, the iron stock along z
   // through the top of the shank), then turned about z until it rests on the stock and the lower fluke's bill, the
@@ -23722,6 +23723,84 @@ function anchorMesh(P) {
     const lk = new THREE.TorusGeometry(0.028, 0.008, 8, 45); lk.scale(1.15, 0.7, 1); add(ptScatter(lk, ms, 'foot')); }
   return centreGroup(new THREE.Group().add(g));
 }
+// (12-07 sizeonly) STOCKLESS ANCHOR (Hall's pattern, the ship's anchor since the 1880s; the Greenwich RMG models: a shank of
+// rectangular section pivoting in the crown, two flat arms rising from the crown into broad flukes, the arms and the
+// crown cast in one piece; a patent's rule of thumb: the shank about 1.45 x the fluke length). Built upright at size 1
+// (the pivot pin along x through the origin, the shank up +y, the flukes' broad faces in the xy plane), the head swung
+// 36 deg toward +z, then laid down: it rests on the tripping palm under the crown and on the eye at the shank's end, the
+// flukes up in the air; the shackle swings down about its pin onto the first link of a stud-link chain (or the ground)
+function ancRR(cx, cy, hx, hy, r, n) { const out = [];   // a closed rounded rectangle in (r, y), counter-clockwise from the middle of the bottom (a lathe profile that faces out)
+  for (const [x, y, a0] of [[cx + hx - r, cy - hy + r, -Math.PI / 2], [cx + hx - r, cy + hy - r, 0], [cx - hx + r, cy + hy - r, Math.PI / 2], [cx - hx + r, cy - hy + r, Math.PI]])
+    for (let k = 0; k <= n; k++) { const a = a0 + Math.PI / 2 * k / n; out.push([x + r * Math.cos(a), y + r * Math.sin(a)]); }
+  out.unshift([cx, cy - hy]); out.push([cx, cy - hy]); return out; }
+const ANC_LINK = {};
+function ancLink(d) {   // a stud link of wire d: 6 d long, 3.6 d wide, a waisted stud across its middle; length along x, width along y
+  const k = d.toFixed(4); if (ANC_LINK[k]) return ANC_LINK[k];
+  const c = 1.2 * d, rho = 1.3 * d, L = 4 * c + 2 * Math.PI * rho, pts = [];
+  for (let i = 0; i < 64; i++) { let s = L * i / 64, p;
+    if (s < Math.PI * rho) { const a = -Math.PI / 2 + s / rho; p = [c + rho * Math.cos(a), rho * Math.sin(a)]; }
+    else if ((s -= Math.PI * rho) < 2 * c) p = [c - s, rho];
+    else if ((s -= 2 * c) < Math.PI * rho) { const a = Math.PI / 2 + s / rho; p = [-c + rho * Math.cos(a), rho * Math.sin(a)]; }
+    else { s -= Math.PI * rho; p = [-c + s, -rho]; }
+    pts.push(new THREE.Vector3(p[0], p[1], 0)); }
+  const tube = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true, 'centripetal'), 128, d / 2, 12, true);
+  const stud = fdLathe([[0.36 * d, -rho], [0.3 * d, -0.6 * rho], [0.27 * d, 0], [0.3 * d, 0.6 * rho], [0.36 * d, rho]], 12);   // its ends inside the wire
+  return (ANC_LINK[k] = pirMerge([tube, stud])); }
+function ancStockless(P) {
+  const sc = clamp(+P.size || 1, 0.5, 2.5), Ls = 1.0, ph = 36 * Math.PI / 180, shank = [], head = [], all = [];
+  const put = (arr, geo, zone) => { const m = tagMesh(geo, zone); arr.push(m); all.push(m); return m; };
+  // the shank: rounded rectangles lofted from 11 x 8.5 cm in the crown to 7.5 x 6 cm under the eye (its foot is buried
+  // in the crown, its top in the eye boss)
+  const rows = []; for (let i = 0; i <= 30; i++) { const y = -0.06 + (Ls - 0.045 + 0.06) * i / 30, s = clamp(y / 0.93, 0, 1), hx = 0.055 - 0.0175 * s, hz = 0.0425 - 0.0125 * s;
+    rows.push(gaRR(hx, hz, 0.4 * hz, 64).map(([x, z]) => [x, y, z])); }
+  put(shank, swLoops(rows, COL.label, false).geometry, 'label');
+  // the eye: a ring boss 14 cm across round a 6 cm hole, its axis along x (the shackle's pin)
+  const eye = put(shank, fdLathe(ancRR(0.05, 0, 0.02, 0.042, 0.012, 5), 48).rotateZ(-Math.PI / 2).translate(0, Ls, 0), 'label');
+  // the head, one casting: the crown block round the pivot, a tripping palm along the foot of each face, the two flukes
+  // rising from the crown (9.4 cm thick at the root, thinning to 4 cm at the bill); the pin through the crown, domed heads
+  const nut = r => fdLathe([[0, 0], [r, 0], [r * 1.04, r * 0.1], [r * 1.04, r * 0.3], [r * 0.85, r * 0.5], [r * 0.45, r * 0.64], [0, r * 0.68]], 32);
+  // the crown + its palms: ONE section (a body 17 cm deep rising from a 33 cm foot, a hollow curve between them) run 62 cm
+  // along the pin, its ends bevelled; creased here once and kept from the soft pass (a dense outline goes wavy there)
+  const cs = [[0, -0.13], [0.15, -0.13], [0.166, -0.118], [0.166, -0.1], [0.15, -0.091], [0.112, -0.083], [0.094, -0.068], [0.087, -0.045], [0.085, 0.02], [0.078, 0.052], [0.055, 0.068], [0, 0.072]];
+  const cc = new THREE.CatmullRomCurve3([...cs, ...cs.slice(1, -1).reverse().map(([z, y]) => [-z, y])].map(([z, y]) => btV(z, y, 0)), true, 'centripetal'), csh = new THREE.Shape(cc.getSpacedPoints(160).slice(0, 160).map(v => new THREE.Vector2(v.x, v.y)));
+  const cg = new THREE.ExtrudeGeometry(csh, { depth: 0.59, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.008, bevelSegments: 5, curveSegments: 1 }); cg.translate(0, 0, -0.295); cg.rotateY(Math.PI / 2);
+  const noSoftM = m => { m.userData.noSoft = true; return m; };
+  const hd = [noSoftM(tagMesh(creaseGeo(cg, true, CR_EXT) || cg, 'label'))];
+  hd.push(tagMesh(new THREE.CylinderGeometry(0.028, 0.028, 0.63, 32, 1).rotateZ(Math.PI / 2), 'liquid'));
+  for (const s of [-1, 1]) hd.push(tagMesh(nut(0.04).rotateZ(-s * Math.PI / 2).translate(s * 0.305, 0, 0), 'liquid'));
+  // the flukes: an extruded outline (the inner edge straight beside the shank, the bill pointed), thinned toward the bill
+  for (const s of [-1, 1]) { const X = x => s * x, sh = new THREE.Shape();
+    sh.moveTo(X(0.075), 0); sh.lineTo(X(0.075), 0.47); sh.quadraticCurveTo(X(0.08), 0.58, X(0.165), 0.665); sh.quadraticCurveTo(X(0.3), 0.6, X(0.31), 0.42); sh.lineTo(X(0.3), 0); sh.closePath();
+    const fg = new THREE.ExtrudeGeometry(sh, { depth: 0.07, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 5, curveSegments: 24 });
+    fg.translate(0, 0, -0.035); const p = fg.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * (1 - 0.55 * clamp(p.getY(i) / 0.665, 0, 1)));
+    hd.push(noSoftM(tagMesh(creaseGeo(fg, true, CR_EXT) || fg, 'label'))); }
+  hd.forEach(m => { m.geometry.rotateX(ph); head.push(m); all.push(m); });
+  // lay it down: turn about x until the tripping palm and the eye are level (bisection), then onto the floor
+  const lowY = (ms, a) => { const c = Math.cos(a), sn = Math.sin(a); let lo = 1e9; for (const m of ms) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) lo = Math.min(lo, p.getY(i) * c - p.getZ(i) * sn); } return lo; };
+  let lo = -0.5, hi = 0.5; for (let k = 0; k < 40; k++) { const md = (lo + hi) / 2, a = -Math.PI / 2 + md; if (lowY(head, a) > lowY([eye], a)) lo = md; else hi = md; }
+  const a = -Math.PI / 2 + (lo + hi) / 2; all.forEach(m => m.geometry.rotateX(a)); const y0 = lowY(all, 0); all.forEach(m => m.geometry.translate(0, -y0, 0));
+  // the anchor shackle: two ears on a pin through the eye (domed heads), a D of 4 cm bar swung down about the pin until its
+  // crown rests in the first chain link (or on the ground)
+  const rw = 0.02, ax = 0.07, l1 = 0.12, d = 0.028, chain = P.chain !== 'no', X1 = btV(1, 0, 0), sg = Math.sign(Math.sin(a)) || -1, sk = [];
+  const E = btV(0, Ls * Math.cos(a) - y0, Ls * Math.sin(a)), ht = chain ? d + rw + 0.0005 : rw, uy = clamp((ht - E.y) / (l1 + ax), -1, 1), u = btV(0, uy, sg * Math.sqrt(1 - uy * uy)), dp = [];
+  for (let i = 0; i <= 8; i++) dp.push(E.clone().addScaledVector(X1, ax).addScaledVector(u, l1 * i / 8));
+  for (let i = 1; i < 24; i++) { const t = Math.PI * i / 24; dp.push(E.clone().addScaledVector(u, l1 + ax * Math.sin(t)).addScaledVector(X1, ax * Math.cos(t))); }
+  for (let i = 8; i >= 0; i--) dp.push(E.clone().addScaledVector(X1, -ax).addScaledVector(u, l1 * i / 8));
+  sk.push(tagMesh(gaTube(dp, () => rw, 16, COL.liquid, 160).geometry, 'liquid'));
+  const ear = fdLathe(ancRR(0.028, 0, 0.012, 0.02, 0.006, 4), 32).rotateZ(-Math.PI / 2);
+  for (const s of [-1, 1]) { sk.push(tagMesh(ear.clone().translate(E.x + s * ax, E.y, E.z), 'liquid')); sk.push(tagMesh(nut(0.034).rotateZ(-s * Math.PI / 2).translate(E.x + s * (ax + 0.017), E.y, E.z), 'liquid')); }
+  sk.push(tagMesh(new THREE.CylinderGeometry(0.028, 0.028, 2 * (ax + 0.02), 24, 1).rotateZ(Math.PI / 2).translate(E.x, E.y, E.z), 'liquid'));
+  // a stud-link chain (wire 2.8 cm): the first link stands round the shackle's crown, then upright and flat links in turn
+  if (chain) { const T = btV(0, 0, sg), N = X1, A = E.clone().addScaledVector(u, l1 + ax), S = btV(A.x, 0, A.z).addScaledVector(T, 1.2 * d);
+    const cv = new THREE.CatmullRomCurve3([S, S.clone().addScaledVector(T, 0.3).addScaledVector(N, 0.05), S.clone().addScaledVector(T, 0.56).addScaledVector(N, 0.24), S.clone().addScaledVector(T, 0.66).addScaledVector(N, 0.54), S.clone().addScaledVector(T, 0.56).addScaledVector(N, 0.8)]);
+    const n = Math.round(cv.getLength() / (4 * d)), ms = [];
+    for (let i = 0; i <= n; i++) { const p = cv.getPointAt(i / n), Tt = cv.getTangentAt(i / n).setY(0).normalize(), q = new THREE.Quaternion().setFromUnitVectors(X1, Tt);
+      if (i % 2) q.multiply(new THREE.Quaternion().setFromAxisAngle(X1, Math.PI / 2)); ms.push(new THREE.Matrix4().compose(p.setY(i % 2 ? d / 2 : 1.8 * d), q, btV(1, 1, 1))); }
+    sk.push(ptScatter(ancLink(d), ms, 'foot')); }
+  const g = new THREE.Group(); [...all, ...sk].forEach(m => { m.geometry.scale(sc, sc, sc); g.add(m); });
+  return centreGroup(new THREE.Group().add(g));
+}
 function shipWheelMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = new THREE.Group(), R = 0.3, yc = P.stand === 'yes' ? 1.02 : 0.47, rods = [];
   const rim = new THREE.TorusGeometry(R, 0.022, 16, 96); rim.scale(1, 1, 1.4); W.add(tagMesh(rim, 'liquid')); const rin = new THREE.TorusGeometry(R * 0.42, 0.016, 16, 64); rin.scale(1, 1, 1.3); W.add(tagMesh(rin, 'liquid'));
@@ -23744,10 +23823,15 @@ const LFR_DEF = { kind: 'flat' };
 const LFR_PRESETS = [['Life ring', {}], ['Life ring on a post', { kind: 'post' }]];
 const LFR_TABS = [{ id: 'shape', name: 'Life ring', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['flat', 'Lying flat'], ['post', 'On a post']] }] }];
 const lifeRingWords = P => `A life ring with four bands and a grab line in loops${P.kind === 'post' ? ', hanging on a wooden post' : ''}.`;
-const ANC_DEF = { size: 1, chain: 'yes' };
-const ANC_PRESETS = [['Anchor', {}], ['Anchor alone', { chain: 'no' }], ['Big anchor', { size: 1.6 }]];
-const ANC_TABS = [{ id: 'shape', name: 'Anchor', rows: [srow('size', 'Size', 0.5, 2.5, 0.01), { k: 'chain', l: 'Chain', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
-const anchorWords = P => `An admiralty anchor lying on the ground on its iron stock and one fluke, the other arm and its spade fluke in the air${P.chain === 'yes' ? ', a chain trailing from the ring' : ''}.`;
+const ANC_DEF = { kind: 'admiralty', size: 1, chain: 'yes' };
+// (12-07 sizeonly) 'Big anchor' was the same anchor at 1.6 x (the editor re-frames it: two identical pictures); it is now a
+// stockless ship's anchor (a saved 'Big anchor' finds no preset of that name, so it draws PRESETS[0] + its stored values:
+// still the admiralty anchor at 1.6, as saved)
+const ANC_PRESETS = [['Anchor', {}], ['Anchor alone', { chain: 'no' }], ['Stockless ship anchor', { kind: 'stockless', size: 1.6 }]];
+const ANC_TABS = [{ id: 'shape', name: 'Anchor', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['admiralty', 'Admiralty (iron stock)'], ['stockless', 'Stockless (ship)']] }, srow('size', 'Size', 0.5, 2.5, 0.01), { k: 'chain', l: 'Chain', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const anchorWords = P => P.kind === 'stockless' ? `A stockless ship's anchor lying on the ground: a heavy shank of rectangular section with a big shackle on its eye, a cast crown with two broad flukes pivoted on a pin, the flukes swung up in the air, the crown resting on its tripping palm${P.chain === 'yes' ? ', a heavy stud-link chain trailing from the shackle' : ''}.`
+  : `An admiralty anchor lying on the ground on its iron stock and one fluke, the other arm and its spade fluke in the air${P.chain === 'yes' ? ', a chain trailing from the ring' : ''}.`;
+const ANC_ZONES = P => P.kind === 'stockless' ? 'Zones colours: yellow = the anchor (shank, eye, crown, tripping palms, flukes), purple = the shackle and the pins, green = the chain.' : BOATS_ZONES;
 const SWH_DEF = { stand: 'yes' };
 const SWH_PRESETS = [['Ship wheel', {}], ['Wheel on a base', { stand: 'no' }]];
 const SWH_TABS = [{ id: 'shape', name: 'Ship wheel', rows: [{ k: 'stand', l: 'Pedestal', type: 'choice', opts: [['yes', 'Yes'], ['no', 'Small base']] }] }];
@@ -41777,7 +41861,7 @@ const PROPS = {
   boat: mkShape('boat', BOT_DEF, BOT_PRESETS, BOT_TABS, boatMesh, meshExtent(boatMesh), boatWords, () => false, BOATS_ZONES),
   sailboat: mkShape('sailing dinghy', SLB_DEF2, SLB_PRESETS2, SLB_TABS2, sailboatMesh, meshExtent(sailboatMesh), sailboatWords, () => false, BOATS_ZONES),
   lifering: mkShape('life ring', LFR_DEF, LFR_PRESETS, LFR_TABS, lifeRingMesh, meshExtent(lifeRingMesh), lifeRingWords, () => false, BOATS_ZONES),
-  anchor: Object.assign(mkShape('anchor', ANC_DEF, ANC_PRESETS, ANC_TABS, anchorMesh, meshExtent(anchorMesh), anchorWords, () => false, BOATS_ZONES), { view: [-25, 25] }),
+  anchor: Object.assign(mkShape('anchor', ANC_DEF, ANC_PRESETS, ANC_TABS, anchorMesh, meshExtent(anchorMesh), anchorWords, () => false, ANC_ZONES), { view: [-25, 25] }),
   shipwheel: mkShape('ship wheel', SWH_DEF, SWH_PRESETS, SWH_TABS, shipWheelMesh, meshExtent(shipWheelMesh), shipWheelWords, () => false, BOATS_ZONES),
   crib: mkShape('crib', CRB_DEF, CRB_PRESETS, CRB_TABS, cribMesh, meshExtent(cribMesh), cribWords, () => false, NURSERY_ZONES),
   pram: mkShape('pram', PRM_DEF, PRM_PRESETS, PRM_TABS, pramMesh, meshExtent(pramMesh), pramWords, () => false, NURSERY_ZONES),
