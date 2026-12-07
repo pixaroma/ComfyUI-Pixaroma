@@ -5941,23 +5941,37 @@ const tricornWords = P => `A pirate captain's tricorn hat: a round crown, the wi
 const TRI_RC = 0.084, triR = th => { const c3 = Math.cos(3 * (th - Math.PI / 2)); return [0.126 + 0.082 * Math.max(0, c3) ** 2, 0.105 - 0.035 * Math.max(0, c3)]; };
 const triH = (s, Hs) => 0.008 + Hs * s ** 2.4;
 let TRI_BRIM = null;
+// (12-07 SDF sweep, "fix the hats") the brim is no longer an SDF: on its 3 mm grid the rounded top edge broke into a step
+// (a notch in the edge and the braid line) and the braid was an 8-sided tube. Now a grid sheet on the same curve: 6 mm of
+// felt (a mid-surface offset both ways along its own normal), the top edge rounded, the inner edge inside the crown; the
+// braid a 16-sided cord wrapped over that edge
+const TRI_T = 0.003;   // half the felt's thickness
+function triMid(s, f) { const [R, Hs] = triR(f), r = TRI_RC - 0.004 + s * (R - TRI_RC + 0.004); return new THREE.Vector3(r * Math.cos(f), triH(clamp(s * (R - TRI_RC + 0.004) - 0.004, 0, 1e9) / (R - TRI_RC), Hs), r * Math.sin(f)); }
+function triFrame(s, f) { const e = 1e-4, p = triMid(s, f), ds = triMid(Math.min(1, s + e), f).sub(triMid(Math.max(0, s - e), f)), df = triMid(s, f + e).sub(triMid(s, f - e)), n = df.clone().cross(ds).normalize();
+  return { p, n, b: ds.addScaledVector(n, -ds.dot(n)).normalize() }; }
+function triBrim() {
+  const M = 384, NS = 56, rows = [];
+  const ring = fn => { const a = new Float32Array(M * 3); for (let j = 0; j < M; j++) { const v = fn(2 * Math.PI * j / M); a[j * 3] = v.x; a[j * 3 + 1] = v.y; a[j * 3 + 2] = v.z; } rows.push(a); };
+  for (let i = 0; i <= NS; i++) ring(f => { const { p, n } = triFrame(i / NS, f); return p.addScaledVector(n, -TRI_T); });   // the outside of the turned-up wall
+  for (let k = 1; k < 12; k++) { const al = -Math.PI / 2 + Math.PI * k / 12; ring(f => { const { p, n, b } = triFrame(1, f); return p.addScaledVector(n, TRI_T * Math.sin(al)).addScaledVector(b, TRI_T * Math.cos(al)); }); }   // the rounded top edge
+  for (let i = NS; i >= 0; i--) ring(f => { const { p, n } = triFrame(i / NS, f); return p.addScaledVector(n, TRI_T); });   // the inside, down under the crown
+  for (let k = 1; k < 6; k++) { const be = Math.PI * k / 6; ring(f => { const { p, n, b } = triFrame(0, f); return p.addScaledVector(n, TRI_T * Math.cos(be)).addScaledVector(b, -TRI_T * Math.sin(be)); }); }
+  rows.push(rows[0].slice());   // closes the loop (an open slit along the inner edge read as THROUGH in the contact audit)
+  return gridMesh(rows, rows.map(() => new Float32Array(M * 3)), M).geometry; }
 function tricornMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  if (!TRI_BRIM) TRI_BRIM = sdNets((x, y, z) => { const r = Math.hypot(x, z), [R, Hs] = triR(Math.atan2(z, x)), s = Math.max(0, (r - TRI_RC) / (R - TRI_RC)), dr = Hs * 2.4 * s ** 1.4 / (R - TRI_RC);
-    // the top edge is cut with a SMOOTH max (a rounded edge): a hard cut through a surface-nets sheet came out as a saw
-    // tooth all round the brim (11-30 close-up check; the plain hat showed it all along, the braid hid only part)
-    return wwSmax(Math.max(Math.abs((y - triH(s, Hs)) / Math.sqrt(1 + dr * dr)) - 0.0055, TRI_RC - 0.004 - r), y - triH(1, Hs), 0.006); }, [-0.23, -0.01, -0.23], [0.23, 0.125, 0.23], 0.003);
+  if (!TRI_BRIM) TRI_BRIM = triBrim();
   add(tagMesh(TRI_BRIM.clone(), 'cap'));
   add(tagMesh(fdLathe([[0, 0.004], [0.088, 0.004], [0.09, 0.06], [0.088, 0.095], [0.081, 0.11], [0.06, 0.118], [0, 0.12]], 48), 'cap'));
   if (P.trim === 'gold') { const pts = [];
-    for (let k = 0; k <= 96; k++) { const th = 2 * Math.PI * k / 96, [R, Hs] = triR(th); pts.push(new THREE.Vector3(R * Math.cos(th), triH(1, Hs) - 0.001, R * Math.sin(th))); }
-    add(gaTube(pts, () => 0.004, 8, COL.label, 400)); }
+    for (let k = 0; k < 192; k++) { const { p, b } = triFrame(1, 2 * Math.PI * k / 192); pts.push(p.addScaledVector(b, 0.0008)); }
+    const c = new THREE.CatmullRomCurve3(pts, true, 'centripetal');
+    add(tagMesh(new THREE.TubeGeometry(c, 768, 0.0036, 16, true), 'label')); }
   // the cockade lies flat on the OUTSIDE of the wall, along the wall's own normal (along the plan radius it cut through
   // the sloped wall and showed as a grid of specks)
-  if (P.cockade === 'yes') { const th = Math.PI * 150 / 180, [R, Hs] = triR(th), s = 0.85, r = TRI_RC + s * (R - TRI_RC), y = triH(s, Hs), hp = Hs * 2.4 * s ** 1.4 / (R - TRI_RC);
-    const n = new THREE.Vector3(Math.cos(th) * hp, -1, Math.sin(th) * hp).normalize(), c = new THREE.Vector3(r * Math.cos(th), y, r * Math.sin(th)).addScaledVector(n, 0.0095);
-    add(tagMesh(new THREE.CylinderGeometry(0.028, 0.028, 0.008, 28).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n)).translate(c.x, c.y, c.z), 'liquid'));
-    add(tagMesh(new THREE.SphereGeometry(0.008, 14, 10).translate(c.x + n.x * 0.005, c.y + n.y * 0.005, c.z + n.z * 0.005), 'label')); }
+  if (P.cockade === 'yes') { const th = Math.PI * 150 / 180, { p, n } = triFrame(0.85, th), out = n.clone().negate(), c = p.clone().addScaledVector(out, TRI_T + 0.0016);   // 2.4 mm into the felt: its rim meets the curved wall (3.8 mm out, its far side stood 2.7 mm off the wall)
+    add(tagMesh(new THREE.CylinderGeometry(0.028, 0.028, 0.008, 40).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), out)).translate(c.x, c.y, c.z), 'liquid'));
+    add(tagMesh(new THREE.SphereGeometry(0.008, 24, 16).translate(c.x + out.x * 0.005, c.y + out.y * 0.005, c.z + out.z * 0.005), 'label')); }
   return centreGroup(new THREE.Group().add(g));
 }
 // TREASURE PILE (a heap of gold coins on the floor, coins spilled round its foot, a few gems in it), 15 cm to 1.2 m across
@@ -6034,24 +6048,46 @@ const CWH_PRESETS = [['Cowboy hat', {}], ['Cowboy hat, round top', { crease: 'no
 const CWH_TABS = [{ id: 'shape', name: 'Hat', rows: [{ k: 'crease', l: 'Crown', type: 'choice', opts: [['cattleman', 'Crease and pinches'], ['none', 'Round top']] }, { k: 'band', l: 'Hat band', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
 const cowboyHatWords = P => `A cowboy hat: an oval felt crown ${P.crease === 'none' ? 'with a round top' : 'with a long crease along the top and two pinches at the front'}, a wide brim curled up at the sides${P.band === 'yes' ? ', a band round the crown' : ''}.`;
 const cwhAB = y => [0.084 - 0.012 * y / 0.13, 0.098 - 0.012 * y / 0.13];
+// (12-07 SDF sweep, the user at 155 %: "fix the hats") the brim and the band are no longer SDF sheets: the brim's cut edge
+// tore into white shards against its 8-sided cord and the band's lower edge came out as a saw (2.5 mm grids). The brim
+// is now a 2.6 mm felt sheet (a mid-surface on the old curl, offset both ways along its own normal) whose edge swells
+// into a rounded bound bead; the band a rounded strip swept round the crown, sitting on the brim
+const cwhYb = (x, z) => { const t = Math.max(0, (Math.abs(x) - 0.085) / 0.095); return 0.003 + 0.055 * t * t - 0.012 * Math.max(0, z / 0.19) ** 2 - 0.008 * Math.max(0, -z / 0.19) ** 2; };
+const CWH_T = 0.0026, CWH_RB = 0.0021;   // the felt's thickness, the bound edge's radius
+function cwhBrim() {
+  const M = 320, NS = 48, rows = [], mid = (s, f) => { const x = (0.072 + 0.113 * s) * Math.cos(f), z = (0.086 + 0.114 * s) * Math.sin(f); return new THREE.Vector3(x, cwhYb(x, z), z); };
+  const frame = (s, f) => { const e = 1e-4, p = mid(s, f), ds = mid(Math.min(1, s + e), f).sub(mid(Math.max(0, s - e), f)), df = mid(s, f + e).sub(mid(s, f - e)), n = df.clone().cross(ds).normalize();
+    return { p, n, b: ds.addScaledVector(n, -ds.dot(n)).normalize() }; };
+  const h = s => CWH_T / 2 + (CWH_RB - CWH_T / 2) * sstep(0.92, 0.985, s);
+  const ring = fn => { const a = new Float32Array(M * 3); for (let j = 0; j < M; j++) { const v = fn(2 * Math.PI * j / M); a[j * 3] = v.x; a[j * 3 + 1] = v.y; a[j * 3 + 2] = v.z; } rows.push(a); };
+  for (let i = 0; i <= NS; i++) ring(f => { const { p, n } = frame(i / NS, f); return p.addScaledVector(n, -h(i / NS)); });   // underside, out to the edge
+  for (let k = 1; k < 12; k++) { const al = -Math.PI / 2 + Math.PI * k / 12; ring(f => { const { p, n, b } = frame(1, f); return p.addScaledVector(n, CWH_RB * Math.sin(al)).addScaledVector(b, CWH_RB * Math.cos(al)); }); }   // the bound edge
+  for (let i = NS; i >= 0; i--) ring(f => { const { p, n } = frame(i / NS, f); return p.addScaledVector(n, h(i / NS)); });   // top, back in under the crown
+  for (let k = 1; k < 6; k++) { const be = Math.PI * k / 6; ring(f => { const { p, n, b } = frame(0, f); return p.addScaledVector(n, CWH_T / 2 * Math.cos(be)).addScaledVector(b, -CWH_T / 2 * Math.sin(be)); }); }   // the inner edge, inside the crown
+  rows.push(rows[0].slice());   // closes the loop (an open slit along the inner edge read as THROUGH in the contact audit)
+  return gridMesh(rows, rows.map(() => new Float32Array(M * 3)), M).geometry; }
+function cwhBand() {   // 22 mm tall, 3 mm proud of the crown, corners rounded 1.2 mm, its foot 0.3 mm into the brim's top
+  const M = 280, tb = 0.003, rr = 0.0012, hb = 0.022, d0 = -0.0008, prof = [];
+  for (let k = 0; k <= 2; k++) prof.push([d0 + (tb - rr - d0) * k / 2, 0]);
+  for (let k = 1; k <= 6; k++) { const a = -Math.PI / 2 + Math.PI / 2 * k / 6; prof.push([tb - rr + rr * Math.cos(a), rr + rr * Math.sin(a)]); }
+  for (let k = 1; k < 20; k++) prof.push([tb, rr + (hb - 2 * rr) * k / 20]);
+  for (let k = 0; k <= 6; k++) { const a = Math.PI / 2 * k / 6; prof.push([tb - rr + rr * Math.cos(a), hb - rr + rr * Math.sin(a)]); }
+  for (let k = 1; k <= 2; k++) prof.push([tb - rr + (d0 - tb + rr) * k / 2, hb]);
+  const rows = prof.map(([d, dy]) => { const a = new Float32Array(M * 3);
+    for (let j = 0; j < M; j++) { const f = 2 * Math.PI * j / M, c = Math.cos(f), s = Math.sin(f), [A0, B0] = cwhAB(0), y0 = cwhYb(A0 * c, B0 * s) + CWH_T / 2 - 0.0003, y = y0 + dy, [A, B] = cwhAB(y), nx = c / A, nz = s / B, nl = Math.hypot(nx, nz);
+      a[j * 3] = A * c + d * nx / nl; a[j * 3 + 1] = y; a[j * 3 + 2] = B * s + d * nz / nl; } return a; });
+  return gridMesh(rows, rows.map(() => new Float32Array(M * 3)), M).geometry; }
 const CWH_GEO = {};
 function cowboyHatMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, cr = P.crease === 'none' ? 'none' : 'cattleman';
-  if (!CWH_GEO.brim) CWH_GEO.brim = sdNets((x, y, z) => { const ax = Math.abs(x), t = Math.max(0, (ax - 0.085) / 0.095), yb = 0.003 + 0.055 * t * t - 0.012 * Math.max(0, z / 0.19) ** 2 - 0.008 * Math.max(0, -z / 0.19) ** 2;
-    const dx = 0.11 * t / 0.095, dz = -0.024 * Math.max(0, z / 0.19) / 0.19 + 0.016 * Math.max(0, -z / 0.19) / 0.19;
-    return Math.max(Math.abs(y - yb) / Math.sqrt(1 + dx * dx + dz * dz) - 0.0035, wwEll(x, z, 0.185, 0.2), -wwEll(x, z, 0.07, 0.085)); }, [-0.2, -0.02, -0.215], [0.2, 0.075, 0.215], 0.0025);
-  // the bound edge: a cord round the brim (the cut edge of a thin curled sheet comes out ragged in surface nets)
-  if (!CWH_GEO.edge) { const pts = []; for (let k = 0; k <= 120; k++) { const f = 2 * Math.PI * k / 120, x = 0.1835 * Math.cos(f), z = 0.1985 * Math.sin(f), t = Math.max(0, (Math.abs(x) - 0.085) / 0.095);
-    pts.push(new THREE.Vector3(x, 0.003 + 0.055 * t * t - 0.012 * Math.max(0, z / 0.19) ** 2 - 0.008 * Math.max(0, -z / 0.19) ** 2, z)); }
-    CWH_GEO.edge = gaTube(pts, () => 0.0045, 8, COL.cap, 480).geometry; }
-  add(tagMesh(CWH_GEO.edge.clone(), 'cap'));
+  if (!CWH_GEO.brim2) CWH_GEO.brim2 = cwhBrim();
+  add(tagMesh(CWH_GEO.brim2.clone(), 'cap'));
   if (!CWH_GEO[cr]) CWH_GEO[cr] = sdNets((x, y, z) => { let [a, b] = cwhAB(y);
     if (cr === 'cattleman') a -= 0.022 * wwS(0.01, 0.09, z) * wwS(0.05, 0.12, y);
     const top = cr === 'cattleman' ? 0.13 - 0.028 * Math.exp(-((x / 0.03) ** 2)) * (0.6 + 0.4 * wwS(-0.1, 0.05, z)) : 0.125;
-    return wwSmax(wwSmax(wwEll(x, z, a, b), y - top, cr === 'cattleman' ? 0.02 : 0.045), -y, 0.002); }, [-0.095, -0.005, -0.11], [0.095, 0.135, 0.11], 0.003);
-  if (P.band === 'yes' && !CWH_GEO.band) CWH_GEO.band = sdNets((x, y, z) => { const [a, b] = cwhAB(y); return wwSmax(wwEll(x, z, a, b) - 0.0035, Math.abs(y - 0.022) - 0.012, 0.004); }, [-0.095, 0.006, -0.11], [0.095, 0.038, 0.11], 0.0025);   // smooth max: a hard cut left a dashed saw edge along the band's top and bottom (11-30)
-  add(tagMesh(CWH_GEO.brim.clone(), 'cap')); add(tagMesh(CWH_GEO[cr].clone(), 'cap'));
-  if (P.band === 'yes') add(tagMesh(CWH_GEO.band.clone(), 'label'));
+    return wwSmax(wwSmax(wwEll(x, z, a, b), y - top, cr === 'cattleman' ? 0.02 : 0.045), -y, 0.002); }, [-0.095, -0.005, -0.11], [0.095, 0.135, 0.11], 0.002);   // (12-07) 2 mm: the 3 mm grid let the crown's silhouette wobble close up
+  add(tagMesh(CWH_GEO[cr].clone(), 'cap'));
+  if (P.band === 'yes') { if (!CWH_GEO.band2) CWH_GEO.band2 = cwhBand(); add(tagMesh(CWH_GEO.band2.clone(), 'label')); }
   return centreGroup(new THREE.Group().add(g));
 }
 // HORSESHOE (an iron shoe 12.5 cm long and 1 cm thick with eight nail holes, lying flat; one or a pair)
