@@ -34042,7 +34042,8 @@ function waffleMesh(P) {
   // rounded edges, a crowned lid that rises from a 22 mm band in a smooth shoulder to a gentle top, the handle flaring
   // out of the lid's front band, two hinge knuckles at the back (were three flat slabs and a block handle)
   if (sq) add(tagMesh(wfLoft([[R - 0.004, R - 0.004, 0], [R - 0.001, R - 0.001, 0.003], [R, R, 0.008], [R, R, hb - 0.004], [R - 0.0015, R - 0.0015, hb - 0.001], [R - 0.004, R - 0.004, hb]], 6, 96, (u, v, w) => [u, w, v]), 'glass'));
-  else add(tagMesh(lbRev([[0, 0], [R - 0.01, 0], [R, 0.012], [R, hb], [0, hb]], COL.glass, null, 72).geometry, 'glass'));
+  else add(tagMesh(lbRev([[0, 0], [R - 0.012, 0], [R - 0.0035, 0.0025], [R, 0.011], [R, hb - 0.004], [R - 0.0015, hb - 0.001], [R - 0.004, hb], [0, hb]], COL.glass, null, 72).geometry, 'glass'));   /* (12-07 kitchen detail pass, the survey: "plain blob lid, no hinge / plates / feet") the round base's edges rounded (they were creases) */
+  for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2, rf = sq ? R * 1.05 : R * 0.7; add(tagMesh(new THREE.CylinderGeometry(0.008, 0.009, 0.004, 24).translate(rf * Math.cos(a) * (sq ? 0.75 : 1), -0.002, rf * Math.sin(a) * (sq ? 0.75 : 1)), 'label')); }   /* four rubber feet, 4 mm */
   // a grid plate: crossing ridges inside a circle (round) or a square (Belgian), as one merged mesh
   const grid = (y, up) => { const unit = new THREE.BoxGeometry(1, 1, 1), mats = [], pitch = sq ? 0.027 : 0.022, hr = sq ? 0.007 : 0.004, lim = sq ? Rg : Rg;
     for (let i = -8; i <= 8; i++) { const c = i * pitch; if (Math.abs(c) >= lim) continue; const half = sq ? lim : Math.sqrt(lim * lim - c * c);
@@ -34061,7 +34062,8 @@ function waffleMesh(P) {
     add(fsCyl(0.0075, 0.1, 'x', 0, hb - 0.004, -R + 0.002, 'glass', 40)); }   // the base's knuckle between them
   else la(tagMesh(lbRev([[0, 0], [R, 0], ...chlSpline([[R, 0.01], [R - 0.003, 0.02], [R - 0.013, hl * 0.62], [R * 0.6, hl * 0.93], [R * 0.3, hl * 0.99], [0, hl]], 32)], COL.glass, null, 72)   /* (12-03) a smooth dome lid, it was a two-step cone; (12-06) its top ON the axis (a pin dot) */.geometry.translate(0, 0, R), 'glass'));
   const gp = grid(0, -1); gp.geometry.translate(0, 0, R); L.add(gp);
-  if (!sq) la(sfBox(0.07, 0.016, 0.05, 0, hl * 0.25, 2 * R + 0.02, 'cap', 0.006));
+  if (!sq) { la(tagMesh(wfLoft([[0.042, 0.013, 2 * R - 0.012], [0.04, 0.012, 2 * R + 0.002], [0.034, 0.01, 2 * R + 0.012], [0.031, 0.009, 2 * R + 0.034], [0.027, 0.008, 2 * R + 0.044], [0.018, 0.005, 2 * R + 0.05], [0.006, 0.002, 2 * R + 0.053]], 4, 48, (u, v, w) => [u, hl * 0.22 + v, w]), 'cap'));   /* the handle flares out of the lid's front like the Belgian one's (it was a block) */
+    for (const x of [-0.045, 0.045]) la(fsCyl(0.007, 0.024, 'x', x, 0.004, 0.002, 'glass', 40)); add(fsCyl(0.0065, 0.064, 'x', 0, hb - 0.003, -R + 0.002, 'glass', 40)); }   /* the hinge: two lid knuckles round the base's one, on the pivot line */
   L.position.set(0, hb, -R); L.rotation.x = P.open === 'yes' ? -1.75 : 0; g.add(L);
   return centreGroup(new THREE.Group().add(g));
 }
