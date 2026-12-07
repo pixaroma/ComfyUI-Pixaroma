@@ -6354,20 +6354,46 @@ function cannonMesh(P) {
 }
 // SPYGLASS (a brass telescope with a leather-wrapped barrel and three draw tubes, 46 cm pulled out or 24 cm closed),
 // lying on the table on its two widest collars
-const SPY_ZONES = 'Zones colours: yellow = the brass tubes and collars, red = the leather wrap on the barrel.';
-const SPY_DEF = { open: 'open' };
-const SPY_PRESETS = [['Spyglass, pulled out', {}], ['Spyglass, closed', { open: 'closed' }]];
-const SPY_TABS = [{ id: 'shape', name: 'Spyglass', rows: [{ k: 'open', l: 'Draw tubes', type: 'choice', opts: [['open', 'Pulled out'], ['closed', 'Closed']] }] }];
-const spyWords = P => `An old brass pirate spyglass lying on its side, a leather-wrapped barrel${P.open === 'closed' ? ', the draw tubes pushed in (closed), about 24 cm long' : ' and three brass draw tubes pulled out, about 46 cm long'}.`;
+// (12-07, the user: "improve the spyglass": it was plain white tubes with lumpy rings) REBUILT after a Dollond 3-draw (about
+// 24 cm closed, 72 cm drawn, barrel 49 mm): a leather-covered (or turned wooden) barrel between two brass ferrules, each
+// with a bead; a brass SUNSHADE over the objective end with a rolled lip, the lens glass set inside it; three brass draw
+// tubes (41 / 34 / 27 mm), each with a beaded rim collar at its end; the last ends in an eyepiece cap with its sight hole.
+// Closed: the draws inside the barrel, only the collars showing. It lies on what really touches the table (the lower hull
+// of its outline under its centre of mass): drawn out it rocks onto the barrel's end ferrule and the first collar.
+const SPY_ZONES = 'Zones colours: yellow = the brass tubes, collars and sunshade, red = the leather (or wooden) barrel, blue = the lens glass.';
+const SPY_DEF = { open: 'open', body: 'leather' };
+const SPY_PRESETS = [['Spyglass, pulled out', {}], ['Spyglass, closed', { open: 'closed' }], ['Wooden spyglass, half drawn', { open: 'half', body: 'wood' }]];
+const SPY_TABS = [{ id: 'shape', name: 'Spyglass', rows: [{ k: 'open', l: 'Draw tubes', type: 'choice', opts: [['open', 'Pulled out'], ['half', 'Two pulled out'], ['closed', 'Closed']] },
+  { k: 'body', l: 'Barrel', type: 'choice', opts: [['leather', 'Leather covered'], ['wood', 'Turned wood']] }] }];
+const spyWords = P => `An old brass pirate spyglass lying on its side, a ${P.body === 'wood' ? 'turned wooden' : 'leather-covered'} barrel with brass ends and a sunshade over the lens${P.open === 'closed' ? ', the brass draw tubes pushed in (closed), about 27 cm long' : P.open === 'half' ? ', two brass draw tubes pulled out, each with a ringed collar, about 60 cm long' : ', three brass draw tubes pulled out, each with a ringed collar, and an eyepiece cap, about 74 cm long'}.`;
 function spyglassMesh(P) {
-  const g = new THREE.Group(), open = P.open !== 'closed';
-  const prof = [[0, 0], [0.022, 0], [0.026, 0.002], [0.026, 0.03], [0.0235, 0.032], [0.0235, 0.2], [0.025, 0.2], [0.025, 0.215], [0.019, 0.217]];
-  if (open) prof.push([0.019, 0.3], [0.0205, 0.3], [0.0205, 0.31], [0.016, 0.312], [0.016, 0.385], [0.0175, 0.385], [0.0175, 0.395], [0.013, 0.397], [0.013, 0.45], [0.015, 0.45], [0.015, 0.462], [0.008, 0.465], [0, 0.465]);
-  else prof.push([0.019, 0.222], [0.015, 0.222], [0.015, 0.234], [0.008, 0.237], [0, 0.237]);
-  g.add(tagMesh(fdLathe(prof, 40), 'label'));
-  g.add(tagMesh(fdLathe([[0.0236, 0.036], [0.0242, 0.04], [0.0242, 0.192], [0.0236, 0.196]], 40), 'cap'));
-  g.children.forEach(m => m.geometry.rotateZ(-Math.PI / 2));
-  g.rotation.z = -Math.atan2(open ? 0.026 - 0.0205 : 0.001, open ? 0.305 : 0.21);
+  const g = new THREE.Group(), parts = [], add = (prof, zone, seg = 96) => { parts.push(prof); g.add(tagMesh(new THREE.LatheGeometry(prof.map(([x, r]) => new THREE.Vector2(r, x)), seg).rotateZ(-Math.PI / 2), zone)); };
+  const wood = P.body === 'wood', nOut = P.open === 'closed' ? 0 : P.open === 'half' ? 2 : 3;
+  // the lens (a shallow dome) set 31 mm inside the sunshade's mouth
+  add([[0.0292, 0], [0.0298, 0.016], [0.031, 0.0228], [0.0335, 0.0228], [0.0335, 0]], 'glass');   // (a lathe runs along +x or it is inside out)
+  // the sunshade + the objective ferrule: its inner wall from behind the lens out to a rolled lip, back along the outside
+  add([[0.0326, 0.0229], [0.03, 0.0244], [0.0022, 0.0244], [0.0002, 0.025], [0.0004, 0.0262], [0.0028, 0.0269], [0.0058, 0.0263], [0.04, 0.0263], [0.0415, 0.0257],
+    [0.054, 0.0257], [0.0555, 0.0261], [0.0585, 0.0261], [0.06, 0.0256], [0.0615, 0.024], [0.066, 0.0238]], 'label');
+  // the barrel: leather straight, or wood tapering a little with two turned rings
+  const bR = wood ? x => 0.0252 - 0.0022 * (x - 0.06) / 0.155 : () => 0.0246, bp = [[0.057, 0], [0.057, bR(0.06) - 0.0012], [0.0595, bR(0.06)]];
+  if (wood) for (const xr of [0.1, 0.17]) for (const [dx, k] of [[-0.0035, 0], [-0.002, 1], [0.002, 1], [0.0035, 0]]) bp.push([xr + dx, bR(xr + dx) + 0.0008 * k]);   // two narrow turned rings
+  bp.push([0.212, bR(0.212)]);
+  bp.push([0.2145, bR(0.215) - 0.0012], [0.2145, 0]); add(bp, 'cap');
+  // the barrel's eyepiece-end ferrule: a bead, then its end face in to the first draw
+  add([[0.21, 0.0237], [0.212, 0.0256], [0.2265, 0.0256], [0.228, 0.026], [0.231, 0.026], [0.2325, 0.0254], [0.2335, 0.0236], [0.2335, 0.0212], [0.226, 0.0212]], 'label');
+  // the draws: radius, length out of the one before, collar radius; closed = each pushed in to its collar
+  const D = [[0.0205, 0.168, 0.0222], [0.017, 0.158, 0.0187], [0.0135, 0.146, 0.0151]]; let x0 = 0.2335;
+  D.forEach(([r, len, rc], i) => { const out = i < nOut ? len : 0, xe = x0 + out + 0.009, xs = xe - len - 0.009 - 0.012, last = i === 2;
+    const p = [[xs, 0], [xs, r], [xe - 0.009, r], [xe - 0.0085, rc - 0.0006], [xe - 0.0075, rc], [xe - 0.0045, rc], [xe - 0.0038, rc + 0.0004], [xe - 0.0022, rc + 0.0004], [xe - 0.0015, rc], [xe - 0.0004, rc - 0.0005]];
+    if (!last) p.push([xe, rc - 0.0012], [xe, (D[i + 1][0]) + 0.0003], [xe - 0.004, D[i + 1][0] + 0.0003]);
+    else p.push([xe + 0.004, rc - 0.0006], [xe + 0.009, rc - 0.0035], [xe + 0.011, 0.0045], [xe + 0.011, 0.0028], [xe + 0.0085, 0.0026], [xe + 0.0085, 0]);   // the eyepiece cap + its sight hole
+    add(p, 'label'); x0 = xe; });
+  // lie it down: the lower hull of the outline (x, -r), the edge under the centre of mass (thin brass tubes: mass ~ length x radius)
+  const pts = parts.flat().filter(([, r]) => r > 0.005).map(([x, r]) => [x, -r]).sort((a, b) => a[0] - b[0]), hull = [];
+  for (const p of pts) { while (hull.length >= 2) { const [a, b] = [hull[hull.length - 2], hull[hull.length - 1]]; if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) <= 0) hull.pop(); else break; } hull.push(p); }
+  let mw = 0, mx = 0; parts.forEach(pr => { for (let i = 0; i + 1 < pr.length; i++) { const dx = Math.abs(pr[i + 1][0] - pr[i][0]), r = (pr[i][1] + pr[i + 1][1]) / 2; mw += dx * r; mx += dx * r * (pr[i][0] + pr[i + 1][0]) / 2; } });
+  const cx = mx / mw; let e = [hull[0], hull[1]]; for (let i = 0; i + 1 < hull.length; i++) if (hull[i][0] <= cx && hull[i + 1][0] >= cx) e = [hull[i], hull[i + 1]];
+  g.rotation.z = -Math.atan2(e[1][1] - e[0][1], e[1][0] - e[0][0]);
   return centreGroup(new THREE.Group().add(g));
 }
 // TRICORN HAT (a pirate captain's hat: a round crown, the brim turned up on three sides into a triangle with corners at
