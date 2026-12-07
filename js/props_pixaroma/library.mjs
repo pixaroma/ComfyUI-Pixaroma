@@ -27145,9 +27145,10 @@ function fiRod(g, x0, z0) {
   const r = new THREE.Group(), a = m => { r.add(m); return m; }, L = 2.7, al = Math.atan2(0.15, 0.8);
   a(tagMesh(new THREE.CylinderGeometry(0.0015, 0.009, L, 10, 54).rotateZ(-Math.PI / 2).translate(L / 2, 0, 0), 'label'));
   a(tagMesh(new THREE.CylinderGeometry(0.014, 0.015, 0.38, 14, 4).rotateZ(-Math.PI / 2).translate(0.19, 0, 0), 'cap'));
-  a(rwBox(0.03, 0.05, 0.012, 0.3, -0.055, 0, 'glass')); a(tagMesh(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 24, 2).rotateZ(-Math.PI / 2).translate(0.3, -0.075, 0), 'glass'));
+  a(lbAt(fmRoundBox(0.026, 0.05, 0.01, 0.004, 0.003, null, 'glass'), 0.3, -0.055, 0));   // (12-07 bath) the reel foot and crank arm rounded (they were sharp blocks)
+ a(tagMesh(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 24, 2).rotateZ(-Math.PI / 2).translate(0.3, -0.075, 0), 'glass'));
   a(tagMesh(new THREE.CylinderGeometry(0.022, 0.03, 0.03, 24).rotateZ(-Math.PI / 2).translate(0.345, -0.075, 0), 'glass'));
-  a(rwBox(0.012, 0.012, 0.06, 0.29, -0.081, 0.055, 'glass')); a(fsCyl(0.008, 0.025, 'y', 0.29, -0.06, 0.085, 'cap', 10));
+  a(lbAt(fmRoundBox(0.01, 0.01, 0.06, 0.004, 0.003, null, 'glass'), 0.29, -0.081, 0.055)); a(fsCyl(0.008, 0.025, 'y', 0.29, -0.06, 0.085, 'cap', 10));
   for (const [x, R] of [[0.7, 0.012], [1.1, 0.01], [1.5, 0.008], [1.85, 0.007], [2.15, 0.006], [2.4, 0.005], [2.62, 0.004]]) { const rr = 0.009 - 0.0075 * x / L; a(tagMesh(new THREE.TorusGeometry(R, 0.0015, 6, 45).rotateY(Math.PI / 2).translate(x, -(rr + R - 0.0005), 0), 'glass')); }
   r.rotation.z = al; const c = Math.cos(al), s = Math.sin(al), rb = 0.009 - 0.0075 * 0.45 / L;
   r.position.set(x0 - 0.45 * c, 0.33 + rb - 0.001 - 0.45 * s, z0); g.add(r);
@@ -27156,7 +27157,9 @@ function fishingRodMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, two = P.rods === '2', zs = two ? [-0.08, 0.08] : [0];
   for (const [x, h] of [[0.25, 0.3], [1.05, 0.45]]) { cnUp(add, x, 0, h, 0, 0.01, 'glass'); add(fsCyl(0.03, 0.01, 'y', x, 0.005, 0, 'glass', 24));
     if (two) add(tagMesh(new THREE.CylinderGeometry(0.008, 0.008, 0.2, 8, 8).rotateX(Math.PI / 2).translate(x, h - 0.006, 0), 'glass'));
-    for (const z of zs) { add(rwBox(0.03, 0.03, 0.05, x, h, z, 'cap')); for (const sz of [-1, 1]) add(rwBox(0.006, 0.03, 0.006, x, h + 0.02, z + sz * 0.02, 'cap')); } }
+    // (12-07 bath) each rest head is a U cradle (a half ring 4 cm across, the rod lying in it at the old height) on a short
+    // stem; it was a 3 cm block with two square posts
+    for (const z of zs) { add(tagMesh(new THREE.TorusGeometry(0.02, 0.005, 10, 24, Math.PI).rotateZ(Math.PI).rotateY(Math.PI / 2).translate(x, h + 0.045, z), 'cap')); add(fsCyl(0.006, 0.032, 'y', x, h + 0.005, z, 'cap', 12)); } }
   add(tagMesh(new THREE.CylinderGeometry(0.01, 0.01, 0.9, 16, 18).rotateZ(Math.PI / 2).translate(0.65, 0.25, 0), 'glass'));
   for (const z of zs) fiRod(g, 0.25, z);
   return centreGroup(new THREE.Group().add(g));
