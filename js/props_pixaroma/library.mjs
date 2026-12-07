@@ -12285,7 +12285,9 @@ function coffeeMesh(P) {
     add(tagMesh(new THREE.CylinderGeometry(0.05, 0.05, 0.004, 48).translate(0, 0.021, 0.06), 'label'));   // the drip tray's grate
     for (let i = 0; i < 3; i++) add(sfBox(0.018, 0.006, 0.01, -0.03 + i * 0.03, 0.277, 0.1, 'label', 0.002));   // brew buttons
     const mug = new THREE.Group(); mug.add(tagMesh(new THREE.LatheGeometry([[0, 0], [0.032, 0], [0.036, 0.004], [0.038, 0.09], [0.035, 0.09], [0.034, 0.008], [0, 0.008]].map(([r, y]) => V2(r, y)), 48), 'liquid'));
-    mug.add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([apV(-0.034, 0.072, 0), apV(-0.058, 0.07, 0), apV(-0.062, 0.045, 0), apV(-0.054, 0.024, 0), apV(-0.035, 0.022, 0)]), 92, 0.006, 10, false), 'cap'));
+    // the handle's two ends in the middle of the 3 mm wall (12-07 mount audit: they started at r 34 mm, the inner wall's
+    // radius, and their open ends showed as a bump inside the mug)
+    mug.add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([apV(-0.0362, 0.072, 0), apV(-0.058, 0.07, 0), apV(-0.062, 0.045, 0), apV(-0.054, 0.024, 0), apV(-0.0353, 0.022, 0)]), 92, 0.006, 10, false), 'cap'));
     mug.position.set(0, 0.023, 0.06); mug.rotation.y = 0.9; add(mug);
     g.scale.setScalar(P.size); return centreGroup(new THREE.Group().add(g)); }
   add(apBox(W, yb, D, 0.02, 0.006, 0, 0, 0, 'glass'));
@@ -15407,7 +15409,10 @@ function caulMesh(P) {
   if (P.fill === 'potion') { const yl = yc + 0.12, rl = Math.sqrt(0.34 * 0.34 - 0.12 * 0.12) + 0.004;
     add(tagMesh(new THREE.CylinderGeometry(rl, rl, 0.02, 48).translate(0, yl, 0), 'liquid'));   // the potion's surface (into the wall)
     for (const [x, z, r] of [[0.08, 0.05, 0.035], [-0.12, 0.1, 0.025], [0.02, -0.15, 0.03], [-0.06, -0.04, 0.02], [0.17, -0.06, 0.022], [-0.18, -0.1, 0.018]]) add(tagMesh(new THREE.SphereGeometry(r, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2).translate(x, yl + 0.005, z), 'liquid')); }   // bubbles
-  if (!tri) for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3, c = Math.cos(a), s = Math.sin(a); rod(V3(0.2 * c, yc - 0.28, 0.2 * s), V3(0.27 * c, 0.012, 0.27 * s), 0.035, 0.025, 'cap'); }   // a stubby leg, from inside the bowl (its tilted end lifted 1.2 cm so it rests on its rim)
+  // a stubby leg, its top end in the middle of the 2 cm wall (12-07: at yc-0.28 it sat 4 mm into the wall and its tilted
+  // end's inner edge rose 1.4 mm into the hollow, three small bumps on the empty pot's floor), its tilted foot lifted
+  // 1.2 cm so it rests on its rim
+  if (!tri) for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3, c = Math.cos(a), s = Math.sin(a); rod(V3(0.2025 * c, yc - 0.2856, 0.2025 * s), V3(0.27 * c, 0.012, 0.27 * s), 0.035, 0.025, 'cap'); }
   else {
     for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3, c = Math.cos(a), s = Math.sin(a); rod(V3(0.9 * c, 0.015, 0.9 * s), V3(-0.1 * c, 2.22, -0.1 * s), 0.035, 0.03, 'foot'); }   // tripod poles, crossing at (0, 2.0, 0)
     add(tagMesh(new THREE.TorusGeometry(0.024, 0.008, 16, 40).rotateY(Math.PI / 2).translate(0, yb + rbl + 0.006, 0), 'label'));   // a ring round the bail's top, the bail resting in its bottom
@@ -16880,7 +16885,8 @@ function spoolMesh(P) {
   if (P.thread !== 'no') {
     // (12-07 fault hunt) the wound thread: a helix of ridges 1 mm apart, 0.06 mm deep (a smooth cylinder read as a
     // fat wooden barrel, the same as the empty spool's); ends inside the flanges stay round
-    { const th = H - 2 * hf + 0.001, pit = 0.001 * k, wg = new THREE.CylinderGeometry(rt, rt, th, 120, Math.round(th / pit) * 6), wp = wg.attributes.position;
+    // (12-07 mount audit) an OPEN tube: its end discs crossed the spool's hole 0.5 mm inside each flange (a floor seen down the hole)
+    { const th = H - 2 * hf + 0.001, pit = 0.001 * k, wg = new THREE.CylinderGeometry(rt, rt, th, 120, Math.round(th / pit) * 6, true), wp = wg.attributes.position;
       for (let i = 0; i < wp.count; i++) { const x = wp.getX(i), y = wp.getY(i), z = wp.getZ(i), rr = Math.hypot(x, z); if (rr < rt * 0.99 || Math.abs(y) > th / 2 - 1e-6) continue; const f = 1 + (0.00006 * k / rt) * Math.cos(2 * Math.PI * (y / pit + Math.atan2(z, x) / (2 * Math.PI))); wp.setX(i, x * f); wp.setZ(i, z * f); }
       wg.computeVertexNormals(); fmSmoothSeams(wg); add(tagMesh(wg.translate(0, H / 2, 0), 'label')); }
     const pts = [V(rt - 0.0002, 0.7 * H, 0), V(rt + 0.0008, 0.65 * H, 0.004 * k), V(0.021 * k, 0.38 * H, 0.008 * k), V(0.026 * k, 0.1 * H, 0.012 * k), V(0.03 * k, 0.0003, 0.016 * k), V(0.045 * k, 0.0003, 0.02 * k), V(0.06 * k, 0.0003, 0.018 * k)];
@@ -27215,10 +27221,27 @@ function squeegeeMesh(P) {
   if (P.kind === 'window') { g.add(sqgWindow()); return centreGroup(new THREE.Group().add(g)); }
   add(rwBox(0.35, 0.03, 0.35, 0, 0, 0, 'glass')); cnUp(add, 0, 0.03, 1.05, 0, 0.03, 'glass');
   const [b] = lbVessel([[0.0002, 0], [0.1, 0], [0.12, 0.22]], 0.004); add(tagMesh(b.geometry.translate(0.15, 0.82, 0), 'cap'));
-  add(rwBox(0.15, 0.03, 0.04, 0.075, 0.9, 0, 'glass')); add(tagMesh(new THREE.CylinderGeometry(0.105, 0.105, 0.01, 32).translate(0.15, 0.95, 0), 'liquid'));
+  // the bracket from the post to the bucket, its end inside the 4 mm wall (12-07 mount audit: it ran on to the bucket's
+  // middle, 10 cm through the wall into the bucket)
+  // the water's edge on the tapered inner wall (it stopped 2.8 mm short of it; the bracket through it had held it)
+  add(rwBox(0.046, 0.03, 0.04, 0.023, 0.9, 0, 'glass')); add(tagMesh(new THREE.CylinderGeometry(0.1083, 0.1074, 0.01, 48).translate(0.15, 0.95, 0), 'liquid'));
   add(gaTube([fmV(0.15, 0.86, 0), fmV(0.3, 1.36, 0.06)], t => t > 0.74 ? 0.0165 : 0.011, 12, COL.label, 40));   // (12-03) the handle with a grip on its top end
   add(tagMesh(new THREE.TorusGeometry(0.121, 0.006, 8, 48).rotateX(Math.PI / 2).translate(0.15, 1.04, 0), 'cap'));   // the bucket's rolled rim
-  add(gaTube([fmV(0.03, 1.02, 0), fmV(0.05, 1.12, 0.06), fmV(0.15, 1.16, 0.12), fmV(0.25, 1.12, 0.06), fmV(0.27, 1.02, 0)], () => 0.004, 8, COL.glass, 40));   // its wire bail add(lbAt(fmRoundBox(0.13, 0.03, 0.05, 0.01, 0.02, null, 'glass'), 0.15, 0.83, 0));
+  // its wire bail (12-07 mount audit: its ends stopped flat in the rolled rim and poked through it into the bucket): two
+  // eyes stand on the rim, the wire (16 sides) comes down outside each, goes in through it resting on its bottom and bends
+  // down into a short hook with a round tip; the whole bail leans 40 deg back on that pivot, as it lies. The pivot line is
+  // turned 0.5 rad round the bucket so the eye on the post's side stands 4 cm clear of the post (at 0 it sank into its top)
+  const be = 0.5, cb = Math.cos(be), sb = Math.sin(be);
+  for (const s of [-1, 1]) add(tagMesh(new THREE.TorusGeometry(0.008, 0.0025, 12, 28).rotateY(Math.PI / 2 - be).translate(0.15 + s * 0.124 * cb, 1.054, s * 0.124 * sb), 'cap'));
+  { const rb = 0.132, yh = 1.0525, yb = yh + 0.005, tl = 0.7, hk = [], P3 = (u, y) => { const w = (y - yh) * Math.sin(tl); return fmV(0.15 + u * cb - w * sb, yh + (y - yh) * Math.cos(tl), u * sb + w * cb); };
+    for (let i = 0; i <= 5; i++) { const a = -Math.PI / 2 * i / 5; hk.push([rb - 0.005 + 0.005 * Math.cos(a), yb + 0.005 * Math.sin(a)]); }   // the bend in
+    hk.push([0.124, yh], [0.121, yh]);   // through the eye
+    for (let i = 1; i <= 5; i++) { const a = Math.PI / 2 + Math.PI / 2 * i / 5; hk.push([0.119 + 0.004 * Math.cos(a), yh - 0.004 + 0.004 * Math.sin(a)]); }   // the hook
+    const pts = hk.slice(1).reverse().map(([u, y]) => P3(-u, y));
+    for (let i = 0; i <= 40; i++) { const a = Math.PI - Math.PI * i / 40; pts.push(P3(rb * Math.cos(a), yb + rb * Math.sin(a))); }
+    for (const [u, y] of hk.slice(1)) pts.push(P3(u, y));
+    const L = new THREE.CatmullRomCurve3(pts).getLength();
+    add(gaTube(pts, t => { const e = Math.min(t, 1 - t) * L; return e >= 0.004 ? 0.004 : 0.004 * Math.sqrt(Math.max(0, 1 - (1 - e / 0.004) ** 2)); }, 16, COL.glass, 300)); }
   if (P.towels !== 'no') { add(rwBox(0.28, 0.32, 0.12, 0, 0.45, 0.09, 'cap')); add(rwBox(0.2, 0.08, 0.002, 0, 0.375, 0.1, 'label')); }
   return centreGroup(new THREE.Group().add(g));
 }
@@ -27750,8 +27773,10 @@ const OBSERVATORY_ZONES = 'Zones colours: red = the telescope tubes, the globe, 
 // pots drying or empty.
 function pqVes(outer, th, M = 48) { const sp = outer.length > 3 ? new THREE.SplineCurve(outer.slice(1).map(([r, y]) => new THREE.Vector2(r, y))).getPoints((outer.length - 2) * 8).map(v => [v.x, v.y]) : outer.slice(1);
   const o = [outer[0]].concat(sp); return lbRev(o.concat(lbInset(o, th).reverse()), COL.cap, null, M).geometry; }
+// a pot's handle; its ends 2.5 mm into the wall (12-07 mount audit: at 4 mm the 7 mm end discs reached 0.9 mm through the
+// 5-6 mm wall into the pot, a bump inside)
 function pqHandle(add, x, z, y0, r1, h1, r2, h2, dir = 1) { const X = r => x + dir * r;
-  add(gaTube([fmV(X(r1 - 0.004), y0 + h1, z), fmV(X(r1 + 0.04), y0 + h1 - 0.012, z), fmV(X(r2 + 0.04), y0 + h2 + 0.015, z), fmV(X(r2 - 0.004), y0 + h2, z)], () => 0.007, 8, COL.cap, 24)); }
+  add(gaTube([fmV(X(r1 - 0.0025), y0 + h1, z), fmV(X(r1 + 0.04), y0 + h1 - 0.012, z), fmV(X(r2 + 0.04), y0 + h2 + 0.015, z), fmV(X(r2 - 0.0025), y0 + h2, z)], () => 0.007, 8, COL.cap, 24)); }
 function pottersWheelMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   if (P.kind === 'kick') {
