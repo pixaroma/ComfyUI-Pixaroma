@@ -29159,21 +29159,56 @@ function breadRackMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 function standMixerMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, zc = 0.04, tool = P.tool;
   // (12-03, 'a giant loaf on a puffy cushion, the column hidden') a flat base slab with round front corners, an oval pedestal
   // that flares into it, a head that swells over the pedestal and tapers to a round hub at the nose
   add(apBox(0.22, 0.045, 0.36, 0.07, 0.008, 0, 0, -0.01, 'cap'));
   const ov = (r, y, th) => [r / Math.sqrt(Math.cos(th) ** 2 + (Math.sin(th) / 0.8) ** 2), y];
   add(tagMesh(lbRev([[0.0002, 0], ...chlSpline([[0.072, 0], [0.066, 0.02], [0.057, 0.07], [0.052, 0.15], [0.054, 0.22], [0.048, 0.252]], 40), [0.0002, 0.254]], COL.cap, ov, 48).geometry.translate(0, 0.04, -0.125), 'cap'));
-  add(tagMesh(lbRev([[0.0002, 0], ...chlSpline([[0.03, 0.004], [0.05, 0.02], [0.06, 0.06], [0.062, 0.11], [0.058, 0.18], [0.05, 0.245], [0.042, 0.282]], 48), [0.03, 0.296], [0.0002, 0.298]], COL.cap, null, 48).geometry.rotateX(Math.PI / 2).scale(1, 0.9, 1).translate(0, 0.292, -0.175), 'cap'));
-  add(tagMesh(new THREE.CylinderGeometry(0.028, 0.03, 0.012, 32).rotateX(Math.PI / 2).translate(0, 0.292, 0.128), 'glass'));   // the attachment hub's cap on the nose
-  add(rwBox(0.012, 0.012, 0.05, 0.057, 0.22, -0.12, 'glass')); add(fsCyl(0.07, 0.012, 'y', 0, 0.041, 0.04, 'glass', 32));   // (12-06 hunt) the bowl plate stands 2 mm proud of the base (its top was in the base's top plane: z-fighting speckle)
-  add(tagMesh(pqVes([[0.0002, 0], [0.06, 0], [0.1, 0.05], [0.115, 0.13], [0.118, 0.15]], 0.004).translate(0, 0.038, 0.04), 'glass'));
-  if (P.tool === 'hook') { add(tagMesh(new THREE.SphereGeometry(0.085, 48, 24).scale(1, 0.55, 1).translate(0, 0.09, 0.04), 'label'));
-    add(gaTube([fmV(0, 0.25, 0.04), fmV(0, 0.19, 0.04), fmV(0.035, 0.15, 0.06), fmV(0.03, 0.11, 0.02), fmV(-0.01, 0.1, 0.03)], () => 0.006, 8, COL.glass, 30)); }
-  else { cnUp(add, 0, 0.17, 0.25, 0.04, 0.007, 'glass'); add(tagMesh(new THREE.TorusGeometry(0.035, 0.005, 12, 64).scale(1, 1.4, 1).translate(0, 0.121, 0.04), 'glass')); }
+  const hp = [[0, 0], ...chlSpline([[0.026, 0.003], [0.045, 0.016], [0.057, 0.045], [0.062, 0.09], [0.061, 0.15], [0.056, 0.2], [0.049, 0.24], [0.043, 0.266], [0.0385, 0.279], [0.035, 0.2845]], 64), [0.0325, 0.2862], [0.0313, 0.2866], [0.0305, 0.2858], [0.03, 0.2846], [0, 0.2846]];
+  const hg = lbRev(hp, COL.cap, null, 96).geometry.rotateX(Math.PI / 2), hpos = hg.attributes.position;
+  for (let i = 0; i < hpos.count; i++) hpos.setY(i, hpos.getY(i) * (0.9 + 0.1 * sstep(0.19, 0.27, hpos.getZ(i))));   // oval behind, round at the hub
+  hg.computeVertexNormals(); add(tagMesh(hg.translate(0, 0.292, -0.175), 'cap')).userData.noSoft = true;
+  const hub = [[0, 0.2836], [0.0298, 0.2836], [0.0302, 0.2856], ...chlSpline([[0.0309, 0.2885], [0.031, 0.296], [0.0305, 0.3005], [0.0285, 0.3035], [0.024, 0.305], [0.012, 0.3062]], 24), [0, 0.3065]];
+  add(tagMesh(lbRev(hub, COL.glass, null, 96).geometry.rotateX(Math.PI / 2).translate(0, 0.292, -0.175), 'glass')).userData.noSoft = true;
+  add(rwBox(0.012, 0.012, 0.05, 0.057, 0.22, -0.12, 'glass')); add(fsCyl(0.07, 0.012, 'y', 0, 0.041, zc, 'glass', 32));   // (12-06 hunt) the bowl plate stands 2 mm proud of the base (its top was in the base's top plane: z-fighting speckle)
+  add(tagMesh(pqVes([[0.0002, 0], [0.06, 0], [0.1, 0.05], [0.115, 0.13], [0.118, 0.15]], 0.004).translate(0, 0.038, zc), 'glass'));
+  add(tagMesh(new THREE.TorusGeometry(0.1175, 0.0026, 12, 128).rotateX(Math.PI / 2).translate(0, 0.1872, zc), 'glass'));   // the rolled rim
+  // the shaft out of the head's underside, a collar, then the tool
+  add(fsCyl(0.0065, 0.085, 'y', 0, 0.2125, zc, 'glass', 24)); add(tagMesh(lbRev([[0, 0], [0.0105, 0], ...chlSpline([[0.0112, 0.004], [0.0112, 0.014], [0.0095, 0.019]], 10), [0, 0.0195]], COL.glass, null, 32).geometry.translate(0, 0.172, zc), 'glass'));
+  if (tool === 'hook') {
+    // a C hook: from the collar out and round in a C down to a tip by the bowl's centre, in the dough
+    const c = new THREE.CatmullRomCurve3([[0, 0.175], [0.03, 0.17], [0.058, 0.148], [0.066, 0.118], [0.058, 0.09], [0.036, 0.07], [0.012, 0.062], [-0.008, 0.064]].map(([x, y]) => new THREE.Vector3(x, y, zc)));
+    add(tagMesh(new THREE.TubeGeometry(c, 64, 0.0055, 16, false), 'glass')); const e = c.getPoint(1); add(tagMesh(new THREE.SphereGeometry(0.0055, 16, 10).translate(e.x, e.y, e.z), 'glass'));
+    // the dough: slumped in the bowl's bottom, its underside on the bowl, a soft lumpy dome, the hook going down into it
+    const dp = [[0, 0.043], ...chlSpline([[0.05, 0.043], [0.065, 0.054], [0.078, 0.0705], [0.086, 0.081], [0.0875, 0.088], [0.083, 0.096], [0.068, 0.105], [0.04, 0.112]], 40), [0.015, 0.1155], [0, 0.116]];
+    const dg = lbRev(dp, COL.label, (r, y, th) => { const l = sstep(0.075, 0.1, y) * Math.min(1, r / 0.03); return [r * (1 + (0.05 * Math.sin(3 * th + 1) + 0.035 * Math.sin(5 * th + 2)) * l), y + 0.005 * Math.sin(2 * th + 0.5) * sstep(0.09, 0.116, y) * Math.min(1, r / 0.03)]; }, 96).geometry;
+    dg.deleteAttribute('color'); add(tagMesh(dg.translate(0, 0, zc), 'label')).userData.noSoft = true; }
+  else if (tool === 'whisk') {
+    // ten wires: five loops in planes round the shaft, each a teardrop from the collar out toward the bowl and round the tip
+    const W = []; for (let k = 0; k < 5; k++) { const a = k * Math.PI / 5 + 0.2, ca = Math.cos(a), sa = Math.sin(a), pts = [];
+      for (let j = 0; j <= 48; j++) { const u = j / 24 - 1, v = Math.abs(u), r = Math.sign(u) * (0.085 * Math.pow(Math.sin(Math.PI * v), 0.8) * (1 - 0.3 * v) + 0.008 * v ** 8);
+        pts.push(new THREE.Vector3(r * ca, 0.054 + 0.121 * Math.pow(v, 1.3), zc + r * sa)); }
+      W.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.0011, 6, false)); }
+    add(tagMesh(pirMerge(W), 'glass')); }
+  else { const b = add(tagMesh(smxBeaterGeo().clone().translate(0, 0, zc), 'glass')); b.userData.noSoft = true; }
   return centreGroup(new THREE.Group().add(g));
 }
+// (12-07, the user on the stand mixer, a marked picture: a flat wedge of wrong shading where the hub meets the head's
+// front; "the flat beater" a plain ring) the head is ONE lathe from its round back to a front shoulder that turns in to
+// a small groove; the attachment hub (its trim band and domed cap) is a second lathe seated in that groove, so the
+// join is a clean part line with smooth shading each side (the head's last profile step was one flat cone band, then
+// a flat disc, with a loose cylinder on it). The head is oval (0.9 high) behind and round at the hub. The flat beater
+// is a cast paddle: a rounded-triangle frame that follows the bowl 7 mm off its wall, a spine down the middle, two
+// open windows, a hub and the shaft; the dough hook a C hook in a slumped dough; the wire whisk eight wire loops.
+function smxBeaterGeo() {
+  const sp = (pts, n) => new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, 0)), true, 'centripetal').getSpacedPoints(n).slice(0, -1).map(v => new THREE.Vector2(v.x, v.y));
+  const R = [[0.016, 0.176], [0.05, 0.142], [0.08, 0.111], [0.0915, 0.097], [0.088, 0.086], [0.075, 0.0735], [0.06, 0.056], [0.03, 0.0495]];
+  const outer = [[0, 0.18], ...R, [0, 0.049], ...R.slice().reverse().map(([x, y]) => [-x, y])];
+  const sh = new THREE.Shape(sp(outer, 160)), win = [[0.0135, 0.152], [0.045, 0.124], [0.07, 0.098], [0.0745, 0.088], [0.066, 0.079], [0.046, 0.065], [0.0135, 0.0605]];
+  for (const s of [1, -1]) { const p = sp(win.map(([x, y]) => [s * x, y]), 90); sh.holes.push(new THREE.Path(s > 0 ? p.reverse() : p)); }
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.005, bevelEnabled: true, bevelThickness: 0.0025, bevelSize: 0.0025, bevelSegments: 5, curveSegments: 12 });
+  g.translate(0, 0, -0.0025); return creaseGeo(g, true, CR_EXT) || g; }
 function doughTableMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(rwBox(0.07, 0.86, 0.07, sx * 0.53, 0, sz * 0.28, 'label'));
@@ -29218,9 +29253,9 @@ const BRX_PRESETS = [['Bread rack', {}], ['Empty bread rack', { load: 'empty' }]
 const BRX_TABS = [{ id: 'shape', name: 'Rack', rows: [{ k: 'load', l: 'Shelves', type: 'choice', opts: [['full', 'Full of bread'], ['empty', 'Empty']] }] }];
 const breadRackWords = P => `A wooden bakery bread rack with shelves tilted forward${P.load === 'empty' ? ', empty' : ', full of crusty loaves with flat bottoms and scored tops: round boules with a cross cut, batards and baguettes with diagonal slashes'}.`;
 const SMX_DEF = { tool: 'beater' };
-const SMX_PRESETS = [['Stand mixer', {}], ['Stand mixer with dough', { tool: 'hook' }]];
-const SMX_TABS = [{ id: 'shape', name: 'Mixer', rows: [{ k: 'tool', l: 'Tool', type: 'choice', opts: [['beater', 'Flat beater'], ['hook', 'Dough hook + dough']] }] }];
-const standMixerWords = P => `A red kitchen stand mixer, its head over a steel bowl${P.tool === 'hook' ? ', a dough hook kneading dough' : ' with a flat beater'}.`;
+const SMX_PRESETS = [['Stand mixer', {}], ['Stand mixer with dough', { tool: 'hook' }], ['Stand mixer with whisk', { tool: 'whisk' }]];
+const SMX_TABS = [{ id: 'shape', name: 'Mixer', rows: [{ k: 'tool', l: 'Tool', type: 'choice', opts: [['beater', 'Flat beater'], ['hook', 'Dough hook + dough'], ['whisk', 'Wire whisk']] }] }];
+const standMixerWords = P => `A red kitchen stand mixer, its tilt head over a steel bowl with a rolled rim${P.tool === 'hook' ? ', a C-shaped dough hook kneading a soft slumped dough' : P.tool === 'whisk' ? ', a wire whisk of thin steel loops' : ', a flat beater: a cast paddle frame with a spine and two open windows'}.`;
 const DGT_DEF = { top: 'dough' };
 const DGT_PRESETS = [['Dough table', {}], ['Bare dough table', { top: 'bare' }]];
 const DGT_TABS = [{ id: 'shape', name: 'Table', rows: [{ k: 'top', l: 'On top', type: 'choice', opts: [['dough', 'Dough, pin, flour'], ['bare', 'Nothing']] }] }];
