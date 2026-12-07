@@ -30968,7 +30968,15 @@ function sqgWindow() {
 function squeegeeMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   if (P.kind === 'window') { g.add(sqgWindow()); return centreGroup(new THREE.Group().add(g)); }
-  add(rwBox(0.35, 0.03, 0.35, 0, 0, 0, 'glass')); cnUp(add, 0, 0.03, 1.05, 0, 0.03, 'glass');
+  // (12-07, the props-basic survey: "plain box on a plain post + bucket: no towel roll, blade, lid") a rounded base plate
+  // bolted down at its corners, a domed cap on the post, a clamp ring where the bucket's bracket holds the post, a LID on
+  // the bucket (a slot the squeegee's handle comes up through, notches where the bail's eyes stand, a lift loop), and an
+  // open paper towel roll on a wire holder instead of the plain box, a sheet hanging from it. The squeegee's head stays in
+  // the fluid, as at a real station
+  add(lbAt(fmRoundBox(0.35, 0.03, 0.35, 0.008, 0.05, null, 'glass'), 0, 0, 0)); cnUp(add, 0, 0.03, 1.05, 0, 0.03, 'glass');
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { add(tagMesh(new THREE.CylinderGeometry(0.014, 0.014, 0.002, 24).translate(sx * 0.14, 0.031, sz * 0.14), 'glass')); add(tagMesh(new THREE.CylinderGeometry(0.0095, 0.0095, 0.007, 6).translate(sx * 0.14, 0.0355, sz * 0.14), 'glass')); }   // the anchor bolts
+  add(tagMesh(fdLathe([[0, 1.049], [0.034, 1.049], [0.034, 1.049], [0.034, 1.055], [0.03, 1.063], [0.02, 1.069], [0, 1.071]], 32), 'glass'));   // the post's cap
+  add(tagMesh(new THREE.TorusGeometry(0.033, 0.006, 10, 32).rotateX(Math.PI / 2).translate(0, 0.915, 0), 'glass'));   // the bracket's clamp
   const [b] = lbVessel([[0.0002, 0], [0.1, 0], [0.12, 0.22]], 0.004); add(tagMesh(b.geometry.translate(0.15, 0.82, 0), 'cap'));
   // the bracket from the post to the bucket, its end inside the 4 mm wall (12-07 mount audit: it ran on to the bucket's
   // middle, 10 cm through the wall into the bucket)
@@ -30991,7 +30999,28 @@ function squeegeeMesh(P) {
     for (const [u, y] of hk.slice(1)) pts.push(P3(u, y));
     const L = new THREE.CatmullRomCurve3(pts).getLength();
     add(gaTube(pts, t => { const e = Math.min(t, 1 - t) * L; return e >= 0.004 ? 0.004 : 0.004 * Math.sqrt(Math.max(0, 1 - (1 - e / 0.004) ** 2)); }, 16, COL.glass, 300)); }
-  if (P.towels !== 'no') { add(rwBox(0.28, 0.32, 0.12, 0, 0.45, 0.09, 'cap')); add(rwBox(0.2, 0.08, 0.002, 0, 0.375, 0.1, 'label')); }
+  // the lid: resting on the rolled rim (r 118 mm), a stadium slot round the handle where it crosses the rim's plane, 4 cm
+  // notches (r 104) at the bail's eyes so the eyes and hooks stand free, a half-ring lift loop opposite the slot
+  { const pts = [], nA = [be, Math.PI + be];
+    for (let i = 0; i < 120; i++) { const a = i / 120 * 2 * Math.PI, d = Math.min(...nA.map(c => Math.abs(Math.atan2(Math.sin(a - c), Math.cos(a - c))))), r = d < 0.17 ? 0.104 : 0.118; pts.push(new THREE.Vector2(0.15 + r * Math.cos(a), -r * Math.sin(a))); }
+    const sh = new THREE.Shape(pts), hl = Math.hypot(0.15, 0.06), ux = 0.15 / hl, uy = -0.06 / hl, cx = 0.204, cy = -0.0216, hp = [];
+    for (const [e, a0] of [[-1, Math.PI / 2], [1, -Math.PI / 2]]) for (let i = 0; i <= 12; i++) { const a = a0 + Math.PI * i / 12, k = e * 0.015 + 0.015 * Math.cos(a), m = 0.015 * Math.sin(a); hp.push(new THREE.Vector2(cx + ux * k - uy * m, cy + uy * k + ux * m)); }
+    sh.holes.push(new THREE.Path(hp));
+    add(tagMesh(new THREE.ExtrudeGeometry(sh, { depth: 0.0025, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0012, bevelSegments: 2, curveSegments: 8 }).rotateX(-Math.PI / 2).translate(0, 1.0465, 0), 'cap'));
+    const la = Math.PI + Math.atan2(0.0216, 0.054); add(tagMesh(new THREE.TorusGeometry(0.014, 0.003, 10, 24, Math.PI).rotateY(-la).translate(0.15 + 0.07 * Math.cos(la), 1.0495, 0.07 * Math.sin(la)), 'cap')); }
+  if (P.towels !== 'no') { const yr = 0.62, zr = 0.12, V2 = (r, y) => new THREE.Vector2(r, y), toX = g2 => g2.rotateZ(-Math.PI / 2).translate(0, yr, zr);
+    // the roll (paper round a cardboard core, axis along x) on an axle, held by two wire arms that run sideways BEHIND it
+    // (z 2 cm) and then forward to the axle's ends, clamped to the post
+    add(tagMesh(toX(new THREE.LatheGeometry([V2(0.027, -0.12), V2(0.074, -0.12), V2(0.075, -0.119), V2(0.075, 0.119), V2(0.074, 0.12), V2(0.027, 0.12)], 64)), 'cap'));
+    add(tagMesh(toX(new THREE.LatheGeometry([V2(0.022, -0.122), V2(0.0275, -0.122), V2(0.0275, 0.122), V2(0.022, 0.122), V2(0.022, -0.122)], 40)), 'label'));
+    add(chRod(chV(-0.15, yr, zr), chV(0.15, yr, zr), 0.0218, 'glass', 32));   // the spindle the core sits on, its ends 1 mm into the arms
+    for (const s of [-1, 1]) { add(chRod(chV(s * 0.025, yr, 0.02), chV(s * 0.154, yr, 0.02), 0.005, 'glass', 12)); add(chRod(chV(s * 0.154, yr, 0.02), chV(s * 0.154, yr, zr + 0.01), 0.005, 'glass', 12));   // the arms, OUTSIDE the spindle's ends (one lay across its end face)
+      for (const z of [0.02, zr + 0.01]) add(tagMesh(new THREE.SphereGeometry(0.0055, 14, 10).translate(s * 0.154, yr, z), 'glass')); }
+    add(tagMesh(new THREE.TorusGeometry(0.033, 0.006, 10, 32).rotateX(Math.PI / 2).translate(0, yr, 0), 'glass'));
+    // a sheet leaving the roll's front and hanging 13 cm, curling forward a little at its end (a 1.2 mm thick band)
+    const sp = [V2(zr + 0.068, yr + 0.028)]; for (let i = 0; i <= 16; i++) { const t = i / 16; sp.push(V2(zr + 0.0748 + 0.014 * t * t, yr - 0.13 * t)); }
+    const ss = new THREE.Shape([...sp, ...sp.slice().reverse().map(p => V2(p.x - 0.0012, p.y))]);
+    add(tagMesh(new THREE.ExtrudeGeometry(ss, { depth: 0.22, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(0.11, 0, 0), 'cap')); }
   return centreGroup(new THREE.Group().add(g));
 }
 // a raised seven-segment digit (or '.'), W x H, bars t thick, standing d out of the face at z, its bottom-left at (x, y)
@@ -31041,8 +31070,8 @@ const ORK_TABS = [{ id: 'shape', name: 'Rack', rows: [{ k: 'load', l: 'Bottles',
 const oilRackWords = P => `A wire display rack of motor oil bottles on three shelves under a header board${P.load === 'half' ? ', some bottles sold' : ''}.`;
 const SQG_DEF = { kind: 'station', towels: 'yes' };
 const SQG_PRESETS = [['Squeegee station', {}], ['Squeegee bucket', { towels: 'no' }], ['Window squeegee', { kind: 'window' }]];   // (12-03) the station first: the card is 'Squeegee station' and showed a window squeegee
-const SQG_TABS = [{ id: 'shape', name: 'Squeegee', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['window', 'Window squeegee'], ['station', 'Station on a post']] }, { k: 'towels', l: 'Towel box', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
-const squeegeeWords = P => P.kind === 'window' ? `A window cleaner's squeegee standing on its rubber blade: a 35 cm metal channel with a short ribbed handle straight up from its middle.` : `A windshield squeegee standing in a washer fluid bucket on a post${P.towels === 'no' ? '' : ', a paper towel box below'}.`;
+const SQG_TABS = [{ id: 'shape', name: 'Squeegee', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['window', 'Window squeegee'], ['station', 'Station on a post']] }, { k: 'towels', l: 'Paper towel roll', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const squeegeeWords = P => P.kind === 'window' ? `A window cleaner's squeegee standing on its rubber blade: a 35 cm metal channel with a short ribbed handle straight up from its middle.` : `A windshield squeegee standing in a washer fluid bucket on a bolted-down post, the bucket's lid slotted round the handle${P.towels === 'no' ? '' : ', a paper towel roll on a wire holder below, a sheet hanging from it'}.`;
 const PSG_DEF = { kind: 'monolith' };
 const PSG_PRESETS = [['Price sign', {}], ['Price sign on posts', { kind: 'posts' }]];
 const PSG_TABS = [{ id: 'shape', name: 'Sign', rows: [{ k: 'kind', l: 'Sign', type: 'choice', opts: [['monolith', 'Monolith'], ['posts', 'On two posts']] }] }];
