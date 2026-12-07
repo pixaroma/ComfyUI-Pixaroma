@@ -41867,22 +41867,37 @@ function quillMesh(P) {
   if (P.paper === 'yes') { const pg = new THREE.BoxGeometry(0.21, 0.0012, 0.28, 24, 1, 32), p = pg.attributes.position;
     for (let i = 0; i < p.count; i++) { const z = p.getZ(i), x = p.getX(i), c = Math.max(0, (Math.abs(z) / 0.14 - 0.72) / 0.28); p.setY(i, p.getY(i) + 0.0006 + 0.016 * c * c + 0.002 * Math.max(0, Math.abs(x) / 0.105 - 0.8)); }
     pg.computeVertexNormals(); const pm = tagMesh(pg, 'foot'); pm.userData.noSoft = true; pm.position.set(0.05, 0, 0.02); pm.rotation.y = 0.25; add(pm); }
-  add(tagMesh(fdLathe([[0, y0], [0.031, y0], [0.035, y0 + 0.004], [0.036, y0 + 0.03], [0.03, y0 + 0.04], [0.016, y0 + 0.045], [0.0135, y0 + 0.05], [0.016, y0 + 0.052], [0.016, y0 + 0.056], [0.011, y0 + 0.056], [0.0105, y0 + 0.046]], 48), 'glass'));
-  add(tagMesh(new THREE.CircleGeometry(0.0106, 24).rotateX(-Math.PI / 2).translate(0, y0 + 0.0465, 0), 'liquid'));
-  // the feather: a rachis curving up and out from the ink, a narrow and a wide vane with a few splits, the bare quill end
-  const base = mdvV(0, y0 + 0.02, 0), dir = mdvV(Math.sin(0.38), Math.cos(0.38), 0.12).normalize(), side = mdvV(0, 0, 1).cross(dir).normalize(), Lq = 0.31, pts = [];
-  for (let i = 0; i <= 8; i++) { const s = i / 8; pts.push(base.clone().addScaledVector(dir, Lq * s).addScaledVector(side, -0.03 * s * s)); }
-  const cv = new THREE.CatmullRomCurve3(pts); add(gaTube(pts, (t) => 0.0024 * (1 - t) + 0.0006, 10, COL.label, 60));
-  const nrm = side.clone().cross(dir).normalize();
-  // (12-03, both reviewers: 'three or four separate plates with gaps, a saw blade') ONE continuous vane: a single shallow
-  // split on the wide side (75 % deep notches cut it into plates), a fine barb ripple along the edge, more rows
-  for (const [sg, Wv, seed] of [[1, 0.03, 3], [-1, 0.012, 7]]) { const rnd = rng(seed), splits = sg > 0 ? [0.55 + 0.15 * rnd()] : [], rows = [];
-    for (let i = 0; i <= 180; i++) { const s = 0.28 + 0.72 * i / 180, p = cv.getPointAt(s), t = cv.getTangentAt(s), sd = side.clone().cross(t).cross(t).negate().normalize().multiplyScalar(sg);
-      let w = Wv * Math.pow(Math.sin(Math.PI * Math.min(1, (s - 0.28) / 0.72)), 0.55) * (s > 0.95 ? (1 - s) / 0.05 * 0.6 + 0.4 : 1) * (1 - 0.05 * Math.abs(Math.sin(s * 140 + seed)));
-      for (const sp of splits) w *= 1 - 0.3 * Math.exp(-(((s - sp) / 0.007) ** 2));
-      const row = []; for (let j = 0; j <= 8; j++) { const f = j / 8, q = p.clone().addScaledVector(sd, w * f).addScaledVector(t, -0.012 * f * w / Wv).addScaledVector(nrm, 0.004 * f * f * sg); row.push([q.x, q.y, q.z]); }
-      rows.push(sg > 0 ? row : row.slice().reverse()); }
-    add(mdvSheet(rows, COL.label)); }
+  // (12-07, AI) the inkwell: thick glass (walls 8 mm), a heavy base, a sloped shoulder, a neck with a rolled collar; the opening
+  // goes down INTO the bottle (the inside is modelled), the ink fills it to under the shoulder
+  add(tagMesh(fdLathe([[0, y0], [0.033, y0], [0.0362, y0 + 0.0025], [0.0372, y0 + 0.008], [0.0368, y0 + 0.033], [0.0345, y0 + 0.0395], [0.026, y0 + 0.0455],
+    [0.0175, y0 + 0.0495], [0.0152, y0 + 0.0515], [0.0152, y0 + 0.0545], [0.0186, y0 + 0.0555], [0.0198, y0 + 0.0585], [0.0189, y0 + 0.0615], [0.0135, y0 + 0.0628],
+    [0.0118, y0 + 0.0612], [0.0115, y0 + 0.0585], [0.0115, y0 + 0.0505], [0.016, y0 + 0.0465], [0.0255, y0 + 0.0405], [0.0288, y0 + 0.034], [0.029, y0 + 0.017],
+    [0.027, y0 + 0.0145], [0, y0 + 0.0142]], 96), 'glass'));
+  add(tagMesh(new THREE.CircleGeometry(0.0287, 64).rotateX(-Math.PI / 2).translate(0, y0 + 0.031, 0), 'liquid'));
+  // the quill goes in through the opening: its barrel rests on the rim's inner edge, the nib down in the ink
+  const th = 0.42, dir = mdvV(Math.sin(th), Math.cos(th), 0.1).normalize(), hz = mdvV(dir.x, 0, dir.z).normalize(), rc = 0.0034, Lq = 0.32;
+  const tanT = Math.hypot(dir.x, dir.z) / dir.y, yR = y0 + 0.0628, C = hz.clone().multiplyScalar(0.0129 - rc / dir.y - 0.0003).setY(yR);
+  const L0 = (yR - (y0 + 0.021)) / dir.y, P0 = C.clone().addScaledVector(dir, -L0), side = mdvV(0, 0, 1).cross(dir).normalize(), pn = side.clone().cross(dir).normalize(), pts = [];
+  for (let i = 0; i <= 16; i++) { const s = i / 16, k = Math.max(0, s - 0.2) / 0.8; pts.push(P0.clone().addScaledVector(dir, Lq * s).addScaledVector(side, -0.034 * k * k).addScaledVector(pn, 0.006 * k * k * k)); }
+  const cv = new THREE.CatmullRomCurve3(pts), sv0 = 0.3;
+  // the barrel (calamus) bare and round, the nib cut to a point; the shaft (rachis) tapering to nothing at the tip
+  const rAt = t => t < sv0 ? rc * Math.pow(Math.min(1, t * Lq / 0.014), 0.6) : (rc - 0.0006) * Math.pow(1 - (t - sv0) / (1 - sv0), 0.85) + 0.0006 * Math.pow(1 - (t - sv0) / (1 - sv0), 0.3);
+  add(gaTube(pts, rAt, 32, COL.label, 260));
+  // the vanes: smooth sheets of barbs leaning toward the tip (35 deg), the leading one narrow, the trailing one wide, both
+  // cupped the same way; the barbs separate in a few SPLITS (a real cut, opening toward the edge), no ridges, no wavy edge
+  const vane = (sg, W, splits) => { const N = 220, M = 10, beta = 0.62, ks = splits.map(sp => Math.round((sp - sv0) / (1 - sv0) * N));
+    const at = (i, f, sb) => { const s = sv0 + (1 - sv0) * i / N, u = i / N, p = cv.getPointAt(s), t = cv.getTangentAt(s), sd = pn.clone().cross(t).normalize();
+      if (sd.dot(side) < 0) sd.negate(); sd.multiplyScalar(sg);
+      let w = W * (1 - Math.pow(1 - Math.min(1, u / 0.1), 2)) * (u > 0.72 ? Math.sqrt(Math.max(0, 1 - ((u - 0.72) / 0.28) ** 2)) : 1), sh = 0;
+      for (const k of ks) { const d = (i - k) / N * (1 - sv0) * Lq, sgn = i === k ? sb : Math.sign(d);
+        sh += sgn * 0.0017 * Math.pow(Math.max(0, (f - 0.4) / 0.6), 1.2) * Math.exp(-Math.abs(d) / 0.0035); }
+      const q = p.clone().addScaledVector(sd, w * f * Math.cos(beta)).addScaledVector(t, w * f * Math.sin(beta) + sh).addScaledVector(pn, 0.0035 * f * f * (w / W) + 0.0004 * f);
+      return [q.x, q.y, q.z]; };
+    const cut = [0, ...ks, N];
+    for (let c = 0; c + 1 < cut.length; c++) { const rows = [];
+      for (let i = cut[c]; i <= cut[c + 1]; i++) { const sb = i === cut[c] ? 1 : -1, row = []; for (let j = 0; j <= M; j++) row.push(at(i, j / M, sb)); rows.push(sg > 0 ? row : row.slice().reverse()); }
+      add(mdvSheet(rows, COL.label)); } };
+  vane(1, 0.03, [0.5, 0.66, 0.83]); vane(-1, 0.0095, [0.62]);
   g.scale.setScalar(clamp(+P.size || 1, 0.6, 1.6)); return centreGroup(new THREE.Group().add(g)); }
 // ---- TORCH: a cloth-wrapped wooden torch in an iron floor stand, a torch in an iron wall sconce on a piece of stone
 // wall, or a bamboo tiki torch in a sand mound; with or without a flame
