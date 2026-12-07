@@ -14686,7 +14686,8 @@ function carMesh(P) {
       // (11-29) the fender LIP round the arch on the body side: a half-sunk tube 2.5 cm proud, from 25 to 155 degrees
       // (lower it would stand off the body's rounded bottom corner). The arch alone is 5 mm proud and the car read in
       // clay as a body with discs stuck on its sides
-      add(tagMesh(new THREE.TorusGeometry(r + 0.06, 0.025, 8, 28, Math.PI - 0.88).rotateZ(0.44).translate(ax, r, s * hw), 'cap'));
+      add(tagMesh(new THREE.TorusGeometry(r + 0.06, 0.025, 16, 28, Math.PI - 0.88).rotateZ(0.44).translate(ax, r, s * hw), 'cap'));
+      for (const dx of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.025, 16, 10).translate(ax + dx * (r + 0.06) * Math.cos(0.44), r + (r + 0.06) * Math.sin(0.44), s * hw), 'cap'));   // (12-07 hunt) the lip's ends rounded and the tube 16 round (both ends were cut open: the hollow tube showed beside the wheel)
       add(tagMesh(new THREE.CylinderGeometry(r, r, 0.22, 32).rotateX(Math.PI / 2).translate(ax, r, z), 'foot'));   // tyre
       add(tagMesh(new THREE.CylinderGeometry(r * 0.6, r * 0.6, 0.226, 32).rotateX(Math.PI / 2).translate(ax, r, z), 'label'));   // rim
       add(tagMesh(new THREE.CylinderGeometry(0.06, 0.06, 0.236, 32).rotateX(Math.PI / 2).translate(ax, r, z), 'label')); } }   // hub
