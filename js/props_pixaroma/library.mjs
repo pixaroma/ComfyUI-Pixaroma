@@ -12859,6 +12859,11 @@ function toasterMesh(P) {
   add(sfBox(0.018, 0.01, 0.004, W / 2 - 0.003, yl - 0.005, zl, 'label', 0.0008));
   add(apKnob(0.015, 0.012, ex + 0.002, f + 0.045, -0.045, 'x', 'label'));   // (12-06 sweep) its base 2 mm into the side wall (it stood 1 mm off it)
   add(sfBox(0.004, 0.012, 0.1, -ex + 0.0015, f + 0.012, 0, 'label', 0.001));
+  // (12-07 kitchen detail pass, the survey: "rounded box: lever + slots barely read"; the slots and the lever's slot are
+  // real openings since 12-06) the control end: CANCEL / BAGEL / DEFROST buttons in a column over the browning dial (2 mm
+  // proud pills), and the dial's scale: seven dots round its upper half
+  for (let i = 0; i < 3; i++) add(sfBox(0.004, 0.009, 0.018, W / 2 + 0.0005, f + 0.075 + i * 0.016, -0.045, i ? 'label' : 'cap', 0.0018));
+  for (let i = 0; i < 7; i++) { const a = -Math.PI * 0.75 + Math.PI * 1.5 * i / 6; add(fsCyl(0.0008, 0.0008, 'x', W / 2 + 0.0003, f + 0.045 + 0.021 * Math.cos(a), -0.045 + 0.021 * Math.sin(a), 'label', 12)); }
   return centreGroup(new THREE.Group().add(g));
 }
 function coffeeMesh(P) {
