@@ -257,6 +257,12 @@ The two editors can also use **rembg** (`pip install rembg`, then restart ComfyU
 
 ## 🛠 Changelog
 
+### **December 7, 2026 · v1.4.271**
+- **Props, tilt:** tip a prop forward, back or sideways. It rests on the floor, or on the prop under it.
+- **Props, No stand:** props that come on a stand (polearms, masks, shields, a telescope, microphones and more) can now be shown without it.
+- **Props, light:** light no longer leaks under things that touch, gaps and corners get darker, and the floor shadow loses its pale ring.
+- **Props:** many props rebuilt closer to the real thing, like tiki faces, carved masks, a Viking longship, desk and office props.
+
 ### **December 6, 2026 · v1.4.270**
 - **Inpaint Crop:** a big picture you drop or paste on the node (a 16 MP PNG and up) now works instead of giving a blank picture. One still too big for ComfyUI now shows a message.
 - **Nodes 2.0 on the newest ComfyUI (0.47):** Run Timer, Monitor, Info and Label lose the extra empty space under their faces.
