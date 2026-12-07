@@ -18991,7 +18991,7 @@ const DFT_ZONES = 'Zones colours: red = the trestle frame, yellow = the drawing 
 const DFT_DEF = { size: 'large', tilt: 'low' };
 const DFT_PRESETS = [['Drafting table', {}], ['Small drafting table, steep', { size: 'small', tilt: 'steep' }]];
 const DFT_TABS = [{ id: 'shape', name: 'Drafting table', rows: [{ k: 'size', l: 'Board', type: 'choice', opts: [['large', 'Large 120 x 80'], ['small', 'Small 90 x 60']] }, { k: 'tilt', l: 'Tilt', type: 'choice', opts: [['low', '20 degrees'], ['steep', '35 degrees']] }] }];
-const draftingTableWords = P => `A wooden drafting table: a ${P.size === 'small' ? 'small ' : ''}drawing board tilted ${P.tilt === 'steep' ? 'steeply' : 'gently'} towards you on a trestle frame with a footrest, a parallel rule on cables across it, a set square on a sheet of paper and a pencil against the ledge.`;
+const draftingTableWords = P => `A wooden drafting table: a ${P.size === 'small' ? 'small ' : ''}drawing board tilted ${P.tilt === 'steep' ? 'steeply' : 'gently'} towards you on a trestle frame with a footrest, a parallel rule on cables across it, a set square and a sharpened pencil on a sheet of paper, a pencil ledge along the front.`;
 function draftingTableMesh(P) {
   const parts = { cap: [], label: [], foot: [], liquid: [] }, sm = P.size === 'small', W = sm ? 0.9 : 1.2, D = sm ? 0.6 : 0.8, t = 0.022, a = (P.tilt === 'steep' ? 35 : 20) * Math.PI / 180;
   const fd = sm ? 0.2 : 0.28, hz = fd + 0.03, xe = W / 2 - 0.08, yh = 0.9;
@@ -19013,9 +19013,15 @@ function draftingTableMesh(P) {
     parts.foot.push(B(sfBox(0.04, 0.02, 0.06, s * (W / 2 - 0.03), t - 0.0005, zr, 'foot', 0.002).geometry), B(new THREE.CylinderGeometry(0.0012, 0.0012, D - 0.02, 6).rotateX(Math.PI / 2).translate(s * (W / 2 - 0.012), t + 0.004, -D / 2)));
     for (const z of [-0.01, -D + 0.01]) parts.foot.push(B(new THREE.CylinderGeometry(0.004, 0.004, 0.01, 10).translate(s * (W / 2 - 0.012), t + 0.004, z)));
   }
-  const tri = new THREE.Shape(); tri.moveTo(0, 0); tri.lineTo(L3, 0); tri.lineTo(0, L3); tri.lineTo(0, 0);
-  parts.foot.push(B(new THREE.ExtrudeGeometry(tri, { depth: 0.003, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(sm ? -0.05 : -0.1, t + 0.0005, zr - 0.0245)));   // the set square on the paper, against the rule
-  parts.liquid.push(B(new THREE.CylinderGeometry(0.0035, 0.0035, 0.17, 6).rotateZ(Math.PI / 2).translate(sm ? -0.2 : -0.3, t + 0.0029, -0.0235)));   // a hexagonal pencil on a flat, against the ledge
+  // (12-07 fault hunt) the set square has its triangular window and bevelled edges, and the pencil a sharpened tip: a
+  // flat 3 mm triangle and a plain rod took the board's shade in clay and the board read bare
+  const tri = new THREE.Shape(), sw = sm ? 0.022 : 0.03, sx = L3 - sw * (1 + Math.SQRT2); tri.moveTo(0, 0); tri.lineTo(L3, 0); tri.lineTo(0, L3); tri.lineTo(0, 0);
+  const win = new THREE.Path(); win.moveTo(sw, sw); win.lineTo(sw, sx); win.lineTo(sx, sw); win.lineTo(sw, sw); tri.holes.push(win);
+  parts.foot.push(B(new THREE.ExtrudeGeometry(tri, { depth: 0.0022, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0006, bevelSegments: 1 }).rotateX(-Math.PI / 2).translate(sm ? -0.05 : -0.1, t + 0.0013, zr - 0.0262)));   // the set square on the paper, against the rule
+  // a hexagonal pencil on a flat with its sharpened wood and lead, lying at an angle on the drawing clear of the set
+  // square (against the 19 mm ledge it hid behind the ledge from every front view)
+  const pen = tcMerge([new THREE.CylinderGeometry(0.0035, 0.0035, 0.17, 6).rotateZ(Math.PI / 2), new THREE.CylinderGeometry(0.0035, 0.0011, 0.02, 6).rotateZ(Math.PI / 2).translate(0.095, 0, 0), new THREE.CylinderGeometry(0.0011, 0.0002, 0.004, 6).rotateZ(Math.PI / 2).translate(0.107, 0, 0)]);
+  parts.liquid.push(B(pen.rotateY(0.6).translate(sm ? 0.16 : 0.22, t + 0.0035, sm ? -0.36 : -0.47)));
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
