@@ -5265,7 +5265,7 @@ const BR_PRESETS = [['Wine barrel', {}], ['Barrel lying down', { pose: 'lying' }
   ['Straight tub', { h: 0.6, head: 0.55, bilge: 0.58, hoops: 2, staves: 20 }]];
 const BR_TABS = [{ id: 'shape', name: 'Barrel', rows: [srow('h', 'Height', 0.3, 1.6, 0.01), srow('head', 'Top width', 0.2, 1.2, 0.01), srow('bilge', 'Middle width', 0.2, 1.4, 0.01),
   srow('staves', 'Boards (staves)', 10, 36, 1, { int: true }), srow('hoops', 'Iron hoops', 2, 8, 2, { int: true }), { k: 'pose', l: 'Stands', type: 'choice', opts: [['standing', 'Upright'], ['lying', 'Lying on its side']] }] }];
-const barrelWords = P => `A wooden ${P.h < 0.6 ? 'keg' : 'barrel'} of ${Math.round(P.staves)} curved staves held by ${Math.round(P.hoops)} iron hoops${P.pose === 'lying' ? ', lying on its side' : ''}.`;
+const barrelWords = P => `A wooden ${P.bilge - P.head < 0.05 ? 'tub' : P.h < 0.6 ? 'keg' : 'barrel'} of ${Math.round(P.staves)} ${P.bilge - P.head < 0.05 ? 'nearly straight' : 'curved'} staves held by ${Math.round(P.hoops)} iron hoops${P.pose === 'lying' ? ', lying on its side' : ''}.`;
 const CRT_DEF = { kind: 'slatted', w: 0.5, d: 0.32, h: 0.3, slats: 3, gap: 0.025, lid: 'none', fill: 'none' };
 const CRT_PRESETS = [['Fruit crate', {}], ['Fruit crate, full', { fill: 'fruit' }], ['Shipping crate', { kind: 'framed', w: 0.8, d: 0.6, h: 0.6, lid: 'closed', slats: 6 }],
   ['Crate, lid ajar', { kind: 'framed', lid: 'ajar', w: 0.7, d: 0.5, h: 0.5, slats: 5 }], ['Small slatted box', { w: 0.35, d: 0.25, h: 0.18, slats: 2, gap: 0.02 }]];
@@ -5282,7 +5282,7 @@ const TRS_TABS = [{ id: 'shape', name: 'Chest', rows: [srow('w', 'Width', 0.25, 
   { k: 'lid', l: 'Lid', type: 'choice', opts: [['dome', 'Rounded'], ['flat', 'Flat']] }, srow('dome', 'Lid roundness', 0.3, 1, 0.01), srow('open', 'Lid open', 0, 110, 1, { int: true }),
   { k: 'treasure', l: 'Gold inside', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
 const chestOff = (k, P) => k === 'dome' && P.lid !== 'dome';
-const chestWords = P => `A wooden ${P.lid === 'flat' ? 'trunk' : 'treasure chest with a rounded lid'} bound with iron straps, a lock plate at the front${P.open > 20 ? ', the lid open' : ', closed'}${P.treasure === 'yes' ? ', heaped with gold coins and gems' : ''}.`;
+const chestWords = P => `A wooden ${P.lid === 'flat' ? 'trunk' : 'treasure chest with a rounded lid'} bound with iron straps, a lock plate at the front${P.open > 20 ? (P.open < 70 ? ', the lid half open' : ', the lid open') : ', closed'}${P.treasure === 'yes' ? ', heaped with gold coins and gems' : ''}.`;
 const LN_DEF = { kind: 'square', h: 0.3, w: 0.14, candle: 'yes', glass: 'yes', bail: 'up' };
 const LN_PRESETS = [['Candle lantern', {}], ['Tall candle lantern', { h: 0.42, w: 0.16 }], ['Small lantern', { h: 0.22, w: 0.11 }], ['Lantern, no glass', { glass: 'no' }], ['Hurricane lantern', { kind: 'hurricane' }], ['Hurricane, handle down', { kind: 'hurricane', bail: 'down' }]];
 const LN_TABS = [{ id: 'shape', name: 'Lantern', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['square', 'Candle lantern'], ['hurricane', 'Hurricane (oil)']] },
@@ -6041,7 +6041,7 @@ const HRS_ZONES = 'Zones colours: blue = the horseshoe.';
 const HRS_DEF = { count: 'one' };
 const HRS_PRESETS = [['Horseshoe', {}], ['Pair of horseshoes', { count: 'two' }]];
 const HRS_TABS = [{ id: 'shape', name: 'Horseshoe', rows: [{ k: 'count', l: 'How many', type: 'choice', opts: [['one', 'One'], ['two', 'A pair']] }] }];
-const horseshoeWords = P => `${P.count === 'two' ? 'Two iron horseshoes' : 'An iron horseshoe'} lying flat, a U shape about 12 cm long with eight nail holes.`;
+const horseshoeWords = P => `${P.count === 'two' ? 'Two iron horseshoes' : 'An iron horseshoe'} lying flat, ${P.count === 'two' ? 'each ' : ''}a U shape about 12 cm long with eight nail holes.`;
 // (11-30 look: a near-circle with a narrow gap and the last holes cutting notches into the heel ends; now a taller U with
 // the heels wide apart, the holes kept clear of the ends)
 // (12-06 hunt) REBUILT: the ring was cut by two vertical lines, so the heels ended in POINTS, the nail holes sat in the
@@ -9286,7 +9286,8 @@ const ROSE_ZONES = 'Zones colours: red = the rose heads, green = the stems, leav
 const ROSE_DEF = { stems: 7, open: 0.6 };
 const ROSE_PRESETS = [['Roses in a vase', {}], ['A single rose', { stems: 1 }], ['Rose buds', { stems: 5, open: 0.12 }], ['Big bouquet of roses', { stems: 12, open: 0.8 }]];
 const ROSE_TABS = [{ id: 'shape', name: 'Roses', rows: [srow('stems', 'Roses', 1, 15, 1, { int: true }), srow('open', 'Flowers open', 0, 1, 0.01)] }];
-const roseWords = P => `${P.stems > 1 ? Math.round(P.stems) + ' roses' : 'A single rose'} in ${P.stems > 1 ? 'a clear glass vase' : 'a slim bud vase'}, ${P.open < 0.35 ? 'tight buds' : P.open > 0.75 ? 'the flowers in full bloom' : 'half-open flowers'} of layered petals on long green stems with small leaves.`;
+const roseWords = P => { const one = !(P.stems > 1), fl = P.open < 0.35 ? (one ? 'a tight bud' : 'tight buds') : P.open > 0.75 ? (one ? 'the flower in full bloom' : 'the flowers in full bloom') : (one ? 'a half-open flower' : 'half-open flowers');   // (12-07 bath, words read) one rose is singular
+  return `${one ? 'A single rose' : Math.round(P.stems) + ' roses'} in ${one ? 'a slim bud vase' : 'a clear glass vase'}, ${fl} of layered petals on ${one ? 'a long green stem' : 'long green stems'} with small leaves.`; };
 function roseHead(open) {
   // (first look: 8 x 10 facets read angular, and the outer petal leaning 0.8 rad + a 17 mm flare opened flat like a
   // plate: now finer, widest near the top like a rose petal, leaning at most 0.68 rad, curling back only at the rim)
@@ -9361,7 +9362,7 @@ const LILY_ZONES = 'Zones colours: red = the petals, yellow = the anthers, green
 const LILY_DEF = { stems: 5 };
 const LILY_PRESETS = [['Lilies in a vase', {}], ['A single lily', { stems: 1 }], ['Big bunch of lilies', { stems: 9 }]];
 const LILY_TABS = [{ id: 'shape', name: 'Lilies', rows: [srow('stems', 'Lilies', 1, 12, 1, { int: true })] }];
-const lilyWords = P => `${P.stems > 1 ? Math.round(P.stems) + ' lilies' : 'A lily'} in a clear glass vase: big star-shaped flowers of six long pointed petals curling back, long stamens, on tall stems with narrow leaves.`;
+const lilyWords = P => `${P.stems > 1 ? Math.round(P.stems) + ' lilies' : 'A lily'} in a clear glass vase: ${P.stems > 1 ? 'big star-shaped flowers' : 'a big star-shaped flower'} of six long pointed petals curling back, long stamens, on ${P.stems > 1 ? 'tall stems' : 'a tall stem'} with narrow leaves.`;
 function liliesMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = y => new THREE.Vector2(0, y), V3 = (x, y, z) => new THREE.Vector3(x, y, z), n = Math.max(1, Math.round(P.stems)), VR = 0.045, VH = 0.2;
   add(tagMesh(new THREE.LatheGeometry([O(0), V(VR - 0.003, 0), V(VR, 0.003), V(VR, VH), V(VR - 0.003, VH), V(VR - 0.003, 0.008), O(0.008)], 64), 'glass'));
@@ -11789,7 +11790,8 @@ const ballWords = P => ({ soccer: 'A football with black pentagons and white hex
 const WT_DEF = { kind: 'dumbbell', kg: 10 };
 const WT_PRESETS = [['Hex dumbbell', {}], ['Heavy dumbbell', { kg: 25 }], ['Kettlebell', { kind: 'kettlebell', kg: 16 }], ['Small kettlebell', { kind: 'kettlebell', kg: 8 }], ['Weight plate', { kind: 'plate', kg: 20 }]];
 const WT_TABS = [{ id: 'shape', name: 'Weight', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['dumbbell', 'Dumbbell'], ['kettlebell', 'Kettlebell'], ['plate', 'Plate']] }, srow('kg', 'Weight (kg)', 2, 40, 1, { int: true })] }];
-const weightWords = P => ({ dumbbell: `A ${P.kg} kg hex dumbbell with rubber heads and a chrome handle.`, kettlebell: `A ${P.kg} kg cast iron kettlebell.`, plate: `A ${P.kg} kg weight plate with three grip holes, lying flat.` })[P.kind];
+const weightWords = P => { const A = /^(8|11|18)/.test(String(P.kg)) ? 'An' : 'A';   // (12-07 bath, words read) "A 8 kg kettlebell"
+  return ({ dumbbell: `${A} ${P.kg} kg hex dumbbell with rubber heads and a chrome handle.`, kettlebell: `${A} ${P.kg} kg cast iron kettlebell.`, plate: `${A} ${P.kg} kg weight plate with three grip holes, lying flat.` })[P.kind]; };
 const SK_DEF = { len: 0.8, w: 0.205, kick: 0.055, wheel: 0.054, wb: 0.36 };
 const SK_PRESETS = [['Skateboard', {}], ['Wide deck', { w: 0.215 }], ['Mini cruiser', { len: 0.6, w: 0.17, wheel: 0.06, wb: 0.28, kick: 0.035 }], ['Longboard', { len: 1.05, w: 0.24, kick: 0.015, wheel: 0.07, wb: 0.6 }]];
 const SK_TABS = [{ id: 'shape', name: 'Skateboard', rows: [srow('len', 'Length', 0.55, 1.2, 0.01), srow('w', 'Width', 0.15, 0.26, 0.001), srow('kick', 'Kicktails', 0, 0.08, 0.001), srow('wheel', 'Wheel size', 0.048, 0.075, 0.001), srow('wb', 'Wheelbase', 0.25, 0.7, 0.01)] }];
@@ -12962,7 +12964,7 @@ const PF_DEF = { pw: 0.13, ph: 0.18, mat: 0.025, mould: 0.022, profile: 'bevel',
 const PF_PRESETS = [['Photo frame 13 x 18', {}], ['Landscape 20 x 25', { pw: 0.2, ph: 0.25, orient: 'landscape', mould: 0.028 }], ['Square frame', { pw: 0.18, ph: 0.18, profile: 'flat' }], ['Round moulding', { profile: 'round', mould: 0.03 }]];
 const PF_TABS = [{ id: 'shape', name: 'Frame', rows: [srow('pw', 'Photo width', 0.08, 0.3, 0.005), srow('ph', 'Photo height', 0.08, 0.3, 0.005), srow('mat', 'Mat border', 0, 0.06, 0.001), srow('mould', 'Moulding', 0.01, 0.05, 0.001),
   { k: 'profile', l: 'Moulding shape', type: 'choice', opts: [['flat', 'Flat'], ['bevel', 'Bevelled'], ['round', 'Round']] }, { k: 'orient', l: 'Turn', type: 'choice', opts: [['portrait', 'Portrait'], ['landscape', 'Landscape']] }] }];
-const frameWords = P => `A ${P.orient} tabletop photo frame with a ${P.profile} moulding${P.mat > 0.005 ? ' and a mat round the photo' : ''}, leaning on an easel leg.`;
+const frameWords = P => `A ${Math.abs(P.pw - P.ph) < 0.005 ? 'square' : P.orient} tabletop photo frame with a ${P.profile} moulding${P.mat > 0.005 ? ' and a mat round the photo' : ''}, leaning on an easel leg.`;
 // (12-07 hunt, zones sweep) BEDROOM LEGEND COMPLETE: the clock's body and dial, the photo frame's mat and back and the top
 // one of two cushions were drawn in colours the legend never named
 const BED_ZONES = 'Zones colours: blue = the mattress, red = the duvet, cushions, the rug and the mat, the clock\'s body and dial, the photo frame\'s mat and back, yellow = pillows, the top one of two cushions, the fringe, metal parts (the clock\'s bells, legs and hour marks) and buttons, green = wood: frame, legs, headboard posts, the photo frame, purple = the padded base and headboard, the clock hands and the photo.';
@@ -17375,7 +17377,7 @@ const CCN_ZONES = 'Zones colours: yellow = the white candy, red = the stripes.';
 const CCN_DEF = { size: 'small', count: 1 };
 const CCN_PRESETS = [['Candy cane', {}], ['Three candy canes', { count: 3 }], ['Big candy cane', { size: 'big' }]];
 const CCN_TABS = [{ id: 'shape', name: 'Candy cane', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['small', 'Sweet (15 cm)'], ['big', 'Decoration (50 cm)']] }, srow('count', 'How many', 1, 3, 1, { int: true })] }];
-const candyCaneWords = P => `${Math.round(P.count) > 1 ? `${Math.round(P.count)} striped candy canes` : 'A striped candy cane'}${P.size === 'big' ? ', a big decoration one' : ''}, lying on the table.`;
+const candyCaneWords = P => { const big = P.size === 'big' ? 'big ' : ''; return `${Math.round(P.count) > 1 ? `${Math.round(P.count)} ${big}striped candy canes` : `A ${big}striped candy cane`}${big ? ' for decorating' : ''}, lying on the table.`; };
 function candyCaneMesh(P) {
   const big = P.size === 'big', r = big ? 14 : 5, L = big ? 380 : 120, R = big ? 60 : 18, pitch = big ? 90 : 30, parts = { label: [], cap: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z);
   const cane = () => { const pts = [], yc = 1.04 * r; for (let i = 0; i <= 40; i++) pts.push(V(L * i / 40, yc, 0));   // the centreline at the raised stripes' radius (they touch the table)
@@ -17524,7 +17526,7 @@ const PPP_ZONES = 'Zones colours: red = the cone, yellow = the cap and confetti,
 const PPP_DEF = { popped: 'no', count: 1 };
 const PPP_PRESETS = [['Party popper', {}], ['Popped party popper', { popped: 'yes' }], ['Three party poppers', { count: 3 }]];
 const PPP_TABS = [{ id: 'shape', name: 'Party popper', rows: [{ k: 'popped', l: 'Popped', type: 'choice', opts: [['no', 'Not yet'], ['yes', 'Popped']] }, srow('count', 'How many', 1, 3, 1, { int: true })] }];
-const partyPopperWords = P => P.popped === 'yes' ? 'A popped party popper lying on the table, curly streamers and confetti spilling from its mouth.' : `${Math.round(P.count) > 1 ? `${Math.round(P.count)} party poppers` : 'A party popper'} lying on the table, a paper cone with a pull string.`;
+const partyPopperWords = P => P.popped === 'yes' ? 'A popped party popper lying on the table, curly streamers and confetti spilling from its mouth.' : `${Math.round(P.count) > 1 ? `${Math.round(P.count)} party poppers` : 'A party popper'} lying on the table, ${Math.round(P.count) > 1 ? 'each ' : ''}a paper cone with a pull string.`;
 function partyPopperMesh(P) {
   const parts = { cap: [], label: [], liquid: [], glass: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), V2 = (r, y) => new THREE.Vector2(r, y), popped = P.popped === 'yes', rnd = rng(9);
   const strips = pts => pts.map((a, i) => { const b = pts[(i + 1) % pts.length]; return a[0] < 1e-6 && b[0] < 1e-6 ? null : new THREE.LatheGeometry([V2(...a), V2(...b)], 40); }).filter(Boolean);
@@ -18691,7 +18693,7 @@ const CUS_ZONES = 'Zones colours: yellow = the granite, blue = the polished stri
 const CUS_DEF = { two: 'no' };
 const CUS_PRESETS = [['Curling stone', {}], ['Two curling stones', { two: 'yes' }]];
 const CUS_TABS = [{ id: 'shape', name: 'Curling stone', rows: [{ k: 'two', l: 'Stones', type: 'choice', opts: [['no', 'One'], ['yes', 'Two, one per team']] }] }];
-const curlingWords = P => `${P.two === 'yes' ? 'Two granite curling stones side by side, their handles in the two team colours' : 'A granite curling stone'}: a polished striker band round its widest part and a curved gooseneck handle on top.`;
+const curlingWords = P => `${P.two === 'yes' ? 'Two granite curling stones side by side, their handles in the two team colours' : 'A granite curling stone'}${P.two === 'yes' ? ', each with' : ':'} a polished striker band round its widest part and a curved gooseneck handle on top.`;
 function curlingMesh(P) {
   const V2 = (a, b) => new THREE.Vector2(a, b), lathe = pts => new THREE.LatheGeometry(pts.map(q => V2(...q)), 96), g = new THREE.Group();
   const one = (hz, x, turn) => { const parts = { label: [], glass: [], foot: [] }; parts[hz] = [];
@@ -21341,7 +21343,7 @@ function confettiMesh(P) {
 const BLN_DEF = { kind: 'latex', count: 5 };
 const BLN_PRESETS = [['Balloon bunch', {}], ['Three balloons', { count: 3 }], ['One balloon', { count: 1 }], ['Foil stars', { kind: 'star', count: 3 }]];
 const BLN_TABS = [{ id: 'shape', name: 'Balloons', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['latex', 'Latex (round)'], ['star', 'Foil star']] }, srow('count', 'How many', 1, 7, 1)] }];
-const balloonsWords = P => `${P.count === 1 ? 'A' : P.count} ${P.kind === 'star' ? 'foil star balloon' : 'balloon'}${P.count === 1 ? '' : 's'} on curled ribbons tied to a balloon weight on the floor.`;
+const balloonsWords = P => `${P.count === 1 ? 'A' : P.count} ${P.kind === 'star' ? 'foil star balloon' : 'balloon'}${P.count === 1 ? '' : 's'} on ${P.count === 1 ? 'a curled ribbon' : 'curled ribbons'} tied to a balloon weight on the floor.`;
 const PHT_DEF = { kind: 'cone', pattern: 'stripes' };
 const PHT_PRESETS = [['Party hat', {}], ['Dotted party hat', { pattern: 'dots' }], ['Paper crown', { kind: 'crown' }]];
 const PHT_TABS = [{ id: 'shape', name: 'Party hat', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['cone', 'Cone with pompom'], ['crown', 'Paper crown']] }, { k: 'pattern', l: 'Pattern', type: 'choice', opts: [['stripes', 'Spiral stripes'], ['dots', 'Dots']] }] }];
@@ -27143,7 +27145,7 @@ function fishingStoolMesh(P) {
 const FRD_DEF = { rods: '1' };
 const FRD_PRESETS = [['Rod on a rod pod', {}], ['Two rods on a pod', { rods: '2' }]];
 const FRD_TABS = [{ id: 'shape', name: 'Rods', rows: [{ k: 'rods', l: 'Rods', type: 'choice', opts: [['1', 'One'], ['2', 'Two']] }] }];
-const fishingRodWords = P => `${P.rods === '2' ? 'Two fishing rods' : 'A fishing rod'} with a spinning reel and guides, resting on a rod pod.`;
+const fishingRodWords = P => `${P.rods === '2' ? 'Two fishing rods, each' : 'A fishing rod'} with a spinning reel and guides, resting on a rod pod.`;
 const TBX_DEF = { open: 'no' };
 const TBX_PRESETS = [['Tackle box', {}], ['Open tackle box', { open: 'yes' }]];
 const TBX_TABS = [{ id: 'shape', name: 'Box', rows: [{ k: 'open', l: 'Open', type: 'choice', opts: [['no', 'Shut'], ['yes', 'Open']] }] }];
@@ -29812,7 +29814,7 @@ const TOWL_DEF = { kind: 'stack', count: 3 };
 const TOWL_PRESETS = [['Folded towels', {}], ['One folded towel', { count: 1 }], ['Rolled towels', { kind: 'rolled' }], ['Folded hand towels', { kind: 'hand', count: 4 }]];
 const TOWL_TABS = [{ id: 'shape', name: 'Towels', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['stack', 'Folded bath towels'], ['hand', 'Folded hand towels'], ['rolled', 'Three rolled towels']] }, srow('count', 'How many', 1, 5, 1, { int: true })] }];
 const towelsWords = P => P.kind === 'rolled' ? 'Three rolled bath towels stacked in a little pyramid, the spiral of each roll showing at its ends.'
-  : `${Math.max(1, Math.round(P.count)) === 1 ? 'A folded' : `A stack of ${Math.round(P.count)} folded`} ${P.kind === 'hand' ? 'hand' : 'bath'} towel${Math.round(P.count) === 1 ? '' : 's'}, soft and thick, a woven band across each.`;
+  : `${Math.max(1, Math.round(P.count)) === 1 ? 'A folded' : `A stack of ${Math.round(P.count)} folded`} ${P.kind === 'hand' ? 'hand' : 'bath'} towel${Math.round(P.count) === 1 ? '' : 's'}, soft and thick, a woven band across ${Math.max(1, Math.round(P.count)) === 1 ? 'it' : 'each'}.`;
 const towelsOff = (k, P) => k === 'count' && P.kind === 'rolled';
 // (12-06 fix 47, the user: the towels "don't look like a towel at all", "too hard-edged") SOFT FOLDED CLOTH, shared by
 // towels and blankets: ONE closed surface over a rounded-rectangle plan centred on (cx, cz), L across x, W deep (front =
@@ -32008,7 +32010,7 @@ const STAR_ZONES = 'Zones colours: blue = the top of the starfish, red = its und
 const STAR_DEF = { count: 'one' };
 const STAR_PRESETS = [['Starfish', {}], ['Two starfish', { count: 'two' }]];
 const STAR_TABS = [{ id: 'shape', name: 'Starfish', rows: [{ k: 'count', l: 'Starfish', type: 'choice', opts: [['one', 'One'], ['two', 'Two']] }] }];
-const starWords = P => `${P.count === 'two' ? 'Two dried sea stars' : 'A dried sea star'} lying flat: five tapering arms with rounded tips and a domed top with rows of small bumps along each arm.`;
+const starWords = P => `${P.count === 'two' ? 'Two dried sea stars' : 'A dried sea star'} lying flat${P.count === 'two' ? ', each with' : ':'} five tapering arms with rounded tips and a domed top with rows of small bumps along each arm.`;
 // (12-04, the user on sheet 4: 'starfish is something wrong': the field's arms were three round cones each, so their
 // outline wobbled at every joint, the bumps a sin x sin grid that ignored the arms, and the side view showed a lump
 // in the middle) now ONE smooth closed mesh over an even grid (its top and bottom meeting on the outline). The outline = five arms (a fine chain of 2D round cones along a gently bent axis, half-width
@@ -32140,7 +32142,7 @@ const FEATHER_ZONES = 'Zones colours: blue = the vanes, red = the shaft and the 
 const FEATHER_DEF = { set: 'quill' };
 const FEATHER_PRESETS = [['Feather', {}], ['Small feather', { set: 'small' }], ['Three feathers', { set: 'three' }]];
 const FEATHER_TABS = [{ id: 'shape', name: 'Feather', rows: [{ k: 'set', l: 'Shows', type: 'choice', opts: [['quill', 'A long quill feather'], ['small', 'A small feather'], ['three', 'Three feathers']] }] }];
-const featherWords = P => `${P.set === 'three' ? 'Three bird feathers' : P.set === 'small' ? 'A small bird feather' : 'A long white goose quill feather'} lying flat: a tapering shaft with a bare quill, soft vanes of fine barbs with a few splits, and fluffy down at the base.`;
+const featherWords = P => `${P.set === 'three' ? 'Three bird feathers' : P.set === 'small' ? 'A small bird feather' : 'A long white goose quill feather'} lying flat${P.set === 'three' ? ', each with' : ':'} a tapering shaft with a bare quill, soft vanes of fine barbs with a few splits, and fluffy down at the base.`;
 function featherOne(L, seed) {
   const rnd = rng(seed), g = new THREE.Group(), s0 = 0.16, bend = (0.03 + 0.03 * rnd()) * L, V = (x, y, z) => new THREE.Vector3(x, y, z);
   const c = s => V(s * L, 0.002 * L / 0.25 + 0.006 * L / 0.25 * Math.sin(Math.PI * s), bend * s * s);
@@ -33574,7 +33576,7 @@ const JELLY_ZONES = 'Zones colours: blue = the bell, yellow = the tentacles, pur
 const JELLY_DEF = { count: 'one' };
 const JELLY_PRESETS = [['Jellyfish', {}], ['Three jellyfish', { count: 'three' }]];
 const JELLY_TABS = [{ id: 'shape', name: 'Jellyfish', rows: [{ k: 'count', l: 'Jellyfish', type: 'choice', opts: [['one', 'One'], ['three', 'Three']] }] }];
-const jellyWords = P => `${P.count === 'three' ? 'Three jellyfish of different sizes' : 'A jellyfish'}: a smooth domed bell with a scalloped rim, long thin wavy tentacles hanging down to the ground and frilly oral arms in the middle.`;
+const jellyWords = P => `${P.count === 'three' ? 'Three jellyfish of different sizes, each with' : 'A jellyfish:'} a smooth domed bell with a scalloped rim, long thin wavy tentacles hanging down to the ground and frilly oral arms in the middle.`;
 const JELLY_GEO = {};
 function jellyBell() {
   if (JELLY_GEO.bell) return JELLY_GEO.bell;
@@ -33613,7 +33615,7 @@ const HORSE_ZONES = 'Zones colours: blue = the seahorse, red = the eyes.';
 const HORSE_DEF = { count: 'one' };
 const HORSE_PRESETS = [['Seahorse', {}], ['Two seahorses', { count: 'two' }]];
 const HORSE_TABS = [{ id: 'shape', name: 'Seahorse', rows: [{ k: 'count', l: 'Seahorses', type: 'choice', opts: [['one', 'One'], ['two', 'Two, facing']] }] }];
-const horseWords = P => `${P.count === 'two' ? 'Two seahorse figurines facing each other snout to snout' : 'A seahorse figurine'} standing upright on a curled tail: a horse-like head with a long tube snout and a small crown, a curved neck, a round belly, a ringed body and a little back fin.`;
+const horseWords = P => `${P.count === 'two' ? 'Two seahorse figurines facing each other snout to snout, each standing upright on its curled tail with' : 'A seahorse figurine standing upright on a curled tail:'} a horse-like head with a long tube snout and a small crown, a curved neck, a round belly, a ringed body and a little back fin.`;
 const HORSE_GEO = {};
 function seahorseGeo() {
   if (HORSE_GEO.body) return HORSE_GEO;
@@ -33935,7 +33937,7 @@ const DOG_DEF = { kind: 'dog' };
 const DOG_PRESETS = [['Dog sitting', {}], ['Puppy', { kind: 'puppy' }], ['Wolf sitting', { kind: 'wolf' }]];
 const DOG_TABS = [{ id: 'shape', name: 'Dog', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['dog', 'Dog'], ['puppy', 'Puppy'], ['wolf', 'Wolf']] }] }];
 const dogWords = P => P.kind === 'wolf' ? 'A wolf figurine sitting: upright pointed ears, a long narrow muzzle, a thick ruff of fur round the neck, a pale throat and chest, a bushy tail lying on the ground.'
-  : `A ${P.kind === 'puppy' ? 'puppy with a big head' : 'dog'} figurine sitting: floppy ears, a short muzzle with a big nose, a white chest, a red collar with a round tag, its tail lying on the ground.`;
+  : `A ${P.kind === 'puppy' ? 'puppy figurine with a big head,' : 'dog figurine'} sitting: floppy ears, a short muzzle with a big nose, a white chest, a red collar with a round tag, its tail lying on the ground.`;
 const DOG_GEO = {};
 function dogGeo(kind) {
   const puppy = kind === 'puppy', wolf = kind === 'wolf', key = puppy ? 'puppy' : wolf ? 'wolf' : 'dog'; if (DOG_GEO[key]) return DOG_GEO[key];
@@ -34872,7 +34874,7 @@ const HIPPO_ZONES = 'Zones colours: blue = the skin, red = the pink round the mo
 const HIPPO_DEF = { kind: 'adult' };
 const HIPPO_PRESETS = [['Hippo', {}], ['Baby hippo', { kind: 'baby' }]];
 const HIPPO_TABS = [{ id: 'shape', name: 'Hippo', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['adult', 'Hippo'], ['baby', 'Baby hippo']] }] }];
-const hippoWords = P => `A ${P.kind === 'baby' ? 'baby hippo with a big head' : 'hippo'} figurine standing: a huge round body on short thick legs, a broad muzzle with nostrils and eyes on bumps on top of the head, small ears, a pink mouth and a short tail.`;
+const hippoWords = P => `A ${P.kind === 'baby' ? 'baby hippo figurine with a big head,' : 'hippo figurine'} standing: a huge round body on short thick legs, a broad muzzle with nostrils and eyes on bumps on top of the head, small ears, a pink mouth and a short tail.`;
 const HIPPO_GEO = {};
 function hippoGeo(kind) {
   const baby = kind === 'baby', key = baby ? 'baby' : 'adult'; if (HIPPO_GEO[key]) return HIPPO_GEO[key];
@@ -35991,7 +35993,7 @@ const CHAM_ZONES = 'Zones colours: blue = the skin, yellow = the veiled chameleo
 const CHAM_DEF = { kind: 'veiled' };
 const CHAM_PRESETS = [['Veiled chameleon', {}], ['Panther chameleon', { kind: 'panther' }]];
 const CHAM_TABS = [{ id: 'shape', name: 'Chameleon', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['veiled', 'Veiled (tall casque)'], ['panther', 'Panther (flank stripe)']] }] }];
-const chamWords = P => `A ${P.kind === 'panther' ? 'panther chameleon with a pale stripe along its flank' : 'veiled chameleon with a tall casque on its head'} figurine gripping a branch lying on the ground: a tall narrow body with a ridge along the back, bulging turret eyes, mitten feet wrapped round the branch, a tail curled in a spiral.`;
+const chamWords = P => `A ${P.kind === 'panther' ? 'panther chameleon figurine with a pale stripe along its flank' : 'veiled chameleon figurine with a tall casque on its head'}, gripping a branch lying on the ground: a tall narrow body with a ridge along the back, bulging turret eyes, mitten feet wrapped round the branch, a tail curled in a spiral.`;
 const CHAM_GEO = {};
 function chamGeo(kind) {
   const pan = kind === 'panther', K = pan ? 'panther' : 'veiled'; if (CHAM_GEO[K]) return CHAM_GEO[K];
@@ -36122,7 +36124,7 @@ const GORILLA_ZONES = 'Zones colours: blue = the fur, green = the face, hands an
 const GORILLA_DEF = { kind: 'silver' };
 const GORILLA_PRESETS = [['Silverback gorilla', {}], ['Female gorilla', { kind: 'female' }]];
 const GORILLA_TABS = [{ id: 'shape', name: 'Gorilla', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['silver', 'Silverback (crest, silver back)'], ['female', 'Female']] }] }];
-const gorillaWords = P => `A ${P.kind === 'female' ? 'female gorilla' : 'silverback gorilla with a silver back and a tall crest on its head'} figurine knuckle-walking on all fours: massive shoulders, a heavy brow and broad muzzle, long thick arms resting on the knuckles, short legs.`;
+const gorillaWords = P => `A ${P.kind === 'female' ? 'female gorilla figurine' : 'silverback gorilla figurine with a silver back and a tall crest on its head,'} knuckle-walking on all fours: massive shoulders, a heavy brow and broad muzzle, long thick arms resting on the knuckles, short legs.`;
 const GORILLA_GEO = {};
 function gorillaGeo(kind) {
   const fem = kind === 'female', K = fem ? 'female' : 'silver'; if (GORILLA_GEO[K]) return GORILLA_GEO[K];
@@ -36489,7 +36491,7 @@ const SOA_DEF = { helm: 'great', weapon: 'none', size: 1 };
 const SOA_PRESETS = [['Suit of armour', {}], ['Armour with a halberd', { weapon: 'halberd' }], ['Armour with a bascinet', { helm: 'bascinet' }], ['Armour with a barbute and halberd', { helm: 'barbute', weapon: 'halberd' }]];
 const SOA_TABS = [{ id: 'shape', name: 'Armour', rows: [{ k: 'helm', l: 'Helmet', type: 'choice', opts: [['great', 'Great helm'], ['bascinet', 'Bascinet'], ['barbute', 'Barbute']] },
   { k: 'weapon', l: 'In the hand', type: 'choice', opts: [['none', 'Nothing'], ['halberd', 'A halberd']] }, srow('size', 'Size', 0.3, 1.2, 0.01)] }];
-const armourWords = P => `A full suit of medieval plate armour standing on a wooden plinth, about ${Math.round(1.85 * P.size * 100)} cm tall: a ${({ great: 'great helm', bascinet: 'bascinet with a pointed visor', barbute: 'barbute' })[P.helm] || 'great helm'}, a ridged breastplate, big shoulder plates, a skirt of steel bands, plated arms, legs and pointed shoes${P.weapon === 'halberd' ? ', a halberd held upright in the right hand' : ''}.`;
+const armourWords = P => `A full suit of medieval plate armour standing on a wooden plinth, about ${Math.round(1.85 * P.size * 100)} cm tall: a ${({ great: 'great helm', bascinet: 'bascinet with a pointed visor', barbute: 'barbute' })[P.helm] || 'great helm'}, a ridged breastplate with a leather belt and buckle at the waist, big shoulder plates, a skirt of steel bands, plated arms, legs and pointed shoes${P.weapon === 'halberd' ? ', a halberd held upright in the right hand' : ''}.`;
 function mdvLat(prof, zone, x, z, sz = 1, seg = 32) { return tagMesh(fdLathe(prof, seg).scale(1, 1, sz).translate(x, 0, z), zone); }
 function armourMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, Y = 0.06;
