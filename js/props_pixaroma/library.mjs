@@ -37357,7 +37357,7 @@ function moaiMesh(P) {
       return [r, Math.max(0, hb + lump * sstep(Rm, Rm - 0.45, r))]; }, COL.glass);
     mound.position.z = 0.1; mound.userData.zone = 'foot'; add(mound); }
   else { for (let r = 0; r < 2; r++) { const n = r ? 4 : 3, bw = 3.2 / n; for (let c = 0; c < n; c++) add(tagMesh(roundBoxGeo(bw, 0.5, 2.0, 0.05, 6).translate(-1.6 + bw * (c + 0.5), r * 0.5, 0), 'foot')); }   // (12-06, contact audit) the blocks rest on and against each other (2 mm of air before); the round edges draw the joints
-    const fig = tagMesh(mdvSd('moai-f', moaiF, [-1.15, -0.05, -0.8], [1.15, 5.0, 1.2], 0.045), 'glass'); fig.position.y = 0.996; add(fig);
+    const fig = tagMesh(mdvSd('moai-f', moaiF, [-1.15, -0.05, -0.8], [1.15, 5.0, 1.2], 0.03), 'glass'); fig.position.y = 0.996; add(fig);
     if (k === 'pukao') add(tagMesh(fdLathe([[0, 0], [0.6, 0], [0.66, 0.08], [0.68, 0.6], [0.62, 0.72], [0.3, 0.74], [0.28, 0.84], [0, 0.86]], 48).translate(0, 0.996 + 4.8, 0.02), 'cap')); }
   g.scale.setScalar(clamp(+P.size || 1, 0.04, 1.5)); return centreGroup(new THREE.Group().add(g)); }
 // ---- TIKI MUG: a ceramic tiki mug (straight or barrel-shaped) with a carved face, empty or with a tropical drink, a
