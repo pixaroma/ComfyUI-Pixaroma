@@ -42,6 +42,7 @@ from PIL import Image
 #   get_birefnet_inventory.
 try:
     import comfy.bg_removal_model
+    import comfy.background_removal.birefnet
     import comfy.model_management
     import comfy.model_patcher
     import comfy.ops
@@ -133,11 +134,56 @@ def _resolution_for_filename(name):
     return 1024
 
 
+# ComfyUI changed this module's API on 2026-12-05 (core commit 5fd7777a7,
+# "Support BiRefNet-v2"): BG_REMOVAL_MODELS is gone, BackgroundRemovalModel
+# takes (model_class, working_dtypes, fast_disk=False) instead of a json
+# file, BiRefNet takes (dtype, device, operations) without a config, and
+# encode_image(image, image_size=None) does its own normalization. The old
+# subclass below read BG_REMOVAL_MODELS and failed with an AttributeError
+# on every run. Older cores keep the old class unchanged; the newer core gets
+# a thin subclass that lets core build the model and only adds our two
+# extras: a per-model input size and the CPU fallback.
+_BG_NEW_API = _BIREFNET_AVAILABLE and not hasattr(
+    comfy.bg_removal_model, "BG_REMOVAL_MODELS"
+)
+
 # Class definition gated: subclasses comfy.bg_removal_model so it can
 # only exist when that module imported successfully. On older ComfyUI
 # this is None and every function that would build one (_load_bg_model,
 # _get_cached_model, run_birefnet_on_pil) raises via _need_birefnet().
-if _BIREFNET_AVAILABLE:
+if _BG_NEW_API:
+    class _PixaromaBgModel(comfy.bg_removal_model.BackgroundRemovalModel):
+        """The newer core's BackgroundRemovalModel with our image_size
+        (512 / 1024 / 2048, per variant) and force_cpu (the last-ditch
+        fallback when the GPU runs out of memory at every size). Same
+        constructor signature as the old-API class, so _load_bg_model and
+        the callers do not change."""
+
+        def __init__(self, config, force_cpu=False):
+            self.image_size = config.get("image_size", 1024)
+            # Swin-L BiRefNet. _load_bg_model already refused anything else.
+            model_class = comfy.background_removal.birefnet.BiRefNet
+            if force_cpu:
+                # Mirrors the core constructor with both devices pinned to CPU.
+                cpu = torch.device("cpu")
+                self.load_device = cpu
+                self.dtype = torch.float32
+                self.model = model_class(
+                    dtype=self.dtype, device=cpu, operations=comfy.ops.manual_cast
+                )
+                self.model.eval()
+                self.patcher = comfy.model_patcher.CoreModelPatcher(
+                    self.model, load_device=cpu, offload_device=cpu
+                )
+            else:
+                # Core picks the devices and the dtype (fp32 for BiRefNet).
+                super().__init__(model_class, [torch.float32])
+
+        def encode_image(self, image, image_size=None):
+            return super().encode_image(
+                image, image_size=image_size or self.image_size
+            )
+elif _BIREFNET_AVAILABLE:
     class _PixaromaBgModel(comfy.bg_removal_model.BackgroundRemovalModel):
         """BackgroundRemovalModel that accepts a config dict instead of a json
         file path, so we can pass a custom image_size without writing a temp
