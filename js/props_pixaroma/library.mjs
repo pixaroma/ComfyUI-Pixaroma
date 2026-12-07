@@ -22584,7 +22584,7 @@ const DGH_DEF = { bowls: 'yes' };
 const DGH_PRESETS = [['Dog house', {}], ['Dog house alone', { bowls: 'no' }]];
 const DGH_TABS = [{ id: 'shape', name: 'Dog house', rows: [{ k: 'bowls', l: 'Bowls and bone', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
 const dogHouseWords = P => `A wooden dog house with siding, an arched door, a shingled gable roof and a name plate${P.bowls === 'yes' ? ', a water bowl, a food bowl and a bone in front' : ''}.`;
-const PETS_ZONES = 'Zones colours: red = bed bolster, cat bed, cabinet, dog house walls, fish, kibble, yellow = sisal posts, metal, gravel, bars, bowls, the name plate, purple = cushions, carpet, roof, driftwood, bird seed, blue = water, rock, the budgie, the bone, green = plants, frame, runners, the bird cage perch and swing; the budgie beak, eyes and feet are yellow.';
+const PETS_ZONES = 'Zones colours: red = bed bolster, cat bed, cabinet, dog house walls, fish, kibble, yellow = sisal posts, metal, gravel, bars, bowls, the name plate, the dog bed\'s toy ball, purple = cushions, carpet, roof, driftwood, bird seed, blue = water, rock, the budgie, the bone, green = plants, frame, runners, the bird cage perch and swing; the budgie beak, eyes and feet are yellow.';
 /* ===== END PETS ===== */
 /* ======================= BOATS (11-27) ======================= */
 // Boats and nautical things at real sizes. A clinker rowing boat (3.0 x 1.25 m, transom stern, three thwarts, oarlocks, two
@@ -35040,7 +35040,7 @@ function lizardMesh(P) {
 // cones curving down to the claws), the head with a brow ridge and a big hooked beak (round cones along a curve).
 // Eyes under the brow by bisection. Coloured per vertex: the brown feathers, the bald eagle's white head and tail,
 // the yellow beak and feet, the rock
-const EAGLE_ZONES = 'Zones colours: blue = the brown feathers, yellow = the bald eagle\'s white head and tail, red = the beak and feet, green = the rock, purple = the eyes.';
+const EAGLE_ZONES = 'Zones colours: blue = the brown feathers, yellow = the bald eagle\'s white head and tail (the golden eagle\'s golden nape), red = the beak and feet, green = the rock, purple = the eyes.';
 const EAGLE_DEF = { kind: 'bald' };
 const EAGLE_PRESETS = [['Bald eagle on a rock', {}], ['Golden eagle on a rock', { kind: 'golden' }]];
 const EAGLE_TABS = [{ id: 'shape', name: 'Eagle', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['bald', 'Bald eagle (white head)'], ['golden', 'Golden eagle (brown)']] }] }];
