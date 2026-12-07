@@ -39109,7 +39109,27 @@ function sunsMesh(P) {
 // cheeks, full lips with a deep mouth line, a rounded chin. Rebuilt AGAIN 12-01 (round 2) from a model sheet made for
 // it (Flow, sculpt_refs\sculpt_04, front + side measured on a grid in 1/1000 of the 2.9 m height, sil_grid.py): a boxy
 // head with round top corners, the band sticking out all round, the cap wider than the face with two seams down its
-// front, flat ear-flap plates on the sides, then the face parts at the sheet's places and sizes
+// front, flat ear-flap plates on the sides, then the face parts at the sheet's places and sizes.
+// (12-07, the user at 125 %: torn edges where the nose wings meet the cheeks and at the lip corners, the lips two plain
+// sausages) every cut and blend on the face was under the 25 mm mesh (nostrils blended over 20 mm, a 30 mm mouth slot):
+// the face parts now blend over 40-100 mm, so the mesh can follow them, and the mouth is built like San Lorenzo
+// Monument 1's: flaring nose wings in soft creases, a philtrum groove, an everted upper lip in two lobes with a centre
+// tubercle, a full lower lip, a soft parted line between them and dimpled corners; heavy upper lids over the eyes.
+function olmcFace(f, x, y, z) {   // the face parts on a field f (shared by the colossal head and the greenstone mask)
+  const ax = Math.abs(x);
+  f = sdMin(f, sdEll(ax, y, z, 0.5, 0.95, 0.62, 0.4, 0.42, 0.25), 0.15);   // heavy cheeks
+  f = sdMin(f, sdEll(x, y, z, 0, 1.66, 0.8, 0.75, 0.08, 0.12), 0.08);   // the brow
+  f = sdMax(f, -sdEll(ax, y, z, 0.53, 1.5, 0.86, 0.27, 0.14, 0.14), 0.06);   // eyes: a socket, a recessed eyeball under a heavy lid
+  f = sdMin(f, sdEll(ax, y, z, 0.53, 1.49, 0.73, 0.22, 0.11, 0.1), 0.05);
+  f = sdMin(f, sdEll(ax, y, z, 0.53, 1.565, 0.79, 0.26, 0.055, 0.085), 0.045);
+  f = sdMin(f, sdMin(sdCap(x, y, z, [0, 1.62, 0.85], [0, 1.14, 0.99], 0.15), Math.min(sdEll(x, y, z, 0, 1.03, 1.0, 0.2, 0.15, 0.15), sdEll(ax, y, z, 0.24, 0.99, 0.88, 0.15, 0.13, 0.15)), 0.08), 0.13);   // the nose: a broad bridge, a round tip, flaring wings
+  f = sdMin(f, sdEll(x, y, z, 0, 0.84, 0.94, 0.26, 0.09, 0.1), 0.09);   // the skin between the nose and the lip (a slit under the 25 mm mesh tore here)
+  f = sdMax(f, -sdEll(ax, y, z, 0.12, 0.925, 1.0, 0.065, 0.04, 0.06), 0.05);   // the nostrils, soft dents under the wings
+  f = sdMax(f, -sdCap(x, y, z, [0, 0.89, 1.0], [0, 0.81, 0.99], 0.028), 0.05);   // the philtrum groove
+  f = sdMin(f, sdMin(sdEll(ax, y, z, 0.14, 0.755, 0.95, 0.25, 0.1, 0.15), sdEll(x, y, z, 0, 0.745, 0.985, 0.12, 0.08, 0.09), 0.07), 0.08);   // the upper lip: two lobes and a centre tubercle
+  f = sdMin(f, sdMin(sdEll(ax, y, z, 0.1, 0.585, 0.925, 0.24, 0.105, 0.15), sdEll(x, y, z, 0, 0.58, 0.935, 0.16, 0.1, 0.14), 0.07), 0.08);   // the lower lip, full in the middle
+  f = sdMax(f, -Math.min(mdvRBox(x, y, z, 0, 0.668, 1.0, 0.34, 0.022, 0.14, 0.02), sdEll(ax, y, z, 0.42, 0.668, 0.92, 0.07, 0.06, 0.09)), 0.045);   // the parted line, the dimpled corners
+  return sdMin(f, sdEll(x, y, z, 0, 0.33, 0.78, 0.42, 0.22, 0.18), 0.12); }   // the chin
 function olmcF(x, y, z) {
   const ax = Math.abs(x);
   let f = mdvRBox(x, y, z, 0, 1.45, -0.145, 0.914, 1.45, 0.957, 0.45);
@@ -39117,23 +39137,34 @@ function olmcF(x, y, z) {
   f = sdMax(f, -Math.max(Math.abs(ax - 0.4) - 0.016, 2.24 - y), 0.008);   // its two seams, (12-07 hunt) over the whole cap from the front band to the back one (they stopped dead in the middle of the top at z -0.4: a cut that ran out)
   f = sdMin(f, mdvRBox(x, y, z, 0, 1.972, -0.1, 1.079, 0.232, 1.03, 0.12), 0.03);   // the band
   f = sdMin(f, mdvRBox(ax, y, z, 1.02, 1.247, -0.044, 0.11, 0.493, 0.333, 0.06), 0.04);   // the ear flaps
-  if (z > 0.3 && y < 1.9) {   // the face (front only, for speed)
-    f = sdMin(f, sdEll(ax, y, z, 0.5, 0.95, 0.62, 0.4, 0.42, 0.25), 0.15);   // heavy cheeks
-    f = sdMin(f, sdEll(x, y, z, 0, 1.66, 0.8, 0.75, 0.08, 0.12), 0.08);   // the brow
-    f = sdMax(f, -sdEll(ax, y, z, 0.53, 1.5, 0.86, 0.27, 0.14, 0.14), 0.05);   // eyes: a socket, a recessed eyeball
-    f = sdMin(f, sdEll(ax, y, z, 0.53, 1.495, 0.73, 0.22, 0.11, 0.1), 0.03);
-    f = sdMin(f, sdMin(sdCap(x, y, z, [0, 1.62, 0.85], [0, 1.12, 1.0], 0.16), Math.min(sdEll(x, y, z, 0, 1.03, 1.0, 0.2, 0.14, 0.14), sdEll(ax, y, z, 0.22, 1.0, 0.88, 0.13, 0.12, 0.13)), 0.06), 0.08);   // the nose
-    f = sdMax(f, -sdEll(ax, y, z, 0.13, 0.95, 1.03, 0.06, 0.035, 0.06), 0.02);
-    f = sdMin(f, Math.min(sdEll(x, y, z, 0, 0.76, 0.93, 0.42, 0.11, 0.15), sdEll(x, y, z, 0, 0.58, 0.9, 0.36, 0.1, 0.14)), 0.05);   // the lips
-    f = sdMax(f, -Math.min(mdvRBox(x, y, z, 0, 0.68, 1.0, 0.4, 0.015, 0.12, 0.01), sdEll(x, y, z, 0, 0.86, 1.05, 0.05, 0.04, 0.05), sdEll(ax, y, z, 0.44, 0.68, 0.9, 0.05, 0.05, 0.08)), 0.02);
-    f = sdMin(f, sdEll(x, y, z, 0, 0.33, 0.78, 0.42, 0.22, 0.18), 0.12); }   // the chin
+  if (z > 0.3 && y < 1.9) f = olmcFace(f, x, y, z);   // the face (front only, for speed)
   return Math.max(f, -y); }
-const OLMC_ZONES = 'Zones colours: blue = the stone head.';
-const OLMC_DEF = { size: 1 };
-const OLMC_PRESETS = [['Olmec colossal head', {}], ['Olmec head figurine', { size: 0.08 }]];
-const OLMC_TABS = [{ id: 'shape', name: 'Head', rows: [srow('size', 'Size', 0.04, 1.3, 0.01)] }];
-const olmcWords = P => { const h = 2.9 * P.size; return `An Olmec colossal head about ${h < 2 ? `${Math.round(h * 100)} cm` : `${Math.round(h * 10) / 10} m`} tall: a huge boxy stone head with rounded top corners wearing a close-fitting cap with two seams down its front, a wide band and flat ear flaps, heavy-lidded almond eyes, a broad flat nose, full cheeks and thick lips, its back flat, standing on the ground.`; };
-function olmcMesh(P) { const g = new THREE.Group(); g.add(tagMesh(mdvSd('olmec', olmcF, [-1.22, -0.04, -1.17], [1.22, 2.95, 1.2], 0.025), 'glass'));
+// THE GREENSTONE MASK (12-07, the user: "Olmec colossal head" and "Olmec head figurine" were the same shape a size step
+// apart): a real small Olmec object, a carved jade / greenstone face mask like the British Museum's (13 x 11 x 6 cm) or
+// LACMA's (17 x 15 x 10 cm): the same face on a shallow shell cut to the face's outline, hollow behind, no helmet, a
+// drilled hole at each side; shown upright on a museum mount (a block and a rod into the back)
+function olmcMaskF(x, y, z) {
+  let f = olmcFace(sdEll(x, y, z, 0, 1.05, 0.38, 0.74, 0.95, 0.62), x, y, z);
+  f = Math.max(f, (Math.hypot(x / 0.7, (y - 1.04) / 0.86) - 1) * 0.7, 0.6 - z);   // the face's outline, the back cut flat
+  f = Math.max(f, -sdEll(x, y, z, 0, 1.05, 0.38, 0.62, 0.83, 0.5));   // hollow behind
+  return Math.max(f, -Math.min(Math.hypot(Math.abs(x) - 0.6, y - 1.18) - 0.045, Math.hypot(x, y - 1.82) - 0.035)); }   // the drilled holes (sides and top)
+const OLMC_ZONES = 'Zones colours: blue = the stone head or the greenstone mask, green = the museum mount.';
+const OLMC_DEF = { kind: 'head', size: 1 };
+const OLMC_PRESETS = [['Olmec colossal head', {}], ['Olmec greenstone mask', { kind: 'mask' }]];
+const OLMC_TABS = [{ id: 'shape', name: 'Head', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['head', 'Colossal stone head'], ['mask', 'Small greenstone mask']] }, srow('size', 'Size', 0.04, 1.3, 0.01)] }];
+const olmcWords = P => { if (P.kind === 'mask') { const h = 17 * P.size; return `A small Olmec greenstone face mask about ${Math.round(h)} cm tall, polished jade-green stone carved as a face with heavy-lidded almond eyes, a broad flat nose with flaring nostrils, thick parted lips and a rounded chin, hollow behind with a drilled hole at each side, on a small museum mount.`; }
+  const h = 2.9 * P.size; return `An Olmec colossal head about ${h < 2 ? `${Math.round(h * 100)} cm` : `${Math.round(h * 10) / 10} m`} tall: a huge boxy stone head with rounded top corners wearing a close-fitting cap with two seams down its front, a wide band and flat ear flaps, heavy-lidded almond eyes, a broad flat nose with flaring nostrils, full cheeks and thick everted lips slightly parted, its back flat, standing on the ground.`; };
+function olmcMesh(P) { const g = new THREE.Group();
+  if (P.kind === 'mask') {   // built in the head's units, scaled to a 17 cm mask (0.1)
+    const m = new THREE.Group(); m.add(tagMesh(mdvSd('olmec-mask', olmcMaskF, [-0.8, 0.1, 0.55], [0.8, 2.0, 1.2], 0.018), 'glass'));
+    m.position.y = 0.55; g.add(m);   // the chin 0.1 above the mount's block (its lowest point is at y ~0.15)
+    g.add(tagMesh(roundBoxGeo(1.0, 0.3, 0.6, 0.05, 8).translate(0, 0, 0.75), 'foot'));   // the block
+    let lo = 0.6, hi = 1.0; for (let k = 0; k < 30; k++) { const mid = (lo + hi) / 2; if (olmcMaskF(0, 1.0, mid) < 0) hi = mid; else lo = mid; }   // the rod meets the mask's back at y 1.0 (mask units)
+    const zc = hi + 0.012, zr = 0.5;   // the rod stands behind the mask's cut back (z 0.6); a pin runs forward through the hollow into the shell
+    g.add(tagMesh(new THREE.CylinderGeometry(0.035, 0.035, 1.3, 16, 10).translate(0, 0.29 + 0.65, zr), 'foot'));
+    g.add(tagMesh(new THREE.CylinderGeometry(0.028, 0.028, zc - zr, 16, 6).rotateX(Math.PI / 2).translate(0, 1.55, (zc + zr) / 2), 'foot'));
+    g.scale.setScalar(0.1 * clamp(+P.size || 1, 0.04, 1.3)); return centreGroup(new THREE.Group().add(g)); }
+  g.add(tagMesh(mdvSd('olmec2', olmcF, [-1.22, -0.04, -1.17], [1.22, 2.95, 1.2], 0.025), 'glass'));
   g.scale.setScalar(clamp(+P.size || 1, 0.04, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- STELA: a tall Maya stone slab carved in simple relief inside a raised frame (12-02): numbers at the top, a big
 // god mask, a bead collar, day signs at the bottom; a round stone altar in front
