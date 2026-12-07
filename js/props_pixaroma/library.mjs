@@ -22711,14 +22711,25 @@ const CDJ_ZONES = 'Zones colours: blue = the glass jar, purple = the disinfectan
 const CDJ_DEF = { lid: 'off' };
 const CDJ_PRESETS = [['Comb disinfectant jar', {}], ['Comb jar, lid on', { lid: 'on' }]];
 const CDJ_TABS = [{ id: 'shape', name: 'Comb jar', rows: [{ k: 'lid', l: 'Lid', type: 'choice', opts: [['off', 'Off, beside it'], ['on', 'On the jar']] }] }];
-const combJarWords = P => `A barber's tall glass disinfectant jar filled with liquid, combs standing in it on a lift-out tray${P.lid === 'on' ? ', its chrome lid on top' : ' and sticking out of the top, its chrome lid lying beside it'}.`;
+const combJarWords = P => `A barber's tall glass disinfectant jar with a thick base, two glass ribs and a rolled lip, filled with liquid, combs standing in it on a lift-out tray${P.lid === 'on' ? ', its domed chrome lid with a turned knob on top' : ' and sticking out of the top, its domed chrome lid with a turned knob standing beside it'}.`;
 function combJarMesh(P) {
   const parts = { cap: [], glass: [], label: [], foot: [], liquid: [] }, V2 = (x, y) => new THREE.Vector2(x, y), R = 0.057, H = 0.21, on = P.lid === 'on';
-  // the jar (lathe: out along the bottom, up the outside, over the rounded rim, down the 2.5 mm wall, over the 8 mm base)
-  parts.glass.push(new THREE.LatheGeometry([V2(0.0005, 0), V2(R - 0.003, 0), V2(R, 0.003), V2(R, H), V2(R - 0.0012, H + 0.0012), V2(R - 0.0025, H), V2(R - 0.0025, 0.01), V2(R - 0.005, 0.008), V2(0.0005, 0.008)], 48));
-  parts.liquid.push(new THREE.CylinderGeometry(0.054, 0.054, 0.162, 40).translate(0, 0.0078 + 0.081, 0));   // 0.5 mm in from the wall, 0.2 mm into the base
-  // the lid (an inverted cup: under the top, down the skirt's inside, round its foot, up the outside, back over the top) and its knob
-  const lid = [new THREE.LatheGeometry([V2(0.0005, 0.0125), V2(0.058, 0.0125), V2(0.058, 0), V2(0.0605, 0), V2(0.0605, 0.022), V2(0.0005, 0.022)], 48), new THREE.CylinderGeometry(0.009, 0.012, 0.016, 20).translate(0, 0.029, 0), new THREE.SphereGeometry(0.011, 16, 10).translate(0, 0.038, 0)];
+  // (12-07, the props-basic survey: "plain cylinder jar, plain lid") the jar after a real barber's disinfectant jar: a
+  // thick base with a raised punt and a rounded heel, two glass ribs (near the base and under the rim), a ROLLED lip (it
+  // was a square 2.5 mm edge), the liquid's meniscus climbing the wall; the lid a stepped dome over a skirt with a rolled
+  // foot, a turned knob on a flared stem (it was a flat-topped cup, a cylinder and a ball)
+  // the jar (lathe: out along the bottom, up the outside, over the rolled lip, down the 2.5 mm wall, over the 8 mm base)
+  const rib = y => [V2(R, y - 0.004), V2(R + 0.0012, y - 0.002), V2(R + 0.0012, y + 0.002), V2(R, y + 0.004)];
+  parts.glass.push(new THREE.LatheGeometry([V2(0, 0.0015), V2(R - 0.012, 0), V2(R - 0.004, 0.0004), V2(R - 0.0012, 0.0024), V2(R, 0.006), ...rib(0.034), ...rib(H - 0.026),
+    V2(R, H - 0.002), V2(R + 0.0007, H - 0.0004), V2(R + 0.0002, H + 0.0013), V2(R - 0.0012, H + 0.0019), V2(R - 0.0024, H + 0.0009), V2(R - 0.0026, H - 0.001),
+    V2(R - 0.0025, H - 0.004), V2(R - 0.0025, 0.012), V2(R - 0.0045, 0.0092), V2(R - 0.007, 0.0083), V2(0, 0.0081)], 64));
+  { const yt = 0.0078 + 0.162; parts.liquid.push(new THREE.LatheGeometry([V2(0, 0.0078), V2(0.054, 0.0078), V2(0.054, yt + 0.0016), V2(0.0535, yt + 0.0012), V2(0.051, yt + 0.0004), V2(0.046, yt), V2(0, yt)], 64)); }   // 0.5 mm in from the wall, 0.2 mm into the base
+  // the lid (an inverted cup: under the top, down the skirt's inside, round its rolled foot, up the outside, over the
+  // stepped dome) and its knob (a flared stem and a ball, one lathe)
+  const kb = []; for (let i = 0; i <= 10; i++) { const a = -Math.PI / 3 + i / 10 * (Math.PI / 2 + Math.PI / 3); kb.push(V2(0.0105 * Math.cos(a), 0.0445 + 0.0105 * Math.sin(a))); }
+  const lid = [new THREE.LatheGeometry([V2(0, 0.0125), V2(0.0578, 0.0125), V2(0.0578, 0.0015), V2(0.0585, 0), V2(0.0605, 0), V2(0.0616, 0.0016), V2(0.0608, 0.004), V2(0.0605, 0.014),
+      V2(0.0598, 0.0175), V2(0.057, 0.0195), V2(0.052, 0.0205), V2(0.045, 0.0225), V2(0.032, 0.025), V2(0.018, 0.0265), V2(0, 0.0272)], 64),
+    new THREE.LatheGeometry([V2(0, 0.026), V2(0.012, 0.026), V2(0.0105, 0.0278), V2(0.0072, 0.0302), V2(0.0055, 0.0335), ...kb.filter(p => p.x > 0.0052 || p.y > 0.044)], 40)];
   // on the jar: its underside 1.7 mm into the rim's crown; off: standing on its skirt on the counter beside the jar
   for (const g of lid) parts.cap.push(on ? g.translate(0, H + 0.0012 - 0.0017 - 0.0125, 0) : g.translate(0.145, 0, 0.02));
   // the tray: a disc on three feet 0.5 mm into the base, a centre rod to just under the rim and a ball knob
