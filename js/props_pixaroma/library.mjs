@@ -7634,15 +7634,28 @@ const ARCH_ZONES = 'Zones colours: blue = the wall, the shaft and the door leaf,
 // cross-guard ~20 cm, grip ~11 cm, a wheel pommel ~5 cm; katana: blade ~70 cm, curved ~1.8 cm, one edge, a round guard
 // (tsuba) ~7.5 cm, a long wrapped handle ~26 cm. Round shield 80-90 cm with a domed iron boss ~15 cm and a rim; heater
 // shield ~60 x 80 cm (flat top, a point at the bottom); kite shield ~50 x 100 cm (round top).
+// (12-07, the user circled the elven leaf dagger's point) BLADE POINTS: a 'round' point was a quarter ellipse (sqrt, square
+// on at the tip = a blunt spoon end) and every blade's tip row kept 40 % of its thickness on a 0.4 mm width (a pinched
+// spike, taller than wide). bladePt = the point's width factor 1 -> 0 over f 0..1: 'ogive' = a cubic tangent to the edge
+// line it continues (s0 = that line's slope in f units / the width there) ending SHARP (the parabola's slope 2), 'cos' =
+// the leaf's ogive from its widest place, 'line' straight, 'round' (the Viking sword's rounded point). The SAME factor
+// scales the thickness, so the section shrinks whole to the tip. bladeRows: the body rows stay at j / 60, the point gets
+// its own row at ps and 36 more packed toward the tip (sine spacing), so the curve is smooth where it turns fastest
+const bladePt = (pt, f, s0) => pt === 'line' ? 1 - f : pt === 'round' ? Math.sqrt(Math.max(0, 1 - f * f)) : pt === 'cos' ? Math.cos(Math.PI / 2 * f)
+  : (2 * f ** 3 - 3 * f * f + 1) + s0 * (f ** 3 - 2 * f * f + f) - 2 * (f ** 3 - f * f);
+const bladeRows = (ps, nP = 36) => { const nB = Math.floor(ps * 60 + 1e-9), x = ps - nB / 60 > 1e-9 ? 1 : 0, N = nB + nP + x;
+  return { N, v: t => { const j = Math.round(t * N); return j <= nB ? j / 60 : ps + (1 - ps) * Math.sin(Math.PI / 2 * (j - nB - x) / nP); } }; };
 function swordMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, kat = P.kind === 'katana', BL = P.blade, W0 = P.width / 2, T0 = kat ? 0.0035 : 0.003;
-  // the blade along +y from the guard (y 0) to the tip; u around the cross-section, v along: pkGrid OUT with z = +sin
-  const curve = v => kat ? -P.curve * 4 * v * v : 0, wid = v => { const tip = kat ? 0.1 : 0.16; const w = W0 * (1 - (kat ? 0.25 : 0.5) * v); return v < 1 - tip ? w : w * Math.sqrt(Math.max(0, 1 - Math.pow((v - (1 - tip)) / tip, 2))); };
-  add(tagMesh(pkGrid((u, v) => { const f = 2 * Math.PI * u, c = Math.cos(f), s = Math.sin(f), w = Math.max(0.0004, wid(v)), t = T0 * Math.max(0.15, 1 - 0.6 * v);
-    let x = w * c, z;
+  // the blade along +y from the guard (y 0) to the tip; u around the cross-section, v along: pkGrid OUT with z = +sin.
+  // (12-07) the point: an ogive tangent to the edges, sharp, the section shrinking whole (bladePt); the katana's back runs
+  // straight on to the tip and its edge sweeps up to meet it (a kissaki: the mune reaches the tip), both used to round in
+  const curve = v => kat ? -P.curve * 4 * v * v : 0, tip = kat ? 0.1 : 0.16, e = 1 - tip, bw = v => W0 * (1 - (kat ? 0.25 : 0.5) * v), be = bw(e), s0 = -(kat ? 0.25 : 0.5) * W0 * tip / be, R = bladeRows(e);
+  add(tagMesh(pkGrid((u, j) => { const v = R.v(j), f = 2 * Math.PI * u, c = Math.cos(f), s = Math.sin(f), w = v <= e ? bw(v) : Math.max(0.0002, be * bladePt('ogive', (v - e) / tip, s0)), t = T0 * Math.max(0.15, 1 - 0.6 * v) * (v <= e ? 1 : w / be);
+    let x = w * c + (kat ? w - bw(v) : 0), z;
     if (kat) { z = t * s * (c > 0 ? (1 - c) * 1.15 : 1); }
     else { z = t * s * (1 - Math.pow(Math.abs(c), 1.6) * 0.85); if (P.fuller === 'yes' && v < 0.68 && Math.abs(c) < 0.32) z *= 0.55 + 0.45 * Math.pow(Math.abs(c) / 0.32, 2); }
-    return chV(x + curve(v), v * BL, z); }, 48, 60), 'label'));
+    return chV(x + curve(v), v * BL, z); }, 48, R.N), 'label'));
   if (kat) { const hb = new THREE.CylinderGeometry(1, 1, 0.03, 12); hb.scale(W0 * 1.15, 1, T0 * 1.6); hb.translate(0, 0.012, 0); add(tagMesh(hb, 'foot'));
     const ts = new THREE.CylinderGeometry(0.038, 0.038, 0.007, 40); ts.translate(0, -0.0035, 0); add(tagMesh(ts, 'cap'));
     const hl = 0.26, hd = new THREE.CylinderGeometry(1, 1, hl, 24); hd.scale(0.0135, 1, 0.0105); hd.translate(0, -0.007 - hl / 2, 0); add(tagMesh(hd, 'glass'));
@@ -7750,25 +7763,29 @@ const WEAP_ZONES = 'Zones colours: blue = the shield face and the grips, red = t
 // medieval dagger 37 cm, rondel 40 cm, tanto 38 cm, leaf dagger 33 cm.
 const SWK = {
   viking: { sec: 'lens', taper: 0.3, tip: 0.13, pt: 'round', guard: 'bar', gh: 0.02, gd: 0.032, grip: 0.095, gr: 0.0145, pom: 'lobed', fl: 0.8, plain: true },
-  claymore: { sec: 'lens', taper: 0.45, tip: 0.14, pt: 'round', guard: 'claymore', grip: 0.27, gr: 0.015, pom: 'ball', pr: 0.026, fl: 0.3 },
-  rapier: { sec: 'diamond', taper: 0.55, tip: 0.2, pt: 'round', guard: 'cup', grip: 0.1, gr: 0.0115, pom: 'egg', pr: 0.019, t0: 0.0045 },
-  scimitar: { sec: 'single', taper: -0.35, tip: 0.2, pt: 'round', guard: 'bar', gh: 0.014, gd: 0.02, grip: 0.115, gr: 0.0135, pom: 'cap', t0: 0.004, curved: true },
+  claymore: { sec: 'lens', taper: 0.45, tip: 0.14, pt: 'ogive', guard: 'claymore', grip: 0.27, gr: 0.015, pom: 'ball', pr: 0.026, fl: 0.3 },
+  rapier: { sec: 'diamond', taper: 0.55, tip: 0.2, pt: 'ogive', guard: 'cup', grip: 0.1, gr: 0.0115, pom: 'egg', pr: 0.019, t0: 0.0045 },
+  scimitar: { sec: 'single', taper: -0.35, tip: 0.2, pt: 'ogive', guard: 'bar', gh: 0.014, gd: 0.02, grip: 0.115, gr: 0.0135, pom: 'cap', t0: 0.004, curved: true },
   gladius: { sec: 'diamond', taper: 0.08, tip: 0.24, pt: 'line', guard: 'oval', grip: 0.085, gr: 0.0145, pom: 'ball', pr: 0.03, t0: 0.0045 },
   dagger: { sec: 'diamond', taper: 0.55, tip: 0.2, pt: 'line', guard: 'bar', gh: 0.012, gd: 0.016, grip: 0.095, gr: 0.012, pom: 'wheel', pr: 0.017, t0: 0.004, w: 0.034, gw: 0.09 },
   rondel: { sec: 'diamond', taper: 0.5, tip: 0.25, pt: 'line', guard: 'disc', grip: 0.1, gr: 0.012, pom: 'disc', t0: 0.0055, w: 0.022, gw: 0.06 },
-  tanto: { sec: 'single', taper: 0.12, tip: 0.12, pt: 'round', guard: 'tsuba', grip: 0.115, gr: 0.012, pom: 'kashira', t0: 0.005, w: 0.028, gw: 0.058, curve: 0.004, curved: true },
-  leaf: { sec: 'lens', taper: 0, tip: 0.18, pt: 'round', leaf: true, guard: 'bar', gh: 0.012, gd: 0.016, grip: 0.09, gr: 0.012, pom: 'egg', pr: 0.014, t0: 0.004, w: 0.036, gw: 0.075 },
+  tanto: { sec: 'single', taper: 0.12, tip: 0.12, pt: 'ogive', guard: 'tsuba', grip: 0.115, gr: 0.012, pom: 'kashira', t0: 0.005, w: 0.028, gw: 0.058, curve: 0.004, curved: true },
+  leaf: { sec: 'lens', taper: 0, tip: 0.18, pt: 'cos', leaf: true, guard: 'bar', gh: 0.012, gd: 0.016, grip: 0.09, gr: 0.012, pom: 'egg', pr: 0.014, t0: 0.004, w: 0.036, gw: 0.075 },
 };
 function swordNewMesh(P) {
   const K = SWK[P.kind] || SWK.viking, g = new THREE.Group(), add = m => { g.add(m); return m; }, BL = P.blade, W0 = P.width / 2, T0 = K.t0 || 0.0034, gw = P.guard, e = 1 - K.tip;
   const cv = v => K.curved ? -P.curve * 4 * v * v : 0;
-  const wid = v => { const b = K.leaf ? W0 * (0.62 + 0.55 * Math.sin(Math.PI * 0.62 * Math.min(1, v / e))) : W0 * (1 - K.taper * Math.min(v, e));
-    if (v < e) return b; const f = (v - e) / K.tip; return b * (K.pt === 'line' ? 1 - f : Math.sqrt(Math.max(0, 1 - f * f))); };
-  add(tagMesh(pkGrid((u, v) => { const f = 2 * Math.PI * u, c = Math.cos(f), s = Math.sin(f), w = Math.max(0.0004, wid(v)), t = T0 * Math.max(0.15, 1 - 0.6 * v);
+  // (12-07) the point starts at ps and scales the whole section by bladePt, so the thickness goes to 0 with the width. The
+  // leaf's point starts at its WIDEST place (vm, 66 % along) and narrows in one smooth ogive to a sharp tip: it was a
+  // quarter circle from 82 %, where the blade was still 97 % of its widest, = a spatula. A single-edged blade keeps its
+  // back straight on to the tip and the edge sweeps up to it
+  const vm = e * 0.5 / 0.62, ps = K.leaf ? vm : e, bw = v => K.leaf ? W0 * (0.62 + 0.55 * Math.sin(Math.PI * 0.62 * Math.min(v, vm) / e)) : W0 * (1 - K.taper * Math.min(v, e));
+  const be = bw(ps), s0 = K.leaf ? 0 : -K.taper * W0 * K.tip / be, R = bladeRows(ps);
+  add(tagMesh(pkGrid((u, j) => { const v = R.v(j), f = 2 * Math.PI * u, c = Math.cos(f), s = Math.sin(f), w = v <= ps ? bw(v) : Math.max(0.0002, be * bladePt(K.pt, (v - ps) / (1 - ps), s0)), t = T0 * Math.max(0.15, 1 - 0.6 * v) * (v <= ps ? 1 : w / be);
     let z; if (K.sec === 'single') z = t * s * (c > 0 ? (1 - c) * 1.15 : 1);
     else if (K.sec === 'diamond') z = Math.sign(s) * t * (1 - Math.abs(c));
     else { z = t * s * (1 - Math.pow(Math.abs(c), 1.6) * 0.85); if (P.fuller === 'yes' && v < (K.fl || 0.68) && Math.abs(c) < 0.32) z *= 0.55 + 0.45 * Math.pow(Math.abs(c) / 0.32, 2); }
-    return chV(w * c + cv(v), v * BL, z); }, 48, 60), 'label'));
+    return chV(w * c + (K.sec === 'single' ? w - bw(v) : 0) + cv(v), v * BL, z); }, 48, R.N), 'label'));
   // the guard (the blade starts at y 0, the grip runs down from gy)
   let gy = 0;
   if (K.guard === 'bar') { const gh = K.gh; add(chBox(gw, gh, K.gd, Math.min(0.006, gh * 0.4), 0, -gh, 0, 'cap', 3)); if (!K.plain) for (const s of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(gh * 0.62, 14, 10).translate(s * gw / 2, -gh / 2, 0), 'cap')); gy = -gh; }
@@ -7815,9 +7832,15 @@ function swordNewMesh(P) {
   if (P.pose === 'lying') { // lying on its flat (the floor = local +z): tilt the point down until the point AND the hilt touch, the
     // exact tangent from the point's row to the hilt (tan = (z - z_tip) / (BL - y), the steepest); a box from the hilt's widest z
     // forgot that the tilt lifts a hilt point by |y| sin and left every hilt 2-9 mm up, resting on its point (review, 11-29)
-    g.updateMatrixWorld(true); const q = new THREE.Vector3(), bp = g.children[0].geometry.attributes.position; let zt = 0, tq = 0;
-    for (let i = 0; i < bp.count; i++) if (bp.getY(i) > BL - 1e-6) zt = Math.max(zt, bp.getZ(i));
-    g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { q.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (q.y < BL - 1e-6) tq = Math.max(tq, (q.z - zt) / (BL - q.y)); } });
+    // (12-07) now that the point thins to nothing, the blade's own flat behind the tip can stand above the line from the tip
+    // to the hilt: walk the hull from the tip (pivot on the steepest point, then again from it) until the steepest is a
+    // HILT point, so it rests on the blade and the hilt (the first step alone = the old rule, when the hilt wins at once)
+    g.updateMatrixWorld(true); const q = new THREE.Vector3(), bm = g.children[0], bp = bm.geometry.attributes.position, pts = []; let yp = BL, zp = 0, tq = 0;
+    for (let i = 0; i < bp.count; i++) if (bp.getY(i) > BL - 1e-6) zp = Math.max(zp, bp.getZ(i));
+    g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { q.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pts.push(q.y, q.z, o === bm ? 1 : 0); } });
+    for (let k = 0; k < 400; k++) { let bi = -1; tq = 0;
+      for (let i = 0; i < pts.length; i += 3) if (pts[i] < yp - 1e-6) { const r = (pts[i + 1] - zp) / (yp - pts[i]); if (r > tq) { tq = r; bi = i; } }
+      if (bi < 0 || !pts[bi + 2]) break; yp = pts[bi]; zp = pts[bi + 1]; }
     g.rotation.x = Math.atan(Math.min(0.3, tq));
     const w = new THREE.Group().add(g); w.rotation.set(Math.PI / 2, 0, Math.PI / 2); return centreGroup(new THREE.Group().add(w)); }
   return centreGroup(new THREE.Group().add(g));
