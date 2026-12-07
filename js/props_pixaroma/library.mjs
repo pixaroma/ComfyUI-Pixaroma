@@ -31261,7 +31261,7 @@ const LTRY_ZONES = 'Zones colours: blue = the tray, purple = the paper.';
 const LTRY_DEF = { stack: 'one', paper: 'no' };
 const LTRY_PRESETS = [['Letter tray', {}], ['Two stacked letter trays', { stack: 'two' }], ['Letter tray with paper', { paper: 'yes' }]];
 const LTRY_TABS = [{ id: 'shape', name: 'Tray', rows: [{ k: 'stack', l: 'Trays', type: 'choice', opts: [['one', 'One'], ['two', 'Two stacked']] }, { k: 'paper', l: 'Paper inside', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
-const letterTrayWords = P => `${P.stack === 'two' ? 'Two stacked' : 'An'} A4 desk letter tray${P.stack === 'two' ? 's' : ''} with sloping sides and a low front lip${P.paper === 'yes' ? ', a stack of paper inside' : ''}.`;
+const letterTrayWords = P => `${P.stack === 'two' ? 'Two stacked' : 'An'} A4 desk letter tray${P.stack === 'two' ? 's on four riser posts' : ''} with sloping sides, a low front lip and a ribbed floor${P.paper === 'yes' ? ', a stack of paper inside' : ''}.`;
 function letterTrayMesh(P) {
   const g = new THREE.Group(), W = 0.254, D = 0.35, H = 0.061, t = 0.003;
   const one = () => { const T = new THREE.Group(), ta = m => { T.add(m); return m; };
@@ -31271,11 +31271,16 @@ function letterTrayMesh(P) {
     ta(arBox(W, H, t, 0, 0, 0, -D / 2 + t / 2, 'glass'));
     const lip = new THREE.Shape(); lip.moveTo(-W / 2, 0); lip.lineTo(W / 2, 0); lip.lineTo(W / 2, 0.028); lip.lineTo(0.05, 0.028); lip.quadraticCurveTo(0, 0.008, -0.05, 0.028); lip.lineTo(-W / 2, 0.028); lip.lineTo(-W / 2, 0);
     ta(tagMesh(new THREE.ExtrudeGeometry(lip, { depth: t, bevelEnabled: false, curveSegments: 12 }).translate(0, 0, D / 2 - t), 'glass'));
+    // (12-07 basic pass, "plain bent tray, no stacking posts / lip") a RIBBED floor: five low ribs the paper slides on
+    for (let k = -2; k <= 2; k++) ta(sfBox(0.002, 0.0014, D - 0.05, k * 0.045, t - 0.0002, 0.005, 'glass', 0.0007));
     return T; };
   g.add(one());
-  if (P.paper === 'yes') g.add(sfBox(0.21, 0.02, 0.297, 0, t, -0.02, 'liquid', 0.0008));
-  // the risers stand ON the side walls (beside them, the upper tray floated)
-  if (P.stack === 'two') { const b = one(); b.position.y = H + 0.004; g.add(b); for (const x of [-W / 2 + t / 2, W / 2 - t / 2]) for (const z of [-D / 2 + 0.01, D / 2 - 0.13]) g.add(arBox(0.006, 0.006, 0.008, 0, x, H - 0.001, z, 'glass')); }
+  if (P.paper === 'yes') g.add(sfBox(0.21, 0.02, 0.297, 0, t + 0.0012, -0.02, 'liquid', 0.0008));   // on the ribs
+  // two stacked: the upper tray on four RISER POSTS (5 cm, a socket at each end) standing on the side walls' tops
+  if (P.stack === 'two') { const rh = 0.05, b = one(); b.position.y = H + rh; g.add(b);
+    for (const x of [-W / 2 + t / 2, W / 2 - t / 2]) for (const z of [-D / 2 + 0.01, D / 2 - 0.13]) {
+      g.add(tagMesh(new THREE.CylinderGeometry(0.0045, 0.0045, rh, 20).translate(x, H + rh / 2, z), 'glass'));
+      for (const y of [H, H + rh - 0.007]) g.add(tagMesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.007, 20).translate(x, y + 0.0035, z), 'glass')); } }
   return centreGroup(new THREE.Group().add(g));
 }
 // BOOKENDS (L-shape steel: 120 wide, 177 tall, 88 foot): a pair facing each other, a 2 mm upright and a foot each, the
