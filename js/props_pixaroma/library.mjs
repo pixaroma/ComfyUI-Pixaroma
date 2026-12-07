@@ -21859,30 +21859,49 @@ function punchingBagMesh(P) {
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
-// FIRE AXE (REAL size, a 90 cm firefighter's axe lying flat on its side: an extruded head 30 mm thick at the eye that
-// tapers to a 6 mm curved cutting edge, a long pick (or a flat poll) on the back; an oval 35 x 25 mm handle through the
-// eye, a rubber grip, and an end knob as thick as the eye so the axe rests on the head and the knob together)
+// FIRE AXE (REAL size, a 90 cm firefighter's axe lying flat on its side: a forged head 32 mm thick at the eye, its cheeks
+// thinning to a curved cutting edge ground sharp all along, eye lugs swelling along the handle, a long squared pick (or a
+// flat striking poll) on the back; an oval 35 x 25 mm handle swelling near the head, its end showing through the eye, a
+// ribbed rubber grip ending in a flared knob as thick as the eye, so the axe rests on the head and the knob together)
+// (12-07, too-basic survey, the user: "like made of stone blocks, no attention to detail": the head was a flat extruded
+// outline of straight lines, the handle a plain cylinder, the grip a plain cylinder and the knob a ball)
 const FAX_ZONES = 'Zones colours: red = the axe head, green = the handle, yellow = the rubber grip and the knob.';
 const FAX_DEF = { head: 'pick' };
 const FAX_PRESETS = [['Fire axe', {}], ['Flat-head fire axe', { head: 'flat' }]];
 const FAX_TABS = [{ id: 'shape', name: 'Fire axe', rows: [{ k: 'head', l: 'Back of the head', type: 'choice', opts: [['pick', 'Pick'], ['flat', 'Flat poll']] }] }];
-const fireAxeWords = P => `A firefighter's axe lying flat on its side: a 90 cm handle with a rubber grip and a knob at the end, a heavy head with a curved cutting blade and ${P.head === 'flat' ? 'a flat striking poll' : 'a long pointed pick'} on the back.`;
+const fireAxeWords = P => `A firefighter's axe lying flat on its side: a 90 cm handle with a ribbed rubber grip and a flared knob at the end, a forged head with swelling eye lugs, a curved cutting blade ground sharp and ${P.head === 'flat' ? 'a flat striking poll' : 'a long squared pick'} on the back.`;
 function fireAxeMesh(P) {
-  const parts = { cap: [], label: [], foot: [] }, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  // the head's outline (x along the handle, y = the blade side), the eye at x 0..0.05, |y| < 0.03
-  const s = new THREE.Shape(); s.moveTo(0, 0.03); s.lineTo(-0.01, 0.07); s.lineTo(-0.04, 0.135); s.quadraticCurveTo(0.025, 0.157, 0.09, 0.135); s.lineTo(0.06, 0.07); s.lineTo(0.05, 0.03); s.lineTo(0.05, -0.03);
-  if (P.head === 'flat') { s.lineTo(0.052, -0.065); s.lineTo(-0.002, -0.065); } else { s.lineTo(0.035, -0.08); s.lineTo(0.012, -0.165); s.lineTo(0, -0.08); }
-  s.lineTo(0, -0.03); s.lineTo(0, 0.03);
-  const head = new THREE.ExtrudeGeometry(s, { depth: 0.026, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2, curveSegments: 10 }).translate(0, 0, -0.013).rotateX(-Math.PI / 2);
-  // thinner towards the edge (to 20 %) and the pick's tip (to 40 %), symmetric about the middle so the eye stays lowest
-  const p = head.attributes.position;
-  for (let i = 0; i < p.count; i++) { const Y = -p.getZ(i), f = Y > 0.03 ? 1 - 0.8 * sm(0.03, 0.14, Y) : Y < -0.03 && P.head !== 'flat' ? 1 - 0.6 * sm(0.03, 0.16, -Y) : 1; p.setY(i, p.getY(i) * f); }
-  head.computeVertexNormals(); parts.cap.push(head);
-  parts.foot.push(new THREE.CylinderGeometry(0.0175, 0.0175, 0.895, 24).rotateZ(Math.PI / 2).scale(1, 0.714, 1).translate(-0.4025, 0, 0));   // the handle, its end inside the eye
-  parts.label.push(new THREE.CylinderGeometry(0.0195, 0.0195, 0.16, 24).rotateZ(Math.PI / 2).scale(1, 0.7, 1).translate(-0.77, 0, 0), new THREE.SphereGeometry(0.0214, 20, 12).scale(1, 0.7, 1).translate(-0.85, 0, 0));   // the grip; the knob, 15 mm half-thick like the eye
-  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
-  return centreGroup(new THREE.Group().add(g));
-}
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const flat = P.head === 'flat', spow = (v, e) => Math.sign(v) * Math.abs(v) ** e, M = 48;
+  // THE HEAD, lofted across itself: Y runs from the pick (or poll) at -Y to the cutting edge at +Y (world z = -Y); each station
+  // a rounded box in x (along the handle) and y (its thickness: the axe lies flat). Every point's half-thickness is the
+  // smaller of the cheek's and the edge grind's (0.75 mm at the edge, 0.42 per unit of distance), so the curved edge is sharp
+  const eY = x => 0.135 + 0.022 * (1 - ((x - 0.025) / 0.065) ** 2);
+  const xr = Y => { if (Y >= 0.03) { const f = sm(0.03, 0.135, Y) ** 1.2, a = -0.04 * f, b = 0.05 + 0.04 * f; if (Y <= 0.135) return [a, b];
+      const h = 0.065 * Math.sqrt(Math.max(0, 1 - (Y - 0.135) / 0.022)); return [Math.max(a, 0.025 - h), Math.min(b, 0.025 + h)]; }
+    if (Y > -0.03) { const e = 0.012 * Math.cos(Math.PI * Y / 0.06); return [-e, 0.05 + e]; }   // the eye, its lugs swelling along the handle
+    if (flat) return [-0.002, 0.052];
+    const f = sm(-0.03, -0.165, Y); return [0.016 * f ** 1.3, 0.05 - 0.034 * f ** 0.9]; };   // the pick narrows to its point
+  const T = Y => Y >= 0.03 ? 0.015 - 0.006 * sm(0.03, 0.12, Y) : Y > -0.03 ? 0.015 + 0.001 * Math.cos(Math.PI * Y / 0.06) : flat ? 0.015 : 0.015 - 0.011 * sm(-0.03, -0.165, Y) ** 0.8;
+  const ringAt = (Y, k = 1) => { const [x0, x1] = xr(Y), xc = (x0 + x1) / 2, hw = (x1 - x0) / 2 * k, t0 = T(Y) * k, o = [];
+    for (let j = 0; j < M; j++) { const a = 2 * Math.PI * j / M, x = xc + hw * spow(Math.cos(a), 0.55), tl = Y > 0.03 ? Math.min(t0, 0.00075 + 0.42 * Math.max(0, eY(x) - Y)) : t0; o.push([x, tl * spow(Math.sin(a), 0.55), -Y]); } return o; };
+  const rows = [];
+  const Y0 = flat ? -0.065 : -0.165;
+  if (flat) rows.push(ringAt(Y0, 0.86), ringAt(Y0 + 0.003));   // the poll's flat striking face (the loft's cap), a 3 mm chamfer round it
+  for (let Y = Y0 + (flat ? 0.006 : 0.0025); Y < 0.157 - 1e-6; Y += 0.0025) rows.push(ringAt(Y));
+  add(swLoops(rows, COL.cap, false));   // capped, NOT wrap: wrap's seam averages the first and last rows' normals, and on a loft
+  // whose ends are two opposite points they cancel to zero = a black end (the handle's end showed a black oval in the eye)
+  // the HANDLE and the GRIP: oval lofts along x (35 x 25 mm), each end closed in a small dome
+  const oval = (x, rz) => { const o = []; for (let j = 0; j < 32; j++) { const a = 2 * Math.PI * j / 32; o.push([x, 0.714 * rz * Math.sin(a), rz * Math.cos(a)]); } return o; };
+  const loft = (xs, rf, col) => add(swLoops(xs.map(x => oval(x, rf(x))), col, false));
+  const hx = []; for (let x = -0.62; x <= 0.0605; x += 0.01) hx.push(x); hx.push(0.063, 0.0655);
+  loft(hx, x => x > 0.06 ? 0.0172 * Math.sqrt(Math.max(0.05, 1 - ((x - 0.06) / 0.0065) ** 2)) : 0.0172 + 0.0018 * sm(-0.3, -0.03, x) - 0.0018 * sm(-0.03, 0, x), COL.foot);   // swells near the head, its end shows 3 mm proud of the eye
+  // the rubber grip: ribs every 13 mm, a flared knob at the end (15.7 mm half-thick, as thick as the eye)
+  const gx = [-0.8495, -0.849, -0.847, -0.844, -0.84, -0.835, -0.828, -0.82, -0.81]; for (let x = -0.8; x <= -0.6195; x += 0.002) gx.push(x);
+  loft(gx, x => { if (x < -0.84) return 0.022 * Math.sqrt(Math.max(0.05, 1 - ((-0.84 - x) / 0.0095) ** 2));
+    const base = 0.022 - 0.0025 * sm(-0.84, -0.8, x) - 0.0012 * sm(-0.635, -0.62, x), rib = x > -0.792 && x < -0.636 ? 0.0012 * (0.5 - 0.5 * Math.cos(2 * Math.PI * (x + 0.792) / 0.013)) : 0;
+    return base + rib; }, COL.label);
+  return centreGroup(new THREE.Group().add(g)); }
 // RETORT STAND (REAL size, a lab stand: a 200 x 130 mm iron base plate, a 12 mm rod 0.6 or 0.75 m tall near its back,
 // boss heads with thumb screws; set up with a 250 ml round-bottom flask sitting in a support ring (on the ring's inner
 // edge) and its neck held in a clamp, or for a titration: a 50 cm graduated burette with a stopcock held in a clamp,
