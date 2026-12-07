@@ -9210,7 +9210,41 @@ function cameraMesh(P) {
   for (const s of [-1, 1]) { const lug = new THREE.TorusGeometry(0.004, 0.0012, 6, 16); lug.rotateY(Math.PI / 2); lug.translate(s * (W / 2 + 0.001), H - 0.012, 0); add(tagMesh(lug, 'foot')); }   // (12-06, contact audit) the strap rings flat ON the sides (they stood 1 mm off them)
   return centreGroup(new THREE.Group().add(g));
 }
+// (12-07 sizeonly, the user: no size-only presets) 'Small controller' was the same pad smaller: now a flat rectangular
+// RETRO pad after the NES controller (NES-004: 123.4 x 53.2 x 17.5 mm): a grey body with a dark face plate set in it, a
+// cross d-pad on the left, select and start pills on a striped middle panel, two round A / B buttons in square frames,
+// the cable out of the back edge through a strain relief, lying on the table to its 7-pin plug
+function gpRetroMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, S = P.size / 0.1234, mm = v => v * S / 1000, W = mm(123.4), D = mm(53.2), T = mm(17.5), V2 = (x, y) => new THREE.Vector2(x, y);
+  add(sfBox(W, T, D, 0, 0, 0, 'glass', mm(2.2), mm(3)));
+  add(sfBox(mm(115), mm(0.9), mm(45), 0, T - mm(0.5), 0, 'glass', mm(0.35), mm(1.5)));   // the face plate, 0.4 mm proud
+  const top = T + mm(0.4), ext = (sh, h, y0, zone, bv = mm(0.5)) => { const geo = new THREE.ExtrudeGeometry(sh, { depth: Math.max(1e-5, h - 2 * bv), bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 4, curveSegments: 12 }); geo.rotateX(-Math.PI / 2); geo.translate(0, y0 + bv, 0); return add(bsCrease(tagMesh(geo, zone))); };
+  // the d-pad: a plus of 8.5 mm arms, 25 mm across, its corners rounded, 3.6 mm up out of the face plate
+  const dx = -mm(38), dz = mm(2), aw = mm(8.5) / 2 - mm(0.7), al = mm(25) / 2 - mm(0.7);
+  { const q = [[-aw, -al], [aw, -al], [aw, -aw], [al, -aw], [al, aw], [aw, aw], [aw, al], [-aw, al], [-aw, aw], [-al, aw], [-al, -aw], [-aw, -aw]], pts = [];
+    q.forEach((p, i) => { const a = q[(i + 11) % 12], b = q[(i + 1) % 12], li = Math.hypot(p[0] - a[0], p[1] - a[1]), lo = Math.hypot(b[0] - p[0], b[1] - p[1]), rr = Math.abs(p[0]) === al || Math.abs(p[1]) === al ? mm(1.3) : mm(0.8);   // each corner rounded: the arm ends 1.3 mm, the inner corners 0.8
+      const s0 = [p[0] - (p[0] - a[0]) / li * rr, p[1] - (p[1] - a[1]) / li * rr], e0 = [p[0] + (b[0] - p[0]) / lo * rr, p[1] + (b[1] - p[1]) / lo * rr];
+      for (let k = 0; k <= 6; k++) { const t = k / 6, u = 1 - t; pts.push([u * u * s0[0] + 2 * u * t * p[0] + t * t * e0[0], u * u * s0[1] + 2 * u * t * p[1] + t * t * e0[1]]); } });
+    ext(new THREE.Shape(pts.map(([x, z]) => V2(dx + x, -(dz + z)))), mm(4), top - mm(0.4), 'cap', mm(0.7)); }   // 3.6 mm up
+  // the middle panel (a lighter inset strip with four raised stripes) with select and start
+  const mx = mm(5); add(sfBox(mm(32), mm(0.6), mm(38), mx, top - mm(0.3), mm(1), 'liquid', mm(0.25), mm(1)));
+  for (let k = 0; k < 4; k++) add(sfBox(mm(30), mm(0.5), mm(2.6), mx, top + mm(0.2), -mm(15) + k * mm(4.2), 'liquid', mm(0.2), mm(0.6)));
+  for (const x of [-mm(3), mm(13)]) { const pill = new THREE.Shape(), pw = mm(11) / 2, ph = mm(4.4) / 2; pill.absarc(x - pw + ph, -mm(8), ph, Math.PI / 2, 1.5 * Math.PI, false); pill.absarc(x + pw - ph, -mm(8), ph, -Math.PI / 2, Math.PI / 2, false); ext(pill, mm(2), top - mm(0.2), 'cap', mm(0.6)); }
+  // A and B: 10.5 mm round buttons, dished, 3 mm up, each in a raised square frame
+  for (const x of [mm(31), mm(47)]) { add(sfBox(mm(15), mm(0.9), mm(15), x, top - mm(0.4), mm(6), 'liquid', mm(0.35), mm(1.5)));
+    const bt = new THREE.LatheGeometry([[0.00001, mm(2.4)], [mm(3.5), mm(2.55)], [mm(5), mm(2.9)], [mm(5.25), mm(2.6)], [mm(5.25), -mm(0.5)], [0.00001, -mm(0.5)]].reverse().map(([a, b]) => V2(a, b)), 48); bt.translate(x, top + mm(0.4), mm(6)); add(tagMesh(bt, 'label')).userData.noSoft = true; }
+  // the cable: out of the back edge through a strain relief, down to the table, a loose curve to the plug
+  const sr = new THREE.LatheGeometry([[0.00001, 0], [mm(4.2), 0], [mm(4), mm(3)], [mm(3), mm(9)], [mm(2.6), mm(11)], [0.00001, mm(11)]].map(([a, b]) => V2(a, b)), 32); sr.rotateX(-Math.PI / 2); sr.translate(-mm(10), T / 2, -D / 2 + mm(1)); add(tagMesh(sr, 'foot')).userData.noSoft = true;
+  const rc = mm(2.1), cp = [[-10, T / 2 / S * 1000, -D / 2 / S * 1000 - 8], [-10, 6, -48], [-14, 2.1, -62], [-30, 2.1, -84], [-62, 2.1, -96], [-98, 2.1, -88], [-122, 2.1, -64]].map(([x, y, z]) => new THREE.Vector3(mm(x), mm(y), mm(z)));
+  add(gaTube(cp, () => rc, 16, COL.label, 120));
+  const cv = new THREE.CatmullRomCurve3(cp), end = cv.getPointAt(1), tg = cv.getTangentAt(1), plug = new THREE.Group();
+  plug.add(sfBox(mm(13), mm(10), mm(24), 0, -mm(5), mm(12) - mm(3), 'foot', mm(1.5), mm(2)));   // the plug body, the cable 3 mm into its back
+  plug.add(sfBox(mm(11), mm(8), mm(7), 0, -mm(4), mm(23.5), 'cap', mm(0.8), mm(1.5)));   // its 7-pin nose, 1 mm into the body
+  plug.position.set(end.x, mm(5), end.z); plug.rotation.y = Math.atan2(tg.x, tg.z); add(plug);
+  return centreGroup(new THREE.Group().add(g));
+}
 function gamepadMesh(P) {
+  if (P.kind === 'retro') return gpRetroMesh(P);
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, S = P.size / 0.155, T = 0.028 * S, b = 0.009 * S;
   // the outline seen from above: x across, shape-y = towards the bumpers (it becomes -z), the grips point at you (+z)
   const sh = new THREE.Shape(), m = (x, y) => [x * S, y * S];
@@ -9257,10 +9291,11 @@ const CAM_TABS = [{ id: 'shape', name: 'Camera', rows: [{ k: 'kind', l: 'Kind', 
   srow('lens_d', 'Lens width', 0.02, 0.1, 0.001), srow('lens_l', 'Lens length', 0.02, 0.2, 0.001)] }];
 const cameraOff = (k, P) => P.kind === 'instant' || (P.kind === 'compact' && k === 'lens_l');
 const camPropWords = P => P.kind === 'instant' ? 'A boxy instant camera with a big round lens, a flash and a slot for the print.' : P.kind === 'compact' ? 'A small compact camera with a short lens, a flash and a shutter button.' : `A mirrorless camera with a hand grip, a sloped viewfinder hump with a rubber eyecup, knurled dials on top, a control wheel on the back and a ${P.lens_l > 0.11 ? 'long zoom' : P.lens_l < 0.035 ? 'flat pancake' : 'standard'} lens.`;
-const GP_DEF = { size: 0.155 };
-const GP_PRESETS = [['Game controller', {}], ['Small controller', { size: 0.14 }]];
-const GP_TABS = [{ id: 'shape', name: 'Controller', rows: [srow('size', 'Width', 0.12, 0.19, 0.001)] }];
-const gamepadWords = P => 'A game controller with two grips, two thumbsticks, a d-pad, four face buttons, bumpers and triggers.';
+const GP_DEF = { kind: 'pad', size: 0.155 };
+const GP_PRESETS = [['Game controller', {}], ['Retro controller', { kind: 'retro', size: 0.1234 }]];
+const GP_TABS = [{ id: 'shape', name: 'Controller', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['pad', 'Modern, with grips'], ['retro', 'Retro, flat']] }, srow('size', 'Width', 0.1, 0.19, 0.001)] }];
+const gamepadWords = P => P.kind === 'retro' ? 'A flat rectangular retro game controller: a cross d-pad on the left, select and start buttons on a striped middle panel, two round A and B buttons on the right, its cable running from the back edge to a plug, lying on a table.'
+  : 'A game controller with two grips, two thumbsticks, a d-pad, four face buttons, bumpers and triggers.';
 const GAD_ZONES = 'Zones colours: blue = the body, red = buttons, sticks, cushions, cones and the camera bump, yellow = the cup covers, flash and face buttons, green = lens rings, yokes, feet and the stand, purple = screens, glass and lights.';
 /* ===== END GADGETS ===== */
 /* ======================= BEAUTY (11-27, built in metres) ======================= */
@@ -10862,11 +10897,73 @@ function sneakerMesh(P) {
 /* ======================= DRONE + HANDHELD CONSOLE (11-27, metres; gadgets) ======================= */
 // DRONE: a camera quadcopter ~330 mm across the props (diagonal motor span ~280), the body 140 long, a gimbal camera at
 // the front (+z), four legs it stands on.
-const DRONE_DEF = { size: 1 };
-const DRONE_PRESETS = [['Camera drone', {}], ['Mini drone', { size: 0.72 }]];
-const DRONE_TABS = [{ id: 'shape', name: 'Drone', rows: [srow('size', 'Size', 0.6, 1.4, 0.01)] }];
-const droneWords = P => `A ${P.size < 0.85 ? 'small ' : ''}camera drone with four arms, a two-blade propeller on each motor and a gimbal camera under the front, standing on its legs.`;
+const DRONE_DEF = { kind: 'camera', size: 1 };
+// (12-07 sizeonly, the user: no size-only presets) 'Mini drone' was the camera drone smaller: now a 5-inch FPV racing /
+// freestyle quad (refs: true-X frames, 220 mm motor to motor, 5-6 mm carbon arms, 2207 motors 28 mm across, 5.1 in
+// tri-blade props, 19 mm micro camera tilted up between side plates, 4S-6S LiPo about 75 x 35 x 35 mm strapped on top,
+// a lollipop antenna at the back)
+const DRONE_PRESETS = [['Camera drone', {}], ['FPV racing drone', { kind: 'fpv', size: 1 }]];
+const DRONE_TABS = [{ id: 'shape', name: 'Drone', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['camera', 'Camera drone'], ['fpv', 'FPV racing drone']] }, srow('size', 'Size', 0.6, 1.4, 0.01)] }];
+const droneWords = P => P.kind === 'fpv' ? 'A 5-inch FPV racing drone: an open carbon fibre X frame, four motors with three-blade propellers, a LiPo battery strapped on its top plate, a small camera tilted up at the front between two side plates and an antenna at the back, sitting on its frame.'
+  : `A ${P.size < 0.85 ? 'small ' : ''}camera drone with four arms, a two-blade propeller on each motor and a gimbal camera under the front, standing on its legs.`;
+function fpvMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = P.size, V2 = (x, y) => new THREE.Vector2(x, y), mm = v => v * k / 1000, bv = mm(0.5);
+  const ext = (sh, T, y0, zone) => { const geo = new THREE.ExtrudeGeometry(sh, { depth: Math.max(1e-5, T - 2 * bv), bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 4, curveSegments: 32 }); geo.rotateX(-Math.PI / 2); geo.translate(0, y0 + bv, 0); return add(bsCrease(tagMesh(geo, zone))); };
+  const rrect = (w, l, r) => { const s = new THREE.Shape(), x = w / 2 - bv, z = l / 2 - bv; s.moveTo(-x + r, -z); s.lineTo(x - r, -z); s.absarc(x - r, -z + r, r, -Math.PI / 2, 0, false); s.lineTo(x, z - r); s.absarc(x - r, z - r, r, 0, Math.PI / 2, false); s.lineTo(-x + r, z); s.absarc(-x + r, z - r, r, Math.PI / 2, Math.PI, false); s.lineTo(-x, -z + r); s.absarc(-x + r, -z + r, r, Math.PI, 1.5 * Math.PI, false); return s; };
+  // the bottom plate (36 x 110 mm, 2.5 mm carbon) on the ground carries the stack and, out in front, the camera
+  const tl = mm(110); ext(rrect(mm(36), tl, mm(8)), mm(2.5), 0, 'glass');
+  // the arms: ONE 5 mm carbon plate in plan (shape y = world -z) on the bottom plate (0.1 mm into it), four arms of a true
+  // X (motors 220 mm apart diagonally), each 13 mm wide ending in a 30 mm motor pad, the crotches between arms rounded
+  const R = mm(77.8 * Math.SQRT2), wA = mm(13), pr = mm(15), fr = mm(4), pts = [], yA = mm(2.4);
+  for (let q = 0; q < 4; q++) { const a = Math.PI / 4 + q * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), h = wA / 2 - bv, pad = pr - bv, be = Math.asin(h / pad);
+    const b0 = a - Math.PI / 4, cr = (h + fr) * Math.SQRT2; for (let i = 0; i <= 6; i++) { const t = b0 - Math.PI / 4 + Math.PI / 2 * i / 6, cx = cr * Math.cos(b0), cz = cr * Math.sin(b0); pts.push([cx - fr * Math.cos(t), cz - fr * Math.sin(t)]); }
+    for (let i = 0; i <= 28; i++) { const t = be + (2 * Math.PI - 2 * be) * i / 28, lx = R - pad * Math.cos(t), lz = -pad * Math.sin(t); pts.push([lx * ca - lz * sa, lx * sa + lz * ca]); } }
+  ext(new THREE.Shape(pts.map(([x, y]) => V2(x, y))), mm(5), yA, 'glass');
+  // the stack: four aluminium standoffs on the arms, two boards (the flight controller and the ESC), the top plate on them
+  const y1 = yA + mm(5), Hs = mm(26), yT = y1 + Hs;
+  for (const [sx, sz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) { const c = new THREE.CylinderGeometry(mm(2.6), mm(2.6), Hs + mm(1), 36, 8); c.translate(sx * mm(15.25), y1 - mm(0.5) + (Hs + mm(1)) / 2, sz * mm(15.25)); add(tagMesh(c, 'cap')); }
+  for (const y of [y1 + mm(4), y1 + mm(12)]) add(sfBox(mm(36), mm(1.6), mm(36), 0, y, 0, 'foot', mm(0.4), mm(3)));
+  const cap = new THREE.CylinderGeometry(mm(4), mm(4), mm(10), 32, 1); cap.rotateZ(Math.PI / 2); cap.translate(0, y1 + mm(5.4) + mm(4), -mm(10)); add(tagMesh(cap, 'liquid'));   // the big capacitor lying on the ESC's back half (0.2 mm into it)
+  ext(rrect(mm(36), tl, mm(8)), mm(2), yT, 'glass');
+  // the camera at the front (+z), 19 mm, tilted up 30 degrees on two side screws in two side plates (bottom plate to top plate)
+  const cz = mm(44), cy = y1 + mm(11);
+  for (const sx of [-1, 1]) { const sp = new THREE.Shape(), z0 = cz - mm(17), z1 = tl / 2 - mm(0.5), y0 = mm(2.4), ytop = yT + mm(0.2); sp.moveTo(z0 + mm(3), y0); sp.lineTo(z1 - mm(3), y0); sp.absarc(z1 - mm(3), y0 + mm(3), mm(3), -Math.PI / 2, 0, false); sp.lineTo(z1, ytop - mm(3)); sp.absarc(z1 - mm(3), ytop - mm(3), mm(3), 0, Math.PI / 2, false);
+    sp.lineTo(z0 + mm(3), ytop); sp.absarc(z0 + mm(3), ytop - mm(3), mm(3), Math.PI / 2, Math.PI, false); sp.lineTo(z0, y0 + mm(3)); sp.absarc(z0 + mm(3), y0 + mm(3), mm(3), Math.PI, 1.5 * Math.PI, false);
+    const h = new THREE.Path(); h.absarc(cz, cy, mm(4.2) + bv, 0, Math.PI * 2, true); sp.holes.push(h);   // the arc slot's round end the camera screw sits in
+    const geo = new THREE.ExtrudeGeometry(sp, { depth: mm(2) - 2 * bv, bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 4, curveSegments: 24 });
+    geo.rotateY(-Math.PI / 2); geo.translate(sx > 0 ? mm(13.5) - bv : -mm(11.5) - bv, 0, 0); add(bsCrease(tagMesh(geo, 'glass'))); }
+  const cam = new THREE.Group(); cam.add(sfBox(mm(19), mm(19), mm(18), 0, -mm(9.5), -mm(9), 'cap', mm(1.5), mm(2.5)));
+  const lb = new THREE.CylinderGeometry(mm(7), mm(7.5), mm(8), 40); lb.rotateX(Math.PI / 2); lb.translate(0, 0, mm(12.5)); cam.add(tagMesh(lb, 'cap'));
+  const ln = new THREE.CylinderGeometry(mm(5), mm(5), mm(0.8), 40); ln.rotateX(Math.PI / 2); ln.translate(0, 0, mm(16.7)); cam.add(tagMesh(ln, 'liquid'));
+  for (const sx of [-1, 1]) { const sc = new THREE.CylinderGeometry(mm(4), mm(4), mm(4.3), 32, 4); sc.rotateZ(Math.PI / 2); sc.translate(sx * mm(11.4), 0, 0); cam.add(tagMesh(sc, 'cap'));   // its side screws through the plates' holes,
+    const hd = new THREE.CylinderGeometry(mm(5.2), mm(5.2), mm(1), 36, 1); hd.rotateZ(Math.PI / 2); hd.translate(sx * mm(13.95), 0, 0); cam.add(tagMesh(hd, 'cap')); }   // their heads outside the plates
+  cam.position.set(0, cy, cz); cam.rotation.x = -30 * Math.PI / 180; add(cam);
+  // the battery strapped on the top plate along the frame, a 20 mm strap round it and the plate
+  const bw = mm(35), bh = mm(33), bl = mm(75), yb = yT + mm(2); add(sfBox(bw, bh, bl, 0, yb, -mm(6), 'label', mm(4), mm(5)));
+  const loop = (w, hgt, r) => { const s = new THREE.Path(), x = w / 2; s.moveTo(-x + r, 0); s.lineTo(x - r, 0); s.absarc(x - r, r, r, -Math.PI / 2, 0, false); s.lineTo(x, hgt - r); s.absarc(x - r, hgt - r, r, 0, Math.PI / 2, false); s.lineTo(-x + r, hgt); s.absarc(-x + r, hgt - r, r, Math.PI / 2, Math.PI, false); s.lineTo(-x, r); s.absarc(-x + r, r, r, Math.PI, 1.5 * Math.PI, false); return s; };
+  const sw = mm(36.1), st = new THREE.Shape(loop(sw + mm(2.4), bh + mm(2) + mm(2.6), mm(4)).getPoints(12)), si = loop(sw, bh + mm(2) + mm(0.15), mm(3.5)).getPoints(12).map(p => V2(p.x, p.y + mm(1.25)));
+  st.holes.push(new THREE.Path(si));   // 1.2 mm thick: under the top plate (wider than the battery), up its sides, over the battery's top (0.1 mm clear of it)
+  const sg = new THREE.ExtrudeGeometry(st, { depth: mm(20), bevelEnabled: false, curveSegments: 12 }); sg.translate(0, yT - mm(1.3), -mm(10)); add(tagMesh(sg, 'foot'));   // between the standoffs (they are 30.5 mm apart)
+  // the motors on the pads (a 28 mm bell on its base, a groove ring, the shaft nut) and the 5.1 in three-blade props
+  const motorP = [[0.00001, 0], [mm(13.6), 0], [mm(14), mm(0.6)], [mm(14), mm(4)], [mm(13.3), mm(4.6)], [mm(13.6), mm(5.2)], [mm(14), mm(5.8)], [mm(14), mm(14.5)], [mm(13.2), mm(15.6)], [mm(11), mm(16.2)], [mm(3.5), mm(16.4)], [mm(3.2), mm(17)], [0.00001, mm(17)]];
+  const nutP = [[0.00001, mm(-0.5)], [mm(3.6), mm(-0.5)], [mm(3.6), mm(4)], [mm(3.2), mm(4.6)], [0.00001, mm(4.8)]];
+  const bo = (t, s) => mm(8 + 10 * Math.sin(Math.PI * Math.min(1, t * 1.15)) - 4 * t) * s, bp = []; for (let i = 0; i <= 24; i++) { const t = i / 24; bp.push([mm(6) + t * mm(58), bo(t, 0.35)]); } for (let i = 24; i >= 0; i--) { const t = i / 24; bp.push([mm(6) + t * mm(58), -bo(t, 0.65)]); }
+  const blade = new THREE.Shape(bp.map(([x, y]) => V2(x, y)));
+  for (let q = 0; q < 4; q++) { const a = Math.PI / 4 + q * Math.PI / 2, mx = R * Math.cos(a), mz = -R * Math.sin(a), spin = (q % 2 ? 1 : -1), yh = y1 + mm(16.8);
+    const mg = new THREE.LatheGeometry(motorP.map(([r, y]) => V2(r, y)), 56); mg.translate(mx, y1 - mm(0.1), mz); add(tagMesh(mg, 'cap')).userData.noSoft = true;
+    const hub = new THREE.LatheGeometry([[0.00001, 0], [mm(7), 0], [mm(7), mm(5)], [mm(5.5), mm(6.5)], [0.00001, mm(6.5)]].map(([r, y]) => V2(r, y)), 48); hub.translate(mx, yh, mz); add(tagMesh(hub, 'foot')).userData.noSoft = true;
+    const nut = new THREE.LatheGeometry(nutP.map(([r, y]) => V2(r, y)), 6); nut.translate(mx, yh + mm(6.5), mz); add(tagMesh(nut, 'cap')).userData.noSoft = true;
+    for (let b = 0; b < 3; b++) { const geo = new THREE.ExtrudeGeometry(blade, { depth: mm(1.4) - 2 * mm(0.3), bevelEnabled: true, bevelThickness: mm(0.3), bevelSize: mm(0.3), bevelSegments: 4, curveSegments: 8 });
+      geo.translate(0, 0, -mm(0.7) + mm(0.3)); geo.rotateX(spin * 14 * Math.PI / 180); geo.rotateX(-Math.PI / 2); geo.rotateY(q * 0.7 + b * 2 * Math.PI / 3); geo.translate(mx, yh + mm(2.8), mz); add(bsCrease(tagMesh(geo, 'foot'))); } }
+  // the lollipop antenna: a printed mount on the back of the top plate, the stalk out of it rising 40 degrees, its round cap on the end
+  add(sfBox(mm(12), mm(8), mm(12), 0, yT + mm(1.8), -tl / 2 + mm(9), 'foot', mm(2), mm(3)));
+  const aa = 40 * Math.PI / 180, ax0 = new THREE.Vector3(0, yT + mm(6.5), -tl / 2 + mm(8)), dir = new THREE.Vector3(0, Math.sin(aa), -Math.cos(aa)), ae = ax0.clone().addScaledVector(dir, mm(45));
+  const stalk = new THREE.CylinderGeometry(mm(1.8), mm(2.4), mm(48), 24, 12); stalk.translate(0, mm(45 / 2 - 1.5), 0); stalk.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)); stalk.translate(ax0.x, ax0.y, ax0.z); add(tagMesh(stalk, 'foot'));
+  const lol = new THREE.SphereGeometry(mm(6), 40, 24); lol.scale(1, 1, 0.55); lol.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir)); lol.translate(ae.x + dir.x * mm(3), ae.y + dir.y * mm(3), ae.z + dir.z * mm(3)); add(tagMesh(lol, 'foot'));
+  return centreGroup(new THREE.Group().add(g));
+}
 function droneMesh(P) {
+  if (P.kind === 'fpv') return fpvMesh(P);
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = P.size, f = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
   const body = new THREE.SphereGeometry(1, 40, 24), p = body.attributes.position;
   for (let i = 0; i < p.count; i++) p.setXYZ(i, f(p.getX(i), 0.55) * 0.035 * k, f(p.getY(i), 0.6) * 0.022 * k + 0.05 * k, f(p.getZ(i), 0.5) * 0.07 * k);
@@ -14661,7 +14758,66 @@ function campChairMesh(P) {
   add(tagMesh(fdLathe([[0.0005, -0.08], [0.037, -0.08], [0.037, 0.005], [0.034, 0.005], [0.034, -0.075], [0.0005, -0.075]], 32).translate(hx + 0.04, 0.627, zf - 0.09), 'liquid'));
   return centreGroup(new THREE.Group().add(g));
 }
+// (12-07 sizeonly, the user: no size-only presets) 'Day pack' was the hiking pack smaller: now a real school day pack
+// (ref JanSport SuperBreak: 42.5 x 33 x 21 cm, 26 l): a soft body with a rounded top and the main zip round it, a zipped
+// front pocket, a stretch-mesh bottle pocket on each side with an elastic hem, padded S straps sewn in at the top and the
+// bottom corners, a grab loop on top; standing upright
+function dayPackMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = 0.425, W = 0.32, ya = H - 0.17, V = cpV;
+  // the body: rounded-rectangle sections up y, straight to ya, then a round top (each section's width follows a quarter
+  // circle by ANGLE, so the dome has even rows); the depth eases in near the top; the bottom rounded over 3.5 cm
+  const sec = [], NA = 26; for (let i = 0; i <= 22; i++) sec.push([ya * i / 22, 1]); for (let i = 1; i <= NA; i++) { const f = Math.PI / 2 * i / NA; sec.push([ya + (H - ya) * Math.sin(f), Math.cos(f)]); }
+  const hzB = y => 0.1 - 0.03 * y / H, shF = y => { const e = Math.min(1, y / 0.035); return 0.03 * (1 - Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e)))); };
+  const dims = (y, s0) => { const s = Math.max(0, s0), sh = shF(y), hx = Math.max(0.004, W / 2 * s - sh), hz = Math.max(0.004, hzB(y) * (0.4 + 0.6 * Math.sqrt(s)) - sh); return [hx, hz, Math.min(0.05, 0.92 * Math.min(hx, hz))]; };   // s can be cos(PI/2) = -1.6e-16: clamp, or sqrt is NaN
+  const bulge = (x, y, hx) => 0.018 * Math.sin(Math.PI * Math.min(1, y / H * 1.1)) * Math.max(0, 1 - (x / hx) ** 2);
+  add(swLoops(sec.map(([y, s]) => { const [hx, hz, r] = dims(y, s); return gaRR(hx, hz, r, 128).map(([x, z]) => [x, y, z + (z > 0 ? bulge(x, y, hx) : 0)]); }), COL.cap, false));
+  const sAt = y => y <= ya ? 1 : Math.sqrt(Math.max(0, 1 - ((y - ya) / (H - ya)) ** 2));
+  const surfX = (y, z) => { const [hx, hz, r] = dims(y, sAt(y)), a = Math.abs(z) - (hz - r); return a <= 0 ? hx : hx - r + Math.sqrt(Math.max(0, r * r - a * a)); };   // the side's x at (y, z) (the back half, no bulge)
+  const frontZ = y => { const [hx, hz] = dims(y, sAt(y)); return hz + bulge(0, y, hx); };
+  // the main zip, a 4 mm bead 1 mm into the fabric, up each side 3 cm in front of the middle and over the top (on the
+  // dome the section at angle f is the body's own, so the bead follows the top exactly)
+  const zz = 0.03, onTop = f => { const y = ya + (H - ya) * Math.sin(f), [hx, hz, r] = dims(y, Math.abs(Math.cos(f))), a = Math.abs(zz) - (hz - r), sx = a <= 0 ? hx : hx - r + Math.sqrt(Math.max(0, r * r - a * a)); return [Math.sign(Math.cos(f)) * sx, y]; };
+  { const pts = [], out = 0.0011; for (let i = 0; i <= 12; i++) { const y = 0.1 + (ya - 0.1) * i / 12; pts.push(V(-(surfX(y, zz) + out), y, zz)); }
+    for (let i = 1; i < NA * 2; i++) { const f = Math.PI - Math.PI * i / (NA * 2), [x, y] = onTop(f); pts.push(V(x + Math.cos(f) * out, y + Math.sin(f) * out, zz)); }
+    for (let i = 12; i >= 0; i--) { const y = 0.1 + (ya - 0.1) * i / 12; pts.push(V(surfX(y, zz) + out, y, zz)); }
+    add(gaTube(pts, () => 0.0022, 10, COL.foot, 240)); }
+  // two zip sliders near the top, each with its pull tab lying along the zip on the fabric
+  for (const s of [-1, 1]) { const f = Math.PI / 2 - s * 0.25, [x, y] = onTop(f), ang = Math.atan2(Math.cos(f) * (H - ya), -Math.sin(f) * (W / 2));
+    const sl = new THREE.Group(); sl.add(sfBox(0.018, 0.007, 0.012, 0, -0.002, 0, 'label', 0.002, 0.003)); sl.add(sfBox(0.03, 0.003, 0.01, -s * 0.02, 0.0005, 0, 'label', 0.001, 0.004)); sl.position.set(x + Math.cos(f) * 0.0012, y + Math.sin(f) * 0.0012, zz); sl.rotation.z = ang; add(sl); }
+  // the front pocket: a soft D-shaped pouch on the lower front (its back third inside the body), its own zip round the arch
+  const pyB = 0.03, pyT = 0.245, pW = 0.115, pA = 0.075, pAt = y => y <= pyT - pA ? 1 : Math.sqrt(Math.max(0, 1 - ((y - (pyT - pA)) / pA) ** 2));
+  const prow = []; for (let i = 0; i <= 18; i++) prow.push([pyB + (pyT - pA - pyB) * i / 18, 1]); for (let i = 1; i <= 18; i++) { const f = Math.PI / 2 * i / 18; prow.push([pyT - pA + pA * Math.sin(f), Math.cos(f)]); }
+  const pd = (y, s) => { const e = Math.min(1, (y - pyB) / 0.03), sh = 0.02 * (1 - Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e)))), px = Math.max(0.003, pW * s - sh), pz = Math.max(0.003, (0.03 - sh) * (0.5 + 0.5 * Math.sqrt(s))); return [px, pz, Math.min(0.025, 0.9 * Math.min(px, pz))]; };
+  const pc = y => frontZ(y) + 0.3 * pd(y, pAt(y))[1] - 0.012;   // its centre: 1.2 cm into the body's front, bulging 3 cm
+  add(swLoops(prow.map(([y, s]) => { const [px, pz, r] = pd(y, s); return gaRR(px, pz, r, 96).map(([x, z]) => [x, y, pc(y) + z]); }), COL.liquid, false));
+  // its zip lies ON the pocket's face 12 mm in from the edge: up one side from 9 cm, round the arch, down the other (the
+  // face's z at (x, y) is the section's rounded rect: flat over |x| < px - r, round past it)
+  { const pz = (x, y) => { const [px, pzz, r] = pd(y, pAt(y)), ax = px - r, az = pzz - r, a = Math.abs(x) - ax; return pc(y) + (a <= 0 ? pzz : az + Math.sqrt(Math.max(0, r * r - a * a))) + 0.0009; };
+    const pts = [], xi = pW - 0.012, y0z = 0.09, yA = pyT - pA, push = (x, y) => pts.push(V(x, y, pz(x, y)));
+    for (let i = 0; i <= 8; i++) push(-xi, y0z + (yA - y0z) * i / 8);
+    for (let i = 1; i < 40; i++) { const f = Math.PI - Math.PI * i / 40; push(Math.cos(f) * xi, yA + (pA - 0.012) * Math.sin(f)); }
+    for (let i = 8; i >= 0; i--) push(xi, y0z + (yA - y0z) * i / 8);
+    add(gaTube(pts, () => 0.002, 10, COL.foot, 160));
+    const sx = Math.cos(Math.PI * 0.62) * xi, sy = yA + (pA - 0.012) * Math.sin(Math.PI * 0.62), sl = new THREE.Group(); sl.add(sfBox(0.016, 0.006, 0.01, 0, -0.003, 0, 'label', 0.0018, 0.003)); sl.add(sfBox(0.008, 0.026, 0.003, 0, -0.028, 0.002, 'label', 0.001, 0.003));
+    sl.position.set(sx, sy, pz(sx, sy) + 0.001); sl.rotation.z = Math.atan2(-(pA - 0.012) * Math.cos(Math.PI * 0.62), Math.sin(Math.PI * 0.62) * xi); add(sl); }
+  // the side pockets: a stretch-mesh panel bulging 1.4 cm off each side, sewn on at its front, back and bottom edges
+  // (there it lies 2 mm into the body), an elastic hem round its top
+  const y0 = 0.012, y1 = 0.17, z0 = -0.075, z1 = 0.075;
+  for (const sd of [-1, 1]) { const off = (y, z) => 0.014 * Math.sin(Math.PI * (z - z0) / (z1 - z0)) * Math.sqrt(sstep(y0, y0 + 0.05, y)), rowsP = [];
+    for (let i = 0; i <= 24; i++) { const z = z0 + (z1 - z0) * i / 24, lp = []; for (let j = 0; j <= 14; j++) { const y = y0 + (y1 - y0) * j / 14; lp.push([sd * (surfX(y, z) + off(y, z)), y, z]); } for (let j = 14; j >= 0; j--) { const y = y0 + (y1 - y0) * j / 14; lp.push([sd * (surfX(y, z) + off(y, z) - 0.002), y, z]); }
+      if (sd < 0) lp.reverse(); rowsP.push(lp); }
+    add(swLoops(rowsP, COL.liquid, false));
+    const hem = []; for (let i = 0; i <= 24; i++) { const z = z0 + (z1 - z0) * i / 24; hem.push(V(sd * (surfX(y1, z) + off(y1, z) - 0.001), y1, z)); } add(gaTube(hem, () => 0.003, 10, COL.liquid, 60)); }
+  // the shoulder straps (padded, S-curved) sewn in at the top of the back and at the bottom corners
+  const back = y => -dims(y, sAt(y))[1];
+  for (const s of [-1, 1]) { const sp = [V(s * 0.04, H - 0.06, back(H - 0.06) + 0.012), V(s * 0.058, H - 0.1, back(H - 0.1) - 0.03), V(s * 0.08, 0.27, back(0.27) - 0.045), V(s * 0.105, 0.14, back(0.14) - 0.032), V(s * 0.125, 0.05, back(0.05) + 0.008)];
+    add(weBand(new THREE.CatmullRomCurve3(sp).getSpacedPoints(48), 0.06, 0.016, V(1, 0, 0), COL.label)); }
+  // the grab loop on top, both ends sewn into the seam
+  add(gaTube([V(-0.03, H - 0.012, -0.03), V(-0.022, H + 0.025, -0.03), V(0.022, H + 0.025, -0.03), V(0.03, H - 0.012, -0.03)], () => 0.004, 10, COL.label, 40));
+  g.scale.setScalar(P.size); return centreGroup(new THREE.Group().add(g));
+}
 function backpackMesh(P) {
+  if (P.kind === 'day') return dayPackMesh(P);
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = 0.62, sc = P.size;
   const bhx = t => 0.145 + 0.02 * Math.sin(Math.PI * Math.min(1, t * 1.3)) - 0.03 * Math.pow(t, 3), bhz = t => 0.1 + 0.025 * Math.sin(Math.PI * t) - 0.02 * Math.pow(t, 3);
   const rows = []; for (let i = 0; i <= 36; i++) { const t = i / 36, y = H * t, hx = bhx(t), hz = bhz(t), e = Math.min(1, Math.min(t * H, (1 - t) * H) / 0.04), sh = 0.04 * (1 - Math.sqrt(Math.max(0, 1 - (1 - e) * (1 - e))));
@@ -14696,11 +14852,13 @@ const CCH_DEF = { kind: 'chair' };
 const CCH_PRESETS = [['Camp chair', {}]];
 const CCH_TABS = [{ id: 'shape', name: 'Camp chair', rows: [] }];
 const campChairWords = P => 'A folding camp chair with an X-braced frame, a fabric seat and back, armrests and a cup holder.';
-const BP_DEF = { size: 1 };
-const BP_PRESETS = [['Hiking backpack', {}], ['Day pack', { size: 0.8 }]];
-const BP_TABS = [{ id: 'shape', name: 'Backpack', rows: [srow('size', 'Size', 0.7, 1.2, 0.01)] }];
-const backpackWords = P => 'A hiking backpack with a lid pocket, a front pocket, padded shoulder straps, a hip belt and side straps.';
-const CAMP_ZONES = 'Zones colours: red = tent fabric, the sleeping bag, the chair fabric, the backpack body, the flames, yellow = poles, pegs, guy lines, frame tubes, straps, blue = stones, green = logs, feet, buckles, purple = the ash bed, the door zip, armrests, the cup holder, the lid and pocket.';
+// (12-07 sizeonly) 'Day pack' was the hiking pack at 0.8: the second preset is now a real school day pack, a Kind of its
+// own; a saved 'Day pack' finds no preset by that name and draws the hiking pack at its stored 0.8, as it was saved
+const BP_DEF = { kind: 'hiking', size: 1 };
+const BP_PRESETS = [['Hiking backpack', {}], ['School day pack', { kind: 'day', size: 1 }]];
+const BP_TABS = [{ id: 'shape', name: 'Backpack', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['hiking', 'Hiking pack (45 l)'], ['day', 'School day pack']] }, srow('size', 'Size', 0.7, 1.2, 0.01)] }];
+const backpackWords = P => P.kind === 'day' ? 'A school day pack: a soft rounded top with a zip running round it, a zipped front pocket, mesh bottle pockets on both sides, padded shoulder straps and a grab loop on top, standing upright.' : 'A hiking backpack with a lid pocket, a front pocket, padded shoulder straps, a hip belt and side straps.';
+const CAMP_ZONES = 'Zones colours: red = tent fabric, the sleeping bag, the chair fabric, the backpack body, the flames, yellow = poles, pegs, guy lines, frame tubes, straps, blue = stones, green = logs, feet, buckles, the day pack\'s zips, purple = the ash bed, the door zip, armrests, the cup holder, the lid and pockets.';
 /* ===== END CAMPING ===== */
 /* ======================= OFFICE (11-27) ======================= */
 // Office things at real sizes. An office chair (66 cm 5-star base, twin-wheel castors, gas lift, tilt mechanism with a
