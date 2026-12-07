@@ -30604,15 +30604,29 @@ function shampooSinkMesh(P) {
     lr.position.set(0, 0.47, zc + 0.255); lr.rotation.x = 0.4; g.add(lr); }
   return centreGroup(new THREE.Group().add(g));
 }
+// a rectangular frame ring (x0..x1, y0..y1, w wide) extruded d deep from z, its edges rounded by a b bevel: ONE piece, so
+// the corners are mitred (four butting strips left notches)
+function mrsFrame(x0, x1, y0, y1, w, d, b, z, zone) { const V2 = (x, y) => new THREE.Vector2(x, y), s = new THREE.Shape([V2(x0, y0), V2(x1, y0), V2(x1, y1), V2(x0, y1)]);
+  s.holes.push(new THREE.Path([V2(x0 + w, y0 + w), V2(x0 + w, y1 - w), V2(x1 - w, y1 - w), V2(x1 - w, y0 + w)]));
+  const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 4, curveSegments: 1 }); g.translate(0, 0, z); return tagMesh(g, zone); }
 function mirrorStationMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  add(rwBox(0.9, 0.85, 0.45, 0, 0, 0, 'label')); grDrawers(add, 0, 0.9, 0.04, [0.26, 0.26, 0.26], 0.231, 'label');
-  add(rwBox(0.94, 0.03, 0.47, 0, 0.85, 0, 'cap'));
-  add(rwBox(0.8, 1.0, 0.04, 0, 0.88, -0.2, 'label')); add(rwBox(0.72, 0.92, 0.006, 0, 0.92, -0.177, 'liquid')); add(rwBox(0.86, 0.06, 0.06, 0, 1.88, -0.2, 'label'));
-  // (12-07 hunt) the mirror's frame, 5 cm wide and 3 cm proud over the glass's edge: the glass 6 mm proud of its board did
-  // not show in clay, the "tall framed mirror" read as a plain board
-  for (const s of [-1, 1]) add(rwBox(0.05, 1.0, 0.03, s * 0.375, 0.88, -0.165, 'label'));
-  for (const y of [0.88, 1.83]) add(rwBox(0.7, 0.05, 0.03, 0, y, -0.165, 'label'));
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, rb = (w, h, d, r, x, y, z, zone) => add(lbAt(fmRoundBox(w, h, d, r, 0.05, null, zone), x, y, z));
+  // (12-07, the props-basic survey: "plain box drawers + frame mirror") a real styling station, no sharp boxes: the cabinet
+  // on a toe kick set 5 cm back, raised-panel drawer fronts with 22 cm D pulls on posts (a 78 cm bar ran across each),
+  // a counter with a rounded nose, the mirror in ONE moulded frame (mrsFrame) under a stepped cornice, a chrome holster
+  // for the blow dryer on the right side and a towel bar on the left, as far out (the station's box stays centred)
+  rb(0.84, 0.085, 0.37, 0.006, 0, 0, -0.035, 'glass');   // the toe kick
+  rb(0.9, 0.77, 0.45, 0.01, 0, 0.08, 0, 'label');   // the carcass
+  let y = 0.09; for (const h of [0.25, 0.25, 0.25]) { const yp = y + h / 2;
+    rb(0.86, h - 0.006, 0.016, 0.004, 0, y + 0.003, 0.232, 'label'); rb(0.78, h - 0.086, 0.008, 0.004, 0, y + 0.043, 0.243, 'label');   // the front + its raised panel
+    add(chRod(chV(-0.11, yp, 0.268), chV(0.11, yp, 0.268), 0.006, 'glass', 16)); for (const s of [-1, 1]) add(chRod(chV(s * 0.095, yp, 0.244), chV(s * 0.095, yp, 0.268), 0.0045, 'glass', 12));   // the pull
+    y += h; }
+  rb(0.94, 0.03, 0.48, 0.012, 0, 0.85, 0.005, 'cap');   // the counter
+  rb(0.8, 1.0, 0.04, 0.008, 0, 0.88, -0.2, 'label'); add(rwBox(0.72, 0.92, 0.006, 0, 0.92, -0.177, 'liquid'));   // the mirror's board + glass
+  add(mrsFrame(-0.4, 0.4, 0.88, 1.88, 0.06, 0.016, 0.008, -0.18, 'label'));   // its frame, over the glass's edge
+  rb(0.88, 0.04, 0.07, 0.01, 0, 1.88, -0.195, 'label'); rb(0.92, 0.022, 0.085, 0.008, 0, 1.918, -0.19, 'label');   // the cornice
+  rb(0.06, 0.02, 0.024, 0.006, 0.475, 0.7, 0.1, 'glass'); const hol = new THREE.TorusGeometry(0.04, 0.005, 12, 48); hol.rotateX(Math.PI / 2); hol.translate(0.5, 0.71, 0.1); add(tagMesh(hol, 'glass'));   // the dryer holster
+  for (const z of [-0.12, 0.12]) add(chRod(chV(-0.448, 0.66, z), chV(-0.537, 0.66, z), 0.006, 'glass', 12)); add(chRod(chV(-0.537, 0.66, -0.135), chV(-0.537, 0.66, 0.135), 0.008, 'glass', 16));   // the towel bar
   if (P.tools !== 'no') { const yt = 0.88;
     add(lbAt(lbRev([[0.0002, 0], [0.045, 0], [0.047, 0.005], [0.047, 0.21], [0.05, 0.215], [0.05, 0.225], [0.0002, 0.225]], COL.glass, null, 32), -0.28, yt, 0.05));
     for (let k = 0; k < 4; k++) add(rwBox(0.004, 0.18, 0.03, -0.3 + k * 0.013, yt + 0.1, 0.05 + (k % 2 ? 0.01 : -0.01), 'cap'));
@@ -30639,7 +30653,7 @@ const shampooSinkWords = P => `A salon backwash shampoo unit: a tilting white ce
 const MRS_DEF = { tools: 'yes' };
 const MRS_PRESETS = [['Styling station', {}], ['Bare styling station', { tools: 'no' }]];
 const MRS_TABS = [{ id: 'shape', name: 'Station', rows: [{ k: 'tools', l: 'Tools', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
-const mirrorStationWords = P => `A barber styling station: a drawer cabinet with a counter and a tall framed mirror${P.tools === 'no' ? '' : ', a jar of combs, a spray bottle and clippers on top'}.`;
+const mirrorStationWords = P => `A barber styling station: a cabinet on a toe kick with three raised-panel drawers and chrome bar pulls, a counter, a tall mirror in a moulded frame under a cornice, a chrome blow-dryer holster on one side and a towel bar on the other${P.tools === 'no' ? '' : ', a jar of combs, a spray bottle and clippers on top'}.`;
 const BARBER_ZONES = 'Zones colours: red = cushions, pole stripes, the dryer hood, combs, the spray bottle, yellow = wood: cabinets, frames, blue = chrome and metal: bases, columns, caps, the faucet, purple = the pole glass, the sink bowl, the mirror, knobs.';
 /* ===== END BARBER SHOP ===== */
 /* ======================= FISHING (11-27) ======================= */
