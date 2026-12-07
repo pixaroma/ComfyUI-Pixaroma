@@ -37567,12 +37567,12 @@ function azdrMesh(P) {
     for (const x of [-0.2, 0.2]) add(tagMesh(roundBoxGeo(0.06, 0.07, 0.24, 0.01).translate(x, 0, 0), 'cap'));
     for (const [x, z, a] of [[-0.12, 0.24, 0.2], [0.1, 0.27, -0.15]]) { const mg = new THREE.Group(); mg.add(chBar(mdvV(-0.13, 0.009, 0), mdvV(0.1, 0.009, 0), 0.0085, 0.0085, 10, 'glass', false));
       mg.add(tagMesh(new THREE.SphereGeometry(0.022, 16, 12).translate(0.115, 0.022, 0), 'cap')); mg.rotation.y = a; mg.position.set(x, 0, z); add(mg); } }
-  else { const y0 = 0.24, Hb = 0.68, Rb = (y) => 0.19 + 0.012 * Math.sin(Math.PI * (y - y0) / Hb), n1 = 160;
-    add(swRev(n1 + 3, 192, (i, th) => { if (i === 0) return [0, y0]; if (i === 1) return [Rb(y0) - 0.006, y0]; if (i === n1 + 3) return [0, y0 + Hb + 0.005]; if (i === n1 + 2) return [Rb(y0 + Hb), y0 + Hb + 0.005];
+  else { const y0 = 0.24, Hb = 0.68, Rb = (y) => 0.19 + 0.012 * Math.sin(Math.PI * (y - y0) / Hb), n1 = 340;   // (12-07 hunt) rows 2 mm, 400 round (3 mm): at 4.3 x 6.2 mm the sun's rings and petals and the zigzag came out crumpled, torn-paper edges close up
+    add(swRev(n1 + 3, 400, (i, th) => { if (i === 0) return [0, y0]; if (i === 1) return [Rb(y0) - 0.006, y0]; if (i === n1 + 3) return [0, y0 + Hb + 0.005]; if (i === n1 + 2) return [Rb(y0 + Hb), y0 + Hb + 0.005];
       const y = y0 + Hb * (i - 1) / n1; let a = th - Math.PI / 2; a = ((a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; const r0 = Rb(y), u = r0 * a; let d = 0;
-      if (y > 0.29 && y < 0.39) { const zz = Math.abs(((th * 10 / Math.PI) % 2 + 2) % 2 - 1) * 0.07 + 0.305; d += 0.006 * sstep(0.012, 0.006, Math.abs(y - zz)) - 0.003 * Math.exp(-(((y - 0.29) / 0.003) ** 2)) - 0.003 * Math.exp(-(((y - 0.39) / 0.003) ** 2)); }
+      if (y > 0.29 && y < 0.39) { const zz = Math.abs(((th * 10 / Math.PI) % 2 + 2) % 2 - 1) * 0.07 + 0.305; d += 0.006 * sstep(0.016, 0.004, Math.abs(y - zz)) - 0.003 * Math.exp(-(((y - 0.29) / 0.003) ** 2)) - 0.003 * Math.exp(-(((y - 0.39) / 0.003) ** 2)); }
       const rr = Math.hypot(u, y - 0.62); if (rr < 0.13) { d += 0.005 * Math.exp(-(((rr - 0.12) / 0.006) ** 2)) + 0.005 * Math.exp(-(((rr - 0.07) / 0.005) ** 2)) + 0.006 * sstep(0.045, 0.035, rr);
-        const ra = Math.atan2(y - 0.62, u), f = (((ra * 8 / (2 * Math.PI)) % 1) + 1) % 1; if (rr > 0.075 && rr < 0.115) d += 0.005 * sstep(0.32, 0.2, Math.abs(f - 0.5) * 2 * (0.115 - rr) / 0.04 + 0.2 * (rr - 0.075) / 0.04); }
+        const ra = Math.atan2(y - 0.62, u), f = (((ra * 8 / (2 * Math.PI)) % 1) + 1) % 1; if (rr > 0.07 && rr < 0.12) d += 0.005 * sstep(0.32, 0.2, Math.abs(f - 0.5) * 2 * Math.max(0, 0.115 - rr) / 0.04 + 0.2 * (rr - 0.075) / 0.04) * sstep(0.07, 0.078, rr) * sstep(0.12, 0.112, rr); }   // the petals fade out at both ends (they stopped dead at full height at 0.115: a jagged crest under the outer ring)
       return [r0 + d, y]; }, COL.glass));
     for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3; add(tagMesh(roundBoxGeo(0.17, y0 + 0.02, 0.05, 0.015).rotateY(-(a + Math.PI / 2)).translate(0.175 * Math.cos(a), 0, 0.175 * Math.sin(a)), 'glass')); }
     add(tagMesh(new THREE.CylinderGeometry(Rb(y0 + Hb) + 0.003, Rb(y0 + Hb) + 0.003, 0.008, 64).translate(0, y0 + Hb + 0.008, 0), 'label'));
