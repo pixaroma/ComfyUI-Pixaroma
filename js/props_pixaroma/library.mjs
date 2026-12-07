@@ -35822,6 +35822,12 @@ function harmonicaMesh(P) {
 // 38 x 3): each coin is a lathe with a raised rim and a sunk field on both faces (the core's edge a fine groove), so it
 // reads as a coin in clay. A stack (each coin 0.05 mm into the one below, a little off centre), three stacks and some
 // loose coins, or coins scattered flat.
+// (12-07, the too-basic survey: "plain discs, no milled rim or relief") the edge is MILLED: reeds cut into the lathe's
+// edge rows (the quarter 119, the gold coin 160, the euro's interrupted milling: reeded and smooth every 30 deg), each reed
+// 4 lathe steps; the faces carry a RELIEF lower than the rim (so a stack still sits rim on rim): the euro twelve stars on
+// its brass ring and a big 1 on the silver centre, the quarter a portrait in profile (hair in strands tied back with a bow, a roll over the ear, the ear, the eye) and a laurel
+// wreath with a star on the back, the gold coin a beaded border, a cross pattee with four pellets, a wreath on the
+// back. Loose and stacked coins turn to random angles; a scattered coin now and then lies tails up.
 const COIN_ZONES = 'Zones colours: yellow = the brass ring (or the gold coin), blue = the silver core or the silver coin.';
 const COIN_DEF = { kind: 'euro', set: 'stack', count: 12 };
 const COIN_PRESETS = [['Stack of coins', {}], ['Stacks of coins', { set: 'stacks' }], ['Scattered coins', { set: 'scatter' }], ['Gold coins', { kind: 'gold', set: 'stacks' }], ['Quarters', { kind: 'quarter', count: 8 }]];
@@ -35830,9 +35836,61 @@ const COIN_TABS = [{ id: 'shape', name: 'Coins', rows: [
   { k: 'set', l: 'Set', type: 'choice', opts: [['stack', 'One stack'], ['stacks', 'Three stacks + loose'], ['scatter', 'Scattered']] },
   srow('count', 'Coins in the stack', 1, 40, 1, { int: true })] }];
 const coinWords = P => { const c = { euro: 'one-euro coins', quarter: 'US quarters', gold: 'gold coins' }[P.kind] || 'coins', n = Math.round(P.count);
-  if (P.set === 'stack' && n <= 1) return `A single ${({ euro: 'one-euro coin', quarter: 'US quarter', gold: 'gold coin' })[P.kind] || 'coin'} lying flat.`;
-  return P.set === 'stacks' ? `Three stacks of ${c} and a few loose ones.` : P.set === 'scatter' ? `A few ${c} scattered flat on the table, three of them stacked.` : `A neat stack of ${n} ${c}.`; };
+  const d = { euro: ' (a brass ring with stars round a silver centre with a big 1, a milled edge)', quarter: ' (a portrait in profile, a milled edge)', gold: ' (a cross in a beaded border, a milled edge)' }[P.kind] || '';
+  if (P.set === 'stack' && n <= 1) return `A single ${({ euro: 'one-euro coin', quarter: 'US quarter', gold: 'gold coin' })[P.kind] || 'coin'}${d} lying flat.`;
+  return P.set === 'stacks' ? `Three stacks of ${c}${d} and a few loose ones.` : P.set === 'scatter' ? `A few ${c}${d} scattered flat on the table, three of them stacked.` : `A neat stack of ${n} ${c}${d}.`; };
 const coinOff = (k, P) => k === 'count' && P.set !== 'stack';
+// a raised design on a coin face: shapes (metres) standing h proud of the field (yF), a 3-step rounded bevel, its wall's foot
+// 0.02 mm into the field; up = the top face (else it hangs down from the bottom face's field)
+function coinRelief(shapes, h, yF, up) { const bev = Math.min(0.0001, h * 0.55);
+  const eg = new THREE.ExtrudeGeometry(shapes, { depth: h - bev + 0.00002, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 3, curveSegments: 6 });
+  const g = creaseGeo(eg, true, CR_EXT) || eg; g.rotateX(up ? -Math.PI / 2 : Math.PI / 2); return g.translate(0, up ? yF - 0.00002 : yF + 0.00002, 0); }
+// small shape makers (mm in, metres out): a polygon, a five-point star, a circle, a leaf (pointed oval) along angle a
+const cnPoly = (pts, k = 0.001) => new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x * k, y * k)));
+const cnStar = (cx, cy, ro, ri, a0 = Math.PI / 2) => cnPoly(Array.from({ length: 10 }, (_, i) => { const a = a0 + i * Math.PI / 5, r = i % 2 ? ri : ro; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }));
+const cnDisc = (cx, cy, r) => { const s = new THREE.Shape(); s.absarc(cx * 0.001, cy * 0.001, r * 0.001, 0, 2 * Math.PI, false); return s; };
+const cnLeaf = (cx, cy, a, l, w) => cnPoly(Array.from({ length: 12 }, (_, i) => { const t = i / 12 * 2 * Math.PI, x = 0.5 * l * Math.cos(t), y = 0.5 * w * Math.sin(t) * (1 - 0.35 * Math.cos(t) ** 2);
+  return [cx + x * Math.cos(a) - y * Math.sin(a), cy + x * Math.sin(a) + y * Math.cos(a)]; }));
+// a laurel wreath: two branches rising from the bottom round radius r (mm), from -84 deg to +50 deg each side, leaves in
+// pairs along a thin stem arc, a small bow knot at the bottom
+function cnWreath(r, leaf) { const out = [];
+  for (const s of [-1, 1]) { const st = []; for (let i = 0; i <= 24; i++) { const a = -Math.PI / 2 + s * (0.1 + i / 24 * 2.3); st.push([(r + 0.13) * Math.cos(a), (r + 0.13) * Math.sin(a)]); }
+    for (let i = 24; i >= 0; i--) { const a = -Math.PI / 2 + s * (0.1 + i / 24 * 2.3); st.push([(r - 0.13) * Math.cos(a), (r - 0.13) * Math.sin(a)]); }
+    out.push(cnPoly(st));
+    for (let k = 0; k < 9; k++) { const a = -Math.PI / 2 + s * (0.3 + k * 0.245), tan = a + s * Math.PI / 2;
+      for (const side of [-1, 1]) { const rr = r + side * leaf * 0.42, c = [rr * Math.cos(a), rr * Math.sin(a)]; out.push(cnLeaf(c[0], c[1], tan - side * s * 0.45, leaf, leaf * 0.42)); } } }
+  out.push(cnDisc(0, -r, leaf * 0.32)); return out; }
+// a cross pattee: four arms flaring from a narrow centre (half-width w0) to wide ends (half-width b) at L, the sides
+// curved in (a T-barred cross potent with four small crosses read as a PINWHEEL in clay light: each arm showed one lit side)
+function cnPattee(L, w0, b) { const pts = [], n = 10;
+  for (let k = 0; k < 4; k++) { const c = Math.cos(k * Math.PI / 2), s = Math.sin(k * Math.PI / 2), arm = [];
+    for (let i = 0; i <= n; i++) { const x = w0 + (L - w0) * i / n; arm.push([x, -(w0 + (b - w0) * (i / n) ** 1.8)]); }
+    for (let i = n; i >= 0; i--) { const x = w0 + (L - w0) * i / n; arm.push([x, w0 + (b - w0) * (i / n) ** 1.8]); }
+    for (const [x, y] of arm) pts.push([x * c - y * s, x * s + y * c]); }
+  return cnPoly(pts); }
+// a portrait in profile facing left, h tall (mm), centred at (cx, cy), after the classic coin bust: the head and a short
+// neck cut on a slant, the hair mass raised a little more with four strands, a roll of hair over the ear, the ear, the
+// queue's ribbon bow at the back, the eye
+const CN_HEAD = [[-0.08, -0.37], [-0.12, -0.3], [-0.17, -0.25], [-0.25, -0.19], [-0.255, -0.12], [-0.245, -0.09], [-0.265, -0.06], [-0.265, -0.005], [-0.335, 0.035], [-0.28, 0.13], [-0.275, 0.17],
+  [-0.285, 0.2], [-0.265, 0.29], [-0.225, 0.37], [-0.1, 0.46], [0.04, 0.49], [0.18, 0.44], [0.27, 0.32], [0.3, 0.18], [0.33, 0.08], [0.36, 0], [0.32, -0.06], [0.24, -0.09], [0.2, -0.24], [0.22, -0.37]];
+const CN_HAIR = [[-0.2, 0.36], [-0.09, 0.43], [0.04, 0.46], [0.17, 0.415], [0.25, 0.3], [0.28, 0.17], [0.31, 0.08], [0.33, 0.005], [0.3, -0.035], [0.22, -0.05], [0.17, 0.02], [0.12, 0.13], [0.03, 0.17], [-0.05, 0.24], [-0.13, 0.32]];
+const CN_STRANDS = [[[-0.15, 0.365], [0.02, 0.455], [0.18, 0.37]], [[-0.1, 0.32], [0.06, 0.41], [0.24, 0.27]], [[-0.03, 0.265], [0.1, 0.32], [0.26, 0.17]], [[0.03, 0.2], [0.16, 0.24], [0.28, 0.08]]];
+function cnPortrait(cx, cy, h) { const P = ([x, y]) => new THREE.Vector2((cx + x * h) * 0.001, (cy + y * h) * 0.001), u = h * 0.001;
+  const head = new THREE.Shape(), t0 = P([0.24, -0.45]), t1 = P([-0.06, -0.41]); head.moveTo(t0.x, t0.y); head.lineTo(t1.x, t1.y); head.splineThru([...CN_HEAD.map(P), t0]);
+  const hair = new THREE.Shape(); hair.moveTo(P(CN_HAIR[0]).x, P(CN_HAIR[0]).y); hair.splineThru([...CN_HAIR.slice(1).map(P), P(CN_HAIR[0])]);
+  const ell = (c, rx, ry, rot = 0, hole = null) => { const s = new THREE.Shape(), q = P(c); s.absellipse(q.x, q.y, rx * u, ry * u, 0, 2 * Math.PI, false, rot); if (hole) s.holes.push(hole); return s; };
+  const eh = new THREE.Path(), e = P([0.075, 0.03]); eh.absellipse(e.x - 0.01 * u, e.y, 0.028 * u, 0.055 * u, 0, 2 * Math.PI, true);
+  // a strand: a thin crescent along a quadratic curve, widest in the middle
+  const strand = ([a, m, b], w) => { const top = [], bot = []; for (let i = 0; i <= 14; i++) { const t = i / 14, x = (1 - t) ** 2 * a[0] + 2 * t * (1 - t) * m[0] + t * t * b[0], y = (1 - t) ** 2 * a[1] + 2 * t * (1 - t) * m[1] + t * t * b[1];
+      const dx = 2 * (1 - t) * (m[0] - a[0]) + 2 * t * (b[0] - m[0]), dy = 2 * (1 - t) * (m[1] - a[1]) + 2 * t * (b[1] - m[1]), l = Math.hypot(dx, dy) || 1, k = w * Math.sin(Math.PI * t) + 0.002;
+      top.push(P([x - dy / l * k, y + dx / l * k])); bot.push(P([x + dy / l * k, y - dx / l * k])); }
+    return new THREE.Shape([...top, ...bot.reverse()]); };
+  return { head, hair, ear: ell([0.075, 0.03], 0.055, 0.09, 0, eh), roll: ell([0.08, 0.155], 0.1, 0.032, -0.3), bow: [ell([0.37, 0.03], 0.045, 0.022, 0.6), ell([0.37, -0.03], 0.045, 0.022, -0.6), ell([0.345, 0], 0.018, 0.018)],
+    eye: ell([-0.2, 0.115], 0.03, 0.014, 0.15), strands: CN_STRANDS.map(s => strand(s, 0.011)) }; }
+// the milled edge: reeds cut into the lathe's edge rows (r at or near R), depth D, N reeds, every 30 deg off when gap
+const cnReeds = (R, cr, N, D, gap) => (r, y, th) => { if (r < R - cr) return [r, y];
+  if (gap && Math.floor(((th % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) / (Math.PI / 6)) % 2) return [r, y];
+  const w = Math.min(1, (r - (R - cr)) / cr) ** 2, g = 0.5 - 0.5 * Math.cos(th * N); return [r - D * w * g, y]; };
 function coinGeos(kind) {
   const S = { euro: [0.011625, 0.00233], quarter: [0.01213, 0.00175], gold: [0.019, 0.003] }[kind] || [0.011625, 0.00233], R = S[0], T = S[1];
   // the edge is a CRISP small round (cr 0.25 mm on a quarter arc + a row just past it): one wide chamfer with averaged
@@ -35847,24 +35905,50 @@ function coinGeos(kind) {
     for (const a of [30, 60]) { const t = a * Math.PI / 180; out.push([R - cr + cr * Math.sin(t), y0 + d * (cr - cr * Math.cos(t))]); }
     out.push([R, y0 + d * cr], [R, y0 + d * (cr + 0.00008)]); return out; };
   const bot = face(0, 1, kind !== 'quarter'), top = face(T, -1, kind !== 'quarter').reverse();
-  const prof = [...bot, ...top];
-  if (kind !== 'euro') return [[lbRev(prof, COL.glass, null, 72).geometry, kind === 'gold' ? 'label' : 'glass']];
-  // the euro: a silver core (inside the groove) and a brass ring, two lathes that overlap 0.1 mm at the groove
+  const prof = [...bot, ...top], yB = f, yT = T - f;
+  // { base: the coin's lathes, top / bot: the reliefs of each face } (a face pressed on another coin or on the table is
+  // never seen: coinsMesh adds only the face that shows)
+  if (kind === 'quarter') {
+    // the bust in layers, all under the rim (the highest, the roll of hair, 0.19 mm of the 0.22 mm field depth)
+    const pt = cnPortrait(0.3, 0.6, 15.6), yH = yT + 0.00011, yR = yH + 0.00004;
+    return { base: [[lbRev(prof, COL.glass, cnReeds(R, cr, 119, 0.00012, false), 476).geometry, 'glass']],
+      top: [[coinRelief([pt.head], 0.00011, yT, true), 'glass'], [coinRelief([pt.hair], 0.00004, yH, true), 'glass'], [coinRelief([pt.ear], 0.000035, yH, true), 'glass'],
+        [coinRelief([pt.eye], 0.000025, yH, true), 'glass'], [coinRelief([pt.roll], 0.00004, yR, true), 'glass'], [coinRelief(pt.strands, 0.000025, yR, true), 'glass'], [coinRelief(pt.bow, 0.00015, yT, true), 'glass']],
+      bot: [[coinRelief([...cnWreath(8.4, 1.5), cnStar(0, 0.4, 2.4, 0.95)], 0.00012, yB, false), 'glass']] }; }
+  if (kind === 'gold') {
+    const cross = [cnPattee(9, 1.1, 3.6), ...[[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([sx, sy]) => cnDisc(5.2 * sx, 5.2 * sy, 0.9))];
+    return { base: [[lbRev(prof, COL.glass, cnReeds(R, cr, 120, 0.00015, false), 480).geometry, 'label']],
+      top: [[cnBeads(0.0159, 72, 0.0005, 0.00016, yT, true), 'label'], [coinRelief(cross, 0.00016, yT, true), 'label']],
+      bot: [[cnBeads(0.0159, 72, 0.0005, 0.00016, yB, false), 'label'], [coinRelief([...cnWreath(10.4, 2.1), cnStar(0, 0.5, 4.2, 1.7)], 0.00016, yB, false), 'label']] }; }
+  // the euro: a silver core (inside the groove) and a brass ring, two lathes that overlap 0.1 mm at the groove; the ring
+  // takes the interrupted milling, the twelve stars sit on the ring's field on both faces, the 1 on the core's top
   const rc = R * 0.68, core = prof.filter(([r]) => r <= rc + 0.00005), ring = prof.filter(([r]) => r >= rc - 0.00005);
   const coreP = [...core.slice(0, core.length / 2), [rc + 0.00005, f + 0.0002], [rc + 0.00005, T - f - 0.0002], ...core.slice(core.length / 2)];
   const ringP = [[rc - 0.00005, f + 0.0002], ...ring, [rc - 0.00005, T - f - 0.0002]];
-  return [[lbRev(coreP, COL.glass, null, 72).geometry, 'glass'], [lbRev(ringP, COL.glass, null, 72).geometry, 'label']];
+  const stars = Array.from({ length: 12 }, (_, i) => { const a = Math.PI / 2 + i * Math.PI / 6, rs = (rc + 0.0004 + rin) / 2 * 1000; return cnStar(rs * Math.cos(a), rs * Math.sin(a), 0.72, 0.3, a); });
+  const one = cnPoly([[-2.3, -4.2], [2.3, -4.2], [2.3, -3.35], [0.75, -3.35], [0.75, 4.2], [-0.4, 4.2], [-2.6, 2.55], [-2.6, 1.65], [-0.75, 2.8], [-0.75, -3.35], [-2.3, -3.35]]);
+  return { base: [[lbRev(coreP, COL.glass, null, 96).geometry, 'glass'], [lbRev(ringP, COL.glass, cnReeds(R, cr, 120, 0.0001, true), 480).geometry, 'label']],
+    top: [[coinRelief(stars, 0.00012, yT, true), 'label'], [coinRelief([one], 0.00014, yT, true), 'glass']], bot: [[coinRelief(stars, 0.00012, yB, false), 'label']] };
 }
+// a beaded border as ONE bumped ring (72 extruded beads per face were 4.7 million vertices on the gold preset): a strip
+// over the annulus r0 +- 0.65 mm, 0.02 mm under the field, lifted into a dome over each of n beads (radius rb, h proud)
+function cnBeads(r0, n, rb, h, yF, up) { const rows = []; for (let i = 0; i <= 10; i++) rows.push([r0 - 0.00065 + 0.0013 * i / 10, yF + (up ? -0.00002 : 0.00002)]);
+  const st = 2 * Math.PI / n;
+  return lbRev(up ? rows.reverse() : rows, COL.glass, (r, y, th) => { const s = r * (th - Math.round(th / st) * st), dr = r - r0, q = (s * s + dr * dr) / (rb * rb);
+    return [r, y + (up ? 1 : -1) * (q < 1 ? (h + 0.00002) * Math.sqrt(1 - q) : 0)]; }, n * 8).geometry; }
 function coinsMesh(P) {
-  const g = new THREE.Group(), geos = coinGeos(P.kind), T = { euro: 0.00233, quarter: 0.00175, gold: 0.003 }[P.kind] || 0.00233;
-  const R = { euro: 0.011625, quarter: 0.01213, gold: 0.019 }[P.kind] || 0.011625, rnd = rng(7);
-  const coin = (x, y, z) => { for (const [geo, zone] of geos) { const m = tagMesh(geo, zone); m.position.set(x, y, z); g.add(m); } };
-  const stack = (n, x, z) => { for (let i = 0; i < n; i++) coin(x + (rnd() - 0.5) * R * 0.06, i * (T - 0.00005), z + (rnd() - 0.5) * R * 0.06); };
+  const g = new THREE.Group(), G = coinGeos(P.kind), T = { euro: 0.00233, quarter: 0.00175, gold: 0.003 }[P.kind] || 0.00233;
+  const R = { euro: 0.011625, quarter: 0.01213, gold: 0.019 }[P.kind] || 0.011625, rnd = rng(7), turn = rng(11);
+  // (12-07) each coin turned to its own angle (a separate random, so the places are the same as before); tails = upside
+  // down; shows = it has nothing on it (the top of a stack, a loose coin): only then its upper face's relief is built
+  const coin = (x, y, z, tails = false, shows = true) => { const a = turn() * 2 * Math.PI;
+    for (const [geo, zone] of [...G.base, ...(shows ? (tails ? G.bot : G.top) : [])]) { const m = tagMesh(geo, zone); m.rotation.set(tails ? Math.PI : 0, a, 0); m.position.set(x, tails ? y + T : y, z); g.add(m); } };
+  const stack = (n, x, z) => { for (let i = 0; i < n; i++) coin(x + (rnd() - 0.5) * R * 0.06, i * (T - 0.00005), z + (rnd() - 0.5) * R * 0.06, false, i === n - 1); };
   if (P.set === 'stacks') {
     stack(11, 0, 0); stack(7, R * 2.3, R * 0.5); stack(4, R * 0.9, R * 2.2);
     for (const [x, z] of [[-R * 2.1, R * 1.1], [-R * 1.2, R * 3.2], [R * 3.4, R * 2.9]]) coin(x, 0, z);
   } else if (P.set === 'scatter') {
-    for (const [x, z] of [[0, 0], [R * 2.3, R * 0.6], [R * 0.9, R * 2.4], [-R * 1.6, R * 1.9], [-R * 2.2, -R * 0.4], [R * 3.1, R * 2.9], [-R * 0.2, R * 4.3]]) coin(x, 0, z);
+    [[0, 0], [R * 2.3, R * 0.6], [R * 0.9, R * 2.4], [-R * 1.6, R * 1.9], [-R * 2.2, -R * 0.4], [R * 3.1, R * 2.9], [-R * 0.2, R * 4.3]].forEach(([x, z], i) => coin(x, 0, z, i % 3 === 1));
     stack(3, R * 1.0, -R * 1.9);
   } else stack(Math.max(1, Math.min(40, Math.round(P.count))), 0, 0);
   return centreGroup(new THREE.Group().add(g));
