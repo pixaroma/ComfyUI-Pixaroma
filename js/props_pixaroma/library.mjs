@@ -7115,12 +7115,53 @@ function coffinMesh(P) {
 // SPIDER WEB (an orb web strung in a forked dead branch standing in a wooden slice: 14 spokes, a spiral of 11 sagging
 // rings, a silk bridge line between the branch tips, a dense hub with the spider sitting on it), about 90 cm tall
 // (11-30 sweep2 zonenote) the zones picture has no black: the spider's body draws BLUE (its own body colours, snapped)
-const WEB_ZONES = 'Zones colours: yellow = the silk and the cross on the spider\'s back, green = the branch and its base, blue = the spider\'s body, red = its legs, purple = its eyes.';
-const WEB_DEF = { spider: 'yes', size: 1 };
-const WEB_PRESETS = [['Spider web with a spider', {}], ['Spider web', { spider: 'no' }], ['Small spider web', { size: 0.45 }]];
-const WEB_TABS = [{ id: 'shape', name: 'Web', rows: [{ k: 'spider', l: 'Spider', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, srow('size', 'Size', 0.2, 2, 0.01, { nice: [0.4, 1.3] })] }];
-const spiderWebWords = P => `A spider web strung in a forked dead branch standing in a wooden slice${P.spider === 'yes' ? ', a black spider sitting in the middle of the web' : ''}, about ${Math.round(0.95 * P.size * 100)} cm tall, a Halloween decoration.`;
+// (12-07 sizeonly) 'Small spider web' was the same orb web at 0.45 x (the editor re-frames it: one picture twice); it is
+// now a COBWEB IN A CORNER (a new Kind row), the other web everyone knows: a house spider's tangle in the inside corner
+// of an old open crate
+const WEB_ZONES = P => P.kind === 'corner' ? 'Zones colours: yellow = the silk, green = the crate\'s planks, blue = the spider\'s body, red = its legs, purple = its eyes.' : 'Zones colours: yellow = the silk and the cross on the spider\'s back, green = the branch and its base, blue = the spider\'s body, red = its legs, purple = its eyes.';
+const WEB_DEF = { kind: 'orb', spider: 'yes', size: 1 };
+const WEB_PRESETS = [['Spider web with a spider', {}], ['Spider web', { spider: 'no' }], ['Cobweb in a crate corner', { kind: 'corner' }]];
+const WEB_TABS = [{ id: 'shape', name: 'Web', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['orb', 'Orb web in a branch'], ['corner', 'Cobweb in a corner']] }, { k: 'spider', l: 'Spider', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, srow('size', 'Size', 0.2, 2, 0.01, { nice: [0.4, 1.3] })] }];
+const spiderWebWords = P => P.kind === 'corner' ? `A dusty cobweb in the inside corner of an old wooden crate (open at the front and the top), about ${Math.round(0.42 * P.size * 100)} cm tall: silk threads fanning down from the top of the corner to the floor planks, sagging threads strung across them, two loose threads slung from wall to wall over it${P.spider === 'yes' ? ', a black spider sitting in the web' : ''}, a Halloween decoration.`
+  : `A spider web strung in a forked dead branch standing in a wooden slice${P.spider === 'yes' ? ', a black spider sitting in the middle of the web' : ''}, about ${Math.round(0.95 * P.size * 100)} cm tall, a Halloween decoration.`;
+// the CORNER COBWEB (12-07 sizeonly; built after photos of tangle webs in corners: a fan of threads from high in the corner
+// down to the floor, sagging cross threads, loose lines slung between the two walls). The crate: a floor of three planks,
+// a back wall and a left wall of three planks each (gaps 4 mm), 42 cm tall, the inside corner at x = z = -0.18. The web: 9
+// radials from the hub (in the corner, 39 cm up) down to a quarter arc of floor anchors 22-30 cm out, 9 rows of sagging
+// threads between them, two slung lines from wall to wall; every thread end 1 mm into the wood
+function webCorner(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), rnd = pirRand(41), wood = [], silk = [];
+  for (let i = 0; i < 3; i++) { const z0 = -0.2 + i * 0.142; wood.push(sfBox(0.42, 0.02, 0.138, 0.01, 0, z0 + 0.069, 'foot', 0.002).geometry); }   // the floor planks (along x)
+  for (let i = 0; i < 3; i++) { const y0 = 0.02 + i * 0.1347; wood.push(sfBox(0.42, 0.1307, 0.02, 0.01, y0, -0.19, 'foot', 0.002).geometry, sfBox(0.02, 0.1307, 0.4, -0.19, y0, 0.02, 'foot', 0.002).geometry); }   // the back and left wall planks, standing on the floor
+  for (const [x, z] of [[-0.2149, -0.2149], [0.2, -0.2149], [-0.2149, 0.2]]) wood.push(sfBox(0.03, 0.42, 0.03, x, 0, z, 'foot', 0.003).geometry);   // the battens the planks are nailed to: the outside corner and the two free ends (0.1 mm into the planks)
+  add(tagMesh(tcMerge(wood), 'foot'));
+  const thread = (pts, r = 0.0009) => silk.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(1, (pts.length - 1) * 3), r, 5, false));
+  const sag = (p, q, d, n = 8) => { const out = []; for (let i = 0; i <= n; i++) { const t = i / n; out.push(p.clone().lerp(q, t).add(V(0, -d * 4 * t * (1 - t), 0))); } return out; };   // a slack thread: a parabola d below the chord
+  const H = V(-0.179, 0.39, -0.179), K = 9, rad = [];
+  for (let k = 0; k < K; k++) { const th = (0.12 + 0.76 * k / (K - 1)) * Math.PI / 2, R = 0.22 + 0.08 * Math.sin(th * 2) + 0.02 * (rnd() - 0.5), F = V(-0.18 + R * Math.cos(th), 0.019, -0.18 + R * Math.sin(th));
+    rad.push([H, F]); thread(sag(H, F, 0.006, 10)); }   // a radial: from the hub high in the corner to the floor, nearly taut
+  const at = (k, f) => { const [a, b] = rad[k]; return a.clone().lerp(b, f).add(V(0, -0.006 * 4 * f * (1 - f), 0)); };
+  for (let j = 0; j < 9; j++) { const f = 0.12 + 0.085 * j + 0.01 * (rnd() - 0.5);   // a row of cross threads, slack between neighbouring radials
+    for (let k = 0; k < K - 1; k++) { const f2 = f + 0.02 * (rnd() - 0.5), p = at(k, f), q = at(k + 1, f2); thread(sag(p, q, 0.004 + 0.008 * f * rnd(), 6)); } }
+  thread(sag(V(0.12, 0.415, -0.1795), V(-0.1795, 0.415, 0.12), 0.035, 12), 0.0011);   // two loose lines slung across the corner from wall to wall
+  thread(sag(V(0.2, 0.31, -0.1795), V(-0.1795, 0.27, 0.19), 0.05, 12), 0.0011);
+  add(tagMesh(pirMerge(silk), 'label'));
+  if (P.spider === 'yes') {   // the spider on a little mat of silk on the fan, its back to the open side, head up toward the hub
+    const k = 4, f = 0.42, M = at(k, f), r = rad[k][1].clone().sub(rad[k][0]).normalize(), x = at(k + 1, f).sub(at(k - 1, f)).normalize(), n = r.clone().cross(x).normalize();
+    if (n.x + n.z < 0) n.negate();
+    add(tagMesh(new THREE.CylinderGeometry(0.018, 0.018, 0.0015, 24).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), n)).translate(M.x, M.y, M.z), 'label'));
+    const G = spiderGeo('spider'), sp = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
+    sp.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.feet.clone(), 'cap')); for (const pts of G.legs) sp.add(gaTube(pts, t => G.r0 * (1 - 0.55 * t), 8, COL.cap, 40));
+    const bb = new THREE.Box3().setFromObject(sp, true), s = 0.06 / Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z), fw = r.clone().negate().addScaledVector(n, r.dot(n)).normalize(), sd = n.clone().cross(fw);
+    sp.scale.setScalar(s); sp.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(fw, n, sd.negate()));
+    const w = new THREE.Group().add(sp); w.updateMatrixWorld(true); let lo = 1e9; b.geometry.computeBoundingBox();
+    { const p = b.geometry.attributes.position, v = V(0, 0, 0); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(b.matrixWorld); lo = Math.min(lo, v.dot(n)); } }
+    w.position.copy(M).addScaledVector(n, 0.00075 - lo); g.add(w); }   // its belly on the mat's top
+  g.scale.setScalar(clamp(+P.size || 1, 0.2, 2));
+  return centreGroup(new THREE.Group().add(g));
+}
 function spiderWebMesh(P) {
+  if (P.kind === 'corner') return webCorner(P);
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), F = V(0, 0.27, 0), Lt = V(-0.33, 0.88, 0), Rt = V(0.31, 0.92, 0), C = V(-0.005, 0.62, 0);
   add(tagMesh(new THREE.CylinderGeometry(0.16, 0.17, 0.04, 32).translate(0, 0.02, 0), 'foot'));
   add(gaTube([V(0, 0.03, 0), V(0.01, 0.15, 0), F], t => 0.03 - 0.008 * t, 10, COL.foot, 16));
@@ -24823,7 +24864,49 @@ function paintTubesMesh(P) {
     add(gaTube([arV(L + 0.01, R, 0), arV(L + 0.022, R * 0.85, 0.002), arV(L + 0.033, 0.007, 0.008), arV(L + 0.038, 0.0042, 0.019), arV(L + 0.029, 0.0042, 0.027), arV(L + 0.02, 0.0042, 0.021)], t => 0.0042 - 0.0012 * t, 14, COL.cap, 60)); }
   return centreGroup(new THREE.Group().add(g));
 }
+// (12-07 sizeonly) the HAND MANIKIN: 'Big manikin' was the figure at 2 x (the editor re-frames it: one picture twice); it is
+// now the other wooden manikin every art shop sells, a life-size jointed hand (about 31 cm on its stand). After the
+// human hand's proportions (wrist to fingertip about 19 cm, palm 8.4 cm wide) and the shop models: a palm block
+// tapering to the wrist, four fingers of three segments and a thumb of three (its first one the fat thenar piece), each
+// segment a rounded rod with a ball joint in the gap before it, a ball at the wrist seated in a forearm piece, the forearm
+// on a steel rod in a round base. Upright, the palm to the front (+z), the fingers gently curled, the thumb out (+x)
+function mnkHand(P) {
+  const g = new THREE.Group(), M = new THREE.Group(), add = m => { M.add(m); return m; }, V = arV;
+  const cap = (a, d, L, r0, r1, zone) => { const ra = Math.min(r0, L / 2), rb = Math.min(r1, L / 2), pr = [];   // a rounded rod along d from a, L long, radius r0 -> r1
+    for (let k = 0; k <= 8; k++) { const t = -Math.PI / 2 + Math.PI / 2 * k / 8; pr.push([ra * Math.cos(t), ra + ra * Math.sin(t)]); }
+    for (let k = 0; k <= 8; k++) { const t = Math.PI / 2 * k / 8; pr.push([rb * Math.cos(t), L - rb + rb * Math.sin(t)]); }
+    return add(tagMesh(lbAlong(fdLathe(pr, 24), a, d), zone)); };
+  const ball = (p, r) => add(nyEll(r, r, r, p.x, p.y, p.z, 'liquid', 24, 16));
+  const chain = (p, dirs, Ls, rs, z0 = 'label') => { let q = p.clone(); dirs.forEach((d, i) => { const r = rs[i], gp = i ? 0.35 * r : 0, last = i === dirs.length - 1, L = Ls[i] - gp - (last ? 0 : 0.35 * rs[i + 1]);   // a segment: from the gap after the joint to the gap before the next
+      if (i) ball(q, 0.72 * Math.min(r, rs[i - 1]));   // the ball joint in the gap
+      cap(q.clone().addScaledVector(d, gp), d, L, r, last ? 0.9 * r : r * 0.97, i ? 'label' : z0); q = q.clone().addScaledVector(d, Ls[i]); }); };
+  // the palm: a rounded block (roundBoxGeo stands on y = 0), 8.4 cm wide at the knuckles tapering to 6.2 cm at the wrist,
+  // 3.3 cm thick at the heel of the hand thinning to 2.5 cm at the knuckles (x and z scaled with y, the normals carried
+  // through the same map: n' = J^-T n)
+  const pg = roundBoxGeo(0.084, 0.1, 0.029, 0.012).translate(0, 0.008, 0), pp = pg.attributes.position, pn = pg.attributes.normal, f = y => 0.74 + 0.26 * clamp((y - 0.008) / 0.07, 0, 1), fd = y => (y > 0.008 && y < 0.078 ? 0.26 / 0.07 : 0);
+  const h = y => 1.14 - 0.28 * clamp((y - 0.008) / 0.1, 0, 1), hd = y => (y > 0.008 && y < 0.108 ? -2.8 : 0);
+  for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), y = pp.getY(i), z = pp.getZ(i), fy = f(y), hy = h(y), n = V(pn.getX(i) / fy, pn.getY(i) - x * fd(y) / fy * pn.getX(i) - z * hd(y) / hy * pn.getZ(i), pn.getZ(i) / hy).normalize();
+    pp.setX(i, x * fy); pp.setZ(i, z * hy); pn.setXYZ(i, n.x, n.y, n.z); }
+  add(tagMesh(pg, 'cap')).userData.noSoft = true;
+  // the four fingers (little -x .. index +x): base on the palm's top edge, a fan (spread about z), each joint curled toward the palm (+z)
+  const FG = [[-0.031, 0.096, 0.2, [0.03, 0.02, 0.018], [0.0078, 0.0072, 0.0066], [0.36, 0.42, 0.3]], [-0.0105, 0.104, 0.07, [0.04, 0.027, 0.02], [0.0088, 0.0082, 0.0075], [0.28, 0.36, 0.26]],
+    [0.0105, 0.106, -0.02, [0.044, 0.029, 0.021], [0.0092, 0.0086, 0.0078], [0.22, 0.32, 0.22]], [0.031, 0.102, -0.11, [0.04, 0.025, 0.019], [0.009, 0.0084, 0.0076], [0.16, 0.26, 0.18]]];
+  for (const [x, y, s, Ls, rs, cu] of FG) { let c = 0; const dirs = cu.map(a => { c += a; return V(-Math.sin(s) * Math.cos(c), Math.cos(s) * Math.cos(c), Math.sin(c)).normalize(); });
+    chain(V(x, y - 0.006, 0.002), dirs, Ls, rs); }
+  // the thumb: the thenar piece from low on the palm's side, then two phalanges, out, up and a little forward
+  chain(V(0.024, 0.028, 0.004), [V(0.75, 0.55, 0.38).normalize(), V(0.42, 0.82, 0.38).normalize(), V(0.22, 0.92, 0.3).normalize()], [0.042, 0.031, 0.026], [0.0115, 0.0098, 0.009], 'cap');
+  // the wrist ball seated in the domed top of the forearm piece
+  ball(V(0, 0.006, 0), 0.0135);
+  add(tagMesh(fdLathe([[0, -0.06], [0.027, -0.06], [0.028, -0.059], [0.028, -0.055], [0.0275, -0.02], [0.025, -0.011], [0.019, -0.005], [0.01, -0.0025], [0, -0.002]], 72), 'glass'));
+  const st = P.stand !== 'none', Y0 = st ? 0.018 + 0.035 + 0.06 : 0.06;
+  M.children.forEach(m => m.geometry.translate(0, Y0, 0));
+  if (st) { add(lbRev([[0.0002, 0], [0.05, 0], [0.051, 0.006], [0.048, 0.014], [0.042, 0.018], [0.0002, 0.018]], COL.foot, null, 48));   // the base and the steel rod up into the forearm
+    add(tagMesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.06, 16, 4).translate(0, 0.012 + 0.03, 0), 'foot')); }
+  M.scale.setScalar(clamp(+P.size || 1, 0.5, 3)); g.add(M);
+  return centreGroup(new THREE.Group().add(g));
+}
 function manikinMesh(P) {
+  if (P.kind === 'hand') return mnkHand(P);
   const g = new THREE.Group(), M = new THREE.Group(), add = m => { M.add(m); return m; }, walk = P.pose === 'walk', L0 = 0.024;
   const ball = (p, r) => add(nyEll(r, r, r, p.x, p.y, p.z, 'liquid', 16, 12));
   const seg = (p0, d, len, r0, r1, zone = 'label') => { add(tagMesh(lbAlong(new THREE.CylinderGeometry(r1, r0, len, 16, 2).translate(0, len / 2, 0), p0, d), zone)); return p0.clone().addScaledVector(d, len); };
@@ -24862,10 +24945,14 @@ const PTU_DEF = { set: 'row' };
 const PTU_PRESETS = [['Paint tubes', {}], ['Open paint tube', { set: 'open' }]];
 const PTU_TABS = [{ id: 'shape', name: 'Paint tubes', rows: [{ k: 'set', l: 'Show', type: 'choice', opts: [['row', 'Five tubes'], ['open', 'One open, squeezed']] }] }];
 const paintTubesWords = P => P.set === 'row' ? 'Five oil paint tubes lying side by side, crimped ends, coloured labels, ribbed caps, one squeezed.' : 'A squeezed oil paint tube with its cap off beside it and a curl of paint pushed out.';
-const MNK_DEF = { pose: 'stand', size: 1, stand: 'on' };
-const MNK_PRESETS = [['Drawing manikin', {}], ['Manikin walking', { pose: 'walk' }], ['Big manikin', { size: 2 }]];
-const MNK_TABS = [{ id: 'shape', name: 'Manikin', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['stand', 'Standing'], ['walk', 'Walking']] }, srow('size', 'Size', 0.5, 3, 0.01), NOSTAND()] }];
-const manikinWords = P => `A wooden artist's drawing manikin with ball joints${P.stand === 'none' ? ', no stand,' : ' on a round stand,'} ${P.pose === 'walk' ? 'posed mid-stride' : 'standing with arms relaxed'}.`;
+const MNK_DEF = { kind: 'figure', pose: 'stand', size: 1, stand: 'on' };
+// (12-07 sizeonly) 'Big manikin' (the figure at 2 x) is now 'Wooden hand manikin'; a saved 'Big manikin' finds no preset of
+// that name and draws the figure at 2 x from its stored values, as saved
+const MNK_PRESETS = [['Drawing manikin', {}], ['Manikin walking', { pose: 'walk' }], ['Wooden hand manikin', { kind: 'hand' }]];
+const MNK_TABS = [{ id: 'shape', name: 'Manikin', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['figure', 'Figure'], ['hand', 'Hand']] }, { k: 'pose', l: 'Pose', type: 'choice', opts: [['stand', 'Standing'], ['walk', 'Walking']] }, srow('size', 'Size', 0.5, 3, 0.01), NOSTAND()] }];
+const manikinWords = P => P.kind === 'hand' ? `A wooden artist's hand manikin, a life-size jointed hand for drawing practice${P.stand === 'none' ? ', no stand, standing on its forearm piece' : ', on a steel rod in a round base'}: the hand upright with the palm to the front, the fingers gently curled, the thumb out to the side, every finger in three segments with ball joints, a ball joint at the wrist.`
+  : `A wooden artist's drawing manikin with ball joints${P.stand === 'none' ? ', no stand,' : ' on a round stand,'} ${P.pose === 'walk' ? 'posed mid-stride' : 'standing with arms relaxed'}.`;
+const MNK_ZONES = P => { const z = P.kind === 'hand' ? 'Zones colours: red = the palm and the thumb\'s thenar piece, yellow = the finger and thumb segments, purple = the ball joints, blue = the forearm piece, green = the stand.' : ART_ZONES; return P.stand === 'none' ? z.replace(', the stand;', ';').replace(', green = the stand.', '.') : z; };
 const ART_ZONES = 'Zones colours: red = stretcher bars, brush handles, tube labels and caps, the manikin head and body, yellow = the canvas, the manikin limbs, purple = bristles, rinse water, joints and the clamp knob, blue = the jar, ferrules, tube metal, hands and feet, green = easel wood, the palette, the stand; paint blobs use all five.';
 /* ===== END ART ===== */
 /* ======================= RETRO (11-27) ======================= */
@@ -42943,7 +43030,7 @@ const PROPS = {
   palette: mkShape('palette', PAL_DEF, PAL_PRESETS, PAL_TABS, paletteMesh, meshExtent(paletteMesh), paletteWords, () => false, ART_ZONES),
   brushjar: mkShape('brush jar', BRJ_DEF, BRJ_PRESETS, BRJ_TABS, brushJarMesh, meshExtent(brushJarMesh), brushJarWords, () => false, ART_ZONES),
   painttubes: Object.assign(mkShape('paint tubes', PTU_DEF, PTU_PRESETS, PTU_TABS, paintTubesMesh, meshExtent(paintTubesMesh), paintTubesWords, () => false, ART_ZONES), { view: [30, 40] }),
-  manikin: mkShape('drawing manikin', MNK_DEF, MNK_PRESETS, MNK_TABS, manikinMesh, meshExtent(manikinMesh), manikinWords, () => false, (P) => P.stand === 'none' ? ART_ZONES.replace(', the stand;', ';') : ART_ZONES),
+  manikin: mkShape('drawing manikin', MNK_DEF, MNK_PRESETS, MNK_TABS, manikinMesh, meshExtent(manikinMesh), manikinWords, (k, P) => k === 'pose' && P.kind === 'hand', MNK_ZONES),
   typewriter: mkShape('typewriter', TYW_DEF, TYW_PRESETS, TYW_TABS, typewriterMesh, meshExtent(typewriterMesh), typewriterWords, () => false, RETRO_ZONES),
   rotaryphone: mkShape('rotary phone', RPH_DEF, RPH_PRESETS, RPH_TABS, rotaryPhoneMesh, meshExtent(rotaryPhoneMesh), rotaryPhoneWords, () => false, RETRO_ZONES),
   crttv: mkShape('CRT TV', CTV_DEF, CTV_PRESETS, CTV_TABS, crtTvMesh, meshExtent(crtTvMesh), crtTvWords, () => false, RETRO_ZONES),
