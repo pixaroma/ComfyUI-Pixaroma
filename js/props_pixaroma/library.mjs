@@ -8446,7 +8446,11 @@ function speakerMesh(P) {
     cone(0, 0.008 + H * 0.4, W * 0.34, 0.018, false); cone(0, 0.008 + H * 0.8, W * 0.075, 0, true);   // the cone 18 mm deep, in front of the cabinet's face; a little smaller and higher, so the port fits under it (they overlapped)
     // the port a flared lip over its opening and a 16 mm tube into the baffle (it was a flat 3 mm disc on the face)
     { const rp = W * 0.07, lo = Math.max(rp * 1.3, rp + 0.005), pg = new THREE.LatheGeometry([[lo, 0], [lo, 0.0012], [rp + (lo - rp) * 0.5, 0.0025], [rp + (lo - rp) * 0.07, 0.0015], [rp, 0], [rp, -0.016], [rp, -0.016], [0, -0.016]].map(([a, b]) => V(a, b)), 40);
-      pg.rotateX(Math.PI / 2); pg.translate(0, 0.008 + H * 0.085, D / 2 + 0.0002); add(tagMesh(pg, 'liquid')); } }
+      pg.rotateX(Math.PI / 2); pg.translate(0, 0.008 + H * 0.085, D / 2 + 0.0002); add(tagMesh(pg, 'liquid')); }
+    // (12-07, back-view looker: 'the back is a plain box') the terminal plate on the back: a 70 x 50 mm plate, 3 mm proud,
+    // with two binding posts (a 13 mm body and a thinner tip, each 0.5 mm into the plate)
+    { const ty = 0.008 + H * 0.2; add(sfBox(0.07, 0.05, 0.003, 0, ty - 0.025, -D / 2 - 0.0015 + 0.0002, 'cap', 0.0015));
+      for (const s of [-1, 1]) { add(fsCyl(0.0065, 0.0125, 'z', s * 0.016, ty, -D / 2 - 0.003 + 0.0005 - 0.00625, 'label', 24)); add(fsCyl(0.004, 0.006, 'z', s * 0.016, ty, -D / 2 - 0.003 - 0.012 + 0.0005 - 0.0025, 'label', 20)); } } }
   return centreGroup(new THREE.Group().add(g));
 }
 function cameraMesh(P) {
@@ -8540,7 +8544,7 @@ const SPK_PRESETS = [['Smart speaker', {}], ['Bookshelf speaker', { kind: 'box',
 const SPK_TABS = [{ id: 'shape', name: 'Speaker', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['smart', 'Smart speaker (fabric)'], ['box', 'Bookshelf speaker'], ['pill', 'Pill (portable)']] },
   srow('w', 'Width / length', 0.06, 0.4, 0.005), srow('h', 'Height', 0.04, 0.5, 0.005), srow('d', 'Depth', 0.1, 0.4, 0.005)] }];
 const speakerOff = (k, P) => k === 'd' && P.kind !== 'box';
-const speakerWords = P => P.kind === 'smart' ? 'A round fabric-covered smart speaker with a light ring and four buttons on top.' : P.kind === 'pill' ? 'A portable pill-shaped speaker lying on its side, a ribbed grille and a strap.' : 'A wooden bookshelf speaker with a big woofer cone, a dome tweeter and a bass port.';
+const speakerWords = P => P.kind === 'smart' ? 'A round fabric-covered smart speaker with a light ring and four buttons on top.' : P.kind === 'pill' ? 'A portable pill-shaped speaker lying on its side, a ribbed grille and a strap.' : 'A wooden bookshelf speaker with a big woofer cone, a dome tweeter, a bass port and speaker terminals on the back.';
 const CAM_DEF = { kind: 'mirrorless', lens_d: 0.068, lens_l: 0.08 };
 const CAM_PRESETS = [['Mirrorless camera', {}], ['Camera with a long lens', { lens_l: 0.14, lens_d: 0.078 }], ['Pancake lens', { lens_l: 0.025, lens_d: 0.062 }], ['Compact camera', { kind: 'compact', lens_d: 0.03 }], ['Instant camera', { kind: 'instant' }]];
 const CAM_TABS = [{ id: 'shape', name: 'Camera', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['mirrorless', 'Mirrorless / DSLR'], ['compact', 'Compact'], ['instant', 'Instant (prints)']] },
