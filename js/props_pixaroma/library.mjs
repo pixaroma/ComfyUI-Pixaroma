@@ -25155,7 +25155,9 @@ function extinguisherMesh(P) {
   const L = 0.13 * k; add(tagMesh(new THREE.BoxGeometry(L, 0.008 * k, 0.026 * k).translate(-L / 2 - 0.005 * k, yv + 0.012 * k, 0), 'glass'));
   add(fsBox(0.02 * k, 0.016 * k, 0.03 * k, 0.008 * k, yv + 0.05 * k, 0, 'glass'));
   add(tagMesh(new THREE.BoxGeometry(L, 0.008 * k, 0.024 * k).translate(-L / 2, 0, 0).rotateZ(-0.22).translate(0.012 * k, yv + 0.062 * k, 0), 'glass'));
-  add(fsCyl(0.0025 * k, 0.07 * k, 'z', 0, yv + 0.006 * k, 0.01 * k, 'glass', 8)); add(tagMesh(new THREE.TorusGeometry(0.011 * k, 0.0022 * k, 8, 45).translate(0, yv - 0.005 * k, 0.045 * k), 'glass'));
+  // the safety pin: its back end stops 4 mm inside the valve body (12-07 handle-end list: it ran out 5 mm past the far
+  // side as a stray 8-sided stub)
+  add(fsCyl(0.0025 * k, 0.061 * k, 'z', 0, yv + 0.006 * k, 0.0145 * k, 'glass', 16)); add(tagMesh(new THREE.TorusGeometry(0.011 * k, 0.0022 * k, 8, 45).translate(0, yv - 0.005 * k, 0.045 * k), 'glass'));
   const ph = 0.5, cs = Math.cos(ph), sn = Math.sin(ph), hr = (co2 ? 0.009 : 0.007) * k, clip = (y, out) => add(tagMesh(new THREE.BoxGeometry(out, 0.022 * k, 0.026 * k).translate(R - 0.003 * k + out / 2, y, 0).rotateY(-ph), 'glass'));
   if (!co2) { const rr = R + 0.016 * k, yN = H * 0.42;
     add(gaTube([fsV(0.045 * k, yv + 0.022 * k, 0), fsV(0.075 * k, yv + 0.012 * k, 0.005 * k), fsV(rr * 1.25 * cs, H - 0.06 * k, rr * 1.1 * sn), fsV(rr * cs, H * 0.7, rr * sn), fsV(rr * cs, yN + 0.04 * k, rr * sn)], () => hr, 12, COL.liquid, 60));
