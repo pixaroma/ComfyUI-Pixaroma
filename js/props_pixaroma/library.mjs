@@ -1033,14 +1033,16 @@ function mugRandom(P, rows) {
 /* ======================= THE BOWL (one turned outline: a foot ring or a stand, the body, a rim or a flat brim, the inside) ======================= */
 const W_DEF = { height: 0.5, width: 0.7, base: 0.42, curve: 0.75, flare: 0.02, wall: 0.035, rim: 0.006, ribs: 0, rib_depth: 0.012, rings: 0,
   waves: 0, wave_depth: 0.03, foot: 0.035, stand: 0, stand_w: 0.6, brim: 0, handles: 'none', h_reach: 0.12, h_width: 0.2, h_thick: 0.035,
-  print: 'off', print_lo: 0.6, print_hi: 0.8, contents: 'liquid', fill: 0, heap: 0.15 };
+  print: 'off', print_lo: 0.6, print_hi: 0.8, contents: 'liquid', fill: 0, heap: 0.15, spout: 'no' };
 const W_PRESETS = [
   ['Cereal bowl', {}],
   ['Soup bowl', { height: 0.42, width: 0.74, base: 0.46, curve: 0.6, flare: 0.03, handles: 'tabs', h_reach: 0.16, h_width: 0.3, h_thick: 0.04, fill: 0.7 }],
   ['Ramen bowl', { height: 0.72, width: 0.95, base: 0.3, curve: 0.55, flare: 0.07, foot: 0.05, print: 'band', print_lo: 0.74, print_hi: 0.88, fill: 0.72 }],
   ['Rice bowl', { height: 0.6, width: 0.56, base: 0.38, curve: 0.72, flare: 0.03, foot: 0.06, contents: 'heap', fill: 0.88, heap: 0.32 }],
   ['Salad bowl', { height: 0.62, width: 1.25, base: 0.38, curve: 0.92, flare: 0, wall: 0.05, rim: 0, foot: 0.03 }],
-  ['Mixing bowl', { height: 0.78, width: 1.1, base: 0.36, curve: 0.85, flare: 0, wall: 0.018, rim: 0.016, foot: 0 }],
+  // (12-07 sizeonly) was the bowl scaled up; now a real other kind: a Margrethe-style melamine mixing bowl (Rosti 3 L:
+  // ~24 cm across, ~11 cm high), a pouring lip opposite one grip tab level with the rim, a rubber ring under it
+  ['Mixing bowl with a pouring lip', { height: 0.95, width: 1.05, base: 0.48, curve: 0.75, flare: 0.02, wall: 0.035, rim: 0.012, foot: 0.02, handles: 'one', h_reach: 0.22, h_width: 0.5, h_thick: 0.06, spout: 'yes' }],
   ['Pasta bowl', { height: 0.26, width: 0.62, base: 0.55, curve: 0.55, flare: 0, foot: 0.02, brim: 0.32, contents: 'heap', fill: 0.7, heap: 0.2 }],
   ['Pet bowl', { height: 0.3, width: 0.6, base: 1.3, curve: 0, flare: 0, wall: 0.04, rim: 0.012, foot: 0, fill: 0.6 }],
   ['Footed bowl', { height: 0.8, width: 0.72, base: 0.18, curve: 0.85, flare: 0.02, foot: 0, stand: 0.42, stand_w: 0.58 }],
@@ -1072,6 +1074,7 @@ const W_TABS = [
     { k: 'fill', l: 'Fill level', min: 0, max: 0.95, st: 0.01 },
     { k: 'heap', l: 'Heap height', min: 0.02, max: 0.4, st: 0.005 },
     { k: 'handles', l: 'Handles', type: 'choice', opts: [['none', 'None'], ['tabs', 'Two tabs'], ['one', 'One tab'], ['loops', 'Two loops']] },
+    { k: 'spout', l: 'Pouring lip', type: 'choice', opts: [['no', 'None'], ['yes', 'One lip']] },
     { k: 'h_reach', l: 'Handle reach', min: 0.05, max: 0.3, st: 0.005 },
     { k: 'h_width', l: 'Handle width', min: 0.08, max: 0.35, st: 0.005 },
     { k: 'h_thick', l: 'Handle thickness', min: 0.02, max: 0.07, st: 0.001 },
@@ -1147,10 +1150,17 @@ function bowlMesh(P) {
   } else for (let i = 1; i < 6; i++) { const th = Math.PI * i / 6, c = (ro + riT) / 2, hw = (ro - riT) / 2; add(c + hw * Math.cos(th), H + hw * Math.sin(th), rimZ); }
   for (const [r, y] of inner) add(r, y, P.print === 'rim' && !brim && y > topIn - 0.015 ? COL.label : COL.glass);
   add(0, floorY, COL.glass);
+  // (12-07 sizeonly) a POURING LIP (a Margrethe / batter bowl): opposite the one tab handle, the top of the wall and the rim
+  // pulled out into a rounded lip, 15 % of the width at the rim, fading out 24 degrees either side and over the top 40 % of
+  // the wall; the inside and the outside move together at each height, so the wall keeps its thickness
+  // (two handles sit at +-90 degrees: then the lip goes to the back, between them)
+  const spPh = M_AZ + (P.handles === 'tabs' || P.handles === 'loops' ? Math.PI : Math.PI / 2), spA = 0.42, spL = P.spout === 'yes' && !brim ? 0.15 * W : 0;
+  const spDr = (phi, y) => { if (!spL) return 0; let a = phi - spPh; a -= 2 * Math.PI * Math.round(a / (2 * Math.PI)); if (Math.abs(a) >= spA) return 0;
+    return spL * (0.5 + 0.5 * Math.cos(Math.PI * a / spA)) * (y >= H ? 1 : sstep(H - 0.4 * hb, H, y) ** 1.5); };
   const rowsP = [], rowsC = [];
   for (const e of path) {
     const pos = new Float32Array(M * 3), col = new Float32Array(M * 3);
-    for (let j = 0; j < M; j++) { const phi = 2 * Math.PI * j / M, r = typeof e.r === 'function' ? e.r(phi) : e.r;
+    for (let j = 0; j < M; j++) { const phi = 2 * Math.PI * j / M, r = (typeof e.r === 'function' ? e.r(phi) : e.r) + (e.r ? spDr(phi, e.y) : 0);
       pos[j * 3] = r * Math.cos(phi); pos[j * 3 + 1] = wy(phi, e.y); pos[j * 3 + 2] = r * Math.sin(phi); col[j * 3] = e.c.r; col[j * 3 + 1] = e.c.g; col[j * 3 + 2] = e.c.b; }
     rowsP.push(pos); rowsC.push(col);
   }
@@ -1160,7 +1170,7 @@ function bowlMesh(P) {
     const ri = riAt(zl) + 0.0003, heap = P.contents === 'heap', K = heap ? 28 : 1, hh = P.heap * W, N = 128, rp = [], rc = [];
     for (let k = 0; k <= K; k++) {
       const r = ri * (1 - k / K), y = zl + (heap ? hh * Math.pow(Math.max(0, 1 - (r / ri) ** 2), 0.6) : 0), pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
-      for (let j = 0; j < N; j++) { const phi = 2 * Math.PI * j / N; pos.set([r * Math.cos(phi), y, r * Math.sin(phi)], j * 3); col.set([COL.liquid.r, COL.liquid.g, COL.liquid.b], j * 3); }
+      for (let j = 0; j < N; j++) { const phi = 2 * Math.PI * j / N, rr = r + spDr(phi, zl) * r / ri; pos.set([rr * Math.cos(phi), y, rr * Math.sin(phi)], j * 3); col.set([COL.liquid.r, COL.liquid.g, COL.liquid.b], j * 3); }
       rp.push(pos); rc.push(col);
     }
     g.add(gridMesh(rp, rc, N));
@@ -1200,7 +1210,7 @@ function bowlHandle(P, ph, H, y0, hb) {
 }
 function bowlExtent(P) {
   const W = P.width, brim = P.brim > 0.02, body = W * Math.max(P.base, 1 + Math.max(0, P.flare)) + P.rim + (P.ribs ? P.rib_depth : 0);
-  const out = Math.max(body + (brim ? P.brim * W : 0), P.stand > 0.01 ? P.stand_w * W : 0) + (P.handles !== 'none' && !brim ? P.h_reach : 0);
+  const out = Math.max(body + (brim ? P.brim * W : 0), P.stand > 0.01 ? P.stand_w * W : 0) + Math.max(P.handles !== 'none' && !brim ? P.h_reach : 0, P.spout === 'yes' && !brim ? 0.15 * W : 0);
   const top = P.height + (P.contents === 'heap' && P.fill > 0.02 ? Math.max(0, P.heap * W - (1 - P.fill) * P.height * 0.8) : 0) + (brim ? 0.1 * P.brim * W + 0.03 : 0);
   return [top, out];
 }
@@ -1213,6 +1223,7 @@ function bowlWords(P) {
   if (P.flare > 0.05) bits.push('a flared rim'); else if (P.rim > 0.01) bits.push('a rolled rim');
   const HW = { tabs: 'two flat tab handles', one: 'one flat tab handle', loops: 'two loop handles' };
   if (!brim && HW[P.handles]) bits.push(HW[P.handles]);
+  if (!brim && P.spout === 'yes') bits.push('a pouring lip');
   let s = `A ${adj.length ? adj.join(', ') + ' ' : ''}${kind}${bits.length ? ' with ' + listJoin(bits) : ''}.`;
   if (P.print === 'band') s += ' A painted band runs around the outside.'; else if (P.print === 'rim') s += ' Its rim is a contrasting colour.';
   if (P.fill < 0.04) s += ' It is empty.';
@@ -1222,7 +1233,7 @@ function bowlWords(P) {
   return s;
 }
 function bowlOff(k, P) {
-  return (k === 'rib_depth' && P.ribs === 0) || (k === 'wave_depth' && P.waves === 0) || (k === 'foot' && P.stand > 0.01)
+  return (k === 'rib_depth' && P.ribs === 0) || (k === 'wave_depth' && P.waves === 0) || (k === 'spout' && P.brim > 0.02) || (k === 'foot' && P.stand > 0.01)
     || (k === 'stand_w' && P.stand <= 0.01) || (['h_reach', 'h_width', 'h_thick'].includes(k) && (P.handles === 'none' || P.brim > 0.02))
     || ((k === 'print_lo' || k === 'print_hi') && P.print !== 'band') || (k === 'heap' && P.contents !== 'heap');
 }
@@ -17821,12 +17832,83 @@ function radiatorMesh(P) {
 // handles): a 3 mm enamelled bowl with a rolled rim on three legs (the two back ones on wheels and an axle) held by a
 // ring under the bowl, a triangle rack with the ash pan, two side handles, a domed lid with a top handle and a vent.
 // Lid off = the lid hung on the bowl's back hook, the cooking grate over a bed of coals
-const BBQ_ZONES = 'Zones colours: red = the bowl and lid, yellow = the handles, green = the legs, wheels, rack and ash pan, blue = the cooking grate, vent and lid hook, purple = the coals.';
-const BBQ_DEF = { size: 0.57, open: 'no' };
-const BBQ_PRESETS = [['Kettle grill', {}], ['Kettle grill, lid off', { open: 'yes' }], ['Small kettle grill', { size: 0.47 }]];
-const BBQ_TABS = [{ id: 'shape', name: 'Grill', rows: [srow('size', 'Bowl width', 0.37, 0.67, 0.01), { k: 'open', l: 'Lid', type: 'choice', opts: [['no', 'On'], ['yes', 'Hung on the side']] }] }];
-const bbqWords = P => `A ${Math.round(P.size * 100)} cm kettle barbecue grill on three legs and two wheels${P.open === 'yes' ? ', its lid hung on the back, the cooking grate over glowing coals' : ', its domed lid on'}.`;
+const BBQ_ZONES = 'Zones colours: red = the bowl and lid (a kamado: the ceramic egg), yellow = the handles, green = the legs, wheels, rack and ash pan (a kamado: the nest), blue = the cooking grate, vent and lid hook (a kamado: the bands, hinge, vent and draft door), purple = the coals (a kamado: the gasket).';
+const BBQ_DEF = { kind: 'kettle', size: 0.57, open: 'no' };
+const BBQ_PRESETS = [['Kettle grill', {}], ['Kettle grill, lid off', { open: 'yes' }], ['Kamado grill', { kind: 'kamado', size: 0.55 }]];
+const BBQ_TABS = [{ id: 'shape', name: 'Grill', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['kettle', 'Kettle grill'], ['kamado', 'Kamado (ceramic egg)']] }, srow('size', 'Bowl width', 0.37, 0.67, 0.01), { k: 'open', l: 'Lid', type: 'choice', opts: [['no', 'On'], ['yes', 'Hung on the side']] }] }];
+const bbqOff = (k, P) => k === 'open' && P.kind === 'kamado';
+const bbqWords = P => P.kind === 'kamado' ? `A ${Math.round(P.size * 100)} cm ceramic kamado grill: a big egg-shaped ceramic cooker, its domed lid on a spring hinge at the back with a wooden handle in front, steel bands round the joint, a cast-iron daisy-wheel vent on top and a draft door low in the front, standing in a steel nest on four caster wheels.` : `A ${Math.round(P.size * 100)} cm kettle barbecue grill on three legs and two wheels${P.open === 'yes' ? ', its lid hung on the back, the cooking grate over glowing coals' : ', its domed lid on'}.`;
+// (12-07 sizeonly) a KAMADO grill ("Small kettle grill" was the kettle scaled): a ceramic egg (Big Green Egg / Kamado Joe:
+// 37-67 cm across, the egg ~1.36 x as tall) split 58 % up into a base and a dome with a felt gasket between, each edge in
+// a steel band (on the egg's own curve), the bands joined at the back by a hinge (two brackets on one pivot barrel), a
+// wooden handle on two brackets at the front of the dome, a cast-iron daisy-wheel vent on the dome's collar (a ring with a
+// six-hole top, dark inside), a closed draft door low in the front draped on the egg's curve, the egg sitting in a steel
+// nest: a ring round its lower curve (2 mm into it along its normal), four splayed legs, a lower brace ring, casters.
+function kamadoMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = P.size / 2, k = R / 0.275, He = 1.3 * P.size, V = (x, y, z) => new THREE.Vector3(x, y, z), V2 = (x, y) => new THREE.Vector2(x, y);
+  // the egg's outline (r / R at height u): widest a little under the middle, a full round dome up to the vent's collar
+  const EP = new THREE.SplineCurve([[0.55, 0], [0.7, 0.02], [0.85, 0.08], [0.95, 0.18], [0.995, 0.32], [1.0, 0.44], [0.98, 0.56], [0.92, 0.68], [0.81, 0.79], [0.64, 0.885], [0.45, 0.95], [0.3, 0.985]].map(([r, u]) => V2(r, u))).getPoints(500);
+  const rAt = u => { if (u <= EP[0].y) return R * EP[0].x; for (let i = 1; i < EP.length; i++) if (EP[i].y >= u) { const a = EP[i - 1], b = EP[i], f = (u - a.y) / Math.max(1e-9, b.y - a.y); return R * (a.x + (b.x - a.x) * f); } return R * EP[EP.length - 1].x; };
+  const lath = (pts, zone, n = 96) => tagMesh(new THREE.LatheGeometry(pts, n), zone);
+  const rod = (A, B, r, zone, seg = 20) => { const d = B.clone().sub(A); return tagMesh(new THREE.CylinderGeometry(r, r, d.length(), seg, Math.max(1, Math.round(d.length() / 0.02))).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2), zone); };
+  const hn = 0.27 * k, yE = u => hn + u * He, us = 0.58, gap = 0.004, ud = us + gap / He, bh = 0.05 * k;
+  // the base (up the outside to the split, in across its top) and the dome (from its rim up to the collar, flat on top)
+  const bp = [V2(0, yE(0)), V2(rAt(0) * 0.5, yE(0))]; for (let i = 0; i <= 120; i++) { const u = us * i / 120; bp.push(V2(rAt(u), yE(u))); }
+  bp.push(V2(rAt(us) - 0.03 * k, yE(us)), V2(0, yE(us))); add(lath(bp, 'cap'));
+  const dp = [V2(0, yE(ud)), V2(rAt(ud) - 0.03 * k, yE(ud))]; for (let i = 0; i <= 120; i++) { const u = ud + (0.99 - ud) * i / 120; dp.push(V2(rAt(u), yE(u))); }
+  dp.push(V2(0, yE(0.99))); add(lath(dp, 'cap'));
+  add(tagMesh(new THREE.CylinderGeometry(rAt(us) - 0.012 * k, rAt(us) - 0.012 * k, gap + 0.004, 96).translate(0, (yE(us) + yE(ud)) / 2, 0), 'liquid'));   // the felt gasket
+  // a steel band from height y0 to y1: 4 mm proud of the egg, 2 mm into it, its two outer edges rounded 1.5 mm
+  const band = (y0, y1) => { const uy = y => (y - hn) / He, o = 0.004, e = 0.0015, pts = [V2(rAt(uy(y0)) - 0.002, y0)];
+    for (let i = 0; i <= 3; i++) { const a = -Math.PI / 2 + Math.PI / 2 * i / 3; pts.push(V2(rAt(uy(y0)) + o - e + e * Math.cos(a), y0 + e + e * Math.sin(a))); }
+    for (let i = 1; i < 12; i++) { const y = y0 + e + (y1 - y0 - 2 * e) * i / 12; pts.push(V2(rAt(uy(y)) + o, y)); }
+    for (let i = 0; i <= 3; i++) { const a = Math.PI / 2 * i / 3; pts.push(V2(rAt(uy(y1)) + o - e + e * Math.cos(a), y1 - e + e * Math.sin(a))); }
+    pts.push(V2(rAt(uy(y1)) - 0.002, y1), pts[0].clone()); add(lath(pts, 'glass')); };
+  band(yE(us) - bh, yE(us) + 0.001); band(yE(ud) - 0.001, yE(ud) + bh);
+  const rb = rAt(us) + 0.004;
+  // the hinge at the back (-z): a knuckle on the base's band and two cheeks on the dome's band (each on its own band, a
+  // 1 mm gap between them), one pivot barrel through all three, 19 mm out from the bands
+  add(sfBox(0.028 * k, bh + 0.001, 0.045 * k, 0, yE(us) - bh, -(rb + 0.0225 * k - 0.004), 'glass', 0.003));
+  for (const sx of [-1, 1]) add(sfBox(0.022 * k, bh + 0.001, 0.045 * k, sx * 0.026 * k, yE(ud) - 0.001, -(rb + 0.0225 * k - 0.004), 'glass', 0.003));
+  add(rod(V(-0.04 * k, (yE(us) + yE(ud)) / 2, -(rb + 0.03 * k)), V(0.04 * k, (yE(us) + yE(ud)) / 2, -(rb + 0.03 * k)), 0.011 * k, 'glass'));
+  // the handle at the front (+z): two brackets out of the dome's band, a wooden bar through their ends
+  // (each bracket's back 5 mm into the band at its TOP, where the dome has curved in most: the whole back face is in it)
+  const yhb = yE(ud) + 0.012 * k; for (const sx of [-1, 1]) { const x = sx * 0.11 * k, zf = Math.sqrt(rb * rb - x * x) - 0.004 + 0.06 * k, zb = Math.sqrt((rAt((yhb + 0.03 * k - hn) / He) + 0.004) ** 2 - x * x) - 0.005;
+    add(sfBox(0.022 * k, 0.03 * k, zf - zb, x, yhb, (zf + zb) / 2, 'glass', 0.003)); }
+  add(rod(V(-0.16 * k, yhb + 0.015 * k, Math.sqrt(rb * rb - 0.0121 * k * k) - 0.004 + 0.06 * k), V(0.16 * k, yhb + 0.015 * k, Math.sqrt(rb * rb - 0.0121 * k * k) - 0.004 + 0.06 * k), 0.017 * k, 'label', 28));
+  // the daisy-wheel vent: a cast-iron ring on the collar (its foot 9 mm down the dome), a top plate with six round holes,
+  // dark inside under the holes, a small knob in the middle
+  const yT = yE(0.99), rv = 0.3 * R + 0.006, rvi = rv - 0.008, hv = 0.04 * k;
+  add(lath([V2(rvi, yT - 0.009), V2(rv, yT - 0.009), V2(rv, yT + hv), V2(rvi, yT + hv), V2(rvi, yT - 0.009)], 'glass', 64));
+  add(tagMesh(new THREE.CylinderGeometry(rvi + 0.001, rvi + 0.001, 0.002, 64).translate(0, yT + 0.0005, 0), 'liquid'));
+  const dw = new THREE.Shape(); dw.absarc(0, 0, rv + 0.003, 0, Math.PI * 2, false);
+  for (let i = 0; i < 6; i++) { const a = Math.PI * 2 * i / 6, h = new THREE.Path(); h.absarc(0.55 * rvi * Math.cos(a), 0.55 * rvi * Math.sin(a), 0.19 * rvi, 0, Math.PI * 2, true); dw.holes.push(h); }
+  const dwg = new THREE.ExtrudeGeometry(dw, { depth: 0.004, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0012, bevelSegments: 3, curveSegments: 24 }); dwg.rotateX(-Math.PI / 2); dwg.translate(0, yT + hv - 0.001, 0); add(tagMesh(dwg, 'glass'));
+  add(lath([V2(0, yT + hv + 0.004), V2(0.012 * k, yT + hv + 0.004), V2(0.012 * k, yT + hv + 0.012 * k), V2(0.008 * k, yT + hv + 0.02 * k), V2(0, yT + hv + 0.021 * k)], 'glass', 32));
+  // the draft door low in the front: a rounded steel plate (a fine-gridded round box, so every face follows the curve)
+  // draped on the egg, its back 3 mm in, its face 6 mm proud, a knob on it
+  const yd0 = yE(0.15), yd1 = yE(0.32), dm = fmRoundBox(0.15 * k, yd1 - yd0, 0.009, 0.002, 0.002, null, 'glass'), dg = dm.geometry, dpa = dg.attributes.position;
+  dg.translate(0, yd0, 0.0015);
+  for (let i = 0; i < dpa.count; i++) { const x = dpa.getX(i), y = dpa.getY(i); dpa.setZ(i, Math.sqrt(Math.max(0, rAt((y - hn) / He) ** 2 - x * x)) + dpa.getZ(i)); }
+  dg.computeVertexNormals(); fmSmoothSeams(dg); dm.userData.noSoft = true; add(dm);
+  const zk = rAt((yd0 + yd1) / 2 / He - hn / He); add(rod(V(0, (yd0 + yd1) / 2, zk + 0.004), V(0, (yd0 + yd1) / 2, zk + 0.026 * k), 0.008 * k, 'glass'));
+  // the nest: a ring round the egg's lower curve, four splayed legs from it down to casters, a brace ring low between them
+  const un = 0.11, du = 0.002, drd = (rAt(un + du) - rAt(un - du)) / (2 * du), nn = V2(He, -drd).normalize(), tR = 0.011 * k;
+  const ringR = rAt(un) + nn.x * (tR - 0.002), ringY = yE(un) + nn.y * (tR - 0.002);
+  add(tagMesh(new THREE.TorusGeometry(ringR, tR, 16, 96).rotateX(Math.PI / 2).translate(0, ringY, 0), 'foot'));
+  const rw = 0.03 * k, cH = 2 * rw + 0.012 * k, rL = 1.25 * ringR, yb2 = 0.13 * k, rB = ringR + (rL - ringR) * (ringY - yb2) / (ringY - cH);
+  for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + Math.PI / 2 * i, c = Math.cos(a), s = Math.sin(a), T = V(ringR * c, ringY, ringR * s), B = V(rL * c, cH, rL * s);
+    add(rod(T, B, 0.012 * k, 'foot'));
+    // a caster: the swivel housing (the leg's end in it), a fork plate down each side of the wheel to the axle, the wheel
+    const yh0 = 2 * rw + 0.003; add(sfBox(0.04 * k, cH + 0.01 * k - yh0, 0.04 * k, B.x, yh0, B.z, 'foot', 0.003));
+    for (const sx of [-1, 1]) add(sfBox(0.004 * k, yh0 + 0.003 - rw + 0.008 * k, 0.026 * k, B.x + sx * 0.013 * k, rw - 0.008 * k, B.z, 'foot', 0.0012));
+    add(rod(V(B.x - 0.0165 * k, rw, B.z), V(B.x + 0.0165 * k, rw, B.z), 0.004 * k, 'foot', 16));
+    add(tagMesh(new THREE.CylinderGeometry(rw, rw, 0.02 * k, 32).rotateZ(Math.PI / 2).translate(B.x, rw, B.z), 'foot')); }
+  add(tagMesh(new THREE.TorusGeometry(rB, 0.008 * k, 12, 96).rotateX(Math.PI / 2).translate(0, yb2, 0), 'foot'));
+  return centreGroup(new THREE.Group().add(g));
+}
 function bbqMesh(P) {
+  if (P.kind === 'kamado') return kamadoMesh(P);
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = P.size / 2, k = R / 0.285, yr = 0.73 * (0.6 + 0.4 * k), D = 0.24 * k, Dl = 0.27 * k, V = (x, y, z) => new THREE.Vector3(x, y, z), open = P.open === 'yes';
   const lath = (pts, zone, n = 72) => tagMesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(Math.max(0.0005, r), y)), n), zone);
   const rod = (A, B, r, zone, seg = 16) => { const d = B.clone().sub(A); return tagMesh(new THREE.CylinderGeometry(r, r, d.length(), seg, Math.max(1, Math.round(d.length() / 0.04))).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate(...A.clone().add(B).multiplyScalar(0.5).toArray()), zone); };
@@ -17837,19 +17919,19 @@ function bbqMesh(P) {
   add(lath(bw, 'cap'));   // the bowl: out along the bottom, up the outside, over the rolled rim, down the inside (faces out)
   // the leg ring hugs the bowl's underside (its tube 2 mm into the 3 mm shell along the surface normal)
   const rr0 = 0.6 * R, yr0 = yOut(rr0), nr = V(rr0 / R ** 2, -(yr - yr0) / D ** 2, 0).normalize(), ringR = rr0 + nr.x * 0.01, ringY = yr0 + nr.y * 0.01;
-  add(tagMesh(new THREE.TorusGeometry(ringR, 0.012, 16, 64).rotateX(Math.PI / 2).translate(0, ringY, 0), 'foot'));
+  add(tagMesh(new THREE.TorusGeometry(ringR, 0.012, 32, 64).rotateX(Math.PI / 2).translate(0, ringY, 0), 'foot'));
   const rw = 0.085 * k, ang = [Math.PI / 2, Math.PI / 2 + 2 * Math.PI / 3, Math.PI / 2 + 4 * Math.PI / 3], top = a => V(ringR * Math.cos(a), ringY, ringR * Math.sin(a));
   const bot = (a, i) => V(1.05 * R * Math.cos(a), i ? rw : 0.012, 1.05 * R * Math.sin(a));
   ang.forEach((a, i) => add(rod(top(a), bot(a, i), 0.011, 'foot')));   // the legs, from inside the ring to a foot / the wheel axle
-  add(tagMesh(new THREE.CylinderGeometry(0.018, 0.02, 0.024, 16).translate(bot(ang[0], 0).x, 0.012, bot(ang[0], 0).z), 'foot'));   // the front leg's foot
+  add(tagMesh(new THREE.CylinderGeometry(0.018, 0.02, 0.024, 40).translate(bot(ang[0], 0).x, 0.012, bot(ang[0], 0).z), 'foot'));   // the front leg's foot
   const b1 = bot(ang[1], 1), b2 = bot(ang[2], 1); add(rod(b1.clone().add(V(-0.045, 0, 0)), b2.clone().add(V(0.045, 0, 0)), 0.006, 'foot'));   // the axle through both back legs, out into the wheels
-  for (const b of [b1, b2]) { const sx = Math.sign(b.x); add(tagMesh(new THREE.CylinderGeometry(rw, rw, 0.035, 40).rotateZ(Math.PI / 2).translate(b.x + sx * 0.03, rw, b.z), 'foot'));   // the wheels
-    add(rod(V(b.x - sx * 0.016, rw, b.z), V(b.x + sx * 0.0135, rw, b.z), 0.014, 'foot', 16)); }   // a sleeve on the axle at each back leg's end, 1 mm into the wheel: the leg's 11 mm cut end showed round the 6 mm axle (r97)
+  for (const b of [b1, b2]) { const sx = Math.sign(b.x); add(tagMesh(new THREE.CylinderGeometry(rw, rw, 0.035, 64).rotateZ(Math.PI / 2).translate(b.x + sx * 0.03, rw, b.z), 'foot'));   // the wheels
+    add(rod(V(b.x - sx * 0.016, rw, b.z), V(b.x + sx * 0.0135, rw, b.z), 0.014, 'foot', 32)); }   // a sleeve on the axle at each back leg's end, 1 mm into the wheel: the leg's 11 mm cut end showed round the 6 mm axle (r97)
   const yk = 0.3 * k, at = a => { const T = top(a), B = bot(a, ang.indexOf(a)), f = (T.y - yk) / (T.y - B.y); return T.clone().lerp(B, f); }, rk = ang.map(at);
   for (let i = 0; i < 3; i++) { const A = rk[i], B = rk[(i + 1) % 3], d = B.clone().sub(A).normalize(); add(rod(A.clone().addScaledVector(d, -0.006), B.clone().addScaledVector(d, 0.006), 0.005, 'foot')); }   // the rack triangle, 6 mm into each leg
   const cR = Math.hypot(rk[0].x, rk[0].z), pb = 0.52 * cR, pt = 0.62 * cR;
-  add(lath([[0, yk + 0.004], [pb, yk + 0.004], [pt, yk + 0.04], [pt - 0.003, yk + 0.04], [pb - 0.003, yk + 0.007], [0, yk + 0.007]], 'foot', 40));   // the ash pan resting on the rack
-  const yh = yr - 0.03, rs = rAt(yh); for (const sx of [-1, 1]) { add(rod(V(sx * (R + 0.05), yh, -0.065), V(sx * (R + 0.05), yh, 0.065), 0.012, 'label', 16));   // the side handles
+  add(lath([[0, yk + 0.004], [pb, yk + 0.004], [pt, yk + 0.04], [pt - 0.003, yk + 0.04], [pb - 0.003, yk + 0.007], [0, yk + 0.007]], 'foot', 64));   // the ash pan resting on the rack
+  const yh = yr - 0.03, rs = rAt(yh); for (const sx of [-1, 1]) { add(rod(V(sx * (R + 0.05), yh, -0.065), V(sx * (R + 0.05), yh, 0.065), 0.012, 'label', 32));   // the side handles
     for (const sz of [-1, 1]) add(rod(V(sx * Math.sqrt((rs - 0.0015) ** 2 - 0.045 ** 2), yh, sz * 0.045), V(sx * (R + 0.05), yh, sz * 0.045), 0.006, 'label')); }   // posts from mid-shell AT z 0.045
   // the lid, rim at y 0 in its own frame: inner top -> inner rim -> outer rim -> outer top (faces out); a top handle on two posts, a vent
   const lid = new THREE.Group(), lr = R + 0.004, lw = []; for (let i = 0; i <= 16; i++) { const t = Math.PI / 2 * i / 16; lw.push([(lr - 0.003) * Math.sin(t), (Dl - 0.003) * Math.cos(t)]); }
@@ -17861,14 +17943,14 @@ function bbqMesh(P) {
   for (const sx of [-1, 1]) { const m = sfBox(0.014, 0.0503, 0.022, sx * 0.06 * k, ypf, 0, 'label', 0.0015), pa = m.geometry.attributes.position;
     for (let i = 0; i < pa.count; i++) if (pa.getY(i) < ypf + 0.0016) pa.setY(i, pa.getY(i) + dome(pa.getX(i), pa.getZ(i)) - dome(sx * 0.06 * k, 0));
     m.geometry.computeVertexNormals(); lid.add(m); }
-  lid.add(rod(V(-0.08 * k, yl(0.06 * k) + 0.046, 0), V(0.08 * k, yl(0.06 * k) + 0.046, 0), 0.013, 'label', 16));
+  lid.add(rod(V(-0.08 * k, yl(0.06 * k) + 0.046, 0), V(0.08 * k, yl(0.06 * k) + 0.046, 0), 0.013, 'label', 32));
   const th = 0.55, vp = V(0, Dl * Math.cos(th), lr * Math.sin(th)), vn = V(0, Math.cos(th) / Dl, Math.sin(th) / lr).normalize();
   // the vent: a disc 1.5 mm into the dome and 3.5 mm proud, BENT to the dome (each vertex moved along the vent's axis by
   // the dome's drop under it); a flat disc's rim stood up to 1.8 mm off the dome (r97)
   const rv = 0.035 * k, vq = [], vF = p => (p.x ** 2 + p.z ** 2) / lr ** 2 + p.y ** 2 / Dl ** 2 - 1;
   for (let i = 0; i <= 6; i++) vq.push(new THREE.Vector2(Math.max(0.0005, rv * i / 6), -0.0015));
   for (let i = 6; i >= 0; i--) vq.push(new THREE.Vector2(Math.max(0.0005, rv * i / 6), 0.0035));
-  const vg = new THREE.LatheGeometry(vq, 32).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), vn)).translate(vp.x, vp.y, vp.z), vpa = vg.attributes.position, pv = V(0, 0, 0);
+  const vg = new THREE.LatheGeometry(vq, 52).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), vn)).translate(vp.x, vp.y, vp.z), vpa = vg.attributes.position, pv = V(0, 0, 0);
   for (let i = 0; i < vpa.count; i++) { pv.fromBufferAttribute(vpa, i); const q = pv.clone().addScaledVector(vn, -pv.clone().sub(vp).dot(vn)); let a = -0.01, b = 0.03;
     for (let j = 0; j < 40; j++) { const c = (a + b) / 2; vF(q.clone().addScaledVector(vn, -c)) > 0 ? (a = c) : (b = c); }
     pv.addScaledVector(vn, -(a + b) / 2); vpa.setXYZ(i, pv.x, pv.y, pv.z); }
@@ -17879,16 +17961,16 @@ function bbqMesh(P) {
   const yhk = yr - 0.02; lid.rotation.x = -Math.PI / 2; lid.position.set(0, yhk - lr, -(R + 0.035)); add(lid);
   const yrod = yhk - 0.003 - 0.004 + 0.001, rsb = rAt(yrod); add(rod(V(0, yrod, -(rsb - 0.0015)), V(0, yrod, -(R + 0.035 + 0.03)), 0.004, 'glass'));
   // the cooking grate: a ring 2 mm into the bowl's inner wall, bars ending in the ring
-  const yg = yr - 0.035, gR = (R - 0.003) * Math.sqrt(1 - (0.035 / (D - 0.003)) ** 2) - 0.002, bars = [new THREE.TorusGeometry(gR, 0.004, 8, 64).rotateX(Math.PI / 2).translate(0, yg, 0)];
-  for (let z = -gR + 0.015; z <= gR - 0.014; z += 0.022) { const w = Math.sqrt(gR * gR - z * z) + 0.002; bars.push(new THREE.CylinderGeometry(0.003, 0.003, 2 * w, 8).rotateZ(Math.PI / 2).translate(0, yg, z)); }
+  const yg = yr - 0.035, gR = (R - 0.003) * Math.sqrt(1 - (0.035 / (D - 0.003)) ** 2) - 0.002, bars = [new THREE.TorusGeometry(gR, 0.004, 20, 64).rotateX(Math.PI / 2).translate(0, yg, 0)];
+  for (let z = -gR + 0.015; z <= gR - 0.014; z += 0.022) { const w = Math.sqrt(gR * gR - z * z) + 0.002; bars.push(new THREE.CylinderGeometry(0.003, 0.003, 2 * w, 16).rotateZ(Math.PI / 2).translate(0, yg, z)); }
   add(tagMesh(tcMerge(bars), 'glass'));
   // the coals lie on a flat CHARCOAL grate 9 cm above the bowl's bottom (on the curved bowl they ran through its 3 mm
   // shell where it slopes): a ring 2 mm into the inner wall, bars ending in it; pillow briquettes 2 mm into the bars
-  const ycg = yr - D + 0.09 * k, gcR = (R - 0.003) * Math.sqrt(1 - ((yr - ycg) / (D - 0.003)) ** 2) - 0.002, cb = [new THREE.TorusGeometry(gcR, 0.004, 8, 48).rotateX(Math.PI / 2).translate(0, ycg, 0)];
-  for (let z = -gcR + 0.012; z <= gcR - 0.011; z += 0.016) { const w = Math.sqrt(gcR * gcR - z * z) + 0.002; cb.push(new THREE.CylinderGeometry(0.003, 0.003, 2 * w, 8).rotateZ(Math.PI / 2).translate(0, ycg, z)); }
+  const ycg = yr - D + 0.09 * k, gcR = (R - 0.003) * Math.sqrt(1 - ((yr - ycg) / (D - 0.003)) ** 2) - 0.002, cb = [new THREE.TorusGeometry(gcR, 0.004, 20, 64).rotateX(Math.PI / 2).translate(0, ycg, 0)];
+  for (let z = -gcR + 0.012; z <= gcR - 0.011; z += 0.016) { const w = Math.sqrt(gcR * gcR - z * z) + 0.002; cb.push(new THREE.CylinderGeometry(0.003, 0.003, 2 * w, 16).rotateZ(Math.PI / 2).translate(0, ycg, z)); }
   add(tagMesh(tcMerge(cb), 'glass'));
   const rnd = rng(31), co = []; for (let i = 0; i < 46; i++) { const a = rnd() * 2 * Math.PI, r = (gcR - 0.03 * k) * Math.sqrt(rnd()), x = r * Math.cos(a), z = r * Math.sin(a);
-    co.push(new THREE.SphereGeometry(1, 10, 7).scale(0.024 * k, 0.014 * k, 0.019 * k).rotateY(rnd() * Math.PI).translate(x, ycg + 0.003 + 0.014 * k - 0.002, z)); }
+    co.push(new THREE.SphereGeometry(1, 41, 21).scale(0.024 * k, 0.014 * k, 0.019 * k).rotateY(rnd() * Math.PI).translate(x, ycg + 0.003 + 0.014 * k - 0.002, z)); }
   add(tagMesh(tcMerge(co), 'liquid'));
   return centreGroup(new THREE.Group().add(g));
 }
@@ -17896,12 +17978,41 @@ function bbqMesh(P) {
 // the front and 56" at the back): a steel body of 6 mm plates (sides cut to the profile, a slanted lower front, back,
 // bottom) on two runners, a top rim following the sloped top, fork pockets along both sides, two plastic lids on a
 // hinge pin behind the back rim; open = the left lid flipped over to hang down the back, trash bags inside
-const DMP_ZONES = 'Zones colours: red = the steel body, yellow = the lids, green = the runners, blue = the fork pockets, rim and hinges, purple = the trash bags.';
-const DMP_DEF = { size: 1, open: 'no' };
-const DMP_PRESETS = [['Dumpster', {}], ['Dumpster, lid open', { open: 'yes' }], ['Small dumpster', { size: 0.8 }]];
-const DMP_TABS = [{ id: 'shape', name: 'Dumpster', rows: [srow('size', 'Size', 0.6, 1.3, 0.01), { k: 'open', l: 'Lid', type: 'choice', opts: [['no', 'Closed'], ['yes', 'One open']] }] }];
-const dumpsterWords = P => `A steel front-load dumpster with a sloped top, fork pockets on its sides and two plastic lids${P.open === 'yes' ? ', one lid flipped open over full trash bags' : ', both closed'}.`;
+const DMP_ZONES = 'Zones colours: red = the steel body, yellow = the lids, green = the runners, blue = the fork pockets, rim and hinges (a skip: its rim, ribs and lifting lugs), purple = the trash bags.';
+const DMP_DEF = { kind: 'frontload', size: 1, open: 'no' };
+const DMP_PRESETS = [['Dumpster', {}], ['Dumpster, lid open', { open: 'yes' }], ["Builder's skip", { kind: 'skip' }]];
+const DMP_TABS = [{ id: 'shape', name: 'Dumpster', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['frontload', 'Front-load dumpster'], ['skip', "Builder's skip"]] }, srow('size', 'Size', 0.6, 1.3, 0.01), { k: 'open', l: 'Lid', type: 'choice', opts: [['no', 'Closed'], ['yes', 'One open']] }] }];
+const dumpsterOff = (k, P) => k === 'open' && P.kind === 'skip';
+const dumpsterWords = P => P.kind === 'skip' ? "A steel builder's skip: an open-top waste container with sloped ends, a box-section rim round the top, ribs down its sides and two lifting lugs at each end for a skip lorry's chains, on two runners." : `A steel front-load dumpster with a sloped top, fork pockets on its sides and two plastic lids${P.open === 'yes' ? ', one lid flipped open over full trash bags' : ', both closed'}.`;
+// (12-07 sizeonly) a BUILDER'S SKIP ("Small dumpster" was the dumpster scaled): a UK midi skip (4 yd: 2.6 m long at the
+// top, 1.75 m at the bottom, 1.5 m wide, 0.95 m deep), open on top: 6 mm plates (the long sides cut to the trapezoid, the
+// two ends sloping out, the floor), a 70 mm box-section rim round the top (3 mm into the plates), four ribs down each long
+// side, a lifting lug near each end of both sides (a backing plate, a round pin, a collar: where a skip lorry's chains
+// hook on), two runners under the floor. The Lid row does nothing here (there is no lid), so it is greyed.
+function skipMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, s = P.size, Lt = 2.6 * s, Lb = 1.75 * s, Ws = 1.5 * s, Hs = 0.95 * s, yb = 0.1, t = 0.006, yT = yb + Hs;
+  const body = [], prof = new THREE.Shape([[-Lb / 2, yb], [Lb / 2, yb], [Lt / 2, yT], [-Lt / 2, yT]].map(([x, y]) => new THREE.Vector2(x, y)));
+  for (const sz of [-1, 1]) body.push(new THREE.ExtrudeGeometry(prof, { depth: t, bevelEnabled: false }).translate(0, 0, sz > 0 ? Ws / 2 - t : -Ws / 2));   // the long sides
+  const dx = (Lt - Lb) / 2, le = Math.hypot(dx, Hs), a = Math.atan2(dx, Hs);
+  for (const sx of [-1, 1]) body.push(new THREE.BoxGeometry(t, le, Ws).rotateZ(-sx * a).translate(sx * ((Lb + Lt) / 4 - Math.cos(a) * t / 2), yb + Hs / 2 + Math.sin(a) * t / 2, 0));   // the sloping ends, outer face on the profile
+  body.push(new THREE.BoxGeometry(Lb, t, Ws - 0.002).translate(0, yb + t / 2, 0));   // the floor
+  add(tagMesh(tcMerge(body), 'cap'));
+  // the box-section rim (5 mm rounded edges), its long and end runs crossing at the corners
+  const rr = 0.07;
+  for (const sz of [-1, 1]) add(sfBox(Lt + 2 * rr - 0.006, rr, rr, 0, yT - rr + 0.015, sz * (Ws / 2 + rr / 2 - 0.003), 'glass', 0.005));   // along the sides
+  for (const sx of [-1, 1]) add(sfBox(rr, rr, Ws + 2 * rr - 0.006, sx * (Lt / 2 + rr / 2 - 0.003), yT - rr + 0.015, 0, 'glass', 0.005));   // across the ends
+  // four ribs down each long side, from the floor's level to 4 mm into the rim, 3 mm into the plate
+  for (const sz of [-1, 1]) for (const f of [-0.33, -0.11, 0.11, 0.33]) add(sfBox(0.05, yT - rr + 0.015 - yb - 0.02 + 0.004, 0.04, f * Lb, yb + 0.02, sz * (Ws / 2 + 0.02 - 0.003), 'glass', 0.004));
+  // a lifting lug near each end of both sides, 60 % up: a backing plate 3 mm into the side, a round pin, a collar on its end
+  const yl = yb + 0.6 * Hs, xl = Lb / 2 + 0.6 * dx - 0.2 * s;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { add(sfBox(0.16, 0.16, 0.015, sx * xl, yl - 0.08, sz * (Ws / 2 + 0.0075 - 0.003), 'glass', 0.003));
+    add(tagMesh(new THREE.CylinderGeometry(0.035, 0.035, 0.1, 24, 3).rotateX(Math.PI / 2).translate(sx * xl, yl, sz * (Ws / 2 + 0.05 - 0.002)), 'glass'));
+    add(tagMesh(new THREE.CylinderGeometry(0.06, 0.06, 0.016, 32).rotateX(Math.PI / 2).translate(sx * xl, yl, sz * (Ws / 2 + 0.098 - 0.002)), 'glass')); }
+  for (const sz of [-1, 1]) add(sfBox(Lb - 0.1, yb + 0.004, 0.1, 0, 0, sz * 0.32 * Ws, 'foot', 0.006));   // the runners, 4 mm into the floor
+  return centreGroup(new THREE.Group().add(g));
+}
 function dumpsterMesh(P) {
+  if (P.kind === 'skip') return skipMesh(P);
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, s = P.size, W = 1.98 * s, D = 1.3 * s, yb = 0.1, Hf = yb + 1.07 * s, Hb = yb + 1.32 * s, sl = 0.28 * s, sh = 0.3 * s, t = 0.006, open = P.open === 'yes';
   const prof = [[-D / 2, yb], [D / 2 - sl, yb], [D / 2, yb + sh], [D / 2, Hf], [-D / 2, Hb]], sp = new THREE.Shape(prof.map(([z, y]) => new THREE.Vector2(z, y)));
   const body = []; for (const sx of [-1, 1]) body.push(new THREE.ExtrudeGeometry(sp, { depth: t, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(sx > 0 ? W / 2 : -W / 2 + t, 0, 0));   // the side plates, cut to the profile
@@ -17915,7 +18026,7 @@ function dumpsterMesh(P) {
   for (const sx of [-1, 1]) rim.push(new THREE.BoxGeometry(0.1, 0.075, 0.95 * D).translate(sx * (W / 2 + 0.047), yb + 0.55 * s, -0.05 * D));   // the fork pockets, 3 mm into the 6 mm side plates (1 cm stuck out inside the bin, r98)
   // the hinge pin sits 7.5 cm behind the back so an open lid hanging from it clears the 2 cm back rim (by 5 mm)
   const hz = -D / 2 - 0.075, hy = Hb + 0.015; for (const x of [-0.42 * W, -0.08 * W, 0.08 * W, 0.42 * W]) rim.push(new THREE.BoxGeometry(0.05, 0.03, 0.1).translate(x, Hb, -D / 2 - 0.04));   // hinge brackets off the back rim
-  rim.push(new THREE.CylinderGeometry(0.012, 0.012, W, 16).rotateZ(Math.PI / 2).translate(0, hy, hz));   // the hinge pin through them
+  rim.push(new THREE.CylinderGeometry(0.012, 0.012, W, 24).rotateZ(Math.PI / 2).translate(0, hy, hz));   // the hinge pin through them
   add(tagMesh(tcMerge(rim), 'glass'));
   for (const sx of [-1, 1]) add(sfBox(0.1, yb + 0.004, D - 0.1, sx * 0.34 * W, 0, -0.03, 'foot', 0.006));   // the runners, 4 mm into the bottom
   // the lids in a hinge frame (origin on the pin, z toward the front along the slope al): the rim's top lies at local
@@ -17923,10 +18034,10 @@ function dumpsterMesh(P) {
   const ly = (Hb + 0.02 + (-hz - D / 2) * Math.tan(al) - hy) * Math.cos(al) - 0.003, Lt = tl + (-hz - D / 2) / Math.cos(al) + 0.05, lw = W / 2 - 0.012;
   for (const sx of [-1, 1]) { const lid = new THREE.Group(), fl2 = open && sx < 0;
     lid.add(sfBox(lw, 0.035, Lt, 0, ly, Lt / 2, 'label', 0.01)); lid.add(sfBox(lw, 0.06, 0.03, 0, ly - 0.025, Lt - 0.015, 'label', 0.008));   // the lid and its front lip, hanging over the front rim
-    lid.add(tagMesh(new THREE.CylinderGeometry(0.022, 0.022, lw - 0.02, 16).rotateZ(Math.PI / 2), 'label'));   // its hinge knuckle round the pin, into the lid's back edge
+    lid.add(tagMesh(new THREE.CylinderGeometry(0.022, 0.022, lw - 0.02, 32).rotateZ(Math.PI / 2), 'label'));   // its hinge knuckle round the pin, into the lid's back edge
     lid.position.set(sx * (W / 4 + 0.003), hy, hz); lid.rotation.x = fl2 ? Math.PI / 2 + 0.25 : al; add(lid); }   // open: flipped over, hanging down the back, its foot off the ground (at + 0.16 it went 3 mm under it and lifted the bin, r98)
   if (open) { const rnd = rng(7), bags = []; for (let i = 0; i < 6; i++) { const r = (0.22 + 0.08 * rnd()) * s, x = -W / 2 + 0.36 * s + (i % 3) * 0.27 * s, z = -D / 2 + 0.33 * s + Math.floor(i / 3) * 0.42 * s, y = yb + t + r * 0.8 - 0.03;
-      const bg = new THREE.SphereGeometry(r, 32, 16).scale(1, 0.8, 0.9).rotateY(rnd() * 3).translate(x, y, z), bp = bg.attributes.position;
+      const bg = new THREE.SphereGeometry(r, 64, 32).scale(1, 0.8, 0.9).rotateY(rnd() * 3).translate(x, y, z), bp = bg.attributes.position;
       for (let j = 0; j < bp.count; j++) bp.setY(j, Math.max(bp.getY(j), yb + t - 0.002));   // slumped: the bottom flattened 2 mm into the 6 mm floor plate
       bg.computeVertexNormals(); bags.push(bg); }
     add(tagMesh(tcMerge(bags), 'liquid')); }   // trash bags slumped on the bottom (a round bag poked 4 mm out under the plate, r98), clear of the side and back plates
@@ -44210,8 +44321,8 @@ const PROPS = {
   whiteboard: mkShape('whiteboard', WBD_DEF, WBD_PRESETS, WBD_TABS, whiteboardMesh, meshExtent(whiteboardMesh), whiteboardWords, () => false, P => P.stand === 'none' ? OFFICE_ZONES.replace(', the whiteboard stand', '') : OFFICE_ZONES),
   stapler: mkShape('stapler', STP_DEF, STP_PRESETS, STP_TABS, staplerMesh, meshExtent(staplerMesh), staplerWords, () => false, OFFICE_ZONES),
   radiator: mkShape('radiator', RADR_DEF, RADR_PRESETS, RADR_TABS, radiatorMesh, meshExtent(radiatorMesh), radiatorWords, () => false, RADR_ZONES),
-  bbq: mkShape('kettle grill', BBQ_DEF, BBQ_PRESETS, BBQ_TABS, bbqMesh, meshExtent(bbqMesh), bbqWords, () => false, BBQ_ZONES),
-  dumpster: mkShape('dumpster', DMP_DEF, DMP_PRESETS, DMP_TABS, dumpsterMesh, meshExtent(dumpsterMesh), dumpsterWords, () => false, DMP_ZONES),
+  bbq: mkShape('kettle grill', BBQ_DEF, BBQ_PRESETS, BBQ_TABS, bbqMesh, meshExtent(bbqMesh), bbqWords, bbqOff, BBQ_ZONES),
+  dumpster: mkShape('dumpster', DMP_DEF, DMP_PRESETS, DMP_TABS, dumpsterMesh, meshExtent(dumpsterMesh), dumpsterWords, dumpsterOff, DMP_ZONES),
   sharpener: mkShape('pencil sharpener', SHRP_DEF, SHRP_PRESETS, SHRP_TABS, sharpenerMesh, meshExtent(sharpenerMesh), sharpenerWords, () => false, SHRP_ZONES),
   protractor: mkShape('protractor', PTR_DEF, PTR_PRESETS, PTR_TABS, protractorMesh, meshExtent(protractorMesh), protractorWords, () => false, PTR_ZONES),
   crayons: mkShape('crayons', CRY_DEF, CRY_PRESETS, CRY_TABS, crayonsMesh, meshExtent(crayonsMesh), crayonsWords, () => false, CRY_ZONES),
