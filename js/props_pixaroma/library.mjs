@@ -29432,13 +29432,14 @@ function usbStickMesh(P) {
 }
 // PC TOWER (NZXT H510 210 W x 460 H x 428 D; H5 Flow 225 x 465 x 430; a small form factor case 185 x 292 x 376): a case on
 // four feet, a tempered glass side (+x) held by four thumbscrews, the front (+z) plain or a mesh with two big fans,
-// a power button and ports on top at the front, an exhaust grille on top, the I/O plate and slot covers at the back.
+// a power button and ports on top at the front, an exhaust grille on top; at the back the port panel, the graphics card,
+// slot covers, the exhaust fan and the power supply.
 const PCTW_ZONES = 'Zones colours: blue = the case, purple = the glass side panel, yellow = the front panel and the grilles, red = the fans, buttons, ports and screws, green = the feet.';
 const PCTW_DEF = { kind: 'glass' };
 const PCTW_PRESETS = [['PC tower', {}], ['PC tower with a mesh front', { kind: 'mesh' }], ['Small form factor PC', { kind: 'sff' }]];
 const PCTW_TABS = [{ id: 'shape', name: 'PC tower', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['glass', 'Mid-tower, plain front'], ['mesh', 'Mid-tower, mesh front with fans'], ['sff', 'Small form factor']] }] }];
-const pcTowerWords = P => P.kind === 'sff' ? 'A small form factor PC case with a glass side panel, ports on top, on four feet.'
-  : `A mid-tower PC case with a tempered glass side panel held by four thumbscrews, ${P.kind === 'mesh' ? 'a mesh front showing two big fans' : 'a plain front'}, ports and a power button on top, on four feet.`;
+const pcTowerWords = P => P.kind === 'sff' ? 'A small form factor PC case with a glass side panel, ports on top, on four feet; at the back the motherboard ports, the graphics card outputs, an exhaust fan and the power supply with its socket and switch.'
+  : `A mid-tower PC case with a tempered glass side panel held by four thumbscrews, ${P.kind === 'mesh' ? 'a mesh front showing two big fans' : 'a plain front'}, ports and a power button on top, on four feet; at the back the motherboard ports, the graphics card outputs, slot covers, an exhaust fan and the power supply with its socket and switch.`;
 function pcTowerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   const [W, H, D] = P.kind === 'sff' ? [0.185, 0.292, 0.376] : P.kind === 'mesh' ? [0.225, 0.465, 0.43] : [0.21, 0.46, 0.428];
@@ -29469,11 +29470,40 @@ function pcTowerMesh(P) {
   for (const x of [-0.035, -0.018]) add(sfBox(0.013, 0.0015, 0.005, x, top - 0.0005, D / 2 - 0.04, 'cap', 0.0005));
   add(fsCyl(0.003, 0.0015, 'y', 0.025, top + 0.0002, D / 2 - 0.04, 'cap', 16));
   add(sfBox(W * 0.6, 0.0015, D * 0.35, 0, top - 0.0005, -D * 0.2, 'label', 0.0006));
-  // back: the I/O plate, the slot covers, the exhaust fan grille
-  add(sfBox(0.045, Hb * 0.32, 0.002, -W * 0.25, yb + Hb * 0.56, -D / 2 - 0.0005, 'label', 0.0006));
-  const nSlots = P.kind === 'sff' ? 3 : 7;
-  for (let i = 0; i < nSlots; i++) add(sfBox(W * 0.55, 0.011, 0.002, W * 0.05, yb + Hb * 0.12 + i * 0.02, -D / 2 - 0.0005, 'label', 0.0006));
-  add(tagMesh(new THREE.TorusGeometry(Math.min(0.05, W * 0.22), 0.003, 8, 40).translate(W * 0.18, yb + Hb * 0.72, -D / 2), 'label'));
+  // back (12-07, back-view looker: 'no I/O panel': a bare plate, flat strips where the power supply belongs, a bare ring):
+  // the motherboard's port panel (USB pairs, network, USB-C, audio jacks), the graphics card's bracket on the top two
+  // slots (its outputs on the upper one, a vent on the lower, as a card hangs in a tower), 17 mm slot covers below, a
+  // thumbscrew each, the exhaust fan's grille + hub + 4 screws, and the power supply at the bottom (an ATX 150 x 86 or an
+  // SFX 125 x 63.5 face: a C14 power socket, a rocker switch, a vent); every part sits 0.5 mm into what holds it
+  const zb = -D / 2, sff = P.kind === 'sff', at = (w, h, d, x, y, zone, b = 0.0006) => add(sfBox(w, h, d, x, y, zb - d / 2 + 0.0005, zone, b));
+  const on = (w, h, d, x, y, zone, b = 0.0004) => add(sfBox(w, h, d, x, y, zb - 0.0015 - d / 2 + 0.0005, zone, b));   // on a 2 mm plate
+  const ioH = Hb * 0.32, ioX = -W * 0.25, ioB = yb + Hb * 0.56;
+  at(0.045, ioH, 0.002, ioX, ioB, 'label');
+  { let y = ioB + ioH - 0.01; const port = (w, h, x, d = 0.003) => on(w, h, d, x, y - h, 'cap');
+    for (let k = 0; k < (sff ? 1 : 2); k++) { port(0.0131, 0.0057, ioX); y -= 0.009; port(0.0131, 0.0057, ioX); y -= 0.0057 + 0.008; }
+    port(0.016, 0.0135, ioX, 0.004); y -= 0.0135 + 0.008;
+    if (!sff) { port(0.0084, 0.0026, ioX - 0.007); port(0.0084, 0.0026, ioX + 0.007); y -= 0.0026 + 0.008; }
+    for (let k = 0; k < 3; k++) { add(fsCyl(0.003, 0.003, 'z', ioX, y - 0.003, zb - 0.0025, 'cap', 16)); y -= 0.0085; } }
+  const nSlots = sff ? 3 : 7, sw = W * 0.55, sx = W * 0.05, pitch = 0.0203, s0 = ioB - 0.022 - (nSlots - 1) * pitch;
+  for (let i = 0; i < nSlots - 2; i++) at(sw, 0.017, 0.002, sx, s0 + i * pitch, 'label');
+  { const gy = s0 + (nSlots - 2) * pitch; at(sw, pitch + 0.017, 0.002, sx, gy, 'label');
+    for (let k = 0; k < 4; k++) { const h = k === 3 ? 0.0045 : 0.0065; on(k === 3 ? 0.014 : 0.016, h, 0.003, sx - sw / 2 + 0.018 + k * 0.022, gy + pitch + 0.0085 - h / 2, 'cap'); }
+    for (let k = 0; k < 9; k++) on(0.0025, 0.009, 0.0015, sx - sw / 2 + 0.012 + k * (sw - 0.024) / 8, gy + 0.004, 'label', 0.0003); }
+  for (let i = 0; i < nSlots; i++) add(fsCyl(0.0035, 0.004, 'z', sx + sw / 2 + 0.006, s0 + i * pitch + 0.0085, zb - 0.0015, 'cap', 16));
+  { const R = Math.min(0.05, W * 0.22), fx = W * 0.18, fy = yb + Hb * 0.72, s = R * 1.1, n = Math.round((2 * R - 0.012) / 0.0055);
+    add(tagMesh(new THREE.TorusGeometry(R, 0.003, 8, 40).translate(fx, fy, zb), 'label'));
+    const rh = R * 0.36; add(fsCyl(rh, 0.0025, 'z', fx, fy, zb - 0.00075, 'cap', 32));   // the hub, level with the bars: they stop at its rim
+    for (let k = 0; k <= n; k++) { const yy = -R + 0.006 + k * (2 * R - 0.012) / n, c = Math.sqrt(Math.max(0, (R - 0.0028) ** 2 - yy * yy));   // each bar's end 0.2 mm into the ring
+      if (Math.abs(yy) + 0.00075 < rh) { const hx = Math.sqrt(rh * rh - yy * yy) - 0.0004; if (c - hx > 0.003) for (const sg of [-1, 1]) at(c - hx, 0.0015, 0.0025, fx + sg * (c + hx) / 2, fy + yy - 0.00075, 'label', 0.0004); }
+      else if (c > 0.003) at(2 * c, 0.0015, 0.0025, fx, fy + yy - 0.00075, 'label', 0.0004); }
+    for (const a of [-1, 1]) for (const b of [-1, 1]) add(fsCyl(0.0028, 0.003, 'z', fx + a * s, fy + b * s, zb - 0.001, 'cap', 16)); }
+  { const pw = sff ? 0.125 : 0.15, ph = sff ? 0.0635 : 0.086, px = -W / 2 + 0.012 + pw / 2, py = yb + 0.006, cx = px - pw / 2 + 0.022, cy = py + ph / 2;
+    at(pw, ph, 0.002, px, py, 'label');
+    on(0.031, 0.0025, 0.004, cx, cy + 0.0095, 'cap'); on(0.031, 0.0025, 0.004, cx, cy - 0.012, 'cap');
+    for (const s of [-1, 1]) on(0.0025, 0.019, 0.004, cx + s * 0.01425, cy - 0.0095, 'cap');
+    for (const [x, y] of [[-0.0065, -0.004], [0.0065, -0.004], [0, 0.003]]) on(0.0012, 0.0045, 0.003, cx + x, cy + y - 0.00225, 'cap', 0.0003);
+    on(0.011, 0.016, 0.005, cx + 0.026, cy - 0.008, 'cap', 0.001);
+    for (let x = cx + 0.042; x <= px + pw / 2 - 0.008 + 1e-6; x += 0.0055) on(0.0015, ph - 0.016, 0.0015, x, py + 0.008, 'label', 0.0003); }
   return centreGroup(new THREE.Group().add(g));
 }
 /* ======================= HOME 3 (11-28, metres; sizes in refs_group3.md 43-47) ======================= */
