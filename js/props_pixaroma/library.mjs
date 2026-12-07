@@ -45184,18 +45184,23 @@ function sunsMesh(P) {
 // the face parts now blend over 40-100 mm, so the mesh can follow them, and the mouth is built like San Lorenzo
 // Monument 1's: flaring nose wings in soft creases, a philtrum groove, an everted upper lip in two lobes with a centre
 // tubercle, a full lower lip, a soft parted line between them and dimpled corners; heavy upper lids over the eyes.
-function olmcFace(f, x, y, z) {   // the face parts on a field f (shared by the colossal head and the greenstone mask)
+function olmcFace(f, x, y, z, mask = false) {   // the face parts on a field f (shared by the colossal head and the greenstone mask)
   const ax = Math.abs(x);
   f = sdMin(f, sdEll(ax, y, z, 0.5, 0.95, 0.62, 0.4, 0.42, 0.25), 0.15);   // heavy cheeks
   f = sdMin(f, sdEll(x, y, z, 0, 1.66, 0.8, 0.75, 0.08, 0.12), 0.08);   // the brow
   // (12-07 round 2, the coordinator: the eyes read as a stack of 3-4 horizontal stripes, like blinds) ALMOND eyes as on the
   // San Lorenzo heads, one shape per lid: a soft crease under the brow, ONE almond opening cut back into the face, a smooth
   // eyeball filling it, one rolled lid round it, the upper heavy and overhanging, the lower puffy
+  if (mask) {   // (12-07 round 2b) the mask keeps its first eyes: the round-2 almonds stood off its narrower, curving shell as flaps
+    f = sdMax(f, -sdEll(ax, y, z, 0.53, 1.5, 0.86, 0.27, 0.14, 0.14), 0.06);   // a socket, a recessed eyeball under a heavy lid
+    f = sdMin(f, sdEll(ax, y, z, 0.53, 1.49, 0.73, 0.22, 0.11, 0.1), 0.05);
+    f = sdMin(f, sdEll(ax, y, z, 0.53, 1.565, 0.79, 0.26, 0.055, 0.085), 0.045); } else {
   f = sdMax(f, -sdEll(ax, y, z, 0.53, 1.65, 0.86, 0.3, 0.06, 0.12), 0.08);   // the crease under the brow, shallow
   const al = c2Lens(ax, y, 0.53, 1.497, 0.046, 0.22) - 0.03, up = Math.tanh((y - 1.497) / 0.03);   // the almond's outline, its corners rounded 30 mm
   f = sdMax(f, -Math.max(al - 0.015, 0.8 - z), 0.03);   // the eye's opening, cut back into the face
   f = sdMin(f, sdEll(ax, y, z, 0.53, 1.495, 0.79, 0.23, 0.095, 0.145), 0.025);   // the eyeball, one smooth surface filling it just behind the lids
   f = sdMin(f, Math.hypot(al, z - 0.89 - 0.02 * up) - 0.036 - 0.012 * up, 0.035);   // ONE rolled lid round the almond: the upper one heavy and overhanging, the lower one puffy
+  }
   f = sdMin(f, sdMin(sdCap(x, y, z, [0, 1.62, 0.85], [0, 1.14, 0.99], 0.15), sdMin(sdEll(x, y, z, 0, 1.03, 1.0, 0.2, 0.15, 0.15), sdEll(ax, y, z, 0.24, 0.99, 0.88, 0.15, 0.13, 0.15), 0.07), 0.08), 0.13);   // the nose: a broad bridge, a round tip, flaring wings (round 2: the tip and the wings met in a HARD min, a crease the grid served as a serrated line down the nose's side)
   f = sdMin(f, sdEll(x, y, z, 0, 0.84, 0.94, 0.26, 0.09, 0.1), 0.09);   // the skin between the nose and the lip (a slit under the 25 mm mesh tore here)
   f = sdMax(f, -sdEll(ax, y, z, 0.12, 0.925, 1.0, 0.08, 0.055, 0.065), 0.085);   // the nostrils, soft dents under the wings (a 40 mm dent on the grid left a serrated line where the wing meets the cheek)
@@ -45218,11 +45223,11 @@ function olmcF(x, y, z) {
 // LACMA's (17 x 15 x 10 cm): the same face on a shallow shell cut to the face's outline, hollow behind, no helmet, a
 // drilled hole at each side; shown upright on a museum mount (a block and a rod into the back)
 function olmcMaskF(x, y, z) {
-  let f = olmcFace(sdEll(x, y, z, 0, 1.05, 0.38, 0.74, 0.95, 0.62), x, y, z);
+  let f = olmcFace(sdEll(x, y, z, 0, 1.05, 0.38, 0.74, 0.95, 0.62), x, y, z, true);
   f = Math.max(f, (Math.hypot(x / 0.7, (y - 1.04) / 0.86) - 1) * 0.7, 0.6 - z);   // the face's outline, the back cut flat
   f = Math.max(f, -sdEll(x, y, z, 0, 1.05, 0.38, 0.62, 0.83, 0.5));   // hollow behind
   const px = Math.abs(x) - 0.54, py = y - 1.18, pz = z - 0.795, t = px * 0.674 + pz * 0.738;   // the side holes drilled square to the shell (straight front to back, the shell's steep side left a sliver)
-  return sdMax(f, -Math.min(Math.hypot(px - 0.674 * t, py, pz - 0.738 * t) - 0.058, Math.hypot(x, y - 1.82) - 0.05), 0.012); }   // (round 2) holes 2.5 grid steps across tore: 7 steps now, the side ones 9 cm in from the rim   // the drilled holes (sides and top)
+  return sdMax(f, -Math.min(Math.hypot(px - 0.674 * t, py, pz - 0.738 * t) - 0.058, Math.hypot(x, y - 1.74) - 0.05), 0.012); }   // (round 2b) the top hole 8 cm lower: at 1.82 it broke through the rim as a notch   // (round 2) holes 2.5 grid steps across tore: 7 steps now, the side ones 9 cm in from the rim   // the drilled holes (sides and top)
 const OLMC_ZONES = 'Zones colours: blue = the stone head or the greenstone mask, green = the museum mount.';
 const OLMC_DEF = { kind: 'head', size: 1 };
 const OLMC_PRESETS = [['Olmec colossal head', {}], ['Olmec greenstone mask', { kind: 'mask' }]];
@@ -45231,7 +45236,7 @@ const olmcWords = P => { if (P.kind === 'mask') { const h = 17 * P.size; return 
   const h = 2.9 * P.size; return `An Olmec colossal head about ${h < 2 ? `${Math.round(h * 100)} cm` : `${Math.round(h * 10) / 10} m`} tall: a huge boxy stone head with rounded top corners wearing a close-fitting cap with two seams down its front, a wide band and flat ear flaps, heavy-lidded almond eyes, a broad flat nose with flaring nostrils, full cheeks and thick everted lips slightly parted, its back flat, standing on the ground.`; };
 function olmcMesh(P) { const g = new THREE.Group();
   if (P.kind === 'mask') {   // built in the head's units, scaled to a 17 cm mask (0.1)
-    const m = new THREE.Group(); m.add(tagMesh(mdvSd('olmec-mask2', olmcMaskF, [-0.8, 0.1, 0.55], [0.8, 2.0, 1.2], 0.016), 'glass'));
+    const m = new THREE.Group(); m.add(tagMesh(mdvSd('olmec-mask3', olmcMaskF, [-0.8, 0.1, 0.55], [0.8, 2.0, 1.2], 0.016), 'glass'));
     m.position.y = 0.55; g.add(m);   // the chin 0.1 above the mount's block (its lowest point is at y ~0.15)
     g.add(tagMesh(roundBoxGeo(1.0, 0.3, 0.6, 0.05, 8).translate(0, 0, 0.75), 'foot'));   // the block
     let lo = 0.6, hi = 1.0; for (let k = 0; k < 30; k++) { const mid = (lo + hi) / 2; if (olmcMaskF(0, 1.0, mid) < 0) hi = mid; else lo = mid; }   // the rod meets the mask's back at y 1.0 (mask units)
