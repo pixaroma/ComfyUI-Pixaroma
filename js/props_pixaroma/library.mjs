@@ -15616,18 +15616,24 @@ const bustWords = () => 'A classical marble bust of a young man on a round socle
 const bustSS = (a, b, t) => { const u = Math.min(1, Math.max(0, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
 function bustSurf(dx, dy, dz) {   // a unit direction -> the head's surface point (head centre at 0)
   const low = bustSS(0.05, -0.95, dy), x = dx * 0.077 * (1 - 0.2 * low * low), y = dy * 0.115;
-  let z = dz * (dz > 0 ? 0.098 : 0.104) + (dz > 0 ? dz * 0.045 * low * low : 0);
+  let z = dz * (dz > 0 ? 0.098 : 0.104) + (dz > 0 ? dz * 0.024 * low * low : 0);   // (12-07 hunt) the lower face pushed 0.024 (0.045 put the mouth out like a snout over a flat upper face)
   const G = (cx, cy, sx, sy) => Math.exp(-((x - cx) ** 2) / (2 * sx * sx) - ((y - cy) ** 2) / (2 * sy * sy)), ax = Math.abs(x);
   const tn = Math.min(1, Math.max(0, (0.012 - y) / 0.045));
   let nose = (0.004 + 0.017 * Math.pow(tn, 1.4)) * Math.exp(-(x * x) / (2 * (0.006 + 0.006 * tn) ** 2));
-  if (y < -0.033) nose *= Math.exp(-(((y + 0.033) / 0.007) ** 2)); if (y > 0.012) nose *= Math.exp(-(((y - 0.012) / 0.008) ** 2));
+  if (y < -0.033) nose *= Math.exp(-(((y + 0.033) / 0.007) ** 2)); if (y > 0.006) nose *= Math.exp(-(((y - 0.006) / 0.008) ** 2));
+  const eu = (ax - 0.031) / 0.0125, ew = Math.max(0, 1 - eu * eu), ey = y - 0.002, es = Math.sqrt(ew);   // across the eye's almond: 0 at its corners
+  const lids = (0.0026 * Math.exp(-((ey - 0.0055 * es) ** 2) / (2 * 0.0018 ** 2)) + 0.0006 * Math.exp(-((ey + 0.0044 * es) ** 2) / (2 * 0.0016 ** 2))) * Math.min(1, 3 * ew);   // faded to 0 at the corners
   const d = nose + 0.006 * G(0.013, -0.038, 0.006, 0.005) + 0.006 * G(-0.013, -0.038, 0.006, 0.005)   // the nose, the nostrils
-    - 0.010 * (G(0.031, 0.003, 0.013, 0.009) + G(-0.031, 0.003, 0.013, 0.009))   // the eye sockets
-    + 0.004 * Math.exp(-((ax - 0.03) ** 2) / (2 * 0.02 * 0.02) - ((y - 0.021) ** 2) / (2 * 0.007 * 0.007))   // the brow
+    - 0.012 * (G(0.031, 0.003, 0.013, 0.009) + G(-0.031, 0.003, 0.013, 0.009))   // the eye sockets
+    + 0.0085 * (G(0.031, 0.002, 0.0085, 0.0045) + G(-0.031, 0.002, 0.0085, 0.0045))   // (12-07 hunt) the blank eyeball carved IN the socket, an almond dome under the lid (a separate ball stood out of the face like a bead)
+    + lids   // (12-07 hunt) the lids: a ridge along each almond's upper and lower arc, meeting at the corners
+    + 0.006 * G(0, 0.014, 0.017, 0.011) + 0.0025 * G(0, 0.024, 0.016, 0.009)   // the nose's root and the brows' middle filled: brow and nose in one line, the classical profile (no crease between the brows)
+    + 0.004 * Math.exp(-((Math.sqrt(x * x + 0.00004) - 0.03) ** 2) / (2 * 0.02 * 0.02) - ((y - 0.021) ** 2) / (2 * 0.007 * 0.007))   // the brow, (12-07 hunt) on a SMOOTH |x| (the plain |x| put a kink at the middle: a crease up the forehead)
+    + 0.006 * G(0, 0.042, 0.035, 0.02)   // (12-07 hunt) the forehead fuller above the brow (it sloped back 34 deg from the brow, an ape's)
     + 0.005 * (G(0.048, -0.018, 0.016, 0.012) + G(-0.048, -0.018, 0.016, 0.012))   // the cheekbones
-    + 0.0045 * G(0, -0.056, 0.016, 0.0045) + 0.005 * G(0, -0.068, 0.014, 0.005) - 0.003 * G(0, -0.062, 0.019, 0.0018)   // the lips and the line between
-    - 0.002 * (G(0.02, -0.062, 0.004, 0.004) + G(-0.02, -0.062, 0.004, 0.004)) + 0.004 * G(0, -0.093, 0.02, 0.012);   // the mouth's corners, the chin
-  z += d * bustSS(0.35, 0.8, dz);
+    + 0.0035 * G(0, -0.056, 0.013, 0.0045) + 0.004 * G(0, -0.068, 0.012, 0.005) - 0.003 * G(0, -0.062, 0.014, 0.0018)   // the lips and the line between, (12-07 hunt) 5 cm wide (a 7 cm line ran out into the cheeks: a beak in 3/4)
+    - 0.002 * (G(0.018, -0.062, 0.004, 0.004) + G(-0.018, -0.062, 0.004, 0.004)) - 0.0015 * G(0, -0.078, 0.014, 0.004);   // the mouth's corners, the dent over the chin
+  z += d * bustSS(0.35, 0.8, dz) + 0.018 * G(0, -0.095, 0.017, 0.0085) * bustSS(0.05, 0.4, dz);   // (12-07 hunt) a firm chin, its underside going back to the throat, faded on its own lower gate (the face's gate at dz 0.35-0.8 faded a 4 mm chin to nothing: the jaw ran back into the neck under the lips, a snout from the side)
   return [x, y, z]; }
 const BUST_GEO = {};
 function bustMesh() {
@@ -15648,12 +15654,13 @@ function bustMesh() {
     d = sdMax(d, -(z + 0.058) - 0.6 * Math.max(0, y - 0.33), 0.016);   // the back flattened below the neck (it was a round pillow from the side)
     return sdMax(d, 0.146 + 0.09 * Math.max(0, (ax - 0.08) / 0.12) ** 2 - y, 0.008); }, [-0.24, 0.13, -0.1], [0.24, 0.45, 0.13], 0.003);
   add(tagMesh(BUST_GEO.torso.clone(), 'cap'));
-  const head = new THREE.SphereGeometry(1, 96, 72).rotateY(-Math.PI / 2), hp = head.attributes.position, v = new THREE.Vector3();   // its seam turned to the back
-  for (let i = 0; i < hp.count; i++) { v.fromBufferAttribute(hp, i); const [x, y, z] = bustSurf(v.x, v.y, v.z); hp.setXYZ(i, x + hc[0], y + hc[1], z + hc[2]); }
+  const head = new THREE.SphereGeometry(1, 256, 192).rotateY(-Math.PI / 2), hp = head.attributes.position, v = new THREE.Vector3();   // its seam turned to the back; (12-07 hunt) 256 x 192, about 2 mm a step on the face, so the eyes carved in it are smooth
+  for (let i = 0; i < hp.count; i++) { v.fromBufferAttribute(hp, i);
+    const al = Math.acos(clamp(v.z, -1, 1)), al2 = al * (0.4 + 0.6 * al / Math.PI), sr = Math.hypot(v.x, v.y);   // (12-07 hunt) the grid packed toward the face (2.5x at its middle, 1.5x sparser at the back under the hair): the lids crossing the columns at a slant showed comb teeth
+    if (sr > 1e-9) { const k = Math.sin(al2) / sr; v.set(v.x * k, v.y * k, Math.cos(al2)); }
+    const [x, y, z] = bustSurf(v.x, v.y, v.z); hp.setXYZ(i, x + hc[0], y + hc[1], z + hc[2]); }
   head.computeVertexNormals(); add(tagMesh(head, 'cap'));
-  for (const s of [-1, 1]) { const [, , zs] = bustSurf(...new THREE.Vector3(s * 0.4, 0.026, 0.92).normalize().toArray());
-    let best = null; for (let i = 0; i < hp.count; i++) { const px = hp.getX(i) - hc[0], py = hp.getY(i) - hc[1], pz = hp.getZ(i) - hc[2]; if (pz > 0.03) { const e = (px - s * 0.031) ** 2 + (py - 0.003) ** 2; if (!best || e < best[0]) best = [e, pz]; } }
-    add(tagMesh(new THREE.SphereGeometry(0.0125, 20, 14).translate(s * 0.031 + hc[0], 0.003 + hc[1], (best ? best[1] : zs) - 0.0035 + hc[2]), 'cap'));   // the eyeball, its front about level with the face round the socket
+  for (const s of [-1, 1]) {   // (12-07 hunt) the eyes are carved in the head's field now (no eyeball meshes)
     // (12-07 hunt) the ear (it was one squashed ball, an oval disc on the side of the head): an egg-shaped plate narrowing
     // down into the lobe, a rim (helix) over its top and down its back, thickest at the top, and the whole ear turned so
     // its back edge stands off the head (its front edge goes into it)
