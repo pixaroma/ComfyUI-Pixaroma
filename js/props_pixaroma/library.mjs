@@ -16263,15 +16263,47 @@ function bustMesh() {
       return sdMax(d, -sdEllF(X, Y, Z, 0.008, -0.003, 0.002, 0.005, 0.0095, 0.0075), 0.002); };
     BUST_GEO.ear = [-1, 1].map(s => sdNets((x, y, z) => earF(s * x, y, z), [s > 0 ? -0.005 : -0.013, -0.035, -0.024], [s > 0 ? 0.013 : 0.005, 0.036, 0.017], 0.0008)); }
   [-1, 1].forEach((s, k) => { const ear = tagMesh(BUST_GEO.ear[k].clone(), 'cap'); ear.rotation.y = -s * 0.32; ear.position.set(s * 0.0755 + hc[0], -0.01 + hc[1], -0.008 + hc[2]); g.add(ear); });
-  // the hair: ONE cap over the skull in wavy locks combed in sweeping strands (700 identical balls read as bubble wrap),
-  // rising out of the skin along a soft hairline (5 mm under the skin outside it)
-  const hair = new THREE.SphereGeometry(1, 300, 220).rotateY(-Math.PI / 2), ha = hair.attributes.position;   // (12-07 hunt) 300 x 220: at 160 x 120 the 28-35 waves a turn, running ACROSS the grid, had under 5 points each and came out stair-stepped
+  // the hair: ONE cap over the skull, rising out of the skin along a soft hairline (5 mm under the skin outside it).
+  // (round 5, the coordinator: the round-4 rows of round curls read as bubble wrap / a Buddha's snail curls) classical
+  // LOCKS, as on Augustus or Antinous: ~140 comma / flame tufts seeded over the scalp (a jittered Fibonacci spread, a fixed
+  // seed), each flowing AWAY from a crown whorl at the top-back (swirling round it), turned up to 17 deg off that flow,
+  // 15-22 mm wide and 2-2.7x as long, 3.6-5.6 mm proud, rounded right across (a steeper edge, against the 1.7 mm mesh
+  // step, came out as comb teeth): a rounded root, an S-curved body with a shallow groove down it, a tip that hooks
+  // to one side; laid like ROOF TILES (the locks nearer the whorl drawn last, each resting partly on what lies under it, so
+  // its tip overlaps the next one's root); a drilled hole in the hook of every other lock; the bare gaps between locks sink
+  // to the hair's base (the deep drill shadows). The fringe locks are cut where they reach 0.04 past the hairline, so
+  // their hooked tips curl onto the forehead
+  if (!BUST_GEO.locks) { const Wn = Math.hypot(0, 0.75, 0.66), WV = [0, 0.75 / Wn, -0.66 / Wn], LK = [];
+    let sd = 20261207; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nrm = a => { const l = Math.hypot(a[0], a[1], a[2]); return a.map(c => c / l); };
+    const lineOf = p => p[1] - (0.2 + 0.35 * bustSS(0.3, 0.9, p[2]) - 0.65 * bustSS(-0.2, -0.8, p[2]));
+    const N = 320; for (let k = 0; k < N; k++) { const yy = 1 - 2 * (k + 0.5) / N, rr = Math.sqrt(1 - yy * yy), fi = k * 2.399963;
+      const p = nrm([rr * Math.cos(fi) + (rnd() - 0.5) * 0.08, yy + (rnd() - 0.5) * 0.08, rr * Math.sin(fi) + (rnd() - 0.5) * 0.08]);
+      const c = dot(p, WV), ph = Math.acos(clamp(c, -1, 1)), Wd = 0.18 + 0.09 * rnd(), sg = rnd() < 0.5 ? -1 : 1, H = 0.0036 + 0.002 * rnd(), dr = rnd() < 0.5, tw = (rnd() - 0.5) * 0.6;
+      let Len = Wd * (2 + 0.7 * rnd());
+      if (lineOf(p) < -0.03 || ph < 0.06) continue;
+      const f0 = nrm([c * p[0] - WV[0], c * p[1] - WV[1], c * p[2] - WV[2]]), e0 = crs(p, f0), sw = 1.1 * Math.exp(-ph / 0.5) + tw;
+      const f = f0.map((q, i) => q * Math.cos(sw) + e0[i] * Math.sin(sw)), e = crs(p, f);
+      for (let s = 0.02; s < Len; s += 0.02) if (lineOf(p.map((q, i) => q * Math.cos(s) + f[i] * Math.sin(s))) < -0.08) { Len = Math.max(1.1 * Wd, s); break; }
+      LK.push({ p, f, e, Wd, Len, H, sg, dr, ph, cr: Math.cos(Math.min(1.4, Len + Wd)) }); }
+    LK.sort((a, b) => b.ph - a.ph); BUST_GEO.locks = LK; }
+  const LK = BUST_GEO.locks;
+  const lockH = (dx, dy, dz) => { let Hh = 0;   // the locks composited far-from-the-whorl first
+    for (const k of LK) { const ps = dx * k.p[0] + dy * k.p[1] + dz * k.p[2]; if (ps < k.cr) continue;
+      const t = Math.atan2(dx * k.f[0] + dy * k.f[1] + dz * k.f[2], ps) / k.Len; if (t < -0.08 || t > 1) continue;
+      const w = Math.atan2(dx * k.e[0] + dy * k.e[1] + dz * k.e[2], ps), tc = clamp(t, 0, 1), W = k.Wd;
+      const vc = W * (0.2 * Math.sin(2 * Math.PI * tc) + k.sg * 0.5 * bustSS(0.6, 1, tc) ** 2), hw = 0.5 * W * bustSS(-0.08, 0.18, t) * Math.pow(1 - tc, 0.45);
+      if (hw < 1e-6) continue; const q = (w - vc) / hw; if (q * q >= 1) continue;
+      const body = Math.sqrt(1 - q * q), a = bustSS(0, 0.95, body);
+      const hh = k.H * Math.pow(body, 0.8) * (0.85 + 0.25 * Math.sin(Math.PI * tc)) * (1 - 0.14 * Math.exp(-((q / 0.3) ** 2)) * bustSS(0.05, 0.2, tc) * (1 - bustSS(0.7, 0.9, tc)));
+      Hh = Hh * (1 - a) + (hh + 0.3 * Hh) * a;
+      if (k.dr) { const du = (t - 0.9) * k.Len / (0.15 * W), dv = (w - (W * (0.2 * Math.sin(2 * Math.PI * 0.9) + k.sg * 0.5 * bustSS(0.6, 1, 0.9) ** 2) - k.sg * 0.28 * W)) / (0.15 * W);
+        Hh = Math.max(0, Hh - 0.007 * Math.exp(-(du * du + dv * dv))); } }
+    return Hh; };
+  const hair = new THREE.SphereGeometry(1, 400, 290).rotateY(-Math.PI / 2), ha = hair.attributes.position;   // (round 5) 400 x 290, about 1.2 mm a step: the locks' 4-6 mm walls showed comb teeth at 300 x 220; (12-07 hunt) 300 x 220: at 160 x 120 the 28-35 waves a turn, running ACROSS the grid, had under 5 points each and came out stair-stepped
   for (let i = 0; i < ha.count; i++) { v.fromBufferAttribute(ha, i); const dx = v.x, dy = v.y, dz = v.z;
-    const line = 0.2 + 0.35 * bustSS(0.3, 0.9, dz) - 0.65 * bustSS(-0.2, -0.8, dz), m = bustSS(0, 0.3, dy - line), th = Math.atan2(-0.835 * dy - 0.55 * dz, dx), ph = Math.acos(clamp(0.55 * dy - 0.835 * dz, -1, 1));   // angles about the WHORL at the back of the crown (about the top, the strands met in a starburst seen from above)
-    // (round 4, the user: from the back the strands met in a pinwheel) ROWS OF CURLS round the head's vertical axis, the
-    // classical way: rows 0.11 rad apart from the crown down, each row staggered half a curl, a rounded dome per curl
-    const la = Math.acos(clamp(dy, -1, 1)), rr = la / 0.11, ri = Math.round(rr), rf = rr - ri, ring = Math.max(0.12, Math.sin(ri * 0.11)), nc = Math.max(1, Math.round(2 * Math.PI * ring / 0.11)), az = Math.atan2(dz, dx) / (2 * Math.PI) * nc + 0.5 * (ri % 2) + 0.31 * ri, cf = az - Math.round(az), cd = Math.sqrt(rf * rf + (cf * 2 * Math.PI * ring / (0.11 * nc)) ** 2 * nc * nc / (nc * nc));
-    const curlB = Math.pow(Math.max(0, 1 - (cd / 0.48) ** 2), 0.7), off = -0.005 + m * (0.009 + 0.0065 * curlB);   // a dome inside its cell (radius 0.48 < half a cell: it reaches 0 before the next curl takes over, no cliff)   // th, ph kept for the hairline
+    const line = 0.2 + 0.35 * bustSS(0.3, 0.9, dz) - 0.65 * bustSS(-0.2, -0.8, dz), m = bustSS(0, 0.3, dy - line), mL = bustSS(-0.17, 0.03, dy - line);   // the locks fade out over 16 mm at the hairline (over 7 mm their 4-9 mm walls stair-stepped on the mesh)
+    const off = -0.005 + m * 0.0085 + mL * lockH(dx, dy, dz);
     const [x, y, z] = bustSurf(dx, dy, dz); ha.setXYZ(i, x + dx * off + hc[0], y + dy * off + hc[1], z + dz * off + hc[2]); }
   hair.computeVertexNormals(); add(tagMesh(hair, 'label'));
   return centreGroup(new THREE.Group().add(g));
