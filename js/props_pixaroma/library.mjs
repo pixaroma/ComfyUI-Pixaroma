@@ -18543,14 +18543,24 @@ function proofBasketMesh(P) {
   for (let y = cr; y < H; ) { const rr = rb + sl * (y - cr); pts.push(at(rr, t, y)); t += 0.004 / Lp(rr); y = cr + dy * (t - t0); }
   // the rim is finished the way real ones are: over its last half turn the cane thins to 35 % and sinks onto the coil
   // below (cut off at full thickness it stood up as a stub)
-  const fe = Math.min(0.5, (Math.PI * rt + 2 * a) / 0.004 / pts.length), fA = t => (t > 1 - fe ? 1 - 0.65 * sstep(1 - fe, 1, t) : 1);
-  pts.forEach((q, i) => { q.y -= cr * (1 - fA(i / (pts.length - 1))); });
+  // (12-07, the user: the end ran off over the rim as a loose thin strand) the last half turn now thins only to 60 % and
+  // sinks right DOWN into the coil below (1.7 canes), so the end tucks in; the last full turn below it is 25 % thicker
+  // (the finished rim coil); the first 4 cm thin to 55 % into the wound core (the inner end was a blunt square stub)
+  const fe = Math.min(0.5, (Math.PI * rt + 2 * a) / 0.004 / pts.length), fT = Math.min(0.5, 2 * fe), sink = t => (t > 1 - fe ? 1.7 * sstep(1 - fe, 1, t) : 0);
+  const fA = t => (t > 1 - fe ? 1.25 - 0.65 * sstep(1 - fe, 1, t) : t > 1 - fT ? 1 + 0.25 * sstep(1 - fT, 1 - fe, t) : 1) * (1 - 0.45 * (1 - sstep(0, Math.min(0.2, 0.04 / (0.004 * pts.length)), t)));
+  pts.forEach((q, i) => { q.y -= cr * sink(i / (pts.length - 1)); });
   // (12-06 23:10) 2 segments per 4 mm point: at one a point the base's first turn (6 mm round) had ~9 sides and read as a pinched pentagon knot in the middle of the floor
   const crv = new THREE.CatmullRomCurve3(pts), T = 2 * pts.length, geo = new THREE.TubeGeometry(crv, T, cr, 8, false), gp = geo.attributes.position, cen = new THREE.Vector3();
   for (let i = 0; i <= T; i++) { const f = fA(i / T); if (f === 1) continue; crv.getPointAt(i / T, cen);
     for (let j = 0; j <= 8; j++) { const q = i * 9 + j; gp.setXYZ(q, cen.x + (gp.getX(q) - cen.x) * f, cen.y + (gp.getY(q) - cen.y) * f, cen.z + (gp.getZ(q) - cen.z) * f); } }
   const e0 = pts[0], e1 = pts[pts.length - 1];
-  g.add(tagMesh(tcMerge([geo, new THREE.SphereGeometry(cr, 10, 8).translate(e0.x, e0.y, e0.z), new THREE.SphereGeometry(cr * 0.35, 8, 6).translate(e1.x, e1.y, e1.z)]), 'glass'));   // the cane's two ends rounded
+  // (12-07, the user: a HOLE in the middle (round) and an open slit (oval), the floor showing) the coil starts from a
+  // tightly wound core: a low rounded boss under the first turn (a racetrack for the oval), so nothing shows through
+  const rc = (oval ? 0.001 : 0.009) + cr * 0.9, core = [[0, 0], [rc * 0.92, 0], [rc, cr * 0.5], [rc * 0.97, cr * 1.2], [rc * 0.8, cr * 1.75], [rc * 0.45, cr * 2.0], [0, cr * 2.05]];
+  const cg = new THREE.LatheGeometry(core.map(([x, y]) => new THREE.Vector2(x, y)), 48), cp = cg.attributes.position;
+  if (a) for (let i = 0; i < cp.count; i++) { const x = cp.getX(i); if (Math.abs(x) > 1e-7) cp.setX(i, x + Math.sign(x) * a); }
+  cg.computeVertexNormals();
+  g.add(tagMesh(tcMerge([geo, cg, new THREE.SphereGeometry(cr * 0.55, 12, 8).translate(e0.x, e0.y, e0.z), new THREE.SphereGeometry(cr * 0.6, 12, 8).translate(e1.x, e1.y, e1.z)]), 'glass'));   // the cane's two ends rounded
   if (P.dough === 'yes') {
     // the risen dough: filling the basket, its edge pressed into the coils at 80 % of the height, domed up just over the rim
     const ye = H * 0.8, re = rb + sl * (ye - cr) - cr * 0.4, hd = H * 0.2 + 0.012, V2 = (a, b) => new THREE.Vector2(a, b), prof = [V2(0, 2 * cr), V2(rb - cr, 2 * cr)];
