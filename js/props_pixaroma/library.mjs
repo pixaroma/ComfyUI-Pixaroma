@@ -43180,27 +43180,72 @@ function codxMesh(P) {
   g.scale.setScalar(clamp(+P.size || 1, 0.6, 2)); return centreGroup(new THREE.Group().add(g)); }
 // ---- MOLCAJETE (12-02, in place of the Chac Mool; the user: "do a different object instead of the Chac Mool statue ...
 // a simple design that looks good and is useful"): the Mexican stone mortar, about 22 cm across: a round bowl of rough
-// basalt on three short stubby legs; its stubby pestle (tejolote) leaning in it or lying beside it; empty, or heaped
-// with chunky guacamole or salsa, tortilla chips stuck in. Built in metres.
+// basalt on three short sturdy legs; its pestle (tejolote) leaning in it or lying beside it; empty, or heaped with
+// chunky guacamole or salsa, tortilla chips stuck in. Built in metres.
+// (12-07, AB, the coordinator at 155 %: the rim full of torn triangle shards and slivers, rough-stone NOISE on a mesh far
+// too coarse for it; the wall smeary; the pestle a lumpy blob lying INTO the rim) rebuilt after real ones: volcanic
+// basalt is full of small round pores (gas bubbles) with crisp edges, the inside ground smoother by use, a thick rounded
+// rim, three short sturdy legs, the tejolote a tapered stone cylinder with rounded ends. The pores are real pits on a
+// lathe fine enough for them (rows 1.6 mm, columns 1.75 mm, each pore at least 2 samples across, its edge a crisp break
+// where a sphere meets the surface), pushed along the surface normal (the old radius-only push smeared the rim's top);
+// only the outside and the rim are fine, the underside and the ground inside are coarse lathes sharing their seam rows.
+// The tejolote leaning in is PLACED by a solve: its exact outline (a tapered capsule) lowered onto the bowl's inside
+// until it rests on the floor AND against the rim, nothing cutting in.
 const MOLC_ZONES = 'Zones colours: blue = the stone bowl, red = the stone pestle, green = the guacamole or salsa, yellow = the tortilla chips.';
 const MOLC_DEF = { fill: 'none', chips: 'yes', pestle: 'in', size: 1 };
 const MOLC_PRESETS = [['Molcajete', {}], ['Molcajete with guacamole', { fill: 'guac', pestle: 'side' }], ['Molcajete with salsa', { fill: 'salsa', pestle: 'side', chips: 'no' }]];
 const MOLC_TABS = [{ id: 'shape', name: 'Molcajete', rows: [{ k: 'fill', l: 'Filled with', type: 'choice', opts: [['none', 'Nothing'], ['guac', 'Guacamole'], ['salsa', 'Salsa']] },
   { k: 'chips', l: 'Chips', type: 'choice', opts: [['yes', 'Tortilla chips stuck in'], ['no', 'None']] },
   { k: 'pestle', l: 'Pestle', type: 'choice', opts: [['in', 'Leaning in the bowl'], ['side', 'Lying beside it'], ['none', 'None']] }, srow('size', 'Size', 0.5, 2, 0.01)] }];
-const molcWords = P => `A Mexican molcajete about ${Math.round(22 * P.size)} cm across: a round bowl of rough black volcanic stone on three short stubby legs${P.fill === 'guac' ? ', heaped with chunky green guacamole' : P.fill === 'salsa' ? ', filled with chunky red salsa' : ''}${P.fill !== 'none' && P.chips === 'yes' ? ', three tortilla chips stuck in it' : ''}${P.pestle === 'in' ? ', its stubby stone pestle leaning in the bowl' : P.pestle === 'side' ? ', its stubby stone pestle lying beside it' : ''}.`;
-// the stone's rough skin: small bumps and pores (noise at 6 mm and 2.5 mm) moved along the radius, none near the axis
-const molcRough = (r, y, th) => { const x = r * Math.cos(th), z = r * Math.sin(th), f = Math.min(1, r / 0.01);
-  return [Math.max(0.0002, r + f * (0.0005 * rsNoise(x / 0.006, y / 0.006, z / 0.006) - 0.0008 * sstep(0.18, 0.3, rsNoise(x / 0.0025 + 7, y / 0.0025, z / 0.0025)))), y]; };
-const molcProf = (pts, n) => new THREE.SplineCurve(pts.map(([r, y]) => new THREE.Vector2(r, y))).getPoints((pts.length - 1) * n).map(v => [v.x, v.y]);
+const molcWords = P => `A Mexican molcajete about ${Math.round(22 * P.size)} cm across: a round bowl of rough black volcanic basalt full of small pores, with a thick rounded rim, on three short sturdy legs${P.fill === 'guac' ? ', heaped with chunky green guacamole' : P.fill === 'salsa' ? ', filled with chunky red salsa' : ''}${P.fill !== 'none' && P.chips === 'yes' ? ', three tortilla chips stuck in it' : ''}${P.pestle === 'in' ? ', its tejolote, a tapered stone pestle, leaning in the bowl against the rim' : P.pestle === 'side' ? ', its tejolote, a tapered stone pestle, lying beside it' : ''}.`;
+const molcHash = (i, j, s) => { const h = Math.sin(i * 127.1 + j * 311.7 + s * 74.7) * 43758.5453; return h - Math.floor(h); };
+function molcPore(u, v, C, nU, dens, r0, r1) {   // the depth of the pores at (u, v) on a surface (u round it, wrapping after nU cells): spheres whose centres sit 0.6 r above the surface, so each pit is 0.8 r wide, 0.4 r deep, with a crisp edge
+  const I = Math.floor(u / C), J = Math.floor(v / C); let best = 0;
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const i = I + a, j = J + b, iw = ((i % nU) + nU) % nU;
+    if (molcHash(iw, j, 0) > dens) continue;
+    const r = r0 + (r1 - r0) * molcHash(iw, j, 4), d2 = (u - (i + 0.15 + 0.7 * molcHash(iw, j, 1)) * C) ** 2 + (v - (j + 0.15 + 0.7 * molcHash(iw, j, 2)) * C) ** 2;
+    if (d2 < r * r) best = Math.max(best, Math.sqrt(r * r - d2) - 0.6 * r); }
+  return best; }
+function molcLathe(rows, segs, pore) {   // rows [r, y] in order (outside up, then down the inside); pore(u, v, i) the pit depth, pushed in along the profile's normal
+  const n = rows.length, S = [0]; for (let i = 1; i < n; i++) S.push(S[i - 1] + Math.hypot(rows[i][0] - rows[i - 1][0], rows[i][1] - rows[i - 1][1]));
+  const pos = new Float32Array(n * segs * 3), idx = [];
+  for (let i = 0; i < n; i++) { const p = rows[Math.max(0, i - 1)], q = rows[Math.min(n - 1, i + 1)], tl = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nr = (q[1] - p[1]) / tl, ny = -(q[0] - p[0]) / tl;
+    for (let j = 0; j < segs; j++) { const th = 2 * Math.PI * j / segs, dp = rows[i][0] > 0.002 && pore ? pore(th * 0.1, S[i], i) : 0, r = rows[i][0] - nr * dp, y = rows[i][1] - ny * dp, k = 3 * (i * segs + j);
+      pos[k] = r * Math.sin(th); pos[k + 1] = y; pos[k + 2] = r * Math.cos(th); } }
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < segs; j++) { const a = i * segs + j, b = i * segs + (j + 1) % segs; idx.push(a, b, a + segs, b, b + segs, a + segs); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
+const molcSpaced = (pts, step) => { const c = new THREE.CatmullRomCurve3(pts.map(([r, y]) => new THREE.Vector3(r, y, 0)), false, 'centripetal'); return c.getSpacedPoints(Math.max(2, Math.round(c.getLength() / step))).map(v => [Math.max(0.0002, v.x), v.y]); };
+function molcTej() {   // the tejolote's outline: a tapered capsule, its grinding end (r 21 mm) at the origin, its top end (r 14 mm) 65 mm up the axis
+  const r1 = 0.021, r2 = 0.014, h = 0.065, b = (r1 - r2) / h, ft = Math.atan2(Math.sqrt(1 - b * b), -b), P = [];
+  for (let k = 0; k <= 18; k++) { const f = ft * k / 18; P.push([r1 * Math.sin(f), -r1 * Math.cos(f)]); }
+  for (let k = 1; k <= 12; k++) { const f = ft + (Math.PI - ft) * k / 12; P.push([r2 * Math.sin(f), h - r2 * Math.cos(f)]); }
+  return { r1, r2, h, P, sd: (x, y) => { x = Math.abs(x); const a = Math.sqrt(1 - b * b), k = -x * b + y * a; return k < 0 ? Math.hypot(x, y) - r1 : k > a * h ? Math.hypot(x, y - h) - r2 : x * a + y * b - r1; } }; }
+let MOLC_GEO = null;
+function molcParts() { if (MOLC_GEO) return MOLC_GEO;
+  const C = 0.0068, nU = Math.round(2 * Math.PI * 0.1 / C), C2 = 2 * Math.PI * 0.1 / nU;   // pore cells wrap round the bowl exactly
+  const all = molcSpaced([[0.0002, 0.03], [0.03, 0.0305], [0.06, 0.034], [0.085, 0.046], [0.102, 0.066], [0.1085, 0.09], [0.108, 0.112], ...[0.5, 1, 1.5, 2, 2.5].map(k => [0.098 + 0.01 * Math.cos(k * Math.PI / 3 - Math.PI / 6 * 0), 0.114 + 0.01 * Math.sin(k * Math.PI / 3 - Math.PI / 6 * 0)]),
+    [0.088, 0.112], [0.0875, 0.1], [0.079, 0.079], [0.056, 0.061], [0.026, 0.0545], [0.0002, 0.0535]], 0.0016);   // outside up, the thick rounded rim, the inside down
+  let i0 = all.findIndex(p => p[0] > 0.06), iTop = all.reduce((m, p, i) => p[1] > all[m][1] ? i : m, 0), i1 = all.findIndex((p, i) => i > iTop && p[1] < 0.104);   // the fine part: from r 60 mm under it, round the rim, to 104 mm high inside
+  i0 -= i0 % 3; i1 -= i1 % 3;
+  const fine = all.slice(i0, i1 + 1), S0 = fine.length, pz = (u, v, i) => molcPore(u, v, C2, nU, 0.62, 0.0024, 0.0042) * sstep(0, 6, Math.min(i, S0 - 1 - i));   // no pores in the last rows before a seam
+  const bowl = [molcLathe(fine, 3 * 120, pz), molcLathe(all.slice(0, i0 + 1).filter((_, k) => k % 3 === 0), 120, null), molcLathe(all.slice(i1).filter((_, k, A) => k % 3 === 0 || k === A.length - 1), 120, null)];
+  const leg = molcSpaced([[0.0002, 0], [0.017, 0.0004], [0.0215, 0.004], [0.0235, 0.018], [0.026, 0.034], [0.027, 0.05], [0.0002, 0.05]], 0.0022);
+  const Cl = 0.0068, nl = Math.round(2 * Math.PI * 0.025 / Cl), legG = molcLathe(leg, 96, (u, v, i) => molcPore(u * 0.25, v, 2 * Math.PI * 0.025 / nl, nl, 0.5, 0.0022, 0.0034) * sstep(0, 4, Math.min(i, leg.length - 1 - i)));
+  const T = molcTej(), tp = molcSpaced(T.P, 0.0022), tej = molcLathe(tp, 100, (u, v, i) => molcPore(u * 0.2, v, 2 * Math.PI * 0.02 / 18, 18, 0.35, 0.0018, 0.003) * sstep(2, 9, Math.min(i, tp.length - 1 - i)));   // no pores near its two poles
+  // the lean: the outline lowered onto the bowl's inside (both sides of the axis, in its plane), slid until it rests on the floor AND the rim
+  const inner = all.slice(all.findIndex(p => p[1] > 0.12)), smp = [...inner.map(([r, y]) => [r, y]), ...inner.map(([r, y]) => [-r, y])], phi = 0.68, cs = Math.cos(phi), sn = Math.sin(phi);
+  const gap = (fx, fy, rim) => { let m = Infinity; for (const [x, y] of smp) if ((y > 0.104) === rim) { const dx = x - fx, dy = y - fy; m = Math.min(m, T.sd(dx * cs + dy * sn, -dx * sn + dy * cs)); } return m; };
+  const drop = fx => { let hi = 0.3; while (hi > 0.02 && Math.min(gap(fx, hi - 0.002, true), gap(fx, hi - 0.002, false)) >= 0) hi -= 0.002; let lo = hi - 0.002; for (let k = 0; k < 30; k++) { const mid = (lo + hi) / 2; if (Math.min(gap(fx, mid, true), gap(fx, mid, false)) < 0) lo = mid; else hi = mid; } return hi; };
+  let xa = -0.07, xb = 0.05; for (let k = 0; k < 40; k++) { const xm = (xa + xb) / 2, fy = drop(xm); if (gap(xm, fy, false) > 1e-6) xa = xm; else xb = xm; }
+  const lean = [xb, drop(xb), phi];
+  const pre = g => creaseGeo(g) || g;
+  MOLC_GEO = { bowl: bowl.map(pre), leg: pre(legG), tej, lean }; return MOLC_GEO; }   // the tejolote not creased: its poles' thin triangles came out as a star of creases
 function molcMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, fill = P.fill, guac = fill === 'guac';
-  const prof = [[0.0002, 0.032]].concat(molcProf([[0.05, 0.032], [0.082, 0.04], [0.103, 0.06], [0.111, 0.085], [0.11, 0.105], [0.105, 0.12]], 10), [[0.1, 0.126], [0.094, 0.127]],
-    molcProf([[0.088, 0.122], [0.087, 0.1], [0.078, 0.078], [0.055, 0.06], [0.025, 0.054], [0.0002, 0.053]], 10));   // outside up, the rim, inside down
-  add(tagMesh(lbRev(prof, COL.glass, molcRough, 220).geometry, 'glass'));
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, fill = P.fill, guac = fill === 'guac', M = molcParts(), ns = m => { m.userData.noSoft = true; return m; };
+  for (const b of M.bowl) add(ns(tagMesh(b, 'glass')));
   let legLo = Infinity;   // the floor: the legs' lowest point (they splay, so a little under 0)
-  for (let k = 0; k < 3; k++) { const lp = add(tagMesh(lbRev(molcProf([[0.0002, 0], [0.014, 0.001], [0.019, 0.008], [0.024, 0.03], [0.028, 0.048], [0.0002, 0.048]], 4), COL.glass, molcRough, 40).geometry.rotateZ(0.12).translate(0.062, 0, 0).rotateY(-(Math.PI / 2 + k * 2 * Math.PI / 3)), 'glass')).geometry.attributes.position;   // three rough stubby cones, splayed a little
-    for (let i = 0; i < lp.count; i++) legLo = Math.min(legLo, lp.getY(i)); }
+  for (let k = 0; k < 3; k++) { const lg = M.leg.clone().rotateZ(0.1).translate(0.062, 0, 0).rotateY(-(Math.PI / 2 + k * 2 * Math.PI / 3)), lp = lg.attributes.position;   // three short sturdy legs, splayed a little
+    add(ns(tagMesh(lg, 'glass'))); for (let i = 0; i < lp.count; i++) legLo = Math.min(legLo, lp.getY(i)); }
   if (fill !== 'none') {   // the filling: a mound of guacamole or a flat pool of salsa, chunky on top
     const fp = [[0.0002, 0.06], [0.06, 0.062], [0.08, 0.08], [0.0885, 0.1]];
     for (let k = 0; k <= 40; k++) { const r = 0.0885 * (1 - k / 40); fp.push([Math.max(0.0002, r), guac ? 0.118 + 0.016 * Math.sqrt(Math.max(0, 1 - (r / 0.0885) ** 2)) : 0.113]); }
@@ -43210,9 +43255,9 @@ function molcMesh(P) {
       const cg = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(0, -0.032), new THREE.Vector2(0.029, 0.018), new THREE.Vector2(-0.029, 0.018)]), { depth: 0.0016, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0025, bevelSegments: 2, curveSegments: 4 }).translate(0, 0, -0.0008);
       for (let k = 0; k < 3; k++) { const a = 0.4 + k * 2 * Math.PI / 3, c = tagMesh(cg.clone(), 'label'), rr = 0.03 + 0.008 * k;
         c.rotation.order = 'YXZ'; c.rotation.y = a; c.rotation.x = 0.35 + 0.1 * k; c.position.set(rr * Math.sin(a), guac ? 0.142 : 0.126, rr * Math.cos(a)); add(c); } } }
-  if (P.pestle !== 'none') {   // the pestle: a stubby stone cylinder, its wide end down
-    const pe = tagMesh(lbRev(molcProf([[0.0002, 0], [0.015, 0.002], [0.021, 0.014], [0.02, 0.06], [0.016, 0.092], [0.009, 0.1], [0.0002, 0.101]], 6), COL.cap, molcRough, 64).geometry, 'cap');
-    if (P.pestle === 'in') { pe.rotation.z = -0.97; pe.position.set(-0.03, 0.058, 0.01); }   // its foot on the bottom, its side on the rim
+  if (P.pestle !== 'none') {   // the tejolote, its wide end down
+    const pe = ns(tagMesh(M.tej.clone(), 'cap'));
+    if (P.pestle === 'in') { const [fx, fy, phi] = M.lean, w = new THREE.Group(); pe.rotation.z = phi; pe.position.set(fx, fy, 0); w.add(pe); w.rotation.y = 2.2; add(w); }   // resting on the floor and against the rim (the solve above), turned to face the view
     else {   // lying on its side AT REST (12-06 contact audit: it hung 0.5 mm over the floor): turned so the edge of its lowest
       // outline under the middle is level, its lowest point down on the floor the legs stand on
       const pa = pe.geometry.attributes.position, P2 = [], hull = [];
@@ -43222,8 +43267,7 @@ function molcMesh(P) {
       const xm = (P2[0][0] + P2[P2.length - 1][0]) / 2; let e = 0; while (e < hull.length - 2 && hull[e + 1][0] < xm) e++;
       const th = Math.PI / 2 - Math.atan2(hull[e + 1][1] - hull[e][1], hull[e + 1][0] - hull[e][0]), st = Math.sin(th), ct = Math.cos(th);
       let lo = Infinity; for (let i = 0; i < pa.count; i++) lo = Math.min(lo, pa.getX(i) * st + pa.getY(i) * ct);
-      pe.rotation.z = th; pe.position.set(0.17, legLo - lo, 0.06); }
-    add(pe); }
+      pe.rotation.z = th; pe.position.set(0.17, legLo - lo, 0.06); add(pe); } }
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 2)); return centreGroup(new THREE.Group().add(g)); }
 /* ===== END MAYA 1 ===== */
 /* ===== WORLD (12-01 night, the 900 push) ===== */
