@@ -31438,6 +31438,26 @@ const TROB_DEF = { arms: 'down' };
 const TROB_PRESETS = [['Toy robot', {}], ['Toy robot, arm raised', { arms: 'wave' }]];
 const TROB_TABS = [{ id: 'shape', name: 'Toy robot', rows: [{ k: 'arms', l: 'Arms', type: 'choice', opts: [['down', 'Both down'], ['wave', 'One raised forward']] }] }];
 const toyRobotWords = P => `A retro tin toy robot: a boxy body with a chest panel of dials, tube arms with claw hands, a square head with round eyes and an antenna${P.arms === 'wave' ? ', one arm raised forward' : ''}.`;
+// the claw hand (12-07, the user: "what's that hole in the hand": it was a 10-sided torus arc with OPEN tube ends). A
+// tin-toy pincer meshed from a field, so it is one closed, smooth piece: a C in the front plane (xy) with its 99-degree
+// gap facing down, fuller at the palm (its top, which sits up inside the arm tube) and thinning to each finger, every
+// finger closed by a rounded tip turned a little toward the gap. Built once, cloned per hand.
+let TROB_CLAW = null;
+function trobClaw() {
+  if (TROB_CLAW) return TROB_CLAW;
+  const cy = -0.064, R = 0.0085, a0 = -0.225 * Math.PI, span = 1.45 * Math.PI, TAU = 2 * Math.PI, rt = 0.0032;
+  const rOf = u => rt + 0.0011 * Math.sin(Math.PI * u);
+  // each tip: the arc's end point, and a knob 0.8 mm on from it along the arc (toward the gap)
+  const tips = [[a0, -1], [a0 + span, 1]].map(([a, s]) => { const p = [R * Math.cos(a), cy + R * Math.sin(a)], t = [-Math.sin(a) * s, Math.cos(a) * s];
+    return [p, [p[0] + t[0] * 0.0008, p[1] + t[1] * 0.0008]]; });
+  TROB_CLAW = sdNets((x, y, z) => {
+    const a = ((Math.atan2(y - cy, x) - a0) % TAU + TAU) % TAU;
+    let d = a <= span ? Math.hypot(Math.hypot(x, y - cy) - R, z) - rOf(a / span) : 1;
+    for (const [p, k] of tips) d = Math.min(d, Math.hypot(x - p[0], y - p[1], z) - rt, Math.hypot(x - k[0], y - k[1], z) - rt * 1.06);
+    return d;
+  }, [-0.0135, -0.0765, -0.0052], [0.0135, -0.0495, 0.0052], 0.0004);
+  return TROB_CLAW;
+}
 function toyRobotMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   for (const s of [-1, 1]) {
@@ -31455,9 +31475,7 @@ function toyRobotMesh(P) {
     add(fsCyl(0.014, 0.014, 'x', s * (0.0425 + 0.006), 0.147, 0, 'cap', 28));
     const arm = new THREE.Group(), aa = m => { arm.add(m); return m; };
     aa(fsCyl(0.0095, 0.062, 'y', 0, -0.026, 0, 'cap', 20));
-    // a C in the front plane (xy) with its 99-degree gap facing down: the arc's gap centre sits at -49.5 deg, turn -40.5
-    const claw = new THREE.TorusGeometry(0.0085, 0.0034, 10, 24, Math.PI * 1.45).rotateZ(-Math.PI * 0.225).translate(0, -0.064, 0);
-    aa(tagMesh(claw, 'foot'));
+    aa(tagMesh(trobClaw().clone(), 'foot'));
     arm.position.set(s * 0.0545, 0.147, 0);
     if (P.arms === 'wave' && s > 0) arm.rotation.x = -1.35;   // raised forward (the tube turns about the shoulder)
     g.add(arm);
@@ -33618,41 +33636,78 @@ const dinoWords = P => P.kind === 'longneck' ? 'A toy long-necked dinosaur (a sa
 const DINO_GEO = {};
 function dinoGeo(kind) {
   if (DINO_GEO[kind]) return DINO_GEO[kind];
-  let f, lo, hi, eyes;
+  // 12-07 (the user's marked T. rex: a torn mouth slit, sausage arms, ball eyes stuck on, a ball on the snout = the far
+  // eye showing over the head). Eyes are now SET IN: each eye point found on the head by bisection along a direction,
+  // a socket carved round it and a smooth bead in it, its front 1 mm proud, under a brow ridge. f0 = the shape without
+  // the sockets (the bisection runs on it), es = [start, direction, socket r, bead r] per eye.
+  let f0, lo, hi, es, h;
   if (kind === 'longneck') {
     const neck = [[0.045, 0.085, 0, 0.026], [0.085, 0.125, 0, 0.018], [0.105, 0.175, 0, 0.013], [0.115, 0.2, 0, 0.011]];
     const tail = [[-0.05, 0.08, 0, 0.026], [-0.1, 0.065, 0.008, 0.018], [-0.15, 0.035, 0.03, 0.01], [-0.19, 0.0035, 0.06, 0.005]];   // the tip dips 1.5 mm under the cut: it TOUCHES (at 0.008 it hung 3.4 mm up, review r41)
-    f = (x, y, z) => { const za = Math.abs(z);
+    f0 = (x, y, z) => { const za = Math.abs(z);
       let d = sdEllF(x, y, z, 0, 0.072, 0, 0.065, 0.038, 0.036);
       d = sdMin(d, sdChainF(x, y, z, neck), 0.018); d = sdMin(d, sdChainF(x, y, z, tail), 0.02);
-      d = sdMin(d, sdEllF(x, y, z, 0.128, 0.206, 0, 0.02, 0.011, 0.011), 0.008);   // the head
-      for (const lx of [0.038, -0.036]) d = sdMin(d, sdConeF(x, y, za, [lx, 0.065, 0.024], [lx + 0.004, 0.0, 0.026], 0.013, 0.012), 0.012);   // column legs
+      if (x > 0.09 && y > 0.18) { d = sdMin(d, sdEllF(x, y, z, 0.128, 0.206, 0, 0.02, 0.011, 0.011), 0.008);   // the head
+        for (const s of [-1, 1]) d = sdMin(d, sdEllF(x, y, z, 0.131, 0.2135, s * 0.0072, 0.0055, 0.0018, 0.0028), 0.003);   // brows
+        if (x > 0.14) for (const s of [-1, 1]) d = sdMax(d, -sdEllF(x, y, z, 0.1465, 0.209, s * 0.0034, 0.0018, 0.0012, 0.0013), 0.0006); }   // nostrils
+      if (y < 0.1) for (const lx of [0.038, -0.036]) d = sdMin(d, sdConeF(x, y, za, [lx, 0.065, 0.024], [lx + 0.004, 0.0, 0.026], 0.013, 0.012), 0.012);   // column legs
       return sdMax(d, -y, 0.002); };
-    lo = [-0.215, -0.004, -0.05]; hi = [0.16, 0.228, 0.08];
-    eyes = [[0.136, 0.21, 0.0085], [0.136, 0.21, -0.0085]];
+    lo = [-0.215, -0.004, -0.05]; hi = [0.16, 0.228, 0.08]; h = 0.0013;
+    es = [-1, 1].map(s => [[0.13, 0.208, 0], [0.1, 0.22, s], 0.0031, 0.0026]);
   } else {
     const tail = [[-0.035, 0.092, 0, 0.026], [-0.08, 0.075, 0, 0.019], [-0.125, 0.045, 0, 0.012], [-0.165, 0.012, 0, 0.006], [-0.175, 0.0035, 0, 0.005]];   // the tip dips under the cut: on the floor (0.006 hung 1.4 mm up)
-    f = (x, y, z) => { const za = Math.abs(z);
+    // the mouth: the upper head is cut flat above the line through the hinge H (falling 0.05 rad to the front), the
+    // lower jaw below it, dropped op about H. A clean wedge opens from 2 cm in front of the hinge: no thin carve, so
+    // nothing for the grid to tear (the old 1.3 mm groove on a 2.2 mm grid came out ragged)
+    const H = [0.066, 0.114], cu = Math.cos(-0.05), su = Math.sin(-0.05), co = Math.cos(0.1), so = Math.sin(0.1), ct = Math.cos(0.38), st = Math.sin(0.38);
+    const sU = (x, y) => (y - H[1]) * cu - (x - H[0]) * su;
+    f0 = (x, y, z) => { const za = Math.abs(z);
       let d = sdEllF(x, y, z, 0.002, 0.092, 0, 0.05, 0.034, 0.03);   // the body, level
+      // (every term below is skipped only where neither it nor its blend can reach: a cut inside a blend shows as a seam)
       d = sdMin(d, sdChainF(x, y, z, tail), 0.02);
-      d = sdMin(d, sdConeF(x, y, z, [0.04, 0.1, 0], [0.07, 0.118, 0], 0.021, 0.018), 0.012);   // the neck
-      d = sdMin(d, sdEllF(x, y, z, 0.092, 0.124, 0, 0.034, 0.017, 0.018), 0.012);   // the head
-      d = sdMin(d, sdEllF(x, y, z, 0.09, 0.108, 0, 0.03, 0.008, 0.015), 0.006);   // the lower jaw
-      // the mouth line: a 1.3 mm groove between the head and the jaw, front half
-      if (x > 0.07) d = sdMax(d, 0.0013 - Math.abs(y - 0.113 + 0.08 * (x - 0.07)), 0.0015);
-      // the legs: thick thigh, the shin back to the ankle, the foot forward on the floor with three toes
-      d = sdMin(d, sdConeF(x, y, za, [-0.004, 0.085, 0.022], [0.012, 0.052, 0.027], 0.018, 0.012), 0.012);
-      d = sdMin(d, sdConeF(x, y, za, [0.012, 0.052, 0.027], [-0.01, 0.016, 0.028], 0.01, 0.0075), 0.006);
-      d = sdMin(d, sdConeF(x, y, za, [-0.012, 0.01, 0.028], [0.018, 0.005, 0.03], 0.0085, 0.0062), 0.006);
-      let tg = Infinity; for (const a of [-0.45, 0, 0.45]) tg = Math.min(tg, sdConeF(x, y, za, [0.018, 0.0048, 0.03], [0.018 + 0.016 * Math.cos(a), 0.003, 0.03 + 0.016 * Math.sin(a)], 0.0045, 0.0028));
-      d = sdMin(d, tg, 0.004);
-      d = sdMin(d, sdConeF(x, y, za, [0.042, 0.082, 0.02], [0.058, 0.07, 0.024], 0.0045, 0.0035), 0.004);   // a tiny arm
+      if (x > -0.005) d = sdMin(d, sdConeF(x, y, z, [0.036, 0.1, 0], [0.07, 0.12, 0], 0.021, 0.017), 0.012);   // the neck
+      if (x > 0.035 && y > 0.075) {
+        // the upper head: skull, wide cheeks behind, the snout narrowing to the front, two brow ridges; cut at the mouth
+        let u = sdMin(sdEllF(x, y, z, 0.086, 0.13, 0, 0.03, 0.02, 0.0195), sdEllF(x, y, z, 0.113, 0.1255, 0, 0.026, 0.0135, 0.0135), 0.012);
+        u = sdMin(u, sdEllF(x, y, z, 0.076, 0.121, 0, 0.02, 0.016, 0.022), 0.01);
+        for (const s of [-1, 1]) u = sdMin(u, sdEllF(x, y, z, 0.089, 0.1425, s * 0.0128, 0.0095, 0.0028, 0.0042), 0.004);
+        u = sdMax(u, -sU(x, y), 0.0018);
+        // the lower jaw: the point turned back up about H into the closed jaw
+        const dx = x - H[0], dy = y - H[1], jx = H[0] + dx * co - dy * so, jy = H[1] + dx * so + dy * co;
+        const j = sdMax(sdEllF(jx, jy, z, 0.097, 0.1075, 0, 0.035, 0.009, 0.0145), sU(jx, jy), 0.0018);
+        d = sdMin(d, sdMin(u, j, 0.004), 0.01);
+        if (x > 0.122) for (const s of [-1, 1]) d = sdMax(d, -sdEllF(x, y, z, 0.1335, 0.1325, s * 0.0048, 0.0026, 0.0016, 0.0019), 0.0008);   // nostrils
+      }
+      if (y < 0.115 && x > -0.045 && x < 0.085) {
+        // the leg: a drumstick thigh on the hip, the knee forward, the shin back to the ankle, the foot forward
+        const tx = x - 0.006, ty = y - 0.068;
+        d = sdMin(d, sdEllF(tx * ct + ty * st, -tx * st + ty * ct, za, 0, 0, 0.026, 0.013, 0.029, 0.0125), 0.008);
+        d = sdMin(d, sdConeF(x, y, za, [0.006, 0.064, 0.027], [0.017, 0.047, 0.028], 0.0115, 0.0085), 0.004);
+        d = sdMin(d, sdConeF(x, y, za, [0.017, 0.047, 0.028], [-0.01, 0.017, 0.028], 0.0085, 0.006), 0.0025);   // the shin
+        d = sdMin(d, sdConeF(x, y, za, [-0.01, 0.017, 0.028], [0.014, 0.0058, 0.03], 0.0062, 0.0056), 0.002);   // to the ball of the foot
+        if (y < 0.016) { let tg = Infinity;
+          for (const a of [-0.45, 0, 0.45]) { const ex = 0.016 + 0.016 * Math.cos(a), ez = 0.03 + 0.016 * Math.sin(a);
+            tg = Math.min(tg, sdConeF(x, y, za, [0.016, 0.0048, 0.03], [ex, 0.0034, ez], 0.0046, 0.0028), sdConeF(x, y, za, [ex, 0.0034, ez], [ex + 0.0036 * Math.cos(a), 0.0012, ez + 0.0036 * Math.sin(a)], 0.0022, 0.0007)); }
+          d = sdMin(d, tg, 0.003); }
+        // the arm: a shoulder on the chest, the upper arm down to an elbow, the forearm forward, two clawed fingers
+        if (x > 0.03 && y > 0.05) {
+          let a = sdEllF(x, y, za, 0.046, 0.084, 0.017, 0.0068, 0.0075, 0.006);
+          a = sdMin(a, sdConeF(x, y, za, [0.046, 0.083, 0.02], [0.051, 0.07, 0.025], 0.0042, 0.0034), 0.003);
+          a = sdMin(a, sdConeF(x, y, za, [0.051, 0.07, 0.025], [0.063, 0.066, 0.024], 0.0032, 0.0026), 0.0012);
+          for (const fz of [-0.0016, 0.0016]) a = sdMin(a, sdConeF(x, y, za, [0.063, 0.066, 0.024 + fz], [0.0695, 0.0605, 0.024 + fz * 1.6], 0.0016, 0.0009), 0.0008);
+          d = sdMin(d, a, 0.004); }
+      }
       return sdMax(d, -y, 0.002); };
-    lo = [-0.19, -0.004, -0.06]; hi = [0.135, 0.152, 0.06];
-    eyes = [[0.1, 0.133, 0.0155], [0.1, 0.133, -0.0155]];
+    lo = [-0.19, -0.004, -0.052]; hi = [0.142, 0.156, 0.052]; h = 0.0011;
+    es = [-1, 1].map(s => [[0.088, 0.134, 0], [0.12, 0.25, s], 0.0042, 0.0034]);
   }
-  // the long-neck has only big smooth parts: 2.6 mm (2.2 took 152 ms); the T. rex keeps 2.2 for its toes
-  const body = sdNets(f, lo, hi, kind === 'longneck' ? 0.0026 : 0.0022), eg = eyes.map(([x, y, z]) => new THREE.SphereGeometry(0.0042, 14, 10).translate(x, y, z));
+  const eyes = es.map(([c, n0, rs, rb]) => { const n = new THREE.Vector3(...n0).normalize(); let a = 0, b = 0.05;
+    for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (f0(c[0] + n.x * m, c[1] + n.y * m, c[2] + n.z * m) < 0) a = m; else b = m; }
+    return { p: [c[0] + n.x * a, c[1] + n.y * a, c[2] + n.z * a], n, rs, rb }; });
+  const f = (x, y, z) => { let d = f0(x, y, z);
+    for (const e of eyes) if (Math.abs(x - e.p[0]) < 0.01 && Math.abs(y - e.p[1]) < 0.01) d = sdMax(d, -(Math.hypot(x - e.p[0], y - e.p[1], z - e.p[2]) - e.rs), 0.001);
+    return d; };
+  const body = sdNets(f, lo, hi, h), eg = eyes.map(e => new THREE.SphereGeometry(e.rb, 28, 20).translate(e.p[0] + e.n.x * (0.001 - e.rb), e.p[1] + e.n.y * (0.001 - e.rb), e.p[2] + e.n.z * (0.001 - e.rb)));
   return (DINO_GEO[kind] = { body, eyes: tcMerge(eg) });
 }
 function dinoMesh(P) {
