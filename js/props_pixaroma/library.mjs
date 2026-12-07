@@ -17379,19 +17379,32 @@ function castanetsMesh(P) {
     d = sdMin(d, sdRConeF(x, y, z, [-0.0055, ey, 0.033], [0.0055, ey, 0.033], 0.0058, 0.0058), 0.008);    // the ear, a round lug flowing out of it (22 mm across, 12 mm thick: 32 mm read too big, 12-06 preset sweep)
     d = sdMax(d, -y, 0.0015);                                                                                // the face
     d = sdMax(d, -sdEllF(x / f, y, z, 0, 0, -0.004, 0.021, 0.0095, 0.022) * f, 0.002);                       // the cup
-    d = sdMax(d, -(Math.hypot(y - ey, z - ez) - 0.0019), 0.0006);                                           // the cord's hole
+    d = sdMax(d, -(Math.hypot(y - ey, z - ez) - 0.002), 0.0015);   // the cord's hole, 4 mm, its mouths rounded over 1.5 mm (12-07 bath: 3.8 mm with a 0.6 mm blend on the 0.6 mm grid tore its edges)
     return sdMax(d, y - (H - 0.0004), 0.002); }, [-0.033, -0.002, -0.036], [0.033, H + 0.002, 0.046], 0.0006);
   const shell = () => CNT_GEO.shell.clone(), up = () => shell().rotateZ(Math.PI).translate(0, H - 0.0004, 0);   // face down / on its back, cup up
-  const cord = (pts, closed) => { const raw = new THREE.CatmullRomCurve3(pts, closed), c = new THREE.CatmullRomCurve3(raw.getPoints(closed ? 80 : 160).slice(0, closed ? 80 : 161).map(p => V(p.x, Math.max(p.y, tr), p.z)), closed);   // the centreline held at the cord's radius; (12-06) a closed loop without getPoints' repeated first point (doubled, a cusp at the seam)
-    parts.cap.push(new THREE.TubeGeometry(c, closed ? 96 : 180, tr, 6, closed)); if (!closed) for (const t of [0, 1]) { const e = c.getPoint(t); parts.cap.push(new THREE.SphereGeometry(tr * 1.6, 8, 6).translate(e.x, Math.max(e.y, tr * 1.6), e.z)); } };   // knotted ends, on the table
+  const cord = (pts, closed, ends = true) => { const raw = new THREE.CatmullRomCurve3(pts, closed), c = new THREE.CatmullRomCurve3(raw.getPoints(closed ? 80 : 160).slice(0, closed ? 80 : 161).map(p => V(p.x, Math.max(p.y, tr), p.z)), closed);   // the centreline held at the cord's radius; (12-06) a closed loop without getPoints' repeated first point (doubled, a cusp at the seam)
+    parts.cap.push(new THREE.TubeGeometry(c, closed ? 96 : 180, tr, 16, closed)); if (!closed && ends) for (const t of [0, 1]) { const e = c.getPoint(t); parts.cap.push(new THREE.SphereGeometry(tr * 1.6, 16, 12).translate(e.x, Math.max(e.y, tr * 1.6), e.z)); } };   // knotted ends, on the table (12-07 bath: 16 sides; 6 read square at 125 %)
   const yc = H - 0.0004 - ey;   // the hole's height in a shell lying on its back
-  if (P.pose !== 'open') { const y2 = H - 0.0004 + 0.001 + ey, w = 0.016;
-    parts.label.push(up(), shell().translate(0, H - 0.0004 + 0.001, 0));
-    cord([V(-w, yc, ez), V(w, yc, ez), V(w + 0.005, (yc + y2) / 2, ez), V(w, y2, ez), V(-w, y2, ez), V(-w - 0.005, (yc + y2) / 2, ez)], true);   // a loop through both ears
-    cord([V(-w - 0.005, (yc + y2) / 2, ez), V(-w - 0.012, 0.01, ez + 0.008), V(-w - 0.018, tr, ez + 0.018), V(-w - 0.01, tr, ez + 0.028)], false); }   // the knot's short tail, down onto the table
+  if (P.pose !== 'open') { const y2 = H - 0.0004 + 0.0002 + ey;
+    parts.label.push(up(), shell().translate(0, H - 0.0004 + 0.0002, 0));   // (12-07 bath) the upper shell resting on the lower one, 0.2 mm off (it hung 1 mm over it, held by nothing once the cord ran through the middle of the holes)
+    // (12-07 bath) the cord runs STRAIGHT through the middle of each ear's hole (points every 6 mm along the hole's axis; the
+    // ears end at x +-11.3 mm), turns round a half circle at +x tight to the ear ends, and both ends meet in a real knot
+    // at -x: a tight trefoil (an overhand knot, 7 mm across, its crossings 2.2 mm apart for a 2.4 mm cord, so they press)
+    // with two tails down onto the table (it was a wide oval loop whose corner made a faceted lump, and one tail)
+    const ym = (yc + y2) / 2, ru = (y2 - yc) / 2, K = V(-0.0205, ym, ez), xs = [-0.0115, -0.006, 0, 0.006, 0.0115], lp = [K.clone().add(V(0.0012, -0.0008, 0)), V(-0.0165, yc + 0.0026, ez), V(-0.0135, yc + 0.0002, ez)];
+    for (const x of xs) lp.push(V(x, yc, ez));
+    for (let k = 0; k <= 8; k++) { const a = Math.PI * k / 8; lp.push(V(0.0125 + ru * Math.sin(a), ym - ru * Math.cos(a), ez)); }
+    for (const x of [...xs].reverse()) lp.push(V(x, y2, ez));
+    lp.push(V(-0.0135, y2 - 0.0002, ez), V(-0.0165, y2 - 0.0026, ez), K.clone().add(V(0.0012, 0.0008, 0)));
+    cord(lp, false, false);
+    { const kp = []; for (let k = 0; k < 72; k++) { const a = 2 * Math.PI * k / 72; kp.push(V(K.x + 0.0011 * (Math.sin(a) + 2 * Math.sin(2 * a)), K.y + 0.0011 * (Math.cos(a) - 2 * Math.cos(2 * a)), K.z - 0.0011 * Math.sin(3 * a))); }
+      parts.cap.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(kp, true), 144, tr, 16, true)); }   // the knot
+    cord([K.clone().add(V(-0.001, -0.001, 0.0005)), V(-0.0255, ym - 0.0045, ez + 0.002), V(-0.029, 0.0065, ez + 0.006), V(-0.032, tr, ez + 0.013), V(-0.03, tr, ez + 0.022)], false);   // the tails, from inside the knot
+    cord([K.clone().add(V(-0.001, -0.001, -0.0005)), V(-0.0248, ym - 0.005, ez - 0.002), V(-0.028, 0.0065, ez - 0.005), V(-0.033, tr, ez - 0.008), V(-0.04, tr, ez - 0.013)], false); }
   else { const dx = 0.047, xh = dx - ez;
     parts.label.push(up().rotateY(Math.PI / 2).translate(-dx, 0, 0), up().rotateY(-Math.PI / 2).translate(dx, 0, 0));
-    cord([V(-0.034, tr, -0.034), V(-0.024, tr, -0.026), V(-xh, yc, -0.016), V(-xh, yc, 0.016), V(-0.006, yc + 0.003, 0.024), V(0.006, yc + 0.003, 0.024), V(xh, yc, 0.016), V(xh, yc, -0.016), V(0.024, tr, -0.026), V(0.034, tr, -0.034)], false); }
+    const zs = [-0.0115, -0.006, 0, 0.006, 0.0115];   // (12-07 bath) straight through the middle of each hole (it bowed inside them)
+    cord([V(-0.034, tr, -0.034), V(-0.024, tr, -0.026), V(-xh, yc - 0.0002, -0.0145), ...zs.map(z => V(-xh, yc, z)), V(-xh, yc + 0.0004, 0.0155), V(-0.006, yc + 0.003, 0.024), V(0.006, yc + 0.003, 0.024), V(xh, yc + 0.0004, 0.0155), ...[...zs].reverse().map(z => V(xh, yc, z)), V(xh, yc - 0.0002, -0.0145), V(0.024, tr, -0.026), V(0.034, tr, -0.034)], false); }
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
 }
