@@ -4645,6 +4645,11 @@ const TABLE_ZONES = 'Zones colours: red = the top or seat, blue = the legs and f
 // 31.26 x 22.12 x 1.55 cm, lid ~0.5 cm, keys 1.4-1.5 cm at a 1.9 cm pitch, trackpad ~12 x 8 cm, opens 110-120 deg;
 // a full keyboard 44 x 13 x 3 cm (tenkeyless 36), a mouse 11-12 x 6-7 x 3.5-4 cm.
 function tcMerge(geos) {      // many small parts as ONE mesh (keys): non-indexed position + normal
+  // (12-07, the coordinator on the mixer head: a 6 cm bevel still showed 5-6 light bands) an ExtrudeGeometry is FLAT
+  // shaded (each bevel row and each outline step its own normal) and only an UNMERGED one goes through the soften pass's
+  // 31 deg extrude crease (by its type); merged here it stayed flat: every merged sfBox bevel, arch or curve showed its
+  // steps. Each extrude gets that same crease (positions unchanged) before it is merged
+  geos = geos.map(gg => gg && gg.type === 'ExtrudeGeometry' && !(gg.userData && gg.userData.creased) ? (creaseGeo(gg, true, 31) || gg) : gg);
   // (11-30) straight into typed arrays, the same numbers in the same order: a big fruit crate (4000 balls, 2.9 M
   // vertices) spent most of its 340 ms pushing 17 M numbers one by one into plain arrays (sweep2 corners)
   let n = 0; for (const gg of geos) { capTube(gg); n += gg.index ? gg.index.count * 3 : gg.attributes.position.array.length; }
