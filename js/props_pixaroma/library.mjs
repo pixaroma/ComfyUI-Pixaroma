@@ -5233,17 +5233,32 @@ function chestMesh(P) {
   for (const s of [-1, 1]) lid.add(chBox(st, sw * 0.8, D, 0.001, s * (W / 2 + st / 2 - 0.0005), 0, D / 2, 'label', 1));
   lid.add(chBox(0.04 * W / 0.6, 0.08 * H / 0.32, 0.005, 0.002, 0, -0.06 * H / 0.32, D + st + 0.0015, 'label', 1));
   for (const s of [-1, 1]) lid.add(chBox(0.05, 0.05, st, 0.001, s * W / 3, 0, -st / 2, 'label', 1));
-  // the treasure: a heap of gold inside (a block + a half dome), coins on it, a few gems, a few coins spilled on the floor
-  if (P.treasure === 'yes') { const a = W / 2 - t - 0.003, c = D / 2 - t - 0.003, yb = H * 0.62, hh = H * 0.25, cr = Math.min(0.013, W * 0.025);
-    add(chBox(2 * a, yb - t, 2 * c, 0.002, 0, t, 0, 'label', 1));
-    const dome = new THREE.SphereGeometry(1, 32, 12, 0, 2 * Math.PI, 0, Math.PI / 2); dome.scale(a, hh, c); dome.translate(0, yb, 0); add(tagMesh(dome, 'label'));
-    const coins = [], gems = [];
-    for (let i = 0; i < 140; i++) { const ang = rand() * 2 * Math.PI, rr = Math.sqrt(rand()) * 0.92, x = a * rr * Math.cos(ang), z = c * rr * Math.sin(ang), y = yb + hh * Math.sqrt(Math.max(0, 1 - rr * rr));
-      const cg = new THREE.CylinderGeometry(cr, cr, 0.0025, 14); cg.rotateX((rand() - 0.5) * 0.9); cg.rotateZ((rand() - 0.5) * 0.9); cg.translate(x, y + 0.0004, z); coins.push(cg); }
-    for (let i = 0; i < 6; i++) { const ang = rand() * 6.28, rr = Math.sqrt(rand()) * 0.75, x = a * rr * Math.cos(ang), z = c * rr * Math.sin(ang), y = yb + hh * Math.sqrt(Math.max(0, 1 - rr * rr));
-      const gg = new THREE.OctahedronGeometry(cr * 1.3); gg.scale(1, 1.3, 1); gg.translate(x, y + cr * 0.6, z); gems.push(gg); }
-    if (P.open > 40) for (let i = 0; i < 7; i++) { const cg = new THREE.CylinderGeometry(cr, cr, 0.0025, 14); cg.translate((rand() - 0.5) * W * 0.6, 0.00125, D / 2 + 0.03 + rand() * 0.15); coins.push(cg); }
-    add(tagMesh(tcMerge(coins), 'label')); add(tagMesh(tcMerge(gems), 'liquid')); }
+  // the treasure: a heap of gold inside, coins on it, a few gems, a few coins spilled on the floor
+  // (12-07, the treasure pile's rebuild, item AL: the 140 coins here were 14-sided discs set at random tilts on a dome, many
+  // through each other) now the treasure pile's coin drop (pirDrop): real rimmed coins dropped onto a rounded gold mound
+  // that fills the box, every coin resting on what is under it, none through another, none past the walls; cut gems
+  // resting on the coins; with the lid open a few coins spilled on the floor in front, lying flat or leaning on each other
+  if (P.treasure === 'yes') { const a = W / 2 - t - 0.003, c = D / 2 - t - 0.003, yb = H * 0.62, hh = H * 0.25, cr = Math.min(0.013, W * 0.025), ct = Math.min(0.0011, cr * 0.085), rnd = pirRand(3), DIP = 2.5 * ct;
+    const rho = (x, z) => Math.min(1, ((x / a) ** 4 + (z / c) ** 4) ** 0.25), base = (x, z) => yb + hh * Math.max(0, 1 - rho(x, z) ** 2.2) ** 0.7;
+    add(chBox(2 * a, yb - t - DIP - 0.001, 2 * c, 0.002, 0, t, 0, 'label', 1));
+    const mg = new THREE.PlaneGeometry(2 * a, 2 * c, 56, 40).rotateX(-Math.PI / 2), mp = mg.attributes.position;
+    for (let i = 0; i < mp.count; i++) mp.setY(i, base(mp.getX(i), mp.getZ(i)) - DIP); mg.computeVertexNormals(); add(tagMesh(mg, 'label'));
+    const types = [{ R: cr, T: ct }], cc = clamp(cr / 22, 0.0004, 0.0008), xm = a - cr, zm = c - cr;
+    const pile = pirDrop({ types, c: cc, x0: -a, z0: -c, x1: a, z1: c, base: (x, z) => base(x, z) - DIP + 0.0002, out: yb + hh, eps: 0.00005, maxTilt: 0.9, rnd });
+    const n1 = Math.round(4 * a * c / (Math.PI * cr * cr) * 0.45);
+    for (let i = 0; i < n1; i++) pile.drop(0, (rnd() * 2 - 1) * xm, (rnd() * 2 - 1) * zm, null, 0.35, 0.16);
+    const sp = cr * 0.35, spots = []; for (let x = -a + sp / 2; x < a; x += sp) for (let z = -c + sp / 2; z < c; z += sp) spots.push([x + (rnd() - 0.5) * sp, z + (rnd() - 0.5) * sp]);
+    for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)), q = spots[i]; spots[i] = spots[j]; spots[j] = q; }   // in random order (a sweep laid the coins in rows)
+    for (let pass = 0; pass < 2; pass++) for (const [jx, jz] of spots) if (pile.bare(jx, jz, ct * 1.1)) pile.drop(0, clamp(jx, -xm, xm), clamp(jz, -zm, zm), null, 0.35, 0.12);
+    pile.settleDown(); add(pirCoinMesh(pile, 'label'));
+    const gems = [], ng = W > 0.45 ? 6 : 4;
+    for (let i = 0, tries = 0; i < ng && tries < 60; tries++) { const s = cr * (0.6 + 0.3 * rnd()), x = (rnd() * 2 - 1) * (a - 1.3 * s) * 0.8, z = (rnd() * 2 - 1) * (c - 1.3 * s) * 0.8, kd = i % 3 === 2 ? 'emerald' : 'round', ta = rnd() * Math.PI * 2, tilt = kd === 'round' ? 0.75 : 0.35, spn = rnd() * 6.28;
+      if (gems.some(o => Math.hypot(o.x - x, o.z - z) < 1.15 * (o.s + s))) continue; i++;
+      gems.push({ kind: kd, ...pile.gemDown(pile.gem(pirGemGeo(kd), s, x, z, [tilt * Math.cos(ta), tilt * Math.sin(ta)], spn), pirGemGeo(kd)) }); }
+    add(pirGemMesh(gems, 'liquid'));
+    if (P.open > 40) { const z0 = D / 2 + 0.014 + cr, z1 = D / 2 + 0.17, x1 = W * 0.36, sp2 = pirDrop({ types, c: cc, x0: -x1 - 2 * cr, z0: z0 - 2 * cr, x1: x1 + 2 * cr, z1: z1 + 2 * cr, base: () => 0, out: 0, eps: 0.00005, maxTilt: 0.9, rnd });
+      for (let i = 0; i < 7; i++) sp2.drop(0, (rnd() * 2 - 1) * x1, z0 + (z1 - z0) * rnd() ** 1.5, [0, 0], 0.6, 0.04);
+      sp2.settleDown(); add(pirCoinMesh(sp2, 'label')); } }
   return centreGroup(new THREE.Group().add(g));
 }
 function lanternMesh(P) {
@@ -5974,40 +5989,236 @@ function tricornMesh(P) {
     add(tagMesh(new THREE.SphereGeometry(0.008, 24, 16).translate(c.x + out.x * 0.005, c.y + out.y * 0.005, c.z + out.z * 0.005), 'label')); }
   return centreGroup(new THREE.Group().add(g));
 }
-// TREASURE PILE (a heap of gold coins on the floor, coins spilled round its foot, a few gems in it), 15 cm to 1.2 m across
+// TREASURE PILE (a heap of gold coins on the floor, coins spilled round its foot, a few gems in it), 15 cm to 1 m across
+// (12-07, the user at the editor: "the coins must be redone, they go through each other, something is not ok there, and
+// they are squarish") REBUILT: real coins (a raised rim on both faces round a sunk field, 48 round, 30 / 24 mm across,
+// 2.2 mm thick) DROPPED one by one onto a height map (pirDrop): each coin takes the slope under it, then SETTLES (turned
+// until it sits as low as it can, as a dropped coin does, so it rests on 2-3 points) and its top is written into the map,
+// so no coin can pass through another (measured with pir_overlap.mjs: 0 overlaps). A hidden mound under the coin layer
+// gives the heap its body, a cover pass drops a coin on every spot of it still bare; short stacks of coins, coins spilled
+// round the foot (flat on the floor or leaning on the heap), and cut gems (a round brilliant: table, star and girdle
+// facets, a pointed pavilion; an emerald cut: steps) resting on the coins. One prebuilt coin per size, copied by matrix.
 const TRP_ZONES = 'Zones colours: yellow = the gold coins, blue and purple = the gems.';
-const TRP_DEF = { d: 0.4, gems: 'yes' };
-const TRP_PRESETS = [['Pile of gold coins with gems', {}], ['Small coin heap', { d: 0.18, gems: 'no' }], ['Big treasure heap', { d: 1 }]];
-const TRP_TABS = [{ id: 'shape', name: 'Treasure', rows: [srow('d', 'Across (m)', 0.12, 1.0, 0.01, { nice: [0.2, 0.7] }), { k: 'gems', l: 'Gems', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
-const treasureWords = P => `A pirate treasure heap of gold coins about ${Math.round(Math.min(P.d, 1) * 100)} cm across, coins spilled around its foot${P.gems === 'yes' ? ', a few cut gems among the coins' : ''}.`;
+const TRP_DEF = { d: 0.4, h: 0.4, stacks: 3, gems: 'yes' };
+const TRP_PRESETS = [['Pile of gold coins with gems', {}], ['Small coin heap', { d: 0.18, h: 0.2, stacks: 6, gems: 'no' }], ['Big treasure heap', { d: 1, h: 0.5, stacks: 8 }]];
+const TRP_TABS = [{ id: 'shape', name: 'Treasure', rows: [srow('d', 'Across (m)', 0.12, 1.0, 0.01, { nice: [0.2, 0.7] }), srow('h', 'Heap height', 0.15, 0.6, 0.01),
+  srow('stacks', 'Coin stacks', 0, 12, 1, { int: true }), { k: 'gems', l: 'Gems', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const treasureWords = P => `A pirate treasure heap of round gold coins about ${Math.round(Math.min(P.d, 1) * 100)} cm across${P.h < 0.3 ? ', low and spread out' : ''}, coins spilled around its foot${Math.round(P.stacks) > 0 ? ', a few short stacks of coins on it' : ''}${P.gems === 'yes' ? ', a few cut gems resting among the coins' : ''}.`;
+// ONE coin (R = radius, T = half thickness): a field sunk 0.25 T inside a rim 0.1 R wide on both faces, a rounded edge.
+// The field's vertices get a straight up / down normal (the lathe averages the field with the rim's slope, which domed the
+// whole field); the pole's zero-area triangles are dropped
+const PIR_COIN = {};
+function pirCoinGeo(R, T) { const key = R + '|' + T; if (PIR_COIN[key]) return PIR_COIN[key];
+  const w = 0.1 * R, Tf = 0.75 * T, prof = [[0, -Tf], [R - w, -Tf], [R - 0.55 * w, -T], [R - 0.15 * w, -T], [R, -0.4 * T], [R, 0.4 * T], [R - 0.15 * w, T], [R - 0.55 * w, T], [R - w, Tf], [0, Tf]];
+  const g = new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x, y)), 48), P = g.attributes.position, N = g.attributes.normal;
+  for (let i = 0; i < P.count; i++) if (Math.abs(Math.abs(P.getY(i)) - Tf) < 1e-9 && Math.hypot(P.getX(i), P.getZ(i)) < R - w + 1e-7) N.setXYZ(i, 0, Math.sign(P.getY(i)), 0);
+  const idx = g.index.array, keep = [], A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+  for (let q = 0; q < idx.length; q += 3) { A.fromBufferAttribute(P, idx[q]); B.fromBufferAttribute(P, idx[q + 1]); C.fromBufferAttribute(P, idx[q + 2]);
+    if (B.clone().sub(A).cross(C.clone().sub(A)).lengthSq() > 1e-24) keep.push(idx[q], idx[q + 1], idx[q + 2]); }
+  g.setIndex(keep); return (PIR_COIN[key] = g); }
+// a cut gem, girdle radius 1, girdle at y 0, flat facets (each triangle its own normal), every face wound OUT
+const PIR_GEM = {};
+function pirGemGeo(kind) { if (PIR_GEM[kind]) return PIR_GEM[kind];
+  const tri = [], V = (x, y, z) => new THREE.Vector3(x, y, z), t3 = (a, b, c) => tri.push([a, b, c]), q4 = (a, b, c, d) => { t3(a, b, c); t3(a, c, d); };
+  // CONVEX (the rest code reads a stone as the meet of its facet planes): the pavilion's mid points at y -0.53 (at -0.47 the
+  // lower facets folded inward along 8 lines and a culet sank 0.3 mm into a coin; gem_convex.mjs measures it)
+  if (kind === 'round') {   // a round brilliant: an 8-sided table, 8 star + 16 upper girdle facets, a girdle band, a pavilion of 8 mains + 16 lower girdle facets to the culet
+    const gt = 0.025, Tb = [], G = [], B = [], Pv = [], C = V(0, -0.86, 0);
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; Tb.push(V(0.56 * Math.cos(a), gt + 0.19, 0.56 * Math.sin(a))); Pv.push(V(0.47 * Math.cos(a), -0.53, 0.47 * Math.sin(a))); }
+    for (let j = 0; j < 16; j++) { const a = j * Math.PI / 8; G.push(V(Math.cos(a), gt, Math.sin(a))); B.push(V(Math.cos(a), -gt, Math.sin(a))); }
+    for (let k = 1; k < 7; k++) t3(Tb[0], Tb[k], Tb[k + 1]);
+    for (let k = 0; k < 8; k++) { const k1 = (k + 1) % 8, j0 = 2 * k, j1 = 2 * k + 1, j2 = (2 * k + 2) % 16;
+      t3(Tb[k], G[j0], G[j1]); t3(Tb[k], G[j1], Tb[k1]); t3(Tb[k1], G[j1], G[j2]);
+      t3(B[j0], B[j1], Pv[k]); t3(B[j1], B[j2], Pv[k1]); t3(Pv[k], B[j1], Pv[k1]); t3(Pv[k], Pv[k1], C); }
+    for (let j = 0; j < 16; j++) q4(G[j], G[(j + 1) % 16], B[(j + 1) % 16], B[j]);
+  } else {   // an emerald cut: a rectangle with cut corners, a stepped crown and a stepped pavilion to a short keel
+    const O = [[1, 0.45], [0.75, 0.7], [-0.75, 0.7], [-1, 0.45], [-1, -0.45], [-0.75, -0.7], [0.75, -0.7], [1, -0.45]];
+    const rings = [[0.62, 0.2], [0.84, 0.11], [1, 0.025], [1, -0.025], [0.8, -0.2], [0.55, -0.38], [0.24, -0.54]].map(([s, y]) => O.map(([x, z]) => V(x * s, y, z * s)));
+    for (let k = 1; k < 7; k++) t3(rings[0][0], rings[0][k], rings[0][k + 1]);
+    for (let r = 0; r + 1 < rings.length; r++) for (let k = 0; k < 8; k++) q4(rings[r][k], rings[r + 1][k], rings[r + 1][(k + 1) % 8], rings[r][(k + 1) % 8]);
+    const K = V(0, -0.6, 0), L = rings[rings.length - 1]; for (let k = 0; k < 8; k++) t3(L[k], L[(k + 1) % 8], K); }
+  const pos = [], ctr = V(0, -0.2, 0), n = V(0, 0, 0);
+  for (const [a, b, c] of tri) { n.subVectors(b, a).cross(V(0, 0, 0).subVectors(c, a)); const m = V(0, 0, 0).add(a).add(b).add(c).divideScalar(3).sub(ctr);
+    for (const p of (n.dot(m) < 0 ? [a, c, b] : [a, b, c])) pos.push(p.x, p.y, p.z); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+  return (PIR_GEM[kind] = g); }
+// THE COIN DROP (12-07). o = { types: [{ R, T }], c (map cell, m), x0, z0, x1, z1 (map box), base(x, z) (what the first
+// coins land on), out (height outside the map), eps, maxTilt (rad), rnd }. drop() lands a coin and writes its top into the
+// map: the map holds the highest TOP at each cell, a new coin's BOTTOM is held above it at every cell under it (+ eps and
+// the slope across half a cell), so it can only touch, never pass through. settle() turns it (axis-angle wx, wz, the
+// coin's centre fixed) to the lowest centre it can reach near its first guess: a dropped coin rocks down onto 2-3 points.
+function pirDrop(o) {
+  const c = o.c, x0 = o.x0, z0 = o.z0, nx = Math.ceil((o.x1 - x0) / c) + 1, nz = Math.ceil((o.z1 - z0) / c) + 1, H = new Float32Array(nx * nz), BASE = new Float32Array(nx * nz);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) H[j * nx + i] = BASE[j * nx + i] = o.base(x0 + i * c, z0 + j * c);
+  const cellOf = (x, z) => { const i = Math.round((x - x0) / c), j = Math.round((z - z0) / c); return i < 0 || j < 0 || i >= nx || j >= nz ? -1 : j * nx + i; };
+  const Hat = (x, z) => { const i = Math.floor((x - x0) / c), j = Math.floor((z - z0) / c); if (i < 0 || j < 0 || i + 1 >= nx || j + 1 >= nz) return o.out;
+    const k = j * nx + i; return Math.max(H[k], H[k + 1], H[k + nx], H[k + nx + 1]); };
+  const UP = new THREE.Vector3(0, 1, 0), ax = new THREE.Vector3(), q = new THREE.Quaternion(), qs = new THREE.Quaternion(), v = new THREE.Vector3();
+  const quatOf = (wx, wz, spin, out) => { const a = Math.hypot(wx, wz); out.setFromAxisAngle(ax.set(a ? wx / a : 1, 0, a ? wz / a : 0), a); if (spin) out.multiply(qs.setFromAxisAngle(UP, spin)); return out; };
+  // the sample points of each coin size: its bottom face (rings) and its top rim
+  const TY = o.types.map(({ R, T }) => { const S = [];
+    for (const [f, m] of [[0, 1], [0.4, 12], [0.72, 20], [0.92, 28], [1, 36]]) for (let k = 0; k < m; k++) { const a = 2 * Math.PI * k / m; S.push(new THREE.Vector3(f * R * Math.cos(a), -T, f * R * Math.sin(a))); if (f === 1) S.push(new THREE.Vector3(R * Math.cos(a), T, R * Math.sin(a))); }
+    // a lighter set for the settle search (it asks the map ~100 times per coin); the full set and every cell decide the end
+    const SS = [new THREE.Vector3(0, -T, 0)]; for (const [f, m] of [[0.55, 8], [1, 18]]) for (let k = 0; k < m; k++) { const a = 2 * Math.PI * (k + 0.5 * (f < 1)) / m; SS.push(new THREE.Vector3(f * R * Math.cos(a), -T, f * R * Math.sin(a))); if (f === 1 && k % 2 === 0) SS.push(new THREE.Vector3(R * Math.cos(a), T, R * Math.sin(a))); }
+    const U = S.map(p => new THREE.Vector3(p.x, -p.y, p.z));   // the top face's points (and the bottom rim), for the settle
+    return { R, T, S, SS, U }; });
+  const restS = (S, Q, cx, cz) => { let y = -Infinity; for (const p of S) { v.copy(p).applyQuaternion(Q); const h = Hat(cx + v.x, cz + v.z) + o.eps - v.y; if (h > y) y = h; } return y; };
+  const settle = (S, wx, wz, spin, cx, cz, lim, maxT) => { let best = restS(S, quatOf(wx, wz, spin, q), cx, cz), s = 0.08; const w0x = wx, w0z = wz;
+    for (let it = 0; it < 40 && s > 0.006; it++) { let moved = false;
+      for (const [dx, dz] of [[s, 0], [-s, 0], [0, s], [0, -s]]) { const ux = wx + dx, uz = wz + dz; if (Math.hypot(ux - w0x, uz - w0z) > lim || Math.hypot(ux, uz) > maxT) continue;
+        const y = restS(S, quatOf(ux, uz, spin, q), cx, cz); if (y < best - 1e-7) { best = y; wx = ux; wz = uz; moved = true; break; } }
+      if (!moved) s /= 2; }
+    return [wx, wz]; };
+  // the slope under a spot (a plane fitted to the map over a coin's width) as the axis-angle that tilts a coin onto it
+  const slopeW = (cx, cz, R) => { let n = 0, sx = 0, sz = 0, sy = 0, sxx = 0, szz = 0, sxz = 0, sxy = 0, szy = 0;
+    for (let k = 0; k < 25; k++) { const a = k * 2.4, f = Math.sqrt((k + 0.5) / 25) * R, x = f * Math.cos(a), z = f * Math.sin(a), y = Hat(cx + x, cz + z);
+      n++; sx += x; sz += z; sy += y; sxx += x * x; szz += z * z; sxz += x * z; sxy += x * y; szy += z * y; }
+    const mx = sx / n, mz = sz / n, my = sy / n, cxx = sxx / n - mx * mx, czz = szz / n - mz * mz, cxz = sxz / n - mx * mz, cxy = sxy / n - mx * my, czy = szy / n - mz * my, det = cxx * czz - cxz * cxz;
+    if (Math.abs(det) < 1e-14) return [0, 0];
+    const A = (cxy * czz - czy * cxz) / det, Bz = (czy * cxx - cxy * cxz) / det, nn = new THREE.Vector3(-A, 1, -Bz).normalize(), th = Math.acos(clamp(nn.y, -1, 1)), h = Math.hypot(nn.x, nn.z);
+    return h < 1e-9 ? [0, 0] : [nn.z / h * th, -nn.x / h * th]; };
+  const n3 = new THREE.Vector3(), uu = new THREE.Vector3(), vv = new THREE.Vector3();
+  // every map cell under the coin: write = false -> the lowest centre height that keeps the bottom above the map; true -> write its top
+  const dense = (ty, Q, cx, cz, write, cy) => { const { R, T } = ty;
+    n3.set(0, 1, 0).applyQuaternion(Q); uu.set(1, 0, 0).applyQuaternion(Q); vv.set(0, 0, 1).applyQuaternion(Q);
+    const ux = uu.x, uy = uu.y, uz = uu.z, vx = vv.x, vy = vv.y, vz = vv.z, id = 1 / (ux * vz - vx * uz), nh = Math.hypot(n3.x, n3.z), pad = nh / n3.y * c * 0.71;
+    // the bottom is checked out to the side wall's reach too (a leaning coin's wall stands out past its bottom face): there
+    // the bottom EDGE's height is asked, lower than the wall, so it errs on the safe side. The reach is in the coin's OWN
+    // plane, where a steep slope stretches a horizontal step by 1 / n.y (12-07: a coin leaning 69 deg had its edge cells
+    // unwritten and a later coin sank 0.4 mm into it)
+    const Rt = R + (2 * T * nh + 0.75 * c) / n3.y, Rt2 = Rt * Rt, R2 = R * R, sg = write ? -T : T, ox = sg * n3.x, oz = sg * n3.z, ext = Rt + 2 * T + 2 * c;
+    const i0 = Math.max(0, Math.floor((cx - ext - x0) / c)), i1 = Math.min(nx - 1, Math.ceil((cx + ext - x0) / c)), j0 = Math.max(0, Math.floor((cz - ext - z0) / c)), j1 = Math.min(nz - 1, Math.ceil((cz + ext - z0) / c));
+    let y = -Infinity; const base = write ? cy + T * n3.y + pad : o.eps + pad + T * n3.y;
+    for (let j = j0; j <= j1; j++) { const rz = z0 + j * c - cz + oz, row = j * nx;
+      for (let i = i0; i <= i1; i++) { const rx = x0 + i * c - cx + ox; let a = (rx * vz - vx * rz) * id, b = (ux * rz - rx * uz) * id; const d2 = a * a + b * b;
+        if (d2 > Rt2) continue; if (d2 > R2) { const f = R / Math.sqrt(d2); a *= f; b *= f; } const k = row + i, h = a * uy + b * vy;
+        if (write) { const t = base + h; if (t > H[k]) H[k] = t; } else { const need = H[k] + base - h; if (need > y) y = need; } } }
+    // off the map: the floor (out) under every bottom sample
+    for (const p of ty.S) { v.copy(p).applyQuaternion(Q); if (cellOf(cx + v.x, cz + v.z) < 0 && !write) y = Math.max(y, o.out + o.eps - v.y); }
+    return y; };
+  const coins = [];
+  const drop = (ti, cx, cz, w0, lim, jit) => { const ty = TY[ti]; let [wx, wz] = w0 || slopeW(cx, cz, ty.R);
+    if (jit) { wx += (o.rnd() - 0.5) * jit; wz += (o.rnd() - 0.5) * jit; }
+    { const m = Math.hypot(wx, wz); if (m > o.maxTilt) { wx *= o.maxTilt / m; wz *= o.maxTilt / m; } }
+    if (lim > 0) [wx, wz] = settle(ty.SS, wx, wz, 0, cx, cz, lim, o.maxTilt);
+    quatOf(wx, wz, 0, q); const cy = dense(ty, q, cx, cz, false); if (!isFinite(cy)) return null;
+    dense(ty, q, cx, cz, true, cy); const co = { t: ti, x: cx, y: cy, z: cz, w: [wx, wz], Q: q.clone() }; coins.push(co); return co; };
+  // is the spot still bare (no coin written over the base there)?
+  const bare = (x, z, T) => { const k = cellOf(x, z); return k >= 0 && H[k] - BASE[k] < T; };
+  // a gem: its vertices + facet centres + edge midpoints as samples, settled onto the map from a tilt, NOT written (gems go last)
+  const gem = (geo, s, cx, cz, w0, spin) => { if (!geo.userData.pirS) { const P = geo.attributes.position, S = [], A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+      for (let i = 0; i < P.count; i += 3) { A.fromBufferAttribute(P, i); B.fromBufferAttribute(P, i + 1); C.fromBufferAttribute(P, i + 2);
+        S.push(A.clone(), A.clone().add(B).multiplyScalar(0.5), A.clone().add(B).add(C).divideScalar(3)); for (let u = 1; u < 4; u++) for (let w = 1; u + w < 4; w++) S.push(A.clone().multiplyScalar(1 - (u + w) / 4).addScaledVector(B, u / 4).addScaledVector(C, w / 4)); }
+      geo.userData.pirS = S; }
+    const S = geo.userData.pirS.map(p => p.clone().multiplyScalar(s)), [wx, wz] = settle(S, w0[0], w0[1], spin, cx, cz, 0.5, 1.7);
+    quatOf(wx, wz, spin, q); let cy = restS(S, q, cx, cz);
+    // then every map cell under it: the gem's lowest point over the cell = the highest of its DOWN-facing facet planes
+    // there (a convex stone), so a coin rim between two sample points cannot poke into a facet
+    const P = geo.attributes.position, dn = [], up = [], A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+    for (let i = 0; i < P.count; i += 3) { A.fromBufferAttribute(P, i).multiplyScalar(s).applyQuaternion(q); B.fromBufferAttribute(P, i + 1).multiplyScalar(s).applyQuaternion(q); C.fromBufferAttribute(P, i + 2).multiplyScalar(s).applyQuaternion(q);
+      const n = B.clone().sub(A).cross(C.clone().sub(A)).normalize(), w = n.dot(A); if (n.y < -1e-6) dn.push(n.x / n.y, n.z / n.y, w / n.y); else if (n.y > 1e-6) up.push(n.x / n.y, n.z / n.y, w / n.y); }
+    const ext = 1.05 * s, i0 = Math.max(1, Math.floor((cx - ext - x0) / c)), i1 = Math.min(nx - 2, Math.ceil((cx + ext - x0) / c)), j0 = Math.max(1, Math.floor((cz - ext - z0) / c)), j1 = Math.min(nz - 2, Math.ceil((cz + ext - z0) / c));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const qx = x0 + i * c - cx, qz = z0 + j * c - cz; if (qx * qx + qz * qz > ext * ext) continue; let lo = -Infinity, hi = Infinity;
+      let gs = 0; for (let t = 0; t < dn.length; t += 3) { const yb = dn[t + 2] - dn[t] * qx - dn[t + 1] * qz; if (yb > lo) { lo = yb; gs = Math.hypot(dn[t], dn[t + 1]); } }
+      for (let t = 0; t < up.length && lo <= hi; t += 3) { const yb = up[t + 2] - up[t] * qx - up[t + 1] * qz; if (yb < hi) hi = yb; }
+      if (lo <= hi + 1e-9) { const k = j * nx + i, hm = Math.max(H[k], H[k + 1], H[k - 1], H[k + nx], H[k - nx]); cy = Math.max(cy, hm + o.eps + Math.min(gs, 3) * c * 0.71 - lo); } }   // + the facet's own slope across a cell
+    return { x: cx, y: cy, z: cz, s, Q: q.clone() }; };
+  // SETTLE DOWN (12-07, the contact audit: coins 0.6-1.3 mm in the air): the map's safety margins (half a cell times the
+  // slope) leave tilted coins hovering. Each coin, in drop order, is lowered straight down by its EXACT gap to what is
+  // under it: the coins dropped before it (the vertical gap between two cylinders = the smallest of bottom(i) - top(j)
+  // over every vertical line through both, a convex function: a 12 x 12 grid, then a pattern search) and the base. A
+  // coin dropped later never lies under an earlier one, so lowering in drop order never opens a gap under a settled coin.
+  const span = (c, x, z) => { const R = TY[c.t].R, T = TY[c.t].T, n = c.n, dx = x - c.x, dz = z - c.z, a = dx * n.x + dz * n.z, ny = n.y;
+    let lo = (-T - a) / ny, hi = (T - a) / ny; const A = 1 - ny * ny, B = -2 * a * ny, Cq = dx * dx + dz * dz - a * a - R * R;
+    if (A < 1e-9) { if (Cq > 0) return null; } else { const dd = B * B - 4 * A * Cq; if (dd < 0) return null; const r = Math.sqrt(dd); lo = Math.max(lo, (-B - r) / (2 * A)); hi = Math.min(hi, (-B + r) / (2 * A)); }
+    return lo > hi ? null : [c.y + lo, c.y + hi]; };
+  // the smallest of f over a box: seeds (exact points, e.g. both coins' rims: a thin sliver of overlap that the grid can miss),
+  // a 12 x 12 grid, then a pattern search from the best
+  const minOver = (f, xa, xb, za, zb, seeds) => { if (xa >= xb || za >= zb) return Infinity; let best = Infinity, bx = 0, bz = 0; const N = 9;
+    if (seeds) for (const [x, z, v] of seeds) if (v < best) { best = v; bx = x; bz = z; }
+    for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) { const x = xa + (xb - xa) * i / N, z = za + (zb - za) * j / N, v = f(x, z); if (v < best) { best = v; bx = x; bz = z; } }
+    if (!isFinite(best)) return best;
+    for (let st = Math.max(xb - xa, zb - za) / N; st > 2e-5; st /= 2) for (let moved = true, k = 0; moved && k < 10; k++) { moved = false;
+      for (const [ex, ez] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) { const x = bx + ex * st, z = bz + ez * st, v = f(x, z); if (v < best) { best = v; bx = x; bz = z; moved = true; } } }
+    return best; };
+  const baseAt = (x, z) => { const k = cellOf(x, z); return k < 0 ? o.out : o.base(x, z); };
+  // a coin's lowest and highest y (its rim down / up the slope of its face, + the half thickness)
+  const yRange = c => { const R = TY[c.t].R, T = TY[c.t].T, h = Math.sqrt(Math.max(0, 1 - c.n.y * c.n.y)); return [c.y - R * h - T * c.n.y, c.y + R * h + T * c.n.y]; };
+  const settleDown = () => { const g = new Map(), key = (x, z) => Math.floor(x / 0.04) + ',' + Math.floor(z / 0.04), CLOSE = 0.0003;
+    coins.forEach((c, i) => { c.n = new THREE.Vector3(0, 1, 0).applyQuaternion(c.Q); c.yr = yRange(c); const k = key(c.x, c.z); if (!g.has(k)) g.set(k, []); g.get(k).push(i); });
+    coins.forEach((c, i) => { const ex = TY[c.t].R + TY[c.t].T, R = TY[c.t].R, T = TY[c.t].T, n = c.n, gx = Math.floor(c.x / 0.04), gz = Math.floor(c.z / 0.04), near = [];
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const j of g.get((gx + a) + ',' + (gz + b)) || []) { if (j >= i) continue; const e = coins[j], ej = TY[e.t].R + TY[e.t].T;
+        if (Math.abs(c.x - e.x) <= ex + ej && Math.abs(c.z - e.z) <= ex + ej) near.push(e); }
+      near.sort((p, q) => q.yr[1] - p.yr[1]);   // the highest first: once c's lowest point is d above a coin's top, the rest are lower still
+      let d = Infinity, ptsC = null;
+      for (const e of near) { if (c.yr[0] - e.yr[1] >= d) break; const ej = TY[e.t].R + TY[e.t].T;
+        if (!ptsC) ptsC = TY[c.t].S.map(p => v.copy(p).applyQuaternion(c.Q).add(new THREE.Vector3(c.x, c.y, c.z)).clone());
+        const seeds = []; for (const p of ptsC) { const t = span(e, p.x, p.z); if (t) seeds.push([p.x, p.z, p.y - t[1]]); }
+        for (const q of TY[e.t].U) { v.copy(q).applyQuaternion(e.Q); const x = e.x + v.x, z = e.z + v.z, s = span(c, x, z); if (s) seeds.push([x, z, s[0] - (e.y + v.y)]); }
+        d = Math.min(d, minOver((x, z) => { const s = span(c, x, z), t = s && span(e, x, z); return t ? s[0] - t[1] : Infinity; }, Math.max(c.x - ex, e.x - ej), Math.min(c.x + ex, e.x + ej), Math.max(c.z - ex, e.z - ej), Math.min(c.z + ex, e.z + ej), seeds));
+        if (d < CLOSE) break; }
+      if (d < CLOSE) return;   // already resting (within 0.3 mm): left as it is
+      // the base: the coin's own bottom samples and its exact lowest point (down the slope of its face, at the rim) seed the search
+      const dl = new THREE.Vector3(0, -1, 0).addScaledVector(n, n.y), bs = []; if (dl.lengthSq() > 1e-12) dl.normalize(); const lp = new THREE.Vector3(c.x, c.y, c.z).addScaledVector(dl, R).addScaledVector(n, -T);
+      if (lp.y - baseAt(lp.x, lp.z) < d + 0.01) { bs.push([lp.x, lp.z, lp.y - baseAt(lp.x, lp.z)]); for (const p of TY[c.t].S) { v.copy(p).applyQuaternion(c.Q); bs.push([c.x + v.x, c.z + v.z, c.y + v.y - baseAt(c.x + v.x, c.z + v.z)]); }
+        d = Math.min(d, minOver((x, z) => { const s = span(c, x, z); return s ? s[0] - baseAt(x, z) : Infinity; }, c.x - ex, c.x + ex, c.z - ex, c.z + ex, bs)); }
+      if (isFinite(d) && d >= CLOSE) { c.y -= d - 2 * o.eps; c.yr = yRange(c); } }); };
+  // the same for a gem (its lowest point over a vertical line = the highest of its down-facing facet planes there)
+  const gemDown = (gm, geo) => { const Pp = geo.attributes.position, dn = [], up = [], A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), vs = [];
+    for (let i = 0; i < Pp.count; i += 3) { A.fromBufferAttribute(Pp, i).multiplyScalar(gm.s).applyQuaternion(gm.Q); B.fromBufferAttribute(Pp, i + 1).multiplyScalar(gm.s).applyQuaternion(gm.Q); C.fromBufferAttribute(Pp, i + 2).multiplyScalar(gm.s).applyQuaternion(gm.Q);
+      vs.push(A.clone(), B.clone(), C.clone(), A.clone().add(B).multiplyScalar(0.5), B.clone().add(C).multiplyScalar(0.5), C.clone().add(A).multiplyScalar(0.5));
+      const n = B.clone().sub(A).cross(C.clone().sub(A)).normalize(), w = n.dot(A); if (n.y < -1e-6) dn.push(n.x / n.y, n.z / n.y, w / n.y); else if (n.y > 1e-6) up.push(n.x / n.y, n.z / n.y, w / n.y); }
+    const lo = (x, z) => { const qx = x - gm.x, qz = z - gm.z; let l = -Infinity, h = Infinity; for (let t = 0; t < dn.length; t += 3) { const y = dn[t + 2] - dn[t] * qx - dn[t + 1] * qz; if (y > l) l = y; }
+      for (let t = 0; t < up.length; t += 3) { const y = up[t + 2] - up[t] * qx - up[t + 1] * qz; if (y < h) { h = y; if (h < l) return null; } } return gm.y + l; };
+    let gLow = Infinity; for (const p of vs) gLow = Math.min(gLow, p.y); gLow += gm.y;
+    const ex = 1.05 * gm.s; let d = gLow - baseAt(gm.x, gm.z) < 0.02 ? minOver((x, z) => { const l = lo(x, z); return l === null ? Infinity : l - baseAt(x, z); }, gm.x - ex, gm.x + ex, gm.z - ex, gm.z + ex) : Infinity;
+    const near = coins.filter(c => { const ec = TY[c.t].R + TY[c.t].T; return Math.abs(c.x - gm.x) <= ex + ec && Math.abs(c.z - gm.z) <= ex + ec; }).sort((p, q) => q.yr[1] - p.yr[1]);
+    for (const c of near) { if (gLow - c.yr[1] >= d) break; const ec = TY[c.t].R + TY[c.t].T;   // the highest coins first; the rest lie lower
+      const seeds = []; for (const p of vs) { const x = gm.x + p.x, z = gm.z + p.z, t = span(c, x, z); if (t) seeds.push([x, z, gm.y + p.y - t[1]]); }
+      for (const q of TY[c.t].U) { v.copy(q).applyQuaternion(c.Q); const x = c.x + v.x, z = c.z + v.z, l = lo(x, z); if (l !== null) seeds.push([x, z, l - (c.y + v.y)]); }
+      d = Math.min(d, minOver((x, z) => { const l = lo(x, z), t = l !== null && span(c, x, z); return t ? l - t[1] : Infinity; }, Math.max(gm.x - ex, c.x - ec), Math.min(gm.x + ex, c.x + ec), Math.max(gm.z - ex, c.z - ec), Math.min(gm.z + ex, c.z + ec), seeds)); }
+    if (isFinite(d) && d > 2 * o.eps) gm.y -= d - 2 * o.eps; return gm; };
+  return { drop, gem, gemDown, bare, slope: slopeW, settleDown, coins, Hat, cellOf, H, BASE, TY };
+}
+// the coins (and gems) as ONE mesh each: the prebuilt geometry copied by matrix
+function pirCoinMesh(pile, zone) { const m = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1);
+  const mesh = tagMesh(trMerge(pile.coins.map(co => ({ geo: pirCoinGeo(pile.TY[co.t].R, pile.TY[co.t].T), m: m.clone().compose(new THREE.Vector3(co.x, co.y, co.z), co.Q, one) }))), zone);
+  mesh.userData.pirCoins = pile.coins.map(co => [pile.TY[co.t].R, pile.TY[co.t].T, co.x, co.y, co.z, co.Q.x, co.Q.y, co.Q.z, co.Q.w]); return mesh; }
+function pirGemMesh(list, zone) { const m = new THREE.Matrix4();
+  const mesh = tagMesh(trMerge(list.map(gm => ({ geo: pirGemGeo(gm.kind), m: m.clone().compose(new THREE.Vector3(gm.x, gm.y, gm.z), gm.Q, new THREE.Vector3(gm.s, gm.s, gm.s)) }))), zone);
+  mesh.userData.pirGems = list.map(gm => [gm.kind, gm.s, gm.x, gm.y, gm.z, gm.Q.x, gm.Q.y, gm.Q.z, gm.Q.w]); return mesh; }
 function treasureMesh(P) {
-  // (12-06, slider ends) the heap stops at 1 m across: past it the 2300 coins thinned out and coins and a gem hung 2-3 mm over
-  // the mound (1.2 m); more coins only halved it at +43 % geometry
-  const g = new THREE.Group(), R = clamp(+P.d || 0.4, 0.12, 1.0) / 2, Hm = 0.4 * R, rnd = pirRand(7), up = new THREE.Vector3(0, 1, 0);
-  // (12-03, 'a smooth solid cone shows under the coins at the lower edge') the mound stays 5 mm under the coin surface and
-  // meets the floor flat (its rim was a wall 0.17 Hm tall), the coins reach past it and are 1.6 x as many
-  const HE = 1.15, yAt = r => Hm * Math.max(0, 1 - (r / R) ** 2) ** HE, prof = [[0, 0], [R, 0]];   // HE > 1: a heap's foot runs out flat (0.7 stood the edge coins on end)
-  // (12-07 hunt) the mound rises to 1.2 mm under the coins over the outer 30 %: 5 mm under them all the way out left a hollow under the foot coins, a dark band round the heap's base from the side
-  for (let i = 1; i <= 24; i++) { const r = R * Math.cos(i / 24 * Math.PI / 2); prof.push([r, Math.max(0, yAt(r) - 0.005 + 0.0038 * sstep(0.7, 0.95, r / R))]); }
-  g.add(tagMesh(fdLathe(prof, 48), 'label'));
-  const coin = new THREE.CylinderGeometry(0.0145, 0.0145, 0.0022, 14), coins = [], nOn = Math.round(clamp(670 * (R / 0.2) ** 2, 190, 2300));
-  for (let i = 0; i < nOn + nOn / 4; i++) { const onHeap = i < nOn, a = rnd() * Math.PI * 2, r = onHeap ? R * 0.97 * Math.sqrt(rnd()) : R * (0.97 + 0.3 * rnd());
-    let n = up.clone(), y = 0.0011;
-    if (onHeap) { const dy = Hm * HE * Math.max(1e-3, 1 - (r / R) ** 2) ** (HE - 1) * (-2 * r / (R * R)); n = new THREE.Vector3(-dy * Math.cos(a), 1, -dy * Math.sin(a)).normalize(); y = yAt(r) + 0.0004; }
-    n.add(new THREE.Vector3(rnd() - 0.5, 0, rnd() - 0.5).multiplyScalar(onHeap ? 0.6 : 0.08)).normalize();
-    // (a tilted coin near the foot dipped below the floor and lifted the whole heap 2 mm: none goes under it now)
-    coins.push(coin.clone().applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, n)).translate(r * Math.cos(a), Math.max(onHeap ? y : 0, 0.0011 + 0.0145 * Math.sin(Math.acos(Math.min(1, n.y)))), r * Math.sin(a))); }
-  // (12-07 hunt) a second layer of coins lies on the raised foot (0.75 to 0.97 R, its own random stream so the rest keep their places), or the mound shows as a smooth skirt between the foot coins
-  for (let i = 0, r2 = pirRand(11); i < Math.round(nOn / 4); i++) { const a = r2() * Math.PI * 2, r = R * Math.sqrt(0.5625 + 0.3784 * r2()), dy = Hm * HE * Math.max(1e-3, 1 - (r / R) ** 2) ** (HE - 1) * (-2 * r / (R * R));
-    const n = new THREE.Vector3(-dy * Math.cos(a), 1, -dy * Math.sin(a)).normalize().add(new THREE.Vector3(r2() - 0.5, 0, r2() - 0.5).multiplyScalar(0.3)).normalize(), y = Math.max(0, yAt(r) - 0.005 + 0.0038 * sstep(0.7, 0.95, r / R)) + 0.0012;
-    coins.push(coin.clone().applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, n)).translate(r * Math.cos(a), Math.max(y, 0.0011 + 0.0145 * Math.sin(Math.acos(Math.min(1, n.y)))), r * Math.sin(a))); }
-  g.add(tagMesh(pirMerge(coins), 'label'));
-  if (P.gems === 'yes') for (const zone of ['glass', 'liquid']) { const gems = [];
-    for (let i = 0; i < Math.round(clamp(5 * R / 0.2, 3, 14)); i++) { const a = rnd() * Math.PI * 2, r = R * 0.8 * Math.sqrt(rnd()), s = 0.011 + 0.007 * rnd();
-      // (12-03, 'sharp pyramid spikes poke out') a cut gem: a pointed pavilion sunk in the coins, a flat table on top, facets
-      const gm = new THREE.LatheGeometry([[0.0001, 0], [s, 0.42 * s], [0.62 * s, 0.72 * s], [0.0001, 0.72 * s]].map(([x, y]) => new THREE.Vector2(x, y)), 8).toNonIndexed(); gm.computeVertexNormals();
-      gems.push(gm.rotateY(rnd() * 3).rotateX(0.5 * (rnd() - 0.5)).translate(r * Math.cos(a), yAt(r) + 0.0045 - 0.42 * s, r * Math.sin(a))); }   // the girdle just above the coins
-    g.add(tagMesh(pirMerge(gems), zone)); }
+  const g = new THREE.Group(), R = clamp(+P.d || 0.4, 0.12, 1.0) / 2, Hm = clamp(+P.h || 0.4, 0.15, 0.6) * R, rnd = pirRand(7);
+  // the heap's body: a hidden mound DIP under the coin surface (its foot runs out flat: HE > 1), the coins pile 1-3 deep on it
+  // (a mound reaching the foot showed under the foot coins from the side as a smooth skirt with a saw-tooth hem: it is now
+  // its own dome, 3 coins under the surface and ending at 0.8 R, running out FLAT; the foot is coins on the floor only)
+  const HE = 1.3, DIP = 0.006, rF = R * 0.8, mound = r => Math.max(0, (Hm - DIP) * Math.max(0, 1 - (r / rF) ** 2) ** HE), rC = R * 0.97;
+  const prof = [[0, 0], [rF, 0]]; for (let i = 1; i <= 40; i++) { const r = rF * (1 - i / 40); prof.push([r, mound(r)]); }
+  g.add(tagMesh(fdLathe(prof, 64), 'label'));
+  const types = [{ R: 0.015, T: 0.0011 }, { R: 0.012, T: 0.001 }], ext = 1.42 * R + 0.02, c = clamp(R / 300, 0.0006, 0.0011);
+  const pile = pirDrop({ types, c, x0: -ext, z0: -ext, x1: ext, z1: ext, base: (x, z) => { const r = Math.hypot(x, z); return r < rF ? mound(r) + 0.0002 : 0; }, out: 0, eps: 0.00005, maxTilt: 1.15, rnd });
+  const kind = () => (rnd() < 0.78 ? 0 : 1);
+  // 1. coins rained over the heap; 2. a coin on every bare spot of the mound; 3. short stacks; 4. coins spilled round the foot
+  const n1 = Math.round((R / 0.015) ** 2 * 0.9);
+  for (let i = 0; i < n1; i++) { const a = rnd() * Math.PI * 2, r = rC * Math.sqrt(rnd()); pile.drop(kind(), r * Math.cos(a), r * Math.sin(a), null, 0.35, 0.16); }
+  const sp = 0.004, spots = [];
+  for (let x = -rC; x <= rC; x += sp) for (let z = -rC; z <= rC; z += sp) if (Math.hypot(x, z) < rC) spots.push([x + (rnd() - 0.5) * sp, z + (rnd() - 0.5) * sp]);
+  for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)), t = spots[i]; spots[i] = spots[j]; spots[j] = t; }
+  for (let pass = 0; pass < 2; pass++) for (const [x, z] of spots) if (pile.bare(x, z, 0.0012)) pile.drop(kind(), x, z, null, 0.35, 0.12);
+  // a stack stands only on a nearly flat spot (a stack begun on a steep coin grew into a leaning column of coins on edge),
+  // its first coin settled flat, each next one squared up on the one below with a small slip
+  for (let s = 0, tries = 0, nS = Math.round(clamp(+P.stacks || 0, 0, 12)); s < nS && tries < 200; tries++) { const a = rnd() * Math.PI * 2, r = R * (0.05 + 0.85 * Math.sqrt(rnd())), ti = rnd() < 0.7 ? 0 : 1, k = 3 + Math.floor(rnd() * 6);
+    let x = r * Math.cos(a), z = r * Math.sin(a); const w = pile.slope(x, z, types[ti].R * 1.4); if (Math.hypot(w[0], w[1]) > 0.14) continue;
+    let co = pile.drop(ti, x, z, [w[0] * 0.5, w[1] * 0.5], 0.12, 0); if (!co || Math.hypot(co.w[0], co.w[1]) > 0.16) continue; s++;
+    for (let m = 1; co && m < k; m++) { x += (rnd() - 0.5) * 0.002; z += (rnd() - 0.5) * 0.002; co = pile.drop(ti, x, z, [co.w[0] * 0.6 + (rnd() - 0.5) * 0.03, co.w[1] * 0.6 + (rnd() - 0.5) * 0.03], 0, 0); } }
+  for (let i = 0, nSp = Math.round(n1 * 0.28); i < nSp; i++) { const a = rnd() * Math.PI * 2, r = R * (0.9 + 0.45 * rnd() ** 1.6); pile.drop(kind(), r * Math.cos(a), r * Math.sin(a), [0, 0], 0.7, 0.05); }
+  pile.settleDown(); g.add(pirCoinMesh(pile, 'label'));
+  // gems last, resting on the coins: round brilliants and emerald cuts 16-26 mm, tipped onto a pavilion facet
+  if (P.gems === 'yes') { const list = [], n = Math.round(clamp(10 * R / 0.2, 6, 28));
+    for (let i = 0; i < n; i++) { const a = rnd() * Math.PI * 2, r = R * 0.78 * Math.sqrt(rnd()), s = 0.008 + 0.005 * rnd(), kd = i % 3 === 2 ? 'emerald' : 'round', ta = rnd() * Math.PI * 2, tilt = kd === 'round' ? 0.75 : 0.35, x = r * Math.cos(a), z = r * Math.sin(a), sp = rnd() * 6.28;
+      if (list.some(o => Math.hypot(o.x - x, o.z - z) < 1.15 * (o.s + s))) continue;   // gems are not written into the map: none lands on another
+      list.push({ kind: kd, zone: i % 2 ? 'liquid' : 'glass', ...pile.gemDown(pile.gem(pirGemGeo(kd), s, x, z, [tilt * Math.cos(ta), tilt * Math.sin(ta)], sp), pirGemGeo(kd)) }); }
+    for (const zone of ['glass', 'liquid']) { const l = list.filter(gm => gm.zone === zone); if (l.length) g.add(pirGemMesh(l, zone)); } }
   return centreGroup(new THREE.Group().add(g));
 }
 // PIRATE FLAG on a pole (a black flag 90 x 60 cm with a skull and crossbones on both sides, waving or hanging flat, on
