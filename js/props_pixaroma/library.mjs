@@ -22757,25 +22757,59 @@ function hdBranch(seed) { if (!HD_BR[seed]) { const nz = sfValue(seed), rows = [
       rows.push(lp); }
     HD_BR[seed] = swLoops(rows, COL.foot, false).geometry.toNonIndexed(); HD_BR[seed].computeVertexNormals(); }
   return HD_BR[seed]; }
+// FEATHER TREE (12-07 sizeonly: 'Tabletop tree' was the decorated tree at 0.9 m, the same tree scaled). After the German
+// goose-feather trees (1880s-1930s, 30 cm to 2 m): a wooden dowel trunk on a white stepped base, the branches stiff wires
+// wrapped in dyed goose feathers (a short bristly brush), set in widely spaced TIERS so ornaments hang free, a red
+// composition berry on every tip. Built for 90 cm (the Height scales it); along every wire a ring of six feather barbs
+// every 6 mm (one needle copied by matrix), each tilted toward the tip
+let XMT_NEEDLE = null;
+function xmtFeather(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = clamp(+P.h || 0.9, 0.8, 2.6), sk = H / 0.9, V = hdV, r = rng(Math.round(H * 100) + 7);
+  if (!XMT_NEEDLE) XMT_NEEDLE = new THREE.ConeGeometry(0.0008, 0.0145, 5, 1).translate(0, 0.00725, 0);   // a barb 1.6 mm thick at the root (2.8 mm read as thorns up close)
+  const nm = [], wires = [], berries = [];
+  const brush = (pts, rw, t0 = 0, wire = true) => { const c = new THREE.CatmullRomCurve3(pts), L = c.getLength(), n = Math.max(2, Math.round(L / (0.0045 * sk)));
+    if (wire) wires.push(new THREE.TubeGeometry(c, Math.max(8, n), rw, 6, false));
+    for (let i = 1; i < n; i++) { const t = i / n; if (t < t0) continue; const p = c.getPointAt(t), T = c.getTangentAt(t), A = Math.abs(T.y) < 0.9 ? V(0, 1, 0) : V(1, 0, 0), U = A.clone().cross(T).normalize(), W = T.clone().cross(U), taper = Math.min(1, (1 - t) * 6 + 0.35);
+      for (let j = 0; j < 7; j++) { const a = 2 * Math.PI * (j + 0.5 * (i % 2)) / 7 + (r() - 0.5) * 0.5, rad = U.clone().multiplyScalar(Math.cos(a)).addScaledVector(W, Math.sin(a)), d = rad.clone().multiplyScalar(Math.cos(0.87)).addScaledVector(T, Math.sin(0.87)).normalize(), s = sk * taper * (0.85 + 0.3 * r());
+        nm.push(new THREE.Matrix4().compose(p.clone().addScaledVector(rad, rw * 0.6), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d), V(s, s, s))); } }
+    return c; };
+  add(sfBox(0.15 * sk, 0.035 * sk, 0.15 * sk, 0, 0, 0, 'liquid', 0.004 * sk)); add(sfBox(0.1 * sk, 0.028 * sk, 0.1 * sk, 0, 0.034 * sk, 0, 'liquid', 0.004 * sk));   // the white stepped base (the top block 1 mm into the lower one)
+  const yb = 0.062 * sk, rt = 0.0065 * sk;
+  add(tagMesh(new THREE.CylinderGeometry(rt * 0.75, rt, H - yb + 0.004 * sk, 16, 1).translate(0, yb - 0.004 * sk + (H - yb + 0.004 * sk) / 2, 0), 'label'));   // the dowel trunk, 4 mm into the base
+  brush([V(0, yb + 0.035 * sk, 0), V(0, (yb + H) / 2, 0), V(0, H, 0)], rt * 0.85, 0, false);   // the trunk wrapped in feathers above the base
+  berries.push(new THREE.Matrix4().compose(V(0, H + 0.004 * sk, 0), new THREE.Quaternion(), V(1.3 * sk, 1.3 * sk, 1.3 * sk)));   // a berry on the leader's tip
+  // the tiers: 7 at 90 cm (more on a taller tree), 7 branches at the bottom down to 4 at the top, each tier turned half a
+  // branch from the one below; a branch rises 12 deg from the trunk and turns up a little at its tip
+  const NT = Math.round(7 * Math.sqrt(sk));
+  for (let k = 0; k < NT; k++) { const f = k / (NT - 1), y = H * (0.17 + 0.69 * f), l = H * (0.25 - 0.19 * f), n = Math.round(7 - 3 * f);
+    for (let j = 0; j < n; j++) { const a = 2 * Math.PI * (j + 0.5 * (k % 2)) / n + (r() - 0.5) * 0.12, ca = Math.cos(a), sa = Math.sin(a), up = Math.tan(0.21) * l, P0 = V(0, y, 0);
+      const c = brush([P0, V(0.5 * l * ca, y + 0.45 * up, 0.5 * l * sa), V(l * ca, y + up + 0.05 * l, l * sa)], 0.0013 * sk, rt * 1.1 / l);
+      const tip = c.getPointAt(1), T = c.getTangentAt(1); berries.push(new THREE.Matrix4().compose(tip.addScaledVector(T, 0.003 * sk), new THREE.Quaternion(), V(sk, sk, sk))); } }
+  add(ptScatter(XMT_NEEDLE, nm, 'foot')); add(tagMesh(pirMerge(wires), 'foot'));
+  add(ptScatter(new THREE.SphereGeometry(0.0055, 20, 14), berries, 'cap'));   // the berries, the wire ending inside each
+  if (P.presents === 'yes') for (const [x, z, a, sc, sh] of [[0.2, 0.06, 0.5, 0.42, 'box'], [-0.19, 0.1, 2.2, 0.36, 'cube']]) { const pr = presentMesh({ kind: 'wrapped', shape: sh, bow: 'yes' }); pr.scale.setScalar(sc * sk); pr.rotation.y = a; pr.position.set(x * sk, 0, z * sk); g.add(pr); }
+  return centreGroup(new THREE.Group().add(g));
+}
 function xmasTreeMesh(P) {
+  if (P.kind === 'feather') return xmtFeather(P);
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = P.h, R0 = 0.34 * H, y0 = 0.14 * H, r = rng(Math.round(H * 100)), deco = P.kind === 'decorated', sk = H / 1.8;
   add(tagMesh(new THREE.CylinderGeometry(0.03 * sk, 0.045 * sk, 0.62 * H, 24).translate(0, 0.31 * H, 0), 'label'));
   add(tagMesh(fdLathe([[0.0005, 0], [0.2 * sk, 0], [0.21 * sk, 0.02 * sk], [0.17 * sk, 0.12 * sk], [0.0005, 0.12 * sk]], 40), 'liquid'));
   add(swRows(16, 160, (i, a) => { if (i <= 8) { const t = i / 8, rr = 0.55 * sk * t; return [rr * Math.cos(a), 0.003 + 0.012 * t * (0.5 + 0.5 * Math.sin(14 * a + 3 * t)), rr * Math.sin(a)]; } const t = (16 - i) / 8, rr = 0.55 * sk * t; return [rr * Math.cos(a), 0, rr * Math.sin(a)]; }, COL.cap, true));
   const reach = y => R0 * Math.pow(Math.max(0, 1 - (y - y0) / (H - y0)), 0.95) + 0.04 * sk;
-  add(tagMesh(new THREE.CylinderGeometry(0.02 * sk, 0.55 * R0, H - y0 - 0.05 * H, 32).translate(0, y0 + (H - y0 - 0.05 * H) / 2, 0), 'foot'));
+  add(tagMesh(new THREE.CylinderGeometry(0.02 * sk, 0.55 * R0, H - y0 - 0.05 * H, 64).translate(0, y0 + (H - y0 - 0.05 * H) / 2, 0), 'foot'));
   const NT = Math.round(13 * Math.sqrt(H / 1.8)) + 1, mats = [[], [], []], tips = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
   for (let k = 0; k < NT; k++) { const y = y0 + (H * 0.97 - y0) * k / (NT - 1), rk = reach(y), n = Math.max(5, Math.round(20 * rk / R0)), up = 0.25 * (k / (NT - 1));
     for (let j = 0; j < n; j++) { const a = 2 * Math.PI * j / n + k * 0.7 + (r() - 0.5) * 0.3, L = rk * (0.9 + r() * 0.2); q.setFromEuler(new THREE.Euler(0, -a, up + (r() - 0.5) * 0.1, 'YXZ')); m4.compose(hdV(0, y, 0), q, hdV(L, L * 0.8, L * 0.85)); mats[(k + j) % 3].push(m4.clone());
       if (deco && (j + k) % 2 === 0 && L > 0.12) tips.push({ m: m4.clone(), L, k: tips.length }); } }
   for (let s = 0; s < 3; s++) if (mats[s].length) add(ptScatter(hdBranch(51 + s), mats[s], 'foot'));
   add(whRods([[hdV(0, 0.6 * H, 0), hdV(0, H, 0), 0.012 * sk]], 'foot'));
-  if (deco) { const zs = ['cap', 'liquid', 'glass', 'label'], ball = new THREE.SphereGeometry(1, 20, 14), bm = [[], [], [], []], cm = [];
+  if (deco) { const zs = ['cap', 'liquid', 'glass', 'label'], ball = new THREE.SphereGeometry(1, 64, 32), bm = [[], [], [], []], cm = [];
     for (const t of tips) { const br = (0.03 + 0.012 * ((t.k * 7) % 3) / 2) * sk, loc = hdV(0.78, -0.22 * 0.78 * 0.78 + 0.1 * 0.78 ** 3 - (0.045 * Math.pow(0.22, 0.8) + 0.008) * 0.8, 0).applyMatrix4(t.m), c = loc.clone().add(hdV(0, -br + 0.006, 0));
       bm[t.k % 4].push(new THREE.Matrix4().compose(c, new THREE.Quaternion(), hdV(br, br, br))); cm.push(new THREE.Matrix4().compose(c.clone().add(hdV(0, br * 0.95, 0)), new THREE.Quaternion(), hdV(1, 1, 1))); }
-    for (let s = 0; s < 4; s++) if (bm[s].length) add(ptScatter(ball, bm[s], zs[s])); add(ptScatter(new THREE.CylinderGeometry(0.008 * sk, 0.008 * sk, 0.012 * sk, 10), cm, 'label'));
+    for (let s = 0; s < 4; s++) if (bm[s].length) add(ptScatter(ball, bm[s], zs[s])); add(ptScatter(new THREE.CylinderGeometry(0.008 * sk, 0.008 * sk, 0.012 * sk, 17), cm, 'label'));
     const hp = [], bulbs = [], turns = 6.5; for (let i = 0; i <= 900; i++) { const t = i / 900, y = y0 + 0.02 + (0.9 * H - y0) * t, a = 2 * Math.PI * turns * t, rr = Math.max(0.55 * R0 * (1 - (y - y0) / (H - y0)) + 0.01, reach(y + 0.08 * H) * 0.8); hp.push(hdV(rr * Math.cos(a), y, rr * Math.sin(a))); if (i % 4 === 0) bulbs.push(new THREE.Matrix4().makeTranslation(rr * Math.cos(a), y - 0.006, rr * Math.sin(a))); }
-    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 1800, 0.0018, 4, false), 'label')); add(ptScatter(new THREE.IcosahedronGeometry(0.0085 * sk, 1), bulbs, 'label'));
+    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 1800, 0.0018, 8, false), 'label')); add(ptScatter(new THREE.IcosahedronGeometry(0.0085 * sk, 1), bulbs, 'label'));
     const st = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, rr = (i % 2 ? 0.038 : 0.095) * sk; if (i) st.lineTo(rr * Math.cos(a), rr * Math.sin(a)); else st.moveTo(rr * Math.cos(a), rr * Math.sin(a)); }
     const sg = new THREE.ExtrudeGeometry(st, { depth: 0.012 * sk, bevelEnabled: true, bevelThickness: 0.008 * sk, bevelSize: 0.006 * sk, bevelSegments: 3 }); sg.translate(0, H + 0.11 * sk, -0.006 * sk); add(tagMesh(sg, 'label'));
     add(whRods([[hdV(0, H - 0.03, 0), hdV(0, H + 0.08 * sk, 0), 0.01 * sk]], 'label'));
@@ -22913,9 +22947,12 @@ function easterMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 const XMT_DEF = { kind: 'decorated', h: 1.8, presents: 'yes' };
-const XMT_PRESETS = [['Christmas tree', {}], ['Tree, no presents', { presents: 'no' }], ['Plain fir tree', { kind: 'plain' }], ['Tabletop tree', { h: 0.9, presents: 'no' }]];
-const XMT_TABS = [{ id: 'shape', name: 'Christmas tree', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['decorated', 'Decorated'], ['plain', 'Plain fir']] }, srow('h', 'Height', 0.8, 2.6, 0.01), { k: 'presents', l: 'Presents under it', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
-const xmasTreeWords = P => P.kind === 'decorated' ? `A decorated Christmas tree with ornaments, a string of lights and a star on top${P.presents === 'yes' ? ', presents under it' : ''}.` : 'A plain fir tree in a stand with a tree skirt.';
+// (12-07 sizeonly) 'Tabletop tree' (the decorated tree at 0.9 m, the same picture as the 1.8 m one) is now a German feather
+// tree; a saved 'Tabletop tree' finds no preset of that name and draws the decorated tree at 0.9 m from its stored values
+const XMT_PRESETS = [['Christmas tree', {}], ['Tree, no presents', { presents: 'no' }], ['Plain fir tree', { kind: 'plain' }], ['Feather tree (tabletop)', { kind: 'feather', h: 0.9, presents: 'no' }]];
+const XMT_TABS = [{ id: 'shape', name: 'Christmas tree', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['decorated', 'Decorated'], ['plain', 'Plain fir'], ['feather', 'Feather tree']] }, srow('h', 'Height', 0.8, 2.6, 0.01), { k: 'presents', l: 'Presents under it', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const xmasTreeWords = P => P.kind === 'feather' ? `An old German feather tree about ${Math.round(P.h * 100)} cm tall: a wooden trunk on a white stepped base, sparse tiers of wire branches wrapped in green goose feathers like little bottle brushes, a red berry on the tip of every branch${P.presents === 'yes' ? ', two small presents beside it' : ''}.`
+  : P.kind === 'decorated' ? `A decorated Christmas tree with ornaments, a string of lights and a star on top${P.presents === 'yes' ? ', presents under it' : ''}.` : 'A plain fir tree in a stand with a tree skirt.';
 const SNM_DEF = { hat: 'top', scarf: 'yes', arms: 'yes' };
 const SNM_PRESETS = [['Snowman', {}], ['Snowman with a beanie', { hat: 'beanie' }], ['Plain snowman', { hat: 'none', scarf: 'no' }]];
 const SNM_TABS = [{ id: 'shape', name: 'Snowman', rows: [{ k: 'hat', l: 'Hat', type: 'choice', opts: [['top', 'Top hat'], ['beanie', 'Beanie'], ['none', 'None']] }, { k: 'scarf', l: 'Scarf', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'arms', l: 'Twig arms', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
@@ -24451,6 +24488,7 @@ function rockingHorseMesh(P) {
 // thicker limbs, bigger feet and ears (a different SHAPE, not only scaled). z = the bear's front, y up.
 const TED_GEO = {};
 function teddyMesh(P) {
+  if (P.kind === 'antique') return tedAntique(P);
   const g = new THREE.Group(), T = new THREE.Group(), add = m => { T.add(m); return m; }, big = (+P.size || 1) >= 1.5, key = big ? 'big' : 'std';
   const B = big ? 1.15 : 1, Hd = big ? 1.06 : 1, hy = big ? 0.199 : 0.205, Ar = big ? 0.003 : 0, Lr = big ? 0.004 : 0, Fe = big ? 1.12 : 1, Er = big ? 1.1 : 1;
   const A0 = [0.050, 0.146, -0.002], A1 = big ? [0.080, 0.084, 0.036] : [0.074, 0.074, 0.040], L0 = [0.034, 0.036, 0], L1 = [0.048, 0.033, big ? 0.086 : 0.092], F = [0.049, 0.036, big ? 0.098 : 0.102];
@@ -24501,6 +24539,71 @@ function teddyMesh(P) {
   T.scale.setScalar(+P.size || 1); g.add(T);
   return centreGroup(new THREE.Group().add(g));
 }
+// (12-07 sizeonly) Kind: Antique = the early jointed MOHAIR teddy, after the Steiff bears of 1904-1909 (V&A records,
+// auction lots): a long slim body with a HUMP behind the shoulders, long arms whose curved paws reach the floor beside
+// the legs, long narrow feet, a pronounced cone snout, black shoe-button eyes set deep beside it, flat round ears set
+// wide, stitched nose, mouth and claws, felt pads, a small metal button in the left ear. Jointed: head, arms and legs are
+// separate stuffed parts on discs, so a crease runs round every joint (a small blend, > 2 grid steps). Seated with its
+// legs out in front, 32 cm to the ear tops (a 50 cm bear standing). z = its front, y up.
+function tedAntique(P) {
+  const g = new THREE.Group(), T = new THREE.Group(), add = m => { T.add(m); return m; };
+  const hd = [0, 0.262, 0.004], sa = [0, 0.252, 0.022], sb = [0, 0.245, 0.077], ear = [0.05, 0.293, -0.006];
+  const AS = [0.057, 0.200, -0.004], AE = [0.084, 0.115, 0.012], AW = [0.100, 0.044, 0.040], AT = [0.096, 0.016, 0.078];
+  const LH = [0.042, 0.036, 0.004], LK = [0.050, 0.030, 0.122], FT = [0.052, 0.046, 0.134], FR = [0.026, 0.048, 0.022];
+  // the arm: ONE smooth curve through shoulder, elbow, wrist and paw tip, tapering (12 short cones, no bulge at a bend)
+  const AC = new THREE.CatmullRomCurve3([AS, AE, AW, AT].map(p => new THREE.Vector3(...p)), false, 'centripetal'), AR = [0.021, 0.018, 0.0165, 0.015];
+  const ARM = Array.from({ length: 13 }, (_, i) => { const p = AC.getPoint(i / 12), sg = i / 4, k = Math.min(2, Math.floor(sg)); return [p.x, p.y, p.z, AR[k] + (AR[k + 1] - AR[k]) * (sg - k)]; });
+  const S = (x, y, z) => {
+    const ax = Math.abs(x);
+    let d = sdMin(sdEllF(x, y, z, 0, 0.070, -0.012, 0.060, 0.070, 0.052), sdEllF(x, y, z, 0, 0.150, -0.012, 0.052, 0.080, 0.046), 0.03);   // the body, long and slim
+    d = sdMin(d, sdEllF(x, y, z, 0, 0.200, -0.044, 0.042, 0.036, 0.032), 0.025);                                          // the hump
+    let h = sdMin(sdEllF(x, y, z, hd[0], hd[1], hd[2], 0.050, 0.047, 0.046), sdRConeF(x, y, z, sa, sb, 0.032, 0.0165), 0.012);   // the head + cone snout
+    h = sdMin(h, sdMax(sdEllF(ax, y, z, ear[0], ear[1], ear[2], 0.024, 0.022, 0.009), -sdEllF(ax, y, z, ear[0], ear[1] - 0.002, ear[2] + 0.009, 0.014, 0.013, 0.005), 0.004), 0.006);   // the ears, cupped
+    d = sdMin(d, h, 0.004);                                                                                                // the neck joint
+    let a = 1; for (let i = 0; i < 12; i++) a = Math.min(a, sdRConeF(ax, y, z, ARM[i], ARM[i + 1], ARM[i][3], ARM[i + 1][3]));   // a long arm, the paw curved
+    d = sdMin(d, a, 0.006);                                                                                                // the shoulder joint
+    d = sdMin(d, sdMin(sdRConeF(ax, y, z, LH, LK, 0.036, 0.029), sdEllF(ax, y, z, FT[0], FT[1], FT[2], FR[0], FR[1], FR[2]), 0.008), 0.004);   // a leg + its long foot, the hip joint
+    return sdMax(d, -y, 0.012); };                                                                                         // sitting: soft flat under its weight
+  if (!TED_GEO.ant) TED_GEO.ant = sdNets(S, [-0.122, -0.004, -0.08], [0.122, 0.326, 0.165], 0.0015);
+  add(tagMesh(TED_GEO.ant.clone(), 'cap'));
+  const nz = v => { const l = Math.hypot(...v); return v.map(c => c / l); };
+  const surf = (p, dir, hi = 0.1) => { const u = nz(dir); let lo = 0; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (S(p[0] + u[0] * m, p[1] + u[1] * m, p[2] + u[2] * m) < 0) lo = m; else hi = m; } return [p[0] + u[0] * lo, p[1] + u[1] * lo, p[2] + u[2] * lo]; };
+  const nrm = p => { const e = 0.0004; return nz([S(p[0] + e, p[1], p[2]) - S(p[0] - e, p[1], p[2]), S(p[0], p[1] + e, p[2]) - S(p[0], p[1] - e, p[2]), S(p[0], p[1], p[2] + e) - S(p[0], p[1], p[2] - e)]); };
+  const facing = (rx, ry, rz, p, sink, zone) => { const n = nrm(p), m = new THREE.SphereGeometry(1, 48, 24); m.scale(rx, ry, rz);
+    m.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...n))); m.translate(p[0] - n[0] * sink, p[1] - n[1] * sink, p[2] - n[2] * sink); return add(tagMesh(m, zone)); };
+  // a stitch thread lying in the surface, both ends sunk under it (no open tube end shows)
+  const thread = (pts, r = 0.0008) => { const L = pts.length - 1, c = new THREE.CatmullRomCurve3(pts.map((p, i) => { const n = nrm(p), s = i === 0 || i === L ? r + 0.0005 : 0.0003; return new THREE.Vector3(p[0] - n[0] * s, p[1] - n[1] * s, p[2] - n[2] * s); }));
+    return add(tagMesh(new THREE.TubeGeometry(c, 6 * L + 6, r, 8), 'liquid')); };
+  const rng = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
+  // a felt pad that FOLLOWS the curved surface: a sheet over an ellipse (a across, b along hint) laid on the surface,
+  // raised th in its middle, its rim sunk under the surface (a flat pad's edge stood 4.5 mm off the round sole)
+  const pad = (c, a, b, th, hint, zone) => { const n = nrm(c), t1 = nz([hint[1] * n[2] - hint[2] * n[1], hint[2] * n[0] - hint[0] * n[2], hint[0] * n[1] - hint[1] * n[0]]), t2 = [n[1] * t1[2] - n[2] * t1[1], n[2] * t1[0] - n[0] * t1[2], n[0] * t1[1] - n[1] * t1[0]];
+    const R = 10, A = 48, pos = [], idx = [];
+    for (let i = 0; i <= R; i++) for (let j = 0; j < (i ? A : 1); j++) { const r = i / R, ph = 2 * Math.PI * j / A, q = [0, 1, 2].map(k => c[k] + (t1[k] * a * Math.cos(ph) + t2[k] * b * Math.sin(ph)) * r - n[k] * 0.012);
+      const s = surf(q, n, 0.03), h = (th + 0.0008) * Math.sqrt(Math.max(0, 1 - r * r)) - 0.0008; pos.push(s[0] + n[0] * h, s[1] + n[1] * h, s[2] + n[2] * h); }
+    for (let j = 0; j < A; j++) idx.push(0, 1 + j, 1 + (j + 1) % A);
+    for (let i = 1; i < R; i++) for (let j = 0; j < A; j++) { const a0 = 1 + (i - 1) * A + j, a1 = 1 + (i - 1) * A + (j + 1) % A; idx.push(a0, a0 + A, a1 + A, a0, a1 + A, a1); }
+    const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); pg.setIndex(idx); pg.computeVertexNormals(); return add(tagMesh(pg, zone)); };
+  // the nose: vertical stitches side by side over the snout's end, a shield (the side ones end higher)
+  for (let i = -4; i <= 4; i++) { const xi = i * 0.0019, q = (Math.abs(i) / 4.5) ** 2, b = [xi, sb[1], sb[2] - 0.004];
+    thread(rng(0.1 + 0.45 * q, 1.2, 6).map(t => surf(b, [0, Math.sin(t), Math.cos(t)])), 0.00095); }
+  // the mouth: down from the nose to under the snout, then an inverted V back to each side
+  const mb = [0, sb[1], sb[2] - 0.004], mc = rng(0.08, -0.95, 6).map(t => surf(mb, [0, Math.sin(t), Math.cos(t)])), last = mc[mc.length - 1];
+  thread(mc, 0.0007);
+  const sf = nz(sb.map((v, i) => v - sa[i]));
+  for (const s of [-1, 1]) thread([last, ...rng(0.3, 1, 4).map(u => { const c = sb.map((v, i) => v - sf[i] * 0.02 * u), ph = 0.2 + 0.85 * u; return surf(c, [s * Math.sin(ph), -Math.cos(ph), 0.5 * (1 - u)]); })], 0.0007);
+  for (const s of [-1, 1]) {
+    facing(0.0062, 0.0062, 0.0036, surf([s * 0.021, 0.273, 0.0], [s * 0.3, 0.1, 1]), 0.0012, 'liquid');                   // a shoe-button eye, deep set
+    pad(surf([s * FT[0], FT[1], FT[2]], [0, 0, 1]), 0.016, 0.034, 0.002, [0, 1, 0], 'label');                                // a felt foot pad, long and narrow
+    const W = [s * AW[0], AW[1], AW[2]], Tp = [s * AT[0], AT[1], AT[2]], f = nz(Tp.map((v, i) => v - W[i])), sd = nz([-f[2], 0, f[0]]), up = [sd[1] * f[2] - sd[2] * f[1], sd[2] * f[0] - sd[0] * f[2], sd[0] * f[1] - sd[1] * f[0]];
+    pad(surf([Tp[0], Tp[1] + 0.003, Tp[2]], [-s * 0.6, 0.1, 0.8]), 0.0085, 0.012, 0.0015, [0, 1, 0], 'label');               // a spoon-shaped paw pad
+    for (const o of [-0.0056, -0.0019, 0.0019, 0.0056]) thread(rng(0, 1, 4).map(u => { const al = 0.25 + 1.05 * u, b = Tp.map((v, i) => v - f[i] * 0.008 * u + sd[i] * o);   // paw claws
+      return surf(b, f.map((v, i) => v * Math.cos(al) + up[i] * Math.sin(al)), 0.03); }), 0.0007);
+    for (const o of [-0.0095, -0.0032, 0.0032, 0.0095]) thread(rng(0.5, 1.45, 4).map(al => surf([s * FT[0] + o, FT[1] + 0.02, FT[2]], [0, Math.sin(al), Math.cos(al)], 0.06)), 0.0007); }   // foot claws
+  facing(0.0032, 0.0032, 0.0014, surf([ear[0], ear[1] - 0.009, ear[2]], [0, 0, 1], 0.03), 0.0003, 'label');               // the metal button in its left ear
+  T.scale.setScalar(+P.size || 1); g.add(T);
+  return centreGroup(new THREE.Group().add(g));
+}
 const CRB_DEF = { kind: 'us', mattress: 'high', mobile: 'yes' };
 const CRB_PRESETS = [['Crib', {}], ['Crib, mattress low', { mattress: 'low', mobile: 'no' }], ['European cot', { kind: 'eu', mobile: 'no' }]];
 const CRB_TABS = [{ id: 'shape', name: 'Crib', rows: [{ k: 'kind', l: 'Size', type: 'choice', opts: [['us', 'US full size 71 x 133'], ['eu', 'European cot 60 x 120']] }, { k: 'mattress', l: 'Mattress', type: 'choice', opts: [['high', 'High (newborn)'], ['low', 'Low (toddler)']] }, { k: 'mobile', l: 'Mobile', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
@@ -24517,10 +24620,11 @@ const RKH_DEF = { kind: 'big' };
 const RKH_PRESETS = [['Rocking horse', {}], ['Toddler rocking horse', { kind: 'toddler' }]];
 const RKH_TABS = [{ id: 'shape', name: 'Rocking horse', rows: [{ k: 'kind', l: 'Size', type: 'choice', opts: [['big', 'Big (saddle 87 cm)'], ['toddler', 'Toddler (saddle 52 cm)']] }] }];
 const rockingHorseWords = P => `A ${P.kind === 'toddler' ? 'small ' : ''}wooden rocking horse on bow rockers: legs stretched in a gallop, a saddle with stirrups, a bridle and reins, a mane, a tail and a handle through the head.`;
-const TED_DEF = { size: 1, bow: 'yes' };
-const TED_PRESETS = [['Teddy bear', {}], ['Big teddy', { size: 2 }], ['Teddy, no bow', { bow: 'no' }]];
-const TED_TABS = [{ id: 'shape', name: 'Teddy bear', rows: [srow('size', 'Size', 0.5, 3, 0.01), { k: 'bow', l: 'Ribbon bow', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
-const teddyWords = P => `A ${(+P.size || 1) >= 1.5 ? 'big, chubby' : 'soft'} plush teddy bear sitting on its bottom with its legs out in front: one rounded body with arms and legs flowing out of it, a round head with a stitched seam, round ears with a dip, a muzzle with a stitched nose and bead eyes, paw pads, a little tail${P.bow === 'no' ? '' : ', a ribbon tied in a bow round its neck'}.`;
+const TED_DEF = { kind: 'modern', size: 1, bow: 'yes' };
+const TED_PRESETS = [['Teddy bear', {}], ['Antique jointed teddy', { kind: 'antique' }], ['Teddy, no bow', { bow: 'no' }]];
+const TED_TABS = [{ id: 'shape', name: 'Teddy bear', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['modern', 'Modern plush'], ['antique', 'Antique jointed (mohair)']] }, srow('size', 'Size', 0.5, 3, 0.01), { k: 'bow', l: 'Ribbon bow', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
+const TED_ZONES = P => P.kind === 'antique' ? 'Zones colours: red = the bear, yellow = the felt paw and foot pads and the button in its ear, purple = the shoe-button eyes and the stitched nose, mouth and claws.' : NURSERY_ZONES;
+const teddyWords = P => P.kind === 'antique' ? `An antique jointed mohair teddy bear of the early 1900s kind, about ${Math.round(32 * (+P.size || 1))} cm tall sitting with its legs out in front: a long slim body with a hump behind the shoulders, long arms jointed at the shoulders with curved paws resting on the floor, a round head on a neck joint with a long cone snout, a stitched nose and mouth, black shoe-button eyes set deep, flat round ears set wide apart with a small metal button in the left ear, long narrow feet with felt pads, stitched claws.` : `A ${(+P.size || 1) >= 1.5 ? 'big, chubby' : 'soft'} plush teddy bear sitting on its bottom with its legs out in front: one rounded body with arms and legs flowing out of it, a round head with a stitched seam, round ears with a dip, a muzzle with a stitched nose and bead eyes, paw pads, a little tail${P.bow === 'no' ? '' : ', a ribbon tied in a bow round its neck'}.`;
 const NURSERY_ZONES = 'Zones colours: red = crib posts and rails, the pram body, the high chair frame, the horse, the bear, yellow = slats, chrome, the tray, hooves, muzzle and paw pads, purple = the mattress, the seat, saddle and reins, eyes and nose, blue = the hood, mobile toys, mane and tail, the bow, green = boards, tyres, the rockers, the mobile arm.';
 /* ===== END NURSERY ===== */
 /* ======================= LAB (11-27) ======================= */
@@ -34001,14 +34105,26 @@ function candelabraMesh(P) {
 // DOG BONE (a cartoon chew bone 16 cm: a shaft flaring at each end into two round knobs, lying on its four knobs) and
 // bone-shaped dog biscuits (9 cm, 12 mm thick: the bone outline, a shaft and four round lobes joined with fillets, with
 // a 3.5 mm round edge all round), one or a few scattered.
-const BON_ZONES = 'Zones colours: blue = the bone shaft or the biscuits, red = the knobs.';
+// (12-07 sizeonly) 'Big dog bone' was the chew bone at 30 cm (the editor re-frames it: one picture twice); it is now a
+// RUBBER RING CHEW TOY (a new choice of the Bone row): the thick treaded ring sold as a tough fetch and tug toy
+const BON_ZONES = P => P.kind === 'ring' ? 'Zones colours: blue = the rubber ring.' : 'Zones colours: blue = the bone shaft or the biscuits, red = the knobs.';
 const BON_DEF = { kind: 'bone', L: 0.16, seed: 3 };
-const BON_PRESETS = [['Dog bone', {}], ['Dog biscuit', { kind: 'biscuit' }], ['Dog biscuits', { kind: 'biscuits' }], ['Big dog bone', { L: 0.3 }]];
+const BON_PRESETS = [['Dog bone', {}], ['Dog biscuit', { kind: 'biscuit' }], ['Dog biscuits', { kind: 'biscuits' }], ['Rubber ring chew toy', { kind: 'ring', L: 0.15 }]];
 const BON_TABS = [{ id: 'shape', name: 'Bone', rows: [
-  { k: 'kind', l: 'Bone', type: 'choice', opts: [['bone', 'Chew bone'], ['biscuit', 'A dog biscuit'], ['biscuits', 'A few biscuits']] },
-  srow('L', 'Length', 0.08, 0.4, 0.005), srow('seed', 'Scatter (seed)', 1, 20, 1, { int: true })] }];
-const bonWords = P => ({ bone: 'A cartoon dog chew bone with two round knobs at each end, lying flat.', biscuit: 'A bone-shaped dog biscuit lying flat.', biscuits: 'A few bone-shaped dog biscuits scattered on the table.' })[P.kind] || 'A dog bone.';
-const bonOff = (k, P) => (k === 'L' && P.kind !== 'bone') || (k === 'seed' && P.kind !== 'biscuits');
+  { k: 'kind', l: 'Bone', type: 'choice', opts: [['bone', 'Chew bone'], ['biscuit', 'A dog biscuit'], ['biscuits', 'A few biscuits'], ['ring', 'Rubber ring chew']] },
+  srow('L', 'Length (ring: across)', 0.08, 0.4, 0.005), srow('seed', 'Scatter (seed)', 1, 20, 1, { int: true })] }];
+const bonWords = P => P.kind === 'ring' ? `A rubber ring chew toy for dogs about ${Math.round(P.L * 100)} cm across, lying flat: a thick round ring of solid rubber with raised ridges all the way round it, like a tyre tread.` : ({ bone: 'A cartoon dog chew bone with two round knobs at each end, lying flat.', biscuit: 'A bone-shaped dog biscuit lying flat.', biscuits: 'A few bone-shaped dog biscuits scattered on the table.' })[P.kind] || 'A dog bone.';
+const bonOff = (k, P) => (k === 'L' && P.kind !== 'bone' && P.kind !== 'ring') || (k === 'seed' && P.kind !== 'biscuits');
+// the RING (12-07 sizeonly; after the treaded rubber rings sold for dogs, about 15 cm across with a 3.5 cm thick ring):
+// one torus grid (360 rows round the ring x 48 round its section), the section's radius rising into 20 rounded ridges
+// across it; built at 15.9 cm and scaled by L; the seam rows' normals averaged. It lies on its ridges
+function bonRingGeo() {
+  if (!BON_GEO.ring) { const R = 0.06, r0 = 0.0175, a = 0.0022, N = 20, U = 360, VV = 48, rows = [], cols = [];
+    for (let i = 0; i <= U; i++) { const th = 2 * Math.PI * (i % U) / U, rr = r0 + a * Math.pow(0.5 + 0.5 * Math.cos(N * th), 2.5), ct = Math.cos(th), st = Math.sin(th), row = new Float32Array(VV * 3);
+      for (let j = 0; j < VV; j++) { const ph = -2 * Math.PI * j / VV, rad = R + rr * Math.cos(ph); row[j * 3] = rad * ct; row[j * 3 + 1] = rr * Math.sin(ph); row[j * 3 + 2] = rad * st; }   // the section walked against phi: (row step) x (column step) faces out
+      rows.push(row); cols.push(new Float32Array(VV * 3)); }
+    const geo = gridMesh(rows, cols, VV).geometry; fmSmoothSeams(geo); geo.scale(1 / 0.1594, 1 / 0.1594, 1 / 0.1594); BON_GEO.ring = geo; }
+  return BON_GEO.ring; }
 // (12-06 fix 70, the user's screens: the biscuit's lobes and shaft met in slits (ExtrudeGeometry bevels round a
 // filleted outline); the chew bone's four knobs were separate spheres with hard lines round the shaft) ONE smooth body
 // each through sdNets, built once and cached: the chew bone = a shaft capsule smoothly blended into four knob spheres
@@ -34031,6 +34147,7 @@ function bonBiscuitGeo() {
   return BON_GEO.bis; }
 function boneMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  if (P.kind === 'ring') { const s = clamp(+P.L || 0.15, 0.08, 0.4), m = add(tagMesh(bonRingGeo().clone().scale(s, s, s), 'glass')); m.userData.noSoft = true; return centreGroup(new THREE.Group().add(g)); }
   if (P.kind === 'bone') {
     bonChewGeo().forEach((gg, i) => { const m = tagMesh(gg.clone().scale(P.L, P.L, P.L), i ? 'cap' : 'glass'); m.userData.noSoft = true; add(m); });
     g.rotation.y = 0.35;
@@ -43395,7 +43512,7 @@ const PROPS = {
   pram: mkShape('pram', PRM_DEF, PRM_PRESETS, PRM_TABS, pramMesh, meshExtent(pramMesh), pramWords, () => false, NURSERY_ZONES),
   highchair: mkShape('high chair', HCH_DEF, HCH_PRESETS, HCH_TABS, highChairMesh, meshExtent(highChairMesh), highChairWords, () => false, NURSERY_ZONES),
   rockinghorse: mkShape('rocking horse', RKH_DEF, RKH_PRESETS, RKH_TABS, rockingHorseMesh, meshExtent(rockingHorseMesh), rockingHorseWords, () => false, NURSERY_ZONES),
-  teddy: mkShape('teddy bear', TED_DEF, TED_PRESETS, TED_TABS, teddyMesh, meshExtent(teddyMesh), teddyWords, () => false, NURSERY_ZONES),
+  teddy: mkShape('teddy bear', TED_DEF, TED_PRESETS, TED_TABS, teddyMesh, meshExtent(teddyMesh), teddyWords, (k, P) => k === 'bow' && P.kind === 'antique', TED_ZONES),
   microscope: mkShape('microscope', MIC_DEF, MIC_PRESETS, MIC_TABS, microscopeMesh, meshExtent(microscopeMesh), microscopeWords, () => false, LAB_ZONES),
   testtubes: mkShape('test tubes', TTB_DEF, TTB_PRESETS, TTB_TABS, testTubesMesh, meshExtent(testTubesMesh), testTubesWords, () => false, LAB_ZONES),
   flasks: mkShape('lab glassware', FLK_DEF, FLK_PRESETS, FLK_TABS, flasksMesh, meshExtent(flasksMesh), flasksWords, () => false, LAB_ZONES),
