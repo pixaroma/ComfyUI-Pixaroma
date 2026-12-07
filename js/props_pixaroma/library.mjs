@@ -16448,6 +16448,99 @@ const mboxWords = () => 'A wooden jewellery music box with its lid open, a mirro
 // on every edge and stands on a plinth 4 mm proud; the lid is bevelled 3 mm. The ballerina is ONE sculpted figurine (an
 // SDF, 7 cm): on pointe on her right leg, the left raised behind in an arabesque, a ruffled tutu round her hips, a slim
 // waist and chest, her arms raised in a round arch over her head, a hair bun. The key is a butterfly key on a stem.
+// (12-07, the user: "fix the ballerina": straight cone arms joined in kinks, a spike for the raised leg, a stick for the
+// other, an egg head, a ball bun, a star-cookie tutu.) Rebuilt as a porcelain music-box figurine after a reference sheet
+// (front / side / 3/4, D:\Claude Tests\_codex_images\ballerina_ref_1207): every limb runs along a smooth centripetal
+// spline (a dense chain of round cones, so no joint shows a kink); a lofted torso (ellipses through rows) with a
+// sweetheart bodice 0.12 mm proud, princess seams and collarbones; deltoid shoulders and a long neck; the head tilted
+// up 11 deg with a brow, eye hollows, a nose, lips, a chin, ears, a hairline and a coiled bun; the right leg on pointe
+// (thigh, knee, calf, ankle with two ribbons, the arched foot in a pointe shoe), the left in a clean arabesque behind her
+// with a pointed foot. The tutu is three stacked pleated SHEETS (meshes, not in the field: thin crisp layers like the
+// reference, and the field's narrow band no longer wraps them, which cost twice the build), each with 40 radial pleats,
+// sloping 3.4 mm from the waist to a rounded rim that waves up and down. First build 293 ms (the old figurine 268).
+function mbSpline(C, n) {   // control rows [x, y, z, r] -> a field of round cones along a centripetal Catmull-Rom spline
+  const cv = new THREE.CatmullRomCurve3(C.map(p => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal'), m = C.length - 1;
+  const cr = (a, b, c, d, w) => b + 0.5 * w * (c - a + w * (2 * a - 5 * b + 4 * c - d + w * (3 * (b - c) + d - a)));
+  const P = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, v = cv.getPoint(t), p = t * m, s = Math.min(m - 1, Math.floor(p)), w = p - s;
+    P.push([v.x, v.y, v.z, cr(C[Math.max(0, s - 1)][3], C[s][3], C[s + 1][3], C[Math.min(m, s + 2)][3], w)]); }
+  // the segments in groups of 6, each with its box (and the whole limb's box): a box farther than the best so far is skipped
+  const box = () => ({ lo: [Infinity, Infinity, Infinity], hi: [-Infinity, -Infinity, -Infinity], S: [] }), all = box(), G = [];
+  for (let i = 1; i <= n; i++) { const a = P[i - 1], b = P[i], c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], h = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2 + Math.max(a[3], b[3]);
+    if ((i - 1) % 6 === 0) G.push(box()); const g = G[G.length - 1]; g.S.push([a, b, c, h]);
+    for (const B of [g, all]) for (let k = 0; k < 3; k++) { B.lo[k] = Math.min(B.lo[k], c[k] - h); B.hi[k] = Math.max(B.hi[k], c[k] + h); } }
+  const bd = (B, x, y, z) => { const qx = Math.max(B.lo[0] - x, x - B.hi[0]), qy = Math.max(B.lo[1] - y, y - B.hi[1]), qz = Math.max(B.lo[2] - z, z - B.hi[2]), ox = Math.max(qx, 0), oy = Math.max(qy, 0), oz = Math.max(qz, 0);
+    return Math.sqrt(ox * ox + oy * oy + oz * oz) + Math.min(Math.max(qx, qy, qz), 0); };   // SIGNED (inside a box every shape in it is at least that far inside: an unsigned 0 cut off deeper segments, dark specks on the arms)
+  const gd = new Float64Array(G.length);
+  return (x, y, z) => { const db = bd(all, x, y, z);
+    if (db > 0.0022) return db;   // the distance to its box: a lower bound, enough this far out (past every blend)
+    let d = Infinity, k0 = 0, b0 = Infinity; for (let k = 0; k < G.length; k++) { const v = gd[k] = bd(G[k], x, y, z); if (v < b0) { b0 = v; k0 = k; } }
+    for (let k = -1; k < G.length; k++) { const g = G[k < 0 ? k0 : k]; if (k === k0 || (k >= 0 && gd[k] >= d)) continue;   // the nearest group first
+      for (const [a, b, c, h] of g.S) { const dx = x - c[0], dy = y - c[1], dz = z - c[2], lim = d + h; if (lim <= 0 || dx * dx + dy * dy + dz * dz >= lim * lim) continue; const v = sdRConeF(x, y, z, a, b, a[3], b[3]); if (v < d) d = v; } }   // and a segment whose bounding sphere is
+    return d; };   // farther than the best so far
+}
+function mbLoft(R) {   // rows [y, rx, rz, zc] (y rising) -> horizontal ellipses; the distance divided by the side's slope (a taper overstates it)
+  const n = R.length, y0 = R[0][0], y1 = R[n - 1][0], cr = (a, b, c, d, w) => b + 0.5 * w * (c - a + w * (2 * a - 5 * b + 4 * c - d + w * (3 * (b - c) + d - a)));
+  const crd = (a, b, c, d, w) => 0.5 * (c - a + 2 * w * (2 * a - 5 * b + 4 * c - d) + 3 * w * w * (3 * (b - c) + d - a));
+  return (x, y, z) => { const yy = Math.min(y1, Math.max(y0, y)); let s = 0; while (s < n - 2 && R[s + 1][0] < yy) s++;
+    const A = R[Math.max(0, s - 1)], B = R[s], C = R[s + 1], D = R[Math.min(n - 1, s + 2)], dy = C[0] - B[0], w = (yy - B[0]) / dy;
+    const rx = cr(A[1], B[1], C[1], D[1], w), rz = cr(A[2], B[2], C[2], D[2], w), zc = cr(A[3], B[3], C[3], D[3], w);
+    const sl = (Math.max(Math.abs(crd(A[1], B[1], C[1], D[1], w)), Math.abs(crd(A[2], B[2], C[2], D[2], w))) + Math.abs(crd(A[3], B[3], C[3], D[3], w))) / dy;
+    const px = x / rx, pz = (z - zc) / rz, k0 = Math.sqrt(px * px + pz * pz), k1 = Math.sqrt(px * px / (rx * rx) + pz * pz / (rz * rz));
+    const d = (k1 ? k0 * (k0 - 1) / k1 : -Math.min(rx, rz)) / Math.sqrt(1 + sl * sl), dv = Math.max(y0 - y, y - y1);
+    return dv > 0 ? Math.sqrt(Math.max(d, 0) ** 2 + dv * dv) : Math.max(d, dv); };   // flat ends, both buried (the pelvis below, the head above)
+}
+function mboxDancerSdf() {   // face to +z, her right = -x, y = 0 on the platform's top (her toe 1 mm into it)
+  const armF = mbSpline([[0.0030, 0.0496, 0.0000, 0.0017], [0.0046, 0.0506, 0.0001, 0.0015], [0.0060, 0.0538, 0.0003, 0.00118], [0.0076, 0.0570, 0.0006, 0.00105], [0.0086, 0.0594, 0.0009, 0.00088],
+    [0.0081, 0.0622, 0.0012, 0.00092], [0.0064, 0.0650, 0.0015, 0.00075], [0.0045, 0.0662, 0.0016, 0.00058], [0.0029, 0.0675, 0.0016, 0.00062], [0.0012, 0.0682, 0.0015, 0.0004]], 28);   // shoulder, a soft elbow, the forearm, the wrist bent in, hands nearly meeting over her head
+  const clavF = mbSpline([[0.0004, 0.0511, 0.0016, 0.0003], [0.0022, 0.0514, 0.0011, 0.00034], [0.0040, 0.0511, 0.0003, 0.0003]], 6);   // the collarbones
+  const legR = mbSpline([[-0.0007, -0.0004, 0.0004, 0.0006], [-0.0008, 0.0008, 0.0006, 0.00085], [-0.0009, 0.0032, 0.0008, 0.00095], [-0.0010, 0.0058, 0.0006, 0.00098], [-0.0011, 0.0084, -0.0001, 0.00082],
+    [-0.0012, 0.0118, -0.0003, 0.00112], [-0.0013, 0.0160, -0.0003, 0.00145], [-0.0014, 0.0205, 0.0000, 0.00125], [-0.0015, 0.0235, 0.0001, 0.00133], [-0.0018, 0.0280, 0.0000, 0.00205],
+    [-0.0021, 0.0322, -0.0002, 0.00255], [-0.0022, 0.0350, -0.0003, 0.0027]], 34);   // on pointe: the shoe's toe box, the arched instep, ankle, calf, knee, thigh, hip
+  const u = new THREE.Vector3(0.15, 0.08, -1).normalize(), dn = new THREE.Vector3(0, -1, 0).addScaledVector(u, u.y).normalize(), Hp = new THREE.Vector3(0.0022, 0.0345, -0.0006);
+  const legL = mbSpline([[0, 0.0027, 0], [0.004, 0.0025, 0], [0.008, 0.0021, 0], [0.011, 0.00135, 0], [0.0145, 0.00145, 0.00025], [0.019, 0.00125, 0.0001], [0.0235, 0.001, 0], [0.026, 0.00085, 0],
+    [0.029, 0.0009, -0.0002], [0.0315, 0.00078, 0.0001], [0.0332, 0.00058, 0.0003]].map(([s, r, o]) => { const p = Hp.clone().addScaledVector(u, s).addScaledVector(dn, o); return [p.x, p.y, p.z, r]; }), 34);   // the arabesque: back and 5 deg up, the calf under its line, the foot pointed
+  const body = mbLoft([[0.0300, 0.0028, 0.0024, -0.0003], [0.0335, 0.0036, 0.0028, -0.0004], [0.0370, 0.0033, 0.0025, -0.0002], [0.0410, 0.0026, 0.0021, 0.0001], [0.0440, 0.0032, 0.0024, 0.0005], [0.0460, 0.0037, 0.0027, 0.0008],
+    [0.0482, 0.0040, 0.0025, 0.0006], [0.0500, 0.0041, 0.0021, 0.0002], [0.0512, 0.0030, 0.0018, 0], [0.0524, 0.0013, 0.0013, 0.0002], [0.0560, 0.0012, 0.0012, 0.0006]]);   // hips, waist, ribs, bust, shoulders, the neck into the head
+  const ca = Math.cos(0.2), sa = Math.sin(0.2);   // the head tilted up 11.5 deg
+  return (x, y, z) => { const ax = Math.abs(x), bt = Math.max(ax - 0.0055, 0.0285 - y, y - 0.0575, -0.0045 - z, z - 0.0055);   // the torso's box: farther than 2.2 mm it stands in (a lower bound)
+    let d = bt;
+    if (bt < 0.0022) { d = sdMin(body(x, y, z), sdEllF(ax, y, z, 0.0014, 0.0458, 0.0024, 0.0013, 0.0012, 0.001), 0.0008);   // + the bust
+      if (y > 0.036 && y < 0.0485) { const fr = Math.max(0, Math.min(1, (z + 0.0005) / 0.002)), yn = 0.0466 + fr * (0.0013 - 0.0005 * Math.exp(-((x / 0.0009) ** 2))), b = Math.max(0, Math.min(1, (yn - y) / 0.0007 + 0.5)), bs = b * b * (3 - 2 * b);
+        d += -0.00012 * bs + 0.00008 * fr * bs * Math.exp(-(((ax - 0.0013) / 0.00025) ** 2)); }   // the bodice, proud below a sweetheart neckline; princess seams
+      d = sdMin(d, sdEllF(x, y, z, 0, 0.0322, -0.0003, 0.0033, 0.0028, 0.0027), 0.001);   // the pelvis
+      d = sdMin(d, clavF(ax, y, z), 0.0005); }
+    d = sdMin(d, armF(ax, y, z), 0.001);
+    let lr = legR(x, y, z);
+    if (y < 0.0225 && Math.abs(x + 0.0012) < 0.004 && Math.abs(z + 0.0004) < 0.004) { lr = sdMin(lr, sdMin(sdEllF(x, y, z, -0.0013, 0.0155, -0.0007, 0.001, 0.0036, 0.001), sdEllF(x, y, z, -0.0011, 0.0074, -0.001, 0.0006, 0.0007, 0.0006), 0.0006), 0.0008);   // + the calf muscle, the heel
+      const ra = Math.sqrt((x + 0.0011) ** 2 + (z + 0.0001) ** 2) - 0.00084; lr = sdMin(lr, Math.min(Math.sqrt(ra * ra + (y - 0.008) ** 2), Math.sqrt(ra * ra + (y - 0.0092) ** 2)) - 0.00016, 0.0002); }   // the ribbons round her ankle
+    d = sdMin(d, lr, 0.0012);
+    d = sdMin(d, legL(x, y, z), 0.0012);
+    const ex = x, ey = y - 0.0577, ez = z - 0.0006, hr = Math.sqrt(ex * ex + ey * ey + ez * ez);
+    if (hr < 0.009) { const hx = ex, hy = ey * ca - ez * sa, hz = ez * ca + ey * sa, ahx = Math.abs(hx);
+      let dh = sdMin(sdEllF(hx, hy, hz, 0, 0.0006, -0.0004, 0.0029, 0.0032, 0.0033), sdEllF(hx, hy, hz, 0, -0.0006, 0.001, 0.0024, 0.0031, 0.0025), 0.0012);   // the cranium, the face
+      dh = sdMin(dh, sdEllF(hx, hy, hz, 0, -0.0029, 0.0021, 0.0009, 0.0008, 0.0008), 0.0009);   // the chin
+      dh = sdMin(dh, sdEllF(hx, hy, hz, 0, 0.0009, 0.0028, 0.0019, 0.00045, 0.0005), 0.0005);   // the brow
+      dh = sdMin(dh, sdRConeF(hx, hy, hz, [0, 0.0005, 0.003], [0, -0.0009, 0.0037], 0.0003, 0.00042), 0.0004);   // the nose
+      dh = sdMin(dh, sdEllF(hx, hy, hz, 0, -0.0019, 0.003, 0.00065, 0.00018, 0.00022), 0.0003);   // the lips
+      dh = sdMax(dh, -sdEllF(ahx, hy, hz, 0.001, 0, 0.0036, 0.00055, 0.0004, 0.00045), 0.0004);   // the eye hollows
+      dh = sdMin(dh, sdEllF(ahx, hy, hz, 0.0028, -0.0002, -0.0002, 0.00035, 0.0008, 0.00055), 0.0003);   // the ears
+      dh = Math.min(dh, sdMax(sdEllF(hx, hy, hz, 0, 0.0006, -0.0004, 0.00312, 0.00342, 0.00352), (hz - 0.0002 - 1.04 * (hy + 0.0002)) / 1.44, 0.0003));   // the hair, 0.22 mm proud, back from its hairline
+      const q = Math.sqrt(hx * hx + (hy - 0.0011) ** 2) - 0.0014;
+      dh = sdMin(dh, sdMin(sdEllF(hx, hy, hz, 0, 0.0011, -0.0037, 0.0019, 0.0017, 0.0013), Math.sqrt(q * q + (hz + 0.0033) ** 2) - 0.00045, 0.0003), 0.0004);   // the bun and its coil
+      d = sdMin(d, dh, 0.0007); } else d = Math.min(d, hr - 0.0065);
+    return d; };
+}
+function mbTutuLayer(Y, R0, ph, rIn = 0.0018) {   // one tutu layer: a sheet sloping down from inside the waist, 40 radial pleats (its edge waving up and down), a rounded rim
+  const NA = 320, NR = 12, K = 4, yc = (r, a) => { const s = r / R0; return Y - 0.0034 * s * Math.sqrt(s) + 0.0003 * s * Math.sin(40 * a + ph); }, tk = r => 0.0003 - 0.00012 * r / R0;
+  const mk = (rows, pt, flip) => { const pos = [], idx = [];
+    for (let i = 0; i <= rows; i++) for (let j = 0; j < NA; j++) pos.push(...pt(i, 2 * Math.PI * j / NA));
+    for (let i = 0; i < rows; i++) for (let j = 0; j < NA; j++) { const a = i * NA + j, b = i * NA + (j + 1) % NA, c = a + NA, d = b + NA; if (flip) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; };
+  const sheet = sg => mk(NR, (i, a) => { const r = rIn + (R0 - rIn) * i / NR; return [r * Math.cos(a), yc(r, a) + sg * tk(r), r * Math.sin(a)]; }, sg < 0);
+  const rim = mk(K, (k, a) => { const q = Math.PI / 2 - Math.PI * k / K, t = tk(R0), r = R0 + 0.6 * t * Math.cos(q); return [r * Math.cos(a), yc(R0, a) + t * Math.sin(q), r * Math.sin(a)]; }, false);
+  return [sheet(1), sheet(-1), rim];
+}
 const MBOX_GEO = {};
 function mboxMesh() {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.18, D = 0.12, H = 0.08, t = 0.008, B = (w, h, d, x, y, z, bev = 0.002) => sfBox(w, h, d, x, y, z, 'cap', bev).geometry;
@@ -16459,23 +16552,9 @@ function mboxMesh() {
   add(tagMesh(hinge(new THREE.BoxGeometry(W - 0.03, 0.003, D - 0.03).translate(0, -0.0005, D / 2)), 'glass'));   // the mirror on the lid's inside, 1 mm in and 2 mm proud
   const yp = H - 0.025 + t / 2;   // the inner floor's top
   add(tagMesh(new THREE.CylinderGeometry(0.025, 0.025, 0.006, 32).translate(0, yp + 0.002, 0), 'liquid'));   // the round platform, 1 mm into the floor
-  const ARM = [[0.0042, 0.0478, 0], ...[-50, -20, 10, 40, 65, 88].map((f, k) => [0.0092 * Math.cos(f * Math.PI / 180), 0.0605 + 0.0105 * Math.sin(f * Math.PI / 180), 0.0016 * (k + 1) / 6])];   // shoulder, then up an ellipse to the top
-  if (!MBOX_GEO.dancer) MBOX_GEO.dancer = sdNets((x, y, z) => { const ax = Math.abs(x), rho = Math.hypot(x, z), th = Math.atan2(z, x);
-    let d = sdRConeF(x, y, z, [0, 0.0008, 0.0006], [0.0012, 0.03, 0], 0.0011, 0.0027);                               // the standing leg, on pointe
-    d = sdMin(d, sdEllF(x, y, z, 0, 0.0016, 0.0008, 0.0016, 0.0026, 0.0018), 0.001);                                  // the pointe shoe
-    d = sdMin(d, sdRConeF(x, y, z, [-0.0012, 0.03, -0.001], [-0.002, 0.037, -0.031], 0.0027, 0.0011), 0.002);         // the raised leg, behind
-    d = sdMin(d, sdEllF(x, y, z, 0, 0.033, 0, 0.0042, 0.0045, 0.0034), 0.002);                                       // the hips
-    d = sdMin(d, sdRConeF(x, y, z, [0, 0.035, 0], [0, 0.041, 0.0004], 0.0032, 0.0027), 0.002);                        // the waist
-    d = sdMin(d, sdEllF(x, y, z, 0, 0.0445, 0.0006, 0.0042, 0.0052, 0.0031), 0.002);                                  // the chest
-    const R = 0.0145 + 0.0011 * Math.cos(14 * th), yt = 0.0325 - 0.003 * Math.min(1, rho / 0.015) ** 2;
-    d = sdMin(d, sdMax(rho - R, Math.abs(y - yt) - 0.0011 * (1.2 - 0.5 * Math.min(1, rho / R)), 0.0008), 0.0015);  // the tutu, ruffled, its edge dipping
-    d = sdMin(d, sdRConeF(x, y, z, [0, 0.049, 0.0004], [0, 0.0532, 0.0008], 0.0016, 0.0014), 0.0012);                 // the neck
-    d = sdMin(d, sdEllF(x, y, z, 0, 0.0572, 0.0012, 0.0033, 0.0041, 0.0036), 0.0015);                                 // the head
-    d = sdMin(d, sdEllF(x, y, z, 0, 0.0602, -0.0016, 0.0019, 0.0018, 0.0019), 0.0008);                                // the bun
-    let am = 1; for (let k = 0; k < ARM.length - 1; k++) am = Math.min(am, sdRConeF(ax, y, z, ARM[k], ARM[k + 1], 0.0014 - 0.0005 * k / 6, 0.0014 - 0.0005 * (k + 1) / 6));   // the arms: a round arch, hands meeting over her head (segments joined hard: equal radii meet smoothly, a blend beads every joint)
-    d = sdMin(d, am, 0.0012);
-    return d; }, [-0.018, -0.0015, -0.036], [0.018, 0.075, 0.018], 0.0004);
-  add(tagMesh(MBOX_GEO.dancer.clone().translate(0, yp + 0.005, 0), 'label'));   // on the platform, her toe 1 mm into it
+  if (!MBOX_GEO.dancer) MBOX_GEO.dancer = sdNets(mboxDancerSdf(), [-0.011, -0.0016, -0.0355], [0.011, 0.0702, 0.0075], 0.00032);   // (12-07) the figurine, its field above
+  if (!MBOX_GEO.tutu) MBOX_GEO.tutu = tcMerge([[0.0390, 0.0132, 0], [0.0372, 0.013, 1.9], [0.0354, 0.0126, 3.8]].flatMap(([Y, R0, ph]) => mbTutuLayer(Y, R0, ph)));   // the tutu, three layers top to bottom
+  for (const k of ['dancer', 'tutu']) add(tagMesh(MBOX_GEO[k].clone().translate(0, yp + 0.005, 0), 'label'));   // on the platform, her toe 1 mm into it
   const key = [new THREE.CylinderGeometry(0.003, 0.003, 0.014, 12).rotateZ(Math.PI / 2).translate(W / 2 + 0.005, 0.035, 0), new THREE.CylinderGeometry(0.0042, 0.0042, 0.004, 16).rotateZ(Math.PI / 2).translate(W / 2 + 0.012, 0.035, 0)];
   for (const s of [-1, 1]) key.push(new THREE.SphereGeometry(1, 20, 14).scale(0.0018, 0.0072, 0.0062).rotateX(s * 0.5).translate(W / 2 + 0.0135, 0.035 + s * 0.0058, 0));   // the butterfly key: stem, hub, two wings
   add(tagMesh(tcMerge(key), 'foot'));
