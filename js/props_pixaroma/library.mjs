@@ -2774,6 +2774,9 @@ function monsteraMesh(P) {
     // a HOLE in this finger near the midrib: the finger is three patches (inside, two sides round the oval, outside)
     const uc = 0.24 + ir * 0.05 * hr[1], hu = 0.1 * (1 + ir * 0.3 * hr[2]), hv = 0.26 * P.holes * (1 + ir * 0.35 * hr[3]);
     const ell = u => Math.sqrt(Math.max(0, 1 - ((u - uc) / hu) ** 2)), u1 = uc - hu, u2 = uc + hu;
+    // (12-07 hunt) HOLE SEAMS CLOSED: the two patches round the oval take HALF the finger's rows each (nv / 2), so at u1 and
+    // u2 (where ell = 0) their points fall exactly on the inside / outside patches' k / nv; with 4 + 4 against 10 the seams
+    // had T-junctions and drew as dashed crack lines on both sides of every hole
     patches.push({ f: (u, v) => at(u1 * u, v), nu: 3, nv });
     patches.push({ f: (u, v) => { const uu = u1 + (u2 - u1) * u; return at(uu, (0.5 - hv * ell(uu)) * v); }, nu: 8, nv: 4 });
     patches.push({ f: (u, v) => { const uu = u1 + (u2 - u1) * u, a = 0.5 + hv * ell(uu); return at(uu, a + (1 - a) * v); }, nu: 8, nv: 4 });
