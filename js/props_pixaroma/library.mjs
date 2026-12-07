@@ -11096,7 +11096,8 @@ function stFrustum(back, front, z0, z1, side, faceZone) {
   return [mk(tri.concat(fan(B, stV(0, 0, -1))), side), mk(fan(F, stV(0, 0, 1)), faceZone)];   // (12-06, contact audit) the front cloth ON the opening's edge: lifted 2 mm off it, it floated in front of the box
 }
 function softboxMesh(P) {
-  const g = new THREE.Group(), st = stStand(P.stand), top = st.top, box = new THREE.Group(), tilt = P.tilt * Math.PI / 180; g.add(st.g);
+  // (12-07) mount 'none' = no light stand: the softbox, its strobe head and bracket alone, same tilt, lowest point on the floor
+  const g = new THREE.Group(), st = stStand(P.stand), top = st.top, box = new THREE.Group(), tilt = P.tilt * Math.PI / 180; if (P.mount !== 'none') g.add(st.g);
   const poly = (n, w, h, rot) => Array.from({ length: n }, (_, k) => { const a = rot + k * 2 * Math.PI / n; return [Math.cos(a) * w, Math.sin(a) * h]; });
   const octa = P.kind === 'octa', front = octa ? poly(8, P.w / 2 / Math.cos(Math.PI / 8), P.w / 2 / Math.cos(Math.PI / 8), Math.PI / 8) : [[-P.w / 2, -P.h / 2], [P.w / 2, -P.h / 2], [P.w / 2, P.h / 2], [-P.w / 2, P.h / 2]];
   const back = octa ? poly(8, 0.1, 0.1, Math.PI / 8) : [[-0.09, -0.09], [0.09, -0.09], [0.09, 0.09], [-0.09, 0.09]];
@@ -11109,7 +11110,8 @@ function softboxMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 function umbrellaMesh(P) {
-  const g = new THREE.Group(), st = stStand(P.stand), top = st.top, u = new THREE.Group(), R = P.w / 2, fm = 62 * Math.PI / 180, Rs = R / Math.sin(fm), y0 = Rs * Math.cos(fm); g.add(st.g);
+  // (12-07) mount 'none' = no light stand: the umbrella, its flash head and swivel bracket alone, same tilt, on the floor
+  const g = new THREE.Group(), st = stStand(P.stand), top = st.top, u = new THREE.Group(), R = P.w / 2, fm = 62 * Math.PI / 180, Rs = R / Math.sin(fm), y0 = Rs * Math.cos(fm), ON = P.mount !== 'none'; if (ON) g.add(st.g);
   // the canopy as a thin dome: inner face first (apex -> rim), then the outer face back (rim -> apex): lathe normals face out
   const dome = []; for (let i = 0; i <= 20; i++) { const f = fm * i / 20; dome.push([Rs * Math.sin(f), Rs * Math.cos(f) - y0]); }
   const inner = dome.map(([x, y]) => ktV(x * 0.995, y - 0.004)), outer = dome.slice().reverse().map(([x, y]) => ktV(x, y));
@@ -11133,7 +11135,7 @@ function umbrellaMesh(P) {
   // a wide umbrella tipped up on a short stand would now dip its rim under the floor (the feet then hovered up to 9 cm
   // after centring, review 11-30): the stand grows just enough for the rim to clear the floor by 1 cm
   g.updateMatrixWorld(true); const uLow = new THREE.Box3().setFromObject(u, true).min.y; let tp = top;
-  if (uLow < 0.01) { g.remove(st.g); const st2 = stStand(P.stand + 0.01 - uLow); g.add(st2.g); u.position.y += st2.top.y - top.y; tp = st2.top; }
+  if (uLow < 0.01 && ON) { g.remove(st.g); const st2 = stStand(P.stand + 0.01 - uLow); g.add(st2.g); u.position.y += st2.top.y - top.y; tp = st2.top; }
   g.add(arBox(0.05, 0.09, 0.05, 0, 0, tp.y - 0.03, -0.0, 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
@@ -11167,16 +11169,16 @@ function backdropMesh(P) {
   const pg = new THREE.ExtrudeGeometry(sh, { depth: W - 0.02, bevelEnabled: false }); pg.rotateY(-Math.PI / 2); pg.translate(W / 2 - 0.01, 0, 0); add(tagMesh(pg, 'glass'));
   return centreGroup(new THREE.Group().add(g));
 }
-const SB_DEF = { kind: 'rect', w: 0.6, h: 0.9, depth: 0.4, tilt: 15, stand: 1.7 };
+const SB_DEF = { kind: 'rect', w: 0.6, h: 0.9, depth: 0.4, tilt: 15, stand: 1.7, mount: 'on' };
 const SB_PRESETS = [['Softbox 60 x 90', {}], ['Octa softbox', { kind: 'octa', w: 1.2, depth: 0.5, stand: 2 }], ['Strip softbox', { w: 0.3, h: 1.2, depth: 0.35 }], ['Square softbox', { w: 0.8, h: 0.8, depth: 0.42 }], ['Low softbox, tilted', { tilt: 35, stand: 1.3 }]];
 const SB_TABS = [{ id: 'shape', name: 'Softbox', rows: [{ k: 'kind', l: 'Shape', type: 'choice', opts: [['rect', 'Rectangle'], ['octa', 'Octagon']] }, srow('w', 'Width', 0.25, 1.6, 0.01), srow('h', 'Height', 0.25, 1.6, 0.01),
-  srow('depth', 'Depth', 0.2, 0.7, 0.01), srow('tilt', 'Tilt down', -20, 60, 1, { int: true }), srow('stand', 'Stand height', 0.9, 2.6, 0.01)] }];
-const softboxOff = (k, P) => k === 'h' && P.kind === 'octa';
-const softboxWords = P => `A ${P.kind === 'octa' ? 'big octagonal' : (P.h > P.w * 1.8 ? 'tall strip' : 'rectangular')} softbox with a white front diffuser and a strobe head behind it, tilted on a light stand.`;
-const UM_DEF = { w: 1.0, tilt: 10, stand: 1.8 };
+  srow('depth', 'Depth', 0.2, 0.7, 0.01), srow('tilt', 'Tilt down', -20, 60, 1, { int: true }), srow('stand', 'Stand height', 0.9, 2.6, 0.01), NOSTAND('mount', 'On its light stand', 'No stand')] }];
+const softboxOff = (k, P) => (k === 'h' && P.kind === 'octa') || (k === 'stand' && P.mount === 'none');
+const softboxWords = P => `A ${P.kind === 'octa' ? 'big octagonal' : (P.h > P.w * 1.8 ? 'tall strip' : 'rectangular')} softbox with a white front diffuser and a strobe head behind it, ${P.mount === 'none' ? 'tilted, no stand' : 'tilted on a light stand'}.`;
+const UM_DEF = { w: 1.0, tilt: 10, stand: 1.8, mount: 'on' };
 const UM_PRESETS = [['Reflective umbrella', {}], ['Big umbrella', { w: 1.5, stand: 2.1 }], ['Small umbrella', { w: 0.8, stand: 1.6 }]];
-const UM_TABS = [{ id: 'shape', name: 'Umbrella', rows: [srow('w', 'Width', 0.6, 1.8, 0.01), srow('tilt', 'Tilt down', -20, 50, 1, { int: true }), srow('stand', 'Stand height', 0.9, 2.6, 0.01)] }];
-const umbrellaWords = P => 'A photo umbrella with eight ribs on a light stand, a flash head firing back into it.';
+const UM_TABS = [{ id: 'shape', name: 'Umbrella', rows: [srow('w', 'Width', 0.6, 1.8, 0.01), srow('tilt', 'Tilt down', -20, 50, 1, { int: true }), srow('stand', 'Stand height', 0.9, 2.6, 0.01), NOSTAND('mount', 'On its light stand', 'No stand')] }];
+const umbrellaWords = P => P.mount === 'none' ? 'A photo umbrella with eight ribs and a flash head firing back into it, no stand.' : 'A photo umbrella with eight ribs on a light stand, a flash head firing back into it.';
 const TP_DEF = { h: 1.5, spread: 22, camera: 'no' };
 const TP_PRESETS = [['Camera tripod', {}], ['Tripod with a camera', { camera: 'yes' }], ['Low tripod', { h: 0.8, spread: 32 }], ['Tall tripod', { h: 1.75, spread: 20 }]];
 const TP_TABS = [{ id: 'shape', name: 'Tripod', rows: [srow('h', 'Height', 0.5, 2, 0.01), srow('spread', 'Leg spread', 12, 45, 1, { int: true }), { k: 'camera', l: 'Camera on top', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
@@ -25702,11 +25704,12 @@ function dirChairMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 function filmCameraMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, low = P.legs === 'low', H = low ? 0.75 : 1.25, R = low ? 0.42 : 0.6;
-  add(fsCyl(0.09, 0.05, 'y', 0, H - 0.025, 0, 'glass', 32));
-  for (let i = 0; i < 3; i++) { const a = Math.PI / 2 + i * 2 * Math.PI / 3, n0 = g.children.length; bcStrut(add, fmV(Math.cos(a) * R, 0, Math.sin(a) * R), fmV(Math.cos(a) * 0.06, H - 0.03, Math.sin(a) * 0.06), 0.045, 'label', 0.03); seatOnFloor(g, n0); }
+  // (12-07) legs 'none' = "No tripod": the camera alone on its base board (no tripod head, legs or pan handle)
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, low = P.legs === 'low', H = low ? 0.75 : 1.25, R = low ? 0.42 : 0.6, ON = P.legs !== 'none';
+  if (ON) add(fsCyl(0.09, 0.05, 'y', 0, H - 0.025, 0, 'glass', 32));
+  if (ON) for (let i = 0; i < 3; i++) { const a = Math.PI / 2 + i * 2 * Math.PI / 3, n0 = g.children.length; bcStrut(add, fmV(Math.cos(a) * R, 0, Math.sin(a) * R), fmV(Math.cos(a) * 0.06, H - 0.03, Math.sin(a) * 0.06), 0.045, 'label', 0.03); seatOnFloor(g, n0); }
   add(rwBox(0.22, 0.03, 0.3, 0, H, 0, 'glass'));
-  add(gaTube([fmV(0.06, H + 0.015, -0.12), fmV(0.1, H - 0.04, -0.38), fmV(0.12, H - 0.1, -0.58)], () => 0.012, 10, COL.glass, 30));
+  if (ON) add(gaTube([fmV(0.06, H + 0.015, -0.12), fmV(0.1, H - 0.04, -0.38), fmV(0.12, H - 0.1, -0.58)], () => 0.012, 10, COL.glass, 30));
   add(lbAt(fmRoundBox(0.2, 0.26, 0.36, 0.015, 0.05, null, 'label'), 0, H + 0.028, 0));
   add(rwBox(0.12, 0.12, 0.02, 0, H + 0.1, 0.19, 'glass')); add(fsCyl(0.035, 0.1, 'z', 0, H + 0.16, 0.25, 'glass', 24));
   add(tagMesh(new THREE.TorusGeometry(0.037, 0.006, 8, 45).translate(0, H + 0.16, 0.235), 'glass')); add(fsCyl(0.03, 0.006, 'z', 0, H + 0.16, 0.302, 'liquid', 24));
@@ -25717,9 +25720,10 @@ function filmCameraMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 function spotlightMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, Y = 1.55, Yp = Y + 0.3, yc = 0.6, Rl = 0.55;
-  add(fsCyl(0.04, 0.08, 'y', 0, yc, 0, 'glass', 20)); cnUp(add, 0, 0.3, Y + 0.1, 0, 0.02, 'glass'); add(fsCyl(0.03, 0.05, 'y', 0, 1.0, 0, 'glass', 18)); add(fsCyl(0.012, 0.05, 'x', 0.045, 1.0, 0, 'glass', 12));
-  for (let i = 0; i < 3; i++) { const a = Math.PI / 2 + i * 2 * Math.PI / 3, A = fmV(Math.cos(a) * Rl, 0.015, Math.sin(a) * Rl), B = fmV(Math.cos(a) * 0.03, yc, Math.sin(a) * 0.03);
+  // (12-07) "No stand": the lamp in its U yoke alone, same aim, the yoke on the floor, the cable running off along the floor
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, Y = 1.55, Yp = Y + 0.3, yc = 0.6, Rl = 0.55, ON = P.stand !== 'none';
+  if (ON) { add(fsCyl(0.04, 0.08, 'y', 0, yc, 0, 'glass', 20)); cnUp(add, 0, 0.3, Y + 0.1, 0, 0.02, 'glass'); add(fsCyl(0.03, 0.05, 'y', 0, 1.0, 0, 'glass', 18)); add(fsCyl(0.012, 0.05, 'x', 0.045, 1.0, 0, 'glass', 12)); }
+  if (ON) for (let i = 0; i < 3; i++) { const a = Math.PI / 2 + i * 2 * Math.PI / 3, A = fmV(Math.cos(a) * Rl, 0.015, Math.sin(a) * Rl), B = fmV(Math.cos(a) * 0.03, yc, Math.sin(a) * 0.03);
     bcStrut(add, A, B, 0.028, 'glass', 0.018); add(fsCyl(0.022, 0.03, 'y', A.x, 0.015, A.z, 'foot', 14)); bcStrut(add, fmV(0, 0.32, 0), A.clone().lerp(B, 0.5), 0.016, 'glass', 0.01); }
   add(rwBox(0.4, 0.025, 0.04, 0, Y + 0.08, 0, 'glass')); for (const x of [-0.19, 0.19]) add(rwBox(0.02, 0.26, 0.04, x, Y + 0.08, 0, 'glass'));
   const L = new THREE.Group(), la = m => { L.add(m); return m; };
@@ -25737,7 +25741,10 @@ function spotlightMesh(P) {
     for (const q of [-1, 1]) { const D = new THREE.Group(); D.add(rwBox(0.004, 0.3, 0.12, 0, -0.15, 0.056, 'cap')); D.add(fsCyl(0.006, 0.3, 'y', 0, 0, 0, 'glass', 10)); D.position.set(q * 0.18, 0, zf + 0.01); D.rotation.y = q * 0.55; L.add(D); } }
   const tilt = P.aim === 'down' ? 0.4 : 0; L.position.set(0, Yp, 0); L.rotation.x = tilt; g.add(L);
   const w = (y, z) => fmV(0, Yp + y * Math.cos(tilt) - z * Math.sin(tilt), y * Math.sin(tilt) + z * Math.cos(tilt));
-  const c0 = w(-0.08, -0.2); onFloor(add(gaTube([c0, fmV(0.03, c0.y - 0.25, c0.z - 0.08), fmV(0.035, 0.9, -0.045), fmV(0.06, 0.25, -0.12), fmV(0.3, 0.008, -0.4), fmV(0.7, 0.008, -0.62)], () => 0.008, 8, COL.foot, 90)));
+  const c0 = w(-0.08, -0.2);
+  if (ON) onFloor(add(gaTube([c0, fmV(0.03, c0.y - 0.25, c0.z - 0.08), fmV(0.035, 0.9, -0.045), fmV(0.06, 0.25, -0.12), fmV(0.3, 0.008, -0.4), fmV(0.7, 0.008, -0.62)], () => 0.008, 8, COL.foot, 90)));
+  else { g.updateMatrixWorld(true); const yf = new THREE.Box3().setFromObject(g, true).min.y;   // the floor = the lamp and yoke's lowest point
+    onFloor(add(gaTube([c0, fmV(0.03, c0.y - 0.1, c0.z - 0.08), fmV(0.06, yf + 0.06, c0.z - 0.2), fmV(0.25, yf + 0.008, c0.z - 0.4), fmV(0.6, yf + 0.008, c0.z - 0.6)], () => 0.008, 8, COL.foot, 60)), yf + 0.008); }
   return centreGroup(new THREE.Group().add(g));
 }
 function popcornMesh(P) {
@@ -25777,12 +25784,12 @@ const DCH_TABS = [{ id: 'shape', name: 'Chair', rows: [{ k: 'height', l: 'Height
 const dirChairWords = P => `A ${P.height === 'tall' ? 'tall ' : ''}wooden director's chair with a canvas sling seat and a canvas back band, armrests and folding X braces${P.height === 'tall' ? ', with a footrest' : ''}.`;
 const FCM_DEF = { legs: 'tall', mag: 'yes' };
 const FCM_PRESETS = [['Film camera on a tripod', {}], ['Film camera, short legs', { legs: 'low' }], ['Camera without magazine', { mag: 'none' }]];
-const FCM_TABS = [{ id: 'shape', name: 'Camera', rows: [{ k: 'legs', l: 'Tripod', type: 'choice', opts: [['tall', 'Tall'], ['low', 'Short legs']] }, { k: 'mag', l: 'Magazine', type: 'choice', opts: [['yes', 'Twin reels'], ['none', 'None']] }] }];
-const filmCameraWords = P => `A vintage hand-cranked film camera with a wooden body${P.mag === 'none' ? '' : ', a twin-reel film magazine on top'}, a lens with a hood and a side viewfinder, on a ${P.legs === 'low' ? 'short ' : ''}wooden tripod with a pan handle.`;
-const SPT_DEF = { aim: 'level', doors: 'yes' };
+const FCM_TABS = [{ id: 'shape', name: 'Camera', rows: [{ k: 'legs', l: 'Tripod', type: 'choice', opts: [['tall', 'Tall'], ['low', 'Short legs'], ['none', 'No tripod']], rnd: [0.45, 0.4, 0.15] }, { k: 'mag', l: 'Magazine', type: 'choice', opts: [['yes', 'Twin reels'], ['none', 'None']] }] }];
+const filmCameraWords = P => `A vintage hand-cranked film camera with a wooden body${P.mag === 'none' ? '' : ', a twin-reel film magazine on top'}, a lens with a hood and a side viewfinder, ${P.legs === 'none' ? 'on its own, no tripod' : `on a ${P.legs === 'low' ? 'short ' : ''}wooden tripod with a pan handle`}.`;
+const SPT_DEF = { aim: 'level', doors: 'yes', stand: 'on' };
 const SPT_PRESETS = [['Fresnel spotlight', {}], ['Spotlight aimed down', { aim: 'down' }], ['Spotlight, no barn doors', { doors: 'no' }]];
-const SPT_TABS = [{ id: 'shape', name: 'Spotlight', rows: [{ k: 'aim', l: 'Aim', type: 'choice', opts: [['level', 'Level'], ['down', 'Tilted down']] }, { k: 'doors', l: 'Barn doors', type: 'choice', opts: [['yes', 'Four doors'], ['no', 'None']] }] }];
-const spotlightWords = P => `A studio fresnel spotlight in a U yoke on a three-leg stand, a stepped lens${P.doors === 'no' ? '' : ' and four barn doors'}, ${P.aim === 'down' ? 'tilted down' : 'aimed level'}, its cable running to the floor.`;
+const SPT_TABS = [{ id: 'shape', name: 'Spotlight', rows: [{ k: 'aim', l: 'Aim', type: 'choice', opts: [['level', 'Level'], ['down', 'Tilted down']] }, { k: 'doors', l: 'Barn doors', type: 'choice', opts: [['yes', 'Four doors'], ['no', 'None']] }, NOSTAND()] }];
+const spotlightWords = P => `A studio fresnel spotlight in a U yoke ${P.stand === 'none' ? 'with no stand' : 'on a three-leg stand'}, a stepped lens${P.doors === 'no' ? '' : ' and four barn doors'}, ${P.aim === 'down' ? 'tilted down' : 'aimed level'}, its cable running to the floor.`;
 const PCN_DEF = { kind: 'box', size: 'medium' };
 const PCN_PRESETS = [['Popcorn box', {}], ['Large popcorn box', { size: 'large' }], ['Popcorn tub', { kind: 'tub' }]];
 const PCN_TABS = [{ id: 'shape', name: 'Popcorn', rows: [{ k: 'kind', l: 'Holder', type: 'choice', opts: [['box', 'Tapered box'], ['tub', 'Round tub']] }, { k: 'size', l: 'Size', type: 'choice', opts: [['medium', 'Medium'], ['large', 'Large']] }] }];
@@ -27769,10 +27776,11 @@ function telescopeMesh(P) {
     for (const a of [0.22, 0.38]) bcStrut(add, fmV(...obPt(C, t, a, fu * 0.13 / fr, fx * 0.13 / fr)), fmV(...obPt(C, t, a, fu * 0.205 / fr, fx * 0.205 / fr)), 0.01, 'glass', 0.01);
     return centreGroup(new THREE.Group().add(g)); }
   const t = 0.61, C = [0, 1.33, 0];
+  if (P.tripod !== 'none') {
   for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3, c = Math.cos(a), s = Math.sin(a);
     bcStrut(add, fmV(0.07 * c, 1.04, 0.07 * s), fmV(0.45 * c, 0.012, 0.45 * s), 0.035, 'glass', 0.025); add(fsCyl(0.022, 0.024, 'y', 0.45 * c, 0.012, 0.45 * s, 'cap', 14));
     bcStrut(add, fmV(0.1 * c, 0.46, 0.1 * s), fmV(0.29 * c, 0.46, 0.29 * s), 0.02, 'glass', 0.012); }
-  add(fsCyl(0.12, 0.012, 'y', 0, 0.46, 0, 'glass', 32)); add(fsCyl(0.08, 0.06, 'y', 0, 1.06, 0, 'glass', 32)); add(fsCyl(0.025, 0.205, 'y', 0, 1.1875, 0.037, 'glass', 20));
+  add(fsCyl(0.12, 0.012, 'y', 0, 0.46, 0, 'glass', 32)); add(fsCyl(0.08, 0.06, 'y', 0, 1.06, 0, 'glass', 32)); add(fsCyl(0.025, 0.205, 'y', 0, 1.1875, 0.037, 'glass', 20)); }
   add(tagMesh(obAlong(new THREE.BoxGeometry(0.02, 0.34, 0.02), C, t, 0, -0.055), 'glass'));
   add(tagMesh(obAlong(new THREE.CylinderGeometry(0.05, 0.05, 1.0, 32, 20), C, t, 0), 'cap')); add(tagMesh(obAlong(new THREE.CylinderGeometry(0.058, 0.058, 0.22, 32, 4), C, t, 0.41), 'cap')); add(tagMesh(obAlong(new THREE.CylinderGeometry(0.05, 0.05, 0.004, 32, 1), C, t, 0.52), 'liquid'));
   for (const a of [-0.12, 0.12]) add(tagMesh(obAlong(new THREE.CylinderGeometry(0.056, 0.056, 0.03, 32, 1), C, t, a), 'glass'));
@@ -27876,10 +27884,11 @@ function meteoriteMesh(P) {
   add(tagMesh(rk.translate(0, 0.1 - rk.boundingBox.min.y - 0.006, 0), 'cap'));
   return centreGroup(new THREE.Group().add(g));
 }
-const TSC_DEF = { kind: 'refractor' };
+const TSC_DEF = { kind: 'refractor', tripod: 'on' };
 const TSC_PRESETS = [['Refractor telescope', {}], ['Dobsonian telescope', { kind: 'dobson' }]];
-const TSC_TABS = [{ id: 'shape', name: 'Telescope', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['refractor', 'Refractor on a tripod'], ['dobson', 'Dobsonian']] }] }];
-const telescopeWords = P => P.kind === 'dobson' ? 'A Dobsonian reflector telescope: a wide tube on a wooden rocker box, pointing up at the sky, the eyepiece near its top end.' : 'A refractor telescope on an aluminium tripod: a long tube with a dew shield, a finder scope and an eyepiece at the back, pointing up at the sky.';
+// (12-07) "No tripod" (refractor only): the tube with its rings, finder, diagonal and eyepiece alone, at the same tilt, its eyepiece end on the floor
+const TSC_TABS = [{ id: 'shape', name: 'Telescope', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['refractor', 'Refractor on a tripod'], ['dobson', 'Dobsonian']] }, NOSTAND('tripod', 'On its tripod', 'No tripod', 'Tripod')] }];
+const telescopeWords = P => P.kind === 'dobson' ? 'A Dobsonian reflector telescope: a wide tube on a wooden rocker box, pointing up at the sky, the eyepiece near its top end.' : P.tripod === 'none' ? 'A refractor telescope tube on its own, no tripod: a long tube with a dew shield, a finder scope and an eyepiece at the back, tilted up, its eyepiece end on the floor.' : 'A refractor telescope on an aluminium tripod: a long tube with a dew shield, a finder scope and an eyepiece at the back, pointing up at the sky.';
 const ORR_DEF = { kind: 'planets' };
 const ORR_PRESETS = [['Orrery', {}], ['Tellurion', { kind: 'tellurion' }]];
 const ORR_TABS = [{ id: 'shape', name: 'Orrery', rows: [{ k: 'kind', l: 'Shows', type: 'choice', opts: [['planets', 'Sun and planets'], ['tellurion', 'Sun, Earth and Moon']] }] }];
@@ -29362,18 +29371,19 @@ function envelopeMesh(P) {
 const STD2_STAND = 'green = the stand legs, red = the column and the feet, yellow = the locking collars and clamps';
 // RING LIGHT (Neewer 18 in: a 457 ring on a 1.55-1.9 m stand; desk = a 10 in ring on a short tripod): a flat ring housing
 // with its lit diffuser to the front (+z), a bracket under it; a phone held in a clamp in the middle.
-const RGLT_ZONES = `Zones colours: purple = the lit diffuser, blue = the ring housing and the phone, ${STD2_STAND}.`;
-const RGLT_DEF = { size: '18', phone: 'no' };
+// (12-07) "No stand": the ring, its bracket and the phone clamp alone, upright, the bracket on the floor
+const RGLT_ZONES = P => P.stand === 'none' ? 'Zones colours: purple = the lit diffuser, blue = the ring housing and the phone, yellow = the bracket and the phone clamp.' : `Zones colours: purple = the lit diffuser, blue = the ring housing and the phone, ${STD2_STAND}.`;
+const RGLT_DEF = { size: '18', phone: 'no', stand: 'on' };
 const RGLT_PRESETS = [['Ring light on a stand', {}], ['Ring light with a phone', { phone: 'yes' }], ['Desk ring light', { size: '10', phone: 'yes' }]];
-const RGLT_TABS = [{ id: 'shape', name: 'Ring light', rows: [{ k: 'size', l: 'Ring', type: 'choice', opts: [['18', '18 in on a floor stand'], ['10', '10 in on a desk tripod']] }, { k: 'phone', l: 'Phone in the middle', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
-const ringLightWords = P => `${P.size === '10' ? 'A small 10 inch' : 'An 18 inch'} LED ring light on a ${P.size === '10' ? 'short desk tripod' : 'light stand'}, its round diffuser facing forward${P.phone === 'yes' ? ', a phone held upright in a clamp in the middle' : ''}.`;
+const RGLT_TABS = [{ id: 'shape', name: 'Ring light', rows: [{ k: 'size', l: 'Ring', type: 'choice', opts: [['18', '18 in on a floor stand'], ['10', '10 in on a desk tripod']] }, { k: 'phone', l: 'Phone in the middle', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }, NOSTAND()] }];
+const ringLightWords = P => `${P.size === '10' ? 'A small 10 inch' : 'An 18 inch'} LED ring light ${P.stand === 'none' ? 'on its own, no stand' : `on a ${P.size === '10' ? 'short desk tripod' : 'light stand'}`}, its round diffuser facing forward${P.phone === 'yes' ? ', a phone held upright in a clamp in the middle' : ''}.`;
 function ringLightMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, desk = P.size === '10', Ro = desk ? 0.135 : 0.252, Ri = desk ? 0.11 : 0.207, T = desk ? 0.022 : 0.032;
-  const st = desk ? stStand(0.32, 0.16) : stStand(1.3); g.add(st.g);
+  const st = desk ? stStand(0.32, 0.16) : stStand(1.3), ON = P.stand !== 'none'; if (ON) g.add(st.g);
   const yc = st.top.y + 0.05 + Ro;
   add(tagMesh(lbRev([[Ri, 0], [Ro, 0], [Ro, T], [Ri, T], [Ri, 0]], COL.glass, null, 96).geometry.rotateX(Math.PI / 2).translate(0, yc, -T / 2), 'glass'));
   add(tagMesh(lbRev([[Ro - 0.004, T + 0.0005], [Ri + 0.004, T + 0.0005]], COL.liquid, null, 96).geometry.rotateX(Math.PI / 2).translate(0, yc, -T / 2), 'liquid'));
-  add(ppTube(stV(0, st.top.y - 0.02, 0), stV(0, yc - Ro + 0.006, 0), 0.008, 0, 'label', false, false, 12));
+  if (ON) add(ppTube(stV(0, st.top.y - 0.02, 0), stV(0, yc - Ro + 0.006, 0), 0.008, 0, 'label', false, false, 12));
   add(arBox(0.07, 0.012, T * 0.8, 0, 0, yc - Ro - 0.006, 0, 'label'));
   if (P.phone === 'yes') { const zf = T / 2 + 0.006, pw = desk ? 0.06 : 0.072, ph = desk ? 0.125 : 0.15;
     // the holder rod starts INSIDE the ring band (6 mm in front of it, it floated) and runs up and forward to the clamp
@@ -29416,16 +29426,18 @@ function cStandMesh(P) {
 }
 // REFLECTOR (5-in-1, 80 cm or 110 cm): a thin round disc in a sprung rim; on a stand in a holder bar, upright and facing
 // the front, or lying flat on the floor.
-const RFLD_ZONES = `Zones colours: purple = the reflective face, red = the sprung rim, ${STD2_STAND}.`;
+// (12-07) pose 'held' = "Upright, no stand": the disc alone, upright and facing the front, on its rim (an assistant holds it)
+const RFLD_ZONES = P => P.pose === 'stand' ? `Zones colours: purple = the reflective face, red = the sprung rim, ${STD2_STAND}.` : 'Zones colours: purple = the reflective face, red = the sprung rim.';
 const RFLD_DEF = { size: '80', pose: 'stand' };
 const RFLD_PRESETS = [['Reflector on a stand', {}], ['Reflector lying flat', { pose: 'flat' }], ['Big reflector on a stand', { size: '110' }]];
-const RFLD_TABS = [{ id: 'shape', name: 'Reflector', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['80', '80 cm'], ['110', '110 cm']] }, { k: 'pose', l: 'Pose', type: 'choice', opts: [['stand', 'On a stand'], ['flat', 'Lying flat']] }] }];
-const reflectorWords = P => `A round ${P.size === '110' ? '110' : '80'} cm photo reflector disc${P.pose === 'flat' ? ' lying flat on the floor' : ' upright in a holder on a light stand, facing forward'}.`;
+const RFLD_TABS = [{ id: 'shape', name: 'Reflector', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['80', '80 cm'], ['110', '110 cm']] }, { k: 'pose', l: 'Pose', type: 'choice', opts: [['stand', 'On a stand'], ['held', 'Upright, no stand'], ['flat', 'Lying flat']], rnd: [0.6, 0.15, 0.25] }] }];
+const reflectorWords = P => `A round ${P.size === '110' ? '110' : '80'} cm photo reflector disc${P.pose === 'flat' ? ' lying flat on the floor' : P.pose === 'held' ? ' standing upright on its rim, no stand, facing forward' : ' upright in a holder on a light stand, facing forward'}.`;
 function reflectorMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = P.size === '110' ? 0.55 : 0.4, D = new THREE.Group();
   D.add(tagMesh(lbRev([[0.0002, -0.001], [R - 0.004, -0.001], [R - 0.004, 0.001], [0.0002, 0.001]], COL.liquid, null, 96).geometry, 'liquid'));
   D.add(tagMesh(new THREE.TorusGeometry(R - 0.004, 0.0045, 8, 120).rotateX(Math.PI / 2), 'cap'));
   if (P.pose === 'flat') { D.position.y = 0.0045; g.add(D); return centreGroup(new THREE.Group().add(g)); }
+  if (P.pose === 'held') { D.rotation.x = Math.PI / 2; g.add(D); return centreGroup(new THREE.Group().add(g)); }
   const st = stStand(1.0); g.add(st.g);
   const y0 = st.top.y + 0.04, yc = y0 + R;
   add(ppTube(stV(0, st.top.y - 0.05, 0), stV(0, yc + R + 0.03, 0), 0.007, 0, 'label', false, true, 12));
@@ -29435,13 +29447,14 @@ function reflectorMesh(P) {
 }
 // LED PANEL (Neewer NL660: 232 x 200 x 48 on a 0.66-1.9 m stand): a housing with a lit face of LED dots in a yoke on a
 // light stand, tipped down by Tilt; barn doors = four flaps opened out around the face.
-const LEDP_ZONES = `Zones colours: purple = the lit LED face, blue = the housing and the barn doors, ${STD2_STAND}.`;
-const LEDP_DEF = { doors: 'no', tilt: 10 };
+// (12-07) "No stand": the panel in its yoke alone (the yoke's spigot on the floor), same tilt
+const LEDP_ZONES = P => P.stand === 'none' ? 'Zones colours: purple = the lit LED face, blue = the housing and the barn doors, yellow = the yoke.' : `Zones colours: purple = the lit LED face, blue = the housing and the barn doors, ${STD2_STAND}.`;
+const LEDP_DEF = { doors: 'no', tilt: 10, stand: 'on' };
 const LEDP_PRESETS = [['LED panel on a stand', {}], ['LED panel with barn doors', { doors: 'yes' }], ['LED panel tilted down', { tilt: 35 }]];
-const LEDP_TABS = [{ id: 'shape', name: 'LED panel', rows: [{ k: 'doors', l: 'Barn doors', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }, srow('tilt', 'Tilt down (deg)', -20, 60, 1, { int: true })] }];
-const ledPanelWords = P => `A rectangular LED video light panel on a light stand, its face of LED dots facing forward${Math.round(P.tilt) > 20 ? ' and tipped down' : ''}${P.doors === 'yes' ? ', four barn doors opened around it' : ''}.`;
+const LEDP_TABS = [{ id: 'shape', name: 'LED panel', rows: [{ k: 'doors', l: 'Barn doors', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }, srow('tilt', 'Tilt down (deg)', -20, 60, 1, { int: true }), NOSTAND()] }];
+const ledPanelWords = P => `A rectangular LED video light panel ${P.stand === 'none' ? 'in its yoke, no stand' : 'on a light stand'}, its face of LED dots facing forward${Math.round(P.tilt) > 20 ? ' and tipped down' : ''}${P.doors === 'yes' ? ', four barn doors opened around it' : ''}.`;
 function ledPanelMesh(P) {
-  const g = new THREE.Group(), st = stStand(1.45); g.add(st.g);
+  const g = new THREE.Group(), st = stStand(1.45); if (P.stand !== 'none') g.add(st.g);
   const W = 0.232, Hh = 0.2, Dd = 0.048, Pn = new THREE.Group(), pa = m => { Pn.add(m); return m; };
   pa(sfBox(W, Hh, Dd, 0, -Hh / 2, 0, 'glass', 0.008));
   pa(tagMesh(new THREE.BoxGeometry(W - 0.024, Hh - 0.024, 0.002).translate(0, 0, Dd / 2), 'liquid'));
@@ -39403,10 +39416,10 @@ const PROPS = {
   reeddiffuser: mkShape('reed diffuser', REED_DEF, REED_PRESETS, REED_TABS, reedMesh, meshExtent(reedMesh), reedWords, () => false, BEAUTY_ZONES),
   vinyl: Object.assign(mkShape('vinyl record', VINYL_DEF, VINYL_PRESETS, VINYL_TABS, vinylMesh, meshExtent(vinylMesh), vinylWords, () => false, MEDIA_ZONES), { view: [34, 40] }),
   cd: Object.assign(mkShape('CD', CD_DEF, CD_PRESETS, CD_TABS, cdMesh, meshExtent(cdMesh), cdWords, () => false, MEDIA_ZONES), { view: [34, 40] }),
-  softbox: Object.assign(mkShape('softbox', SB_DEF, SB_PRESETS, SB_TABS, softboxMesh, meshExtent(softboxMesh), softboxWords, softboxOff, STU_ZONES), { view: [115, 15] }),   // (12-03) from the front its pyramid hides behind the diffuser (it read as a flat panel)
+  softbox: Object.assign(mkShape('softbox', SB_DEF, SB_PRESETS, SB_TABS, softboxMesh, meshExtent(softboxMesh), softboxWords, softboxOff, P => P.mount === 'none' ? 'Zones colours: blue = the softbox body, red = the strobe head and the speed ring, yellow = the bracket, purple = the diffuser.' : STU_ZONES), { view: [115, 15] }),   // (12-03) from the front its pyramid hides behind the diffuser (it read as a flat panel)
   tripod: mkShape('tripod', TP_DEF, TP_PRESETS, TP_TABS, tripodMesh, meshExtent(tripodMesh), tripodWords, () => false, STU_ZONES),
   backdrop: mkShape('paper backdrop', BD_DEF, BD_PRESETS, BD_TABS, backdropMesh, meshExtent(backdropMesh), backdropWords, () => false, STU_ZONES),
-  umbrella: mkShape('umbrella light', UM_DEF, UM_PRESETS, UM_TABS, umbrellaMesh, meshExtent(umbrellaMesh), umbrellaWords, () => false, STU_ZONES),
+  umbrella: mkShape('umbrella light', UM_DEF, UM_PRESETS, UM_TABS, umbrellaMesh, meshExtent(umbrellaMesh), umbrellaWords, (k, P) => k === 'stand' && P.mount === 'none', P => P.mount === 'none' ? 'Zones colours: purple = the umbrella canopy, red = the ribs, the shaft and the flash head, yellow = the runner and the bracket.' : STU_ZONES),
   bench: mkShape('bench', BN_DEF, BN_PRESETS, BN_TABS, benchMesh, meshExtent(benchMesh), benchWords, benchOff, STR_ZONES),
   streetlamp: mkShape('street lamp', SL_DEF, SL_PRESETS, SL_TABS, streetlampMesh, meshExtent(streetlampMesh), streetlampWords, streetlampOff, STR_ZONES),
   fence: mkShape('fence', FN_DEF, FN_PRESETS, FN_TABS, fenceMesh, meshExtent(fenceMesh), fenceWords, () => false, STR_ZONES),
@@ -39947,8 +39960,8 @@ const PROPS = {
   // from above (11-28 look pass): it lies face up, so the low card view showed a flat plank
   clapper: Object.assign(mkShape('clapperboard', CLP_DEF, CLP_PRESETS, CLP_TABS, clapperMesh, meshExtent(clapperMesh), clapperWords, () => false, CINEMA_ZONES), { view: [25, 55] }),
   dirchair: mkShape("director's chair", DCH_DEF, DCH_PRESETS, DCH_TABS, dirChairMesh, meshExtent(dirChairMesh), dirChairWords, () => false, CINEMA_ZONES),
-  filmcamera: mkShape('film camera', FCM_DEF, FCM_PRESETS, FCM_TABS, filmCameraMesh, meshExtent(filmCameraMesh), filmCameraWords, () => false, CINEMA_ZONES),
-  spotlight: mkShape('spotlight', SPT_DEF, SPT_PRESETS, SPT_TABS, spotlightMesh, meshExtent(spotlightMesh), spotlightWords, () => false, CINEMA_ZONES),
+  filmcamera: mkShape('film camera', FCM_DEF, FCM_PRESETS, FCM_TABS, filmCameraMesh, meshExtent(filmCameraMesh), filmCameraWords, () => false, P => P.legs === 'none' ? CINEMA_ZONES.replace(', tripod legs)', ')') : CINEMA_ZONES),
+  spotlight: mkShape('spotlight', SPT_DEF, SPT_PRESETS, SPT_TABS, spotlightMesh, meshExtent(spotlightMesh), spotlightWords, () => false, P => P.stand === 'none' ? CINEMA_ZONES.replace('the lamp housing and stand', 'the lamp housing and yoke') : CINEMA_ZONES),
   popcorn: mkShape('popcorn', PCN_DEF, PCN_PRESETS, PCN_TABS, popcornMesh, meshExtent(popcornMesh), popcornWords, () => false, CINEMA_ZONES),
   sacktruck: mkShape('sack truck', SKT_DEF, SKT_PRESETS, SKT_TABS, sackTruckMesh, meshExtent(sackTruckMesh), sackTruckWords, () => false, WARE_ZONES),
   palletjack: mkShape('pallet jack', PJK_DEF, PJK_PRESETS, PJK_TABS, palletJackMesh, meshExtent(palletJackMesh), palletJackWords, () => false, WARE_ZONES),
@@ -40030,7 +40043,7 @@ const PROPS = {
   threadrack: mkShape('thread rack', THR_DEF, THR_PRESETS, THR_TABS, threadRackMesh, meshExtent(threadRackMesh), threadRackWords, () => false, TAILOR_ZONES),
   clothesrail: mkShape('clothes rail', CLR_DEF, CLR_PRESETS, CLR_TABS, clothesRailMesh, meshExtent(clothesRailMesh), clothesRailWords, () => false, TAILOR_ZONES),
   cuttingtable: mkShape('cutting table', TCT_DEF, TCT_PRESETS, TCT_TABS, cuttingTableMesh, meshExtent(cuttingTableMesh), cuttingTableWords, () => false, TAILOR_ZONES),
-  telescope: mkShape('telescope', TSC_DEF, TSC_PRESETS, TSC_TABS, telescopeMesh, meshExtent(telescopeMesh), telescopeWords, () => false, OBSERVATORY_ZONES),
+  telescope: mkShape('telescope', TSC_DEF, TSC_PRESETS, TSC_TABS, telescopeMesh, meshExtent(telescopeMesh), telescopeWords, (k, P) => k === 'tripod' && P.kind === 'dobson', P => P.kind !== 'dobson' && P.tripod === 'none' ? 'Zones colours: red = the telescope tube, the dew shield and the eyepiece, blue = the tube rings, the dovetail bar, the diagonal and the finder scope, purple = the front lens.' : OBSERVATORY_ZONES),
   orrery: mkShape('orrery', ORR_DEF, ORR_PRESETS, ORR_TABS, orreryMesh, meshExtent(orreryMesh), orreryWords, () => false, OBSERVATORY_ZONES),
   celestialglobe: mkShape('celestial globe', CGL_DEF, CGL_PRESETS, CGL_TABS, celestialGlobeMesh, meshExtent(celestialGlobeMesh), celestialGlobeWords, () => false, OBSERVATORY_ZONES),
   astrolabe: mkShape('astrolabe', ALB_DEF, ALB_PRESETS, ALB_TABS, astrolabeMesh, meshExtent(astrolabeMesh), astrolabeWords, () => false, OBSERVATORY_ZONES),
