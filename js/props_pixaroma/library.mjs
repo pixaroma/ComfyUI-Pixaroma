@@ -39598,11 +39598,27 @@ function mdvHelmF(kind) {
 // into 250k triangles), and builds the outer face, the inner face T under it and the cut walls (rim + every opening):
 // smooth faces, crisp cut edges. o.front(x, y) = the surface point in front at x, y (to draw openings face-on), o.chart(p)
 // = a surface point's chart place, o.strap(pts, w, h, sink, closed) = a raised band swept along surface points
-function hlmShell(out, C) {
-  const TAU = 2 * Math.PI, dir = (th, ph) => [Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th)];
+// the outline of the region f(x, y) < 0 inside the box lo..hi, traced by marching squares on an h grid: the longest closed
+// loop, every point on a grid edge where f crosses 0 (for an opening made of several shapes melted together)
+function hlmTrace(f, lo, hi, h) {
+  const nx = Math.ceil((hi[0] - lo[0]) / h), ny = Math.ceil((hi[1] - lo[1]) / h), V = new Float64Array((nx + 1) * (ny + 1)), at = (i, j) => V[j * (nx + 1) + i];
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) V[j * (nx + 1) + i] = f(lo[0] + i * h, lo[1] + j * h);
+  const P = new Map(), pt = (k) => { if (!P.has(k)) { const [d, i, j] = k.split(','), a = +i, b = +j, v0 = at(a, b), v1 = d === 'h' ? at(a + 1, b) : at(a, b + 1), u = v0 / (v0 - v1); P.set(k, d === 'h' ? [lo[0] + (a + u) * h, lo[1] + b * h] : [lo[0] + a * h, lo[1] + (b + u) * h]); } return k; };
+  const nb = new Map(), link = (a, b) => { (nb.get(a) || nb.set(a, []).get(a)).push(b); (nb.get(b) || nb.set(b, []).get(b)).push(a); };
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const c = (at(i, j) < 0 ? 1 : 0) | (at(i + 1, j) < 0 ? 2 : 0) | (at(i + 1, j + 1) < 0 ? 4 : 0) | (at(i, j + 1) < 0 ? 8 : 0); if (c === 0 || c === 15) continue;
+    const B = 'h,' + i + ',' + j, R = 'v,' + (i + 1) + ',' + j, T = 'h,' + i + ',' + (j + 1), L = 'v,' + i + ',' + j, mid = (at(i, j) + at(i + 1, j) + at(i + 1, j + 1) + at(i, j + 1)) < 0;
+    const S = { 1: [[L, B]], 2: [[B, R]], 3: [[L, R]], 4: [[R, T]], 5: mid ? [[L, T], [B, R]] : [[L, B], [R, T]], 6: [[B, T]], 7: [[L, T]], 8: [[T, L]], 9: [[T, B]], 10: mid ? [[B, L], [T, R]] : [[B, R], [T, L]], 11: [[T, R]], 12: [[R, L]], 13: [[R, B]], 14: [[B, L]] }[c];
+    for (const [a, b] of S) link(pt(a), pt(b)); }
+  const seen = new Set(); let best = [];
+  for (const k0 of nb.keys()) { if (seen.has(k0)) continue; const loop = []; let prev = null, k = k0;
+    while (k && !seen.has(k)) { seen.add(k); loop.push(P.get(k)); const n2 = nb.get(k), nx2 = n2[0] !== prev ? n2[0] : n2[1]; prev = k; k = nx2; }
+    if (loop.length > best.length) best = loop; }
+  return best; }
+function hlmShell(out, C, rot = 0) {   // rot: where th = 0 points (-PI / 2 = the back), so no opening sits across the chart's seam
+  const TAU = 2 * Math.PI, dir = (th, ph) => [Math.sin(ph) * Math.cos(th + rot), Math.cos(ph), Math.sin(ph) * Math.sin(th + rot)];
   const hit = (th, ph) => { const d = dir(th, ph); let lo = 0, hi = 0.6; for (let k = 0; k < 28; k++) { const m = (lo + hi) / 2; if (out(C[0] + d[0] * m, C[1] + d[1] * m, C[2] + d[2] * m) < 0) lo = m; else hi = m; } const m = (lo + hi) / 2; return [C[0] + d[0] * m, C[1] + d[1] * m, C[2] + d[2] * m]; };
   const nrm = p => { const e = 0.0003, gx = out(p[0] + e, p[1], p[2]) - out(p[0] - e, p[1], p[2]), gy = out(p[0], p[1] + e, p[2]) - out(p[0], p[1] - e, p[2]), gz = out(p[0], p[1], p[2] + e) - out(p[0], p[1], p[2] - e), L = Math.hypot(gx, gy, gz) || 1; return [gx / L, gy / L, gz / L]; };
-  const chart = p => { const d = [p[0] - C[0], p[1] - C[1], p[2] - C[2]], L = Math.hypot(d[0], d[1], d[2]), ph = Math.acos(clamp(d[1] / L, -1, 1)), th = Math.atan2(d[2], d[0]); return [ph * Math.cos(th), ph * Math.sin(th)]; };
+  const chart = p => { const d = [p[0] - C[0], p[1] - C[1], p[2] - C[2]], L = Math.hypot(d[0], d[1], d[2]), ph = Math.acos(clamp(d[1] / L, -1, 1)), th = Math.atan2(d[2], d[0]) - rot; return [ph * Math.cos(th), ph * Math.sin(th)]; };
   const front = (x, y) => { let lo = 0, hi = 0.35; for (let k = 0; k < 28; k++) { const m = (lo + hi) / 2; if (out(x, y, m) < 0) lo = m; else hi = m; } return [x, y, (lo + hi) / 2]; };
   const rimPh = (th, yc) => { let lo = 0.05, hi = Math.PI - 0.05; for (let k = 0; k < 28; k++) { const m = (lo + hi) / 2; if (hit(th, m)[1] > yc) lo = m; else hi = m; } return (lo + hi) / 2; };
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -39677,7 +39693,8 @@ function hlmShell(out, C) {
         const cq = [(t3[0].q[0] + t3[1].q[0] + t3[2].q[0]) / 3, (t3[0].q[1] + t3[1].q[1] + t3[2].q[1]) / 3], cc = toC(cq); for (let j = 0; j < poly.length; j++) tris.push([cc, poly[j].c, poly[(j + 1) % poly.length].c]); } }
     const cache = new Map(), at = (u, v) => { const key = Math.round(u * 1e7) + ',' + Math.round(v * 1e7); let s0 = cache.get(key); if (!s0) { const p = hit(Math.atan2(v, u), Math.hypot(u, v)); s0 = [p, nrm(p)]; cache.set(key, s0); } return s0; };
     const P = [], N = [], put = (q, n) => { P.push(q[0], q[1], q[2]); N.push(n[0], n[1], n[2]); }, off = (s0, dz) => [s0[0][0] + s0[1][0] * dz, s0[0][1] + s0[1][1] * dz, s0[0][2] + s0[1][2] * dz], neg = n => [-n[0], -n[1], -n[2]];
-    const tri = (A, B, C3, nA, nB, nC, want) => { const g = cross([B[0] - A[0], B[1] - A[1], B[2] - A[2]], [C3[0] - A[0], C3[1] - A[1], C3[2] - A[2]]); if (dot(g, want) < 0) { put(A, nA); put(C3, nC); put(B, nB); } else { put(A, nA); put(B, nB); put(C3, nC); } };   // wound to face 'want'
+    const tri = (A, B, C3, nA, nB, nC, want) => { const same = (u, v) => u[0] === v[0] && u[1] === v[1] && u[2] === v[2]; if (same(A, B) || same(B, C3) || same(A, C3)) return;   // (two corners on one point: a notch splice left such zero-area triangles where it crosses the rim)
+      const g = cross([B[0] - A[0], B[1] - A[1], B[2] - A[2]], [C3[0] - A[0], C3[1] - A[1], C3[2] - A[2]]); if (dot(g, want) < 0) { put(A, nA); put(C3, nC); put(B, nB); } else { put(A, nA); put(B, nB); put(C3, nC); } };   // wound to face 'want'
     for (const [a, b, c] of tris) { const A = at(a[0], a[1]), B = at(b[0], b[1]), Cc = at(c[0], c[1]), wn = [A[1][0] + B[1][0] + Cc[1][0], A[1][1] + B[1][1] + Cc[1][1], A[1][2] + B[1][2] + Cc[1][2]];
       tri(off(A, 0), off(B, 0), off(Cc, 0), A[1], B[1], Cc[1], wn); tri(off(A, -T), off(B, -T), off(Cc, -T), neg(A[1]), neg(B[1]), neg(Cc[1]), neg(wn)); }   // the outer face, the inner face T under it
     const wall = (loop, hole) => { let ar = 0; for (let j = 0; j < loop.length; j++) { const p = loop[j], q = loop[(j + 1) % loop.length]; ar += p[0] * q[1] - q[0] * p[1]; }
@@ -42638,10 +42655,8 @@ function ahelmCrest() {
   const N = 240, P0 = -1.75, P1 = 0.72, RS = new Float32Array(N + 1);
   for (let i = 0; i <= N; i++) { const ph = P0 + (P1 - P0) * i / N, dy = Math.cos(ph), dz = Math.sin(ph); let lo = 0, hi = 0.4; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (ahelmOuterC(0, 0.12 + dy * m, dz * m) < 0) lo = m; else hi = m; } RS[i] = lo; }
   const at = ph => { const u = clamp((ph - P0) / (P1 - P0), 0, 1) * N, i = Math.min(N - 1, Math.floor(u)); return RS[i] + (RS[i + 1] - RS[i]) * (u - i); };
-  return (AHELM_GEO.crest = sdNets((x, y, z) => { const dy = y - 0.12, r = Math.hypot(dy, z), ph = Math.atan2(z, dy);
-    const t = clamp((ph - P0) / 0.55, 0, 1) * clamp((P1 - ph) / 0.4, 0, 1), tp = Math.sqrt(t), hr = 0.04 * (0.35 + 0.65 * tp), hw = 0.02 * (0.4 + 0.6 * tp) * (1 + 0.05 * Math.sin(ph * 46));
-    const e = (Math.hypot(x / hw, (r - (at(ph) - 0.004 + hr)) / hr) - 1) * Math.min(hw, hr);
-    return sdMax(e, Math.max((ph - P1) * r, (P0 - ph) * r), 0.006); }, [-0.03, 0.0, -0.3], [0.03, 0.4, 0.27], 0.0025)); }
+  const rbD = ph => { const dy = Math.cos(ph), dz = Math.sin(ph); let lo = 0, hi = 0.4; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (ahelmOuterC(0, 0.12 + dy * m, dz * m) < 0) lo = m; else hi = m; } return lo; };   // the dome's radius at any angle, exact (a table of it, read with the ends clamped, left the front tip 1.1 mm out of the dome)
+  return (AHELM_GEO.crest = ahelmBrush(0.12, P0, P1, rbD, 0.04, 0.02, 0.55, 0.4)); }   // (12-07 bath, ITEM AE) swept along the dome: the SDF brush was a 2.5 mm grid
 // the Roman's crest (12-07 hunt: it was a rounded board on a knob): a horsehair brush along the top from the crown's
 // back to over the brow, its foot 4 mm into the bowl, in tufts, thickest on top (the bowl is the AHELM_C.roman ellipsoid)
 function ahelmCrestR() {
@@ -42651,6 +42666,43 @@ function ahelmCrestR() {
     const t = clamp((ph - P0) / 0.45, 0, 1) * clamp((P1 - ph) / 0.35, 0, 1), tp = Math.sqrt(t), hr = 0.036 * (0.3 + 0.7 * tp), hw = 0.017 * (0.45 + 0.55 * tp) * (1 + 0.06 * Math.sin(ph * 46));
     const e = (Math.hypot(x / hw, (r - (rb(ph) - 0.004 + hr)) / hr) - 1) * Math.min(hw, hr);
     return sdMax(e, Math.max((ph - P1) * r, (P0 - ph) * r), 0.006); }, [-0.03, 0.0, -0.2], [0.03, 0.33, 0.2], 0.0025)); }
+// the CORINTHIAN from the shell (th = 0 at the back): 6 mm bronze, the Y face opening (almond eyes tilted up at their
+// outer corners, the nose guard left between them, the slit between the cheek guards joined to the eyes) cut as ONE
+// notch through the rim, its outline traced from the same shapes melted 4 mm; a U ear notch each side between the
+// cheek guard and the neck guard; a raised brow band over the eyes (a flat strap fading into the front)
+function ahelmCorGeo() {
+  if (AHELM_GEO.cor) return AHELM_GEO.cor;
+  const H = hlmShell(ahelmOuterC, [0, 0.12, 0.005], -Math.PI / 2), ch = p => H.chart(p);
+  const smin = (a, b, k) => { const q = clamp(0.5 + 0.5 * (b - a) / k, 0, 1); return b + (a - b) * q - k * q * (1 - q); };
+  const yF = (x, y) => { const ax = Math.abs(x), ex = ax - 0.046, eye = (Math.hypot(ex / 0.031, (y - 0.168 - 0.25 * ex) / 0.016) - 1) * 0.016;
+    const jt = clamp(((ax - 0.011) * 0.013 + (y - 0.123) * 0.03) / (0.013 * 0.013 + 0.03 * 0.03), 0, 1), join = Math.hypot(ax - 0.011 - 0.013 * jt, y - 0.123 - 0.03 * jt) - 0.0075;
+    const qx = ax - 0.005, qy = Math.abs(y - 0.03) - 0.087, box = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - 0.008;
+    return smin(smin(eye, join, 0.004), box, 0.004); };
+  const Y = hlmTrace(yF, [-0.09, -0.075], [0.09, 0.21], 0.0005).filter((p, i) => i % 3 === 0).map(([x, y]) => ch(H.front(x, y)));
+  const ear = s => { const o = []; for (let k = 0; k <= 8; k++) o.push([-0.003, -0.012 + 0.052 * k / 8]); for (let k = 1; k <= 20; k++) { const a = Math.PI * k / 20; o.push([-0.02 + 0.017 * Math.cos(a), 0.04 + 0.017 * Math.sin(a)]); } for (let k = 1; k <= 8; k++) o.push([-0.037, 0.04 - 0.052 * k / 8]);
+    return o.map(([z, y]) => ch(H.ray([0, y, z], [s, 0, 0]))); };
+  const parts = [H.shell([], 0.006, { notches: [Y, ear(1), ear(-1)] })];
+  const bw = []; for (let i = 0; i <= 120; i++) { const a = Math.PI * i / 120, p = H.ray([0, 0.2, 0.005], [Math.cos(a), 0, Math.sin(a)]); if (p[2] >= 0.035) bw.push(p); }
+  const fade = (pts, D, L) => { const s = [0]; for (let i = 1; i < pts.length; i++) s.push(s[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2])); const T = s[s.length - 1];
+    return pts.map((p, i) => { const d = D * (1 - sstep(0, L, Math.min(s[i], T - s[i]))), n = H.nrm(p); return [p[0] - n[0] * d, p[1] - n[1] * d, p[2] - n[2] * d]; }); };
+  parts.push(H.strap(fade(bw, 0.0039, 0.03), 0.0045, 0.0055, 0.35, false, 6));   // the brow band, 3.6 mm proud, its last 30 mm each side sinking into the shell (as the SDF band faded; a square end stood out at the sides)
+  return (AHELM_GEO.cor = tcMerge(parts)); }
+// a horsehair crest swept along a helmet's midline: rings round the centre (0, cy) at angle ph (0 = straight up, + to the
+// front) from P0 to P1, each an ellipse (half width hw across, half height hr out) whose foot is 4 mm into the shell at
+// radius rb(ph), thickest on top, in tufts; each end rounds off over 8 more rings, its foot kept in the shell. Normals
+// from the surface itself (the section's own normals hid the tufts, which change the width ALONG the brush)
+function ahelmBrush(cy, P0, P1, rb, HR, HW, e0, e1, N = 900) { const M = 20, K = 8, P = [], idx = [], sec = ph => { const t = Math.min(1, (ph - P0) / e0, (P1 - ph) / e1), tp = Math.sin(Math.PI / 2 * t); return [HR * (0.35 + 0.65 * tp), HW * (0.4 + 0.6 * tp) * (1 + 0.05 * Math.sin(ph * 46))]; };
+  // (the taper is a sine, carried on into the rounded ends: a square root stood vertical where the end met the brush and
+  // the end started level there, a 90 deg corner the crease pass caught)
+  const ring = (ph, k) => { const [hr, hw] = sec(ph), r0 = rb(ph) - 0.004, c = Math.cos(ph), s = Math.sin(ph); for (let j = 0; j < M; j++) { const a = 2 * Math.PI * j / M, rr = r0 + hr * k * (1 + Math.sin(a)); P.push(hw * k * Math.cos(a), cy + c * rr, s * rr); } };
+  const [hr0, hw0] = sec(P0), [hr1, hw1] = sec(P1), d0 = Math.max(hr0, hw0) / rb(P0), d1 = Math.max(hr1, hw1) / rb(P1);
+  const Q0 = P0 + d0, Q1 = P1 - d1;   // the rounded ends lie INSIDE P0..P1 and end there, blunt (as the SDF brush, cut at P0 / P1; past them the front end ran down onto the brow band, pointed)
+  for (let k = 0; k < K; k++) { const a = Math.PI / 2 * k / K; ring(Q0 - d0 * Math.cos(a), Math.sin(a)); }   // the back end, a quarter ellipse from its tip, level with the brush where it meets it
+  for (let i = 0; i <= N; i++) ring(Q0 + (Q1 - Q0) * i / N, 1);
+  for (let k = K - 1; k >= 0; k--) { const a = Math.PI / 2 * k / K; ring(Q1 + d1 * Math.cos(a), Math.sin(a)); }   // the front end
+  const R = P.length / 3 / M; for (let i = 0; i < R - 1; i++) for (let j = 0; j < M; j++) { const a = i * M + j, b = i * M + (j + 1) % M; idx.push(a, b, a + M, b, b + M, a + M); }   // (the ring turns round the sweep's direction: this order faces out)
+  const LR = (R - 1) * M, wv = v => v < M ? 0 : v >= LR ? LR : v, I2 = []; for (let t = 0; t < idx.length; t += 3) { const a = wv(idx[t]), b = wv(idx[t + 1]), c = wv(idx[t + 2]); if (a !== b && b !== c && a !== c) I2.push(a, b, c); }   // each end's last ring is ONE point (20 separate tip points each kept its own sector's normal: the tip creased)
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I2); g.computeVertexNormals(); return g; }
 function ahelmF(kind) { const [cx, cy, cz, rx, ry, rz] = AHELM_C[kind];
   return (x, y, z) => { const ax = Math.abs(x), fl = kind === 'corinthian' ? 1 + 0.18 * clamp((0.07 - y) / 0.07, 0, 1) ** 1.5 : 1;
     // the Corinthian (12-06 fault hunt: "an egg on a stick"): a dome over STRAIGHT sides that flare at the bottom
@@ -42693,7 +42745,7 @@ const AHELM_TABS = [{ id: 'shape', name: 'Helmet', rows: [{ k: 'kind', l: 'Kind'
 const ahelmWords = P => ({ corinthian: 'An ancient Greek Corinthian bronze helmet covering the whole face, with almond eye openings, a nose guard, long cheek guards and a tall horsehair crest arching over the top', roman: 'A Roman legionary helmet (galea): a rounded metal bowl with a brow ridge, a wide neck guard at the back, cheek pieces and a red crest along the top', viking: 'A Viking helmet: a rounded iron cap with a brow band, a ridge over the top, a nose guard and spectacle rings around the eyes, with no horns' })[P.kind in AHELM_C ? P.kind : 'corinthian'] + (P.stand === 'none' ? '.' : ', on a wooden head stand.');
 function ahelmMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = P.kind in AHELM_C ? P.kind : 'corinthian', [cx, cy, cz, rx, ry, rz] = AHELM_C[k], H0 = 0.3;
-  const hm = tagMesh(mdvSd('ahelm-' + k, ahelmF(k), [-0.13, -0.004, -0.18], [0.13, k === 'corinthian' ? 0.32 : 0.3, 0.17], 0.0016), 'glass'); hm.position.y = H0; add(hm);   // (12-07 bath) a 1.6 mm grid: on 2.6 mm the 6 mm shell (2.3 steps) came out serrated along every cut edge (the user: "look how pixelated")
+  const hm = k === 'corinthian' ? tagMesh(ahelmCorGeo().clone(), 'glass') : tagMesh(mdvSd('ahelm-' + k, ahelmF(k), [-0.13, -0.004, -0.18], [0.13, k === 'corinthian' ? 0.32 : 0.3, 0.17], 0.0016), 'glass'); hm.position.y = H0; add(hm);   // (12-07 bath) a 1.6 mm grid: on 2.6 mm the 6 mm shell (2.3 steps) came out serrated along every cut edge (the user: "look how pixelated")
   if (k === 'corinthian' || k === 'roman') { const cr = tagMesh((k === 'roman' ? ahelmCrestR() : ahelmCrest()).clone(), 'cap'); cr.position.y = H0; add(cr); }   // the horsehair crest
   // the stand's head form is only a cap high inside the helmet (a whole egg under it made every helmet read as an egg)
   if (P.stand !== 'none') {   // (12-07) "No stand": the helmet alone, its lowest edge on the floor
