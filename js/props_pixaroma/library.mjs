@@ -8615,7 +8615,9 @@ function gamepadMesh(P) {
   for (const [x, rr] of [[-0.011, 0.0022], [0.011, 0.0022], [0, 0.005]]) { const cb = new THREE.CylinderGeometry(rr * S, rr * S, 0.0018 * S, 16); cb.translate(x * S, top - 0.0003 * S, (x === 0 ? -0.022 : -0.008) * S); add(tagMesh(cb, 'liquid')); }
   for (const s of [-1, 1]) { const bp = new THREE.Group(); bp.position.set(s * 0.045 * S, 0.012 * S + T * 0.72, -0.036 * S); bp.rotation.y = s * 0.28; g.add(bp); bp.add(chBox(0.04 * S, 0.008 * S, 0.012 * S, 0.003 * S, 0, 0, -0.002 * S, 'cap', 2));
     const tr = new THREE.Group(); tr.position.set(s * 0.045 * S, 0.012 * S + 0.002 * S, -0.03 * S); tr.rotation.x = 0.35; g.add(tr); tr.add(chBox(0.026 * S, 0.014 * S, 0.02 * S, 0.005 * S, 0, 0, -0.008 * S, 'cap', 3)); }
-  return centreGroup(new THREE.Group().add(g));
+  // (12-07 hunt) it lay level on its two grip bulbs with its weight off them: it would rock 9.7 deg (geo TIP). Pitched that
+  // 9.7 deg it rests on the grips and its front edge, as a real one lies on a table
+  const rest = new THREE.Group().add(g); rest.rotation.x = -0.17; return centreGroup(new THREE.Group().add(rest));
 }
 const PH_DEF = { kind: 'phone', w: 0.0715, l: 0.147, t: 0.0078, lenses: 3, pose: 'up' };
 const PH_PRESETS = [['Phone, face up', {}], ['Phone, face down', { pose: 'down' }], ['Phone on a stand', { pose: 'stand' }], ['Big phone', { w: 0.078, l: 0.163, lenses: 3, pose: 'down' }], ['Phone, two cameras', { lenses: 2, pose: 'down' }]];
