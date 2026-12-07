@@ -28065,13 +28065,18 @@ function abacusMesh(P) {
 }
 function schoolDeskMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, Ht = 0.71, X = 0.27, Zf = 0.18;
-  add(rwBox(0.6, 0.02, 0.45, 0, Ht, 0, 'label'));
-  add(rwBox(0.54, 0.008, 0.32, 0, Ht - 0.13, -0.045, 'label')); add(rwBox(0.54, 0.13, 0.008, 0, Ht - 0.13, -0.2, 'label')); for (const q of [-1, 1]) add(rwBox(0.008, 0.13, 0.32, q * 0.264, Ht - 0.13, -0.045, 'label'));
+  // (12-07 props-basic, "plain box top on bent tubes") the laminate top with a T-moulding edge band 2 mm proud all round,
+  // the book box in rounded sheet, a bag hook off the right-hand frame; the chair's back shell has a hand-grip slot
+  add(sfBox(0.6, 0.02, 0.45, 0, Ht, 0, 'label', 0.002));
+  for (const s of [-1, 1]) { add(sfBox(0.604, 0.022, 0.004, 0, Ht - 0.001, s * 0.226, 'cap', 0.0015)); add(sfBox(0.004, 0.022, 0.448, s * 0.301, Ht - 0.001, 0, 'cap', 0.0015)); }
+  add(sfBox(0.54, 0.008, 0.32, 0, Ht - 0.13, -0.045, 'label', 0.002)); add(sfBox(0.54, 0.13, 0.008, 0, Ht - 0.13, -0.2, 'label', 0.002)); for (const q of [-1, 1]) add(sfBox(0.008, 0.13, 0.32, q * 0.264, Ht - 0.13, -0.045, 'label', 0.002));
+  add(gaTube([fmV(X + 0.002, Ht - 0.012, 0.05), fmV(X + 0.014, Ht - 0.02, 0.05), fmV(X + 0.03, Ht - 0.035, 0.05), fmV(X + 0.032, Ht - 0.075, 0.05), fmV(X + 0.016, Ht - 0.085, 0.05)], () => 0.004, 8, COL.glass, 24));
   for (const x of [-X, X]) { add(gaTube([fmV(x, 0.0, -Zf), fmV(x, Ht - 0.06, -Zf), fmV(x, Ht - 0.012, -Zf + 0.05), fmV(x, Ht - 0.012, Zf - 0.05), fmV(x, Ht - 0.06, Zf), fmV(x, 0.0, Zf)], () => 0.012, 10, COL.glass, 120));
     for (const z of [-Zf, Zf]) add(fsCyl(0.015, 0.012, 'y', x, 0.006, z, 'foot', 14)); }
   gyBar(add, -X, X, 0.12, -Zf, 0.01, 'glass', 10);
   if (P.chair === 'yes') { const zc = 0.5, Hs = 0.43, sx = 0.17;
-    add(rwBox(0.4, 0.012, 0.38, 0, Hs, zc, 'cap')); add(rwBox(0.38, 0.17, 0.012, 0, Hs + 0.2, zc + 0.185, 'cap'));
+    add(sfBox(0.4, 0.012, 0.38, 0, Hs, zc, 'cap', 0.005)); { const b = 0.002, s = pkRR(0.38 - 2 * b, 0.17 - 2 * b, 0.03), q = new THREE.Path(); bsRRPath(q, 0, 0.045, 0.1, 0.026, 0.013); s.holes.push(q);
+      add(tagMesh(new THREE.ExtrudeGeometry(s, { depth: 0.012 - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 12 }).translate(0, Hs + 0.285, zc + 0.185 - (0.012 - 2 * b) / 2), 'cap')); }
     for (const q of [-1, 1]) { add(gaTube([fmV(q * sx, 0, zc - 0.17), fmV(q * sx, Hs + 0.002, zc - 0.15)], () => 0.011, 8, COL.glass, 8)); add(gaTube([fmV(q * sx, 0, zc + 0.2), fmV(q * sx, Hs + 0.39, zc + 0.18)], () => 0.011, 8, COL.glass, 20));
       add(fsCyl(0.014, 0.01, 'y', q * sx, 0.005, zc - 0.17, 'foot', 12)); add(fsCyl(0.014, 0.01, 'y', q * sx, 0.005, zc + 0.2, 'foot', 12)); } }
   return centreGroup(new THREE.Group().add(g));
