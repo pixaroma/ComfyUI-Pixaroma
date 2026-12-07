@@ -14968,8 +14968,13 @@ function wmillMesh() {
   add(tagMesh(new THREE.CylinderGeometry(4.8, 4.9, 0.5, 8).rotateY(Math.PI / 8).translate(0, 0.25, 0), 'foot'));   // the plinth
   add(tagMesh(new THREE.CylinderGeometry(r(12.5), r(0.5), 12.04, 8).rotateY(Math.PI / 8).translate(0, 6.48, 0), 'cap'));   // the tower, a face toward +z
   // the door and windows: boxes leaning back with the face, their front 5 cm proud of it, turned onto other faces
-  const onFace = (w, h, y0, a) => add(tagMesh(new THREE.BoxGeometry(w, h, 0.2).translate(0, h / 2, 0).rotateX(-sl).translate(0, y0, ap(y0) - 0.05).rotateY(a), 'foot'));
-  onFace(1.2, 2.2, 0.5, 0); onFace(0.6, 0.9, 6.5, Math.PI / 4 * 3); onFace(0.6, 0.9, 9.5, -Math.PI / 4); onFace(0.6, 0.9, 7.5, Math.PI);
+  // (12-07 hunt) each in a frame 12 cm proud (jambs and a head), the door leaf and the glass 3 cm proud inside it, a window
+  // with a sill and a cross of glazing bars: plain boards 5 cm proud did not show in clay, the tower read bare
+  const onFace = (w, h, dx, y0, a, pr) => add(tagMesh(new THREE.BoxGeometry(w, h, 0.2).translate(dx, h / 2, 0).rotateX(-sl).translate(0, y0, ap(y0) - 0.1 + pr).rotateY(a), 'foot'));
+  const opening = (w, h, y0, a, door) => { const fw = door ? 0.14 : 0.1; onFace(w, h, 0, y0, a, 0.03);
+    for (const s of [-1, 1]) onFace(fw, h + fw, s * (w + fw) / 2, y0, a, 0.12); onFace(w + 2 * fw, fw, 0, y0 + h, a, 0.12);
+    if (!door) { onFace(w + 2 * fw + 0.08, 0.08, 0, y0 - 0.08, a, 0.16); onFace(0.05, h, 0, y0, a, 0.06); onFace(w, 0.05, 0, y0 + h / 2 - 0.025, a, 0.06); } };
+  opening(1.2, 2.2, 0.5, 0, true); opening(0.6, 0.9, 6.5, Math.PI / 4 * 3); opening(0.6, 0.9, 9.5, -Math.PI / 4); opening(0.6, 0.9, 7.5, Math.PI);
   // the stage at 4 m: an eight-sided deck 1.2 m out from the tower, posts at its corners and mid-sides, two rails
   const yS = 4.0, R = r(yS) + 1.2; add(tagMesh(new THREE.CylinderGeometry(R, R, 0.2, 8).rotateY(Math.PI / 8).translate(0, yS, 0), 'foot'));
   const cn = Array.from({ length: 8 }, (_, k) => { const a = Math.PI / 8 + k * Math.PI / 4; return [R * 0.97 * Math.sin(a), R * 0.97 * Math.cos(a)]; });
