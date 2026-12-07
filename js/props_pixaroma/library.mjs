@@ -24331,7 +24331,16 @@ function lifebuoyMesh(P) {
   const R = new THREE.Group(), ra = m => { R.add(m); return m; }, sec = [];
   for (let k = 0; k <= 40; k++) { const t = 2 * Math.PI * k / 40; sec.push([c + a * Math.cos(t), b * Math.sin(t)]); } ra(lbRev(sec, COL.cap, null, 96));
   for (let q = 0; q < 4; q++) { const f0 = Math.PI / 4 + q * Math.PI / 2, w = 0.066; ra(swRows(8, 40, (i, th) => { const f = f0 - w + 2 * w * i / 8, rr = c + (a + 0.0015) * Math.cos(th); return [rr * Math.cos(f), (b + 0.0015) * Math.sin(th), rr * Math.sin(f)]; }, COL.label, true)); }
-  const rp = []; for (let k = 0; k <= 160; k++) { const f = 2 * Math.PI * k / 160, sw = Math.sin(2 * (f - Math.PI / 4)) ** 2, rr = c + a + 0.004 + 0.032 * sw; rp.push(fsV(rr * Math.cos(f), post ? 0 : -(b - 0.006) * sw, rr * Math.sin(f))); }
+  const rp = []; for (let k = 0; k <= 160; k++) { const f = 2 * Math.PI * k / 160, sw = Math.sin(2 * (f - Math.PI / 4)) ** 2;
+    if (!post) { const rr = c + a + 0.004 + 0.032 * sw; rp.push(fsV(rr * Math.cos(f), -(b - 0.006) * sw, rr * Math.sin(f))); continue; }
+    // (12-07 hunt) hung on the post, each festoon's slack HANGS DOWN (ring +z = down once it is stood up) instead of
+    // standing out round the ring in an even halo: the bottom one below the ring, the side ones down the edges, the top
+    // one falling over the ring's front face (a point inside the ring's outline is laid on that face, 4 mm over it)
+    const rr = c + a + 0.004 + 0.012 * sw, x = rr * Math.cos(f), z = rr * Math.sin(f) + 0.05 * Math.sqrt(sw), r = Math.hypot(x, z);
+    let y = 0; if (r < c + a + 0.004) { let lo = 0, hi = Math.PI / 2;   // the height 4 mm off the ring's section ellipse along its normal (bisection on the ellipse angle)
+      for (let n = 0; n < 30; n++) { const t = (lo + hi) / 2, nx = b * Math.cos(t), nl = Math.hypot(nx, a * Math.sin(t)); if (c + a * Math.cos(t) + 0.004 * nx / nl > r) lo = t; else hi = t; }
+      const t = lo, nl = Math.hypot(b * Math.cos(t), a * Math.sin(t)); y = b * Math.sin(t) + 0.004 * a * Math.sin(t) / nl; }
+    rp.push(fsV(x, y, z)); }
   ra(gaTube(rp, () => 0.006, 8, COL.liquid, 320));
   if (post) { add(sfBox(0.1, 1.64, 0.1, 0, 0, 0, 'foot', 0.006)); add(fsBox(0.48, 0.2, 0.022, 0, 1.44, 0.061, 'label')); add(fsBox(0.06, 0.18, 0.03, 0, 1.45, 0.045, 'foot')); add(fsBox(0.36, 0.03, 0.002, 0, 1.55, 0.0725, 'cap')); add(fsBox(0.26, 0.025, 0.002, 0, 1.49, 0.0725, 'cap'));
     add(fsCyl(0.012, 0.17, 'z', 0, 1.25, 0.135, 'glass', 14)); add(nyEll(0.018, 0.018, 0.018, 0, 1.25, 0.22, 'glass', 16, 12));
