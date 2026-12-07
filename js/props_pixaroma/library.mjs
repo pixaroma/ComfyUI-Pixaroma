@@ -44475,16 +44475,23 @@ function tkDesign(design) {
   }
   const mt = X => -0.95 + 0.14 * sstep(0, 0.5, Math.abs(X)) - 0.08 * sstep(0.6, 0.92, Math.abs(X)), mb = X => -2.05 + 0.16 * (X / 0.92) ** 2 + 0.05 * Math.cos(X * 7);   // the mouth's top an M, its bottom a W
   const cav = (X, Y) => { const a = mt(X), b = mb(X); return tkRR(X, Y - (a + b) / 2, 0.74, (a - b) / 2 - 0.12, 0.24); };
-  const eye = (X, Y, f) => { let d = 9; for (const s of [-1, 1]) { const dx = X - s * 0.54; d = Math.min(d, f(dx, Y - 0.02 - 0.15 * dx * s)); } return d; };   // the outer corners lifted (the angry look); everything stays inside |X| 0.9 (past it the log turns away and a plate's bevel folds)
   const teeth = (X, Y) => { const k = clamp(Math.round(X / 0.25), -3, 3), tx = X - k * 0.25, a = mt(X) - 0.12, b = mb(X) + 0.12;
     return Math.max(Math.min(tkRR(tx, Y - (a - 0.17), 0.1, 0.2, 0.035), tkRR(tx, Y - (b + 0.16), 0.1, 0.19, 0.035)), cav(X, Y) - 0.01); };   // big square teeth hanging from the top and standing on the bottom, into the lips' wall
   return { cav, parts: [
     ['brows', (X, Y) => tkLine(Math.abs(X), Y, [[0.02, 0.37], [0.3, 0.48], [0.6, 0.58], [0.74, 0.61]]) - 0.15, -0.95, 0.15, 0.95, 0.85, 0.2, 0.07, false],   // down to a V over the nose
-    ['lids', (X, Y) => eye(X, Y, (dx, dy) => Math.max(tkVes(dx, dy, 0.35, 0.28), -tkEll(dx, dy, 0.275, 0.205))), -0.99, -0.42, 0.99, 0.48, 0.12, 0.045, false],   // the raised almond lids
-    ['balls', (X, Y) => eye(X, Y, (dx, dy) => tkEll(dx, dy, 0.225, 0.158)), -0.85, -0.25, 0.85, 0.3, 0.1, 0.09, false],   // the eyeballs, domed
     ['lips', (X, Y) => { const a = mt(X), b = mb(X); return Math.max(tkRR(X, Y - (a + b) / 2, 0.86, (a - b) / 2, 0.3), -cav(X, Y)); }, -0.95, -2.16, 0.95, -0.74, 0.16, 0.055, 'lips'],   // thick rolled lips
     ['teeth', teeth, -0.9, -2.0, 0.9, -0.95, 0.27, 0.03, true]] };   // from the dent's floor (0.3 down) to 0.03 under the log
 }
+// THE EYES as smooth shapes (12-07, the user: "polish them" = the eye rims): as plates, the lid ring (0.075 R wide) had
+// a 0.045 R bevel from each edge, the two overlapped and the bevel levels collided into twisted flat facets; the eyeball
+// was a 5-level stepped dome. ONE eye in units of R (the right; the left is its exact mirror): the same almond lid with its
+// hole, 0.12 R high, its top rolled round (radius 0.032 R); the eyeball an ellipsoid dome 0.1 R high; the outer corner
+// lifted (the angry look); closed 0.06 R inside the log.
+function tkEyeF(X, Y, Z) {
+  const dx = X - 0.54, dy = Y - 0.02 - 0.15 * dx, k = 0.032, a = Math.max(tkVes(dx, dy, 0.35, 0.28), -tkEll(dx, dy, 0.275, 0.205)) + k, b = Z - 0.12 + k;
+  const lid = Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - k, ball = sdEll(dx, dy, Z, 0, 0, 0, 0.225, 0.158, 0.1);
+  return -sdMin(-Math.min(lid, ball), Z + 0.06, 0.03); }
+const tkMirX = (g) => { const m = g.clone().scale(-1, 1, 1), a = m.index.array; for (let i = 0; i < a.length; i += 3) { const t = a[i + 1]; a[i + 1] = a[i + 2]; a[i + 2] = t; } m.index.needsUpdate = true; m.computeVertexNormals(); return m; };   // a mirrored copy, its triangles turned back outward
 // THE NOSE as its own smooth shape (12-07, the user: "something is wrong with the tiki face"): as a plate, its flat top
 // bent by the height ramp showed long flat facets on the ridge, and the bevel rings round the nostril holes crossed into
 // folded shards under it. The same front outline (the bridge widening from the brow's V into a bulb with two wings), its
@@ -44531,6 +44538,10 @@ function tikiMesh(P) {
     const noses = design === 'tiki' ? faces.map(([yc, R]) => { const rc = r0(yc), xb = 0.55 * Math.max(R, rc);
       return mdvSd(`tiki-nose-${R}-${rc}`, (x, y, z) => { const r = Math.hypot(x, z); return tkNoseF(x / Math.max(1e-9, r), y / R, (r - rc) / R) * R; },
         [-xb, -1.0 * R, 0.85 * rc - 0.1 * R], [xb, 0.6 * R, rc + 0.45 * R], 0.0105 * R).translate(0, yc, 0); }) : [];
+    if (design === 'tiki') for (const [yc, R] of faces) { const rc = r0(yc), xb = 0.93 * (rc + 0.15 * R);   // + the eyes (lid + eyeball): the right one built once per size (X = x / r again), the left its mirror
+      const e = mdvSd(`tiki-eye-${R}-${rc}`, (x, y, z) => { const r = Math.hypot(x, z); return tkEyeF(x / Math.max(1e-9, r), y / R, (r - rc) / R) * R; },
+        [0.15 * rc, -0.5 * R, 0.38 * rc - 0.1 * R], [xb, 0.55 * R, rc + 0.2 * R], 0.009 * R).translate(0, yc, 0);
+      noses.push(e, tkMirX(e)); }
     B = { lathe, face, noses, body: k === 'statue' || mq ? mdvSd('tiki-body2', tkBodyF, [-0.47, -0.004, -0.37], [0.47, 0.86, 0.37], 0.008) : null, hands: k === 'statue' || mq ? tkHands().map(h => creaseGeo(h) || h) : [] };
     TK_BODY.set(k, B); }
   const body = B.lathe.clone(); body.geometry = B.lathe.geometry.clone(); body.material = Array.isArray(B.lathe.material) ? B.lathe.material.map((m) => m.clone()) : B.lathe.material.clone();
