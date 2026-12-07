@@ -41903,38 +41903,32 @@ function c2Number(x, y, cx, cy, dots, bars, bw) {
   for (let j = 0; j < bars; j++) d = Math.min(d, c2Box(x, y, cx, top - dz - bh - j * (2 * bh + gap), bw, bh, bh * 0.8));
   return d; }
 const c2Lift = (h, level, d, e) => h + (level - h) * sstep(e, -e, d);   // carve a shape (d < 0 inside) to a height, with a chisel bevel 2e wide
-// The stela's front (12-02, simple, from clean shapes): a raised frame; inside it three cartouches with bar-and-dot
-// numbers at the top, a big god mask like the rain god's (a headband with three jade discs, round goggle eyes, a broad
-// nose, a wide sunk mouth with two fangs, round ear spools), a collar of five beads, and three cartouches with day signs
-// (wind, cross, sun) at the bottom. Everything carved 3 cm deep, the discs and the nose a little higher.
-function stelaRel(x, y) {
-  let h = 0.035 * sstep(0.006, -0.006, -c2Box(x, y, 0, 1.68, 0.53, 1.42, 0.03));
-  if (Math.abs(x) > 0.535 || y < 0.25 || y > 3.11) return h;
-  const e = 0.005, L = 0.03;
+// (12-07, AA: every height field rebuilt as real relief) the front was ONE height sheet 200 x 520 floated 0.3 mm off the
+// slab (208k triangles, its bevels stair-stepped close up): now relief PLATES on the flat face, each motif its own carved
+// shape with a wide chisel bevel, the levels stacked as before: the frame 35 mm, the cartouches, the headband, the ear
+// spools and the beads 30 mm, the face 22 mm with the eyes and the mouth cut through it, the eye rims and pupils 34 mm,
+// the nose 42 mm with its nostrils cut through, the jade discs 46 mm with a hole each
+let STELA_REL = null;
+function stelaRelGeo() { if (STELA_REL) return STELA_REL;
+  const acc = rlfAcc(), z0 = 0.248, s = 0.002, sk = 0.001;
+  const put = (key, d, x0, y0, x1, y1, H, b = 0.006, ss = s) => rlfPut(acc, rlfPlate(key, d, x0, y0, x1, y1, ss, H, b, sk, 0, 5), 0, 0, 0, (u, v, h) => [u, v, z0 + h]);
+  put('st-frame', (x, y) => Math.max(c2Box(x, y, 0, 1.6, 0.588, 1.588, 0.02), -c2Box(x, y, 0, 1.68, 0.53, 1.42, 0.03)), -0.6, 0, 0.6, 3.2, 0.035, 0.008, 0.003);   // the raised frame
   for (let k = -1; k <= 1; k++) { const cx = k * 0.345;
-    h = c2Lift(h, L, c2Frame(x, y, cx, 2.82, 0.155, 0.2, 0.05, 0.011), e);
-    h = c2Lift(h, L, c2Number(x, y, cx, 2.82, [2, 3, 1][k + 1], [1, 2, 3][k + 1], 0.095), e);
-    h = c2Lift(h, L, c2Frame(x, y, cx, 0.54, 0.155, 0.2, 0.05, 0.011), e);
-    h = c2Lift(h, L, c2DaySign(x, y, cx, 0.54, 0.2, [2, 0, 1][k + 1]), e); }
-  h = c2Lift(h, L, c2Box(x, y, 0, 2.44, 0.45, 0.08, 0.035), e);   // the headband
-  for (let k = -1; k <= 1; k++) { h = c2Lift(h, 0.046, c2Circ(x, y, k * 0.27, 2.44, 0.055), e); h = c2Lift(h, L, c2Circ(x, y, k * 0.27, 2.44, 0.018), e); }   // its jade discs
-  h = c2Lift(h, 0.022, c2Box(x, y, 0, 1.72, 0.34, 0.64, 0.17), e);   // the face
-  for (const s of [-1, 1]) {
-    h = c2Lift(h, L, c2Ring(x, y, s * 0.43, 1.86, 0.06, 0.022), e);   // an ear spool
-    h = c2Lift(h, 0.006, c2Circ(x, y, s * 0.165, 2.06, 0.085), e);   // a round goggle eye, sunk
-    h = c2Lift(h, 0.034, c2Ring(x, y, s * 0.165, 2.06, 0.085, 0.016), e);   // its raised rim
-    h = c2Lift(h, 0.034, c2Circ(x, y, s * 0.165, 2.06, 0.032), e); }   // the round pupil
-  h = c2Lift(h, 0.042, Math.min(c2Box(x, y, 0, 1.88, 0.038, 0.15, 0.03), c2Box(x, y, 0, 1.72, 0.1, 0.05, 0.05)), e);   // a broad nose
-  for (const s of [-1, 1]) h = c2Lift(h, 0.028, c2Circ(x, y, s * 0.05, 1.705, 0.017), e);   // its nostrils
-  h = c2Lift(h, 0.006, c2Box(x, y, 0, 1.46, 0.21, 0.08, 0.05), e);   // the mouth, sunk
-  for (const s of [-1, 1]) h = c2Lift(h, 0.022, c2Box(x, y, s * 0.11, 1.47, 0.03, 0.065, 0.03), e);   // two fangs
-  for (let k = -2; k <= 2; k++) h = c2Lift(h, L, c2Circ(x, y, k * 0.15, 0.93, 0.055), e);   // the bead collar
-  return h; }
+    put('st-num' + k, (x, y) => Math.min(c2Frame(x, y, cx, 2.82, 0.155, 0.2, 0.05, 0.011), c2Number(x, y, cx, 2.82, [2, 3, 1][k + 1], [1, 2, 3][k + 1], 0.095)), cx - 0.165, 2.61, cx + 0.165, 3.03, 0.03);   // bar-and-dot numbers
+    put('st-day' + k, (x, y) => Math.min(c2Frame(x, y, cx, 0.54, 0.155, 0.2, 0.05, 0.011), c2DaySign(x, y, cx, 0.54, 0.2, [2, 0, 1][k + 1])), cx - 0.165, 0.33, cx + 0.165, 0.75, 0.03); }   // day signs
+  put('st-band', (x, y) => c2Box(x, y, 0, 2.44, 0.45, 0.08, 0.035), -0.46, 2.35, 0.46, 2.53, 0.03);   // the headband
+  for (let k = -1; k <= 1; k++) put('st-disc' + k, (x, y) => Math.max(c2Circ(x, y, k * 0.27, 2.44, 0.055), -c2Circ(x, y, k * 0.27, 2.44, 0.018)), k * 0.27 - 0.065, 2.375, k * 0.27 + 0.065, 2.505, 0.046);   // its jade discs
+  put('st-face', (x, y) => Math.max(c2Box(x, y, 0, 1.72, 0.34, 0.64, 0.17), -c2Circ(Math.abs(x), y, 0.165, 2.06, 0.085), -c2Box(x, y, 0, 1.46, 0.21, 0.08, 0.05)), -0.35, 1.07, 0.35, 2.37, 0.022);   // the face, the eyes and the mouth cut through
+  put('st-ears', (x, y) => c2Ring(Math.abs(x), y, 0.43, 1.86, 0.06, 0.022), -0.52, 1.77, 0.52, 1.95, 0.03);   // the ear spools
+  put('st-eyes', (x, y) => Math.min(c2Ring(Math.abs(x), y, 0.165, 2.06, 0.085, 0.016), c2Circ(Math.abs(x), y, 0.165, 2.06, 0.032)), -0.28, 1.95, 0.28, 2.17, 0.034);   // round goggle eyes: a raised rim, a round pupil
+  put('st-nose', (x, y) => Math.max(Math.min(c2Box(x, y, 0, 1.88, 0.038, 0.15, 0.03), c2Box(x, y, 0, 1.72, 0.1, 0.05, 0.05)), -c2Circ(Math.abs(x), y, 0.05, 1.705, 0.017)), -0.11, 1.66, 0.11, 2.04, 0.042);   // a broad nose, its nostrils cut through
+  put('st-fangs', (x, y) => c2Box(Math.abs(x), y, 0.11, 1.47, 0.03, 0.065, 0.03), -0.15, 1.395, 0.15, 1.545, 0.022);   // two fangs in the mouth
+  put('st-beads', (x, y) => { let d = 9; for (let k = -2; k <= 2; k++) d = Math.min(d, c2Circ(x, y, k * 0.15, 0.93, 0.055)); return d; }, -0.37, 0.865, 0.37, 0.995, 0.03);   // the bead collar
+  const g = rlfGeo(acc); STELA_REL = creaseGeo(g) || g; return STELA_REL; }
 function stelaMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 1.2, H = 3.2, D = 0.5, NX = 200, NY = 520, rows = [];
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 1.2, H = 3.2, D = 0.5;
   add(tagMesh(roundBoxGeo(W, H, D - 0.004, 0.02), 'glass'));
-  for (let i = 0; i <= NY; i++) { const y = H - 0.02 - (H - 0.04) * i / NY, row = []; for (let j = 0; j <= NX; j++) { const x = -W / 2 + 0.02 + (W - 0.04) * j / NX; row.push([x, y, D / 2 - 0.0017 + stelaRel(x, y)]); } rows.push(row); }   // (12-06, contact audit) the carved face 0.3 mm off the stone (it stood 2 mm off; flush would flicker)
-  add(mdvSheet(rows, COL.glass));
+  add(tagMesh(stelaRelGeo(), 'glass')).userData.noSoft = true;
   if (P.altar === 'yes') add(tagMesh(fdLathe([[0, 0], [0.45, 0], [0.46, 0.03], [0.46, 0.42], [0.44, 0.45], [0, 0.45]], 48).translate(0, 0, 1.0), 'foot'));
   g.scale.setScalar(clamp(+P.size || 1, 0.05, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- JADE MASK: a Maya jade mosaic funerary mask (about 24 cm): a face of small fitted jade tiles, white shell eyes
