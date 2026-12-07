@@ -14494,7 +14494,8 @@ function vanMesh(P) {
   for (const s of [-1, 1]) {
     zp(side(DOOR, 0.012, s, WIN), 'cap'); zp(side(WING, 0.006, s), 'glass'); zp(box(0.13, 0.03, 0.025, 1.1, 1.22, s * (hz + 0.022)), 'foot');   // the cab door, its window, its handle
     for (const [x0, x1] of [[-2.7, -2.1], [-1.1, 1.46]]) zp(sfBox(x1 - x0, 0.1, 0.03, (x0 + x1) / 2, 0.61, s * (hz + 0.003), 'foot', 0.01).geometry, 'foot');   // the rubbing strip, broken by the arches
-    for (const ax of AX) { const ta = Math.asin((0.42 - r) / 0.49); zp(new THREE.TorusGeometry(0.49, 0.028, 8, 40, Math.PI - 2 * ta).rotateZ(ta).translate(ax, r, s * (hz - 0.008)), 'foot'); }   // the arch trims
+    for (const ax of AX) { const ta = Math.asin((0.42 - r) / 0.49); zp(new THREE.TorusGeometry(0.49, 0.028, 16, 40, Math.PI - 2 * ta).rotateZ(ta).translate(ax, r, s * (hz - 0.008)), 'foot');   // the arch trims (16 round: an 8-sided tube met its round end ball in a crown of teeth)
+      for (const dx of [-1, 1]) zp(new THREE.SphereGeometry(0.028, 16, 10).translate(ax + dx * 0.49 * Math.cos(ta), 0.42, s * (hz - 0.008)), 'foot'); }   // (12-07 hunt) their ends rounded (cut open, the hollow tube showed at the sill)
     // the mirror on its arm from inside the A-pillar
     const a = new THREE.Vector3(1.88, 1.42, s * (hz - 0.02)), b = new THREE.Vector3(2.0, 1.5, s * (hz + 0.17)), d = b.clone().sub(a);
     zp(new THREE.CylinderGeometry(0.02, 0.02, d.length() + 0.02, 16).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), 'foot');
