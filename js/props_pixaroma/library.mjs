@@ -7506,16 +7506,40 @@ function boxMesh(P) {
     for (const s of [-1, 1]) add(chBox(W - 0.002, 0.0006, 0.0004, 0.0001, 0, H - 0.012, s * (D / 2 + 0.0001), 'liquid', 1));
     add(chBox(0.0004, H - 0.004, 0.006, 0.0001, W / 2 + 0.0001, 0.002, -D / 2 + 0.004, 'liquid', 1));
     return centreGroup(new THREE.Group().add(g)); }
+  // (12-07 props-basic, "a plain box: no flaps seam, tape, corrugated edge") every wall and flap is corrugated board the way
+  // it is made: two 0.5 mm liners with the fluted medium between them (C flute, 7.9 mm pitch), so every CUT edge (the walls'
+  // tops, the flaps' free ends) shows the wave and its dark channels; hand holes cut through the end walls of a big box
+  // (their edges lined); the glued manufacturer's joint as a strip down one corner.
   const t = 0.004;
   add(chBox(W, t, D, 0.001, 0, 0, 0, 'glass', 1));
-  for (const s of [-1, 1]) { add(chBox(W, H - t, t, 0.001, 0, t, s * (D / 2 - t / 2), 'glass', 1)); add(chBox(t, H - t, D - 2 * t, 0.001, s * (W / 2 - t / 2), t, 0, 'glass', 1)); }
+  // a corrugated panel w wide, len long (the flutes run along len), its cut edge at y = len; local x across, z = thickness
+  const panel = (w, len, zone, hole) => { const G = new THREE.Group(), li = 0.0005, gap = t - 2 * li, A = gap / 2 - 0.00018, pitch = 0.0079;
+    const liner = (z) => { if (!hole) { const b = new THREE.BoxGeometry(w, len, li, 1, Math.max(1, Math.round(len / 0.05)), 1); b.translate(0, len / 2, z); const m = tagMesh(b, zone); m.userData.noSoft = true; return m; }
+      const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, len); s.lineTo(-w / 2, len); s.lineTo(-w / 2, 0);
+      const q = new THREE.Path(); bsRRPath(q, 0, hole.y, hole.w, hole.h, 1); s.holes.push(q);
+      const e = new THREE.ExtrudeGeometry(s, { depth: li, bevelEnabled: false, curveSegments: 16 }); e.translate(0, 0, z - li / 2); return bsCrease(tagMesh(e, zone)); };
+    G.add(liner(-t / 2 + li / 2)); G.add(liner(t / 2 - li / 2));
+    // the medium: a 0.3 mm paper sine between the liners, only in the 8 mm under the cut edge (deeper down it is never seen)
+    const n = Math.max(8, Math.round(w / pitch * 10)), up = [], dn = [];
+    for (let i = 0; i <= n; i++) { const x = -w / 2 + w * i / n, z = A * Math.sin(2 * Math.PI * x / pitch); up.push(new THREE.Vector2(x, z + 0.00015)); dn.push(new THREE.Vector2(x, z - 0.00015)); }
+    const ms = new THREE.Shape([...up, ...dn.reverse()]), mg = new THREE.ExtrudeGeometry(ms, { depth: 0.008, bevelEnabled: false, curveSegments: 1 });
+    mg.rotateX(Math.PI / 2); mg.translate(0, len, 0); G.add(bsCrease(tagMesh(mg, zone)));
+    if (hole) { const s = new THREE.Shape(); bsRRPath(s, 0, hole.y, hole.w + 0.0006, hole.h + 0.0006, 1); const q = new THREE.Path(); bsRRPath(q, 0, hole.y, hole.w, hole.h, 1); s.holes.push(q);
+      const e = new THREE.ExtrudeGeometry(s, { depth: gap + 0.0002, bevelEnabled: false, curveSegments: 16 }); e.translate(0, 0, -gap / 2 - 0.0001); G.add(bsCrease(tagMesh(e, zone))); }
+    return G; };
+  const hh = H > 0.18 && D > 0.22 ? { y: H - t - 0.055, w: 0.085, h: 0.028 } : null;
+  for (const s of [-1, 1]) { const sw = panel(W, H - t, 'glass', null); sw.position.set(0, t, s * (D / 2 - t / 2)); add(sw);
+    const ew = panel(D - 2 * t, H - t, 'glass', hh); ew.rotation.y = Math.PI / 2; ew.position.set(s * (W / 2 - t / 2), t, 0); add(ew); }
+  // the manufacturer's joint: the glued tab's edge down the +x / +z corner
+  add(chBox(0.0006, H - 0.004, 0.035, 0.0002, W / 2 + 0.0003, 0.002, D / 2 - t - 0.0175, 'liquid', 1));
   // the four flaps, each D/2 deep, hinged on its wall's top edge; 0 = folded flat inward, 90 = straight up, more = leaning out
   // (12-06, slider ends) open flaps lean in no further than straight up: under 90 the full-width end flaps swing into the
   // side flaps at the corners (50 mm through each other at 60); and the two side flaps of a narrow box stop before they meet
   const closed = P.flaps === 'closed', ang = closed ? 0 : Math.max(90, P.open), L = D / 2 - 0.001;
   const angS = closed ? 0 : Math.max(ang - 12, Math.acos(clamp(((W - t) / 2 - 0.003) / L, 0, 1)) * 180 / Math.PI);
   const flap = (len, wide, rotY, px, pz, y, a) => { const fg = new THREE.Group(); fg.position.set(px, y, pz); fg.rotation.y = rotY; g.add(fg);
-    const hg = new THREE.Group(); hg.rotation.x = a * Math.PI / 180; fg.add(hg); hg.add(chBox(wide, t, len, 0.001, 0, 0, -len / 2, 'foot', 1)); };
+    const hg = new THREE.Group(); hg.rotation.x = a * Math.PI / 180; fg.add(hg);
+    const pn = panel(wide, len, 'foot', null); pn.rotation.x = -Math.PI / 2; pn.position.y = t / 2; hg.add(pn); };
   // the side flaps run along the SIDE walls (D long), the same D/2 deep (a W-wide side flap stuck out of the box, sheet PACKAGING_v1)
   for (const s of [-1, 1]) { flap(L, D - 2 * t - 0.002, s > 0 ? Math.PI / 2 : -Math.PI / 2, s * (W / 2 - t / 2), 0, H - (closed ? t : 0), angS);
     flap(L, W, s > 0 ? 0 : Math.PI, 0, s * (D / 2 - t / 2), closed ? H : H - t / 2, ang); }
