@@ -39418,8 +39418,9 @@ function catGeo(tabby) {
     head = sdMin(head, Math.hypot(Math.max(wd - (R - 0.0016), 0), ex * n.x + ey * n.y + ez * n.z) - 0.0016, 0.003);   // an ear
     return { body, head, tail: tailD(x, y, z0) }; };
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(q.body, q.head, 0.012), q.tail, 0.005), -y, 0.0015); };
-  // (12-07) the eyes set in the head (eyeKit): a cat's almond, tilted up toward the ear, under a soft brow
-  const ES = eyeKit(f, V3(0.018, 0.112, 0), [0.7, 0.22, 0.68], 0.0046, { kind: 'mammal', tilt: -12, hu: 0.56, hl: 0.46, brow: 0.7 });
+  // (12-07) the eyes set in the head (eyeKit): a cat's almond, tilted up toward the ear, under a soft brow (0.5: at 0.7
+  // the two brows met on the bridge of the nose and tore it, 1 non-manifold edge at 35,118,-3 mm, sdf_tear)
+  const ES = eyeKit(f, V3(0.018, 0.112, 0), [0.7, 0.22, 0.68], 0.0046, { kind: 'mammal', tilt: -12, hu: 0.56, hl: 0.46, brow: 0.5 });
   const body = sdNets(ES.f, [-0.064, -0.004, -0.04], [0.05, 0.15, 0.058], 0.0015), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), z = Math.abs(z0), q = parts(x, y, z, z0), m = Math.min(q.body, q.head, q.tail);
     let k = COL.glass;
@@ -41094,9 +41095,9 @@ function llamaGeo(kind) {
     const toes = y < 0.012 ? Math.min(sdEllF(x, y, z, 0.041, 0.0035, 0.013, 0.0075, 0.0035, 0.0062), sdEllF(x, y, z, -0.041, 0.0035, 0.0135, 0.0075, 0.0035, 0.0062)) : 1;   // the two-toed pads
     return { coat, face, legs, toes }; };
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0)); return sdMax(sdMin(sdMin(sdMin(q.coat, q.legs, 0.007), q.face, 0.006), q.toes, 0.003), -y, 0.0015); };
-  // (12-07) the eyes set in the head (eyeKit): a llama's LARGE almond on the side of the head, only a faint brow and dish
-  // (a 2 mm grid: the lion's full brow + dish made rings round the eye there)
-  const ES = eyeKit(f, V3(0.066, 0.185, 0), [0.4, 0.3, 0.87], 0.0033, { kind: 'mammal', reach: 0.03, tilt: -4, len: 1, hu: 0.66, hl: 0.5, brow: 0.5, dish: 0.12 });
+  // (12-07) the eyes set in the head (eyeKit): a llama's LARGE almond on the side of the head, a faint dish, NO brow: on
+  // the narrow head the two brow ridges met over the top and tore it (2 non-manifold edges at 63,192,+-5 mm, sdf_tear)
+  const ES = eyeKit(f, V3(0.066, 0.185, 0), [0.4, 0.3, 0.87], 0.0033, { kind: 'mammal', reach: 0.03, tilt: -4, len: 1, hu: 0.66, hl: 0.5, brow: 0, dish: 0.12 });
   const body = sdNets(ES.f, [-0.08 - F, -0.004, -0.032 - F], [0.098, 0.216, 0.032 + F], 0.002), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0)), m = Math.min(q.coat, q.face, q.legs, q.toes);
     const k = q.toes <= m + 1e-9 ? COL.label : !alp && (q.face <= m + 1e-9 || (q.legs <= m + 1e-9 && y < 0.07)) ? COL.cap : COL.glass;
