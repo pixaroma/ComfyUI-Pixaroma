@@ -33467,7 +33467,7 @@ function eleGeo(up) {
     // a segment whose bounding sphere is no nearer than the best so far cannot win the min: skipped (same result)
     if (out > 0.015) return out; let d = Infinity; for (let i = 1; i < TR.length; i++) { const B = TB[i], dx = x - B[0], dy = y - B[1], dz = z - B[2];
       if (Math.sqrt(dx * dx + dy * dy + dz * dz) - B[3] >= d) continue; d = Math.min(d, sdConeF(x, y, z, TR[i - 1], TR[i], TR[i - 1][3], TR[i][3])); } return d; };
-  const f = (x, y, z0) => { const z = Math.abs(z0);
+  const f0 = (x, y, z0) => { const z = Math.abs(z0);
     let d = sdMin(sdEllF(x, y, z, -0.005, 0.07, 0, 0.055, 0.04, 0.038), sdEllF(x, y, z, 0.052, 0.088, 0, 0.026, 0.028, 0.026), 0.02);
     d = sdMin(d, ear(x, y, z), 0.005);
     d = sdMin(d, trunkD(x, y, z), 0.01);
@@ -33476,11 +33476,15 @@ function eleGeo(up) {
     if (y < 0.09) for (const lx of [0.03, -0.035]) d = sdMin(d, sdConeF(x, y, z, [lx, 0.06, 0.022], [lx, 0, 0.023], 0.0135, 0.0125), 0.01);
     if (x < -0.04 && y > 0.026 && y < 0.093 && z < 0.016) d = sdMin(d, sdMin(chain(x, y, z, tail, 0.002), sdEllF(x, y, z, -0.0645, 0.043, 0, 0.0035, 0.005, 0.0035), 0.002), 0.003);   // the tail + its tuft
     return sdMax(d, -y, 0.002); };
+  // (12-07 hunt) the eyes SET IN: each found on the head by bisection first, then a socket carved round it (the bead sat
+  // on the head 2 mm proud: an emoji), the bead sunk so its front is about level with the head round it
+  const hc = V3(0.054, 0.092, 0), EP = [-1, 1].map(s => { const e = V3(0.55, 0.25, 0.8 * s).normalize(); let a = 0, b = 0.05;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f0(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
+    return [hc.clone().addScaledVector(e, a), e]; });
+  const f = (x, y, z) => { let d = f0(x, y, z); for (const [c, e] of EP) d = sdMax(d, 0.004 - Math.hypot(x - c.x - e.x * 0.0014, y - c.y - e.y * 0.0014, z - c.z - e.z * 0.0014), 0.0014); return d; };
   // bounds 8 mm round the measured mesh (x -0.068..0.115 / 0.111, y 0.119 / 0.161, z +-0.0497)
   const body = sdNets(f, [-0.076, -0.004, -0.058], [up ? 0.119 : 0.123, up ? 0.169 : 0.127, 0.058], 0.0018);
-  const hc = V3(0.054, 0.092, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.55, 0.25, 0.8 * s).normalize(); let a = 0, b = 0.05;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
-    const c = hc.clone().addScaledVector(e, a - 0.001); return new THREE.SphereGeometry(0.003, 12, 9).translate(c.x, c.y, c.z); }));
+  const eyes = tcMerge(EP.map(([c0, e]) => { const c = c0.clone().addScaledVector(e, -0.0028); return new THREE.SphereGeometry(0.0032, 16, 12).translate(c.x, c.y, c.z); }));
   // the tusks: from inside the mouth out, forward and down, the tip curving up (built every call: gaTube makes a mesh)
   const tusks = [-1, 1].map(s => [[0.06, 0.073, 0.011], [0.075, 0.062, 0.016], [0.088, 0.06, 0.018], [0.096, 0.067, 0.017]].map(([x, y, z]) => V3(x, y, s * z)));
   return (ELE_GEO[key] = { body, eyes, tusks });
