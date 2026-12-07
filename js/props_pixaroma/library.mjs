@@ -7746,6 +7746,7 @@ function shieldMesh(P) {
     else if (P.emblem === 'stripe') add(wpBar(W * 0.22, H * 0.9, 0, -H * 0.45, 0.0035));
     for (const y of [H * 0.18, -H * 0.12]) add(chBox(0.025, 0.12, 0.025, 0.006, 0, y - 0.06, -0.016 - 0.012 + 0.002, 'foot', 2));
     add(chBox(0.04, H * 0.42, 0.006, 0.002, 0, -H * 0.16, -0.0175, 'foot', 1)); }
+  if (P.pose === 'free') { softenEdges(g); g.traverse(o => { if (o.isMesh) o.userData.noSoft = true; }); g.rotation.x = -0.21; return centreGroup(new THREE.Group().add(g)); }
   if (P.pose === 'lying') g.rotation.x = -Math.PI / 2;
   else {   // standing: a shield cannot stand on its rim or point by itself, so it leans back 12 deg onto the two legs of a display stand (3 contacts, 11-27 review)
     const tl = 0.21, rd = P.kind === 'round', hh = rd ? P.size / 2 : P.size * (P.kind === 'heater' ? 1 : 1.25) / 2, ww = rd ? P.size / 2 : P.size * (P.kind === 'heater' ? 0.75 : 0.5) / 2;
@@ -7783,13 +7784,15 @@ const SH_PRESETS = [['Round shield', {}], ['Round shield, lying', { pose: 'lying
   ['Buckler', { kind: 'buckler', size: 0.34 }], ['Hoplite shield', { kind: 'aspis', size: 0.9, emblem: 'chevron' }], ['Roman scutum', { kind: 'scutum', size: 1 }], ['Roman scutum, lying', { kind: 'scutum', size: 1, pose: 'lying' }]];
 const SH_TABS = [{ id: 'shape', name: 'Shield', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['round', 'Round with a boss'], ['heater', 'Heater (flat top)'], ['kite', 'Kite (tall)'], ['buckler', 'Buckler (small steel)'], ['aspis', 'Hoplite (Greek)'], ['scutum', 'Scutum (Roman)']] },
   srow('size', 'Size', 0.25, 1.2, 0.01), { k: 'emblem', l: 'Emblem', type: 'choice', opts: [['none', 'None'], ['cross', 'Cross'], ['chevron', 'Chevron'], ['stripe', 'Stripe']] },
-  { k: 'pose', l: 'Pose', type: 'choice', opts: [['standing', 'Standing up'], ['lying', 'Lying face up']] }] }];
+  { k: 'pose', l: 'Pose', type: 'choice', opts: [['standing', 'Standing up'], ['free', 'Upright, no stand'], ['lying', 'Lying face up']], rnd: [0.6, 0.15, 0.25] }] }];
+// (12-07) "Upright, no stand": the shield alone at the stand's 12 deg lean, its rim / point on the floor (a warrior holds it)
+const shPoseW = P => P.pose === 'lying' ? ', lying face up' : P.pose === 'free' ? ', standing on its own leaning back a little, no stand' : ', leaning back on a display stand';
 const shieldOff = (k, P) => k === 'emblem' && !['heater', 'kite', 'aspis'].includes(P.kind);
-const shieldWords = P => P.kind === 'buckler' ? `A small round steel buckler with a deep domed boss, a ring of rivets and a rolled rim${P.pose === 'lying' ? ', lying face up' : ', leaning back on a display stand'}.`
-  : P.kind === 'aspis' ? `A Greek hoplite shield: a deep round bronze bowl${{ cross: ' with a raised cross', chevron: ' with a raised lambda', stripe: ' with a raised stripe' }[P.emblem] || ''} and a broad flat rim, an arm band and a hand grip on the back${P.pose === 'lying' ? ', lying face up' : ', leaning back on a display stand'}.`
-  : P.kind === 'scutum' ? `A Roman scutum: a tall curved rectangular shield with an edged rim, a vertical rib and a domed iron boss on a square plate${P.pose === 'lying' ? ', lying face up' : ', leaning back on a display stand'}.`
-  : P.kind === 'round' ? `A round wooden plank shield with an iron boss in the middle and a rim${P.pose === 'lying' ? ', lying face up' : ', leaning back on a display stand'}.`
-  : `A ${P.kind === 'heater' ? 'heater' : 'tall kite'} shield${P.emblem !== 'none' ? ' painted with a ' + P.emblem : ''}, straps on the back${P.pose === 'lying' ? ', lying face up' : ', leaning back on a display stand'}.`;
+const shieldWords = P => P.kind === 'buckler' ? `A small round steel buckler with a deep domed boss, a ring of rivets and a rolled rim${shPoseW(P)}.`
+  : P.kind === 'aspis' ? `A Greek hoplite shield: a deep round bronze bowl${{ cross: ' with a raised cross', chevron: ' with a raised lambda', stripe: ' with a raised stripe' }[P.emblem] || ''} and a broad flat rim, an arm band and a hand grip on the back${shPoseW(P)}.`
+  : P.kind === 'scutum' ? `A Roman scutum: a tall curved rectangular shield with an edged rim, a vertical rib and a domed iron boss on a square plate${shPoseW(P)}.`
+  : P.kind === 'round' ? `A round wooden plank shield with an iron boss in the middle and a rim${shPoseW(P)}.`
+  : `A ${P.kind === 'heater' ? 'heater' : 'tall kite'} shield${P.emblem !== 'none' ? ' painted with a ' + P.emblem : ''}, straps on the back${shPoseW(P)}.`;
 const WEAP_ZONES = 'Zones colours: blue = the shield face and the grips, red = the guard, pommel, rim and handle wrap, yellow = the blade, the boss and the emblem, green = the back straps, the shield stand, the katana collar and end cap, the earth mound a stuck blade stands in, purple = the plank lines.';
 // MORE SWORDS + DAGGERS (11-29): the Viking sword, claymore, rapier, scimitar and gladius (new sword kinds) and the Dagger
 // prop (a medieval dagger, a rondel dagger, a tanto, an elven leaf dagger) from ONE builder; the knight's sword and the
@@ -7942,6 +7945,7 @@ function shieldNewMesh(P) {
     hh = R; ww = R; backZ = (x, y) => yf(Math.hypot(x, y)) - t;
     backN = (x, y) => { const k = Math.hypot(x, y) < Rb ? -2 * dome / (Rb * Rb) : 0; return new THREE.Vector3(k * x, k * y, -1).normalize(); }; }
   if (P.pose === 'lying') { g.rotation.x = -Math.PI / 2; return centreGroup(new THREE.Group().add(g)); }
+  if (P.pose === 'free') { softenEdges(g); g.traverse(o => { if (o.isMesh) o.userData.noSoft = true; }); g.rotation.x = -0.21; return centreGroup(new THREE.Group().add(g)); }
   // standing: leans back 12 deg onto the two legs of a display stand (the same stand as shieldMesh, its legs on the back)
   softenEdges(g); g.traverse(o => { if (o.isMesh) o.userData.noSoft = true; });
   g.rotation.x = -0.21; g.updateMatrixWorld(true);
@@ -16403,13 +16407,15 @@ function vendMesh() {
 // CRYSTAL BALL (REAL size, a fortune teller's crystal ball 15 cm across on a turned stand 8.5 cm tall): the ball rests
 // in the stand's cup (its centre where the ball's surface passes through the cup's rim), three claws reaching up its
 // sides. Size scales it all
-const CBALL_ZONES = 'Zones colours: blue = the crystal ball, yellow = the stand, purple = the claws.';
-const CBALL_DEF = { size: 1 };
+// (12-07) "No stand": the glass ball alone on the floor
+const CBALL_ZONES = P => P.stand === 'none' ? 'Zones colours: blue = the crystal ball.' : 'Zones colours: blue = the crystal ball, yellow = the stand, purple = the claws.';
+const CBALL_DEF = { size: 1, stand: 'on' };
 const CBALL_PRESETS = [['Crystal ball', {}], ['Large crystal ball', { size: 1.6 }]];
-const CBALL_TABS = [{ id: 'shape', name: 'Crystal ball', rows: [srow('size', 'Size', 0.5, 2, 0.05, { nice: [0.8, 1.6] })] }];
-const cballWords = P => `A ${P.size > 1.3 ? 'large ' : ''}fortune teller's crystal ball, a clear glass sphere resting in a carved stand with three claws.`;
+const CBALL_TABS = [{ id: 'shape', name: 'Crystal ball', rows: [srow('size', 'Size', 0.5, 2, 0.05, { nice: [0.8, 1.6] }), NOSTAND()] }];
+const cballWords = P => `A ${P.size > 1.3 ? 'large ' : ''}fortune teller's crystal ball, a clear glass sphere ${P.stand === 'none' ? 'on its own, no stand' : 'resting in a carved stand with three claws'}.`;
 function cballMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.075, yc = 0.085 + Math.sqrt(R * R - 0.055 * 0.055);
+  if (P.stand === 'none') { add(tagMesh(new THREE.SphereGeometry(R, 96, 64), 'glass')); g.scale.setScalar(P.size); return centreGroup(new THREE.Group().add(g)); }
   add(tagMesh(new THREE.LatheGeometry([[0.001, 0], [0.07, 0], [0.075, 0.01], [0.06, 0.025], [0.035, 0.035], [0.03, 0.05], [0.045, 0.07], [0.055, 0.085], [0.001, 0.085]].map(([r, y]) => new THREE.Vector2(r, y)), 96), 'label'));   // the stand, its cup's rim r 0.055 at 0.085 (12-07 bath: 96 sides; 40 showed flats where the claws root)
   add(tagMesh(new THREE.SphereGeometry(R, 96, 64).translate(0, yc, 0), 'glass'));   // the ball, its bottom inside the cup (12-07 bath: 96 x 64; 48 x 32 showed flats round its outline at 241 %)
   // (12-07 bath) each claw is ONE smooth swept tube, a cast talon (it was two 8-sided rods with a faceted knuckle ball
@@ -23904,6 +23910,7 @@ function dartboardMesh(P) {
     dd(tagMesh(new THREE.CylinderGeometry(0.0024, 0.0021, 0.04, 14).translate(0, 0.069, 0), 'liquid'));
     for (let k = 0; k < 3; k++) { const s = new THREE.Shape([[0, 0.074], [0.004, 0.078], [0.016, 0.097], [0.016, 0.11], [0, 0.11]].map(([a, b]) => new THREE.Vector2(a, b))), e = new THREE.ExtrudeGeometry(s, { depth: 0.0005, bevelEnabled: false }); e.translate(0, 0, -0.00025); e.rotateY(k * 2 * Math.PI / 3); dd(tagMesh(e, 'cap')); }
     D.quaternion.setFromUnitVectors(gmV(0, 1, 0), gmV(tx, ty, 1).normalize()); D.position.set(r * Math.cos(a), yc + r * Math.sin(a), zf); g.add(D); }
+  if (P.mount !== 'none') {
   add(lbRev([[0.0002, 0], [0.28, 0], [0.28, 0.02], [0.26, 0.035], [0.0002, 0.035]], COL.foot, null, 64));
   add(tagMesh(new THREE.CylinderGeometry(0.02, 0.02, yc + 0.1 - 0.03, 24, 40).translate(0, 0.03 + (yc + 0.1 - 0.03) / 2, 0), 'foot'));
   if (!cab) add(sfBox(0.08, 0.08, 0.034, 0, yc - 0.04, 0.013, 'foot', 0.005));
@@ -23912,6 +23919,7 @@ function dartboardMesh(P) {
       const al = 0.35, dg = new THREE.BoxGeometry(cw / 2, chh, 0.018); dg.translate(s * cw / 4, 0, 0); const cp = new THREE.BoxGeometry(cw / 2 - 0.06, chh - 0.1, 0.003); cp.translate(s * cw / 4, 0, 0.0095);
       for (const [geo, z] of [[dg, 'cap'], [cp, 'liquid']]) { geo.rotateY(-s * al); geo.translate(s * cw / 2, yc, z0 + cd); add(tagMesh(geo, z)); } }
     add(gmBox(0.08, 0.08, 0.012, 0, yc - 0.04, 0.006, 'foot')); }
+  }
   return centreGroup(new THREE.Group().add(g));
 }
 function cardsMesh(P) {
@@ -23953,8 +23961,10 @@ const PTB_TABS = [{ id: 'shape', name: 'Pool table', rows: [{ k: 'balls', l: 'Ba
 const poolTableWords = P => `An 8-ft pool table with six pockets, cushions, diamonds on the rails and turned legs, the balls ${P.balls === 'rack' ? 'racked in a triangle with the cue ball at the head' : 'scattered after the break'}${P.cue === 'yes' ? ', a cue lying on the cloth' : ''}.`;
 const DRT_DEF = { mount: 'stand' };
 const DRT_PRESETS = [['Dartboard', {}], ['Dartboard cabinet', { mount: 'cabinet' }]];
-const DRT_TABS = [{ id: 'shape', name: 'Dartboard', rows: [{ k: 'mount', l: 'Mount', type: 'choice', opts: [['stand', 'On a stand'], ['cabinet', 'In a cabinet']] }] }];
-const dartboardWords = P => `A regulation dartboard with its wire spider, trebles and doubles, three darts in it, ${P.mount === 'stand' ? 'on a floor stand' : 'in a wooden cabinet with open chalkboard doors, on a stand'}, the bull at 1.73 m.`;
+// (12-07) "No stand": the board and its darts alone, upright as on the stand, standing on its edge (for a wall)
+const DRT_TABS = [{ id: 'shape', name: 'Dartboard', rows: [{ k: 'mount', l: 'Mount', type: 'choice', opts: [['stand', 'On a stand'], ['cabinet', 'In a cabinet'], ['none', 'No stand (the board alone)']], rnd: [0.45, 0.4, 0.15] }] }];
+const dartboardWords = P => P.mount === 'none' ? 'A regulation dartboard with its wire spider, trebles and doubles, three darts in it, the board alone standing upright on its edge, no stand.'
+  : `A regulation dartboard with its wire spider, trebles and doubles, three darts in it, ${P.mount === 'stand' ? 'on a floor stand' : 'in a wooden cabinet with open chalkboard doors, on a stand'}, the bull at 1.73 m.`;
 const CRD_DEF = { chips: 'yes' };
 const CRD_PRESETS = [['Cards and chips', {}], ['Hand of cards', { chips: 'no' }]];
 const CRD_TABS = [{ id: 'shape', name: 'Cards', rows: [{ k: 'chips', l: 'Poker chips', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
@@ -26340,7 +26350,7 @@ function amphoraMesh(P) {
   for (const yb of foot ? [0.25, 0.4] : [0.26, 0.42]) add(tagMesh(new THREE.TorusGeometry(msProfR(prof, yb) + 0.0005, 0.004, 6, 64).rotateX(Math.PI / 2).translate(0, y0 + yb, 0), 'label'));
   const sh = foot ? 0.45 : 0.46, nk = foot ? 0.58 : 0.6, rs = msProfR(prof, sh), rn = msProfR(prof, nk);
   for (const q of [-1, 1]) add(gaTube([fmV(q * (rs - 0.006), y0 + sh, 0), fmV(q * (rs + 0.035), y0 + sh + 0.06, 0), fmV(q * (rn + 0.07), y0 + nk + 0.01, 0), fmV(q * (rn - 0.004), y0 + nk, 0)], () => 0.013, 10, COL.cap, 40));
-  if (!foot) { const yr = y0 + 0.1667, rr = 0.106; add(tagMesh(new THREE.TorusGeometry(rr, 0.008, 8, 48).rotateX(Math.PI / 2).translate(0, yr, 0), 'glass'));
+  if (!foot && P.base !== 'none') { const yr = y0 + 0.1667, rr = 0.106; add(tagMesh(new THREE.TorusGeometry(rr, 0.008, 8, 48).rotateX(Math.PI / 2).translate(0, yr, 0), 'glass'));
     const rl = yy => rr + (0.2 - rr) * (yr - yy) / (yr - 0.008); add(tagMesh(new THREE.TorusGeometry(rl(0.08), 0.007, 8, 48).rotateX(Math.PI / 2).translate(0, 0.08, 0), 'glass'));
     for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + 0.4, c = Math.cos(a), s = Math.sin(a); add(gaTube([fmV(rr * c, yr, rr * s), fmV(0.2 * c, 0.008, 0.2 * s)], () => 0.008, 8, COL.glass, 20)); add(fsCyl(0.018, 0.008, 'y', 0.2 * c, 0.004, 0.2 * s, 'glass', 14)); } }
   return centreGroup(new THREE.Group().add(g));
@@ -26371,8 +26381,9 @@ const VTR_TABS = [{ id: 'shape', name: 'Display case', rows: [{ k: 'item', l: 'O
 const vitrineWords = P => `A museum display case: a white plinth with a glass box on top${P.item === 'vase' ? ', a vase on a small stand inside' : P.item === 'book' ? ', an old open book on a cradle inside' : ', empty'}.`;
 const AMF_DEF = { base: 'stand' };
 const AMF_PRESETS = [['Amphora on a stand', {}], ['Amphora with a foot', { base: 'foot' }]];
-const AMF_TABS = [{ id: 'shape', name: 'Amphora', rows: [{ k: 'base', l: 'Base', type: 'choice', opts: [['stand', 'Pointed, in a ring stand'], ['foot', 'On a ring foot']] }] }];
-const amphoraWords = P => `A two-handled Greek amphora with painted bands${P.base === 'foot' ? ' standing on its ring foot' : ', its pointed base held in a three-legged iron ring stand'}.`;
+// (12-07) "Pointed, no stand": the pointed amphora alone, upright, its point on the floor (carried, or set in sand)
+const AMF_TABS = [{ id: 'shape', name: 'Amphora', rows: [{ k: 'base', l: 'Base', type: 'choice', opts: [['stand', 'Pointed, in a ring stand'], ['none', 'Pointed, no stand'], ['foot', 'On a ring foot']], rnd: [0.6, 0.15, 0.25] }] }];
+const amphoraWords = P => `A two-handled Greek amphora with painted bands${P.base === 'foot' ? ' standing on its ring foot' : P.base === 'none' ? ', standing upright on its pointed base, no stand' : ', its pointed base held in a three-legged iron ring stand'}.`;
 const GBN_DEF = { kind: 'leather' };
 const GBN_PRESETS = [['Gallery bench', {}], ['Wooden gallery bench', { kind: 'wood' }]];
 const GBN_TABS = [{ id: 'shape', name: 'Bench', rows: [{ k: 'kind', l: 'Seat', type: 'choice', opts: [['leather', 'Buttoned leather'], ['wood', 'Wooden planks']] }] }];
@@ -27857,6 +27868,7 @@ function obRock(seed, R0) { const g = new THREE.SphereGeometry(R0, 64, 40), p = 
   g.computeVertexNormals(); g.computeBoundingBox(); return g; }
 function meteoriteMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, rk = obRock(7, 0.1);
+  if (P.stand === 'none') { add(tagMesh(rk, 'cap')); return centreGroup(new THREE.Group().add(g)); }   // (12-07) the rock alone, as it sat on the plinth
   if (P.stand === 'prongs') { add(fsCyl(0.07, 0.015, 'y', 0, 0.0075, 0, 'glass', 32)); cnUp(add, 0, 0.015, 0.1, 0, 0.008, 'glass'); const yc = 0.19;
     for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + 0.3, c = Math.cos(a), s = Math.sin(a); bcStrut(add, fmV(-0.004 * c, 0.095, -0.004 * s), fmV(0.045 * c, yc - 0.03, 0.045 * s), 0.006, 'glass', 0.006); }
     add(tagMesh(rk.translate(0, yc, 0), 'cap')); return centreGroup(new THREE.Group().add(g)); }
@@ -27882,8 +27894,8 @@ const ALB_TABS = [{ id: 'shape', name: 'Astrolabe', rows: [{ k: 'mount', l: 'Sho
 const astrolabeWords = P => `A brass astrolabe, its star pointers and rule over the face,${P.mount === 'flat' ? ' lying flat on a round wooden plinth' : ' hanging from its ring on a small wooden stand, its back engraved with degree scales and a shadow square under a sighting rule with two vanes'}.`;
 const MTO_DEF = { stand: 'plinth' };
 const MTO_PRESETS = [['Meteorite', {}], ['Meteorite on prongs', { stand: 'prongs' }]];
-const MTO_TABS = [{ id: 'shape', name: 'Meteorite', rows: [{ k: 'stand', l: 'Stand', type: 'choice', opts: [['plinth', 'Wooden plinth'], ['prongs', 'Metal prongs']] }] }];
-const meteoriteWords = P => `A dark iron meteorite with thumbprint dents${P.stand === 'prongs' ? ', held up on three metal prongs' : ' on a wooden plinth with a brass plaque'}.`;
+const MTO_TABS = [{ id: 'shape', name: 'Meteorite', rows: [{ k: 'stand', l: 'Stand', type: 'choice', opts: [['plinth', 'Wooden plinth'], ['prongs', 'Metal prongs'], ['none', 'No stand']], rnd: [0.45, 0.4, 0.15] }] }];
+const meteoriteWords = P => `A dark iron meteorite with thumbprint dents${P.stand === 'none' ? ', resting on its own, no stand' : P.stand === 'prongs' ? ', held up on three metal prongs' : ' on a wooden plinth with a brass plaque'}.`;
 const OBSERVATORY_ZONES = 'Zones colours: red = the telescope tubes, the globe, planets, the astrolabe disk, the rock, yellow = wood: rocker box, stands, bases, the globe equator, blue = metal: tripod, mounts, rings, arms, pins, the rule, purple = the sun, Jupiter, the ecliptic band.';
 /* ===== END OBSERVATORY ===== */
 /* ======================= POTTERY (11-27) ======================= */
@@ -34172,11 +34184,13 @@ function seahorseMesh(P) {
 // PARROT (on a perch stand: a round base, a post and a cross perch; 29 cm tall; the bird faces +x): one field for the
 // bird (the body tilted forward 0.3 rad, the head, folded wings, a long flat tail hanging behind the perch, two short
 // legs), the hooked beak and the toes wrapping the perch are tapered tubes, eyes separate
-const PARROT_ZONES = 'Zones colours: blue = the parrot, yellow = the beak and feet, red = the perch stand, purple = the eyes.';
-const PARROT_DEF = {};
+// (12-07) "No perch": the bird alone (no bar, no stand), as it sat on the perch, its tail tip on the floor (a pirate's shoulder)
+const PARROT_ZONES = P => P.stand === 'none' ? 'Zones colours: blue = the parrot, yellow = the beak and feet, purple = the eyes.' : 'Zones colours: blue = the parrot, yellow = the beak and feet, red = the perch stand, purple = the eyes.';
+const PARROT_DEF = { stand: 'on' };
 const PARROT_PRESETS = [['Parrot on a perch', {}]];
-const PARROT_TABS = [{ id: 'shape', name: 'Parrot', rows: [] }];
-const parrotWords = () => 'A parrot perched on a wooden T-perch stand with a round base: a big hooked beak, folded wings, a long tail hanging down behind the perch, its toes gripping the bar.';
+const PARROT_TABS = [{ id: 'shape', name: 'Parrot', rows: [NOSTAND('stand', 'On its perch stand', 'No perch', 'Perch')] }];
+const parrotWords = P => P.stand === 'none' ? 'A parrot on its own, no perch: a big hooked beak, folded wings, a long tail hanging down behind, its toes curled as if gripping a bar.'
+  : 'A parrot perched on a wooden T-perch stand with a round base: a big hooked beak, folded wings, a long tail hanging down behind the perch, its toes gripping the bar.';
 const PARROT_GEO = {};
 function parrotGeo() {
   if (PARROT_GEO.body) return PARROT_GEO;
@@ -34210,10 +34224,10 @@ function parrotGeo() {
 }
 function parrotMesh(P) {
   const G = parrotGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'glass'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.bar.clone(), 'cap'));
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid')); if (P.stand !== 'none') g.add(tagMesh(G.bar.clone(), 'cap'));
   G.beak.forEach((pts, i) => g.add(gaTube(pts.map(p => new THREE.Vector3(...p)), t => i ? 0.005 * (1 - 0.6 * t) : 0.0082 * (1 - 0.85 * t * t), 12, COL.label, 24)));
   for (const pts of G.toes) g.add(gaTube(pts, t => 0.0022 * (1 - 0.4 * t), 8, COL.label, 16));
-  g.add(tagMesh(G.stand.clone(), 'cap'));
+  if (P.stand !== 'none') g.add(tagMesh(G.stand.clone(), 'cap'));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
 // LION (lying like a library lion, facing +x; a 25 cm figurine or a 75 cm garden statue): one field: the body low on
@@ -35907,13 +35921,15 @@ function eagleMesh(P) {
 // back, placed on the body by bisection. Big eyes by bisection. The stand: a turned base (lathe) and a rod into the
 // belly. Coloured per vertex: the body, the fins, the koi's red patches (ellipsoids, some on one side only) or the
 // clownfish's white bands (id 'fish', FISH_*: 'jellyfish' / 'starfish' are other props, the aquarium has its own fish)
-const FISH_ZONES = 'Zones colours: blue = the body, red = the fins and tail, yellow = the koi\'s red patches (the clownfish\'s white bands), green = the stand, purple = the eyes.';
-const FISH_DEF = { kind: 'goldfish' };
+// (12-07) "No stand": the figurine alone, level as on its stand, its lowest fin on the floor
+const FISH_ZONES = P => `Zones colours: blue = the body, red = the fins and tail, yellow = the koi's red patches (the clownfish's white bands)${P.stand === 'none' ? '' : ', green = the stand'}, purple = the eyes.`;
+const FISH_DEF = { kind: 'goldfish', stand: 'on' };
 const FISH_PRESETS = [['Goldfish', {}], ['Koi carp', { kind: 'koi' }], ['Clownfish', { kind: 'clown' }]];
-const FISH_TABS = [{ id: 'shape', name: 'Fish', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['goldfish', 'Goldfish'], ['koi', 'Koi carp'], ['clown', 'Clownfish']] }] }];
-const fishWords = P => P.kind === 'koi' ? 'A koi carp figurine on a small round stand: a long white body with red patches on the back, two short whiskers by the mouth and a forked tail.'
-  : P.kind === 'clown' ? 'A clownfish figurine on a small round stand: a short oval orange body with three white bands and rounded fins.'
-  : 'A goldfish figurine on a small round stand: a plump orange body, big round eyes, a small open mouth, a tall back fin and a wide forked tail.';
+const FISH_TABS = [{ id: 'shape', name: 'Fish', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['goldfish', 'Goldfish'], ['koi', 'Koi carp'], ['clown', 'Clownfish']] }, NOSTAND()] }];
+const fishOn = P => P.stand === 'none' ? 'figurine, no stand' : 'figurine on a small round stand';
+const fishWords = P => P.kind === 'koi' ? `A koi carp ${fishOn(P)}: a long white body with red patches on the back, two short whiskers by the mouth and a forked tail.`
+  : P.kind === 'clown' ? `A clownfish ${fishOn(P)}: a short oval orange body with three white bands and rounded fins.`
+  : `A goldfish ${fishOn(P)}: a plump orange body, big round eyes, a small open mouth, a tall back fin and a wide forked tail.`;
 // per kind: B body + H head [cx, cy, rx, ry, rz]; PED the tail root [a, b, ra, rb]; M the lips [x0, x1, y, ra, rb] + the
 // mouth hole [x, r]; TAIL / DORS / ANAL outlines (round cones [ax, ay, bx, by, ra, rb] in the middle plane); PEC the side
 // fins [x, y, rx, ry, rz] and PELV the belly fins [x, z, rx, ry, rz], both placed on the body by bisection; E the eyes
@@ -35984,7 +36000,7 @@ function fishGeo(kind) {
 }
 function fishMesh(P) {
   const G = fishGeo(P.kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.stand.clone(), 'foot'));
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid')); if (P.stand !== 'none') g.add(tagMesh(G.stand.clone(), 'foot'));
   g.rotation.y = -0.5; if (P.kind === 'clown') g.scale.setScalar(0.8); return centreGroup(new THREE.Group().add(g));
 }
 // SEAL (a harbour seal or a walrus figurine lying on its belly, facing +x, in the banana pose: head and hind flippers
@@ -39290,7 +39306,7 @@ const PROPS = {
   door: mkShape('door', DOOR_DEF, DOOR_PRESETS, DOOR_TABS, doorMesh, meshExtent(doorMesh), doorWords, () => false, ARCH_ZONES),
   window: mkShape('window', WIN_DEF, WIN_PRESETS, WIN_TABS, windowMesh, meshExtent(windowMesh), windowWords, windowOff, ARCH_ZONES),
   sword: Object.assign(mkShape('sword', SW_DEF, SW_PRESETS, SW_TABS, swordAnyMesh, meshExtent(swordAnyMesh), swordWords, swordOff, WEAP_ZONES), { view: [25, 35] }),
-  shield: mkShape('shield', SH_DEF, SH_PRESETS, SH_TABS, shieldAnyMesh, meshExtent(shieldAnyMesh), shieldWords, shieldOff, WEAP_ZONES),
+  shield: mkShape('shield', SH_DEF, SH_PRESETS, SH_TABS, shieldAnyMesh, meshExtent(shieldAnyMesh), shieldWords, shieldOff, P => P.pose === 'standing' ? WEAP_ZONES : WEAP_ZONES.replace(', the shield stand', '')),
   room: Object.assign(mkShape('room', ROOM_DEF, ROOM_PRESETS, ROOM_TABS, roomMesh, meshExtent(roomMesh), roomWords, () => false, ARCH2_ZONES), { view: [30, 28] }),
   tower: mkShape('tower', TOWER_DEF, TOWER_PRESETS, TOWER_TABS, towerMesh, meshExtent(towerMesh), towerWords, () => false, ARCH2_ZONES),
   bridge: mkShape('bridge', BRIDGE_DEF, BRIDGE_PRESETS, BRIDGE_TABS, bridgeMesh, meshExtent(bridgeMesh), bridgeWords, bridgeOff, ARCH2_ZONES),
@@ -39827,7 +39843,7 @@ const PROPS = {
   armillary: mkShape('armillary sphere', ARM_DEF, ARM_PRESETS, ARM_TABS, armillaryMesh, meshExtent(armillaryMesh), armillaryWords, () => false, LAB_ZONES),
   chess: mkShape('chess set', CHS_DEF, CHS_PRESETS, CHS_TABS, chessMesh, meshExtent(chessMesh), chessWords, () => false, GAMES_ZONES),
   pooltable: Object.assign(mkShape('pool table', PTB_DEF, PTB_PRESETS, PTB_TABS, poolTableMesh, meshExtent(poolTableMesh), poolTableWords, () => false, GAMES_ZONES), { view: [34, 30] }),   // (12-03) seen from higher so what is on top reads
-  dartboard: mkShape('dartboard', DRT_DEF, DRT_PRESETS, DRT_TABS, dartboardMesh, meshExtent(dartboardMesh), dartboardWords, () => false, GAMES_ZONES),
+  dartboard: mkShape('dartboard', DRT_DEF, DRT_PRESETS, DRT_TABS, dartboardMesh, meshExtent(dartboardMesh), dartboardWords, () => false, P => P.mount === 'none' ? GAMES_ZONES.replace(', the stand,', ',') : GAMES_ZONES),
   cards: Object.assign(mkShape('playing cards', CRD_DEF, CRD_PRESETS, CRD_TABS, cardsMesh, meshExtent(cardsMesh), cardsWords, () => false, GAMES_ZONES), { view: [20, 55] }),
   dice: mkShape('dice', DIC_DEF, DIC_PRESETS, DIC_TABS, diceMesh, meshExtent(diceMesh), diceWords, () => false, GAMES_ZONES),
   easel: mkShape('easel', ESL_DEF, ESL_PRESETS, ESL_TABS, easelMesh, meshExtent(easelMesh), easelWords, () => false, ART_ZONES),
@@ -39921,7 +39937,7 @@ const PROPS = {
   handbell: mkShape('hand bell', HBL_DEF, HBL_PRESETS, HBL_TABS, handbellMesh, meshExtent(handbellMesh), handbellWords, () => false, SCHOOL_ZONES),
   stanchion: mkShape('stanchions', STN_DEF, STN_PRESETS, STN_TABS, stanchionMesh, meshExtent(stanchionMesh), stanchionWords, () => false, MUSEUM_ZONES),
   vitrine: mkShape('display case', VTR_DEF, VTR_PRESETS, VTR_TABS, vitrineMesh, meshExtent(vitrineMesh), vitrineWords, () => false, MUSEUM_ZONES),
-  amphora: mkShape('amphora', AMF_DEF, AMF_PRESETS, AMF_TABS, amphoraMesh, meshExtent(amphoraMesh), amphoraWords, () => false, MUSEUM_ZONES),
+  amphora: mkShape('amphora', AMF_DEF, AMF_PRESETS, AMF_TABS, amphoraMesh, meshExtent(amphoraMesh), amphoraWords, () => false, P => P.base === 'none' ? 'Zones colours: red = the amphora and its handles, yellow = the painted bands.' : MUSEUM_ZONES),
   gallerybench: mkShape('gallery bench', GBN_DEF, GBN_PRESETS, GBN_TABS, galleryBenchMesh, meshExtent(galleryBenchMesh), galleryBenchWords, () => false, MUSEUM_ZONES),
   sculpture: mkShape('sculpture', SCP_DEF, SCP_PRESETS, SCP_TABS, sculptureMesh, meshExtent(sculptureMesh), sculptureWords, () => false, MUSEUM_ZONES),
   beehive: mkShape('beehive', BHV_DEF, BHV_PRESETS, BHV_TABS, beehiveMesh, meshExtent(beehiveMesh), beehiveWords, () => false, APIARY_ZONES),
@@ -39983,7 +39999,7 @@ const PROPS = {
   orrery: mkShape('orrery', ORR_DEF, ORR_PRESETS, ORR_TABS, orreryMesh, meshExtent(orreryMesh), orreryWords, () => false, OBSERVATORY_ZONES),
   celestialglobe: mkShape('celestial globe', CGL_DEF, CGL_PRESETS, CGL_TABS, celestialGlobeMesh, meshExtent(celestialGlobeMesh), celestialGlobeWords, () => false, OBSERVATORY_ZONES),
   astrolabe: mkShape('astrolabe', ALB_DEF, ALB_PRESETS, ALB_TABS, astrolabeMesh, meshExtent(astrolabeMesh), astrolabeWords, () => false, OBSERVATORY_ZONES),
-  meteorite: mkShape('meteorite', MTO_DEF, MTO_PRESETS, MTO_TABS, meteoriteMesh, meshExtent(meteoriteMesh), meteoriteWords, () => false, OBSERVATORY_ZONES),
+  meteorite: mkShape('meteorite', MTO_DEF, MTO_PRESETS, MTO_TABS, meteoriteMesh, meshExtent(meteoriteMesh), meteoriteWords, () => false, P => P.stand === 'none' ? 'Zones colours: red = the rock.' : OBSERVATORY_ZONES),
   potterswheel: mkShape('pottery wheel', PWH_DEF, PWH_PRESETS, PWH_TABS, pottersWheelMesh, meshExtent(pottersWheelMesh), pottersWheelWords, () => false, POTTERY_ZONES),
   kiln: mkShape('kiln', KLN_DEF, KLN_PRESETS, KLN_TABS, kilnMesh, meshExtent(kilnMesh), kilnWords, () => false, POTTERY_ZONES),
   claypots: mkShape('clay pots', CPT_DEF, CPT_PRESETS, CPT_TABS, clayPotsMesh, meshExtent(clayPotsMesh), clayPotsWords, () => false, POTTERY_ZONES),
