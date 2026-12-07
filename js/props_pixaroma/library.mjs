@@ -11552,27 +11552,67 @@ function htExt(pts, holes, y0, h, b) {   // pts / holes in mm, y0 / h / b (bevel
   geo.rotateX(-Math.PI / 2); geo.translate(0, (y0 + b) * mm, 0); return geo;
 }
 const htEllipse = (cx, cy, rx, ry, n = 48) => Array.from({ length: n }, (_, i) => [cx + rx * Math.cos(i / n * Math.PI * 2), cy + ry * Math.sin(i / n * Math.PI * 2)]);
-// SCISSORS: 8 in office scissors, 203 long, the blades ~96 from the pivot; a big finger loop and a smaller thumb loop
-// (plastic, 9 thick), the lower blade on the table, the upper one on it; closed or opened up to 40 degrees.
+// SCISSORS: 8 in office scissors, 203 long, the blades 96 from the pivot; a big finger loop and a smaller thumb loop
+// (plastic, 9 thick), the lower blade on the table, the upper one on it; closed or opened up to 40 degrees. (12-07)
+// Built by pxScissors, the ONE scissors builder every scissors in the library uses (the user, 08:14, of the tailor's
+// table: "what is that with those scissors there?", two paper-thin strips with torus rings).
 const SCIS_DEF = { open: 0 };
 const SCIS_PRESETS = [['Scissors', {}], ['Scissors, open', { open: 30 }]];
 const SCIS_TABS = [{ id: 'shape', name: 'Scissors', rows: [srow('open', 'Open', 0, 40, 1, { int: true })] }];
 const scissorsWords = P => `A pair of office scissors with stainless steel blades and plastic handle loops, lying flat, ${P.open > 4 ? 'the blades open' : 'closed'}.`;
 function scissorsMesh(P) {
-  const g = new THREE.Group(), half = Math.max(0, Math.min(40, P.open)) * Math.PI / 360;
-  const blade = [[-14, 1], [96, 0.3], [92, -2.2], [70, -5.5], [35, -8], [8, -8.5], [-6, -7.5], [-14, -4]];
-  for (const s of [1, -1]) {   // s 1: the lower blade + the big finger loop; s -1: the upper blade + the thumb loop
-    const part = new THREE.Group(), m = pts => pts.map(([x, y]) => [x, y * s]);
-    part.add(tagMesh(htExt(m(blade), null, s > 0 ? 0 : 2.2, 2.2, 0.3), 'glass'));
-    const [cx, cy, rx, ry, hx, hy] = s > 0 ? [-66, 16, 32, 16, 24, 9.5] : [-54, -15, 21, 14, 14, 8.5];
-    part.add(tagMesh(htExt(htEllipse(cx, cy, rx, ry), [htEllipse(cx, cy, hx, hy)], 0, 9, 1.5), 'foot'));
-    part.add(tagMesh(htExt(s > 0 ? [[-8, -5], [-6, 7], [-38, 16 - 4], [-40, 4]] : [[-8, 5], [-6, -7], [-34, -16 + 4], [-36, -4]], null, 0, 9, 1.5), 'foot'));
-    // z' = -x sin + z cos: the s = 1 blade lies on +z, so it opens with a NEGATIVE angle (with +s * half the blades
-    // crossed over and the two loops landed on each other)
-    part.rotation.y = -s * half; g.add(part); }
-  const sc = new THREE.CylinderGeometry(0.0042, 0.0042, 0.0058, 20); sc.translate(0, 0.0029, 0); g.add(tagMesh(sc, 'cap'));
+  const g = pxScissors({ blade: 0.096, w: 0.0165, t: 0.0022, boss: 0.0078, open: Math.max(0, Math.min(40, P.open)), zb: 'glass', zh: 'foot', zs: 'cap',
+    bows: [{ c: [-0.07, 0.0155], r: [0.027, 0.0115], hw: 0.005, hh: 0.0045, neck: 0.0042 }, { c: [-0.057, 0.0145], r: [0.0175, 0.0105], hw: 0.0045, hh: 0.0045, neck: 0.004 }] });
   return centreGroup(new THREE.Group().add(g));
 }
+// (12-07) ONE scissors builder for every scissors in the library. Real geometry: each blade a loft of wedge sections,
+// its flat inner face against the other blade, a bevel rising from the cutting edge to a rounded spine, tapering to the
+// tip. Closed, the two blades lie on top of each other as mirror images (each edge on the side the other blade closes
+// from); opening turns them about the pivot, so they overlap near the pivot and part beyond the cutting point. Each half
+// = blade + a boss round the pivot + a shank + its bow (an oval ring of rounded section). The upper half is built like
+// the lower one and turned 180 deg about the length (a rotation: its faces stay outward), its flat face on the lower
+// blade's flat face. Both bows lie on the table (or rise together with `bend`, bent tailor's shears).
+// o: { blade (pivot to tip, m), w (blade width at the pivot), t (blade thickness), boss (radius round the pivot),
+//   bows: [lower, upper] each { c: [x, z] (x < 0 behind the pivot; z as for the lower half, the upper one is mirrored),
+//   r: [ra, rb] (the ring's centre line), hw (across the ring), hh (half its thickness), neck (shank half width) },
+//   bend (rad: the handles rising behind the pivot), open (deg), zb / zh / zs (zones: blade, handle, screw) }.
+// Lying on y 0 (the lower blade's back on the table), the pivot at x = z = 0, the tips toward +x.
+function pxScissors(o) {
+  const g = new THREE.Group(), T = o.t, half = (o.open || 0) * Math.PI / 360, bend = o.bend || 0;
+  const W = x => { const f = Math.min(1, Math.max(0, x / o.blade)); return o.w * Math.sqrt(1 - f ** 1.5) * (1 - 0.35 * f) + 0.0005; };   // width along the blade: full for most of it, the spine curving in to the point
+  const TH = x => T * (0.5 + 0.5 * (1 - x / o.blade)) + 0.00015;   // thinner toward the tip
+  for (const k of [0, 1]) {   // 0 = the lower half, 1 = the upper half (built as a lower one, then turned over)
+    const hf = new THREE.Group(), sg = k === 0 ? 1 : -1, b = o.bows[k], yb = k === 0 ? b.hh : 2 * T - b.hh;
+    const lift = x => x < -0.004 ? sg * (-x - 0.004) * Math.tan(bend) : 0;
+    // the blade: rows along x; each ring = the flat inner face (y T) from the spine (-w/2) to the edge (+w/2), then the
+    // outer face back: a bevel rising from the edge over 40 % of the width, the spine rounded
+    const rows = [], NB = 72, M = 32;
+    for (let i = 0; i <= NB; i++) { const x = -0.003 + (o.blade + 0.003) * Math.pow(i / NB, 0.85), w = W(Math.max(0, x)), th = TH(Math.max(0, x)), ring = [];
+      for (let j = 0; j < M; j++) { const u = j / M; let z, y;
+        if (u < 0.5) { z = -w / 2 + w * u / 0.5; y = T; }
+        else { const v = (u - 0.5) / 0.5, ze = 1 - v; z = -w / 2 + w * ze; const f = Math.min(1, (1 - ze) / 0.4) ** 0.7, sp = 1 - 0.3 * sstep(0.8, 1, v) ** 2; y = T - th * Math.max(0.05, f) * sp; }
+        ring.push([x, y, z]); }
+      rows.push(ring.reverse()); }   // reversed: the first build faced inward (inside_out 100 %)
+    hf.add(tagMesh(capTube(swLoops(rows, COL.glass, false).geometry), o.zb));
+    hf.add(tagMesh(new THREE.CylinderGeometry(o.boss, o.boss, T, 48).translate(0, T / 2, 0), o.zb));   // the boss round the pivot
+    // the shank from the boss back to the bow: it moves from the blade's height to the bow's, toward the bow's side
+    // = a steel tang out of the boss, then the grip (moulded plastic, or the forged neck) thickening into the bow
+    const [bx, bz] = b.c, [ra, rb] = b.r, x1 = bx + ra * 0.7, z1 = bz - rb * 0.72;
+    const SP = t => { const x = -0.003 + (x1 + 0.003) * t, s2 = sstep(0.05, 0.95, t); return fmV(x, T / 2 + (yb - T / 2) * s2 + lift(x), 0.002 + (z1 - 0.002) * s2); };
+    const run = (t0, t1, n, sec, zone) => { const P = []; for (let i = 0; i <= n; i++) P.push(SP(t0 + (t1 - t0) * i / n)); hf.add(tagMesh(capTube(tlrSweep(P, P.map(() => fmV(0, 1, 0)), sec, 24, COL.foot).geometry), zone)); };
+    run(0, 0.34, 14, () => [o.w * 0.3, T / 2, 4], o.zb);
+    run(0.24, 1, 30, t => { const e = sstep(0, 0.25, t); return [b.neck + (b.hw * 1.05 - b.neck) * sstep(0.1, 0.8, t), (T / 2 + 0.0004) * (1 - e) + b.hh * e, 4 - 1.5 * e]; }, o.zh);
+    // the bow: a closed oval ring of superellipse section
+    const R = [], NR = 120; for (let i = 0; i < NR; i++) { const a = 2 * Math.PI * i / NR, c = Math.cos(a), s = Math.sin(a), x = bx + ra * c, z = bz + rb * s, n = fmV(c / ra, 0, s / rb).normalize(), ring = [];
+      for (let j = 0; j < 24; j++) { const q = 2 * Math.PI * j / 24, cq = Math.cos(q), sq = Math.sin(q), u = Math.sign(cq) * Math.abs(cq) ** 0.7 * b.hw, v = Math.sign(sq) * Math.abs(sq) ** 0.7 * b.hh;
+        ring.push([x + n.x * u, yb + lift(x) + v, z + n.z * u]); }
+      R.push(ring.reverse()); }
+    hf.add(tagMesh(swLoops(R, COL.foot, true).geometry, o.zh));
+    if (k === 1) { hf.rotation.x = Math.PI; hf.position.y = 2 * T; }   // the upper half, turned over onto the lower one
+    const pv = new THREE.Group(); pv.add(hf); pv.rotation.y = k === 0 ? half : -half; g.add(pv); }
+  // the pivot screw: a domed head on the upper boss, its shank through both blades
+  g.add(tagMesh(new THREE.LatheGeometry(chlSpline([[0.0001, 0.0004], [0.0018, 0.0004], [0.0018, 2 * T - 0.0002], [o.boss * 0.64, 2 * T - 0.0002], [o.boss * 0.62, 2 * T + 0.0006], [o.boss * 0.45, 2 * T + 0.0014], [0.0001, 2 * T + 0.0016]], 40).map(([r, y]) => new THREE.Vector2(Math.max(1e-5, r), y)), 40), o.zs));
+  return g; }
 // PLIERS: combination pliers 180 x 57 x 16 (rebuilt 12-06, the old one was two straight tubes on flat plates): forged
 // jaws 14 thick tapering to a 7 mm flat nose, with a pipe-grip window and a small cutter gap left between them when
 // closed (a V parting line from the bevels); a lap joint: the upper half's round boss stands 0.8 mm proud with a domed
@@ -25716,8 +25756,10 @@ function firstAidMesh(P) {
   if (open) { add(mdBox(t, H - 0.012, D - 0.012, -0.04, t, 0, 'foot')); for (const [x, z] of [[-0.11, -0.045], [-0.11, 0.0], [-0.11, 0.045]]) add(tagMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.05, 24).rotateZ(Math.PI / 2).translate(x, t + 0.02, z), 'label'));
     add(sfBox(0.09, 0.03, 0.06, 0.03, t, -0.05, 'cap', 0.004)); add(sfBox(0.08, 0.012, 0.1, 0.035, t, 0.03, 'glass', 0.003)); add(sfBox(0.07, 0.012, 0.09, 0.037, t + 0.012, 0.035, 'glass', 0.003));
     add(lbAt(lbRev([[0.0002, 0], [0.018, 0], [0.019, 0.004], [0.019, 0.05], [0.012, 0.058], [0.008, 0.062], [0.008, 0.072], [0.0002, 0.072]], COL.liquid, null, 28), 0.11, t, -0.05));
-    const sc = new THREE.Group(), sa = m => { sc.add(m); return m; }; for (const s of [-1, 1]) { sa(mdBox(0.06, 0.002, 0.006, 0.03, 0, s * 0.002, 'label')); sa(tagMesh(new THREE.TorusGeometry(0.008, 0.0022, 6, 20).rotateX(Math.PI / 2).translate(-0.012, 0.002, s * 0.009), 'cap')); }
-    sc.rotation.y = 0.95; sc.position.set(0.1, t + 0.0001, 0.055); g.add(sc); }   // (12-06, contact audit) turned further: at 0.5 the blade tip ran 6 mm through the right wall and showed outside
+    const sc = pxScissors({ blade: 0.052, w: 0.0125, t: 0.0016, boss: 0.0048, open: 0, zb: 'label', zh: 'cap', zs: 'label',   // (12-07) small bandage scissors (the ONE scissors builder; were two flat strips and six-sided rings)
+      bows: [{ c: [-0.021, 0.0098], r: [0.0095, 0.0076], hw: 0.0026, hh: 0.0024, neck: 0.0023 }, { c: [-0.021, 0.0098], r: [0.0095, 0.0076], hw: 0.0026, hh: 0.0024, neck: 0.0023 }] });
+    sc.rotation.y = Math.PI / 2 - 0.12; sc.position.set(0.11, t + 0.0001, 0.042); g.add(sc); }   // (12-07) lying along z right of the gauze pads (at 0.95 its bigger bow ran 12 mm into the pads' corner)
+   // (12-06, contact audit) turned further: at 0.5 the blade tip ran 6 mm through the right wall and showed outside
   return centreGroup(new THREE.Group().add(g));
 }
 // lay a crutch on its side; tilt lifts the top end so the tip AND the thick top part both rest on the floor
