@@ -21278,8 +21278,17 @@ function pianoMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, kh = 0.611;
   if (P.kind !== 'grand') {
     add(sfBox(1.46, 0.06, 0.3, 0, 0, -0.15, 'foot', 0.004)); for (const s of [-1, 1]) add(sfBox(0.025, 1.22, 0.36, s * 0.7375, 0, -0.12, 'cap', 0.004));
-    add(sfBox(1.45, 0.6, 0.3, 0, 0.06, -0.15, 'cap', 0.003)); add(sfBox(1.2, 0.44, 0.008, 0, 0.13, 0.0, 'liquid', 0.003));
-    add(sfBox(1.45, 0.47, 0.34, 0, 0.75, -0.13, 'cap', 0.003)); add(sfBox(1.24, 0.3, 0.008, 0, 0.87, 0.04, 'liquid', 0.003)); add(sfBox(1.52, 0.025, 0.39, 0, 1.22, -0.115, 'cap', 0.006));
+    add(sfBox(1.45, 0.6, 0.22, 0, 0.06, -0.11, 'cap', 0.003)); add(sfBox(1.2, 0.44, 0.008, 0, 0.13, 0.0, 'liquid', 0.003));
+    add(sfBox(1.45, 0.47, 0.26, 0, 0.75, -0.09, 'cap', 0.003)); add(sfBox(1.24, 0.3, 0.008, 0, 0.87, 0.04, 'liquid', 0.003)); add(sfBox(1.52, 0.025, 0.39, 0, 1.22, -0.115, 'cap', 0.006));
+    // (12-07, back-view looker: 'the back reads as an open bookcase': a 9 cm slot ran across it between the two cabinet
+    // boxes) a real upright's BACK: the boxes stop 22 cm back, the soundboard closes the back with its ribs slanting
+    // across, five wooden back posts on it and a top rail under the lid, flush with the side panels (same footprint)
+    { add(sfBox(1.45, 1.16, 0.012, 0, 0.06, -0.226, 'liquid', 0.002)); add(sfBox(1.45, 0.07, 0.066, 0, 1.15, -0.265, 'cap', 0.004));
+      const px = [-0.685, -0.34, 0, 0.34, 0.685], pw = [0.08, 0.075, 0.075, 0.075, 0.08], rm = [], a = 0.21;
+      for (let i = 0; i < 5; i++) add(sfBox(pw[i], 1.09, 0.066, px[i], 0.06, -0.265, 'cap', 0.004));
+      for (let b = 0; b < 4; b++) { const x0 = px[b] + pw[b] / 2, x1 = px[b + 1] - pw[b + 1] / 2, w = (x1 - x0) / Math.cos(a) + 0.012;
+        for (let k = 0; k < 9; k++) rm.push(new THREE.Matrix4().makeTranslation((x0 + x1) / 2, 0.16 + k * 0.105, -0.238).multiply(new THREE.Matrix4().makeRotationZ(a)).multiply(new THREE.Matrix4().makeScale(w, 1, 1))); }
+      add(ptScatter(new THREE.BoxGeometry(1, 0.022, 0.012), rm, 'liquid')); }
     add(sfBox(1.45, 0.06, 0.28, 0, 0.63, 0.12, 'cap', 0.003)); add(sfBox(2 * kh, 0.05, 0.02, 0, 0.645, 0.27, 'cap', 0.004));
     for (const s of [-1, 1]) { add(sfBox(0.139, 0.12, 0.3, s * (kh + 0.0695), 0.64, 0.125, 'cap', 0.008)); add(sfBox(0.065, 0.64, 0.06, s * 0.69, 0, 0.215, 'cap', 0.006)); add(sfBox(0.08, 0.04, 0.09, s * 0.69, 0, 0.225, 'foot', 0.006)); }
     const [wk, bk] = pnKeys(0.26, -1, 0.712); add(wk); add(bk);
@@ -21398,7 +21407,7 @@ function metronomeMesh(P) {
 const PNO_DEF = { kind: 'upright', lid: 'open', music: 'yes', len: 1.8 };
 const PNO_PRESETS = [['Upright piano', {}], ['Upright piano closed', { lid: 'closed', music: 'no' }], ['Grand piano', { kind: 'grand' }], ['Concert grand', { kind: 'grand', len: 2.74 }], ['Baby grand, lid down', { kind: 'grand', len: 1.5, lid: 'closed' }]];
 const PNO_TABS = [{ id: 'shape', name: 'Piano', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['upright', 'Upright'], ['grand', 'Grand']] }, srow('len', 'Grand length', 1.5, 2.8, 0.01), { k: 'lid', l: 'Lid / fallboard', type: 'choice', opts: [['open', 'Open'], ['closed', 'Closed']] }, { k: 'music', l: 'Sheet music (upright)', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
-const pianoWords = P => P.kind === 'grand' ? `A ${P.len < 1.7 ? 'baby ' : P.len > 2.4 ? 'concert ' : ''}grand piano on three legs, 88 keys${P.lid === 'open' ? ', the lid up on its prop stick showing the golden plate and strings' : ', the lid down'}.` : `An upright piano with 88 keys${P.lid === 'open' ? '' : ', the fallboard closed'}${P.music === 'yes' ? ', sheet music on the stand' : ''} and three brass pedals.`;
+const pianoWords = P => P.kind === 'grand' ? `A ${P.len < 1.7 ? 'baby ' : P.len > 2.4 ? 'concert ' : ''}grand piano on three legs, 88 keys${P.lid === 'open' ? ', the lid up on its prop stick showing the golden plate and strings' : ', the lid down'}.` : `An upright piano with 88 keys${P.lid === 'open' ? '' : ', the fallboard closed'}${P.music === 'yes' ? ', sheet music on the stand' : ''} and three brass pedals; its back shows five wooden back posts over the ribbed soundboard.`;
 const PBN_DEF = { kind: 'bench', w: 0.76, tufted: 'yes' };
 const PBN_PRESETS = [['Piano bench', {}], ['Plain bench', { tufted: 'no' }], ['Duet bench', { w: 1.0 }], ['Round piano stool', { kind: 'stool' }]];
 const PBN_TABS = [{ id: 'shape', name: 'Bench', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['bench', 'Bench'], ['stool', 'Round stool']] }, srow('w', 'Bench width', 0.6, 1.1, 0.01), { k: 'tufted', l: 'Tufted top', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
