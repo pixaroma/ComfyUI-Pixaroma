@@ -42143,7 +42143,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   crown: 'crown royal crown king queen jewels regalia orb sceptre scepter cushion tiara',
   quill: 'quill feather pen inkwell ink parchment writing scribe calligraphy',
   torch: 'torch flame fire wall torch sconce tiki torch burning medieval dungeon',
-  lute: 'lute instrument string medieval music renaissance bard',
+  lute: 'lute instrument string medieval music renaissance bard gittern citole mandora',
   coinpurse: 'coin purse pouch money bag gold coins drawstring leather medieval',
   tiki: 'tiki statue tiki head totem pole carved idol polynesian hawaiian tropical wood carving',
   moai: 'moai easter island rapa nui stone head statue giant head monolith ahu pukao',
