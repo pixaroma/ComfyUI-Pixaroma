@@ -15540,6 +15540,8 @@ function bustMesh() {
     d = sdMin(d, sdEllF(ax, y, z, 0.062, 0.245, 0.06, 0.07, 0.042, 0.022), 0.025);   // the pectorals, flat and broad
     d = sdMin(d, sdRConeF(ax, y, z, [0.02, 0.318, 0.056], [0.125, 0.335, 0.026], 0.0065, 0.006), 0.018);   // the collarbones, soft ridges
     d = sdMax(d, -sdEllF(x, y, z, 0, 0.322, 0.07, 0.014, 0.01, 0.012), 0.008);
+    d = sdMax(d, (ax - 0.192) * 0.82 - (y - 0.285) * 0.57, 0.01);   // (12-07 hunt) the arm stumps CUT flat, slanting out and down (the deltoid balls ran round under the cut: balloon shoulders from the side and back)
+    d = sdMax(d, -(z + 0.058) - 0.6 * Math.max(0, y - 0.33), 0.016);   // the back flattened below the neck (it was a round pillow from the side)
     return sdMax(d, 0.146 + 0.09 * Math.max(0, (ax - 0.08) / 0.12) ** 2 - y, 0.008); }, [-0.24, 0.13, -0.1], [0.24, 0.45, 0.13], 0.003);
   add(tagMesh(BUST_GEO.torso.clone(), 'cap'));
   const head = new THREE.SphereGeometry(1, 96, 72).rotateY(-Math.PI / 2), hp = head.attributes.position, v = new THREE.Vector3();   // its seam turned to the back
