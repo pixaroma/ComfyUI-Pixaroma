@@ -19759,7 +19759,8 @@ function regulatorMesh(P) {
   parts.liquid.push(sfBox(0.3, 0.015, 0.1, 0, 1.49, 0.064, 'liquid', 0.002).geometry, sfBox(0.08, 0.09, 0.1, 0, 1.505, 0.064, 'liquid', 0.004).geometry);
   parts.liquid.push(ZR(new THREE.CylinderGeometry(0.09, 0.09, 0.006, 48)).translate(0, 1.55, 0.116), new THREE.TorusGeometry(0.09, 0.005, 8, 48).translate(0, 1.55, 0.119), ZR(new THREE.CylinderGeometry(0.006, 0.006, 0.005, 14)).translate(0, 1.55, 0.121));
   for (let k = 0; k < 12; k++) parts.liquid.push(new THREE.BoxGeometry(0.004, k % 3 ? 0.01 : 0.016, 0.002).translate(0, 0.072, 0).rotateZ(-k * Math.PI / 6).translate(0, 1.55, 0.1195));
-  parts.liquid.push(new THREE.BoxGeometry(0.006, 0.05, 0.0015).translate(0, 0.02, 0).rotateZ(-(10 + 10 / 60) * Math.PI / 6).translate(0, 1.55, 0.1205), new THREE.BoxGeometry(0.004, 0.072, 0.0015).translate(0, 0.031, 0).rotateZ(-Math.PI / 3).translate(0, 1.55, 0.122));
+  // (12-07 hunt) the hands 3 mm thick with chamfered edges: 1.5 mm flat plates facing the way the dial does took its shade
+  parts.liquid.push(sfBox(0.006, 0.05, 0.003, 0, -0.005, 0, 'liquid', 0.0012).geometry.rotateZ(-(10 + 10 / 60) * Math.PI / 6).translate(0, 1.55, 0.1205), sfBox(0.004, 0.072, 0.003, 0, -0.005, 0, 'liquid', 0.0012).geometry.rotateZ(-Math.PI / 3).translate(0, 1.55, 0.1225));
   // the pendulum rod from the movement to the lens bob; two weights, each with a cap, a ring and a cable up into the seat board
   parts.liquid.push(sfBox(0.01, 0.535, 0.003, 0, 0.98, 0.09, 'liquid', 0.0005).geometry, new THREE.SphereGeometry(0.055, 28, 14).scale(1, 1, 0.22).translate(0, 0.98, 0.09));
   for (const s of [-1, 1]) { const x = s * 0.1;
@@ -19767,6 +19768,9 @@ function regulatorMesh(P) {
   // the door, built closed in front of the posts (stiles, rails, glass, a knob), then swung 100 deg open about its left hinge edge
   const door = { label: [sfBox(0.03, 0.946, 0.02, -0.165, 0.802, 0.17, 'label', 0.003).geometry, sfBox(0.03, 0.946, 0.02, 0.165, 0.802, 0.17, 'label', 0.003).geometry, sfBox(0.301, 0.03, 0.02, 0, 0.802, 0.17, 'label', 0.003).geometry, sfBox(0.301, 0.03, 0.02, 0, 1.718, 0.17, 'label', 0.003).geometry, new THREE.SphereGeometry(0.007, 12, 8).translate(0.16, 1.2, 0.185)], glass: [sfBox(0.302, 0.888, 0.004, 0, 0.831, 0.17, 'glass', 0.0005).geometry] };
   const open = P.door !== 'closed';
+  // (12-07 hunt) a CLOSED door has no pane: clay glass is opaque and hid the dial, the pendulum and the weights behind one
+  // blank panel (the reason the other clocks have no front glass)
+  if (!open) door.glass = [];
   for (const z in door) for (const g of door[z]) parts[z].push(open ? g.translate(0.18, 0, -0.16).rotateY(-1.75).translate(-0.18, 0, 0.16) : g);
   for (const y of [0.9, 1.65]) parts.label.push(new THREE.CylinderGeometry(0.005, 0.005, 0.05, 10).translate(-0.181, y, 0.161));   // the hinges on the hinge line
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
