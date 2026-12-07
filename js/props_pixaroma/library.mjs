@@ -31240,8 +31240,16 @@ function kitchenScaleMesh(P) {
   if (rnd) { add(tagMesh(lbRev([[0.0002, 0], [0.084, 0], [0.088, 0.006], [0.086, H], [0.0002, H]], COL.glass, null, 72).geometry, 'glass'));
     add(tagMesh(lbRev([[0.0002, H - 0.001], [0.076, H - 0.001], [0.076, H + 0.003], [0.0002, H + 0.004]], COL.foot, null, 72).geometry, 'foot')); }
   else {
-    add(tagMesh(pkRRSolid(0.216, 0.152, 0.02, H, 0), 'glass'));
-    add(tagMesh(pkRRSolid(0.196, 0.118, 0.014, 0.004, H - 0.001).translate(0, 0, -0.008), 'foot'));
+    // (12-07 kitchen detail pass, the survey: "flat box: no display, buttons, feet") the body is a rounded slab on the
+    // cutting board's rings (a 1 mm chamfer under it, the wall, a 7 mm round-over on top); the steel platform a 2.5 mm
+    // plate with a 1.2 mm rounded edge
+    const R = (w, d, r, d0) => brdRing(w, d, r, d0, 0), ro = 0.007, arc = [], pa = [];
+    for (let i = 1; i <= 8; i++) { const f = Math.PI / 2 * i / 8; arc.push({ P: R(0.216, 0.152, 0.02, ro * (1 - Math.cos(f))), y: H - ro + ro * Math.sin(f) }); }
+    add(tagMesh(brdStrip([{ P: R(0.216, 0.152, 0.02, 0.001), y: 0 }, { P: R(0.216, 0.152, 0.02, 0), y: 0.001 }]), 'glass'));
+    add(tagMesh(brdStrip([{ P: R(0.216, 0.152, 0.02, 0), y: 0.001 }, { P: R(0.216, 0.152, 0.02, 0), y: H - ro }, ...arc]), 'glass'));
+    add(tagMesh(brdCap(arc[7].P, [], H, true), 'glass')); add(tagMesh(brdCap(R(0.216, 0.152, 0.02, 0.001), [], 0, false), 'glass'));
+    for (let i = 0; i <= 6; i++) { const f = Math.PI / 2 * i / 6; pa.push({ P: R(0.196, 0.118, 0.014, 0.0012 * (1 - Math.cos(f))), y: H + 0.0013 + 0.0012 * Math.sin(f) }); }
+    add(tagMesh(brdStrip([{ P: R(0.196, 0.118, 0.014, 0), y: H - 0.001 }, ...pa]).translate(0, 0, -0.008), 'foot')); add(tagMesh(brdCap(pa[6].P, [], H + 0.0025, true).translate(0, 0, -0.008), 'foot'));
   }
   // (12-06, fix 37: on the round scale the flat display box and the buttons were placed by the RECT scale's flat-front
   // formula, z = 85.5 mm, while the round wall there is at 80-84 mm: the buttons stood 5 mm off the wall, the display's
@@ -31253,10 +31261,15 @@ function kitchenScaleMesh(P) {
     for (const x of [-34, 34]) { const f = Math.asin(x / Rw(16)), bg = new THREE.CylinderGeometry(0.0042, 0.0042, 0.003, 40); bg.rotateX(Math.PI / 2).rotateX(-lean).rotateY(f);
       bg.translate((Rw(16) + 0.3) / 1000 * Math.sin(f), 0.016, (Rw(16) + 0.3) / 1000 * Math.cos(f)); add(tagMesh(bg, 'label')); } }
   else { const zf = 0.076;
-    add(tagMesh(new THREE.BoxGeometry(0.046, 0.013, 0.002).translate(0, 0.016, zf), 'liquid'));
+    // a raised bezel round the LCD, the LCD 0.4 mm sunk in it showing a seven-segment 0 at the right
+    { const bz = []; for (const s of [-1, 1]) { bz.push(new THREE.BoxGeometry(0.05, 0.0025, 0.0016).translate(0, 0.016 + s * 0.00675, zf + 0.0006)); bz.push(new THREE.BoxGeometry(0.003, 0.011, 0.0016).translate(s * 0.0235, 0.016, zf + 0.0006)); } add(tagMesh(tcMerge(bz), 'glass')); } add(tagMesh(new THREE.BoxGeometry(0.044, 0.011, 0.001).translate(0, 0.016, zf + 0.0005), 'liquid'));
+    const dg = [], dx = 0.014, dy = 0.016, dz = zf + 0.0011; for (const s of [-1, 1]) { dg.push(new THREE.BoxGeometry(0.0036, 0.0007, 0.0003).translate(dx, dy + s * 0.0038, dz));
+      for (const t of [-1, 1]) dg.push(new THREE.BoxGeometry(0.0007, 0.0033, 0.0003).translate(dx + s * 0.0021, dy + t * 0.0019, dz)); } add(tagMesh(tcMerge(dg), 'label'));
     for (const x of [-0.034, 0.034]) add(fsCyl(0.0042, 0.003, 'z', x, 0.016, zf, 'label', 40)); }
   // the bowl ON the platform: the round one's top is H + 4 mm at its centre, the flat one's H + 3 mm (it floated 1 mm over it)
-  if (P.bowl === 'yes') { const [b] = lbVessel([[0.0002, 0], [0.04, 0], [0.075, 0.03], [0.1, 0.075], [0.104, 0.085]], 0.003); add(tagMesh(b.geometry.translate(0, H + (rnd ? 0.004 : 0.003), rnd ? 0 : -0.008), 'cap')); }
+  if (P.bowl === 'yes') { const [b] = lbVessel([[0.0002, 0], [0.04, 0], [0.075, 0.03], [0.1, 0.075], [0.104, 0.085]], 0.003); add(tagMesh(b.geometry.translate(0, H + (rnd ? 0.004 : 0.0025), rnd ? 0 : -0.008), 'cap')); }
+  // four rubber feet, 2 mm (the scale stood flat on its base)
+  for (const [fx, fz] of rnd ? [[0.055, 0.055], [-0.055, 0.055], [0.055, -0.055], [-0.055, -0.055]] : [[0.085, 0.052], [-0.085, 0.052], [0.085, -0.052], [-0.085, -0.052]]) add(tagMesh(new THREE.CylinderGeometry(0.006, 0.0065, 0.002, 20).translate(fx, -0.001, fz), 'foot'));
   return centreGroup(new THREE.Group().add(g));
 }
 /* ======================= OFFICE + DESK 2 (11-28, metres; sizes in refs_group3.md 30-37) ======================= */
