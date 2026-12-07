@@ -46223,10 +46223,9 @@ function wmaskF(x, y, z) {
   let f = sdMax(Math.abs(E) - 0.007, 0.005 - z, 0.004);
   f = sdMin(f, sdCap(x, y, z, [0, 0.27, 0.07], [0, 0.15, 0.092], 0.011), 0.01);
   f = sdMin(f, sdEll(x, y, z, 0, 0.29, 0.068, 0.075, 0.012, 0.018), 0.01);
-  f = sdMin(f, sdEll(x, y, z, 0, 0.095, 0.072, 0.028, 0.016, 0.022), 0.008);
   f = sdMin(f, mdvRBox(x, y, z, 0, 0.43, 0.03, 0.007, 0.05, 0.045, 0.004), 0.01);
   for (const s of [-1, 1]) for (const dy of [-0.013, 0, 0.013]) f = sdMin(f, sdCap(x, y, z, [s * 0.05, 0.17 + dy, 0.064], [s * 0.07, 0.17 + dy, 0.055], 0.0036), 0.0015);   // (12-07 bath) the cheek scars 7 mm across (6 mm on the 4 mm grid smeared)
-  return sdMax(f, -Math.min(sdEll(Math.abs(x), y, z, 0.04, 0.245, 0.07, 0.026, 0.006, 0.05), sdEll(x, y, z, 0, 0.095, 0.095, 0.02, 0.004, 0.02)), 0.0025); }   // (12-07 bath) the eye slits 12 mm and the mouth 8 mm tall (10 and 6 mm tore on the 4 mm grid)
+  return sdMax(f, -sdEll(Math.abs(x), y, z, 0.04, 0.245, 0.07, 0.026, 0.006, 0.05), 0.0025); }   // (12-07 bath) the eye slits 12 mm tall (10 mm tore on the 4 mm grid); the mouth is its own fine piece (wmLipsF)
 // (12-06 hunt: the big preset was the same mask scaled) a Dan mask (West Africa): a rounder smooth face, ROUND eye holes
 // cut through, a short nose, full pouting lips with a slit, a ridge down the middle of the forehead; no crest, no scars
 function wmaskDanF(x, y, z) {
@@ -46234,16 +46233,25 @@ function wmaskDanF(x, y, z) {
   let f = sdMax(Math.abs(E) - 0.007, 0.005 - z, 0.004);
   f = sdMin(f, sdCap(x, y, z, [0, 0.205, 0.08], [0, 0.155, 0.096], 0.012), 0.01);   // the short nose
   f = sdMin(f, sdEll(x, y, z, 0, 0.252, 0.07, 0.07, 0.01, 0.016), 0.01);   // a soft brow
-  f = sdMin(f, sdEll(x, y, z, 0, 0.105, 0.078, 0.031, 0.02, 0.025), 0.008);   // the full lips
   f = sdMin(f, sdCap(x, y, z, [0, 0.27, 0.075], [0, 0.35, 0.046], 0.005), 0.004);   // the forehead ridge
-  return sdMax(f, -Math.min(sdEll(Math.abs(x), y, z, 0.038, 0.226, 0.07, 0.016, 0.016, 0.05), sdEll(x, y, z, 0, 0.105, 0.1, 0.018, 0.004, 0.02)), 0.0025); }   // (12-07 bath) the mouth slit 8 mm tall (6 mm tore on the 4 mm grid)
+  return sdMax(f, -sdEll(Math.abs(x), y, z, 0.038, 0.226, 0.07, 0.016, 0.016, 0.05), 0.0025); }   // the eyes; the mouth is its own fine piece (wmLipsF)
 const WMASK_ZONES = 'Zones colours: blue = the carved wooden mask, green = the stand.';
 const WMASK_DEF = { size: 1, style: 'crest', stand: 'on' };
 const WMASK_PRESETS = [['Carved African mask', {}], ['Big carved mask', { size: 1.6, style: 'dan' }]];
 const WMASK_TABS = [{ id: 'shape', name: 'Mask', rows: [{ k: 'style', l: 'Mask', type: 'choice', opts: [['crest', 'Long face, crest'], ['dan', 'Dan, round eyes']] }, srow('size', 'Size', 0.5, 2.5, 0.01), NOSTAND()] }];
 const wmaskWords = P => P.style === 'dan' ? `A carved Dan mask from West Africa about ${Math.round(34 * P.size)} cm tall: a smooth rounded wooden face with round eye holes cut through, a short nose, full pouting lips and a ridge down the middle of the forehead${P.stand === 'none' ? '' : ', on a little stand'}.` : `A carved African wooden mask about ${Math.round(46 * P.size)} cm tall: a long oval face with narrow slit eyes cut through, a long thin nose, a small pursed mouth, a raised brow line, three scar marks on each cheek and a crest on top${P.stand === 'none' ? '' : ', on a little stand'}.`;
+// (12-07 bath, the user: "improve the mouth") the MOUTH is its own fine piece (0.8 mm grid): on the 2 mm face grid the slit's upper edge came out nibbled and its corners pinched to dark points.
+// The same full oval lips, blended into the face, with the slit cut as a clean slot: round ends (no pinched corners), both lips' inner edges rounded alike, and its walls
+// running straight back to the face, so the slit has depth. The face slab here sits 0.4 mm inside the face's own shell, so only the lips show.
+function wmLipsF(M, E0) {
+  return (x, y, z) => { const E = E0(x, y, z), face = Math.max(E - 0.0066, -E - 0.002, sdEll(x, y, z, 0, M.y, M.z, M.rx + 0.009, M.ry + 0.009, 0.08));
+    const f = sdMin(face, sdEll(x, y, z, 0, M.y, M.z, M.rx, M.ry, M.rz), 0.008);
+    return sdMax(f, -(Math.hypot(Math.max(Math.abs(x) - M.sw, 0), y - M.y) - M.g), 0.002); };
+}
+const wmLipsDanF = wmLipsF({ y: 0.105, z: 0.078, rx: 0.031, ry: 0.02, rz: 0.025, g: 0.0028, sw: 0.017 }, (x, y, z) => sdEll(x, y, z, 0, 0.21, 0, 0.1, 0.17, 0.08));
+const wmLipsCrestF = wmLipsF({ y: 0.095, z: 0.072, rx: 0.028, ry: 0.016, rz: 0.022, g: 0.0026, sw: 0.0155 }, (x, y, z) => sdEll(x, y, z, 0, 0.22, 0, 0.095, 0.2, 0.075));
 function wmaskMesh(P) {
-  const dan = P.style === 'dan', g = new THREE.Group(), m = tagMesh(dan ? mdvSd('woodmask_dan', wmaskDanF, [-0.11, 0.003, -0.004], [0.11, 0.49, 0.12], 0.002) : mdvSd('woodmask', wmaskF, [-0.11, 0.003, -0.004], [0.11, 0.49, 0.12], 0.002), 'glass'); m.position.y = 0.0105; g.add(m);   // (12-07 bath) a 2.0 mm grid (4 mm tore the slits and smeared the scars: the user, "too pixelated"); the box opened 12 mm lower and 4 mm behind (the chin and the back rim were sliced flat by it)
+  const dan = P.style === 'dan', g = new THREE.Group(), m = tagMesh(dan ? mdvSd('woodmask_dan', wmaskDanF, [-0.11, 0.003, -0.004], [0.11, 0.49, 0.12], 0.002) : mdvSd('woodmask', wmaskF, [-0.11, 0.003, -0.004], [0.11, 0.49, 0.12], 0.002), 'glass'); m.position.y = 0.0105; g.add(m); const lp = tagMesh(dan ? mdvSd('woodmask_dan_lips', wmLipsDanF, [-0.047, 0.068, 0.04], [0.047, 0.142, 0.103], 0.0008) : mdvSd('woodmask_lips', wmLipsCrestF, [-0.043, 0.06, 0.036], [0.043, 0.127, 0.098], 0.0008), 'glass'); lp.position.y = 0.0105; g.add(lp);   // (12-07 bath) a 2.0 mm grid (4 mm tore the slits and smeared the scars: the user, "too pixelated"); the box opened 12 mm lower and 4 mm behind (the chin and the back rim were sliced flat by it)
   if (P.stand !== 'none') { g.add(tagMesh(roundBoxGeo(0.14, 0.03, 0.1, 0.005).translate(0, 0, 0.04), 'foot')); g.add(chBar(mdvV(0, 0.02, 0.03), mdvV(0, 0.21, dan ? 0.071 : 0.066), 0.004, 0.004, 16, 'foot', false)); }   // (12-07) "No stand": the mask alone, upright on its chin
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 2.5)); return centreGroup(new THREE.Group().add(g)); }
 // ---- DIDGERIDOO: a long hollow eucalyptus tube (1.3 m) widening to a bell, a beeswax mouthpiece, bands of dots; lying
