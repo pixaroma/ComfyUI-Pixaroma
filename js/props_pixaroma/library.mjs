@@ -22294,7 +22294,7 @@ const MGP_ZONES = 'Zones colours: red = the horn, yellow = the rim and the mouth
 const MGP_DEF = { pose: 'stand' };
 const MGP_PRESETS = [['Megaphone', {}], ['Megaphone lying down', { pose: 'lying' }]];
 const MGP_TABS = [{ id: 'shape', name: 'Megaphone', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['stand', 'Standing on its mouth'], ['lying', 'Lying on its side']] }] }];
-const megaphoneWords = P => `A director's cone megaphone with a rolled rim and a loop handle, ${P.pose === 'lying' ? 'lying on its side' : 'standing on its wide mouth'}.`;
+const megaphoneWords = P => `A director's cone megaphone of rolled sheet: a riveted lap seam up its side, a rolled rim and a reinforcing band at the mouth, a swaged bead round its middle, a loop handle on riveted pads, ${P.pose === 'lying' ? 'lying on its side' : 'standing on its wide mouth'}.`;
 function megaphoneMesh(P) {
   const parts = { cap: [], label: [], foot: [], liquid: [] }, V2 = (a, b) => new THREE.Vector2(a, b), V = (x, y, z) => new THREE.Vector3(x, y, z), Lh = 0.42, r = y => 0.1 - 0.075 * y / Lh;
   // the horn: a 2 mm shell, the loop counter-clockwise in (r, y) so it faces out
@@ -22302,11 +22302,24 @@ function megaphoneMesh(P) {
   parts.label.push(new THREE.TorusGeometry(0.1, 0.006, 12, 96).rotateX(Math.PI / 2).translate(0, 0.003, 0));   // the rolled rim
   parts.label.push(new THREE.LatheGeometry([[0.023, Lh - 0.01], [0.026, Lh - 0.01], [0.027, Lh + 0.01], [0.031, Lh + 0.02], [0.029, Lh + 0.02], [0.023, Lh + 0.006], [0.023, Lh - 0.01]].map(q => V2(...q)), 48));
   parts.label.push(new THREE.TorusGeometry(0.03, 0.0035, 10, 48).rotateX(Math.PI / 2).translate(0, Lh + 0.02, 0));
+  // (12-07 props-basic, "plain cone + handle": a director's megaphone has no trigger; a real one shows how its sheet is
+  // held together) the LAP SEAM up its front: an 8 mm strip 1.2 mm proud (0.5 mm into the shell) with a rivet every 5 cm,
+  // built at -x along the cone's side and turned to +z (lying down it stays on the side, not under it); a reinforcing band
+  // round the mouth (17 mm, 1.5 mm proud) and a swaged bead at mid-height
+  { const th = Math.atan(0.075 / Lh), ya = 0.01, yb = Lh - 0.012, nx = -Math.cos(th), ny = Math.sin(th), yc = (ya + yb) / 2;
+    parts.cap.push(new THREE.BoxGeometry(0.0017, (yb - ya) / Math.cos(th), 0.008).rotateZ(-th).translate(-r(yc) + 0.00035 * nx, yc + 0.00035 * ny, 0).rotateY(Math.PI / 2));
+    for (let y = 0.075; y < yb - 0.01; y += 0.05) parts.liquid.push(new THREE.SphereGeometry(0.0022, 20, 10, 0, 2 * Math.PI, 0, Math.PI / 2).scale(1, 0.6, 1).rotateZ(Math.PI / 2 - th).translate(-r(y) + 0.0012 * nx, y + 0.0012 * ny, 0).rotateY(Math.PI / 2)); }
+  parts.label.push(ssLathe([[r(0.035) - 0.0005, 0.035], [r(0.035) + 0.0015, 0.035], [r(0.052) + 0.0015, 0.052], [r(0.052) - 0.0005, 0.052]], 0, Math.PI * 2, 96));
+  parts.cap.push(new THREE.TorusGeometry(r(0.2), 0.0015, 10, 96).rotateX(Math.PI / 2).translate(0, 0.2, 0));
   // the handle on two riveted pads (its ends stop in the pads, not through the 2 mm shell)
   const y1 = 0.24, y2 = 0.385, hc = new THREE.CatmullRomCurve3([[r(y1) + 0.002, y1, 0], [r(y1) + 0.03, y1 + 0.012, 0], [r(0.33) + 0.037, 0.31, 0], [r(y2) + 0.022, y2 - 0.012, 0], [r(y2) + 0.002, y2, 0]].map(q => V(...q)));
   parts.foot.push(new THREE.TubeGeometry(hc, 117, 0.0065, 12, false));
   // the upper pad smaller: at r 31 the cone curves 2.4 mm away under a 12 mm pad's edges (crescent gaps, r123)
   for (const y of [y1, y2]) parts.liquid.push(new THREE.CylinderGeometry(y === y2 ? 0.009 : 0.012, y === y2 ? 0.009 : 0.012, 0.005, 20).rotateZ(Math.PI / 2).rotateZ(Math.atan(0.075 / Lh)).translate(r(y) + 0.0015, y, 0));
+  // the rivet heads on the pads: two beside the handle's end on the lower pad, one above its end on the smaller upper one
+  { const th = Math.atan(0.075 / Lh), nx = Math.cos(th), ny = Math.sin(th), dx = -Math.sin(th), dy = Math.cos(th);
+    const riv = (y, s, z) => parts.liquid.push(new THREE.SphereGeometry(0.0018, 16, 8, 0, 2 * Math.PI, 0, Math.PI / 2).scale(1, 0.6, 1).rotateZ(th - Math.PI / 2).translate(r(y) + 0.0015 + 0.0025 * nx + s * dx, y + 0.0025 * ny + s * dy, z));
+    riv(y1, 0, 0.0095); riv(y1, 0, -0.0095); riv(y2, 0.0055, 0); }
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   if (P.pose === 'lying') {   // on its side, handle up; turned about z until the rim and the mouthpiece rest level
     const pts = []; for (const z in parts) for (const geo of parts[z]) { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) pts.push(p.getX(i), p.getY(i)); }
