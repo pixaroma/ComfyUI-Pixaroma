@@ -26865,6 +26865,10 @@ function mirrorStationMesh(P) {
   add(rwBox(0.9, 0.85, 0.45, 0, 0, 0, 'label')); grDrawers(add, 0, 0.9, 0.04, [0.26, 0.26, 0.26], 0.231, 'label');
   add(rwBox(0.94, 0.03, 0.47, 0, 0.85, 0, 'cap'));
   add(rwBox(0.8, 1.0, 0.04, 0, 0.88, -0.2, 'label')); add(rwBox(0.72, 0.92, 0.006, 0, 0.92, -0.177, 'liquid')); add(rwBox(0.86, 0.06, 0.06, 0, 1.88, -0.2, 'label'));
+  // (12-07 hunt) the mirror's frame, 5 cm wide and 3 cm proud over the glass's edge: the glass 6 mm proud of its board did
+  // not show in clay, the "tall framed mirror" read as a plain board
+  for (const s of [-1, 1]) add(rwBox(0.05, 1.0, 0.03, s * 0.375, 0.88, -0.165, 'label'));
+  for (const y of [0.88, 1.83]) add(rwBox(0.7, 0.05, 0.03, 0, y, -0.165, 'label'));
   if (P.tools !== 'no') { const yt = 0.88;
     add(lbAt(lbRev([[0.0002, 0], [0.045, 0], [0.047, 0.005], [0.047, 0.21], [0.05, 0.215], [0.05, 0.225], [0.0002, 0.225]], COL.glass, null, 32), -0.28, yt, 0.05));
     for (let k = 0; k < 4; k++) add(rwBox(0.004, 0.18, 0.03, -0.3 + k * 0.013, yt + 0.1, 0.05 + (k % 2 ? 0.01 : -0.01), 'cap'));
