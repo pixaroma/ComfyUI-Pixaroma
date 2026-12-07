@@ -8836,6 +8836,22 @@ function boardMesh(P) {
     const hp = new THREE.Path(); hp.absarc(R + hl - 0.025, 0, 0.009, 0, Math.PI * 2, true); hs.holes.push(hp);
     const hgeo = new THREE.ExtrudeGeometry(hs, { depth: T - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 24 }); hgeo.rotateX(-Math.PI / 2); hgeo.translate(0, b, 0); add(tagMesh(hgeo, 'glass'));
     return centreGroup(new THREE.Group().add(g)); }
+  // (12-07 sizeonly) BREAD BOARD WITH A CRUMB TRAY ("Small board" was the cutting board at 28 x 20 cm). Real ones (Wusthof,
+  // Culinaris, Il Cucinino: beech, 40 x 25 x 2.5-3 cm): a shallow tray (10 mm walls with a rounded rim, a round fillet
+  // where the inside wall meets the floor, the floor 5 mm thick) holding a loose grille: 18 mm slats across it, ~7 mm
+  // gaps for the crumbs to fall through, their tops flush with the rim and their edges soft, on two rails standing on
+  // the tray's floor. The slats stop 3 mm short of the walls (so their round corners clear the well's corners).
+  if (P.kind === 'bread') { const T2 = Math.max(0.022, T), r = Math.min(0.02, D * 0.1), ch = 0.0012, ro = 0.003, wl = 0.01, ri = 0.0025, yF = 0.005, rf = 0.002;
+    const tr = [{ P: brdRing(W, D, r, ch, 0), y: 0 }, { P: brdRing(W, D, r, 0, 0), y: ch }, { P: brdRing(W, D, r, 0, 0), y: T2 - ro }];
+    for (let i = 1; i <= 6; i++) { const f = Math.PI / 2 * i / 6; tr.push({ P: brdRing(W, D, r, ro * (1 - Math.cos(f)), 0), y: T2 - ro + ro * Math.sin(f) }); }
+    for (let i = 0; i <= 6; i++) { const f = Math.PI / 2 * i / 6; tr.push({ P: brdRing(W, D, r, wl - ri + ri * Math.sin(f), 0), y: T2 - ri + ri * Math.cos(f) }); }
+    tr.push({ P: brdRing(W, D, r, wl, 0), y: yF + rf });
+    for (let i = 1; i <= 5; i++) { const f = Math.PI / 2 * i / 5; tr.push({ P: brdRing(W, D, r, wl + rf - rf * Math.cos(f), 0), y: yF + rf - rf * Math.sin(f) }); }
+    add(tagMesh(tcMerge([brdStrip(tr), brdCap(tr[tr.length - 1].P, [], yF, true), brdCap(tr[0].P, [], 0, false)]), 'glass'));   // the tray as ONE piece
+    const hs = 0.008, yS = T2 - hs, sw = 0.018, gx = 0.003, Lin = W - 2 * wl - 2 * gx, n = Math.max(3, Math.floor((Lin + 0.006) / (sw + 0.006))), gap = (Lin - n * sw) / (n - 1), Ls = D - 2 * wl - 0.004;
+    for (let i = 0; i < n; i++) add(sfBox(sw, hs, Ls, -Lin / 2 + sw / 2 + i * (sw + gap), yS, 0, 'foot', 0.0025, 0.006));
+    const Lr = W - 2 * (wl + rf) - 0.004; for (const sz of [-1, 1]) add(sfBox(Lr, yS - yF + 0.0005, 0.012, 0, yF - 0.0002, sz * (D / 2 - wl - 0.03), 'cap', 0.0015, 0.002));
+    return centreGroup(new THREE.Group().add(g)); }
   // (12-07 kitchen detail pass; the survey's WORST prop: "plain rounded slab: no juice groove, handle hole, grain") the
   // board is RINGS of one rounded-rect outline at growing insets (brdRing: the same points per corner and side, so the
   // rings join as strips): a 1.5 mm chamfer under it, the side wall, a 4 mm round-over, a flat band, a carved JUICE
@@ -9021,10 +9037,12 @@ const KNF_TABS = [{ id: 'shape', name: 'Knife', rows: [{ k: 'kind', l: 'Kind', t
   srow('blade', 'Blade length', 0.07, 0.3, 0.005), srow('height', 'Blade height', 0.015, 0.1, 0.001), srow('handle', 'Handle length', 0.08, 0.16, 0.005)] }];
 const knifeWords = P => `A ${P.kind === 'bread' ? 'serrated bread knife' : P.kind === 'cleaver' ? 'meat cleaver' : P.blade < 0.12 ? 'small paring knife' : "chef's knife"} lying flat: a steel blade, a bolster and a handle with three rivets.`;
 const BRD_DEF = { kind: 'board', w: 0.4, d: 0.28, t: 0.02 };
-const BRD_PRESETS = [['Cutting board', {}], ['Butcher block', { kind: 'butcher', w: 0.45, d: 0.32, t: 0.05 }], ['Round paddle board', { kind: 'paddle', w: 0.42, d: 0.28, t: 0.018 }], ['Small board', { w: 0.28, d: 0.2, t: 0.015 }]];
-const BRD_TABS = [{ id: 'shape', name: 'Board', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['board', 'Board with groove'], ['butcher', 'End-grain block'], ['paddle', 'Round with handle']] },
+const BRD_PRESETS = [['Cutting board', {}], ['Butcher block', { kind: 'butcher', w: 0.45, d: 0.32, t: 0.05 }], ['Round paddle board', { kind: 'paddle', w: 0.42, d: 0.28, t: 0.018 }],
+  // (12-07 sizeonly) was the cutting board at 28 x 20 cm; now a real other kind
+  ['Bread board with crumb tray', { kind: 'bread', w: 0.4, d: 0.25, t: 0.03 }]];
+const BRD_TABS = [{ id: 'shape', name: 'Board', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['board', 'Board with groove'], ['butcher', 'End-grain block'], ['paddle', 'Round with handle'], ['bread', 'Bread board with crumb tray']] },
   srow('w', 'Length', 0.2, 0.7, 0.005), srow('d', 'Width', 0.12, 0.5, 0.005), srow('t', 'Thickness', 0.01, 0.08, 0.001)] }];
-const boardWords = P => P.kind === 'butcher' ? 'A thick end-grain wooden butcher block with a checker of grain squares.' : P.kind === 'paddle' ? 'A round wooden cutting board with a handle and a hanging hole.' : (P.w >= 0.25 ? 'A wooden cutting board with rounded edges, a carved juice groove, a handle slot at one end and four rubber feet.' : 'A wooden cutting board with rounded edges, a carved juice groove and four rubber feet.');
+const boardWords = P => P.kind === 'bread' ? 'A beech bread board with a crumb tray: a grille of wooden slats over a shallow tray that catches the crumbs.' : P.kind === 'butcher' ? 'A thick end-grain wooden butcher block with a checker of grain squares.' : P.kind === 'paddle' ? 'A round wooden cutting board with a handle and a hanging hole.' : (P.w >= 0.25 ? 'A wooden cutting board with rounded edges, a carved juice groove, a handle slot at one end and four rubber feet.' : 'A wooden cutting board with rounded edges, a carved juice groove and four rubber feet.');
 const GLS_DEF = { kind: 'tumbler', dia: 0.08, h: 0.1, fill: 0 };
 const GLS_PRESETS = [['Tumbler', {}], ['Glass of water', { fill: 0.7 }], ['Wine glass', { kind: 'wine', dia: 0.085, h: 0.2 }], ['Glass of red wine', { kind: 'wine', dia: 0.085, h: 0.2, fill: 0.4 }], ['Champagne flute', { kind: 'flute', dia: 0.07, h: 0.23 }],
   ['Pint glass', { kind: 'pint', dia: 0.088, h: 0.15 }], ['Shot glass', { kind: 'shot', dia: 0.048, h: 0.06 }],
@@ -11681,11 +11699,153 @@ function cherriesMesh(P) {
 }
 // GRAPES: a bunch ~160 long, ~90 across the shoulder, ~45 berries 19 x 21 packed so each one touches another, on a
 // main stalk with a stalklet to every berry; lying on its side
-const GRAPE_DEF = { size: 1 };
-const GRAPE_PRESETS = [['Bunch of grapes', {}], ['Small bunch of grapes', { size: 0.7 }]];
-const GRAPE_TABS = [{ id: 'shape', name: 'Grapes', rows: [srow('size', 'Bunch size', 0.6, 1.3, 0.01)] }];
-const grapeWords = P => `A ${P.size < 0.8 ? 'small ' : ''}bunch of grapes lying on its side, round berries packed on a branching stem.`;
+const GRAPE_ZONES = 'Zones colours: blue = the grapes, green = the stems and the tendril, yellow = the vine leaf, red = the woody cane.';
+const GRAPE_DEF = { size: 1, kind: 'table' };
+// (12-07 sizeonly) "Small bunch of grapes" was the bunch at 0.7: now wine grapes still on a cut piece of the vine
+const GRAPE_PRESETS = [['Bunch of grapes', {}], ['Wine grapes on the vine', { kind: 'wine' }]];
+const GRAPE_TABS = [{ id: 'shape', name: 'Grapes', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['table', 'Table grapes'], ['wine', 'Wine grapes on the vine']] },
+  srow('size', 'Bunch size', 0.6, 1.3, 0.01)] }];
+const grapeWords = P => P.kind === 'wine' ? `A ${P.size < 0.8 ? 'small ' : ''}tight cluster of small round wine grapes with a wing, still on a cut piece of woody vine cane, a five-lobed vine leaf with toothed edges and a curly forked tendril, lying on its side.`
+  : `A ${P.size < 0.8 ? 'small ' : ''}bunch of grapes lying on its side, round berries packed on a branching stem.`;
+// (12-07 sizeonly) WINE GRAPES ON THE VINE. Real sizes (a Cabernet Sauvignon type): a tight cylindrical-conical cluster
+// ~12 cm long and 7 cm across the shoulder with a WING off the shoulder, round berries ~14 mm, each on its own short
+// stalk that swells where it holds the berry, the stems kept clear of the berries; a 3 cm peduncle from a NODE of a cut
+// piece of woody cane (8.5 mm, swollen to 12 mm at the nodes, fine bark ridges, rounded pruning cuts); the node's leaf
+// on the other side of the cane (palmate, five lobes, an open U sinus where the 7 cm petiole joins, a toothed edge whose
+// teeth lean to the lobe tips, five main veins sunk on top and raised under it, ~12 cm across, its lobes curling up); a
+// forked tendril from the next node whose two ends coil on the table, a dormant bud opposite it. The cluster lies on its
+// side, turned about its axis until the main body and the wing both rest on the table. Built at size 1, then scaled.
+const wrapA = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
+// a TUBE along a curve (parallel-transported rings; ring angle 0 = the first normal, up for a curve lying level), closed
+// at both ends: 'round' = a half dome, 'cut' = a flat face with a soft rounded edge. rad(t, a): the radius at t (0..1)
+// along the tube and angle a round it.
+function vineTube(curve, n, rad, M, endA = 'round', endB = 'round') {
+  const pts = curve.getSpacedPoints(n), T = [], Ns = [], rings = [];
+  for (let i = 0; i <= n; i++) T.push(curve.getTangentAt(i / n).normalize());
+  const N = Math.abs(T[0].y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i <= n; i++) { N.addScaledVector(T[i], -N.dot(T[i])).normalize(); Ns.push(N.clone()); }
+  const ring = (i, off, rs) => { const c = pts[i].clone().addScaledVector(T[i], off), B = new THREE.Vector3().crossVectors(T[i], Ns[i]), o = [];
+    for (let j = 0; j < M; j++) { const a = 2 * Math.PI * j / M, r = rs(a); o.push(c.clone().addScaledVector(Ns[i], r * Math.cos(a)).addScaledVector(B, r * Math.sin(a))); } return o; };
+  const ee = t => Math.min(0.0006, 0.4 * rad(t, 0));
+  const capRings = (i, t, sg, kind) => { const o = []; for (let k = 1; k <= 3; k++) { const q = Math.PI / 2 * k / 4, r0 = rad(t, 0), e = ee(t);
+    o.push(kind === 'cut' ? ring(i, sg * e * Math.sin(q), a => rad(t, a) - e + e * Math.cos(q)) : ring(i, sg * r0 * Math.sin(q), a => rad(t, a) * Math.cos(q))); } return o; };
+  rings.push(...capRings(0, 0, -1, endA).reverse());
+  for (let i = 0; i <= n; i++) rings.push(ring(i, 0, a => rad(i / n, a)));
+  rings.push(...capRings(n, 1, 1, endB));
+  const pole = (i, t, sg, kind) => pts[i].clone().addScaledVector(T[i], sg * (kind === 'cut' ? ee(t) : rad(t, 0)));
+  return ktRows(rings, pole(0, 0, -1, endA), pole(n, 1, 1, endB));
+}
+function wineGrapesMesh(P) {
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), rnd = rng(29), rb = 0.0068, L = 0.12, W = 0.036, parts = [];
+  // the cluster, hanging from its top (the origin) down -y; the wing leaves the shoulder toward +x
+  const wB = V(0, -0.016, 0), wU = V(0.78, -0.62, 0).normalize(), wL = 0.05, wW = 0.016, wQ = V(0, 0, 1), wQ2 = new THREE.Vector3().crossVectors(wU, wQ).normalize();
+  const mainR = d => W * Math.pow(Math.max(0, 1 - (d / L) ** 2.4), 0.5) * (0.5 + 0.5 * sstep(0, 0.03, d));
+  const wingR = d => wW * Math.pow(Math.max(0, 1 - (d / wL) ** 2), 0.5) * (0.6 + 0.4 * sstep(0, 0.015, d));
+  const wingD = p => p.clone().sub(wB).dot(wU), wingOff = p => { const d = wingD(p); return p.clone().sub(wB).addScaledVector(wU, -d).length(); };
+  const segD = (p, a, b) => { const ab = b.clone().sub(a), t = clamp(p.clone().sub(a).dot(ab) / Math.max(1e-12, ab.lengthSq()), 0, 1); return a.clone().addScaledVector(ab, t).distanceTo(p); };
+  // the stems stay clear of the berries: the main stem (wider clearance at the top, where the peduncle comes in) and the
+  // wing's stem, which runs out from the main stem through the shoulder
+  const wS = V(0, -0.01, 0), wE = wB.clone().addScaledVector(wU, 0.82 * wL);
+  const inMain = p => { const d = -p.y, rr = Math.hypot(p.x, p.z); return d >= 0 && d <= L && rr <= mainR(d) - 0.75 * rb && (d > 0.82 * L || rr >= rb + (d < 0.015 ? 0.0026 : 0.0016)) && segD(p, wS, wE) >= rb + 0.0014; };
+  const inWing = p => { const d = wingD(p), rr = wingOff(p); return d >= 0 && d <= wL && rr <= wingR(d) - 0.6 * rb && (d > 0.82 * wL || rr >= rb + 0.0012); };
+  const cs = [V(0.0095, -0.012, 0)];
+  for (let t = 0; t < 40000 && cs.length < 95; t++) { let p;
+    if (rnd() < 0.8) { const d = L * rnd(), a = 2 * Math.PI * rnd(), rr = W * Math.sqrt(rnd()); p = V(Math.cos(a) * rr, -d, Math.sin(a) * rr); }
+    else { const a = 2 * Math.PI * rnd(), rr = wW * Math.sqrt(rnd()); p = wB.clone().addScaledVector(wU, wL * rnd()).addScaledVector(wQ, Math.cos(a) * rr).addScaledVector(wQ2, Math.sin(a) * rr); }
+    if (!inMain(p) && !inWing(p)) continue;
+    let near = 9; for (const c of cs) near = Math.min(near, c.distanceTo(p)); if (near >= 2 * rb * 0.96 && near <= 2 * rb * 1.04) cs.push(p); }
+  const isWing = cs.map(c => !inMain(c)), rads = cs.map(() => rb * (0.95 + 0.06 * rnd()));
+  // each stalk runs straight from the main stem (or the wing's) to its berry; where that line would pass through another
+  // berry, its start slides along the stem (3 mm steps, up to 15 mm) to a clear line. No clear line: the berry is tucked
+  // behind others, so it gets no stalk and is moved onto its nearest neighbour (0.3 mm into it), where it rests
+  const clear = (a, i) => cs.every((cj, j) => j === i || segD(cj, a, cs[i]) > rads[j] + 0.0007);
+  const src = cs.map((c, i) => { for (const dl of [0, 0.003, -0.003, 0.006, -0.006, 0.01, -0.01, 0.015, -0.015]) {
+    const q = isWing[i] ? wB.clone().addScaledVector(wU, clamp(wingD(c) - 0.8 * rb + dl, 0.004, wL * 0.8)) : V(0, clamp(c.y + 0.8 * rb + dl, -0.82 * L, -0.004), 0);
+    if (clear(q, i)) return q; }
+    let jn = -1, dn = 9; cs.forEach((cj, j) => { if (j !== i) { const dd = cj.distanceTo(c) - rads[j] - rads[i]; if (dd < dn) { dn = dd; jn = j; } } });
+    if (jn >= 0 && dn > -0.0003) c.addScaledVector(cs[jn].clone().sub(c).normalize(), dn + 0.0003);
+    return null; });
+  // lay it down: turn it about its own axis by b (the wing swings down), then tip it onto its side (the top a little
+  // higher than the tip); b = the turn at which the main body and the wing rest on the table together
+  const al = -Math.PI / 2 + 0.07, mk = b => new THREE.Matrix4().makeRotationX(al).multiply(new THREE.Matrix4().makeRotationY(b));
+  let bBest = 0, dBest = 9;
+  for (let b = 0; b <= 1.4; b += 0.02) { const m = mk(b); let lm = 9, lw = 9;
+    cs.forEach((c, i) => { const y = c.clone().applyMatrix4(m).y - rads[i]; if (isWing[i]) lw = Math.min(lw, y); else lm = Math.min(lm, y); });
+    if (Math.abs(lm - lw) < dBest) { dBest = Math.abs(lm - lw); bBest = b; } }
+  const m = mk(bBest); let lo = 9; cs.forEach((c, i) => { lo = Math.min(lo, c.clone().applyMatrix4(m).y - rads[i]); });
+  m.premultiply(new THREE.Matrix4().makeTranslation(0, -lo, 0));
+  const berries = [], stems = [];
+  cs.forEach((c, i) => { const a = src[i];
+    const dir = (a || V(0, c.y, 0)).clone().sub(c), len = a ? dir.length() : 0; dir.normalize();
+    const s = new THREE.SphereGeometry(rads[i], 24, 16); s.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, dir)); s.translate(c.x, c.y, c.z); s.applyMatrix4(m); berries.push(s);
+    if (len > rads[i] + 0.0015) { const st = vineTube(new THREE.LineCurve3(a, c.clone().addScaledVector(dir, rads[i] * 0.85)), 2, t => 0.00055 + 0.0004 * sstep(0.55, 1, t), 8); st.applyMatrix4(m); stems.push(st); } });
+  { const ra = vineTube(new THREE.LineCurve3(V(0, 0.002, 0), V(0, -0.82 * L, 0)), 8, t => 0.0017 - 0.0009 * t, 12); ra.applyMatrix4(m); stems.push(ra);
+    const rw = vineTube(new THREE.LineCurve3(V(0, -0.01, 0), wB.clone().addScaledVector(wU, 0.82 * wL)), 6, t => 0.0012 - 0.0005 * t, 10); rw.applyMatrix4(m); stems.push(rw); }
+  parts.push([tcMerge(berries), 'glass']);
+  const Tp = V(0, 0.002, 0).applyMatrix4(m), Ax = V(0, -1, 0).transformDirection(m), AxH = V(Ax.x, 0, Ax.z).normalize();
+  // the cane: node A holds the cluster (and its leaf on the other side), node B 8.5 cm on holds the tendril and a bud
+  const ang = Math.atan2(AxH.z, AxH.x) - Math.PI / 2 - 0.18, cd = V(Math.cos(ang), 0, Math.sin(ang)), cp = V(-cd.z, 0, cd.x), s0 = -0.05, s1 = 0.13, sB = 0.085;
+  const NA = V(Tp.x, 0, Tp.z).addScaledVector(AxH, -0.03), yAx = 0.0059, cAt = s => NA.clone().addScaledVector(cd, s).addScaledVector(cp, 0.004 * Math.sin(Math.PI * (s - s0) / (s1 - s0))).setY(yAx);
+  const cpts = []; for (let k = 0; k <= 12; k++) cpts.push(cAt(s0 + (s1 - s0) * k / 12));
+  const caneR = s => 0.0042 + 0.0016 * (Math.exp(-((s / 0.006) ** 2)) + Math.exp(-(((s - sB) / 0.006) ** 2)));
+  // the bark ridges fade out over the last 4 mm, so each cut face is round
+  const cane = vineTube(new THREE.CatmullRomCurve3(cpts), 130, (t, a) => { const s = s0 + (s1 - s0) * t, fe = sstep(0, 0.004, Math.min(s - s0, s1 - s));
+    return caneR(s) * (1 + 0.022 * fe * Math.sin(12 * a + 2.5 * Math.sin(90 * s))); }, 72, 'cut', 'cut');
+  cane.computeBoundingBox(); const cy = -cane.boundingBox.min.y; cane.translate(0, cy, 0); parts.push([cane, 'cap']);
+  const nA = cAt(0).setY(yAx + cy), nB = cAt(sB).setY(yAx + cy);
+  { const bd = V(0, 0.75, 0).addScaledVector(AxH, 0.66).normalize(), bud = new THREE.LatheGeometry([V(0, -0.001, 0), V(0.0021, -0.001, 0), V(0.0023, 0.0008, 0), V(0.002, 0.0025, 0), V(0.0013, 0.004, 0), V(0.0005, 0.0049, 0), V(0, 0.0052, 0)].map(p => new THREE.Vector2(p.x, p.y)), 24);
+    bud.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, bd)); const bp = nB.clone().addScaledVector(bd, caneR(sB) - 0.0012); bud.translate(bp.x, bp.y, bp.z); parts.push([bud, 'cap']); }
+  // the peduncle: out of node A, up to the top of the cluster and on into its main stem
+  stems.push(vineTube(new THREE.CatmullRomCurve3([nA, nA.clone().addScaledVector(UP, 0.007).addScaledVector(AxH, 0.008), Tp.clone().addScaledVector(Ax, -0.012).addScaledVector(UP, 0.002), Tp.clone().addScaledVector(Ax, 0.004)]), 24, t => 0.0021 - 0.0004 * t, 14));
+  // the leaf, built round the point J where its petiole joins (u along the midrib, v across), then laid on the table
+  const mL = AxH.clone().negate().applyAxisAngle(UP, 0.3), J = nA.clone().addScaledVector(AxH, -0.075).addScaledVector(cd, -0.012).setY(0), nL = new THREE.Vector3().crossVectors(mL, UP);
+  const Rl = 0.08, hl = 0.00035, tips = [-1.75, -0.85, 0, 0.85, 1.75], sw = [-1.3, -0.425, 0.425, 1.3];
+  const ctl = [[-0.3, 0.8], [0, 1], [0.3, 0.8], [0.5, 0.56], [0.85, 0.93], [1.13, 0.68], [1.32, 0.5], [1.75, 0.66], [2.1, 0.56], [2.45, 0.44], [2.8, 0.2], [Math.PI, 0.1], [2 * Math.PI - 2.8, 0.2]];
+  const base = th => { const a = Math.abs(th); let k = 1; while (k < ctl.length - 3 && ctl[k + 1][0] < a) k++;
+    const [x0, y0] = ctl[k - 1], [x1, y1] = ctl[k], [x2, y2] = ctl[k + 1], [x3, y3] = ctl[k + 2], dt = x2 - x1, u = (a - x1) / dt, m1 = (y2 - y0) / (x2 - x0) * dt, m2 = (y3 - y1) / (x3 - x1) * dt;
+    return (2 * u ** 3 - 3 * u ** 2 + 1) * y1 + (u ** 3 - 2 * u ** 2 + u) * m1 + (3 * u ** 2 - 2 * u ** 3) * y2 + (u ** 3 - u ** 2) * m2; };
+  const NT = 84, tooth = th => { const a = Math.abs(th); if (a > 2.8) return 0;
+    let tip = tips[0]; for (const t of tips) if (Math.abs(t - th) < Math.abs(tip - th)) tip = t;
+    let sd = 9; for (const s of sw) sd = Math.min(sd, Math.abs(th - s));
+    const u = NT * th / (2 * Math.PI) + 100.3, f = u - Math.floor(u), tw = tip >= th ? f : 1 - f, p = tw < 0.72 ? (tw / 0.72) ** 1.5 : ((1 - tw) / 0.28) ** 0.85;
+    return p * sstep(0.02, 0.12, sd) * (1 - sstep(2.4, 2.8, a)); };
+  // the rows are FRACTIONS f of the smooth outline; the teeth come in only over the outer rows (f 0.9 -> 1), so no
+  // tooth ripple runs in across the blade; the heights follow f and the smooth radius
+  const veinG = (r, th, w) => { let v = 0; for (const t of tips) v = Math.max(v, Math.exp(-((r * Math.abs(th - t) / w) ** 2))); return v; };
+  const lt = (f, th, rB) => { const r = f * rB; return 0.0007 + (0.0032 + 0.0018 * Math.sin(3 * th + 1.2)) * f ** 2.2 * sstep(0.005, 0.05, r) - 0.0002 * veinG(r, th, 0.0011) * (1 - 0.6 * f); };
+  const lb = (f, th, rB) => lt(f, th, rB) - hl - 0.0007 * veinG(f * rB, th, 0.0016) * (1 - f) ** 1.5;
+  { const ML = 672, thA = [], RB = [], TT = [], rings = [], FS = [];
+    for (let i = 1; i <= 18; i++) FS.push(0.9 * i / 18); FS.push(0.93, 0.96, 0.98, 1);
+    for (let j = 0; j < ML; j++) { const th = -Math.PI + 2 * Math.PI * (j + 0.5) / ML, b = base(th); thA.push(th); RB.push(Rl * b); TT.push(Rl * 0.042 * tooth(th) * Math.min(1, b / 0.45)); }
+    const rAt = (f, j) => f * RB[j] + TT[j] * sstep(0.9, 1, f);
+    const ringAt = fn => { const o = []; for (let j = 0; j < ML; j++) { const [r, y] = fn(thA[j], j); o.push(V(r * Math.cos(thA[j]), y, r * Math.sin(thA[j]))); } rings.push(o); };
+    for (const f of FS) ringAt((th, j) => [rAt(f, j), lt(f, th, RB[j])]);
+    for (let k = 1; k < 8; k++) { const q = Math.PI * k / 8; ringAt((th, j) => { const yt = lt(1, th, RB[j]), yb = lb(1, th, RB[j]), hh = (yt - yb) / 2; return [rAt(1, j) + hh * Math.sin(q), (yt + yb) / 2 + hh * Math.cos(q)]; }); }
+    for (let i = FS.length - 1; i >= 0; i--) { const f = FS[i]; ringAt((th, j) => [rAt(f, j), lb(f, th, RB[j])]); }
+    const leaf = ktRows(rings, V(0, lt(0, 0, 1), 0), V(0, lb(0, 0, 1), 0)); leaf.computeBoundingBox(); const ly = -leaf.boundingBox.min.y;
+    leaf.applyMatrix4(new THREE.Matrix4().makeBasis(mL, UP, nL).setPosition(J.x, ly, J.z)); parts.push([leaf, 'label']);
+    // its petiole: from node A over to J, dipping in through the open sinus, its end sunk in the veins' mound
+    const Jt = J.clone().setY(lt(0, 0, 1) + ly + 0.0005);
+    stems.push(vineTube(new THREE.CatmullRomCurve3([nA, nA.clone().addScaledVector(UP, 0.004).addScaledVector(AxH, -0.012), nA.clone().lerp(Jt, 0.55).addScaledVector(UP, 0.005),
+      Jt.clone().addScaledVector(mL, -0.014).addScaledVector(UP, 0.0012), Jt.clone().addScaledVector(mL, 0.001)]), 40, t => 0.0016 - 0.0006 * t, 12)); }
+  // the tendril from node B: a low arc out, forked, each branch bowing out and ending in a curl (a narrowing helix whose
+  // axis leans up 50 degrees, like a pig's tail), its lowest turn on the table
+  { const F = nB.clone().addScaledVector(UP, 0.008).addScaledVector(AxH, -0.024).addScaledVector(cd, 0.007);
+    stems.push(vineTube(new THREE.CatmullRomCurve3([nB, nB.clone().addScaledVector(UP, 0.007).addScaledVector(AxH, -0.007), nB.clone().addScaledVector(UP, 0.01).addScaledVector(AxH, -0.016).addScaledVector(cd, 0.004), F]), 24, t => 0.0009 - 0.0002 * t, 10));
+    for (const [d, reach, turns, bow] of [[AxH.clone().negate().addScaledVector(cd, 0.3).normalize(), 0.03, 2.2, 0.006], [cd.clone().addScaledVector(AxH, -0.4).normalize(), 0.025, 1.8, -0.005]]) {
+      const sd = new THREE.Vector3().crossVectors(d, UP), ax = d.clone().multiplyScalar(0.64).addScaledVector(UP, 0.77).normalize(), e1 = new THREE.Vector3().crossVectors(sd, ax).normalize();
+      const nK = Math.round(turns * 30), Q = []; for (let k = 0; k <= nK; k++) { const t = k / nK, ph = 2 * Math.PI * turns * t, Rc = 0.0048 * (1 - 0.55 * t);
+        Q.push(ax.clone().multiplyScalar(0.009 * t).addScaledVector(e1, Rc * Math.cos(ph)).addScaledVector(sd, Rc * Math.sin(ph))); }
+      let qy = 9; for (const q of Q) qy = Math.min(qy, q.y); const Cc = F.clone().addScaledVector(d, reach).setY(0.0004 - qy), pts = [F];
+      pts.push(F.clone().lerp(Cc.clone().add(Q[0]), 0.5).addScaledVector(sd, bow).addScaledVector(UP, 0.003));
+      for (const q of Q) pts.push(Cc.clone().add(q));
+      stems.push(vineTube(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 200, t => 0.0006 - 0.00032 * t, 8)); } }
+  parts.push([tcMerge(stems), 'foot']);
+  const g = new THREE.Group(); for (const [geo, z] of parts) { geo.scale(P.size, P.size, P.size); g.add(tagMesh(geo, z)); }
+  return centreGroup(new THREE.Group().add(g));
+}
 function grapesMesh(P) {
+  if (P.kind === 'wine') return wineGrapesMesh(P);
   const g = new THREE.Group(), rnd = rng(17), rb = 0.0095, Lb = 0.16 * P.size, W = 0.045 * Math.sqrt(P.size), want = Math.round(45 * P.size);
   const rmax = d => W * Math.pow(Math.max(0, 1 - d / (Lb * 1.06)), 0.7), cs = [new THREE.Vector3(0, -rb, 0)];
   for (let t = 0; t < 6000 && cs.length < want; t++) { const d = rb + (Lb - 2 * rb) * rnd(), a = rnd() * Math.PI * 2, rr = Math.max(0, rmax(d) - rb * 0.6) * Math.sqrt(rnd()), p = new THREE.Vector3(Math.cos(a) * rr, -d, Math.sin(a) * rr);
@@ -44182,7 +44342,7 @@ const PROPS = {
   pan: mkShape('pan', PAN_DEF, PAN_PRESETS, PAN_TABS, panMesh, meshExtent(panMesh), panWords, panOff, KIT_ZONES),
   kettle: mkShape('kettle', KET_DEF, KET_PRESETS, KET_TABS, kettleMesh, meshExtent(kettleMesh), kettleWords, () => false, KIT_ZONES),
   knife: Object.assign(mkShape('kitchen knife', KNF_DEF, KNF_PRESETS, KNF_TABS, knifeMesh, meshExtent(knifeMesh), knifeWords, () => false, KIT_ZONES), { view: [20, 55] }),
-  board: mkShape('cutting board', BRD_DEF, BRD_PRESETS, BRD_TABS, boardMesh, meshExtent(boardMesh), boardWords, () => false, KIT_ZONES),
+  board: mkShape('cutting board', BRD_DEF, BRD_PRESETS, BRD_TABS, boardMesh, meshExtent(boardMesh), boardWords, () => false, P => P.kind === 'bread' ? 'Zones colours: blue = the crumb tray, green = the slats of the grille, red = the two rails under the slats.' : KIT_ZONES),
   glass: mkShape('glass', GLS_DEF, GLS_PRESETS, GLS_TABS, glassMesh, meshExtent(glassMesh), glassWords, () => false, KIT_ZONES),
   cutlery: Object.assign(mkShape('cutlery', CUT_DEF, CUT_PRESETS, CUT_TABS, cutleryMesh, meshExtent(cutleryMesh), cutleryWords, () => false, KIT_ZONES), { view: [15, 55] }),
   phone: mkShape('phone', PH_DEF, PH_PRESETS, DEV_TABS, deviceMesh, meshExtent(deviceMesh), deviceWords, deviceOff, GAD_ZONES),
@@ -44204,7 +44364,7 @@ const PROPS = {
   sushi: Object.assign(mkShape('sushi', SUSHI_DEF, SUSHI_PRESETS, SUSHI_TABS, sushiMesh, meshExtent(sushiMesh), sushiWords, () => false, FOOD_ZONES), { view: [30, 30] }),
   strawberry: Object.assign(mkShape('strawberry', STRAW_DEF, STRAW_PRESETS, STRAW_TABS, strawberryMesh, meshExtent(strawberryMesh), strawWords, () => false, BERRY_ZONES), { view: [30, 25] }),
   cherries: Object.assign(mkShape('cherries', CHERRY_DEF, CHERRY_PRESETS, CHERRY_TABS, cherriesMesh, meshExtent(cherriesMesh), cherryWords, () => false, BERRY_ZONES), { view: [30, 15] }),
-  grapes: Object.assign(mkShape('grapes', GRAPE_DEF, GRAPE_PRESETS, GRAPE_TABS, grapesMesh, meshExtent(grapesMesh), grapeWords, () => false, BERRY_ZONES), { view: [30, 28] }),
+  grapes: Object.assign(mkShape('grapes', GRAPE_DEF, GRAPE_PRESETS, GRAPE_TABS, grapesMesh, meshExtent(grapesMesh), grapeWords, () => false, GRAPE_ZONES), { view: [30, 28] }),
   eggs: Object.assign(mkShape('egg', EGG_DEF, EGG_PRESETS, EGG_TABS, eggsMesh, meshExtent(eggsMesh), eggWords, () => false, EGG_ZONES), { view: [30, 22] }),
   orchid: mkShape('orchid in a pot', ORC_DEF, ORC_PRESETS, ORC_TABS, orchidMesh, meshExtent(orchidMesh), orchidWords, () => false, ORCHID_ZONES),
   tulips: mkShape('tulips in a vase', TUL_DEF, TUL_PRESETS, TUL_TABS, tulipsMesh, meshExtent(tulipsMesh), tulipWords, () => false, TULIP_ZONES),
