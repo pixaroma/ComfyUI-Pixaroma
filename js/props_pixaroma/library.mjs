@@ -27049,7 +27049,7 @@ const FST_DEF = { kind: 'tripod' };
 const FST_PRESETS = [['Tripod stool', {}], ['Seat box', { kind: 'box' }]];
 const FST_TABS = [{ id: 'shape', name: 'Seat', rows: [{ k: 'kind', l: 'Seat', type: 'choice', opts: [['tripod', 'Tripod stool'], ['box', 'Seat box']] }] }];
 const fishingStoolWords = P => P.kind === 'box' ? 'A fishing seat box with two drawers and a padded top on four legs.' : 'A folding tripod fishing stool with a triangular fabric seat.';
-const FISHING_ZONES = 'Zones colours: red = the cork handle, rest cups, bobbers, the box, nets, the stool seat, yellow = the rod blank, the lid, stool legs, blue = metal: pod, reel, guides, rings, handles, purple = trays and seat pads.';
+const FISHING_ZONES = 'Zones colours: red = the cork handle, rest cups, bobbers, the box, the keepnet\'s mesh, the landing net\'s hoop and yoke, the stool seat, yellow = the rod blank, the lid, stool legs, the landing net\'s handle, blue = metal: pod, reel, guides, rings, handles, the landing net\'s mesh, purple = trays and seat pads, green = the landing net\'s grip.';
 /* ===== END FISHING ===== */
 /* ======================= TAILOR (11-27) ======================= */
 // Tailor shop things at real sizes. A sewing machine head (an extruded side profile with a throat, a hand wheel, a
@@ -36335,7 +36335,7 @@ function khelmMesh(P) {
 // ---- SUIT OF ARMOUR on a wooden plinth (about 1.8 m): sabatons, greaves, knees, cuisses, a stepped fauld, a ridged
 // breastplate, a gorget, big pauldrons, arms with elbow cops and gauntlets, and one of the three helmets above;
 // optionally a halberd held upright in the right hand.
-const SOA_ZONES = 'Zones colours: blue = the steel plates, yellow = the belt and the halberd shaft, green = the wooden plinth, red = the halberd head.';
+const SOA_ZONES = 'Zones colours: blue = the steel plates, yellow = the waist belt, its buckle and the halberd shaft, green = the wooden plinth, red = the halberd head.';
 const SOA_DEF = { helm: 'great', weapon: 'none', size: 1 };
 const SOA_PRESETS = [['Suit of armour', {}], ['Armour with a halberd', { weapon: 'halberd' }], ['Armour with a bascinet', { helm: 'bascinet' }], ['Armour with a barbute and halberd', { helm: 'barbute', weapon: 'halberd' }]];
 const SOA_TABS = [{ id: 'shape', name: 'Armour', rows: [{ k: 'helm', l: 'Helmet', type: 'choice', opts: [['great', 'Great helm'], ['bascinet', 'Bascinet'], ['barbute', 'Barbute']] },
@@ -36368,7 +36368,17 @@ function armourMesh(P) {
   const bp = fdLathe([[0, 0.97], [0.15, 0.97], [0.162, 1.05], [0.186, 1.2], [0.19, 1.3], [0.17, 1.4], [0.105, 1.455], [0, 1.47]], 64).scale(1, 1, 0.74), pa = bp.attributes.position;
   for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), z = pa.getZ(i); if (z > 0) pa.setZ(i, z * (1 + 0.13 * Math.exp(-((x / 0.05) ** 2)))); }
   bp.computeVertexNormals(); add(tagMesh(bp, 'glass'));
-  add(tagMesh(new THREE.TorusGeometry(0.152, 0.011, 16, 64).rotateX(Math.PI / 2).scale(1, 1, 0.76).translate(0, 0.99, 0), 'label'));
+  // (12-07 bath, zones sweep) the waist belt: a flat 6 mm leather band 3.7 cm tall round the breastplate's waist, resting
+  // on the fauld's top ledge, built from the breastplate's own outline (same radius line, flattening and front bulge, its
+  // inside 1 mm into the steel), a square buckle on the front. It was a 15 cm ring INSIDE the fauld that never showed.
+  const rb = (y) => 0.15 + 0.15 * (y - 0.97), bt0 = 0.998, bt1 = 1.035, ri0 = rb(bt0) - 0.001, ro0 = rb(bt0) + 0.006, ri1 = rb(bt1) - 0.001, ro1 = rb(bt1) + 0.006;
+  const bl = fdLathe([[ri0, bt0], [ro0, bt0], [ro0, bt0], [ro1, bt1], [ro1, bt1], [ri1, bt1], [ri1, bt1], [ri0, bt0]], 64).scale(1, 1, 0.74), pbl = bl.attributes.position;   // corners doubled: flat faces, not a tube
+  for (let i = 0; i < pbl.count; i++) { const x = pbl.getX(i), z = pbl.getZ(i); if (z > 0) pbl.setZ(i, z * (1 + 0.13 * Math.exp(-((x / 0.05) ** 2)))); }
+  bl.computeVertexNormals(); add(tagMesh(bl, 'label'));
+  const byc = (bt0 + bt1) / 2, bzc = 0.1315 + 0.00425;   // the buckle's back 0.8 mm into the band at its sides (the band curves back there), its front 3.7 mm proud at the middle
+  for (const yb of [byc - 0.023, byc + 0.013]) add(rwBox(0.044, 0.01, 0.0085, 0, yb, bzc, 'label'));
+  for (const s of [-1, 1]) add(rwBox(0.01, 0.026, 0.0085, s * 0.017, byc - 0.013, bzc, 'label'));
+  add(rwBox(0.026, 0.004, 0.005, 0, byc - 0.002, bzc + 0.001, 'label'));   // the prong across the opening
   // the gorget is fitted INSIDE the helmet's steel at its rim (x radius = the shell's middle), so the helmet sits on it
   const hk = MDV_HELM_A[P.helm] ? P.helm : 'great', gs = (MDV_HELM_A[hk] - 0.0037) / 0.1145;
   add(tagMesh(fdLathe([[0, 1.41], [0.125, 1.41], [0.118, 1.45], [0.112, 1.48], [0.08, 1.53], [0, 1.535]], 32).scale(gs, 1, 1), 'glass'));
