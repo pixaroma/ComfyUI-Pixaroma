@@ -16407,12 +16407,16 @@ function bustMesh() {
 // of snow blocks (each a patch of the dome's surface, 1.2 cm gaps between them, every other course shifted by half a
 // block) over a slightly smaller solid inner dome that shows in the joints; a capstone; a vaulted tunnel 1 m long; the
 // dark doorway at its back; a round ice window on the side. Size 0.7 = a small one
-const IGLOO_ZONES = 'Zones colours: red = the snow blocks, yellow = the joints between them, green = the snow pad, blue = the ice window, purple = the dark doorway.';
-const IGLOO_DEF = { size: 1 };
-const IGLOO_PRESETS = [['Igloo', {}], ['Small igloo', { size: 0.7 }]];
-const IGLOO_TABS = [{ id: 'shape', name: 'Igloo', rows: [srow('size', 'Size', 0.5, 1.5, 0.05, { nice: [0.7, 1.2] })] }];
-const iglooWords = P => `A ${P.size < 0.85 ? 'small ' : ''}snow-block igloo on a pad of snow: a dome built from courses of snow blocks, a low vaulted entrance tunnel, a round ice window.`;
+// (12-07 sizeonly) 'Small igloo' was the same igloo at 0.7 x (the editor re-frames it: one picture twice); it is now a
+// QUINZHEE (a new Kind row), a different real snow shelter: a mound of piled snow hollowed out from inside
+const IGLOO_ZONES = P => P.kind === 'quinzhee' ? 'Zones colours: red = the snow mound, green = the trampled snow pad round it (and the floor inside), yellow = the ends of the guide sticks.' : 'Zones colours: red = the snow blocks, yellow = the joints between them, green = the snow pad, blue = the ice window, purple = the dark doorway.';
+const IGLOO_DEF = { kind: 'blocks', size: 1 };
+const IGLOO_PRESETS = [['Igloo', {}], ['Quinzhee (snow mound shelter)', { kind: 'quinzhee' }]];
+const IGLOO_TABS = [{ id: 'shape', name: 'Igloo', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['blocks', 'Snow-block igloo'], ['quinzhee', 'Quinzhee (hollowed mound)']] }, srow('size', 'Size', 0.5, 1.5, 0.05, { nice: [0.7, 1.2] })] }];
+const iglooWords = P => P.kind === 'quinzhee' ? `A ${P.size < 0.85 ? 'small ' : ''}quinzhee snow shelter on a pad of trampled snow: a big rounded mound of piled snow, hollowed out from inside with walls about 30 cm thick, a low arched crawl-in entrance, a small vent hole near the top, the ends of the guide sticks poking out of the snow.`
+  : `A ${P.size < 0.85 ? 'small ' : ''}snow-block igloo on a pad of snow: a dome built from courses of snow blocks, a low vaulted entrance tunnel, a round ice window.`;
 function iglooMesh(P) {
+  if (P.kind === 'quinzhee') return quinzheeMesh(P);
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 1.6, K = 10, D = Math.PI / 2 / K, gp = 0.012;
   add(tagMesh(new THREE.CylinderGeometry(2.4, 2.5, 0.06, 64).translate(0, 0.03, 0), 'foot'));   // the snow pad
   const arc = []; for (let i = 0; i <= 24; i++) { const a = Math.PI / 2 * i / 24; arc.push(new THREE.Vector2(Math.max(0.001, (R - 0.02) * Math.cos(a)), (R - 0.02) * Math.sin(a))); }
@@ -16433,6 +16437,42 @@ function iglooMesh(P) {
   add(tagMesh(new THREE.CircleGeometry(0.4, 24, 0, Math.PI).translate(0, 0, 1.61), 'liquid'));   // the dark doorway at the tunnel's back, 1 cm in front of the blocks' highest point there (at 1.52 it was inside the dome)
   const wa = Math.PI / 6, wy = R * Math.sin(wa), wx = R * Math.cos(wa);
   add(tagMesh(new THREE.CylinderGeometry(0.22, 0.22, 0.06, 32).rotateZ(wa - Math.PI / 2).translate(wx + 0.005, wy, 0).rotateY(-Math.PI / 4), 'glass'));   // the ice window, 3.5 cm proud of the blocks
+  g.scale.setScalar(P.size); return centreGroup(new THREE.Group().add(g));
+}
+// QUINZHEE (12-07 sizeonly; built after the outdoor schools' how-tos: a pile of settled snow about 3 m across, hollowed out
+// to walls about 30 cm thick, 30-45 cm sticks pushed in as thickness guides, a low crawl-in entrance on the downwind
+// side, a vent hole near the top). ONE snow field through sdNets (3 cm grid: the 30 cm wall is 10 steps, the 15 cm vent
+// 5; a 12 cm vent came out torn): an ellipsoid mound with a flared foot of slumped snow and soft lumps, minus the cavity, the arched entrance
+// (its edge rounded 8 cm) and the vent; the trampled pad is the floor inside; the sticks found ON the field's surface
+// (bisection along a ray) and pushed in along its normal, 4-7 cm left showing
+let QZ_GEO = null;
+const qzOuter = (x, y, z) => { const m = sdMin(sdEllF(x, y, z, 0, -0.05, 0, 1.5, 1.8, 1.38), sdEllF(x, y, z, 0, -0.12, 0, 1.9, 0.42, 1.8), 0.45);
+  return m + 0.035 * rsNoise(x * 1.6 + 3.1, y * 1.6, z * 1.6 + 7.3) + 0.012 * rsNoise(x * 5 + 11, y * 5, z * 5 - 4); };
+const qzField = (x, y, z) => { let f = Math.max(qzOuter(x, y, z), -sdEllF(x, y, z, 0, 0.04, -0.02, 1.13, 1.4, 1.02));   // the shell: the mound minus the cavity
+  const ar = y > 0.3 ? Math.sqrt(x * x + (y - 0.3) * (y - 0.3)) - 0.33 : Math.abs(x) - 0.33; f = sdMax(f, -Math.max(ar, 0.6 - z), 0.08);   // the arched entrance toward +z, 66 cm wide and 63 cm high
+  const vx = x - 0.3, vy = y - 1.2, vz = z + 0.25, t = vx * 0.3178 + vy * 0.9081 + vz * -0.2724;   // the vent: a 15 cm hole up and out through the roof
+  if (t > 0) f = sdMax(f, -(Math.sqrt(Math.max(0, vx * vx + vy * vy + vz * vz - t * t)) - 0.075), 0.05);
+  return sdMax(f, -y, 0.05); };   // the floor cut blended (a hard cut folded the surface-nets row along it; the blend stays under the 4 cm pad)
+function quinzheeMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  if (!QZ_GEO) QZ_GEO = sdNets(qzField, [-2.05, -0.06, -2.0], [2.05, 1.9, 2.05], 0.03);
+  const mm = add(tagMesh(QZ_GEO.clone(), 'cap')); mm.userData.noSoft = true;
+  // the pad of trampled snow (4 cm, a low rounded edge 2.27 m round; an edge thinning out to nothing lay ON the floor and
+  // drew a black saw-tooth ring): the floor in the doorway and inside too
+  add(tagMesh(fdLathe([[0, 0], [2.25, 0], [2.265, 0.006], [2.262, 0.013], [2.24, 0.02], [2.18, 0.027], [1.95, 0.036], [1.6, 0.04], [0, 0.04]], 128), 'foot'));
+  // the guide sticks: 16 ends round the mound (none in the doorway or the vent), each found on the surface along a ray from
+  // inside and pushed in along the surface normal, tilted a little, 4-7 cm showing
+  const rnd = pirRand(23), sticks = [], c0 = btV(0, 0.45, 0), up = btV(0, 1, 0);
+  for (let i = 0; i < 40 && sticks.length < 16; i++) { const az = rnd() * Math.PI * 2, el = 0.15 + rnd() * 1.1, d = btV(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
+    if (Math.abs(az - Math.PI * 2 * Math.round(az / (Math.PI * 2))) < 0.55 && el < 0.7) continue;   // the doorway side, low down
+    let lo = 0.2, hi = 3; for (let k = 0; k < 30; k++) { const md = (lo + hi) / 2, p = c0.clone().addScaledVector(d, md); if (qzOuter(p.x, p.y, p.z) < 0) lo = md; else hi = md; }
+    const p = c0.clone().addScaledVector(d, (lo + hi) / 2), e = 0.004; if (p.y < 0.25) continue;
+    const n = btV(qzOuter(p.x + e, p.y, p.z) - qzOuter(p.x - e, p.y, p.z), qzOuter(p.x, p.y + e, p.z) - qzOuter(p.x, p.y - e, p.z), qzOuter(p.x, p.y, p.z + e) - qzOuter(p.x, p.y, p.z - e)).normalize();
+    if (Math.abs(qzField(p.x, p.y + 0.001, p.z) - qzOuter(p.x, p.y + 0.001, p.z)) > 0.002) continue;   // a cut (the vent) is there: no stick
+    if (sticks.some(q => q.distanceTo(p) < 0.45)) continue;
+    const dir = n.clone().add(btV(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(0.25)).normalize(), L = 0.06 + 0.04 * rnd(), r = 0.011 + 0.004 * rnd();
+    const sg = fdLathe([[0, -0.14], [r, -0.14], [r, L - 0.003], [r * 0.8, L - 0.0005], [r * 0.3, L], [0, L]], 12).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, dir)).translate(p.x, p.y, p.z);
+    sticks.push(p); add(tagMesh(sg, 'label')); }
   g.scale.setScalar(P.size); return centreGroup(new THREE.Group().add(g));
 }
 // OBELISK (REAL size, an Egyptian-style stone obelisk: a two-step plinth 2 m square, a square shaft tapering from 1 m to
@@ -17733,12 +17773,47 @@ function stopwatchMesh(P) {
 // the rotor), 8 diamond deflectors on the track; the rotor (its own lathe: the number ring, the pocket ring 5 mm lower,
 // the cone up to the hub, 1 mm into the bowl's floor), 37 frets between the pockets and number dividers on the ring, a
 // chrome turret with four arms ending in balls, the ball resting in a pocket. Built for 82 cm, scaled
-const RLT_ZONES = 'Zones colours: red = the wooden bowl, yellow = the rotor, purple = the frets and dividers, blue = the turret and diamonds, green = the ball.';
-const RLT_DEF = { d: 0.82 };
-const RLT_PRESETS = [['Roulette wheel', {}], ['Table-top roulette wheel', { d: 0.45 }]];
-const RLT_TABS = [{ id: 'shape', name: 'Roulette', rows: [srow('d', 'Diameter', 0.3, 0.9, 0.01)] }];
-const rouletteWords = P => `A casino roulette wheel ${Math.round(P.d * 100)} cm across: a wooden bowl with diamond deflectors on the ball track, the rotor with 37 numbered pockets, a chrome turret with four arms, the ball in a pocket.`;
+// (12-07 sizeonly) 'Table-top roulette wheel' was the same wheel at 45 cm (the editor re-frames it: one picture twice); it
+// is now a tabletop PRIZE WHEEL (a new Kind row), the other real spinning gambling wheel: a wheel of fortune on a stand
+const RLT_ZONES = P => P.kind === 'prize' ? 'Zones colours: red = the wheel disc, yellow and purple = the segments in turn, blue = the rim, the segment lines and the hub, green = the stand (base, pole, pointer bracket), purple = the pegs and the flapper.' : 'Zones colours: red = the wooden bowl, yellow = the rotor, purple = the frets and dividers, blue = the turret and diamonds, green = the ball.';
+const RLT_DEF = { kind: 'casino', d: 0.82 };
+const RLT_PRESETS = [['Roulette wheel', {}], ['Tabletop prize wheel', { kind: 'prize', d: 0.61 }]];
+const RLT_TABS = [{ id: 'shape', name: 'Roulette', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['casino', 'Casino roulette'], ['prize', 'Prize wheel on a stand']] }, srow('d', 'Diameter', 0.3, 0.9, 0.01)] }];
+const rouletteWords = P => P.kind === 'prize' ? `A tabletop prize wheel (a wheel of fortune) ${Math.round(P.d * 100)} cm across standing on a pole in a flat base: the wheel divided into 14 segments by raised lines, a metal peg at every segment line round the edge, a hub cap in the middle, a flapper pointer at the top that clicks over the pegs.`
+  : `A casino roulette wheel ${Math.round(P.d * 100)} cm across: a wooden bowl with diamond deflectors on the ball track, the rotor with 37 numbered pockets, a chrome turret with four arms, the ball in a pocket.`;
+// the PRIZE WHEEL (12-07 sizeonly; after the 24 in tabletop wheels sold for fairs and trade shows: a 61 cm wheel, a
+// 40 x 21 cm base, about 70 cm tall, 14 slots, a plastic flapper that clicks between the pegs). Built for 61 cm, scaled:
+// the base board, a square pole up to the axle, the wheel spinning on the axle in front of it (a washer between), the
+// segments 1 mm proud between raised lines, a raised rim, a domed hub cap, 14 pegs between the segments, and a steel
+// strip up behind the wheel and over its top holding the flapper among the pegs at 12 o'clock
+function rltPrize(P) {
+  const parts = { cap: [], label: [], liquid: [], glass: [], foot: [] }, s = clamp(+P.d || 0.61, 0.3, 0.9) / 0.61, R = 0.305, yc = 0.39, N = 14;
+  const toZ = geo => geo.rotateX(Math.PI / 2);   // a lathe / cylinder axis (y) turned to the wheel's axle (+z toward the viewer)
+  const ring = (r0, r1, z0, z1, rd, n = 96) => { const cr = (r0 + r1) / 2, hr = (r1 - r0) / 2, hz = (z1 - z0) / 2, rr = Math.min(rd, hr, hz), pr = [[cr, -hz]];   // a rounded-section ring round the axle, from z0 to z1
+    for (const [x, y, a0] of [[cr + hr - rr, -hz + rr, -Math.PI / 2], [cr + hr - rr, hz - rr, 0], [cr - hr + rr, hz - rr, Math.PI / 2], [cr - hr + rr, -hz + rr, Math.PI]]) for (let k = 0; k <= 4; k++) { const a = a0 + Math.PI / 2 * k / 4; pr.push([x + rr * Math.cos(a), y + rr * Math.sin(a)]); }
+    pr.push([cr, -hz]); return toZ(fdLathe(pr, n)).translate(0, 0, (z0 + z1) / 2); };
+  // the base board, the pole's foot plate, the square pole up to just over the axle
+  parts.foot.push(sfBox(0.4, 0.025, 0.21, 0, 0, -0.02, 'foot', 0.006).geometry, sfBox(0.07, 0.006, 0.07, 0, 0.024, -0.0125, 'foot', 0.002).geometry, sfBox(0.025, yc + 0.03 - 0.028, 0.025, 0, 0.028, -0.0125, 'foot', 0.003).geometry);
+  // the strip: up from inside the pole's top, behind the wheel (17 mm clear of it), over the top and forward to the pegs
+  const yt = yc + R + 0.025; parts.foot.push(sfBox(0.022, yt - (yc + 0.01), 0.004, 0, yc + 0.01, -0.006, 'foot', 0.0012).geometry, sfBox(0.022, 0.004, 0.072, 0, yt - 0.004, 0.028, 'foot', 0.0012).geometry);
+  // the flapper: a tapered tab hanging from the strip's front end, its rounded tip between the two top pegs
+  const fl = new THREE.Shape(); fl.moveTo(-0.012, 0); fl.lineTo(0.012, 0); fl.lineTo(0.004, -(yt - yc - 0.268)); fl.quadraticCurveTo(0, -(yt - yc - 0.262), -0.004, -(yt - yc - 0.268)); fl.closePath();
+  parts.liquid.push(new THREE.ExtrudeGeometry(fl, { depth: 0.002, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0008, bevelSegments: 4, curveSegments: 8 }).translate(0, yt - 0.002, 0.055));
+  // the axle and its washer, the wheel disc (2 cm), the rim, the segment lines, the segments in two zones, the hub cap
+  parts.glass.push(toZ(new THREE.CylinderGeometry(0.008, 0.008, 0.06, 20)).translate(0, yc, 0.018), ring(0.008, 0.02, -0.001, 0.0155, 0.002, 48).translate(0, yc, 0));
+  parts.cap.push(ring(0.008, R, 0.015, 0.035, 0.004, 128).translate(0, yc, 0));
+  parts.glass.push(ring(R - 0.014, R - 0.001, 0.034, 0.04, 0.0025, 128).translate(0, yc, 0));   // 1 mm inside the disc's edge (flush with it, the two faces fought)
+  const a0 = Math.PI / 2 - Math.PI / N;   // a segment line just to one side of 12 o'clock, so the flapper hangs in the middle of a segment's gap between two pegs
+  for (let k = 0; k < N; k++) { const a = a0 + k * 2 * Math.PI / N, c = Math.cos(a), sn = Math.sin(a);
+    parts.glass.push(sfBox(R - 0.06, 0.004, 0.003, 0, -0.002, 0, 'glass', 0.001).geometry.rotateX(Math.PI / 2).translate((R - 0.06) / 2 + 0.046, 0, 0.0365).rotateZ(a).translate(0, yc, 0));   // a raised line, 2.5 mm proud
+    (k % 2 ? parts.label : parts.liquid).push(toZ(fdLathe([[0.05, 0], [R - 0.012, 0], [R - 0.012, 0], [R - 0.012, 0.0012], [R - 0.012, 0.0012], [0.05, 0.0012], [0.05, 0.0012], [0.05, 0]], 24, a + Math.PI / 2, 2 * Math.PI / N)).translate(0, yc, 0.0348));   // the segment, 1 mm proud, its ends under the lines; every corner doubled (crisp: averaged corners tilted the whole face, 658 zigzag pairs)
+    const pr = R - 0.022; parts.liquid.push(toZ(fdLathe([[0, 0], [0.0035, 0], [0.0035, 0.024], [0.005, 0.025], [0.005, 0.027], [0.0035, 0.029], [0, 0.0295]], 16)).translate(pr * c, yc + pr * sn, 0.033)); }   // a peg, 2 mm into the disc, a domed head
+  parts.glass.push(toZ(fdLathe([[0, 0], [0.05, 0], [0.05, 0.004], [0.046, 0.009], [0.035, 0.015], [0.018, 0.019], [0, 0.02]], 64)).translate(0, yc, 0.034));   // the hub cap over the segments' inner ends
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]).scale(s, s, s), z));
+  return centreGroup(new THREE.Group().add(g));
+}
 function rouletteMesh(P) {
+  if (P.kind === 'prize') return rltPrize(P);
   const V2 = (r, y) => new THREE.Vector2(r, y), parts = { cap: [], label: [], liquid: [], glass: [], foot: [] };
   const strips = pr => tcMerge(pr.slice(0, -1).map((p, i) => new THREE.LatheGeometry([p, pr[i + 1]], 96)));
   // the bowl: the rim's inner edge drops to the ball track (0.34, 0.085) -> (0.30, 0.07), then the lower track to the floor
@@ -42796,7 +42871,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   silo: 'silo grain silo farm tower storage concrete dome agriculture feed',
   tipi: 'tipi teepee tepee wigwam tent cone tent native lodge canvas poles camp',
   obelisk: 'obelisk egyptian egypt monument monolith needle pillar hieroglyphs stone pharaoh ancient',
-  igloo: 'igloo snow house snow blocks ice dome arctic eskimo inuit winter shelter',
+  igloo: 'igloo snow house snow blocks ice dome arctic eskimo inuit winter shelter quinzhee quinzee snow mound snow cave',
   bust: 'bust statue bust marble head sculpture classical roman greek museum portrait plaster',
   carousel: 'carousel merry-go-round merry go round roundabout carrousel horses fairground funfair amusement park ride carnival',
   ferriswheel: 'ferris wheel big wheel observation wheel fairground funfair amusement park fair ride carnival',
