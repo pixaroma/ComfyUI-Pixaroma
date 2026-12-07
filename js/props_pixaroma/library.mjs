@@ -12151,6 +12151,8 @@ function micHead(zoneG) { const g = new THREE.Group(), V2 = (x, y) => new THREE.
   gr.computeVertexNormals(); fmSmoothSeams(gr); gr.translate(0, 0.162, 0); g.add(tagMesh(gr, zoneG)); return g; }   // (12-07 bath) fmSmoothSeams: the grille's pole showed a star from above
 function micMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = P.h, V2 = (x, y) => new THREE.Vector2(x, y);
+  // (12-07) "No stand": the mic alone (no clip), tilted 0.55 rad from upright as on the round stand, its tail on the floor
+  if (P.stand === 'none') { const mic = micHead(P.grille === 'dark' ? 'cap' : 'label'); mic.rotation.x = 0.55; add(mic); return centreGroup(new THREE.Group().add(g)); }
   let top;
   if (P.stand === 'round') { add(tagMesh(new THREE.LatheGeometry([[0.0005, 0], [0.125, 0], [0.128, 0.006], [0.12, 0.016], [0.06, 0.03], [0.02, 0.036], [0.0005, 0.036]].map(([r, y]) => V2(r, y)), 64), 'foot'));
     add(tagMesh(muRod(muV(0, 0.02, 0), muV(0, H * 0.62, 0), 0.012, 20), 'label')); add(tagMesh(muRod(muV(0, H * 0.6, 0), muV(0, H, 0), 0.0085, 18), 'label'));
@@ -12248,8 +12250,11 @@ const GT_TABS = [{ id: 'shape', name: 'Guitar', rows: [{ k: 'body', l: 'Body', t
 const guitarWords = P => 'An acoustic ' + (P.body === 'jumbo' ? 'jumbo guitar with a wide round lower body' : 'dreadnought guitar') + ' lying on its back: a round soundhole with a rosette, a bridge, six strings, frets and six tuners.';
 const MC_DEF = { stand: 'round', h: 1.45, grille: 'light' };
 const MC_PRESETS = [['Microphone on a stand', {}], ['Microphone on a boom', { stand: 'boom', h: 1.5 }], ['Short stand', { h: 0.9 }], ['Dark grille', { grille: 'dark' }]];
-const MC_TABS = [{ id: 'shape', name: 'Microphone', rows: [{ k: 'stand', l: 'Stand', type: 'choice', opts: [['round', 'Round base'], ['boom', 'Tripod boom']] }, srow('h', 'Height', 0.6, 1.9, 0.01), { k: 'grille', l: 'Grille', type: 'choice', opts: [['light', 'Light'], ['dark', 'Dark']] }] }];
-const micWords = P => `A stage microphone with a ${P.grille === 'dark' ? 'dark ' : ''}ball grille in a clip on a ${P.stand === 'round' ? 'round-base stand' : 'tripod boom stand'}.`;
+const MC_TABS = [{ id: 'shape', name: 'Microphone', rows: [{ k: 'stand', l: 'Stand', type: 'choice', opts: [['round', 'Round base'], ['boom', 'Tripod boom'], ['none', 'No stand (handheld)']], rnd: [0.45, 0.4, 0.15] }, srow('h', 'Height', 0.6, 1.9, 0.01), { k: 'grille', l: 'Grille', type: 'choice', opts: [['light', 'Light'], ['dark', 'Dark']] }] }];
+const micWords = P => P.stand === 'none' ? `A handheld stage microphone with a ${P.grille === 'dark' ? 'dark ' : ''}ball grille, no stand, standing tilted on the end of its handle.`
+  : `A stage microphone with a ${P.grille === 'dark' ? 'dark ' : ''}ball grille in a clip on a ${P.stand === 'round' ? 'round-base stand' : 'tripod boom stand'}.`;
+const micOff = (k, P) => k === 'h' && P.stand === 'none';
+const micZones = P => P.stand === 'none' ? `Zones colours: red = the handle${P.grille === 'dark' ? ' and the ball grille' : ', yellow = the ball grille'}.` : MUS_ZONES;
 const DR_DEF = { kind: 'snare' };
 const DR_PRESETS = [['Snare drum', {}], ['Floor tom', { kind: 'tom' }], ['Kick drum', { kind: 'kick' }]];
 const DR_TABS = [{ id: 'shape', name: 'Drum', rows: [{ k: 'kind', l: 'Drum', type: 'choice', opts: [['snare', 'Snare'], ['tom', 'Floor tom'], ['kick', 'Kick']] }] }];
@@ -20879,18 +20884,24 @@ function tyreSwingMesh(P) {
 // Boompole Pro class), as many sections pulled out as the reach needs, held in the grip head of a C-stand: a riser in a
 // base column on a turtle base of three straight legs at three heights (the highest under the boom), rubber feet, a shot
 // bag over that leg; the mic cable wound loosely round the pole, over the top through the grip head, down to the floor)
-const BOOM_ZONES = 'Zones colours: red = the stand and the boom pole, yellow = the grip head, the locks, knobs and the mount, blue = the windshield or the microphone, green = the rubber feet, the pole\'s end cap and the shot bag, purple = the cable.';
-const BOOM_DEF = { cover: 'fur', reach: 1.8, h: 1.9, bag: 'yes' };
+// (12-07) "No stand": the boom pole, the mic and the cable wound round the pole (ending in a plug at the back end) alone,
+// at the same 10 deg rise, its back end on the floor (a boom operator holds it); no C-stand, no shot bag
+const BOOM_ZONES = P => P.stand === 'none' ? 'Zones colours: red = the boom pole, yellow = the locks, the mount and the cable plug, blue = the windshield or the microphone, green = the pole\'s end cap, purple = the cable.'
+  : 'Zones colours: red = the stand and the boom pole, yellow = the grip head, the locks, knobs and the mount, blue = the windshield or the microphone, green = the rubber feet, the pole\'s end cap and the shot bag, purple = the cable.';
+const BOOM_DEF = { cover: 'fur', reach: 1.8, h: 1.9, bag: 'yes', stand: 'on' };
 const BOOM_PRESETS = [['Boom mic on a stand', {}], ['Boom mic, windshield without fur', { cover: 'basket' }], ['Boom mic, bare shotgun mic', { cover: 'bare' }], ['Boom mic, long reach', { reach: 2.5, h: 2.2 }], ['Boom mic, low and short', { reach: 1.1, h: 1.5, bag: 'no' }]];
-const BOOM_TABS = [{ id: 'shape', name: 'Boom mic', rows: [{ k: 'cover', l: 'Microphone', type: 'choice', opts: [['fur', 'In a furry windshield'], ['basket', 'In a windshield, no fur'], ['bare', 'Bare, in a shock mount']] }, srow('reach', 'Boom reach (m)', 1.0, 2.6, 0.05), srow('h', 'Stand height (m)', 1.4, 2.4, 0.05), { k: 'bag', l: 'Shot bag', type: 'choice', opts: [['yes', 'Over a leg'], ['no', 'None']] }] }];
-const boomMicWords = P => `A film set boom microphone: ${P.cover === 'bare' ? 'a bare shotgun microphone in a shock mount' : P.cover === 'basket' ? 'a shotgun microphone in a ribbed windshield' : 'a shotgun microphone in a long-haired furry windshield'} hanging from the end of a telescoping carbon boom pole reaching about ${P.reach.toFixed(1)} m out, held in the grip head of a C-stand about ${P.h.toFixed(1)} m tall on three legs with rubber feet${P.bag === 'yes' ? ', a shot bag over one leg' : ''}, the mic cable wound round the pole and down to the floor.`;
+const BOOM_TABS = [{ id: 'shape', name: 'Boom mic', rows: [{ k: 'cover', l: 'Microphone', type: 'choice', opts: [['fur', 'In a furry windshield'], ['basket', 'In a windshield, no fur'], ['bare', 'Bare, in a shock mount']] }, srow('reach', 'Boom reach (m)', 1.0, 2.6, 0.05), srow('h', 'Stand height (m)', 1.4, 2.4, 0.05), { k: 'bag', l: 'Shot bag', type: 'choice', opts: [['yes', 'Over a leg'], ['no', 'None']] }, NOSTAND('stand', 'On its C-stand', 'No stand')] }];
+const boomOff = (k, P) => P.stand === 'none' && (k === 'h' || k === 'bag');
+const boomMicWords = P => P.stand === 'none' ? `A film set boom microphone, no stand: ${P.cover === 'bare' ? 'a bare shotgun microphone in a shock mount' : P.cover === 'basket' ? 'a shotgun microphone in a ribbed windshield' : 'a shotgun microphone in a long-haired furry windshield'} hanging from the end of a telescoping carbon boom pole about ${(P.reach + 0.4).toFixed(1)} m long, the pole's back end resting on the floor and rising gently toward the microphone, the mic cable wound round the pole to a plug at its back end.`
+  : `A film set boom microphone: ${P.cover === 'bare' ? 'a bare shotgun microphone in a shock mount' : P.cover === 'basket' ? 'a shotgun microphone in a ribbed windshield' : 'a shotgun microphone in a long-haired furry windshield'} hanging from the end of a telescoping carbon boom pole reaching about ${P.reach.toFixed(1)} m out, held in the grip head of a C-stand about ${P.h.toFixed(1)} m tall on three legs with rubber feet${P.bag === 'yes' ? ', a shot bag over one leg' : ''}, the mic cable wound round the pole and down to the floor.`;
 function boomMicMesh(P) {
   const parts = { cap: [], glass: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), nz = sfValue(57);
   const H = Math.max(1.4, Math.min(2.4, P.h)), reach = Math.max(1.0, Math.min(2.6, P.reach));
   const rod = (a, b, r, zn, seg = 16, hs = 1) => { const d = b.clone().sub(a); parts[zn].push(new THREE.CylinderGeometry(r, r, d.length(), seg, hs).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)); };
   // the turtle base: three straight 22 mm legs from collars at three heights on the base column, each cut level 1 mm into
   // its rubber foot (lcTube); the foot is stretched along the leg to hold the cut's long ellipse (r / sin of the leg's slope)
-  const legs = [];
+  const legs = [], ON = P.stand !== 'none';
+  if (ON) {
   for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3, yc = 0.36 - 0.06 * k, top = V(0, yc, 0), far = V(0.48 * Math.cos(a), 0, 0.48 * Math.sin(a)), yCut = 0.021;
     const d = far.clone().sub(top), fc = top.clone().addScaledVector(d, (yCut - top.y) / d.y), sl = -d.y / d.length(), fs = Math.max(1, (0.011 / sl + 0.004) / 0.02);
     parts.cap.push(lcTube(top, far, 0.011, yCut)); parts.foot.push(new THREE.CylinderGeometry(0.02, 0.022, 0.022, 24).scale(fs, 1, 1).rotateY(-a).translate(fc.x, 0.011, fc.z));
@@ -20903,6 +20914,7 @@ function boomMicMesh(P) {
   parts.label.push(sfBox(0.026, 0.032, 0.046, 0, H - 0.052, 0, 'label', 0.003).geometry);
   for (const s of [-1, 1]) parts.label.push(new THREE.CylinderGeometry(0.03, 0.03, 0.012, 32).rotateX(Math.PI / 2).translate(0, H, s * 0.016));
   rod(V(0, H, 0.02), V(0, H, 0.065), 0.0045, 'label', 10); rod(V(0, H - 0.03, 0.067), V(0, H + 0.03, 0.067), 0.006, 'label', 12);
+  }
   // the boom pole, tilted up 10 deg toward +x through the grip head: 0.4 m behind it, `reach` in front. The base section
   // shows 0.75 m and each section pulled out up to 0.6 m (so a short reach leaves the thin ones inside); a twist lock at
   // each joint (3 mm proud), a rubber cap on the back end, a 3/8" stud at the tip
@@ -20961,12 +20973,15 @@ function boomMicMesh(P) {
   for (let s = sa; s > sb; s -= 0.01) pts.push(onPole(s, 0));
   for (let s = sb; s >= se; s -= 0.01) pts.push(onPole(s, (Math.PI + 2 * Math.PI * m2) * (sb - s) / (sb - se)));
   const Q0 = pts[pts.length - 1];
-  pts.push(Q0.clone().add(V(-0.07, -0.08, 0)), V(Q0.x - 0.13, Q0.y * 0.55, 0.02), V(Q0.x - 0.18, 0.14, 0.05), V(Q0.x - 0.27, rc, 0.09), V(Q0.x - 0.45, rc, 0.15), V(Q0.x - 0.62, rc, 0.13));
+  if (!ON) {   // no stand: the cable leaves the pole's underside near its back end and ends 3 cm on in an XLR plug, along the pole
+    const Q1 = Q0.clone().addScaledVector(dir, -0.04).addScaledVector(up, -0.012), Q2 = Q1.clone().addScaledVector(dir, -0.03);
+    pts.push(Q1, Q2); parts.label.push(new THREE.CylinderGeometry(0.0095, 0.0095, 0.05, 24, 3).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dir)).translate(...Q2.clone().addScaledVector(dir, -0.022).toArray())); }
+  else pts.push(Q0.clone().add(V(-0.07, -0.08, 0)), V(Q0.x - 0.13, Q0.y * 0.55, 0.02), V(Q0.x - 0.18, 0.14, 0.05), V(Q0.x - 0.27, rc, 0.09), V(Q0.x - 0.45, rc, 0.15), V(Q0.x - 0.62, rc, 0.13));
   for (let i = pts.length - 1; i > 0; i--) if (pts[i].distanceTo(pts[i - 1]) < 0.001) pts.splice(i, 1);   // (12-06, tube kinks) a wrap ends where the next run starts: the doubled point made an 88 degree cusp (long reach)
   const cg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), pts.length * 4, rc, 8), cpp = cg.attributes.position;
-  for (let i = 0; i < cpp.count; i++) if (cpp.getY(i) < 0) cpp.setY(i, 0);   // the floor part may dip a hair under the floor
+  if (ON) for (let i = 0; i < cpp.count; i++) if (cpp.getY(i) < 0) cpp.setY(i, 0);   // the floor part may dip a hair under the floor
   cg.computeVertexNormals(); parts.liquid.push(cg);
-  if (P.bag === 'yes') {   // a shot bag over the high leg 33 cm out: two 22 x 14 cm pouches of shot on the floor either side
+  if (P.bag === 'yes' && ON) {   // a shot bag over the high leg 33 cm out: two 22 x 14 cm pouches of shot on the floor either side
     // (soft sacks: a squashed ball, flat where it sits, slumped and creased by noise), the web over the leg
     const L0 = legs[0], x0 = 0.33, yl = L0.top.y + L0.d.y * x0 / L0.d.x, yt = yl + 0.011 * L0.d.length() / L0.d.x;   // the leg's centre and top there
     for (const s of [-1, 1]) { const sk = new THREE.SphereGeometry(1, 40, 20), kp = sk.attributes.position;
@@ -32058,11 +32073,12 @@ function showerMesh(P) {
 // 47 mm); a lathe bell with a rolled lip and a plugged throat; the curved neck and the mouthpiece with its reed and
 // ligature; key cups on tone-hole chimneys (the front stack with pearl buttons), two key rods on posts, a strap ring.
 // The bell side is +x, the keys face +z; the stand's padded cradle holds the bow, a padded bar rests on the body's back.
-const SAX_ZONES = 'Zones colours: blue = the brass body, neck and bell, red = the key cups, rods, the neck receiver, the strap ring and the ligature, yellow = the pearl buttons and the reed, purple = the mouthpiece, green = the stand.';
-const SAX_DEF = { kind: 'alto' };
+// (12-07) "No stand": the sax alone, upright on the bottom of its bow (as a player holds it), the stand's green gone
+const SAX_ZONES = P => `Zones colours: blue = the brass body, neck and bell, red = the key cups, rods, the neck receiver, the strap ring and the ligature, yellow = the pearl buttons and the reed, purple = the mouthpiece${P.stand === 'none' ? '' : ', green = the stand'}.`;
+const SAX_DEF = { kind: 'alto', stand: 'on' };
 const SAX_PRESETS = [['Alto saxophone', {}], ['Tenor saxophone', { kind: 'tenor' }]];
-const SAX_TABS = [{ id: 'shape', name: 'Saxophone', rows: [{ k: 'kind', l: 'Size', type: 'choice', opts: [['alto', 'Alto'], ['tenor', 'Tenor']] }] }];
-const saxWords = P => `A${P.kind === 'tenor' ? ' tenor' : 'n alto'} saxophone standing upright on a small folding stand: a curved brass body with a U-shaped bow at the bottom, the flared bell turned up, rows of key cups with pearl buttons, a curved neck and a black mouthpiece.`;
+const SAX_TABS = [{ id: 'shape', name: 'Saxophone', rows: [{ k: 'kind', l: 'Size', type: 'choice', opts: [['alto', 'Alto'], ['tenor', 'Tenor']] }, NOSTAND()] }];
+const saxWords = P => `A${P.kind === 'tenor' ? ' tenor' : 'n alto'} saxophone standing upright ${P.stand === 'none' ? 'on the bottom of its bow, no stand' : 'on a small folding stand'}: a curved brass body with a U-shaped bow at the bottom, the flared bell turned up, rows of key cups with pearl buttons, a curved neck and a black mouthpiece.`;
 function saxophoneMesh(P) {
   const g = new THREE.Group(), S = new THREE.Group(), add = m => { g.add(m); return m; }, sx = m => { S.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z);
   const R = 0.042, yT = 0.55, yB = 0.13, LB = yT - yB, rb = y => 0.0125 + 0.0145 * (yT - y) / LB, lift = 0.1;
@@ -32115,6 +32131,7 @@ function saxophoneMesh(P) {
   // ONE prong behind the body (the player's side, -x): an arm under the bow, up, a padded bar on the body's back
   // (two rods at z +-4.5 cm crossed the keys in front, close-up sax_cu1)
   const yc = yB - R + lift, rho = 0.0295 + 0.0075, arc = [];
+  if (P.stand !== 'none') {
   for (let a = 200; a <= 340; a += 10) arc.push(V(R, yc + rho * Math.sin(deg(a)), rho * Math.cos(deg(a))));
   add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arc), 24, 0.008, 12, false), 'foot'));
   for (const e of [arc[0], arc[arc.length - 1]]) add(tagMesh(new THREE.SphereGeometry(0.008, 12, 8).translate(e.x, e.y, e.z), 'foot'));
@@ -32124,6 +32141,7 @@ function saxophoneMesh(P) {
   const xb = -(rb(0.36) + 0.0075), yk = 0.36 + lift, xp = -0.045;
   add(chTube([V(R, 0.1, 0), V(xp, 0.1, 0), V(xp, yk, 0), V(xb, yk, 0)], 0.0042, 0.015, 'foot'));
   add(tkRod([xb, yk, -0.015], [xb, yk, 0.015], 0.008, 'foot', 16));   // +-2.6 cm ran into the key rod at phi 2.2 (r28)
+  }
   g.scale.setScalar(P.kind === 'tenor' ? 1.28 : 1);
   return centreGroup(new THREE.Group().add(g));
 }
@@ -39439,7 +39457,7 @@ const PROPS = {
   acorn: Object.assign(mkShape('acorn', ACORN_DEF, ACORN_PRESETS, ACORN_TABS, acornMesh, meshExtent(acornMesh), acornWords, () => false, ACORN_ZONES), { view: [30, 18] }),
   ukulele: Object.assign(mkShape('ukulele', UKE_DEF, UKE_PRESETS, UKE_TABS, ukuleleMesh, meshExtent(ukuleleMesh), ukeWords, () => false, UKE_ZONES), { view: [25, 50] }),
   compass: Object.assign(mkShape('compass', CMP_DEF, CMP_PRESETS, CMP_TABS, compassMesh, meshExtent(compassMesh), cmpWords, cmpOff, CMP_ZONES), { view: [30, 42] }),
-  mic: mkShape('microphone', MC_DEF, MC_PRESETS, MC_TABS, micMesh, meshExtent(micMesh), micWords, () => false, MUS_ZONES),
+  mic: mkShape('microphone', MC_DEF, MC_PRESETS, MC_TABS, micMesh, meshExtent(micMesh), micWords, micOff, micZones),
   drum: mkShape('drum', DR_DEF, DR_PRESETS, DR_TABS, drumMesh, meshExtent(drumMesh), drumWords, () => false, MUS_ZONES),
   turntable: Object.assign(mkShape('record player', TT_DEF, TT_PRESETS, TT_TABS, turntableMesh, meshExtent(turntableMesh), turntableWords, () => false, MUS_ZONES), { view: [25, 40] }),
   toaster: mkShape('toaster', TS_DEF, TS_PRESETS, TS_TABS, toasterMesh, meshExtent(toasterMesh), toasterWords, () => false, APP_ZONES),
@@ -39536,7 +39554,7 @@ const PROPS = {
   medicineball: mkShape('medicine ball', MBL_DEF, MBL_PRESETS, MBL_TABS, medBallMesh, meshExtent(medBallMesh), medBallWords, () => false, MBL_ZONES),
   handlamp: mkShape('railway hand lamp', RHL_DEF, RHL_PRESETS, RHL_TABS, handLampMesh, meshExtent(handLampMesh), handLampWords, () => false, RHL_ZONES),
   powerstrip: mkShape('power strip', PWS_DEF, PWS_PRESETS, PWS_TABS, powerStripMesh, meshExtent(powerStripMesh), powerStripWords, () => false, PWS_ZONES),
-  boommic: mkShape('boom mic', BOOM_DEF, BOOM_PRESETS, BOOM_TABS, boomMicMesh, meshExtent(boomMicMesh), boomMicWords, () => false, BOOM_ZONES),
+  boommic: mkShape('boom mic', BOOM_DEF, BOOM_PRESETS, BOOM_TABS, boomMicMesh, meshExtent(boomMicMesh), boomMicWords, boomOff, BOOM_ZONES),
   tyreswing: mkShape('tyre swing', TSW_DEF, TSW_PRESETS, TSW_TABS, tyreSwingMesh, meshExtent(tyreSwingMesh), tyreSwingWords, () => false, TSW_ZONES),
   pullduck: mkShape('pull-along duck', PLD_DEF, PLD_PRESETS, PLD_TABS, pullDuckMesh, meshExtent(pullDuckMesh), pullDuckWords, () => false, PLD_ZONES),
   butterchurn: mkShape('butter churn', BTC_DEF, BTC_PRESETS, BTC_TABS, butterChurnMesh, meshExtent(butterChurnMesh), butterChurnWords, () => false, BTC_ZONES),
