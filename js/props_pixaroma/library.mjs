@@ -30322,11 +30322,13 @@ function bxGlove(second) {
   g.add(bm, tagMesh(t, second ? 'liquid' : 'glass')); return g;
 }
 function boxingMesh(P) {
-  const g = new THREE.Group();
-  g.add(msRest(bxGlove(false)));
+  // (12-07 hunt) msRest rests a glove on its lowest point and one toward -x, but its weight is on the +x side: it would roll
+  // 2.9 deg (geo TIP-SMALL). tipz turns it that last 2.9 deg about z onto its true resting points and stands it on the floor again
+  const g = new THREE.Group(), tipz = (o, a) => { const w = o.children[0]; w.rotation.z += a; w.position.y = 0; o.updateMatrixWorld(true); w.position.y = -new THREE.Box3().setFromObject(o, true).min.y; return o; };
+  g.add(tipz(msRest(bxGlove(false)), 0.051));
   if (P.kind !== 'one') {
     // the left glove beside it, turned a little (both thumbs up, as a pair is put down)
-    const t = new THREE.Group().add(msRest(bxGlove(true))); t.position.set(0.025, 0, -0.2); t.rotation.y = -0.3; g.add(t);
+    const t = new THREE.Group().add(tipz(msRest(bxGlove(true)), 0.051)); t.position.set(0.025, 0, -0.2); t.rotation.y = -0.3; g.add(t);
   }
   if (P.size === '16') g.scale.setScalar(1.1);
   return centreGroup(new THREE.Group().add(g));
