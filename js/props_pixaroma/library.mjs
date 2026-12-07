@@ -46812,7 +46812,9 @@ const CHAR_K = {
   roman: { R: 0.33, spk: 8, fel: 0.032, felW: 0.03, hubL: 0.2, hubR: 0.046, zW: 0.5, axE: 0.66, fw: 0.33, fd: 0.42, hF: 0.84, panF: 0.83, posts: false, poleL: 1.95, poleUp: 0.42, sad: 0.24, leg: 0.32, yk: 0.42, spR: [0.011, 0.009] } };
 const chSp = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p);
 // a tube along points with ROUNDED ends (the radius falls on a quarter circle over the last r of its length): closed rods
-function chTube(pts, r, col, seg = 14, n = 0) { const L = new THREE.CatmullRomCurve3(pts).getLength();
+// (12-07 coordinator) charTube, NOT chTube: chTube is the shared (pts, r, bend, zone) helper near the top, and a
+// second declaration of that name replaced it everywhere (the ladybug's antennae, the chair's tubes vanished)
+function charTube(pts, r, col, seg = 14, n = 0) { const L = new THREE.CatmullRomCurve3(pts).getLength();
   return gaTube(pts, (u) => { const s = Math.min(u * L, (1 - u) * L) / r; return s >= 1 ? r : r * Math.sqrt(Math.max(0.0004, 1 - (1 - s) * (1 - s))); }, seg, col, n || Math.max(24, Math.round(L / 0.006))); }
 // a flat strap of rawhide (w wide, th thick) along points, its section kept level: rows of a flat six-point section
 function chStrap(pts, w, th, col) { const rows = [];
@@ -46831,18 +46833,18 @@ function charMesh(P) {
       wg.add(chBar(mdvV(K.hubR * 0.7 * cs, K.hubR * 0.7 * sn, 0), mdvV((ri + 0.012) * cs, (ri + 0.012) * sn, 0), K.spR[0], K.spR[1], 12, 'cap', false)); }
     wg.position.set(0, 0, s * K.zW); add(wg);
     // the linchpin through the axle outside the hub, a round head on top
-    const zp = s * (K.zW + L2 + 0.03); add(chTube([mdvV(0, -0.05, zp), mdvV(0, 0.055, zp)], 0.0065, COL.glass, 12, 24)); add(tagMesh(new THREE.SphereGeometry(0.014, 18, 12).translate(0, 0.062, zp), 'glass')); }   // the pin a sampled tube: a lathe rod has no vertices along its middle, where it passes through the axle
+    const zp = s * (K.zW + L2 + 0.03); add(charTube([mdvV(0, -0.05, zp), mdvV(0, 0.055, zp)], 0.0065, COL.glass, 12, 24)); add(tagMesh(new THREE.SphereGeometry(0.014, 18, 12).translate(0, 0.062, zp), 'glass')); }   // the pin a sampled tube: a lathe rod has no vertices along its middle, where it passes through the axle
   add(chBar(mdvV(0, 0, -K.axE), mdvV(0, 0, K.axE), 0.031, 0.031, 16, 'glass', false));   // the axle (through the hubs' bores)
   // ---- the pole: lying on the axle under the car, running forward and curving up to the yoke
   const pY = 0.031 + 0.03, fx0 = -0.035, pole = [];
   for (let i = 0; i <= 40; i++) { const x = fx0 + 0.02 + (K.poleL + 0.1 - fx0 - 0.02) * i / 40, u = clamp((x - (fx0 + K.fd + 0.1)) / (K.poleL - fx0 - K.fd - 0.1), 0, 1.2); pole.push(mdvV(x, pY + K.poleUp * Math.pow(Math.min(u, 1), 2.2) + (u > 1 ? 0.02 * (u - 1) / 0.2 : 0), 0)); }
-  add(chTube(pole, 0.03, COL.foot, 16));
+  add(charTube(pole, 0.03, COL.foot, 16));
   const poleAt = x => { let b = pole[0]; for (const p of pole) if (Math.abs(p.x - x) < Math.abs(b.x - x)) b = p; return b; };
   // ---- the car: a D-shaped floor frame on the pole (the axle at its very back), the woven floor, the rail
   const yF = pY + 0.03 + 0.016, n3 = 2 / 3, D = th => [fx0 + K.fd * chSp(Math.cos(th), n3), K.fw * chSp(Math.sin(th), n3)];
   const Dn = th => { const a = D(th - 0.001), b = D(th + 0.001), l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; };
   const thU = u => -Math.PI / 2 + Math.PI * (0.5 - 0.5 * Math.cos(Math.PI * u));   // denser toward the back corners
-  { const fr = []; for (let i = 0; i <= 160; i++) { const [x, z] = D(thU(i / 160)); fr.push(mdvV(x, yF, z)); } add(chTube(fr, 0.016, COL.glass, 14)); }
+  { const fr = []; for (let i = 0; i <= 160; i++) { const [x, z] = D(thU(i / 160)); fr.push(mdvV(x, yF, z)); } add(charTube(fr, 0.016, COL.glass, 14)); }
   add(chBar(mdvV(fx0, yF, -K.fw - 0.012), mdvV(fx0, yF, K.fw + 0.012), 0.017, 0.017, 14, 'glass', false));
   for (const s of [-1, 1]) add(tagMesh(roundBoxGeo(0.07, yF - 0.016 - 0.031 + 0.004, 0.05, 0.006).translate(0, 0.031 - 0.002, s * (K.fw - 0.06)), 'glass'));   // the blocks between the axle and the frame, 2 mm into each (roundBoxGeo's y runs from 0: placed at the middle they hung 3 cm over the axle and poked 2 mm out of the frame tube)
   // the floor: rawhide straps woven over and under, their ends inside the frame tube
@@ -46856,7 +46858,7 @@ function charMesh(P) {
   // the top rail: bent wood over the frame, highest at the front, sweeping down each side into the back corners
   const hR = th => K.hF * Math.pow(Math.max(0, Math.cos(th)), 0.5), rail = [];
   for (let i = 0; i <= 200; i++) { const a = thU(i / 200), [x, z] = D(a); rail.push(mdvV(x, yF + hR(a), z)); }
-  add(chTube(rail, 0.017, COL.glass, 14, 400));
+  add(charTube(rail, 0.017, COL.glass, 14, 400));
   // the front panel (leather over a wooden frame): rolled along its top and its foot (a flat 8 mm foot was lit from both sides), falling toward the back; on the racing car it closes to the rail
   { const pH = th => Math.min(K.panF * Math.pow(Math.max(0, Math.cos(th)), K.posts ? 0.9 : 0.5), hR(th) - 0.004), rows = [];
     for (let i = 0; i <= 240; i++) { const a = -Math.PI / 2 + 0.06 + (Math.PI - 0.12) * i / 240, h = pH(a); if (h < 0.03) continue;
@@ -46870,7 +46872,7 @@ function charMesh(P) {
   // ---- the yoke on the pole's end (lashed, a peg on top), slightly bowed, its ends turned up
   const pe = poleAt(K.poleL), yY = pe.y + 0.03 + 0.02, yk = [];
   for (let i = 0; i <= 40; i++) { const z = -K.yk + 2 * K.yk * i / 40; yk.push(mdvV(K.poleL, yY + 0.07 * Math.pow(Math.abs(z) / K.yk, 3), z)); }
-  add(chTube(yk, 0.022, COL.foot, 14));
+  add(charTube(yk, 0.022, COL.foot, 14));
   for (const z of [-0.05, 0.05]) add(tagMesh(new THREE.TorusGeometry(0.026, 0.0045, 8, 28).translate(K.poleL, yY, z), 'foot'));
   add(tagMesh(new THREE.SphereGeometry(0.02, 18, 12).translate(K.poleL, yY + 0.03, 0), 'foot'));
   // the yoke saddles: a knob over the yoke, a stem through it splitting into two legs that straddle a horse's neck
@@ -46880,7 +46882,7 @@ function charMesh(P) {
     add(tagMesh(new THREE.SphereGeometry(0.024, 18, 12).translate(K.poleL, y0 + 0.08, zs), 'foot'));
     add(tagMesh(new THREE.TorusGeometry(0.026, 0.0045, 8, 28).translate(K.poleL, y0, zs + 0.03), 'foot'));
     for (const s of [-1, 1]) { const lg = [mdvV(K.poleL, fk + 0.01, zs), mdvV(K.poleL, fk - 0.1, zs + s * 0.07), mdvV(K.poleL, fk - K.leg * 0.75, zs + s * 0.15), mdvV(K.poleL, fk - K.leg, zs + s * 0.19)];
-      add(chTube(lg, 0.014, COL.foot, 12)); const f = lg[3]; add(tagMesh(new THREE.SphereGeometry(0.019, 16, 12).translate(f.x, f.y, f.z), 'foot')); foot = f; } }
+      add(charTube(lg, 0.014, COL.foot, 12)); const f = lg[3]; add(tagMesh(new THREE.SphereGeometry(0.019, 16, 12).translate(f.x, f.y, f.z), 'foot')); foot = f; } }
   // ---- rest: turned forward about the axle until the saddle feet (their knobs, r 19 mm) reach the ground
   const dx = foot.x, dy = foot.y, al = Math.atan2(dy, dx) + Math.asin((R - 0.019) / Math.hypot(dx, dy));
   car.rotation.z = -al; car.position.y = R;
@@ -47016,7 +47018,7 @@ function lshipMesh(P) {
   { const xb = -9.3, as = AS(xb), y0 = yR(as), sn = 0.6 / depth(as), zh = half(as) * Math.sqrt(1 - sn * sn), B = new THREE.Vector3(xb, y0 - 0.6, zh + 0.3);
     add(tagMesh(roundBoxGeo(0.3, 0.35, 0.42, 0.08).translate(B.x, B.y - 0.175, zh + 0.17), 'glass'));   // centred on the shaft's pivot (roundBoxGeo's y runs from 0)   // the boss: a block from 4 cm inside the planking out past the shaft (the hull flares, a shaft close to it ran through the top planks)
     const T = B.clone().add(new THREE.Vector3(0.35, 1.3, 0.08)), Bt = B.clone().add(new THREE.Vector3(-0.35, -1.2, 0.03)), d = Bt.clone().sub(T).normalize();
-    add(chTube([T, B, Bt], 0.07, COL.glass, 16, 60));
+    add(charTube([T, B, Bt], 0.07, COL.glass, 16, 60));
     const bl = roundBoxGeo(0.45, 1.05, 0.07, 0.03).translate(0, -0.525, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), d)), bc = Bt.clone().addScaledVector(d, -0.5).add(new THREE.Vector3(-0.2, 0, 0));
     add(tagMesh(bl.translate(bc.x, bc.y, bc.z), 'glass'));
     add(chBar(T.clone().addScaledVector(d, 0.08), T.clone().addScaledVector(d, 0.08).add(new THREE.Vector3(0.1, 0.05, -0.8)), 0.035, 0.03, 12, 'glass', false)); }
@@ -47037,8 +47039,8 @@ function lshipMesh(P) {
     for (let i = 0; i <= 32; i++) sr.push(cols.map(([u]) => SP(1 - u, i / 32)));   // (the columns run port-ward so the faces point forward, to the belly's side: the other way the sheet read as inside-out)
     add(mdvSheet(sr, (i, j) => cols[j][1]));
     const edge = (f) => { const p = []; for (let i = 0; i <= 24; i++) p.push(mdvV(...f(i / 24))); return p; };   // the bolt rope round the leeches and the foot
-    for (const u of [0, 1]) add(chTube(edge((t) => SP(u, t)), 0.022, COL.label, 10, 72));
-    add(chTube(edge((t) => SP(t, 1)), 0.022, COL.label, 10, 96));
+    for (const u of [0, 1]) add(charTube(edge((t) => SP(u, t)), 0.022, COL.label, 10, 72));
+    add(charTube(edge((t) => SP(t, 1)), 0.022, COL.label, 10, 96));
     for (const s of [-1, 1]) { const cn = SP(s < 0 ? 0 : 1, 1);
       line([0.2, yY, s * 5.95], gw(-10, s));   // a brace from the yard's end aft to the quarter, high over the shields and the steering oar
       line(cn, gw(-9, s)); line(cn, gw(9.3, s)); } }   // a sheet aft and a tack forward from each lower corner, made fast beyond the row of shields (inside it they ran through the shields' tops)
@@ -47167,7 +47169,7 @@ function aquiMesh(P) {
     for (const sx of [-1, 1]) add(chBar(mdvV(0, 2.12, 0), mdvV(sx * 0.17, 2.12, 0), 0.0085, 0.0085, 12, 'glass', false));   // the crossbar through the pole, as two arms from its middle (one lathe rod has no vertices where it passes the pole: it read as loose)
     for (const sx of [-1, 1]) { add(tagMesh(new THREE.SphereGeometry(0.014, 16, 12).translate(sx * 0.175, 2.12, 0), 'label'));
       for (const dx of [-0.05, 0.02]) { const x = sx * (0.15 + dx), c = [mdvV(x, 2.112, 0), mdvV(x + sx * 0.008, 1.98, 0.006), mdvV(x + sx * 0.004, 1.87, 0.004)];
-        add(chTube(c, 0.0028, COL.glass, 8, 40)); add(tagMesh(new THREE.SphereGeometry(1, 14, 10).scale(0.011, 0.02, 0.004).translate(c[2].x, c[2].y - 0.018, c[2].z), 'label')); } }   // a cord ending in an ivy leaf
+        add(charTube(c, 0.0028, COL.glass, 8, 40)); add(tagMesh(new THREE.SphereGeometry(1, 14, 10).scale(0.011, 0.02, 0.004).translate(c[2].x, c[2].y - 0.018, c[2].z), 'label')); } }   // a cord ending in an ivy leaf
     add(tagMesh(aqWreath(0.075, 0.011, 1.95, 0.029), 'label'));   // the laurel wreath on the pole's front
     add(tagMesh(new THREE.TorusGeometry(0.048, 0.009, 10, 40, Math.PI).rotateZ(Math.PI).translate(0, 1.85, 0.027), 'label'));   // the crescent (lunula), its horns up
     for (const sx of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.0105, 16, 12).translate(sx * 0.048, 1.85, 0.027), 'label'));   // a round knob closing each horn (the arc's ends were open)
