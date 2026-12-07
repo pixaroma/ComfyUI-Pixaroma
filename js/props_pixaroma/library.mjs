@@ -39653,61 +39653,104 @@ function wrackMesh(P) {
     add(w);
     for (const sx of [-1, 1]) add(chBar(mdvV(x + sx * 0.03, Ht - 0.01, 0.04), mdvV(x + sx * 0.03, Ht - 0.01, 0.1), 0.008, 0.008, 12, 'foot', false)); }
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 1.3)); return centreGroup(new THREE.Group().add(g)); }
-// ---- CASTLE STONE: a round wall of stone courses whose blocks bulge a little each (they read as masonry in clay),
-// with rectangular openings recessed behind sharp jambs (double columns / rows at every edge, like bZoneEdges)
-// ops: [{ a (centre angle; pi/2 = +z, the front), w (m), y0, y1, d (depth m) }]
+// ---- CASTLE STONE: a round wall of ASHLAR: courses of dressed blocks in running bond (the vertical joints staggered
+// course to course), each block a flat face with a rounded 1.5 cm edge down to a recessed mortar joint (2 cm wide, 1.5 cm
+// deep), a few blocks a little proud. (12-07 medieval, item AG: "the stone courses are puffy horizontal tyres, the vertical
+// joints faint and lined up": one lathe grid cannot carry a joint that sits at a different angle on every course.) Now ONE
+// BAND PER COURSE, its columns AT that course's own joints, so every joint is a crisp groove; the bands overlap 2 mm at the
+// bottom of the horizontal joints (no crack). Openings: double columns / rows at their edges, a PLANAR back (a door stands
+// flat in it); `arch: true` = a rectangle + a half circle (the voussoirs, mdvArch, cover its curved edge)
+// ops: [{ a (centre angle; pi/2 = +z, the front), w (m), y0, y1, d (depth m), arch }]
 function mdvStoneRing(R, H, ops, seed, batter = 0.35, col = COL.glass) {
-  const nC = Math.max(3, Math.round(H / 0.45)), chh = H / nC, rnd = rng(seed), e = 1e-4, ys = new Set();
-  for (let c = 0; c < nC; c++) for (const f of [0, 0.12, 0.35, 0.65, 0.88]) ys.add(+(c * chh + f * chh).toFixed(5));
-  ys.add(+H.toFixed(5)); for (const o of ops) for (const y of [o.y0, o.y1]) { ys.add(+(y - e).toFixed(5)); ys.add(+(y + e).toFixed(5)); }
-  const Y = [...ys].filter((y) => y >= 0 && y <= H).sort((a, b) => a - b), M0 = Math.max(96, Math.round(2 * Math.PI * R / 0.08)), A = [];
-  for (let j = 0; j < M0; j++) A.push(2 * Math.PI * j / M0);
-  for (const o of ops) { const ha = o.w / 2 / R; for (const a of [o.a - ha, o.a + ha]) { const q = ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); A.push(q - e / R, q + e / R); } }
-  A.sort((a, b) => a - b);
-  // per course: block edges (angles) and a bulge each
-  const crs = []; for (let c = 0; c < nC; c++) { const ed = [], off = rnd() * 0.8; let s = off; while (s < 2 * Math.PI * R + off) { ed.push(s / R); s += 0.55 + rnd() * 0.5; } crs.push({ ed, b: ed.map(() => 0.008 + rnd() * 0.014) }); }
-  const inOp = (a, y) => { for (const o of ops) { const ha = o.w / 2 / R; let d = a - o.a; d = ((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; if (Math.abs(d) < ha && y > o.y0 && y < o.y1) return o.d; } return 0; };
-  const rows = [], cols = [], M = A.length;
-  for (const y of Y) { const pos = new Float32Array(M * 3), cc = new Float32Array(M * 3), c = Math.min(nC - 1, Math.floor(y / chh)), v = clamp(y / chh - c, 0, 1), cr = crs[c], bat = batter * Math.max(0, 1 - y / 1.6) ** 2;
-    for (let j = 0; j < M; j++) { const a = A[j], dd = inOp(a, y); let r = R + bat;
-      // an opening's back is measured from R (not the sloped foot), so a door stays the same depth down to the ground
-      if (dd) r = R - dd; else { const aa = a < cr.ed[0] ? a + 2 * Math.PI : a; let k = 0; while (k < cr.ed.length - 1 && cr.ed[k + 1] <= aa) k++;
-        const s = aa * R, s0 = cr.ed[k] * R, s1 = (k + 1 < cr.ed.length ? cr.ed[k + 1] : cr.ed[0] + 2 * Math.PI) * R, u = clamp((s - s0) / Math.max(1e-6, s1 - s0), 0, 1);
-        r += cr.b[k] * Math.pow(Math.sin(Math.PI * u), 0.35) * Math.pow(Math.sin(Math.PI * v), 0.35) - 0.012 * (1 - Math.pow(Math.sin(Math.PI * v), 0.2)); }
-      pos[j * 3] = r * Math.cos(a); pos[j * 3 + 1] = y; pos[j * 3 + 2] = r * Math.sin(a); cc[j * 3] = col.r; cc[j * 3 + 1] = col.g; cc[j * 3 + 2] = col.b; }
-    rows.push(pos); cols.push(cc); }
-  return gridMesh(rows, cols, M); }
-// a parapet ring (outer radius ro, inner ri, from y0 to y1) with merlons on top and corbels under its overhang
+  const rnd = rng(seed), nz = sfValue(seed + 5), nC = Math.max(2, Math.round(H / 0.42)), ch = H / nC, jw = 0.02, jd = 0.015, ro = 0.015, e = 1e-4;
+  const bat = y => batter * Math.max(0, 1 - y / 1.6) ** 2, wrap = d => ((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+  const inOp = (a, y, OL) => { for (const o of OL) { const d = wrap(a - o.a), u = d * R, hw = o.w / 2; if (Math.abs(u) >= hw || y <= o.y0) continue;
+      if (o.arch) { const ys = o.y1 - hw; if (y >= ys && Math.hypot(u, y - ys) >= hw + 0.1) continue; if (y >= o.y1 + 0.1) continue; } else if (y >= o.y1) continue;
+      return (R - o.d) / Math.cos(d); } return 0; };
+  // a block edge's drop: 0 on the face, a quarter round of radius ro down to the mortar depth jd, flat across the joint
+  const drop = w => w <= jw / 2 ? jd : w >= jw / 2 + ro ? 0 : ro - Math.sqrt(Math.max(0, ro * ro - (ro - (w - jw / 2)) ** 2));
+  const pos = [], idx = [], C = 2 * Math.PI * R;
+  for (let c = 0; c < nC; c++) { const y0 = c * ch, y1 = (c + 1) * ch, ed = [];
+    let s = (c % 2 ? 0.35 : 0) + rnd() * 0.15; const s0 = s; while (s < s0 + C - 0.45) { ed.push(s); s += 0.55 + rnd() * 0.4; }
+    const L = s0 + C - ed[ed.length - 1]; if (L < 0.3) ed.pop();   // the last block wraps to the first edge
+    const pr = ed.map(() => rnd() < 0.22 ? 0.006 + rnd() * 0.014 : rnd() * 0.004), U = [];
+    for (let k = 0; k < ed.length; k++) { const a0 = ed[k], a1 = k + 1 < ed.length ? ed[k + 1] : s0 + C, Lb = a1 - a0;
+      for (const w of [0, jw / 2, jw / 2 + ro * 0.45, jw / 2 + ro]) U.push([a0 + w, k]);
+      const nf = Math.max(1, Math.round((Lb - 2 * (jw / 2 + ro)) / 0.32)); for (let q = 1; q < nf; q++) U.push([a0 + jw / 2 + ro + (Lb - jw - 2 * ro) * q / nf, k]);
+      for (const w of [jw / 2 + ro, jw / 2 + ro * 0.45, jw / 2]) U.push([a1 - w, k]); }
+    for (const o of ops) if (o.y1 + 0.1 > y0 && o.y0 < y1) for (const sg of [-1, 1]) { const sa = ((o.a + sg * o.w / 2 / R) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) * R;
+      for (const ss of [sa - e, sa + e]) { let t = ss; while (t < s0) t += C; while (t >= s0 + C) t -= C; let k = 0; while (k + 1 < ed.length && ed[k + 1] <= t) k++; U.push([t, k]); } }
+    U.sort((p, q) => p[0] - q[0]);
+    const V = [y0 - 0.002, y0 + jw / 2, y0 + jw / 2 + ro * 0.45, y0 + jw / 2 + ro, y1 - jw / 2 - ro, y1 - jw / 2 - ro * 0.45, y1 - jw / 2, y1 + 0.002], OC = ops.filter(o => o.y1 + 0.1 > y0 - 0.01 && o.y0 < y1 + 0.01);
+    for (const o of ops) for (const yy of [o.y0, o.y1]) if (yy > y0 && yy < y1) V.push(yy - e, yy + e);
+    V.sort((p, q) => p - q); const M = U.length, base = pos.length / 3;
+    for (const y of V) { const yc = clamp(y, y0, y1), wv = Math.min(yc - y0, y1 - yc) + (c === 0 && yc - y0 < jw ? jw : 0) + (c === nC - 1 && y1 - yc < jw ? jw : 0);
+      for (const [su, k] of U) { const a = su / R, a0 = ed[k], a1 = k + 1 < ed.length ? ed[k + 1] : s0 + C, wu = Math.min(su - a0, a1 - su), op = OC.length ? inOp(a, y, OC) : 0;
+        let r; if (op) r = op; else { const dr = Math.max(drop(wu), drop(wv)); r = R + bat(y) + (dr > 0 ? pr[k] * (1 - dr / jd) : pr[k]) - dr + (dr < jd ? 0.003 * nz(Math.cos(a) * R * 3, y * 3, Math.sin(a) * R * 3) * (1 - dr / jd) : 0); }
+        pos.push(r * Math.cos(a), y, r * Math.sin(a)); } }
+    for (let i = 0; i < V.length - 1; i++) for (let j = 0; j < M; j++) { const p = base + i * M + j, q = base + i * M + (j + 1) % M, p2 = p + M, q2 = q + M; idx.push(p, p2, q, q, p2, q2); } }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const cc = new Float32Array(pos.length); for (let i = 0; i < cc.length; i += 3) { cc[i] = col.r; cc[i + 1] = col.g; cc[i + 2] = col.b; } geo.setAttribute('color', new THREE.BufferAttribute(cc, 3));
+  const m = new THREE.Mesh(geo, MAT.clay); m.userData.zone = 'body'; m.userData.noSoft = true; return m; }   // its own smooth normals, no seam: the crease pass (130 ms) would facet the rounded edges
+// a shape in the wall's own (u along the wall, y) plane, extruded INTO the wall from dz0 to dz1 (radial offsets from R) and
+// bent onto the cylinder at angle a: the voussoirs and a moulded band sit ON a round wall instead of a flat slab on it
+function mdvOnWall(sh, R, a, dz0, dz1, zone, b = 0.012) { const g = new THREE.ExtrudeGeometry(sh, { depth: dz1 - dz0 - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 10 });
+  const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i), y = p.getY(i), rr = R + dz0 + b + p.getZ(i), t = a - u / R; p.setXYZ(i, rr * Math.cos(t), y, rr * Math.sin(t)); }
+  g.computeVertexNormals(); const m = tagMesh(g, zone); m.userData.noSoft = true; return m; }
+// the arch over a doorway: n voussoirs (wedges round a half circle of radius w / 2 springing at ys), the middle one a
+// keystone standing a little prouder; 4 cm proud of the wall, reaching back to the opening's back (dBack)
+function mdvArch(add, R, a, w, ys, dBack, zone, n = 9) { const ri = w / 2, rv = 0.42;
+  for (let k = 0; k < n; k++) { const f0 = Math.PI * k / n + 0.004, f1 = Math.PI * (k + 1) / n - 0.004, ko = k === (n - 1) / 2 ? 0.06 : 0, sh = new THREE.Shape(), P = (r, f) => [-r * Math.cos(f), ys + r * Math.sin(f)];
+    sh.moveTo(...P(ri, f0)); for (let q = 1; q <= 4; q++) sh.lineTo(...P(ri, f0 + (f1 - f0) * q / 4)); sh.lineTo(...P(ri + rv + ko, f1)); sh.lineTo(...P(ri + rv + ko, f0)); sh.lineTo(...P(ri, f0));
+    add(mdvOnWall(sh, R, a, -dBack - 0.02, 0.04 + ko * 0.3, zone)); } }
+function mdvDoor(add, R, a, w, h, d) {   // a plank door standing flat on the opening's planar back, arched like the opening, two iron straps and a ring
+  const sh = new THREE.Shape(), hw = w / 2 - 0.02, ys = h - w / 2; sh.moveTo(-hw, 0); sh.lineTo(hw, 0); sh.lineTo(hw, ys); sh.absarc(0, ys, hw, 0, Math.PI, false); sh.lineTo(-hw, 0);
+  const place = (g, z) => { g.translate(0, 0, z).rotateY(Math.PI / 2 - a); return g; }, zb = R - d;
+  const door = new THREE.ExtrudeGeometry(sh, { depth: 0.07, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2, curveSegments: 24 }); const dm = add(tagMesh(place(door, zb - 0.006), 'label')); if (dm) dm.userData.noSoft = true;
+  for (let i = 1; i < 6; i++) add(tagMesh(place(new THREE.BoxGeometry(0.012, ys + hw * 0.6, 0.012).translate(-hw + 2 * hw * i / 6, (ys + hw * 0.6) / 2 + 0.03, 0.076), zb - 0.002), 'label'));   // plank seams, raised beads
+  for (const y of [0.5, h - w / 2 - 0.25]) add(tagMesh(place(new THREE.BoxGeometry(2 * hw - 0.06, 0.07, 0.016, 8, 1, 1).translate(0, y, 0.078), zb - 0.002), 'cap'));
+  add(tagMesh(place(new THREE.TorusGeometry(0.07, 0.011, 12, 40).translate(hw * 0.5, 1.05, 0.083), zb - 0.002), 'cap')); }
+// a parapet: a continuous parapet wall (ashlar outside, plain inside) carried out on a ring of STEPPED CORBELS (three
+// rounded tiers each, sunk into the tower wall), merlons standing ON it as curved blocks with chamfered tops, the crenels
+// about a third of a merlon wide (outer radius ro, inner ri, from y0 to y1; Rw = the tower wall)
 function mdvParapet(add, ro, ri, y0, y1, Rw, seed) {
   const outer = mdvStoneRing(ro, y1 - y0, [], seed, 0); outer.position.y = y0; add(outer);
-  add(tagMesh(fdLathe([[ro - 0.004, y1], [ri, y1], [ri, y0], [ro - 0.004, y0]], Math.max(64, Math.round(ro * 24))), 'glass'));
-  const rm = (ro + ri) / 2, n = Math.max(6, Math.floor(2 * Math.PI * rm / 1.3));
-  for (let i = 0; i < n; i++) { const a = 2 * Math.PI * (i + 0.5) / n, b = new THREE.BoxGeometry(0.72, 0.95, ro - ri - 0.04, 3, 4, 2);
-    b.translate(0, y1 + 0.95 / 2 - 0.002, 0).rotateY(Math.PI / 2 - a); b.translate(rm * Math.cos(a), 0, rm * Math.sin(a)); add(tagMesh(b, 'foot')); }
-  if (ro > Rw + 0.1) { const nc = Math.max(8, Math.floor(2 * Math.PI * Rw / 0.9));
-    for (let i = 0; i < nc; i++) { const a = 2 * Math.PI * i / nc; for (const [d, h, o] of [[ro - Rw + 0.05, 0.22, 0], [(ro - Rw) * 0.6, 0.22, 0.2]]) { const b = new THREE.BoxGeometry(0.28, h, d, 2, 2, 3);
-      b.translate(0, y0 - o - h / 2 + 0.01, 0).rotateY(Math.PI / 2 - a); b.translate((Rw - 0.03 + d / 2) * Math.cos(a), 0, (Rw - 0.03 + d / 2) * Math.sin(a)); add(tagMesh(b, 'foot')); } } } }
+  add(tagMesh(fdLathe([[ro - 0.004, y1], [ri, y1], [ri, y0], [ro - 0.004, y0]], Math.max(96, Math.round(ro * 32))), 'glass'));
+  const rm = (ro + ri) / 2, n = Math.max(6, Math.floor(2 * Math.PI * rm / 1.45)), aw = 1.0 / rm;
+  for (let i = 0; i < n; i++) { const ac = 2 * Math.PI * (i + 0.5) / n, sh = new THREE.Shape(), N = 12, ro2 = ro - 0.03, ri2 = ri + 0.02;
+    for (let q = 0; q <= N; q++) { const t = ac - aw / 2 + aw * q / N; q ? sh.lineTo(ro2 * Math.cos(t), -ro2 * Math.sin(t)) : sh.moveTo(ro2 * Math.cos(t), -ro2 * Math.sin(t)); }
+    for (let q = N; q >= 0; q--) { const t = ac - aw / 2 + aw * q / N; sh.lineTo(ri2 * Math.cos(t), -ri2 * Math.sin(t)); }
+    const mg = new THREE.ExtrudeGeometry(sh, { depth: 0.9, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.03, bevelSegments: 2, curveSegments: 4 }); mg.rotateX(-Math.PI / 2).translate(0, y1 + 0.02, 0); const mm = add(tagMesh(mg, 'foot')); if (mm) mm.userData.noSoft = true; }
+  if (ro > Rw + 0.1) { const nc = Math.max(8, Math.floor(2 * Math.PI * Rw / 0.85)), out = ro - Rw;
+    for (let i = 0; i < nc; i++) { const a = 2 * Math.PI * (i + 0.5) / nc;
+      for (let t = 0; t < 3; t++) { const h = 0.2, yt = y0 + 0.005 - t * h, p = out * (1 - 0.3 * t) - 0.03, rr = 0.09, b = 0.012, sh = new THREE.Shape();   // a side profile with a quarter-round nose, its inner end 12 cm into the wall
+        sh.moveTo(-0.12, yt - h); sh.lineTo(p - rr, yt - h); sh.absarc(p - rr, yt - h + rr, rr, -Math.PI / 2, 0, false); sh.lineTo(p, yt); sh.lineTo(-0.12, yt); sh.lineTo(-0.12, yt - h);
+        const c = new THREE.ExtrudeGeometry(sh, { depth: 0.3 - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 6 });
+        c.translate(0, 0, -0.15 + b).rotateY(-a).translate(Rw * Math.cos(a), 0, Rw * Math.sin(a)); const cm = add(tagMesh(c, 'foot')); if (cm) cm.userData.noSoft = true; } } } }
 // ---- CASTLE TOWER: a round stone tower with a sloped foot, arrow slits, a door with an arch, a corbelled parapet with
 // battlements, and a flat top or a pointed slate roof
-const CTOW_ZONES = 'Zones colours: blue = the stone walls, green = the battlements, corbels and the door\'s arch stones, red = the pointed roof and the iron straps on the door, yellow = the wooden door.';
+// (12-07 medieval, item AG: "fix the towers": tyre-like stone courses, floating box corbels, a door slab stuck ON the wall
+// with a flat gap at the foot, flat dark slits, string-course lines stopping at the door) Now ashlar in running bond
+// (mdvStoneRing), a RECESSED arched doorway (a planar back, a plank door set back 30 cm, nine voussoirs bent onto the wall
+// with a keystone), CROSS LOOPS cut 32 cm deep, a moulded STRING COURSE running all the way round above the door, and the
+// parapet on stepped rounded corbels with curved merlons
+const CTOW_ZONES = 'Zones colours: blue = the stone walls and the string course, green = the battlements, corbels and the door\'s arch stones, red = the pointed roof and the iron straps on the door, yellow = the wooden door.';
 const CTOW_DEF = { h: 14, d: 6, roof: 'flat', slits: 4, size: 1 };
 const CTOW_PRESETS = [['Castle tower', {}], ['Tower with a pointed roof', { roof: 'cone', h: 16 }], ['Short watchtower', { h: 8, d: 5, slits: 2 }], ['Tall round keep', { h: 22, d: 9, slits: 6 }]];
 const CTOW_TABS = [{ id: 'shape', name: 'Tower', rows: [{ k: 'roof', l: 'Top', type: 'choice', opts: [['flat', 'Flat with battlements'], ['cone', 'Pointed roof']] },
   srow('h', 'Height (m)', 6, 26, 0.5), srow('d', 'Width (m)', 4, 10, 0.1), srow('slits', 'Arrow slits', 0, 8, 1, { int: true })] }];
-const ctowWords = P => `A medieval round stone castle tower about ${Math.round(P.roof === 'cone' ? P.h + 1.7 + 1.05 * P.d : P.h + 1)} m tall and ${Math.round(P.d)} m wide, built of stone blocks with a sloped foot, a wooden door under a stone arch${Math.round(P.slits) ? `, ${Math.round(P.slits)} narrow arrow slit${Math.round(P.slits) > 1 ? 's' : ''}` : ''}, a corbelled parapet with battlements${P.roof === 'cone' ? ' and a tall pointed slate roof' : ' and a flat top'}.`;
-function mdvDoor(add, R, a, w, h) {   // a plank door set back in its recess and a ring of arch stones over it
-  const c = Math.cos(a), s = Math.sin(a), d = new THREE.BoxGeometry(w - 0.02, h - 0.02, 0.08, 6, 8, 1); d.translate(0, h / 2, 0).rotateY(Math.PI / 2 - a).translate((R - 0.26) * c, 0, (R - 0.26) * s); add(tagMesh(d, 'label'));
-  for (const y of [0.45, h - 0.5]) { const b = new THREE.BoxGeometry(w - 0.06, 0.07, 0.03, 4, 1, 1); b.translate(0, y, 0.05).rotateY(Math.PI / 2 - a).translate((R - 0.26) * c, 0, (R - 0.26) * s); add(tagMesh(b, 'cap')); }
-  const sh = new THREE.Shape(); sh.absarc(0, 0, w / 2 + 0.32, 0, Math.PI, false); sh.lineTo(-w / 2, 0); sh.absarc(0, 0, w / 2, Math.PI, 0, true); sh.lineTo(w / 2 + 0.32, 0);
-  const ar = new THREE.ExtrudeGeometry(sh, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2, curveSegments: 18 });
-  ar.translate(0, h, -0.1).rotateY(Math.PI / 2 - a).translate(R * c, 0, R * s); add(tagMesh(ar, 'foot')); }
+const ctowWords = P => `A medieval round stone castle tower about ${Math.round(P.roof === 'cone' ? P.h + 1.7 + 1.05 * P.d : P.h + 1)} m tall and ${Math.round(P.d)} m wide, built of dressed stone blocks in staggered courses with a sloped foot and a moulded string course, a wooden door set back in an arched doorway of wedge stones${Math.round(P.slits) ? `, ${Math.round(P.slits)} cross-shaped arrow loop${Math.round(P.slits) > 1 ? 's' : ''}` : ''}${P.roof === 'cone' ? ', and a tall pointed slate roof' : ', and battlements on stepped stone corbels'}.`;
 function ctowMesh(P) {
   const g = new THREE.Group(), add = m => { if (m) g.add(m); return m; }, H = clamp(+P.h || 14, 6, 26), R = clamp(+P.d || 6, 4, 10) / 2, ns = clamp(Math.round(P.slits), 0, 8), F = Math.PI / 2;
-  const ops = [{ a: F, w: 1.3, y0: -1, y1: 2.4, d: 0.3 }];
-  for (let i = 0; i < ns; i++) { const y = 2.6 + (H - 5.2) * (ns > 1 ? i / (ns - 1) : 0.5); ops.push({ a: F + 0.6 + i * 2.1, w: 0.12, y0: y, y1: y + 1.25, d: 0.32 }); }
+  const dw = 1.3, dh = 3.05, ops = [{ a: F, w: dw, y0: -1, y1: dh, d: 0.3, arch: true }];
+  const ylo = Math.min(4.3, H - 3.7), yhi = H - 3.7;
+  for (let i = 0; i < ns; i++) { const y = ylo + (yhi - ylo) * (ns > 1 ? i / (ns - 1) : 0.5), a = F + 0.6 + i * 2.1; ops.push({ a, w: 0.12, y0: y, y1: y + 1.25, d: 0.32 }, { a, w: 0.46, y0: y + 0.62 - 0.06, y1: y + 0.62 + 0.06, d: 0.32 }); }
   ops.push({ a: F - 0.5, w: 0.55, y0: H - 2.2, y1: H - 1.3, d: 0.3 }, { a: F + 2.3, w: 0.55, y0: H - 2.2, y1: H - 1.3, d: 0.3 });
   add(mdvStoneRing(R, H, ops, 17));
-  mdvDoor(add, R, F, 1.3, 2.4);
+  mdvArch(add, R, F, dw, dh - dw / 2, 0.3, 'foot'); mdvDoor(add, R, F, dw, dh, 0.3);
+  // the string course: a projecting moulded band (a sloped top, a round nose, a hollow under) all the way round at 3.8 m
+  const ysc = 3.8, sc = [[R - 0.02, ysc], [R + 0.05, ysc], [R + 0.05, ysc + 0.03]]; for (let q = 0; q <= 6; q++) { const t = q / 6 * Math.PI; sc.push([R + 0.1 + 0.05 * Math.sin(t), ysc + 0.08 - 0.05 * Math.cos(t)]); }
+  sc.push([R + 0.06, ysc + 0.17], [R - 0.02, ysc + 0.21]); add(tagMesh(mdvLatheSm(sc, 0.01, Math.max(160, Math.round(2 * Math.PI * R / 0.08))), 'glass'));
   mdvParapet(add, R + 0.4, R - 0.35, H - 0.5, H + 0.6, R, 23);
   add(tagMesh(fdLathe([[R - 0.33, H + 0.35], [0, H + 0.35]], 64), 'glass'));
   if (P.roof === 'cone') { const top = H + 0.6 + R * 2.1, pr = []; for (let i = 0; i <= 12; i++) { const t = i / 12; pr.push([(R - 0.15) * (1 - t) ** 1.08 + 0.08 * Math.max(0, 0.15 - t), H + 0.3 + (top - H - 0.3) * t]); }
