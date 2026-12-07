@@ -38634,9 +38634,12 @@ function foxGeo() {
     // the head with cheek ruffs; the snout shorter (to 0.058 it read as an anteater)
     let head = sdMin(sdEllF(x, y, z, 0.022, 0.1, 0, 0.02, 0.018, 0.02), sdEllF(x, y, z, 0.026, 0.092, 0.012, 0.012, 0.01, 0.01), 0.008); const snout = sdConeF(x, y, z, [0.03, 0.096, 0], [0.052, 0.09, 0], 0.012, 0.005);
     const ex = x - eb.x, ey = y - eb.y, ez = z - eb.z;
-    head = sdMin(head, sdConeF(ex * u.x + ey * u.y + ez * u.z, ex * w.x + ey * w.y + ez * w.z, (ex * n.x + ey * n.y + ez * n.z) * 2.5, [0, 0, 0], [0.022, 0, 0], 0.0085, 0.0015) / 2.5, 0.003);   // an ear
+    head = sdMin(head, sdConeF(ex * u.x + ey * u.y + ez * u.z, ex * w.x + ey * w.y + ez * w.z, (ex * n.x + ey * n.y + ez * n.z) * 2.2, [0, 0, 0], [0.022, 0, 0], 0.0085, 0.0024) / 2.2, 0.003);   // an ear
+    // (12-07 tear list) the ear's tip 2.2 mm thick (was 1.2 mm: flattened 2.5 x from r 1.5 mm on the 1.6 mm grid, it tore:
+    // 2 non-manifold edges + 2.4 mm2 flipped at 14,131,+-18 mm); the hind foot a little rounder at its back end (a
+    // 22 x 6 x 8 mm ellipsoid's point tore at -23,8,-20 mm)
     let legs = sdConeF(x, y, z, [0.022, 0.05, 0.01], [0.027, 0.003, 0.011], 0.0058, 0.005); legs = sdMin(legs, sdEllF(x, y, z, 0.03, 0.004, 0.011, 0.008, 0.004, 0.0055), 0.003);   // front legs + paws
-    legs = sdMin(legs, sdEllF(x, y, z, -0.002, 0.006, 0.024, 0.022, 0.006, 0.008), 0.006);   // hind feet
+    legs = sdMin(legs, sdEllF(x, y, z, -0.001, 0.0065, 0.024, 0.021, 0.0068, 0.0085), 0.006);   // hind feet
     // the tail: its capsules joined SMOOTHLY (a plain min showed every joint: a caterpillar)
     let tl = Infinity; for (let k = 1; k < tail.length; k++) tl = sdMin(tl, sdConeF(x, y, z0, tail[k - 1], tail[k], tail[k - 1][3], tail[k][3]), 0.006);
     return { hips, chest, head, snout, legs, tail: tl }; };
