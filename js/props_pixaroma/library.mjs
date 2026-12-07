@@ -22542,9 +22542,14 @@ function overheadMesh(P) {
   }
   // the base on four rubber feet (1 mm into them), the glass stage set 2 mm into its top, the vents on the right side, the switch
   for (const x of [-0.16, 0.16]) for (const z of [-0.18, 0.18]) parts.cap.push(new THREE.CylinderGeometry(0.012, 0.012, 0.008, 14).translate(x, y0 + 0.004, z));
-  parts.cap.push(sfBox(0.38, 0.17, 0.42, 0, y0 + 0.007, 0, 'cap', 0.015).geometry, sfBox(0.03, 0.012, 0.02, 0.14, y0 + 0.176, 0.185, 'cap', 0.002).geometry);
+  // (12-07 props-basic, "plain box base + plain arm head") the stage glass in a bezel 3 mm proud; the side vent as six
+  // louvres angled open downward in a frame; a carry handle on standoffs on the front; the rocker switch on the front face
+  parts.cap.push(sfBox(0.38, 0.17, 0.42, 0, y0 + 0.007, 0, 'cap', 0.015).geometry, sfBox(0.03, 0.02, 0.012, 0.14, y0 + 0.11, 0.21, 'cap', 0.003).geometry);
   parts.glass.push(sfBox(0.29, 0.004, 0.29, 0, y0 + 0.175, 0.03, 'glass', 0.001).geometry);
-  for (let k = 0; k < 6; k++) parts.cap.push(sfBox(0.004, 0.012, 0.25, 0.191, y0 + 0.05 + k * 0.02, 0, 'cap', 0.001).geometry);
+  for (const s of [-1, 1]) parts.cap.push(sfBox(0.33, 0.006, 0.02, 0, y0 + 0.176, 0.03 + s * 0.155, 'cap', 0.0015).geometry, sfBox(0.02, 0.006, 0.29, s * 0.155, y0 + 0.176, 0.03, 'cap', 0.0015).geometry);
+  for (let k = 0; k < 6; k++) parts.cap.push(new THREE.BoxGeometry(0.003, 0.016, 0.25).rotateZ(0.6).translate(0.192, y0 + 0.05 + k * 0.02, 0));
+  for (const y of [y0 + 0.03, y0 + 0.16]) parts.cap.push(sfBox(0.005, 0.01, 0.27, 0.1915, y, 0, 'cap', 0.001).geometry); for (const s of [-1, 1]) parts.cap.push(sfBox(0.005, 0.14, 0.01, 0.1915, y0 + 0.03, s * 0.13, 'cap', 0.001).geometry);
+  parts.cap.push(sfBox(0.16, 0.014, 0.014, 0, y0 + 0.07, 0.232, 'cap', 0.005).geometry); for (const s of [-1, 1]) parts.cap.push(sfBox(0.014, 0.014, 0.024, s * 0.07, y0 + 0.07, 0.22, 'cap', 0.003).geometry);
   // the post at the back, the bracket forward into the head's back, the focus knob 1 mm into the post's side
   parts.cap.push(sfBox(0.035, 0.444, 0.035, 0, y0 + 0.176, -0.165, 'cap', 0.004).geometry, sfBox(0.035, 0.03, 0.145, 0, y0 + 0.59, -0.1075, 'cap', 0.004).geometry, new THREE.CylinderGeometry(0.02, 0.02, 0.02, 20).rotateZ(Math.PI / 2).translate(0.0265, y0 + 0.45, -0.165));
   // the head: the housing over the stage, the lens barrel 3 mm into its bottom with the lens glass under it, the mirror lid
@@ -22552,6 +22557,7 @@ function overheadMesh(P) {
   // it, away from the presenter at the front) and the hinge knuckle on the housing's front-top edge
   parts.label.push(sfBox(0.14, 0.06, 0.12, 0, y0 + 0.58, 0.02, 'label', 0.006).geometry, new THREE.CylinderGeometry(0.04, 0.04, 0.045, 28).translate(0, y0 + 0.5605, 0.02));
   parts.glass.push(new THREE.CylinderGeometry(0.033, 0.033, 0.003, 24).translate(0, y0 + 0.5375, 0.02));
+  parts.label.push(ssKnurl(0.043, 0.012, 0, y0 + 0.548, 0.02, 'label').geometry);   // (12-07 basic) the knurled focus collar on the lens barrel
   parts.label.push(new THREE.BoxGeometry(0.14, 0.006, 0.16).translate(0, 0.003, -0.08).rotateX(Math.PI / 4).translate(0, y0 + 0.64, 0.08), new THREE.CylinderGeometry(0.006, 0.006, 0.14, 12).rotateZ(Math.PI / 2).translate(0, y0 + 0.64, 0.08));
   if (P.sheet === 'yes') {   // a transparency 0.5 mm into the glass, turned a little; a marker pen with its cap on the base's front strip
     parts.liquid.push(sfBox(0.21, 0.0008, 0.27, 0, 0, 0, 'liquid', 0.0002).geometry.rotateY(0.08).translate(0.01, y0 + 0.1785, 0.03));
@@ -22698,11 +22704,17 @@ function flipChartMesh(P) {
   const tube = (a, c, r, zn) => { const d = c.clone().sub(a); parts[zn].push(new THREE.CylinderGeometry(r, r, d.length(), 16).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2)); };
   parts.cap.push(T(sfBox(0.7, 1.0, 0.018, 0, 0, 0, 'cap', 0.004).geometry));   // the board, front face at z 9 mm
   parts.label.push(T(sfBox(0.62, 0.86, 0.008, 0, 0.1, 0.0125, 'label', 0.001).geometry));   // the pad, 0.5 mm into the board
+  // (12-07 props-basic, "flat board on thin legs, no pad / clips": the pad was 0.5 mm proud, unreadable) three top sheets
+  // on the pad, each 12 mm shorter at the foot (the stepped sheet edges of a real pad), an aluminium frame 3.5 mm proud
+  // round the board's sides and top; below: telescopic legs (a thinner lower tube, a collar and a lock knob), marker caps
+  for (let k = 0; k < 3; k++) parts.label.push(T(sfBox(0.62, 0.86 - (k + 1) * 0.012, 0.0014, 0, 0.1 + (k + 1) * 0.012, 0.0165 + k * 0.0014 + 0.0005, 'label', 0.0004).geometry));
+  for (const s of [-1, 1]) parts.foot.push(T(sfBox(0.015, 0.985, 0.004, s * 0.336, 0.004, 0.0105, 'foot', 0.0012).geometry)); parts.foot.push(T(sfBox(0.657, 0.015, 0.004, 0, 0.977, 0.0105, 'foot', 0.0012).geometry));
   // the clamp bar across the pad's top (1 mm into it) with two knobs; the pen tray: a ledge 1 mm into the board's front, its lip, three markers lying in it
   parts.foot.push(T(sfBox(0.68, 0.04, 0.02, 0, 0.93, 0.0255, 'foot', 0.004).geometry));
   for (const x of [-0.25, 0.25]) parts.foot.push(T(new THREE.CylinderGeometry(0.012, 0.012, 0.016, 16).rotateX(Math.PI / 2).translate(x, 0.95, 0.042)));
   parts.foot.push(T(sfBox(0.7, 0.012, 0.06, 0, 0, 0.038, 'foot', 0.002).geometry), T(sfBox(0.7, 0.025, 0.006, 0, 0, 0.065, 'foot', 0.002).geometry));
-  for (const [x, z] of [[-0.2, 0.03], [0.02, 0.045], [0.18, 0.03]]) parts.liquid.push(T(new THREE.CylinderGeometry(0.009, 0.009, 0.13, 14).rotateZ(Math.PI / 2).translate(x, 0.0205, z)));
+  for (const [x, z] of [[-0.2, 0.03], [0.02, 0.045], [0.18, 0.03]]) { parts.liquid.push(T(new THREE.CylinderGeometry(0.009, 0.009, 0.13, 24).rotateZ(Math.PI / 2).translate(x, 0.0205, z)));
+    parts.cap.push(T(new THREE.CylinderGeometry(0.0102, 0.0102, 0.04, 24).rotateZ(Math.PI / 2).translate(x + 0.047, 0.0205, z))); }
   if (P.pages === 'yes') for (let k = 0; k < 3; k++) {   // a flipped page: a half-round fold over the clamp and the sheet hanging down the board's back
     const r = 0.026 + k * 0.004, zc = 0.004, top = 0.95 + 0.02;
     // the fold: the TOP half of an open cylinder along x (theta 0..pi gives y >= 0 once turned), from the clamp's top over to the back
@@ -22717,7 +22729,9 @@ function flipChartMesh(P) {
   // Each leg ENDS 8 mm up, inside its foot (-1..19 mm): a tilted tube's cut end dips r sin(tilt) under its end point, and
   // ending at the floor left those tips lowest, so centreGroup lifted the feet 4 mm off the floor (r138, flip_feet.mjs)
   const up = V(0, Math.cos(tilt), Math.sin(tilt));
-  for (const s of [-1, 1]) { const a = Tp(V(s * 0.361, 0.98, 0)), c = a.clone().addScaledVector(up, -(a.y - 0.008) / up.y); tube(a, c, 0.012, 'cap'); parts.cap.push(new THREE.CylinderGeometry(0.016, 0.016, 0.02, 14).translate(c.x, 0.009, c.z)); }
+  const tele = (a, c, kx) => { const m = a.clone().lerp(c, 0.55), d = c.clone().sub(a).normalize(), q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d);
+    tube(a, m, 0.012, 'cap'); tube(m, c, 0.0095, 'cap'); parts.foot.push(new THREE.CylinderGeometry(0.0165, 0.0165, 0.04, 24).applyQuaternion(q).translate(m.x, m.y, m.z), new THREE.CylinderGeometry(0.008, 0.008, 0.024, 20).rotateZ(Math.PI / 2).translate(m.x + kx * 0.024, m.y, m.z)); };
+  for (const s of [-1, 1]) { const a = Tp(V(s * 0.361, 0.98, 0)), c = a.clone().addScaledVector(up, -(a.y - 0.008) / up.y); tele(a, c, s); parts.cap.push(new THREE.CylinderGeometry(0.016, 0.016, 0.02, 24).translate(c.x, 0.009, c.z)); }
   const h = Tp(V(0, 0.35, -0.03)), f = h.clone().lerp(V(0, 0, h.z - 0.55), (h.y - 0.008) / h.y);
   parts.cap.push(T(sfBox(0.06, 0.06, 0.03, 0, 0.32, -0.0235, 'cap', 0.004).geometry)); tube(h, f, 0.012, 'cap'); parts.cap.push(new THREE.CylinderGeometry(0.016, 0.016, 0.02, 14).translate(f.x, 0.009, f.z));
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
