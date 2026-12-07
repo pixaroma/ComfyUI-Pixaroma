@@ -7396,31 +7396,86 @@ function toriiMesh(P) {
   g.scale.setScalar(clamp(+P.size || 1, 0.1, 1.5));
   return centreGroup(new THREE.Group().add(g));
 }
-// KATANA (a Japanese sword 1 m long with its gentle curve: wrapped grip, round guard, the black scabbard, or the bare
-// blade drawn; resting on a two-arm wooden stand or lying on the table)
-const KAT_ZONES = 'Zones colours: red = the scabbard, yellow = the grip, green = the guard, the pommel and the stand, blue = the bare blade.';
+// KATANA (a Japanese sword 1 m long with its gentle curve: wrapped grip, oval guard, the black scabbard, or the bare
+// blade drawn; resting edge up on a two-arm wooden stand or lying on its side on the table)
+// (12-07 dq, N; the user at 07:21: "fix the katana, it isn't round like a stick": the sheathed sword was ONE round rod,
+// grip and scabbard a broomstick, with a disc guard) rebuilt from the real parts: the whole sword on one CURVE (1.8 cm
+// sori, edge up on the stand, the edge on the convex side); every section OVAL, flatter than tall; the SAYA tapering to
+// a capped end (kojiri), a mouth collar (koiguchi), the side knob (kurikata) with the cord (sageo) wound twice round; the
+// TSUKA an oval core of rayskin with its slight waist under a DIAMOND WRAP (two flat cords in opposite spirals crossing
+// on each face: the diamonds of rayskin between them), an ornament (menuki) under the wrap on each face, the collar
+// (fuchi) and the end cap (kashira); an OVAL guard (tsuba) with a raised rim between two washers (seppa). The stand's
+// arms have a round-bottomed notch cut to the grip and the scabbard; lying, the sword rests on its side on the guard
+// and the scabbard's end (it stood edge up on the guard's edge with the scabbard in the air).
+const KAT_ZONES = 'Zones colours: red = the scabbard, yellow = the grip wrap and the cord, purple = the rayskin under the wrap, green = the guard, the collar, the end cap, the ornaments and the stand, blue = the bare blade.';
 const KAT_DEF = { blade: 'sheathed', stand: 'yes' };
 const KAT_PRESETS = [['Katana on a stand', {}], ['Drawn katana on a stand', { blade: 'drawn' }], ['Katana lying', { stand: 'no' }]];
 const KAT_TABS = [{ id: 'shape', name: 'Katana', rows: [{ k: 'blade', l: 'Blade', type: 'choice', opts: [['sheathed', 'In its scabbard'], ['drawn', 'Drawn (bare blade)']] }, { k: 'stand', l: 'Stand', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
-const katanaWords = P => `A Japanese katana with a wrapped grip and a round guard, ${P.blade === 'drawn' ? 'the bare curved steel blade drawn' : 'in its black lacquered scabbard'}, ${P.stand === 'no' ? 'lying on the table' : 'resting on a wooden sword stand'}, about 1 m long.`;
+const katanaWords = P => `A Japanese katana with a diamond-wrapped grip and an oval guard, ${P.blade === 'drawn' ? 'the bare curved steel blade drawn' : 'in its black lacquered scabbard with its cord'}, ${P.stand === 'no' ? 'lying on its side on the table' : 'resting edge up on a wooden sword stand'}, about 1 m long.`;
+const KAT_GEO = {};
 function katanaMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), Yc = 0.2303, cy = x => Yc + 0.02 * (1 - (x / 0.52) ** 2), arc = (x0, x1, n = 16) => Array.from({ length: n + 1 }, (_, i) => { const x = x0 + (x1 - x0) * i / n; return V(x, cy(x), 0); });
-  add(gaTube(arc(-0.5, -0.213, 10), () => 0.0155, 12, COL.label, 40));   // (12-06, contact audit) the grip and the scabbard each reach 0.5 mm into the guard (both stopped 1.5 mm short of it)
-  add(tagMesh(new THREE.SphereGeometry(0.017, 16, 10).scale(0.7, 1, 1).translate(-0.5, cy(-0.5), 0), 'foot'));
-  add(tagMesh(new THREE.CylinderGeometry(0.038, 0.038, 0.007, 32).rotateZ(Math.PI / 2).translate(-0.21, cy(-0.21), 0), 'foot'));
+  const g = new THREE.Group(), sw = new THREE.Group(), add = m => { g.add(m); return m; }, Yc = 0.2323, SO = 0.018, cy = x => Yc + SO * (1 - (x / 0.52) ** 2), dcy = x => -2 * SO * x / 0.52 ** 2;
+  const put = (geo, zone) => { const m = tagMesh(geo, zone); m.userData.noSoft = true; sw.add(m); return m; };
+  const fr = x => { const s = dcy(x), l = Math.hypot(1, s); return { p: [x, cy(x), 0], n: [-s / l, 1 / l, 0] }; };
+  const ring = (x, a, b, M = 48, e = 2.3) => { const { p, n } = fr(x); return Array.from({ length: M }, (_, j) => { const f = 2 * Math.PI * j / M, c = Math.cos(f), s = Math.sin(f), v = a * Math.sign(c) * Math.abs(c) ** (2 / e), u = b * Math.sign(s) * Math.abs(s) ** (2 / e); return [p[0] + n[0] * v, p[1] + n[1] * v, u]; }); };
+  const hint = (x, y, z) => [0, y - cy(x), z], tube = (rs, caps) => avRings(rs, hint, caps);
+  // a fitting round the sword between x0 and x1: the section A(x) x B(x) grown by d, its two ends a quarter round of radius d
+  const qr = d => d > 0.0003 ? [1, 2, 3, 4, 5, 6, 7].map(k => [d * (1 - Math.cos(Math.PI / 14 * k)), d * Math.sin(Math.PI / 14 * k)]) : [[0.0005, d]];
+  const band = (x0, x1, A, B, d, e = 2.3) => tube([[x0, 0.0002], ...qr(d).map(([o, k]) => [x0 + o, k]), ...qr(d).reverse().map(([o, k]) => [x1 - o, k]), [x1, 0.0002]].map(([x, k]) => ring(x, A(x) + k, B(x) + k, 48, e)));
+  const SA = x => 0.0172 - 0.0024 * clamp((x + 0.207) / 0.757, 0, 1), SB = x => 0.0125 - 0.0015 * clamp((x + 0.207) / 0.757, 0, 1);
+  const TA = x => 0.0165 - 0.0012 * Math.sin(Math.PI * clamp((x + 0.49) / 0.268, 0, 1)), TB = x => 0.0125 - 0.0008 * Math.sin(Math.PI * clamp((x + 0.49) / 0.268, 0, 1));
+  if (!KAT_GEO.grip) {
+    const G = KAT_GEO.grip = [], rays = [];
+    // the rayskin core, the collar (fuchi), the end cap (kashira, domed), the ornaments (menuki) under the wrap
+    G.push([tube(Array.from({ length: 28 }, (_, i) => -0.49 + 0.268 * i / 27).map(x => ring(x, TA(x), TB(x)))), 'liquid']);
+    G.push([band(-0.237, -0.2215, TA, TB, 0.0013), 'foot']);
+    { const a0 = TA(-0.49), b0 = TB(-0.49), D = 0.0013, rs = [ring(-0.476, a0 + 0.0002, b0 + 0.0002), ...qr(D).map(([o, k]) => ring(-0.476 - o, a0 + k, b0 + k)), ring(-0.495, a0 + D, b0 + D)];
+      for (let k = 1; k <= 6; k++) { const f = Math.PI / 2 * k / 6, sc = Math.max(0.03, Math.cos(f)); rs.push(ring(-0.495 - 0.009 * Math.sin(f), (a0 + D) * sc, (b0 + D) * sc)); }
+      G.push([tube(rs), 'foot']); }
+    for (const [x, s] of [[-0.3, 1], [-0.41, -1]]) G.push([new THREE.SphereGeometry(1, 20, 12).scale(0.016, 0.0065, 0.004).translate(x, cy(x) + 0.002, s * (TB(x) + 0.0005)), 'foot']);
+    // the wrap (tsuka-ito): two flat cords in opposite spirals on the oval, 2.4 cm a turn, crossing on each face
+    const S = (x, f) => { const a = TA(x), b = TB(x), { p, n } = fr(x), c = Math.cos(f), s = Math.sin(f), e = 2 / 2.3, v = a * Math.sign(c) * Math.abs(c) ** e, u = b * Math.sign(s) * Math.abs(s) ** e; return [p[0] + n[0] * v, p[1] + n[1] * v, u]; };
+    const N = (x, f) => { const h = 1e-4, A1 = S(x + h, f), A0 = S(x - h, f), B1 = S(x, f + h), B0 = S(x, f - h), u = [A1[0] - A0[0], A1[1] - A0[1], A1[2] - A0[2]], v = [B1[0] - B0[0], B1[1] - B0[1], B1[2] - B0[2]], q = S(x, f);
+      let m = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; if (m[1] * (q[1] - cy(x)) + m[2] * q[2] < 0) m = m.map(t => -t); const l = Math.hypot(...m); return [m.map(t => t / l), Math.hypot(...v) / (2 * h)]; };
+    const PT = 0.024, x0 = -0.474, x1 = -0.24, W = 0.0095, TH = 0.0012;
+    // each cord crosses a face slowly (about 55 deg to the axis) and turns fast round the narrow edges: its angle round
+    // the oval = th - 0.3 sin 2th (a plain helix crossed the faces at 75 deg and the two cords left only slits)
+    for (const [sg, lift] of [[1, 0], [-1, 0.0007]]) { const pos = [], R = Math.round((x1 - x0) / PT * 72) + 1;
+      for (let i = 0; i < R; i++) { const x = x0 + (x1 - x0) * i / (R - 1), th = 2 * Math.PI * (x - x0) / PT, f = Math.PI / 2 + sg * (th - 0.3 * Math.sin(2 * th)), [, r] = N(x, f), k = sg * r * (1 - 0.6 * Math.cos(2 * th)) * 2 * Math.PI / PT, L = Math.hypot(1, k);
+        for (let j = 0; j < 9; j++) { const uu = -1 + 2 * j / 8, d = uu * W / 2, xx = x - k / L * d, ff = f + d / L / r, q = S(xx, ff), [nn] = N(xx, ff), h = TH * Math.sqrt(Math.max(0, 1 - uu ** 4)) + lift - 0.0003;
+          pos.push(q[0] + nn[0] * h, q[1] + nn[1] * h, q[2] + nn[2] * h); } }
+      G.push([avGeo(pos, R, 9, false, false, null, (x, y, z) => [0, y - cy(x), z]), 'label']); }
+    // the guard: an oval plate, its faces 1 mm inside a raised rim, between two oval washers
+    G.push([tube([[-0.2185, 0.9], [-0.2195, 0.93], [-0.2197, 0.985], [-0.2193, 1], [-0.2137, 1], [-0.2133, 0.985], [-0.2135, 0.93], [-0.2145, 0.9]].map(([x, k]) => ring(x, 0.038 * k, 0.035 * k, 96, 2))), 'foot']);
+    for (const [a, b] of [[-0.2222, -0.2195], [-0.2135, -0.2108]]) G.push([band(a, b, () => 0.0186, () => 0.0146, 0, 2.2), 'foot']);
+    KAT_GEO.saya = [[tube(Array.from({ length: 74 }, (_, i) => -0.2105 + 0.733 * i / 73).map(x => ring(x, SA(x), SB(x)))), 'cap'], [band(-0.2107, -0.18, SA, SB, 0.0009), 'cap'],
+      [tube([ring(0.515, SA(0.515) + 0.0002, SB(0.515) + 0.0002), ...qr(0.0009).map(([o, k]) => ring(0.515 + o, SA(0.515 + o) + k, SB(0.515 + o) + k)), ring(0.54, SA(0.54) + 0.0009, SB(0.54) + 0.0009),
+        ...Array.from({ length: 6 }, (_, k) => { const f = Math.PI / 2 * (k + 1) / 6, sc = Math.max(0.03, Math.cos(f)); return ring(0.54 + 0.01 * Math.sin(f), (SA(0.54) + 0.0009) * sc, (SB(0.54) + 0.0009) * sc); })]), 'cap'],
+      [new THREE.SphereGeometry(1, 24, 14).scale(0.012, 0.0055, 0.0055).translate(-0.107, cy(-0.107) + 0.004, SB(-0.107) + 0.0028), 'cap'],
+      ...[-0.13, -0.122].map(x => [band(x - 0.003, x + 0.003, SA, SB, 0.0016), 'label'])]; }
+  for (const [geo, zone] of KAT_GEO.grip) put(geo.clone(), zone);
   if (P.blade === 'drawn') { const back = [], edge = [], xk = 0.46, xt = 0.52, xs = [];
-    // (12-07) a kissaki: the back runs on to the tip and the edge sweeps up to it in an ogive that ends SHARP (a quarter
-    // ellipse met the back square-on in 3 samples = a blunt end), 16 samples packed toward the tip; the blade thins from
-    // its back (7 mm) to the edge (2 mm) and to nothing at the tip (it was a 7 mm plank to its last corner)
+    // (12-07) a kissaki: the back runs on to the tip and the edge sweeps to it in an ogive that ends SHARP, 16 samples
+    // packed toward the tip; the blade thins from its back (7 mm) to the edge (2 mm) and to nothing at the tip.
+    // (12-07 dq) the edge now UP, on the curve's convex side (it was down: the back on the outside of the curve)
     for (let i = 0; i <= 26; i++) xs.push(-0.206 + (xk + 0.206) * i / 26); for (let i = 1; i <= 16; i++) xs.push(xk + (xt - xk) * Math.sin(Math.PI / 2 * i / 16));
-    for (const x of xs) { const f = (x - xk) / (xt - xk), w = x > xk ? 0.015 * Math.max(0.004, 1 - f * f) : 0.015; back.push([x, cy(x) + 0.015]); edge.push([x, cy(x) + 0.015 - 2 * w]); }
+    for (const x of xs) { const f = (x - xk) / (xt - xk), w = x > xk ? 0.015 * Math.max(0.004, 1 - f * f) : 0.015; back.push([x, cy(x) - 0.015]); edge.push([x, cy(x) - 0.015 + 2 * w]); }
     const bl = jpBeam([...edge, ...back.reverse()], 0.007, 'glass', 0.0012), p = bl.geometry.attributes.position;
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), d = clamp((cy(x) + 0.015 - p.getY(i)) / 0.03, 0, 1), tp = x > xk ? Math.max(0.06, 1 - ((x - xk) / (xt - xk)) ** 2) : 1; p.setZ(i, p.getZ(i) * (1 - 0.7 * d) * tp); }
-    bl.geometry.computeVertexNormals(); bl.userData.noSoft = true; add(bl); add(sfBox(0.02, 0.034, 0.012, -0.196, cy(-0.196) - 0.017, 0, 'label', 0.002)); }
-  else { add(gaTube(arc(-0.2068, 0.55, 20), () => 0.0165, 12, COL.cap, 60)); add(tagMesh(new THREE.SphereGeometry(0.0168, 16, 10).scale(0.8, 1, 1).translate(0.55, cy(0.55), 0), 'foot')); }
-  if (P.stand === 'yes') { add(sfBox(0.62, 0.03, 0.2, 0, 0, 0, 'foot', 0.005));
-    const arm = [[-0.07, 0], [0.07, 0], [0.04, 0.12], [0.034, 0.19], [0.046, 0.232], [0.026, 0.242], [0.018, 0.2], [-0.018, 0.2], [-0.026, 0.242], [-0.046, 0.232], [-0.034, 0.19], [-0.04, 0.12]];
-    for (const s of [-1, 1]) { const m = tagMesh(new THREE.ExtrudeGeometry(new THREE.Shape(arm.map(([u, v]) => new THREE.Vector2(u, v))), { depth: 0.022, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 1 }).rotateY(Math.PI / 2).translate(s * 0.24 - 0.011, 0.03, 0), 'foot'); add(m); } }
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), d = clamp((p.getY(i) - cy(x) + 0.015) / 0.03, 0, 1), tp = x > xk ? Math.max(0.06, 1 - ((x - xk) / (xt - xk)) ** 2) : 1; p.setZ(i, p.getZ(i) * (1 - 0.7 * d) * tp); }
+    bl.geometry.computeVertexNormals(); bl.userData.noSoft = true; sw.add(bl); put(band(-0.2108, -0.19, () => 0.0158, () => 0.0052, 0.0004, 2.6), 'foot'); }
+  else for (const [geo, zone] of KAT_GEO.saya) put(geo.clone(), zone);
+  if (P.stand === 'yes') { g.add(sw); add(sfBox(0.62, 0.03, 0.2, 0, 0, 0, 'foot', 0.005));
+    // each arm a plate with a horned top and a round-bottomed notch the width of the grip / scabbard, its floor where they rest
+    for (const s of [-1, 1]) { const x = s * 0.26, nb = cy(x) - 0.03 - (s < 0 ? TA(x) + 0.0015 : P.blade === 'drawn' ? 0.015 : SA(x)), hw = 0.0136, sh = new THREE.Shape();
+      sh.moveTo(-0.07, 0); sh.lineTo(0.07, 0); sh.lineTo(0.04, 0.12); sh.lineTo(0.034, nb - 0.03); sh.quadraticCurveTo(0.05, nb + 0.01, 0.042, nb + 0.034); sh.lineTo(0.03, nb + 0.04); sh.lineTo(hw, nb + hw + 0.004);
+      sh.absarc(0, nb + hw, hw, 0, Math.PI, true); sh.lineTo(-0.03, nb + 0.04); sh.lineTo(-0.042, nb + 0.034); sh.quadraticCurveTo(-0.05, nb + 0.01, -0.034, nb - 0.03); sh.lineTo(-0.04, 0.12); sh.lineTo(-0.07, 0);
+      add(tagMesh(new THREE.ExtrudeGeometry(sh, { depth: 0.022, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2, curveSegments: 24 }).rotateY(Math.PI / 2).translate(x - 0.011, 0.03, 0), 'foot')); } }
+  else { // lying on its side (the kurikata up), tipped onto the guard's rim and the far end: the smallest tilt that lands a point past the guard
+    sw.rotation.x = -Math.PI / 2; const tl = new THREE.Group(); tl.add(sw); tl.updateMatrixWorld(true); const pts = [], v = new THREE.Vector3();
+    sw.traverse(o => { if (!o.isMesh) return; const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i += 3) { v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); pts.push([v.x, v.y]); } });
+    const xt = -0.2165, yt = Math.min(...pts.filter(q => Math.abs(q[0] - xt) < 0.004).map(q => q[1])); let th = 1;
+    for (const [x, y] of pts) if (x > xt + 0.05) th = Math.min(th, Math.atan2(y - yt, x - xt));
+    tl.rotation.z = -th; g.add(tl); }
   return centreGroup(new THREE.Group().add(g));
 }
 // JAPANESE TEA SET (a side-handled clay teapot, kyusu, and small handleless cups, yunomi, with tea, on a wooden tray)
