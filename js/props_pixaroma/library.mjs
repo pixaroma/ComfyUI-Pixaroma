@@ -4371,10 +4371,11 @@ function caseMesh(P) {
     for (const wv of wts) { const h = (y1 - y0) * wv / s; drawerRow(x0, x1, y - h, y); y -= h; } };
   // (12-07 hunt) a MIRROR on a door: a 5 mm glass in a 25 mm frame 14 mm proud, 6 cm in from the door's sides and 8 cm
   // from its ends (the mirror door was a plain flat door in the mirror's zone: in clay it looked exactly like the others)
-  const mirrorOn = (cx, yb, w, h, zf) => { const mw = w - 0.16, mh = h - 0.2, my = yb + 0.1;
+  // (the margins and frame shrink with a door under 40 x 50 cm: a 30 cm wardrobe with four doors has 7.5 cm doors)
+  const mirrorOn = (cx, yb, w, h, zf) => { const f = Math.min(1, w / 0.4, h / 0.5), mw = w - 0.16 * f, mh = h - 0.2 * f, my = yb + 0.1 * f, fw = 0.025 * f, fo = 0.02 * f, fr = Math.min(0.004, fw * 0.3);
     add(chBox(mw, mh, 0.005, 0.0015, cx, my, zf + 0.0025, 'liquid', 4));
-    for (const s of [-1, 1]) add(chBox(0.025, mh + 0.04, 0.014, 0.004, cx + s * (mw / 2 + 0.0075), my - 0.02, zf + 0.007, 'cap', 4));
-    for (const yy of [my - 0.02, my + mh - 0.005]) add(chBox(mw - 0.008, 0.025, 0.014, 0.004, cx, yy, zf + 0.007, 'cap', 4)); };
+    for (const s of [-1, 1]) add(chBox(fw, mh + 2 * fo, 0.014, fr, cx + s * (mw / 2 + fo - fw / 2), my - fo, zf + 0.007, 'cap', 4));
+    for (const yy of [my - fo, my + mh + fo - fw]) add(chBox(mw + 2 * fo - 2 * fw + 0.002, fw, 0.014, fr, cx, yy, zf + 0.007, 'cap', 4)); };
   if (kind === 'wardrobe') {
     // (12-06) the drawers take at most 45 % of the front: on a low wardrobe they took it all and the doors came out
     // upside down (negative height), their handles in the air
