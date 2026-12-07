@@ -35892,17 +35892,13 @@ const HEN_SET = {
     beak: [0.037, 0.061, 0.0075, 0.0045, -0.2], legs: [[0.004, 0.008, 0.01], [0.006, 0.002, 0.011], 0.003, 0.0026], toes: [[0.018, 0.0018, 0.006], [0.019, 0.0018, 0.011], [0.017, 0.0018, 0.016]], tr: 0.002,
     eye: [0.45, 0.3, 0.84], er: 0.0028, lo: [-0.05, -0.004, -0.04], hi: [0.05, 0.092, 0.04] } };
 const HEN_GEO = {};
-// (12-07) BEAD EYES SET IN THE HEAD (the penguin's way, 9da32e19, for the animals whose small bead sat ON the skin): the
-// two eye points are found on the PLAIN field f0 (bisection from the head centre hc along [x, y, +-z]); the field f that
+// (12-07) eyeSet: the FIRST version of the set-in eyes (a socket + a round lid ring, the same on every kind), replaced by
+// eyeKit below; kept only until every caller has moved over (whale, dog are waiting on another session's lines), then removed.
+// The two eye points are found on the PLAIN field f0 (bisection from the head centre hc along [x, y, +-z]); the field f that
 // gets meshed has a socket round each (a sphere r wide, its centre 0.35 r outside the skin, blended), along the SKIN's
-// normal there (the field's gradient, not the search direction: a ring tilted off the skin stood out of the head like a
-// handle); the bead is a smooth sphere (32 x 24) sunk so its front stands 0.45 r proud; the LID is a soft tube (0.26 r,
-// flattened to 0.65 along the normal) whose centre line runs ON the plain skin 0.98 r round the eye (sampled by
-// bisection along the normal), so it hugs a curved head and its inner edge lies ON the bead like an eyelid (at 1.17 r
-// with a groove between it and the bead it read as a target / goggles at full size; as a field feature it came out
-// ragged on the grid). lidZone(body) =
-// the zone colour of the skin round the eye (call it once the body's colours are set). o.sq < 1 = an ALMOND eye (a cat):
-// bead, socket and lid squashed along the skin's up direction; o.reach = how far the eye search walks (default 4 cm).
+// normal there; the bead is a smooth sphere (32 x 24) sunk so its front stands 0.45 r proud; the LID is a soft tube (0.26 r,
+// flattened to 0.65 along the normal) whose centre line runs ON the plain skin 0.98 r round the eye. lidZone(body) = the
+// zone colour of the skin round the eye. o.sq < 1 = an ALMOND eye; o.reach = how far the eye search walks (default 4 cm).
 function eyeSet(f0, hc, e0, r, o = {}) {
   const reach = o.reach || 0.04, sq = o.sq || 1, h = 0.0004, grad = (c) => new THREE.Vector3(f0(c.x + h, c.y, c.z) - f0(c.x - h, c.y, c.z), f0(c.x, c.y + h, c.z) - f0(c.x, c.y - h, c.z), f0(c.x, c.y, c.z + h) - f0(c.x, c.y, c.z - h)).normalize();
   // each eye: its skin point c, the skin's normal e, and u (across) / v (up) in the skin's plane
@@ -35911,8 +35907,14 @@ function eyeSet(f0, hc, e0, r, o = {}) {
     for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f0(h0.x + e.x * m, h0.y + e.y * m, h0.z + e.z * m) < 0) a = m; else b = m; }
     const c = h0.clone().addScaledVector(e, a), n = grad(c), u = new THREE.Vector3(0, 1, 0).cross(n); if (u.lengthSq() < 1e-6) u.set(1, 0, 0); u.normalize(); return [c, n, u, n.clone().cross(u)]; });
   const Rs = r, k = Math.max(0.0012, 0.4 * r), sc = pts.map(([c, e, u, v]) => [c.clone().addScaledVector(e, 0.35 * r), v]);
-  const f = (x, y, z) => { let d = f0(x, y, z); for (const [q, v] of sc) { let dx = x - q.x, dy = y - q.y, dz = z - q.z; if (sq !== 1) { const t = (dx * v.x + dy * v.y + dz * v.z) * (1 / sq - 1); dx += v.x * t; dy += v.y * t; dz += v.z * t; }
-    d = sdMax(d, Rs - Math.sqrt(dx * dx + dy * dy + dz * dz), k); } return d; };
+  // the carved field, on flat numbers; a socket is skipped where the smooth max is exactly d anyway (Rs - dist <= d - k:
+  // the same values, no sqrt far from the eyes; the mouse's cheap field built 35 % slower with the plain loop)
+  const S = sc.flatMap(([q, v]) => [q.x, q.y, q.z, v.x, v.y, v.z]), g = 1 / sq - 1;
+  const f = (x, y, z) => { let d = f0(x, y, z);
+    for (let i = 0; i < 12; i += 6) { const th = Rs + k - d; if (th <= 0) continue;
+      let dx = x - S[i], dy = y - S[i + 1], dz = z - S[i + 2]; if (sq !== 1) { const t = (dx * S[i + 3] + dy * S[i + 4] + dz * S[i + 5]) * g; dx += S[i + 3] * t; dy += S[i + 4] * t; dz += S[i + 5] * t; }
+      const q2 = dx * dx + dy * dy + dz * dz; if (q2 < th * th) d = sdMax(d, Rs - Math.sqrt(q2), k); }
+    return d; };
   const eyes = tcMerge(pts.map(([c, e, u, v]) => { const q = c.clone().addScaledVector(e, -0.55 * r);
     return new THREE.SphereGeometry(r, 32, 24).scale(1, sq, 1).applyMatrix4(new THREE.Matrix4().makeBasis(u, v, e)).translate(q.x, q.y, q.z); }));
   const lids = tcMerge(pts.map(([c, e, u, v]) => { const ring = [];
@@ -35936,6 +35938,130 @@ function eyeSet(f0, hc, e0, r, o = {}) {
     let best = 'cap', bn = 0; for (const z in n) if (n[z] > bn) { bn = n[z]; best = z; } return best; };
   return { f, eyes, lids, pts, lidZone };
 }
+// (12-07) BEAD EYES SET IN THE HEAD, BY KIND (for the animals whose small bead sat ON the skin; a first version gave every
+// kind the same socket + round lid ring, which read as a TARGET at 5 mm and as stacked washers from the side). eyeKit(f0,
+// hc, e0, r, o) finds the two eye points on the PLAIN field f0 (bisection from the head centre hc along e0, z and hc.z
+// mirrored per side: the hammerhead's start from the hammer's two ends; o.reach = how far it walks, default 4 cm), e = the
+// skin's normal there (the field's gradient, not the search direction), fw = the in-plane direction toward the nose (+x),
+// v = up. o.kind:
+//  'mammal': an ALMOND opening (half length o.len r, upper / lower height o.hu / o.hl r, the upper peak nearer the nose),
+//    tilted o.tilt degrees (negative = the outer corner up toward the ear); the ball (radius r) sits in a soft dish under a
+//    brow ridge; a heavy upper lid (o.tu r) and a thin lower lid (o.tl r) taper to nothing at the corners; o.tear > 0 = a
+//    soft groove from the inner corner down toward the nose (deer, lion, tiger).
+//  'bird': a round opening and a low fleshy eye-ring blended into the head, no brow.
+//  'turret': the seahorse's: a raised cone on the head with the round eye on its top.
+//  'toy': a plain round eye set in a soft dimple, a hair-thin margin.
+// The field mods (dish, brow, tear, turret) are big soft shapes, so they mesh on the animal's own grid. The lids are a
+// MANTLE mesh, not a ring: rows from the opening's edge outward, each point at the ball + the lid's thickness (a rounded
+// lip at the edge), joined to the skin by a soft fillet and running on a hair over the MESHED body to its edge, its outer
+// rows shaded with the field's normal, so the lid runs into the face without a crease. Returns { f, eyes, lidsFor(body),
+// lidZone(body), pts }: mesh f; lidsFor builds the lids on that mesh; lidZone = the skin's colour zone round the eye
+// (call it once the body's colours are set).
+function eyeKit(f0, hc, e0, r, o = {}) {
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), kind = o.kind || 'mammal', reach = o.reach || 0.04;
+  const Q = { ...{ mammal: { len: 0.9, hu: 0.6, hl: 0.42, tu: 0.22, tl: 0.1, proud: 0.42, dish: 0.22, brow: 1, mantle: 0.75, skew: 0.18 },
+    bird: { len: 0.74, hu: 0.74, hl: 0.74, tu: 0.14, tl: 0.14, proud: 0.45, dish: 0.12, brow: 0, mantle: 0.7, skew: 0 },
+    turret: { len: 0.72, hu: 0.72, hl: 0.72, tu: 0.1, tl: 0.1, proud: 0.5, dish: 0, brow: 0, mantle: 0.55, skew: 0 },
+    toy: { len: 0.8, hu: 0.8, hl: 0.8, tu: 0.05, tl: 0.05, proud: 0.38, dish: 0.18, brow: 0, mantle: 0.45, skew: 0 } }[kind], tilt: 0, tear: 0, ...o };
+  const h = 0.0004, grad = (F, c) => V(F(c.x + h, c.y, c.z) - F(c.x - h, c.y, c.z), F(c.x, c.y + h, c.z) - F(c.x, c.y - h, c.z), F(c.x, c.y, c.z + h) - F(c.x, c.y, c.z - h)).normalize();
+  // the skin along a line p + e t, t in [lo, hi] (the last value inside; 0 when the line never crosses)
+  const cross = (F, p, e, lo, hi, n = 22) => { let a = lo, b = hi; if (!(F(p.x + e.x * a, p.y + e.y * a, p.z + e.z * a) < 0 && F(p.x + e.x * b, p.y + e.y * b, p.z + e.z * b) > 0)) return 0;
+    for (let i = 0; i < n; i++) { const m = (a + b) / 2; if (F(p.x + e.x * m, p.y + e.y * m, p.z + e.z * m) < 0) a = m; else b = m; } return a; };
+  const th = (Q.tilt || 0) * Math.PI / 180;
+  const E = [-1, 1].map(s => { const d = V(e0[0], e0[1], e0[2] * s).normalize(), h0 = V(hc.x, hc.y, hc.z * s); let a = 0, b = reach;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f0(h0.x + d.x * m, h0.y + d.y * m, h0.z + d.z * m) < 0) a = m; else b = m; }
+    const c = h0.clone().addScaledVector(d, a), e = grad(f0, c), u = V(0, 1, 0).cross(e); if (u.lengthSq() < 1e-6) u.set(1, 0, 0); u.normalize();
+    const fw = u.x >= 0 ? u : u.negate(), v = e.clone().cross(fw); if (v.y < 0) v.negate();
+    const A = fw.clone().multiplyScalar(Math.cos(th)).addScaledVector(v, Math.sin(th)), B = v.clone().multiplyScalar(Math.cos(th)).addScaledVector(fw, -Math.sin(th));
+    return { c, e, A, B, fw, v }; });
+  // the field mods, per eye (skipped beyond 4.5 r + |d| from the eye, where none of them reaches)
+  const M = E.map(({ c, e, A, B, fw, v }) => {
+    const m = { c, R2: (4.5 * r) ** 2, dish: null, brow: null, tear: null, tur: null };
+    if (Q.dish > 0) { const Rd = 1.5 * r; m.dish = [c.clone().addScaledVector(e, Rd - Q.dish * r), Rd, 0.9 * r]; }
+    // the brow: a broad low ridge (0.55 r high it meshed with creases on a 1.6 mm grid)
+    if (Q.brow > 0) m.brow = [c.clone().addScaledVector(B, (Q.hu + 0.75) * r).addScaledVector(A, 0.1 * r).addScaledVector(e, -0.3 * r), [1.7 * r, 0.8 * r * Q.brow, 0.45 * r * Q.brow], 0.95 * r];
+    if (Q.tear > 0) { const p1 = c.clone().addScaledVector(A, Q.len * r * 0.92).addScaledVector(B, -0.08 * r), dir = fw.clone().multiplyScalar(0.45).addScaledVector(v, -0.9).normalize();
+      const t2 = p1.clone().addScaledVector(dir, Q.tear * 2.2 * r), n2 = grad(f0, t2), s2 = cross(f0, t2, n2, -1.5 * r, 1.5 * r);
+      m.tear = [p1.clone().addScaledVector(e, cross(f0, p1, e, -1.5 * r, 1.5 * r) + 0.12 * r), t2.clone().addScaledVector(n2, s2 + 0.12 * r), 0.32 * r, 0.45 * r]; }
+    // (a low DOME blended wide into the head: cones, 1.55 r -> 1.05 r and 1.85 r -> 0.95 r, stood out as a tube, a lens)
+    if (kind === 'turret') m.tur = [c.clone().addScaledVector(e, -0.35 * r), 1.45 * r, 0.8 * r, 0.9 * r];
+    return m; });
+  const F = (x, y, z) => { let d = f0(x, y, z);
+    for (const m of M) { const qx = x - m.c.x, qy = y - m.c.y, qz = z - m.c.z, lim = Math.sqrt(m.R2) + Math.abs(d); if (qx * qx + qy * qy + qz * qz > lim * lim) continue;
+      if (m.tur) { const [tc, rp, re, kt] = m.tur, E0 = E[M.indexOf(m)], px = x - tc.x, py = y - tc.y, pz = z - tc.z;
+        d = sdMin(d, sdEllF(px * E0.A.x + py * E0.A.y + pz * E0.A.z, px * E0.B.x + py * E0.B.y + pz * E0.B.z, px * E0.e.x + py * E0.e.y + pz * E0.e.z, 0, 0, 0, rp, rp, re), kt); }
+      if (m.brow) { const [bc, [ra, rb, re], kb] = m.brow, E0 = E[M.indexOf(m)], px = x - bc.x, py = y - bc.y, pz = z - bc.z;
+        d = sdMin(d, sdEllF(px * E0.A.x + py * E0.A.y + pz * E0.A.z, px * E0.B.x + py * E0.B.y + pz * E0.B.z, px * E0.e.x + py * E0.e.y + pz * E0.e.z, 0, 0, 0, ra, rb, re), kb); }
+      if (m.dish) { const [dc, Rd, kd] = m.dish; d = sdMax(d, Rd - Math.sqrt((x - dc.x) ** 2 + (y - dc.y) ** 2 + (z - dc.z) ** 2), kd); }
+      if (m.tear) { const [a, b, rt, kt] = m.tear; d = sdMax(d, rt - sdConeF(x, y, z, [a.x, a.y, a.z], [b.x, b.y, b.z], 0, 0), kt); } }
+    return d; };
+  // per eye: the eye's centre on the MODIFIED skin and the ball under it now; the lid mantle once the body is meshed
+  // (lidsFor(body)): its skin heights are read off the BODY MESH by rays, not the field: the mesh sits up to a few tenths of
+  // a mm off the field on the grid, so a lid laid just under the FIELD crossed the facets in a ragged line
+  const balls = [], CD = E.map(({ c, e }) => c.clone().addScaledVector(e, cross(F, c, e, -1.5 * r, 2 * r)));
+  CD.forEach((cd, j) => { const bc = cd.clone().addScaledVector(E[j].e, -(1 - Q.proud) * r); balls.push(new THREE.SphereGeometry(r, 32, 24).translate(bc.x, bc.y, bc.z)); });
+  const lidsFor = (body) => { const bp = body.attributes.position.array, bi = body.index ? body.index.array : null, nT = bi ? bi.length / 3 : bp.length / 9, mantles = [];
+  for (let j = 0; j < 2; j++) { const { c, e, A, B } = E[j], cd = CD[j];
+    // the body's triangles near this eye, then a ray down the normal onto them (the first hit from 2 r out)
+    const T = [], R3 = (3.2 * r) ** 2;
+    for (let t = 0; t < nT; t++) { const i0 = bi ? bi[3 * t] : 3 * t, x0 = bp[3 * i0] - c.x, y0 = bp[3 * i0 + 1] - c.y, z0 = bp[3 * i0 + 2] - c.z; if (x0 * x0 + y0 * y0 + z0 * z0 > R3) continue;
+      const i1 = bi ? bi[3 * t + 1] : 3 * t + 1, i2 = bi ? bi[3 * t + 2] : 3 * t + 2; T.push(bp[3 * i0], bp[3 * i0 + 1], bp[3 * i0 + 2], bp[3 * i1], bp[3 * i1 + 1], bp[3 * i1 + 2], bp[3 * i2], bp[3 * i2 + 1], bp[3 * i2 + 2]); }
+    const skinAt = (P) => { const ox = P.x + e.x * 2 * r, oy = P.y + e.y * 2 * r, oz = P.z + e.z * 2 * r, dx = -e.x, dy = -e.y, dz = -e.z; let best = Infinity;
+      for (let t = 0; t < T.length; t += 9) { const e1x = T[t + 3] - T[t], e1y = T[t + 4] - T[t + 1], e1z = T[t + 5] - T[t + 2], e2x = T[t + 6] - T[t], e2y = T[t + 7] - T[t + 1], e2z = T[t + 8] - T[t + 2];
+        const px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x, det = e1x * px + e1y * py + e1z * pz; if (Math.abs(det) < 1e-14) continue;
+        const iv = 1 / det, sx = ox - T[t], sy = oy - T[t + 1], sz = oz - T[t + 2], uu = (sx * px + sy * py + sz * pz) * iv; if (uu < 0 || uu > 1) continue;
+        const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, vv = (dx * qx + dy * qy + dz * qz) * iv; if (vv < 0 || uu + vv > 1) continue;
+        const tt = (e2x * qx + e2y * qy + e2z * qz) * iv; if (tt > 0 && tt < best) best = tt; }
+      return best < Infinity ? 2 * r - best : cross(F, P, e, -1.6 * r, 1.6 * r, 18); };
+    // the opening: an almond (pw 0.75: pointed corners) for mammals, a circle (pw 0.5) for the round kinds
+    const pw = kind === 'mammal' ? 0.75 : 0.5, aL = Q.len * r, Hu = X => Q.hu * r * Math.pow(Math.max(0, 1 - X * X), pw) * (1 + Q.skew * X), Hl = X => Q.hl * r * Math.pow(Math.max(0, 1 - X * X), pw);
+    const inside = (x, y) => Math.abs(x) < aL && y < Hu(x / aL) && y > -Hl(x / aL), hbAt = rho => (Q.proud - 1) * r + Math.sqrt(Math.max(0, r * r - rho * rho));
+    const NP = 64, ROWS = [0, 0.03, 0.08, 0.15, 0.24, 0.35, 0.48, 0.62, 0.76, 0.89, 1], pos = [], P = V(0, 0, 0);
+    for (let i = 0; i < NP; i++) { const ph = i / NP * Math.PI * 2, cx = Math.cos(ph), cy = Math.sin(ph); let a = 0, b = 1.2 * r;
+      for (let j = 0; j < 24; j++) { const m = (a + b) / 2; if (inside(cx * m, cy * m)) a = m; else b = m; }
+      const xe = cx * a, ye = cy * a, X = xe / aL, t = (ye >= 0 ? Q.tu : Q.tl) * r * Math.pow(Math.max(0, 1 - X * X), 0.8), lipW = Math.max(t, 0.04 * r) * 1.3;
+      // the lid starts no farther out than where the ball comes out of the skin (at the almond's corners the ball is under
+      // the skin: its edge there showed as a ragged line inside the opening)
+      { let lo = 0.15 * r, hi = Math.min(a, 0.99 * r); P.copy(cd).addScaledVector(A, cx * hi).addScaledVector(B, cy * hi);
+        if (hbAt(hi) < skinAt(P) + 0.03 * r) { for (let j = 0; j < 12; j++) { const m = (lo + hi) / 2; P.copy(cd).addScaledVector(A, cx * m).addScaledVector(B, cy * m); if (hbAt(m) > skinAt(P) + 0.03 * r) lo = m; else hi = m; } a = Math.min(a, lo); } }
+      // the lid WRAPS the ball (the ball + its thickness, a rounded lip at the edge) until it meets the skin, joined to it by
+      // a soft fillet (a smooth max), then runs on a hair ABOVE the skin mesh to its edge (a first try blended the lid down
+      // while the ball still stood out: slivers; one dived just under the skin: the crossing wandered over the facets in a
+      // ragged line; 0.02 r over the mesh never crosses it and its edge is a step of a tenth of a mm)
+      const rOut = Math.max(a + Q.mantle * r * (ye > 0 && kind === 'mammal' ? 0.7 : 1), 1.18 * r);
+      for (let k = 0; k < ROWS.length; k++) { const q = ROWS[k], rho = a + (rOut - a) * q, x = cx * rho, y = cy * rho;
+        P.copy(cd).addScaledVector(A, x).addScaledVector(B, y);
+        const sk = skinAt(P) + (q < 0.8 ? 0.03 : 0.003 + 0.027 * ((1 - q) / 0.2) ** 2) * r;
+        let H = sk;
+        // a mammal's lid edge is a rounded lip (a quarter round); a bird / dome / toy ring ROLLS onto the ball over a wider
+        // band (a smoothstep, no wall: the quarter round met the ball in a thin sharp groove line at 5 mm, the coordinator)
+        if (rho < r) { const hb = (Q.proud - 1) * r + Math.sqrt(r * r - rho * rho), dr = rho - a, s2 = Math.min(1, dr / (Math.max(t, 0.04 * r) * 2.4)),
+          lip = kind === 'mammal' ? t * Math.sqrt(Math.max(0, 1 - (1 - Math.min(dr / lipW, 1)) ** 2)) : t * s2 * s2 * (3 - 2 * s2);
+          H = sdMax(hb + lip - (k === 0 ? 0.02 * r : 0), sk, 0.3 * r); }
+        P.addScaledVector(e, H); pos.push(P.x, P.y, P.z); } }
+    const NR = ROWS.length, idx = [];
+    for (let i = 0; i < NP; i++) for (let k = 0; k < NR - 1; k++) { const a0 = i * NR + k, b0 = ((i + 1) % NP) * NR + k; idx.push(a0, b0, b0 + 1, a0, b0 + 1, a0 + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+    // wind it to face out of the head (the -z eye's frame is mirrored)
+    const p0 = V(pos[0], pos[1], pos[2]), p1 = V(pos[NR * 3], pos[NR * 3 + 1], pos[NR * 3 + 2]), p2 = V(pos[NR * 3 + 3], pos[NR * 3 + 4], pos[NR * 3 + 5]);
+    if (p1.clone().sub(p0).cross(p2.clone().sub(p0)).dot(e) < 0) { for (let j = 0; j < idx.length; j += 3) { const tmp = idx[j + 1]; idx[j + 1] = idx[j + 2]; idx[j + 2] = tmp; } g.setIndex(idx); }
+    g.computeVertexNormals();
+    // the outer rows take the skin's own normal (the field's gradient), so the lid's edge does not show as a faint ring
+    { const nm = g.attributes.normal, pp = g.attributes.position, Pv = V(0, 0, 0);
+      for (let v = 0; v < pp.count; v++) { const q = ROWS[v % NR], w0 = Math.min(1, Math.max(0, (q - 0.5) / 0.5)), w = w0 * w0 * (3 - 2 * w0); if (w <= 0) continue;
+        Pv.set(pp.getX(v), pp.getY(v), pp.getZ(v)); const gn = grad(F, Pv), nx = nm.getX(v) * (1 - w) + gn.x * w, ny = nm.getY(v) * (1 - w) + gn.y * w, nz = nm.getZ(v) * (1 - w) + gn.z * w, L = Math.hypot(nx, ny, nz) || 1;
+        nm.setXYZ(v, nx / L, ny / L, nz / L); } }
+    mantles.push(g); }
+  return tcMerge(mantles); };
+  const lidZone = (body) => { const p = body.attributes.position, c = body.attributes.color, q = E[1].c, n = {};
+    if (!c) return 'cap';
+    for (let i = 0; i < p.count; i++) { const dx = p.getX(i) - q.x, dy = p.getY(i) - q.y, dz = p.getZ(i) - q.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (d < 1.6 * r || d > 2.6 * r) continue;
+      let bz = 'cap', bd = Infinity; for (const z in COL) { const k2 = (c.getX(i) - COL[z].r) ** 2 + (c.getY(i) - COL[z].g) ** 2 + (c.getZ(i) - COL[z].b) ** 2; if (k2 < bd) { bd = k2; bz = z; } }
+      n[bz] = (n[bz] || 0) + 1; }
+    let best = 'cap', bn = 0; for (const z in n) if (n[z] > bn) { bn = n[z]; best = z; } return best; };
+  return { f: F, eyes: tcMerge(balls), lidsFor, lidZone, pts: E };
+}
 function henGeo(kind) {
   if (HEN_GEO[kind]) return HEN_GEO[kind];
   const S = HEN_SET[kind === 'chick' ? 'chick' : 'hen'], dy = kind === 'sitting' ? -0.024 : 0, legs = kind !== 'sitting', V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -35953,7 +36079,7 @@ function henGeo(kind) {
   const leg = (x, y, z) => { if (!legs) return Infinity; const [a, b, ra, rb] = S.legs; let d = sdConeF(x, y, z, a, b, ra, rb);
     for (const t of S.toes) d = sdMin(d, sdConeF(x, y, z, b, t, S.tr, S.tr * 0.8), 0.002); return d; };
   const f = (x, y, z0) => { const z = Math.abs(z0); return sdMax(sdMin(sdMin(feathers(x, y, z), red(x, y, z), 0.003), leg(x, y, z), 0.004), -y, 0.002); };
-  const hc = V3(S.head[0], S.head[1] + dy, 0), ES = eyeSet(f, hc, S.eye, S.er);
+  const hc = V3(S.head[0], S.head[1] + dy, 0), ES = eyeKit(f, hc, S.eye, S.er * 1.2, { kind: 'bird' });
   const body = sdNets(ES.f, S.lo, [S.hi[0], S.hi[1] + dy, S.hi[2]], 0.0016), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = Math.abs(p.getZ(i)), a = feathers(x, y, z), r = red(x, y, z), l = leg(x, y, z);
     const k = a <= r && a <= l ? COL.glass : r <= l ? COL.cap : COL.label; col.set([k.r, k.g, k.b], i * 3); }
@@ -35961,7 +36087,7 @@ function henGeo(kind) {
   // the beak along its own direction from inside the head; the eyes ON the skin (walk out from the head's centre)
   const [bx, by, bl, br, bd] = S.beak, dir = V3(1, bd, 0).normalize(), base = V3(bx, by + dy, 0).addScaledVector(dir, -0.003);
   const beak = lbAlong(new THREE.ConeGeometry(br, bl + 0.003, 16).translate(0, (bl + 0.003) / 2, 0), base, dir);
-  return (HEN_GEO[kind] = { body, beak, eyes: ES.eyes, lids: ES.lids, lidZone: ES.lidZone(body) });
+  return (HEN_GEO[kind] = { body, beak, eyes: ES.eyes, lids: ES.lidsFor(body), lidZone: ES.lidZone(body) });
 }
 function henMesh(P) {
   const kind = ['sitting', 'chick'].includes(P.kind) ? P.kind : 'hen', G = henGeo(kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
@@ -35995,8 +36121,8 @@ function foxGeo() {
     return { hips, chest, head, snout, legs, tail: tl }; };
   const join = q => sdMin(sdMin(sdMin(sdMin(sdMin(q.hips, q.chest, 0.02), q.head, 0.012), q.snout, 0.008), q.legs, 0.006), q.tail, 0.008);
   const f = (x, y, z0) => sdMax(join(parts(x, y, Math.abs(z0), z0)), -y, 0.002);
-  // (12-07) the eyes set in sockets with a lid ring (eyeSet): found on the plain field first, the carved one meshed
-  const ES = eyeSet(f, V3(0.024, 0.101, 0), [0.6, 0.35, 0.72], 0.0032);
+  // (12-07) the eyes set in the head (eyeKit): a mammal's almond, its outer corner up toward the ear, under a soft brow
+  const ES = eyeKit(f, V3(0.024, 0.101, 0), [0.6, 0.35, 0.72], 0.0037, { kind: 'mammal', tilt: -14 });
   const body = sdNets(ES.f, [-0.074, -0.004, -0.042], [0.07, 0.15, 0.068], 0.0016), p = body.attributes.position, col = new Float32Array(p.count * 3);
   const tip = tail[tail.length - 1], tip2 = tail[tail.length - 2];
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), z = Math.abs(z0), q = parts(x, y, z, z0);
@@ -36009,7 +36135,7 @@ function foxGeo() {
     const k = white ? COL.label : COL.cap; col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const nose = new THREE.SphereGeometry(0.0042, 24, 18).translate(0.055, 0.09, 0);   // on the snout's tip (0.052 + r 0.005, 2 mm in)
-  return Object.assign(FOX_GEO, { body, dots: tcMerge([ES.eyes, nose]), lids: ES.lids, lidZone: ES.lidZone(body) });
+  return Object.assign(FOX_GEO, { body, dots: tcMerge([ES.eyes, nose]), lids: ES.lidsFor(body), lidZone: ES.lidZone(body) });
 }
 function foxMesh(P) {
   const G = foxGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
@@ -36353,10 +36479,10 @@ function seahorseGeo() {
     if (y > 0.033 && y < 0.1155) d -= 0.0004 * Math.abs(Math.sin(y * Math.PI / 0.0055));   // body rings; gates at ring TROUGHS (6 and 21 x 5.5 mm: at 0.03 / 0.118 the rings ended in a 0.4 mm step, r51)
     return d; };
   const f = (x, y, z) => sdMax(g0(x, y, z * K) / K, -y, 0.0015);
-  // (12-07) the eyes set in sockets with a lid ring (eyeSet): found on the plain field first, the carved one meshed
-  const ES = eyeSet(f, V3(0.014, 0.142, 0), [0.25, 0.3, 0.92], 0.0024, { reach: 0.03 });
+  // (12-07) a seahorse's eye sits on a raised turret: eyeKit 'turret', a low dome blended into the head, the eye on top
+  const ES = eyeKit(f, V3(0.014, 0.142, 0), [0.25, 0.3, 0.92], 0.0024, { kind: 'turret', reach: 0.03 });
   const body = sdNets(ES.f, [-0.028, -0.004, -0.022], [0.056, 0.168, 0.022], 0.0013);
-  return Object.assign(HORSE_GEO, { body, eyes: ES.eyes, lids: ES.lids });
+  return Object.assign(HORSE_GEO, { body, eyes: ES.eyes, lids: ES.lidsFor(body) });
 }
 function seahorseMesh(P) {
   const G = seahorseGeo(), out = new THREE.Group(), one = () => { const g = new THREE.Group(), b = tagMesh(G.body.clone(), 'glass'); b.userData.noSoft = true; g.add(b, tagMesh(G.eyes.clone(), 'cap'), tagMesh(G.lids.clone(), 'glass')); return g; };
@@ -36550,8 +36676,9 @@ function deerGeo(fawn) {
     return { body, tail, head, legs: Math.min(frontLeg(x, y0, z), hindLeg(x, y0, z)) }; };
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0)); return sdMax(sdMin(sdMin(sdMin(q.body, q.legs, 0.005), q.head, 0.008), q.tail, 0.004), -y, 0.0015); };
   const at = (x, y) => [HC[0] + (x - HC[0]) * HS, HC[1] + (y - HC[1]) * HS + LIFT];   // a head point after the fawn's scale + lift
-  // (12-07) the eyes set in sockets with a lid ring (eyeSet): found on the plain field first, the carved one meshed
-  const hp = at(0.061, 0.134), ES = eyeSet(f, V3(hp[0], hp[1], 0), [0.45, 0.25, 0.86], 0.0026 * HS);
+  // (12-07) a deer's eye (eyeKit): a LARGE almond, the outer corner a little up; only a faint brow and dish (the slim head on
+  // its 1.6 mm grid turned the full brow, the dish and a tear groove into lumps and a dent round the eye, the coordinator)
+  const hp = at(0.061, 0.134), ES = eyeKit(f, V3(hp[0], hp[1], 0), [0.45, 0.25, 0.86], 0.003 * HS, { kind: 'mammal', tilt: -10, len: 1, hu: 0.62, hl: 0.45, brow: 0.35, dish: 0.1 });
   const body = sdNets(ES.f, [-0.068, -0.004, -0.036], [0.096, 0.17 + LIFT, 0.036], 0.0016), p = body.attributes.position, col = new Float32Array(p.count * 3);
   // the fawn's spots: two rows along each side of the back
   const SP = []; for (let k = 0; k < 7; k++) { const x = -0.036 + k * 0.0105; SP.push([x, 0.091 - 0.0012 * (k % 2), 0.0105], [x + 0.005, 0.083, 0.0158]); }
@@ -36565,7 +36692,7 @@ function deerGeo(fawn) {
     col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const np = at(0.0855, 0.1245), nose = new THREE.SphereGeometry(0.0036 * HS, 24, 18).scale(0.8, 0.8, 1.1).translate(np[0], np[1], 0);   // on the muzzle's tip (0.082 + r 5.2 mm, 1.7 mm in)
-  return (DEER_GEO[key] = { body, eyes: ES.eyes, lids: ES.lids, lidZone: ES.lidZone(body), nose });
+  return (DEER_GEO[key] = { body, eyes: ES.eyes, lids: ES.lidsFor(body), lidZone: ES.lidZone(body), nose });
 }
 // antlers: [beam points, [tine points]...] for one side (+z); mirrored for the other
 const DEER_ANTLERS = {
@@ -36623,8 +36750,8 @@ function catGeo(tabby) {
     head = sdMin(head, Math.hypot(Math.max(wd - (R - 0.0016), 0), ex * n.x + ey * n.y + ez * n.z) - 0.0016, 0.003);   // an ear
     return { body, head, tail: tailD(x, y, z0) }; };
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(q.body, q.head, 0.012), q.tail, 0.005), -y, 0.0015); };
-  // (12-07) the eyes set in sockets with a lid ring (eyeSet), ALMOND (squashed 0.78 up and down, as the old bead was)
-  const ES = eyeSet(f, V3(0.018, 0.112, 0), [0.7, 0.22, 0.68], 0.0042, { sq: 0.78 });
+  // (12-07) the eyes set in the head (eyeKit): a cat's almond, tilted up toward the ear, under a soft brow
+  const ES = eyeKit(f, V3(0.018, 0.112, 0), [0.7, 0.22, 0.68], 0.0046, { kind: 'mammal', tilt: -12, hu: 0.56, hl: 0.46, brow: 0.7 });
   const body = sdNets(ES.f, [-0.064, -0.004, -0.04], [0.05, 0.15, 0.058], 0.0015), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), z = Math.abs(z0), q = parts(x, y, z, z0), m = Math.min(q.body, q.head, q.tail);
     let k = COL.glass;
@@ -36638,7 +36765,7 @@ function catGeo(tabby) {
   // the nose: a small pad on the top of the whisker pads, placed by a walk on the plain field
   const nc = V3(0.026, 0.106, 0); let a = 0, b = 0.03; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(nc.x + m, nc.y + m * 0.25, 0) < 0) a = m; else b = m; }
   const nose = new THREE.SphereGeometry(0.0032, 24, 18).scale(0.7, 0.6, 1.1).translate(nc.x + a - 0.0012, nc.y + (a - 0.0012) * 0.25, 0);
-  return (CAT_GEO[key] = { body, eyes: ES.eyes, lids: ES.lids, lidZone: ES.lidZone(body), nose });
+  return (CAT_GEO[key] = { body, eyes: ES.eyes, lids: ES.lidsFor(body), lidZone: ES.lidZone(body), nose });
 }
 function catMesh(P) {
   const G = catGeo(P.coat === 'tabby'), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
