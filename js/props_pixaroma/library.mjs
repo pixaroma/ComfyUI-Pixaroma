@@ -13088,11 +13088,24 @@ const STR_ZONES = 'Zones colours: blue = slats, pickets, boards, the lamp pole, 
 // sharpened), a click ballpoint (140 x 10.5 mm, grip, clip), a marker (135 x 17 mm, cap with a clip). Pencil cup: a
 // ceramic cup (8 x 10 cm), a wooden square holder, a ribbed tin; pens and pencils standing in it, leaning on the rim.
 function dkV(x, y, z) { return new THREE.Vector3(x, y, z); }
+// (12-07 basic pass, "plain block book: no page edges, headband, cover lip") the page block is built in SIGNATURES
+// (the folded sections a real book is sewn from, ~3.5 mm each): every slice has round corners on the fore-edge (r 0.45
+// mm) and soft head / tail edges, so fine lines run along all three edges, each slice a hair uneven (+-0.15 mm). xsF(y)
+// = the spine-side x of the block at height y, D = the block's width (the fore-edge copies the spine's curve: hollow)
+function dkPages(add, xsF, D, y0, y1, depth, seed) {
+  const r = rng(seed), n = Math.max(2, Math.round((y1 - y0) / 0.0035)), L = (y1 - y0) / n, rc = Math.min(0.00025, L * 0.2), bv = 0.00016;   // fine lines (0.45 / 0.3 mm read as stacked boards)
+  for (let j = 0; j < n; j++) { const a = y0 + j * L, b = a + L, dD = (r() - 0.5) * 0.0003, dz = (r() - 0.5) * 0.0004, sh = new THREE.Shape(), M = 10;
+    sh.moveTo(xsF(a), a);
+    for (let i = 0; i <= M; i++) { const y = a + (b - a) * (0.5 - 0.5 * Math.cos(Math.PI * i / M)), e = Math.min(y - a, b - y), cut = e < rc ? rc - Math.sqrt(Math.max(0, rc * rc - (rc - e) * (rc - e))) : 0;
+      sh.lineTo(xsF(y) + D + dD - cut, y); }
+    for (let i = 1; i <= 4; i++) sh.lineTo(xsF(b - (b - a) * i / 4), b - (b - a) * i / 4);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: depth + dz - 2 * bv, bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelOffset: -bv, bevelSegments: 2, curveSegments: 4 });
+    geo.translate(0, 0, -(depth + dz) / 2 + bv); add(tagMesh(geo, 'glass')).userData.noSoft = true; } }
 // a book lying flat: spine at -x, head at +z, bottom at y = 0
 function dkBook(kind, w, h, t) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, seed = Math.round(w * 1e4 + h * 1e3 + t * 1e5);
   if (kind === 'paperback') { const c = 0.0006;
-    add(sfBox(w - c, t - 2 * c, h - 0.0004, c / 2, c, 0, 'glass', 0.0004));
+    dkPages(add, () => -w / 2 + c, w - c - 0.0003, c, t - c, h - 0.0004, seed);
     add(sfBox(w, c, h, 0, 0, 0, 'cap', 0.0002)); add(sfBox(w, c, h, 0, t - c, 0, 'cap', 0.0002)); add(sfBox(c, t, h, -w / 2 + c / 2, 0, 0, 'foot', 0.0002));
     return g; }
   const bt = Math.min(0.0025, t * 0.2), sq = 0.003, s = t * 0.2, R = (t * t / 4 + s * s) / (2 * s), phi = Math.asin(t / 2 / R), xs = -w / 2 + s, cx = xs + R - s, N = 16;
@@ -13100,13 +13113,19 @@ function dkBook(kind, w, h, t) {
   for (let i = 0; i <= N; i++) { const a = Math.PI - phi + 2 * phi * i / N, x = cx + R * Math.cos(a), y = t / 2 + R * Math.sin(a); if (i) sh.lineTo(x, y); else sh.moveTo(x, y); }
   for (let i = N; i >= 0; i--) { const a = Math.PI - phi + 2 * phi * i / N; sh.lineTo(cx + (R - bt) * Math.cos(a), t / 2 + (R - bt) * Math.sin(a)); }
   const sg = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }); sg.translate(0, 0, -h / 2); add(tagMesh(sg, 'foot'));
-  add(sfBox(w / 2 - xs, bt, h, (w / 2 + xs) / 2, 0, 0, 'cap', 0.0008)); add(sfBox(w / 2 - xs, bt, h, (w / 2 + xs) / 2, t - bt, 0, 'cap', 0.0008));
-  const rp = R - bt, php = Math.asin(Math.min(0.999, (t / 2 - bt) / rp)), D = w / 2 - sq - cx + rp * Math.cos(php), pg = new THREE.Shape(), P2 = (dx, a) => [cx + dx + rp * Math.cos(a), t / 2 + rp * Math.sin(a)];
-  let p = P2(0, Math.PI + php); pg.moveTo(p[0], p[1]); p = P2(D, Math.PI + php); pg.lineTo(p[0], p[1]);
-  for (let i = 1; i <= N; i++) { p = P2(D, Math.PI + php - 2 * php * i / N); pg.lineTo(p[0], p[1]); }
-  p = P2(0, Math.PI - php); pg.lineTo(p[0], p[1]);
-  for (let i = 1; i <= N; i++) { p = P2(0, Math.PI - php + 2 * php * i / N); pg.lineTo(p[0], p[1]); }
-  const pgg = new THREE.ExtrudeGeometry(pg, { depth: h - 2 * sq, bevelEnabled: false }); pgg.translate(0, 0, -(h / 2 - sq)); add(tagMesh(pgg, 'glass'));
+  // each board: a 5 mm hinge strip at the spine, the JOINT GROOVE (4 mm wide, the cloth pressed 55 % into the board, as
+  // a cased-in hardcover has), then the board
+  const gw = 0.004, hs = 0.005, gt = bt * 0.45, xb = xs + hs + gw;
+  for (const top of [false, true]) { const y0 = top ? t - bt : 0;
+    add(sfBox(hs, bt, h, xs + hs / 2, y0, 0, 'cap', 0.0004));
+    add(sfBox(gw + 0.0008, gt, h - 0.0004, xs + hs + gw / 2, top ? t - bt : bt - gt, 0, 'cap', 0.0002));
+    add(sfBox(w / 2 - xb, bt, h, (w / 2 + xb) / 2, y0, 0, 'cap', 0.0008)); }
+  const rp = R - bt, php = Math.asin(Math.min(0.999, (t / 2 - bt) / rp)), D = w / 2 - sq - cx + rp * Math.cos(php);
+  const xsF = (y) => cx - rp * Math.sqrt(Math.max(0, 1 - ((y - t / 2) / rp) ** 2));
+  dkPages(add, xsF, D, bt, t - bt, h - 2 * sq, seed);
+  // the HEADBANDS: a rolled cotton bead across the spine end of the page block at the head and the tail, 0.6 mm proud
+  const hb = Math.max(0.0007, Math.min(0.0012, (t - 2 * bt) * 0.06));
+  for (const sz of [-1, 1]) { const c = new THREE.CapsuleGeometry(hb, Math.max(0.0005, t - 2 * bt - 2 * hb - 0.0006), 4, 10); c.translate(xsF(t / 2) + hb + 0.0004, t / 2, sz * (h / 2 - sq + 0.0006 - hb)); add(tagMesh(c, 'label')); }
   return g;
 }
 // an open hardcover lying on its back: boards flat, the pages of each half rising out of the gutter
@@ -13138,14 +13157,21 @@ function bookMesh(P) {
 }
 function notebookMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = P.w, Hh = P.h, T = P.t;
-  if (P.kind === 'spiral') { const cb = 0.0015, ct = 0.0005;
-    add(sfBox(W, cb, Hh, 0, 0, 0, 'cap', 0.0004));
-    add(sfBox(W - 0.0004, T - cb - ct, Hh - 0.0006, 0.0002, cb, 0, 'glass', 0.0003));
-    add(sfBox(W, ct, Hh, 0, T - ct, 0, 'label', 0.0002));
-    const rr = T / 2 + 0.0028, cx = -W / 2 + 0.006 - rr, pitch = 0.00847, n = Math.floor((Hh - 0.016) / pitch), loops = [], holes = [];
-    for (let i = 0; i < n; i++) { const z = -(n - 1) * pitch / 2 + i * pitch, tg = new THREE.TorusGeometry(rr, 0.0006, 14, 56); tg.rotateX(0.13); tg.translate(cx, T / 2, z); loops.push(tg);
-      holes.push(new THREE.BoxGeometry(0.0022, 0.0004, 0.003).translate(-W / 2 + 0.006, T - 0.0001, z), new THREE.BoxGeometry(0.0022, 0.0004, 0.003).translate(-W / 2 + 0.006, 0.0001, z)); }
-    add(tagMesh(tcMerge(loops), 'label')); add(tagMesh(tcMerge(holes), 'liquid'));
+  if (P.kind === 'spiral') { const cb = 0.0015, ct = 0.0005, rc = 0.005;
+    // (12-07 basic pass, "spiral barely reads") ONE continuous coil (a helix of 1.6 mm wire, 8.47 mm pitch = 3 holes to
+    // the inch) through round 4 mm holes 6 mm in, its ends tucked round; the board back and the card cover with R5
+    // corners; the pad rests TILTED on the coil, its fore-edge on the table (the coil is fatter than the pad)
+    add(tagMesh(pkRRSolid(W, Hh, rc, cb, 0), 'cap'));
+    add(tagMesh(pkRRSolid(W - 0.0006, Hh - 0.0006, rc - 0.0003, T - cb - ct, cb), 'glass'));
+    add(tagMesh(pkRRSolid(W, Hh, rc, ct, T - ct), 'label'));
+    const wr = 0.0008, rr = T / 2 + 0.0028, hx = -W / 2 + 0.006, cx = hx - rr, pitch = 0.00847, n = Math.floor((Hh - 0.016) / pitch), z0 = -(n - 1) * pitch / 2, pts = [], holes = [];
+    for (let i = 0; i <= n * 24; i++) { const th = -Math.PI * 0.9 + (2 * Math.PI * (n - 1) + Math.PI * 1.8) * i / (n * 24), z = z0 + pitch * th / (2 * Math.PI);
+      pts.push(dkV(cx + rr * Math.cos(th), T / 2 + rr * Math.sin(th), z)); }
+    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 24, wr, 8, false), 'label'));
+    for (const e of [pts[0], pts[pts.length - 1]]) add(tagMesh(new THREE.SphereGeometry(wr, 10, 8).translate(e.x, e.y, e.z), 'label'));
+    for (let i = 0; i < n; i++) { const z = z0 + i * pitch; for (const y of [T - 0.00015, 0.00015]) holes.push(new THREE.CylinderGeometry(0.002, 0.002, 0.0004, 16).translate(hx, y, z)); }
+    add(tagMesh(tcMerge(holes), 'liquid'));
+    const gap = rr + wr - T / 2; g.rotation.z = -Math.atan2(gap, W / 2 - cx);
   } else { const bt = 0.0018, r = 0.008, sq = 0.002, e = 0.0012;
     const slab = (w, d, rr, h, y0, x, zone) => add(tagMesh(pkRRSolid(w, d, rr, h, y0).translate(x, 0, 0), zone));
     slab(W, Hh, r, bt, e, 0, 'cap'); slab(W, Hh, r, bt, e + T - bt, 0, 'cap');
@@ -19248,20 +19274,32 @@ const CRY_PRESETS = [['Box of crayons', {}], ['Small box of crayons', { n: '8' }
 const CRY_TABS = [{ id: 'shape', name: 'Crayons', rows: [{ k: 'set', l: 'Crayons', type: 'choice', opts: [['box', 'In a box'], ['loose', 'Loose on the table']] }, { k: 'n', l: 'Box of', type: 'choice', opts: [['8', '8'], ['16', '16']] }] }];
 const crayonsWords = P => P.set === 'loose' ? 'Six wax crayons lying loose on the table, paper wrappers, pointed tips.' : `A cardboard box of ${P.n} wax crayons, the lid open, their pointed tips standing up${P.n === '16' ? ' in two rows' : ''}.`;
 function crayonsMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, wax = [], pap = [], r = 0.004;
-  const crayon = (m4) => { wax.push(new THREE.CylinderGeometry(r, r, 0.0805, 56).translate(0, 0.04025, 0).applyMatrix4(m4), new THREE.CylinderGeometry(0.0012, r, 0.0125, 56).translate(0, 0.0858, 0).applyMatrix4(m4));   // body + cone tip (0.5 mm into it)
-    pap.push(new THREE.CylinderGeometry(r + 0.00018, r + 0.00018, 0.066, 56).translate(0, 0.006 + 0.033, 0).applyMatrix4(m4)); };   // the wrapper, 0.18 mm proud
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, wax = [], pap = [], r = 0.004, spin = rng(23);
+  // (12-07 basic pass, "plain card box, plain crayon rods") each crayon is ONE turned piece: a chamfered foot, a small
+  // step where the cone starts, a rounded tip (not a cut-off cone); the wrapper has its glued SEAM (an overlap strip),
+  // turned a different way on every crayon
+  const CR = lbRev([[0, 0], [r - 0.0005, 0], [r - 0.00008, 0.00042], [r, 0.0009], [r, 0.0802], [r - 0.00035, 0.0806], [0.0026, 0.0858], [0.0017, 0.0902], [0.0012, 0.0916], [0.0006, 0.0923], [0, 0.0925]], COL.cap, null, 40).geometry;   // closed at both ends (r 0.1 mm left a pinhole at the foot)
+  const crayon = (m4) => { const M = m4.clone().multiply(new THREE.Matrix4().makeRotationY(spin() * Math.PI * 2)); wax.push(CR.clone().applyMatrix4(M));
+    pap.push(new THREE.CylinderGeometry(r + 0.00018, r + 0.00018, 0.066, 56).translate(0, 0.006 + 0.033, 0).applyMatrix4(M),   // the wrapper, 0.18 mm proud
+      new THREE.BoxGeometry(0.0016, 0.066, 0.00016).translate(0, 0.039, r + 0.00026).applyMatrix4(M)); };   // its seam
   if (P.set === 'loose') { const rnd = rng(11);
     for (let i = 0; i < 6; i++) { const a = (i % 2 ? Math.PI : 0) + (i % 2 ? 1 : -1) * 0.1 + (rnd() - 0.5) * 0.03, m4 = new THREE.Matrix4().makeTranslation(i * 0.02 - 0.05, r + 0.00018, (i % 3 - 1) * 0.012).multiply(new THREE.Matrix4().makeRotationY(a)).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)).multiply(new THREE.Matrix4().makeTranslation(0, -0.046, 0));
       crayon(m4); } }   // lying side by side along z on their wrappers, 2 cm apart, every other one turned round, tilted 0.1 rad (2 mm or more between them)
   // the 16 box's rows are offset a quarter pitch: the box is that much wider and the rows sit +-1/8 pitch (the back row's
   // last crayon went 0.7 mm through the side wall, r100)
   else { const two = P.n === '16', pitch = 2 * r + 0.0003, nr = 8, t = 0.001, w = nr * pitch + 0.0008 + (two ? pitch / 4 : 0), d = (two ? 2 : 1) * pitch + 0.0008, hf = 0.055, hb = 0.072, x0 = -(nr - 1) / 2 * pitch;
-    const box = [new THREE.BoxGeometry(w + 2 * t, t, d + 2 * t).translate(0, t / 2, 0), new THREE.BoxGeometry(w + 2 * t, hf, t).translate(0, hf / 2, d / 2 + t / 2), new THREE.BoxGeometry(w + 2 * t, hb, t).translate(0, hb / 2, -d / 2 - t / 2)];   // floor, low front, tall back
+    // the front panel has a THUMB NOTCH (a half circle, 9 mm) in its top edge, as a crayon carton has
+    const fr = new THREE.Shape(), W2 = w / 2 + t, rn = 0.009; fr.moveTo(-W2, 0); fr.lineTo(W2, 0); fr.lineTo(W2, hf); fr.lineTo(rn, hf); fr.absarc(0, hf, rn, 0, Math.PI, true); fr.lineTo(-W2, hf); fr.lineTo(-W2, 0);
+    const box = [new THREE.BoxGeometry(w + 2 * t, t, d + 2 * t).translate(0, t / 2, 0), new THREE.ExtrudeGeometry(fr, { depth: t, bevelEnabled: false, curveSegments: 16 }).translate(0, 0, d / 2), new THREE.BoxGeometry(w + 2 * t, hb, t).translate(0, hb / 2, -d / 2 - t / 2)];   // floor, low front, tall back
     for (const sx of [-1, 1]) { const sh = new THREE.Shape(); sh.moveTo(d / 2 + t, 0); sh.lineTo(-d / 2 - t, 0); sh.lineTo(-d / 2 - t, hf); sh.lineTo(d / 2 + t, hb); sh.lineTo(d / 2 + t, 0);   // the sides slope from the back down to the front
       box.push(new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false }).rotateY(Math.PI / 2).translate(sx * (w / 2 + t / 2) - t / 2, 0, 0)); }
     if (two) box.push(new THREE.BoxGeometry(w, 0.0075, pitch).translate(0, t + 0.00375 - 0.0005, -d / 2 + pitch / 2 + 0.0004));   // the step under the back row, 0.5 mm into the floor
-    const flap = new THREE.BoxGeometry(w + 2 * t, t, d + 2 * t + 0.012).translate(0, 0, (d + 2 * t + 0.012) / 2).applyMatrix4(new THREE.Matrix4().makeRotationX(-1.95)).translate(0, hb - 0.0004, -d / 2 - t);   // the lid flap, folded up and back from the back's top edge
+    // the lid flap, folded up and back from the back's top edge: the lid the box's size, then the TUCK TONGUE (12 mm,
+    // 2 mm narrower each side, round corners) that slides in behind the front panel when it is closed
+    const Ld = d + 2 * t, Wl = w + 2 * t, Wt = Wl - 0.004, tg = 0.012, rt = 0.004, ls = new THREE.Shape();
+    ls.moveTo(-Wl / 2, 0); ls.lineTo(Wl / 2, 0); ls.lineTo(Wl / 2, Ld); ls.lineTo(Wt / 2, Ld); ls.lineTo(Wt / 2, Ld + tg - rt); ls.quadraticCurveTo(Wt / 2, Ld + tg, Wt / 2 - rt, Ld + tg);
+    ls.lineTo(-Wt / 2 + rt, Ld + tg); ls.quadraticCurveTo(-Wt / 2, Ld + tg, -Wt / 2, Ld + tg - rt); ls.lineTo(-Wt / 2, Ld); ls.lineTo(-Wl / 2, Ld); ls.lineTo(-Wl / 2, 0);
+    const flap = new THREE.ExtrudeGeometry(ls, { depth: t, bevelEnabled: false, curveSegments: 6 }).rotateX(Math.PI / 2).translate(0, t / 2, 0).applyMatrix4(new THREE.Matrix4().makeRotationX(-1.95)).translate(0, hb - 0.0004, -d / 2 - t);
     box.push(flap); add(tagMesh(tcMerge(box), 'glass'));
     for (let row = 0; row < (two ? 2 : 1); row++) for (let i = 0; i < nr; i++) { const zc = two ? (row ? -1 : 1) * (pitch / 2) : 0, y0 = t - 0.0005 + (two && row ? 0.007 : 0);
       crayon(new THREE.Matrix4().makeTranslation(x0 + i * pitch + (two ? (row ? 1 : -1) * pitch / 8 : 0), y0, zc)); } }   // standing on the floor (the back row on the step), 0.5 mm into it
@@ -33651,14 +33689,27 @@ const BKND_TABS = [{ id: 'shape', name: 'Bookends', rows: [{ k: 'books', l: 'Boo
 const bookendsWords = P => `A pair of L-shaped steel bookends with ${P.top === 'arch' ? 'arched' : 'rounded'} tops${P.books === 'yes' ? `, six ${P.top === 'arch' ? 'small ' : ''}books standing upright between them` : ', facing each other'}.`;
 function bookendsMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, Wz = 0.12, Hh = 0.177, F = 0.088, t = 0.002, gap = P.books === 'yes' ? 0.17 : 0.22;
-  const up = new THREE.Shape(); up.moveTo(-Wz / 2, 0); up.lineTo(Wz / 2, 0);
+  // (12-07 basic pass, "plain slab books + L bookends") each bookend is ONE folded steel sheet: the upright and the foot
+  // joined by a round bend (4 mm inside radius), a 1.2 mm cork pad under the foot; the books are real books (rounded
+  // spines, boards, page blocks in signatures) standing on their tails, spines out
+  const rb = 0.004, pad = 0.0012, y0 = pad + t + rb, up = new THREE.Shape(); up.moveTo(-Wz / 2, y0); up.lineTo(Wz / 2, y0);
   if (P.top === 'arch') { up.lineTo(Wz / 2, Hh - Wz / 2); up.absarc(0, Hh - Wz / 2, Wz / 2, 0, Math.PI, false); } else { up.lineTo(Wz / 2, Hh - 0.015); up.quadraticCurveTo(Wz / 2, Hh, Wz / 2 - 0.015, Hh); up.lineTo(-Wz / 2 + 0.015, Hh); up.quadraticCurveTo(-Wz / 2, Hh, -Wz / 2, Hh - 0.015); }
-  up.lineTo(-Wz / 2, 0);
-  for (const s of [-1, 1]) { const u = new THREE.ExtrudeGeometry(up, { depth: t, bevelEnabled: false, curveSegments: 24 }); u.rotateY(Math.PI / 2).translate(s * gap / 2 - (s > 0 ? 0 : t), 0, 0); add(tagMesh(u, 'glass'));
-    add(arBox(F, t, Wz, 0, s * (gap / 2 - F / 2), 0, 0, 'glass')); }
-  if (P.books === 'yes') { const R = rng(71), zones = ['cap', 'label', 'liquid', 'foot', 'cap', 'liquid']; let x = -gap / 2 + 0.004;
+  up.lineTo(-Wz / 2, y0);
+  const bend = new THREE.Shape(), bc = [gap / 2 - rb, pad + t + rb];   // the bend, a quarter ring round (bc)
+  for (let i = 0; i <= 12; i++) { const a = -Math.PI / 2 + Math.PI / 2 * i / 12, p = [bc[0] + rb * Math.cos(a), bc[1] + rb * Math.sin(a)]; if (i) bend.lineTo(p[0], p[1]); else bend.moveTo(p[0], p[1]); }
+  for (let i = 12; i >= 0; i--) { const a = -Math.PI / 2 + Math.PI / 2 * i / 12; bend.lineTo(bc[0] + (rb + t) * Math.cos(a), bc[1] + (rb + t) * Math.sin(a)); }
+  for (const s of [-1, 1]) { const one = new THREE.Group(), a1 = m => { one.add(m); return m; };
+    const u = new THREE.ExtrudeGeometry(up, { depth: t, bevelEnabled: false, curveSegments: 24 }); u.rotateY(Math.PI / 2).translate(gap / 2, 0, 0); a1(tagMesh(u, 'glass'));
+    const bg = new THREE.ExtrudeGeometry(bend, { depth: Wz, bevelEnabled: false, curveSegments: 12 }); bg.translate(0, 0, -Wz / 2); a1(tagMesh(bg, 'glass'));
+    a1(sfBox(F - rb, t, Wz, gap / 2 - rb - (F - rb) / 2, pad, 0, 'glass', 0.0004));
+    a1(sfBox(F - 0.012, pad, Wz - 0.012, gap / 2 - F / 2 - 0.002, 0, 0, 'glass', 0.0003));   // the cork pad
+    one.rotation.y = s > 0 ? 0 : Math.PI; g.add(one); }
+  if (P.books === 'yes') { const R = rng(71), zones = ['cap', 'label', 'liquid', 'foot', 'cap', 'liquid'], q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(dkV(0, 0, -1), dkV(-1, 0, 0), dkV(0, 1, 0)));
+    let x = -gap / 2 + 0.004 + rb;
     // (12-07 fault hunt) arched: small books, under the arch, which 15-22 cm books hid completely (it looked like the plain preset)
-    for (let i = 0; i < 6; i++) { const w = 0.02 + R() * 0.012, h = P.top === 'arch' ? 0.095 + R() * 0.03 : 0.15 + R() * 0.07, d = 0.1 + R() * 0.05; add(sfBox(w, h, d, x + w / 2, t, -0.005 + (R() - 0.5) * 0.01, zones[i], 0.002)); x += w + 0.0015; } }
+    for (let i = 0; i < 6; i++) { const w = 0.02 + R() * 0.012, h = P.top === 'arch' ? 0.095 + R() * 0.03 : 0.15 + R() * 0.07, d = 0.1 + R() * 0.05, dz = -0.005 + (R() - 0.5) * 0.01;
+      const b = dkBook(R() < 0.25 ? 'paperback' : 'hardcover', d, h, w); b.quaternion.copy(q); b.position.set(x + w, pad + t + h / 2, dz);
+      b.traverse((o) => { if (o.isMesh) o.userData.zone = zones[i]; }); g.add(b); x += w + 0.0015; } }
   return centreGroup(new THREE.Group().add(g));
 }
 // MAGNIFYING GLASS (ThomasSci: a 100 mm lens, 216 long, the handle 114): a rim round a domed lens, a short neck and a
@@ -33695,15 +33746,30 @@ function magnifierMesh(P) {
 // ENVELOPE (DL 110 x 220, C5 162 x 229): a paper envelope lying flat, the triangular flap closed on top; open = the flap
 // folded back flat and a letter pulled half out.
 const ENVL_ZONES = 'Zones colours: blue = the envelope, yellow = the flap, purple = the letter.';
-const ENVL_DEF = { size: 'DL', open: 'no' };
-const ENVL_PRESETS = [['Envelope', {}], ['Envelope, open with a letter', { open: 'yes' }], ['Big envelope (C5)', { size: 'C5' }]];
-const ENVL_TABS = [{ id: 'shape', name: 'Envelope', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['DL', 'DL 110 x 220'], ['C5', 'C5 162 x 229']] }, { k: 'open', l: 'Flap', type: 'choice', opts: [['no', 'Closed'], ['yes', 'Open, a letter half out']] }] }];
-const envelopeWords = P => `A ${P.size === 'C5' ? 'large ' : ''}paper envelope lying flat${P.open === 'yes' ? ', its flap open and a folded letter pulled half out' : ', the flap closed'}.`;
+const ENVL_DEF = { size: 'DL', open: 'no', back: 'point' };
+const ENVL_PRESETS = [['Envelope', {}], ['Envelope, open with a letter', { open: 'yes' }], ['Big envelope (C5)', { size: 'C5', back: 'wallet' }]];
+const ENVL_TABS = [{ id: 'shape', name: 'Envelope', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['DL', 'DL 110 x 220'], ['C5', 'C5 162 x 229']] }, { k: 'back', l: 'Back', type: 'choice', opts: [['point', 'Pointed flap, diamond back'], ['wallet', 'Straight flap, side seams']] }, { k: 'open', l: 'Flap', type: 'choice', opts: [['no', 'Closed'], ['yes', 'Open, a letter half out']] }] }];
+const envelopeWords = P => `A ${P.size === 'C5' ? 'large ' : ''}paper envelope ${P.back === 'wallet' ? 'with a straight flap and glued side seams' : 'with a pointed flap and a diamond-folded back'} lying flat${P.open === 'yes' ? ', its flap open and a folded letter pulled half out' : ', the flap closed'}.`;
 function envelopeMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = P.size === 'C5' ? 0.229 : 0.22, Wd = P.size === 'C5' ? 0.162 : 0.11, t = 0.0006, fl = Wd * 0.48;
-  add(sfBox(L, t * 2, Wd, 0, 0, 0, 'glass', 0.0003));
-  const tri = new THREE.Shape(); tri.moveTo(-L / 2, 0); tri.lineTo(L / 2, 0); tri.lineTo(0.012, fl - 0.004); tri.quadraticCurveTo(0, fl, -0.012, fl - 0.004); tri.lineTo(-L / 2, 0);
-  const f = new THREE.ExtrudeGeometry(tri, { depth: t, bevelEnabled: false, curveSegments: 8 }); f.rotateX(Math.PI / 2);
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = P.size === 'C5' ? 0.229 : 0.22, Wd = P.size === 'C5' ? 0.162 : 0.11, fl = Wd * 0.48, wal = P.back === 'wallet';
+  // (12-07 basic pass, "flat sheet: flap barely reads") the envelope is its PAPER LAYERS (0.25 mm each, soft edges): the
+  // front; a diamond back = two side flaps under a pointed bottom flap, the pointed top flap over them, its tip lifting
+  // 0.7 mm (paper springs); a wallet back = side seams, a back panel with a thumb cut at the mouth, a straight flap with
+  // round corners. The seams' steps catch the light
+  const pt = 0.00025, lay = (sh, y0, zone) => { const ge = new THREE.ExtrudeGeometry(sh, { depth: pt, bevelEnabled: true, bevelThickness: 0.00007, bevelSize: 0.0002, bevelOffset: -0.0002, bevelSegments: 1, curveSegments: 8 });
+    ge.rotateX(Math.PI / 2).translate(0, y0 + pt, 0); return add(tagMesh(ge, zone)); };
+  const R2 = (x0, z0, x1, z1, r) => { const s = new THREE.Shape(); s.moveTo(x0 + r, z0); s.lineTo(x1 - r, z0); s.quadraticCurveTo(x1, z0, x1, z0 + r); s.lineTo(x1, z1 - r); s.quadraticCurveTo(x1, z1, x1 - r, z1); s.lineTo(x0 + r, z1); s.quadraticCurveTo(x0, z1, x0, z1 - r); s.lineTo(x0, z0 + r); s.quadraticCurveTo(x0, z0, x0 + r, z0); return s; };
+  lay(R2(-L / 2, -Wd / 2, L / 2, Wd / 2, 0.0015), 0, 'glass');
+  if (wal) { for (const s of [-1, 1]) lay(R2(s > 0 ? L / 2 - 0.014 : -L / 2, -Wd / 2 + 0.003, s > 0 ? L / 2 : -L / 2 + 0.014, Wd / 2 - 0.001, 0.001), pt, 'glass');
+    const bp = new THREE.Shape(), zt = -Wd / 2 + 0.006, tc = 0.012; bp.moveTo(-L / 2 + 0.0008, Wd / 2); bp.lineTo(L / 2 - 0.0008, Wd / 2); bp.lineTo(L / 2 - 0.0008, zt); bp.lineTo(tc, zt);
+    bp.absarc(0, zt, tc, 0, Math.PI, false); bp.lineTo(-L / 2 + 0.0008, zt); bp.lineTo(-L / 2 + 0.0008, Wd / 2); lay(bp, 2 * pt, 'glass'); }   // the thumb cut: a half circle into the back panel's top edge
+  else { const sw = L * 0.3;
+    for (const s of [-1, 1]) { const sf = new THREE.Shape(); sf.moveTo(s * L / 2, -Wd / 2 + 0.002); sf.lineTo(s * L / 2, Wd / 2 - 0.002); sf.lineTo(s * (L / 2 - sw + 0.012), 0.006); sf.quadraticCurveTo(s * (L / 2 - sw), 0.002, s * (L / 2 - sw + 0.012), -0.003); sf.lineTo(s * L / 2, -Wd / 2 + 0.002); lay(sf, pt, 'glass'); }
+    const az = Wd / 2 - 0.62 * Wd, bf = new THREE.Shape(); bf.moveTo(-L / 2 + 0.0008, Wd / 2); bf.lineTo(L / 2 - 0.0008, Wd / 2); bf.lineTo(0.016, az + 0.006); bf.quadraticCurveTo(0, az, -0.016, az + 0.006); bf.lineTo(-L / 2 + 0.0008, Wd / 2); lay(bf, 2 * pt, 'glass'); }
+  const t = 3 * pt, tri = new THREE.Shape();   // t = the top of the back (where the top flap hinges)
+  if (wal) { const fw = Wd * 0.26, rc = 0.01; tri.moveTo(-L / 2, 0); tri.lineTo(L / 2, 0); tri.lineTo(L / 2, fw - rc); tri.quadraticCurveTo(L / 2, fw, L / 2 - rc, fw); tri.lineTo(-L / 2 + rc, fw); tri.quadraticCurveTo(-L / 2, fw, -L / 2, fw - rc); tri.lineTo(-L / 2, 0); }
+  else { tri.moveTo(-L / 2, 0); tri.lineTo(L / 2, 0); tri.lineTo(0.012, fl - 0.004); tri.quadraticCurveTo(0, fl, -0.012, fl - 0.004); tri.lineTo(-L / 2, 0); }
+  const f = new THREE.ExtrudeGeometry(tri, { depth: pt, bevelEnabled: true, bevelThickness: 0.00007, bevelSize: 0.0002, bevelOffset: -0.0002, bevelSegments: 1, curveSegments: 8 }); f.rotateX(Math.PI / 2);
   // (12-06 fault hunt) the open flap lies ON the table (it hovered 0.6 mm up, its underside in one plane with the
   // letter's: a 160 cm2 shimmer), the letter rests on the envelope, 0.2 mm into it, clear of the flap
   // (12-07 hunt) the open flap springs up 30 deg about the back edge and the folded letter comes out of the mouth lying on
@@ -33712,7 +33778,7 @@ function envelopeMesh(P) {
   if (P.open === 'yes') { const al = 0.52, lt = 0.0007, ll = Wd * 0.6;
     f.rotateX(Math.PI).rotateX(al).translate(0, t, -Wd / 2); add(tagMesh(f, 'label'));
     for (const [len, y] of [[ll, t], [ll * 0.62, t + lt]]) add(tagMesh(new THREE.BoxGeometry(L * 0.88, lt, len + 0.002).translate(0.004, y + lt / 2, 0.002 - (len + 0.002) / 2).rotateX(al).translate(0, t, -Wd / 2), 'liquid')); }
-  else { f.translate(0, t * 2 + t, -Wd / 2); add(tagMesh(f, 'label')); }
+  else { f.rotateX(-0.012).translate(0, t + pt, -Wd / 2); add(tagMesh(f, 'label')); }   // its free edge springs 0.5-0.7 mm up
   return centreGroup(new THREE.Group().add(g));
 }
 /* ======================= STUDIO 2 + DISPLAY (11-28, metres; sizes in refs_group3.md 21-29) ======================= */
