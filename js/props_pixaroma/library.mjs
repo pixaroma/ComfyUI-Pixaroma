@@ -22602,7 +22602,7 @@ function punchingBagMesh(P) {
     // a link's end bars sit 11.2 mm from its centre: at a 20 mm pitch neighbours' bars were 2.5 mm apart (each 4.4 mm thick:
     // they ran through each other); a 15 mm pitch (the link's inner length) leaves 7 mm, so they hook
     const S = V(0, 1.957, zb), E = V(ex, yt + 0.018, ez), d = E.clone().sub(S), n = Math.round(d.length() / 0.015), q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize());
-    for (let i = 0; i < n; i++) { const lk = new THREE.TorusGeometry(0.007, 0.0022, 6, 12).scale(1, 1.6, 1); if (i % 2) lk.rotateY(Math.PI / 2); const p = S.clone().addScaledVector(d, (i + 0.5) / n); parts.liquid.push(lk.applyQuaternion(q).translate(p.x, p.y, p.z)); }
+    for (let i = 0; i < n; i++) { const lk = new THREE.TorusGeometry(0.007, 0.0022, 11, 24).scale(1, 1.6, 1); if (i % 2) lk.rotateY(Math.PI / 2); const p = S.clone().addScaledVector(d, (i + 0.5) / n); parts.liquid.push(lk.applyQuaternion(q).translate(p.x, p.y, p.z)); }
   }
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
@@ -23657,7 +23657,7 @@ function campStoveMesh(P) {
     // the bail 96 mm round so its wire clears the lid's 89 mm rim (at 91 the rim sat 3 mm inside the wire, r139, camp_bail.mjs);
     // the ears 16 mm wide, 1 mm into the wall, the bail's ends inside them
     for (const s of [-1, 1]) parts.liquid.push(sfBox(0.016, 0.02, 0.016, px + s * 0.092, pb + 0.07, pz, 'liquid', 0.002).geometry);
-    parts.liquid.push(new THREE.TorusGeometry(0.096, 0.003, 6, 32, Math.PI).translate(px, pb + 0.08, pz));
+    parts.liquid.push(new THREE.TorusGeometry(0.096, 0.003, 19, 32, Math.PI).translate(px, pb + 0.08, pz));
   }
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
@@ -24393,12 +24393,12 @@ function mooringBollardMesh(P) {
   if (P.rope === 'yes') {   // the eye round the (+x) post's neck, its inner edge on the neck's far side; the standing part
     const px = dbl ? 0.22 : 0, rn = 0.122 * s, yn = 0.03 + 0.325 * (dbl ? 0.85 : 1), rr = 0.021, Rt = rn + rr + 0.01, cx = px + 0.01;
     const loop = []; for (let i = 0; i < 48; i++) { const a = i / 48 * 6.2832; loop.push(V(cx + Rt * Math.cos(a), yn - 0.006 * Math.cos(a), Rt * Math.sin(a))); }   // tilted 6 mm (at 12 the far side rose 4-5 mm into the head's flare, r149)
-    mbdRope(parts.foot, new THREE.CatmullRomCurve3(loop, true), 120, 0.009, 0.012, 0.09, true);
+    mbdRope(parts.foot, new THREE.CatmullRomCurve3(loop, true), 144, 0.009, 0.012, 0.09, true);
     const x0 = cx + Rt - 0.01, line = new THREE.CatmullRomCurve3([V(x0, yn - 0.006, 0), V(x0 + 0.09, yn - 0.05, 0.005), V(x0 + 0.26, 0.13, 0.03), V(x0 + 0.45, rr + 0.002, 0.06), V(x0 + 0.8, rr, 0.03), V(x0 + 1.1, rr, 0.09)]);
-    mbdRope(parts.foot, line, 170, 0.009, 0.012, 0.09, false, rr);
+    mbdRope(parts.foot, line, 234, 0.009, 0.012, 0.09, false, rr);
     // the end WHIPPED: a 4 cm band of twine round the last strands, its end face closing the cut (the open strand tubes showed)
     const pe = line.getPointAt(1), te = line.getTangentAt(1).setY(0).normalize(), wc = pe.clone().addScaledVector(te, -0.012); wc.y = rr;
-    parts.foot.push(new THREE.CylinderGeometry(rr + 0.002, rr + 0.002, 0.04, 20).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), te)).translate(wc.x, wc.y + 0.002, wc.z));
+    parts.foot.push(new THREE.CylinderGeometry(rr + 0.002, rr + 0.002, 0.04, 36).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), te)).translate(wc.x, wc.y + 0.002, wc.z));
   }
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
