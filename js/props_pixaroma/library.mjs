@@ -17033,47 +17033,55 @@ function bustMesh() {
       return sdMax(d, -sdEllF(X, Y, Z, 0.008, -0.003, 0.002, 0.005, 0.0095, 0.0075), 0.002); };
     BUST_GEO.ear = [-1, 1].map(s => sdNets((x, y, z) => earF(s * x, y, z), [s > 0 ? -0.005 : -0.013, -0.035, -0.024], [s > 0 ? 0.013 : 0.005, 0.036, 0.017], 0.0008)); }
   [-1, 1].forEach((s, k) => { const ear = tagMesh(BUST_GEO.ear[k].clone(), 'cap'); ear.rotation.y = -s * 0.32; ear.position.set(s * 0.0755 + hc[0], -0.01 + hc[1], -0.008 + hc[2]); g.add(ear); });
-  // the hair: ONE cap over the skull, rising out of the skin along a soft hairline (5 mm under the skin outside it).
-  // (round 5, the coordinator: the round-4 rows of round curls read as bubble wrap / a Buddha's snail curls) classical
-  // LOCKS, as on Augustus or Antinous: ~140 comma / flame tufts seeded over the scalp (a jittered Fibonacci spread, a fixed
-  // seed), each flowing AWAY from a crown whorl at the top-back (swirling round it), turned up to 17 deg off that flow,
-  // 15-22 mm wide and 2-2.7x as long, 3.6-5.6 mm proud, rounded right across (a steeper edge, against the 1.7 mm mesh
-  // step, came out as comb teeth): a rounded root, an S-curved body with a shallow groove down it, a tip that hooks
-  // to one side; laid like ROOF TILES (the locks nearer the whorl drawn last, each resting partly on what lies under it, so
-  // its tip overlaps the next one's root); a drilled hole in the hook of every other lock; the bare gaps between locks sink
-  // to the hair's base (the deep drill shadows). The fringe locks are cut where they reach 0.04 past the hairline, so
-  // their hooked tips curl onto the forehead
-  if (!BUST_GEO.locks) { const Wn = Math.hypot(0, 0.75, 0.66), WV = [0, 0.75 / Wn, -0.66 / Wn], LK = [];
+  // the hair (round 6, the coordinator: round 5's locks were thin shingles on a bald skull cap, the back smeared patches,
+  // the hairline high and clean with the ears standing free) a hair MASS with CURLS carved out of it, as on the marble
+  // reference: a VOLUME well off the skull (about 2 cm on the crown and over the ears, tapering to the nape and to the
+  // hairline), out of which ~110 curls stand as round ROPES, each an Euler spiral (it bends slightly one way, then curls
+  // back on itself in a hook, 240 deg in all), the rope about 7 mm round, tapering to the hook's tip; the gaps between
+  // ropes sink to 28 % of the mass and three curls in four have their eye DRILLED almost to the skull (the dark holes that
+  // make marble hair read). Smaller curls toward the nape. The hairline comes down: the fringe to 0.38 (its curls hang
+  // about 1.5 cm onto the forehead) and to 0.08 at the sides, so the mass covers the tops of the ears
+  // (6b, the coordinator: cauliflower / worms, a helmet-rim fringe) about 160 curls 1.4x bigger, biggest on the crown and
+  // smaller at the nape and temples, scattered unevenly so neighbours overlap; the MASS stops above the hairline, so the
+  // front edge is separate curl tips hanging onto the forehead at different heights with skin between them; the line dips
+  // at the centre, sits higher at the temples, and comes down in front of each ear as a short sideburn
+  const hl = (dx, dz) => 0.02 + 0.36 * bustSS(0.2, 0.85, dz) - 0.46 * bustSS(-0.2, -0.8, dz) + 0.09 * bustSS(0.3, 0.7, Math.abs(dx)) * bustSS(0.2, 0.7, dz) - 0.06 * Math.exp(-((dx / 0.22) ** 2)) * bustSS(0.6, 0.95, dz) - 0.3 * Math.exp(-(((dz - 0.3) / 0.12) ** 2)) * bustSS(0.6, 0.85, Math.abs(dx));
+  // (6c, the coordinator: 6b's curls were SCATTERED, loose sausages every way with skull between them) the locks now lie
+  // in ROWS round the crown whorl like roof tiles: row r at 0.1 + 0.21 r rad from the whorl, its locks evenly round it
+  // (every other row offset half a lock), each lock pointing down the FLOW (forward on top, down and forward on the sides,
+  // down at the back) within 7 deg; a tapered comma, thick root 0.46 S, narrowing into its hook; the hook turns the same
+  // way along a row (mirrored left / right, alternating row to row); ropes joined as a smooth union (no crease where two
+  // meet), the rows nearer the whorl a little stronger so their tips lie over the next row's roots
+  if (!BUST_GEO.curls6c) { const Wn = Math.hypot(0.75, 0.66), WV = [0, 0.75 / Wn, -0.66 / Wn], CL = [];
     let sd = 20261207; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
     const crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nrm = a => { const l = Math.hypot(a[0], a[1], a[2]); return a.map(c => c / l); };
-    const lineOf = p => p[1] - (0.2 + 0.35 * bustSS(0.3, 0.9, p[2]) - 0.65 * bustSS(-0.2, -0.8, p[2]));
-    const N = 320; for (let k = 0; k < N; k++) { const yy = 1 - 2 * (k + 0.5) / N, rr = Math.sqrt(1 - yy * yy), fi = k * 2.399963;
-      const p = nrm([rr * Math.cos(fi) + (rnd() - 0.5) * 0.08, yy + (rnd() - 0.5) * 0.08, rr * Math.sin(fi) + (rnd() - 0.5) * 0.08]);
-      const c = dot(p, WV), ph = Math.acos(clamp(c, -1, 1)), Wd = 0.18 + 0.09 * rnd(), sg = rnd() < 0.5 ? -1 : 1, H = 0.0036 + 0.002 * rnd(), dr = rnd() < 0.5, tw = (rnd() - 0.5) * 0.6;
-      let Len = Wd * (2 + 0.7 * rnd());
-      if (lineOf(p) < -0.03 || ph < 0.06) continue;
-      const f0 = nrm([c * p[0] - WV[0], c * p[1] - WV[1], c * p[2] - WV[2]]), e0 = crs(p, f0), sw = 1.1 * Math.exp(-ph / 0.5) + tw;
-      const f = f0.map((q, i) => q * Math.cos(sw) + e0[i] * Math.sin(sw)), e = crs(p, f);
-      for (let s = 0.02; s < Len; s += 0.02) if (lineOf(p.map((q, i) => q * Math.cos(s) + f[i] * Math.sin(s))) < -0.08) { Len = Math.max(1.1 * Wd, s); break; }
-      LK.push({ p, f, e, Wd, Len, H, sg, dr, ph, cr: Math.cos(Math.min(1.4, Len + Wd)) }); }
-    LK.sort((a, b) => b.ph - a.ph); BUST_GEO.locks = LK; }
-  const LK = BUST_GEO.locks;
-  const lockH = (dx, dy, dz) => { let Hh = 0;   // the locks composited far-from-the-whorl first
-    for (const k of LK) { const ps = dx * k.p[0] + dy * k.p[1] + dz * k.p[2]; if (ps < k.cr) continue;
-      const t = Math.atan2(dx * k.f[0] + dy * k.f[1] + dz * k.f[2], ps) / k.Len; if (t < -0.08 || t > 1) continue;
-      const w = Math.atan2(dx * k.e[0] + dy * k.e[1] + dz * k.e[2], ps), tc = clamp(t, 0, 1), W = k.Wd;
-      const vc = W * (0.2 * Math.sin(2 * Math.PI * tc) + k.sg * 0.5 * bustSS(0.6, 1, tc) ** 2), hw = 0.5 * W * bustSS(-0.08, 0.18, t) * Math.pow(1 - tc, 0.45);
-      if (hw < 1e-6) continue; const q = (w - vc) / hw; if (q * q >= 1) continue;
-      const body = Math.sqrt(1 - q * q), a = bustSS(0, 0.95, body);
-      const hh = k.H * Math.pow(body, 0.8) * (0.85 + 0.25 * Math.sin(Math.PI * tc)) * (1 - 0.14 * Math.exp(-((q / 0.3) ** 2)) * bustSS(0.05, 0.2, tc) * (1 - bustSS(0.7, 0.9, tc)));
-      Hh = Hh * (1 - a) + (hh + 0.3 * Hh) * a;
-      if (k.dr) { const du = (t - 0.9) * k.Len / (0.15 * W), dv = (w - (W * (0.2 * Math.sin(2 * Math.PI * 0.9) + k.sg * 0.5 * bustSS(0.6, 1, 0.9) ** 2) - k.sg * 0.28 * W)) / (0.15 * W);
-        Hh = Math.max(0, Hh - 0.007 * Math.exp(-(du * du + dv * dv))); } }
-    return Hh; };
-  const hair = new THREE.SphereGeometry(1, 400, 290).rotateY(-Math.PI / 2), ha = hair.attributes.position;   // (round 5) 400 x 290, about 1.2 mm a step: the locks' 4-6 mm walls showed comb teeth at 300 x 220; (12-07 hunt) 300 x 220: at 160 x 120 the 28-35 waves a turn, running ACROSS the grid, had under 5 points each and came out stair-stepped
+    const A = nrm(crs(WV, [1, 0, 0])), B = crs(WV, A);
+    for (let r = 0; r < 11; r++) { const ph0 = 0.1 + 0.21 * r, cnt = Math.max(3, Math.round(2 * Math.PI * Math.sin(ph0) / 0.27)), rs = r % 2 ? 1 : -1;
+      for (let j = 0; j < cnt; j++) { const al = 2 * Math.PI * (j + 0.5 * (r % 2) + (rnd() - 0.5) * 0.25) / cnt, pr = ph0 + (rnd() - 0.5) * 0.05;
+        const p = nrm([0, 1, 2].map(i => Math.cos(pr) * WV[i] + Math.sin(pr) * (Math.cos(al) * A[i] + Math.sin(al) * B[i])));
+        const c = dot(p, WV), S = (0.25 + 0.06 * rnd()) * (0.5 + 0.5 * bustSS(-0.5, 0.6, p[1])), dr = rnd() < 0.33, tw = (rnd() - 0.5) * 0.24;
+        if (p[1] - hl(p[0], p[2]) < -0.05) continue;
+        const f0 = nrm([c * p[0] - WV[0], c * p[1] - WV[1], c * p[2] - WV[2]]), e0 = crs(p, f0), sw = 1.1 * Math.exp(-pr / 0.5) + tw;
+        const f = f0.map((q, i) => q * Math.cos(sw) + e0[i] * Math.sin(sw)), e = crs(p, f), fr = p[2] > 0.35 && p[1] - hl(p[0], p[2]) < 0.3, sg = fr ? (j % 2 ? 1 : -1) : rs * (p[2] > 0.2 && Math.abs(p[0]) > 0.05 ? Math.sign(p[0]) : 1), Sf = fr ? S * (0.85 + 0.45 * Math.exp(-((p[0] / 0.25) ** 2)) + 0.15 * (rnd() - 0.5)) : S;
+        const pts = [[0, 0]], Ls = 2.6, n = 17; let x = 0, y = 0;
+        for (let i = 1; i <= n; i++) { const s = Ls * (i - 0.5) / n, th = sg * (-0.35 * s + 0.75 * s * s); x += Math.cos(th) * Ls / n; y += Math.sin(th) * Ls / n; pts.push([x * Sf, y * Sf]); }
+        let ex = 0, ey = 0; for (let i = n - 5; i <= n; i++) { ex += pts[i][0] / 6; ey += pts[i][1] / 6; }
+        let reach = 0; for (const [a, b] of pts) reach = Math.max(reach, Math.hypot(a, b));
+        CL.push({ p, f, e, S: Sf, pts, rr: pts.map((_, i) => Sf * (fr ? 0.34 - 0.14 * i / n : 0.34 - 0.18 * i / n)), eye: [ex, ey], dr, tl: 0.85 + 0.15 * (1 - r / 10), cr: Math.cos(Math.min(1.3, reach + 0.5 * Sf)) }); } }
+    BUST_GEO.curls6c = CL; }
+  const CL = BUST_GEO.curls6c;
+  const curlC = (dx, dy, dz) => { let Cn = 0, Dr = 0;   /* a SOFT MAX of the ropes (an OR union saturated to a flat plateau where many overlapped: a bald wedge down the back) */   // the rope height (0..1) under a point and how much a drilled eye takes away
+    for (const k of CL) { const ps = dx * k.p[0] + dy * k.p[1] + dz * k.p[2]; if (ps < k.cr) continue;
+      const u = (dx * k.f[0] + dy * k.f[1] + dz * k.f[2]) / ps, w = (dx * k.e[0] + dy * k.e[1] + dz * k.e[2]) / ps, P2 = k.pts; let best = 1e9, bi = 0;
+      for (let i = 0; i + 1 < P2.length; i++) { const ax = P2[i][0], ay = P2[i][1], bx = P2[i + 1][0] - ax, by = P2[i + 1][1] - ay, t = clamp(((u - ax) * bx + (w - ay) * by) / (bx * bx + by * by + 1e-12), 0, 1), qx = u - ax - bx * t, qy = w - ay - by * t, d2 = qx * qx + qy * qy;
+        if (d2 < best) { best = d2; bi = i + t; } }
+      const r = k.rr[Math.min(k.rr.length - 1, Math.round(bi))], q = best / (r * r); if (q < 1) Cn += Math.exp(8 * k.tl * Math.sqrt(1 - q)) - 1;
+      { const du = u - k.eye[0], dv = w - k.eye[1], rd = (k.dr ? 0.09 : 0.12) * k.S; Dr = Math.max(Dr, (k.dr ? 1 : 0.3) * Math.exp(-(du * du + dv * dv) / (rd * rd))); }   /* (6c) one curl in three drilled, the eye 60 % the size; the others a shallow groove in the hook (the coral look) */ }
+    return [Math.min(1, Math.log(1 + Cn) / 8), Dr]; };
+  const hair = new THREE.SphereGeometry(1, 400, 290).rotateY(-Math.PI / 2), ha = hair.attributes.position;   // (round 5) 400 x 290, about 1.2 mm a step
   for (let i = 0; i < ha.count; i++) { v.fromBufferAttribute(ha, i); const dx = v.x, dy = v.y, dz = v.z;
-    const line = 0.2 + 0.35 * bustSS(0.3, 0.9, dz) - 0.65 * bustSS(-0.2, -0.8, dz), m = bustSS(0, 0.3, dy - line), mL = bustSS(-0.17, 0.03, dy - line);   // the locks fade out over 16 mm at the hairline (over 7 mm their 4-9 mm walls stair-stepped on the mesh)
-    const off = -0.005 + m * 0.0085 + mL * lockH(dx, dy, dz);
+    const hd = dy - hl(dx, dz), vol = (0.011 + 0.009 * bustSS(-0.3, 0.8, dy) + 0.006 * dx * dx * bustSS(-0.3, 0.1, dy)) * bustSS(0.05, 0.24, hd);
+    let off = -0.005; if (hd > -0.22) { const [C, Dr] = curlC(dx, dy, dz); off = -0.005 + Math.max(vol * (0.6 + 0.4 * C) * (1 - 0.55 * Dr), 0.014 * C * (1 - 0.5 * Dr) * bustSS(-0.2, -0.04, hd)); }
     const [x, y, z] = bustSurf(dx, dy, dz); ha.setXYZ(i, x + dx * off + hc[0], y + dy * off + hc[1], z + dz * off + hc[2]); }
   hair.computeVertexNormals(); add(tagMesh(hair, 'label'));
   return centreGroup(new THREE.Group().add(g));
