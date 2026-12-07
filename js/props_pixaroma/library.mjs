@@ -16211,13 +16211,38 @@ const CBALL_TABS = [{ id: 'shape', name: 'Crystal ball', rows: [srow('size', 'Si
 const cballWords = P => `A ${P.size > 1.3 ? 'large ' : ''}fortune teller's crystal ball, a clear glass sphere resting in a carved stand with three claws.`;
 function cballMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.075, yc = 0.085 + Math.sqrt(R * R - 0.055 * 0.055);
-  add(tagMesh(new THREE.LatheGeometry([[0.001, 0], [0.07, 0], [0.075, 0.01], [0.06, 0.025], [0.035, 0.035], [0.03, 0.05], [0.045, 0.07], [0.055, 0.085], [0.001, 0.085]].map(([r, y]) => new THREE.Vector2(r, y)), 40), 'label'));   // the stand, its cup's rim r 0.055 at 0.085
-  add(tagMesh(new THREE.SphereGeometry(R, 48, 32).translate(0, yc, 0), 'glass'));   // the ball, its bottom inside the cup
-  const cl = [], seg = (A, B, r0, r1) => { const d = B.clone().sub(A); cl.push(new THREE.CylinderGeometry(r1, r0, d.length(), 8).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())).translate(...A.clone().add(B).multiplyScalar(0.5).toArray())); };
-  for (let k = 0; k < 3; k++) { const a = 2 * Math.PI * k / 3, at = (r, y) => new THREE.Vector3(r * Math.cos(a), y, r * Math.sin(a));   // a claw bent to hug the ball's OUTSIDE (straight, it ran inside the ball and hardly showed)
-    seg(at(0.026, 0.056), at(0.07, 0.1), 0.006, 0.005); cl.push(new THREE.SphereGeometry(0.0055, 8, 6).translate(...at(0.07, 0.1).toArray()));   // from inside the stand's waist (its end cap 1 mm in; rooted at r 0.05 / y 0.08 the cap stood 5 mm out, a cut stub) out to a knuckle 4 mm off the ball
-    seg(at(0.07, 0.1), at(0.078, yc - 0.001), 0.005, 0.003); }   // then up, its tip 1 mm into the ball's side
-  add(tagMesh(tcMerge(cl), 'liquid'));
+  add(tagMesh(new THREE.LatheGeometry([[0.001, 0], [0.07, 0], [0.075, 0.01], [0.06, 0.025], [0.035, 0.035], [0.03, 0.05], [0.045, 0.07], [0.055, 0.085], [0.001, 0.085]].map(([r, y]) => new THREE.Vector2(r, y)), 96), 'label'));   // the stand, its cup's rim r 0.055 at 0.085 (12-07 bath: 96 sides; 40 showed flats where the claws root)
+  add(tagMesh(new THREE.SphereGeometry(R, 96, 64).translate(0, yc, 0), 'glass'));   // the ball, its bottom inside the cup (12-07 bath: 96 x 64; 48 x 32 showed flats round its outline at 241 %)
+  // (12-07 bath) each claw is ONE smooth swept tube, a cast talon (it was two 8-sided rods with a faceted knuckle ball
+  // between them, the tip stopping in the ball's side). Its centre line lies in the claw's own upright plane, in polar
+  // co-ordinates round the ball's centre (ph from the ball's bottom; dst = the distance from that centre): rooted deep
+  // in the stand's foot (the start cap hidden), it rises out of the foot's sloping top nearly square to it (30 deg from
+  // upright; through the concave neck its underside hung out as a bulb), stands 8-13 mm clear of the bowl and its rim,
+  // closes onto the ball turning one way only (a squared bulge; a smoothstep one bent it back 13 deg, an S), runs round it
+  // 1.5 mm off the glass, and hooks in to a rounded point 1 mm into the glass 20 deg above the equator. Its radius tapers from 10 mm at
+  // the root to 4.5 mm, then to the point (the rods were 6 mm to 3 mm). 20 sides, a ring every 1.2 mm, 24 rings in the
+  // talon (closer toward the point), one apex vertex. bath_1206/claw_tune.mjs prints the gaps along it
+  const NS = 20, ph0 = 0.28, ph1 = 1.25, phk = 1.68, pht = 1.92, gp = 0.0015;
+  const radB = ph => ph < phk ? 0.0045 + 0.0055 * (1 - (ph - ph0) / (phk - ph0)) ** 2 : 0.0045 * Math.max(0, 1 - ((ph - phk) / (pht - phk)) ** 2) ** 0.8;
+  const rad = ph => radB(ph) + 0.0035 * Math.max(0, Math.min(1, (0.6 - ph) / 0.15)) ** 2;   // + a flare where it leaves the foot (a cast fillet), off the centre line
+  const dst = ph => R + radB(ph) + (ph < phk ? gp : gp - 0.0025 * ((ph - phk) / (pht - phk)) ** 2) + (ph < ph1 ? 0.04 * ((ph1 - ph) / (ph1 - ph0)) ** 2 : 0);
+  const cen = ph => { const d = dst(ph); return [d * Math.sin(ph), yc - d * Math.cos(ph)]; };
+  const phs = [], cum = [0], NA = 2000; let L = 0;
+  for (let i = 1; i <= NA; i++) { const [r0, y0] = cen(ph0 + (phk - ph0) * (i - 1) / NA), [r1, y1] = cen(ph0 + (phk - ph0) * i / NA); L += Math.hypot(r1 - r0, y1 - y0); cum.push(L); }
+  const MR = Math.ceil(L / 0.0012); let ci = 0;
+  for (let s = 0; s < MR; s++) { const tl = L * s / MR; while (cum[ci + 1] < tl) ci++; phs.push(ph0 + (phk - ph0) * (ci + (tl - cum[ci]) / (cum[ci + 1] - cum[ci])) / NA); }
+  for (let j = 0; j <= 24; j++) phs.push(phk + (pht - phk) * (1 - (1 - j / 24) ** 1.5));
+  const pos = [], idx = [], NR = phs.length - 1;
+  phs.forEach((ph, i) => {
+    const [r0, y0] = cen(ph); if (i === NR) { pos.push(r0, y0, 0); return; }
+    const [r1, y1] = cen(ph + 1e-4), [r2, y2] = cen(ph - 1e-4), tl = Math.hypot(r1 - r2, y1 - y2), q = rad(ph);
+    for (let j = 0; j < NS; j++) { const a = 2 * Math.PI * j / NS, c = Math.cos(a) * q; pos.push(r0 + (y1 - y2) / tl * c, y0 - (r1 - r2) / tl * c, Math.sin(a) * q); }
+  });
+  { const [sr, sy] = cen(ph0); pos.push(sr, sy, 0); }   // the start cap's centre, inside the stand
+  for (let i = 0; i < NR - 1; i++) for (let j = 0; j < NS; j++) { const a = i * NS + j, b = i * NS + (j + 1) % NS; idx.push(a, a + NS, b, b, a + NS, b + NS); }
+  for (let j = 0; j < NS; j++) { const a = (NR - 1) * NS + j, b = (NR - 1) * NS + (j + 1) % NS; idx.push(a, NR * NS, b, NR * NS + 1, j, (j + 1) % NS); }
+  const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); cg.setIndex(idx); cg.computeVertexNormals();
+  add(tagMesh(tcMerge([0, 1, 2].map(k => cg.clone().rotateY(-2 * Math.PI * k / 3))), 'liquid'));   // the three claws at 0, 120, 240 deg (as before)
   g.scale.setScalar(P.size); return centreGroup(new THREE.Group().add(g));
 }
 // HOT AIR BALLOON (REAL size, a balloon standing tethered with its basket on the ground: the envelope 14.8 m across and
