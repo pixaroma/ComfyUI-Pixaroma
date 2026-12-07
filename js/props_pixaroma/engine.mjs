@@ -35,6 +35,8 @@ export const engineReady = () => !!LIB;
 // Switched on by a NEGATIVE sun shadow radius (fitShadow sets it), so the stock PCF code runs for anything else (Load
 // 3D and 3D Builder share this three.js module and keep their own shadows). The user picked 4 degrees from an A/B.
 const SHADOW_SOFT = { tan: 0.07 };
+// the props' sun shadow offsets (fitShadow, 12-07): depth = a share of the shadow box's depth range, normal = map pixels
+const SHADOW_OFFSET = { depth: 0.004, normal: 1.5 };
 let _patched = false;
 function patchShadowChunk(T) {
   if (_patched) return;
@@ -53,6 +55,10 @@ float pixPCSS( sampler2D shadowMap, vec2 mapSize, float k, vec4 c, float bias ) 
 	c.z -= bias + 1.0 / ( mapSize.x * k );
 #endif
 	vec2 uv = c.xy; float zR = c.z, tx = 1.0 / mapSize.x, a0 = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) * PI2;
+	// (12-07) PAST THE BOX'S FAR PLANE the map holds only its clear value (1.0), and the floor runs on past that plane:
+	// with the floor's own offsets a thin band of it read the clear as a blocker = a dotted line across the far floor
+	// (the fire axe, cable and pipe cards). Nothing stands behind the far plane, so nothing there is in shadow.
+	if ( zR >= 0.99999 ) return 1.0;
 	float searchR = clamp( k * 0.12, 2.0 * tx, 0.05 ), sum = 0.0, n = 0.0;
 	for ( int i = 0; i < PIX_NB; i ++ ) { float r = sqrt( ( float( i ) + 0.5 ) / float( PIX_NB ) ), th = a0 + float( i ) * 2.39996323;
 		float d = unpackRGBAToDepth( texture2D( shadowMap, uv + searchR * r * vec2( cos( th ), sin( th ) ) ) ); if ( d < zR ) { sum += d; n += 1.0; } }
@@ -113,15 +119,17 @@ function stage() {
   // it). The props keep theirs (it stops acne on their own curved faces); the floor is flat and its constant depth
   // bias is far bigger than one shadow texel's depth step. A/B over 182 props: fuller contact shadows, no acne.
   // (12-06, fix 31) PIX_FLOOR: the floor also drops the constant depth bias (pixPCSS above: a thin wire's contact).
-  const floorNoNormalBias = (m) => { m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace("#include <shadowmap_vertex>", T.ShaderChunk.shadowmap_vertex.replace("shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias", "vec3( 0.0 )"));
-      sh.fragmentShader = "#define PIX_FLOOR\n" + sh.fragmentShader; };
-    m.customProgramCacheKey = () => "pixPropsFloorNoBias2"; return m; };
-  const shadowFloor = floorNoNormalBias(new T.ShadowMaterial({ opacity: 0.22 }));
+  const floorNoNormalBias = (m, ao = false) => { m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace("#include <shadowmap_vertex>", T.ShaderChunk.shadowmap_vertex.replace("shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias", "vec3( 0.0 )"));
+      sh.fragmentShader = "#define PIX_FLOOR\n" + sh.fragmentShader;
+      if (ao) aoIntoFloor(sh); };
+    m.customProgramCacheKey = () => "pixPropsFloorNoBias2" + (ao ? "ao" : ""); return m; };
+  const shadowFloor = floorNoNormalBias(new T.ShadowMaterial({ opacity: 0.22 }), true);
   const floor = new T.Mesh(floorGeo, shadowFloor);
   floor.receiveShadow = true;
   scene.add(floor);
   const holder = new T.Group();
   scene.add(holder);
+  aoIntoClay(M.clay);
   S = { renderer, scene, sun, under, floor, shadowFloor, holder, floorOn: true,
     FLOOR_MAT: { clay: shadowFloor, zones: floorNoNormalBias(new T.MeshLambertMaterial({ color: 0xa9a9ab })), depth: M.depth, normal: M.normal } };
   return S;
@@ -150,13 +158,25 @@ function fitShadow(obj, unit = 1) {
   const m = (0.08 + 0.04 * Math.max(x1 - x0, y1 - y0) / unit) * unit;   // the mock-up's margin, in the scene's units
   Object.assign(cam, { left: x0 - m, right: x1 + m, bottom: y0 - m, top: y1 + m });
   cam.near = Math.max(1e-4, -z1 - 2 * m); cam.far = -z0 + 2 * m;   // the camera looks down -z
-  sun.shadow.bias = -0.0054 * unit / (cam.far - cam.near);
-  sun.shadow.normalBias = 0.012 * unit;
   if (SHADOW_SOFT.tan > 0) {   // a SQUARE area: the blur is one radius in UV, so x and y must match in metres
     const cx = (cam.left + cam.right) / 2, cy = (cam.bottom + cam.top) / 2, h = Math.max(cam.right - cam.left, cam.top - cam.bottom) / 2;
     Object.assign(cam, { left: cx - h, right: cx + h, bottom: cy - h, top: cy + h });
     sun.shadow.radius = -SHADOW_SOFT.tan * (cam.far - cam.near) / (2 * h);
-  } else sun.shadow.radius = 6;
+    // (12-07) THE PROPS' OFFSETS FOLLOW THE SHADOW MAP, not the prop's real size (the user: "light passes through them,
+    // or where it should be dark it is lit"; a white crescent under a singing bowl on its cushion, a bright ring round a
+    // cup floating in a kava bowl). The old normal offset, 0.012 x unit, was 15-53 shadow-map pixels on a cup, a bowl, a
+    // book or a pan: it lifted the lookup point out of every contact's shadow. Now 1.5 pixels. The depth offset is a share
+    // of the box's own depth range (the soft-shadow search and filter are sized in that range, so this is what keeps a
+    // curved face from shadowing itself at every size): about the old value on a bowl, but no longer under one pixel on
+    // the 38 m airliner (its ring moire). The receiver-plane test was tried: stair steps inside concave cups, a wedge on a
+    // bowl's flared wall; dropped (light_1207 in the props tools).
+    sun.shadow.bias = -SHADOW_OFFSET.depth;
+    sun.shadow.normalBias = SHADOW_OFFSET.normal * 2 * h / sun.shadow.mapSize.x;
+  } else {   // the stock PCF fallback: the mock-up's offsets
+    sun.shadow.bias = -0.0054 * unit / (cam.far - cam.near);
+    sun.shadow.normalBias = 0.012 * unit;
+    sun.shadow.radius = 6;
+  }
   cam.updateProjectionMatrix();
 }
 
@@ -561,6 +581,152 @@ function depthClamp() {
   m.needsUpdate = true;
 }
 
+// ── contact shadows: ambient occlusion on the CLAY picture only (12-07) ────────────────────────────────────────────
+// The user (12-07, twice): "light passes through them, or where it should be dark it is lit": the sky light (the
+// hemisphere) reached the inside of a bowl, the crease under a bowl on its cushion, the pages under a book's cover and
+// the slats of a crate exactly like an open face. Each clay frame now first draws the scene's depth + normals, then a
+// screen-space AO (a hemisphere of samples round each pixel's normal, AO.r x the scene's size in metres, so it reads the
+// same at every zoom), smoothed by a depth-aware 7 x 7 blur; the clay material multiplies only its SKY light by it (the
+// sun keeps its own shadow), and the floor darkens a little round what stands on it. Mask, depth, normal and zones never
+// run it (their pictures stay byte-identical).
+const AO = { r: 0.05, pow: 2.5, floor: 0.32, n: 24 };
+const AOU = { tAO: { value: null }, tZ: { value: null }, projInv: { value: null }, res: { value: null }, on: { value: 0 }, floor: { value: AO.floor } };
+let _ao = null;
+// The AO is read from whichever of the 3 x 3 pixels round this one holds THIS surface's depth: at a silhouette the pixel
+// itself may hold the surface behind (the AO pass has no antialiasing), and its AO drew 1-pixel dashes along the edge
+// (a bust on its pedestal).
+const AO_HEAD = `uniform sampler2D tPixAO;
+uniform sampler2D tPixZ;
+uniform mat4 uPixProjInv;
+uniform vec2 uPixAORes;
+uniform float uPixAOOn;
+uniform float uPixAOFloor;
+float pixAOz( vec2 uv, float d ) { vec4 p = uPixProjInv * vec4( vec3( uv, d ) * 2.0 - 1.0, 1.0 ); return p.z / p.w; }
+float pixAO() {
+	if ( uPixAOOn < 0.5 ) return 1.0;
+	vec2 px = 1.0 / uPixAORes, uv0 = gl_FragCoord.xy * px;
+	float zf = pixAOz( uv0, gl_FragCoord.z ), best = 1e20, ao = 1.0;
+	for ( int j = - 1; j <= 1; j ++ ) for ( int i = - 1; i <= 1; i ++ ) {
+		vec2 uv = uv0 + vec2( float( i ), float( j ) ) * px;
+		float dz = abs( pixAOz( uv, texture2D( tPixZ, uv ).x ) - zf );
+		if ( dz < best ) { best = dz; ao = texture2D( tPixAO, uv ).r; }
+	}
+	return ao;
+}
+`;
+function aoUniforms(sh) { sh.uniforms.tPixAO = AOU.tAO; sh.uniforms.tPixZ = AOU.tZ; sh.uniforms.uPixProjInv = AOU.projInv; sh.uniforms.uPixAORes = AOU.res; sh.uniforms.uPixAOOn = AOU.on; sh.uniforms.uPixAOFloor = AOU.floor; }
+/** The clay material multiplies its sky (indirect) light by the AO. Once (LIB.MAT.clay is shared). */
+function aoIntoClay(m) {
+  if (m.userData.pixAO) return;
+  m.userData.pixAO = true;
+  const prev = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    if (prev) prev(sh, r);
+    aoUniforms(sh);
+    sh.fragmentShader = AO_HEAD + sh.fragmentShader.replace("#include <aomap_fragment>",
+      "#include <aomap_fragment>\n\t{ float pao = pixAO(); reflectedLight.indirectDiffuse *= pao; reflectedLight.indirectSpecular *= pao; }");
+  };
+  m.customProgramCacheKey = () => "pixPropsClayAO2";
+  m.needsUpdate = true;
+}
+/** The clay floor (a shadow catcher) darkens a little where the AO says something stands close. */
+function aoIntoFloor(sh) {
+  aoUniforms(sh);
+  sh.fragmentShader = AO_HEAD + sh.fragmentShader.replace("gl_FragColor = vec4( color, opacity * ( 1.0 - getShadowMask() ) );",
+    "float pa = opacity * ( 1.0 - getShadowMask() ), pd = uPixAOFloor * ( 1.0 - pixAO() );\n\tgl_FragColor = vec4( color, 1.0 - ( 1.0 - pa ) * ( 1.0 - pd ) );");
+}
+const AO_VS = "varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }";
+const AO_POS = "uniform sampler2D tDepth;\nuniform mat4 uProjInv;\nvarying vec2 vUv;\nvec3 vpos( vec2 uv ) { float d = texture2D( tDepth, uv ).x; vec4 p = uProjInv * vec4( vec3( uv, d ) * 2.0 - 1.0, 1.0 ); return p.xyz / p.w; }\n";
+const AO_FS = (n) => `#define NS ${n}
+${AO_POS}uniform sampler2D tNormal;
+uniform mat4 uProj;
+uniform vec3 uKernel[ NS ];
+uniform float uR;
+uniform float uPow;
+uniform vec2 uFade;
+void main() {
+	if ( texture2D( tDepth, vUv ).x >= 1.0 ) { gl_FragColor = vec4( 1.0 ); return; }
+	vec3 P = vpos( vUv );
+	float fade = 1.0 - smoothstep( uFade.x, uFade.y, - P.z );
+	if ( fade <= 0.0 ) { gl_FragColor = vec4( 1.0 ); return; }
+	vec3 N = normalize( texture2D( tNormal, vUv ).xyz * 2.0 - 1.0 );
+	float a = 6.2831853 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
+	vec3 rv = vec3( cos( a ), sin( a ), 0.0 ), Tg = rv - N * dot( rv, N );
+	Tg = dot( Tg, Tg ) > 1e-6 ? normalize( Tg ) : normalize( cross( N, vec3( 0.0, 0.0, 1.0 ) + vec3( 1e-3 ) ) );
+	vec3 Bt = cross( N, Tg );
+	float occ = 0.0, js = 0.7 + 0.3 * fract( 52.9829189 * fract( dot( gl_FragCoord.yx, vec2( 0.06711056, 0.00583715 ) ) ) );
+	for ( int i = 0; i < NS; i ++ ) {
+		vec3 Q = P + ( Tg * uKernel[ i ].x + Bt * uKernel[ i ].y + N * uKernel[ i ].z ) * ( uR * js );
+		vec4 q = uProj * vec4( Q, 1.0 );
+		vec2 su = q.xy / q.w * 0.5 + 0.5;
+		if ( su.x < 0.0 || su.x > 1.0 || su.y < 0.0 || su.y > 1.0 ) continue;
+		float sz = vpos( su ).z;
+		occ += ( sz >= Q.z + 0.05 * uR ? 1.0 : 0.0 ) * smoothstep( 0.0, 1.0, uR / max( 1e-9, abs( P.z - sz ) ) );
+	}
+	gl_FragColor = vec4( vec3( mix( 1.0, pow( max( 0.0, 1.0 - occ / float( NS ) ), uPow ), fade ) ), 1.0 );
+}`;
+const AO_BLUR = `${AO_POS}uniform sampler2D tAO;
+uniform vec2 uTexel;
+uniform float uR;
+void main() {
+	if ( texture2D( tDepth, vUv ).x >= 1.0 ) { gl_FragColor = vec4( 1.0 ); return; }
+	float z0 = vpos( vUv ).z, s = 0.0, w = 0.0;
+	for ( int y = - 3; y <= 3; y ++ ) for ( int x = - 3; x <= 3; x ++ ) {
+		vec2 uv = vUv + vec2( float( x ), float( y ) ) * uTexel;
+		float wt = max( 0.0, 1.0 - abs( vpos( uv ).z - z0 ) / ( 0.2 * uR ) );
+		s += texture2D( tAO, uv ).r * wt; w += wt;
+	}
+	gl_FragColor = vec4( vec3( w > 0.0 ? s / w : texture2D( tAO, vUv ).r ), 1.0 );
+}`;
+function aoKit() {
+  if (_ao) return _ao;
+  const T = THREE, tg = () => new T.WebGLRenderTarget(1, 1, { depthBuffer: false });
+  const nd = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType });
+  nd.depthTexture = new T.DepthTexture(1, 1);
+  nd.depthTexture.type = T.UnsignedIntType;
+  // a cosine-leaning hemisphere of AO.n directions (none closer than 9 degrees to the surface: grazing samples read the
+  // surface itself as a blocker = grain on flat faces), longer toward the end (more samples close to the point)
+  const kernel = [];
+  for (let i = 0; i < AO.n; i++) {
+    const u = (i + 0.5) / AO.n, ph = i * 2.39996323, z = Math.sqrt(1 - u), rr = Math.sqrt(u), s = 0.15 + 0.85 * ((i + 1) / AO.n) ** 2;
+    kernel.push(new T.Vector3(rr * Math.cos(ph) * s, rr * Math.sin(ph) * s, Math.max(0.15, z) * s));
+  }
+  const proj = { value: new T.Matrix4() }, projInv = { value: new T.Matrix4() }, R = { value: 1 };
+  const aoMat = new T.ShaderMaterial({ vertexShader: AO_VS, fragmentShader: AO_FS(AO.n), depthTest: false, depthWrite: false,
+    uniforms: { tDepth: { value: nd.depthTexture }, tNormal: { value: nd.texture }, uProj: proj, uProjInv: projInv, uKernel: { value: kernel }, uR: R, uPow: { value: AO.pow }, uFade: { value: new T.Vector2() } } });
+  const raw = tg(), blur = tg();
+  const blurMat = new T.ShaderMaterial({ vertexShader: AO_VS, fragmentShader: AO_BLUR, depthTest: false, depthWrite: false,
+    uniforms: { tDepth: { value: nd.depthTexture }, tAO: { value: raw.texture }, uProjInv: projInv, uTexel: { value: new T.Vector2() }, uR: R } });
+  const quad = new T.Mesh(new T.PlaneGeometry(2, 2), aoMat);
+  quad.frustumCulled = false;
+  const qScene = new T.Scene(); qScene.add(quad);
+  const nrm = new T.MeshNormalMaterial({ side: T.DoubleSide });
+  AOU.res.value = new T.Vector2(1, 1); AOU.projInv.value = new T.Matrix4(); AOU.tZ.value = nd.depthTexture;
+  _ao = { nd, raw, blur, aoMat, blurMat, quad, qScene, qCam: new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), nrm, proj, projInv, R };
+  return _ao;
+}
+/** Draw the AO of the stage as it is set up for this frame (clay look, floor on or off) into the blur target. */
+function aoPass(sc, cam, pw, ph) {
+  const T = THREE, r = S.renderer, K = aoKit();
+  for (const t of [K.nd, K.raw, K.blur]) if (t.width !== pw || t.height !== ph) t.setSize(pw, ph);
+  const size = sc.box && !sc.box.isEmpty() ? sc.box.getSize(new T.Vector3()) : new T.Vector3(1, 1, 1);
+  K.R.value = AO.r * Math.max(1e-3, size.x, size.y, size.z);
+  // the floor far behind the props: its depth there is too coarse for samples this small (a dark line at the horizon)
+  const ctr = sc.box && !sc.box.isEmpty() ? sc.box.getCenter(new T.Vector3()) : new T.Vector3(), rad = Math.max(1e-3, size.length() / 2), dc = cam.position.distanceTo(ctr);
+  K.aoMat.uniforms.uFade.value.set(dc + 2 * rad, dc + 4 * rad);
+  K.proj.value.copy(cam.projectionMatrix); K.projInv.value.copy(cam.projectionMatrixInverse);
+  K.blurMat.uniforms.uTexel.value.set(1 / pw, 1 / ph);
+  const bg = S.scene.background, ov = S.scene.overrideMaterial, rt0 = r.getRenderTarget(), sun = S.sun.castShadow;
+  const cc = r.getClearColor(new T.Color()), ca = r.getClearAlpha();
+  S.scene.background = null; S.scene.overrideMaterial = K.nrm; S.sun.castShadow = false;
+  r.setRenderTarget(K.nd); r.setClearColor(0x8080ff, 1); r.clear(); r.render(S.scene, cam);
+  S.scene.background = bg; S.scene.overrideMaterial = ov; S.sun.castShadow = sun;
+  K.quad.material = K.aoMat; r.setRenderTarget(K.raw); r.render(K.qScene, K.qCam);
+  K.quad.material = K.blurMat; r.setRenderTarget(K.blur); r.render(K.qScene, K.qCam);
+  r.setRenderTarget(rt0); r.setClearColor(cc, ca);
+  AOU.tAO.value = K.blur.texture; AOU.res.value.set(pw, ph); AOU.projInv.value.copy(cam.projectionMatrixInverse); AOU.on.value = 1;
+}
+
 // ── drawing ─────────────────────────────────────────────────────────────────────────────────────────────────────
 let _clayNow = null;
 function useClay(id) { if (_clayNow !== id) { LIB.applyClay(id); _clayNow = id; } }
@@ -579,6 +745,8 @@ function renderRaw(sc, look, c, pw, ph, shadow, clay, byProp = false) {
   if (look === "depth") depthClamp();
   const cam = look === "depth" ? depthCamera(sc, c) : c.camera;
   underFill(c.camera);
+  AOU.on.value = 0;
+  if (look === "clay") aoPass(sc, cam, pw, ph);
   r.render(S.scene, cam);
   S.holder.remove(sc.root);
   return r.domElement;
