@@ -5636,7 +5636,7 @@ function raygunMesh(P) {
     add(gaTube([V(-0.035, -0.018, 0), V(-0.008, -0.022, 0), V(0.0, -0.036, 0), V(-0.012, -0.051, 0), V(-0.056, -0.054, 0)], () => 0.0025, 10, COL.label, 40));
     add(sfBox(0.004, 0.015, 0.006, -0.024, -0.034, 0, 'label', 0.001));
   }
-  g.rotation.x = Math.PI / 2;   // on its right side, the top toward the front
+  g.rotation.x = Math.PI / 2; if (P.kind !== 'blaster') g.rotation.y = -0.059;   // on its right side, the top toward the front; (12-07 hunt) the retro gun turned 3.4 deg about its up axis onto its true resting points (it would roll 3.4 deg, geo TIP)
   return centreGroup(new THREE.Group().add(g));
 }
 // HANDHELD SCANNER (a clamshell 7.5 x 12 cm, 1.8 cm base + 0.9 cm lid, lying on the table): the lower half with a small
