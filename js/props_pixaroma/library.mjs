@@ -7464,27 +7464,165 @@ const LPL_DEF = { pose: 'ground', size: 1, air: 3 };
 const LPL_PRESETS = [['Light aircraft', {}], ['Light aircraft flying', { pose: 'fly', air: 4 }], ['Model airplane on a stand', { pose: 'stand', size: 0.06 }]];
 const LPL_TABS = [{ id: 'shape', name: 'Plane', rows: [AV_POSE, srow('size', 'Size', 0.005, 1.5, 0.005, { nice: [0.04, 1] }), srow('air', 'Height above the floor (m)', 0, 60, 0.1, { nice: [1, 10] })] }];
 const lightPlaneWords = P => `A small single-engine high-wing propeller plane with wing struts and fixed wheels, ${P.pose === 'fly' ? 'flying' : P.pose === 'stand' ? 'a desk model on a stand' : 'parked on the ground'}, about ${Math.round(7.6 * P.size * 100) / 100} m long.`;
-const LPL_KEYS = [[3.62, 0.02, 1.29, 1.31], [3.55, 0.38, 1.05, 1.55], [3.4, 0.42, 1.0, 1.6], [2.6, 0.5, 0.9, 1.75], [2.0, 0.55, 0.85, 2.12], [0.6, 0.55, 0.85, 2.15], [-1.0, 0.42, 1.0, 1.85], [-3.0, 0.16, 1.28, 1.6], [-4.0, 0.03, 1.48, 1.56]];
+// (12-07 dq, L; the user at 07:19 on the Light aircraft: "fix the plane, what is that": a boxy cabin with FLAT SLABS stuck
+// on as windows, flat disc wheels, flat box prop blades, a faceted cowling) rebuilt as a Cessna-172-style high wing:
+// ONE smooth skin from the cowling to the tail cone (sections are superellipses with their own top and bottom roundness,
+// a flat-topped cabin whose roof is buried in the wing, the keys joined by a monotone cubic so no key shows as a crease),
+// the windows CONFORMAL curved panels 4 mm proud of that skin inside a rounded frame (a real Cessna's acrylic sits on
+// the skin the same way), a cowling nose with two real air intakes (open ducts) round the spinner, a twisted two-blade
+// propeller with a cambered section, tyres on rims with a hub, tapered spring-steel legs, an oleo nose leg with a fork,
+// airfoil-section wing struts, a swept fin with a dorsal fillet. The helpers (avSpline, avPt, avPanel, avFrame, avBar,
+// avTyre, avBlade) are shared with the airliner and the helicopter.
+const avSpline = K => { const k = K.slice().sort((a, b) => a[0] - b[0]), n = k.length, X = k.map(r => r[0]), ch = [];
+  for (let d = 1; d < k[0].length; d++) { const y = k.map(r => r[d]), s = [], t = new Array(n).fill(0);
+    for (let i = 0; i < n - 1; i++) s.push((y[i + 1] - y[i]) / (X[i + 1] - X[i]));
+    t[0] = s[0]; t[n - 1] = s[n - 2]; for (let i = 1; i < n - 1; i++) t[i] = s[i - 1] * s[i] <= 0 ? 0 : (s[i - 1] + s[i]) / 2;
+    for (let i = 0; i < n - 1; i++) { if (!s[i]) { t[i] = t[i + 1] = 0; continue; } const a = t[i] / s[i], b = t[i + 1] / s[i], h = a * a + b * b; if (h > 9) { const q = 3 / Math.sqrt(h); t[i] = q * a * s[i]; t[i + 1] = q * b * s[i]; } }
+    ch.push([y, t]); }
+  return x => { const xx = clamp(x, X[0], X[n - 1]); let i = 0; while (i < n - 2 && xx > X[i + 1]) i++;
+    const h = X[i + 1] - X[i], u = (xx - X[i]) / h, u2 = u * u, u3 = u2 * u;
+    return ch.map(([y, t]) => (2 * u3 - 3 * u2 + 1) * y[i] + (u3 - 2 * u2 + u) * h * t[i] + (3 * u2 - 2 * u3) * y[i + 1] + (u3 - u2) * h * t[i + 1]); }; };
+// a skin point at station x and angle th (0 = the top centre, +pi/2 = the +z side, pi = the bottom); sec(x) = [hw, yb, yc, yt, pb, pt]
+const avPt = (sec, x, th) => { const [hw, yb, yc, yt, pb, pt] = sec(x), c = Math.cos(th), s = Math.sin(th), e = 2 / (c >= 0 ? pt : pb);
+  return [x, c >= 0 ? yc + (yt - yc) * Math.abs(c) ** e : yc - (yc - yb) * Math.abs(c) ** e, hw * Math.sign(s) * Math.abs(s) ** e]; };
+const avNrm = (sec, x, th) => { const h = 1e-4, a = avPt(sec, x + h, th), b = avPt(sec, x - h, th), c = avPt(sec, x, th + h), d = avPt(sec, x, th - h), p = avPt(sec, x, th), yc = sec(x)[2];
+  const u = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], v = [c[0] - d[0], c[1] - d[1], c[2] - d[2]];
+  let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; if (n[1] * (p[1] - yc) + n[2] * p[2] < 0) n = n.map(q => -q);
+  const l = Math.hypot(n[0], n[1], n[2]) || 1; return n.map(q => q / l); };
+// the angle th of a point given on the SIDE (x, y) of side s, or seen from ABOVE (x, z)
+const avThSide = (sec, x, y, s) => { const [, yb, yc, yt, pb, pt] = sec(x), c = y >= yc ? clamp((y - yc) / (yt - yc), 0, 1) ** (pt / 2) : -(clamp((yc - y) / (yc - yb), 0, 1) ** (pb / 2)); return s * Math.acos(clamp(c, -1, 1)); };
+const avThTop = (sec, x, z) => { const [hw, , , , , pt] = sec(x), q = clamp(Math.abs(z) / hw, 0, 1); return Math.sign(z) * Math.asin(Math.min(1, q ** (pt / 2))); };
+// a grid of R rows x C columns (flat xyz), wrapped in C and/or R, turned to face hint(x, y, z); normals given or computed
+function avGeo(pos, R, C, wrapC, wrapR, nrm, hint) { const idx = [];
+  for (let r = 0; r < (wrapR ? R : R - 1); r++) for (let c = 0; c < (wrapC ? C : C - 1); c++) { const r1 = (r + 1) % R, c1 = (c + 1) % C, a = r * C + c, b = r * C + c1, d = r1 * C + c, e = r1 * C + c1; idx.push(a, d, b, b, d, e); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); if (hint) avOrient(g, hint);
+  if (nrm) g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); else g.computeVertexNormals(); return g; }
+function avOrient(g, hint) { const P = g.attributes.position.array, I = g.index.array; let s = 0;
+  for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+    const h = hint((P[a] + P[b] + P[c]) / 3, (P[a + 1] + P[b + 1] + P[c + 1]) / 3, (P[a + 2] + P[b + 2] + P[c + 2]) / 3); s += (uy * vz - uz * vy) * h[0] + (uz * vx - ux * vz) * h[1] + (ux * vy - uy * vx) * h[2]; }
+  if (s < 0) { for (let i = 0; i < I.length; i += 3) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; } g.index.needsUpdate = true; } return g; }
+// rings of points (closed loops, same count) -> a tube, ends closed by fans round their centres; hint = outward
+function avRings(rings, hint, caps = [1, 1]) { const M = rings[0].length, pos = rings.flat(2), idx = [], R = rings.length;
+  for (let r = 0; r < R - 1; r++) for (let c = 0; c < M; c++) { const c1 = (c + 1) % M, a = r * M + c, b = r * M + c1, d = (r + 1) * M + c, e = (r + 1) * M + c1; idx.push(a, d, b, b, d, e); }
+  // the end caps on their OWN copies of the end rings (flat-shaded: shared with the walls, the averaged normals of a thin tip turned inside out)
+  for (const [r, f] of [[0, 1], [R - 1, -1]]) { if (!caps[f > 0 ? 0 : 1]) continue; const ctr = [0, 1, 2].map(j => rings[r].reduce((q, p) => q + p[j], 0) / M), c0 = pos.length / 3; pos.push(...rings[r].flat()); const ci = pos.length / 3; pos.push(...ctr);
+    for (let c = 0; c < M; c++) { const a = c0 + c, b = c0 + (c + 1) % M; if (f > 0) idx.push(a, b, ci); else idx.push(b, a, ci); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); avOrient(g, hint); g.computeVertexNormals(); return g; }
+// a closed 2D outline with its corners rounded to rc, resampled to K points evenly spaced
+function avRound(poly, rc, K) { const pts = [], n = poly.length;
+  for (let i = 0; i < n; i++) { const p = poly[i], a = poly[(i + n - 1) % n], b = poly[(i + 1) % n], u = [a[0] - p[0], a[1] - p[1]], v = [b[0] - p[0], b[1] - p[1]], lu = Math.hypot(u[0], u[1]), lv = Math.hypot(v[0], v[1]);
+    u[0] /= lu; u[1] /= lu; v[0] /= lv; v[1] /= lv; const ang = Math.acos(clamp(u[0] * v[0] + u[1] * v[1], -1, 1)), r = Math.min(rc, 0.45 * Math.min(lu, lv) * Math.tan(ang / 2)), d = r / Math.tan(ang / 2);
+    const s0 = [p[0] + u[0] * d, p[1] + u[1] * d], s1 = [p[0] + v[0] * d, p[1] + v[1] * d], bx = u[0] + v[0], by = u[1] + v[1], lb = Math.hypot(bx, by), cd = r / Math.sin(ang / 2), C = [p[0] + bx / lb * cd, p[1] + by / lb * cd];
+    const a0 = Math.atan2(s0[1] - C[1], s0[0] - C[0]); let da = Math.atan2(s1[1] - C[1], s1[0] - C[0]) - a0; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+    for (let k = 0; k <= 8; k++) pts.push([C[0] + r * Math.cos(a0 + da * k / 8), C[1] + r * Math.sin(a0 + da * k / 8)]); }
+  const N = pts.length, L = [0]; for (let i = 1; i <= N; i++) L.push(L[i - 1] + Math.hypot(pts[i % N][0] - pts[i - 1][0], pts[i % N][1] - pts[i - 1][1]));
+  const out = []; let j = 0; for (let k = 0; k < K; k++) { const t = L[N] * k / K; while (L[j + 1] < t) j++; const f = (t - L[j]) / (L[j + 1] - L[j] || 1), A = pts[j], B = pts[(j + 1) % N]; out.push([A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f]); }
+  return out; }
+// a window: the outline (2D, map(q) -> [u, v] on a surface) as a curved pane `proud` off the surface (blown out by
+// `bulge` at its middle), and its rounded frame; the surface = a skin's sec(x) or any { pt(u, v), nrm(u, v) }
+const avSurf = s => typeof s === 'function' ? { pt: (a, b) => avPt(s, a, b), nrm: (a, b) => avNrm(s, a, b) } : s;
+function avPanel(sec, outline0, map, proud, R = 9, bulge = 0, inset = 0) { const S = avSurf(sec), K = outline0.length, c = outline0.reduce((a, p) => [a[0] + p[0] / K, a[1] + p[1] / K], [0, 0]), pos = [], nrm = [];
+  const outline = outline0.map(([u, v]) => { const l = Math.hypot(u - c[0], v - c[1]) || 1, k = Math.max(0, 1 - inset / l); return [c[0] + (u - c[0]) * k, c[1] + (v - c[1]) * k]; });   // the pane's edge tucked under its frame (no coplanar flicker)
+  for (let r = 0; r <= R; r++) for (let k = 0; k < K; k++) { const t = r / R, [x, th] = map([c[0] + (outline[k][0] - c[0]) * t, c[1] + (outline[k][1] - c[1]) * t]), p = S.pt(x, th), n = S.nrm(x, th), o = proud + bulge * (1 - t * t);
+    pos.push(p[0] + n[0] * o, p[1] + n[1] * o, p[2] + n[2] * o); nrm.push(n[0], n[1], n[2]); }
+  const [cx, cth] = map(c), cn = S.nrm(cx, cth); return avGeo(pos, R + 1, K, true, false, bulge ? null : nrm, () => cn); }
+function avFrame(sec, outline, map, w, hf, C = 10) { const S = avSurf(sec), K = outline.length, B = outline.map(q => { const [x, th] = map(q); return [S.pt(x, th), S.nrm(x, th)]; }), pos = [];
+  const ctr = [0, 1, 2].map(j => B.reduce((a, b) => a + b[0][j] / K, 0));
+  for (let k = 0; k < K; k++) { const [p, n] = B[k], a = B[(k + 1) % K][0], b = B[(k + K - 1) % K][0], T = [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    let o = [T[1] * n[2] - T[2] * n[1], T[2] * n[0] - T[0] * n[2], T[0] * n[1] - T[1] * n[0]]; const lo = Math.hypot(o[0], o[1], o[2]) || 1; o = o.map(q => q / lo);
+    if (o[0] * (p[0] - ctr[0]) + o[1] * (p[1] - ctr[1]) + o[2] * (p[2] - ctr[2]) < 0) o = o.map(q => -q);
+    for (let j = 0; j < C; j++) { const f = Math.PI * j / (C - 1), u = w * Math.cos(f), h = hf * Math.sin(f) ** 0.7 - 0.002; pos.push(p[0] + o[0] * u + n[0] * h, p[1] + o[1] * u + n[1] * h, p[2] + o[2] * u + n[2] * h); } }
+  const mid = B.reduce((a, b) => [a[0] + b[1][0], a[1] + b[1][1], a[2] + b[1][2]], [0, 0, 0]); return avGeo(pos, K, C, false, true, null, () => mid); }
+// a straight bar from p0 to p1 whose section (2D points, u along the chord hint, v across) morphs from s0 to s1
+function avBar(p0, p1, s0, s1, ch = [1, 0, 0], n = 6) { const A = new THREE.Vector3(...p1).sub(new THREE.Vector3(...p0)).normalize(), H = new THREE.Vector3(...ch);
+  const U = H.clone().addScaledVector(A, -H.dot(A)).normalize(), V = A.clone().cross(U), rings = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, P = new THREE.Vector3(...p0).lerp(new THREE.Vector3(...p1), t);
+    rings.push(s0.map(([u0, v0], j) => { const u = u0 + (s1[j][0] - u0) * t, v = v0 + (s1[j][1] - v0) * t; return [P.x + U.x * u + V.x * v, P.y + U.y * u + V.y * v, P.z + U.z * u + V.z * v]; })); }
+  return avRings(rings, (x, y, z) => { const q = new THREE.Vector3(x, y, z).sub(new THREE.Vector3(...p0)); return q.addScaledVector(A, -q.dot(A)).toArray(); }); }
+const avNaca = h => s => 5 * h * (0.2969 * Math.sqrt(s) - 0.126 * s - 0.3516 * s * s + 0.2843 * s ** 3 - 0.1036 * s ** 4);
+// a symmetric airfoil section (chord c, thickness ratio t, the chord centred at 40 %) or an ellipse, as 2D points
+const avFoil = (c, t, n = 14) => { const h = avNaca(t * c), o = []; for (let j = 0; j < n; j++) { const s = (1 + Math.cos(Math.PI * j / n)) / 2; o.push([(0.4 - s) * c, h(s)]); }
+  for (let j = 0; j < n; j++) { const s = (1 - Math.cos(Math.PI * j / n)) / 2; o.push([(0.4 - s) * c, -h(s)]); } return o; };
+const avEll = (a, b, n = 20) => Array.from({ length: n }, (_, j) => [a * Math.cos(2 * Math.PI * j / n), b * Math.sin(2 * Math.PI * j / n)]);
+// a wheel round the z axis: a tyre (a rounded section on the rim), the rim flanges, a dished wheel and a hub cap
+function avTyre(R, W, rr) { const ha = W / 2, hr = (R - rr) / 2, r0 = rr + hr, e = 2 / 2.6, f0 = Math.PI - Math.acos(((hr - 0.008 * R / 0.19) / hr) ** (1 / e)), prof = [];
+  const side = sg => [[0.0005, sg * 0.4 * W], [0.03 * R / 0.19, sg * 0.4 * W], [0.037 * R / 0.19, sg * 0.36 * W], [0.042 * R / 0.19, sg * 0.28 * W], [rr - 0.012 * R / 0.19, sg * 0.28 * W], [rr - 0.003, sg * 0.33 * W], [rr + 0.002, sg * 0.4 * W]];
+  prof.push(...side(-1)); for (let k = 0; k <= 36; k++) { const f = -f0 + 2 * f0 * k / 36, c = Math.cos(f), s = Math.sin(f); prof.push([r0 + hr * Math.sign(c) * Math.abs(c) ** e, ha * Math.sign(s) * Math.abs(s) ** e]); }
+  prof.push(...side(1).reverse()); const g0 = fdLathe(prof, 72).rotateX(Math.PI / 2), g = creaseGeo(g0) || g0; return g; }
+// a propeller blade along +y (r from the hub), turning toward -z: a cambered section twisted to the pitch, rounded tip
+function avBlade(R, pitch) { const K = avSpline([[0.12, 0.075, 0.42], [0.2, 0.115, 0.2], [0.35, 0.14, 0.12], [0.55, 0.14, 0.095], [0.75, 0.12, 0.08], [0.88, 0.095, 0.07], [0.95, 0.06, 0.07], [0.985, 0.022, 0.08], [1, 0.004, 0.1]]), rings = [], n = 12;
+  for (let i = 0; i <= 26; i++) { const f = 0.12 + 0.88 * (1 - Math.cos(Math.PI * i / 26)) / 2, r = f * R, [c0, t] = K(f), c = c0 * R, b = Math.atan(pitch / (2 * Math.PI * Math.max(r, 0.25 * R))), h = avNaca(t * c), ring = [];
+    const cd = [-Math.sin(b), 0, Math.cos(b)], wn = [Math.cos(b), 0, Math.sin(b)], put = (s, v) => { const u = (s - 0.35) * c; ring.push([cd[0] * u + wn[0] * v, r, cd[2] * u + wn[2] * v]); };
+    for (let j = 0; j < n; j++) { const s = (1 + Math.cos(Math.PI * j / n)) / 2; put(s, 1.6 * h(s)); }
+    for (let j = 0; j <= n; j++) { const s = (1 - Math.cos(Math.PI * j / n)) / 2; put(s, -0.4 * h(s)); }   // ends ON the trailing edge again: a crease there (one shared vertex averaged the two faces and shaded the edge inside out)
+    rings.push(ring); }
+  return avRings(rings, (x, y, z) => [x, 0, z]); }
+const LPL_SEC = avSpline([[3.42, 0.43, 1.03, 1.3, 1.6, 2.4, 2.6], [3.1, 0.47, 0.96, 1.3, 1.67, 2.5, 3], [2.62, 0.51, 0.91, 1.33, 1.75, 2.6, 3.6], [2.3, 0.545, 0.88, 1.38, 1.96, 2.6, 5],
+  [2.05, 0.56, 0.86, 1.42, 2.15, 2.6, 7], [1.93, 0.56, 0.86, 1.43, 2.205, 2.6, 8], [1.85, 0.56, 0.86, 1.43, 2.235, 2.6, 8], [1.44, 0.56, 0.86, 1.43, 2.19, 2.6, 8], [0.82, 0.555, 0.87, 1.43, 2.225, 2.6, 8],
+  [0.43, 0.54, 0.9, 1.43, 2.225, 2.6, 7], [0.15, 0.51, 0.93, 1.44, 2.14, 2.5, 5], [-0.6, 0.42, 1.02, 1.45, 1.93, 2.4, 3.2], [-2, 0.26, 1.18, 1.46, 1.72, 2.2, 2.4], [-3.2, 0.13, 1.34, 1.48, 1.61, 2.1, 2.1], [-4, 0.04, 1.47, 1.515, 1.56, 2, 2]]);
+const LPL_GEO = [];
+function lplParts() { if (LPL_GEO.length) return LPL_GEO; const sec = LPL_SEC, M = 128, out = (geo, zone) => LPL_GEO.push([geo, zone]);
+  // the skin: rings resampled evenly by arc length from the top centre; a rounded lip (r 5 cm) into the cowling's face
+  const ring = (x, shrink = 0) => { const D = 1440, ps = [], L = [0], [hw, yb, yc, yt, pb, pt] = sec(x), sv = [hw - shrink, yb + shrink, yc, yt - shrink, pb, pt], sx = () => sv;
+      for (let i = 0; i <= D; i++) ps.push(avPt(sx, x, 2 * Math.PI * i / D)); for (let i = 1; i <= D; i++) L.push(L[i - 1] + Math.hypot(ps[i][1] - ps[i - 1][1], ps[i][2] - ps[i - 1][2]));
+      const o = []; let j = 0; for (let k = 0; k < M; k++) { const t = L[D] * k / M; while (L[j + 1] < t) j++; const u = (t - L[j]) / (L[j + 1] - L[j] || 1); o.push(avPt(sx, x, 2 * Math.PI * (j + u) / D)); } return o; };
+  const xs = []; for (let x = -4; x < 3.42 - 0.02; x += x > 0.1 && x < 2.8 ? 0.035 : 0.06) xs.push(x); xs.push(3.42);
+  const rings = xs.map(x => ring(x)), rl = 0.05; for (let k = 1; k <= 6; k++) { const f = Math.PI / 2 * k / 6; rings.push(ring(3.42 + rl * Math.sin(f), rl * (1 - Math.cos(f)))); }
+  const xf = 3.42 + rl, tip = [-4.03, 1.515, 0], pos = [...tip, ...rings.flat(2)], idx = [], R = rings.length;
+  for (let c = 0; c < M; c++) idx.push(0, 1 + c, 1 + (c + 1) % M);
+  for (let r = 0; r < R - 1; r++) for (let c = 0; c < M; c++) { const c1 = (c + 1) % M, a = 1 + r * M + c, b = 1 + r * M + c1, d = 1 + (r + 1) * M + c, e = 1 + (r + 1) * M + c1; idx.push(a, d, b, b, d, e); }
+  const sk = new THREE.BufferGeometry(); sk.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); sk.setIndex(idx);
+  avOrient(sk, (x, y, z) => x > 3.3 ? [x - 3.3, y - 1.3, z] : [0, y - sec(x)[2], z]); sk.computeVertexNormals(); out(sk, 'cap');
+  // the cowling's face with the two intake openings, each an open duct with a closed back
+  const face = rings[R - 1], inl = s => Array.from({ length: 40 }, (_, j) => { const a = 2 * Math.PI * j / 40, c = Math.cos(a), sn = Math.sin(a); return [s * 0.28 + 0.06 * Math.sign(c) * Math.abs(c) ** 0.7, 1.335 + 0.062 * Math.sign(sn) * Math.abs(sn) ** 0.7]; });
+  const holes = [inl(-1), inl(1)], v2 = a => a.map(([z, y]) => new THREE.Vector2(z, y)), tri = THREE.ShapeUtils.triangulateShape(v2(face.map(p => [p[2], p[1]])), holes.map(v2));
+  const fp = [...face.map(p => [xf, p[1], p[2]]), ...holes.flat().map(([z, y]) => [xf, y, z])], fi = [], nF = face.length;
+  const flipTo = (tris, hint) => { let sg = 0; for (const [a, b, c] of tris) { const A = fp[a], B = fp[b], C = fp[c], u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], h = hint(A);
+    sg += (u[1] * v[2] - u[2] * v[1]) * h[0] + (u[2] * v[0] - u[0] * v[2]) * h[1] + (u[0] * v[1] - u[1] * v[0]) * h[2]; } for (const t of tris) fi.push(...(sg < 0 ? [t[0], t[2], t[1]] : t)); };
+  flipTo(tri, () => [1, 0, 0]);
+  holes.forEach((h, hi) => { const n = h.length, cz = h.reduce((a, p) => a + p[0] / n, 0), cy = h.reduce((a, p) => a + p[1] / n, 0), rIdx = [Array.from({ length: n }, (_, j) => nF + hi * n + j)], tris = [], cap = [];
+    for (const [d, sc] of [[0.025, 0.96], [0.16, 0.9]]) { const i0 = fp.length; h.forEach(([z, y]) => fp.push([xf - d, cy + (y - cy) * sc, cz + (z - cz) * sc])); rIdx.push(Array.from({ length: n }, (_, j) => i0 + j)); }
+    for (let r = 0; r < 2; r++) for (let j = 0; j < n; j++) { const a = rIdx[r][j], b = rIdx[r][(j + 1) % n], d = rIdx[r + 1][j], e = rIdx[r + 1][(j + 1) % n]; tris.push([a, d, b], [b, d, e]); }
+    flipTo(tris, ([, y, z]) => [0, cy - y, cz - z]); const ci = fp.length; fp.push([xf - 0.16, cy, cz]); for (let j = 0; j < n; j++) cap.push([rIdx[2][j], rIdx[2][(j + 1) % n], ci]); flipTo(cap, () => [1, 0, 0]); });
+  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(fp.flat(), 3)); fg.setIndex(fi); fg.computeVertexNormals(); out(fg, 'cap');
+  // windows: the windshield and the rear window seen from above, the door and rear side windows on each side
+  const top = q => [q[0], avThTop(sec, q[0], q[1])], hwA = x => 0.9 * sec(x)[0];
+  const wins = [[avRound([[2.575, hwA(2.575)], [2.0, hwA(2.0)], [2.0, -hwA(2.0)], [2.575, -hwA(2.575)]], 0.06, 128), top],
+    [avRound([[0.3, 0.4], [-0.42, 0.32], [-0.42, -0.32], [0.3, -0.4]], 0.07, 112), top]];
+  for (const s of [-1, 1]) { const sd = q => [q[0], avThSide(sec, q[0], q[1], s)];
+    wins.push([avRound([[2.47, 1.6], [1.96, 2.045], [1.24, 2.06], [1.24, 1.6]], 0.06, 112), sd], [avRound([[1.16, 1.6], [1.16, 2.06], [0.5, 2.04], [0.3, 1.62]], 0.06, 112), sd]); }
+  for (const [ol, map] of wins) { out(avPanel(sec, ol, map, 0.005, 16, 0, 0.004), 'glass'); out(avFrame(sec, ol, map, 0.013, 0.008), 'cap'); }
+  // tail: the stabiliser and a swept fin with its dorsal fillet (a wing lofted up and turned on end)
+  out(avWing(Array.from({ length: 7 }, (_, i) => { const z = -1.7 + i * 3.4 / 6; return [z, -2.75 - 0.15 * Math.abs(z) / 1.7, 0.85 - 0.25 * Math.abs(z) / 1.7, 1.52, 0.1]; })).geometry, 'label');
+  out(avWing([[1.5, -2.3, 1.72, 0, 0.04], [1.66, -2.75, 1.27, 0, 0.06], [1.76, -3.15, 0.87, 0, 0.09], [2.1, -3.36, 0.68, 0, 0.11], [2.5, -3.56, 0.5, 0, 0.11], [2.8, -3.71, 0.37, 0, 0.11], [2.86, -3.75, 0.3, 0, 0.1]], 'cap').geometry.rotateX(-Math.PI / 2), 'cap');
+  out(avWing(Array.from({ length: 11 }, (_, i) => { const z = -5 + i, a = Math.abs(z); return [z, 1.9 - 0.05 * a / 5, 1.55 - 0.25 * (a / 5) ** 2, 2.24 + 0.02 * a, 0.12]; })).geometry, 'label');
+  // airfoil-section wing struts, the spinner, an exhaust stub
+  for (const s of [-1, 1]) out(avBar([1.02, 1.0, s * 0.36], [1.16, 2.25, s * 2.72], avFoil(0.11, 0.3), avFoil(0.11, 0.3), [1, 0, 0], 2), 'foot');
+  const sp = [[0.0005, 0], [0.19, 0], [0.19, 0.025]]; for (let k = 1; k <= 24; k++) { const u = k / 24; sp.push([0.19 * (1 - u) ** 0.9 * (1 + 0.6 * u) * (1 - 0.35 * u ** 6), 0.025 + 0.4 * u]); }
+  out(fdLathe(sp, 64).rotateZ(-Math.PI / 2).translate(3.485, 1.3, 0), 'liquid'); out(new THREE.CylinderGeometry(0.06, 0.06, 0.06, 32).rotateZ(-Math.PI / 2).translate(3.46, 1.3, 0), 'liquid');
+  out(avBar([2.78, 0.96, 0.2], [2.64, 0.86, 0.22], avEll(0.022, 0.022, 16), avEll(0.02, 0.02, 16), [0, 1, 0], 3), 'foot');
+  // the twisted two-blade propeller, parked a little off vertical
+  for (const a of [0, Math.PI]) out(avBlade(0.95, 1.45).rotateX(a + 0.3).translate(3.56, 1.3, 0), 'liquid');
+  return LPL_GEO; }
+const LPL_GEAR = [];
+function lplGear() { if (LPL_GEAR.length) return LPL_GEAR; const out = (geo, zone) => LPL_GEAR.push([geo, zone]);
+  // tubular spring-steel main legs to tyres on rims with brake discs; an oleo nose leg with a fork and a torque link
+  for (const s of [-1, 1]) { out(avBar([0.95, 0.93, s * 0.28], [0.74, 0.19, s * 1.16], avEll(0.034, 0.034, 16), avEll(0.024, 0.024, 16), [1, 0, 0], 4), 'foot');
+    out(avTyre(0.19, 0.13, 0.1).translate(0.74, 0.19, s * 1.25), 'foot');
+    out(new THREE.CylinderGeometry(0.075, 0.075, 0.008, 40).rotateX(Math.PI / 2).translate(0.74, 0.19, s * 1.172), 'foot');
+    out(sfBox(0.05, 0.035, 0.03, 0.74, 0.2375, s * 1.16, 'foot', 0.006).geometry, 'foot'); }
+  out(avTyre(0.17, 0.11, 0.085).translate(2.92, 0.17, 0), 'foot');
+  out(new THREE.CylinderGeometry(0.042, 0.042, 0.5, 24).translate(2.92, 0.77, 0), 'foot');
+  out(new THREE.CylinderGeometry(0.028, 0.028, 0.24, 24).translate(2.92, 0.43, 0), 'foot');
+  out(sfBox(0.08, 0.04, 0.17, 2.92, 0.29, 0, 'foot', 0.008).geometry, 'foot');
+  for (const s of [-1, 1]) out(sfBox(0.045, 0.17, 0.016, 2.92, 0.13, s * 0.072, 'foot', 0.005).geometry, 'foot');
+  out(new THREE.CylinderGeometry(0.012, 0.012, 0.15, 16).rotateX(Math.PI / 2).translate(2.92, 0.17, 0), 'foot');
+  out(avBar([2.95, 0.6, 0], [2.99, 0.46, 0], avEll(0.008, 0.012, 12), avEll(0.008, 0.012, 12), [0, 0, 1], 2), 'foot');
+  out(avBar([2.99, 0.46, 0], [2.945, 0.35, 0], avEll(0.008, 0.012, 12), avEll(0.008, 0.012, 12), [0, 0, 1], 2), 'foot');
+  return LPL_GEAR; }
 function lightPlaneMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), gear = P.pose !== 'stand';
-  add(ofLoft(90, t => { const x = -4 + t * 7.62, [, hw, yb, yt] = avLerp(LPL_KEYS, x); return [x, hw, yb, yt, Math.min(0.24, 0.45 * hw, (yt - yb) * 0.45)]; }, COL.cap, 40));   // (12-07 hunt) tail to nose: ofLoft winds OUTWARD only along +x (lofted nose to tail the fuselage was inside out and drew mid grey in clay beside the white wings)
-  add(avWing(Array.from({ length: 11 }, (_, i) => { const z = -5 + i, a = Math.abs(z); return [z, 1.9 - 0.05 * a / 5, 1.55 - 0.25 * (a / 5) ** 2, 2.24 + 0.02 * a, 0.12]; }), 'label'));
-  add(avWing(Array.from({ length: 7 }, (_, i) => { const z = -1.7 + i * 3.4 / 6; return [z, -2.75 - 0.15 * Math.abs(z) / 1.7, 0.85 - 0.25 * Math.abs(z) / 1.7, 1.52, 0.1]; }), 'label'));
-  add(jpBeam([[-3.15, 1.5], [-4.05, 1.5], [-4.1, 2.85], [-3.7, 2.9]], 0.09, 'cap', 0.02));
-  for (const s of [-1, 1]) { add(gaTube([V(1.0, 1.05, s * 0.5), V(1.15, 2.2, s * 2.7)], () => 0.045, 8, COL.foot, 8));
-    add(tagMesh(new THREE.BoxGeometry(1.15, 0.42, 0.04).translate(1.25, 1.72, s * 0.54), 'glass')); }
-  add(tagMesh(new THREE.BoxGeometry(0.72, 0.03, 0.88).rotateZ(-0.52).translate(2.3, 1.93, 0), 'glass'));
-  // (12-03, ChatGPT: 'a featureless angular block, no windshield or window boundaries') the window FRAMES proud of the skin:
-  // top and bottom rails, the door post and the pillars on each side, the windscreen's centre strut
-  for (const s of [-1, 1]) { for (const y of [1.5, 1.94]) add(tagMesh(new THREE.BoxGeometry(1.2, 0.045, 0.05).translate(1.25, y, s * 0.565), 'cap'));
-    for (const x of [0.67, 1.27, 1.84]) add(tagMesh(new THREE.BoxGeometry(0.06, 0.49, 0.05).translate(x, 1.72, s * 0.565), 'cap')); }
-  add(tagMesh(new THREE.BoxGeometry(0.76, 0.05, 0.05).rotateZ(-0.52).translate(2.3, 1.955, 0), 'cap'));
-  add(tagMesh(new THREE.ConeGeometry(0.2, 0.4, 32).rotateZ(-Math.PI / 2).translate(3.75, 1.3, 0), 'foot'));
-  for (const a of [0, Math.PI]) add(tagMesh(new THREE.BoxGeometry(0.05, 0.9, 0.13).translate(0, 0.45, 0).rotateY(0.35).rotateX(a + 0.3).translate(3.66, 1.3, 0), 'liquid'));
-  if (gear) { for (const s of [-1, 1]) { add(gaTube([V(0.85, 0.95, s * 0.4), V(0.65, 0.27, s * 1.2)], () => 0.04, 8, COL.foot, 8));
-      add(tagMesh(new THREE.CylinderGeometry(0.25, 0.25, 0.14, 32).rotateX(Math.PI / 2).translate(0.62, 0.25, s * 1.26), 'foot')); }
-    add(tagMesh(new THREE.CylinderGeometry(0.04, 0.04, 0.85, 24).translate(2.9, 0.62, 0), 'foot'));
-    add(tagMesh(new THREE.CylinderGeometry(0.2, 0.2, 0.12, 32).rotateX(Math.PI / 2).translate(2.9, 0.2, 0), 'foot')); }
+  const g = new THREE.Group(), put = ([geo, zone]) => { const m = tagMesh(geo.clone(), zone); m.userData.noSoft = true; g.add(m); };
+  lplParts().forEach(put); if (P.pose !== 'stand') lplGear().forEach(put);
   return avPlace(g, P);
 }
 // JET AIRLINER (an original twin-engine passenger jet, 38 m long with a 36 m swept wing, an engine under each wing,
@@ -7494,31 +7632,61 @@ const JET_DEF = { pose: 'ground', size: 1, air: 12 };
 const JET_PRESETS = [['Airliner on the ground', {}], ['Airliner flying', { pose: 'fly', air: 15 }], ['Airliner desk model', { pose: 'stand', size: 0.012 }]];
 const JET_TABS = [{ id: 'shape', name: 'Airliner', rows: [AV_POSE, srow('size', 'Size', 0.005, 1.5, 0.005, { nice: [0.01, 1] }), srow('air', 'Height above the floor (m)', 0, 300, 0.5, { nice: [5, 40] })] }];
 const jetWords = P => `A twin-engine passenger jet airliner with swept wings, an engine under each wing and rows of windows, ${P.pose === 'fly' ? 'flying with its wheels up' : P.pose === 'stand' ? 'a desk model on a stand' : 'parked on its wheels'}, about ${Math.round(38 * P.size * 100) / 100} m long.`;
-const JET_KEYS = [[19, 0.05, 3.7], [18.7, 0.9, 3.75], [18, 1.5, 3.85], [17, 1.85, 3.95], [15.5, 2.0, 4.0], [-9, 2.0, 4.0], [-13, 1.7, 4.3], [-16, 1.15, 4.8], [-18.5, 0.45, 5.4], [-19, 0.05, 5.5]];
-function jetMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, gear = P.pose === 'ground';
-  add(ofLoft(110, t => { const x = -19 + t * 38, [, R, yc] = avLerp(JET_KEYS, x); return [x, R, yc - R, yc + R, R * 0.999]; }, COL.cap, 40));   // (12-07 hunt) tail to nose: ofLoft winds OUTWARD only along +x (lofted nose to tail the fuselage was inside out and drew mid grey in clay beside the white wings)
+// (12-07 dq, L; the user at 07:19 on the Airliner on the ground, close on the nose: "fix this too": the cabin windows
+// little BOXES standing out of the skin, the cockpit windows flat slabs off the nose like flaps, disc wheels) rebuilt on
+// the light aircraft's skin helpers: one smooth fuselage with a drooped airliner nose, every window a curved pane on the
+// skin in a rounded frame (cabin windows 25 x 36 cm at a 53 cm pitch, the doors and the over-wing exits as frames),
+// the cockpit glass (two front panes over a centre post, two side panes a side) following the nose's curve, engines
+// with a rounded intake lip, a fan with blades behind a spinner and an exhaust plug, pylons, a swept fin, and real gear:
+// oleo legs, two tyres on rims on each leg, a torque link.
+const JET_SEC = avSpline([[19.04, 0.03, 3.62, 3.65, 3.68, 2, 2], [19, 0.18, 3.5, 3.65, 3.85, 2, 2], [18.9, 0.42, 3.3, 3.68, 4.12, 2, 2], [18.7, 0.75, 3, 3.72, 4.55, 2, 2],
+  [18.3, 1.15, 2.62, 3.8, 5.05, 2, 2], [17.6, 1.6, 2.27, 3.9, 5.55, 2, 2], [16.6, 1.88, 2.07, 3.97, 5.88, 2, 2], [15.5, 2, 2, 4, 6, 2, 2], [-9, 2, 2, 4, 6, 2, 2], [-12, 1.85, 2.4, 4.2, 6, 2, 2],
+  [-14.5, 1.45, 3.1, 4.55, 5.98, 2, 2], [-16.5, 1, 3.8, 4.9, 5.95, 2, 2], [-18.2, 0.5, 4.6, 5.25, 5.9, 2, 2], [-19, 0.12, 5.15, 5.45, 5.75, 2, 2], [-19.1, 0.03, 5.38, 5.45, 5.52, 2, 2]]);
+const JET_GEO = [], JET_GEAR = [];
+function jetParts() { if (JET_GEO.length) return JET_GEO; const sec = JET_SEC, M = 96, out = (geo, zone) => JET_GEO.push([geo, zone]);
+  const ring = x => { const D = 960, ps = [], L = [0]; for (let i = 0; i <= D; i++) ps.push(avPt(sec, x, 2 * Math.PI * i / D)); for (let i = 1; i <= D; i++) L.push(L[i - 1] + Math.hypot(ps[i][1] - ps[i - 1][1], ps[i][2] - ps[i - 1][2]));
+    const o = []; let j = 0; for (let k = 0; k < M; k++) { const t = L[D] * k / M; while (L[j + 1] < t) j++; const u = (t - L[j]) / (L[j + 1] - L[j] || 1); o.push(avPt(sec, x, 2 * Math.PI * (j + u) / D)); } return o; };
+  const xs = []; for (let x = -19.1; x < 19.04 - 0.01;) { xs.push(x); x += x > 17.8 ? 0.06 : x > 15 || x < -17.5 ? 0.2 : 0.45; } xs.push(19.04);
+  out(avRings(xs.map(ring), (x, y, z) => [x > 18.9 ? 1 : x < -19 ? -1 : 0, y - sec(x)[2], z]), 'cap');
+  // windows: the cabin rows, the cockpit glass, the door and over-wing exit outlines
+  const glass = [], frames = [], top = q => [q[0], avThTop(sec, q[0], q[1])], skip = x => (x > 12.6 && x < 14.2) || (x > -8.9 && x < -7.5);
+  for (const s of [-1, 1]) { const sd = q => [q[0], avThSide(sec, q[0], q[1], s)];
+    for (let x = -10.8; x <= 12.3; x += 0.53) { if (skip(x)) continue; const ol = avRound([[x - 0.125, 4.38], [x + 0.125, 4.38], [x + 0.125, 4.74], [x - 0.125, 4.74]], 0.1, 24);
+      glass.push(avPanel(sec, ol, sd, 0.008, 3, 0, 0.01)); frames.push(avFrame(sec, ol, sd, 0.026, 0.016, 6)); }
+    for (const [x0, w, y0, h] of [[13.0, 0.86, 3.05, 1.9], [-8.6, 0.86, 3.05, 1.9], [-0.95, 0.52, 3.85, 1.02], [-0.25, 0.52, 3.85, 1.02]]) frames.push(avFrame(sec, avRound([[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]], 0.14, 64), sd, 0.018, 0.012, 6));
+    for (const ol of [avRound([[18.02, 4.9], [17.55, 5.2], [17.1, 5.22], [17.1, 4.9]], 0.06, 48), avRound([[16.98, 4.9], [16.98, 5.22], [16.52, 5.22], [16.47, 4.93]], 0.06, 48)]) {
+      glass.push(avPanel(sec, ol, sd, 0.008, 6, 0, 0.01)); frames.push(avFrame(sec, ol, sd, 0.025, 0.016, 8)); } }
+  for (const s of [-1, 1]) { const ol = avRound([[18.2, s * 0.06], [17.5, s * 0.06], [17.5, s * 1.02], [18.2, s * 0.68]], 0.06, 56); glass.push(avPanel(sec, ol, top, 0.008, 8, 0, 0.01)); frames.push(avFrame(sec, ol, top, 0.025, 0.016, 8)); }
+  out(pirMerge(glass), 'glass'); out(pirMerge(frames), 'cap');
+  // the wing, the tail planes, a swept fin
   const wz = z => { const a = Math.max(0, Math.abs(z) - 1.5); return [3 - 0.466 * a, 7.5 - 5.7 * a / 16.5, 2.9 + 0.0875 * a]; };
-  add(avWing([-18, -14, -10, -6, -3, -1.5, 0, 1.5, 3, 6, 10, 14, 18].map(z => { const [xle, c, y] = wz(z); return [z, xle, c, y, 0.12]; }), 'label'));
-  add(avWing([-6.5, -4, -2, 0, 2, 4, 6.5].map(z => { const a = Math.abs(z); return [z, -14.5 - 0.5 * a, 4.5 - 2.9 * a / 6.5, 5.1 + 0.05 * a, 0.1]; }), 'label'));
-  add(jpBeam([[-12.6, 5.5], [-18.4, 5.5], [-19.3, 12.2], [-17.0, 12.2]], 0.45, 'cap', 0.1));
-  for (const s of [-1, 1]) { const [xle, , y] = wz(6);
-    add(tagMesh(fdLathe([[0, 0.3], [0.8, 0.3], [0.86, 0.02], [0.98, 0], [1.1, 0.3], [1.12, 1.2], [1.0, 3.6], [0.7, 4.5], [0.4, 4.6], [0, 4.6]], 36).rotateZ(Math.PI / 2).translate(xle + 1.7, y - 1.45, s * 6), 'liquid'));
-    add(sfBox(2.6, 0.7, 0.35, xle - 0.6, y - 0.5, s * 6, 'liquid', 0.08)); }
-  const win = [];
-  // (12-07 hunt) each cabin window faces out along the fuselage's radius at its height, 20 mm proud: a level box at
-  // z 1.905 sat on a skin that slopes there (y 4.6 is 0.6 m over the centre), its top edge 12 cm out, a row of tabs
-  for (let x = -10; x <= 14; x += 0.8) for (const s of [-1, 1]) { const [, R, yc] = avLerp(JET_KEYS, x), ph = Math.asin((4.6 - yc) / R), n = new THREE.Vector3(0, Math.sin(ph), s * Math.cos(ph));
-    win.push(new THREE.BoxGeometry(0.26, 0.36, 0.12).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n)).translate(x, yc + (R - 0.04) * Math.sin(ph), s * (R - 0.04) * Math.cos(ph))); }
-  // (12-03, ChatGPT: 'no cockpit windows') the WINDSCREEN band: three panes a side on the nose, each set on the fuselage's own
-  // section (circle R round yc) at 32-50 deg up, facing out along its radius (two small side panes vanished at card size)
-  for (const [x, w, ph] of [[16.75, 0.62, 0.56], [17.45, 0.62, 0.66], [18.05, 0.5, 0.86]]) for (const s of [-1, 1]) { const [, R, yc] = avLerp(JET_KEYS, x), n = new THREE.Vector3(0, Math.sin(ph), s * Math.cos(ph));
-    win.push(new THREE.BoxGeometry(w, 0.38, 0.12).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n)).translate(x, yc + (R - 0.035) * Math.sin(ph), s * (R - 0.035) * Math.cos(ph))); }   // (12-07) 25 mm proud (centred ON the skin they stood 6 cm out)
-  add(tagMesh(pirMerge(win), 'glass'));
-  if (gear) { add(tagMesh(new THREE.CylinderGeometry(0.15, 0.15, 1.8, 32).translate(15, 1.45, 0), 'foot'));
-    for (const z of [-0.32, 0.32]) add(tagMesh(new THREE.CylinderGeometry(0.55, 0.55, 0.32, 24).rotateX(Math.PI / 2).translate(15, 0.55, z), 'foot'));
-    for (const s of [-1, 1]) { add(tagMesh(new THREE.CylinderGeometry(0.22, 0.22, 2.6, 32).translate(-1.5, 1.95, s * 3.5), 'foot')); add(sfBox(2.6, 0.25, 0.3, -1.5, 0.5, s * 3.5, 'foot', 0.05));
-      for (const x of [-2.4, -0.6]) for (const dz of [-0.35, 0.35]) add(tagMesh(new THREE.CylinderGeometry(0.62, 0.62, 0.4, 24).rotateX(Math.PI / 2).translate(x, 0.62, s * 3.5 + dz), 'foot')); } }
+  out(avWing([-18, -14, -10, -6, -3, -1.5, 0, 1.5, 3, 6, 10, 14, 18].map(z => { const [xle, c, y] = wz(z); return [z, xle, c, y, 0.12]; })).geometry, 'label');
+  out(avWing([-6.5, -4, -2, 0, 2, 4, 6.5].map(z => { const a = Math.abs(z); return [z, -14.5 - 0.5 * a, 4.5 - 2.9 * a / 6.5, 5.1 + 0.05 * a, 0.1]; })).geometry, 'label');
+  out(avWing([[5.3, -12.3, 6.2, 0, 0.1], [6.2, -13.2, 5.6, 0, 0.1], [8.5, -14.95, 4.25, 0, 0.1], [10.5, -16.25, 3.1, 0, 0.1], [12.2, -17.05, 2.25, 0, 0.1]]).geometry.rotateX(-Math.PI / 2), 'cap');
+  // the engines: a nacelle lathe (rounded intake lip, the inlet, the fan face, the nozzle, the exhaust plug), fan blades, a pylon
+  const nac = [[0.0005, -0.25], [0.12, -0.12], [0.28, 0.25], [0.3, 0.62], [0.86, 0.62], [0.88, 0.1], [0.9, -0.02], [0.95, -0.05], [1.0, -0.02], [1.05, 0.12], [1.1, 0.5], [1.12, 1.4], [1.07, 2.6], [0.94, 3.4], [0.82, 3.75],
+    [0.74, 3.74], [0.55, 3.78], [0.4, 4.15], [0.2, 4.55], [0.0005, 4.72]];
+  for (const s of [-1, 1]) { const [xle, , y] = wz(6), x0 = xle + 1.6, yc = y - 1.55;
+    out(fdLathe(nac, 72).rotateZ(Math.PI / 2).translate(x0, yc, s * 6), 'liquid');
+    for (let k = 0; k < 22; k++) out(new THREE.BoxGeometry(0.03, 0.55, 0.16).translate(0, 0.585, 0).rotateY(0.55).rotateX(2 * Math.PI * k / 22).translate(x0 - 0.56, yc, s * 6), 'liquid');
+    out(avWing([[yc + 0.9, x0 - 0.6, 3.6, 0, 0.1], [yc + 1.25, x0 - 0.9, 3.9, 0, 0.1], [y + 0.12, xle - 0.2, 3.8, 0, 0.1]]).geometry.rotateX(-Math.PI / 2).translate(0, 0, s * 6), 'liquid'); }
+  return JET_GEO; }
+function jetGear() { if (JET_GEAR.length) return JET_GEAR; const out = (geo, zone) => JET_GEAR.push([geo, zone]);
+  // the nose leg: an oleo strut, a torque link, two tyres on an axle; each main leg: a strut out of the wing, a side brace, two tyres
+  out(new THREE.CylinderGeometry(0.1, 0.1, 1.2, 32).translate(15, 1.65, 0), 'foot'); out(new THREE.CylinderGeometry(0.07, 0.07, 0.8, 32).translate(15, 0.75, 0), 'foot');
+  out(avBar([15.08, 1.15, 0], [15.24, 0.82, 0], avEll(0.03, 0.05, 12), avEll(0.03, 0.05, 12), [0, 0, 1], 2), 'foot'); out(avBar([15.24, 0.82, 0], [15.05, 0.5, 0], avEll(0.03, 0.05, 12), avEll(0.03, 0.05, 12), [0, 0, 1], 2), 'foot');
+  out(new THREE.CylinderGeometry(0.045, 0.045, 0.62, 20).rotateX(Math.PI / 2).translate(15, 0.345, 0), 'foot');
+  for (const z of [-0.2, 0.2]) out(avTyre(0.345, 0.2, 0.19).translate(15, 0.345, z), 'foot');
+  for (const s of [-1, 1]) { const z = s * 3.2;
+    out(new THREE.CylinderGeometry(0.15, 0.15, 1.6, 32).translate(-1.5, 2.25, z), 'foot'); out(new THREE.CylinderGeometry(0.11, 0.11, 0.9, 32).translate(-1.5, 1.05, z), 'foot');
+    out(avBar([-1.5, 1.8, z], [-1.4, 2.6, s * 1.3], avEll(0.06, 0.06, 14), avEll(0.06, 0.06, 14), [1, 0, 0], 3), 'foot');
+    out(avBar([-1.4, 1.35, z], [-1.28, 1.1, z], avEll(0.035, 0.06, 12), avEll(0.035, 0.06, 12), [0, 0, 1], 2), 'foot'); out(avBar([-1.28, 1.1, z], [-1.42, 0.85, z], avEll(0.035, 0.06, 12), avEll(0.035, 0.06, 12), [0, 0, 1], 2), 'foot');
+    out(new THREE.CylinderGeometry(0.07, 0.07, 1.0, 24).rotateX(Math.PI / 2).translate(-1.5, 0.565, z), 'foot');
+    for (const dz of [-0.36, 0.36]) out(avTyre(0.565, 0.42, 0.29).translate(-1.5, 0.565, z + dz), 'foot'); }
+  return JET_GEAR; }
+function jetMesh(P) {
+  const g = new THREE.Group(), put = ([geo, zone]) => { const m = tagMesh(geo.clone(), zone); m.userData.noSoft = true; g.add(m); };
+  jetParts().forEach(put); if (P.pose === 'ground') jetGear().forEach(put);
   return avPlace(g, P);
 }
 /* ======================= WEDDING (11-30) ======================= */
@@ -15772,64 +15940,68 @@ const HELI_DEF = { blades: '2' };
 const HELI_PRESETS = [['Helicopter', {}], ['Helicopter, four blades', { blades: '4' }]];
 const HELI_TABS = [{ id: 'shape', name: 'Helicopter', rows: [{ k: 'blades', l: 'Main rotor', type: 'choice', opts: [['2', 'Two blades'], ['4', 'Four blades']] }] }];
 const heliWords = P => `A light helicopter standing on its skids: a rounded bubble cabin with a big glass canopy, a long thin tail boom with a fin and a small tail rotor, and a ${P.blades === '4' ? 'four' : 'two'}-blade main rotor on top.`;
-// (rebuilt 12-06 night: the canopy was the egg's own shape 1 mm out, so in clay the cabin read as a plain egg; the boom
-// a fat tube, the fin a tilted box.) Now: the CABIN is one smooth SDF casting (a flattened ellipsoid running back into a
-// tail cone, the mast fairing on top); the bubble CANOPY over its front and top and a WINDOW in each door stand ~2 cm
-// proud of it as glass; FRAMES are tubes laid on the cabin's surface: round the canopy's edge, the centre bar over its
-// front and top, a bow across it, round each door window. The mast with a swashplate, the hub and 2 or 4 blades; a
-// thin tapering tail BOOM, a swept FIN with a ventral fin, the stabiliser, a two-blade tail rotor; two SKIDS turned up
-// at the front on two bent cross tubes into the belly.
-const HELI_GEO = {};
-function heliMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = whV;
-  const rod = (a, b, r0, r1, zone) => { const d = b.clone().sub(a), L = d.length(), c = new THREE.CylinderGeometry(r1, r0, L, 32, Math.max(2, Math.ceil(L / 0.05)));
-    c.translate(0, L / 2, 0); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize())); c.translate(a.x, a.y, a.z); return add(tagMesh(c, zone)); };
-  const tube = (pts, r, zone, closed = false) => add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed), Math.max(24, pts.length * 6), r, 24, closed), zone));   // (12-06 sweep) 6 segments a point: at 3 the 8 cm tubes stepped 13 degrees
-  // the cabin ellipsoid (centre, radii); the canopy = in front of a plane rising from the chin (1.45, 0.95) to the roof
-  // at x 0; a door window = a rounded rectangle on each side, 8 cm behind the canopy's edge
-  const CX = 0.3, CY = 1.3, RA = 1.3, RB = 0.8, RC = 0.75, NX = 0.604, NY = 0.797, c1 = (x, y) => (x - 1.45) * NX + (y - 0.95) * NY;
-  const WX = -0.125, WY = 1.46, WHX = 0.425, WHY = 0.26, WR = 0.1, rr = (x, y) => { const dx = Math.abs(x - WX) - WHX + WR, dy = Math.abs(y - WY) - WHY + WR; return Math.min(Math.max(dx, dy), 0) + Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) - WR; };
-  if (!HELI_GEO.cabin) {
-    HELI_GEO.cabin = sdNets((x, y, z) => sdMin(sdMax(sdMin(sdEllF(x, y, z, CX, CY, 0, RA, RB, RC), sdRConeF(x, y, z, [-0.6, 1.35, 0], [-1.45, 1.52, 0], 0.5, 0.14), 0.15), 0.55 - y, 0.1),
-      sdEllF(x, y, z, -0.6, 1.95, 0, 0.65, 0.28, 0.32), 0.08), [-1.62, 0.52, -0.8], [1.64, 2.27, 0.8], 0.018);
-    HELI_GEO.glass = sdNets((x, y, z) => { const e = sdEllF(x, y, z, CX, CY, 0, RA, RB, RC);
-      return Math.min(Math.max(e - 0.022, -c1(x, y)), Math.max(e - 0.018, rr(x, y), 0.3 - Math.abs(z))); }, [-0.6, 0.86, -0.8], [1.66, 2.14, 0.8], 0.014);
-  }
-  add(tagMesh(HELI_GEO.cabin.clone(), 'cap')); add(tagMesh(HELI_GEO.glass.clone(), 'glass'));
-  // the frames: points ON the ellipsoid grown by o (about half the glass's height above the cabin)
-  const o = 0.011, A = RA + o, B = RB + o, Cz = RC + o, onE = (x, y, sz) => V3(x, y, sz * Cz * Math.sqrt(Math.max(0, 1 - ((x - CX) / A) ** 2 - ((y - CY) / B) ** 2)));
-  { const P0 = V3(CX, CY, 0), d = c1(CX, CY); P0.x -= d * NX; P0.y -= d * NY;   // the plane's point nearest the centre
-    const loop = []; for (let k = 0; k < 96; k++) { const t = 2 * Math.PI * k / 96, dx = Math.sin(t) * NY, dy = -Math.sin(t) * NX, dz = Math.cos(t);   // in the plane: z and (NY, -NX)
-      const px = P0.x - CX, py = P0.y - CY, qa = (dx / A) ** 2 + (dy / B) ** 2 + (dz / Cz) ** 2, qb = 2 * (px * dx / A ** 2 + py * dy / B ** 2), qc = (px / A) ** 2 + (py / B) ** 2 - 1, s = (-qb + Math.sqrt(qb * qb - 4 * qa * qc)) / (2 * qa);
-      loop.push(V3(P0.x + s * dx, P0.y + s * dy, s * dz)); }
-    tube(loop, 0.026, 'cap', true); }
-  const bar = []; for (let k = 0; k <= 60; k++) { const f = -0.47 + (1.82 + 0.47) * k / 60, x = CX + A * Math.cos(f), y = CY + B * Math.sin(f); if (c1(x, y) > -0.01) bar.push(V3(x, y, 0)); }
-  tube(bar, 0.022, 'cap');   // the centre bar from the chin over the top
-  { const xb = 0.72, kx = Math.sqrt(1 - ((xb - CX) / A) ** 2), bow = []; for (let k = 0; k <= 60; k++) { const f = Math.PI * k / 60, y = CY + B * kx * Math.sin(f), z = Cz * kx * Math.cos(f); if (c1(xb, y) > -0.01) bow.push(V3(xb, y, z)); }
-    tube(bow, 0.022, 'cap'); }
-  for (const sz of [-1, 1]) { const w = []; for (let k = 0; k < 72; k++) { const t = 2 * Math.PI * k / 72, ex = Math.cos(t), ey = Math.sin(t), m = Math.max(Math.abs(ex) / WHX, Math.abs(ey) / WHY);
-      let x = WX + ex / m, y = WY + ey / m;   // the rectangle, then pulled onto its rounded corners
-      const cx = WX + Math.sign(ex) * (WHX - WR), cy = WY + Math.sign(ey) * (WHY - WR); if (Math.abs(x - WX) > WHX - WR && Math.abs(y - WY) > WHY - WR) { const a = Math.atan2(y - cy, x - cx); x = cx + WR * Math.cos(a); y = cy + WR * Math.sin(a); }
-      w.push(onE(x, y, sz)); }
-    tube(w, 0.022, 'cap', true); }
-  // the main rotor: the mast up out of the fairing, a swashplate, the hub (a ring at the blades' mid-plane), the blades
+// (12-07 dq, L; the user at 07:20: "fix the helicopter": the canopy an egg with etched lines (not glass), the side
+// window a slab stuck on the body, the main rotor ONE flat plank, the tail rotor a flat X of boards) rebuilt from a
+// Robinson R44 / Bell 206 look: the CABIN one smooth bubble (a star-shaped superquadric round a centre inside it, so
+// any window outline drawn in longitude / latitude lies on it), a tail cone lofted out of its back into the boom, the
+// mast fairing on top; the GLASS a two-piece windshield blown out of the bubble (a centre post between) and a big
+// window in each of the four doors, every pane curved and in a rounded frame; the MAIN ROTOR 2 or 4 airfoil blades
+// (NACA 0012, 25 cm chord) drooping at rest, on a hub with grips and pitch links down to a swashplate; the TAIL ROTOR
+// two airfoil blades on a gearbox; an airfoil fin, ventral fin and stabiliser. The skids (rebuilt 12-06) are kept.
+const HV = { C: [0.25, 1.3, 0], af: 1.4, ar: 1.0, bu: 0.78, bd: 0.72, c: 0.68, p: 2.2 };
+const hvDir = (ph, ps) => [Math.cos(ps) * Math.cos(ph), Math.sin(ps), Math.cos(ps) * Math.sin(ph)];
+const hvR = d => (Math.abs(d[0] / (d[0] >= 0 ? HV.af : HV.ar)) ** HV.p + Math.abs(d[1] / (d[1] >= 0 ? HV.bu : HV.bd)) ** HV.p + Math.abs(d[2] / HV.c) ** HV.p) ** (-1 / HV.p);
+const HV_S = { pt: (ph, ps) => { const d = hvDir(ph, ps), r = hvR(d); return [HV.C[0] + r * d[0], HV.C[1] + r * d[1], HV.C[2] + r * d[2]]; },
+  nrm: (ph, ps) => { const h = 1e-4, a = HV_S.pt(ph + h, ps), b = HV_S.pt(ph - h, ps), c = HV_S.pt(ph, ps + h), e = HV_S.pt(ph, ps - h), d = hvDir(ph, ps);
+    const u = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], v = [c[0] - e[0], c[1] - e[1], c[2] - e[2]]; let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    if (n[0] * d[0] + n[1] * d[1] + n[2] * d[2] < 0) n = n.map(q => -q); const l = Math.hypot(n[0], n[1], n[2]) || 1; return n.map(q => q / l); } };
+const HELI_TAIL = avSpline([[-0.3, 0.5, 0.85, 1.35, 1.95, 2.2, 2.2], [-0.9, 0.36, 1.12, 1.45, 1.86, 2.2, 2.4], [-1.5, 0.17, 1.34, 1.5, 1.68, 2, 2], [-1.9, 0.125, 1.4, 1.52, 1.645, 2, 2]]);
+const HELI_GEO = [];
+function heliParts() { if (HELI_GEO.length) return HELI_GEO; const out = (geo, zone) => HELI_GEO.push([geo, zone]);
+  // the cabin bubble (lat rows x lon columns), the tail cone, the mast fairing
+  { const R = 72, C = 128, pos = []; for (let i = 0; i <= R; i++) for (let j = 0; j < C; j++) pos.push(...HV_S.pt(2 * Math.PI * j / C, -Math.PI / 2 + Math.PI * i / R));
+    out(avGeo(pos, R + 1, C, true, false, null, (x, y, z) => [x - HV.C[0], y - HV.C[1], z]), 'cap'); }
+  { const M = 64, xs = []; for (let x = -1.9; x <= -0.3 + 1e-6; x += 0.08) xs.push(x);
+    out(avRings(xs.map(x => Array.from({ length: M }, (_, j) => avPt(HELI_TAIL, x, 2 * Math.PI * j / M))), (x, y, z) => [0, y - HELI_TAIL(x)[2], z]), 'cap'); }
+  out(new THREE.SphereGeometry(1, 48, 24).scale(0.78, 0.3, 0.34).translate(-0.6, 1.93, 0), 'cap');
+  // the glass: the windshield's two halves over a centre post, a window in each door; every pane in a frame
+  const id = q => q, glass = [], frames = [];
+  for (const s of [-1, 1]) { const ws = avRound([[s * 0.04, -0.62], [s * 0.85, -0.5], [s * 1.02, 0.25], [s * 0.9, 1.0], [s * 0.04, 1.18]], 0.09, 120);
+    glass.push(avPanel(HV_S, ws, id, 0.006, 14, 0.035, 0.0105)); frames.push(avFrame(HV_S, ws, id, 0.026, 0.02, 10));
+    for (const [a, b] of [[1.13, 1.66], [1.76, 2.32]]) { const dw = avRound([[s * a, -0.08], [s * b, -0.04], [s * b, 0.82], [s * a, 0.88]], 0.1, 96);
+      glass.push(avPanel(HV_S, dw, id, 0.006, 10, 0.02, 0.0105)); frames.push(avFrame(HV_S, dw, id, 0.024, 0.018, 10)); } }
+  out(pirMerge(glass), 'glass'); out(pirMerge(frames), 'cap');
+  // the mast, the swashplate (two plates), the hub; the tail boom, the fins, the stabiliser, the tail rotor gearbox
   const MX = -0.35, HY = 2.6;
-  rod(V3(MX, 2.05, 0), V3(MX, HY, 0), 0.055, 0.05, 'label');
-  add(tagMesh(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 32).translate(MX, 2.38, 0), 'label'));
-  add(tagMesh(new THREE.CylinderGeometry(0.12, 0.12, 0.16, 32, 8).translate(MX, HY, 0), 'label'));
-  for (let k = 0; k < (P.blades === '4' ? 2 : 1); k++) { const b = sfBox(10, 0.035, 0.27, 0, 0, 0, 'label', 0.012); b.geometry.translate(0, -0.0175, 0); b.rotation.y = 0.6 + k * Math.PI / 2; b.position.set(MX, HY, 0); add(b); }
-  // the tail: a thin tapering boom from inside the tail cone, the swept fin with its ventral fin (one plate through the
-  // boom's end), the stabiliser through the boom, the tail rotor on the fin's left
-  const BE = V3(-4.6, 1.62, 0); rod(V3(-1.0, 1.5, 0), BE, 0.13, 0.075, 'cap');
-  { const s = new THREE.Shape([[-4.4, 1.66], [-4.72, 2.4], [-4.98, 2.42], [-4.88, 1.62], [-4.92, 1.08], [-4.78, 1.06], [-4.55, 1.58]].map(([x, y]) => new THREE.Vector2(x, y)));
-    add(tagMesh(new THREE.ExtrudeGeometry(s, { depth: 0.026, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2 }).translate(0, 0, -0.013), 'cap')); }
-  add(sfBox(0.3, 0.04, 1.0, -4.15, BE.y - 0.03, 0, 'cap', 0.015));
-  const TR = V3(-4.82, 2.12, 0); add(tagMesh(new THREE.CylinderGeometry(0.05, 0.05, 0.14, 24, 7).rotateX(Math.PI / 2).translate(TR.x, TR.y, 0.07), 'label'));   // 7 rings: one in the blades' plane (z 0.12), so they register on it
-  { const tb = sfBox(1.2, 0.09, 0.014, 0, 0, 0, 'label', 0.005); tb.geometry.translate(0, -0.045, 0); tb.rotation.z = 0.9; tb.position.set(TR.x, TR.y, 0.12); add(tb); }
+  out(new THREE.CylinderGeometry(0.05, 0.055, 0.62, 32).translate(MX, 2.3, 0), 'label');
+  for (const [y, r] of [[2.3, 0.14], [2.35, 0.12]]) out(new THREE.CylinderGeometry(r, r, 0.035, 40).translate(MX, y, 0), 'label');
+  out(new THREE.CylinderGeometry(0.09, 0.09, 0.15, 32).translate(MX, HY, 0), 'label');
+  out(avBar([-1.7, 1.52, 0], [-4.62, 1.62, 0], avEll(0.13, 0.13, 32), avEll(0.075, 0.075, 32), [0, 1, 0], 12), 'cap');
+  out(avWing([[1.58, -4.4, 0.5, 0, 0.12], [2.0, -4.56, 0.38, 0, 0.12], [2.42, -4.72, 0.26, 0, 0.12]]).geometry.rotateX(-Math.PI / 2), 'cap');
+  out(avWing([[1.06, -4.78, 0.14, 0, 0.14], [1.3, -4.67, 0.22, 0, 0.13], [1.64, -4.52, 0.34, 0, 0.12]]).geometry.rotateX(-Math.PI / 2), 'cap');
+  out(avWing([[-0.5, -3.98, 0.28, 1.6, 0.12], [-0.06, -3.98, 0.3, 1.6, 0.12], [0.06, -3.98, 0.3, 1.6, 0.12], [0.5, -3.98, 0.28, 1.6, 0.12]]).geometry, 'cap');
+  out(new THREE.SphereGeometry(1, 32, 16).scale(0.16, 0.1, 0.09).translate(-4.78, 2.12, 0.03), 'label');
+  return HELI_GEO; }
+function heliRotor(n) {
+  // main blades: NACA 0012, 25 cm chord, 4.95 m from the hub, drooping 13 cm at the tip; grips on the hub, pitch links
+  const MX = -0.35, HY = 2.6, parts = [], st = Array.from({ length: 12 }, (_, i) => { const z = 0.3 + 4.65 * i / 11; return [z, 0.075, 0.25, -0.13 * (z / 4.95) ** 2, 0.12]; });
+  for (let k = 0; k < n; k++) { const a = 0.6 + 2 * Math.PI * k / n, put = geo => parts.push([geo.rotateY(a).translate(MX, HY, 0), 'label']);
+    put(avWing(st).geometry); put(sfBox(0.12, 0.07, 0.34, 0, -0.035, 0.21, 'label', 0.02).geometry);
+    const p0 = [MX + Math.sin(a) * 0.08 + Math.cos(a) * 0.05, 2.36, Math.cos(a) * 0.08 - Math.sin(a) * 0.05], p1 = [MX + Math.sin(a) * 0.2 + Math.cos(a) * 0.05, HY - 0.025, Math.cos(a) * 0.2 - Math.sin(a) * 0.05];   // from inside the upper swashplate up into the grip
+    parts.push([avBar(p0, p1, avEll(0.011, 0.011, 12), avEll(0.011, 0.011, 12), [1, 0, 0], 2), 'label']); }
+  // tail rotor: two blades (NACA 0012, 10 cm chord, 0.73 m) on a hub on the left of the fin, turned 0.9 rad
+  const TR = [-4.82, 2.12, 0.16];
+  parts.push([new THREE.CylinderGeometry(0.045, 0.045, 0.19, 24).rotateX(Math.PI / 2).translate(TR[0], TR[1], 0.095), 'label']);
+  for (const a of [0, Math.PI]) parts.push([avWing(Array.from({ length: 6 }, (_, i) => { const z = 0.03 + 0.7 * i / 5; return [z, 0.03, 0.1, 0, 0.12]; })).geometry.rotateX(-Math.PI / 2).rotateZ(0.9 + a).translate(TR[0], TR[1], TR[2]), 'label']);
+  return parts; }
+function heliMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V3 = whV, put = ([geo, zone]) => { const m = tagMesh(geo.clone ? geo.clone() : geo, zone); m.userData.noSoft = true; g.add(m); };
+  const tube = (pts, r, zone, closed = false) => add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed), Math.max(24, pts.length * 6), r, 24, closed), zone));
+  heliParts().forEach(put); heliRotor(P.blades === '4' ? 4 : 2).forEach(put);
   // the skids, turned up at the front, on two cross tubes bent up into the belly
   for (const s of [-1, 1]) { const z = s * 0.95; tube([V3(-0.95, 0.06, z), V3(0.2, 0.06, z), V3(1.2, 0.06, z), V3(1.45, 0.12, z), V3(1.56, 0.3, z)], 0.04, 'foot');
     for (const [x, zi] of [[0.85, 0.3], [-0.45, 0.25]]) tube([V3(x, 0.05, z), V3(x, 0.35, s * 0.92), V3(x, 0.6, s * 0.65), V3(x, 0.8, s * zi)], 0.035, 'foot');
-    for (const x of [-0.95, 1.56]) add(tagMesh(new THREE.SphereGeometry(0.04, 24, 16).translate(x, x < 0 ? 0.06 : 0.3, z), 'foot')); }   // the skid tube's ends closed
+    for (const x of [-0.95, 1.56]) add(tagMesh(new THREE.SphereGeometry(0.04, 24, 16).translate(x, x < 0 ? 0.06 : 0.3, z), 'foot')); }
   return centreGroup(new THREE.Group().add(g));
 }
 function scooterMesh(P) {
