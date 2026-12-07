@@ -38922,7 +38922,7 @@ function rlfZip(o, h, I) {   // join an outline (CCW) and the one inside it (a h
   let i = 0, j = 0; const OP = k => [O[k % nO], Oi[k % nO]], HP = k => [Hp[(j0 + k) % nH], Hi[(j0 + k) % nH]];
   while (i < nO || j < nH) { const adO = j >= nH || (i < nO && d2(O[(i + 1) % nO], Hp[(j0 + j) % nH]) <= d2(O[i % nO], Hp[(j0 + j + 1) % nH]));
     if (adO) { put(OP(i), OP(i + 1), HP(j)); i++; } else { put(OP(i), HP(j + 1), HP(j)); j++; } } }
-function rlfPlate(key, d, x0, y0, x1, y1, s, H, b, sink = 0, maxE = 0, nl = 5) {
+function rlfPlate(key, d, x0, y0, x1, y1, s, H, b, sink = 0, maxE = 0, nl = 5, zfn = null) {   // zfn(u, v): the surface it drapes on, so maxE measures true 3D edges
   if (key && RLF_MEMO.has(key)) return RLF_MEMO.get(key);
   const nx = Math.ceil((x1 - x0) / s) + 1, ny = Math.ceil((y1 - y0) / s) + 1, F = new Float32Array(nx * ny);
   // a coarse pass every 4 steps first: a coarse cell whose corners are all well outside, or all deeper than the bevel,
@@ -38946,9 +38946,9 @@ function rlfPlate(key, d, x0, y0, x1, y1, s, H, b, sink = 0, maxE = 0, nl = 5) {
       for (const t of f) { let [p, q, r] = t; const A_ = xy[p], B_ = xy[q], C_ = xy[r]; if ((B_[0] - A_[0]) * (C_[1] - A_[1]) - (B_[1] - A_[1]) * (C_[0] - A_[0]) < 0) [q, r] = [r, q]; I.push(ids[p], ids[q], ids[r]); } }); };
   for (let k = 0; k < lv.length - 1; k++) band(lv[k], lv[k + 1]);
   band(lv[lv.length - 1], []);
-  if (maxE > 0) { const m2 = maxE * maxE, ek = (p, q) => p < q ? p * 1e7 + q : q * 1e7 + p;
+  if (maxE > 0) { const m2 = maxE * maxE, ek = (p, q) => p < q ? p * 1e7 + q : q * 1e7 + p, Z = zfn ? U.map((u, i) => zfn(u, V[i])) : null;
     for (let it = 0; it < 10; it++) { const mid = new Map();
-      for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const p = I[t + e], q = I[t + (e + 1) % 3]; if ((U[p] - U[q]) ** 2 + (V[p] - V[q]) ** 2 > m2) { const k = ek(p, q); if (!mid.has(k)) { mid.set(k, U.length); U.push((U[p] + U[q]) / 2); V.push((V[p] + V[q]) / 2); Hh.push((Hh[p] + Hh[q]) / 2); } } }
+      for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const p = I[t + e], q = I[t + (e + 1) % 3]; if ((U[p] - U[q]) ** 2 + (V[p] - V[q]) ** 2 + (Z ? (Z[p] - Z[q]) ** 2 : 0) > m2) { const k = ek(p, q); if (!mid.has(k)) { mid.set(k, U.length); U.push((U[p] + U[q]) / 2); V.push((V[p] + V[q]) / 2); Hh.push((Hh[p] + Hh[q]) / 2); if (Z) Z.push(zfn(U[U.length - 1], V[V.length - 1])); } } }
       if (!mid.size) break;
       const J = [];
       for (let t = 0; t < I.length; t += 3) { const a = I[t], b2 = I[t + 1], c = I[t + 2], mab = mid.get(ek(a, b2)), mbc = mid.get(ek(b2, c)), mca = mid.get(ek(c, a)), n = (mab !== undefined) + (mbc !== undefined) + (mca !== undefined);
@@ -39271,33 +39271,64 @@ function stelaMesh(P) {
   if (P.altar === 'yes') add(tagMesh(fdLathe([[0, 0], [0.45, 0], [0.46, 0.03], [0.46, 0.42], [0.44, 0.45], [0, 0.45]], 48).translate(0, 0, 1.0), 'foot'));
   g.scale.setScalar(clamp(+P.size || 1, 0.05, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- JADE MASK: a Maya jade mosaic funerary mask (about 24 cm): a face of small fitted jade tiles, white shell eyes
-// with dark pupils, a long nose, full lips and jade ear spools; on a small display stand or lying face up
+// with dark pupils, a long nose, full lips and jade ear spools; on a small display stand or lying face up.
+// (12-07, the user at 241 %: the eyes were smooth ovals with a ball pupil stuck on, in a socket with dark slivers and torn
+// edges all round; the tiles were grooves in a height field) rebuilt like Pakal's mask: a smooth face carries real tiles
+// (each Voronoi cell of the old pattern its own bevelled piece, even 1.2 mm joints, rlfPlate draped on the face), the
+// eyes are shell inlays with an obsidian iris disc, both set flush with a crisp edge, the tiles cut round them
 const JADE_ZONES = 'Zones colours: blue = the jade mosaic face and ear spools, yellow = the white shell eyes, red = the dark pupils, green = the stand.';
 const JADE_DEF = { pose: 'stand', size: 1 };
 const JADE_PRESETS = [['Jade mask on a stand', {}], ['Jade mask lying', { pose: 'flat' }]];
 const JADE_TABS = [{ id: 'shape', name: 'Mask', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['stand', 'On a display stand'], ['flat', 'Lying face up']] }, srow('size', 'Size', 0.5, 2, 0.01)] }];
-const jadeWords = P => `A Maya jade mosaic funerary mask like King Pakal's, about ${Math.round(25 * P.size)} cm ${P.pose === 'flat' ? 'long' : 'tall'}: a face made of small fitted jade tiles, white shell eyes with dark pupils, a long nose, full lips and round jade ear spools, ${P.pose === 'flat' ? 'lying face up' : 'on a small display stand'}.`;
-function jadeFace(x, y) {
-  const a = 0.09, b = 0.125, cell = 0.016, jit = (i, j, k) => { const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
-  let d1 = 9, d2 = 9; const ci = Math.floor(x / cell), cj = Math.floor(y / cell);
-  for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const i = ci + di, j = cj + dj, dd = Math.hypot(x - (i + 0.2 + 0.6 * jit(i, j, 1)) * cell, y - (j + 0.2 + 0.6 * jit(i, j, 2)) * cell); if (dd < d1) { d2 = d1; d1 = dd; } else if (dd < d2) d2 = dd; }
-  let z = 0.05 * Math.pow(Math.max(0, 1 - (x / a) ** 2 - (y / b) ** 2), 0.45);
+const jadeWords = P => `A Maya jade mosaic funerary mask like King Pakal's, about ${Math.round(25 * P.size)} cm ${P.pose === 'flat' ? 'long' : 'tall'}: a face made of small fitted jade tiles, white shell eyes with round obsidian irises set flush into the jade, a long nose, full lips and round jade ear spools, ${P.pose === 'flat' ? 'lying face up' : 'on a small display stand'}.`;
+const JADE_A = 0.09, JADE_B = 0.125, JADE_CELL = 0.016, jadeJit = (i, j, k) => { const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
+function jadeFace(x, y) {   // the smooth face under the tiles (the old field without its tile grooves)
+  const a = JADE_A, b = JADE_B; let z = 0.05 * Math.pow(Math.max(0, 1 - (x / a) ** 2 - (y / b) ** 2), 0.45);
   const ny = clamp((0.045 - y) / 0.075, 0, 1);
-  if (y < 0.05) z += (0.008 + 0.018 * ny) * sstep(0.012 + 0.012 * ny, 0.004 + 0.008 * ny, Math.abs(x)) * sstep(-0.04, -0.03, y);
-  for (const s of [-1, 1]) { z -= 0.005 * sstep(1.1, 0.85, Math.hypot((x - s * 0.036) / 0.022, (y - 0.022) / 0.011)); if (y > 0.03) z += 0.005 * Math.exp(-(((Math.hypot((x - s * 0.036) / 0.026, (y - 0.04) / 0.02) - 1) / 0.25) ** 2)); }
-  z += 0.006 * Math.exp(-((x / 0.03) ** 2) - (((y + 0.058) / 0.009) ** 2)) + 0.006 * Math.exp(-((x / 0.026) ** 2) - (((y + 0.078) / 0.009) ** 2)) - 0.003 * Math.exp(-((x / 0.028) ** 2) - (((y + 0.068) / 0.0025) ** 2));
-  return z - 0.0012 * sstep(0.0017, 0.0004, (d2 - d1) / 2); }
-function jadeMesh(P) {
-  const g = new THREE.Group(), m = new THREE.Group(), add = (o) => { m.add(o); return o; }, a = 0.09, b = 0.125, NU = 300, NV = 390, fr = [], bk = [];   // (12-07 hunt) about 0.9 mm a step: at 110 x 140 (1.7 mm) the 2 mm tile grooves came out stair-stepped, jagged ridges over the face and the nose. (12-07 later) 0.6 mm, with the groove wall 1.3 mm wide (jadeFace): a 0.7 mm wall at 0.9 mm steps still showed comb teeth along every tile edge close up
+  const nw = 0.01 + 0.012 * ny, nt = Math.min(1, Math.abs(x) / nw);   // the nose: a rounded bell across (sides under 60 deg, a round ridge), out of the brow, a soft tip with wings
+  z += (0.006 + 0.018 * ny) * (1 - nt * nt) ** 2 * sstep(-0.047, -0.027, y) * sstep(0.064, 0.04, y) + 0.004 * Math.exp(-(((Math.abs(x) - 0.016) / 0.007) ** 2) - (((y + 0.033) / 0.008) ** 2));   // (it was a box: near-vertical walls, an 8 mm step at its top)
+  for (const s of [-1, 1]) { z -= 0.0025 * sstep(1.25, 0.9, Math.hypot((x - s * 0.036) / 0.022, (y - 0.022) / 0.011)); z += 0.004 * sstep(0.016, 0.034, y) * Math.exp(-(((Math.hypot((x - s * 0.036) / 0.026, (y - 0.04) / 0.02) - 1) / 0.42) ** 2)); }   // the brow, a soft ridge (it was cut off at y 0.03: a 5 mm step at the eyes' corners; and too narrow for the tiles to bend over)
+  return z + 0.006 * Math.exp(-((x / 0.03) ** 2) - (((y + 0.058) / 0.009) ** 2)) + 0.006 * Math.exp(-((x / 0.026) ** 2) - (((y + 0.078) / 0.009) ** 2)) - 0.003 * Math.exp(-((x / 0.028) ** 2) - (((y + 0.068) / 0.0025) ** 2)); }
+const jadeEye = (x, y, s, grow = 0) => c2Lens(x, y, s * 0.036, 0.022, 0.0095 + grow, 0.021 + grow, s * 0.12);
+const JADE_GEO = [];
+function jadeParts() {   // the face sheet + back, the tiles, the eyes: built once
+  if (JADE_GEO.length) return JADE_GEO;
+  const a = JADE_A, b = JADE_B, NU = 75, NV = 100, fr = [], bk = [];
   for (let i = 0; i <= NV; i++) { const v = 1 - 2 * i / NV, rf = [], rb = []; for (let j = 0; j <= NU; j++) { const u = -1 + 2 * j / NU, x = a * u * Math.sqrt(1 - v * v / 2), y = b * v * Math.sqrt(1 - u * u / 2), z = jadeFace(x, y), t = 0.006 * Math.min(1, (1 - Math.max(Math.abs(u), Math.abs(v))) * 25);
     rf.push([x, y, z]); rb.push([x, y, z - t]); } fr.push(rf); bk.push(rb.reverse()); }
-  add(mdvSheet(fr, COL.glass)); add(mdvSheet(bk, COL.glass));
-  for (const s of [-1, 1]) { const ez = jadeFace(s * 0.036, 0.022); add(tagMesh(new THREE.SphereGeometry(1, 20, 12).scale(0.02, 0.009, 0.004).translate(s * 0.036, 0.022, ez + 0.001), 'label'));
-    add(tagMesh(new THREE.SphereGeometry(1, 14, 10).scale(0.006, 0.006, 0.0035).translate(s * 0.036, 0.022, ez + 0.004), 'cap'));
+  const sh = [mdvSheet(fr, COL.glass).geometry.toNonIndexed(), mdvSheet(bk, COL.glass).geometry.toNonIndexed()], cat = (k) => { const A = sh[0].attributes[k].array, B = sh[1].attributes[k].array, o = new Float32Array(A.length + B.length); o.set(A); o.set(B, A.length); return new THREE.BufferAttribute(o, 3); };
+  const shell = new THREE.BufferGeometry(); shell.setAttribute('position', cat('position')); shell.setAttribute('normal', cat('normal')); JADE_GEO.push(shell);   // the face and its back as ONE closed shell (they meet at the rim)
+  const acc = rlfAcc(), C = JADE_CELL, on = (lift) => (x, y, h) => { const z = jadeFace(x, y), e = 0.0025, gx = (jadeFace(x + e, y) - jadeFace(x - e, y)) / (2 * e), gy = (jadeFace(x, y + e) - jadeFace(x, y - e)) / (2 * e), n = 1 / Math.hypot(gx, gy, 1), k = (lift + h) * n;   // lifted along the face's normal, taken over 5 mm (straight up sheared the tiles on the nose sides; the exact normal turns so fast at the nose's folds that the tiles' tops crossed and crumpled)
+    return [x - gx * k, y - gy * k, z + k]; };
+  // the tiles: the cells of jittered sites, less half a joint. The nose is its own set of pieces: a site on the nose
+  // makes a cell only among the nose's sites, one off it only among the others, so both sides fill up to the nose's base
+  // line with no thin leftover; no site in an eye or at the rim, the cells next to them grow to fill (they left slivers)
+  const dnF = (x, y) => Math.max(Math.abs(x) - 0.01 - 0.012 * clamp((0.045 - y) / 0.075, 0, 1), -0.046 - y, y - 0.05);
+  const site = (i, j) => [(i + 0.2 + 0.6 * jadeJit(i, j, 1)) * C, (j + 0.2 + 0.6 * jadeJit(i, j, 2)) * C];
+  const ok = ([x, y]) => Math.hypot(x / a, y / b) < 0.95 && jadeEye(x, y, 1, 0.003) > 0 && jadeEye(x, y, -1, 0.003) > 0;
+  for (let i = -7; i <= 6; i++) for (let j = -9; j <= 8; j++) { const [sx, sy] = site(i, j); if (!ok([sx, sy])) continue;
+    const ins = dnF(sx, sy) < 0, nb = [];
+    for (let di = -3; di <= 3; di++) for (let dj = -3; dj <= 3; dj++) if (di || dj) { const q = site(i + di, j + dj); if (!ok(q) || (dnF(q[0], q[1]) < 0) !== ins) continue;
+      const l = Math.hypot(q[0] - sx, q[1] - sy); nb.push([(q[0] - sx) / l, (q[1] - sy) / l, l / 2]); }
+    const d = (x, y) => { let m = -9; for (const [nx, ny, h] of nb) m = Math.max(m, (x - sx) * nx + (y - sy) * ny - h); m = Math.max(m + 0.0006, (Math.hypot(x / a, y / b) - 0.965) * a);   // the cell less half a joint, inside the face's edge
+      m = Math.max(m, -jadeEye(x, y, 1, 0.0012), -jadeEye(x, y, -1, 0.0012), (ins ? 1 : -1) * dnF(x, y) + 0.0006);   // round the eyes, its side of the nose's base
+      return Math.abs(x) < 0.032 ? Math.max(m, 0.0007 - Math.abs(y + 0.068)) : m; };   // split at the mouth
+    const pl = rlfPlate(null, d, sx - 2.2 * C, sy - 2.2 * C, sx + 2.2 * C, sy + 2.2 * C, 0.0005, 0.0012, 0.0007, 0.0004, 0.005, 3, jadeFace); if (pl.I.length) rlfPut(acc, pl, 0, 0, 0, on(0)); }
+  const eyes = rlfAcc(), irises = rlfAcc();
+  for (const s of [-1, 1]) { rlfPut(eyes, rlfPlate(null, (x, y) => jadeEye(x, y, s), s * 0.036 - 0.026, 0.008, s * 0.036 + 0.026, 0.036, 0.0004, 0.0011, 0.0006, 0.0004, 0.003, 3), 0, 0, 0, on(0));
+    rlfPut(irises, rlfDisc('jade-iris', 0.0056, 0.0005, 0.0003, 24, 0.0002), 0, s * 0.036, 0.0215, on(0.0011)); }
+  JADE_GEO.push(rlfGeo(acc), rlfGeo(eyes), rlfGeo(irises));
+  for (let k = 0; k < JADE_GEO.length; k++) JADE_GEO[k] = creaseGeo(JADE_GEO[k]) || JADE_GEO[k];   // creased once here, the meshes skip the after-build pass (it re-ran on every clone: 230 ms)
+  return JADE_GEO; }
+function jadeMesh(P) {
+  const g = new THREE.Group(), m = new THREE.Group(), add = (o) => { m.add(o); return o; }, b = JADE_B, J = jadeParts();
+  const s = new THREE.Mesh(J[0].clone(), MAT.clay); s.userData.zone = 'body'; s.userData.noSoft = true; add(s);
+  for (const [k, z] of [[1, 'glass'], [2, 'label'], [3, 'cap']]) add(tagMesh(J[k].clone(), z)).userData.noSoft = true;
+  for (const s of [-1, 1]) {
     // (12-06 sweep: the ears were flat discs) an EAR SPOOL as on the Maya jade masks: a flared disc with a raised rim, its
     // face dished, a tube boss standing out of its middle with a hole through it
-    { const sp = lbRev([[0.0001, -0.004], [0.019, -0.004], [0.0196, -0.0022], [0.0192, 0.001], [0.0168, 0.0017], [0.012, 0.0006], [0.0068, 0.0016], [0.0062, 0.008], [0.0046, 0.0086], [0.0033, 0.004], [0.0001, 0.004]], COL.glass, null, 40).geometry;
-      add(tagMesh(sp.rotateX(Math.PI / 2).translate(s * 0.097, -0.005, 0.004), 'glass')); } }
+    const sp = lbRev([[0.0001, -0.004], [0.019, -0.004], [0.0196, -0.0022], [0.0192, 0.001], [0.0168, 0.0017], [0.012, 0.0006], [0.0068, 0.0016], [0.0062, 0.008], [0.0046, 0.0086], [0.0033, 0.004], [0.0001, 0.004]], COL.glass, null, 40).geometry;
+    add(tagMesh(sp.rotateX(Math.PI / 2).translate(s * 0.097, -0.005, 0.004), 'glass')); }
   if (P.pose === 'flat') { m.rotation.x = -Math.PI / 2; g.add(m); }
   else { const tilt = 0.26; m.rotation.x = -tilt; m.position.set(0, 0.03 + b * Math.cos(tilt) + 0.0005, 0); g.add(m); g.add(tagMesh(roundBoxGeo(0.16, 0.03, 0.1, 0.006), 'foot'));
     g.add(chBar(mdvV(0, 0.02, 0.0), mdvV(0, 0.112, 0.052), 0.004, 0.004, 10, 'foot', false)); }   // up into the hollow behind the face
