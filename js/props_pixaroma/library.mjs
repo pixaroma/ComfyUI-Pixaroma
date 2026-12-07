@@ -27744,7 +27744,9 @@ function ciHex(c) {   // a slab from 8 corners c[u][v][w] (u along, v up, w out,
 }
 // (12-03, both reviewers: 'angular polyhedral rocks, gravel or ice') a popped kernel is PUFFY: a small core with five
 // rounded lobes bursting out of it, smooth normals (the flat-shaded 80-face icosahedron read as crystals)
-function ciKernel() { const t = new THREE.IcosahedronGeometry(1, 2), P = t.attributes.position, L = [[1, 0.2, 0.1], [-0.6, 0.7, 0.3], [-0.3, -0.5, 0.8], [0.2, -0.6, -0.8], [-0.5, 0.1, -0.85]].map(d => new THREE.Vector3(...d).normalize()), v = new THREE.Vector3();
+// (12-07 pattern sweep) detail 4 (was 2: 180 faces, edges ~2 mm on a 13 mm kernel, so the creases between the lobes
+// were single sharp edges and up close every kernel read as an angular rock; the --meshes check flagged 300-460 of them)
+function ciKernel() { const t = new THREE.IcosahedronGeometry(1, 4), P = t.attributes.position, L = [[1, 0.2, 0.1], [-0.6, 0.7, 0.3], [-0.3, -0.5, 0.8], [0.2, -0.6, -0.8], [-0.5, 0.1, -0.85]].map(d => new THREE.Vector3(...d).normalize()), v = new THREE.Vector3();
   for (let i = 0; i < P.count; i++) { v.set(P.getX(i), P.getY(i), P.getZ(i)).normalize(); let lobe = 0; for (const d of L) lobe = Math.max(lobe, Math.pow(Math.max(0, v.dot(d)), 2.2));
     const f = 0.0064 * (0.62 + 0.95 * lobe + 0.08 * Math.sin(9 * v.x + 2) * Math.sin(8 * v.y + 1) * Math.sin(10 * v.z)); P.setXYZ(i, v.x * f, v.y * f, v.z * f); }
   return tpSmooth(t); }
