@@ -19034,21 +19034,39 @@ function dominoesMesh(P) {
   g.add(tagMesh(tcMerge(body), 'cap'), tagMesh(tcMerge(pip), 'label'), tagMesh(tcMerge(spin), 'glass'));
   return centreGroup(new THREE.Group().add(g));
 }
-// THREAD SPOOL (REAL size: a wooden cotton reel 40 mm tall, 30 mm flanges 4 mm thick, a 6 mm hole through it): one lathe
-// solid traced anticlockwise in (r, y) so the hole's wall faces the axis; the wound thread a cylinder between the flanges
-// (0.5 mm into each), its loose end a tube that leaves the thread, clears the bottom flange and lies on the table;
-// optionally a needle pushed 8 mm into the thread
+// THREAD SPOOL (REAL size: a wooden cotton reel 40 mm tall, 30 mm flanges 4 mm thick, a 6 mm hole through it): one turned
+// lathe solid traced anticlockwise in (r, y) so the hole's wall faces the axis, its flanges with rounded rims and a
+// fillet into the barrel (12-07: they were sharp-edged discs); the wound thread a ridged cylinder between the flanges
+// (0.5 mm into each), its loose end a tube that leaves the thread, clears the bottom flange and lies on the table. With
+// the needle (the user, 08:17: "it does not look like a needle"): a real sharps needle 37 mm long and 0.7 mm thick, a
+// fine round point pushed into the thread, the head flattened round a 1.6 mm eye, and the spool's own thread running up
+// to the eye, through it, its tail hanging out the far side.
 const SPL_ZONES = 'Zones colours: red = the spool, yellow = the thread, blue = the needle.';
 const SPL_DEF = { h: 0.04, thread: 'yes', needle: 'no' };
 const SPL_PRESETS = [['Thread spool', {}], ['Spool with a needle', { needle: 'yes' }], ['Empty wooden spool', { thread: 'no' }]];
 const SPL_TABS = [{ id: 'shape', name: 'Spool', rows: [srow('h', 'Height', 0.03, 0.08, 0.001), { k: 'thread', l: 'Thread', type: 'choice', opts: [['yes', 'Wound on'], ['no', 'Empty']] }, { k: 'needle', l: 'Needle', type: 'choice', opts: [['no', 'None'], ['yes', 'Stuck in']] }] }];
-const spoolWords = P => P.thread === 'no' ? `An empty wooden spool ${Math.round(P.h * 1000)} mm tall, two flanges and a hole through the middle.` : `A spool of sewing thread ${Math.round(P.h * 1000)} mm tall, its loose end trailing onto the table${P.needle === 'yes' ? ', a needle stuck into the thread' : ''}.`;
+const spoolWords = P => P.thread === 'no' ? `An empty wooden spool ${Math.round(P.h * 1000)} mm tall, two flanges and a hole through the middle.` : `A spool of sewing thread ${Math.round(P.h * 1000)} mm tall, ${P.needle === 'yes' ? 'a threaded sewing needle stuck into the thread, the thread running up through its eye' : 'its loose end trailing onto the table'}.`;
+// a sewing needle along +y from its point (y 0) to its head (y L): a turned shaft with a fine round point, the head
+// flattened round an eye (a stadium ring of rounded section in the x-y plane, the eye open along z); returns
+// { geo, eye } (eye = the eye's centre on y)
+function splNeedle(L = 0.037, r = 0.00035) {
+  const ye0 = L - 0.0019, ye1 = L - 0.0006, xr = 0.0003, eye = (ye0 + ye1) / 2;
+  const sh = new THREE.LatheGeometry(chlSpline([[0, 0], [0.00003, 0.00006], [0.0001, 0.0006], [0.00022, 0.0022], [0.00031, 0.0038], [r, 0.0052], [r, ye0 - 0.0012], [r * 0.95, ye0 - 0.0005], [r * 0.7, ye0 - 0.00018], [0, ye0 - 0.00012]], 60).map(([q, y]) => new THREE.Vector2(Math.max(1e-6, q), y)), 24);
+  const R = [], N = 72; for (let i = 0; i < N; i++) { const s = i / N, per = 2 * (ye1 - ye0) + 2 * Math.PI * xr; let d = s * per, x, y, nx, ny;
+    if (d < ye1 - ye0) { x = xr; y = ye0 + d; nx = 1; ny = 0; }
+    else if ((d -= ye1 - ye0) < Math.PI * xr) { const t = d / xr; x = xr * Math.cos(t); y = ye1 + xr * Math.sin(t); nx = Math.cos(t); ny = Math.sin(t); }
+    else if ((d -= Math.PI * xr) < ye1 - ye0) { x = -xr; y = ye1 - d; nx = -1; ny = 0; }
+    else { d -= ye1 - ye0; const t = Math.PI + d / xr; x = xr * Math.cos(t); y = ye0 + xr * Math.sin(t); nx = Math.cos(t); ny = Math.sin(t); }
+    const ring = []; for (let j = 0; j < 16; j++) { const q = 2 * Math.PI * j / 16; ring.push([x + nx * 0.00014 * Math.cos(q), y + ny * 0.00014 * Math.cos(q), 0.00026 * Math.sin(q)]); }
+    R.push(ring); }
+  return { geo: tcMerge([sh, swLoops(R, COL.glass, true).geometry]), eye }; }
 function spoolMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = P.h / 0.04, H = P.h, hf = 0.004 * k, rf = 0.015 * k, rb = 0.007 * k, rh = 0.003 * k, rt = 0.0125 * k, V = (x, y, z) => new THREE.Vector3(x, y, z);
-  // each face its own lathe strip so the edges stay sharp (one lathe smoothed its normals round every corner: soft
-  // flanges, the hole read as a dimple); the profile goes anticlockwise, the hole's wall faces the axis
-  const pr = [[rh, 0], [rf, 0], [rf, hf], [rb, hf], [rb, H - hf], [rf, H - hf], [rf, H], [rh, H], [rh, 0]].map(([r, y]) => new THREE.Vector2(r, y));
-  add(tagMesh(tcMerge(pr.slice(0, -1).map((p, i) => new THREE.LatheGeometry([p, pr[i + 1]], 40))), 'cap'));
+  // the turned reel: anticlockwise (bottom face out, up the rim, in over the flange, up the barrel, out, round the top
+  // rim, in to the hole, down the hole), started mid hole wall so the lathe's closing ring sits on a straight run
+  const C = [[rh, 0, 0.0004 * k], [rf - 0.0006 * k, 0, 0.0012 * k], [rf, hf * 0.5, 0.0016 * k], [rf - 0.0006 * k, hf, 0.0012 * k], [rb, hf, 0.0009 * k], [rb, H - hf, 0.0009 * k], [rf - 0.0006 * k, H - hf, 0.0012 * k], [rf, H - hf * 0.5, 0.0016 * k], [rf - 0.0006 * k, H, 0.0012 * k], [rh, H, 0.0004 * k], [rh, H / 2, 0]];
+  const pr = tlrRound(C, 0.00025 * k); pr.unshift(pr.pop()); pr.push(pr[0].slice());
+  add(tagMesh(new THREE.LatheGeometry(pr.map(([r, y]) => new THREE.Vector2(r, y)), 64), 'cap'));
   if (P.thread !== 'no') {
     // (12-07 fault hunt) the wound thread: a helix of ridges 1 mm apart, 0.06 mm deep (a smooth cylinder read as a
     // fat wooden barrel, the same as the empty spool's); ends inside the flanges stay round
@@ -19056,17 +19074,28 @@ function spoolMesh(P) {
     { const th = H - 2 * hf + 0.001, pit = 0.001 * k, wg = new THREE.CylinderGeometry(rt, rt, th, 120, Math.round(th / pit) * 6, true), wp = wg.attributes.position;
       for (let i = 0; i < wp.count; i++) { const x = wp.getX(i), y = wp.getY(i), z = wp.getZ(i), rr = Math.hypot(x, z); if (rr < rt * 0.99 || Math.abs(y) > th / 2 - 1e-6) continue; const f = 1 + (0.00006 * k / rt) * Math.cos(2 * Math.PI * (y / pit + Math.atan2(z, x) / (2 * Math.PI))); wp.setX(i, x * f); wp.setZ(i, z * f); }
       wg.computeVertexNormals(); fmSmoothSeams(wg); add(tagMesh(wg.translate(0, H / 2, 0), 'label')); }
-    const pts = [V(rt - 0.0002, 0.7 * H, 0), V(rt + 0.0008, 0.65 * H, 0.004 * k), V(0.021 * k, 0.38 * H, 0.008 * k), V(0.026 * k, 0.1 * H, 0.012 * k), V(0.03 * k, 0.0003, 0.016 * k), V(0.045 * k, 0.0003, 0.02 * k), V(0.06 * k, 0.0003, 0.018 * k)];
-    // the curve dips up to 1 mm under the table where it flattens (it lifted the spool): its CENTRELINE is held at the
-    // thread's radius, then the tube is refitted (clamping the tube's vertices squashed the thread to a flat strip, r101);
-    // the vertex clamp stays as a net for the refit's 0.04-0.08 mm overshoot
-    const cp = new THREE.CatmullRomCurve3(pts).getPoints(200); for (const q of cp) q.y = Math.max(0.0003, q.y);
-    const tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cp), 200, 0.0003, 6, false), tp = tg.attributes.position;
-    for (let i = 0; i < tp.count; i++) tp.setY(i, Math.max(0, tp.getY(i)));
-    tg.computeVertexNormals(); add(tagMesh(tg, 'label'));   // the loose end, out past the flange and along the table
-    if (P.needle === 'yes') { const a = 2.2, el = 0.7, d = V(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)), A = V(Math.cos(a) * (rt - 0.005 * k), 0.55 * H, Math.sin(a) * (rt - 0.005 * k));   // the point 5k mm into the thread, clear of the barrel (6k mm reached 0.8 mm into the wood, r101)
-      const q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d);
-      add(tagMesh(tcMerge([new THREE.CylinderGeometry(0.00045, 0.00045, 0.034, 8).translate(0, 0.004 + 0.017, 0), new THREE.CylinderGeometry(0.00045, 0.00005, 0.0042, 8).translate(0, 0.0021, 0)]).applyQuaternion(q).translate(A.x, A.y, A.z), 'glass')); } }   // its point (narrow end at A; a flip had it backwards) deep in the thread
+    if (P.needle !== 'yes') {
+      const pts = [V(rt - 0.0002, 0.7 * H, 0), V(rt + 0.0008, 0.65 * H, 0.004 * k), V(0.021 * k, 0.38 * H, 0.008 * k), V(0.026 * k, 0.1 * H, 0.012 * k), V(0.03 * k, 0.0003, 0.016 * k), V(0.045 * k, 0.0003, 0.02 * k), V(0.06 * k, 0.0003, 0.018 * k)];
+      // the curve dips up to 1 mm under the table where it flattens (it lifted the spool): its CENTRELINE is held at the
+      // thread's radius, then the tube is refitted (clamping the tube's vertices squashed the thread to a flat strip, r101);
+      // the vertex clamp stays as a net for the refit's 0.04-0.08 mm overshoot
+      const cp = new THREE.CatmullRomCurve3(pts).getPoints(200); for (const q of cp) q.y = Math.max(0.0003, q.y);
+      const tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cp), 200, 0.0003, 6, false), tp = tg.attributes.position;
+      for (let i = 0; i < tp.count; i++) tp.setY(i, Math.max(0, tp.getY(i)));
+      tg.computeVertexNormals(); add(tagMesh(tg, 'label'));   // the loose end, out past the flange and along the table
+    } else {
+      // the needle: its point 5k mm into the thread (clear of the barrel), leaning out and up; the eye's plane holds the
+      // needle and the horizontal, so the thread passes through it level
+      const a = 2.2, el = 0.7, d = V(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)), A = V(Math.cos(a) * (rt - 0.005 * k), 0.55 * H, Math.sin(a) * (rt - 0.005 * k));
+      const e1 = d.clone().cross(V(0, 1, 0)).normalize(), e2 = e1.clone().cross(d).normalize(), nd = splNeedle();
+      add(tagMesh(nd.geo.applyMatrix4(new THREE.Matrix4().makeBasis(e1, d, e2).setPosition(A)), 'glass'));
+      // the thread: off the wound thread a quarter turn round, up to the eye, through it and a tail hanging beyond
+      const E = A.clone().addScaledVector(d, nd.eye), sgn = Math.sign(e2.dot(V(Math.cos(a + 0.6), 0, Math.sin(a + 0.6)))) || 1, ein = e2.clone().multiplyScalar(sgn);   // ein points to the side the thread comes from
+      const at = (ang, y, r) => V(Math.cos(ang) * r, y, Math.sin(ang) * r), S0 = at(a + 0.9, 0.62 * H, rt - 0.0001), S1 = at(a + 0.75, 0.66 * H, rt + 0.0009);
+      const tp = [S0, S1, at(a + 0.55, 0.75 * H, rt + 0.004 * k), E.clone().addScaledVector(ein, 0.007).addScaledVector(V(0, 1, 0), -0.004), E.clone().addScaledVector(ein, 0.0025), E.clone().addScaledVector(V(0, 1, 0), -0.00004), E.clone().addScaledVector(ein, -0.0025),
+        E.clone().addScaledVector(ein, -0.0055).addScaledVector(V(0, 1, 0), -0.003), E.clone().addScaledVector(ein, -0.007).addScaledVector(V(0, 1, 0), -0.012), E.clone().addScaledVector(ein, -0.0075).addScaledVector(V(0, 1, 0), -0.022)];
+      add(tagMesh(gaTube(tp, () => 0.00015, 8, COL.label, 220).geometry, 'label'));
+    } }
   return centreGroup(new THREE.Group().add(g));
 }
 // MATCHBOX (REAL size: a safety-match box 53 x 36 x 16 mm: a card sleeve 0.8 mm thick, open at both ends, striker strips
