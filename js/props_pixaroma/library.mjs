@@ -38056,6 +38056,7 @@ function khelmBascGeo() {
   return (KHELM_GEO.bascinet = tcMerge(parts)); }
 // half width of each helmet at its rim (the armour's gorget is fitted inside the steel there)
 const MDV_HELM_A = { great: 0.112, bascinet: 0.104, barbute: 0.1076 };
+const MDV_HELM_Z = { great: 0, bascinet: -0.01, barbute: 0 };   // where each helmet's rim is centred front to back (the bascinet's skull sits 10 mm back)
 function mdvHelm(kind) { const k = MDV_HELM_A[kind] ? kind : 'great';
   // (12-06 hunt) the great helm on a 3 mm grid: its 3.8 mm raised bands aliased on 3.8 mm; it also builds faster warm
   // (8-17 ms vs 118: the coarse mesh tripped the crease pass on every build), cold about the same (331 vs 355 ms)
@@ -38128,7 +38129,7 @@ function armourMesh(P) {
   add(rwBox(0.026, 0.004, 0.005, 0, byc - 0.002, bzc + 0.001, 'label'));   // the prong across the opening
   // the gorget is fitted INSIDE the helmet's steel at its rim (x radius = the shell's middle), so the helmet sits on it
   const hk = MDV_HELM_A[P.helm] ? P.helm : 'great', gs = (MDV_HELM_A[hk] - 0.0037) / 0.1145;
-  add(tagMesh(fdLathe([[0, 1.41], [0.125, 1.41], [0.118, 1.45], [0.112, 1.48], [0.08, 1.53], [0, 1.535]], 32).scale(gs, 1, 1), 'glass'));
+  add(tagMesh(fdLathe([[0, 1.41], [0.125, 1.41], [0.118, 1.45], [0.112, 1.48], [0.08, 1.53], [0, 1.535]], 96).scale(gs, 1, 1).translate(0, 0, MDV_HELM_Z[hk]), 'glass'));   // (12-07 bath) centred under the helmet's rim, 96 sides: under the bascinet its front came 3 mm out through the rim and the 32 facets cut a scalloped edge
   const h = mdvHelm(hk); h.position.y = 1.465; add(h);
   if (P.weapon === 'halberd') { const xs = 0.268, zs = 0.012;
     add(chBar(mdvV(xs, Y - 0.002, zs), mdvV(xs, 2.05, zs), 0.016, 0.017, 16, 'label', false));
