@@ -6277,8 +6277,11 @@ const ANKH_DEF = { pose: 'stand', h: 0.3 };
 const ANKH_PRESETS = [['Ankh on a base', {}], ['Ankh amulet lying flat', { pose: 'flat', h: 0.06 }], ['Big ankh statue', { h: 1.2 }]];
 const ANKH_TABS = [{ id: 'shape', name: 'Ankh', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['stand', 'Standing on a base'], ['flat', 'Lying flat']] }, srow('h', 'Height (m)', 0.03, 1.6, 0.01, { nice: [0.1, 0.5] })] }];
 const ankhWords = P => `An Egyptian ankh, the sign of life (a loop on top of a cross), ${P.pose === 'flat' ? 'lying flat' : 'standing on a low base'}, about ${Math.round(P.h * 100)} cm ${P.pose === 'flat' ? 'long' : 'tall'}.`;
-const ankhShape = (x, y) => Math.min(Math.abs((Math.hypot(x / 0.14, (y - 0.74) / 0.2) - 1) * 0.15) - 0.042,
-  ltSdPoly(x, y, [[-0.33, 0.43], [-0.04, 0.47], [0.04, 0.47], [0.33, 0.43], [0.33, 0.58], [0.04, 0.54], [-0.04, 0.54], [-0.33, 0.58]]), ltSdPoly(x, y, [[-0.13, 0], [0.13, 0], [0.055, 0.5], [-0.055, 0.5]]));
+// (12-07 bath) the loop, the crossbar and the stem joined with FILLETS (a smooth union, 0.035 / 0.03 of the height): with a hard
+// min the loop's outer edge crossed the bar's top at a shallow angle and the rounded edge tore into a ragged band (the user:
+// "too pixelated"), and the stem met the bar with a step
+const ankhShape = (x, y) => sdMin(sdMin(Math.abs((Math.hypot(x / 0.14, (y - 0.74) / 0.2) - 1) * 0.15) - 0.042,
+  ltSdPoly(x, y, [[-0.33, 0.43], [-0.04, 0.47], [0.04, 0.47], [0.33, 0.43], [0.33, 0.58], [0.04, 0.54], [-0.04, 0.54], [-0.33, 0.58]]), 0.035), ltSdPoly(x, y, [[-0.13, 0], [0.13, 0], [0.055, 0.5], [-0.055, 0.5]]), 0.03);
 function ankhMesh(P) {
   const g = new THREE.Group(), h = clamp(+P.h || 0.3, 0.03, 1.6), m = tagMesh(ltSolid('ANKH', ankhShape, [-0.34, 0, 0.34, 0.96], 'block', 0, 0.1, 0.025, 0.007).clone().scale(h, h, h), 'cap');   // (12-07 hunt) a 7 mm step: on 14 mm its 25 mm edge round had under 2 cells and came out lumpy, chipped at the ends
   if (P.pose === 'flat') { m.geometry.rotateX(-Math.PI / 2); g.add(m); }
