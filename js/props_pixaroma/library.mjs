@@ -38692,7 +38692,8 @@ function olampF(x, y, z) {
   f = sdMin(f, mdvRBox(x, y, z, 0, 0.004, 0, 0.026, 0.004, 0.026, 0.003), 0.006);
   f = sdMin(f, Math.hypot(Math.hypot(x + 0.048, y - 0.026) - 0.011, z) - 0.0042, 0.004);
   f = sdMax(f, -sdEll(x, y, z, 0, 0.05, 0, 0.03, 0.017, 0.03), 0.004);
-  f = sdMax(f, -Math.min(sdCap(x, y, z, [0, 0.015, 0], [0, 0.05, 0], 0.004), sdCap(x, y, z, [0.068, 0.012, 0], [0.068, 0.05, 0], 0.0045)), 0.0015);
+  f = sdMax(f, -sdCap(x, y, z, [0, 0.015, 0], [0, 0.05, 0], 0.004), 0.0015);   // the filling hole
+  f = sdMax(f, -sdCap(x, y, z, [0.068, 0.018, 0], [0.068, 0.05, 0], 0.004), 0.0045);   // the wick hole, its lip rolled over 4.5 mm, its floor 3.8 mm over the nozzle bottom (it ran out through it) (12-07 bath: a 1.5 mm blend on the 1.2 mm grid tore its edge into shards)
   for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; f = sdMin(f, sdEll(x, y, z, 0.015 * Math.cos(a), 0.0345, 0.015 * Math.sin(a), 0.004, 0.0015, 0.004), 0.0015); }
   return Math.max(f, -y); }
 const OLAMP_ZONES = 'Zones colours: blue = the clay lamp, yellow = the flame.';
