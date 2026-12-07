@@ -29586,8 +29586,14 @@ function usbStickMesh(P) {
   const [L, H, W] = P.kind === 'mini' ? [0.0072, 0.0088, 0.0159] : P.kind === 'slider' ? [0.041, 0.0094, 0.02] : [0.044, 0.0104, 0.0216];
   add(usRound(L, H, W, Math.min(0.004, L * 0.45), Math.min(0.0028, L * 0.3), 0, 0, 0, 'glass'));
   const xp = L / 2 + 0.006 - 0.0005, yc = H / 2;
-  add(sfBox(0.012, 0.0045, 0.012, xp, yc - 0.00225, 0, 'label', 0.0004));
-  for (const z of [-0.003, 0.003]) add(sfBox(0.0025, 0.0006, 0.0025, xp + 0.002, yc + 0.00225 - 0.0003, z, 'glass', 0.0002));
+  // the USB-A plug, 12 x 4.5 x 12 mm (12-07, top-view looker: 'the two windows are raised bumps, not holes'): a lower block
+  // 3 mm tall (the tongue), the shell's 0.5 mm top plate cut THROUGH with the two 2.5 mm windows 1 mm above it, closed side
+  // walls; the front stays open like a real plug
+  add(sfBox(0.012, 0.003, 0.012, xp, yc - 0.00225, 0, 'label', 0.0004));
+  { const s = new THREE.Shape([[-0.006, -0.006], [0.006, -0.006], [0.006, 0.006], [-0.006, 0.006]].map(([a, b]) => new THREE.Vector2(a, b)));
+    for (const z of [-0.003, 0.003]) s.holes.push(new THREE.Path([[0.00075, z - 0.00125], [0.00075, z + 0.00125], [0.00325, z + 0.00125], [0.00325, z - 0.00125]].map(([a, b]) => new THREE.Vector2(a, b))));
+    const e = new THREE.ExtrudeGeometry(s, { depth: 0.0005, bevelEnabled: false }); e.rotateX(-Math.PI / 2); e.translate(xp, yc + 0.00225 - 0.0005, 0); add(tagMesh(e, 'label'));
+    for (const z of [-0.00575, 0.00575]) add(sfBox(0.012, 0.0016, 0.0005, xp, yc + 0.0007, z, 'label', 0.0001)); }
   add(tagMesh(new THREE.TorusGeometry(0.003, 0.0009, 8, 24).rotateX(Math.PI / 2).translate(-L / 2 - 0.0015, 0.0009, 0), 'foot'));
   if (P.kind === 'slider') add(usRound(0.008, 0.0016, 0.006, 0.002, 0.0006, -L * 0.1, H - 0.0006, 0, 'cap'));
   if (P.kind === 'stick') {
