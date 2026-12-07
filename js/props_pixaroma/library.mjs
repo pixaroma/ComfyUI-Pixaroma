@@ -37551,6 +37551,18 @@ const MTEM_TABS = [{ id: 'shape', name: 'Pyramid', rows: [{ k: 'kind', l: 'Kind'
 const mtemWords = P => { const tik = P.kind === 'tikal', h = (tik ? 48 : 30.3) * P.size, w = (tik ? 30 : 55) * P.size, f = (v) => (v < 2 ? `${Math.round(v * 100)} cm` : `${Math.round(v)} m`);
   return tik ? `A tall Maya temple pyramid like Temple I at Tikal${P.size < 0.1 ? ', a model' : ''}, about ${f(h)} tall: nine steep stone terraces, one steep staircase up the front, a temple with a single doorway on top and a tall stepped roof comb above it.`
     : `A Maya stepped pyramid like El Castillo at Chichen Itza${P.size < 0.1 ? ', a model' : ''}, about ${f(h)} tall and ${f(w)} wide: nine stepped stone terraces, a steep staircase up each of its four sides with feathered-serpent heads at the foot of the front one, and a square temple on top with three doorways.`; };
+// (12-07 hunt) El Castillo's feathered-serpent head at the foot of a balustrade, in metres (x across, y up from the
+// ground, z out from the stair, 0 .. 2.2): a heavy skull, a blocky upper jaw over an OPEN lower one with the tongue lying
+// out on it, brow ridges over eye sockets, the nostrils' bumps at the snout's end; a plain rounded block before
+function mtemSerpentF(x, y, z) { const ax = Math.abs(x);
+  let d = sdEllF(x, y, z, 0, 0.72, 0.8, 0.66, 0.5, 0.85);   // the skull
+  d = sdMin(d, mdvRBox(x, y, z, 0, 0.86, 1.35, 0.62, 0.25, 0.85, 0.2), 0.15);   // the upper jaw
+  d = sdMin(d, mdvRBox(x, y, z, 0, 0.24, 1.3, 0.58, 0.2, 0.8, 0.17), 0.12);   // the open lower jaw
+  d = sdMin(d, sdEllF(ax, y, z, 0.42, 1.1, 0.95, 0.24, 0.14, 0.32), 0.12);   // the brow ridges
+  d = sdMax(d, -sdEllF(ax, y, z, 0.5, 0.98, 1.05, 0.15, 0.1, 0.13), 0.05);   // the eye sockets
+  d = sdMin(d, sdEllF(ax, y, z, 0.25, 1.02, 2.08, 0.14, 0.1, 0.12), 0.08);   // the nostrils' bumps
+  d = sdMin(d, sdEllF(x, y, z, 0, 0.46, 2.0, 0.22, 0.05, 0.5), 0.05);   // the tongue
+  return sdMax(d, -y, 0.02); }
 function mtemMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, tik = P.kind === 'tikal';
   const B = tik ? 30 : 55, n = 9, h = tik ? 3.5 : 2.55, d = tik ? 0.9 : 2.2, sl = tik ? 0.35 : 0.3, Ht = n * h, top = B / 2 - n * d;
@@ -37558,7 +37570,11 @@ function mtemMesh(P) {
   const sw = tik ? 7 : 8.8, z0 = B / 2 + (tik ? 0.6 : 1.2);
   for (const s of (tik ? [0] : [0, 1, 2, 3])) { const sg = new THREE.Group(); sg.add(myStair(z0, top, Ht, tik ? 70 : 91, sw, 'foot'));
     for (const sx of [-1, 1]) { const bal = mdvEx([[z0 + 0.4, 0], [z0 + 0.4, 1.4], [top - 0.5, Ht + 1.0], [top - 0.5, Ht - 0.6], [z0 - 1.0, 0]], 0.9, 'foot', 0.04); bal.geometry.rotateY(-Math.PI / 2).translate(sx * (sw / 2 + 0.45), 0.04, 0); sg.add(bal);
-      if (!tik && s === 0) sg.add(tagMesh(roundBoxGeo(1.4, 1.3, 2.2, 0.25).translate(sx * (sw / 2 + 0.45), 0, z0 + 1.2), 'label')); }
+      if (!tik && s === 0) { const hx = sx * (sw / 2 + 0.45), hz = z0 + 0.1;   // (12-07 hunt) a carved serpent head (it was a plain rounded block)
+        sg.add(tagMesh(mdvSd('mtemSerpent', mtemSerpentF, [-0.82, -0.05, -0.15], [0.82, 1.4, 2.6], 0.03).translate(hx, 0, hz), 'label'));
+        for (const ex of [-1, 1]) { let lo = 0, hi = 0.6; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (mtemSerpentF(ex * (0.25 + m), 0.98, 1.05) < 0) lo = m; else hi = m; }
+          sg.add(tagMesh(new THREE.SphereGeometry(0.1, 16, 12).translate(hx + ex * (0.25 + lo - 0.04), 0.98, hz + 1.05), 'label'));   // an eye in its socket
+          for (const fz of [1.75, 2.0]) sg.add(tagMesh(new THREE.ConeGeometry(0.06, 0.26, 12).rotateX(Math.PI).translate(hx + ex * 0.4, 0.55, hz + fz), 'label')); } } }   // the fangs, their roots in the upper jaw
     sg.rotation.y = s * Math.PI / 2; add(sg); }
   if (!tik) { add(tagMesh(roundBoxGeo(12, 6, 9.5, 0.1).translate(0, Ht, -1.25), 'cap'));
     for (const x of [-5.4, -1.8, 1.8, 5.4]) add(tagMesh(roundBoxGeo(1.2, 4.2, 2.5, 0.06).translate(x, Ht, 4.75), 'cap'));
