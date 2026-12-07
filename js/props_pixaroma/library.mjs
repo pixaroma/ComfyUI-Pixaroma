@@ -37720,30 +37720,111 @@ function luteMesh(P) {
   for (let i = 0; i < 6; i++) { const z = -0.024 + 0.0096 * i, zb = -0.05 + 0.02 * i; add(chBar(mdvV(-0.19, 0.008, zb), mdvV(0.5, 0.0045, z), 0.0007, 0.0007, 6, 'cap', false)); }
   const g = new THREE.Group(), lay = mdvLay(w); lay.rotation.y = 0.4; g.add(lay);
   g.scale.setScalar(clamp(+P.size || 1, 0.6, 1.3)); return centreGroup(new THREE.Group().add(g)); }
-// ---- COIN PURSE: a soft leather pouch bulging with coins, cinched with a cord at the neck under a ruffled top, a few
-// gold coins spilled beside it
+// ---- COIN PURSE: a soft leather pouch bulging with coins, gathered at the neck by a drawstring under a ruffled top, a
+// few gold coins spilled beside it. (12-07 SDF sweep, the user at 193 %: "I don't know how this passed the check") REBUILT
+// with no SDF: the ruffle was a 5 mm SDF sheet meshed on a 1.9 mm grid and tore into shards, the cord had 8 sides and the
+// end balls 10 x 8. Now the leather is ONE closed grid surface: the bulging body with gathered folds fanning down from the
+// neck, the frill above the cord as a 1.6 mm sheet (a mid-surface offset both ways along its own normal) with a ROLLED cut
+// edge, its inside running down into a closed throat. Real drawstring pouches (Scout Life / Tandy kits): slits about
+// 25 mm under the edge, a round leather cord threaded in and out through them, the two ends knotted so they cannot pull
+// through. The tall sack (in place of the size-only "Big coin purse") is cinched with the cord wound twice round the neck
+// and tied at the front.
 const PURSE_ZONES = 'Zones colours: blue = the leather pouch, yellow = the cord, red = the gold coins.';
-const PURSE_DEF = { coins: 'spilled', size: 1 };
-const PURSE_PRESETS = [['Coin purse with coins', {}], ['Coin purse', { coins: 'none' }], ['Big coin purse', { size: 1.5 }]];
-const PURSE_TABS = [{ id: 'shape', name: 'Purse', rows: [{ k: 'coins', l: 'Coins', type: 'choice', opts: [['spilled', 'Spilled beside it'], ['none', 'None']] }, srow('size', 'Size', 0.6, 2, 0.01)] }];
-const purseWords = P => `A soft leather drawstring coin purse bulging with coins, tied at the neck with a cord under a ruffled top${P.coins === 'spilled' ? ', a few gold coins spilled beside it and a little stack of them' : ''}.`;
+const PURSE_DEF = { shape: 'round', cord: 'threaded', coins: 'spilled', size: 1 };
+const PURSE_PRESETS = [['Coin purse with coins', {}], ['Coin purse', { coins: 'none' }], ['Tall coin sack', { shape: 'tall', cord: 'wound' }]];
+const PURSE_TABS = [{ id: 'shape', name: 'Purse', rows: [{ k: 'shape', l: 'Shape', type: 'choice', opts: [['round', 'Round pouch'], ['tall', 'Tall sack']] }, { k: 'cord', l: 'Cord', type: 'choice', opts: [['threaded', 'Through slits'], ['wound', 'Wound round']] }, { k: 'coins', l: 'Coins', type: 'choice', opts: [['spilled', 'Spilled beside it'], ['none', 'None']] }, srow('size', 'Size', 0.6, 2, 0.01)] }];
+const purseWords = P => `A soft leather drawstring ${P.shape === 'tall' ? 'coin sack, tall and slumped,' : 'coin purse, round and'} bulging with coins, ${P.cord === 'wound' ? 'tied at the neck with a cord wound twice round it' : 'gathered at the neck by a cord threaded in and out through slits'} under a ruffled top, the cord ends knotted${P.coins === 'spilled' ? ', a few gold coins spilled beside it and a little stack of them' : ''}.`;
+// the body's side profile [r, y] in mm (bottom centre to the neck), the frill's height and top radius, the fold count
+const PRS = { round: { prof: [[0, 0], [14, 0], [30, 0.8], [44, 4.5], [55, 13], [61, 26], [63, 40], [61, 54], [55, 66], [45, 78], [36, 86], [28, 92], [23, 96], [20.5, 98.6], [19.5, 100]], N: 10, Hf: 0.029, Rt: 0.037 },
+  tall: { prof: [[0, 0], [14, 0], [28, 1], [38, 5], [44, 13], [46.5, 28], [47.5, 50], [46.5, 74], [43, 95], [37, 112], [30, 124], [24.5, 132], [21, 137], [19.5, 140]], N: 9, Hf: 0.026, Rt: 0.034 } };
+const prsG = ph => Math.cos(ph) - 0.1 * Math.cos(2 * ph);   // one fold: round crests a little broader than its creases (curvature 0.6 / 1.4 x a cosine's)
+const prsPh = (th, N) => N * th + 0.5 * Math.sin(2 * th + 1.3);   // the folds a little uneven
+const prsM = th => 1 + 0.15 * Math.sin(2 * th + 0.7) + 0.06 * Math.sin(3 * th + 2.1);
+const prsAs = th => 1 + 0.025 * Math.sin(th + 0.5) + 0.015 * Math.sin(2 * th + 1.9);   // not a perfect circle
+const PRS_GEO = {};
+function prsBody(shape) {   // the profile table and the body's radius at (y, th)
+  const S = PRS[shape], cv = new THREE.SplineCurve(S.prof.map(([r, y]) => new THREE.Vector2(r / 1000, y / 1000)));
+  const bp = cv.getSpacedPoints(90).map(v => [Math.max(0, v.x), Math.max(0, v.y)]); bp[0] = [0, 0];
+  for (let i = 1; i < bp.length; i++) bp[i][1] = Math.max(bp[i][1], bp[i - 1][1]);   // y never runs back down
+  const yn = bp[bp.length - 1][1], Rn = bp[bp.length - 1][0];
+  const Ab = y => { const d = yn - y; return 0.0026 * sstep(0.04, 0.01, d) * (0.4 + 0.6 * sstep(0, 0.006, d)); };
+  const fold = th => prsM(th) * prsG(prsPh(th, S.N));
+  const R = y => { if (y <= 0) return bp[1][0]; for (let i = 1; i < bp.length; i++) if (bp[i][1] >= y) { const [r0, y0] = bp[i - 1], [r1, y1] = bp[i]; return r0 + (r1 - r0) * (y - y0) / Math.max(1e-9, y1 - y0); } return Rn; };
+  const rAt = (y, th) => R(y) * prsAs(th) + Ab(y) * fold(th);
+  return { S, bp, yn, Rn, Ab, fold, R, rAt };
+}
+function prsLeather(shape) {
+  const B = prsBody(shape), { S, bp, yn, Rn, Ab, fold } = B, M = 24 * S.N, t = 0.0012, rows = [];
+  const ring = fn => { const a = new Float32Array(M * 3); for (let j = 0; j < M; j++) { const p = fn(2 * Math.PI * j / M); a[j * 3] = p[0]; a[j * 3 + 1] = p[1]; a[j * 3 + 2] = p[2]; } rows.push(a); };
+  for (let i = 0; i < bp.length - 1; i++) { const [r0, y] = bp[i]; ring(th => { const r = r0 * prsAs(th) + Ab(y) * fold(th); return [r * Math.cos(th), y, r * Math.sin(th)]; }); }
+  // the frill's mid-surface (v 0 at the cord, 1 at the cut edge), its normal n and its upward tangent b
+  // fold depth from the sheet's limit: the mid-surface's tightest crease (1.4 A N^2 / R^2 + 1 / R, x 1.46 for the uneven
+  // folds) keeps a radius over t / 2 + 0.5 mm, or one offset side folds through itself
+  const Rf = v => Rn + (S.Rt - Rn) * (0.75 * v + 0.25 * v * v), Af = v => { const R = Rf(v), lim = 0.9 * (1 / (t / 2 + 0.0005) - 1 / R) * R * R / (1.4 * S.N * S.N * 1.46); return Math.min(lim, Ab(yn) + lim * sstep(0, 0.5, v)); };
+  const mid = (v, th) => { const g = prsG(prsPh(th, S.N)), H = S.Hf * (1 + 0.12 * g * v + 0.08 * Math.sin(3 * th + 0.4) + 0.04 * Math.sin(5 * th + 2)), r = Rf(v) * prsAs(th) - t / 2 + Af(v) * prsM(th) * g, tl = th + 0.07 * v * v * Math.sin(2 * th + 0.9); return [r * Math.cos(tl), yn + v * H, r * Math.sin(tl)]; };   // tl: the folds lean a little as they rise
+  const frame = (v, th) => { const e = 1e-4, p = mid(v, th), a = mid(Math.min(1, v + e), th), c = mid(Math.max(0, v - e), th), d = mid(v, th + e), f = mid(v, th - e);
+    const pv = new THREE.Vector3(a[0] - c[0], a[1] - c[1], a[2] - c[2]), pt = new THREE.Vector3(d[0] - f[0], d[1] - f[1], d[2] - f[2]), n = pv.clone().cross(pt).normalize();
+    return { p, n, b: pv.addScaledVector(n, -pv.dot(n)).normalize() }; };
+  const NF = 40, NR = 9, NT = 12, off = (v, s) => th => { const { p, n } = frame(v, th); return [p[0] + n.x * s, p[1] + n.y * s, p[2] + n.z * s]; };
+  for (let k = 0; k <= NF; k++) ring(off(k / NF, t / 2));
+  for (let k = 1; k < NR; k++) { const al = Math.PI * k / NR; ring(th => { const { p, n, b } = frame(1, th), c = Math.cos(al) * t / 2, s = Math.sin(al) * t / 2; return [p[0] + n.x * c + b.x * s, p[1] + n.y * c + b.y * s, p[2] + n.z * c + b.z * s]; }); }   // the rolled cut edge
+  for (let k = NF; k >= 0; k--) ring(off(k / NF, -t / 2));
+  const q0 = rows[rows.length - 1];   // the inside goes down into the gathered throat and closes on the axis
+  // a puckered throat 12 mm deep, nearly level over the cord's inside runs (they pass under it) and plunging near the
+  // middle, its folds flattened before the centre (they pinched into streaks), ONE pole point (rows meeting at
+  // different heights pinched a star)
+  let ym = 0, ra = 0; for (let j = 0; j < M; j++) { ym += q0[j * 3 + 1] / M; ra += Math.hypot(q0[j * 3], q0[j * 3 + 2]) / M; }
+  for (let k = 1; k <= NT; k++) { const w = k / NT, sc = Math.pow(1 - w, 0.9), dy = 0.012 * w * w * w, e = sstep(0.2, 1, w), e2 = sstep(0.1, 0.85, w), a = new Float32Array(M * 3);
+    for (let j = 0; j < M; j++) { const r = Math.hypot(q0[j * 3], q0[j * 3 + 2]), f = sc * (ra + (r - ra) * (1 - e2)) / (r || 1);
+      a[j * 3] = q0[j * 3] * f; a[j * 3 + 1] = q0[j * 3 + 1] + (ym - q0[j * 3 + 1]) * e - dy; a[j * 3 + 2] = q0[j * 3 + 2] * f; } rows.push(a); }
+  const cols = rows.map(() => new Float32Array(M * 3));
+  return gridMesh(rows, cols, M).geometry;
+}
+// a tight overhand knot: a trefoil wound round the cord at c, its axis along dir
+function prsKnot(c, dir, rc) { const pts = [], q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.clone().normalize()), sx = rc * 0.36, sz = rc * 1.25;
+  for (let k = 0; k < 96; k++) { const u = 2 * Math.PI * k / 96; pts.push(new THREE.Vector3(sx * (Math.sin(u) + 2 * Math.sin(2 * u)), sx * (Math.cos(u) - 2 * Math.cos(2 * u)), -sz * Math.sin(3 * u)).applyQuaternion(q).add(c)); }
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true, 'centripetal'), 192, rc, 16, true); }
+// (the cord tubes are capped BEFORE caching: a geometry's clone() shares its userData, so capping the first clone marked
+// the cached tube 'capped' and every later build drew open cord ends)
+function prsCord(shape, cord) {
+  const B = prsBody(shape), { yn, rAt, R } = B, rc = 0.0017, th0 = Math.PI / 2, geos = [];   // the front is +z
+  const rMax = (y, th) => { let m = -1; for (let d = -0.15; d <= 0.1501; d += 0.05) m = Math.max(m, rAt(y, th + d)); return m; };
+  const onBody = (y, th, lift = 0) => { const e = 0.0008, sl = (R(y + e) - R(y - e)) / (2 * e), nr = 1 / Math.hypot(1, sl), ny = -sl * nr, r = rMax(y, th) + (rc + lift) * nr;
+    return new THREE.Vector3(r * Math.cos(th), y + (rc + lift) * ny, r * Math.sin(th)); };
+  // one hanging end: from the neck at th down the meridian to yEnd, the knot holding the last 12 mm off the leather
+  const strand = (th, dth, yTop, yEnd) => { const pts = [], n = 26, lk = rc * 1.3;
+    for (let i = 0; i <= n; i++) { const y = yTop - (yTop - yEnd) * i / n, lift = lk * sstep(yEnd + 0.014, yEnd + 0.003, y); pts.push(onBody(y, th + dth * i / n, lift)); }
+    return pts; };
+  const knotEnd = (pts) => { const a = pts[pts.length - 1], b = pts[pts.length - 3], dir = a.clone().sub(b).normalize(), c = a.clone().addScaledVector(dir, -0.0062);
+    geos.push(prsKnot(c, dir, rc)); };
+  if (cord === 'wound') {   // two turns round the neck, both ends tied at the front, then hanging with knotted ends
+    const pts = [], n = 240, a0 = th0 + 0.12;
+    for (let i = 0; i <= n; i++) { const u = i / n, th = a0 + u * (4 * Math.PI - 0.24), y = yn - 0.0019 + 0.0038 * u; pts.push(onBody(y, th, -0.0003)); }
+    geos.push(capTube(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 720, rc, 16, false)));
+    const kc = onBody(yn, th0, rc * 1.2); geos.push(prsKnot(kc, new THREE.Vector3(0, 0, 1), rc));
+    for (const [s, yE] of [[-1, yn - 0.05], [1, yn - 0.038]]) { const p = strand(th0 + s * 0.09, s * 0.06, yn - 0.004, yE); p.unshift(kc.clone().add(new THREE.Vector3(Math.cos(th0 + s * 0.06) * 0.001, -0.001, 0)));
+      geos.push(capTube(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p, false, 'centripetal'), 160, rc, 16, false))); knotEnd(p); }
+  } else {   // threaded in and out through 8 slits round the neck, both ends out at the front between two slits
+    const NS = 8, seg = 2 * Math.PI / NS, rIn = th => rAt(yn, th) - 0.003, rOut = th => rMax(yn, th) + rc - 0.00035, ring = [];   // inside: 3.5 mm down, under the throat's ledge
+    for (let i = 0; i <= 480; i++) { const tp = 0.3 * seg + (2 * Math.PI - 0.6 * seg) * i / 480, th = th0 + tp, u = tp / seg - 0.5, inside = sstep(-0.8, 0.8, Math.sin(Math.PI * u)), r = rOut(th) + (rIn(th) - rOut(th)) * inside;
+      ring.push(new THREE.Vector3(r * Math.cos(th), yn - 0.0035 * inside, r * Math.sin(th))); }
+    const sA = strand(th0 + 0.3 * seg, 0.05, yn - 0.003, 0.055), sB = strand(th0 - 0.3 * seg, -0.04, yn - 0.003, 0.063);
+    const turn = (p) => { const r = Math.hypot(p.x, p.z) + 0.0012; return new THREE.Vector3(p.x / Math.hypot(p.x, p.z) * r, yn - 0.0012, p.z / Math.hypot(p.x, p.z) * r); };
+    const pts = [...sA.slice().reverse(), turn(ring[0]), ...ring, turn(ring[ring.length - 1]), ...sB];
+    geos.push(capTube(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 1400, rc, 16, false)));
+    knotEnd(sA); knotEnd(sB);
+  }
+  return geos;
+}
 function purseMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  const f = (x, y, z) => { const th = Math.atan2(z, x), r = Math.hypot(x, z);
-    let b = sdEll(x, y, z, 0, 0.048, 0, 0.062, 0.05, 0.058) + 0.0025 * Math.sin(9 * th) * clamp((y - 0.055) / 0.035, 0, 1);
-    b = sdMax(b, 0.0015 - y, 0.01);
-    const rn = 0.019 + 0.012 * Math.max(0, (0.1 - y) / 0.03) ** 2, neck = Math.max(r - rn - 0.0015 * Math.sin(9 * th), y - 0.108, 0.07 - y);
-    const rr = 0.019 + (y - 0.103) * 0.48, fr = Math.max(Math.abs(r - rr * (1 + 0.1 * Math.sin(13 * th + 0.4))) - 0.0026, y - 0.134 - 0.003 * Math.sin(13 * th), 0.103 - y);
-    return Math.min(sdMin(b, neck, 0.014), fr); };
-  // the pouch's flattened bottom is 3 mm above y 0: the pouch parts go 2.8 mm down so it sits on the floor beside the coins
-  const pg = new THREE.Group(), toBag = (m) => { pg.add(m); return m; }; pg.position.y = -0.0028; add(pg);
-  toBag(tagMesh(mdvSd('purse', f, [-0.078, -0.002, -0.074], [0.078, 0.156, 0.074], 0.0019), 'glass'));
-  toBag(tagMesh(new THREE.TorusGeometry(0.0205, 0.0032, 8, 45).rotateX(Math.PI / 2).translate(0, 0.1, 0), 'label'));
-  for (const s of [-1, 1]) { const pts = [mdvV(0.012 * s, 0.1, 0.018), mdvV(0.018 * s, 0.09, 0.036), mdvV(0.025 * s, 0.075, 0.05), mdvV(0.03 * s, 0.062, 0.058)];
-    toBag(gaTube(pts, () => 0.0028, 8, COL.label, 24)); toBag(tagMesh(new THREE.SphereGeometry(0.0055, 10, 8).translate(pts[3].x, pts[3].y, pts[3].z), 'label')); }
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, shape = P.shape === 'tall' ? 'tall' : 'round', cord = P.cord === 'wound' ? 'wound' : 'threaded';
+  if (!PRS_GEO[shape]) PRS_GEO[shape] = prsLeather(shape);
+  add(tagMesh(PRS_GEO[shape].clone(), 'glass'));
+  const ck = shape + '-' + cord; if (!PRS_GEO[ck]) PRS_GEO[ck] = prsCord(shape, cord);
+  for (const c of PRS_GEO[ck]) add(tagMesh(c.clone(), 'label'));
   if (P.coins === 'spilled') { const rnd = rng(4);
-    for (let i = 0; i < 5; i++) { const a = 0.4 + i * 0.5 + rnd() * 0.2, d = 0.085 + rnd() * 0.05; add(tagMesh(new THREE.CylinderGeometry(0.0115, 0.0115, 0.0022, 28).translate(d * Math.cos(a), 0.0011, d * Math.sin(a)), 'cap')); }
-    for (let i = 0; i < 4; i++) add(tagMesh(new THREE.CylinderGeometry(0.0115, 0.0115, 0.0022, 28).translate(-0.09 + 0.001 * i, 0.0011 + 0.0023 * i, 0.03 - 0.0007 * i), 'cap')); }
+    for (let i = 0; i < 5; i++) { const a = 0.4 + i * 0.5 + rnd() * 0.2, d = 0.085 + rnd() * 0.05; add(tagMesh(new THREE.CylinderGeometry(0.0115, 0.0115, 0.0022, 32).translate(d * Math.cos(a), 0.0011, d * Math.sin(a)), 'cap')); }
+    for (let i = 0; i < 4; i++) add(tagMesh(new THREE.CylinderGeometry(0.0115, 0.0115, 0.0022, 32).translate(-0.09 + 0.001 * i, 0.0011 + 0.0023 * i, 0.03 - 0.0007 * i), 'cap')); }
   g.scale.setScalar(clamp(+P.size || 1, 0.6, 2)); return centreGroup(new THREE.Group().add(g)); }
 /* ===== END MEDIEVAL 1 ===== */
 /* ===== TIKI & ISLANDS (11-30 night, the 900 push) ===== */
