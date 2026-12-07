@@ -8655,14 +8655,52 @@ function boardMesh(P) {
     const hp = new THREE.Path(); hp.absarc(R + hl - 0.025, 0, 0.009, 0, Math.PI * 2, true); hs.holes.push(hp);
     const hgeo = new THREE.ExtrudeGeometry(hs, { depth: T - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 24 }); hgeo.rotateX(-Math.PI / 2); hgeo.translate(0, b, 0); add(tagMesh(hgeo, 'glass'));
     return centreGroup(new THREE.Group().add(g)); }
-  const r = Math.min(0.025, D * 0.12);
-  add(tagMesh(pkRRSolid(W, D, r, T, 0), 'glass'));
-  if (P.kind === 'butcher') { const n = Math.round(W / 0.04); for (let i = 1; i < n; i++) add(arBox(0.0012, 0.0006, D - 0.004, 0, -W / 2 + i * W / n, T - 0.0002, 0, 'liquid'));
-    const m = Math.round(D / 0.04); for (let j = 1; j < m; j++) add(arBox(W - 0.004, 0.0006, 0.0012, 0, 0, T - 0.0002, -D / 2 + j * D / m, 'liquid')); }
-  else { add(tagMesh(pkRRSolid(W - 0.03, D - 0.03, Math.max(0.004, r - 0.015), 0.0008, T - 0.0006, 0.006), 'liquid'));
-    /* (12-06, the user: a raised oval near a corner crossing the juice groove) the handle slot is gone, no replacement */ }
+  // (12-07 kitchen detail pass; the survey's WORST prop: "plain rounded slab: no juice groove, handle hole, grain") the
+  // board is RINGS of one rounded-rect outline at growing insets (brdRing: the same points per corner and side, so the
+  // rings join as strips): a 1.5 mm chamfer under it, the side wall, a 4 mm round-over, a flat band, a carved JUICE
+  // GROOVE (10 mm wide, 3 mm deep, 24 mm in, a cosine section), the flat middle. At the -x end the band is 5 cm wider and
+  // a through HANDLE SLOT (18 mm wide) sits in it, outside the groove (the 12-06 slot was a raised oval crossing the
+  // groove). Four rubber feet, 4 mm. The end-grain block gets the same body with its grain squares, no groove or slot
+  const r = Math.min(0.025, D * 0.12), hf = 0.004, ch = Math.min(0.0015, T * 0.1), ro = Math.min(0.004, T * 0.25), y0 = hf, yT = hf + T;
+  const grooveOn = P.kind !== 'butcher' && W >= 0.2 && D >= 0.14, slotOn = grooveOn && W >= 0.25, EX = slotOn ? 0.05 : 0, g0 = 0.024, gw = 0.01, gd = Math.min(0.003, T * 0.2);
+  const R1 = brdRing(W, D, r, 0, 0), arc = []; for (let i = 1; i <= 6; i++) { const f = Math.PI / 2 * i / 6; arc.push({ P: brdRing(W, D, r, ro * (1 - Math.cos(f)), 0), y: yT - ro + ro * Math.sin(f) }); }
+  add(tagMesh(brdStrip([{ P: brdRing(W, D, r, ch, 0), y: y0 }, { P: R1, y: y0 + ch }]), 'glass'));
+  add(tagMesh(brdStrip([{ P: R1, y: y0 + ch }, { P: R1, y: yT - ro }, ...arc]), 'glass'));
+  const sx = -W / 2 + (ro + g0 - gw / 2 + EX) / 2, sl = slotOn ? brdSlot(sx, Math.min(0.035, D * 0.15), 0.009) : null;
+  if (grooveOn) { const gIn = brdRing(W, D, r, g0 - gw / 2, EX), gr = [];
+    add(tagMesh(brdCap(arc[5].P, [gIn, ...(sl ? [sl] : [])], yT, true), 'glass'));
+    for (let i = 0; i <= 12; i++) { const s = i / 12; gr.push({ P: brdRing(W, D, r, g0 - gw / 2 + gw * s, EX), y: yT - gd * (0.5 - 0.5 * Math.cos(2 * Math.PI * s)) }); }
+    add(tagMesh(brdStrip(gr), 'liquid')); add(tagMesh(brdCap(gr[12].P, [], yT, true), 'glass')); }
+  else add(tagMesh(brdCap(arc[5].P, [], yT, true), 'glass'));
+  add(tagMesh(brdCap(brdRing(W, D, r, ch, 0), sl ? [sl] : [], y0, false), 'glass'));
+  if (sl) add(tagMesh(brdStrip([{ P: sl.slice().reverse(), y: y0 }, { P: sl.slice().reverse(), y: yT }]), 'liquid'));
+  for (const fx of [-1, 1]) for (const fz of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.01, 0.011, hf, 24).translate(fx * (W / 2 - 0.04), hf / 2, fz * (D / 2 - 0.04)), 'foot'));
+  if (P.kind === 'butcher') { const n = Math.round(W / 0.04); for (let i = 1; i < n; i++) add(arBox(0.0012, 0.0006, D - 2 * ro - 0.004, 0, -W / 2 + i * W / n, yT - 0.0002, 0, 'liquid'));
+    const m = Math.round(D / 0.04); for (let j = 1; j < m; j++) add(arBox(W - 2 * ro - 0.004, 0.0006, 0.0012, 0, 0, yT - 0.0002, -D / 2 + j * D / m, 'liquid')); }
   return centreGroup(new THREE.Group().add(g));
 }
+// a rounded rect inset by d (and ex more at its -x end), as [x, y] points: 9 per corner, 16 / 24 segments per short /
+// long side, the same count at every inset, so rings of it join as strips
+function brdRing(W, D, r, d, ex) { const a = W / 2 - d - ex / 2, b = D / 2 - d, cx = ex / 2, rc = Math.max(0.45 * r, r - d), NC = 8, P = [];   // inside the groove the corners keep 45 % of the outline radius (a router groove is round, not square)
+  const C = [[cx + a - rc, -b + rc, -Math.PI / 2], [cx + a - rc, b - rc, 0], [cx - a + rc, b - rc, Math.PI / 2], [cx - a + rc, -b + rc, Math.PI]];
+  C.forEach(([x, y, a0], k) => { for (let i = 0; i <= NC; i++) { const t = a0 + Math.PI / 2 * i / NC; P.push([x + rc * Math.cos(t), y + rc * Math.sin(t)]); }
+    const [nx, ny, na] = C[(k + 1) % 4], ns = k % 2 ? 24 : 16, e0 = P[P.length - 1], e1 = [nx + rc * Math.cos(na), ny + rc * Math.sin(na)];
+    for (let i = 1; i < ns; i++) P.push([e0[0] + (e1[0] - e0[0]) * i / ns, e0[1] + (e1[1] - e0[1]) * i / ns]); });
+  return P; }
+// a slot along y (the board's width) centred at x = sx: half length hl, half width sr, counter-clockwise
+function brdSlot(sx, hl, sr) { const P = [], c = hl - sr; for (let i = 0; i <= 12; i++) { const t = Math.PI * i / 12; P.push([sx + sr * Math.cos(t), c + sr * Math.sin(t)]); }
+  for (let i = 0; i <= 12; i++) { const t = Math.PI + Math.PI * i / 12; P.push([sx + sr * Math.cos(t), -c + sr * Math.sin(t)]); } return P; }
+// rings [{ P, y }] (outside / bottom first, going up and in) joined as ONE smooth closed strip, faces outward; [x, y] -> world (x, y, -y)
+function brdStrip(rings) { const n = rings[0].P.length, pos = [], idx = [];
+  rings.forEach(({ P, y }) => P.forEach(([x, z]) => pos.push(x, y, -z)));
+  for (let k = 0; k < rings.length - 1; k++) for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = k * n + i, b = k * n + j, c = (k + 1) * n + j, d = (k + 1) * n + i; idx.push(a, b, c, a, c, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
+// a flat cap at height y over an outline with holes (the same [x, y] points as the rings, so it meets them exactly)
+function brdCap(outer, holes, y, up) { const s = new THREE.Shape(outer.map(([x, z]) => new THREE.Vector2(x, z)));
+  for (const h of holes) s.holes.push(new THREE.Path(h.map(([x, z]) => new THREE.Vector2(x, z))));
+  const g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2); g.translate(0, y, 0);
+  if (!up) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } const nm = g.attributes.normal; for (let i = 0; i < nm.count; i++) nm.setY(i, -nm.getY(i)); }
+  return g; }
 function glassMesh(P) {
   // (12-06, the user: the flute's bowl ended in a straight piece then a hard 45-degree crease into the stem; a DOT at the
   // centre of the drink's top) every stemmed glass is ONE smooth spline: the foot's rim, its top rising in a fillet into
@@ -8805,7 +8843,7 @@ const BRD_DEF = { kind: 'board', w: 0.4, d: 0.28, t: 0.02 };
 const BRD_PRESETS = [['Cutting board', {}], ['Butcher block', { kind: 'butcher', w: 0.45, d: 0.32, t: 0.05 }], ['Round paddle board', { kind: 'paddle', w: 0.42, d: 0.28, t: 0.018 }], ['Small board', { w: 0.28, d: 0.2, t: 0.015 }]];
 const BRD_TABS = [{ id: 'shape', name: 'Board', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['board', 'Board with groove'], ['butcher', 'End-grain block'], ['paddle', 'Round with handle']] },
   srow('w', 'Length', 0.2, 0.7, 0.005), srow('d', 'Width', 0.12, 0.5, 0.005), srow('t', 'Thickness', 0.01, 0.08, 0.001)] }];
-const boardWords = P => P.kind === 'butcher' ? 'A thick end-grain wooden butcher block with a checker of grain squares.' : P.kind === 'paddle' ? 'A round wooden cutting board with a handle and a hanging hole.' : 'A wooden cutting board with rounded corners and a juice groove.';
+const boardWords = P => P.kind === 'butcher' ? 'A thick end-grain wooden butcher block with a checker of grain squares.' : P.kind === 'paddle' ? 'A round wooden cutting board with a handle and a hanging hole.' : (P.w >= 0.25 ? 'A wooden cutting board with rounded edges, a carved juice groove, a handle slot at one end and four rubber feet.' : 'A wooden cutting board with rounded edges, a carved juice groove and four rubber feet.');
 const GLS_DEF = { kind: 'tumbler', dia: 0.08, h: 0.1, fill: 0 };
 const GLS_PRESETS = [['Tumbler', {}], ['Glass of water', { fill: 0.7 }], ['Wine glass', { kind: 'wine', dia: 0.085, h: 0.2 }], ['Glass of red wine', { kind: 'wine', dia: 0.085, h: 0.2, fill: 0.4 }], ['Champagne flute', { kind: 'flute', dia: 0.07, h: 0.23 }],
   ['Pint glass', { kind: 'pint', dia: 0.088, h: 0.15 }], ['Shot glass', { kind: 'shot', dia: 0.048, h: 0.06 }],
