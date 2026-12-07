@@ -12038,22 +12038,46 @@ function guitarMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 function micHead(zoneG) { const g = new THREE.Group(), V2 = (x, y) => new THREE.Vector2(x, y);
-  g.add(tagMesh(new THREE.LatheGeometry([[0.0005, 0], [0.0105, 0], [0.0115, 0.002], [0.0118, 0.016], [0.0125, 0.02], [0.0175, 0.13], [0.019, 0.134], [0.019, 0.142], [0.0005, 0.142]].map(([r, y]) => V2(r, y)), 40), 'cap'));
+  g.add(tagMesh(new THREE.LatheGeometry([[0.0005, 0], [0.0105, 0], [0.0115, 0.002], [0.0118, 0.016], [0.0125, 0.02], [0.0175, 0.13], [0.019, 0.134], [0.019, 0.142], [0.0005, 0.142]].map(([r, y]) => V2(r, y)), 64), 'cap'));   // (12-07 bath) 64 sides (40 showed flats beside the clip)
   const gr = new THREE.SphereGeometry(0.026, 96, 64); fdDisp(gr, p => { const r = p.length(), la = Math.acos(clamp(p.y / r, -1, 1)), lo = Math.atan2(p.z, p.x), m = Math.abs(Math.sin(la * 34)) * Math.abs(Math.sin(lo * 30 * Math.sin(la) + 0.0)); if (m > 0.85) p.multiplyScalar(1 - 0.012); });
-  gr.computeVertexNormals(); gr.translate(0, 0.162, 0); g.add(tagMesh(gr, zoneG)); return g; }
+  gr.computeVertexNormals(); fmSmoothSeams(gr); gr.translate(0, 0.162, 0); g.add(tagMesh(gr, zoneG)); return g; }   // (12-07 bath) fmSmoothSeams: the grille's pole showed a star from above
 function micMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = P.h, V2 = (x, y) => new THREE.Vector2(x, y);
-  let top, tilt = new THREE.Euler(0.55, 0, 0);
+  let top;
   if (P.stand === 'round') { add(tagMesh(new THREE.LatheGeometry([[0.0005, 0], [0.125, 0], [0.128, 0.006], [0.12, 0.016], [0.06, 0.03], [0.02, 0.036], [0.0005, 0.036]].map(([r, y]) => V2(r, y)), 64), 'foot'));
     add(tagMesh(muRod(muV(0, 0.02, 0), muV(0, H * 0.62, 0), 0.012, 20), 'label')); add(tagMesh(muRod(muV(0, H * 0.6, 0), muV(0, H, 0), 0.0085, 18), 'label'));
     add(tagMesh(new THREE.CylinderGeometry(0.019, 0.019, 0.045, 20).translate(0, H * 0.62, 0), 'foot')); top = muV(0, H, 0);
   } else { const st = stStand(H * 0.72, 0.36); add(st.g); const piv = st.top.clone().add(muV(0, 0.03, 0)), ang = 25 * Math.PI / 180, L1 = 0.55, L2 = 0.2, d = muV(0, Math.sin(ang), Math.cos(ang));
     add(sfBox(0.04, 0.05, 0.035, 0, st.top.y - 0.005, 0, 'foot', 0.004)); const a = piv.clone().addScaledVector(d, -L2), b = piv.clone().addScaledVector(d, L1);
-    add(tagMesh(muRod(a, b, 0.009, 16, 60), 'label')); add(tagMesh(muRod(a.clone().addScaledVector(d, -0.04), a.clone().addScaledVector(d, 0.03), 0.022, 24), 'foot')); top = b; tilt = new THREE.Euler(1.15, 0, 0); }
-  const clip = new THREE.Group(); clip.position.copy(top); add(clip);
-  clip.add(sfBox(0.016, 0.02, 0.016, 0, -0.004, 0, 'foot', 0.003));
-  const mic = micHead(P.grille === 'dark' ? 'cap' : 'label'); mic.position.set(0, 0.012, 0.0); mic.rotation.copy(tilt); clip.add(mic);
-  const cl = new THREE.Group(); cl.rotation.copy(tilt); cl.position.set(0, 0.012, 0); clip.add(cl); cl.add(sfBox(0.03, 0.05, 0.03, 0, 0.0, 0, 'foot', 0.004));
+    add(tagMesh(muRod(a, b, 0.009, 16, 60), 'label')); add(tagMesh(muRod(a.clone().addScaledVector(d, -0.04), a.clone().addScaledVector(d, 0.03), 0.022, 24), 'foot')); top = b; }
+  // (12-07 bath) THE CLIP (the user: "usually the clip holds the mic somewhere in the MIDDLE, not at the end"; it was a
+  // 3 x 5 x 3 cm box on the mic's tail): a stand-adapter clip of the usual stage kind. A socket sleeved 12 mm over the stand's top
+  // along its axis, a tongue up to a swivel (two cheeks, a thumb knob on one side, the pin head on the other), a
+  // neck, and a C cradle 28 mm long gripping the handle 60 mm from its tail (42 % of it), open 100 deg on the side away
+  // from the swivel, its bore following the handle's taper 0.2 mm off it, its lips rounded. The tail shows behind the
+  // cradle. The swivel sets the mic's tilt: 31.5 deg from upright on the round stand (as before); LEVEL on the boom (the
+  // boom rises 25 deg and the clip turns the mic down to level; in line with the boom the clip would have folded flat)
+  const sa = P.stand === 'round' ? 0 : 65 * Math.PI / 180, th = P.stand === 'round' ? 0.55 : Math.PI / 2, gm = Math.PI / 2 - (th - sa);   // the socket's tilt from upright, the mic's, the swivel's lift from square to the socket
+  const rodR = P.stand === 'round' ? 0.0085 : 0.009, yp = 0.025, ya = 0.03, yg = 0.06, hr = y => 0.0125 + 0.005 * (y - 0.02) / 0.11;   // pin height, the cradle's axis over the pin, the grip (from the tail), the handle's radius
+  const disc = (r, w) => new THREE.LatheGeometry([[0.00002, -w / 2], [r - 0.0008, -w / 2], [r - 0.0002, -w / 2 + 0.0003], [r, -w / 2 + 0.0009], [r, w / 2 - 0.0009], [r - 0.0002, w / 2 - 0.0003], [r - 0.0008, w / 2], [0.00002, w / 2]].map(([a, b]) => V2(a, b)), 32).rotateZ(Math.PI / 2);   // a round-edged disc across x
+  const clip = new THREE.Group(); clip.position.copy(top); clip.rotation.x = sa; add(clip);
+  clip.add(tagMesh(new THREE.LatheGeometry([[0.0005, 0], [rodR, 0], [rodR, -0.012], [0.0098, -0.012], [0.0105, -0.0112], [0.0105, 0.0145], [0.0095, 0.016], [0.0005, 0.016]].map(([r, y]) => V2(r, y)), 48), 'foot'));   // the socket over the stand's top
+  { const tg = fmRoundBox(0.0064, yp - 0.0155, 0.014, 0.0012, 0.001, null, 'foot'); tg.geometry.translate(0, 0.0155, 0); clip.add(tg); clip.add(tagMesh(disc(0.007, 0.0064).translate(0, yp, 0), 'foot')); }   // the tongue, round about the pin
+  const sw = new THREE.Group(); sw.position.set(0, yp, 0); sw.rotation.x = -gm; clip.add(sw);
+  for (const sx of [-1, 1]) { const ch = fmRoundBox(0.0025, 0.016, 0.014, 0.0011, 0.001, null, 'foot'); ch.geometry.translate(sx * 0.00445, -0.008, 0); sw.add(ch); }   // the cheeks either side of the tongue
+  sw.add(tagMesh(disc(0.0068, 0.0055).translate(0.00845, 0, 0), 'foot')); sw.add(tagMesh(disc(0.0038, 0.002).translate(-0.0067, 0, 0), 'foot'));   // the thumb knob and the pin head, flush on the cheeks (the pin itself is hidden, so not built)
+  { const nk = fmRoundBox(0.012, 0.01, 0.016, 0.002, 0.001, null, 'foot'); nk.geometry.translate(0, 0.004, 0); sw.add(nk); }   // the neck, 1.5 mm into the cradle's wall
+  { const L = 0.028, tw = 0.003, f0 = 50 * Math.PI / 180, pts = [], idx = [], NC = 28, rows = [];   // the C cradle round the axis (0, ya, z), z along the mic
+    const sec = w => { const c = L / 2 - tw / 2, o = []; for (let k = 0; k < 4; k++) o.push([w, -c + 2 * c * k / 4]); for (let k = 0; k < 10; k++) { const a = Math.PI * k / 10; o.push([w * Math.cos(a), c + w * Math.sin(a)]); }
+      for (let k = 0; k < 4; k++) o.push([-w, c - 2 * c * k / 4]); for (let k = 0; k < 10; k++) { const a = Math.PI + Math.PI * k / 10; o.push([w * Math.cos(a), -c + w * Math.sin(a)]); } return o; };   // a stadium (half-width w across the wall), counter-clockwise
+    const rm = hr(yg) + 0.0002 + tw / 2, e0 = tw / 2 / rm, NB = 80;
+    for (let k = 6; k >= 0; k--) { const b = Math.PI / 2 * k / 6; rows.push([f0 + e0 * (1 - Math.sin(b)), tw / 2 * Math.cos(b)]); }   // the first lip, from its edge
+    for (let k = 1; k < NB; k++) rows.push([f0 + e0 + (2 * Math.PI - 2 * f0 - 2 * e0) * k / NB, tw / 2]);
+    for (let k = 0; k <= 6; k++) { const b = Math.PI / 2 * k / 6; rows.push([2 * Math.PI - f0 - e0 * (1 - Math.sin(b)), tw / 2 * Math.cos(b)]); }   // the other lip, to its edge
+    for (const [f, w] of rows) for (const [dr, z] of sec(w)) { const r = hr(yg + z) + 0.0002 + tw / 2 + dr; pts.push(r * Math.sin(f), ya + r * Math.cos(f), z); }
+    for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < NC; j++) { const a = i * NC + j, b = i * NC + (j + 1) % NC; idx.push(a, b, a + NC, b, b + NC, a + NC); }
+    const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); cg.setIndex(idx); cg.computeVertexNormals(); fmSmoothSeams(cg); sw.add(tagMesh(cg, 'foot')); }   // smooth seams: the lips' edge rows are collapsed onto one line
+  const mic = micHead(P.grille === 'dark' ? 'cap' : 'label'); mic.position.set(0, ya, -yg); mic.rotation.x = Math.PI / 2; sw.add(mic);   // its tail 60 mm behind the cradle's middle
   return centreGroup(new THREE.Group().add(g));
 }
 function drumMesh(P) {
