@@ -40506,7 +40506,9 @@ function flamingoGeo(stance) {
   const beak = chain([[0.044, 0.254, 0, 0.0043], [0.055, 0.251, 0, 0.0037], [0.06, 0.243, 0, 0.0027], [0.0585, 0.2365, 0, 0.0019]], 10);
   // a standing leg: down from the body to the ankle (it bends BACK), on to the foot; z = its side
   const standLeg = zs => chain([[0.002, 0.14, zs, 0.0034], [-0.001, 0.105, zs, 0.0022], [-0.004, 0.076, zs, 0.0026], [0, 0.035, zs, 0.002], [0.002, 0.004, zs, 0.0021]], 12);
-  const legA = standLeg(0.005), legB = two ? standLeg(-0.005) : chain([[0, 0.142, -0.006, 0.003], [-0.008, 0.12, -0.009, 0.0022], [-0.014, 0.106, -0.01, 0.0026], [0, 0.112, -0.01, 0.002], [0.014, 0.124, -0.009, 0.0021]], 12);
+  // (12-07 tear list) the tucked leg folds up BESIDE its shank (z -0.011 -> -0.015, was on it at -0.01) and is a little
+  // thicker (2.6-3 mm): the two parts lay a sub-grid gap apart and tore (4 non-manifold edges at -12..4,110-115,-8..-12 mm)
+  const legA = standLeg(0.005), legB = two ? standLeg(-0.005) : chain([[0, 0.142, -0.006, 0.003], [-0.008, 0.12, -0.009, 0.0026], [-0.014, 0.106, -0.011, 0.003], [0, 0.112, -0.014, 0.0025], [0.014, 0.124, -0.015, 0.0024]], 12);
   const foot = (x, y, z, fz) => sdEllF(x, y, z, 0.01, 0.0025, fz, 0.012, 0.0025, 0.0072);   // webbed, flat on the floor
   const parts = (x, y, z, z0) => {
     // (a 62 mm body looked small under the long neck: 70 mm)
