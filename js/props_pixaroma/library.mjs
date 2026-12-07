@@ -41160,35 +41160,97 @@ function outrMesh(P) {
       for (const s of [-1, 1]) pg.add(tagMesh(new THREE.SphereGeometry(0.017, 14, 8).translate(-0.85, 0.017, s * 0.055), 'label'));
       pg.rotation.y = a; pg.position.set(x, yRim(0) - depth(0), z + dz); add(pg); } }   // on the sand: level with the keel's lowest point
   g.scale.setScalar(clamp(+P.size || 1, 0.06, 1.3)); return centreGroup(new THREE.Group().add(g)); }
-// ---- TIKI BAR: a bamboo bar hut: a counter faced with bamboo poles, a wooden top, four bamboo posts, a layered
-// thatched roof with a ragged fringe, three bamboo bar stools and two tiki mugs on the counter
-const TBAR_ZONES = 'Zones colours: blue = the bamboo and the tiki mugs, yellow = the thatched roof and the paper umbrellas, green = the counter top and the stool seats, purple = the drinks.';
-const TBAR_DEF = { stools: 3, mugs: 'yes', size: 1 };
-const TBAR_PRESETS = [['Tiki bar', {}], ['Tiki bar, no stools', { stools: 0, mugs: 'no' }], ['Tiki bar model', { size: 0.08 }]];
-const TBAR_TABS = [{ id: 'shape', name: 'Bar', rows: [srow('stools', 'Stools', 0, 4, 1, { int: true }), { k: 'mugs', l: 'Mugs', type: 'choice', opts: [['yes', 'Two tiki mugs on it'], ['no', 'None']] }, srow('size', 'Size', 0.05, 1.3, 0.01)] }];
-const tbarWords = P => { const n = Math.round(P.stools); return `A tiki bar hut about ${P.size < 0.3 ? `${Math.round(345 * P.size)} cm` : `${Math.round(34.5 * P.size) / 10} m`} tall: a bar counter faced with bamboo poles under a wooden top, four bamboo posts holding a layered thatched roof with a ragged fringe${n ? `, ${n} bamboo bar stool${n > 1 ? 's' : ''} in front` : ''}${P.mugs === 'yes' ? ', two tiki mugs on the counter' : ''}.`; };
+// ---- TIKI BAR: a bamboo bar hut: a counter faced with bamboo poles, a wooden top, four bamboo posts, a hip roof of three
+// thatch tiers with a straw fringe and a bound top knot, three bamboo bar stools and two tiki mugs on the counter; or a round
+// PALAPA umbrella bar: a round counter round a central pole holding one cone of thatch
+const TBAR_ZONES = 'Zones colours: blue = the bamboo and the tiki mugs, yellow = the thatched roof, its fringe and top knot, and the paper umbrellas, green = the counter top and the stool seats, purple = the drinks.';
+const TBAR_DEF = { kind: 'hut', stools: 3, mugs: 'yes', size: 1 };
+// (12-07, the user: the model preset was the same bar, only smaller) the model is a ROUND PALAPA umbrella bar
+const TBAR_PRESETS = [['Tiki bar', {}], ['Tiki bar, no stools', { stools: 0, mugs: 'no' }], ['Palapa umbrella bar model', { kind: 'palapa', stools: 4, size: 0.08 }]];
+const TBAR_TABS = [{ id: 'shape', name: 'Bar', rows: [{ k: 'kind', l: 'Bar', type: 'choice', opts: [['hut', 'A hut with a hip roof'], ['palapa', 'A round palapa umbrella bar']] }, srow('stools', 'Stools', 0, 4, 1, { int: true }), { k: 'mugs', l: 'Mugs', type: 'choice', opts: [['yes', 'Two tiki mugs on it'], ['no', 'None']] }, srow('size', 'Size', 0.05, 1.3, 0.01)] }];
+const tbarWords = P => { const n = Math.round(P.stools), pal = P.kind === 'palapa', h = pal ? 377 : 370, ht = P.size < 0.3 ? `${Math.round(h * P.size)} cm` : `${Math.round(h / 10 * P.size) / 10} m`;
+  const st = n ? `, ${n} bamboo bar stool${n > 1 ? 's' : ''} ${pal ? 'around it' : 'in front'}` : '', mg = P.mugs === 'yes' ? ', two tiki mugs on the counter' : '';
+  return pal ? `A round palapa umbrella bar about ${ht} tall: a round bar counter faced with bamboo poles under a wooden top, round a central pole holding one cone of thatch with a straw fringe and a bound top knot${st}${mg}.`
+    : `A tiki bar hut about ${ht} tall: a bar counter faced with bamboo poles under a wooden top, four bamboo posts holding a hip roof of three tidy thatch tiers, a straw fringe along the eave and a bound top knot${st}${mg}.`; };
 function tkBamboo(h, r, seg = 12) { const pr = [[0, 0]]; for (let i = 0; i <= 40; i++) { const y = h * i / 40, k = (y % 0.3) / 0.3; pr.push([r + 0.12 * r * (Math.exp(-(((k - 0.985) / 0.03) ** 2)) + Math.exp(-((k / 0.03) ** 2))), y]); } pr.push([0, h]); return fdLathe(pr, seg); }
-function tkThatch(ax, az, bx, bz, y0, y1, seed) {   // a solid frustum of thatch, squarish rings, a ragged bottom edge
-  const rnd = rng(seed), M = 120, jag = [], rows = []; for (let j = 0; j < M; j++) jag.push(0.02 + 0.05 * rnd());
-  const ring = (hx, hz, y, jg) => { const o = []; for (let j = 0; j < M; j++) { const f = 2 * Math.PI * j / M, c = Math.cos(f), s = Math.sin(f), st = 1 + 0.012 * Math.sin(53 * f);
-    o.push([hx * st * Math.sign(c) * Math.abs(c) ** 0.25, y - (jg ? jag[j] : 0), hz * st * Math.sign(s) * Math.abs(s) ** 0.25]); } return o; };
-  rows.push(ring(ax, az, y0, true)); rows.push(ring(ax * 0.99, az * 0.99, y0 + 0.03, false));
-  for (let k = 1; k <= 6; k++) { const t = k / 6; rows.push(ring(ax + (bx - ax) * t, az + (bz - az) * t, y0 + 0.03 + (y1 - y0 - 0.03) * t, false)); }
-  return swLoops(rows, COL.label, false); }
+// (12-07, the user on the roof: accordion-fold hip corners, sawtooth eaves) a tier of thatch over a ROUNDED RECTANGLE
+// (corner radius rf x the shorter half side; rf 1 on a square = round) with the SAME number of points on each side and each
+// corner in every ring, spaced by length: the superellipse sampled by angle put most of its 120 points in the four corners,
+// and a 53-wave wobble on each one pleated them like an accordion. Three courses of straw BUNDLES, each ending in a thick
+// drip edge (the coordinator: "a smooth plastic sheet with fine, even pinstripes"); fr > 0 hangs a fringe of TUFTS under the
+// eave, each its own length with a soft round tip (a random 2-7 cm drop per point read as saw teeth).
+// tbRR: [x, z, nx, nz] round the outline from +x towards +z, cnt[k] points on each of its 9 pieces
+function tbRR(hx, hz, rc, cnt) { rc = Math.max(0, Math.min(rc, hx, hz)); const sx = hx - rc, sz = hz - rc, o = [];
+  const arc = (cx, cz, a0) => t => { const a = a0 + t * Math.PI / 2; return [cx + rc * Math.cos(a), cz + rc * Math.sin(a), Math.cos(a), Math.sin(a)]; };
+  const S = [t => [hx, t * sz, 1, 0], arc(sx, sz, 0), t => [sx - 2 * sx * t, hz, 0, 1], arc(-sx, sz, Math.PI / 2), t => [-hx, sz - 2 * sz * t, -1, 0],
+    arc(-sx, -sz, Math.PI), t => [-sx + 2 * sx * t, -hz, 0, -1], arc(sx, -sz, 1.5 * Math.PI), t => [hx, -sz + sz * t, 1, 0]];
+  S.forEach((f, k) => { for (let i = 0; i < cnt[k]; i++) o.push(f(i / cnt[k])); }); return o; }
+function tbRRLen(hx, hz, rc) { rc = Math.max(0, Math.min(rc, hx, hz)); const sx = hx - rc, sz = hz - rc, q = Math.PI / 2 * rc; return [sz, q, 2 * sx, q, 2 * sz, q, 2 * sx, q, sz]; }
+function tkThatch(ax, az, bx, bz, y0, y1, seed, rf = 0.35, fr = 0) {
+  const g = new THREE.Group(), rnd = rng(seed), rcAt = (hx, hz) => rf * Math.min(hx, hz), rc0 = rcAt(ax, az), L0 = tbRRLen(ax, az, rc0), cnt = st => L0.map(l => l < 1e-6 ? 0 : Math.max(2, Math.round(l / st)));
+  const arcs = P => { const u = [0]; for (let j = 1; j < P.length; j++) u.push(u[j - 1] + Math.hypot(P[j][0] - P[j - 1][0], P[j][1] - P[j - 1][1])); return [u, u[u.length - 1] + Math.hypot(P[0][0] - P[P.length - 1][0], P[0][1] - P[P.length - 1][1])]; };
+  // BUNDLES of straw round the loop: widths w0-w1 m (fitted to whole bundles), each its own height h, 1-3 strands k, drop d
+  const bundles = (P, w0, w1) => { const w = []; let s = 0; while (s < P - 0.5 * w0) { const v = w0 + (w1 - w0) * rnd(); w.push(v); s += v; } const k = P / s; let a = 0;
+    return w.map(v => { const o = { a, w: v * k, h: 0.55 + 0.45 * rnd(), k: 1 + Math.floor(rnd() * 3), d: rnd() }; a += v * k; return o; }); };
+  // per point j (one strand from eave to peak: every ring has the same points): a rounded hump per bundle with a deeper groove
+  // between bundles and its strands on it (hu), and the bundle's drop (dr); smooth over 6 mm points, no noise
+  const shape = (u, B) => { const hu = new Float32Array(u.length), dr = new Float32Array(u.length); let b = 0;
+    for (let j = 0; j < u.length; j++) { while (b < B.length - 1 && u[j] >= B[b + 1].a) b++; const q = B[b], f = Math.min(1, Math.max(0, (u[j] - q.a) / q.w)), s = Math.sin(Math.PI * f);
+      hu[j] = q.h * Math.pow(s, 0.7) * (0.8 + 0.2 * (0.5 - 0.5 * Math.cos(2 * Math.PI * q.k * f))); dr[j] = q.d * Math.pow(s, 0.8); } return [hu, dr]; };
+  const cB = cnt(0.006), [uB, PB] = arcs(tbRR(ax, az, rc0, cB)), pats = [0, 1, 2].map(() => shape(uB, bundles(PB, 0.06, 0.13)));
+  // a ring at tier height t into R: out along the outline's normal by off + the course's straw (hump x sa, fading on small
+  // rings), up by dy, down by the bundle's drop x dd
+  const ring = (R, t, off, dy, c, sa, dd = 0) => { const hx = ax + (bx - ax) * t, hz = az + (bz - az) * t, F = Math.min(1, (hx + hz) / (ax + az) / 0.5) ** 2, [hu, dr] = pats[c], y = y0 + (y1 - y0) * t + dy;
+    R.push(tbRR(hx, hz, rcAt(hx, hz), cB).map(([x, z, nx, nz], j) => { const o = off + 0.011 * sa * F * hu[j]; return [x + nx * o, y - dd * F * dr[j], z + nz * o]; })); };
+  // three COURSES, each its own closed solid laid over the one below: a wedge of straw ending in a thick rounded drip edge
+  // (about 5 cm seen from the side and below); an upper course's edge overhangs the course below by 5 cm with a shadow gap
+  // under it, and each course runs on, hidden 12 mm inside, up to the peak. (In ONE mesh the overhang's underside was a
+  // strip folded back against the course below: its triangles took opposite normals, 6691 pairs lit from opposite sides.)
+  const D = 0.05;
+  for (let c = 0; c < 3; c++) { const tc = c / 3, nT = c ? 0.04 : 0.047, nO = c ? D - 0.003 : -0.003, R = [];
+    if (c === 0) { ring(R, 0, -0.09, 0, 0, 0.6); ring(R, 0, -0.035, 0, 0, 1); ring(R, 0, -0.008, 0.007, 0, 1.2, 0.012); ring(R, 0, 0, 0.026, 0, 1.2, 0.012); }
+    else { ring(R, tc, -0.03, -0.01, c, 0.4); ring(R, tc, 0.45 * D, -0.012, c, 1); ring(R, tc, 0.9 * D, -0.006, c, 1.2, 0.012); ring(R, tc, D, 0.014, c, 1.2, 0.012); }
+    ring(R, tc, nO, nT, c, 1.1);
+    for (const k of [0.12, 0.35, 0.6, 0.85]) ring(R, tc + k / 3, nO * (1 - k) ** 1.2 - 0.004 * k, nT * (1 - k) ** 1.2, c, 1);
+    if (c < 2) { ring(R, tc + 1 / 3, -0.012, 0, c, 0); ring(R, 1, -0.012, 0, c, 0); } else ring(R, 1, 0, 0, c, 1);
+    g.add(swLoops(R, COL.label, false)); }
+  if (fr > 0) { const base = tbRR(ax, az, rc0, cnt(0.004)), [sA, Pm] = arcs(base), T = bundles(Pm, 0.04, 0.11), n = base.length, tl = new Float32Array(n), tb = new Float32Array(n); let b = 0;
+    // TUFTS 4-11 cm wide: each its own length (68-128 % of fr) and a soft round tip, bulging a little, a few strands on it
+    for (let j = 0; j < n; j++) { while (b < T.length - 1 && sA[j] >= T[b + 1].a) b++; const q = T[b], f = Math.min(1, Math.max(0, (sA[j] - q.a) / q.w)), s = Math.sin(Math.PI * f);
+      tl[j] = fr * (0.68 + 0.6 * q.d) * (0.8 + 0.2 * Math.pow(s, 0.6)); tb[j] = 0.005 * Math.pow(s, 0.7) + 0.0015 * (0.5 - 0.5 * Math.cos(2 * Math.PI * (q.k + 1) * f)); }
+    const row = (off, dy, h, bul) => base.map(([x, z, nx, nz], j) => { const o = off + bul * tb[j]; return [x + nx * o, y0 + dy - h * tl[j], z + nz * o]; });
+    // from inside the eave down the inside, round the hem (a row at its tip: a flat 1 cm hem between the two tall walls took
+    // their opposite normals, its two triangles lit from opposite sides), up the outside and back into the eave (both edges buried in it)
+    g.add(swLoops([row(-0.03, 0.02, 0, 0), row(-0.006, 0.004, 1, 0), row(-0.0025, 0, 1, 0.5), row(0.001, 0.004, 1, 1), row(0.004, 0, 0.5, 1), row(-0.01, 0.025, 0, 0)], COL.label, true)); }
+  return g; }
 function tbarMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 2.4, zf = 0.32, Hc = 1.05;
-  add(tagMesh(roundBoxGeo(W, Hc, 0.58, 0.02).translate(0, 0, zf - 0.06 - 0.29), 'glass'));
-  for (let x = -W / 2 + 0.03; x <= W / 2 - 0.02; x += 0.06) add(tagMesh(tkBamboo(Hc, 0.028).translate(x, 0, zf - 0.03), 'glass'));
-  add(tagMesh(roundBoxGeo(W + 0.2, 0.06, 0.72, 0.015).translate(0, Hc, zf - 0.3), 'foot'));
-  const px = 1.35, pz = 0.75, Hp = 2.35;
-  for (const [x, z] of [[-px, zf + 0.25], [px, zf + 0.25], [-px, -pz], [px, -pz]]) add(tagMesh(tkBamboo(Hp + 0.06, 0.05, 14).translate(x, 0, z), 'glass'));
-  add(tkThatch(2.05, 1.45, 1.3, 0.85, Hp, 2.8, 3)); add(tkThatch(1.5, 1.0, 0.8, 0.45, 2.7, 3.15, 5)); add(tkThatch(0.92, 0.58, 0.04, 0.03, 3.05, 3.45, 8));
-  const n = clamp(Math.round(P.stools), 0, 4);
-  for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 0.7, z = zf + 0.55;
-    add(tagMesh(fdLathe([[0, 0.71], [0.17, 0.71], [0.18, 0.73], [0.175, 0.76], [0, 0.765]], 32).translate(x, 0, z), 'foot'));
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 2.4, zf = 0.32, Hc = 1.05, pal = P.kind === 'palapa', n = clamp(Math.round(P.stools), 0, 4);
+  const stool = (x, z) => { add(tagMesh(fdLathe([[0, 0.71], [0.17, 0.71], [0.18, 0.73], [0.175, 0.76], [0, 0.765]], 32).translate(x, 0, z), 'foot'));
     for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2; add(chBar(mdvV(x + 0.17 * Math.cos(a), 0, z + 0.17 * Math.sin(a)), mdvV(x + 0.12 * Math.cos(a), 0.712, z + 0.12 * Math.sin(a)), 0.02, 0.018, 10, 'glass', false)); }
-    add(tagMesh(new THREE.TorusGeometry(0.17 - 0.05 * 0.3 / 0.712, 0.011, 8, 45).rotateX(Math.PI / 2).translate(x, 0.3, z), 'glass')); }
-  if (P.mugs === 'yes') for (const [x, sh] of [[-0.5, 'straight'], [0.55, 'barrel']]) { const m = tmugMesh({ shape: sh, drink: 'yes', size: 1 }); m.position.set(x, Hc + 0.06, zf - 0.2); add(m); }
+    add(tagMesh(new THREE.TorusGeometry(0.17 - 0.05 * 0.3 / 0.712, 0.011, 8, 45).rotateX(Math.PI / 2).translate(x, 0.3, z), 'glass')); };
+  // the top knot: the thatch's peak bundled and bound with a cord (it covers the tier's tip)
+  const knot = y => { add(tagMesh(fdLathe([[0, y - 0.06], [0.09, y - 0.06], [0.1, y - 0.02], [0.095, y + 0.02], [0.07, y + 0.045], [0.06, y + 0.1], [0.042, y + 0.16], [0.016, y + 0.205], [0, y + 0.22]], 32), 'label'));
+    add(tagMesh(new THREE.TorusGeometry(0.098, 0.008, 8, 40).rotateX(Math.PI / 2).translate(0, y - 0.01, 0), 'label')); };
+  const mug = (x, z, sh) => { const m = tmugMesh({ shape: sh, drink: 'yes', size: 1 }); m.position.set(x, Hc + 0.06, z); add(m); };
+  if (pal) { const ri = 0.62, ro = 1.0, rp = ro + 0.026, NPl = Math.round(2 * Math.PI * rp / 0.07);
+    add(tagMesh(fdLathe([[ri, 0], [ro, 0], [ro, Hc], [ri, Hc], [ri, 0]], 96), 'glass'));
+    for (let i = 0; i < NPl; i++) { const a = 2 * Math.PI * i / NPl; add(tagMesh(tkBamboo(Hc, 0.028, 10).translate(rp * Math.cos(a), 0, rp * Math.sin(a)), 'glass')); }
+    add(tagMesh(fdLathe([[ri - 0.05, Hc], [ro + 0.1, Hc], [ro + 0.1, Hc + 0.06], [ri - 0.05, Hc + 0.06], [ri - 0.05, Hc]], 96), 'foot'));
+    add(tagMesh(tkBamboo(3.5, 0.09, 16), 'glass'));   // the central pole, its top in the thatch
+    for (let k = 0; k < 8; k++) { const a = Math.PI / 8 + k * Math.PI / 4; add(chBar(mdvV(0.08 * Math.cos(a), 1.95, 0.08 * Math.sin(a)), mdvV(1.25 * Math.cos(a), 2.5, 1.25 * Math.sin(a)), 0.022, 0.022, 10, 'glass', false)); }   // the umbrella's braces
+    add(tkThatch(2.1, 2.1, 0.07, 0.07, 2.45, 3.55, 4, 1, 0.16)); knot(3.55);
+    for (let i = 0; i < n; i++) { const a = Math.PI / 2 + (i - (n - 1) / 2) * 0.62; stool(1.5 * Math.cos(a), 1.5 * Math.sin(a)); }
+    if (P.mugs === 'yes') for (const [a, sh] of [[Math.PI / 2 - 0.3, 'straight'], [Math.PI / 2 + 0.35, 'barrel']]) mug(0.86 * Math.cos(a), 0.86 * Math.sin(a), sh); }
+  else { add(tagMesh(roundBoxGeo(W, Hc, 0.58, 0.02).translate(0, 0, zf - 0.06 - 0.29), 'glass'));
+    for (let x = -W / 2 + 0.03; x <= W / 2 - 0.02; x += 0.06) add(tagMesh(tkBamboo(Hc, 0.028).translate(x, 0, zf - 0.03), 'glass'));
+    add(tagMesh(roundBoxGeo(W + 0.2, 0.06, 0.72, 0.015).translate(0, Hc, zf - 0.3), 'foot'));
+    const px = 1.35, pz = 0.75, Hp = 2.35;
+    for (const [x, z] of [[-px, zf + 0.25], [px, zf + 0.25], [-px, -pz], [px, -pz]]) add(tagMesh(tkBamboo(Hp + 0.06, 0.05, 14).translate(x, 0, z), 'glass'));
+    const yR = Hp - 0.035;   // a bamboo ring beam on the posts under the roof (the frame seen from below); the roof rests on it
+    for (const [a, b] of [[[-px, zf + 0.25], [px, zf + 0.25]], [[-px, -pz], [px, -pz]], [[-px, -pz], [-px, zf + 0.25]], [[px, -pz], [px, zf + 0.25]]]) add(chBar(mdvV(a[0], yR, a[1]), mdvV(b[0], yR, b[1]), 0.04, 0.04, 12, 'glass', false));
+    add(tkThatch(2.05, 1.45, 1.3, 0.85, Hp, 2.8, 3, 0.35, 0.14)); add(tkThatch(1.5, 1.0, 0.8, 0.45, 2.73, 3.18, 5)); add(tkThatch(0.92, 0.58, 0.04, 0.03, 3.11, 3.48, 8)); knot(3.48);
+    for (let i = 0; i < n; i++) stool((i - (n - 1) / 2) * 0.7, zf + 0.55);
+    if (P.mugs === 'yes') for (const [x, sh] of [[-0.5, 'straight'], [0.55, 'barrel']]) mug(x, zf - 0.2, sh); }
   g.scale.setScalar(clamp(+P.size || 1, 0.05, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- PAHU: a tall Polynesian drum (about 90 cm): a carved wooden body, a skin head laced with cords down to a band,
 // standing on carved columns over a round foot ring; or a PUNIU, the small Hawaiian knee drum: a coconut shell with a
@@ -44205,8 +44267,8 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   tiki: 'tiki statue tiki head totem pole carved idol polynesian hawaiian tropical wood carving',
   moai: 'moai easter island rapa nui stone head statue giant head monolith ahu pukao',
   tikimug: 'tiki mug cocktail mug ceramic tropical drink umbrella straw hawaiian',
-  outrigger: 'outrigger canoe boat polynesian hawaiian dugout paddle sail crab claw beach',
-  tikibar: 'tiki bar hut beach bar thatch thatched roof bamboo stools tropical cocktail bar',
+  outrigger: 'outrigger canoe boat polynesian hawaiian dugout paddle sail crab claw beach double hull double-hulled voyaging canoe',
+  tikibar: 'tiki bar hut beach bar thatch thatched roof bamboo stools tropical cocktail bar palapa umbrella bar round bar parasol',
   pahu: 'pahu drum polynesian hawaiian drum sharkskin tall drum percussion puniu coconut knee drum',
   tropicaldrink: 'tropical drink cocktail hurricane glass coconut umbrella pina colada mai tai straw pineapple',
   volcano: 'volcano eruption erupting lava crater mountain island science model smoke',
