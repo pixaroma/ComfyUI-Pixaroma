@@ -21035,7 +21035,7 @@ function spGrip(x0, x1, R, yc, col, tape = true) { const N = Math.max(8, Math.ro
   for (let i = 0; i <= N; i++) { const t = i / N, x = x0 + (x1 - x0) * t, e = Math.min(1, t / 0.03, (1 - t) / 0.04), lp = [];
     for (let j = 0; j < 64; j++) { const f = 2 * Math.PI * j / 64, k = ((f + Math.PI / 8) % (Math.PI / 4)) - Math.PI / 8, oct = Math.cos(Math.PI / 8) / Math.cos(k * 0.92), saw = tape ? 0.035 * sstep(0.75, 1, ((f / (2 * Math.PI) + (x - x0) / 0.028) % 1 + 1) % 1) : 0;
       const rr = R * (oct * 0.97 + 0.03) * (1 + saw) * Math.sqrt(Math.max(0.15, e)); lp.push([x, yc - rr * Math.cos(f), rr * Math.sin(f)]); }
-    rows.push(lp); }
+    rows.push(x1 < x0 ? lp.reverse() : lp); }   // (12-07 hunt) each ring reversed when the grip runs toward -x: swLoops winds outward only along +x (the racket's grip, x0 > x1, was inside out and drew dark in clay)
   return swLoops(rows, col, false); }
 // a ball of radius R; seam(p) -> extra radius (a groove or a felt seam), memo by key
 const SP_BALL = {};
