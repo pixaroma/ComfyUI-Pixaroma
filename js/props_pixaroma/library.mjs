@@ -15786,22 +15786,24 @@ const bustWords = () => 'A classical marble bust of a young man on a round socle
 // (small spheres, one mesh) over the cranium above a hairline that is high at the front and low at the nape.
 const bustSS = (a, b, t) => { const u = Math.min(1, Math.max(0, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
 function bustSurf(dx, dy, dz) {   // a unit direction -> the head's surface point (head centre at 0)
-  const low = bustSS(0.05, -0.95, dy), x = dx * 0.077 * (1 - 0.2 * low * low), y = dy * 0.115;
+  // (12-07 round 3, the user: a narrow V chin, no jaw) the lower face WIDENS at the jaw angles under the ears (+13 %,
+  // the reference: 0.87 of the cheek width at the mouth) instead of narrowing 20 %: a jaw line and a U chin, flat cheeks
+  const low = bustSS(0.05, -0.95, dy), jw = Math.exp(-(((dy + 0.6) / 0.2) ** 2)) * Math.exp(-(((dz - 0.1) / 0.45) ** 2)), x = dx * 0.077 * (1 + 0.13 * jw), y = dy * 0.115;
   let z = dz * (dz > 0 ? 0.098 : 0.104) + (dz > 0 ? dz * 0.024 * low * low : 0);   // (12-07 hunt) the lower face pushed 0.024 (0.045 put the mouth out like a snout over a flat upper face)
   const G = (cx, cy, sx, sy) => Math.exp(-((x - cx) ** 2) / (2 * sx * sx) - ((y - cy) ** 2) / (2 * sy * sy)), ax = Math.abs(x);
   // (12-07 hunt 2) the NOSE as a bridge, a tip and wings (a Gaussian ridge read as a wedge from the side and a strip from
   // the front): its height rises straight from the root to a rounded tip and curves under it to the lip (a quarter
   // ellipse, not a flat cut), a flat-topped section (|x|^2.5) widening to the tip, a ball for the tip, the wings beside it
   // with the groove round each, the nostrils as hollows under the tip
-  const tn = Math.min(1, Math.max(0, (0.009 - y) / 0.04)), sn = Math.min(1, Math.max(0, (-0.031 - y) / 0.0115)), nw = 0.0052 + 0.0033 * tn;
+  const tn = Math.min(1, Math.max(0, (0.009 - y) / 0.04)), sn = Math.min(1, Math.max(0, (-0.031 - y) / 0.015)), nw = 0.0052 + 0.0033 * tn;
   const nose = (y > -0.031 ? 0.02 * Math.pow(tn, 1.05) : 0.02 * Math.pow(Math.max(0, 1 - sn * sn), 0.75)) * Math.exp(-Math.pow((x * x) / (nw * nw), 1.25))
     + 0.0032 * G(0, -0.0305, 0.0062, 0.0058) + 0.0072 * (G(0.0115, -0.0365, 0.005, 0.0048) + G(-0.0115, -0.0365, 0.005, 0.0048))
     - 0.0022 * (G(0.0175, -0.035, 0.0022, 0.006) + G(-0.0175, -0.035, 0.0022, 0.006)) - 0.0015 * (G(0.0062, -0.0408, 0.003, 0.0018) + G(-0.0062, -0.0408, 0.003, 0.0018));
   const eu = (ax - 0.031) / 0.0125, ew = Math.max(0, 1 - eu * eu), ey = y - 0.002, es = Math.sqrt(ew);   // across the eye's almond: 0 at its corners
-  const lids = (0.0026 * Math.exp(-((ey - 0.0055 * es) ** 2) / (2 * 0.0018 ** 2)) + 0.0006 * Math.exp(-((ey + 0.0044 * es) ** 2) / (2 * 0.0016 ** 2))) * Math.min(1, 3 * ew);   // faded to 0 at the corners
+  const lids = (0.0021 * Math.exp(-((ey - 0.0058 * es) ** 2) / (2 * 0.0013 ** 2)) + 0.001 * Math.exp(-((ey + 0.0047 * es) ** 2) / (2 * 0.0013 ** 2))) * Math.min(1, 3 * ew);   // (round 3) crisper lids round a rounder eyeball   // faded to 0 at the corners
   const d = nose   // the nose (above)
-    - 0.012 * (G(0.031, 0.003, 0.013, 0.009) + G(-0.031, 0.003, 0.013, 0.009))   // the eye sockets
-    + 0.0085 * (G(0.031, 0.002, 0.0085, 0.0045) + G(-0.031, 0.002, 0.0085, 0.0045))   // (12-07 hunt) the blank eyeball carved IN the socket, an almond dome under the lid (a separate ball stood out of the face like a bead)
+    - 0.0105 * (G(0.031, 0.003, 0.013, 0.009) + G(-0.031, 0.003, 0.013, 0.009))   // the eye sockets
+    + 0.0105 * (G(0.031, 0.002, 0.009, 0.007) + G(-0.031, 0.002, 0.009, 0.007))   // (12-07 hunt) the blank eyeball carved IN the socket, an almond dome under the lid (a separate ball stood out of the face like a bead)
     + lids   // (12-07 hunt) the lids: a ridge along each almond's upper and lower arc, meeting at the corners
     + 0.006 * G(0, 0.014, 0.017, 0.011) + 0.002 * G(0, 0.013, 0.016, 0.008)   // the nose's root and the brows' middle filled: brow and nose in one line, the classical profile (no crease between the brows)
     - 0.0025 * (G(0.031, 0.0105, 0.012, 0.0026) + G(-0.031, 0.0105, 0.012, 0.0026))   // (12-07 hunt 2) the crease under the brow, over the upper lid: the eyes sit in shadow
@@ -15811,32 +15813,33 @@ function bustSurf(dx, dy, dz) {   // a unit direction -> the head's surface poin
     // (12-07 hunt 2) the MOUTH (it was a groove between two bumps): the philtrum, a shallow groove between two ridges down
     // from the nose; the upper lip with the two peaks of its cupid's bow; a fuller lower lip; the parting line and the
     // corners (5 cm wide); the hollow under the lower lip, over the chin
-    + 0.0007 * (G(0.0045, -0.0485, 0.0022, 0.0045) + G(-0.0045, -0.0485, 0.0022, 0.0045)) - 0.0004 * G(0, -0.0485, 0.0026, 0.0045)
+    + 0.0004 * (G(0.0045, -0.0485, 0.0022, 0.0045) + G(-0.0045, -0.0485, 0.0022, 0.0045)) - 0.0003 * G(0, -0.0485, 0.0026, 0.0045) + 0.0042 * G(0, -0.0405, 0.0035, 0.003)   // (round 3) the septum fills the dark notch under the nose
     + 0.0032 * G(0, -0.0578, 0.0115, 0.0028) + 0.0008 * (G(0.0048, -0.0551, 0.0032, 0.0018) + G(-0.0048, -0.0551, 0.0032, 0.0018))
     + 0.0048 * G(0, -0.0662, 0.0105, 0.0037)
     - 0.0022 * G(0, -0.0613, 0.0135, 0.0013) - 0.0022 * (G(0.0182, -0.0612, 0.003, 0.003) + G(-0.0182, -0.0612, 0.003, 0.003))
     - 0.0022 * G(0, -0.0748, 0.012, 0.0033);
   z += d * bustSS(0.35, 0.8, dz) + (0.018 * G(0, -0.097, 0.017, 0.011) + 0.008 * G(0, -0.101, 0.016, 0.006)) * bustSS(0.05, 0.4, dz)
-    + (0.007 * Math.exp(-(((y + 0.075) / 0.02) ** 2)) + 0.0075 * Math.exp(-(((y + 0.047) / 0.008) ** 2))) * Math.exp(-((x / 0.032) ** 2)) * bustSS(0.15, 0.55, dz);   // (12-07 hunt 2) the lips and chin forward onto the forehead's line, matched to a Greek profile (bust_ref_1207): they sat 8 mm behind it   // (12-07 hunt) a firm chin, its underside going back to the throat, faded on its own lower gate (the face's gate at dz 0.35-0.8 faded a 4 mm chin to nothing: the jaw ran back into the neck under the lips, a snout from the side)
+    + (0.007 * Math.exp(-(((y + 0.075) / 0.02) ** 2)) * Math.exp(-((x / 0.032) ** 2)) + 0.0068 * Math.exp(-(((y + 0.053) / 0.008) ** 2)) * Math.exp(-((x / 0.017) ** 2))) * bustSS(0.15, 0.55, dz);   // (round 3) the upper lip pushed only as wide as the mouth (6.4 cm wide it read as a moustache)   // (12-07 hunt 2) the lips and chin forward onto the forehead's line, matched to a Greek profile (bust_ref_1207): they sat 8 mm behind it   // (12-07 hunt) a firm chin, its underside going back to the throat, faded on its own lower gate (the face's gate at dz 0.35-0.8 faded a 4 mm chin to nothing: the jaw ran back into the neck under the lips, a snout from the side)
   return [x, y, z]; }
 const BUST_GEO = {};
 function bustMesh() {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, hc = [0, 0.47, 0.005];   // the head's centre
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, hc = [0, 0.495, 0.005];   // the head's centre (round 3: 2.5 cm higher, the neck shows from the front)
   add(tagMesh(new THREE.LatheGeometry([[0.001, 0], [0.11, 0], [0.11, 0.025], [0.085, 0.045], [0.06, 0.09], [0.075, 0.125], [0.095, 0.15], [0.001, 0.15]].map(([r, y]) => new THREE.Vector2(r, y)), 48), 'foot'));   // the socle
   // the chest, shoulders and neck as ONE sculpted SDF (12-06 fault hunt: "a smooth pillow with no shoulders or
   // collarbones, the head on a plain cylinder neck"): the chest, the deltoids, the trapezius sloping from the neck, the
   // pectorals, the collarbones as ridges with the notch between them; the classical bust cut, flat over the socle and
   // curving up under the shoulders
-  if (!BUST_GEO.torso) BUST_GEO.torso = sdNets((x, y, z) => { const ax = Math.abs(x);
+  if (!BUST_GEO.torso) BUST_GEO.torso = sdNets((x, y, z) => { const ax = Math.abs(x), sax = Math.sqrt(x * x + 0.0001);   // (round 3) a SMOOTH |x| for what crosses the middle (the plain one left a seam down the chest)
     let d = sdMin(sdEllF(x, y, z, 0, 0.25, 0.005, 0.15, 0.1, 0.082), sdEllF(ax, y, z, 0.15, 0.29, -0.004, 0.062, 0.052, 0.058), 0.03);
-    d = sdMin(d, sdRConeF(ax, y, z, [0.03, 0.36, -0.02], [0.15, 0.305, -0.01], 0.034, 0.03), 0.03);
-    d = sdMin(d, sdRConeF(x, y, z, [0, 0.31, -0.008], [0, 0.44, 0.0], 0.053, 0.046), 0.03);
-    d = sdMin(d, sdEllF(ax, y, z, 0.062, 0.245, 0.06, 0.07, 0.042, 0.022), 0.025);   // the pectorals, flat and broad
-    d = sdMin(d, sdRConeF(ax, y, z, [0.02, 0.318, 0.056], [0.125, 0.335, 0.026], 0.0065, 0.006), 0.018);   // the collarbones, soft ridges
-    d = sdMax(d, -sdEllF(x, y, z, 0, 0.322, 0.07, 0.014, 0.01, 0.012), 0.008);
+    d = sdMin(d, sdRConeF(sax, y, z, [0.03, 0.36, -0.02], [0.15, 0.305, -0.01], 0.034, 0.03), 0.03);
+    d = sdMin(d, sdRConeF(x, y, z, [0, 0.31, -0.008], [0, 0.468, 0.002], 0.056, 0.05), 0.03);   // the neck (round 3: up into the raised head, thicker)
+    d = sdMin(d, sdRConeF(sax, y, z, [0.042, 0.455, -0.012], [0.014, 0.338, 0.048], 0.011, 0.009), 0.02);   // the two neck muscles, from behind the ears to the notch
+    d = sdMin(d, sdEllF(sax, y, z, 0.062, 0.245, 0.06, 0.07, 0.042, 0.022), 0.025);   // the pectorals, flat and broad
+    d = sdMin(d, sdRConeF(sax, y, z, [0.02, 0.318, 0.056], [0.125, 0.335, 0.026], 0.0065, 0.006), 0.018);   // the collarbones, soft ridges
+    d = sdMax(d, -sdEllF(x, y, z, 0, 0.324, 0.068, 0.013, 0.008, 0.008), 0.01);   // the notch between the collarbones (round 3: shallower, it read as a hole)
     d = sdMax(d, (ax - 0.192) * 0.82 - (y - 0.285) * 0.57, 0.01);   // (12-07 hunt) the arm stumps CUT flat, slanting out and down (the deltoid balls ran round under the cut: balloon shoulders from the side and back)
     d = sdMax(d, -(z + 0.058) - 0.6 * Math.max(0, y - 0.33), 0.016);   // the back flattened below the neck (it was a round pillow from the side)
-    return sdMax(d, 0.146 + 0.09 * Math.max(0, (ax - 0.08) / 0.12) ** 2 - y, 0.008); }, [-0.24, 0.13, -0.1], [0.24, 0.45, 0.13], 0.003);
+    return sdMax(d, 0.146 + 0.09 * Math.max(0, (ax - 0.08) / 0.12) ** 2 - y, 0.008); }, [-0.24, 0.13, -0.1], [0.24, 0.48, 0.13], 0.003);
   add(tagMesh(BUST_GEO.torso.clone(), 'cap'));
   const head = new THREE.SphereGeometry(1, 256, 192).rotateY(-Math.PI / 2), hp = head.attributes.position, v = new THREE.Vector3();   // its seam turned to the back; (12-07 hunt) 256 x 192, about 2 mm a step on the face, so the eyes carved in it are smooth
   for (let i = 0; i < hp.count; i++) { v.fromBufferAttribute(hp, i);
@@ -15844,22 +15847,23 @@ function bustMesh() {
     if (sr > 1e-9) { const k = Math.sin(al2) / sr; v.set(v.x * k, v.y * k, Math.cos(al2)); }
     const [x, y, z] = bustSurf(v.x, v.y, v.z); hp.setXYZ(i, x + hc[0], y + hc[1], z + hc[2]); }
   head.computeVertexNormals(); add(tagMesh(head, 'cap'));
-  for (const s of [-1, 1]) {   // (12-07 hunt) the eyes are carved in the head's field now (no eyeball meshes)
-    // (12-07 hunt) the ear (it was one squashed ball, an oval disc on the side of the head): an egg-shaped plate narrowing
-    // down into the lobe, a rim (helix) over its top and down its back, thickest at the top, and the whole ear turned so
-    // its back edge stands off the head (its front edge goes into it)
-    const ear = new THREE.Group(), pl = new THREE.SphereGeometry(1, 28, 18).scale(0.0055, 0.028, 0.016), pp = pl.attributes.position, rim = [];
-    for (let k = 0; k < pp.count; k++) { const y = pp.getY(k); if (y < 0) pp.setZ(k, pp.getZ(k) * (1 - 0.45 * (-y / 0.028) ** 1.3)); }
-    pl.computeVertexNormals(); ear.add(tagMesh(pl, 'cap'));
-    for (let k = 0; k <= 40; k++) { const a = 0.55 + 3.5 * k / 40; rim.push(new THREE.Vector3(0.002, 0.0245 * Math.sin(a), 0.0135 * Math.cos(a))); }
-    ear.add(tagMesh(gaTube(rim, t => 0.0026 + 0.0022 * Math.sin(Math.PI * Math.min(1, t * 1.6)) ** 0.7 * (1 - 0.4 * t), 12, COL.cap, 60).geometry, 'cap'));
-    for (const e of [rim[0], rim[rim.length - 1]]) ear.add(tagMesh(new THREE.SphereGeometry(0.0027, 12, 8).translate(e.x, e.y, e.z), 'cap'));
-    ear.rotation.y = -s * 0.32; ear.position.set(s * 0.0785 + hc[0], -0.012 + hc[1], -0.01 + hc[2]); g.add(ear); }   // the head's side is at about 77 mm there
+  // (12-07 round 3, the user: "problems with the ears": flat paddles) each EAR is a small sculpted field, X out of the
+  // head, Z forward: the pinna (9 mm thick), the HELIX rim curling over its top and down its back to the lobe, the
+  // ANTIHELIX ridge inside it, the CONCHA bowl cut into it, the TRAGUS in front of the bowl, a soft LOBE; its top at the
+  // brow, its bottom at the nose base, turned so its back edge stands off the head, its front edge sunk into it
+  if (!BUST_GEO.ear) { const hel = mbSpline([[0.004, 0.008, 0.008, 0.0016], [0.006, 0.022, 0.006, 0.0022], [0.007, 0.03, -0.004, 0.0026], [0.007, 0.024, -0.014, 0.0026], [0.0065, 0.008, -0.018, 0.0025], [0.006, -0.008, -0.016, 0.0024], [0.005, -0.018, -0.011, 0.002]], 30);
+    const anti = mbSpline([[0.005, -0.012, -0.008, 0.0016], [0.0062, 0, -0.009, 0.0019], [0.0062, 0.01, -0.008, 0.0017], [0.0058, 0.019, -0.002, 0.0013]], 16);
+    const earF = (X, Y, Z) => { let d = sdEllF(X, Y, Z, 0.002, 0.002, -0.002, 0.0045, 0.03, 0.017);
+      d = sdMin(d, hel(X, Y, Z), 0.0015); d = sdMin(d, sdEllF(X, Y, Z, 0.003, -0.024, -0.003, 0.0045, 0.008, 0.007), 0.003);
+      d = sdMin(d, anti(X, Y, Z), 0.0012); d = sdMin(d, sdEllF(X, Y, Z, 0.005, -0.006, 0.01, 0.0025, 0.0035, 0.0025), 0.0015);
+      return sdMax(d, -sdEllF(X, Y, Z, 0.008, -0.003, 0.002, 0.005, 0.0095, 0.0075), 0.002); };
+    BUST_GEO.ear = [-1, 1].map(s => sdNets((x, y, z) => earF(s * x, y, z), [s > 0 ? -0.005 : -0.013, -0.035, -0.024], [s > 0 ? 0.013 : 0.005, 0.036, 0.017], 0.0008)); }
+  [-1, 1].forEach((s, k) => { const ear = tagMesh(BUST_GEO.ear[k].clone(), 'cap'); ear.rotation.y = -s * 0.32; ear.position.set(s * 0.0755 + hc[0], -0.01 + hc[1], -0.008 + hc[2]); g.add(ear); });
   // the hair: ONE cap over the skull in wavy locks combed in sweeping strands (700 identical balls read as bubble wrap),
   // rising out of the skin along a soft hairline (5 mm under the skin outside it)
   const hair = new THREE.SphereGeometry(1, 300, 220).rotateY(-Math.PI / 2), ha = hair.attributes.position;   // (12-07 hunt) 300 x 220: at 160 x 120 the 28-35 waves a turn, running ACROSS the grid, had under 5 points each and came out stair-stepped
   for (let i = 0; i < ha.count; i++) { v.fromBufferAttribute(ha, i); const dx = v.x, dy = v.y, dz = v.z;
-    const line = 0.2 + 0.35 * bustSS(0.3, 0.9, dz) - 0.65 * bustSS(-0.2, -0.8, dz), m = clamp((dy - line) / 0.14, 0, 1), th = Math.atan2(-0.835 * dy - 0.55 * dz, dx), ph = Math.acos(clamp(0.55 * dy - 0.835 * dz, -1, 1));   // angles about the WHORL at the back of the crown (about the top, the strands met in a starburst seen from above)
+    const line = 0.2 + 0.35 * bustSS(0.3, 0.9, dz) - 0.65 * bustSS(-0.2, -0.8, dz), m = bustSS(0, 0.3, dy - line), th = Math.atan2(-0.835 * dy - 0.55 * dz, dx), ph = Math.acos(clamp(0.55 * dy - 0.835 * dz, -1, 1));   // angles about the WHORL at the back of the crown (about the top, the strands met in a starburst seen from above)
     const wave = 0.5 + 0.5 * Math.sin(28 * th + 9 * ph + 2.2 * Math.sin(11 * ph + 3 * th)), curl = 0.5 + 0.5 * Math.sin(16 * ph + 3 * Math.sin(14 * th)), cw = clamp((ph - 0.12) / 0.5, 0, 1), off = -0.005 + m * (0.012 + 0.006 * cw * cw * (3 - 2 * cw) * wave * (0.6 + 0.4 * curl));   // the strands fade out at the crown (they met in a starburst)
     const [x, y, z] = bustSurf(dx, dy, dz); ha.setXYZ(i, x + dx * off + hc[0], y + dy * off + hc[1], z + dz * off + hc[2]); }
   hair.computeVertexNormals(); add(tagMesh(hair, 'label'));
