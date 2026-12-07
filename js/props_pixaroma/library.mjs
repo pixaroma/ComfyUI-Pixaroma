@@ -40578,11 +40578,13 @@ function lizardGeo(kind) {
       if (out > 0.006) return out; let d = Infinity; for (let i = 1; i < R.length; i++) d = Math.min(d, sdRConeF(x, y, z, R[i - 1], R[i], R[i - 1][3], R[i][3])); return d; }; };
   const tail = chain([[-0.026, 0.0075, 0, 0.0074], [-0.05, 0.0055, 0.008, 0.0055], [-0.072, 0.0038, 0.003, 0.0038], [-0.09, 0.0026, -0.01, 0.0026], [-0.1, 0.0019, -0.024, 0.0019]], 16);
   // a leg (shoulder -> elbow / knee -> wrist / ankle) and its five toes fanned round a direction, each with a flat round pad
-  const limb = (S, E, W, dir) => { const up = [[...S, 0.0034], [...E, 0.0029], [...W, 0.0025]], toes = [], b = Math.atan2(dir[1], dir[0]);
+  // (12-07 tear list) the legs a little thicker (3.6 / 3.2 / 2.7 mm, were 3.4 / 2.9 / 2.5) and the toes 1.6 -> 1.5 mm with
+  // 1.5 mm pads (were 1.4 -> 1.2, pads 1.3): on the 1 mm grid the toe tips and the elbow tore (10 non-manifold edges)
+  const limb = (S, E, W, dir) => { const up = [[...S, 0.0036], [...E, 0.0032], [...W, 0.0027]], toes = [], b = Math.atan2(dir[1], dir[0]);
     for (let t = 0; t < 5; t++) { const a = b - 0.9 + t * 0.45, L = t === 2 ? 0.0075 : 0.0062; toes.push([W[0] + Math.cos(a) * L, 0.0016, W[2] + Math.sin(a) * L]); }
     const leg = chain(up, 6), c = W, R = 0.014;
     return (x, y, z) => { const o = Math.sqrt((x - c[0]) ** 2 + (y - c[1]) ** 2 + (z - c[2]) ** 2) - R; let d = leg(x, y, z); if (o > d) return d;
-      for (const e of toes) d = Math.min(d, sdRConeF(x, y, z, [W[0], W[1], W[2]], e, 0.0014, 0.0012), sdEllF(x, y, z, e[0], 0.0013, e[2], 0.0019, 0.0013, 0.0019));
+      for (const e of toes) d = Math.min(d, sdRConeF(x, y, z, [W[0], W[1], W[2]], e, 0.0016, 0.0015), sdEllF(x, y, z, e[0], 0.0015, e[2], 0.0021, 0.0015, 0.0021));
       return d; }; };
   const front = limb([0.018, 0.0085, 0.009], [0.024, 0.0085, 0.024], [0.033, 0.0025, 0.028], [1, 0.55]);
   const hind = limb([-0.019, 0.0085, 0.009], [-0.023, 0.009, 0.027], [-0.012, 0.0025, 0.032], [0.55, 1]);
