@@ -27395,11 +27395,27 @@ function hoodDryerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   for (let k = 0; k < 5; k++) { const a = k * 2 * Math.PI / 5 + 0.3, c = Math.cos(a), s = Math.sin(a); bcStrut(add, fmV(0, 0.07, 0), fmV(0.28 * c, 0.07, 0.28 * s), 0.04, 'glass', 0.03);
     add(rwBox(0.04, 0.025, 0.04, 0.28 * c, 0.045, 0.28 * s, 'glass')); add(tagMesh(new THREE.CylinderGeometry(0.03, 0.03, 0.022, 24).rotateX(Math.PI / 2).rotateY(-a).translate(0.28 * c, 0.03, 0.28 * s), 'cap')); }
-  cnUp(add, 0, 0.055, 1.25, 0, 0.02, 'glass'); add(rwBox(0.04, 0.04, 0.25, 0, 1.22, 0.1, 'glass'));
+  // (12-07 mount audit, the cauldron fault: the post ran up THROUGH the hood to a bracket on its top, seen from below inside
+  // the hood, and the bracket sank 5 cm into it when tilted; the side knob stood 4 mm into it) the hood hangs in a U yoke as
+  // on a real salon dryer: the post stands behind the hood, an arm reaches forward over it to the yoke, whose two arms come
+  // down outside the hood to a pivot hub at each side; the hood's side bosses (4 mm into its 8 mm shell) turn in those hubs.
+  // Every point of the hood lies within 29 cm of that pivot line, so the yoke (32 cm over it) and the post (34 cm behind it)
+  // stay clear at any tilt
+  const YP = 1.02, ZP = 0.34, YA = YP + 0.32, XY = 0.31, cr = 0.06, yk = [];
+  cnUp(add, 0, 0.055, YA, 0, 0.02, 'glass'); add(tagMesh(new THREE.SphereGeometry(0.026, 24, 16).translate(0, YA, 0), 'glass'));   // the post and its top joint
+  add(fsCyl(0.011, ZP, 'z', 0, YA, ZP / 2, 'glass', 16));   // the arm, from inside the joint into the yoke's crossbar
+  for (let i = 0; i <= 6; i++) yk.push(fmV(-XY, YP + (YA - cr - YP) * i / 6, ZP));
+  for (let i = 1; i <= 8; i++) { const a = Math.PI - Math.PI / 2 * i / 8; yk.push(fmV(-XY + cr + cr * Math.cos(a), YA - cr + cr * Math.sin(a), ZP)); }
+  for (let i = 1; i < 8; i++) yk.push(fmV(-XY + cr + (2 * XY - 2 * cr) * i / 8, YA, ZP));
+  for (let i = 0; i <= 8; i++) { const a = Math.PI / 2 - Math.PI / 2 * i / 8; yk.push(fmV(XY - cr + cr * Math.cos(a), YA - cr + cr * Math.sin(a), ZP)); }
+  for (let i = 1; i <= 6; i++) yk.push(fmV(XY, YA - cr - (YA - cr - YP) * i / 6, ZP));
+  add(tagMesh(gaTube(yk, () => 0.014, 16, COL.glass, 200).geometry, 'glass'));   // the yoke, its ends inside the hubs
+  for (const s of [-1, 1]) add(fsCyl(0.024, 0.034, 'x', s * XY, YP, ZP, 'glass', 24));   // the pivot hubs
   const h = new THREE.Group(), [v] = lbVessel([[0.0002, 0], [0.12, 0.01], [0.2, 0.05], [0.25, 0.12], [0.27, 0.2], [0.27, 0.26]], 0.008);
-  h.add(tagMesh(v.geometry.rotateX(Math.PI), 'cap')); h.add(tagMesh(new THREE.TorusGeometry(0.272, 0.012, 8, 56).rotateX(Math.PI / 2).translate(0, -0.256, 0), 'glass'));
-  h.add(fsCyl(0.025, 0.03, 'x', 0.258, -0.12, 0, 'liquid', 24));
-  h.position.set(0, 1.24, 0.22); h.rotation.x = P.tilt === 'level' ? 0 : 0.45; g.add(h);
+  h.add(tagMesh(v.geometry.rotateX(Math.PI).translate(0, 0.22, 0), 'cap')); h.add(tagMesh(new THREE.TorusGeometry(0.272, 0.012, 16, 64).rotateX(Math.PI / 2).translate(0, 0.22 - 0.256, 0), 'glass'));
+  for (const s of [-1, 1]) h.add(fsCyl(0.014, 0.03, 'x', s * 0.281, 0, 0, 'glass', 20));   // the side bosses, 22 cm under the top, where the wall is upright
+  h.add(tagMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.03, 24).rotateZ(-Math.PI / 2).rotateY(-0.873).translate(0.281 * Math.cos(0.873), 0, 0.281 * Math.sin(0.873)), 'liquid'));   // the control knob, on the upright wall at the side front
+  h.position.set(0, YP, ZP); h.rotation.x = P.tilt === 'level' ? 0 : 0.45; g.add(h);
   return centreGroup(new THREE.Group().add(g));
 }
 function shampooSinkMesh(P) {
@@ -27411,9 +27427,12 @@ function shampooSinkMesh(P) {
   b.position.set(0, 0.72, 0.0); b.rotation.x = 0.25; g.add(b);
   add(gaTube([fmV(0, 0.84, -0.22), fmV(0, 1.12, -0.2), fmV(0, 1.14, -0.1), fmV(0, 1.06, -0.04)], () => 0.012, 10, COL.glass, 30));
   add(tagMesh(new THREE.CylinderGeometry(0.02, 0.016, 0.06, 16).translate(0, 1.03, -0.04), 'glass')); add(rwBox(0.12, 0.11, 0.06, 0, 0.77, -0.23, 'glass'));
-  if (P.chair === 'yes') { add(rwBox(0.55, 0.42, 0.55, 0, 0, 0.6, 'label')); add(lbAt(fmRoundBox(0.55, 0.1, 0.55, 0.04, 0.05, null, 'cap'), 0, 0.42, 0.6));
-    const bk = new THREE.Group(); bk.add(lbAt(fmRoundBox(0.52, 0.55, 0.1, 0.04, 0.05, null, 'cap'), 0, 0, 0.05)); bk.position.set(0, 0.48, 0.33); bk.rotation.x = -0.45; g.add(bk);
-    for (const sx of [-1, 1]) add(lbAt(fmRoundBox(0.08, 0.2, 0.5, 0.02, 0.04, null, 'cap'), sx * 0.3, 0.42, 0.6)); }
+  // the chair (12-07 mount audit: its 55 cm backrest leaned 18 cm into the bowl, its top 21 mm inside the hollow) stands
+  // 12.5 cm further out with a 36 cm backrest: its top stops 5 mm in front of the neck rest and 6 cm under it, where the
+  // neck lies back into the bowl
+  if (P.chair === 'yes') { add(rwBox(0.55, 0.42, 0.55, 0, 0, 0.725, 'label')); add(lbAt(fmRoundBox(0.55, 0.1, 0.55, 0.04, 0.05, null, 'cap'), 0, 0.42, 0.725));
+    const bk = new THREE.Group(); bk.add(lbAt(fmRoundBox(0.52, 0.36, 0.1, 0.04, 0.05, null, 'cap'), 0, 0, 0.05)); bk.position.set(0, 0.48, 0.455); bk.rotation.x = -0.45; g.add(bk);
+    for (const sx of [-1, 1]) add(lbAt(fmRoundBox(0.08, 0.2, 0.5, 0.02, 0.04, null, 'cap'), sx * 0.3, 0.42, 0.725)); }
   return centreGroup(new THREE.Group().add(g));
 }
 function mirrorStationMesh(P) {
@@ -27443,7 +27462,7 @@ const barberChairWords = P => `A classic hydraulic barber chair on a domed chrom
 const HDR_DEF = { tilt: 'tilted' };
 const HDR_PRESETS = [['Hood dryer', {}], ['Hood dryer, hood level', { tilt: 'level' }]];
 const HDR_TABS = [{ id: 'shape', name: 'Dryer', rows: [{ k: 'tilt', l: 'Hood', type: 'choice', opts: [['tilted', 'Tilted forward'], ['level', 'Level']] }] }];
-const hoodDryerWords = P => `A salon hood hair dryer on a five-star caster stand, the dome hood ${P.tilt === 'level' ? 'level' : 'tilted forward'}.`;
+const hoodDryerWords = P => `A salon hood hair dryer on a five-star caster stand, the dome hood held at its sides in a yoke, ${P.tilt === 'level' ? 'level' : 'tilted forward'}.`;
 const SHS_DEF = { chair: 'no' };
 const SHS_PRESETS = [['Shampoo sink', {}], ['Shampoo sink with chair', { chair: 'yes' }]];
 const SHS_TABS = [{ id: 'shape', name: 'Sink', rows: [{ k: 'chair', l: 'Chair', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
