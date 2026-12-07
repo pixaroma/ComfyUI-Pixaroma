@@ -38435,33 +38435,266 @@ function mtemMesh(P) {
     add(tagMesh(roundBoxGeo(11, 4.3, 2, 0.05).translate(0, Ht + 3.2, 4.5), 'cap'));
     add(tagMesh(roundBoxGeo(9, 5, 2.4, 0.06).translate(0, Ht + 7.5, -2.5), 'label')); add(tagMesh(roundBoxGeo(7, 4, 2.0, 0.06).translate(0, Ht + 12.5, -2.6), 'label')); }
   g.scale.setScalar(clamp(+P.size || 1, 0.004, 1)); return centreGroup(new THREE.Group().add(g)); }
-// ---- SUN STONE: the Aztec calendar stone (3.6 m across): the sun god's face, four square glyphs, twenty day signs,
-// a ring of dots, eight great sun rays and two fire serpents round the edge, carved as a relief on a thick disc
-const SUNS_ZONES = 'Zones colours: blue = the carved stone disc, green = the stone base.';
-const SUNS_DEF = { pose: 'standing', size: 1 };
-const SUNS_PRESETS = [['Aztec Sun Stone', {}], ['Sun Stone lying flat', { pose: 'flat' }], ['Sun Stone plaque', { size: 0.12 }]];
-const SUNS_TABS = [{ id: 'shape', name: 'Stone', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['standing', 'Standing on a base'], ['flat', 'Lying flat']] }, srow('size', 'Size', 0.05, 1.3, 0.01)] }];
-const sunsWords = P => { const w = 3.6 * P.size; return `The Aztec Sun Stone (calendar stone), a round stone disc about ${w < 2 ? `${Math.round(w * 100)} cm` : `${Math.round(w * 10) / 10} m`} across carved in rings: the sun god's face in the centre with its tongue out, four square glyphs around it, a ring of twenty day signs, a ring of dots, eight great sun rays and two fire serpents round the edge, ${P.pose === 'flat' ? 'lying flat' : 'standing upright on a stone base'}.`; };
-function sunsRelief(rho, X, Y) {   // X right, Y up on the face, in units of the radius; the height in units of the radius
-  let h = 0; const th = Math.atan2(Y, X);
-  for (const rk of [0.14, 0.31, 0.47, 0.53, 0.72, 0.76, 0.975]) h += 0.009 * Math.exp(-(((rho - rk) / 0.005) ** 2));
-  if (rho < 0.135) { h += 0.022 * Math.sqrt(Math.max(0, 1 - (rho / 0.135) ** 2));
-    for (const s of [-1, 1]) h -= 0.009 * sstep(1, 0.7, Math.hypot((X - s * 0.045) / 0.026, (Y - 0.03) / 0.016));
-    h -= 0.008 * sstep(1, 0.7, Math.hypot(X / 0.045, (Y + 0.04) / 0.014)); }
-  if (Y < -0.035 && Y > -0.1) h += 0.012 * sstep(0.014, 0.008, Math.abs(X));
-  if (rho > 0.15 && rho < 0.3) for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2, q = Math.max(Math.abs(X - 0.225 * Math.cos(a)), Math.abs(Y - 0.225 * Math.sin(a))); h += 0.014 * sstep(0.061, 0.048, q) - 0.006 * sstep(0.032, 0.021, q); }   // (12-07 hunt) walls 23 / 20 mm: 14 mm ones, two polar grid steps, came out as comb teeth along every square's edge (they cross the grid at a slant)
-  if (rho > 0.33 && rho < 0.45) { const c = 2 * Math.PI / 20, f = (((th % c) + c) % c) / c; h += 0.012 * sstep(0.06, 0.1, Math.min(f, 1 - f)) * sstep(0.008, 0.016, Math.min(rho - 0.33, 0.45 - rho)) - 0.004 * sstep(0.02, 0.012, Math.hypot((f - 0.5) * c * rho, rho - 0.39)); }
-  if (rho > 0.475 && rho < 0.525) { const c = 2 * Math.PI / 40, f = (((th % c) + c) % c) / c - 0.5; h += 0.012 * Math.sqrt(Math.max(0, 1 - (Math.hypot(f * c * 0.5, rho - 0.5) / 0.017) ** 2)); }
-  if (rho > 0.53 && rho < 0.72) for (const [n, off, len, w0] of [[8, 0, 0.19, 0.17], [8, Math.PI / 8, 0.12, 0.1]]) { const c = 2 * Math.PI / n, f = (((th - off) % c) + c) % c, a = Math.min(f, c - f), t = (rho - 0.53) / len, hw = w0 * (1 - t); if (t < 1 && a < hw) h += 0.016 * sstep(0, 0.01, hw - a); }
-  if (rho > 0.765 && rho < 0.965) { const c = 2 * Math.PI / 36, f = (((th % c) + c) % c) / c; h += 0.014 * sstep(0.03, 0.07, Math.min(f, 1 - f)) * sstep(0.004, 0.012, Math.min(rho - 0.765, 0.965 - rho));
-    for (const s of [-1, 1]) h += 0.012 * sstep(1, 0.6, Math.hypot((X - s * 0.12) / 0.11, (Y + 0.86) / 0.08)); }
-  return h; }
+// ---- RELIEF PLATES (12-07, the user at 155 %: "pixelated things", the Sun Stone's rays were rows of beads). A relief
+// sampled as a height field on a grid breaks every slanted edge into steps at ANY density (last night's 380k-560k
+// triangles were still stepped). Here a motif is a 2D distance (negative inside) in its own frame; marching squares
+// trace its outline at five levels inward (the bevel: a near-vertical foot rounding over to the flat top, RLF_LV), each
+// outline simplified, and earcut joins the levels band by band, so every edge is ONE clean outline at any slant and the
+// mesh has no grid in it. A thin part that never reaches the top level keeps a flat top at the level it reached.
+//   rlfPlate(key, d, x0, y0, x1, y1, s, H, b, sink, maxE, nl) -> { U, V, H, I } in the motif's frame (cached by key; s = the
+//     tracing step, H = the relief height, b = the bevel width, sink = how far the foot goes below 0, maxE > 0 splits
+//     triangles until no edge is longer, for a plate draped on a curved surface; nl 3 = a lighter bevel for small motifs)
+//   rlfPut(acc, plate, a, tx, ty, zf, mir) turns it by a (mir = mirrored in x first), moves it to tx, ty and maps every
+//     point through zf(x, y, h) -> [x, y, z]; rlfGeo(acc) -> one indexed BufferGeometry with smooth normals per plate
+const RLF_MEMO = new Map();
+const RLF_LV = [[0, 0], [0.15, 0.55], [0.4, 0.82], [0.7, 0.96], [1, 1]], RLF_LV3 = [[0, 0], [0.3, 0.74], [1, 1]];   // [inward offset / b, height / H]; 3 levels for small motifs
+function rlfLoops(F, nx, ny, x0, y0, s, iso) {   // closed outlines of F < iso, the inside on the left (outers CCW, holes CW)
+  const P = new Map(), nxt = new Map(), val = k => F[k] - iso;
+  const pt = (a, b, key) => { if (!P.has(key)) { const fa = val(a), fb = val(b), t = fa / (fa - fb), ia = a % nx, ja = (a - ia) / nx, ib = b % nx, jb = (b - ib) / nx; P.set(key, [x0 + s * (ia + t * (ib - ia)), y0 + s * (ja + t * (jb - ja))]); } return key; };
+  for (let j = 0; j < ny - 1; j++) { const r0 = j * nx, r1 = r0 + nx; for (let i = 0; i < nx - 1; i++) {
+    const i0 = F[r0 + i] < iso, i1 = F[r0 + i + 1] < iso, i2 = F[r1 + i + 1] < iso, i3 = F[r1 + i] < iso;
+    if (i0 === i1 && i1 === i2 && i2 === i3) continue;   // far from the outline (almost every cell): no arrays made
+    const c = [r0 + i, r0 + i + 1, r1 + i + 1, r1 + i], ins = [i0, i1, i2, i3];   // corners counter-clockwise
+    const ek = [2 * c[0], 2 * c[1] + 1, 2 * c[3], 2 * c[0] + 1], X = [];   // bottom, right, top, left edge keys
+    for (let e = 0; e < 4; e++) if (ins[e] !== ins[(e + 1) % 4]) X.push({ exit: ins[e], key: pt(c[e], c[(e + 1) % 4], ek[e]) });
+    if (X.length === 2) { const [p, q] = X[0].exit ? [X[0], X[1]] : [X[1], X[0]]; nxt.set(p.key, q.key); }
+    else { const inC = val(c[0]) + val(c[1]) + val(c[2]) + val(c[3]) < 0; for (let k = 0; k < 4; k++) if (X[k].exit) nxt.set(X[k].key, X[(k + (inC ? 1 : 3)) % 4].key); } } }
+  const loops = [], seen = new Set();
+  for (const k0 of nxt.keys()) { if (seen.has(k0)) continue; const L = []; let k = k0; while (k !== undefined && !seen.has(k)) { seen.add(k); L.push(P.get(k)); k = nxt.get(k); } if (L.length > 2) loops.push(L); }
+  return loops; }
+function rlfSimp(L, tol) {   // Douglas-Peucker on a closed outline
+  const n = L.length; if (n < 8) return L;
+  let far = 0, fd = -1; for (let i = 1; i < n; i++) { const d = (L[i][0] - L[0][0]) ** 2 + (L[i][1] - L[0][1]) ** 2; if (d > fd) { fd = d; far = i; } }
+  const keep = new Uint8Array(n), st = [[0, far], [far, n]], t2 = tol * tol; keep[0] = keep[far] = 1;
+  while (st.length) { const [a, b] = st.pop(), A = L[a], B = L[b % n], dx = B[0] - A[0], dy = B[1] - A[1], l2 = dx * dx + dy * dy; let mi = -1, md = t2;
+    for (let i = a + 1; i < b; i++) { const p = L[i]; let t = l2 > 0 ? ((p[0] - A[0]) * dx + (p[1] - A[1]) * dy) / l2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t; const ex = A[0] + t * dx - p[0], ey = A[1] + t * dy - p[1], d = ex * ex + ey * ey; if (d > md) { md = d; mi = i; } }
+    if (mi >= 0) { keep[mi] = 1; st.push([a, mi], [mi, b]); } }
+  const out = []; for (let i = 0; i < n; i++) if (keep[i]) out.push(L[i]); return out.length >= 3 ? out : L; }
+const rlfArea = L => { let a = 0; for (let i = 0, n = L.length; i < n; i++) { const p = L[i], q = L[(i + 1) % n]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };
+const rlfIn = (p, L) => { let c = false; for (let i = 0, n = L.length, j = n - 1; i < n; j = i++) { const a = L[i], b = L[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+function rlfZip(o, h, I) {   // join an outline (CCW) and the one inside it (a hole, CW) with a strip, each step taking the shorter diagonal
+  const O = o.pts, Oi = o.ids, Hp = [...h.pts].reverse(), Hi = [...h.ids].reverse(), nO = O.length, nH = Hp.length, d2 = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2;
+  let j0 = 0, best = Infinity; for (let j = 0; j < nH; j++) { const d = d2(O[0], Hp[j]); if (d < best) { best = d; j0 = j; } }
+  const put = (p, q, r) => { const A = p[0], B = q[0], C = r[0]; if ((B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]) < 0) I.push(p[1], r[1], q[1]); else I.push(p[1], q[1], r[1]); };
+  let i = 0, j = 0; const OP = k => [O[k % nO], Oi[k % nO]], HP = k => [Hp[(j0 + k) % nH], Hi[(j0 + k) % nH]];
+  while (i < nO || j < nH) { const adO = j >= nH || (i < nO && d2(O[(i + 1) % nO], Hp[(j0 + j) % nH]) <= d2(O[i % nO], Hp[(j0 + j + 1) % nH]));
+    if (adO) { put(OP(i), OP(i + 1), HP(j)); i++; } else { put(OP(i), HP(j + 1), HP(j)); j++; } } }
+function rlfPlate(key, d, x0, y0, x1, y1, s, H, b, sink = 0, maxE = 0, nl = 5) {
+  if (key && RLF_MEMO.has(key)) return RLF_MEMO.get(key);
+  const nx = Math.ceil((x1 - x0) / s) + 1, ny = Math.ceil((y1 - y0) / s) + 1, F = new Float32Array(nx * ny);
+  // a coarse pass every 4 steps first: a coarse cell whose corners are all well outside, or all deeper than the bevel,
+  // keeps that side for every sample in it (a distance moves at most 1 per unit), so most samples are never evaluated
+  const C = 4 * s, mx = Math.ceil((nx - 1) / 4) + 1, my = Math.ceil((ny - 1) / 4) + 1, G = new Float32Array(mx * my), m = 0.72 * C;
+  for (let J = 0; J < my; J++) for (let K = 0; K < mx; K++) G[J * mx + K] = d(x0 + K * C, y0 + J * C);
+  for (let j = 0; j < ny; j++) { const J = Math.min(my - 2, j >> 2); for (let i = 0; i < nx; i++) { const K = Math.min(mx - 2, i >> 2), a0 = G[J * mx + K], a1 = G[J * mx + K + 1], a2 = G[(J + 1) * mx + K], a3 = G[(J + 1) * mx + K + 1];
+    const lo = Math.min(a0, a1, a2, a3), hi = Math.max(a0, a1, a2, a3);
+    let v = lo > m ? lo - m : hi < -b - m ? hi + m : d(x0 + i * s, y0 + j * s);
+    if (i === 0 || j === 0 || i === nx - 1 || j === ny - 1) v = Math.max(v, s); F[j * nx + i] = v === 0 ? 1e-9 : v; } }
+  const LV = nl === 3 ? RLF_LV3 : RLF_LV, tol = Math.min(0.25 * s, 0.4 * LV[1][0] * b), U = [], V = [], Hh = [], I = [];
+  const lv = LV.map(([dk, hk], k) => rlfLoops(F, nx, ny, x0, y0, s, -dk * b).map(L => { L = rlfSimp(L, tol); const base = U.length; for (const [x, y] of L) { U.push(x); V.push(y); Hh.push(k ? hk * H : -sink); } return { pts: L, base, area: rlfArea(L) }; }));
+  const band = (A, B) => {   // the region of A minus the region of B (B lies inside A); B empty = a flat top
+    const loops = A.map(l => ({ pts: l.pts, ids: l.pts.map((_, i) => l.base + i), area: l.area }));
+    for (const l of B) loops.push({ pts: [...l.pts].reverse(), ids: l.pts.map((_, i) => l.base + i).reverse(), area: -l.area });
+    const outs = loops.filter(l => l.area > 0), hs = loops.filter(l => l.area <= 0), grp = outs.map(() => []);
+    for (const h of hs) { let best = -1; for (let o = 0; o < outs.length; o++) if ((best < 0 || outs[o].area < outs[best].area) && rlfIn(h.pts[0], outs[o].pts)) best = o; if (best >= 0) grp[best].push(h); }
+    outs.forEach((o, oi) => { if (B.length && grp[oi].length === 1) { rlfZip(o, grp[oi][0], I); return; }   // one outline inside one other: a clean strip
+      const all = [o, ...grp[oi]], ids = all.flatMap(l => l.ids), xy = all.flatMap(l => l.pts);
+      const f = THREE.ShapeUtils.triangulateShape(o.pts.map(([x, y]) => new THREE.Vector2(x, y)), grp[oi].map(l => l.pts.map(([x, y]) => new THREE.Vector2(x, y))));
+      for (const t of f) { let [p, q, r] = t; const A_ = xy[p], B_ = xy[q], C_ = xy[r]; if ((B_[0] - A_[0]) * (C_[1] - A_[1]) - (B_[1] - A_[1]) * (C_[0] - A_[0]) < 0) [q, r] = [r, q]; I.push(ids[p], ids[q], ids[r]); } }); };
+  for (let k = 0; k < lv.length - 1; k++) band(lv[k], lv[k + 1]);
+  band(lv[lv.length - 1], []);
+  if (maxE > 0) { const m2 = maxE * maxE, ek = (p, q) => p < q ? p * 1e7 + q : q * 1e7 + p;
+    for (let it = 0; it < 10; it++) { const mid = new Map();
+      for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const p = I[t + e], q = I[t + (e + 1) % 3]; if ((U[p] - U[q]) ** 2 + (V[p] - V[q]) ** 2 > m2) { const k = ek(p, q); if (!mid.has(k)) { mid.set(k, U.length); U.push((U[p] + U[q]) / 2); V.push((V[p] + V[q]) / 2); Hh.push((Hh[p] + Hh[q]) / 2); } } }
+      if (!mid.size) break;
+      const J = [];
+      for (let t = 0; t < I.length; t += 3) { const a = I[t], b2 = I[t + 1], c = I[t + 2], mab = mid.get(ek(a, b2)), mbc = mid.get(ek(b2, c)), mca = mid.get(ek(c, a)), n = (mab !== undefined) + (mbc !== undefined) + (mca !== undefined);
+        if (n === 0) J.push(a, b2, c);
+        else if (n === 3) J.push(a, mab, mca, mab, b2, mbc, mca, mbc, c, mab, mbc, mca);
+        else if (n === 1) { if (mab !== undefined) J.push(a, mab, c, mab, b2, c); else if (mbc !== undefined) J.push(a, b2, mbc, a, mbc, c); else J.push(a, b2, mca, mca, b2, c); }
+        else { const [p, q, r, m1, m2_] = mca === undefined ? [a, b2, c, mab, mbc] : mab === undefined ? [b2, c, a, mbc, mca] : [c, a, b2, mca, mab]; J.push(m1, q, m2_, p, m1, m2_, p, m2_, r); } }
+      I.length = 0; for (const k of J) I.push(k); } }
+  const pl = { U: Float32Array.from(U), V: Float32Array.from(V), H: Float32Array.from(Hh), I: Uint32Array.from(I) };
+  if (key) RLF_MEMO.set(key, pl); return pl; }
+function rlfDisc(key, r, H, b, n, sink = 0.0004, nl = 3) {   // a round boss (a bead, a star, a dot) turned exactly: the same bevel as rlfPlate on n sides
+  if (RLF_MEMO.has(key)) return RLF_MEMO.get(key);
+  const U = [], V = [], Hh = [], I = [], L = nl === 3 ? RLF_LV3 : RLF_LV;
+  L.forEach(([dk, hk], k) => { for (let j = 0; j < n; j++) { const a = 2 * Math.PI * j / n, rr = Math.max(0, r - dk * b); U.push(rr * Math.cos(a)); V.push(rr * Math.sin(a)); Hh.push(k ? hk * H : -sink); } });
+  for (let k = 0; k < L.length - 1; k++) for (let j = 0; j < n; j++) { const a = k * n + j, c = k * n + (j + 1) % n; I.push(a, c, a + n, c, c + n, a + n); }
+  const top = U.length; U.push(0); V.push(0); Hh.push(H); const t0 = (L.length - 1) * n; for (let j = 0; j < n; j++) I.push(t0 + j, t0 + (j + 1) % n, top);
+  const pl = { U: Float32Array.from(U), V: Float32Array.from(V), H: Float32Array.from(Hh), I: Uint32Array.from(I) }; RLF_MEMO.set(key, pl); return pl; }
+const rlfAcc = () => ({ P: [], I: [] });
+function rlfPut(acc, pl, a, tx, ty, zf, mir = false) {
+  const c = Math.cos(a), sn = Math.sin(a), o = acc.P.length / 3, m = mir ? -1 : 1;
+  for (let i = 0; i < pl.U.length; i++) { const u = m * pl.U[i], v = pl.V[i], p = zf(tx + c * u - sn * v, ty + sn * u + c * v, pl.H[i]); acc.P.push(p[0], p[1], p[2]); }
+  const I = pl.I; if (mir) for (let t = 0; t < I.length; t += 3) acc.I.push(o + I[t], o + I[t + 2], o + I[t + 1]); else for (let t = 0; t < I.length; t++) acc.I.push(o + I[t]); }
+function rlfGeo(acc) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(acc.P, 3)); g.setIndex(acc.I); g.computeVertexNormals(); return g; }
+// 2D distances for motifs (negative inside), besides c2Box / c2Circ / c2Ring / c2Frame below
+const c2Seg = (x, y, ax, ay, bx, by, r) => { const px = x - ax, py = y - ay, dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, (px * dx + py * dy) / (dx * dx + dy * dy))); return Math.hypot(px - t * dx, py - t * dy) - r; };
+function c2Poly(x, y, P) {   // a closed polygon [[x, y], ...], exact (iq)
+  let d = (x - P[0][0]) ** 2 + (y - P[0][1]) ** 2, s = 1;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const ex = P[j][0] - P[i][0], ey = P[j][1] - P[i][1], wx = x - P[i][0], wy = y - P[i][1], t = Math.max(0, Math.min(1, (wx * ex + wy * ey) / (ex * ex + ey * ey))), bx = wx - ex * t, by = wy - ey * t; d = Math.min(d, bx * bx + by * by);
+    const c1 = y >= P[i][1], c2 = y < P[j][1], c3 = ex * wy > ey * wx; if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) s = -s; }
+  return s * Math.sqrt(d); }
+function c2Lens(x, y, cx, cy, w, h, a = 0) {   // a pointed lens (a flint blade, an almond eye): half-width w across, half-length h along the angle a
+  const c = Math.cos(a), sn = Math.sin(a), u = (x - cx) * c + (y - cy) * sn, v = -(x - cx) * sn + (y - cy) * c, rr = (h * h + w * w) / (2 * w);
+  return Math.max(Math.hypot(u, v + rr - w) - rr, Math.hypot(u, v - rr + w) - rr); }
+const c2SMin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k / 4; };   // a smooth union
+const c2UCap = (x, y, ax, ay, bx, by, r1, r2) => {   // a capsule from a (radius r1) to b (radius r2), tapered (iq)
+  const dx = bx - ax, dy = by - ay, h = Math.hypot(dx, dy), py = ((x - ax) * dx + (y - ay) * dy) / h, px = Math.abs(((x - ax) * dy - (y - ay) * dx) / h), b = (r1 - r2) / h, a = Math.sqrt(1 - b * b), k = -px * b + py * a;
+  if (k < 0) return Math.hypot(px, py) - r1; if (k > a * h) return Math.hypot(px, py - h) - r2; return px * a + py * b - r1; };
+const c2Arc = (x, y, cx, cy, r, w, a0, a1) => {   // a band of half-width w along a circle arc from angle a0 to a1, round ends
+  const t = Math.atan2(y - cy, x - cx), m = (a0 + a1) / 2, hw = (a1 - a0) / 2, dt = Math.atan2(Math.sin(t - m), Math.cos(t - m));
+  if (Math.abs(dt) <= hw) return Math.abs(Math.hypot(x - cx, y - cy) - r) - w;
+  const e = dt > 0 ? a1 : a0; return Math.hypot(x - cx - r * Math.cos(e), y - cy - r * Math.sin(e)) - w; };
+// ---- SUN STONE: the Aztec calendar stone (Piedra del Sol, 3.6 m across, 98 cm thick). Rebuilt 12-07 (the user at
+// 155 %: the rays were rows of beads, the face crude) as REAL GEOMETRY: a turned disc whose rings are its own profile
+// (exact circles) and every motif a relief plate (rlfPlate: traced outlines, bevelled, no grid). Laid out after the
+// real stone (Wikipedia, Aztec calendar stone): Tonatiuh's face in the centre (diadem, brows, eyes, ear spools, nose
+// bar, teeth, the tongue a flint knife), clawed hands holding hearts at its sides, the four suns in square cartouches
+// (4 Jaguar, 4 Wind, 4 Rain, 4 Water) with 1 Flint above and 1 Rain, the diadem and 7 Monkey below; the ring of the 20
+// day signs read counter-clockwise from the crocodile; the ring of 40 five-dot squares; eight great sun rays and eight
+// small ones; a ring of beads; two fire serpents (Xiuhcoatl) whose tails meet at the 13 Reed date at the top and whose
+// heads meet at the bottom with human faces in their jaws; the starry rim. Units: the radius (1 = 1.8 m).
+const SUNS_ZONES = 'Zones colours: blue = the carved stone disc, green = the stone base or the wooden stand.';
+const SUNS_DEF = { kind: 'stone', pose: 'standing', size: 1 };
+const SUNS_PRESETS = [['Aztec Sun Stone', {}], ['Sun Stone lying flat', { pose: 'flat' }], ['Sun Stone souvenir plaque', { kind: 'plaque', size: 0.12 }]];
+const SUNS_TABS = [{ id: 'shape', name: 'Stone', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['stone', 'The great stone'], ['plaque', 'A thin souvenir plaque']] }, { k: 'pose', l: 'Pose', type: 'choice', opts: [['standing', 'Standing up'], ['flat', 'Lying flat']] }, srow('size', 'Size', 0.05, 1.3, 0.01)] }];
+const sunsWords = P => { const w = 3.6 * P.size, pl = P.kind === 'plaque', sz = w < 2 ? `${Math.round(w * 100)} cm` : `${Math.round(w * 10) / 10} m`;
+  return `${pl ? `A souvenir plaque of the Aztec Sun Stone, a thin round carved disc about ${sz} across` : `The Aztec Sun Stone (calendar stone), a massive round basalt disc about ${sz} across`} carved in rings: the sun god Tonatiuh's face in the centre with a diadem, ear spools and his tongue a flint knife, clawed hands holding hearts at its sides, the four earlier suns in square cartouches around it, a ring of the twenty day signs, a ring of small squares with five dots, eight great sun rays with eight smaller ones between them, and two fire serpents round the edge whose heads meet at the bottom, ${P.pose === 'flat' ? 'lying flat' : pl ? 'standing on a small wooden plate stand' : 'standing upright on a stone base'}.`; };
+// the 20 day signs, simple carved pictograms in a box of half-size 1 (y up = outward on the stone)
+function sunsGlyph(k, x, y) {
+  const B = (cx, cy, hx, hy, r) => c2Box(x, y, cx, cy, hx, hy, r), C = (cx, cy, r) => c2Circ(x, y, cx, cy, r), S = (ax, ay, bx, by, r) => c2Seg(x, y, ax, ay, bx, by, r),
+    L = (cx, cy, w, h, a) => c2Lens(x, y, cx, cy, w, h, a), Pg = P => c2Poly(x, y, P), Rg = (cx, cy, r, w) => c2Ring(x, y, cx, cy, r, w), mn = Math.min, sub = (d, e) => Math.max(d, -e);
+  switch (k) {
+    case 0: { let d = mn(B(0.15, 0.12, 0.55, 0.36, 0.2), B(-0.42, -0.04, 0.48, 0.2, 0.12), S(0.05, 0.56, 0.5, 0.62, 0.08)); for (let i = 0; i < 4; i++) { const t = -0.78 + i * 0.24; d = mn(d, Pg([[t - 0.08, -0.22], [t + 0.08, -0.22], [t, -0.46]])); } return sub(sub(d, C(0.28, 0.24, 0.12)), S(-0.88, -0.06, 0.05, -0.06, 0.04)); }   // crocodile (Cipactli)
+    case 1: return mn(sub(mn(C(0.18, 0.02, 0.48), B(-0.5, -0.14, 0.36, 0.15, 0.12)), C(0.3, 0.16, 0.13)), Pg([[-0.12, 0.42], [0.5, 0.42], [0.26, 0.92]]));   // wind (Ehecatl, the beaked mask)
+    case 2: return sub(mn(B(0, -0.3, 0.6, 0.48, 0.05), Pg([[-0.82, 0.12], [0.82, 0.12], [0, 0.86]])), B(0, -0.52, 0.2, 0.3, 0.06));   // house
+    case 3: return mn(S(-0.5, -0.5, 0.42, 0.42, 0.16), C(0.5, 0.5, 0.24), S(-0.15, -0.05, -0.55, 0.28, 0.08), S(0.08, 0.12, 0.45, -0.22, 0.08), S(-0.36, -0.36, -0.78, -0.2, 0.08), S(0.24, 0.3, 0.2, 0.78, 0.07), S(-0.5, -0.5, -0.86, -0.86, 0.07));   // lizard
+    case 4: return mn(sub(mn(c2Arc(x, y, 0, 0.36, 0.34, 0.12, -Math.PI / 2, Math.PI), C(-0.34, 0.36, 0.2)), C(-0.38, 0.44, 0.07)), c2Arc(x, y, 0, -0.36, 0.34, 0.12, Math.PI / 2, 2 * Math.PI));   // serpent
+    case 5: { let d = sub(sub(mn(C(0, 0.16, 0.6), B(0.12, -0.44, 0.42, 0.22, 0.1)), C(-0.16, 0.22, 0.17)), L(0.26, 0, 0.07, 0.15, Math.PI / 2)); for (const t of [-0.1, 0.12, 0.34]) d = sub(d, B(t, -0.46, 0.035, 0.17, 0.02)); return d; }   // death (a skull)
+    case 6: return sub(mn(L(0.02, -0.2, 0.3, 0.62, -0.5), S(0.12, 0.25, 0.22, 0.88, 0.07), S(0.18, 0.62, 0.58, 0.82, 0.06), S(-0.06, 0.3, -0.46, 0.8, 0.07)), C(0.04, -0.05, 0.1));   // deer
+    case 7: return sub(mn(C(0.05, -0.28, 0.46), L(-0.16, 0.42, 0.15, 0.46, 0.25), L(0.26, 0.42, 0.15, 0.46, -0.2)), C(0.16, -0.18, 0.1));   // rabbit
+    case 8: return mn(sub(B(0, -0.08, 0.82, 0.24, 0.12), C(0, -0.08, 0.1)), C(-0.5, -0.64, 0.14), C(0, -0.7, 0.14), C(0.5, -0.64, 0.14), c2Arc(x, y, -0.38, 0.3, 0.24, 0.08, 0, Math.PI), c2Arc(x, y, 0.24, 0.3, 0.24, 0.08, 0, Math.PI));   // water
+    case 9: return sub(mn(B(0.12, -0.1, 0.44, 0.4, 0.2), B(-0.46, -0.26, 0.3, 0.18, 0.1), Pg([[0.04, 0.24], [0.46, 0.24], [0.36, 0.86]])), C(0, 0.06, 0.1));   // dog
+    case 10: return mn(sub(sub(mn(C(0, 0.02, 0.5), S(-0.28, 0.56, 0.22, 0.76, 0.08)), B(-0.18, -0.24, 0.2, 0.06, 0.05)), C(-0.16, 0.18, 0.1)), Rg(0.62, 0.18, 0.2, 0.07));   // monkey
+    case 11: return mn(L(-0.4, 0.16, 0.12, 0.6, 0.4), L(0, 0.26, 0.12, 0.64, 0), L(0.4, 0.16, 0.12, 0.6, -0.4), B(0, -0.66, 0.56, 0.15, 0.08));   // grass
+    case 12: return mn(B(0, 0, 0.1, 0.84, 0.05), L(-0.3, 0.34, 0.1, 0.34, -0.8), L(0.3, 0.34, 0.1, 0.34, 0.8), L(-0.3, -0.22, 0.1, 0.34, -0.8), L(0.3, -0.22, 0.1, 0.34, 0.8), C(0, 0.82, 0.15));   // reed
+    case 13: return sub(sub(sub(mn(C(0, -0.06, 0.55), C(-0.38, 0.46, 0.19), C(0.38, 0.46, 0.19)), mn(C(-0.2, -0.04, 0.1), C(0.2, -0.04, 0.1), C(0, -0.34, 0.08))), C(-0.38, 0.46, 0.08)), C(0.38, 0.46, 0.08));   // jaguar
+    case 14: return sub(mn(C(0.16, 0.14, 0.45), Pg([[-0.12, 0.36], [-0.86, 0.14], [-0.74, -0.16], [-0.3, -0.04], [-0.08, -0.26]]), S(0.42, 0.44, 0.8, 0.74, 0.07), S(0.46, 0.28, 0.86, 0.44, 0.07)), C(0.16, 0.24, 0.12));   // eagle
+    case 15: return mn(sub(mn(C(0.1, 0.26, 0.38), Pg([[-0.2, 0.36], [-0.76, 0.2], [-0.6, 0], [-0.14, 0.1]])), C(0.16, 0.34, 0.1)), sub(B(0.1, -0.42, 0.46, 0.16, 0.1), mn(C(-0.16, -0.42, 0.065), C(0.1, -0.42, 0.065), C(0.36, -0.42, 0.065))));   // vulture
+    case 16: return sub(mn(L(0, 0, 0.22, 0.86, Math.PI / 4), L(0, 0, 0.22, 0.86, -Math.PI / 4), C(0, 0, 0.3)), C(0, 0, 0.13));   // movement (Ollin)
+    case 17: return sub(sub(L(0, 0, 0.34, 0.9, Math.PI / 6), C(-0.12, 0.14, 0.1)), S(0.02, -0.26, 0.32, -0.04, 0.045));   // flint knife
+    case 18: return mn(Rg(-0.3, 0.22, 0.24, 0.08), Rg(0.3, 0.22, 0.24, 0.08), B(0, -0.2, 0.52, 0.1, 0.05), Pg([[-0.26, -0.26], [-0.06, -0.26], [-0.16, -0.66]]), Pg([[0.06, -0.26], [0.26, -0.26], [0.16, -0.66]]));   // rain (Tlaloc's goggles and fangs)
+    default: return sub(mn(C(0, 0.45, 0.26), C(0, -0.45, 0.26), C(0.45, 0, 0.26), C(-0.45, 0, 0.26), C(0, 0, 0.3)), C(0, 0, 0.11));   // flower
+  } }
+const SUNS_T = 0.98 / 1.8;   // the great stone's thickness in radii
+// the radii (in units of the stone's radius) measured off a museum photo of the real stone (Wikimedia, Monolito de la
+// Piedra del Sol): face 0.18, its ring to 0.215, the four suns' squares on the X arms to 0.425, the day signs 0.435-0.53,
+// the five-dot squares 0.54-0.585, the rays from 0.595 (tips 0.69-0.8), the serpents 0.78-0.975, a thin starry rim
+function sunsProfile(T) {   // the turned disc, back centre first (faces out): (r, z), the carved face at z 0 with its raised rings
+  const P = [[0, -T], [0.985, -T], [1, -T + 0.015], [1, 0.006]], arc = (cr, cz, e, a0, a1, n = 3) => { for (let k = 1; k <= n; k++) { const a = a0 + (a1 - a0) * k / n; P.push([cr + e * Math.cos(a), cz + e * Math.sin(a)]); } };
+  arc(0.996, 0.006, 0.004, 0, Math.PI / 2);   // the rounded outer edge up onto the rim band (top at 0.01)
+  P.push([0.979, 0.01]); arc(0.979, 0.006, 0.004, Math.PI / 2, Math.PI); P.push([0.975, 0], [0.975, 0]);
+  for (const [r1, r0, h] of [[0.8, 0.782, 0.009], [0.78, 0.77, 0.016], [0.595, 0.585, 0.016], [0.54, 0.53, 0.016], [0.435, 0.425, 0.016], [0.215, 0.19, 0.016]]) {   // (the rings' straight walls stand higher than every motif that ends in them: a motif taller than the wall nicked through its rounded top)
+    const e = Math.min(0.22 * h, 0.45 * (r1 - r0));
+    P.push([r1, 0], [r1, 0], [r1, h - e]); arc(r1 - e, h - e, e, 0, Math.PI / 2, 2); P.push([r0 + e, h]); arc(r0 + e, h - e, e, Math.PI / 2, Math.PI, 2); P.push([r0, 0], [r0, 0]); }
+  P.push([0.185, 0], [0.185, 0], [0.185, 0.013]); arc(0.18, 0.013, 0.005, 0, Math.PI / 2);   // the face disc's rounded rim
+  for (let k = 1; k <= 7; k++) { const r = 0.18 * (1 - k / 7); P.push([r, sunsDome(r)]); }
+  return P; }
+const sunsDome = r => r <= 0.18 ? 0.018 + 0.016 * (1 - (r / 0.18) ** 2) : 0;   // the face's gentle dome
+const SUNS_GEO = new Map();
+function sunsDisc(T) {   // the carved disc (radius 1, face +z, back at -T), built once per thickness
+  if (SUNS_GEO.has(T)) return SUNS_GEO.get(T);
+  const lathe = new THREE.LatheGeometry(sunsProfile(T).map(([r, z]) => new THREE.Vector2(r, z)), 128).rotateX(Math.PI / 2);
+  const acc = rlfAcc(), flat = (x, y, h) => [x, y, h], rim = (x, y, h) => [x, y, 0.01 + h], face = (x, y, h) => [x, y, sunsDome(Math.hypot(x, y)) + h];
+  const P = (r, a) => [r * Math.cos(a), r * Math.sin(a)], deg = Math.PI / 180, s1 = 0.0016, s2 = 0.0008, sk = 0.0004;
+  const gl = (k, sc) => rlfPlate('suns-g' + k + '-' + sc, (x, y) => sc * sunsGlyph(k, x / sc, y / sc), -1.1 * sc, -1.1 * sc, 1.1 * sc, 1.1 * sc, 0.0012, 0.0075, 0.0035, sk, 0, 3);
+  const dot = r => rlfDisc('suns-dot' + r, r, 0.0085, 0.0035, 12);
+  // the four suns (4 Jaguar, 4 Wind, 4 Rain, 4 Water) in squares on the arms of the X, turned with them, four dots each
+  const sq = rlfPlate('suns-sq', (x, y) => c2Frame(x, y, 0, 0, 0.085, 0.085, 0.014, 0.0095), -0.092, -0.092, 0.092, 0.092, s1, 0.01, 0.0042, sk, 0, 3);
+  for (const [a, gk] of [[45, 13], [135, 1], [225, 18], [315, 8]]) { const t = a * deg, rot = t - Math.PI / 2, [cx, cy] = P(0.325, t), at = (u, v) => [cx + u * Math.cos(rot) - v * Math.sin(rot), cy + u * Math.sin(rot) + v * Math.cos(rot)];
+    rlfPut(acc, sq, rot, cx, cy, flat); rlfPut(acc, gl(gk, 0.05), rot, ...at(0, 0.014), flat);
+    for (let i = 0; i < 4; i++) rlfPut(acc, dot(0.0075), rot, ...at(-0.03 + i * 0.02, -0.051), flat); }
+  // the pointer above the face: a V round a smaller V, its arms ending in curls, 1 Flint (one dot) inside
+  rlfPut(acc, rlfPlate('suns-ptr', (u, v) => { const tri = Math.max(c2Poly(u, v, [[0, 0.429], [-0.1, 0.19], [0.1, 0.19]]), 0.212 - Math.hypot(u, v)), fr = Math.max(tri, -(tri + 0.014)), au = Math.abs(u);
+    return Math.min(fr, tri + 0.03, c2Arc(au, v, 0.098, 0.236, 0.016, 0.0058, -Math.PI, 0.6 * Math.PI)); }, -0.13, 0.18, 0.13, 0.44, s1, 0.011, 0.0045, sk), 0, 0, 0, flat);
+  // the clawed hands holding hearts, left and right of the face (the left one mirrored)
+  // an eagle's claw: a feathered wrist, two hooked talons round the heart from above and below and a back talon; the
+  // heart a rounded drop pointing outward with two vessels on top (both read as a padlock when the heart was a ring)
+  const claw = (x, y) => { let d = Math.min(c2Box(x, y, 0.245, 0, 0.022, 0.05, 0.016), c2Box(x, y, 0.272, 0, 0.012, 0.04, 0.01), c2UCap(x, y, 0.27, -0.04, 0.284, -0.088, 0.013, 0.0035));
+    for (const [a0, a1, te] of [[78, 165, 78 - 90], [198, 282, 282 + 90]]) { d = Math.min(d, c2Arc(x, y, 0.335, 0.005, 0.06, 0.0105, a0 * deg, a1 * deg)); const end = te === -12 ? a0 : a1, [px, py] = P(0.06, end * deg), [tx, ty] = P(0.009, te * deg); d = Math.min(d, c2Lens(x, y, 0.335 + px + tx, 0.005 + py + ty, 0.0095, 0.02, te * deg)); }
+    return Math.max(d, -Math.min(c2Box(x, y, 0.245, 0.017, 0.019, 0.0028, 0.001), c2Box(x, y, 0.245, -0.017, 0.019, 0.0028, 0.001))); };
+  const heart = (x, y) => Math.min(c2SMin(c2Circ(x, y, 0.33, 0.012, 0.034), c2UCap(x, y, 0.335, 0.0, 0.368, -0.034, 0.03, 0.007), 0.012), c2Seg(x, y, 0.32, 0.04, 0.316, 0.06, 0.0075), c2Seg(x, y, 0.343, 0.042, 0.35, 0.058, 0.0065));
+  for (const m of [false, true]) { rlfPut(acc, rlfPlate('suns-claw', claw, 0.215, -0.1, 0.42, 0.1, s1, 0.011, 0.0045, sk), 0, 0, 0, flat, m);
+    rlfPut(acc, rlfPlate('suns-heart', heart, 0.285, -0.05, 0.39, 0.075, s2, 0.014, 0.006, sk), 0, 0, 0, flat, m); }
+  // below the face: 1 Rain (one dot), the turquoise diadem, 7 Monkey (seven dots)
+  rlfPut(acc, gl(18, 0.04), 0, -0.088, -0.295, flat); rlfPut(acc, dot(0.0065), 0, -0.088, -0.355, flat);
+  rlfPut(acc, gl(10, 0.04), 0, 0.088, -0.295, flat);
+  for (let i = 0; i < 7; i++) rlfPut(acc, dot(0.0048), 0, 0.052 + i * 0.012, -0.355, flat);
+  rlfPut(acc, rlfPlate('suns-diad', (x, y) => Math.max(c2Poly(x, y, [[-0.03, -0.035], [0.03, -0.035], [0.024, 0.01], [0, 0.035], [-0.024, 0.01]]) - 0.003, -c2Box(x, y, 0, -0.016, 0.024, 0.005, 0.002)), -0.045, -0.05, 0.045, 0.05, s2, 0.0085, 0.0035, sk, 0, 3), 0, 0, -0.33, flat);
+  // Tonatiuh's face on the dome: a diadem of jewels, heavy brows, half-closed eyes, ear spools with pendants, a broad nose
+  // with a nose bar, an open mouth with teeth, the flint-knife tongue with its ridge, wrinkles (draped on the dome)
+  const kf = 0.18 / 0.165, fp = (key, d, b0, H, b, lift = 0) => rlfPut(acc, rlfPlate(key, (x, y) => kf * d(x / kf, y / kf), b0[0] * kf, b0[1] * kf, b0[2] * kf, b0[3] * kf, s2, H, b, lift ? 0 : 0.0006, 0.06), 0, 0, 0, (x, y, h) => [x, y, sunsDome(Math.hypot(x, y)) + lift + h]);
+  fp('suns-f-diad', (x, y) => Math.max(c2Box(x, y, 0, 0.118, 0.098, 0.022, 0.012), Math.hypot(x, y) - 0.156), [-0.11, 0.09, 0.11, 0.15], 0.008, 0.0035);
+  fp('suns-f-jew', (x, y) => Math.min(c2Circ(x, y, 0, 0.118, 0.015), c2Circ(x, y, -0.05, 0.118, 0.009), c2Circ(x, y, 0.05, 0.118, 0.009), c2Circ(x, y, -0.088, 0.112, 0.006), c2Circ(x, y, 0.088, 0.112, 0.006)), [-0.1, 0.098, 0.1, 0.138], 0.012, 0.004);
+  fp('suns-f-brow', (x, y) => c2Arc(Math.abs(x), y, 0.058, -0.012, 0.085, 0.0085, 52 * deg, 128 * deg), [-0.12, 0.04, 0.12, 0.09], 0.007, 0.0032);
+  fp('suns-f-eye', (x, y) => { const ax = Math.abs(x), l = c2Lens(ax, y, 0.058, 0.035, 0.019, 0.04, 0); return Math.min(Math.max(l, -(l + 0.0055)), Math.max(c2Circ(ax, y, 0.058, 0.045, 0.0125), l + 0.0045)); }, [-0.11, 0.005, 0.11, 0.065], 0.008, 0.0032);
+  fp('suns-f-spool', (x, y) => { const ax = Math.abs(x); return Math.min(c2Ring(ax, y, 0.13, 0.004, 0.024, 0.007), c2Circ(ax, y, 0.13, 0.004, 0.007), c2Lens(ax, y, 0.13, -0.06, 0.012, 0.03, Math.PI / 2)); }, [-0.165, -0.1, 0.165, 0.04], 0.009, 0.0035);
+  fp('suns-f-nose', (x, y) => Math.max(c2Poly(x, y, [[-0.012, 0.02], [0.012, 0.02], [0.03, -0.028], [-0.03, -0.028]]) - 0.006, -Math.min(c2Circ(x, y, -0.015, -0.024, 0.0065), c2Circ(x, y, 0.015, -0.024, 0.0065))), [-0.045, -0.045, 0.045, 0.045], 0.013, 0.005);
+  fp('suns-f-bar', (x, y) => Math.min(c2Box(x, y, 0, -0.047, 0.032, 0.0055, 0.0055), c2Circ(x, y, 0, -0.047, 0.009)), [-0.045, -0.062, 0.045, -0.032], 0.007, 0.003);
+  fp('suns-f-mouth', (x, y) => { const l = c2Lens(x, y, 0, -0.08, 0.021, 0.062, 0); let d = Math.min(Math.max(l, -(l + 0.0065)), c2Lens(x, y, 0, -0.113, 0.021, 0.05, Math.PI / 2)); for (const t of [-0.026, -0.009, 0.009, 0.026]) d = Math.min(d, c2Box(x, y, t, -0.069, 0.0055, 0.0065, 0.002)); return d; }, [-0.075, -0.17, 0.075, -0.05], 0.008, 0.0032);   // the open mouth, its teeth and the flint-knife tongue in ONE plate (crossing plates tear)
+  fp('suns-f-ridge', (x, y) => c2Lens(x, y, 0, -0.113, 0.006, 0.04, Math.PI / 2), [-0.012, -0.16, 0.012, -0.066], 0.004, 0.002, 0.0078);
+  fp('suns-f-chk', (x, y) => { const ax = Math.abs(x); return Math.min(c2Arc(ax, y, 0.085, -0.02, 0.036, 0.0035, 200 * deg, 270 * deg), c2Arc(ax, y, 0.087, -0.03, 0.05, 0.0035, 205 * deg, 255 * deg)); }, [-0.13, -0.09, 0.13, -0.005], 0.0045, 0.002);
+  // the ring of the 20 day signs (counter-clockwise from the crocodile at the top) and its dividers
+  const div = rlfPlate('suns-div', (u, v) => c2Box(u, v, 0, 0.4825, 0.0045, 0.0485, 0.002), -0.008, 0.425, 0.008, 0.54, s2, 0.009, 0.003, sk, 0, 3);
+  for (let k = 0; k < 20; k++) { const a = (99 + 18 * k) * deg, [x, y] = P(0.4825, a); rlfPut(acc, gl(k, 0.037), a - Math.PI / 2, x, y, flat); rlfPut(acc, div, a - 9 * deg - Math.PI / 2, 0, 0, flat); }
+  // the ring of forty five-dot squares
+  const quin = rlfPlate('suns-q', (u, v) => { let d = c2Frame(u, v, 0, 0, 0.019, 0.019, 0.004, 0.0032); for (const [a, b] of [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]) d = Math.min(d, c2Circ(u, v, a * 0.0082, b * 0.0082, 0.0039)); return d; }, -0.023, -0.023, 0.023, 0.023, s1, 0.008, 0.003, sk, 0, 3);
+  for (let k = 0; k < 40; k++) { const a = (94.5 + 9 * k) * deg, [x, y] = P(0.5625, a); rlfPut(acc, quin, a - Math.PI / 2, x, y, flat); }
+  // eight great sun rays (a V round a smaller V, curls at the base; the four at the cardinal points the longest) and eight
+  // small ones, their bases following the ring
+  const ray = (tipR, half, w, inner, curl) => (u, v) => { const tip = [0, tipR], bs = [0.595 * Math.sin(half), 0.595 * Math.cos(half)], e = (p, k) => [tip[0] + k * (p[0] - tip[0]), tip[1] + k * (p[1] - tip[1])];
+    const d = Math.max(c2Poly(u, v, [tip, e([-bs[0], bs[1]], 1.25), e(bs, 1.25)]), 0.594 - Math.hypot(u, v)), fr = Math.max(d, -(d + w)); let o = inner ? Math.min(fr, d + inner) : fr;
+    if (curl) o = Math.min(o, c2Arc(Math.abs(u), v, bs[0] + 0.019, 0.612, 0.016, 0.0058, -Math.PI, 0.6 * Math.PI)); return o; };
+  const big = rlfPlate('suns-ray', ray(0.776, 10.5 * deg, 0.014, 0.028, true), -0.17, 0.55, 0.17, 0.79, s1, 0.011, 0.0045, sk), big2 = rlfPlate('suns-ray3', ray(0.752, 9.5 * deg, 0.013, 0.026, true), -0.16, 0.55, 0.16, 0.77, s1, 0.011, 0.0045, sk);
+  const small = rlfPlate('suns-ray2', ray(0.69, 5.5 * deg, 0.011, 0.022, false), -0.08, 0.55, 0.08, 0.7, s1, 0.009, 0.004, sk, 0, 3);
+  for (let k = 0; k < 8; k++) { rlfPut(acc, k % 2 ? big2 : big, k * 45 * deg, 0, 0, flat); rlfPut(acc, small, (22.5 + k * 45) * deg, 0, 0, flat); }
+  const bead = rlfDisc('suns-bead', 0.0068, 0.0075, 0.0034, 12);
+  for (let k = 0; k < 60; k++) { const da = (k * 6) % 45; if (da < 3 || da > 42) continue; const a = (90 + k * 6) * deg, [x, y] = P(0.748, a); rlfPut(acc, bead, 0, x, y, flat); }
+  // the two fire serpents: 17 body plaques each (a framed flame and a star, two small flames outward), a striped tail at
+  // the top beside the 13 Reed date, the head at the bottom with its snout curled and its jaws open round a human face
+  const plq = rlfPlate('suns-plq', (u, v) => { const b = c2Box(u, v, 0, 0.8665, 0.05, 0.0585, 0.012); return Math.min(Math.max(b, -(b + 0.0075)), c2Lens(u, v, -0.012, 0.872, 0.012, 0.034, -0.25), c2Circ(u, v, 0.024, 0.846, 0.0085), c2Lens(u, v, -0.018, 0.947, 0.0095, 0.018, -0.4), c2Lens(u, v, 0.02, 0.946, 0.0095, 0.018, -0.4)); }, -0.06, 0.8, 0.06, 0.975, s1, 0.011, 0.0045, sk, 0, 3);
+  const tail = rlfPlate('suns-tail', (u, v) => Math.max(c2Poly(u, v, [[0.027, 0.817], [0.027, 0.919], [-0.037, 0.868]]) - 0.003, -Math.min(c2Box(u, v, 0.01, 0.868, 0.0025, 0.06, 0.001), c2Box(u, v, -0.008, 0.868, 0.0025, 0.06, 0.001))), -0.05, 0.8, 0.04, 0.935, s1, 0.01, 0.004, sk, 0, 3);
+  // the head in profile, u forward (toward the bottom), v outward: a tapering head, the jaws opened by a wedge from the
+  // front, the snout curling up toward the stone's centre, a ringed eye, a fang, a plume behind the eye
+  const head = rlfPlate('suns-head', (u, v) => { let d = c2SMin(c2UCap(u, v, -0.012, 0.888, 0.105, 0.89, 0.06, 0.034), c2Arc(u, v, 0.118, 0.842, 0.026, 0.0085, -Math.PI, 0.5 * Math.PI), 0.01);
+    d = Math.max(d, -c2Poly(u, v, [[0.035, 0.898], [0.2, 0.872], [0.2, 0.97]]), -c2Ring(u, v, -0.005, 0.872, 0.016, 0.0045));
+    d = Math.min(d, c2Lens(u, v, -0.05, 0.836, 0.009, 0.026, 0.9), c2Lens(u, v, -0.06, 0.86, 0.009, 0.024, 1.25));
+    return Math.max(d, 0.79 - Math.hypot(u, v), Math.hypot(u, v) - 0.97); }, -0.1, 0.78, 0.16, 0.975, s2, 0.013, 0.005, sk);
+  const hface = rlfPlate('suns-hface', (u, v) => Math.max(c2SMin(c2Circ(u, v, 0.142, 0.915, 0.019), c2Poly(u, v, [[0.152, 0.9], [0.168, 0.912], [0.153, 0.918]]), 0.004), -c2Circ(u, v, 0.149, 0.906, 0.0042)), 0.115, 0.89, 0.175, 0.94, s2, 0.011, 0.0042, sk);
+  for (const m of [false, true]) { const sg = m ? -1 : 1;   // the right serpent, then the left one mirrored (a mirror turns the other way)
+    for (let i = 0; i < 17; i++) rlfPut(acc, plq, sg * (78.5 - 9.25 * i - 90) * deg, 0, 0, flat, m);
+    rlfPut(acc, tail, sg * (84.7 - 90) * deg, 0, 0, flat, m);
+    rlfPut(acc, head, sg * (-79 - 90) * deg, 0, 0, flat, m); rlfPut(acc, hface, sg * (-79 - 90) * deg, 0, 0, flat, m); }
+  rlfPut(acc, rlfPlate('suns-13r', (u, v) => { let d = Math.min(c2Frame(u, v, 0, 0.875, 0.036, 0.065, 0.01, 0.007), 0.026 * sunsGlyph(12, u / 0.026, (v - 0.889) / 0.026)); for (const t of [-0.012, 0, 0.012]) d = Math.min(d, c2Circ(u, v, t, 0.842, 0.0045)); return d; }, -0.05, 0.8, 0.05, 0.95, s2, 0.01, 0.004, sk, 0, 3), 0, 0, 0, flat);
+  // the starry rim: stars and flint points round the edge
+  const star = rlfDisc('suns-star', 0.005, 0.006, 0.0026, 10), flint = rlfPlate('suns-flint', (u, v) => c2Lens(u, v, 0, 0, 0.0048, 0.0072, Math.PI / 2), -0.008, -0.01, 0.008, 0.01, s1, 0.006, 0.0026, sk, 0, 3);
+  for (let k = 0; k < 60; k++) { const a = k * 6 * deg, [x, y] = P(0.9875, a), [x2, y2] = P(0.9875, a + 3 * deg); rlfPut(acc, star, 0, x, y, rim); rlfPut(acc, flint, a + 3 * deg - Math.PI / 2, x2, y2, rim); }
+  const carved = rlfGeo(acc), out = { lathe, carved }; SUNS_GEO.set(T, out); return out; }
 function sunsMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 1.8, T = 0.55, NR = 320;   // (12-07 hunt) 5.6 mm rings (7.5 mm left the square glyphs' walls under 2 steps)
-  const disc = swRev(NR + 3, 420, (i, th) => { if (i === 0) return [0, 0]; if (i === 1) return [R, 0]; if (i === 2) return [R, T];
-    const rho = Math.max(0, 0.995 * (1 - (i - 3) / NR)); return [rho * R, T + R * sunsRelief(rho, rho * Math.cos(th), -rho * Math.sin(th))]; }, COL.glass);
-  if (P.pose === 'flat') add(disc);
-  else { disc.rotation.x = Math.PI / 2; disc.position.set(0, R + 0.29, -T / 2); add(disc); add(tagMesh(roundBoxGeo(2.6, 0.35, 1.1, 0.04), 'foot')); }
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 1.8, pl = P.kind === 'plaque', T = pl ? 0.06 : SUNS_T, D = sunsDisc(T);
+  const disc = new THREE.Group(); disc.add(tagMesh(D.lathe.clone(), 'glass'), tagMesh(D.carved.clone(), 'glass')); disc.scale.setScalar(R);
+  if (P.pose === 'flat') { disc.rotation.x = -Math.PI / 2; add(disc); }
+  else if (!pl) { disc.position.set(0, R + 0.29, T * R / 2); add(disc); add(tagMesh(roundBoxGeo(2.6, 0.35, 1.3, 0.04, 8), 'foot')); }
+  else { // a wooden plate stand (in metres for the 3.6 m disc, scaled with it): a ledge with a front lip, the plaque leaning
+    // back 14 deg into the groove behind the lip, a back leg from the ledge's back edge up to the plaque's back
+    const lean = 14 * Math.PI / 180; disc.rotation.x = -lean; disc.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(disc, true); disc.position.set(0, 0.12 - bb.min.y - 0.02, 0.38 - bb.max.z); add(disc);
+    add(tagMesh(roundBoxGeo(2.0, 0.12, 0.9, 0.03, 8).translate(0, 0, 0.05), 'foot'));   // the ledge: y 0..0.12, z -0.4..0.5
+    add(tagMesh(roundBoxGeo(2.0, 0.16, 0.08, 0.03, 8).translate(0, 0.1, 0.44), 'foot'));   // the lip in front of the plaque
+    disc.updateMatrixWorld(true); const top = disc.localToWorld(new THREE.Vector3(0, 0.35, -T - 0.004)), foot = new THREE.Vector3(0, 0.06, -0.36), dir = top.clone().sub(foot), L = dir.length();
+    const leg = tagMesh(roundBoxGeo(0.16, L, 0.08, 0.03, 8), 'foot'); leg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()); leg.position.copy(foot); add(leg); }
   g.scale.setScalar(clamp(+P.size || 1, 0.05, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- OLMEC HEAD: a colossal stone head (2.9 m): a close helmet with a band and ear flaps, almond eyes, a broad flat
 // nose, full cheeks and thick lips, its back flat, a shape field in metres. Rebuilt 12-01 from a front-view reference
