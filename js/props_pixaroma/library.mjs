@@ -39297,22 +39297,49 @@ function tbarMesh(P) {
   if (P.mugs === 'yes') for (const [x, sh] of [[-0.5, 'straight'], [0.55, 'barrel']]) { const m = tmugMesh({ shape: sh, drink: 'yes', size: 1 }); m.position.set(x, Hc + 0.06, zf - 0.2); add(m); }
   g.scale.setScalar(clamp(+P.size || 1, 0.05, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- PAHU: a tall Polynesian drum (about 90 cm): a carved wooden body, a skin head laced with cords down to a band,
-// standing on carved columns over a round foot ring
-const PAHU_ZONES = 'Zones colours: blue = the carved wood, yellow = the skin head, red = the cords and the band.';
-const PAHU_DEF = { size: 1 };
-const PAHU_PRESETS = [['Pahu drum', {}], ['Small pahu drum', { size: 0.6 }]];
-const PAHU_TABS = [{ id: 'shape', name: 'Drum', rows: [srow('size', 'Size', 0.4, 1.5, 0.01)] }];
-const pahuWords = P => `A tall Polynesian pahu drum about ${Math.round(89 * P.size)} cm tall: a carved wooden body with a skin head laced with cords down to a band, standing on carved columns over a round foot ring.`;
+// standing on carved columns over a round foot ring; or a PUNIU, the small Hawaiian knee drum: a coconut shell with a
+// fish-skin head laced down to a cord ring under it
+const PAHU_ZONES = 'Zones colours: blue = the carved wood or the coconut shell, yellow = the skin head, red = the cords and the band.';
+const PAHU_DEF = { kind: 'pahu', size: 1 };
+// (12-07, the user: "Small pahu drum" was the same drum, only smaller) the second preset is a PUNIU knee drum
+const PAHU_PRESETS = [['Pahu drum', {}], ['Puniu knee drum', { kind: 'puniu' }]];
+const PAHU_TABS = [{ id: 'shape', name: 'Drum', rows: [{ k: 'kind', l: 'Drum', type: 'choice', opts: [['pahu', 'Tall pahu (standing drum)'], ['puniu', 'Puniu (coconut knee drum)']] }, srow('size', 'Size', 0.4, 1.5, 0.01)] }];
+const pahuWords = P => P.kind === 'puniu' ? `A small Hawaiian puniu knee drum about ${Math.round(15.6 * P.size)} cm across: a polished coconut shell with a fish-skin head, laced with round cords in a zigzag down to a cord ring under the shell.`
+  : `A tall Polynesian pahu drum about ${Math.round(89 * P.size)} cm tall: a carved wooden body with a skin head laced with round cords in a tight zigzag down to a twisted cord band, standing on carved columns over a round foot ring.`;
+// (12-07, the user: the lacing was flat faceted strips with torn tips, the band under it ragged) ROUND cords (10 sides) that
+// HUG the body: every run is sampled down the wall at the body's radius plus the cord's (a straight chord cuts inside it),
+// on a centripetal spline (no overshoot at the turns), and every tip is a small U along the wall 3.4 cords wide, inside the
+// head's hoop or the band (a 6-sided tube through 33 points tore open at each V tip; a V turns the cord back through itself).
+// R(y) = the wall's radius; the top tips at yT on radius rTip, the bottom tips at yB on radius rBot; n Vs
+function phLace(add, R, yT, yB, n, rc, rTip, rBot) { const pts = [], K = 14, dT = 1.7 * rc / rTip, dB = 1.7 * rc / rBot;
+  for (let i = 0; i < 2 * n; i++) { const down = i % 2 === 0, a0 = Math.PI * i / n + (down ? dT : dB), a1 = Math.PI * (i + 1) / n - (down ? dB : dT);
+    for (let k = 0; k <= K; k++) { const f = k / K, y = down ? yT + (yB - yT) * f : yB + (yT - yB) * f, a = a0 + (a1 - a0) * f, w = R(y) + rc;
+      const wT = Math.max(0, 1 - (yT - y) / 0.03), wB = Math.max(0, 1 - (y - yB) / 0.012), r = w + (rTip - w) * wT * wT + (rBot - w) * wB * wB;
+      pts.push(mdvV(r * Math.cos(a), y, r * Math.sin(a))); } }
+  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true, 'centripetal'), pts.length * 3, rc, 10, true), 'cap')); }
+// a two-ply twisted cord round the body at height y, its middle on radius R0, tw (whole) twists round
+function phBand(add, y, R0, rc, tw) { for (const ph of [0, Math.PI]) { const p = [];
+  for (let i = 0; i < 480; i++) { const a = 2 * Math.PI * i / 480, c = tw * a + ph, r = R0 + rc * 0.95 * Math.cos(c); p.push(mdvV(r * Math.cos(a), y + rc * 0.95 * Math.sin(c), r * Math.sin(a))); }
+  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p, true), 1440, rc, 10, true), 'cap')); } }
 function pahuMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, BP = [[0.33, 0.13], [0.36, 0.14], [0.45, 0.12], [0.55, 0.125], [0.75, 0.15], [0.86, 0.158], [0.88, 0.155]], Rb = (y) => tkProf(BP, y);
-  add(tagMesh(fdLathe([[0.13, 0], [0.175, 0], [0.175, 0.05], [0.13, 0.05], [0.13, 0]], 48), 'glass'));
-  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; add(chBar(mdvV(0.152 * Math.cos(a), 0.03, 0.152 * Math.sin(a)), mdvV(0.11 * Math.cos(a), 0.37, 0.11 * Math.sin(a)), 0.022, 0.02, 12, 'glass', false)); }
-  add(tagMesh(fdLathe([[0, 0.33], [0.13, 0.33], [0.14, 0.36], [0.12, 0.45], [0.125, 0.55], [0.15, 0.75], [0.158, 0.86], [0.155, 0.88], [0, 0.88]], 48), 'glass'));
-  add(tagMesh(new THREE.CylinderGeometry(0.168, 0.168, 0.008, 48).translate(0, 0.884, 0), 'label'));
-  for (const y of [0.42, 0.52]) add(tagMesh(new THREE.TorusGeometry(Rb(y) + 0.001, 0.005, 8, 48).rotateX(Math.PI / 2).translate(0, y, 0), 'glass'));
-  add(tagMesh(new THREE.TorusGeometry(Rb(0.7) + 0.002, 0.007, 8, 48).rotateX(Math.PI / 2).translate(0, 0.7, 0), 'cap'));
-  const pts = []; for (let i = 0; i <= 32; i++) { const a = 2 * Math.PI * i / 32, y = i % 2 ? 0.705 : 0.872, r = (i % 2 ? Rb(0.705) : 0.166) + 0.002; pts.push(mdvV(r * Math.cos(a), y, r * Math.sin(a))); }
-  add(gaTube(pts, () => 0.0035, 6, COL.cap, 320));
+  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  if (P.kind === 'puniu') {   // a coconut about 15.6 cm across, cut where it is 13 cm wide
+    const a = 0.078, b = 0.07, yc = 0.075, yT = 0.114, Rs = y => a * Math.sqrt(Math.max(0, 1 - ((y - yc) / b) ** 2)), pr = [[0, yc - b]];
+    for (let i = 1; i <= 40; i++) { const y = yc - b + (yT - (yc - b)) * i / 40; pr.push([Rs(y), y]); } pr.push([0, yT]);
+    add(tagMesh(fdLathe(pr, 96), 'glass'));
+    add(tagMesh(new THREE.CylinderGeometry(0.069, 0.069, 0.004, 96).translate(0, yT + 0.002, 0), 'label'));   // the fish-skin head, a little wider than the opening
+    add(tagMesh(new THREE.TorusGeometry(0.066, 0.0048, 10, 96).rotateX(Math.PI / 2).translate(0, yT + 0.002, 0), 'cap'));   // the cord round its edge the lacing ties to (it covers the turns)
+    add(tagMesh(new THREE.TorusGeometry(0.025, 0.005, 10, 64).rotateX(Math.PI / 2).translate(0, 0.005, 0), 'cap'));   // the ring the cords gather to, also its foot
+    phLace(add, Rs, yT + 0.002, 0.006, 10, 0.0022, 0.064, 0.024); }
+  else { const BP = [[0.33, 0.13], [0.36, 0.14], [0.45, 0.12], [0.55, 0.125], [0.75, 0.15], [0.86, 0.158], [0.88, 0.155]], Rb = (y) => tkProf(BP, y);
+    add(tagMesh(fdLathe([[0.13, 0], [0.175, 0], [0.175, 0.05], [0.13, 0.05], [0.13, 0]], 96), 'glass'));
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; add(chBar(mdvV(0.152 * Math.cos(a), 0.03, 0.152 * Math.sin(a)), mdvV(0.11 * Math.cos(a), 0.37, 0.11 * Math.sin(a)), 0.022, 0.02, 12, 'glass', false)); }
+    add(tagMesh(fdLathe([[0, 0.33], [0.13, 0.33], [0.14, 0.36], [0.12, 0.45], [0.125, 0.55], [0.15, 0.75], [0.158, 0.86], [0.155, 0.88], [0, 0.88]], 96), 'glass'));
+    add(tagMesh(new THREE.CylinderGeometry(0.168, 0.168, 0.008, 96).translate(0, 0.884, 0), 'label'));
+    add(tagMesh(new THREE.TorusGeometry(0.162, 0.0085, 12, 96).rotateX(Math.PI / 2).translate(0, 0.884, 0), 'cap'));   // the hoop the skin is lashed to (it covers the lacing's turns)
+    for (const y of [0.42, 0.52]) add(tagMesh(new THREE.TorusGeometry(Rb(y) + 0.001, 0.005, 10, 96).rotateX(Math.PI / 2).translate(0, y, 0), 'glass'));
+    phBand(add, 0.7, Rb(0.7) + 0.0085, 0.0045, 38);   // the cord band the lacing comes down to
+    phLace(add, Rb, 0.884, 0.7, 16, 0.0035, 0.16, Rb(0.7) + 0.0035); }
   g.scale.setScalar(clamp(+P.size || 1, 0.4, 1.5)); return centreGroup(new THREE.Group().add(g)); }
 // ---- TROPICAL DRINK: a hurricane glass or a coconut cup with a drink, a paper umbrella, a straw and a pineapple wedge
 const TDRK_ZONES = 'Zones colours: blue = the glass or the coconut, purple = the drink, yellow = the umbrella and the straw, red = the pineapple wedge.';
@@ -42150,7 +42177,7 @@ const TAGS = { sneaker: 'shoe shoes trainer trainers footwear', tulips: 'flower 
   tikimug: 'tiki mug cocktail mug ceramic tropical drink umbrella straw hawaiian',
   outrigger: 'outrigger canoe boat polynesian hawaiian dugout paddle sail crab claw beach',
   tikibar: 'tiki bar hut beach bar thatch thatched roof bamboo stools tropical cocktail bar',
-  pahu: 'pahu drum polynesian hawaiian drum sharkskin tall drum percussion',
+  pahu: 'pahu drum polynesian hawaiian drum sharkskin tall drum percussion puniu coconut knee drum',
   tropicaldrink: 'tropical drink cocktail hurricane glass coconut umbrella pina colada mai tai straw pineapple',
   volcano: 'volcano eruption erupting lava crater mountain island science model smoke',
   kavabowl: 'kava bowl tanoa fiji fijian wooden bowl ceremony coconut cup',
