@@ -32757,7 +32757,10 @@ const LADY_GEO = {};
 function ladyShell() {
   if (LADY_GEO.shell) return LADY_GEO.shell;
   const U = brainSphere(), n = U.pos.length / 3, P = new Float32Array(n * 3), c = new Float32Array(n * 3);
-  const spots = [[0.017, 0], [0.004, 0.0135], [0.004, -0.0135], [-0.012, 0.009], [-0.012, -0.009], [-0.002, 0.022], [-0.002, -0.022]];
+  // (12-07 hunt, zones sweep) SEVEN SEPARATE SPOTS: the side pair sat 10.4 mm from the middle pair (two 6.2 mm spots need
+  // 12.4), so each side drew one figure-8 blob; now a seven-spot's layout: the shared front spot, then front, middle-outer
+  // and rear pairs, every two spots >= 14.8 mm apart
+  const spots = [[0.017, 0], [0.008, 0.012], [0.008, -0.012], [-0.005, 0.019], [-0.005, -0.019], [-0.017, 0.008], [-0.017, -0.008]];
   for (let i = 0; i < n; i++) { const x = U.pos[i * 3], y = U.pos[i * 3 + 1], z = U.pos[i * 3 + 2], X = 0.03 * x, Z = 0.026 * z, top = clamp(y * 4, 0, 1);
     // a spot = a soft dome 0.5 mm high (a flat raised plateau showed only its edge: rings); sp = its colour mask
     let sp = 0, bump = 0; for (const [sx, sz] of spots) { const dd = Math.hypot(X - sx, Z - sz); sp = Math.max(sp, sstep(0.0062, 0.0052, dd)); bump = Math.max(bump, 1 - (dd / 0.0062) ** 2); }
