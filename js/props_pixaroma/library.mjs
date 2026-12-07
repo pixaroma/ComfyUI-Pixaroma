@@ -26037,13 +26037,15 @@ function rhSaddle(S) { const B = rhBody(S);
   return (x, y, z) => { const dB = B(x, y, z), up = Math.max(0, Math.min(1, (y - S.yc) / 0.12));
     const lift = (0.012 * Math.exp(-Math.pow((x - S.x1 + 0.015) / 0.02, 2)) + 0.024 * Math.exp(-Math.pow((x - S.x0 - 0.016) / 0.024, 2))) * up;
     let d = rhSmax(Math.abs(dB - 0.005 - lift * 0.5) - (0.007 + lift * 0.5), Math.max(S.x0 - x, x - S.x1, S.yc - 0.06 - y), 0.008);
-    if (!S.td) d = Math.min(d, rhSmax(Math.abs(dB - 0.003) - 0.0035, Math.max(Math.abs(x - S.xg) - 0.02, y - S.yc + 0.03), 0.004));
+    // the girth strap: 9 mm, joined smoothly (12-07 props-sdf tear check: a 7 mm shell on the 4.5 mm grid tore, 9
+    // non-manifold edges and flipped triangles, and its hard min with the saddle left a crease 5.7 m long)
+    if (!S.td) d = sdMin(d, rhSmax(Math.abs(dB - 0.004) - 0.0045, Math.max(Math.abs(x - S.xg) - 0.02, y - S.yc + 0.03), 0.004), 0.004);
     return d; }; }
 function rhProject(f, p, off) { const e = 0.001; for (let i = 0; i < 8; i++) { const d = f(p.x, p.y, p.z) - off, gx = f(p.x + e, p.y, p.z) - f(p.x - e, p.y, p.z), gy = f(p.x, p.y + e, p.z) - f(p.x, p.y - e, p.z), gz = f(p.x, p.y, p.z + e) - f(p.x, p.y, p.z - e), gl = Math.hypot(gx, gy, gz) || 1;
     p.x -= gx / gl * d; p.y -= gy / gl * d; p.z -= gz / gl * d; } return p; }
 function rockingHorseMesh(P) {
   const td = P.kind === 'toddler', g = new THREE.Group(), Hg = new THREE.Group(), add = m => { Hg.add(m); return m; }, S = rhSpec(td), sc = td ? 0.62 : 1, k = td ? 't' : 'b';
-  if (!RKH_GEO[k]) { const f = rhField(S); RKH_GEO[k] = { f, horse: sdNets(f, S.lo, S.hi, 0.006), saddle: sdNets(rhSaddle(S), [S.x0 - 0.03, S.yc - 0.2, -0.2], [S.x1 + 0.03, S.yc + 0.2, 0.2], 0.0045) }; }
+  if (!RKH_GEO[k]) { const f = rhField(S); RKH_GEO[k] = { f, horse: sdNets(f, S.lo, S.hi, 0.006), saddle: sdNets(rhSaddle(S), [S.x0 - 0.03, S.yc - 0.2, -0.2], [S.x1 + 0.03, S.yc + 0.2, 0.2], 0.0035) }; }
   const G = RKH_GEO[k], f = G.f, V = (x, y, z) => new THREE.Vector3(x, y, z), pj = (x, y, z, off) => rhProject(f, V(x, y, z), off);
   const hm = add(tagMesh(G.horse.clone(), 'cap')); hm.userData.noSoft = true; const sm = add(tagMesh(G.saddle.clone(), 'liquid')); sm.userData.noSoft = true;
   const A = S.head[1], Bm = S.head[2], dx = Bm[0] - A[0], dy = Bm[1] - A[1], dl = Math.hypot(dx, dy), ux = dx / dl, uy = dy / dl, c = V(A[0] + dx * 0.55, A[1] + dy * 0.55, 0);
