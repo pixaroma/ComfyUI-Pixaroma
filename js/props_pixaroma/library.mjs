@@ -26508,8 +26508,14 @@ function snowboardMesh(P) {
   b.computeVertexNormals(); add(tagMesh(b, 'cap'));
   if (P.bindings !== 'no') for (const [x, a] of [[-0.27, 0.26], [0.27, -0.26]]) { const bg = new THREE.Group(), ba = m => { bg.add(m); return m; };
     ba(lbAt(fmRoundBox(0.16, 0.02, 0.25, 0.008, 0.03, null, 'label'), 0, 0, 0));
-    const hb = new THREE.Group(); hb.add(rwBox(0.15, 0.2, 0.012, 0, 0, 0, 'label')); hb.rotation.x = -0.25; hb.position.set(0, 0.015, -0.11); bg.add(hb);
-    for (const zz of [-0.03, 0.08]) ba(tagMesh(new THREE.TorusGeometry(0.065, 0.012, 6, 20, Math.PI).scale(1, 0.8, 1).translate(0, 0.018, zz), 'glass'));
+    // (12-07 bath) the highback is a curved shell cupping the heel: a 6 mm wall on a 7 cm radius wrapped +-69 deg round
+    // the back of the heel, narrowing to a rounded top 20 cm up, leaning back; it was a flat 15 x 20 cm board standing
+    // behind the plate. The straps are padded bands 44 mm wide (they were 6-sided wire arches 24 mm thick)
+    const hg = new THREE.BoxGeometry(2, 1, 0.006, 24, 16, 1), hp = hg.attributes.position, hR = 0.07, hH = 0.2;
+    for (let k = 0; k < hp.count; k++) { const u = hp.getX(k), v = hp.getY(k) + 0.5, r = hR + hp.getZ(k), ph = u * 1.2 * (1 - 0.3 * v * v), y = hH * v * (1 - 0.12 * u ** 4 * v);
+      hp.setXYZ(k, -r * Math.sin(ph), y, -r * Math.cos(ph)); }
+    hg.computeVertexNormals(); const hb = new THREE.Group(); hb.add(tagMesh(hg, 'label')); hb.rotation.x = -0.25; hb.position.set(0, 0.015, -0.11 + hR); bg.add(hb);
+    for (const zz of [-0.03, 0.08]) ba(tagMesh(new THREE.TorusGeometry(0.065, 0.011, 12, 32, Math.PI).scale(1, 0.85, 2).translate(0, 0.018, zz), 'glass'));
     bg.rotation.y = a; bg.position.set(x, 0.011, 0); g.add(bg); }
   return centreGroup(new THREE.Group().add(g));
 }
