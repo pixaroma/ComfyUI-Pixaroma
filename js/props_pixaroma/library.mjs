@@ -13200,10 +13200,14 @@ function barrowMesh(P) {
   for (let i = NR; i >= 0; i--) { const t = i / NR; put(rim(t).map(([x, z]) => { const dx = x - cen[0] * t * t, dz = z, L = Math.hypot(dx, dz); return [x - dx / L * 0.024, yb + 0.003 + (D - 0.003) * t, z - dz / L * 0.024]; })); }
   put(rim(0).map(() => [0, yb + 0.003, 0]));
   add(gridMesh(rows, cols, M));
-  // handles (they are also the wheel fork), legs, wheel
-  for (const s of [-1, 1]) { const hp = [gaV(0.62, 0.2, s * 0.05), gaV(0.45, 0.32, s * 0.12), gaV(0.22, yb - 0.016, s * 0.17), gaV(-0.2, yb - 0.016, s * 0.18), gaV(-0.5, 0.49, s * 0.24), gaV(-0.86, 0.6, s * 0.28)];
+  // handles (they are also the wheel fork), legs, wheel. (12-07 fault hunt) each handle runs flat 0.2 to 1.4 mm under
+  // the floor to the tray's back edge before it climbs (it climbed from x -0.2 and came up through the floor's back
+  // corners, 18 mm, and the curve bulged 3 mm into the floor mid-way) and each leg ends on its handle (its top stood in
+  // the tray's corner, beside the handle). With two wheels the fork rises between them before it turns out (it ran out
+  // through the inside of both tyres)
+  for (const s of [-1, 1]) { const hp = [gaV(0.62, 0.2, s * 0.05), ...(P.wheels === 'two' ? [gaV(0.5, 0.33, s * 0.052), gaV(0.4, 0.385, s * 0.1)] : [gaV(0.45, 0.32, s * 0.12)]), gaV(0.31, yb - 0.026, s * 0.162), gaV(0.18, yb - 0.017, s * 0.17), gaV(0, yb - 0.017, s * 0.175), gaV(-0.2, yb - 0.017, s * 0.183), gaV(-0.31, yb - 0.014, s * 0.196), gaV(-0.5, 0.49, s * 0.24), gaV(-0.86, 0.6, s * 0.28)];
     add(gaTube(hp, () => 0.016, 14, COL.label, 80)); add(gaTube([gaV(-0.72, 0.555, s * 0.262), gaV(-0.86, 0.6, s * 0.28), gaV(-0.9, 0.612, s * 0.285)], () => 0.021, 16, COL.foot, 16));
-    add(gaTube([gaV(-0.28, 0.425, s * 0.2), gaV(-0.32, 0.2, s * 0.225), gaV(-0.35, 0.02, s * 0.245)], () => 0.014, 12, COL.label, 24)); add(sfBox(0.07, 0.012, 0.04, -0.35, 0, s * 0.245, 'label', 0.003));
+    add(gaTube([gaV(-0.27, 0.4012, s * 0.19), gaV(-0.32, 0.2, s * 0.225), gaV(-0.35, 0.02, s * 0.245)], () => 0.014, 12, COL.label, 24)); add(sfBox(0.07, 0.012, 0.04, -0.35, 0, s * 0.245, 'label', 0.003));
     add(gaTube([gaV(0.2, yb - 0.016, s * 0.17), gaV(0.26, yb + 0.02, s * 0.21), gaV(0.3, yb + 0.07, s * 0.24)], () => 0.008, 10, COL.label, 12)); }
   add(gaTube([gaV(-0.2, yb - 0.016, -0.18), gaV(-0.2, yb - 0.016, 0.18)], () => 0.012, 12, COL.label, 8));
   // (12-06 size-only scan: the small one was the big one scaled) wheels 'two' = a garden barrow with two wheels side by
