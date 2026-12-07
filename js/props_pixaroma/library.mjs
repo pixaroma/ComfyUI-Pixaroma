@@ -11575,7 +11575,11 @@ function pencupMesh(P) {
   const n = Math.round(P.count), rr = rng(5), kinds = ['pencil', 'ballpoint', 'pencil', 'marker', 'ballpoint', 'pencil', 'pencil', 'ballpoint', 'pencil'];
   for (let i = 0; i < n; i++) { const k = kinds[i % kinds.length], a = i * 2 * Math.PI / n + (rr() - 0.5) * 0.4, len = k === 'pencil' ? 0.12 + rr() * 0.055 : k === 'marker' ? 0.135 : 0.14, d = k === 'pencil' ? 0.0075 : k === 'marker' ? Math.min(0.016, ri * 0.4) : 0.0105, rb = (n > 5 ? 0.42 : 0.25) * ri;
     const B = dkV(rb * Math.cos(a), fy + 0.0005, rb * Math.sin(a)), Rm = dkV((ri - d / 2) * Math.cos(a), H, (ri - d / 2) * Math.sin(a)), dir = Rm.clone().sub(B).normalize();
-    const p = dkPen(k, len, d, 'yes'); p.quaternion.setFromUnitVectors(dkV(0, 1, 0), dir).multiply(new THREE.Quaternion().setFromAxisAngle(dkV(0, 1, 0), rr() * 6.283)); p.position.copy(B); add(p); }
+    const p = dkPen(k, len, d, 'yes'), qa = new THREE.Quaternion().setFromUnitVectors(dkV(0, 1, 0), dir); let sp = rr() * 6.283;
+    // (12-07 mount audit) a marker's clip (its local -x, 2.8 mm proud of the cap) turns toward the cup's middle: leaning on
+    // the rim with a random turn it could face the wall and go through it (a dark mark outside the tin can)
+    if (k === 'marker') { const t = dkV(-Math.cos(a), 0, -Math.sin(a)); t.sub(dir.clone().multiplyScalar(t.dot(dir))).normalize(); const X1 = dkV(1, 0, 0).applyQuaternion(qa), Z1 = dkV(0, 0, 1).applyQuaternion(qa); sp = Math.atan2(t.dot(Z1), -t.dot(X1)); }
+    p.quaternion.copy(qa).multiply(new THREE.Quaternion().setFromAxisAngle(dkV(0, 1, 0), sp)); p.position.copy(B); add(p); }
   return centreGroup(new THREE.Group().add(g));
 }
 const BK_DEF = { kind: 'hardcover', w: 0.155, h: 0.235, t: 0.03, pose: 'flat', count: 4 };
@@ -23977,7 +23981,9 @@ function brushJarMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   const [jar, inner] = lbVessel([[0.0002, 0], [0.04, 0], [0.045, 0.006], [0.045, 0.11], [0.043, 0.118], [0.041, 0.12], [0.0415, 0.123], [0.041, 0.126], [0.0415, 0.129], [0.041, 0.132]], 0.003); add(jar);
   if (P.water === 'yes') add(lbLiquid(inner, 0.07));
-  const rnd = rng(9); for (let k = 0; k < 9; k++) { const ph = k * 2 * Math.PI / 9 + 0.3 * rnd(), len = 0.22 + 0.08 * rnd(), c = Math.cos(ph), s = Math.sin(ph), p = arV(0.018 * c, 0.0035, 0.018 * s), d = arV(0.02 * c, 0.1165, 0.02 * s).normalize();
+  // the brushes lean 6 deg (12-07 mount audit: at 9.8 deg each handle reached the threaded neck's 38 mm inner wall at the
+  // top and went through it; now 1.5 mm inside it), their feet unchanged (closer together they would touch)
+  const rnd = rng(9); for (let k = 0; k < 9; k++) { const ph = k * 2 * Math.PI / 9 + 0.3 * rnd(), len = 0.22 + 0.08 * rnd(), c = Math.cos(ph), s = Math.sin(ph), p = arV(0.018 * c, 0.0035, 0.018 * s), d = arV(0.0122 * c, 0.1165, 0.0122 * s).normalize();
     arPlace(add, arBrush(len, k % 3 === 1), p, d); }
   return centreGroup(new THREE.Group().add(g));
 }
