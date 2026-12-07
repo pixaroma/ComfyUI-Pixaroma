@@ -38199,50 +38199,180 @@ function quillMesh(P) {
   g.scale.setScalar(clamp(+P.size || 1, 0.6, 1.6)); return centreGroup(new THREE.Group().add(g)); }
 // ---- TORCH: a cloth-wrapped wooden torch in an iron floor stand, a torch in an iron wall sconce on a piece of stone
 // wall, or a bamboo tiki torch in a sand mound; with or without a flame
-const TORCH_ZONES = P => P.stand === 'none' && P.kind === 'hand' ? 'Zones colours: yellow = the flame, blue = the wood, purple = the cloth wrapping.'
-  : P.stand === 'none' && P.kind === 'tiki' ? 'Zones colours: yellow = the flame, blue = the bamboo and the woven cup, red = the fuel can, purple = the wick.'
-  : 'Zones colours: yellow = the flame, blue = the wood or bamboo, red = the iron parts and the tiki torch\'s fuel can, green = the stone wall or the sand, purple = the cloth wrapping or the wick.';
+const TORCH_ZONES = P => P.stand === 'none' && P.kind === 'hand' ? 'Zones colours: yellow = the flame, blue = the wooden handle, purple = the cloth wrapping and the twine.'
+  : P.stand === 'none' && P.kind === 'tiki' ? 'Zones colours: yellow = the flame, blue = the bamboo pole and the woven cup, red = the fuel can, purple = the lashing and the wick.'
+  : 'Zones colours: yellow = the flame, blue = the wooden handle, or the bamboo pole and its woven cup, red = the iron parts and the tiki fuel can, green = the stone wall or the sand, purple = the cloth wrapping, the twine and the wick.';
 // (12-07) "No stand": the hand torch without its tripod stand, the tiki torch without its sand mound, each upright on its end (held)
 const TORCH_DEF = { kind: 'hand', flame: 'on', size: 1, stand: 'on' };
 const TORCH_PRESETS = [['Torch on a stand', {}], ['Wall torch', { kind: 'wall' }], ['Tiki torch', { kind: 'tiki' }], ['Unlit torch', { flame: 'off' }]];
 const TORCH_TABS = [{ id: 'shape', name: 'Torch', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['hand', 'Torch in a floor stand'], ['wall', 'Wall torch'], ['tiki', 'Tiki torch']] },
   { k: 'flame', l: 'Flame', type: 'choice', opts: [['on', 'Burning'], ['off', 'Unlit']] }, srow('size', 'Size', 0.5, 1.5, 0.01), NOSTAND()] }];
-const torchWords = P => `${P.stand === 'none' && P.kind === 'hand' ? 'A medieval wooden torch wrapped in cloth, standing upright on the end of its handle, no stand' : P.stand === 'none' && P.kind === 'tiki' ? 'A bamboo tiki torch with a metal fuel can in a woven cup, standing upright on the end of its pole, no sand mound'
-  : ({ hand: 'A medieval wooden torch wrapped in cloth, standing in a tall iron tripod stand', wall: 'A medieval wooden torch wrapped in cloth, held in an iron wall sconce on a piece of stone wall', tiki: 'A bamboo tiki torch with a metal fuel can in a woven cup, standing in a mound of sand' })[P.kind] || 'A medieval torch'}${P.flame === 'on' ? ', a flame burning on top' : ', unlit'}.`;
+const torchWords = P => `${P.stand === 'none' && P.kind === 'hand' ? 'A medieval wooden torch, its head wound with overlapping strips of pitch-soaked cloth tied with twine, standing upright on the end of its handle, no stand' : P.stand === 'none' && P.kind === 'tiki' ? 'A bamboo tiki torch: a jointed bamboo pole, a woven bamboo cup holding a metal fuel can with a wick, standing upright on the end of its pole, no sand mound'
+  : ({ hand: 'A medieval wooden torch, its head wound with overlapping strips of pitch-soaked cloth tied with twine, standing in the forged iron cup of a tall tripod stand with a twisted stem', wall: 'A medieval wooden torch, its head wound with overlapping strips of pitch-soaked cloth tied with twine, held by a forged iron wall sconce (a collar ring and a socket on a riveted plate) on a piece of stone wall', tiki: 'A bamboo tiki torch: a jointed bamboo pole, a woven bamboo cup holding a metal fuel can with a wick, standing in a mound of sand' })[P.kind] || 'A medieval torch'}${P.flame === 'on' ? ', flames rising from the top' : P.kind === 'tiki' ? ', unlit' : ', unlit, its top charred black from use'}.`;
 function mdvFlame(h, r) { const nz = sfValue(11);
   return swRev(30, 48, (i, th) => { const t = i / 30; if (i === 0) return [0, 0]; if (i === 30) return [0, h];
     const base = r * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.6)), 0.6) * Math.pow(1 - t, 0.55), k = 1 + 0.28 * t * Math.sin(3 * th + 5 * t) + 0.12 * nz(Math.cos(th) * 3, t * 4, Math.sin(th) * 3);
     return [base * k, h * t + 0.01 * t * Math.sin(2 * th)]; }, COL.label); }
-function mdvTorchHead(add, top, lit) {   // a stick end wrapped in cloth from top - 0.12 to top, the flame above it
-  add(swRev(24, 40, (i, th) => { const t = i / 24; if (i === 0) return [0, top - 0.125]; if (i === 24) return [0, top + 0.005];
-    const y = top - 0.12 + 0.12 * t; return [0.03 + 0.0045 * Math.max(0, Math.sin(th + y * 2 * Math.PI / 0.016)) - 0.008 * Math.max(0, (t - 0.85) / 0.15), y]; }, COL.liquid));
-  if (lit) { const f = mdvFlame(0.3, 0.068); f.position.y = top - 0.03; add(f); } }
+// (12-07 medieval, item AD: "problems at the torches": the head was a stack of faceted discs, the flame an egg with ribs,
+// the stand's cup a plain tube) THE TORCH, built along +y from the butt at y 0: a round tapering wooden handle with a
+// faint grain (48 sides) and a HEAD of cloth strips wound in a SPIRAL about half overlapping, wound from the top down so
+// each turn's rolled upper edge lies over the turn above, the strip's end tied at the foot with twine, the cloth folded
+// over the top as a gathered cap. The wrap is ONE helical ribbon surface whose grid rows run ALONG the helix, so every
+// strip edge is a grid row (an edge crossing the grid at a slant draws teeth). Pitch-soaked = slow lumps, never facets.
+// burnt (a used, unlit torch): the top turns and the cap shrink and crumble. Returns the top centre (the flame's base).
+const TCH_L = 0.2;
+function mdvTorch(add, len, burnt) {
+  const L = TCH_L, y0 = len, top = len + L, rs = 0.0172, T = 0.0035, p = 0.034, e = 0.0045, ov = 0.02, ext = 0.0045, nz = sfValue(23), nz2 = sfValue(31), nzE = sfValue(37), nzF = sfValue(43), nzG = sfValue(47);
+  const BRN = h => burnt ? sstep(L - 0.085, L - 0.01, h) : 0;
+  const core = h => rs - 0.0012 - 0.0055 * sstep(-0.004, -0.013, h) + (0.0285 - rs) * sstep(0.022, 0.065, h) + 0.0016 * Math.sin(Math.PI * clamp((h - 0.045) / (L - 0.07), 0, 1)) - 0.0025 * BRN(h);
+  const lump = (x, y, z, h) => 0.0009 * nz(x / 0.014, y / 0.014, z / 0.014) + 0.00035 * nz2(x / 0.005, y / 0.005, z / 0.005) + BRN(h) * (0.0011 * nz2(x / 0.006 + 7, y / 0.006, z / 0.006) + 0.0005 * nz(x / 0.0025 + 3, y / 0.0025, z / 0.0025) - 0.0005);
+  const squeeze = h => 0.45 + 0.55 * sstep(0.024, 0.034, h);   // the twine band presses the cloth flat
+  // the HANDLE: a stick 34 mm thick at the head, 33 at the butt, a rounded butt (a 6 mm round-over), its top end hidden in the head
+  const yT = y0 + L - 0.06, hr = y => 0.0165 + 0.0007 * clamp(y / len, 0, 1), hy = [];
+  for (let k = 0; k <= 8; k++) hy.push(0.003 * (1 - Math.cos(k / 8 * Math.PI / 2)));
+  for (let y = 0.009; y < yT - 0.01; y += 0.012) hy.push(y);
+  hy.push(yT - 0.004, yT);
+  add(tagMesh(swRev(hy.length, 48, (i, th) => { if (i === 0) return [0, 0]; const y = hy[i - 1], f = y < 0.003 ? 1 - 0.003 / hr(y) * (1 - Math.sin(Math.acos(1 - y / 0.003))) : 1, c = Math.cos(th), s = Math.sin(th);
+    const r = hr(y) * (1 + 0.012 * nzG(y * 9, 3.1, 0.2)) + 0.00022 * nzG(c * 11, y * 4, s * 11) + 0.0001 * nzG(c * 30, y * 9 + 5, s * 30);
+    return [i === hy.length ? 0 : r * f, y]; }, COL.glass).geometry, 'glass'));
+  // the WRAP: a period = one turn's band measured DOWN from its edge line: the rolled edge rising out of the turn above
+  // (0 .. e), two layers over the turn above (.. ov), a soft step where that turn's lower edge lies under it, one layer,
+  // then the tuck under the next lower turn's edge (p .. p + ext)
+  // a SHINGLED band (a bandage wrap): the rolled edge rising out of the turn above (0 .. e), then the band sloping gently
+  // back in to one layer (a faint ridge where the turn above's lower edge lies under it), then the tuck under the next
+  // lower turn's edge (p .. p + ext)
+  const S = [];
+  for (let k = 0; k <= 7; k++) { const a = k / 7 * Math.PI / 2; S.push([e * (1 - Math.cos(a)), T - 0.0008 + (T + 0.0008) * Math.sin(a)]); }
+  for (let k = 1; k <= 10; k++) { const s = e + (p - e) * k / 10; S.push([s, 2 * T - (T - 0.0002) * Math.pow((s - e) / (p - e), 1.15) + 0.0004 * Math.exp(-(((s - ov) / 0.003) ** 2))]); }
+  for (let k = 1; k <= 3; k++) S.push([p + ext * k / 3, T + 0.0002 - 0.0018 * k / 3]);
+  const yA = y0 - 0.002, PH = 2 * Math.PI * (L - 0.026 - (yA - y0)) / p, NU = Math.round(PH / (2 * Math.PI) * 96), NV = S.length - 1;
+  add(tagMesh(pkGrid((u, v) => { const ph = u * PH, j = NV - Math.round(v * NV), [s, dr] = S[j], c = Math.cos(ph), sn = Math.sin(ph);
+    const wob = 0.0016 * nzE(ph * 0.9, 0.5, 0.5) * (1 - sstep(0.004, 0.012, s)), y = yA + p * ph / (2 * Math.PI) - s + wob, h = y - y0, r0 = core(h);
+    const r = r0 + dr * squeeze(h) + lump(c * r0, y, sn * r0, h) * squeeze(h); return mdvV(r * c, y, r * sn); }, NU, NV), 'liquid'));
+  // the TWINE: a cord 4.2 mm thick wound 7 times over the foot of the wrap, sunk 0.6 mm into the cloth, both ends tucked in
+  const tw = [], N = 7 * 40;
+  for (let k = 0; k <= N; k++) { const t = k / N, ph = 7 * 2 * Math.PI * t + 0.7, y = y0 - 0.0075 + 0.0305 * t, h = y - y0, tuck = 0.0032 * (1 - sstep(0, 0.035, t) * sstep(1, 0.965, t)), r = Math.max(core(h) + T * 0.88 * squeeze(h) + 0.0015, rs + 0.0016) - tuck;
+    tw.push(mdvV(r * Math.cos(ph), y, r * Math.sin(ph))); }
+  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tw), N, 0.0021, 12, false), 'liquid'));
+  // the CAP: the strip's start, folded over the stick's end. It runs DOWN UNDER the top turn's edge (1.2 mm under the
+  // band's one-layer face, with the same lumps, so that edge lies on it: the turns spiral one pitch, so above the top
+  // turn the cap shows, never an open edge) and rounds over the top in gathered folds
+  const hc0 = L - 0.026 - p - 0.006, hd = L - 0.004, Hd = 0.02 - (burnt ? 0.007 : 0), CR = [];
+  const cw = h => core(h) + T - 0.0012 + (T + 0.0012) * sstep(L - 0.025, L - 0.004, h);   // above every turn it swells to the wrap's width
+  for (let h = hc0; h < hd - 1e-6; h += 0.0015) CR.push([cw(h), h]);
+  const Rd = cw(hd);
+  for (let k = 1; k <= 18; k++) { const a = k / 18 * Math.PI / 2; CR.push([k === 18 ? 0 : Rd * Math.pow(Math.cos(a), 0.7), hd + Hd * Math.sin(a)]); }
+  add(tagMesh(swRev(CR.length - 1, 96, (i, th) => { const [r0, h] = CR[i]; if (r0 === 0) return [0, y0 + h + lump(0, y0 + h, 0, h)];
+    const c = Math.cos(th), s = Math.sin(th), rc = core(Math.min(h, hd)), fold = 0.0022 * (0.5 + 0.5 * nzF(c * 2.6, s * 2.6, 0.4)) * sstep(L - 0.02, L - 0.006, h) * (1 - sstep(hd + 0.5 * Hd, hd + 0.97 * Hd, h));
+    return [r0 + lump(c * rc, y0 + h, s * rc, h) + fold, y0 + h]; }, COL.liquid).geometry, 'liquid'));
+  return y0 + hd + Hd; }
+// the flame of a burning torch: wide tongues wrapping the head's top third, rising in an S and splitting (the shared
+// fxFire tongues), always UPRIGHT in the prop's frame (a tilted wall torch still burns straight up). k = the size.
+function mdvTorchFlame(add, at, k) { const T = [[0, -0.09, 0, 0.44, 0.05, 0.3, 0.5, 0, 0.1, 1], [0, -0.09, 0, 0.37, 0.046, 1.35, 2.2, 0, -0.12, 1], [0, -0.09, 0, 0.31, 0.044, 2.4, 4.0, 0, 0.14, 0]];
+  for (let j = 0; j < 4; j++) { const a = 2 * Math.PI * j / 4 + 0.4; T.push([0.018 * Math.cos(a), -0.095, 0.018 * Math.sin(a), 0.22 + 0.05 * Math.sin(j * 2.1), 0.03, a - Math.PI / 2, j * 1.3, 0.1, (j % 2 ? 1 : -1) * 0.14, j % 2]); }
+  for (const t of T) { t[0] = at.x + t[0] * k; t[1] = at.y + t[1] * k; t[2] = at.z + t[2] * k; t[3] *= k; t[4] *= k; }
+  for (const m of fxFire(T, COL.label)) add(tagMesh(m.geometry, 'label')); }
+// a lathe from a profile run through a spline where it has no corner: pts [r, y] in order, corners = indices kept sharp
+function mdvLatheSm(pts, n, seg) { const out = []; for (let i = 0; i < pts.length - 1; i++) { const [r0, y0] = pts[i], [r1, y1] = pts[i + 1], m = Math.max(1, Math.round(Math.hypot(r1 - r0, y1 - y0) / n));
+    for (let k = 0; k < m; k++) out.push([r0 + (r1 - r0) * k / m, y0 + (y1 - y0) * k / m]); } out.push(pts[pts.length - 1]); return fdLathe(out, seg); }
+// the profile of a forged cup on +y from its outer bottom at 0: base radius rb, top radius rt at height H, a wall of
+// thickness wl, the top edge ROLLED outward into a bead (radius rl) with a small notch under it, an inner floor at fl
+function mdvCupProf(rb, rt, H, wl, rl, fl) { const P = [[0, 0], [rb - 0.004, 0]];
+  for (let k = 1; k <= 5; k++) { const a = k / 5 * Math.PI / 2; P.push([rb - 0.004 + 0.004 * Math.sin(a), 0.004 - 0.004 * Math.cos(a)]); }
+  const yc = H - rl, rc = rt, sl = (rt - rb) / H; P.push([rc - 0.0006, yc - rl - 0.0018]);
+  for (let k = 0; k <= 12; k++) { const a = -Math.PI / 2 + k / 12 * 1.5 * Math.PI; P.push([rc + rl * Math.cos(a), yc + rl * Math.sin(a)]); }
+  const ri = y => rb - wl + sl * y; P.push([ri(yc - 0.004) + 0.0004, yc - 0.004], [ri(fl + 0.004), fl + 0.004]);
+  for (let k = 1; k <= 4; k++) { const a = k / 4 * Math.PI / 2; P.push([ri(fl + 0.004) - 0.004 + 0.004 * Math.cos(a), fl + 0.004 - 0.004 * Math.sin(a)]); }
+  P.push([0, fl]); return P; }
+// a forged ring band round an axis (+y): inner radius ri, outer ro, height hh centred on 0, corners rounded 1.5 mm
+function mdvBand(ri, ro, hh, seg = 64) { const c = 0.0015, P = [[ri, -hh / 2], [ro - c, -hh / 2]];
+  for (let k = 1; k <= 4; k++) { const a = k / 4 * Math.PI / 2; P.push([ro - c + c * Math.sin(a), -hh / 2 + c - c * Math.cos(a)]); }
+  for (let k = 0; k <= 4; k++) { const a = k / 4 * Math.PI / 2; P.push([ro - c + c * Math.cos(a), hh / 2 - c + c * Math.sin(a)]); }
+  P.push([ri, hh / 2], [ri, -hh / 2]); return fdLathe(P, seg); }   // closed: the inner wall too
+// a domed rivet head (radius r) facing +z, its rim at z 0
+const mdvRivet = r => new THREE.SphereGeometry(r, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(1, 1, 0.55);
 function torchMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, lit = P.flame !== 'off', ON = P.stand !== 'none';
-  if (P.kind === 'tiki') { const Hp = 1.45;
-    if (ON) add(tagMesh(new THREE.SphereGeometry(0.2, 32, 12, 0, Math.PI * 2, 0, Math.PI * 0.3).scale(1, 0.35, 1).translate(0, -0.2 * 0.35 * Math.cos(Math.PI * 0.3), 0), 'foot'));
-    const pr = []; for (let i = 0; i <= 50; i++) { const y = Hp * i / 50, k = (y % 0.33) / 0.33; pr.push([0.022 + 0.003 * Math.exp(-(((k - 0.98) / 0.03) ** 2)) + 0.003 * Math.exp(-((k / 0.03) ** 2)), y]); }
-    pr.unshift([0, 0]); pr.push([0, Hp]); add(tagMesh(fdLathe(pr, 24), 'glass'));
-    add(tagMesh(fdLathe([[0, Hp - 0.02], [0.03, Hp - 0.02], [0.06, Hp + 0.08], [0.065, Hp + 0.13], [0.058, Hp + 0.13], [0.052, Hp + 0.08], [0.0, Hp + 0.06]], 32), 'glass'));
-    add(tagMesh(fdLathe([[0, Hp + 0.05], [0.042, Hp + 0.05], [0.044, Hp + 0.14], [0.03, Hp + 0.155], [0.008, Hp + 0.16], [0, Hp + 0.16]], 32), 'cap'));
-    add(tagMesh(new THREE.CylinderGeometry(0.006, 0.006, 0.04, 10).translate(0, Hp + 0.175, 0), 'liquid'));
-    if (lit) { const f = mdvFlame(0.3, 0.06); f.position.y = Hp + 0.18; add(f); } }
+  if (P.kind === 'tiki') { const Hp = 1.42, rp = 0.0175, nzT = sfValue(41);
+    if (ON) add(tagMesh(new THREE.SphereGeometry(0.2, 64, 16, 0, Math.PI * 2, 0, Math.PI * 0.3).scale(1, 0.35, 1).translate(0, -0.2 * 0.35 * Math.cos(Math.PI * 0.3), 0), 'foot'));
+    // the bamboo pole (35 mm): a node every 26-30 cm, each a raised ring 1.8 mm proud over a slight swelling, the
+    // stretch between two nodes a little waisted; its top closed with a rounded rim under the fuel can
+    const NOD = [0.2, 0.47, 0.76, 1.03, 1.3], ytop = Hp + 0.05, ys = [0.004];
+    for (let y = 0.004; y < ytop - 0.004;) { const dn = Math.min(...NOD.map(n => Math.abs(y - n))); y += dn < 0.014 ? 0.0009 : 0.008; if (y < ytop - 0.004) ys.push(y); }
+    const pr = [[0, 0.004]];
+    for (const y of ys) { let r = rp, prev = 0, nxt = ytop; for (const n of NOD) { if (n <= y) prev = n; else { nxt = n; break; } }
+      r *= 1 - 0.022 * Math.sin(Math.PI * clamp((y - prev) / (nxt - prev), 0, 1));
+      for (const n of NOD) r += 0.0018 * Math.exp(-(((y - n) / 0.0022) ** 2)) + 0.0007 * Math.exp(-(((y - n - 0.006) / 0.006) ** 2)) - 0.0003 * Math.exp(-(((y - n + 0.004) / 0.0012) ** 2));
+      pr.push([r + 0.00012 * nzT(y * 40, 0, 0), y]); }
+    pr.push([rp - 0.0004, ytop - 0.0015], [rp - 0.002, ytop], [0, ytop]);
+    add(tagMesh(fdLathe(pr, 48), 'glass'));
+    // the WOVEN CUP: a flared basket of bamboo strips, a plain weave (each weaver over one stake, under the next,
+    // the next row the other way round), its rows along the grid (no slanted edges), a rolled rim, lashed to the pole
+    const yc0 = Hp - 0.035, yc1 = Hp + 0.122, NS = 18, M = NS * 8, hw = 0.0078, RC = y => 0.0245 + 0.0415 * Math.pow(clamp((y - yc0) / (yc1 - yc0), 0, 1), 0.9), rows = [];
+    rows.push({ r: rp - 0.0012, y: yc0 - 0.008 }, { r: RC(yc0) - 0.003, y: yc0 - 0.003 });
+    const NW = Math.floor((yc1 - yc0) / hw);
+    for (let k = 0; k < NW; k++) for (let q = 0; q < 6; q++) { const v = q / 6, y = yc0 + (k + v) * hw; rows.push({ r: RC(y), y, wv: Math.sqrt(Math.sin(Math.PI * v)), k }); }
+    // the rim bead sits ON the last weaver (its first row level with the weave's top, so no row folds back: teeth)
+    const yt = yc0 + NW * hw, Rt = RC(yt) + 0.0004, cx = Rt - 0.0016, cy = yt + 0.0025, rr = 0.0042;
+    rows.push({ r: RC(yt), y: yt });
+    for (let q = 0; q <= 12; q++) { const a = -0.6 + q / 12 * (Math.PI + 0.6); rows.push({ r: cx + rr * Math.cos(a), y: cy + rr * Math.sin(a) }); }
+    for (let q = 1; q <= 6; q++) { const y = cy - (cy - (Hp + 0.03)) * q / 6; rows.push({ r: RC(y) - 0.0055 - (q === 6 ? 0.0004 : 0), y }); }
+    rows.push({ r: rp - 0.001, y: Hp + 0.026 });
+    add(tagMesh(swRows(rows.length - 1, M, (i, th) => { const R = rows[i]; let r = R.r;
+      if (R.wv !== undefined) r += R.wv * (0.0012 + 0.0011 * Math.cos(NS * th / 2 + R.k * Math.PI)) + 0.0002 * nzT(Math.cos(th) * 20, R.y * 60, Math.sin(th) * 20);
+      return [r * Math.cos(th), R.y, r * Math.sin(th)]; }, COL.glass).geometry, 'glass'));
+    // the lashing: a cord wound 5 times round the cup's foot
+    const ls = [], NL = 5 * 40;
+    for (let k = 0; k <= NL; k++) { const t = k / NL, ph = 10 * Math.PI * t, y = yc0 - 0.0055 + 0.016 * t, r = (y < yc0 - 0.003 ? rp + (RC(yc0) - 0.003 - rp) * clamp((y - yc0 + 0.008) / 0.005, 0, 1) : RC(Math.min(y, yc0 + 0.01))) + 0.0012 - 0.003 * (1 - sstep(0, 0.04, t) * sstep(1, 0.96, t));
+      ls.push(mdvV(r * Math.cos(ph), y, r * Math.sin(ph))); }
+    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ls), NL, 0.0017, 12, false), 'liquid'));
+    // the FUEL CAN on the pole's top: a rolled top seam, a domed shoulder, a threaded collar holding the wick
+    const k0 = ytop - 0.0004, k1 = k0 + 0.085;
+    add(tagMesh(mdvLatheSm([[0, k0], [0.036, k0], [0.0385, k0 + 0.0012], [0.039, k0 + 0.004], [0.039, k1 - 0.005], [0.0402, k1 - 0.0028], [0.0402, k1 - 0.0008], [0.0388, k1], [0.032, k1 + 0.006], [0.02, k1 + 0.011], [0.0135, k1 + 0.0125],
+      [0.0128, k1 + 0.014], [0.0128, k1 + 0.024], [0.0138, k1 + 0.025], [0.0138, k1 + 0.0275], [0.0125, k1 + 0.029], [0.0075, k1 + 0.029], [0.0072, k1 + 0.0275], [0, k1 + 0.0275]], 0.0015, 64), 'cap'));
+    const wk = [[0, k1 + 0.02]], wt = k1 + 0.062; for (let y = k1 + 0.02; y < wt - 0.006; y += 0.004) wk.push([0.0058, y]);
+    for (let q = 0; q <= 6; q++) { const a = q / 6 * Math.PI / 2; wk.push([q === 6 ? 0 : 0.0058 * Math.cos(a), wt - 0.006 + 0.006 * Math.sin(a)]); }
+    add(tagMesh(fdLathe(wk, 24), 'liquid'));
+    if (lit) { const at = mdvV(0, wt, 0), T = [[0, -0.012, 0, 0.27, 0.022, 0.3, 0.5, 0, 0.2, 1], [0, -0.012, 0, 0.22, 0.02, 1.87, 2.2, 0, -0.2, 1]];
+      for (let j = 0; j < 4; j++) { const a = 2 * Math.PI * j / 4 + 0.2; T.push([0.007 * Math.cos(a), -0.014, 0.007 * Math.sin(a), 0.11 + 0.03 * Math.sin(j * 1.9), 0.013, a - Math.PI / 2, j * 1.7, 0.25, (j % 2 ? 1 : -1) * 0.3, j % 2]); }
+      for (const t of T) { t[0] += at.x; t[1] += at.y; t[2] += at.z; }
+      for (const m of fxFire(T, COL.label)) add(tagMesh(m.geometry, 'label')); } }
   else if (P.kind === 'wall') { const rnd = rng(9);
-    // blocks 2 mm apart (their rounded edges make the mortar lines), so the wall holds together as one piece
-    for (let r = 0; r < 5; r++) { let x = -0.42 + (r % 2) * 0.12; while (x < 0.42) { const w = Math.min(0.42 - x, 0.22 + 0.12 * rnd()); if (w > 0.06) add(tagMesh(roundBoxGeo(w, 0.21, 0.3 + 0.02 * rnd(), 0.018, 6).translate(x + w / 2, r * 0.21, -0.15), 'foot')); x += w; } }   // (12-06, contact audit) the stones REST on each other (2 mm of air between them before); the round edges still draw the joints
-    const pz = 0.0, ys = 0.62; add(tagMesh(roundBoxGeo(0.1, 0.16, 0.014, 0.004).translate(0, ys - 0.08, pz + 0.006), 'cap'));   // front at 13 mm: the stones' fronts reach 0..10 mm, one sat in the plate's face (12-06)
-    const ang = 0.35, d = mdvV(0, Math.cos(ang), Math.sin(ang)), hold = mdvV(0, ys + 0.03, 0.11), c1 = hold.clone().addScaledVector(d, -0.03);
-    add(chBar(mdvV(0, ys - 0.05, 0), c1.clone().add(mdvV(0, 0.012 * Math.sin(ang), -0.012 * Math.cos(ang))), 0.008, 0.008, 4, 'cap', false));
-    for (const k of [-0.03, 0.06]) { const tor = new THREE.TorusGeometry(0.025, 0.005, 8, 45).rotateX(Math.PI / 2 - ang); const c = hold.clone().addScaledVector(d, k); tor.translate(c.x, c.y, c.z); add(tagMesh(tor, 'cap')); }
-    const s0 = hold.clone().addScaledVector(d, -0.12), s1 = hold.clone().addScaledVector(d, 0.3); add(chBar(s0, s1, 0.019, 0.024, 16, 'glass', false));
-    const w = new THREE.Group(); mdvTorchHead((m) => w.add(m), 0, lit); w.quaternion.setFromUnitVectors(mdvV(0, 1, 0), d); w.position.copy(s1); add(w); }
-  else { const Hs = 0.95;
-    if (ON) { for (let i = 0; i < 3; i++) { const a = i * 2 * Math.PI / 3 + 0.3; add(chBar(mdvV(0.3 * Math.cos(a), 0, 0.3 * Math.sin(a)), mdvV(0.035 * Math.cos(a), Hs * 0.55, 0.035 * Math.sin(a)), 0.018, 0.016, 4, 'cap', true)); }
-    add(chBar(mdvV(0, Hs * 0.5, 0), mdvV(0, Hs, 0), 0.021, 0.021, 12, 'cap', false));
-    add(tagMesh(new THREE.TorusGeometry(0.05, 0.006, 8, 45).rotateX(Math.PI / 2).translate(0, Hs * 0.55, 0), 'cap'));
-    add(tagMesh(fdLathe([[0.012, Hs - 0.01], [0.032, Hs], [0.04, Hs + 0.1], [0.034, Hs + 0.1], [0.026, Hs + 0.012], [0.01, Hs + 0.012]], 24), 'cap')); }
-    add(chBar(mdvV(0, Hs + 0.012, 0), mdvV(0, Hs + 0.42, 0), 0.02, 0.025, 16, 'glass', false));
-    mdvTorchHead(add, Hs + 0.53, lit); }
+    // stones in running bond, every row full width (the odd rows began 12 cm in: a missing stone at the wall's edge);
+    // they REST on each other, their round edges draw the joints, a few stand a little proud
+    const ST = []; for (let r = 0; r < 5; r++) { let x = -0.42, first = true; while (x < 0.42 - 0.001) { let w = first && r % 2 ? 0.1 + 0.05 * rnd() : 0.22 + 0.12 * rnd(); if (0.42 - x - w < 0.07) w = 0.42 - x; first = false;
+      const dz = 0.3 + 0.02 * rnd(); ST.push([x, x + w, r * 0.21, r * 0.21 + 0.21, -0.15 + dz / 2]); add(tagMesh(roundBoxGeo(w, 0.21, dz, 0.018, 6).translate(x + w / 2, r * 0.21, -0.15), 'foot')); x += w; } }
+    // the SCONCE: a forged plate (9 x 19 cm) on four domed rivets, a square-bar arm out to a COLLAR ring round the handle,
+    // a short bar to a SOCKET cup holding the butt; the torch leans 20 deg out from the wall
+    const ys = 0.52, pz = Math.max(...ST.filter(q => q[0] < 0.045 && q[1] > -0.045 && q[2] < ys + 0.095 && q[3] > ys - 0.095).map(q => q[4])) - 0.0015, a = 0.35, d = mdvV(0, Math.cos(a), Math.sin(a)), n = mdvV(0, -Math.sin(a), Math.cos(a)), q = new THREE.Quaternion().setFromUnitVectors(mdvV(0, 1, 0), d), place = (geo, at) => { geo.applyQuaternion(q); geo.translate(at.x, at.y, at.z); return geo; };
+    add(tagMesh(roundBoxGeo(0.09, 0.19, 0.0125, 0.0035).translate(0, ys - 0.095, pz + 0.00625), 'cap'));   // its back 1.5 mm into the proudest stone behind it
+    for (const [x, y] of [[-0.028, ys - 0.072], [0.028, ys - 0.072], [-0.028, ys + 0.072], [0.028, ys + 0.072]]) add(tagMesh(mdvRivet(0.0058).translate(x, y, pz + 0.0122), 'cap'));
+    const B = mdvV(0, ys - 0.13, pz + 0.072), sock = B.clone().addScaledVector(d, -0.006), col = B.clone().addScaledVector(d, 0.22);
+    add(tagMesh(place(mdvLatheSm(mdvCupProf(0.0205, 0.0235, 0.055, 0.0028, 0.0028, 0.006), 0.0015, 96), sock), 'cap'));
+    const sb = 0.0205 + 0.003 * 0.022 / 0.055;   // the socket's outer radius at the band: a forged band there takes the bar's end
+    add(tagMesh(place(mdvBand(sb - 0.0005, sb + 0.003, 0.016), sock.clone().addScaledVector(d, 0.022)), 'cap'));
+    add(chBar(mdvV(0, ys - 0.07, pz + 0.006), sock.clone().addScaledVector(d, 0.022).addScaledVector(n, -(sb + 0.0002)), 0.0105, 0.0105, 4, 'cap', false));
+    const hrC = 0.0165 + 0.0007 * 0.22 / 0.42;
+    add(tagMesh(place(mdvBand(hrC - 0.0004, hrC + 0.0058, 0.018), col), 'cap'));
+    add(chBar(mdvV(0, ys + 0.055, pz + 0.006), col.clone().addScaledVector(n, -(hrC + 0.004)), 0.0105, 0.0105, 4, 'cap', false));
+    const w = new THREE.Group(), tTop = mdvTorch((m) => w.add(m), 0.42, !lit); w.quaternion.copy(q); w.position.copy(B); add(w);
+    if (lit) mdvTorchFlame(add, B.clone().addScaledVector(d, tTop), 1); }
+  else { const Hs = 0.95, yl = Hs * 0.55;
+    // the forged TRIPOD: three square legs into a collar band, a TWISTED square stem (2.5 turns, plain square ends)
+    if (ON) { for (let i = 0; i < 3; i++) { const a = i * 2 * Math.PI / 3 + 0.3; add(chBar(mdvV(0.3 * Math.cos(a), 0, 0.3 * Math.sin(a)), mdvV(0.035 * Math.cos(a), yl, 0.035 * Math.sin(a)), 0.018, 0.016, 4, 'cap', true)); }
+    add(tagMesh(mdvBand(0.008, 0.05, 0.056).translate(0, yl, 0), 'cap'));
+    const s0 = yl - 0.022, s1 = Hs - 0.002, st = [], MS = 64, sq = th => 0.0105 / Math.pow(Math.pow(Math.abs(Math.cos(th)), 5) + Math.pow(Math.abs(Math.sin(th)), 5), 1 / 5);
+    for (let y = s0; y <= s1 + 1e-9; y += 0.003) { const tw = 2.5 * 2 * Math.PI * sstep(s0 + 0.07, s1 - 0.07, y), ring = [];
+      for (let j = 0; j < MS; j++) { const th = 2 * Math.PI * j / MS + Math.PI / 4, r = sq(th), ph = th + tw; ring.push([r * Math.cos(ph), y, r * Math.sin(ph)]); } st.push(ring); }
+    add(tagMesh(swLoops(st, COL.cap, false).geometry, 'cap'));
+    // the forged CUP: a flared socket 9 cm across with its top edge rolled into a bead, a collar under it, three rivets
+    // down its seam
+    add(tagMesh(mdvBand(0.006, 0.0285, 0.022).translate(0, Hs - 0.007, 0), 'cap'));
+    add(tagMesh(mdvLatheSm(mdvCupProf(0.024, 0.043, 0.098, 0.0035, 0.0038, 0.014), 0.0015, 128).translate(0, Hs, 0), 'cap'));
+    const sl = Math.atan((0.043 - 0.024) / 0.098), th0 = 0.55;
+    for (const yy of [0.024, 0.05, 0.076]) { const rv = mdvRivet(0.0042); rv.rotateX(sl); rv.rotateY(Math.PI / 2 - th0); const rw = 0.024 + (0.043 - 0.0006 - 0.024) * (yy - 0.004) / (0.098 - 2 * 0.0038 - 0.0018 - 0.004) - 0.0004; rv.translate(rw * Math.cos(th0), Hs + yy, rw * Math.sin(th0)); add(tagMesh(rv, 'cap')); } }
+    const at = mdvV(0, Hs + 0.014, 0), w = new THREE.Group(), top = mdvTorch((m) => w.add(m), 0.46, !lit); w.position.copy(at); add(w);
+    if (lit) mdvTorchFlame(add, mdvV(0, at.y + top, 0), 1); }
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 1.5)); return centreGroup(new THREE.Group().add(g)); }
 // ---- LUTE (about 80 cm): a pear-shaped bowl back of eleven flat staves, a flat soundboard with a carved rose, a
 // bridge, a fretted neck and a pegbox bent back with its pegs; lying face up on the table
