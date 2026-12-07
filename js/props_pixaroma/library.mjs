@@ -6537,8 +6537,8 @@ function canopicMesh(P) {
 const ANKH_ZONES = 'Zones colours: red = the ankh, green = the base.';
 const ANKH_DEF = { pose: 'stand', h: 0.3 };
 const ANKH_PRESETS = [['Ankh on a base', {}], ['Ankh amulet lying flat', { pose: 'flat', h: 0.06 }], ['Big ankh statue', { h: 1.2 }]];
-const ANKH_TABS = [{ id: 'shape', name: 'Ankh', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['stand', 'Standing on a base'], ['flat', 'Lying flat']] }, srow('h', 'Height (m)', 0.03, 1.6, 0.01, { nice: [0.1, 0.5] })] }];
-const ankhWords = P => `An Egyptian ankh, the sign of life (a loop on top of a cross), ${P.pose === 'flat' ? 'lying flat' : 'standing on a low base'}, about ${Math.round(P.h * 100)} cm ${P.pose === 'flat' ? 'long' : 'tall'}.`;
+const ANKH_TABS = [{ id: 'shape', name: 'Ankh', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['stand', 'Standing on a base'], ['free', 'Standing, no base'], ['flat', 'Lying flat']], rnd: [0.6, 0.15, 0.25] }, srow('h', 'Height (m)', 0.03, 1.6, 0.01, { nice: [0.1, 0.5] })] }];
+const ankhWords = P => `An Egyptian ankh, the sign of life (a loop on top of a cross), ${P.pose === 'flat' ? 'lying flat' : P.pose === 'free' ? 'standing upright on its own' : 'standing on a low base'}, about ${Math.round(P.h * 100)} cm ${P.pose === 'flat' ? 'long' : 'tall'}.`;
 // (12-07 bath) the loop, the crossbar and the stem joined with FILLETS (a smooth union, 0.035 / 0.03 of the height): with a hard
 // min the loop's outer edge crossed the bar's top at a shallow angle and the rounded edge tore into a ragged band (the user:
 // "too pixelated"), and the stem met the bar with a step
@@ -6547,6 +6547,7 @@ const ankhShape = (x, y) => sdMin(sdMin(Math.abs((Math.hypot(x / 0.14, (y - 0.74
 function ankhMesh(P) {
   const g = new THREE.Group(), h = clamp(+P.h || 0.3, 0.03, 1.6), m = tagMesh(ltSolid('ANKH', ankhShape, [-0.34, 0, 0.34, 0.96], 'block', 0, 0.1, 0.025, 0.007).clone().scale(h, h, h), 'cap');   // (12-07 hunt) a 7 mm step: on 14 mm its 25 mm edge round had under 2 cells and came out lumpy, chipped at the ends
   if (P.pose === 'flat') { m.geometry.rotateX(-Math.PI / 2); g.add(m); }
+  else if (P.pose === 'free') g.add(m);   // (12-07) "Standing, no base": the ankh alone on its foot
   else { g.add(sfBox(0.44 * h, 0.06 * h, 0.2 * h, 0, 0, 0, 'foot', 0.012 * h)); m.geometry.translate(0, 0.055 * h, 0); g.add(m); }   // its foot sunk 0.5 % of the height into the base
   return centreGroup(new THREE.Group().add(g));
 }
@@ -37849,15 +37850,15 @@ function khelmMesh(P) {
 // breastplate, a gorget, big pauldrons, arms with elbow cops and gauntlets, and one of the three helmets above;
 // optionally a halberd held upright in the right hand.
 const SOA_ZONES = 'Zones colours: blue = the steel plates, yellow = the waist belt, its buckle and the halberd shaft, green = the wooden plinth, red = the halberd head.';
-const SOA_DEF = { helm: 'great', weapon: 'none', size: 1 };
+const SOA_DEF = { helm: 'great', weapon: 'none', size: 1, stand: 'on' };
 const SOA_PRESETS = [['Suit of armour', {}], ['Armour with a halberd', { weapon: 'halberd' }], ['Armour with a bascinet', { helm: 'bascinet' }], ['Armour with a barbute and halberd', { helm: 'barbute', weapon: 'halberd' }]];
 const SOA_TABS = [{ id: 'shape', name: 'Armour', rows: [{ k: 'helm', l: 'Helmet', type: 'choice', opts: [['great', 'Great helm'], ['bascinet', 'Bascinet'], ['barbute', 'Barbute']] },
-  { k: 'weapon', l: 'In the hand', type: 'choice', opts: [['none', 'Nothing'], ['halberd', 'A halberd']] }, srow('size', 'Size', 0.3, 1.2, 0.01)] }];
-const armourWords = P => `A full suit of medieval plate armour standing on a wooden plinth, about ${Math.round(1.85 * P.size * 100)} cm tall: a ${({ great: 'great helm', bascinet: 'bascinet with a pointed visor', barbute: 'barbute' })[P.helm] || 'great helm'}, a ridged breastplate with a leather belt and buckle at the waist, big shoulder plates, a skirt of steel bands, plated arms, legs and pointed shoes${P.weapon === 'halberd' ? ', a halberd held upright in the right hand' : ''}.`;
+  { k: 'weapon', l: 'In the hand', type: 'choice', opts: [['none', 'Nothing'], ['halberd', 'A halberd']] }, srow('size', 'Size', 0.3, 1.2, 0.01), NOSTAND('stand', 'On its plinth', 'No plinth', 'Plinth')] }];
+const armourWords = P => `A full suit of medieval plate armour standing ${P.stand === 'none' ? 'on its own feet' : 'on a wooden plinth'}, about ${Math.round(1.85 * P.size * 100)} cm tall: a ${({ great: 'great helm', bascinet: 'bascinet with a pointed visor', barbute: 'barbute' })[P.helm] || 'great helm'}, a ridged breastplate with a leather belt and buckle at the waist, big shoulder plates, a skirt of steel bands, plated arms, legs and pointed shoes${P.weapon === 'halberd' ? ', a halberd held upright in the right hand' : ''}.`;
 function mdvLat(prof, zone, x, z, sz = 1, seg = 32) { return tagMesh(fdLathe(prof, seg).scale(1, 1, sz).translate(x, 0, z), zone); }
 function armourMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, Y = 0.06;
-  add(rwBox(0.64, Y, 0.5, 0, 0, 0.02, 'foot'));
+  if (P.stand !== 'none') add(rwBox(0.64, Y, 0.5, 0, 0, 0.02, 'foot'));   // (12-07) "No plinth": the armour on its own feet
   for (const s of [-1, 1]) { const x = s * 0.105;
     add(tagMesh(new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.052, 0.062, 0.135).translate(x, Y - 0.002, 0.05), 'glass'));
     add(mdvLat([[0, Y + 0.02], [0.04, Y + 0.03], [0.047, Y + 0.08], [0.06, Y + 0.25], [0.052, Y + 0.4], [0.05, Y + 0.45], [0, Y + 0.45]], 'glass', x, 0, 1.15));
@@ -40128,10 +40129,10 @@ function mlanMesh(P) {
 // thread wrap. Second kind: a three-hoop dreamcatcher (a 20 cm hoop with a 12-hitch web and three beads, two small
 // webbed hoops hanging under it, five feathers) on a taller stand (the old 'Big dreamcatcher' was the same one scaled)
 const DCAT_ZONES = 'Zones colours: red = the leather-wrapped hoops, yellow = the web, the strings and the down at the base of each feather, purple = the beads, blue = the feathers, green = the stand.';
-const DCAT_DEF = { size: 1, style: 'classic' };
+const DCAT_DEF = { size: 1, style: 'classic', stand: 'on' };
 const DCAT_PRESETS = [['Dreamcatcher on a stand', {}], ['Three-hoop dreamcatcher', { style: 'triple' }]];
-const DCAT_TABS = [{ id: 'shape', name: 'Dreamcatcher', rows: [{ k: 'style', l: 'Kind', type: 'choice', opts: [['classic', 'One hoop, three feathers'], ['triple', 'Three hoops, five feathers']] }, srow('size', 'Size', 0.6, 3, 0.01)] }];
-const dcatWords = P => P.style === 'triple' ? `A three-hoop dreamcatcher: a big hoop about ${Math.round(20 * P.size)} cm across wrapped in leather lace, with a fine mandala web of knotted thread spiralling in to a small centre ring and three beads caught in it, two small webbed hoops hanging under it and five feathers on beaded strings, hung from a tall wooden stand about ${Math.round(55 * P.size)} cm tall.` : `A dreamcatcher about ${Math.round(15 * P.size)} cm across: a hoop wrapped in leather lace, a web of knotted sinew in rounds of half hitches spiralling in to a small centre ring like a mandala, one bead caught in the web, three feathers hanging below it on strings with beads, hung from a little wooden stand about ${Math.round(38 * P.size)} cm tall.`;
+const DCAT_TABS = [{ id: 'shape', name: 'Dreamcatcher', rows: [{ k: 'style', l: 'Kind', type: 'choice', opts: [['classic', 'One hoop, three feathers'], ['triple', 'Three hoops, five feathers']] }, srow('size', 'Size', 0.6, 3, 0.01), NOSTAND()] }];
+const dcatWords = P => P.style === 'triple' ? `A three-hoop dreamcatcher: a big hoop about ${Math.round(20 * P.size)} cm across wrapped in leather lace, with a fine mandala web of knotted thread spiralling in to a small centre ring and three beads caught in it, two small webbed hoops hanging under it and five feathers on beaded strings${P.stand === 'none' ? ', its hanging loop on top' : `, hung from a tall wooden stand about ${Math.round(55 * P.size)} cm tall`}.` : `A dreamcatcher about ${Math.round(15 * P.size)} cm across: a hoop wrapped in leather lace, a web of knotted sinew in rounds of half hitches spiralling in to a small centre ring like a mandala, one bead caught in the web, three feathers hanging below it on strings with beads${P.stand === 'none' ? ', its hanging loop on top' : `, hung from a little wooden stand about ${Math.round(38 * P.size)} cm tall`}.`;
 const DCAT_T = 0.00065;   // the thread's radius
 // a closed thread through corner points: each span straight, the corners turned over ~1 mm (a taut thread round a knot)
 function dcThread(C, r = DCAT_T) { const pts = [], n = C.length;
@@ -40193,11 +40194,12 @@ function dcatMesh(P) {
   // the hanging loop on top of the hoop, and the stand: a base, a round post, an arm with the string down to the loop
   const yt = cy + R + rt * 0.5, px = -(R + 0.03), ya = yt + 0.045, base = [0.08 - px, tri ? 0.018 : 0.015, tri ? 0.11 : 0.09];   // the base reaches 5 cm past the hanging dreamcatcher (it stands)
   add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([mdvV(-0.003, yt - 0.003, 0), mdvV(-0.0048, yt + 0.006, 0), mdvV(-0.0032, yt + 0.0122, 0), mdvV(0, yt + 0.0145, 0), mdvV(0.0032, yt + 0.0122, 0), mdvV(0.0048, yt + 0.006, 0), mdvV(0.003, yt - 0.003, 0), mdvV(0, yt - 0.0045, 0)], true, 'centripetal'), 96, 0.0009, 12, true), 'label'));   // the hanging loop, a smooth teardrop round the hoop
+  if (P.stand !== 'none') {   // (12-07) "No stand": the dreamcatcher alone with its hanging loop, the feathers down
   add(tagMesh(new THREE.CylinderGeometry(0.0008, 0.0008, ya - yt - 0.0142, 8, 1, true).translate(0, (ya + yt + 0.0142) / 2, 0), 'label'));
   add(tagMesh(roundBoxGeo(base[0], base[1], base[2], 0.004).translate(px - 0.03 + base[0] / 2, 0, 0), 'foot'));
   add(chBar(mdvV(px, base[1] - 0.003, 0), mdvV(px, ya, 0), 0.0058, 0.0052, 24, 'foot', false));   // the knob caps its top
   add(chBar(mdvV(px, ya, 0), mdvV(0.008, ya, 0), 0.0042, 0.0042, 20, 'foot', false));
-  add(tagMesh(new THREE.SphereGeometry(0.0056, 24, 16).translate(px, ya, 0), 'foot'));
+  add(tagMesh(new THREE.SphereGeometry(0.0056, 24, 16).translate(px, ya, 0), 'foot')); }
   g.scale.setScalar(clamp(+P.size || 1, 0.6, 3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- DJEMBE: a West African goblet drum: a carved wooden body (a wide bowl, a narrow waist, a flared foot), a skin
 // head, rope rings and a zigzag of tension ropes
@@ -40311,13 +40313,13 @@ function wmaskDanF(x, y, z) {
   f = sdMin(f, sdCap(x, y, z, [0, 0.27, 0.075], [0, 0.35, 0.046], 0.005), 0.004);   // the forehead ridge
   return sdMax(f, -Math.min(sdEll(Math.abs(x), y, z, 0.038, 0.226, 0.07, 0.016, 0.016, 0.05), sdEll(x, y, z, 0, 0.105, 0.1, 0.018, 0.004, 0.02)), 0.0025); }   // (12-07 bath) the mouth slit 8 mm tall (6 mm tore on the 4 mm grid)
 const WMASK_ZONES = 'Zones colours: blue = the carved wooden mask, green = the stand.';
-const WMASK_DEF = { size: 1, style: 'crest' };
+const WMASK_DEF = { size: 1, style: 'crest', stand: 'on' };
 const WMASK_PRESETS = [['Carved African mask', {}], ['Big carved mask', { size: 1.6, style: 'dan' }]];
-const WMASK_TABS = [{ id: 'shape', name: 'Mask', rows: [{ k: 'style', l: 'Mask', type: 'choice', opts: [['crest', 'Long face, crest'], ['dan', 'Dan, round eyes']] }, srow('size', 'Size', 0.5, 2.5, 0.01)] }];
-const wmaskWords = P => P.style === 'dan' ? `A carved Dan mask from West Africa about ${Math.round(34 * P.size)} cm tall: a smooth rounded wooden face with round eye holes cut through, a short nose, full pouting lips and a ridge down the middle of the forehead, on a little stand.` : `A carved African wooden mask about ${Math.round(46 * P.size)} cm tall: a long oval face with narrow slit eyes cut through, a long thin nose, a small pursed mouth, a raised brow line, three scar marks on each cheek and a crest on top, on a little stand.`;
+const WMASK_TABS = [{ id: 'shape', name: 'Mask', rows: [{ k: 'style', l: 'Mask', type: 'choice', opts: [['crest', 'Long face, crest'], ['dan', 'Dan, round eyes']] }, srow('size', 'Size', 0.5, 2.5, 0.01), NOSTAND()] }];
+const wmaskWords = P => P.style === 'dan' ? `A carved Dan mask from West Africa about ${Math.round(34 * P.size)} cm tall: a smooth rounded wooden face with round eye holes cut through, a short nose, full pouting lips and a ridge down the middle of the forehead${P.stand === 'none' ? '' : ', on a little stand'}.` : `A carved African wooden mask about ${Math.round(46 * P.size)} cm tall: a long oval face with narrow slit eyes cut through, a long thin nose, a small pursed mouth, a raised brow line, three scar marks on each cheek and a crest on top${P.stand === 'none' ? '' : ', on a little stand'}.`;
 function wmaskMesh(P) {
   const dan = P.style === 'dan', g = new THREE.Group(), m = tagMesh(dan ? mdvSd('woodmask_dan', wmaskDanF, [-0.11, 0.003, -0.004], [0.11, 0.49, 0.12], 0.002) : mdvSd('woodmask', wmaskF, [-0.11, 0.003, -0.004], [0.11, 0.49, 0.12], 0.002), 'glass'); m.position.y = 0.0105; g.add(m);   // (12-07 bath) a 2.0 mm grid (4 mm tore the slits and smeared the scars: the user, "too pixelated"); the box opened 12 mm lower and 4 mm behind (the chin and the back rim were sliced flat by it)
-  g.add(tagMesh(roundBoxGeo(0.14, 0.03, 0.1, 0.005).translate(0, 0, 0.04), 'foot')); g.add(chBar(mdvV(0, 0.02, 0.03), mdvV(0, 0.21, dan ? 0.071 : 0.066), 0.004, 0.004, 16, 'foot', false));
+  if (P.stand !== 'none') { g.add(tagMesh(roundBoxGeo(0.14, 0.03, 0.1, 0.005).translate(0, 0, 0.04), 'foot')); g.add(chBar(mdvV(0, 0.02, 0.03), mdvV(0, 0.21, dan ? 0.071 : 0.066), 0.004, 0.004, 16, 'foot', false)); }   // (12-07) "No stand": the mask alone, upright on its chin
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 2.5)); return centreGroup(new THREE.Group().add(g)); }
 // ---- DIDGERIDOO: a long hollow eucalyptus tube (1.3 m) widening to a bell, a beeswax mouthpiece, bands of dots; lying
 const DIDG_ZONES = 'Zones colours: blue = the wooden tube, yellow = the beeswax mouthpiece, red = the painted dots.';
@@ -40385,14 +40387,14 @@ function didgMesh(P) {
 const SBOWL_ZONES = 'Zones colours: blue = the bronze bowl and the wooden striker, red = the cushion, yellow = the striker\'s suede end.';
 // (12-06 hunt: the big preset was the same bowl scaled) a Jambati style: a wide, shallow bowl with a flat base and a rim
 // that curves IN, struck with a felt mallet
-const SBOWL_DEF = { size: 1, style: 'classic' };
+const SBOWL_DEF = { size: 1, style: 'classic', cushion: 'on' };
 const SBOWL_PRESETS = [['Singing bowl', {}], ['Big singing bowl', { size: 1.5, style: 'jambati' }]];
-const SBOWL_TABS = [{ id: 'shape', name: 'Bowl', rows: [{ k: 'style', l: 'Bowl', type: 'choice', opts: [['classic', 'Classic'], ['jambati', 'Jambati, wide and shallow']] }, srow('size', 'Size', 0.5, 2.5, 0.01)] }];
-const sbowlWords = P => P.style === 'jambati' ? `A wide, shallow Jambati singing bowl about ${Math.round(23 * P.size)} cm across: hammered bronze with a flat base, its rim curving in, etched rings around it, sitting on a round red cushion about ${Math.round(27 * P.size)} cm wide, a felt-headed mallet lying beside it.` : `A Tibetan singing bowl about ${Math.round(20 * P.size)} cm across: a hammered bronze bowl with etched rings around it, sitting on a round red cushion about ${Math.round(27 * P.size)} cm wide, a wooden striker with a suede-wrapped end lying beside it.`;
+const SBOWL_TABS = [{ id: 'shape', name: 'Bowl', rows: [{ k: 'style', l: 'Bowl', type: 'choice', opts: [['classic', 'Classic'], ['jambati', 'Jambati, wide and shallow']] }, srow('size', 'Size', 0.5, 2.5, 0.01), NOSTAND('cushion', 'On its cushion', 'No cushion', 'Cushion')] }];
+const sbowlWords = P => P.style === 'jambati' ? `A wide, shallow Jambati singing bowl about ${Math.round(23 * P.size)} cm across: hammered bronze with a flat base, its rim curving in, etched rings around it, ${P.cushion === 'none' ? 'standing on its own, ' : `sitting on a round red cushion about ${Math.round(27 * P.size)} cm wide, `}a felt-headed mallet lying beside it.` : `A Tibetan singing bowl about ${Math.round(20 * P.size)} cm across: a hammered bronze bowl with etched rings around it, ${P.cushion === 'none' ? 'standing on its own, ' : `sitting on a round red cushion about ${Math.round(27 * P.size)} cm wide, `}a wooden striker with a suede-wrapped end lying beside it.`;
 function sbowlMesh(P) {
-  const jb = P.style === 'jambati', g = new THREE.Group(), add = m => { g.add(m); return m; }, H = jb ? 0.06 : 0.07, yb = 0.0355;
+  const jb = P.style === 'jambati', g = new THREE.Group(), add = m => { g.add(m); return m; }, H = jb ? 0.06 : 0.07, yb = P.cushion === 'none' ? 0 : 0.0355;   // (12-07) "No cushion": the bowl on the floor
   const BO = jb ? [[0, 0.06], [0.012, 0.095], [0.03, 0.113], [0.045, 0.114], [0.06, 0.104]] : [[0, 0.045], [0.01, 0.07], [0.03, 0.09], [0.055, 0.099], [0.07, 0.1]], Ro = (y) => tkProf(BO, y), GR = jb ? [0.03, 0.04, 0.05] : [0.04, 0.05, 0.062];
-  add(tagMesh(fdLathe([[0, 0], [0.11, 0], [0.13, 0.012], [0.135, 0.03], [0.12, 0.045], [0.08, 0.042], [0.05, 0.037], [0, 0.036]], 64), 'cap'));
+  if (P.cushion !== 'none') add(tagMesh(fdLathe([[0, 0], [0.11, 0], [0.13, 0.012], [0.135, 0.03], [0.12, 0.045], [0.08, 0.042], [0.05, 0.037], [0, 0.036]], 64), 'cap'));
   const bowl = swRev(94, 128, (i, th) => { if (i === 0) return [0, 0]; if (i === 1) return [BO[0][1], 0];
     if (i <= 61) { const y = H * (i - 2) / 59; let r = Ro(y); for (const yg of GR) r -= 0.0006 * Math.exp(-(((y - yg) / 0.0008) ** 2)); return [r, y]; }
     if (i === 62) return [Ro(H) - 0.0015, H + 0.0015]; if (i === 63) return [Ro(H) - 0.0055, H];
@@ -40527,18 +40529,19 @@ function ahelmF(kind) { const [cx, cy, cz, rx, ry, rz] = AHELM_C[kind];
       f = sdMin(f, sdMax(sdMax(ax - 0.007, E - 0.004, 0.002), 0.09 - y, 0.002), 0.003); }
     return Math.max(f, -y); }; }
 const AHELM_ZONES = 'Zones colours: blue = the helmet, red = the horsehair crest, green = the wooden stand.';
-const AHELM_DEF = { kind: 'corinthian', size: 1 };
+const AHELM_DEF = { kind: 'corinthian', size: 1, stand: 'on' };
 const AHELM_PRESETS = [['Greek Corinthian helmet', {}], ['Roman legionary helmet', { kind: 'roman' }], ['Viking helmet', { kind: 'viking' }]];
-const AHELM_TABS = [{ id: 'shape', name: 'Helmet', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['corinthian', 'Greek Corinthian'], ['roman', 'Roman legionary'], ['viking', 'Viking']] }, srow('size', 'Size', 0.6, 2, 0.01)] }];
-const ahelmWords = P => ({ corinthian: 'An ancient Greek Corinthian bronze helmet covering the whole face, with almond eye openings, a nose guard, long cheek guards and a tall horsehair crest arching over the top', roman: 'A Roman legionary helmet (galea): a rounded metal bowl with a brow ridge, a wide neck guard at the back, cheek pieces and a red crest along the top', viking: 'A Viking helmet: a rounded iron cap with a brow band, a ridge over the top, a nose guard and spectacle rings around the eyes, with no horns' })[P.kind in AHELM_C ? P.kind : 'corinthian'] + ', on a wooden head stand.';
+const AHELM_TABS = [{ id: 'shape', name: 'Helmet', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['corinthian', 'Greek Corinthian'], ['roman', 'Roman legionary'], ['viking', 'Viking']] }, srow('size', 'Size', 0.6, 2, 0.01), NOSTAND('stand', 'On its head stand', 'No stand')] }];
+const ahelmWords = P => ({ corinthian: 'An ancient Greek Corinthian bronze helmet covering the whole face, with almond eye openings, a nose guard, long cheek guards and a tall horsehair crest arching over the top', roman: 'A Roman legionary helmet (galea): a rounded metal bowl with a brow ridge, a wide neck guard at the back, cheek pieces and a red crest along the top', viking: 'A Viking helmet: a rounded iron cap with a brow band, a ridge over the top, a nose guard and spectacle rings around the eyes, with no horns' })[P.kind in AHELM_C ? P.kind : 'corinthian'] + (P.stand === 'none' ? '.' : ', on a wooden head stand.');
 function ahelmMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = P.kind in AHELM_C ? P.kind : 'corinthian', [cx, cy, cz, rx, ry, rz] = AHELM_C[k], H0 = 0.3;
   const hm = tagMesh(mdvSd('ahelm-' + k, ahelmF(k), [-0.13, -0.004, -0.18], [0.13, k === 'corinthian' ? 0.32 : 0.3, 0.17], 0.0016), 'glass'); hm.position.y = H0; add(hm);   // (12-07 bath) a 1.6 mm grid: on 2.6 mm the 6 mm shell (2.3 steps) came out serrated along every cut edge (the user: "look how pixelated")
   if (k === 'corinthian' || k === 'roman') { const cr = tagMesh((k === 'roman' ? ahelmCrestR() : ahelmCrest()).clone(), 'cap'); cr.position.y = H0; add(cr); }   // the horsehair crest
   // the stand's head form is only a cap high inside the helmet (a whole egg under it made every helmet read as an egg)
+  if (P.stand !== 'none') {   // (12-07) "No stand": the helmet alone, its lowest edge on the floor
   add(tagMesh(new THREE.SphereGeometry(1, 40, 12, 0, Math.PI * 2, 0, Math.PI * 0.42).scale(rx - 0.008, ry - 0.008, rz - 0.008).translate(cx, H0 + cy, cz), 'foot'));
   add(chBar(mdvV(0, 0.02, 0), mdvV(0, H0 + cy + ry - 0.0095, 0), 0.014, 0.012, 14, 'foot', false));
-  add(tagMesh(fdLathe([[0, 0], [0.085, 0], [0.09, 0.008], [0.08, 0.022], [0.025, 0.028], [0, 0.03]], 48), 'foot'));
+  add(tagMesh(fdLathe([[0, 0], [0.085, 0], [0.09, 0.008], [0.08, 0.022], [0.025, 0.028], [0, 0.03]], 48), 'foot')); }
   g.scale.setScalar(clamp(+P.size || 1, 0.6, 2)); return centreGroup(new THREE.Group().add(g)); }
 // ---- LAUREL WREATH: two branches of laurel leaves in pairs bent into a ring, open at the front, tied with a ribbon bow
 // at the back; green laurel or a gold wreath; lying flat
@@ -40722,14 +40725,15 @@ function aquiWingGeo() {
   return (AQUI_WING.g = tcMerge(parts).translate(0, -0.18, 0).rotateX(-0.26).translate(0, 0.18, 0));   // leaning back 15 deg from the shoulders
 }
 const AQUI_ZONES = 'Zones colours: yellow = the golden eagle, the medals and the wreath, blue = the pole and the plaque, green = the stand.';
-const AQUI_DEF = { size: 1 };
+const AQUI_DEF = { size: 1, stand: 'on' };
 const AQUI_PRESETS = [['Roman eagle standard', {}], ['Small eagle standard', { size: 0.4 }]];
-const AQUI_TABS = [{ id: 'shape', name: 'Standard', rows: [srow('size', 'Size', 0.2, 1.3, 0.01)] }];
-const aquiWords = P => `A Roman legion eagle standard (aquila) about ${myLen(2.4 * P.size)} tall: a golden eagle with its wings raised standing on a thunderbolt on top of a pole, a plaque, a laurel wreath and three round medals hung on the pole below it, on a cross-footed stand.`;
+const AQUI_TABS = [{ id: 'shape', name: 'Standard', rows: [srow('size', 'Size', 0.2, 1.3, 0.01), NOSTAND()] }];
+const aquiWords = P => `A Roman legion eagle standard (aquila) about ${myLen(2.4 * P.size)} tall: a golden eagle with its wings raised standing on a thunderbolt on top of a pole, a plaque, a laurel wreath and three round medals hung on the pole below it${P.stand === 'none' ? ', the pole standing on its end' : ', on a cross-footed stand'}.`;
 function aquiMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, top = 2.03;
+  if (P.stand !== 'none') {   // (12-07) "No stand": the pole alone, upright on its end (to be carried)
   for (const a of [0, Math.PI / 2]) add(tagMesh(roundBoxGeo(0.56, 0.05, 0.07, 0.008).rotateY(a), 'foot'));
-  add(tagMesh(roundBoxGeo(0.1, 0.12, 0.1, 0.01).translate(0, 0.04, 0), 'foot'));
+  add(tagMesh(roundBoxGeo(0.1, 0.12, 0.1, 0.01).translate(0, 0.04, 0), 'foot')); }
   add(chBar(mdvV(0, 0.1, 0), mdvV(0, top + 0.005, 0), 0.02, 0.018, 14, 'glass', false));
   add(tagMesh(new THREE.CylinderGeometry(0.045, 0.05, 0.03, 32).translate(0, top + 0.01, 0), 'label'));   // the round plinth on the pole top
   const e = tagMesh(mdvSd('aquila2', aquiF2, [-0.15, -0.004, -0.08], [0.15, 0.27, 0.09], 0.0025), 'label'); e.position.y = top + 0.022; add(e);   // (12-07 hunt) 2.5 mm (3.5 had under 3 steps across the brow and the eye sockets)
@@ -41691,7 +41695,7 @@ const PROPS = {
   wanted: Object.assign(mkShape('wanted poster', WTD_DEF, WTD_PRESETS, WTD_TABS, wantedMesh, meshExtent(wantedMesh), wantedWords, () => false, WTD_ZONES), { view: [20, 8] }),
   sarcophagus: Object.assign(mkShape('sarcophagus', SARC_DEF, SARC_PRESETS, SARC_TABS, sarcMesh, meshExtent(sarcMesh), sarcWords, () => false, SARC_ZONES), { view: [35, 30] }),
   canopic: Object.assign(mkShape('canopic jar', CNP_DEF, CNP_PRESETS, CNP_TABS, canopicMesh, meshExtent(canopicMesh), canopicWords, () => false, CNP_ZONES), { view: [25, 12] }),
-  ankh: Object.assign(mkShape('ankh', ANKH_DEF, ANKH_PRESETS, ANKH_TABS, ankhMesh, meshExtent(ankhMesh), ankhWords, () => false, ANKH_ZONES), { view: [20, 10] }),
+  ankh: Object.assign(mkShape('ankh', ANKH_DEF, ANKH_PRESETS, ANKH_TABS, ankhMesh, meshExtent(ankhMesh), ankhWords, () => false, (P) => P.pose === 'stand' ? ANKH_ZONES : ANKH_ZONES.replace(', green = the base', '')), { view: [20, 10] }),
   scarab: Object.assign(mkShape('scarab', SCRB_DEF, SCRB_PRESETS, SCRB_TABS, scarabMesh, meshExtent(scarabMesh), scarabWords, () => false, SCRB_ZONES), { view: [30, 35] }),
   torii: Object.assign(mkShape('torii gate', TOR_DEF, TOR_PRESETS, TOR_TABS, toriiMesh, meshExtent(toriiMesh), toriiWords, () => false, TOR_ZONES), { view: [20, 8] }),
   katana: Object.assign(mkShape('katana', KAT_DEF, KAT_PRESETS, KAT_TABS, katanaMesh, meshExtent(katanaMesh), katanaWords, () => false, KAT_ZONES), { view: [15, 25] }),
@@ -41716,7 +41720,7 @@ const PROPS = {
   chesspieces: mkShape('chess pieces', CHPC_DEF, CHPC_PRESETS, CHPC_TABS, chessPiecesMesh, meshExtent(chessPiecesMesh), chessPiecesWords, chessPiecesOff, CHPC_ZONES),
   // 11-30 night: MEDIEVAL
   knighthelm: mkShape('knight helmet', KHELM_DEF, KHELM_PRESETS, KHELM_TABS, khelmMesh, meshExtent(khelmMesh), khelmWords, (k, P) => false, MDV_HELM_ZONES),
-  armour: mkShape('suit of armour', SOA_DEF, SOA_PRESETS, SOA_TABS, armourMesh, meshExtent(armourMesh), armourWords, () => false, SOA_ZONES),
+  armour: mkShape('suit of armour', SOA_DEF, SOA_PRESETS, SOA_TABS, armourMesh, meshExtent(armourMesh), armourWords, () => false, (P) => P.stand === 'none' ? SOA_ZONES.replace(', green = the wooden plinth', '') : SOA_ZONES),
   battleaxe: Object.assign(mkShape('battle axe', BAXE_DEF, BAXE_PRESETS, BAXE_TABS, baxeMesh, meshExtent(baxeMesh), baxeWords, () => false, BAXE_ZONES), { view: [30, 30] }),
   mace: Object.assign(mkShape('mace', MACE_DEF, MACE_PRESETS, MACE_TABS, maceMesh, meshExtent(maceMesh), maceWords, () => false, MACE_ZONES), { view: [30, 35] }),
   crossbow: Object.assign(mkShape('crossbow', XBOW_DEF, XBOW_PRESETS, XBOW_TABS, xbowMesh, meshExtent(xbowMesh), xbowWords, () => false, XBOW_ZONES), { view: [30, 30] }),
@@ -41759,21 +41763,21 @@ const PROPS = {
   // 12-01 night: WORLD
   genielamp: mkShape('genie lamp', GENIE_DEF, GENIE_PRESETS, GENIE_TABS, genieMesh, meshExtent(genieMesh), genieWords, () => false, GENIE_ZONES),
   moroccanlantern: mkShape('Moroccan lantern', MLAN_DEF, MLAN_PRESETS, MLAN_TABS, mlanMesh, meshExtent(mlanMesh), mlanWords, () => false, MLAN_ZONES),
-  dreamcatcher: mkShape('dreamcatcher', DCAT_DEF, DCAT_PRESETS, DCAT_TABS, dcatMesh, meshExtent(dcatMesh), dcatWords, () => false, DCAT_ZONES),
+  dreamcatcher: mkShape('dreamcatcher', DCAT_DEF, DCAT_PRESETS, DCAT_TABS, dcatMesh, meshExtent(dcatMesh), dcatWords, () => false, (P) => P.stand === 'none' ? DCAT_ZONES.replace(', green = the stand', '') : DCAT_ZONES),
   djembe: mkShape('djembe', DJEM_DEF, DJEM_PRESETS, DJEM_TABS, djemMesh, meshExtent(djemMesh), djemWords, () => false, DJEM_ZONES),
-  woodmask: mkShape('carved mask', WMASK_DEF, WMASK_PRESETS, WMASK_TABS, wmaskMesh, meshExtent(wmaskMesh), wmaskWords, () => false, WMASK_ZONES),
+  woodmask: mkShape('carved mask', WMASK_DEF, WMASK_PRESETS, WMASK_TABS, wmaskMesh, meshExtent(wmaskMesh), wmaskWords, () => false, (P) => P.stand === 'none' ? WMASK_ZONES.replace(', green = the stand', '') : WMASK_ZONES),
   didgeridoo: Object.assign(mkShape('didgeridoo', DIDG_DEF, DIDG_PRESETS, DIDG_TABS, didgMesh, meshExtent(didgMesh), didgWords, () => false, DIDG_ZONES), { view: [30, 30] }),
-  singingbowl: mkShape('singing bowl', SBOWL_DEF, SBOWL_PRESETS, SBOWL_TABS, sbowlMesh, meshExtent(sbowlMesh), sbowlWords, () => false, SBOWL_ZONES),
+  singingbowl: mkShape('singing bowl', SBOWL_DEF, SBOWL_PRESETS, SBOWL_TABS, sbowlMesh, meshExtent(sbowlMesh), sbowlWords, () => false, (P) => P.cushion === 'none' ? SBOWL_ZONES.replace(', red = the cushion', '') : SBOWL_ZONES),
   incenseburner: mkShape('incense burner', INCB_DEF, INCB_PRESETS, INCB_TABS, incbMesh, meshExtent(incbMesh), incbWords, () => false, INCB_ZONES),
   hookah: mkShape('hookah', HOOK_DEF, HOOK_PRESETS, HOOK_TABS, hookMesh, meshExtent(hookMesh), hookWords, () => false, HOOK_ZONES),
   // 12-01 night: ANCIENT WORLD
-  ancienthelmet: mkShape('ancient helmet', AHELM_DEF, AHELM_PRESETS, AHELM_TABS, ahelmMesh, meshExtent(ahelmMesh), ahelmWords, () => false, AHELM_ZONES),
+  ancienthelmet: mkShape('ancient helmet', AHELM_DEF, AHELM_PRESETS, AHELM_TABS, ahelmMesh, meshExtent(ahelmMesh), ahelmWords, () => false, (P) => P.stand === 'none' ? AHELM_ZONES.replace(', green = the wooden stand', '') : AHELM_ZONES),
   laurel: Object.assign(mkShape('laurel wreath', LAUR_DEF, LAUR_PRESETS, LAUR_TABS, laurMesh, meshExtent(laurMesh), laurWords, () => false, LAUR_ZONES), { view: [30, 50] }),
   lyre: Object.assign(mkShape('lyre', LYRE_DEF, LYRE_PRESETS, LYRE_TABS, lyreMesh, meshExtent(lyreMesh), lyreWords, () => false, LYRE_ZONES), { view: [20, 68] }),
   chariot: mkShape('chariot', CHAR_DEF, CHAR_PRESETS, CHAR_TABS, charMesh, meshExtent(charMesh), charWords, () => false, CHAR_ZONES),
   oillamp: mkShape('oil lamp', OLAMP_DEF, OLAMP_PRESETS, OLAMP_TABS, olampMesh, meshExtent(olampMesh), olampWords, () => false, OLAMP_ZONES),
   longship: Object.assign(mkShape('Viking longship', LSHIP_DEF, LSHIP_PRESETS, LSHIP_TABS, lshipMesh, meshExtent(lshipMesh), lshipWords, () => false, LSHIP_ZONES), { view: [35, 18] }),
-  aquila: mkShape('Roman eagle standard', AQUI_DEF, AQUI_PRESETS, AQUI_TABS, aquiMesh, meshExtent(aquiMesh), aquiWords, () => false, AQUI_ZONES),
+  aquila: mkShape('Roman eagle standard', AQUI_DEF, AQUI_PRESETS, AQUI_TABS, aquiMesh, meshExtent(aquiMesh), aquiWords, () => false, (P) => P.stand === 'none' ? AQUI_ZONES.replace(', green = the stand', '') : AQUI_ZONES),
   trilithon: Object.assign(mkShape('Stonehenge', TRIL_DEF, TRIL_PRESETS, TRIL_TABS, trilMesh, meshExtent(trilMesh), trilWords, () => false, TRIL_ZONES), { view: [30, 15] }),
   crookflail: Object.assign(mkShape('crook and flail', CRF_DEF, CRF_PRESETS, CRF_TABS, crfMesh, meshExtent(crfMesh), crfWords, () => false, CRF_ZONES), { view: [30, 42] }),
 };
