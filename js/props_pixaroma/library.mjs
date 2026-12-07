@@ -6128,13 +6128,14 @@ const SARC_PRESETS = [['Sarcophagus lying', {}], ['Sarcophagus standing', { pose
 const SARC_TABS = [{ id: 'shape', name: 'Sarcophagus', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['lying', 'Lying'], ['stand', 'Standing']] }] }];
 const sarcWords = P => `An ancient Egyptian mummy sarcophagus shaped like a body, ${P.pose === 'stand' ? 'standing upright' : 'lying'}: a gold face with a false beard, a wide wig, a broad collar on the chest, crossed arms holding a crook and a flail, bands of hieroglyphs down the legs, about 1.9 m long.`;
 // (11-30 look: square sections and a flat-capped head end read as a box: now near-oval sections and a rounded wig top)
-const SARC_KEYS = [[0, 0.01, 0.02], [0.012, 0.165, 0.31], [0.25, 0.17, 0.3], [0.45, 0.19, 0.31], [0.75, 0.21, 0.33], [1.05, 0.25, 0.36], [1.32, 0.28, 0.4], [1.5, 0.3, 0.41], [1.6, 0.27, 0.39], [1.68, 0.26, 0.42], [1.8, 0.23, 0.43], [1.86, 0.2, 0.41], [1.9, 0.15, 0.38], [1.925, 0.08, 0.33], [1.935, 0.01, 0.27]];
+const SARC_KEYS = [[0, 0.152, 0.296], [0.012, 0.165, 0.31], [0.25, 0.17, 0.3], [0.45, 0.19, 0.31], [0.75, 0.21, 0.33], [1.05, 0.25, 0.36], [1.32, 0.28, 0.4], [1.5, 0.3, 0.41], [1.6, 0.27, 0.39], [1.68, 0.26, 0.42], [1.8, 0.23, 0.43], [1.86, 0.2, 0.41], [1.9, 0.15, 0.38], [1.925, 0.08, 0.33], [1.935, 0.01, 0.27]];
 const sarcAt = x => { const K = SARC_KEYS; let i = 0; while (i < K.length - 2 && x > K[i + 1][0]) i++; const [x0, w0, y0] = K[i], [x1, w1, y1] = K[i + 1], u = clamp((x - x0) / (x1 - x0), 0, 1); return [w0 + (w1 - w0) * u, y0 + (y1 - y0) * u]; };
 const sarcR = (hw, yt) => 0.85 * Math.min(hw, yt / 2);
 const sarcTop = (x, z) => { const [hw, yt] = sarcAt(x), r = sarcR(hw, yt), e = Math.abs(z) - (hw - r); return e <= 0 ? yt : yt - r + Math.sqrt(Math.max(0, r * r - e * e)); };
 function sarcMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), ell = (rx, ry, rz, x, y, z, zone) => add(tagMesh(new THREE.SphereGeometry(1, 28, 18).scale(rx, ry, rz).translate(x, y, z), zone));
-  add(ofLoft(140, t => { const x = t * 1.935, [hw, yt] = sarcAt(x); return [x, hw, 0, yt, sarcR(hw, yt)]; }, COL.cap, 48));
+  add(ofLoft(141, t => { const i = Math.round(t * 141); if (!i) return [0, 0.004, 0.144, 0.152, 0.002];   // (12-07 hunt) the foot end a FLAT sole, a footboard (it closed to a point: standing, the coffin stood on a 2 cm nub and tipped 2.7 deg)
+    const x = (i - 1) / 140 * 1.935, [hw, yt] = sarcAt(x); return [x, hw, 0, yt, sarcR(hw, yt)]; }, COL.cap, 48));
   // (12-07 hunt) the face ONE carved SDF like the canopic jar's human head (it was a flat oval disc with a lens nose and
   // two lens eyes: an emoji): the face's oval, a brow ridge, eye sockets, cheeks, a nose ridge to a tip with its wings,
   // a mouth line and the chin over the beard; the painted almond eyes sit in the sockets. Built in face units (x across,
