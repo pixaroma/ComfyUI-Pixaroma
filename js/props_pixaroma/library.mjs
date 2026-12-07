@@ -20181,33 +20181,49 @@ function bongosMesh(P) {
 // needles 33 cm long, 5 mm thick, a 13 mm knob at the end): the ball is bands of parallel strands round a core, seven
 // winding directions, the first passing under the ball so it rests on a strand; the loose end trails on the table (its
 // centreline held at the yarn's radius, props.md 7c ff). The needles are stuck through the ball's top in an X (11 mm
-// apart in height where they cross), lie beside it (each tilted so its knob and its shaft both touch), or are left out
+// apart in height where they cross), lie beside it (each tilted so its knob and its shaft both touch), or are left out.
+// (12-07, the user: "improve all yarn": the strands were 5-sided tubes = flat ribbons with sawtooth edges) every strand
+// is now ROUND PLIED yarn: a 14-sided tube whose section has two lobes twisting along it (a 2-ply twist every 9 mm),
+// each wrap a little off a great circle and the bands' strands spread unevenly, so the ball reads as wound, not ruled;
+// the needles are turned: a long taper to a rounded point, a collar and a ball knob.
 const YRN_ZONES = 'Zones colours: yellow = the yarn, blue = the knitting needles.';
 const YRN_DEF = { needles: 'through', size: 'big' };
 const YRN_PRESETS = [['Yarn ball with knitting needles', {}], ['Yarn ball, needles beside it', { needles: 'beside' }], ['Small yarn ball', { needles: 'none', size: 'small' }]];
 const YRN_TABS = [{ id: 'shape', name: 'Yarn', rows: [{ k: 'needles', l: 'Needles', type: 'choice', opts: [['through', 'Stuck in'], ['beside', 'Beside'], ['none', 'None']] }, { k: 'size', l: 'Ball', type: 'choice', opts: [['big', 'Big (9 cm)'], ['small', 'Small (6.5 cm)']] }] }];
 const yarnWords = P => `A ball of wool yarn${P.needles === 'through' ? ' with two knitting needles stuck through it' : P.needles === 'beside' ? ' with two knitting needles lying beside it' : ''}, its loose end trailing on the table.`;
+// a plied strand along a path (closed loop or open), radius tr: rows round the path, each a 14-point ring whose radius
+// carries the two plies' lobes, twisting one turn per `pitch` of length
+function yrnStrand(pts, tr, closed, pitch = 0.009) {
+  const c = new THREE.CatmullRomCurve3(pts, closed, 'centripetal'), L = c.getLength(), N = Math.max(16, Math.round(L / 0.0012)), M = 14, rows = [];
+  const fr = c.computeFrenetFrames(N, closed);
+  for (let i = 0; i < (closed ? N : N + 1); i++) { const u = i / N, p = c.getPointAt(u), n = fr.normals[i], b = fr.binormals[i], ph = 2 * Math.PI * u * L / pitch, ring = [];
+    for (let j = 0; j < M; j++) { const v = 2 * Math.PI * j / M, r = tr * (1 + 0.11 * Math.cos(2 * (v - ph))); ring.push([p.x + r * (Math.cos(v) * n.x + Math.sin(v) * b.x), p.y + r * (Math.cos(v) * n.y + Math.sin(v) * b.y), p.z + r * (Math.cos(v) * n.z + Math.sin(v) * b.z)]); }
+    rows.push(ring.reverse()); }   // reversed: n -> b round the path faced the tube inward (inside_out)
+  const geo = swLoops(rows, COL.label, closed).geometry; return closed ? geo : capTube(geo); }
 function yarnMesh(P) {
-  const R = P.size === 'small' ? 0.0325 : 0.045, tr = 0.0022, C = new THREE.Vector3(0, R + tr, 0), parts = { label: [], glass: [] }, z0 = new THREE.Vector3(0, 0, 1);
+  const R = P.size === 'small' ? 0.0325 : 0.045, tr = 0.0022, C = new THREE.Vector3(0, R + tr, 0), parts = { label: [], glass: [] }, z0 = new THREE.Vector3(0, 0, 1), rnd = lrRand(P.size === 'small' ? 7 : 3);
   const axes = [[1, 0, 0], [0, 0.3, 1], [0.7, 0.7, 0.2], [-0.6, 0.5, 0.6], [0.3, -0.4, 0.85], [0.8, -0.2, -0.55], [0.1, 0.95, -0.3]];
   // each band a little deeper than the one before (all on one sphere they crossed everywhere and read as a woven net):
-  // the later bands show only where the earlier ones leave gaps, like the layers of a wound ball; band 0 is outermost
+  // the later bands show only where the earlier ones leave gaps, like the layers of a wound ball; band 0 is outermost.
+  // A wrap: a loop at latitude d on its band's sphere, wobbling a little (a hand-wound strand is never a ruled circle)
   axes.forEach((a, gi) => { const q = new THREE.Quaternion().setFromUnitVectors(z0, new THREE.Vector3(...a).normalize()), Rg = R - gi * 0.35 * tr;
-    for (let j = -4; j <= 4; j++) { const d = j * 2 * tr * 0.92; parts.label.push(new THREE.TorusGeometry(Math.sqrt(Rg * Rg - d * d), tr, 5, 48).rotateZ(j * 0.7 + gi).translate(0, 0, d).applyQuaternion(q).translate(C.x, C.y, C.z)); } });   // a band of 9 strands, their centrelines on the sphere Rg
-  parts.label.push(new THREE.SphereGeometry(R - (axes.length - 1) * 0.35 * tr - 0.4 * tr, 32, 20).translate(C.x, C.y, C.z));   // the core under the deepest band
-  const dir = new THREE.Vector3(0.55, -0.55, 0.62).normalize(), raw = new THREE.CatmullRomCurve3([C.clone().addScaledVector(dir, R - tr), new THREE.Vector3(1.15 * R, tr, 0.75 * R), new THREE.Vector3(1.6 * R, tr, 1.15 * R), new THREE.Vector3(2.05 * R, tr, 0.9 * R), new THREE.Vector3(2.5 * R, tr, 1.3 * R)]);
-  const tail = new THREE.CatmullRomCurve3(raw.getPoints(120).map(p => new THREE.Vector3(p.x, Math.max(p.y, tr), p.z)));   // the loose end, its centreline held at the yarn's radius
-  const te = tail.getPoint(1); parts.label.push(new THREE.TubeGeometry(tail, 539, tr, 6, false), new THREE.SphereGeometry(tr, 8, 6).translate(te.x, te.y, te.z));   // the tube and a round end (open, it showed a hollow ring)
-  const L = 0.33, rn = 0.0025, rk = 0.0065, lt = 0.015;
-  const needle = () => { const pr = [[0, 0], [rn, lt], [rn, L - 0.006], [rk, L - 0.006], [rk, L - 0.002], [0.005, L], [0, L]], out = [];
-    for (let i = 0; i < pr.length; i++) { const a = pr[i], b = pr[(i + 1) % pr.length]; if (a[0] < 1e-6 && b[0] < 1e-6) continue; out.push(new THREE.LatheGeometry([new THREE.Vector2(...a), new THREE.Vector2(...b)], 16)); }
-    return tcMerge(out).rotateZ(-Math.PI / 2); };   // along +x: the tip at x 0, the knob at x L
+    for (let j = -4; j <= 4; j++) { const d = (j + (rnd() - 0.5) * 0.3) * 2 * tr * 0.94, rr = Math.sqrt(Rg * Rg - d * d), w1 = (rnd() - 0.5) * 0.9 * tr, w2 = rnd() * 6, pts = [];
+      for (let i = 0; i < 64; i++) { const t = 2 * Math.PI * i / 64 + j * 0.7 + gi, dd = d + w1 * Math.sin(t * 2 + w2), r2 = Math.sqrt(Math.max(1e-8, Rg * Rg - dd * dd));
+        pts.push(new THREE.Vector3(r2 * Math.cos(t), r2 * Math.sin(t), dd).applyQuaternion(q).add(C)); }
+      parts.label.push(yrnStrand(pts, tr, true)); } });
+  parts.label.push(new THREE.SphereGeometry(R - (axes.length - 1) * 0.35 * tr - 0.4 * tr, 48, 32).translate(C.x, C.y, C.z));   // the core under the deepest band
+  // the loose end: off the outermost band, down the ball and out along the table (its centreline held at the yarn's radius)
+  const dir = new THREE.Vector3(0.55, -0.55, 0.62).normalize(), raw = new THREE.CatmullRomCurve3([C.clone().addScaledVector(dir, R - tr * 0.6), C.clone().addScaledVector(new THREE.Vector3(0.62, -0.72, 0.7).normalize(), R + tr * 0.4), new THREE.Vector3(1.15 * R, tr, 0.75 * R), new THREE.Vector3(1.6 * R, tr, 1.15 * R), new THREE.Vector3(2.05 * R, tr, 0.9 * R), new THREE.Vector3(2.5 * R, tr, 1.3 * R)]);
+  parts.label.push(yrnStrand(raw.getPoints(160).map(p => new THREE.Vector3(p.x, Math.max(p.y, tr), p.z)), tr, false));
+  // the knitting needles (turned, 33 cm x 5 mm): a 26 mm taper to a rounded point, the shaft, a collar and a ball knob
+  const L = 0.33, rn = 0.0025, rk = 0.0065, lt = 0.026;
+  const needle = () => new THREE.LatheGeometry(chlSpline([[0, 0], [0.0005, 0.00008], [0.0009, 0.0006], [0.0014, 0.003], [0.0019, 0.009], [0.0023, 0.018], [rn, lt], [rn, L - 0.0145], [0.0034, L - 0.0128], [0.0034, L - 0.0112], [0.0028, L - 0.0102], [0.0042, L - 0.0094], [rk * 0.92, L - 0.0072], [rk, L - 0.005], [rk * 0.9, L - 0.0024], [rk * 0.55, L - 0.0004], [0, L]], 140).map(([r, y]) => new THREE.Vector2(Math.max(1e-6, r), y)), 32).rotateZ(-Math.PI / 2);   // along +x: the tip at x 0, the knob at x L
   if (P.needles === 'through') for (const [qy, ph] of [[0.45, 0.35], [0.2, -0.35]]) {   // through the ball's top, tips 2 cm out the far side
     const th = 0.42, d = new THREE.Vector3(Math.cos(th) * Math.cos(ph), -Math.sin(th), Math.cos(th) * Math.sin(ph)), Q = C.clone().add(new THREE.Vector3(0, qy * R, 0)), w = Q.clone().sub(C), s = -w.dot(d) + Math.sqrt(w.dot(d) ** 2 - w.lengthSq() + R * R) + 0.02, T = Q.clone().addScaledVector(d, s);
     parts.glass.push(needle().applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(-1, 0, 0), d)).translate(T.x, T.y, T.z)); }
-  if (P.needles === 'beside') { const xa = L - 0.006, al = Math.asin((rk - rn) / (xa - lt));   // the knob's inner edge and the shaft's start both on the table
+  if (P.needles === 'beside') { const xa = L - 0.005, al = Math.asin((rk - rn) / (xa - lt));   // the knob's widest point and the shaft's start both on the table
     for (const z of [-1.35 * R - 0.012, -1.35 * R - 0.03]) parts.glass.push(needle().rotateZ(al).translate(-0.18, rn * Math.cos(al) - lt * Math.sin(al), z).rotateY(0.12)); }
-  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
+  const g = new THREE.Group(); for (const z in parts) if (parts[z].length) { const m = tagMesh(tcMerge(parts[z]), z); if (z === 'label') m.userData.noSoft = true; g.add(m); }
   return centreGroup(new THREE.Group().add(g));
 }
 // THIMBLE (REAL size, built in mm: 18 mm across the open end, tapering to 16.6 mm, a 7 mm dome on top, 24 mm tall, a
@@ -35098,7 +35114,10 @@ function poufMesh(P) {
     return 0.016 * Math.sqrt(sw(y)) * Math.cos(Math.PI * u) ** 0.5 * (1 - 0.55 * Math.exp(-((u / 0.07) ** 2))) * (0.3 + 0.7 * Math.sin(Math.PI * f) ** 0.7); };
   const warp = (r, y, th) => [r * (1 + bul * sw(y)) + (knit ? knitD(y, th) : 0), y];
   add(tagMesh(lbRev(prof, COL.glass, warp, knit ? 256 : 72).geometry, 'glass'));
-  if (knit) add(fsCyl(0.032, 0.008, 'y', 0, H - 0.002, 0, 'label', 64));
+  // (12-07, "improve all yarn") the knot on top: chunky plied yarn tied in a real overhand (trefoil) knot, its lowest
+  // strands pressed 1.5 mm into the top, the crossings one strand over the other (it was a flat disc)
+  if (knit) { const tr = 0.0085, s = 0.0095, kp = []; for (let i = 0; i < 96; i++) { const t = 2 * Math.PI * i / 96; kp.push(new THREE.Vector3(s * (Math.sin(t) + 2 * Math.sin(2 * t)), H + tr - 0.0015 + tr * (1 - Math.sin(3 * t)), s * (Math.cos(t) - 2 * Math.cos(2 * t)))); }
+    add(tagMesh(yrnStrand(kp, tr, true, 0.03), 'label')); }
   else for (const a of [Math.PI / 4, -Math.PI / 4]) {
     const r0 = R - rc + rc * Math.cos(a), y0 = (a > 0 ? H - rc : rc) + rc * Math.sin(a);
     add(tagMesh(new THREE.TorusGeometry(r0 * (1 + bul * sw(y0)), 0.005, 32, 96).rotateX(Math.PI / 2).translate(0, y0, 0), 'label'));
@@ -38531,7 +38550,7 @@ function scarfMesh(P) {
       for (let j = 0; j < 4; j++) { const o = (j - 1.5) * 0.0013 + (rnd() - 0.5) * 0.0008, L = 0.046 + 0.012 * rnd(), yr = 0.0009;
         const q = (t, y) => kn.clone().addScaledVector(d, t * L).addScaledVector(s, o * (1 + 2.2 * t)).setY(y);
         const pts = [kn.clone().addScaledVector(s, o * 0.6), q(0.22, kn.y - 0.0015), q(0.5, Math.max(yr, kn.y * 0.3)), q(0.78, yr), q(1, yr)];
-        const crv = new THREE.CatmullRomCurve3(pts); fr.push(new THREE.TubeGeometry(crv, 40, yr, 11, false)); const e = pts[pts.length - 1]; fr.push(new THREE.SphereGeometry(yr, 12, 6).translate(e.x, e.y, e.z)); } } }
+        fr.push(yrnStrand(new THREE.CatmullRomCurve3(pts).getPoints(40), yr, false, yr * 4)); } } }   // (12-07, "improve all yarn") round plied yarn, its end capped (was a 6-sided tube and an 8 x 6 ball)
   g.add(tagMesh(tcMerge(fr), 'cap'));
   g.rotation.y = 0.3; return centreGroup(new THREE.Group().add(g));
 }
