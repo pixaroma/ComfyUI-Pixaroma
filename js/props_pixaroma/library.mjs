@@ -6111,7 +6111,7 @@ function sarcMesh(P) {
 }
 // CANOPIC JAR (a 37 cm alabaster jar with two painted rings, the lid carved as one of the four sons of Horus: a jackal,
 // a falcon, a baboon or a human head, each with the long wig lappets)
-const CNP_ZONES = 'Zones colours: red = the jar, purple = the painted rings, yellow = the lid and the head (the jackal head with its snout and ears), blue = the eyes, the noses, the beak, the baboon muzzle, the brows and the lips.';
+const CNP_ZONES = 'Zones colours: red = the jar, purple = the painted rings, yellow = the lid and the head (the jackal head with its snout and ears), blue = the eyes, the jackal and baboon noses, the beak, the baboon muzzle, the brows and the lips (the human face, its nose included, is carved in the head).';
 const CNP_DEF = { head: 'jackal' };
 const CNP_PRESETS = [['Canopic jar, jackal head', {}], ['Canopic jar, falcon head', { head: 'falcon' }], ['Canopic jar, baboon head', { head: 'baboon' }], ['Canopic jar, human head', { head: 'human' }]];
 const CNP_TABS = [{ id: 'shape', name: 'Jar', rows: [{ k: 'head', l: 'Lid head', type: 'choice', opts: [['jackal', 'Jackal (Duamutef)'], ['falcon', 'Falcon (Qebehsenuef)'], ['baboon', 'Baboon (Hapi)'], ['human', 'Human (Imsety)']] }] }];
@@ -6145,11 +6145,25 @@ function canopicMesh(P) {
     add(tagMesh(new THREE.SphereGeometry(1, 28, 18).scale(0.021, 0.019, 0.036).rotateX(0.25).translate(0, hy - 0.008, 0.078), 'glass'));   // the long muzzle
     ell(0.013, 0.009, 0.007, 0, hy - 0.004, 0.11, 'glass');                                           // the nose pad
   } else if (h === 'human') {
-    const fy = hy + 0.002, zOn = head(0.037, 0.048, 0.032, fy, 0.052);
-    eyes(zOn, 0.0145, fy + 0.011, 0.0085, 0.45, 0.4);                                                 // almond eyes, calm
-    for (const s of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(1, 16, 10).scale(0.012, 0.0025, 0.005).rotateZ(s * 0.08).translate(s * 0.0145, fy + 0.022, zOn(s * 0.0145, fy + 0.022) - 0.001), 'glass'));   // brows
-    add(tagMesh(new THREE.SphereGeometry(1, 16, 12).scale(0.0065, 0.014, 0.008).rotateX(-0.3).translate(0, fy - 0.004, zOn(0, fy - 0.004) + 0.002), 'glass'));   // the nose
-    ell(0.011, 0.0035, 0.0045, 0, fy - 0.024, zOn(0, fy - 0.024) - 0.0005, 'glass');                 // the lips
+    // (12-07 hunt) ONE carved face like the jackal's (it was an oval with flat lens eyes, a sausage nose and a lens mouth
+    // stuck on: an emoji): a brow ridge, eye sockets, cheeks, a nose ridge to a rounded tip with its wings, a mouth line
+    // and a chin, all blended; the PAINTED parts sit on it: almond eyes in the sockets, thin brows, the two lips
+    const fy = hy + 0.002, fz = 0.052;
+    const SH = (x, y, z) => { const ax = Math.abs(x);
+      let d = sdEllF(x, y, z, 0, fy, fz, 0.037, 0.048, 0.032);   // the face's oval
+      d = sdMin(d, sdEllF(x, y, z, 0, fy + 0.02, fz + 0.021, 0.03, 0.008, 0.011), 0.008);   // the brow ridge
+      d = sdMin(d, sdEllF(ax, y, z, 0.019, fy - 0.006, fz + 0.019, 0.013, 0.012, 0.01), 0.01);   // the cheeks
+      d = sdMin(d, sdEllF(x, y, z, 0, fy - 0.036, fz + 0.017, 0.013, 0.01, 0.011), 0.008);   // the chin
+      d = sdMax(d, -sdEllF(ax, y, z, 0.0145, fy + 0.011, fz + 0.03, 0.012, 0.0065, 0.008), 0.004);   // the eye sockets
+      d = sdMin(d, sdRConeF(x, y, z, [0, fy + 0.014, fz + 0.03], [0, fy - 0.006, fz + 0.04], 0.0045, 0.0075), 0.005);   // the nose ridge to its tip
+      d = sdMin(d, sdEllF(x, y, z, 0, fy - 0.007, fz + 0.034, 0.0105, 0.0055, 0.007), 0.004);   // its wings
+      return sdMax(d, -sdEllF(x, y, z, 0, fy - 0.0245, fz + 0.036, 0.012, 0.0012, 0.006), 0.0015); };   // the mouth line
+    if (!CNP_GEO.human) CNP_GEO.human = sdNets(SH, [-0.05, fy - 0.062, fz - 0.04], [0.05, fy + 0.06, fz + 0.065], 0.0011);
+    add(tagMesh(CNP_GEO.human.clone(), 'label'));
+    const surf = (p) => { let lo = 0, hi = 0.08; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (SH(p[0], p[1], p[2] + m) < 0) lo = m; else hi = m; } return [p[0], p[1], p[2] + lo]; };
+    for (const s of [-1, 1]) { const q = surf([s * 0.0145, fy + 0.011, fz]); add(tagMesh(new THREE.SphereGeometry(1, 18, 12).scale(0.0085, 0.0042, 0.0045).translate(q[0], q[1], q[2] - 0.0015), 'glass'));   // an almond eye in its socket
+      const b = surf([s * 0.0145, fy + 0.0215, fz]); add(tagMesh(new THREE.SphereGeometry(1, 16, 10).scale(0.0125, 0.0022, 0.003).rotateZ(s * 0.1).translate(b[0], b[1], b[2] - 0.0012), 'glass')); }   // a painted brow
+    for (const [ly, a, bb] of [[fy - 0.0215, 0.0105, 0.0028], [fy - 0.0275, 0.0095, 0.0032]]) { const q = surf([0, ly, fz]); add(tagMesh(new THREE.SphereGeometry(1, 18, 12).scale(a, bb, 0.0042).translate(0, q[1], q[2] - 0.0016), 'glass')); }   // the two lips
   } else {
     // the jackal (12-06 fault hunt: "a ball with two cone ears and a cylinder snout, reads as a duck"): ONE SDF head, the
     // skull, a long narrow snout tapering out of the face and two tall pointed ears with a dip in front, all blended;
