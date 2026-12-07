@@ -257,7 +257,8 @@ The two editors can also use **rembg** (`pip install rembg`, then restart ComfyU
 
 ## 🛠 Changelog
 
-### **December 7, 2026 · v1.4.271**
+### **December 7, 2026 · v1.4.271-v1.4.272**
+- **Remove Background:** works again on the newest ComfyUI, which changed its background removal code. Older ComfyUI works as before.
 - **Props, tilt:** tip a prop forward, back or sideways. It rests on the floor, or on the prop under it.
 - **Props, No stand:** props that come on a stand (polearms, masks, shields, a telescope, microphones and more) can now be shown without it.
 - **Props, light:** light no longer leaks under things that touch, gaps and corners get darker, and the floor shadow loses its pale ring.
