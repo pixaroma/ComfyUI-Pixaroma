@@ -8379,7 +8379,37 @@ function ktRows(rings, pA, pB) {
   if (dot < 0) { for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; } geo.setIndex(idx); geo.computeVertexNormals(); }
   return geo;
 }
+// (12-07 sizeonly) the SQUARE plate and the OVAL serving platter ("Side plate" and "Big serving plate" were the round plate
+// scaled). The flat plate's porcelain section (a flat well, a soft S rise to a broad rim that lifts a little to a rolled
+// edge, the underside 4.5 mm under the top everywhere, a 6 mm foot ring) laid along a rounded square (3 cm corners, the
+// well's corners 8 mm: real square plates) or an ellipse (0.68 x its length: real oval platters). Every row is the outline
+// moved IN by its distance from the edge; the flat middle is the innermost row scaled to the centre. Widths follow the size.
+function plateShaped(P) {
+  const sq = P.kind === 'square', S = P.dia, k = S / (sq ? 0.25 : 0.36), kh = Math.min(1.3, 0.6 + 0.4 * k), t = 0.0045, hf = 0.006, yw = hf + t;
+  const dR = (sq ? 0.03 : 0.036) * k, dW = dR + 0.014 * k, hr = (sq ? 0.009 : 0.013) * kh, lift = 0.003 * kh, df = dW + 0.012 * k, dc = df + 0.012 * k;
+  const top = d => d >= dW ? yw : d >= dR ? yw + hr * (1 - sstep(dR, dW, d)) : yw + hr + lift * (1 - d / dR) ** 2;
+  const M = 160, ring = sq ? (() => { const A = S / 2, rc = 0.03 * k, rm = 0.008 * k, na = 14, ns = 26;
+    return d => { const r = Math.max(rc - d, rm), c = A - d - r, C = [[c, c], [-c, c], [-c, -c], [c, -c]], o = [];
+      for (let q = 0; q < 4; q++) { const a0 = q * Math.PI / 2, [cx, cz] = C[q], [nx, nz] = C[(q + 1) % 4], ca = Math.cos(a0 + Math.PI / 2), sa = Math.sin(a0 + Math.PI / 2);
+        for (let i = 0; i < na; i++) { const a = a0 + Math.PI / 2 * i / na; o.push([cx + r * Math.cos(a), cz + r * Math.sin(a)]); }
+        for (let j = 0; j < ns; j++) { const f = j / ns; o.push([cx + (nx - cx) * f + r * ca, cz + (nz - cz) * f + r * sa]); } }
+      return o; }; })()
+    : (() => { const a = S / 2, b = 0.68 * S / 2; return d => { const o = []; for (let j = 0; j < M; j++) { const th = 2 * Math.PI * j / M, c = Math.cos(th), s = Math.sin(th), n = Math.hypot(b * c, a * s); o.push([a * c - d * b * c / n, b * s - d * a * s / n]); } return o; }; })();
+  const rows = [], addD = (d, y) => rows.push(ring(d).map(p => new THREE.Vector3(p[0], y, p[1]))), addS = (d, s, y) => rows.push(ring(d).map(p => new THREE.Vector3(p[0] * s, y, p[1] * s)));
+  // the underside from the middle out: flat inside the foot ring, the ring, then 4.5 mm under the top out to the edge
+  const fi = df + 0.004; for (const s of [0.2, 0.45, 0.7]) addS(fi, s, hf);
+  addD(fi, hf); addD(df + 0.003, 0.001); addD(df + 0.002, 0); addD(df - 0.002, 0); addD(df - 0.003, 0.001);
+  const NU = 30; for (let i = 0; i <= NU; i++) { const d = (df - 0.004) + (0.003 - (df - 0.004)) * i / NU; addD(d, Math.max(hf, top(d) - t)); }
+  // the rolled edge, then the top back in to the flat well and the middle
+  const ye = top(0.003); for (let i = 1; i < 8; i++) { const a = -Math.PI / 2 + Math.PI * i / 8; addD(0.003 - 0.003 * Math.cos(a), ye - t / 2 + t / 2 * Math.sin(a)); }
+  const NT = 36; for (let i = 0; i <= NT; i++) { const d = 0.003 + (dc - 0.003) * i / NT; addD(d, top(d)); }
+  for (const s of [0.7, 0.45, 0.2]) addS(dc, s, yw);
+  return { geo: ktRows(rows, new THREE.Vector3(0, hf, 0), new THREE.Vector3(0, yw, 0)), step: hf + t };
+}
 function plateMesh(P) {
+  if (P.kind === 'square' || P.kind === 'oval') { const g = new THREE.Group(), { geo, step } = plateShaped(P), n = Math.max(1, Math.round(P.stack));
+    for (let k = 0; k < n; k++) { const m = tagMesh(geo.clone(), k % 2 ? 'cap' : 'glass'); m.position.y = k * step; g.add(m); }
+    return centreGroup(new THREE.Group().add(g)); }
   // (12-06) the centre points sit ON the axis (pole): ktV's 0.4 mm floor left a 0.8 mm hole there, a dark dot from above
   const g = new THREE.Group(), R = P.dia / 2, t = 0.004, hf = 0.006, deep = P.kind === 'soup', pole = y => new THREE.Vector2(0, y);
   let prof, step = hf + t;
@@ -8661,19 +8691,23 @@ function cutleryMesh(P) {
   const HW = [[0, 9.6], [0.05, 10.1], [0.1, 10.2], [0.2, 9.5], [0.32, 7.2], [0.44, 4.6]], HT = [[0, 2.6], [0.1, 3.2], [0.25, 3.4], [0.42, 3.2], [0.56, 2.8]], HC = [[0, 2.6], [0.12, 1.7], [0.3, 1.5], [0.48, 1.8]];
   const X0 = 0.58 * P.len * 1000;
   const piece = (kind, Lm, z0) => {
-    const L = Lm * 1000, fork = kind === 'fork', spoon = kind === 'spoon', knife = kind === 'knife', M = fork ? 9 : spoon ? 31 : 23;
+    // (12-07 sizeonly) soup = a ROUND SOUP SPOON (bouillon spoon, ~17 cm): a round bowl ~46 mm across (the circle's back
+    // half in the width table, its front half the round tip), deeper (a paraboloid dish ~8 mm), on the spoon's handle
+    const L = Lm * 1000, fork = kind === 'fork', soup = kind === 'soup', spoon = kind === 'spoon' || soup, knife = kind === 'knife', M = fork ? 9 : spoon ? 31 : 23;
     const W = tabF(HW.concat(fork ? [[0.53, 3.1], [0.585, 2.6], [0.62, 2.7], [0.655, 3.7], [0.685, 5.9], [0.71, 8.4], [0.73, 10.4], [0.75, 11.4], [0.76, 11.7]]
+      : soup ? [[0.53, 3.1], [0.585, 2.6], [0.62, 2.7], [0.65, 2.9], [0.68, 3.3], [0.7, 4.0], [0.72, 5.6], [0.735, 9.0], [0.745, 12.7], [0.76, 17.1], [0.78, 21.1], [0.81, 24.8], [0.84, 26.6], [0.865, 27.0], [0.9, 27.0], [0.95, 27.0], [1, 27.0]]
       : spoon ? [[0.53, 3.1], [0.585, 2.6], [0.615, 2.8], [0.645, 4.0], [0.675, 7.2], [0.71, 11.8], [0.76, 16.2], [0.82, 19.0], [0.87, 19.8], [0.92, 19.6], [1, 19.0]]
       : [[0.5, 3.6], [0.535, 3.3], [0.56, 4.6], [0.6, 6.8], [0.66, 7.5], [0.85, 7.3], [0.93, 6.3], [1, 4.5]]));
     const T = tabF(fork ? HT.concat([[0.63, 2.6], [0.7, 2.2], [0.76, 1.95], [0.9, 1.75], [1, 1.4]]) : spoon ? HT.concat([[0.62, 2.6], [0.68, 1.9], [0.76, 1.6], [1, 1.3]])
       : [[0, 3.0], [0.1, 4.0], [0.25, 4.4], [0.42, 4.2], [0.5, 3.7], [0.545, 3.0], [0.6, 2.1], [0.75, 1.9], [1, 1.3]]);
     const RE = tabF(fork ? [[0, 3.0], [0.4, 2.8], [0.55, 1.6], [0.62, 1.2], [0.7, 0.9], [0.76, 0.8], [1, 0.6]] : spoon ? [[0, 3.0], [0.4, 2.8], [0.55, 1.6], [0.62, 1.1], [0.7, 0.7], [0.8, 0.6], [1, 0.55]]
       : [[0, 3.2], [0.42, 3.0], [0.53, 1.6], [0.6, 0.9], [1, 0.7]]);
-    const C = tabF(fork ? HC.concat([[0.6, 1.9], [0.68, 2.4], [0.76, 3.6], [0.85, 6.2], [0.93, 9.0], [1, 11.6]]) : spoon ? HC.concat([[0.6, 2.4], [0.66, 3.4], [0.74, 5.6], [0.84, 8.0], [0.93, 10.0], [1, 11.5]])
+    const C = tabF(fork ? HC.concat([[0.6, 1.9], [0.68, 2.4], [0.76, 3.6], [0.85, 6.2], [0.93, 9.0], [1, 11.6]]) : soup ? HC.concat([[0.6, 2.4], [0.66, 3.6], [0.72, 5.0], [0.8, 6.8], [0.9, 8.0], [1, 8.6]]) : spoon ? HC.concat([[0.6, 2.4], [0.66, 3.4], [0.74, 5.6], [0.84, 8.0], [0.93, 10.0], [1, 11.5]])
       : [[0, 2.6], [0.15, 2.3], [0.35, 2.4], [0.53, 2.1], [0.6, 1.6], [1, 1.2]]);
     const DM = tabF([[0, 0.15], [0.1, 0.25], [0.4, 0.25], [0.55, 0.1], [0.62, 0], [1, 0]]);
-    const D = tabF([[0, 0], [0.6, 0], [0.64, 0.2], [0.68, 1.0], [0.74, 3.4], [0.8, 5.6], [0.86, 6.6], [0.92, 6.0], [0.97, 3.4], [1, 0]]);
-    const Rtip = (spoon ? 22 : 7) * hk, er = u => rnd(u * L / (9.6 * hk)) * (fork ? 1 : rnd((1 - u) * L / Rtip));
+    const D = tabF(soup ? [[0, 0], [0.7, 0], [0.72, 0.3], [0.735, 1.0], [0.745, 2.0], [0.76, 3.6], [0.78, 5.5], [0.81, 7.5], [0.84, 8.7], [0.865, 9.0], [0.89, 8.7], [0.92, 7.5], [0.95, 5.5], [0.97, 3.6], [0.985, 1.95], [1, 0]]
+      : [[0, 0], [0.6, 0], [0.64, 0.2], [0.68, 1.0], [0.74, 3.4], [0.8, 5.6], [0.86, 6.6], [0.92, 6.0], [0.97, 3.4], [1, 0]]);
+    const Rtip = (soup ? 27 : spoon ? 22 : 7) * hk, er = u => rnd(u * L / (9.6 * hk)) * (fork ? 1 : rnd((1 - u) * L / Rtip));
     const KM = u => hk * (-2.4 * sm(0.52, 0.62, u) + 2.7 * sm(0.86, 1, u));   // the knife's blade sits toward its edge, its tip toward its back
     // the fork: the head reaches its full width at the slot bottoms (uE), four tines on a 6.6 mm pitch, 3.6 mm wide at the
     // root narrowing to 1.5 at a round point, the slots 3 mm wide with semicircular bottoms
@@ -8724,9 +8758,10 @@ function cutleryMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 const PLT_DEF = { kind: 'dinner', dia: 0.27, stack: 1 };
-const PLT_PRESETS = [['Dinner plate', {}], ['Stack of plates', { stack: 5 }], ['Side plate', { dia: 0.2 }], ['Soup plate', { kind: 'soup', dia: 0.23 }], ['Big serving plate', { dia: 0.33 }]];
-const PLT_TABS = [{ id: 'shape', name: 'Plate', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['dinner', 'Flat plate'], ['soup', 'Deep soup plate']] }, srow('dia', 'Diameter', 0.12, 0.4, 0.005), srow('stack', 'Plates in the stack', 1, 12, 1, { int: true })] }];
-const plateWords = P => `${Math.round(P.stack) > 1 ? 'A stack of ' + Math.round(P.stack) + ' white porcelain ' + (P.kind === 'soup' ? 'soup plates' : 'plates') : 'A white porcelain ' + (P.kind === 'soup' ? 'deep soup plate' : 'plate')}, ${Math.round(P.dia * 100)} cm across, with a wide rim and a foot ring.`;
+const PLT_PRESETS = [['Dinner plate', {}], ['Stack of plates', { stack: 5 }], ['Square plate', { kind: 'square', dia: 0.25 }], ['Soup plate', { kind: 'soup', dia: 0.23 }], ['Oval serving platter', { kind: 'oval', dia: 0.36 }]];
+const PLT_TABS = [{ id: 'shape', name: 'Plate', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['dinner', 'Flat plate'], ['soup', 'Deep soup plate'], ['square', 'Square plate'], ['oval', 'Oval platter']] }, srow('dia', 'Size across', 0.12, 0.4, 0.005), srow('stack', 'Plates in the stack', 1, 12, 1, { int: true })] }];
+const plateWords = P => (P.kind === 'square' || P.kind === 'oval') ? (() => { const n = Math.round(P.stack), cm = Math.round(P.dia * 100), what = P.kind === 'square' ? 'square plate' : 'oval serving platter';
+  return `${n > 1 ? `A stack of ${n} white porcelain ${what}s` : `A white porcelain ${what}`}, ${P.kind === 'square' ? `${cm} cm square` : `${cm} cm long`}, with a flat well, a broad gently raised rim, rounded ${P.kind === 'square' ? 'corners' : 'ends'} and a foot ring.`; })() : `${Math.round(P.stack) > 1 ? 'A stack of ' + Math.round(P.stack) + ' white porcelain ' + (P.kind === 'soup' ? 'soup plates' : 'plates') : 'A white porcelain ' + (P.kind === 'soup' ? 'deep soup plate' : 'plate')}, ${Math.round(P.dia * 100)} cm across, with a wide rim and a foot ring.`;
 const PAN_DEF = { kind: 'fry', dia: 0.28, h: 0.05, handle: 0.2, lid: 'no' };
 const PAN_PRESETS = [['Frying pan', {}], ['Saucepan with lid', { kind: 'sauce', dia: 0.18, h: 0.09, handle: 0.18, lid: 'yes' }], ['Stock pot', { kind: 'pot', dia: 0.24, h: 0.2, lid: 'yes' }], ['Wok', { kind: 'wok', dia: 0.34, h: 0.1, handle: 0.22 }], ['Small frying pan', { dia: 0.2, h: 0.04, handle: 0.16 }]];
 const PAN_TABS = [{ id: 'shape', name: 'Pan', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['fry', 'Frying pan'], ['sauce', 'Saucepan'], ['pot', 'Stock pot'], ['wok', 'Wok']] },
@@ -8758,9 +8793,9 @@ const GLS_TABS = [{ id: 'shape', name: 'Glass', rows: [{ k: 'kind', l: 'Kind', t
   srow('dia', 'Rim width', 0.03, 0.12, 0.001), srow('h', 'Height', 0.04, 0.3, 0.005), srow('fill', 'Drink inside', 0, 1, 0.01)] }];
 const glassWords = P => `A clear ${({ tumbler: 'tumbler glass', pint: 'pint glass', shot: 'shot glass', wine: 'wine glass on a thin stem', flute: 'champagne flute', martini: 'martini cocktail glass, a wide cone on a thin stem', coupe: 'cocktail coupe, a wide shallow bowl on a thin stem' })[P.kind]}${P.fill > 0.02 ? ', a drink inside' : ', empty'}.`;
 const CUT_DEF = { kind: 'set', len: 0.2 };
-const CUT_PRESETS = [['Fork, knife and spoon', {}], ['Fork', { kind: 'fork' }], ['Spoon', { kind: 'spoon' }], ['Table knife', { kind: 'knife', len: 0.22 }], ['Teaspoon', { kind: 'spoon', len: 0.14 }]];
-const CUT_TABS = [{ id: 'shape', name: 'Cutlery', rows: [{ k: 'kind', l: 'Piece', type: 'choice', opts: [['set', 'Fork, knife and spoon'], ['fork', 'Fork'], ['knife', 'Table knife'], ['spoon', 'Spoon']] }, srow('len', 'Length', 0.12, 0.26, 0.005)] }];
-const cutleryWords = P => P.kind === 'set' ? 'A steel fork, table knife and spoon lying side by side.' : `A steel ${P.kind === 'knife' ? 'table knife' : P.len < 0.16 ? 'teaspoon' : P.kind} lying flat.`;
+const CUT_PRESETS = [['Fork, knife and spoon', {}], ['Fork', { kind: 'fork' }], ['Spoon', { kind: 'spoon' }], ['Table knife', { kind: 'knife', len: 0.22 }], ['Round soup spoon', { kind: 'soup', len: 0.17 }]];
+const CUT_TABS = [{ id: 'shape', name: 'Cutlery', rows: [{ k: 'kind', l: 'Piece', type: 'choice', opts: [['set', 'Fork, knife and spoon'], ['fork', 'Fork'], ['knife', 'Table knife'], ['spoon', 'Spoon'], ['soup', 'Round soup spoon']] }, srow('len', 'Length', 0.12, 0.26, 0.005)] }];
+const cutleryWords = P => P.kind === 'set' ? 'A steel fork, table knife and spoon lying side by side.' : P.kind === 'soup' ? 'A steel round soup spoon (a bouillon spoon) lying flat: a deep, perfectly round bowl on a slim handle.' : `A steel ${P.kind === 'knife' ? 'table knife' : P.len < 0.16 ? 'teaspoon' : P.kind} lying flat.`;
 const KIT_ZONES = 'Zones colours: blue = the plate, the pan body, the glass and the board, red = handles, knobs and alternate plates, yellow = steel blades, cutlery and rivets, green = lids, bases and bolsters, purple = drinks, holes and grooves.';
 /* ===== END KITCHEN ===== */
 /* ======================= GADGETS (11-26) ======================= */
@@ -9280,10 +9315,10 @@ function ladleMesh(P) {
   g.rotation.z = -(lo + hi) / 2;
   return centreGroup(new THREE.Group().add(g));
 }
-const TURN_DEF = { slots: 'yes', blade: 0.085 };
-const TURN_PRESETS = [['Slotted turner', {}], ['Solid turner', { slots: 'no' }], ['Wide fish turner', { blade: 0.1 }]];
-const TURN_TABS = [{ id: 'shape', name: 'Turner', rows: [{ k: 'slots', l: 'Slots', type: 'choice', opts: [['yes', 'Slotted'], ['no', 'Solid']] }, srow('blade', 'Blade width', 0.06, 0.11, 0.001)] }];
-const turnerWords = P => `A ${P.slots === 'yes' ? 'slotted ' : ''}kitchen turner (spatula) lying on the table: a wide thin steel blade${P.slots === 'yes' ? ' with long slots' : ''} flat on the table, an offset steel neck and an oval handle rising at a gentle angle.`;
+const TURN_DEF = { kind: 'turner', slots: 'yes', blade: 0.085 };
+const TURN_PRESETS = [['Slotted turner', {}], ['Solid turner', { slots: 'no' }], ['Fish slice', { kind: 'fish', blade: 0.076 }]];
+const TURN_TABS = [{ id: 'shape', name: 'Turner', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['turner', 'Turner'], ['fish', 'Fish slice (angled)']] }, { k: 'slots', l: 'Slots', type: 'choice', opts: [['yes', 'Slotted'], ['no', 'Solid']] }, srow('blade', 'Blade width', 0.06, 0.11, 0.001)] }];
+const turnerWords = P => P.kind === 'fish' ? `A ${P.slots === 'yes' ? 'slotted ' : ''}fish slice (fish spatula) lying on the table: a long thin steel blade with its front edge cut at an angle${P.slots === 'yes' ? ' and long parallel slots' : ''}, flat on the table, an offset steel neck and a wooden handle with three brass rivets rising at a gentle angle.` : `A ${P.slots === 'yes' ? 'slotted ' : ''}kitchen turner (spatula) lying on the table: a wide thin steel blade${P.slots === 'yes' ? ' with long slots' : ''} flat on the table, an offset steel neck and an oval handle rising at a gentle angle.`;
 function turnerMesh(P) {
   // (12-06, the user: "problems with the shapes on the spatula; maybe place the holes better") a real turner / fish
   // spatula: a thin steel blade (1.5 mm, rounded edges) that tapers from the front into the neck, ONE piece with the neck
@@ -9292,15 +9327,15 @@ function turnerMesh(P) {
   // joint and a rounded butt. The slots: evenly spaced across the blade, each running from 14 mm behind the front edge to
   // where the blade starts to narrow, FANNING with the taper (both ends placed from the blade's own half width), 8 mm or
   // more from every edge. A steel blade outweighs the handle, so it rests flat with the handle in the air (as it does).
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y) => new THREE.Vector2(x, y), hw = P.blade / 2, Lb = 0.11, rc = 0.012;
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y) => new THREE.Vector2(x, y), hw = P.blade / 2, Lb = 0.11, rc = 0.012, fish = P.kind === 'fish';
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, se = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
   const wB = x => 0.0075 + (hw - 0.0075) * sm(0, 0.065, -x);
   const out = [], NS = 40; for (let i = 0; i <= NS; i++) { const x = -(Lb - rc) * i / NS; out.push(V(x, -wB(x))); }
   for (let i = 1; i <= 8; i++) { const a = -Math.PI / 2 - Math.PI / 2 * i / 8; out.push(V(-(Lb - rc) + rc * Math.cos(a), -(hw - rc) + rc * Math.sin(a))); }
   for (let i = 0; i <= 8; i++) { const a = Math.PI - Math.PI / 2 * i / 8; out.push(V(-(Lb - rc) + rc * Math.cos(a), (hw - rc) + rc * Math.sin(a))); }
   for (let i = NS - 1; i >= 0; i--) { const x = -(Lb - rc) * i / NS; out.push(V(x, wB(x))); }
-  const sh = new THREE.Shape(out);
-  if (P.slots === 'yes') { const n = P.blade < 0.075 ? 4 : P.blade < 0.095 ? 5 : 6, sw = 0.002, xf = -(Lb - 0.014), xr = -0.038, zm = x => wB(x) - 0.008 - sw;
+  const sh = fish ? turnerFishShape(P, V, sm) : new THREE.Shape(out);
+  if (P.slots === 'yes' && !fish) { const n = P.blade < 0.075 ? 4 : P.blade < 0.095 ? 5 : 6, sw = 0.002, xf = -(Lb - 0.014), xr = -0.038, zm = x => wB(x) - 0.008 - sw;
     for (let i = 0; i < n; i++) { const c = -1 + 2 * i / (n - 1), pf = V(xf, c * zm(xf)), pr = V(xr, c * zm(xr)), d = pr.clone().sub(pf).normalize(), tn = Math.atan2(d.x, -d.y), hp = [];
       for (let k = 0; k <= 8; k++) { const q = tn - Math.PI * k / 8; hp.push(V(pr.x + sw * Math.cos(q), pr.y + sw * Math.sin(q))); }
       for (let k = 0; k <= 8; k++) { const q = tn - Math.PI - Math.PI * k / 8; hp.push(V(pf.x + sw * Math.cos(q), pf.y + sw * Math.sin(q))); }
@@ -9326,7 +9361,38 @@ function turnerMesh(P) {
   add(tagMesh(ktRows(loft(hcs, 0.55, 28), v3(at(-0.001)), v3(at(HL))), 'cap'));
   const fcs = [[-0.0045, 0.72], [-0.0032, 0.97], [-0.0015, 1.07], [0.0105, 1.07], [0.0118, 1.03], [0.0125, 0.96]].map(([s, k]) => [at(s), dir, lin(WK, Math.max(0, s) / HL) * k, lin(HK, Math.max(0, s) / HL) * k]);
   add(tagMesh(ktRows(loft(fcs, 0.55, 28), v3(at(-0.0048)), null), 'foot'));
+  // (12-07 sizeonly) the fish slice's wooden handle is held by three brass rivets through it: a low domed head on the top
+  // face and on the bottom face at each, its base 0.5 mm into the wood
+  if (fish) { const N = new THREE.Vector3(-dir.y, dir.x, 0), rr = 0.0026, rp = [V(0, -0.0005), V(rr, -0.0005), V(rr, 0.0001), V(rr * 0.9, 0.0004), V(rr * 0.6, 0.00062), V(0, 0.0007)];
+    for (const u of [0.3, 0.55, 0.8]) { const c = v3(at(HL * u)), h = lin(HK, u) / 2; for (const sg of [1, -1]) { const ax = N.clone().multiplyScalar(sg), r = new THREE.LatheGeometry(rp, 28);
+      r.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax)); r.translate(c.x + ax.x * h, c.y + ax.y * h, 0); add(tagMesh(r, 'foot')); } } }
   return centreGroup(new THREE.Group().add(g));
+}
+// (12-07 sizeonly) a FISH SLICE's blade (Dexter S246, Victorinox 7.6259, OXO: a 6-6.5 in x 3 in blade): longer than a
+// turner's, its front edge cut at 15 degrees (a long acute corner rounded 5 mm, a short obtuse one 12 mm), the long side
+// running straight back and turning into the neck over 6 cm, the short side over 11 cm. The slots run lengthwise, parallel,
+// 3 mm wide, 85 mm long, their front ends 16 mm behind the slanted edge, their back ends kept 8 mm inside the narrowing sides
+function turnerFishShape(P, V, sm) {
+  const hw = P.blade / 2, XL = 0.165, XS = XL - 2 * hw * Math.tan(15 * Math.PI / 180), w0 = 0.0075;
+  const yL = x => w0 + (hw - w0) * sm(0, 0.06, -x), yS = x => -(w0 + (hw - w0) * sm(0, 0.11, -x));
+  const CL = V(-XL, hw), CS = V(-XS, -hw), fe = CL.clone().sub(CS).normalize();
+  // a round fillet at corner C between the edge back along d1 and the edge on along d2 (unit vectors from C)
+  const fil = (C, d1, d2, r) => { const ph = Math.acos(clamp(d1.dot(d2), -1, 1)), e = r / Math.tan(ph / 2), T1 = C.clone().addScaledVector(d1, e), T2 = C.clone().addScaledVector(d2, e),
+    O = C.clone().addScaledVector(d1.clone().add(d2).normalize(), r / Math.sin(ph / 2)), a1 = Math.atan2(T1.y - O.y, T1.x - O.x); let a2 = Math.atan2(T2.y - O.y, T2.x - O.x);
+    while (a2 - a1 > Math.PI) a2 -= 2 * Math.PI; while (a2 - a1 < -Math.PI) a2 += 2 * Math.PI;
+    const pts = []; for (let i = 0; i <= 12; i++) { const a = a1 + (a2 - a1) * i / 12; pts.push(V(O.x + r * Math.cos(a), O.y + r * Math.sin(a))); } return { pts, e }; };
+  const cS = fil(CS, V(1, 0), fe, 0.012), cL = fil(CL, fe.clone().negate(), V(1, 0), 0.005), out = [], NS = 60;
+  for (let i = 0; i <= NS; i++) { const x = -(XS - cS.e) * i / NS; out.push(V(x, yS(x))); }
+  out.push(...cS.pts.slice(1), ...cL.pts);
+  for (let i = NS - 1; i >= 0; i--) { const x = -(XL - cL.e) * i / NS; out.push(V(x, yL(x))); }
+  const sh = new THREE.Shape(out);
+  if (P.slots === 'yes') { const n = P.blade < 0.07 ? 4 : P.blade < 0.095 ? 5 : 6, sw = 0.0015, m = 0.011, xF = y => -XL + (XL - XS) * (hw - y) / (2 * hw) + 0.016;
+    for (let i = 0; i < n; i++) { const y = -hw + m + (2 * hw - 2 * m) * i / (n - 1), side = x => y >= 0 ? yL(x) - y : y - yS(x), xf = xF(y); let xr = xf + 0.085;
+      while (xr > xf + 0.03 && side(xr) < 0.008 + sw) xr -= 0.0005;
+      const hp = []; for (let k = 0; k <= 8; k++) { const q = Math.PI / 2 + Math.PI * k / 8; hp.push(V(xf + sw + sw * Math.cos(q), y + sw * Math.sin(q))); }
+      for (let k = 0; k <= 8; k++) { const q = -Math.PI / 2 + Math.PI * k / 8; hp.push(V(xr - sw + sw * Math.cos(q), y + sw * Math.sin(q))); }
+      sh.holes.push(new THREE.Path(hp)); } }
+  return sh;
 }
 /* ======================= DRINKS (11-27, metres) ======================= */
 // JUICE CARTON: a 1 L gable top ~70 x 70 mm, ~196 to the fin (roof ~36); a 200 ml juice box 52 x 40 x 105.
