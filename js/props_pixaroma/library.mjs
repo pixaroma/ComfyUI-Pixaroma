@@ -21487,14 +21487,27 @@ function snowmanMesh(P) {
 function pumpkinMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, white = P.kind === 'white', jack = P.kind === 'jack', R = (white ? 0.12 : 0.16) * P.size, hf = white ? 0.58 : P.kind === 'giant' ? 0.56 : 0.74, n = white ? 14 : P.kind === 'giant' ? 16 : 10;
   const tri = (x, y, cx, cy, s, up) => { const dx = (x - cx) / s, dy = (y - cy) / s * (up ? 1 : -1); return Math.max(-dy - 0.5, Math.max(dy * 0.5 + Math.abs(dx) * 0.87 - 0.5, -1e9)); };
-  const face = (x, y) => { if (!jack) return 1; let d = Math.min(tri(x, y, -0.3, 0.17, 0.2, true), tri(x, y, 0.3, 0.17, 0.2, true), tri(x, y, 0, -0.03, 0.12, true));
+  // the carved face's signed distance in face units (x / R, y / (R hf)): < 0 inside an eye, the nose or the mouth
+  const faceD = (x, y) => { let d = Math.min(tri(x, y, -0.3, 0.17, 0.2, true), tri(x, y, 0.3, 0.17, 0.2, true), tri(x, y, 0, -0.03, 0.12, true));
     const yt = -0.2 - 0.12 * x * x, yb = -0.46 + 0.32 * x * x; let m = Math.max(Math.abs(x) - 0.56, Math.max(yt - y, y - yb) * 0.0 + Math.max(y - yt, yb - y)); for (const tx of [-0.22, 0.18]) m = Math.max(m, -Math.max(Math.abs(x - tx) - 0.055, (yt + 0.002) - y, y - (yt - 0.09))); m = Math.max(m, -Math.max(Math.abs(x) - 0.05, y - (yb + 0.075), (yb - 0.002) - y));
     d = Math.min(d, m); return sstep(-0.012, 0.012, d); };
   const NL = jack ? 150 : 90, NA = jack ? 300 : 200;
   // (12-06) a GIANT pumpkin (Atlantic Giant): flatter, shallow ribs, lumpy, sagging wider toward its base
   const giant = P.kind === 'giant', lump = (ph, a, s) => giant ? (1 + 0.15 * sstep(0.45, 0.95, ph / Math.PI)) * (1 + 0.035 * Math.sin(3 * a + 1) * s + 0.025 * Math.sin(5 * a + 2) * Math.sin(2 * ph)) : 1;
-  add(swRows(NL, NA, (i, a) => { const ph = Math.PI * i / NL, s = Math.sin(ph), rib = 1 - (giant ? 0.045 : 0.09) * Math.exp(-Math.pow(Math.sin(n * a / 2), 2) / 0.02) * Math.pow(s, 0.6), rr = R * Math.pow(s, 0.9) * rib * lump(ph, a, s), y = -R * hf * Math.cos(ph) - 0.06 * R * Math.exp(-Math.pow(ph / 0.35, 2)) + 0.05 * R * Math.exp(-Math.pow((Math.PI - ph) / 0.35, 2));
-    let x = rr * Math.cos(a), z = rr * Math.sin(a), yy = y; if (jack && z > 0.2 * R) { const fx = x / R, fy = y / (R * hf); const k = 1 - face(fx, fy); if (k > 0) { const dep = 0.24 * k; x *= 1 - dep; z *= 1 - dep; yy *= 1 - dep * 0.4; } } return [x, yy, z]; }, white ? COL.glass : COL.cap, false));
+  const skin = (ph, a) => { const s = Math.sin(ph), rib = 1 - (giant ? 0.045 : 0.09) * Math.exp(-Math.pow(Math.sin(n * a / 2), 2) / 0.02) * Math.pow(s, 0.6), rr = R * Math.pow(s, 0.9) * rib * lump(ph, a, s), y = -R * hf * Math.cos(ph) - 0.06 * R * Math.exp(-Math.pow(ph / 0.35, 2)) + 0.05 * R * Math.exp(-Math.pow((Math.PI - ph) / 0.35, 2));
+    return [rr * Math.cos(a), y, rr * Math.sin(a)]; };
+  // (12-07 hunt) CARVED EDGES ON THE OUTLINE: the eyes, nose and mouth were a soft dent (+-0.012 band, under one 2.5 x 3.4 mm
+  // grid cell, 38 mm deep), so every slanted edge came out as a staircase on the grid rows. Now every grid point with a
+  // neighbour on the other side of an edge slides (in its own latitude / longitude) onto the outline, and the depth is a
+  // step: each cut gets a straight wall standing on the true outline
+  const dPh = Math.PI / NL, dA = 2 * Math.PI / NA, D = (p, q) => { const v = skin(p, q); return faceD(v[0] / R, v[1] / (R * hf)); };
+  add(swRows(NL, NA, (i, a) => { const ph = Math.PI * i / NL; let [x, yy, z] = skin(ph, a);
+    if (jack && z > 0.2 * R) { const inside = D(ph, a) < 0;
+      if ([[dPh, 0], [-dPh, 0], [0, dA], [0, -dA]].some(([u, w]) => (D(ph + u, a + w) < 0) !== inside)) {
+        let p = ph, q = a; for (let it = 0; it < 4; it++) { const d = D(p, q), e = 1e-5, gp = (D(p + e, q) - D(p - e, q)) / (2 * e), gq = (D(p, q + e) - D(p, q - e)) / (2 * e), g2 = gp * gp + gq * gq; if (g2 < 1e-12 || Math.abs(d) < 1e-7) break; p -= d * gp / g2; q -= d * gq / g2; }
+        if (Math.abs(p - ph) < 1.5 * dPh && Math.abs(q - a) < 1.5 * dA) [x, yy, z] = skin(p, q); }
+      if (inside) { x *= 0.76; z *= 0.76; yy *= 1 - 0.24 * 0.4; } }
+    return [x, yy, z]; }, white ? COL.glass : COL.cap, false));
   const yTop = R * hf - 0.06 * R, sp = [], cv = new THREE.CatmullRomCurve3([hdV(0, yTop - 0.02 * R, 0), hdV(0, yTop + 0.18 * R, 0), hdV(0.06 * R, yTop + 0.34 * R, 0.02 * R), hdV(0.15 * R, yTop + 0.42 * R, 0.03 * R)]), N = 30;
   for (let i = 0; i <= N; i++) { const t = i / N, c = cv.getPoint(t), T = cv.getTangent(t), U = hdV(1, 0, 0).cross(T).normalize(), V = T.clone().cross(U), r0 = R * (0.1 - 0.035 * t + 0.08 * Math.exp(-t / 0.08)), lp = []; for (let j = 0; j < 40; j++) { const a = 2 * Math.PI * j / 40, rr = r0 * (1 + 0.13 * Math.cos(6 * a + 3 * t)); lp.push([c.x + (U.x * Math.cos(a) + V.x * Math.sin(a)) * rr, c.y + (U.y * Math.cos(a) + V.y * Math.sin(a)) * rr, c.z + (U.z * Math.cos(a) + V.z * Math.sin(a)) * rr]); } sp.push(lp.reverse()); }   // (12-07 hunt) reversed rings: the stem ran inside out and rendered dark
   add(swLoops(sp, COL.foot, false));
