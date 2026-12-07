@@ -18981,7 +18981,10 @@ function chessClockMesh(P) {
     const hand = (len, w, a, z) => parts.liquid.push(place(new THREE.BoxGeometry(w, len, 0.0008).translate(0, len / 2 - 0.003, z).rotateZ(-a), xs));
     hand(0.014, 0.0026, (hh + mm / 60) * Math.PI / 6, 0.0027); hand(0.021, 0.0018, mm * Math.PI / 30, 0.0036);
     parts.liquid.push(place(new THREE.CylinderGeometry(0.0018, 0.0018, 0.004, 12).rotateX(Math.PI / 2).translate(0, 0, 0.003), xs));   // the centre pin through both hands
-    parts.liquid.push(place(new THREE.BoxGeometry(0.0035, 0.006, 0.0008).translate(0.0025, 0.0165, 0.0023), xs));   // the flag hanging just right of twelve
+    // (12-07 fault hunt) the flag: a bevelled teardrop 9 mm long hanging from a pivot pin that stands 2.5 mm forward, just
+    // right of twelve, behind the hands (a flat 0.8 mm plate took the dial's shade and did not show)
+    { const fs = new THREE.Shape(); fs.moveTo(-0.0017, 0); fs.lineTo(0.0017, 0); fs.lineTo(0.0011, -0.0075); fs.lineTo(0, -0.009); fs.lineTo(-0.0011, -0.0075); fs.lineTo(-0.0017, 0);
+      parts.liquid.push(place(new THREE.ExtrudeGeometry(fs, { depth: 0.0006, bevelEnabled: true, bevelThickness: 0.0003, bevelSize: 0.0003, bevelSegments: 1 }).translate(0.0028, 0.0215, 0.00225), xs), place(new THREE.CylinderGeometry(0.0007, 0.0007, 0.0028, 10).rotateX(Math.PI / 2).translate(0.0028, 0.0205, 0.0032), xs)); }
   }
   // the buttons on top: a plunger rod from inside the case and a domed cap; the running side's button is up
   for (const s of [-1, 1]) {
@@ -23692,7 +23695,9 @@ function manikinMesh(P) {
   const dir = (s, ax, az) => arV(s * Math.sin(az), -Math.cos(az) * Math.cos(ax), Math.cos(az) * Math.sin(ax)).normalize();
   add(nyEll(0.0135, 0.019, 0.016, 0, 0.279 + L0, 0.001, 'cap')); add(tagMesh(new THREE.CylinderGeometry(0.005, 0.0056, 0.022, 12).translate(0, 0.252 + L0, 0), 'liquid'));
   add(nyEll(0.03, 0.036, 0.018, 0, 0.212 + L0, 0, 'cap')); ball(arV(0, 0.172 + L0, 0), 0.0118); add(nyEll(0.026, 0.02, 0.016, 0, 0.148 + L0, 0, 'cap'));
-  for (const s of [-1, 1]) { const sh = arV(s * 0.034, 0.236 + L0, 0); ball(sh, 0.0076);
+  // (12-07 fault hunt) each shoulder ball is held by a short pin out of the chest (the ball stood 2.6 mm off the chest,
+  // so in the walking pose the whole arm hung free and the gap grew with the size slider)
+  for (const s of [-1, 1]) { const sh = arV(s * 0.034, 0.236 + L0, 0); ball(sh, 0.0076); add(tagMesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.018, 12).rotateZ(Math.PI / 2).translate(s * 0.025, 0.236 + L0, 0), 'liquid'));
     const ua = walk ? s * 0.45 : 0.04, fa = ua + (walk ? 0.35 : 0.22), el = seg(sh, dir(s, ua, 0.13), 0.055, 0.0066, 0.0053); ball(el, 0.0058);
     const fd = dir(s, fa, 0.07), wr = seg(el, fd, 0.048, 0.0052, 0.0041); ball(wr, 0.0042);
     const hg = new THREE.SphereGeometry(1, 16, 12).scale(0.0062, 0.0145, 0.0032); add(tagMesh(lbAlong(hg, wr.clone().addScaledVector(fd, 0.0135), fd), 'glass'));
@@ -25050,7 +25055,11 @@ function scaffoldMesh(P) {
   for (const z of [-Z, Z]) { for (const y of [y0 + 0.2, H - 0.3, H + 0.5, top - 0.03]) gyBar(add, -X - 0.01, X + 0.01, y, z, 0.02, 'glass', 16);
     add(gaTube([fmV(-X, y0 + 0.2, z), fmV(X, H - 0.3, z)], () => 0.02, 10, COL.glass, 40)); add(fsBox(2 * X, 0.15, 0.02, 0, H + 0.03, z - Math.sign(z) * 0.012, 'label')); }
   for (const x of [-X, X]) add(fsBox(0.02, 0.15, 2 * Z, x - Math.sign(x) * 0.012, H + 0.03, 0, 'label'));
-  add(fsBox(2 * X, 0.03, 2 * Z - 0.04, 0, H, 0, 'label')); for (const [w, d, x, z] of [[0.6, 0.006, 0.25, 0.16], [0.6, 0.006, 0.25, -0.16], [0.006, 0.32, -0.05, 0], [0.006, 0.32, 0.55, 0]]) add(fsBox(w, 0.004, d, x, H + 0.03, z, 'foot'));
+  // (12-07 fault hunt) the hatch: a lid 12 mm proud of the deck with chamfered edges, two hinge knuckles along its end
+  // and a handle bar at the other (four 6 mm strips 4 mm high drew as hairlines 2 m up)
+  add(fsBox(2 * X, 0.03, 2 * Z - 0.04, 0, H, 0, 'label')); add(sfBox(0.6, 0.012, 0.32, 0.25, H + 0.03, 0, 'foot', 0.004));
+  for (const z of [-0.1, 0.1]) add(tagMesh(new THREE.CylinderGeometry(0.009, 0.009, 0.07, 16).rotateX(Math.PI / 2).translate(-0.05, H + 0.037, z), 'foot'));
+  add(sfBox(0.025, 0.014, 0.12, 0.5, H + 0.041, 0, 'foot', 0.004));
   for (const x of [-X, X]) for (const z of [-Z, Z]) {
     // (12-07 fault hunt: the swivel plate sat at 12 cm and the spigot ran down through the 20 cm wheel's tyre, the fork
     // only 12.5 cm tall) the plate just above the wheel, a swivel housing on it, fork plates from the axle up to the plate
@@ -29133,7 +29142,7 @@ const AFRY_ZONES = 'Zones colours: blue = the body, red = the drawer and its bas
 const AFRY_DEF = { drawer: 'in', size: 'std' };
 const AFRY_PRESETS = [['Air fryer', {}], ['Air fryer, drawer out', { drawer: 'out' }], ['Compact air fryer', { size: 'compact' }]];
 const AFRY_TABS = [{ id: 'shape', name: 'Air fryer', rows: [{ k: 'drawer', l: 'Drawer', type: 'choice', opts: [['in', 'In'], ['out', 'Pulled out']] }, { k: 'size', l: 'Size', type: 'choice', opts: [['std', '5 qt'], ['compact', '3 qt']] }] }];
-const airFryerWords = P => `A ${P.size === 'compact' ? 'compact ' : ''}basket air fryer with rounded corners, a drawer with a big handle at the front and ${P.size === 'compact' ? 'two round dials on the front above the drawer' : 'a control panel on top'}${P.drawer === 'out' ? ', the drawer pulled out to show the basket' : ''}.`;
+const airFryerWords = P => `A ${P.size === 'compact' ? 'compact ' : ''}basket air fryer with rounded corners, a drawer with a big handle at the front and ${P.size === 'compact' ? 'two round dials on the front above the drawer' : 'a touch panel on top with a display and a row of touch keys'}${P.drawer === 'out' ? ', the drawer pulled out to show the basket' : ''}.`;
 function airFryerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.287, D = 0.3, H = 0.25, zf = D / 2;
   // (12-06 fix 42) the drawer slides out of a real BAY (pulled out, it came out of a solid front wall): the front face is
@@ -29159,7 +29168,11 @@ function airFryerMesh(P) {
   add(tagMesh(tcMerge(ev), 'glass')); add(fsCyl(0.007, 0.018, 'z', 0.075, 0.03, -hd - 0.007, 'liquid', 24));
   // (12-06 size-only scan: the compact one was the 5 qt scaled) the 5 qt has a touch panel on top; the compact 3 qt has
   // two round dials (timer, temperature) on the front band over the drawer, half sunk in the wall, a pointer ridge each
-  if (P.size !== 'compact') add(tagMesh(pkRRSolid(0.17, 0.09, 0.02, 0.003, H + 0.007).translate(0, 0, 0.07), 'liquid'));
+  if (P.size !== 'compact') { add(tagMesh(pkRRSolid(0.17, 0.09, 0.02, 0.003, H + 0.007).translate(0, 0, 0.07), 'liquid'));
+    // (12-07 fault hunt) on the panel: a display in a raised bezel and eight touch keys, chamfered discs 2 mm proud (the
+    // plain 3 mm panel took the lid's shade and read as a blank top)
+    const yp = H + 0.01; add(tagMesh(pkRRSolid(0.064, 0.03, 0.005, 0.002, yp, 0.005).translate(0, 0, 0.058), 'label'));
+    for (const [x, z, r] of [[-0.05, 0.093, 0.0055], [-0.03, 0.093, 0.0055], [-0.01, 0.093, 0.0055], [0.01, 0.093, 0.0055], [0.03, 0.093, 0.0055], [0.05, 0.093, 0.0055], [0.066, 0.058, 0.0075], [-0.066, 0.058, 0.0075]]) add(tagMesh(new THREE.CylinderGeometry(r - 0.0008, r, 0.002, 24).translate(x, yp + 0.001, z), 'label')); }
   else for (const x of [-0.055, 0.055]) { add(fsCyl(0.019, 0.02, 'z', x, 0.207, zf + 0.002, 'liquid', 48)); add(tagMesh(new THREE.TorusGeometry(0.019, 0.0015, 8, 48).translate(x, 0.207, zf + 0.012), 'liquid'));
     add(rwBox(0.004, 0.014, 0.003, x, 0.207, zf + 0.0125, 'label')); }
   const Dr = new THREE.Group(), da = m => { Dr.add(m); return m; };
