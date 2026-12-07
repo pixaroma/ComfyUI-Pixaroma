@@ -34615,9 +34615,10 @@ const HEN_GEO = {};
 function eyeSet(f0, hc, e0, r, o = {}) {
   const reach = o.reach || 0.04, sq = o.sq || 1, h = 0.0004, grad = (c) => new THREE.Vector3(f0(c.x + h, c.y, c.z) - f0(c.x - h, c.y, c.z), f0(c.x, c.y + h, c.z) - f0(c.x, c.y - h, c.z), f0(c.x, c.y, c.z + h) - f0(c.x, c.y, c.z - h)).normalize();
   // each eye: its skin point c, the skin's normal e, and u (across) / v (up) in the skin's plane
-  const pts = [-1, 1].map(s => { const e = new THREE.Vector3(e0[0], e0[1], e0[2] * s).normalize(); let a = 0, b = reach;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f0(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
-    const c = hc.clone().addScaledVector(e, a), n = grad(c), u = new THREE.Vector3(0, 1, 0).cross(n); if (u.lengthSq() < 1e-6) u.set(1, 0, 0); u.normalize(); return [c, n, u, n.clone().cross(u)]; });
+  // (hc.z is mirrored per side too: the hammerhead's eyes start from the hammer's two ends)
+  const pts = [-1, 1].map(s => { const e = new THREE.Vector3(e0[0], e0[1], e0[2] * s).normalize(), h0 = new THREE.Vector3(hc.x, hc.y, hc.z * s); let a = 0, b = reach;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f0(h0.x + e.x * m, h0.y + e.y * m, h0.z + e.z * m) < 0) a = m; else b = m; }
+    const c = h0.clone().addScaledVector(e, a), n = grad(c), u = new THREE.Vector3(0, 1, 0).cross(n); if (u.lengthSq() < 1e-6) u.set(1, 0, 0); u.normalize(); return [c, n, u, n.clone().cross(u)]; });
   const Rs = r, k = Math.max(0.0012, 0.4 * r), sc = pts.map(([c, e, u, v]) => [c.clone().addScaledVector(e, 0.35 * r), v]);
   const f = (x, y, z) => { let d = f0(x, y, z); for (const [q, v] of sc) { let dx = x - q.x, dy = y - q.y, dz = z - q.z; if (sq !== 1) { const t = (dx * v.x + dy * v.y + dz * v.z) * (1 / sq - 1); dx += v.x * t; dy += v.y * t; dz += v.z * t; }
     d = sdMax(d, Rs - Math.sqrt(dx * dx + dy * dy + dz * dz), k); } return d; };
@@ -34749,24 +34750,24 @@ function whaleGeo() {
     if (x > 0.005) d = sdMax(d, -(Math.hypot(y - smile(x), d) - 0.0011) - Math.max(0, 0.02 - x) * 0.2, 0.0006);   // the smile groove, fading out at the back
     d = sdMax(d, -sdEllF(x, y, z, 0.035, 0.069, 0, 0.004, 0.003, 0.0025), 0.0008);   // the blowhole
     return sdMax(d, -y, 0.002); };
-  const body = sdNets(f, [-0.136, -0.004, -0.066], [0.102, 0.08, 0.066], 0.0016), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  // (12-07) the eyes set in sockets with a lid ring (eyeSet): found on the plain field first, the carved one meshed
+  const ES = eyeSet(f, V3(0.045, 0.036, 0), [0.35, 0.18, 0.92], 0.0034, { reach: 0.05 });
+  const body = sdNets(ES.f, [-0.136, -0.004, -0.066], [0.102, 0.08, 0.066], 0.0016), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = Math.abs(p.getZ(i)), q = parts(x, y, z);
     const white = q.body <= q.fins && ((y < 0.016 && x > -0.075) || (x > 0.01 && y < smile(x) - 0.0015 && y < 0.03));
     const k = white ? COL.label : COL.glass; col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const hc = V3(0.045, 0.036, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.35, 0.18, 0.92 * s).normalize(); let a = 0, b = 0.05;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
-    const c = hc.clone().addScaledVector(e, a - 0.001); return new THREE.SphereGeometry(0.0034, 12, 9).translate(c.x, c.y, c.z); }));
+  const eyes = ES.eyes, lids = ES.lids, lidZone = ES.lidZone(body);
   // the spout: a column out of the blowhole, a round top, a drop at the end of each jet (the jets: whaleMesh)
   const sp = [new THREE.CylinderGeometry(0.0045, 0.0028, 0.036, 16).translate(0.035, 0.084, 0), new THREE.SphereGeometry(0.0055, 14, 10).translate(0.035, 0.103, 0)];
   const jets = [];
   for (let k = 0; k < 5; k++) { const a = k * 2 * Math.PI / 5 + 0.3, c = Math.cos(a), s = Math.sin(a), pts = [[0, 0.103], [0.009, 0.111], [0.018, 0.108], [0.025, 0.096]].map(([r, y]) => V3(0.035 + r * c, y, r * s));
     jets.push(pts); sp.push(new THREE.SphereGeometry(0.003, 12, 9).scale(1, 1.4, 1).translate(pts[3].x, pts[3].y - 0.002, pts[3].z)); }
-  return Object.assign(WHALE_GEO, { body, eyes, spout: tcMerge(sp), jets });
+  return Object.assign(WHALE_GEO, { body, eyes, lids, lidZone, spout: tcMerge(sp), jets });
 }
 function whaleMesh(P) {
   const G = whaleGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'cap'));
+  g.add(b, tagMesh(G.eyes.clone(), 'cap'), tagMesh(G.lids.clone(), G.lidZone));
   // jets arcing out and down, thinner toward their drops (a bunch of drop balls read as balloons)
   if (P.spout === 'yes') { g.add(tagMesh(G.spout.clone(), 'liquid')); for (const pts of G.jets) g.add(gaTube(pts, t => 0.0036 - 0.0018 * t, 10, COL.liquid, 24)); }
   g.rotation.y = -0.45; return centreGroup(new THREE.Group().add(g));
@@ -34985,18 +34986,18 @@ function sharkGeo(hammer) {
     if (!hammer && x > 0.07 && x < 0.108 && y < 0.03) d = sdMax(d, -(Math.hypot(y - mouth(x), d) - 0.001), 0.0005);   // the mouth line
     return sdMax(d, -y, 0.002); };
   // z bounds +-80 mm for BOTH kinds: the pectoral fins reach 68 mm and the hammer's ends 58 mm (+-52 cut them open)
-  const body = sdNets(f, [-0.146, -0.004, -0.08], [hammer ? 0.12 : 0.128, 0.1, 0.08], 0.0018), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  // (12-07) the eyes set in sockets with a lid ring (eyeSet). The hammerhead's sit on the hammer's two ends, level with
+  // its middle and smaller (2.2 mm): the end is only 9 mm tall, a 3.2 mm eye aimed a little up hung off its lower edge
+  const ES = eyeSet(f, hammer ? V3(0.098, 0.031, 0.045) : V3(0.07, 0.034, 0), hammer ? [0.25, 0, 0.97] : [0.3, 0.35, 0.89], hammer ? 0.0022 : 0.0032);
+  const body = sdNets(ES.f, [-0.146, -0.004, -0.08], [hammer ? 0.12 : 0.128, 0.1, 0.08], 0.0018), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = Math.abs(p.getZ(i)), q = parts(x, y, z);
     const k = q.body <= q.fins + 0.002 && y < 0.021 + 0.004 * clamp((x + 0.05) / 0.1, 0, 1) && x > -0.09 ? COL.label : COL.glass; col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const hc = hammer ? V3(0.098, 0.031, 0.045) : V3(0.07, 0.034, 0), eyes = tcMerge([-1, 1].map(s => { const e = (hammer ? V3(0.3, 0.2, 0.93 * s) : V3(0.3, 0.35, 0.89 * s)).normalize(), c0 = V3(hc.x, hc.y, hc.z * s); let a = 0, b = 0.04;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(c0.x + e.x * m, c0.y + e.y * m, c0.z + e.z * m) < 0) a = m; else b = m; }
-    const c = c0.clone().addScaledVector(e, a - 0.001); return new THREE.SphereGeometry(0.0032, 12, 9).translate(c.x, c.y, c.z); }));
-  return (SHARK_GEO[key] = { body, eyes });
+  return (SHARK_GEO[key] = { body, eyes: ES.eyes, lids: ES.lids, lidZone: ES.lidZone(body) });
 }
 function sharkMesh(P) {
   const G = sharkGeo(P.kind === 'hammer'), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'cap')); g.rotation.y = -0.45; return centreGroup(new THREE.Group().add(g));
+  g.add(b, tagMesh(G.eyes.clone(), 'cap'), tagMesh(G.lids.clone(), G.lidZone)); g.rotation.y = -0.45; return centreGroup(new THREE.Group().add(g));
 }
 // JELLYFISH (a decoration 20 cm tall standing on its tentacles): the bell = the welded icosphere, its top half a dome
 // and its bottom half folded UP under it (y -> -0.03 y: concave, and the reflection keeps the faces pointing out), the
@@ -35061,14 +35062,13 @@ function seahorseGeo() {
     if (y > 0.033 && y < 0.1155) d -= 0.0004 * Math.abs(Math.sin(y * Math.PI / 0.0055));   // body rings; gates at ring TROUGHS (6 and 21 x 5.5 mm: at 0.03 / 0.118 the rings ended in a 0.4 mm step, r51)
     return d; };
   const f = (x, y, z) => sdMax(g0(x, y, z * K) / K, -y, 0.0015);
-  const body = sdNets(f, [-0.028, -0.004, -0.022], [0.056, 0.168, 0.022], 0.0013);
-  const hc = V3(0.014, 0.142, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.25, 0.3, 0.92 * s).normalize(); let a = 0, b = 0.03;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
-    const c = hc.clone().addScaledVector(e, a - 0.0008); return new THREE.SphereGeometry(0.0024, 12, 9).translate(c.x, c.y, c.z); }));
-  return Object.assign(HORSE_GEO, { body, eyes });
+  // (12-07) the eyes set in sockets with a lid ring (eyeSet): found on the plain field first, the carved one meshed
+  const ES = eyeSet(f, V3(0.014, 0.142, 0), [0.25, 0.3, 0.92], 0.0024, { reach: 0.03 });
+  const body = sdNets(ES.f, [-0.028, -0.004, -0.022], [0.056, 0.168, 0.022], 0.0013);
+  return Object.assign(HORSE_GEO, { body, eyes: ES.eyes, lids: ES.lids });
 }
 function seahorseMesh(P) {
-  const G = seahorseGeo(), out = new THREE.Group(), one = () => { const g = new THREE.Group(), b = tagMesh(G.body.clone(), 'glass'); b.userData.noSoft = true; g.add(b, tagMesh(G.eyes.clone(), 'cap')); return g; };
+  const G = seahorseGeo(), out = new THREE.Group(), one = () => { const g = new THREE.Group(), b = tagMesh(G.body.clone(), 'glass'); b.userData.noSoft = true; g.add(b, tagMesh(G.eyes.clone(), 'cap'), tagMesh(G.lids.clone(), 'glass')); return g; };
   if (P.count === 'two') { const a = one(), b = one(); a.position.x = -0.05; b.rotation.y = Math.PI; b.position.x = 0.05; out.add(a, b); out.rotation.y = -0.25; }
   else { out.add(one()); out.rotation.y = -0.5; }
   return centreGroup(new THREE.Group().add(out));
@@ -35099,7 +35099,9 @@ function parrotGeo() {
     d = sdMin(d, tailD(x, y, z), 0.008);   // the long tail, behind the perch
     d = sdMin(d, sdConeF(x, y, z, [0.004, 0.19, 0.009], [0.003, YD + 0.006, 0.009], 0.0034, 0.003), 0.004);   // a leg
     return d; };
-  const body = sdNets(f, [-0.056, 0.09, -0.036], [0.05, 0.288, 0.036], 0.0015);
+  // (12-07) the eyes set in sockets with a lid ring (eyeSet; a parrot's bare eye ring): found on the plain field first
+  const ES = eyeSet(f, V3(0.014, 0.264, 0), [0.45, 0.25, 0.86], 0.0028, { reach: 0.03 });
+  const body = sdNets(ES.f, [-0.056, 0.09, -0.036], [0.05, 0.288, 0.036], 0.0015);
   // the beak: the upper part hooked down over a short lower part
   const beak = [[[0.022, 0.264, 0], [0.032, 0.264, 0], [0.039, 0.257, 0], [0.04, 0.248, 0], [0.036, 0.241, 0]], [[0.024, 0.252, 0], [0.031, 0.25, 0], [0.035, 0.249, 0]]];
   // toes: two over the front of the bar, one round the back, per foot; arcs CENTRED on the bar's axis, the radius
@@ -35107,16 +35109,14 @@ function parrotGeo() {
   // the axis the front toes floated 1.5-4 mm off and the back toe sank 2 mm, r51); the back toe starts at 1.7 to meet the leg
   const toes = [];
   for (const sz of [-1, 1]) for (const [a0, a1] of [[1.3, -0.5], [1.6, -0.3], [1.7, 3.6]]) { const pts = []; for (let k = 0; k <= 8; k++) { const a = a0 + (a1 - a0) * k / 8, rr = 0.0089 - 0.0009 * k / 8; pts.push(V3(rr * Math.cos(a), YD + rr * Math.sin(a), sz * (0.009 + (a1 > 3 ? 0 : 0.003 * (a0 - 1.45))))); } toes.push(pts); }
-  const hc = V3(0.014, 0.264, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.45, 0.25, 0.86 * s).normalize(); let a = 0, b = 0.03;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
-    const c = hc.clone().addScaledVector(e, a - 0.001); return new THREE.SphereGeometry(0.0028, 12, 9).translate(c.x, c.y, c.z); }));
+  const eyes = ES.eyes, lids = ES.lids;
   const bar = new THREE.CylinderGeometry(0.007, 0.007, 0.13, 24).rotateX(Math.PI / 2).translate(0, YD, 0);
   const post = new THREE.CylinderGeometry(0.008, 0.0095, YD - 0.012, 20).translate(0, 0.012 + (YD - 0.012) / 2, 0), base = new THREE.CylinderGeometry(0.058, 0.064, 0.012, 48).translate(0, 0.006, 0);
-  return Object.assign(PARROT_GEO, { body, beak, toes, eyes, bar, stand: tcMerge([post, base]) });
+  return Object.assign(PARROT_GEO, { body, beak, toes, eyes, lids, bar, stand: tcMerge([post, base]) });
 }
 function parrotMesh(P) {
   const G = parrotGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'glass'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'liquid')); if (P.stand !== 'none') g.add(tagMesh(G.bar.clone(), 'cap'));
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.lids.clone(), 'glass')); if (P.stand !== 'none') g.add(tagMesh(G.bar.clone(), 'cap'));
   G.beak.forEach((pts, i) => g.add(gaTube(pts.map(p => new THREE.Vector3(...p)), t => i ? 0.005 * (1 - 0.6 * t) : 0.0082 * (1 - 0.85 * t * t), 12, COL.label, 24)));
   for (const pts of G.toes) g.add(gaTube(pts, t => 0.0022 * (1 - 0.4 * t), 8, COL.label, 16));
   if (P.stand !== 'none') g.add(tagMesh(G.stand.clone(), 'cap'));
@@ -35182,7 +35182,9 @@ function lionGeo(kind) {
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(q.fur, q.mane, 0.008), q.head, 0.005), -y, 0.002); };
   // grid 2.2 mm (the mane's locks are ~10 mm across, the toes 4.5 mm; at 1.6 mm the build took 260 ms, 1.9 mm 180 ms,
   // 2.1 mm 150)
-  const body = sdNets(f, [-0.11, -0.004, -0.056], [0.144, 0.142, 0.076], 0.0022), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  // (12-07) the eyes set in sockets with a lid ring (eyeSet), a little almond (0.82) like the cat's
+  const ES = eyeSet(f, V3(0.092, 0.099, 0), [0.75, 0.22, 0.62], 0.0032, { sq: 0.82 });
+  const body = sdNets(ES.f, [-0.11, -0.004, -0.056], [0.144, 0.142, 0.076], 0.0022), p = body.attributes.position, col = new Float32Array(p.count * 3);
   // the tail's arc length (the tiger's rings follow it, the cat's r53 lesson)
   const SL = [0]; for (let i = 1; i < TL.length; i++) SL.push(SL[i - 1] + Math.sqrt((TL[i][0] - TL[i - 1][0]) ** 2 + (TL[i][1] - TL[i - 1][1]) ** 2 + (TL[i][2] - TL[i - 1][2]) ** 2));
   const tailS = (x, y, z) => { let best = Infinity, s = 0; for (let i = 1; i < TL.length; i++) { const a = TL[i - 1], b = TL[i], bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], L2 = bx * bx + by * by + bz * bz, t = clamp(((x - a[0]) * bx + (y - a[1]) * by + (z - a[2]) * bz) / L2, 0, 1);
@@ -35196,18 +35198,15 @@ function lionGeo(kind) {
       else if (Math.sin((x + 0.25 * y) * 300 + 2.2 * trNoise3(x * 45, y * 45, z0 * 45, 71)) > 0.45 && !(q.fur <= q.head && x > 0.1)) k = COL.cap; }   // stripes, edges broken by noise (not on the paws)
     col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const hc = V3(0.092, 0.099, 0), eyes = [-1, 1].map(s => { const e = V3(0.75, 0.22, 0.62 * s).normalize(); let a = 0, b = 0.04;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
-    const c = hc.clone().addScaledVector(e, a - 0.0017); return new THREE.SphereGeometry(0.0032, 12, 9).translate(c.x, c.y, c.z); });
-  // the nose: a broad flat pad on the muzzle's top front (a full ball read as stuck on), placed by the same walk
+  // the nose: a broad flat pad on the muzzle's top front (a full ball read as stuck on), placed by a walk on the plain field
   const nc = V3(0.104, 0.086, 0); let a = 0, b = 0.03; const nd = V3(1, 0.35, 0).normalize();
   for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(nc.x + nd.x * m, nc.y + nd.y * m, nc.z) < 0) a = m; else b = m; }
-  const nose = new THREE.SphereGeometry(0.0062, 14, 10).scale(0.6, 0.62, 1.35).translate(nc.x + nd.x * (a - 0.0022), nc.y + nd.y * (a - 0.0022), 0);
-  return (LION_GEO[KIND] = { body, dots: tcMerge([...eyes, nose]) });
+  const nose = new THREE.SphereGeometry(0.0062, 24, 18).scale(0.6, 0.62, 1.35).translate(nc.x + nd.x * (a - 0.0022), nc.y + nd.y * (a - 0.0022), 0);
+  return (LION_GEO[KIND] = { body, dots: tcMerge([ES.eyes, nose]), lids: ES.lids, lidZone: ES.lidZone(body) });
 }
 function lionMesh(P) {
   const G = lionGeo(P.kind), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.dots.clone(), 'liquid')); g.rotation.y = -0.5; if (P.size === 'statue') g.scale.setScalar(3);
+  g.add(b, tagMesh(G.dots.clone(), 'liquid'), tagMesh(G.lids.clone(), G.lidZone)); g.rotation.y = -0.5; if (P.size === 'statue') g.scale.setScalar(3);
   return centreGroup(new THREE.Group().add(g));
 }
 // DEER (a figurine standing, facing +x; a stag with antlers, a doe, a spotted fawn, or a reindeer with big antlers):
