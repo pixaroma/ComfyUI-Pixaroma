@@ -5615,47 +5615,77 @@ function energyCellMesh(P) {
     for (const q of [pts[0], pts[pts.length - 1]]) add(tagMesh(new THREE.SphereGeometry(0.0045, 12, 8).translate(q.x, q.y, q.z), 'foot')); }
   return centreGroup(g);
 }
-// SCI-FI CARGO CRATE (70 x 45 x 45 cm; 110 cm long; a 45 x 32 x 32 cm supply case): a body with chamfered vertical edges
-// (an outline extruded up), bumper bands round the bottom and the top, a raised lid seam, protective strips on the four
-// chamfers, raised panel frames on both long sides (a light strip and a label plate on the front), U handles on the
-// ends on mounts, a top plate; optionally a smaller crate stacked on top, turned 20 degrees.
-const SFCR_ZONES = 'Zones colours: red = the crate body, yellow = the bumper bands, the lid seam and the corner strips, purple = the side panel frames, the top plate and the label plate, green = the handles, blue = the light strip.';
+// SCI-FI CARGO CRATE (70 x 45 x 45 cm; 110 cm long; a 45 x 32 x 32 cm supply case). (12-07 sci-fi pass, the user: the
+// sci-fi props were "rather basic, like a toy". Real rugged transport cases as the reference: cast corner caps on all
+// eight corners that the crate STANDS on and that stack the next one, over-centre draw latches across the lid seam on
+// the front, hinges on the back.) A body with chamfered vertical edges, bumper bands round the bottom and the top, a
+// raised lid seam, strips on the four chamfers between the caps, two (the long one: four) latches (a base plate, a lever
+// on a pin, a lip over a keeper on the lid), two hinges (two leaves, three knuckles), raised panel frames on both long
+// sides (a light strip and a label plate on the front), U handles on the ends on mounts, a top plate; the supply case has
+// a carry handle folded flat on its lid; optionally the supply case stacked on top, turned 20 degrees, its corner feet
+// clear of the lower crate's caps.
+const SFCR_ZONES = 'Zones colours: red = the crate body, yellow = the bumper bands, the lid seam, the corner strips, the latches and the hinges, green = the corner caps and the handles, purple = the side panel frames, the top plate and the label plate, blue = the light strip.';
 const SFCR_DEF = { size: 'std', handles: 'yes', stack: 'no' };
 const SFCR_PRESETS = [['Cargo crate', {}], ['Long cargo crate', { size: 'long' }], ['Small supply case', { size: 'small' }], ['Two stacked crates', { stack: 'yes' }]];
 const SFCR_TABS = [{ id: 'shape', name: 'Cargo crate', rows: [{ k: 'size', l: 'Size', type: 'choice', opts: [['std', '70 cm'], ['long', '110 cm'], ['small', '45 cm']] }, { k: 'handles', l: 'Handles', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'stack', l: 'A small one on top', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
-const scifiCrateWords = P => `A ${P.size === 'small' ? 'small ' : P.size === 'long' ? 'long ' : ''}sci-fi cargo crate with chamfered corners: bumper bands round the bottom and the top, a lid seam, protective strips on the corners, raised panel frames on the sides with a light strip and a label plate${P.handles === 'yes' ? ', a handle on each end' : ''}${P.stack === 'yes' && P.size !== 'small' ? ', a smaller crate stacked on top at an angle' : ''}.`;
+const scifiCrateWords = P => `A ${P.size === 'small' ? 'small ' : P.size === 'long' ? 'long ' : ''}sci-fi cargo ${P.size === 'small' ? 'supply case' : 'crate'} standing on cast corner caps: chamfered vertical edges, bumper bands round the bottom and the top, a lid seam with ${P.size === 'long' ? 'four' : 'two'} over-centre latches on the front and two hinges on the back, strips on the corners, raised panel frames on the sides with a light strip and a label plate${P.size === 'small' ? ', a carry handle folded flat on the lid' : ''}${P.handles === 'yes' ? ', a handle on each end' : ''}${P.stack === 'yes' && P.size !== 'small' ? ', a small supply case stacked on top at an angle' : ''}.`;
 // the 45 cm case is the smallest crate the panels, label and handles fit on, so nothing is stacked on it (review: a 30 cm
 // top crate came out with no label, a slit for a panel and handle mounts hanging off its corners)
 const scifiCrateOff = (k, P) => k === 'stack' && P.size === 'small';
 function sfcrOutline(L, D, c) { const a = L / 2, b = D / 2; return [[a - c, -b], [a, -b + c], [a, b - c], [a - c, b], [-a + c, b], [-a, b - c], [-a, -b + c], [-a + c, -b]]; }
-function sfcrBuild(L, D, H, handles) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, c = Math.min(0.06, D * 0.14), ly = H * 0.68;
+// one corner cap's outline (x, z): t outside the body's faces and its chamfer (mitred), arms w along both faces, 2 cm in
+function sfcrCorner(a, b, c, w, t, sx, sz) { const k = Math.SQRT2 - 1;
+  return [[a - c - w, b + t], [a - c + t * k, b + t], [a + t, b - c + t * k], [a + t, b - c - w], [a - 0.02, b - c - w], [a - 0.02, b - 0.02], [a - c - w, b - 0.02]].map(([x, z]) => [sx * x, sz * z]); }
+function sfcrBuild(L, D, H, handles, o = {}) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, c = Math.min(0.06, D * 0.14), ly = H * 0.68, a = L / 2, b = D / 2, zf = b + 0.004, w = Math.min(0.05, D * 0.125);
+  // a repeated part is ONE geometry placed by position: the soft-edge pass caches by geometry, so it softens it once
+  const dup = (m, x, y, z, ry = 0) => { const k = new THREE.Mesh(m.geometry, m.material); k.userData.zone = m.userData.zone; k.position.set(x, y, z); k.rotation.y = ry; return k; }, stG = sfBox(0.03, H - 0.14, 0.012, 0, 0.07, 0, 'label', 0.003);
   add(grimEx(sfcrOutline(L, D, c), H - 0.02, H - 0.048, 0.004, 'cap'));
   add(grimEx(sfcrOutline(L + 0.02, D + 0.02, c + 0.004), 0.045, 0.037, 0.004, 'label'));
   add(grimEx(sfcrOutline(L + 0.02, D + 0.02, c + 0.004), H, 0.037, 0.004, 'label'));
   // the lid seam = a RING whose inner wall runs 1 cm inside the body (a solid slab had every vertex 6 mm outside it,
   // so the float check called it loose)
   add(grimEx(sfcrOutline(L + 0.012, D + 0.012, c + 0.002), ly + 0.006, 0.008, 0.002, 'label', [sfcrOutline(L - 0.02, D - 0.02, c)]));
-  add(grimEx(sfcrOutline(L - 0.1, D - 0.1, c * 0.6), H + 0.004, 0.004, 0.001, 'liquid'));
-  for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const nx = sx / Math.SQRT2, nz = sz / Math.SQRT2;
-    add(tagMesh(new THREE.BoxGeometry(0.03, H - 0.086, 0.012, 1, Math.ceil(H / 0.04), 1).rotateY(Math.atan2(nx, nz)).translate(sx * (L / 2 - c / 2) + nx * 0.002, H / 2, sz * (D / 2 - c / 2) + nz * 0.002), 'label')); }
-  // raised panel frames on both long sides (an outline with a hole, in x-y, run 4 mm along z)
-  const x1 = L / 2 - c - 0.03, y0 = 0.07, y1 = ly - 0.03, w = 0.022, fs = new THREE.Shape([[-x1, y0], [x1, y0], [x1, y1], [-x1, y1]].map(([u, v]) => new THREE.Vector2(u, v)));
-  fs.holes.push(new THREE.Path([[-x1 + w, y0 + w], [-x1 + w, y1 - w], [x1 - w, y1 - w], [x1 - w, y0 + w]].map(([u, v]) => new THREE.Vector2(u, v))));
+  if (o.plate !== false) add(grimEx(sfcrOutline(L - 0.1, D - 0.1, c * 0.6), H + 0.004, 0.004, 0.001, 'liquid'));
+  // the corner caps: 8 mm under the bottom (the crate stands on them) and 8 mm over the top (they stack the next crate),
+  // 6 mm proud of the bumper bands; the chamfer strips run between them
+  for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const cp = sfcrCorner(a, b, c, w, 0.017, sx, sz), nx = sx / Math.SQRT2, nz = sz / Math.SQRT2;
+    add(grimEx(cp, 0.07, 0.072, 0.003, 'foot')); add(grimEx(cp, H + 0.008, 0.072, 0.003, 'foot'));
+    add(dup(stG, sx * (a - c / 2) + nx * 0.002, 0, sz * (b - c / 2) + nz * 0.002, Math.atan2(nx, nz))); }
+  // raised panel frames on both long sides (an outline with a hole, in x-y, run 4 mm along z), kept clear of the caps,
+  // the latches and the hinges
+  const x1 = a - c - w - 0.02, y0 = 0.08, y1 = ly - 0.09, fw = Math.min(0.022, (y1 - y0) * 0.22), fs = new THREE.Shape([[-x1, y0], [x1, y0], [x1, y1], [-x1, y1]].map(([u, v]) => new THREE.Vector2(u, v)));
+  fs.holes.push(new THREE.Path([[-x1 + fw, y0 + fw], [-x1 + fw, y1 - fw], [x1 - fw, y1 - fw], [x1 - fw, y0 + fw]].map(([u, v]) => new THREE.Vector2(u, v))));
   // the body's 4 mm bevel puts its faces at D / 2 + 0.004: everything on a face is placed from there (the first version
   // sat inside the body and never showed)
-  for (const s of [1, -1]) { const fg = new THREE.ExtrudeGeometry(fs, { depth: 0.004, bevelEnabled: true, bevelThickness: 0.001, bevelSize: 0.001, bevelSegments: 2, curveSegments: 2 }).translate(0, 0, D / 2 + 0.002); if (s < 0) fg.rotateY(Math.PI); add(tagMesh(fg, 'liquid')); }
-  add(sfBox(Math.min(0.16, L * 0.3), 0.012, 0.006, 0, ly - 0.07, D / 2 + 0.005, 'glass', 0.002));
-  add(sfBox(Math.min(0.12, L * 0.22), Math.min(0.05, ly - 0.165), 0.004, 0, 0.085, D / 2 + 0.0045, 'liquid', 0.0015));
-  if (handles) { const y = H * 0.55; for (const s of [-1, 1]) { const a = L / 2, V = (x, z) => new THREE.Vector3(s * x, y, z);
-    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(a - 0.01, -0.09), V(a + 0.02, -0.09), V(a + 0.035, -0.075), V(a + 0.035, 0.075), V(a + 0.02, 0.09), V(a - 0.01, 0.09)], false, 'centripetal'), 83, 0.011, 16, false), 'foot'));
-    for (const z of [-0.09, 0.09]) add(sfBox(0.016, 0.045, 0.03, s * (a + 0.006), y - 0.0225, z, 'foot', 0.003)); } }
+  for (const s of [1, -1]) { const fg = new THREE.ExtrudeGeometry(fs, { depth: 0.004, bevelEnabled: true, bevelThickness: 0.001, bevelSize: 0.001, bevelSegments: 2, curveSegments: 2 }).translate(0, 0, b + 0.002); if (s < 0) fg.rotateY(Math.PI); add(tagMesh(fg, 'liquid')); }
+  const hh = y1 - y0 - 2 * fw, ph = Math.min(0.05, hh - 0.016);
+  add(sfBox(Math.min(0.12, L * 0.22), ph, 0.004, 0, y0 + fw + (hh - ph) / 2, zf + 0.0005, 'liquid', 0.0015));
+  add(sfBox(Math.min(0.16, L * 0.3), 0.012, 0.006, 0, ly - 0.07, b + 0.005, 'glass', 0.002));
+  // over-centre latches across the seam: a base plate, a lever on a pin, its lip over a keeper on the lid
+  const lt = [[sfBox(0.05, 0.048, 0.006, 0, 0, 0, 'label', 0.002, 0.006), ly - 0.074, zf + 0.002], [sfBox(0.04, 0.08, 0.008, 0, 0, 0, 'label', 0.003, 0.008), ly - 0.058, zf + 0.0085],
+    [sfBox(0.044, 0.007, 0.014, 0, 0, 0, 'label', 0.0025, 0.004), ly + 0.017, zf + 0.006], [sfBox(0.032, 0.012, 0.007, 0, 0, 0, 'label', 0.002, 0.003), ly + 0.006, zf + 0.0025],
+    [tagMesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.048, 32).rotateZ(Math.PI / 2), 'label'), ly - 0.052, zf + 0.0085]];
+  for (const x of (o.latches || [])) for (const [m, y, z] of lt) add(dup(m, x, y, z));
+  // two hinges on the back: a leaf on the body, a leaf on the lid, three knuckles on the seam
+  const leaf = sfBox(0.07, 0.031, 0.005, 0, 0, 0, 'label', 0.0015, 0.004), kn = len => tagMesh(fdLathe([[0.0002, 0], [0.0058, 0], [0.0065, 0.0007], [0.0065, len - 0.0007], [0.0058, len], [0.0002, len]], 32).rotateZ(-Math.PI / 2), 'label'), kA = kn(0.0225), kB = kn(0.023);
+  for (const x of [-0.28 * L, 0.28 * L]) { add(dup(leaf, x, ly - 0.032, -(zf + 0.0015))); add(dup(leaf, x, ly + 0.006, -(zf + 0.0015)));
+    add(dup(kA, x - 0.035, ly + 0.002, -(zf + 0.008))); add(dup(kB, x - 0.0115, ly + 0.002, -(zf + 0.008))); add(dup(kA, x + 0.0125, ly + 0.002, -(zf + 0.008))); }
+  if (handles) { const y = H * 0.55, mt = sfBox(0.016, 0.045, 0.03, 0, 0, 0, 'foot', 0.003); for (const s of [-1, 1]) { const V = (x, z) => new THREE.Vector3(s * x, y, z);
+    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(a - 0.01, -0.09), V(a + 0.02, -0.09), V(a + 0.035, -0.075), V(a + 0.035, 0.075), V(a + 0.02, 0.09), V(a - 0.01, 0.09)], false, 'centripetal'), 83, 0.011, 32, false), 'foot'));
+    for (const z of [-0.09, 0.09]) add(dup(mt, s * (a + 0.006), y - 0.0225, z)); } }
+  // the supply case's carry handle, folded flat on the lid's plate, its ends in two pivot blocks
+  if (o.topHandle) { const hy = H + (o.plate !== false ? 0.004 : 0) + 0.0065, V = (x, z) => new THREE.Vector3(x, hy, z);
+    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-0.088, 0), V(-0.087, 0.045), V(-0.07, 0.068), V(0.07, 0.068), V(0.087, 0.045), V(0.088, 0)], false, 'centripetal'), 120, 0.0065, 32, false), 'foot'));
+    for (const s of [-1, 1]) { add(tagMesh(new THREE.SphereGeometry(0.0065, 24, 16).translate(s * 0.088, hy, 0), 'foot')); add(sfBox(0.024, 0.02, 0.028, s * 0.092, H, 0, 'foot', 0.004)); } }
   return g;
 }
 function scifiCrateMesh(P) {
-  const [L, D, H] = { long: [1.1, 0.45, 0.45], small: [0.45, 0.32, 0.32] }[P.size] || [0.7, 0.45, 0.45], g = sfcrBuild(L, D, H, P.handles === 'yes');
-  if (P.stack === 'yes' && P.size !== 'small') { const t = sfcrBuild(0.45, 0.32, 0.32, P.handles === 'yes');
-    t.rotation.y = 0.35; t.position.set(0.03 * L, H + 0.002, -0.01); g.add(t); }
+  const [L, D, H] = { long: [1.1, 0.45, 0.45], small: [0.45, 0.32, 0.32] }[P.size] || [0.7, 0.45, 0.45], st = P.stack === 'yes' && P.size !== 'small', lat = P.size === 'long' ? [-0.4, -0.2, 0.2, 0.4] : [-0.28, 0.28];
+  const g = sfcrBuild(L, D, H, P.handles === 'yes', { latches: lat.map(f => f * L), topHandle: P.size === 'small', plate: !st });
+  // the top crate's feet stand on the lower crate's bare top (no top plate under it), clear of its corner caps
+  if (st) { const t = sfcrBuild(0.45, 0.32, 0.32, P.handles === 'yes', { latches: [-0.126, 0.126], topHandle: true });
+    t.rotation.y = 0.35; t.position.set(0.02 * L, H + 0.008, -0.01); g.add(t); }
   return centreGroup(g);
 }
 /* ======================= SCI-FI 3 (11-30, the user: "UFO, space ship, futuristic devices, sci-fi boxes") ======================= */
@@ -6045,29 +6075,64 @@ function scoutDroneMesh(P) {
   out.children[0].position.y += air; out.userData.air = air;
   return out;
 }
-// SCI-FI TECH CASE (56 x 40 x 19 cm, a hard case lying flat or standing on its back edge, handle up): a base shell and a
-// lid with chamfered corners, a glowing strip recessed in the seam between them, a raised panel and a small keypad with a
-// status light on the lid, two latches over the seam and a folded carry handle on the front, guards on the four corners
-const SCAS_ZONES = 'Zones colours: red = the shell, blue = the glowing seam strip and the status light, yellow = the latches, the handle, the corner guards and the keys, purple = the lid panel and the keypad plate.';
+// SCI-FI TECH CASE (56 x 40 x 19 cm, a hard case lying flat or standing on its back edge, handle up). (12-07 sci-fi pass,
+// the user: the sci-fi props were "rather basic, like a toy". Real moulded hard cases as the reference: draw latches
+// across the seam, padlock tabs, a pressure purge valve on one end, hinges along the back, rubber feet, a handle with a
+// moulded grip.) A base shell and a lid with chamfered corners, a glowing strip recessed in the seam between them; on the
+// front two latches (a base plate, a lever on a pin, a lip over a keeper on the lid), two pairs of padlock tabs and the
+// handle on two mounts with a ribbed grip; on the back three hinges and four rubber feet (it STANDS on those, clear of
+// the knuckles); four rubber feet under the base, rubber bumpers on the four chamfers, a purge valve on the right end;
+// on the lid a raised panel with five grip ribs, a framed display, a keypad of nine keys and a status light.
+const SCAS_ZONES = 'Zones colours: red = the shell, blue = the glowing seam strip, the display and the status light, yellow = the latches, the handle, the hinges, the padlock tabs, the purge valve and the keys, green = the rubber feet and the corner bumpers, purple = the lid panel, its grip ribs, the display frame and the keypad plate.';
 const SCAS_DEF = { pose: 'flat' };
 const SCAS_PRESETS = [['Sci-fi tech case', {}], ['Tech case, standing', { pose: 'stand' }]];
 const SCAS_TABS = [{ id: 'shape', name: 'Case', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['flat', 'Lying flat'], ['stand', 'Standing, handle up']] }] }];
-const sciCaseWords = P => `A hard sci-fi tech case ${P.pose === 'stand' ? 'standing on its edge, the handle on top' : 'lying flat'}: a shell with chamfered corners, a glowing light strip in the seam between the lid and the base, two latches and a carry handle on the front, a raised panel with a small keypad and a status light on the lid, guards on the corners.`;
+const sciCaseWords = P => `A hard sci-fi tech case ${P.pose === 'stand' ? 'standing on its back edge on rubber feet, the handle on top' : 'lying flat on four rubber feet'}: a shell with chamfered corners and rubber corner bumpers, a glowing light strip recessed in the seam between the lid and the base, two latches, two padlock tabs and a carry handle with a ribbed grip on the front, hinges on the back, a purge valve on one end, a raised panel with grip ribs, a display, a keypad and a status light on the lid.`;
 function sciCaseMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = 0.56, D = 0.4, c = 0.04, hb = 0.11, hl = 0.07, top = hb + 0.006 + hl, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = 0.56, D = 0.4, c = 0.04, hb = 0.11, hl = 0.07, top = hb + 0.006 + hl, zf = D / 2 + 0.004, sy = hb + 0.003, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  // a repeated part is ONE geometry placed by position: the soft-edge pass caches by geometry, so it softens it once
+  // (each part cost ~2 ms there: 71 parts made the case 2x slower than the plain one)
+  const dup = (m, x, y, z, ry = 0) => { const c = new THREE.Mesh(m.geometry, m.material); c.userData.zone = m.userData.zone; c.position.set(x, y, z); c.rotation.y = ry; return c; };
   add(grimEx(sfcrOutline(L, D, c), hb, hb - 0.008, 0.004, 'cap'));
   add(grimEx(sfcrOutline(L, D, c), top, hl - 0.008, 0.004, 'cap'));
   add(grimEx(sfcrOutline(L - 0.006, D - 0.006, c - 0.002), hb + 0.007, 0.006, 0.001, 'glass', [sfcrOutline(L - 0.04, D - 0.04, c - 0.01)]));
+  // the lid: a raised panel, grip ribs, a framed display, a keypad, a status light
   add(grimEx(sfcrOutline(L - 0.12, D - 0.12, c * 0.6), top + 0.004, 0.004, 0.001, 'liquid'));
+  const rib = sfBox(0.008, 0.003, 0.22, 0, 0, 0, 'liquid', 0.0012, 0.003); for (let i = 0; i < 5; i++) add(dup(rib, -0.19 + i * 0.045, top + 0.003, 0));
+  add(sfBox(0.082, 0.003, 0.042, 0.14, top + 0.003, -0.012, 'liquid', 0.001, 0.004)); add(sfBox(0.07, 0.0025, 0.03, 0.14, top + 0.005, -0.012, 'glass', 0.0008, 0.002));
   add(sfBox(0.075, 0.004, 0.055, 0.14, top + 0.003, 0.06, 'liquid', 0.001));
-  for (const x of [0.118, 0.14, 0.162]) for (const z of [0.046, 0.06, 0.074]) add(sfBox(0.016, 0.003, 0.01, x, top + 0.0065, z, 'label', 0.0008));
-  add(tagMesh(new THREE.SphereGeometry(0.006, 14, 10).scale(1, 0.6, 1).translate(0.14, top + 0.007, 0.105), 'glass'));
-  for (const s of [-1, 1]) add(sfBox(0.05, 0.05, 0.014, s * 0.17, hb - 0.03, D / 2 + 0.004, 'label', 0.003));
+  const key = sfBox(0.016, 0.003, 0.01, 0, 0, 0, 'label', 0.0008); for (const x of [0.118, 0.14, 0.162]) for (const z of [0.046, 0.06, 0.074]) add(dup(key, x, top + 0.0065, z));
+  add(tagMesh(new THREE.SphereGeometry(0.006, 24, 14).scale(1, 0.6, 1).translate(0.14, top + 0.007, 0.105), 'glass'));
+  // the front: two latches across the seam, padlock tabs beside them (a pair side by side, the holes in line), the handle
+  const lt = [[sfBox(0.05, 0.04, 0.006, 0, 0, 0, 'label', 0.002, 0.006), hb - 0.046, zf + 0.002], [sfBox(0.042, 0.062, 0.008, 0, 0, 0, 'label', 0.003, 0.008), hb - 0.04, zf + 0.0085],
+    [sfBox(0.046, 0.007, 0.014, 0, 0, 0, 'label', 0.0025, 0.004), hb + 0.016, zf + 0.006], [sfBox(0.034, 0.012, 0.007, 0, 0, 0, 'label', 0.002, 0.003), hb + 0.009, zf + 0.0025],
+    [tagMesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.05, 32).rotateZ(Math.PI / 2), 'label'), hb - 0.034, zf + 0.0085]];
+  for (const x of [-0.17, 0.17]) for (const [m, y, z] of lt) add(dup(m, x, y, z));
+  const tab = pkRR(0.024, 0.034, 0.004); tab.holes.push(new THREE.Path().absarc(-0.003, 0, 0.0045, 0, Math.PI * 2, true));
+  const tb = tagMesh(new THREE.ExtrudeGeometry(tab, { depth: 0.004, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0006, bevelSegments: 2, curveSegments: 12 }).rotateY(Math.PI / 2), 'label');
+  for (const s of [-1, 1]) for (const dx of [0, 0.0062]) add(dup(tb, s * (0.205 + dx) - (s < 0 ? 0.004 : 0), sy, zf + 0.01));
   const hy = hb - 0.025;
-  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-0.085, hy, D / 2), V(-0.08, hy, D / 2 + 0.03), V(-0.055, hy, D / 2 + 0.04), V(0.055, hy, D / 2 + 0.04), V(0.08, hy, D / 2 + 0.03), V(0.085, hy, D / 2)], false, 'centripetal'), 120, 0.008, 12, false), 'label'));
-  for (const s of [-1, 1]) add(sfBox(0.03, 0.03, 0.016, s * 0.085, hy - 0.015, D / 2 + 0.004, 'label', 0.003));
+  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-0.085, hy, D / 2), V(-0.08, hy, D / 2 + 0.03), V(-0.055, hy, D / 2 + 0.04), V(0.055, hy, D / 2 + 0.04), V(0.08, hy, D / 2 + 0.03), V(0.085, hy, D / 2)], false, 'centripetal'), 120, 0.008, 32, false), 'label'));
+  const mt = sfBox(0.03, 0.03, 0.016, 0, 0, 0, 'label', 0.003); for (const s of [-1, 1]) add(dup(mt, s * 0.085, hy - 0.015, zf + 0.004));
+  const gr = [[0.0002, 0], [0.0105, 0], [0.0115, 0.002]]; for (let i = 0; i <= 40; i++) { const t = i / 40; gr.push([0.0115 + 0.002 * Math.sin(t * Math.PI * 4) ** 2, 0.003 + t * 0.094]); } gr.push([0.0115, 0.098], [0.0105, 0.1], [0.0002, 0.1]);
+  add(tagMesh(fdLathe(gr, 32).rotateZ(-Math.PI / 2).translate(-0.05, hy, D / 2 + 0.04), 'label'));
+  // the back: three hinges on the seam, four rubber feet (17 mm, the knuckles stand 13.5 mm) for standing
+  const leaf = sfBox(0.07, 0.028, 0.005, 0, 0, 0, 'label', 0.0015, 0.004), kn = len => tagMesh(fdLathe([[0.0002, 0], [0.0058, 0], [0.0065, 0.0007], [0.0065, len - 0.0007], [0.0058, len], [0.0002, len]], 32).rotateZ(-Math.PI / 2), 'label'), kA = kn(0.0225), kB = kn(0.023);
+  for (const x of [-0.18, 0, 0.18]) { add(dup(leaf, x, hb - 0.03, -(zf + 0.0015))); add(dup(leaf, x, hb + 0.008, -(zf + 0.0015)));
+    add(dup(kA, x - 0.035, sy, -(zf + 0.007))); add(dup(kB, x - 0.0115, sy, -(zf + 0.007))); add(dup(kA, x + 0.0125, sy, -(zf + 0.007))); }
+  const pad = (r, h) => fdLathe([[0.0002, -0.002], [r, -0.002], [r, h - 0.005], [r - 0.0015, h - 0.0005], [0.0002, h]], 32);
+  const bp = tagMesh(pad(0.012, 0.0175).rotateX(-Math.PI / 2), 'foot'), fp = tagMesh(pad(0.014, 0.005).rotateX(Math.PI), 'foot');
+  for (const x of [-0.228, 0.228]) for (const y of [0.045, top - 0.035]) add(dup(bp, x, y, -zf));
+  for (const x of [-0.22, 0.22]) for (const z of [-0.15, 0.15]) add(dup(fp, x, 0, z));
+  // rubber bumpers on the four chamfers, the base's and the lid's apart (the seam runs between them)
+  const bu = [[0.006, hb - 0.004], [hb + 0.01, top - 0.006]].map(([y0, y1]) => sfBox(0.032, y1 - y0, 0.012, 0, y0, 0, 'foot', 0.004, 0.006));
   for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const nx = sx / Math.SQRT2, nz = sz / Math.SQRT2;
-    add(tagMesh(new THREE.BoxGeometry(0.03, top - 0.02, 0.012, 1, 6, 1).rotateY(Math.atan2(nx, nz)).translate(sx * (L / 2 - c / 2) + nx * 0.003, top / 2, sz * (D / 2 - c / 2) + nz * 0.003), 'label')); }
+    for (const b of bu) add(dup(b, sx * (L / 2 - c / 2) + nx * 0.003, 0, sz * (D / 2 - c / 2) + nz * 0.003, Math.atan2(nx, nz))); }
+  // the purge valve on the right end: a ring, a knob, a raised cross to turn it by
+  const xe = L / 2 + 0.004;
+  add(tagMesh(fdLathe([[0.0002, -0.002], [0.017, -0.002], [0.0175, 0.001], [0.016, 0.0025], [0.0125, 0.003], [0.0002, 0.003]], 48).rotateZ(-Math.PI / 2).translate(xe, 0.06, 0), 'label'));
+  add(tagMesh(fdLathe([[0.0002, 0.002], [0.0115, 0.002], [0.012, 0.009], [0.011, 0.0105], [0.0002, 0.0105]], 48).rotateZ(-Math.PI / 2).translate(xe, 0.06, 0), 'label'));
+  add(sfBox(0.003, 0.016, 0.004, xe + 0.0115, 0.052, 0, 'label', 0.001)); add(sfBox(0.003, 0.004, 0.016, xe + 0.0115, 0.058, 0, 'label', 0.001));
   // standing: the handle side up and the LID toward the front (-90 about x alone showed the plain bottom to the camera)
   if (P.pose === 'stand') g.rotation.set(-Math.PI / 2, 0, Math.PI);
   return centreGroup(new THREE.Group().add(g));
