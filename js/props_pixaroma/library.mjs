@@ -39149,14 +39149,14 @@ function whaleGeo() {
     if (x > 0.005) d = sdMax(d, -(Math.hypot(y - smile(x), d) - 0.0011) - Math.max(0, 0.02 - x) * 0.2, 0.0006);   // the smile groove, fading out at the back
     d = sdMax(d, -sdEllF(x, y, z, 0.035, 0.069, 0, 0.004, 0.003, 0.0025), 0.0008);   // the blowhole
     return sdMax(d, -y, 0.002); };
-  // (12-07) the eyes set in sockets with a lid ring (eyeSet): found on the plain field first, the carved one meshed
-  const ES = eyeSet(f, V3(0.045, 0.036, 0), [0.35, 0.18, 0.92], 0.0034, { reach: 0.05 });
+  // (12-07) the eyes set in the head (eyeKit 'toy'): a plain round eye in a soft dimple, a hair-thin margin
+  const ES = eyeKit(f, V3(0.045, 0.036, 0), [0.35, 0.18, 0.92], 0.0034, { kind: 'toy', reach: 0.05 });
   const body = sdNets(ES.f, [-0.136, -0.004, -0.066], [0.102, 0.08, 0.066], 0.0016), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = Math.abs(p.getZ(i)), q = parts(x, y, z);
     const white = q.body <= q.fins && ((y < 0.016 && x > -0.075) || (x > 0.01 && y < smile(x) - 0.0015 && y < 0.03));
     const k = white ? COL.label : COL.glass; col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const eyes = ES.eyes, lids = ES.lids, lidZone = ES.lidZone(body);
+  const eyes = ES.eyes, lids = ES.lidsFor(body), lidZone = ES.lidZone(body);
   // the spout: a column out of the blowhole, a round top, a drop at the end of each jet (the jets: whaleMesh)
   const sp = [new THREE.CylinderGeometry(0.0045, 0.0028, 0.036, 16).translate(0.035, 0.084, 0), new THREE.SphereGeometry(0.0055, 14, 10).translate(0.035, 0.103, 0)];
   const jets = [];
@@ -39804,8 +39804,8 @@ function dogGeo(kind) {
     return { body, head, tail: tailD(x, y, z0) }; };
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0); return sdMax(sdMin(sdMin(q.body, q.head, 0.01), q.tail, 0.005), -y, 0.0015); };
   const at = (x, y) => [HC[0] + (x - HC[0]) * HS, HC[1] + (y - HC[1]) * HS];
-  // (12-07) the eyes set in sockets with a lid ring (eyeSet): found on the plain field first, the carved one meshed
-  const hp = at(0.026, 0.124), ES = eyeSet(f, V3(hp[0], hp[1], 0), [0.72, 0.28, 0.63], 0.0033 * HS, { reach: 0.05 });
+  // (12-07) a dog's (and puppy's) eye (eyeKit): a rounder almond, hardly tilted; the wolf's slants up toward the ear, a heavier brow
+  const hp = at(0.026, 0.124), ES = eyeKit(f, V3(hp[0], hp[1], 0), [0.72, 0.28, 0.63], 0.0038 * HS, wolf ? { kind: 'mammal', reach: 0.05, tilt: -14, hu: 0.55, hl: 0.4, brow: 1.2 } : { kind: 'mammal', reach: 0.05, tilt: -4, hu: 0.68, hl: 0.55 });
   const body = sdNets(ES.f, [-0.072, -0.004, -0.044], [0.072, 0.166, 0.054], 0.0016), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), z = Math.abs(z0), q = parts(x, y, z, z0), m = Math.min(q.body, q.head, q.tail);
     let k = COL.glass; const hx = HC[0] + (x - HC[0]) / HS, hy = HC[1] + (y - HC[1]) / HS;
@@ -39814,7 +39814,7 @@ function dogGeo(kind) {
     else if (q.head <= m + 1e-9 && hx > 0.036 && (hy < 0.112 || z / HS < 0.0045)) k = COL.label;   // the muzzle + a stripe up the nose
     col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const eyes = ES.eyes, lids = ES.lids, lidZone = ES.lidZone(body);
+  const eyes = ES.eyes, lids = ES.lidsFor(body), lidZone = ES.lidZone(body);
   const np = wolf ? [0.0626, 0.1095] : at(0.0558, 0.1137), nose = new THREE.SphereGeometry((wolf ? 0.0042 : 0.0052) * HS, 24, 18).scale(0.75, 0.7, 1.1).translate(np[0], np[1], 0);   // on the muzzle's tip (dog 0.048 + r 8.8 mm, wolf 0.058 + 5.6, ~1 mm in)
   if (wolf) return (DOG_GEO[key] = { body, eyes, lids, lidZone, nose });
   // the collar: round the neck at t 0.45 of its cone, ON the surface (bisection out from the axis at 36 angles)
@@ -40241,7 +40241,9 @@ function pandaGeo(bear) {
     const leg = sdMin(sdConeF(x, y, z, [0.006, 0.022, 0.026], [0.042, 0.013, 0.03], 0.0165, 0.0125), sdEllF(x, y, z, 0.05, 0.017, 0.031, 0.0095, 0.0145, 0.0118), 0.005);
     return { body, head, arm, leg }; };
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0)); return sdMax(sdMin(sdMin(sdMin(q.body, q.head, 0.012), q.arm, 0.006), q.leg, 0.007), -y, 0.0015); };
-  const body = sdNets(f, [-0.06, -0.004, -0.06], [bear ? 0.066 : 0.07, 0.158, 0.06], 0.0017), p = body.attributes.position, col = new Float32Array(p.count * 3);
+  // (12-07) the eyes set in the head (eyeKit): the panda's small eye slants down toward the nose inside its patch; the teddy's is a rounder bear eye
+  const ES = eyeKit(f, V3(0.012, 0.116, 0), [0.78, 0.12, 0.62], 0.0036, bear ? { kind: 'mammal', reach: 0.05, tilt: 0, hu: 0.66, hl: 0.55, brow: 0.8 } : { kind: 'mammal', reach: 0.05, tilt: -8, hu: 0.6, hl: 0.48, brow: 0.6 });
+  const body = sdNets(ES.f, [-0.06, -0.004, -0.06], [bear ? 0.066 : 0.07, 0.158, 0.06], 0.0017), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = Math.abs(p.getZ(i)), q = parts(x, y, z), m = Math.min(q.body, q.head, q.arm, q.leg);
     let k = COL.glass;
     if (bear) { if ((q.head <= m + 1e-9 && x > 0.027 && y < 0.112) || (q.leg <= m + 1e-9 && x > 0.054)) k = COL.label; }   // the muzzle, the sole pads
@@ -40252,13 +40254,11 @@ function pandaGeo(bear) {
       if (q.arm <= m + 1e-9 || q.leg <= m + 1e-9 || ear || patch || band) k = COL.cap; }
     col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const hc = V3(0.012, 0.116, 0), eyes = [-1, 1].map(s => { const e = V3(0.78, 0.12, 0.62 * s).normalize(); let a = 0, b = 0.05;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
-    const c = hc.clone().addScaledVector(e, a - 0.0012); return new THREE.SphereGeometry(0.0032, 12, 9).translate(c.x, c.y, c.z); });
   const nc = V3(bear ? 0.044 : 0.034, bear ? 0.104 : 0.108, 0); let a = 0, b = 0.03; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(nc.x + m, nc.y + m * 0.4, 0) < 0) a = m; else b = m; }
-  const nose = new THREE.SphereGeometry(0.0048, 12, 9).scale(0.7, 0.6, 1.1).translate(nc.x + a - 0.0012, nc.y + (a - 0.0012) * 0.4, 0);
-  const dots = tcMerge([...eyes, nose]);
-  if (bear) return (PANDA_GEO[key] = { body, dots });
+  const nose = new THREE.SphereGeometry(0.0048, 24, 18).scale(0.7, 0.6, 1.1).translate(nc.x + a - 0.0012, nc.y + (a - 0.0012) * 0.4, 0);
+  // the panda's lids are black like the patch round the eye; the teddy's take the fur round them
+  const dots = tcMerge([ES.eyes, nose]), lids = ES.lidsFor(body), lidZone = bear ? ES.lidZone(body) : 'cap';
+  if (bear) return (PANDA_GEO[key] = { body, dots, lids, lidZone });
   // the bamboo: through the right paw's centre (0.034, 0.048, -0.0207), its foot on the floor, its top past the cheek
   // (from (0.052, 0.0035, -0.03) to (0.03, 0.135, -0.012) it ran through the -z eye, 1.8 mm from its centre, r54)
   const A = V3(0.036, 0.0005, -0.016), B = V3(0.03, 0.135, -0.03), ax = B.clone().sub(A), L = ax.length(); ax.normalize();
@@ -40266,11 +40266,11 @@ function pandaGeo(bear) {
   for (let k = 1; k < 6; k++) { const c = A.clone().addScaledVector(ax, L * k / 6); bam.push(new THREE.TorusGeometry(0.0036, 0.0009, 6, 16).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), ax)).translate(c.x, c.y, c.z)); }
   for (let k = 0; k < 3; k++) { const c = A.clone().addScaledVector(ax, L * (0.8 + 0.07 * k)), az = -0.6 + k * 1.3, lf = new THREE.SphereGeometry(1, 12, 6).scale(0.017, 0.0008, 0.0042).translate(0.016, 0, 0).rotateZ(-0.35).rotateY(az);
     bam.push(lf.translate(c.x, c.y, c.z)); }
-  return (PANDA_GEO[key] = { body, dots, bamboo: tcMerge(bam) });
+  return (PANDA_GEO[key] = { body, dots, lids, lidZone, bamboo: tcMerge(bam) });
 }
 function pandaMesh(P) {
   const bear = P.kind === 'bear', G = pandaGeo(bear), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.dots.clone(), 'liquid')); if (!bear) g.add(tagMesh(G.bamboo.clone(), 'foot'));
+  g.add(b, tagMesh(G.dots.clone(), 'liquid'), tagMesh(G.lids.clone(), G.lidZone)); if (!bear) g.add(tagMesh(G.bamboo.clone(), 'foot'));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
 // BUTTERFLY (a figurine 10 cm across, standing on its six legs, facing +x; wings raised in a V or spread open): the
@@ -41516,7 +41516,9 @@ function peacockGeo() {
   const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0), z0);
     return sdMax(sdMin(sdMin(sdMin(sdMin(q.body, q.wing, 0.004), q.beak, 0.002), q.legs, 0.004), q.fan, 0.005), -y, 0.0012); };
   // (r64: the low x at X0 - 6 mm = -27 mm cut through the body, which reaches -30 mm behind the fan: a 19 x 17 mm hole)
-  const body = sdNets(f, [Math.min(X0 - 0.006, -0.034), -0.003, -FR * 1.08], [X0 + CUP * FR * FR + 0.006 > 0.062 ? X0 + CUP * FR * FR + 0.006 : 0.062, FC + FR * 1.03 + 0.004, FR * 1.08], 0.0018);
+  // (12-07) the eyes set in the head (eyeKit 'bird'): a round eye with a soft fleshy ring (a peacock's bare white patch)
+  const ES = eyeKit(f, V3(0.04, 0.119, 0), [0.4, 0.25, 0.88], 0.0025, { kind: 'bird', reach: 0.02, mantle: 0.9 });
+  const body = sdNets(ES.f, [Math.min(X0 - 0.006, -0.034), -0.003, -FR * 1.08], [X0 + CUP * FR * FR + 0.006 > 0.062 ? X0 + CUP * FR * FR + 0.006 : 0.062, FC + FR * 1.03 + 0.004, FR * 1.08], 0.0018);
   const p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z0 = p.getZ(i), q = parts(x, y, Math.abs(z0), z0), m = Math.min(q.body, q.wing, q.beak, q.legs, q.fan);
     let k = COL.glass;
@@ -41525,9 +41527,7 @@ function peacockGeo() {
     else if (q.wing <= m + 1e-9) k = COL.cap;
     col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const hc = V3(0.04, 0.119, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.4, 0.25, 0.88 * s).normalize(); let a = 0, b = 0.02;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
-    const c = hc.clone().addScaledVector(e, a - 0.0009); return new THREE.SphereGeometry(0.0021, 10, 8).translate(c.x, c.y, c.z); }));
+  const eyes = ES.eyes, lids = ES.lidsFor(body), lidZone = ES.lidZone(body);
   // (12-03, ChatGPT: 'one solid corrugated fan with a continuous scalloped edge; a train is many overlapping feathers with
   // separate tips') the field's fan is now only the dense backing; in front of it four rings of SEPARATE feathers (the
   // longest at the back), each a thin shaft widening into a rounded eye paddle at its tip, an eye spot standing 0.6 mm
@@ -41544,11 +41544,11 @@ function peacockGeo() {
       const c = fp(rc, th0, dx - 0.0004), cs = fp(rc - le * 0.04, th0, dx + 0.0004);
       fea.push(new THREE.SphereGeometry(1, 28, 10).scale(le / 2, ew, 0.0007).applyMatrix4(M).translate(c.x, c.y, c.z));
       spots.push(new THREE.SphereGeometry(1, 18, 8).scale(le * 0.27, ew * 0.48, 0.0007).applyMatrix4(M).translate(cs.x, cs.y, cs.z)); } }
-  return (PEACOCK_GEO = { body, eyes, fea: tcMerge(fea), spots: tcMerge(spots) });
+  return (PEACOCK_GEO = { body, eyes, lids, lidZone, fea: tcMerge(fea), spots: tcMerge(spots) });
 }
 function peacockMesh() {
   const G = peacockGeo(), g = new THREE.Group(), b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true;
-  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.fea.clone(), 'cap'), tagMesh(G.spots.clone(), 'label'));
+  g.add(b, tagMesh(G.eyes.clone(), 'liquid'), tagMesh(G.lids.clone(), G.lidZone), tagMesh(G.fea.clone(), 'cap'), tagMesh(G.spots.clone(), 'label'));
   g.rotation.y = -0.5; return centreGroup(new THREE.Group().add(g));
 }
 // TOUCAN (a figurine 9.5 cm tall standing on its own feet, facing +x): one field: an upright body, folded wings, the
