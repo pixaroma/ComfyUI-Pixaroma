@@ -8941,6 +8941,11 @@ function deviceMesh(P) {
   if (tab) { lens(bx, bz2, 0.005); add(bsPin(0.0016, 0.0002, 'y', bx + 0.0085, -bh, bz2 + 0.0055, -1, 'label')); }
   else { const n = Math.round(P.lenses), o = bs * 0.24; lens(bx - o, bz2 - o, 0.0068); if (n > 1) lens(bx - o, bz2 + o, 0.0068); if (n > 2) lens(bx + o, bz2, 0.0068);
     add(bsPin(0.002, 0.0003, 'y', bx + o, -bh, bz2 - o, -1, 'label')); }
+  // (12-07 basic, the coordinator: "the backs are where plain block shows") the back's small parts: the mic hole beside
+  // the lenses; the tablet's Smart Connector (three contacts) by its long edge. (Antenna lines across the band were tried:
+  // flush or 0.2 mm proud they shade exactly like the band in clay, only their top ends showed, as nicks.)
+  add(bsPin(0.0006, 0.00008, 'y', bx + bs * (tab ? 0.1 : 0.24), -bh, bz2 + bs * (tab ? 0.33 : 0.24), -1, 'label'));
+  if (tab) for (const k of [-1, 0, 1]) add(bsPin(0.0009, 0.00008, 'y', W / 2 - 0.0045, 0, k * 0.0045, -1, 'label'));
   // pose: face up, face down, or on a stand (a bent plate: base, a back at 65 deg, a front lip)
   g.add(dev);
   if (P.pose === 'down') dev.rotation.z = Math.PI;
@@ -27135,11 +27140,41 @@ function schoolDeskMesh(P) {
 function lecternMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, stand = P.kind === 'stand', th = 15 * Math.PI / 180, yF = 1.1, D = 0.46, W = 0.62, tn = Math.tan(th), zF = D / 2 * Math.cos(th), yb = z => yF + (zF - z) * tn;
   const wedge = (z0, z1, y0, hw) => { const sh = new THREE.Shape([[z0, y0], [z1, y0], [z1, yb(z1) + 0.003], [z0, yb(z0) + 0.003]].map(([a, b]) => new THREE.Vector2(a, b))); return tagMesh(new THREE.ExtrudeGeometry(sh, { depth: 2 * hw, steps: 2, bevelEnabled: false }).translate(0, 0, -hw).rotateY(-Math.PI / 2), 'label'); };
-  if (stand) { add(rwBox(0.5, 0.05, 0.08, 0, 0, 0, 'label')); add(rwBox(0.08, 0.05, 0.5, 0, 0, 0, 'label')); add(rwBox(0.08, yF - 0.04, 0.08, 0, 0.05, 0, 'label')); add(wedge(-0.12, 0.12, yF - 0.0, 0.06)); }
-  else { add(rwBox(0.56, 0.06, 0.42, 0, 0, 0, 'label')); add(rwBox(0.5, yF - 0.16, 0.36, 0, 0.06, 0, 'label')); add(wedge(-0.18, 0.18, yF - 0.1, 0.25)); }
-  const cy = yF + zF * tn + 0.0125 / Math.cos(th);
-  add(tagMesh(new THREE.BoxGeometry(W, 0.025, D, 24, 1, 18).rotateX(th).translate(0, cy, 0), 'label'));
-  add(rwBox(W, 0.035, 0.02, 0, yF - 0.012, zF + 0.012, 'label'));
+  // (12-07 props-basic, "plain box + slanted slab: no panels, base moulding, shelf") built like a joined wooden lectern:
+  // BOX: a plinth with a moulding step, the carcass (two sides, a front, an open back with stiles, a top rail and a shelf
+  // inside), a frame of stiles and rails 8 mm proud on the front and both sides with fielded panels in it (two tiers), a
+  // stepped cornice under the desk. STAND: a cross foot of two shaped boards (low at the ends, swelling to the middle) on
+  // four pads, a chamfered post with a collar and a capital, the slope block on top. DESK (both): a fixed back strip and a
+  // lift-up lid on two brass hinges, a book stop standing 25 mm up along the front edge
+  const sb = (w, h, d, x, y, z, b = 0.003) => add(sfBox(w, h, d, x, y, z, 'label', b));
+  if (stand) { const ft = (rot, sy) => { const s = new THREE.Shape(); s.moveTo(-0.27, 0); s.lineTo(0.27, 0); s.lineTo(0.27, 0.026); s.quadraticCurveTo(0.12, 0.03, 0.06, 0.06); s.lineTo(-0.06, 0.06); s.quadraticCurveTo(-0.12, 0.03, -0.27, 0.026); s.lineTo(-0.27, 0);
+      const e = new THREE.ExtrudeGeometry(s, { depth: 0.062, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 3, curveSegments: 24 }); e.translate(0, 0.004, -0.031); e.scale(1, sy, 1); e.rotateY(rot); e.translate(0, 0.012, 0); add(tagMesh(e, 'label')); };
+    ft(0, 1); ft(Math.PI / 2, 0.97);
+    for (const s of [-1, 1]) { sb(0.06, 0.0125, 0.075, s * 0.245, 0, 0, 0.003); sb(0.075, 0.0125, 0.06, 0, 0, s * 0.245, 0.003); }
+    sb(0.12, 0.04, 0.12, 0, 0.06, 0, 0.006); sb(0.08, yF - 0.09 - 0.095, 0.08, 0, 0.095, 0, 0.012); sb(0.12, 0.03, 0.12, 0, yF - 0.09, 0, 0.006);
+    add(wedge(-0.12, 0.12, yF - 0.062, 0.06)); }
+  else { const y0 = 0.084, yT = yF - 0.1, h = yT - y0, ym = 0.6, F = 0.008;
+    sb(0.58, 0.07, 0.44, 0, 0, 0, 0.006); sb(0.54, 0.018, 0.4, 0, 0.066, 0, 0.004);
+    for (const s of [-1, 1]) sb(0.02, h, 0.36, s * 0.24, y0, 0);
+    sb(0.46, h, 0.02, 0, y0, 0.17); sb(0.46, 0.02, 0.34, 0, y0, 0); sb(0.46, 0.018, 0.3, 0, 0.52, -0.01);
+    for (const s of [-1, 1]) sb(0.05, h, 0.02, s * 0.205, y0, -0.17); sb(0.36, 0.08, 0.02, 0, yT - 0.08, -0.17);
+    // the frame and the fielded panels: front (z = 0.18) and both sides (x = +-0.25); rails top 8, middle 5, bottom 10 cm
+    const tiers = [[y0 + 0.1, ym - 0.025], [ym + 0.025, yT - 0.08]], pan = (a, b, len, at) => { const m = gdSlab(len - 0.004, b - a - 0.004, 0.007, 0.003, 0.0035, 'label'); at(m.geometry, (a + b) / 2); add(m); };
+    for (const s of [-1, 1]) sb(0.06, h, F, s * 0.22, y0, 0.18 + F / 2, 0.002);
+    for (const [y, hh] of [[y0, 0.1], [ym - 0.025, 0.05], [yT - 0.08, 0.08]]) sb(0.38, hh, F, 0, y, 0.18 + F / 2, 0.002);
+    for (const [a, b] of tiers) pan(a, b, 0.38, (q, yc) => q.rotateX(Math.PI / 2).translate(0, yc, 0.18));
+    for (const s of [-1, 1]) { const xf = s * (0.25 + F / 2);
+      for (const zs of [-1, 1]) sb(F, h, 0.06 + (zs > 0 ? F : 0), xf, y0, zs * 0.15 + (zs > 0 ? F / 2 : 0), 0.002);
+      for (const [y, hh] of [[y0, 0.1], [ym - 0.025, 0.05], [yT - 0.08, 0.08]]) sb(F, hh, 0.24, xf, y, 0, 0.002);
+      for (const [a, b] of tiers) { const m = gdSlab(b - a - 0.004, 0.236, 0.007, 0.003, 0.0035, 'label'); m.geometry.rotateZ(-s * Math.PI / 2).translate(s * 0.25, (a + b) / 2, 0); add(m); } }
+    // the cornice: two steps overhanging the frame, the top one carrying the slope block
+    sb(0.54, 0.022, 0.4, 0, yT - 0.022, 0.002, 0.005); sb(0.56, 0.016, 0.42, 0, yT, 0.002, 0.004);
+    add(wedge(-0.19, 0.19, yT + 0.016, 0.25)); }
+  const cy = yF + zF * tn + 0.0125 / Math.cos(th), desk = new THREE.Group(); desk.rotation.x = th; desk.position.set(0, cy, 0); g.add(desk);
+  desk.add(sfBox(W, 0.025, 0.07, 0, -0.0125, -D / 2 + 0.035, 'label', 0.004)); desk.add(sfBox(W, 0.025, D - 0.0715, 0, -0.0125, 0.03575, 'label', 0.004));
+  desk.add(sfBox(W, 0.05, 0.022, 0, -0.0125, D / 2 + 0.011, 'label', 0.007));
+  for (const s of [-1, 1]) { const zh = -D / 2 + 0.07075; desk.add(tagMesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.05, 32).rotateZ(Math.PI / 2).translate(s * 0.17, 0.0135, zh), 'glass'));
+    for (const q of [-1, 1]) desk.add(sfBox(0.05, 0.0012, 0.018, s * 0.17, 0.0124, zh + q * 0.012, 'glass', 0.0004)); }
   if (P.book === 'yes') { const B = new THREE.Group(); B.add(rwBox(0.36, 0.004, 0.25, 0, -0.003, 0, 'cap')); for (const q of [-1, 1]) B.add(tagMesh(new THREE.BoxGeometry(0.165, 0.016, 0.235, 8, 1, 6).translate(q * 0.086, 0.009, 0).rotateZ(-q * 0.05), 'liquid'));
     B.position.set(0, cy + 0.0125 * Math.cos(th), 0.0125 * Math.sin(th)); B.rotation.x = th; g.add(B); }
   return centreGroup(new THREE.Group().add(g));
@@ -27509,21 +27544,66 @@ function stevensonMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 function sunshineMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, pil = P.mount !== 'plate', yp = pil ? 1.2 : 0.03, hc = 0.15, Ro = 0.084, Ri = 0.078;
-  if (pil) { add(rwBox(0.36, 1.2, 0.36, 0, 0, 0, 'cap')); add(rwBox(0.4, 0.04, 0.4, 0, 1.16, 0, 'cap')); }
-  else for (const [x, z] of [[-0.1, -0.1], [0.1, -0.1], [0, 0.11]]) add(fsCyl(0.012, 0.03, 'y', x, 0.015, z, 'glass', 12));
-  add(rwBox(0.26, 0.02, 0.26, 0, yp, 0, 'glass'));
-  const pr = []; for (let k = 0; k <= 12; k++) { const t = (-35 + k * 70 / 12) * Math.PI / 180; pr.push(new THREE.Vector2(Ro * Math.cos(t), Ro * Math.sin(t))); }
-  for (let k = 12; k >= 0; k--) { const t = (-35 + k * 70 / 12) * Math.PI / 180; pr.push(new THREE.Vector2(Ri * Math.cos(t), Ri * Math.sin(t))); }
-  pr.push(pr[0].clone());
-  const pf = new THREE.Group(); pf.add(tagMesh(new THREE.LatheGeometry(pr, 40, Math.PI / 2, Math.PI), 'glass'));
-  pf.add(tagMesh(new THREE.SphereGeometry(0.05, 40, 28), 'liquid'));
-  pf.rotation.x = -40 * Math.PI / 180; pf.position.set(0, yp + 0.02 + hc, 0); g.add(pf);
-  cnUp(add, 0, yp + 0.02, yp + 0.02 + hc - 0.048, 0, 0.012, 'glass'); add(tagMesh(new THREE.CylinderGeometry(0.022, 0.014, 0.014, 16).translate(0, yp + 0.02 + hc - 0.053, 0), 'glass'));
-  const zb = -Math.cos(40 * Math.PI / 180) * 0.081, yt = yp + 0.02 + hc - Math.sin(40 * Math.PI / 180) * 0.081;
-  add(rwBox(0.05, yt - yp - 0.02 + 0.004, 0.012, 0, yp + 0.02, zb, 'glass'));
+  // (12-07 props-basic, "plain box post + ball: no sphere bracket / card holder") rebuilt the way the Met Office Mk2 /
+  // Casella recorder is made: a 10 cm glass sphere in a cup on a turned pedestal; behind it the curved bronze bowl, a zone
+  // of a sphere round the same centre with its polar axis tilted to the pole (latitude 50), rolled lips at both edges, two
+  // ridges between the summer / equinox / winter card grooves, a card in the middle groove held by the noon pin; a rib down
+  // its back slides in a graduated latitude arc (a tick every 5 deg) and is clamped by a knob; the arc stands on a web with a
+  // lightening hole on a screwed foot; all on a cast base plate held 4 mm up by three knurled levelling screws whose tips sit
+  // in cups, on a stone pillar with a base course and a capstone (or on the same screws on the ground)
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, pil = P.mount !== 'plate', D = Math.PI / 180;
+  const Y0 = pil ? 1.2 : 0, yP = Y0 + (pil ? 0.004 : 0.02), yT = yP + 0.016, Cy = yT + 0.154, ro = 0.084, ri = 0.08, R1 = ro + 0.007, R2 = 0.107;
+  if (pil) { add(chBox(0.42, 0.1, 0.42, 0.008, 0, 0, 0, 'cap', 3)); add(chBox(0.34, 1.04, 0.34, 0.01, 0, 0.098, 0, 'cap', 3)); add(chBox(0.42, 0.064, 0.42, 0.008, 0, Y0 - 0.064, 0, 'cap', 3)); }
+  const pl = gdSlab(0.24, 0.24, 0.016, 0.014, 0.0025, 'glass'); pl.position.y = yP; add(pl);
+  for (const [x, z] of [[-0.09, -0.09], [0.09, -0.09], [0, 0.095]]) { add(ssKnurl(0.0085, 0.006, x, yT, z, 'glass'));
+    add(fsCyl(0.0028, yT + 0.005 - Y0 - 0.0012, 'y', x, (Y0 + 0.0012 + yT + 0.005) / 2, z, 'glass', 24));
+    add(tagMesh(ssLathe([[0.0001, 0], [0.0075, 0], [0.0075, 0.0012], [0.0045, 0.002], [0.0001, 0.002]]).translate(x, Y0, z), 'glass')); }
+  // the sphere's pedestal: a screwed flange, a turned stem with a collar, flaring into a cup whose rim ring the ball rests on
+  add(tagMesh(ssLathe([[0.0001, 0], [0.026, 0], [0.026, 0.004], [0.024, 0.0055], [0.0001, 0.0055]]).translate(0, yT, 0), 'glass'));
+  for (let k = 0; k < 3; k++) { const a = (90 + k * 120) * D; add(bsPin(0.0022, 0.0012, 'y', 0.019 * Math.cos(a), yT + 0.0055, 0.019 * Math.sin(a), 1, 'glass')); }
+  const ped = [[0.013, -0.149], [0.0115, -0.142], [0.008, -0.124], [0.0072, -0.085], [0.0072, -0.079], [0.0098, -0.0765], [0.0098, -0.0725], [0.0072, -0.07], [0.0075, -0.062], [0.012, -0.054], [0.018, -0.0495], [0.0215, -0.0474]];
+  add(tagMesh(new THREE.LatheGeometry(ped.map(([r, y]) => new THREE.Vector2(r, Cy + y)), 48), 'glass'));
+  add(tagMesh(new THREE.TorusGeometry(0.0215, 0.002, 16, 64).rotateX(Math.PI / 2).translate(0, Cy - 0.04735, 0), 'glass'));
+  add(tagMesh(new THREE.SphereGeometry(0.05, 64, 40).translate(0, Cy, 0), 'liquid'));
+  // the bowl, its back rib, the card and the noon pin, built round the polar axis (local y) and tilted to the pole (-z)
+  const pol = (rho, t) => [rho * Math.cos(t * D), rho * Math.sin(t * D)], arc = (rho, t0, t1, n) => { const o = []; for (let k = 0; k <= n; k++) o.push(pol(rho, t0 + (t1 - t0) * k / n)); return o; };
+  const L1 = ri - 0.0035, rid = ri - 0.0012, pf = new THREE.Group();
+  pf.add(tagMesh(ssLathe([...arc(ro, -36, 36, 36), pol(L1, 36), pol(L1, 34), ...arc(ri, 34, 12.6, 11), pol(rid, 12.6), pol(rid, 11.4), ...arc(ri, 11.4, -11.4, 12),
+    pol(rid, -11.4), pol(rid, -12.6), ...arc(ri, -12.6, -34, 11), pol(L1, -34), pol(L1, -36)], Math.PI / 2, Math.PI, 64), 'glass'));
+  pf.add(tagMesh(ssLathe([...arc(ro + 0.007, -36, 36, 36), ...arc(ro - 0.0005, 36, -36, 36)], Math.PI - 0.048, 0.096, 6), 'glass'));
+  pf.add(tagMesh(ssLathe([...arc(ri + 0.0001, -10.8, 10.8, 16), ...arc(ri - 0.0004, 10.8, -10.8, 16)], Math.PI / 2 + 0.14, Math.PI - 0.28, 60), 'label'));
+  pf.add(bsPin(0.0013, 0.0018, 'z', 0, 0, -(ri - 0.0004), 1, 'glass'));
+  pf.rotation.x = -40 * D; pf.position.set(0, Cy, 0); g.add(pf);
+  // the latitude arc + its web in the meridian plane (x = 0), round the sphere's centre; shape x = world z, shape y = up
+  const ext = (sh, th, b) => { const e = new THREE.ExtrudeGeometry(sh, { depth: th - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 48 }); e.rotateY(-Math.PI / 2); e.translate((th - 2 * b) / 2, Cy, 0); return e; };
+  const qs = new THREE.Shape(); qs.absarc(0, 0, R2, -100 * D, -177 * D, true); qs.absarc(0, 0, R1, -177 * D, -100 * D, false);
+  const wb = new THREE.Shape([[-0.022, yT - Cy], [-0.098, yT - Cy], [-0.0892, -0.0515], [-0.0318, -0.098]].map(([u, v]) => new THREE.Vector2(u, v))), wh = new THREE.Path(); wh.absarc(-0.062, -0.115, 0.014, 0, 2 * Math.PI, false); wb.holes.push(wh);
+  const met = [ext(qs, 0.008, 0.0008), ext(wb, 0.006, 0.0006)];
+  for (let a = -105; a >= -175; a -= 5) { const len = a % 10 ? 0.004 : 0.0068, Rm = R2 - 0.0012 - len / 2;
+    met.push(new THREE.BoxGeometry(0.0006, len, 0.0007).rotateX(Math.PI / 2 - a * D).translate(0.00425, Cy + Rm * Math.sin(a * D), Rm * Math.cos(a * D))); }
+  add(tagMesh(tcMerge(met), 'glass'));
+  add(sfBox(0.03, 0.006, 0.085, 0, yT, -0.06, 'glass', 0.0015));
+  for (const x of [-0.0095, 0.0095]) for (const z of [-0.032, -0.088]) add(bsPin(0.0026, 0.0014, 'y', x, yT + 0.006, z, 1, 'glass'));
+  // the clamp: a saddle round the rib and the arc at the bowl's middle, a knob on its +x face, a nut on the other
+  const ga = -140 * D, Rm = (R1 + R2) / 2, sd = sfBox(0.014, R2 + 0.001 - (R1 - 0.005), 0.022, 0, 0, 0, 'glass', 0.002);
+  sd.geometry.translate(0, R1 - 0.005, 0).rotateX(Math.PI / 2 - ga).translate(0, Cy, 0); add(sd);
+  add(tagMesh(ssLathe([[0.0001, 0], [0.0075, 0], [0.0075, 0.0015], [0.0032, 0.0015], [0.0032, 0.004], [0.0085, 0.004], [0.0085, 0.0115], [0.0065, 0.0135], [0.0001, 0.0135]]).rotateZ(-Math.PI / 2).translate(0.007, Cy + Rm * Math.sin(ga), Rm * Math.cos(ga)), 'glass'));
+  add(tagMesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.004, 6).rotateZ(Math.PI / 2).translate(-0.009, Cy + Rm * Math.sin(ga), Rm * Math.cos(ga)), 'glass'));
   return centreGroup(new THREE.Group().add(g));
 }
+// (12-07 props-basic) a PARTIAL lathe with CRISP profile corners: each profile edge is its own band (its own normal), the
+// cut ends closed by the profile as flat faces; prof = [[r, y], ...] round the outline (turned counter-clockwise if needed)
+function ssLathe(prof, phi0 = 0, phiLen = Math.PI * 2, seg = 48) {
+  const pts = prof.map(([r, y]) => new THREE.Vector2(r, y)); if (THREE.ShapeUtils.isClockWise(pts)) pts.reverse();
+  const geos = [], n = pts.length;
+  for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; if (a.distanceTo(b) > 1e-7) geos.push(new THREE.LatheGeometry([a, b], seg, phi0, phiLen)); }
+  if (phiLen < Math.PI * 2 - 1e-6) { geos.push(new THREE.ShapeGeometry(new THREE.Shape(pts), 1).rotateY(phi0 - Math.PI / 2));
+    geos.push(new THREE.ShapeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(-p.x, p.y))), 1).rotateY(phi0 + phiLen - 3 * Math.PI / 2)); }
+  return tcMerge(geos); }
+// a knurled thumb-screw head r wide, h tall, standing on y: 2n flutes cut 7 % into the rim
+function ssKnurl(r, h, x, y, z, zone, n = 30) { const c = new THREE.CylinderGeometry(r, r, h, 2 * n, 1), p = c.attributes.position;
+  for (let k = 0; k < p.count; k++) { const px = p.getX(k), pz = p.getZ(k); if (Math.hypot(px, pz) < r * 0.5) continue; const f = Math.round(Math.atan2(px, pz) / (Math.PI / n)) % 2 ? 0.93 : 1; p.setX(k, px * f); p.setZ(k, pz * f); }
+  c.computeVertexNormals(); c.translate(x, y + h / 2, z); const m = tagMesh(c, zone); m.userData.noSoft = true; return m; }
 const ANM_DEF = { kind: 'pair' };
 const ANM_PRESETS = [['Anemometer mast', {}], ['Cup anemometer', { kind: 'cups' }], ['Automatic weather station', { kind: 'aws' }]];
 const ANM_TABS = [{ id: 'shape', name: 'Mast', rows: [{ k: 'kind', l: 'On the mast', type: 'choice', opts: [['cups', 'Cups only'], ['pair', 'Cups and a wind vane'], ['aws', 'Full station']] }] }];
@@ -27543,7 +27623,7 @@ const stevensonWords = P => `A white louvred Stevenson screen on four legs with 
 const SSR_DEF = { mount: 'pillar' };
 const SSR_PRESETS = [['Sunshine recorder', {}], ['Recorder on a plate', { mount: 'plate' }]];
 const SSR_TABS = [{ id: 'shape', name: 'Recorder', rows: [{ k: 'mount', l: 'Mount', type: 'choice', opts: [['pillar', 'On a pillar'], ['plate', 'On a plate']] }] }];
-const sunshineWords = P => `A Campbell-Stokes sunshine recorder: a glass sphere in a curved metal card band tilted to the pole${P.mount === 'plate' ? ', on a base plate' : ', on a stone pillar'}.`;
+const sunshineWords = P => `A Campbell-Stokes sunshine recorder: a glass sphere in a cup on a turned pedestal, a curved bronze card bowl behind it tilted to the pole, a card in its grooves, clamped to a graduated latitude arc, on a base plate with three levelling screws${P.mount === 'plate' ? '' : ', on a stone pillar'}.`;
 const WEATHER_ZONES = 'Zones colours: red = cups, vane fins, arrow, cockerel, stands, legs, the pillar, yellow = wood: screen, post, letters, the logger box, the shield plates, blue = metal: masts, gauges, the card band, the solar panel, purple = the glass sphere, thermometer bulbs, the water pot.';
 /* ===== END WEATHER ===== */
 /* ======================= CIRCUS (11-27) ======================= */
