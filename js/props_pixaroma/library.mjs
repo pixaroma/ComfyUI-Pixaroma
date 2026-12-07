@@ -21439,7 +21439,7 @@ const FRL_ZONES = 'Zones colours: blue = the reel flanges, yellow = the film, re
 const FRL_DEF = { show: 'reel' };
 const FRL_PRESETS = [['Film reel', {}], ['Film reel on film cans', { show: 'cans' }], ['Stack of film cans', { show: 'tins' }]];
 const FRL_TABS = [{ id: 'shape', name: 'Film reel', rows: [{ k: 'show', l: 'Show', type: 'choice', opts: [['reel', 'A reel with loose film'], ['cans', 'A reel on film cans'], ['tins', 'Only the cans']] }] }];
-const filmReelWords = P => P.show === 'tins' ? 'A stack of flat round metal film cans.' : P.show === 'cans' ? 'A 35 mm film reel lying on a stack of round metal film cans.' : 'A 35 mm film reel lying flat, a length of film trailing off it on the table.';
+const filmReelWords = P => P.show === 'tins' ? 'A stack of flat round metal film cans.' : P.show === 'cans' ? 'A 35 mm film reel with rolled-rim pressed steel flanges and a square drive hole in its hub, lying on a stack of round metal film cans.' : 'A 35 mm film reel lying flat: two pressed steel flanges with rolled rims and five windows, a square drive hole in the hub, and a length of perforated film trailing off it on the table.';
 function filmReelMesh(P) {
   const parts = { glass: [], label: [], cap: [], foot: [] }, V2 = (a, b) => new THREE.Vector2(a, b), Rf = 0.19, gap = 0.037, tf = 0.0015, rnd = rng(7);
   const strips = pts => pts.map((a, i) => [a, pts[(i + 1) % pts.length]]).filter(([a, b]) => a[0] > 1e-6 || b[0] > 1e-6).map(([a, b]) => new THREE.LatheGeometry([V2(...a), V2(...b)], 72));
@@ -21454,19 +21454,40 @@ function filmReelMesh(P) {
     // the flanges: a disc with five windows between a 55 and a 165 mm radius, spokes between them
     const fl = new THREE.Shape(); fl.absarc(0, 0, Rf, 0, 2 * Math.PI, false);
     for (let k = 0; k < 5; k++) { const a0 = k * 2 * Math.PI / 5 + 0.14, a1 = a0 + 2 * Math.PI / 5 - 0.28, h = new THREE.Path(); h.absarc(0, 0, 0.165, a0, a1, false); h.absarc(0, 0, 0.055, a1, a0, true); h.closePath(); fl.holes.push(h); }
+    // (12-07 props-basic, "flat reel") a hole in each flange's centre for the hub's boss; each flange's edge ROLLED (a 3 mm
+    // bead, the bottom one's bead standing on the same plane as its flange); two pressed stiffening rings on the top flange
+    { const ch = new THREE.Path(); ch.absarc(0, 0, 0.0195, 0, 2 * Math.PI, true); fl.holes.push(ch); }
     for (const yy of [y0, y0 + tf + gap]) parts.glass.push(new THREE.ExtrudeGeometry(fl, { depth: tf, bevelEnabled: false, curveSegments: 48 }).rotateX(-Math.PI / 2).translate(0, yy, 0));
-    parts.foot.push(new THREE.CylinderGeometry(0.032, 0.032, gap, 32).translate(0, y0 + tf + gap / 2, 0), new THREE.CylinderGeometry(0.02, 0.02, gap + 2 * tf + 0.004, 24).translate(0, y0 + (gap + 2 * tf + 0.004) / 2, 0));   // the hub, its boss proud of the TOP flange only (proud of both, the reel stood 4 mm up on it)
+    parts.glass.push(new THREE.TorusGeometry(Rf - 0.001, 0.0015, 12, 160).rotateX(Math.PI / 2).translate(0, y0 + 0.0015, 0), new THREE.TorusGeometry(Rf - 0.001, 0.0015, 12, 160).rotateX(Math.PI / 2).translate(0, y0 + tf + gap + 0.00075, 0));
+    for (const [r0, r1] of [[0.03, 0.042], [0.17, 0.182]]) parts.glass.push(...strips([[r1, -0.0002], [r1 - 0.002, 0.001], [r0 + 0.002, 0.001], [r0, -0.0002]]).map(q => q.translate(0, y0 + 2 * tf + gap, 0)));
+    // the hub; its boss proud of the TOP flange only (proud of both, the reel stood 4 mm up on it), with the projector's
+    // square drive hole and its keyway cut down into it
+    const bs = new THREE.Shape(); bs.absarc(0, 0, 0.02, 0, 2 * Math.PI, false); { const a = 0.0045, k = 0.0015, d = 0.0025; bs.holes.push(new THREE.Path([V2(-a, -a), V2(a, -a), V2(a, -k), V2(a + d, -k), V2(a + d, k), V2(a, k), V2(a, a), V2(-a, a)])); }
+    parts.foot.push(...strips([[0.0195, 0], [0.032, 0], [0.032, gap], [0.0195, gap]]).map(q => q.translate(0, y0 + tf, 0)), new THREE.ExtrudeGeometry(bs, { depth: gap + 2 * tf + 0.003, bevelEnabled: true, bevelThickness: 0.0005, bevelSize: 0.0005, bevelSegments: 2, curveSegments: 48 }).rotateX(-Math.PI / 2).translate(0, y0 + 0.0005, 0));
     parts.label.push(...strips([[0.0318, 0], [0.15, 0], [0.15, 0.035], [0.0318, 0.035]]).map(q => q.translate(0, y0 + tf + 0.001, 0)));   // the wound film, ON the hub (12-06, contact audit: from 33 mm it floated 1 mm off the hub and both flanges)
     if (P.show === 'reel') {
       // the loose end: off the film's edge along its tangent, out between the flanges, in a loose S on its edge
       const th = -0.3, p0 = [0.15 * Math.cos(th), 0.15 * Math.sin(th)], tg = [-Math.sin(th), Math.cos(th)];
       const c = new THREE.SplineCurve([V2(...p0), V2(p0[0] + 0.08 * tg[0], p0[1] + 0.08 * tg[1]), V2(0.3, 0.2), V2(0.45, 0.06), V2(0.56, 0.2), V2(0.7, 0.13)]), s = c.getSpacedPoints(120);
       const nrm = s.map((p, i) => { const q = s[Math.min(i + 1, s.length - 1)], r = s[Math.max(i - 1, 0)], dx = q.x - r.x, dy = q.y - r.y, l = Math.hypot(dx, dy); return [-dy / l, dx / l]; });
-      const band = new THREE.Shape([...s.map((p, i) => V2(p.x + nrm[i][0] * 0.00015, -(p.y + nrm[i][1] * 0.00015))), ...s.map((p, i) => V2(p.x - nrm[i][0] * 0.00015, -(p.y - nrm[i][1] * 0.00015))).reverse()]);
-      // inside the reel it rides at the wound film's height (1 mm off both flanges), then drops to the table just past the rim
-      const bg = new THREE.ExtrudeGeometry(band, { depth: 0.035, bevelEnabled: false }).rotateX(-Math.PI / 2), bq = bg.attributes.position;
-      for (let i = 0; i < bq.count; i++) bq.setY(i, bq.getY(i) + (tf + 0.001) * (1 - sstep(Rf, Rf + 0.02, Math.hypot(bq.getX(i), bq.getZ(i)))));
-      bg.computeVertexNormals(); parts.label.push(bg);
+      // (12-07 props-basic, "flat film strip") the strip is 35 mm film with its two rows of perforations cut through it
+      // (2.8 x 2 mm every 4.75 mm, 3 mm in from each edge), built cell by cell in (along, up, across) and laid on the curve;
+      // each normal is the curve's own at its point, so the strip shades smooth. Inside the reel it rides at the wound
+      // film's height (1 mm off both flanges), then drops to the table just past the rim
+      const Lc = c.getLength(), nC = Math.round(Lc / 0.00475), pc = Lc / nC, T = 0.00015, Hf = 0.035, hw = 0.0014, hh = 0.001, vs = [0.003, Hf - 0.003], pos = [];
+      const quad = (q, nd) => { const [a, b, , d] = q, e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [d[0] - a[0], d[1] - a[1], d[2] - a[2]], o = (e1[1] * e2[2] - e1[2] * e2[1]) * nd[0] + (e1[2] * e2[0] - e1[0] * e2[2]) * nd[1] + (e1[0] * e2[1] - e1[1] * e2[0]) * nd[2] < 0 ? [q[0], q[3], q[2], q[1]] : q;
+        for (const p of [o[0], o[1], o[2], o[0], o[2], o[3]]) pos.push([...p, ...nd]); };
+      const face = (u0, u1, v0, v1) => { for (const w of [-1, 1]) quad([[u0, v0, w * T], [u1, v0, w * T], [u1, v1, w * T], [u0, v1, w * T]], [0, 0, w]); };
+      for (let i = 0; i < nC; i++) { const u0 = i * pc, u1 = u0 + pc, ua = u0 + pc / 2 - hw, ub = u0 + pc / 2 + hw, [p0, p1] = vs;
+        face(u0, u1, 0, p0 - hh); face(u0, ua, p0 - hh, p0 + hh); face(ub, u1, p0 - hh, p0 + hh); face(u0, u1, p0 + hh, p1 - hh); face(u0, ua, p1 - hh, p1 + hh); face(ub, u1, p1 - hh, p1 + hh); face(u0, u1, p1 + hh, Hf);
+        for (const vc of vs) { const va = vc - hh, vb = vc + hh; quad([[ua, va, -T], [ub, va, -T], [ub, va, T], [ua, va, T]], [0, 1, 0]); quad([[ua, vb, -T], [ub, vb, -T], [ub, vb, T], [ua, vb, T]], [0, -1, 0]);
+          quad([[ua, va, -T], [ua, vb, -T], [ua, vb, T], [ua, va, T]], [1, 0, 0]); quad([[ub, va, -T], [ub, vb, -T], [ub, vb, T], [ub, va, T]], [-1, 0, 0]); }
+        quad([[u0, 0, -T], [u1, 0, -T], [u1, 0, T], [u0, 0, T]], [0, -1, 0]); quad([[u0, Hf, -T], [u1, Hf, -T], [u1, Hf, T], [u0, Hf, T]], [0, 1, 0]); }
+      for (const [u, sg] of [[0, -1], [Lc, 1]]) quad([[u, 0, -T], [u, Hf, -T], [u, Hf, T], [u, 0, T]], [sg, 0, 0]);
+      const arr = new Float32Array(pos.length * 3), nar = new Float32Array(pos.length * 3);
+      pos.forEach(([u, v, w, a, b, n], i) => { const f = Math.min(1, Math.max(0, u / Lc)), p = c.getPointAt(f), t = c.getTangentAt(f), X = p.x - t.y * w, Z = p.y + t.x * w;
+        arr.set([X, v + (tf + 0.001) * (1 - sstep(Rf, Rf + 0.02, Math.hypot(X, Z))), Z], i * 3); nar.set([a * t.x - n * t.y, b, a * t.y + n * t.x], i * 3); });
+      const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(arr, 3)); bg.setAttribute('normal', new THREE.BufferAttribute(nar, 3)); parts.label.push(bg);
     }
   }
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
