@@ -9274,7 +9274,7 @@ const LS_TABS = [{ id: 'shape', name: 'Lipstick', rows: [{ k: 'kind', l: 'Case',
   { k: 'cap', l: 'Cap', type: 'choice', opts: [['beside', 'Standing beside'], ['on', 'On'], ['off', 'Off (not shown)']] }] }];
 const lipstickOff = (k, P) => P.cap === 'on' && (k === 'out' || k === 'angle');
 const lipstickWords = P => P.cap === 'on' ? `A capped lipstick in a ${P.kind} case.` : `A lipstick in a ${P.kind} case, the bullet wound up with ${P.angle > 3 ? 'a slanted' : 'a flat'} tip${P.cap === 'beside' ? ', its cap standing beside it' : ''}.`;
-const BEAUTY_ZONES = 'Zones colours: blue = the case or the bottle, red = caps and pump heads, purple = the product (lipstick, soap, lotion), green = metal collars and sleeves, yellow = labels and buttons.';
+const BEAUTY_ZONES = 'Zones colours: blue = the case or the bottle, red = caps and pump heads, purple = the product (lipstick, soap, lotion) and a roll-on\'s ball, green = metal collars and sleeves, the roll-on\'s ball collar, yellow = labels and buttons.';
 function lipstickMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, sq = P.kind === 'square';
   const r = P.dia / 2, RO = r + 0.0028, HB = 0.036, RC = r + 0.0015, HC = 0.011, HCAP = 0.038;
@@ -9307,21 +9307,45 @@ function lipstickMesh(P) {
 // whose coordinates are raised to a power (< 1 = boxier), the bottom cut flat so it lies still.
 const SOAP_DEF = { kind: 'bar', w: 0.095, d: 0.062, h: 0.028, dish: 'none' };
 const SOAP_PRESETS = [['Bar of soap', {}], ['Soap on a dish', { dish: 'dish' }], ['Pebble soap', { kind: 'pebble', w: 0.09, d: 0.06, h: 0.03 }],
-  ['Guest soap', { w: 0.06, d: 0.04, h: 0.02 }], ['Hand-cut soap block', { kind: 'block', w: 0.09, d: 0.065, h: 0.035 }]];
-const SOAP_TABS = [{ id: 'shape', name: 'Soap', rows: [{ k: 'kind', l: 'Shape', type: 'choice', opts: [['bar', 'Rounded bar'], ['pebble', 'Pebble'], ['block', 'Hand-cut block']] },
+  ['Shell guest soap', { kind: 'shell', w: 0.062, d: 0.052, h: 0.021 }], ['Hand-cut soap block', { kind: 'block', w: 0.09, d: 0.065, h: 0.035 }]];
+// (12-07 sizeonly) 'Guest soap' was the bar smaller: now a scallop-shell guest soap (a Shape of its own); a saved 'Guest
+// soap' finds no preset by that name and draws the bar at its stored sizes, as saved
+const SOAP_TABS = [{ id: 'shape', name: 'Soap', rows: [{ k: 'kind', l: 'Shape', type: 'choice', opts: [['bar', 'Rounded bar'], ['pebble', 'Pebble'], ['block', 'Hand-cut block'], ['shell', 'Scallop shell']] },
   srow('w', 'Length', 0.04, 0.13, 0.001), srow('d', 'Width', 0.03, 0.09, 0.001), srow('h', 'Thickness', 0.012, 0.05, 0.001),
   { k: 'dish', l: 'Dish', type: 'choice', opts: [['none', 'None'], ['dish', 'Ribbed soap dish']] }] }];
-const soapWords = P => `${P.kind === 'pebble' ? 'A smooth pebble-shaped soap' : P.kind === 'block' ? 'A hand-cut block of soap' : 'A rounded bar of soap'}${P.dish === 'dish' ? ' resting on a ribbed soap dish' : ''}.`;
+const soapWords = P => `${P.kind === 'pebble' ? 'A smooth pebble-shaped soap' : P.kind === 'block' ? 'A hand-cut block of soap' : P.kind === 'shell' ? 'A small scallop-shell guest soap, its ribs fanning out from the hinge to a waved edge, two little ears at the hinge' : 'A rounded bar of soap'}${P.dish === 'dish' ? ' resting on a ribbed soap dish' : ''}.`;
 function soapGeo(w, h, d, pe, ve, flat = 0.8) {
   const geo = new THREE.SphereGeometry(1, 72, 40), p = geo.attributes.position, f = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e), hh = h / ((1 + flat) / 2);
   for (let i = 0; i < p.count; i++) p.setXYZ(i, f(p.getX(i), pe) * w / 2, Math.max(f(p.getY(i), ve), -flat) * hh / 2, f(p.getZ(i), pe) * d / 2);
   geo.computeVertexNormals(); geo.translate(0, flat * hh / 2, 0); return geo;
 }
+// (12-07 sizeonly) the SCALLOP-SHELL guest soap (the classic moulded 25 g shell, about 62 x 52 x 21 mm): a fan of 15
+// radial ribs from the hinge, the margin waved where each rib ends, two ears (auricles) either side of the hinge at the
+// back (-z), the top domed (highest a third of the way out from the hinge) and steepening to a 40 % edge, the ears
+// thinner, a flat bottom rounded 2.5 mm. Loops round the outline ABOUT THE HINGE (so every rib runs along a column of
+// the mesh, no jagged shading; its radius per angle = the furthest of the fan and the ears along that ray), rows bottom
+// -> wall -> top
+function soapShellMesh(w, h, d) {
+  const b = d / 2, eh = 0.18 * d, zh = -b + eh, NT = 15, TH = 1.4, NC = 480;
+  const cross = (pts, ph) => { const dx = Math.cos(ph), dz = Math.sin(ph); let best = 0; for (let i = 0; i < pts.length; i++) { const [x1, z1] = pts[i], [x2, z2] = pts[(i + 1) % pts.length], ex = x2 - x1, ez = z2 - z1, den = dx * ez - dz * ex; if (Math.abs(den) < 1e-12) continue; const t = (x1 * ez - z1 * ex) / den, u = (x1 * dz - z1 * dx) / den; if (t > 0 && u >= 0 && u <= 1) best = Math.max(best, t); } return best; };
+  const fan = []; for (let i = 0; i < 360; i++) { const t = 2 * Math.PI * i / 360, s = Math.max(0, -Math.cos(t)); fan.push([w / 2 * Math.sin(t) * (1 - 0.62 * s ** 1.4), b * Math.cos(t) - zh]); }   // an oval narrowing to the hinge (hinge = origin)
+  const ear = gaRR(0.19 * w, eh / 2, 0.3 * eh / 2, 64).map(([x, z]) => [x, z - eh / 2]);
+  const rib = (c, s) => { const th = Math.atan2(c, s); return -Math.cos(2 * Math.PI * (th + TH) / (2 * TH) * NT) * (1 - sstep(TH - 0.2, TH, Math.abs(th))); };   // +1 on a rib, -1 in a groove
+  const top = (rho, c, s) => { const fb = 1 - 0.42 * sstep(0, -0.6, s) * sstep(0.05, 0.5, rho), g = Math.pow(Math.max(0, 1 - ((rho - 0.3) / 0.7) ** 2), 0.55);
+    return h * fb * (0.4 + 0.6 * g) + 0.07 * h * rib(c, s) * sstep(0.04, 0.3, rho) * (0.35 + 0.65 * rho); };
+  const R = [], dirs = []; for (let j = 0; j < NC; j++) { const ph = 2 * Math.PI * j / NC, c = Math.cos(ph), s = Math.sin(ph); R.push(Math.max(cross(fan, ph), cross(ear, ph)) * (1 + 0.018 * rib(c, s))); dirs.push([c, s]); }
+  const rows = [], rr = Math.min(0.0025, h * 0.15), ring = f => rows.push(dirs.map(([c, s], j) => f(R[j], c, s)));
+  for (let i = 0; i <= 8; i++) ring((Rj, c, s) => { const r = 0.02 * Rj + (Rj - rr - 0.02 * Rj) * i / 8; return [r * c, 0, zh + r * s]; });
+  for (let k = 1; k <= 6; k++) { const al = Math.PI / 2 * k / 6; ring((Rj, c, s) => { const r = Rj - rr * (1 - Math.sin(al)); return [r * c, rr * (1 - Math.cos(al)), zh + r * s]; }); }
+  for (let k = 0; k <= 40; k++) { const rho = Math.max(0.02, Math.cos(Math.PI / 2 * k / 40)); ring((Rj, c, s) => [rho * Rj * c, top(rho, c, s), zh + rho * Rj * s]); }
+  return swLoops(rows, COL.liquid, false);
+}
 function soapMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, ex = { bar: [0.35, 0.55], pebble: [0.85, 0.8], block: [0.12, 0.12] }[P.kind] || [0.35, 0.55];
   const dish = P.dish === 'dish', y0 = dish ? 0.011 : 0;
   // the block is a rounded box: the superellipsoid at a power of 0.12 showed a seam line across the top
-  if (P.kind === 'block') add(chBox(P.w, P.h, P.d, 0.003, 0, y0, 0, 'liquid', 4));
+  if (P.kind === 'shell') add(soapShellMesh(P.w, P.h, P.d)).position.y = y0;
+  else if (P.kind === 'block') add(chBox(P.w, P.h, P.d, 0.003, 0, y0, 0, 'liquid', 4));
   else { const s = soapGeo(P.w, P.h, P.d, ex[0], ex[1]); s.translate(0, y0, 0); add(tagMesh(s, 'liquid')); }
   if (dish) { add(chBox(P.w + 0.03, 0.006, P.d + 0.026, 0.003, 0, 0, 0, 'glass', 4));
     const n = 7; for (let i = 0; i < n; i++) add(chBox(0.004, 0.0052, P.d + 0.012, 0.0018, -P.w * 0.42 + i * P.w * 0.84 / (n - 1), 0.0058, 0, 'foot', 3)); }
@@ -9350,12 +9374,30 @@ function pumpBottleMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 // DEODORANT STICK: an oval tube (~65 x 32 mm, 146 tall) with a domed cap; the lathes are drawn round and squashed.
-const DO_DEF = { w: 0.065, d: 0.032, h: 0.146, cap: 'on' };
-const DO_PRESETS = [['Deodorant stick', {}], ['Deodorant stick, open', { cap: 'beside' }], ['Small deodorant stick', { w: 0.055, d: 0.028, h: 0.12 }]];
-const DO_TABS = [{ id: 'shape', name: 'Deodorant', rows: [srow('w', 'Width', 0.04, 0.08, 0.001), srow('d', 'Depth', 0.02, 0.045, 0.001), srow('h', 'Height', 0.08, 0.18, 0.001),
+// (12-07 sizeonly) 'Small deodorant stick' was the stick smaller: it is now a ROLL-ON, a Kind of its own (a saved 'Small
+// deodorant stick' finds no preset by that name and draws the stick at its stored sizes, as saved)
+const DO_DEF = { kind: 'stick', w: 0.065, d: 0.032, h: 0.146, cap: 'on' };
+const DO_PRESETS = [['Deodorant stick', {}], ['Deodorant stick, open', { cap: 'beside' }], ['Roll-on deodorant', { kind: 'roll', w: 0.041, d: 0.041, h: 0.11 }]];
+const DO_TABS = [{ id: 'shape', name: 'Deodorant', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['stick', 'Stick'], ['roll', 'Roll-on']] }, srow('w', 'Width', 0.04, 0.08, 0.001), srow('d', 'Depth', 0.02, 0.045, 0.001), srow('h', 'Height', 0.08, 0.18, 0.001),
   { k: 'cap', l: 'Cap', type: 'choice', opts: [['on', 'On'], ['beside', 'Off, beside it']] }] }];
-const deoWords = P => `An oval deodorant stick${P.cap === 'on' ? ' with its domed cap on' : ', the cap off beside it and the stick top showing'}.`;
+const deoWords = P => P.kind === 'roll' ? `A roll-on deodorant: a round bottle, wide at the foot and waisted${P.cap === 'on' ? ', with its tall domed cap on' : ', the cap off standing beside it and the roller ball showing in its collar'}.` : `An oval deodorant stick${P.cap === 'on' ? ' with its domed cap on' : ', the cap off beside it and the stick top showing'}.`;
+// ROLL-ON (after the 50 ml roll-ons, Nivea / Dove: about 41 x 41 x 110 mm, a 32 mm ball): a round bottle widest low,
+// waisted, flaring again under the cap; the ball held in a collar whose lip hugs it; a tall cap with a domed top.
+// Drawn in mm at 110 tall, x by w / 41 mm, z by d / 41 mm, y by h / 110 mm
+function rollOnMesh(P) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, sy = P.h / 0.11, Vm = (r, y) => new THREE.Vector2(r / 20.5, y * sy / 1000);
+  const oval = (prof, zone, x = 0, y = 0) => { const l = new THREE.LatheGeometry(prof.map(([r, y]) => Vm(r, y)), 96); l.scale(P.w / 2, 1, P.d / 2); l.translate(x, y, 0); return add(tagMesh(l, zone)); };
+  // the bottle, its foot rounded over 4 mm, then the collar 3.5 mm up and its lip curling in to the ball
+  oval([[0, 0], [17.4, 0], [19.4, 0.8], [20.3, 3], [20.5, 8], [20.2, 16], [18.9, 24], [17, 32], [15.9, 39], [16, 44], [16.9, 50], [17.7, 54], [17.9, 57], [17.5, 57.2], [0, 57.2]], 'glass');
+  oval([[0, 56.8], [17.2, 56.8], [17.6, 57.6], [17.6, 60.5], [17.2, 62], [16.6, 63.6], [16.05, 64.8], [15.7, 64.6], [15.4, 63.2], [0, 63.2]], 'foot');
+  const ball = new THREE.SphereGeometry(16 / 20.5, 64, 40); ball.scale(P.w / 2, sy * 0.016 / (16 / 20.5), P.d / 2); ball.translate(0, 0.0625 * sy, 0); add(tagMesh(ball, 'liquid'));
+  // the cap: 55 mm, its open rim 0.6 mm wider than the bottle under it, a little fuller up, a domed top 14 mm high
+  const cap = [[18.6, 0], [18.9, 6], [19.3, 24], [19.4, 41]]; for (let i = 1; i <= 12; i++) { const a = Math.PI / 2 * i / 12; cap.push([i === 12 ? 0 : 19.4 * Math.cos(a), 41 + 14 * Math.sin(a)]); }
+  if (P.cap === 'on') oval(cap, 'cap', 0, 0.055 * sy); else oval(cap, 'cap', P.w + 0.008, 0);
+  return centreGroup(new THREE.Group().add(g));
+}
 function deodorantMesh(P) {
+  if (P.kind === 'roll') return rollOnMesh(P);
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = ktV, O = (y) => new THREE.Vector2(0, y);
   const HC = P.h * 0.3, HB = P.h - HC + 0.008, dome = Math.min(0.012, HC * 0.4);
   const oval = (prof, zone, x = 0, y = 0) => { const l = new THREE.LatheGeometry(prof, 64); l.scale(P.w / 2, 1, P.d / 2); l.translate(x, y, 0); return add(tagMesh(l, zone)); };
@@ -13309,8 +13351,15 @@ function sinkMesh(P) {
 }
 function tubMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = P.len, W = P.w;
-  if (P.kind === 'clawfoot') { const y0 = 0.14, y1 = 0.62, t = y => clamp((y - y0) / (y1 - y0), 0, 1), A = y => L / 2 * (0.84 + 0.16 * Math.pow(t(y), 0.6)) * (0.93 + 0.07 * sstep(0, 0.12, t(y))), B = y => W / 2 * (0.78 + 0.22 * Math.pow(t(y), 0.6)) * (0.9 + 0.1 * sstep(0, 0.12, t(y)));
-    const hull = add(baVessel(y0, y1, 0.42, 0.05, A, B, 2.6, 1, 0, COL.glass)), und = crnRayGrid(hull.geometry, 1), hy = (x, z) => { const h = und.at(x, z); return h === null ? y1 : h; };
+  if (P.kind === 'clawfoot' || P.kind === 'slipper') { const y0 = 0.14, y1 = 0.62, t = y => clamp((y - y0) / (y1 - y0), 0, 1), A = y => L / 2 * (0.84 + 0.16 * Math.pow(t(y), 0.6)) * (0.93 + 0.07 * sstep(0, 0.12, t(y))), B = y => W / 2 * (0.78 + 0.22 * Math.pow(t(y), 0.6)) * (0.9 + 0.1 * sstep(0, 0.12, t(y)));
+    const hull = add(baVessel(y0, y1, 0.42, 0.05, A, B, 2.6, 1, 0, COL.glass));
+    // (12-07 sizeonly) the SINGLE SLIPPER (Aqua Eden 60 in slipper: 30 in at the high end, 23 7/8 in at the low end): from
+    // the middle toward +x the rolled rim sweeps up 15 cm to a high back to lean on; the walls above 25 cm (outside and
+    // inside) are stretched up with it, so the rim keeps its roll; the underside and the feet are as on the clawfoot
+    if (P.kind === 'slipper') { const p = hull.geometry.attributes.position, ys = 0.25, Lm = 0.15;
+      for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y > ys) p.setY(i, y + Lm * sstep(-0.05 * L, 0.46 * L, p.getX(i)) * Math.min(1, (y - ys) / (y1 - ys))); }
+      p.needsUpdate = true; hull.geometry.computeVertexNormals(); hull.geometry.computeBoundingBox(); hull.geometry.computeBoundingSphere(); }
+    const und = crnRayGrid(hull.geometry, 1), hy = (x, z) => { const h = und.at(x, z); return h === null ? y1 : h; };
     // (12-06) four cast ball-and-claw feet (baClawFoot), each as far out as its cup still sits under the flat bottom (the
     // underside over the cup's rim at most 8 mm higher); further out the hull climbs 4-6 cm over a 5 cm cup
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const dl = Math.hypot(0.8, 0.6), dx = sx * 0.8 / dl, dz = sz * 0.6 / dl, f0x = sx * L * 0.33, f0z = sz * W * 0.27; let fx = f0x - dx * 0.12, fz = f0z - dz * 0.12;
@@ -13426,9 +13475,11 @@ const SNK_PRESETS = [['Pedestal sink', {}], ['Vanity with a bowl sink', { kind: 
 const SNK_TABS = [{ id: 'shape', name: 'Sink', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['pedestal', 'Pedestal'], ['vanity', 'Vanity + bowl']] }] }];
 const sinkWords = P => P.kind === 'pedestal' ? 'A white pedestal sink with a lever mixer tap.' : 'A bathroom vanity cabinet with two doors, a stone top, a round bowl sink and a tall mixer tap.';
 const TU_DEF = { kind: 'clawfoot', len: 1.7, w: 0.76 };
-const TU_PRESETS = [['Clawfoot bathtub', {}], ['Built-in bathtub', { kind: 'builtin', len: 1.7, w: 0.75 }], ['Small clawfoot tub', { len: 1.5, w: 0.72 }]];
-const TU_TABS = [{ id: 'shape', name: 'Bathtub', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['clawfoot', 'Clawfoot'], ['builtin', 'Built-in']] }, srow('len', 'Length', 1.2, 2, 0.01), srow('w', 'Width', 0.6, 0.95, 0.01)] }];
-const tubWords = P => P.kind === 'clawfoot' ? 'A freestanding clawfoot bathtub with a rolled rim and a floor-standing tap.' : 'A built-in bathtub with a rounded deck and a mixer tap.';
+// (12-07 sizeonly) 'Small clawfoot tub' was the clawfoot smaller: now a SINGLE-SLIPPER clawfoot (a Kind of its own); a
+// saved 'Small clawfoot tub' finds no preset by that name and draws the clawfoot at its stored sizes, as saved
+const TU_PRESETS = [['Clawfoot bathtub', {}], ['Built-in bathtub', { kind: 'builtin', len: 1.7, w: 0.75 }], ['Slipper clawfoot tub', { kind: 'slipper', len: 1.53, w: 0.76 }]];
+const TU_TABS = [{ id: 'shape', name: 'Bathtub', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['clawfoot', 'Clawfoot'], ['slipper', 'Clawfoot, single slipper'], ['builtin', 'Built-in']] }, srow('len', 'Length', 1.2, 2, 0.01), srow('w', 'Width', 0.6, 0.95, 0.01)] }];
+const tubWords = P => P.kind === 'clawfoot' ? 'A freestanding clawfoot bathtub with a rolled rim and a floor-standing tap.' : P.kind === 'slipper' ? 'A freestanding single-slipper clawfoot bathtub: its rolled rim sweeps up high at one end to lean back against, four ball-and-claw feet, a floor-standing tap at the low end.' : 'A built-in bathtub with a rounded deck and a mixer tap.';
 const TOI_DEF = { lid: 'closed' };
 const TOI_PRESETS = [['Toilet', {}], ['Toilet, lid open', { lid: 'open' }]];
 const TOI_TABS = [{ id: 'shape', name: 'Toilet', rows: [{ k: 'lid', l: 'Lid', type: 'choice', opts: [['closed', 'Closed'], ['open', 'Open']] }] }];
@@ -43671,7 +43722,7 @@ const PROPS = {
   lunchbox: mkShape('lunch box', LUNCH_DEF, LUNCH_PRESETS, LUNCH_TABS, lunchboxMesh, meshExtent(lunchboxMesh), lunchboxWords, () => false, KST_ZONES),
   boot: mkShape('boot', BOOT_DEF, BOOT_PRESETS, BOOT_TABS, sneakerMesh, meshExtent(sneakerMesh), bootWords, () => false, SHOE_ZONES),
   sneaker: mkShape('sneaker', SNKR_DEF, SNKR_PRESETS, SNKR_TABS, sneakerMesh, meshExtent(sneakerMesh), sneakerWords, () => false, SHOE_ZONES),
-  drone: mkShape('camera drone', DRONE_DEF, DRONE_PRESETS, DRONE_TABS, droneMesh, meshExtent(droneMesh), droneWords, () => false, GAD_ZONES),
+  drone: mkShape('drone', DRONE_DEF, DRONE_PRESETS, DRONE_TABS, droneMesh, meshExtent(droneMesh), droneWords, () => false, GAD_ZONES),
   handheld: Object.assign(mkShape('handheld game console', HHC_DEF, HHC_PRESETS, HHC_TABS, handheldMesh, meshExtent(handheldMesh), handheldWords, () => false, GAD_ZONES), { view: [30, 35] }),
   earbuds: mkShape('earbuds', EARB_DEF, EARB_PRESETS, EARB_TABS, earbudsMesh, meshExtent(earbudsMesh), earbudsWords, () => false, GAD_ZONES),
   burger: mkShape('burger', BURG_DEF, BURG_PRESETS, BURG_TABS, burgerMesh, meshExtent(burgerMesh), burgerWords, () => false, FOOD_ZONES),
@@ -43697,7 +43748,7 @@ const PROPS = {
   lipstick: mkShape('lipstick', LS_DEF, LS_PRESETS, LS_TABS, lipstickMesh, meshExtent(lipstickMesh), lipstickWords, lipstickOff, BEAUTY_ZONES),
   soap: mkShape('soap', SOAP_DEF, SOAP_PRESETS, SOAP_TABS, soapMesh, meshExtent(soapMesh), soapWords, () => false, BEAUTY_ZONES),
   pumpbottle: mkShape('pump bottle', PB_DEF, PB_PRESETS, PB_TABS, pumpBottleMesh, meshExtent(pumpBottleMesh), pumpWords, () => false, BEAUTY_ZONES),
-  deodorant: mkShape('deodorant stick', DO_DEF, DO_PRESETS, DO_TABS, deodorantMesh, meshExtent(deodorantMesh), deoWords, () => false, BEAUTY_ZONES),
+  deodorant: mkShape('deodorant', DO_DEF, DO_PRESETS, DO_TABS, deodorantMesh, meshExtent(deodorantMesh), deoWords, () => false, BEAUTY_ZONES),
   shakers: mkShape('salt and pepper shakers', SHAKE_DEF, SHAKE_PRESETS, SHAKE_TABS, shakersMesh, meshExtent(shakersMesh), shakersWords, () => false, KST_ZONES),
   rollingpin: Object.assign(mkShape('rolling pin', RPIN_DEF, RPIN_PRESETS, RPIN_TABS, rollingPinMesh, meshExtent(rollingPinMesh), rollingPinWords, () => false, KST_ZONES), { view: [25, 35] }),
   // flat things (lying utensils, records) open seen from higher up: [azimuth, elevation]
@@ -45042,7 +45093,7 @@ const CATS = [
     ['sunglasses', 'Sunglasses', 'live'], ['watch', 'Wristwatch', 'live'], ['rainumbrella', 'Umbrella', 'live'], ['cap', 'Cap', 'live'], ['bag', 'Bag', 'live'],
     ['wallet', 'Wallet', 'live'], ['keys', 'Keys', 'live'], ['belt', 'Belt', 'live'], ['sneaker', 'Sneaker', 'live'], ['boot', 'Boot', 'live'], ['jewellery', 'Jewellery', 'live'], ['coins', 'Coins', 'live'], ['tshirt', 'T-shirt', 'live'], ['sock', 'Socks', 'live'], ['mittens', 'Mittens', 'live'], ['scarf', 'Scarf', 'live']] },
   { id: 'beauty', grp: 'product', name: 'Beauty & bath', note: 'Lipstick, soap, pump bottles and the small things on a bathroom shelf at real sizes.', props: [
-    ['lipstick', 'Lipstick', 'live'], ['soap', 'Soap', 'live'], ['pumpbottle', 'Pump bottle', 'live'], ['deodorant', 'Deodorant stick', 'live'], ['reeddiffuser', 'Reed diffuser', 'live'],
+    ['lipstick', 'Lipstick', 'live'], ['soap', 'Soap', 'live'], ['pumpbottle', 'Pump bottle', 'live'], ['deodorant', 'Deodorant', 'live'], ['reeddiffuser', 'Reed diffuser', 'live'],
     ['toothbrush', 'Toothbrush', 'live'], ['hairbrush', 'Hairbrush', 'live'], ['razor', 'Safety razor', 'live'], ['creamjar', 'Cream jar', 'live'], ['compact', 'Powder compact', 'live'],
     ['makeupbrush', 'Makeup brush', 'live'], ['hairdryer', 'Hair dryer', 'live'], ['comb', 'Comb', 'live'], ['triggerspray', 'Spray bottle', 'live'], ['handmirror', 'Hand mirror', 'live'], ['atomizer', 'Perfume atomizer', 'live']] },
   { id: 'tech', grp: 'tech', name: 'Electronics', note: 'Screens, computers and the boxes around them, built to real sizes.', props: [
@@ -45050,7 +45101,7 @@ const CATS = [
     ['router', 'Wi-Fi router', 'live'], ['server', 'Server rack', 'live'], ['lightbulb', 'Light bulb', 'live'], ['pctower', 'PC tower', 'live'], ['projector', 'Projector', 'live'], ['remote', 'Remote control', 'live'], ['flashlight', 'Flashlight', 'live']] },
   { id: 'gadgets', grp: 'tech', name: 'Phones & gadgets', note: 'Phones, tablets, headphones, speakers, cameras and game controllers.', props: [
     ['phone', 'Phone', 'live'], ['tablet', 'Tablet', 'live'], ['headphones', 'Headphones', 'live'], ['speaker', 'Speaker', 'live'], ['camera', 'Camera', 'live'], ['gamepad', 'Game controller', 'live'],
-    ['earbuds', 'Earbuds', 'live'], ['smartwatch', 'Smartwatch', 'live'], ['drone', 'Camera drone', 'live'], ['handheld', 'Handheld console', 'live'],
+    ['earbuds', 'Earbuds', 'live'], ['smartwatch', 'Smartwatch', 'live'], ['drone', 'Drone', 'live'], ['handheld', 'Handheld console', 'live'],
     ['webcam', 'Webcam', 'live'], ['powerbank', 'Power bank', 'live'], ['usbstick', 'USB stick', 'live']] },
   { id: 'cables', grp: 'tech', name: 'Cables & pipes', note: 'A path you shape with sliders: a cable with real plugs, or pipes with elbows, tees and valves. And a wooden cable drum, full, half used or empty, a power strip (European, UK or US) with plugs in it, and a flanged gate valve with a handwheel.', props: [
     ['cable', 'Cable', 'live'], ['pipe', 'Pipes', 'live'], ['cabledrum', 'Cable drum', 'live'], ['powerstrip', 'Power strip', 'live'], ['gatevalve', 'Gate valve', 'live']] },
