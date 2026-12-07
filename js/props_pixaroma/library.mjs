@@ -6550,7 +6550,8 @@ function canopicMesh(P) {
       d = sdMin(d, sdEllF(ax, y, z, 0.015, hy + 0.022, 0.066, 0.017, 0.0075, 0.012), 0.009);   // the heavy brow ridges
       d = sdMin(d, sdRConeF(x, y, z, [0, hy + 0.004, 0.06], [0, hy - 0.01, 0.104], 0.02, 0.0145), 0.012);   // the long muzzle
       d = sdMax(d, -sdEllF(ax, y, z, 0.016, hy + 0.012, 0.074, 0.0095, 0.0065, 0.008), 0.003);   // the eye sockets
-      return sdMax(d, -sdEllF(x, y, z, 0, hy - 0.0165, 0.1, 0.0165, 0.0012, 0.02), 0.0015); };   // the mouth line
+      const e2 = (Math.hypot(x / 0.015, (z - 0.1) / 0.0185) - 1) * 0.015;   // the mouth line: a slab 3 mm tall with a ROUND rim (12-07 sdf sweep: it was a flat ellipsoid 2.4 mm tall whose rim thinned to a knife edge inside the muzzle, where the grid tore it: 13.8 mm2 flipped)
+      return sdMax(d, -(Math.hypot(Math.max(e2, 0), y - (hy - 0.0165)) - 0.0015), 0.0015); };
     if (!CNP_GEO.baboon) CNP_GEO.baboon = sdNets(SB, [-0.056, hy - 0.04, -0.01], [0.056, hy + 0.06, 0.128], 0.0011);
     add(tagMesh(CNP_GEO.baboon.clone(), 'label'));
     const surf = (p, dir) => { let lo = 0, hi = 0.1; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (SB(p[0] + dir[0] * m, p[1] + dir[1] * m, p[2] + dir[2] * m) < 0) lo = m; else hi = m; } return [p[0] + dir[0] * lo, p[1] + dir[1] * lo, p[2] + dir[2] * lo]; };
@@ -35696,8 +35697,10 @@ function brainCerebellum() {
     let d = sdMin(sdEllF(x, y, az, -36, 31, 27, 31, 15.5, 29), sdEllF(x, y, az, -38, 31.5, 0, 28, 14, 12), 7);
     d += 2.5 * Math.exp(-((z / 3.5) ** 2)) * ss(-45, -66, x);
     const hx = x + 6, hy = y - 30, r = Math.hypot(hx, hy), ph = Math.atan2(hy, hx);
-    return d + 1.1 * Math.pow(0.5 + 0.5 * Math.cos(56 * ph), 3) * ss(10, 22, r); };
-  const geo = brainSnap(sdNets(f, [-72, 12, -60], [-2, 50, 60], 0.8, false), f); geo.scale(0.001, 0.001, 0.001);
+    return d + 1.1 * Math.pow(0.5 + 0.5 * Math.cos(44 * ph), 2) * ss(10, 22, r); };
+  // (12-07 sdf sweep) 44 grooves a turn with a ^2 profile on a 0.65 mm grid (was 56, ^3, 0.8 mm): the grooves were
+  // 0.7-1.2 mm wide, 1-1.5 steps, and tore (127 non-manifold edges, 68 mm2 flipped, 1.1 % folded)
+  const geo = brainSnap(sdNets(f, [-72, 12, -60], [-2, 50, 60], 0.65, false), f); geo.scale(0.001, 0.001, 0.001);
   return (BRAIN_GEO.cb = geo);
 }
 function brainStem() {
