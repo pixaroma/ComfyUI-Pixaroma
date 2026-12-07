@@ -38057,8 +38057,23 @@ function lshipMesh(P) {
     rows.push(row); }
   add(swLoops(rows, COL.glass, true));
   add(gaTube([mdvV(L / 2 - 0.6, yR(0.945), 0), mdvV(L / 2, yR(1) + 0.3, 0), mdvV(L / 2 + 0.5, 4.0, 0), mdvV(L / 2 + 0.45, 4.6, 0)], (t) => 0.2 - 0.06 * t, 12, COL.glass, 60));
-  add(tagMesh(new THREE.SphereGeometry(1, 20, 14).scale(0.45, 0.32, 0.26).translate(L / 2 + 0.65, 4.7, 0), 'glass')); add(tagMesh(new THREE.ConeGeometry(0.16, 0.5, 32).rotateZ(-Math.PI / 2).translate(L / 2 + 1.25, 4.62, 0), 'glass'));
-  for (const s of [-1, 1]) add(tagMesh(new THREE.ConeGeometry(0.07, 0.35, 8).rotateX(s * 0.4).translate(L / 2 + 0.5, 5.05, s * 0.1), 'glass'));
+  // (12-07 hunt) the dragon head ONE carved SDF on the neck's top (it was an egg on the post with a cone beak and two
+  // cone spikes: a duck): a long upper jaw over an OPEN lower one hinged at the skull, heavy brow ridges over eye
+  // sockets, the nostrils' bumps at the snout's end; eyes in the sockets, teeth under the upper jaw, two horns swept back
+  const DR = (x, y, z) => { const az = Math.abs(z);
+    let d = sdEllF(x, y, z, 0.12, 0.2, 0, 0.3, 0.24, 0.2);   // the skull on the neck
+    d = sdMin(d, sdRConeF(x, y, z, [0.25, 0.2, 0], [0.98, 0.1, 0], 0.16, 0.085), 0.08);   // the long upper jaw
+    d = sdMin(d, sdEllF(x, y, az, 0.93, 0.15, 0.055, 0.075, 0.055, 0.05), 0.04);   // the nostrils' bumps
+    d = sdMin(d, sdEllF(x, y, az, 0.24, 0.34, 0.11, 0.17, 0.055, 0.07), 0.06);   // the brow ridges
+    d = sdMax(d, -sdEllF(x, y, az, 0.3, 0.27, 0.16, 0.075, 0.05, 0.06), 0.03);   // the eye sockets
+    return sdMin(d, sdRConeF(x, y, z, [0.15, 0.0, 0], [0.86, -0.16, 0], 0.1, 0.05), 0.03); };   // the lower jaw, open from 0.4 m on
+  const hx = L / 2 + 0.45, hy0 = 4.6;
+  add(tagMesh(mdvSd('lshipDragon', DR, [-0.22, -0.3, -0.3], [1.12, 0.5, 0.3], 0.012).translate(hx, hy0, 0), 'glass'));
+  const dsurf = (p, dir) => { let lo = 0, hi = 0.4; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (DR(p[0] + dir[0] * m, p[1] + dir[1] * m, p[2] + dir[2] * m) < 0) lo = m; else hi = m; } return [p[0] + dir[0] * lo, p[1] + dir[1] * lo, p[2] + dir[2] * lo]; };
+  for (const s of [-1, 1]) { const e = dsurf([0.3, 0.27, 0], [0, 0, s]); add(tagMesh(new THREE.SphereGeometry(0.048, 20, 14).translate(hx + e[0], hy0 + e[1], e[2] - s * 0.012), 'glass'));   // an eye in its socket
+    for (const tx of [0.5, 0.65, 0.8]) { const ax = 0.2 - 0.1 * (tx - 0.25) / 0.73, r = 0.16 - 0.075 * (tx - 0.25) / 0.73, yb = ax - Math.sqrt(r * r - 0.05 * 0.05);
+      add(tagMesh(new THREE.ConeGeometry(0.02, 0.07, 10).rotateX(Math.PI).translate(hx + tx, hy0 + yb - 0.025, s * 0.05), 'glass')); }   // the teeth, their roots in the jaw
+    add(gaTube([mdvV(hx + 0.16, hy0 + 0.36, s * 0.1), mdvV(hx - 0.06, hy0 + 0.5, s * 0.14), mdvV(hx - 0.3, hy0 + 0.53, s * 0.16), mdvV(hx - 0.46, hy0 + 0.47, s * 0.16)], (t) => 0.05 - 0.035 * t, 12, COL.glass, 30)); }   // a horn swept back
   const sp = [mdvV(-L / 2 + 0.6, yR(0.945), 0), mdvV(-L / 2, yR(1) + 0.3, 0), mdvV(-L / 2 - 0.45, 3.9, 0)]; for (let i = 0; i <= 14; i++) { const t = i / 14, a = Math.PI * 0.9 + t * Math.PI * 1.6, r = 0.55 * (1 - 0.7 * t); sp.push(mdvV(-L / 2 - 0.05 + r * Math.cos(a), 4.2 + r * Math.sin(a), 0)); }
   add(gaTube(sp, (t) => 0.2 - 0.12 * t, 12, COL.glass, 120));
   for (let i = 0; i < 16; i++) { const x = -7 + i * 14 / 15, as = Math.abs(2 * x / L), w = half(as), D = depth(as), yc = yR(as) - 0.32, zc = w * Math.cos(Math.asin(Math.min(1, 0.32 / D)));
