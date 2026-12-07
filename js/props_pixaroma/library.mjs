@@ -20774,19 +20774,33 @@ const HCL_ZONES = 'Zones colours: blue = the body, yellow = the blades and the p
 const HCL_DEF = { guard: 'no', cord: 'yes' };
 const HCL_PRESETS = [['Hair clippers', {}], ['Hair clippers with a guard', { guard: 'yes' }], ['Cordless hair clippers', { cord: 'no' }]];
 const HCL_TABS = [{ id: 'shape', name: 'Clippers', rows: [{ k: 'guard', l: 'Guard comb', type: 'choice', opts: [['no', 'None'], ['yes', 'Clipped on']] }, { k: 'cord', l: 'Cord', type: 'choice', opts: [['yes', 'Corded'], ['no', 'Cordless']] }] }];
-const clipperWords = P => `${P.cord === 'no' ? 'Cordless hair' : 'Hair'} clippers lying on a table${P.guard === 'yes' ? ', a plastic guard comb clipped over the blade' : ', the fine toothed blade at the top'}${P.cord === 'no' ? '' : ', the power cord curling away to its plug'}.`;
+const clipperWords = P => `${P.cord === 'no' ? 'Cordless hair' : 'Hair'} clippers lying on a table, a sculpted body with ribbed grips on its sides, a badge on top and a slide switch${P.guard === 'yes' ? ', a plastic guard comb clipped over the blade' : ', the fine toothed blade at the top'}${P.cord === 'no' ? '' : ', the power cord curling away to its plug'}.`;
 function clipperMesh(P) {
   const g = new THREE.Group(), add = (geo, z) => g.add(tagMesh(geo, z)), L = 0.13, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const rnd = (t, a, b) => t < a ? Math.sqrt(Math.max(0, 1 - ((a - t) / a) ** 2)) : t > 1 - b ? Math.sqrt(Math.max(0, 1 - ((t - 1 + b) / b) ** 2)) : 1;
-  // the body, 0..L along x with its back on the table: rounded at the cord end, nearly square at the blade end
-  g.add(ofLoft(60, t => { const e = rnd(t, 0.08, 0.015), hw = 0.018 + 0.005 * t * t, H = 0.026 + 0.007 * t; return [L * t, hw * (0.55 + 0.45 * e), H * 0.5 * (1 - e), H - H * 0.5 * (1 - e), 0.009]; }, COL.glass, 40));
-  // the blade set on the front face at the top: the stationary blade (23 teeth past the end) and the cutter on it
+  // the body, 0..L along x with its back on the table: rounded at the cord end, nearly square at the blade end.
+  // (12-07, the props-basic survey: "blob body, plain blade") sculpted: a waist where the hand holds it (1.8 mm in each
+  // side), a 1.2 mm hump along the top, a parting GROOVE round it where the blade head meets the body (x 104 mm); ribbed
+  // grip panels on both sides, an oval badge on top, grip ridges on the slide switch; the blade's teeth tapered with round
+  // tips (they were square blocks)
+  const HW = t => 0.018 + 0.005 * t * t - 0.0018 * Math.exp(-(((t - 0.45) / 0.18) ** 2)), HT = t => 0.026 + 0.007 * t + 0.0012 * Math.sin(Math.PI * Math.min(1, t / 0.8));
+  g.add(ofLoft(200, t => { const e = rnd(t, 0.08, 0.015), gr = 0.0007 * Math.exp(-(((t - 0.8) / 0.006) ** 2)), hw = HW(t) - gr, H = HT(t) - gr;
+    return [L * t, hw * (0.55 + 0.45 * e), H * 0.5 * (1 - e) + gr, H - H * 0.5 * (1 - e), 0.009]; }, COL.glass, 40));
+  for (let k = 0; k < 9; k++) { const x = 0.036 + k * 0.0048, t = x / L; for (const s of [-1, 1]) add(new THREE.CapsuleGeometry(0.0011, 0.007, 4, 10).translate(x, HT(t) / 2, s * (HW(t) - 0.0003)), 'glass'); }   // the grip ribs
+  { const sh = new THREE.Shape(); sh.absellipse(0, 0, 0.008, 0.0055, 0, 2 * Math.PI, false, 0);
+    add(new THREE.ExtrudeGeometry(sh, { depth: 0.0003, bevelEnabled: true, bevelThickness: 0.0003, bevelSize: 0.0004, bevelSegments: 2, curveSegments: 24 }).rotateX(-Math.PI / 2).translate(0.03, HT(0.03 / L) - 0.0002, 0), 'cap'); }   // the badge
+  // the blade set on the front face at the top: the stationary blade (23 teeth past the end) and the cutter on it; a tooth
+  // tapers from its root to a round tip (an extruded outline, all teeth one mesh)
+  const tooth = (len, w0, w1, th) => { const s = new THREE.Shape(); s.moveTo(0, -w0 / 2); s.lineTo(len - w1 / 2, -w1 / 2); s.absarc(len - w1 / 2, 0, w1 / 2, -Math.PI / 2, Math.PI / 2, false); s.lineTo(0, w0 / 2); s.closePath();
+    return new THREE.ExtrudeGeometry(s, { depth: th, bevelEnabled: false, curveSegments: 4 }).rotateX(Math.PI / 2).translate(0, th, 0); };   // root at x 0, along +x, bottom at y 0
   g.add(sfBox(0.024, 0.002, 0.046, L - 0.008, 0.031, 0, 'label', 0.0006));
-  for (let k = 0; k < 23; k++) g.add(sfBox(0.006, 0.0018, 0.0011, L + 0.0065, 0.0311, -0.022 + k * 0.002, 'label', 0.0003));
+  const teeth = []; for (let k = 0; k < 23; k++) teeth.push(tooth(0.0065, 0.0012, 0.0006, 0.0018).translate(L + 0.003, 0.0311, -0.022 + k * 0.002));
   g.add(sfBox(0.015, 0.0012, 0.04, L - 0.0045, 0.0328, 0, 'label', 0.0004));
-  for (let k = 0; k < 20; k++) g.add(sfBox(0.003, 0.0011, 0.0009, L + 0.0042, 0.0329, -0.019 + k * 0.002, 'label', 0.0002));
+  for (let k = 0; k < 20; k++) teeth.push(tooth(0.0032, 0.001, 0.0005, 0.0011).translate(L + 0.0025, 0.0329, -0.019 + k * 0.002));
+  add(tcMerge(teeth), 'label');
   for (const s of [-1, 1]) add(new THREE.CylinderGeometry(0.0022, 0.0022, 0.0009, 16).translate(L - 0.0165, 0.0333, s * 0.013), 'label');
   g.add(sfBox(0.022, 0.0045, 0.012, 0.06, 0.0285, 0, 'cap', 0.002));   // the on / off switch
+  for (const x of [0.054, 0.06, 0.066]) g.add(sfBox(0.0016, 0.0012, 0.01, x, 0.0328, 0, 'cap', 0.0004));   // its grip ridges
   g.add(sfBox(0.028, 0.006, 0.004, L * 0.82, 0.014, 0.0225, 'cap', 0.0015));   // the taper lever on the side (r113: at 22.9 its back stood 0.36 mm off the widening side)
   if (P.guard === 'yes') {
     // a guard comb: 12 curved teeth ramping up from a bar on the front face, round the blade's teeth to below them, held
