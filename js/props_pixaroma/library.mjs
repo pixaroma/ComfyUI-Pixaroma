@@ -37261,12 +37261,16 @@ function tikiMesh(P) {
       head: [[0, 0.182], [0.012, 0.19], [0.705, 0.19], [0.716, 0.176], [0.72, 0]],
       totem: [[0, 0.19], [0.012, 0.2], [1.92, 0.2], [1.95, 0.22], [1.99, 0.2], [2.0, 0]] }[k];
     const faces = { statue: [[1.09, 0.2, 1]], head: [[0.48, 0.19, 1]], totem: [[0.39, 0.155, 1], [1.035, 0.155, 1], [1.65, 0.155, 1]] }[k];   // [eye line, R, depth]
-    const rMax = Math.max(...PR.map((p) => p[1])), N = Math.round(Ht * 300), M = Math.round(2 * Math.PI * rMax / (k === 'statue' ? 0.0024 : 0.0042));   // ~3.5-4 mm a step: the chisel bevels (13 mm) stay smooth; (12-07 bath, tiki rims) the statue's 1.3 m face at 2.4 mm round: at 4.2 the eye rims crossing the columns at a slant showed comb teeth in a face close-up
-    base = swRev(N, M, (i, th) => { const y = y0 + (Ht - y0) * i / N; if (i === 0) return [0, y0]; if (i === N) return [0, Ht];
+    const rMax = Math.max(...PR.map((p) => p[1])), N = Math.round(Ht * (k === 'statue' ? 300 : 450)), M = Math.round(2 * Math.PI * rMax / 0.0042);   // ~3.5-4 mm a step: the chisel bevels (13 mm) stay smooth
+    // (12-07 bath, tiki rims) the eye rims crossing a 4.2 mm column grid at a slant showed comb teeth in a face close-up
+    // (worst on the head and totem, 3.3 mm rows too): the revolve ANGLE is warped so the columns pack at the front where
+    // the faces are (2.5x denser there: ~1.7 mm, ~6.7 mm round the plain back; same vertex count) and the head and totem
+    // get 2.2 mm rows like the statue's 1.8. (A uniform 2.4 mm grid did the same for 1.75x the vertices.)
+    base = swRows(N, M, (i, t) => { const th = t - 0.6 * Math.sin(t - Math.PI / 2), y = y0 + (Ht - y0) * i / N; if (i === 0) return [0, y0, 0]; if (i === N) return [0, Ht, 0];
       const r0 = tkProf(PR, y); let a = th - Math.PI / 2; if (a > Math.PI) a -= 2 * Math.PI; const u = r0 * a; let d = 0;
       for (const [yc, R, Dk] of faces) d += tkFace(a, y, yc, R, Dk);
       if (k === 'totem') for (const yb of [0.645, 1.255]) d -= 0.012 * sstep(0.014, 0.008, Math.abs(y - yb));
-      return [Math.max(0.02, r0 + d), y]; }, COL.glass);
+      const r = Math.max(0.02, r0 + d); return [r * Math.cos(th), y, r * Math.sin(th)]; }, COL.glass);
     TK_BODY.set(k, base); }
   const body = base.clone(); body.geometry = base.geometry.clone(); body.material = Array.isArray(base.material) ? base.material.map((m) => m.clone()) : base.material.clone();
   add(body);   // straight on the floor: no plinth (the user, 12-01)
