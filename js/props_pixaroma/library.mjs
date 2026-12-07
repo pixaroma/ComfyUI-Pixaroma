@@ -24349,9 +24349,17 @@ function scarecrowMesh(P) {
   add(tagMesh(new THREE.TorusGeometry(0.044, 0.008, 8, 45).rotateX(Math.PI / 2).translate(0, 1.56, 0), 'cap'));
   const rA0 = y => { for (let i = 1; i < hp.length; i++) if (hp[i][1] >= y && hp[i - 1][1] <= y) { const f = (y - hp[i - 1][1]) / Math.max(1e-6, hp[i][1] - hp[i - 1][1]); return hp[i - 1][0] + f * (hp[i][0] - hp[i - 1][0]); } return 0.1; };
   const rAt = (y, x) => { const r0 = rA0(y); return r0 * hw(y, Math.acos(Math.max(-1, Math.min(1, x / r0)))); };
-  for (const s of [-1, 1]) { const x = s * 0.05, r = rAt(1.73, x); add(fsCyl(0.024, 0.012, 'z', x, 1.73, Math.sqrt(r * r - x * x) + 0.002, 'liquid', 20)); }
-  for (let k = 0; k < 7; k++) { const x = -0.06 + 0.02 * k, y = 1.655 + 0.012 * (x / 0.06) ** 2, r = rAt(y, x), z = Math.sqrt(r * r - x * x) - 0.001;
-    for (const a of [-0.6, 0.6]) add(tagMesh(new THREE.BoxGeometry(0.016, 0.0035, 0.006).rotateZ(a).rotateY(-Math.asin(x / r)).translate(x, y, z), 'liquid')); }
+  // (12-07 hunt) the face turned onto the head's curve: each button eye a disc with a raised rim, the smile a thread with
+  // cross stitches over it. The buttons faced straight ahead (half sunk on the inner side) and the stitches were turned
+  // the WRONG way round the head (rotateY(-asin)), cutting into it: in clay the face hardly showed
+  const onHead = (geo, x, y, d) => { const r = rAt(y, x), z = Math.sqrt(Math.max(0, r * r - x * x)), a = Math.asin(Math.max(-1, Math.min(1, x / r)));
+    return geo.rotateY(a).translate(x + d * x / r, y, z + d * z / r); };
+  for (const s of [-1, 1]) { const x = s * 0.05; add(tagMesh(onHead(new THREE.CylinderGeometry(0.019, 0.019, 0.006, 24).rotateX(Math.PI / 2), x, 1.73, 0.001), 'liquid'));
+    add(tagMesh(onHead(new THREE.TorusGeometry(0.019, 0.0055, 10, 32), x, 1.73, 0.004), 'liquid')); }
+  const sm = []; for (let k = 0; k <= 12; k++) { const x = -0.065 + 0.13 * k / 12, y = 1.655 + 0.012 * (x / 0.06) ** 2, r = rAt(y, x), z = Math.sqrt(r * r - x * x); sm.push(fmV(x * (1 + 0.002 / r), y, z * (1 + 0.002 / r))); }
+  add(gaTube(sm, () => 0.003, 8, COL.liquid, 60));
+  for (let k = 0; k < 7; k++) { const x = -0.06 + 0.02 * k, y = 1.655 + 0.012 * (x / 0.06) ** 2;
+    for (const a of [-0.7, 0.7]) add(tagMesh(onHead(new THREE.BoxGeometry(0.02, 0.0045, 0.007).rotateZ(a), x, y, 0.001), 'liquid')); }
   add(lbRev([[0.1, 1.82], [0.18, 1.812], [0.25, 1.795], [0.268, 1.79], [0.266, 1.802], [0.25, 1.808], [0.18, 1.826], [0.115, 1.832], [0.112, 1.85], [0.11, 1.9], [0.1, 1.935], [0.06, 1.945], [0.0002, 1.947]], COL.label, (r, y, th) => r > 0.2 ? [r, y + 0.008 * Math.sin(5 * th) * (r - 0.2) / 0.07] : [r, y], 72));
   add(tagMesh(new THREE.TorusGeometry(0.113, 0.008, 8, 48).rotateX(Math.PI / 2).translate(0, 1.845, 0), 'cap'));
   if (legs) { add(nyEll(0.175, 0.09, 0.11, 0, 1.02, 0, 'liquid', 32, 16));
