@@ -17663,11 +17663,13 @@ const HHT_PRESETS = [['Hard hat', {}], ['Full brim hard hat', { brim: 'full' }]]
 const HHT_TABS = [{ id: 'shape', name: 'Hard hat', rows: [{ k: 'brim', l: 'Brim', type: 'choice', opts: [['cap', 'A peak at the front'], ['full', 'All round']] }] }];
 const hardHatWords = P => `A construction safety hard hat resting upright on the ground, ribs over the crown${P.brim === 'full' ? ' and a brim all round' : ' and a short peak at the front'}.`;
 function hardHatMesh(P) {
-  const g = new THREE.Group(), M = 96, a = 0.12, b = 0.1, h = 0.13, y0 = 0.015, tk = 0.003, rows = [];
+  const g = new THREE.Group(), M = 192, a = 0.12, b = 0.1, h = 0.13, y0 = 0.015, tk = 0.003, rows = [];   // (12-07 hunt) 192 round (at 96 the ribs had 2 or 3 points across)
   const rb = th => 1 / Math.sqrt((Math.cos(th) / a) ** 2 + (Math.sin(th) / b) ** 2), azs = [...Array(M)].map((_, j) => -2 * Math.PI * j / M);   // clockwise: anticlockwise rings lit the shell inside out
   const bw = th => (P.brim === 'full' ? 0.03 + 0.006 * Math.cos(th) : 0.012 + 0.05 * Math.max(0, Math.cos(th)) ** 3 + 0.008 * Math.max(0, -Math.cos(th)) ** 2);
   const dome = (ph, off, ribs) => azs.map(th => { const r = (rb(th) - off) * Math.sin(ph), p = [r * Math.cos(th), (h - off) * Math.cos(ph), r * Math.sin(th)];
-    if (ribs) { const z = p[2], d = 0.0045 * Math.exp(-((z / 0.009) ** 2)) * (1 - sstep(1.3, 1.55, ph)) + 0.003 * (Math.exp(-(((z - 0.045) / 0.007) ** 2)) + Math.exp(-(((z + 0.045) / 0.007) ** 2))) * (1 - sstep(0.9, 1.35, ph)), l = Math.hypot(...p) || 1;
+    // (12-07 hunt) the ribs a real hat's size: the crown rib 9 mm high and 3 cm wide, the side ribs 5.5 mm (at 4.5 / 3 mm
+    // they did not show in clay: a smooth dome, though the words say "ribs over the crown")
+    if (ribs) { const z = p[2], d = 0.009 * Math.exp(-((z / 0.012) ** 2)) * (1 - sstep(1.3, 1.55, ph)) + 0.0055 * (Math.exp(-(((z - 0.05) / 0.008) ** 2)) + Math.exp(-(((z + 0.05) / 0.008) ** 2))) * (1 - sstep(0.9, 1.35, ph)), l = Math.hypot(...p) || 1;
       p[0] *= 1 + d / l; p[1] *= 1 + d / l; p[2] *= 1 + d / l; }
     return [p[0], p[1] + y0, p[2]]; });
   const ring = (f, y) => azs.map(th => { const r = f(th); return [r * Math.cos(th), y(th), r * Math.sin(th)]; });
