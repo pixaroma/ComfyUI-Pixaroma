@@ -38614,7 +38614,7 @@ function ahelmF(kind) { const [cx, cy, cz, rx, ry, rz] = AHELM_C[kind];
       const tz = clamp((z - 0.04) / 0.05, 0, 1); f = sdMin(f, Math.max(Math.abs(E + 0.003) - 0.0015 - 0.003 * tz, Math.abs(y - 0.2) - 0.0045, 0.035 - z), 0.002); }   // a raised brow band over the eyes, fading into the shell at its ends (a ledge stuck out at the sides)
     else if (kind === 'roman') { const yc = Math.max(0.065 + 0.035 * clamp(z / 0.08, -1, 1), 0.045 * clamp(-z / 0.06, 0, 1));
       f = sdMax(f, yc - y, 0.002);
-      f = sdMin(f, sdMax(sdMax(Math.abs(E) - 0.008, Math.abs(y - 0.105) - 0.008, 0.002), -z, 0.002), 0.003);
+      f = sdMin(f, sdMax(sdMax(Math.abs(E) - 0.008, Math.abs(y - 0.105) - 0.008, 0.004), -z, 0.004), 0.003);   // (12-07 bath) the brow band's edges rounded over 4 mm (2 mm serrated even on the finer grid)
       // (12-07 hunt) the neck guard, cheek pieces and crest were a flat slab sticking straight out at the back, two flat
       // boards hanging at the sides and a board on top. Now the guard FLARES out of the bowl's back edge (about 21 deg
       // below level, 4 cm out, narrowing to nothing toward the ears); the cheek pieces continue the bowl's curve down
@@ -38642,7 +38642,7 @@ const AHELM_TABS = [{ id: 'shape', name: 'Helmet', rows: [{ k: 'kind', l: 'Kind'
 const ahelmWords = P => ({ corinthian: 'An ancient Greek Corinthian bronze helmet covering the whole face, with almond eye openings, a nose guard, long cheek guards and a tall horsehair crest arching over the top', roman: 'A Roman legionary helmet (galea): a rounded metal bowl with a brow ridge, a wide neck guard at the back, cheek pieces and a red crest along the top', viking: 'A Viking helmet: a rounded iron cap with a brow band, a ridge over the top, a nose guard and spectacle rings around the eyes, with no horns' })[P.kind in AHELM_C ? P.kind : 'corinthian'] + ', on a wooden head stand.';
 function ahelmMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = P.kind in AHELM_C ? P.kind : 'corinthian', [cx, cy, cz, rx, ry, rz] = AHELM_C[k], H0 = 0.3;
-  const hm = tagMesh(mdvSd('ahelm-' + k, ahelmF(k), [-0.13, -0.004, -0.18], [0.13, k === 'corinthian' ? 0.32 : 0.3, 0.17], 0.0026), 'glass'); hm.position.y = H0; add(hm);
+  const hm = tagMesh(mdvSd('ahelm-' + k, ahelmF(k), [-0.13, -0.004, -0.18], [0.13, k === 'corinthian' ? 0.32 : 0.3, 0.17], 0.0016), 'glass'); hm.position.y = H0; add(hm);   // (12-07 bath) a 1.6 mm grid: on 2.6 mm the 6 mm shell (2.3 steps) came out serrated along every cut edge (the user: "look how pixelated")
   if (k === 'corinthian' || k === 'roman') { const cr = tagMesh((k === 'roman' ? ahelmCrestR() : ahelmCrest()).clone(), 'cap'); cr.position.y = H0; add(cr); }   // the horsehair crest
   // the stand's head form is only a cap high inside the helmet (a whole egg under it made every helmet read as an egg)
   add(tagMesh(new THREE.SphereGeometry(1, 40, 12, 0, Math.PI * 2, 0, Math.PI * 0.42).scale(rx - 0.008, ry - 0.008, rz - 0.008).translate(cx, H0 + cy, cz), 'foot'));
