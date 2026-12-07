@@ -14,6 +14,32 @@
 // one in TAGS. Copy any recent prop as the model (e.g. the harmonica or the toilet roll near the end).
 /* eslint-disable */
 export function makeLibrary(THREE) {
+// (12-07 kitchen, the user: "many objects have a HOLE in the centre" + flat tops that shade like a cone) EVERY
+// LatheGeometry goes through PxLathe: (1) a profile END at 0 < r < 2 mm that the profile moves away from (its next point
+// outside 2 mm, or 0.2 mm farther out) is closed onto the axis (a 1 mm pole hole showed as a dark dot on the speaker's and
+// the cake's top; a profile cut into 2-point strips counts when its other end is outside 2 mm); a thin rod (its next
+// point as close) is left alone: closing both ends of a 2-point rod made the lamp's shade struts vanish; (2) a flat end that reaches the axis in ONE step from a side
+// steeper than 45 deg gets its outer point doubled: three's lathe normals are LENGTH-weighted sums of the two segments,
+// so the long flat pulled the side's normal in and the whole disc shaded as a shallow cone with a dot at its centre; a
+// zero-length segment gives each side its own normal (a crisp edge, a flat top); (3) where a profile ends ON the axis
+// within 30 deg of flat (a dome, a cap), its pole vertices get the axis as their normal (each copy round the pole had its
+// own tilted normal: a star); a sharper tip (a cone, a spike) keeps its own. Positions never move, except a
+// pole closed by under 2 mm. Done here once (THREE.LatheGeometry swapped for it) so no call site changes
+class PxLathe extends THREE.LatheGeometry {
+  constructor(points = [new THREE.Vector2(0, -0.5), new THREE.Vector2(0.5, 0), new THREE.Vector2(0, 0.5)], segments = 12, phiStart = 0, phiLength = Math.PI * 2) {
+    const P = points.map(p => new THREE.Vector2(p.x, p.y)), n = P.length, dup = [];
+    if (n >= 2) for (const k of [0, n - 1]) { const r = Math.abs(P[k].x), nx = Math.abs(P[k ? n - 2 : 1].x); if (r > 0 && r < 0.002 && (nx >= 0.002 || (n >= 3 && nx > r + 0.0002))) P[k].x = 0; }
+    if (n >= 3) for (const [i, o, nb] of [[0, 1, 2], [n - 1, n - 2, n - 3]]) { const a = P[i], b = P[o], q = P[nb];
+      if (a.x !== 0 || Math.abs(b.y - a.y) > 1e-7 || Math.abs(b.x) < 0.005 || b.distanceTo(q) < 1e-7) continue;
+      if (Math.atan2(Math.abs(q.y - b.y), Math.abs(q.x - b.x)) > Math.PI / 4) dup.push(o); }
+    const Q = []; P.forEach((p, k) => { Q.push(p); if (dup.includes(k)) Q.push(p.clone()); });
+    super(Q, segments, phiStart, phiLength);
+    const m = Q.length, nm = this.attributes.normal, flat = (a, b) => a.x === 0 && Math.atan2(Math.abs(b.y - a.y), Math.abs(b.x - a.x)) < Math.PI / 6;
+    const pole = [flat(Q[0], Q[1]) ? 0 : -1, flat(Q[m - 1], Q[m - 2]) ? m - 1 : -1];
+    if (pole[0] >= 0 || pole[1] >= 0) for (let k = 0; k < nm.count; k++) if (pole.includes(k % m)) nm.setXYZ(k, 0, nm.getY(k) < 0 ? -1 : 1, 0);
+  }
+}
+THREE = { ...THREE, LatheGeometry: PxLathe };
 /* ======================= SHARED HELPERS ======================= */
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
