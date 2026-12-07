@@ -29735,10 +29735,21 @@ function raingaugeMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, kind = P.kind;
   // (12-07) "No stand": the tube without its post and clips, the 8-inch can without its ring and legs
   if (kind === 'post') { if (P.stand !== 'none') { add(rwBox(0.07, 1.2, 0.07, 0, 0, 0, 'label')); add(rwBox(0.06, 0.03, 0.06, 0, 1.0, 0.06, 'glass')); add(rwBox(0.06, 0.03, 0.06, 0, 1.15, 0.06, 'glass')); }
-    add(lbAt(lbRev([[0.0002, 0], [0.03, 0], [0.032, 0.006], [0.032, 0.3], [0.045, 0.34], [0.048, 0.36], [0.044, 0.36], [0.006, 0.33], [0.0002, 0.33]], COL.glass), 0, 0.92, 0.09)); return centreGroup(new THREE.Group().add(g)); }
+    add(lbAt(lbRev([[0.0002, 0], [0.03, 0], [0.032, 0.006], [0.032, 0.3], [0.045, 0.34], [0.048, 0.36], [0.044, 0.36], [0.006, 0.33], [0.0002, 0.33]], COL.glass), 0, 0.92, 0.09));
+    // (12-07 props-basic) graduations up the tube's front (every 1 cm, longer every 5), a capped post top
+    { const tk = []; for (let k = 0; k <= 25; k++) tk.push(new THREE.BoxGeometry(k % 5 ? 0.008 : 0.016, 0.0012, 0.0012).translate(0, 0.95 + k * 0.01, 0.09 + 0.0323)); add(tagMesh(tcMerge(tk), 'cap')); }
+    if (P.stand !== 'none') add(sfBox(0.085, 0.02, 0.085, 0, 1.2, 0, 'label', 0.005));
+    return centreGroup(new THREE.Group().add(g)); }
   const R = kind === 'copper' ? 0.0635 : 0.1, Hc = kind === 'copper' ? 0.24 : 0.55;
   add(lbRev([[0.0002, 0], [R - 0.003, 0], [R, 0.004], [R, Hc], [0.0002, Hc]], COL.glass, null, 64));
-  add(tagMesh(new THREE.TorusGeometry(R + 0.001, 0.003, 6, 64).rotateX(Math.PI / 2).translate(0, Hc * 0.5, 0), 'glass'));
+  // (12-07 props-basic, "plain cylinder on a tripod, no funnel rim") three rolled beads up the can (near the foot, the
+  // middle, near the top), a soldered seam, the receiver's knife-edge rim; the stand ring's T thumb screw
+  for (const f of [0.12, 0.5, 0.86]) add(tagMesh(new THREE.TorusGeometry(R + 0.001, 0.003, 12, 64).rotateX(Math.PI / 2).translate(0, Hc * f, 0), 'glass'));
+  add(tagMesh(new THREE.BoxGeometry(0.005, Hc - 0.012, 0.0016).translate(0, Hc / 2, R + 0.0003).rotateY(0.35), 'glass'));
+  add(tagMesh(ssLathe([[R + 0.0006, Hc + 0.03], [R + 0.0012, Hc + 0.03], [R + 0.0035, Hc + 0.033], [R + 0.0035, Hc + 0.037], [R + 0.0006, Hc + 0.0405]], 0, Math.PI * 2, 64), 'glass'));
+  if (kind !== 'copper' && P.stand !== 'none') { const a = Math.PI / 2 + Math.PI / 3, c = Math.cos(a), s = Math.sin(a);
+    add(tagMesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.03, 16).rotateZ(Math.PI / 2).rotateY(-a).translate((R + 0.022) * c, 0.3, (R + 0.022) * s), 'cap'));
+    add(tagMesh(new THREE.CylinderGeometry(0.003, 0.003, 0.028, 16).translate((R + 0.036) * c, 0.3, (R + 0.036) * s), 'cap')); }
   add(lbAt(lbRev([[0.0002, 0], [R + 0.0015, 0], [R + 0.0015, 0.07], [R + 0.0005, 0.07], [0.008, 0.02], [0.0002, 0.02]], COL.glass, null, 64), 0, Hc - 0.03, 0));
   if (kind === 'copper') { add(tagMesh(new THREE.CylinderGeometry(R + 0.012, R + 0.012, 0.012, 48).translate(0, 0.006, 0), 'cap')); }
   else if (P.stand !== 'none') { add(tagMesh(new THREE.TorusGeometry(R + 0.004, 0.006, 8, 64).rotateX(Math.PI / 2).translate(0, 0.3, 0), 'cap'));
