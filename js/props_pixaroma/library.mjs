@@ -37251,7 +37251,7 @@ function tikiMesh(P) {
       head: [[0, 0.182], [0.012, 0.19], [0.705, 0.19], [0.716, 0.176], [0.72, 0]],
       totem: [[0, 0.19], [0.012, 0.2], [1.92, 0.2], [1.95, 0.22], [1.99, 0.2], [2.0, 0]] }[k];
     const faces = { statue: [[1.09, 0.2, 1]], head: [[0.48, 0.19, 1]], totem: [[0.39, 0.155, 1], [1.035, 0.155, 1], [1.65, 0.155, 1]] }[k];   // [eye line, R, depth]
-    const rMax = Math.max(...PR.map((p) => p[1])), N = Math.round(Ht * 300), M = Math.round(2 * Math.PI * rMax / 0.0042);   // ~3.5-4 mm a step: the chisel bevels (13 mm) stay smooth
+    const rMax = Math.max(...PR.map((p) => p[1])), N = Math.round(Ht * 300), M = Math.round(2 * Math.PI * rMax / (k === 'statue' ? 0.0024 : 0.0042));   // ~3.5-4 mm a step: the chisel bevels (13 mm) stay smooth; (12-07 bath, tiki rims) the statue's 1.3 m face at 2.4 mm round: at 4.2 the eye rims crossing the columns at a slant showed comb teeth in a face close-up
     base = swRev(N, M, (i, th) => { const y = y0 + (Ht - y0) * i / N; if (i === 0) return [0, y0]; if (i === N) return [0, Ht];
       const r0 = tkProf(PR, y); let a = th - Math.PI / 2; if (a > Math.PI) a -= 2 * Math.PI; const u = r0 * a; let d = 0;
       for (const [yc, R, Dk] of faces) d += tkFace(a, y, yc, R, Dk);
