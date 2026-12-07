@@ -5878,15 +5878,23 @@ function ltSdStrokes(x, y, strokes, k = 0) { let d = Infinity;
     ds = Math.sqrt(ds);
     const h = k > 0 ? Math.max(k - Math.abs(d - ds), 0) / k : 0; d = Math.min(d, ds) - h * h * k / 4; }
   return d; }
-// THE distance of a glyph: letterMesh and wwWord share its cache key. k 0.06 made B and A lumpy (strokes that overlap
+// THE distance of a glyph (letterMesh and wwWord used to share the mesh too; 12-07: the poster's small printed letters
+// take a coarser step under their own key `W<ch>`, the 3D letters a finer one). k 0.06 made B and A lumpy (strokes that overlap
 // along the stem fattened by k/4 and the counters shrank): 0.02 only rounds the crease
 const ltGlyphD = st => (x, y) => ltSdStrokes(x, y, st, 0.02);
 const ltSdRR = (x, y, cx, cy, hx, hy, r) => { const qx = Math.abs(x - cx) - (hx - r), qy = Math.abs(y - cy) - (hy - r); return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r; };
 // a 2D distance sampled once on a grid (the 3D field asks it for every z), read back BICUBIC (Catmull-Rom): sdNets
 // takes the surface normals from this field's slope, and a bilinear read has a slope that jumps at every grid cell =
 // a pixel pattern in the shading (the user, 11-30: "some look pixelated, like the heart")
-function ltGrid(fn, x0, y0, x1, y1, hs) { const nx = Math.ceil((x1 - x0) / hs) + 1, ny = Math.ceil((y1 - y0) / hs) + 1, a = new Float32Array(nx * ny);
+// bl (12-07 sdf sweep): an optional Gaussian blur of the sampled grid, sigma in grid steps. A blur keeps a straight
+// edge's distance exact (it is linear there) and rounds the CREASES of the field: a glyph's concave corners, a star's
+// inner corners and M's narrow notch were creases surface nets cannot place (saw-toothed edges, flipped shards)
+function ltGrid(fn, x0, y0, x1, y1, hs, bl = 0) { const nx = Math.ceil((x1 - x0) / hs) + 1, ny = Math.ceil((y1 - y0) / hs) + 1, a = new Float32Array(nx * ny);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) a[j * nx + i] = fn(x0 + i * hs, y0 + j * hs);
+  if (bl > 0) { const R = Math.ceil(2.5 * bl), wt = []; let sw = 0; for (let k = -R; k <= R; k++) { wt.push(Math.exp(-k * k / (2 * bl * bl))); sw += wt[wt.length - 1]; }
+    const t = new Float32Array(nx * ny);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let s = 0; for (let k = -R; k <= R; k++) s += wt[k + R] * a[j * nx + clamp(i + k, 0, nx - 1)]; t[j * nx + i] = s / sw; }
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let s = 0; for (let k = -R; k <= R; k++) s += wt[k + R] * t[clamp(j + k, 0, ny - 1) * nx + i]; a[j * nx + i] = s / sw; } }
   const row = (j, i, w0, w1, w2, w3) => { const r = clamp(j, 0, ny - 1) * nx; return w0 * a[r + Math.max(i - 1, 0)] + w1 * a[r + i] + w2 * a[r + Math.min(i + 1, nx - 1)] + w3 * a[r + Math.min(i + 2, nx - 1)]; };
   return (x, y) => { const fx = clamp((x - x0) / hs, 0, nx - 1.001), fy = clamp((y - y0) / hs, 0, ny - 1.001), i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j;
     const u2 = u * u, u3 = u2 * u, v2 = v * v, v3 = v2 * v, a0 = (-u3 + 2 * u2 - u) / 2, a1 = (3 * u3 - 5 * u2 + 2) / 2, a2 = (-3 * u3 + 4 * u2 + u) / 2, a3 = (u3 - u2) / 2;
@@ -5894,9 +5902,9 @@ function ltGrid(fn, x0, y0, x1, y1, hs) { const nx = Math.ceil((x1 - x0) / hs) +
 const LT_GEO = {};
 // d2: the 2D distance (strokes: unsigned to the skeleton; shapes: signed), box [x0, y0, x1, y1]; block = widened by w and
 // extruded T deep with edges rounded rr; balloon = tubes of radius w round the skeleton
-function ltSolid(key, d2, box, style, w, T = 0.22, rr = 0.04, cell = 0.014) {   // cell: the mesh step (12-07: the ankh's 2.5 % edge round needs a finer one than the letters)
+function ltSolid(key, d2, box, style, w, T = 0.22, rr = 0.04, cell = 0.012) {   // cell: the mesh step (12-07: the ankh's 2.5 % edge round needs a finer one than the letters)
   if (LT_GEO[key]) return LT_GEO[key];
-  const [x0, y0, x1, y1] = box, m = w + 0.04, D = ltGrid(d2, x0 - m, y0 - m, x1 + m, y1 + m, Math.min(0.008, cell * 0.6)), zt = style === 'balloon' ? w + 0.03 : T / 2 + 0.03;
+  const [x0, y0, x1, y1] = box, m = w + 0.04, hs = Math.min(0.008, cell * 0.6), D = ltGrid(d2, x0 - m, y0 - m, x1 + m, y1 + m, hs, 0.8 * cell / hs), zt = style === 'balloon' ? w + 0.03 : T / 2 + 0.03;
   const f = style === 'balloon' ? (x, y, z) => Math.hypot(D(x, y), z) - w
     : (x, y, z) => { const q1 = D(x, y) - w + rr, q2 = Math.abs(z) - T / 2 + rr; return Math.hypot(Math.max(q1, 0), Math.max(q2, 0)) + Math.min(Math.max(q1, q2), 0) - rr; };
   return (LT_GEO[key] = sdNets(f, [x0 - m, y0 - m, -zt], [x1 + m, y1 + m, zt], cell)); }
@@ -6413,7 +6421,7 @@ const WTD_TABS = [{ id: 'shape', name: 'Poster', rows: [{ k: 'mount', l: 'Poster
 const wantedWords = P => `A Wild West WANTED poster with a framed portrait and REWARD 500 printed on old paper, ${P.mount === 'flat' ? 'lying flat on the table' : 'nailed to a wooden notice board of planks on two posts'}.`;
 function wwWord(str, hL, yc, zf) { const geos = [], adv = [...str].map(ch => { const p = LT_GLYPHS[ch].flat(), xs = p.map(q => q[0]); return [Math.min(...xs), Math.max(...xs)]; }), tot = adv.reduce((t, [a, b]) => t + b - a + 0.28, -0.08), s = hL / 1.2;
   let cur = -tot / 2; [...str].forEach((ch, i) => { const st = LT_GLYPHS[ch], [x0, x1] = adv[i], b = [x0, Math.min(...st.flat().map(q => q[1])), x1, Math.max(...st.flat().map(q => q[1]))];
-    geos.push(ltSolid(`L${ch}block`, ltGlyphD(st), b, 'block', 0.1).clone().translate(cur - x0 + 0.1, -0.5, 0).scale(s, s, s * 0.12).translate(0, yc, zf)); cur += x1 - x0 + 0.28; });
+    geos.push(ltSolid(`W${ch}`, ltGlyphD(st), b, 'block', 0.1, 0.22, 0.04, 0.016).clone().translate(cur - x0 + 0.1, -0.5, 0).scale(s, s, s * 0.12).translate(0, yc, zf)); cur += x1 - x0 + 0.28; });
   return pirMerge(geos); }
 function wantedMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, pg = new THREE.Group(), pa = m => { pg.add(m); return m; }, zf = 0.0016;
