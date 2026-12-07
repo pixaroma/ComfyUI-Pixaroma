@@ -6094,8 +6094,24 @@ const sarcTop = (x, z) => { const [hw, yt] = sarcAt(x), r = sarcR(hw, yt), e = M
 function sarcMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), ell = (rx, ry, rz, x, y, z, zone) => add(tagMesh(new THREE.SphereGeometry(1, 28, 18).scale(rx, ry, rz).translate(x, y, z), zone));
   add(ofLoft(140, t => { const x = t * 1.935, [hw, yt] = sarcAt(x); return [x, hw, 0, yt, sarcR(hw, yt)]; }, COL.cap, 48));
-  ell(0.115, 0.04, 0.09, 1.76, sarcTop(1.76, 0) - 0.008, 0, 'label'); ell(0.03, 0.022, 0.014, 1.75, sarcTop(1.75, 0) + 0.026, 0, 'label');
-  for (const s of [-1, 1]) ell(0.014, 0.007, 0.024, 1.79, sarcTop(1.79, 0) + 0.024, s * 0.038, 'glass');
+  // (12-07 hunt) the face ONE carved SDF like the canopic jar's human head (it was a flat oval disc with a lens nose and
+  // two lens eyes: an emoji): the face's oval, a brow ridge, eye sockets, cheeks, a nose ridge to a tip with its wings,
+  // a mouth line and the chin over the beard; the painted almond eyes sit in the sockets. Built in face units (x across,
+  // y up the face = +x here, z out of it = +y here) and scaled up 2.4 times
+  const fcx = 1.76, fcy = sarcTop(1.76, 0) - 0.045, FK = 2.4;
+  const SF0 = (x, y, z) => { const ax = Math.abs(x);
+    let d = sdEllF(x, y, z, 0, 0, 0, 0.037, 0.048, 0.032);   // the face's oval
+    d = sdMin(d, sdEllF(x, y, z, 0, 0.02, 0.021, 0.03, 0.008, 0.011), 0.008);   // the brow ridge
+    d = sdMin(d, sdEllF(ax, y, z, 0.019, -0.006, 0.019, 0.013, 0.012, 0.01), 0.01);   // the cheeks
+    d = sdMin(d, sdEllF(x, y, z, 0, -0.036, 0.017, 0.013, 0.01, 0.011), 0.008);   // the chin
+    d = sdMax(d, -sdEllF(ax, y, z, 0.0145, 0.011, 0.03, 0.012, 0.0065, 0.008), 0.004);   // the eye sockets
+    d = sdMin(d, sdRConeF(x, y, z, [0, 0.014, 0.03], [0, -0.006, 0.04], 0.0045, 0.0075), 0.005);   // the nose ridge to its tip
+    d = sdMin(d, sdEllF(x, y, z, 0, -0.007, 0.034, 0.0105, 0.0055, 0.007), 0.004);   // its wings
+    return sdMax(d, -sdEllF(x, y, z, 0, -0.0245, 0.036, 0.012, 0.0012, 0.006), 0.0015); };   // the mouth line
+  const SFW = (x, y, z) => SF0(z / FK, (x - fcx) / FK, (y - fcy) / FK) * FK;
+  add(tagMesh(mdvSd('sarcFace', SFW, [fcx - 0.135, fcy - 0.09, -0.11], [fcx + 0.135, fcy + 0.135, 0.11], 0.0026), 'label'));
+  for (const s of [-1, 1]) { const ex = fcx + 0.011 * FK, ez = s * 0.0145 * FK; let lo = 0, hi = 0.2; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (SFW(ex, fcy + m, ez) < 0) lo = m; else hi = m; }
+    add(tagMesh(new THREE.SphereGeometry(1, 20, 12).scale(0.013, 0.008, 0.026).translate(ex, fcy + lo - 0.003, ez), 'glass')); }   // an almond eye in its socket
   add(sfBox(0.11, 0.035, 0.034, 1.6, sarcTop(1.6, 0) - 0.01, 0, 'label', 0.008));
   for (const [Rx, Rz] of [[0.1, 0.19], [0.13, 0.215], [0.16, 0.24]]) { const pts = [];
     for (let k = 0; k <= 24; k++) { const a = -Math.PI / 2 + Math.PI * k / 24, x = 1.6 - Rx * Math.cos(a), z = Rz * Math.sin(a); pts.push(V(x, sarcTop(x, z) + 0.004, z)); }
