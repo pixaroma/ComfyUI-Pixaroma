@@ -5659,39 +5659,286 @@ function scifiCrateMesh(P) {
   return centreGroup(g);
 }
 /* ======================= SCI-FI 3 (11-30, the user: "UFO, space ship, futuristic devices, sci-fi boxes") ======================= */
-// SPACESHIP (an original small starfighter, 12 m long, scaled by the Length row; REAL metres, nose toward +z): a lofted
-// fuselage (rounded sections, a pointed nose, a cockpit hump), a glass canopy, swept delta wings through the body with
-// fins standing on the tips, a tail fin, two engine pods along the back with glowing nozzles; landed on three legs with
-// pads, or flying (no legs, lifted: userData.air, as the flying bat)
-const SPSH_ZONES = 'Zones colours: red = the hull and the engine pods, blue = the cockpit canopy, yellow = the wings, wingtip fins, tail fin and the nozzle rims, purple = the glow inside the nozzles, green = the landing legs.';
-const SPSH_DEF = { pose: 'landed', len: 12, air: 2 };
-const SPSH_PRESETS = [['Spaceship, landed', {}], ['Spaceship, flying', { pose: 'fly' }], ['Big spaceship', { len: 24 }]];
-const SPSH_TABS = [{ id: 'shape', name: 'Spaceship', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['landed', 'Landed on its legs'], ['fly', 'Flying (in the air)']] },
-  srow('len', 'Length (m)', 6, 40, 0.5, { nice: [9, 16] }), srow('air', 'Height above the ground (m)', 0.5, 20, 0.1)] }];
-const spshOff = (k, P) => k === 'air' && P.pose !== 'fly';
-const spshWords = P => `A sleek sci-fi spaceship, a small starfighter about ${Math.round(P.len)} m long, ${P.pose === 'fly' ? 'flying in the air above the ground' : 'landed on three landing legs'}: a pointed nose, a glass cockpit canopy on top, swept-back wings with fins standing on the tips, a tail fin, two engine pods at the back with glowing nozzles.`;
+// SPACESHIP (12-07 rebuild, the user: "spaceship and big spaceship look the same, and rather basic, like a toy"). Two
+// ORIGINAL craft built in metres along x (nose +x), then turned nose toward +z and scaled to the Length row (the whole
+// craft, probe to nozzles). A STARFIGHTER: a chined lofted hull with panel-line grooves, a teardrop canopy with a
+// windscreen bow, a rear bow and a sill, side intakes with real ducts, airfoil wings with a flap line and wingtip pods
+// (a cannon, an RCS block), twin fins canted 25 deg, two afterburner nozzles (16 petals, a heat ring, an inner bell, a
+// centre cone), a spine with a sensor dome and antennas; landed on three oleo legs (cylinder, piston, torque link, a
+// brace, a footpad on a ball joint) with the bay doors open. A CARGO DROPSHIP: a boxy chamfered hull, a raised flight
+// deck with framed windows, a ramp lowered to the floor into a ribbed hold, stub wings with four engine nacelles, twin
+// fins, six lander legs (a strut, two braces, a big pad), a side hatch, RCS quads on the corners.
+// References (12-07 research): Apollo LM footpad ~0.94 m, 1 primary + 2 secondary struts a leg; an oleo piston ~60-70 %
+// of the cylinder, 15-25 % of it showing; afterburner nozzles ~16 petals; C-17 hold 5.5 m wide, ramps at 10-15 deg.
+const SPSH_ZONES = 'Zones colours: red = the hull, the spine, the canopy frame and the bay doors, blue = the canopy glass, the windows and the sensor dome, yellow = the wings, fins, wingtip pods, engine nacelles and the nozzle shrouds, purple = the glow inside the nozzles and engines, green = the landing legs, pads and the ramp.';
+const SPSH_DEF = { model: 'fighter', pose: 'landed', len: 13, air: 2, ramp: 'down' };
+const SPSH_PRESETS = [['Spaceship, landed', {}], ['Spaceship, flying', { pose: 'fly' }], ['Cargo dropship', { model: 'hauler', len: 28 }], ['Cargo dropship, flying', { model: 'hauler', len: 28, pose: 'fly', ramp: 'up', air: 4 }]];
+const SPSH_TABS = [{ id: 'shape', name: 'Spaceship', rows: [{ k: 'model', l: 'Kind', type: 'choice', opts: [['fighter', 'Starfighter'], ['hauler', 'Cargo dropship']] },
+  { k: 'pose', l: 'Pose', type: 'choice', opts: [['landed', 'Landed on its legs'], ['fly', 'Flying (in the air)']] }, { k: 'ramp', l: 'Rear ramp', type: 'choice', opts: [['down', 'Open, lowered'], ['up', 'Closed']] },
+  srow('len', 'Length (m)', 6, 40, 0.5, { nice: [13, 28] }), srow('air', 'Height above the ground (m)', 0.5, 20, 0.1)] }];
+const spshOff = (k, P) => (k === 'air' && P.pose !== 'fly') || (k === 'ramp' && P.model !== 'hauler');
+const spshWords = P => P.model === 'hauler'
+  ? `A heavy sci-fi cargo dropship about ${Math.round(P.len)} m long, ${P.pose === 'fly' ? 'flying in the air above the ground, its legs and the ramp folded away' : 'landed on six lander legs with big footpads'}: a boxy armoured hull with chamfered edges and panel lines, a raised flight deck at the front with framed windows, ${P.ramp === 'up' ? 'the rear ramp closed' : 'the rear ramp lowered to the ground into a ribbed cargo hold'}, stub wings carrying four engine nacelles with glowing nozzles, twin tail fins, a side hatch, thruster blocks on the corners.`
+  : `A sleek sci-fi starfighter about ${Math.round(P.len)} m long, ${P.pose === 'fly' ? 'flying in the air above the ground, the landing gear folded away' : 'landed on three landing legs with footpads, the gear doors open'}: a chined armoured hull with panel lines, a framed bubble canopy, air intakes beside the cockpit, swept wings with wingtip pods carrying cannons, two canted tail fins, two engines with petal nozzles glowing inside, a spine with a sensor dome and antennas.`;
+// a CONVEX polygon with rounded corners as one loop with FIXED counts (nc points per corner arc, ne per edge), so a loft
+// whose section changes shape keeps each column on its own feature (no corner sliding onto a flat). poly = [[z, y, r],
+// ...] counter-clockwise seen from behind (z right, y up), the bottom-left corner first: rows along +x then face OUT
+function spshRP(poly, nc, ne) { const n = poly.length, out = [], C = [];
+  for (let i = 0; i < n; i++) { const [z, y, r] = poly[i], [pz, py] = poly[(i + n - 1) % n], [qz, qy] = poly[(i + 1) % n];
+    let az = pz - z, ay = py - y, bz = qz - z, by = qy - y; const la = Math.hypot(az, ay) || 1e-9, lb = Math.hypot(bz, by) || 1e-9; az /= la; ay /= la; bz /= lb; by /= lb;
+    const half = clamp(Math.acos(clamp(az * bz + ay * by, -1, 1)) / 2, 1e-3, Math.PI / 2 - 1e-4), t = Math.min(Math.max(r, 1e-5) / Math.tan(half), 0.45 * Math.min(la, lb)), rr = t * Math.tan(half);
+    let mz = az + bz, my = ay + by; const ml = Math.hypot(mz, my) || 1; mz /= ml; my /= ml; const dc = rr / Math.sin(half);
+    C.push({ p0: [z + az * t, y + ay * t], p1: [z + bz * t, y + by * t], cz: z + mz * dc, cy: y + my * dc, rr, turn: Math.PI - 2 * half }); }
+  for (let i = 0; i < n; i++) { const c = C[i], d = C[(i + 1) % n], a0 = Math.atan2(c.p0[1] - c.cy, c.p0[0] - c.cz);
+    for (let k = 0; k < nc; k++) { const a = a0 + c.turn * k / nc; out.push([c.cz + c.rr * Math.cos(a), c.cy + c.rr * Math.sin(a)]); }
+    for (let k = 0; k < ne; k++) { const f = k / ne; out.push([c.p1[0] + (d.p0[0] - c.p1[0]) * f, c.p1[1] + (d.p0[1] - c.p1[1]) * f]); } }
+  return out; }
+// the same polygon moved IN by d (a panel-line groove, an end round-over): each corner along its bisector
+function spshIn(poly, d) { if (!(d > 0)) return poly; const n = poly.length;
+  return poly.map(([z, y, r], i) => { const [pz, py] = poly[(i + n - 1) % n], [qz, qy] = poly[(i + 1) % n]; let az = pz - z, ay = py - y, bz = qz - z, by = qy - y; const la = Math.hypot(az, ay) || 1e-9, lb = Math.hypot(bz, by) || 1e-9; az /= la; ay /= la; bz /= lb; by /= lb;
+    const half = clamp(Math.acos(clamp(az * bz + ay * by, -1, 1)) / 2, 0.05, Math.PI / 2); let mz = az + bz, my = ay + by; const ml = Math.hypot(mz, my) || 1; mz /= ml; my /= ml; const k = d / Math.sin(half);
+    return [z + mz * k, y + my * k, Math.max(1e-4, r - d)]; }); }
+// a monotone cubic through key rows [[x, v0, v1, ...], ...] (no overshoot): f(x) -> [v0, v1, ...]
+function spshMono(K) { const n = K.length, X = K.map(k => k[0]), T = [];
+  for (let j = 1; j < K[0].length; j++) { const Y = K.map(k => k[j]), d = [], s = [];
+    for (let i = 0; i < n - 1; i++) d.push((Y[i + 1] - Y[i]) / (X[i + 1] - X[i]));
+    for (let i = 0; i < n; i++) s.push(i === 0 ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : 2 / (1 / d[i - 1] + 1 / d[i]));
+    T.push({ Y, s }); }
+  return x => { if (x <= X[0]) return K[0].slice(1); if (x >= X[n - 1]) return K[n - 1].slice(1); let i = 0; while (X[i + 1] < x) i++;
+    const h = X[i + 1] - X[i], t = (x - X[i]) / h, t2 = t * t, t3 = t2 * t, a = 2 * t3 - 3 * t2 + 1, b = t3 - 2 * t2 + t, c = -2 * t3 + 3 * t2, e = t3 - t2;
+    return T.map(({ Y, s }) => a * Y[i] + b * h * s[i] + c * Y[i + 1] + e * h * s[i + 1]); }; }
+// x stations: every step from a to b plus extra rows (grooves, round-overs), sorted, rows closer than 2 mm dropped
+function spshXs(a, b, step, extra = []) { const v = []; for (let x = a; x < b - 1e-9; x += step) v.push(x); v.push(b, ...extra.filter(x => x > a && x < b));
+  v.sort((p, q) => p - q); const o = [v[0]]; for (const x of v) if (x - o[o.length - 1] > 0.002) o.push(x); return o; }
+// a panel-line groove (depth at x) and the rows that draw it: dep inside |x - g| < hw, ramped over rp each side
+const spshGr = (x, gs, dep = 0.016, hw = 0.02, rp = 0.012) => { let d = 0; for (const g of gs) { const u = Math.abs(x - g); if (u < hw + rp) d = Math.max(d, dep * (1 - sstep(hw, hw + rp, u))); } return d; };
+const spshGrX = (gs, hw = 0.02, rp = 0.012) => gs.flatMap(g => [-hw - rp, -hw - rp / 2, -hw, 0, hw, hw + rp / 2, hw + rp].map(o => g + o));
+// (my own grids and lathes are built smooth with rounded corners: noSoft skips the shared crease pass, which re-split
+// them unindexed and was two thirds of the build time)
+const spshNS = m => { m.userData.noSoft = true; return m; }, spshLoft = (xs, sec, col) => spshNS(swLoops(xs.map(x => sec(x).map(([z, y]) => [x, y, z])), col, false));
+// an airfoil loop in (x, y) for rows along +z (LE first, down the lower side to the blunt TE, back along the top): chord c
+// from xle toward -x, centre yc, thickness ratio tr; a hinge-line groove at u = fl (fl 0 = none)
+function spshFoil(xle, c, yc, tr, fl = 0.74) { const g = 0.022 / c, rp = 0.012 / c, dep = 0.011, us = [], a = fl > 0 ? fl - g - rp : 1;
+  for (let k = 0; k <= 20; k++) us.push(a * (1 - Math.cos(Math.PI / 2 * k / 20)));
+  if (fl > 0) { us.push(fl - g, fl, fl + g); for (let k = 0; k <= 8; k++) us.push(fl + g + rp + (1 - fl - g - rp) * k / 8); }
+  const h = u => { const n = 5 * tr * c * (0.2969 * Math.sqrt(u) - 0.126 * u - 0.3516 * u * u + 0.2843 * u ** 3 - 0.1015 * u ** 4), dip = fl > 0 ? dep * (1 - sstep(g, g + rp, Math.abs(u - fl))) : 0;
+    return Math.max(u > 0 ? 0.004 : 0, Math.max(n, u > 0.94 ? 0.005 : 0) - dip); };
+  const lo = us.map(u => [xle - u * c, yc - h(u)]), up = us.slice(1).reverse().map(u => [xle - u * c, yc + h(u)]); return lo.concat(up); }
+// a rod with round ends from A to B (struts, braces, antennas)
+function spshRod(A, B, r, zone, seg = 24) { const d = B.clone().sub(A), L = d.length();
+  return tagMesh(new THREE.CapsuleGeometry(r, Math.max(1e-4, L), 6, seg).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2), zone); }
+// an engine nozzle pointing -x from the back face at x0: a shroud with a raised heat ring and np petals converging to a
+// rounded lip (yellow), inside a bell narrowing to the throat, a face and a centre cone (purple glow)
+function spshNozzle(add, x0, yc, zc, R, L, np = 16) {
+  const out = [[R, -0.75 * L], [R, 0.05 * L], [R + 0.03 * R, 0.08 * L], [R + 0.08 * R, 0.11 * L], [R + 0.085 * R, 0.17 * L], [R + 0.08 * R, 0.25 * L], [R + 0.03 * R, 0.28 * L], [R, 0.31 * L], [0.99 * R, 0.36 * L]];
+  for (let k = 1; k <= 8; k++) out.push([R * (0.99 - 0.11 * k / 8), L * (0.36 + 0.6 * k / 8)]);
+  const lip = 0.06 * R, re = 0.88 * R; for (let k = 1; k <= 6; k++) { const a = Math.PI * k / 6; out.push([re - lip / 2 + lip / 2 * Math.cos(a), 0.96 * L + lip / 2 * Math.sin(a)]); }
+  out.push([re - lip, 0.92 * L]);
+  const inn = [[re - lip, 0.92 * L], [re - lip - 0.01 * R, 0.86 * L], [0.74 * R, 0.7 * L], [0.6 * R, 0.52 * L], [0.52 * R, 0.38 * L], [0.5 * R, 0.3 * L], [0.48 * R, 0.24 * L], [0.36 * R, 0.235 * L], [0.3 * R, 0.24 * L],
+    [0.27 * R, 0.3 * L], [0.21 * R, 0.5 * L], [0.13 * R, 0.68 * L], [0.06 * R, 0.8 * L], [0.025 * R, 0.84 * L], [0.0001, 0.85 * L]];
+  const pet = (d, th) => { const f = np * th / (2 * Math.PI), u = f - Math.floor(f); return 1 + 0.028 * sstep(0.36 * L, 0.42 * L, d) * sstep(0.95 * L, 0.9 * L, d) * (u < 0.85 ? u / 0.85 : (1 - u) / 0.15); };   // overlapping petals: each one rises to its edge, then a step down
+  const mk = (pr, M, col, petals) => swRows(pr.length - 1, M, (i, th) => { const [r, d] = pr[i], k = petals ? pet(d, th) : 1; return [r * k * Math.cos(th), d, r * k * Math.sin(th)]; }, col);
+  for (const m of [mk(out, 128, COL.label, true), mk(inn, 64, COL.liquid, false)]) { m.geometry.rotateZ(Math.PI / 2).translate(x0, yc, zc); add(spshNS(m)); }
+}
+// one landing leg: an oleo cylinder from the hull (top, buried 8 cm) down to a collar, the piston (ext showing) on a ball
+// joint in a footpad standing on gy, a torque link (two arms + a pin) on the fx side, a brace from mid-cylinder to br
+function spshLeg(add, top, gy, rc, padR, fx, br, ext = 0.34) { const V = (x, y, z) => new THREE.Vector3(x, y, z), rp = 0.65 * rc, by = gy + 0.13 + rp * 0.2, cb = by + ext, ct = top.y + 0.08, x = top.x, z = top.z;
+  add(tagMesh(new THREE.CylinderGeometry(rc, rc, ct - cb, 32, Math.max(2, Math.round((ct - cb) / 0.05))).translate(x, (ct + cb) / 2, z), 'foot'));
+  add(tagMesh(fdLathe([[rp + 0.002, cb - 0.01], [rp + 0.004, cb - 0.004], [rc + 0.02, cb], [rc + 0.028, cb + 0.015], [rc + 0.028, cb + 0.07], [rc + 0.02, cb + 0.085], [rc - 0.005, cb + 0.09]], 40), 'foot')).geometry.translate(x, 0, z);   // (bottom first: a lathe traced top-down is inside out)
+  add(tagMesh(new THREE.CylinderGeometry(rp, rp, cb - by + 0.12, 32, 8).translate(x, (cb + 0.12 + by) / 2, z), 'foot'));
+  add(tagMesh(new THREE.SphereGeometry(rp * 1.35, 32, 20).translate(x, by, z), 'foot'));
+  add(tagMesh(fdLathe([[0.0001, gy], [padR - 0.035, gy], [padR - 0.008, gy + 0.006], [padR, gy + 0.025], [padR - 0.006, gy + 0.045], [padR - 0.03, gy + 0.055], [rp * 1.9, gy + 0.105], [rp * 1.5, gy + 0.115], [0.0001, gy + 0.115]], 64), 'foot')).geometry.translate(x, 0, z);
+  add(tagMesh(new THREE.CylinderGeometry(rp * 1.3, rp * 1.3, 0.05, 32).translate(x, by + rp * 1.2 + 0.04, z), 'foot'));
+  const A = V(x + fx * (rc + 0.01), cb + 0.05, z), Bp = V(x + fx * (rp + 0.01), by + rp * 1.2 + 0.04, z), H = V(x + fx * (rc + 0.2), (cb + 0.05 + by + rp * 1.2 + 0.04) / 2, z);
+  for (const [P, Q] of [[A, H], [H, Bp]]) add(spshRod(P, Q, 0.03, 'foot', 20));
+  add(tagMesh(new THREE.CylinderGeometry(0.022, 0.022, 0.11, 20).rotateX(Math.PI / 2).translate(H.x, H.y, H.z), 'foot'));
+  if (br) add(spshRod(V(x, (ct + cb) / 2 - 0.05, z), br, 0.045, 'foot'));
+}
+function spshFighter(fly) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  // the hull: [wb, yb, wc, yc, wt, yt] = bottom half width + height, chine half width + height, top half width + height
+  const KH = spshMono([[-5.0, 0.68, -0.42, 1.08, -0.02, 0.62, 0.42], [-2.2, 0.72, -0.5, 1.14, -0.02, 0.66, 0.52], [-0.6, 0.6, -0.54, 0.9, -0.02, 0.58, 0.54], [0.8, 0.58, -0.53, 0.86, -0.03, 0.54, 0.5], [1.8, 0.55, -0.5, 0.8, -0.05, 0.46, 0.46], [3.9, 0.48, -0.44, 0.7, -0.06, 0.4, 0.41]]);
+  const XN = 3.9, XT = 6.2, GR = [-3.9, -2.4, -0.9, 4.45], XE = -5.0, RO = 0.06;
+  const hull = x => { let [wb, yb, wc, yc, wt, yt] = KH(Math.min(x, XN)), f = 1, sr = 1;
+    if (x > XN) { const u = Math.min(0.997, (x - XN) / (XT - XN)), c0 = (yb + yt) / 2, ya = c0 + (-0.14 - c0) * Math.pow(u, 1.6); f = Math.pow(1 - Math.pow(u, 1.7), 0.55); sr = f;
+      [wb, wc, wt] = [wb * f, wc * f, wt * f]; [yb, yc, yt] = [ya + (yb - c0) * f, ya + (yc - c0) * f, ya + (yt - c0) * f]; }
+    return [wb, yb, wc, yc, wt, yt, sr]; };
+  const sec = x => { const [wb, yb, wc, yc, wt, yt, s] = hull(x), ro = x < XE + RO ? RO * (1 - Math.sqrt(Math.max(0, 1 - ((XE + RO - x) / RO) ** 2))) : 0;
+    return spshRP(spshIn([[-wb, yb, 0.12 * s], [wb, yb, 0.12 * s], [wc, yc, 0.045 * s], [wt, yt, 0.16 * s], [-wt, yt, 0.16 * s], [-wc, yc, 0.045 * s]], spshGr(x, GR) + ro), 6, 3); };
+  const nose = [0.9, 0.94, 0.97, 0.985, 0.993].map(u => XN + u * (XT - XN)), rnd = [0, 0.3, 0.55, 0.75, 0.9, 0.97].map(u => XE + RO * (1 - u));
+  add(spshLoft(spshXs(XE, XN + 0.997 * (XT - XN), 0.05, [...spshGrX(GR), ...nose, ...rnd]), sec, COL.cap));
+  // a chin turret under the nose: a ball in a mount ring, twin cannons with muzzle sleeves and open bores
+  { const tx = 4.8, yb = hull(tx)[1], ty = yb - 0.07; add(tagMesh(new THREE.CylinderGeometry(0.235, 0.25, 0.07, 48).translate(tx, yb + 0.015, 0), 'cap'));
+    add(tagMesh(new THREE.SphereGeometry(0.21, 48, 28).translate(tx, ty, 0), 'cap'));
+    for (const s of [-1, 1]) add(tagMesh(fdLathe([[0.0001, tx], [0.034, tx], [0.034, tx + 0.72], [0.046, tx + 0.74], [0.046, tx + 0.88], [0.042, tx + 0.895], [0.03, tx + 0.898], [0.02, tx + 0.885], [0.018, tx + 0.78], [0.0001, tx + 0.78]], 32).rotateZ(-Math.PI / 2).translate(0, ty - 0.03, s * 0.075), 'cap')); }
+  // the canopy: a teardrop bubble from x 0.85 to 4.45 on a base 10-25 cm under the deck, a windscreen bow, a rear bow, a sill
+  const cB = 0.3, cS = x => clamp((x - 0.85) / 3.6, 0, 1), cH = x => { const s = cS(x), u = s > 0.52 ? (s - 0.52) / 0.48 : (0.52 - s) / 0.52; return 0.005 + 0.66 * (s > 0.52 ? Math.pow(Math.max(0, 1 - Math.pow(u, 2.2)), 0.62) : Math.pow(Math.max(0, 1 - Math.pow(u, 1.7)), 0.8)); };
+  const cW = x => { const s = cS(x), u = Math.abs(s - 0.47) / (s > 0.47 ? 0.53 : 0.47); return 0.008 + 0.37 * Math.pow(Math.max(0, 1 - Math.pow(u, 2.6)), 0.5); };
+  const cP = (x, ph, o = 0) => { const c = Math.cos(ph), s = Math.sin(ph); return [(cW(x) + o) * Math.sign(c) * Math.pow(Math.abs(c), 0.85), cB + (cH(x) + o) * Math.pow(Math.max(0, s), 0.75)]; };
+  add(spshLoft(spshXs(0.85, 4.45, 0.04, [0.87, 0.9, 4.4, 4.42, 4.435]), x => { const w = cW(x), o = []; for (let k = 0; k < 4; k++) o.push([-w + 2 * w * k / 4, cB]); for (let k = 0; k < 40; k++) o.push(cP(x, Math.PI * k / 40)); return o; }, COL.glass));
+  const deck = x => hull(x)[5], phAt = (x, y) => Math.asin(clamp(Math.pow(clamp((y - cB) / cH(x), 0, 1), 1 / 0.75), 0, 1));
+  for (const xb of [3.75, 1.75]) { const p0 = phAt(xb, deck(xb) - 0.04), pts = [];
+    for (let k = 0; k <= 14; k++) { const [z, y] = cP(xb, p0 + (Math.PI - 2 * p0) * k / 14, 0.012); pts.push(V(xb, y, z)); }
+    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 48, 0.03, 16, false), 'cap')); }
+  { const R = [], L = []; for (let x = 0.9; x <= 4.4; x += 0.05) { const y = deck(x) - 0.02; if (cB + cH(x) <= y + 0.005) continue; const [z] = cP(x, phAt(x, y)); R.push(V(x, y, z)); L.push(V(x, y, -z)); }
+    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([...R, ...L.reverse()], true, 'centripetal'), 220, 0.028, 12, true), 'cap')); }
+  // the spine behind the canopy (it grows out of the bubble's tail), a sensor dome, a blade and a whip antenna
+  const KS = spshMono([[-3.7, 0.005, 0.03], [-2.6, 0.24, 0.2], [-0.5, 0.3, 0.24], [0.9, 0.27, 0.22], [1.6, 0.005, 0.03]]), sB = 0.42;
+  add(spshLoft(spshXs(-3.7, 1.6, 0.05), x => { const [hs, ws] = KS(x), o = []; for (let k = 0; k < 4; k++) o.push([-ws + 2 * ws * k / 4, sB]);
+    for (let k = 0; k < 32; k++) { const ph = Math.PI * k / 32, c = Math.cos(ph); o.push([ws * Math.sign(c) * Math.pow(Math.abs(c), 0.7), sB + hs * Math.pow(Math.sin(ph), 0.55)]); } return o; }, COL.cap));
+  { const yt = sB + KS(-1.0)[0]; add(tagMesh(new THREE.CylinderGeometry(0.2, 0.21, 0.08, 48).translate(-1.0, yt, 0), 'cap'));
+    add(tagMesh(new THREE.SphereGeometry(0.18, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2).translate(-1.0, yt + 0.035, 0), 'glass')); }
+  { const yt = sB + KS(-2.5)[0], s = new THREE.Shape([[-2.25, yt - 0.06], [-2.62, yt + 0.4], [-2.8, yt + 0.4], [-2.72, yt - 0.06]].map(([u, v]) => new THREE.Vector2(u, v)));
+    add(tagMesh(new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 3, curveSegments: 4 }).translate(0, 0, -0.015), 'cap')); }
+  add(spshRod(V(0.35, sB + KS(0.35)[0] - 0.04, 0), V(-0.2, sB + KS(0.35)[0] + 0.62, 0), 0.012, 'cap', 12));
+  // the engine nacelles beside the aft hull: an intake lip with a duct, stator vanes and a spinner, two raised bands,
+  // a rounded back face round the nozzle
+  const NZ = 1.6, NY = -0.04, NR = 0.6;
+  for (const s of [-1, 1]) { const pr = [[0.5, -5.42], [0.565, -5.42], [0.59, -5.408], [0.6, -5.38]];
+    for (const b of [-4.3, -2.2]) pr.push([0.6, b - 0.12], [0.611, b - 0.106], [0.621, b - 0.087], [0.625, b - 0.065], [0.625, b + 0.065], [0.621, b + 0.087], [0.611, b + 0.106], [0.6, b + 0.12]);
+    pr.push([0.6, -1.1], [0.613, -0.85], [0.626, -0.6]); for (let k = 0; k <= 8; k++) { const a = Math.PI * k / 8; pr.push([0.575 + 0.053 * Math.cos(a), -0.47 + 0.055 * Math.sin(a)]); }
+    pr.push([0.52, -0.56], [0.515, -0.75], [0.51, -0.92]);
+    add(tagMesh(fdLathe(pr, 96).rotateZ(-Math.PI / 2).translate(0, NY, s * NZ), 'label'));
+    add(tagMesh(fdLathe([[0.51, -0.92], [0.505, -0.945], [0.49, -0.95], [0.22, -0.95], [0.205, -0.94], [0.18, -0.88], [0.13, -0.79], [0.07, -0.72], [0.03, -0.685], [0.0001, -0.678]], 64).rotateZ(-Math.PI / 2).translate(0, NY, s * NZ), 'liquid'));
+    const vs = []; for (let k = 0; k < 9; k++) { const v = sfBox(0.05, 0.33, 0.03, 0, 0.2, 0, 'liquid', 0.008).geometry; v.rotateY(0.35).rotateX(2 * Math.PI * k / 9).translate(-0.885, NY, s * NZ); vs.push(v); }
+    add(spshNS(tagMesh(tcMerge(vs), 'liquid')));
+    spshNozzle(add, -5.42, NY, s * NZ, 0.5, 0.85); }
+  // the wings off the nacelles: airfoil sections, 10 deg anhedral, a flap line, wingtip pods with a cannon and an RCS block
+  const wLE = z => -1.3 - 0.62 * (z - 1.75), wTE = z => -4.7 + 0.12 * (z - 1.75), wY = z => -0.14 - Math.tan(0.17) * (z - 1.75), wT = z => 0.07 - 0.02 * clamp((z - 1.75) / 3.1, 0, 1), ZT = 4.85;
+  for (const s of [-1, 1]) { const zs = spshXs(1.75, ZT - 0.03, 0.06).map(z => s * z).sort((p, q) => p - q);
+    add(spshNS(swLoops(zs.map(z => { const a = Math.abs(z), c = wLE(a) - wTE(a); return spshFoil(wLE(a), c, wY(a), wT(a)).map(([x, y]) => [x, y, z]); }), COL.label, false)));
+    const py = wY(ZT), pz = s * ZT, xr = -4.85, xb = -2.75, xn = -1.8, pr = [[0.0001, xr], [0.07, xr], [0.12, xr + 0.013], [0.148, xr + 0.04], [0.16, xr + 0.08], [0.16, xb]];
+    for (let k = 1; k <= 12; k++) { const u = k / 12; pr.push([0.045 + 0.115 * Math.sqrt(Math.max(0, 1 - Math.pow(u, 1.8))), xb + (xn - xb) * u]); }
+    pr.push([0.035, xn + 0.02], [0.035, -1.17], [0.05, -1.15], [0.05, -0.98], [0.045, -0.965], [0.032, -0.962], [0.022, -0.975], [0.02, -1.1], [0.0001, -1.1]);
+    add(tagMesh(fdLathe(pr, 48).rotateZ(-Math.PI / 2).translate(0, py, pz), 'label'));
+    const rx = -3.7; add(sfBox(0.3, 0.13, 0.22, rx, py + 0.16 - 0.045, pz, 'cap', 0.012));   // an RCS block on the pod, three bell nozzles
+    const nz = () => fdLathe([[0.026, -0.012], [0.03, 0], [0.04, 0.045], [0.046, 0.065], [0.043, 0.072], [0.036, 0.068], [0.022, 0.03], [0.0001, 0.025]], 32);
+    add(tagMesh(nz().rotateZ(-Math.PI / 2).translate(rx + 0.15, py + 0.18, pz), 'liquid')); add(tagMesh(nz().rotateZ(Math.PI / 2).translate(rx - 0.15, py + 0.18, pz), 'liquid'));
+    add(tagMesh(nz().translate(rx, py + 0.16 + 0.085 - 0.045, pz), 'liquid')); }
+  // the twin fins on the nacelles: airfoil sections up the span, canted 30 deg outward, a rudder line, feet buried
+  for (const s of [-1, 1]) { const hs = spshXs(-0.1, 1.5, 0.05, [1.46, 1.48, 1.49]), rows = hs.map(h => { const xl = -3.3 - 1.45 * h / 1.5, c = xl - (-5.3 - 0.15 * h / 1.5), tr = (0.08 - 0.03 * h / 1.5) * (h > 1.46 ? Math.sqrt(Math.max(0.02, 1 - ((h - 1.46) / 0.04) ** 2)) : 1);
+      return spshFoil(xl, c, 0, tr, 0.72).map(([x, y]) => [x, h, -y]); });
+    const m = spshNS(swLoops(rows, COL.label, false)); m.geometry.rotateX(s * 0.52).translate(0, NY + NR - 0.01, s * NZ); add(m); }
+  if (!fly) { const gy = -1.75, yb = x => hull(x)[1], ny = NY - NR;
+    spshLeg(add, V(3.5, yb(3.5), 0), gy, 0.075, 0.3, 1, V(4.3, yb(4.3) + 0.04, 0));
+    for (const s of [-1, 1]) spshLeg(add, V(-2.6, ny + 0.002, s * NZ), gy, 0.095, 0.4, 1, V(-3.45, ny + 0.04, s * NZ));
+    const door = (x0, x1, y, zh, t) => { const m = sfBox(x1 - x0, 0.44, 0.03, 0, -0.44, 0, 'cap', 0.008); m.geometry.rotateX(t).translate((x0 + x1) / 2, y + 0.015, zh); return add(m); }, dy = NY - Math.sqrt(NR * NR - 0.22 * 0.22);
+    for (const s of [-1, 1]) { door(3.05, 4.05, Math.max(yb(3.05), yb(4.05)), s * 0.22, -s * 0.24); for (const t of [-1, 1]) door(-3.15, -2.0, dy, t * NZ + s * 0.22, -s * 0.24); } }
+  return g;
+}
+// a polygon (convex or not) with rounded corners as one loop, FIXED counts: nc points per corner arc, ne per edge;
+// poly = [[u, v, r], ...] counter-clockwise; a corner turning right (concave) bends the other way
+function spshRPg(poly, nc, ne) { const n = poly.length, C = [], out = [];
+  for (let i = 0; i < n; i++) { const [u, v, r] = poly[i], [pu, pv] = poly[(i + n - 1) % n], [qu, qv] = poly[(i + 1) % n];
+    let au = u - pu, av = v - pv, bu = qu - u, bv = qv - v; const la = Math.hypot(au, av) || 1e-9, lb = Math.hypot(bu, bv) || 1e-9; au /= la; av /= la; bu /= lb; bv /= lb;
+    const tau = Math.atan2(au * bv - av * bu, au * bu + av * bv), t = Math.min(Math.max(r, 1e-5) * Math.tan(Math.abs(tau) / 2), 0.45 * Math.min(la, lb)), rr = t / Math.max(1e-6, Math.tan(Math.abs(tau) / 2)), sg = Math.sign(tau) || 1;
+    const p0 = [u - au * t, v - av * t], p1 = [u + bu * t, v + bv * t], c = [p0[0] - av * rr * sg, p0[1] + au * rr * sg];
+    C.push({ p0, p1, c, rr, tau, a0: Math.atan2(p0[1] - c[1], p0[0] - c[0]) }); }
+  for (let i = 0; i < n; i++) { const k0 = C[i], k1 = C[(i + 1) % n];
+    for (let k = 0; k < nc; k++) { const a = k0.a0 + k0.tau * k / nc; out.push([k0.c[0] + k0.rr * Math.cos(a), k0.c[1] + k0.rr * Math.sin(a)]); }
+    for (let k = 0; k < ne; k++) { const f = k / ne; out.push([k0.p1[0] + (k1.p0[0] - k0.p1[0]) * f, k0.p1[1] + (k1.p0[1] - k0.p1[1]) * f]); } }
+  return out; }
+// an engine nacelle along x (front xf, back xb, radius R): back face, raised bands, an intake lip, a duct, stator vanes
+// and a spinner (purple), then a petal nozzle out of the back
+function spshNac(add, xb, xf, yc, zc, R, bands, nL) { const k = R / 0.6, P = [[0.5 * k, xb], [0.565 * k, xb], [0.59 * k, xb + 0.012 * k], [0.6 * k, xb + 0.04 * k]];
+  for (const f of bands) { const b = xb + (xf - xb) * f, w = 0.12 * k; P.push([R, b - w], [R + 0.011 * k, b - 0.88 * w], [R + 0.021 * k, b - 0.72 * w], [R + 0.025 * k, b - 0.54 * w], [R + 0.025 * k, b + 0.54 * w], [R + 0.021 * k, b + 0.72 * w], [R + 0.011 * k, b + 0.88 * w], [R, b + w]); }
+  P.push([R, xf - 0.68 * k], [R + 0.013 * k, xf - 0.43 * k], [R + 0.026 * k, xf - 0.18 * k]); for (let j = 0; j <= 8; j++) { const a = Math.PI * j / 8; P.push([(0.575 + 0.053 * Math.cos(a)) * k, xf - 0.05 * k + 0.055 * k * Math.sin(a)]); }
+  P.push([0.52 * k, xf - 0.14 * k], [0.515 * k, xf - 0.33 * k], [0.51 * k, xf - 0.5 * k]);
+  add(spshNS(tagMesh(fdLathe(P, 96).rotateZ(-Math.PI / 2).translate(0, yc, zc), 'label')));
+  add(tagMesh(fdLathe([[0.51 * k, xf - 0.5 * k], [0.505 * k, xf - 0.525 * k], [0.49 * k, xf - 0.53 * k], [0.22 * k, xf - 0.53 * k], [0.205 * k, xf - 0.52 * k], [0.18 * k, xf - 0.46 * k], [0.13 * k, xf - 0.37 * k], [0.07 * k, xf - 0.3 * k], [0.03 * k, xf - 0.265 * k], [0.0001, xf - 0.258 * k]], 64).rotateZ(-Math.PI / 2).translate(0, yc, zc), 'liquid'));
+  const vs = []; for (let j = 0; j < 9; j++) { const v = sfBox(0.05 * k, 0.33 * k, 0.03 * k, 0, 0.2 * k, 0, 'liquid', 0.008 * k).geometry; v.rotateY(0.35).rotateX(2 * Math.PI * j / 9).translate(xf - 0.465 * k, yc, zc); vs.push(v); }
+  add(spshNS(tagMesh(tcMerge(vs), 'liquid')));   // (tcMerge creased each vane already)
+  spshNozzle(add, xb, yc, zc, 0.5 * k, nL); }
+function spshHauler(fly, rampDown) {
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), sp = (d, k) => (d + Math.sqrt(d * d + k * k)) / 2;
+  // the hull: a chamfered box 5.6 m wide, 4.3 m tall; a sloping windscreen deck, a rounded nose, a hold from x -4 aft
+  const XB = -4.0, XN = 11.3, XT = 12.6, GR = [-2.5, 0.8, 4.0, 7.2];
+  const hs = x => { const hw = 2.8 - 0.75 * sstep(6.5, 12.6, x), yb = 0.95 * Math.pow(sstep(7.0, 12.8, x), 1.3), yt = 4.3 - 0.615 * (sp(x - 8.6, 0.15) - 0.075);
+    return [hw, yb, yt - 0.8, hw - 0.6, yt]; };
+  const sec = x => { let [hw, yb, ys, wt, yt] = hs(Math.min(x, XN)), s = 1;
+    if (x > XN) { const u = Math.min(0.995, (x - XN) / (XT - XN)), f = Math.sqrt(1 - u * u), c = (yb + yt) / 2; s = f; [hw, wt] = [hw * f, wt * f]; [yb, ys, yt] = [c + (yb - c) * f, c + (ys - c) * f, c + (yt - c) * f]; }
+    return spshRP(spshIn([[-hw, yb, 0.3 * s], [hw, yb, 0.3 * s], [hw, ys, 0.2 * s], [wt, yt, 0.25 * s], [-wt, yt, 0.25 * s], [-hw, ys, 0.2 * s]], spshGr(x, GR, 0.025, 0.03, 0.018)), 6, 3); };
+  add(spshLoft(spshXs(XB, XN + 0.995 * (XT - XN), 0.1, [...spshGrX(GR, 0.03, 0.018), ...[0.85, 0.92, 0.96, 0.98, 0.99].map(u => XN + u * (XT - XN))]), sec, COL.cap));
+  // the hold: ONE U-shaped wall (an extrude, bevelled ends) from the bulkhead to the tail, its feet swept up 13 deg behind
+  // the ramp hinge (x -9.5) and its top sloping 30 cm; a floor, ribs on the walls, two crates
+  const XH = -9.5, XR = -14.5, tw = x => clamp((XH - x) / (XH - XR), 0, 1), wy = (x, y) => { const t = tw(x), yf = 1.15 * t, yt = 4.3 - 0.3 * t; return yf + y * (yt - yf) / 4.3; };
+  const bs = 0.03, U = spshRPg([[2.8 - bs, bs, 0.3], [2.8 - bs, 3.5, 0.2], [2.2, 4.3 - bs, 0.25], [-2.2, 4.3 - bs, 0.25], [-2.8 + bs, 3.5, 0.2], [-2.8 + bs, bs, 0.3], [-2.4, bs, 0.04], [-2.4, 3.6, 0.15], [2.4, 3.6, 0.15], [2.4, bs, 0.04]], 6, 2);
+  const ug = new THREE.ExtrudeGeometry(new THREE.Shape(U.map(([u, v]) => new THREE.Vector2(u, v))), { depth: XB - XR - 2 * bs, steps: 21, bevelEnabled: true, bevelThickness: bs, bevelSize: bs, bevelSegments: 3, curveSegments: 4 });
+  ug.rotateY(-Math.PI / 2).translate(XB - bs, 0, 0); { const p = ug.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, wy(p.getX(i), p.getY(i))); ug.computeVertexNormals(); }
+  add(tagMesh(ug, 'cap'));
+  add(sfBox(XB - XH + 0.05, 0.44, 4.84, (XB + XH) / 2 - 0.02, 0.01, 0, 'cap', 0.02));
+  for (let x = -4.6; x > XH + 0.2; x -= 0.9) { const r = spshRPg([[2.45, 0.45, 0.02], [2.45, 3.65, 0.15], [-2.45, 3.65, 0.15], [-2.45, 0.45, 0.02], [-2.3, 0.45, 0.02], [-2.3, 3.5, 0.08], [2.3, 3.5, 0.08], [2.3, 0.45, 0.02]], 4, 1);
+    add(tagMesh(new THREE.ExtrudeGeometry(new THREE.Shape(r.map(([u, v]) => new THREE.Vector2(u, v))), { depth: 0.1, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 2, curveSegments: 4 }).rotateY(-Math.PI / 2).translate(x, 0, 0), 'cap')); }
+  add(sfBox(1.2, 1.0, 1.2, -5.0, 0.449, -1.1, 'foot', 0.015)); add(sfBox(1.0, 0.8, 1.0, -5.1, 0.449, 0.6, 'foot', 0.015)); add(sfBox(0.9, 0.7, 0.9, -5.0, 1.448, -1.1, 'foot', 0.015));
+  // the ramp: hinged at the floor's edge (x -9.5, y 0.45), 45 cm thick with a toe wedge that lies flat on the floor when
+  // lowered (14 deg), anti-slip ribs and side curbs; closed it seals the swept-up bottom (-12.95 deg) under a rear door
+  { const Lr = Math.hypot(XH - XR, 1.15), th = rampDown ? Math.asin((0.45 + 0.85 - 0.06 * Math.cos(0.2445)) / Lr) : -Math.atan2(1.15, XH - XR), lt = 0.39 / Math.tan(0.2445), rg = new THREE.Group();
+    const sh = new THREE.Shape([[0, 0], [-Lr, 0], [-Lr, -0.06], [-(Lr - lt), -0.45], [-0.25, -0.45], [0, -0.3]].map(([u, v]) => new THREE.Vector2(u, v)));
+    rg.add(tagMesh(new THREE.ExtrudeGeometry(sh, { depth: 4.7, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 3, curveSegments: 4 }).translate(0, -0.025, -2.35), 'foot'));
+    rg.add(tagMesh(new THREE.CylinderGeometry(0.17, 0.17, 4.6, 32).rotateX(Math.PI / 2).translate(-0.12, -0.25, 0), 'foot'));
+    const ribs = []; for (let s = -0.45; s > -Lr + 0.25; s -= 0.38) ribs.push(sfBox(0.07, 0.05, 4.3, s, -0.02, 0, 'foot', 0.012).geometry); rg.add(spshNS(tagMesh(tcMerge(ribs), 'foot')));
+    for (const z of [-2.24, 2.24]) rg.add(sfBox(Lr - 0.5, 0.14, 0.16, -Lr / 2, -0.03, z, 'foot', 0.012));
+    rg.rotation.z = th; rg.position.set(XH, 0.45, 0); g.add(rg);
+    if (!rampDown) add(sfBox(0.15, 1.92, 4.84, XR + 0.11, 1.61, 0, 'cap', 0.03)); }
+  // the flight deck windows: a frame with three panes on the sloping deck, two side windows a side
+  { const x0 = 8.95, x1 = 10.85, y0 = hs(x0)[4], y1 = hs(x1)[4], e = V(x1 - x0, y1 - y0, 0).normalize(), n = V(-e.y, e.x, 0), zz = V(0, 0, -1), o = V((x0 + x1) / 2, (y0 + y1) / 2, 0), M = new THREE.Matrix4().makeBasis(e, zz, n).setPosition(o), Ls = Math.hypot(x1 - x0, y1 - y0) / 2;
+    const rr = (a, b, c, d, r) => spshRPg([[a, b, r], [c, b, r], [c, d, r], [a, d, r]], 4, 1).map(([u, v]) => new THREE.Vector2(u, v)), fs = new THREE.Shape(rr(-Ls, -1.35, Ls, 1.35, 0.12));
+    const ws = [[-1.25, -0.47], [-0.39, 0.39], [0.47, 1.25]]; for (const [a, b] of ws) fs.holes.push(new THREE.Path(rr(-Ls + 0.13, a, Ls - 0.13, b, 0.08).reverse()));
+    add(tagMesh(new THREE.ExtrudeGeometry(fs, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 3, curveSegments: 4 }).translate(0, 0, -0.02).applyMatrix4(M), 'cap'));   // (a 5 cm frame read as an engraved line in clay)
+    for (const [a, b] of ws) add(tagMesh(new THREE.BoxGeometry(2 * Ls - 0.26, b - a, 0.06).translate(0, (a + b) / 2, 0.0).applyMatrix4(M), 'glass')); }
+  for (const s of [-1, 1]) { const zf = s * 2.79, wx = 5.75, fs = new THREE.Shape([[-1.0, 2.55], [1.0, 2.55], [1.0, 3.35], [-1.0, 3.35]].map(([u, v]) => new THREE.Vector2(u, v)));
+    for (const [a, b] of [[-0.88, -0.06], [0.06, 0.88]]) fs.holes.push(new THREE.Path([[a, 2.66], [a, 3.24], [b, 3.24], [b, 2.66]].map(([u, v]) => new THREE.Vector2(u, v))));
+    const fg = new THREE.ExtrudeGeometry(fs, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 2, curveSegments: 2 }); if (s < 0) fg.rotateY(Math.PI); add(tagMesh(fg.translate(wx, 0, zf), 'cap'));   // (12-07 audit) on the straight side, the panes 2 cm proud of it, not flush (flicker)
+    for (const [a, b] of [[-0.88, -0.06], [0.06, 0.88]]) add(tagMesh(new THREE.BoxGeometry(b - a, 0.58, 0.08).translate(wx + (a + b) / 2, 2.95, s * 2.78), 'glass')); }
+  // a crew hatch on the left side: a raised frame, the door a step lower, a round window, a grab handle
+  { const zf = -2.8, hx = 3.9, fr = new THREE.Shape([[-0.78, 0.28], [0.78, 0.28], [0.78, 2.76], [-0.78, 2.76]].map(([u, v]) => new THREE.Vector2(u, v)));
+    fr.holes.push(new THREE.Path([[-0.58, 0.44], [-0.58, 2.6], [0.58, 2.6], [0.58, 0.44]].map(([u, v]) => new THREE.Vector2(u, v))));
+    add(tagMesh(new THREE.ExtrudeGeometry(fr, { depth: 0.18, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 4, curveSegments: 2 }).rotateY(Math.PI).translate(hx, 0, zf + 0.08), 'cap'));   // (6 cm of relief vanished in clay: a 23 cm frame with 5 cm bevels)
+    add(sfBox(1.12, 2.12, 0.16, hx, 0.46, zf + 0.0, 'cap', 0.03));
+    for (const y of [0.95, 1.6]) add(sfBox(1.0, 0.08, 0.06, hx, y, zf - 0.07, 'cap', 0.015));
+    add(tagMesh(new THREE.TorusGeometry(0.19, 0.035, 16, 48).translate(hx, 2.08, zf - 0.05), 'cap'));
+    add(tagMesh(new THREE.CylinderGeometry(0.17, 0.17, 0.08, 40).rotateX(Math.PI / 2).translate(hx, 2.08, zf - 0.02), 'glass'));
+    for (const y of [0.75, 2.25]) add(tagMesh(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 24).translate(hx - 0.64, y, zf - 0.07), 'cap'));
+    add(spshRod(V(hx + 0.42, 1.15, zf - 0.15), V(hx + 0.42, 1.45, zf - 0.15), 0.025, 'cap', 16));
+    for (const y of [1.15, 1.45]) add(tagMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.12, 16).rotateX(Math.PI / 2).translate(hx + 0.42, y, zf - 0.1), 'cap')); }
+  // a shoulder wing on the hull top (12 % thick, 3 deg anhedral), four engine nacelles hung under it on pylons, wingtip
+  // pods; twin canted fins on the tail, RCS quads on the hull sides, a sensor dome and antennas
+  const wLE = z => 3.2 - 0.35 * (z - 2.0), wTE = z => -2.6 + 0.12 * (z - 2.0), wY = z => 4.0 - 0.052 * Math.max(0, z - 2.0), ZW = 9.0, foil = 0.12;
+  // (contact audit) ONE span tip to tip: two halves rooted at z 1.6 left their root ends 5 cm proud of the hull top
+  add(spshNS(swLoops(spshXs(-(ZW - 0.05), ZW - 0.05, 0.08).map(z => { const a = Math.max(2.0, Math.abs(z)); return spshFoil(wLE(a), wLE(a) - wTE(a), wY(a), foil).map(([x, y]) => [x, y, z]); }), COL.label, false)));
+  for (const s of [-1, 1]) {
+    const tp = [[0.0001, wTE(ZW) - 0.7], [0.12, wTE(ZW) - 0.7], [0.2, wTE(ZW) - 0.66], [0.24, wTE(ZW) - 0.58], [0.25, wTE(ZW) - 0.45]];
+    for (let k = 0; k <= 10; k++) { const u = k / 10; tp.push([0.03 + 0.22 * Math.sqrt(Math.max(0, 1 - Math.pow(u, 2))), wLE(ZW) - 0.6 + 1.6 * u]); }
+    tp.push([0.0001, wLE(ZW) + 1.0]); add(tagMesh(fdLathe(tp, 48).rotateZ(-Math.PI / 2).translate(0, wY(ZW), s * (ZW + 0.05)), 'label'));
+    for (const zc of [4.3, 6.9]) { const R = 0.8, c = wLE(zc) - wTE(zc), xm = wLE(zc) - 0.45 * c, wb = wY(zc) - 5 * foil * c * 0.1 - 0.02, yc = wb - 0.22 - R, xf = wLE(zc) + 1.3;
+      spshNac(add, xf - 6.4, xf, yc, s * zc, R, [0.25, 0.62], 1.15);
+      add(sfBox(c * 0.62, wb - (yc + R) + 0.35, 0.36, xm + 0.1, yc + R - 0.12, s * zc, 'label', 0.015)); } }
+  for (const s of [-1, 1]) { const hs2 = spshXs(-0.12, 2.6, 0.06, [2.56, 2.58, 2.59]), rows = hs2.map(h => { const xl = -10.6 - 2.2 * h / 2.6, c = xl - (-14.3 - 0.1 * h / 2.6), tr = (0.08 - 0.02 * h / 2.6) * (h > 2.56 ? Math.sqrt(Math.max(0.02, 1 - ((h - 2.56) / 0.04) ** 2)) : 1);
+      return spshFoil(xl, c, 0, tr, 0.7).map(([x, y]) => [x, h, -y]); });
+    const m = spshNS(swLoops(rows, COL.label, false)); m.geometry.rotateX(s * 0.35).translate(0, 3.93, s * 1.85); add(m); }
+  for (const s of [-1, 1]) for (const x of [7.7, -13.0]) { const z = s * (x > 0 ? hs(x)[0] : 2.8), y = 3.05;
+    add(sfBox(0.5, 0.45, 0.4, x, y, z + s * 0.12, 'cap', 0.015));
+    const nz = () => fdLathe([[0.05, -0.02], [0.055, 0], [0.072, 0.07], [0.082, 0.1], [0.077, 0.112], [0.064, 0.106], [0.04, 0.05], [0.0001, 0.04]], 32);
+    add(tagMesh(nz().translate(x, y + 0.45, z + s * 0.14), 'liquid')); add(tagMesh(nz().rotateX(Math.PI).translate(x, y, z + s * 0.14), 'liquid'));
+    add(tagMesh(nz().rotateZ(-Math.PI / 2).translate(x + 0.25, y + 0.225, z + s * 0.14), 'liquid')); add(tagMesh(nz().rotateZ(Math.PI / 2).translate(x - 0.25, y + 0.225, z + s * 0.14), 'liquid')); }
+  add(tagMesh(new THREE.CylinderGeometry(0.42, 0.45, 0.1, 64).translate(4.6, 4.3, 0), 'cap')); add(tagMesh(new THREE.SphereGeometry(0.38, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2).translate(4.6, 4.33, 0), 'glass'));
+  { const s = new THREE.Shape([[1.3, 4.22], [0.7, 5.05], [0.4, 5.05], [0.55, 4.22]].map(([u, v]) => new THREE.Vector2(u, v)));
+    add(tagMesh(new THREE.ExtrudeGeometry(s, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 3, curveSegments: 4 }).translate(0, 0, -0.03), 'cap')); }
+  add(spshRod(V(-1.6, 4.2, 0.9), V(-2.4, 5.4, 0.9), 0.022, 'cap', 12));
+  // six lander legs: an oleo primary strut from high on the side out to the pad, two secondary struts from the belly
+  if (!fly) { const gy = -0.85; for (const s of [-1, 1]) for (const x of [7.2, 0.5, -7.6]) { const hw = x > 0 ? hs(x)[0] : 2.8, A = V(x, 1.05, s * (hw - 0.06)), B = V(x, gy + 0.3, s * (hw + 0.85)), d = B.clone().sub(A), L = d.length(), u = d.clone().normalize();
+      const cyl = (P, Q, r, seg = 32) => { const q = Q.clone().sub(P); return add(tagMesh(new THREE.CylinderGeometry(r, r, q.length(), seg, 8).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), q.clone().normalize())).translate((P.x + Q.x) / 2, (P.y + Q.y) / 2, (P.z + Q.z) / 2), 'foot')); };
+      const P1 = A.clone().addScaledVector(u, -0.12), P2 = A.clone().addScaledVector(u, 0.58 * L), P3 = A.clone().addScaledVector(u, 0.46 * L);
+      cyl(P1, P2, 0.16); cyl(P3, B, 0.105); cyl(P2.clone().addScaledVector(u, -0.05), P2.clone().addScaledVector(u, 0.05), 0.2);
+      add(tagMesh(new THREE.SphereGeometry(0.15, 32, 20).translate(B.x, B.y, B.z), 'foot'));
+      add(tagMesh(fdLathe([[0.0001, gy], [0.66, gy], [0.69, gy + 0.01], [0.7, gy + 0.04], [0.69, gy + 0.07], [0.66, gy + 0.085], [0.21, gy + 0.2], [0.15, gy + 0.22], [0.0001, gy + 0.22]], 64), 'foot')).geometry.translate(B.x, 0, B.z);
+      const C = A.clone().addScaledVector(u, 0.72 * L); for (const dx of [-0.85, 0.85]) add(spshRod(V(x + dx, 0.06, s * (hw - 0.45)), C, 0.07, 'foot')); } }
+  return g;
+}
 function spaceshipMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), fly = P.pose === 'fly';
-  // built along x (nose +x), the hull's axis at y 0, then turned so the nose faces +z
-  add(ofLoft(90, t => { const x = -6 + 12 * t, n = Math.max(0, (x + 1) / 7), taper = Math.pow(Math.max(0, 1 - n ** 1.7), 0.65), back = 0.88 + 0.12 * sstep(-6, -4.5, x);
-    const yt = 0.08 + 0.55 * taper + 0.42 * Math.exp(-(((x - 0.8) / 1.7) ** 2)) * sstep(6, 3.5, x), yb = -0.55 * Math.pow(Math.max(0, 1 - Math.max(0, x - 0.5) / 5.5), 0.8) - 0.02;
-    return [x, Math.max(0.012, taper * back), Math.min(yb, yt - 0.03), yt, 0.38]; }, COL.cap, 48));
-  add(tagMesh(new THREE.SphereGeometry(1, 48, 24).scale(1.8, 0.5, 0.55).translate(1.0, 0.7, 0), 'glass'));   // the canopy, its lower half in the hump
-  const ex = (pts, depth, bev) => { const s = new THREE.Shape(pts.map(([u, v]) => new THREE.Vector2(u, v))); return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 2, curveSegments: 4 }); };
-  add(grimEx([[0.6, 0], [-3.0, 4.6], [-4.4, 4.6], [-4.6, 0], [-4.4, -4.6], [-3.0, -4.6]], 0, 0.1, 0.05, 'label'));   // the wings, one plate through the body, 20 cm thick
-  for (const s of [-1, 1]) add(tagMesh(ex([[-4.4, -0.05], [-3.1, -0.05], [-3.75, 1.0], [-4.5, 1.1]], 0.08, 0.03).translate(0, 0, s * 4.45 - 0.04), 'label'));   // a fin on each wing tip
-  add(tagMesh(ex([[-6.1, 0.45], [-3.6, 0.45], [-5.3, 2.0], [-6.3, 2.0]], 0.08, 0.03).translate(0, 0, -0.04), 'label'));   // the tail fin, its foot in the hull
-  for (const s of [-1, 1]) {   // the engine pods: round, a rounded intake at the front, slightly narrower at the nozzle
-    const pod = ofLoft(60, t => { const x = -6.5 + 4.9 * t, r = x > -2.2 ? 0.5 * Math.sqrt(Math.max(0.0004, 1 - ((x + 2.2) / 0.6) ** 2)) : x < -6.0 ? 0.5 - 0.06 * (-6.0 - x) / 0.5 : 0.5; return [x, r, -r, r, r]; }, COL.cap, 32);
-    pod.geometry.translate(0, 0.02, s * 1.15); add(pod);
-    add(tagMesh(new THREE.TorusGeometry(0.4, 0.05, 24, 45).rotateY(Math.PI / 2).translate(-6.47, 0.02, s * 1.15), 'label'));   // the nozzle rim
-    add(tagMesh(new THREE.CylinderGeometry(0.4, 0.4, 0.05, 32).rotateZ(Math.PI / 2).translate(-6.49, 0.02, s * 1.15), 'liquid')); }   // its glow
-  if (!fly) {   // three legs: under the nose and under each wing, pads on the ground 1.6 m below the hull's axis
-    const leg = (A, B, r) => { const d = B.clone().sub(A); add(tagMesh(new THREE.CylinderGeometry(r, r, d.length(), 32).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2), 'foot'));
-      add(tagMesh(new THREE.CylinderGeometry(0.36, 0.42, 0.1, 32).translate(B.x, -1.65, B.z), 'foot')); };
-    leg(V(3.0, -0.2, 0), V(3.25, -1.62, 0), 0.12);
-    for (const s of [-1, 1]) leg(V(-3.2, -0.1, s * 2.2), V(-3.2, -1.62, s * 2.55), 0.15); }
-  g.rotation.y = -Math.PI / 2; g.scale.setScalar(clamp(+P.len || 12, 6, 40) / 12);
+  const fly = P.pose === 'fly', g = P.model === 'hauler' ? spshHauler(fly, P.ramp !== 'up') : spshFighter(fly);
+  const b = new THREE.Box3().setFromObject(g, true), L0 = Math.max(1, b.max.x - b.min.x);
+  g.rotation.y = -Math.PI / 2; g.scale.setScalar(clamp(+P.len || 13, 6, 40) / L0);
   const out = centreGroup(new THREE.Group().add(g));
   if (fly) { const air = clamp(+P.air || 2, 0.5, 20); out.children[0].position.y += air; out.userData.air = air; }
   return out;
