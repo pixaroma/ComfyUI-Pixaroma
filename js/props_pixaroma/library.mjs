@@ -20044,33 +20044,58 @@ const LCJ_ZONES = 'Zones colours: red = the jar, yellow = the lid and its knob, 
 const LCJ_DEF = { lid: 'on' };
 const LCJ_PRESETS = [['Leech jar', {}], ['Leech jar, lid off', { lid: 'off' }]];
 const LCJ_TABS = [{ id: 'shape', name: 'Leech jar', rows: [{ k: 'lid', l: 'Lid', type: 'choice', opts: [['on', 'On'], ['off', 'Off, leeches out']] }] }];
-const leechJarWords = P => `A tall glazed ceramic apothecary leech jar: a footed urn with two loop handles and a domed lid with a knob${P.lid === 'off' ? ', the lid set beside it and leeches climbing out over the rim' : ''}.`;
+const leechJarWords = P => `A tall glazed ceramic apothecary leech jar: a footed urn with a rolled lip, two loop handles and a domed lid with a knob${P.lid === 'off' ? ', the lid set beside it, water inside and leeches clinging to the inner wall, one curled on the water and one crawling down the outside' : ''}.`;
 function leechJarMesh(P) {
   const parts = { cap: [], glass: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), V2 = (x, y) => new THREE.Vector2(x, y), off = P.lid === 'off';
   // the jar (lathe: out along the foot, up the outside over the stem and belly to the neck and lip, across the rim, down the
   // inside to the floor 80 mm up); the belly and the inside are splines so the urn is smooth
   const outer = new THREE.SplineCurve([V2(0.04, 0.055), V2(0.05, 0.07), V2(0.085, 0.1), V2(0.11, 0.15), V2(0.12, 0.2), V2(0.118, 0.24), V2(0.105, 0.28), V2(0.085, 0.31), V2(0.078, 0.325)]).getPoints(48);
   const inner = new THREE.SplineCurve([V2(0.066, 0.325), V2(0.073, 0.31), V2(0.093, 0.28), V2(0.106, 0.24), V2(0.108, 0.2), V2(0.098, 0.15), V2(0.073, 0.1), V2(0.05, 0.085), V2(0.035, 0.08)]).getPoints(48);
-  parts.cap.push(new THREE.LatheGeometry([V2(0.0005, 0), V2(0.07, 0), V2(0.075, 0.006), V2(0.075, 0.02), V2(0.068, 0.028), V2(0.045, 0.04), ...outer, V2(0.078, 0.34), V2(0.086, 0.345), V2(0.086, 0.352), V2(0.066, 0.352), ...inner, V2(0.0005, 0.08)], 64));
+  // (12-07, the user circled the mouth: a wide flat washer) a thickened ROLLED lip and, inside it, a gallery (a ledge 3.5 mm
+  // below the lip's top) the lid's flange sits on, as on the real jars
+  const lip = new THREE.SplineCurve([V2(0.078, 0.33), V2(0.0789, 0.3395), V2(0.0824, 0.3452), V2(0.0843, 0.3494), V2(0.0834, 0.3534), V2(0.0798, 0.3557), V2(0.0764, 0.3547), V2(0.0749, 0.3508), V2(0.0745, 0.3475), V2(0.0735, 0.3463), V2(0.07, 0.3461), V2(0.0676, 0.3452), V2(0.0663, 0.3432), V2(0.066, 0.34)]).getPoints(56);
+  parts.cap.push(new THREE.LatheGeometry([V2(0.0005, 0), V2(0.07, 0), V2(0.075, 0.006), V2(0.075, 0.02), V2(0.068, 0.028), V2(0.045, 0.04), ...outer, ...lip, ...inner, V2(0, 0.08)], 96));
   const rAt = (pts, y) => { for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; if ((a.y - y) * (b.y - y) <= 0) return a.x + (b.x - a.x) * (y - a.y) / ((b.y - a.y) || 1); } return pts[pts.length - 1].x; };
   // the handles: half rings from the shoulder down to the belly, tilted to the wall's slope so both ends sit inside the 12 mm wall
-  for (const s of [-1, 1]) parts.foot.push(new THREE.TorusGeometry(0.036, 0.006, 10, 20, Math.PI).rotateZ(-s * Math.PI / 2 + s * 0.238).translate(s * 0.1045, 0.25, 0));
+  for (const s of [-1, 1]) parts.foot.push(new THREE.TorusGeometry(0.036, 0.006, 14, 40, Math.PI).rotateZ(-s * Math.PI / 2 + s * 0.238).translate(s * 0.1045, 0.25, 0));
   // the lid (lathe: its underside 1 mm into the rim, up the edge, over the dome to the axis) and its knob
-  const lid = [new THREE.LatheGeometry([V2(0.0005, 0.351), V2(0.088, 0.351), V2(0.09, 0.357), V2(0.082, 0.366), V2(0.065, 0.385), V2(0.035, 0.398), V2(0.0005, 0.402)], 64), new THREE.CylinderGeometry(0.008, 0.01, 0.012, 16).translate(0, 0.406, 0), new THREE.SphereGeometry(0.016, 16, 10).translate(0, 0.424, 0)];
-  for (const g of lid) parts.label.push(off ? g.translate(0.24, -0.351, 0) : g);
+  // the lid: a plug 6 mm into the bore, a flange resting on the gallery, its edge flush with the lip's top, a domed top and
+  // a turned knob (one lathe, splined)
+  const lidP = [V2(0, 0.3405), V2(0.0632, 0.3405), V2(0.0645, 0.342), V2(0.0646, 0.3462), V2(0.0731, 0.3464), V2(0.0738, 0.3478)].concat(new THREE.SplineCurve([V2(0.0738, 0.3478), V2(0.0738, 0.354), V2(0.0727, 0.3568), V2(0.068, 0.3605), V2(0.058, 0.372), V2(0.044, 0.385), V2(0.026, 0.395), V2(0.0115, 0.3995)]).getPoints(40).slice(1),
+    new THREE.SplineCurve([V2(0.0095, 0.4), V2(0.0072, 0.406), V2(0.0068, 0.41), V2(0.011, 0.415), V2(0.0158, 0.4235), V2(0.0148, 0.4325), V2(0.009, 0.438), V2(0.003, 0.4398)]).getPoints(36), [V2(0, 0.44)]);
+  const lid = [new THREE.LatheGeometry(lidP, 96)];
+  for (const g of lid) parts.label.push(off ? g.translate(0.24, -0.3405, 0) : g);
   if (off) {
     // the water: the inside's shape 0.5 mm in from the wall, its bottom 0.5 mm into the floor, filled to 270 mm
     const yw = 0.27, wp = [V2(0.0005, 0.0795)]; for (const p of [...inner].reverse()) if (p.y < yw) wp.push(V2(p.x - 0.0005, Math.max(p.y, 0.0795)));
     wp.push(V2(rAt(inner, yw) - 0.0005, yw), V2(0.0005, yw)); parts.liquid.push(new THREE.LatheGeometry(wp, 64));
-    // a leech: a capsule flattened against what it lies on (n = the surface's normal, d = the way it crawls), 1 mm into it
-    const leech = (p, d, n) => { const X = n.clone().normalize(), Y = d.clone().addScaledVector(X, -d.dot(X)).normalize(), Z = X.clone().cross(Y);
-      parts.glass.push(new THREE.CapsuleGeometry(0.0045, 0.035, 4, 12).scale(0.65, 1, 1).applyMatrix4(new THREE.Matrix4().makeBasis(X, Y, Z)).translate(p.x, p.y, p.z)); };
-    // three up the neck's inside (r 66 mm) rearing past the rim; lower down they would hide under the shoulder's overhang
-    for (const [a, y] of [[0.3, 0.336], [2.2, 0.333], [4.0, 0.338]]) { const c = Math.cos(a), sn = Math.sin(a), r = 0.066 - 0.0015; leech(V(r * c, y, r * sn), V(-0.1 * c, 1, -0.1 * sn), V(c, 0, sn)); }
-    const ar = 1.2; leech(V(0.076 * Math.cos(ar), 0.352 + 0.0015, 0.076 * Math.sin(ar)), V(-Math.sin(ar), 0, Math.cos(ar)), V(0, 1, 0));
-    // its normal is the shoulder's real one (the wall slopes in at dr/dy -0.6 there): a level normal stood it upright,
-    // one end through the wall into the jar and the other 14 mm in the air (leech_shoulder.mjs)
-    const ao = 1.75, ro = rAt(outer, 0.3) + 0.0015; leech(V(ro * Math.cos(ao), 0.3, ro * Math.sin(ao)), V(0.55 * Math.cos(ao), -0.83, 0.55 * Math.sin(ao)), V(Math.cos(ao), 0.62, Math.sin(ao)));
+    // (12-07, the user: the leeches were plain capsules standing like pegs) a medicinal leech: a soft flattened body (twice as
+    // wide as thick) lying ALONG what it clings to, tapering to a narrow head, ringed all along, a round sucker under each
+    // end (the back one bigger); path = points on the surface, n(p) = the surface's normal there
+    const leech = (path, n, W) => { const N = path.length - 1, M = 16, rows = [];
+      const T = path.map((p, i) => path[Math.min(N, i + 1)].clone().sub(path[Math.max(0, i - 1)]).normalize());
+      for (let i = 0; i <= N; i++) { const t = i / N, nn = n(path[i]), sd = T[i].clone().cross(nn).normalize(), env = Math.pow(Math.sin(Math.PI * (0.03 + 0.94 * t)), 0.45) * (1 - 0.45 * t * t), ring = 1 + 0.06 * Math.cos(2 * Math.PI * 24 * t);
+        const w = W / 2 * env * ring, h = 0.24 * W * env * ring, c = path[i].clone().addScaledVector(nn, h - 0.0005), r = [];
+        for (let j = 0; j < M; j++) { const ph = 2 * Math.PI * j / M; r.push(c.clone().addScaledVector(sd, w * Math.cos(ph)).addScaledVector(nn, h * Math.sin(ph))); }
+        rows.push(r); }
+      const ends = [[0, -1], [N, 1]].map(([i, s]) => path[i].clone().addScaledVector(T[i], s * W * 0.1).addScaledVector(n(path[i]), 0.0006));
+      const pos = []; const ring = r => r.forEach(v => pos.push(v.x, v.y, v.z)); rows.forEach(ring);
+      const idx = [], k0 = rows.length * M; pos.push(ends[0].x, ends[0].y, ends[0].z, ends[1].x, ends[1].y, ends[1].z);
+      for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * M + j, b = i * M + (j + 1) % M; idx.push(a, a + M, b, b, a + M, b + M); }   // wound so the faces point out
+      for (let j = 0; j < M; j++) { idx.push(k0, j, (j + 1) % M); idx.push(k0 + 1, N * M + (j + 1) % M, N * M + j); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); parts.glass.push(g);
+      for (const [i, rr] of [[1, 0.38 * W], [N - 1, 0.2 * W]]) { const nn = n(path[i]), q = path[i].clone().addScaledVector(nn, 0.0004);
+        parts.glass.push(new THREE.SphereGeometry(rr, 20, 10).scale(1, 0.22, 1).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), nn)).translate(q.x, q.y, q.z)); } };
+    const dR = (pts, y) => (rAt(pts, y + 0.002) - rAt(pts, y - 0.002)) / 0.004;
+    const onIn = (a0, y0, y1, amp) => { const P = []; for (let i = 0; i <= 40; i++) { const t = i / 40, y = y0 + (y1 - y0) * t, a = a0 + amp * Math.sin(Math.PI * 1.4 * t), r = rAt(inner, y) - 0.0002; P.push(V(r * Math.cos(a), y, r * Math.sin(a))); } return P; };
+    const nIn = p => { const a = Math.atan2(p.z, p.x); return V(-Math.cos(a), dR(inner, p.y), -Math.sin(a)).normalize(); };
+    // three clinging to the inside above the water, their heads up under the neck
+    leech(onIn(0.3, 0.275, 0.322, 0.11), nIn, 0.0105); leech(onIn(2.3, 0.273, 0.31, -0.16), nIn, 0.0115); leech(onIn(4.1, 0.282, 0.321, 0.09), nIn, 0.0095);
+    // one curled on the water's surface
+    { const P = []; for (let i = 0; i <= 40; i++) { const a = 0.4 + 3.2 * i / 40; P.push(V(0.012 + 0.024 * Math.cos(a), yw, -0.018 + 0.024 * Math.sin(a))); } leech(P, () => V(0, 1, 0), 0.011); }
+    // one crawling down the outside of the shoulder
+    { const P = [], a0 = 1.75; for (let i = 0; i <= 40; i++) { const t = i / 40, y = 0.318 - 0.052 * t, a = a0 + 0.12 * Math.sin(Math.PI * 1.3 * t), r = rAt(outer, y) + 0.0002; P.push(V(r * Math.cos(a), y, r * Math.sin(a))); }
+      leech(P, p => { const a = Math.atan2(p.z, p.x); return V(Math.cos(a), -dR(outer, p.y), Math.sin(a)).normalize(); }, 0.0105); }
   }
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
@@ -28331,7 +28356,7 @@ const FORGE_ZONES = 'Zones colours: red = brick, glowing coals, yellow = wood: f
 // tall corked bottle, a squat jar, a dropper bottle and a round bottle with paper labels, standing or on a tray.
 // An alembic: a copper pot on a ring stand over a burner, a helm with a swan neck into a receiver flask, lit or cold.
 function apSm(pr) { const m = pr.slice(1, -1); return m.length < 3 ? pr : [pr[0]].concat(new THREE.SplineCurve(m.map(([r, y]) => new THREE.Vector2(r, y))).getPoints((m.length - 1) * 8).map(v => [v.x, v.y]), [pr[pr.length - 1]]); }
-function apJar(add, x, y, z, s, zone) { add(tagMesh(lbRev(apSm([[0.0002, 0], [0.04, 0], [0.045, 0.01], [0.045, 0.13], [0.03, 0.15], [0.03, 0.165], [0.036, 0.17], [0.014, 0.18], [0.0002, 0.19]].map(([r, h]) => [r * s, h * s])), COL.cap, null, 24).geometry.translate(x, y, z), zone)); }
+function apJar(add, x, y, z, s, zone) { add(tagMesh(lbRev(apSm([[0.0002, 0], [0.04, 0], [0.045, 0.01], [0.045, 0.13], [0.03, 0.15], [0.03, 0.165], [0.036, 0.17], [0.03, 0.176], [0.014, 0.181], [0.006, 0.183], [0.0002, 0.185]].map(([r, h]) => [r * s, h * s])), COL.cap, null, 64).geometry.translate(x, y, z), zone)); }   // (12-07) 64 sides (24 showed as a polygon), a rounded lid top
 function apothecaryMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   add(rwBox(1.2, 1.0, 0.45, 0, 0, 0, 'label')); add(rwBox(1.26, 0.04, 0.5, 0, 1.0, 0.01, 'label'));
@@ -28363,31 +28388,75 @@ function balanceScaleMesh(P) {
   if (!t) [[0.1, 0.012, 0.03], [0.13, 0.009, -0.03], [0.07, 0.007, -0.04]].forEach(([x, r, z]) => add(fsCyl(r, 0.025, 'y', x, 0.0615, z, 'cap', 24)));
   return centreGroup(new THREE.Group().add(g));
 }
+// (12-07, the user at 466 %: a bottle's top was a flat disc that shaded like a cone, with a loose ring round it) a glass
+// vessel as ONE lathe: the body's outline up to the neck, a ROLLED lip (a round bead 1 mm proud each side), down the
+// bore and the inside 2.5 mm in from the outside to the inner floor: the mouth is open, dark inside, a wall you can see.
+// apStop = what stands in a mouth: a cork, a rubber dropper bulb on its collar, a ground glass stopper; every flat top
+// has a rounded edge over three rows and a ring in its middle (a flat top straight to the axis shaded as a cone)
+function apGlass(body, th) {   // body: [r, y] from the bottom centre up to the neck's top (rn, yt); -> [profile, outer, rn, yt]
+  const out = apSm(body), [rn, yt] = body[body.length - 1], rb = th / 2 + 0.001, a0 = -Math.acos(th / 2 / rb), cx = rn - th / 2, cy = yt - rb * Math.sin(a0), lip = [];
+  for (let i = 1; i < 18; i++) { const a = a0 + (Math.PI - 2 * a0) * i / 18; lip.push([cx + rb * Math.cos(a), cy + rb * Math.sin(a)]); }
+  const inner = lbInset(out, th).reverse().map(([r, y]) => [r, Math.max(th, y)]);
+  return [out.concat(lip, inner, [[0, th]]), out, rn - th, yt]; }
+function apStop(kind, rb, yt) {   // rb = the bore's radius, yt = the lip's top; -> [profile] (a lathe from the axis round to the axis)
+  if (kind === 'cork') { const r0 = rb - 0.0004, r1 = rb + 0.0011, h = Math.min(0.018, 0.5 * rb + 0.008), y0 = yt - 0.012, y1 = yt + h;
+    return [[0, y0], [r0 - 0.001, y0], [r0, y0 + 0.001], [r1, y1 - 0.0025], [r1 - 0.0004, y1 - 0.0008], [r1 - 0.0014, y1], [r1 * 0.55, y1], [0, y1]]; }   // (poles at r 0: at 0.2 mm a dot showed in the middle of the top)
+  if (kind === 'bulb') return [[0, yt - 0.008], [rb + 0.0045, yt - 0.008], [rb + 0.0052, yt - 0.007], [rb + 0.0052, yt + 0.008], [rb + 0.0042, yt + 0.0095], [0.0055, yt + 0.0098]].concat(
+    apSm([[0.0055, yt + 0.0098], [0.0055, yt + 0.013], [0.0078, yt + 0.019], [0.0088, yt + 0.027], [0.0082, yt + 0.034], [0.0062, yt + 0.039], [0.0034, yt + 0.0412], [0.0012, yt + 0.0416], [0, yt + 0.0417]]).slice(1));   // a screw collar, then the rubber bulb (splined: 13 points read as facets)
+  return [[0, yt - 0.011], [rb - 0.0004, yt - 0.011], [rb, yt + 0.002]].concat(apSm([[rb, yt + 0.002], [0.0055, yt + 0.0045], [0.0045, yt + 0.007], [0.0075, yt + 0.0095], [0.011, yt + 0.0145], [0.0118, yt + 0.02], [0.0105, yt + 0.026], [0.0065, yt + 0.0305], [0.0025, yt + 0.0317], [0, yt + 0.0319]]).slice(1));   // a ground stopper: the plug, a waist, a flattened ball
+}
 function medicineBottlesMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, tray = P.set === 'tray', y0 = tray ? 0.019 : 0;
   if (tray) { add(rwBox(0.5, 0.02, 0.32, 0, 0, 0, 'label')); for (const sz of [-1, 1]) add(rwBox(0.5, 0.04, 0.015, 0, 0.015, sz * 0.153, 'label')); for (const sx of [-1, 1]) add(rwBox(0.015, 0.04, 0.32, sx * 0.243, 0.015, 0, 'label')); }
-  const B = [[[[0.0002, 0], [0.04, 0], [0.065, 0.05], [0.06, 0.09], [0.02, 0.12], [0.016, 0.18], [0.02, 0.185], [0.0002, 0.19]], -0.15, -0.05, 'liquid', 0.06, 0.03],
-    [[[0.0002, 0], [0.035, 0], [0.035, 0.17], [0.015, 0.2], [0.013, 0.225], [0.016, 0.25], [0.0002, 0.25]], -0.03, 0.06, 'glass', 0.12, 0.06],
-    [[[0.0002, 0], [0.05, 0], [0.052, 0.07], [0.04, 0.085], [0.04, 0.1], [0.0002, 0.1]], 0.1, -0.06, 'cap', 0.05, 0.025],
-    [[[0.0002, 0], [0.025, 0], [0.025, 0.08], [0.01, 0.095], [0.008, 0.12], [0.014, 0.125], [0.012, 0.15], [0.0002, 0.155]], 0.19, 0.06, 'liquid', 0.05, 0.02],
-    [[[0.0002, 0], [0.03, 0], [0.045, 0.04], [0.045, 0.08], [0.02, 0.11], [0.016, 0.14], [0.0002, 0.14]], 0.06, 0.03, 'glass', 0.06, 0.03]];
-  for (const [pr, x, z, zone, lh, ly] of B) { add(tagMesh(lbRev(apSm(pr), COL.cap, null, 64).geometry.translate(x, y0, z), zone));
+  // [body to the neck's top, thickness, closure, x, z, zone, label height, label y]: a flask (open), a tall corked bottle, a squat corked
+  // jar, a dropper bottle (screw collar + bulb), a round bottle with a glass stopper
+  const B = [[[[0.0002, 0], [0.04, 0], [0.065, 0.05], [0.06, 0.09], [0.02, 0.12], [0.0165, 0.17], [0.017, 0.18]], 0.0025, null, -0.15, -0.05, 'liquid', 0.06, 0.03],
+    [[[0.0002, 0], [0.035, 0], [0.035, 0.17], [0.015, 0.2], [0.013, 0.225], [0.0135, 0.24]], 0.0025, 'cork', -0.03, 0.06, 'glass', 0.12, 0.06],
+    [[[0.0002, 0], [0.05, 0], [0.052, 0.07], [0.041, 0.085], [0.04, 0.094]], 0.003, 'cork', 0.1, -0.06, 'cap', 0.05, 0.025],
+    [[[0.0002, 0], [0.025, 0], [0.025, 0.08], [0.01, 0.095], [0.0082, 0.105], [0.0082, 0.112]], 0.002, 'bulb', 0.19, 0.06, 'liquid', 0.05, 0.02],
+    [[[0.0002, 0], [0.03, 0], [0.045, 0.04], [0.045, 0.08], [0.02, 0.11], [0.0145, 0.13]], 0.0025, 'stopper', 0.06, 0.03, 'glass', 0.06, 0.03]];
+  for (const [body, th, stop, x, z, zone, lh, ly] of B) { const [pr, sp, rb, yt] = apGlass(body, th);
+    add(tagMesh(lbRev(pr, COL.cap, null, 72).geometry.translate(x, y0, z), zone));
+    if (stop) add(tagMesh(lbRev(apStop(stop, rb, yt), COL.cap, null, 48).geometry.translate(x, y0, z), stop === 'stopper' ? zone : 'label'));
     // (12-06 hunt) the label follows the bottle's own smoothed wall 1 mm out (a straight cylinder at one height's radius: the
     // round-bellied bottle bulged through it and z-fought across the label)
-    const sp = apSm(pr), rAt = yy => { for (let i = 2; i < sp.length; i++) if (sp[i][1] >= yy && sp[i - 1][1] <= yy) { const [ra, ya] = sp[i - 1], [rb, yb] = sp[i]; return ra + (rb - ra) * (yy - ya) / Math.max(1e-9, yb - ya); } return sp[1][0]; };
+    const rAt = yy => { for (let i = 2; i < sp.length; i++) if (sp[i][1] >= yy && sp[i - 1][1] <= yy) { const [ra, ya] = sp[i - 1], [rb2, yb] = sp[i]; return ra + (rb2 - ra) * (yy - ya) / Math.max(1e-9, yb - ya); } return sp[1][0]; };
     const lp = []; for (let i = 0; i <= 16; i++) { const yy = ly + lh / 2 * i / 16; lp.push(new THREE.Vector2(rAt(yy) + 0.0004, yy)); }
     add(tagMesh(new THREE.LatheGeometry(lp, 24, -0.8, 1.6).translate(x, y0, z), 'label')); }
   return centreGroup(new THREE.Group().add(g));
 }
+// (12-07, the user: "fix the alembic": the swan neck only sat on the receiver's neck, which was a closed flat disc; the
+// helm a cone, the burner a cylinder and a cone, the stand a plain rod ring) a copper alembic on its stand: the pot
+// (cucurbit) with a beaded shoulder and two ring handles, a domed helm with a collar and a finial, a swan neck tapering
+// from the helm down INTO the receiver's open, lipped mouth (the beak 2 cm inside it, clear of the glass all round);
+// a three-legged stand (a flat ring band, legs curving out to round feet) over a spirit lamp with a wick collar and a
+// teardrop flame
 function alembicMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  add(tagMesh(new THREE.TorusGeometry(0.09, 0.008, 12, 72).rotateX(Math.PI / 2).translate(0, 0.22, 0), 'glass'));   // (12-03, both: 'facets, polygon rims') more sides on the head, flask and ring
-  for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + 0.4, c = Math.cos(a), s = Math.sin(a); bcStrut(add, fmV(0.09 * c, 0.225, 0.09 * s), fmV(0.17 * c, 0.008, 0.17 * s), 0.012, 'glass', 0.012); }
-  add(fsCyl(0.04, 0.06, 'y', 0, 0.03, 0, 'glass', 32)); if (P.fire !== 'cold') add(tagMesh(new THREE.ConeGeometry(0.025, 0.08, 32, 2).translate(0, 0.1, 0), 'liquid'));
-  add(tagMesh(lbRev(apSm([[0.0002, 0.2], [0.07, 0.2], [0.12, 0.26], [0.13, 0.33], [0.1, 0.4], [0.05, 0.43], [0.05, 0.45], [0.0002, 0.45]]), COL.cap, null, 72).geometry, 'cap'));
-  add(tagMesh(lbRev(apSm([[0.0002, 0.44], [0.06, 0.44], [0.075, 0.5], [0.06, 0.56], [0.0002, 0.58]]), COL.cap, null, 72).geometry, 'cap'));
-  add(gaTube([fmV(0.04, 0.52, 0), fmV(0.18, 0.53, 0), fmV(0.33, 0.42, 0), fmV(0.44, 0.24, 0)], () => 0.011, 8, COL.cap, 40));
-  add(tagMesh(lbRev(apSm([[0.0002, 0], [0.05, 0], [0.08, 0.06], [0.07, 0.13], [0.025, 0.17], [0.022, 0.25], [0.0002, 0.25]]), COL.cap, null, 64).geometry.translate(0.45, 0, 0), 'glass'));
+  const pot = apSm([[0.0002, 0.19], [0.06, 0.19], [0.1, 0.215], [0.125, 0.26], [0.13, 0.32], [0.112, 0.38], [0.075, 0.415], [0.052, 0.43], [0.05, 0.452]]);
+  const rP = y => { for (let i = 1; i < pot.length; i++) if ((pot[i - 1][1] - y) * (pot[i][1] - y) <= 0 && pot[i][1] !== pot[i - 1][1]) return pot[i - 1][0] + (pot[i][0] - pot[i - 1][0]) * (y - pot[i - 1][1]) / (pot[i][1] - pot[i - 1][1]); return 0.1; };
+  // the stand's ring band: the pot sits IN it, its inner top edge 1 mm into the pot's wall (it was buried 2 cm deep)
+  const ri = rP(0.216) - 0.001, ro = ri + 0.016;
+  add(tagMesh(fdLathe([[ri + 0.001, 0.204], [ro - 0.001, 0.204], [ro, 0.206], [ro, 0.214], [ro - 0.001, 0.216], [ri + 0.001, 0.216], [ri, 0.214], [ri, 0.206], [ri + 0.001, 0.204]], 96), 'glass'));
+  for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + 0.4, c = Math.cos(a), s = Math.sin(a), pts = [];
+    for (let i = 0; i <= 12; i++) { const t = i / 12, r = ri + 0.009 + 0.07 * Math.pow(t, 1.6), y = 0.21 - 0.199 * t; pts.push(fmV(r * c, y, r * s)); }
+    add(gaTube(pts, () => 0.0055, 12, COL.glass, 48)); add(tagMesh(new THREE.SphereGeometry(0.011, 24, 16).scale(1, 0.75, 1).translate((ri + 0.079) * c, 0.0083, (ri + 0.079) * s), 'glass')); }   // a leg curving out to a round foot
+  // the spirit lamp: a squat body, a shoulder into a wick collar, the wick and a teardrop flame
+  add(tagMesh(lbRev([[0.0002, 0], [0.042, 0], [0.046, 0.004], [0.047, 0.018], [0.043, 0.032], [0.03, 0.042], [0.014, 0.046], [0.0105, 0.047], [0.0105, 0.058], [0.0085, 0.0595], [0.0035, 0.0595], [0.0035, 0.063], [0.0002, 0.0635]], COL.glass, null, 64).geometry, 'glass'));
+  if (P.fire !== 'cold') { const fl = []; for (let i = 0; i <= 24; i++) { const t = i / 24; fl.push([Math.max(0.0002, 0.0115 * Math.sin(Math.PI * Math.pow(t, 0.55)) * (1 - 0.15 * t)), 0.06 + 0.06 * t]); } fl[fl.length - 1][0] = 0.0002;
+    add(tagMesh(lbRev(fl, COL.glass, null, 48).geometry, 'liquid')); }
+  // the pot: a round body on the ring, a beaded shoulder, a neck the helm sits on; two ring handles
+  add(tagMesh(lbRev(pot.concat([[0.0002, 0.452]]), COL.cap, null, 96).geometry, 'cap'));
+  add(tagMesh(new THREE.TorusGeometry(rP(0.37) + 0.0005, 0.003, 12, 96).rotateX(Math.PI / 2).translate(0, 0.37, 0), 'cap'));   // the riveted seam's bead round the shoulder, ON the wall
+  for (const s of [-1, 1]) add(tagMesh(new THREE.TorusGeometry(0.021, 0.0045, 12, 32, Math.PI).rotateZ(-s * Math.PI / 2).translate(s * (rP(0.31) - 0.005), 0.31, 0), 'cap'));   // a C handle each side, both ends 5 mm into the wall
+  // the helm: a collar over the pot's neck, a dome, a turned finial
+  add(tagMesh(lbRev(apSm([[0.0002, 0.442], [0.058, 0.442], [0.06, 0.45], [0.057, 0.458], [0.066, 0.47], [0.078, 0.5], [0.074, 0.535], [0.056, 0.562], [0.03, 0.578], [0.012, 0.584]]).concat([[0.0085, 0.586], [0.0085, 0.594], [0.012, 0.6], [0.009, 0.609], [0.0002, 0.61]]), COL.cap, null, 96).geometry, 'cap'));
+  // the swan neck from the helm's side down into the receiver: a tapering tube, its beak 2 cm into the open mouth
+  const rx = 0.45, ryt = 0.25, beak = [fmV(0.05, 0.512, 0), fmV(0.14, 0.53, 0), fmV(0.26, 0.48, 0), fmV(0.36, 0.38, 0), fmV(0.43, 0.29, 0), fmV(rx - 0.002, ryt - 0.02, 0)];
+  add(gaTube(beak, t => 0.0135 - 0.0065 * t, 20, COL.cap, 96));
+  // the receiver: a glass flask with an open rolled lip (the beak inside it)
+  const [pr] = apGlass([[0.0002, 0], [0.05, 0], [0.08, 0.06], [0.07, 0.13], [0.027, 0.17], [0.0225, 0.2], [0.0225, ryt]], 0.0025);
+  add(tagMesh(lbRev(pr, COL.cap, null, 72).geometry.translate(rx, 0, 0), 'glass'));
   return centreGroup(new THREE.Group().add(g));
 }
 const APC_DEF = { shelves: 'jars' };
@@ -28405,11 +28474,11 @@ const balanceScaleWords = P => `A brass beam balance scale on a wooden base, two
 const MDB_DEF = { set: 'group' };
 const MDB_PRESETS = [['Medicine bottles', {}], ['Bottles on a tray', { set: 'tray' }]];
 const MDB_TABS = [{ id: 'shape', name: 'Bottles', rows: [{ k: 'set', l: 'Set', type: 'choice', opts: [['group', 'Standing'], ['tray', 'On a tray']] }] }];
-const medicineBottlesWords = P => `Old glass medicine bottles with paper labels: a flask, a tall corked bottle, a squat jar, a dropper bottle and a round bottle${P.set === 'tray' ? ', on a wooden tray' : ''}.`;
+const medicineBottlesWords = P => `Old glass medicine bottles with paper labels: an open flask with a rolled lip, a tall corked bottle, a squat corked jar, a dropper bottle with a rubber bulb and a round bottle with a glass stopper${P.set === 'tray' ? ', on a wooden tray' : ''}.`;
 const ALM_DEF = { fire: 'lit' };
 const ALM_PRESETS = [['Alembic', {}], ['Cold alembic', { fire: 'cold' }]];
 const ALM_TABS = [{ id: 'shape', name: 'Alembic', rows: [{ k: 'fire', l: 'Burner', type: 'choice', opts: [['lit', 'Lit'], ['cold', 'Cold']] }] }];
-const alembicWords = P => `A copper alembic still: a pot on a ring stand${P.fire === 'cold' ? ' over a cold burner' : ' over a lit burner'}, a helm with a swan neck running down into a glass receiver flask.`;
+const alembicWords = P => `A copper alembic still: a round pot with a beaded shoulder and ring handles on a three-legged stand${P.fire === 'cold' ? ' over an unlit spirit lamp' : ' over a lit spirit lamp'}, a domed helm with a swan neck running down into the open mouth of a glass receiver flask.`;
 const APOTHECARY_ZONES = 'Zones colours: red = drawer fronts, the stone mortar, the copper still, some bottles, yellow = wood: the cabinet, trays, the scale base, labels, blue = metal and glass: knobs, jars, the brass mortar, the scale, the stand, purple = coloured jars and bottles, powder, the flame.';
 /* ===== END APOTHECARY ===== */
 /* ======================= CLOCKSHOP (11-27) ======================= */
