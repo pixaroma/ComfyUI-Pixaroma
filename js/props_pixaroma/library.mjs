@@ -5852,7 +5852,7 @@ const ICN_PRESETS = [['Star', {}], ['Heart', { kind: 'heart' }], ['Arrow', { kin
 const ICN_TABS = [{ id: 'shape', name: 'Icon', rows: [{ k: 'kind', l: 'Icon', type: 'choice', opts: ICN_NAMES }, srow('size', 'Size (m)', 0.05, 2, 0.01, { nice: [0.15, 0.6] })] }];
 const iconWords = P => `A thick 3D ${(ICN_NAMES.find(n => n[0] === P.kind) || ICN_NAMES[0])[1].toLowerCase()} icon standing upright, solid with rounded edges, about ${Math.round(P.size * 100)} cm across.`;
 function iconMesh(P) {
-  const k = ICN_SHAPES[P.kind] ? P.kind : 'star', geo = ltSolid(`I${k}`, ICN_SHAPES[k], [-0.5, -0.5, 0.5, 0.5], 'block', 0, 0.16, 0.03).clone(), s = clamp(+P.size || 0.3, 0.05, 2);
+  const k = ICN_SHAPES[P.kind] ? P.kind : 'star', geo = ltSolid(`I${k}`, ICN_SHAPES[k], [-0.5, -0.5, 0.5, 0.5], 'block', 0, 0.16, 0.03, k === 'lightning' ? 0.006 : undefined).clone(), s = clamp(+P.size || 0.3, 0.05, 2);   // (12-07 hunt) the bolt's 24 deg tips are narrower than its two edge rounds for 14 cm: on the 14 mm grid they came out crumpled (a folded card from above), a 6 mm grid
   geo.scale(s, s, s); const m = tagMesh(geo, 'cap'); m.userData.noSoft = true;
   return centreGroup(new THREE.Group().add(m));
 }
