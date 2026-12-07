@@ -15817,10 +15817,13 @@ function bustSurf(dx, dy, dz) {   // a unit direction -> the head's surface poin
     + 0.0032 * G(0, -0.0305, 0.0062, 0.0058) + 0.0072 * (G(0.0115, -0.0365, 0.005, 0.0048) + G(-0.0115, -0.0365, 0.005, 0.0048))
     - 0.0022 * (G(0.0175, -0.035, 0.0022, 0.006) + G(-0.0175, -0.035, 0.0022, 0.006)) - 0.0015 * (G(0.0062, -0.0408, 0.003, 0.0018) + G(-0.0062, -0.0408, 0.003, 0.0018));
   const eu = (ax - 0.031) / 0.0125, ew = Math.max(0, 1 - eu * eu), ey = y - 0.002, es = Math.sqrt(ew);   // across the eye's almond: 0 at its corners
-  const lids = (0.0021 * Math.exp(-((ey - 0.0058 * es) ** 2) / (2 * 0.0013 ** 2)) + 0.001 * Math.exp(-((ey + 0.0047 * es) ** 2) / (2 * 0.0013 ** 2))) * Math.min(1, 3 * ew);   // (round 3) crisper lids round a rounder eyeball   // faded to 0 at the corners
+  // (round 4, the user: still slits) the lids are LEDGES with a cut edge (a sharp step at the lid line, the lid proud of
+  // the eyeball and fading over its fold), round a taller opening: the eyeball shows as a rounded dome between them
+  const sg = t => 1 / (1 + Math.exp(-t)), Lu = 0.0064 * es, Ll = -0.0054 * es, eg = Math.min(1, 3 * ew);
+  const lids = (0.0022 * sg((ey - Lu) / 0.0006) * Math.exp(-(Math.max(0, ey - Lu) ** 2) / (2 * 0.0034 ** 2)) + 0.0012 * sg((Ll - ey) / 0.0006) * Math.exp(-(Math.max(0, Ll - ey) ** 2) / (2 * 0.0028 ** 2))) * eg;   // faded to 0 at the corners
   const d = nose   // the nose (above)
     - 0.0105 * (G(0.031, 0.003, 0.013, 0.009) + G(-0.031, 0.003, 0.013, 0.009))   // the eye sockets
-    + 0.0105 * (G(0.031, 0.002, 0.009, 0.007) + G(-0.031, 0.002, 0.009, 0.007))   // (12-07 hunt) the blank eyeball carved IN the socket, an almond dome under the lid (a separate ball stood out of the face like a bead)
+    + 0.0108 * (G(0.031, 0.002, 0.0092, 0.0078) + G(-0.031, 0.002, 0.0092, 0.0078))   // (12-07 hunt) the blank eyeball carved IN the socket, an almond dome under the lid (a separate ball stood out of the face like a bead)
     + lids   // (12-07 hunt) the lids: a ridge along each almond's upper and lower arc, meeting at the corners
     + 0.006 * G(0, 0.014, 0.017, 0.011) + 0.002 * G(0, 0.013, 0.016, 0.008)   // the nose's root and the brows' middle filled: brow and nose in one line, the classical profile (no crease between the brows)
     - 0.0025 * (G(0.031, 0.0105, 0.012, 0.0026) + G(-0.031, 0.0105, 0.012, 0.0026))   // (12-07 hunt 2) the crease under the brow, over the upper lid: the eyes sit in shadow
@@ -15881,7 +15884,10 @@ function bustMesh() {
   const hair = new THREE.SphereGeometry(1, 300, 220).rotateY(-Math.PI / 2), ha = hair.attributes.position;   // (12-07 hunt) 300 x 220: at 160 x 120 the 28-35 waves a turn, running ACROSS the grid, had under 5 points each and came out stair-stepped
   for (let i = 0; i < ha.count; i++) { v.fromBufferAttribute(ha, i); const dx = v.x, dy = v.y, dz = v.z;
     const line = 0.2 + 0.35 * bustSS(0.3, 0.9, dz) - 0.65 * bustSS(-0.2, -0.8, dz), m = bustSS(0, 0.3, dy - line), th = Math.atan2(-0.835 * dy - 0.55 * dz, dx), ph = Math.acos(clamp(0.55 * dy - 0.835 * dz, -1, 1));   // angles about the WHORL at the back of the crown (about the top, the strands met in a starburst seen from above)
-    const wave = 0.5 + 0.5 * Math.sin(28 * th + 9 * ph + 2.2 * Math.sin(11 * ph + 3 * th)), curl = 0.5 + 0.5 * Math.sin(16 * ph + 3 * Math.sin(14 * th)), cw = clamp((ph - 0.12) / 0.5, 0, 1), off = -0.005 + m * (0.012 + 0.006 * cw * cw * (3 - 2 * cw) * wave * (0.6 + 0.4 * curl));   // the strands fade out at the crown (they met in a starburst)
+    // (round 4, the user: from the back the strands met in a pinwheel) ROWS OF CURLS round the head's vertical axis, the
+    // classical way: rows 0.11 rad apart from the crown down, each row staggered half a curl, a rounded dome per curl
+    const la = Math.acos(clamp(dy, -1, 1)), rr = la / 0.11, ri = Math.round(rr), rf = rr - ri, ring = Math.max(0.12, Math.sin(ri * 0.11)), nc = Math.max(1, Math.round(2 * Math.PI * ring / 0.11)), az = Math.atan2(dz, dx) / (2 * Math.PI) * nc + 0.5 * (ri % 2) + 0.31 * ri, cf = az - Math.round(az), cd = Math.sqrt(rf * rf + (cf * 2 * Math.PI * ring / (0.11 * nc)) ** 2 * nc * nc / (nc * nc));
+    const curlB = Math.pow(Math.max(0, 1 - (cd / 0.48) ** 2), 0.7), off = -0.005 + m * (0.009 + 0.0065 * curlB);   // a dome inside its cell (radius 0.48 < half a cell: it reaches 0 before the next curl takes over, no cliff)   // th, ph kept for the hairline
     const [x, y, z] = bustSurf(dx, dy, dz); ha.setXYZ(i, x + dx * off + hc[0], y + dy * off + hc[1], z + dz * off + hc[2]); }
   hair.computeVertexNormals(); add(tagMesh(hair, 'label'));
   return centreGroup(new THREE.Group().add(g));
