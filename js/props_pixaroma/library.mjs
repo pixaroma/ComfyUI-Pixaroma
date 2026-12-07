@@ -35267,7 +35267,7 @@ function koalaGeo() {
     if (ear < 0.003) ear -= 0.0008 * Math.abs(trNoise3(x * 300, y * 300, z * 300, 41));   // fluffy
     const nose = sdEllF(x, y, z, 0.0295, 0.0735, 0, 0.0055, 0.0088, 0.0062);   // the big spoon nose
     return { body, head: sdMin(sdMin(head, ear, 0.004), nose, 0.002), ear, nose }; };
-  const f0 = (x, y, z0) => { const q = parts(x, y, Math.abs(z0)); return sdMax(sdMin(q.body, q.head, 0.007), -y, 0.001); };
+  const f0 = (x, y, z0) => { const q = parts(x, y, Math.abs(z0)); return sdMax(sdMin(q.body, q.head, 0.007), 0.004 - y, 0.001); };   // (12-07 hunt) cut 4 mm up (then moved down): the seat and both feet sit flat on the floor; cut at 0 the feet only touched it and the koala would tip 4.1 deg (geo TIP)
   // (12-07 hunt) the eyes SET IN: each found on the head by bisection first, then a socket carved round it (the bead sat
   // on the plain ball of the head, 1.3 mm proud: an emoji), the bead sunk so its front is level with the head round it
   const hc = V3(0.012, 0.081, 0), EP = [-1, 1].map(s => { const e = V3(0.7, 0.18, 0.7 * s).normalize(); let a = 0, b = 0.03;
@@ -35281,8 +35281,8 @@ function koalaGeo() {
     else if (q.ear < 0.0012 && x > 0.003) k = COL.label;   // the ear's front (its pale fluffy inside)
     else if (q.body <= m + 1e-9 && x > 0.012 && ((y - 0.042) / 0.02) ** 2 + (z / 0.011) ** 2 < 1) k = COL.label;   // the pale chest
     col.set([k.r, k.g, k.b], i * 3); }
-  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const eyes = tcMerge(EP.map(([c0, e]) => { const c = c0.clone().addScaledVector(e, -0.0022); return new THREE.SphereGeometry(0.0025, 16, 12).translate(c.x, c.y, c.z); }));
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3)); body.translate(0, -0.004, 0);
+  const eyes = tcMerge(EP.map(([c0, e]) => { const c = c0.clone().addScaledVector(e, -0.0022); return new THREE.SphereGeometry(0.0025, 16, 12).translate(c.x, c.y - 0.004, c.z); }));
   return Object.assign(KOALA_GEO, { body, eyes });
 }
 function koalaMesh(P) {
