@@ -45083,6 +45083,23 @@ function ahelmRomGeo() {
       const p = X(z, y), e = 1e-4, pz = X(z + e, y), py = X(z, y + e), tz = pz.map((v, k) => v - p[k]), ty = py.map((v, k) => v - p[k]); let n = [tz[1] * ty[2] - tz[2] * ty[1], tz[2] * ty[0] - tz[0] * ty[2], tz[0] * ty[1] - tz[1] * ty[0]]; if (n[0] * s < 0) n = n.map(v => -v); const l = Math.hypot(...n); return [p, n.map(v => v / l)]; };
     parts.push(hlmPlate(ck, at, 0.006)); }   // the cheek pieces
   return (AHELM_GEO.rom = tcMerge(parts)); }
+// the VIKING helmet from the shell: a 6 mm bowl (the AHELM_C.viking ellipsoid) cut level 83 mm up, a 24 mm brow band all
+// round it (8 mm proud, its foot 5 mm into the bowl), the nasal plate hanging from it, the spectacle guard (two oval rings,
+// a 4.5 mm round tube lying 4 mm out on the bowl's surface carried on down, their tops in the band, meeting the nasal)
+// and a flat ridge 14 mm wide, 4 mm proud, over the top from the band at the front to the band at the back, butting onto its top
+function ahelmVikGeo() {
+  if (AHELM_GEO.vik) return AHELM_GEO.vik;
+  const H = hlmShell((x, y, z) => sdEll(x, y, z, 0, 0.09, 0, 0.1, 0.16, 0.12), [0, 0.09, 0], -Math.PI / 2);
+  const parts = [H.shell([], 0.006, { rimY: 0.083 })];   // (the rim 0.5 mm under the band: a band hanging below the rim had a lip inside the helmet, apart from its outer face)
+  const band = []; for (let i = 0; i < 240; i++) { const a = 2 * Math.PI * i / 240; band.push(H.ray([0, 0.0955, 0], [Math.cos(a), 0, Math.sin(a)])); }
+  parts.push(H.strap(band, 0.012, 0.013, 5 / 13, true, 6));   // the brow band
+  parts.push(roundBoxGeo(0.024, 0.09, 0.012, 0.004).translate(0, 0.015, 0.1215));   // the nasal (its top inside the band, its back 1.5 mm in front of the bowl's inside)
+  for (const s of [-1, 1]) { const ring = []; for (let i = 0; i < 120; i++) { const a = 2 * Math.PI * i / 120; ring.push(H.ray([s * (0.034 + 0.024 * Math.cos(a)), 0.062 + 0.018 * Math.sin(a), 0], [0, 0, 1])); }
+    parts.push(H.strap(ring, 0.0045, 0.009, 0.5 / 9, true, 2)); }   // a spectacle ring
+  const yAt = ph => H.ray([0, 0.09, 0], [0, Math.cos(ph), Math.sin(ph)])[1]; let lo = 1.3, hi = 1.55; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (yAt(m) > 0.1078) lo = m; else hi = m; }
+  const ridge = []; for (let i = 0; i <= 160; i++) { const ph = lo - 2 * lo * i / 160; ridge.push(H.ray([0, 0.09, 0], [0, Math.cos(ph), Math.sin(ph)])); }
+  parts.push(H.strap(ridge, 0.007, 0.009, 5 / 9, false, 6));   // the ridge, its ends butting onto the band's top 0.3 mm above it (ends inside the band crossed it: the band read as passing THROUGH the ridge)
+  return (AHELM_GEO.vik = tcMerge(parts)); }
 function ahelmF(kind) { const [cx, cy, cz, rx, ry, rz] = AHELM_C[kind];
   return (x, y, z) => { const ax = Math.abs(x), fl = kind === 'corinthian' ? 1 + 0.18 * clamp((0.07 - y) / 0.07, 0, 1) ** 1.5 : 1;
     // the Corinthian (12-06 fault hunt: "an egg on a stick"): a dome over STRAIGHT sides that flare at the bottom
@@ -45125,7 +45142,7 @@ const AHELM_TABS = [{ id: 'shape', name: 'Helmet', rows: [{ k: 'kind', l: 'Kind'
 const ahelmWords = P => ({ corinthian: 'An ancient Greek Corinthian bronze helmet covering the whole face, with almond eye openings, a nose guard, long cheek guards and a tall horsehair crest arching over the top', roman: 'A Roman legionary helmet (galea): a rounded metal bowl with a brow ridge, a wide neck guard at the back, cheek pieces and a red crest along the top', viking: 'A Viking helmet: a rounded iron cap with a brow band, a ridge over the top, a nose guard and spectacle rings around the eyes, with no horns' })[P.kind in AHELM_C ? P.kind : 'corinthian'] + (P.stand === 'none' ? '.' : ', on a wooden head stand.');
 function ahelmMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = P.kind in AHELM_C ? P.kind : 'corinthian', [cx, cy, cz, rx, ry, rz] = AHELM_C[k], H0 = 0.3;
-  const hm = k === 'corinthian' ? tagMesh(ahelmCorGeo().clone(), 'glass') : k === 'roman' ? tagMesh(ahelmRomGeo().clone(), 'glass') : tagMesh(mdvSd('ahelm-' + k, ahelmF(k), [-0.13, -0.004, -0.18], [0.13, k === 'corinthian' ? 0.32 : 0.3, 0.17], 0.0016), 'glass'); hm.position.y = H0; add(hm);   // (12-07 bath) a 1.6 mm grid: on 2.6 mm the 6 mm shell (2.3 steps) came out serrated along every cut edge (the user: "look how pixelated")
+  const hm = k === 'corinthian' ? tagMesh(ahelmCorGeo().clone(), 'glass') : k === 'roman' ? tagMesh(ahelmRomGeo().clone(), 'glass') : k === 'viking' ? tagMesh(ahelmVikGeo().clone(), 'glass') : tagMesh(mdvSd('ahelm-' + k, ahelmF(k), [-0.13, -0.004, -0.18], [0.13, k === 'corinthian' ? 0.32 : 0.3, 0.17], 0.0016), 'glass'); hm.position.y = H0; add(hm);   // (12-07 bath) a 1.6 mm grid: on 2.6 mm the 6 mm shell (2.3 steps) came out serrated along every cut edge (the user: "look how pixelated")
   if (k === 'corinthian' || k === 'roman') { const cr = tagMesh((k === 'roman' ? ahelmCrestR() : ahelmCrest()).clone(), 'cap'); cr.position.y = H0; add(cr); }   // the horsehair crest
   // the stand's head form is only a cap high inside the helmet (a whole egg under it made every helmet read as an egg)
   if (P.stand !== 'none') {   // (12-07) "No stand": the helmet alone, its lowest edge on the floor
