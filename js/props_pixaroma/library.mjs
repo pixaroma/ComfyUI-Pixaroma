@@ -35956,16 +35956,20 @@ function mooseGeo() {
       head = sdMin(head, sdEllF(x, y, z, 0.056, 0.138, 0.0125, 0.0035, 0.008, 0.0045), 0.002);   // an ear
       coat = sdMin(coat, head, 0.008); } else coat = Math.min(coat, hb);
     return { coat, legs: Math.min(frontLeg(x, y, z), hindLeg(x, y, z)), antler: antler(x, y, z) }; };
-  const f = (x, y, z0) => { const q = parts(x, y, Math.abs(z0)); return sdMax(Math.min(sdMin(q.coat, q.legs, 0.007), q.antler), -y, 0.0015); };
+  const f0 = (x, y, z0) => { const q = parts(x, y, Math.abs(z0)); return sdMax(Math.min(sdMin(q.coat, q.legs, 0.007), q.antler), -y, 0.0015); };
+  // (12-07 hunt) the eyes SET IN: found on the head by bisection first, a socket carved round each (the bead sat on the
+  // head 1.6 mm proud: an emoji), the bead sunk so its front is about level with the head round it
+  const hc = V3(0.066, 0.128, 0), EP = [-1, 1].map(s => { const e = V3(0.4, 0.3, 0.87 * s).normalize(); let a = 0, b = 0.03;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f0(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
+    return [hc.clone().addScaledVector(e, a), e]; });
+  const f = (x, y, z) => { let d = f0(x, y, z); for (const [c, e] of EP) d = sdMax(d, 0.0036 - Math.hypot(x - c.x - e.x * 0.0013, y - c.y - e.y * 0.0013, z - c.z - e.z * 0.0013), 0.0014); return d; };
   // (1.7 mm: 171 ms; at 1.9 the thinnest parts still clear 0.87 h = 1.65 mm: the sheet's 1.8, the tine tips' 2.1)
   const body = sdNets(f, [-0.07, -0.004, -AB[5] - 0.004], [0.112, AB[4] + 0.004, AB[5] + 0.004], 0.0019), p = body.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = Math.abs(p.getZ(i)), q = parts(x, y, z), m = Math.min(q.coat, q.legs, q.antler);
     const k = q.antler <= m + 1e-9 ? COL.foot : q.legs <= m + 1e-9 && y < 0.007 ? COL.cap : q.legs <= m + 1e-9 && y < 0.055 ? COL.label : COL.glass;
     col.set([k.r, k.g, k.b], i * 3); }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const hc = V3(0.066, 0.128, 0), eyes = tcMerge([-1, 1].map(s => { const e = V3(0.4, 0.3, 0.87 * s).normalize(); let a = 0, b = 0.03;
-    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (f(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
-    const c = hc.clone().addScaledVector(e, a - 0.001); return new THREE.SphereGeometry(0.0026, 10, 8).translate(c.x, c.y, c.z); }));
+  const eyes = tcMerge(EP.map(([c0, e]) => { const c = c0.clone().addScaledVector(e, -0.0025); return new THREE.SphereGeometry(0.0029, 16, 12).translate(c.x, c.y, c.z); }));
   return (MOOSE_GEO = { body, eyes });
 }
 function mooseMesh() {
