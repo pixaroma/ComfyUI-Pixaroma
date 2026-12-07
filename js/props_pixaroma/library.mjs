@@ -33452,26 +33452,51 @@ const penguinWords = P => `${P.count === 'two' ? 'Two penguins standing side by 
 const PENGUIN_GEO = {};
 function penguinGeo() {
   if (PENGUIN_GEO.body) return PENGUIN_GEO;
-  const beakA = [0.021, 0.094, 0], beakB = [0.043, 0.09, 0];
-  const f = (x, y, z0) => { const z = Math.abs(z0);
-    let d = sdMin(sdEllF(x, y, z, 0, 0.042, 0, 0.036, 0.042, 0.033), sdEllF(x, y, z, 0.004, 0.088, 0, 0.024, 0.027, 0.023), 0.022);   // body + head
-    d = sdMin(d, sdConeF(x, y, z, beakA, beakB, 0.0065, 0.0012), 0.004);   // the beak
+  // (12-07, the user: "fix the penguin": a faceted bead eye stuck ON the head, the beak's base torn, the head one blob)
+  // The head now has a FOREHEAD sloping into the bill and full CHEEKS; the bill is two mandibles along a curved
+  // culmen (the upper one hooks a little over the lower at the tip, the GAPE a crisp line between them that fades at
+  // the mouth corner), taller than wide like a real penguin's, its tip 1.6 mm round; the eyes sit INTO sockets with
+  // a raised lid ring round each; meshed on a 1.1 mm grid (the 1.2 mm tip on 1.8 mm tore)
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const UP = [[0.0195, 0.0935, 0, 0.0056], [0.029, 0.0936, 0, 0.0042], [0.0375, 0.092, 0, 0.0028], [0.043, 0.0894, 0, 0.0019], [0.0452, 0.0876, 0, 0.0015]];   // the upper bill (x, y, z, r)
+  const LO = [[0.020, 0.0872, 0, 0.0040], [0.029, 0.0877, 0, 0.0030], [0.037, 0.0879, 0, 0.0021], [0.0428, 0.0876, 0, 0.0012]];   // the lower bill
+  const chain = (x, y, z, C, kz) => { let d = Infinity; for (let i = 1; i < C.length; i++) d = Math.min(d, sdRConeF(x, y, z * kz, C[i - 1], C[i], C[i - 1][3], C[i][3])); return d; };
+  const upper = (x, y, z) => chain(x, y, z, UP, 1.2), lower = (x, y, z) => chain(x, y, z, LO, 1.2);
+  const bill = (x, y, z) => sdMin(upper(x, y, z), lower(x, y, z), 0.0016);   // a crisp gape line between them
+  const head = (x, y, z) => { let d = sdEllF(x, y, z, 0.004, 0.088, 0, 0.024, 0.026, 0.023);
+    d = sdMin(d, sdEllF(x, y, z, 0.013, 0.0905, 0, 0.013, 0.012, 0.0145), 0.009);   // the forehead and face, sloping into the bill
+    d = sdMin(d, sdEllF(x, y, z, 0.010, 0.0835, 0.0105, 0.011, 0.009, 0.0085), 0.008);   // a full cheek each side
+    return d; };
+  const f0 = (x, y, z0) => { const z = Math.abs(z0);
+    let d = sdMin(sdEllF(x, y, z, 0, 0.042, 0, 0.036, 0.042, 0.033), head(x, y, z), 0.022);   // body + head
+    d = sdMin(d, bill(x, y, z), 0.0035);   // the bill grows out of the face
     d = sdMin(d, sdEllF(x, y, z, -0.004, 0.054, 0.0305, 0.012, 0.029, 0.0045), 0.008);   // a flipper hugging the side (further out read as a shield)
     d = sdMin(d, sdEllF(x, y, z, 0.022, 0.0045, 0.012, 0.015, 0.0045, 0.0105), 0.005);   // a flat foot in front
     d = sdMin(d, sdEllF(x, y, z, -0.035, 0.011, 0, 0.012, 0.005, 0.011), 0.006);   // the short tail
     return sdMax(d, -y, 0.002); };
-  const g = sdNets(f, [-0.055, -0.004, -0.05], [0.052, 0.122, 0.05], 0.0018), p = g.attributes.position, c = new Float32Array(p.count * 3);
+  // the eyes: each found on the head by bisection, a socket carved in for the bead, a smooth lid ring (a torus, too
+  // fine for the grid: in the field it came out ragged) laid round the socket's edge
+  const hc = V3(0.006, 0.0925, 0), EP = [V3(0.50, 0.16, 0.85).normalize()].map(e => { let a = 0, b = 0.04;
+    for (let i = 0; i < 32; i++) { const m = (a + b) / 2; if (f0(hc.x + e.x * m, hc.y + e.y * m, hc.z + e.z * m) < 0) a = m; else b = m; }
+    return [hc.clone().addScaledVector(e, a), e]; });
+  const f = (x, y, z0) => { const z = Math.abs(z0); let d = f0(x, y, z0);
+    for (const [c, e] of EP) d = sdMax(d, 0.0036 - Math.sqrt((x - c.x - e.x * 0.0013) ** 2 + (y - c.y - e.y * 0.0013) ** 2 + (z - c.z - e.z * 0.0013) ** 2), 0.002);   // the socket
+    return d; };
+  const g = sdNets(f, [-0.055, -0.004, -0.05], [0.052, 0.122, 0.05], 0.0009), p = g.attributes.position, c = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = Math.abs(p.getZ(i));
-    const beak = sdConeF(x, y, z, beakA, beakB, 0.0065, 0.0012) < 0.0008, foot = y < 0.009 && x > 0.008 && z < 0.026;
+    const beak = bill(x, y, z) < 0.0009 && x > 0.017, foot = y < 0.009 && x > 0.008 && z < 0.026;
     const belly = x > 0.006 + 0.55 * z - 0.02 * Math.max(0, 0.06 - y) / 0.06 && y < 0.1 && z < 0.03;   // the white front, wider low down
     const k = beak || foot ? COL.cap : belly ? COL.label : COL.glass; c[i * 3] = k.r; c[i * 3 + 1] = k.g; c[i * 3 + 2] = k.b; }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3)); PENGUIN_GEO.body = g;
-  PENGUIN_GEO.eyes = tcMerge([-1, 1].map(s => new THREE.SphereGeometry(0.0034, 12, 9).translate(0.0195, 0.098, s * 0.0118)));
+  PENGUIN_GEO.eyes = tcMerge([-1, 1].flatMap(s => EP.map(([c0, e]) => { const q = c0.clone().addScaledVector(e, -0.0019); return new THREE.SphereGeometry(0.003, 32, 24).translate(q.x, q.y, s * q.z); })));
+  PENGUIN_GEO.lids = tcMerge([-1, 1].flatMap(s => EP.map(([c0, e]) => { const q = c0.clone().addScaledVector(e, -0.0006), t = new THREE.TorusGeometry(0.0035, 0.0008, 14, 56);
+    t.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), V3(e.x, e.y, s * e.z)))); return t.translate(q.x, q.y, s * q.z); })));
+  { const [c0] = EP[0]; PENGUIN_GEO.lidZone = c0.x > 0.006 + 0.55 * c0.z && c0.y < 0.1 && c0.z < 0.03 ? 'label' : 'glass'; }   // the lids take the colour of the face round them
   return PENGUIN_GEO;
 }
 function penguinMesh(P) {
   const G = penguinGeo(), g = new THREE.Group();
-  const one = () => { const b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true; return new THREE.Group().add(b, tagMesh(G.eyes.clone(), 'foot')); };
+  const one = () => { const b = tagMesh(G.body.clone(), 'body'); b.userData.noSoft = true; return new THREE.Group().add(b, tagMesh(G.eyes.clone(), 'foot'), tagMesh(G.lids.clone(), G.lidZone)); };
   const a = one(); a.rotation.y = -0.4; g.add(a);
   if (P.count === 'two') { const b = one(); b.scale.setScalar(0.85); b.rotation.y = -0.1; b.position.set(-0.02, 0, -0.085); g.add(b); }
   return centreGroup(new THREE.Group().add(g));
