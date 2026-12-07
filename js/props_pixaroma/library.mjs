@@ -38350,13 +38350,19 @@ function lshipMesh(P) {
 // leaning back 15 deg; the body an upright egg with a full chest, the head turned to its right with a hooked beak, a
 // tail fanned down behind, feathered legs with talons round a thunderbolt bundle. The body is a 3.5 mm shape field, the
 // wings meshes (in a field the feather lobes came out as steps)
+const aqAP = (t, s, u) => [0.008 + t * 0.78 + s * 0.616, 0.228 - t * 0.12 + u, 0.02 + t * 0.61 - s * 0.788];   // a point on the eagle's turned head (hc + t d + s side + u up)
 function aquiF2(x, y, z) {
   const ax = Math.abs(x), hc = [0.008, 0.228, 0.02], d = [0.78, -0.12, 0.61];
   let f = sdEll(x, y, z, 0, 0.12, 0.005, 0.05, 0.085, 0.055);   // the body
   f = sdMin(f, sdEll(x, y, z, 0, 0.07, 0.016, 0.045, 0.045, 0.045), 0.02);   // the belly over the legs
   f = sdMin(f, sdEll(x, y, z, hc[0], hc[1], hc[2], 0.033, 0.032, 0.037), 0.025);   // the head on its neck
-  f = sdMin(f, sdCap(x, y, z, [hc[0] + 0.018 * d[0], hc[1] + 0.018 * d[1], hc[2] + 0.018 * d[2]], [hc[0] + 0.052 * d[0], hc[1] + 0.052 * d[1], hc[2] + 0.052 * d[2]], 0.012), 0.006);   // the beak
-  f = sdMin(f, sdCap(x, y, z, [hc[0] + 0.054 * d[0], hc[1] + 0.054 * d[1] + 0.002, hc[2] + 0.054 * d[2]], [hc[0] + 0.062 * d[0], hc[1] + 0.062 * d[1] - 0.018, hc[2] + 0.062 * d[2]], 0.006), 0.005);   // its hook
+  // (12-07 hunt) the head's features on its own axes (aqAP: forward, to its side, up; it is turned to its right): a beak
+  // deep at the root tapering to a hook curling down, brow ridges over carved eye sockets (a ball with a blunt round beak
+  // read as a chick)
+  f = sdMin(f, sdRConeF(x, y, z, aqAP(0.016, 0, 0.003), aqAP(0.05, 0, -0.003), 0.014, 0.0065), 0.006);   // the beak
+  f = sdMin(f, sdCap(x, y, z, aqAP(0.049, 0, -0.001), aqAP(0.056, 0, -0.014), 0.0052), 0.005);   // its hook
+  for (const sg of [-1, 1]) { f = sdMin(f, sdCap(x, y, z, aqAP(-0.004, sg * 0.024, 0.017), aqAP(0.024, sg * 0.019, 0.013), 0.0065), 0.006);   // a brow ridge
+    f = sdMax(f, -sdEll(x, y, z, ...aqAP(0.013, sg * 0.029, 0.005), 0.0065, 0.0065, 0.0065), 0.0045); }   // an eye socket under it (soft rim: a sharp one read as a goggle)
   f = sdMin(f, sdEll(x, y, z, 0, 0.035, -0.055, 0.034, 0.055, 0.011), 0.012);   // the tail, fanned down behind
   f = sdMin(f, sdCap(ax, y, z, [0.024, 0.065, 0.018], [0.026, 0.024, 0.028], 0.012), 0.01);   // the feathered legs
   for (const [dz, dy] of [[0.018, -0.012], [0.012, -0.014], [-0.012, -0.008]]) f = sdMin(f, sdCap(ax, y, z, [0.026, 0.022, 0.028], [0.026 + 0.004, 0.022 + dy, 0.028 + dz], 0.0042), 0.003);   // the talons round the bolt
@@ -38393,7 +38399,8 @@ function aquiMesh(P) {
   add(tagMesh(roundBoxGeo(0.1, 0.12, 0.1, 0.01).translate(0, 0.04, 0), 'foot'));
   add(chBar(mdvV(0, 0.1, 0), mdvV(0, top + 0.005, 0), 0.02, 0.018, 14, 'glass', false));
   add(tagMesh(new THREE.CylinderGeometry(0.045, 0.05, 0.03, 32).translate(0, top + 0.01, 0), 'label'));   // the round plinth on the pole top
-  const e = tagMesh(mdvSd('aquila2', aquiF2, [-0.15, -0.004, -0.08], [0.15, 0.27, 0.09], 0.0035), 'label'); e.position.y = top + 0.022; add(e);
+  const e = tagMesh(mdvSd('aquila2', aquiF2, [-0.15, -0.004, -0.08], [0.15, 0.27, 0.09], 0.0025), 'label'); e.position.y = top + 0.022; add(e);   // (12-07 hunt) 2.5 mm (3.5 had under 3 steps across the brow and the eye sockets)
+  for (const sg of [-1, 1]) { const p = aqAP(0.013, sg * 0.0255, 0.005); add(tagMesh(new THREE.SphereGeometry(0.0055, 16, 12).translate(p[0], p[1] + top + 0.022, p[2]), 'label')); }   // an eye in each socket
   const w = tagMesh(aquiWingGeo().clone(), 'label'); w.position.y = top + 0.022; add(w);
   add(tagMesh(roundBoxGeo(0.24, 0.12, 0.015, 0.006).translate(0, 1.7, 0.026), 'glass')); add(tagMesh(roundBoxGeo(0.2, 0.08, 0.008, 0.003).translate(0, 1.72, 0.036), 'glass'));
   add(tagMesh(new THREE.TorusGeometry(0.07, 0.01, 8, 45).translate(0, 1.55, 0.028), 'label'));
