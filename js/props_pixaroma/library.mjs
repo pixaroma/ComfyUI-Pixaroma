@@ -5592,27 +5592,68 @@ function spaceHelmetMesh(P) {
     const t = b.clone().add(e.clone().multiplyScalar(0.14)); add(tagMesh(new THREE.SphereGeometry(0.006, 14, 10).translate(t.x, t.y, t.z), 'foot')); }
   return centreGroup(g);
 }
-// ENERGY CELL (a sci-fi power cell standing upright, 24 cm or 16 cm tall, 9.2 cm across): two machined end caps (turned
-// profiles with two grooves and a neck), a glass tube between them, a cage of four bars with two rings, a terminal on
-// top, a small status light on the bottom cap, an optional carry handle arching over the top.
-const ECL_ZONES = 'Zones colours: red = the end caps, blue = the glass tube and the status light, green = the cage bars, rings and handle, yellow = the terminal.';
-const ECL_DEF = { len: 'tall', cage: 'yes', handle: 'no' };
-const ECL_PRESETS = [['Energy cell', {}], ['Short energy cell', { len: 'short' }], ['Energy cell with a handle', { handle: 'yes' }], ['Open glass cell', { cage: 'no' }]];
-const ECL_TABS = [{ id: 'shape', name: 'Energy cell', rows: [{ k: 'len', l: 'Size', type: 'choice', opts: [['tall', 'Tall 24 cm'], ['short', 'Short 16 cm']] }, { k: 'cage', l: 'Cage', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'handle', l: 'Handle', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
-const energyCellWords = P => `A ${P.len === 'short' ? 'short' : 'tall'} sci-fi energy cell standing upright: a glass tube between two machined metal end caps${P.cage === 'yes' ? ', a cage of four bars and two rings around the glass' : ''}, a terminal on top, a small status light${P.handle === 'yes' ? ', a carry handle arching over the top' : ''}.`;
+// ENERGY CELL (a sci-fi power cell standing upright, 24 cm or 16 cm tall, 9.2 cm across). (12-07 sci-fi pass, the user:
+// the sci-fi props were "rather basic, like a toy". Every prop material is OPAQUE, so nothing inside the glass can show:
+// the detail is on the outside, after real high-voltage hardware: a porcelain bushing with sheds, battery posts with
+// nuts, bolted cage lugs.) Two machined end caps (a turned profile with a groove; the top one with a knurled grip band and
+// six hex bolts on its face, the bottom one with a four-bar charge gauge in a frame), a gasket where the glass enters each
+// cap, the glass tube, a cage of four bars in bolted lugs with collars, and on top either an insulator (three sheds under
+// a domed contact) or two battery posts (an insulator collar, a threaded post, a hex nut, + and - marks); an optional
+// bail handle on two pivots with a ribbed grip.
+const ECL_ZONES = 'Zones colours: red = the end caps, blue = the glass tube and the charge gauge bars, green = the cage bars, the collars, the lugs and the handle, yellow = the contact, the posts and nuts, the bolts, the flange and the handle pivots, purple = the gaskets, the insulator sheds, the gauge frame, the knurled grip band and the handle grip.';
+const ECL_DEF = { len: 'tall', top: 'bushing', cage: 'yes', handle: 'no' };
+const ECL_PRESETS = [['Energy cell', {}], ['Short energy cell', { len: 'short', top: 'posts' }], ['Energy cell with a handle', { handle: 'yes' }], ['Open glass cell', { cage: 'no' }]];
+const ECL_TABS = [{ id: 'shape', name: 'Energy cell', rows: [{ k: 'len', l: 'Size', type: 'choice', opts: [['tall', 'Tall 24 cm'], ['short', 'Short 16 cm']] }, { k: 'top', l: 'Top', type: 'choice', opts: [['bushing', 'Insulator contact'], ['posts', 'Two posts']] }, { k: 'cage', l: 'Cage', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'handle', l: 'Handle', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
+const energyCellWords = P => `A ${P.len === 'short' ? 'short' : 'tall'} sci-fi energy cell standing upright: a glass tube between two machined metal end caps with gaskets, a knurled grip band and six hex bolts on the top cap, a charge gauge with four glowing bars on the bottom cap${P.cage === 'yes' ? ', a cage of four bars in bolted lugs with collars round the glass' : ''}, ${P.top === 'posts' ? 'two battery posts with hex nuts and plus and minus marks on top' : 'an insulator with three sheds under a domed contact on top'}${P.handle === 'yes' ? ', a bail handle with a ribbed grip on two pivots' : ''}.`;
+// a hex head / nut standing on y 0..h, chamfered top and bottom (a 6-sided lathe)
+function eclHex(r, h) { return fdLathe([[0.0002, 0], [r * 0.86, 0], [r, h * 0.3], [r, h * 0.7], [r * 0.86, h], [0.0002, h]], 6); }
 function energyCellMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = P.len === 'short' ? 0.16 : 0.24;
   const cap = [[0.0002, 0], [0.043, 0], [0.046, 0.003], [0.046, 0.014], [0.0435, 0.016], [0.0435, 0.02], [0.046, 0.022], [0.046, 0.034], [0.044, 0.037], [0.0395, 0.039], [0.0395, 0.047], [0.036, 0.05], [0.0002, 0.05]];
   add(lbRev(cap, COL.cap, null, 64)); add(lbRev(cap.map(([r, y]) => [r, H - y]).reverse(), COL.cap, null, 64));
+  const gk = [[0.0318, 0.049], [0.0365, 0.049], [0.0365, 0.0515], [0.0348, 0.053], [0.0318, 0.053]];
+  add(tagMesh(fdLathe(gk, 64), 'liquid')); add(tagMesh(fdLathe(gk.map(([r, y]) => [r, H - y]).reverse(), 64), 'liquid'));
   add(tagMesh(new THREE.CylinderGeometry(0.032, 0.032, H - 0.096, 64, 10).translate(0, H / 2, 0), 'glass'));
-  add(tagMesh(new THREE.CylinderGeometry(0.012, 0.014, 0.016, 32, 2).translate(0, H + 0.007, 0), 'label'));
-  add(tagMesh(new THREE.CylinderGeometry(0.017, 0.017, 0.004, 32).translate(0, H + 0.0155, 0), 'label'));
-  add(sfBox(0.016, 0.007, 0.004, 0, 0.0245, 0.0447, 'glass', 0.001));
-  if (P.cage === 'yes') { for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2; add(tagMesh(new THREE.CylinderGeometry(0.0042, 0.0042, H - 0.07, 12, 24).translate(0.0385 * Math.cos(a), H / 2, 0.0385 * Math.sin(a)), 'foot')); }
-    for (const f of [1 / 3, 2 / 3]) add(tagMesh(new THREE.TorusGeometry(0.0385, 0.0028, 10, 72).rotateX(Math.PI / 2).translate(0, H * f, 0), 'foot')); }
-  if (P.handle === 'yes') { const pts = []; for (let k = 0; k <= 32; k++) { const t = Math.PI * k / 32; pts.push(new THREE.Vector3(0.03 * Math.cos(t), H - 0.004 + 0.055 * Math.sin(t), 0)); }
-    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 64, 0.0045, 12, false), 'foot'));
-    for (const q of [pts[0], pts[pts.length - 1]]) add(tagMesh(new THREE.SphereGeometry(0.0045, 12, 8).translate(q.x, q.y, q.z), 'foot')); }
+  // the knurl moves only the band's face (r 0.0466); a ring at r 0.0462 (just outside the cap) stays round at each end, so
+  // the band meets the cap on one height (a knurled chamfer crossed the cap at a wavy line)
+  const kn = fdLathe([[0.0442, H - 0.0135], [0.0462, H - 0.0133], [0.0466, H - 0.0125], [0.0466, H - 0.0045], [0.0462, H - 0.0037], [0.0442, H - 0.0035]], 240), kp = kn.attributes.position;
+  for (let i = 0; i < kp.count; i++) { const x = kp.getX(i), z = kp.getZ(i), r = Math.hypot(x, z); if (r < 0.0463) continue; const k = 1 + 0.00028 * Math.cos(60 * Math.atan2(z, x)) / r; kp.setX(i, x * k); kp.setZ(i, z * k); }
+  kn.computeVertexNormals(); add(tagMesh(kn, 'liquid'));
+  for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; add(tagMesh(eclHex(0.0032, 0.0024).translate(0.029 * Math.cos(a), H - 0.0004, 0.029 * Math.sin(a)), 'label')); }
+  // the charge gauge on the bottom cap's front band: a frame lifted off the round face, four glowing bars inside it
+  const gy = 0.028, fr = pkRR(0.021, 0.011, 0.002); fr.holes.push(pkRR(0.017, 0.006, 0.001));
+  add(tagMesh(new THREE.ExtrudeGeometry(fr, { depth: 0.0032, bevelEnabled: true, bevelThickness: 0.0004, bevelSize: 0.0004, bevelSegments: 2, curveSegments: 6 }).translate(0, gy, 0.0439), 'liquid'));
+  for (const x of [-0.0063, -0.0021, 0.0021, 0.0063]) add(sfBox(0.003, 0.0045, 0.003, x, gy - 0.00225, 0.0458, 'glass', 0.0005));
+  if (P.cage === 'yes') { const R = 0.0385;
+    for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2, c = Math.cos(a), s = Math.sin(a);
+      add(tagMesh(new THREE.CylinderGeometry(0.0042, 0.0042, H - 0.08, 32, 2).translate(R * c, H / 2, R * s), 'foot'));
+      for (const y0 of [0.036, H - 0.05]) { const lug = sfBox(0.011, 0.014, 0.012, 0, y0, 0, 'foot', 0.0025, 0.002); lug.geometry.rotateY(-a).translate(R * c, 0, R * s); add(lug);
+        add(tagMesh(eclHex(0.0028, 0.0024).rotateZ(-Math.PI / 2).rotateY(-a).translate(0.0434 * c, y0 + 0.007, 0.0434 * s), 'label')); } }
+    for (const f of (H < 0.2 ? [0.5] : [1 / 3, 2 / 3])) { const y = H * f; add(tagMesh(fdLathe([[0.0318, y - 0.0035], [0.0425, y - 0.0035], [0.0436, y - 0.0024], [0.0436, y + 0.0024], [0.0425, y + 0.0035], [0.0318, y + 0.0035]], 64), 'foot')); }
+  } else for (const f of (H < 0.2 ? [0.5] : [1 / 3, 2 / 3])) { const y = H * f; add(tagMesh(fdLathe([[0.0315, y - 0.003], [0.0328, y - 0.0028], [0.0337, y - 0.0015], [0.034, y], [0.0337, y + 0.0015], [0.0328, y + 0.0028], [0.0315, y + 0.003]], 64), 'glass')); }
+  if (P.top === 'posts') {
+    for (const s of [-1, 1]) { const x = s * 0.018;
+      add(tagMesh(fdLathe([[0.0002, H - 0.001], [0.0085, H - 0.001], [0.0092, H + 0.001], [0.0092, H + 0.004], [0.0082, H + 0.0055], [0.0002, H + 0.0055]], 40).translate(x, 0, 0), 'liquid'));
+      const th = [[0.0002, H + 0.004]]; for (let i = 0; i <= 18; i++) th.push([i % 2 ? 0.0049 : 0.0043, H + 0.005 + i * 0.0007]); th.push([0.0044, H + 0.0185], [0.0028, H + 0.0198], [0.0002, H + 0.0202]);
+      add(tagMesh(fdLathe(th, 40).translate(x, 0, 0), 'label'));
+      add(tagMesh(eclHex(0.0078, 0.004).translate(x, H + 0.0072, 0), 'label'));
+      add(sfBox(0.008, 0.0012, 0.002, x, H - 0.0002, 0.021, 'label', 0.0004));
+      if (s > 0) add(sfBox(0.002, 0.0012, 0.008, x, H - 0.0002, 0.021, 'label', 0.0004)); }
+  } else {
+    add(tagMesh(fdLathe([[0.0002, H - 0.001], [0.019, H - 0.001], [0.0205, H + 0.0005], [0.0205, H + 0.0025], [0.019, H + 0.004], [0.0002, H + 0.004]], 64), 'label'));
+    const ins = [[0.0002, H + 0.003], [0.0075, H + 0.003]]; for (const y0 of [H + 0.006, H + 0.0135, H + 0.021]) ins.push([0.0075, y0], [0.017, y0 + 0.0008], [0.0178, y0 + 0.0018], [0.017, y0 + 0.0026], [0.0075, y0 + 0.0062]); ins.push([0.0075, H + 0.03], [0.0002, H + 0.03]);
+    add(tagMesh(fdLathe(ins, 64), 'liquid'));
+    const dome = [[0.0002, H + 0.029], [0.0095, H + 0.029], [0.0102, H + 0.0305], [0.0102, H + 0.035]]; for (let i = 1; i <= 10; i++) { const t = i / 10 * Math.PI / 2; dome.push([Math.max(0.0002, 0.0102 * Math.cos(t)), H + 0.035 + 0.0055 * Math.sin(t)]); }
+    add(tagMesh(fdLathe(dome, 64), 'label'));
+  }
+  // the bail: each wire end bends INWARD into its pivot boss on the top cap's side
+  if (P.handle === 'yes') { const py = H - 0.028, V = (x, y) => new THREE.Vector3(x, y, 0), half = [[0.046, py], [0.0505, py + 0.002], [0.053, py + 0.012], [0.0535, H + 0.004], [0.05, H + 0.036], [0.037, H + 0.056], [0.018, H + 0.0585]];
+    const pts = [...half.map(([x, y]) => V(-x, y)), ...half.slice().reverse().map(([x, y]) => V(x, y))];
+    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 160, 0.0034, 16, false), 'foot'));
+    for (const s of [-1, 1]) { add(tagMesh(new THREE.SphereGeometry(0.0034, 16, 12).translate(s * 0.046, py, 0), 'foot'));
+      add(tagMesh(fdLathe([[0.0002, 0], [0.0058, 0], [0.0064, 0.0006], [0.0064, 0.0089], [0.0058, 0.0095], [0.0002, 0.0095]], 32).rotateZ(-Math.PI / 2).translate(s > 0 ? 0.0445 : -0.054, py, 0), 'label')); }
+    const gr = [[0.0002, 0]]; for (let i = 0; i <= 12; i++) gr.push([i % 2 ? 0.0058 : 0.0052, 0.0015 + i * 0.0025]); gr.push([0.0002, 0.033]);
+    add(tagMesh(fdLathe(gr, 32).rotateZ(-Math.PI / 2).translate(-0.0165, H + 0.0585, 0), 'liquid')); }
   return centreGroup(g);
 }
 // SCI-FI CARGO CRATE (70 x 45 x 45 cm; 110 cm long; a 45 x 32 x 32 cm supply case). (12-07 sci-fi pass, the user: the
@@ -6039,37 +6080,54 @@ function scannerMesh(P) {
   g.add(L);
   return centreGroup(new THREE.Group().add(g));
 }
-// SCOUT DRONE (a ball 24 cm across hovering above the floor: userData.air, as the flying bat): a round body with two
-// seam rings, one big eye at the front (a ring, a domed lens, a glowing centre), two thruster pods on the sides with a
-// glow underneath, a short antenna on top
-const SDRN_ZONES = 'Zones colours: red = the round body, yellow = the seam rings, the side pods and the antenna, blue = the eye lens, purple = the glowing eye centre and the thruster glow, green = the eye ring.';
+// SCOUT DRONE (a ball 24 cm across hovering above the floor: userData.air, as the flying bat). (12-07 sci-fi pass, the
+// user: "like a toy": pill pods stuck on a ball and rings laid on it) the body is ONE turned shell with a raised equator
+// band and two panel grooves; the eye a lens hood (a barrel with a lip, a domed lens, a glowing iris) with two small
+// sensors under it; the lift from ducted fans on pylons (a duct with walls, five pitched blades round a hub, a glow under
+// the hub); an antenna mast on a collar. The guard: a flatter body, an armour band, four fans, a gun with an open bore,
+// twin antennas. The old "low" preset only hovered lower: now "scanning the floor" (pitched 25 deg, the eye looking down)
+const SDRN_ZONES = 'Zones colours: red = the round body, yellow = the equator band, the armour band, the fan ducts, blades and pylons and the antennas, blue = the eye lens and the small sensors, purple = the glowing iris and the glow under each fan, green = the eye hood, the sensor collars and the gun.';
 // (default 15 cm up: at 35 cm the shadow fell out of the picture and nothing said it was hovering)
-const SDRN_DEF = { size: 1, air: 0.15, model: 'scout' };
-const SDRN_PRESETS = [['Scout drone', {}], ['Scout drone, low', { air: 0.07 }], ['Big guard drone', { size: 2.5, air: 0.35, model: 'guard' }]];
-const SDRN_TABS = [{ id: 'shape', name: 'Drone', rows: [{ k: 'model', l: 'Model', type: 'choice', opts: [['scout', 'Scout'], ['guard', 'Armoured guard']] }, srow('air', 'Height above the floor (m)', 0.03, 2, 0.01), srow('size', 'Size (x real)', 0.5, 4, 0.05)] }];
-const scoutDroneWords = P => P.model === 'guard' ? `A ${P.size > 1.6 ? 'big ' : ''}armoured round guard drone hovering in the air above the floor, no stand: a slightly flattened ball-shaped body with an armour band round its middle and seam rings, one big glowing eye lens in a ring at the front with a short gun barrel under it, four thruster pods glowing underneath, two short antennas on top.`
-  : `${P.size > 1.6 ? 'A big round drone' : 'A small round scout drone'} hovering in the air above the floor, no stand: a ball-shaped body with seam rings, one big glowing eye lens in a ring at the front, two thruster pods on its sides glowing underneath, a short antenna on top.`;
+const SDRN_DEF = { size: 1, air: 0.15, model: 'scout', look: 'ahead' };
+const SDRN_PRESETS = [['Scout drone', {}], ['Scout drone, scanning the floor', { air: 0.22, look: 'down' }], ['Big guard drone', { size: 2.5, air: 0.35, model: 'guard' }]];
+const SDRN_TABS = [{ id: 'shape', name: 'Drone', rows: [{ k: 'model', l: 'Model', type: 'choice', opts: [['scout', 'Scout'], ['guard', 'Armoured guard']] }, { k: 'look', l: 'Eye', type: 'choice', opts: [['ahead', 'Looking ahead'], ['down', 'Scanning the floor']] },
+  srow('air', 'Height above the floor (m)', 0.03, 2, 0.01), srow('size', 'Size (x real)', 0.5, 4, 0.05)] }];
+const scoutDroneWords = P => { const dn = P.look === 'down' ? ', tilted forward, its eye scanning the floor below' : '';
+  return P.model === 'guard' ? `A ${P.size > 1.6 ? 'big ' : ''}armoured round guard drone hovering in the air above the floor${dn}, no stand: a slightly flattened ball-shaped body with panel lines, an armour band round its middle, one big glowing eye lens in a hood at the front with a short gun barrel under it, four ducted fans on short arms glowing underneath, two antennas on top.`
+  : `${P.size > 1.6 ? 'A big round drone' : 'A small round scout drone'} hovering in the air above the floor${dn}, no stand: a ball-shaped body with an equator band and panel lines, one big glowing eye lens in a hood at the front with two small sensors under it, two ducted fans on short arms at its sides glowing underneath, an antenna on top.`; };
 function scoutDroneMesh(P) {
-  // (12-06, the size-only scan: the big guard drone was the scout scaled) a Model choice: the GUARD a flatter armoured
-  // ball with an armour band round its middle, four thruster pods, twin antennas and a short barrel under the eye
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, R = 0.12, V = (x, y, z) => new THREE.Vector3(x, y, z), guard = P.model === 'guard', ky = guard ? 0.85 : 1;
-  add(tagMesh(new THREE.SphereGeometry(R, 64, 48).scale(1, ky, 1), 'cap'));
-  for (const y of guard ? [-0.06, 0.06] : [-0.075, 0.075]) add(tagMesh(new THREE.TorusGeometry(R * Math.sqrt(1 - (y / (R * ky)) ** 2), 0.0035, 10, 96).rotateX(Math.PI / 2).translate(0, y, 0), 'label'));
+  // (the body, eye and antennas in their own group: scanning pitches it about the ball's centre, the fans stay level)
+  const g = new THREE.Group(), core = new THREE.Group(), add = m => { core.add(m); return m; }, addF = m => { g.add(m); return m; }, R = 0.12, V = (x, y, z) => new THREE.Vector3(x, y, z), guard = P.model === 'guard', ky = guard ? 0.85 : 1; g.add(core);
+  // the body: rows bottom pole to top pole (faces out), the band 2.5 mm proud over +-8 mm, grooves 2 mm deep at +-0.07
+  const gph = [-0.07, 0.07].map(y => Math.asin(y / (R * ky)) * R), ph = spshXs(-Math.PI / 2 * R, Math.PI / 2 * R, 0.0025, [...spshGrX(gph, 0.002, 0.0015), ...spshGrX([0], 0.008, 0.0015)]);
+  add(tagMesh(new THREE.LatheGeometry(ph.map(s => { const a = s / R, d = 0.0025 * (1 - sstep(0.008, 0.0095, Math.abs(s))) - spshGr(s, gph, 0.002, 0.002, 0.0015);
+    return new THREE.Vector2(Math.max(0.0001, (R + d) * Math.cos(a)), (R + d) * ky * Math.sin(a)); }), 96), 'cap'));
   if (guard) { const gap = 1.5, a0 = Math.PI / 2 + gap / 2;   // the armour band stops short of the eye at the front, its ends rounded
-    add(tagMesh(new THREE.TorusGeometry(R + 0.002, 0.011, 14, 96, 2 * Math.PI - gap).rotateZ(a0).rotateX(Math.PI / 2), 'label'));
+    add(tagMesh(new THREE.TorusGeometry(R + 0.002, 0.011, 16, 96, 2 * Math.PI - gap).rotateZ(a0).rotateX(Math.PI / 2), 'label'));
     for (const a of [a0, a0 + 2 * Math.PI - gap]) add(tagMesh(new THREE.SphereGeometry(0.011, 16, 12).translate((R + 0.002) * Math.cos(a), 0, (R + 0.002) * Math.sin(a)), 'label'));
-    add(tagMesh(new THREE.CylinderGeometry(0.008, 0.009, 0.07, 20).rotateX(Math.PI / 2).translate(0, -0.06, Math.sqrt(R * R * (1 - (0.06 / (R * ky)) ** 2)) + 0.01), 'foot')); }
-  const ez = Math.sqrt(R * R - 0.048 * 0.048);
-  add(tagMesh(new THREE.TorusGeometry(0.048, 0.009, 14, 64).translate(0, 0, ez), 'foot'));
-  add(tagMesh(new THREE.SphereGeometry(0.046, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(1, 1, 0.45).translate(0, 0, ez - 0.006), 'glass'));
-  add(tagMesh(new THREE.SphereGeometry(0.016, 24, 14).scale(1, 1, 0.4).translate(0, 0, ez + 0.0145), 'liquid'));
-  for (const a of guard ? [Math.PI / 4, 3 * Math.PI / 4, 5 * Math.PI / 4, 7 * Math.PI / 4] : [0, Math.PI]) { const x = 0.143 * Math.cos(a), z = 0.143 * Math.sin(a);
-    add(tagMesh(new THREE.CylinderGeometry(0.03, 0.026, 0.08, 32).translate(x, -0.015, z), 'label'));
-    add(tagMesh(new THREE.SphereGeometry(0.03, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2).translate(x, 0.025, z), 'label'));
-    add(tagMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.006, 24).translate(x, -0.057, z), 'liquid')); }
-  for (const ax of guard ? [-0.03, 0.03] : [0]) { const yt = R * ky;
-    add(gaTube([V(ax, yt - 0.006, -0.03), V(ax + 0.004, yt + 0.035, -0.036), V(ax + 0.01, yt + 0.07, -0.042)], t => 0.003 - 0.001 * t, 10, COL.label, 16));
-    add(tagMesh(new THREE.SphereGeometry(0.007, 14, 10).translate(ax + 0.01, yt + 0.072, -0.042), 'label')); }
+    const gy = -0.062, gz = Math.sqrt(R * R * (1 - (gy / (R * ky)) ** 2));   // the gun under the eye: a barrel with a muzzle and an open bore
+    add(tagMesh(fdLathe([[0.0001, gz - 0.02], [0.009, gz - 0.02], [0.009, gz + 0.05], [0.011, gz + 0.052], [0.011, gz + 0.066], [0.0095, gz + 0.069], [0.006, gz + 0.069], [0.005, gz + 0.064], [0.005, gz + 0.04], [0.0001, gz + 0.04]], 32).rotateX(Math.PI / 2).translate(0, gy, 0), 'foot')); }
+  // the eye: a hood barrel from inside the body, a lip, a floor for the lens; the lens a low dome, the iris glowing in it
+  add(tagMesh(fdLathe([[0.044, R - 0.03], [0.05, R - 0.025], [0.05, R + 0.016], [0.0485, R + 0.0205], [0.045, R + 0.023], [0.042, R + 0.021], [0.041, R + 0.016], [0.041, R + 0.006], [0.036, R + 0.004], [0.0001, R + 0.004]], 64).rotateX(Math.PI / 2), 'foot'));
+  add(tagMesh(new THREE.SphereGeometry(0.039, 48, 20, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.38, 1).rotateX(Math.PI / 2).translate(0, 0, R + 0.0035), 'glass'));
+  add(tagMesh(new THREE.SphereGeometry(0.014, 32, 16).scale(1, 1, 0.4).translate(0, 0, R + 0.0175), 'liquid'));
+  if (!guard) for (const s of [-1, 1]) { const n = V(s * 0.3, -0.5, 0.81).normalize(), q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), n), P0 = n.clone().multiplyScalar(R - 0.006), P1 = n.clone().multiplyScalar(R + 0.006);
+    add(tagMesh(fdLathe([[0.0105, -0.012], [0.0105, 0.009], [0.0095, 0.012], [0.0075, 0.012], [0.0072, 0.008], [0.0001, 0.008]], 32).applyQuaternion(q).translate(P0.x + n.x * 0.012, P0.y + n.y * 0.012, P0.z + n.z * 0.012), 'foot'));
+    add(tagMesh(new THREE.SphereGeometry(0.0068, 24, 12).translate(P1.x + n.x * 0.002, P1.y + n.y * 0.002, P1.z + n.z * 0.002), 'glass')); }
+  // the ducted fans on pylons: a duct (a turned ring with rounded lips), five pitched blades round a hub, a glow under it
+  const duct = spshRPg([[0.036, -0.02, 0.004], [0.046, -0.02, 0.004], [0.046, 0.02, 0.005], [0.036, 0.02, 0.005]], 6, 3), D = R + 0.06, fy = -0.012;
+  for (const a of guard ? [Math.PI / 4, 3 * Math.PI / 4, 5 * Math.PI / 4, 7 * Math.PI / 4] : [0, Math.PI]) { const x = D * Math.cos(a), z = D * Math.sin(a);
+    addF(tagMesh(new THREE.LatheGeometry([...duct, duct[0]].map(([r, y]) => new THREE.Vector2(r, y)), 64).translate(x, fy, z), 'label'));
+    const bl = []; for (let k = 0; k < 5; k++) bl.push(new THREE.BoxGeometry(0.0265, 0.0025, 0.009).translate(0.0235, 0, 0).rotateX(0.45).rotateY(k * 2 * Math.PI / 5).translate(x, fy + 0.002, z));
+    bl.push(new THREE.CylinderGeometry(0.011, 0.012, 0.022, 32).translate(x, fy + 0.002, z)); addF(tagMesh(tcMerge(bl), 'label'));
+    addF(tagMesh(new THREE.CylinderGeometry(0.009, 0.009, 0.004, 32).translate(x, fy - 0.0095, z), 'liquid'));
+    const arm = sfBox(D - 0.0455 - (R - 0.012), 0.012, 0.016, (R - 0.012 + D - 0.0455) / 2, fy - 0.006, 0, 'label', 0.003); arm.geometry.rotateY(-a); addF(arm); }
+  // the antenna mast(s) on a collar
+  for (const ax of guard ? [-0.03, 0.03] : [0]) { const yt = R * ky * Math.sqrt(1 - (ax * ax + 0.03 * 0.03) / (R * R));
+    add(tagMesh(new THREE.CylinderGeometry(0.0065, 0.008, 0.012, 24).translate(ax, yt - 0.001, -0.03), 'label'));
+    add(gaTube([V(ax, yt - 0.006, -0.03), V(ax + 0.004, yt + 0.035, -0.036), V(ax + 0.01, yt + 0.07, -0.042)], t => 0.003 - 0.001 * t, 12, COL.label, 16));
+    add(tagMesh(new THREE.SphereGeometry(0.0055, 16, 12).translate(ax + 0.01, yt + 0.071, -0.042), 'label')); }
+  if (P.look === 'down') core.rotation.x = 0.44;
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 4));
   const out = centreGroup(new THREE.Group().add(g)), air = clamp(+P.air || 0.15, 0.03, 2);
   out.children[0].position.y += air; out.userData.air = air;
@@ -16915,11 +16973,15 @@ function craneMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 // FLYING SAUCER (a landed UFO, built 10 m across and scaled by the Diameter slider): a lathed disc hull (the rim 5 m
-// out, the belly 0.6 m down, the top 0.62 m up), a glass dome 3.8 m across, 16 lights round the rim, a belly hub with a
+// out, the belly 0.75 m down, the top 0.85 m up), a glass dome 3.8 m across, lights round the rim, a belly hub with a
 // glowing disc, three angled landing legs on round pads (it must stand: a hovering prop has nothing on the floor)
 // 11-30 (the user's sci-fi set): it can also HOVER (no legs, lifted: userData.air, as the flying bat), optionally with a
 // cone of light from its belly down to the ground (then it touches the floor again, so no userData.air)
-const UFO_ZONES = 'Zones colours: red = the hull, blue = the glass dome, yellow = the landing legs, pads and the belly hub, purple = the lights and the glowing disc under it, green = the light beam.';
+// (12-07 sci-fi pass, "nothing toy-like": a smooth disc, plain stick legs and bead lights read as a toy) panel-line
+// rings top and bottom, a rim BAND standing out of the disc's edge with the lights set in a groove round it, the dome
+// on a collar with a cap and ribs, a glowing ring round the hub, and landing struts like the ship's (an oleo cylinder, a
+// piston, a ball joint on a dished footpad, a brace into the belly)
+const UFO_ZONES = 'Zones colours: red = the hull, the rim band, the dome collar, ribs and cap, blue = the glass dome, yellow = the landing struts, pads and the belly hub, purple = the lights, the glowing ring and the disc under it, green = the light beam.';
 // (12-06, the size-only scan: the small saucer and the mothership were the classic saucer scaled) a Model choice: the
 // classic saucer, a stubby SCOUT under a big bubble canopy, a MOTHERSHIP (a flat wide disc, a second deck, a tower with
 // a small dome, two rings of lights, six legs)
@@ -16929,32 +16991,53 @@ const UFO_TABS = [{ id: 'shape', name: 'Saucer', rows: [{ k: 'model', l: 'Model'
   { k: 'pose', l: 'Pose', type: 'choice', opts: [['landed', 'Landed on three legs'], ['hover', 'Hovering']] }, { k: 'beam', l: 'Light beam', type: 'choice', opts: [['no', 'No'], ['yes', 'Down to the ground']] },
   srow('air', 'Height above the ground (m)', 0.5, 20, 0.1)] }];
 const ufoOff = (k, P) => (k === 'beam' || k === 'air') && P.pose !== 'hover';
-const ufoWords = P => P.pose === 'hover' ? `A flying saucer (UFO) about ${P.d} m across, hovering ${+(+P.air).toFixed(1)} m above the ground: a smooth disc-shaped hull, a glass dome on top, a ring of lights round its rim, a glowing hub underneath${P.beam === 'yes' ? ', a wide cone of light beaming down from its underside to the ground' : ''}.`
-  : `A flying saucer (UFO) about ${P.d} m across, landed on three legs: a smooth disc-shaped hull, a glass dome on top, a ring of lights round its rim, a glowing hub underneath.`;
+const ufoWords = P => { const md = P.model || 'classic', what = md === 'scout' ? `A small scout flying saucer (UFO) about ${P.d} m across under a big framed bubble canopy` : md === 'mother' ? `A huge mothership flying saucer (UFO) about ${P.d} m across, a wide flat disc with a second deck and a tower with a small dome` : `A flying saucer (UFO) about ${P.d} m across`;
+  const hull = 'a disc-shaped hull with panel-line rings, a rim band with lights set in a groove, a glass dome on a collar with ribs, a glowing ring round a hub underneath';
+  return P.pose === 'hover' ? `${what}, hovering ${+(+P.air).toFixed(1)} m above the ground: ${hull}${P.beam === 'yes' ? ', a wide cone of light beaming down from its underside to the ground' : ''}.`
+    : `${what}, landed on ${md === 'mother' ? 'six' : 'three'} landing struts with pistons and dished footpads: ${hull}.`; };
+// an angled landing strut from A (inside the belly) to a footpad standing on gy under B: an oleo cylinder with a collar,
+// the piston, a ball joint in the dished pad, a brace from the belly (br) to the cylinder
+function ufoLeg(add, A, bx, bz, gy, rc, padR, br, zone) { const V = (x, y, z) => new THREE.Vector3(x, y, z), J = V(bx, gy + 0.16 * padR / 0.4 + rc * 0.7, bz), d = J.clone().sub(A), L = d.length(), u = d.clone().normalize(), rp = 0.66 * rc;
+  const cyl = (P, Q, r, seg = 32) => { const q = Q.clone().sub(P); return add(tagMesh(new THREE.CylinderGeometry(r, r, q.length(), seg, Math.max(2, Math.round(q.length() / 0.05))).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), q.clone().normalize())).translate((P.x + Q.x) / 2, (P.y + Q.y) / 2, (P.z + Q.z) / 2), zone)); };
+  const M = A.clone().addScaledVector(u, 0.56 * L); cyl(A, M, rc); cyl(A.clone().addScaledVector(u, 0.42 * L), J, rp);
+  add(tagMesh(fdLathe([[rp + 0.004, -0.03], [rc + 0.02, -0.02], [rc + 0.035, 0.01], [rc + 0.035, 0.07], [rc + 0.02, 0.1], [rc - 0.01, 0.11]], 40).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, -1, 0), u)).translate(M.x, M.y, M.z), zone));
+  add(tagMesh(new THREE.SphereGeometry(rp * 1.45, 32, 20).translate(J.x, J.y, J.z), zone));
+  const ph = J.y - gy - rp * 0.9; add(tagMesh(fdLathe([[0.0001, 0], [padR - 0.04, 0], [padR - 0.01, 0.008], [padR, 0.03], [padR - 0.008, 0.055], [padR - 0.04, 0.065], [rp * 2.2, ph * 0.9], [rp * 1.7, ph], [0.0001, ph]], 64).translate(bx, gy, bz), zone));
+  if (br) add(spshRod(br, A.clone().addScaledVector(u, 0.36 * L), rc * 0.45, zone)); }
 function ufoMesh(P) {
-  const md = P.model || 'classic', scout = md === 'scout', mother = md === 'mother';
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = 1.4, R = 5;   // the hull's middle 1.4 m up
+  const md = P.model || 'classic', scout = md === 'scout', mother = md === 'mother', V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, H = 1.4, R = 5, RB = 4.72;   // the hull's middle 1.4 m up; the rim band from r 4.72 out
   // the belly 0.75 m down, the top 0.85 m up (0.6 / 0.62 read as a thin plate); the scout thicker, the mothership flatter
-  const [bD, tU] = scout ? [1.0, 1.15] : mother ? [0.42, 0.4] : [0.75, 0.85];
-  const yb = r => -bD * Math.pow(Math.max(0, 1 - (r / R) ** 2), 0.8), yt = r => tU * Math.pow(Math.max(0, 1 - (r / R) ** 2), 0.6), pts = [];
-  for (let i = 0; i <= 40; i++) { const r = R * i / 40; pts.push(new THREE.Vector2(Math.max(r, 0.001), H + yb(r))); }
-  for (let i = 39; i >= 0; i--) { const r = R * i / 40; pts.push(new THREE.Vector2(Math.max(r, 0.001), H + yt(r))); }
-  pts.push(new THREE.Vector2(0, H + yt(0))); pts.unshift(new THREE.Vector2(0, H + yb(0)));
-  add(tagMesh(new THREE.LatheGeometry(pts, 96), 'cap'));   // the hull
+  const [bD, tU] = scout ? [1.0, 1.15] : mother ? [0.42, 0.4] : [0.75, 0.85], bh = scout ? 0.2 : 0.16;
+  const yb = r => -bD * Math.pow(Math.max(0, 1 - (r / R) ** 2), 0.8), yt = r => tU * Math.pow(Math.max(0, 1 - (r / R) ** 2), 0.6);
+  const rd = mother ? 0 : scout ? 2.7 : 1.9, GB = [2.3, 3.6], GT = (mother ? [3.6] : scout ? [3.55] : [2.9]).concat([4.2]), dep = 0.03, gw = 0.025, grp = 0.02;
+  const rs = spshXs(0, RB, 0.1, spshGrX(GB.concat(GT), gw, grp)), bot = rs.filter(r => r < RB - 0.001).map(r => [Math.max(r, 0.001), H + yb(r) + spshGr(r, GB, dep, gw, grp)]), top = rs.filter(r => r < RB - 0.001).map(r => [Math.max(r, 0.001), H + yt(r) - spshGr(r, GT, dep, gw, grp)]).reverse();
+  // the rim band: a step out of the disc's edge, rounded corners, a groove round its face for the lights
+  const band = [[RB, H + yb(RB) + 0.01], [RB + 0.03, H - bh], [R - 0.07, H - bh], [R - 0.02, H - bh + 0.02], [R, H - bh + 0.07], [R, H - 0.075], [R - 0.012, H - 0.06], [R - 0.05, H - 0.055], [R - 0.05, H + 0.055], [R - 0.012, H + 0.06], [R, H + 0.075], [R, H + bh - 0.07], [R - 0.02, H + bh - 0.02], [R - 0.07, H + bh], [RB + 0.03, H + bh], [RB, H + yt(RB) - 0.01]];
+  add(tagMesh(new THREE.LatheGeometry([[0, H + yb(0)], ...bot, ...band, ...top, [0, H + yt(0)]].map(([r, y]) => new THREE.Vector2(r, y)), 128), 'cap'));   // the hull
   if (mother) {   // the second deck (a lathe with a soft edge, 5 cm into the hull) and the tower with its small dome
     add(tagMesh(new THREE.LatheGeometry([[0, H + yt(0) - 0.05], [3.1, H + yt(3.1) - 0.05], [3.2, H + yt(3.2) + 0.1], [3.15, H + 0.95], [3.0, H + 1.0], [0, H + 1.0]].map(([r, y]) => new THREE.Vector2(Math.max(r, 0.001), y)), 96), 'cap'));
     add(tagMesh(new THREE.CylinderGeometry(1.1, 1.3, 0.9, 64).translate(0, H + 1.4, 0), 'cap'));
-    add(tagMesh(new THREE.SphereGeometry(1.0, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, H + 1.8, 0), 'glass'));
     for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12; add(tagMesh(new THREE.SphereGeometry(0.11, 32, 16).translate(3.18 * Math.cos(a), H + 0.6, 3.18 * Math.sin(a)), 'liquid')); } }
-  else { const rd = scout ? 2.7 : 1.9; add(tagMesh(new THREE.SphereGeometry(rd, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, H + yt(rd) - 0.07, 0), 'glass')); }   // the dome, its base 7 cm under the hull's top
-  for (let k = 0, n = scout ? 8 : mother ? 32 : 16; k < n; k++) { const a = k * 2 * Math.PI / n, rl = scout ? 0.2 : 0.12; add(tagMesh(new THREE.SphereGeometry(rl, 32, 16).translate(4.8 * Math.cos(a), H + yt(4.8) * 0.65, 4.8 * Math.sin(a)), 'liquid')); }   // rim lights, half in the hull
+  // the dome (its base 7 cm under the hull's top) on a collar ring, eight ribs and a cap (the mothership's tower dome too)
+  const dome = (r, b) => { add(tagMesh(new THREE.SphereGeometry(r, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, b, 0), 'glass'));
+    const t = 0.06 * Math.max(1, r / 1.9);
+    add(tagMesh(fdLathe([[r - 0.05, b - 0.12], [r + 2 * t, b - 0.12], [r + 2.7 * t, b - 0.08], [r + 2.7 * t, b + 0.06], [r + 2 * t, b + 0.12], [r + 0.02, b + 0.14], [r - 0.03, b + 0.13]], 96), 'cap'));
+    const a1 = Math.PI / 2 - 0.42, rc = 0.42 * r * 0.98;   // (contact audit) the ribs run from inside the collar to under the cap: their flat tube ends stood 9 mm off the glass
+    const dy = q => b + Math.sqrt(Math.max(0, r * r - q * q)) - 0.012, re = rc + 0.05;   // (contact audit) the cap's underside follows the dome, 1.2 cm into the glass (its rim stood off it)
+    add(tagMesh(fdLathe([[0.0001, dy(0)], [0.5 * rc, dy(0.5 * rc)], [0.9 * rc, dy(0.9 * rc)], [re, dy(re)], [re + 0.008, dy(re) + 0.02], [re, dy(re) + 0.05], [rc * 0.9, dy(0.9 * rc) + 0.085], [rc * 0.5, b + r + 0.06], [0.0001, b + r + 0.075]], 64), 'cap'));
+    for (let k = 0; k < 8; k++) { const th = k * Math.PI / 4, pts = []; for (let j = 0; j <= 16; j++) { const ph = -0.06 + (a1 + 0.1) * j / 16, rr = r + t * 0.25; pts.push(V(rr * Math.cos(ph) * Math.cos(th), b + rr * Math.sin(ph), rr * Math.cos(ph) * Math.sin(th))); }
+      add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, t * 0.55, 12, false), 'cap')); } };
+  if (mother) dome(1.0, H + 1.8); else dome(rd, H + yt(rd) - 0.07);
+  for (let k = 0, n = scout ? 8 : mother ? 32 : 16; k < n; k++) { const a = k * 2 * Math.PI / n, rl = scout ? 0.17 : 0.11;   // the rim lights, set in the band's groove
+    add(tagMesh(new THREE.SphereGeometry(rl, 32, 16).scale(0.07 / rl, 0.05 / rl, 2).translate(R - 0.05, H, 0).rotateY(-a), 'liquid')); }   // lenses 2 x as long as the old beads, 10 cm tall, half in the groove
   const hubY = md === 'classic' ? H - 0.85 : H + yb(1.5) - 0.15;   // the hub's top 5 cm into the hull, whatever the belly
-  add(tagMesh(new THREE.CylinderGeometry(1.5, 1.2, 0.4, 40).translate(0, hubY, 0), 'label'));   // the belly hub, its top 5 cm into the hull (-0.698 at r 1.5)
-  add(tagMesh(new THREE.CylinderGeometry(1.0, 1.0, 0.05, 40).translate(0, hubY - 0.21, 0), 'liquid'));   // the glowing disc under it
+  add(tagMesh(new THREE.CylinderGeometry(1.5, 1.2, 0.4, 64).translate(0, hubY, 0), 'label'));   // the belly hub
+  add(tagMesh(new THREE.CylinderGeometry(1.0, 1.0, 0.05, 64).translate(0, hubY - 0.21, 0), 'liquid'));   // the glowing disc under it
+  add(tagMesh(new THREE.TorusGeometry(1.37, 0.07, 16, 96).rotateX(Math.PI / 2).translate(0, hubY - 0.05, 0), 'liquid'));   // a glowing ring round the hub's side
   if (P.pose !== 'hover') for (let k = 0, nL = mother ? 6 : 3; k < nL; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / nL, c = Math.cos(a), s = Math.sin(a), r0 = mother ? 3.2 : 2.2, r1 = mother ? 3.9 : 3.0;
-    const A = new THREE.Vector3(r0 * c, md === 'classic' ? H - 0.55 : H + yb(r0) + 0.08, r0 * s), B = new THREE.Vector3(r1 * c, 0.1, r1 * s), d = B.clone().sub(A);   // from inside the belly (its surface -0.632 there) to the pad's top face (ending at 0.06 the tilted end disc dipped 7 mm under the pad and lifted the pads off the floor)
-    add(tagMesh(new THREE.CylinderGeometry(0.1, 0.1, d.length(), 32).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2), 'label'));   // a leg
-    add(tagMesh(new THREE.CylinderGeometry(0.35, 0.4, 0.1, 32).translate(r1 * c, 0.05, r1 * s), 'label')); }   // its pad on the floor
+    const A = V(r0 * c, (md === 'classic' ? H - 0.55 : H + yb(r0) + 0.08) + 0.06, r0 * s), br = V((r0 - 0.7) * c, H + yb(r0 - 0.7) + 0.05, (r0 - 0.7) * s);
+    ufoLeg(add, A, r1 * c, r1 * s, 0, 0.1, 0.4, br, 'label'); }
   const sc = P.d / 10; g.scale.setScalar(sc);
   const out = centreGroup(new THREE.Group().add(g));
   if (P.pose === 'hover') { const air = clamp(+P.air || 3, 0.5, 20); out.children[0].position.y += air;
