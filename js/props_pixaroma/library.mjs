@@ -20903,11 +20903,13 @@ const trafficConeWords = P => `${P.stack === 3 ? 'A stack of three' : 'A'} ${P.s
 function trafficConeMesh(P) {
   const parts = { cap: [], label: [], foot: [] }, tall = P.size !== 'short', B = tall ? 0.355 : 0.28, t = tall ? 0.03 : 0.025, R0 = tall ? 0.135 : 0.11, R1 = tall ? 0.025 : 0.022, Hc = tall ? 0.70 : 0.45;
   const r = y => R0 + (R1 - R0) * (y - t) / (Hc - t), bands = tall ? [[0.30, 0.40], [0.47, 0.62]] : [[0.25, 0.35]], n = P.stack === 3 ? 3 : 1, step = tall ? 0.085 : 0.07;
-  const lathe = (pts, dy) => new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), 40).translate(0, dy, 0);   // 40 sides for all, so a band's facets lie over the cone's
+  const lathe = (pts, dy) => new THREE.LatheGeometry(pts.map(([a, b]) => new THREE.Vector2(a, b)), 64).translate(0, dy, 0);   // 40 sides for all, so a band's facets lie over the cone's
   for (let k = 0; k < n; k++) { const dy = k * step;
-    parts.foot.push(sfBox(B, t, B, 0, dy, 0, 'foot', 0.012).geometry, new THREE.CylinderGeometry(R0 + 0.012, R0 + 0.02, 0.012, 40).translate(0, dy + t + 0.005, 0));   // the base and the collar 1 mm into it
-    parts.cap.push(lathe([[0, t - 0.002], [R0, t - 0.002], [R1, Hc], [R1 + 0.003, Hc], [R1 + 0.003, Hc + 0.005], [0, Hc + 0.005]], dy));   // the cone, 2 mm into its base, a lip at the top
-    for (const [y1, y2] of bands) parts.label.push(lathe([[r(y1) - 0.001, y1], [r(y1) + 0.0006, y1], [r(y2) + 0.0006, y2], [r(y2) - 0.001, y2], [r(y1) - 0.001, y1]], dy));   // a band from 1 mm in to 0.6 mm out
+    // (12-07 props-basic, "plain cone, no reflective bands / base lip") the moulded base stepped (a raised square on it),
+    // the collar; the cone open at the top (the stacking hole, a lip round it), crisp-edged reflective sleeves 1.2 mm proud
+    parts.foot.push(sfBox(B, t, B, 0, dy, 0, 'foot', 0.012).geometry, sfBox(B - 0.05, 0.007, B - 0.05, 0, dy + t - 0.002, 0, 'foot', 0.006).geometry, new THREE.CylinderGeometry(R0 + 0.012, R0 + 0.02, 0.012, 64).translate(0, dy + t + 0.005, 0));
+    parts.cap.push(ssLathe([[0.0002, t - 0.002], [R0, t - 0.002], [R1, Hc], [R1 + 0.003, Hc], [R1 + 0.003, Hc + 0.005], [R1 - 0.005, Hc + 0.005], [R1 - 0.007, Hc - 0.04], [0.0002, Hc - 0.04]], 0, Math.PI * 2, 64).translate(0, dy, 0));
+    for (const [y1, y2] of bands) parts.label.push(ssLathe([[r(y1) - 0.001, y1], [r(y1) + 0.0012, y1], [r(y2) + 0.0012, y2], [r(y2) - 0.001, y2]], 0, Math.PI * 2, 64).translate(0, dy, 0));
   }
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
@@ -20924,7 +20926,9 @@ function sawhorseMesh(P) {
   const parts = { cap: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), top = 0.71;
   // a 2x4 leg from a to its foot c; its square end is slanted, so lift the whole leg until its lowest corner is 1 mm in the floor.
   // The box is turned to point UP the leg (top minus foot): pointing it down is a 160 deg turn that twisted the 89 mm face 24 deg
-  const leg = (a, c) => { const d = a.clone().sub(c), g = new THREE.BoxGeometry(0.089, d.length(), 0.038).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2);
+  // (12-07 props-basic, "plain boards, no brackets / bolts") the 2x4s with eased 3 mm arrises (sharp boxes before), two bolts
+  // through each bracket face into the leg tops, two nails through each brace into each leg
+  const leg = (a, c) => { const d = a.clone().sub(c), g = roundBoxGeo(0.089, d.length(), 0.038, 0.003, 4).translate(0, -d.length() / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate((a.x + c.x) / 2, (a.y + c.y) / 2, (a.z + c.z) / 2);
     g.computeBoundingBox(); parts.label.push(g.translate(0, -g.boundingBox.min.y - 0.001, 0)); };
   const horse = z0 => {
     parts.cap.push(sfBox(0.9, 0.089, 0.038, 0, top - 0.089, z0, 'cap', 0.002).geometry);
@@ -20932,6 +20936,8 @@ function sawhorseMesh(P) {
       for (const sz of [-1, 1]) leg(V(sx * 0.35, top - 0.05, z0 + sz * 0.035), V(sx * 0.40, 0, z0 + sz * 0.26));
       parts.label.push(sfBox(0.019, 0.089, 0.39, sx * 0.434, 0.205, z0, 'label', 0.002).geometry);   // the brace, 1 mm into the legs' outer faces
       parts.liquid.push(sfBox(0.10, 0.07, 0.14, sx * 0.35, top - 0.075, z0, 'liquid', 0.002).geometry);   // the bracket round the beam and the leg tops
+      for (const sz of [-1, 1]) for (const dx of [-0.025, 0.025]) parts.liquid.push(bsPin(0.0055, 0.003, 'z', sx * 0.35 + dx, top - 0.04, z0 + sz * 0.07, sz, 'liquid').geometry);
+      for (const sz of [-1, 1]) for (const y of [0.232, 0.267]) parts.liquid.push(bsPin(0.0035, 0.0012, 'x', sx * 0.4435, y, z0 + sz * 0.178, sx, 'liquid').geometry);
     }
   };
   // the plank across two horses, with a cleat each side of each beam (1 mm into the beam's sides) so it cannot slide;
@@ -22646,10 +22652,38 @@ function fumeHoodMesh(P) {
   const yb = Yw + 0.031 + Math.min(0.55, Math.max(0, P.sash)), Hs = 0.78;
   B(1.22, 0.04, 0.022, 0, yb, 0.38, 'label', 0.004); B(1.22, 0.04, 0.022, 0, yb + Hs - 0.04, 0.38, 'label', 0.004);
   for (const s of [-1, 1]) B(0.03, Hs, 0.022, s * 0.595, yb, 0.38, 'label', 0.004);
-  B(1.16, Hs - 0.08, 0.008, 0, yb + 0.04, 0.38, 'glass', 0.001); B(0.5, 0.018, 0.018, 0, yb + 0.011, 0.395, 'label', 0.006);
+  // (12-07 basic, "plain cabinet boxes + empty frame": in clay one glass pane read as a flat board) a combination sash: three
+  // panes sliding sideways in two tracks inside the rising frame, each its own frame round its glass, the two outer ones
+  // with a finger pull on their inner stile (the middle pane runs in the rear track)
+  for (const k of [-1, 0, 1]) { const px = k * 0.38, pz = k ? 0.382 : 0.366, pw = 0.4, ph = Hs - 0.08, py = yb + 0.04;
+    B(pw - 0.04, ph - 0.04, 0.005, px, py + 0.02, pz, 'glass', 0.001);
+    for (const s of [-1, 1]) { B(0.02, ph, 0.014, px + s * (pw / 2 - 0.01), py, pz, 'label', 0.003); B(pw - 0.04, 0.02, 0.014, px, s > 0 ? py + ph - 0.02 : py, pz, 'label', 0.003); }
+    if (k) B(0.012, 0.09, 0.012, px - k * (pw / 2 - 0.01), py + ph / 2 - 0.045, pz + 0.012, 'label', 0.004); }
+  B(0.5, 0.018, 0.018, 0, yb + 0.011, 0.395, 'label', 0.006);
   // the left post: a gas tap and a water tap (plate, valve body, a lever); the right post: the airflow monitor
   for (const y of [1.12, 1.28]) { B(0.06, 0.06, 0.01, -0.65, y, Zf + 0.005, 'label', 0.003); parts.label.push(new THREE.CylinderGeometry(0.011, 0.011, 0.028, 16).rotateX(Math.PI / 2).translate(-0.65, y + 0.03, Zf + 0.023)); B(0.045, 0.012, 0.01, -0.65, y + 0.024, Zf + 0.04, 'liquid', 0.004); }
   B(0.07, 0.1, 0.015, 0.65, 1.45, Zf + 0.0075, 'foot', 0.004); B(0.05, 0.035, 0.003, 0.65, 1.505, Zf + 0.0165, 'glass', 0.001);
+  // (12-07 basic) the right post: the light and fan rockers on a plate under the monitor, two duplex outlets lower down
+  B(0.06, 0.1, 0.006, 0.65, 1.28, Zf + 0.003, 'foot', 0.002); for (const y of [1.3, 1.34]) B(0.03, 0.022, 0.008, 0.65, y, Zf + 0.008, 'label', 0.003);
+  for (const y0 of [1.0, 1.14]) { B(0.07, 0.115, 0.006, 0.65, y0, Zf + 0.003, 'foot', 0.002); for (const y of [y0 + 0.014, y0 + 0.064]) B(0.042, 0.037, 0.004, 0.65, y, Zf + 0.008, 'label', 0.003); }
+  // the fascia: a framed light lens split in two by a centre bar (fine prismatic ribs shimmered as moire at overview size,
+  // a small label plate read as a smudge)
+  for (const y of [1.93, 2.215]) B(1.04, 0.025, 0.006, 0, y, Zf + 0.003, 'cap', 0.002); for (const x of [-0.5075, 0, 0.5075]) B(0.025, 0.31, 0.006, x, 1.93, Zf + 0.003, 'cap', 0.002);
+  for (const s of [-1, 1]) B(0.47, 0.26, 0.003, s * 0.2475, 1.955, Zf + 0.0015, 'glass', 0.001);
+  // the work surface: a marine-edge lip along the front and the sides, a raised cup sink in the back right corner
+  B(1.18, 0.012, 0.02, 0, Yw, 0.335, 'foot', 0.005); for (const s of [-1, 1]) B(0.02, 0.012, 0.69, s * 0.59, Yw, -0.01, 'foot', 0.005);
+  parts.foot.push(ssLathe([[0.0001, 0], [0.05, 0], [0.05, 0.016], [0.046, 0.02], [0.04, 0.02], [0.03, 0.008], [0.008, 0.005], [0.008, 0.002], [0.0001, 0.002]]).translate(0.47, Yw, -0.25));
+  // the base doors: a shaker frame 4 mm proud, a louvred vent at the bottom (five slats in a frame)
+  for (const s of [-1, 1]) { const xc = s * 0.36875, zd = 0.413;
+    for (const q of [-1, 1]) B(0.06, 0.76, 0.004, xc + q * 0.33375, 0.1, zd + 0.002, 'cap', 0.0015);
+    for (const y of [0.1, 0.8]) B(0.6075, 0.06, 0.004, xc, y, zd + 0.002, 'cap', 0.0015);
+    for (const y of [0.2, 0.33]) B(0.32, 0.012, 0.005, xc, y, zd + 0.0025, 'cap', 0.0015); for (const q of [-1, 1]) B(0.012, 0.142, 0.005, xc + q * 0.154, 0.2, zd + 0.0025, 'cap', 0.0015);
+    for (let k = 0; k < 5; k++) parts.foot.push(new THREE.BoxGeometry(0.296, 0.024, 0.003).rotateX(0.7).translate(xc, 0.228 + k * 0.022, zd + 0.004)); }
+  // the outer sides: a raised border 3 mm proud round each post's face; the back: two screwed access panels
+  for (const s of [-1, 1]) { const xs = s * 0.7015; for (const z of [-0.395, 0.395]) B(0.003, Yt - Yw - 0.12, 0.03, xs, Yw + 0.03, z, 'cap', 0.001);
+    for (const y of [Yw + 0.03, Yt - 0.09]) B(0.003, 0.03, 0.82, xs, y, 0, 'cap', 0.001); }
+  for (const s of [-1, 1]) { B(0.45, 0.55, 0.003, s * 0.28, 1.15, -0.4265, 'cap', 0.0012);
+    for (const dx of [-0.2, 0.2]) for (const y of [1.175, 1.675]) parts.label.push(bsPin(0.0045, 0.0012, 'z', s * 0.28 + dx, y, -0.428, -1, 'label').geometry); }
   // the exhaust collar on the roof
   parts.label.push(new THREE.CylinderGeometry(0.125, 0.125, 0.15, 40).translate(0, Yt + 0.074, -0.12), new THREE.CylinderGeometry(0.135, 0.135, 0.02, 40).translate(0, Yt + 0.009, -0.12));
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
@@ -27030,20 +27064,38 @@ function brickPalletMesh(P) {
   for (const [z, w] of [[-0.35, 0.1], [0, 0.145], [0.35, 0.1]]) add(fsBox(1.2, 0.022, w, 0, 0, z, 'label'));
   for (const x of [-0.5275, 0, 0.5275]) { for (const z of [-0.35, 0, 0.35]) add(fsBox(0.145, 0.078, 0.1, x, 0.022, z, 'label')); add(fsBox(0.145, 0.022, 0.8, x, 0.1, 0, 'label')); }
   for (const [z, w] of [[-0.3275, 0.145], [-0.16, 0.1], [0, 0.145], [0.16, 0.1], [0.3275, 0.145]]) add(fsBox(1.2, 0.022, w, 0, 0.122, z, 'label'));
-  const mats = [], bx = 0.2175, bz = 0.105, by = 0.065; /* (12-06, contact audit) each course RESTS on the one below (by 0.067 left 2 mm of air under every brick) */ for (let c = 0; c < nc; c++) for (let i = 0; i < 5; i++) for (let j = 0; j < 7; j++) mats.push(new THREE.Matrix4().compose(fmV((i - 2) * bx + (R() - 0.5) * 0.004, 0.144 + c * by + 0.0325, (j - 3) * bz + (R() - 0.5) * 0.004), new THREE.Quaternion().setFromAxisAngle(fmV(0, 1, 0), (R() - 0.5) * 0.02), fmV(1, 1, 1)));
-  add(ptScatter(new THREE.BoxGeometry(0.215, 0.065, 0.1025), mats, 'cap'));
-  const hz = 3.5 * bz + 0.004, hh = nc * by / 2 + 0.003, yc = 0.144 + nc * by / 2;
-  for (const x of [-0.33, 0.33]) { const pts = gaRR(hz, hh, 0.012, 160).map(([a, b]) => fmV(x, yc + b, a)); pts.push(pts[0].clone()); add(gaTube(pts, () => 0.0035, 6, COL.foot, 320)); }
+  // (12-07 props-basic, "plain block on a pallet: no brick courses, strapping") the nails in the deck's bare margins; every
+  // brick with 3 mm rounded arrises so each course and head joint reads, the top course CORED (three holes through each, as
+  // packed facing bricks are); flat 12 mm PP straps, two over the top and down through the deck, one round the girth over
+  // them, each with its crimp seal
+  for (const [z, w] of [[-0.3275, 0.145], [-0.16, 0.1], [0, 0.145], [0.16, 0.1], [0.3275, 0.145]]) for (const sx of [-1, 1]) for (const dz of w > 0.12 ? [-0.035, 0.035] : [0]) add(bsPin(0.004, 0.0008, 'y', sx * 0.575, 0.144, z + dz, 1, 'glass'));
+  for (const sz of [-1, 1]) for (const x of [-0.5275, 0, 0.5275]) for (const dx of [-0.03, 0.03]) if (Math.abs(x + dx) < 0.55) add(bsPin(0.004, 0.0008, 'y', x + dx, 0.144, sz * 0.383, 1, 'glass'));
+  const mats = [], top = [], bx = 0.2175, bz = 0.105, by = 0.065; /* (12-06, contact audit) each course RESTS on the one below (by 0.067 left 2 mm of air under every brick) */ for (let c = 0; c < nc; c++) for (let i = 0; i < 5; i++) for (let j = 0; j < 7; j++) (c === nc - 1 ? top : mats).push(new THREE.Matrix4().compose(fmV((i - 2) * bx + (R() - 0.5) * 0.004, 0.144 + c * by + 0.0325, (j - 3) * bz + (R() - 0.5) * 0.004), new THREE.Quaternion().setFromAxisAngle(fmV(0, 1, 0), (R() - 0.5) * 0.02), fmV(1, 1, 1)));
+  if (mats.length) add(ptScatter(roundBoxGeo(0.215, 0.065, 0.1025, 0.003, 4).translate(0, -0.0325, 0), mats, 'cap'));
+  const b = 0.002, cs = pkRR(0.215 - 2 * b, 0.1025 - 2 * b, 0.001); for (const hx of [-0.065, 0, 0.065]) { const q = new THREE.Path(); q.absarc(hx, 0, 0.0135 + b, 0, 2 * Math.PI, true); cs.holes.push(q); }
+  add(ptScatter(new THREE.ExtrudeGeometry(cs, { depth: 0.065 - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 16 }).rotateX(-Math.PI / 2).translate(0, -0.0305, 0), top, 'cap'));
+  const yTop = 0.144 + nc * by, yBot = 0.138, t = 0.0012, sw = 0.016, hz = 3 * bz + 0.1025 / 2 + 0.0025, hx = 2 * bx + 0.1075 + 0.0025;
+  const band = (w2, h2, r) => { const s = pkRR(2 * (w2 + t), 2 * (h2 + t), r + t), q = pkRR(2 * w2, 2 * h2, r); s.holes.push(q); return new THREE.ExtrudeGeometry(s, { depth: sw, bevelEnabled: false, curveSegments: 8 }); };
+  for (const x of [-0.33, 0.33]) { add(tagMesh(band(hz, (yTop - yBot) / 2, 0.006).rotateY(-Math.PI / 2).translate(x + sw / 2, (yTop + yBot) / 2, 0), 'foot'));
+    add(sfBox(sw + 0.004, 0.0024, 0.03, x, yTop + t, 0, 'glass', 0.0006)); }
+  const yg = 0.144 + (Math.round(nc * 0.62) + 0.5) * by;
+  add(tagMesh(band(hx, hz + 0.0014, 0.006).rotateX(Math.PI / 2).translate(0, yg + sw / 2, 0), 'foot')); add(sfBox(0.03, sw + 0.004, 0.0024, 0, yg - sw / 2 - 0.002, hz + 0.0014 + t + 0.0012, 'glass', 0.0006));
   return centreGroup(new THREE.Group().add(g));
 }
-function cnBarrier(add, x0, L) { const sh = new THREE.Shape([[-0.305, 0], [0.305, 0], [0.305, 0.076], [0.127, 0.33], [0.076, 0.813], [-0.076, 0.813], [-0.127, 0.33], [-0.305, 0.076]].map(([a, b]) => new THREE.Vector2(a, b)));
-  add(tagMesh(new THREE.ExtrudeGeometry(sh, { depth: L, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.008, bevelSegments: 2, curveSegments: 2 }).translate(0, 0.008, -L / 2).rotateY(-Math.PI / 2).translate(x0, 0, 0), 'foot'));
+// (12-07 props-basic, "plain barrier, no lift holes / joints") the base course is cast with two drainage scuppers (25 cm
+// wide, 15 cm high) through it, the body runs over them; the ends carry pin-and-loop connectors (two steel loops each end,
+// on opposite sides so the next barrier's loops interleave), left off where two barriers are joined by the pin plates
+function cnBarrier(add, x0, L, loops = true) { const ex = (pts, len, xc) => add(tagMesh(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b))), { depth: len, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.008, bevelSegments: 2, curveSegments: 2 }).translate(0, 0.008, -len / 2).rotateY(-Math.PI / 2).translate(x0 + xc, 0, 0), 'foot'));
+  ex([[-0.253, 0.15], [0.253, 0.15], [0.127, 0.33], [0.076, 0.813], [-0.076, 0.813], [-0.127, 0.33]], L, 0);
+  const lo = [[-0.305, 0], [0.305, 0], [0.305, 0.076], [0.252, 0.15], [-0.252, 0.15], [-0.305, 0.076]], g0 = L / 4 - 0.125, g1 = L / 4 + 0.125;
+  ex(lo, L / 2 - g1, -(L / 2 + g1) / 2); ex(lo, 2 * g0, 0); ex(lo, L / 2 - g1, (L / 2 + g1) / 2);
+  if (loops) for (const s of [-1, 1]) for (const y of [0.25, 0.6]) add(tagMesh(new THREE.TorusGeometry(0.03, 0.008, 12, 32, Math.PI).rotateZ(-Math.PI / 2).rotateX(Math.PI / 2).rotateY(s > 0 ? 0 : Math.PI).translate(x0 + s * (L / 2 + 0.002), y, s * 0.05), 'glass'));
   for (const xl of [-L / 4, L / 4]) add(gaTube([fmV(x0 + xl - 0.06, 0.8, 0), fmV(x0 + xl, 0.87, 0), fmV(x0 + xl + 0.06, 0.8, 0)], () => 0.012, 8, COL.glass, 20));
   // (12-07 hunt) each reflector a soft-edged housing 17 mm proud of the face (a 4 mm plate did not show in clay)
   for (const s of [-1, 1]) add(tagMesh(sfBox(0.1, 0.07, 0.022, 0, -0.035, 0, 'label', 0.005).geometry.rotateX(s * -0.105).translate(x0, 0.58, s * 0.1146), 'label')); }
 function barrierMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = 3.0;
-  if (P.n === '2') { cnBarrier(add, -L / 2 - 0.03, L); cnBarrier(add, L / 2 + 0.03, L); for (const y of [0.25, 0.6]) add(fsBox(0.16, 0.05, 0.06, 0, y, 0, 'glass')); cnUp(add, 0, 0.2, 0.7, 0, 0.012, 'glass'); }
+  if (P.n === '2') { cnBarrier(add, -L / 2 - 0.03, L, false); cnBarrier(add, L / 2 + 0.03, L, false); for (const y of [0.25, 0.6]) add(fsBox(0.16, 0.05, 0.06, 0, y, 0, 'glass')); cnUp(add, 0, 0.2, 0.7, 0, 0.012, 'glass'); }
   else cnBarrier(add, 0, L);
   return centreGroup(new THREE.Group().add(g));
 }
@@ -27072,7 +27124,7 @@ const scaffoldWords = P => `A mobile aluminium scaffold tower with ladder end fr
 const BRK_DEF = { courses: '8' };
 const BRK_PRESETS = [['Pallet of bricks', {}], ['Half pallet of bricks', { courses: '4' }]];
 const BRK_TABS = [{ id: 'shape', name: 'Bricks', rows: [{ k: 'courses', l: 'Courses', type: 'choice', opts: [['8', 'Eight'], ['4', 'Four']] }] }];
-const brickPalletWords = P => `A wooden pallet stacked with ${P.courses === '4' ? 'four' : 'eight'} courses of red bricks, strapped.`;
+const brickPalletWords = P => `A wooden pallet stacked with ${P.courses === '4' ? 'four' : 'eight'} courses of red bricks, cored bricks on top, held by flat plastic straps over the top and round the sides with crimp seals.`;
 const JBR_DEF = { n: '1' };
 const JBR_PRESETS = [['Concrete barrier', {}], ['Two barriers joined', { n: '2' }]];
 const JBR_TABS = [{ id: 'shape', name: 'Barrier', rows: [{ k: 'n', l: 'Count', type: 'choice', opts: [['1', 'One'], ['2', 'Two joined']] }] }];
