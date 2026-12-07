@@ -30529,7 +30529,14 @@ const CJUI_TABS = [{ id: 'shape', name: 'Juicer', rows: [{ k: 'lid', l: 'Lid', t
 const juicerWords = P => `An electric citrus juicer: a round motor base, a juice jug with a spout opposite its handle${P.juice === 'yes' ? ' half full of juice' : ''}, a slotted strainer basket with a raised rim and a ribbed reamer cone${P.lid === 'yes' ? ' under a dome lid' : ''}.`;
 function juicerMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, yb = 0.07;
-  add(tagMesh(lbRev([[0.0002, 0], [0.068, 0], [0.074, 0.006], [0.072, yb], [0.0002, yb]], COL.glass, null, 72).geometry, 'glass'));
+  // (12-07 kitchen detail pass, the survey: "plain cylinders stacked, no spout / switch"; the spout is opposite the handle
+  // since 12-06) the motor base: a soft profile over a 4 mm foot recess, a rocker SWITCH and a power light on the front, the
+  // cord leaving the back through a strain relief and lying on the counter; measuring ticks on the jug's front
+  add(tagMesh(lbRev([[0.0002, 0.004], [0.06, 0.004], [0.064, 0.0015], [0.069, 0], [0.0722, 0.0025], [0.074, 0.008], [0.0735, yb - 0.008], [0.0726, yb - 0.003], [0.0705, yb - 0.0006], [0.0665, yb], [0.0002, yb]], COL.glass, null, 96).geometry, 'glass'));
+  add(sfBox(0.022, 0.012, 0.006, 0, 0.024, 0.0728, 'cap', 0.0025)); add(fsCyl(0.0018, 0.002, 'z', 0, 0.047, 0.0737, 'cap', 20));
+  add(fsCyl(0.0052, 0.014, 'z', 0, 0.012, -0.075, 'glass', 24));
+  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0.012, -0.08], [0, 0.011, -0.092], [0.004, 0.006, -0.106], [0.012, 0.0031, -0.125], [0.03, 0.0031, -0.15]].map(([x, y, z]) => new THREE.Vector3(x, y, z)), false, 'centripetal'), 60, 0.0028, 16, false), 'glass'));
+  { const tk = []; for (const [y, w] of [[0.09, 0.008], [0.1, 0.014], [0.11, 0.008], [0.12, 0.014]]) tk.push(new THREE.BoxGeometry(w, 0.0008, 0.0012).translate(0, y, 0.068 + 0.007 * (y - yb - 0.004) / (0.15 - yb - 0.004) + 0.0002)); add(tagMesh(tcMerge(tk), 'liquid')); }
   // (12-06 fix 45, the user: the citrus juicer has problems: dark jagged triangles between the strainer and the jug's rim,
   // all 3 presets) the jug's spout pointed to the front (90 deg from the handle) and RAISED the rim 3 mm and 12 mm out, so
   // the rim ran up through the strainer plate's underside and lip, its lip only 6 coarse steps; the plate floated 0.5 mm
