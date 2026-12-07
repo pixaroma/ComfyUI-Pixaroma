@@ -44479,10 +44479,21 @@ function tkDesign(design) {
     ['brows', (X, Y) => tkLine(Math.abs(X), Y, [[0.02, 0.37], [0.3, 0.48], [0.6, 0.58], [0.74, 0.61]]) - 0.15, -0.95, 0.15, 0.95, 0.85, 0.2, 0.07, false],   // down to a V over the nose
     ['lids', (X, Y) => eye(X, Y, (dx, dy) => Math.max(tkVes(dx, dy, 0.35, 0.28), -tkEll(dx, dy, 0.275, 0.205))), -0.99, -0.42, 0.99, 0.48, 0.12, 0.045, false],   // the raised almond lids
     ['balls', (X, Y) => eye(X, Y, (dx, dy) => tkEll(dx, dy, 0.225, 0.158)), -0.85, -0.25, 0.85, 0.3, 0.1, 0.09, false],   // the eyeballs, domed
-    ['nose', (X, Y) => Math.max(c2SMin(tkSeg(X, Y, 0, 0.36, 0, -0.45) - (0.13 + 0.09 * clamp((0.36 - Y) / 0.8, 0, 1)), Math.min(Math.hypot(X, Y + 0.6) - 0.23, Math.hypot(Math.abs(X) - 0.22, Y + 0.7) - 0.15), 0.12), -tkEll(Math.abs(X) - 0.17, Y + 0.8, 0.075, 0.045)), -0.42, -0.9, 0.42, 0.5, 0.36, 0.12, false, (X, Y) => 0.55 + 0.45 * clamp((0.36 - Y) / 0.95, 0, 1)],   // ONE nose: the bridge from the V widening into a bulb with nostril wings, the nostrils cut through (a bulb plate on a bridge plate read as a cap)
     ['lips', (X, Y) => { const a = mt(X), b = mb(X); return Math.max(tkRR(X, Y - (a + b) / 2, 0.86, (a - b) / 2, 0.3), -cav(X, Y)); }, -0.95, -2.16, 0.95, -0.74, 0.16, 0.055, 'lips'],   // thick rolled lips
     ['teeth', teeth, -0.9, -2.0, 0.9, -0.95, 0.27, 0.03, true]] };   // from the dent's floor (0.3 down) to 0.03 under the log
 }
+// THE NOSE as its own smooth shape (12-07, the user: "something is wrong with the tiki face"): as a plate, its flat top
+// bent by the height ramp showed long flat facets on the ridge, and the bevel rings round the nostril holes crossed into
+// folded shards under it. The same front outline (the bridge widening from the brow's V into a bulb with two wings), its
+// top rounded across (the wings lower than the ridge), its edges rounded, the nostrils smooth dents in its underside.
+// Units of R: X across, Y from the eye line, Z out of the log's surface.
+const tkNose2D = (X, Y) => c2SMin(tkSeg(X, Y, 0, 0.36, 0, -0.45) - (0.13 + 0.09 * clamp((0.36 - Y) / 0.8, 0, 1)), c2SMin(Math.hypot(X, Y + 0.6) - 0.23, Math.hypot(Math.abs(X) - 0.22, Y + 0.7) - 0.15, 0.05), 0.12);   // the wings' groove blended (a plain min stair-stepped)
+function tkNoseF(X, Y, Z) {
+  const t = clamp((0.36 - Y) / 0.95, 0, 1), ht = 0.36 * (0.55 + 0.45 * t * (2 - t)), top = ht * (1 - 0.32 * Math.min(1, (X / 0.42) ** 2));   // the plate's height ramp, easing out into the bulb (a plain clamp left a crease across it), lower to the sides
+  const k = 0.08, a = tkNose2D(X, Y) + k, b = Z - top + k;   // the wall and the top meeting in a round edge of radius k
+  let f = Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - k;
+  for (const s of [-1, 1]) f = -sdMin(-f, sdEll(X, Y, Z, s * 0.17, -0.8, 0.33, 0.08, 0.05, 0.13), 0.04);   // a nostril pocket carved into the front of each wing (the old design's two holes)
+  return -sdMin(-f, Z + 0.06, 0.04); }   // closed 0.06 R inside the log (a rounded cut: a plain max left a stair-stepped edge on the grid)
 const TK_DENT = 0.3;   // the mouth's dent behind the lips, in R
 function tkFacePlates(acc, design, yc, R, r0, dent) {   // the plates of one face on a log of radius r0(y), the mouth's dent dent(b, y) (m, b = the angle from the face's centre)
   const D = tkDesign(design), s = 0.0015;
@@ -44513,12 +44524,17 @@ function tikiMesh(P) {
       const b = -(th - Math.PI / 2), r = Math.max(0.02, r0(y) + dent(b, y) - grooves.reduce((a, yb) => a + 0.012 * sstep(0.014, 0.008, Math.abs(y - yb)), 0)); return [r * Math.sin(b), y, r * Math.cos(b)]; }, COL.glass);
     const acc = rlfAcc(); for (const [yc, R] of faces) tkFacePlates(acc, design, yc, R, r0, dent);
     let face = rlfGeo(acc); face = creaseGeo(face) || face;
-    B = { lathe, face, body: k === 'statue' || mq ? mdvSd('tiki-body2', tkBodyF, [-0.47, -0.004, -0.37], [0.47, 0.86, 0.37], 0.008) : null, hands: k === 'statue' || mq ? tkHands().map(h => creaseGeo(h) || h) : [] };
+    // the nose of each face on the log's front, curving with it (X = the sine of the angle, as the plates place the eyes and mouth); built once per size, moved up to its face
+    const noses = design === 'tiki' ? faces.map(([yc, R]) => { const rc = r0(yc), xb = 0.55 * Math.max(R, rc);
+      return mdvSd(`tiki-nose-${R}-${rc}`, (x, y, z) => { const r = Math.hypot(x, z); return tkNoseF(x / Math.max(1e-9, r), y / R, (r - rc) / R) * R; },
+        [-xb, -1.0 * R, 0.85 * rc - 0.1 * R], [xb, 0.6 * R, rc + 0.45 * R], 0.0105 * R).translate(0, yc, 0); }) : [];
+    B = { lathe, face, noses, body: k === 'statue' || mq ? mdvSd('tiki-body2', tkBodyF, [-0.47, -0.004, -0.37], [0.47, 0.86, 0.37], 0.008) : null, hands: k === 'statue' || mq ? tkHands().map(h => creaseGeo(h) || h) : [] };
     TK_BODY.set(k, B); }
   const body = B.lathe.clone(); body.geometry = B.lathe.geometry.clone(); body.material = Array.isArray(B.lathe.material) ? B.lathe.material.map((m) => m.clone()) : B.lathe.material.clone();
   add(body);   // straight on the floor: no plinth (the user, 12-01)
   const fm = add(tagMesh(B.face, 'glass')); fm.userData.noSoft = true;
-  if (B.body) { body.scale.x = fm.scale.x = mq ? 1.18 : 1.12; add(tagMesh(B.body, 'glass')); for (const h of B.hands) add(tagMesh(h, 'glass')).userData.noSoft = true; }   // the head 12 % wider (sculpt_x1; the Marquesan's 18 %); the body below
+  const nm = B.noses.map(n => add(tagMesh(n, 'glass')));
+  if (B.body) { body.scale.x = fm.scale.x = mq ? 1.18 : 1.12; for (const n of nm) n.scale.x = body.scale.x; add(tagMesh(B.body, 'glass')); for (const h of B.hands) add(tagMesh(h, 'glass')).userData.noSoft = true; }   // the head 12 % wider (sculpt_x1; the Marquesan's 18 %); the body below
   g.scale.setScalar(clamp(+P.size || 1, 0.2, 2) * (mq ? 0.35 : 1)); return centreGroup(new THREE.Group().add(g)); }
 // ---- MOAI: the giant stone head figure of Rapa Nui (Easter Island), in metres: a long face with a heavy brow, deep
 // eye sockets, a long straight nose, thin pursed lips, a jutting chin, long ears; thin arms with long fingers on the
