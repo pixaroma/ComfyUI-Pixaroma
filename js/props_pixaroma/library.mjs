@@ -27020,9 +27020,14 @@ function lbAt(m, x, y, z) { m.geometry.translate(x, y, z); return m; }
 function lbAlong(geo, p, d) { geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(lbV(0, 1, 0), d.clone().normalize())); geo.translate(p.x, p.y, p.z); return geo; }
 const lbSpout = (k, y0, y1) => (r, y, th) => { const c = Math.pow(Math.max(0, Math.cos(th)), 10), f = Math.max(0, Math.min(1, (y - y0) / (y1 - y0))); return [r + k * c * f * f, y + 0.4 * k * c * f * f]; };
 function lbBeaker(add, x, y, z, level) { const sp = lbSpout(0.007, 0.086, 0.095), [m, inner] = lbVessel([[0.0002, 0], [0.032, 0], [0.0345, 0.0015], [0.035, 0.004], [0.035, 0.091], [0.0362, 0.0935], [0.0368, 0.095]], 0.0015, sp);
-  add(lbAt(m, x, y, z)); if (level) add(lbAt(lbLiquid(inner, level), x, y, z)); }
+  add(lbAt(m, x, y, z)); if (level) add(lbAt(lbLiquid(inner, level), x, y, z));
+  // (12-07 props-basic, "plain glassware, no graduations") six graduation marks up the side away from the spout, raised
+  // hairlines like the measuring cylinder's, every other one longer
+  for (let k = 0; k < 6; k++) add(tagMesh(new THREE.TorusGeometry(0.0351, 0.0006, 12, 64, k % 2 ? Math.PI * 0.22 : Math.PI * 0.36).rotateX(Math.PI / 2).rotateY(Math.PI * 1.6).translate(x, y + 0.022 + k * 0.0125, z), 'label')); }
 function lbErlen(add, x, y, z, level) { const [m, inner] = lbVessel([[0.0002, 0], [0.039, 0], [0.0418, 0.0022], [0.0425, 0.0055], [0.018, 0.098], [0.0158, 0.106], [0.0155, 0.112], [0.0155, 0.139], [0.0176, 0.1405], [0.0183, 0.143], [0.0176, 0.1455]], 0.0015);
-  add(lbAt(m, x, y, z)); if (level) add(lbAt(lbLiquid(inner, level), x, y, z)); }
+  add(lbAt(m, x, y, z)); if (level) add(lbAt(lbLiquid(inner, level), x, y, z));
+  // four graduation marks up the cone (each ring's radius follows the cone's side at its height)
+  for (let k = 0; k < 4; k++) { const h = 0.03 + k * 0.015, r = 0.0425 - (h - 0.0055) * 0.0245 / 0.0925 + 0.0001; add(tagMesh(new THREE.TorusGeometry(r, 0.0006, 12, 64, k % 2 ? Math.PI * 0.2 : Math.PI * 0.32).rotateX(Math.PI / 2).rotateY(Math.PI * 1.6).translate(x, y + h, z), 'label')); } }
 function lbRound(add, x, z, level) { const yc = 0.0529, R = 0.0425, out = []; for (let k = 0; k <= 20; k++) { const a = -Math.PI / 2 + (Math.PI / 2 + Math.asin(0.0155 / R) * 0 + Math.acos(0.0155 / R)) * k / 20; out.push([Math.max(0.0002, R * Math.cos(a)), yc + R * Math.sin(a)]); }
   out.push([0.0155, yc + 0.075], [0.0155, yc + 0.1], [0.0176, yc + 0.1015], [0.0183, yc + 0.104], [0.0176, yc + 0.1065]);
   const [m, inner] = lbVessel(out, 0.0015); add(lbAt(m, x, 0, z)); if (level) add(lbAt(lbLiquid(inner, level), x, 0, z));
@@ -27118,7 +27123,7 @@ const testTubesWords = P => `${P.n} glass test tubes standing in a wooden rack, 
 const FLK_DEF = { set: 'all' };
 const FLK_PRESETS = [['Lab glassware', {}], ['Erlenmeyer flask', { set: 'erlenmeyer' }], ['Beaker', { set: 'beaker' }]];
 const FLK_TABS = [{ id: 'shape', name: 'Glassware', rows: [{ k: 'set', l: 'Show', type: 'choice', opts: [['all', 'All four'], ['erlenmeyer', 'Erlenmeyer flask'], ['beaker', 'Beaker']] }] }];
-const flasksWords = P => P.set === 'all' ? 'Lab glassware with liquid: a conical Erlenmeyer flask, a round-bottom flask on a cork ring, a beaker with a spout and a tall graduated cylinder.' : P.set === 'erlenmeyer' ? 'A conical Erlenmeyer flask with some liquid.' : 'A glass beaker with a pouring spout and some liquid.';
+const flasksWords = P => P.set === 'all' ? 'Lab glassware with liquid: a conical Erlenmeyer flask with graduation marks, a round-bottom flask on a cork ring, a graduated beaker with a spout and a tall graduated cylinder.' : P.set === 'erlenmeyer' ? 'A conical Erlenmeyer flask with graduation marks up its side and some liquid.' : 'A glass beaker with graduation marks up its side, a pouring spout and some liquid.';
 const BUN_DEF = { tripod: 'yes', flame: 'on', beaker: 'yes' };
 const BUN_PRESETS = [['Bunsen burner + tripod', {}], ['Bunsen burner', { tripod: 'no' }], ['Burner off, no beaker', { flame: 'off', beaker: 'no' }]];
 const BUN_TABS = [{ id: 'shape', name: 'Bunsen burner', rows: [{ k: 'tripod', l: 'Tripod + gauze', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'beaker', l: 'Beaker on top', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }, { k: 'flame', l: 'Flame', type: 'choice', opts: [['on', 'On'], ['off', 'Off']] }] }];
