@@ -38861,10 +38861,24 @@ function purseMesh(P) {
   add(tagMesh(PRS_GEO[shape].clone(), 'glass'));
   const ck = shape + '-' + cord; if (!PRS_GEO[ck]) PRS_GEO[ck] = prsCord(shape, cord);
   for (const c of PRS_GEO[ck]) add(tagMesh(c.clone(), 'label'));
-  if (P.coins === 'spilled') { const rnd = rng(4);
-    for (let i = 0; i < 5; i++) { const a = 0.4 + i * 0.5 + rnd() * 0.2, d = 0.085 + rnd() * 0.05; add(tagMesh(new THREE.CylinderGeometry(0.0115, 0.0115, 0.0022, 32).translate(d * Math.cos(a), 0.0011, d * Math.sin(a)), 'cap')); }
-    for (let i = 0; i < 4; i++) add(tagMesh(new THREE.CylinderGeometry(0.0115, 0.0115, 0.0022, 32).translate(-0.09 + 0.001 * i, 0.0011 + 0.0023 * i, 0.03 - 0.0007 * i), 'cap')); }
+  // (12-07, the coordinator: coins round, rimmed, 48+ sides, none through another or the floor) a real coin each (rim +
+  // sunken field, props-pirate's design), the scattered ones flat on the floor, the stack exactly one coin apart (it was
+  // 2.3 mm a step for 2.2 mm coins: 0.1 mm of air under each)
+  if (P.coins === 'spilled') { const rnd = rng(4), R = 0.0115, T = 0.0011, coin = () => prsCoinGeo(R, T).clone();
+    for (let i = 0; i < 5; i++) { const a = 0.4 + i * 0.5 + rnd() * 0.2, d = 0.085 + rnd() * 0.05; add(tagMesh(coin().translate(d * Math.cos(a), T, d * Math.sin(a)), 'cap')); }
+    for (let i = 0; i < 4; i++) add(tagMesh(coin().rotateY(0.7 * i).translate(-0.09 + 0.001 * i, T + 2 * T * i, 0.03 - 0.0007 * i), 'cap')); }
   g.scale.setScalar(clamp(+P.size || 1, 0.6, 2)); return centreGroup(new THREE.Group().add(g)); }
+// ONE coin (R radius, T half thickness): a field sunk 0.25 T inside a rim 0.1 R wide on both faces, a rounded edge, 48
+// sides; the field's normals straight up / down, the pole's zero-area triangles dropped (a copy of props-pirate's coin)
+const PRS_COIN = {};
+function prsCoinGeo(R, T) { const key = R + '|' + T; if (PRS_COIN[key]) return PRS_COIN[key];
+  const w = 0.1 * R, Tf = 0.75 * T, prof = [[0, -Tf], [R - w, -Tf], [R - 0.55 * w, -T], [R - 0.15 * w, -T], [R, -0.4 * T], [R, 0.4 * T], [R - 0.15 * w, T], [R - 0.55 * w, T], [R - w, Tf], [0, Tf]];
+  const g = new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x, y)), 48), P = g.attributes.position, N = g.attributes.normal;
+  for (let i = 0; i < P.count; i++) if (Math.abs(Math.abs(P.getY(i)) - Tf) < 1e-9 && Math.hypot(P.getX(i), P.getZ(i)) < R - w + 1e-7) N.setXYZ(i, 0, Math.sign(P.getY(i)), 0);
+  const idx = g.index.array, keep = [], A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+  for (let q = 0; q < idx.length; q += 3) { A.fromBufferAttribute(P, idx[q]); B.fromBufferAttribute(P, idx[q + 1]); C.fromBufferAttribute(P, idx[q + 2]);
+    if (B.clone().sub(A).cross(C.clone().sub(A)).lengthSq() > 1e-24) keep.push(idx[q], idx[q + 1], idx[q + 2]); }
+  g.setIndex(keep); return (PRS_COIN[key] = g); }
 /* ===== END MEDIEVAL 1 ===== */
 /* ===== TIKI & ISLANDS (11-30 night, the 900 push) ===== */
 // a radius profile [[y, r], ...] eased between its keys
