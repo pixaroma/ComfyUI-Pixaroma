@@ -11867,7 +11867,9 @@ function muV(x, y, z) { return new THREE.Vector3(x, y, z); }
 function muRod(a, b, r, seg = 8, hs = 1) { const L = a.distanceTo(b), g = new THREE.CylinderGeometry(r, r, L, seg, hs); g.translate(0, L / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(muV(0, 1, 0), b.clone().sub(a).normalize())); g.translate(a.x, a.y, a.z); return g; }
 function guitarMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = P.size, Hd = 0.11 * k, V2 = (x, y) => new THREE.Vector2(x, y);
-  const half = sfCurve([[0, 0.0], [0.012, 0.075], [0.045, 0.145], [0.09, 0.186], [0.14, 0.1975], [0.19, 0.19], [0.24, 0.166], [0.285, 0.139], [0.32, 0.134], [0.36, 0.141], [0.405, 0.146], [0.45, 0.132], [0.49, 0.095], [0.506, 0.05], [0.508, 0.0]], 70).map(([x, z]) => [x * k, z * k]);
+  // (12-07, looker: 'the jumbo has the same outline') a JUMBO body (Gibson J-200 style): the same length and stations (neck,
+  // bridge and soundhole stay put) but a round lower bout 43 cm across, a pinched waist and a fuller upper bout
+  const half = sfCurve(P.body === 'jumbo' ? [[0, 0.0], [0.012, 0.082], [0.045, 0.16], [0.09, 0.205], [0.14, 0.214], [0.19, 0.203], [0.24, 0.17], [0.285, 0.133], [0.32, 0.123], [0.36, 0.135], [0.405, 0.148], [0.45, 0.136], [0.49, 0.098], [0.506, 0.05], [0.508, 0.0]] : [[0, 0.0], [0.012, 0.075], [0.045, 0.145], [0.09, 0.186], [0.14, 0.1975], [0.19, 0.19], [0.24, 0.166], [0.285, 0.139], [0.32, 0.134], [0.36, 0.141], [0.405, 0.146], [0.45, 0.132], [0.49, 0.095], [0.506, 0.05], [0.508, 0.0]], 70).map(([x, z]) => [x * k, z * k]);
   const out = half.concat(half.slice(1, -1).reverse().map(([x, z]) => [x, -z]));
   const shape = (pts) => new THREE.Shape(pts.map(([x, z]) => V2(x, -z)));
   const inset = out.map((p, i) => { const a = out[(i - 1 + out.length) % out.length], b = out[(i + 1) % out.length], tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz) || 1, cx = 0.27 * k; let nx = -tz / l, nz = tx / l;
@@ -11971,10 +11973,10 @@ function turntableMesh(P) {
     for (const sx of [-1, 1]) add(sfBox(0.03, 0.03, 0.012, sx * (W / 2 - 0.06), top - 0.02, -Dp / 2 - 0.003, 'label', 0.002)); }
   return centreGroup(new THREE.Group().add(g));
 }
-const GT_DEF = { size: 1 };
-const GT_PRESETS = [['Acoustic guitar', {}], ['Small guitar (3/4)', { size: 0.85 }], ['Big jumbo guitar', { size: 1.06 }]];
-const GT_TABS = [{ id: 'shape', name: 'Guitar', rows: [srow('size', 'Size', 0.7, 1.1, 0.01)] }];
-const guitarWords = P => 'An acoustic dreadnought guitar lying on its back: a round soundhole with a rosette, a bridge, six strings, frets and six tuners.';
+const GT_DEF = { size: 1, body: 'dread' };
+const GT_PRESETS = [['Acoustic guitar', {}], ['Small guitar (3/4)', { size: 0.85 }], ['Big jumbo guitar', { size: 1.06, body: 'jumbo' }]];
+const GT_TABS = [{ id: 'shape', name: 'Guitar', rows: [{ k: 'body', l: 'Body', type: 'choice', opts: [['dread', 'Dreadnought'], ['jumbo', 'Jumbo (round lower bout)']] }, srow('size', 'Size', 0.7, 1.1, 0.01)] }];
+const guitarWords = P => 'An acoustic ' + (P.body === 'jumbo' ? 'jumbo guitar with a wide round lower body' : 'dreadnought guitar') + ' lying on its back: a round soundhole with a rosette, a bridge, six strings, frets and six tuners.';
 const MC_DEF = { stand: 'round', h: 1.45, grille: 'light' };
 const MC_PRESETS = [['Microphone on a stand', {}], ['Microphone on a boom', { stand: 'boom', h: 1.5 }], ['Short stand', { h: 0.9 }], ['Dark grille', { grille: 'dark' }]];
 const MC_TABS = [{ id: 'shape', name: 'Microphone', rows: [{ k: 'stand', l: 'Stand', type: 'choice', opts: [['round', 'Round base'], ['boom', 'Tripod boom']] }, srow('h', 'Height', 0.6, 1.9, 0.01), { k: 'grille', l: 'Grille', type: 'choice', opts: [['light', 'Light'], ['dark', 'Dark']] }] }];
