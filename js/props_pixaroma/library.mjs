@@ -39212,22 +39212,93 @@ function dcatMesh(P) {
   g.scale.setScalar(clamp(+P.size || 1, 0.6, 3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- DJEMBE: a West African goblet drum: a carved wooden body (a wide bowl, a narrow waist, a flared foot), a skin
 // head, rope rings and a zigzag of tension ropes
-const DJEM_ZONES = 'Zones colours: blue = the carved wooden body, yellow = the skin head, red = the ropes.';
+const DJEM_ZONES = 'Zones colours: blue = the carved wooden body, yellow = the skin head, red = the rope and the rings.';
 // (12-06 hunt: the small preset was the same drum scaled) an ashiko: the body tapers straight from the head to a narrow
 // open foot, the rope rings at the head and the foot, the ropes zigzag the whole length
+// (12-07, the user: "fix djembe": the rope loops were crumpled flat ribbons, the strands faceted with cut ends in the air)
+// ONE closed round rope (12 sides, a soft three-strand twist), no end anywhere: a loop over the crown ring, down to a loop
+// under the bottom ring, up to the next crown loop, all the way round; the Mali weave pulls the verticals together in
+// rows (each pair tied with a thin cord), so the verticals form rows of diamonds; the crown ring sits on the skin's fold;
+// the skin is flat on top and rolls over the rim into a skirt; the body is a smooth hollow carving, open at the foot
 const DJEM_DEF = { size: 1, style: 'djembe' };
 const DJEM_PRESETS = [['Djembe', {}], ['Small djembe', { size: 0.6, style: 'ashiko' }]];
 const DJEM_TABS = [{ id: 'shape', name: 'Drum', rows: [{ k: 'style', l: 'Drum', type: 'choice', opts: [['djembe', 'Djembe, goblet'], ['ashiko', 'Ashiko, tapered']] }, srow('size', 'Size', 0.3, 1.4, 0.01)] }];
-const djemWords = P => P.style === 'ashiko' ? `A West African ashiko drum about ${Math.round(61 * P.size)} cm tall: a carved wooden body tapering straight down from a wide skin head to a narrow open foot, rope rings at the head and at the foot and a long zigzag of tension ropes between them.` : `A West African djembe drum about ${Math.round(61 * P.size)} cm tall: a carved wooden goblet body with a wide bowl, a narrow waist and a flared foot, a skin head on top, rope rings and a zigzag of tension ropes running down to the waist.`;
+const djemWords = P => P.style === 'ashiko' ? `A West African ashiko drum about ${Math.round(61 * P.size)} cm tall: a carved wooden body tapering straight down from a wide skin head to a narrow open foot, one round rope looped over a ring at the head and under a ring at the foot, its long verticals pulled into rows of diamonds by the weave.` : `A West African djembe drum about ${Math.round(61 * P.size)} cm tall: a carved wooden goblet body with a wide bowl, a narrow waist and a flared open foot, a skin head folded over the rim, one round rope looped over the crown ring and under a ring on the bowl, its verticals pulled into a diamond pattern by the weave.`;
+// rows of a round rope along closed or open points (parallel-transport frames, a soft three-strand twist)
+function djRopeRows(pts, rr, closed, twist = 0.06, M = 12) {
+  const n = pts.length, T = [], Nn = [], S = [0];
+  for (let i = 1; i < n; i++) S.push(S[i - 1] + pts[i].distanceTo(pts[i - 1]));
+  const Ltot = S[n - 1] + (closed ? pts[0].distanceTo(pts[n - 1]) : 0), pitch = Ltot / Math.max(1, Math.round(Ltot / 0.016));
+  for (let i = 0; i < n; i++) { const a = pts[closed ? (i - 1 + n) % n : Math.max(0, i - 1)], b = pts[closed ? (i + 1) % n : Math.min(n - 1, i + 1)]; T.push(b.clone().sub(a).normalize()); }
+  let N0 = new THREE.Vector3(0, 1, 0); if (Math.abs(N0.dot(T[0])) > 0.9) N0.set(1, 0, 0); N0.sub(T[0].clone().multiplyScalar(N0.dot(T[0]))).normalize(); Nn.push(N0);
+  for (let i = 1; i < n; i++) { const v = Nn[i - 1].clone(); v.sub(T[i].clone().multiplyScalar(v.dot(T[i]))).normalize(); Nn.push(v); }
+  let fix = 0; if (closed) { const v = Nn[n - 1].clone(); v.sub(T[0].clone().multiplyScalar(v.dot(T[0]))).normalize(); fix = Math.atan2(T[0].clone().cross(v).dot(N0), v.dot(N0)); }
+  const rows = [];
+  for (let i = 0; i < n; i++) { const t = T[i], nb = Nn[i].clone().applyAxisAngle(t, fix * i / n), bb = t.clone().cross(nb), ph = 2 * Math.PI * S[i] / pitch, p = pts[i], ring = [];
+    for (let j = 0; j < M; j++) { const f = 2 * Math.PI * j / M, r = rr * (1 + twist * Math.cos(3 * f - ph)), c = Math.cos(f) * r, s = -Math.sin(f) * r;
+      ring.push([p.x + nb.x * c + bb.x * s, p.y + nb.y * c + bb.y * s, p.z + nb.z * c + bb.z * s]); }
+    rows.push(ring); }
+  if (closed) rows.push(rows[0]);
+  return rows; }
+const DJ_GEO = {};
+function djemParts(ash) {
+  if (DJ_GEO[ash]) return DJ_GEO[ash];
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), cyl = (rho, th, y) => V(rho * Math.cos(th), y, rho * Math.sin(th)), out = [];
+  const K = ash ? [[0, 0.075], [0.012, 0.0785], [0.3, 0.1035], [0.56, 0.1325], [0.6, 0.137]] : [[0, 0.12], [0.012, 0.1245], [0.06, 0.1], [0.25, 0.064], [0.36, 0.088], [0.5, 0.148], [0.57, 0.16], [0.6, 0.162]];
+  const Rb = y => gnHerm(K, y), H = 0.6, SEG = Math.ceil(2 * Math.PI * (Rb(H) + 0.008) / 0.0019);   // facets under 2 mm round the head
+  // the body: a hollow carving (wall 1.4 cm), the foot open with a rounded rim
+  { const pr = [], wall = y => 0.014 - 0.003 * (y / H);
+    pr.push([Rb(0) - wall(0) + 0.003, 0], [Rb(0) - 0.003, 0], [Rb(0) - 0.0008, 0.0009], [Rb(0.003), 0.003]);
+    for (let i = 1; i <= 90; i++) { const y = 0.003 + (H - 0.006 - 0.003) * i / 90; pr.push([Rb(y), y]); }
+    pr.push([Rb(H - 0.003) - 0.002, H - 0.001], [Rb(H) - wall(H), H - 0.003]);
+    for (let i = 1; i <= 30; i++) { const y = H - 0.003 - (H - 0.007) * i / 30; pr.push([Rb(y) - wall(y), y]); }
+    pr.push([Rb(0.002) - wall(0) + 0.001, 0.0012], [Rb(0) - wall(0) + 0.003, 0]);
+    out.push([fdLathe(pr, SEG), 'glass']); }
+  // the skin: flat on top, rolled over the rim (4 mm) into a 2 cm skirt with a soft lower edge; 1.5 mm thick
+  const yS = H + 0.0007, sk = 0.0015, rl = 0.0045, cxl = Rb(H) + 0.0006 - (rl - sk), cyl0 = yS - rl, yE = H - 0.02;   // the skin sits ON the rounded bearing edge
+  { const pr = [[0, yS - sk], [cxl - 0.001, yS - sk]];
+    for (let i = 1; i <= 8; i++) { const a = Math.PI / 2 - Math.PI / 2 * i / 8; pr.push([cxl + (rl - sk) * Math.cos(a), cyl0 + (rl - sk) * Math.sin(a)]); }
+    pr.push([cxl + rl - sk, yE + sk / 2], [cxl + rl - sk / 2, yE], [cxl + rl, yE + sk / 2]);
+    for (let i = 0; i <= 8; i++) { const a = Math.PI / 2 * i / 8; pr.push([cxl + rl * Math.cos(a), cyl0 + rl * Math.sin(a)]); }
+    pr.push([0, yS]);
+    out.push([fdLathe(pr.map(([r, y]) => [Math.max(0.0003, r), y]), SEG), 'label']); }
+  // the rings: the crown ring on the skirt, the bottom ring on the bowl (djembe) / foot (ashiko), where the body widens above it
+  const rr = 0.0024, trT = 0.0045, RcT = cxl + rl + trT, yT = yS - 0.011, trB = 0.0042, yB = ash ? 0.075 : 0.43, RcB = Rb(yB) + trB * 0.92;
+  out.push([new THREE.TorusGeometry(RcT, trT, 16, SEG).rotateX(Math.PI / 2).translate(0, yT, 0), 'cap']);
+  out.push([new THREE.TorusGeometry(RcB, trB, 16, SEG).rotateX(Math.PI / 2).translate(0, yB, 0), 'cap']);
+  // the rope: N loops over the crown ring and N under the bottom ring, legs between, pinched in weave rows
+  const N = ash ? 20 : 24, dT = 1.7 * rr / RcT, dB = 1.7 * rr / RcB, pts = [], aT = -0.75, aB = 0.75;
+  const loopT = (th0, flip) => { const L = []; for (let i = 0; i <= 14; i++) { const u = i / 14, al = aT + (Math.PI / 2 - aT) * Math.sin(Math.PI * u), th = th0 + dT * -Math.cos(Math.PI * u); L.push(cyl(RcT + (trT + rr) * Math.cos(al), th, yT + (trT + rr) * Math.sin(al))); } return L; };
+  const loopB = (th0) => { const L = []; for (let i = 0; i <= 14; i++) { const u = i / 14, al = aB - (aB + Math.PI / 2) * Math.sin(Math.PI * u), th = th0 + dB * -Math.cos(Math.PI * u); L.push(cyl(RcB + (trB + rr) * Math.cos(al), th, yB + (trB + rr) * Math.sin(al))); } return L; };
+  const ya = yT + (trT + rr) * Math.sin(aT), pa = RcT + (trT + rr) * Math.cos(aT), yb = yB + (trB + rr) * Math.sin(aB), pb = RcB + (trB + rr) * Math.cos(aB);
+  const rows = ash ? [0.2, 0.4, 0.6, 0.8] : [0.36, 0.68], sig = ash ? 0.055 : 0.085, legN = Math.ceil((ya - yb) / 0.0028);
+  // leg i (0..2N-1): even = down from crown loop k to bottom loop k, odd = up from bottom loop k to crown loop k + 1
+  const base = (i, f) => { const k = i >> 1, tT = 2 * Math.PI * (k + (i & 1)) / N + (i & 1 ? -dT : dT), tB = 2 * Math.PI * (k + 0.5) / N + (i & 1 ? dB : -dB); return tT + (tB - tT) * f; };   // f = height fraction (0 at the crown loop) for both kinds of leg
+  const legPt = (i, f) => { let th = base(i, f); const y = ya + (yb - ya) * f;
+    rows.forEach((fr, r) => { const w = Math.exp(-(((f - fr) / sig) ** 2)), j = ((i - r) % 2 + 2) % 2 === 0 ? i + 1 : i - 1, jj = (j + 2 * N) % (2 * N);
+      let tj = base(jj, f); while (tj - th > Math.PI) tj -= 2 * Math.PI; while (th - tj > Math.PI) tj += 2 * Math.PI;
+      const m = (th + tj) / 2, side = Math.sign(th - tj) || 1, gap = 1.03 * rr / (Rb(y) + rr); th += w * (m + side * gap - th); });
+    const rs = Rb(y) + rr + 0.0002, rho = Math.max(rs, rs + (pa - (Rb(ya) + rr + 0.0002)) * (1 - sstep(0, 0.16, f)) + (pb - (Rb(yb) + rr + 0.0002)) * sstep(0.84, 1, f));
+    return cyl(rho, th, y); };
+  for (let k = 0; k < N; k++) {
+    pts.push(...loopT(2 * Math.PI * k / N));
+    for (let s = 1; s < legN; s++) pts.push(legPt(2 * k, s / legN));
+    pts.push(...loopB(2 * Math.PI * (k + 0.5) / N));
+    for (let s = 1; s < legN; s++) pts.push(legPt(2 * k + 1, 1 - s / legN)); }   // up: from the bottom loop to the next crown loop
+  // drop doubled points (a loop's end = the leg's start) so no zero-length step bends the frames
+  const P2 = pts.filter((p, i) => p.distanceTo(pts[(i + 1) % pts.length]) > 1e-5);
+  out.push([swLoops(djRopeRows(P2, rr, true), COL.cap, true).geometry, 'cap']); const geos = [];
+  // the weave: a thin cord tied twice round each pinched pair
+  const rw = 0.0012;
+  rows.forEach((fr, r) => { for (let i = 0; i < 2 * N; i++) { if (((i - r) % 2 + 2) % 2 !== 0) continue; const a = legPt(i, fr), b = legPt((i + 1) % (2 * N), fr), c = a.clone().add(b).multiplyScalar(0.5);
+    const t = legPt(i, fr + 0.01).add(legPt((i + 1) % (2 * N), fr + 0.01)).multiplyScalar(0.5).sub(c).normalize(), e1 = b.clone().sub(a), e2 = V(c.x, 0, c.z).normalize(); e1.sub(t.clone().multiplyScalar(e1.dot(t))).normalize(); e2.sub(t.clone().multiplyScalar(e2.dot(t))).sub(e1.clone().multiplyScalar(e2.dot(e1))).normalize();
+    for (const o of [-1.1, 1.1]) { const ring = []; for (let q = 0; q < 28; q++) { const al = 2 * Math.PI * q / 28; ring.push(c.clone().addScaledVector(t, o * rw).addScaledVector(e2, 0.5 * rw).addScaledVector(e1, (a.distanceTo(b) / 2 + rr + rw * 0.9) * Math.cos(al)).addScaledVector(e2, (rr + rw * 0.5) * Math.sin(al))); }
+      geos.push(swLoops(djRopeRows(ring, rw, true, 0, 8), COL.cap, true).geometry); } } });
+  out.push([tcMerge(geos), 'cap']);
+  DJ_GEO[ash] = out; return out; }
 function djemMesh(P) {
-  const ash = P.style === 'ashiko', g = new THREE.Group(), add = m => { g.add(m); return m; }, BP = ash ? [[0, 0.075], [0.012, 0.079], [0.3, 0.104], [0.56, 0.132], [0.6, 0.138]] : [[0, 0.12], [0.01, 0.125], [0.06, 0.1], [0.25, 0.065], [0.36, 0.09], [0.5, 0.15], [0.57, 0.16], [0.6, 0.162]], Rb = (y) => tkProf(BP, y);
-  const yLo = ash ? 0.065 : 0.42;   // the lower rope ring: at the waist (djembe) or the foot (ashiko)
-  const pr = [[0, 0]]; for (let i = 0; i <= 60; i++) { const y = 0.6 * i / 60; pr.push([Rb(y), y]); } pr.push([0, 0.6]); add(tagMesh(fdLathe(pr, 96), 'glass'));
-  add(tagMesh(new THREE.CylinderGeometry(Rb(0.6) + 0.005, Rb(0.6) + 0.005, 0.008, 96).translate(0, 0.603, 0), 'label'));
-  add(tagMesh(new THREE.TorusGeometry(Rb(0.585) + 0.004, 0.006, 12, 96).rotateX(Math.PI / 2).translate(0, 0.585, 0), 'cap'));
-  add(tagMesh(new THREE.TorusGeometry(Rb(yLo) + 0.004, 0.006, 12, 96).rotateX(Math.PI / 2).translate(0, yLo, 0), 'cap'));
-  const pts = []; for (let i = 0; i <= 48; i++) { const a = 2 * Math.PI * i / 48, y = i % 2 ? yLo + 0.005 : 0.58, r = Rb(y) + 0.003; pts.push(mdvV(r * Math.cos(a), y, r * Math.sin(a))); }
-  add(gaTube(pts, () => 0.0025, 6, COL.cap, 480));
+  const ash = P.style === 'ashiko', g = new THREE.Group();
+  for (const [geo, zone] of djemParts(ash)) g.add(tagMesh(geo.clone(), zone));
   g.scale.setScalar(clamp(+P.size || 1, 0.3, 1.4)); return centreGroup(new THREE.Group().add(g)); }
 // ---- CARVED MASK: an African carved wooden mask (about 46 cm): a long oval face, slit eyes cut through, a long narrow
 // nose, a pursed mouth, a brow line, cheek scars and a crest on top; on a little stand; a shape field
