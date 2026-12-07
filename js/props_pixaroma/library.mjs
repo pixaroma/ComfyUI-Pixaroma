@@ -36448,7 +36448,7 @@ function baxeMesh(P) {
   else { axe.rotation.x = Math.PI / 2; const w = mdvLay(axe); w.rotation.y = 0.35; g.add(w); }
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 1.5)); return centreGroup(new THREE.Group().add(g)); }
 // ---- MACE: a flanged mace, a morning star, a flail (handle, chain and spiked ball) or a war hammer, lying on the table
-const MACE_ZONES = 'Zones colours: red = the steel head, flanges, spikes and chain, yellow = the wooden shaft, green = the leather grip.';
+const MACE_ZONES = 'Zones colours: red = the steel head, flanges, spikes and chain, the langets and the butt knob, yellow = the wooden shaft, green = the leather grip.';
 const MACE_DEF = { kind: 'flanged', size: 1 };
 const MACE_PRESETS = [['Flanged mace', {}], ['Morning star', { kind: 'morningstar' }], ['Flail', { kind: 'flail' }], ['War hammer', { kind: 'warhammer' }]];
 const MACE_TABS = [{ id: 'shape', name: 'Mace', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['flanged', 'Flanged mace'], ['morningstar', 'Morning star'], ['flail', 'Flail'], ['warhammer', 'War hammer']] }, srow('size', 'Size', 0.5, 1.5, 0.01)] }];
@@ -36564,7 +36564,7 @@ function lbowMesh(P) {
   for (let i = 0; i < Math.round(P.arrows); i++) add(lie(mdvArrow(0.76), -0.38 + 0.03 * i, 0.26 + 0.05 * i, -0.05 + 0.04 * i));
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- POLEARM: a halberd, a spear, a glaive or a trident, upright in a cross-foot stand or lying on the floor
-const POLE_ZONES = 'Zones colours: red = the steel head, yellow = the wooden shaft, green = the wooden stand.';
+const POLE_ZONES = 'Zones colours: red = the steel head and the butt cap, yellow = the wooden shaft, green = the wooden stand.';
 const POLE_DEF = { kind: 'halberd', stand: 'stand', size: 1 };
 const POLE_PRESETS = [['Halberd on a stand', {}], ['Spear on a stand', { kind: 'spear' }], ['Glaive on a stand', { kind: 'glaive' }], ['Trident on a stand', { kind: 'trident' }], ['Halberd lying', { stand: 'lying' }]];
 const POLE_TABS = [{ id: 'shape', name: 'Polearm', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['halberd', 'Halberd'], ['spear', 'Spear'], ['glaive', 'Glaive'], ['trident', 'Trident']] },
@@ -36661,7 +36661,7 @@ function mdvParapet(add, ro, ri, y0, y1, Rw, seed) {
       b.translate(0, y0 - o - h / 2 + 0.01, 0).rotateY(Math.PI / 2 - a); b.translate((Rw - 0.03 + d / 2) * Math.cos(a), 0, (Rw - 0.03 + d / 2) * Math.sin(a)); add(tagMesh(b, 'foot')); } } } }
 // ---- CASTLE TOWER: a round stone tower with a sloped foot, arrow slits, a door with an arch, a corbelled parapet with
 // battlements, and a flat top or a pointed slate roof
-const CTOW_ZONES = 'Zones colours: blue = the stone walls, green = the battlements and corbels, red = the pointed roof and the iron straps on the door, yellow = the wooden door.';
+const CTOW_ZONES = 'Zones colours: blue = the stone walls, green = the battlements, corbels and the door\'s arch stones, red = the pointed roof and the iron straps on the door, yellow = the wooden door.';
 const CTOW_DEF = { h: 14, d: 6, roof: 'flat', slits: 4, size: 1 };
 const CTOW_PRESETS = [['Castle tower', {}], ['Tower with a pointed roof', { roof: 'cone', h: 16 }], ['Short watchtower', { h: 8, d: 5, slits: 2 }], ['Tall round keep', { h: 22, d: 9, slits: 6 }]];
 const CTOW_TABS = [{ id: 'shape', name: 'Tower', rows: [{ k: 'roof', l: 'Top', type: 'choice', opts: [['flat', 'Flat with battlements'], ['cone', 'Pointed roof']] },
@@ -36687,7 +36687,7 @@ function ctowMesh(P) {
     add(chBar(mdvV(0, top - 0.2, 0), mdvV(0, top + 1.1, 0), 0.05, 0.02, 12, 'cap', false)); add(tagMesh(new THREE.SphereGeometry(0.11, 32, 16).translate(0, top + 0.25, 0), 'cap')); }
   g.scale.setScalar(clamp(+P.size || 1, 0.2, 2)); return centreGroup(new THREE.Group().add(g)); }
 // ---- GATEHOUSE: two round towers and a gate block with an arched gateway, a half-raised portcullis, battlements
-const GATE_ZONES = 'Zones colours: blue = the stone walls, green = the battlements, corbels and arch stones, red = the iron portcullis, yellow = the wooden gates.';
+const GATE_ZONES = 'Zones colours: blue = the stone walls, green = the battlements, corbels, arch stones and the string courses, red = the iron portcullis, yellow = the wooden gates.';
 const GATE_DEF = { port: 'half', gates: 'open', size: 1 };
 const GATE_PRESETS = [['Castle gatehouse', {}], ['Gatehouse, portcullis down', { port: 'down' }], ['Gatehouse, gate up', { port: 'up', gates: 'none' }]];
 const GATE_TABS = [{ id: 'shape', name: 'Gatehouse', rows: [{ k: 'port', l: 'Portcullis', type: 'choice', opts: [['up', 'Raised'], ['half', 'Half way'], ['down', 'Down']] },
