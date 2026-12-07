@@ -23840,6 +23840,17 @@ function radioMesh(P) {
     const zf = 0.075, dc = rtV(0.075, 0.105, zf); add(tagMesh(new THREE.TorusGeometry(0.052, 0.006, 12, 64).translate(dc.x, dc.y, dc.z), 'label')); add(tagMesh(new THREE.CylinderGeometry(0.05, 0.05, 0.004, 48).rotateX(Math.PI / 2).translate(dc.x, dc.y, dc.z - 0.001), 'glass'));
     add(rtBox(0.003, 0.04, 0.002, dc.x, dc.y - 0.005, dc.z + 0.002, 'cap')); const sl = []; for (let k = 0; k < 8; k++) sl.push(new THREE.Matrix4().compose(rtV(-0.065, 0.045 + k * 0.014, zf - 0.0005), new THREE.Quaternion(), rtV(0.13, 0.006, 0.004))); add(ptScatter(new THREE.BoxGeometry(1, 1, 1), sl, 'liquid'));
     for (const x of [0.02, 0.13]) add(lbAt((m => { m.geometry.rotateX(Math.PI / 2); return m; })(lbRev([[0.0002, 0], [0.013, 0], [0.014, 0.003], [0.012, 0.014], [0.0002, 0.016]], COL.liquid, null, 32)), x, 0.038, zf - 0.006)); }
+  // (12-07, back-view looker: plain backs) the BACK: a hardboard back panel 0.5 mm into the case, cut through with vent
+  // holes over the valves (staggered round holes on the cathedral, rows of slots on the Bakelite), a paper valve-layout
+  // label and four screws
+  { const cat = P.style === 'cathedral', zb = cat ? -0.133 : -0.075, T = 0.003;
+    const s = cat ? (() => { const pts = [new THREE.Vector2(-0.17, 0.05), new THREE.Vector2(0.17, 0.05)]; for (let k = 0; k <= 40; k++) { const a = Math.PI * k / 40; pts.push(new THREE.Vector2(0.17 * Math.cos(a), 0.25 + 0.15 * Math.pow(Math.sin(a), 0.85))); } return new THREE.Shape(pts); })()
+      : new THREE.Shape([[-0.12, 0.045], [0.12, 0.045], [0.12, 0.15], [-0.12, 0.15]].map(([x, y]) => new THREE.Vector2(x, y)));
+    if (cat) { for (let r = 0; r < 4; r++) for (let c = -4; c <= 4; c++) { const h = new THREE.Path(); h.absarc(c * 0.024 + (r % 2) * 0.012, 0.25 + r * 0.025, 0.0065, 0, 2 * Math.PI, true); s.holes.push(h); } }
+    else for (let r = 0; r < 3; r++) for (let c = -2; c <= 2; c++) { const x = c * 0.04, y = 0.105 + r * 0.014; s.holes.push(new THREE.Path([[x - 0.016, y], [x - 0.016, y + 0.006], [x + 0.016, y + 0.006], [x + 0.016, y]].map(([a, b]) => new THREE.Vector2(a, b)))); }
+    const e = new THREE.ExtrudeGeometry(s, { depth: T, bevelEnabled: false, curveSegments: 12 }); e.translate(0, 0, zb - T + 0.0005); add(tagMesh(e, cat ? 'foot' : 'cap'));
+    add(rtBox(0.07, 0.04, 0.0012, cat ? -0.08 : -0.07, cat ? 0.1 : 0.055, zb - T + 0.0004, 'glass'));
+    for (const [x, y] of cat ? [[-0.15, 0.07], [0.15, 0.07], [-0.15, 0.3], [0.15, 0.3]] : [[-0.11, 0.055], [0.11, 0.055], [-0.11, 0.14], [0.11, 0.14]]) add(fsCyl(0.0035, 0.002, 'z', x, y, zb - T, 'label', 12)); }
   return centreGroup(new THREE.Group().add(g));
 }
 function rtSpeaker(add, x, y, zf) { const sp = lbRev([[0.086, -0.012], [0.086, 0], [0.083, 0.003], [0.079, 0], [0.074, -0.004], [0.023, -0.024], [0.02, -0.02], [0.012, -0.013], [0.0002, -0.012]], COL.liquid, null, 56); sp.geometry.rotateX(Math.PI / 2).translate(x, y, zf + 0.004); add(sp);
@@ -23886,7 +23897,7 @@ const crtTvWords = P => `${P.style === 'console' ? 'A 1960s wooden TV console on
 const RAD_DEF = { style: 'cathedral' };
 const RAD_PRESETS = [['Cathedral radio', {}], ['Bakelite radio', { style: 'tabletop' }]];
 const RAD_TABS = [{ id: 'shape', name: 'Radio', rows: [{ k: 'style', l: 'Style', type: 'choice', opts: [['cathedral', '1931 cathedral'], ['tabletop', '1950s Bakelite']] }] }];
-const radioWords = P => P.style === 'cathedral' ? 'A 1930s cathedral valve radio: an arched wooden cabinet, a fretwork grille over cloth, an arched dial window, four knobs.' : 'A 1950s Bakelite tabletop radio: a rounded case, a big round dial, a slotted grille, two knobs.';
+const radioWords = P => P.style === 'cathedral' ? 'A 1930s cathedral valve radio: an arched wooden cabinet, a fretwork grille over cloth, an arched dial window, four knobs, a back panel with vent holes.' : 'A 1950s Bakelite tabletop radio: a rounded case, a big round dial, a slotted grille, two knobs, a slotted back panel.';
 const BBX_DEF = { tapes: 'yes' };
 const BBX_PRESETS = [['Boombox + tapes', {}], ['Boombox', { tapes: 'no' }]];
 const BBX_TABS = [{ id: 'shape', name: 'Boombox', rows: [{ k: 'tapes', l: 'Cassettes', type: 'choice', opts: [['yes', 'Two in front'], ['no', 'None']] }] }];
