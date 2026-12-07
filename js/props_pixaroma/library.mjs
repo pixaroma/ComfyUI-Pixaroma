@@ -5291,7 +5291,7 @@ const LN_TABS = [{ id: 'shape', name: 'Lantern', rows: [{ k: 'kind', l: 'Kind', 
 const lanternOff = (k, P) => (P.kind === 'square' && k === 'bail') || (P.kind !== 'square' && ['w', 'candle', 'glass'].includes(k));
 const lanternWords = P => P.kind === 'square' ? `A square metal lantern ${P.glass === 'no' ? 'with open sides (no glass)' : 'with four glass panes'}, a pyramid roof and a ring on top${P.candle === 'yes' ? ', a lit candle inside' : ''}.`
   : `An old hurricane oil lantern: a round tank, a glass globe in a wire guard, two side tubes and a wire handle${P.bail === 'down' ? ' folded down' : ''}.`;
-const FANT_ZONES = 'Zones colours: blue = wood (staves, boards, the chest), red = metal frames, posts, battens, caps, yellow = iron hoops and straps, gold, the candle and handles, green = barrel heads, crate bottom and lid, purple = glass, gems and the lines between boards.';
+const FANT_ZONES = 'Zones colours: blue = wood (staves, boards, the chest), red = metal frames, posts, battens, caps, yellow = iron hoops and straps, gold, the candle, the fruit in a crate and handles, green = barrel heads, crate bottom and lid, purple = glass, gems, the candle flame and the lines between boards.';
 /* ===== END FANTASY ===== */
 /* ======================= FANTASY + SCI-FI 2 (11-29) ======================= */
 // CHALICE (a jewelled fantasy chalice 21 cm tall, the cup 9.3 cm across; a plain goblet; a tall goblet with a 5 cm longer
@@ -6543,7 +6543,7 @@ function weddingCakeMesh(P) {
 }
 // RING BOX (a small velvet box 6.5 cm square, the lid on a hinge at the back, open or closed; a satin-lined lid, a
 // cushion with a slit holding an engagement ring with a cut stone)
-const RBX_ZONES = 'Zones colours: red = the velvet box and lid, yellow = the ring, blue = the stone, purple = the cushion and the satin lining.';
+const RBX_ZONES = 'Zones colours: red = the velvet box and lid, yellow = the ring and the brass hinge on the back, blue = the stone, purple = the cushion and the satin lining.';
 const RBX_DEF = { open: 'yes' };
 const RBX_PRESETS = [['Ring box, open', {}], ['Ring box, closed', { open: 'no' }]];
 const RBX_TABS = [{ id: 'shape', name: 'Ring box', rows: [{ k: 'open', l: 'Lid', type: 'choice', opts: [['yes', 'Open'], ['no', 'Closed']] }] }];
@@ -7715,7 +7715,7 @@ const shieldWords = P => P.kind === 'buckler' ? `A small round steel buckler wit
   : P.kind === 'scutum' ? `A Roman scutum: a tall curved rectangular shield with an edged rim, a vertical rib and a domed iron boss on a square plate${P.pose === 'lying' ? ', lying face up' : ', leaning back on a display stand'}.`
   : P.kind === 'round' ? `A round wooden plank shield with an iron boss in the middle and a rim${P.pose === 'lying' ? ', lying face up' : ', leaning back on a display stand'}.`
   : `A ${P.kind === 'heater' ? 'heater' : 'tall kite'} shield${P.emblem !== 'none' ? ' painted with a ' + P.emblem : ''}, straps on the back${P.pose === 'lying' ? ', lying face up' : ', leaning back on a display stand'}.`;
-const WEAP_ZONES = 'Zones colours: blue = the shield face and the grips, red = the guard, pommel, rim and handle wrap, yellow = the blade, the boss and the emblem, green = the back straps, the shield stand and the katana collar, purple = the plank lines.';
+const WEAP_ZONES = 'Zones colours: blue = the shield face and the grips, red = the guard, pommel, rim and handle wrap, yellow = the blade, the boss and the emblem, green = the back straps, the shield stand, the katana collar and end cap, the earth mound a stuck blade stands in, purple = the plank lines.';
 // MORE SWORDS + DAGGERS (11-29): the Viking sword, claymore, rapier, scimitar and gladius (new sword kinds) and the Dagger
 // prop (a medieval dagger, a rondel dagger, a tanto, an elven leaf dagger) from ONE builder; the knight's sword and the
 // katana keep their own code (swordMesh) so their presets cannot change. A blade grid (pkGrid, OUT with z = +sin) with a
@@ -7809,7 +7809,7 @@ const DAG_WORDS = { dagger: 'A medieval dagger: a slim double-edged blade taperi
   tanto: 'A Japanese tanto: a short single-edged blade, a small round guard, a collar and a wrapped handle',
   leaf: 'An elven leaf-bladed dagger: a blade that swells like a leaf before its point, a small guard, a wrapped grip and an egg pommel' };
 // THE DAGGER prop: the same builder, the width and guard fixed per kind (no width slider)
-const DAG_ZONES = 'Zones colours: yellow = the blade, red = the guard, the pommel and the tanto handle wrap, blue = the grip and its wrap rings, green = the tanto collar and cap.';
+const DAG_ZONES = 'Zones colours: yellow = the blade, red = the guard, the pommel and the tanto handle wrap, blue = the grip and its wrap rings, green = the tanto collar and cap, the earth mound a stuck dagger stands in.';
 const DAG_DEF = { kind: 'dagger', blade: 0.26, pose: 'lying' };
 const DAG_PRESETS = [['Medieval dagger', {}], ['Rondel dagger', { kind: 'rondel', blade: 0.28 }], ['Tanto', { kind: 'tanto', blade: 0.25 }], ['Elven leaf dagger', { kind: 'leaf', blade: 0.24 }], ['Dagger stuck point down', { pose: 'stuck' }]];
 const DAG_TABS = [{ id: 'shape', name: 'Dagger', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['dagger', 'Medieval dagger'], ['rondel', 'Rondel dagger'], ['tanto', 'Tanto'], ['leaf', 'Leaf blade']] },
@@ -11776,7 +11776,7 @@ const BK2_DEF = { count: 6, size: 0.045, layout: 'pyramid', seed: 0 };
 const BK2_PRESETS = [['Block pyramid', {}], ['Block tower', { layout: 'tower', count: 5 }], ['Row of blocks', { layout: 'row', count: 4 }], ['Big blocks', { size: 0.07, count: 3 }]];
 const BK2_TABS = [{ id: 'shape', name: 'Blocks', rows: [{ k: 'layout', l: 'Layout', type: 'choice', opts: [['pyramid', 'Pyramid'], ['tower', 'Tower'], ['row', 'Row']] }, srow('count', 'Blocks', 1, 10, 1, { int: true }), srow('size', 'Block size', 0.025, 0.1, 0.001), srow('seed', 'Variation', 0, 20, 1, { int: true })] }];
 const blocksWords = P => `${Math.round(P.count)} wooden toy blocks with raised frames on their faces, ${({ pyramid: 'stacked in a pyramid', tower: 'stacked in a tower', row: 'in a row' })[P.layout]}.`;
-const TOY_ZONES = 'Zones colours: blue = ball panels, weight bodies, the deck and the blocks, red = basketball leather, stitches, hubs and block frames, yellow = metal: handles, trucks, bolts, tennis seams, green = pentagons, channels, wheels.';
+const TOY_ZONES = 'Zones colours: blue = ball panels, weight bodies, the deck and the blocks, red = basketball leather, stitches, hubs, the weight plate\'s rim and block frames, yellow = metal: handles, trucks, bolts, tennis and baseball seams, green = pentagons, channels, wheels.';
 /* ===== END TOYS ===== */
 /* ======================= TOOLS (11-26) ======================= */
 // Workshop things at real sizes. A 16 oz claw hammer (33 cm, a 29 mm face, a split curved claw, an oval wooden handle
@@ -15381,7 +15381,7 @@ function fplMesh(P) {
 // four rooms): a base plate, back and side walls, a middle floor, an inner wall per floor, the ceiling, front and back
 // gables (the attic closed), a gabled roof with eaves, windows on the back and sides, a door, a chimney standing on the
 // ceiling up through the roof, a little table downstairs and a bed upstairs
-const DOLL_ZONES = 'Zones colours: red = the walls and gables, green = the roof and the base, yellow = the floors and inner walls, blue = the windows, purple = the door and the furniture.';
+const DOLL_ZONES = 'Zones colours: red = the walls, gables and the chimney, green = the roof and the base, yellow = the floors and inner walls, blue = the windows, purple = the door and the furniture.';
 const DOLL_DEF = {};
 const DOLL_PRESETS = [['Dollhouse', {}]];
 const DOLL_TABS = [{ id: 'shape', name: 'Dollhouse', rows: [] }];
@@ -29896,7 +29896,7 @@ function toiletRollMesh(P) {
 function tyEgg(a, b, c, x, y, z, zone, seg = 28) { return tagMesh(new THREE.SphereGeometry(1, seg, Math.round(seg * 0.75)).scale(a, b, c).translate(x, y, z), zone); }
 // RUBBER DUCK (classic bath duck about 100 long, 90 tall; a 25 cm big one; a mother with two ducklings): an egg body
 // with a flat bottom and an upturned tail, a round head, a flat bill (+x), two eyes, wing bumps.
-const DUCK_ZONES = 'Zones colours: blue = the body and head, red = the bill, yellow = the eyes, purple = the wings.';
+const DUCK_ZONES = 'Zones colours: blue = the body and head (the wings are moulded into it), red = the bill, yellow = the eyes.';
 const DUCK_DEF = { kind: 'one' };
 const DUCK_PRESETS = [['Rubber duck', {}], ['Big rubber duck', { kind: 'big' }], ['Duck with two ducklings', { kind: 'family' }]];
 const DUCK_TABS = [{ id: 'shape', name: 'Duck', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['one', 'Classic (10 cm)'], ['big', 'Big (25 cm)'], ['family', 'Mother and two ducklings']] }] }];
