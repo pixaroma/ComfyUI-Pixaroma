@@ -17473,27 +17473,55 @@ function dollMesh() {
   add(sfBox(0.15, 0.035, 0.08, 0.17, 0.32, -0.08, 'liquid', 0.004)); add(sfBox(0.03, 0.012, 0.06, 0.228, 0.353, -0.08, 'label', 0.003));   // a bed upstairs, its pillow
   return centreGroup(new THREE.Group().add(g));
 }
-// BINOCULARS (REAL size, 10 x 42 roof-prism binoculars 15 cm long lying on a table, the objectives toward +x): two lathed
-// barrels (eyepiece r 1.9 cm, body 2.4, objective 2.6) 6.6 cm apart, a hinge between them, a bridge plate with the focus
-// wheel, rubber eyecups, the lenses as discs proud of the ends
-const BINO_ZONES = 'Zones colours: red = the barrels, green = the eyecups, yellow = the hinge, bridge and focus wheel, blue = the lenses.';
-const BINO_DEF = {};
-const BINO_PRESETS = [['Binoculars', {}]];
-const BINO_TABS = [{ id: 'shape', name: 'Binoculars', rows: [] }];
-const binoWords = () => 'A pair of binoculars lying on their side: two barrels joined by a hinge, a focus wheel on the bridge, rubber eyecups, large front lenses.';
-function binoMesh() {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, yc = 0.026;
-  const xc = (r, len, x, y, z, zone, seg) => add(tagMesh(new THREE.CylinderGeometry(r, r, len, seg || 32).rotateZ(Math.PI / 2).translate(x, y, z), zone));   // along x
-  // the objective end is HOLLOW (fix 56b, 12-06: the lenses were flat discs stuck on the barrel ends): a rim 3 mm thick round
-  // a recess 8 mm deep, the lens on its floor
-  const prof = [[0, -0.075], [0.019, -0.075], [0.019, -0.052], [0.021, -0.05], [0.024, -0.02], [0.024, 0.05], [0.026, 0.06], [0.026, 0.074], [0.0255, 0.075], [0.0233, 0.075], [0.0228, 0.0745], [0.0228, 0.067], [0, 0.067]].map(([r, t]) => new THREE.Vector2(Math.max(r, 0.001), t));
-  for (const s of [-1, 1]) { add(tagMesh(new THREE.LatheGeometry(prof, 72).rotateZ(-Math.PI / 2).translate(0, yc, s * 0.033), 'cap'));   // a barrel (its eyepiece end toward -x), touching the table
-    // its rubber eyecup: a ring 4 mm past the barrel's end, the eyepiece lens at the bottom of it (on the barrel's end)
-    const cup = lbRev([[0.0125, -0.012], [0.0195, -0.012], [0.0195, 0.012], [0.0125, 0.012], [0.0125, -0.012]], COL.foot, null, 64).geometry; cup.rotateZ(-Math.PI / 2).translate(-0.067, yc, s * 0.033); add(tagMesh(cup, 'foot'));
-    xc(0.0226, 0.002, 0.068, yc, s * 0.033, 'glass'); xc(0.0124, 0.0008, -0.0755, yc, s * 0.033, 'glass'); }   // the objective lens on the recess floor, the eyepiece lens
-  xc(0.01, 0.1, 0.0, yc, 0, 'label', 20);   // the hinge between the barrels (into both)
-  add(sfBox(0.03, 0.008, 0.05, -0.035, 0.04, 0, 'label', 0.003));   // the bridge plate, into both barrels' tops
-  xc(0.011, 0.018, -0.035, 0.054, 0, 'label', 24);   // the focus wheel, sitting in the plate
+// BINOCULARS (REAL size, 12-07 rebuild, the observatory session; was two plain lathed tubes, a rod and a box): after
+// real ones (a 10x42 roof prism pair, a classic 7x50 porro pair), lying flat on a table with the objectives toward +x,
+// tilted so they rest on the front rims AND the eyecups. ROOF = two straight barrels 66 mm apart with a rubber armour
+// band, deep-set objective lenses, twist-up eyecups with two grooves and the eyepiece lens deep inside, a ribbed dioptre
+// ring on the right eyepiece, a front bridge and a rear bridge whose two cheeks hold a ribbed focus wheel on an axle (its
+// axis 14.5 mm above the barrels' so it sits in the cleft between them, clear of the armour), strap lugs. The eyecups
+// slide OVER the tube ends (an inner ledge 0.4 mm past them). PORRO = two prism housings (rounded
+// boxes with leatherette top and bottom) with the eyepieces 64 mm apart and the wide objective tubes 114 mm apart, a
+// central hinge on webs from both housings, the focus wheel between the eyepieces on an axle into the hinge, a dioptre
+// ring, fold-down eyecups, strap lugs. All in mm.
+const BINO_ZONES = 'Zones colours: red = the barrels and prism housings, green = the rubber eyecups and armour, yellow = the hinge, bridges, focus wheel, dioptre ring and strap lugs, blue = the lenses, purple = the leatherette.';
+const BINO_DEF = { kind: 'roof' };
+const BINO_PRESETS = [['Binoculars', {}], ['Porro binoculars', { kind: 'porro' }]];
+const BINO_TABS = [{ id: 'shape', name: 'Binoculars', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['roof', 'Roof prism (straight, 10x42)'], ['porro', 'Porro prism (classic, 7x50)']] }] }];
+const binoWords = P => P.kind === 'porro' ? 'A pair of classic 7x50 porro prism binoculars lying flat: two prism housings covered in leatherette with the eyepieces set closer together than the wide front tubes, a central hinge with a ribbed focus wheel between the eyepieces, rubber eyecups, big deep-set front lenses.' : 'A pair of modern 10x42 roof prism binoculars lying flat: two straight rubber-armoured barrels joined by two bridges, a ribbed focus wheel between them, twist-up rubber eyecups, a dioptre ring on the right eyepiece, strap lugs, deep-set front lenses.';
+function binoMesh(P = {}) {
+  const g = new THREE.Group(), k = 0.001, Z = { cap: [], foot: [], label: [], glass: [] };
+  const ax = (prof, z, y, seg = 72, knurl = null) => tscLathe(prof, seg, knurl).rotateZ(-Math.PI / 2).translate(0, y * k, z * k);   // a lathe along +x
+  const lug = (x, y, z, s) => new THREE.TorusGeometry(5 * k, 1.3 * k, 12, 24, Math.PI).rotateX(s * Math.PI / 2).translate(x * k, y * k, z * k);   // a half ring, both ends in the body
+  const box = (w, h, d, x, y, z, zone, r) => g.add(sfBox(w * k, h * k, d * k, x * k, y * k, z * k, zone, r * k));
+  let tilt;
+  if (P.kind === 'porro') { const yc = 31; tilt = Math.atan2(31 - 18, 88 + 78);
+    for (const s of [-1, 1]) { const ze = 32 * s, zo = 57 * s;
+      Z.cap.push(ax([[0.0002, 21], [29, 21], [29, 72], [30.5, 74], [31, 77], [31, 87], [30.4, 88], [27.8, 88], [27.4, 87.5], [27.4, 79], [0.0002, 79]], zo, yc, 128));   // the objective tube, the lens 9 mm deep
+      box(64, 52, 66, -8, yc - 26, s * 51, 'cap', 12);   // the prism housing (x -40..24, z 18..84)
+      for (const y of [yc + 25.6, yc - 26.6]) box(38, 1, 40, -8, y, s * 51, 'liquid', 3);   // the leatherette, top and bottom: inside the flat face (40 x 42 between the 12 mm round edges)
+      Z.cap.push(ax([[0.0002, -64], [14, -64], [15, -63], [15, -46], [17.5, -44], [17.5, -38], [0.0002, -38]], ze, yc, 96));   // the eyepiece
+      Z.foot.push(ax([[11.5, -78], [16.5, -78], [18, -76.6], [18, -66], [16.5, -63], [14.8, -63], [14.8, -64.4], [11.5, -64.4], [11.5, -78]], ze, yc, 96));   // the fold-down eyecup slid OVER the eyepiece's end (its inner ledge 0.4 mm past it)
+      Z.glass.push(ax([[0.0002, -71.4], [11.7, -71.4], [11.7, -71], [0.0002, -71]], ze, yc, 48), ax([[0.0002, 79], [27.6, 79], [27.6, 79.6], [0.0002, 79.6]], zo, yc, 128));
+      Z.label.push(lug(-28, yc, s * 83.2, s));
+      box(52, 8, 16, -8, yc - 4, s * 12, 'label', 2);   // the hinge web: 2 mm into the housing, 5 into the hinge
+      if (s > 0) Z.label.push(ax([[14.8, -58], [17, -58], [17, -52], [14.8, -52], [14.8, -58]], ze, yc, 96, [16.95, -58, -52, 48])); }
+    Z.label.push(ax([[0.0002, -38], [7, -38], [9, -36], [9, 20], [7, 22], [3, 24], [0.0002, 24.4]], 0, yc, 48));   // the hinge
+    Z.label.push(ax([[0.0002, -62], [11, -62], [13, -60.5], [13, -45.5], [11, -44], [0.0002, -44]], 0, yc, 96, [12.95, -60.5, -45.5, 36]), ax([[0.0002, -44.5], [5, -44.5], [5, -37], [0.0002, -37]], 0, yc, 32));   // the focus wheel, its axle into the hinge
+  } else { const yc = 26; tilt = Math.atan2(26 - 19.5, 75 + 76);
+    for (const s of [-1, 1]) { const zb = 33 * s;
+      Z.cap.push(ax([[0.0002, -63], [16, -63], [17, -62], [17, -52], [19, -50], [21.5, -46], [23, -40], [23.5, -30], [23.5, 40], [24.5, 46], [25.6, 50], [26, 54], [26, 74], [25.4, 75], [23.2, 75], [22.8, 74.5], [22.8, 67], [0.0002, 67]], zb, yc, 128));   // the barrel, the lens 8 mm deep
+      Z.foot.push(ax([[23.3, -28], [23.9, -27.4], [24.2, -26], [24.2, 36], [23.9, 37.4], [23.3, 38]], zb, yc, 128));   // the armour band
+      Z.foot.push(ax([[13, -76], [18.5, -76], [19.5, -75], [19.5, -72], [18.9, -71.4], [19.5, -70.8], [19.5, -67.6], [18.9, -67], [19.5, -66.4], [19.5, -63], [18.6, -62], [17.05, -62], [17.05, -63.4], [13, -63.4], [13, -76]], zb, yc, 96));   // the twist-up eyecup slid OVER the barrel's end
+      Z.glass.push(ax([[0.0002, -66.6], [13.2, -66.6], [13.2, -66], [0.0002, -66]], zb, yc, 48), ax([[0.0002, 67], [23, 67], [23, 67.6], [0.0002, 67.6]], zb, yc, 128));
+      Z.label.push(lug(-32, yc, s * 55.7, s));
+      if (s > 0) Z.label.push(ax([[17.05, -59], [18.4, -59], [18.4, -53], [17.05, -53], [17.05, -59]], zb, yc, 96, [18.35, -59, -53, 48])); }
+    box(24, 16, 28, 38, yc - 6, 0, 'label', 4); box(28, 7, 28, -30, yc - 6, 0, 'label', 3);   // the front and rear bridges, into both barrels
+    for (const x of [-42.5, -17.5]) box(3, 19, 14, x, yc + 0.5, 0, 'label', 1.4);   // the cheeks holding the wheel's axle
+    Z.label.push(ax([[0.0002, -41], [10, -41], [11.5, -39.5], [11.5, -20.5], [10, -19], [0.0002, -19]], 0, yc + 14.5, 96, [11.45, -39.5, -20.5, 40]), ax([[0.0002, -43.8], [3, -43.8], [3, -16.2], [0.0002, -16.2]], 0, yc + 14.5, 24));   // r 11.5 at 14.5 up: 0.35 mm clear of the armour
+    Z.label.push(ax([[0.0002, 49.6], [6, 49.6], [6, 52], [4.5, 53.5], [0.0002, 54]], 0, yc + 2, 32));   // the hinge pin's cap on the front bridge
+  }
+  for (const zn in Z) if (Z[zn].length) g.add(tagMesh(trMerge(Z[zn].map(geo => ({ geo, m: new THREE.Matrix4() }))), zn));
+  g.rotation.z = tilt;   // down at the eyepiece end until the eyecups touch the table too
   return centreGroup(new THREE.Group().add(g));
 }
 // GRAMOPHONE (REAL size, an antique wind-up horn gramophone: a wooden case 32 cm square on four feet, the turntable
@@ -17986,34 +18014,99 @@ function totemMesh() {
   for (const s of [-1, 1]) { const pts = (s > 0 ? WP : WP.slice().reverse()).map(([x, y]) => [s * x, yw + y]), wg = mdvEx(pts, 0.09, 'glass', 0.008); wg.geometry.translate(0, 0, -0.1); add(wg); }
   return centreGroup(new THREE.Group().add(g));
 }
-// SATELLITE (REAL size, a communications satellite standing on its four thruster nozzles: a foil-wrapped body 1.4 x
-// 1.6 x 1.4 m, two solar wings of three panels each (a cell grid on their faces, a spar behind), a parabolic dish 1.5 m
-// across on the front (+z) with its feed held by three struts, an antenna mast on top). Wingspan about 9.4 m
-const SATL_ZONES = 'Zones colours: purple = the foil-wrapped body, blue = the solar panels, yellow = the cell grid, spars and yokes, red = the dish, green = the nozzles, feed, struts and antenna.';
-const SATL_DEF = {};
-const SATL_PRESETS = [['Satellite', {}]];
-const SATL_TABS = [{ id: 'shape', name: 'Satellite', rows: [] }];
-const satlWords = () => 'A communications satellite: a box-shaped body wrapped in gold foil, two long solar panel wings, a large dish antenna with its feed, an antenna mast and thruster nozzles.';
-function satlMesh() {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, yc = 1.15;
-  const tube = (a, b, r, zone, hs) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), L = d.length();
-    return add(tagMesh(new THREE.CylinderGeometry(r, r, L, 24, hs || 1).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2), zone)); };
-  for (const x of [-0.45, 0.45]) for (const z of [-0.45, 0.45]) add(tagMesh(new THREE.CylinderGeometry(0.04, 0.1, 0.36, 32).translate(x, 0.18, z), 'foot'));   // the nozzles, standing on their bells, 1 cm into the body
-  add(sfBox(1.4, 1.6, 1.4, 0, 0.35, 0, 'liquid', 0.02));   // the body (y 0.35 .. 1.95)
-  const pn = [], gr = [];
-  for (const s of [-1, 1]) { tube([s * 0.6, yc, -0.044], [s * 4.6, yc, -0.044], 0.03, 'label', 40);   // the spar, from inside the body along the panels' backs (1 mm into them), ending inside the last panel; 40 rings along it so its points fall inside the panels
-    for (let k = 0; k < 3; k++) { const xc = s * (1.0 + 0.6 + k * 1.24); pn.push(new THREE.BoxGeometry(1.2, 1.0, 0.03).translate(xc, yc, 0));   // a panel
-      for (const dx of [-0.3, 0, 0.3]) gr.push(new THREE.BoxGeometry(0.012, 0.98, 0.008).translate(xc + dx, yc, 0.016));   // its cell grid, 1 mm into its face
-      for (const dy of [-0.25, 0.25]) gr.push(new THREE.BoxGeometry(1.18, 0.012, 0.008).translate(xc, yc + dy, 0.016)); } }
-  add(tagMesh(tcMerge(pn), 'glass')); add(tagMesh(tcMerge(gr), 'label'));
-  const dp = []; for (let i = 0; i <= 20; i++) { const r = 0.75 * i / 20; dp.push(new THREE.Vector2(Math.max(r, 0.001), r * r / 1.8)); }
-  for (let i = 20; i >= 0; i--) { const r = 0.75 * i / 20; dp.push(new THREE.Vector2(Math.max(r, 0.001), r * r / 1.8 + 0.02)); }   // the dish's 2 cm shell, back down its inside
-  const dish = geo => geo.rotateX(Math.PI / 2).translate(0, 1.25, 0.85);   // opening toward +z, its vertex at z 0.85
-  add(tagMesh(dish(new THREE.LatheGeometry(dp, 64)), 'cap'));
-  tube([0, 1.25, 0.68], [0, 1.25, 0.86], 0.06, 'foot');   // the dish's mount, from inside the body into the middle of the dish's shell (ending at 0.87 its cap lay ON the dish's inside face and flickered)
-  const fz = 0.85 + 0.45; add(tagMesh(new THREE.CylinderGeometry(0.04, 0.05, 0.14, 24).rotateX(Math.PI / 2).translate(0, 1.25, fz), 'foot'));   // the feed at the focus
-  for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2 * Math.PI / 3; tube([0.74 * Math.cos(a), 1.25 + 0.74 * Math.sin(a), 0.85 + 0.74 * 0.74 / 1.8 + 0.01], [0, 1.25, fz], 0.012, 'foot'); }   // its struts, from the rim into the feed
-  tube([0.4, 1.94, -0.4], [0.4, 2.6, -0.4], 0.015, 'foot'); add(tagMesh(new THREE.ConeGeometry(0.04, 0.12, 24).translate(0.4, 2.65, -0.4), 'foot'));   // the antenna mast and its tip
+// SATELLITE (REAL size, 12-07 rebuild, the observatory session; was a smooth box on four nozzles with flat panels and a
+// dish on a stick): after real geostationary communications satellites (the Boeing 601 / 702 class): a 1.6 x 1.8 x 1.6 m
+// body wrapped in CRINKLED gold foil (one welded displacement field: the same at shared points, fading to nothing 4 cm
+// from each edge so the edges stay straight) with mirror radiator panels (a tile grid) on the two faces the wings come
+// out of; two wings of three panels (1.1 x 1.5 m, a raised cell grid on the front, hinge barrels between them), each on a
+// V yoke from a drive drum; two big offset dish reflectors (1.6 m) deployed on the other two sides facing up and in, each
+// held at its lower rim by two struts from a mount on the body, a rim ring and six ribs and a hub on its back, lit by a
+// cluster of three feed horns on a bracket at the top deck's edge, each pointing at its reflector; a small dish with its
+// feed on a tower, an omni antenna mast, an Earth sensor; four small thruster bells at the bottom corners; standing on its
+// launch adapter cone and clamp ring with the main engine's bell inside. Wingspan about 9.6 m, all in metres.
+const SATL_ZONES = 'Zones colours: purple = the gold foil body, blue = the solar panels, yellow = the cell grid, radiators, yokes, hinges and struts, red = the dish reflectors, green = the feed horns, nozzles, mast, sensor and the adapter ring.';
+// (the user, 08:01: "it should also have the option without legs if I make it in space") Legs = 'none': the satellite
+// alone, no adapter (its engine bell and thrusters stay). Second preset: STOWED for launch: each wing's three panels in a
+// stack against its side face on four hold-down rods (the outer panel shows its back frame), each reflector folded flat
+// against its face, its concave side in, on three hold-downs.
+const SATL_DEF = { fold: 'deployed', legs: 'on' };
+const SATL_PRESETS = [['Satellite', {}], ['Satellite stowed for launch', { fold: 'stowed' }]];
+const SATL_TABS = [{ id: 'shape', name: 'Satellite', rows: [{ k: 'fold', l: 'Wings and dishes', type: 'choice', opts: [['deployed', 'Deployed (in orbit)'], ['stowed', 'Folded (stowed for launch)']] }, NOSTAND('legs', 'On its adapter stand', 'No legs (in space)', 'Legs')] }];
+const satlWords = P => `A communications satellite${P.legs === 'none' ? ' alone, floating in space, no stand' : ' standing on its launch adapter ring'}: a box-shaped body wrapped in crinkled gold foil with mirror radiator panels on two sides, ${P.fold === 'stowed' ? 'stowed for launch: its solar panels folded in a stack against two sides and its two big dish reflectors folded flat against the other two, held down by rods,' : 'two long solar wings of three panels with a grid of cells, each on a yoke, two big dish reflectors deployed on its sides lit by clusters of feed horns on the top deck,'} a small dish on a tower, an antenna mast, an engine bell and small thruster nozzles.`;
+function satlMesh(P = {}) {
+  const stowed = P.fold === 'stowed';
+  const g = new THREE.Group(), V = (x, y, z) => new THREE.Vector3(x, y, z), Z = { liquid: [], glass: [], label: [], cap: [], foot: [] };
+  const lath = (prof, seg = 64) => lbRev(prof, COL.glass, null, seg).geometry;   // a lathe in metres, along +y
+  const along = (geo, p, d) => geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())).translate(p.x, p.y, p.z);
+  const rod = (a, b, r, seg = 24) => { const d = b.clone().sub(a); return along(new THREE.CylinderGeometry(r, r, d.length(), seg, 1).translate(0, d.length() / 2, 0), a, d); };
+  const bx = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+  // a grid as ONE part: a w x h plate (in x-y, t thick along +z from 0) with nx x ny holes and bars `bar` wide (crossing
+  // bars as separate boxes made a thousand crossings)
+  const grid = (w, h, nx, ny, bar, t) => { const s = new THREE.Shape(), cw = (w - (nx + 1) * bar) / nx, ch = (h - (ny + 1) * bar) / ny;
+    s.moveTo(-w / 2, -h / 2); s.lineTo(w / 2, -h / 2); s.lineTo(w / 2, h / 2); s.lineTo(-w / 2, h / 2); s.lineTo(-w / 2, -h / 2);
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const x0 = -w / 2 + bar + i * (cw + bar), y0 = -h / 2 + bar + j * (ch + bar), q = new THREE.Path();
+      q.moveTo(x0, y0); q.lineTo(x0, y0 + ch); q.lineTo(x0 + cw, y0 + ch); q.lineTo(x0 + cw, y0); q.lineTo(x0, y0); s.holes.push(q); }
+    const e = new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false }); e.userData.noSoft = true; return new THREE.BufferGeometry().copy(e); };
+  const HX = 0.8, HY = 0.9, HZ = 0.8, Y0 = 0.45, YC = Y0 + HY, YT = Y0 + 2 * HY;
+  // the body: crinkled foil on the top, bottom and the two reflector faces; the radiator faces (+-x) stay flat
+  { const b = new THREE.BoxGeometry(2 * HX, 2 * HY, 2 * HZ, 64, 72, 64), p = b.attributes.position, ss = e => { const t = Math.max(0, Math.min(1, e / 0.04)); return t * t * (3 - 2 * t); };
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), e = [HX - Math.abs(x), HY - Math.abs(y), HZ - Math.abs(z)], f = e.indexOf(Math.min(...e));
+      if (f === 0) continue; let m = ss([...e].sort((a, c) => a - c)[1]);
+      if (f === 1 && y < 0) m *= ss(Math.abs(Math.hypot(x, z) - 0.614) - 0.03) * ss(Math.hypot(x, z) - 0.12);   // flat where the adapter ring and the engine are bolted on
+      if (!m) continue;
+      const n = 0.005 * m * (Math.sin(17 * x + 3.1 * y + 1.3) * Math.cos(11 * z - 6 * y) + 0.6 * Math.sin(29 * y - 13 * z + 0.7) * Math.sin(23 * x + 2.2) + 0.4 * Math.sin(41 * z + 19 * x) * Math.cos(37 * y + 1.1));
+      if (f === 1) p.setY(i, y + Math.sign(y) * n); else p.setZ(i, z + Math.sign(z) * n); }
+    b.computeVertexNormals(); const body = new THREE.BufferGeometry().copy(b).translate(0, YC, 0); body.userData.noSoft = true; Z.liquid.push(body); }
+  for (const s of [-1, 1]) {
+    // the radiator on this face, its tile grid, the wing's drive drum through it
+    Z.label.push(bx(0.012, 1.6, 1.4, s * (HX + 0.005), YC, 0));
+    Z.label.push(grid(1.4, 1.6, 14, 16, 0.006, 0.003).rotateY(s * Math.PI / 2).translate(s * (HX + 0.0095), YC, 0));   // its mirror tiles' grid, 1.5 mm proud
+    const x1 = HX + 0.16, xe = x1 + 0.5;
+    Z.label.push(rod(V(s * (HX + 0.008), YC, 0), V(s * x1, YC, 0), 0.09, 64), rod(V(s * x1, YC, 0), V(s * (x1 + 0.02), YC, 0), 0.06, 48));
+    if (stowed) {   // the three panels in a stack against this face (1.1 along z, 1.5 along y), 1 cm apart, on four hold-down rods
+      for (let k = 0; k < 3; k++) Z.glass.push(bx(0.03, 1.5, 1.1, s * (HX + 0.195 + k * 0.04), YC, 0));
+      Z.label.push(grid(1.1, 1.5, 2, 2, 0.03, 0.004).rotateY(s * Math.PI / 2).translate(s * (HX + 0.2875), YC, 0));   // the outer panel's back frame
+      for (const dy of [-0.62, 0.62]) for (const dz of [-0.45, 0.45]) Z.label.push(rod(V(s * (HX + 0.005), YC + dy, dz), V(s * (HX + 0.3), YC + dy, dz), 0.018), rod(V(s * (HX + 0.29), YC + dy, dz), V(s * (HX + 0.305), YC + dy, dz), 0.035, 32));
+      continue; }
+    for (const dy of [-0.55, 0.55]) Z.label.push(rod(V(s * (x1 + 0.01), YC, 0), V(s * xe, YC + dy, 0), 0.025));   // the V yoke
+    Z.label.push(rod(V(s * xe, YC - 0.58, 0), V(s * xe, YC + 0.58, 0), 0.025));   // its cross bar along the first panel's edge
+    for (let k = 0; k < 3; k++) { const x0 = xe + 0.023 + k * 1.16, xc = s * (x0 + 0.55);
+      Z.glass.push(bx(1.1, 1.5, 0.03, xc, YC, 0));   // a panel
+      Z.label.push(grid(1.08, 1.48, 10, 12, 0.005, 0.003).translate(xc, YC, 0.0135));   // its cells' grid, 1.5 mm proud of the front
+      if (k < 2) for (const dy of [-0.5, 0.5]) Z.label.push(rod(V(s * (x0 + 1.13), YC + dy - 0.06, 0), V(s * (x0 + 1.13), YC + dy + 0.06, 0), 0.033, 20)); } }   // the hinge barrels in the gap
+  for (const t of [-1, 1]) {
+    // a reflector: a 2 cm paraboloid shell (f 1 m, 0.8 m across), its concave face up and in toward its feed horns
+    const f = 1.0, R = 0.8, dpt = R * R / (4 * f), prof = [];   // stowed: folded flat against the face, concave side in, its rim 6 cm off the foil, 8 cm low (clear of the horns)
+    const a = stowed ? V(0, 0, -t) : V(0, 0.55, -t).normalize(), vx = stowed ? V(0, YC - 0.08, t * (HZ + 0.06 + dpt)) : V(0, 1.42, t * 1.78);
+    for (let i = 0; i <= 24; i++) { const r = R * i / 24; prof.push([Math.max(0.0002, r), r * r / (4 * f)]); }
+    for (let i = 24; i >= 0; i--) { const r = R * i / 24; prof.push([Math.max(0.0002, r), r * r / (4 * f) - 0.02]); }
+    const dish = [lath(prof, 96), new THREE.TorusGeometry(R, 0.018, 12, 96).rotateX(Math.PI / 2).translate(0, dpt - 0.01, 0), lath([[0.0002, -0.07], [0.12, -0.07], [0.12, -0.012], [0.0002, -0.012]], 32)];
+    for (let q = 0; q < 6; q++) { const th = q * Math.PI / 3, c = Math.cos(th), sn = Math.sin(th); for (let i = 0; i < 4; i++) { const r0 = 0.1 + 0.17 * i, r1 = r0 + 0.17;
+      dish.push(rod(V(r0 * c, r0 * r0 / (4 * f) - 0.03, r0 * sn), V(r1 * c, r1 * r1 / (4 * f) - 0.03, r1 * sn), 0.013, 10)); } }   // the ribs, 1 cm into the shell's back
+    const rq = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), a); dish.forEach(d => Z.cap.push(d.applyQuaternion(rq).translate(vx.x, vx.y, vx.z)));
+    const C = vx.clone().addScaledVector(a, dpt), u = V(0, -1, 0).addScaledVector(a, a.y).normalize(), w = a.clone().cross(u).normalize();
+    if (stowed) for (const ph of [90, 210, 330]) { const q = ph * Math.PI / 180, x = R * Math.cos(q), y = C.y + R * Math.sin(q);   // three hold-downs from the face to the rim ring
+      Z.label.push(rod(V(x, y, t * (HZ - 0.02)), V(x, y, t * (HZ + 0.07)), 0.02), bx(0.07, 0.07, 0.04, x, y - 0.035, t * (HZ + 0.002))); }
+    else for (const sg of [-1, 1]) { const rp = C.clone().addScaledVector(u, R * Math.cos(0.61)).addScaledVector(w, sg * R * Math.sin(0.61)).addScaledVector(a, -0.01), m0 = V(rp.x, 0.95, t * (HZ - 0.02));
+      Z.label.push(rod(m0, rp, 0.022), bx(0.1, 0.1, 0.045, m0.x, 0.95, t * (HZ + 0.002))); }   // two struts from mounts on the body to the lower rim
+    // the feed horns on a bracket at the top deck's edge, each pointing at the reflector's centre
+    Z.foot.push(bx(0.5, 0.21, 0.24, 0, YT + 0.095, t * 0.62));
+    for (const hx of [-0.19, 0, 0.19]) { const H = V(hx, YT + 0.12, t * 0.74), d = V(0, 1.42, t * 1.78).addScaledVector(V(0, 0.55, -t).normalize(), dpt).sub(H).normalize();   // at the DEPLOYED dish's centre even when stowed (fixed hardware; aimed at the folded dish they ran down into the body); 19 cm apart: they converge on the dish (at 16 the mouths cut into each other)
+      Z.foot.push(along(lath([[0.0002, -0.01], [0.032, -0.01], [0.032, 0.05], [0.065, 0.26], [0.057, 0.26], [0.024, 0.06], [0.0002, 0.06]], 48), H, d)); } }
+  // the top deck: a small dish with its feed on a tower, an omni mast with a bicone, an Earth sensor
+  Z.foot.push(bx(0.3, 0.34, 0.3, 0.35, YT + 0.16, 0));
+  { const dp = []; for (let i = 0; i <= 16; i++) { const r = 0.3 * i / 16; dp.push([Math.max(0.0002, r), r * r / 1.6]); } for (let i = 16; i >= 0; i--) { const r = 0.3 * i / 16; dp.push([Math.max(0.0002, r), r * r / 1.6 - 0.015]); }
+    const ax = V(0, 1, 0.25).normalize(), q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), ax), base = V(0.35, YT + 0.34, 0);
+    Z.cap.push(lath(dp, 64).applyQuaternion(q).translate(base.x, base.y, base.z), lath([[0.0002, -0.02], [0.08, -0.02], [0.08, 0.001], [0.0002, 0.001]], 32).applyQuaternion(q).translate(base.x, base.y - 0.005, base.z));
+    Z.foot.push(along(lath([[0.0002, 0], [0.018, 0], [0.018, 0.3], [0.04, 0.4], [0.034, 0.4], [0.0002, 0.32]], 24), base, ax)); }
+  Z.foot.push(rod(V(-0.6, YT - 0.01, -0.3), V(-0.6, YT + 0.5, -0.3), 0.012), along(lath([[0.0002, 0], [0.06, 0.05], [0.0002, 0.1]], 24), V(-0.6, YT + 0.49, -0.3), V(0, 1, 0)));
+  Z.foot.push(bx(0.12, 0.09, 0.12, -0.45, YT + 0.035, 0.2), lath([[0.0002, 0], [0.035, 0], [0.035, 0.04], [0.0002, 0.04]], 24).translate(-0.45, YT + 0.079, 0.2));
+  // underneath: the launch adapter cone and clamp ring it stands on (not with No legs), the main engine's bell, four thruster bells
+  if (P.legs !== 'none') { Z.foot.push(lath([[0.608, Y0 + 0.0004], [0.62, Y0 + 0.0004], [0.502, 0.07], [0.49, 0.07], [0.608, Y0 + 0.0004]], 128));
+    Z.foot.push(lath([[0.47, 0], [0.535, 0], [0.54, 0.01], [0.54, 0.065], [0.535, 0.075], [0.47, 0.075], [0.47, 0]], 128)); }
+  Z.foot.push(lath([[0.0002, Y0 + 0.0004], [0.09, Y0 + 0.0004], [0.1, Y0 - 0.06], [0.16, Y0 - 0.2], [0.24, Y0 - 0.3], [0.23, Y0 - 0.3], [0.15, Y0 - 0.2], [0.09, Y0 - 0.07], [0.0002, Y0 - 0.07]], 64));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) Z.foot.push(along(lath([[0.0002, -0.012], [0.025, -0.012], [0.025, 0.04], [0.045, 0.1], [0.04, 0.1], [0.018, 0.045], [0.0002, 0.045]], 24), V(sx * 0.68, Y0 + 0.01, sz * 0.68), V(sx * 0.4, -1, sz * 0.4)));
+  for (const zn in Z) if (Z[zn].length) g.add(tagMesh(zn === 'liquid' ? Z[zn][0] : trMerge(Z[zn].map(geo => ({ geo, m: new THREE.Matrix4() }))), zn));
   return centreGroup(new THREE.Group().add(g));
 }
 // JUKEBOX (REAL size, a 1940s-style jukebox 1 m wide, 1.62 m tall, 0.65 m deep, facing +z): a cabinet with a
