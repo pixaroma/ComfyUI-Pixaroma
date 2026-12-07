@@ -42455,7 +42455,9 @@ function incbStick() {
   INCB_GEO.stick = [[board, 'foot'], [bam, 'cap'], [coat, 'cap']]; return INCB_GEO.stick; }
 function incbBackflow() {
   if (INCB_GEO.backflow) return INCB_GEO.backflow;
-  const nz = sfValue(17), H = 0.112, zo = -0.014, yd = 0.0062, out = [];
+  // (12-07, the coordinator: a thin DARK line across the dish floor) the mountain's flat bottom lay exactly ON the dish floor
+  // (both at yd), which drew a hard 1 px line round its base; it now sits 0.6 mm INTO the dish (ym), cone and smoke with it
+  const nz = sfValue(17), H = 0.112, zo = -0.014, yd = 0.0062, ym = yd - 0.0006, out = [];
   const R0 = (y, th) => { let r = 0.054 * Math.pow(Math.max(0, 1 - y / H), 0.82) + 0.0075;
     r += 0.017 * Math.exp(-(((y - 0.042) / 0.02) ** 2)) * Math.max(0, Math.cos(th - 2.5)) ** 3 + 0.012 * Math.exp(-(((y - 0.072) / 0.014) ** 2)) * Math.max(0, Math.cos(th - 4.1)) ** 3 + 0.011 * Math.exp(-(((y - 0.03) / 0.016) ** 2)) * Math.max(0, Math.cos(th - 0.35)) ** 4;   // rocky shoulders (back-left, high back-right, low right)
     for (const yk of [0.07, 0.048, 0.028]) r += 0.0028 * sstep(yk + 0.002, yk - 0.0015, y) * sstep(0.3, 0.75, Math.sin(th));   // terraces round the front: a soft ledge at each little pool
@@ -42471,18 +42473,18 @@ function incbBackflow() {
   const mt = swRev(N, M, (i, th) => { if (i === 0) return [0, 0]; if (i === N) return [0, Hm]; const rt = Rs(yt, th);
     if (i === N - 1) return [rt * 0.42, H + 0.0009]; if (i === N - 2) return [rt * 0.78, H - 0.0011];
     const y = yt * (i - 1) / (N - 4); return [Math.max(0.002, Rs(y, th)), y]; }, COL.glass);
-  out.push([mt.geometry.translate(0, yd, zo), 'glass']);
+  out.push([mt.geometry.translate(0, ym, zo), 'glass']);
   out.push([fdLathe([[0, 0], [0.084, 0], [0.0872, 0.0016], [0.0885, 0.0068], [0.088, 0.0128], [0.0862, 0.0136], [0.0848, 0.0122], [0.083, yd + 0.0006], [0.079, yd], [0, yd]], 256), 'foot']);   // the dish
-  out.push([new THREE.ConeGeometry(0.0055, 0.017, 32, 2).translate(0, yd + Hm + 0.0085 - 0.0012, zo), 'cap']);   // the incense cone on the summit
+  out.push([new THREE.ConeGeometry(0.0055, 0.017, 32, 2).translate(0, ym + Hm + 0.0085 - 0.0012, zo), 'cap']);   // the incense cone on the summit
   // the smoke: rows from inside the exit hole down the channel (top = the uncut rock + a bead, bottom tucked under), then
   // out over the dish floor into a pool; each row a loop (top arc, back along the bottom), both ends closed to a point
   const rows = [], NC = 18, ring = (pt) => { const L = []; for (let c = NC; c >= 0; c--) L.push(pt(-1 + 2 * c / NC, 1)); for (let c = 1; c <= NC - 1; c++) L.push(pt(-1 + 2 * c / NC, 0)); return L; };   // this way round the faces point out
   const NS = 120;
   for (let i = 0; i <= NS; i++) { const u = i / NS, y = yX + 0.002 - (yX + 0.002 - 0.0015) * u, tp = Math.sqrt(Math.max(0.0004, 1 - Math.max(0, (u - 0.93) / 0.07) ** 2)), w = (0.0038 + 0.0026 * sstep(0, 0.25, u)) * tp, T = (0.0026 + 0.0012 * u) * tp;   // tapering into the pool
     rows.push(ring((c, top) => { const th0 = tc(y), r0 = R0(y, th0), th = th0 + c * w / r0, r = top ? R0(y, th) + T * (1 - c * c) ** 0.6 - (u < 0.06 ? 0.006 * (1 - u / 0.06) : 0) : Rs(y, th) - 0.0007;
-      return [Math.max(0.001, r) * Math.cos(th), yd + y, Math.max(0.001, r) * Math.sin(th) + zo]; })); }
+      return [Math.max(0.001, r) * Math.cos(th), ym + y, Math.max(0.001, r) * Math.sin(th) + zo]; })); }
   out.push([swLoops(rows, COL.label, false).geometry, 'label']);
-  { const rb = R0(0.004, tc(0.004)); out.push([new THREE.SphereGeometry(1, 64, 24).scale(0.019, 0.0046, 0.0135).translate(0, yd - 0.0006, rb + 0.0035 + zo), 'label']); }   // the pool on the dish (a soft flat dome, its lower half in the dish)
+  { const rb = R0(0.004, tc(0.004)); out.push([new THREE.SphereGeometry(0.019, 64, 32).scale(1, 0.0046 / 0.019, 0.0135 / 0.019).translate(0, yd - 0.0006, rb + 0.0035 + zo), 'label']); }   // the pool on the dish (a soft flat dome, its lower half in the dish; built at its real 19 mm so the facet check reads true)
   INCB_GEO.backflow = out; return out; }
 function incbBrass() {
   if (INCB_GEO.brass) return INCB_GEO.brass;
