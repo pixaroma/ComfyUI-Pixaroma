@@ -4681,32 +4681,47 @@ function tcKeys(rows, x0, zTop, p, cap, h, y, fRowH = 1, fGap = 0.25) {
 }
 const tcUnits = rows => Math.max(...rows.map(r => r.reduce((a, u) => a + Math.abs(u), 0)));
 function monitorMesh(P) {
+  // (12-07 props-basic, "a plain slab screen on a plain post") the back is a moulded pillow that swells out of the thin panel
+  // edge (not a box), the neck a rounded column with the cable hole through it, the base plates have soft sloped edges, a
+  // raised logo and a joystick on the chin of a flat panel. The panel, screen, LED and the curved panel are unchanged.
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, port = P.orient === 'portrait';
   const [rw, rh] = { '16:9': [16, 9], '21:9': [21, 9], '16:10': [16, 10], '4:3': [4, 3] }[P.ratio], diag = P.size * 0.0254;
   let sw = diag * rw / Math.hypot(rw, rh), sh = diag * rh / Math.hypot(rw, rh); if (port) [sw, sh] = [sh, sw];
-  const bz = P.bezel, chin = port ? bz : Math.max(bz, P.chin), pw = sw + 2 * bz, ph = sh + bz + chin, pd = 0.012, cy = P.height;
+  const bz = P.bezel, chin = port ? bz : Math.max(bz, P.chin), pw = sw + 2 * bz, ph = sh + bz + chin, pd = 0.012, cy = P.height, curved = P.curve > 0.02 && !port;
   const pan = new THREE.Group(); g.add(pan);
-  if (P.curve > 0.02 && !port) {      // a curved panel: frame + screen as thick sheets on an arc (edges come towards the viewer)
+  if (curved) {      // a curved panel: frame + screen as thick sheets on an arc (edges come towards the viewer)
     const R = pw / (P.curve * 1.4), phi = pw / R, arc = (u, rad) => chV(rad * Math.sin(phi * (u - 0.5)), 0, R - rad * Math.cos(phi * (u - 0.5)));
     pan.add(chSheet((u, v) => arc(u, R).add(chV(0, -ph / 2 + v * ph, 0)), 48, 2, pd, 'glass'));
     const u0 = bz / pw, u1 = 1 - bz / pw; pan.add(chSheet((u, v) => arc(u0 + (u1 - u0) * u, R - 0.0012).add(chV(0, -ph / 2 + chin + v * sh, 0)), 48, 2, 0.001, 'cap'));
   } else {
     pan.add(chBox(pw, ph, pd, 0.004, 0, -ph / 2, -pd / 2, 'glass', 4));
     pan.add(chBox(sw, sh, 0.0012, 0.0005, 0, -ph / 2 + chin, 0.0006, 'cap', 2));
+    if (!port && chin > 0.008) { const logo = gdSlab(0.026, 0.0045, 0.0005, 0.00225, 0.00015, 'label'); logo.geometry.rotateX(Math.PI / 2); logo.position.set(0, -ph / 2 + chin / 2, -0.0002); pan.add(logo); }
+    const js = new THREE.LatheGeometry([[0.0024, 0], [0.0024, 0.0008], [0.0012, 0.0012], [0.0011, 0.0042], [0.0016, 0.0046], [0.0014, 0.0056], [0.00001, 0.0058]].map(([a, b]) => new THREE.Vector2(a, b)), 32);
+    js.rotateX(Math.PI); js.translate(pw / 2 - 0.045, -ph / 2 + 0.0002, -pd * 0.45); const jm = tagMesh(js, 'label'); jm.userData.noSoft = true; pan.add(jm);
   }
   const bw = Math.min(pw * 0.55, 0.32), bh = Math.min(ph * 0.55, 0.22), zb = -pd - 0.0175;
-  pan.add(chBox(bw, bh, 0.035, 0.014, 0, -bh / 2 - 0.02, zb + 0.0045, 'glass', 6));
+  if (curved) pan.add(chBox(bw, bh, 0.035, 0.014, 0, -bh / 2 - 0.02, zb + 0.0045, 'glass', 6));   // the curved panel keeps its old bulge (a flat pillow stood off its arc)
+  else { // the back: a pillow swelling 35 mm out of the panel's back (rounded 30 mm in from its outline, 16 mm deep)
+    const bs = 0.03, bt = 0.016, shp = pkRR(Math.max(0.01, bw - 2 * bs), Math.max(0.01, bh - 2 * bs), 0.004);
+    const pg = new THREE.ExtrudeGeometry(shp, { depth: 0.035 - 2 * bt, bevelEnabled: true, bevelThickness: bt, bevelSize: bs, bevelSegments: 8, curveSegments: 16 });
+    pg.translate(0, -0.02, zb + 0.0045 - (0.035 - 2 * bt) / 2); pan.add(bsCrease(tagMesh(pg, 'glass'))); }
   // (12-06, slider sweep) on a curved panel the LED is 3 cm in from the edge ALONG the arc: placed at that straight x, on a
   // full curve it sat past the panel's end (the arc is pw long, its chord shorter) and hung 1.3 mm off it
-  if (!port && chin > 0.008) { const led = tagMesh(new THREE.SphereGeometry(0.002, 8, 6), 'liquid'); const lx = pw / 2 - 0.03, Rc = P.curve > 0.02 ? pw / (P.curve * 1.4) : 0, lz = Rc ? Rc - Rc * Math.cos(lx / Rc) : 0;
+  if (!port && chin > 0.008) { const led = tagMesh(new THREE.SphereGeometry(0.002, 8, 6), 'liquid'); const lx = pw / 2 - 0.03, Rc = curved ? pw / (P.curve * 1.4) : 0, lz = Rc ? Rc - Rc * Math.cos(lx / Rc) : 0;
     led.position.set(Rc ? Rc * Math.sin(lx / Rc) : lx, -ph / 2 + chin / 2, lz + 0.0005); pan.add(led); }
   pan.position.y = cy; pan.rotation.x = -deg(P.tilt); pan.updateMatrixWorld(true);
-  // the stand: a neck from the base up INTO the back bulge, then the base
+  // the stand: a neck from the base up INTO the back bulge (a rounded column, the cable hole through its lower part), then the base
   const att = chV(0, -0.02, zb - 0.0125).applyMatrix4(pan.matrixWorld), baseT = 0.012;
   if (P.stand !== 'none') {
-    add(chBox(0.05, att.y - baseT + 0.01, 0.022, 0.006, 0, baseT - 0.002, att.z, 'foot', 4));
-    if (P.stand === 'round') { const geo = new THREE.CylinderGeometry(0.11, 0.115, baseT, 64); geo.translate(0, baseT / 2, 0); const m = add(tagMesh(geo, 'foot')); m.position.z = att.z + 0.05; }
-    else if (P.stand === 'rect') add(chBox(0.26, baseT, 0.2, 0.01, 0, 0, att.z + 0.06, 'foot', 4));
+    const y0 = baseT - 0.002, hN = att.y - y0 + 0.01, nb = 0.003, ns = pkRR(0.05 - 2 * nb, hN - 2 * nb, 0.004);
+    if (hN > 0.12) { const q = new THREE.Path(); bsRRPath(q, 0, -hN / 2 + hN * 0.3, 0.022 + 2 * nb, 0.042 + 2 * nb, 1); ns.holes.push(q); }
+    const ng = new THREE.ExtrudeGeometry(ns, { depth: 0.022 - 2 * nb, bevelEnabled: true, bevelThickness: nb, bevelSize: nb, bevelSegments: 4, curveSegments: 16 });
+    ng.translate(0, y0 + hN / 2, att.z - (0.022 - 2 * nb) / 2); add(bsCrease(tagMesh(ng, 'foot')));
+    if (P.stand === 'round') { const geo = new THREE.LatheGeometry([[0.00001, 0], [0.112, 0], [0.115, 0.002], [0.114, 0.006], [0.109, baseT - 0.0012], [0.104, baseT], [0.00001, baseT]].map(([a, b]) => new THREE.Vector2(a, b)), 96);
+      const m = add(tagMesh(geo, 'foot')); m.position.z = att.z + 0.05; m.userData.noSoft = true; }
+    else if (P.stand === 'rect') { const bb = 0.0045, bg = new THREE.ExtrudeGeometry(pkRR(0.26 - 2 * 0.009, 0.2 - 2 * 0.009, 0.03), { depth: baseT - 2 * bb, bevelEnabled: true, bevelThickness: bb, bevelSize: 0.009, bevelSegments: 5, curveSegments: 16 });
+      bg.rotateX(-Math.PI / 2); bg.translate(0, bb, att.z + 0.06); add(bsCrease(tagMesh(bg, 'foot'))); }
     else for (const s of [-1, 1]) { const leg = tagMesh(roundBoxGeo(0.04, baseT, 0.22, 0.008, 4), 'foot'); leg.geometry.translate(0, 0, 0.11);
       leg.position.set(0, 0, att.z - 0.01); leg.rotation.y = s * deg(32); add(leg); }
   }
@@ -8754,27 +8769,39 @@ const KIT_ZONES = 'Zones colours: blue = the plate, the pan body, the glass and 
 function gdSlab(w, d, h, r, b, zone) { const s = pkRR(w - 2 * b, d - 2 * b, Math.max(0.0005, r - b));
   const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.0002, h - 2 * b), bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 12 }); g.rotateX(-Math.PI / 2); g.translate(0, b, 0); return tagMesh(g, zone); }
 function deviceMesh(P) {
+  // (12-07 props-basic, "too basic": a plain glass slab with a flush screen) rebuilt the way a phone / tablet is made: a
+  // flat-sided metal band between a front glass and a back glass, each set 0.25 mm in with a rounded edge (the two seam
+  // lines a real one shows), the display a hair proud in its bezel, a real USB-C port (a lined slot with its tongue) and
+  // real speaker / mic holes in the bottom edge (the tablet's top edge too), pill side buttons, the front camera.
   const g = new THREE.Group(), dev = new THREE.Group(), add = m => { dev.add(m); return m; }, W = P.w, L = P.l, T = P.t, tab = P.kind === 'tablet', r = tab ? 0.018 : 0.0105;
-  add(gdSlab(W, L, T, r, Math.min(0.0018, T * 0.25), 'glass'));
-  // the screen (front = +y), a hole punch camera near the top edge (top = -z)
-  const sc = gdSlab(W - (tab ? 0.016 : 0.004), L - (tab ? 0.016 : 0.004), 0.0006, r - 0.002, 0.0002, 'liquid'); sc.position.y = T - 0.0004; add(sc);
-  const ph = new THREE.CylinderGeometry(tab ? 0.002 : 0.0028, tab ? 0.002 : 0.0028, 0.0004, 16); ph.translate(0, T + 0.0003, -L / 2 + (tab ? 0.006 : 0.012)); add(tagMesh(ph, 'cap'));
+  const gb = tab ? 0.0008 : 0.0009, gf = tab ? 0.0008 : 0.0009, H = T - gb - gf, yc = gb + H / 2, D = 0.0022, pt = 0.0006;
+  const holes = (x0, n, dx, rr, rows) => { const o = []; for (const y of rows) for (let i = 0; i < n; i++) for (const s of [-1, 1]) o.push(['c', s * (x0 + i * dx), y, rr]); return o; };
+  const port = ['p', 0, yc, 0.0084, 0.0026];
+  const bottom = tab ? { D, pt, holes: [port, ...holes(0.022, 8, 0.0018, 0.0006, [yc - 0.0009, yc + 0.0009])] } : { D, pt, holes: [port, ...holes(0.0085, 6, 0.0019, 0.00055, [yc])] };
+  const top = tab ? { D, pt, holes: holes(0.03, 7, 0.0018, 0.0006, [yc - 0.0009, yc + 0.0009]) } : null;
+  dev.add(bsLayers(W, L, T, r, { gb, gf, bb: 0.00035, bf: 0.00045, bottom, top }));
+  // inside the port: the USB-C tongue, from the back of the pocket to 0.2 mm behind the plate
+  add(bsBox(0.0066, 0.0007, D - pt - 0.0002, 0, yc, L / 2 - D + (D - pt - 0.0002) / 2, 'cap'));
+  if (!tab) for (const s of [-1, 1]) add(bsPin(0.0006, 0.00012, 'z', s * 0.0058, yc, L / 2, 1, 'cap'));   // the two screws by the port
+  // the display, 0.2 mm proud in a bezel (1.6 mm phone, 9.5 mm tablet), and the front camera
+  const bz = tab ? 0.0095 : 0.0016, scr = gdSlab(W - 2 * bz, L - 2 * bz, 0.00026, Math.max(0.002, r - bz), 0.00008, 'liquid'); scr.position.y = T - 0.00006; add(scr);
+  if (tab) add(bsPin(0.0016, 0.0001, 'y', 0, T, -L / 2 + 0.0048, 1, 'cap'));
+  else { const isl = gdSlab(0.0108, 0.0034, 0.00012, 0.0017, 0.00004, 'cap'); isl.position.set(0, T + 0.00004, -L / 2 + 0.0105); add(isl); }
+  // pill buttons on the band: phone power (+x), action + volume (-x); tablet volume (+x) and the top button (-z edge)
+  const pill = (len, side, z, along = 'z') => add(bsPillOn(len, 0.0028 * (tab ? 0.85 : 1), 0.0006, 0.0003, side, along === 'z' ? z : 0, yc, along === 'z' ? W / 2 : L / 2, along, along === 'x' ? z : 0));
+  if (!tab) { pill(0.017, 1, -L * 0.12); pill(0.006, -1, -L * 0.3); pill(0.0105, -1, -L * 0.2); pill(0.0105, -1, -L * 0.115); }
+  else { pill(0.012, 1, -L / 2 + 0.035); pill(0.012, 1, -L / 2 + 0.05); pill(0.015, -1, W / 2 - 0.03, 'x'); }
   // the camera bump on the back (-y), lenses in it
-  const bs = tab ? 0.022 : 0.036, bh = tab ? 0.0008 : 0.0016, bx = -W / 2 + (tab ? 0.006 : 0.004) + bs / 2, bz = -L / 2 + (tab ? 0.006 : 0.004) + bs / 2;
-  const bump = gdSlab(bs, bs, bh + 0.0004, tab ? 0.006 : 0.008, 0.0004, 'cap'); bump.position.set(bx, -bh, bz); add(bump);
-  const lens = (x, z, rr) => { const lg = new THREE.CylinderGeometry(rr, rr, 0.0018, 28); lg.translate(x, -bh - 0.0008, z); add(tagMesh(lg, 'foot'));
-    const gl = new THREE.CylinderGeometry(rr * 0.72, rr * 0.72, 0.0004, 28); gl.translate(x, -bh - 0.0018, z); add(tagMesh(gl, 'liquid')); };
-  if (tab) lens(bx, bz, 0.005); else { const n = Math.round(P.lenses), o = bs * 0.24; lens(bx - o, bz - o, 0.0068); if (n > 1) lens(bx - o, bz + o, 0.0068); if (n > 2) lens(bx + o, bz, 0.0068);
-    const fl = new THREE.CylinderGeometry(0.002, 0.002, 0.0006, 12); fl.translate(bx + o, -bh - 0.0002, bz - o); add(tagMesh(fl, 'label')); }
-  // side buttons
-  if (!tab) { add(arBox(0.0012, 0.003, 0.02, 0, W / 2 + 0.0003, T / 2 - 0.0015, -L * 0.18, 'cap')); for (const z of [-L * 0.22, -L * 0.1]) add(arBox(0.0012, 0.003, 0.012, 0, -W / 2 - 0.0003, T / 2 - 0.0015, z, 'cap')); }
-  else add(arBox(0.012, 0.0025, 0.0012, 0, W / 2 - 0.03, T / 2 - 0.00125, -L / 2 - 0.0003, 'cap'));
+  const bs = tab ? 0.022 : 0.036, bh = tab ? 0.0008 : 0.0016, bx = -W / 2 + (tab ? 0.006 : 0.004) + bs / 2, bz2 = -L / 2 + (tab ? 0.006 : 0.004) + bs / 2;
+  const bump = gdSlab(bs, bs, bh + 0.0004, tab ? 0.006 : 0.008, 0.0004, 'cap'); bump.position.set(bx, -bh, bz2); add(bump);
+  const lens = (x, z, rr) => { add(bsLensRing(rr, x, -bh, z)); };
+  if (tab) { lens(bx, bz2, 0.005); add(bsPin(0.0016, 0.0002, 'y', bx + 0.0085, -bh, bz2 + 0.0055, -1, 'label')); }
+  else { const n = Math.round(P.lenses), o = bs * 0.24; lens(bx - o, bz2 - o, 0.0068); if (n > 1) lens(bx - o, bz2 + o, 0.0068); if (n > 2) lens(bx + o, bz2, 0.0068);
+    add(bsPin(0.002, 0.0003, 'y', bx + o, -bh, bz2 - o, -1, 'label')); }
   // pose: face up, face down, or on a stand (a bent plate: base, a back at 65 deg, a front lip)
   g.add(dev);
   if (P.pose === 'down') dev.rotation.z = Math.PI;
   else if (P.pose === 'stand') {
-    // a bent-plate stand: the device leans back at 65 deg (face normal = (cos a, sin a) in y/z), its bottom-back edge on the
-    // base, a support plate flat against its back, a lip in front of its foot
     const a = 65 * Math.PI / 180, sw = W * 0.75, st = 0.003, ox = st + L / 2 * Math.sin(a), oz = 0.016 - L / 2 * Math.cos(a);
     dev.rotation.x = a; dev.position.set(0, ox, oz);
     const sup = new THREE.Group(); sup.rotation.x = a; sup.position.set(0, ox, oz); g.add(sup); sup.add(arBox(sw, st, L * 0.6, 0, 0, -st, L / 2 - L * 0.3, 'foot'));
@@ -8782,6 +8809,61 @@ function deviceMesh(P) {
     g.add(arBox(sw, st, zf + st - zr, 0, 0, 0, (zf + st + zr) / 2, 'foot')); g.add(arBox(sw, 0.012, st, 0, 0, 0, zf + st / 2, 'foot')); }
   return centreGroup(new THREE.Group().add(g));
 }
+// ===== (12-07 props-basic) DEVICE BODIES IN LAYERS + REAL OPENINGS IN THEIR EDGES (phone, tablet, handheld, power bank) =====
+// bsCrease: an extrude made here keeps crisp corners and smooth curves (the soft pass's crease, run by hand; noSoft so the
+// soft pass does not round its edges and open the seams with its neighbours)
+function bsCrease(m) { const c = creaseGeo(m.geometry, true, CR_EXT); if (c) m.geometry = c; m.userData.noSoft = true; return m; }
+// the rounded-rect plan of pkRR (w along x, d along z after rotateX(-90)), notched nb deep in its +z edge and nt deep in its
+// -z edge over the whole straight part of that edge (the room for an edge plate with holes)
+function bsRRShape(w, d, r, nb = 0, nt = 0) {
+  const s = new THREE.Shape(), x = w / 2, y = d / 2;
+  s.moveTo(-x + r, -y); if (nb > 0) { s.lineTo(-x + r, -y + nb); s.lineTo(x - r, -y + nb); } s.lineTo(x - r, -y);
+  s.absarc(x - r, -y + r, r, -Math.PI / 2, 0, false); s.absarc(x - r, y - r, r, 0, Math.PI / 2, false);
+  if (nt > 0) { s.lineTo(x - r, y - nt); s.lineTo(-x + r, y - nt); } s.lineTo(-x + r, y);
+  s.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI, false); s.absarc(-x + r, -y + r, r, Math.PI, 1.5 * Math.PI, false); return s; }
+// a rounded rectangle path at (cx, cy) (r at most half the short side = a pill)
+function bsRRPath(p, cx, cy, w, h, r) { const x = w / 2, y = h / 2; r = Math.min(r, x, y) * 0.999;
+  p.moveTo(cx - x + r, cy - y); p.lineTo(cx + x - r, cy - y); p.absarc(cx + x - r, cy - y + r, r, -Math.PI / 2, 0, false); p.lineTo(cx + x, cy + y - r);
+  p.absarc(cx + x - r, cy + y - r, r, 0, Math.PI / 2, false); p.lineTo(cx - x + r, cy + y); p.absarc(cx - x + r, cy + y - r, r, Math.PI / 2, Math.PI, false);
+  p.lineTo(cx - x, cy - y + r); p.absarc(cx - x + r, cy - y + r, r, Math.PI, 1.5 * Math.PI, false); return p; }
+// an edge plate x0..x1 / y0..y1 (world), its outer face at z = zf facing +z (out 1) or -z (out -1), pt thick, cut through by
+// holes in world x / y: ['c', x, y, r] round, ['p', x, y, w, h] pill, ['r', x, y, w, h, rr] rounded rectangle
+function bsPlate(holes, x0, x1, y0, y1, zf, out, pt, zone) {
+  const s = new THREE.Shape(); s.moveTo(x0, y0); s.lineTo(x1, y0); s.lineTo(x1, y1); s.lineTo(x0, y1); s.lineTo(x0, y0);
+  for (const h of holes) { const q = new THREE.Path(); if (h[0] === 'c') q.absarc(h[1], h[2], h[3], 0, Math.PI * 2, false); else bsRRPath(q, h[1], h[2], h[3], h[4], h[0] === 'p' ? 1 : h[5]); s.holes.push(q); }
+  const e = new THREE.ExtrudeGeometry(s, { depth: pt, bevelEnabled: false, curveSegments: 16 }); e.translate(0, 0, out > 0 ? zf - pt : zf);
+  return bsCrease(tagMesh(e, zone)); }
+// a device body: back cover (gb thick, edge round bb), the flat side band (no bevel), front glass (gf, round bf), both covers
+// 0.25 mm in from the band; o.bottom / o.top = { D, pt, holes } put a plate with real holes in that edge (+z / -z), the band
+// notched D deep behind it so each hole opens into a closed pocket
+function bsLayers(W, L, T, r, o) {
+  const g = new THREE.Group(), ins = o.ins ?? 0.00025, gb = o.gb, gf = o.gf, H = T - gb - gf, zs = o.zs || 'glass';
+  const slab = (h, b, y, zone) => { const m = gdSlab(W - 2 * ins, L - 2 * ins, h, r - ins, b, zone); m.position.y = y; return m; };
+  g.add(slab(gb, o.bb, 0, o.zb || zs));
+  const band = new THREE.ExtrudeGeometry(bsRRShape(W, L, r, o.bottom ? o.bottom.D : 0, o.top ? o.top.D : 0), { depth: H, bevelEnabled: false, curveSegments: 24 });
+  band.rotateX(-Math.PI / 2); band.translate(0, gb, 0); g.add(bsCrease(tagMesh(band, zs)));
+  g.add(slab(gf, o.bf, T - gf, o.zf || zs));
+  for (const [k, s] of [['bottom', 1], ['top', -1]]) { const E = o[k]; if (E) g.add(bsPlate(E.holes, -W / 2 + r, W / 2 - r, gb, gb + H, s * L / 2, s, E.pt, zs)); }
+  return g; }
+// a small box (no soft rounding: it sits inside a pocket); x, y, z = its centre
+function bsBox(w, h, d, x, y, z, zone) { const b = new THREE.BoxGeometry(w, h, d); b.translate(x, y, z); const m = tagMesh(b, zone); m.userData.noSoft = true; return m; }
+// a round pin / dot r wide, h proud of a face at (x, y, z) along axis ax ('x' | 'y' | 'z'), out = +1 / -1; its top domed
+function bsPin(r, h, ax, x, y, z, out, zone) { const V = (a, b) => new THREE.Vector2(a, b), hh = Math.max(h, 0.00005), sink = Math.min(0.0003, r);
+  const pr = [V(r, -sink), V(r, hh * 0.45), V(r * 0.82, hh * 0.9), V(r * 0.45, hh), V(0.00001, hh)];
+  const geo = new THREE.LatheGeometry(pr, 40); if (out < 0) geo.rotateX(Math.PI); if (ax === 'x') geo.rotateZ(-Math.PI / 2); else if (ax === 'z') geo.rotateX(Math.PI / 2);
+  geo.translate(x, y, z); const m = tagMesh(geo, zone); m.userData.noSoft = true; return m; }
+// a pill button len x hgt, prot proud of a side face and sunk `sink` into it. along 'z': on the +-x side at x = side * half;
+// along 'x': on the +-z edge at z = side * half
+function bsPillOn(len, hgt, prot, sink, side, z, y, half, along = 'z', x = 0, zone = 'cap') {
+  const m = gdSlab(along === 'z' ? hgt : len, along === 'z' ? len : hgt, prot + sink, hgt / 2, Math.min(0.00018, prot * 0.4), zone), G = m.geometry;
+  G.translate(0, -(prot + sink) / 2, 0);
+  if (along === 'z') { G.rotateZ(side > 0 ? -Math.PI / 2 : Math.PI / 2); m.position.set(side * (half + (prot - sink) / 2), y, z); }
+  else { G.rotateX(side > 0 ? Math.PI / 2 : -Math.PI / 2); m.position.set(x, y, side * (half + (prot - sink) / 2)); }
+  return m; }
+// a camera lens: a ring with a rounded lip standing on a back face (y0, the ring grows DOWN, -y), the glass sunk in it
+function bsLensRing(rr, x, y0, z) { const V = (a, b) => new THREE.Vector2(a, b), h = 0.0016, ri = rr * 0.74;
+  const pr = [V(0.00001, -h + 0.0005), V(ri * 0.7, -h + 0.0004), V(ri, -h + 0.00035), V(ri, -h + 0.00005), V(ri + 0.0003, -h), V(rr - 0.0004, -h), V(rr - 0.00012, -h + 0.0001), V(rr, -h + 0.0004), V(rr, 0.0002)];
+  const geo = new THREE.LatheGeometry(pr.reverse(), 64); geo.translate(x, y0, z); const m = tagMesh(geo, 'foot'); m.userData.noSoft = true; return m; }
 function headphonesMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, v3 = (x, y, z) => new THREE.Vector3(x, y, z), over = P.kind === 'over';
   const ch = over ? 0.05 : 0.036, cw = over ? 0.042 : 0.036, cd = over ? 0.03 : 0.022, hx = P.width / 2, cy = ch + 0.004, bandH = P.band;
@@ -10501,11 +10583,46 @@ const HHC_PRESETS = [['Handheld console', {}], ['Handheld console, standing', { 
 const HHC_TABS = [{ id: 'shape', name: 'Console', rows: [{ k: 'pose', l: 'Pose', type: 'choice', opts: [['flat', 'Lying flat'], ['stand', 'Standing on its kickstand']] }] }];
 const handheldWords = P => `A handheld game console with a wide screen and a controller clipped to each side, thumbsticks and buttons${P.pose === 'stand' ? ', standing tipped back on its kickstand' : ', lying flat'}.`;
 function handheldMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, T = 0.014;
-  add(chBox(0.172, T, 0.102, 0.004, 0, 0, 0, 'glass', 4)); add(chBox(0.152, 0.001, 0.088, 0.002, 0, T - 0.0006, 0, 'liquid', 2));
-  for (const s of [-1, 1]) { add(chBox(0.036, T, 0.102, 0.012, s * 0.104, 0, 0, 'cap', 5));
-    const st = new THREE.CylinderGeometry(0.006, 0.0065, 0.006, 20); st.translate(s * 0.104, T + 0.003, s > 0 ? 0.012 : -0.022); add(tagMesh(st, 'label'));
-    for (const [dx, dz] of [[0, -0.009], [0, 0.009], [-0.009, 0], [0.009, 0]]) { const b = new THREE.CylinderGeometry(0.0036, 0.0036, 0.002, 14); b.translate(s * 0.104 + dx, T + 0.001, (s > 0 ? -0.022 : 0.016) + dz); add(tagMesh(b, 'label')); } }
+  // (12-07 props-basic, "too basic": three rounded boxes with discs) rebuilt from the Switch OLED (242 x 102 x 13.9 mm with
+  // its controllers): the console in layers (back cover, flat band, glass) with a 155 x 87 mm screen in its bezel, real vent
+  // slots, a game-card slot and a headphone jack in the top edge, a USB-C port in the bottom edge, power + volume buttons;
+  // each controller a 35 mm wide rounded body (big round outer corners) clipped on with a seam, a thumbstick (domed collar,
+  // shaft, cupped cap), four domed buttons, minus / plus, capture / home, and a shoulder bumper round the top outer corner.
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (a, b) => new THREE.Vector2(a, b);
+  const T = 0.0139, CW = 0.1706, JW = 0.0352, L = 0.102, gb = 0.0016, gf = 0.0012, yc = gb + (T - gb - gf) / 2;
+  const vents = []; for (let i = 0; i < 11; i++) vents.push(['p', -0.036 + i * 0.0052, yc, 0.0016, 0.005]);
+  add(bsLayers(CW, L, T, 0.0045, { gb, gf, bb: 0.0011, bf: 0.0004,
+    top: { D: 0.0025, pt: 0.0007, holes: [...vents, ['r', 0.042, yc, 0.024, 0.003, 0.0006], ['c', 0.066, yc, 0.0018]] },
+    bottom: { D: 0.0025, pt: 0.0007, holes: [['p', 0, yc, 0.0084, 0.0026]] } }));
+  add(bsBox(0.0066, 0.0007, 0.0015, 0, yc, L / 2 - 0.0025 + 0.00075, 'cap'));
+  const scr = gdSlab(0.155, 0.087, 0.00026, 0.003, 0.00008, 'liquid'); scr.position.y = T - 0.00006; add(scr);
+  add(bsPillOn(0.006, 0.0026, 0.0007, 0.0003, -1, 0, yc, L / 2, 'x', -0.074)); for (const x of [-0.062, -0.053]) add(bsPillOn(0.0075, 0.0026, 0.0007, 0.0003, -1, 0, yc, L / 2, 'x', x));
+  const lathe = (pts, n, x, y, z, zone) => { const geo = new THREE.LatheGeometry(pts.map(([a, b]) => V(a, b)), n); geo.translate(x, y, z); const m = tagMesh(geo, zone); m.userData.noSoft = true; return add(m); };
+  const stick = (x, z) => lathe([[0.0078, -0.0004], [0.0078, 0.0004], [0.0068, 0.0012], [0.004, 0.0018], [0.003, 0.002], [0.003, 0.0036], [0.006, 0.004], [0.0068, 0.0046], [0.0068, 0.0056],
+    [0.0062, 0.0061], [0.005, 0.0058], [0.003, 0.0055], [0.00001, 0.0054]], 48, x, T, z, 'label');
+  const btn = (x, z, r = 0.003) => lathe([[r, -0.0003], [r, 0.0009], [r * 0.87, 0.0014], [r * 0.47, 0.0017], [0.00001, 0.0018]], 40, x, T, z, 'label');
+  const pill = (x, z, w, d, rot = 0) => { const m = gdSlab(w, d, 0.0011, Math.min(w, d) / 2, 0.0002, 'label'); m.geometry.rotateY(rot); m.position.set(x, T - 0.0003, z); add(m); };
+  const ro = 0.017, ri = 0.0025, b = 0.0035;
+  for (const s of [-1, 1]) {
+    const xc = s * (CW / 2 + 0.0003 + JW / 2);
+    // the controller body: outer corners ro, inner corners ri (shape y = -z after the turn), its edges rounded b all round
+    const sh = new THREE.Shape(), w = JW / 2 - b, h = L / 2 - b, rO = ro - b, rI = Math.max(0.0003, ri - b);
+    const rBL = s > 0 ? rI : rO, rBR = s > 0 ? rO : rI, rTR = rBR, rTL = rBL;
+    sh.moveTo(-w + rBL, -h); sh.lineTo(w - rBR, -h); sh.absarc(w - rBR, -h + rBR, rBR, -Math.PI / 2, 0, false); sh.lineTo(w, h - rTR);
+    sh.absarc(w - rTR, h - rTR, rTR, 0, Math.PI / 2, false); sh.lineTo(-w + rTL, h); sh.absarc(-w + rTL, h - rTL, rTL, Math.PI / 2, Math.PI, false);
+    sh.lineTo(-w, -h + rBL); sh.absarc(-w + rBL, -h + rBL, rBL, Math.PI, 1.5 * Math.PI, false);
+    const jg = new THREE.ExtrudeGeometry(sh, { depth: T - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 6, curveSegments: 24 });
+    jg.rotateX(-Math.PI / 2); jg.translate(xc, b, 0); add(bsCrease(tagMesh(jg, 'cap')));
+    if (s < 0) { stick(xc, -0.024); for (const [dx, dz] of [[0, -0.0085], [0, 0.0085], [-0.0085, 0], [0.0085, 0]]) btn(xc + dx, 0.012 + dz);
+      pill(xc + 0.0095, -0.041, 0.0046, 0.0013); const cap = gdSlab(0.0046, 0.0046, 0.0011, 0.0011, 0.0002, 'label'); cap.position.set(xc, T - 0.0003, 0.034); add(cap); }
+    else { for (const [dx, dz] of [[0, -0.0085], [0, 0.0085], [-0.0085, 0], [0.0085, 0]]) btn(xc + dx, -0.024 + dz); stick(xc, 0.013);
+      pill(xc - 0.0095, -0.041, 0.0046, 0.0013); pill(xc - 0.0095, -0.041, 0.0046, 0.0013, Math.PI / 2);
+      btn(xc, 0.034, 0.0026); const ring = new THREE.TorusGeometry(0.0034, 0.0004, 10, 56); ring.rotateX(Math.PI / 2); ring.translate(xc, T, 0.034); add(tagMesh(ring, 'label')).userData.noSoft = true; }
+    // the shoulder bumper round the top outer corner (a quarter torus with round ends)
+    const cx = xc + s * (JW / 2 - ro), cz = -L / 2 + ro, by = T - 0.0042, tr = 0.0026, bg = new THREE.TorusGeometry(ro, tr, 16, 40, Math.PI / 2);
+    bg.rotateX(Math.PI / 2); bg.rotateY(s > 0 ? Math.PI / 2 : Math.PI); bg.translate(cx, by, cz); add(tagMesh(bg, 'label')).userData.noSoft = true;
+    for (const ph of s > 0 ? [-Math.PI / 2, 0] : [-Math.PI, -Math.PI / 2]) { const e = new THREE.SphereGeometry(tr, 24, 16); e.translate(cx + ro * Math.cos(ph), by, cz + ro * Math.sin(ph)); add(tagMesh(e, 'label')).userData.noSoft = true; }
+  }
   if (P.pose === 'stand') { const th = Math.PI / 2 - 0.32, back = new THREE.Group(); back.add(...g.children); add(back); back.rotation.x = th;
     // the kickstand: hinged on the back 30 mm above the middle, down to the floor line (the front edge, y = -0.051 sin th)
     const top = new THREE.Vector3(0, 0.03 * Math.sin(th), -0.03 * Math.cos(th)), bot = new THREE.Vector3(0, -0.051 * Math.sin(th), top.z - 0.05), d = top.clone().sub(bot);
@@ -30622,16 +30739,25 @@ const PBNK_PRESETS = [['Power bank', {}], ['Compact power bank', { kind: 'compac
 const PBNK_TABS = [{ id: 'shape', name: 'Power bank', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['slim', 'Slim (15 cm)'], ['compact', 'Compact (9 cm)'], ['mag', 'Magnetic (ring on top)']] }, { k: 'cable', l: 'Cable plugged in', type: 'choice', opts: [['no', 'No'], ['yes', 'Yes']] }] }];
 const powerBankWords = P => `A ${P.kind === 'compact' ? 'compact ' : P.kind === 'mag' ? 'magnetic ' : 'slim '}power bank lying flat, ports on one end and small charge lights on top${P.cable === 'yes' ? ', a charging cable plugged in and curling across the table' : ''}.`;
 function powerBankMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; };
+  // (12-07 props-basic, "a plain slab with two blocks for ports") two moulded half shells meeting at a flat band (the seam
+  // lines), REAL ports cut into the end (a USB-C slot with its tongue, a USB-A opening with its plastic tongue), a side
+  // button, four charge lights in a window on top. Built with the ports in the +z edge, then turned so they face +x.
+  const g = new THREE.Group(), body = new THREE.Group(), add = m => { g.add(m); return m; }, put = m => { body.add(m); return m; };
   const [L, H, W] = P.kind === 'compact' ? [0.092, 0.022, 0.06] : P.kind === 'mag' ? [0.104, 0.0147, 0.0706] : [0.151, 0.0159, 0.0714];
-  add(sfBox(L, H, W, 0, 0, 0, 'glass', Math.min(0.005, H * 0.3)));
-  const zc = -W * 0.18;
-  add(sfBox(0.0014, 0.0032, 0.009, L / 2 - 0.0003, H / 2 - 0.0016, zc, 'label', 0.0006));
-  if (P.kind !== 'mag') add(sfBox(0.0014, 0.0048, 0.0128, L / 2 - 0.0003, H / 2 - 0.0024, W * 0.18, 'label', 0.0006));
-  for (let i = 0; i < 4; i++) add(fsCyl(0.0011, 0.0008, 'y', L / 2 - 0.012, H + 0.0001, (i - 1.5) * 0.004, 'cap', 12));
-  if (P.kind === 'mag') add(tagMesh(new THREE.TorusGeometry(0.026, 0.0012, 8, 64).rotateX(Math.PI / 2).translate(-0.008, H, 0), 'liquid'));
+  const r = P.kind === 'compact' ? 0.012 : 0.009, sh = Math.min(0.0045, H * 0.3), bb = Math.min(0.0035, sh * 0.8), yc = H / 2, D = 0.009, pt = 0.0008, xa = 0.18 * W;
+  const holes = [['p', xa, yc, 0.0084, 0.0026]]; if (P.kind !== 'mag') holes.push(['r', -xa, yc, 0.0125, 0.005, 0.0004]);
+  put(bsLayers(W, L, H, r, { gb: sh, gf: sh, bb, bf: bb, bottom: { D, pt, holes } }));
+  put(bsBox(0.0066, 0.0007, D - pt - 0.0002, xa, yc, L / 2 - D + (D - pt - 0.0002) / 2, 'label'));
+  if (P.kind !== 'mag') put(bsBox(0.011, 0.0018, D - pt - 0.0012, -xa, yc + 0.0007, L / 2 - D + (D - pt - 0.0012) / 2, 'label'));
+  put(bsPillOn(0.008, Math.min(0.0024, H - 2 * sh - 0.002), 0.0006, 0.0003, 1, L / 2 - 0.02, yc, W / 2));
+  const win = gdSlab(0.0185, 0.0036, 0.0003, 0.0018, 0.0001, 'liquid'); win.position.set(0, H - 0.00012, L / 2 - 0.012); put(win);
+  for (let i = 0; i < 4; i++) put(bsPin(0.0011, 0.00012, 'y', (i - 1.5) * 0.004, H + 0.00018, L / 2 - 0.012, 1, 'cap'));
+  if (P.kind === 'mag') put(tagMesh(new THREE.TorusGeometry(0.026, 0.0012, 12, 96).rotateX(Math.PI / 2).translate(0, H, -0.008), 'liquid'));
+  body.rotation.y = Math.PI / 2; add(body);
+  const zc = -xa;
   if (P.cable === 'yes') {
     add(sfBox(0.022, 0.0055, 0.008, L / 2 + 0.0105, H / 2 - 0.00275, zc, 'foot', 0.0015));
+    add(bsPillOn(0.0082, 0.0024, 0.0065, 0, 1, zc, yc, L / 2 - 0.006, 'z', 0, 'foot'));
     const pts = [[L / 2 + 0.02, H / 2, zc], [L / 2 + 0.04, 0.004, zc - 0.005], [L / 2 + 0.07, 0.0018, zc - 0.03], [L / 2 + 0.05, 0.0018, zc - 0.08], [0, 0.0018, -W / 2 - 0.03], [-L / 2 + 0.01, 0.0018, -W / 2 - 0.02]];
     const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)));
     add(tagMesh(new THREE.TubeGeometry(curve, 140, 0.0018, 10), 'foot'));
@@ -30656,9 +30782,18 @@ function usRound(L, H, W, r, b, x, y, z, zone) {
   geo.rotateX(-Math.PI / 2); geo.translate(x, y + b, z); return tagMesh(geo, zone);
 }
 function usbStickMesh(P) {
+  // (12-07 props-basic, "two plain blocks") the body keeps its soft moulded shape and gets a lanyard eyelet cut THROUGH its
+  // back end (countersunk by the edge round), a raised oval logo plate and an activity light; the cap is a real hollow
+  // sleeve (0.9 mm wall, rounded rim, closed rounded end) a hair bigger than the body so the joint shows, and off the stick
+  // it lies with its open end to the front; the slider's thumb grip carries four ribs.
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
   const [L, H, W] = P.kind === 'mini' ? [0.0072, 0.0088, 0.0159] : P.kind === 'slider' ? [0.041, 0.0094, 0.02] : [0.044, 0.0104, 0.0216];
-  add(usRound(L, H, W, Math.min(0.004, L * 0.45), Math.min(0.0028, L * 0.3), 0, 0, 0, 'glass'));
+  if (P.kind === 'mini') add(usRound(L, H, W, Math.min(0.004, L * 0.45), Math.min(0.0028, L * 0.3), 0, 0, 0, 'glass'));
+  else { const b = 0.0018, s = pkRR(L - 2 * b, W - 2 * b, Math.max(0.0003, 0.004 - b)), q = new THREE.Path(); q.absarc(-L / 2 + 0.0058, 0, 0.0017 + b, 0, Math.PI * 2, false); s.holes.push(q);
+    const geo = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.0002, H - 2 * b), bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 5, curveSegments: 16 });
+    geo.rotateX(-Math.PI / 2); geo.translate(0, b, 0); add(bsCrease(tagMesh(geo, 'glass')));
+    if (P.kind === 'stick') { const logo = gdSlab(0.016, 0.0075, 0.0004, 0.0037, 0.00015, 'label'); logo.position.set(-0.0005, H - 0.00022, 0); add(logo); }
+    add(bsPin(0.0008, 0.00015, 'y', L / 2 - 0.0045, H, W * 0.28, 1, 'cap')); }
   const xp = L / 2 + 0.006 - 0.0005, yc = H / 2;
   // the USB-A plug, 12 x 4.5 x 12 mm (12-07, top-view looker: 'the two windows are raised bumps, not holes'): a lower block
   // 3 mm tall (the tongue), the shell's 0.5 mm top plate cut THROUGH with the two 2.5 mm windows 1 mm above it, closed side
@@ -30668,11 +30803,18 @@ function usbStickMesh(P) {
     for (const z of [-0.003, 0.003]) s.holes.push(new THREE.Path([[0.00075, z - 0.00125], [0.00075, z + 0.00125], [0.00325, z + 0.00125], [0.00325, z - 0.00125]].map(([a, b]) => new THREE.Vector2(a, b))));
     const e = new THREE.ExtrudeGeometry(s, { depth: 0.0005, bevelEnabled: false }); e.rotateX(-Math.PI / 2); e.translate(xp, yc + 0.00225 - 0.0005, 0); add(tagMesh(e, 'label'));
     for (const z of [-0.00575, 0.00575]) add(sfBox(0.012, 0.0016, 0.0005, xp, yc + 0.0007, z, 'label', 0.0001)); }
-  add(tagMesh(new THREE.TorusGeometry(0.003, 0.0009, 8, 24).rotateX(Math.PI / 2).translate(-L / 2 - 0.0015, 0.0009, 0), 'foot'));
-  if (P.kind === 'slider') add(usRound(0.008, 0.0016, 0.006, 0.002, 0.0006, -L * 0.1, H - 0.0006, 0, 'cap'));
+  if (P.kind === 'mini') add(tagMesh(new THREE.TorusGeometry(0.003, 0.0009, 8, 24).rotateX(Math.PI / 2).translate(-L / 2 - 0.0015, 0.0009, 0), 'foot'));
+  if (P.kind === 'slider') { add(usRound(0.008, 0.0016, 0.006, 0.002, 0.0006, -L * 0.1, H - 0.0006, 0, 'cap'));
+    for (const dx of [-0.0027, -0.0009, 0.0009, 0.0027]) { const rb = new THREE.CylinderGeometry(0.00035, 0.00035, 0.0048, 16); rb.rotateX(Math.PI / 2); rb.translate(-L * 0.1 + dx, H + 0.0009, 0); add(tagMesh(rb, 'cap')).userData.noSoft = true; } }
   if (P.kind === 'stick') {
-    if (P.cap === 'on') add(usRound(0.016, H, W, 0.004, 0.0028, L / 2 + 0.007, 0, 0, 'cap'));
-    else add(usRound(0.016, H, W, 0.004, 0.0028, L * 0.2, 0, W + 0.004, 'cap'));
+    // the cap: built along +x from its open end at x = 0, 16.8 mm long
+    const Hc = H + 0.0004, Wc = W + 0.0006, wl = 0.0009, rc = 0.0028, cap = new THREE.Group(), sl = pkRR(Wc - 0.0006, Hc - 0.0006, rc - 0.0003);
+    sl.holes.push(pkRR(Wc - 2 * wl - 0.0006, Hc - 2 * wl - 0.0006, Math.max(0.0005, rc - wl - 0.0003)));
+    const sg = new THREE.ExtrudeGeometry(sl, { depth: 0.0128, bevelEnabled: true, bevelThickness: 0.0003, bevelSize: 0.0003, bevelSegments: 3, curveSegments: 16 });
+    sg.rotateY(Math.PI / 2); sg.translate(0.0003, Hc / 2, 0); cap.add(bsCrease(tagMesh(sg, 'cap')));
+    cap.add(usRound(0.008, Hc, Wc, 0.004, rc, 0.0128, 0, 0, 'cap'));
+    if (P.cap === 'on') { cap.position.set(L / 2 - 0.0003, 0, 0); add(cap); }
+    else { cap.rotation.y = Math.PI / 2; cap.position.set(0, 0, W / 2 + 0.0215); add(cap); }
   }
   // (12-07 hunt) the tiny stick's body is only 7 mm long under a 12 mm plug held at mid-height: lying level it would tip
   // 10.2 deg onto the plug (geo TIP), as a real one does; pitched that far it rests on its body's edge and the plug's tip
