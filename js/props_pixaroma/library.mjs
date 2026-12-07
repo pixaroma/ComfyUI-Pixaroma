@@ -46836,7 +46836,7 @@ function charMesh(P) {
   const thU = u => -Math.PI / 2 + Math.PI * (0.5 - 0.5 * Math.cos(Math.PI * u));   // denser toward the back corners
   { const fr = []; for (let i = 0; i <= 160; i++) { const [x, z] = D(thU(i / 160)); fr.push(mdvV(x, yF, z)); } add(chTube(fr, 0.016, COL.glass, 14)); }
   add(chBar(mdvV(fx0, yF, -K.fw - 0.012), mdvV(fx0, yF, K.fw + 0.012), 0.017, 0.017, 14, 'glass', false));
-  for (const s of [-1, 1]) add(tagMesh(roundBoxGeo(0.07, yF - 0.016 - 0.031 + 0.004, 0.05, 0.006).translate(0, (yF - 0.016 + 0.031) / 2, s * (K.fw - 0.06)), 'glass'));   // the blocks between the axle and the frame
+  for (const s of [-1, 1]) add(tagMesh(roundBoxGeo(0.07, yF - 0.016 - 0.031 + 0.004, 0.05, 0.006).translate(0, 0.031 - 0.002, s * (K.fw - 0.06)), 'glass'));   // the blocks between the axle and the frame, 2 mm into each (roundBoxGeo's y runs from 0: placed at the middle they hung 3 cm over the axle and poked 2 mm out of the frame tube)
   // the floor: rawhide straps woven over and under, their ends inside the frame tube
   const sp = 0.045, w = 0.031, th = 0.0026, Aw = 0.0018, zs0 = -Math.floor((K.fw - 0.03) / sp) * sp, xs0 = fx0 + 0.04;
   for (let i = 0; zs0 + i * sp <= K.fw - 0.03; i++) { const zc = zs0 + i * sp, x1 = fx0 + K.fd * chSp(Math.cos(Math.asin(chSp(zc / K.fw, 1.5))), n3), pts = [];
