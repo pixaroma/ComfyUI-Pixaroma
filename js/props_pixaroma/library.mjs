@@ -27327,6 +27327,25 @@ function astrolabeMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, dk = new THREE.Group(), addK = m => { dk.add(m); return m; };
   obDisk(addK); g.add(dk);
   if (P.mount === 'flat') { add(fsCyl(0.125, 0.03, 'y', 0, 0.015, 0, 'label', 48)); dk.rotation.x = -Math.PI / 2; dk.position.set(0, 0.035, 0); return centreGroup(new THREE.Group().add(g)); }
+  // (12-07, back-view looker: 'a blank disc') the BACK of a hanging astrolabe (the flat one lies on it): a degree ring with
+  // a tick every 5 degrees (longer every 30), two scale rings, the horizon and meridian lines, the shadow square in the
+  // lower half, and the alidade: a sighting rule turning on the centre pin, a sight vane standing up near each end. The
+  // reliefs are 0.8 mm (the rim 1.5 mm, a flat ring); the rule rides on the scale rings over the lines and on the pin's
+  // shaft, the pin's head on top of it
+  { const zb = -0.006, ln = (w, h, x, y, a = 0) => new THREE.BoxGeometry(w, h, 0.0008).rotateZ(a).translate(x, y, zb - 0.0002), L = [];
+    { const a0 = Math.PI / 2 + 0.3, a1 = Math.PI * 2.5 - 0.3, rim = new THREE.Shape(); rim.moveTo(0.099 * Math.cos(a0), 0.099 * Math.sin(a0)); rim.absarc(0, 0, 0.099, a0, a1, false); rim.lineTo(0.092 * Math.cos(a1), 0.092 * Math.sin(a1)); rim.absarc(0, 0, 0.092, a1, a0, true); rim.closePath();   // the limb stops either side of the throne
+      addK(tagMesh(new THREE.ExtrudeGeometry(rim, { depth: 0.002, bevelEnabled: false, curveSegments: 64 }).translate(0, 0, zb - 0.0021), 'glass')); }
+    for (const r of [0.085, 0.07]) addK(tagMesh(new THREE.TorusGeometry(r, 0.0008, 6, 64).translate(0, 0, zb), 'glass'));
+    for (let k = 0; k < 72; k++) { const a = k * Math.PI / 36, l = k % 6 ? 0.006 : 0.01, r = 0.092 - l / 2; L.push(ln(0.0008, l, r * Math.cos(a), r * Math.sin(a), a - Math.PI / 2)); }
+    for (const s of [-1, 1]) L.push(ln(0.066, 0.0008, s * 0.037, 0), ln(0.0008, 0.066, 0, s * 0.037));
+    for (const x of [-0.045, 0.045]) L.push(ln(0.0008, 0.045, x, -0.0225));
+    L.push(ln(0.09, 0.0008, 0, -0.045));
+    for (let k = 1; k < 6; k++) for (const s of [-1, 1]) L.push(ln(0.0008, 0.004, s * k * 0.0075, -0.043), ln(0.004, 0.0008, s * 0.043, -k * 0.0075));
+    addK(tagMesh(tcMerge(L), 'glass'));
+    const al = new THREE.Group(); al.rotation.z = 0.42; dk.add(al);
+    al.add(tagMesh(new THREE.BoxGeometry(0.17, 0.012, 0.003).translate(0, 0, zb - 0.0023), 'glass'));
+    for (const s of [-1, 1]) al.add(tagMesh(new THREE.BoxGeometry(0.002, 0.012, 0.014).translate(s * 0.068, 0, zb - 0.0038 - 0.007 + 0.0005), 'glass'));
+    addK(fsCyl(0.003, 0.0013, 'z', 0, 0, zb - 0.00075, 'glass', 16)); addK(fsCyl(0.005, 0.002, 'z', 0, 0, zb - 0.0043, 'glass', 16)); }
   dk.position.set(0, 0.17, 0); add(rwBox(0.32, 0.03, 0.12, 0, 0, 0, 'label'));
   add(rwBox(0.005, 0.03, 0.005, 0, 0.29, 0, 'glass')); add(tagMesh(new THREE.SphereGeometry(0.0055, 10, 8).translate(0, 0.32, 0), 'glass'));
   add(tagMesh(new THREE.TorusGeometry(0.015, 0.003, 8, 45).rotateY(Math.PI / 2).translate(0, 0.335, 0), 'glass'));
@@ -27367,7 +27386,7 @@ const celestialGlobeWords = P => `An antique celestial globe in a brass meridian
 const ALB_DEF = { mount: 'hang' };
 const ALB_PRESETS = [['Astrolabe', {}], ['Astrolabe lying flat', { mount: 'flat' }]];
 const ALB_TABS = [{ id: 'shape', name: 'Astrolabe', rows: [{ k: 'mount', l: 'Shown', type: 'choice', opts: [['hang', 'Hanging on a stand'], ['flat', 'Lying on a plinth']] }] }];
-const astrolabeWords = P => `A brass astrolabe, its star pointers and rule over the face,${P.mount === 'flat' ? ' lying flat on a round wooden plinth' : ' hanging from its ring on a small wooden stand'}.`;
+const astrolabeWords = P => `A brass astrolabe, its star pointers and rule over the face,${P.mount === 'flat' ? ' lying flat on a round wooden plinth' : ' hanging from its ring on a small wooden stand, its back engraved with degree scales and a shadow square under a sighting rule with two vanes'}.`;
 const MTO_DEF = { stand: 'plinth' };
 const MTO_PRESETS = [['Meteorite', {}], ['Meteorite on prongs', { stand: 'prongs' }]];
 const MTO_TABS = [{ id: 'shape', name: 'Meteorite', rows: [{ k: 'stand', l: 'Stand', type: 'choice', opts: [['plinth', 'Wooden plinth'], ['prongs', 'Metal prongs']] }] }];
