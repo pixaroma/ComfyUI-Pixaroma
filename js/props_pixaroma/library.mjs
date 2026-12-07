@@ -40810,34 +40810,128 @@ function torchMesh(P) {
   g.scale.setScalar(clamp(+P.size || 1, 0.5, 1.5)); return centreGroup(new THREE.Group().add(g)); }
 // ---- LUTE (about 80 cm): a pear-shaped bowl back of eleven flat staves, a flat soundboard with a carved rose, a
 // bridge, a fretted neck and a pegbox bent back with its pegs; lying face up on the table
-const LUTE_ZONES = 'Zones colours: blue = the bowl back, yellow = the soundboard, green = the neck, pegbox and pegs, red = the rose, bridge and strings.';
-const LUTE_DEF = { size: 1 };
-const LUTE_PRESETS = [['Lute', {}], ['Small lute', { size: 0.8 }]];
-const LUTE_TABS = [{ id: 'shape', name: 'Lute', rows: [srow('size', 'Size', 0.6, 1.3, 0.01)] }];
-const luteWords = () => 'A medieval lute lying face up: a pear-shaped bowl back made of curved wooden staves, a flat soundboard with a carved round rose, a bridge, a short fretted neck and a pegbox bent sharply back with tuning pegs.';
+// (12-07 medieval, item AJ: "some strange shapes on the lute, and small and big look the same": the bowl was 11 FLAT
+// staves with a wavy crease under the soundboard, the pegbox a block with sticks, and "Small lute" only 0.8 x the size)
+// REBUILT from Renaissance 7-course lutes (Venere copies: body 432 x 305 mm, 11 ribs, string length 58-67 cm, pegbox
+// bent back almost 90 deg, tied gut frets, the rose carved from the soundboard itself, the bridge 1/5-1/7 of the belly
+// from the bottom): a bowl of eleven smooth CURVED ribs with a fine joint groove between them (the joints run along grid
+// columns: crisp), a soundboard with the rose cut THROUGH it (three rings of openings + a carved border), a mustache
+// bridge, a half-round neck with a fingerboard and doubled tied gut frets, a nut, an open pegbox (two cheeks and a back)
+// bent back 78 deg with 13 pegs with paddle heads through its cheeks, 13 strings in 7 courses. The second preset is a
+// GITTERN (a different instrument): body and neck carved from ONE block with a smooth back, a narrow pear body, a
+// small rose, four double courses, a SICKLE pegbox curling back to a carved knob.
+const LUTE_ZONES = P => P.kind === 'gittern' ? 'Zones colours: blue = the carved body and back, yellow = the soundboard, green = the fingerboard, the sickle pegbox and the pegs, red = the rose border, the bridge, the frets and the strings.'
+  : 'Zones colours: blue = the ribbed bowl back, yellow = the soundboard, green = the neck, fingerboard, pegbox and pegs, red = the rose border, the bridge, the frets and the strings.';
+const LUTE_DEF = { kind: 'lute', size: 1 };
+const LUTE_PRESETS = [['Lute', {}], ['Gittern (small lute)', { kind: 'gittern' }]];
+const LUTE_TABS = [{ id: 'shape', name: 'Lute', rows: [{ k: 'kind', l: 'Instrument', type: 'choice', opts: [['lute', 'Lute (ribbed bowl)'], ['gittern', 'Gittern (carved, sickle pegbox)']] }, srow('size', 'Size', 0.6, 1.3, 0.01)] }];
+const luteWords = P => P.kind === 'gittern' ? 'A small medieval gittern lying face up: a narrow pear-shaped body and neck carved from one piece of wood with a smooth rounded back, a soundboard with a small carved rose, a bridge, tied gut frets, four pairs of strings and a sickle-shaped pegbox curling back to a carved knob, with pegs in its sides.'
+  : 'A Renaissance lute lying face up: a deep pear-shaped bowl back of eleven curved wooden ribs, a flat soundboard with a lattice rose carved into it, a bridge with curled ends, a neck with a fingerboard and tied gut frets, thirteen strings, and a pegbox bent sharply back with two rows of tuning pegs.';
+// the rose CUT THROUGH a soundboard shape (holes): `n6` petals round the middle, a ring of 2 x n6 openings, a ring of
+// 4 x n6 small round holes; centre (cx, 0), radius R
+function luteRose(sh, cx, R, n6 = 6) { const sec = (r0, r1, a0, a1) => { const p = new THREE.Path(), N = 8;
+    for (let k = 0; k <= N; k++) { const a = a0 + (a1 - a0) * k / N; k ? p.lineTo(cx + r1 * Math.cos(a), r1 * Math.sin(a)) : p.moveTo(cx + r1 * Math.cos(a), r1 * Math.sin(a)); }
+    for (let k = N; k >= 0; k--) { const a = a0 + (a1 - a0) * k / N; p.lineTo(cx + r0 * Math.cos(a), r0 * Math.sin(a)); } p.closePath(); sh.holes.push(p); };
+  const g2 = 0.1;
+  for (let k = 0; k < n6; k++) { const a = 2 * Math.PI * k / n6; sec(R * 0.13, R * 0.36, a + 0.13, a + 2 * Math.PI / n6 - 0.13); }
+  for (let k = 0; k < 2 * n6; k++) { const a = Math.PI * k / n6 + Math.PI / (2 * n6); sec(R * 0.44, R * 0.68, a + g2, a + Math.PI / n6 - g2); }
+  for (let k = 0; k < 4 * n6; k++) { const a = Math.PI * k / (2 * n6), p = new THREE.Path(); p.absarc(cx + R * 0.8 * Math.cos(a), R * 0.8 * Math.sin(a), R * 0.055, 0, Math.PI * 2, true); sh.holes.push(p); }
+}
+// the soundboard: the outline (half widths hw(s) over x(s)) + the rose, 3 mm thick, its top at y 0.003
+function luteBoard(xs, hw, N, rose) { const ol = [];
+  for (let i = 0; i <= N; i++) ol.push(new THREE.Vector2(xs(i / N), hw(i / N))); for (let i = N; i >= 0; i--) ol.push(new THREE.Vector2(xs(i / N), -hw(i / N)));
+  const sh = new THREE.Shape(ol); if (rose) luteRose(sh, ...rose);
+  return tagMesh(new THREE.ExtrudeGeometry(sh, { depth: 0.0018, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0004, bevelSegments: 2, curveSegments: 12 }).rotateX(Math.PI / 2).translate(0, 0.0024, 0), 'label'); }
+// a half-round neck / body loft along +x: per x the half width hw(x), the depth below the top dp(x), the top at y 0.003;
+// e = the section's power (2 = an ellipse); closed at both ends
+function luteLoft(xa, xb, n, hw, dp, e, col, yt = () => 0.003) { const rows = [], M = 64;
+  for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, w = hw(x), d = dp(x), ex = e(x), y0 = yt(x), ring = [];
+    for (let j = 0; j < M; j++) { const a = -2 * Math.PI * j / M, c = Math.cos(a), s = Math.sin(a);
+      ring.push(s >= 0 ? [x, y0 - d * Math.pow(s, 2 / ex), w * Math.sign(c) * Math.pow(Math.abs(c), 2 / ex)] : [x, y0, w * c]); }
+    rows.push(ring); }
+  return swLoops(rows, col, false); }
+// a tied gut fret: a cord looped twice round the neck section at x (sections of luteLoft), on top over the fingerboard
+function luteFret(x, w, d, e, tb, add) { for (const dx of [-0.0008, 0.0008]) { const pts = [];
+    for (let j = 0; j < 80; j++) { const a = -2 * Math.PI * j / 80, c = Math.cos(a), s = Math.sin(a), r = 0.0007;
+      pts.push(s >= 0 ? mdvV(x + dx, 0.003 - (d + r) * Math.pow(s, 2 / e), (w + r) * Math.sign(c) * Math.pow(Math.abs(c), 2 / e)) : mdvV(x + dx, 0.003 + (tb + 0.0005) * Math.min(1, -s / 0.12), (w + r) * c)); }   // up the fingerboard's edge over a few samples (a one-step jump drew a tooth)
+    add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true, 'centripetal'), 120, 0.0007, 8, true), 'cap')); } }
+// a peg: a shaft along z through both cheeks (from z0 to z1), a collar and a paddle head on the side of z1
+function lutePeg(add, x, y, z0, z1, r = 0.0032) { const s = Math.sign(z1 - z0), L = Math.abs(z1 - z0);
+  add(tagMesh(new THREE.CylinderGeometry(r * 0.85, r, L, 16).rotateX(Math.PI / 2).translate(x, y, (z0 + z1) / 2), 'foot'));
+  add(tagMesh(new THREE.CylinderGeometry(r * 1.55, r * 1.55, 0.004, 24).rotateX(Math.PI / 2).translate(x, y, z1 + s * 0.0015), 'foot'));
+  add(tagMesh(new THREE.SphereGeometry(1, 24, 16).scale(r * 1.1, r * 2.6, r * 3.6).translate(x, y, z1 + s * (0.0032 + r * 3.4)), 'foot')); }
 function luteMesh(P) {
-  const w = new THREE.Group(), add = m => { w.add(m); return m; }, x0 = -0.27, x1 = 0.19, Wm = 0.165, Dm = 0.15;
-  const f = (s) => (s < 0.38 ? Math.sqrt(Math.max(0, 1 - ((s - 0.38) / 0.38) ** 2)) : 0.21 + 0.79 * Math.pow(Math.cos(Math.PI / 2 * (s - 0.38) / 0.62), 1.3));
-  const NS = 11, th = []; for (let k = 0; k < NS; k++) for (let q = 0; q <= 4; q++) th.push(Math.PI * (k + q / 4) / NS);
-  const rows = []; for (let i = 0; i <= 80; i++) { const s = i / 80, x = x0 + (x1 - x0) * s, wd = Wm * f(s), dp = Dm * Math.pow(f(s), 0.9) * (s > 0.9 ? 0.85 + 0.15 * (1 - s) / 0.1 : 1), row = [];
-    for (const a of th) { const k = Math.min(NS - 1, Math.floor(a / Math.PI * NS - 1e-9)), ac = Math.PI * (k + 0.5) / NS, fac = Math.cos(Math.PI / (2 * NS)) / Math.cos(a - ac); row.push([x, -dp * Math.sin(a) * fac, wd * Math.cos(a) * fac]); }
-    rows.push(row); }
-  add(mdvSheet(rows, COL.glass));
-  const ol = []; for (let i = 0; i <= 60; i++) { const s = i / 60; ol.push(new THREE.Vector2(x0 + (x1 - x0) * s, Wm * f(s))); } for (let i = 60; i >= 0; i--) { const s = i / 60; ol.push(new THREE.Vector2(x0 + (x1 - x0) * s, -Wm * f(s))); }
-  const sh = new THREE.Shape(ol), rose = new THREE.Path(); rose.absarc(0.02, 0, 0.042, 0, Math.PI * 2, true); sh.holes.push(rose);
-  add(tagMesh(new THREE.ExtrudeGeometry(sh, { depth: 0.003, bevelEnabled: false, curveSegments: 32 }).rotateX(Math.PI / 2).translate(0, 0.003, 0), 'label'));
-  const star = []; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, r = i % 2 ? 0.016 : 0.0445; star.push([0.02 + r * Math.cos(a), r * Math.sin(a)]); }   // (12-06, contact audit) the points 2.5 mm into the hole's edge (they stopped short of it)
-  const rs = mdvEx(star, 0.002, 'cap', 0.0004); rs.rotation.x = Math.PI / 2; rs.position.y = 0.0024; add(rs);   // in the sound hole's plane (at -0.004 it floated inside the body)
-  add(tagMesh(new THREE.TorusGeometry(0.043, 0.0022, 8, 48).rotateX(Math.PI / 2).translate(0.02, 0.003, 0), 'cap'));
-  add(tagMesh(roundBoxGeo(0.012, 0.008, 0.13, 0.003).translate(-0.19, 0.003, 0), 'cap'));
-  const nk = mdvEx([[0.17, 0.036], [0.5, 0.028], [0.5, -0.028], [0.17, -0.036]], 0.024, 'foot', 0.002); nk.rotation.x = Math.PI / 2; nk.position.y = -0.0095; add(nk);   // 0.5 mm under the soundboard (12-06: where it runs onto the body their tops were one plane; the frets still sit 0.2 mm into it)
-  for (let i = 0; i < 8; i++) { const x = x1 + 0.02 + i * 0.034 * (1 - i * 0.035); add(tagMesh(new THREE.CylinderGeometry(0.0012, 0.0012, 0.066 - i * 0.002, 8).rotateX(Math.PI / 2).translate(x, 0.0035, 0), 'cap')); }
-  const pb = new THREE.Group(); pb.add(tagMesh(roundBoxGeo(0.034, 0.17, 0.05, 0.006).translate(0, -0.17, 0), 'foot'));
-  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const y = -0.03 - i * 0.024; pb.add(tagMesh(new THREE.CylinderGeometry(0.0035, 0.0045, 0.035, 10).rotateX(Math.PI / 2).translate(0, y, s * 0.04), 'foot')); pb.add(tagMesh(new THREE.SphereGeometry(0.007, 10, 8).scale(1, 0.6, 0.6).translate(0, y, s * 0.06), 'foot')); }
-  pb.rotation.z = 0.3; pb.position.set(0.505, 0.0, 0); add(pb);
-  for (let i = 0; i < 6; i++) { const z = -0.024 + 0.0096 * i, zb = -0.05 + 0.02 * i; add(chBar(mdvV(-0.19, 0.008, zb), mdvV(0.5, 0.0045, z), 0.0007, 0.0007, 6, 'cap', false)); }
+  const w = new THREE.Group(), add = m => { w.add(m); return m; };
+  if (P.kind === 'gittern') gitternParts(add); else lutePartsR(add);
   const g = new THREE.Group(), lay = mdvLay(w); lay.rotation.y = 0.4; g.add(lay);
   g.scale.setScalar(clamp(+P.size || 1, 0.6, 1.3)); return centreGroup(new THREE.Group().add(g)); }
+function lutePartsR(add) {
+  const x0 = -0.27, x1 = 0.165, Wm = 0.153, Dm = 0.15, NS = 11, xn = 0.445, xb = xn - 0.64, tb = 0.0025;
+  const f = (s) => (s < 0.38 ? Math.sqrt(Math.max(0, 1 - ((s - 0.38) / 0.38) ** 2)) : 0.23 + 0.77 * Math.pow(Math.max(0, Math.cos(Math.PI / 2 * Math.min(1, (s - 0.38) / 0.62))), 1.3));
+  const dpS = s => Dm * Math.pow(f(s), 0.9) * (s > 0.9 ? 0.85 + 0.15 * (1 - s) / 0.1 : 1);
+  // the BOWL: eleven ribs, each a smooth curved strip (a 0.3 mm crown), a joint groove 0.7 mm deep between two ribs
+  const FR = [0, 0.025, 0.07, 0.15, 0.27, 0.41, 0.59, 0.73, 0.85, 0.93, 0.975], A = [];
+  for (let k = 0; k < NS; k++) for (const q of FR) A.push([Math.PI * (k + q) / NS, q === 0 && k > 0 ? 1 : (q === 0.025 && k > 0) || q === 0.975 && k < NS - 1 ? 0.22 : 0, q]);
+  A.push([Math.PI, 0, 0]);
+  const NV = 140, SS = []; for (let i = 0; i <= NV; i++) SS.push(0.5 - 0.5 * Math.cos(Math.PI * i / NV));
+  add(tagMesh(pkGrid((u, v) => { const [a, gj, q] = A[A.length - 1 - Math.round(u * (A.length - 1))], s = SS[Math.round(v * NV)], x = x0 + (x1 - x0) * s, wd = Wm * f(s), dp = dpS(s);
+    let y = -dp * Math.sin(a), z = wd * Math.cos(a); const L = Math.hypot(y, z);
+    if (L > 1e-5) { const k = 1 - (gj * 0.0007 * Math.min(1, L / 0.02) - 0.0003 * Math.sin(Math.PI * q) * Math.min(1, L / 0.02)) / L; y *= k; z *= k; }
+    return mdvV(x, y, z); }, A.length - 1, NV), 'glass'));
+  // the SOUNDBOARD 0.4 mm over the bowl's edge, the rose cut through it at the widest place, its carved border (two rings)
+  const xr = x0 + 0.62 * (x1 - x0) - 0.06, Rr = 0.043;
+  add(luteBoard(s => x0 + (x1 - x0) * s, s => Wm * f(s) + 0.0004, 120, [xr, Rr, 6]));
+  for (const rr of [Rr * 0.92, Rr * 1.03]) add(tagMesh(new THREE.TorusGeometry(rr, 0.0009, 12, 128).rotateX(Math.PI / 2).translate(xr, 0.003, 0), 'cap'));
+  // the BRIDGE: a bar 9 mm wide, 7 mm tall, its ends tapering and curling toward the tail (a "mustache")
+  const bp = []; for (let i = 0; i <= 24; i++) { const z = -0.066 + 0.132 * i / 24, e = Math.max(0, (Math.abs(z) - 0.044) / 0.022), t = 0.0045 * (1 - 0.7 * e * e), dx = -0.007 * e * e; bp.push([xb + dx + t, z]); }
+  for (let i = 24; i >= 0; i--) { const z = -0.066 + 0.132 * i / 24, e = Math.max(0, (Math.abs(z) - 0.044) / 0.022), t = 0.0045 * (1 - 0.7 * e * e), dx = -0.007 * e * e; bp.push([xb + dx - t, z]); }
+  const br = mdvEx(bp, 0.0075, 'cap', 0.0012, 4); br.rotation.x = -Math.PI / 2; br.position.y = 0.003 + 0.0075 / 2 - 0.0004; add(br);
+  // the NECK: half-round, from inside the bowl's end (the same section there) to the nut; the fingerboard 3 cm onto the body
+  const hwN = x => x < x1 + 0.05 ? Wm * f(1) + 0.0006 - (Wm * f(1) + 0.0006 - 0.033) * sstep(x1, x1 + 0.05, x) : 0.033 - 0.0055 * (x - x1 - 0.05) / (xn - x1 - 0.05);
+  const dpN = x => x < x1 + 0.06 ? dpS(1) + 0.0036 - (dpS(1) + 0.0036 - 0.023) * sstep(x1, x1 + 0.06, x) : 0.023 - 0.003 * (x - x1 - 0.06) / (xn - x1 - 0.06), eN = x => 2 + 0.6 * sstep(x1, x1 + 0.06, x);
+  add(tagMesh(luteLoft(x1 - 0.006, xn, 90, hwN, dpN, eN, COL.cap).geometry, 'foot'));
+  const fbx = x1 - 0.03, fbo = []; for (let i = 0; i <= 24; i++) { const x = fbx + (xn - fbx) * i / 24; fbo.push([x, hwN(Math.max(x, x1)) - 0.0003]); } for (let i = 24; i >= 0; i--) fbo.push([fbo[i][0], -fbo[i][1]]);
+  const fb = mdvEx(fbo, tb, 'foot', 0.0005, 2); fb.rotation.x = -Math.PI / 2; fb.position.y = 0.003 + tb / 2; add(fb);
+  for (let n = 1; n <= 8; n++) { const x = xn - 0.64 * (1 - Math.pow(2, -n / 12)); luteFret(x, hwN(x), dpN(x), eN(x), tb, add); }
+  add(tagMesh(roundBoxGeo(0.006, 0.0055, 2 * hwN(xn) - 0.002, 0.0015, 8).translate(xn - 0.003, 0.003 + tb - 0.0005, 0), 'cap'));   // the nut
+  // the PEGBOX: two cheeks and a back, open toward the strings, bent back 78 deg at the nut, 13 pegs alternating sides
+  const pb = new THREE.Group(), PL = 0.19, hz = a => 0.0215 - 0.005 * a / PL;
+  { const bk = roundBoxGeo(0.0045, PL, 0.043, 0.0018, 8).translate(-0.0185, -PL, 0), p = bk.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * hz(Math.max(0, -p.getY(i))) / 0.0215); pb.add(tagMesh(bk, 'foot')); }   // the back (the closed side, toward the body)
+  for (const s of [-1, 1]) { const ch = roundBoxGeo(0.026, PL + 0.004, 0.005, 0.0016, 8).translate(-0.006, -PL - 0.002, 0), p = ch.attributes.position;
+    for (let i = 0; i < p.count; i++) { const a = -p.getY(i); p.setZ(i, p.getZ(i) + s * (hz(a) - 0.0025)); } pb.add(tagMesh(ch, 'foot')); }
+  pb.add(tagMesh(roundBoxGeo(0.026, 0.006, 2 * hz(PL), 0.0022, 8).translate(-0.006, -PL - 0.004, 0), 'foot'));   // the end block
+  for (let i = 0; i < 13; i++) { const a = 0.022 + i * 0.0128, s = i % 2 ? 1 : -1, x = -0.004 + (i % 2 ? 0.003 : -0.003); lutePeg((m) => pb.add(m), x, -a, -s * (hz(a) + 0.003), s * (hz(a) + 0.0004)); }
+  pb.rotation.z = Math.PI / 2 - 1.36; pb.position.set(xn - 0.002, 0.003 + tb, 0); add(pb);
+  // 13 STRINGS in 7 courses (six pairs + the single chanterelle), from the bridge over the nut into the pegbox
+  const cz = (k, pair, span, gap) => -span / 2 + span * k / 6 + (pair ? gap / 2 * pair : 0);
+  for (let k = 0; k < 7; k++) for (const pr of k === 6 ? [0] : [-1, 1]) { const zb = cz(k, pr, 0.076, 0.003), zn = cz(k, pr, 0.044, 0.0018);
+    add(chBar(mdvV(xb + 0.001, 0.003 + 0.0075 - 0.0006, zb), mdvV(xn + 0.001, 0.003 + tb + 0.0045, zn), 0.00045, 0.00045, 6, 'cap', false)); } }
+function gitternParts(add) {
+  // one carved block: a narrow pear body (30 cm, 19 cm across, 6.5 cm deep) running smoothly into the neck; the back smooth
+  const x0 = -0.2, x1 = 0.11, xn = 0.29, W = 0.095, D = 0.068, tb = 0.0025, xb = xn - 0.44;
+  const f = s => s < 0.42 ? Math.sqrt(Math.max(0, 1 - ((s - 0.42) / 0.42) ** 2)) : 0.25 + 0.75 * Math.pow(Math.max(0, Math.cos(Math.PI / 2 * Math.min(1, (s - 0.42) / 0.58))), 1.6);   // (a float step past s 1 made cos < 0: NaN)
+  const hwB = x => x <= x1 ? W * f((x - x0) / (x1 - x0)) : 0, hwNk = x => 0.0215 - 0.003 * clamp((x - x1) / (xn - x1), 0, 1);
+  const hw = x => x <= x1 ? Math.max(hwB(x), hwNk(x1) * sstep(x1 - 0.08, x1, x)) : hwNk(x);
+  const dp = x => { const s = clamp((x - x0) / (x1 - x0), 0, 1); return x <= x1 ? Math.max(D * Math.pow(f(s), 0.8), 0.021 * sstep(x1 - 0.08, x1, x)) : 0.021 - 0.002 * (x - x1) / (xn - x1); };
+  add(tagMesh(luteLoft(x0 + 0.0004, xn, 160, x => Math.max(0.0008, hw(x)), x => Math.max(0.0008, dp(x)), () => 2.3, COL.glass, x => 0.0008 + 0.0022 * sstep(x1 - 0.002, x1 + 0.004, x)).geometry, 'glass'));   // its top under the soundboard, at the board's top along the neck
+  add(luteBoard(s => x0 + 0.0004 + (x1 - x0 - 0.0004) * s, s => Math.max(0.0008, hw(x0 + 0.0004 + (x1 - x0 - 0.0004) * s)) + 0.0004, 100, [x0 + 0.62 * (x1 - x0) - 0.03, 0.024, 5]));
+  for (const rr of [0.024 * 0.93, 0.024 * 1.05]) add(tagMesh(new THREE.TorusGeometry(rr, 0.0008, 12, 96).rotateX(Math.PI / 2).translate(x0 + 0.62 * (x1 - x0) - 0.03, 0.003, 0), 'cap'));
+  const br = mdvEx([[xb - 0.004, 0.032], [xb + 0.004, 0.032], [xb + 0.004, -0.032], [xb - 0.004, -0.032]], 0.006, 'cap', 0.0012, 2); br.rotation.x = -Math.PI / 2; br.position.y = 0.003 + 0.003 - 0.0004; add(br);
+  const fbx = x1 - 0.04, fbo = []; for (let i = 0; i <= 24; i++) { const x = fbx + (xn - fbx) * i / 24; fbo.push([x, Math.min(hw(x), hwNk(x1)) - 0.0003]); } for (let i = 24; i >= 0; i--) fbo.push([fbo[i][0], -fbo[i][1]]);
+  const fb = mdvEx(fbo, tb, 'foot', 0.0005, 2); fb.rotation.x = -Math.PI / 2; fb.position.y = 0.003 + tb / 2; add(fb);
+  for (let n = 1; n <= 7; n++) { const x = xn - 0.44 * (1 - Math.pow(2, -n / 12)); luteFret(x, hw(x), dp(x), 2.3, tb, add); }
+  add(tagMesh(roundBoxGeo(0.006, 0.0055, 2 * hwNk(xn) - 0.002, 0.0015, 8).translate(xn - 0.003, 0.003 + tb - 0.0005, 0), 'cap'));
+  // the SICKLE: a rounded bar curling back from the nut through 115 deg (radius 6.5 cm), narrowing, ending in a carved knob;
+  // four pegs each side through it
+  const R = 0.065, C = mdvV(xn + 0.002, -0.003 - R, 0), cp = t => { const a = 2.0 * t; return mdvV(C.x + R * Math.sin(a), C.y + R * Math.cos(a), 0); }, rows = [];
+  for (let i = 0; i <= 60; i++) { const t = i / 60, a = 2.0 * t, c = cp(t), nx = Math.sin(a), ny = Math.cos(a), bw = 0.0205 - 0.008 * t, th = 0.011 - 0.003 * t, ring = [];
+    for (let j = 0; j < 48; j++) { const q = 2 * Math.PI * j / 48, sc = Math.cos(q), ss = Math.sin(q), rz = bw * Math.sign(sc) * Math.pow(Math.abs(sc), 0.5), rn = th * Math.sign(ss) * Math.pow(Math.abs(ss), 0.5);
+      ring.push([c.x + nx * rn, c.y + ny * rn, rz]); } rows.push(ring); }
+  const sk = swLoops(rows, COL.cap, false); add(tagMesh(sk.geometry, 'foot'));
+  const e = cp(1); add(tagMesh(new THREE.SphereGeometry(0.0135, 32, 20).scale(1, 0.85, 0.9).translate(e.x - 0.003, e.y + 0.002, 0), 'foot'));
+  for (let i = 0; i < 8; i++) { const t = 0.22 + 0.085 * Math.floor(i / 2), c = cp(t), s = i % 2 ? 1 : -1, bw = 0.0205 - 0.008 * t; lutePeg(add, c.x, c.y, -s * (bw - 0.003), s * (bw + 0.0004), 0.0028); }
+  for (let k = 0; k < 4; k++) for (const pr of [-1, 1]) { const zb = -0.024 + 0.016 * k + pr * 0.0014, zn = -0.0135 + 0.009 * k + pr * 0.001;
+    add(chBar(mdvV(xb + 0.001, 0.003 + 0.006 - 0.0006, zb), mdvV(xn + 0.001, 0.003 + tb + 0.0045, zn), 0.00045, 0.00045, 6, 'cap', false)); } }
 // ---- COIN PURSE: a soft leather pouch bulging with coins, gathered at the neck by a drawstring under a ruffled top, a
 // few gold coins spilled beside it. (12-07 SDF sweep, the user at 193 %: "I don't know how this passed the check") REBUILT
 // with no SDF: the ruffle was a 5 mm SDF sheet meshed on a 1.9 mm grid and tore into shards, the cord had 8 sides and the
