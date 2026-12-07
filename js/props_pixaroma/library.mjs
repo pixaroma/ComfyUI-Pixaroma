@@ -23865,7 +23865,7 @@ const CTF_ZONES = 'Zones colours: red = the centrifuge body and its control box,
 const CTF_DEF = { lid: 'open', tubes: 'yes' };
 const CTF_PRESETS = [['Centrifuge, lid open', {}], ['Centrifuge, closed', { lid: 'closed' }], ['Centrifuge, open, empty', { tubes: 'no' }]];
 const CTF_TABS = [{ id: 'shape', name: 'Centrifuge', rows: [{ k: 'lid', l: 'Lid', type: 'choice', opts: [['open', 'Open'], ['closed', 'Closed']] }, { k: 'tubes', l: 'Tubes', type: 'choice', opts: [['yes', 'Six in the rotor'], ['no', 'None']] }] }];
-const centrifugeWords = P => `A benchtop laboratory centrifuge: a round body ${P.lid === 'closed' ? 'with its lid closed' : `with its lid tipped open on its hinge, showing the angled rotor in the chamber${P.tubes === 'no' ? ', empty' : ' holding six capped sample tubes'}`}, a timer knob and a speed knob on the control box at the front.`;
+const centrifugeWords = P => `A benchtop laboratory centrifuge: a round body ${P.lid === 'closed' ? 'with its lid closed' : `with its lid tipped open on its hinge, showing the angled rotor in the chamber${P.tubes === 'no' ? ', empty' : ' holding six capped sample tubes'}`}, a round viewing window in the lid, a moulded seam line round the body and louvred vents in its sides, a ribbed timer knob and a ribbed speed knob either side of a small display on the control box at the front.`;
 function centrifugeMesh(P) {
   const parts = { cap: [], glass: [], label: [], foot: [], liquid: [] }, V = (x, y, z) => new THREE.Vector3(x, y, z), V2 = (x, y) => new THREE.Vector2(x, y);
   const H = 0.25, yb = 0.0075, yc = 0.12, open = P.lid !== 'closed', along = (geo, c, d) => geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d)).translate(c.x, c.y, c.z);
@@ -23875,17 +23875,28 @@ function centrifugeMesh(P) {
   for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2; parts.foot.push(new THREE.CylinderGeometry(0.015, 0.015, 0.008, 52).translate(0.12 * Math.cos(a), 0.004, 0.12 * Math.sin(a))); }
   // the control box, its back 5 mm or more inside the round body; two knobs (a skirt, a grip, a pointer) and a rocker switch
   parts.cap.push(sfBox(0.17, 0.08, 0.07, 0, 0.03, 0.165, 'cap', 0.008).geometry);
-  for (const x of [-0.045, 0.045]) parts.foot.push(new THREE.CylinderGeometry(0.02, 0.02, 0.006, 24).rotateX(Math.PI / 2).translate(x, 0.075, 0.2015), new THREE.CylinderGeometry(0.015, 0.015, 0.016, 24).rotateX(Math.PI / 2).translate(x, 0.075, 0.2125), new THREE.BoxGeometry(0.003, 0.011, 0.002).translate(x, 0.0815, 0.2205));
+  // (12-07 props-basic, "plain drum + lid, plain knobs") the knob grips are fluted (18 flutes, a mesh of their own so the
+  // flutes are smooth: a 216-point outline, extruded); between them a display: a raised bezel with the screen set 1.3 mm back in it
+  const gs = new THREE.Shape(Array.from({ length: 216 }, (_, i) => { const t = i / 216 * Math.PI * 2, r = 0.0145 - 0.00045 * (1 - Math.cos(18 * t)); return new THREE.Vector2(r * Math.cos(t), r * Math.sin(t)); }));
+  for (const x of [-0.045, 0.045]) parts.foot.push(new THREE.CylinderGeometry(0.02, 0.02, 0.006, 60).rotateX(Math.PI / 2).translate(x, 0.075, 0.2015), new THREE.BoxGeometry(0.003, 0.011, 0.002).translate(x, 0.0815, 0.2205), new THREE.ExtrudeGeometry(gs, { depth: 0.014, bevelEnabled: true, bevelThickness: 0.001, bevelSize: 0.0005, bevelSegments: 2 }).translate(x, 0.075, 0.2055));
+  { const bz = pkRR(0.042, 0.024, 0.004), bh = new THREE.Path(); bsRRPath(bh, 0, 0, 0.032, 0.014, 0.002); bz.holes.push(bh);
+    parts.cap.push(new THREE.ExtrudeGeometry(bz, { depth: 0.002, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0008, bevelSegments: 2, curveSegments: 8 }).translate(0, 0.075, 0.1998), sfBox(0.033, 0.015, 0.002, 0, 0.0675, 0.2003, 'cap', 0.0005).geometry); }
+  // the housing's moulded seam: a 1.6 mm bead round the body 135 mm up; louvred vents in both sides (four hoods 15 mm apart,
+  // each sloping back into the wall with its open lip at the bottom)
+  parts.cap.push(new THREE.TorusGeometry(0.1589, 0.0016, 12, 144).rotateX(Math.PI / 2).translate(0, 0.135, 0));
+  for (const p0 of [Math.PI / 2 - 0.3, 3 * Math.PI / 2 - 0.3]) for (const y of [0.045, 0.06, 0.075, 0.09]) parts.cap.push(ssLathe([[0.1584, y], [0.1632, y], [0.1632, y + 0.0015], [0.1584, y + 0.009]], p0, 0.6, 24));
   parts.foot.push(sfBox(0.022, 0.014, 0.01, 0, 0.035, 0.2035, 'foot', 0.002).geometry);
   // the hinge at the back: two blocks on the body with their knuckles; the lid's knuckle between them on the same axis
   const yh = H + 0.006, zh = -0.162;
-  for (const s of [-1, 1]) parts.cap.push(sfBox(0.025, 0.03, 0.024, s * 0.05, H - 0.025, -0.156, 'cap', 0.003).geometry, new THREE.CylinderGeometry(0.007, 0.007, 0.025, 14).rotateZ(Math.PI / 2).translate(s * 0.05, yh, zh));
+  for (const s of [-1, 1]) parts.cap.push(sfBox(0.025, 0.03, 0.024, s * 0.05, H - 0.025, -0.156, 'cap', 0.003).geometry, new THREE.CylinderGeometry(0.007, 0.007, 0.025, 35).rotateZ(Math.PI / 2).translate(s * 0.05, yh, zh));
   // the hinge PIN through all three knuckles (1 mm proud of the outer ends): the lid's knuckle stopped 2.5 mm short of the
   // body's at each end, so an open lid hung on nothing (piece audit 11-29); the lid's knuckle now leaves 0.5 mm each side
-  parts.cap.push(new THREE.CylinderGeometry(0.0025, 0.0025, 0.127, 12).rotateZ(Math.PI / 2).translate(0, yh, zh));
+  parts.cap.push(new THREE.CylinderGeometry(0.0025, 0.0025, 0.127, 24).rotateZ(Math.PI / 2).translate(0, yh, zh));
   // the lid: a disc with a rounded edge on the rim, the latch tab at its front, the leaf and knuckle at its back; open =
   // turned 100 deg back about the hinge axis
-  const lid = [new THREE.LatheGeometry([V2(0.0005, 0), V2(0.15, 0), V2(0.154, 0.004), V2(0.154, 0.011), V2(0.15, 0.015), V2(0.0005, 0.015)], 72).translate(0, H - 0.0005, 0), sfBox(0.07, 0.006, 0.014, 0, H + 0.004, -0.155, 'label', 0.001).geometry, new THREE.CylinderGeometry(0.007, 0.007, 0.074, 14).rotateZ(Math.PI / 2).translate(0, yh, zh)];
+  const lid = [new THREE.LatheGeometry([V2(0.0005, 0), V2(0.15, 0), V2(0.154, 0.004), V2(0.154, 0.011), V2(0.15, 0.015), V2(0.0005, 0.015)], 72).translate(0, H - 0.0005, 0), sfBox(0.07, 0.006, 0.014, 0, H + 0.004, -0.155, 'label', 0.001).geometry, new THREE.CylinderGeometry(0.007, 0.007, 0.074, 35).rotateZ(Math.PI / 2).translate(0, yh, zh)];
+  // the lid's viewing window: a raised rim 120 mm across, the window inside it 2 mm lower than the rim
+  { const yL = H + 0.0145; lid.push(ssLathe([[0.0002, yL - 0.001], [0.06, yL - 0.001], [0.06, yL + 0.0015], [0.057, yL + 0.003], [0.053, yL + 0.003], [0.05, yL + 0.001], [0.0002, yL + 0.001]], 0, Math.PI * 2, 96)); }
   const latch = sfBox(0.04, 0.01, 0.03, 0, H + 0.0135, 0.156, 'foot', 0.003).geometry, hinge = gm => open ? gm.translate(0, -yh, -zh).rotateX(-100 * Math.PI / 180).translate(0, yh, zh) : gm;
   for (const gm of lid) parts.label.push(hinge(gm)); parts.foot.push(hinge(latch));
   // the rotor on its spindle (bottom 15 mm over the chamber floor): a lathe, wide at the bottom, its 51 deg side rising to a
@@ -23897,9 +23908,9 @@ function centrifugeMesh(P) {
     // the tube's top 30 mm out of its hole and 12 mm in: its 45 deg end disc rises 6 mm on the outer side, so at 5 mm in a
     // crescent of it stood 2.5 mm out of the top (r141, ctf_tube_end.mjs); the screw cap over its end, 2.4 mm under the closed lid
     if (P.tubes !== 'no') {
-      parts.glass.push(along(new THREE.CylinderGeometry(0.0085, 0.0085, 0.042, 18), c.clone().addScaledVector(t, 0.009), t), along(new THREE.CylinderGeometry(0.0105, 0.0105, 0.013, 18), c.clone().addScaledVector(t, 0.0355), t));
+      parts.glass.push(along(new THREE.CylinderGeometry(0.0085, 0.0085, 0.042, 39), c.clone().addScaledVector(t, 0.009), t), along(new THREE.CylinderGeometry(0.0105, 0.0105, 0.013, 43), c.clone().addScaledVector(t, 0.0355), t));
     } else   // the hole's rim: the 17 mm hole cut at 45 deg is an ellipse on the flat top, 24 x 17 mm
-      parts.liquid.push(new THREE.TorusGeometry(0.0095, 0.0012, 8, 24).rotateX(Math.PI / 2).scale(Math.SQRT2, 1, 1).rotateY(-a).translate(c.x, yt + 0.0002, c.z));
+      parts.liquid.push(new THREE.TorusGeometry(0.0095, 0.0012, 16, 44).rotateX(Math.PI / 2).scale(Math.SQRT2, 1, 1).rotateY(-a).translate(c.x, yt + 0.0002, c.z));
   }
   const g = new THREE.Group(); for (const z in parts) if (parts[z].length) g.add(tagMesh(tcMerge(parts[z]), z));
   return centreGroup(new THREE.Group().add(g));
@@ -27201,14 +27212,18 @@ function microscopeMesh(P) {
 function testTubesMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, rowsN = P.n === '12' ? 2 : 1, L = 6 * 0.032 + 0.028, W = rowsN === 2 ? 0.088 : 0.055, yt = 0.075;
   const out = []; for (let k = 0; k <= 8; k++) { const a = Math.PI / 2 * k / 8; out.push([Math.max(0.0002, 0.008 * Math.sin(a)), 0.008 * (1 - Math.cos(a))]); } out.push([0.008, 0.146], [0.0084, 0.1485], [0.0087, 0.15]);
-  const plate = holes => { const s = new THREE.Shape(gaRR(L / 2, W / 2, 0.006, 48).map(([a, b]) => new THREE.Vector2(a, b))); if (holes) for (let r = 0; r < rowsN; r++) for (let i = 0; i < 6; i++) { const h = new THREE.Path(); h.absarc(-L / 2 + 0.03 + i * 0.032, rowsN === 2 ? (r ? 0.018 : -0.018) : 0, 0.0105, 0, 2 * Math.PI, true); s.holes.push(h); }
+  const plate = (holes, l = L) => { const s = new THREE.Shape(gaRR(l / 2, W / 2, 0.006, 48).map(([a, b]) => new THREE.Vector2(a, b))); if (holes) for (let r = 0; r < rowsN; r++) for (let i = 0; i < 6; i++) { const h = new THREE.Path(); h.absarc(-L / 2 + 0.03 + i * 0.032, rowsN === 2 ? (r ? 0.018 : -0.018) : 0, 0.0105, 0, 2 * Math.PI, true); s.holes.push(h); }
     const e = new THREE.ExtrudeGeometry(s, { depth: 0.01, bevelEnabled: true, bevelThickness: 0.0015, bevelSize: 0.0015, bevelSegments: 2, curveSegments: 16 }); e.rotateX(-Math.PI / 2); return e; };
   add(tagMesh(plate(false).translate(0, 0.0015, 0), 'foot')); add(tagMesh(plate(true).translate(0, yt, 0), 'foot'));
-  for (const s of [-1, 1]) add(sfBox(0.012, yt + 0.012 - 0.002, W - 0.004, s * (L / 2 - 0.008), 0.005, 0, 'foot', 0.002));
+  // (12-07 props-basic, "plain tubes in a plain rack") a middle guide plate (a three-tier rack: the tubes pass through it
+  // and stand in the base), and the two end panels with a finger-grip slot through each
+  add(tagMesh(plate(true, L - 0.012).translate(0, 0.035, 0), 'foot'));   // 12 mm shorter: its ends housed in the end panels, not through them
+  for (const s of [-1, 1]) { const b = 0.0015, hw = (W - 0.004) / 2 - b, hh = yt + 0.01 - 2 * b, sh = new THREE.Shape([[-hw, 0], [hw, 0], [hw, hh], [-hw, hh]].map(([a, c]) => new THREE.Vector2(a, c))), q = new THREE.Path(); bsRRPath(q, 0, yt - 0.017, W * 0.5, 0.013, 0.0065); sh.holes.push(q);
+    add(tagMesh(new THREE.ExtrudeGeometry(sh, { depth: 0.012 - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 12 }).rotateY(Math.PI / 2).translate(s * (L / 2 - 0.008) - (0.012 - 2 * b) / 2, 0.005 + b, 0), 'foot')); }
   const lv = [0.07, 0.1, 0, 0.12, 0.05, 0.09, 0.04, 0, 0.11, 0.08, 0.06, 0.13], st = [1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0];
   for (let r = 0; r < rowsN; r++) for (let i = 0; i < 6; i++) { const k = r * 6 + i, x = -L / 2 + 0.03 + i * 0.032, z = rowsN === 2 ? (r ? 0.018 : -0.018) : 0, y0 = 0.013;
     const [m, inner] = lbVessel(out, 0.0008); add(lbAt(m, x, y0, z)); if (lv[k]) add(lbAt(lbLiquid(inner, lv[k]), x, y0, z));
-    if (st[k]) add(tagMesh(new THREE.CylinderGeometry(0.0095, 0.0074, 0.02, 24).translate(x, y0 + 0.15 + 0.004, z), 'cap')); }
+    if (st[k]) add(tagMesh(new THREE.CylinderGeometry(0.0095, 0.0074, 0.02, 56).translate(x, y0 + 0.15 + 0.004, z), 'cap')); }
   return centreGroup(new THREE.Group().add(g));
 }
 function flasksMesh(P) {
