@@ -24843,7 +24843,7 @@ const LGC_DEF = { shade: 'parasol' };
 const LGC_PRESETS = [['Lifeguard chair', {}], ['Lifeguard chair, no shade', { shade: 'none' }]];
 const LGC_TABS = [{ id: 'shape', name: 'Lifeguard chair', rows: [{ k: 'shade', l: 'Shade', type: 'choice', opts: [['parasol', 'Parasol'], ['none', 'None']] }] }];
 const lifeguardWords = P => `A tall wooden lifeguard chair on four splayed legs with cross braces and a front ladder, a seat with arms${P.shade === 'none' ? '' : ', a shade parasol'}, a red rescue tube and a flag.`;
-const BEACH_ZONES = 'Zones colours: red = canopy panels, canvas stripes, fins, the rescue tube, flags, the bucket, yellow = the other canopy panels and stripes, deck chair and lifeguard wood, the board, shells, purple = sand mounds and the sandcastle, blue = poles, ribs, the bolt, the rack frame, green = the tail pad, rack pads, the strap.';
+const BEACH_ZONES = 'Zones colours: red = canopy panels, canvas stripes, fins, the rescue tube, flags, the bucket, the spade blade, yellow = the other canopy panels and stripes, deck chair and lifeguard wood, the board, shells, the spade handle, purple = sand mounds and the sandcastle, blue = poles, ribs, the bolt, the rack frame, the bucket handle, green = the tail pad, rack pads, the strap.';
 /* ===== END BEACH ===== */
 /* ======================= CONSTRUCTION (11-27) ======================= */
 // Building-site things at real sizes. A 140 L cement mixer (a hollow pear drum with a ring gear and two hoops on a
@@ -26224,7 +26224,7 @@ const SBB_DEF = { kind: 'barbell' };
 const SBB_PRESETS = [['Strongman barbell', {}], ['Globe dumbbell', { kind: 'dumbbell' }]];
 const SBB_TABS = [{ id: 'shape', name: 'Weight', rows: [{ k: 'kind', l: 'Weight', type: 'choice', opts: [['barbell', 'Globe barbell'], ['dumbbell', 'Globe dumbbell']] }] }];
 const strongBellWords = P => P.kind === 'dumbbell' ? 'A circus strongman globe dumbbell: two round iron balls on a short handle.' : 'A circus strongman barbell: two big round iron globes on a long bar with a grip in the middle.';
-const CIRCUS_ZONES = 'Zones colours: red = the base, braces, tubs, tyre, saddle, clubs, globes, yellow = the scale board, bell, lever, mallet, tub stripes, pedals, rings, purple = bulbs, puck, strike pad, balls, blue = metal: rod, plaques, frame, spokes, bars, tub tops.';
+const CIRCUS_ZONES = 'Zones colours: red = the base, the striker\'s top board, braces, tubs, tyre, saddle, clubs, globes, yellow = the scale board, bell, lever, mallet, tub stripes, pedals, rings, the club stripes, the globe bands, the barbell grip, purple = bulbs, puck, strike pad, balls, blue = metal: rod, plaques, frame, spokes, bars, tub tops.';
 /* ===== END CIRCUS ===== */
 /* ======================= WINTER (11-27) ======================= */
 // Winter sport things at real sizes. A sled: a wooden Davos sledge (1 m curled runners, legs, rails, five seat slats, a
@@ -26357,7 +26357,7 @@ const SNS_DEF = { blade: 'wide', pile: 'yes' };
 const SNS_PRESETS = [['Shovel in snow', {}], ['Scoop shovel in snow', { blade: 'scoop' }], ['Snow shovel', { pile: 'no' }]];
 const SNS_TABS = [{ id: 'shape', name: 'Shovel', rows: [{ k: 'blade', l: 'Blade', type: 'choice', opts: [['wide', 'Wide pusher'], ['scoop', 'Deep scoop']] }, { k: 'pile', l: 'Snow pile', type: 'choice', opts: [['yes', 'Yes'], ['no', 'No']] }] }];
 const shovelWords = P => `A ${P.blade === 'scoop' ? 'deep scoop' : 'wide'} snow shovel with a D-grip${P.pile === 'no' ? ' lying on its back' : ' stuck in a pile of snow'}.`;
-const WINTER_ZONES = 'Zones colours: red = sled boards, the saucer, skis, skate boots, the snowboard, the shovel blade, yellow = runners, legs, dowels, bindings, baskets, the shovel shaft, blue = metal: skate blades, poles, rope, straps, green = the skate boots\' soles and heels, purple = snow.';
+const WINTER_ZONES = 'Zones colours: red = sled boards, the saucer, skis, the skate boots\' laces and tongues, the snowboard, the shovel blade, yellow = runners, legs, dowels, bindings, baskets, the shovel shaft, the hockey blade holder, blue = the skate boots, metal: skate blades, poles, rope, straps, green = the skate boots\' soles and heels, purple = snow.';
 /* ===== END WINTER ===== */
 /* ======================= HOTEL (11-27) ======================= */
 // Hotel things at real sizes. A brass bellhop luggage cart (1 x 0.6 m carpeted deck on four casters, two posts at each
