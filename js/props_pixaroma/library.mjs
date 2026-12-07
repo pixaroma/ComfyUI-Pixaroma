@@ -6014,68 +6014,134 @@ function spaceshipMesh(P) {
   if (fly) { const air = clamp(+P.air || 2, 0.5, 20); out.children[0].position.y += air; out.userData.air = air; }
   return out;
 }
-// RAY GUN (built standing: barrel +x, grip down, width along z; then laid on its side). A retro ray gun 26 cm long: a
-// turned bulb body, a thin barrel with three stacked rings, a glowing ball at the tip, a fin on top. A sci-fi blaster 28 cm
-// long: an angular body with vents, a barrel and muzzle, a sight, a glowing power cell under the barrel. Both: an angled
-// grip, a trigger in a guard
-const RGUN_ZONES = 'Zones colours: red = the body (and the retro barrel), yellow = the rings, the blaster\'s barrel and muzzle, the trigger and guard, blue = the glowing tip and power cell, green = the grip, purple = the fin, sight and vents.';
+// RAY GUN (built standing: barrel +x, grip down, width along z; then laid on its side). (12-07 sci-fi pass, "nothing
+// toy-like": a turned bulb with three washers, a box grip and a blaster of plain boxes) A RETRO ray gun 26 cm long in
+// the 1950s streamline style: a turned body with two raised bands, five graduated cooling fins on the barrel, a flared
+// emitter with three prongs round a glowing ball, a swept fin, a shaped grip with finger grooves and a pommel. A BLASTER
+// pistol 28 cm long: a receiver traced from a side profile with chamfered edges and rear serrations, a barrel shroud with
+// cooling rings and a muzzle with an open bore, a scope on two mounts, a glowing power cell in clamps under the barrel,
+// a shaped grip with a panel. Both: a trigger in a guard
+const RGUN_ZONES = 'Zones colours: red = the body and the receiver, yellow = the cooling fins and rings, the emitter, the barrel shroud and muzzle, the trigger and guard, blue = the glowing tip, the power cell and the scope lenses, green = the grip, purple = the top fin, the scope and its mounts, the bands and the serrations.';
 const RGUN_DEF = { kind: 'retro' };
 const RGUN_PRESETS = [['Retro ray gun', {}], ['Sci-fi blaster', { kind: 'blaster' }]];
 const RGUN_TABS = [{ id: 'shape', name: 'Ray gun', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['retro', 'Retro ray gun (26 cm)'], ['blaster', 'Blaster pistol (28 cm)']] }] }];
-const raygunWords = P => P.kind === 'blaster' ? 'A sci-fi blaster pistol lying on its side: an angular body with cooling vents, a barrel with a muzzle, a sight on top, a glowing power cell under the barrel, an angled grip and a trigger.' : 'A retro ray gun lying on its side: a rounded bulb-shaped body, a thin barrel with three stacked rings, a glowing ball at the tip, a fin on top, an angled grip and a trigger.';
+const raygunWords = P => P.kind === 'blaster' ? 'A sci-fi blaster pistol lying on its side: a chamfered receiver with serrations at the back, a barrel shroud with cooling rings and a muzzle, a scope on two mounts, a glowing power cell clamped under the barrel, a shaped grip with a panel, a trigger in a guard.' : 'A retro 1950s-style ray gun lying on its side: a streamlined turned body with raised bands, a stack of five cooling fins on the barrel, a flared emitter with three prongs round a glowing ball, a swept fin on top, a shaped grip with finger grooves, a trigger in a guard.';
+function rgunSpline(pts, n) { return new THREE.CatmullRomCurve3(pts.map(([r, y]) => new THREE.Vector3(r, y, 0)), false, 'centripetal').getPoints(n).map(p => [Math.max(0.0002, p.x), p.y]); }
+// a side profile (x, y) extruded across z (thickness t, centred), its edges bevelled
+function rgunEx(pts, t, bev, zone, curves) { const s = new THREE.Shape(); s.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) { const p = pts[i]; if (p.length === 4) s.quadraticCurveTo(p[2], p[3], p[0], p[1]); else s.lineTo(p[0], p[1]); } s.closePath();
+  return tagMesh(new THREE.ExtrudeGeometry(s, { depth: t - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 4, curveSegments: curves || 8 }).translate(0, 0, -t / 2 + bev), zone); }
 function raygunMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), retro = P.kind !== 'blaster';
-  const xcyl = (r, x0, x1, y, zone, seg = 32) => add(tagMesh(new THREE.CylinderGeometry(r, r, x1 - x0, seg).rotateZ(Math.PI / 2).translate((x0 + x1) / 2, y, 0), zone));
-  const grip = (h, tilt, x, y) => { const m = sfBox(0.028, h, 0.025, 0, -h, 0, 'foot', 0.007); m.geometry.rotateZ(-tilt).translate(x, y, 0); return add(m); };
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, V = (x, y, z) => new THREE.Vector3(x, y, z), retro = P.kind !== 'blaster', ax = geo => geo.rotateZ(-Math.PI / 2);   // a lathe about y laid along +x
+  const guard = (pts) => add(gaTube(pts.map(([x, y]) => V(x, y, 0)), () => 0.0028, 16, COL.label, 48));
   if (retro) {
-    add(tagMesh(fdLathe([[0, -0.1], [0.016, -0.099], [0.024, -0.094], [0.03, -0.084], [0.034, -0.068], [0.035, -0.05], [0.033, -0.032], [0.027, -0.016], [0.019, -0.004], [0.013, 0.004], [0.012, 0.02], [0.012, 0.1], [0.016, 0.103], [0.016, 0.11], [0.009, 0.114], [0, 0.115]], 48).rotateZ(-Math.PI / 2), 'cap'));
-    // the rings: turned washers whose hole hugs the barrel (r 12 mm; a solid disc through it showed no contact to float_audit)
-    [[0.035, 0.03], [0.057, 0.026], [0.079, 0.022]].forEach(([x, r]) => add(tagMesh(fdLathe([[0.0115, x - 0.002], [r - 0.001, x - 0.002], [r, x - 0.001], [r, x + 0.001], [r - 0.001, x + 0.002], [0.0115, x + 0.002]], 48).rotateZ(-Math.PI / 2), 'label')));
-    add(tagMesh(new THREE.SphereGeometry(0.009, 20, 14).translate(0.119, 0, 0), 'glass'));
-    add(tagMesh(new THREE.ExtrudeGeometry(new THREE.Shape([[-0.085, 0.024], [-0.02, 0.024], [-0.035, 0.046], [-0.078, 0.052]].map(([u, v]) => new THREE.Vector2(u, v))), { depth: 0.002, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0006, bevelSegments: 1 }).translate(0, 0, -0.001), 'liquid'));
-    grip(0.09, 0.3, -0.058, -0.012);
-    add(gaTube([V(-0.045, -0.03, 0), V(-0.02, -0.033, 0), V(-0.012, -0.046, 0), V(-0.024, -0.059, 0), V(-0.062, -0.06, 0)], () => 0.0025, 10, COL.label, 40));
-    add(sfBox(0.004, 0.015, 0.006, -0.036, -0.047, 0, 'label', 0.001));
+    const body = rgunSpline([[0.0002, -0.1], [0.014, -0.0985], [0.024, -0.093], [0.031, -0.083], [0.0345, -0.068], [0.0352, -0.05], [0.0335, -0.032], [0.028, -0.016], [0.02, -0.004], [0.0135, 0.004], [0.0118, 0.016]], 48);
+    add(tagMesh(ax(fdLathe([...body, [0.0118, 0.095], [0.0002, 0.095]], 64)), 'cap'));
+    for (const [x, r] of [[-0.07, 0.0345], [-0.03, 0.032]]) add(tagMesh(ax(fdLathe([[r - 0.004, x - 0.004], [r + 0.0015, x - 0.0035], [r + 0.0025, x - 0.002], [r + 0.0025, x + 0.002], [r + 0.0015, x + 0.0035], [r - 0.004, x + 0.004]], 64)), 'liquid'));   // raised bands
+    [[0.024, 0.033], [0.035, 0.03], [0.046, 0.027], [0.057, 0.024], [0.068, 0.021]].forEach(([x, r]) => add(tagMesh(ax(fdLathe([[0.0114, x - 0.0018], [r - 0.0012, x - 0.0018], [r, x - 0.0008], [r, x + 0.0008], [r - 0.0012, x + 0.0018], [0.0114, x + 0.0018]], 64)), 'label')));   // cooling fins, graduated, rounded rims, holes hugging the barrel
+    add(tagMesh(ax(fdLathe([[0.0105, 0.088], [0.0125, 0.09], [0.0175, 0.104], [0.0185, 0.108], [0.0175, 0.111], [0.0155, 0.11], [0.011, 0.104], [0.006, 0.101], [0.0002, 0.1]], 48)), 'label'));   // the flared emitter (open, a cup)
+    add(tagMesh(new THREE.SphereGeometry(0.0068, 32, 20).translate(0.118, 0, 0), 'glass'));
+    for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + Math.PI / 2, c = Math.cos(a), s = Math.sin(a);
+      add(gaTube([V(0.104, 0.0165 * c, 0.0165 * s), V(0.112, 0.0175 * c, 0.0175 * s), V(0.121, 0.0125 * c, 0.0125 * s), V(0.126, 0.0068 * c, 0.0068 * s)], t => 0.0017 - 0.0006 * t, 12, COL.label, 24));
+      add(tagMesh(new THREE.SphereGeometry(0.0013, 12, 8).translate(0.126, 0.0068 * c, 0.0068 * s), 'label')); }
+    add(rgunEx([[-0.086, 0.026], [-0.03, 0.024], [-0.036, 0.04], [-0.078, 0.053, -0.05, 0.05], [-0.09, 0.034]], 0.004, 0.0012, 'liquid', 12));   // the swept fin, its foot in the body
+    add(rgunEx([[-0.038, -0.014], [-0.074, -0.012], [-0.09, -0.06, -0.08, -0.03], [-0.096, -0.096], [-0.09, -0.108, -0.1, -0.106], [-0.064, -0.109], [-0.057, -0.098, -0.056, -0.106], [-0.057, -0.087, -0.06, -0.093], [-0.051, -0.076, -0.05, -0.083], [-0.05, -0.063, -0.054, -0.07], [-0.044, -0.052, -0.044, -0.058], [-0.042, -0.04, -0.047, -0.046], [-0.036, -0.026, -0.036, -0.032]], 0.024, 0.005, 'foot', 10));   // the grip: finger grooves down the front, a pommel
+    // (12-07 close-up pass: the grip read as a plain slab) raised grip panels on both sides, six ribs across each, a screw
+    { for (const s of [-1, 1]) add(rgunEx([[-0.072, -0.026], [-0.048, -0.03], [-0.065, -0.088], [-0.086, -0.088]], 0.003, 0.0008, 'foot', 4)).geometry.translate(0, 0, s * 0.0125);
+      const A = [-0.06, -0.028], B = [-0.0755, -0.088], al = Math.atan2(B[1] - A[1], B[0] - A[0]);
+      const rb = sfBox(0.016, 0.0016, 0.0012, 0, -0.0008, 0, 'foot', 0.0004); rb.geometry.rotateZ(al + Math.PI / 2);   // ONE rib geometry placed 12 times (the soft pass then runs once)
+      for (let i = 0; i < 6; i++) { const t = 0.32 + i * 0.11; for (const s of [-1, 1]) { const r = new THREE.Mesh(rb.geometry, rb.material); r.userData.zone = 'foot'; r.position.set(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, s * 0.0145); add(r); } }
+      add(tagMesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.031, 24).rotateX(Math.PI / 2).translate(A[0] + (B[0] - A[0]) * 0.14, A[1] + (B[1] - A[1]) * 0.14, 0), 'label')); }
+    guard([[-0.036, -0.032], [-0.02, -0.034], [-0.011, -0.046], [-0.022, -0.059], [-0.048, -0.064]]);
+    add(rgunEx([[-0.03, -0.028], [-0.0235, -0.03], [-0.025, -0.043, -0.0215, -0.0365], [-0.0295, -0.0505, -0.0275, -0.0482], [-0.0335, -0.0495, -0.0318, -0.0525], [-0.0335, -0.039, -0.0352, -0.0445], [-0.0335, -0.028]], 0.006, 0.0012, 'label', 10));   // the trigger, its tip rounded (r 2.2 mm, a sharp hook tore the bevel)
   } else {
-    add(sfBox(0.15, 0.05, 0.032, -0.005, -0.02, 0, 'cap', 0.006));
-    xcyl(0.012, 0.06, 0.14, 0.012, 'label'); xcyl(0.016, 0.135, 0.152, 0.012, 'label');
-    add(tagMesh(new THREE.CylinderGeometry(0.008, 0.008, 0.003, 24).rotateZ(Math.PI / 2).translate(0.1525, 0.012, 0), 'glass'));
-    xcyl(0.009, 0.055, 0.125, -0.008, 'glass');
-    add(sfBox(0.055, 0.012, 0.012, -0.005, 0.028, 0, 'liquid', 0.002)); xcyl(0.007, 0.02, 0.03, 0.036, 'liquid');
-    for (const s of [-1, 1]) for (const x of [-0.045, -0.025, -0.005]) add(sfBox(0.012, 0.022, 0.003, x, -0.004, s * 0.0175, 'liquid', 0.0008));
-    grip(0.095, 0.35, -0.05, -0.016);
-    add(gaTube([V(-0.035, -0.018, 0), V(-0.008, -0.022, 0), V(0.0, -0.036, 0), V(-0.012, -0.051, 0), V(-0.056, -0.054, 0)], () => 0.0025, 10, COL.label, 40));
-    add(sfBox(0.004, 0.015, 0.006, -0.024, -0.034, 0, 'label', 0.001));
+    add(rgunEx([[-0.105, 0.03], [-0.1, -0.006], [0.062, -0.006], [0.07, 0.004], [0.07, 0.034], [0.06, 0.044], [-0.086, 0.044]], 0.03, 0.004, 'cap', 4));   // the receiver
+    for (const s of [-1, 1]) for (let k = 0; k < 6; k++) add(sfBox(0.003, 0.03, 0.004, -0.092 + k * 0.007, 0.008, s * 0.0155, 'liquid', 0.0009));   // rear serrations
+    for (const s of [-1, 1]) for (const x of [-0.04, -0.022, -0.004]) add(sfBox(0.012, 0.024, 0.004, x, 0.008, s * 0.0155, 'liquid', 0.0012));   // side vents
+    add(tagMesh(ax(fdLathe([[0.0002, 0.05], [0.0135, 0.05], [0.0135, 0.142], [0.0002, 0.142]], 48)), 'label'));   // the barrel shroud
+    for (const x of [0.082, 0.096, 0.11, 0.124]) add(tagMesh(ax(fdLathe([[0.0125, x - 0.003], [0.0158, x - 0.0024], [0.0165, x - 0.001], [0.0165, x + 0.001], [0.0158, x + 0.0024], [0.0125, x + 0.003]], 48)), 'label'));
+    add(tagMesh(ax(fdLathe([[0.0128, 0.138], [0.017, 0.139], [0.018, 0.141], [0.018, 0.1455], [0.0165, 0.1465], [0.0165, 0.1485], [0.018, 0.1495], [0.018, 0.152], [0.0165, 0.153], [0.0165, 0.155], [0.018, 0.156], [0.018, 0.158], [0.0168, 0.161], [0.0095, 0.1615], [0.0075, 0.159], [0.0072, 0.146], [0.0002, 0.146]], 48)), 'label'));   // the muzzle with an open bore and two compensator rings (12-07 close-up pass: a plain thick tube)
+    g.children.slice(-6).forEach(m => m.geometry.translate(0, 0.016, 0));
+    add(tagMesh(ax(fdLathe([[0.0002, 0.072], [0.0082, 0.072], [0.0082, 0.13], [0.0002, 0.13]], 48)), 'glass')).geometry.translate(0, -0.011, 0);   // the power cell
+    for (const x of [0.07, 0.132]) add(tagMesh(ax(fdLathe([[0.0002, x - 0.004], [0.0098, x - 0.004], [0.0105, x - 0.003], [0.0105, x + 0.003], [0.0098, x + 0.004], [0.0002, x + 0.004]], 48)), 'label')).geometry.translate(0, -0.011, 0);
+    for (const x of [0.085, 0.117]) add(sfBox(0.006, 0.03, 0.02, x, -0.014, 0, 'label', 0.0015));   // the clamps holding it under the barrel
+    add(tagMesh(ax(fdLathe([[0.0002, -0.06], [0.009, -0.06], [0.009, 0.035], [0.0002, 0.035]], 40)), 'liquid')).geometry.translate(0, 0.063, 0);   // the scope
+    for (const [x, d] of [[-0.06, -1], [0.035, 1]]) { add(tagMesh(ax(fdLathe([[0.0002, x - 0.004 * d], [0.0112, x - 0.004 * d], [0.012, x - 0.002 * d], [0.012, x + 0.004 * d], [0.0105, x + 0.006 * d], [0.0002, x + 0.006 * d]].sort((p, q) => p[1] - q[1]), 40)), 'liquid')).geometry.translate(0, 0.063, 0);
+      add(tagMesh(new THREE.SphereGeometry(0.0085, 24, 12).scale(0.35, 1, 1).translate(x + 0.0062 * d, 0.063, 0), 'glass')); }
+    for (const x of [-0.04, 0.015]) add(sfBox(0.012, 0.016, 0.012, x, 0.042, 0, 'liquid', 0.002));   // scope mounts
+    add(rgunEx([[-0.06, -0.004], [-0.1, -0.004], [-0.118, -0.07, -0.106, -0.04], [-0.122, -0.098], [-0.112, -0.106, -0.124, -0.106], [-0.09, -0.104], [-0.084, -0.094, -0.082, -0.1], [-0.08, -0.06, -0.078, -0.075], [-0.064, -0.02, -0.068, -0.03]], 0.027, 0.005, 'foot', 10));   // the grip
+    for (const s of [-1, 1]) add(rgunEx([[-0.072, -0.03], [-0.098, -0.03], [-0.108, -0.088], [-0.09, -0.088]], 0.003, 0.0008, 'foot', 4)).geometry.translate(0, 0, s * 0.0135);   // grip panels
+    guard([[-0.062, -0.012], [-0.04, -0.016], [-0.028, -0.032], [-0.04, -0.047], [-0.076, -0.05]]);
+    add(rgunEx([[-0.052, -0.006], [-0.0455, -0.008], [-0.047, -0.021, -0.0435, -0.0145], [-0.0515, -0.0285, -0.0495, -0.0262], [-0.0555, -0.0275, -0.0538, -0.0305], [-0.0555, -0.017, -0.0572, -0.0225], [-0.0555, -0.006]], 0.006, 0.0012, 'label', 10));
   }
-  g.rotation.x = Math.PI / 2; if (P.kind !== 'blaster') g.rotation.y = -0.059;   // on its right side, the top toward the front; (12-07 hunt) the retro gun turned 3.4 deg about its up axis onto its true resting points (it would roll 3.4 deg, geo TIP)
+  g.rotation.x = Math.PI / 2; if (retro) g.rotation.y = -0.059;   // on its right side, the top toward the front; (12-07 hunt) the retro gun turned 3.4 deg about its up axis onto its true resting points (it would roll 3.4 deg, geo TIP)
   return centreGroup(new THREE.Group().add(g));
 }
-// HANDHELD SCANNER (a clamshell 7.5 x 12 cm, 1.8 cm base + 0.9 cm lid, lying on the table): the lower half with a small
-// screen, four round buttons, a dial and speaker slots, a sensor bar with two lenses along the front edge, a hinge along
-// the back edge, the lid open 110 degrees with a big screen on its inside and a raised panel on its outside
-const SCAN_ZONES = 'Zones colours: red = the case and the lid, blue = the screens, yellow = the buttons and the dial, green = the hinge, the sensor bar, the speaker slots and the dial mark, purple = the sensor lenses and the lid panel.';
+// HANDHELD SCANNER (a clamshell 7.6 x 12 cm, 1.8 cm base + 0.9 cm lid, lying on the table). (12-07 sci-fi pass, the
+// user: the sci-fi props were "rather basic, like a toy". Real rugged handhelds and field meters as the reference: a
+// rubber bumper band round the shell, a screen recessed in a bezel, membrane keys, a knurled dial on a scale, a slotted
+// speaker grille, a sensor head on the front edge, a knuckle hinge.) The base: the shell in its bumper band, a small
+// screen in a bezel, three soft keys, a big round scan key in a collar, a knurled dial on a ticked scale ring, a slotted
+// speaker grille, two status lights, a rocker on the left side, the sensor head along the front edge (two lenses in
+// rings, a glowing emitter slit). The lid: a shell whose SKIRT sits on the base's top (the keys fit in the 3.5 mm gap under
+// it, the old lid passed 3.7 mm through the dial), a big screen in a bezel inside, a ribbed grip panel, a status window
+// and a latch tab outside, on a three-knuckle hinge along the back edge; open 110 degrees.
+const SCAN_ZONES = 'Zones colours: red = the case, the lid and the screen bezels, blue = the screens, the status lights, the emitter slit and the lid window, yellow = the keys, the scan key, the dial, the rocker and the hinge pin caps, green = the bumper band, the hinge, the sensor head, the dial scale and the latch tab, purple = the lenses and their rings, the scan key collar, the speaker grille and the lid\'s grip panel.';
 const SCAN_DEF = { open: 'open' };
 const SCAN_PRESETS = [['Handheld scanner, open', {}], ['Handheld scanner, closed', { open: 'closed' }]];
 const SCAN_TABS = [{ id: 'shape', name: 'Scanner', rows: [{ k: 'open', l: 'Lid', type: 'choice', opts: [['open', 'Open'], ['closed', 'Closed']] }] }];
-const scannerWords = P => P.open === 'closed' ? 'A sci-fi handheld scanner lying closed on the table: a rounded rectangular case with a hinged lid with a raised panel, a sensor bar with two glowing lenses along its front edge.' : 'A sci-fi handheld scanner lying open: a lower half with a small screen, round buttons, a dial and speaker slots, a hinged lid standing open with a big screen inside, a sensor bar with two glowing lenses along the front edge.';
+const scannerWords = P => P.open === 'closed' ? 'A rugged sci-fi handheld scanner lying closed on the table: a rounded case in a rubber bumper band, a hinged lid with a ribbed grip panel, a small status window and a latch tab, a sensor head with two lenses and a glowing slit along its front edge.' : 'A rugged sci-fi handheld scanner lying open: the lower half with a small screen in a bezel, soft keys, a big round scan key, a knurled dial on a scale and a speaker grille, the lid standing open on a knuckle hinge with a big screen inside, a sensor head with two lenses and a glowing slit along the front edge.';
+// a round-cornered ring (true outer w x d, wall t) with soft edges, extruded UP by h from y0, centred on z
+function scnRing(w, d, r, t, h, y0, z, zone, bev) { const s = pkRR(w - 2 * bev, d - 2 * bev, Math.max(0.0005, r - bev)); s.holes.push(pkRR(w - 2 * t + 2 * bev, d - 2 * t + 2 * bev, Math.max(0.0005, r - t + bev)));
+  const g = new THREE.ExtrudeGeometry(s, { depth: h - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 3, curveSegments: 8 });
+  return tagMesh(g.rotateX(-Math.PI / 2).translate(0, y0 + bev, z), zone); }
+function scnSlot(cx, cy, w, h) { const r = w / 2, p = new THREE.Path(); p.absarc(cx, cy - h / 2 + r, r, Math.PI, 2 * Math.PI, false); p.absarc(cx, cy + h / 2 - r, r, 0, Math.PI, false); p.closePath(); return p; }
 function scannerMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.075, D = 0.12, H = 0.018, HL = 0.009, V = (x, y, z) => new THREE.Vector3(x, y, z);
-  add(sfBox(W, H, D, 0, 0, 0, 'cap', 0.004, 0.008));
-  // (11-30: a 3 x 4 keypad and an antenna read as a FLIP PHONE: now a row of round buttons, a dial, speaker slots and a
-  // sensor bar with two lenses along the front edge)
-  add(sfBox(0.055, 0.002, 0.034, 0, H - 0.0005, -0.024, 'glass', 0.0006));
-  for (const x of [-0.024, -0.008, 0.008, 0.024]) add(tagMesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.004, 24).translate(x, H + 0.0008, 0.012), 'label'));
-  add(tagMesh(new THREE.CylinderGeometry(0.012, 0.0125, 0.005, 40).translate(0.014, H + 0.0012, 0.035), 'label'));
-  add(sfBox(0.003, 0.002, 0.01, 0.014, H + 0.0035, 0.029, 'foot', 0.0005));
-  for (const x of [-0.03, -0.024, -0.018, -0.012]) add(sfBox(0.003, 0.0015, 0.02, x, H - 0.0005, 0.035, 'foot', 0.0005));
-  add(tagMesh(new THREE.CylinderGeometry(0.005, 0.005, W - 0.012, 20).rotateZ(Math.PI / 2).translate(0, H, -D / 2 + 0.004), 'foot'));
-  add(tagMesh(new THREE.CylinderGeometry(0.0075, 0.0075, 0.052, 24).rotateZ(Math.PI / 2).translate(0, H - 0.004, D / 2 - 0.002), 'foot'));
-  for (const s of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.0048, 16, 10).scale(1, 1, 0.55).translate(s * 0.013, H - 0.004, D / 2 + 0.005), 'liquid'));
-  // the lid on its hinge: built closed (lying on the base, from the hinge forward), then turned open about the hinge
-  const L = new THREE.Group(), DL = D - 0.006; L.position.set(0, H, -D / 2 + 0.004);
-  const lid = sfBox(W, HL, DL, 0, 0, DL / 2 - 0.004, 'cap', 0.003, 0.008); L.add(lid);
-  L.add(sfBox(0.05, 0.0018, 0.07, 0, HL - 0.0004, DL / 2 - 0.004, 'liquid', 0.0006, 0.012));   // a raised panel on the lid's outside
-  L.add(sfBox(W - 0.012, 0.0015, DL - 0.03, 0, -0.0011, DL / 2 + 0.002, 'glass', 0.0005));
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, W = 0.072, D = 0.117, H = 0.018, HL = 0.009, GAP = 0.0035, T = H;
+  add(sfBox(W, H, D, 0, 0, 0, 'cap', 0.003, 0.009));
+  add(scnRing(W + 0.004, D + 0.004, 0.011, 0.004, 0.009, 0.0025, 0, 'foot', 0.0012));
+  add(scnRing(0.06, 0.042, 0.004, 0.004, 0.0014, T - 0.0006, -0.0265, 'cap', 0.0004));
+  add(sfBox(0.053, 0.0012, 0.035, 0, T - 0.0006, -0.0265, 'glass', 0.0003, 0.0015));
+  for (const x of [-0.017, 0, 0.017]) add(sfBox(0.012, 0.0016, 0.005, x, T - 0.0002, 0, 'label', 0.0006, 0.0025));
+  for (const z of [-0.003, 0.003]) add(tagMesh(new THREE.SphereGeometry(0.0016, 16, 10).scale(1, 0.5, 1).translate(0.0265, T, z), 'glass'));
+  const kx = -0.013, kz = 0.023;
+  add(tagMesh(fdLathe([[0.0088, T - 0.0003], [0.0108, T - 0.0003], [0.0112, T + 0.0005], [0.0104, T + 0.001], [0.009, T + 0.0008], [0.0088, T - 0.0003]], 48).translate(kx, 0, kz), 'liquid'));
+  add(tagMesh(fdLathe([[0.0002, T - 0.0003], [0.0082, T - 0.0003], [0.0084, T + 0.0012], [0.0074, T + 0.002], [0.004, T + 0.0025], [0.0002, T + 0.0026]], 48).translate(kx, 0, kz), 'label'));
+  const dx = 0.015, dz = 0.023;
+  add(tagMesh(fdLathe([[0.0096, T - 0.0002], [0.0128, T - 0.0002], [0.0128, T + 0.0004], [0.0096, T + 0.0004]], 64).translate(dx, 0, dz), 'foot'));
+  const ticks = []; for (let k = 0; k < 11; k++) { const a = -Math.PI * 0.85 + k * Math.PI * 0.17; ticks.push(new THREE.BoxGeometry(0.0007, 0.0004, k % 5 === 0 ? 0.0026 : 0.0018).rotateY(Math.PI / 2 - a).translate(dx + 0.0112 * Math.cos(a), T + 0.0005, dz + 0.0112 * Math.sin(a))); }
+  add(tagMesh(tcMerge(ticks), 'liquid'));
+  const knob = new THREE.CylinderGeometry(0.0088, 0.0091, 0.0022, 192, 1); knurl(knob, 0.0002, 32);
+  add(tagMesh(knob.translate(dx, T + 0.0009, dz), 'label'));
+  add(sfBox(0.0012, 0.0003, 0.006, dx, T + 0.0019, dz - 0.004, 'foot', 0.0002));
+  const gs = pkRR(0.034, 0.009, 0.002); for (let i = 0; i < 6; i++) gs.holes.push(scnSlot(-0.0125 + i * 0.005, 0, 0.0024, 0.0058));
+  add(tagMesh(new THREE.ExtrudeGeometry(gs, { depth: 0.0004, bevelEnabled: true, bevelThickness: 0.0002, bevelSize: 0.0002, bevelSegments: 2, curveSegments: 6 }).rotateX(-Math.PI / 2).translate(0, T, 0.0445), 'liquid'));
+  add(sfBox(0.002, 0.0035, 0.014, -(W / 2), 0.0118, -0.022, 'label', 0.0006, 0.0008));
+  add(sfBox(0.058, 0.014, 0.01, 0, 0.0025, D / 2 + 0.002, 'foot', 0.002, 0.003));
+  const fz = D / 2 + 0.007;
+  for (const s of [-1, 1]) { add(tagMesh(new THREE.TorusGeometry(0.0036, 0.0008, 10, 40).translate(s * 0.017, 0.0095, fz), 'liquid'));
+    add(tagMesh(new THREE.SphereGeometry(0.0031, 24, 14).scale(1, 1, 0.45).translate(s * 0.017, 0.0095, fz), 'liquid')); }
+  add(sfBox(0.016, 0.0028, 0.0016, 0, 0.0081, fz - 0.0002, 'glass', 0.0005, 0.0012));
+  // the hinge: the barrel's axis (yP, zP) just behind the back edge; two knuckles on leaves sunk in the base, the middle
+  // one on the lid
+  const yP = H + 0.001, zP = -D / 2 - 0.0005, rk = 0.0042;
+  const knuckle = (x0, len) => fdLathe([[0.0002, 0], [rk - 0.0006, 0], [rk, 0.0006], [rk, len - 0.0006], [rk - 0.0006, len], [0.0002, len]], 32).rotateZ(-Math.PI / 2).translate(x0, 0, 0);
+  for (const s of [-1, 1]) { add(tagMesh(knuckle(s > 0 ? 0.016 : -0.032, 0.016).translate(0, yP, zP), 'foot'));
+    add(sfBox(0.016, 0.006, 0.006, s * 0.024, H - 0.005, zP - 0.001, 'foot', 0.001));
+    add(tagMesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.0012, 24).rotateZ(Math.PI / 2).translate(s * 0.0326, yP, zP), 'label')); }
+  // the lid, built closed in the hinge's frame, starting 0.8 mm clear of the knuckles' radius (from the axis it ran through
+  // the two base knuckles), then turned open about the axis
+  const L = new THREE.Group(), z0 = rk + 0.0008, LD = D / 2 - zP - z0 + 0.0005, F = z0 + LD, zc = z0 + LD / 2; L.position.set(0, yP, zP);
+  L.add(tagMesh(knuckle(-0.0145, 0.029), 'foot'));
+  L.add(sfBox(0.026, 0.006, 0.008, 0, 0.0005, 0.004, 'foot', 0.001));
+  L.add(sfBox(W, HL, LD, 0, GAP - 0.001, zc, 'cap', 0.003, 0.009));
+  L.add(scnRing(0.064, 0.108, 0.006, 0.0025, 0.004, GAP - 0.0045, zc, 'cap', 0.0006));
+  L.add(scnRing(0.058, 0.086, 0.004, 0.003, 0.001, GAP - 0.0016, zc + 0.002, 'cap', 0.0003));
+  L.add(sfBox(0.053, 0.001, 0.081, 0, GAP - 0.0013, zc + 0.002, 'glass', 0.0003, 0.002));
+  const top = GAP - 0.001 + HL;
+  L.add(sfBox(0.048, 0.001, 0.064, 0, top - 0.0002, zc - 0.007, 'liquid', 0.0004, 0.004));
+  for (let i = 0; i < 6; i++) L.add(sfBox(0.04, 0.0008, 0.0025, 0, top + 0.0006, zc - 0.029 + i * 0.0085, 'liquid', 0.0003, 0.0008));
+  L.add(sfBox(0.016, 0.0008, 0.007, 0, top - 0.0002, zc + 0.038, 'glass', 0.0003, 0.0015));
+  L.add(sfBox(0.016, 0.004, 0.005, 0, GAP + 0.0015, F, 'foot', 0.0012, 0.002));
   if (P.open !== 'closed') L.rotation.x = -1.92;
   g.add(L);
   return centreGroup(new THREE.Group().add(g));
