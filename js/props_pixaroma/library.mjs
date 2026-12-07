@@ -18393,10 +18393,9 @@ function carriageClockMesh(P) {
   // the top frame: four bars round the top glass
   for (const s of [-1, 1]) { b('label', 0.088, 0.01, 0.009, 0, yt, s * (D / 2 - 0.0005)); b('label', 0.009, 0.01, 0.076, s * (W / 2 - 0.0005), yt, 0); }
   b('glass', W - 0.006, 0.0015, D - 0.006, 0, yt + 0.004, 0);   // the top glass
-  // the glass sides and back, set between the columns (no front glass: in clay it hid the dial, a blank panel, and the
-  // hour marks and hands sat inside it)
-  for (const s of [-1, 1]) b('glass', 0.0015, yt - yc, D - 0.01, s * (W / 2 - 0.004), yc, 0, 0.0004);
-  b('glass', W - 0.01, yt - yc, 0.0015, 0, yc, -(D / 2 - 0.004), 0.0004);
+  // (12-07 hunt) NO glass in the sides and back either, for the reason the front has none: clay glass is opaque, and the
+  // side panes hid the movement the words say shows through them (no front glass: in clay it hid the dial, a blank panel,
+  // and the hour marks and hands sat inside it)
   // the dial: a gilt mask filling the front from the base to the top frame, the round white enamel dial on it,
   // twelve hour marks, the hands at ten past ten, the pin
   const zf = D / 2 - 0.0058, yd = 0.054, R = 0.024;
@@ -18409,7 +18408,15 @@ function carriageClockMesh(P) {
   for (const [len, wd, a] of [[0.012, 0.0022, Math.PI / 3 - 0.087], [0.019, 0.0016, -Math.PI / 3]]) parts.cap.push(sfBox(wd, len, 0.0006, 0, -0.002, 0, 'cap', 0.0002).geometry.rotateZ(a).translate(0, yd, zf + 0.0019));
   parts.cap.push(new THREE.CylinderGeometry(0.0012, 0.0012, 0.003, 12).rotateX(Math.PI / 2).translate(0, yd, zf + 0.0015));
   // the movement behind the dial, its balance wheel on top under the top glass
-  b('liquid', W - 0.024, 0.0715, D - 0.03, 0, yc - 0.0005, -0.004, 0.001);   // 0.5 mm into the base (it floated 1 mm over it)
+  // (12-07 hunt) a real movement, seen through the open sides: a back and a front plate on four pillars, the mainspring
+  // barrel and three toothed wheels on arbors between them, the platform for the balance on top (it was one plain box)
+  for (const z of [-0.021, 0.0135]) b('liquid', W - 0.024, 0.0715, 0.003, 0, yc - 0.0005, z, 0.0006);   // 0.5 mm into the base
+  for (const x of [-0.023, 0.023]) for (const y of [yc + 0.007, yc + 0.063]) parts.liquid.push(new THREE.CylinderGeometry(0.0021, 0.0021, 0.034, 12).rotateX(Math.PI / 2).translate(x, y, -0.004));
+  b('liquid', W - 0.024, 0.0025, 0.0375, 0, yc + 0.0705, -0.004, 0.0006);   // the platform
+  parts.liquid.push(new THREE.CylinderGeometry(0.0115, 0.0115, 0.013, 32).rotateX(Math.PI / 2).translate(-0.008, yc + 0.02, -0.004));   // the barrel
+  for (const [r, n, x, y, z] of [[0.0135, 40, -0.008, yc + 0.02, 0.0065], [0.0105, 32, 0.011, yc + 0.042, -0.012], [0.008, 24, -0.006, yc + 0.055, 0.004]]) {
+    const sh = new THREE.Shape(); for (let i = 0; i < 2 * n; i++) { const a = Math.PI * i / n, rr = i % 2 ? r - 0.0012 : r; i ? sh.lineTo(rr * Math.cos(a), rr * Math.sin(a)) : sh.moveTo(rr, 0); }
+    parts.liquid.push(new THREE.ExtrudeGeometry(sh, { depth: 0.0012, bevelEnabled: false }).translate(x, y, z - 0.0006), new THREE.CylinderGeometry(0.0012, 0.0012, 0.034, 8).rotateX(Math.PI / 2).translate(x, y, -0.004)); }
   parts.liquid.push(new THREE.TorusGeometry(0.008, 0.0012, 8, 32).rotateX(Math.PI / 2).translate(0, yc + 0.0745, -0.004), new THREE.CylinderGeometry(0.0012, 0.0012, 0.006, 8).translate(0, yc + 0.073, -0.004));
   for (let k = 0; k < 3; k++) parts.liquid.push(sfBox(0.016, 0.0008, 0.0008, 0, yc + 0.0741, 0, 'liquid', 0.0002).geometry.rotateY(k * Math.PI / 3).translate(0, 0, -0.004));
   // the handle on two posts: up, or turned back about its pins until it lies on the top frame
