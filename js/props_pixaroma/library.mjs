@@ -29350,6 +29350,13 @@ function pcTowerMesh(P) {
       add(fsCyl(0.018, 0.003, 'z', 0, fy, D / 2 + 0.0055, 'cap', 32));
       for (let i = 0; i < 4; i++) { const b = sfBox(0.004, 0.04, 0.002, 0, 0, 0, 'cap', 0.0006); b.geometry.translate(0, 0.016, 0).rotateZ(i * Math.PI / 2 + 0.4).translate(0, fy, D / 2 + 0.0055); add(b); }
     }
+    // (12-07, looker: 'no mesh, two safe dials') the MESH: a square grid of 1 mm ribs every 6 mm, 0.5 mm in front of the
+    // fan rings so the fans show through it, held by a 6 mm rim round the panel's edge (mesh and rim reach the panel)
+    { const z0 = D / 2 + 0.005, zm = D / 2 + 0.0095, mt = 0.0008, mw = W - 0.024, mh = Hb - 0.024, y0 = yb + 0.012, ribs = [];
+      for (const [w, h, x, y] of [[mw, 0.006, 0, y0], [mw, 0.006, 0, y0 + mh - 0.006], [0.006, mh, -mw / 2 + 0.003, y0], [0.006, mh, mw / 2 - 0.003, y0]]) add(sfBox(w, h, zm + mt - z0 + 0.001, x, y, (z0 + zm + mt) / 2 - 0.0005, 'label', 0.001));
+      for (let x = -mw / 2 + 0.006; x <= mw / 2 - 0.006 + 1e-6; x += (mw - 0.012) / Math.round((mw - 0.012) / 0.006)) ribs.push(new THREE.BoxGeometry(0.001, mh - 0.004, mt).translate(x, y0 + mh / 2, zm + mt / 2));
+      for (let y = y0 + 0.006; y <= y0 + mh - 0.006 + 1e-6; y += (mh - 0.012) / Math.round((mh - 0.012) / 0.006)) ribs.push(new THREE.BoxGeometry(mw - 0.004, 0.001, mt).translate(0, y, zm + mt / 2 + 0.0001));
+      add(tagMesh(tcMerge(ribs), 'label')); }
   }
   // top: power button, two USB ports, an audio jack at the front; the exhaust grille further back
   add(fsCyl(0.006, 0.003, 'y', 0, top + 0.0005, D / 2 - 0.04, 'cap', 24));
