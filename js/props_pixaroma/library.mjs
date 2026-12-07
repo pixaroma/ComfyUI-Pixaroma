@@ -10492,6 +10492,13 @@ function knifeBlockMesh(P) {
     for (const i of [t, t + 1, t + 2]) { kp.push(pa.getX(i), pa.getY(i), pa.getZ(i)); kn.push(na.getX(i), na.getY(i), na.getZ(i)); } }
   const body = new THREE.BufferGeometry(); body.setAttribute('position', new THREE.Float32BufferAttribute(kp, 3)); body.setAttribute('normal', new THREE.Float32BufferAttribute(kn, 3));
   add(tagMesh(body, 'glass'));
+  // (12-07 kitchen detail pass, the survey: "plain wedge block") the block is LAMINATED like a real beech / bamboo one:
+  // a glue line every 25 mm on both side faces (0.8 mm wide, 0.3 mm proud), each running to the slanted top; four 2 mm
+  // rubber feet under it
+  { const ln = []; for (let y = 0.025; y < 0.225; y += 0.025) { const x1 = y <= A.y ? 0.075 - 0.003 : A.x + (y - A.y) * (B.x - A.x) / (B.y - A.y) - 0.003, x0 = -0.075 + 0.003;
+      if (x1 - x0 < 0.01) continue; for (const z of [-0.002 - 0.00015, W + 0.002 + 0.00015]) ln.push(new THREE.BoxGeometry(x1 - x0, 0.0008, 0.0003).translate((x0 + x1) / 2, y, z)); }
+    add(tagMesh(tcMerge(ln), 'glass'));
+    for (const fx of [-0.06, 0.06]) for (const fz of [0.012, W - 0.012]) add(tagMesh(new THREE.CylinderGeometry(0.006, 0.0065, 0.002, 20).translate(fx, -0.001, fz), 'label')); }
   const base = new THREE.Vector3(A.x, A.y, 0).addScaledVector(up, c0 - (A.x * up.x + A.y * up.y)), F = (s, z, dep = 0) => base.clone().addScaledVector(back, s).addScaledVector(up, -dep).setZ(z);
   // the slots: [s centre, z centre, length down the slope, width]; four big at the back, three small in front
   const slots = [0, 1, 2, 3].map(i => [s1 - 0.042, W / 2 + (i - 1.5) * 0.022, 0.052, 0.0036]).concat([0, 1, 2].map(i => [s0 + 0.04, W / 2 + (i - 1) * 0.024, 0.034, 0.003]));
