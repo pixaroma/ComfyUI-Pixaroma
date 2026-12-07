@@ -10390,11 +10390,42 @@ function avocadoMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 // CROISSANT: ~140 mm tip to tip, ~70 deep, ~45 tall: a crescent tube whose section swells in the middle, rolled bands.
-const CRO_DEF = { curve: 0.6, size: 1 };
-const CRO_PRESETS = [['Croissant', {}], ['Straight croissant', { curve: 0.1 }], ['Mini croissant', { size: 0.6 }]];
-const CRO_TABS = [{ id: 'shape', name: 'Croissant', rows: [srow('curve', 'Curve', 0, 1, 0.01), srow('size', 'Size', 0.5, 1.4, 0.01)] }];
-const croissantWords = P => `A golden ${P.size < 0.8 ? 'mini ' : ''}croissant${P.curve < 0.25 ? ', almost straight' : ' curved into a crescent'}, its rolled layers showing as bands.`;
+const CRO_DEF = { kind: 'croissant', curve: 0.6, size: 1 };
+const CRO_PRESETS = [['Croissant', {}], ['Straight croissant', { curve: 0.1 }], ['Pain au chocolat', { kind: 'painchoc' }]];
+const CRO_TABS = [{ id: 'shape', name: 'Croissant', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['croissant', 'Croissant'], ['painchoc', 'Pain au chocolat']] }, srow('curve', 'Curve', 0, 1, 0.01), srow('size', 'Size', 0.5, 1.4, 0.01)] }];
+const croissantOff = (k, P) => k === 'curve' && P.kind === 'painchoc';
+const croissantWords = P => P.kind === 'painchoc' ? `A golden ${P.size < 0.8 ? 'small ' : ''}pain au chocolat: a rectangular roll of flaky laminated pastry, the last layer's rounded edge running along the top, the rolled layers showing at both blunt ends with two dark chocolate sticks peeking out.`
+  : `A golden ${P.size < 0.8 ? 'mini ' : ''}croissant${P.curve < 0.25 ? ', almost straight' : ' curved into a crescent'}, its rolled layers showing as bands.`;
+// (12-07 sizeonly) a PAIN AU CHOCOLAT ("Mini croissant" was the croissant scaled): laminated dough rolled round two
+// chocolate sticks, about 12 x 7 x 3.8 cm. The section is a soft rounded rectangle (a superellipse, a soft flat underside)
+// wound as a spiral: once round it grows by one dough layer (15 %), and the last layer's edge is a rounded step running
+// the whole length along the top. The ends are blunt caps made of the section's own contours, with grooves where the
+// layers part (the spiral seen end-on) and the radial step of the last layer; the two sticks poke 2-3 mm out of each end.
+function painChocMesh(P) {
+  const S = P.size, L = 0.12 * S, a = 0.035 * S, b = 0.019 * S, dEnd = 0.012 * S, xa = L / 2 - dEnd, st = 0.15, phE = 1.25, n2 = 2 / 2.8, NV = 180, TAU = Math.PI * 2;
+  const sp = (v, e) => Math.sign(v) * Math.abs(v) ** e;
+  const flap = ph => { const u = ((((ph - phE) % TAU) + TAU) % TAU) / TAU, dr = 0.028, f = 1 - st + st * u;
+    return u > 1 - dr ? f - st * (1 - Math.sqrt(Math.max(0, 1 - ((u - (1 - dr)) / dr) ** 2))) : f; };
+  // + flaky layer ridges along the length on the two sides (none on the top and the underside)
+  const sec = (ph, k) => { const c = Math.cos(ph), s = Math.sin(ph), f = flap(ph) * (1 + 0.007 * Math.sin(30 * ph) * (1 - Math.abs(s)) ** 2), yr = b * sp(s, n2) * f, lo = -0.78 * b, kk = 0.12 * b;
+    return [a * sp(c, n2) * f * k, (yr + lo + Math.sqrt((yr - lo) ** 2 + kk * kk)) / 2 * k]; };
+  let ymin = 0; for (let j = 0; j < 720; j++) ymin = Math.min(ymin, sec(TAU * j / 720, 1)[1]);
+  const yc = -ymin, puff = (x, ph) => 1 + 0.012 * Math.sin(TAU * 1.5 * x / L + 0.9 * Math.cos(ph)), kB = x => 1 - 0.05 * (x / xa) ** 2, kE = kB(xa);
+  const gr = q => 0.1 * (Math.exp(-(((q - 0.36) / 0.03) ** 2)) + Math.exp(-(((q - 0.6) / 0.03) ** 2)) + Math.exp(-(((q - 0.83) / 0.03) ** 2)));
+  const rings = [], ring = (x, k) => { const o = []; for (let j = 0; j < NV; j++) { const ph = TAU * j / NV, [z, y] = sec(ph, k * puff(x, ph)); o.push(new THREE.Vector3(x, yc + y, z)); } rings.push(o); };
+  const cap = (be, sg) => { const q = Math.cos(be) ** (2 / 3), e = Math.sin(be) ** (2 / 3) - gr(q); ring(sg * (xa + dEnd * e), kE * q); };
+  const NC = 80, NB = 70;
+  for (let i = 1; i <= NC; i++) cap(Math.PI / 2 * (1 - i / NC), -1);
+  for (let i = 1; i < NB; i++) { const x = -xa + 2 * xa * i / NB; ring(x, kB(x)); }
+  for (let i = 0; i < NC; i++) cap(Math.PI / 2 * i / NC, 1);
+  const g = new THREE.Group(), xe = xa + dEnd * (1 - gr(0));
+  g.add(tagMesh(ktRows(rings, new THREE.Vector3(-xe, yc, 0), new THREE.Vector3(xe, yc, 0)), 'glass'));
+  // the two chocolate sticks inside the inner turns, 2-3 mm out of each end face
+  for (const [zc, yr] of [[-0.24 * a, 0.12 * b], [0.26 * a, -0.12 * b]]) g.add(sfBox(2 * (xa + dEnd) + 0.004 * S, 0.0045 * S, 0.01 * S, 0, yc + yr - 0.00225 * S, zc, 'liquid', 0.0012));
+  return centreGroup(new THREE.Group().add(g));
+}
 function croissantMesh(P) {
+  if (P.kind === 'painchoc') return painChocMesh(P);
   // the spine is an arc of angle +-bend through the tips (bend > 0 always: a tiny bend IS straight, numerically fine);
   // the section is an ellipse across the arc, flat underneath, closing to a point at both tips (no open ends)
   const S = P.size, NU = 180, NV = 56, pos = [], idx = [], half = 0.068 * S, bend = 0.08 + 1.5 * P.curve, Rc = half / Math.sin(bend);
@@ -11850,10 +11881,11 @@ function smartwatchMesh(P) {
 const EGG_ZONES = 'Zones colours: blue = the shell, purple = the egg white, yellow = the yolk, red = the carton or the egg cup.';
 const EGG_DEF = { show: 'one', size: 1 };
 const EGG_PRESETS = [['Egg', {}], ['Three eggs', { show: 'three' }], ['Egg in an egg cup', { show: 'cup' }], ['Half-dozen in a carton', { show: 'carton' }],
-  ['Boiled egg, cut in half', { show: 'boiled' }], ['Small egg', { size: 0.88 }]];
-const EGG_TABS = [{ id: 'shape', name: 'Eggs', rows: [{ k: 'show', l: 'Show', type: 'choice', opts: [['one', 'One egg'], ['three', 'Three eggs'], ['cup', 'In an egg cup'], ['carton', 'Carton of six'], ['boiled', 'Boiled, cut in half']] },
+  ['Boiled egg, cut in half', { show: 'boiled' }], ['Fried egg', { show: 'fried' }]];
+const EGG_TABS = [{ id: 'shape', name: 'Eggs', rows: [{ k: 'show', l: 'Show', type: 'choice', opts: [['one', 'One egg'], ['three', 'Three eggs'], ['cup', 'In an egg cup'], ['carton', 'Carton of six'], ['boiled', 'Boiled, cut in half'], ['fried', 'Fried, sunny side up']] },
   srow('size', 'Egg size', 0.85, 1.12, 0.01)] }];
 const eggWords = P => ({ three: 'Three smooth chicken eggs lying together.', cup: 'A chicken egg standing in a small round egg cup.',
+  fried: 'A fried egg, sunny side up: a round domed yolk on a flat, irregular white that is thicker round the yolk and thin at its soft edges.',
   carton: 'An open pulp egg carton holding six eggs, its lid lying open behind it.',
   boiled: 'A hard-boiled egg cut in half lengthwise, both halves lying cut side up, a round yolk in the middle of the white.' }[P.show] || 'A smooth chicken egg lying on its side.');
 // the outline, blunt end at y 0 and the pointed end at y L, denser at the ends; the end points sit ON the axis
@@ -11880,7 +11912,30 @@ function eggRR(path, hx, hz, r) {
   path.absarc(hx - r, hz - r, r, 0, Math.PI / 2, false); path.lineTo(-hx + r, hz); path.absarc(-hx + r, hz - r, r, Math.PI / 2, Math.PI, false);
   path.lineTo(-hx, -hz + r); path.absarc(-hx + r, -hz + r, r, Math.PI, Math.PI * 1.5, false); return path;
 }
+// (12-07 sizeonly) a FRIED EGG, sunny side up ("Small egg" was the egg at 0.88): a flat, irregular white about 11 x 10 cm
+// (a few slow wobbles round its edge and an offset, so the yolk is not in the middle), 1.2 mm at its rounded edge rising
+// to ~4 mm, a thicker mound of white round the yolk, a few soft swells; a domed yolk 39 mm across and 12.5 mm high, its
+// foot in the white. The white is rings round the yolk's centre (the middle hidden under the yolk), flat underneath.
+function friedEggMesh(P) {
+  const s = P.size, g = new THREE.Group(), M = 192, NR = 44, Rk = 0.0195 * s, Hk = 0.0125 * s, e = 0.0006 * s, TAU = Math.PI * 2;
+  const Rw = th => s * (0.05 + 0.006 * Math.sin(2 * th + 1.1) + 0.0035 * Math.sin(3 * th + 2.3) + 0.002 * Math.sin(5 * th + 0.4) + 0.009 * Math.cos(th - 0.7)
+    + 0.0011 * Math.sin(7 * th + 2.9) + 0.0006 * Math.sin(11 * th + 0.8));
+  const top = (r, th) => { const rho = Math.min(1, r / Rw(th)), x = r * Math.cos(th), z = r * Math.sin(th), f = 1 - rho ** 4;
+    return 2 * e + f * (0.0026 * s + 0.0026 * s * Math.exp(-((r / (0.03 * s)) ** 2)) + 0.0003 * s * Math.sin(x * 260 / s + 1.3) * Math.sin(z * 230 / s + 0.4)); };
+  const rings = [], ring = fn => { const o = []; for (let j = 0; j < M; j++) { const th = TAU * j / M, [r, y] = fn(th); o.push(new THREE.Vector3(r * Math.cos(th), y, r * Math.sin(th))); } rings.push(o); };
+  for (let i = 1; i <= NR; i++) ring(th => { const r = Rw(th) * i / NR; return [r, top(r, th)]; });
+  for (let i = 1; i < 8; i++) { const a = Math.PI * i / 8; ring(th => [Rw(th) + e * Math.sin(a), e + e * Math.cos(a)]); }   // the soft rounded edge
+  for (let i = 8; i >= 1; i--) ring(th => [Rw(th) * i / 8, 0]);   // the flat underside
+  g.add(tagMesh(ktRows(rings, new THREE.Vector3(0, top(0, 0), 0), new THREE.Vector3(0, 0, 0)), 'liquid'));
+  // the yolk: a dome, its foot level with the lowest point of the white round it, less 0.5 mm, a bottom 1.5 mm lower
+  let yb = 1; for (let j = 0; j < M; j++) yb = Math.min(yb, top(Rk, TAU * j / M)); yb -= 0.0005 * s;
+  const yp = [new THREE.Vector2(0, yb - 0.0015 * s), new THREE.Vector2(Rk * 0.97, yb - 0.0015 * s), new THREE.Vector2(Rk, yb - 0.0008 * s)];
+  for (let i = 0; i <= 32; i++) { const a = Math.PI / 2 * i / 32; yp.push(new THREE.Vector2(Rk * Math.cos(a), yb + Hk * Math.sin(a))); }
+  yp[yp.length - 1].x = 0; g.add(tagMesh(new THREE.LatheGeometry(yp, 96), 'label'));
+  return centreGroup(new THREE.Group().add(g));
+}
 function eggsMesh(P) {
+  if (P.show === 'fried') return friedEggMesh(P);
   const g = new THREE.Group(), add = m => { g.add(m); return m; }, L = 0.057 * P.size, B = 0.043 * P.size;
   if (P.show === 'three') {
     // centres 60 mm apart (longer than an egg), so no turn can make two of them meet
@@ -12158,11 +12213,11 @@ function chocolateMesh(P) {
 }
 // COOKIE: a chocolate chip cookie ~80 x 14: a lumpy dome (2D value noise at 12 + 5 mm, never sine waves) on a flat
 // bottom, built on a square grid bent into a disc (no pole), chips sunk into the top; one, a stack of three, a big one.
-const COOK_ZONES = 'Zones colours: blue = the cookie, yellow = the chocolate chips.';
-const COOK_DEF = { show: 'one', size: 1 };
-const COOK_PRESETS = [['Chocolate chip cookie', {}], ['Stack of three cookies', { show: 'stack' }], ['Big bakery cookie', { size: 1.3 }]];
-const COOK_TABS = [{ id: 'shape', name: 'Cookie', rows: [{ k: 'show', l: 'Show', type: 'choice', opts: [['one', 'One cookie'], ['stack', 'Stack of three']] }, srow('size', 'Size', 0.7, 1.5, 0.01)] }];
-const cookieWords = P => `${P.show === 'stack' ? 'A stack of three' : P.size > 1.2 ? 'A big bakery-style' : 'A'} golden chocolate chip cookie${P.show === 'stack' ? 's' : ''} with a lumpy cracked top and dark chocolate chunks.`;
+const COOK_ZONES = 'Zones colours: blue = the cookie (the two dark wafers of a sandwich cookie), yellow = the chocolate chips (the cream filling).';
+const COOK_DEF = { kind: 'chip', show: 'one', size: 1 };
+const COOK_PRESETS = [['Chocolate chip cookie', {}], ['Stack of three cookies', { show: 'stack' }], ['Sandwich cookie', { kind: 'sandwich' }]];
+const COOK_TABS = [{ id: 'shape', name: 'Cookie', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['chip', 'Chocolate chip'], ['sandwich', 'Sandwich cookie']] }, { k: 'show', l: 'Show', type: 'choice', opts: [['one', 'One cookie'], ['stack', 'Stack of three']] }, srow('size', 'Size', 0.7, 1.5, 0.01)] }];
+const cookieWords = P => P.kind === 'sandwich' ? `${P.show === 'stack' ? 'A stack of three sandwich cookies' : 'A sandwich cookie'}: two dark chocolate wafers stamped with a beaded rim, a ring of little four-petal flowers and an oval in the middle, a thick layer of white cream between them.` : `${P.show === 'stack' ? 'A stack of three' : P.size > 1.2 ? 'A big bakery-style' : 'A'} golden chocolate chip cookie${P.show === 'stack' ? 's' : ''} with a lumpy cracked top and dark chocolate chunks.`;
 function cookieParts(seed, R, H) {
   const rnd = rng(seed), h2 = (ix, iz) => { const s = Math.sin(ix * 127.1 + iz * 311.7 + seed * 74.7) * 43758.5453; return s - Math.floor(s); };
   const vn = (x, z, cell) => { const fx = x / cell, fz = z / cell, ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz, sx = tx * tx * (3 - 2 * tx), sz = tz * tz * (3 - 2 * tz);
@@ -12188,7 +12243,44 @@ function cookieParts(seed, R, H) {
     ch.computeVertexNormals(); ch.scale(s, s * 0.75, s); ch.rotateY(rnd() * 6); ch.rotateX((rnd() - 0.5) * 0.8); ch.translate(x, top(x, z) - 0.35 * s, z); parts.push([ch, 'label']); }
   return { parts, peak };
 }
+// (12-07 sizeonly) a SANDWICH COOKIE ("Big bakery cookie" was the chip cookie scaled): two dark wafers 45 mm across and
+// 3.6 mm thick with a rounded edge, each outer face stamped 0.35-0.45 mm proud: a rim of 40 domed beads, a fine ring,
+// twelve four-petal flowers with a dot between each two, an inner ring, an oval medallion with a four-petal mark in it;
+// a 4.5 mm layer of cream between them (sunk 0.3 mm into each wafer), its side bulging a little where the wafers pressed
+// it. Each wafer = rings round the axis (ktRows): the top face, the rounded edge, the bottom face; a face nobody sees (on
+// the cream, or on the cookie below in a stack) is flat and coarse.
+function sandwichCookieMesh(P) {
+  const g = new THREE.Group(), R = 0.0225 * P.size, tw = 0.0036 * Math.sqrt(P.size), re = 0.0011, Rw = R - re, tc = 0.0045 * Math.sqrt(P.size), M = 448, NR = Math.round(Rw / 0.0002);
+  // a dome whose foot meets the face with no step (a true half-sphere's vertical foot frayed on the 0.2 mm grid)
+  const dome = (d, w) => d >= w ? 0 : (1 - (d / w) ** 2) ** 1.4, line = (d, w) => 1 - sstep(w * 0.5, w, d), TAU = Math.PI * 2;
+  const near = (th, n, o = 0) => { const s = TAU / n, a = th - o; return a - s * Math.round(a / s); };
+  const rel = (r, th) => { const rho = r / Rw, x = r * Math.cos(th), z = r * Math.sin(th); let h = 0;
+    if (rho > 0.84) h = Math.max(h, 0.00042 * dome(Math.hypot(r - 0.915 * Rw, r * near(th, 40)), 0.0011));                      // the bead rim
+    h = Math.max(h, 0.00035 * line(Math.abs(rho - 0.83) * Rw, 0.00042), 0.00035 * line(Math.abs(rho - 0.5) * Rw, 0.00042));    // the two rings
+    if (rho > 0.52 && rho < 0.81) { const rf = 0.665 * Rw, af = near(th, 12), u = r * Math.cos(af) - rf, v = r * Math.sin(af);    // a flower, in its own frame
+      for (const [pu, pv] of [[0.0011, 0], [-0.0011, 0], [0, 0.0011], [0, -0.0011]]) h = Math.max(h, 0.0004 * dome(Math.hypot(u - pu, v - pv), 0.00098));
+      const ad = near(th, 12, Math.PI / 12); h = Math.max(h, 0.00035 * dome(Math.hypot(r * Math.cos(ad) - rf, r * Math.sin(ad)), 0.00063)); }   // the dot between two
+    if (rho < 0.47) { const a = 0.36 * Rw, b = 0.24 * Rw, q = Math.hypot(x / a, z / b), gq = Math.hypot(x / (a * a), z / (b * b)) / Math.max(q, 1e-6);
+      h = Math.max(h, 0.0003 * (1 - sstep(0, 0.0007, Math.abs(q - 1) / Math.max(gq, 1e-6))));                                // the oval: a soft round line (a flat-topped one aliased on the grid)
+      for (const [pu, pv] of [[0.0014, 0], [-0.0014, 0], [0, 0.0014], [0, -0.0014]]) h = Math.max(h, 0.00035 * dome(Math.hypot(x - pu, z - pv), 0.00125)); }
+    return h; };
+  // one wafer from y0: rings from the top's middle out, round the edge, back in under it; s = +1 stamps a face, 0 = flat
+  const wafer = (y0, sTop, sBot, zone) => { const rings = [], ring = (r, y, s) => { const o = []; for (let j = 0; j < M; j++) { const th = TAU * j / M; o.push(new THREE.Vector3(r * Math.cos(th), y + s * rel(r, th), r * Math.sin(th))); } rings.push(o); };
+    const nT = sTop ? NR : 4, nB = sBot ? NR : 4;
+    for (let i = 1; i <= nT; i++) ring(Rw * i / nT, y0 + tw, sTop);
+    for (let i = 1; i < 12; i++) { const a = Math.PI / 2 - Math.PI * i / 12; if (i === 6) { ring(R, y0 + tw - re, 0); ring(R, y0 + re, 0); } else ring(Rw + re * Math.cos(a), (i < 6 ? y0 + tw - re : y0 + re) + re * Math.sin(a), 0); }
+    for (let i = nB; i >= 1; i--) ring(Rw * i / nB, y0, -sBot);
+    g.add(tagMesh(ktRows(rings, new THREE.Vector3(0, y0 + tw + sTop * rel(0, 0), 0), new THREE.Vector3(0, y0 - sBot * rel(0, 0), 0)), zone)); };
+  const n = P.show === 'stack' ? 3 : 1, ch = 2 * tw + tc, Rc = R - 0.0016;
+  for (let i = 0; i < n; i++) { const y = i * ch, gi = g.children.length;
+    wafer(y, 0, i === 0 ? 1 : 0, 'glass'); wafer(y + tw + tc, i === n - 1 ? 1 : 0, 0, 'glass');
+    const cp = [new THREE.Vector2(0, y + tw - 0.0003)]; for (let k = 0; k <= 16; k++) { const f = k / 16; cp.push(new THREE.Vector2(Rc + 0.0006 * Math.sin(Math.PI * f), y + tw - 0.0003 + (tc + 0.0006) * f)); }
+    cp.push(new THREE.Vector2(0, y + tw + tc + 0.0003)); g.add(tagMesh(new THREE.LatheGeometry(cp, 128), 'label'));
+    if (i) for (let k = gi; k < g.children.length; k++) { g.children[k].rotation.y = i * 0.6; g.children[k].position.set(i % 2 ? 0.0015 : -0.001, 0, i % 2 ? -0.001 : 0.0015); } }
+  return centreGroup(new THREE.Group().add(g));
+}
 function cookieMesh(P) {
+  if (P.kind === 'sandwich') return sandwichCookieMesh(P);
   const g = new THREE.Group(), R = 0.04 * P.size, H = 0.013 * Math.sqrt(P.size);
   const n = P.show === 'stack' ? 3 : 1; let y = 0;
   for (let i = 0; i < n; i++) { const { parts, peak } = cookieParts(7 + i * 13, R * (1 - 0.03 * i), H), dx = i ? (i % 2 ? 0.004 : -0.003) : 0, dz = i ? (i % 2 ? -0.003 : 0.004) : 0;
@@ -46295,7 +46387,7 @@ const PROPS = {
   tumbler: mkShape('insulated tumbler', TUMB_DEF, TUMB_PRESETS, TUMB_TABS, tumblerMesh, meshExtent(tumblerMesh), tumblerWords, () => false, KST_ZONES),
   tomato: mkShape('tomato', TOM_DEF, TOM_PRESETS, TOM_TABS, tomatoMesh, meshExtent(tomatoMesh), tomatoWords, () => false, FOOD_ZONES),
   avocado: mkShape('avocado', AVO_DEF, AVO_PRESETS, AVO_TABS, avocadoMesh, meshExtent(avocadoMesh), avocadoWords, () => false, FOOD_ZONES),
-  croissant: mkShape('croissant', CRO_DEF, CRO_PRESETS, CRO_TABS, croissantMesh, meshExtent(croissantMesh), croissantWords, () => false, FOOD_ZONES),
+  croissant: mkShape('croissant', CRO_DEF, CRO_PRESETS, CRO_TABS, croissantMesh, meshExtent(croissantMesh), croissantWords, croissantOff, FOOD_ZONES),
   reeddiffuser: mkShape('reed diffuser', REED_DEF, REED_PRESETS, REED_TABS, reedMesh, meshExtent(reedMesh), reedWords, () => false, BEAUTY_ZONES),
   vinyl: Object.assign(mkShape('vinyl record', VINYL_DEF, VINYL_PRESETS, VINYL_TABS, vinylMesh, meshExtent(vinylMesh), vinylWords, () => false, MEDIA_ZONES), { view: [34, 40] }),
   cd: Object.assign(mkShape('CD', CD_DEF, CD_PRESETS, CD_TABS, cdMesh, meshExtent(cdMesh), cdWords, () => false, MEDIA_ZONES), { view: [34, 40] }),
