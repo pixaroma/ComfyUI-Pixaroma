@@ -26687,7 +26687,10 @@ function creeperMesh(P) {
 }
 function grJerry(add, x, ry) { const s = new THREE.Group(), a = m => { s.add(m); return m; }, W = 0.345, H = 0.43, D = 0.165;
   a(lbAt(fmRoundBox(W, H, D, 0.02, 0.04, null, 'cap'), 0, 0, 0));
-  for (const sz of [-1, 1]) { const z = sz * (D / 2 - 0.002); bcStrut(a, fmV(-0.13, 0.06, z), fmV(0.13, 0.37, z), 0.03, 'cap', 0.008); bcStrut(a, fmV(-0.13, 0.37, z), fmV(0.13, 0.06, z), 0.03, 'cap', 0.008); }
+  // (12-07 fault hunt) the X stamped in each side: two soft-edged bars 8 mm proud (8 mm plates sunk 6 mm stood 2 mm
+  // proud and drew as faint lines)
+  for (const sz of [-1, 1]) { const z = sz * (D / 2 + 0.001), xb = (p, q) => { const v = q.clone().sub(p); a(tagMesh(lbAlong(roundBoxGeo(0.032, v.length(), 0.014, 0.0045, 4), p, v), 'cap')); };
+    xb(fmV(-0.13, 0.06, z), fmV(0.13, 0.37, z)); xb(fmV(-0.13, 0.37, z), fmV(0.13, 0.06, z)); }
   for (const hx of [-0.07, 0, 0.07]) { a(tagMesh(new THREE.CylinderGeometry(0.012, 0.012, 0.12, 16, 4).rotateX(Math.PI / 2).translate(hx, H + 0.035, 0), 'cap')); for (const sz of [-1, 1]) a(rwBox(0.02, 0.04, 0.02, hx, H - 0.005, sz * 0.05, 'cap')); }
   a(tagMesh(new THREE.CylinderGeometry(0.024, 0.026, 0.05, 24).rotateZ(-0.5).translate(0.15, H + 0.005, 0), 'glass')); a(tagMesh(new THREE.CylinderGeometry(0.03, 0.03, 0.022, 24).rotateZ(-0.5).translate(0.163, H + 0.026, 0), 'glass'));
   a(rwBox(0.04, 0.012, 0.02, 0.16, H + 0.02, 0.03, 'glass'));
