@@ -15863,26 +15863,52 @@ const CLIPB_TABS = [{ id: 'shape', name: 'Clipboard', rows: [{ k: 'paper', l: 'P
 const clipbWords = P => `A clipboard lying flat: a hardboard with a metal clip at the top${P.paper === 'no' ? '' : ' holding a sheet of lined paper'}.`;
 function clipbMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  add(sfBox(0.23, 0.003, 0.32, 0, 0, 0, 'cap', 0.0014));   // the board
-  if (P.paper !== 'no') { add(sfBox(0.215, 0.0008, 0.28, 0, 0.0027, 0.012, 'glass', 0.0003));
+  // (12-07 basic pass, rated 1: "flat board + plain clip: no clip spring / rivets") a hardboard with R10 corners; the
+  // clip as a real spring lever clip: a base plate riveted to the board (two domed rivets), a hinge PIN with a knuckle at
+  // each end and a COIL SPRING on it, the jaw ONE bent steel sheet (rising over the hinge, a thumb press, then down to a
+  // ROLLED LIP that presses the paper), and the wire hanging loop out of the hinge, tipped back
+  add(tagMesh(pkRRSolid(0.23, 0.32, 0.01, 0.003, 0), 'cap'));   // the board
+  const paper = P.paper !== 'no', yt = paper ? 0.0035 : 0.003;
+  if (paper) { add(sfBox(0.215, 0.0008, 0.28, 0, 0.0027, 0.012, 'glass', 0.0003));
     for (let k = 0; k < 14; k++) add(sfBox(k % 5 === 4 ? 0.1 : 0.17, 0.0004, 0.0018, k % 5 === 4 ? -0.035 : 0, 0.0033, -0.09 + k * 0.016, 'liquid', 0.0001)); }   // ruled lines
-  add(sfBox(0.11, 0.004, 0.032, 0, 0.0025, -0.138, 'label', 0.0015));   // the clip's base plate
-  add(sfBox(0.1, 0.003, 0.018, 0, 0.0055, -0.124, 'label', 0.0012));   // the jaw
-  add(tagMesh(new THREE.TorusGeometry(0.014, 0.0022, 22, 32, Math.PI).translate(0, 0.006, -0.142), 'label'));   // the lever (a half ring standing on the plate)
+  add(tagMesh(pkRRSolid(0.11, 0.028, 0.004, 0.001, 0.003).translate(0, 0, -0.144), 'label'));   // the base plate
+  for (const sx of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.003, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.45, 1).translate(sx * 0.04, 0.0039, -0.148), 'label'));   // its rivets
+  const zh = -0.152, yh = 0.0068, W = 0.1;   // the hinge axis
+  add(tagMesh(new THREE.CylinderGeometry(0.0011, 0.0011, W + 0.004, 12).rotateZ(Math.PI / 2).translate(0, yh, zh), 'label'));   // the pin
+  for (const sx of [-1, 1]) { add(tagMesh(new THREE.CylinderGeometry(0.0027, 0.0027, 0.012, 20).rotateZ(Math.PI / 2).translate(sx * 0.045, yh, zh), 'label'));   // the knuckles, rolled up out of the base plate
+    add(sfBox(0.012, 0.0018, 0.008, sx * 0.045, 0.0035, zh + 0.002, 'label', 0.0006)); }   // their tabs down into the plate
+  const sp = []; for (let i = 0; i <= 9 * 20; i++) { const a = i / 20 * Math.PI * 2; sp.push(dkV(-0.01 + 0.02 * i / 180, yh + 0.0022 * Math.cos(a), zh + 0.0022 * Math.sin(a))); }
+  add(tagMesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp), 360, 0.00045, 6, false), 'label'));   // the coil spring, 9 turns round the pin
+  // the jaw: a 0.8 mm sheet along a centre line (z, y) from over the hinge to the lip, 10 cm wide
+  const cl = [[zh - 0.004, yh + 0.0006], [zh, yh + 0.0032], [zh + 0.008, yh + 0.0042], [zh + 0.018, yh + 0.0036], [zh + 0.03, yt + 0.0034], [zh + 0.036, yt + 0.0026]], js = new THREE.Shape(), up = [], dn = [];
+  for (let i = 0; i < cl.length; i++) { const a = cl[Math.max(0, i - 1)], b = cl[Math.min(cl.length - 1, i + 1)], tz = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tz, ty), nz = -ty / l, ny = tz / l;
+    up.push([cl[i][0] + nz * 0.0004, cl[i][1] + ny * 0.0004]); dn.push([cl[i][0] - nz * 0.0004, cl[i][1] - ny * 0.0004]); }
+  up.forEach(([z, y], i) => i ? js.lineTo(-z, y) : js.moveTo(-z, y)); for (let i = dn.length - 1; i >= 0; i--) js.lineTo(-dn[i][0], dn[i][1]);
+  add(tagMesh(new THREE.ExtrudeGeometry(js, { depth: W, bevelEnabled: false }).rotateY(Math.PI / 2).translate(-W / 2, 0, 0), 'label'));
+  const lz = zh + 0.0375, ly = yt + 0.0016; add(tagMesh(new THREE.CylinderGeometry(0.0016, 0.0016, W, 20).rotateZ(Math.PI / 2).translate(0, ly, lz), 'label'));   // the rolled lip, on the paper
+  const lp = new THREE.TorusGeometry(0.014, 0.0016, 16, 40, Math.PI); lp.rotateX(-0.55); lp.translate(0, yh, zh); add(tagMesh(lp, 'label'));   // the wire hanging loop, its ends in the hinge
   return centreGroup(new THREE.Group().add(g));
 }
 // RUBBER STAMP (a wooden-handled office stamp 8 cm tall; optionally beside its ink pad): a turned handle (knob + neck),
 // a block, the rubber pad under it. The ink pad: a flat tin with its lid open, the inked felt inside
-const STAMP_ZONES = 'Zones colours: red = the handle and block, purple = the rubber and the ink, yellow = the ink pad tin.';
+const STAMP_ZONES = 'Zones colours: red = the handle and block, purple = the rubber and the ink, green = the foam cushion, blue = the index card on top, yellow = the ink pad tin.';
 const STAMP_DEF = { pad: 'no' };
 const STAMP_PRESETS = [['Rubber stamp', {}], ['Rubber stamp and ink pad', { pad: 'yes' }]];
 const STAMP_TABS = [{ id: 'shape', name: 'Stamp', rows: [{ k: 'pad', l: 'Ink pad', type: 'choice', opts: [['no', 'None'], ['yes', 'Beside it']] }] }];
 const stampWords = P => `A rubber stamp with a turned wooden handle on a block${P.pad === 'yes' ? ', standing beside an open ink pad tin' : ''}.`;
 function stampMesh(P) {
   const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  add(sfBox(0.048, 0.004, 0.032, 0, 0, 0, 'liquid', 0.001));   // the rubber
-  add(sfBox(0.05, 0.022, 0.035, 0, 0.0035, 0, 'cap', 0.003));   // the block
-  add(tagMesh(new THREE.LatheGeometry([[0, 0.024], [0.008, 0.024], ...chlSpline([[0.0075, 0.026], [0.0065, 0.035], [0.0055, 0.05], [0.0085, 0.062], [0.0125, 0.072], [0.0118, 0.079], [0.008, 0.0826], [0.0035, 0.0838], [0.0003, 0.084]], 40)].map(q => new THREE.Vector2(q[0], q[1])), 64), 'cap'));   // the handle
+  // (12-07 basic pass, "block base + plain knob, no rubber face / label") a real office stamp from the bottom up: the
+  // rubber DIE (a 1.2 mm sheet with its print in 0.8 mm relief: a border and three lines of text, mirrored), a 3 mm foam
+  // cushion, the beech mount, the index card on top (what it prints), a turned collar where the handle meets the block
+  const rel = [[0.044, 0.0012, 0, 0.0136], [0.044, 0.0012, 0, -0.0136], [0.0012, 0.028, 0.0214, 0], [0.0012, 0.028, -0.0214, 0], [0.032, 0.0026, 0, 0.0065], [0.024, 0.0022, -0.004, 0], [0.028, 0.0022, 0.002, -0.0065]];
+  for (const [sx, sz, x, z] of rel) add(sfBox(sx, 0.0009, sz, x, 0, z, 'liquid', 0.0002));   // the relief (the stamp stands on it)
+  add(sfBox(0.046, 0.0013, 0.03, 0, 0.0008, 0, 'liquid', 0.0004));   // the die sheet
+  add(sfBox(0.047, 0.003, 0.031, 0, 0.002, 0, 'foot', 0.0012));   // the foam cushion
+  add(sfBox(0.05, 0.02, 0.034, 0, 0.0048, 0, 'cap', 0.003));   // the block
+  add(sfBox(0.04, 0.0004, 0.024, 0, 0.0246, 0, 'glass', 0.0002));   // the index card on top
+  add(tagMesh(new THREE.TorusGeometry(0.0086, 0.0013, 12, 40).rotateX(Math.PI / 2).translate(0, 0.0256, 0), 'cap'));   // the collar
+  add(tagMesh(new THREE.LatheGeometry([[0, 0.024], [0.008, 0.024], ...chlSpline([[0.0075, 0.026], [0.0065, 0.035], [0.0055, 0.05], [0.0085, 0.062], [0.0125, 0.072], [0.0118, 0.079], [0.008, 0.0826], [0.0035, 0.0838], [0.0003, 0.084]], 40)].map(q => new THREE.Vector2(q[0], q[1] + 0.0008)), 64), 'cap'));   // the handle
   if (P.pad === 'yes') { const x = 0.075;
     add(sfBox(0.07, 0.01, 0.05, x, 0, 0, 'label', 0.003)); add(sfBox(0.062, 0.0015, 0.042, x, 0.0092, 0, 'liquid', 0.001));   // the tin + the inked felt
     const lid = sfBox(0.07, 0.003, 0.05, 0, 0, 0, 'label', 0.0015); lid.geometry.translate(0, 0, 0.025); lid.geometry.rotateX(-1.9); lid.geometry.translate(x, 0.0095, 0.025); add(lid); }   // the lid, open on its hinge
