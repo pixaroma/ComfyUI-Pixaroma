@@ -21490,7 +21490,7 @@ function pumpkinMesh(P) {
   // the carved face's signed distance in face units (x / R, y / (R hf)): < 0 inside an eye, the nose or the mouth
   const faceD = (x, y) => { let d = Math.min(tri(x, y, -0.3, 0.17, 0.2, true), tri(x, y, 0.3, 0.17, 0.2, true), tri(x, y, 0, -0.03, 0.12, true));
     const yt = -0.2 - 0.12 * x * x, yb = -0.46 + 0.32 * x * x; let m = Math.max(Math.abs(x) - 0.56, Math.max(yt - y, y - yb) * 0.0 + Math.max(y - yt, yb - y)); for (const tx of [-0.22, 0.18]) m = Math.max(m, -Math.max(Math.abs(x - tx) - 0.055, (yt + 0.002) - y, y - (yt - 0.09))); m = Math.max(m, -Math.max(Math.abs(x) - 0.05, y - (yb + 0.075), (yb - 0.002) - y));
-    d = Math.min(d, m); return sstep(-0.012, 0.012, d); };
+    return Math.min(d, m); };
   const NL = jack ? 150 : 90, NA = jack ? 300 : 200;
   // (12-06) a GIANT pumpkin (Atlantic Giant): flatter, shallow ribs, lumpy, sagging wider toward its base
   const giant = P.kind === 'giant', lump = (ph, a, s) => giant ? (1 + 0.15 * sstep(0.45, 0.95, ph / Math.PI)) * (1 + 0.035 * Math.sin(3 * a + 1) * s + 0.025 * Math.sin(5 * a + 2) * Math.sin(2 * ph)) : 1;
