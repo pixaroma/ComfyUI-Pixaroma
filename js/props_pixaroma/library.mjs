@@ -23853,6 +23853,19 @@ function boomboxMesh(P) {
   for (let k = 0; k < 6; k++) add(rtBox(0.021, 0.012, 0.03, -0.0625 + k * 0.025, yb + H - 0.004, 0.035, 'liquid'));
   add(gaTube([rtV(-0.2, yb + H - 0.006, -0.02), rtV(-0.18, yb + H + 0.04, -0.02), rtV(0, yb + H + 0.055, -0.02), rtV(0.18, yb + H + 0.04, -0.02), rtV(0.2, yb + H - 0.006, -0.02)], () => 0.012, 14, COL.label, 50));
   const ab = rtV(0.245, yb + H - 0.004, -0.045), ad = rtV(-0.55, 1, -0.08).normalize(); let p = ab.clone(); [[0.0045, 0.16], [0.0038, 0.15], [0.0031, 0.14], [0.0025, 0.13]].forEach(([r, l]) => { add(tagMesh(lbAlong(new THREE.CylinderGeometry(r, r, l + 0.01, 10).translate(0, l / 2, 0), p, ad), 'label')); p = p.clone().addScaledVector(ad, l); }); add(nyEll(0.005, 0.005, 0.005, p.x, p.y, p.z, 'label', 12, 8));
+  // (12-07, back-view looker: 'no battery door': a blank back) the BACK: the battery compartment door (eight D cells) low
+  // in the middle with a ribbed thumb grip and two latch tabs, a figure-8 AC inlet, DC-in and line-in jacks, a paper rating
+  // label and four chrome case screws; every part sits 0.5 mm into what holds it
+  { const zb = -0.065, on = (w, h, d, x, y, zone, b = 0.0006, z = zb) => add(sfBox(w, h, d, x, y, z - d / 2 + 0.0005, zone, b));
+    on(0.3, 0.1, 0.005, 0, yb + 0.03, 'cap', 0.002);
+    for (let k = 0; k < 9; k++) on(0.003, 0.018, 0.003, -0.024 + k * 0.006, yb + 0.104, 'cap', 0.0008, zb - 0.0045);
+    for (const s of [-1, 1]) on(0.014, 0.006, 0.003, s * 0.1, yb + 0.12, 'liquid', 0.001, zb - 0.0045);
+    on(0.016, 0.002, 0.003, 0.2, yb + 0.049, 'liquid'); on(0.016, 0.002, 0.003, 0.2, yb + 0.04, 'liquid');
+    for (const s of [-1, 1]) on(0.002, 0.007, 0.003, 0.2 + s * 0.007, yb + 0.042, 'liquid');
+    for (const s of [-1, 1]) on(0.0012, 0.004, 0.0025, 0.2 + s * 0.003, yb + 0.0435, 'liquid', 0.0003);
+    for (const y of [yb + 0.08, yb + 0.1]) add(fsCyl(0.0045, 0.004, 'z', 0.2, y, zb - 0.0015, 'label', 16));
+    add(rtBox(0.08, 0.05, 0.0012, -0.2, yb + 0.05, zb - 0.0001, 'glass'));
+    for (const x of [-0.24, 0.24]) for (const y of [yb + 0.035, yb + H - 0.035]) add(fsCyl(0.004, 0.003, 'z', x, y, zb - 0.001, 'label', 16)); }
   if (P.tapes === 'yes') { g.add(rtCassette(add, -0.08, 0.15, 0.25)); g.add(rtCassette(add, 0.06, 0.16, -0.15)); }
   return centreGroup(new THREE.Group().add(g));
 }
@@ -23875,7 +23888,7 @@ const radioWords = P => P.style === 'cathedral' ? 'A 1930s cathedral valve radio
 const BBX_DEF = { tapes: 'yes' };
 const BBX_PRESETS = [['Boombox + tapes', {}], ['Boombox', { tapes: 'no' }]];
 const BBX_TABS = [{ id: 'shape', name: 'Boombox', rows: [{ k: 'tapes', l: 'Cassettes', type: 'choice', opts: [['yes', 'Two in front'], ['no', 'None']] }] }];
-const boomboxWords = P => `A 1980s boombox: two big speakers, a cassette deck, VU meters, a tuning window, piano keys, a carry handle and a raised antenna${P.tapes === 'yes' ? ', two cassette tapes in front of it' : ''}.`;
+const boomboxWords = P => `A 1980s boombox: two big speakers, a cassette deck, VU meters, a tuning window, piano keys, a carry handle and a raised antenna, a battery door and power socket on its back${P.tapes === 'yes' ? ', two cassette tapes in front of it' : ''}.`;
 const RETRO_ZONES = 'Zones colours: red = typewriter and phone bodies, the TV case, the Bakelite case, the boombox, cassettes, yellow = keys, the finger wheel, chrome, the dial ring, speaker grilles, antennas, purple = key tops, the platen, bezel, knobs, cones, the cord, blue = paper, glass, the screen, grille cloth, windows, green = wood: the console, the cathedral cabinet.';
 /* ===== END RETRO ===== */
 /* ======================= CLOCKS (11-27) ======================= */
