@@ -12997,7 +12997,8 @@ function pxScissors(o) {
     const SP = t => { const x = -0.003 + (x1 + 0.003) * t, s2 = sstep(0.05, 0.95, t); return fmV(x, T / 2 + (yb - T / 2) * s2 + lift(x), 0.002 + (z1 - 0.002) * s2); };
     const run = (t0, t1, n, sec, zone) => { const P = []; for (let i = 0; i <= n; i++) P.push(SP(t0 + (t1 - t0) * i / n)); hf.add(tagMesh(capTube(tlrSweep(P, P.map(() => fmV(0, 1, 0)), sec, 24, COL.foot).geometry), zone)); };
     run(0, 0.34, 14, () => [o.w * 0.3, T / 2, 4], o.zb);
-    run(0.24, 1, 30, t => { const e = sstep(0, 0.25, t); return [b.neck + (b.hw * 1.05 - b.neck) * sstep(0.1, 0.8, t), (T / 2 + 0.0004) * (1 - e) + b.hh * e, 4 - 1.5 * e]; }, o.zh);
+    run(0.24, 1, 30, t => { const e = sstep(0.1, 0.5, t);   // thickening only once the two handles have parted (bent shears: one grip ran 4 mm into the other near the pivot)
+       return [b.neck + (b.hw * 1.05 - b.neck) * sstep(0.1, 0.8, t), (T / 2 + 0.0004) * (1 - e) + b.hh * e, 4 - 1.5 * e]; }, o.zh);
     // the bow: a closed oval ring of superellipse section
     const R = [], NR = 120; for (let i = 0; i < NR; i++) { const a = 2 * Math.PI * i / NR, c = Math.cos(a), s = Math.sin(a), x = bx + ra * c, z = bz + rb * s, n = fmV(c / ra, 0, s / rb).normalize(), ring = [];
       for (let j = 0; j < 24; j++) { const q = 2 * Math.PI * j / 24, cq = Math.cos(q), sq = Math.sin(q), u = Math.sign(cq) * Math.abs(cq) ** 0.7 * b.hw, v = Math.sign(sq) * Math.abs(sq) ** 0.7 * b.hh;
@@ -31909,39 +31910,168 @@ function threadRackMesh(P) {
     const rt = 0.0095 + 0.0023 * fill, tp = tlrRound([[0.0093, 0.0046, 0], [rt, 0.0046, 0.0012], [rt + 0.0003, 0.024, 0.02], [rt, 0.0434, 0.0012], [0.0093, 0.0434, 0]], 0.0005); ax(tp, 32, s0, 'liquid'); }
   return centreGroup(new THREE.Group().add(g));
 }
+// (12-07) a real rolling garment rail: an H base of round tubes (domed end caps) on four swivel casters (plate, fork,
+// rubber wheel on its axle), two uprights and the top rail (25 mm chrome tube) joined by ball fittings. The user,
+// 08:14: "the garments are 7 identical flat slabs; make them real clothes on real hangers, each one different":
+// a shirt on a wire hanger (collar band, buttoned placket, chest pocket, long sleeves with cuffs), a jacket on a
+// shaped wooden hanger (lapels, two buttons, flap pockets), a dress with short sleeves (fitted bodice, a full skirt
+// with soft folds), trousers folded over the bar of a wooden bar hanger (waistband on one side, the hems on the other),
+// a long double-breasted coat on a broad wooden hanger (collar, lapels, six buttons), a sweater (crew neck, ribbed hem
+// and cuffs) and a skirt held by the two clips of a clip hanger. Every garment is a soft loft from its hanger's
+// shoulder line to the hem, covering the hanger's shoulders; garment bags (second preset) and empty hangers remain.
+function tlrTubeX(x0, x1, y, z, r, zone, seg = 32) { return tlrLatheX(tlrRound([[0.0001, x0 - r, 0], [r * 0.7, x0 - r, r * 0.6], [r, x0 - r * 0.2, r * 0.3], [r, x1 + r * 0.2, r * 0.3], [r * 0.7, x1 + r, r * 0.6], [0.0001, x1 + r, 0]], 0.0006), seg, zone).geometry.translate(0, y, z); }
+function tlrBagGeo(L) {
+  const key = 'bag' + L; if (TLR_GEO[key]) return TLR_GEO[key].clone();
+  const W = 0.29, ys = L - 0.16, C = [[-W, 0, 0.03], [W, 0, 0.03], [W, ys, 0.05], [0.215, L - 0.075, 0.03], [0.05, L - 0.006, 0.03], [-0.05, L - 0.006, 0.03], [-0.215, L - 0.075, 0.03], [-W, ys, 0.05]];   // its shoulders over the hanger's tips (they poked 1-8 mm out)
+  const d2 = ltGrid(tlrPolyD(tlrRound(C, 0.002)), -W - 0.02, -0.02, W + 0.02, L + 0.02, 0.003);
+  const f = (x, y, z) => { const d = d2(z, y), hw = 0.011 + 0.02 * sstep(0, 0.09, -d); return tlrExt(d, x, hw, 0.0105); };
+  TLR_GEO[key] = sdNets(f, [-0.04, -0.012, -W - 0.012], [0.04, L + 0.012, W + 0.012], 0.004); return TLR_GEO[key].clone(); }
+// a garment hanging at x from a shoulder line: top = yN at the neck, dropping by `drop` out to the shoulder sw; the
+// loft's rows run down L, each a superellipse ring (half-width W(v) across z, half-thickness T(v) along x, front +x);
+// the top follows the shoulder line and levels out by v 0.22. Returns geometries { body, parts: [[geo, zone]] }.
+function tlrGarment(x, yN, o) {
+  const NV = Math.max(24, Math.round(o.L / 0.006)), M = 64, ytop = z => yN - o.drop * sstep(o.nw, o.sw, Math.abs(z)), rows = [], fold = o.fold || (() => 0);
+  const front = (v, z) => { const w = o.W(v), t = o.T(v), q = Math.min(1, Math.abs(z) / w); return t * Math.pow(Math.max(0, 1 - q ** 4), 1 / 3); };
+  const yAt = (v, z) => { const bl = sstep(0, 0.22, v); return (1 - bl) * ytop(z) + bl * (yN - o.drop) - v * o.L; };
+  for (let i = -4; i <= NV; i++) { const v = Math.max(0, i / NV), w = o.W(v), up = i < 0 ? o.T(0) * Math.sin(-i / 4 * Math.PI / 2) : 0, t = i < 0 ? o.T(0) * Math.cos(-i / 4 * Math.PI / 2) + 0.00005 : o.T(v), ring = [];
+    for (let j = 0; j < M; j++) { const a = 2 * Math.PI * j / M, c = Math.cos(a), s = Math.sin(a), zz = w * Math.sign(c) * Math.abs(c) ** 0.5;
+      let xx = t * Math.sign(s) * Math.abs(s) ** (2 / 3) + Math.sign(s) * fold(v, zz) * Math.abs(s) ** 0.5;
+      if (o.rib && v > 1 - o.rib) xx += Math.sign(s) * 0.0012 * Math.abs(s) * (0.5 + 0.5 * Math.cos(2 * Math.PI * zz / 0.009));   // knit rib at the hem
+      ring.push([x + xx, yAt(v, zz) + up, zz]); }
+    if (i === -4) rows.push(ring); else rows.push(ring); }
+  const parts = [[capTube(swLoops(rows, COL.cap, false).geometry), o.zone]], fx = (v, z, off = 0.0015) => x + front(v, z) + off;
+  // sleeves: from inside the shoulder, out and down beside the body, a little in front of its middle plane
+  if (o.sleeve) for (const sg of [-1, 1]) { const s0 = ytop(o.sw), P = [], N = 40, sl = o.sleeve;
+    for (let i = 0; i <= N; i++) { const t = i / N, z = sg * (o.sw - 0.02 + (sl.out || 0.045) * sstep(0, sl.bend || 0.25, t) + 0.01 * t), y = s0 - 0.012 - sl.L * t + (sl.lift ?? 0.02) * sstep(0, 0.2, t) * (1 - t); P.push(fmV(x + 0.004, y, z)); }
+    parts.push([capTube(tlrSweep(P, P.map(() => fmV(1, 0, 0)), t => { const cuff = sl.cuff && t > 0.9 ? 1 - 0.12 : 1; return [sl.r * (1 - 0.25 * t) * cuff, (sl.rx || 0.011) * (t < 0.06 ? 0.6 + 6.6 * t : 1), 4]; }, 40, COL.cap).geometry), o.zone]);
+    if (sl.cuff) { const Q = P.slice(Math.round(N * 0.88)); parts.push([capTube(tlrSweep(Q, Q.map(() => fmV(1, 0, 0)), () => [sl.r * 0.77 + 0.002, (sl.rx || 0.011) + 0.0018, 4], 40, COL.cap).geometry), o.zone]); } }
+  // the collar: a band round the hanger's neck, flattened front to back, its top under the rail (a 4.5 cm coat collar
+  // stood up through the rail: folded down now)
+  if (o.collar) { const [rz, rx, hgt] = o.collar, C = []; for (let i = 0; i < 64; i++) { const a = 2 * Math.PI * i / 64, ring = [];
+      for (let q = 0; q < 8; q++) { const b = 2 * Math.PI * q / 8, dr = 0.0025 * Math.cos(b), dy = (hgt / 2 + 0.002) * (1 + Math.sign(Math.sin(b)) * Math.abs(Math.sin(b)) ** 0.6); ring.push([x + (rx + dr) * Math.sin(a), yN - 0.004 + dy, (rz + dr) * Math.cos(a)]); }
+      C.push(ring); }
+    parts.push([swLoops(C, COL.cap, true).geometry, o.zone]); }
+  // lapels: two thin plates on the front, wide at the collar, narrowing to the top button
+  if (o.lapel) { const [v1, wl] = o.lapel; for (const sg of [-1, 1]) { const R = [];
+      for (let i = 0; i <= 24; i++) { const v = 0.015 + (v1 - 0.015) * i / 24, zo = sg * (0.03 + wl * (1 - v / v1) ** 0.8), zi = sg * 0.004 * (1 - v / v1), ring = [];
+        for (let j = 0; j < 16; j++) { const a = 2 * Math.PI * j / 16, u = 0.5 + 0.5 * Math.cos(a), z = zi + (zo - zi) * u; ring.push([fx(v, z, 0.0016) + 0.0014 * Math.sin(a), yAt(v, z), z]); }
+        R.push(sg > 0 ? ring : ring.reverse()); }
+      parts.push([capTube(swLoops(R, COL.cap, false).geometry), o.zone]); } }
+  // buttons (on the front), pockets / flaps (thin pads on the front)
+  for (const [v, z] of o.buttons || []) parts.push([new THREE.CylinderGeometry(0.0075, 0.0075, 0.003, 32).rotateZ(Math.PI / 2).translate(fx(v, z, 0.0016), yAt(v, z), z), o.zb || 'glass']);
+  for (const [v, z, w, h] of o.pockets || []) parts.push([sfBox(0.003, h, w, fx(v, z, 0.0004), yAt(v, z) - h, z, o.zone, 0.001, 0.003).geometry, o.zone]);
+  return parts; }
+// hangers: a wire one (hook + shoulders + bottom bar), a shaped wooden one (optionally with a trouser bar), a clip one
+function tlrHook(x, YT, R, yEnd) { const pts = [], Rh = R + 0.001; for (let i = 0; i <= 20; i++) { const a = -0.7 + (Math.PI + 0.95) * i / 20; pts.push(fmV(x, YT + Rh * Math.sin(a), Rh * Math.cos(a))); }
+  pts.push(fmV(x, YT - 0.03, -0.012), fmV(x, YT - 0.042, 0), fmV(x, yEnd, 0)); return gaTube(pts, () => 0.0012, 10, COL.glass, 120).geometry; }
+function tlrWireHanger(x, YT, R) { const pts = [], sh = [[0, YT - 0.05], [-0.03, YT - 0.065], [-0.17, YT - 0.118], [-0.2, YT - 0.13], [-0.19, YT - 0.136], [0, YT - 0.136], [0.19, YT - 0.136], [0.2, YT - 0.13], [0.17, YT - 0.118], [0.03, YT - 0.065], [0.003, YT - 0.051]];
+  const hk = []; for (let i = 0; i <= 20; i++) { const a = -0.7 + (Math.PI + 0.95) * i / 20, Rh = R + 0.001; hk.push(fmV(x, YT + Rh * Math.sin(a), Rh * Math.cos(a))); }
+  hk.push(fmV(x, YT - 0.03, -0.012), fmV(x, YT - 0.042, 0), fmV(x, YT - 0.05, 0)); for (const [z, y] of sh) hk.push(fmV(x, y, z)); return gaTube(hk, () => 0.0012, 10, COL.glass, 160).geometry; }
+function tlrWoodHanger(x, YT, R, half, bar) { const out = [], C = [], N = 48;
+  for (let i = 0; i <= N; i++) { const z = -half + 2 * half * i / N; C.push(fmV(x, YT - 0.055 - 0.06 * (z / half) ** 2, z)); }
+  out.push([capTube(tlrSweep(C, C.map(() => fmV(1, 0, 0)), t => { const e = Math.abs(2 * t - 1); return [0.02 - 0.007 * e, 0.0065 - 0.0015 * e, 4]; }, 32, COL.label).geometry), 'label']);
+  out.push([tlrHook(x, YT, R, YT - 0.045), 'glass']);
+  if (bar) { const yb = YT - 0.215; for (const s of [-1, 1]) out.push([fsCyl(0.006, 0.105, 'y', x, YT - 0.16, s * (half - 0.012), 'label', 24).geometry, 'label']);
+    out.push([fsCyl(0.0075, 2 * half - 0.01, 'z', x, yb, 0, 'label', 32).geometry, 'label']); }
+  return out; }
 function clothesRailMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  for (const sx of [-1, 1]) { add(rwBox(0.05, 0.04, 0.5, sx * 0.6, 0.05, 0, 'glass')); for (const sz of [-1, 1]) { add(rwBox(0.03, 0.03, 0.03, sx * 0.6, 0.03, sz * 0.22, 'glass')); add(tagMesh(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 24).rotateX(Math.PI / 2).translate(sx * 0.6, 0.03, sz * 0.22), 'cap')); }
-    // (12-07 hunt) a round-ended T fitting joins the rail to the post (the rail, as thick as the post, ran into it and its
-    // end's edges stuck out of the post's sides as two points); the post stops inside it
-    cnUp(add, sx * 0.6, 0.08, 1.6, 0, 0.016, 'glass'); add(tagMesh(new THREE.CapsuleGeometry(0.0195, 0.03, 8, 24).rotateZ(Math.PI / 2).translate(sx * 0.6, 1.6, 0), 'glass')); }
-  add(tagMesh(new THREE.CylinderGeometry(0.016, 0.016, 1.22, 16, 25).rotateY(Math.PI / 12).rotateZ(Math.PI / 2).translate(0, 1.6, 0), 'glass'));
-  for (let k = 0; k < 7; k++) { const x = -0.45 + k * 0.15;
-    add(tagMesh(new THREE.TorusGeometry(0.017, 0.003, 6, 23, Math.PI).rotateY(Math.PI / 2).translate(x, 1.6, 0), 'glass'));
-    add(gaTube([fmV(x, 1.6, 0.017), fmV(x, 1.54, 0)], () => 0.003, 6, COL.glass, 4));
-    for (const sz of [-1, 1]) bcStrut(add, fmV(x, 1.545, 0), fmV(x, 1.47, sz * 0.2), 0.008, 'glass', 0.008);
-    add(tagMesh(new THREE.CylinderGeometry(0.004, 0.004, 0.41, 6, 8).rotateX(Math.PI / 2).translate(x, 1.47, 0), 'glass'));
-    // (12-07 fault hunt: each bag was a flat rounded slab, the hanger standing bare above its square top) a garment bag:
-    // puffed front and back, its top sloping down over the hanger's shoulders so only the hook comes out through it, a
-    // zip down the front with a pull; every third one a longer dress bag (an outline with soft bevelled edges, 6 cm thick)
-    if (P.load !== 'empty') { const L = k % 3 === 1 ? 1.1 : 0.94, y0 = 1.56 - L, W = 0.23, ys = L - 0.09, sh = new THREE.Shape();
-      sh.moveTo(-W + 0.03, 0); sh.lineTo(W - 0.03, 0); sh.quadraticCurveTo(W, 0, W, 0.03); sh.lineTo(W, ys - 0.03); sh.quadraticCurveTo(W, ys, W - 0.03, ys + 0.012);
-      sh.lineTo(0.05, L - 0.012); sh.quadraticCurveTo(0, L + 0.004, -0.05, L - 0.012); sh.lineTo(-W + 0.03, ys + 0.012); sh.quadraticCurveTo(-W, ys, -W, ys - 0.03); sh.lineTo(-W, 0.03); sh.quadraticCurveTo(-W, 0, -W + 0.03, 0);
-      const b = new THREE.ExtrudeGeometry(sh, { depth: 0.036, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 4, curveSegments: 12 });
-      add(tagMesh(b.translate(0, 0, -0.018).rotateY(Math.PI / 2).translate(x, y0, 0), k % 2 ? 'cap' : 'liquid'));
-      add(gaTube([fmV(x + 0.03, y0 + 0.06, 0), fmV(x + 0.03, y0 + L - 0.06, 0)], () => 0.0045, 12, COL.glass, 4)); add(rwBox(0.006, 0.035, 0.014, x + 0.0335, y0 + L - 0.11, 0, 'glass')); } }
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, X = 0.6, R = 0.0125, YF = 0.0765, YT = 1.6;
+  for (const sx of [-1, 1]) { const x = sx * X;
+    add(tagMesh(tlrTubeX(-0.26, 0.26, 0, 0, R, 'glass').rotateY(Math.PI / 2).translate(x, YF, 0), 'glass'));   // the foot tube along z, domed ends
+    for (const sz of [-1, 1]) { const z = sz * 0.225;   // a swivel caster: plate, fork, wheel on its axle
+      add(fsCyl(0.019, 0.005, 'y', x, YF - R - 0.0022 + 0.001, z, 'glass', 32)); add(sfBox(0.03, 0.044, 0.008, x, 0.017, z - 0.0135, 'glass', 0.002, 0.003)); add(sfBox(0.03, 0.044, 0.008, x, 0.017, z + 0.0135, 'glass', 0.002, 0.003));
+      add(tagMesh(new THREE.LatheGeometry(tlrRound([[0.006, -0.009, 0], [0.019, -0.009, 0.002], [0.025, -0.006, 0.005], [0.025, 0.006, 0.005], [0.019, 0.009, 0.002], [0.006, 0.009, 0]], 0.0006).concat([[0.006, -0.009]]).map(([r, y]) => new THREE.Vector2(r, y)), 48).rotateX(Math.PI / 2).translate(x, 0.025, z), 'cap'));
+      add(fsCyl(0.0045, 0.03, 'z', x, 0.025, z, 'glass', 16)); }
+    add(fsCyl(R, YT - YF, 'y', x, (YF + YT) / 2, 0, 'glass', 32)); add(fsCyl(0.017, 0.05, 'y', x, YF + 0.01, 0, 'glass', 32));   // the upright in a T sleeve
+    add(tagMesh(new THREE.SphereGeometry(0.0185, 32, 20).translate(x, YT, 0), 'glass')); }
+  add(fsCyl(R, 2 * X, 'x', 0, YT, 0, 'glass', 32)); add(fsCyl(0.011, 2 * X, 'x', 0, YF, 0, 'glass', 32));   // top rail, the base's middle bar
+  const put = list => list.forEach(([geo, zone]) => { const m = add(tagMesh(geo, zone)); m.userData.noSoft = true; });
+  if (P.load !== 'clothes') {
+    for (let k = 0; k < 7; k++) { const x = -0.45 + k * 0.15; add(tagMesh(tlrWireHanger(x, YT, R), 'glass'));
+      if (P.load === 'bags') { const L = k % 3 === 1 ? 1.2 : 0.98, y0 = YT - 0.044 - L, bag = add(tagMesh(tlrBagGeo(L).translate(x, y0, 0), k % 2 ? 'cap' : 'liquid')); bag.userData.noSoft = true;
+        const zp = []; for (let y = 0.05; y <= L - 0.03; y += 0.02) zp.push(fmV(x + 0.011 + 0.02 * sstep(0, 0.09, Math.min(y, L - y) - 0.01) - 0.0012, y0 + y, 0));
+        add(tagMesh(gaTube(zp, () => 0.0022, 10, COL.glass, Math.round(zp.length * 3)).geometry, 'glass'));
+        add(sfBox(0.004, 0.03, 0.012, x + 0.013 + 0.02 * sstep(0, 0.09, 0.1) - 0.001, y0 + L - 0.14, 0, 'glass', 0.0012, 0.003)); } }
+    return centreGroup(new THREE.Group().add(g)); }
+  const xs = k => -0.45 + k * 0.15, lin = (a, b) => v => a + (b - a) * v, wire = k => add(tagMesh(tlrWireHanger(xs(k), YT, R), 'glass'));
+  // 0 the shirt (wire hanger)
+  wire(0); put(tlrGarment(xs(0), YT - 0.046, { sw: 0.228, nw: 0.03, drop: 0.074, L: 0.76, zone: 'cap', W: v => 0.228 + 0.016 * sstep(0, 0.2, v) - 0.006 * sstep(0.5, 1, v), T: v => 0.004 + 0.011 * sstep(0, 0.14, v),
+    sleeve: { L: 0.6, r: 0.05, cuff: true }, collar: [0.066, 0.016, 0.024], buttons: [0.12, 0.24, 0.36, 0.48, 0.6, 0.72].map(v => [v, 0]), pockets: [[0.17, 0.11, 0.1, 0.11]] }));
+  // 1 the jacket (shaped wooden hanger)
+  put(tlrWoodHanger(xs(1), YT, R, 0.215, false));
+  put(tlrGarment(xs(1), YT - 0.03, { sw: 0.252, nw: 0.03, drop: 0.055, L: 0.72, zone: 'liquid', W: v => 0.252 + 0.008 * sstep(0, 0.25, v) - 0.004 * v, T: v => 0.013 + 0.012 * sstep(0, 0.2, v),
+    sleeve: { L: 0.6, r: 0.058, rx: 0.014 }, lapel: [0.42, 0.085], buttons: [[0.47, 0.004], [0.6, 0.004]], pockets: [[0.68, -0.13, 0.13, 0.022], [0.68, 0.13, 0.13, 0.022], [0.22, -0.12, 0.09, 0.012]] }));
+  // 2 the dress (short sleeves, fitted bodice, a full skirt with soft folds)
+  wire(2); put(tlrGarment(xs(2), YT - 0.046, { sw: 0.222, nw: 0.03, drop: 0.074, L: 1.05, zone: 'cap', W: v => v < 0.3 ? 0.222 - 0.07 * sstep(0.05, 0.3, v) : 0.152 + 0.17 * sstep(0.3, 1, v) ** 0.8, T: v => 0.004 + 0.01 * sstep(0, 0.12, v) + 0.012 * sstep(0.32, 1, v),
+    fold: (v, z) => 0.012 * sstep(0.34, 1, v) * (0.5 + 0.5 * Math.cos(Math.PI * z / 0.045)), sleeve: { L: 0.13, r: 0.05, out: 0.02, bend: 0.9, lift: 0 } }));
+  // 3 the trousers, folded over the bar of a wooden bar hanger: the waist end in front, the hems behind
+  put(tlrWoodHanger(xs(3), YT, R, 0.205, true)); { const yb = YT - 0.215, x = xs(3), rr = 0.0075 + 0.007, P3 = [], N = 90;
+    for (let i = 0; i <= N; i++) { const t = i / N; let p; if (t < 0.45) p = fmV(x + rr, yb - 0.48 * (1 - t / 0.45), 0); else if (t < 0.55) { const a = Math.PI * (t - 0.45) / 0.1; p = fmV(x + rr * Math.cos(a), yb + rr * Math.sin(a), 0); } else p = fmV(x - rr, yb - 0.44 * (t - 0.55) / 0.45, 0); P3.push(p); }
+    put([[capTube(tlrSweep(P3, P3.map(() => fmV(0, 0, 1)), t => [0.0065, t < 0.5 ? 0.112 - 0.025 * (t / 0.5) : 0.087 - 0.032 * ((t - 0.5) / 0.5), 4], 64, COL.cap).geometry), 'liquid']]);
+    put([[sfBox(0.004, 0.035, 0.226, x + rr + 0.0058, yb - 0.48, 0, 'liquid', 0.0015, 0.004).geometry, 'liquid']]);   // the waistband
+    for (const z of [-0.06, 0.06]) put([[sfBox(0.003, 0.03, 0.012, x + rr + 0.0085, yb - 0.478, z, 'liquid', 0.001, 0.002).geometry, 'liquid']]); }   // belt loops
+  // 4 the long coat (broad wooden hanger, double-breasted)
+  put(tlrWoodHanger(xs(4), YT, R, 0.225, false));
+  put(tlrGarment(xs(4), YT - 0.026, { sw: 0.264, nw: 0.035, drop: 0.058, L: 1.02, zone: 'cap', W: v => 0.264 + 0.008 * sstep(0, 0.25, v) + 0.02 * sstep(0.45, 1, v), T: v => 0.015 + 0.018 * sstep(0, 0.2, v),
+    sleeve: { L: 0.62, r: 0.064, rx: 0.016, cuff: true }, collar: [0.088, 0.03, 0.012], lapel: [0.3, 0.1], buttons: [0.33, 0.45, 0.57].flatMap(v => [[v, -0.06], [v, 0.06]]), pockets: [[0.6, -0.15, 0.15, 0.03], [0.6, 0.15, 0.15, 0.03]] }));
+  // 5 the sweater (crew neck, ribbed hem and cuffs)
+  wire(5); put(tlrGarment(xs(5), YT - 0.046, { sw: 0.232, nw: 0.03, drop: 0.074, L: 0.62, zone: 'liquid', rib: 0.1, W: v => 0.232 + 0.02 * sstep(0, 0.2, v) - 0.025 * sstep(0.88, 0.93, v), T: v => 0.005 + 0.014 * sstep(0, 0.14, v),
+    sleeve: { L: 0.56, r: 0.056, rx: 0.013, cuff: true }, collar: [0.062, 0.017, 0.016] }));
+  // 6 the skirt, held at its waistband by the two clips of a clip hanger
+  { const x = xs(6), yb = YT - 0.07; add(tagMesh(tlrHook(x, YT, R, yb), 'glass')); add(fsCyl(0.0055, 0.38, 'z', x, yb, 0, 'glass', 24));
+    const yS = yb - 0.03; put(tlrGarment(x, yS, { sw: 0.16, nw: 0.15, drop: 0, L: 0.62, zone: 'cap', W: v => 0.16 + 0.12 * sstep(0.05, 1, v) ** 0.9, T: v => 0.006 + 0.016 * sstep(0.08, 1, v),
+      fold: (v, z) => 0.01 * sstep(0.1, 1, v) * (0.5 + 0.5 * Math.cos(Math.PI * z / 0.04)) }));
+    for (const s of [-1, 1]) { const z = s * 0.13; add(sfBox(0.006, yb - yS - 0.008, 0.006, x, yS + 0.01, z, 'glass', 0.0015, 0.002));   // the clip's stem, from the jaws up into the bar
+      for (const sx of [-1, 1]) add(sfBox(0.005, 0.034, 0.03, x + sx * 0.0072, yS - 0.022, z, 'glass', 0.0015, 0.004)); } }   // its two jaws pressing the waistband
   return centreGroup(new THREE.Group().add(g));
 }
+// (12-07) a tailor's cutting table (1.6 x 0.9 m top at 90 cm, a brass rule with tick marks along the front edge, an
+// apron, square legs, a shelf on side stretchers with two fabric rolls on hollow cardboard cores and two flat bolts);
+// on top: a length of cloth with soft wrinkles (the sheet lifts off the table under each fold), tailor's shears lying
+// slightly open (two bevelled blades crossed on a pivot screw, a finger bow and a large bow), a coiled tape measure
+// with its end trailing, a piece of tailor's chalk (was: box legs, plain cylinders, a box-and-ring pair of shears)
+function tlrExtrude(pts, depth, bev, holes = []) { const sh = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z))); for (const h of holes) sh.holes.push(new THREE.Path(h.map(([x, z]) => new THREE.Vector2(x, -z))));
+  return new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.0002, depth - 2 * bev), bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 4, curveSegments: 8 }).rotateX(-Math.PI / 2).translate(0, bev, 0); }
+const tlrEll = (cx, cz, a, b, n = 48, rot = 0) => Array.from({ length: n }, (_, i) => { const t = 2 * Math.PI * i / n, x = a * Math.cos(t), z = b * Math.sin(t); return [cx + x * Math.cos(rot) - z * Math.sin(rot), cz + x * Math.sin(rot) + z * Math.cos(rot)]; });
 function cuttingTableMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  add(rwBox(1.6, 0.04, 0.9, 0, 0.86, 0, 'label')); for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(rwBox(0.07, 0.86, 0.07, sx * 0.72, 0, sz * 0.38, 'label'));
-  add(rwBox(1.5, 0.025, 0.8, 0, 0.15, 0, 'label'));
-  for (let k = 0; k < 4; k++) add(tagMesh(new THREE.CylinderGeometry(0.06, 0.06, 0.72, 32, 6).rotateX(Math.PI / 2).translate(-0.5 + k * 0.13, 0.235, 0), k % 2 ? 'cap' : 'liquid'));
-  if (P.top !== 'bare') { const y = 0.9; add(rwBox(1.0, 0.006, 0.7, -0.15, y, 0, 'cap'));
-    const sh = new THREE.Group(); for (const s of [-1, 1]) { const bl = new THREE.Group(); bl.add(rwBox(0.24, 0.006, 0.026, 0.12, 0, 0, 'glass')); bl.add(tagMesh(new THREE.TorusGeometry(0.028, 0.007, 8, 45).rotateX(Math.PI / 2).translate(-0.06, 0.003, s * 0.028), 'cap')); bl.add(rwBox(0.05, 0.006, 0.016, -0.02, 0, s * 0.012, 'glass')); bl.rotation.y = s * 0.12; bl.position.y = s > 0 ? 0.005 : 0; sh.add(bl); }
-    sh.add(fsCyl(0.008, 0.014, 'y', 0, 0.006, 0, 'glass', 12)); sh.position.set(0.5, y, 0.15); sh.rotation.y = 0.6; g.add(sh);
-    for (let k = 0; k < 4; k++) add(tagMesh(new THREE.TorusGeometry(0.028 + k * 0.007, 0.0035, 6, 45).rotateX(Math.PI / 2).translate(0.5, y + 0.0035, -0.2), 'glass'));
-    add(rwBox(0.25, 0.002, 0.012, 0.67, y, -0.2, 'glass')); }
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, YT = 0.9;
+  add(sfBox(1.6, 0.04, 0.9, 0, YT - 0.04, 0, 'label', 0.006, 0.012));
+  add(sfBox(1.5, 0.0024, 0.024, 0, YT - 0.0004, 0.425, 'glass', 0.0008, 0.002));   // the brass rule, ticks every 5 cm
+  for (let k = 0; k <= 30; k++) add(sfBox(0.0016, 0.0012, k % 2 ? 0.007 : 0.013, -0.75 + k * 0.05, YT + 0.0016, 0.4365 - (k % 2 ? 0.007 : 0.013) / 2, 'glass', 0.0004, 0.0004));
+  for (const s of [-1, 1]) { add(sfBox(1.44, 0.08, 0.022, 0, YT - 0.1197, s * 0.38, 'label', 0.003, 0.003)); add(sfBox(0.022, 0.08, 0.7, s * 0.72, YT - 0.1197, 0, 'label', 0.003, 0.003)); }   // the apron, inside the legs' outer faces
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(sfBox(0.065, YT - 0.0397 - 0.005, 0.065, sx * 0.71, 0.005, sz * 0.36, 'label', 0.006, 0.008));   // the legs on their foot pads
+  for (const s of [-1, 1]) add(sfBox(0.03, 0.03, 0.66, s * 0.71, 0.11, 0, 'label', 0.004, 0.004));   // side stretchers
+  add(sfBox(0.5, 0.06, 0.006, 0.3, YT - 0.11, 0.394, 'label', 0.002, 0.003)); add(tagMesh(new THREE.LatheGeometry(chlSpline([[0.0001, 0], [0.008, 0], [0.008, 0.004], [0.005, 0.009], [0.011, 0.017], [0.009, 0.024], [0.0001, 0.025]], 40).map(([r, y]) => new THREE.Vector2(r, y)), 32).rotateX(Math.PI / 2).translate(0.3, YT - 0.08, 0.396), 'glass'));   // a drawer front in the apron, its turned knob
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.031, 0.033, 0.0062, 48).translate(sx * 0.71, 0.0031, sz * 0.36), 'glass'));   // felt-and-metal foot pads
+  const YS = 0.1397 + 0.022; add(sfBox(1.43, 0.022, 0.66, 0, 0.1397, 0, 'label', 0.003, 0.004));   // the shelf on them
+  // two fabric rolls on cardboard cores (the core's hole shows at each end) and two flat bolts
+  for (const [z, zone] of [[-0.2, 'cap'], [-0.065, 'liquid']]) { const r = 0.06, L = 0.74;
+    add(tlrLatheX(tlrRound([[0.0225, -L / 2, 0], [r, -L / 2, 0.006], [r, L / 2, 0.006], [0.0225, L / 2, 0]], 0.0008).concat([[0.0225, -L / 2]]), 64, zone)).geometry.translate(-0.3, YS + r - 0.0005, z);
+    { const E = []; for (let i = 0; i <= 40; i++) { const xx = -L / 2 + 0.004 + (L - 0.008) * i / 40; E.push(fmV(-0.3 + xx, YS + r - 0.0005 + (r + 0.0006) * Math.sin(1.1 + 0.15 * Math.sin(xx * 9)), z + (r + 0.0006) * Math.cos(1.1 + 0.15 * Math.sin(xx * 9)))); }
+      add(tagMesh(gaTube(E, () => 0.0012, 10, COL.cap, 80).geometry, zone)); }   // the outer wrap's cut edge running along the roll
+    add(tlrLatheX(tlrRound([[0.018, -L / 2 - 0.012, 0], [0.023, -L / 2 - 0.012, 0.001], [0.023, L / 2 + 0.012, 0.001], [0.018, L / 2 + 0.012, 0]], 0.0005).concat([[0.018, -L / 2 - 0.012]]), 48, 'label')).geometry.translate(-0.3, YS + r - 0.0005, z); }
+  add(sfBox(0.56, 0.055, 0.25, 0.4, YS - 0.0004, 0.05, 'cap', 0.018, 0.02)); const b2 = add(sfBox(0.56, 0.05, 0.23, 0, 0, 0, 'liquid', 0.016, 0.02)); b2.geometry.rotateY(0.07).translate(0.41, YS + 0.0546 - 0.0004, 0.04);
+  if (P.top !== 'bare') {
+    // the cloth: a 2 mm sheet, top surface lifted by soft folds (none under the tools), bottom = top - 1.5 mm
+    const X0 = -0.62, X1 = 0.48, Z0 = -0.36, Z1 = 0.33, mask = (x, z) => 1 - Math.max(...[[0.15, 0.08, 0.2], [-0.35, -0.18, 0.09], [-0.05, -0.2, 0.08]].map(([cx, cz, rr]) => 1 - sstep(rr, rr + 0.06, Math.hypot(x - cx, z - cz))));
+    const bump = (x, z) => mask(x, z) * (0.0045 * (0.5 + 0.5 * Math.sin(9 * x + 2.2 * z + 1)) ** 2 + 0.003 * (0.5 + 0.5 * Math.sin(-4 * x + 11 * z)) ** 3) * sstep(0, 0.05, Math.min(x - X0, X1 - x, z - Z0, Z1 - z));
+    const rows = [], NZ = 70; for (let i = 0; i <= 110; i++) { const x = X0 + (X1 - X0) * i / 110, lp = [];
+      for (let j = 0; j <= NZ; j++) { const z = Z1 - (Z1 - Z0) * j / NZ; lp.push([x, YT + 0.0018 + bump(x, z), z]); }
+      lp.push([x, YT + 0.00105 + bump(x, Z0), Z0 - 0.0008]);
+      for (let j = NZ; j >= 0; j--) { const z = Z1 - (Z1 - Z0) * j / NZ; lp.push([x, YT + 0.0003 + bump(x, z), z]); }
+      lp.push([x, YT + 0.00105 + bump(x, Z1), Z1 + 0.0008]); rows.push(lp); }
+    const cl = add(tagMesh(swLoops(rows, COL.cap, false).geometry, 'cap')); cl.userData.noSoft = true; const yc = YT + 0.0018;
+    // the shears: 25 cm bent tailor's shears from the ONE scissors builder (pxScissors), slightly open, the lower blade
+    // flat on the cloth, the handles rising off it, a big finger bow and a round thumb bow, all steel
+    const sh = pxScissors({ blade: 0.135, w: 0.026, t: 0.003, boss: 0.0095, bend: 0.2, open: 16, zb: 'glass', zh: 'glass', zs: 'glass',
+      bows: [{ c: [-0.08, 0.017], r: [0.041, 0.018], hw: 0.0046, hh: 0.0046, neck: 0.0048 }, { c: [-0.064, 0.013], r: [0.019, 0.0155], hw: 0.0046, hh: 0.0046, neck: 0.0048 }] });
+    sh.position.set(0.15, yc - 0.0002, 0.08); sh.rotation.y = 0.5; g.add(sh);
+    // the tape measure: a coil standing on edge (12 turns, 2 mm apart) and its end trailing flat with a metal tip
+    const cp = [], cu = []; for (let t = 0; t <= 12 * 2 * Math.PI; t += 0.06) { const r = 0.008 + 0.002 * t / (2 * Math.PI); cp.push(fmV(-0.35 + r * Math.cos(t), yc + 0.0078, -0.18 + r * Math.sin(t))); cu.push(fmV(Math.cos(t), 0, Math.sin(t))); }
+    add(tagMesh(tlrSweep(cp, cu, () => [0.008, 0.00035, 6], 10, COL.label).geometry, 'label'));
+    const e0 = cp[cp.length - 1], tp = [], tu = []; for (let i = 0; i <= 40; i++) { const t = i / 40, x = e0.x + 0.03 * t, z = e0.z + 0.004 + 0.25 * t, w = sstep(0, 0.25, t), y = (yc + 0.0078) * (1 - w) + (yc + bump(x, z) + 0.0002) * w; tp.push(fmV(x, y, z)); tu.push(fmV(1, 0, 0).lerp(fmV(0, 1, 0), w).normalize()); }   // stands like the coil, then lies on the cloth
+    add(tagMesh(tlrSweep(tp, tu, () => [0.008, 0.0004, 6], 10, COL.label).geometry, 'label')); add(sfBox(0.018, 0.0016, 0.014, tp[40].x, tp[40].y - 0.0006, tp[40].z + 0.004, 'glass', 0.0005, 0.002));
+    const ck = add(tagMesh(tlrExtrude(tlrRound([[0, 0.03, 0.005], [-0.026, -0.015, 0.005], [0.026, -0.015, 0.005]], 0.001), 0.008, 0.002), 'liquid')); ck.geometry.rotateY(0.4).translate(-0.05, yc - 0.0002, -0.2); }
   return centreGroup(new THREE.Group().add(g));
 }
 const SWM_DEF = { kind: 'treadle' };
@@ -31956,15 +32086,15 @@ const THR_DEF = { load: 'full' };
 const THR_PRESETS = [['Thread rack', {}], ['Half-used thread rack', { load: 'half' }]];
 const THR_TABS = [{ id: 'shape', name: 'Rack', rows: [{ k: 'load', l: 'Spools', type: 'choice', opts: [['full', 'Full'], ['half', 'Some used']] }] }];
 const threadRackWords = P => `A wooden thread rack: an arched board with routed edges on a moulded base, 30 angled turned pegs, each holding a wooden spool of thread${P.load === 'half' ? ', about half the pegs empty and some spools nearly used up' : ''}.`;
-const CLR_DEF = { load: 'bags' };
-const CLR_PRESETS = [['Clothes rail', {}], ['Empty clothes rail', { load: 'empty' }]];
-const CLR_TABS = [{ id: 'shape', name: 'Rail', rows: [{ k: 'load', l: 'Hanging', type: 'choice', opts: [['bags', 'Garment bags'], ['empty', 'Empty hangers']] }] }];
-const clothesRailWords = P => `A rolling chrome clothes rail with wire hangers${P.load === 'empty' ? '' : ' holding zipped garment bags, two of them long dress bags'}.`;
+const CLR_DEF = { load: 'clothes' };
+const CLR_PRESETS = [['Clothes rail', {}], ['Clothes rail with garment bags', { load: 'bags' }], ['Empty clothes rail', { load: 'empty' }]];
+const CLR_TABS = [{ id: 'shape', name: 'Rail', rows: [{ k: 'load', l: 'Hanging', type: 'choice', opts: [['clothes', 'Clothes'], ['bags', 'Garment bags'], ['empty', 'Empty hangers']] }] }];
+const clothesRailWords = P => P.load === 'clothes' ? 'A rolling chrome clothes rail on four castors holding seven different garments: a shirt, a jacket and a long coat on wooden hangers, a dress, trousers folded over a bar hanger, a sweater and a skirt on a clip hanger.' : `A rolling chrome clothes rail on four castors with wire hangers${P.load === 'empty' ? '' : ' holding zipped garment bags, two of them long dress bags'}.`;
 const TCT_DEF = { top: 'fabric' };
 const TCT_PRESETS = [['Cutting table', {}], ['Bare cutting table', { top: 'bare' }]];
 const TCT_TABS = [{ id: 'shape', name: 'Table', rows: [{ k: 'top', l: 'On top', type: 'choice', opts: [['fabric', 'Fabric and shears'], ['bare', 'Nothing']] }] }];
 const cuttingTableWords = P => `A large wooden tailor's cutting table with fabric bolts on the shelf below${P.top === 'bare' ? '' : ', fabric laid out with shears and a tape measure on top'}.`;
-const TAILOR_ZONES = 'Zones colours: red = the machine body, the torso, spools, fabric, garment bags, shear loops, yellow = wood: table tops, racks, the tape measure, blue = metal: stands, wheels, pegs, rails, hangers, blades, purple = thread, the skirt, some bolts and bags.';
+const TAILOR_ZONES = 'Zones colours: red = the machine body, the torso, the cloth on the cutting table, the shirt, dress, coat and skirt on the rail, caster wheels, some rolls and bags, yellow = wood: cabinet and table tops, racks, pegs, wooden hangers, the dress form stand, the tape measure, blue = metal: stands, wheels, the rail, wire hangers, clips, shears, buttons, the brass rule, purple = thread, the drive belt, the dress form skirt, the jacket, sweater and trousers, chalk, some rolls, bolts and bags.';
 /* ===== END TAILOR ===== */
 /* ======================= OBSERVATORY (11-27) ======================= */
 // Observatory things at real sizes. A telescope: a 1 m refractor (dew shield, finder, star diagonal + eyepiece) on an
