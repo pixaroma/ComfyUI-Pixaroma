@@ -11599,7 +11599,7 @@ function tapeMesh(P) {
   arc(x1 - r0, y0 + r0, r0, -Math.PI / 2); arc(x1 - r3, y1 - r3, r3, 0); arc(x0 + r2, y1 - r2, r2, Math.PI / 2); arc(x0 + r1, y0 + r1, r1, Math.PI);
   const cs = new THREE.ExtrudeGeometry(new THREE.Shape(op), { depth: (T - 2 * b) * mm, bevelEnabled: true, bevelThickness: b * mm, bevelSize: b * mm, bevelSegments: 3 });
   cs.translate(0, 0, (-T / 2 + b) * mm); g.add(tagMesh(tpSmooth(cs), 'glass'));
-  for (const s of [1, -1]) { const d = new THREE.CylinderGeometry(27 * k * mm, 27 * k * mm, 2 * mm, 48); d.rotateX(Math.PI / 2); d.translate(-4 * k * mm, 42 * k * mm, s * (T / 2 + 0.6) * mm); g.add(tagMesh(d, 'foot')); }
+  for (const s of [1, -1]) { const d = new THREE.CylinderGeometry(27 * k * mm, 27 * k * mm, 2 * mm, 64); d.rotateX(Math.PI / 2); d.translate(-4 * k * mm, 42 * k * mm, s * (T / 2 + 0.6) * mm); g.add(tagMesh(d, 'foot')); }
   g.add(chBox(22 * k * mm, 9 * k * mm, 14 * k * mm, 3 * k * mm, 4 * k * mm, (Hc - 3 * k) * mm, 0, 'cap', 3));
   // the clip flares out toward its bottom (parallel to the grip disc it took the disc's shade and vanished in clay)
   const clip = chBox(16 * k * mm, 50 * k * mm, 1.6 * mm, 0.6 * mm, -4 * k * mm, 16 * k * mm, -(T / 2 + 3.6 * k) * mm, 'cap', 2); clip.rotation.x = 0.06; g.add(clip);
@@ -11613,6 +11613,13 @@ function tapeMesh(P) {
   // the hook: a plate down to the table at the blade's end, and a lip riveted on the blade's top
   g.add(chBox(1.2 * mm, (by + cv + 2) * mm, (bw + 2) * mm, 0.4 * mm, (X1 + out + 10.6) * mm, 0, 0, 'label', 2));
   g.add(chBox(10 * mm, 1.2 * mm, bw * 0.6 * mm, 0.4 * mm, (X1 + out + 6) * mm, (by + bt - 0.2) * mm, 0, 'label', 2));
+  // (12-07 props-basic, "a plain rounded box + flat tongue") three case screws on the open side (clear of the grip disc), a
+  // ribbed lock button, and a steel mouth bezel round the blade's exit in the front face
+  for (const [x, y] of [[-28, 12], [30, 10], [-20, 70]]) g.add(bsPin(2.2 * k * mm, 0.6 * mm, 'z', x * k * mm, y * k * mm, (T / 2) * mm, 1, 'cap'));
+  for (const dx of [-5, 0, 5]) { const rb = new THREE.CylinderGeometry(0.8 * k * mm, 0.8 * k * mm, 11 * k * mm, 16); rb.rotateX(Math.PI / 2); rb.translate((4 + dx) * k * mm, (Hc + 6 * k) * mm, 0); const rm = tagMesh(rb, 'cap'); rm.userData.noSoft = true; g.add(rm); }
+  { const s = new THREE.Shape(); bsRRPath(s, 0, (by + 1.6) * mm, (bw + 7) * mm, 6.5 * mm, 2 * mm); const q = new THREE.Path(); bsRRPath(q, 0, (by + 1.6) * mm, (bw + 2) * mm, 3.4 * mm, 1 * mm); s.holes.push(q);
+    const mb = new THREE.ExtrudeGeometry(s, { depth: 1.8 * mm, bevelEnabled: true, bevelThickness: 0.3 * mm, bevelSize: 0.3 * mm, bevelSegments: 2, curveSegments: 12 });
+    mb.rotateY(Math.PI / 2); mb.translate((X1 - 0.8) * mm, 0, 0); g.add(bsCrease(tagMesh(mb, 'label'))); }
   return centreGroup(new THREE.Group().add(g));
 }
 /* ======================= STUDIO (11-26) ======================= */
@@ -26549,11 +26556,18 @@ function clapperMesh(P) {
   for (const f of [-0.25, 0.05, 0.3]) add(fsBox(W - 0.02, 0.0012, 0.003, 0, T - 0.0002, f * Dp, 'label'));
   for (const [fx, f0, f1] of [[-0.17, -0.25, 0.05], [0.17, -0.25, 0.05], [0, 0.05, 0.3]]) add(fsBox(0.003, 0.0012, (f1 - f0) * Dp, fx * W, T - 0.0002, (f0 + f1) / 2 * Dp, 'label'));
   const stripes = (addf, x0, x1, flip) => { for (let x = x0; x + ws + sh <= x1 + 1e-6; x += 2 * ws) { const pts = flip ? [[x + sh, 0], [x + sh + ws, 0], [x + ws, sh], [x, sh]] : [[x, 0], [x + ws, 0], [x + ws + sh, sh], [x + sh, sh]];
-    addf(tagMesh(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b))), { depth: 0.002, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, T - 0.0002, 0), 'label')); } };   // 2 mm proud so the stripes read in clay too (11-28)
+    addf(tagMesh(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b))), { depth: 0.002, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, T - 0.0002, 0), 'label')); } };   // 2 mm proud so the stripes read in clay too
   const F = new THREE.Group(), fa = m => { F.add(m); return m; }; fa(rwBox(W, T, sh, 0, 0, -sh / 2, 'glass')); stripes(fa, -W / 2 + 0.006, W / 2 - 0.006, true); F.position.set(0, 0, -Dp / 2); g.add(F);
   const S = new THREE.Group(), sa = m => { S.add(m); return m; }; sa(rwBox(W, T, sh, W / 2 - 0.008, 0, -sh / 2, 'glass')); stripes(sa, 0.004, W - 0.014, false);
+  // (12-07 props-basic, "flat board: no hinge") the hinge is real hardware: a steel leaf screwed onto the fixed bar and one
+  // onto the stick (it turns with it, two domed screws each), three knuckles round the pin, the pin's domed heads top and bottom
+  const hy = T, leaf = (grp, x, z) => { const m = gdSlab(0.022 * k, 0.016 * k, 0.0012, 0.002, 0.0003, 'cap'); m.position.set(x, hy - 0.0002, z); grp.add(m);
+    for (const dx of [-0.0055, 0.0055]) grp.add(bsPin(0.0019, 0.0006, 'y', x + dx * k, hy + 0.0009, z, 1, 'cap')); };
+  leaf(F, -W / 2 + 0.008 + 0.014 * k, -sh / 2); leaf(S, 0.014 * k, -sh / 2);
   S.position.set(-W / 2 + 0.008, 0, -Dp / 2 - sh); S.rotation.y = P.clap === 'shut' ? 0 : 0.45; g.add(S);
-  add(fsCyl(0.006, T + 0.003, 'y', -W / 2 + 0.008, (T + 0.003) / 2, -Dp / 2 - sh, 'cap', 14));
+  const hx = -W / 2 + 0.008, hz = -Dp / 2 - sh / 2, kn = (y0, y1) => { const c = new THREE.CylinderGeometry(0.0052, 0.0052, y1 - y0, 48); c.translate(hx, (y0 + y1) / 2, hz); add(tagMesh(c, 'cap')).userData.noSoft = true; };
+  kn(0.0004, 0.0044); kn(0.0047, 0.0083); kn(0.0086, T + 0.0028);
+  add(bsPin(0.0034, 0.001, 'y', hx, T + 0.0028, hz, 1, 'cap'));
   return centreGroup(new THREE.Group().add(g));
 }
 function dirChairMesh(P) {
@@ -26680,8 +26694,13 @@ function wrPneu(add, R, w, x, y, z) {   // a pneumatic tyre: a torus on a narrow
   add(tagMesh(new THREE.CylinderGeometry(R - w + 0.012, R - w + 0.012, w * 0.62, 32, 2).rotateZ(Math.PI / 2).translate(x, y, z), 'glass'));
   add(tagMesh(new THREE.CylinderGeometry(0.026, 0.026, w * 0.95, 24, 2).rotateZ(Math.PI / 2).translate(x, y, z), 'glass')); }
 function wrCarton(w, h, d, tape = true) {
-  const G = new THREE.Group(); G.add(rwBox(w, h, d, 0, 0, 0, 'label'));
+  // (12-07 props-basic, "plain boxes: no flaps, tape, edge crush") a closed shipping carton the way it is packed: the walls,
+  // then the two outer top flaps (4 mm board) meeting in a 1 mm seam down the middle (the groove round the top where the
+  // flaps sit on the walls), the tape across the seam and down both ends, and a shipping label on one flap.
+  const G = new THREE.Group(), t = 0.004; G.add(rwBox(w, h - t, d, 0, 0, 0, 'label'));
+  for (const q of [-1, 1]) G.add(rwBox(w / 2 - 0.0005, t, d, q * (w / 4 + 0.00025), h - t, 0, 'label'));
   if (tape) { G.add(rwBox(0.05, 0.0012, d + 0.0012, 0, h - 0.0004, 0, 'cap')); for (const q of [-1, 1]) G.add(rwBox(0.05, 0.07, 0.0012, 0, h - 0.07, q * (d / 2 + 0.0002), 'cap')); }
+  if (w >= 0.3 && d >= 0.25) G.add(rwBox(0.1, 0.0005, 0.15, w / 4 + 0.012, h - 0.0001, 0, 'liquid'));
   return G;
 }
 function sackTruckMesh(P) {
