@@ -37344,7 +37344,9 @@ function moaiF(x, y, z) {
   f = sdMin(f, sdEll(x, y, z, 0, 2.8, 0.72, 0.33, 0.07, 0.1), 0.03);
   let a = Math.min(sdCap(ax, y, z, [0.88, 1.75, -0.05], [0.9, 0.75, 0.2], 0.1), sdCap(ax, y, z, [0.9, 0.75, 0.2], [0.35, 0.5, 0.6], 0.08), sdCap(ax, y, z, [0.35, 0.5, 0.61], [0.1, 0.42, 0.66], 0.06));
   f = sdMin(f, a, 0.05);
-  a = Math.min(sdEll(ax, y, z, 0.3, 3.72, 0.66, 0.26, 0.12, 0.2), sdEll(ax, y, z, 0.17, 2.96, 0.9, 0.06, 0.04, 0.08), sdEll(x, y, z, 0, 2.72, 0.8, 0.34, 0.025, 0.12), sdEll(ax, y, z, 0.85, 3.3, 0, 0.05, 0.45, 0.09));
+  // (12-07 bath) the eye sockets stop 0.13 m from the middle: they met over the nose root and pinched it to a thin
+  // stalk hanging from the brow; the nose now runs down from the brow as one tapering wedge
+  a = Math.min(sdMax(sdEll(ax, y, z, 0.3, 3.72, 0.66, 0.26, 0.12, 0.2), 0.13 - ax, 0.04), sdEll(ax, y, z, 0.17, 2.96, 0.9, 0.06, 0.04, 0.08), sdEll(x, y, z, 0, 2.72, 0.8, 0.34, 0.025, 0.12), sdEll(ax, y, z, 0.85, 3.3, 0, 0.05, 0.45, 0.09));
   return sdMax(f, -a, 0.04); }
 const MOAI_ZONES = 'Zones colours: blue = the stone figure, green = the ground mound or the stone platform, red = the red stone topknot.';
 const MOAI_DEF = { kind: 'buried', size: 1 };
