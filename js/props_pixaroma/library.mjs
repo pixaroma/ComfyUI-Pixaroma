@@ -8494,7 +8494,7 @@ function headphonesMesh(P) {
   const band = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 64, 0.005, 10, false); band.scale(1, 1, 3.2); add(tagMesh(band, 'cap'));
   const cus = []; for (let i = 4; i <= 12; i++) { const a = Math.PI * i / 16; cus.push(v3(-Math.cos(a) * (hx + cd / 2 - 0.008), top + Math.sin(a) * (bandH - 0.008), 0)); }
   const cg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cus), 40, 0.006, 10, false); cg.scale(1, 1, 2.6); add(tagMesh(cg, 'label'));
-  if (P.pose === 'flat') g.rotation.x = -Math.PI / 2 * 0.98;
+  if (P.pose === 'flat') g.rotation.x = -Math.PI / 2 * 1.019;   // (12-07 hunt) 91.7 deg: at 88.2 it lay on the band and the cups' upper rims with its weight past them and would roll 3.5 deg (geo TIP)
   return centreGroup(new THREE.Group().add(g));
 }
 function speakerMesh(P) {
