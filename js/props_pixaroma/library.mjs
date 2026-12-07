@@ -27148,7 +27148,11 @@ function fiRod(g, x0, z0) {
   a(lbAt(fmRoundBox(0.026, 0.05, 0.01, 0.004, 0.003, null, 'glass'), 0.3, -0.055, 0));   // (12-07 bath) the reel foot and crank arm rounded (they were sharp blocks)
  a(tagMesh(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 24, 2).rotateZ(-Math.PI / 2).translate(0.3, -0.075, 0), 'glass'));
   a(tagMesh(new THREE.CylinderGeometry(0.022, 0.03, 0.03, 24).rotateZ(-Math.PI / 2).translate(0.345, -0.075, 0), 'glass'));
-  a(lbAt(fmRoundBox(0.01, 0.01, 0.06, 0.004, 0.003, null, 'glass'), 0.29, -0.081, 0.055)); a(fsCyl(0.008, 0.025, 'y', 0.29, -0.06, 0.085, 'cap', 10));
+  a(lbAt(fmRoundBox(0.01, 0.01, 0.06, 0.004, 0.003, null, 'glass'), 0.29, -0.081, 0.055));
+  // (12-07 bath) the bail: a 3.6 mm wire half-hoop from a pivot boss on one side of the rotor, over and in front of the
+  // spool, to the boss on the other side (it had none, so the reel read as two drums)
+  a(tagMesh(new THREE.TorusGeometry(0.031, 0.0018, 8, 32, Math.PI).rotateY(Math.PI / 2).rotateZ(-0.6).translate(0.335, -0.075, 0), 'glass'));
+  for (const sz of [-1, 1]) a(tagMesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.011, 12).rotateX(Math.PI / 2).translate(0.335, -0.075, sz * 0.0275), 'glass')); a(fsCyl(0.008, 0.025, 'y', 0.29, -0.06, 0.085, 'cap', 10));
   for (const [x, R] of [[0.7, 0.012], [1.1, 0.01], [1.5, 0.008], [1.85, 0.007], [2.15, 0.006], [2.4, 0.005], [2.62, 0.004]]) { const rr = 0.009 - 0.0075 * x / L; a(tagMesh(new THREE.TorusGeometry(R, 0.0015, 6, 45).rotateY(Math.PI / 2).translate(x, -(rr + R - 0.0005), 0), 'glass')); }
   r.rotation.z = al; const c = Math.cos(al), s = Math.sin(al), rb = 0.009 - 0.0075 * 0.45 / L;
   r.position.set(x0 - 0.45 * c, 0.33 + rb - 0.001 - 0.45 * s, z0); g.add(r);
