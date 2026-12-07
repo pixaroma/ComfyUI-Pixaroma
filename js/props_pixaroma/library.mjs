@@ -47035,74 +47035,147 @@ function lshipMesh(P) {
       line([0.2, yY, s * 5.95], gw(-10, s));   // a brace from the yard's end aft to the quarter, high over the shields and the steering oar
       line(cn, gw(-9, s)); line(cn, gw(9.3, s)); } }   // a sheet aft and a tack forward from each lower corner, made fast beyond the row of shields (inside it they ran through the shields' tops)
   g.scale.setScalar(clamp(+P.size || 1, 0.01, 1.2)); return centreGroup(new THREE.Group().add(g)); }
-// ---- AQUILA: a Roman legion eagle standard (about 2.4 m): a golden eagle with raised wings on a thunderbolt atop a
-// pole hung with a plaque, a wreath and round medals, on a cross stand
-// (12-04 night, sheet 7 looked over: the wings read as stepped pixel blocks) the eagle REBUILT from a model sheet
-// (output\claude_output\props_node_2026_11\props_refs_1204\aquila_views.png, Codex), its front view measured: the wings
-// RAISED high (the tips 0.52 m up, above the head, 0.3 m out), each a FAN of 14 separate feathers (egg outlines, long
-// primaries up-and-out at the top, short secondaries hanging down-and-out by the body) over a covert patch and an arm,
-// leaning back 15 deg; the body an upright egg with a full chest, the head turned to its right with a hooked beak, a
-// tail fanned down behind, feathered legs with talons round a thunderbolt bundle. The body is a 3.5 mm shape field, the
-// wings meshes (in a field the feather lobes came out as steps)
-const aqAP = (t, s, u) => [0.008 + t * 0.78 + s * 0.616, 0.228 - t * 0.12 + u, 0.02 + t * 0.61 - s * 0.788];   // a point on the eagle's turned head (hc + t d + s side + u up)
-function aquiF2(x, y, z) {
-  const ax = Math.abs(x), hc = [0.008, 0.228, 0.02], d = [0.78, -0.12, 0.61];
-  let f = sdEll(x, y, z, 0, 0.12, 0.005, 0.05, 0.085, 0.055);   // the body
-  f = sdMin(f, sdEll(x, y, z, 0, 0.07, 0.016, 0.045, 0.045, 0.045), 0.02);   // the belly over the legs
-  f = sdMin(f, sdEll(x, y, z, hc[0], hc[1], hc[2], 0.033, 0.032, 0.037), 0.025);   // the head on its neck
-  // (12-07 hunt) the head's features on its own axes (aqAP: forward, to its side, up; it is turned to its right): a beak
-  // deep at the root tapering to a hook curling down, brow ridges over carved eye sockets (a ball with a blunt round beak
-  // read as a chick)
-  f = sdMin(f, sdRConeF(x, y, z, aqAP(0.016, 0, 0.003), aqAP(0.05, 0, -0.003), 0.014, 0.0065), 0.006);   // the beak
-  f = sdMin(f, sdCap(x, y, z, aqAP(0.049, 0, -0.001), aqAP(0.056, 0, -0.014), 0.0052), 0.005);   // its hook
-  for (const sg of [-1, 1]) { f = sdMin(f, sdCap(x, y, z, aqAP(-0.004, sg * 0.024, 0.017), aqAP(0.024, sg * 0.019, 0.013), 0.0065), 0.006);   // a brow ridge
-    f = sdMax(f, -sdEll(x, y, z, ...aqAP(0.013, sg * 0.029, 0.005), 0.0065, 0.0065, 0.0065), 0.0045); }   // an eye socket under it (soft rim: a sharp one read as a goggle)
-  f = sdMin(f, sdEll(x, y, z, 0, 0.035, -0.055, 0.034, 0.055, 0.011), 0.012);   // the tail, fanned down behind
-  f = sdMin(f, sdCap(ax, y, z, [0.024, 0.065, 0.018], [0.026, 0.024, 0.028], 0.012), 0.01);   // the feathered legs
-  for (const [dz, dy] of [[0.018, -0.012], [0.012, -0.014], [-0.012, -0.008]]) f = sdMin(f, sdCap(ax, y, z, [0.026, 0.022, 0.028], [0.026 + 0.004, 0.022 + dy, 0.028 + dz], 0.0042), 0.003);   // the talons round the bolt
-  f = sdMin(f, sdCap(x, y, z, [-0.085, 0.012, 0.024], [0.085, 0.012, 0.024], 0.013), 0.004);   // the thunderbolt bundle
-  for (const s of [-1, 1]) { const zig = [[0.085, 0.012], [0.1, 0.03], [0.108, 0.006], [0.125, 0.024]];   // a zigzag bolt off each end
-    for (let i = 1; i < zig.length; i++) f = Math.min(f, sdCap(x, y, z, [s * zig[i - 1][0], zig[i - 1][1], 0.024], [s * zig[i][0], zig[i][1], 0.024], 0.0045)); }
-  return Math.max(f, -y); }
-const AQUI_WING = {};
-function aquiWingGeo() {
-  if (AQUI_WING.g) return AQUI_WING.g;
-  const feather = (L, b, fr) => { const pts = []; for (let i = 0; i < 40; i++) { const t = 2 * Math.PI * i / 40, c = Math.cos(t), a = c < 0 ? fr * L : (1 - fr) * L; pts.push(new THREE.Vector2(fr * L + a * c, b * Math.sin(t))); }
-    return new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: 0.002, bevelEnabled: true, bevelThickness: 0.0015, bevelSize: 0.0012, bevelSegments: 1, curveSegments: 4 }); };
-  const parts = [], C = [0.1, 0.27], N = 14;
-  for (const s of [1, -1]) {
-    for (let k = 0; k < N; k++) { const th = (62 - 132 * k / (N - 1)) * Math.PI / 180, L = th > 0.26 ? 0.17 + 0.07 * (th - 0.26) / 0.82 : 0.12 + 0.05 * (th + 1.22) / 1.48, b = th > 0.6 ? 0.016 : 0.019;
-      const bx = C[0] + 0.05 * Math.cos(th), by = C[1] + 0.05 * Math.sin(th), a = s > 0 ? th : Math.PI - th;
-      parts.push(feather(L, b, 0.58).rotateZ(a).translate(s * bx, by, -0.014 - 0.0026 * k));   // each a little behind the one before: shingled
-      const cx = C[0] + 0.022 * Math.cos(th), cy = C[1] + 0.022 * Math.sin(th);   // the coverts: a second, shorter fan in front (a disc read as a plate)
-      parts.push(feather(0.46 * L, 0.019, 0.55).rotateZ(a).translate(s * cx, cy, -0.006 - 0.0016 * k)); }
-    // the wing root: a FLAT oval (thin front to back) from inside the body to under the coverts, behind them (a round
-    // limb in front read as an arm holding up a fan; a round stub as a raised arm)
-    const A = new THREE.Vector3(s * 0.035, 0.175, -0.02), B = new THREE.Vector3(s * 0.09, 0.25, -0.028), dv = B.clone().sub(A);
-    parts.push(new THREE.SphereGeometry(1, 18, 12).scale(0.034, dv.length() / 2 + 0.018, 0.016).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dv.clone().normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2)); }
-  return (AQUI_WING.g = tcMerge(parts).translate(0, -0.18, 0).rotateX(-0.26).translate(0, 0.18, 0));   // leaning back 15 deg from the shoulders
-}
-const AQUI_ZONES = 'Zones colours: yellow = the golden eagle, the medals and the wreath, blue = the pole and the plaque, green = the stand.';
-const AQUI_DEF = { size: 1, stand: 'on' };
-const AQUI_PRESETS = [['Roman eagle standard', {}], ['Small eagle standard', { size: 0.4 }]];
-const AQUI_TABS = [{ id: 'shape', name: 'Standard', rows: [srow('size', 'Size', 0.2, 1.3, 0.01), NOSTAND()] }];
-const aquiWords = P => `A Roman legion eagle standard (aquila) about ${myLen(2.4 * P.size)} tall: a golden eagle with its wings raised standing on a thunderbolt on top of a pole, a plaque, a laurel wreath and three round medals hung on the pole below it${P.stand === 'none' ? ', the iron spike at the foot of the pole planted in the ground' : ', on a cross-footed stand'}.`;
+// ---- AQUILA: a Roman legion eagle standard (about 2.4 m), and the legion's other standard, the signum (12-07 bath, QUEUE
+// ITEM Q4, the user at 374 %: "a blob bird (a pigeon shape) with a ball eye stuck on and a bent tube for a beak; the
+// talons tubes with bent sticks; the wings flat feather slabs"; and the two presets were the same thing at two sizes).
+// The EAGLE after the Roman aquila on coins and reliefs: an upright eagle with a full chest, its wings RAISED and spread,
+// its head turned to one side: a skull field on a fine 1.4 mm grid (a brow shelf over each eye, the eye in a socket under
+// it, the cere at the beak's root, the gape line running back under the eye) on a body field (chest, back, shoulders,
+// feathered legs, 2.5 mm); a hooked beak LOFTED along its culmen (an upper mandible curling down to a sharp hook over a
+// shorter lower one); the wings ~50 real feathers each (a lofted vane with a midrib, cambered, bent back at the tip): 10
+// primaries fanning up from the hand, 10 secondaries out from the forearm, a row of greater coverts and two rows of lesser
+// coverts over their roots, the bony leading edge; a fanned tail; four-toed feet whose talons WRAP the grip of Jupiter's
+// thunderbolt (a banded spindle with three zigzag bolts and arrowheads at each end) on the round plinth. The SIGNUM: a
+// spearhead over a crossbar hung with cords, a laurel wreath, a crescent and six round medals (phalerae) down the pole
+const AQ_HD = [0.6, -0.12, 0.79], AQ_H = [0.01, 0.243, 0.024];   // the head's forward axis (turned to one side, a little down) and its centre
+const aqFr = (() => { const f = new THREE.Vector3(...AQ_HD).normalize(), s = new THREE.Vector3(0, 1, 0).cross(f).normalize(), u = f.clone().cross(s).normalize(); return { f, s, u }; })();
+const aqHP = (F, S, U) => [AQ_H[0] + F * aqFr.f.x + S * aqFr.s.x + U * aqFr.u.x, AQ_H[1] + F * aqFr.f.y + S * aqFr.s.y + U * aqFr.u.y, AQ_H[2] + F * aqFr.f.z + S * aqFr.s.z + U * aqFr.u.z];   // a point in the head's frame
+function aqHeadF(x, y, z) { const qx = x - AQ_H[0], qy = y - AQ_H[1], qz = z - AQ_H[2], { f, s, u } = aqFr;
+  const F = qx * f.x + qy * f.y + qz * f.z, S = qx * s.x + qy * s.y + qz * s.z, U = qx * u.x + qy * u.y + qz * u.z, aS = Math.abs(S);
+  let d = sdEllF(S, U, F, 0, 0.001, -0.002, 0.0225, 0.0215, 0.034);   // the skull: flat-topped, long front to back (a round one read as an owl)
+  d = sdMin(d, sdEllF(S, U, F, 0, 0.004, 0.025, 0.0125, 0.0115, 0.009), 0.006);   // the cere at the beak's root
+  d = sdMin(d, sdCap(aS, U, F, [0.0155, 0.0118, -0.006], [0.0135, 0.0102, 0.026], 0.0072), 0.005);   // the brow shelf over each eye, jutting forward: the eagle's frown
+  d = sdMax(d, -sdEllF(aS, U, F, 0.0228, 0.0015, 0.011, 0.0068, 0.006, 0.0075), 0.002);   // the eye socket under it
+  d = sdMax(d, -sdCap(aS, U, F, [0.0158, -0.0078, 0.031], [0.0195, -0.0042, 0.009], 0.0017), 0.0012);   // the gape line back from the beak
+  return sdMin(d, sdRConeF(x, y, z, [0.003, 0.2, 0.012], [AQ_H[0], AQ_H[1] - 0.004, AQ_H[2] - 0.004], 0.018, 0.0235), 0.012); }   // the upper neck, inside the body's neck below
+function aqBodyF(x, y, z) { const ax = Math.abs(x);
+  let d = sdEll(x, y, z, 0, 0.115, 0.012, 0.048, 0.062, 0.046);   // the belly
+  d = sdMin(d, sdEll(x, y, z, 0, 0.158, 0.03, 0.047, 0.05, 0.043), 0.03);   // the full chest, forward
+  d = sdMin(d, sdEll(x, y, z, 0, 0.16, -0.012, 0.046, 0.058, 0.036), 0.025);   // the back between the shoulders
+  d = sdMin(d, sdEll(ax, y, z, 0.036, 0.185, -0.008, 0.02, 0.022, 0.024), 0.015);   // the shoulders, where the wings root
+  d = sdMin(d, sdRConeF(x, y, z, [0, 0.165, 0.012], [0.006, 0.232, 0.019], 0.03, 0.021), 0.02);   // the neck, up into the head
+  d = sdMin(d, sdRConeF(ax, y, z, [0.03, 0.105, 0.018], [0.024, 0.044, 0.026], 0.021, 0.013), 0.012);   // the feathered legs down to the ankles
+  return sdMin(d, sdEll(x, y, z, 0, 0.075, -0.03, 0.03, 0.035, 0.022), 0.02); }   // the under-tail, where the tail roots
+// one feather (local: along +y from its quill at 0 to its tip at L, the vane across x, its front +z): a lofted vane, its
+// edges 0.3 mm thin (a narrow strip between front and back, so each face keeps its own normal), a raised
+// midrib, a little camber, bending back toward the tip
+function aqFeather(L, W, th = 0.0012, bend = 0.08) { const xs = [-1, -0.62, -0.25, 0, 0.25, 0.62, 1], rows = [];
+  for (let i = 0; i <= 12; i++) { const t = i / 12, w = W * Math.max(0.18, Math.sin(Math.PI * Math.pow(t, 0.75))), c = 0.04 * w, zb = -bend * L * t * t, y = L * t;
+    const zf = k => zb + c * (1 - k * k) + (k === 0 ? 0.0006 : 0), F = xs.map(k => [k * w / 2, y, zf(k)]), B = xs.slice().reverse().map(k => [k * w / 2, y, zf(k) - 0.0003 - th * (1 - k * k)]);
+    rows.push([...F, F[6], B[0], ...B, B[6], F[0]]); }   // each edge a 0.3 mm strip between DUPLICATED points: the front, the edge and the back each keep their own normals (a shared edge averaged them and lit the strip from both sides)
+  return swLoops(rows, COL.label, false).geometry; }
+const AQ_GEO = {};
+// the eagle's feathers (wings and tail) as ONE mesh, built once
+function aqFeathers() { if (AQ_GEO.f) return AQ_GEO.f;
+  const parts = [], V = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], R = Math.PI / 180;
+  const place = (geo, P0, Y, Z) => { const X = Y.clone().cross(Z).normalize(), Zn = X.clone().cross(Y).normalize(); return geo.applyMatrix4(new THREE.Matrix4().makeBasis(X, Y, Zn).setPosition(P0)); };
+  for (const s of [-1, 1]) { const Sh = new THREE.Vector3(s * 0.042, 0.19, -0.014), eu = new THREE.Vector3(s * Math.cos(0.3), 0, -Math.sin(0.3)), ev0 = new THREE.Vector3(0, 1, -0.2).normalize(), ev = ev0.clone().addScaledVector(eu, -ev0.dot(eu)).normalize();
+    let en = eu.clone().cross(ev).normalize(); if (en.z < 0) en.negate();
+    const at = (uv, dz) => Sh.clone().addScaledVector(eu, uv[0]).addScaledVector(ev, uv[1]).addScaledVector(en, dz), dir = a => eu.clone().multiplyScalar(Math.cos(a)).addScaledVector(ev, Math.sin(a)).normalize();
+    const elbow = [0.04, 0.05], wrist = [0.085, 0.1], tip = [0.112, 0.162];
+    for (let k = 0; k <= 9; k++) parts.push(place(aqFeather(0.12 + 0.07 * Math.pow(k / 9, 0.8), 0.028), at(V(wrist, tip, k / 9), 0.0014 * (9 - k)), dir((30 + 56 * k / 9) * R), en));   // the primaries fanning up from the hand
+    for (let j = 0; j <= 9; j++) parts.push(place(aqFeather(0.105 - 0.02 * j / 9, 0.03), at(V(wrist, [0.012, 0.018], j / 9), 0.0014 * (10 + j)), dir((20 - 55 * j / 9) * R), en));   // the secondaries out from the forearm
+    for (let i = 0; i <= 11; i++) parts.push(place(aqFeather(0.05, 0.026, 0.0011, 0.03), at(V([0.012, 0.03], V(wrist, tip, 0.5), i / 11), 0.029 + 0.0012 * i), dir((-20 + 80 * i / 11) * R), en));   // the greater coverts over their roots
+    for (let r = 0; r < 2; r++) for (let i = 0; i <= 7; i++) parts.push(place(aqFeather(0.028, 0.018, 0.001, 0.04), at(V([0.006 + 0.009 * r, 0.014 + 0.012 * r], [0.078 + 0.006 * r, 0.098 + 0.008 * r], i / 7), 0.044 + 0.005 * r + 0.0008 * i), dir((-10 + 50 * i / 7) * R), en));   // the lesser coverts, two rows
+  }   // (no tube for the wing's bony edge: in front of the feathers it read as a stubby arm out of the shoulder; the coverts make the edge)
+  // the contour feathers: staggered rows laid ON the body's surface (found by marching in from outside), pointing down,
+  // overlapping like scales, bent to follow the curve: the chest, the belly and the front of the legs
+  for (let row = 0; row < 11; row++) { const y = 0.2 - 0.0125 * row, n = 9;
+    for (let k = 0; k < n; k++) { const a = (-72 + 144 * (k + (row % 2 ? 0.5 : 0)) / n) * R; if (Math.abs(a) > 76 * R) continue;
+      const O = new THREE.Vector3(0, y, 0.012), dv = new THREE.Vector3(Math.sin(a), 0, Math.cos(a)); let r = 0.11, hit = null;
+      for (; r > 0; r -= 0.0015) { const q = O.clone().addScaledVector(dv, r); if (aqBodyF(q.x, q.y, q.z) < 0) { hit = q; break; } }
+      if (!hit) continue; const e = 0.0005, N = new THREE.Vector3(aqBodyF(hit.x + e, hit.y, hit.z) - aqBodyF(hit.x - e, hit.y, hit.z), aqBodyF(hit.x, hit.y + e, hit.z) - aqBodyF(hit.x, hit.y - e, hit.z), aqBodyF(hit.x, hit.y, hit.z + e) - aqBodyF(hit.x, hit.y, hit.z - e)).normalize();
+      if (N.z < 0.15) continue; const Y = new THREE.Vector3(0, -1, 0).addScaledVector(N, N.y).normalize();
+      parts.push(place(aqFeather(0.024, 0.019, 0.0009, 0.22), hit.clone().addScaledVector(N, 0.0004).addScaledVector(Y, -0.006), Y, N)); } }
+  const T0 = new THREE.Vector3(0, 0.07, -0.042), td = new THREE.Vector3(0, -0.55, -0.83).normalize(), tn = new THREE.Vector3(0, 0.83, -0.55).normalize().negate(), tx = new THREE.Vector3(1, 0, 0);
+  for (let k = 0; k <= 8; k++) { const a = (-36 + 9 * k) * R, Y = td.clone().multiplyScalar(Math.cos(a)).addScaledVector(tx, Math.sin(a)).normalize();
+    parts.push(place(aqFeather(0.08 - 0.012 * Math.abs(k - 4) / 4, 0.02, 0.0012, 0.03), T0.clone().addScaledVector(tn, -0.0009 * Math.abs(k - 4)), Y, tn)); }   // the tail, fanned down behind
+  return (AQ_GEO.f = mergeIdx(parts)); }   // indexed (tcMerge's non-indexed copy tripled the 200 feathers' vertices)
+// the beak: an upper mandible lofted along its culmen curling down to a sharp hook, over a shorter lower mandible
+function aqBeak() { if (AQ_GEO.b) return AQ_GEO.b; const { s } = aqFr, out = [];
+  const loft = (cul, wf, hf, sgn) => { const P = cul.map(([F, U]) => new THREE.Vector3(...aqHP(F, 0, U))), c = new THREE.CatmullRomCurve3(P), rows = [];
+    for (let i = 0; i <= 30; i++) { const t = i / 30, p = c.getPointAt(t), T = c.getTangentAt(t), n = s.clone().cross(T).normalize().multiplyScalar(sgn), w = wf(t), h = hf(t);
+      const sec = [[0, 0], [0.55, 0.12], [1, 0.45], [0.95, 0.85], [0.6, 1], [0, 0.88], [-0.6, 1], [-0.95, 0.85], [-1, 0.45], [-0.55, 0.12]];
+      const lp = sec.map(([a, b]) => [p.x + s.x * a * w + n.x * b * h, p.y + s.y * a * w + n.y * b * h, p.z + s.z * a * w + n.z * b * h]); rows.push(sgn > 0 ? lp : lp.reverse()); }
+    return swLoops(rows, COL.label, false).geometry; };
+  out.push(loft([[0.022, 0.009], [0.034, 0.0105], [0.044, 0.0095], [0.052, 0.005], [0.057, -0.002], [0.058, -0.009], [0.055, -0.015], [0.051, -0.018]], (t) => 0.0085 * Math.pow(1 - t, 0.8) + 0.0004, (t) => 0.016 * Math.pow(1 - t, 0.7) + 0.0006, 1));
+  out.push(loft([[0.024, -0.011], [0.036, -0.0122], [0.044, -0.0112]], (t) => 0.0074 * Math.pow(1 - t, 0.6) + 0.0006, (t) => 0.0068 * Math.pow(1 - t, 0.5) + 0.0006, -1));   // the lower mandible, short and tucked under the hook (longer, it stuck out below it as a thin wedge)
+  return (AQ_GEO.b = mergeIdx(out)); }
+// the feet: three front toes over the thunderbolt's grip and the hind toe round its back, each ending in a hooked claw
+function aqTalons(yc, zc, gr) { const parts = [], R = Math.PI / 180;
+  for (const sx of [-1, 1]) { const x0 = sx * 0.024, on = (x, a) => { const Rw = gr(Math.abs(x)) + 0.0044 - 0.0012; return new THREE.Vector3(x, yc + Rw * Math.sin(a * R), zc + Rw * Math.cos(a * R)); };   // each toe pressed 1.2 mm onto the grip's own radius where it lies (one radius left 1 mm gaps where the grip is thinner)
+    for (const dx of [-0.0085, 0, 0.0085]) { const x1 = x0 + dx * 1.25, pts = [new THREE.Vector3(x0 + dx * 0.3, 0.046, 0.019), new THREE.Vector3(x0 + dx * 0.8, 0.036, 0.0185), on(x1, 82), on(x1, 50), on(x1, 15), on(x1, -18), on(x1, -35)];   // from behind the grip's top, arching over it and down its front in one direction (a path doubling back twisted the tube)
+      parts.push(gaTube(pts, (t) => t < 0.72 ? 0.0044 - 0.0008 * t : 0.0032 * Math.pow((1 - t) / 0.28, 0.8) + 0.0007, 12, COL.label, 40).geometry); }   // (the claw's tip 0.7 mm: at 0.3 its last rings' slivers were lit from both sides)
+    const hp = [new THREE.Vector3(x0, 0.044, 0.021), new THREE.Vector3(x0, 0.035, 0.0162), on(x0, 125), on(x0, 152), on(x0, 185), on(x0, 212)];   // the hind toe clear of the middle front toe (they crossed)
+    parts.push(gaTube(hp, (t) => t < 0.7 ? 0.0046 - 0.0008 * t : 0.0034 * Math.pow((1 - t) / 0.3, 0.8) + 0.0007, 12, COL.label, 40).geometry); }
+  return mergeIdx(parts); }
+// Jupiter's thunderbolt: a banded spindle (its grip) and at each end three zigzag bolts with arrowheads, fanned
+const AQ_GRIP = [[0.0003, -0.056], [0.0068, -0.056], [0.0076, -0.052], [0.0088, -0.042], [0.0124, -0.031], [0.0124, -0.027], [0.0102, -0.024], [0.0108, -0.006], [0.0112, 0], [0.0108, 0.006], [0.0102, 0.024], [0.0124, 0.027], [0.0124, 0.031], [0.0088, 0.042], [0.0076, 0.052], [0.0068, 0.056], [0.0003, 0.056]];   // the thunderbolt's grip (r, along its axis)
+const aqGripR = a => { for (let i = 8; i < AQ_GRIP.length - 1; i++) { const [r0, y0] = AQ_GRIP[i], [r1, y1] = AQ_GRIP[i + 1]; if (a >= y0 && a <= y1) return r0 + (r1 - r0) * (a - y0) / (y1 - y0); } return 0.0068; };   // its radius at a distance from the middle
+function aqBolt(yc, zc) { const parts = [], L2 = 0.056;
+  parts.push(fdLathe(AQ_GRIP, 40).rotateZ(-Math.PI / 2).translate(0, yc, zc));
+  for (const sx of [-1, 1]) for (const a of [0.52, 0, -0.44]) { const D = new THREE.Vector3(sx * Math.cos(a), Math.sin(a), 0), Pp = new THREE.Vector3(-D.y, D.x, 0), E = new THREE.Vector3(sx * (L2 - 0.006), yc, zc), pts = [E];
+    for (let k = 1; k <= 4; k++) pts.push(E.clone().addScaledVector(D, 0.014 * k).addScaledVector(Pp, (k % 2 ? 0.0055 : -0.0055) * (k < 4 ? 1 : 0)));
+    for (let k = 1; k < pts.length; k++) { const m = chBar(pts[k - 1], pts[k], 0.0026, 0.0026, 10, 'label', false); m.updateMatrix(); parts.push(m.geometry.clone().applyMatrix4(m.matrix)); }   // (the bar's place is on the mesh, not in its geometry)
+    const tip = pts[pts.length - 1]; parts.push(new THREE.ConeGeometry(0.0055, 0.014, 16).translate(0, 0.007, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), D)).translate(tip.x, tip.y, tip.z)); }
+  return mergeIdx(parts); }
+// a laurel wreath facing forward: the ring and two branches of paired leaves running up both sides to meet at the top
+// (a plain ring read as a ring, not a wreath)
+function aqWreath(R0, rt, y, z) { const parts = [new THREE.TorusGeometry(R0, rt, 10, 56)], N = 10;
+  for (let i = 0; i < N; i++) for (const side of [-1, 1]) { const th = -Math.PI / 2 + side * (Math.PI * (i + 0.5) / N) * 0.97, c = Math.cos(th), sn = Math.sin(th), tx = -sn * side, ty = c * side;
+    for (const o of [-1, 1]) { const ang = Math.atan2(-tx, ty) + o * 0.55, leaf = new THREE.SphereGeometry(1, 12, 8).scale(0.0058, 0.016, 0.0022).translate(0, 0.012, 0).rotateZ(ang);   // a leaf from its stalk, angled off the branch
+      parts.push(leaf.translate(R0 * c + o * 0.003 * c, R0 * sn + o * 0.003 * sn, rt * 0.75)); } }
+  return mergeIdx(parts).translate(0, y, z); }
+const AQUI_ZONES = 'Zones colours: yellow = the golden eagle or the spearhead, the medals, the crescent and the wreath, blue = the pole, the crossbar, the cords and the plaque, green = the stand.';
+const AQUI_DEF = { kind: 'aquila', size: 1, stand: 'on' };
+const AQUI_PRESETS = [['Roman eagle standard', {}], ['Roman legion signum', { kind: 'signum' }]];
+const AQUI_TABS = [{ id: 'shape', name: 'Standard', rows: [{ k: 'kind', l: 'Kind', type: 'choice', opts: [['aquila', 'Eagle standard (aquila)'], ['signum', 'Legion standard with medals (signum)']] }, srow('size', 'Size', 0.2, 1.3, 0.01), NOSTAND()] }];
+const aquiWords = P => (P.kind === 'signum'
+  ? `A Roman legion standard (signum) about ${myLen(2.4 * P.size)} tall: a pole topped by a leaf-shaped spearhead over a crossbar hung with cords, a laurel wreath, a crescent and six round medals (phalerae) down its front`
+  : `A Roman legion eagle standard (aquila) about ${myLen(2.4 * P.size)} tall: a golden eagle with its wings raised and spread and its head turned, a hooked beak, its talons gripping Jupiter's thunderbolt on a round plinth on top of a pole, a plaque and a laurel wreath on the pole below it`)
+  + (P.stand === 'none' ? ', the iron spike at the foot of the pole planted in the ground.' : ', on a cross-footed stand.');
 function aquiMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, top = 2.03;
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, top = 2.03, sig = P.kind === 'signum';
   if (P.stand !== 'none') {   // (12-07) "No stand": the pole alone, upright on its end (to be carried)
   for (const a of [0, Math.PI / 2]) add(tagMesh(roundBoxGeo(0.56, 0.05, 0.07, 0.008).rotateY(a), 'foot'));
   add(tagMesh(roundBoxGeo(0.1, 0.12, 0.1, 0.01).translate(0, 0.04, 0), 'foot')); }
   else {   // the iron spike at the pole's foot (a real aquila was planted in the ground by it): a ferrule and a 14 cm point
     add(tagMesh(new THREE.CylinderGeometry(0.023, 0.021, 0.08, 24).translate(0, 0.11, 0), 'glass'));   // 0.07-0.15: holds the pole's round end (0.08)
     add(tagMesh(new THREE.CylinderGeometry(0.021, 0.0025, 0.14, 24).translate(0, 0, 0), 'glass')); }
-  add(chBar(mdvV(0, 0.1, 0), mdvV(0, top + 0.005, 0), 0.02, 0.018, 14, 'glass', false));
-  add(tagMesh(new THREE.CylinderGeometry(0.045, 0.05, 0.03, 32).translate(0, top + 0.01, 0), 'label'));   // the round plinth on the pole top
-  const e = tagMesh(mdvSd('aquila2', aquiF2, [-0.15, -0.004, -0.08], [0.15, 0.27, 0.09], 0.0025), 'label'); e.position.y = top + 0.022; add(e);   // (12-07 hunt) 2.5 mm (3.5 had under 3 steps across the brow and the eye sockets)
-  for (const sg of [-1, 1]) { const p = aqAP(0.013, sg * 0.0255, 0.005); add(tagMesh(new THREE.SphereGeometry(0.0055, 16, 12).translate(p[0], p[1] + top + 0.022, p[2]), 'label')); }   // an eye in each socket
-  const w = tagMesh(aquiWingGeo().clone(), 'label'); w.position.y = top + 0.022; add(w);
-  add(tagMesh(roundBoxGeo(0.24, 0.12, 0.015, 0.006).translate(0, 1.7, 0.026), 'glass')); add(tagMesh(roundBoxGeo(0.2, 0.08, 0.008, 0.003).translate(0, 1.72, 0.036), 'glass'));
-  add(tagMesh(new THREE.TorusGeometry(0.07, 0.01, 8, 45).translate(0, 1.55, 0.028), 'label'));
-  for (const y of [1.38, 1.22, 1.06]) add(tagMesh(new THREE.CylinderGeometry(0.06, 0.06, 0.012, 32).rotateX(Math.PI / 2).translate(0, y, 0.022), 'label'));
+  if (sig) {   // ---- the SIGNUM: spearhead, crossbar with cords, wreath, crescent, six phalerae
+    add(chBar(mdvV(0, 0.1, 0), mdvV(0, 2.2, 0), 0.02, 0.017, 14, 'glass', false));
+    add(tagMesh(new THREE.CylinderGeometry(0.0135, 0.0175, 0.07, 24).translate(0, 2.225, 0), 'label'));   // the spearhead's socket over the pole's end
+    add(tagMesh(fdLathe([[0.0003, 0], [0.012, 0.004], [0.026, 0.04], [0.03, 0.07], [0.024, 0.11], [0.012, 0.15], [0.0003, 0.18]], 32).scale(1, 1, 0.22).translate(0, 2.255, 0), 'label'));   // the leaf-shaped blade, flat, its midrib the lathe's ridge
+    for (const sx of [-1, 1]) add(chBar(mdvV(0, 2.12, 0), mdvV(sx * 0.17, 2.12, 0), 0.0085, 0.0085, 12, 'glass', false));   // the crossbar through the pole, as two arms from its middle (one lathe rod has no vertices where it passes the pole: it read as loose)
+    for (const sx of [-1, 1]) { add(tagMesh(new THREE.SphereGeometry(0.014, 16, 12).translate(sx * 0.175, 2.12, 0), 'label'));
+      for (const dx of [-0.05, 0.02]) { const x = sx * (0.15 + dx), c = [mdvV(x, 2.112, 0), mdvV(x + sx * 0.008, 1.98, 0.006), mdvV(x + sx * 0.004, 1.87, 0.004)];
+        add(chTube(c, 0.0028, COL.glass, 8, 40)); add(tagMesh(new THREE.SphereGeometry(1, 14, 10).scale(0.011, 0.02, 0.004).translate(c[2].x, c[2].y - 0.018, c[2].z), 'label')); } }   // a cord ending in an ivy leaf
+    add(tagMesh(aqWreath(0.075, 0.011, 1.95, 0.029), 'label'));   // the laurel wreath on the pole's front
+    add(tagMesh(new THREE.TorusGeometry(0.048, 0.009, 10, 40, Math.PI).rotateZ(Math.PI).translate(0, 1.85, 0.027), 'label'));   // the crescent (lunula), its horns up
+    for (const sx of [-1, 1]) add(tagMesh(new THREE.SphereGeometry(0.0105, 16, 12).translate(sx * 0.048, 1.85, 0.027), 'label'));   // a round knob closing each horn (the arc's ends were open)
+    for (let k = 0; k < 6; k++) { const y = 1.74 - 0.14 * k;   // the phalerae: round medals with a rim and a domed boss, down the pole's front
+      add(tagMesh(fdLathe([[0.0003, 0], [0.06, 0], [0.0625, 0.002], [0.0625, 0.007], [0.059, 0.009], [0.052, 0.0085], [0.05, 0.007], [0.026, 0.008], [0.022, 0.014], [0.012, 0.02], [0.0003, 0.022]], 48).rotateX(Math.PI / 2).translate(0, y, 0.0175), 'label')); }
+  } else {   // ---- the AQUILA
+    add(chBar(mdvV(0, 0.1, 0), mdvV(0, top + 0.005, 0), 0.02, 0.018, 14, 'glass', false));
+    add(tagMesh(new THREE.CylinderGeometry(0.045, 0.05, 0.03, 32).translate(0, top + 0.01, 0), 'label'));   // the round plinth on the pole top
+    const ey = top + 0.022, E = m => { m.position.y = ey; return add(m); }, yc = 0.0135, zc = 0.022;   // the eagle's frame: 0 = 3 mm under the plinth's top
+    E(tagMesh(mdvSd('aquilaBody3', aqBodyF, [-0.07, 0.025, -0.07], [0.07, 0.265, 0.085], 0.0025), 'label'));
+    E(tagMesh(mdvSd('aquilaHead3', aqHeadF, [-0.03, 0.178, -0.015], [0.07, 0.285, 0.075], 0.0014), 'label'));
+    for (const sg of [-1, 1]) { const p = aqHP(0.0105, sg * 0.0165, 0.0015); E(tagMesh(new THREE.SphereGeometry(0.0052, 18, 14).translate(...p), 'label')); }   // an eye in each socket, its front just under the skull's line (a ball standing out of it read as stuck on)
+    E(tagMesh(aqBeak().clone(), 'label')); E(tagMesh(aqFeathers().clone(), 'label'));
+    E(tagMesh(aqTalons(yc, zc, aqGripR), 'label')); E(tagMesh(aqBolt(yc, zc), 'label'));
+    add(tagMesh(roundBoxGeo(0.24, 0.12, 0.015, 0.006).translate(0, 1.7, 0.026), 'glass')); add(tagMesh(roundBoxGeo(0.2, 0.08, 0.008, 0.003).translate(0, 1.72, 0.036), 'glass'));   // the plaque
+    add(tagMesh(aqWreath(0.07, 0.01, 1.55, 0.028), 'label')); }   // the laurel wreath
   g.scale.setScalar(clamp(+P.size || 1, 0.2, 1.3)); return centreGroup(new THREE.Group().add(g)); }
 // ---- TRILITHON: Stonehenge: two huge rough sarsen uprights with a stone lintel across their tops, or a piece of the
 // sarsen circle (three uprights, two lintels, a fallen stone); rough stones as shape fields
