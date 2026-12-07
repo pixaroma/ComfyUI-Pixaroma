@@ -29564,41 +29564,240 @@ function telescopeMesh(P) {
   return centreGroup(new THREE.Group().add(g));
 }
 function orreryMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, ys = 0.36;
-  add(fsCyl(0.18, 0.05, 'y', 0, 0.025, 0, 'label', 48)); add(tagMesh(new THREE.TorusGeometry(0.18, 0.006, 6, 64).rotateX(Math.PI / 2).translate(0, 0.05, 0), 'glass'));
-  add(fsCyl(0.07, 0.05, 'y', 0, 0.07, 0, 'glass', 32)); add(fsCyl(0.012, 0.3, 'y', 0, 0.24, 0, 'glass', 12));
-  const arm = (R, h, ang) => { const c = Math.cos(ang), s = Math.sin(ang); add(fsCyl(0.02, 0.012, 'y', 0, h, 0, 'glass', 16)); bcStrut(add, fmV(0.01 * c, h, 0.01 * s), fmV((R + 0.004) * c, h, (R + 0.004) * s), 0.008, 'glass', 0.008); return [c, s]; };
-  if (P.kind === 'tellurion') { add(tagMesh(new THREE.SphereGeometry(0.06, 32, 20).translate(0, ys, 0), 'liquid'));
-    const R = 0.21, ye = 0.33, [c, s] = arm(R, 0.15, 0.5); cnUp(add, R * c, 0.147, ye, R * s, 0.004, 'glass');
-    add(tagMesh(new THREE.SphereGeometry(0.035, 28, 18).translate(R * c, ye, R * s), 'cap')); add(tagMesh(new THREE.CylinderGeometry(0.003, 0.003, 0.1, 8, 4).rotateZ(0.41).translate(R * c, ye, R * s), 'glass'));
-    const tx = -s, tz = c; bcStrut(add, fmV(R * c - 0.005 * tx, 0.24, R * s - 0.005 * tz), fmV(R * c + 0.075 * tx, ye, R * s + 0.075 * tz), 0.005, 'glass', 0.005);
-    add(tagMesh(new THREE.SphereGeometry(0.01, 14, 10).translate(R * c + 0.075 * tx, ye, R * s + 0.075 * tz), 'glass'));
-    return centreGroup(new THREE.Group().add(g)); }
-  add(tagMesh(new THREE.SphereGeometry(0.045, 32, 20).translate(0, ys, 0), 'liquid'));
-  const PL = [[0.06, 0.11, 0.008, 0.4], [0.085, 0.135, 0.012, 1.6], [0.115, 0.16, 0.013, 2.7], [0.145, 0.185, 0.01, 3.9], [0.19, 0.21, 0.026, 5.0], [0.245, 0.235, 0.021, 5.9]];
-  PL.forEach(([R, h, pr, ang], i) => { const [c, s] = arm(R, h, ang), x = R * c, z = R * s; cnUp(add, x, h - 0.003, ys, z, 0.003, 'glass');
-    add(tagMesh(new THREE.SphereGeometry(pr, 24, 14).translate(x, ys, z), i === 4 ? 'liquid' : 'cap'));
-    if (i === 5) add(tagMesh(new THREE.CylinderGeometry(0.038, 0.038, 0.002, 40, 1).rotateZ(0.35).translate(x, ys, z), 'glass'));
-    if (i === 2) { const tx = -s, tz = c; bcStrut(add, fmV(x, ys, z), fmV(x + 0.028 * tx, ys, z + 0.028 * tz), 0.003, 'glass', 0.003); add(tagMesh(new THREE.SphereGeometry(0.005, 12, 8).translate(x + 0.028 * tx, ys, z + 0.028 * tz), 'glass')); } });
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = 0.001, D = Math.PI / 180, metal = [], ext = [], wood = [], balls = [];
+  const lath = (prof, seg = 64) => tscLathe(prof, seg), V = (x, y, z) => new THREE.Vector3(x, y, z);
+  if (P.kind === 'tellurion') {
+    // the base: turned wood with an ogee edge, a brass calendar ring on top
+    wood.push(lath([[0.0002, 0], [148, 0], [150, 1.5], [150, 9], [146, 12], [141, 15], [140, 20], [142, 25], [143, 28], [141.5, 30.5], [138, 31], [0.0002, 31]], 128));
+    metal.push(orrScaleRing(112, 136, 30.5, 33, [134, 128, 116]));
+    metal.push(lath([[0.0002, 30.6], [110.6, 30.6], [110.6, 33.4], [109.6, 35], [0.0002, 35]], 128));
+    // the pillar and the Sun
+    metal.push(lath([[0.0002, 34.6], [26, 34.6], [26, 40], [22, 44], [14, 50], [11, 58], [12.5, 64], [15, 72], [12, 84], [8, 96], [7, 130], [7, 200], [9, 204], [9, 209], [6, 212], [0.0002, 212]], 64));
+    balls.push(new THREE.SphereGeometry(0.04, 64, 48).translate(0, 0.251, 0));
+    // the arm on its hub (above the pillar's bulb), the gears, the Earth's gear case, the Earth on a post in its tilted
+    // half-meridian, the Moon arm, the crank under the hub
+    const R = 210, ya = 104, ang = 30 * D, ca = Math.cos(ang), sa = Math.sin(ang), at = r => [r * ca, ya, r * sa];
+    metal.push(lath([[6.9, ya - 14], [18, ya - 14], [19, ya - 13], [19, ya + 1], [18, ya + 2], [6.9, ya + 2]], 64));
+    { const pts = []; for (let i = 0; i <= 20; i++) pts.push(at(10 + (R - 10) * i / 20)); metal.push(orrBand(pts, () => V(-sa, 0, ca), 16, 5, 0.25)); }
+    // the gear train along the arm: the Sun gear fixed on the pillar, three idlers, the Earth's gear (centres = the two
+    // radii + 0.8, so the 1.6 mm teeth interlock; 26.8 = what is left of R; every other gear half a tooth round, so a
+    // tooth faces a gap)
+    { let c = 0; const GT = [[30, 48], [25, 40], [25, 40], [25, 40], [26.8, 42]];
+      GT.forEach(([rad, n], i) => { if (i) c += GT[i - 1][0] + rad + 0.8; metal.push(orrGear(rad, n, 4, ya + 2.4, ang + (i % 2 ? Math.PI / n : 0), i ? 0 : 7.2).translate(c * ca * k, 0, c * sa * k)); }); }
+    const ye = ya + 24 + 58, tilt = 23.4 * D, ex = R * ca, ez = R * sa;
+    metal.push(lath([[0.0002, ya + 8.4], [7.5, ya + 8.4], [7.5, ya + 12], [5, ya + 13.5], [5, ye - 38.5], [0.0002, ye - 38.5]], 32).translate(ex * k, 0, ez * k));
+    balls.push(new THREE.SphereGeometry(0.032, 64, 48).translate(ex * k, ye * k, ez * k));
+    { const ax = V(Math.sin(tilt) * ca, Math.cos(tilt), Math.sin(tilt) * sa), side = V(-sa, 0, ca), pts = []; for (let i = 0; i <= 48; i++) { const q = Math.PI * i / 48, d = ax.clone().multiplyScalar(Math.cos(q)).addScaledVector(ax.clone().cross(side).normalize(), -Math.sin(q)); pts.push([ex + d.x * 38, ye + d.y * 38, ez + d.z * 38]); }
+      const bot = V(pts[24][0], pts[24][1], pts[24][2]); metal.push(orrBand(pts, () => side, 4, 2));
+      metal.push(lbAlong(lath([[0.0002, 0], [3, 0], [3, ye - 38.5 - (ya + 23.5) - (ye - bot.y)], [0.0002, ye - 38.5 - (ya + 23.5) - (ye - bot.y)]], 32).translate(0, 0, 0), V((ex - 0) * k, (ye - 38.5) * k, ez * k), V(bot.x - ex, bot.y - (ye - 38.5), bot.z - ez)));
+      for (const s of [-1, 1]) metal.push(lbAlong(lath([[0.0002, 0], [1.5, 0], [1.5, 6.6], [0.0002, 6.6]], 24), V((ex + ax.x * s * 31) * k, (ye + ax.y * s * 31) * k, (ez + ax.z * s * 31) * k), ax.clone().multiplyScalar(s))); }
+    { const mr = 70, mq = ang + 70 * D, mx = ex + mr * Math.cos(mq), mz = ez + mr * Math.sin(mq), ym = ye - 34; const pts = []; for (let i = 0; i <= 12; i++) pts.push([ex + (mx - ex) * i / 12, ym, ez + (mz - ez) * i / 12]);
+      metal.push(lath([[4.9, ym - 4], [7.5, ym - 4], [7.5, ym + 4], [4.9, ym + 4]], 32).translate(ex * k, 0, ez * k), orrBand(pts, () => V(0, 0, 0).set(-(mz - ez), 0, mx - ex).normalize(), 6, 3));
+      metal.push(lath([[0.0002, ym], [2, ym], [2, ye - 8.6], [0.0002, ye - 8.6]], 24).translate(mx * k, 0, mz * k)); balls.push(new THREE.SphereGeometry(0.009, 40, 30).translate(mx * k, ye * k, mz * k)); }
+    // a short arm out the back of the hub with a turned wooden knob standing on its end: the handle that swings the arm
+    { const cq = ang + Math.PI, pts = []; for (let i = 0; i <= 10; i++) pts.push([(7 + 57 * i / 10) * Math.cos(cq), ya - 10, (7 + 57 * i / 10) * Math.sin(cq)]);
+      metal.push(orrBand(pts, () => V(-Math.sin(cq), 0, Math.cos(cq)), 12, 4)); wood.push(lath([[0.0002, 0], [6, 0], [7.5, 2], [8, 9], [6.5, 18], [7.5, 24], [7, 27], [0.0002, 28]], 48).translate(58 * Math.cos(cq) * k, (ya - 8.3) * k, 58 * Math.sin(cq) * k)); }
+  } else {
+    // the case: ten sides, a moulded plinth band and cornice, brass plaques and corner pilasters, ten bun feet, a crank
+    const ng = n => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = (i * 36) * D, p = [n * Math.cos(a) * k, n * Math.sin(a) * k]; if (i) s.lineTo(...p); else s.moveTo(...p); } return s; };
+    const tier = (R, y0, h, b) => new THREE.ExtrudeGeometry(ng(R), { depth: (h - 2 * b) * k, bevelEnabled: true, bevelThickness: b * k, bevelSize: b * k, bevelSegments: 3, curveSegments: 4 }).translate(0, 0, b * k).rotateX(-Math.PI / 2).translate(0, y0 * k, 0);
+    wood.push(tier(176, 22, 11, 2.5), tier(168, 32, 72, 1.5), tier(178, 103, 11, 2.5));
+    for (let i = 0; i < 10; i++) { const a = (i * 36 + 18) * D, ap = 168 * Math.cos(18 * D) + 1.5, pl = new THREE.Shape();   // + the bevel: the face stands 1.5 mm out pl.moveTo(-26 * k, -10 * k); pl.lineTo(26 * k, -10 * k); pl.quadraticCurveTo(32 * k, 0, 26 * k, 10 * k); pl.lineTo(-26 * k, 10 * k); pl.quadraticCurveTo(-32 * k, 0, -26 * k, -10 * k);
+      ext.push(new THREE.ExtrudeGeometry(pl, { depth: 1 * k, bevelEnabled: true, bevelThickness: 0.5 * k, bevelSize: 0.8 * k, bevelSegments: 2, curveSegments: 12 }).translate(0, 0, -0.2 * k).rotateY(Math.PI / 2 - a).translate(ap * Math.cos(a) * k, 68 * k, ap * Math.sin(a) * k));
+      const v = i * 36 * D; metal.push(lath([[0.0002, 33], [4.5, 33.4], [5, 36], [5, 98], [4.5, 100.6], [0.0002, 101]], 32).translate(169 * Math.cos(v) * k, 0, 169 * Math.sin(v) * k));   // centred on the bevelled corner (169.6): half of it stands out
+      metal.push(lath([[0.0002, 0], [9, 0], [11.5, 2], [12.5, 6], [12, 11], [10, 16], [8, 19], [8, 22.6], [0.0002, 22.6]], 48).translate(160 * Math.cos(v) * k, 0, 160 * Math.sin(v) * k)); }
+    { const a = 18 * D, ap = 168 * Math.cos(18 * D) + 1.5, cx = Math.cos(a), cz = Math.sin(a), o = V(ap * cx, 68, ap * cz);
+      metal.push(lbAlong(lath([[0.0002, -1], [9, -1], [9, 5.4], [8.4, 6], [0.0002, 6]], 48), V(o.x * k, o.y * k, o.z * k), V(cx, 0, cz)));
+      const pts = []; for (let i = 0; i <= 10; i++) pts.push([o.x + 7.6 * cx, 68 - 4.5 * i, o.z + 7.6 * cz]); metal.push(orrBand(pts, () => V(-cz, 0, cx), 9, 3.5));
+      wood.push(lbAlong(lath([[0.0002, 0], [5, 0], [6.5, 2], [7, 8], [6.5, 24], [5.5, 28], [0.0002, 28.6]], 48), V((o.x + 9.05 * cx) * k, 26 * k, (o.z + 9.05 * cz) * k), V(cx, 0, cz))); }
+    // the top plate with the calendar ring, a turned boss, six nested sleeves stepping in (each inner one taller) with a
+    // collar at the top of each holding its flat arm, the posts, the planets all in one plane with the Sun (they are set
+    // 45 deg off the half hoops' planes, so Saturn's ring keeps clear of them)
+    metal.push(lath([[0.0002, 113.6], [101.2, 113.6], [101.2, 115.6], [0.0002, 115.6]], 128), orrScaleRing(102, 166, 113.6, 116, [164, 156, 106]));
+    metal.push(lath([[0.0002, 115.2], [30, 115.2], [30, 118], [27, 121], [24, 122], [0.0002, 122]], 64));
+    balls.push(new THREE.SphereGeometry(0.026, 64, 48).translate(0, 0.240, 0));
+    const PL = [[150, 171, 13, 'sat'], [128, 351, 16, ''], [104, 261, 7, ''], [82, 31, 9, 'earth'], [60, 81, 8, ''], [40, 141, 5, '']], yp = 240;
+    PL.forEach(([R, deg, pr, tag], i) => { const rs = 17 - 2.3 * i, ya = 134 + 14 * i, a = deg * D, ca = Math.cos(a), sa = Math.sin(a);
+      metal.push(lath([[rs - 1.2, 121.6], [rs, 121.6], [rs, ya - 3], [rs + 1.2, ya - 3], [rs + 1.8, ya - 2.4], [rs + 1.8, ya + 2.4], [rs + 1.2, ya + 3], [rs - 1.2, ya + 3], [rs - 1.2, 121.6]], 64));
+      const pts = []; for (let j = 0; j <= 12; j++) pts.push([(rs + 1.5 + (R - rs - 1.5) * j / 12) * ca, ya, (rs + 1.5 + (R - rs - 1.5) * j / 12) * sa]);
+      metal.push(orrBand(pts, () => V(-sa, 0, ca), 7, 3), lath([[0.0002, ya - 1.6], [5, ya - 1.6], [5.5, ya], [5, ya + 1.6], [2.3, ya + 2], [2.3, yp - pr + 0.6], [0.0002, yp - pr + 0.6]], 32).translate(R * ca * k, 0, R * sa * k));
+      balls.push(new THREE.SphereGeometry(pr * k, 48, 36).translate(R * ca * k, yp * k, R * sa * k));
+      if (tag === 'sat') { const tl = 27 * D, n = V(Math.sin(tl) * ca, Math.cos(tl), Math.sin(tl) * sa);
+        metal.push(lbAlong(lath([[pr + 4.5, -0.6], [pr + 15, -0.6], [pr + 15.6, 0], [pr + 15, 0.6], [pr + 4.5, 0.6], [pr + 4, 0], [pr + 4.5, -0.6]], 96), V(R * ca * k, yp * k, R * sa * k), n));
+        const sv = V(-sa, 0, ca); for (const s of [-1, 1]) metal.push(lbAlong(lath([[0.0002, 0], [0.8, 0], [0.8, 5.4], [0.0002, 5.4]], 16), V((R * ca + sv.x * s * (pr - 0.8)) * k, yp * k, (R * sa + sv.z * s * (pr - 0.8)) * k), sv.clone().multiplyScalar(s))); }
+      if (tag === 'earth') { const mq = a + 1.1, mx = R * ca + 22 * Math.cos(mq), mz = R * sa + 22 * Math.sin(mq), ym = yp - 16, mp = []; for (let j = 0; j <= 8; j++) mp.push([R * ca + (mx - R * ca) * j / 8, ym, R * sa + (mz - R * sa) * j / 8]);
+        metal.push(lath([[2.2, ym - 3], [4, ym - 3], [4, ym + 3], [2.2, ym + 3]], 32).translate(R * ca * k, 0, R * sa * k), orrBand(mp, () => V(-(mz - R * sa), 0, mx - R * ca).normalize(), 3, 2), lath([[0.0002, ym], [1.2, ym], [1.2, yp - 3.4], [0.0002, yp - 3.4]], 16).translate(mx * k, 0, mz * k));
+        balls.push(new THREE.SphereGeometry(0.0035, 32, 24).translate(mx * k, yp * k, mz * k)); } });
+    metal.push(lath([[1.6, 115], [3.2, 115], [3.2, 216], [0.0002, 216]], 32));
+    // the armillary cage: five balusters on the cornice's corners, the equator hoop on them, two half hoops over the top
+    for (let i = 0; i < 5; i++) { const v = i * 72 * D; metal.push(lath([[0.0002, 113.6], [6, 113.6], [6.5, 116], [4, 119], [3.2, 126], [5.5, 140], [5.5, 150], [3.4, 162], [4.5, 167], [5, 169.6], [0.0002, 170]], 48).translate(172 * Math.cos(v) * k, 0, 172 * Math.sin(v) * k)); }
+    metal.push(lath([[167, 169.6], [177, 169.6], [177, 172.6], [167, 172.6], [167, 169.6]], 160));
+    for (const [deg, R] of [[36, 172], [126, 175.4]]) { const a = deg * D, h = V(Math.cos(a), 0, Math.sin(a)), pts = []; for (let i = 0; i <= 96; i++) { const q = Math.PI * i / 96; pts.push([h.x * R * Math.cos(q), 171.1 + R * Math.sin(q) - (R - 172) * 0, h.z * R * Math.cos(q)]); }
+      metal.push(orrBand(pts, () => V(-h.z, 0, h.x), 9, 2.4)); }
+    metal.push(tscLathe([[0.0002, 0], [3.2, 0], [3, 0.8], [2, 1.5], [0.0002, 1.8]], 24).translate(0, (171.1 + 175.4 + 1.2) * k, 0));
+  }
+  add(tagMesh(trMerge(metal.map(geo => ({ geo, m: new THREE.Matrix4() }))), 'glass'));
+  if (ext.length) add(tagMesh(tcMerge(ext), 'glass'));
+  add(tagMesh(wood.some(w => w.type === 'ExtrudeGeometry') ? tcMerge(wood) : trMerge(wood.map(geo => ({ geo, m: new THREE.Matrix4() }))), 'label'));
+  balls.forEach((b, i) => add(tagMesh(b, i === 0 ? 'liquid' : 'cap')));
   return centreGroup(new THREE.Group().add(g));
 }
-function obGlobe(add, yc) { const t = 0.7;
-  add(tagMesh(new THREE.SphereGeometry(0.15, 48, 32).translate(0, yc, 0), 'cap'));
-  add(tagMesh(new THREE.TorusGeometry(0.151, 0.0025, 6, 72).rotateX(-Math.PI / 2).rotateZ(-t).translate(0, yc, 0), 'label'));
-  add(tagMesh(new THREE.TorusGeometry(0.151, 0.0035, 6, 72).rotateX(-Math.PI / 2 + 0.41).rotateZ(-t).translate(0, yc, 0), 'liquid'));
-  add(tagMesh(new THREE.TorusGeometry(0.165, 0.007, 8, 48).translate(0, yc, 0), 'glass'));
-  for (const s of [-1, 1]) add(tagMesh(new THREE.CylinderGeometry(0.004, 0.004, 0.045, 8, 9).translate(0, s * 0.16, 0).rotateZ(-t).translate(0, yc, 0), 'glass')); }
+// ---- ORRERY (12-07 rebuild, the observatory session) ----
+// Was a pole wrapped in collars with stick arms and balls. Rebuilt after real ones (Wikimedia Commons: a grand orrery in
+// a ten-sided ebonised case, MHS Oxford 818): ORRERY = a ten-sided wooden case on ten brass bun feet, brass plaques on
+// its faces, brass pilasters at its corners, a crank on one side; a brass top plate with a calendar ring cut as grooves;
+// six nested sleeves rising from the centre, each carrying a flat brass arm out to its planet's post (Mercury to Saturn,
+// the outer planets' arms lower), the planet balls on the posts, Saturn's ring on two pins, the Moon on a small arm off
+// the Earth's post, the Sun on the centre rod; over it all an armillary cage (an equator hoop on five balusters and two
+// half hoops crossing over the Sun, riveted where they cross). TELLURION = a turned wooden base with a calendar ring, a
+// brass baluster pillar with the Sun on top, an arm swinging round it on a hub with a train of five meshing gears along
+// it (the Sun gear fixed on the pillar, three idlers, the Earth's gear), the Earth on its axis tilted 23.4 deg in a
+// half-meridian, the Moon on its arm, a wooden knob on a short back arm to swing it. All in mm.
+// a band (w wide, t thick) swept along 3D points (mm), its width along wv(i) (a unit vector per point): a hoop, an arm
+function orrBand(pts, wv, w, t, round = 0.3) { const rows = [], n = pts.length;
+  for (let i = 0; i < n; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], T = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), W = wv(i), N = new THREE.Vector3().crossVectors(W, T).normalize(), lp = [];
+    for (let j = 0; j < 20; j++) { const q = 2 * Math.PI * j / 20, c = Math.cos(q), s = Math.sin(q), u = w / 2 * Math.sign(c) * Math.pow(Math.abs(c), round), v = t / 2 * Math.sign(s) * Math.pow(Math.abs(s), round), p = pts[i];
+      lp.push([(p[0] + W.x * u + N.x * v) * 0.001, (p[1] + W.y * u + N.y * v) * 0.001, (p[2] + W.z * u + N.z * v) * 0.001]); }
+    rows.push(lp); }
+  return swLoops(rows, COL.glass, false).geometry; }
+// a ring of grooves on a flat brass face: a lathe whose rows at y = yTop between r0 and r1 get circle grooves (rows at
+// circ +-0.35) and a tick every `every` columns (every 5th longer); M columns
+function orrScaleRing(r0, r1, y0, yTop, circ, M = 720, big = 60) { const P =[[r0 - 1, y0], [r0 - 1, yTop - 0.4], [r0 - 0.6, yTop]], rs = new Set([r0, r1]);
+  for (const c of circ) { rs.add(c - 0.35); rs.add(c); rs.add(c + 0.35); } const tick = (r1 + circ[1]) / 2; rs.add(tick - 0.2); rs.add(tick + 0.2);
+  [...rs].sort((a, b) => a - b).forEach(r => P.push([r, yTop])); P.push([r1 + 0.6, yTop], [r1 + 1, yTop - 0.4], [r1 + 1, y0]);
+  return lbRev(P, COL.glass, (r, y, th) => { const j = Math.round(th * M / (2 * Math.PI)) % M; let d = 0;
+    if (Math.abs(y - yTop) < 0.001) { if (circ.some(c => Math.abs(r - c) < 0.01)) d = 0.28; if (j % 2 === 0 && r > circ[1] - 0.01 && r < (j % 10 === 0 ? circ[0] : tick) + 0.01 && r >= tick - 0.01 - (j % 10 === 0 ? 99 : 0)) d = 0.3; if (j % big === 0 && r > circ[2] - 0.01 && r < circ[0] + 0.01) d = 0.3; }
+    return [r * 0.001, (y - d) * 0.001]; }, M).geometry; }
+// a toothed gear (mm): radius r, n teeth 1.6 mm deep, thickness t, a hub boss; lying flat with its bottom at y0
+// (ph = the angle of a tooth; hole = a bore for a gear fixed on a pillar)
+function orrGear(r, n, t, y0, ph = 0, hole = 0) { const h0 = hole || 0.0002, hb = Math.max(6, hole + 4), P = [[h0, y0], [r - 2, y0], [r, y0 + 0.4], [r, y0 + t - 0.4], [r - 2, y0 + t], [hb, y0 + t], [hb, y0 + t + 2.5], [h0, y0 + t + 2.5]];
+  if (hole) P.push([h0, y0]);
+  return lbRev(P, COL.glass, (rr, y, th) => [(rr + (rr > r - 0.01 ? 1.6 * Math.max(0, Math.min(1, 2 * Math.cos(n * (th - ph)) + 0.5)) : 0)) * 0.001, y * 0.001], n * 8).geometry; }
+// ---- CELESTIAL GLOBE (12-07 rebuild, the observatory session) ----
+// Was a plain ball in two tori on a stick. Rebuilt after real ones (Cary / Blaeu table and library globes): the globe
+// (r 150 mm) carries the sky as printed on the paper: the equator, the tropics and polar circles, the two colures, the
+// ecliptic as a band with a tick every 5 deg, about 100 real stars at their real places (RA / Dec; a six-pointed star
+// symbol sized by brightness, the faint ones as dots) and the stick figures of 17 constellations (the Plough, Orion,
+// Cassiopeia, Cygnus, Scorpius, the Southern Cross...). It turns on pins in a brass MERIDIAN ring (a degree scale cut in its
+// face) tilted for latitude 50, an hour circle with a pointer over the north pole; the ring stands in a cradle and passes
+// inside a wide wooden HORIZON ring whose paper top carries a calendar scale. TABLE: a turned pedestal, the horizon ring
+// on four curved brackets. FLOOR: four turned legs on bun feet under the horizon ring, a cross stretcher with a compass
+// in the middle, a turned pillar up to the cradle. All in mm.
+const CGL_STARS = { // name: [RA deg, Dec deg, magnitude]
+  dub: [165.93, 61.75, 1.8], mer: [165.46, 56.38, 2.4], phe: [178.46, 53.69, 2.4], meg: [183.86, 57.03, 3.3], ali: [193.51, 55.96, 1.8], miz: [200.98, 54.93, 2.2], alk: [206.89, 49.31, 1.9],
+  pol: [37.95, 89.26, 2.0], yil: [263.05, 86.59, 4.4], ume: [251.49, 82.04, 4.2], umz: [236.01, 77.79, 4.3], koc: [222.68, 74.16, 2.1], phk: [230.18, 71.83, 3.0], umh: [244.38, 75.76, 5.0],
+  cap: [2.29, 59.15, 2.3], sch: [10.13, 56.54, 2.2], cag: [14.18, 60.72, 2.5], ruc: [21.45, 60.24, 2.7], seg: [28.6, 63.67, 3.4],
+  bet: [88.79, 7.41, 0.5], bel: [81.28, 6.35, 1.6], min: [83.0, -0.3, 2.2], aln: [84.05, -1.2, 1.7], alt: [85.19, -1.94, 1.8], sai: [86.94, -9.67, 2.1], rig: [78.63, -8.2, 0.1], mei: [83.78, 9.93, 3.4],
+  den: [310.36, 45.28, 1.3], sad: [305.56, 40.26, 2.2], alb: [292.68, 27.96, 3.1], gie: [311.55, 33.97, 2.5], cyd: [296.24, 45.13, 2.9],
+  veg: [279.23, 38.78, 0.0], she: [282.52, 33.36, 3.5], sul: [284.74, 32.69, 3.3], lyz: [281.19, 37.6, 4.3], lyd: [283.63, 36.9, 4.3],
+  reg: [152.09, 11.97, 1.4], leh: [151.83, 16.76, 3.5], alg: [154.99, 19.84, 2.0], lez: [154.17, 23.42, 3.4], lem: [148.19, 26.01, 3.9], lee: [146.46, 23.77, 3.0], zos: [168.53, 20.52, 2.6], che: [168.56, 15.43, 3.3], dnb: [177.26, 14.57, 2.1],
+  ant: [247.35, -26.43, 1.0], gra: [241.36, -19.81, 2.6], dsc: [240.08, -22.62, 2.3], scp: [239.71, -26.11, 2.9], sct: [248.97, -28.22, 2.8], sce: [252.54, -34.29, 2.3], scm: [252.97, -38.05, 3.0], scz: [253.65, -42.36, 3.6], sch2: [258.04, -43.24, 3.3], sth: [264.33, -43.0, 1.9], sci: [266.9, -40.13, 3.0], sck: [265.62, -39.03, 2.4], sha: [263.4, -37.1, 1.6],
+  acr: [186.65, -63.1, 0.8], mim: [191.93, -59.69, 1.3], gac: [187.79, -57.11, 1.6], crd: [183.79, -58.75, 2.8],
+  ald: [68.98, 16.51, 0.9], eln: [81.57, 28.61, 1.7], taz: [84.41, 21.14, 3.0], tat: [67.15, 15.87, 3.4], tag: [64.95, 15.63, 3.6], tad: [65.73, 17.54, 3.8], tae: [67.15, 19.18, 3.5], tal: [60.17, 12.49, 3.4],
+  cas: [113.65, 31.89, 1.6], plx: [116.33, 28.03, 1.1], alh: [99.43, 16.4, 1.9], meb: [100.98, 25.13, 3.0], was: [110.03, 21.98, 3.5], tej: [95.74, 22.51, 2.9],
+  sir: [101.29, -16.72, -1.5], mir: [95.67, -17.96, 2.0], wez: [107.1, -26.39, 1.8], adh: [104.66, -28.97, 1.5], alu: [111.02, -29.3, 2.4],
+  mrk: [346.19, 15.21, 2.5], sct2: [345.94, 28.08, 2.4], agn: [3.31, 15.18, 2.8], alp: [2.1, 29.09, 2.1],
+  atr: [297.7, 8.87, 0.8], tar: [296.56, 10.61, 2.7], als: [298.83, 6.41, 3.7],
+  arc: [213.92, 19.18, -0.05], iza: [221.25, 27.07, 2.4], muf: [208.67, 18.4, 2.7], sgn: [218.02, 38.31, 3.0], nek: [225.49, 40.39, 3.5], bod: [228.88, 33.31, 3.5],
+  pro: [114.83, 5.22, 0.4], cpl: [79.17, 45.99, 0.1], spi: [201.3, -11.16, 1.0], fom: [344.41, -29.62, 1.2], can: [95.99, -52.7, -0.7], ach: [24.43, -57.24, 0.5] };
+const CGL_LINES = ['dub mer phe meg dub', 'meg ali miz alk', 'pol yil ume umz koc phk umh umz', 'cap sch cag ruc seg', 'bet mei bel', 'bet alt', 'bel min aln alt sai', 'min rig',
+  'den sad alb', 'gie sad cyd', 'veg lyz she sul lyd lyz', 'reg leh alg lez lem lee', 'alg zos dnb che reg', 'zos che', 'gra dsc scp', 'dsc ant sct sce scm scz sch2 sth sci sck sha',
+  'acr gac', 'mim crd', 'taz ald tat tag tad tae eln', 'tag tal', 'cas meb tej', 'plx was alh', 'cas plx', 'mir sir wez adh', 'wez alu', 'mrk sct2 alp agn mrk', 'tar atr als',
+  'arc iza bod nek sgn arc', 'arc muf'];
+const cglU = (ra, dec) => { const a = ra * Math.PI / 180, d = dec * Math.PI / 180; return new THREE.Vector3(Math.cos(d) * Math.cos(a), Math.sin(d), -Math.cos(d) * Math.sin(a)); };
+// a low ridge (a printed line) along unit vectors us on the globe of radius R: a tube of radius rr, its centre on the surface
+function cglRidge(us, R, rr, closed) { const n = us.length, rows = [], T = new THREE.Vector3(), B = new THREE.Vector3();
+  for (let i = 0; i < n + (closed ? 1 : 0); i++) { const u = us[i % n], a = us[closed ? (i - 1 + n) % n : Math.max(0, i - 1)], b = us[closed ? (i + 1) % n : Math.min(n - 1, i + 1)], lp = [];
+    T.subVectors(b, a).normalize(); B.crossVectors(T, u).normalize();
+    for (let j = 0; j < 8; j++) { const q = 2 * Math.PI * j / 8, c = Math.cos(q) * rr, s = Math.sin(q) * rr; lp.push([(u.x * R + u.x * c + B.x * s) * 0.001, (u.y * R + u.y * c + B.y * s) * 0.001, (u.z * R + u.z * c + B.z * s) * 0.001]); }
+    rows.push(lp); }
+  return swLoops(rows, COL.glass, closed).geometry; }
+// a circle on the globe: the points at angle al (rad) from the unit axis ax, every 1 deg (or n points)
+function cglCircle(ax, al, n = 360) { const u = Math.abs(ax.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0), e1 = u.clone().cross(ax).normalize(), e2 = ax.clone().cross(e1), o = [];
+  for (let i = 0; i < n; i++) { const t = 2 * Math.PI * i / n; o.push(ax.clone().multiplyScalar(Math.cos(al)).addScaledVector(e1, Math.sin(al) * Math.cos(t)).addScaledVector(e2, Math.sin(al) * Math.sin(t))); } return o; }
+// the great-circle arc between two unit vectors, a point every ~0.6 deg
+function cglArc(a, b) { const w = Math.acos(Math.max(-1, Math.min(1, a.dot(b)))), n = Math.max(2, Math.ceil(w / 0.01)), o = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, s = Math.sin(w); o.push(a.clone().multiplyScalar(Math.sin((1 - t) * w) / s).addScaledVector(b, Math.sin(t * w) / s)); } return o; }
+// a flat symbol lying on the globe at unit u: a six-pointed star (outer radius ro) or a round dot (pts 0), 0.5 mm thick
+function cglSymbol(u, R, ro, pts) { const s = new THREE.Shape();
+  if (pts) { for (let i = 0; i < 2 * pts; i++) { const a = Math.PI * i / pts + Math.PI / 2, r = (i % 2 ? 0.42 : 1) * ro * 0.001; if (i) s.lineTo(r * Math.cos(a), r * Math.sin(a)); else s.moveTo(r * Math.cos(a), r * Math.sin(a)); } }
+  else s.absarc(0, 0, ro * 0.001, 0, 2 * Math.PI, false);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.3 * 0.001, bevelEnabled: true, bevelThickness: 0.12 * 0.001, bevelSize: Math.min(0.25, ro * 0.15) * 0.001, bevelSegments: 1, curveSegments: 10 });
+  g.translate(0, 0, (R - 0.25) * 0.001); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), u)); return g; }
+// the globe in its own frame (the pole along +y): the paper ball, the printed lines and stars
+const CGL_MEMO = [];
+function cglGlobeGeos() { if (CGL_MEMO.length) return CGL_MEMO.map(g => g.clone());
+  const R = 150, D = Math.PI / 180, Y = new THREE.Vector3(0, 1, 0), lines = [], syms = [];
+  const ball = new THREE.SphereGeometry(R * 0.001, 160, 120);
+  for (const al of [90, 90 - 23.44, 90 + 23.44, 23.44, 180 - 23.44]) lines.push(cglRidge(cglCircle(Y, al * D), R, 0.45, true));
+  for (const ra of [0, 90]) { const a = cglU(ra, 0); lines.push(cglRidge(cglCircle(Y.clone().cross(a).normalize(), 90 * D), R, 0.4, true)); }
+  const ec = new THREE.Vector3(0, Math.cos(23.44 * D), Math.sin(23.44 * D)).normalize();   // the ecliptic's pole: the equator turned 23.44 deg about +x (RA 0)
+  for (const al of [86, 94]) lines.push(cglRidge(cglCircle(ec, al * D), R, 0.4, true));
+  { const e1 = new THREE.Vector3(1, 0, 0), e2 = ec.clone().cross(e1); for (let i = 0; i < 72; i++) { const t = 2 * Math.PI * i / 72, h = (i % 6 === 0 ? 4 : 2.2) * D, c = e1.clone().multiplyScalar(Math.cos(t)).addScaledVector(e2, Math.sin(t));
+    lines.push(cglRidge(cglArc(c.clone().multiplyScalar(Math.cos(h)).addScaledVector(ec, Math.sin(h)), c.clone().multiplyScalar(Math.cos(h)).addScaledVector(ec, -Math.sin(h))), R, 0.3, false)); } }
+  for (const L of CGL_LINES) { const k = L.split(' '); for (let i = 1; i < k.length; i++) { const a = cglU(...CGL_STARS[k[i - 1]]), b = cglU(...CGL_STARS[k[i]]);
+    lines.push(cglRidge(cglArc(a, b), R, 0.3, false)); } }
+  for (const key in CGL_STARS) { const [ra, de, mg] = CGL_STARS[key]; syms.push(cglSymbol(cglU(ra, de), R, Math.max(1.3, Math.min(4.2, 3.5 - 0.55 * mg)), mg < 4 ? 6 : 0)); }
+  let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 260; i++) { const z = 2 * rnd() - 1, t = 2 * Math.PI * rnd(), u = new THREE.Vector3(Math.sqrt(1 - z * z) * Math.cos(t), z, Math.sqrt(1 - z * z) * Math.sin(t));
+    if (Object.values(CGL_STARS).some(s => cglU(s[0], s[1]).dot(u) > Math.cos(2.5 * D))) continue; const ro = 0.7 + 0.5 * rnd();
+    lines.push(new THREE.SphereGeometry(ro * 0.001, 12, 4, 0, 2 * Math.PI, 0, Math.PI / 2).scale(1, 0.45, 1).translate(0, (R - 0.15) * 0.001, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Y, u))); }   // the faint stars: low domes (cheap, indexed; a 0.2 mm disc read as a crescent)
+  CGL_MEMO.push(ball, trMerge(lines.map(geo => ({ geo, m: new THREE.Matrix4() }))), tcMerge(syms)); return CGL_MEMO.map(g => g.clone()); }
+// the globe, its meridian ring, pins, hour circle and cradle, centred at height yc (mm); the meridian ring in the x-y plane
+function cglGlobe(add, yc, metal) { const k = 0.001, D = Math.PI / 180, tilt = -40 * D, m = new THREE.Matrix4().makeRotationZ(tilt).setPosition(0, yc * k, 0);
+  const [ball, lines, syms] = cglGlobeGeos(); ball.applyMatrix4(m); lines.applyMatrix4(m); syms.applyMatrix4(m);
+  add(tagMesh(ball, 'cap')); add(tagMesh(lines, 'liquid')); add(tagMesh(syms, 'liquid'));
+  metal.push(orrScaleRing(157, 167, -2.2, 2.2, [166, 163, 158]).rotateX(Math.PI / 2).translate(0, yc * k, 0));
+  const ax = new THREE.Vector3(Math.sin(-tilt), Math.cos(tilt), 0);
+  for (const s of [-1, 1]) { const d = ax.clone().multiplyScalar(s);
+    metal.push(lbAlong(tscLathe([[0.0002, 146], [2.6, 146], [2.6, 158], [0.0002, 158]], 24), new THREE.Vector3(0, yc * k, 0), d));
+    if (s < 0) metal.push(lbAlong(tscLathe([[0.0002, 167.6], [5, 167.6], [5.5, 169.2], [3.6, 171], [0.0002, 171.4]], 32), new THREE.Vector3(0, yc * k, 0), d)); }
+  // the hour circle: a brass dial over the north pole, on a collar seated on the ring, a pointer on the axis
+  metal.push(lbAlong(tscLathe([[0.0002, 167.2], [10, 167.2], [10, 171], [0.0002, 171]], 48), new THREE.Vector3(0, yc * k, 0), ax.clone()));
+  metal.push(lbAlong(orrScaleRing(9, 30, 171, 172.6, [29, 26, 12], 288, 12), new THREE.Vector3(0, yc * k, 0), ax.clone()));
+  { const pt = new THREE.Shape(); pt.moveTo(-2 * k, 0); pt.lineTo(-0.6 * k, 24 * k); pt.lineTo(0, 26 * k); pt.lineTo(0.6 * k, 24 * k); pt.lineTo(2 * k, 0); pt.absarc(0, 0, 3.5 * k, 0, Math.PI, false);
+    const g = new THREE.ExtrudeGeometry(pt, { depth: 0.8 * k, bevelEnabled: true, bevelThickness: 0.25 * k, bevelSize: 0.3 * k, bevelSegments: 2, curveSegments: 12 });
+    g.translate(0, 0, 173.1 * k).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), ax)).translate(0, yc * k, 0); metal.push(g);
+    metal.push(lbAlong(tscLathe([[0.0002, 170.8], [2.4, 170.8], [2.4, 174.4], [1.6, 175.4], [0.0002, 175.6]], 24), new THREE.Vector3(0, yc * k, 0), ax.clone())); }
+  // the cradle: a turned cup the ring's foot stands on, two cheeks either side of the ring, a screw through them
+  const yb = yc - 168;
+  metal.push(tscLathe([[0.0002, yb - 14], [20, yb - 14], [22, yb - 11], [22, yb - 2], [19, yb], [0.0002, yb]], 48));
+  for (const s of [-1, 1]) { const ch = new THREE.Shape(); ch.moveTo(-14 * k, 0); ch.lineTo(14 * k, 0); ch.lineTo(9 * k, 8 * k); ch.quadraticCurveTo(0, 11 * k, -9 * k, 8 * k); ch.lineTo(-14 * k, 0);   // under the ring's inner edge (12 mm up)
+    metal.push(new THREE.ExtrudeGeometry(ch, { depth: 2.6 * k, bevelEnabled: true, bevelThickness: 0.4 * k, bevelSize: 0.5 * k, bevelSegments: 2, curveSegments: 10 }).translate(0, yb * k, (s > 0 ? 2.6 : -5.2) * k));
+    metal.push(lbAlong(tscLathe([[0.0002, 0], [3.4, 0], [3.4, 1.6], [2.6, 2.4], [0.0002, 2.5]], 24), new THREE.Vector3(0, (yb + 5) * k, s * 5.4 * k), new THREE.Vector3(0, 0, s))); }
+  return yb - 14; }
 function celestialGlobeMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; };
-  if (P.stand === 'floor') { const yc = 0.95;
-    obGlobe(add, yc); add(tagMesh(lbRev([[0.175, yc - 0.006], [0.23, yc - 0.006], [0.23, yc + 0.006], [0.175, yc + 0.006], [0.175, yc - 0.006]], COL.label, null, 72).geometry, 'label'));
-    for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + Math.PI / 6, c = Math.cos(a), s = Math.sin(a);
-      bcStrut(add, fmV(0.32 * c, 0.015, 0.32 * s), fmV(0.205 * c, yc + 0.004, 0.205 * s), 0.035, 'label', 0.03); add(fsCyl(0.03, 0.02, 'y', 0.32 * c, 0.01, 0.32 * s, 'label', 24));
-      bcStrut(add, fmV(0, 0.3, 0), fmV(0.295 * c, 0.3, 0.295 * s), 0.025, 'label', 0.02); }
-    add(tagMesh(new THREE.SphereGeometry(0.03, 24, 12).translate(0, 0.3, 0), 'label')); cnUp(add, 0, 0.3, yc - 0.162, 0, 0.012, 'label'); add(fsCyl(0.025, 0.012, 'y', 0, yc - 0.168, 0, 'glass', 20));
-    return centreGroup(new THREE.Group().add(g)); }
-  const yc = 0.38; obGlobe(add, yc); add(fsCyl(0.12, 0.03, 'y', 0, 0.015, 0, 'label', 40));
-  add(tagMesh(lbRev([[0.0002, 0.025], [0.05, 0.025], [0.05, 0.04], [0.025, 0.06], [0.035, 0.1], [0.016, 0.15], [0.014, 0.19], [0.03, 0.205], [0.03, 0.217], [0.0002, 0.217]], COL.label, null, 32).geometry, 'label'));
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = 0.001, D = Math.PI / 180, metal = [], wood = [], lath = (p, n = 64) => tscLathe(p, n);
+  const floor = P.stand === 'floor', yc = floor ? 790 : 345, yh = yc - 5;
+  // the horizon ring: wood, its paper top with a calendar / zodiac scale (the ring 4 mm clear of the meridian)
+  wood.push(lath([[174, yh - 7], [220, yh - 7], [224, yh - 4], [224, yh + 3], [220, yh + 4.6], [174, yh + 4.6], [172, yh + 3], [172, yh - 5], [174, yh - 7]], 192));
+  wood.push(orrScaleRing(179, 217, yh + 4.2, yh + 5.2, [215, 206, 187], 720, 30));
+  const yt = cglGlobe(add, yc, metal);
+  if (!floor) {
+    // the pedestal: a turned base with an ogee edge, a baluster up to the cradle
+    wood.push(lath([[0.0002, 0], [150, 0], [152, 2], [152, 10], [146, 14], [138, 18], [136, 24], [139, 30], [137, 33], [120, 34], [0.0002, 34]], 128));
+    wood.push(lath([[0.0002, 33.5], [56, 33.5], [56, 40], [48, 44], [34, 52], [28, 64], [34, 80], [40, 100], [36, 116], [24, 130], [19, 142], [22, 148], [26, yt - 6], [24, yt - 2], [22, yt], [0.0002, yt]], 64));
+    // four curved brackets from the top of the pillar out and up to the horizon ring
+    for (let i = 0; i < 4; i++) { const a = (45 + 90 * i) * D, c = Math.cos(a), s = Math.sin(a), pts = [];
+      for (let j = 0; j <= 24; j++) { const q = Math.PI / 2 * j / 24, r = 14 + 184 * Math.sin(q), y = 140 + (yh - 7 - 140 + 0.3) * (1 - Math.cos(q)); pts.push([r * c, y, r * s]); }
+      pts.push([198 * c, yh - 7 + 0.3 + 2, 198 * s]); wood.push(orrBand(pts, () => new THREE.Vector3(-s, 0, c), 14, 15, 0.35)); }
+  } else {
+    // four turned legs on bun feet under the horizon ring, a cross stretcher with a compass, a pillar up to the cradle
+    for (let i = 0; i < 4; i++) { const a = (45 + 90 * i) * D, x = 200 * Math.cos(a), z = 200 * Math.sin(a);
+      wood.push(lath([[0.0002, 0], [26, 0], [30, 6], [31, 14], [28, 22], [22, 28], [22, 34], [0.0002, 34]], 48).translate(x * k, 0, z * k));
+      wood.push(lath([[0.0002, 33.5], [26, 33.5], [26, 150], [22, 158], [25, 168], [20, 190], [18, 250], [23, 320], [29, 400], [26, 460], [20, 500], [18, 560], [22, 600], [25, 650], [26, yh - 40], [22, yh - 30], [19, yh - 7.3], [0.0002, yh - 7.3]], 48).translate(x * k, 0, z * k)); }
+    // four stretcher arms from the legs to a turned drum in the middle, the pillar up from the drum to the cradle
+    for (let i = 0; i < 4; i++) { const a = (45 + 90 * i) * D, sh = new THREE.Shape();
+      sh.moveTo(48 * k, 0); sh.lineTo(200 * k, 0); sh.lineTo(200 * k, 40 * k); sh.quadraticCurveTo(130 * k, 24 * k, 48 * k, 42 * k); sh.lineTo(48 * k, 0);
+      const g2 = new THREE.ExtrudeGeometry(sh, { depth: 16 * k, bevelEnabled: true, bevelThickness: 1.2 * k, bevelSize: 1.2 * k, bevelSegments: 2, curveSegments: 12 });
+      g2.translate(0, 0, -8 * k).rotateY(-a).translate(0, 121 * k, 0); wood.push(g2); }
+    wood.push(lath([[0.0002, 118], [50, 118], [54, 121], [55, 128], [55, 160], [53, 164], [48, 166], [0.0002, 166]], 96));
+    wood.push(lath([[0.0002, 165.6], [30, 165.6], [30, 172], [22, 182], [17, 230], [24, 290], [32, 360], [26, 420], [16, 470], [14, 520], [20, yt - 6], [24, yt - 2], [22, yt], [0.0002, yt]], 64));
+  }
+  add(tagMesh(trMerge(metal.filter(m => m.type !== 'ExtrudeGeometry').map(geo => ({ geo, m: new THREE.Matrix4() }))), 'glass'));
+  add(tagMesh(tcMerge(metal.filter(m => m.type === 'ExtrudeGeometry')), 'glass'));
+  add(tagMesh(trMerge(wood.filter(m => m.type !== 'ExtrudeGeometry').map(geo => ({ geo, m: new THREE.Matrix4() }))), 'label'));
+  if (wood.some(m => m.type === 'ExtrudeGeometry')) add(tagMesh(tcMerge(wood.filter(m => m.type === 'ExtrudeGeometry')), 'label'));
   return centreGroup(new THREE.Group().add(g));
 }
 // ---- ASTROLABE (12-07 rebuild, the observatory session) ----
@@ -29755,23 +29954,62 @@ function astrolabeMesh(P) {
   a.position.set(0, yc * k, (zr - 2.5) * k); g.add(a);
   return centreGroup(new THREE.Group().add(g));
 }
-function obRock(seed, R0) { const g = new THREE.SphereGeometry(R0, 64, 40), p = g.attributes.position, Rr = lrRand(seed), v = fmV(0, 0, 0), dents = [];
-  for (let k = 0; k < 44; k++) dents.push([fmV(Rr() - 0.5, Rr() - 0.5, Rr() - 0.5).normalize(), 0.03 + 0.04 * Rr(), 0.012 + 0.03 * Rr()]);
-  const cuts = [[fmV(0.3, 0.9, 0.2).normalize(), 0.8], [fmV(-0.8, -0.1, 0.55).normalize(), 0.74]];
-  const ph = [Rr() * 6, Rr() * 6, Rr() * 6];
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); let s = 1 + 0.13 * Math.sin(2.1 * v.x + ph[0]) * Math.cos(1.7 * v.y + ph[1]) + 0.07 * Math.sin(3.3 * v.z + 2 * v.x + ph[2]);
-    for (const [d, a, w] of dents) { const q = 1 - v.dot(d); s -= a * Math.exp(-(q / w) * (q / w)); }
-    for (const [n, o] of cuts) { const k = v.dot(n); if (k > 0.05) s = Math.min(s, o / k + 0.02 * Math.sin(9 * v.x + 7 * v.z)); }
-    p.setXYZ(i, v.x * R0 * s, v.y * R0 * s * 0.72, v.z * R0 * s * 0.9); }
-  g.computeVertexNormals(); g.computeBoundingBox(); return g; }
+function obRock(seed) { if (MTO_MEMO[seed]) return MTO_MEMO[seed];
+  const Rr = lrRand(seed), N = 64, S = [], A = [], Wt = [];
+  for (let i = 0; i < N; i++) { const z = 2 * Rr() - 1, t = 2 * Math.PI * Rr(), s = Math.sqrt(1 - z * z); S.push([s * Math.cos(t), z, s * Math.sin(t)]); A.push(5 + 5 * Rr()); Wt.push(0.035 * (Rr() - 0.5)); }
+  for (let it = 0; it < 4; it++) S.forEach((p, i) => { let fx = 0, fy = 0, fz = 0; S.forEach((q, j) => { if (i === j) return; const dx = p[0] - q[0], dy = p[1] - q[1], dz = p[2] - q[2], d2 = dx * dx + dy * dy + dz * dz;
+    if (d2 < 0.3) { const f = 0.004 / (d2 * Math.sqrt(d2) + 1e-4); fx += dx * f; fy += dy * f; fz += dz * f; } }); const x = p[0] + fx, y = p[1] + fy, z = p[2] + fz, l = Math.hypot(x, y, z); S[i] = [x / l, y / l, z / l]; });
+  const DD = new Float64Array(N), ph = [Rr() * 6, Rr() * 6, Rr() * 6, Rr() * 6], YF = -58, ell = (x, y, z) => 1 / Math.sqrt((x / 118) ** 2 + (y / 80) ** 2 + (z / 92) ** 2);
+  // three soft flat faces, as on a mass that broke up in the air (plane distance = 0.8 of the radius that way)
+  const CUT = [[-0.85, 0.1, 0.5], [0.6, -0.2, -0.75]].map(n => { const l = Math.hypot(...n), u = n.map(v => v / l); return [u, 0.84 * ell(...u)]; });
+  // a unit direction -> the surface point (mm): the lumpy, cut ellipsoid less its cell's bowl, the underside flattened
+  const at = (x, y, z) => { let R = ell(x, y, z) * (1 + 0.11 * Math.sin(2.2 * x + ph[0]) * Math.cos(1.8 * y + ph[1]) + 0.07 * Math.sin(3.1 * z + 1.7 * x + ph[2]) + 0.04 * Math.sin(4.3 * y - 2.1 * z + ph[3]));
+    for (const [n, d] of CUT) { const c = x * n[0] + y * n[1] + z * n[2]; if (c > 0.05) { const b = d / c; R = -8 * Math.log(Math.exp(-R / 8) + Math.exp(-b / 8)); } }
+    let d1 = 9, i1 = 0; for (let i = 0; i < N; i++) { const q = S[i]; DD[i] = Math.acos(Math.max(-1, Math.min(1, x * q[0] + y * q[1] + z * q[2]))) - Wt[i]; if (DD[i] < d1) { d1 = DD[i]; i1 = i; } }
+    let sm = Math.exp(-24); for (let i = 0; i < N; i++) { const e = DD[i] - d1; if (i !== i1 && e < 0.6) sm += Math.exp(-e / 0.025); }
+    const d2 = d1 - 0.025 * Math.log(sm);   // a SOFT second-nearest (a hard one kinked the bowls where it switched); cells 0.6+ away add nothing (= the floor term exp(-24))
+    const s = Math.min(1, 2 * Math.max(0, d1) / Math.max(1e-6, Math.max(0, d1) + d2)), b = 1 - s * s; R -= A[i1] * b * b;
+    let py = y * R; if (py < YF) py = YF - (YF - py) * 0.3; return [x * R, py, z * R]; };
+  const prof = []; for (let i = 0; i <= 200; i++) { const q = Math.PI * i / 200; prof.push([Math.max(0.0002, Math.sin(q)), -Math.cos(q)]); }
+  const geo = lbRev(prof, COL.cap, (r, y, th) => { const p = at(r * Math.cos(th), y, r * Math.sin(th)); return [Math.hypot(p[0], p[2]) * 0.001, p[1] * 0.001]; }, 320).geometry;
+  geo.computeBoundingBox(); return (MTO_MEMO[seed] = { geo, at }); }
+// ---- METEORITE (12-07 rebuild, the observatory session) ----
+// Was a 64 x 40 ball with 44 gaussian dents (it read as a pitted potato and its facets showed). Rebuilt after real iron
+// meteorites (Sikhote-Alin individuals, the Willamette and Campo del Cielo masses): an irregular lumpy mass 24 cm long
+// with three soft flat faces, covered all over in REGMAGLYPTS, the shallow thumbprint bowls the air melted into it: 56
+// cells of slightly different sizes (a fixed seed pushed apart, weighted cells), each a ROUND bowl 5-10 mm deep with a
+// soft rim: depth (1 - s^2)^2 with s = 2 d1 / (d1 + d2), 0 at the cell's seed and 1 on its border (an F2 - F1 field
+// shrinks as polygons: it gave pyramid dents with creases to the corners), the underside flatter so it rests on it; one 320 x 201 lathe
+// (~2.3 mm a step, its seam welded), built once. PLINTH: a rounded hardwood base with a top step and an engraved brass
+// plaque pinned to its front. PRONGS: a turned black base, a rod, a hub and three prongs that run out under the rock and
+// climb its sides like claws, their rubber tips set on the rock's own surface along its normal (the same function), the
+// rock's lowest point 15 mm over the hub. NO STAND (props-nostand's
+// row): the rock alone on its flat side.
+const MTO_MEMO = {};
 function meteoriteMesh(P) {
-  const g = new THREE.Group(), add = m => { g.add(m); return m; }, rk = obRock(7, 0.1);
-  if (P.stand === 'none') { add(tagMesh(rk, 'cap')); return centreGroup(new THREE.Group().add(g)); }   // (12-07) the rock alone, as it sat on the plinth
-  if (P.stand === 'prongs') { add(fsCyl(0.07, 0.015, 'y', 0, 0.0075, 0, 'glass', 32)); cnUp(add, 0, 0.015, 0.1, 0, 0.008, 'glass'); const yc = 0.19;
-    for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + 0.3, c = Math.cos(a), s = Math.sin(a); bcStrut(add, fmV(-0.004 * c, 0.095, -0.004 * s), fmV(0.045 * c, yc - 0.03, 0.045 * s), 0.006, 'glass', 0.006); }
-    add(tagMesh(rk.translate(0, yc, 0), 'cap')); return centreGroup(new THREE.Group().add(g)); }
-  add(rwBox(0.24, 0.04, 0.24, 0, 0, 0, 'label')); add(rwBox(0.19, 0.06, 0.19, 0, 0.04, 0, 'label')); add(rwBox(0.1, 0.028, 0.004, 0, 0.056, 0.0965, 'glass'));
-  add(tagMesh(rk.translate(0, 0.1 - rk.boundingBox.min.y - 0.006, 0), 'cap'));
+  const g = new THREE.Group(), add = m => { g.add(m); return m; }, k = 0.001, { geo, at } = obRock(7), rk = geo.clone(), ymin = geo.boundingBox.min.y / k;
+  if (P.stand === 'none') { add(tagMesh(rk, 'cap')); return centreGroup(new THREE.Group().add(g)); }   // (12-07) the rock alone, on its flat side
+  if (P.stand === 'prongs') {
+    const metal = [], yc = 120 - ymin, V = (x, y, z) => new THREE.Vector3(x, y, z), cups = [];   // the rock's lowest point 15 mm over the hub
+    add(tagMesh(tscLathe([[0.0002, 0], [78, 0], [80, 2], [80, 10], [76, 13], [70, 16], [66, 19], [60, 20], [0.0002, 20]], 128), 'label'));
+    metal.push(tscLathe([[0.0002, 19.6], [6, 19.6], [6, 93], [0.0002, 93]], 48), tscLathe([[0.0002, 92], [11, 92], [12, 94], [12, 101], [10, 104], [6, 105], [0.0002, 105]], 48));
+    for (let q = 0; q < 3; q++) { const f = (30 + 120 * q) * Math.PI / 180, el = -12 * Math.PI / 180, u = V(Math.cos(f) * Math.cos(el), Math.sin(el), Math.sin(f) * Math.cos(el));
+      const e1 = V(-Math.sin(f), 0, Math.cos(f)), e2 = u.clone().cross(e1).normalize(), pt = v => V(...at(v.x, v.y, v.z));
+      const p0 = pt(u), pa = pt(u.clone().addScaledVector(e1, 0.01).normalize()), pb = pt(u.clone().addScaledVector(e2, 0.01).normalize());
+      const n = pa.clone().sub(p0).cross(pb.clone().sub(p0)).normalize(); if (n.dot(u) < 0) n.negate();
+      const T = p0.clone().add(V(0, yc, 0)).addScaledVector(n, 2.7), P0 = V(8 * Math.cos(f), 100, 8 * Math.sin(f)), P1 = V(75 * Math.cos(f), 97, 75 * Math.sin(f)), P2 = T.clone().addScaledVector(n, 10).add(V(0, -30, 0)), pts = [];   // out UNDER the rock's flat underside first, then up its side (a path at 112 ran through it)
+      for (let i = 0; i <= 40; i++) { const t = i / 40, a = (1 - t) ** 3, b = 3 * t * (1 - t) ** 2, c = 3 * t * t * (1 - t), d = t ** 3; pts.push([P0.x * a + P1.x * b + P2.x * c + T.x * d, P0.y * a + P1.y * b + P2.y * c + T.y * d, P0.z * a + P1.z * b + P2.z * c + T.z * d]); }
+      metal.push(orrBand(pts, () => e1, 5.2, 5.2, 1));
+      cups.push(new THREE.SphereGeometry(0.003, 24, 16).translate(T.x * k, T.y * k, T.z * k)); }
+    add(tagMesh(trMerge(metal.map(geo => ({ geo, m: new THREE.Matrix4() }))), 'glass'));
+    cups.forEach(c => add(tagMesh(c, 'liquid')));
+    add(tagMesh(rk.translate(0, yc * k, 0), 'cap')); return centreGroup(new THREE.Group().add(g)); }
+  // the plinth: a rounded hardwood base with a top step, a brass plaque pinned to its front with three engraved lines
+  add(sfBox(0.3, 0.032, 0.21, 0, 0, 0, 'label', 0.006)); add(sfBox(0.27, 0.012, 0.18, 0, 0.0315, 0, 'label', 0.004));
+  add(sfBox(0.1, 0.022, 0.002, 0, 0.005, 0.1057, 'glass', 0.0006));
+  for (const [L, y] of [[0.07, 0.0205], [0.052, 0.0155], [0.04, 0.0105]]) add(sfBox(L, 0.0012, 0.0008, 0, y, 0.1069, 'glass', 0.0002));
+  for (const sx of [-1, 1]) for (const sy of [0, 1]) add(tagMesh(new THREE.SphereGeometry(0.0013, 16, 8, 0, 2 * Math.PI, 0, Math.PI / 2).rotateX(Math.PI / 2).translate(sx * 0.046, 0.0085 + sy * 0.015, 0.1066), 'glass'));
+  add(tagMesh(rk.translate(0, (43.5 - 0.6 - ymin) * k, 0), 'cap'));
   return centreGroup(new THREE.Group().add(g));
 }
 const TSC_DEF = { kind: 'refractor', tripod: 'on' };
@@ -29782,11 +30020,11 @@ const telescopeWords = P => P.kind === 'dobson' ? 'An 8 inch Dobsonian reflector
 const ORR_DEF = { kind: 'planets' };
 const ORR_PRESETS = [['Orrery', {}], ['Tellurion', { kind: 'tellurion' }]];
 const ORR_TABS = [{ id: 'shape', name: 'Orrery', rows: [{ k: 'kind', l: 'Shows', type: 'choice', opts: [['planets', 'Sun and planets'], ['tellurion', 'Sun, Earth and Moon']] }] }];
-const orreryWords = P => P.kind === 'tellurion' ? 'A brass tellurion: the Sun, the Earth on its tilted axis and the Moon on arms over a wooden base.' : 'A brass orrery: the Sun in the middle and the planets on arms around it, Saturn with its ring, over a wooden base.';
+const orreryWords = P => P.kind === 'tellurion' ? 'A brass tellurion on a turned wooden base engraved with a calendar ring: the Sun on a brass pillar, a geared arm swinging round it carrying the Earth tilted on its axis in a half ring and the Moon on its own small arm, a wooden crank handle under the arm.' : 'A brass grand orrery: a ten-sided wooden case on brass bun feet with brass plaques and a crank, a brass top plate engraved with a calendar ring, the planets as balls on posts at the ends of flat brass arms on nested sleeves around the Sun in the middle, Saturn with its ring and the Earth with its Moon, under an armillary cage of brass hoops.';
 const CGL_DEF = { stand: 'table' };
 const CGL_PRESETS = [['Celestial globe', {}], ['Floor celestial globe', { stand: 'floor' }]];
 const CGL_TABS = [{ id: 'shape', name: 'Globe', rows: [{ k: 'stand', l: 'Stand', type: 'choice', opts: [['table', 'Table stand'], ['floor', 'Floor stand']] }] }];
-const celestialGlobeWords = P => `An antique celestial globe in a brass meridian ring${P.stand === 'floor' ? ' on a tall three-legged floor stand with a horizon ring' : ' on a turned wooden table stand'}.`;
+const celestialGlobeWords = P => `An antique celestial globe: the sky printed on it with real stars and the stick figures of the constellations, the equator, the tropics and the ecliptic band, turning on pins in a brass meridian ring with a degree scale and an hour circle over the north pole, inside a wide wooden horizon ring with a calendar scale, ${P.stand === 'floor' ? 'on a tall wooden floor stand with four turned legs on bun feet, cross stretchers and a turned centre pillar' : 'on a turned wooden pedestal with four curved brackets'}.`;
 const ALB_DEF = { mount: 'hang' };
 const ALB_PRESETS = [['Astrolabe', {}], ['Astrolabe lying flat', { mount: 'flat' }]];
 // (12-07) mount 'free' = "Upright, no stand": the astrolabe with its shackle and ring alone, upright on its rim (held by the ring)
@@ -29795,8 +30033,8 @@ const astrolabeWords = P => P.mount === 'flat' ? 'A brass astrolabe lying flat o
 const MTO_DEF = { stand: 'plinth' };
 const MTO_PRESETS = [['Meteorite', {}], ['Meteorite on prongs', { stand: 'prongs' }]];
 const MTO_TABS = [{ id: 'shape', name: 'Meteorite', rows: [{ k: 'stand', l: 'Stand', type: 'choice', opts: [['plinth', 'Wooden plinth'], ['prongs', 'Metal prongs'], ['none', 'No stand']], rnd: [0.45, 0.4, 0.15] }] }];
-const meteoriteWords = P => `A dark iron meteorite with thumbprint dents${P.stand === 'none' ? ', resting on its own, no stand' : P.stand === 'prongs' ? ', held up on three metal prongs' : ' on a wooden plinth with a brass plaque'}.`;
-const OBSERVATORY_ZONES = 'Zones colours: red = the telescope tubes, the globe, planets, the astrolabe disk, the rock, yellow = wood: rocker box, stands, bases, the globe equator, blue = metal: tripod, mounts, rings, arms, pins, the rule, purple = the sun, Jupiter, the ecliptic band.';
+const meteoriteWords = P => `A dark iron meteorite, a rounded irregular mass covered all over in shallow thumbprint dents (regmaglypts) with soft ridges between them${P.stand === 'none' ? ', resting on its own, no stand' : P.stand === 'prongs' ? ', held up by three curved metal prongs with rubber tips on a round black turned base' : ', resting on a rounded hardwood base with a small engraved brass plaque on its front'}.`;
+const OBSERVATORY_ZONES = 'Zones colours: red = the telescope tubes, the celestial globe, the planets and the Earth, the astrolabe disk, the meteorite, yellow = wood: the rocker box, the orrery case, bases, the horizon ring, the plinth, blue = metal: tripod, mounts, rings, arms, gears, pins, the rule, the prongs, the plaque, purple = the Sun, the lines and stars printed on the globe, the rubber tips.';
 /* ===== END OBSERVATORY ===== */
 /* ======================= POTTERY (11-27) ======================= */
 // Pottery studio things at real sizes. A potter's wheel: an electric wheel (a 30 cm head at 57 cm inside a splash pan,
